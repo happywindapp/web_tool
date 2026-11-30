@@ -52,7 +52,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 ### Luật tool (đã tóm 1 dòng trong `AGENTS.md`, giữ bài học chi tiết)
 
 - [Song ngữ English + Tiếng Việt](new-tool-must-support-vi-en-i18n.md) — `workspace` · nút `VI | EN`, module `I18n`, `T()`, từ điển English, dịch card `index.html`
-- [Dữ liệu mẫu để test nhanh](new-tool-must-ship-quick-test-sample-data.md) — `workspace` · dropdown `Thử mẫu…` + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, nội dung English
+- [Dữ liệu mẫu để test nhanh](new-tool-must-ship-quick-test-sample-data.md) — `workspace` · dropdown `Samples` + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, nội dung English
 - [Nút 🔗 Chia sẻ link](new-tool-must-have-share-link-button.md) — `workspace` · link `#pako:` (dữ liệu chỉ ở hash), mở là nạp + chạy, đọc `?data=`, không mất bài đang sửa
 - [Hai tầng màu header + toolbar](new-tool-must-use-two-tier-header-toolbar-colors.md) — `workspace` · header teal `#164e63`, toolbar tint 10%; bẫy `base.css` dùng chung, `.muted` dưới AA
 - [Dùng tốt cả Desktop và Mobile](new-tool-must-work-on-desktop-and-mobile.md) — `workspace` · 4 dải kích thước; bẫy đo `innerWidth`, pane co về 0 ở 641–900, màn thấp thiếu `pointer:coarse`

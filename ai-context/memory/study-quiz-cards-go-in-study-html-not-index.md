@@ -15,4 +15,4 @@ tags: [study, quiz, index-html, playbook]
 - Dựng đề mới: chép `study/CBTTCK.html` và làm đúng **playbook `docs/study/README.md`** (đổi `KEY`/`HKEY` riêng từng đề, schema `BANK`, `fixed`, quy trình soạn từ PDF, UI đã chốt, kiểm thử).
 - Kiểm đề: `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html`; trích PDF: `python -I scripts/extract-pdf-text-bold-or-images-for-quiz.py`.
 - Bẫy đã gặp: subagent tính sai câu tính toán ⇒ tự tính lại; file đáp án chính thức có thể sai (CBTTCK Câu 29) ⇒ sửa + ghi `explain` + báo user; hover CSS "kẹt" trên mobile ⇒ hover chỉ trong `@media (hover:hover)`; user không muốn nút nền trắng.
-- Bài thi chỉ tiếng Việt, chưa áp luật tool (VI/EN, share link, Thử mẫu) — hỏi user trước nếu muốn áp.
+- Bài thi chỉ tiếng Việt, chưa áp luật tool (VI/EN, share link, Samples) — hỏi user trước nếu muốn áp.

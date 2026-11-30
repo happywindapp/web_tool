@@ -6,7 +6,7 @@
 
 - Bài thi KHÔNG phải tool: file ở `study/<MA_DE>.html`, card thêm vào **`study.html`** (root), **không** thêm vào `index.html`, không vào bảng Tools của `README.md`.
 - 1 bài thi = 1 file HTML tự chứa (CSS + JS + ngân hàng đề inline), mở trực tiếp bằng `file://`, không gọi mạng, không build.
-- Nội dung đề tiếng Việt ⇒ chưa áp luật tool: song ngữ VI/EN, `🔗 Chia sẻ link`, `Thử mẫu…` (user chưa yêu cầu — hỏi trước nếu muốn áp).
+- Nội dung đề tiếng Việt ⇒ chưa áp luật tool: song ngữ VI/EN, `🔗 Chia sẻ link`, `Samples` (user chưa yêu cầu — hỏi trước nếu muốn áp).
 - Vẫn áp: hai tầng màu (header teal `#164e63` + toolbar tint), khối `.author`, Desktop + Mobile, dark mode.
 
 ## 2. Dựng bài thi mới từ đề mẫu

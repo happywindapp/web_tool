@@ -107,7 +107,7 @@ Skills dùng chung ở `.agents/skills/` và bản sinh `.claude/skills/` đều
 1. Tạo `tools/<ten-viec-kebab-case>.html`, tự chứa (CSS/JS inline, không CDN, không gọi mạng); chép dòng tác giả `<div class="author">` (+ CSS `.author`) từ tool có sẵn, đặt ngay sau `</footer>`.
 2. **Song ngữ English + Tiếng Việt (bắt buộc):** nút `VI | EN` góc trên-phải, module `I18n` + từ điển English — làm theo
    checklist song ngữ ở [`docs/architecture/README.md`](docs/architecture/README.md) mục 3.
-3. **Dữ liệu mẫu để test nhanh (bắt buộc):** dropdown `Thử mẫu…` (chọn là nạp + chạy, chỉ hiện khi chạy local) + URL `?demo=<key>`; có mẫu hợp lệ
+3. **Dữ liệu mẫu để test nhanh (bắt buộc):** dropdown `Samples` (chọn là nạp + chạy, chỉ hiện khi chạy local) + URL `?demo=<key>`; có mẫu hợp lệ
    và mẫu lỗi/ca khó, dữ liệu giả, nội dung bằng English — checklist "Dữ liệu mẫu" cùng mục 3 ở trên.
 4. **Link chia sẻ (bắt buộc):** nút `🔗 Chia sẻ link` tạo link `#pako:` mang dữ liệu + tuỳ chọn, mở link là nạp + chạy; đọc thêm `?data=` —
    checklist "Link chia sẻ" cùng mục 3 ở trên (ADR #9).

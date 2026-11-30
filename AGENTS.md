@@ -64,14 +64,14 @@ Bộ công cụ web tiện ích: mỗi tool là **1 file HTML tự chứa** tron
 - 1 tool = 1 file `tools/<viec-lam-kebab-case>.html` tự chứa; file dài là ngoại lệ có chủ đích với luật < 200 dòng (ADR #1). Không thêm build step/framework/CDN/request mạng mới khi chưa hỏi user (ADR #2).
 - Tool build từ `src/`: **chỉ sửa `src/<tool>/`**, không sửa tay `tools/<tool>.html`; sửa xong chạy build + `-Check` + test node.
 - Thêm/đổi tool ⇒ cập nhật đủ 3 chỗ: card `index.html`, bảng Tools `README.md`, `docs/tools/<tool>.md`. Bài thi: card ở `study.html`, KHÔNG vào `index.html`.
-- Mọi tool mới/sửa làm đủ checklist `docs/architecture/README.md` mục 3: song ngữ `VI | EN` qua module `I18n` + `T()` (ADR #8) · dropdown `Thử mẫu…` (`class="demo-picker"`) + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, nội dung English · nút `🔗 Chia sẻ link` `#pako:` (dữ liệu chỉ ở hash, đọc thêm `?data=`, ADR #9) · hai tầng màu header teal `#164e63` + toolbar tint (ADR #10) · dùng tốt 4 dải Desktop/Mobile (ADR #12) · khối tác giả `<div class="author">` sau footer.
+- Mọi tool mới/sửa làm đủ checklist `docs/architecture/README.md` mục 3: song ngữ `VI | EN` qua module `I18n` + `T()` (ADR #8) · dropdown `Samples` (`class="demo-picker"`) + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, nội dung English · nút `🔗 Chia sẻ link` `#pako:` (dữ liệu chỉ ở hash, đọc thêm `?data=`, ADR #9) · hai tầng màu header teal `#164e63` + toolbar tint (ADR #10) · dùng tốt 4 dải Desktop/Mobile (ADR #12) · khối tác giả `<div class="author">` sau footer.
 - Tự sửa = đoán: mọi sửa lỗi tự động đẩy vào `fixes` (`{line, col, msg}`), không sửa âm thầm.
 - Ngân sách: file chính ≤ 9,9 MB raw, mỗi file phụ nạp lười ≤ 9,9 MB, tối đa 3 file phụ/tool (vendor + trang sandbox CSP không tính, ADR #24).
 - Đo boot CPU 4× chỉ khi thay đổi đụng đường khởi động (trước `typeable`, file chính tăng lớn, CSS/font lúc mở) hoặc user yêu cầu; self-review 1 lần ở đợt cuối mỗi phase.
 
 ## Ngôn ngữ & phong cách
 
-- Trả lời **tiếng Việt** có đủ dấu; giữ nguyên thuật ngữ tiếng Anh, tên file, identifier, log, error message, domain shorthand (ADR #N, phase/đợt 14a…, `?demo=`, Thử mẫu, hot exit…).
+- Trả lời **tiếng Việt** có đủ dấu; giữ nguyên thuật ngữ tiếng Anh, tên file, identifier, log, error message, domain shorthand (ADR #N, phase/đợt 14a…, `?demo=`, Samples, hot exit…).
 - **Song ngữ thuật ngữ then chốt:** `English term (thuật ngữ tiếng Việt)` khi nhắc lần đầu, vd `Idempotency (tính lũy đẳng)`. Không dịch mọi từ.
 - Report: ngắn gọn, câu hỏi chưa giải quyết để cuối.
 <!-- END shared:service-rules -->

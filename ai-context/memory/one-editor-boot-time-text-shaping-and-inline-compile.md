@@ -12,7 +12,7 @@ tags: [one-editor, performance, boot-time, font-fallback]
 - Layout ~1,5 s, trong đó `InlineNode::ShapeTextIncludingFirstLine` ~1 s dù chỉ ~170 layout object ⇒ chi phí **font fallback** (Windows tra font cho glyph không có trong "Segoe UI"), không phải do nhiều chữ.
   - Thay mọi emoji bằng "x": shaping giảm ~45% (~350–400 ms trong trace).
   - Khai báo sẵn `"Segoe UI Emoji"` trong `font-family`: không giảm.
-  - Bỏ 70 option của dropdown `Thử mẫu…`: không giảm.
+  - Bỏ 70 option của dropdown `Samples`: không giảm.
 - Script inline 1,15 MB: compile ~450 ms + chạy ~660 ms (trace). Script inline **không** được V8 code cache.
 - Điểm nóng JS nhỏ: sort `LangDetect.ids` bằng `localeCompare` (~70 ms self ở 4×), `I18n.num` gọi `toLocaleString` mỗi lần (~34 ms).
 

@@ -22,7 +22,7 @@ Xem `docs/tools/<tool>.md` — danh sách ở [`docs/tools/`](../tools/README.md
 - Thêm tool mới = thêm 1 file `tools/<ten-kebab>.html`, cùng khuôn: header teal (nút `🔗 Chia sẻ link`, tab nếu có) · toolbar nền tint (dropdown dữ liệu mẫu, nút chính) · nút `VI | EN` · 2 pane · footer trạng thái · khối tác giả.
   Tool chưa song ngữ, chưa có dữ liệu mẫu, chưa có link chia sẻ hoặc chưa theo hai tầng màu = **chưa xong** (xem các checklist bên dưới).
 - **Dữ liệu mẫu để test nhanh (bắt buộc mọi tool):** người dùng phải thử được tool trong 1 cú bấm, không cần chuẩn bị input.
-  1. Toolbar có `<select>` mẫu, option đầu rỗng `Thử mẫu…` (tên mẫu ngắn, mô tả tình huống: "JSON lỗi", "CSV có lỗi"…).
+  1. Toolbar có `<select>` mẫu, option đầu rỗng `Samples` (tên mẫu ngắn, mô tả tình huống: "JSON lỗi", "CSV có lỗi"…).
      Chọn xong là **nạp + chạy luôn** rồi trả dropdown về option rỗng. Tool nhiều tab ⇒ mỗi tab 1 dropdown mẫu riêng.
      Hiện cả local lẫn GitHub Pages; dropdown gắn `class="demo-picker"` ⇒ rule `select.demo-picker` trong `app-bar-tabs-toolbar-surfaces.css`
      giới hạn `max-width:9.5em` (select rộng theo option dài nhất — không để đẩy toolbar giãn ngang).

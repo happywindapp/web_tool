@@ -51,7 +51,7 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4… 
 
 ### Mẫu C4 (3 hệ thống microservice)
 
-- 6 hệ thống: Ngân hàng, Chứng khoán, Mua sắm online, Sàn tiền ảo, Game online, Logistics, mỗi hệ thống 4 cấp: L1 Context · L2 Container · L3 Component · L4 Code. Dropdown `Thử mẫu…` gom theo `optgroup`: mẫu là `[nhãn, mã, nhóm]`, phần tử thứ 3 không bắt buộc.
+- 6 hệ thống: Ngân hàng, Chứng khoán, Mua sắm online, Sàn tiền ảo, Game online, Logistics, mỗi hệ thống 4 cấp: L1 Context · L2 Container · L3 Component · L4 Code. Dropdown `Samples` gom theo `optgroup`: mẫu là `[nhãn, mã, nhóm]`, phần tử thứ 3 không bắt buộc.
 - **Một nguồn dữ liệu:** `samples/c4/c4-model-*.js` là model trung lập, `C4Views` dựng view từng cấp, `c4-to-*.js` sinh mã từng ngôn ngữ, `c4-sample-registry.js` gộp vào mẫu của tab. Sửa nội dung thì sửa model. Thêm hệ thống = thêm 1 model + khai báo ở registry.
 - L4 dùng class diagram (Mermaid, PlantUML, D2, draw.io).
 - **Structurizr:** 1 workspace, 4 view, chọn ở dropdown view. Structurizr không có cấp Code nên class là `component` trong một container phụ, chỉ hiện ở view `L4-code`.

@@ -14,7 +14,7 @@ tính năng tự sửa/báo lỗi không ai thấy vì input của họ hợp l�
 **Cách làm đúng (bắt buộc mọi AI, mọi tool):**
 
 - Theo checklist **"Dữ liệu mẫu để test nhanh"** ở `docs/architecture/README.md` mục 3 (nguồn chân lý).
-- Dropdown `Thử mẫu…` trong toolbar: chọn là nạp + chạy luôn; tool nhiều tab ⇒ mỗi tab 1 dropdown.
+- Dropdown `Samples` trong toolbar: chọn là nạp + chạy luôn; tool nhiều tab ⇒ mỗi tab 1 dropdown.
 - Dropdown gắn `class="demo-picker"` ⇒ hiện cả local lẫn GitHub Pages, bị giới hạn `max-width:9.5em` cho gọn chiều ngang (user chốt lại 2026-11-21: bỏ ẩn trên Pages).
 - URL `?demo=<key>` nạp + chạy (link thử nhanh, test tự động); xoá `demo` khỏi URL sau khi nạp.
 - ≥ 1 mẫu hợp lệ + ≥ 1 mẫu lỗi/ca khó; mỗi chế độ chính 1 mẫu; dữ liệu giả, nhỏ, gom trong 1 hằng `DEMOS`/`SAMPLES`.
