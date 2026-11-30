@@ -1,4 +1,4 @@
-// "Thử mẫu…" presets: ready-made watchlists (raw text, parsed like user input) + one with bad tokens to show the error report.
+// "Samples" presets: ready-made watchlists (raw text, parsed like user input) + one with bad tokens to show the error report.
 const DEMOS = {
   banks: { label: "Ngân hàng", text: "VCB BID CTG TCB MBB ACB VPB HDB STB VIB TPB SHB LPB MSB SSB EIB OCB" },
   brokers: { label: "Chứng khoán", text: "SSI VND VCI HCM SHS MBS VIX FTS BSI CTS ORS AGR" },

@@ -64,7 +64,7 @@ const LinkIO = (() => {
   }
 
   function fillDemos() {
-    $("demo").innerHTML = `<option value="">${Dom.esc(T("Thử mẫu…"))}</option>` + DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(DEMOS.name(k)))}</option>`).join("");
+    $("demo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(DEMOS.name(k)))}</option>`).join("");
   }
 
   // deps: { snapshot() → {text, opts, sel, chain}, open(payload) }

@@ -672,7 +672,7 @@ const T = I18n.t;
 // English UI strings of Lịch vạn niên (keys = Vietnamese source text).
 I18n.add({
   "Lịch vạn niên": "Vietnamese Lunar Calendar", "← Trang chủ": "← Home", "🔗 Chia sẻ link": "🔗 Share link", "Ngôn ngữ": "Language", "Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)": "Visits (GoatCounter, updates every ~10 minutes)", "Tác giả:": "Author:",
-  "Chép link mở đúng ngày / lá số đang xem (dữ liệu nằm sau dấu #, không gửi lên máy chủ)": "Copy a link that opens the selected day / reading (data stays after the #, never sent to a server)", "Thử mẫu…": "Try a sample…",
+  "Chép link mở đúng ngày / lá số đang xem (dữ liệu nằm sau dấu #, không gửi lên máy chủ)": "Copy a link that opens the selected day / reading (data stays after the #, never sent to a server)",
   "Tháng trước (PageUp)": "Previous month (PageUp)", "Tháng sau (PageDown)": "Next month (PageDown)", "Tháng dương lịch": "Solar month", "Năm dương lịch": "Solar year",
   "Hôm nay": "Today", "Về hôm nay (Home)": "Back to today (Home)", "Hiện can chi ngày trong ô lịch (khi ngày đó không có lễ / tiết khí)": "Show the day's can chi in each cell (when it has no festival / solar term)",
   "Lịch tháng": "Month", "Chi tiết ngày": "Day details", "Ngày hoàng đạo": "Auspicious day", "Nghỉ lễ": "Public holiday", "Mùng 1 âm": "1st of lunar month",
@@ -4741,7 +4741,7 @@ const WxStats = (() => {
 
   return { summary, monthly, yearly, climatology, trend, avg };
 })();
-// "Thử mẫu…" / ?demo=<key>: typical dates, a leap month and a solar-term changeover.
+// "Samples" / ?demo=<key>: typical dates, a leap month and a solar-term changeover.
 const DEMOS = (() => {
   const LIST = [
     ["tet", "Tết Nguyên Đán 2027", "lunar 1/1/2027"],
@@ -4753,7 +4753,7 @@ const DEMOS = (() => {
   const find = k => LIST.find(x => x[0] === k);
   return { keys: LIST.map(x => x[0]), name: k => find(k)?.[1] ?? k, text: k => find(k)?.[2] ?? null };
 })();
-// "Thử mẫu…" of the Tử vi tab / ?demo=horo-*: sample births (11/01/1986 falls before Tết ⇒ lunar year Ất Sửu).
+// "Samples" of the Tử vi tab / ?demo=horo-*: sample births (11/01/1986 falls before Tết ⇒ lunar year Ất Sửu).
 const HORO_DEMOS = (() => {
   const LIST = [
     ["horo-1986", "Nam, sinh 11/01/1986 lúc 01:30", { name: "", male: true, birth: "11/01/1986", time: "01:30" }],
@@ -5826,7 +5826,7 @@ const HoroApp = (() => {
   const snapshot = () => ({ tab: "horo", name: $("hName").value.trim(), male: $("hSex").value !== "f", birth: $("hBirth").value.trim(), lunar: $("hLunar").checked, time: $("hTime").value.trim(), year: +$("hYear").value });
 
   function fillSelects() {
-    $("horoDemo").innerHTML = `<option value="">${Dom.esc(T("Thử mẫu…"))}</option>` + HORO_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(HORO_DEMOS.name(k)))}</option>`).join("");
+    $("horoDemo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + HORO_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(HORO_DEMOS.name(k)))}</option>`).join("");
     $("hSex").innerHTML = `<option value="m">${Dom.esc(T("Nam giới"))}</option><option value="f">${Dom.esc(T("Nữ giới"))}</option>`;
   }
 
@@ -5853,7 +5853,7 @@ const HoroApp = (() => {
 
   return { init, open, demo, snapshot, relabel, parseTime, useBirth };
 })();
-// "Thử mẫu…" of the SIM phong thủy tab / ?demo=sim-*: sample numbers + fake owners, incl. a lunar birth date, +84 input and no birth date.
+// "Samples" of the SIM phong thủy tab / ?demo=sim-*: sample numbers + fake owners, incl. a lunar birth date, +84 input and no birth date.
 const SIM_DEMOS = (() => {
   const LIST = [
     ["sim-sequence", "Sảnh tiến 345678 · nam 1990", { sim: "0912 345 678", male: true, birth: "15/08/1990", time: "07:30" }],
@@ -6345,7 +6345,7 @@ const SimApp = (() => {
   }
 
   function fillSelects() {
-    $("simDemo").innerHTML = `<option value="">${Dom.esc(T("Thử mẫu…"))}</option>` + SIM_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(SIM_DEMOS.name(k)))}</option>`).join("");
+    $("simDemo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + SIM_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(SIM_DEMOS.name(k)))}</option>`).join("");
     $("sSex").innerHTML = `<option value="m">${Dom.esc(T("Nam giới"))}</option><option value="f">${Dom.esc(T("Nữ giới"))}</option>`;
   }
 

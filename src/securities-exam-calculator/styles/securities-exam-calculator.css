@@ -1,0 +1,65 @@
+  /* Securities exam calculator: problem pane (calculator chips + form / order book) | solution pane (results + numbered steps). */
+  body { grid-template-rows:auto auto 1fr auto; }
+  main.app { display:flex; flex-direction:column; min-height:0; }
+  main.app > .work { flex:1 1 0; }
+  @media (min-width: 901px) { main.app > .work { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); } }
+  .pane > .scroll { overflow:auto; min-height:0; padding:10px 12px 16px; }
+  .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:16em; }
+
+  .calc-list { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .calc-list button { font-size:calc(13px * var(--ui-k, 1)); padding:4px 10px; border-radius:999px; }
+  .calc-list button.on { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  .calc-list .tag { font-size:calc(11px * var(--ui-k, 1)); color:var(--muted); margin-left:4px; }
+  .find-head { font-weight:600; margin:2px 0 8px; }
+  .calc-title { margin:4px 0 2px; font-size:calc(16px * var(--ui-k, 1)); }
+  .calc-src { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); margin:0 0 10px; }
+
+  .form { display:grid; grid-template-columns:minmax(10em, 1.3fr) minmax(8em, 1fr); gap:8px 10px; align-items:start; }
+  .form label { padding-top:6px; }
+  .form .fld { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .form .unit-wrap { display:flex; align-items:center; gap:4px; }
+  .form input, .form select, .form textarea { font:inherit; width:100%; min-width:0; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .form textarea { resize:vertical; min-height:3.2em; font-family:Consolas, "Cascadia Mono", monospace; }
+  .form .unit { color:var(--muted); white-space:nowrap; }
+  .form .echo { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+  .form .echo.bad { color:var(--bad); }
+  .form .hint { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); grid-column:1 / -1; margin-top:-4px; }
+  .form input.bad, .form textarea.bad { border-color:var(--bad); }
+
+  .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(13em, 1fr)); gap:8px; margin-bottom:14px; }
+  .res { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--code); }
+  .res .lbl { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+  .res .val { font-size:calc(18px * var(--ui-k, 1)); font-weight:650; word-break:break-word; }
+  .res.main { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); grid-column:1 / -1; }
+  .res.main .val { font-size:calc(24px * var(--ui-k, 1)); color:var(--acc); }
+  :root[data-theme="dark"] .res.main .val { color:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .res.main .val { color:#67e8f9; } }
+  .steps { margin:0; padding-left:1.6em; display:grid; gap:6px; }
+  .steps li { line-height:1.5; }
+  .steps li.f { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(13px * var(--ui-k, 1)); overflow-wrap:anywhere; }
+  .errs { border:1px solid var(--bad); color:var(--bad); border-radius:8px; padding:8px 12px; margin-bottom:12px; }
+  .sol-h { font-weight:650; margin:4px 0 8px; }
+
+  /* Order book editor + matching result */
+  .book-opts { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:10px; }
+  .book-opts label { display:inline-flex; gap:6px; align-items:center; }
+  .book-opts input { width:6.5em; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  table.grid { border-collapse:collapse; width:100%; font-size:calc(13px * var(--ui-k, 1)); }
+  table.grid th, table.grid td { border:1px solid var(--line); padding:3px 6px; text-align:right; white-space:nowrap; }
+  table.grid th { background:var(--gut); font-weight:600; text-align:center; }
+  table.grid td.l { text-align:left; }
+  table.grid tr.pick td { background:color-mix(in srgb, var(--acc) 18%, var(--panel)); font-weight:650; }
+  table.grid input, table.grid select { font:inherit; width:100%; min-width:4.5em; padding:3px 5px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); text-align:right; }
+  table.grid select { text-align:left; }
+  table.grid td.buy { color:var(--good); } table.grid td.sell { color:var(--bad); }
+  .tbl-wrap { overflow-x:auto; margin-bottom:10px; }
+  .row-acts { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px; }
+
+  @media (max-width: 640px) {
+    main.app { flex:1 1 0; }
+    .toolbar input[type=search] { width:11em; font-size:16px; }
+    .form { grid-template-columns:minmax(0, 1fr); gap:2px; }
+    .form label { padding-top:8px; font-weight:600; }
+    .form input, .form select, .form textarea, table.grid input, table.grid select, .book-opts input { font-size:16px; }
+  }
+  @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }

@@ -16,6 +16,7 @@ Bộ công cụ web tiện ích: mỗi tool là **1 file HTML tự chứa** tron
 | Bảng giá chứng khoán (API công khai VPS) | `tools/vn-stock-price-board.html` | `src/vn-stock-price-board/` |
 | Bảng giá Crypto & On-chain | `tools/crypto-market-board.html` | `src/crypto-market-board/` (ADR #16) |
 | Lịch vạn niên | `tools/vietnamese-lunar-calendar.html` | `src/vietnamese-lunar-calendar/` |
+| Máy tính bài tập chứng khoán (khớp lệnh ATO/ATC, ký quỹ, trái phiếu, định giá — lời giải từng bước) | `tools/securities-exam-calculator.html` | `src/securities-exam-calculator/` |
 | One Editor (soạn code/text, Explorer, preview, ADR #19–#32) | `tools/one-editor.html` + `tools/one-editor-preview-sandbox.html` (CSP riêng có `'unsafe-eval'`) + bundle nạp lười `tools/one-editor-extras.js` | `src/one-editor/` (cả `*.template.js`); vendor `scripts/vendor-one-editor-*.ps1` |
 
 - Build chung: `pwsh scripts/build-single-file-tool.ps1 -Tool <tool>` (+ `-Check` báo STALE; bỏ `-Tool` = mọi tool). Test: `node --test src/<tool>/tests/*.test.js` (One Editor truyền danh sách file). Mở `tools/<tool>.html?demo=<key>` để thử nhanh.

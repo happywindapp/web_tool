@@ -7,7 +7,6 @@ I18n.add({
   "Mở file…": "Open file…",
   "Mở file (hoặc kéo-thả file vào trang)": "Open a file (or drag and drop it onto the page)",
   "Nạp sơ đồ mẫu rồi vẽ ngay": "Load a sample and render it",
-  "Thử mẫu…": "Try a sample…",
   "Theme (ghi vào cấu hình)": "Theme (written to the config)",
   "Kiểu nét": "Line style",
   "Nét chuẩn": "Classic",

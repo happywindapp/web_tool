@@ -2503,7 +2503,6 @@ I18n.add({
   "Ngôn ngữ": "Language", "Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)": "Visits (GoatCounter, updates every ~10 minutes)",
   "Tác giả:": "Author:",
   "Nạp dữ liệu mẫu rồi phân tích ngay": "Load sample data and parse it right away",
-  "Thử mẫu…": "Try a sample…",
   "Mở file…": "Open file…",
   "▥ 3 cột": "▥ 3 columns",
   "↵ Xuống dòng": "↵ Wrap",

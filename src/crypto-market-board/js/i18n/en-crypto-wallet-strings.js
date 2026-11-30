@@ -9,7 +9,6 @@ I18n.add({
   "Genesis (Satoshi)": "Genesis (Satoshi)",
   "Tra cứu địa chỉ": "Address lookup",
   "Tra cứu": "Look up",
-  "Thử mẫu:": "Try sample:",
   "Địa chỉ Bitcoin (1…, 3…, bc1…)": "Bitcoin address (1…, 3…, bc1…)",
   "Địa chỉ bạn tra cứu được gửi tới mempool.space (explorer công khai).": "Addresses you look up are sent to mempool.space (a public explorer).",
   "Sổ địa chỉ": "Address book",

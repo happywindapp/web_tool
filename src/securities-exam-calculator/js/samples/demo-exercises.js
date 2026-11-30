@@ -1,0 +1,37 @@
+// "Samples" samples (also ?demo=<key>): typical exam exercises + a few invalid inputs that show the error path.
+const Demos = (() => {
+  const LIST = [
+    ["ato-hose", "Khớp định kỳ ATO (HOSE)", { book: "ato" }],
+    ["atc-tie", "ATC — hai mức giá cùng KL", { book: "atc" }],
+    ["continuous-mp", "Khớp liên tục + lệnh MP", { book: "mp" }],
+    ["continuous-lo", "Khớp liên tục theo thời gian", { book: "lo" }],
+    ["ceiling-floor", "Giá trần / sàn / bước giá", { calc: "px-limits" }],
+    ["ex-rights", "Giá tham chiếu ngày GDKHQ", { calc: "px-ex-rights" }],
+    ["margin-call", "Ký quỹ: nộp thêm khi bị call", { calc: "mg-call" }],
+    ["bond-ytm-semi", "YTM trái phiếu trả lãi nửa năm", { calc: "bond-ytm", v: { face: 100, cr: 0.06, p: 95, years: 6, m: "2" } }],
+    ["bond-duration", "Duration & MD", { calc: "bond-duration" }],
+    ["gordon-two-stage", "Cổ tức tăng trưởng 2 giai đoạn", { calc: "eq-two-stage" }],
+    ["portfolio-risk", "Rủi ro danh mục 2 cổ phiếu", { calc: "risk-two-asset" }],
+    ["rsi", "Chỉ báo RSI", { calc: "ta-rsi" }],
+    ["gordon-error", "Lỗi: r ≤ g trong Gordon", { calc: "eq-gordon", v: { g: 0.15, r: 0.12 } }],
+    ["bad-number", "Lỗi: ô nhập không phải số", { calc: "bond-price", v: { y: "8 percent" } }],
+    ["bad-book", "Lỗi: giá sai bước giá / ngoài biên độ", { book: "bad" }],
+  ];
+  const map = new Map(LIST.map(d => [d[0], d[2]]));
+
+  function fill(sel) {
+    sel.innerHTML = "";
+    sel.add(new Option(T("Samples"), ""));
+    for (const [k, label] of LIST) sel.add(new Option(T(label), k));
+  }
+
+  // apply(payload) is App.apply; book samples go through BookView.
+  function load(key, apply) {
+    const d = map.get(key);
+    if (!d) return false;
+    if (d.book) return apply({ tab: "match", book: BookView.sample(d.book) });
+    return apply({ calc: d.calc, v: d.v || {} });
+  }
+
+  return { fill, load, keys: () => LIST.map(d => d[0]) };
+})();

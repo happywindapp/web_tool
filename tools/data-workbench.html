@@ -286,7 +286,7 @@
     <button id="fmt-min" data-pane-go="1">Thu gọn 1 dòng</button>
     <button id="fmt-escape" data-pane-go="1" title="Thu gọn rồi bọc thành 1 chuỗi JSON (thoát &quot; và xuống dòng) để nhúng vào JSON/code khác">Thành chuỗi JSON</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
-    <select id="fmt-demo" class="demo-picker"><option value="">Thử file mẫu…</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option></select>
+    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option></select>
     <span class="muted" id="fmt-kind-now"></span>
   </div>
   <div class="seg pane-switch"><button>Nội dung gốc</button><button>Kết quả</button></div>
@@ -332,7 +332,7 @@
     <span class="sep"></span>
     <button id="cv-run" class="main" title="Ctrl+Enter" data-pane-go="1">Chuyển đổi</button>
     <button id="cv-clear" data-pane-go="0">Xoá</button>
-    <select id="cv-demo" class="demo-picker"><option value="">Thử dữ liệu mẫu…</option><option value="json">JSON → CSV</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option></select>
+    <select id="cv-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON → CSV</option><option value="csv">CSV → JSON</option><option value="xml">XML → JSON</option><option value="yaml">YAML → JSON</option></select>
   </div>
   <div class="seg pane-switch"><button>Dữ liệu nguồn</button><button>Kết quả</button></div>
   <div class="work pane-scroller">
@@ -377,7 +377,7 @@
     <select id="csv-eol" title="Kiểu xuống dòng khi tải về"><option value="crlf">CRLF (Windows/Excel)</option><option value="lf">LF (Linux/Mac)</option></select>
     <select id="csv-send"></select>
     <button id="csv-clear">Xoá</button>
-    <select id="csv-demo" class="demo-picker"><option value="">Thử file mẫu…</option><option value="csv">CSV có lỗi</option></select>
+    <select id="csv-demo" class="demo-picker"><option value="">Samples</option><option value="csv">CSV có lỗi</option></select>
   </div>
   <div class="grid-area">
     <div id="csv-paste" class="paste" hidden>
@@ -410,7 +410,7 @@
     <button id="df-swap">⇄ Đổi bên</button>
     <button id="df-next">↓ Chỗ khác tiếp theo</button>
     <button id="df-clear" data-pane-go="0">Xoá</button>
-    <select id="df-demo" class="demo-picker"><option value="">Thử mẫu…</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option></select>
+    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option></select>
   </div>
   <div class="seg pane-switch"><button>Bên trái (cũ)</button><button>Bên phải (mới)</button><button>Kết quả</button></div>
   <div class="diff-body pane-scroller">
@@ -453,7 +453,7 @@
     <button id="cf-run" class="main" title="Ctrl+Enter" data-pane-go="1">Format</button>
     <button id="cf-min" data-pane-go="1" title="Bỏ chú thích và khoảng trắng thừa (chỉ CSS)">Thu gọn CSS</button>
     <button id="cf-clear" data-pane-go="0">Xoá</button>
-    <select id="cf-demo" class="demo-picker"><option value="">Thử mẫu…</option><option value="css">CSS 1 dòng</option><option value="js">JS 1 dòng</option></select>
+    <select id="cf-demo" class="demo-picker"><option value="">Samples</option><option value="css">CSS 1 dòng</option><option value="js">JS 1 dòng</option></select>
     <span class="muted" id="cf-lang-now"></span>
   </div>
   <div class="seg pane-switch"><button>Mã gốc</button><button>Kết quả</button></div>
@@ -584,7 +584,6 @@ I18n.add({
   "Thu gọn rồi bọc thành 1 chuỗi JSON (thoát \" và xuống dòng) để nhúng vào JSON/code khác": "Minify, then wrap as one JSON string (escaping \" and newlines) to embed in other JSON/code",
   "Thành chuỗi JSON": "To JSON string",
   "Xoá": "Clear",
-  "Thử file mẫu…": "Try a sample…",
   "JSON lỗi": "Broken JSON",
   "XML lỗi": "Broken XML",
   "HTML lỗi": "Broken HTML",
@@ -620,7 +619,6 @@ I18n.add({
   "tiền tố thuộc tính": "attribute prefix",
   "Hệ quản trị CSDL — quyết định cách đặt nháy tên cột, thoát chuỗi và giá trị boolean": "Database engine — decides column-name quoting, string escaping and boolean values",
   "Tên bảng": "Table name",
-  "Thử dữ liệu mẫu…": "Try sample data…",
   "Dữ liệu nguồn": "Source data",
   "Dán JSON / CSV / TSV / XML / YAML vào đây…": "Paste JSON / CSV / TSV / XML / YAML here…",
   "CSV/TSV tải về có BOM để Excel đọc đúng tiếng Việt": "Downloaded CSV/TSV includes a BOM so Excel reads Unicode correctly",
@@ -652,7 +650,6 @@ I18n.add({
   "Chỉ hiện vùng khác (±3 dòng)": "Only show changes (±3 lines)",
   "⇄ Đổi bên": "⇄ Swap sides",
   "↓ Chỗ khác tiếp theo": "↓ Next change",
-  "Thử mẫu…": "Try a sample…",
   "JSON 2 phiên bản": "JSON, 2 versions",
   "File cấu hình": "Config file",
   "Bên trái (cũ)": "Left (old)",

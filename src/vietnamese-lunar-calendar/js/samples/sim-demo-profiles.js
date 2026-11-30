@@ -1,4 +1,4 @@
-// "Thử mẫu…" of the SIM phong thủy tab / ?demo=sim-*: sample numbers + fake owners, incl. a lunar birth date, +84 input and no birth date.
+// "Samples" of the SIM phong thủy tab / ?demo=sim-*: sample numbers + fake owners, incl. a lunar birth date, +84 input and no birth date.
 const SIM_DEMOS = (() => {
   const LIST = [
     ["sim-sequence", "Sảnh tiến 345678 · nam 1990", { sim: "0912 345 678", male: true, birth: "15/08/1990", time: "07:30" }],

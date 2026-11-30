@@ -1,4 +1,4 @@
-// "Thử mẫu…" / ?demo=<key>: typical dates, a leap month and a solar-term changeover.
+// "Samples" / ?demo=<key>: typical dates, a leap month and a solar-term changeover.
 const DEMOS = (() => {
   const LIST = [
     ["tet", "Tết Nguyên Đán 2027", "lunar 1/1/2027"],

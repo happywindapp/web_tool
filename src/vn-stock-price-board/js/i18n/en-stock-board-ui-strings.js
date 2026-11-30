@@ -32,7 +32,6 @@ I18n.add({
   "Chứng quyền": "Warrants",
   "Rổ chỉ số khác": "Other index baskets",
   "Rổ khác…": "More baskets…",
-  "Thử mẫu…": "Try a sample…",
   "Ngân hàng": "Banks",
   "Chứng khoán": "Brokerages",
   "Bất động sản": "Real estate",

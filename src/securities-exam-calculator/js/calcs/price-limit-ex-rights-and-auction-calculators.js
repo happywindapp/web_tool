@@ -1,0 +1,71 @@
+// Price rules & corporate actions: ceiling/floor/tick, ex-rights reference price + value of a right, share auction allocation.
+const EXCH = [["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]];
+
+Calc.add({
+  id: "px-limits", tab: "price", title: "Giá trần, sàn, bước giá", kw: "tran san bien do buoc gia tham chieu hose hnx upcom",
+  fields: [FP.sel("exch", "Sàn", "HOSE", EXCH), FP.num("ref", "Giá tham chiếu (đồng)", 78800), FP.sel("day", "Phiên", "normal", [["normal", "Thường"], ["first", "Ngày GD đầu tiên / nghỉ > 25 phiên"]])],
+  expect: [[0, 84300, 0], [1, 73300, 0]], src: "MG-DT-CK",
+  solve(v, S) {
+    const l = PriceRule.limits(v.ref, v.exch, v.day === "first");
+    S.step("Biên độ {ex}: ±{b}", { ex: v.exch, b: S.p(l.b, 0) });
+    S.raw(`${S.f(v.ref)} × (1 + ${S.p(l.b, 0)}) = ${S.f(l.rawC, 2)} → ${T("làm tròn xuống bước")} ${S.f(PriceRule.tick(l.rawC, v.exch))} = ${S.f(l.ceil)}`);
+    S.raw(`${S.f(v.ref)} × (1 − ${S.p(l.b, 0)}) = ${S.f(l.rawF, 2)} → ${T("làm tròn lên bước")} ${S.f(PriceRule.tick(l.rawF, v.exch))} = ${S.f(l.floor)}`);
+    S.step("Trần/sàn làm tròn về phía giá tham chiếu. HOSE: bước 10đ (< 10.000), 50đ (10.000–49.950), 100đ (≥ 50.000); HNX/UPCoM 100đ. Lô chẵn 100 cổ phiếu.");
+    return [R("Giá trần", l.ceil, 0), R("Giá sàn", l.floor, 0), R("Bước giá tại giá tham chiếu", PriceRule.tick(v.ref, v.exch), 0)];
+  },
+}, {
+  id: "px-ex-rights", tab: "price", title: "Giá tham chiếu ngày GDKHQ & giá trị quyền", kw: "gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia",
+  fields: [FP.num("p", "Giá đóng cửa phiên trước", 81000), FP.num("cash", "Cổ tức tiền / cp (đồng)", 1000), FP.num("s", "Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)", 0.2, { hint: "a:b (sở hữu a được b) ⇒ nhập b/a; ví dụ 10:2 = 0,2; 2:1 = 0,5; cổ tức 7,5% mệnh giá = 750đ" }),
+    FP.num("r", "Tỷ lệ quyền mua (CP mới / CP cũ)", 0.8), FP.num("pr", "Giá phát hành cho cổ đông hiện hữu", 30000)],
+  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: "MG-DT-CK",
+  solve(v, S) {
+    const adj = (v.p - v.cash + v.pr * v.r) / (1 + v.s + v.r);
+    S.raw("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)");
+    S.raw(`P_adj = (${S.f(v.p)} − ${S.f(v.cash)} + ${S.f(v.pr)} × ${S.f(v.r)}) / (1 + ${S.f(v.s)} + ${S.f(v.r)}) = ${S.f(adj, 2)}`);
+    const out = [R("Giá tham chiếu điều chỉnh", adj, 2)];
+    if (v.r > 0) {
+      S.step("Giá trị 1 quyền (tính cho 1 cổ phiếu mới) = P_adj − P_R = {x}; tính trên 1 cổ phiếu cũ = × r = {y}; cần {k} quyền để mua 1 cổ phiếu mới.", { x: S.f(adj - v.pr, 2), y: S.f((adj - v.pr) * v.r, 2), k: S.f(1 / v.r, 4) });
+      out.push(R("Giá trị quyền (theo CP mới)", adj - v.pr, 2), R("Giá trị quyền (theo CP cũ)", (adj - v.pr) * v.r, 2));
+    }
+    S.step("Đề thi có thể yêu cầu làm tròn theo bước giá rồi mới tính trần/sàn.");
+    return out;
+  },
+}, {
+  id: "is-share-auction", tab: "issue", title: "Đấu giá cổ phần (giá đặt riêng lẻ)", kw: "dau gia co phan ipo gia khoi diem buoc gia phan bo ty le",
+  fields: [FP.num("total", "Số cổ phần chào bán", 50000), FP.num("start", "Giá khởi điểm", 105), FP.num("step", "Bước giá", 1),
+    FP.list("q", "Khối lượng đặt mua từng NĐT", [10000, 3000, 8000, 14000, 20000, 10000, 2000, 4000, 5000]), FP.list("p", "Giá đặt tương ứng", [145, 107, 110, 138, 107, 125, 108.5, 106, 104])],
+  expect: [[0, 50000, 1e-9]], src: "CBTTCK",
+  solve(v, S) {
+    if (v.q.length !== v.p.length) S.fail("Hai danh sách phải cùng số phần tử.");
+    if (!(v.step > 0)) S.fail("Bước giá phải lớn hơn 0.");
+    const bids = v.q.map((q, i) => ({ i: i + 1, q, p: v.p[i] }));
+    for (const b of bids) {
+      if (b.p < v.start) S.step("NĐT #{i}: giá {p} < giá khởi điểm ⇒ loại", { i: b.i, p: S.f(b.p) });
+      else if (Math.abs((b.p - v.start) / v.step - Math.round((b.p - v.start) / v.step)) > 1e-9) S.step("NĐT #{i}: giá {p} sai bước giá ⇒ loại", { i: b.i, p: S.f(b.p) });
+    }
+    const ok = bids.filter(b => b.p >= v.start && Math.abs((b.p - v.start) / v.step - Math.round((b.p - v.start) / v.step)) < 1e-9).sort((a, b) => b.p - a.p);
+    let left = v.total, sold = 0, money = 0, cut = null;
+    for (const p of [...new Set(ok.map(b => b.p))]) {
+      if (left <= 0) break;
+      const g = ok.filter(b => b.p === p), want = g.reduce((s, b) => s + b.q, 0), give = Math.min(want, left);
+      for (const b of g) {
+        const got = want <= left ? b.q : left * b.q / want;
+        S.step("NĐT #{i}: giá {p} — nhận {g}{pr}", { i: b.i, p: S.f(p), g: S.f(got, 2), pr: want > left ? T(" (chia theo tỷ lệ đăng ký)") : "" });
+        money += got * p;
+      }
+      left -= give; sold += give; cut = p;
+    }
+    if (!sold) S.fail("Không có đặt mua hợp lệ.");
+    S.step("Mỗi NĐT thanh toán theo giá mình đặt.");
+    return [R("Số cổ phần bán được", sold, 2), RT("Giá trúng thấp nhất", cut == null ? "—" : Num.fmt(cut, 2)), R("Giá đấu thành công bình quân", money / sold, 4), R("Tổng tiền thu", money, 2)];
+  },
+}, {
+  id: "mg-initial", tab: "margin", title: "Tiền ký quỹ ban đầu phải nộp", kw: "ky quy ban dau toi thieu nop vay them",
+  fields: [FP.num("val", "Giá trị mua", 50), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("min", "Mức tài sản thực có tối thiểu", 20)],
+  expect: [[0, 25, 1e-9]], src: "MG-DT-CK",
+  solve(v, S) {
+    const need = Math.max(v.val * v.im, v.min);
+    S.raw(`max(${S.f(v.val)} × ${S.p(v.im)}; ${S.f(v.min)}) = ${S.f(need)}`);
+    return [R("Tiền phải nộp", need, 2), R("Được vay", v.val - need, 2)];
+  },
+});

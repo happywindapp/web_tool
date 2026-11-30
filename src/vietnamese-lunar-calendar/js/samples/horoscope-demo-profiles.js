@@ -1,4 +1,4 @@
-// "Thử mẫu…" of the Tử vi tab / ?demo=horo-*: sample births (11/01/1986 falls before Tết ⇒ lunar year Ất Sửu).
+// "Samples" of the Tử vi tab / ?demo=horo-*: sample births (11/01/1986 falls before Tết ⇒ lunar year Ất Sửu).
 const HORO_DEMOS = (() => {
   const LIST = [
     ["horo-1986", "Nam, sinh 11/01/1986 lúc 01:30", { name: "", male: true, birth: "11/01/1986", time: "01:30" }],

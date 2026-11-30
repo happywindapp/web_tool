@@ -27,7 +27,7 @@ function fillControls() {
 }
 
 const fillDemo = () => {
-  $("demo").innerHTML = `<option value="">${T("Thử mẫu…")}</option>`;
+  $("demo").innerHTML = `<option value="">${T("Samples")}</option>`;
   const groups = new Map();
   for (const [key, [label, , group]] of Object.entries(engine.samples)) {
     if (group && !groups.has(group)) {

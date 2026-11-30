@@ -13,7 +13,7 @@ const WalletView = (() => {
     const keep = ["addr", "label", "baddr", "tag"].map(k => f(k) ? f(k).value : "");
     v("top").innerHTML = `<div class="wl-sec"><b>${e(T("Tra cứu địa chỉ"))}</b></div>`
       + `<div class="wl-form"><input type="text" data-f="addr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ Bitcoin (1…, 3…, bc1…)"))}">`
-      + `<button class="main" data-act="lookup">${e(T("Tra cứu"))}</button><span class="muted">${e(T("Thử mẫu:"))}</span><button data-lookup="${GENESIS}">${e(T("Genesis (Satoshi)"))}</button></div>`
+      + `<button class="main" data-act="lookup">${e(T("Tra cứu"))}</button><span class="muted">${e(T("Samples:"))}</span><button data-lookup="${GENESIS}">${e(T("Genesis (Satoshi)"))}</button></div>`
       + `<p class="sc-note">${e(T("Địa chỉ bạn tra cứu được gửi tới mempool.space (explorer công khai)."))}</p><div data-v="result"></div>`
       + `<div class="wl-sec"><b>${e(T("Sổ địa chỉ"))}</b><span class="muted">${e(T("Nhãn cá nhân, chỉ lưu trên trình duyệt này"))}</span></div>`
       + `<div class="wl-form"><input type="text" data-f="label" maxlength="40" placeholder="${e(T("Nhãn (vd: Ví lạnh)"))}"><input type="text" data-f="baddr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ Bitcoin"))}">`

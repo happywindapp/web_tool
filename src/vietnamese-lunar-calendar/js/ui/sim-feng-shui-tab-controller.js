@@ -72,7 +72,7 @@ const SimApp = (() => {
   }
 
   function fillSelects() {
-    $("simDemo").innerHTML = `<option value="">${Dom.esc(T("Thử mẫu…"))}</option>` + SIM_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(SIM_DEMOS.name(k)))}</option>`).join("");
+    $("simDemo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + SIM_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(SIM_DEMOS.name(k)))}</option>`).join("");
     $("sSex").innerHTML = `<option value="m">${Dom.esc(T("Nam giới"))}</option><option value="f">${Dom.esc(T("Nữ giới"))}</option>`;
   }
 

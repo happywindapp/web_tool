@@ -7535,11 +7535,13 @@ const TrashStore = (() => {
     if (cache) return Promise.resolve(cache);
     const my = ver;
     loading ??= (async () => {
+      // Boot draws the Explorer before NotesDb opens: that empty answer must not stick as the cache.
+      const open = NotesDb.ok;
       let all = await NotesDb.trashList().catch(() => []);
       const old = TrashQuota.drops(all, 0);
       if (old.length) { await NotesDb.trashWrite([], old).catch(() => {}); all = all.filter(r => !old.includes(r.id)); }
       all.sort((a, b) => b.at - a.at);
-      if (my === ver) { cache = all; loading = null; }
+      if (my === ver) { if (open) cache = all; loading = null; }
       return all;
     })();
     return loading;

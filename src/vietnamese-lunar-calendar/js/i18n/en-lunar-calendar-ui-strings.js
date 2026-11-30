@@ -1,7 +1,7 @@
 // English UI strings of Lịch vạn niên (keys = Vietnamese source text).
 I18n.add({
   "Lịch vạn niên": "Vietnamese Lunar Calendar", "← Trang chủ": "← Home", "🔗 Chia sẻ link": "🔗 Share link", "Ngôn ngữ": "Language", "Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)": "Visits (GoatCounter, updates every ~10 minutes)", "Tác giả:": "Author:",
-  "Chép link mở đúng ngày / lá số đang xem (dữ liệu nằm sau dấu #, không gửi lên máy chủ)": "Copy a link that opens the selected day / reading (data stays after the #, never sent to a server)", "Thử mẫu…": "Try a sample…",
+  "Chép link mở đúng ngày / lá số đang xem (dữ liệu nằm sau dấu #, không gửi lên máy chủ)": "Copy a link that opens the selected day / reading (data stays after the #, never sent to a server)",
   "Tháng trước (PageUp)": "Previous month (PageUp)", "Tháng sau (PageDown)": "Next month (PageDown)", "Tháng dương lịch": "Solar month", "Năm dương lịch": "Solar year",
   "Hôm nay": "Today", "Về hôm nay (Home)": "Back to today (Home)", "Hiện can chi ngày trong ô lịch (khi ngày đó không có lễ / tiết khí)": "Show the day's can chi in each cell (when it has no festival / solar term)",
   "Lịch tháng": "Month", "Chi tiết ngày": "Day details", "Ngày hoàng đạo": "Auspicious day", "Nghỉ lễ": "Public holiday", "Mùng 1 âm": "1st of lunar month",

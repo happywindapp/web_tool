@@ -70,7 +70,7 @@ const HoroApp = (() => {
   const snapshot = () => ({ tab: "horo", name: $("hName").value.trim(), male: $("hSex").value !== "f", birth: $("hBirth").value.trim(), lunar: $("hLunar").checked, time: $("hTime").value.trim(), year: +$("hYear").value });
 
   function fillSelects() {
-    $("horoDemo").innerHTML = `<option value="">${Dom.esc(T("Thử mẫu…"))}</option>` + HORO_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(HORO_DEMOS.name(k)))}</option>`).join("");
+    $("horoDemo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + HORO_DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(HORO_DEMOS.name(k)))}</option>`).join("");
     $("hSex").innerHTML = `<option value="m">${Dom.esc(T("Nam giới"))}</option><option value="f">${Dom.esc(T("Nữ giới"))}</option>`;
   }
 

@@ -83,6 +83,8 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [UI English + viewport mobile reload](headless-test-ui-locale-en-and-mobile-viewport-reload.md) — `workspace` · `I18n.set("vi")` sau boot; đổi `isMobile` giữa chừng làm reload ⇒ test mobile ở trang riêng
 - [File System Access bằng OPFS handle](headless-test-file-system-access-with-opfs-handles.md) — `workspace` · OPFS thay picker, serve http, `isolateHistory` cho bước undo riêng
 - [Kéo-thả giả + CDP drag interception](headless-drag-drop-synthetic-events-and-cdp-interception.md) — `workspace` · kiểm `defaultPrevented` + đĩa; `mouse.drop` đóng phiên kéo; `tar.exe` không đọc tên có dấu
+- [Tap lúc carousel trượt · đổi EN khi tooltip cất title](headless-phone-carousel-tap-and-hovertips-language-switch.md) — `workspace` · chờ `#work.scrollLeft` đứng yên; bấm nút `[data-lang=en]` thật thay `I18n.set`
+- [Cache lười đọc IndexedDB lúc boot](one-editor-boot-renders-before-notesdb-lazy-cache.md) — `workspace` · Explorer vẽ trước `NotesDb.open` ⇒ chỉ cache khi `NotesDb.ok`
 
 ### One Editor
 
