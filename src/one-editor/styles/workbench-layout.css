@@ -42,6 +42,9 @@
   .host .cm-line.oe-sym-line { color:hsl(var(--sym-h) 75% 30%); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .host .cm-line.oe-sym-line { color:hsl(var(--sym-h) 80% 72%); } }
   :root[data-theme="dark"] .host .cm-line.oe-sym-line { color:hsl(var(--sym-h) 80% 72%); }
+  .host .cm-line.oe-num-line { color:color-mix(in srgb, #0e7490 45%, var(--ink)); font-weight:600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .host .cm-line.oe-num-line { color:color-mix(in srgb, #67e8f9 35%, var(--ink)); } }
+  :root[data-theme="dark"] .host .cm-line.oe-num-line { color:color-mix(in srgb, #67e8f9 35%, var(--ink)); }
   .host .cm-editor.cm-focused { outline:0; }
   .group > .empty { display:none; place-content:center; padding:24px; text-align:center; color:var(--muted); }
   .group > .empty p { margin:0 0 6px; max-width:420px; }

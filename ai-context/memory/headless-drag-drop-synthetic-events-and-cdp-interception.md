@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-23
+service: workspace
+tags: [headless, drag-drop, cdp, testing, tar]
+---
 # Headless: kiểm kéo-thả HTML5 (DragEvent giả + CDP drag interception) và tar.exe của Windows
 
 **Triệu chứng (2026-11-23, One Editor 11d):**

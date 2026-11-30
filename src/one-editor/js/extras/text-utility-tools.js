@@ -43,10 +43,12 @@ const TextTools = (() => {
 
   const get = id => Object.hasOwn(TOOLS, id) ? TOOLS[id] : null;
   const opts = (srcId, id) => PowerUi.opts(srcId, id, get(id).clean, () => get(id).clean({}));
-  // ▶ op: options of the source tab (dialog / link / hot exit).
-  function op(id, t, c) {
-    const tool = get(id), r = tool.run(t, opts(c.id, id));
-    return { text: r.text, notes: r.notes || [] };
+  // ▶ op: options of the source tab (dialog / link / hot exit); a tool may need a library first (prepare) and may warn with a line (error).
+  async function op(id, t, c) {
+    const tool = get(id);
+    await tool.prepare?.();
+    const r = tool.run(t, opts(c.id, id), c);
+    return { text: r.text, notes: r.notes || [], error: r.error };
   }
 
   return { TOOLS, get, opts, op };

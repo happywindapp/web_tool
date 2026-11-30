@@ -10,7 +10,8 @@ const SwiftMt = (() => {
 
   // Balanced {…} from i (text[i] === "{") → end index after "}" or -1, never past limit (the next message); block 4 ends at "\n-}" (its text may hold braces).
   function blockEnd(text, i, limit) {
-    if (text.startsWith("{4:", i)) { const e = text.indexOf("\n-}", i); return e < 0 || e + 3 > limit ? -1 : e + 3; }
+    // Searched inside this message only: a whole-text search per message is quadratic on one-line messages.
+    if (text.startsWith("{4:", i)) { const e = text.slice(i, limit).indexOf("\n-}"); return e < 0 ? -1 : i + e + 3; }
     let depth = 0;
     for (let k = i; k < limit; k++) { if (text[k] === "{") depth++; else if (text[k] === "}" && --depth === 0) return k + 1; }
     return -1;
@@ -42,6 +43,7 @@ const SwiftMt = (() => {
       if (!m) {
         if (/^:[0-9A-Za-z]{2,4}:/.test(l)) errors.push({ line, code: "badField", text: l.slice(0, 40) });
         else if (cur && l !== "" && l !== "-") cur.value += "\n" + l;
+        else if (!cur && l.trim() !== "" && l !== "-") errors.push({ line, code: "stray4", text: l.slice(0, 40) });
         return;
       }
       const [, tag, rest] = m, g = GENERIC.exec(rest);
@@ -75,8 +77,12 @@ const SwiftMt = (() => {
     const messages = [], errors = [];
     let i = text.indexOf("{1:");
     if (i < 0) return { messages, errors: [{ line: 1, code: "noBlock1" }] };
+    // Text outside the blocks is reported on the message it touches ("$" = RJE message separator).
+    const stray = (from, to, errs) => { const t = text.slice(from, to), at = t.search(/[^\s$]/); if (at >= 0) errs.push({ line: lineAt(starts, from + at), code: "strayText", text: t.slice(at, at + 40).split(/\r?\n/)[0] }); };
+    const lead = [];
+    stray(0, i, lead);
     while (i >= 0) {
-      const msg = { line: lineAt(starts, i), blocks: {}, fields: [], errors: [] };
+      const msg = { line: lineAt(starts, i), blocks: {}, fields: [], errors: messages.length ? [] : lead };
       const next = text.indexOf("{1:", i + 3), limit = next < 0 ? text.length : next;
       let k = i;
       while (k < text.length && text[k] === "{" && /^\{[1-5S]:/.test(text.slice(k, k + 3))) {
@@ -88,6 +94,7 @@ const SwiftMt = (() => {
         while (k < text.length && /[\r\n]/.test(text[k])) k++;
         if (text.startsWith("{1:", k)) break;
       }
+      if (k < limit) stray(k, limit, msg.errors);
       msg.header = header(msg.blocks["1"], msg.blocks["2"]);
       if (msg.header.bad1) msg.errors.push({ line: msg.line, code: "badBlock1" });
       if (msg.header.bad2) msg.errors.push({ line: msg.line, code: "badBlock2" });

@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-22
+service: workspace
+tags: [isomorphic-git, one-editor, file-system-access, performance]
+---
 # isomorphic-git trong trình duyệt: cần Buffer, và phải dùng lại stat của index
 
 **Triệu chứng:** One Editor quét trạng thái git qua `FileSystemDirectoryHandle` ném `ReferenceError: Buffer is not defined` (trong khi `git.hashBlob` vẫn chạy). Sau khi sửa lỗi đó, mỗi lần quét đều băm lại **mọi** file của repo.

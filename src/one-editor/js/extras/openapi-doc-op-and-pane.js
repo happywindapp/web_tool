@@ -28,7 +28,7 @@ const OpenApiOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link Tài liệu API ({n} ký tự) — mở link là dựng lại + giữ ô lọc.", { n }));
   }
 
-  return { run, share, noteText, save: (srcId, q) => PowerUi.saveOpts(srcId, OP, clean({ q })) };
+  return { run, share, noteText, parse, save: (srcId, q) => PowerUi.saveOpts(srcId, OP, clean({ q })) };
 })();
 
 const PvOpenApi = {

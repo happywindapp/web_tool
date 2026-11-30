@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-21
+service: workspace
+tags: [one-editor, codemirror, mobile, carousel]
+---
 # One Editor: pane đồng bộ tab nguồn mà không kéo carousel điện thoại
 
 **Triệu chứng:** ở màn ≤ 640px, đang xem pane ở View 2 (ví dụ FIX → Chi tiết message), chạm 1 dòng trong danh sách thì màn hình nhảy về View 1.

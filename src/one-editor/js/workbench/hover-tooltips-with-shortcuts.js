@@ -49,11 +49,12 @@ const HoverTips = (() => {
   }
 
   function fill(h) {
-    const cmds = (h.dataset.cmd || "").split(/\s+/).map(id => Commands.find(id)).filter(c => c && c.keys.length);
+    const all = (h.dataset.cmd || "").split(/\s+/).map(id => Commands.find(id)).filter(Boolean), cmds = all.filter(c => c.keys.length);
     const keys = cmds.flatMap(c => Commands.keysOf(c.id));
-    let text = note((h.dataset.tipTitle ?? h.getAttribute("title") ?? "").trim(), keys), own = [];
+    // Default keys too: a title's "(Ctrl+S)" is stale once the user changed the key (⚙ Keyboard shortcuts).
+    let text = note((h.dataset.tipTitle ?? h.getAttribute("title") ?? "").trim(), [...keys, ...all.flatMap(c => c.def.map(Commands.pretty))]), own = [];
     // No command (editor keys like Ctrl+Z): a "(…)" made only of keys becomes the shortcut row.
-    if (!cmds.length) text = text.replace(/\s*\(([^()]*)\)/, (m, inner) => {
+    if (!all.length) text = text.replace(/\s*\(([^()]*)\)/, (m, inner) => {
       const parts = inner.split(/\s+\/\s+/);
       return parts.every(p => (p.match(KEY) || []).join() === p.trim()) ? (own = parts, "") : m;
     }).trim();

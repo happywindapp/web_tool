@@ -141,6 +141,37 @@
 // @include js/i18n/en-one-editor-code-formatters-15b-strings.js
 // @include js/format/wasm-code-formatters.js
 // @include js/format/code-formatter-demos.js
+// Tables & data (phase 15c): compare 2 tables by key + Match & Fill (worker > 50k lines), transpose · pivot · unpivot · dedupe, JSONL, TOML ⇄ JSON (tools/vendor/smol-toml-*), .env matrix (masked).
+// @include js/i18n/en-one-editor-tables-data-15c-strings.js
+// @include styles/table-compare-env-panes.css
+// @include js/extras/table-compare-by-key-pure.js
+// @include js/extras/table-transpose-pivot-pure.js
+// @include js/extras/jsonl-toml-env-tools-pure.js
+// @include js/extras/table-compare-op-and-worker.js
+// @include js/extras/table-compare-pane-view.js
+// @include js/extras/env-compare-op-and-pane.js
+// @include js/extras/table-jsonl-toml-text-tools.js
+// @include js/extras/tables-data-15c-demos.js
+// API & web (phase 15d): HAR viewer (worker > 20 MB), JSON Schema check (tools/vendor/cfworker-json-schema-*), OpenAPI breaking diff, .eml viewer (MIME, sandboxed HTML).
+// @include js/i18n/en-one-editor-api-web-15d-strings.js
+// @include styles/har-schema-openapi-eml-panes.css
+// @include js/extras/har-model-pure.js
+// @include js/extras/har-viewer-op-and-pane.js
+// @include js/extras/json-schema-validate-pure.js
+// @include js/extras/json-schema-validate-op-and-pane.js
+// @include js/extras/openapi-breaking-diff-pure.js
+// @include js/extras/openapi-diff-op-and-pane.js
+// @include js/extras/eml-mime-parse-pure.js
+// @include js/extras/eml-viewer-op-and-pane.js
+// @include js/extras/api-web-15d-demos.js
+// Share QR + images (phase 15e): QR of the share link / a selection (tools/vendor/qrcode-generator-*), Explorer pictures → WebP / JPEG / PNG + resize (Blob Worker, OffscreenCanvas).
+// @include js/i18n/en-one-editor-qr-image-15e-strings.js
+// @include styles/qr-image-dialogs.css
+// @include js/extras/qr-code-svg-matrix-pure.js
+// @include js/extras/share-link-qr-dialog.js
+// @include js/extras/image-convert-plan-pure.js
+// @include js/extras/explorer-image-convert-resize.js
+// @include js/extras/qr-image-15e-demos.js
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
 // @include js/core/tar-gzip-archive-pure.js
 // Explorer find & compare (phase 11e): advanced file search, duplicate files, folder compare + one-way sync for FileTools / the 🔎 tab.
@@ -154,3 +185,9 @@
 // Profile backup (phase 14a): export / import settings, library, notes as one .json.gz.
 // @include js/core/profile-backup-pure.js
 // @include js/workbench/profile-backup-actions.js
+// Keyboard shortcuts (phase 14g): ⚙ table of commands × keys, key capture, clash handling (overrides applied by Commands / KeyStore in the main file).
+// @include js/i18n/en-one-editor-keybindings-14g-strings.js
+// @include js/i18n/en-one-editor-phase14-review-fixes-strings.js
+// @include js/i18n/en-one-editor-phase16-cleanup-strings.js
+// @include styles/keybinding-editor.css
+// @include js/workbench/keybinding-editor-view.js

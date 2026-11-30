@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-25
+service: workspace
+tags: [one-editor, performance, boot-time, font-fallback]
+---
 # Khởi động One Editor chậm: text shaping emoji + compile script inline
 
 **Triệu chứng:** One Editor sẵn sàng sau ~3,0–3,4 s ở CPU chậm 4× (đo 2026-11-24, sau phase 12), vượt mức cảnh báo ~2 s.

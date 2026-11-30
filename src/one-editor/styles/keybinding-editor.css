@@ -1,0 +1,38 @@
+  /* ⚙ Settings ▸ Keyboard shortcuts (R19): command × keys × source table, key capture row */
+  .kb { margin-top:18px; }
+  .kb-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0; }
+  .kb-bar > .kb-q { flex:1 1 16em; min-width:0; }
+  .kb-mine { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }
+  .kb-mine input { margin:0; accent-color:var(--acc); }
+  .kb-count { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }
+  .kb-msg:empty { display:none; }
+  .kb-msg, .kb-capinfo > div { padding:4px 8px; border-radius:4px; font-size:calc(12px * var(--ui-k, 1)); }
+  .kb-msg.good, .kb-capinfo .good { background:color-mix(in srgb, var(--good) 14%, transparent); }
+  .kb-msg.warn, .kb-capinfo .warn { background:color-mix(in srgb, var(--warn) 18%, transparent); }
+  .kb-msg.bad, .kb-capinfo .bad, .kb-err { background:color-mix(in srgb, var(--bad) 16%, transparent); }
+  .kb-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(8em, auto) 6.5em auto; align-items:center; gap:4px 12px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .kb-row.mod .kb-src { color:var(--acc); font-weight:600; }
+  .kb-row.capturing { background:color-mix(in srgb, var(--acc) 8%, transparent); }
+  .kb-name { min-width:0; overflow-wrap:anywhere; }
+  .kb-id { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); }
+  .kb-keys { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }
+  .kb-key { display:inline-flex; align-items:center; gap:2px; padding:1px 2px 1px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; white-space:nowrap; }
+  .kb-key.locked { padding-right:6px; border-style:dashed; }
+  .kb-x { padding:0 4px; border:0; background:transparent; color:var(--muted); font:inherit; cursor:pointer; }
+  .kb-x:hover { color:var(--bad); }
+  .kb-none { color:var(--muted); }
+  .kb-src { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }
+  .kb-acts { display:flex; gap:4px; }
+  .kb-btn { min-width:30px; padding:2px 8px; }
+  .kb-btn.on { outline:2px solid var(--acc); }
+  .kb-capline { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .kb-cap { min-width:10em; padding:3px 8px; border:2px solid var(--acc); border-radius:4px; background:var(--bg); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; outline:none; }
+  .kb-cap.empty { color:var(--muted); font-family:inherit; }
+  .kb-capinfo { display:flex; flex-direction:column; gap:3px; padding:4px 0 8px; border-bottom:1px solid var(--line); }
+  @container (max-width:640px) {
+    .kb-row { grid-template-columns:minmax(0, 1fr) auto; }
+    .kb-keys { grid-column:1 / -1; grid-row:2; }
+    .kb-src { grid-column:2; grid-row:1; }
+    .kb-acts { grid-column:1 / -1; grid-row:3; justify-content:flex-end; }
+    .kb-btn { min-height:36px; min-width:40px; }
+  }

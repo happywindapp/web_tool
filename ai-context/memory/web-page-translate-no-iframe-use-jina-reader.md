@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-21
+service: workspace
+tags: [translate, jina-reader, iframe, cors]
+---
 # Dịch trang web trong tool client-side: không nhúng được Google/Yandex, dùng Jina Reader
 
 **Triệu chứng.** Muốn "dán link ⇒ view kia hiện trang đã dịch" (như Google Dịch trang web) trong tool 1 file HTML chạy `file://`. Nhúng iframe Google Dịch / Yandex ra trang trắng; `fetch` thẳng trang lạ bị CORS chặn.

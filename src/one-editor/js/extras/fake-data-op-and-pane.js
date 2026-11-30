@@ -7,7 +7,7 @@ const FakeOp = (() => {
     format: pick(o?.format, ["json", "csv"], "json"), cols: typeof o?.cols === "string" ? o.cols.slice(0, 2000) : DEF_COLS });
   const opts = srcId => PowerUi.opts(srcId, "fake-data", clean, DEF);
   const NOTE = { ref: "$ref ngoài file ở {path} — bỏ qua (chỉ giải $ref nội bộ #/…).", missing: "$ref ở {path} không trỏ tới đâu — dùng chuỗi giả thường.", pattern: "pattern ở {path} quá phức tạp — dùng chuỗi giả thường.",
-    badPattern: "pattern ở {path} không phải regex hợp lệ — dùng chuỗi giả thường.", budget: "Schema sinh quá nhiều giá trị (lồng / đệ quy) — cắt từ {path}.", depth: "Schema lồng / vòng quá {n} tầng ở {path} — cắt." };
+    badPattern: "pattern ở {path} không phải regex hợp lệ — dùng chuỗi giả thường.", budget: "Schema sinh quá nhiều giá trị (lồng / đệ quy) — cắt từ {path}.", clamp: "minItems / minLength ở {path} vượt trần ({items} phần tử / {str} ký tự) — đã hạ xuống, dữ liệu không đạt schema.", depth: "Schema lồng / vòng quá {n} tầng ở {path} — cắt." };
 
   // A schema is a JSON object with type / properties / items / $ref / …of; "auto" falls back to columns otherwise.
   function schemaOf(t, mode) {
@@ -30,7 +30,7 @@ const FakeOp = (() => {
     if (schema) {
       const r = FakeData.fromSchema(schema, o.n, o.seed);
       rows = r.rows;
-      r.notes.forEach(x => notes.push(T(NOTE[x.kind], { path: x.path || "/", n: 8 })));
+      r.notes.forEach(x => notes.push(T(NOTE[x.kind], { path: x.path || "/", n: 8, items: 50, str: I18n.num(10000) })));
     } else {
       const p = FakeData.parseCols(o.cols);
       if (p.bad.length) notes.push(T("Bỏ qua kiểu cột không biết: {list} — có: {kinds}.", { list: p.bad.join(", "), kinds: FakeData.KINDS.join(", ") }));

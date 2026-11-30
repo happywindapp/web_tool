@@ -6,6 +6,7 @@ const SwiftOp = (() => {
     mismatch16S: ":16S:{name} đóng sai khối — đang mở :16R:{open}.", unclosed16R: ":16R:{name} chưa đóng bằng :16S:{name}.",
     noSeq: "MT{mt} thiếu khối bắt buộc {seq}.", noField: "MT{mt} thiếu {field} trong khối {seq}.",
     badBlock1: "Block {1:} sai dạng — cần F01 + BIC 12 ký tự (chữ hoa).", badBlock2: "Block {2:} sai dạng — cần I/O + mã MT 3 số.", badField: "Dòng “{text}” giống tag nhưng sai dạng (:NNa: chữ hoa) — không đọc thành field.",
+    stray4: "Dòng “{text}” trong block {4:} nằm trước field đầu tiên — bị bỏ qua.", strayText: "Chữ nằm ngoài các block (“{text}”) — bị bỏ qua.",
   };
   const errText = (e, mt) => T(ERR[e.code] || e.code, { ...e, mt: mt || "?" });
 

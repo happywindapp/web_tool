@@ -1,7 +1,7 @@
 # Security — web_tool
 
 > Không có auth/người dùng/secret. Rủi ro chính = **XSS khi render input của người dùng** và **rò dữ liệu**
-> nếu sau này tool gọi mạng. Guardrails vận hành AI: `~/.claude/CLAUDE.md` + `.agent/rules/10-guardrails.md`.
+> nếu sau này tool gọi mạng. Guardrails vận hành AI: `AGENTS.md` (mục Guardrails vận hành).
 
 ## 1. Cam kết riêng tư (phải giữ)
 

@@ -55,7 +55,7 @@ const Formatter = (() => {
     const engine = WASM[lang];
     let r;
     try { await PowerTools.load(); r = await WasmFmt.format(text, lang, engine, o); }
-    catch (e) { const x = await reindent(text, lang, unit); return { ...x, fallback: true, notes: [T("Không chạy được {engine}: {msg}", { engine, msg: e.message.replace(/\.?$/, ".") }), ...x.notes] }; }
+    catch (e) { const x = await reindent(text, lang, unit); return { ...x, fallback: true, tone: "warn", notes: [T("Không chạy được {engine}: {msg}", { engine, msg: e.message.replace(/\.?$/, ".") }), ...x.notes] }; }
     if (r.error) throw located(T("{lang} lỗi cú pháp: {msg}", { lang, msg: r.error.msg }), r.error.line, r.error.col);
     return r;
   }
@@ -73,8 +73,9 @@ const Formatter = (() => {
   }
 
   async function reindent(text, lang, unit) {
-    const support = INDENT_SENSITIVE.has(lang) ? null : await LangLoader.support(lang).catch(() => null);
-    if (!support) return { text: trimEnds(text), notes: [T("{lang}: chỉ xoá khoảng trắng cuối dòng (không có bộ căn lề an toàn).", { lang })] };
+    let loadError = "";
+    const support = INDENT_SENSITIVE.has(lang) ? null : await LangLoader.support(lang).catch(e => { loadError = e?.message || String(e); return null; });
+    if (!support) return { text: trimEnds(text), notes: [loadError ? T("{lang}: không nạp được gói ngôn ngữ ({msg}) — chỉ xoá khoảng trắng cuối dòng.", { lang, msg: loadError }) : T("{lang}: chỉ xoá khoảng trắng cuối dòng (không có bộ căn lề an toàn).", { lang })] };
     const L = CM.language, S = CM.state.EditorState;
     const st = S.create({ doc: text, extensions: [support, L.indentUnit.of(unit), S.tabSize.of(width(unit))] });
     L.ensureSyntaxTree(st, st.doc.length, 5000);

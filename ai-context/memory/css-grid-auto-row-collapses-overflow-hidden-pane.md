@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-23
+service: workspace
+tags: [css-grid, layout, responsive, one-editor]
+---
 # Grid `auto` row co về 0 khi pane có `overflow:hidden`
 
 **Triệu chứng:** One Editor ở dải 641–900 px, màn thấp (800×900): Explorer (và thanh icon khi ẩn sidebar) chỉ cao 2px — mất hẳn. Màn cao hơn thì bình thường.

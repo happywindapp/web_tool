@@ -21,11 +21,14 @@ const PasteDetect = (() => {
     if (/^(?:[^\n]*?[\x01|^])?8=FIX[\w.]*[\x01|^][\s\S]*?35=/.test(t.slice(0, 2000))) return { kind: "fix", label: "message FIX", lang: "FIX", op: "fix-detail" };
     if (/^\{1:F0\d/.test(t)) return { kind: "swift", label: "SWIFT MT (ISO 15022)", lang: "SWIFT MT", op: "swift-detail" };
     if (/^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)/m.test(t.slice(0, 4000)) || /^\{\s*"(?:openapi|swagger)"\s*:\s*"[23]\./.test(t)) return { kind: "openapi", label: "OpenAPI / Swagger", lang: t[0] === "{" ? "JSON" : "YAML", op: "openapi-doc" };
+    if (/^\{\s*"log"\s*:\s*\{/.test(t) && /"entries"\s*:\s*\[/.test(t)) return { kind: "har", label: "HAR (log mạng DevTools)", lang: "JSON", op: "har" };
     if (one && /^https?:\/\/\S+\?\S+=/.test(t) && t.length >= 60) return { kind: "url", label: "URL có query", op: "url-parts" };
     if (one && (/^@(?:yearly|annually|monthly|weekly|daily|hourly)$/.test(t) || (CRON.test(t) && /[*?/]/.test(t)))) return { kind: "cron", label: "biểu thức cron", op: "cron" };
     if (one && /^\d{10}(?:\d{3})?$/.test(t)) { const iso = epochIso(t); if (iso) return { kind: "epoch", label: "epoch", info: iso }; }
     if (one && t.length >= 120 && /^[[{]/.test(t)) { try { JSON.parse(t); return { kind: "json", label: "JSON 1 dòng", lang: "JSON", op: "json-pretty" }; } catch { /* not JSON */ } }
     if (t.length >= 120 && /^<[?!\w]/.test(t) && t.split("\n").length <= 2 && /<\/[\w:.-]+>\s*$/.test(t)) return { kind: "xml", label: /^<!doctype html|^<html/i.test(t) ? "HTML 1 dòng" : "XML 1 dòng", lang: /^<!doctype html|^<html/i.test(t) ? "HTML" : "XML", op: "format" };
+    if (!one && /^[{[]/.test(t)) { const [a, b] = t.split("\n", 2).map(s => s.trim()); try { if (/^[{[]/.test(b) && JSON.parse(a) && JSON.parse(b)) return { kind: "jsonl", label: "JSONL / NDJSON", op: "jsonl" }; } catch { /* not JSONL */ } }
+    if (!one) { const ls = t.split("\n", 40).map(s => s.trim()).filter(s => s && s[0] !== "#"); if (ls.length >= 2 && ls.every(s => /^(?:export\s+)?[A-Z][A-Z0-9_]*=/.test(s))) return { kind: "env", label: "biến môi trường .env", lang: "Properties files", op: "env-compare" }; }
     const b = t.replace(/\s+/g, "");
     if (b.length >= 16 && b.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(b) && /[A-Z]/.test(b) && /[a-z0-9+/]/.test(b)) {
       const bin = atobSafe(b.slice(0, 8192));

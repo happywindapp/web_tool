@@ -74,26 +74,41 @@ const ShareLoader = (() => {
     if (DEMOS[key].after) DEMOS[key].after();
   }
 
-  // pw: encrypt the payload into a "#enc:" link (Crypt, extras bundle).
-  async function share(pw = "") {
+  // → { url, masked } of the open tabs, null when there is none; pw: encrypt the payload into a "#enc:" link (Crypt).
+  async function link(pw = "") {
     // A preview tab has no text and a ▶ Format result is made again: the source tab is marked and the link re-runs the op on it (format with its options).
     const docs = Views.groups.slice(0, Views.count).map(g => g.tabs.map(Docs.get).filter(d => d && d.kind !== "clone" && !Docs.isList(d))), all = docs.flat();
     let ran = all.filter(PreviewPane.isPreview), run = ran.length ? "preview" : "";
     if (!run) { ran = all.filter(d => d.kind === "output" && d.link?.op === "format" && all.some(s => s.id === d.link.src)); run = ran.length ? "format" : ""; }
     const shown = new Set(ran.map(d => d.link.src));
-    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id) })));
-    if (!views.some(v => v.length)) { StatusBar.msg(T("Chưa có tab nào để chia sẻ."), "warn"); return; }
+    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id), doc: d })));
+    if (!views.some(v => v.length)) return null;
+    // An open .env compare keeps the values masked in this link too.
+    const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har");
+    // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
+    if (envMask || harMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (envMask) EnvCmpOp.maskViews(views);
+    if (harMask) HarOp.maskViews(views);
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    const url = location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload));
-    const copied = await Dom.copy(url);
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask };
+  }
+  const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
+  const none = () => StatusBar.msg(T("Chưa có tab nào để chia sẻ."), "warn");
+  async function showQr(pw = "") { const r = await link(pw); if (r) qr(r, pw); else if (r !== false) none(); }
+
+  async function share(pw = "") {
+    const r = await link(pw);
+    if (!r) { if (r !== false) none(); return; }
+    const url = r.url, copied = await Dom.copy(url);
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));
     if (url.length > 60000) notes.push(T("Link dài — vài ứng dụng chat có thể cắt mất."));
-    StatusBar.msg(notes.join(" "), copied ? "good" : "warn");
+    notes.push(T("▦ Bấm để xem QR."));
+    StatusBar.msg(notes.join(" "), copied ? "good" : "warn", () => qr(r, pw), T("Bấm để xem QR"));
   }
 
-  return { fromUrl, loadDemo, share };
+  return { fromUrl, loadDemo, share, link, showQr };
 })();

@@ -11,9 +11,14 @@ const CurlOp = (() => {
     proxy: "Có proxy {v} — code sinh ra không mang theo, tự cấu hình.", insecure: "-k (bỏ kiểm chứng chỉ TLS) — code sinh ra vẫn kiểm chứng chỉ.",
     clientCert: "Có chứng chỉ client (-E / --cert / --key) — code sinh ra không mang theo, tự cấu hình.", badJson: "Body khai báo JSON nhưng không phải JSON hợp lệ — giữ nguyên văn.",
     moreRequests: "File .http có nhiều request (###) — chỉ đổi request đầu.", extraUrl: "Bỏ qua URL thừa “{v}” — chỉ đổi URL đầu.", cookieFile: "-b “{v}” là file cookie — bỏ qua.",
+    lostOpt: "{v} không có tương đương trong code sinh ra — bỏ qua, request có thể khác curl.", unknownOpt: "Không biết option {v} — bỏ qua; nếu nó nhận giá trị thì kiểm lại URL.", headerFile: "-H @{v} đọc header từ file — bỏ qua.",
   };
   const noteText = n => T(NOTE[n.code] || n.code, { v: n.v || "" });
-  const hasSecret = req => req.headers.some(([k]) => CurlConv.SECRET.test(k)) || req.query.some(([k]) => CurlConv.SECRET.test(k));
+  // user:pass@ in the URL, secret-looking body / form fields count too (🔗 Link warns, the pane masks the password).
+  const USERINFO = /^([a-z][\w+.-]*:\/\/[^/@\s:]+:)[^/@\s]*@/i, BODY_SECRET = /(?:^|[&"'\s{,])[\w-]*(?:password|passwd|secret|token|api[_-]?key)["']?\s*[=:]/i;
+  const maskUser = url => url.replace(USERINFO, "$1••••@");
+  const hasSecret = req => req.headers.some(([k]) => CurlConv.SECRET.test(k)) || req.query.some(([k]) => CurlConv.SECRET.test(k))
+    || USERINFO.test(req.url) || (req.body != null && BODY_SECRET.test(req.body)) || req.form.some(([k]) => CurlConv.SECRET.test(k));
 
   function run(t, c) {
     const http = CurlConv.isHttp(t);
@@ -21,7 +26,7 @@ const CurlOp = (() => {
     try { req = http ? CurlConv.parseHttp(t) : CurlConv.parse(t); } catch (e) { throw Object.assign(new Error(T(ERR[e.code] || e.message)), { warn: true }); }
     const o = opts(c.id), target = http ? "curl" : o.target;
     PowerTools.state(c.id, OP).lang = CurlConv.LANG[target];
-    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: req.base, target: NAMES[target] }), ...req.notes.map(noteText)];
+    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: maskUser(req.base), target: NAMES[target] }), ...req.notes.map(noteText)];
     return { text: CurlGen.gen(req, target).replace(/\n?$/, "\n"), notes, view: { kind: "curl", srcId: c.id, req, http, target, o } };
   }
 
@@ -38,7 +43,7 @@ const CurlOp = (() => {
       n => T("🔗 Đã chép link cURL ({n} ký tự) — mở link là đổi lại.", { n }) + (secret ? " " + T("Link chứa nguyên văn token / cookie — xoá trước khi gửi người khác.") : ""));
   }
 
-  return { run, set, share, NAMES, hasSecret, noteText };
+  return { run, set, share, NAMES, hasSecret, noteText, maskUser };
 })();
 
 const PvCurl = {
@@ -67,7 +72,7 @@ const PvCurl = {
       eye.textContent = v.reveal ? T("🙈 Ẩn secret") : T("👁 Hiện secret");
       target.disabled = d.http;
       target.title = d.http ? T("Tab .http luôn đổi sang curl") : T("Ngôn ngữ / thư viện của code sinh ra");
-      const url = r.base + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
+      const url = (v.reveal ? r.base : CurlOp.maskUser(r.base)) + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
       const parts = [mk("div", "cu-line", null)];
       parts[0].append(mk("span", "cu-method cu-m-" + r.method.toLowerCase(), r.method), mk("span", "cu-url", url));
       if (r.notes.length) { const ul = mk("ul", "cu-notes"); r.notes.forEach(n => ul.append(mk("li", "", "⚠ " + CurlOp.noteText(n)))); parts.push(ul); }

@@ -55,7 +55,8 @@ const DataLint = (() => {
       const l = st.doc.line(Math.min(Math.max(x.line || 1, 1), st.doc.lines));
       return Math.min(l.from + Math.max((x.col || 1) - 1, 0), l.to);
     };
-    return issues(st.doc.toString(), lang, doc.name).slice(0, 200).map(x => { const from = pos(x); return { from, to: Math.min(from + 1, st.doc.lineAt(from).to), severity: x.sev, message: x.msg, source: lang }; });
+    const text = st.doc.toString();
+    return [...issues(text, lang, doc.name), ...FixMarks.extraOf(doc, text)].slice(0, 200).map(x => { const from = pos(x); return { from, to: Math.min(from + 1, st.doc.lineAt(from).to), severity: x.sev, message: x.msg, source: lang }; });
   }
 
   function source(view) {

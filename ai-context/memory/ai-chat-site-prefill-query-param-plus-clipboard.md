@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-24
+service: workspace
+tags: [one-editor, ai-chat, clipboard, query-param]
+---
 # Mở trang AI với câu hỏi điền sẵn: `?q=` không chính thức ⇒ luôn kèm clipboard
 
 **Triệu chứng:** mở ChatGPT / Gemini / Copilot / Perplexity / Grok / Claude ở tab mới với text điền sẵn — có trang ô hỏi trống, có trang tự gửi luôn, tab mới cướp focus làm `navigator.clipboard` trong test báo lỗi.

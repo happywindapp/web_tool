@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-21
+service: workspace
+tags: [headless, i18n, mobile, puppeteer, testing]
+---
 # Headless test: UI mặc định English + đổi viewport mobile làm tải lại trang
 
 - **Triệu chứng 1:** script puppeteer so chuỗi tiếng Việt báo FAIL giả — tiêu đề Explorer là "Pinned" chứ không phải "Đã ghim", `confirm` hiện câu tiếng Anh, selector `[title='Xoá ghi chú']` không thấy.

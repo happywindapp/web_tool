@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-23
+service: workspace
+tags: [one-editor, file-system-access, opfs, chrome]
+---
 # Chrome: FileSystemDirectoryHandle không có move() — đổi tên folder trên đĩa chưa làm được
 
 **Triệu chứng:** headless One Editor (OPFS) gọi `ExplorerDisk.renameTo(folder, "x")` ⇒ trả `false`, status "Trình duyệt này chưa hỗ trợ đổi tên trên đĩa."; mọi bước kiểm phía sau dây chuyền fail.

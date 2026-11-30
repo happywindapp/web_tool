@@ -7,7 +7,8 @@ const PowerUi = (() => {
     if (attrs) for (const [k, v] of Object.entries(attrs)) if (k in e && k !== "list") e[k] = v; else e.setAttribute(k, v);
     return e;
   }
-  const button = (text, onclick, title = "") => Object.assign(mk("button", "", text, { type: "button" }), { onclick, title });
+  // An async handler that fails (worker timeout, share link…) shows its error instead of a silent console rejection.
+  const button = (text, fn, title = "") => Object.assign(mk("button", "", text, { type: "button" }), { title, onclick: e => { const r = fn(e); if (r && typeof r.catch === "function") r.catch(err => StatusBar.msg(err?.message || String(err), "bad")); } });
 
   // The source tab shown in its view (or the focused one) → its EditorView.
   function viewOf(src) {

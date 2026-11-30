@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-26
+service: workspace
+tags: [one-editor, keyboard-shortcut, event-capture, explorer]
+---
 # One Editor: phím tắt riêng của 1 vùng phải nghe ở window (capture)
 
 **Triệu chứng:** phím tắt gắn vào element của một vùng (ví dụ F2 đổi tên trên dòng Explorer) không chạy, trong khi Ctrl+C/V, Delete và Alt+Enter ở cùng chỗ vẫn chạy.

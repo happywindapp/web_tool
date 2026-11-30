@@ -62,12 +62,14 @@ const FileSum = (() => {
     let done = 0, ok = 0;
     for (const n of nodes) {
       if (sink.stopped()) break;
-      const { file } = await n.read();
+      let file;
+      // One unreadable file (locked, permission) is listed as failed; the folder run goes on.
+      try { ({ file } = await n.read()); } catch (e) { st.failed.push(n.path + ": " + e.message); continue; }
       const say = (a, b) => sink.progress(T("Đang tính {alg}: “{name}” {pct} · {i}/{n} file", { alg, name: n.name, pct: pct(a, b), i: done + 1, n: nodes.length }));
       say(0, file.size);
       let hex;
       try { hex = await hashFile(file, alg, { key: n.path, progress: say, stopped: sink.stopped }); }
-      catch (e) { if (e.stopped || sink.stopped()) break; st.failed.push(n.path + ": " + e.message); continue; }
+      catch (e) { if (sink.stopped()) break; st.failed.push(n.path + ": " + e.message); continue; }
       const st2 = expect ? (hex === expect ? "ok" : "bad") : "";
       if (st2 === "ok") ok++;
       sink.add([{ node: n, key: n.path, group: alg, hash: hex, st: st2, status: (st2 ? (st2 === "ok" ? "✓ " : "✗ ") : "") + hex, statusTitle: alg + " " + hex, stat: { size: file.size, mod: file.lastModified } }]);
@@ -93,7 +95,7 @@ const FileSum = (() => {
     const { base, rows } = rowsOf(items), text = ShaSum.format(rows), ext = ShaSum.EXT[alg];
     const name0 = items.length === 1 ? items[0].node.name + ext : "checksums" + ext;
     const dir = base ? await FolderPaths.resolve(base) : null;
-    if (!dir || dir.path !== base || !ExplorerOps.writableNode(dir)) { Dom.download(new Blob([text], { type: "text/plain" }), name0, "text/plain"); StatusBar.msg(T("Folder không ghi được — đã tải “{name}” xuống.", { name: name0 }), "good"); return; }
+    if (!dir || dir.path !== base || !ExplorerOps.writableNode(dir)) { Dom.download(new Blob([text], { type: "text/plain" }), name0, "text/plain"); StatusBar.msg(T("Folder không ghi được — đã tải “{name}” xuống.", { name: name0 }), "warn"); return; }
     try {
       await LocalFs.writable(dir.handle);
       const name = await ExplorerOps.freeName(dir.handle, name0, false), h = await dir.handle.getFileHandle(name, { create: true });

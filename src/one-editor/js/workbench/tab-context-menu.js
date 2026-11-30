@@ -21,7 +21,8 @@ const TabMenu = (() => {
     name.textContent = label;
     key.textContent = keys;
     b.append(name, key);
-    b.onclick = () => { close(); restore(); run(); };
+    // A failing async command must not end as an unhandled rejection only the console sees.
+    b.onclick = () => { close(); restore(); Promise.resolve().then(run).catch(e => { console.error("One Editor menu", e); StatusBar.msg(T("Lỗi: {msg}", { msg: e?.message || String(e) }), "bad"); }); };
     return b;
   }
   const item = c => entry(typeof c.label === "function" ? c.label() : T(c.label), Commands.keyLabel(c), () => Commands.run(c.id));

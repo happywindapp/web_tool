@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-10-28
+service: workspace
+tags: [tool-rule, i18n, vi-en, checklist]
+---
 # Tool mới / sửa tool: luôn song ngữ English + Tiếng Việt
 
 **Triệu chứng:** tool mới chỉ có tiếng Việt, hoặc thêm nút/thông báo mới mà quên bản English → ở chế độ EN

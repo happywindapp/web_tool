@@ -101,7 +101,7 @@ test("split: line cuts fed in chunks never cut a line, join gives the bytes back
 test("join: natural order, .001 sets, joined name", () => {
   assert.deepEqual(plain(FileSplit.natural(["p10.txt", "p2.txt", "P1.txt"])), ["P1.txt", "p2.txt", "p10.txt"]);
   const names = ["big.iso.001", "big.iso.002", "big.iso.003", "big.iso.005", "other.txt"];
-  assert.deepEqual(plain(FileSplit.partSet("big.iso.001", names)), { target: "big.iso", parts: ["big.iso.001", "big.iso.002", "big.iso.003"] });
+  assert.deepEqual(plain(FileSplit.partSet("big.iso.001", names)), { target: "big.iso", parts: ["big.iso.001", "big.iso.002", "big.iso.003"], after: ["big.iso.005"] });
   assert.equal(FileSplit.partSet("big.iso.002", names), null);
   assert.equal(FileSplit.isFirstPart("x.0001"), true);
   assert.equal(FileSplit.joinName(["big.iso.001", "big.iso.002"]), "big.iso");

@@ -14,12 +14,13 @@ sau đó tự tổng hợp và điền nội dung vào các file `.md` trong c�
 
 ## MỤC TIÊU CẬP NHẬT
 - [ ] `{{repo}}/readme.md` (mỗi repo): tổng hợp kiến thức TOÀN BỘ repo source — mục đích, tech stack, cấu trúc thư mục, module/luồng chính, cách build/run, quy ước. Đây là điểm vào kiến thức cấp repo. **Đã có sẵn → merge giữ nội dung gốc (quy tắc 5); chưa có → tạo mới.**
-- [ ] AI config (`.github/copilot-instructions.md`, `CLAUDE.md`, `GEMINI.md`): trích rule clean code, tech stack thật (Go/Node/NestJS...), naming convention.
+- [ ] `AGENTS.md` (rule dùng chung mọi AI): tech stack thật (Go/Node/NestJS...), naming convention, rule clean code của project. File tool (`CLAUDE.md`, `.github/copilot-instructions.md`) chỉ thêm phần đặc thù tool, KHÔNG chép rule chung.
+- [ ] `CLAUDE.md` mục "Plugin ưu tiên (Claude Code)": tech stack thật khác `template.config.json` ⇒ sửa `services[].stack` rồi chạy lại `scripts/apply-template.ps1` (block `gen:plugin-hints` tự sinh lại); thêm BÊN DƯỚI block 1–4 dòng đặc thù project (luồng nhạy cảm → `claude-security`, file log/CSV lớn → `headroom`, legacy cần nâng cấp → `code-modernization`). Chỉ Claude Code dùng; AI khác bỏ qua.
 - [ ] `docs/business/`: hệ thống hoá luồng nghiệp vụ cốt lõi (ví dụ giao dịch, settlement, reconciliation, middleware rules...).
 - [ ] `docs/architecture/`: sơ đồ hệ thống, cách microservices giao tiếp, chiến lược gộp service (kèm Mermaid).
 - [ ] `docs/api-contracts/` + `docs/data-models/`: quét struct/entity/router → giao thức kết nối + schema DB.
 - [ ] `ai-context/project-context.md`: elevator pitch (mục tiêu + kiến trúc high-level) làm bối cảnh chuẩn cho mọi AI.
-- [ ] `ai-context/skills/`: chưng cất kiến thức domain LẶP LẠI (flow nghiệp vụ đặc thù, quy ước tích hợp, debug pattern) thành skill chuẩn mở — mỗi skill 1 folder kebab-case + `SKILL.md` (frontmatter `name` + `description` ghi rõ trigger). Không nhân bản nội dung `docs/` — skill chỉ tóm tắt + trỏ về docs.
+- [ ] `.agents/skills/`: chưng cất kiến thức domain LẶP LẠI (flow nghiệp vụ đặc thù, quy ước tích hợp, debug pattern) thành skill chuẩn mở — mỗi skill 1 folder kebab-case + `SKILL.md` (frontmatter `name` + `description` ghi rõ trigger). Không nhân bản nội dung `docs/` — skill chỉ tóm tắt + trỏ về docs.
 
 ## Quy trình gợi ý
 1. Quét cấu trúc workspace + xác định đâu là source code thật (git repo, file code theo ngôn ngữ).

@@ -21,7 +21,7 @@ const ProfileFile = (() => {
   }
   function keybindings(o) {
     const out = {};
-    for (const [k, v] of Object.entries(obj(o) || {}).slice(0, 2000)) if (!BAD.has(k) && (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string")))) out[k.slice(0, 80)] = Array.isArray(v) ? v.slice(0, 8).map(x => x.slice(0, 40)) : v.slice(0, 40);
+    for (const [k, v] of Object.entries(obj(o) || {}).slice(0, 2000)) if (!BAD.has(k) && (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string")))) out[k.slice(0, 80)] = Array.isArray(v) ? v.slice(0, 8).map(x => x.slice(0, 60)) : v.slice(0, 60);
     return out;
   }
   // PBKDF2 rounds from a file are clamped: a huge count would hang the tab.
@@ -81,8 +81,8 @@ const ProfileFile = (() => {
   const noteKey = n => n.id + "\u0000" + n.name + "\u0000" + n.text;
   const sameNotes = cur => new Set(arr(cur.notes).map(noteKey));
   // Same name / id in the current data and the file (snippets, macros, replace sets, recipes, changed notes); same-id groups are joined.
-  const clashes = (cur, inc) => overlap(cur.meta.snippets, inc.meta.snippets, snipKey) + overlap(macroList(cur.meta.macros), macroList(inc.meta.macros), byName)
-    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + overlap(cur.notes, inc.notes.filter(n => !sameNotes(cur).has(noteKey(n))), byId);
+  const clashes = (cur, inc, same = sameNotes(cur)) => overlap(cur.meta.snippets, inc.meta.snippets, snipKey) + overlap(macroList(cur.meta.macros), macroList(inc.meta.macros), byName)
+    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + overlap(cur.notes, inc.notes.filter(n => !same.has(noteKey(n))), byId);
 
   // mode "all" = the file replaces every kind it has; "replace" / "keep" merge (same name: take the file's / keep both, the file's renamed).
   // cur / inc: { meta, notes, history? } → { meta, notes (to write), dropNotes (ids), history (to add) }.
@@ -128,5 +128,16 @@ const ProfileFile = (() => {
     return { meta, notes: notesOut, dropNotes: [], history: arr(inc.history).filter(h => !have.has(h.rec.id)) };
   }
 
-  return { APP, VERSION, MAX_BYTES, META_KEYS, build, parse, counts, clashes, plan, rounds };
+  // Settings to write: a value of another type than the one in use (hand-edited file) is skipped and the current one kept; all ⇒ keys not in the file are dropped (writes first, so a failed write keeps the old ones).
+  const kind = v => Array.isArray(v) ? "array" : v === null ? "null" : typeof v;
+  function prefsPlan(now, incPrefs, all) {
+    const set = {}, wrong = [];
+    for (const [k, v] of Object.entries(incPrefs)) {
+      if (!(k in now) || kind(now[k]) === kind(v)) set[k] = v; else wrong.push(k);
+    }
+    const drop = all ? Object.keys(now).filter(k => !(k in incPrefs) && !SECRET_PREFS.has(k)) : [];
+    return { set, drop, wrong };
+  }
+
+  return { APP, VERSION, MAX_BYTES, META_KEYS, build, parse, counts, clashes, plan, prefsPlan, rounds };
 })();

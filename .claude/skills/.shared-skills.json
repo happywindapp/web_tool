@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "path": ".claude/skills/code-quality-gates/SKILL.md",
+      "sha256": "f4c8671f88a8a34515545a86a62ca7dcb2485a4815f2e6b3c2e3987a82b74d72"
+    },
+    {
+      "path": ".claude/skills/code-review-workflow/SKILL.md",
+      "sha256": "1ae95b7a201dfe4bb5bc9ae7582cba4dc9371b0ba02aa436d9c49032c4587394"
+    },
+    {
+      "path": ".claude/skills/debug-workflow/SKILL.md",
+      "sha256": "07957092f730be43dbc839956dc857b84bbf3b1669e5d66c33ad881323503fb6"
+    },
+    {
+      "path": ".claude/skills/feature-workflow/SKILL.md",
+      "sha256": "05393a2af2181280d4532cd801784e9ee473bbcbbe64e5a1a6fa7d1050e7a4f4"
+    },
+    {
+      "path": ".claude/skills/pr-description/SKILL.md",
+      "sha256": "06add625221bf9671f0c4aa169b8d5b184e09f1f4a7baadb47d1736395273156"
+    },
+    {
+      "path": ".claude/skills/refactor-workflow/SKILL.md",
+      "sha256": "7df5465430359bc9d3bdde6e42a4ad21032b245e180642a9dc575d62a29366be"
+    }
+  ]
+}

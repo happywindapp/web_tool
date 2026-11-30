@@ -4,7 +4,17 @@ const CurlConv = (() => {
   const LANG = { fetch: "JavaScript", axios: "JavaScript", go: "Go", csharp: "C#", python: "Python", powershell: "PowerShell", http: "Plain Text", curl: "Shell" };
   const SECRET = /^(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|apikey|x-auth-token|x-access-token|x-csrf-token|.*(?:token|secret|password|signature).*)$/i;
   const ARG = new Set(["-X", "--request", "-H", "--header", "-d", "--data", "--data-raw", "--data-binary", "--data-ascii", "--data-urlencode", "--json", "-F", "--form", "--form-string", "-u", "--user", "-b", "--cookie", "-A", "--user-agent", "-e", "--referer", "--url",
-    "-o", "--output", "-m", "--max-time", "--connect-timeout", "--retry", "-x", "--proxy", "--cacert", "--cert", "--key", "-w", "--write-out", "-c", "--cookie-jar", "-T", "--upload-file", "--resolve", "-r", "--range", "-E", "--oauth2-bearer", "--aws-sigv4"]);
+    "-o", "--output", "-m", "--max-time", "--connect-timeout", "--retry", "-x", "--proxy", "--cacert", "--cert", "--key", "-w", "--write-out", "-c", "--cookie-jar", "-T", "--upload-file", "--resolve", "-r", "--range", "-E", "--oauth2-bearer", "--aws-sigv4",
+    "--max-redirs", "--limit-rate", "-U", "--proxy-user", "-K", "--config", "--interface", "--dns-servers", "--local-port", "--keepalive-time", "-Y", "--speed-limit", "-y", "--speed-time",
+    "-z", "--time-cond", "--max-filesize", "-C", "--continue-at", "--ciphers", "--capath", "--pinnedpubkey", "--noproxy", "-Q", "--quote", "--unix-socket", "--retry-delay", "--retry-max-time",
+    "--connect-to", "--header-file", "--variable", "--expect100-timeout", "--happy-eyeballs-timeout-ms", "-D", "--dump-header", "--trace", "--trace-ascii", "--stderr", "--proto", "--proto-redir", "--tls-max", "--key-type", "--cert-type", "--pass"]);
+  // Flags without a value that need nothing in the generated code; any other unknown option gets a note (it may take a value that was read as the URL).
+  const FLAGS = new Set(["-G", "-I", "-k", "-L", "-s", "-S", "-v", "-i", "-f", "-g", "-N", "-O", "-J", "-n", "-#", "-0", "-1", "-2", "-3", "-4", "-6", "-l", "-j", "-p", "-q", "-R", "-Z",
+    "--compressed", "--fail", "--fail-with-body", "--silent", "--show-error", "--verbose", "--include", "--progress-bar", "--http1.0", "--http1.1", "--http2", "--http2-prior-knowledge", "--http3",
+    "--no-buffer", "--globoff", "--create-dirs", "--remote-name", "--remote-header-name", "--netrc", "--location-trusted", "--no-keepalive", "--tr-encoding", "--ssl", "--ssl-reqd", "--tlsv1.2", "--tlsv1.3",
+    "--path-as-is", "--raw", "--no-progress-meter", "--parallel", "--remote-time", "--retry-all-errors", "--retry-connrefused", "--ipv4", "--ipv6", "--no-sessionid", "--basic", "--digest", "--ntlm", "--negotiate", "--anyauth", "--compressed-ssh", "--disable", "--styled-output", "--no-styled-output"]);
+  // Options that change the request but have no equivalent in the generated code ⇒ a note, never silently dropped.
+  const LOST = new Set(["--resolve", "-r", "--range", "--aws-sigv4", "--connect-to", "-U", "--proxy-user", "-K", "--config", "--unix-socket", "-C", "--continue-at", "-z", "--time-cond", "--variable"]);
   const ALIAS = { "--request": "-X", "--header": "-H", "--data": "-d", "--data-ascii": "-d", "--form": "-F", "--form-string": "-F", "--user": "-u", "--cookie": "-b", "--user-agent": "-A", "--referer": "-e", "--get": "-G", "--head": "-I", "--insecure": "-k", "--location": "-L" };
 
   // Shell words of one command; dialect from the line continuation style.
@@ -54,11 +64,14 @@ const CurlConv = (() => {
   }
 
   const header = (list, k) => list.find(h => h[0].toLowerCase() === k.toLowerCase());
+  // "a=1&b=x%20y" → [["a", "1"], ["b", "x y"]] (decoded once; the URL is encoded again on output).
+  const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, " ")); } catch { return x; } };
+  const pairs = text => text.split("&").filter(Boolean).map(p => { const e = p.indexOf("="); return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
   function splitUrl(raw, notes) {
     let url = raw;
     if (!/^[a-z][\w+.-]*:\/\//i.test(url)) { url = "http://" + url; notes.push({ code: "noScheme" }); }
     const hash = url.indexOf("#"), base = hash >= 0 ? url.slice(0, hash) : url, q = base.indexOf("?");
-    const query = q < 0 ? [] : base.slice(q + 1).split("&").filter(Boolean).map(p => { const e = p.indexOf("="); const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, " ")); } catch { return x; } }; return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
+    const query = q < 0 ? [] : pairs(base.slice(q + 1));
     return { url, base: q < 0 ? base : base.slice(0, q), query };
   }
 
@@ -71,26 +84,31 @@ const CurlConv = (() => {
     for (let i = 1; i < w.length; i++) {
       let a = w[i], v;
       if (/^-[A-Za-z]{2,}$/.test(a) && !ARG.has(a)) {
-        const head = a.slice(0, 2);
-        if (ARG.has(head)) { v = a.slice(2); a = head; } else { for (const ch of a.slice(1)) flag("-" + ch, r); continue; }
+        // Bundled short options (-sSL, -sX POST, -XPOST): flags until the first one taking a value, which gets the rest or the next word.
+        let opt = "";
+        for (let k = 1; k < a.length && !opt; k++) { const o = "-" + a[k]; if (ARG.has(o)) { opt = o; v = a.slice(k + 1) || undefined; } else flag(ALIAS[o] || o, r); }
+        if (!opt) continue;
+        a = opt;
       }
       const eq = a.startsWith("--") ? a.indexOf("=") : -1;
       if (eq > 0 && ARG.has(a.slice(0, eq))) { v = a.slice(eq + 1); a = a.slice(0, eq); }
       if (!a.startsWith("-") || a === "-") { if (!url) url = a; else r.notes.push({ code: "extraUrl", v: a }); continue; }
-      if (ARG.has(a)) { if (v === undefined) v = w[++i] ?? ""; option(ALIAS[a] || a, v, r); } else flag(ALIAS[a] || a, r);
+      if (ARG.has(a)) { if (v === undefined) v = w[++i] ?? ""; if (LOST.has(a)) r.notes.push({ code: "lostOpt", v: a }); option(ALIAS[a] || a, v, r); } else flag(ALIAS[a] || a, r);
       if (a === "--url") url = v;
     }
     if (!url) throw Object.assign(new Error("noUrl"), { code: "noUrl" });
     const u = splitUrl(url, r.notes);
     let body = r.data.length ? r.data.join("&") : null;
-    if (r.get && body !== null) { u.query.push(...body.split("&").map(p => { const e = p.indexOf("="); return e < 0 ? [p, ""] : [p.slice(0, e), p.slice(e + 1)]; })); body = null; }
+    if (r.get && body !== null) { u.query.push(...pairs(body)); body = null; }
     const method = (r.method || (r.head ? "HEAD" : body !== null || r.form.length ? "POST" : "GET")).toUpperCase();
     return finish({ method, url: u.base + (u.query.length ? "?" + u.query.map(q => enc(q[0]) + (q[1] !== "" ? "=" + enc(q[1]) : "")).join("&") : ""), base: u.base, query: u.query, headers: r.headers, body, form: r.form, notes: r.notes, dialect, json: r.json });
   }
   const enc = s => encodeURIComponent(s).replace(/%20/g, "+");
   function option(a, v, r) {
     if (a === "-X") r.method = v;
-    else if (a === "-H") { const c = v.indexOf(":"); if (c > 0) { const k = v.slice(0, c).trim(), val = v.slice(c + 1).trim(); if (val || !v.endsWith(";")) r.headers.push([k, val]); } }
+    else if (a === "-H" && v.startsWith("@")) r.notes.push({ code: "headerFile", v: v.slice(1) });
+    // curl: "X: v" sends, "X:" only removes curl's own header X (nothing to send), "X;" sends X empty.
+    else if (a === "-H") { const c = v.indexOf(":"); if (c > 0) { const k = v.slice(0, c).trim(), val = v.slice(c + 1).trim(); if (val) r.headers.push([k, val]); } else if (/^[^;\s]+;\s*$/.test(v)) r.headers.push([v.slice(0, v.indexOf(";")).trim(), ""]); }
     else if (a === "-d" || a === "--data-raw" || a === "--data-binary" || a === "--data-urlencode" || a === "--json") {
       if (v.startsWith("@") && a !== "--data-raw") r.notes.push({ code: "fileBody", v: v.slice(1) });
       r.data.push(a === "--data-urlencode" ? urlencodeArg(v) : v);
@@ -110,6 +128,7 @@ const CurlConv = (() => {
     if (a === "-G") r.get = true;
     else if (a === "-I") r.head = true;
     else if (a === "-k") r.notes.push({ code: "insecure" });
+    else if (!FLAGS.has(a)) r.notes.push({ code: "unknownOpt", v: a });
   }
 
   function finish(req) {
@@ -136,7 +155,8 @@ const CurlConv = (() => {
     const body = rest.join("\n").replace(/\s+$/, "") || null, u = splitUrl(m[2], notes);
     return finish({ method: m[1].toUpperCase(), url: u.url, base: u.base, query: u.query, headers, body, form: [], notes, dialect: "http" });
   }
-  const isHttp = text => /^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n|\s*\n)*\s*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
+  // One way to match each line: blank lines go to \s*, comment / variable lines to the group (overlap backtracks exponentially).
+  const isHttp = text => /^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
 
   return { parse, parseHttp, isHttp, words, SECRET, TARGETS, LANG, header };
 })();

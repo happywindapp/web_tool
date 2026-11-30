@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-21
+service: workspace
+tags: [iframe, sandbox, web-worker, one-editor]
+---
 # iframe sandbox chạy cùng process trang chính ⇒ vòng lặp vô hạn treo cả trang (không "reload iframe" được)
 
 **Triệu chứng.** Thiết kế "chạy code người dùng trong iframe sandbox, quá timeout thì trang chính reload iframe" không chạy: `while(true){}` trong iframe làm trang chính đứng hẳn — timer của trang chính không bao giờ tới lượt.
@@ -12,4 +18,4 @@
 
 **Bẫy thứ 2 — `file://` dùng chung storage.** Trang sandbox mở trên `file://` bị bỏ thuộc tính `sandbox` (Chrome không cho iframe sandbox nạp script local) — `self.origin` là `"null"` nhưng mọi trang `file://` chung storage key ⇒ Worker tạo thẳng ở đó **mở được IndexedDB của trang chính** (đo 2026-11-21). Code người dùng (cả Worker) phải chạy trong iframe con `srcdoc` có `sandbox="allow-scripts"` — ở đó `indexedDB.open` ném `SecurityError`. Kiểm headless: chạy `indexedDB.open('<tên DB>')` từ code người dùng, phải ra lỗi.
 
-**Liên quan.** `src/one-editor/js/extras/sandbox-code-runner.js`, `sandbox-loop-guard.js`; ADR #21 (bổ sung 2026-11-21); [iframe srcdoc kế thừa CSP](iframe-srcdoc-inherits-parent-csp-use-separate-sandbox-file.md).
+**Liên quan.** `src/one-editor/js/extras/sandbox-code-runner.js`, `sandbox-loop-guard.js`; ADR #21 (bổ sung 2026-11-21); iframe srcdoc kế thừa CSP: `ai-context/memory/iframe-srcdoc-inherits-parent-csp-use-separate-sandbox-file.md`.

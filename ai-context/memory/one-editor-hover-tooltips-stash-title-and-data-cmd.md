@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-27
+service: workspace
+tags: [one-editor, tooltip, accessibility, keyboard-shortcut]
+---
 # One Editor: tooltip `HoverTips` cất `title` khi hover · phím lấy từ `data-cmd`
 
 **Triệu chứng có thể gặp**

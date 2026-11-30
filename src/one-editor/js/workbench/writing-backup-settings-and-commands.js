@@ -40,4 +40,5 @@ function registerWritingBackupCommands() {
   C("typewriterToggle", "Typewriter scrolling: bật / tắt (dòng đang gõ ở giữa)", null, () => Writing.setTypewriter(!Writing.typewriter()));
   C("profileExport", "Sao lưu: xuất profile (cài đặt, thư viện, ghi chú…)…", null, Backup.exportNow);
   C("profileImport", "Sao lưu: nhập profile…", null, Backup.importNow);
+  C("keybindings", "Phím tắt: xem / đổi phím của mọi lệnh (⚙)", "Ctrl+k Ctrl+s", () => SettingsTab.open("keys"));
 }

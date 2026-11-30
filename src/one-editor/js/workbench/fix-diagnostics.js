@@ -1,5 +1,13 @@
 // Auto-fixes ({line, col, msg}) and the syntax error of a run, shown as lint marks on the source tab: underline + gutter + a list panel whose rows jump to the spot.
 const FixMarks = (() => {
+  // Marks of an op (e.g. schema errors) for one exact text: [{ line, col, msg, sev }]; dropped once the text changes.
+  const extras = new Map();
+  const extraOf = (doc, text) => { const x = extras.get(doc.id); return x && x.text === text ? x.list : []; };
+  function extra(doc, text, list) {
+    for (const id of extras.keys()) if (!Docs.get(id)) extras.delete(id);
+    if (list.length) extras.set(doc.id, { text, list }); else extras.delete(doc.id);
+  }
+
   function show(doc, fixes = [], error = null) {
     doc = Docs.get(doc.id) && Docs.root(doc);
     const st = doc && doc.state;
@@ -14,6 +22,7 @@ const FixMarks = (() => {
     const mark = (line, col, severity, message) => { const from = at(line, col); return { from, to: Math.min(from + 1, st.doc.lineAt(from).to), severity, message }; };
     const list = fixes.map(f => mark(f.line, f.col, "warning", T("Đã tự sửa: {msg}", { msg: f.msg })));
     if (error && error.line) list.push(mark(error.line, error.col, "error", error.message));
+    for (const x of extraOf(doc, st.doc.toString())) list.push(mark(x.line, x.col, x.sev, x.msg));
     if (!list.length && !CM.lint.diagnosticCount(st)) return;
     Views.applyEffect(doc, [].concat(CM.lint.setDiagnostics(st, list).effects || []));
   }
@@ -25,5 +34,5 @@ const FixMarks = (() => {
     CM.lint.openLintPanel(Views.activeView(Views.where(doc.id)));
   }
 
-  return { show, openList };
+  return { show, openList, extra, extraOf };
 })();

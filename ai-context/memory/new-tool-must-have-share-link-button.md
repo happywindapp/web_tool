@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-01
+service: workspace
+tags: [tool-rule, share-link, pako, checklist]
+---
 # Tool mới / sửa tool: luôn có nút 🔗 Chia sẻ link
 
 **Triệu chứng:** người dùng muốn gửi đúng dữ liệu + kết quả cho đồng nghiệp nhưng phải copy-paste input và dặn lại từng tuỳ chọn;

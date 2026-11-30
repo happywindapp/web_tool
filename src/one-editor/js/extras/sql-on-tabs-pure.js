@@ -34,8 +34,8 @@ function sqlTabsPureFactory() {
   const cellOf = v => v === "" ? null : NUM.test(v) ? Number(v) : v;
   const jsonCell = v => v == null ? null : typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "object" ? JSON.stringify(v) : v;
 
-  // → { cols, rows: [[value]] }; JSON must be an array of objects (columns = union of keys in order seen).
-  function readTable(text, lang) {
+  // → { cols, rows: [[value]] }; JSON must be an array of objects (columns = union of keys in order seen). raw: CSV cells stay text ("42.10" is not rewritten as 42.1), empty = null.
+  function readTable(text, lang, raw = false) {
     const t = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
     if (lang === "JSON" || (!["CSV", "TSV"].includes(lang) && /^\s*\[/.test(t))) {
       const list = JSON.parse(t);
@@ -50,7 +50,10 @@ function sqlTabsPureFactory() {
     const all = parseCsv(t, sniff(t, lang));
     if (!all.length) return { cols: [], rows: [] };
     const cols = uniq(all[0].map((h, i) => h.trim() || "col" + (i + 1)));
-    return { cols, rows: all.slice(1).filter(r => r.length > 1 || r[0] !== "").map(r => cols.map((c, i) => cellOf(r[i] ?? ""))) };
+    const cell = raw ? v => v === "" ? null : v : cellOf;
+    // extra = lines with non-empty cells past the header (dropped).
+    const body = all.slice(1).filter(r => r.length > 1 || r[0] !== ""), extra = body.filter(r => r.length > cols.length && r.slice(cols.length).some(v => v !== "")).length;
+    return { cols, rows: body.map(r => cols.map((c, i) => cell(r[i] ?? ""))), extra };
   }
 
   function uniq(names) {

@@ -1,6 +1,6 @@
 // Fake records, pure: from a JSON Schema (type / format / enum / const / min–max / simple pattern / required / items / $ref "#/…" / oneOf / anyOf / allOf) or a column list "id:uuid, name:name"; seeded ⇒ the same seed gives the same rows. English, fake.
 const FakeData = (() => {
-  const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000;
+  const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000, MAX_DEREF = 20000, MAX_CHARS = 20000000;
   const FIRST = ["Alex", "Blair", "Casey", "Drew", "Emery", "Finley", "Gray", "Harper", "Indy", "Jordan", "Kai", "Logan", "Morgan", "Noel", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Taylor"];
   const LAST = ["Carter", "Novak", "Lin", "Patel", "Stone", "Rivera", "Brooks", "Hayes", "Kim", "Moreno", "Walsh", "Ortiz", "Fischer", "Nakamura", "Silva", "Reed", "Ellis", "Vance", "Shaw", "Duarte"];
   const WORDS = ["alpha", "bravo", "cobalt", "delta", "ember", "falcon", "granite", "harbor", "ion", "juniper", "kestrel", "lumen", "meridian", "nova", "orbit", "pixel", "quartz", "ripple", "summit", "tundra"];
@@ -107,8 +107,11 @@ const FakeData = (() => {
   function fromSchema(schema, n, seed) {
     const r = rng(seed), notes = [], noted = new Set();
     const note = (kind, path) => { if (!noted.has(kind + path) && notes.length < 20) { noted.add(kind + path); notes.push({ kind, path }); } };
+    // allOf / oneOf that refer to themselves grow k^depth: a budget of its own, like value()'s.
+    let derefs = 0, chars = 0;
     function deref(s, path, depth) {
       if (depth > MAX_DEPTH) { note("depth", path); return {}; }
+      if (++derefs > MAX_DEREF) { note("budget", path); return {}; }
       for (let k = 0; s && typeof s === "object" && typeof s.$ref === "string" && k < MAX_DEPTH; k++) {
         if (!s.$ref.startsWith("#")) { note("ref", path); return {}; }
         let t = schema;
@@ -140,7 +143,11 @@ const FakeData = (() => {
       if (v == null) v = String(KINDS[F[s.format] || byName(name, BY_NAME) || "word"](r, i));
       if (s.maxLength >= 0 && v.length > s.maxLength) v = v.slice(0, s.maxLength);
       const min = Math.min(+s.minLength || 0, MAX_STR);
-      while (min > v.length) v += r.pick(WORDS).slice(0, min - v.length);
+      if (+s.minLength > MAX_STR) note("clamp", path);
+      if (chars > MAX_CHARS) return "";
+      if (min > v.length) { const w = r.pick(WORDS); v += w.repeat(Math.ceil((min - v.length) / w.length)).slice(0, min - v.length); }
+      // Total output cap (10k rows × long strings would be hundreds of MB).
+      if ((chars += v.length) > MAX_CHARS) { note("budget", path); return ""; }
       return v;
     }
     let nodes = 0;
@@ -158,7 +165,8 @@ const FakeData = (() => {
         return o;
       }
       if (type === "array") {
-        const lo = Math.max(0, s.minItems | 0), hi = Math.min(MAX_ITEMS, Math.max(lo, s.maxItems ?? lo + 3)), pre = Array.isArray(s.prefixItems) ? s.prefixItems : [];
+        if ((s.minItems | 0) > MAX_ITEMS) note("clamp", path);
+        const lo = Math.min(MAX_ITEMS, Math.max(0, s.minItems | 0)), hi = Math.min(MAX_ITEMS, Math.max(lo, s.maxItems ?? lo + 3)), pre = Array.isArray(s.prefixItems) ? s.prefixItems : [];
         return Array.from({ length: Math.max(r.int(lo, hi), pre.length) }, (x, k) => value(pre[k] || s.items || {}, name, path + "/" + k, depth + 1, k));
       }
       if (type === "integer" || type === "number") return num(s, name, type === "integer");

@@ -99,7 +99,10 @@ const LogMergeOp = (() => {
   // One merge at a time: the worker holds a single loaded set.
   const run = (t, c) => (chain = chain.then(() => runOne(c), () => runOne(c)));
   async function runOne(c) {
-    const src = Docs.get(c.id), o = opts(c.id), list = sources(src, o), conf = list.map(d => settingOf(o, d));
+    const src = Docs.get(c.id);
+    // A queued run whose source tab was closed meanwhile.
+    if (!src) throw Object.assign(new Error(T("Tab nguồn của kết quả này đã đóng.")), { warn: true });
+    const o = opts(c.id), list = sources(src, o), conf = list.map(d => settingOf(o, d));
     const offs = conf.map(s => LogMerge.offset(s.off || "0"));
     const badOff = conf.findIndex((s, i) => isNaN(offs[i]));
     if (badOff >= 0) throw Object.assign(new Error(T("Lệch giờ “{v}” của {name} không đọc được — dạng +7h, -150ms, 2s.", { v: conf[badOff].off, name: list[badOff].name })), { warn: true });
@@ -144,9 +147,12 @@ const LogMergeOp = (() => {
   async function openTab(srcId) {
     setBusy(1);
     try {
-      const text = await w().call("text", { owner: srcId, max: 5000000 }, { timeout: TIMEOUT }), src = Docs.get(srcId);
+      const MAX = 5000000, text = await w().call("text", { owner: srcId, max: MAX }, { timeout: TIMEOUT }), src = Docs.get(srcId);
       const doc = Docs.create({ kind: "temp", name: (src ? src.name.replace(/\.[^.]*$/, "") : "logs") + "-merged.log", lang: "Log", text });
       Views.open(doc, Views.focused, true);
+      let n = 0;
+      for (let i = text.indexOf("\n"); i >= 0 && n < MAX; i = text.indexOf("\n", i + 1)) n++;
+      if (n >= MAX) StatusBar.msg(T("Tab gộp chỉ giữ {n} dòng đầu (trần) — lọc bớt rồi mở lại để lấy phần sau.", { n: I18n.num(MAX) }), "warn");
     } catch (e) { StatusBar.msg(e.stopped ? T("Đã dừng.") : e.message === "no result" ? NO_RESULT() : e.message, e.stopped || e.message === "no result" ? "warn" : "bad"); }
     finally { setBusy(-1); }
   }

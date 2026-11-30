@@ -49,7 +49,8 @@ const FixLifeOp = (() => {
     const at = Views.where(outId);
     Views.open(doc, at >= 0 ? at : Views.focused, false);
     await OutputLink.run(doc, "preview");
-    if (r.shown < r.total) StatusBar.msg(T("Sơ đồ chỉ vẽ {n} / {total} message đầu (trần {n}) — chọn 1 lệnh để xem đủ.", { n: I18n.num(r.shown), total: I18n.num(r.total) }), "warn");
+    // A failed render keeps its red message; the cut note only when the preview worked.
+    if (r.shown < r.total && !/\b(?:bad|error)\b/.test(document.getElementById("status").className)) StatusBar.msg(T("Sơ đồ chỉ vẽ {n} / {total} message đầu (trần {n}) — chọn 1 lệnh để xem đủ.", { n: I18n.num(r.shown), total: I18n.num(r.total) }), "warn");
   }
 
   async function share(srcId) {

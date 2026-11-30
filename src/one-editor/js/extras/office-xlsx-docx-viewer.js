@@ -8,8 +8,9 @@ function xlsxWorkerHandlers() {
     return CACHE.get(name);
   };
   const match = (rows, f) => { if (!f) return rows; const q = f.toLowerCase(); return rows.filter(r => r.some(c => String(c).toLowerCase().includes(q))); };
-  // Pasted into Excel, a text cell starting with = + - @ would become a formula: keep it text.
-  const tsv = rows => rows.map(r => r.map(c => String(c).replace(/[\t\r\n]+/g, " ").replace(/^[=+\-@]/, "'$&")).join("\t")).join("\n") + "\n";
+  // Pasted into Excel, a text cell starting with = + - @ would become a formula: keep it text (a plain signed number like -1,234.50 stays a number).
+  const NUM = /^[+-]?\d[\d.,]*%?$/;
+  const tsv = rows => rows.map(r => r.map(c => { const s = String(c).replace(/[\t\r\n]+/g, " "); return NUM.test(s) ? s : s.replace(/^[=+\-@]/, "'$&"); }).join("\t")).join("\n") + "\n";
   return {
     // d: { key, bytes? } — no VBA, styles or formulas: values (as Excel shows them) only.
     open(d) {
@@ -52,7 +53,7 @@ function docxWorkerHandlers() {
 
 const OfficeOp = (() => {
   const MAX_BYTES = 30 * 1048576, SHOW = 1000, TEXT_ROWS = 1000, TIMEOUT = 120000;
-  let xw = null, dw = null, xKey = "";
+  let xw = null, dw = null, xKey = "", xEpoch = -1, chain = Promise.resolve();
   const xlsx = () => xw ??= BlobWorker.create({ libs: ["sheetjs"], code: () => "const HANDLERS = (" + xlsxWorkerHandlers + ")();" });
   const docx = () => dw ??= BlobWorker.create({ libs: ["mammoth"], code: () => "const HANDLERS = (" + docxWorkerHandlers + ")();" });
   const clean = o => ({ sheet: typeof o?.sheet === "string" ? o.sheet.slice(0, 200) : "", filter: typeof o?.filter === "string" ? o.filter.slice(0, 500) : "" });
@@ -67,10 +68,17 @@ const OfficeOp = (() => {
 
   async function sheets(src) {
     const file = await fileOf(src), key = src.id + ":" + file.size + ":" + file.lastModified;
-    if (xlsx().alive && xKey === key) return xlsx().call("open", { key }, { timeout: TIMEOUT });
+    if (xlsx().alive && xKey === key && xEpoch === xlsx().epoch) return xlsx().call("open", { key }, { timeout: TIMEOUT });
     const bytes = await file.arrayBuffer(), r = await xlsx().call("open", { key, bytes }, { transfer: [bytes], timeout: TIMEOUT });
     xKey = key;
+    xEpoch = xlsx().epoch;
     return r;
+  }
+  // The worker holds one workbook: open + read run as one step, so two tabs never read each other's sheets.
+  function onBook(src, fn) {
+    const p = chain.then(async () => fn(await sheets(src)));
+    chain = p.catch(() => {});
+    return p;
   }
 
   async function run(t, c) {
@@ -80,9 +88,11 @@ const OfficeOp = (() => {
       return { text: r.text, view: { kind: "office", type: "docx", srcId: c.id, html: r.html, messages: r.messages }, notes: [T("docx chỉ đọc: link ngoài bị tắt, không chạy macro.")] };
     }
     if (kind !== "xlsx") throw new Error(T("Chỉ xem được .xlsx / .xlsm / .docx — .xls / .ods hãy lưu lại thành .xlsx."));
-    const list = await sheets(src), o = opts(c.id);
-    if (!list.some(s => s.name === o.sheet)) o.sheet = list[0]?.name || "";
-    const r = await xlsx().call("view", { name: o.sheet, filter: o.filter, show: SHOW, csv: TEXT_ROWS }, { timeout: TIMEOUT });
+    const o = opts(c.id);
+    const { list, r } = await onBook(src, async list => {
+      if (!list.some(s => s.name === o.sheet)) o.sheet = list[0]?.name || "";
+      return { list, r: await xlsx().call("view", { name: o.sheet, filter: o.filter, show: SHOW, csv: TEXT_ROWS }, { timeout: TIMEOUT }) };
+    });
     const notes = [T("Sheet “{sheet}”: {n} dòng · chỉ đọc giá trị, không chạy công thức / macro.", { sheet: o.sheet, n: I18n.num(r.total) })];
     if (r.total > TEXT_ROWS) notes.push(T("Tab kết quả giữ {n} dòng đầu — “Mở sheet thành CSV” để lấy đủ.", { n: I18n.num(TEXT_ROWS) }));
     return { text: r.csv, view: { kind: "office", type: "xlsx", srcId: c.id, sheets: list, o, ...r }, notes };
@@ -99,8 +109,8 @@ const OfficeOp = (() => {
     const src = Docs.get(srcId), o = opts(srcId);
     if (!src) return;
     try {
-      await sheets(src);
-      const doc = Docs.create({ kind: "temp", name: (src.name.replace(/\.[^.]*$/, "") + " - " + o.sheet).replace(/[\\/:*?"<>|]+/g, "_") + ".csv", lang: "CSV", text: await xlsx().call("csv", { name: o.sheet }, { timeout: TIMEOUT }) });
+      const text = await onBook(src, () => xlsx().call("csv", { name: o.sheet }, { timeout: TIMEOUT }));
+      const doc = Docs.create({ kind: "temp", name: (src.name.replace(/\.[^.]*$/, "") + " - " + o.sheet).replace(/[\\/:*?"<>|]+/g, "_") + ".csv", lang: "CSV", text });
       Views.open(doc, gi, true);
     } catch (e) { StatusBar.msg(T("Không mở được thành tab: {msg}", { msg: e.message }), "bad"); }
   }
@@ -108,16 +118,20 @@ const OfficeOp = (() => {
     const src = Docs.get(srcId), o = opts(srcId);
     if (!src) return;
     try {
-      await sheets(src);
-      const text = await xlsx().call("tsv", { name: o.sheet, filter: o.filter }, { timeout: TIMEOUT });
+      const text = await onBook(src, () => xlsx().call("tsv", { name: o.sheet, filter: o.filter }, { timeout: TIMEOUT }));
       if (await Dom.copy(text)) StatusBar.msg(T("📋 Đã chép {n} dòng (TSV — dán được vào Excel).", { n: I18n.num(text.split("\n").length - 1) }), "good");
       else StatusBar.msg(T("Trình duyệt chặn chép."), "warn");
     } catch (e) { StatusBar.msg(T("Không chép được: {msg}", { msg: e.message }), "bad"); }
   }
 
+  // The sheet picked in the xlsx pane (else the first) as CSV text: table compare reads it.
+  async function sheetText(src) {
+    const o = opts(src.id);
+    return onBook(src, async list => { const name = list.some(s => s.name === o.sheet) ? o.sheet : list[0]?.name || ""; return { name, text: name ? await xlsx().call("csv", { name }, { timeout: TIMEOUT }) : "" }; });
+  }
   async function demoXlsx() { return new Uint8Array(await xlsx().call("demo", null, { timeout: TIMEOUT })); }
 
-  return { run, set, opts, sheetAsCsv, copyRows, demoXlsx };
+  return { run, set, opts, sheetAsCsv, sheetText, copyRows, demoXlsx };
 })();
 
 const PvOffice = {

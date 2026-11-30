@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-20
+service: workspace
+tags: [headless, user-activation, puppeteer, testing]
+---
 # Headless: `navigator.userActivation` luôn bật — giả lập getter để kiểm luồng "chưa bấm"
 
 - **Triệu chứng:** kiểm One Editor phase 7 ("mở `?demo=` khi gói dịch cần tải ⇒ tab dịch chờ bấm ▶ Dịch") báo FAIL: trang tự tải gói và dịch luôn; đợi > 5 s cho transient activation hết hạn cũng không đổi.

@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-22
+service: workspace
+tags: [one-editor, bundle-size, lazy-load, vendor]
+---
 # One Editor: ngân sách file chính (≤ 9,9 MB từ 2026-11-22; trước 1 MB, 700 KB) → bundle nạp lười; script vendor build lại core
 
 **Triệu chứng.** Thêm tính năng vào One Editor làm `tools/one-editor.html` vượt 700 KB (ngân sách phase 6). Chạy `scripts/vendor-one-editor-libraries.ps1` để thêm 1 gói (Vim / Emmet) làm `tools/vendor/codemirror-6.43.15/codemirror-core.min.js` + `codemirror-languages.min.js` đổi hash dù không đổi phiên bản.

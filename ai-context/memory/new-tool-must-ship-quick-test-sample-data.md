@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-21
+service: workspace
+tags: [tool-rule, demo-data, testing, checklist]
+---
 # Tool mới / sửa tool: luôn có dữ liệu mẫu để người dùng test nhanh
 
 **Triệu chứng:** mở tool lần đầu chỉ thấy ô trống — người dùng phải tự tìm input mới biết tool làm được gì;

@@ -2,7 +2,7 @@
 const TextUtilCmds = (() => {
   const CASES = ["upper", "lower", "title", "camel", "pascal", "snake", "kebab", "constant", "dot"].map(id => "text-" + id);
   const TOOLS = [["wrap-lines", "⟦⟧ Bọc / nối dòng… (SQL IN · VALUES · JSON array)"], ["extract", "🔗 Trích URL / email / IPv4 / IPv6…"], ["slug-lines", "Slug (bỏ dấu tiếng Việt)…"],
-    ["number-words", "🔢 Số → chữ (tiếng Việt / English)…"], ["word-freq", "Tần suất từ…"]];
+    ["number-words", "🔢 Số → chữ (tiếng Việt / English)…"], ["word-freq", "Tần suất từ…"], ["table-ops", "Phép bảng… (chuyển vị · pivot · unpivot · bỏ trùng)"], ["jsonl", "JSONL / NDJSON…"]];
   const dialog = id => PowerTools.use(() => TextToolDlg.open(id));
 
   function tokens() {
@@ -26,6 +26,7 @@ const TextUtilCmds = (() => {
     for (const [id, l] of TOOLS) C("tt-" + id, l, null, () => dialog(id), hasDoc);
     C("op-html-to-text", () => T(OutputOps.get("html-to-text").label) + " ⇢", null, () => SelectionActions.text(Views.activeView()) ? SelectionActions.runOn("html-to-text") : OutputLink.run(doc(), "html-to-text"), hasDoc);
     C("tokens", "Đếm token ước lượng (vùng chọn hoặc cả tab)", null, tokens, hasDoc);
+    for (const id of ["table-compare", "toml-json", "env-compare", "har", "schema-validate", "openapi-diff", "eml"]) C("op-" + id, () => T(OutputOps.get(id).label) + " ⇢", null, () => OutputLink.run(doc(), id), hasDoc);
     const enc = (fn, a) => () => PowerTools.use(() => EncActions[fn](a));
     for (const [k, name] of [["b32", "Base32"], ["b58", "Base58"], ["a85", "Ascii85"], ["z85", "Z85"]]) {
       C("enc-" + k, () => T("Mã hoá: {name} (vùng chọn hoặc cả tab)", { name }), null, enc("map", k + "enc"), hasDoc);

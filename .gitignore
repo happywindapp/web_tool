@@ -29,17 +29,16 @@ vendor/
 !tools/vendor/
 target/
 
-# Junction skills đa-AI (tạo bởi scripts/link-shared-skills.ps1) — KHÔNG commit, nguồn thật ở ai-context/skills/
-.agents/skills/
-.claude/skills/
-.github/skills/
-.agent/skills/
-.gemini/skills/
 
 # Editor / OS
 .DS_Store
 Thumbs.db
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .antigravity/
-# NOTE: .agent/ (rules + workflows) IS committed — it's Antigravity template content, not local state.
+
+.claude/settings.local.json
+.claude/agent-memory/
+.template-backup/
+.serena/

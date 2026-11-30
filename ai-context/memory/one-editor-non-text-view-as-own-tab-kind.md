@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-23
+service: workspace
+tags: [one-editor, tab-model, explorer, ux]
+---
 # One Editor: nội dung không phải text ⇒ loại tab riêng, không phủ lên tab file
 
 **Triệu chứng:** làm danh sách folder (kiểu Windows Explorer) thành lớp phủ (overlay) che editor View 1 ⇒ user không chịu: chiếm chỗ tab đang chứa file, không thấy đang ở đường dẫn nào, đóng/mở lẫn lộn với tab.

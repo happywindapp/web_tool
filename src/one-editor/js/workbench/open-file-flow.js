@@ -8,6 +8,7 @@ const FileOpen = (() => {
     if (["sqlite", "sqlite3", "db"].includes(ext)) return !head || String.fromCharCode(...head.subarray(0, 16)) === SQLITE ? "sqlite" : "";
     if (ext === "xlsx" || ext === "xlsm") return zip ? "xlsx" : "";
     if (ext === "docx") return zip ? "docx" : "";
+    if (ext === "msg") return "msg";
     // A ".xls" that is really HTML / TSV (report exports) still opens as text.
     return (ext === "xls" && (!head || (head[0] === 0xd0 && head[1] === 0xcf))) || (ext === "ods" && zip) ? "old" : "";
   }
@@ -31,6 +32,7 @@ const FileOpen = (() => {
     // Binary (NUL in the first 8 KB): read-only hex of the first 1 MB, so the 50 MB text limit does not apply.
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), bin = binKind(file.name, head);
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
+    if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {
       if (!bin && !confirm(T("“{name}” là file nhị phân. Mở dạng hex (chỉ đọc)?", { name: file.name }))) return null;
       const doc = Docs.create({ kind: "file", name: file.name, text: await HexDump.ofFile(file, bin ? BIN_HEX : undefined), handle, readOnly: true, hex: true, lang: LangDetect.PLAIN });

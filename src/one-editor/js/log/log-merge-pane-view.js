@@ -37,8 +37,8 @@ const PvLogMerge = {
       const files = [...file.files];
       file.value = "";
       if (!files.length) return;
-      await FileOpen.openMany(files.map(f => ({ file: f, handle: null })));
-      send(files.map(f => f.name));
+      try { await FileOpen.openMany(files.map(f => ({ file: f, handle: null }))); send(files.map(f => f.name)); }
+      catch (e) { StatusBar.msg(T("Không mở được file: {msg}", { msg: e.message }), "bad"); }
     };
 
     function sources(d) {

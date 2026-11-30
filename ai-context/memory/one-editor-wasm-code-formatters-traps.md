@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-27
+service: workspace
+tags: [one-editor, wasm, formatter, web-worker]
+---
 # One Editor: formatter WASM (gofmt · clang-format · ruff) — bẫy đã gặp
 
 Phase 15b (2026-11-27). Engine `@wasm-fmt/*` vendor bằng `scripts/vendor-one-editor-code-formatters.ps1`, chạy trong Blob Worker (`js/format/wasm-code-formatters.js`).

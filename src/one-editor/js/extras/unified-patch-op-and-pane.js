@@ -28,9 +28,9 @@ const PatchOp = (() => {
       if (view.state.readOnly) { StatusBar.msg(T("Tab chỉ đọc — không đổi được."), "warn"); return null; }
       view.dispatch({ changes: UnifiedPatch.change(view.state.doc.toString(), r.text), userEvent: "input.patch", scrollIntoView: true });
     }
-    const msg = fail.length ? T("Áp {ok}/{n} hunk vào “{name}” — hunk {list} không khớp (đã dò lệch ±3 dòng).", { ok: r.ok, n, name: doc.name, list: fail.join(", ") })
+    const msg = !n ? T("File này trong patch không có hunk (@@) nào để áp vào “{name}”.", { name: doc.name }) : fail.length ? T("Áp {ok}/{n} hunk vào “{name}” — hunk {list} không khớp (đã dò lệch ±3 dòng).", { ok: r.ok, n, name: doc.name, list: fail.join(", ") })
       : T("✔ Áp {n}/{n} hunk vào “{name}” — Ctrl+Z để hoàn tác.", { n, name: doc.name }) + (fuzz ? " " + T("{f} hunk lệch dòng, đã dò được.", { f: fuzz }) : "");
-    const tone = fail.length ? "warn" : "good";
+    const tone = fail.length || !n ? "warn" : "good";
     StatusBar.msg(msg, tone);
     return { msg, tone };
   }

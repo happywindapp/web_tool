@@ -14,7 +14,8 @@ const WrapLines = (() => {
 
   // \n and \t typed in a field mean a line break / tab; \\ is a backslash.
   const unesc = s => String(s).replace(/\\(n|t|\\)/g, (a, c) => c === "n" ? "\n" : c === "t" ? "\t" : "\\");
-  const isNum = s => /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s);
+  // A leading zero (0042) is a code, not a number: unquoted it would match '42' / fail on a VARCHAR column.
+  const isNum = s => /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && !/^-?0\d/.test(s);
   const json = s => JSON.stringify(s);
 
   // Untrusted (link, hot exit) → known fields of known types.

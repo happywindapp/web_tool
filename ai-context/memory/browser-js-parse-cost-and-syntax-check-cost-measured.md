@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-22
+service: workspace
+tags: [performance, js-parse, bundle-size, syntax-check]
+---
 # Chi phí parse JS theo dung lượng + chi phí kiểm cú pháp theo ngôn ngữ (đo 2026-11-22)
 
 ## 1. Parse + compile JS theo dung lượng

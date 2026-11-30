@@ -24,6 +24,8 @@ const NumWords = (() => {
     }
     let int = body, frac = "";
     if (dec) { const at = body.lastIndexOf(dec); int = body.slice(0, at); frac = body.slice(at + 1); if (/[.,]/.test(frac)) return null; }
+    // Thousands groups must be 3 digits: 10.0.0.1, 27.11.2026, 1.2.3 are not numbers (null ⇒ left as is).
+    if (/[.,]/.test(int) && !/^\d{1,3}(?:[.,]\d{3})+$/.test(int)) return null;
     int = int.replace(/[.,]/g, "").replace(/^0+(?=\d)/, "");
     return { neg: !!m[1], int, frac };
   }
@@ -90,7 +92,8 @@ const NumWords = (() => {
   function replaceAll(text, opts) {
     const o = clean(opts);
     let n = 0, skipped = 0;
-    const out = text.replace(/(?<![\w.,-])-?\d+(?:[.,_]\d+)*(?![\w-])/g, m => { const w = words(m, o); if (w === null) { skipped++; return m; } n++; return w; });
+    // Dates / times (27/11/2026, 10:30) stay as they are.
+    const out = text.replace(/(?<![\w.,:\/-])-?\d+(?:[.,_]\d+)*(?![\w:\/-])/g, m => { const w = words(m, o); if (w === null) { skipped++; return m; } n++; return w; });
     return { text: out, n, skipped };
   }
 

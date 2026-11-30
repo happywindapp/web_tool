@@ -81,4 +81,5 @@ I18n.add({
   "Dạng khoá": "Key format",
   "UUID v7 / ULID → thời điểm": "UUID v7 / ULID → timestamp",
   "CIDR → dải địa chỉ": "CIDR → address range",
+  "Base58 chỉ dành cho dữ liệu ngắn (≤ {max} byte) — dùng Base64 cho dữ liệu lớn.": "Base58 is for short data only (≤ {max} bytes) — use Base64 for large data.",
 });

@@ -120,26 +120,28 @@ const UnifiedPatch = (() => {
   // a → b as one file's unified diff ("" when equal); names without a/ b/.
   function create(aText, bText, aName, bName = aName, ctx = 3) {
     const A = split(aText), B = split(bText), la = A.L.length, lb = B.L.length;
+    // A last line without its line break is marked, so it differs from the same text with one (it is then a change, never shared context).
+    if (!A.nl && la) A.L[la - 1] += "\0";
+    if (!B.nl && lb) B.L[lb - 1] += "\0";
     const bl = blocks(A.L, B.L);
-    // Only the final line break differs: the last line is a change too.
-    if (A.nl !== B.nl && la && lb && !bl.some(x => x[1] === la && x[3] === lb)) bl.push([la - 1, la, lb - 1, lb]);
     if (!bl.length) return "";
     const groups = [];
     for (const x of bl) { const g = groups[groups.length - 1]; if (g && x[0] - g[g.length - 1][1] <= 2 * ctx) g.push(x); else groups.push([x]); }
     const out = ["diff --git a/" + aName + " b/" + bName, "--- " + (aText || !bText ? "a/" + aName : "/dev/null"), "+++ " + (bText || !aText ? "b/" + bName : "/dev/null")];
-    const line = (t, s, last) => { out.push(t + s); if (last) out.push(NO_EOL); };
+    const line = t => s => { const bare = s.endsWith("\0"); out.push(t + (bare ? s.slice(0, -1) : s)); if (bare) out.push(NO_EOL); };
+    const same = line(" "), del = line("-"), add = line("+");
     for (const g of groups) {
       const a0 = Math.max(0, g[0][0] - ctx), a1 = Math.min(la, g[g.length - 1][1] + ctx), b0 = g[0][2] - (g[0][0] - a0), b1 = g[g.length - 1][3] + (a1 - g[g.length - 1][1]);
       const na = a1 - a0, nb = b1 - b0;
       out.push("@@ -" + (na ? a0 + 1 : a0) + "," + na + " +" + (nb ? b0 + 1 : b0) + "," + nb + " @@");
       let i = a0;
       for (const [x0, x1, y0, y1] of g) {
-        for (; i < x0; i++) line(" ", A.L[i], i === la - 1 && !A.nl);
-        for (let k = x0; k < x1; k++) line("-", A.L[k], k === la - 1 && !A.nl);
-        for (let k = y0; k < y1; k++) line("+", B.L[k], k === lb - 1 && !B.nl);
+        for (; i < x0; i++) same(A.L[i]);
+        for (let k = x0; k < x1; k++) del(A.L[k]);
+        for (let k = y0; k < y1; k++) add(B.L[k]);
         i = x1;
       }
-      for (; i < a1; i++) line(" ", A.L[i], i === la - 1 && !A.nl);
+      for (; i < a1; i++) same(A.L[i]);
     }
     return out.join("\n") + "\n";
   }

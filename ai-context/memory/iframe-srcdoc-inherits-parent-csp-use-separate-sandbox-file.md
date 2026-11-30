@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-18
+service: workspace
+tags: [iframe, csp, sandbox, one-editor]
+---
 # iframe `srcdoc` kế thừa CSP trang cha — muốn CSP khác thì dùng file riêng
 
 - `srcdoc` iframe dùng chung CSP của trang cha ⇒ trang cha không `'unsafe-eval'` thì D2 (cần eval) trong `srcdoc` cũng chết (`EvalError`).

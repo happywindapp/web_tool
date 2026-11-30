@@ -7,4 +7,8 @@
 - [Unmounted list tab root is detached](one-editor-unmounted-tab-root-is-disconnected.md) — isConnected ≠ closed for One Editor folder tabs; prune on Docs remove
 - [Explorer listing silent 5000 cap](explorer-folder-listing-silent-5000-cap.md) — loadKids truncates at MAX_ENTRIES unflagged; undo put may evict own trash backup
 - [Boot order + stale tab reveal](one-editor-boot-order-and-stale-tab-reveal.md) — Docs.on after HotExit.restore misses restored tabs; revealLine on stale F5 tab ⇒ line 1
+- [Share view lang ≠ effectiveLang](one-editor-share-view-lang-is-stored-not-effective.md) — link views carry d.lang ("" when auto); mask filters must use effectiveLang like the op
+- [CRLF regex exponential backtracking](crlf-regex-exponential-backtracking-check.md) — [^\n]*\r?\n in a repeated group ⇒ 2^n on CRLF; time a node probe on 24 CRLF lines
+- [Diff create→apply fuzz](diff-create-apply-roundtrip-fuzz.md) — random tiny-alphabet pairs catch "\ No newline" writer bugs; fromCharCode(92) in probes
+- [Files edited mid-review](parallel-review-files-edited-mid-review.md) — parallel agents change src while reviewing; re-grep findings + note tree time
 - [Keyboard contextmenu has coords](chrome-keyboard-contextmenu-event-has-coords.md) — Chrome Menu key ⇒ clientX/Y = element center, shiftKey false; raw CDP probe via node WebSocket

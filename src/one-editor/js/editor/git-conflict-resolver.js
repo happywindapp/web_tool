@@ -54,9 +54,9 @@ const ConflictUi = (() => {
   // The two sides of one block as temp tabs in 2 views, compared (Compare, both stay editable).
   function compare(view, at) {
     const d = Conflicts.docOf(view);
-    if (!d) return;
+    if (!d) { StatusBar.msg(T("Không có tab đang mở ở vùng soạn này."), "warn"); return; }
     const t = view.state.doc.toString(), b = GitConflict.find(t).find(x => at >= x.from && at < x.to);
-    if (!b) return;
+    if (!b) { StatusBar.msg(T("Khối conflict này đã đổi (không còn dấu <<<<<<< … >>>>>>>) — không so sánh được."), "warn"); return; }
     const lang = d.lang || Docs.effectiveLang(d), side = (r, label) => Docs.create({ kind: "temp", name: d.name + " ⇢ " + label, lang, text: t.slice(r[0], r[1]) });
     if (Views.count < 2) Views.setLayout("2c");
     const ga = Views.where(d.id) >= 0 ? Views.where(d.id) : Views.focused;

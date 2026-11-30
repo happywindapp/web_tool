@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-21
+service: workspace
+tags: [headless, opfs, file-system-access, testing]
+---
 # Headless: test File System Access bằng OPFS handle
 
 **Triệu chứng:** cần test headless luồng file / folder local (mở file, lưu, phát hiện file đổi trên đĩa), nhưng `showOpenFilePicker` / `showDirectoryPicker` mở hộp thoại hệ thống, puppeteer không điều khiển được.

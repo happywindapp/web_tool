@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-27
+service: workspace
+tags: [one-editor, status-bar, opfs, benchmark]
+---
 # One Editor: status của op bị ghi đè · file OPFS rỗng khi chưa close · bench trong `vm` chậm
 
 **Triệu chứng**

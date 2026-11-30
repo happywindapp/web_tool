@@ -89,6 +89,8 @@ const ProtoWire = (() => {
   }
 
   function decode(text) {
+    // Hex / base64 text is ≤ 4 chars a byte: refuse before turning a huge tab into bytes.
+    if (text.length > MAX_BYTES * 4) throw Object.assign(new Error("tooBig"), { code: "tooBig" });
     const src = bytesOf(text);
     if (!src) throw Object.assign(new Error("notBytes"), { code: "notBytes" });
     if (src.u.length > MAX_BYTES) throw Object.assign(new Error("tooBig"), { code: "tooBig" });

@@ -12,13 +12,18 @@ const EncPlus = (() => {
   }
   function b32dec(s) {
     const t = s.replace(/[\s=]+/g, "").toUpperCase(), out = [];
+    // 1, 3 or 6 characters in the last group of 8 cannot come from whole bytes: cut or corrupt input.
+    if ([1, 3, 6].includes(t.length % 8)) bad(tr("Base32 bị cắt cụt hoặc hỏng: nhóm cuối có {n} ký tự (hợp lệ: 2, 4, 5, 7 hoặc đủ 8).", { n: t.length % 8 }));
     let bits = 0, val = 0;
     for (const c of t) { const i = B32.indexOf(c); if (i < 0) bad(tr("Ký tự “{c}” không thuộc Base32.", { c })); val = ((val << 5) | i) & 0xfff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
     return Uint8Array.from(out);
   }
 
-  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", B58_MAX = 8192;
+  // BigInt over the whole input is O(n²) (100 KB ≈ 40 s on the main thread) ⇒ Base58 stays for short keys / addresses.
+  const b58cap = n => { if (n > B58_MAX) bad(tr("Base58 chỉ dành cho dữ liệu ngắn (≤ {max} byte) — dùng Base64 cho dữ liệu lớn.", { max: B58_MAX })); };
   function b58enc(u) {
+    b58cap(u.length);
     let zeros = 0;
     while (zeros < u.length && !u[zeros]) zeros++;
     let n = 0n;
@@ -29,6 +34,7 @@ const EncPlus = (() => {
   }
   function b58dec(s) {
     const t = s.trim();
+    b58cap(Math.floor(t.length * 0.733));
     let zeros = 0;
     while (zeros < t.length && t[zeros] === "1") zeros++;
     let n = 0n;
@@ -56,7 +62,13 @@ const EncPlus = (() => {
   }
   function a85dec(s, z85 = false) {
     let t = s.replace(/\s+/g, "");
-    if (!z85) t = t.replace(/^<~/, "").replace(/~>$/, "").replace(/z/g, "!!!!!");
+    if (!z85) {
+      t = t.replace(/^<~/, "").replace(/~>$/, "");
+      // "z" stands for a whole group of zeros: inside a group it is corrupt data.
+      let g = 0;
+      for (let i = 0; i < t.length; i++) if (t[i] !== "z") g = (g + 1) % 5; else if (g) bad(tr("Ascii85 hỏng: “z” nằm giữa nhóm 5 ký tự (vị trí {i}).", { i: i + 1 }));
+      t = t.replace(/z/g, "!!!!!");
+    }
     if (z85 && t.length % 5) bad(tr("Z85 cần số ký tự chia hết cho 5 (đang có {n}).", { n: t.length }));
     const out = [];
     for (let i = 0; i < t.length; i += 5) {

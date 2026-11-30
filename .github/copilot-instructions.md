@@ -1,49 +1,49 @@
-# Copilot Instructions — `c:/_web_tool`
+# Copilot Instructions — web_tool
 
-> [AUTO-LOAD] GitHub Copilot đọc tự động trong VS Code. Giữ NGẮN — chỉ stack, conventions, patterns.
+> Rule dự án nguồn nằm trong `AGENTS.md`. Block `gen:service-rules` dưới đây tự đồng bộ từ `AGENTS.md` để mọi bề mặt Copilot (PR Code Review, Inline Chat, CLI, Cloud Agent) luôn nhận đủ guardrails ngay lập tức. Xem `docs/agents/tool-compatibility.md`.
 
-## Bối cảnh
+## Đặc thù Copilot
 
-`c:/_web_tool` = git repo `happywindapp/web_tool`: bộ công cụ web, mỗi tool là 1 file HTML tự chứa
-trong `tools/`, chạy 100% client-side. Tài liệu nguồn: `ai-context/project-context.md`.
+- Mở thêm `AGENTS.md`, `ai-context/project-context.md` và `docs/INDEX.md` ở Git root khi cần tra kiến trúc, domain hoặc memory.
+- Tool build từ `src/<tool>/`: không sửa tay `tools/<tool>.html` (file sinh ra); kiến thức riêng từng tool ở `docs/tools/<tool>.md`, bảng tool ở `AGENTS.md`.
+- Skills project nằm ở `.agents/skills/`. Nếu thấy cả hai bản, chỉ dùng `.agents/skills/`.
+- Instruction theo đường dẫn (nếu cần): `.github/instructions/<topic>.instructions.md` với `applyTo`, chỉ cho quy ước riêng của 1 loại file.
 
-## Stack
+<!-- BEGIN gen:service-rules -->
+## Guardrails vận hành (BẮT BUỘC)
 
-- Tool: HTML5 + CSS + vanilla JS inline 1 file (module IIFE). Không framework/build/CDN, không gọi mạng.
-- Scaffold AI: Markdown (`docs/`, `ai-context/`), PowerShell (`scripts/`).
+- **DB READ-ONLY:** chỉ `SELECT`/`SHOW`/`EXPLAIN`/metadata. Mọi INSERT/UPDATE/DELETE/DDL → viết SQL hoàn chỉnh, giải thích tác động, để user TỰ chạy. Mọi DB, mọi môi trường, kể cả khi user ra lệnh trực tiếp.
+- **Git:** KHÔNG tự `git commit`/`git push`/`gh pr create`. Chuẩn bị (stage/message/PR body) xong → đưa lệnh cho user tự chạy. "review/check/verify/build" KHÔNG phải là cho phép commit.
+- **Secrets:** không đọc/commit `server-config.md`, `.env*`, `*.local`; chỉ dùng `server-config.example.md` làm mẫu.
+- **File ops:** đọc/ghi/sửa file thường → làm trực tiếp. Hành động phá hủy/bất thường → xác nhận trước.
+- **Markdown mới:** chỉ trong `plans/` (plan, report), `docs/` (tài liệu kỹ thuật), `Documents/` (tài liệu cho người đọc), `ai-context/memory/` (bài học), `.agents/skills/` (skill), trừ khi user yêu cầu rõ.
 
-## Conventions
+## Clean code (BẮT BUỘC)
 
-- File naming: kebab-case mô tả rõ mục đích. Code: Go → snake_case; C#/Java → PascalCase; JS/TS/Python/shell → kebab-case.
-- Comment: tối thiểu, 1 dòng, chỉ giải thích WHY khi không hiển nhiên.
-- Giữ file < ~200 dòng; tách theo concern. YAGNI · KISS · DRY.
+- **YAGNI · KISS · DRY.** Diff hẹp, chỉ đụng dòng cần. Không drive-by reformat/cleanup.
+- **Comment:** mặc định KHÔNG; khi cần chỉ 1 dòng giải thích WHY.
+- File < ~200 dòng, tách theo concern. Kiểm module/skill có sẵn trước khi tạo mới; sửa file hiện hữu, không tạo `*-v2`/`*-enhanced`.
+- **Naming:** file kebab-case mô tả rõ mục đích. Code theo ngôn ngữ: Go/Rust snake_case; C#/Java PascalCase; JS/TS/Python/shell kebab-case.
 
-## Patterns bắt buộc
+## Code Quality Gates (BẮT BUỘC mọi task code)
 
-- DB **READ-ONLY** — không sinh code/lệnh ghi-xóa DB tự chạy.
-- KHÔNG auto `git commit`/`git push`.
-- **Giải thích song ngữ:** kỹ thuật/pattern/khái niệm quan trọng ghi `English term (thuật ngữ tiếng Việt)`, chỉ thuật ngữ then chốt, lần đầu nhắc. Chi tiết: `ai-context/memory/bilingual-technique-names-in-explanations.md`.
-- PR description theo chuẩn `ai-context/prompts/pr-description.md` (fix bug vs feature mới khác nhau).
-- Skill dùng chung project ở `ai-context/skills/` (Copilot đọc qua junction `.github/skills/`); mỗi skill = 1 folder + `SKILL.md` (frontmatter `name` + `description`).
-- Thuật ngữ domain: `docs/glossary.md`. Quyết định kiến trúc: `docs/decisions/`.
+- Build + test pass chưa phải xong: **self-review toàn diff** theo skill `code-quality-gates` rồi mới báo; báo cáo ghi `Self-review: N điểm — đã sửa X, còn Y (lý do)`.
+- Backend/API: phân trang ở DB · log lỗi gốc, trả lỗi đã che · không trả ORM entity · tên field = tên cột · `Validate()` ở request DTO + guard nil · tách DDL/backfill · index cho query mới.
+- **Ngã rẽ thiết kế** (convention cũ vs chuẩn mới, diff nhỏ vs scale, breaking contract, nghiệp vụ chưa rõ) ⇒ HỎI user, đưa phương án Recommended + trade-off.
 
-## Universal Project Structure (Multi-AI)
+## Patterns bắt buộc (web_tool)
 
-Áp dụng cho mọi project theo chuẩn thư mục dùng chung đa tool.
+- 1 tool = 1 file `tools/<viec-lam-kebab-case>.html` tự chứa; file dài là ngoại lệ có chủ đích với luật < 200 dòng (ADR #1). Không thêm build step/framework/CDN/request mạng mới khi chưa hỏi user (ADR #2).
+- Tool build từ `src/`: **chỉ sửa `src/<tool>/`**, không sửa tay `tools/<tool>.html`; sửa xong chạy build + `-Check` + test node.
+- Thêm/đổi tool ⇒ cập nhật đủ 3 chỗ: card `index.html`, bảng Tools `README.md`, `docs/tools/<tool>.md`. Bài thi: card ở `study.html`, KHÔNG vào `index.html`.
+- Mọi tool mới/sửa làm đủ checklist `docs/architecture/README.md` mục 3: song ngữ `VI | EN` qua module `I18n` + `T()` (ADR #8) · dropdown `Thử mẫu…` (`class="demo-picker"`) + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, nội dung English · nút `🔗 Chia sẻ link` `#pako:` (dữ liệu chỉ ở hash, đọc thêm `?data=`, ADR #9) · hai tầng màu header teal `#164e63` + toolbar tint (ADR #10) · dùng tốt 4 dải Desktop/Mobile (ADR #12) · khối tác giả `<div class="author">` sau footer.
+- Tự sửa = đoán: mọi sửa lỗi tự động đẩy vào `fixes` (`{line, col, msg}`), không sửa âm thầm.
+- Ngân sách: file chính ≤ 9,9 MB raw, mỗi file phụ nạp lười ≤ 9,9 MB, tối đa 3 file phụ/tool (vendor + trang sandbox CSP không tính, ADR #24).
+- Đo boot CPU 4× chỉ khi thay đổi đụng đường khởi động (trước `typeable`, file chính tăng lớn, CSS/font lúc mở) hoặc user yêu cầu; self-review 1 lần ở đợt cuối mỗi phase.
 
-- Root chuẩn: `.github/copilot-instructions.md`, `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `note.md`.
-- Google Antigravity: dùng `AGENTS.md` + `GEMINI.md` + thư mục `.agent/` (`rules/`, `workflows/`).
-- AI context chuẩn: `ai-context/project-context.md`, `ai-context/working/sprint-current.md`, `ai-context/working/issues-open.md`, `ai-context/memory/`, `ai-context/prompts/`.
-- Docs chuẩn (single source of truth): `docs/INDEX.md`, `business/`, `architecture/`, `data-models/`, `api-contracts/`, `security/`, `deployment/`, `diagrams/`, `decisions/`, `glossary.md`.
-- Services chuẩn: nhiều repo độc lập (`repo_1/`, `repo_2/`, `repo_3/`...) và `scripts/` dùng chung.
+## Ngôn ngữ & phong cách
 
-## Copilot Default Workflow
-
-- Trước khi viết code, luôn đọc theo thứ tự:
-	1. `ai-context/project-context.md` (đọc đầu tiên)
-	2. `docs/INDEX.md` rồi mở tài liệu liên quan trong `docs/`
-	3. `ai-context/working/sprint-current.md`
-	4. `ai-context/working/issues-open.md`
-- Nếu code mâu thuẫn docs, ưu tiên docs.
-- Ghi bài học mới vào `ai-context/memory/`.
-- Khi phù hợp, dùng template trong `ai-context/prompts/` như `feature.md`, `review.md`, `debug.md`, `refactor.md`.
+- Trả lời **tiếng Việt** có đủ dấu; giữ nguyên thuật ngữ tiếng Anh, tên file, identifier, log, error message, domain shorthand (ADR #N, phase/đợt 14a…, `?demo=`, Thử mẫu, hot exit…).
+- **Song ngữ thuật ngữ then chốt:** `English term (thuật ngữ tiếng Việt)` khi nhắc lần đầu, vd `Idempotency (tính lũy đẳng)`. Không dịch mọi từ.
+- Report: ngắn gọn, câu hỏi chưa giải quyết để cuối.
+<!-- END gen:service-rules -->

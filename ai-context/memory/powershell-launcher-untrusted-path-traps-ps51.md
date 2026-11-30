@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-23
+service: workspace
+tags: [powershell, security, protocol-handler, one-editor]
+---
 # PowerShell 5.1 launcher nhận đường dẫn không tin cậy — các bẫy
 
 Bối cảnh: launcher `oneeditor-open:` của One Editor (ADR #25, `src/one-editor/js/workbench/open-with-windows-protocol-setup.js`). Mọi trang web đều gọi được protocol này, nên path là input không tin cậy. Đo ngày 2026-11-23.

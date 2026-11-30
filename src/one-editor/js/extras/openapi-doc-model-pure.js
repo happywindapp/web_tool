@@ -7,8 +7,9 @@ const OpenApiDoc = (() => {
 
   function version(spec) {
     if (!obj(spec)) return "";
-    if (typeof spec.openapi === "string" && /^3\./.test(spec.openapi)) return "openapi3";
-    if (String(spec.swagger) === "2.0") return "swagger2";
+    // Unquoted in YAML, "openapi: 3.1" / "swagger: 2.0" are numbers.
+    if (/^3(?:\.|$)/.test(String(spec.openapi ?? ""))) return "openapi3";
+    if (/^2(?:\.0)?$/.test(String(spec.swagger ?? ""))) return "swagger2";
     return "";
   }
 

@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-24
+service: workspace
+tags: [one-editor, codemirror, bookmark, decoration]
+---
 # CM6 bookmark theo dòng: chèn ở đầu dòng làm mark dính dòng mới
 
 **Triệu chứng:** One Editor — đặt bookmark (Ctrl+F2) ở dòng 1 rồi chèn `"x\ny\n"` ngay đầu dòng đó ⇒ bookmark nằm ở dòng `x` mới chèn, không đi theo nội dung gốc (Notepad++ / VS Code đi theo nội dung). Đọc lại file từ đĩa (thay cả text) ⇒ mọi bookmark dồn về đầu / cuối file.

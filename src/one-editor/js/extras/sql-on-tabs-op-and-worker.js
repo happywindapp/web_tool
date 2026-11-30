@@ -31,7 +31,7 @@ function sqlWorkerHandlers() {
     async tables(d) {
       await ready();
       if (!db || dbKey !== "tabs") fresh("tabs");
-      const want = new Set(d.list.map(t => t.name)), errors = [];
+      const want = new Set(d.list.map(t => t.name)), errors = [], extra = [];
       for (const name of [...loaded.keys()]) if (!want.has(name)) { db.run("DROP TABLE IF EXISTS " + P.ident(name)); loaded.delete(name); }
       for (const t of d.list) {
         const h = P.hash(t.text);
@@ -41,7 +41,8 @@ function sqlWorkerHandlers() {
         db.run("DROP TABLE IF EXISTS " + P.ident(t.name));
         try {
           const tb = P.readTable(t.text, t.lang);
-          if (!tb.cols.length) continue;
+          if (!tb.cols.length) throw new Error("no columns");
+          if (tb.extra) extra.push({ tab: t.tab, n: tb.extra });
           db.run("BEGIN");
           try {
             db.run(P.createSql(t.name, tb.cols));
@@ -52,7 +53,7 @@ function sqlWorkerHandlers() {
           loaded.set(t.name, h);
         } catch (e) { errors.push({ tab: t.tab, msg: e.message }); }
       }
-      return { schema: schema(), errors };
+      return { schema: schema(), errors, extra };
     },
     // d: { key, bytes? } — bytes only when the page has not loaded this key yet.
     async database(d) {
@@ -84,8 +85,10 @@ function sqlWorkerHandlers() {
       }
       last = res && { ...res, src: d.src };
       const r = res || { cols: [], rows: [], total: 0 };
-      const cut = rows => rows.map(row => row.map(x => typeof x === "string" && x.length > CELL ? x.slice(0, CELL) + "…" : x));
-      return { cols: r.cols, rows: cut(r.rows.slice(0, d.show)), total: r.total, kept: r.rows.length, statements, changes, ms: Date.now() - t0, csv: res ? P.toCsv(r.cols, cut(r.rows.slice(0, d.textRows))) : "", schema: changes ? schema() : null };
+      let long = 0;
+      const cut = (rows, count) => rows.map(row => row.map(x => typeof x === "string" && x.length > CELL ? (count && long++, x.slice(0, CELL) + "…") : x));
+      const csv = res ? P.toCsv(r.cols, cut(r.rows.slice(0, d.textRows), true)) : "";
+      return { cols: r.cols, rows: cut(r.rows.slice(0, d.show)), total: r.total, kept: r.rows.length, statements, changes, ms: Date.now() - t0, csv, long, schema: changes ? schema() : null };
     },
     export(d) {
       if (!last || last.src !== d.src) throw new Error("no result");
@@ -155,21 +158,27 @@ const SqlOp = (() => {
     const names = SqlTabsPure.tableNames(tabs.map(d => d.name));
     const r = await w().call("tables", { list: tabs.map((d, i) => ({ name: names[i], tab: d.name, lang: Docs.effectiveLang(d), text: Docs.text(d) })) }, { timeout: TIMEOUT });
     dbKey = "";
-    r.errors.forEach(e => { if (e.msg === "JSON must be an array of objects") e.msg = T("JSON phải là mảng các object (mỗi object 1 dòng)."); });
+    r.errors.forEach(e => { if (e.msg === "JSON must be an array of objects") e.msg = T("JSON phải là mảng các object (mỗi object 1 dòng)."); else if (e.msg === "no columns") e.msg = T("không có cột nào (tab rỗng hoặc JSON []) — không tạo bảng."); });
     return { ...r, tabs: tabs.map((d, i) => ({ id: d.id, name: d.name, table: names[i] })) };
   }
 
   const defaultQuery = schema => schema.length ? "SELECT * FROM " + SqlTabsPure.ident(schema[0].name) + " LIMIT 100;" : "";
 
-  async function run(t, c) {
-    const src = Docs.get(c.id), o = opts(c.id), db = isDb(src);
+  // One run at a time: the worker holds one database, so a second tab's load must not swap it under a running query.
+  let chain = Promise.resolve();
+  const run = (t, c) => { const p = chain.then(() => runOne(t, c)); chain = p.catch(() => {}); return p; };
+  async function runOne(t, c) {
+    const src = Docs.get(c.id);
+    if (!src) throw Object.assign(new Error(T("Tab nguồn của kết quả này đã đóng.")), { warn: true });
+    const o = opts(c.id), db = isDb(src);
     setBusy(1);
     try {
       const sch = await load(src);
       if (!o.query.trim()) o.query = defaultQuery(sch.schema);
       const base = { kind: "sql", srcId: c.id, db, schema: sch.schema, tabs: sch.tabs || [], loadErrors: sch.errors, query: o.query };
       const notes = [db ? T("File .db mở trong RAM: lệnh ghi (INSERT / UPDATE / DELETE / DROP…) chỉ đổi bản trong RAM, không ghi xuống đĩa.") : T("Mỗi tab CSV / TSV / JSON-mảng là 1 bảng; lệnh ghi chỉ đổi bản trong RAM, không sửa tab.")];
-      const loadError = sch.errors.length ? Object.assign(new Error(sch.errors.map(e => T("Tab “{name}” không đọc được: {msg}", { name: e.tab, msg: e.msg })).join(" · ")), { warn: true }) : null;
+      for (const x of sch.extra || []) notes.push(T("Tab “{name}”: {n} dòng có nhiều ô hơn tiêu đề — ô thừa bị bỏ.", { name: x.tab, n: I18n.num(x.n) }));
+      const loadError = sch.errors.length ?Object.assign(new Error(sch.errors.map(e => T("Tab “{name}” không đọc được: {msg}", { name: e.tab, msg: e.msg })).join(" · ")), { warn: true }) : null;
       if (!o.query.trim()) return { text: "", view: { ...base, result: null }, notes, error: loadError };
       let r;
       try { r = await w().call("query", { sql: o.query, src: c.id, show: SHOW, textRows: TEXT_ROWS }, { timeout: TIMEOUT }); } catch (e) {
@@ -179,8 +188,10 @@ const SqlOp = (() => {
       }
       if (r.schema) base.schema = r.schema;
       notes.unshift(r.cols.length ? T("{n} dòng · {ms} ms.", { n: I18n.num(r.total), ms: I18n.num(r.ms) }) : T("{n} dòng bị đổi · {ms} ms.", { n: I18n.num(r.changes), ms: I18n.num(r.ms) }));
+      if (r.kept < r.total) notes.push(T("⬇ CSV / JSON và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).", { kept: I18n.num(r.kept), total: I18n.num(r.total) }));
       if (r.total > TEXT_ROWS) notes.push(T("Tab kết quả giữ {n} dòng đầu — ⬇ CSV / JSON hoặc Mở thành tab để lấy tới {max} dòng.", { n: I18n.num(TEXT_ROWS), max: I18n.num(100000) }));
-      return { text: r.csv, view: { ...base, result: r }, notes, error: loadError };
+      if (r.long) notes.push(T("Tab kết quả rút gọn {n} ô dài hơn {max} ký tự (…) — ⬇ CSV / JSON hoặc Mở thành tab để lấy đủ.", { n: I18n.num(r.long), max: I18n.num(10000) }));
+      return { text: r.csv, view: { ...base, result: r }, notes, error: loadError, ...(r.kept < r.total || r.long || sch.extra?.length ? { tone: "warn" } : {}) };
     } finally { setBusy(-1); }
   }
 
@@ -211,5 +222,5 @@ const SqlOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [list, []], run: "sql-query", opts: opts(srcId) }, n => T("🔗 Đã chép link SQL ({n} ký tự) — mở link là nạp lại các bảng và chạy câu SQL.", { n }));
   }
 
-  return { run, set, stop, opts, share, exportText, demoDb, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
+  return { run, set, stop, opts, share, exportText, demoDb, dataTabs, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
 })();

@@ -30,5 +30,5 @@
 | Thuật ngữ | Định nghĩa |
 |-----------|-----------|
 | Skill | Folder + `SKILL.md`, năng lực AI nạp động theo `description` |
-| Junction skills | `.claude/.agents/.github/.agent/.gemini` `/skills` → `ai-context/skills/` (gitignored) |
+| Skills dùng chung | `.agents/skills/` (nguồn) → bản sinh `.claude/skills/` (`scripts/sync-claude-skills.ps1`), cả hai commit; không còn junction |
 | Memory | Bài học file-based ở `ai-context/memory/` (đa-AI) và `~/.claude/projects/<workspace>/memory/` (Claude) |

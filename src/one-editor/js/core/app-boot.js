@@ -168,6 +168,7 @@ function wireOneEditor() {
   StatusBar.refresh();
   document.body.classList.add("typeable");
   idle(async () => {
+    await step("keys", KeyStore.load);
     await step("panels", SidePanels.flushLazy);
     await step("recent", RecentFiles.load);
     await step("pinned", Pinned.init);

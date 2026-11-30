@@ -1,0 +1,32 @@
+  /* Phase 15c: table compare pane (options, column pickers, filter chips, changed cells) + .env matrix pane. */
+  .pv-tc { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }
+  .tc-opts { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:flex-end; padding:6px 12px 0; flex:none; }
+  .tc-opts .sql-f { min-width:min(220px, 100%); }
+  .tc-right, .tc-tol { min-width:0; max-width:100%; box-sizing:border-box; }
+  .tc-tol { width:7em; }
+  .tc-row, .pv-env > .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; flex:1 1 100%; min-width:0; }
+  .pv-env > .tc-cols, .pv-env > .chk { padding:6px 12px 0; flex:none; }
+  .tc-lab { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }
+  .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; min-width:0; }
+  .tc-cols .chk { overflow-wrap:anywhere; }
+  .tc-more { padding:4px 12px 0; flex:none; font-size:calc(13px * var(--ui-k, 1)); }
+  .tc-more > summary { cursor:pointer; color:var(--muted); }
+  .tc-more > .tc-cols { padding:4px 0 0 14px; max-height:22vh; overflow:auto; }
+  .tc-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 12px 4px; flex:none; }
+  .tc-chip { border-radius:999px; padding:2px 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  .tc-chip.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }
+  .tc-chip.tc-diff { border-left:4px solid var(--warn); }
+  .tc-chip.tc-left, .tc-chip.tc-right { border-left:4px solid var(--bad); }
+  .tc-chip.tc-same { border-left:4px solid var(--good); }
+  .tc-tab .tc-key { font-weight:600; }
+  .tc-tab tr.tc-diff td.tc-st { color:var(--warn); }
+  .tc-tab tr.tc-left td, .tc-tab tr.tc-right td { background:color-mix(in srgb, var(--bad) 8%, transparent); }
+  .tc-tab td.tc-chg { background:color-mix(in srgb, var(--warn) 18%, transparent); }
+  .tc-tab td.tc-chg del { color:var(--bad); text-decoration:line-through; margin-right:6px; }
+  .tc-tab td.tc-chg ins { color:var(--good); text-decoration:none; font-weight:600; }
+  .tc-tab td.tc-st { color:var(--muted); white-space:nowrap; }
+  @media (max-width:640px) {
+    .tc-opts .sql-f { flex:1 1 100%; }
+    .tc-chip { padding:6px 12px; }
+    .tc-right, .tc-tol { font-size:calc(16px * var(--ui-k, 1)); }
+  }

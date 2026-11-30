@@ -15,8 +15,8 @@
 
 ## NGUỒN ĐỐI CHIẾU (đọc trước khi sửa)
 
-1. Memory: `~/.claude/.../memory/` + `MEMORY.md` — bài học/quyết định mới nhất.
-2. ai-context/: project-context.md, working/sprint-current.md, working/issues-open.md.
+1. Memory dùng chung: `ai-context/memory/README.md` và các bài học trong `ai-context/memory/*.md` (kèm memory riêng của tool đang chạy nếu có).
+2. ai-context/: project-context.md, working/sprint-current.md khi task liên quan sprint; issue đang mở ở tracker ngoài (link trong working/issues-open.md).
 3. docs/: qua docs/INDEX.md (single source of truth).
 4. Mỗi `{{repo}}/readme.md` + mã nguồn thực tế để bắt drift.
 5. Lịch sử git gần đây (nếu có) để biết gì vừa đổi.
@@ -25,10 +25,11 @@
 
 - [ ] `{{repo}}/readme.md` — merge-safe, đồng bộ tech stack/cấu trúc/luồng mới.
 - [ ] `ai-context/project-context.md` — cập nhật kiến trúc/downstream nếu đổi.
-- [ ] `ai-context/working/*` — phản ánh sprint & issues hiện tại.
+- [ ] `ai-context/working/sprint-current.md` — phản ánh sprint hiện tại (issue sống ở tracker, không chép vào đây).
 - [ ] `docs/*` — business/architecture/api-contracts/data-models khớp code mới.
-- [ ] AI config (CLAUDE.md/GEMINI.md/.github/) — chỉ khi convention/stack đổi.
-- [ ] `ai-context/skills/*/SKILL.md` — skill lệch với flow/code mới; junction thiếu (tool không thấy skill) → chạy `scripts/link-shared-skills.ps1`.
+- [ ] `AGENTS.md` — chỉ khi convention/stack đổi (file tool chỉ sửa phần đặc thù tool).
+- [ ] `.agents/skills/*/SKILL.md` — skill lệch với flow/code mới; sau khi sửa skill, chạy `pwsh scripts/sync-claude-skills.ps1` (hoặc `python3 scripts/sync-claude-skills.py`).
+- [ ] Chạy `pwsh scripts/validate-template.ps1` — link chết, skill sai chuẩn, tool chưa nạp `AGENTS.md`.
 
 ## QUY TRÌNH
 

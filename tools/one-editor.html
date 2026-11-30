@@ -140,6 +140,9 @@
   .host .cm-line.oe-sym-line { color:hsl(var(--sym-h) 75% 30%); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .host .cm-line.oe-sym-line { color:hsl(var(--sym-h) 80% 72%); } }
   :root[data-theme="dark"] .host .cm-line.oe-sym-line { color:hsl(var(--sym-h) 80% 72%); }
+  .host .cm-line.oe-num-line { color:color-mix(in srgb, #0e7490 45%, var(--ink)); font-weight:600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .host .cm-line.oe-num-line { color:color-mix(in srgb, #67e8f9 35%, var(--ink)); } }
+  :root[data-theme="dark"] .host .cm-line.oe-num-line { color:color-mix(in srgb, #67e8f9 35%, var(--ink)); }
   .host .cm-editor.cm-focused { outline:0; }
   .group > .empty { display:none; place-content:center; padding:24px; text-align:center; color:var(--muted); }
   .group > .empty p { margin:0 0 6px; max-width:420px; }
@@ -3905,6 +3908,7 @@ I18n.add({
   "Conflict Git: Accept all current": "Git conflict: Accept all current",
   "Conflict Git: Accept all incoming": "Git conflict: Accept all incoming",
   "Conflict Git trong tab — bấm để tới conflict kế (Palette: Accept all current / incoming)": "Git conflicts in this tab — click for the next one (Palette: Accept all current / incoming)",
+  "Tab quá lớn (> 5 MB) hoặc là tab nhị phân — không quét conflict Git.": "The tab is too big (> 5 MB) or binary — not scanned for Git conflicts.",
 });
 // English strings for phase 14f (main page): Explorer Checksum / split / join menu rows, the checksum 🔎 provider, on-device AI detection, op labels and demo — keyed by the Vietnamese source.
 I18n.add({
@@ -3930,6 +3934,13 @@ I18n.add({
   "Dán hash để so ✓/✗, chép kết quả, xuất file .sha256": "Paste a hash to compare ✓/✗, copy the results, export a .sha256 file",
   "{alg} · {name}": "{alg} · {name}",
   "Checksum": "Checksum",
+});
+// English strings for phase 14g (main file): shortcut table slot in ⚙, Palette command, demo.
+I18n.add({
+  "Đang nạp bảng phím tắt…": "Loading the shortcut table…", "Phím tắt: xem / đổi phím của mọi lệnh (⚙)": "Keyboard shortcuts: view / change the keys of every command (⚙)",
+  "Phím tắt: bảng lệnh × phím, đổi phím / chord Ctrl+K": "Keyboard shortcuts: commands × keys, change a key / Ctrl+K chord",
+  "Mẫu: ⚙ Phím tắt lọc theo “ctrl+k” — ✎ đổi phím, ＋ thêm phím, ↺ về mặc định. Ctrl+Shift+P / F1 luôn mở Command Palette.":
+    "Sample: ⚙ Keyboard shortcuts filtered by “ctrl+k” — ✎ change a key, ＋ add a key, ↺ back to default. Ctrl+Shift+P / F1 always open the Command Palette.",
 });
 // English strings for phase 15a (main page): case styles, text & list tool Palette rows / selection menu, token estimate, op labels and demo labels — keyed by the Vietnamese source.
 I18n.add({
@@ -3966,6 +3977,50 @@ I18n.add({
   "UUID v7 / ULID → thời điểm (vùng chọn hoặc dòng)": "UUID v7 / ULID → timestamp (selection or line)",
   "CIDR → mạng, broadcast, mask, dải host (vùng chọn hoặc dòng)": "CIDR → network, broadcast, mask, host range (selection or line)",
   "chmod: 755 ⇄ rwxr-xr-x (vùng chọn hoặc dòng)": "chmod: 755 ⇄ rwxr-xr-x (selection or line)",
+});
+// English strings for phase 15c (main page): op labels, Palette row, paste detection and demo labels — keyed by the Vietnamese source.
+I18n.add({
+  "So sánh 2 bảng theo khoá: orders vs payments (khoá trùng, Match & Fill)": "Compare 2 tables by key: orders vs payments (duplicate keys, Match & Fill)",
+  "Phép bảng: pivot khối lượng theo desk × mã": "Table ops: pivot quantity by desk × symbol",
+  "JSONL: format từng dòng (1 dòng lỗi)": "JSONL: format each line (1 broken line)",
+  "So sánh .env: dev · staging · production (che giá trị)": "Compare .env: dev · staging · production (values masked)",
+  "So sánh 2 bảng theo khoá + Match & Fill": "Compare 2 tables by key + Match & Fill",
+  "Phép bảng: chuyển vị · pivot · unpivot · bỏ trùng": "Table ops: transpose · pivot · unpivot · dedupe",
+  "JSONL / NDJSON: từng dòng ⇄ JSON array → bảng": "JSONL / NDJSON: per line ⇄ JSON array → table",
+  "So sánh .env (key × file, che giá trị)": "Compare .env (key × file, values masked)",
+  "biến môi trường .env": ".env variables",
+  "Phép bảng… (chuyển vị · pivot · unpivot · bỏ trùng)": "Table ops… (transpose · pivot · unpivot · dedupe)",
+});
+// English strings for phase 15d (main page): op labels, demo labels, paste detection, .msg notice — keyed by the Vietnamese source.
+I18n.add({
+  "Xem HAR (request · waterfall · cURL)": "HAR viewer (requests · waterfall · cURL)",
+  "Kiểm JSON theo JSON Schema": "Validate JSON against a JSON Schema",
+  "Xem email .eml": "View .eml e-mail",
+  "HAR: request · waterfall · Copy as cURL (che token)": "HAR: requests · waterfall · Copy as cURL (tokens masked)",
+  "Kiểm JSON theo JSON Schema (có lỗi)": "Validate JSON against JSON Schema (with errors)",
+  "Email .eml: HTML + ảnh cid + đính kèm": "E-mail .eml: HTML + cid image + attachments",
+  "HAR (log mạng DevTools)": "HAR (DevTools network log)",
+  ".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml.": ".msg (Outlook) is not supported — in Outlook use Save As ▸ .eml (or drag the mail into Thunderbird), then open the .eml file.",
+});
+// English strings for phase 15e (main page): QR commands, Explorer "Ảnh ▸" menu, demo labels — keyed by the Vietnamese source.
+I18n.add({
+  "▦ Bấm để xem QR.": "▦ Click to see the QR code.",
+  "Bấm để xem QR": "Click to see the QR code",
+  "▦ QR của link chia sẻ (tải PNG / SVG)": "▦ QR code of the share link (download PNG / SVG)",
+  "▦ QR của vùng chọn (hoặc cả tab, ≤ 2,9 KB)": "▦ QR code of the selection (or the whole tab, ≤ 2.9 KB)",
+  "Ảnh": "Image",
+  "Nén…": "Compress…",
+  "Đổi định dạng…": "Convert format…",
+  "Đổi cỡ…": "Resize…",
+  "QR của link chia sẻ (tải PNG / SVG)": "QR code of the share link (download PNG / SVG)",
+  "Ảnh: nén / đổi định dạng / đổi cỡ (WebP · JPEG · PNG)": "Images: compress / convert / resize (WebP · JPEG · PNG)",
+  "Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}": "Could not load the .env / HAR masker — no link created: {msg}",
+});
+// English strings for the phase 16 cleanup (main page): format result for a changed tab, language pack load failure, conflict without an editor tab — keyed by the Vietnamese source.
+I18n.add({
+  "“{name}” đã đổi trong lúc format — chưa áp kết quả, format lại sau.": "“{name}” changed while it was being formatted — the result was not applied, format it again.",
+  "{lang}: không nạp được gói ngôn ngữ ({msg}) — chỉ xoá khoảng trắng cuối dòng.": "{lang}: the language pack did not load ({msg}) — only trailing spaces were removed.",
+  "Không có tab đang mở ở vùng soạn này.": "No tab is open in this editor area.",
 });
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
@@ -5326,11 +5381,14 @@ const PasteDetect = (() => {
     if (/^(?:[^\n]*?[\x01|^])?8=FIX[\w.]*[\x01|^][\s\S]*?35=/.test(t.slice(0, 2000))) return { kind: "fix", label: "message FIX", lang: "FIX", op: "fix-detail" };
     if (/^\{1:F0\d/.test(t)) return { kind: "swift", label: "SWIFT MT (ISO 15022)", lang: "SWIFT MT", op: "swift-detail" };
     if (/^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)/m.test(t.slice(0, 4000)) || /^\{\s*"(?:openapi|swagger)"\s*:\s*"[23]\./.test(t)) return { kind: "openapi", label: "OpenAPI / Swagger", lang: t[0] === "{" ? "JSON" : "YAML", op: "openapi-doc" };
+    if (/^\{\s*"log"\s*:\s*\{/.test(t) && /"entries"\s*:\s*\[/.test(t)) return { kind: "har", label: "HAR (log mạng DevTools)", lang: "JSON", op: "har" };
     if (one && /^https?:\/\/\S+\?\S+=/.test(t) && t.length >= 60) return { kind: "url", label: "URL có query", op: "url-parts" };
     if (one && (/^@(?:yearly|annually|monthly|weekly|daily|hourly)$/.test(t) || (CRON.test(t) && /[*?/]/.test(t)))) return { kind: "cron", label: "biểu thức cron", op: "cron" };
     if (one && /^\d{10}(?:\d{3})?$/.test(t)) { const iso = epochIso(t); if (iso) return { kind: "epoch", label: "epoch", info: iso }; }
     if (one && t.length >= 120 && /^[[{]/.test(t)) { try { JSON.parse(t); return { kind: "json", label: "JSON 1 dòng", lang: "JSON", op: "json-pretty" }; } catch { /* not JSON */ } }
     if (t.length >= 120 && /^<[?!\w]/.test(t) && t.split("\n").length <= 2 && /<\/[\w:.-]+>\s*$/.test(t)) return { kind: "xml", label: /^<!doctype html|^<html/i.test(t) ? "HTML 1 dòng" : "XML 1 dòng", lang: /^<!doctype html|^<html/i.test(t) ? "HTML" : "XML", op: "format" };
+    if (!one && /^[{[]/.test(t)) { const [a, b] = t.split("\n", 2).map(s => s.trim()); try { if (/^[{[]/.test(b) && JSON.parse(a) && JSON.parse(b)) return { kind: "jsonl", label: "JSONL / NDJSON", op: "jsonl" }; } catch { /* not JSONL */ } }
+    if (!one) { const ls = t.split("\n", 40).map(s => s.trim()).filter(s => s && s[0] !== "#"); if (ls.length >= 2 && ls.every(s => /^(?:export\s+)?[A-Z][A-Z0-9_]*=/.test(s))) return { kind: "env", label: "biến môi trường .env", lang: "Properties files", op: "env-compare" }; }
     const b = t.replace(/\s+/g, "");
     if (b.length >= 16 && b.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(b) && /[A-Z]/.test(b) && /[a-z0-9+/]/.test(b)) {
       const bin = atobSafe(b.slice(0, 8192));
@@ -5617,31 +5675,143 @@ const Settings = (() => {
 
   return { GROUPS, add, all: () => [...list], entry, inGroup, hasDefault, isDefault, set, reset, resetGroup, search, changed, onChange: fn => listeners.push(fn) };
 })();
+// Shortcut overrides (pure, node test): { commandId: ["Ctrl+k v", …] } replace a command's default keys; the Command Palette keys can never be lost; a clash counts chord prefixes too.
+const KeyBindings = (() => {
+  const LOCKED = { palette: ["Ctrl+Shift+p", "F1"] };
+  const LOCKED_KEYS = Object.values(LOCKED).flat();
+  const BAD = new Set(["__proto__", "constructor", "prototype"]);
+  const STEP = /^((?:ctrl\+)?(?:alt\+)?(?:shift\+)?)([^\s+]{1,24}|\+)$/i;
+  const MODS = m => (/ctrl/i.test(m) ? "Ctrl+" : "") + (/alt/i.test(m) ? "Alt+" : "") + (/shift/i.test(m) ? "Shift+" : "");
+  const MAX_IDS = 2000, MAX_KEYS = 8;
+
+  // One or two steps in Commands.keyOf form ("Ctrl+Shift+p", "Ctrl+k Shift+Enter"); a lone letter is lower case; anything else ⇒ null.
+  function norm(k) {
+    if (typeof k !== "string" || k.length > 60) return null;
+    const steps = k.trim().split(/\s+/);
+    if (!steps[0] || steps.length > 2) return null;
+    const out = steps.map(s => { const m = STEP.exec(s); return m ? MODS(m[1]) + (/^[A-Za-z]$/.test(m[2]) ? m[2].toLowerCase() : m[2]) : null; });
+    return out.includes(null) ? null : out.join(" ");
+  }
+
+  const isChord = k => k.includes(" ");
+  // A first step must not be a typing key (it would fire on every keystroke): Ctrl / Alt, or a function key.
+  const goodStart = k => /^(?:Ctrl\+|Alt\+)/.test(k) || /^(?:Shift\+)?F\d{1,2}$/.test(k);
+  const head = k => k.split(" ")[0];
+  // Same key, or one is the first step of the other's chord (the prefix would swallow the single key).
+  const clash = (a, b) => a === b || (isChord(a) && !isChord(b) && head(a) === b) || (isChord(b) && !isChord(a) && head(b) === a);
+  const uniq = list => [...new Set(list)];
+  const sameKeys = (a, b) => a.length === b.length && a.every((k, i) => k === b[i]);
+
+  // Overrides from IndexedDB / a profile file: ids kept as is, keys normalised; an entry whose keys are all invalid is dropped (an empty list stays: "no key").
+  function clean(o) {
+    const out = {};
+    if (!o || typeof o !== "object" || Array.isArray(o)) return out;
+    for (const [id, v] of Object.entries(o).slice(0, MAX_IDS)) {
+      if (!id || BAD.has(id) || id.length > 80) continue;
+      const raw = [].concat(v).filter(x => typeof x === "string"), keys = uniq(raw.map(norm).filter(k => k && goodStart(head(k)))).slice(0, MAX_KEYS);
+      if (keys.length || !raw.length) out[id] = keys;
+    }
+    return out;
+  }
+
+  // defs: { id: keys } → { id: keys }: an override replaces the defaults; a key set by the user leaves the default of another command; locked keys stay with their command only.
+  // Overrides that clash with each other (an imported profile, a hand-edited store): the first keeps the key, so the table always shows what really runs.
+  function effective(defs, over) {
+    const ids = Object.keys(defs), mine = id => Object.hasOwn(over, id), claimed = [], out = {};
+    const free = (id, k) => !LOCKED_KEYS.some(l => clash(k, l) && !LOCKED[id]?.includes(k)) && !claimed.some(c => clash(c, k));
+    for (const id of ids.filter(mine)) {
+      const keys = uniq(over[id]).filter(k => LOCKED[id]?.includes(k) || free(id, k));
+      claimed.push(...keys);
+      out[id] = keys;
+    }
+    for (const id of ids) {
+      const keys = mine(id) ? out[id] : defs[id].filter(k => free(id, k) || LOCKED[id]?.includes(k));
+      out[id] = LOCKED[id] ? uniq([...LOCKED[id], ...keys]) : uniq(keys);
+    }
+    return out;
+  }
+
+  // Where key would clash in the effective map: [{ id, key }] of other commands (and of id itself for a prefix clash).
+  const conflicts = (map, id, key) => Object.entries(map).flatMap(([other, keys]) => keys.filter(k => clash(k, key) && !(other === id && k === key)).map(k => ({ id: other, key: k })));
+  const lockedClash = (id, key) => LOCKED_KEYS.some(l => clash(key, l) && !LOCKED[id]?.includes(l));
+
+  // A command's keys back to the defaults ⇒ no override entry.
+  function put(over, defs, id, keys) {
+    const out = { ...over };
+    if (sameKeys(keys, defs[id] || [])) delete out[id]; else out[id] = keys;
+    return out;
+  }
+
+  // Bind key to id ("replace" all its keys or "add" one more); clashing keys are taken off the other commands. → { over, removed } or { error: "locked" | "bad" }.
+  function bind(defs, over, id, key, mode = "replace") {
+    key = norm(key);
+    if (!key || !goodStart(head(key)) || !Object.hasOwn(defs, id)) return { error: "bad" };
+    if (lockedClash(id, key)) return { error: "locked" };
+    const map = effective(defs, over), removed = conflicts(map, id, key);
+    let out = over;
+    for (const [other, keys] of Object.entries(map)) {
+      const gone = removed.filter(r => r.id === other).map(r => r.key);
+      if (gone.length && other !== id) out = put(out, defs, other, keys.filter(k => !gone.includes(k)));
+    }
+    const mine = (mode === "add" ? map[id].filter(k => !removed.some(r => r.id === id && r.key === k)) : []).filter(k => !LOCKED[id]?.includes(k));
+    out = put(out, defs, id, uniq([...mine, key].filter(k => !LOCKED[id]?.includes(k) || k === key)).slice(-MAX_KEYS));
+    return { over: out, removed };
+  }
+
+  // Take one key off a command (locked keys cannot be taken off).
+  function unbind(defs, over, id, key) {
+    if (LOCKED[id]?.includes(key) || !Object.hasOwn(defs, id)) return over;
+    return put(over, defs, id, effective(defs, over)[id].filter(k => k !== key && !LOCKED[id]?.includes(k)));
+  }
+
+  const reset = (over, id) => { const out = { ...over }; delete out[id]; return out; };
+
+  return { LOCKED, norm, goodStart, clash, clean, effective, conflicts, lockedClash, bind, unbind, reset };
+})();
 // Every command once — id, Vietnamese label (shown through T), shortcuts, run, optional when() — shared by the keyboard, Command Palette and the ⌘ button on touch.
 const Commands = (() => {
-  const list = [], byKey = new Map(), ran = [], prefixes = new Set();
-  let chord = "", chordAt = 0;
+  const list = [], byKey = new Map(), ran = [], prefixes = new Set(), changed = [];
+  let chord = "", chordAt = 0, over = {};
+
+  const index = c => c.keys.forEach(k => { byKey.set(k, c); if (k.includes(" ")) prefixes.add(k.split(" ")[0]); });
+  // User shortcuts (KeyBindings overrides) on top of each command's defaults.
+  function reindex() {
+    const eff = KeyBindings.effective(defaults(), over);
+    byKey.clear();
+    prefixes.clear();
+    list.forEach(c => { c.keys = eff[c.id] || []; index(c); });
+    changed.forEach(f => f());
+  }
 
   function add(id, label, keys, run, when) {
-    const cmd = { id, label, keys: keys ? [].concat(keys) : [], run, when };
+    const def = keys ? [].concat(keys) : [];
+    const cmd = { id, label, def, keys: def, run, when };
     list.push(cmd);
-    cmd.keys.forEach(k => { byKey.set(k, cmd); if (k.includes(" ")) prefixes.add(k.split(" ")[0]); });
+    if (Object.keys(over).length) reindex(); else index(cmd);
   }
+
+  const defaults = () => Object.fromEntries(list.map(c => [c.id, c.def]));
+  const setOverrides = o => { over = o; reindex(); };
 
   const usable = c => !c.when || c.when();
   const all = () => list.filter(usable);
   const exec = c => { ran.forEach(f => f(c.id)); c.run(); };
   const run = id => { const c = list.find(x => x.id === id); if (c && usable(c)) exec(c); };
 
-  // "Ctrl+Alt+Shift+<key>": letters and digits by physical key (layout / Shift independent), other keys by e.key.
+  // "Ctrl+Alt+Shift+<key>": letters and digits by physical key (layout / Shift independent), other keys by e.key (" " ⇒ Space).
   function keyOf(e) {
-    const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key;
+    const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key === " " ? "Space" : e.key;
     return (e.ctrlKey || e.metaKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.shiftKey ? "Shift+" : "") + k;
   }
+
+  // AltGr arrives as Ctrl+Alt: a letter / digit key that types another character (German AltGr+Q = "@") is left to the editor; a letter of another script (Cyrillic) still runs the command unless AltGraph is reported.
+  const altGrChar = e => e.ctrlKey && e.altKey && !e.metaKey && e.key.length === 1 && /^(?:Key[A-Z]|Digit\d)$/.test(e.code)
+    && e.key.toLowerCase() !== e.code.slice(-1).toLowerCase() && (e.getModifierState?.("AltGraph") === true || (!e.shiftKey && !/\p{L}/u.test(e.key)));
 
   // A chord ("Ctrl+k v"): the first key is swallowed and waits 1.5 s for the next; a second key that is no chord acts on its own.
   function onKey(e) {
     if (/^(?:Control|Shift|Alt|Meta)$/.test(e.key)) return;
+    if (altGrChar(e)) return;
     const k = keyOf(e), first = Date.now() - chordAt < 1500 ? chord : "", inDialog = e.target.closest && e.target.closest("dialog");
     chord = "";
     if (!first && prefixes.has(k) && !inDialog) { chord = k; chordAt = Date.now(); e.preventDefault(); e.stopPropagation(); return; }
@@ -5658,7 +5828,8 @@ const Commands = (() => {
   const find = id => list.find(x => x.id === id);
   const keysOf = id => find(id)?.keys.map(pretty) || [];
   const bound = e => byKey.has(keyOf(e)) || prefixes.has(keyOf(e));
-  return { add, all, run, onKey, keyOf, keyLabel, keysOf, find, bound, onRun: f => ran.push(f) };
+  return { add, all, run, onKey, keyOf, keyLabel, keysOf, find, bound, pretty, list: () => [...list], defaults, overrides: () => over, setOverrides,
+    onRun: f => ran.push(f), onKeysChange: f => changed.push(f) };
 })();
 // Language of a document: file name/extension → shebang/modeline → content score. Ids are CodeMirror language-data names plus a few with no highlighter yet.
 const LangDetect = (() => {
@@ -5674,7 +5845,7 @@ const LangDetect = (() => {
     "Shell": "sh bash zsh ksh", "PowerShell": "ps1 psm1 psd1", "Dockerfile": "dockerfile", "TOML": "toml",
     "Properties files": "properties ini cfg conf env", "diff": "diff patch", "ProtoBuf": "proto", "Vue": "vue",
     "Mermaid": "mmd mermaid", "PlantUML": "puml plantuml pu iuml", "D2": "d2", "DBML": "dbml", "Structurizr": "dsl", "Graphviz": "dot gv", "FIX": "fix", "SWIFT MT": "fin",
-    "CSV": "csv", "TSV": "tsv tab", "Log": "log", "GraphQL": "graphql gql", [PLAIN]: "txt text",
+    "CSV": "csv", "TSV": "tsv tab", "Log": "log", "GraphQL": "graphql gql", [PLAIN]: "txt text jsonl ndjson eml",
   };
   const NAMES = { dockerfile: "Dockerfile", jenkinsfile: "Groovy", gemfile: "Ruby", rakefile: "Ruby", ".env": "Properties files", ".editorconfig": "Properties files", ".gitignore": PLAIN };
   const NO_HIGHLIGHT = new Set(["Mermaid", "PlantUML", "D2", "DBML", "Structurizr", "Graphviz", "FIX", "SWIFT MT", "CSV", "TSV", "Log", "GraphQL", PLAIN]);
@@ -5725,7 +5896,7 @@ const LangDetect = (() => {
     FIX: [[/(?:^|\cA|\|)8=FIXT?\.\d\.\d(?:\cA|\|)/gm, 6, 1], [/(?:\cA|\|)35=\w{1,2}(?:\cA|\|)/g, 2, 1]],
     "SWIFT MT": [[/^\{1:F0\d[A-Z0-9]{12}/gm, 6, 1], [/^:16[RS]:\w+/gm, 1, 2]],
     DBML: [[/^\s*Table\s+[\w."]+(?:\s+as\s+\w+)?\s*(?:\[[^\]]*\])?\s*\{/gm, 3], [/^\s*Ref\s*\w*\s*:/gm, 2], [/\[(?:pk|primary key|not null|increment|unique|ref:)[^\]]*\]/gi, 1], [/^\s*Enum\s+[\w."]+\s*\{/gm, 2]],
-    D2: [[/^\s*direction:\s*(?:right|down|left|up)\s*$/gm, 4, 1], [/^\s*[\w.]+\.(?:shape|style\.[\w-]+|icon):\s*\S/gm, 2], [/^\s*shape:\s*\w+/gm, 2], [/^\s*[\w ."]+?\s*(?:<->|->|--)\s*[\w ."]+?(?::\s*.*)?$/gm, 1]],
+    D2: [[/^\s*direction:\s*(?:right|down|left|up)\s*$/gm, 4, 1], [/^\s*[\w.]+\.(?:shape|style\.[\w-]+|icon):\s*\S/gm, 2], [/^\s*shape:\s*\w+/gm, 2], [/^[ \t]*[\w."]+(?:[ \t]+[\w."]+)*[ \t]*(?:<->|->|--)[ \t]*[\w."]+(?:[ \t]+[\w."]+)*[ \t]*(?::.*)?$/gm, 1]],
     Markdown: [[/^#{1,6}\s+\S/gm, 2, 2], [/^\s*(?:[-*+]|\d+\.)\s+\S/gm, 1], [/\[[^\]\n]+\]\([^)\s]+\)/g, 2], [/^```/gm, 2], [/^>\s/gm, 1], [/\*\*[^*\n]+\*\*/g, 1]],
     SQL: [[/\b(?:SELECT\s[\s\S]{0,300}?\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW|INDEX|PROCEDURE|FUNCTION)|ALTER\s+TABLE|DROP\s+TABLE)\b/gi, 3], [/\b(?:WHERE|JOIN|GROUP\s+BY|ORDER\s+BY|VALUES)\b/gi, 1]],
     Python: [[/^\s*def\s+\w+\s*\(.*\)\s*(?:->.*)?:\s*$/gm, 3], [/^\s*(?:import\s+[\w.]+\s*$|from\s+[\w.]+\s+import\s)/gm, 2], [/^\s*class\s+\w+(?:\(.*\))?:\s*$/gm, 3], [/\bself\./g, 1], [/^if __name__ == ['"]__main__['"]:/gm, 3, 1], [/^\s*(?:elif|except|finally)\b.*:\s*$/gm, 2]],
@@ -5880,6 +6051,15 @@ const OutputOps = (() => {
     "sql-query": { label: "SQL trên các tab CSV / JSON · file SQLite", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("sqlQuery") },
     "fake-data": { label: "Dữ liệu giả (JSON Schema / theo cột)", group: "Dữ liệu", lang: c => PowerTools.state(c.id, "fake-data").v?.format === "csv" ? "CSV" : "JSON", live: true, pane: true, run: power("fakeData") },
     "office": { label: "Xem xlsx / docx (chỉ đọc)", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("office") },
+    "table-compare": { label: "So sánh 2 bảng theo khoá + Match & Fill", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("tableCompare") },
+    "table-ops": { label: "Phép bảng: chuyển vị · pivot · unpivot · bỏ trùng", group: "Dữ liệu", lang: c => c.lang === "TSV" ? "TSV" : "CSV", live: true, run: tool("table-ops") },
+    "jsonl": { label: "JSONL / NDJSON: từng dòng ⇄ JSON array → bảng", group: "Dữ liệu", lang: c => ({ array: "JSON", csv: "CSV" })[PowerTools.state(c.id, "jsonl").mode] || "Plain Text", live: true, run: tool("jsonl") },
+    "toml-json": { label: "TOML ⇄ JSON", group: "Chuyển đổi", lang: c => c.lang === "JSON" ? "TOML" : "JSON", live: true, run: tool("toml-json") },
+    "env-compare": { label: "So sánh .env (key × file, che giá trị)", group: "Dữ liệu", lang: "Markdown", live: true, pane: true, run: power("envCompare") },
+    "har": { label: "Xem HAR (request · waterfall · cURL)", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("har") },
+    "schema-validate": { label: "Kiểm JSON theo JSON Schema", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("schemaValidate") },
+    "openapi-diff": { label: "OpenAPI diff: breaking / non-breaking", group: "Công cụ dev", lang: "Markdown", live: true, pane: true, run: power("openapiDiff") },
+    "eml": { label: "Xem email .eml", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("eml") },
     "syntax-check": { label: "Kiểm cú pháp (không chạy code)", group: "Chạy code", lang: "Plain Text", live: d => { const s = Docs.get(d.link.src) || d; return (s.state ? s.state.doc.length : s.text.length) <= CodeLint.LIVE_MAX; }, pane: true, run: power("syntaxCheck") },
     "run-code": { label: "Chạy HTML / JS (sandbox)", group: "Chạy code", lang: "Plain Text", live: d => PowerTools.state(d.link.src, "run-code").live === true, pane: true, run: power("run") },
     "code-image": { label: "Code → ảnh (PNG / SVG)", group: "Xuất", lang: "SVG", live: true, pane: true, run: power("codeImage") },
@@ -7009,7 +7189,7 @@ TODO: write the upgrade guide
   const PROFILE = JSON.stringify({ app: "one-editor-profile", version: 1, created: "2026-11-25T09:00:00.000Z",
     prefs: { font: 14, sticky: true, keys: "vscode" },
     meta: { snippets: [{ prefix: "ordlog", body: "console.log(\"order\", ${1:id});", lang: "JavaScript", desc: "log an order" }], macros: {}, replaceSets: [], recipes: [{ name: "b64 → text", steps: [{ op: "b64dec" }] }],
-      groups: [{ id: "g-demo", name: "Desk", items: [{ kind: "note", id: "note-demo-1" }] }], pinned: [{ kind: "note", id: "note-demo-1" }], tags: {} },
+      groups: [{ id: "g-demo", name: "Desk", items: [{ kind: "note", id: "note-demo-1" }] }], pinned: [{ kind: "note", id: "note-demo-1" }], tags: {}, keybindings: { gotoLine: ["Ctrl+g", "Ctrl+Alt+l"] } },
     notes: [{ id: "note-demo-1", kind: "note", name: "desk-checklist.md", lang: "Markdown", text: "# Desk checklist\n\n- open the session\n- check limits\n", updated: 1764061200000 }] }, null, 2);
 
   function body(n) {
@@ -7048,11 +7228,17 @@ ${body(40)}
   }
 
   const JWT = b64u(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." + b64u(JSON.stringify({ sub: "DEMO-001", name: "Demo Trader", role: "dealer", iat: 1764061200, exp: 1764064800 })) + ".c2lnbmF0dXJlLW5vdC1jaGVja2Vk";
+  const KEYS_MD = "# Keyboard shortcuts — quick tour\n\n- **Settings ▸ Keyboard shortcuts** lists every command with its keys and where they come from (default / yours).\n"
+    + "- ✎ records a new key: press a combo, or two steps such as `Ctrl+K V`; Enter saves, Esc cancels.\n- ＋ adds one more key, ✕ on a key removes it, ↺ goes back to the default.\n"
+    + "- A key already used by another command is shown before you save; saving takes it off that command.\n- `Ctrl+Shift+P` and `F1` always open the Command Palette — they cannot be reassigned.\n"
+    + "- Your keys work with every editor key profile (Notepad++, Sublime Text, VS Code) and travel with the profile backup.\n";
   const B64 = btoa("Settlement batch DEMO-42 closed: 128 trades, 0 breaks.\n");
 
   Object.assign(DEMOS, {
     "profile-backup": { label: "Sao lưu profile: file mẫu + ⚙ Dữ liệu đã lưu", payload: () => ({ v: 1, views: [[t("one-editor-profile-sample.json", PROFILE)], []] }),
       after: () => whenReady(() => { SettingsTab.open("data", 1); StatusBar.msg(T("Mẫu: file profile ở View 1 (JSON, không nén). ⚙ Dữ liệu đã lưu ▸ ⬇ Xuất profile / ⬆ Nhập profile — nhập sẽ tải lại trang."), "good"); }) },
+    keybindings: { label: "Phím tắt: bảng lệnh × phím, đổi phím / chord Ctrl+K", payload: () => ({ v: 1, views: [[t("keyboard-shortcuts-tips.md", KEYS_MD)], []] }),
+      after: () => whenReady(() => { SettingsTab.open("keys", 1, "ctrl+k"); StatusBar.msg(T("Mẫu: ⚙ Phím tắt lọc theo “ctrl+k” — ✎ đổi phím, ＋ thêm phím, ↺ về mặc định. Ctrl+Shift+P / F1 luôn mở Command Palette."), "good"); }) },
     "sticky-scroll": { label: "Sticky scroll: class / method / heading dính đầu màn hình", payload: () => ({ v: 1, views: [[t("matching-engine.ts", ENGINE_TS)], [t("operations-guide.md", GUIDE_MD)]] }), after: () => scrollTo(45) },
     "smart-paste": { label: "Dán thông minh: JWT + Base64 ⇒ gợi ý phép ▶", payload: () => ({ v: 1, views: [[t("pasted-token", JWT + "\n")], [t("pasted-blob", B64 + "\n")]] }),
       after: () => whenReady(() => SmartPaste.detectVisible()) },
@@ -7103,7 +7289,7 @@ ${body(40)}
   const LIST = { "checksum-verify": "Kiểm tra checksum: file .sha256 với 3 tab (1 sai hash, 1 thiếu file)" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
-// Phase 15a demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/text-utilities-demos.js).
+// Phase 15a + 15c + 15d + 15e demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/text-utilities-demos.js, tables-data-15c-demos.js, api-web-15d-demos.js, qr-image-15e-demos.js).
 (() => {
   const LIST = {
     "case-styles": "Đổi kiểu chữ: camel · snake · CONSTANT · dot (chuột phải ▸ Aa)",
@@ -7112,6 +7298,17 @@ ${body(40)}
     "slug-html-text": "Slug bỏ dấu tiếng Việt + HTML → văn bản",
     "number-words-vi": "Số → chữ tiếng Việt (có “đồng”)",
     "encoders-hmac-cidr": "Encoder: HMAC-SHA256 · CIDR · UUID v7 / ULID",
+    "table-compare-key": "So sánh 2 bảng theo khoá: orders vs payments (khoá trùng, Match & Fill)",
+    "table-pivot": "Phép bảng: pivot khối lượng theo desk × mã",
+    "jsonl-lines": "JSONL: format từng dòng (1 dòng lỗi)",
+    "toml-json": "TOML → JSON",
+    "env-compare": "So sánh .env: dev · staging · production (che giá trị)",
+    "har-viewer": "HAR: request · waterfall · Copy as cURL (che token)",
+    "json-schema-validate": "Kiểm JSON theo JSON Schema (có lỗi)",
+    "openapi-diff": "OpenAPI diff v1 → v2: breaking / non-breaking",
+    "eml-viewer": "Email .eml: HTML + ảnh cid + đính kèm",
+    "share-qr": "QR của link chia sẻ (tải PNG / SVG)",
+    "image-convert": "Ảnh: nén / đổi định dạng / đổi cỡ (WebP · JPEG · PNG)",
   };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
@@ -8855,7 +9052,8 @@ const TabMenu = (() => {
     name.textContent = label;
     key.textContent = keys;
     b.append(name, key);
-    b.onclick = () => { close(); restore(); run(); };
+    // A failing async command must not end as an unhandled rejection only the console sees.
+    b.onclick = () => { close(); restore(); Promise.resolve().then(run).catch(e => { console.error("One Editor menu", e); StatusBar.msg(T("Lỗi: {msg}", { msg: e?.message || String(e) }), "bad"); }); };
     return b;
   }
   const item = c => entry(typeof c.label === "function" ? c.label() : T(c.label), Commands.keyLabel(c), () => Commands.run(c.id));
@@ -9157,6 +9355,14 @@ const CloneSync = (() => {
 })();
 // Auto-fixes ({line, col, msg}) and the syntax error of a run, shown as lint marks on the source tab: underline + gutter + a list panel whose rows jump to the spot.
 const FixMarks = (() => {
+  // Marks of an op (e.g. schema errors) for one exact text: [{ line, col, msg, sev }]; dropped once the text changes.
+  const extras = new Map();
+  const extraOf = (doc, text) => { const x = extras.get(doc.id); return x && x.text === text ? x.list : []; };
+  function extra(doc, text, list) {
+    for (const id of extras.keys()) if (!Docs.get(id)) extras.delete(id);
+    if (list.length) extras.set(doc.id, { text, list }); else extras.delete(doc.id);
+  }
+
   function show(doc, fixes = [], error = null) {
     doc = Docs.get(doc.id) && Docs.root(doc);
     const st = doc && doc.state;
@@ -9171,6 +9377,7 @@ const FixMarks = (() => {
     const mark = (line, col, severity, message) => { const from = at(line, col); return { from, to: Math.min(from + 1, st.doc.lineAt(from).to), severity, message }; };
     const list = fixes.map(f => mark(f.line, f.col, "warning", T("Đã tự sửa: {msg}", { msg: f.msg })));
     if (error && error.line) list.push(mark(error.line, error.col, "error", error.message));
+    for (const x of extraOf(doc, st.doc.toString())) list.push(mark(x.line, x.col, x.sev, x.msg));
     if (!list.length && !CM.lint.diagnosticCount(st)) return;
     Views.applyEffect(doc, [].concat(CM.lint.setDiagnostics(st, list).effects || []));
   }
@@ -9182,7 +9389,7 @@ const FixMarks = (() => {
     CM.lint.openLintPanel(Views.activeView(Views.where(doc.id)));
   }
 
-  return { show, openList };
+  return { show, openList, extra, extraOf };
 })();
 // Format by language in 3 tiers: (1) JSON/XML tolerant + sql-formatter + FIX, (2) Prettier with plugins loaded per language or gofmt / clang-format / ruff, (3) re-indent from the syntax tree + trim line ends.
 const Formatter = (() => {
@@ -9241,7 +9448,7 @@ const Formatter = (() => {
     const engine = WASM[lang];
     let r;
     try { await PowerTools.load(); r = await WasmFmt.format(text, lang, engine, o); }
-    catch (e) { const x = await reindent(text, lang, unit); return { ...x, fallback: true, notes: [T("Không chạy được {engine}: {msg}", { engine, msg: e.message.replace(/\.?$/, ".") }), ...x.notes] }; }
+    catch (e) { const x = await reindent(text, lang, unit); return { ...x, fallback: true, tone: "warn", notes: [T("Không chạy được {engine}: {msg}", { engine, msg: e.message.replace(/\.?$/, ".") }), ...x.notes] }; }
     if (r.error) throw located(T("{lang} lỗi cú pháp: {msg}", { lang, msg: r.error.msg }), r.error.line, r.error.col);
     return r;
   }
@@ -9259,8 +9466,9 @@ const Formatter = (() => {
   }
 
   async function reindent(text, lang, unit) {
-    const support = INDENT_SENSITIVE.has(lang) ? null : await LangLoader.support(lang).catch(() => null);
-    if (!support) return { text: trimEnds(text), notes: [T("{lang}: chỉ xoá khoảng trắng cuối dòng (không có bộ căn lề an toàn).", { lang })] };
+    let loadError = "";
+    const support = INDENT_SENSITIVE.has(lang) ? null : await LangLoader.support(lang).catch(e => { loadError = e?.message || String(e); return null; });
+    if (!support) return { text: trimEnds(text), notes: [loadError ? T("{lang}: không nạp được gói ngôn ngữ ({msg}) — chỉ xoá khoảng trắng cuối dòng.", { lang, msg: loadError }) : T("{lang}: chỉ xoá khoảng trắng cuối dòng (không có bộ căn lề an toàn).", { lang })] };
     const L = CM.language, S = CM.state.EditorState;
     const st = S.create({ doc: text, extensions: [support, L.indentUnit.of(unit), S.tabSize.of(width(unit))] });
     L.ensureSyntaxTree(st, st.doc.length, 5000);
@@ -9339,7 +9547,9 @@ const FormatActions = (() => {
     let r;
     try { r = await Formatter.format(text, lang); }
     catch (e) { FixMarks.show(doc, [], e); if (quiet) return e; StatusBar.msg(e.message, "bad", e.line ? () => Views.revealLine(doc, e.line) : null); return false; }
-    if (!Docs.get(doc.id) || Docs.text(doc) !== text) return false;
+    if (!Docs.get(doc.id)) return false;
+    // Typed into during a slow first load (WASM / Prettier): the result is for the old text.
+    if (Docs.text(doc) !== text) { const e = new Error(T("“{name}” đã đổi trong lúc format — chưa áp kết quả, format lại sau.", { name: doc.name })); if (quiet) return e; StatusBar.msg(e.message, "warn"); return false; }
     // Format on save does not write the fallback re-indent of a failed engine: it saves as is and reports why.
     if (quiet && r.fallback) return new Error(r.notes[0]);
     const gi = Views.groups.findIndex(g => g.active === doc.id && g.i < Views.count);
@@ -11723,7 +11933,8 @@ const DataLint = (() => {
       const l = st.doc.line(Math.min(Math.max(x.line || 1, 1), st.doc.lines));
       return Math.min(l.from + Math.max((x.col || 1) - 1, 0), l.to);
     };
-    return issues(st.doc.toString(), lang, doc.name).slice(0, 200).map(x => { const from = pos(x); return { from, to: Math.min(from + 1, st.doc.lineAt(from).to), severity: x.sev, message: x.msg, source: lang }; });
+    const text = st.doc.toString();
+    return [...issues(text, lang, doc.name), ...FixMarks.extraOf(doc, text)].slice(0, 200).map(x => { const from = pos(x); return { from, to: Math.min(from + 1, st.doc.lineAt(from).to), severity: x.sev, message: x.msg, source: lang }; });
   }
 
   function source(view) {
@@ -11961,10 +12172,10 @@ const RainbowCsv = (() => {
 
   return { fields, align, shrink, delimOf, extension, openInWorkbench };
 })();
-// Plain Text tabs: a line whose first non-blank char is a bullet / sign / bracket gets that char's own text colour.
+// Plain Text tabs: a line whose first non-blank char is a bullet / sign / bracket gets that char's own text colour; a numbered line (1. / 2/ / 3.1 / 4)) a stronger one.
 const LeadSymbolLines = (() => {
-  const CHARS = "•-+=><\/{}[]~?|\\", LEAD = /^[ \t]*([•\-+=><\/{}\[\]~?|\\])/;
-  let plugin = null, decos = null;
+  const CHARS = "•-+=><\/{}[]~?|\\", LEAD = /^[ \t]*([•\-+=><\/{}\[\]~?|\\])/, NUM = /^[ \t]*(?:\d{1,3}(?:\.\d{1,3}){1,2}\.?|\d{1,3}[.\/):\-])(?=\s|$)/;
+  let plugin = null, decos = null, numDeco = null;
 
   const langOf = view => { const g = Views.groups.find(x => x.view === view), d = g && Docs.get(g.active); return d && !PreviewPane.isPane(d) ? Docs.effectiveLang(d) : ""; };
 
@@ -11972,11 +12183,13 @@ const LeadSymbolLines = (() => {
     const D = CM.view.Decoration;
     if (langOf(view) !== "Plain Text") return D.none;
     decos ??= [...CHARS].map((c, k) => D.line({ class: "oe-sym-line oe-sym-" + k }));
+    numDeco ??= D.line({ class: "oe-num-line" });
     const st = view.state, b = new CM.state.RangeSetBuilder();
     for (const { from, to } of view.visibleRanges) {
       for (let pos = from; pos <= to;) {
-        const line = st.doc.lineAt(pos), m = LEAD.exec(line.text.slice(0, 200));
+        const line = st.doc.lineAt(pos), head = line.text.slice(0, 200), m = LEAD.exec(head);
         if (m) b.add(line.from, line.from, decos[CHARS.indexOf(m[1])]);
+        else if (NUM.test(head)) b.add(line.from, line.from, numDeco);
         pos = line.to + 1;
       }
     }
@@ -11990,7 +12203,7 @@ const LeadSymbolLines = (() => {
     }, { decorations: v => v.decorations });
   }
 
-  return { CHARS, LEAD, extension };
+  return { CHARS, LEAD, NUM, extension };
 })();
 // Log and FIX tabs have no CM grammar: a ViewPlugin marks the visible lines — log levels, timestamps, UUIDs, IPs, strings, numbers; FIX tag=value pairs by header / body / trailer.
 const LogFixMarks = (() => {
@@ -13219,6 +13432,7 @@ const FileOpen = (() => {
     if (["sqlite", "sqlite3", "db"].includes(ext)) return !head || String.fromCharCode(...head.subarray(0, 16)) === SQLITE ? "sqlite" : "";
     if (ext === "xlsx" || ext === "xlsm") return zip ? "xlsx" : "";
     if (ext === "docx") return zip ? "docx" : "";
+    if (ext === "msg") return "msg";
     // A ".xls" that is really HTML / TSV (report exports) still opens as text.
     return (ext === "xls" && (!head || (head[0] === 0xd0 && head[1] === 0xcf))) || (ext === "ods" && zip) ? "old" : "";
   }
@@ -13242,6 +13456,7 @@ const FileOpen = (() => {
     // Binary (NUL in the first 8 KB): read-only hex of the first 1 MB, so the 50 MB text limit does not apply.
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), bin = binKind(file.name, head);
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
+    if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {
       if (!bin && !confirm(T("“{name}” là file nhị phân. Mở dạng hex (chỉ đọc)?", { name: file.name }))) return null;
       const doc = Docs.create({ kind: "file", name: file.name, text: await HexDump.ofFile(file, bin ? BIN_HEX : undefined), handle, readOnly: true, hex: true, lang: LangDetect.PLAIN });
@@ -17566,12 +17781,12 @@ const FileTools = (() => {
 
   return { entries, pairEntry, button, label, hotkey, search: () => search(shown()), dups: () => dups(shown()), panels };
 })();
-// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders — the work lives in the lazy bundle (FileSum, SplitJoin).
+// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv).
 const FileOps = (() => {
   const E = (label, key, run) => TabMenu.entry(label, key, run);
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const ALGS = ["SHA-256", "SHA-1", "SHA-512"];
-  const PART1 = /\.0*1$/;
+  const PART1 = /\.0{2,}1$/, IMG = /\.(png|jpe?g|webp|bmp|gif)$/i;
 
   // A submenu opens where its entry was (the entry is gone once it runs).
   function sub(label, list) {
@@ -17600,6 +17815,10 @@ const FileOps = (() => {
       if (PART1.test(nodes[0].name)) out.push(E(T("Gộp các phần (.001, .002…)…"), "", () => join(nodes)));
     }
     if (disk && nodes.length > 1 && nodes.every(n => n.parent === nodes[0].parent)) out.push(E(T("Gộp {n} file…", { n: nodes.length }), "", () => join(nodes)));
+    if (nodes.every(n => !n.dir && IMG.test(n.name))) {
+      const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode));
+      out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))]));
+    }
     return out;
   }
 
@@ -17613,6 +17832,22 @@ const FileOps = (() => {
 
   return { entries };
 })();
+// Shortcut overrides in IndexedDB meta "keybindings" (backed up with the profile, R1); loaded after the editor is typeable, edited in ⚙ Settings ▸ Keyboard shortcuts (KeyEditor, extras).
+const KeyStore = (() => {
+  async function load() {
+    const o = KeyBindings.clean(await NotesDb.getMeta("keybindings"));
+    if (Object.keys(o).length) Commands.setOverrides(o);
+  }
+
+  // Applies at once; → "" when stored, else why not (blocked storage, quota…): the keys then work this session only.
+  async function save(over) {
+    Commands.setOverrides(over);
+    try { return (await NotesDb.putMeta("keybindings", over)) ? "" : NotesDb.error || T("trình duyệt chặn IndexedDB"); }
+    catch (e) { console.warn("One Editor: keybindings not saved", e); return e?.message || String(e); }
+  }
+
+  return { load, save };
+})();
 // Settings tab (kind "settings", ⚙) like VS Code Settings: groups on the left (a strip on phones), a search box (Vietnamese / English), a switch · choice · number per entry, ● + ↺ when it differs from the default. Values live in the modules that own them (Settings registry); one tab at most.
 const SettingsTab = (() => {
   let t = null, raf = 0;
@@ -17622,7 +17857,7 @@ const SettingsTab = (() => {
   const save = () => { t.doc.pending = true; HotExit.schedule(); };
 
   function build(doc, s = {}) {
-    t = { doc, group: Settings.GROUPS.some(g => g[0] === s.group) ? s.group : "explorer", q: typeof s.q === "string" ? s.q : "" };
+    t = { doc, group: Settings.GROUPS.some(g => g[0] === s.group) ? s.group : "explorer", q: typeof s.q === "string" ? s.q : "", kq: typeof s.kq === "string" ? s.kq : "" };
     const ui = t.ui = { root: el("div", "fi st"), title: el("b", "tr-title"), q: el("input", "fi-find st-q"), nav: el("nav", "st-nav"), main: el("div", "st-main") };
     Object.assign(ui.q, { type: "search", spellcheck: false, autocomplete: "off", value: t.q });
     ui.q.oninput = () => { t.q = ui.q.value; save(); paint(); };
@@ -17709,7 +17944,15 @@ const SettingsTab = (() => {
     head.append(el("h3", "", groupName(g)));
     if (whole && (g === "toolbar" || g === "viewbar")) head.append(toolbarVisibility(list, g));
     else if (whole && list.some(Settings.hasDefault)) head.append(btn("st-act", "↺ " + T("Mặc định cả nhóm"), () => Settings.resetGroup(g)));
-    return [head, ...list.map(item)];
+    return [head, ...list.map(item), ...(whole && g === "keys" ? [keyTable()] : [])];
+  }
+
+  // Shortcut table (R19) lives in the extras; its filter is kept with the tab.
+  function keyTable() {
+    const box = el("div", "kb-host");
+    box.append(el("p", "st-hint", T("Đang nạp bảng phím tắt…")));
+    PowerTools.load().then(() => KeyEditor.mount(box, { q: t.kq, onQuery: q => { t.kq = q; save(); } })).catch(e => box.replaceChildren(el("p", "st-hint kb-err", e.message)));
+    return box;
   }
 
   function paint() {
@@ -17760,9 +18003,11 @@ const SettingsTab = (() => {
   }
 
   // group: the group to show (the folder tab's ⚙ opens Explorer); the search box gets focus on a keyboard device.
-  function open(group = null, gi = Views.focused) {
+  // keyQuery: preset filter of the shortcut table (group "keys").
+  function open(group = null, gi = Views.focused, keyQuery = null) {
     if (!t) build(Docs.create({ kind: "settings", name: T("Cài đặt"), readOnly: true }));
     if (group) { t.group = group; t.ui.q.value = t.q = ""; }
+    if (keyQuery != null) t.kq = keyQuery;
     const w = Views.where(t.doc.id);
     if (w >= 0) { Views.activate(w, t.doc.id); PhoneLayout.show(w + 1); paint(); } else { Views.open(t.doc, gi, true); PhoneLayout.show(gi + 1); }
     save();
@@ -17771,7 +18016,7 @@ const SettingsTab = (() => {
 
   Docs.on((type, doc) => { if (type === "remove" && t?.doc.id === doc.id) { t.ui.root.remove(); t = null; } });
   I18n.onChange(() => { if (visible()) paint(); });
-  const saved = doc => (t && t.doc.id === doc.id ? { group: t.group, q: t.q } : null);
+  const saved = doc => (t && t.doc.id === doc.id ? { group: t.group, q: t.q, kq: t.kq } : null);
   return { open, mount, saved, adopt: (doc, s) => { if (!t) build(doc, s || {}); } };
 })();
 // Changes made on disk by other apps: size + lastModified vs what the tab last read / wrote; a clean tab reloads, an edited tab gets ⚠ and a choice. Runs on 🔄, window focus and FileSystemObserver events.
@@ -19547,15 +19792,21 @@ const HotExit = (() => {
 // ▶ Run's operation per tab: the one picked by hand for it, else a default fitting its language; a result tab shows the op that made it.
 const RunOp = (() => {
   const picked = new Map();
-  const BY_LANG = { JSON: "json-pretty", JavaScript: "run-code", HTML: "run-code", Log: "filter", FIX: "fix-detail", "SWIFT MT": "swift-detail", diff: "patch-view" };
+  const BY_LANG = { JSON: "json-pretty", JavaScript: "run-code", HTML: "run-code", Log: "filter", FIX: "fix-detail", "SWIFT MT": "swift-detail", diff: "patch-view", TOML: "toml-json" };
+  // Same rule as EnvTools.isEnvName: only .env files compare by default, other .ini / .properties / .cfg / .conf format.
+  const ENV_NAME = /(^|[\\/])\.env(\.[\w-]+)*$|\.env$/i;
   // Dev tools by content (first 4 KB) in tabs whose language does not say it: curl, PEM, OpenAPI, a .http request.
   const HEAD_LANGS = new Set(["Plain Text", "Shell", "PowerShell", "YAML", "JSON"]);
   const BY_HEAD = [
     [/^\s*curl(?:\.exe)?\s/i, "curl-convert"],
-    [/^(?:\s*#[^\n]*\n|\s*\n)*\s*(?:\\?(?:[0-9a-f]{40}|[0-9a-f]{64}|[0-9a-f]{128}) [ *]\S|SHA-?(?:1|256|512) \()/i, "checksum-verify"],
+    [/^\s*\{\s*"log"\s*:\s*\{/, "har"],
+    // [^\r\n] / one way to match each line: overlapping groups backtrack exponentially (CRLF, blank lines) and hang the page.
+    [/^(?:[A-Za-z][\w-]*:[^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*)*?(?:(?:MIME-Version|Received|Message-ID|Return-Path):|From:[^\r\n]*@)/, "eml"],
+    [/^\s*[{[][^\n]*[}\]]\s*\r?\n\s*[{[]/, "jsonl"],
+    [/^\s*(?:#[^\n]*\n\s*)*(?:\\?(?:[0-9a-f]{40}|[0-9a-f]{64}|[0-9a-f]{128}) [ *]\S|SHA-?(?:1|256|512) \()/i, "checksum-verify"],
     [/^(?:\s*#[^\n]*\n)*\s*-----BEGIN (?:[A-Z0-9 ]+ )?(?:CERTIFICATE|PRIVATE KEY)-----/, "x509"],
     [/^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)|^\s*\{[\s\S]*?"(?:openapi"\s*:\s*"3\.|swagger"\s*:\s*"2\.)/m, "openapi-doc"],
-    [/^(?:\s*(?:#|\/\/|@\w+\s*=)[^\n]*\n|\s*\n)*\s*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(?:https?:\/\/|\{\{|\/)\S*/, "curl-convert"],
+    [/^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(?:https?:\/\/|\{\{|\/)\S*/, "curl-convert"],
   ];
   const keyOf = doc => doc.kind === "output" && doc.link ? doc.link.src : Docs.root(doc).id;
 
@@ -19566,6 +19817,7 @@ const RunOp = (() => {
     const lang = Docs.effectiveLang(doc);
     if (HEAD_LANGS.has(lang)) { const head = doc.state ? doc.state.sliceDoc(0, 4096) : doc.text.slice(0, 4096), hit = BY_HEAD.find(([re]) => re.test(head)); if (hit) return hit[1]; }
     if (Object.hasOwn(BY_LANG, lang)) return BY_LANG[lang];
+    if (lang === "Properties files" && ENV_NAME.test(Docs.root(doc).name || "")) return "env-compare";
     if (lang === "Plain Text") { const hit = PasteDetect.detect(doc.state ? doc.state.sliceDoc(0, PasteDetect.HEAD) : doc.text.slice(0, PasteDetect.HEAD)); if (hit?.op && !hit.steps && OutputOps.get(hit.op)) return hit.op; }
     // No real formatter (format only re-indents): ▶ checks the syntax instead.
     if (CodeLint.LANGS.has(lang) && Formatter.tier(lang) === 3) return "syntax-check";
@@ -20280,11 +20532,12 @@ const HoverTips = (() => {
   }
 
   function fill(h) {
-    const cmds = (h.dataset.cmd || "").split(/\s+/).map(id => Commands.find(id)).filter(c => c && c.keys.length);
+    const all = (h.dataset.cmd || "").split(/\s+/).map(id => Commands.find(id)).filter(Boolean), cmds = all.filter(c => c.keys.length);
     const keys = cmds.flatMap(c => Commands.keysOf(c.id));
-    let text = note((h.dataset.tipTitle ?? h.getAttribute("title") ?? "").trim(), keys), own = [];
+    // Default keys too: a title's "(Ctrl+S)" is stale once the user changed the key (⚙ Keyboard shortcuts).
+    let text = note((h.dataset.tipTitle ?? h.getAttribute("title") ?? "").trim(), [...keys, ...all.flatMap(c => c.def.map(Commands.pretty))]), own = [];
     // No command (editor keys like Ctrl+Z): a "(…)" made only of keys becomes the shortcut row.
-    if (!cmds.length) text = text.replace(/\s*\(([^()]*)\)/, (m, inner) => {
+    if (!all.length) text = text.replace(/\s*\(([^()]*)\)/, (m, inner) => {
       const parts = inner.split(/\s+\/\s+/);
       return parts.every(p => (p.match(KEY) || []).join() === p.trim()) ? (own = parts, "") : m;
     }).trim();
@@ -20689,6 +20942,8 @@ function registerEditorExtraCommands(C, doc, hasDoc) {
   C("noteUnlock", "Ghi chú: mở khoá…", null, X(() => Locks.unlock(Docs.root(doc()))), note);
   C("noteUnseal", "Ghi chú: bỏ mật khẩu (lưu thường)", null, X(() => Locks.removePassword(Docs.root(doc()))), note);
   C("shareLocked", "🔒 Chia sẻ link có mật khẩu (AES-GCM)", null, X(async () => { const pw = await Crypt.ask({ title: T("Mật khẩu cho link chia sẻ"), confirm: true }); if (pw) ShareLoader.share(pw); }));
+  C("shareQr", "▦ QR của link chia sẻ (tải PNG / SVG)", null, () => ShareLoader.showQr());
+  C("qrSel", "▦ QR của vùng chọn (hoặc cả tab, ≤ 2,9 KB)", null, () => { const t = SelectionActions.text(Views.activeView()) || Docs.text(doc()); PowerTools.use(() => ShareQr.show(t, { kind: "text" })); }, hasDoc);
 }
 // Phase 9 commands: ops reuse their labels, the rest run in the lazy bundle.
 function registerPowerToolCommands(C, doc, hasDoc) {
@@ -20778,28 +21033,43 @@ const ShareLoader = (() => {
     if (DEMOS[key].after) DEMOS[key].after();
   }
 
-  // pw: encrypt the payload into a "#enc:" link (Crypt, extras bundle).
-  async function share(pw = "") {
+  // → { url, masked } of the open tabs, null when there is none; pw: encrypt the payload into a "#enc:" link (Crypt).
+  async function link(pw = "") {
     // A preview tab has no text and a ▶ Format result is made again: the source tab is marked and the link re-runs the op on it (format with its options).
     const docs = Views.groups.slice(0, Views.count).map(g => g.tabs.map(Docs.get).filter(d => d && d.kind !== "clone" && !Docs.isList(d))), all = docs.flat();
     let ran = all.filter(PreviewPane.isPreview), run = ran.length ? "preview" : "";
     if (!run) { ran = all.filter(d => d.kind === "output" && d.link?.op === "format" && all.some(s => s.id === d.link.src)); run = ran.length ? "format" : ""; }
     const shown = new Set(ran.map(d => d.link.src));
-    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id) })));
-    if (!views.some(v => v.length)) { StatusBar.msg(T("Chưa có tab nào để chia sẻ."), "warn"); return; }
+    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id), doc: d })));
+    if (!views.some(v => v.length)) return null;
+    // An open .env compare keeps the values masked in this link too.
+    const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har");
+    // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
+    if (envMask || harMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (envMask) EnvCmpOp.maskViews(views);
+    if (harMask) HarOp.maskViews(views);
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    const url = location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload));
-    const copied = await Dom.copy(url);
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask };
+  }
+  const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
+  const none = () => StatusBar.msg(T("Chưa có tab nào để chia sẻ."), "warn");
+  async function showQr(pw = "") { const r = await link(pw); if (r) qr(r, pw); else if (r !== false) none(); }
+
+  async function share(pw = "") {
+    const r = await link(pw);
+    if (!r) { if (r !== false) none(); return; }
+    const url = r.url, copied = await Dom.copy(url);
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));
     if (url.length > 60000) notes.push(T("Link dài — vài ứng dụng chat có thể cắt mất."));
-    StatusBar.msg(notes.join(" "), copied ? "good" : "warn");
+    notes.push(T("▦ Bấm để xem QR."));
+    StatusBar.msg(notes.join(" "), copied ? "good" : "warn", () => qr(r, pw), T("Bấm để xem QR"));
   }
 
-  return { fromUrl, loadDemo, share };
+  return { fromUrl, loadDemo, share, link, showQr };
 })();
 // "↗ Mở bằng tool": the active tab's text (only the selection when there is one) opens in another web_tool page through that page's own #pako: share link (ADR #9), so nothing leaves the browser.
 const OpenInTool = (() => {
@@ -20958,7 +21228,7 @@ const SelectionActions = (() => {
 const TextUtilCmds = (() => {
   const CASES = ["upper", "lower", "title", "camel", "pascal", "snake", "kebab", "constant", "dot"].map(id => "text-" + id);
   const TOOLS = [["wrap-lines", "⟦⟧ Bọc / nối dòng… (SQL IN · VALUES · JSON array)"], ["extract", "🔗 Trích URL / email / IPv4 / IPv6…"], ["slug-lines", "Slug (bỏ dấu tiếng Việt)…"],
-    ["number-words", "🔢 Số → chữ (tiếng Việt / English)…"], ["word-freq", "Tần suất từ…"]];
+    ["number-words", "🔢 Số → chữ (tiếng Việt / English)…"], ["word-freq", "Tần suất từ…"], ["table-ops", "Phép bảng… (chuyển vị · pivot · unpivot · bỏ trùng)"], ["jsonl", "JSONL / NDJSON…"]];
   const dialog = id => PowerTools.use(() => TextToolDlg.open(id));
 
   function tokens() {
@@ -20982,6 +21252,7 @@ const TextUtilCmds = (() => {
     for (const [id, l] of TOOLS) C("tt-" + id, l, null, () => dialog(id), hasDoc);
     C("op-html-to-text", () => T(OutputOps.get("html-to-text").label) + " ⇢", null, () => SelectionActions.text(Views.activeView()) ? SelectionActions.runOn("html-to-text") : OutputLink.run(doc(), "html-to-text"), hasDoc);
     C("tokens", "Đếm token ước lượng (vùng chọn hoặc cả tab)", null, tokens, hasDoc);
+    for (const id of ["table-compare", "toml-json", "env-compare", "har", "schema-validate", "openapi-diff", "eml"]) C("op-" + id, () => T(OutputOps.get(id).label) + " ⇢", null, () => OutputLink.run(doc(), id), hasDoc);
     const enc = (fn, a) => () => PowerTools.use(() => EncActions[fn](a));
     for (const [k, name] of [["b32", "Base32"], ["b58", "Base58"], ["a85", "Ascii85"], ["z85", "Z85"]]) {
       C("enc-" + k, () => T("Mã hoá: {name} (vùng chọn hoặc cả tab)", { name }), null, enc("map", k + "enc"), hasDoc);
@@ -21391,6 +21662,8 @@ const Sticky = (() => {
 const Conflicts = (() => {
   const MAX = 5 * 1048576, seen = new Map(), pending = new Set();
   const ok = d => d && d.state && !d.hex && !d.big && d.kind !== "output" && d.state.doc.length <= MAX;
+  // A tab not scanned (> 5 MB, hex / big file) says so instead of "no conflict".
+  const none = d => !d || ok(d) ? T("Tab này không có conflict Git.") : T("Tab quá lớn (> 5 MB) hoặc là tab nhị phân — không quét conflict Git.");
   const onScreen = () => Views.groups.slice(0, Views.count).map(g => Docs.get(g.active)).filter(Boolean);
 
   // fresh: rescan when the text changed since the last scan; otherwise the last result (status bar, no work).
@@ -21420,7 +21693,7 @@ const Conflicts = (() => {
 
   function jump(dir) {
     const v = Views.activeView(), L = list(Views.activeDoc());
-    if (!L.length) { StatusBar.msg(T("Tab này không có conflict Git."), "warn"); return; }
+    if (!L.length) { StatusBar.msg(none(Views.activeDoc()), "warn"); return; }
     const head = v.state.selection.main.head;
     let k = dir > 0 ? L.findIndex(b => b.from > head) : L.findLastIndex(b => b.from < head);
     if (k < 0) k = dir > 0 ? 0 : L.length - 1;
@@ -21432,11 +21705,11 @@ const Conflicts = (() => {
   // One block (the one holding `at`, default the cursor) or every block (all) → one transaction, Ctrl+Z undoes it.
   function accept(choice, at, view = Views.activeView(), all = false) {
     const d = docOf(view);
-    if (!d) return;
+    if (!d) { StatusBar.msg(T("Không có tab đang mở ở vùng soạn này."), "warn"); return; }
     if (view.state.readOnly) { StatusBar.msg(T("Tab chỉ đọc — không đổi được."), "warn"); return; }
     const t = view.state.doc.toString(), L = GitConflict.find(t), pos = at ?? view.state.selection.main.head;
     const pick = all ? L : L.filter(b => pos >= b.from && (pos < b.to || pos === b.from));
-    if (!pick.length) { StatusBar.msg(all ? T("Tab này không có conflict Git.") : T("Đặt con trỏ trong một khối conflict trước."), "warn"); return; }
+    if (!pick.length) { StatusBar.msg(all ? none(Views.activeDoc()) : T("Đặt con trỏ trong một khối conflict trước."), "warn"); return; }
     view.dispatch({ changes: GitConflict.changes(t, pick, choice), selection: { anchor: Math.min(pick[0].from, t.length) }, userEvent: "input.conflict", scrollIntoView: true });
     scan(d);
     const left = count(d), what = { current: "Accept Current", incoming: "Accept Incoming", both: "Accept Both" }[choice];
@@ -22239,6 +22512,7 @@ function registerWritingBackupCommands() {
   C("typewriterToggle", "Typewriter scrolling: bật / tắt (dòng đang gõ ở giữa)", null, () => Writing.setTypewriter(!Writing.typewriter()));
   C("profileExport", "Sao lưu: xuất profile (cài đặt, thư viện, ghi chú…)…", null, Backup.exportNow);
   C("profileImport", "Sao lưu: nhập profile…", null, Backup.importNow);
+  C("keybindings", "Phím tắt: xem / đổi phím của mọi lệnh (⚙)", "Ctrl+k Ctrl+s", () => SettingsTab.open("keys"));
 }
 // Boot: load the CodeMirror core, wire controls and listeners, restore the hot-exit session, then open ?demo= / ?data= / a share link.
 const Prefs = (() => {
@@ -22410,6 +22684,7 @@ function wireOneEditor() {
   StatusBar.refresh();
   document.body.classList.add("typeable");
   idle(async () => {
+    await step("keys", KeyStore.load);
     await step("panels", SidePanels.flushLazy);
     await step("recent", RecentFiles.load);
     await step("pinned", Pinned.init);

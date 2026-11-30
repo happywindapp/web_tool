@@ -6465,7 +6465,8 @@ const PowerUi = (() => {
     if (attrs) for (const [k, v] of Object.entries(attrs)) if (k in e && k !== "list") e[k] = v; else e.setAttribute(k, v);
     return e;
   }
-  const button = (text, onclick, title = "") => Object.assign(mk("button", "", text, { type: "button" }), { onclick, title });
+  // An async handler that fails (worker timeout, share link…) shows its error instead of a silent console rejection.
+  const button = (text, fn, title = "") => Object.assign(mk("button", "", text, { type: "button" }), { title, onclick: e => { const r = fn(e); if (r && typeof r.catch === "function") r.catch(err => StatusBar.msg(err?.message || String(err), "bad")); } });
 
   // The source tab shown in its view (or the focused one) → its EditorView.
   function viewOf(src) {
@@ -8400,8 +8401,8 @@ function sqlTabsPureFactory() {
   const cellOf = v => v === "" ? null : NUM.test(v) ? Number(v) : v;
   const jsonCell = v => v == null ? null : typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "object" ? JSON.stringify(v) : v;
 
-  // → { cols, rows: [[value]] }; JSON must be an array of objects (columns = union of keys in order seen).
-  function readTable(text, lang) {
+  // → { cols, rows: [[value]] }; JSON must be an array of objects (columns = union of keys in order seen). raw: CSV cells stay text ("42.10" is not rewritten as 42.1), empty = null.
+  function readTable(text, lang, raw = false) {
     const t = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
     if (lang === "JSON" || (!["CSV", "TSV"].includes(lang) && /^\s*\[/.test(t))) {
       const list = JSON.parse(t);
@@ -8416,7 +8417,10 @@ function sqlTabsPureFactory() {
     const all = parseCsv(t, sniff(t, lang));
     if (!all.length) return { cols: [], rows: [] };
     const cols = uniq(all[0].map((h, i) => h.trim() || "col" + (i + 1)));
-    return { cols, rows: all.slice(1).filter(r => r.length > 1 || r[0] !== "").map(r => cols.map((c, i) => cellOf(r[i] ?? ""))) };
+    const cell = raw ? v => v === "" ? null : v : cellOf;
+    // extra = lines with non-empty cells past the header (dropped).
+    const body = all.slice(1).filter(r => r.length > 1 || r[0] !== ""), extra = body.filter(r => r.length > cols.length && r.slice(cols.length).some(v => v !== "")).length;
+    return { cols, rows: body.map(r => cols.map((c, i) => cell(r[i] ?? ""))), extra };
   }
 
   function uniq(names) {
@@ -8494,7 +8498,7 @@ function sqlWorkerHandlers() {
     async tables(d) {
       await ready();
       if (!db || dbKey !== "tabs") fresh("tabs");
-      const want = new Set(d.list.map(t => t.name)), errors = [];
+      const want = new Set(d.list.map(t => t.name)), errors = [], extra = [];
       for (const name of [...loaded.keys()]) if (!want.has(name)) { db.run("DROP TABLE IF EXISTS " + P.ident(name)); loaded.delete(name); }
       for (const t of d.list) {
         const h = P.hash(t.text);
@@ -8504,7 +8508,8 @@ function sqlWorkerHandlers() {
         db.run("DROP TABLE IF EXISTS " + P.ident(t.name));
         try {
           const tb = P.readTable(t.text, t.lang);
-          if (!tb.cols.length) continue;
+          if (!tb.cols.length) throw new Error("no columns");
+          if (tb.extra) extra.push({ tab: t.tab, n: tb.extra });
           db.run("BEGIN");
           try {
             db.run(P.createSql(t.name, tb.cols));
@@ -8515,7 +8520,7 @@ function sqlWorkerHandlers() {
           loaded.set(t.name, h);
         } catch (e) { errors.push({ tab: t.tab, msg: e.message }); }
       }
-      return { schema: schema(), errors };
+      return { schema: schema(), errors, extra };
     },
     // d: { key, bytes? } — bytes only when the page has not loaded this key yet.
     async database(d) {
@@ -8547,8 +8552,10 @@ function sqlWorkerHandlers() {
       }
       last = res && { ...res, src: d.src };
       const r = res || { cols: [], rows: [], total: 0 };
-      const cut = rows => rows.map(row => row.map(x => typeof x === "string" && x.length > CELL ? x.slice(0, CELL) + "…" : x));
-      return { cols: r.cols, rows: cut(r.rows.slice(0, d.show)), total: r.total, kept: r.rows.length, statements, changes, ms: Date.now() - t0, csv: res ? P.toCsv(r.cols, cut(r.rows.slice(0, d.textRows))) : "", schema: changes ? schema() : null };
+      let long = 0;
+      const cut = (rows, count) => rows.map(row => row.map(x => typeof x === "string" && x.length > CELL ? (count && long++, x.slice(0, CELL) + "…") : x));
+      const csv = res ? P.toCsv(r.cols, cut(r.rows.slice(0, d.textRows), true)) : "";
+      return { cols: r.cols, rows: cut(r.rows.slice(0, d.show)), total: r.total, kept: r.rows.length, statements, changes, ms: Date.now() - t0, csv, long, schema: changes ? schema() : null };
     },
     export(d) {
       if (!last || last.src !== d.src) throw new Error("no result");
@@ -8618,21 +8625,27 @@ const SqlOp = (() => {
     const names = SqlTabsPure.tableNames(tabs.map(d => d.name));
     const r = await w().call("tables", { list: tabs.map((d, i) => ({ name: names[i], tab: d.name, lang: Docs.effectiveLang(d), text: Docs.text(d) })) }, { timeout: TIMEOUT });
     dbKey = "";
-    r.errors.forEach(e => { if (e.msg === "JSON must be an array of objects") e.msg = T("JSON phải là mảng các object (mỗi object 1 dòng)."); });
+    r.errors.forEach(e => { if (e.msg === "JSON must be an array of objects") e.msg = T("JSON phải là mảng các object (mỗi object 1 dòng)."); else if (e.msg === "no columns") e.msg = T("không có cột nào (tab rỗng hoặc JSON []) — không tạo bảng."); });
     return { ...r, tabs: tabs.map((d, i) => ({ id: d.id, name: d.name, table: names[i] })) };
   }
 
   const defaultQuery = schema => schema.length ? "SELECT * FROM " + SqlTabsPure.ident(schema[0].name) + " LIMIT 100;" : "";
 
-  async function run(t, c) {
-    const src = Docs.get(c.id), o = opts(c.id), db = isDb(src);
+  // One run at a time: the worker holds one database, so a second tab's load must not swap it under a running query.
+  let chain = Promise.resolve();
+  const run = (t, c) => { const p = chain.then(() => runOne(t, c)); chain = p.catch(() => {}); return p; };
+  async function runOne(t, c) {
+    const src = Docs.get(c.id);
+    if (!src) throw Object.assign(new Error(T("Tab nguồn của kết quả này đã đóng.")), { warn: true });
+    const o = opts(c.id), db = isDb(src);
     setBusy(1);
     try {
       const sch = await load(src);
       if (!o.query.trim()) o.query = defaultQuery(sch.schema);
       const base = { kind: "sql", srcId: c.id, db, schema: sch.schema, tabs: sch.tabs || [], loadErrors: sch.errors, query: o.query };
       const notes = [db ? T("File .db mở trong RAM: lệnh ghi (INSERT / UPDATE / DELETE / DROP…) chỉ đổi bản trong RAM, không ghi xuống đĩa.") : T("Mỗi tab CSV / TSV / JSON-mảng là 1 bảng; lệnh ghi chỉ đổi bản trong RAM, không sửa tab.")];
-      const loadError = sch.errors.length ? Object.assign(new Error(sch.errors.map(e => T("Tab “{name}” không đọc được: {msg}", { name: e.tab, msg: e.msg })).join(" · ")), { warn: true }) : null;
+      for (const x of sch.extra || []) notes.push(T("Tab “{name}”: {n} dòng có nhiều ô hơn tiêu đề — ô thừa bị bỏ.", { name: x.tab, n: I18n.num(x.n) }));
+      const loadError = sch.errors.length ?Object.assign(new Error(sch.errors.map(e => T("Tab “{name}” không đọc được: {msg}", { name: e.tab, msg: e.msg })).join(" · ")), { warn: true }) : null;
       if (!o.query.trim()) return { text: "", view: { ...base, result: null }, notes, error: loadError };
       let r;
       try { r = await w().call("query", { sql: o.query, src: c.id, show: SHOW, textRows: TEXT_ROWS }, { timeout: TIMEOUT }); } catch (e) {
@@ -8642,8 +8655,10 @@ const SqlOp = (() => {
       }
       if (r.schema) base.schema = r.schema;
       notes.unshift(r.cols.length ? T("{n} dòng · {ms} ms.", { n: I18n.num(r.total), ms: I18n.num(r.ms) }) : T("{n} dòng bị đổi · {ms} ms.", { n: I18n.num(r.changes), ms: I18n.num(r.ms) }));
+      if (r.kept < r.total) notes.push(T("⬇ CSV / JSON và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).", { kept: I18n.num(r.kept), total: I18n.num(r.total) }));
       if (r.total > TEXT_ROWS) notes.push(T("Tab kết quả giữ {n} dòng đầu — ⬇ CSV / JSON hoặc Mở thành tab để lấy tới {max} dòng.", { n: I18n.num(TEXT_ROWS), max: I18n.num(100000) }));
-      return { text: r.csv, view: { ...base, result: r }, notes, error: loadError };
+      if (r.long) notes.push(T("Tab kết quả rút gọn {n} ô dài hơn {max} ký tự (…) — ⬇ CSV / JSON hoặc Mở thành tab để lấy đủ.", { n: I18n.num(r.long), max: I18n.num(10000) }));
+      return { text: r.csv, view: { ...base, result: r }, notes, error: loadError, ...(r.kept < r.total || r.long || sch.extra?.length ? { tone: "warn" } : {}) };
     } finally { setBusy(-1); }
   }
 
@@ -8674,7 +8689,7 @@ const SqlOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [list, []], run: "sql-query", opts: opts(srcId) }, n => T("🔗 Đã chép link SQL ({n} ký tự) — mở link là nạp lại các bảng và chạy câu SQL.", { n }));
   }
 
-  return { run, set, stop, opts, share, exportText, demoDb, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
+  return { run, set, stop, opts, share, exportText, demoDb, dataTabs, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
 })();
 // SQL pane: tables (click ⇒ SELECT) · query box (Ctrl+Enter) · ▶ / ■ Dừng · result grid (first 1000 rows) · ⬇ CSV / JSON · open as tab · 🔗 link. Text nodes only.
 // Ctrl+Enter is the global ▶ Run (document capture): the query box takes it first, at window capture.
@@ -8787,7 +8802,7 @@ const PvSql = {
 };
 // Fake records, pure: from a JSON Schema (type / format / enum / const / min–max / simple pattern / required / items / $ref "#/…" / oneOf / anyOf / allOf) or a column list "id:uuid, name:name"; seeded ⇒ the same seed gives the same rows. English, fake.
 const FakeData = (() => {
-  const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000;
+  const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000, MAX_DEREF = 20000, MAX_CHARS = 20000000;
   const FIRST = ["Alex", "Blair", "Casey", "Drew", "Emery", "Finley", "Gray", "Harper", "Indy", "Jordan", "Kai", "Logan", "Morgan", "Noel", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Taylor"];
   const LAST = ["Carter", "Novak", "Lin", "Patel", "Stone", "Rivera", "Brooks", "Hayes", "Kim", "Moreno", "Walsh", "Ortiz", "Fischer", "Nakamura", "Silva", "Reed", "Ellis", "Vance", "Shaw", "Duarte"];
   const WORDS = ["alpha", "bravo", "cobalt", "delta", "ember", "falcon", "granite", "harbor", "ion", "juniper", "kestrel", "lumen", "meridian", "nova", "orbit", "pixel", "quartz", "ripple", "summit", "tundra"];
@@ -8894,8 +8909,11 @@ const FakeData = (() => {
   function fromSchema(schema, n, seed) {
     const r = rng(seed), notes = [], noted = new Set();
     const note = (kind, path) => { if (!noted.has(kind + path) && notes.length < 20) { noted.add(kind + path); notes.push({ kind, path }); } };
+    // allOf / oneOf that refer to themselves grow k^depth: a budget of its own, like value()'s.
+    let derefs = 0, chars = 0;
     function deref(s, path, depth) {
       if (depth > MAX_DEPTH) { note("depth", path); return {}; }
+      if (++derefs > MAX_DEREF) { note("budget", path); return {}; }
       for (let k = 0; s && typeof s === "object" && typeof s.$ref === "string" && k < MAX_DEPTH; k++) {
         if (!s.$ref.startsWith("#")) { note("ref", path); return {}; }
         let t = schema;
@@ -8927,7 +8945,11 @@ const FakeData = (() => {
       if (v == null) v = String(KINDS[F[s.format] || byName(name, BY_NAME) || "word"](r, i));
       if (s.maxLength >= 0 && v.length > s.maxLength) v = v.slice(0, s.maxLength);
       const min = Math.min(+s.minLength || 0, MAX_STR);
-      while (min > v.length) v += r.pick(WORDS).slice(0, min - v.length);
+      if (+s.minLength > MAX_STR) note("clamp", path);
+      if (chars > MAX_CHARS) return "";
+      if (min > v.length) { const w = r.pick(WORDS); v += w.repeat(Math.ceil((min - v.length) / w.length)).slice(0, min - v.length); }
+      // Total output cap (10k rows × long strings would be hundreds of MB).
+      if ((chars += v.length) > MAX_CHARS) { note("budget", path); return ""; }
       return v;
     }
     let nodes = 0;
@@ -8945,7 +8967,8 @@ const FakeData = (() => {
         return o;
       }
       if (type === "array") {
-        const lo = Math.max(0, s.minItems | 0), hi = Math.min(MAX_ITEMS, Math.max(lo, s.maxItems ?? lo + 3)), pre = Array.isArray(s.prefixItems) ? s.prefixItems : [];
+        if ((s.minItems | 0) > MAX_ITEMS) note("clamp", path);
+        const lo = Math.min(MAX_ITEMS, Math.max(0, s.minItems | 0)), hi = Math.min(MAX_ITEMS, Math.max(lo, s.maxItems ?? lo + 3)), pre = Array.isArray(s.prefixItems) ? s.prefixItems : [];
         return Array.from({ length: Math.max(r.int(lo, hi), pre.length) }, (x, k) => value(pre[k] || s.items || {}, name, path + "/" + k, depth + 1, k));
       }
       if (type === "integer" || type === "number") return num(s, name, type === "integer");
@@ -8976,7 +8999,7 @@ const FakeOp = (() => {
     format: pick(o?.format, ["json", "csv"], "json"), cols: typeof o?.cols === "string" ? o.cols.slice(0, 2000) : DEF_COLS });
   const opts = srcId => PowerUi.opts(srcId, "fake-data", clean, DEF);
   const NOTE = { ref: "$ref ngoài file ở {path} — bỏ qua (chỉ giải $ref nội bộ #/…).", missing: "$ref ở {path} không trỏ tới đâu — dùng chuỗi giả thường.", pattern: "pattern ở {path} quá phức tạp — dùng chuỗi giả thường.",
-    badPattern: "pattern ở {path} không phải regex hợp lệ — dùng chuỗi giả thường.", budget: "Schema sinh quá nhiều giá trị (lồng / đệ quy) — cắt từ {path}.", depth: "Schema lồng / vòng quá {n} tầng ở {path} — cắt." };
+    badPattern: "pattern ở {path} không phải regex hợp lệ — dùng chuỗi giả thường.", budget: "Schema sinh quá nhiều giá trị (lồng / đệ quy) — cắt từ {path}.", clamp: "minItems / minLength ở {path} vượt trần ({items} phần tử / {str} ký tự) — đã hạ xuống, dữ liệu không đạt schema.", depth: "Schema lồng / vòng quá {n} tầng ở {path} — cắt." };
 
   // A schema is a JSON object with type / properties / items / $ref / …of; "auto" falls back to columns otherwise.
   function schemaOf(t, mode) {
@@ -8999,7 +9022,7 @@ const FakeOp = (() => {
     if (schema) {
       const r = FakeData.fromSchema(schema, o.n, o.seed);
       rows = r.rows;
-      r.notes.forEach(x => notes.push(T(NOTE[x.kind], { path: x.path || "/", n: 8 })));
+      r.notes.forEach(x => notes.push(T(NOTE[x.kind], { path: x.path || "/", n: 8, items: 50, str: I18n.num(10000) })));
     } else {
       const p = FakeData.parseCols(o.cols);
       if (p.bad.length) notes.push(T("Bỏ qua kiểu cột không biết: {list} — có: {kinds}.", { list: p.bad.join(", "), kinds: FakeData.KINDS.join(", ") }));
@@ -9085,8 +9108,9 @@ function xlsxWorkerHandlers() {
     return CACHE.get(name);
   };
   const match = (rows, f) => { if (!f) return rows; const q = f.toLowerCase(); return rows.filter(r => r.some(c => String(c).toLowerCase().includes(q))); };
-  // Pasted into Excel, a text cell starting with = + - @ would become a formula: keep it text.
-  const tsv = rows => rows.map(r => r.map(c => String(c).replace(/[\t\r\n]+/g, " ").replace(/^[=+\-@]/, "'$&")).join("\t")).join("\n") + "\n";
+  // Pasted into Excel, a text cell starting with = + - @ would become a formula: keep it text (a plain signed number like -1,234.50 stays a number).
+  const NUM = /^[+-]?\d[\d.,]*%?$/;
+  const tsv = rows => rows.map(r => r.map(c => { const s = String(c).replace(/[\t\r\n]+/g, " "); return NUM.test(s) ? s : s.replace(/^[=+\-@]/, "'$&"); }).join("\t")).join("\n") + "\n";
   return {
     // d: { key, bytes? } — no VBA, styles or formulas: values (as Excel shows them) only.
     open(d) {
@@ -9129,7 +9153,7 @@ function docxWorkerHandlers() {
 
 const OfficeOp = (() => {
   const MAX_BYTES = 30 * 1048576, SHOW = 1000, TEXT_ROWS = 1000, TIMEOUT = 120000;
-  let xw = null, dw = null, xKey = "";
+  let xw = null, dw = null, xKey = "", xEpoch = -1, chain = Promise.resolve();
   const xlsx = () => xw ??= BlobWorker.create({ libs: ["sheetjs"], code: () => "const HANDLERS = (" + xlsxWorkerHandlers + ")();" });
   const docx = () => dw ??= BlobWorker.create({ libs: ["mammoth"], code: () => "const HANDLERS = (" + docxWorkerHandlers + ")();" });
   const clean = o => ({ sheet: typeof o?.sheet === "string" ? o.sheet.slice(0, 200) : "", filter: typeof o?.filter === "string" ? o.filter.slice(0, 500) : "" });
@@ -9144,10 +9168,17 @@ const OfficeOp = (() => {
 
   async function sheets(src) {
     const file = await fileOf(src), key = src.id + ":" + file.size + ":" + file.lastModified;
-    if (xlsx().alive && xKey === key) return xlsx().call("open", { key }, { timeout: TIMEOUT });
+    if (xlsx().alive && xKey === key && xEpoch === xlsx().epoch) return xlsx().call("open", { key }, { timeout: TIMEOUT });
     const bytes = await file.arrayBuffer(), r = await xlsx().call("open", { key, bytes }, { transfer: [bytes], timeout: TIMEOUT });
     xKey = key;
+    xEpoch = xlsx().epoch;
     return r;
+  }
+  // The worker holds one workbook: open + read run as one step, so two tabs never read each other's sheets.
+  function onBook(src, fn) {
+    const p = chain.then(async () => fn(await sheets(src)));
+    chain = p.catch(() => {});
+    return p;
   }
 
   async function run(t, c) {
@@ -9157,9 +9188,11 @@ const OfficeOp = (() => {
       return { text: r.text, view: { kind: "office", type: "docx", srcId: c.id, html: r.html, messages: r.messages }, notes: [T("docx chỉ đọc: link ngoài bị tắt, không chạy macro.")] };
     }
     if (kind !== "xlsx") throw new Error(T("Chỉ xem được .xlsx / .xlsm / .docx — .xls / .ods hãy lưu lại thành .xlsx."));
-    const list = await sheets(src), o = opts(c.id);
-    if (!list.some(s => s.name === o.sheet)) o.sheet = list[0]?.name || "";
-    const r = await xlsx().call("view", { name: o.sheet, filter: o.filter, show: SHOW, csv: TEXT_ROWS }, { timeout: TIMEOUT });
+    const o = opts(c.id);
+    const { list, r } = await onBook(src, async list => {
+      if (!list.some(s => s.name === o.sheet)) o.sheet = list[0]?.name || "";
+      return { list, r: await xlsx().call("view", { name: o.sheet, filter: o.filter, show: SHOW, csv: TEXT_ROWS }, { timeout: TIMEOUT }) };
+    });
     const notes = [T("Sheet “{sheet}”: {n} dòng · chỉ đọc giá trị, không chạy công thức / macro.", { sheet: o.sheet, n: I18n.num(r.total) })];
     if (r.total > TEXT_ROWS) notes.push(T("Tab kết quả giữ {n} dòng đầu — “Mở sheet thành CSV” để lấy đủ.", { n: I18n.num(TEXT_ROWS) }));
     return { text: r.csv, view: { kind: "office", type: "xlsx", srcId: c.id, sheets: list, o, ...r }, notes };
@@ -9176,8 +9209,8 @@ const OfficeOp = (() => {
     const src = Docs.get(srcId), o = opts(srcId);
     if (!src) return;
     try {
-      await sheets(src);
-      const doc = Docs.create({ kind: "temp", name: (src.name.replace(/\.[^.]*$/, "") + " - " + o.sheet).replace(/[\\/:*?"<>|]+/g, "_") + ".csv", lang: "CSV", text: await xlsx().call("csv", { name: o.sheet }, { timeout: TIMEOUT }) });
+      const text = await onBook(src, () => xlsx().call("csv", { name: o.sheet }, { timeout: TIMEOUT }));
+      const doc = Docs.create({ kind: "temp", name: (src.name.replace(/\.[^.]*$/, "") + " - " + o.sheet).replace(/[\\/:*?"<>|]+/g, "_") + ".csv", lang: "CSV", text });
       Views.open(doc, gi, true);
     } catch (e) { StatusBar.msg(T("Không mở được thành tab: {msg}", { msg: e.message }), "bad"); }
   }
@@ -9185,16 +9218,20 @@ const OfficeOp = (() => {
     const src = Docs.get(srcId), o = opts(srcId);
     if (!src) return;
     try {
-      await sheets(src);
-      const text = await xlsx().call("tsv", { name: o.sheet, filter: o.filter }, { timeout: TIMEOUT });
+      const text = await onBook(src, () => xlsx().call("tsv", { name: o.sheet, filter: o.filter }, { timeout: TIMEOUT }));
       if (await Dom.copy(text)) StatusBar.msg(T("📋 Đã chép {n} dòng (TSV — dán được vào Excel).", { n: I18n.num(text.split("\n").length - 1) }), "good");
       else StatusBar.msg(T("Trình duyệt chặn chép."), "warn");
     } catch (e) { StatusBar.msg(T("Không chép được: {msg}", { msg: e.message }), "bad"); }
   }
 
+  // The sheet picked in the xlsx pane (else the first) as CSV text: table compare reads it.
+  async function sheetText(src) {
+    const o = opts(src.id);
+    return onBook(src, async list => { const name = list.some(s => s.name === o.sheet) ? o.sheet : list[0]?.name || ""; return { name, text: name ? await xlsx().call("csv", { name }, { timeout: TIMEOUT }) : "" }; });
+  }
   async function demoXlsx() { return new Uint8Array(await xlsx().call("demo", null, { timeout: TIMEOUT })); }
 
-  return { run, set, opts, sheetAsCsv, copyRows, demoXlsx };
+  return { run, set, opts, sheetAsCsv, sheetText, copyRows, demoXlsx };
 })();
 
 const PvOffice = {
@@ -9449,7 +9486,7 @@ const PowerOps = (() => {
   function init() {
     if (inited) return;
     inited = true;
-    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck };
+    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml };
     for (const [k, v] of Object.entries(V)) PreviewPane.addView(k, v);
     RegexMarks.init();
   }
@@ -9488,7 +9525,8 @@ const PowerOps = (() => {
     recipe: (t, c) => RecipeOp.run(t, c), regex: (t, c) => RegexOp.run(t, c), run: (t, c) => RunCode.run(t, c), codeImage: (t, c) => CodeImageOp.run(t, c), syntaxCheck: (t, c) => SyntaxCheckOp.run(t, c),
     sqlQuery: (t, c) => SqlOp.run(t, c), fakeData: (t, c) => FakeOp.run(t, c), office: (t, c) => OfficeOp.run(t, c),
     logMerge: (t, c) => LogMergeOp.run(t, c), fixLifecycle: (t, c) => FixLifeOp.run(t, c), swiftDetail: (t, c) => SwiftOp.run(t, c),
-    curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c),
+    curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
+    har: (t, c) => HarOp.run(t, c), schemaValidate: (t, c) => SchemaOp.run(t, c), openapiDiff: (t, c) => ApiDiffOp.run(t, c), eml: (t, c) => EmlOp.run(t, c),
     aiSummarize: (t, c) => LocalAiOps.run("summarize", t, c), aiExplain: (t, c) => LocalAiOps.run("explain", t, c), aiProofread: (t, c) => LocalAiOps.run("proofread", t, c) };
 })();
 // Log + domain (phase 14c): log merge in a Blob Worker + histogram, FIX order lifecycle + sequence diagram, SWIFT MT dictionary + detail.
@@ -9794,7 +9832,10 @@ const LogMergeOp = (() => {
   // One merge at a time: the worker holds a single loaded set.
   const run = (t, c) => (chain = chain.then(() => runOne(c), () => runOne(c)));
   async function runOne(c) {
-    const src = Docs.get(c.id), o = opts(c.id), list = sources(src, o), conf = list.map(d => settingOf(o, d));
+    const src = Docs.get(c.id);
+    // A queued run whose source tab was closed meanwhile.
+    if (!src) throw Object.assign(new Error(T("Tab nguồn của kết quả này đã đóng.")), { warn: true });
+    const o = opts(c.id), list = sources(src, o), conf = list.map(d => settingOf(o, d));
     const offs = conf.map(s => LogMerge.offset(s.off || "0"));
     const badOff = conf.findIndex((s, i) => isNaN(offs[i]));
     if (badOff >= 0) throw Object.assign(new Error(T("Lệch giờ “{v}” của {name} không đọc được — dạng +7h, -150ms, 2s.", { v: conf[badOff].off, name: list[badOff].name })), { warn: true });
@@ -9839,9 +9880,12 @@ const LogMergeOp = (() => {
   async function openTab(srcId) {
     setBusy(1);
     try {
-      const text = await w().call("text", { owner: srcId, max: 5000000 }, { timeout: TIMEOUT }), src = Docs.get(srcId);
+      const MAX = 5000000, text = await w().call("text", { owner: srcId, max: MAX }, { timeout: TIMEOUT }), src = Docs.get(srcId);
       const doc = Docs.create({ kind: "temp", name: (src ? src.name.replace(/\.[^.]*$/, "") : "logs") + "-merged.log", lang: "Log", text });
       Views.open(doc, Views.focused, true);
+      let n = 0;
+      for (let i = text.indexOf("\n"); i >= 0 && n < MAX; i = text.indexOf("\n", i + 1)) n++;
+      if (n >= MAX) StatusBar.msg(T("Tab gộp chỉ giữ {n} dòng đầu (trần) — lọc bớt rồi mở lại để lấy phần sau.", { n: I18n.num(MAX) }), "warn");
     } catch (e) { StatusBar.msg(e.stopped ? T("Đã dừng.") : e.message === "no result" ? NO_RESULT() : e.message, e.stopped || e.message === "no result" ? "warn" : "bad"); }
     finally { setBusy(-1); }
   }
@@ -9895,8 +9939,8 @@ const PvLogMerge = {
       const files = [...file.files];
       file.value = "";
       if (!files.length) return;
-      await FileOpen.openMany(files.map(f => ({ file: f, handle: null })));
-      send(files.map(f => f.name));
+      try { await FileOpen.openMany(files.map(f => ({ file: f, handle: null }))); send(files.map(f => f.name)); }
+      catch (e) { StatusBar.msg(T("Không mở được file: {msg}", { msg: e.message }), "bad"); }
     };
 
     function sources(d) {
@@ -10132,7 +10176,8 @@ const FixLifeOp = (() => {
     const at = Views.where(outId);
     Views.open(doc, at >= 0 ? at : Views.focused, false);
     await OutputLink.run(doc, "preview");
-    if (r.shown < r.total) StatusBar.msg(T("Sơ đồ chỉ vẽ {n} / {total} message đầu (trần {n}) — chọn 1 lệnh để xem đủ.", { n: I18n.num(r.shown), total: I18n.num(r.total) }), "warn");
+    // A failed render keeps its red message; the cut note only when the preview worked.
+    if (r.shown < r.total && !/\b(?:bad|error)\b/.test(document.getElementById("status").className)) StatusBar.msg(T("Sơ đồ chỉ vẽ {n} / {total} message đầu (trần {n}) — chọn 1 lệnh để xem đủ.", { n: I18n.num(r.shown), total: I18n.num(r.total) }), "warn");
   }
 
   async function share(srcId) {
@@ -10275,7 +10320,8 @@ const SwiftMt = (() => {
 
   // Balanced {…} from i (text[i] === "{") → end index after "}" or -1, never past limit (the next message); block 4 ends at "\n-}" (its text may hold braces).
   function blockEnd(text, i, limit) {
-    if (text.startsWith("{4:", i)) { const e = text.indexOf("\n-}", i); return e < 0 || e + 3 > limit ? -1 : e + 3; }
+    // Searched inside this message only: a whole-text search per message is quadratic on one-line messages.
+    if (text.startsWith("{4:", i)) { const e = text.slice(i, limit).indexOf("\n-}"); return e < 0 ? -1 : i + e + 3; }
     let depth = 0;
     for (let k = i; k < limit; k++) { if (text[k] === "{") depth++; else if (text[k] === "}" && --depth === 0) return k + 1; }
     return -1;
@@ -10307,6 +10353,7 @@ const SwiftMt = (() => {
       if (!m) {
         if (/^:[0-9A-Za-z]{2,4}:/.test(l)) errors.push({ line, code: "badField", text: l.slice(0, 40) });
         else if (cur && l !== "" && l !== "-") cur.value += "\n" + l;
+        else if (!cur && l.trim() !== "" && l !== "-") errors.push({ line, code: "stray4", text: l.slice(0, 40) });
         return;
       }
       const [, tag, rest] = m, g = GENERIC.exec(rest);
@@ -10340,8 +10387,12 @@ const SwiftMt = (() => {
     const messages = [], errors = [];
     let i = text.indexOf("{1:");
     if (i < 0) return { messages, errors: [{ line: 1, code: "noBlock1" }] };
+    // Text outside the blocks is reported on the message it touches ("$" = RJE message separator).
+    const stray = (from, to, errs) => { const t = text.slice(from, to), at = t.search(/[^\s$]/); if (at >= 0) errs.push({ line: lineAt(starts, from + at), code: "strayText", text: t.slice(at, at + 40).split(/\r?\n/)[0] }); };
+    const lead = [];
+    stray(0, i, lead);
     while (i >= 0) {
-      const msg = { line: lineAt(starts, i), blocks: {}, fields: [], errors: [] };
+      const msg = { line: lineAt(starts, i), blocks: {}, fields: [], errors: messages.length ? [] : lead };
       const next = text.indexOf("{1:", i + 3), limit = next < 0 ? text.length : next;
       let k = i;
       while (k < text.length && text[k] === "{" && /^\{[1-5S]:/.test(text.slice(k, k + 3))) {
@@ -10353,6 +10404,7 @@ const SwiftMt = (() => {
         while (k < text.length && /[\r\n]/.test(text[k])) k++;
         if (text.startsWith("{1:", k)) break;
       }
+      if (k < limit) stray(k, limit, msg.errors);
       msg.header = header(msg.blocks["1"], msg.blocks["2"]);
       if (msg.header.bad1) msg.errors.push({ line: msg.line, code: "badBlock1" });
       if (msg.header.bad2) msg.errors.push({ line: msg.line, code: "badBlock2" });
@@ -10375,6 +10427,7 @@ const SwiftOp = (() => {
     mismatch16S: ":16S:{name} đóng sai khối — đang mở :16R:{open}.", unclosed16R: ":16R:{name} chưa đóng bằng :16S:{name}.",
     noSeq: "MT{mt} thiếu khối bắt buộc {seq}.", noField: "MT{mt} thiếu {field} trong khối {seq}.",
     badBlock1: "Block {1:} sai dạng — cần F01 + BIC 12 ký tự (chữ hoa).", badBlock2: "Block {2:} sai dạng — cần I/O + mã MT 3 số.", badField: "Dòng “{text}” giống tag nhưng sai dạng (:NNa: chữ hoa) — không đọc thành field.",
+    stray4: "Dòng “{text}” trong block {4:} nằm trước field đầu tiên — bị bỏ qua.", strayText: "Chữ nằm ngoài các block (“{text}”) — bị bỏ qua.",
   };
   const errText = (e, mt) => T(ERR[e.code] || e.code, { ...e, mt: mt || "?" });
 
@@ -10520,6 +10573,8 @@ I18n.add({
   "Có chứng chỉ client (-E / --cert / --key) — code sinh ra không mang theo, tự cấu hình.": "Client certificate (-E / --cert / --key) — the generated code leaves it out, configure it yourself.",
   "Body khai báo JSON nhưng không phải JSON hợp lệ — giữ nguyên văn.": "The body says JSON but is not valid JSON — kept as is.", "File .http có nhiều request (###) — chỉ đổi request đầu.": "The .http file has several requests (###) — only the first is converted.",
   "Bỏ qua URL thừa “{v}” — chỉ đổi URL đầu.": "Ignored the extra URL “{v}” — only the first URL is converted.", "-b “{v}” là file cookie — bỏ qua.": "-b “{v}” is a cookie file — ignored.",
+  "{v} không có tương đương trong code sinh ra — bỏ qua, request có thể khác curl.": "{v} has no equivalent in the generated code — ignored, the request may differ from curl.",
+  "Không biết option {v} — bỏ qua; nếu nó nhận giá trị thì kiểm lại URL.": "Unknown option {v} — ignored; if it takes a value, check the URL.", "-H @{v} đọc header từ file — bỏ qua.": "-H @{v} reads headers from a file — ignored.",
   "{method} {url} → {target} — không gửi request.": "{method} {url} → {target} — no request is sent.", "🔗 Đã chép link cURL ({n} ký tự) — mở link là đổi lại.": "🔗 cURL link copied ({n} characters) — opening it converts again.",
   "Link chứa nguyên văn token / cookie — xoá trước khi gửi người khác.": "The link holds the token / cookie as is — remove them before sending it to anyone.",
   "🙈 Ẩn secret": "🙈 Hide secrets", "👁 Hiện secret": "👁 Show secrets", "Tab .http luôn đổi sang curl": "A .http tab always converts to curl", "Ngôn ngữ / thư viện của code sinh ra": "Language / library of the generated code",
@@ -10557,7 +10612,17 @@ const CurlConv = (() => {
   const LANG = { fetch: "JavaScript", axios: "JavaScript", go: "Go", csharp: "C#", python: "Python", powershell: "PowerShell", http: "Plain Text", curl: "Shell" };
   const SECRET = /^(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|apikey|x-auth-token|x-access-token|x-csrf-token|.*(?:token|secret|password|signature).*)$/i;
   const ARG = new Set(["-X", "--request", "-H", "--header", "-d", "--data", "--data-raw", "--data-binary", "--data-ascii", "--data-urlencode", "--json", "-F", "--form", "--form-string", "-u", "--user", "-b", "--cookie", "-A", "--user-agent", "-e", "--referer", "--url",
-    "-o", "--output", "-m", "--max-time", "--connect-timeout", "--retry", "-x", "--proxy", "--cacert", "--cert", "--key", "-w", "--write-out", "-c", "--cookie-jar", "-T", "--upload-file", "--resolve", "-r", "--range", "-E", "--oauth2-bearer", "--aws-sigv4"]);
+    "-o", "--output", "-m", "--max-time", "--connect-timeout", "--retry", "-x", "--proxy", "--cacert", "--cert", "--key", "-w", "--write-out", "-c", "--cookie-jar", "-T", "--upload-file", "--resolve", "-r", "--range", "-E", "--oauth2-bearer", "--aws-sigv4",
+    "--max-redirs", "--limit-rate", "-U", "--proxy-user", "-K", "--config", "--interface", "--dns-servers", "--local-port", "--keepalive-time", "-Y", "--speed-limit", "-y", "--speed-time",
+    "-z", "--time-cond", "--max-filesize", "-C", "--continue-at", "--ciphers", "--capath", "--pinnedpubkey", "--noproxy", "-Q", "--quote", "--unix-socket", "--retry-delay", "--retry-max-time",
+    "--connect-to", "--header-file", "--variable", "--expect100-timeout", "--happy-eyeballs-timeout-ms", "-D", "--dump-header", "--trace", "--trace-ascii", "--stderr", "--proto", "--proto-redir", "--tls-max", "--key-type", "--cert-type", "--pass"]);
+  // Flags without a value that need nothing in the generated code; any other unknown option gets a note (it may take a value that was read as the URL).
+  const FLAGS = new Set(["-G", "-I", "-k", "-L", "-s", "-S", "-v", "-i", "-f", "-g", "-N", "-O", "-J", "-n", "-#", "-0", "-1", "-2", "-3", "-4", "-6", "-l", "-j", "-p", "-q", "-R", "-Z",
+    "--compressed", "--fail", "--fail-with-body", "--silent", "--show-error", "--verbose", "--include", "--progress-bar", "--http1.0", "--http1.1", "--http2", "--http2-prior-knowledge", "--http3",
+    "--no-buffer", "--globoff", "--create-dirs", "--remote-name", "--remote-header-name", "--netrc", "--location-trusted", "--no-keepalive", "--tr-encoding", "--ssl", "--ssl-reqd", "--tlsv1.2", "--tlsv1.3",
+    "--path-as-is", "--raw", "--no-progress-meter", "--parallel", "--remote-time", "--retry-all-errors", "--retry-connrefused", "--ipv4", "--ipv6", "--no-sessionid", "--basic", "--digest", "--ntlm", "--negotiate", "--anyauth", "--compressed-ssh", "--disable", "--styled-output", "--no-styled-output"]);
+  // Options that change the request but have no equivalent in the generated code ⇒ a note, never silently dropped.
+  const LOST = new Set(["--resolve", "-r", "--range", "--aws-sigv4", "--connect-to", "-U", "--proxy-user", "-K", "--config", "--unix-socket", "-C", "--continue-at", "-z", "--time-cond", "--variable"]);
   const ALIAS = { "--request": "-X", "--header": "-H", "--data": "-d", "--data-ascii": "-d", "--form": "-F", "--form-string": "-F", "--user": "-u", "--cookie": "-b", "--user-agent": "-A", "--referer": "-e", "--get": "-G", "--head": "-I", "--insecure": "-k", "--location": "-L" };
 
   // Shell words of one command; dialect from the line continuation style.
@@ -10607,11 +10672,14 @@ const CurlConv = (() => {
   }
 
   const header = (list, k) => list.find(h => h[0].toLowerCase() === k.toLowerCase());
+  // "a=1&b=x%20y" → [["a", "1"], ["b", "x y"]] (decoded once; the URL is encoded again on output).
+  const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, " ")); } catch { return x; } };
+  const pairs = text => text.split("&").filter(Boolean).map(p => { const e = p.indexOf("="); return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
   function splitUrl(raw, notes) {
     let url = raw;
     if (!/^[a-z][\w+.-]*:\/\//i.test(url)) { url = "http://" + url; notes.push({ code: "noScheme" }); }
     const hash = url.indexOf("#"), base = hash >= 0 ? url.slice(0, hash) : url, q = base.indexOf("?");
-    const query = q < 0 ? [] : base.slice(q + 1).split("&").filter(Boolean).map(p => { const e = p.indexOf("="); const dec = x => { try { return decodeURIComponent(x.replace(/\+/g, " ")); } catch { return x; } }; return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
+    const query = q < 0 ? [] : pairs(base.slice(q + 1));
     return { url, base: q < 0 ? base : base.slice(0, q), query };
   }
 
@@ -10624,26 +10692,31 @@ const CurlConv = (() => {
     for (let i = 1; i < w.length; i++) {
       let a = w[i], v;
       if (/^-[A-Za-z]{2,}$/.test(a) && !ARG.has(a)) {
-        const head = a.slice(0, 2);
-        if (ARG.has(head)) { v = a.slice(2); a = head; } else { for (const ch of a.slice(1)) flag("-" + ch, r); continue; }
+        // Bundled short options (-sSL, -sX POST, -XPOST): flags until the first one taking a value, which gets the rest or the next word.
+        let opt = "";
+        for (let k = 1; k < a.length && !opt; k++) { const o = "-" + a[k]; if (ARG.has(o)) { opt = o; v = a.slice(k + 1) || undefined; } else flag(ALIAS[o] || o, r); }
+        if (!opt) continue;
+        a = opt;
       }
       const eq = a.startsWith("--") ? a.indexOf("=") : -1;
       if (eq > 0 && ARG.has(a.slice(0, eq))) { v = a.slice(eq + 1); a = a.slice(0, eq); }
       if (!a.startsWith("-") || a === "-") { if (!url) url = a; else r.notes.push({ code: "extraUrl", v: a }); continue; }
-      if (ARG.has(a)) { if (v === undefined) v = w[++i] ?? ""; option(ALIAS[a] || a, v, r); } else flag(ALIAS[a] || a, r);
+      if (ARG.has(a)) { if (v === undefined) v = w[++i] ?? ""; if (LOST.has(a)) r.notes.push({ code: "lostOpt", v: a }); option(ALIAS[a] || a, v, r); } else flag(ALIAS[a] || a, r);
       if (a === "--url") url = v;
     }
     if (!url) throw Object.assign(new Error("noUrl"), { code: "noUrl" });
     const u = splitUrl(url, r.notes);
     let body = r.data.length ? r.data.join("&") : null;
-    if (r.get && body !== null) { u.query.push(...body.split("&").map(p => { const e = p.indexOf("="); return e < 0 ? [p, ""] : [p.slice(0, e), p.slice(e + 1)]; })); body = null; }
+    if (r.get && body !== null) { u.query.push(...pairs(body)); body = null; }
     const method = (r.method || (r.head ? "HEAD" : body !== null || r.form.length ? "POST" : "GET")).toUpperCase();
     return finish({ method, url: u.base + (u.query.length ? "?" + u.query.map(q => enc(q[0]) + (q[1] !== "" ? "=" + enc(q[1]) : "")).join("&") : ""), base: u.base, query: u.query, headers: r.headers, body, form: r.form, notes: r.notes, dialect, json: r.json });
   }
   const enc = s => encodeURIComponent(s).replace(/%20/g, "+");
   function option(a, v, r) {
     if (a === "-X") r.method = v;
-    else if (a === "-H") { const c = v.indexOf(":"); if (c > 0) { const k = v.slice(0, c).trim(), val = v.slice(c + 1).trim(); if (val || !v.endsWith(";")) r.headers.push([k, val]); } }
+    else if (a === "-H" && v.startsWith("@")) r.notes.push({ code: "headerFile", v: v.slice(1) });
+    // curl: "X: v" sends, "X:" only removes curl's own header X (nothing to send), "X;" sends X empty.
+    else if (a === "-H") { const c = v.indexOf(":"); if (c > 0) { const k = v.slice(0, c).trim(), val = v.slice(c + 1).trim(); if (val) r.headers.push([k, val]); } else if (/^[^;\s]+;\s*$/.test(v)) r.headers.push([v.slice(0, v.indexOf(";")).trim(), ""]); }
     else if (a === "-d" || a === "--data-raw" || a === "--data-binary" || a === "--data-urlencode" || a === "--json") {
       if (v.startsWith("@") && a !== "--data-raw") r.notes.push({ code: "fileBody", v: v.slice(1) });
       r.data.push(a === "--data-urlencode" ? urlencodeArg(v) : v);
@@ -10663,6 +10736,7 @@ const CurlConv = (() => {
     if (a === "-G") r.get = true;
     else if (a === "-I") r.head = true;
     else if (a === "-k") r.notes.push({ code: "insecure" });
+    else if (!FLAGS.has(a)) r.notes.push({ code: "unknownOpt", v: a });
   }
 
   function finish(req) {
@@ -10689,7 +10763,8 @@ const CurlConv = (() => {
     const body = rest.join("\n").replace(/\s+$/, "") || null, u = splitUrl(m[2], notes);
     return finish({ method: m[1].toUpperCase(), url: u.url, base: u.base, query: u.query, headers, body, form: [], notes, dialect: "http" });
   }
-  const isHttp = text => /^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n|\s*\n)*\s*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
+  // One way to match each line: blank lines go to \s*, comment / variable lines to the group (overlap backtracks exponentially).
+  const isHttp = text => /^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
 
   return { parse, parseHttp, isHttp, words, SECRET, TARGETS, LANG, header };
 })();
@@ -10701,6 +10776,8 @@ const CurlGen = (() => {
   const ind = (s, pad) => s.split("\n").join("\n" + pad);
   const jsonBody = r => r.bodyKind === "json" && r.pretty !== r.body;
   const ct = r => (CurlConv.header(r.headers, "Content-Type") || [])[1] || "";
+  // ?a=1&a=2: an object literal / dict would keep only the last one.
+  const repeated = pairs => new Set(pairs.map(p => p[0])).size < pairs.length;
 
   function pyLit(v, pad = "") {
     if (v === null) return "None";
@@ -10725,7 +10802,8 @@ const CurlGen = (() => {
 
   function axios(r) {
     const o = ["  method: " + q(r.method.toLowerCase()) + ",", "  url: " + q(r.base) + ","];
-    if (r.query.length) o.push("  params: {\n" + r.query.map(([k, v]) => "    " + q(k) + ": " + q(v) + ",").join("\n") + "\n  },");
+    if (r.query.length) o.push(repeated(r.query) ? "  params: new URLSearchParams([\n" + r.query.map(([k, v]) => "    [" + q(k) + ", " + q(v) + "],").join("\n") + "\n  ]),"
+      : "  params: {\n" + r.query.map(([k, v]) => "    " + q(k) + ": " + q(v) + ",").join("\n") + "\n  },");
     if (r.headers.length) o.push("  headers: {\n" + r.headers.map(([k, v]) => "    " + q(k) + ": " + q(v) + ",").join("\n") + "\n  },");
     let pre = "";
     if (r.form.length) { pre = "const form = new FormData();\n" + r.form.map(([k, v, f]) => "form.append(" + q(k) + ", " + (f ? "fileInput.files[0] /* " + v + " */" : q(v)) + ");").join("\n") + "\n\n"; o.push("  data: form,"); }
@@ -10755,7 +10833,7 @@ const CurlGen = (() => {
 
   function python(r) {
     const a = [q(r.base)];
-    if (r.query.length) a.push("params=" + pyLit(Object.fromEntries(r.query)));
+    if (r.query.length) a.push("params=" + (repeated(r.query) ? "[\n" + r.query.map(([k, v]) => "    (" + q(k) + ", " + q(v) + "),").join("\n") + "\n]" : pyLit(Object.fromEntries(r.query))));
     const hs = r.headers.filter(([k]) => !(jsonBody(r) && /^content-type$/i.test(k)));
     if (hs.length) a.push("headers=" + pyLit(Object.fromEntries(hs)));
     if (r.form.length) { a.push("files=" + "{\n" + r.form.map(([k, v, f]) => "    " + q(k) + ": " + (f ? "open(" + q(v) + ", \"rb\")" : "(None, " + q(v) + ")")).join(",\n") + ",\n}"); }
@@ -10803,9 +10881,14 @@ const CurlOp = (() => {
     proxy: "Có proxy {v} — code sinh ra không mang theo, tự cấu hình.", insecure: "-k (bỏ kiểm chứng chỉ TLS) — code sinh ra vẫn kiểm chứng chỉ.",
     clientCert: "Có chứng chỉ client (-E / --cert / --key) — code sinh ra không mang theo, tự cấu hình.", badJson: "Body khai báo JSON nhưng không phải JSON hợp lệ — giữ nguyên văn.",
     moreRequests: "File .http có nhiều request (###) — chỉ đổi request đầu.", extraUrl: "Bỏ qua URL thừa “{v}” — chỉ đổi URL đầu.", cookieFile: "-b “{v}” là file cookie — bỏ qua.",
+    lostOpt: "{v} không có tương đương trong code sinh ra — bỏ qua, request có thể khác curl.", unknownOpt: "Không biết option {v} — bỏ qua; nếu nó nhận giá trị thì kiểm lại URL.", headerFile: "-H @{v} đọc header từ file — bỏ qua.",
   };
   const noteText = n => T(NOTE[n.code] || n.code, { v: n.v || "" });
-  const hasSecret = req => req.headers.some(([k]) => CurlConv.SECRET.test(k)) || req.query.some(([k]) => CurlConv.SECRET.test(k));
+  // user:pass@ in the URL, secret-looking body / form fields count too (🔗 Link warns, the pane masks the password).
+  const USERINFO = /^([a-z][\w+.-]*:\/\/[^/@\s:]+:)[^/@\s]*@/i, BODY_SECRET = /(?:^|[&"'\s{,])[\w-]*(?:password|passwd|secret|token|api[_-]?key)["']?\s*[=:]/i;
+  const maskUser = url => url.replace(USERINFO, "$1••••@");
+  const hasSecret = req => req.headers.some(([k]) => CurlConv.SECRET.test(k)) || req.query.some(([k]) => CurlConv.SECRET.test(k))
+    || USERINFO.test(req.url) || (req.body != null && BODY_SECRET.test(req.body)) || req.form.some(([k]) => CurlConv.SECRET.test(k));
 
   function run(t, c) {
     const http = CurlConv.isHttp(t);
@@ -10813,7 +10896,7 @@ const CurlOp = (() => {
     try { req = http ? CurlConv.parseHttp(t) : CurlConv.parse(t); } catch (e) { throw Object.assign(new Error(T(ERR[e.code] || e.message)), { warn: true }); }
     const o = opts(c.id), target = http ? "curl" : o.target;
     PowerTools.state(c.id, OP).lang = CurlConv.LANG[target];
-    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: req.base, target: NAMES[target] }), ...req.notes.map(noteText)];
+    const notes = [T("{method} {url} → {target} — không gửi request.", { method: req.method, url: maskUser(req.base), target: NAMES[target] }), ...req.notes.map(noteText)];
     return { text: CurlGen.gen(req, target).replace(/\n?$/, "\n"), notes, view: { kind: "curl", srcId: c.id, req, http, target, o } };
   }
 
@@ -10830,7 +10913,7 @@ const CurlOp = (() => {
       n => T("🔗 Đã chép link cURL ({n} ký tự) — mở link là đổi lại.", { n }) + (secret ? " " + T("Link chứa nguyên văn token / cookie — xoá trước khi gửi người khác.") : ""));
   }
 
-  return { run, set, share, NAMES, hasSecret, noteText };
+  return { run, set, share, NAMES, hasSecret, noteText, maskUser };
 })();
 
 const PvCurl = {
@@ -10859,7 +10942,7 @@ const PvCurl = {
       eye.textContent = v.reveal ? T("🙈 Ẩn secret") : T("👁 Hiện secret");
       target.disabled = d.http;
       target.title = d.http ? T("Tab .http luôn đổi sang curl") : T("Ngôn ngữ / thư viện của code sinh ra");
-      const url = r.base + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
+      const url = (v.reveal ? r.base : CurlOp.maskUser(r.base)) + (r.query.length ? "?" + r.query.map(([k, val]) => k + (val !== "" ? "=" + (masked(k, val) ? "••••" : val) : "")).join("&") : "");
       const parts = [mk("div", "cu-line", null)];
       parts[0].append(mk("span", "cu-method cu-m-" + r.method.toLowerCase(), r.method), mk("span", "cu-url", url));
       if (r.notes.length) { const ul = mk("ul", "cu-notes"); r.notes.forEach(n => ul.append(mk("li", "", "⚠ " + CurlOp.noteText(n)))); parts.push(ul); }
@@ -10961,7 +11044,11 @@ const X509 = (() => {
 
   function ext(u, n, out) {
     const ks = kids(u, n), id = oid(u, ks[0]), critical = ks.length > 2 && ks[1].tag === 0x01 && u[ks[1].start] !== 0, val = tlv(u, ks[ks.length - 1].start, ks[ks.length - 1].end), key = OID[id] || id;
-    out.extensions.push({ oid: id, name: key, critical });
+    const x = { oid: id, name: key, critical };
+    out.extensions.push(x);
+    try { value(u, key, val, critical, out); } catch { x.bad = true; }
+  }
+  function value(u, key, val, critical, out) {
     if (key === "subjectAltName") out.san = kids(u, val).map(g => general(u, g));
     else if (key === "basicConstraints") { const k = kids(u, val), ca = k[0]?.tag === 0x01 && u[k[0].start] !== 0, pl = k.find(x => x.tag === 0x02); out.basic = { ca, pathLen: pl ? Number(BigInt("0x" + hex(body(u, pl)))) : null, critical }; }
     else if (key === "keyUsage") { const b = body(u, val), list = []; for (let i = 0; i < KU.length; i++) if ((b[1 + (i >> 3)] ?? 0) & (0x80 >> (i & 7))) list.push(KU[i]); out.keyUsage = list; }
@@ -10996,7 +11083,10 @@ const X509 = (() => {
       if (/PRIVATE KEY/.test(type)) { out.push({ type, line, private: true }); continue; }
       out.push({ type, line, der: CERT.test(type) ? unb64(m[2]) : null });
     }
-    if (!out.length) {
+    // A private key without its END line (or with another END label) is still a private key: flagged, never decoded or shared.
+    const pk = /-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----/.exec(text);
+    if (pk && !out.some(b => b.private)) out.push({ type: pk[1], line: text.slice(0, pk.index).split("\n").length, private: true });
+    if (!out.length && !text.includes("-----BEGIN")) {
       const t = text.trim();
       if (/^[0-9a-f\s:]+$/i.test(t) && t.replace(/[\s:]/g, "").length % 2 === 0) out.push({ type: "DER", line: 1, der: Uint8Array.from(t.replace(/[\s:]/g, "").match(/../g) || [], h => parseInt(h, 16)) });
       else if (/^[A-Za-z0-9+/=\s_-]{20,}$/.test(t)) out.push({ type: "DER", line: 1, der: unb64(t) });
@@ -11098,6 +11188,8 @@ const ProtoWire = (() => {
   }
 
   function decode(text) {
+    // Hex / base64 text is ≤ 4 chars a byte: refuse before turning a huge tab into bytes.
+    if (text.length > MAX_BYTES * 4) throw Object.assign(new Error("tooBig"), { code: "tooBig" });
     const src = bytesOf(text);
     if (!src) throw Object.assign(new Error("notBytes"), { code: "notBytes" });
     if (src.u.length > MAX_BYTES) throw Object.assign(new Error("tooBig"), { code: "tooBig" });
@@ -11136,7 +11228,7 @@ const X509Op = (() => {
     : f.notYet ? { tone: "warn", text: T("Chưa tới ngày hiệu lực") }
     : f.daysLeft == null ? { tone: "", text: "?" }
     : { tone: f.daysLeft < DAY_WARN ? "warn" : "good", text: T("Còn {n} ngày", { n: I18n.num(f.daysLeft) }) };
-  const WARN = { priv: "Dòng {n}: khối {type} là khoá riêng — không giải, không hiển thị. Đừng chia sẻ file này.", notCert: "Dòng {n}: khối {type} không phải chứng chỉ — bỏ qua.", bad: "Dòng {n}: không đọc được chứng chỉ (DER hỏng hoặc không phải X.509)." };
+  const WARN = { priv: "Dòng {n}: khối {type} là khoá riêng — không giải, không hiển thị. Đừng chia sẻ file này.", notCert: "Dòng {n}: khối {type} không phải chứng chỉ — bỏ qua.", bad: "Dòng {n}: không đọc được chứng chỉ (DER hỏng hoặc không phải X.509).", bug: "Dòng {n}: lỗi khi giải chứng chỉ ({type}) — DER có thể hỏng; chi tiết ở console." };
   const warnText = w => T(WARN[w.code], { n: w.line, type: w.type || "" });
   const keyText = k => k.alg + (k.curve ? " " + k.curve : "") + (k.bits ? " (" + k.bits + " bit)" : "");
   const basicText = b => b ? "CA=" + (b.ca ? "TRUE" : "FALSE") + (b.pathLen != null ? ", pathLen=" + b.pathLen : "") + (b.critical ? " · critical" : "") : "";
@@ -11147,8 +11239,12 @@ const X509Op = (() => {
     for (const b of list) {
       if (b.private) { warns.push({ code: "priv", line: b.line, type: b.type }); continue; }
       if (!b.der) { warns.push({ code: "notCert", line: b.line, type: b.type }); continue; }
-      try { certs.push({ ...X509.decode(b.der), line: b.line, sha256: await sha256(b.der) }); }
-      catch { warns.push({ code: "bad", line: b.line }); }
+      let f;
+      try { f = X509.decode(b.der); }
+      catch (e) { if (e.code) warns.push({ code: "bad", line: b.line }); else { console.error("One Editor X.509", e); warns.push({ code: "bug", line: b.line, type: e.message }); } continue; }
+      let digest;
+      try { digest = await sha256(b.der); } catch (e) { digest = T("(không tính được: {msg})", { msg: e.message }); }
+      certs.push({ ...f, line: b.line, sha256: digest });
     }
     certs.forEach((f, i) => { f.chain = i + 1 < certs.length && !f.selfSigned ? X509.nameText(f.issuer) === X509.nameText(certs[i + 1].subject) : null; });
     return { certs, warns };
@@ -11161,6 +11257,7 @@ const X509Op = (() => {
       [T("Hiệu lực"), fmt(f.notBefore) + " → " + fmt(f.notAfter) + " · " + v.text, v.tone], [T("SAN"), f.san.join(", ")], [T("Khoá"), keyText(f.key)],
       [T("Thuật toán ký"), f.sigAlg], ["SHA-256", f.sha256 || T("(trình duyệt không có crypto.subtle)")], [T("Basic constraints"), basicText(f.basic)],
       [T("Key usage"), f.keyUsage.join(", ")], [T("Extended key usage"), f.eku.join(", ")],
+      [T("⚠ Extension hỏng"), f.extensions.filter(x => x.bad).map(x => x.name).join(", "), "warn"],
       ...(f.chain == null ? [] : [[T("Chuỗi"), f.chain ? T("✓ Issuer khớp Subject của chứng chỉ kế") : T("✗ Issuer không khớp Subject của chứng chỉ kế"), f.chain ? "good" : "warn"]]),
     ].filter(r => r[1]);
   }
@@ -11177,9 +11274,10 @@ const X509Op = (() => {
     const first = warns[0];
     if (!certs.length) throw Object.assign(new Error(first ? warnText(first) : T("Không thấy chứng chỉ — cần khối -----BEGIN CERTIFICATE----- hoặc DER base64 / hex.")), { warn: true, line: first?.line || 0 });
     const bad = certs.filter(f => f.expired).length;
-    const notes = [T("{n} chứng chỉ · {bad} đã hết hạn.", { n: certs.length, bad })];
+    const notes = [T("{n} chứng chỉ · {bad} đã hết hạn.", { n: certs.length, bad })], broken = certs.filter(f => f.extensions.some(x => x.bad)).length;
+    if (broken) notes.push(T("{n} chứng chỉ có extension không đọc được — xem dòng ⚠ Extension hỏng.", { n: broken }));
     const error = first ? Object.assign(new Error(warns.map(warnText).join(" ")), { warn: true, line: first.line }) : null;
-    return { text: markdown(certs, warns), notes, error, view: { kind: "x509", srcId: c.id, certs, warns } };
+    return { text: markdown(certs, warns), notes, error, view: { kind: "x509", srcId: c.id, certs, warns }, ...(broken ? { tone: "warn" } : {}) };
   }
 
   // Recipe step: text (PEM / base64) or DER bytes → the Markdown report.
@@ -11252,8 +11350,9 @@ const OpenApiDoc = (() => {
 
   function version(spec) {
     if (!obj(spec)) return "";
-    if (typeof spec.openapi === "string" && /^3\./.test(spec.openapi)) return "openapi3";
-    if (String(spec.swagger) === "2.0") return "swagger2";
+    // Unquoted in YAML, "openapi: 3.1" / "swagger: 2.0" are numbers.
+    if (/^3(?:\.|$)/.test(String(spec.openapi ?? ""))) return "openapi3";
+    if (/^2(?:\.0)?$/.test(String(spec.swagger ?? ""))) return "swagger2";
     return "";
   }
 
@@ -11417,7 +11516,7 @@ const OpenApiOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link Tài liệu API ({n} ký tự) — mở link là dựng lại + giữ ô lọc.", { n }));
   }
 
-  return { run, share, noteText, save: (srcId, q) => PowerUi.saveOpts(srcId, OP, clean({ q })) };
+  return { run, share, noteText, parse, save: (srcId, q) => PowerUi.saveOpts(srcId, OP, clean({ q })) };
 })();
 
 const PvOpenApi = {
@@ -11585,9 +11684,9 @@ const ConflictUi = (() => {
   // The two sides of one block as temp tabs in 2 views, compared (Compare, both stay editable).
   function compare(view, at) {
     const d = Conflicts.docOf(view);
-    if (!d) return;
+    if (!d) { StatusBar.msg(T("Không có tab đang mở ở vùng soạn này."), "warn"); return; }
     const t = view.state.doc.toString(), b = GitConflict.find(t).find(x => at >= x.from && at < x.to);
-    if (!b) return;
+    if (!b) { StatusBar.msg(T("Khối conflict này đã đổi (không còn dấu <<<<<<< … >>>>>>>) — không so sánh được."), "warn"); return; }
     const lang = d.lang || Docs.effectiveLang(d), side = (r, label) => Docs.create({ kind: "temp", name: d.name + " ⇢ " + label, lang, text: t.slice(r[0], r[1]) });
     if (Views.count < 2) Views.setLayout("2c");
     const ga = Views.where(d.id) >= 0 ? Views.where(d.id) : Views.focused;
@@ -11720,26 +11819,28 @@ const UnifiedPatch = (() => {
   // a → b as one file's unified diff ("" when equal); names without a/ b/.
   function create(aText, bText, aName, bName = aName, ctx = 3) {
     const A = split(aText), B = split(bText), la = A.L.length, lb = B.L.length;
+    // A last line without its line break is marked, so it differs from the same text with one (it is then a change, never shared context).
+    if (!A.nl && la) A.L[la - 1] += "\0";
+    if (!B.nl && lb) B.L[lb - 1] += "\0";
     const bl = blocks(A.L, B.L);
-    // Only the final line break differs: the last line is a change too.
-    if (A.nl !== B.nl && la && lb && !bl.some(x => x[1] === la && x[3] === lb)) bl.push([la - 1, la, lb - 1, lb]);
     if (!bl.length) return "";
     const groups = [];
     for (const x of bl) { const g = groups[groups.length - 1]; if (g && x[0] - g[g.length - 1][1] <= 2 * ctx) g.push(x); else groups.push([x]); }
     const out = ["diff --git a/" + aName + " b/" + bName, "--- " + (aText || !bText ? "a/" + aName : "/dev/null"), "+++ " + (bText || !aText ? "b/" + bName : "/dev/null")];
-    const line = (t, s, last) => { out.push(t + s); if (last) out.push(NO_EOL); };
+    const line = t => s => { const bare = s.endsWith("\0"); out.push(t + (bare ? s.slice(0, -1) : s)); if (bare) out.push(NO_EOL); };
+    const same = line(" "), del = line("-"), add = line("+");
     for (const g of groups) {
       const a0 = Math.max(0, g[0][0] - ctx), a1 = Math.min(la, g[g.length - 1][1] + ctx), b0 = g[0][2] - (g[0][0] - a0), b1 = g[g.length - 1][3] + (a1 - g[g.length - 1][1]);
       const na = a1 - a0, nb = b1 - b0;
       out.push("@@ -" + (na ? a0 + 1 : a0) + "," + na + " +" + (nb ? b0 + 1 : b0) + "," + nb + " @@");
       let i = a0;
       for (const [x0, x1, y0, y1] of g) {
-        for (; i < x0; i++) line(" ", A.L[i], i === la - 1 && !A.nl);
-        for (let k = x0; k < x1; k++) line("-", A.L[k], k === la - 1 && !A.nl);
-        for (let k = y0; k < y1; k++) line("+", B.L[k], k === lb - 1 && !B.nl);
+        for (; i < x0; i++) same(A.L[i]);
+        for (let k = x0; k < x1; k++) del(A.L[k]);
+        for (let k = y0; k < y1; k++) add(B.L[k]);
         i = x1;
       }
-      for (; i < a1; i++) line(" ", A.L[i], i === la - 1 && !A.nl);
+      for (; i < a1; i++) same(A.L[i]);
     }
     return out.join("\n") + "\n";
   }
@@ -11785,9 +11886,9 @@ const PatchOp = (() => {
       if (view.state.readOnly) { StatusBar.msg(T("Tab chỉ đọc — không đổi được."), "warn"); return null; }
       view.dispatch({ changes: UnifiedPatch.change(view.state.doc.toString(), r.text), userEvent: "input.patch", scrollIntoView: true });
     }
-    const msg = fail.length ? T("Áp {ok}/{n} hunk vào “{name}” — hunk {list} không khớp (đã dò lệch ±3 dòng).", { ok: r.ok, n, name: doc.name, list: fail.join(", ") })
+    const msg = !n ? T("File này trong patch không có hunk (@@) nào để áp vào “{name}”.", { name: doc.name }) : fail.length ? T("Áp {ok}/{n} hunk vào “{name}” — hunk {list} không khớp (đã dò lệch ±3 dòng).", { ok: r.ok, n, name: doc.name, list: fail.join(", ") })
       : T("✔ Áp {n}/{n} hunk vào “{name}” — Ctrl+Z để hoàn tác.", { n, name: doc.name }) + (fuzz ? " " + T("{f} hunk lệch dòng, đã dò được.", { f: fuzz }) : "");
-    const tone = fail.length ? "warn" : "good";
+    const tone = fail.length || !n ? "warn" : "good";
     StatusBar.msg(msg, tone);
     return { msg, tone };
   }
@@ -12231,6 +12332,30 @@ const FileSplit = (() => {
       },
     };
   }
+  // CSV parts keep the header: a record ends at an LF outside quotes; a quote opens only at the start of a cell (RFC 4180 — a stray 5" inside a cell is data), "" inside quotes is one quote.
+  // Cuts fall after header + n records, then every n; header = end of the first record (-1 until seen); open = still inside quotes (unbalanced file).
+  function csvCutter(rows) {
+    const n = Math.max(1, Math.floor(rows));
+    let pos = 0, seen = 0, q = false, closed = false, prev = 10, header = -1;
+    return {
+      feed(u8) {
+        const cuts = [];
+        for (let i = 0; i < u8.length; i++) {
+          const b = u8[i];
+          if (q) { if (b === 34) { q = false; closed = true; } }
+          else if (b === 34 && (closed || prev === 10 || prev === 44 || prev === 9 || prev === 59)) { q = true; closed = false; }
+          else { closed = false; if (b === 10) { if (header < 0) header = pos + i + 1; else if (++seen === n) { seen = 0; cuts.push(pos + i + 1); } } }
+          prev = b;
+        }
+        pos += u8.length;
+        return cuts;
+      },
+      get header() { return header; },
+      get open() { return q; },
+    };
+  }
+  // orders.csv → orders-001.csv: the parts still open as CSV.
+  const csvPartName = (name, i, total) => { const k = name.lastIndexOf("."), d = String(i + 1).padStart(digits(total), "0"); return k > 0 ? name.slice(0, k) + "-" + d + name.slice(k) : name + "-" + d; };
   // Cuts (from lineCutter) + size → parts; a cut at the very end leaves no empty last part.
   function partsFromCuts(cuts, size) {
     const edges = [0, ...cuts.filter(c => c > 0 && c < size), size], out = [];
@@ -12246,7 +12371,9 @@ const FileSplit = (() => {
     if (!m || !isFirstPart(first)) return null;
     const have = new Set(names), w = m[2].length, parts = [first];
     for (let i = 2; ; i++) { const p = m[1] + "." + String(i).padStart(w, "0"); if (!have.has(p)) break; parts.push(p); }
-    return { target: m[1], parts };
+    // Parts after a missing number (.001 .002 .004): not joined, but named so the gap is not silent.
+    const after = names.filter(n => { const x = PART.exec(n); return x && x[1] === m[1] && +x[2] > parts.length; });
+    return { target: m[1], parts, after: natural(after) };
   }
   // Name of a joined file: the parts' base, else "first-joined.ext".
   function joinName(names) {
@@ -12262,7 +12389,7 @@ const FileSplit = (() => {
     return v > 0 && isFinite(v) ? Math.max(1, Math.floor(v * (unit === "MB" ? 1048576 : unit === "KB" ? 1024 : 1))) : NaN;
   }
 
-  return { natural, partName, bySize, count, lineCutter, partsFromCuts, partSet, isFirstPart, joinName, bytesOf, MAX_PARTS };
+  return { natural, partName, csvPartName, bySize, count, lineCutter, csvCutter, partsFromCuts, partSet, isFirstPart, joinName, bytesOf, MAX_PARTS };
 })();
 // Checksum of files: ≤ 1 GB by crypto.subtle.digest, bigger in 8 MB slices inside a Blob Worker (progress, Stop); the 🔎 tab rows, pasted hash ✓/✗, sha256sum export; hashes cached by path + size + date.
 function checksumWorkerHandlers() {
@@ -12328,12 +12455,14 @@ const FileSum = (() => {
     let done = 0, ok = 0;
     for (const n of nodes) {
       if (sink.stopped()) break;
-      const { file } = await n.read();
+      let file;
+      // One unreadable file (locked, permission) is listed as failed; the folder run goes on.
+      try { ({ file } = await n.read()); } catch (e) { st.failed.push(n.path + ": " + e.message); continue; }
       const say = (a, b) => sink.progress(T("Đang tính {alg}: “{name}” {pct} · {i}/{n} file", { alg, name: n.name, pct: pct(a, b), i: done + 1, n: nodes.length }));
       say(0, file.size);
       let hex;
       try { hex = await hashFile(file, alg, { key: n.path, progress: say, stopped: sink.stopped }); }
-      catch (e) { if (e.stopped || sink.stopped()) break; st.failed.push(n.path + ": " + e.message); continue; }
+      catch (e) { if (sink.stopped()) break; st.failed.push(n.path + ": " + e.message); continue; }
       const st2 = expect ? (hex === expect ? "ok" : "bad") : "";
       if (st2 === "ok") ok++;
       sink.add([{ node: n, key: n.path, group: alg, hash: hex, st: st2, status: (st2 ? (st2 === "ok" ? "✓ " : "✗ ") : "") + hex, statusTitle: alg + " " + hex, stat: { size: file.size, mod: file.lastModified } }]);
@@ -12359,7 +12488,7 @@ const FileSum = (() => {
     const { base, rows } = rowsOf(items), text = ShaSum.format(rows), ext = ShaSum.EXT[alg];
     const name0 = items.length === 1 ? items[0].node.name + ext : "checksums" + ext;
     const dir = base ? await FolderPaths.resolve(base) : null;
-    if (!dir || dir.path !== base || !ExplorerOps.writableNode(dir)) { Dom.download(new Blob([text], { type: "text/plain" }), name0, "text/plain"); StatusBar.msg(T("Folder không ghi được — đã tải “{name}” xuống.", { name: name0 }), "good"); return; }
+    if (!dir || dir.path !== base || !ExplorerOps.writableNode(dir)) { Dom.download(new Blob([text], { type: "text/plain" }), name0, "text/plain"); StatusBar.msg(T("Folder không ghi được — đã tải “{name}” xuống.", { name: name0 }), "warn"); return; }
     try {
       await LocalFs.writable(dir.handle);
       const name = await ExplorerOps.freeName(dir.handle, name0, false), h = await dir.handle.getFileHandle(name, { create: true });
@@ -12442,7 +12571,11 @@ const SumCheckOp = (() => {
     try {
       for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
       return await (await dir.getFileHandle(parts.at(-1))).getFile();
-    } catch { return null; }
+    } catch (e) {
+      // Not there ⇒ MISSING; any other failure (locked file, permission) is an ERROR row with its message.
+      if (e?.name === "NotFoundError" || e?.name === "TypeMismatchError") return null;
+      throw e;
+    }
   }
   const tabOf = (name, srcId) => Docs.list().find(d => d.id !== srcId && d.kind !== "output" && !d.hex && !d.big && !Docs.isList(d) && d.name === nameOf(name)) || null;
 
@@ -12450,25 +12583,32 @@ const SumCheckOp = (() => {
     const src = Docs.get(c.id), { entries, bad } = ShaSum.parse(t);
     if (!entries.length) throw Object.assign(new Error(T("Không thấy dòng checksum (\"<hash>  <tên file>\" hoặc \"SHA256 (tên) = <hash>\").")), { warn: true });
     const me = job = { stopped: false }, stopped = () => me.stopped;
-    const dir = await baseDir(src).catch(() => null), rows = [];
+    // A folder that is open but cannot be read (permission gone, renamed) is reported, not taken for "folder unknown".
+    let dirError = "";
+    const dir = await baseDir(src).catch(e => { dirError = e?.message || String(e); return null; }), rows = [];
     StatusBar.msg(T("Đang kiểm checksum — bấm để dừng."), "", stop, T("Bấm để dừng"));
     for (const [i, e] of entries.entries()) {
       if (stopped()) break;
-      const file = dir ? await fileAt(dir, e.name) : null, tab = file ? null : tabOf(e.name, c.id);
-      let actual = "", from = file ? "disk" : tab ? "tab" : "";
+      let actual = "", from = "", file = null, tab = null;
       try {
+        // With a known folder only the disk counts: a same-named open tab elsewhere is not that file.
+        file = dir ? await fileAt(dir, e.name) : null;
+        tab = dir ? null : tabOf(e.name, c.id);
+        from = file ? "disk" : tab ? "tab" : "";
+        // A tab is hashed as it would be saved (its EOL, BOM, encoding), not as the editor's LF text.
+        if (tab) file = new File([LocalFs.encode(Docs.text(tab), tab)], tab.name);
         if (file) actual = await FileSum.hashFile(file, e.alg, { stopped, progress: (a, b) => StatusBar.msg(T("Đang kiểm “{name}” {p}% ({i}/{n}) — bấm để dừng.", { name: e.name, p: Math.floor((a / b) * 100), i: i + 1, n: entries.length }), "", stop, T("Bấm để dừng")) });
-        else if (tab) actual = await FileSum.hashText(Docs.text(tab), e.alg);
-      } catch (err) { if (err.stopped) break; from = "err"; actual = err.message; }
+      } catch (err) { if (err.stopped && stopped()) break; from = "err"; actual = err.message; }
       rows.push({ ...e, from, actual, st: !from ? "missing" : from === "err" ? "error" : actual === e.hash ? "ok" : "bad" });
     }
     if (job === me) job = null;
     if (me.stopped) throw Object.assign(new Error(T("Đã dừng.")), { stopped: true });
     const n = st => rows.filter(r => r.st === st).length, word = { ok: "OK", bad: "FAILED", missing: "MISSING", error: "ERROR" };
-    const notes = [!dir ? T("Không biết folder của file này (mở folder chứa nó trong Explorer) — đã so với các tab cùng tên đang mở.") : "", bad.length ? T("{n} dòng không đọc được: {list}", { n: bad.length, list: bad.slice(0, 10).join(", ") }) : ""].filter(Boolean);
+    const notes = [dirError ? T("Không đọc được folder của file này ({msg}) — cấp lại quyền / mở lại folder trong Explorer; đã so với các tab cùng tên đang mở.", { msg: dirError })
+      : !dir ? T("Không biết folder của file này (mở folder chứa nó trong Explorer) — đã so với các tab cùng tên đang mở.") : "", bad.length ? T("{n} dòng không đọc được: {list}", { n: bad.length, list: bad.slice(0, 10).join(", ") }) : ""].filter(Boolean);
     const sum = T("{ok} OK · {bad} sai · {miss} thiếu", { ok: n("ok"), bad: n("bad") + n("error"), miss: n("missing") });
     const all = !(n("bad") + n("error") + n("missing"));
-    return { text: rows.map(r => r.name + ": " + word[r.st]).join("\n") + "\n# " + sum + "\n", notes: [(all ? "✓ " : "✗ ") + sum, ...notes], tone: all ? "good" : "warn", view: { kind: "sumcheck", srcId: c.id, rows, disk: !!dir } };
+    return { text: rows.map(r => r.name + ": " + word[r.st]).join("\n") + "\n# " + sum + "\n", notes: [(all ? "✓ " : "✗ ") + sum, ...notes], tone: all && !dirError ? "good" : "warn", view: { kind: "sumcheck", srcId: c.id, rows, disk: !!dir } };
   }
   function stop() { if (job) { job.stopped = true; FileSum.worker()?.stop(); } }
 
@@ -12520,7 +12660,7 @@ const SplitJoin = (() => {
   // Dialog frame: title, body, progress line, Cancel / ■ Stop + the main button; go(ui) runs the job, close when it resolves true.
   function dialog(title, body, okLabel, go) {
     const dlg = mk("dialog", "sj-dlg"), form = mk("form", "", null, { method: "dialog" }), bar = mk("progress", "sj-bar", null, { max: 1, value: 0 }), note = mk("div", "sj-note");
-    const cancel = button(T("Huỷ"), () => (ui.busy ? (ui.stopped = true) : dlg.close())), ok = Object.assign(button(okLabel, null), { type: "submit", className: "main" });
+    const cancel = button(T("Huỷ"), () => (ui.busy ? (ui.stopped = true) : dlg.close())), ok = Object.assign(button(okLabel, () => {}), { type: "submit", className: "main" });
     const ui = { busy: false, stopped: false, bar, note, dlg,
       progress(done, total, text) { bar.hidden = false; bar.value = total ? done / total : 0; note.className = "sj-note"; note.textContent = text; } };
     bar.hidden = true;
@@ -12565,45 +12705,55 @@ const SplitJoin = (() => {
       },
       write: data => w.write(data),
       async close() { if (w) { const x = w; w = null; await x.close(); } },
-      async drop() { if (w) await w.abort().catch(() => {}); w = null; for (const h of made) await dir.removeEntry(h.name).catch(() => {}); },
+      // → names that could not be removed (reported: a half part left behind could be joined later).
+      async drop() { if (w) await w.abort().catch(() => {}); w = null; const left = []; for (const h of made) await dir.removeEntry(h.name).catch(() => left.push(h.name)); return left; },
     };
   }
 
-  async function finish(node, out, label, msg) {
-    ExplorerDisk.reload(node.parent);
-    ExplorerUndo.created(label, out.made.map(h => ({ handle: h, parent: node.parent.handle, path: node.parent.path })));
-    StatusBar.msg(msg + " " + T("Ctrl+Z trong Explorer ⇒ chuyển vào thùng rác."), "good");
+  async function finish(node, out, label, msg, warn = "") {
+    // The files are written: a failing refresh / undo step is a warning, not a failed job.
+    try {
+      ExplorerDisk.reload(node.parent);
+      ExplorerUndo.created(label, out.made.map(h => ({ handle: h, parent: node.parent.handle, path: node.parent.path })));
+    } catch (e) { warn = (warn ? warn + " " : "") + T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }); }
+    StatusBar.msg(msg + " " + T("Ctrl+Z trong Explorer ⇒ chuyển vào thùng rác.") + (warn ? " " + warn : ""), warn ? "warn" : "good");
     return true;
   }
 
   function split(node) {
-    const p = prefs(), byLines = mk("input", "", null, { type: "radio", name: "sj-mode", checked: p.mode !== "size" }), bySize = mk("input", "", null, { type: "radio", name: "sj-mode", checked: p.mode === "size" });
+    const p = prefs(), isCsv = /\.(csv|tsv)$/i.test(node.name), mode0 = p.mode === "csv" && !isCsv ? "lines" : p.mode || "lines";
+    const radio = m => mk("input", "", null, { type: "radio", name: "sj-mode", checked: mode0 === m });
+    const byLines = radio("lines"), bySize = radio("size"), byCsv = radio("csv");
     const lines = mk("input", "sj-num", null, { type: "number", min: 1, step: 1, value: p.lines || 1000 }), amount = mk("input", "sj-num", null, { type: "text", inputMode: "decimal", value: p.amount || "10" });
+    const rows = mk("input", "sj-num", null, { type: "number", min: 1, step: 1, value: p.rows || 10000 });
     const unit = mk("select");
     unit.append(new Option("KB", "KB"), new Option("MB", "MB"));
     unit.value = p.unit === "KB" ? "KB" : "MB";
     const plan = mk("div", "sj-plan");
     let fileSize = null;
-    const r1 = mk("label", "sj-opt"), r2 = mk("label", "sj-opt");
+    const r1 = mk("label", "sj-opt"), r2 = mk("label", "sj-opt"), r3 = mk("label", "sj-opt");
     r1.append(byLines, T("Theo số dòng:") + " ", lines, " " + T("dòng / phần (không cắt giữa dòng)"));
     r2.append(bySize, T("Theo dung lượng:") + " ", amount, unit, " " + T("/ phần"));
+    r3.append(byCsv, T("CSV giữ tiêu đề:") + " ", rows, " " + T("dòng dữ liệu / phần (mỗi phần có dòng tiêu đề, không cắt trong ô có xuống dòng)"));
+    r3.hidden = !isCsv;
     function preview() {
       if (fileSize == null) return;
       if (byLines.checked) { plan.textContent = T("→ {a}, {b}… (số phần biết sau khi đọc file)", { a: FileSplit.partName(node.name, 0, 1), b: FileSplit.partName(node.name, 1, 2) }); return; }
+      if (byCsv.checked) { plan.textContent = T("→ {a}, {b}… (số phần biết sau khi đọc file)", { a: FileSplit.csvPartName(node.name, 0, 1), b: FileSplit.csvPartName(node.name, 1, 2) }); return; }
       const b = FileSplit.bytesOf(amount.value, unit.value), n = FileSplit.count(fileSize, b);
       plan.textContent = !b ? T("Nhập dung lượng mỗi phần (> 0).") : n > FileSplit.MAX_PARTS ? T("Quá {max} phần — tăng dung lượng mỗi phần.", { max: I18n.num(FileSplit.MAX_PARTS) })
         : T("→ {n} phần: {a} … {b}", { n: I18n.num(n), a: FileSplit.partName(node.name, 0, n), b: FileSplit.partName(node.name, n - 1, n) });
     }
-    for (const x of [byLines, bySize, lines, amount, unit]) x.addEventListener("input", preview);
+    for (const x of [byLines, bySize, byCsv, lines, amount, unit, rows]) x.addEventListener("input", preview);
     node.read().then(({ file }) => { fileSize = file.size; preview(); }, () => {});
-    dialog(T("Cắt file “{name}”", { name: node.name }), [r1, r2, plan], T("Cắt ra các phần"), async ui => {
-      const { file } = await node.read(), dir = node.parent.handle, mode = byLines.checked ? "lines" : "size";
-      const nLines = Math.floor(+lines.value), bytes = FileSplit.bytesOf(amount.value, unit.value);
-      if (mode === "lines" ? !(nLines >= 1) : !bytes || FileSplit.count(file.size, bytes) > FileSplit.MAX_PARTS) { plan.textContent = T("Số không hợp lệ."); return false; }
-      savePrefs({ mode, lines: nLines, amount: amount.value, unit: unit.value });
+    dialog(T("Cắt file “{name}”", { name: node.name }), [r1, r2, r3, plan], T("Cắt ra các phần"), async ui => {
+      const { file } = await node.read(), dir = node.parent.handle, mode = byLines.checked ? "lines" : byCsv.checked ? "csv" : "size";
+      const nLines = Math.floor(+(mode === "csv" ? rows : lines).value), bytes = FileSplit.bytesOf(amount.value, unit.value);
+      if (mode !== "size" ? !(nLines >= 1) : !bytes || FileSplit.count(file.size, bytes) > FileSplit.MAX_PARTS) { plan.textContent = T("Số không hợp lệ."); return false; }
+      savePrefs(mode === "csv" ? { mode, rows: nLines } : { mode, lines: nLines, amount: amount.value, unit: unit.value });
       await LocalFs.writable(dir);
       const out = writer(dir);
-      let part = 0, last = 0;
+      let part = 0, last = 0, cutRef = null;
       const tick = (done, force) => { if (force || Date.now() - last > 120) { last = Date.now(); ui.progress(done, file.size, T("Đang cắt: phần {k} · {done} / {total}", { k: part, done: size(done), total: size(file.size) })); } };
       try {
         if (mode === "size") {
@@ -12614,10 +12764,11 @@ const SplitJoin = (() => {
             await out.close();
           }
         } else {
-          // Width of the numbers is unknown up front: 3 digits, like Total Commander (> 999 parts ⇒ more digits from there on).
-          const cut = FileSplit.lineCutter(nLines);
-          let start = 0;
-          await out.open(FileSplit.partName(node.name, 0, 1)); part = 1;
+          // Width of the numbers is unknown up front: 3 digits, like Total Commander (> 999 parts ⇒ more digits from there on). CSV parts after the first start with the header bytes.
+          const csv = mode === "csv", cut = csv ? FileSplit.csvCutter(nLines) : FileSplit.lineCutter(nLines), name = (i, n) => (csv ? FileSplit.csvPartName : FileSplit.partName)(node.name, i, n);
+          let start = 0, head = null;
+          cutRef = cut;
+          await out.open(name(0, 1)); part = 1;
           for (let s = 0; s < file.size; s += CHUNK) {
             if (ui.stopped) throw stoppedError();
             const end = Math.min(file.size, s + CHUNK);
@@ -12626,16 +12777,18 @@ const SplitJoin = (() => {
               await out.write(file.slice(start, c)); await out.close();
               start = c;
               if (part >= FileSplit.MAX_PARTS) throw new Error(T("Quá {max} phần — tăng số dòng mỗi phần.", { max: I18n.num(FileSplit.MAX_PARTS) }));
-              await out.open(FileSplit.partName(node.name, part, part + 1)); part++;
+              await out.open(name(part, part + 1)); part++;
+              if (csv) await out.write(head ??= file.slice(0, cut.header));
             }
             if (end > start) { await out.write(file.slice(start, end)); start = end; }
             tick(end);
           }
           await out.close();
         }
-      } catch (e) { await out.drop(); throw e; }
+      } catch (e) { const left = await out.drop(); if (left.length) e.message += " " + T("Không xoá được phần ghi dở: {list} — xoá tay trước khi gộp.", { list: left.join(", ") }); throw e; }
       tick(file.size, true);
-      return finish(node, out, T("Cắt “{name}” thành {n} phần", { name: node.name, n: out.made.length }), T("✔ Đã cắt “{name}” thành {n} phần ({a} … {b}).", { name: node.name, n: out.made.length, a: out.made[0].name, b: out.made.at(-1).name }));
+      const open = mode === "csv" && cutRef?.open ? T("Dấu nháy \" không cân (ô mở nháy tới cuối file) — số dòng mỗi phần có thể sai, kiểm lại file gốc.") : "";
+      return finish(node, out, T("Cắt “{name}” thành {n} phần", { name: node.name, n: out.made.length }), T("✔ Đã cắt “{name}” thành {n} phần ({a} … {b}).", { name: node.name, n: out.made.length, a: out.made[0].name, b: out.made.at(-1).name }), open);
     });
   }
 
@@ -12646,6 +12799,7 @@ const SplitJoin = (() => {
       if (!set || set.parts.length < 2) { StatusBar.msg(T("Không thấy các phần tiếp theo (.002, .003…) cạnh “{name}”.", { name: nodes[0].name }), "warn"); return; }
       nodes = set.parts.map(n => kids.find(k => k.name === n));
       target = set.target;
+      if (set.after.length) StatusBar.msg(T("Thiếu phần {n} — chỉ gộp {from}…{to}; còn {rest} không gộp. Kiểm lại trước khi gộp.", { n: set.parts.length + 1, from: set.parts[0], to: set.parts.at(-1), rest: set.after.join(", ") }), "warn");
     } else nodes = FileSplit.natural(nodes.map(n => n.name)).map(name => nodes.find(n => n.name === name));
     const list = mk("ol", "sj-list"), nl = mk("input", "", null, { type: "checkbox", checked: false }), name = mk("input", "sj-name", null, { type: "text", spellcheck: false, value: target || FileSplit.joinName(nodes.map(n => n.name)) });
     function paint() {
@@ -12679,13 +12833,13 @@ const SplitJoin = (() => {
           if (nl.checked && i < files.length - 1 && f.size && new Uint8Array(await f.slice(f.size - 1).arrayBuffer())[0] !== 10) await out.write("\n");
         }
         await out.close();
-      } catch (e) { await out.drop(); throw e; }
+      } catch (e) { const left = await out.drop(); if (left.length) e.message += " " + T("Không xoá được phần ghi dở: {list} — xoá tay trước khi gộp.", { list: left.join(", ") }); throw e; }
       ui.progress(total, total, fmt(total));
       return finish(nodes[0], out, T("Gộp thành “{name}”", { name: want }), T("✔ Đã gộp {n} file thành “{name}” ({size}).", { n: files.length, name: want, size: size(total) }));
     });
   }
 
-  return { split, join };
+  return { split, join, dialog };
 })();
 // "ai-summarize" / "ai-explain" / "ai-proofread" ops on Chrome's built-in model (Summarizer, LanguageModel, Proofreader / Rewriter): the first use may download the model (progress in the status bar, click = cancel); nothing leaves the machine.
 const LocalAiOps = (() => {
@@ -12703,10 +12857,25 @@ const LocalAiOps = (() => {
     };
   }
   async function make(name, opts, ac) {
-    const A = api(name), avail = await A.availability(opts).catch(() => "unavailable");
-    if (avail === "unavailable") throw Object.assign(new Error(T("Máy / trình duyệt này không chạy được {api} (thiếu phần cứng hoặc chưa bật).", { api: name })), { warn: true });
+    // unavailable ⇒ exec tries the next API; the reason of a failed availability() is kept.
+    const A = api(name), avail = await A.availability(opts).catch(e => {
+      throw Object.assign(new Error(T("{api} không trả lời được ({msg}).", { api: name, msg: e?.message || String(e) })), { warn: true, unavailable: true });
+    });
+    if (avail === "unavailable") throw Object.assign(new Error(T("Máy / trình duyệt này không chạy được {api} (thiếu phần cứng hoặc chưa bật).", { api: name })), { warn: true, unavailable: true });
     if (avail !== "available") StatusBar.msg(T("Đang chuẩn bị model AI trên máy — bấm để huỷ."), "", cancel, T("Bấm để huỷ"));
     return A.create({ ...opts, ...common(ac) });
+  }
+
+  // Cut to the model's inputQuota (when the API has measureInputUsage) instead of failing with QuotaExceededError.
+  async function fit(s, text, ac) {
+    const quota = s?.inputQuota;
+    if (!Number.isFinite(quota) || typeof s.measureInputUsage !== "function") return text;
+    for (let i = 0; i < 4 && text; i++) {
+      const used = await s.measureInputUsage(text, { signal: ac.signal });
+      if (!(used > quota * 0.9)) return text;
+      text = text.slice(0, Math.floor(text.length * quota * 0.85 / used));
+    }
+    return text;
   }
 
   const SYS = {
@@ -12717,26 +12886,35 @@ const LocalAiOps = (() => {
   const LM_OPTS = { expectedInputs: [{ type: "text", languages: ["en"] }], expectedOutputs: [{ type: "text", languages: ["en"] }] };
   async function prompt(kind, text, ac, hint = "") {
     const s = await make("LanguageModel", LM_OPTS, ac);
-    try { return await s.prompt([{ role: "system", content: SYS[kind] }, { role: "user", content: (hint ? hint + "\n\n" : "") + text }], { signal: ac.signal }); }
+    try { const t = await fit(s, text, ac); return { out: await s.prompt([{ role: "system", content: SYS[kind] }, { role: "user", content: (hint ? hint + "\n\n" : "") + t }], { signal: ac.signal }), sent: t.length }; }
     finally { s.destroy?.(); }
   }
 
+  // Each API in turn (Summarizer → LanguageModel, Proofreader → Rewriter → LanguageModel): one that is present but unavailable passes to the next.
   async function exec(kind, text, ac, lang) {
-    if (kind === "summarize" && api("Summarizer")) {
-      const s = await make("Summarizer", { type: "key-points", format: "markdown", length: "medium", expectedInputLanguages: ["en"], outputLanguage: "en" }, ac);
-      try { return { out: await s.summarize(text, { signal: ac.signal }), by: "Summarizer" }; } finally { s.destroy?.(); }
-    }
-    if (kind === "proofread" && api("Proofreader")) {
-      const p = await make("Proofreader", { expectedInputLanguages: ["en"] }, ac);
-      try { const r = await p.proofread(text, { signal: ac.signal }); return { out: r?.correctedInput ?? String(r ?? ""), by: "Proofreader", n: r?.corrections?.length }; } finally { p.destroy?.(); }
-    }
-    if (kind === "proofread" && api("Rewriter")) {
-      const r = await make("Rewriter", { tone: "as-is", format: "as-is", length: "as-is", sharedContext: SYS.proofread }, ac);
-      try { return { out: await r.rewrite(text, { signal: ac.signal, context: SYS.proofread }), by: "Rewriter" }; } finally { r.destroy?.(); }
-    }
-    if (!api("LanguageModel")) throw Object.assign(new Error(T("Trình duyệt này không có API AI trên máy cho việc này.")), { warn: true });
     const hint = kind === "explain" ? "Explain this " + (lang === "Log" ? "log excerpt" : /regex/i.test(lang) ? "regular expression" : lang && lang !== "Plain Text" ? lang + " code" : "text") + ":" : "";
-    return { out: await prompt(kind, text, ac, hint), by: "LanguageModel" };
+    const STEPS = {
+      Summarizer: async () => {
+        const s = await make("Summarizer", { type: "key-points", format: "markdown", length: "medium", expectedInputLanguages: ["en"], outputLanguage: "en" }, ac);
+        try { const t = await fit(s, text, ac); return { out: await s.summarize(t, { signal: ac.signal }), by: "Summarizer", sent: t.length }; } finally { s.destroy?.(); }
+      },
+      Proofreader: async () => {
+        const p = await make("Proofreader", { expectedInputLanguages: ["en"] }, ac);
+        try { const t = await fit(p, text, ac), r = await p.proofread(t, { signal: ac.signal }); return { out: r?.correctedInput ?? String(r ?? ""), by: "Proofreader", n: r?.corrections?.length, sent: t.length }; } finally { p.destroy?.(); }
+      },
+      Rewriter: async () => {
+        const r = await make("Rewriter", { tone: "as-is", format: "as-is", length: "as-is", sharedContext: SYS.proofread }, ac);
+        try { const t = await fit(r, text, ac); return { out: await r.rewrite(t, { signal: ac.signal, context: SYS.proofread }), by: "Rewriter", sent: t.length }; } finally { r.destroy?.(); }
+      },
+      LanguageModel: async () => ({ ...await prompt(kind, text, ac, hint), by: "LanguageModel" }),
+    };
+    const order = { summarize: ["Summarizer", "LanguageModel"], proofread: ["Proofreader", "Rewriter", "LanguageModel"], explain: ["LanguageModel"] }[kind];
+    let last = null;
+    for (const name of order) {
+      if (!api(name)) continue;
+      try { return await STEPS[name](); } catch (e) { if (!e.unavailable) throw e; last = e; }
+    }
+    throw last || Object.assign(new Error(T("Trình duyệt này không có API AI trên máy cho việc này.")), { warn: true });
   }
 
   async function run(kind, t, c) {
@@ -12745,10 +12923,10 @@ const LocalAiOps = (() => {
     busy?.abort();
     const ac = busy = new AbortController(), src = Docs.get(c.id), lang = src ? Docs.effectiveLang(src) : "";
     try {
-      const r = await exec(kind, text.slice(0, MAX), ac, lang);
+      const r = await exec(kind, text.slice(0, MAX), ac, lang), sent = r.sent ?? Math.min(text.length, MAX);
       StatusBar.msg(T("✔ AI trên máy ({api}) đã xong — dữ liệu không rời máy.", { api: r.by }), "good");
-      const notes = [T("Kết quả do model nhỏ trên máy tạo ({api}) — hãy kiểm lại.", { api: r.by }), text.length > MAX ? T("Chỉ gửi {n} ký tự đầu.", { n: I18n.num(MAX) }) : "", r.n != null ? T("{n} chỗ sửa.", { n: r.n }) : ""].filter(Boolean);
-      return { text: String(r.out ?? "").replace(/\n?$/, "\n"), notes };
+      const notes = [T("Kết quả do model nhỏ trên máy tạo ({api}) — hãy kiểm lại.", { api: r.by }), sent < text.length ? T("Chỉ gửi {n} / {total} ký tự đầu (giới hạn của model).", { n: I18n.num(sent), total: I18n.num(text.length) }) : "", r.n != null ? T("{n} chỗ sửa.", { n: r.n }) : ""].filter(Boolean);
+      return { text: String(r.out ?? "").replace(/\n?$/, "\n"), notes, ...(sent < text.length ? { tone: "warn" } : {}) };
     } catch (e) {
       if (ac.signal.aborted || e?.name === "AbortError") throw stopped();
       throw e;
@@ -12855,6 +13033,7 @@ I18n.add({
   "Dạng khoá": "Key format",
   "UUID v7 / ULID → thời điểm": "UUID v7 / ULID → timestamp",
   "CIDR → dải địa chỉ": "CIDR → address range",
+  "Base58 chỉ dành cho dữ liệu ngắn (≤ {max} byte) — dùng Base64 cho dữ liệu lớn.": "Base58 is for short data only (≤ {max} bytes) — use Base64 for large data.",
 });
 document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15a: options dialog of the text & list tools (fields grid, live preview, actions). */\n  dialog.tt-dlg { width:min(760px, calc(100vw - 16px)); max-height:92dvh; }\n  .tt-dlg form { min-width:0; }\n  .tt-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap:6px 10px; align-items:end; }\n  .tt-grid input[type=text], .tt-grid input[type=number], .tt-grid select { min-width:0; width:100%; box-sizing:border-box; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .tt-dlg label.chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(12px * var(--ui-k, 1)); }\n  .tt-multi { display:flex; flex-wrap:wrap; gap:4px 10px; }\n  .tt-out { width:100%; box-sizing:border-box; min-height:8em; max-height:40dvh; resize:vertical; font:calc(12px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 8px; white-space:pre; }\n  .tt-note { min-height:1.2em; overflow-wrap:anywhere; }\n  .tt-note.bad { color:var(--bad); }\n  .tt-acts { flex-wrap:wrap; }\n  @media (pointer:coarse) {\n    .tt-grid input[type=text], .tt-grid input[type=number], .tt-grid select { font-size:calc(16px * var(--ui-k, 1)); }\n    .tt-acts button { min-height:40px; }\n  }" }));
 // Wrap / join lines (pure): each line → prefix + quoted item + suffix, joined, optionally in batches of N with a head / tail per batch (SQL IN, VALUES, JSON array…).
@@ -12873,7 +13052,8 @@ const WrapLines = (() => {
 
   // \n and \t typed in a field mean a line break / tab; \\ is a backslash.
   const unesc = s => String(s).replace(/\\(n|t|\\)/g, (a, c) => c === "n" ? "\n" : c === "t" ? "\t" : "\\");
-  const isNum = s => /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s);
+  // A leading zero (0042) is a code, not a number: unquoted it would match '42' / fail on a VARCHAR column.
+  const isNum = s => /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && !/^-?0\d/.test(s);
   const json = s => JSON.stringify(s);
 
   // Untrusted (link, hot exit) → known fields of known types.
@@ -13056,6 +13236,8 @@ const NumWords = (() => {
     }
     let int = body, frac = "";
     if (dec) { const at = body.lastIndexOf(dec); int = body.slice(0, at); frac = body.slice(at + 1); if (/[.,]/.test(frac)) return null; }
+    // Thousands groups must be 3 digits: 10.0.0.1, 27.11.2026, 1.2.3 are not numbers (null ⇒ left as is).
+    if (/[.,]/.test(int) && !/^\d{1,3}(?:[.,]\d{3})+$/.test(int)) return null;
     int = int.replace(/[.,]/g, "").replace(/^0+(?=\d)/, "");
     return { neg: !!m[1], int, frac };
   }
@@ -13122,7 +13304,8 @@ const NumWords = (() => {
   function replaceAll(text, opts) {
     const o = clean(opts);
     let n = 0, skipped = 0;
-    const out = text.replace(/(?<![\w.,-])-?\d+(?:[.,_]\d+)*(?![\w-])/g, m => { const w = words(m, o); if (w === null) { skipped++; return m; } n++; return w; });
+    // Dates / times (27/11/2026, 10:30) stay as they are.
+    const out = text.replace(/(?<![\w.,:\/-])-?\d+(?:[.,_]\d+)*(?![\w:\/-])/g, m => { const w = words(m, o); if (w === null) { skipped++; return m; } n++; return w; });
     return { text: out, n, skipped };
   }
 
@@ -13169,13 +13352,18 @@ const EncPlus = (() => {
   }
   function b32dec(s) {
     const t = s.replace(/[\s=]+/g, "").toUpperCase(), out = [];
+    // 1, 3 or 6 characters in the last group of 8 cannot come from whole bytes: cut or corrupt input.
+    if ([1, 3, 6].includes(t.length % 8)) bad(tr("Base32 bị cắt cụt hoặc hỏng: nhóm cuối có {n} ký tự (hợp lệ: 2, 4, 5, 7 hoặc đủ 8).", { n: t.length % 8 }));
     let bits = 0, val = 0;
     for (const c of t) { const i = B32.indexOf(c); if (i < 0) bad(tr("Ký tự “{c}” không thuộc Base32.", { c })); val = ((val << 5) | i) & 0xfff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
     return Uint8Array.from(out);
   }
 
-  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", B58_MAX = 8192;
+  // BigInt over the whole input is O(n²) (100 KB ≈ 40 s on the main thread) ⇒ Base58 stays for short keys / addresses.
+  const b58cap = n => { if (n > B58_MAX) bad(tr("Base58 chỉ dành cho dữ liệu ngắn (≤ {max} byte) — dùng Base64 cho dữ liệu lớn.", { max: B58_MAX })); };
   function b58enc(u) {
+    b58cap(u.length);
     let zeros = 0;
     while (zeros < u.length && !u[zeros]) zeros++;
     let n = 0n;
@@ -13186,6 +13374,7 @@ const EncPlus = (() => {
   }
   function b58dec(s) {
     const t = s.trim();
+    b58cap(Math.floor(t.length * 0.733));
     let zeros = 0;
     while (zeros < t.length && t[zeros] === "1") zeros++;
     let n = 0n;
@@ -13213,7 +13402,13 @@ const EncPlus = (() => {
   }
   function a85dec(s, z85 = false) {
     let t = s.replace(/\s+/g, "");
-    if (!z85) t = t.replace(/^<~/, "").replace(/~>$/, "").replace(/z/g, "!!!!!");
+    if (!z85) {
+      t = t.replace(/^<~/, "").replace(/~>$/, "");
+      // "z" stands for a whole group of zeros: inside a group it is corrupt data.
+      let g = 0;
+      for (let i = 0; i < t.length; i++) if (t[i] !== "z") g = (g + 1) % 5; else if (g) bad(tr("Ascii85 hỏng: “z” nằm giữa nhóm 5 ký tự (vị trí {i}).", { i: i + 1 }));
+      t = t.replace(/z/g, "!!!!!");
+    }
     if (z85 && t.length % 5) bad(tr("Z85 cần số ký tự chia hết cho 5 (đang có {n}).", { n: t.length }));
     const out = [];
     for (let i = 0; i < t.length; i += 5) {
@@ -13384,10 +13579,12 @@ const TextTools = (() => {
 
   const get = id => Object.hasOwn(TOOLS, id) ? TOOLS[id] : null;
   const opts = (srcId, id) => PowerUi.opts(srcId, id, get(id).clean, () => get(id).clean({}));
-  // ▶ op: options of the source tab (dialog / link / hot exit).
-  function op(id, t, c) {
-    const tool = get(id), r = tool.run(t, opts(c.id, id));
-    return { text: r.text, notes: r.notes || [] };
+  // ▶ op: options of the source tab (dialog / link / hot exit); a tool may need a library first (prepare) and may warn with a line (error).
+  async function op(id, t, c) {
+    const tool = get(id);
+    await tool.prepare?.();
+    const r = tool.run(t, opts(c.id, id), c);
+    return { text: r.text, notes: r.notes || [], error: r.error };
   }
 
   return { TOOLS, get, opts, op };
@@ -13406,16 +13603,22 @@ const TextToolDlg = (() => {
     return { src, view: v, gi: Views.focused, sel, text: sel ? sel.text : Docs.text(src) };
   }
 
-  function field(f, val, onchange) {
+  // cols: column names of the table (types "col" = one, "cols" = several), shown as they are (not translated).
+  function field(f, val, onchange, cols = []) {
     const lab = mk("label", f.type === "check" ? "chk" : "sql-f");
     if (f.type === "check") { const c = mk("input", "", null, { type: "checkbox", checked: !!val }); c.onchange = onchange; lab.append(c, T(f.label)); return { el: lab, get: () => c.checked, set: x => { c.checked = !!x; } }; }
-    if (f.type === "multi") {
-      const box = mk("div", "tt-multi"), cs = f.options.map(([k, l]) => { const c = mk("input", "", null, { type: "checkbox", checked: val.includes(k), value: k }); c.onchange = onchange; const L = mk("label", "chk"); L.append(c, T(l)); box.append(L); return c; });
+    if (f.type === "multi" || f.type === "cols") {
+      const list = f.type === "cols" ? cols.map(n => [n, n, true]) : f.options;
+      const box = mk("div", "tt-multi"), cs = list.map(([k, l, raw]) => { const c = mk("input", "", null, { type: "checkbox", checked: val.includes(k), value: k }); c.onchange = onchange; const L = mk("label", "chk"); L.append(c, raw ? l : T(l)); box.append(L); return c; });
       lab.append(mk("span", "", T(f.label)), box);
       return { el: lab, get: () => cs.filter(c => c.checked).map(c => c.value), set: x => cs.forEach(c => { c.checked = x.includes(c.value); }) };
     }
     let input;
-    if (f.type === "select") { input = mk("select"); f.options.forEach(([k, l]) => input.append(mk("option", "", T(l), { value: k }))); input.value = val; input.onchange = onchange; }
+    if (f.type === "select" || f.type === "col") {
+      input = mk("select");
+      (f.type === "col" ? [["", "—", true], ...cols.map(n => [n, n, true])] : f.options).forEach(([k, l, raw]) => input.append(mk("option", "", raw ? l : T(l), { value: k })));
+      input.value = val; input.onchange = onchange;
+    }
     else { input = mk("input", "", null, { type: f.type === "number" ? "number" : "text", value: String(val ?? ""), spellcheck: false, autocomplete: "off", ...(f.type === "number" ? { min: "0" } : {}) }); input.oninput = onchange; }
     lab.append(mk("span", "", T(f.label)), input);
     return { el: lab, get: () => f.type === "number" ? +input.value || 0 : input.value, set: x => { input.value = String(x ?? ""); } };
@@ -13426,6 +13629,7 @@ const TextToolDlg = (() => {
     if (!tool || !c) return;
     if (c.text.length > IN_MAX) { StatusBar.msg(T("Quá lớn ({mb} MB) — công cụ này nhận tối đa 20 MB.", { mb: (c.text.length / 1048576).toFixed(1) }), "warn"); return; }
     let o = { ...TextTools.opts(c.src.id, id) };
+    const cx = { lang: Docs.effectiveLang(c.src), name: c.src.name }, cols = tool.columns ? tool.columns(c.text, cx) : [];
     const dlg = mk("dialog", "qp pw-dlg tt-dlg", null, { "aria-label": T(tool.title) }), form = mk("form", "", null, { method: "dialog" });
     const head = mk("p", "", T("{tool}: {what}", { tool: T(tool.title), what: c.sel ? T("vùng chọn ({n} ký tự)", { n: I18n.num(c.sel.text.length) }) : T("cả tab “{name}”", { name: c.src.name }) }));
     const grid = mk("div", "tt-grid"), out = mk("textarea", "tt-out", null, { readOnly: true, spellcheck: false, rows: 8, "aria-label": T("Xem trước") }), note = mk("p", "muted tt-note");
@@ -13435,11 +13639,15 @@ const TextToolDlg = (() => {
       timer = setTimeout(() => {
         fields.forEach(([f, w]) => { o[f.k] = w.get(); });
         o = tool.clean(o);
-        try { const r = tool.run(c.text, o); out.value = r.text.length > PREVIEW_MAX ? r.text.slice(0, PREVIEW_MAX) + "\n…" : r.text; note.textContent = (r.notes || []).join(" "); note.classList.remove("bad"); }
+        shown();
+        try { const r = tool.run(c.text, o, cx); out.value = r.text.length > PREVIEW_MAX ? r.text.slice(0, PREVIEW_MAX) + "\n…" : r.text; note.textContent = [...(r.notes || []), r.error?.message].filter(Boolean).join(" "); note.classList.toggle("bad", !!r.error); }
         catch (e) { out.value = ""; note.textContent = e.message; note.classList.add("bad"); }
       }, 120);
     };
-    const fields = tool.fields.map(f => [f, field(f, o[f.k], refresh)]);
+    const fields = tool.fields.map(f => [f, field(f, o[f.k], refresh, cols)]);
+    // Fields of another choice (e.g. pivot columns while "dedupe" is picked) are hidden.
+    const shown = () => fields.forEach(([f, w]) => { if (f.when) w.el.hidden = !f.when(o); });
+    shown();
     if (tool.presets) {
       const pick = field({ k: "preset", label: "Mẫu có sẵn", type: "select", options: tool.presets }, "", () => {
         const p = WrapLines.PRESETS[pick.get()];
@@ -13462,7 +13670,7 @@ const TextToolDlg = (() => {
     dlg.addEventListener("close", () => { clearTimeout(timer); dlg.remove(); });
     document.body.append(dlg);
     dlg.showModal();
-    refresh();
+    Promise.resolve(tool.prepare?.()).then(refresh, e => { note.textContent = e.message; note.classList.add("bad"); });
   }
 
   // One transaction on the captured range (or the whole tab).
@@ -13473,7 +13681,7 @@ const TextToolDlg = (() => {
     const from = c.sel ? c.sel.from : 0, to = c.sel ? c.sel.to : v.state.doc.length;
     if (v.state.sliceDoc(from, to) !== c.text) { StatusBar.msg(T("Tab nguồn đã đổi — mở lại hộp thoại."), "warn"); return false; }
     let r;
-    try { r = tool.run(c.text, o); } catch (e) { StatusBar.msg(e.message, "bad"); return false; }
+    try { r = tool.run(c.text, o, { lang: Docs.effectiveLang(c.src), name: c.src.name }); } catch (e) { StatusBar.msg(e.message, "bad"); return false; }
     v.dispatch({ changes: { from, to, insert: r.text }, selection: c.sel ? { anchor: from, head: from + r.text.length } : undefined, userEvent: "input.transform", scrollIntoView: true });
     StatusBar.msg(T("✔ {tool}: đã thay — Ctrl+Z để hoàn tác.", { tool: T(tool.title) }) + (r.notes?.length ? " " + r.notes.join(" ") : ""), "good");
     return true;
@@ -13617,8 +13825,11 @@ function wasmFormatterWorkerHandlers() {
         return { error: { line: +m[1], col: +m[2], msg: m[3] } };
       }
     },
-    // A syntax error is not an error for clang-format (it formats what it can, like the CLI); a bad style throws.
-    "clang-format"(d) { return { text: self.fmtClang.format(d.text, d.file, d.style) }; },
+    // A syntax error is not an error for clang-format (it formats what it can, like the CLI); a bad style throws a plain error (the worker stays usable), a trap rethrows.
+    "clang-format"(d) {
+      try { return { text: self.fmtClang.format(d.text, d.file, d.style) }; }
+      catch (e) { if (e instanceof WebAssembly.RuntimeError) throw e; return { fail: String(e && e.message || e) }; }
+    },
     ruff(d) {
       try { return { text: self.fmtRuff.format(d.text, null, d.config) }; }
       catch (e) {
@@ -13669,14 +13880,16 @@ const WasmFmt = (() => {
       data.style = f ? f.text : Formatter.CLANG_STYLES.includes(o.clang) ? o.clang : "LLVM";
       if (f) notes.push(T("clang-format: dùng {file} ở gốc folder “{folder}”.", f));
     } else if (engine === "ruff") data.config = config(o);
+    let r;
     try {
-      const r = await worker(engine).call(engine, data, { timeout: 30000 });
-      return r.error ? r : { text: r.text, notes };
+      r = await worker(engine).call(engine, data, { timeout: 30000 });
     } catch (e) {
       // A trap may leave the WASM memory broken: the next call starts a fresh worker.
       worker(engine).stop();
       throw e;
     }
+    if (r.fail) throw new Error(T("clang-format không áp được style: {msg}", { msg: r.fail }));
+    return r.error ? r : { text: r.text, notes };
   }
 
   return { format };
@@ -13695,6 +13908,2750 @@ Object.assign(PowerDemos, (() => {
     "format-go": { payload: () => ({ v: 1, views: [[t("orders.go", GO), t("broken.go", GO_BAD)], []], run: "format" }) },
     "format-cpp-clang": { payload: () => ({ v: 1, views: [[t("order_book.cpp", CPP), t("OrderBook.java", JAVA), t("OrderMath.cs", CS)], []], run: "format", opts: { clang: "Google" } }) },
     "format-python-ruff": { payload: () => ({ v: 1, views: [[t("orders.py", PY), t("broken.py", PY_BAD)], []], run: "format" }) },
+  };
+})());
+// Tables & data (phase 15c): compare 2 tables by key + Match & Fill (worker > 50k lines), transpose · pivot · unpivot · dedupe, JSONL, TOML ⇄ JSON (tools/vendor/smol-toml-*), .env matrix (masked).
+// English strings for phase 15c (tools/one-editor-extras.js): table compare + Match & Fill pane, table ops, JSONL, TOML ⇄ JSON, .env matrix, CSV split keeping the header.
+I18n.add({
+  "— thiếu": "— missing",
+  "giống": "same",
+  "(rỗng)": "(empty)",
+  "trái": "left",
+  "phải": "right",
+  "thiếu": "missing",
+  "{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same} — giá trị đang che.": "{keys} keys × {files} files: different {diff} · missing {missing} · same {same} — values masked.",
+  "Mở thêm tab .env khác (vd .env.production) để so.": "Open another .env tab (e.g. .env.production) to compare.",
+  "Key lặp: {list} — lấy giá trị cuối (như dotenv).": "Repeated keys: {list} — the last value wins (like dotenv).",
+  "🔗 Đã chép link ({n} ký tự) — giá trị đã thay bằng nhãn <value-1>, <value-2>…: link không chứa giá trị thật.": "🔗 Link copied ({n} characters) — values replaced by labels <value-1>, <value-2>…: the link holds no real value.",
+  "Đang hiện giá trị — file Markdown sẽ chứa giá trị thật (mật khẩu, khoá API…). Vẫn tải?": "Values are shown — the Markdown file will contain real values (passwords, API keys…). Download anyway?",
+  "So các tab:": "Compare tabs:",
+  "🙈 Che giá trị": "🙈 Mask values",
+  "👁 Hiện giá trị": "👁 Show values",
+  "Đang hiện giá trị (chỉ trên pane này, không lưu).": "Showing values (this pane only, never saved).",
+  "Giá trị đang che — cùng chữ cái = cùng giá trị.": "Values masked — same letter = same value.",
+  "Dòng không đọc được: {list}": "Unreadable lines: {list}",
+  "Chỉ hiện key khác / thiếu": "Only keys that differ / are missing",
+  "Tải bảng so sánh (Markdown, giá trị che trừ khi đang hiện)": "Download the comparison (Markdown, values masked unless shown)",
+  "Chép link chia sẻ — giá trị thay bằng nhãn, không lộ": "Copy a share link — values replaced by labels, never exposed",
+  "Hiện / che giá trị trên pane này (không lưu, không vào link)": "Show / mask values on this pane (not saved, never in a link)",
+  "CSV giữ tiêu đề:": "CSV keeping the header:",
+  "dòng dữ liệu / phần (mỗi phần có dòng tiêu đề, không cắt trong ô có xuống dòng)": "data rows / part (every part gets the header row, never cut inside a cell with a line break)",
+  "Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này.": "Open one more table tab (CSV / TSV / JSON array / xlsx) to compare with this one.",
+  "Hai bảng không có cột nào trùng tên — chọn cột khoá.": "The two tables share no column name — pick the key columns.",
+  "Không có cột khoá “{cols}” ở cả 2 bảng.": "Key column “{cols}” is not in both tables.",
+  "Khớp {same} · khác {diff} · chỉ trái {left} · chỉ phải {right}.": "Same {same} · different {diff} · left only {left} · right only {right}.",
+  "Khoá trùng: {l} khoá bên trái, {r} khoá bên phải (mỗi cặp được so riêng, như JOIN).": "Duplicate keys: {l} on the left, {r} on the right (each pair compared on its own, like a JOIN).",
+  "⇢ Match & Fill: {filled} ô được điền ({cols}).": "⇢ Match & Fill: {filled} cells filled ({cols}).",
+  "{n} dòng không khớp khoá (dòng {lines}…).": "{n} rows match no key (lines {lines}…).",
+  "Bảng phải có {n} dòng trùng khoá — lấy dòng đầu (như VLOOKUP).": "The right table has {n} rows with a repeated key — the first one is used (like VLOOKUP).",
+  "Sheet xlsx là nhị phân — không đi theo link được; “Mở sheet thành CSV” rồi so 2 tab CSV.": "An xlsx sheet is binary — it cannot travel in a link; “Open sheet as CSV”, then compare 2 CSV tabs.",
+  "🔗 Đã chép link so sánh bảng ({n} ký tự) — mở link là nạp 2 bảng và so lại.": "🔗 Table compare link copied ({n} characters) — opening it loads both tables and compares again.",
+  "khớp": "same",
+  "khác nhau": "different",
+  "chỉ trái": "left only",
+  "chỉ phải": "right only",
+  "Match & Fill: {n} dòng, {filled} ô được điền, {miss} dòng không khớp.": "Match & Fill: {n} rows, {filled} cells filled, {miss} rows without a match.",
+  "Match & Fill lỗi: {msg}": "Match & Fill failed: {msg}",
+  "Tất cả {n}": "All {n}",
+  "Khác {n}": "Different {n}",
+  "Khớp {n}": "Same {n}",
+  "Chỉ trái {n}": "Left only {n}",
+  "Chỉ phải {n}": "Right only {n}",
+  "Khoá trùng {l} / {r}": "Duplicate keys {l} / {r}",
+  "trùng khoá": "duplicate key",
+  "dòng trái {l} · dòng phải {r}": "left line {l} · right line {r}",
+  "trái: {a}\nphải: {b}": "left: {a}\nright: {b}",
+  "Trái: {l} · Phải: {r}": "Left: {l} · Right: {r}",
+  "hiện {n} dòng đầu — ⬇ CSV để lấy đủ": "showing the first {n} rows — ⬇ CSV for all",
+  "chạy trong Worker": "ran in a Worker",
+  "Khoá trùng: {list}": "Duplicate keys: {list}",
+  "So sánh bảng": "Table compare",
+  "Hai bảng không có cột nào trùng tên.": "The two tables share no column name.",
+  "Không còn cột chung nào ngoài khoá.": "No shared column besides the keys.",
+  "Bảng phải không có cột nào ngoài khoá.": "The right table has no column besides the keys.",
+  "Cột so sánh ({n}/{all})": "Compared columns ({n}/{all})",
+  "Match & Fill: cột lấy từ bảng phải ({n})": "Match & Fill: columns taken from the right table ({n})",
+  "cột bảng trái chưa có": "the ones the left table lacks",
+  "Chọn cột khoá (có ở cả 2 bảng) rồi bấm ▶ So sánh.": "Pick the key columns (in both tables), then ▶ Compare.",
+  "Bảng phải": "Right table",
+  "Khoá:": "Key:",
+  "Bỏ qua hoa / thường": "Ignore case",
+  "Sai số số học": "Numeric tolerance",
+  "▶ So sánh": "▶ Compare",
+  "So 2 bảng theo khoá với các tuỳ chọn đang chọn": "Compare the 2 tables by key with the current options",
+  "Tải các dòng của bộ lọc đang chọn (đủ, không giới hạn 1000)": "Download the rows of the current filter (all of them, not just 1000)",
+  "Mở các dòng của bộ lọc đang chọn thành tab CSV": "Open the rows of the current filter as a CSV tab",
+  "Điền cột từ bảng phải sang bảng trái theo khoá (như VLOOKUP, lấy dòng khớp đầu tiên) → tab CSV mới": "Fill columns from the right table into the left one by key (like VLOOKUP, first match) → new CSV tab",
+  "Chép link chia sẻ: 2 bảng + tuỳ chọn so sánh": "Copy a share link: both tables + compare options",
+  "cột làm dòng": "row column",
+  "cột": "column",
+  "cột giá trị": "value column",
+  "cột id": "id column",
+  "Không đọc được bảng: {msg}": "Cannot read the table: {msg}",
+  "Phép bảng": "Table ops",
+  "Phép": "Operation",
+  "Chuyển vị (dòng ⇄ cột)": "Transpose (rows ⇄ columns)",
+  "Pivot (dòng × cột → giá trị)": "Pivot (rows × columns → values)",
+  "Unpivot (cột → key / value)": "Unpivot (columns → key / value)",
+  "Bỏ dòng trùng theo cột": "Drop duplicate rows by columns",
+  "Cột làm dòng": "Row column",
+  "Cột làm cột": "Column column",
+  "Cột giá trị": "Value column",
+  "Tổng (sum)": "Sum",
+  "Đếm (count)": "Count",
+  "Trung bình (avg)": "Average (avg)",
+  "Nhỏ nhất (min)": "Min",
+  "Lớn nhất (max)": "Max",
+  "Cột id (giữ nguyên)": "Id columns (kept)",
+  "Tên cột key": "Key column name",
+  "Tên cột value": "Value column name",
+  "Theo cột (trống = cả dòng)": "By columns (none = whole row)",
+  "Giữ": "Keep",
+  "Dòng đầu": "First row",
+  "Dòng cuối": "Last row",
+  "Chưa chọn hoặc không có {what} “{name}”.": "No {what} picked, or “{name}” does not exist.",
+  "{rows} dòng × {cols} cột.": "{rows} rows × {cols} columns.",
+  "Bỏ qua {n} ô không phải số.": "Skipped {n} non-numeric cells.",
+  "Bỏ {n} dòng trùng.": "Dropped {n} duplicate rows.",
+  "Tự chọn (JSON array → JSONL, còn lại format từng dòng)": "Auto (JSON array → JSONL, else format each line)",
+  "Format từng dòng (gọn, vẫn là JSONL)": "Format each line (compact, still JSONL)",
+  "Đẹp từng bản ghi (để đọc)": "Pretty per record (for reading)",
+  "→ bảng CSV": "→ CSV table",
+  "JSON phải là 1 mảng.": "JSON must be an array.",
+  "{n} bản ghi.": "{n} records.",
+  "JSONL: {n} dòng lỗi — dòng {line}, cột {col}: {msg}": "JSONL: {n} broken lines — line {line}, column {col}: {msg}",
+  "không phải object": "not an object",
+  "JSON → TOML (TOML không có null; chuỗi ngày vẫn là chuỗi).": "JSON → TOML (TOML has no null; date strings stay strings).",
+  "TOML → JSON (ngày giờ thành chuỗi).": "TOML → JSON (dates and times become strings).",
+  "TOML không có null — đổi / bỏ “{path}” trước.": "TOML has no null — change / remove “{path}” first.",
+  "TOML cần 1 object ở gốc (không phải mảng / giá trị đơn).": "TOML needs an object at the top (not an array / a single value).",
+  "{what} lỗi (dòng {line}, cột {col}): {msg}": "{what} error (line {line}, column {col}): {msg}",
+  "Dấu nháy \" không cân (ô mở nháy tới cuối file) — số dòng mỗi phần có thể sai, kiểm lại file gốc.": "Unbalanced \" quote (a cell stays quoted to the end of the file) — rows per part may be wrong, check the source file.",
+  "Không xoá được phần ghi dở: {list} — xoá tay trước khi gộp.": "Could not remove the half-written parts: {list} — delete them by hand before joining.",
+  "Dòng có khoá rỗng (không khớp, như NULL trong SQL): {l} bên trái, {r} bên phải — đã tính vào chỉ trái / chỉ phải.": "Rows with an empty key (never match, like NULL in SQL): {l} left, {r} right — counted as left only / right only.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15c: table compare pane (options, column pickers, filter chips, changed cells) + .env matrix pane. */\n  .pv-tc { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .tc-opts { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:flex-end; padding:6px 12px 0; flex:none; }\n  .tc-opts .sql-f { min-width:min(220px, 100%); }\n  .tc-right, .tc-tol { min-width:0; max-width:100%; box-sizing:border-box; }\n  .tc-tol { width:7em; }\n  .tc-row, .pv-env > .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; flex:1 1 100%; min-width:0; }\n  .pv-env > .tc-cols, .pv-env > .chk { padding:6px 12px 0; flex:none; }\n  .tc-lab { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; min-width:0; }\n  .tc-cols .chk { overflow-wrap:anywhere; }\n  .tc-more { padding:4px 12px 0; flex:none; font-size:calc(13px * var(--ui-k, 1)); }\n  .tc-more > summary { cursor:pointer; color:var(--muted); }\n  .tc-more > .tc-cols { padding:4px 0 0 14px; max-height:22vh; overflow:auto; }\n  .tc-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 12px 4px; flex:none; }\n  .tc-chip { border-radius:999px; padding:2px 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }\n  .tc-chip.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }\n  .tc-chip.tc-diff { border-left:4px solid var(--warn); }\n  .tc-chip.tc-left, .tc-chip.tc-right { border-left:4px solid var(--bad); }\n  .tc-chip.tc-same { border-left:4px solid var(--good); }\n  .tc-tab .tc-key { font-weight:600; }\n  .tc-tab tr.tc-diff td.tc-st { color:var(--warn); }\n  .tc-tab tr.tc-left td, .tc-tab tr.tc-right td { background:color-mix(in srgb, var(--bad) 8%, transparent); }\n  .tc-tab td.tc-chg { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .tc-tab td.tc-chg del { color:var(--bad); text-decoration:line-through; margin-right:6px; }\n  .tc-tab td.tc-chg ins { color:var(--good); text-decoration:none; font-weight:600; }\n  .tc-tab td.tc-st { color:var(--muted); white-space:nowrap; }\n  @media (max-width:640px) {\n    .tc-opts .sql-f { flex:1 1 100%; }\n    .tc-chip { padding:6px 12px; }\n    .tc-right, .tc-tol { font-size:calc(16px * var(--ui-k, 1)); }\n  }" }));
+// Compare 2 tables by key, pure (node test; also runs in the compare worker as "(" + tableCompareFactory + ")()"): pairs like SQL INNER JOIN on the key columns, the rest like LEFT / RIGHT JOIN; cells with trim / ignore case / numeric tolerance; Match & Fill = VLOOKUP (first match).
+function tableCompareFactory() {
+  const SEP = String.fromCharCode(1), SHOW = ["all", "diff", "same", "left", "right", "dup"], KIND = ["same", "diff", "left", "right"];
+  const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+  const names = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(s => s.slice(0, 200)))].slice(0, 50) : [];
+
+  // Options from the pane / a link: known keys, right types, bounded values only.
+  function clean(o) {
+    const tol = Number(o?.tol);
+    return { right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", keys: names(o?.keys), cols: names(o?.cols), fill: names(o?.fill),
+      trim: o?.trim !== false, ci: o?.ci === true, tol: Number.isFinite(tol) && tol >= 0 ? Math.min(tol, 1e12) : 0, show: SHOW.includes(o?.show) ? o.show : "all" };
+  }
+
+  // Column by name: exact, else ignoring case (orders.Order_ID vs payments.order_id).
+  function idx(cols, name) {
+    const i = cols.indexOf(name);
+    if (i >= 0) return i;
+    const low = String(name).toLowerCase();
+    return cols.findIndex(c => String(c).toLowerCase() === low);
+  }
+  const norm = (v, o) => { let s = v == null ? "" : String(v); if (o.trim) s = s.trim(); return o.ci ? s.toLowerCase() : s; };
+  // An empty key part never matches (SQL: NULL = NULL is not true).
+  function keyOf(row, at, o) {
+    let k = "";
+    for (let j = 0; j < at.length; j++) { const p = norm(row[at[j]], o); if (p === "") return null; k += (j ? SEP : "") + p; }
+    return k;
+  }
+  const LEAD0 = /^[-+]?0\d/;
+  function same(a, b, o) {
+    const x = norm(a, o), y = norm(b, o);
+    if (x === y) return true;
+    // 00501 vs 501 are different codes (a leading zero is not a number), 42.10 vs 42.1 are the same number.
+    if (x === "" || y === "" || !NUMBER.test(x) || !NUMBER.test(y) || LEAD0.test(x) || LEAD0.test(y)) return false;
+    const p = +x, q = +y;
+    return Math.abs(p - q) <= o.tol + 1e-9 * Math.max(1, Math.abs(p), Math.abs(q));
+  }
+
+  function keyCols(L, R, o) {
+    const kl = o.keys.map(k => idx(L.cols, k)), kr = o.keys.map(k => idx(R.cols, k));
+    const missing = o.keys.filter((k, i) => kl[i] < 0 || kr[i] < 0);
+    if (!o.keys.length || missing.length) throw Object.assign(new Error(o.keys.length ? "missing key column: " + missing.join(", ") : "no key column"), { code: o.keys.length ? "missing" : "nokey", missing });
+    return { kl, kr };
+  }
+  // Columns compared: the picked ones, else every column in both tables that is not a key.
+  function cmpCols(L, R, o) {
+    const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
+    return (o.cols.length ? o.cols : L.cols).filter(n => !isKey(n)).map(name => ({ name, l: idx(L.cols, name), r: idx(R.cols, name) })).filter(c => c.l >= 0 && c.r >= 0);
+  }
+
+  // → { kind: [0 same | 1 diff | 2 left | 3 right], li, ri (-1 = none), diff: { resultRow: [cmp col index] }, dupRow, stats, dups, cmp }.
+  function compare(L, R, o) {
+    const { kl, kr } = keyCols(L, R, o), cmp = cmpCols(L, R, o);
+    const byKey = new Map(), countL = new Map(), keysL = new Array(L.rows.length);
+    let nullL = 0, nullR = 0;
+    R.rows.forEach((r, i) => { const k = keyOf(r, kr, o); if (k == null) { nullR++; return; } const a = byKey.get(k); if (a) a.push(i); else byKey.set(k, [i]); });
+    L.rows.forEach((r, i) => { const k = keysL[i] = keyOf(r, kl, o); if (k == null) nullL++; else countL.set(k, (countL.get(k) || 0) + 1); });
+    const kind = [], li = [], ri = [], dupRow = [], diff = {}, hitR = new Uint8Array(R.rows.length), st = { same: 0, diff: 0, left: 0, right: 0 };
+    const dupOf = k => k != null && ((countL.get(k) || 0) > 1 || (byKey.get(k)?.length || 0) > 1);
+    const push = (t, l, r, k) => { kind.push(t); li.push(l); ri.push(r); dupRow.push(dupOf(k) ? 1 : 0); st[KIND[t]]++; };
+    L.rows.forEach((row, i) => {
+      const k = keysL[i], m = k == null ? null : byKey.get(k);
+      if (!m) { push(2, i, -1, k); return; }
+      for (const j of m) {
+        hitR[j] = 1;
+        const bad = [];
+        cmp.forEach((c, x) => { if (!same(row[c.l], R.rows[j][c.r], o)) bad.push(x); });
+        if (bad.length) diff[kind.length] = bad;
+        push(bad.length ? 1 : 0, i, j, k);
+      }
+    });
+    R.rows.forEach((row, j) => { if (!hitR[j]) push(3, -1, j, keyOf(row, kr, o)); });
+    const dups = [], show = k => k.split(SEP).join(" | ");
+    for (const [k, n] of countL) if (n > 1) dups.push({ side: "L", key: show(k), n });
+    for (const [k, a] of byKey) if (a.length > 1) dups.push({ side: "R", key: show(k), n: a.length });
+    const stats = { ...st, pairs: st.same + st.diff, rowsL: L.rows.length, rowsR: R.rows.length, nullL, nullR, dupL: dups.filter(d => d.side === "L").length, dupR: dups.filter(d => d.side === "R").length };
+    return { kind, li, ri, diff, dupRow, stats, dups: dups.slice(0, 500), cmp: cmp.map(c => c.name), cmpAt: cmp, kl, kr };
+  }
+
+  // Result rows of one filter (indexes into the result).
+  function order(res, show) {
+    if (show === "all") return res.kind.map((x, i) => i);
+    const out = [], t = KIND.indexOf(show);
+    for (let i = 0; i < res.kind.length; i++) if (show === "dup" ? res.dupRow[i] : res.kind[i] === t) out.push(i);
+    return out;
+  }
+  // One result row for the grid / CSV: kind, key values, then [left, right] per compared column.
+  function rowAt(L, R, res, i) {
+    const l = res.li[i] >= 0 ? L.rows[res.li[i]] : null, r = res.ri[i] >= 0 ? R.rows[res.ri[i]] : null;
+    const key = l ? res.kl.map(c => l[c]) : res.kr.map(c => r[c]);
+    return { kind: KIND[res.kind[i]], key, vals: res.cmpAt.map(c => [l ? l[c.l] : null, r ? r[c.r] : null]), diff: res.diff[i] || [], dup: !!res.dupRow[i], line: [l ? res.li[i] + 2 : 0, r ? res.ri[i] + 2 : 0] };
+  }
+  const STATUS = { same: "same", diff: "diff", left: "left_only", right: "right_only" };
+  function csvTable(L, R, res, o, ids) {
+    const cols = ["_status", ...o.keys, ...res.cmp.flatMap(n => [n + " (L)", n + " (R)"])];
+    return { cols, rows: ids.map(i => { const x = rowAt(L, R, res, i); return [STATUS[x.kind], ...x.key, ...x.vals.flat()]; }) };
+  }
+
+  // Match & Fill: every left row gets the fill columns of the FIRST right row with its key; a column the left table has is only filled where empty.
+  function fill(L, R, o) {
+    const { kl, kr } = keyCols(L, R, o), first = new Map();
+    let dupR = 0, filled = 0;
+    R.rows.forEach((r, i) => { const k = keyOf(r, kr, o); if (k == null) return; if (first.has(k)) dupR++; else first.set(k, i); });
+    const isKey = n => o.keys.some(k => String(k).toLowerCase() === String(n).toLowerCase());
+    const want = o.fill.length ? o.fill : R.cols.filter(n => idx(L.cols, n) < 0);
+    const fc = want.filter(n => !isKey(n)).map(n => ({ n, r: idx(R.cols, n), l: idx(L.cols, n) })).filter(f => f.r >= 0);
+    const cols = [...L.cols, ...fc.filter(f => f.l < 0).map(f => R.cols[f.r])], unmatched = [];
+    const rows = L.rows.map((row, i) => {
+      const k = keyOf(row, kl, o), hit = k == null ? undefined : first.get(k), out = row.slice();
+      if (hit === undefined) unmatched.push({ line: i + 2, key: kl.map(c => row[c]).join(" | ") });
+      for (const f of fc) {
+        const v = hit === undefined ? null : R.rows[hit][f.r];
+        if (f.l < 0) { out.push(v); if (v != null && v !== "") filled++; } else if ((out[f.l] ?? "") === "" && v != null && v !== "") { out[f.l] = v; filled++; }
+      }
+      return out;
+    });
+    return { cols, rows, filled, unmatched, dupR, added: fc.filter(f => f.l < 0).map(f => R.cols[f.r]), into: fc.filter(f => f.l >= 0).map(f => f.n) };
+  }
+
+  // Default key: the first column both tables have, preferring an id-like name.
+  function guessKeys(L, R) {
+    const both = L.cols.filter(c => idx(R.cols, c) >= 0);
+    return [both.find(c => /(^|_)(id|key|code|no)$|id$/i.test(c)) || both[0]].filter(Boolean);
+  }
+
+  return { clean, idx, keyOf, same, compare, order, rowAt, csvTable, fill, guessKeys, SHOW, KIND };
+}
+const TableCmp = tableCompareFactory();
+// Table operations, pure (node test): transpose · pivot (sum / count / avg / min / max) · unpivot (id columns → key / value) · drop duplicate rows by columns (keep first / last); tables are { cols, rows } of SqlTabsPure.readTable.
+const TableOps = (() => {
+  const OPS = ["transpose", "pivot", "unpivot", "dedupe"], AGG = ["sum", "count", "avg", "min", "max"];
+  const str = (v, max = 200) => typeof v === "string" ? v.slice(0, max) : "";
+  const list = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === "string" && x).map(s => s.slice(0, 200)))].slice(0, 50) : [];
+  const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+
+  function clean(o) {
+    return { op: OPS.includes(o?.op) ? o.op : "transpose", row: str(o?.row), col: str(o?.col), val: str(o?.val), agg: AGG.includes(o?.agg) ? o.agg : "sum",
+      ids: list(o?.ids), keyName: str(o?.keyName, 100) || "key", valName: str(o?.valName, 100) || "value", by: list(o?.by), keep: o?.keep === "last" ? "last" : "first", trim: o?.trim !== false, ci: o?.ci === true };
+  }
+  const at = (t, name) => TableCmp.idx(t.cols, name);
+  const need = (t, name, what) => { const i = name ? at(t, name) : -1; if (i < 0) throw Object.assign(new Error(what + ": " + (name || "?")), { code: "col", what, name }); return i; };
+  const text = v => v == null ? "" : String(v);
+
+  // Matrix transpose of header + rows: the first column becomes the new header.
+  function transpose(t) {
+    const m = [t.cols, ...t.rows], w = m.reduce((n, r) => Math.max(n, r.length), 0), out = [];
+    for (let c = 0; c < w; c++) out.push(m.map(r => r[c] ?? null));
+    const [head = [], ...rows] = out;
+    return { cols: head.map((h, i) => text(h) || "col" + (i + 1)), rows };
+  }
+
+  // One row per distinct `row` value, one column per distinct `col` value (order first seen); cells = agg of `val` (count: rows with a value).
+  function pivot(t, o) {
+    const r = need(t, o.row, "row"), c = need(t, o.col, "column"), v = o.agg === "count" && !o.val ? -1 : need(t, o.val, "value");
+    const rowKeys = new Map(), colKeys = new Map(), cells = new Map();
+    let skipped = 0;
+    for (const row of t.rows) {
+      const rk = text(row[r]), ck = text(row[c]);
+      if (!rowKeys.has(rk)) rowKeys.set(rk, rowKeys.size);
+      if (!colKeys.has(ck)) colKeys.set(ck, colKeys.size);
+      const x = v < 0 ? 1 : row[v];
+      if (x == null || x === "") continue;
+      const n = typeof x === "number" ? x : NUMBER.test(String(x).trim()) ? +String(x).trim() : NaN;
+      if (o.agg !== "count" && Number.isNaN(n)) { skipped++; continue; }
+      const k = rowKeys.get(rk) + "," + colKeys.get(ck), a = cells.get(k) || { sum: 0, count: 0, min: Infinity, max: -Infinity };
+      if (o.agg !== "count") { a.sum += n; a.min = Math.min(a.min, n); a.max = Math.max(a.max, n); }
+      a.count++;
+      cells.set(k, a);
+    }
+    const round = x => Math.round(x * 1e10) / 1e10;
+    const value = a => !a ? null : o.agg === "count" ? a.count : o.agg === "avg" ? round(a.sum / a.count) : o.agg === "sum" ? round(a.sum) : a[o.agg];
+    const cols = [t.cols[r], ...[...colKeys.keys()].map(k => k || "(empty)")];
+    const rows = [...rowKeys.keys()].map((rk, i) => [rk, ...[...colKeys.keys()].map((ck, j) => value(cells.get(i + "," + j)))]);
+    return { cols, rows, skipped };
+  }
+
+  // Id columns stay, every other column becomes a (key, value) row.
+  function unpivot(t, o) {
+    const ids = o.ids.map(n => need(t, n, "id")), rest = t.cols.map((n, i) => i).filter(i => !ids.includes(i));
+    const cols = [...ids.map(i => t.cols[i]), o.keyName, o.valName], rows = [];
+    for (const row of t.rows) for (const i of rest) rows.push([...ids.map(j => row[j] ?? null), t.cols[i], row[i] ?? null]);
+    return { cols, rows };
+  }
+
+  // Rows with the same values in `by` (all columns when empty) → one row: the first or the last one, original order kept.
+  function dedupe(t, o) {
+    const by = o.by.length ? o.by.map(n => need(t, n, "column")) : t.cols.map((n, i) => i), seen = new Map(), sep = String.fromCharCode(1);
+    const key = row => by.map(i => { let s = text(row[i]); if (o.trim) s = s.trim(); return o.ci ? s.toLowerCase() : s; }).join(sep);
+    t.rows.forEach((row, i) => { const k = key(row); if (o.keep === "last" || !seen.has(k)) seen.set(k, i); });
+    const keep = new Set(seen.values());
+    return { cols: t.cols, rows: t.rows.filter((r, i) => keep.has(i)), dropped: t.rows.length - keep.size };
+  }
+
+  const run = (t, o) => o.op === "pivot" ? pivot(t, o) : o.op === "unpivot" ? unpivot(t, o) : o.op === "dedupe" ? dedupe(t, o) : transpose(t);
+
+  // CSV (sep ",") or TSV (sep tab) text of a table; a cell is quoted only when it must be.
+  function toText(cols, rows, sep = ",") {
+    const cell = v => { const s = v == null ? "" : String(v); return s.includes(sep) || /["\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return [cols, ...rows].map(r => r.map(cell).join(sep)).join("\n") + "\n";
+  }
+
+  return { OPS, AGG, clean, transpose, pivot, unpivot, dedupe, run, toText };
+})();
+// JSONL / NDJSON (detect, normalise per line, errors by line, ⇄ JSON array, → table), TOML ⇄ JSON (lib = smol-toml) and the .env key × file matrix (values masked unless asked), pure (node test). Errors carry { code, line, col }.
+const JsonlTomlEnv = (() => {
+  const MODES = ["auto", "lines", "pretty", "array", "csv", "from-array"];
+  const err = (code, msg, at = {}) => Object.assign(new Error(msg), { code, line: at.line || 0, col: at.col || 0 });
+  // Offset of the first JSON syntax error: V8 says "Unexpected token '}', …" with no position for some errors.
+  function badAt(s) {
+    let i = 0;
+    const ws = () => { while (i < s.length && " \t\n\r".includes(s[i])) i++; }, fail = () => { throw i; };
+    function str() { i++; while (i < s.length && s[i] !== '"') { if (s.charCodeAt(i) < 32) fail(); i += s[i] === "\\" ? 2 : 1; } if (i >= s.length) fail(); i++; }
+    function val() {
+      ws();
+      const c = s[i];
+      if (c === "{" || c === "[") {
+        const end = c === "{" ? "}" : "]";
+        i++; ws();
+        if (s[i] === end) { i++; return; }
+        for (;;) {
+          if (c === "{") { ws(); if (s[i] !== '"') fail(); str(); ws(); if (s[i] !== ":") fail(); i++; }
+          val(); ws();
+          if (s[i] === ",") { i++; continue; }
+          if (s[i] === end) { i++; return; }
+          fail();
+        }
+      }
+      if (c === '"') return str();
+      const m = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null)/.exec(s.slice(i, i + 400));
+      if (!m) fail();
+      i += m[0].length;
+    }
+    try { val(); ws(); return i < s.length ? i : -1; } catch (p) { return typeof p === "number" ? p : -1; }
+  }
+  // → 1-based { line, col } of a JSON.parse error (base = lines before this text).
+  function jsonErr(e, text, base = 0) {
+    const lc = /line (\d+) column (\d+)/.exec(e.message);
+    if (lc) return { line: base + +lc[1], col: +lc[2] };
+    const at = badAt(text), before = text.slice(0, at < 0 ? text.length : at).split("\n");
+    return { line: base + before.length, col: before[before.length - 1].length + 1 };
+  }
+
+  // ≥ 2 non-empty lines starting with { / [, and of the first 5 all but one a JSON object / array of its own (a cut sample may end mid-line).
+  function isJsonl(text) {
+    const ls = String(text).slice(0, 65536).split("\n").map(s => s.trim()).filter(Boolean);
+    if (ls.length < 2 || !/^[{[]/.test(ls[0]) || !/^[{[]/.test(ls[1])) return false;
+    const head = ls.slice(0, Math.min(5, ls.length - (text.length > 65536 ? 1 : 0)));
+    const ok = head.filter(s => { try { const v = JSON.parse(s); return v && typeof v === "object"; } catch { return false; } }).length;
+    return ok >= 2 && ok >= head.length - 1;
+  }
+
+  function parseLines(text) {
+    const out = [];
+    text.split("\n").forEach((raw, i) => {
+      const s = raw.replace(/\r$/, "");
+      if (!s.trim()) return;
+      try { out.push({ line: i + 1, raw: s, value: JSON.parse(s) }); } catch (e) { const at = jsonErr(e, s); out.push({ line: i + 1, raw: s, col: at.col, error: e.message }); }
+    });
+    return out;
+  }
+
+  const cleanJsonl = o => ({ mode: MODES.includes(o?.mode) ? o.mode : "auto" });
+  function mode(text, o) {
+    if (o.mode !== "auto") return o.mode;
+    if (/^\s*\[/.test(text)) { try { if (Array.isArray(JSON.parse(text))) return "from-array"; } catch { /* JSONL whose first record is an array */ } }
+    return "lines";
+  }
+
+  // → { text, mode, n (records), errors: [{ line, col, msg }] }; bad lines stay as they are in "lines" / "pretty", are left out of "array" / "csv".
+  function jsonl(text, o, readTable, toCsv) {
+    const m = mode(text, o);
+    if (m === "from-array") {
+      let v;
+      try { v = JSON.parse(text); } catch (e) { throw err("json", e.message, jsonErr(e, text)); }
+      if (!Array.isArray(v)) throw err("array", "JSON must be an array");
+      return { text: v.map(x => JSON.stringify(x)).join("\n") + (v.length ? "\n" : ""), mode: m, n: v.length, errors: [] };
+    }
+    const ls = parseLines(text), good = ls.filter(l => !l.error), errors = ls.filter(l => l.error).map(l => ({ line: l.line, col: l.col, msg: l.error }));
+    if (m === "array") return { text: JSON.stringify(good.map(l => l.value), null, 2) + "\n", mode: m, n: good.length, errors };
+    if (m === "csv") {
+      const objs = good.filter(l => l.value && typeof l.value === "object" && !Array.isArray(l.value));
+      good.filter(l => !objs.includes(l)).forEach(l => errors.push({ line: l.line, col: 1, msg: "not an object" }));
+      errors.sort((a, b) => a.line - b.line);
+      const t = readTable(JSON.stringify(objs.map(l => l.value)), "JSON");
+      return { text: toCsv(t.cols, t.rows), mode: m, n: objs.length, errors };
+    }
+    const one = l => l.error ? l.raw : m === "pretty" ? JSON.stringify(l.value, null, 2) : JSON.stringify(l.value);
+    return { text: ls.map(one).join(m === "pretty" ? "\n\n" : "\n") + (ls.length ? "\n" : ""), mode: m, n: good.length, errors };
+  }
+
+  // TOML → JSON (dates as their TOML text) / JSON object → TOML (TOML has no null: the first null path is an error).
+  function tomlToJson(text, lib) {
+    try { return JSON.stringify(lib.parse(text), null, 2) + "\n"; } catch (e) { throw err("toml", String(e.message).split("\n")[0], { line: e.line, col: e.column }); }
+  }
+  function nullPath(v, path) {
+    if (v === null) return path || "(root)";
+    if (typeof v !== "object") return "";
+    for (const [k, x] of Object.entries(v)) { const p = nullPath(x, Array.isArray(v) ? path + "[" + k + "]" : path ? path + "." + k : k); if (p) return p; }
+    return "";
+  }
+  function jsonToToml(text, lib) {
+    let v;
+    try { v = JSON.parse(text); } catch (e) { throw err("json", e.message, jsonErr(e, text)); }
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw err("object", "TOML needs an object at the top");
+    const p = nullPath(v, "");
+    if (p) throw err("null", p);
+    try { return lib.stringify(v).replace(/\n?$/, "\n"); } catch (e) { throw err("toml", String(e.message).split("\n")[0]); }
+  }
+
+  // KEY=VALUE (also export KEY=, KEY: v), # / ; comments, [sections] skipped; '…' literal, "…" with \n \t \" \\, " #" comment after an unquoted value. The last of a repeated key wins (dotenv).
+  function parseEnv(text) {
+    const vars = new Map(), dup = [], bad = [];
+    String(text).split("\n").forEach((raw, i) => {
+      const t = raw.replace(/\r$/, "").trim();
+      if (!t || t[0] === "#" || t[0] === ";" || /^\[.*\]$/.test(t)) return;
+      const m = /^(?:export\s+)?([A-Za-z_][\w.-]*)\s*[=:]\s?(.*)$/.exec(t);
+      if (!m) { bad.push(i + 1); return; }
+      let v = m[2].trim(), q;
+      if (v[0] === '"' && (q = /^"((?:[^"\\]|\\.)*)"/.exec(v))) v = q[1].replace(/\\(.)/g, (x, c) => c === "n" ? "\n" : c === "t" ? "\t" : c === "r" ? "\r" : c);
+      else if (v[0] === "'" && (q = /^'([^']*)'/.exec(v))) v = q[1];
+      else v = v.replace(/\s+#.*$/, "");
+      if (vars.has(m[1])) dup.push({ key: m[1], line: i + 1 });
+      vars.set(m[1], { value: v, line: i + 1 });
+    });
+    return { vars, dup, bad };
+  }
+
+  // files: [{ name, text }] → keys in first-seen order, each cell { value, line } | null, group = index of the distinct value in that row (same group = same value).
+  function envMatrix(files) {
+    const parsed = files.map(f => parseEnv(f.text)), order = [], seen = new Set(), st = { same: 0, diff: 0, missing: 0 };
+    parsed.forEach(p => { for (const k of p.vars.keys()) if (!seen.has(k)) { seen.add(k); order.push(k); } });
+    const keys = order.map(key => {
+      const cells = parsed.map(p => p.vars.get(key) || null), vals = [];
+      const group = cells.map(c => { if (!c) return -1; let g = vals.indexOf(c.value); if (g < 0) { g = vals.length; vals.push(c.value); } return g; });
+      const status = cells.some(c => !c) ? "missing" : vals.length > 1 ? "diff" : "same";
+      st[status]++;
+      return { key, cells, group, distinct: vals.length, status };
+    });
+    return { files: files.map(f => f.name), keys, stats: st, dup: parsed.flatMap((p, i) => p.dup.map(d => ({ file: files[i].name, ...d }))), bad: parsed.flatMap((p, i) => p.bad.map(line => ({ file: files[i].name, line }))) };
+  }
+
+  const letter = g => g < 26 ? String.fromCharCode(65 + g) : "#" + (g + 1);
+  const mdCell = s => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r?\n/g, "\\n");
+  // Markdown table; masked: "••••" (+ a letter when the row has 2+ distinct values), never the value. L = { key, status, absent (cell), empty, same, diff, missing (status) }.
+  function envMarkdown(m, reveal, L, only = "all") {
+    const rows = m.keys.filter(k => only === "all" || k.status !== "same");
+    const cell = (k, i) => { const c = k.cells[i]; if (!c) return L.absent; if (reveal) return c.value === "" ? L.empty : "`" + mdCell(c.value).replace(/`/g, "'") + "`"; return c.value === "" ? L.empty : "••••" + (k.distinct > 1 ? " " + letter(k.group[i]) : ""); };
+    const head = "| " + [L.key, ...m.files.map(mdCell), L.status].join(" | ") + " |\n|" + " --- |".repeat(m.files.length + 2) + "\n";
+    return head + rows.map(k => "| " + [mdCell(k.key), ...m.files.map((f, i) => cell(k, i)), L[k.status]].join(" | ") + " |").join("\n") + (rows.length ? "\n" : "");
+  }
+
+  // Same files with every value replaced by <value-N> (equal values ⇒ equal labels across files): a link keeps the comparison, never a value. Comments are dropped.
+  function maskEnvTexts(files) {
+    const ids = new Map();
+    return files.map(f => {
+      const lines = [];
+      for (const [k, c] of parseEnv(f.text).vars) {
+        if (c.value !== "" && !ids.has(c.value)) ids.set(c.value, "<value-" + (ids.size + 1) + ">");
+        lines.push(k + "=" + (c.value === "" ? "" : ids.get(c.value)));
+      }
+      return { name: f.name, text: lines.join("\n") + (lines.length ? "\n" : "") };
+    });
+  }
+  // .env, .env.local, prod.env, config.properties style tabs.
+  const isEnvName = name => /(^|[\\/])\.env(\.[\w-]+)*$|\.env$/i.test(String(name || "").replace(/\s*⇢.*$/, ""));
+
+  return { MODES, isJsonl, parseLines, cleanJsonl, mode, jsonl, tomlToJson, jsonToToml, parseEnv, envMatrix, envMarkdown, maskEnvTexts, isEnvName, letter };
+})();
+// "table-compare" op: left = the source tab, right = a CSV / TSV / JSON-array tab or an xlsx sheet picked in the pane; compare + Match & Fill in a Blob Worker when both tables have > 50k lines, else on the page (same handlers).
+// Handlers keep the parsed tables (by hash) and the last result, so a filter / export / fill does not parse again.
+function tableCompareWorkerHandlers() {
+  const P = SqlTabsPure, C = TableCmp, tb = { L: null, R: null }, hash = { L: "", R: "" }, ids = new Map();
+  let res = null, o = null;
+  function table(s, t) {
+    const h = P.hash(t.text) + "|" + t.lang;
+    if (hash[s] !== h) { hash[s] = ""; tb[s] = P.readTable(t.text, t.lang, true); hash[s] = h; res = null; }
+    return tb[s];
+  }
+  const order = show => { if (!ids.has(show)) ids.set(show, C.order(res, show)); return ids.get(show); };
+  const page = (show, from, n) => { const all = order(show); return { show, total: all.length, rows: all.slice(from, from + n).map(i => C.rowAt(tb.L, tb.R, res, i)) }; };
+  const need = () => { if (!res) throw new Error("no result"); };
+  return {
+    // d: { left, right: { text, lang }, o, n, textRows } → columns, chosen keys, stats, the first page of the filter + its CSV head (an unknown key column is { error }).
+    compare(d) {
+      const L = table("L", d.left), R = table("R", d.right);
+      o = C.clean(d.o);
+      if (!o.keys.length) o.keys = C.guessKeys(L, R);
+      const cols = { L: L.cols, R: R.cols };
+      res = null;
+      ids.clear();
+      try { res = C.compare(L, R, o); } catch (e) { if (!e.code) throw e; return { cols, keys: o.keys, error: { code: e.code, missing: e.missing || [] } }; }
+      const t = C.csvTable(L, R, res, o, order(o.show).slice(0, d.textRows));
+      return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
+    },
+    page(d) { need(); return page(d.show, d.from || 0, d.n); },
+    csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return P.toCsv(t.cols, t.rows); },
+    fill(d) {
+      const f = C.fill(table("L", d.left), table("R", d.right), C.clean(d.o));
+      return { csv: P.toCsv(f.cols, f.rows), rows: f.rows.length, filled: f.filled, unmatched: f.unmatched.slice(0, 1000), unmatchedN: f.unmatched.length, dupR: f.dupR, added: f.added, into: f.into };
+    },
+  };
+}
+
+const TableCmpOp = (() => {
+  const OP = "table-compare", SHOW = 1000, BIG = 50000, TIMEOUT = 120000;
+  let worker = null, local = null, cur = null;
+  const big = () => worker ??= BlobWorker.create({ libs: [], code: () => "const SqlTabsPure = (" + sqlTabsPureFactory + ")();\nconst TableCmp = (" + tableCompareFactory + ")();\nconst HANDLERS = (" + tableCompareWorkerHandlers + ")();" });
+  const small = () => local ??= { h: tableCompareWorkerHandlers(), call: async (type, d) => local.h[type](d) };
+  const opts = srcId => PowerUi.opts(srcId, OP, TableCmp.clean, () => TableCmp.clean({}));
+  const isXlsx = d => !!d?.hex && FileOpen.binKind(d.name) === "xlsx";
+  const lines = s => { let n = 0; for (let i = s.indexOf("\n"); i >= 0; i = s.indexOf("\n", i + 1)) n++; return n; };
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+
+  // Tables to compare with: open CSV / TSV / JSON-array tabs and xlsx tabs, the source left out.
+  function candidates(src) {
+    const out = SqlOp.dataTabs(src).filter(d => d !== src);
+    for (const g of Views.groups.slice(0, Views.count)) for (const id of g.tabs) { const d = Docs.get(id); if (isXlsx(d) && d !== src && !out.includes(d)) out.push(d); }
+    return out;
+  }
+  async function sideOf(doc) {
+    if (!isXlsx(doc)) return { text: Docs.text(doc), lang: Docs.effectiveLang(doc), label: doc.name };
+    const s = await OfficeOp.sheetText(doc);
+    return { text: s.text, lang: "CSV", label: doc.name + " · " + s.name };
+  }
+
+  // Both tables of a source → the engine (worker when big) and its compare result.
+  async function compare(srcId) {
+    const src = Docs.get(srcId), o = opts(srcId), list = candidates(src), right = list.find(d => d.name === o.right) || list[0];
+    if (!right) return { list, none: true };
+    o.right = right.name;
+    const L = await sideOf(src), R = await sideOf(right), eng = lines(L.text) + lines(R.text) > BIG ? big() : small();
+    const r = await eng.call("compare", { left: L, right: R, o, n: SHOW, textRows: SHOW }, { timeout: TIMEOUT });
+    cur = { srcId, eng, L, R };
+    o.keys = r.keys;
+    return { list, r, L, R, eng };
+  }
+  async function engineOf(srcId) {
+    if (!Docs.get(srcId)) throw new Error(T("Tab nguồn của kết quả này đã đóng."));
+    if (cur?.srcId !== srcId) await compare(srcId);
+    if (cur?.srcId !== srcId) throw new Error(T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này."));
+    return cur;
+  }
+  // A restarted worker lost its result ("no result"): compare once more, then retry.
+  async function call(srcId, type, d) {
+    try { return await (await engineOf(srcId)).eng.call(type, d, { timeout: TIMEOUT }); } catch (e) {
+      if (e.message !== "no result") throw e;
+      cur = null;
+      return (await engineOf(srcId)).eng.call(type, d, { timeout: TIMEOUT });
+    }
+  }
+
+  async function run(t, c) {
+    const x = await compare(c.id), o = opts(c.id), base = { kind: "tblcmp", srcId: c.id, left: Docs.get(c.id).name, tabs: x.list.map(d => d.name), o };
+    if (x.none) return { text: "", view: { ...base, none: true }, error: warn(T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này.")) };
+    PowerUi.saveOpts(c.id, OP, o);
+    const r = x.r, view = { ...base, ...r, right: x.R.label, big: x.eng === worker };
+    if (r.error) return { text: "", view, error: warn(r.error.code === "nokey" ? T("Hai bảng không có cột nào trùng tên — chọn cột khoá.") : T("Không có cột khoá “{cols}” ở cả 2 bảng.", { cols: r.error.missing.join(", ") })) };
+    const s = r.stats, n = I18n.num;
+    const notes = [T("Khớp {same} · khác {diff} · chỉ trái {left} · chỉ phải {right}.", { same: n(s.same), diff: n(s.diff), left: n(s.left), right: n(s.right) })];
+    if (s.nullL || s.nullR) notes.push(T("Dòng có khoá rỗng (không khớp, như NULL trong SQL): {l} bên trái, {r} bên phải — đã tính vào chỉ trái / chỉ phải.", { l: n(s.nullL), r: n(s.nullR) }));
+    if (s.dupL || s.dupR) notes.push(T("Khoá trùng: {l} khoá bên trái, {r} khoá bên phải (mỗi cặp được so riêng, như JOIN).", { l: n(s.dupL), r: n(s.dupR) }));
+    const ex = r.extra || {};
+    if (ex.L || ex.R) notes.push(T("Dòng có nhiều ô hơn tiêu đề (ô thừa bị bỏ): {l} bên trái, {r} bên phải.", { l: n(ex.L || 0), r: n(ex.R || 0) }));
+    return { text: r.csv, view, notes, tone: s.diff || s.left || s.right || s.dupL || s.dupR || ex.L || ex.R ? "warn" : "good" };
+  }
+
+  // Pane: new options ⇒ compare again; a filter only pages the kept result.
+  function set(srcId, o) {
+    PowerUi.saveOpts(srcId, OP, TableCmp.clean(o));
+    const src = Docs.get(srcId);
+    if (src) OutputLink.run(src, OP);
+  }
+  async function page(srcId, show, from = 0) {
+    const o = opts(srcId);
+    o.show = TableCmp.SHOW.includes(show) ? show : "all";
+    PowerUi.saveOpts(srcId, OP, o);
+    return call(srcId, "page", { show: o.show, from, n: SHOW });
+  }
+  const csvOf = (srcId, show) => call(srcId, "csv", { show });
+
+  async function fill(srcId, gi) {
+    const c = await engineOf(srcId), r = await c.eng.call("fill", { left: c.L, right: c.R, o: opts(srcId) }, { timeout: TIMEOUT });
+    const name = Docs.get(srcId).name.replace(/\s*⇢.*$/, "").replace(/\.[^.]*$/, "") + "-filled.csv";
+    Views.open(Docs.create({ kind: "temp", name, lang: "CSV", text: r.csv }), gi, true);
+    const miss = r.unmatched.slice(0, 5).map(u => u.line).join(", ");
+    StatusBar.msg(T("⇢ Match & Fill: {filled} ô được điền ({cols}).", { filled: I18n.num(r.filled), cols: [...r.added, ...r.into].join(", ") || "—" })
+      + (r.unmatchedN ? " " + T("{n} dòng không khớp khoá (dòng {lines}…).", { n: I18n.num(r.unmatchedN), lines: miss }) : "")
+      + (r.dupR ? " " + T("Bảng phải có {n} dòng trùng khoá — lấy dòng đầu (như VLOOKUP).", { n: I18n.num(r.dupR) }) : ""), r.unmatchedN || r.dupR ? "warn" : "good");
+    return r;
+  }
+
+  // #pako: link with both tables + options (an xlsx sheet is binary: no link).
+  async function share(srcId) {
+    const src = Docs.get(srcId), right = src && candidates(src).find(d => d.name === opts(srcId).right);
+    if (!src || !right) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    if (isXlsx(src) || isXlsx(right)) { StatusBar.msg(T("Sheet xlsx là nhị phân — không đi theo link được; “Mở sheet thành CSV” rồi so 2 tab CSV."), "warn"); return; }
+    const tab = d => ({ n: d.name, l: d.lang || "", t: Docs.text(d) });
+    await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(right)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link so sánh bảng ({n} ký tự) — mở link là nạp 2 bảng và so lại.", { n }));
+  }
+
+  return { run, set, page, csvOf, fill, share, opts, candidates };
+})();
+// Table compare pane: right table · key / compared / fill columns · trim, ignore case, tolerance · summary chips (= filter) · grid with changed cells marked (first 1000 rows) · ⬇ CSV · ⧉ tab · ⇢ Match & Fill · 🔗 link. Text nodes only.
+const PvTableCmp = {
+  create(p) {
+    const { mk, button } = PowerUi, CELL = 200, KIND = { same: "khớp", diff: "khác nhau", left: "chỉ trái", right: "chỉ phải" };
+    const v = { el: mk("div", "pv-tc"), tools: [], last: null };
+    const right = mk("select", "tc-right"), tol = mk("input", "tc-tol", null, { type: "number", min: "0", step: "any", inputMode: "decimal" });
+    const check = () => mk("input", "", null, { type: "checkbox" }), trim = check(), ci = check();
+    const keys = mk("div", "tc-cols"), cmp = mk("div", "tc-cols"), fillCols = mk("div", "tc-cols");
+    const cmpBox = mk("details", "tc-more"), fillBox = mk("details", "tc-more"), cmpHead = mk("summary"), fillHead = mk("summary");
+    cmpBox.append(cmpHead, cmp);
+    fillBox.append(fillHead, fillCols);
+    const lab = (cls, ...x) => { const l = mk("label", cls); l.append(...x); return l; };
+    const rightL = lab("sql-f"), keysL = mk("div", "tc-row"), trimL = lab("chk"), ciL = lab("chk"), tolL = lab("sql-f tc-tolf");
+    const opts = mk("div", "tc-opts");
+    opts.append(rightL, keysL, trimL, ciL, tolL);
+    const runB = button("", () => send()), csvB = button("", () => save()), tabB = button("", () => asTab()), fillB = button("", () => fill()), linkB = button("", () => v.last && TableCmpOp.share(v.last.srcId));
+    runB.className = "main";
+    const actions = mk("div", "sql-actions");
+    actions.append(runB, csvB, tabB, fillB, linkB);
+    const chips = mk("div", "tc-chips"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid tc-grid");
+    v.el.append(opts, cmpBox, fillBox, actions, chips, info, grid);
+    const picked = box => [...box.querySelectorAll("input:checked")].map(c => c.value);
+
+    // Every control re-runs the compare with what the pane shows now.
+    function read() {
+      const d = v.last, all = [...cmp.querySelectorAll("input")];
+      return { ...d.o, right: right.value, keys: picked(keys), cols: all.length && all.every(c => c.checked) ? [] : picked(cmp), fill: picked(fillCols), trim: trim.checked, ci: ci.checked, tol: +tol.value || 0 };
+    }
+    const send = () => { if (v.last) TableCmpOp.set(v.last.srcId, read()); };
+    [right, trim, ci].forEach(x => { x.onchange = send; });
+    tol.onchange = send;
+
+    function boxes(box, names, on, hint) {
+      box.replaceChildren(...names.map(n => { const c = check(); c.value = n; c.checked = on(n); c.onchange = send; return lab("chk", c, n); }));
+      if (!names.length) box.append(mk("span", "rp-none", T(hint)));
+    }
+    const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+    async function save() {
+      try { Dom.download(await TableCmpOp.csvOf(v.last.srcId, v.last.o.show), "table-compare-" + v.last.o.show + ".csv", "text/csv"); } catch (e) { StatusBar.msg(T("Không xuất được: {msg}", { msg: e.message }), "bad"); }
+    }
+    async function asTab() {
+      try { Views.open(Docs.create({ kind: "temp", name: "table-compare-" + v.last.o.show + ".csv", lang: "CSV", text: await TableCmpOp.csvOf(v.last.srcId, v.last.o.show) }), Views.other(Views.where(p.doc)), true); }
+      catch (e) { StatusBar.msg(T("Không mở được thành tab: {msg}", { msg: e.message }), "bad"); }
+    }
+    async function fill() {
+      try { const r = await TableCmpOp.fill(v.last.srcId, Views.other(Views.where(p.doc))); info.textContent = T("Match & Fill: {n} dòng, {filled} ô được điền, {miss} dòng không khớp.", { n: I18n.num(r.rows), filled: I18n.num(r.filled), miss: I18n.num(r.unmatchedN) }); }
+      catch (e) { StatusBar.msg(T("Match & Fill lỗi: {msg}", { msg: e.message }), "bad"); }
+    }
+    async function filter(show) {
+      try { const pg = await TableCmpOp.page(v.last.srcId, show); v.last.page = pg; v.last.o.show = pg.show; paintChips(); paintGrid(); } catch (e) { StatusBar.msg(e.message, "bad"); }
+    }
+
+    function paintChips() {
+      const d = v.last, s = d.stats;
+      if (!s) { chips.replaceChildren(); return; }
+      const n = I18n.num, list = [["all", T("Tất cả {n}", { n: n(s.same + s.diff + s.left + s.right) })], ["diff", T("Khác {n}", { n: n(s.diff) })], ["same", T("Khớp {n}", { n: n(s.same) })],
+        ["left", T("Chỉ trái {n}", { n: n(s.left) })], ["right", T("Chỉ phải {n}", { n: n(s.right) })], ["dup", T("Khoá trùng {l} / {r}", { l: n(s.dupL), r: n(s.dupR) })]];
+      chips.replaceChildren(...list.map(([k, text]) => { const b = button(text, () => filter(k)); b.className = "tc-chip tc-" + k + (d.o.show === k ? " on" : ""); b.setAttribute("aria-pressed", d.o.show === k); return b; }));
+    }
+
+    function paintGrid() {
+      const d = v.last, pg = d.page;
+      const head = mk("tr");
+      [T("Trạng thái"), ...d.keys, ...d.cmp].forEach((c, i) => head.append(mk("th", i && i <= d.keys.length ? "tc-key" : "", c)));
+      const tb = mk("table", "rx-tab sql-tab tc-tab");
+      tb.append(head);
+      grid.replaceChildren(tb);
+      const cut = x => { const s = x == null ? "" : String(x); return s.length > CELL ? s.slice(0, CELL) + "…" : s; };
+      PowerUi.appendSliced(tb, pg.rows, r => {
+        const tr = mk("tr", "tc-" + r.kind), st = mk("td", "tc-st", T(KIND[r.kind]) + (r.dup ? " · " + T("trùng khoá") : ""));
+        st.title = T("dòng trái {l} · dòng phải {r}", { l: r.line[0] || "—", r: r.line[1] || "—" });
+        tr.append(st, ...r.key.map(k => mk("td", "tc-key", cut(k))));
+        r.vals.forEach(([a, b], i) => {
+          if (r.diff.includes(i)) { const td = mk("td", "tc-chg"); td.append(mk("del", "", cut(a)), mk("ins", "", cut(b))); td.title = T("trái: {a}\nphải: {b}", { a: cut(a), b: cut(b) }); tr.append(td); }
+          else { const x = r.kind === "right" ? b : a; tr.append(mk("td", typeof x === "number" || SqlTabsPure.NUM.test(String(x ?? "")) ? "sql-num" : "", cut(x))); }
+        });
+        return tr;
+      }, grid);
+      const total = pg.total;
+      info.textContent = T("Trái: {l} · Phải: {r}", { l: d.left, r: d.right }) + " · " + T("{n} dòng", { n: I18n.num(total) }) + (total > pg.rows.length ? " · " + T("hiện {n} dòng đầu — ⬇ CSV để lấy đủ", { n: I18n.num(pg.rows.length) }) : "") + (d.big ? " · " + T("chạy trong Worker") : "");
+      if (d.dups?.length) info.append(mk("div", "rp-none", T("Khoá trùng: {list}", { list: d.dups.slice(0, 8).map(x => x.key + " ×" + x.n + " (" + T(x.side === "L" ? "trái" : "phải") + ")").join(", ") + (d.dups.length > 8 ? "…" : "") })));
+    }
+
+    function render() {
+      const d = v.last, o = d.o;
+      p.type.textContent = T("So sánh bảng");
+      right.replaceChildren(...d.tabs.map(n => mk("option", "", n, { value: n })));
+      right.value = o.right;
+      trim.checked = o.trim; ci.checked = o.ci; tol.value = String(o.tol || 0);
+      const L = d.cols?.L || [], R = d.cols?.R || [], both = L.filter(c => R.some(r => same(r, c)));
+      boxes(keys, both, n => (d.keys || o.keys).some(k => same(k, n)), "Hai bảng không có cột nào trùng tên.");
+      const cmpNames = both.filter(n => !(d.keys || o.keys).some(k => same(k, n)));
+      boxes(cmp, cmpNames, n => !o.cols.length || o.cols.some(k => same(k, n)), "Không còn cột chung nào ngoài khoá.");
+      boxes(fillCols, R.filter(n => !(d.keys || o.keys).some(k => same(k, n))), n => o.fill.some(k => same(k, n)), "Bảng phải không có cột nào ngoài khoá.");
+      cmpHead.textContent = T("Cột so sánh ({n}/{all})", { n: I18n.num(o.cols.length || cmpNames.length), all: I18n.num(cmpNames.length) });
+      fillHead.textContent = T("Match & Fill: cột lấy từ bảng phải ({n})", { n: o.fill.length ? I18n.num(o.fill.length) : T("cột bảng trái chưa có") });
+      [csvB, tabB].forEach(b => { b.disabled = !d.stats; });
+      fillB.disabled = d.none || !!d.error;
+      if (d.none) { chips.replaceChildren(); grid.replaceChildren(); info.textContent = T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này."); return; }
+      if (d.error || !d.page) { chips.replaceChildren(); grid.replaceChildren(); info.textContent = T("Chọn cột khoá (có ở cả 2 bảng) rồi bấm ▶ So sánh."); return; }
+      paintChips();
+      paintGrid();
+    }
+
+    v.labels = () => {
+      rightL.replaceChildren(mk("span", "", T("Bảng phải")), right);
+      keysL.replaceChildren(mk("span", "tc-lab", T("Khoá:")), keys);
+      trimL.replaceChildren(trim, T("Bỏ khoảng trắng đầu / cuối"));
+      ciL.replaceChildren(ci, T("Bỏ qua hoa / thường"));
+      tolL.replaceChildren(mk("span", "", T("Sai số số học")), tol);
+      runB.textContent = T("▶ So sánh"); runB.title = T("So 2 bảng theo khoá với các tuỳ chọn đang chọn");
+      csvB.textContent = "⬇ CSV"; csvB.title = T("Tải các dòng của bộ lọc đang chọn (đủ, không giới hạn 1000)");
+      tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở các dòng của bộ lọc đang chọn thành tab CSV");
+      fillB.textContent = T("⇢ Match & Fill"); fillB.title = T("Điền cột từ bảng phải sang bảng trái theo khoá (như VLOOKUP, lấy dòng khớp đầu tiên) → tab CSV mới");
+      linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ: 2 bảng + tuỳ chọn so sánh");
+      if (v.last) render();
+    };
+    v.show = d => {
+      v.last = d;
+      render();
+      return true;
+    };
+    return v;
+  },
+};
+// "env-compare" op: the source .env + the other open .env / key=value tabs → key × file matrix (missing / different / same). Values are masked unless 👁 in the pane (RAM only):
+// the result text, link.opts and every 🔗 link (this pane's and the app's) carry labels like <value-1>, never a value.
+const EnvCmpOp = (() => {
+  const OP = "env-compare", J = JsonlTomlEnv;
+  const clean = o => ({ skip: Array.isArray(o?.skip) ? [...new Set(o.skip.filter(x => typeof x === "string").map(s => s.slice(0, 300)))].slice(0, 50) : [], only: o?.only === "changed" ? "changed" : "all" });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const isEnv = d => !!d && !d.hex && !d.big && d.kind !== "output" && !PreviewPane.isPane(d) && (Docs.effectiveLang(d) === "Properties files" || J.isEnvName(d.name));
+  function tabs(src) {
+    const out = [src];
+    for (const g of Views.groups.slice(0, Views.count)) for (const id of g.tabs) { const d = Docs.get(id); if (isEnv(d) && !out.includes(d)) out.push(d); }
+    return out;
+  }
+  const labels = () => ({ key: T("Key"), status: T("Trạng thái"), absent: T("— thiếu"), empty: T("(rỗng)"), same: T("giống"), diff: T("khác nhau"), missing: T("thiếu") });
+  const files = (src, o, text) => tabs(src).filter(d => d === src || !o.skip.includes(d.name)).map(d => ({ name: d.name, text: d === src && text != null ? text : Docs.text(d) }));
+
+  function run(t, c) {
+    const src = Docs.get(c.id), o = opts(c.id), list = files(src, o, t), m = J.envMatrix(list), s = m.stats, n = I18n.num;
+    const notes = [T("{keys} key × {files} file: khác {diff} · thiếu {missing} · giống {same} — giá trị đang che.", { keys: n(m.keys.length), files: n(list.length), diff: n(s.diff), missing: n(s.missing), same: n(s.same) })];
+    if (list.length < 2) notes.push(T("Mở thêm tab .env khác (vd .env.production) để so."));
+    if (m.dup.length) notes.push(T("Key lặp: {list} — lấy giá trị cuối (như dotenv).", { list: m.dup.slice(0, 5).map(d => d.key + " (" + d.file + ":" + d.line + ")").join(", ") }));
+    if (m.bad.length) notes.push(T("{n} dòng không đọc được (không phải KEY=giá trị), bỏ qua: {list}", { n: n(m.bad.length), list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") + (m.bad.length > 5 ? "…" : "") }));
+    return { text: J.envMarkdown(m, false, labels(), o.only), view: { kind: "envcmp", srcId: c.id, m, all: tabs(src).map(d => d.name), o }, notes, tone: s.diff || s.missing || m.bad.length ? "warn" : "good" };
+  }
+  function set(srcId, o) {
+    PowerUi.saveOpts(srcId, OP, clean(o));
+    const src = Docs.get(srcId);
+    if (src) OutputLink.run(src, OP);
+  }
+  const markdown = (m, reveal, only) => J.envMarkdown(m, reveal, labels(), only);
+
+  // The env tabs of a payload's views get <value-N> labels (same value ⇒ same label across files).
+  function maskViews(views) {
+    // Same test as the compare (effective language, not the stored one) so every compared tab is masked.
+    const used = new Set(Docs.list().filter(d => d.link?.op === OP).flatMap(d => { const s = Docs.get(d.link.src); return s ? tabs(s) : []; }));
+    const items = views.flat().filter(x => x.doc ? used.has(x.doc) || isEnv(x.doc) : x.lang === "Properties files" || J.isEnvName(x.name));
+    J.maskEnvTexts(items.map(x => ({ name: x.name, text: x.text }))).forEach((f, i) => { items[i].text = f.text; });
+    return items.length;
+  }
+  async function share(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    const o = opts(srcId), list = J.maskEnvTexts(files(src, o));
+    await PowerUi.shareLink({ v: 1, views: [list.map(f => ({ n: f.name, l: "Properties files", t: f.text })), []], run: OP, opts: o }, n => T("🔗 Đã chép link ({n} ký tự) — giá trị đã thay bằng nhãn <value-1>, <value-2>…: link không chứa giá trị thật.", { n }));
+  }
+
+  return { run, set, opts, markdown, maskViews, share };
+})();
+
+// Pane: tabs in the matrix · 👁 show values (this pane only, never saved) · only changed keys · ⬇ Markdown · 🔗 masked link. Text nodes only.
+const PvEnvCmp = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const v = { el: mk("div", "pv-tc pv-env"), tools: [], last: null, reveal: false };
+    const tabsBox = mk("div", "tc-cols"), only = mk("input", "", null, { type: "checkbox" }), onlyL = mk("label", "chk");
+    const eyeB = button("", () => { v.reveal = !v.reveal; render(); }), mdB = button("", () => save()), linkB = button("", () => v.last && EnvCmpOp.share(v.last.srcId));
+    const actions = mk("div", "sql-actions"), grid = mk("div", "sql-grid tc-grid"), info = mk("div", "sql-info");
+    actions.append(eyeB, mdB, linkB);
+    v.el.append(tabsBox, onlyL, actions, info, grid);
+    const read = () => ({ skip: [...tabsBox.querySelectorAll("input:not(:checked)")].map(c => c.value), only: only.checked ? "changed" : "all" });
+    const send = () => { if (v.last) EnvCmpOp.set(v.last.srcId, read()); };
+    only.onchange = send;
+
+    function save() {
+      if (v.reveal && !confirm(T("Đang hiện giá trị — file Markdown sẽ chứa giá trị thật (mật khẩu, khoá API…). Vẫn tải?"))) return;
+      Dom.download(EnvCmpOp.markdown(v.last.m, v.reveal, v.last.o.only), "env-compare.md", "text/markdown");
+    }
+
+    function render() {
+      const d = v.last, m = d.m, src = Docs.get(d.srcId);
+      p.type.textContent = T(".env · {n} file", { n: I18n.num(m.files.length) });
+      tabsBox.replaceChildren(mk("span", "tc-lab", T("So các tab:")), ...d.all.map(name => {
+        const c = mk("input", "", null, { type: "checkbox", value: name, checked: !d.o.skip.includes(name) || name === src?.name, disabled: name === src?.name });
+        c.onchange = send;
+        const l = mk("label", "chk");
+        l.append(c, name);
+        return l;
+      }));
+      only.checked = d.o.only === "changed";
+      eyeB.textContent = v.reveal ? T("🙈 Che giá trị") : T("👁 Hiện giá trị");
+      eyeB.setAttribute("aria-pressed", v.reveal);
+      const tb = mk("table", "rx-tab sql-tab tc-tab"), head = mk("tr");
+      [T("Key"), ...m.files, T("Trạng thái")].forEach(h => head.append(mk("th", "", h)));
+      tb.append(head);
+      const ST = { same: "giống", diff: "khác nhau", missing: "thiếu" };
+      for (const k of m.keys) {
+        if (d.o.only === "changed" && k.status === "same") continue;
+        const tr = mk("tr", k.status === "same" ? "tc-same" : k.status === "diff" ? "tc-diff" : "tc-left");
+        tr.append(mk("td", "tc-key", k.key));
+        k.cells.forEach((c, i) => {
+          const td = mk("td", !c ? "rx-none" : k.distinct > 1 ? "tc-chg" : "");
+          td.textContent = !c ? T("— thiếu") : c.value === "" ? T("(rỗng)") : v.reveal ? c.value : "••••" + (k.distinct > 1 ? " " + JsonlTomlEnv.letter(k.group[i]) : "");
+          if (c) td.title = m.files[i] + ":" + c.line;
+          tr.append(td);
+        });
+        tr.append(mk("td", "tc-st", T(ST[k.status])));
+        tb.append(tr);
+      }
+      grid.replaceChildren(tb);
+      info.textContent = (v.reveal ? T("Đang hiện giá trị (chỉ trên pane này, không lưu).") : T("Giá trị đang che — cùng chữ cái = cùng giá trị.")) + (m.bad.length ? " " + T("Dòng không đọc được: {list}", { list: m.bad.slice(0, 5).map(b => b.file + ":" + b.line).join(", ") }) : "");
+    }
+
+    v.labels = () => {
+      onlyL.replaceChildren(only, T("Chỉ hiện key khác / thiếu"));
+      mdB.textContent = T("⬇ Markdown"); mdB.title = T("Tải bảng so sánh (Markdown, giá trị che trừ khi đang hiện)");
+      linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ — giá trị thay bằng nhãn, không lộ");
+      eyeB.title = T("Hiện / che giá trị trên pane này (không lưu, không vào link)");
+      if (v.last) render();
+    };
+    v.show = d => { if (v.last?.srcId !== d.srcId) v.reveal = false; v.last = d; render(); return true; };
+    return v;
+  },
+};
+// Phase 15c ▶ ops on the text-tool dialog (TextTools): table operations (transpose · pivot · unpivot · dedupe), JSONL / NDJSON, TOML ⇄ JSON (smol-toml, loaded on first use).
+const TomlLib = (() => {
+  // Path kept here, not in VendorPaths of the main page: only this bundle loads it.
+  VendorPaths.PATHS.smolToml ??= "vendor/smol-toml-1.9.1/smol-toml.js";
+  let lib = null;
+  async function load() {
+    if (lib) return lib;
+    await VendorPaths.load("smolToml").catch(e => { throw new Error(T("Không nạp được thư viện ({file}) — cần thư mục vendor nằm cạnh one-editor.html.", { file: e.message })); });
+    return lib = globalThis.OEWorkerLibs.smolToml();
+  }
+  return { load, get: () => lib };
+})();
+
+Object.assign(TextTools.TOOLS, (() => {
+  const n = x => I18n.num(x), S = SqlTabsPure, J = JsonlTomlEnv, WHAT = { row: "cột làm dòng", column: "cột", value: "cột giá trị", id: "cột id" };
+  function table(t, c) {
+    try { return S.readTable(t, c?.lang, true); } catch (e) { throw new Error(e.message === "JSON must be an array of objects" ? T("JSON phải là mảng các object (mỗi object 1 dòng).") : T("Không đọc được bảng: {msg}", { msg: e.message })); }
+  }
+  const pivot = o => o.op === "pivot", unpivot = o => o.op === "unpivot", dedupe = o => o.op === "dedupe";
+  return {
+    "table-ops": {
+      title: "Phép bảng", clean: TableOps.clean, columns: (t, c) => { try { return table(t, c).cols; } catch { return []; } },
+      fields: [
+        { k: "op", label: "Phép", type: "select", options: [["transpose", "Chuyển vị (dòng ⇄ cột)"], ["pivot", "Pivot (dòng × cột → giá trị)"], ["unpivot", "Unpivot (cột → key / value)"], ["dedupe", "Bỏ dòng trùng theo cột"]] },
+        { k: "row", label: "Cột làm dòng", type: "col", when: pivot }, { k: "col", label: "Cột làm cột", type: "col", when: pivot }, { k: "val", label: "Cột giá trị", type: "col", when: pivot },
+        { k: "agg", label: "Gộp", type: "select", options: [["sum", "Tổng (sum)"], ["count", "Đếm (count)"], ["avg", "Trung bình (avg)"], ["min", "Nhỏ nhất (min)"], ["max", "Lớn nhất (max)"]], when: pivot },
+        { k: "ids", label: "Cột id (giữ nguyên)", type: "cols", when: unpivot }, { k: "keyName", label: "Tên cột key", type: "text", when: unpivot }, { k: "valName", label: "Tên cột value", type: "text", when: unpivot },
+        { k: "by", label: "Theo cột (trống = cả dòng)", type: "cols", when: dedupe }, { k: "keep", label: "Giữ", type: "select", options: [["first", "Dòng đầu"], ["last", "Dòng cuối"]], when: dedupe },
+        { k: "trim", label: "Bỏ khoảng trắng đầu / cuối", type: "check", when: dedupe }, { k: "ci", label: "Bỏ qua hoa / thường", type: "check", when: dedupe },
+      ],
+      run: (t, o, c) => {
+        let r;
+        const tb = table(t, c);
+        try { r = TableOps.run(tb, o); } catch (e) { throw e.code === "col" ? new Error(T("Chưa chọn hoặc không có {what} “{name}”.", { what: T(WHAT[e.what]), name: e.name || "?" })) : e; }
+        const notes = [T("{rows} dòng × {cols} cột.", { rows: n(r.rows.length), cols: n(r.cols.length) })];
+        if (tb.extra) notes.push(T("{n} dòng có nhiều ô hơn tiêu đề — ô thừa bị bỏ.", { n: n(tb.extra) }));
+        if (r.skipped) notes.push(T("Bỏ qua {n} ô không phải số.", { n: n(r.skipped) }));
+        if (r.dropped != null) notes.push(T("Bỏ {n} dòng trùng.", { n: n(r.dropped) }));
+        return { text: TableOps.toText(r.cols, r.rows, c?.lang === "TSV" ? "\t" : ","), notes };
+      },
+    },
+    "jsonl": {
+      title: "JSONL / NDJSON", clean: J.cleanJsonl,
+      fields: [{ k: "mode", label: "Kiểu", type: "select", options: [["auto", "Tự chọn (JSON array → JSONL, còn lại format từng dòng)"], ["lines", "Format từng dòng (gọn, vẫn là JSONL)"], ["pretty", "Đẹp từng bản ghi (để đọc)"], ["array", "→ JSON array"], ["csv", "→ bảng CSV"], ["from-array", "JSON array → JSONL"]] }],
+      run: (t, o, c) => {
+        let r;
+        try { r = J.jsonl(t, o, S.readTable, S.toCsv); } catch (e) { throw Object.assign(new Error(e.code === "array" ? T("JSON phải là 1 mảng.") : T("JSON lỗi: {msg}", { msg: e.message })), { line: e.line }); }
+        if (c?.id) PowerTools.state(c.id, "jsonl").mode = r.mode;
+        const e = r.errors[0];
+        return { text: r.text, notes: [T("{n} bản ghi.", { n: n(r.n) })],
+          error: e && Object.assign(new Error(T("JSONL: {n} dòng lỗi — dòng {line}, cột {col}: {msg}", { n: n(r.errors.length), line: e.line, col: e.col, msg: e.msg === "not an object" ? T("không phải object") : e.msg })), { warn: true, line: e.line }) };
+      },
+    },
+    "toml-json": {
+      title: "TOML ⇄ JSON", clean: () => ({}), fields: [], prepare: TomlLib.load,
+      run: (t, o, c) => {
+        const toToml = c?.lang === "JSON";
+        try { return { text: toToml ? J.jsonToToml(t, TomlLib.get()) : J.tomlToJson(t, TomlLib.get()), notes: [toToml ? T("JSON → TOML (TOML không có null; chuỗi ngày vẫn là chuỗi).") : T("TOML → JSON (ngày giờ thành chuỗi).")] }; } catch (e) {
+          const msg = e.code === "null" ? T("TOML không có null — đổi / bỏ “{path}” trước.", { path: e.message }) : e.code === "object" ? T("TOML cần 1 object ở gốc (không phải mảng / giá trị đơn).")
+            : T("{what} lỗi (dòng {line}, cột {col}): {msg}", { what: e.code === "toml" ? "TOML" : "JSON", line: e.line || "?", col: e.col || "?", msg: e.message });
+          throw Object.assign(new Error(msg), { line: e.line });
+        }
+      },
+    },
+  };
+})());
+// Phase 15c demo content (labels in core/demo-samples-text-utils-15a.js). All data fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const ORDERS = `order_id,customer,amount,currency,status
+ORD-1001,Alex Carter,120.00,USD,paid
+ORD-1002,Blair Novak,75.50,USD,paid
+ORD-1003,Casey Lin,310.00,EUR,open
+ORD-1003,Casey Lin,310.00,EUR,open
+ORD-1004,Drew Patel,42.10,USD,paid
+ORD-1005,Emery Stone,99.50,USD,void
+ORD-1006,Finley Hart,18.00,GBP,paid
+ORD-1007,Gray Moreno,250.00,USD,paid
+ORD-1008,Harper Quinn,64.25,EUR,open
+ORD-1009,Indigo Shaw,12.00,USD,paid
+`;
+  const PAYMENTS = `order_id,amount,currency,status,paid_at,channel
+ORD-1001,120,USD,PAID,2026-11-20 09:15,web
+ORD-1002,75.5,USD,paid,2026-11-20 09:40,app
+ORD-1003,310.00,EUR,open,,web
+ORD-1004,42.1,USD,paid,2026-11-21 10:02,web
+ORD-1004,42.1,USD,paid,2026-11-21 10:03,web
+ORD-1005,95.50,USD,void,2026-11-21 11:30,shop
+ORD-1006,18.00,USD,paid,2026-11-22 08:05,app
+ORD-1007,250.004,USD,paid,2026-11-22 14:45,web
+ORD-1008,64.25,EUR,refunded,2026-11-23 16:20,app
+ORD-1012,500.00,USD,paid,2026-11-24 09:00,web
+`;
+  const TRADES = "desk,symbol,side,qty,price\n" + [["EQ", "ACME", "BUY", 100, 20.5], ["EQ", "BOLT", "SELL", 50, 31.2], ["FI", "ACME", "BUY", 70, 20.6], ["EQ", "ACME", "SELL", 25, 20.7], ["FX", "CRUX", "BUY", 300, 4.1],
+    ["FI", "BOLT", "BUY", 40, 31.0], ["EQ", "CRUX", "BUY", 120, 4.05], ["FX", "ACME", "SELL", 15, 20.9], ["FI", "CRUX", "SELL", 60, 4.2], ["EQ", "BOLT", "BUY", 80, 31.4], ["FX", "BOLT", "BUY", 35, 31.1], ["FI", "ACME", "SELL", 20, 20.4]]
+    .map(r => r.join(",")).join("\n") + "\n";
+  const EVENTS = `{"ts":"2026-11-20T09:15:02Z","type":"order.new","id":"ORD-1001","qty":100}
+{"ts":"2026-11-20T09:15:03Z", "type":"order.fill",  "id":"ORD-1001", "qty":40, "price":20.5}
+{"ts":"2026-11-20T09:15:04Z","type":"order.fill","id":"ORD-1001","qty":60,"price":20.55}
+{"ts":"2026-11-20T09:15:05Z","type":"order.new","id":"ORD-1002","qty":,"note":"broken line"}
+{"ts":"2026-11-20T09:15:06Z","type":"order.cancel","id":"ORD-1002","reason":"user"}
+{"ts":"2026-11-20T09:15:07Z","type":"heartbeat","tags":["gw-1","az-a"]}
+`;
+  const TOML = `# Gateway settings (fake)
+title = "Demo order gateway"
+owner = { name = "Ops Team", email = "ops@demo-broker.example" }
+
+[server]
+host = "0.0.0.0"
+port = 9443
+tls = true
+started = 2026-11-20T09:15:02Z
+
+[limits]
+orders_per_second = 200
+burst = 50
+symbols = ["ACME", "BOLT", "CRUX"]
+
+[[routes]]
+path = "/orders"
+methods = ["GET", "POST"]
+
+[[routes]]
+path = "/health"
+methods = ["GET"]
+`;
+  const ENV_DEV = "# local development (fake values)\nAPP_ENV=development\nDB_HOST=localhost\nDB_USER=app\nDB_PASSWORD=dev-only-password\nAPI_KEY=dev-key-0000\nCACHE_TTL=60\nDEBUG=true\nFEATURE_BULK_CANCEL=on\n";
+  const ENV_STAGING = "APP_ENV=staging\nDB_HOST=db.staging.internal\nDB_USER=app\nDB_PASSWORD=staging-password-1\nAPI_KEY=stg-key-4242\nCACHE_TTL=300\nFEATURE_BULK_CANCEL=on\nSENTRY_DSN=https://key@sentry.example/1\n";
+  const ENV_PROD = "APP_ENV=production\nDB_HOST=db.prod.internal\nDB_USER=app\nDB_PASSWORD=\"prod # not a comment\"\nAPI_KEY=prd-key-9999\nCACHE_TTL=300\nSENTRY_DSN=https://key@sentry.example/1\n";
+
+  return {
+    "table-compare-key": { payload: () => ({ v: 1, views: [[t("orders.csv", ORDERS, "CSV"), t("payments.csv", PAYMENTS, "CSV")], []], run: "table-compare",
+      opts: { right: "payments.csv", keys: ["order_id"], cols: ["amount", "currency", "status"], trim: true, ci: true, tol: 0.01, fill: ["paid_at", "channel"] } }) },
+    "table-pivot": { payload: () => ({ v: 1, views: [[t("trades.csv", TRADES, "CSV")], []], run: "table-ops", opts: { op: "pivot", row: "desk", col: "symbol", val: "qty", agg: "sum" } }) },
+    "jsonl-lines": { payload: () => ({ v: 1, views: [[t("events.jsonl", EVENTS, "Plain Text")], []], run: "jsonl", opts: { mode: "lines" } }) },
+    "toml-json": { payload: () => ({ v: 1, views: [[t("gateway.toml", TOML, "TOML")], []], run: "toml-json" }) },
+    "env-compare": { payload: () => ({ v: 1, views: [[t(".env", ENV_DEV, "Properties files"), t(".env.staging", ENV_STAGING, "Properties files"), t(".env.production", ENV_PROD, "Properties files")], []], run: "env-compare" }) },
+  };
+})());
+// API & web (phase 15d): HAR viewer (worker > 20 MB), JSON Schema check (tools/vendor/cfworker-json-schema-*), OpenAPI breaking diff, .eml viewer (MIME, sandboxed HTML).
+// English strings for phase 15d (lazy bundle): HAR viewer, JSON Schema check, OpenAPI diff, .eml viewer — keyed by the Vietnamese source.
+I18n.add({
+  "File quá {mb} MB.": "File larger than {mb} MB.",
+  "Không phải email .eml — cần dòng header From / Subject / MIME-Version ở đầu. (.msg của Outlook chưa hỗ trợ: lưu lại thành .eml.)": "Not an .eml e-mail — it needs From / Subject / MIME-Version header lines at the top. (Outlook .msg is not supported: save it as .eml.)",
+  "Đính kèm:": "Attachments:",
+  "Email: {n} đính kèm · {html}": "E-mail: {n} attachments · {html}",
+  "Email quá nhiều phần — chỉ đọc 500 phần đầu.": "E-mail has too many parts — only the first 500 are read.",
+  "Email · {n} đính kèm": "E-mail · {n} attachments",
+  "HTML chạy trong sandbox: không script, không tải ảnh / CSS ngoài, link tắt (rê chuột để xem địa chỉ).": "HTML runs in a sandbox: no scripts, no external images / CSS, links off (hover to see the address).",
+  "Đã chặn {n} ảnh / tài nguyên ngoài.": "Blocked {n} external images / resources.",
+  "Đính kèm ({n})": "Attachments ({n})",
+  "⬇ Tải": "⬇ Download",
+  "⇢ Mở thành tab": "⇢ Open as tab",
+  "Xem bản HTML (sandbox, chặn ảnh ngoài)": "Show the HTML version (sandboxed, external images blocked)",
+  "Xem bản text/plain": "Show the text/plain version",
+  "Không phải HAR — cần JSON có log.entries (DevTools ▸ Network ▸ Save all as HAR).": "Not a HAR — it needs JSON with log.entries (DevTools ▸ Network ▸ Save all as HAR).",
+  "HAR không đọc được (JSON lỗi): {msg}": "Cannot read the HAR (bad JSON): {msg}",
+  "{n} request · {size} · {time} · lỗi {bad}": "{n} requests · {size} · {time} · {bad} failed",
+  "HAR không lưu body response — DevTools: chọn “Save all as HAR with content”.": "The HAR has no response bodies — in DevTools pick “Save all as HAR with content”.",
+  "HAR lớn — đọc trong Worker.": "Big HAR — read in a Worker.",
+  "🔗 Đã chép link HAR ({n} ký tự) — token, cookie, khoá API đã thay bằng <hidden>.": "🔗 HAR link copied ({n} chars) — tokens, cookies and API keys replaced by <hidden>.",
+  "👁 Hiện": "👁 Show",
+  "🙈 Che": "🙈 Hide",
+  "Bấm 1 dòng để xem chi tiết. Chỉ xem — không gửi lại request.": "Click a row for details. View only — requests are never sent again.",
+  "Thời gian": "Time",
+  "bắt đầu +{s} · {t}": "starts +{s} · {t}",
+  "Không có request nào khớp bộ lọc.": "No request matches the filter.",
+  "⇢ Mở body thành tab": "⇢ Open body as tab",
+  "⬇ Tải body": "⬇ Download body",
+  "Cookie gửi ({n})": "Cookies sent ({n})",
+  "HAR không lưu body này.": "The HAR does not hold this body.",
+  "Body nhị phân ({mime}) — bấm ⬇ Tải body.": "Binary body ({mime}) — use ⬇ Download body.",
+  "⧉ Đã chép lệnh cURL (có giá trị thật).": "⧉ cURL command copied (real values).",
+  "⧉ Đã chép lệnh cURL — token / cookie là <hidden>; bấm 👁 rồi chép lại nếu cần giá trị thật.": "⧉ cURL command copied — tokens / cookies are <hidden>; press 👁 and copy again for the real values.",
+  "Không chép được vào clipboard.": "Could not copy to the clipboard.",
+  "Lọc URL / method / mime": "Filter URL / method / mime",
+  "Lọc request (chuỗi thường, không regex)": "Filter requests (plain text, no regex)",
+  "Mọi status": "Any status",
+  "Lỗi mạng / 0": "Network error / 0",
+  "Mọi loại": "Any type",
+  "Lọc theo status": "Filter by status",
+  "Lọc theo loại tài nguyên": "Filter by resource type",
+  "Hiện / che token, cookie, khoá API trên pane này (không lưu, không vào link)": "Show / hide tokens, cookies, API keys on this pane (not saved, never in links)",
+  "Chép link chia sẻ: HAR đã che token / cookie + bộ lọc": "Copy a share link: the HAR with tokens / cookies masked + filters",
+  "“{name}” không đọc được (YAML): {msg}": "Cannot read “{name}” (YAML): {msg}",
+  "“{name}” không phải JSON hợp lệ: {msg}": "“{name}” is not valid JSON: {msg}",
+  "Sai kiểu: đang là {a}, cần {b}.": "Wrong type: {a}, expected {b}.",
+  "Thiếu thuộc tính bắt buộc “{a}”.": "Missing required property “{a}”.",
+  "Thuộc tính “{a}” không được phép (additionalProperties: false).": "Property “{a}” is not allowed (additionalProperties: false).",
+  "Giá trị không nằm trong enum {a}.": "Value is not one of the enum {a}.",
+  "Không khớp đúng 1 nhánh oneOf ({a} nhánh khớp).": "Does not match exactly one oneOf branch ({a} match).",
+  "{a} nhỏ hơn mức tối thiểu {b}.": "{a} is below the minimum {b}.",
+  "{a} lớn hơn mức tối đa {b}.": "{a} is above the maximum {b}.",
+  "{a} không phải bội số của {b}.": "{a} is not a multiple of {b}.",
+  "Chuỗi quá ngắn ({a} < {b} ký tự).": "String too short ({a} < {b} chars).",
+  "Chuỗi quá dài ({a} > {b} ký tự).": "String too long ({a} > {b} chars).",
+  "Chuỗi không khớp pattern.": "String does not match the pattern.",
+  "Chuỗi không đúng format “{a}”.": "String is not a valid “{a}”.",
+  "Mảng quá ít phần tử ({a} < {b}).": "Array has too few items ({a} < {b}).",
+  "Mảng quá nhiều phần tử ({a} > {b}).": "Array has too many items ({a} > {b}).",
+  "Phần tử trùng ở vị trí {a} và {b} (uniqueItems).": "Duplicate items at {a} and {b} (uniqueItems).",
+  "Giá trị phải là {a} (const).": "Value must be {a} (const).",
+  "Tab quá {mb} MB — kiểm schema chỉ đọc tối đa {mb} MB.": "Tab larger than {mb} MB — the schema check reads at most {mb} MB.",
+  "Không thấy tab JSON Schema — mở thêm 1 tab schema (vd order.schema.json) rồi chọn ở pane.": "No JSON Schema tab found — open a schema tab (e.g. order.schema.json), then pick it on the pane.",
+  "“{name}” không phải JSON Schema (cần object hoặc true / false).": "“{name}” is not a JSON Schema (an object or true / false is needed).",
+  "Schema “{name}” lỗi: {msg}": "Schema “{name}” is broken: {msg}",
+  "{data} ⇢ {schema} (draft {draft}): {n} lỗi": "{data} ⇢ {schema} (draft {draft}): {n} errors",
+  "✔ Hợp lệ theo “{schema}” (draft {draft}).": "✔ Valid against “{schema}” (draft {draft}).",
+  "Lỗi đã đánh dấu ở tab nguồn — bấm 1 dòng ở pane để tới chỗ đó.": "Errors are marked on the source tab — click a row on the pane to go there.",
+  "YAML: chỉ có JSON pointer, không có dòng:cột.": "YAML: JSON pointers only, no line:col.",
+  "🔗 Đã chép link kiểm schema ({n} ký tự): dữ liệu + schema.": "🔗 Schema check link copied ({n} chars): data + schema.",
+  "Schema · {n} lỗi": "Schema · {n} errors",
+  "Schema · hợp lệ": "Schema · valid",
+  "Schema: {msg} ({ptr})": "Schema: {msg} ({ptr})",
+  "Kiểm theo “{schema}” · draft {draft}. Thư viện không phủ hết keyword format (vd idn-email).": "Checked against “{schema}” · draft {draft}. The library does not cover every format keyword (e.g. idn-email).",
+  "✔ Không có lỗi.": "✔ No errors.",
+  "Tab JSON Schema dùng để kiểm": "JSON Schema tab to check against",
+  "Draft theo $schema": "Draft from $schema",
+  "Phiên bản JSON Schema (mặc định đọc từ $schema, không có thì 2020-12)": "JSON Schema version (read from $schema by default, else 2020-12)",
+  "Chép link chia sẻ: dữ liệu + schema + tuỳ chọn": "Copy a share link: data + schema + options",
+  "“{name}” không phải OpenAPI 3.x / Swagger 2.0.": "“{name}” is not OpenAPI 3.x / Swagger 2.0.",
+  "Xoá endpoint": "Endpoint removed",
+  "Thêm endpoint": "Endpoint added",
+  "Đánh dấu deprecated": "Marked deprecated",
+  "Xoá response {status}": "Response {status} removed",
+  "Thêm response {status}": "Response {status} added",
+  "Thêm tham số bắt buộc “{name}” ({in})": "Required parameter “{name}” ({in}) added",
+  "Thêm tham số tuỳ chọn “{name}” ({in})": "Optional parameter “{name}” ({in}) added",
+  "Tham số “{name}” ({in}) thành bắt buộc": "Parameter “{name}” ({in}) became required",
+  "Tham số “{name}” ({in}) thành tuỳ chọn": "Parameter “{name}” ({in}) became optional",
+  "Bỏ tham số “{name}” ({in})": "Parameter “{name}” ({in}) removed",
+  "Request body thành bắt buộc": "Request body became required",
+  "Thêm request body bắt buộc": "Required request body added",
+  "Request: thêm field bắt buộc “{path}”": "Request: required field “{path}” added",
+  "Request: thêm field tuỳ chọn “{path}”": "Request: optional field “{path}” added",
+  "Request: field “{path}” thành bắt buộc": "Request: field “{path}” became required",
+  "Request: bỏ field “{path}”": "Request: field “{path}” removed",
+  "Response: xoá field “{path}”": "Response: field “{path}” removed",
+  "Response: thêm field “{path}”": "Response: field “{path}” added",
+  "Đổi kiểu “{path}”: {from} → {to}": "Type of “{path}” changed: {from} → {to}",
+  "Bỏ giá trị enum của “{path}”: {values}": "Enum values of “{path}” removed: {values}",
+  "Thêm giá trị enum cho “{path}”: {values}": "Enum values of “{path}” added: {values}",
+  "Không có thay đổi nào ảnh hưởng hợp đồng API.": "No change affects the API contract.",
+  "Mở thêm tab spec bản cũ (OpenAPI / Swagger) để so — tab này là bản mới.": "Open the old spec (OpenAPI / Swagger) in another tab to compare — this tab is the new one.",
+  "🔗 Đã chép link OpenAPI diff ({n} ký tự): 2 spec + tuỳ chọn.": "🔗 OpenAPI diff link copied ({n} chars): 2 specs + options.",
+  "⧉ Đã chép Markdown — dán vào mục Impact của PR.": "⧉ Markdown copied — paste it into the Impact part of the PR.",
+  "Bản cũ “{old}” → bản mới (tab nguồn) · endpoint: giữ {kept}, xoá {removed}, thêm {added}.": "Old “{old}” → new (source tab) · endpoints: {kept} kept, {removed} removed, {added} added.",
+  "✔ Không có thay đổi nào ảnh hưởng hợp đồng API.": "✔ No change affects the API contract.",
+  "Tab spec bản cũ": "Old spec tab",
+  "Chỉ breaking": "Breaking only",
+  "Chép Markdown (dán vào mục Impact của PR)": "Copy the Markdown (paste into the Impact part of the PR)",
+  "Tải openapi-diff.md": "Download openapi-diff.md",
+  "Chép link chia sẻ: 2 spec + tuỳ chọn": "Copy a share link: 2 specs + options",
+  "(HAR không đọc được — nội dung không đưa vào link để tránh lộ token.)": "(Unreadable HAR — its content is left out of the link so no token leaks.)",
+  "Có phần base64 bị hỏng / cắt cụt — chỉ giải được phần còn đọc được (đính kèm có thể thiếu).": "Some base64 parts are damaged / cut short — only the readable part was decoded (attachments may be incomplete).",
+  "Body base64 hỏng — không tải được: {msg}": "Damaged base64 body — cannot download: {msg}",
+  "Có schema lồng quá sâu / tham chiếu vòng ($ref) chưa được so hết — kiểm tay các phần đó.": "Some schemas are too deep / recursive ($ref) and were not fully compared — check those parts by hand.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15d: HAR viewer (grid + waterfall + detail), JSON Schema errors, OpenAPI diff list, .eml viewer. */\n  .pv-har, .pv-schema, .pv-apidiff, .pv-eml { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .har-q { min-width:0; width:14em; max-width:100%; }\n  .har-sel, .sc-sel { min-width:0; max-width:100%; }\n  .har-grid { flex:0 1 auto; max-height:55%; min-height:120px; overflow:auto; }\n  .har-tab td { white-space:nowrap; }\n  .har-tab .har-m { font-weight:600; }\n  .har-tab .har-num { text-align:right; font-variant-numeric:tabular-nums; }\n  .har-tab .har-url { max-width:28em; overflow:hidden; text-overflow:ellipsis; }\n  .har-row { cursor:pointer; }\n  .har-row:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; }\n  .har-row.on td { background:color-mix(in srgb, var(--acc) 14%, transparent); }\n  .har-row.har-bad td:nth-child(3) { color:var(--bad); font-weight:600; }\n  .har-wf { position:relative; min-width:120px; width:22%; }\n  .har-bar { position:absolute; top:30%; height:40%; min-width:2px; border-radius:2px; background:var(--acc); }\n  .har-bad .har-bar { background:var(--bad); }\n  .har-detail { padding:6px 12px 12px; display:flex; flex-direction:column; gap:6px; min-width:0; }\n  .har-line { font-family:var(--mono, monospace); overflow-wrap:anywhere; font-weight:600; }\n  .har-sec > summary { cursor:pointer; color:var(--muted); padding:2px 0; }\n  .har-kv { width:100%; table-layout:fixed; }\n  .har-kv th { width:30%; text-align:left; font-weight:600; overflow-wrap:anywhere; vertical-align:top; }\n  .har-kv td { overflow-wrap:anywhere; font-family:var(--mono, monospace); }\n  .har-pre { margin:0; padding:8px; max-height:40vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:4px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:calc(12px * var(--ui-k, 1)); }\n  .har-img { max-width:100%; max-height:240px; image-rendering:pixelated; background:repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; border:1px solid var(--line); align-self:flex-start; min-width:32px; min-height:32px; }\n  .sc-list { padding:0 12px 12px; }\n  .sc-row { cursor:pointer; }\n  .sc-row:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; }\n  .sc-ptr, .sc-kw { font-family:var(--mono, monospace); white-space:nowrap; }\n  .sc-kw { color:var(--muted); }\n  .sc-ok { padding:12px; color:var(--good); font-weight:600; }\n  .ad-list { padding:0 12px 12px; }\n  .ad-h { margin:10px 0 4px; }\n  .ad-h-breaking { color:var(--bad); }\n  .ad-h-safe { color:var(--good); }\n  .ad-ul { margin:0; padding-left:18px; }\n  .ad-ul li { margin:2px 0; overflow-wrap:anywhere; }\n  .ad-breaking::marker { color:var(--bad); }\n  .ad-at { font-weight:600; }\n  .eml-head { margin:6px 12px 0; width:auto; }\n  .eml-body { flex:1 1 auto; min-height:240px; display:flex; padding:6px 12px; }\n  .eml-frame { flex:1; width:100%; min-height:240px; border:1px solid var(--line); border-radius:4px; background:#fff; }\n  .eml-text { flex:1; max-height:none; }\n  .eml-atts { padding:0 12px 12px; }\n  .eml-att { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:4px 0; border-top:1px solid var(--line); }\n  .eml-name { font-weight:600; overflow-wrap:anywhere; }\n  .eml-meta { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  @media (max-width:640px) {\n    .har-q { width:100%; font-size:calc(16px * var(--ui-k, 1)); }\n    .har-sel, .sc-sel { font-size:calc(16px * var(--ui-k, 1)); }\n    .har-grid { max-height:45vh; }\n    .har-tab .har-url { max-width:14em; }\n    .har-kv th { width:38%; }\n    .eml-att button { padding:6px 12px; }\n  }" }));
+// Pure (node test, also runs in a Blob Worker): HAR 1.2 text → slim rows (method · status · type · size · time · waterfall offset), entry detail (headers, query, post data, decoded body), request model for cURL, masked copy for share links.
+function harModelFactory(SECRET) {
+  const TYPES = ["xhr", "doc", "js", "css", "img", "font", "media", "ws", "other"];
+  const RES = { xhr: "xhr", fetch: "xhr", document: "doc", script: "js", stylesheet: "css", image: "img", font: "font", media: "media", websocket: "ws" };
+  const MASK = "<hidden>";
+  const arr = v => Array.isArray(v) ? v : [];
+  const str = v => typeof v === "string" ? v : v == null ? "" : String(v);
+  const num = v => typeof v === "number" && isFinite(v) ? v : -1;
+  const pairs = list => arr(list).filter(x => x && typeof x === "object").map(x => [str(x.name), str(x.value)]);
+  const isSecret = k => SECRET.test(k) || /(?:api|access|private)[_-]?key|^auth|^sig$|^session/i.test(k);
+
+  function typeOf(e) {
+    const r = RES[str(e._resourceType).toLowerCase()];
+    if (r) return r;
+    const m = str(e.response?.content?.mimeType).toLowerCase();
+    if (/json|xml|protobuf|grpc|x-www-form/.test(m)) return "xhr";
+    if (/html/.test(m)) return "doc";
+    if (/javascript|ecmascript/.test(m)) return "js";
+    if (/css/.test(m)) return "css";
+    if (/^image\//.test(m)) return "img";
+    if (/font|woff|ttf|otf/.test(m)) return "font";
+    if (/^(?:audio|video)\//.test(m)) return "media";
+    return "other";
+  }
+
+  function parse(text) {
+    let o;
+    try { o = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text); } catch (e) { throw Object.assign(new Error(e.message), { code: "json" }); }
+    if (!o || typeof o !== "object" || !o.log || !Array.isArray(o.log.entries)) throw Object.assign(new Error("notHar"), { code: "notHar" });
+    return o;
+  }
+
+  // → { rows, total ms, creator, version, notes: [code] }; rows keep the entry index i.
+  function rows(o) {
+    const list = o.log.entries, t = list.map(e => Date.parse(e?.startedDateTime)), t0 = Math.min(...t.filter(x => !isNaN(x)));
+    let end = 0;
+    const out = list.map((e, i) => {
+      const req = e?.request || {}, res = e?.response || {}, url = str(req.url);
+      let host = "", path = url;
+      try { const u = new URL(url); host = u.host; path = u.pathname + u.search; } catch { /* keep raw */ }
+      const start = isNaN(t[i]) || !isFinite(t0) ? 0 : t[i] - t0, time = Math.max(0, num(e?.time));
+      end = Math.max(end, start + time);
+      const c = res.content || {}, size = num(c.size) >= 0 ? c.size : num(res.bodySize);
+      return { i, method: str(req.method).toUpperCase() || "GET", url, host, path, status: num(res.status) < 0 ? 0 : res.status, statusText: str(res.statusText), type: typeOf(e || {}),
+        mime: str(c.mimeType).split(";")[0].trim(), size, time, start, wait: num(e?.timings?.wait), error: str(res._error) };
+    });
+    const notes = [];
+    if (!list.length) notes.push("empty");
+    const sized = list.filter(e => e?.response?.content?.size > 0);
+    if (sized.length && sized.every(e => e.response.content.text === undefined)) notes.push("noBodies");
+    return { rows: out, total: end, creator: str(o.log.creator?.name) + (o.log.creator?.version ? " " + o.log.creator.version : ""), version: str(o.log.version), notes };
+  }
+
+  const STATUS = { "2": s => s >= 200 && s < 300, "3": s => s >= 300 && s < 400, "4": s => s >= 400 && s < 500, "5": s => s >= 500, err: s => !s || s < 100 };
+  // f: { q (text in method / URL / mime), status: "" | "2" | "3" | "4" | "5" | "err", type: "" | TYPES }.
+  function filter(list, f = {}) {
+    const q = str(f.q).trim().toLowerCase(), st = STATUS[f.status], ty = TYPES.includes(f.type) ? f.type : "";
+    return list.filter(r => (!st || st(r.status)) && (!ty || r.type === ty) && (!q || (r.method + " " + r.url + " " + r.mime + " " + r.status).toLowerCase().includes(q)));
+  }
+
+  function b64bytes(b64) {
+    const s = atob(b64.replace(/\s+/g, "")), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  }
+  const toB64 = u => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+  const textual = m => /^text\/|json|xml|javascript|ecmascript|css|html|svg|x-www-form-urlencoded|graphql|csv|yaml/i.test(m);
+  const charset = m => /charset=["']?([\w.-]+)/i.exec(m)?.[1] || "utf-8";
+  // → { text, unknown? } (a charset TextDecoder does not know is read as UTF-8).
+  function decode(bytes, mime) { try { return { text: new TextDecoder(charset(mime)).decode(bytes) }; } catch { return { text: new TextDecoder().decode(bytes), unknown: charset(mime) }; } }
+
+  // Response body → { mime, text?, b64?, size, json?, image?, binary?, missing? }; base64 text bodies are decoded, JSON pretty-printed.
+  function body(content) {
+    const c = content || {}, mime = str(c.mimeType), size = num(c.size), enc = str(c.encoding).toLowerCase();
+    if (typeof c.text !== "string") return { mime, size, missing: true };
+    const image = /^image\//i.test(mime), out = { mime, size: size >= 0 ? size : c.text.length };
+    if (enc === "base64") {
+      if (image || !textual(mime)) return { ...out, b64: c.text.replace(/\s+/g, ""), image, binary: !image };
+      try { const d = decode(b64bytes(c.text), mime); out.text = d.text; if (d.unknown) out.charset = d.unknown; } catch { return { ...out, b64: c.text, binary: true }; }
+    } else out.text = c.text;
+    if (image) out.image = true;
+    if (/json/i.test(mime) || /^\s*[{[]/.test(out.text)) try { out.text = JSON.stringify(JSON.parse(out.text), null, 2); out.json = true; } catch { /* not JSON */ }
+    return out;
+  }
+
+  // Entry i → detail shown when a row opens (headers, cookies, query, post data, response body, timings).
+  function detail(o, i) {
+    const e = o.log.entries[i] || {}, req = e.request || {}, res = e.response || {}, p = req.postData;
+    return { i, method: str(req.method).toUpperCase() || "GET", url: str(req.url), httpVersion: str(req.httpVersion), status: num(res.status), statusText: str(res.statusText),
+      reqHeaders: pairs(req.headers), resHeaders: pairs(res.headers), query: pairs(req.queryString), reqCookies: pairs(req.cookies), resCookies: pairs(res.cookies),
+      post: p && typeof p === "object" ? { mime: str(p.mimeType), text: typeof p.text === "string" ? p.text : null, params: pairs(p.params) } : null,
+      body: body(res.content), timings: Object.fromEntries(Object.entries(e.timings || {}).filter(([, v]) => typeof v === "number" && v >= 0)), server: str(e.serverIPAddress) };
+  }
+
+  // Detail → request model of CurlConv / CurlGen (no HTTP/2 pseudo headers, no Content-Length); mask ⇒ secret values become <hidden>.
+  function request(d, mask) {
+    const v = (k, x) => mask && isSecret(k) ? MASK : x;
+    const hv = (k, x) => mask && !isSecret(k) && /^https?:\/\//i.test(x) ? maskUrl(x) : v(k, x);
+    const headers = d.reqHeaders.filter(([k]) => k && k[0] !== ":" && !/^(content-length|host|connection|accept-encoding)$/i.test(k)).map(([k, x]) => [k, hv(k, x)]);
+    let url = d.url;
+    try { const u = new URL(d.url); if (mask) for (const k of [...u.searchParams.keys()]) if (isSecret(k)) u.searchParams.set(k, MASK); url = u.href; } catch { /* keep raw */ }
+    const q = url.indexOf("?"), base = q < 0 ? url : url.slice(0, q), query = q < 0 ? [] : [...new URLSearchParams(url.slice(q + 1))];
+    const p = d.post, form = [];
+    let bodyText = null;
+    if (p) {
+      if (p.text != null) bodyText = p.text;
+      else if (p.params.length) { if (/multipart/i.test(p.mime)) p.params.forEach(([k, x]) => form.push([k, v(k, x), false])); else bodyText = p.params.map(([k, x]) => encodeURIComponent(k) + "=" + encodeURIComponent(v(k, x))).join("&"); }
+      if (mask && bodyText != null) bodyText = maskBody(bodyText, p.mime);
+    }
+    const json = bodyText != null && (/json/i.test(p?.mime) || /^\s*[{[]/.test(bodyText)) && (() => { try { return JSON.stringify(JSON.parse(bodyText), null, 2); } catch { return null; } })();
+    return { method: d.method, url, base, query, headers, body: form.length ? null : bodyText, form, notes: [], bodyKind: form.length ? "multipart" : bodyText == null ? "" : json ? "json" : /x-www-form-urlencoded/i.test(p?.mime) ? "form" : "text", pretty: json || bodyText };
+  }
+
+  // JSON (keys) and urlencoded (names) bodies: secret values → <hidden>; other text unchanged.
+  function maskJson(v) {
+    if (Array.isArray(v)) return v.map(maskJson);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, isSecret(k) && (typeof x === "string" || typeof x === "number") ? MASK : maskJson(x)]));
+    return v;
+  }
+  function maskBody(t, mime) {
+    if (/json/i.test(mime) || /^\s*[{[]/.test(t)) { try { return JSON.stringify(maskJson(JSON.parse(t)), null, /\n/.test(t) ? 2 : 0); } catch { /* not JSON */ } }
+    if (/x-www-form-urlencoded/i.test(mime) || /^[^\s=&]+=[^\s]*(?:&[^\s=&]+=[^\s]*)*$/.test(t)) return t.split("&").map(kv => { const e = kv.indexOf("="), k = decodeURIComponent((e < 0 ? kv : kv.slice(0, e)).replace(/\+/g, " ")); return e >= 0 && isSecret(k) ? kv.slice(0, e + 1) + MASK : kv; }).join("&");
+    return t;
+  }
+  // Location / Referer / Origin carry a URL: its secret query fields are masked like the request URL.
+  const maskPairs = list => arr(list).map(x => x && typeof x === "object" ? isSecret(str(x.name)) ? { ...x, value: MASK } : /^https?:\/\//i.test(str(x.value)) ? { ...x, value: maskUrl(str(x.value)) } : x : x);
+  const maskCookies = list => arr(list).map(x => x && typeof x === "object" ? { ...x, value: MASK } : x);
+  function maskUrl(u) { try { const x = new URL(u); let hit = false; for (const k of [...x.searchParams.keys()]) if (isSecret(k)) { x.searchParams.set(k, MASK); hit = true; } return hit ? x.href : u; } catch { return u; } }
+
+  // Whole HAR with secret headers / every cookie / secret query + body fields replaced: what a share link may carry.
+  function masked(o) {
+    const log = { ...o.log, entries: o.log.entries.map(e => {
+      if (!e || typeof e !== "object") return e;
+      const req = { ...(e.request || {}) }, res = { ...(e.response || {}) };
+      req.url = maskUrl(str(req.url));
+      req.headers = maskPairs(req.headers); req.queryString = maskPairs(req.queryString); req.cookies = maskCookies(req.cookies);
+      res.headers = maskPairs(res.headers); res.cookies = maskCookies(res.cookies);
+      if (req.postData && typeof req.postData === "object") req.postData = { ...req.postData, params: maskPairs(req.postData.params), ...(typeof req.postData.text === "string" ? { text: maskBody(req.postData.text, str(req.postData.mimeType)) } : {}) };
+      const c = res.content, mime = str(c?.mimeType);
+      if (c && typeof c.text === "string") {
+        if (str(c.encoding).toLowerCase() !== "base64") res.content = { ...c, text: maskBody(c.text, mime) };
+        else if (textual(mime)) { try { const t = new TextDecoder().decode(b64bytes(c.text)), m = maskBody(t, mime); if (m !== t) res.content = { ...c, text: toB64(new TextEncoder().encode(m)) }; } catch { /* keep the original bytes */ } }
+      }
+      if (str(res.redirectURL)) res.redirectURL = maskUrl(res.redirectURL);
+      return { ...e, request: req, response: res };
+    }) };
+    return JSON.stringify({ ...o, log }, null, 2) + "\n";
+  }
+
+  const size = n => n < 0 ? "" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB";
+  const ms = n => n < 1000 ? Math.round(n) + " ms" : (n / 1000).toFixed(2) + " s";
+  // Plain text table of the rows (URL query secrets masked): the text of the result tab.
+  function table(list) {
+    const head = ["#", "Method", "Status", "Type", "Size", "Time", "URL"].join("\t");
+    return [head, ...list.map(r => [r.i + 1, r.method, r.status || "—", r.type, size(r.size), ms(r.time), maskUrl(r.url)].join("\t"))].join("\n") + "\n";
+  }
+
+  return { TYPES, MASK, parse, rows, filter, detail, request, masked, table, size, ms, maskBody, maskUrl, isSecret, b64bytes };
+}
+
+// Worker / page handlers around one parsed HAR (kept while the text is the same): load → rows, detail(i), masked text.
+function harWorkerHandlers(Har) {
+  let last = null, o = null;
+  return {
+    load(d) { if (d.text !== last || !o) { o = null; o = Har.parse(d.text); last = d.text; } return Har.rows(o); },
+    detail(d) { if (!o) throw new Error("not loaded"); return Har.detail(o, d.i); },
+    masked() { if (!o) throw new Error("not loaded"); return Har.masked(o); },
+  };
+}
+// "har" op: a .har tab → request table (text) + pane: filter by text / status / type, waterfall, detail (headers, query, cookies, post data, body: base64 decoded, JSON pretty, image preview), Copy as cURL, body → tab.
+// Secret headers / cookies / query / body fields show •••• until 👁 (RAM only); 🔗 links (pane and app) carry a masked copy. HAR > 20 MB is parsed in a Blob Worker.
+const HarModel = harModelFactory(CurlConv.SECRET);
+const HarOp = (() => {
+  const OP = "har", BIG = 20 * 1048576, TIMEOUT = 120000, STATUS = ["", "2", "3", "4", "5", "err"];
+  const clean = o => ({ q: typeof o?.q === "string" ? o.q.slice(0, 200) : "", status: STATUS.includes(o?.status) ? o.status : "", type: HarModel.TYPES.includes(o?.type) ? o.type : "" });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const local = new Map();
+  let worker = null, owner = null;
+  const big = () => worker ??= BlobWorker.create({ libs: [], code: () => "const Har = (" + harModelFactory + ")(new RegExp(" + JSON.stringify(CurlConv.SECRET.source) + ", " + JSON.stringify(CurlConv.SECRET.flags) + "));\nconst HANDLERS = (" + harWorkerHandlers + ")(Har);" });
+  const wcall = (type, d) => big().call(type, d, { timeout: TIMEOUT });
+  // The shared worker keeps one HAR: another tab's (or a restarted worker) ⇒ reload this tab's text first.
+  async function bigCall(srcId, type, d) {
+    if (type === "load") { owner = null; const r = await wcall(type, d); owner = srcId; return r; }
+    const reload = async () => { const src = Docs.get(srcId); if (!src) throw new Error(T("Tab nguồn của kết quả này đã đóng.")); await wcall("load", { text: Docs.text(src) }); owner = srcId; };
+    if (owner !== srcId) await reload();
+    try { return await wcall(type, d); }
+    catch (e) { if (!/not loaded/.test(e.message)) throw e; await reload(); return wcall(type, d); }
+  }
+  // Engine per source tab: page handlers, or the shared worker for a big HAR.
+  function engine(srcId, size) {
+    for (const id of engines.keys()) if (!Docs.get(id)) { engines.delete(id); local.delete(id); }
+    if (size > BIG) { local.delete(srcId); return { call: (type, d) => bigCall(srcId, type, d), big: true }; }
+    if (!local.has(srcId)) local.set(srcId, harWorkerHandlers(HarModel));
+    const h = local.get(srcId);
+    return { call: async (type, d) => h[type](d), big: false };
+  }
+  const engines = new Map();
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+
+  async function run(t, c) {
+    const eng = engine(c.id, t.length);
+    engines.set(c.id, eng);
+    let r;
+    try { r = await eng.call("load", { text: t }); }
+    catch (e) { throw warn(/notHar/.test(e.message) ? T("Không phải HAR — cần JSON có log.entries (DevTools ▸ Network ▸ Save all as HAR).") : T("HAR không đọc được (JSON lỗi): {msg}", { msg: e.message })); }
+    const o = opts(c.id), n = I18n.num, bytes = r.rows.reduce((s, x) => s + Math.max(0, x.size), 0), fails = r.rows.filter(x => !x.status || x.status >= 400).length;
+    const notes = [T("{n} request · {size} · {time} · lỗi {bad}", { n: n(r.rows.length), size: HarModel.size(bytes), time: HarModel.ms(r.total), bad: n(fails) })];
+    if (r.notes.includes("noBodies")) notes.push(T("HAR không lưu body response — DevTools: chọn “Save all as HAR with content”."));
+    if (eng.big) notes.push(T("HAR lớn — đọc trong Worker."));
+    return { text: HarModel.table(r.rows), notes, tone: fails ? "warn" : "good", view: { kind: "har", srcId: c.id, ...r, o } };
+  }
+
+  const call = (srcId, type, d) => { const e = engines.get(srcId); if (!e) throw new Error(T("Tab nguồn của kết quả này đã đóng.")); return e.call(type, d); };
+  const detail = (srcId, i) => call(srcId, "detail", { i });
+  const save = (srcId, o) => PowerUi.saveOpts(srcId, OP, clean(o));
+
+  async function share(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    await call(srcId, "load", { text: Docs.text(src) });
+    const text = await call(srcId, "masked", {});
+    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: "JSON", t: text }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link HAR ({n} ký tự) — token, cookie, khoá API đã thay bằng <hidden>.", { n }));
+  }
+  // App 🔗 with a HAR viewer open: every HAR tab of the payload gets the masked copy.
+  function maskViews(views) {
+    let n = 0;
+    for (const x of views.flat()) {
+      if (!/\.har$/i.test(x.name) && !/^\s*\{\s*"log"\s*:/.test(x.text.slice(0, 200))) continue;
+      // Unreadable HAR may still hold raw tokens ⇒ never share it as-is.
+      try { x.text = HarModel.masked(HarModel.parse(x.text)); } catch { x.text = T("(HAR không đọc được — nội dung không đưa vào link để tránh lộ token.)"); }
+      n++;
+    }
+    return n;
+  }
+
+  return { run, detail, save, share, maskViews, opts };
+})();
+
+const PvHar = {
+  create(p) {
+    const { mk, button } = PowerUi, H = HarModel, PRE = 200000;
+    const q = mk("input", "dq-input har-q", null, { type: "search", spellcheck: false, autocomplete: "off" }), st = mk("select", "har-sel"), ty = mk("select", "har-sel");
+    const eye = button("", () => { v.reveal = !v.reveal; render(); if (v.sel != null) open(v.sel); }), link = button("", () => v.last && HarOp.share(v.last.srcId));
+    const v = { el: mk("div", "pv-har"), tools: [q, st, ty, eye, link], last: null, reveal: false, sel: null };
+    const info = mk("div", "sql-info"), grid = mk("div", "sql-grid har-grid"), box = mk("div", "har-detail");
+    v.el.append(info, grid, box);
+    const read = () => ({ q: q.value, status: st.value, type: ty.value });
+    const change = () => { if (!v.last) return; v.last.o = read(); HarOp.save(v.last.srcId, v.last.o); render(); };
+    q.oninput = Dom.debounce(change, 200);
+    st.onchange = ty.onchange = change;
+    const hide = (k, val) => !v.reveal && H.isSecret(k) ? "••••" : val;
+
+    function render() {
+      const d = v.last, rows = H.filter(d.rows, d.o), span = Math.max(1, d.total);
+      p.type.textContent = T("HAR · {n} request", { n: I18n.num(d.rows.length) }) + (rows.length !== d.rows.length ? " · " + T("lọc còn {n}", { n: I18n.num(rows.length) }) : "");
+      eye.textContent = v.reveal ? T("🙈 Che") : T("👁 Hiện");
+      eye.setAttribute("aria-pressed", v.reveal);
+      info.textContent = (d.creator ? d.creator + " · " : "") + T("Bấm 1 dòng để xem chi tiết. Chỉ xem — không gửi lại request.");
+      const tb = mk("table", "rx-tab sql-tab har-tab"), head = mk("tr");
+      ["#", "Method", T("Trạng thái"), T("Kiểu"), T("Cỡ"), T("Thời gian"), "URL", "Waterfall"].forEach(h => head.append(mk("th", "", h)));
+      tb.append(head);
+      PowerUi.appendSliced(tb, rows, r => {
+        const tr = mk("tr", "har-row" + (!r.status || r.status >= 400 ? " har-bad" : "") + (v.sel === r.i ? " on" : ""), null, { tabIndex: 0 });
+        tr.append(mk("td", "", String(r.i + 1)), mk("td", "har-m", r.method), mk("td", "", r.status ? String(r.status) : r.error || "—"), mk("td", "", r.type), mk("td", "har-num", H.size(r.size)), mk("td", "har-num", H.ms(r.time)));
+        const u = mk("td", "har-url", r.path || r.url);
+        u.title = v.reveal ? r.url : H.maskUrl(r.url);
+        const w = mk("td", "har-wf"), bar = mk("span", "har-bar");
+        bar.style.left = (r.start / span * 100).toFixed(2) + "%";
+        bar.style.width = Math.max(0.5, r.time / span * 100).toFixed(2) + "%";
+        bar.title = T("bắt đầu +{s} · {t}", { s: H.ms(r.start), t: H.ms(r.time) });
+        w.append(bar);
+        tr.append(u, w);
+        tr.onclick = () => open(r.i);
+        tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(r.i); } };
+        return tr;
+      }, tb);
+      grid.replaceChildren(rows.length ? tb : mk("div", "rp-none", T("Không có request nào khớp bộ lọc.")));
+    }
+
+    const table = list => { const tb = mk("table", "rx-tab har-kv"); for (const [k, val] of list) { const tr = mk("tr"); tr.append(mk("th", "", k), mk("td", H.isSecret(k) && !v.reveal ? "cu-mask" : "", hide(k, val))); tb.append(tr); } return tb; };
+    const sec = (title, ...kids) => { const s = mk("details", "har-sec"); s.open = true; s.append(mk("summary", "", title), ...kids); return s; };
+
+    async function open(i) {
+      v.sel = i;
+      grid.querySelectorAll("tr.on").forEach(x => x.classList.remove("on"));
+      grid.querySelectorAll("tr.har-row")[H.filter(v.last.rows, v.last.o).findIndex(r => r.i === i)]?.classList.add("on");
+      let d;
+      try { d = await HarOp.detail(v.last.srcId, i); } catch (e) { box.replaceChildren(mk("div", "x5-warn", e.message)); return; }
+      const parts = [mk("div", "har-line", d.method + " " + (v.reveal ? d.url : H.maskUrl(d.url)) + "  →  " + (d.status > 0 ? d.status + " " + d.statusText : "—"))];
+      const acts = mk("div", "sql-actions");
+      acts.append(button(T("⧉ Copy as cURL"), () => copyCurl(d)), button(T("⇢ cURL ⇄ code"), () => toTab(d, "curl")), ...(d.body.text != null ? [button(T("⇢ Mở body thành tab"), () => toTab(d, "body"))] : []),
+        ...(d.body.b64 ? [button(T("⬇ Tải body"), () => { try { Dom.download(H.b64bytes(d.body.b64), name(d), d.body.mime || "application/octet-stream"); } catch (e) { StatusBar.msg(T("Body base64 hỏng — không tải được: {msg}", { msg: e.message }), "bad"); } })] : []));
+      parts.push(acts, sec(T("Request headers ({n})", { n: d.reqHeaders.length }), table(d.reqHeaders)));
+      if (d.query.length) parts.push(sec(T("Query ({n})", { n: d.query.length }), table(d.query)));
+      if (d.reqCookies.length) parts.push(sec(T("Cookie gửi ({n})", { n: d.reqCookies.length }), table(d.reqCookies.map(([k, x]) => [k, v.reveal ? x : "••••"]))));
+      if (d.post) parts.push(sec(T("Post data · {mime}", { mime: d.post.mime || "?" }), d.post.params.length ? table(d.post.params) : mk("pre", "har-pre", (v.reveal ? d.post.text || "" : H.maskBody(d.post.text || "", d.post.mime)).slice(0, PRE))));
+      parts.push(sec(T("Response headers ({n})", { n: d.resHeaders.length }), table(d.resHeaders)));
+      parts.push(sec(T("Response body · {mime} · {size}", { mime: d.body.mime || "?", size: H.size(d.body.size) }), bodyView(d.body)));
+      if (Object.keys(d.timings).length) parts.push(sec(T("Thời gian"), table(Object.entries(d.timings).map(([k, x]) => [k, H.ms(x)]))));
+      box.replaceChildren(...parts);
+    }
+    function bodyView(b) {
+      if (b.missing) return mk("div", "rp-none", T("HAR không lưu body này."));
+      if (b.image && b.size <= 5 * 1048576) { const img = mk("img", "har-img", null, { alt: b.mime }); img.src = "data:" + b.mime + ";base64," + (b.b64 || btoa(unescape(encodeURIComponent(b.text || "")))); return img; }
+      if (b.binary || b.text == null) return mk("div", "rp-none", T("Body nhị phân ({mime}) — bấm ⬇ Tải body.", { mime: b.mime || "?" }));
+      const text = v.reveal ? b.text : H.maskBody(b.text, b.json ? "application/json" : b.mime);
+      const pre = mk("pre", "har-pre", text.length > PRE ? text.slice(0, PRE) + "\n…" : text);
+      if (!b.charset) return pre;
+      const box = mk("div");
+      box.append(mk("div", "rp-none", T("Bảng mã {cs} trình duyệt không hỗ trợ — đã đọc như UTF-8 (chữ có dấu có thể sai).", { cs: b.charset })), pre);
+      return box;
+    }
+    const name = d => { const last = (d.url.split(/[?#]/)[0].split("/").pop() || "body").replace(/[\\/:*?"<>|]+/g, "_"); return /\.\w+$/.test(last) ? last : last + (d.body.json ? ".json" : ""); };
+    const curlOf = d => CurlGen.gen(H.request(d, !v.reveal), "curl");
+    async function copyCurl(d) {
+      const ok = await Dom.copy(curlOf(d));
+      StatusBar.msg(ok ? (v.reveal ? T("⧉ Đã chép lệnh cURL (có giá trị thật).") : T("⧉ Đã chép lệnh cURL — token / cookie là <hidden>; bấm 👁 rồi chép lại nếu cần giá trị thật.")) : T("Không chép được vào clipboard."), ok ? "good" : "warn");
+    }
+    function toTab(d, what) {
+      const gi = Views.other(Views.where(p.doc));
+      if (what === "curl") { const doc = Docs.create({ kind: "temp", name: "request-" + (d.i + 1) + ".sh", lang: "Shell", text: curlOf(d) }); Views.open(doc, gi, true); OutputLink.run(doc, "curl-convert"); return; }
+      const text = v.reveal ? d.body.text : H.maskBody(d.body.text, d.body.json ? "application/json" : d.body.mime);
+      Views.open(Docs.create({ kind: "temp", name: name(d), lang: d.body.json ? "JSON" : "", text }), gi, true);
+    }
+
+    v.labels = () => {
+      q.placeholder = T("Lọc URL / method / mime"); q.title = T("Lọc request (chuỗi thường, không regex)");
+      st.replaceChildren(...[["", T("Mọi status")], ["2", "2xx"], ["3", "3xx"], ["4", "4xx"], ["5", "5xx"], ["err", T("Lỗi mạng / 0")]].map(([val, t]) => mk("option", "", t, { value: val })));
+      ty.replaceChildren(mk("option", "", T("Mọi loại"), { value: "" }), ...HarModel.TYPES.map(t => mk("option", "", t, { value: t })));
+      st.title = T("Lọc theo status"); ty.title = T("Lọc theo loại tài nguyên");
+      eye.title = T("Hiện / che token, cookie, khoá API trên pane này (không lưu, không vào link)");
+      link.textContent = T("🔗 Link"); link.title = T("Chép link chia sẻ: HAR đã che token / cookie + bộ lọc");
+      if (v.last) { st.value = v.last.o.status; ty.value = v.last.o.type; render(); if (v.sel != null) open(v.sel); }
+    };
+    v.show = d => {
+      if (v.last?.srcId !== d.srcId) { v.reveal = false; v.sel = null; box.replaceChildren(); }
+      v.last = d;
+      if (document.activeElement !== q) q.value = d.o.q;
+      st.value = d.o.status; ty.value = d.o.type;
+      render();
+      if (v.sel != null && d.rows[v.sel]) open(v.sel); else { v.sel = null; box.replaceChildren(); }
+      return true;
+    };
+    return v;
+  },
+};
+// Pure (node test): JSON Schema check with @cfworker/json-schema (interprets, no code generation): draft from $schema, errors reduced to the real causes, JSON pointer → offset in the tolerant JSON AST (JsonTool) → line:col.
+const SchemaCheck = (() => {
+  const DRAFTS = ["4", "7", "2019-09", "2020-12"];
+  // Wrapper keywords whose error only says "a sub-schema failed": dropped when a deeper error explains it.
+  const WRAP = new Set(["$ref", "$recursiveRef", "$dynamicRef", "properties", "patternProperties", "additionalProperties", "items", "prefixItems", "additionalItems", "unevaluatedProperties", "unevaluatedItems", "allOf", "then", "else", "dependentSchemas", "propertyNames", "contains"]);
+
+  function draftOf(schema) {
+    const s = schema && typeof schema === "object" && typeof schema.$schema === "string" ? schema.$schema : "";
+    if (/draft-0[34]\b/.test(s)) return "4";
+    if (/draft-0[67]\b/.test(s)) return "7";
+    if (/2019-09/.test(s)) return "2019-09";
+    return "2020-12";
+  }
+
+  // "#/a/0/b~1c" (URI-encoded) → ["a", "0", "b/c"].
+  function tokens(ptr) {
+    const p = String(ptr || "").replace(/^#/, "");
+    if (!p) return [];
+    return p.slice(1).split("/").map(t => { let s = t; try { s = decodeURIComponent(t); } catch { /* keep raw */ } return s.replace(/~1/g, "/").replace(/~0/g, "~"); });
+  }
+  const pointerText = ptr => { const t = tokens(ptr); return t.length ? "/" + t.map(x => x.replace(/~/g, "~0").replace(/\//g, "~1")).join("/") : "/"; };
+
+  function reduce(errors) {
+    const parentOf = loc => loc.slice(0, loc.lastIndexOf("/"));
+    // "false" under additionalProperties: false = a property that is not allowed (the message names it).
+    let list = errors.map(e => {
+      const a = e.keyword === "false" && errors.find(f => (f.keyword === "additionalProperties" || f.keyword === "unevaluatedProperties") && f.instanceLocation === parentOf(e.instanceLocation));
+      return a ? { ...e, keyword: "notAllowed", keywordLocation: a.keywordLocation, error: "Property \"" + tokens(e.instanceLocation).pop() + "\" is not allowed." } : e;
+    });
+    list = list.filter(e => !WRAP.has(e.keyword) || !list.some(f => f !== e && !WRAP.has(f.keyword) && f.keyword !== "false" && (f.instanceLocation === e.instanceLocation || f.instanceLocation.startsWith(e.instanceLocation + "/"))));
+    const seen = new Set();
+    return list.filter(e => { const k = e.instanceLocation + " " + e.keywordLocation + " " + e.error; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+
+  // lib = OEWorkerLibs.cfworkerJsonSchema(); others = schemas of other tabs with $id ($ref by URL to them). → { draft, errors: [{ ptr, keyword, msg, schemaPath }], valid }.
+  function validate(lib, schema, instance, draft = "", others = []) {
+    const d = DRAFTS.includes(draft) ? draft : draftOf(schema);
+    const v = new lib.Validator(schema, d, false);
+    for (const o of others) if (o && typeof o === "object" && typeof o.$id === "string") { try { v.addSchema(o); } catch { /* bad $id: skip that tab */ } }
+    const r = v.validate(instance);
+    const errors = reduce(r.errors || []).map(e => ({ ptr: pointerText(e.instanceLocation), keyword: e.keyword, msg: e.error, schemaPath: e.keywordLocation }));
+    return { draft: d, valid: !!r.valid, errors };
+  }
+
+  // Tolerant AST (JsonTool.parse(text).ast: { t, items, at }) + pointer → offset of that node (deepest existing node when a step is missing).
+  function offsetOf(ast, ptr) {
+    let n = ast;
+    for (const k of tokens(ptr)) {
+      if (!n) break;
+      const next = n.t === "obj" ? [...n.items].reverse().find(it => String(it.k) === k)?.v : n.t === "arr" && /^\d+$/.test(k) ? n.items[+k] : null;
+      if (!next) break;
+      n = next;
+    }
+    return n && typeof n.at === "number" ? n.at : 0;
+  }
+
+  function lineCol(text, at) {
+    let line = 1, last = -1;
+    for (let i = text.indexOf("\n"); i >= 0 && i < at; i = text.indexOf("\n", i + 1)) { line++; last = i; }
+    return { line, col: at - last };
+  }
+
+  // errors + JSON text → each with line / col (AST offsets skip a BOM).
+  function place(errors, text, ast) {
+    const bom = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+    return errors.map(e => { if (!ast) return { ...e, line: 0, col: 0, at: -1 }; const at = offsetOf(ast, e.ptr) + bom; return { ...e, ...lineCol(text, at), at }; });
+  }
+
+  // A tab holds a schema when it is an object with $schema, or with type / properties / $defs at the top and no data-looking content.
+  const looksSchema = o => !!o && typeof o === "object" && !Array.isArray(o) && (typeof o.$schema === "string" || (("properties" in o || "$defs" in o || "definitions" in o) && ("type" in o || "$id" in o || "required" in o)));
+
+  return { DRAFTS, draftOf, tokens, pointerText, reduce, validate, offsetOf, lineCol, place, looksSchema };
+})();
+// "schema-validate" op: the JSON (or YAML) tab checked against a JSON Schema tab (draft 4 / 7 / 2019-09 / 2020-12, @cfworker/json-schema — no code generation): errors by JSON pointer → line:col + lint marks; pane: schema tab, draft, error list.
+const SchemaOp = (() => {
+  const OP = "schema-validate", MAX = 20 * 1048576;
+  VendorPaths.PATHS.cfworkerJsonSchema ??= "vendor/cfworker-json-schema-4.1.6/cfworker-json-schema.js";
+  let lib = null;
+  async function load() {
+    if (lib) return lib;
+    await VendorPaths.load("cfworkerJsonSchema").catch(e => { throw new Error(T("Không nạp được thư viện ({file}) — cần thư mục vendor nằm cạnh one-editor.html.", { file: e.message })); });
+    return lib = globalThis.OEWorkerLibs.cfworkerJsonSchema();
+  }
+  const clean = o => ({ schema: typeof o?.schema === "string" ? o.schema.slice(0, 300) : "", draft: SchemaCheck.DRAFTS.includes(o?.draft) ? o.draft : "" });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const warn = (msg, line = 0) => Object.assign(new Error(msg), { warn: true, line });
+
+  function parse(text, lang, name) {
+    // JSON_SCHEMA: a YAML timestamp stays a string (the default schema makes it a Date ⇒ false "not a string").
+    if (lang === "YAML") { try { return jsyaml.load(text, { schema: jsyaml.JSON_SCHEMA }); } catch (e) { throw warn(T("“{name}” không đọc được (YAML): {msg}", { name, msg: e.reason || e.message }), e.mark ? e.mark.line + 1 : 0); } }
+    try { return JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text); }
+    catch (e) { const pos = /position (\d+)/.exec(e.message); throw warn(T("“{name}” không phải JSON hợp lệ: {msg}", { name, msg: e.message }), pos ? TextUtil.lineCol(text, +pos[1]).line : 0); }
+  }
+  const usable = d => !!d && !d.hex && !d.big && d.kind !== "output" && !PreviewPane.isPane(d) && ["JSON", "YAML"].includes(Docs.effectiveLang(d));
+  function tabs(src) {
+    const out = [];
+    for (const g of Views.groups.slice(0, Views.count)) for (const id of g.tabs) { const d = Docs.get(id); if (d !== src && usable(d) && !out.includes(d)) out.push(d); }
+    return out;
+  }
+  const parseTab = d => { const t = Docs.text(d); return t.length <= MAX ? parse(t, Docs.effectiveLang(d), d.name) : null; };
+  const tryParse = d => { try { return parseTab(d); } catch { return null; } };
+  // Named schema tab, else a tab called *schema*, else the first one that looks like a schema.
+  function schemaTab(src, o) {
+    const list = tabs(src), named = o.schema && list.find(d => d.name === o.schema);
+    if (named) return { doc: named, value: parseTab(named), list };
+    const ranked = [...list.filter(d => /schema/i.test(d.name)), ...list.filter(d => !/schema/i.test(d.name))];
+    for (const d of ranked) { const value = tryParse(d); if (SchemaCheck.looksSchema(value)) return { doc: d, value, list }; }
+    // A *schema* tab that does not parse: say why (with its line) instead of "no schema tab".
+    const broken = list.find(d => /schema/i.test(d.name) && tryParse(d) == null);
+    if (broken) parseTab(broken);
+    return { doc: null, value: null, list };
+  }
+
+  const MSG = [
+    [/^Instance type "(.+)" is invalid\. Expected "(.+)"\.$/, "Sai kiểu: đang là {a}, cần {b}."],
+    [/^Instance does not have required property "(.+)"\.$/, "Thiếu thuộc tính bắt buộc “{a}”."],
+    [/^Property "(.+)" is not allowed\.$/, "Thuộc tính “{a}” không được phép (additionalProperties: false)."],
+    [/^Instance does not match any of (.+)\.$/, "Giá trị không nằm trong enum {a}."],
+    [/^Instance does not match exactly one subschema \((\d+) matches\)\.$/, "Không khớp đúng 1 nhánh oneOf ({a} nhánh khớp)."],
+    [/^(\S+) is less than (?:or equal to )?\s*(\S+)\.$/, "{a} nhỏ hơn mức tối thiểu {b}."],
+    [/^(\S+) is greater than (?:or equal to )?\s*(\S+)\.$/, "{a} lớn hơn mức tối đa {b}."],
+    [/^(\S+) is not a multiple of (\S+)\.$/, "{a} không phải bội số của {b}."],
+    [/^String is too short \((\d+) < (\d+)\)\.$/, "Chuỗi quá ngắn ({a} < {b} ký tự)."],
+    [/^String is too long \((\d+) > (\d+)\)\.$/, "Chuỗi quá dài ({a} > {b} ký tự)."],
+    [/^String does not match pattern\.$/, "Chuỗi không khớp pattern."],
+    [/^String does not match format "(.+)"\.$/, "Chuỗi không đúng format “{a}”."],
+    [/^Array has too few items \((\d+) < (\d+)\)\.$/, "Mảng quá ít phần tử ({a} < {b})."],
+    [/^Array has too many items \((\d+) > (\d+)\)\.$/, "Mảng quá nhiều phần tử ({a} > {b})."],
+    [/^Duplicate items at indexes (\d+) and (\d+)\.$/, "Phần tử trùng ở vị trí {a} và {b} (uniqueItems)."],
+    [/^Instance does not match (?!"(?:then|else)" schema)([[{"\d\-tfn].*)\.$/, "Giá trị phải là {a} (const)."],
+  ];
+  const say = msg => { for (const [re, vi] of MSG) { const m = re.exec(msg); if (m) return T(vi, { a: m[1], b: m[2] }); } return msg; };
+
+  async function run(t, c) {
+    const src = Docs.get(c.id), o = opts(c.id);
+    FixMarks.extra(src, t, []);
+    if (t.length > MAX) throw warn(T("Tab quá {mb} MB — kiểm schema chỉ đọc tối đa {mb} MB.", { mb: MAX / 1048576 }));
+    const data = parse(t, c.lang, c.name), s = schemaTab(src, o);
+    if (!s.doc) { FixMarks.extra(src, t, []); throw warn(T("Không thấy tab JSON Schema — mở thêm 1 tab schema (vd order.schema.json) rồi chọn ở pane.")); }
+    if (s.value == null || typeof s.value !== "object" && typeof s.value !== "boolean") throw warn(T("“{name}” không phải JSON Schema (cần object hoặc true / false).", { name: s.doc.name }));
+    const others = s.list.filter(d => d !== s.doc).map(tryParse).filter(x => x && typeof x.$id === "string");
+    let r;
+    try { r = SchemaCheck.validate(await load(), s.value, data, o.draft, others); } catch (e) { throw warn(T("Schema “{name}” lỗi: {msg}", { name: s.doc.name, msg: e.message })); }
+    const json = c.lang !== "YAML", errors = SchemaCheck.place(r.errors, t, json ? JsonTool.parse(t).ast : null).map(e => ({ ...e, text: say(e.msg) }));
+    FixMarks.extra(src, t, json ? errors.map(e => ({ line: e.line, col: e.col, msg: T("Schema: {msg} ({ptr})", { msg: e.text, ptr: e.ptr }), sev: "error" })) : []);
+    const n = I18n.num, head = T("{data} ⇢ {schema} (draft {draft}): {n} lỗi", { data: c.name, schema: s.doc.name, draft: r.draft, n: n(errors.length) });
+    const lines = errors.map(e => (e.line ? e.line + ":" + e.col : "-") + "\t" + e.ptr + "\t" + e.text);
+    const notes = [errors.length ? head : T("✔ Hợp lệ theo “{schema}” (draft {draft}).", { schema: s.doc.name, draft: r.draft })];
+    if (errors.length && json) notes.push(T("Lỗi đã đánh dấu ở tab nguồn — bấm 1 dòng ở pane để tới chỗ đó."));
+    if (!json) notes.push(T("YAML: chỉ có JSON pointer, không có dòng:cột."));
+    return { text: head + "\n" + lines.join("\n") + (lines.length ? "\n" : ""), notes, tone: errors.length ? "warn" : "good", view: { kind: "schema", srcId: c.id, errors, schema: s.doc.name, tabs: s.list.map(d => d.name), draft: r.draft, o } };
+  }
+
+  function set(srcId, o) {
+    PowerUi.saveOpts(srcId, OP, clean(o));
+    const src = Docs.get(srcId);
+    if (src) OutputLink.run(src, OP, true);
+  }
+  async function share(srcId) {
+    const src = Docs.get(srcId), o = opts(srcId), s = src && schemaTab(src, o);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    if (!s.doc) { StatusBar.msg(T("Chưa có tab schema đang mở — mở / chọn tab schema rồi tạo link."), "warn"); return; }
+    const tab = d => ({ n: d.name, l: Docs.effectiveLang(d), t: Docs.text(d) });
+    await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(s.doc)], []], run: OP, opts: { ...o, schema: s.doc.name } }, n => T("🔗 Đã chép link kiểm schema ({n} ký tự): dữ liệu + schema.", { n }));
+  }
+  return { run, set, share, opts, say };
+})();
+
+const PvSchema = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const sel = mk("select", "sc-sel"), draft = mk("select", "sc-sel"), link = button("", () => v.last && SchemaOp.share(v.last.srcId));
+    const v = { el: mk("div", "pv-schema"), tools: [sel, draft, link], last: null };
+    const info = mk("div", "sql-info"), list = mk("div", "sql-grid sc-list");
+    v.el.append(info, list);
+    sel.onchange = draft.onchange = () => v.last && SchemaOp.set(v.last.srcId, { schema: sel.value, draft: draft.value });
+
+    function render() {
+      const d = v.last, n = I18n.num;
+      p.type.textContent = d.errors.length ? T("Schema · {n} lỗi", { n: n(d.errors.length) }) : T("Schema · hợp lệ");
+      sel.replaceChildren(...d.tabs.map(name => mk("option", "", name, { value: name })));
+      sel.value = d.schema;
+      draft.value = d.o.draft;
+      info.textContent = T("Kiểm theo “{schema}” · draft {draft}. Thư viện không phủ hết keyword format (vd idn-email).", { schema: d.schema, draft: d.draft });
+      if (!d.errors.length) { list.replaceChildren(mk("div", "sc-ok", T("✔ Không có lỗi."))); return; }
+      const tb = mk("table", "rx-tab sql-tab sc-tab"), head = mk("tr");
+      [T("Dòng:cột"), "JSON pointer", T("Lỗi"), "keyword"].forEach(h => head.append(mk("th", "", h)));
+      tb.append(head);
+      PowerUi.appendSliced(tb, d.errors, e => {
+        const tr = mk("tr", "sc-row", null, { tabIndex: 0 });
+        tr.append(mk("td", "har-num", e.line ? e.line + ":" + e.col : "—"), mk("td", "sc-ptr", e.ptr), mk("td", "", SchemaOp.say(e.msg)), mk("td", "sc-kw", e.keyword));
+        tr.title = e.schemaPath;
+        const go = () => { if (e.at >= 0) PowerUi.select(Docs.get(d.srcId), e.at); };
+        tr.onclick = go;
+        tr.onkeydown = ev => { if (ev.key === "Enter") go(); };
+        return tr;
+      }, tb);
+      list.replaceChildren(tb);
+    }
+
+    v.labels = () => {
+      sel.title = T("Tab JSON Schema dùng để kiểm");
+      draft.replaceChildren(mk("option", "", T("Draft theo $schema"), { value: "" }), ...SchemaCheck.DRAFTS.map(x => mk("option", "", "draft " + x, { value: x })));
+      draft.title = T("Phiên bản JSON Schema (mặc định đọc từ $schema, không có thì 2020-12)");
+      link.textContent = T("🔗 Link"); link.title = T("Chép link chia sẻ: dữ liệu + schema + tuỳ chọn");
+      if (v.last) render();
+    };
+    v.show = d => { v.last = d; render(); return true; };
+    return v;
+  },
+};
+// Pure (node test): 2 OpenApiDoc.build() results (old → new) → changes { level: "breaking" | "safe", code, at: "METHOD /path", ...detail } — removed endpoints / responses, new required params / request fields, type changes, removed enum values, removed response fields.
+const ApiDiff = (() => {
+  const norm = p => p.replace(/\{[^}]*\}/g, "{}");
+  function ops(doc) {
+    const m = new Map();
+    for (const g of doc.groups) for (const e of g.ops) { const k = e.method + " " + norm(e.path); if (!m.has(k)) m.set(k, e); }
+    return m;
+  }
+  const kind = t => !t ? "" : (t.type || "any") + (t.format ? "(" + t.format + ")" : "");
+  const pick = list => (list || []).find(c => /json/i.test(c.type)) || (list || [])[0];
+  const arrayItems = t => !t?.kids?.some(k => k.key === "[]") ? t?.items || "" : null;
+
+  // Walks 2 schema trees by property key; side "req" (client sends) or "res" (client reads).
+  function schema(a, b, side, at, where, out, depth = 0) {
+    if (!a || !b || a.circular && b.circular) return;
+    // Cut short (recursive $ref, very deep): counted so the result never claims "no change" for what was not compared.
+    if (a.circular || b.circular || a.cut || b.cut || depth > 12) { out.cut = (out.cut || 0) + 1; return; }
+    const path = where || "(body)";
+    if (kind(a) !== kind(b) && a.type && b.type && a.type !== "any" && b.type !== "any") { out.push({ level: "breaking", code: "type", at, side, path, from: kind(a), to: kind(b) }); return; }
+    const ia = arrayItems(a), ib = arrayItems(b);
+    if (ia != null && ib != null && ia && ib && ia !== ib && !/^[A-Z]/.test(ia + ib)) out.push({ level: "breaking", code: "type", at, side, path: path + "[]", from: ia, to: ib });
+    if (a.enum && b.enum) {
+      const gone = a.enum.filter(x => !b.enum.includes(x)), added = b.enum.filter(x => !a.enum.includes(x));
+      if (gone.length) out.push({ level: side === "res" ? "safe" : "breaking", code: "enumRemoved", at, side, path, values: gone });
+      if (added.length) out.push({ level: "safe", code: "enumAdded", at, side, path, values: added });
+    }
+    const ka = new Map((a.kids || []).map(k => [k.key, k])), kb = new Map((b.kids || []).map(k => [k.key, k]));
+    const sub = k => k === "[]" || k === "{*}" ? where + k : where ? where + "." + k : k;
+    for (const [k, x] of ka) {
+      const y = kb.get(k);
+      if (!y) { if (k !== "[]" && k !== "{*}" && !/^(?:allOf|oneOf|anyOf)/.test(k)) out.push(side === "res" ? { level: "breaking", code: "resFieldRemoved", at, path: sub(k) } : { level: "safe", code: "reqFieldRemoved", at, path: sub(k) }); continue; }
+      if (side === "req" && y.required && !x.required) out.push({ level: "breaking", code: "reqFieldRequired", at, path: sub(k) });
+      // A response field that may now be missing breaks a client that reads it.
+      if (side === "res" && x.required && !y.required) out.push({ level: "breaking", code: "resFieldOptional", at, path: sub(k) });
+      schema(x, y, side, at, sub(k), out, depth + 1);
+    }
+    for (const [k, y] of kb) if (!ka.has(k) && k !== "[]" && k !== "{*}" && !/^(?:allOf|oneOf|anyOf)/.test(k)) {
+      if (side === "req") out.push({ level: y.required ? "breaking" : "safe", code: y.required ? "reqFieldAddedRequired" : "reqFieldAdded", at, path: sub(k) });
+      else out.push({ level: "safe", code: "resFieldAdded", at, path: sub(k) });
+    }
+  }
+
+  // Path params match by their slot in the template: /users/{id} → /users/{userId} is a rename, not a new required param.
+  const slots = path => [...path.matchAll(/\{([^}]*)\}/g)].map(m => m[1]);
+  function params(a, b, at, out, sa = [], sb = []) {
+    const key = (p, s) => p.in === "path" && s.includes(p.name) ? "path #" + s.indexOf(p.name) : p.in + " " + p.name;
+    const ma = new Map(a.map(p => [key(p, sa), p])), mb = new Map(b.map(p => [key(p, sb), p]));
+    for (const [k, p] of mb) {
+      const o = ma.get(k);
+      if (!o) { out.push({ level: p.required ? "breaking" : "safe", code: p.required ? "paramAddedRequired" : "paramAdded", at, name: p.name, in: p.in }); continue; }
+      if (p.required && !o.required) out.push({ level: "breaking", code: "paramRequired", at, name: p.name, in: p.in });
+      if (!p.required && o.required) out.push({ level: "safe", code: "paramOptional", at, name: p.name, in: p.in });
+      if (o.tree && p.tree) schema(o.tree, p.tree, "req", at, p.name + " (" + p.in + ")", out);
+    }
+    for (const [k, o] of ma) if (!mb.has(k)) out.push({ level: "safe", code: "paramRemoved", at, name: o.name, in: o.in });
+  }
+
+  // old, new: OpenApiDoc.build() → { changes, breaking, safe, removed, added, kept }.
+  function diff(a, b) {
+    const out = [], oa = ops(a), ob = ops(b);
+    for (const [k, e] of oa) {
+      const n = ob.get(k), at = e.method + " " + e.path;
+      if (!n) { out.push({ level: "breaking", code: "opRemoved", at }); continue; }
+      if (n.deprecated && !e.deprecated) out.push({ level: "safe", code: "deprecated", at });
+      params(e.params, n.params, at, out, slots(e.path), slots(n.path));
+      if (n.body?.required && e.body && !e.body.required) out.push({ level: "breaking", code: "bodyRequired", at });
+      if (n.body?.required && !e.body) out.push({ level: "breaking", code: "bodyAddedRequired", at });
+      const ca = pick(e.body?.content), cb = pick(n.body?.content);
+      if (ca?.tree && cb?.tree) schema(ca.tree, cb.tree, "req", at, "", out);
+      const ra = new Map(e.responses.map(r => [String(r.code), r])), rb = new Map(n.responses.map(r => [String(r.code), r]));
+      for (const [code, r] of ra) {
+        const s = rb.get(code);
+        if (!s) { out.push({ level: "breaking", code: "respRemoved", at, status: code }); continue; }
+        const x = pick(r.content), y = pick(s.content);
+        if (x?.tree && y?.tree) schema(x.tree, y.tree, "res", at + " → " + code, "", out);
+      }
+      for (const code of rb.keys()) if (!ra.has(code)) out.push({ level: "safe", code: "respAdded", at, status: code });
+    }
+    for (const [k, e] of ob) if (!oa.has(k)) out.push({ level: "safe", code: "opAdded", at: e.method + " " + e.path });
+    const breaking = out.filter(c => c.level === "breaking").length;
+    return { changes: out, breaking, safe: out.length - breaking, removed: [...oa.keys()].filter(k => !ob.has(k)).length, added: [...ob.keys()].filter(k => !oa.has(k)).length, kept: [...oa.keys()].filter(k => ob.has(k)).length, cut: out.cut || 0 };
+  }
+
+  // say(change) → one line of text; labels: { title, breaking, safe, none }. Markdown for the Impact part of a PR.
+  function markdown(r, say, labels, onlyBreaking = false) {
+    const out = ["# " + labels.title, "", "**" + labels.breaking + ": " + r.breaking + " · " + labels.safe + ": " + r.safe + "**", ""];
+    const sec = (lev, head) => { const list = r.changes.filter(c => c.level === lev); if (!list.length) return; out.push("## " + head, ""); for (const c of list) out.push("- `" + c.at + "` — " + say(c)); out.push(""); };
+    sec("breaking", labels.breaking);
+    if (!onlyBreaking) sec("safe", labels.safe);
+    if (!r.changes.length) out.push(labels.none, "");
+    if (r.cut && labels.cut) out.push("> " + labels.cut, "");
+    return out.join("\n");
+  }
+
+  return { diff, markdown, norm };
+})();
+// "openapi-diff" op: this OpenAPI / Swagger tab (new) against another open spec tab (old) → Markdown Breaking / Non-breaking (for the Impact part of a PR); pane: old tab, only breaking, ⧉ / ⬇ Markdown, 🔗 link.
+const ApiDiffOp = (() => {
+  const OP = "openapi-diff";
+  const clean = o => ({ old: typeof o?.old === "string" ? o.old.slice(0, 300) : "", only: o?.only === true });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const SPEC = /^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)|"(?:openapi"\s*:\s*"3\.|swagger"\s*:\s*"2\.)/m;
+  const isSpec = d => !!d && !d.hex && !d.big && d.kind !== "output" && !PreviewPane.isPane(d) && SPEC.test(Docs.text(d).slice(0, 4096));
+  function tabs(src) {
+    const out = [];
+    for (const g of Views.groups.slice(0, Views.count)) for (const id of g.tabs) { const d = Docs.get(id); if (d !== src && isSpec(d) && !out.includes(d)) out.push(d); }
+    return out;
+  }
+  function build(text, name) {
+    try { return OpenApiDoc.build(OpenApiOp.parse(text)); }
+    catch (e) { throw warn(e.code === "notSpec" ? T("“{name}” không phải OpenAPI 3.x / Swagger 2.0.", { name }) : name + ": " + e.message); }
+  }
+
+  const SAY = {
+    opRemoved: "Xoá endpoint", opAdded: "Thêm endpoint", deprecated: "Đánh dấu deprecated",
+    respRemoved: "Xoá response {status}", respAdded: "Thêm response {status}",
+    paramAddedRequired: "Thêm tham số bắt buộc “{name}” ({in})", paramAdded: "Thêm tham số tuỳ chọn “{name}” ({in})", paramRequired: "Tham số “{name}” ({in}) thành bắt buộc",
+    paramOptional: "Tham số “{name}” ({in}) thành tuỳ chọn", paramRemoved: "Bỏ tham số “{name}” ({in})",
+    bodyRequired: "Request body thành bắt buộc", bodyAddedRequired: "Thêm request body bắt buộc",
+    reqFieldAddedRequired: "Request: thêm field bắt buộc “{path}”", reqFieldAdded: "Request: thêm field tuỳ chọn “{path}”", reqFieldRequired: "Request: field “{path}” thành bắt buộc", reqFieldRemoved: "Request: bỏ field “{path}”",
+    resFieldRemoved: "Response: xoá field “{path}”", resFieldAdded: "Response: thêm field “{path}”", resFieldOptional: "Response: field “{path}” không còn bắt buộc (có thể thiếu)",
+    type: "Đổi kiểu “{path}”: {from} → {to}", enumRemoved: "Bỏ giá trị enum của “{path}”: {values}", enumAdded: "Thêm giá trị enum cho “{path}”: {values}",
+  };
+  const say = c => T(SAY[c.code] || c.code, { ...c, values: (c.values || []).join(", "), path: c.path || "(body)" });
+  const labels = (a, b) => ({ title: T("OpenAPI diff: {old} → {new}", { old: a, new: b }), breaking: "Breaking", safe: "Non-breaking", none: T("Không có thay đổi nào ảnh hưởng hợp đồng API."), cut: T("Có schema lồng quá sâu / tham chiếu vòng ($ref) chưa được so hết — kiểm tay các phần đó.") });
+
+  function run(t, c) {
+    const src = Docs.get(c.id), o = opts(c.id), list = tabs(src), old = list.find(d => d.name === o.old) || list[0];
+    if (!old) throw warn(T("Mở thêm tab spec bản cũ (OpenAPI / Swagger) để so — tab này là bản mới."));
+    const r = ApiDiff.diff(build(Docs.text(old), old.name), build(t, c.name));
+    const md = ApiDiff.markdown(r, say, labels(old.name, c.name), o.only);
+    const notes = [T("{old} → {new}: {b} breaking · {s} non-breaking.", { old: old.name, new: c.name, b: I18n.num(r.breaking), s: I18n.num(r.safe) })];
+    if (r.cut) notes.push(T("Có schema lồng quá sâu / tham chiếu vòng ($ref) chưa được so hết — kiểm tay các phần đó."));
+    return { text: md, notes, tone: r.breaking || r.cut ? "warn" : "good", view: { kind: "apidiff", srcId: c.id, r, md, old: old.name, tabs: list.map(d => d.name), o } };
+  }
+  function set(srcId, o) {
+    PowerUi.saveOpts(srcId, OP, clean(o));
+    const src = Docs.get(srcId);
+    if (src) OutputLink.run(src, OP, true);
+  }
+  async function share(srcId, oldName) {
+    const src = Docs.get(srcId), old = src && tabs(src).find(d => d.name === oldName);
+    if (!src || !old) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    const tab = d => ({ n: d.name, l: d.lang || "", t: Docs.text(d) });
+    await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(old)], []], run: OP, opts: { ...opts(srcId), old: old.name } }, n => T("🔗 Đã chép link OpenAPI diff ({n} ký tự): 2 spec + tuỳ chọn.", { n }));
+  }
+  return { run, set, share, say };
+})();
+
+const PvApiDiff = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const old = mk("select", "sc-sel"), only = mk("input", "", null, { type: "checkbox" }), onlyL = mk("label", "chk");
+    const copyB = button("", async () => { const ok = await Dom.copy(v.last.md); StatusBar.msg(ok ? T("⧉ Đã chép Markdown — dán vào mục Impact của PR.") : T("Không chép được vào clipboard."), ok ? "good" : "warn"); });
+    const mdB = button("", () => Dom.download(v.last.md, "openapi-diff.md", "text/markdown")), link = button("", () => v.last && ApiDiffOp.share(v.last.srcId, v.last.old));
+    const v = { el: mk("div", "pv-apidiff"), tools: [old, onlyL, copyB, mdB, link], last: null };
+    const info = mk("div", "sql-info"), list = mk("div", "ad-list");
+    v.el.append(info, list);
+    const send = () => v.last && ApiDiffOp.set(v.last.srcId, { old: old.value, only: only.checked });
+    old.onchange = only.onchange = send;
+
+    function render() {
+      const d = v.last, r = d.r, n = I18n.num;
+      p.type.textContent = T("OpenAPI diff · {b} breaking", { b: n(r.breaking) });
+      old.replaceChildren(...d.tabs.map(name => mk("option", "", name, { value: name })));
+      old.value = d.old;
+      only.checked = d.o.only;
+      info.textContent = T("Bản cũ “{old}” → bản mới (tab nguồn) · endpoint: giữ {kept}, xoá {removed}, thêm {added}.", { old: d.old, kept: n(r.kept), removed: n(r.removed), added: n(r.added) });
+      const sec = (lev, title) => {
+        const items = r.changes.filter(c => c.level === lev);
+        if (!items.length || (lev === "safe" && d.o.only)) return [];
+        const ul = mk("ul", "ad-ul");
+        for (const c of items) { const li = mk("li", "ad-" + lev); li.append(mk("code", "ad-at", c.at), " — " + ApiDiffOp.say(c)); ul.append(li); }
+        return [mk("h5", "ad-h ad-h-" + lev, title + " · " + n(items.length)), ul];
+      };
+      const parts = [...sec("breaking", "Breaking"), ...sec("safe", "Non-breaking")];
+      list.replaceChildren(...(parts.length ? parts : [mk("div", "sc-ok", T("✔ Không có thay đổi nào ảnh hưởng hợp đồng API."))]));
+    }
+    v.labels = () => {
+      old.title = T("Tab spec bản cũ");
+      onlyL.replaceChildren(only, T("Chỉ breaking"));
+      copyB.textContent = T("⧉ Markdown"); copyB.title = T("Chép Markdown (dán vào mục Impact của PR)");
+      mdB.textContent = T("⬇ Markdown"); mdB.title = T("Tải openapi-diff.md");
+      link.textContent = T("🔗 Link"); link.title = T("Chép link chia sẻ: 2 spec + tuỳ chọn");
+      if (v.last) render();
+    };
+    v.show = d => { v.last = d; render(); return true; };
+    return v;
+  },
+};
+// Pure (node test): .eml text (RFC 5322 + MIME) → headers (RFC 2047 words decoded), plain / HTML body, attachments and cid: images; base64 / quoted-printable, charset via TextDecoder (windows-1258…), RFC 2231 file names.
+const EmlMime = (() => {
+  const MAX_PARTS = 500, MAX_DEPTH = 20;
+  const latin1 = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
+  const utf8 = s => new TextEncoder().encode(s);
+  // Charsets TextDecoder does not know (read as UTF-8) during the current parse, for a note.
+  let unknownCs = new Set();
+  function decode(bytes, cs) {
+    const c = String(cs || "utf-8").trim().toLowerCase().replace(/^(?:us-)?ascii$/, "utf-8");
+    try { return new TextDecoder(c).decode(bytes); } catch { unknownCs.add(c.slice(0, 40)); return new TextDecoder("utf-8").decode(bytes); }
+  }
+  // Damaged base64 (cut short, stray "=") ⇒ the bytes that still decode + broken flag, never silently empty.
+  function b64(s) {
+    const c = s.replace(/[^A-Za-z0-9+/=]/g, "").replace(/=+(?=[^=])/g, "");
+    try { return { bytes: latin1(atob(c)) }; } catch {}
+    const d = c.replace(/=/g, "");
+    try { return { bytes: latin1(atob(d.slice(0, d.length - d.length % 4))), broken: true }; } catch { return { bytes: new Uint8Array(0), broken: true }; }
+  }
+  // Quoted-printable: "=XX" bytes, "=" at a line end joins lines; other characters as their UTF-8 bytes (the tab text is already decoded).
+  function qp(s) {
+    const out = [], t = s.replace(/=\r?\n/g, "");
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === "=" && /^[0-9A-Fa-f]{2}$/.test(t.slice(i + 1, i + 3))) { out.push(parseInt(t.slice(i + 1, i + 3), 16)); i += 2; }
+      else { const c = t.charCodeAt(i); if (c < 128) out.push(c); else out.push(...utf8(t[i])); }
+    }
+    return Uint8Array.from(out);
+  }
+  const toB64 = u => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+
+  // RFC 2047 encoded words; spaces between 2 adjacent words are dropped.
+  function words(v) {
+    return String(v).replace(/(=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=)\s+(?==\?[^?\s]+\?[BbQq]\?)/g, "$1").replace(/=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/g, (m, cs, enc, txt) => {
+      const b = enc.toUpperCase() === "B" && b64(txt), bytes = b ? (b.broken ? null : b.bytes) : qp(txt.replace(/_/g, " "));
+      return bytes ? decode(bytes, cs.replace(/\*.*$/, "")) : m;
+    });
+  }
+
+  // Header block → [[name, value]] (folded lines joined).
+  function headers(block) {
+    const out = [];
+    for (const line of block.split("\n")) {
+      if (/^[ \t]/.test(line) && out.length) out[out.length - 1][1] += " " + line.trim();
+      else { const c = line.indexOf(":"); if (c > 0) out.push([line.slice(0, c).trim(), line.slice(c + 1).trim()]); }
+    }
+    return out;
+  }
+  const get = (hs, k) => (hs.find(h => h[0].toLowerCase() === k) || [])[1] || "";
+
+  // "type/sub; a=b; name*=utf-8''x%20y; name*0=…" → { value, params } (RFC 2231 continuations + charset).
+  function params(v) {
+    const parts = [], re = /;\s*([^=;\s]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]*)/g;
+    const value = String(v).split(";")[0].trim().toLowerCase(), raw = {};
+    let m;
+    while ((m = re.exec(v))) parts.push([m[1].toLowerCase(), m[2].trim().replace(/^"([\s\S]*)"$/, "$1").replace(/\\(.)/g, "$1")]);
+    const cont = {};
+    for (const [k, x] of parts) {
+      const c = /^([^*]+)\*(\d+)?(\*)?$/.exec(k);
+      if (!c) { raw[k] = x; continue; }
+      (cont[c[1]] ||= []).push({ i: +(c[2] || 0), x, enc: !!c[3] || (c[2] === undefined) });
+    }
+    for (const [k, list] of Object.entries(cont)) {
+      list.sort((a, b) => a.i - b.i);
+      let cs = "utf-8";
+      const text = list.map((p, n) => {
+        let s = p.x;
+        if (p.enc && n === 0) { const q = /^([^']*)'[^']*'([\s\S]*)$/.exec(s); if (q) { cs = q[1] || cs; s = q[2]; } }
+        if (!p.enc) return s;
+        try { return decode(Uint8Array.from((s.match(/%[0-9A-Fa-f]{2}|[\s\S]/g) || []).flatMap(t => t[0] === "%" ? [parseInt(t.slice(1), 16)] : [...utf8(t)])), cs); } catch { return s; }
+      }).join("");
+      raw[k] = text;
+    }
+    for (const k of Object.keys(raw)) raw[k] = words(raw[k]);
+    return { value, params: raw };
+  }
+
+  function split(text) {
+    const t = text.replace(/\r\n?/g, "\n");
+    // A part with no header lines (RFC 2046: text/plain by default) starts with the blank line.
+    if (t.startsWith("\n")) return { head: "", body: t.slice(1) };
+    const i = t.search(/\n\n/);
+    return i < 0 ? { head: t, body: "" } : { head: t.slice(0, i), body: t.slice(i + 2) };
+  }
+
+  // One MIME entity → leaves [{ hs, type, params, disp, dispParams, bytes | text }].
+  function walk(text, depth, leaves) {
+    if (leaves.length >= MAX_PARTS) return;
+    const { head, body } = split(text), hs = headers(head), ct = params(get(hs, "content-type") || "text/plain"), cte = get(hs, "content-transfer-encoding").toLowerCase();
+    if (/^multipart\//.test(ct.value) && ct.params.boundary && depth < MAX_DEPTH) {
+      const b = "--" + ct.params.boundary, chunks = body.split("\n");
+      let cur = null;
+      for (const line of chunks) {
+        if (line.startsWith(b)) { if (cur) walk(cur.join("\n"), depth + 1, leaves); cur = line.slice(b.length).startsWith("--") ? null : []; if (line.slice(b.length).startsWith("--")) break; continue; }
+        if (cur) cur.push(line);
+      }
+      if (cur && cur.length) walk(cur.join("\n"), depth + 1, leaves);
+      return;
+    }
+    const d = params(get(hs, "content-disposition"));
+    const leaf = { hs, type: ct.value || "text/plain", params: ct.params, disp: d.value, dispParams: d.params, cid: get(hs, "content-id").replace(/^<|>$/g, "").trim() };
+    if (cte === "base64") { const r = b64(body); leaf.bytes = r.bytes; if (r.broken) leaf.broken = true; }
+    else if (cte === "quoted-printable") leaf.bytes = qp(body);
+    else leaf.text = body.replace(/\n$/, "");
+    leaves.push(leaf);
+  }
+
+  const textOf = l => l.text != null ? l.text : decode(l.bytes, l.params.charset);
+  const bytesOf = l => l.bytes || utf8(l.text);
+
+  // .eml text → { headers, subject, from, to, cc, date, text, html, attachments: [{ name, mime, size, cid, inline, b64, text? }], notes }.
+  function parse(text) {
+    const { head } = split(text), hs = headers(head);
+    if (!hs.length || !hs.some(([k]) => /^(?:from|to|subject|date|mime-version|received|message-id)$/i.test(k))) throw Object.assign(new Error("notEml"), { code: "notEml" });
+    const leaves = [];
+    unknownCs = new Set();
+    walk(text, 0, leaves);
+    let plain = null, html = null;
+    const atts = [], notes = [];
+    if (leaves.length >= MAX_PARTS) notes.push("partsCut");
+    if (leaves.some(l => l.broken)) notes.push("badBase64");
+    leaves.forEach((l, i) => {
+      const name = l.dispParams.filename || l.params.name || "";
+      const body = l.disp !== "attachment" && !name;
+      if (body && l.type === "text/plain" && plain == null) { plain = textOf(l); return; }
+      if (body && l.type === "text/html" && html == null) { html = textOf(l); return; }
+      const bytes = bytesOf(l), isText = /^text\/|json|xml|csv|message\/rfc822|calendar/.test(l.type);
+      atts.push({ i, name: name || (l.cid ? l.cid.split("@")[0] : "part-" + (i + 1)) + (name ? "" : ext(l.type)), mime: l.type, size: bytes.length, cid: l.cid, inline: l.disp === "inline" || (!!l.cid && l.disp !== "attachment"),
+        b64: toB64(bytes), ...(isText ? { text: textOf(l) } : {}) });
+    });
+    const dec = k => words(get(hs, k));
+    const out = { headers: hs.map(([k, v]) => [k, words(v)]), subject: dec("subject"), from: dec("from"), to: dec("to"), cc: dec("cc"), date: get(hs, "date"), text: plain, html, attachments: atts, notes };
+    if (unknownCs.size) { notes.push("badCharset"); out.charsets = [...unknownCs]; }
+    return out;
+  }
+  const EXT = { "image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp", "image/svg+xml": ".svg", "application/pdf": ".pdf", "text/plain": ".txt", "text/html": ".html", "text/calendar": ".ics", "message/rfc822": ".eml", "text/csv": ".csv", "application/json": ".json" };
+  const ext = t => EXT[t] || "";
+
+  // Head of a text looks like a mail: ≥ 2 header lines, one of them From / Received / MIME-Version / Message-ID.
+  const looks = t => /^(?:[\w-]+:[^\n]*\r?\n(?:[ \t][^\n]*\r?\n)*){2,}/.test(t) && /^(?:from|received|mime-version|message-id|return-path):/im.test(t.slice(0, 8192).split(/\r?\n\r?\n/)[0]);
+
+  return { parse, words, params, headers, qp, b64, decode, looks, toB64 };
+})();
+// "eml" op: a .eml tab → headers + plain text (text); pane: header table, HTML in a sandboxed iframe (no script, external images / links off, cid: images inline) or plain text, attachments (⬇, ⇢ tab when text).
+const EmlOp = (() => {
+  const OP = "eml", MAX = 50 * 1048576;
+  const clean = o => ({ show: o?.show === "text" ? "text" : "html" });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const DROP = "script,iframe,frame,frameset,object,embed,applet,meta,link,base,noscript,template,portal";
+
+  // HTML → { html, blocked }: no script / active content / on* handlers / links; cid: images → data: URLs; other remote images, srcset, CSS url() removed (the iframe CSP blocks them anyway).
+  function sanitize(html, atts) {
+    const cid = new Map(atts.filter(a => a.cid && /^image\//.test(a.mime)).map(a => [a.cid.toLowerCase(), "data:" + a.mime + ";base64," + a.b64]));
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    let blocked = 0;
+    const css = s => s.replace(/url\(\s*(['"]?)(?!data:)[^)]*\1\s*\)/gi, () => { blocked++; return "none"; }).replace(/@import[^;]+;?/gi, "");
+    doc.querySelectorAll(DROP).forEach(e => e.remove());
+    doc.querySelectorAll("style").forEach(s => { s.textContent = css(s.textContent); });
+    for (const e of doc.querySelectorAll("*")) {
+      for (const a of [...e.attributes]) {
+        const n = a.name.toLowerCase(), val = a.value.trim();
+        if (n.startsWith("on") || n === "srcset" || n === "formaction" || n === "action" || n === "background" || n === "ping" || n === "poster") { if (n === "srcset" || n === "background" || n === "poster") blocked++; e.removeAttribute(a.name); }
+        else if (n === "href" || n === "xlink:href") { e.removeAttribute(a.name); if (!e.title) e.title = val; }
+        else if (n === "src") { const m = /^cid:(.+)$/i.exec(val), u = m && cid.get(m[1].toLowerCase()); if (u) e.setAttribute("src", u); else if (!/^data:image\//i.test(val)) { e.removeAttribute("src"); e.setAttribute("alt", e.getAttribute("alt") || "[image]"); blocked++; } }
+        else if (n === "style") e.setAttribute("style", css(val));
+      }
+    }
+    return { html: "<!doctype html>" + doc.documentElement.outerHTML, blocked };
+  }
+
+  // Hidden from the list only when shown in the HTML: an image whose cid the HTML uses; other inline parts (PDF, .ics, unused images) stay listed.
+  const listed = (m, a) => !(a.cid && /^image\//i.test(a.mime) && m.html != null && m.html.toLowerCase().includes("cid:" + a.cid.toLowerCase()));
+  function run(t, c) {
+    if (t.length > MAX) throw warn(T("File quá {mb} MB.", { mb: MAX / 1048576 }));
+    let m;
+    try { m = EmlMime.parse(t); } catch (e) { throw warn(e.code === "notEml" ? T("Không phải email .eml — cần dòng header From / Subject / MIME-Version ở đầu. (.msg của Outlook chưa hỗ trợ: lưu lại thành .eml.)") : e.message); }
+    const body = m.text ?? (m.html != null ? HtmlText.convert(new DOMParser().parseFromString(m.html, "text/html")) : "");
+    const head = [["From", m.from], ["To", m.to], ["Cc", m.cc], ["Date", m.date], ["Subject", m.subject]].filter(([, x]) => x).map(([k, x]) => k + ": " + x);
+    const att = m.attachments.filter(a => listed(m, a)).map(a => "- " + a.name + " (" + a.mime + ", " + HarModel.size(a.size) + ")");
+    const text = head.join("\n") + "\n\n" + body.replace(/\s+$/, "") + "\n" + (att.length ? "\n" + T("Đính kèm:") + "\n" + att.join("\n") + "\n" : "");
+    const notes = [T("Email: {n} đính kèm · {html}", { n: I18n.num(att.length), html: m.html != null ? "HTML + text" : "text" })];
+    if (m.notes.includes("partsCut")) notes.push(T("Email quá nhiều phần — chỉ đọc 500 phần đầu."));
+    if (m.notes.includes("badBase64")) notes.push(T("Có phần base64 bị hỏng / cắt cụt — chỉ giải được phần còn đọc được (đính kèm có thể thiếu)."));
+    if (m.notes.includes("badCharset")) notes.push(T("Bảng mã {cs} trình duyệt không hỗ trợ — đã đọc như UTF-8 (chữ có dấu có thể sai).", { cs: m.charsets.join(", ") }));
+    return { text, notes, tone: m.notes.includes("badBase64") || m.notes.includes("badCharset") ? "warn" : undefined, view: { kind: "eml", srcId: c.id, m, plain: body, o: opts(c.id) } };
+  }
+  const save = (srcId, o) => PowerUi.saveOpts(srcId, OP, clean(o));
+  return { run, save, sanitize, opts, listed };
+})();
+
+const PvEml = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const htmlB = button("", () => pick("html")), textB = button("", () => pick("text"));
+    const v = { el: mk("div", "pv-eml"), tools: [htmlB, textB], last: null };
+    const head = mk("table", "rx-tab har-kv eml-head"), note = mk("div", "sql-info"), body = mk("div", "eml-body"), atts = mk("div", "eml-atts");
+    v.el.append(head, note, body, atts);
+    function pick(show) { if (!v.last) return; v.last.o = { show }; EmlOp.save(v.last.srcId, v.last.o); render(); }
+
+    function render() {
+      const d = v.last, m = d.m, show = m.html == null ? "text" : m.text == null ? "html" : d.o.show;
+      p.type.textContent = T("Email · {n} đính kèm", { n: I18n.num(m.attachments.filter(a => EmlOp.listed(m, a)).length) });
+      htmlB.disabled = m.html == null; textB.disabled = m.text == null && m.html == null;
+      htmlB.setAttribute("aria-pressed", show === "html"); textB.setAttribute("aria-pressed", show === "text");
+      head.replaceChildren(...[["From", m.from], ["To", m.to], ["Cc", m.cc], ["Date", m.date], ["Subject", m.subject]].filter(([, x]) => x).map(([k, x]) => { const tr = mk("tr"); tr.append(mk("th", "", k), mk("td", "", x)); return tr; }));
+      if (show === "html") {
+        const s = EmlOp.sanitize(m.html, m.attachments), frame = mk("iframe", "eml-frame");
+        frame.setAttribute("sandbox", "");
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.title = m.subject || "email";
+        frame.srcdoc = s.html.replace(/<head>/i, "<head><meta charset=\"utf-8\"><style>body{font:14px/1.5 system-ui,Arial,sans-serif;margin:12px;color:#111;background:#fff}img{max-width:100%;height:auto}</style>");
+        body.replaceChildren(frame);
+        note.textContent = T("HTML chạy trong sandbox: không script, không tải ảnh / CSS ngoài, link tắt (rê chuột để xem địa chỉ).") + (s.blocked ? " " + T("Đã chặn {n} ảnh / tài nguyên ngoài.", { n: I18n.num(s.blocked) }) : "");
+      } else {
+        body.replaceChildren(mk("pre", "har-pre eml-text", d.plain));
+        note.textContent = "";
+      }
+      const list = m.attachments.filter(a => EmlOp.listed(m, a));
+      atts.replaceChildren(...(list.length ? [mk("h5", "", T("Đính kèm ({n})", { n: I18n.num(list.length) }))] : []), ...list.map(a => {
+        const row = mk("div", "eml-att");
+        row.append(mk("span", "eml-name", a.name), mk("span", "eml-meta", a.mime + " · " + HarModel.size(a.size)),
+          button(T("⬇ Tải"), () => Dom.download(EmlMime.b64(a.b64).bytes, a.name, a.mime || "application/octet-stream")),
+          ...(a.text != null ? [button(T("⇢ Mở thành tab"), () => Views.open(Docs.create({ kind: "temp", name: a.name, lang: "", text: a.text }), Views.other(Views.where(p.doc)), true))] : []));
+        return row;
+      }));
+    }
+    v.labels = () => {
+      htmlB.textContent = "HTML"; htmlB.title = T("Xem bản HTML (sandbox, chặn ảnh ngoài)");
+      textB.textContent = T("Văn bản"); textB.title = T("Xem bản text/plain");
+      if (v.last) render();
+    };
+    v.show = d => { v.last = d; render(); return true; };
+    return v;
+  },
+};
+// Phase 15d demo content (labels in core/demo-samples-text-utils-15a.js). All data fake: hosts *.example, tokens / keys are dummies.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const b64 = s => btoa(unescape(encodeURIComponent(s)));
+  const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+  const H = (name, value) => ({ name, value });
+  function har() {
+    const at = ms => new Date(Date.UTC(2026, 10, 20, 9, 15, 0, ms)).toISOString();
+    const e = (ms, time, method, url, status, mime, opt = {}) => ({ startedDateTime: at(ms), time, _resourceType: opt.rt,
+      request: { method, url, httpVersion: "HTTP/2", headers: [H(":authority", new URL(url).host), H("Accept", "*/*"), ...(opt.req || [])], queryString: [...new URL(url).searchParams].map(([k, v]) => H(k, v)), cookies: opt.cookies || [], ...(opt.post ? { postData: opt.post } : {}) },
+      response: { status, statusText: { 200: "OK", 201: "Created", 404: "Not Found", 500: "Internal Server Error" }[status] || "", headers: [H("Content-Type", mime), ...(opt.res || [])], cookies: opt.setCookies || [], content: { size: opt.size ?? (opt.text || "").length, mimeType: mime, ...(opt.text != null ? { text: opt.text } : {}), ...(opt.enc ? { encoding: opt.enc } : {}) } },
+      timings: { blocked: 2, dns: ms ? 0 : 12, connect: ms ? 0 : 30, send: 1, wait: Math.round(time * 0.7), receive: Math.round(time * 0.2) } });
+    const auth = H("Authorization", "Bearer demo-access-token-7f3a9c"), cookie = H("Cookie", "sid=demo-session-42; theme=dark");
+    const orders = JSON.stringify({ items: [{ id: "ORD-1001", symbol: "ACME", side: "BUY", qty: 100, status: "open" }, { id: "ORD-1002", symbol: "BOLT", side: "SELL", qty: 50, status: "open" }], next: null });
+    return JSON.stringify({ log: { version: "1.2", creator: { name: "Demo Browser DevTools", version: "1.0" }, pages: [{ id: "page_1", title: "Orders", startedDateTime: at(0) }], entries: [
+      e(0, 180, "GET", "https://app.demo-broker.example/orders", 200, "text/html; charset=utf-8", { rt: "document", text: "<!doctype html><title>Orders</title><h1>Orders</h1><" + "script src=\"/static/app.js\"></" + "script>" }),
+      e(190, 60, "GET", "https://app.demo-broker.example/static/app.js", 200, "application/javascript", { rt: "script", text: "console.log(\"orders app\");\n", size: 24 }),
+      e(200, 35, "GET", "https://app.demo-broker.example/static/logo.png", 200, "image/png", { rt: "image", text: PNG, enc: "base64", size: 68 }),
+      e(210, 40, "GET", "https://app.demo-broker.example/static/inter.woff2", 200, "font/woff2", { rt: "font", size: 48120 }),
+      e(260, 120, "POST", "https://api.demo-broker.example/v1/auth/token", 200, "application/json", { rt: "fetch", req: [H("Content-Type", "application/x-www-form-urlencoded")],
+        post: { mimeType: "application/x-www-form-urlencoded", text: "grant_type=password&username=alex&password=demo-password-1" },
+        text: JSON.stringify({ access_token: "demo-access-token-7f3a9c", token_type: "Bearer", expires_in: 3600 }), setCookies: [{ name: "sid", value: "demo-session-42", httpOnly: true }], res: [H("Set-Cookie", "sid=demo-session-42; HttpOnly; Secure")] }),
+      e(400, 210, "GET", "https://api.demo-broker.example/v1/orders?status=open&api_key=demo-key-1234", 200, "application/json; charset=utf-8", { rt: "fetch", req: [auth, cookie], cookies: [{ name: "sid", value: "demo-session-42" }], text: b64(orders), enc: "base64", size: orders.length }),
+      e(640, 150, "POST", "https://api.demo-broker.example/v1/orders", 201, "application/json", { rt: "fetch", req: [auth, H("Content-Type", "application/json"), H("X-Request-Id", "req-0001")],
+        post: { mimeType: "application/json", text: JSON.stringify({ symbol: "CRUX", side: "BUY", qty: 300, price: 4.1 }) }, text: JSON.stringify({ id: "ORD-1003", status: "open" }) }),
+      e(820, 45, "GET", "https://api.demo-broker.example/v1/orders/ORD-9999", 404, "application/json", { rt: "fetch", req: [auth], text: JSON.stringify({ error: "order not found", id: "ORD-9999" }) }),
+      e(900, 1200, "GET", "https://api.demo-broker.example/v1/quotes/stream?symbols=ACME,BOLT", 500, "text/plain", { rt: "fetch", req: [auth, H("x-api-key", "demo-key-1234")], text: "upstream quote feed timeout\n" }),
+    ] } }, null, 2) + "\n";
+  }
+
+  const SCHEMA = JSON.stringify({ $schema: "https://json-schema.org/draft/2020-12/schema", $id: "https://schemas.demo-broker.example/order.json", title: "Order", type: "object", required: ["id", "account", "side", "lines"], additionalProperties: false,
+    properties: { id: { type: "string", pattern: "^ORD-\\d{4}$" }, account: { type: "string", minLength: 6 }, side: { enum: ["BUY", "SELL"] }, placed: { type: "string", format: "date-time" }, email: { type: "string", format: "email" },
+      lines: { type: "array", minItems: 1, items: { $ref: "#/$defs/line" } } },
+    $defs: { line: { type: "object", required: ["symbol", "qty", "price"], properties: { symbol: { type: "string", maxLength: 6 }, qty: { type: "integer", minimum: 1 }, price: { type: "number", exclusiveMinimum: 0 } } } } }, null, 2) + "\n";
+  const ORDER = `{
+  "id": "ORD-12",
+  "account": "AC-1",
+  "side": "HOLD",
+  "placed": "2026-11-20 09:15",
+  "email": "ops@demo-broker.example",
+  "lines": [
+    { "symbol": "ACME", "qty": 100, "price": 20.5 },
+    { "symbol": "TOOLONGSYM", "qty": 0, "price": 31.2 },
+    { "symbol": "CRUX", "qty": 2.5 }
+  ],
+  "note": "rush"
+}
+`;
+
+  const V1 = `openapi: 3.0.3
+info: { title: Demo Orders API, version: 1.4.0 }
+paths:
+  /orders:
+    get:
+      summary: List orders
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, filled, cancelled] } }
+        - { name: limit, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Order" } } } } }
+    post:
+      summary: Place order
+      requestBody: { content: { application/json: { schema: { $ref: "#/components/schemas/NewOrder" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } } }
+        "422": { description: Rejected }
+  /orders/{id}:
+    get:
+      summary: Get order
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } } } }
+    delete:
+      summary: Cancel order
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "204": { description: Cancelled } }
+components:
+  schemas:
+    NewOrder:
+      type: object
+      required: [symbol, side, qty]
+      properties:
+        symbol: { type: string }
+        side: { type: string, enum: [BUY, SELL, SHORT] }
+        qty: { type: integer }
+        price: { type: number }
+    Order:
+      type: object
+      properties:
+        id: { type: string }
+        symbol: { type: string }
+        status: { type: string, enum: [open, filled, cancelled] }
+        filledQty: { type: integer }
+`;
+  const V2 = V1.replace("version: 1.4.0", "version: 2.0.0")
+    .replace("        - { name: limit, in: query, schema: { type: integer } }", "        - { name: limit, in: query, schema: { type: string } }\n        - { name: account, in: query, required: true, schema: { type: string } }")
+    .replace("      requestBody: { content:", "      requestBody: { required: true, content:")
+    .replace("        \"422\": { description: Rejected }\n", "")
+    .replace(/    delete:\n(?:      .*\n){3}/, "")
+    .replace("      required: [symbol, side, qty]", "      required: [symbol, side, qty, account]")
+    .replace("side: { type: string, enum: [BUY, SELL, SHORT] }", "side: { type: string, enum: [BUY, SELL] }\n        account: { type: string }\n        timeInForce: { type: string, enum: [DAY, IOC] }")
+    .replace("        filledQty: { type: integer }\n", "        venue: { type: string }\n        createdAt: { type: string, format: date-time }\n")
+    .replace("status: { type: string, enum: [open, filled, cancelled] }\n        venue", "status: { type: string, enum: [open, filled, cancelled, expired] }\n        venue")
+    .replace("components:", "  /orders/{id}/fills:\n    get:\n      summary: List fills\n      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]\n      responses: { \"200\": { description: OK } }\ncomponents:");
+
+  function eml() {
+    const subj = "Monthly statement – November 2026", csv = "date,symbol,side,qty,price\n2026-11-03,ACME,BUY,100,20.50\n2026-11-12,BOLT,SELL,50,31.20\n";
+    const qp = "Hello Alex,=0A=0AYour statement for November is attached. Net cash: =E2=82=AC1,250.00=\n (fake data).=0A=0ADemo Broker Ops";
+    return [
+      "Return-Path: <statements@demo-broker.example>",
+      "From: =?UTF-8?B?" + b64("Demo Broker – Statements") + "?= <statements@demo-broker.example>",
+      "To: Alex Carter <alex@customer.example>",
+      "Subject: =?UTF-8?B?" + b64(subj) + "?=",
+      "Date: Fri, 27 Nov 2026 09:15:00 +0700",
+      "Message-ID: <stmt-2026-11@demo-broker.example>",
+      "MIME-Version: 1.0",
+      "Content-Type: multipart/mixed; boundary=\"mix-01\"",
+      "",
+      "This is a multi-part message in MIME format.",
+      "--mix-01",
+      "Content-Type: multipart/related; boundary=\"rel-01\"",
+      "",
+      "--rel-01",
+      "Content-Type: multipart/alternative; boundary=\"alt-01\"",
+      "",
+      "--alt-01",
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: quoted-printable",
+      "",
+      qp,
+      "--alt-01",
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      "<html><body style=\"font-family:Arial\"><p><img src=\"cid:logo@demo-broker\" alt=\"Demo Broker\" width=\"32\"> <b>Demo Broker</b></p>",
+      "<p>Hello Alex,</p><p>Your statement for November is attached. Net cash: <b>&euro;1,250.00</b> (fake data).</p>",
+      "<p><a href=\"https://demo-broker.example/portal\" onclick=\"alert(1)\">Open the portal</a></p>",
+      "<img src=\"https://tracker.demo-ads.example/open.gif?u=alex\" width=\"1\" height=\"1\"><" + "script>alert('blocked')</" + "script>",
+      "</body></html>",
+      "--alt-01--",
+      "--rel-01",
+      "Content-Type: image/png",
+      "Content-ID: <logo@demo-broker>",
+      "Content-Disposition: inline; filename=\"logo.png\"",
+      "Content-Transfer-Encoding: base64",
+      "",
+      PNG,
+      "--rel-01--",
+      "--mix-01",
+      "Content-Type: text/csv; name=\"trades-2026-11.csv\"",
+      "Content-Disposition: attachment; filename=\"trades-2026-11.csv\"",
+      "Content-Transfer-Encoding: base64",
+      "",
+      b64(csv),
+      "--mix-01",
+      "Content-Type: application/pdf; name=\"statement.pdf\"",
+      "Content-Disposition: attachment; filename*=utf-8''statement%E2%80%93nov.pdf",
+      "Content-Transfer-Encoding: base64",
+      "",
+      b64("%PDF-1.4\n% fake pdf for the demo\n"),
+      "--mix-01--",
+      ""].join("\r\n");
+  }
+
+  return {
+    "har-viewer": { payload: () => ({ v: 1, views: [[t("orders-session.har", har(), "JSON")], []], run: "har", opts: { q: "", status: "", type: "" } }) },
+    "json-schema-validate": { payload: () => ({ v: 1, views: [[t("order.json", ORDER, "JSON"), t("order.schema.json", SCHEMA, "JSON")], []], run: "schema-validate", opts: { schema: "order.schema.json" } }) },
+    "openapi-diff": { payload: () => ({ v: 1, views: [[t("orders-v2.yaml", V2, "YAML"), t("orders-v1.yaml", V1, "YAML")], []], run: "openapi-diff", opts: { old: "orders-v1.yaml" } }) },
+    "eml-viewer": { payload: () => ({ v: 1, views: [[t("statement-2026-11.eml", eml(), "Plain Text")], []], run: "eml" }) },
+  };
+})());
+// Share QR + images (phase 15e): QR of the share link / a selection (tools/vendor/qrcode-generator-*), Explorer pictures → WebP / JPEG / PNG + resize (Blob Worker, OffscreenCanvas).
+// English strings for phase 15e (extras): QR dialog, Explorer image compress / convert / resize, demos — keyed by the Vietnamese source.
+I18n.add({
+  "Không tạo được PNG.": "Could not make the PNG.",
+  "Không có nội dung để làm QR.": "Nothing to put in a QR code.",
+  "▦ QR của link chia sẻ": "▦ QR code of the share link",
+  "▦ QR của vùng chọn": "▦ QR code of the selection",
+  "Link quá dài để làm QR ({n} byte, tối đa {max}) — rút gọn nội dung (bớt tab / text) hoặc lưu file.": "Link too long for a QR code ({n} bytes, max {max}) — shorten the content (fewer tabs / less text) or save a file.",
+  "Nội dung quá dài để làm QR ({n} byte, tối đa {max}) — chọn ít hơn hoặc lưu file.": "Content too long for a QR code ({n} bytes, max {max}) — select less or save a file.",
+  "QR của link chia sẻ": "QR code of the share link",
+  "QR của vùng chọn": "QR code of the selection",
+  "{chars} ký tự · {bytes} byte · QR phiên bản {v} ({n}×{n} ô) · sửa lỗi {ecc}": "{chars} characters · {bytes} bytes · QR version {v} ({n}×{n} modules) · error correction {ecc}",
+  "🔒 Link có mật khẩu — gửi mật khẩu qua kênh khác.": "🔒 Password link — send the password through another channel.",
+  "Giá trị .env / HAR trong link này đã được che.": "The .env / HAR values in this link are masked.",
+  "Link file:// chỉ mở được trên máy này — điện thoại quét sẽ không mở được.": "A file:// link opens on this computer only — a phone scanning it cannot open it.",
+  "QR dày — phóng to hoặc in lớn để điện thoại quét được.": "Dense QR code — zoom in or print it large so a phone can scan it.",
+  "Tải ảnh PNG": "Download a PNG image",
+  "Tải ảnh SVG (nét ở mọi cỡ)": "Download an SVG image (sharp at any size)",
+  "⧉ Chép link": "⧉ Copy link",
+  "⧉ Chép text": "⧉ Copy text",
+  "Ảnh lớn hơn {max} — bỏ qua.": "Image larger than {max} — skipped.",
+  "Trình duyệt không có OffscreenCanvas trong Worker.": "This browser has no OffscreenCanvas in workers.",
+  "Không đọc được ảnh: {msg}": "Could not read the image: {msg}",
+  "Ảnh ghi lại qua canvas: EXIF / metadata (GPS, máy ảnh) bị xoá; hướng xoay EXIF đã áp vào ảnh.": "Images are re-encoded through a canvas: EXIF / metadata (GPS, camera) is removed; the EXIF rotation is applied to the pixels.",
+  "GIF động chỉ còn khung đầu: {n} file": "Animated GIF keeps only its first frame: {n} file(s)",
+  "Trình duyệt không xuất được {fmt} — {n} file bỏ qua": "This browser cannot export {fmt} — {n} file(s) skipped",
+  "PNG không nhỏ đi đáng kể (trình duyệt không tối ưu nén PNG) — chọn WebP / JPEG để giảm cỡ.": "PNG barely gets smaller (browsers do not optimize PNG compression) — pick WebP / JPEG to cut the size.",
+  "{n} file lớn hơn bản gốc": "{n} file(s) larger than the original",
+  "JPEG không có nền trong suốt: vùng trong suốt thành màu trắng.": "JPEG has no transparency: transparent areas become white.",
+  "giữ cỡ": "keep size",
+  "Định dạng:": "Format:",
+  "Chất lượng:": "Quality:",
+  "Cạnh dài tối đa:": "Longest edge max:",
+  "px (giữ tỉ lệ, không phóng to; trống = giữ cỡ)": "px (keeps the aspect ratio, never enlarges; empty = keep size)",
+  "Ghi đè file gốc (bản cũ vào thùng rác, Ctrl+Z khôi phục)": "Overwrite the originals (old files go to the recycle bin, Ctrl+Z restores)",
+  "Folder chỉ đọc — chỉ xem trước được; mở folder có quyền ghi (📂 Mở folder) để ghi file.": "Read-only folder — preview only; open a writable folder (📂 Open folder) to write files.",
+  "Cỡ ảnh": "Dimensions",
+  "Dung lượng": "File size",
+  "Tiết kiệm": "Saved",
+  "Đang xem trước {k} / {n}…": "Previewing {k} / {n}…",
+  "Tổng {n} ảnh: {a} → {b} ({p})": "Total {n} image(s): {a} → {b} ({p})",
+  "Ảnh: nén / đổi định dạng / đổi cỡ — {n} file": "Images: compress / convert / resize — {n} file(s)",
+  "Ghi file": "Write files",
+  "Không có ảnh nào ghi được.": "No image can be written.",
+  "Ghi đè {n} file gốc? Bản cũ chuyển vào thùng rác (Ctrl+Z trong Explorer khôi phục).": "Overwrite {n} original file(s)? The old ones go to the recycle bin (Ctrl+Z in the Explorer restores them).",
+  "Không giữ được bản cũ trong thùng rác ({why}) — chưa ghi đè gì.": "Could not keep the old files in the recycle bin ({why}) — nothing was overwritten.",
+  "Đang ghi {k} / {n}: {name}": "Writing {k} / {n}: {name}",
+  "Ảnh: ghi {n} file": "Images: write {n} file(s)",
+  "✔ Đã ghi {n} ảnh ({a} → {b}, {p}).": "✔ Wrote {n} image(s) ({a} → {b}, {p}).",
+  "Ctrl+Z trong Explorer ⇒ hoàn tác.": "Ctrl+Z in the Explorer ⇒ undo.",
+  "Đã nạp mẫu ảnh (bản có quyền ghi trong bộ nhớ riêng của trang): chỉnh định dạng / chất lượng / cạnh dài rồi Ghi file; Ctrl+Z trong Explorer hoàn tác.": "Loaded the image demo (writable copy in the page's private storage): set format / quality / longest edge, then Write files; Ctrl+Z in the Explorer undoes it.",
+  "Đã nạp mẫu ảnh (chỉ đọc — mở qua http(s) để thử ghi file): xem trước cỡ trước → sau.": "Loaded the image demo (read-only — open over http(s) to try writing files): preview the size before → after.",
+  "Bỏ qua {n} ảnh không đọc / xuất được (dòng đỏ ở bảng xem trước).": "Skipped {n} images that could not be read / exported (red rows in the preview table).",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: ".qr-dlg { max-width: min(440px, calc(100vw - 32px)); width: 100%; }\n.qr-box { background: #fff; border-radius: 6px; padding: 8px; margin: 4px auto 8px; width: min(320px, 100%); box-sizing: border-box; }\n.qr-box svg { display: block; width: 100%; height: auto; image-rendering: pixelated; }\n.qr-notes { margin: 4px 0 8px; padding-left: 1.2em; font-size: 12px; overflow-wrap: anywhere; }\n.qr-notes li { margin: 2px 0; }\n.qr-notes .warn { color: var(--warn, #a16207); }\n.qr-notes .bad { color: var(--bad, #b91c1c); }\n.qr-dlg .name-ask-btns, .sj-dlg .name-ask-btns { flex-wrap: wrap; }\n.ic-q { min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }\n.sj-opt.off { opacity: .55; }\n.ic-wrap { max-height: 34vh; overflow: auto; margin: 6px 0; border: 1px solid var(--line, #ddd); border-radius: 4px; }\n.ic-table { border-collapse: collapse; width: 100%; font-size: 12px; }\n.ic-table th, .ic-table td { padding: 3px 6px; border-bottom: 1px solid var(--line, #ddd); text-align: left; vertical-align: top; }\n.ic-table th { position: sticky; top: 0; background: var(--bg, #fff); }\n.ic-table td:first-child { overflow-wrap: anywhere; }\n.ic-table td:nth-child(n+2) { white-space: nowrap; }\n.ic-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }\n.ic-table tr.bad td, .ic-table td.warn { color: var(--bad, #b91c1c); }\n@media (max-width: 640px) { .ic-table td:nth-child(n+2) { white-space: normal; } }\n@media (pointer: coarse) { .qr-dlg button, .sj-dlg button, .sj-dlg select { min-height: 36px; } }\n.ic-dlg .name-ask-btns { position: sticky; bottom: -1px; background: var(--bg, #fff); padding-top: 6px; }\n@media (max-height: 500px) { .ic-wrap { max-height: 26vh; } }" }));
+// QR matrix (qrcode-generator, UTF-8 bytes) → crisp SVG markup or pixels on a 2D context; byte limits per error-correction level (version 40, byte mode). No DOM.
+const QrSvg = (() => {
+  const LIMIT = { L: 2953, M: 2331, Q: 1663, H: 1273 }, QUIET = 4;
+  const bytes = s => new TextEncoder().encode(s).length;
+
+  // lib: the qrcode(type, ecc) factory → { n, dark(r, c), version, ecc, bytes } or { tooLong, bytes, max } (never cut).
+  function encode(lib, text, ecc = "M") {
+    const b = bytes(text);
+    if (b > LIMIT[ecc]) return { tooLong: true, bytes: b, max: LIMIT[ecc] };
+    const q = lib(0, ecc);
+    q.addData(text, "Byte");
+    q.make();
+    const n = q.getModuleCount();
+    return { n, dark: (r, c) => q.isDark(r, c), version: (n - 17) / 4, ecc, bytes: b };
+  }
+
+  // One path: a horizontal run of dark modules per segment; white quiet zone of 4 modules.
+  function svg(m) {
+    const size = m.n + 2 * QUIET;
+    let d = "";
+    for (let r = 0; r < m.n; r++) {
+      for (let c = 0; c < m.n;) {
+        if (!m.dark(r, c)) { c++; continue; }
+        let e = c;
+        while (e < m.n && m.dark(r, e)) e++;
+        d += "M" + (c + QUIET) + " " + (r + QUIET) + "h" + (e - c) + "v1h-" + (e - c) + "z";
+        c = e;
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + " " + size + '" shape-rendering="crispEdges"><rect width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  // → canvas side in px; scale = px per module.
+  function draw(ctx, m, scale) {
+    const size = (m.n + 2 * QUIET) * scale;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#000";
+    for (let r = 0; r < m.n; r++) for (let c = 0; c < m.n; c++) if (m.dark(r, c)) ctx.fillRect((c + QUIET) * scale, (r + QUIET) * scale, scale, scale);
+    return size;
+  }
+
+  return { LIMIT, QUIET, bytes, encode, svg, draw };
+})();
+// ▦ QR dialog (phase 15e): the share link exactly as ShareLoader.link built it (masked .env / HAR, "#enc:") or a selection → SVG on white, ⬇ PNG / SVG, ⧉ copy; too long ⇒ says so, never cuts.
+const ShareQr = (() => {
+  VendorPaths.PATHS.qrcode ??= "vendor/qrcode-generator-2.0.4/qrcode-generator.js";
+  const { mk, button } = PowerUi;
+  let lib = null;
+
+  async function factory() {
+    if (lib) return lib;
+    await VendorPaths.load("qrcode").catch(e => { throw new Error(T("Không nạp được thư viện ({file}) — cần thư mục vendor nằm cạnh one-editor.html.", { file: e.message })); });
+    lib = globalThis.OEWorkerLibs.qrcode();
+    lib.stringToBytes = lib.stringToBytesFuncs["UTF-8"];
+    return lib;
+  }
+
+  // ~1.200 px wide, 4–12 px per module.
+  function png(m, name) {
+    const scale = Math.max(4, Math.min(12, Math.floor(1200 / (m.n + 2 * QrSvg.QUIET)))), c = mk("canvas");
+    c.width = c.height = (m.n + 2 * QrSvg.QUIET) * scale;
+    QrSvg.draw(c.getContext("2d"), m, scale);
+    c.toBlob(b => (b ? Dom.download(b, name + ".png", "image/png") : StatusBar.msg(T("Không tạo được PNG."), "bad")), "image/png");
+  }
+
+  // opts: { kind: "link" | "text", locked (#enc:), masked (.env / HAR values hidden) }; links use error correction M, text L (fits 2.9 KB).
+  async function show(text, opts = {}) {
+    const link = opts.kind === "link";
+    if (!text) { StatusBar.msg(T("Không có nội dung để làm QR."), "warn"); return; }
+    const m = QrSvg.encode(await factory(), text, link ? "M" : "L");
+    const dlg = mk("dialog", "qr-dlg"), form = mk("form", "", null, { method: "dialog" }), notes = mk("ul", "qr-notes"), row = mk("div", "name-ask-btns");
+    const close = Object.assign(button(T("Đóng"), null), { type: "submit", value: "close", className: "main" });
+    const note = (t, cls = "") => notes.append(mk("li", cls, t)), name = link ? "one-editor-link-qr" : "one-editor-text-qr";
+    dlg.dataset.i18nSkip = "";
+    form.append(mk("h3", "sj-title", T(link ? "▦ QR của link chia sẻ" : "▦ QR của vùng chọn")));
+    if (m.tooLong) {
+      note(T(link ? "Link quá dài để làm QR ({n} byte, tối đa {max}) — rút gọn nội dung (bớt tab / text) hoặc lưu file." : "Nội dung quá dài để làm QR ({n} byte, tối đa {max}) — chọn ít hơn hoặc lưu file.",
+        { n: I18n.num(m.bytes), max: I18n.num(m.max) }), "bad");
+    } else {
+      const box = mk("div", "qr-box");
+      // Markup made by QrSvg from numbers only.
+      box.innerHTML = QrSvg.svg(m);
+      box.firstChild.setAttribute("role", "img");
+      box.firstChild.setAttribute("aria-label", T(link ? "QR của link chia sẻ" : "QR của vùng chọn"));
+      form.append(box);
+      note(T("{chars} ký tự · {bytes} byte · QR phiên bản {v} ({n}×{n} ô) · sửa lỗi {ecc}", { chars: I18n.num(text.length), bytes: I18n.num(m.bytes), v: m.version, n: m.n, ecc: m.ecc }));
+      if (link && opts.locked) note(T("🔒 Link có mật khẩu — gửi mật khẩu qua kênh khác."));
+      if (link && opts.masked) note(T("Giá trị .env / HAR trong link này đã được che."));
+      if (link && location.protocol === "file:") note(T("Link file:// chỉ mở được trên máy này — điện thoại quét sẽ không mở được."), "warn");
+      if (m.version > 25) note(T("QR dày — phóng to hoặc in lớn để điện thoại quét được."), "warn");
+      const copy = async () => { const ok = await Dom.copy(text); StatusBar.msg(ok ? T("✔ Đã chép.") : T("Không chép được — trình duyệt chặn clipboard."), ok ? "good" : "bad"); };
+      row.append(button("⬇ PNG", () => png(m, name), T("Tải ảnh PNG")), button("⬇ SVG", () => Dom.download(QrSvg.svg(m), name + ".svg", "image/svg+xml"), T("Tải ảnh SVG (nét ở mọi cỡ)")),
+        button(T(link ? "⧉ Chép link" : "⧉ Chép text"), copy));
+    }
+    row.append(close);
+    form.append(notes, row);
+    dlg.append(form);
+    dlg.addEventListener("close", () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+    close.focus();
+    return dlg;
+  }
+
+  return { show };
+})();
+// Explorer image compress / convert / resize plan (phase 15e), no DOM: target size (longest edge, never upscales), output name, GIF frame count, size saving, notes.
+const ImgPlan = (() => {
+  const FORMATS = { webp: { type: "image/webp", ext: "webp" }, jpeg: { type: "image/jpeg", ext: "jpg" }, png: { type: "image/png", ext: "png" } };
+  const INPUT = /\.(png|jpe?g|webp|bmp|gif)$/i;
+  const LOSSY = new Set(["webp", "jpeg"]);
+
+  // max: longest edge in px (0 / empty / bad = keep).
+  function fit(w, h, max) {
+    const m = Math.floor(+max) || 0, long = Math.max(w, h);
+    if (m <= 0 || long <= m) return { w, h, resized: false };
+    const k = m / long;
+    return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)), resized: true };
+  }
+
+  // photo.png → photo.webp; resized → photo-800w.jpg (800 = new width).
+  function outName(name, fmt, size) {
+    const base = name.replace(/\.[^.]*$/, "") || name;
+    return base + (size.resized ? "-" + size.w + "w" : "") + "." + FORMATS[fmt].ext;
+  }
+
+  // Image descriptors (0x2C) of a GIF, stopping at 2; 0 when the bytes are not a GIF.
+  function gifFrames(b) {
+    if (b.length < 13 || b[0] !== 0x47 || b[1] !== 0x49 || b[2] !== 0x46) return 0;
+    const table = f => (f & 0x80 ? 3 << ((f & 7) + 1) : 0);
+    let i = 13 + table(b[10]), n = 0;
+    const skipBlocks = () => { while (i < b.length && b[i]) i += b[i] + 1; i++; };
+    while (i < b.length) {
+      const t = b[i++];
+      if (t === 0x21) { i++; skipBlocks(); }
+      else if (t === 0x2c) { if (++n > 1) return n; i += 9 + table(b[i + 8]) + 1; skipBlocks(); }
+      else break;
+    }
+    return n;
+  }
+
+  // % smaller (negative = bigger).
+  const saving = (before, after) => (before ? Math.round((1 - after / before) * 1000) / 10 : 0);
+
+  // rows: [{ name, before, after, type (blob.type), animated }] of the files done; → [{ code, n }] for the dialog to word.
+  function notes(rows, fmt) {
+    const out = [{ code: "exif" }], add = (code, list) => list.length && out.push({ code, n: list.length, names: list.map(r => r.name) });
+    add("gif", rows.filter(r => r.animated));
+    add("type", rows.filter(r => r.type && r.type !== FORMATS[fmt].type));
+    const ok = rows.filter(r => !r.type || r.type === FORMATS[fmt].type), before = ok.reduce((s, r) => s + r.before, 0), after = ok.reduce((s, r) => s + r.after, 0);
+    if (fmt === "png" && ok.length && saving(before, after) < 10) out.push({ code: "png" });
+    add("bigger", ok.filter(r => r.after > r.before));
+    if (fmt === "jpeg" && rows.some(r => !/\.jpe?g$/i.test(r.name))) out.push({ code: "alpha" });
+    return out;
+  }
+
+  // Options from the dialog / prefs: unknown values fall back to the default.
+  function clean(o = {}) {
+    const fmt = Object.hasOwn(FORMATS, o.fmt) ? o.fmt : "webp", q = Math.round(+o.quality);
+    const max = Math.floor(+o.max);
+    return { fmt, quality: q >= 1 && q <= 100 ? q : 80, max: max > 0 && max <= 32768 ? max : 0, overwrite: o.overwrite === true };
+  }
+
+  return { FORMATS, INPUT, LOSSY, fit, outName, gifFrames, saving, notes, clean };
+})();
+// Explorer "Ảnh ▸ Nén / Đổi định dạng / Đổi cỡ…" (phase 15e): pictures → WebP / JPEG / PNG, quality, longest edge; decoded + encoded one by one in a Blob Worker (OffscreenCanvas, EXIF orientation applied); preview before → after; new files by default, overwrite ⇒ old ones in the recycle bin; one Ctrl+Z.
+const ImgConv = (() => {
+  const { mk } = PowerUi, MAX = 64 << 20, F = ImgPlan.FORMATS;
+  const size = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? (n / 1024).toFixed(1) + " KB" : n + " B");
+  const pct = (a, b) => { const s = ImgPlan.saving(a, b); return (s > 0 ? "−" : s < 0 ? "+" : "") + I18n.num(Math.abs(s)) + "%"; };
+
+  // Worker side (stringified, with ImgPlan.fit): one picture per call.
+  function handlers() {
+    return {
+      async convert({ file, type, quality, max }) {
+        if (typeof OffscreenCanvas === "undefined") throw new Error("OffscreenCanvas");
+        const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }), s = fit(bmp.width, bmp.height, max);
+        const c = new OffscreenCanvas(s.w, s.h), g = c.getContext("2d");
+        // JPEG has no alpha: transparent pixels become white, not black.
+        if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, s.w, s.h); }
+        g.imageSmoothingQuality = "high";
+        g.drawImage(bmp, 0, 0, s.w, s.h);
+        const w0 = bmp.width, h0 = bmp.height;
+        bmp.close();
+        return { blob: await c.convertToBlob({ type, quality: quality / 100 }), w0, h0, w: s.w, h: s.h, resized: s.resized };
+      },
+    };
+  }
+  const worker = BlobWorker.create({ libs: [], code: () => "const fit = " + ImgPlan.fit + ";\nconst HANDLERS = (" + handlers + ")();" });
+
+  async function one(node, o) {
+    const { file } = await node.read();
+    if (file.size > MAX) throw new Error(T("Ảnh lớn hơn {max} — bỏ qua.", { max: size(MAX) }));
+    const animated = /\.gif$/i.test(node.name) && ImgPlan.gifFrames(new Uint8Array(await file.arrayBuffer())) > 1;
+    const r = await worker.call("convert", { file, type: F[o.fmt].type, quality: o.quality, max: o.max }, { timeout: 60000 }).catch(e => {
+      throw new Error(e.message === "OffscreenCanvas" ? T("Trình duyệt không có OffscreenCanvas trong Worker.") : T("Không đọc được ảnh: {msg}", { msg: e.message }));
+    });
+    return { node, name: node.name, out: ImgPlan.outName(node.name, o.fmt, r), before: file.size, after: r.blob.size, type: r.blob.type, blob: r.blob, dims: r.w0 + "×" + r.h0 + " → " + r.w + "×" + r.h, animated };
+  }
+
+  function noteText(n, fmt) {
+    const names = n.names ? " (" + n.names.slice(0, 3).join(", ") + (n.names.length > 3 ? "…" : "") + ")" : "";
+    if (n.code === "exif") return [T("Ảnh ghi lại qua canvas: EXIF / metadata (GPS, máy ảnh) bị xoá; hướng xoay EXIF đã áp vào ảnh."), ""];
+    if (n.code === "gif") return [T("GIF động chỉ còn khung đầu: {n} file", { n: n.n }) + names, "warn"];
+    if (n.code === "type") return [T("Trình duyệt không xuất được {fmt} — {n} file bỏ qua", { fmt: fmt.toUpperCase(), n: n.n }) + names, "bad"];
+    if (n.code === "png") return [T("PNG không nhỏ đi đáng kể (trình duyệt không tối ưu nén PNG) — chọn WebP / JPEG để giảm cỡ."), "warn"];
+    if (n.code === "bigger") return [T("{n} file lớn hơn bản gốc", { n: n.n }) + names, "warn"];
+    return [T("JPEG không có nền trong suốt: vùng trong suốt thành màu trắng."), ""];
+  }
+
+  // nodes: picture files; mode: compress | format | resize (only the field that gets the focus and the resize default).
+  function open(nodes, mode = "compress") {
+    const p = ImgPlan.clean(Prefs.get("imgConv", {})), writable = nodes.every(n => ExplorerOps.writableNode(n) && n.parent);
+    if (mode === "resize" && !p.max) p.max = 1600;
+    const fmt = mk("select"), quality = mk("input", "", null, { type: "range", min: 1, max: 100, step: 1, value: p.quality }), qOut = mk("b", "ic-q", String(p.quality));
+    const max = mk("input", "sj-num", null, { type: "number", min: 0, max: 32768, step: 1, value: p.max || "", placeholder: T("giữ cỡ") }), over = mk("input", "", null, { type: "checkbox" });
+    for (const k of Object.keys(F)) fmt.append(new Option(k === "jpeg" ? "JPEG" : k.toUpperCase(), k));
+    fmt.value = p.fmt;
+    const rFmt = mk("label", "sj-opt"), rQ = mk("label", "sj-opt"), rMax = mk("label", "sj-opt"), rOver = mk("label", "sj-opt");
+    rFmt.append(T("Định dạng:") + " ", fmt);
+    rQ.append(T("Chất lượng:") + " ", quality, qOut);
+    rMax.append(T("Cạnh dài tối đa:") + " ", max, " " + T("px (giữ tỉ lệ, không phóng to; trống = giữ cỡ)"));
+    rOver.append(over, " " + T("Ghi đè file gốc (bản cũ vào thùng rác, Ctrl+Z khôi phục)"));
+    const body = mk("tbody"), table = mk("table", "ic-table"), wrap = mk("div", "ic-wrap"), total = mk("div", "sj-plan"), notes = mk("ul", "qr-notes");
+    const head = mk("tr");
+    for (const h of ["File", "Cỡ ảnh", "Dung lượng", "Tiết kiệm"]) head.append(mk("th", "", T(h)));
+    table.append(mk("thead"), body);
+    table.tHead.append(head);
+    wrap.append(table);
+    const ro = writable ? [] : [mk("div", "sj-note warn", T("Folder chỉ đọc — chỉ xem trước được; mở folder có quyền ghi (📂 Mở folder) để ghi file."))];
+    const read = () => ImgPlan.clean({ fmt: fmt.value, quality: quality.value, max: max.value, overwrite: over.checked });
+
+    let gen = 0, cache = { key: "", rows: [] }, timer = 0;
+    const key = o => o.fmt + "|" + o.quality + "|" + o.max;
+    function paint(o, rows) {
+      body.replaceChildren(...rows.map(r => {
+        const tr = mk("tr", r.error || r.type !== F[o.fmt].type ? "bad" : "");
+        tr.append(mk("td", "", r.name + (r.out ? " → " + r.out : "")), mk("td", "", r.dims || ""), mk("td", "", r.error ? r.error : size(r.before) + " → " + size(r.after)), mk("td", r.after > r.before ? "warn" : "", r.error ? "" : pct(r.before, r.after)));
+        return tr;
+      }));
+      const ok = rows.filter(r => !r.error && r.type === F[o.fmt].type), a = ok.reduce((s, r) => s + r.before, 0), b = ok.reduce((s, r) => s + r.after, 0);
+      total.textContent = rows.length < nodes.length ? T("Đang xem trước {k} / {n}…", { k: rows.length, n: nodes.length })
+        : T("Tổng {n} ảnh: {a} → {b} ({p})", { n: ok.length, a: size(a), b: size(b), p: pct(a, b) });
+      notes.replaceChildren(...ImgPlan.notes(rows.filter(r => !r.error), o.fmt).map(n => { const [t, cls] = noteText(n, o.fmt); return mk("li", cls, t); }));
+    }
+    // → rows for o (cached per option set); a newer call stops this one.
+    async function compute(o) {
+      const g = ++gen, k = key(o);
+      if (cache.key !== k) cache = { key: k, rows: [] };
+      for (let i = cache.rows.length; i < nodes.length; i++) {
+        const r = await one(nodes[i], o).catch(e => ({ node: nodes[i], name: nodes[i].name, error: e.message }));
+        if (g !== gen) return null;
+        cache.rows[i] = r;
+        paint(o, cache.rows);
+      }
+      paint(o, cache.rows);
+      return cache.rows;
+    }
+    const preview = () => { clearTimeout(timer); timer = setTimeout(() => compute(read()).catch(e => { total.textContent = e.message; }), 250); };
+    const sync = () => { const png = fmt.value === "png"; quality.disabled = png; rQ.classList.toggle("off", png); qOut.textContent = quality.value; };
+    fmt.addEventListener("input", () => { sync(); preview(); });
+    quality.addEventListener("input", () => { qOut.textContent = quality.value; preview(); });
+    max.addEventListener("input", preview);
+    sync();
+
+    const ui = SplitJoin.dialog(T("Ảnh: nén / đổi định dạng / đổi cỡ — {n} file", { n: nodes.length }), [rFmt, rQ, rMax, rOver, wrap, total, notes, ...ro], T("Ghi file"), async ui => {
+      if (!writable) { ui.note.textContent = T("Folder chỉ đọc — chỉ xem trước được; mở folder có quyền ghi (📂 Mở folder) để ghi file."); return false; }
+      const o = read();
+      Prefs.set("imgConv", { fmt: o.fmt, quality: o.quality, max: o.max });
+      const rows = await compute(o);
+      if (!rows) return false;
+      const good = rows.filter(r => !r.error && r.type === F[o.fmt].type);
+      if (!good.length) { ui.note.textContent = T("Không có ảnh nào ghi được."); return false; }
+      if (o.overwrite && !confirm(T("Ghi đè {n} file gốc? Bản cũ chuyển vào thùng rác (Ctrl+Z trong Explorer khôi phục).", { n: good.length }))) return false;
+      return write(good, o, ui, rows.length - good.length);
+    });
+    ui.dlg.classList.add("ic-dlg");
+    ui.dlg.querySelector("button.main").disabled = !writable;
+    (mode === "resize" ? max : mode === "format" ? fmt : quality).focus();
+    preview();
+  }
+
+  // Originals → the recycle bin in batches under its per-delete cap (each batch keeps the earlier ones); a failure purges what was kept, nothing is overwritten. → { ids (by row), dropped }.
+  async function keepOld(rows) {
+    const total = rows.reduce((s, r) => s + r.before, 0);
+    if (total > TrashQuota.TOTAL) throw new Error(T("Ảnh gốc tổng {mb} MB vượt dung lượng thùng rác ({max} MB) — chọn ít ảnh hơn hoặc ghi ra file mới.", { mb: Math.ceil(total / TrashQuota.MB), max: TrashQuota.TOTAL / TrashQuota.MB }));
+    const batches = [];
+    for (const r of rows) {
+      const b = batches.at(-1);
+      if (b && TrashQuota.fits(b.bytes + r.before, b.rows.length + 1)) { b.rows.push(r); b.bytes += r.before; } else batches.push({ rows: [r], bytes: r.before });
+    }
+    const ids = [];
+    let dropped = 0;
+    try {
+      for (const b of batches) { const k = await TrashStore.put(b.rows.map(r => r.node), ids); ids.push(...k.ids); dropped += k.dropped; }
+    } catch (e) {
+      if (ids.length) await TrashStore.purge(ids).catch(() => {});
+      throw new Error(T("Không giữ được bản cũ trong thùng rác ({why}) — chưa ghi đè gì.", { why: e.message }));
+    }
+    return { ids, dropped };
+  }
+
+  async function write(rows, o, ui, skipped = 0) {
+    const parents = [...new Set(rows.map(r => r.node.parent))];
+    for (const p of parents) await LocalFs.writable(p.handle);
+    let kept = null;
+    if (o.overwrite) kept = await keepOld(rows);
+    const made = [], ids = [], bad = [], docs = [], failed = new Set();
+    for (const [k, r] of rows.entries()) {
+      ui.progress(k, rows.length, T("Đang ghi {k} / {n}: {name}", { k: k + 1, n: rows.length, name: r.out }));
+      const dir = r.node.parent.handle;
+      try {
+        // Overwrite with the same name writes into the old file; a new name is written first, the old file leaves after.
+        const same = o.overwrite && r.out.toLowerCase() === r.name.toLowerCase();
+        const h = same ? r.node.handle : await dir.getFileHandle(await ExplorerOps.freeName(dir, r.out, false), { create: true });
+        const w = await h.createWritable();
+        try { await w.write(r.blob); await w.close(); } catch (e) { await w.abort().catch(() => {}); throw e; }
+        made.push({ handle: h, parent: dir, path: r.node.parent.path });
+        if (o.overwrite && !same) { docs.push(...await ExplorerDisk.openDocsOf(r.node.handle)); await LocalFs.remove(r.node); }
+        if (kept) ids.push(kept.ids[k]);
+      } catch (e) { failed.add(r); bad.push("“" + r.name + "”: " + e.message); if (kept) await TrashStore.purge([kept.ids[k]]).catch(() => {}); }
+    }
+    docs.forEach(d => Docs.update(d, { handle: null, dirty: true, stale: false }, "dirty"));
+    parents.forEach(p => ExplorerDisk.reload(p));
+    const label = T("Ảnh: ghi {n} file", { n: made.length });
+    const step = !made.length ? null : o.overwrite ? ExplorerUndo.push(label, async () => {
+      const back = made.map(m => ExplorerUndo.like(m.handle, m.parent, m.path)), removed = await ExplorerDisk.remove(back, { undoable: false, keep: ids });
+      if (ids.length) await TrashStore.restoreIds(ids);
+      parents.forEach(p => ExplorerDisk.reload(p));
+      if (!removed) throw ExplorerUndo.shown();
+    }) : ExplorerUndo.created(label, made);
+    const ok = rows.filter(r => !failed.has(r)), a = ok.reduce((s, r) => s + r.before, 0), b = ok.reduce((s, r) => s + r.after, 0);
+    const msg = T("✔ Đã ghi {n} ảnh ({a} → {b}, {p}).", { n: made.length, a: size(a), b: size(b), p: pct(a, b) }) + (bad.length ? " " + T("Lỗi: {list}", { list: bad.join(" · ") }) : "") + (step ? " " + T("Ctrl+Z trong Explorer ⇒ hoàn tác.") : "") + (kept?.dropped ? " " + T("Thùng rác đầy — đã bỏ {n} mục cũ nhất.", { n: kept.dropped }) : "") + (skipped ? " " + T("Bỏ qua {n} ảnh không đọc / xuất được (dòng đỏ ở bảng xem trước).", { n: skipped }) : "");
+    StatusBar.msg(msg, bad.length ? "bad" : kept?.dropped || skipped ? "warn" : "good", step ? () => ExplorerUndo.undo(step) : null, step ? T("Bấm để hoàn tác") : "");
+    ui.progress(rows.length, rows.length, msg);
+    return !bad.length;
+  }
+
+  return { open, worker };
+})();
+// Phase 15e demo content (labels in core/demo-samples-text-utils-15a.js): QR of a share link; pictures drawn on a canvas at run time → the page's private OPFS (writable) or a read-only folder on file://. All data fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const NOTE = "# Order desk hand-over (fake demo)\n\n- Open orders: 12 (ACME 4, BOLT 8)\n- Settlement cut-off: 16:00\n- On call: desk-b@demo-broker.example\n";
+  const README = "# Image convert demo (fake)\n\nThe folder `image-convert-demo` holds pictures drawn on a canvas when the demo ran:\n\n- `photo-2400x1600.jpg` — big JPEG (try WebP 80 + longest edge 1200)\n- `logo-transparent.png` — PNG with alpha (JPEG ⇒ white background)\n- `screenshot.bmp` — uncompressed BMP (large savings)\n- `banner.webp`\n- `spinner-animated.gif` — 2 frames (only the first is kept)\n\nRight-click pictures ▸ Image ▸ Compress / Convert format / Resize…; Ctrl+Z in the Explorer undoes the write.\n";
+
+  // Seeded noise so the photo is the same on every run (and compresses like a real one).
+  function photo(c, w, h) {
+    const g = c.getContext("2d"), sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#0e7490"); sky.addColorStop(0.6, "#fde68a"); sky.addColorStop(1, "#166534");
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    let s = 7;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { g.fillStyle = `hsla(${Math.floor(rnd() * 360)},60%,${30 + Math.floor(rnd() * 50)}%,0.35)`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 4 + rnd() * 60, 0, 7); g.fill(); }
+    g.fillStyle = "#fff"; g.font = "bold 96px sans-serif"; g.fillText("Demo Harbor", 80, h - 120);
+  }
+  function logo(c, w) {
+    const g = c.getContext("2d");
+    g.fillStyle = "#164e63"; g.beginPath(); g.arc(w / 2, w / 2, w * 0.45, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = `bold ${w * 0.3}px sans-serif`; g.textAlign = "center"; g.fillText("OE", w / 2, w * 0.6);
+  }
+  function screen(c, w, h) {
+    const g = c.getContext("2d");
+    g.fillStyle = "#f8fafc"; g.fillRect(0, 0, w, h); g.fillStyle = "#164e63"; g.fillRect(0, 0, w, 48);
+    for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? "#e2e8f0" : "#fff"; g.fillRect(24, 72 + i * 42, w - 48, 40); g.fillStyle = "#0f172a"; g.font = "16px sans-serif"; g.fillText(`ORD-${1001 + i}  ACME  BUY  ${100 * (i + 1)}`, 36, 98 + i * 42); }
+  }
+  // 24-bit bottom-up BMP of a canvas.
+  function bmp(c) {
+    const { width: w, height: h } = c, px = c.getContext("2d").getImageData(0, 0, w, h).data, row = (w * 3 + 3) & ~3, out = new Uint8Array(54 + row * h), v = new DataView(out.buffer);
+    out[0] = 0x42; out[1] = 0x4d; v.setUint32(2, out.length, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true); v.setInt32(18, w, true); v.setInt32(22, h, true); v.setUint16(26, 1, true); v.setUint16(28, 24, true); v.setUint32(34, row * h, true);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((h - 1 - y) * w + x) * 4, o = 54 + y * row + x * 3; out[o] = px[i + 2]; out[o + 1] = px[i + 1]; out[o + 2] = px[i]; }
+    return out;
+  }
+  // 1×1 GIF with its frame (control block + image) repeated: an "animated" GIF of 2 frames.
+  function gif() {
+    const b = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), ch => ch.charCodeAt(0)), head = b.subarray(0, 19), frame = b.subarray(19, b.length - 1);
+    return new Uint8Array([...head, ...frame, ...frame, 0x3b]);
+  }
+  const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const blobOf = (c, type, q) => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(type))), type, q));
+
+  async function pictures() {
+    const p = canvas(2400, 1600), l = canvas(512, 512), s = canvas(800, 500), w = canvas(1600, 400);
+    photo(p, 2400, 1600); logo(l, 512); screen(s, 800, 500); photo(w, 1600, 400);
+    const at = Date.parse("2026-11-20T09:00:00Z");
+    return [["photo-2400x1600.jpg", await blobOf(p, "image/jpeg", 0.95)], ["logo-transparent.png", await blobOf(l, "image/png")], ["screenshot.bmp", new Blob([bmp(s)], { type: "image/bmp" })],
+      ["banner.webp", await blobOf(w, "image/webp", 0.9)], ["spinner-animated.gif", new Blob([gif()], { type: "image/gif" })]].map(([n, b]) => {
+      const f = new File([b], n, { type: b.type, lastModified: at });
+      Object.defineProperty(f, "webkitRelativePath", { value: "image-convert-demo/" + n });
+      return f;
+    });
+  }
+  async function opfs(files) {
+    if (location.protocol === "file:" || !navigator.storage?.getDirectory) return null;
+    try {
+      const top = await (await navigator.storage.getDirectory()).getDirectoryHandle("one-editor-demo", { create: true });
+      await top.removeEntry("image-convert-demo", { recursive: true }).catch(() => {});
+      const root = await top.getDirectoryHandle("image-convert-demo", { create: true });
+      for (const f of files) { const w = await (await root.getFileHandle(f.name, { create: true })).createWritable(); await w.write(f); await w.close(); }
+      return LocalFs.fromHandle(root);
+    } catch { return null; }
+  }
+  async function imageDemo() {
+    const files = await pictures(), disk = await opfs(files), root = disk || LocalFs.fromFileList(files);
+    Explorer.setRoot(root, true);
+    const kids = (await Explorer.loadKids(root)).filter(k => !k.dir && ImgPlan.INPUT.test(k.name));
+    FolderView.setMode("lg");
+    FolderItems.show(root, kids[0]?.name);
+    ImgConv.open(kids, "compress");
+    StatusBar.msg(disk ? T("Đã nạp mẫu ảnh (bản có quyền ghi trong bộ nhớ riêng của trang): chỉnh định dạng / chất lượng / cạnh dài rồi Ghi file; Ctrl+Z trong Explorer hoàn tác.")
+      : T("Đã nạp mẫu ảnh (chỉ đọc — mở qua http(s) để thử ghi file): xem trước cỡ trước → sau."), "good");
+  }
+
+  return {
+    "share-qr": { payload: () => ({ v: 1, views: [[t("desk-handover.md", NOTE, "Markdown")], []] }), after: () => ShareLoader.showQr() },
+    "image-convert": { payload: () => ({ v: 1, views: [[t("image-convert-demo.md", README, "Markdown")], []] }), after: () => imageDemo().catch(e => StatusBar.msg(e.message, "bad")) },
   };
 })());
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
@@ -14402,7 +17359,7 @@ const ProfileFile = (() => {
   }
   function keybindings(o) {
     const out = {};
-    for (const [k, v] of Object.entries(obj(o) || {}).slice(0, 2000)) if (!BAD.has(k) && (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string")))) out[k.slice(0, 80)] = Array.isArray(v) ? v.slice(0, 8).map(x => x.slice(0, 40)) : v.slice(0, 40);
+    for (const [k, v] of Object.entries(obj(o) || {}).slice(0, 2000)) if (!BAD.has(k) && (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string")))) out[k.slice(0, 80)] = Array.isArray(v) ? v.slice(0, 8).map(x => x.slice(0, 60)) : v.slice(0, 60);
     return out;
   }
   // PBKDF2 rounds from a file are clamped: a huge count would hang the tab.
@@ -14462,8 +17419,8 @@ const ProfileFile = (() => {
   const noteKey = n => n.id + "\u0000" + n.name + "\u0000" + n.text;
   const sameNotes = cur => new Set(arr(cur.notes).map(noteKey));
   // Same name / id in the current data and the file (snippets, macros, replace sets, recipes, changed notes); same-id groups are joined.
-  const clashes = (cur, inc) => overlap(cur.meta.snippets, inc.meta.snippets, snipKey) + overlap(macroList(cur.meta.macros), macroList(inc.meta.macros), byName)
-    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + overlap(cur.notes, inc.notes.filter(n => !sameNotes(cur).has(noteKey(n))), byId);
+  const clashes = (cur, inc, same = sameNotes(cur)) => overlap(cur.meta.snippets, inc.meta.snippets, snipKey) + overlap(macroList(cur.meta.macros), macroList(inc.meta.macros), byName)
+    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + overlap(cur.notes, inc.notes.filter(n => !same.has(noteKey(n))), byId);
 
   // mode "all" = the file replaces every kind it has; "replace" / "keep" merge (same name: take the file's / keep both, the file's renamed).
   // cur / inc: { meta, notes, history? } → { meta, notes (to write), dropNotes (ids), history (to add) }.
@@ -14509,7 +17466,18 @@ const ProfileFile = (() => {
     return { meta, notes: notesOut, dropNotes: [], history: arr(inc.history).filter(h => !have.has(h.rec.id)) };
   }
 
-  return { APP, VERSION, MAX_BYTES, META_KEYS, build, parse, counts, clashes, plan, rounds };
+  // Settings to write: a value of another type than the one in use (hand-edited file) is skipped and the current one kept; all ⇒ keys not in the file are dropped (writes first, so a failed write keeps the old ones).
+  const kind = v => Array.isArray(v) ? "array" : v === null ? "null" : typeof v;
+  function prefsPlan(now, incPrefs, all) {
+    const set = {}, wrong = [];
+    for (const [k, v] of Object.entries(incPrefs)) {
+      if (!(k in now) || kind(now[k]) === kind(v)) set[k] = v; else wrong.push(k);
+    }
+    const drop = all ? Object.keys(now).filter(k => !(k in incPrefs) && !SECRET_PREFS.has(k)) : [];
+    return { set, drop, wrong };
+  }
+
+  return { APP, VERSION, MAX_BYTES, META_KEYS, build, parse, counts, clashes, plan, prefsPlan, rounds };
 })();
 // Profile backup (R1): export settings + library + notes to one .json.gz (optional password: PBKDF2 + AES-GCM), import with a preview ⇒ merge or replace all, then reload so every module reads the new data.
 const ProfileBackup = (() => {
@@ -14560,9 +17528,11 @@ const ProfileBackup = (() => {
   }
 
   async function readMeta(keys) { const m = {}; for (const k of keys) m[k] = await NotesDb.getMeta(k); return m; }
+  // Records whose text is gone are counted in .lost.
   async function readHistory() {
     const out = [];
-    for (const rec of await NotesDb.histList()) { const text = await NotesDb.histText(rec.id); if (typeof text === "string") out.push({ rec, text }); }
+    out.lost = 0;
+    for (const rec of await NotesDb.histList()) { const text = await NotesDb.histText(rec.id); if (typeof text === "string") out.push({ rec, text }); else out.lost++; }
     return out;
   }
 
@@ -14570,7 +17540,12 @@ const ProfileBackup = (() => {
   async function collect({ history = false } = {}) {
     if (!NotesDb.ok) throw new Error(T("Trình duyệt chặn IndexedDB — không có gì để sao lưu."));
     await HotExit.flush();
-    return ProfileFile.build({ prefs: readPrefs(), meta: await readMeta([...ProfileFile.META_KEYS, "bookmarks"]), notes: await NotesDb.notesAll(), history: history ? await readHistory() : null });
+    const hs = history ? await readHistory() : null;
+    const out = ProfileFile.build({ prefs: readPrefs(), meta: await readMeta([...ProfileFile.META_KEYS, "bookmarks"]), notes: await NotesDb.notesAll(), history: hs });
+    out.lostHistory = hs ? hs.lost : 0;
+    // getMeta swallows a failing read (ok = false): an empty backup must not look successful.
+    if (!NotesDb.ok) throw new Error(T("Không đọc được IndexedDB ({msg}) — chưa xuất profile.", { msg: NotesDb.error || "?" }));
+    return out;
   }
 
   // profile → gzip Blob; pw ⇒ the JSON is sealed (Crypt, editor extras bundle) inside a small envelope.
@@ -14609,12 +17584,13 @@ const ProfileBackup = (() => {
     let pw = "";
     if (r.checks.pw) { await EditorExtras.load(); pw = await Crypt.ask({ title: T("Mật khẩu cho file profile"), confirm: true }); if (!pw) return; }
     try {
-      const { profile, skipped } = await collect({ history: r.checks.history });
+      const { profile, skipped, lostHistory } = await collect({ history: r.checks.history });
       Dom.download(await encode(profile, pw), `one-editor-profile-${day()}.json.gz`, "application/gzip");
       Prefs.set("backupLast", Date.now());
       const c = ProfileFile.counts(profile);
       StatusBar.msg(T("⬇ Đã xuất profile: {s} cài đặt · {n} ghi chú · {l} mục thư viện.", { s: I18n.num(c.prefs), n: I18n.num(c.notes), l: I18n.num(c.snippets + c.macros + c.replaceSets + c.recipes) })
-        + (skipped ? " " + T("{n} mục folder / file không xuất được — mở lại folder sau khi nhập.", { n: I18n.num(skipped) }) : ""), "good");
+        + (skipped ? " " + T("{n} mục folder / file không xuất được — mở lại folder sau khi nhập.", { n: I18n.num(skipped) }) : "")
+        + (lostHistory ? " " + T("{n} bản lịch sử mất nội dung — không xuất.", { n: I18n.num(lostHistory) }) : ""), lostHistory ? "warn" : "good");
     } catch (e) { StatusBar.msg(T("Không xuất được profile: {msg}", { msg: e.message }), "bad"); }
   }
 
@@ -14630,9 +17606,10 @@ const ProfileBackup = (() => {
     try { inc = await decode(file, title => EditorExtras.load().then(() => Crypt.ask({ title }))); }
     catch (e) { StatusBar.msg(BAD[e.code] ? T(BAD[e.code]) : T("Không đọc được file: {msg}", { msg: e.message }), "bad"); return; }
     if (!inc) { StatusBar.msg(T("Đã huỷ nhập profile."), "warn"); return; }
-    const c = ProfileFile.counts(inc), list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
+    const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, false), c = { ...ProfileFile.counts(inc), prefs: Object.keys(pp.set).length };
+    const list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
       .filter(([k]) => c[k]).map(([k, label]) => I18n.num(c[k]) + " " + T(label)).join(" · ");
-    const r = await ask(T("Nhập profile “{name}”", { name: file.name }), [list || T("File không có mục nào."), ...(inc.created ? [T("Xuất lúc {t}", { t: inc.created.replace("T", " ").slice(0, 16) })] : []),
+    const r = await ask(T("Nhập profile “{name}”", { name: file.name }), [list || T("File không có mục nào."), ...(pp.wrong.length ? [T("{n} cài đặt sai kiểu dữ liệu ({keys}) — bỏ qua, giữ bản đang dùng.", { n: I18n.num(pp.wrong.length), keys: pp.wrong.slice(0, 5).join(", ") + (pp.wrong.length > 5 ? "…" : "") })] : []), ...(inc.created ? [T("Xuất lúc {t}", { t: inc.created.replace("T", " ").slice(0, 16) })] : []),
       T("Gộp: thêm vào dữ liệu hiện có. Thay toàn bộ: các loại có trong file thay hẳn bản hiện tại (ghi chú hiện có bị xoá). Trang tải lại sau khi nhập."), T("Đóng các tab One Editor khác trước khi nhập — chúng có thể ghi đè dữ liệu vừa nhập.")], [],
       [["merge", T("Gộp"), true], ["all", T("Thay toàn bộ…")], ["cancel", T("Huỷ")]]);
     if (r.value !== "merge" && r.value !== "all") return;
@@ -14644,25 +17621,30 @@ const ProfileBackup = (() => {
         : T("Thay toàn bộ: {n} ghi chú hiện có cùng cài đặt, thư viện, group sẽ bị thay bằng nội dung file. Không hoàn tác được. Tiếp tục?", { n: cur.notes.length }))) return;
       if (mode === "merge") {
         const n = ProfileFile.clashes(cur, inc);
-        mode = n > 0 && confirm(T("{n} mục trùng tên / id với dữ liệu hiện có.\nOK = thay bằng bản trong file · Huỷ = giữ cả hai (thêm số vào tên).", { n })) ? "replace" : "keep";
+        mode = "keep";
+        if (n > 0) {
+          const q = await ask(T("{n} mục trùng tên / id với dữ liệu hiện có", { n: I18n.num(n) }), [T("Giữ cả hai: bản trong file được thêm số vào tên. Lấy bản trong file: thay mục trùng hiện có.")], [],
+            [["keep", T("Giữ cả hai"), true], ["replace", T("Lấy bản trong file")], ["cancel", T("Huỷ nhập")]]);
+          if (q.value !== "keep" && q.value !== "replace") { StatusBar.msg(T("Đã huỷ nhập profile."), "warn"); return; }
+          mode = q.value;
+        }
       }
-      await apply(cur, inc, mode);
+      c.prefs = await apply(cur, inc, mode);
     } catch (e) { HotExit.resume(); StatusBar.msg(T("Nhập profile bị ngắt: {msg} — tải lại trang (F5) trước khi sửa tiếp.", { msg: e.message }), "bad"); return; }
     reload(c);
   }
 
-  // Writes the plan; Settings come last so a failed write leaves the old settings.
+  // Writes the plan; Settings come last and are written before old keys are dropped. → number of settings written.
   async function apply(cur, inc, mode) {
     const plan = ProfileFile.plan(cur, inc, mode);
     HotExit.stop();
     for (const [k, v] of Object.entries(plan.meta)) if (!(await NotesDb.putMeta(k, v))) throw new Error(T("trình duyệt chặn IndexedDB"));
     await NotesDb.save(plan.notes, plan.dropNotes, null);
     for (const h of plan.history) await NotesDb.histWrite(h.rec, h.text, []);
-    const now = readPrefs();
-    if (mode === "all" && inc.has?.prefs !== false) for (const k of Object.keys(now)) if (k !== "gdriveKey") localStorage.removeItem(P + k);
-    // A value of another type than the one in use (hand-edited file) is skipped.
-    const kind = v => Array.isArray(v) ? "array" : v === null ? "null" : typeof v;
-    for (const [k, v] of Object.entries(inc.prefs)) if (!(k in now) || kind(now[k]) === kind(v)) localStorage.setItem(P + k, JSON.stringify(v));
+    const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, mode === "all" && inc.has?.prefs !== false);
+    for (const [k, v] of Object.entries(pp.set)) localStorage.setItem(P + k, JSON.stringify(v));
+    for (const k of pp.drop) localStorage.removeItem(P + k);
+    return Object.keys(pp.set).length;
   }
 
   function reload(c) {
@@ -14671,4 +17653,298 @@ const ProfileBackup = (() => {
   }
 
   return { exportDialog, pickAndImport, importFile, collect, encode, decode, apply };
+})();
+// Keyboard shortcuts (phase 14g): ⚙ table of commands × keys, key capture, clash handling (overrides applied by Commands / KeyStore in the main file).
+// English strings for phase 14g (extras): ⚙ Keyboard shortcuts table, key capture, clash notes — keyed by the Vietnamese source.
+I18n.add({
+  "Phím tắt của lệnh": "Command shortcuts", "Tất cả về mặc định": "Reset all to defaults", "Bấm lần nữa để xác nhận": "Click again to confirm",
+  "Áp lên mọi bộ phím (Notepad++ / Sublime / VS Code) và cả Vim — phím trùng phím soạn thảo sẽ thay phím đó. Ctrl+Shift+P / F1 luôn mở Command Palette. Ctrl+N / T / W thuộc trình duyệt, không bắt được.":
+    "Works with every key profile (Notepad++ / Sublime / VS Code) and with Vim — a key that is also an editing key takes it over. Ctrl+Shift+P / F1 always open the Command Palette. Ctrl+N / T / W belong to the browser and cannot be captured.",
+  "Màn cảm ứng: bảng chỉ để xem — đổi phím cần bàn phím vật lý.": "Touch screen: the table is read-only here — changing keys needs a physical keyboard.",
+  "🔍 Lọc theo tên lệnh hoặc phím (vd ctrl+k)": "🔍 Filter by command name or key (e.g. ctrl+k)", "Lọc lệnh theo tên hoặc phím": "Filter commands by name or key",
+  "Lọc theo phím": "Filter by key", "Bấm phím để lọc…": "Press a key to filter…", "Bấm nút rồi bấm tổ hợp phím để tìm lệnh đang dùng phím đó": "Click, then press a key combo to find the command using it",
+  "Chỉ phím bạn đặt": "Only my keys", "{n} lệnh · {m} bạn đặt": "{n} commands · {m} set by you", "Không có lệnh khớp “{q}”.": "No command matches “{q}”.",
+  "bạn đặt": "yours", "mặc định": "default", "Đổi phím (bấm tổ hợp mới)": "Change key (press a new combo)", "Thêm 1 phím nữa": "Add one more key",
+  "Gỡ phím {key}": "Remove key {key}", "Luôn giữ — Ctrl+Shift+P / F1 không đổi được": "Always kept — Ctrl+Shift+P / F1 cannot be changed",
+  "Đã gỡ {key} khỏi “{cmd}”.": "Removed {key} from “{cmd}”.", "“{cmd}” về phím mặc định.": "“{cmd}” is back to its default keys.", "Mọi phím tắt về mặc định.": "All shortcuts are back to their defaults.",
+  "Chỉ áp trong phiên này — không lưu được ({msg}).": "This session only — not saved ({msg}).",
+  "Bấm tổ hợp phím cho “{cmd}”": "Press a key combo for “{cmd}”", "Bấm tổ hợp phím…": "Press a key combo…",
+  "Bấm 1 tổ hợp, hoặc 2 bước như Ctrl+K V · Enter lưu · Esc huỷ · Backspace xoá bước.": "Press one combo, or two steps such as Ctrl+K V · Enter saves · Esc cancels · Backspace drops a step.",
+  "Đổi phím cần bàn phím vật lý (màn cảm ứng chỉ xem được).": "Changing keys needs a physical keyboard (a touch screen can only view).",
+  "Ctrl+Shift+P / F1 luôn dành cho Command Palette — chọn phím khác.": "Ctrl+Shift+P / F1 always belong to the Command Palette — pick another key.",
+  "Trùng “{cmd}” ({key}) — Lưu sẽ gỡ phím đó khỏi lệnh kia.": "Clashes with “{cmd}” ({key}) — saving removes that key from it.",
+  "{key} đang là phím của {what} — lệnh sẽ thay phím đó.": "{key} is a key of {what} — the command will take it over.",
+  "phím soạn thảo cơ bản": "the basic editing keys", "Vim (Normal mode)": "Vim (Normal mode)", "bộ phím {name}": "the {name} key profile", "Phím trống — Enter để lưu.": "Key is free — Enter to save.",
+  "Bước đầu cần Ctrl / Alt hoặc phím F1–F12 (phím gõ chữ sẽ chặn việc gõ).": "The first step needs Ctrl / Alt or an F1–F12 key (a typing key would block typing).",
+  "Phím không hợp lệ.": "Invalid key.", "Đã đặt {key} cho “{cmd}”.": "Set {key} for “{cmd}”.", "Đã gỡ khỏi: {list}.": "Removed from: {list}.",
+});
+// English strings for the phase 14 self-review fixes (extras): profile export, SQL / log merge caps, fake data clamps, split parts gap, patch without hunks, on-device AI.
+I18n.add({
+  "Không đọc được IndexedDB ({msg}) — chưa xuất profile.": "Could not read IndexedDB ({msg}) — the profile was not exported.",
+  "⬇ CSV / JSON và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).": "⬇ CSV / JSON and Open as tab only take the first {kept} / {total} rows (cap 100,000 rows / 100 MB).",
+  "Tab gộp chỉ giữ {n} dòng đầu (trần) — lọc bớt rồi mở lại để lấy phần sau.": "The merged tab keeps only the first {n} lines (cap) — filter, then open again for the rest.",
+  "minItems / minLength ở {path} vượt trần ({items} phần tử / {str} ký tự) — đã hạ xuống, dữ liệu không đạt schema.": "minItems / minLength at {path} is over the cap ({items} items / {str} characters) — lowered, so the data does not meet the schema.",
+  "Thiếu phần {n} — chỉ gộp {from}…{to}; còn {rest} không gộp. Kiểm lại trước khi gộp.": "Part {n} is missing — only {from}…{to} are joined; {rest} left out. Check before joining.",
+  "Không ghi được bước hoàn tác: {msg}": "Could not record the undo step: {msg}",
+  "File này trong patch không có hunk (@@) nào để áp vào “{name}”.": "This file in the patch has no hunk (@@) to apply to “{name}”.",
+  "{api} không trả lời được ({msg}).": "{api} did not answer ({msg}).",
+});
+// English strings for the phase 16 cleanup (extras): SQL / table notes, X.509, profile import, SWIFT, conflict, checksum, on-device AI, AltGr, encoders, charsets, OpenAPI, image overwrite, .env, schema link, clang-format — keyed by the Vietnamese source.
+I18n.add({
+  "không có cột nào (tab rỗng hoặc JSON []) — không tạo bảng.": "has no columns (empty tab or JSON []) — no table made.",
+  "Tab “{name}”: {n} dòng có nhiều ô hơn tiêu đề — ô thừa bị bỏ.": "Tab “{name}”: {n} rows have more cells than the header — the extra cells are dropped.",
+  "Tab kết quả rút gọn {n} ô dài hơn {max} ký tự (…) — ⬇ CSV / JSON hoặc Mở thành tab để lấy đủ.": "The result tab shortens {n} cells longer than {max} characters (…) — ⬇ CSV / JSON or Open as tab gets them whole.",
+  "Dòng có nhiều ô hơn tiêu đề (ô thừa bị bỏ): {l} bên trái, {r} bên phải.": "Rows with more cells than the header (extra cells dropped): {l} left, {r} right.",
+  "{n} dòng có nhiều ô hơn tiêu đề — ô thừa bị bỏ.": "{n} rows have more cells than the header — the extra cells are dropped.",
+  "Dòng {n}: lỗi khi giải chứng chỉ ({type}) — DER có thể hỏng; chi tiết ở console.": "Line {n}: error while decoding the certificate ({type}) — the DER may be damaged; details in the console.",
+  "(không tính được: {msg})": "(could not compute: {msg})",
+  "⚠ Extension hỏng": "⚠ Broken extensions",
+  "{n} chứng chỉ có extension không đọc được — xem dòng ⚠ Extension hỏng.": "{n} certificates have extensions that could not be read — see the ⚠ Broken extensions row.",
+  "{n} bản lịch sử mất nội dung — không xuất.": "{n} history versions have lost their text — not exported.",
+  "{n} cài đặt sai kiểu dữ liệu ({keys}) — bỏ qua, giữ bản đang dùng.": "{n} settings have the wrong data type ({keys}) — skipped, the current ones stay.",
+  "{n} mục trùng tên / id với dữ liệu hiện có": "{n} items have the same name / id as existing ones",
+  "Giữ cả hai: bản trong file được thêm số vào tên. Lấy bản trong file: thay mục trùng hiện có.": "Keep both: the file's items get a number added to their name. Take the file's version: it replaces the existing item.",
+  "Giữ cả hai": "Keep both",
+  "Lấy bản trong file": "Take the file's version",
+  "Huỷ nhập": "Cancel import",
+  "Dòng “{text}” trong block {4:} nằm trước field đầu tiên — bị bỏ qua.": "Line “{text}” in block {4:} comes before the first field — ignored.",
+  "Chữ nằm ngoài các block (“{text}”) — bị bỏ qua.": "Text outside the blocks (“{text}”) — ignored.",
+  "Khối conflict này đã đổi (không còn dấu <<<<<<< … >>>>>>>) — không so sánh được.": "This conflict block has changed (no <<<<<<< … >>>>>>> markers left) — cannot compare.",
+  "Không đọc được folder của file này ({msg}) — cấp lại quyền / mở lại folder trong Explorer; đã so với các tab cùng tên đang mở.": "Could not read this file's folder ({msg}) — grant access again / reopen the folder in the Explorer; compared with open tabs of the same name.",
+  "Chỉ gửi {n} / {total} ký tự đầu (giới hạn của model).": "Only the first {n} / {total} characters were sent (the model's limit).",
+  "Ctrl+Alt+<chữ / số> là AltGr trên bàn phím châu Âu (vd AltGr+Q = @): nếu phím đó gõ ra ký tự thì One Editor để gõ ký tự, không chạy lệnh.": "Ctrl+Alt+<letter / digit> is AltGr on European keyboards (e.g. AltGr+Q = @): when the key types a character, One Editor types it instead of running the command.",
+  "Base32 bị cắt cụt hoặc hỏng: nhóm cuối có {n} ký tự (hợp lệ: 2, 4, 5, 7 hoặc đủ 8).": "Base32 is cut short or damaged: the last group has {n} characters (valid: 2, 4, 5, 7 or a full 8).",
+  "Ascii85 hỏng: “z” nằm giữa nhóm 5 ký tự (vị trí {i}).": "Damaged Ascii85: “z” inside a group of 5 characters (position {i}).",
+  "Bảng mã {cs} trình duyệt không hỗ trợ — đã đọc như UTF-8 (chữ có dấu có thể sai).": "The browser does not support the {cs} charset — read as UTF-8 (accented letters may be wrong).",
+  "Response: field “{path}” không còn bắt buộc (có thể thiếu)": "Response: field “{path}” is no longer required (may be missing)",
+  "Ảnh gốc tổng {mb} MB vượt dung lượng thùng rác ({max} MB) — chọn ít ảnh hơn hoặc ghi ra file mới.": "The originals total {mb} MB, more than the recycle bin holds ({max} MB) — pick fewer pictures or write new files.",
+  "{n} dòng không đọc được (không phải KEY=giá trị), bỏ qua: {list}": "{n} lines could not be read (not KEY=value), skipped: {list}",
+  "Chưa có tab schema đang mở — mở / chọn tab schema rồi tạo link.": "No schema tab is open — open / pick the schema tab, then make the link.",
+  "clang-format không áp được style: {msg}": "clang-format could not apply the style: {msg}",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* ⚙ Settings ▸ Keyboard shortcuts (R19): command × keys × source table, key capture row */\n  .kb { margin-top:18px; }\n  .kb-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0; }\n  .kb-bar > .kb-q { flex:1 1 16em; min-width:0; }\n  .kb-mine { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }\n  .kb-mine input { margin:0; accent-color:var(--acc); }\n  .kb-count { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-msg:empty { display:none; }\n  .kb-msg, .kb-capinfo > div { padding:4px 8px; border-radius:4px; font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-msg.good, .kb-capinfo .good { background:color-mix(in srgb, var(--good) 14%, transparent); }\n  .kb-msg.warn, .kb-capinfo .warn { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .kb-msg.bad, .kb-capinfo .bad, .kb-err { background:color-mix(in srgb, var(--bad) 16%, transparent); }\n  .kb-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(8em, auto) 6.5em auto; align-items:center; gap:4px 12px; padding:6px 0; border-bottom:1px solid var(--line); }\n  .kb-row.mod .kb-src { color:var(--acc); font-weight:600; }\n  .kb-row.capturing { background:color-mix(in srgb, var(--acc) 8%, transparent); }\n  .kb-name { min-width:0; overflow-wrap:anywhere; }\n  .kb-id { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); }\n  .kb-keys { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }\n  .kb-key { display:inline-flex; align-items:center; gap:2px; padding:1px 2px 1px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; white-space:nowrap; }\n  .kb-key.locked { padding-right:6px; border-style:dashed; }\n  .kb-x { padding:0 4px; border:0; background:transparent; color:var(--muted); font:inherit; cursor:pointer; }\n  .kb-x:hover { color:var(--bad); }\n  .kb-none { color:var(--muted); }\n  .kb-src { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-acts { display:flex; gap:4px; }\n  .kb-btn { min-width:30px; padding:2px 8px; }\n  .kb-btn.on { outline:2px solid var(--acc); }\n  .kb-capline { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }\n  .kb-cap { min-width:10em; padding:3px 8px; border:2px solid var(--acc); border-radius:4px; background:var(--bg); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; outline:none; }\n  .kb-cap.empty { color:var(--muted); font-family:inherit; }\n  .kb-capinfo { display:flex; flex-direction:column; gap:3px; padding:4px 0 8px; border-bottom:1px solid var(--line); }\n  @container (max-width:640px) {\n    .kb-row { grid-template-columns:minmax(0, 1fr) auto; }\n    .kb-keys { grid-column:1 / -1; grid-row:2; }\n    .kb-src { grid-column:2; grid-row:1; }\n    .kb-acts { grid-column:1 / -1; grid-row:3; justify-content:flex-end; }\n    .kb-btn { min-height:36px; min-width:40px; }\n  }" }));
+// ⚙ Settings ▸ Keyboard shortcuts (R19): every command × its keys × source; filter by name or by a pressed key; ✎ / ＋ record a key (2-step chords too), clashes shown and taken off the other command; ↺ per row / all. Saved by KeyStore.
+const KeyEditor = (() => {
+  const { el, btn } = FolderRows;
+  const B = KeyBindings;
+  let ui = null, cap = null, resetArmed = 0, filterRec = false;
+  // CodeMirror keys every profile has: a command on them wins over the editor.
+  const BASIC = ["Ctrl+z", "Ctrl+y", "Ctrl+Shift+z", "Ctrl+c", "Ctrl+v", "Ctrl+x", "Ctrl+a"];
+
+  const label = c => typeof c.label === "function" ? c.label() : T(c.label);
+  const pretty = k => Commands.pretty(k);
+  const coarse = () => matchMedia("(pointer:coarse)").matches;
+  const mods = e => e.ctrlKey || e.metaKey || e.altKey;
+  const goodStart = B.goodStart;
+
+  function msg(text, tone = "") {
+    if (!ui) return;
+    ui.msg.textContent = text;
+    ui.msg.className = "kb-msg" + (tone ? " " + tone : "");
+  }
+
+  // "Mod-Shift-d" (CodeMirror) → "Ctrl+Shift+d".
+  function cmKey(k) {
+    const parts = k.split("-"), key = parts.pop(), has = m => parts.includes(m);
+    return (has("Mod") || has("Ctrl") ? "Ctrl+" : "") + (has("Alt") ? "Alt+" : "") + (has("Shift") ? "Shift+" : "") + (/^[A-Za-z]$/.test(key) ? key.toLowerCase() : key);
+  }
+  // The editor key profile (or the basic editor keys) using the first step of key.
+  function editorUse(key) {
+    const first = key.split(" ")[0];
+    if (BASIC.includes(first)) return T("phím soạn thảo cơ bản");
+    if (Prefs.get("vim", false) === true && /^Ctrl\+[a-z]$/.test(first)) return T("Vim (Normal mode)");
+    const id = typeof KeyProfiles !== "undefined" ? KeyProfiles.current() : "";
+    return id && KeyProfiles.PROFILES[id]?.some(([k]) => cmKey(k) === first) ? T("bộ phím {name}", { name: KeyProfiles.label() }) : "";
+  }
+
+  function rows() {
+    const over = Commands.overrides(), q = NameMatch.fold(ui.q.value.trim()), words = q.split(/\s+/).filter(Boolean), mine = ui.mine.checked;
+    return Commands.list().filter(c => !mine || Object.hasOwn(over, c.id)).filter(c => {
+      if (!words.length) return true;
+      const hay = NameMatch.fold([label(c), typeof c.label === "string" ? EnglishText(c.label) : "", c.id, ...c.keys.map(pretty)].join(" "));
+      return words.every(w => hay.includes(w));
+    });
+  }
+
+  function chip(c, k) {
+    const kbd = el("kbd", "kb-key", pretty(k));
+    if (B.LOCKED[c.id]?.includes(k)) { kbd.classList.add("locked"); kbd.title = T("Luôn giữ — Ctrl+Shift+P / F1 không đổi được"); return kbd; }
+    const x = btn("kb-x", "✕", () => change(c, () => B.unbind(Commands.defaults(), Commands.overrides(), c.id, k), T("Đã gỡ {key} khỏi “{cmd}”.", { key: pretty(k), cmd: label(c) })));
+    x.title = T("Gỡ phím {key}", { key: pretty(k) });
+    x.setAttribute("aria-label", x.title);
+    kbd.append(x);
+    return kbd;
+  }
+
+  function row(c, over) {
+    const mine = Object.hasOwn(over, c.id), r = el("div", "kb-row" + (mine ? " mod" : "")), keys = el("div", "kb-keys"), acts = el("div", "kb-acts");
+    r.dataset.cmd = c.id;
+    const name = el("div", "kb-name");
+    name.append(el("span", "", label(c)), el("small", "kb-id", c.id));
+    keys.append(...(c.keys.length ? c.keys.map(k => chip(c, k)) : [el("span", "kb-none", "—")]));
+    const src = el("span", "kb-src", mine ? T("bạn đặt") : T("mặc định"));
+    const edit = btn("kb-btn", "✎", () => record(c, r, "replace")), plus = btn("kb-btn", "＋", () => record(c, r, "add"));
+    edit.title = T("Đổi phím (bấm tổ hợp mới)");
+    plus.title = T("Thêm 1 phím nữa");
+    acts.append(edit, plus);
+    if (mine) { const back = btn("kb-btn", "↺", () => change(c, () => B.reset(Commands.overrides(), c.id), T("“{cmd}” về phím mặc định.", { cmd: label(c) }))); back.title = T("Về mặc định"); acts.append(back); }
+    r.append(name, keys, src, acts);
+    return r;
+  }
+
+  function paint() {
+    if (!ui?.root.isConnected) return;
+    stopCap();
+    const over = Commands.overrides(), list = rows(), n = Object.keys(over).length;
+    ui.count.textContent = T("{n} lệnh · {m} bạn đặt", { n: I18n.num(list.length), m: I18n.num(n) });
+    ui.all.disabled = !n;
+    ui.list.replaceChildren(...list.map(c => row(c, over)));
+    if (!list.length) ui.list.append(el("p", "fi-empty", T("Không có lệnh khớp “{q}”.", { q: ui.q.value.trim() })));
+  }
+
+  async function change(c, fn, done) {
+    const next = fn();
+    const why = await KeyStore.save(next);
+    paint();
+    msg(why ? done + " " + T("Chỉ áp trong phiên này — không lưu được ({msg}).", { msg: why }) : done, why ? "warn" : "good");
+  }
+
+  // Key capture: steps typed into the capture box; a second step makes a chord, a third starts over. Enter saves, Esc cancels, Backspace drops a step.
+  function record(c, r, mode) {
+    stopCap();
+    const box = el("div", "kb-cap"), line = el("div", "kb-capline"), info = el("div", "kb-capinfo"), ok = btn("kb-btn main", "✓ " + T("Lưu"), () => commit()), no = btn("kb-btn", "✕ " + T("Huỷ"), () => stopCap());
+    box.tabIndex = 0;
+    // Keep focus in the box: a click that moved it (Safari) would end the capture before ✓ runs.
+    ok.onpointerdown = no.onpointerdown = e => e.preventDefault();
+    box.setAttribute("role", "textbox");
+    box.setAttribute("aria-label", T("Bấm tổ hợp phím cho “{cmd}”", { cmd: label(c) }));
+    line.append(box, ok, no);
+    r.classList.add("capturing");
+    r.after(info);
+    r.querySelector(".kb-keys").replaceChildren(line);
+    cap = { c, r, mode, box, info, ok, steps: [] };
+    show();
+    box.focus();
+    box.addEventListener("blur", () => setTimeout(() => { if (cap?.box === box && !r.contains(document.activeElement)) stopCap(); }, 150));
+  }
+
+  function show() {
+    const { box, info, ok, steps, c } = cap, key = steps.join(" ");
+    box.textContent = key ? pretty(key) + (steps.length === 1 ? " …" : "") : T("Bấm tổ hợp phím…");
+    box.classList.toggle("empty", !key);
+    ok.disabled = !key;
+    const notes = [];
+    if (!key) notes.push([T("Bấm 1 tổ hợp, hoặc 2 bước như Ctrl+K V · Enter lưu · Esc huỷ · Backspace xoá bước."), ""]);
+    if (!key && coarse()) notes.push([T("Đổi phím cần bàn phím vật lý (màn cảm ứng chỉ xem được)."), "warn"]);
+    if (key && B.lockedClash(c.id, key)) { notes.push([T("Ctrl+Shift+P / F1 luôn dành cho Command Palette — chọn phím khác."), "bad"]); ok.disabled = true; }
+    else if (key) {
+      const hits = B.conflicts(B.effective(Commands.defaults(), Commands.overrides()), c.id, key).filter(h => h.id !== c.id || cap.mode === "add");
+      for (const h of hits) notes.push([T("Trùng “{cmd}” ({key}) — Lưu sẽ gỡ phím đó khỏi lệnh kia.", { cmd: label(Commands.find(h.id)), key: pretty(h.key) }), "warn"]);
+      const ed = editorUse(key);
+      if (ed) notes.push([T("{key} đang là phím của {what} — lệnh sẽ thay phím đó.", { key: pretty(key.split(" ")[0]), what: ed }), "warn"]);
+      if (/(?:^| )Ctrl\+Alt\+(?:Shift\+)?[a-z0-9](?: |$)/.test(key)) notes.push([T("Ctrl+Alt+<chữ / số> là AltGr trên bàn phím châu Âu (vd AltGr+Q = @): nếu phím đó gõ ra ký tự thì One Editor để gõ ký tự, không chạy lệnh."), "warn"]);
+      if (!hits.length && !ed) notes.push([T("Phím trống — Enter để lưu."), "good"]);
+    }
+    info.replaceChildren(...notes.map(([text, tone]) => el("div", tone, text)));
+  }
+
+  function stopCap() {
+    if (!cap) return;
+    const { r, info } = cap;
+    cap = null;
+    info.remove();
+    r.classList.remove("capturing");
+    if (r.isConnected) r.replaceWith(row(Commands.find(r.dataset.cmd), Commands.overrides()));
+  }
+
+  async function commit() {
+    if (!cap?.steps.length) return;
+    const { c, mode } = cap, key = cap.steps.join(" ");
+    const res = B.bind(Commands.defaults(), Commands.overrides(), c.id, key, mode);
+    if (res.error) { msg(res.error === "locked" ? T("Ctrl+Shift+P / F1 luôn dành cho Command Palette — chọn phím khác.") : T("Phím không hợp lệ."), "bad"); return; }
+    const gone = res.removed.filter(h => h.id !== c.id).map(h => "“" + label(Commands.find(h.id)) + "”");
+    cap.r.classList.remove("capturing");
+    await change(c, () => res.over, T("Đã đặt {key} cho “{cmd}”.", { key: pretty(key), cmd: label(c) }) + (gone.length ? " " + T("Đã gỡ khỏi: {list}.", { list: gone.join(", ") }) : ""));
+  }
+
+  // Window capture: runs before Commands.onKey (document capture), so a recorded key never fires its command.
+  function onKey(e) {
+    if (filterRec && document.activeElement === ui?.keyBtn) return filterKey(e);
+    if (!cap || document.activeElement !== cap.box) return;
+    if (/^(?:Control|Shift|Alt|Meta)$/.test(e.key)) return;
+    const bare = !mods(e) && !e.shiftKey;
+    if (bare && e.key === "Tab") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (bare && e.key === "Escape") return stopCap();
+    if (bare && e.key === "Enter" && cap.steps.length) return commit();
+    if (bare && e.key === "Backspace") { cap.steps.pop(); return show(); }
+    const k = Commands.keyOf(e);
+    if (cap.steps.length !== 1) {
+      if (!goodStart(k)) { cap.steps = []; show(); cap.info.prepend(el("div", "warn", T("Bước đầu cần Ctrl / Alt hoặc phím F1–F12 (phím gõ chữ sẽ chặn việc gõ)."))); return; }
+      cap.steps = [k];
+    } else cap.steps.push(k);
+    show();
+  }
+
+  // ⌨ filter: the next combo pressed becomes the filter text.
+  function filterKey(e) {
+    if (/^(?:Control|Shift|Alt|Meta)$/.test(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    filterRec = false;
+    ui.keyBtn.classList.remove("on");
+    if (e.key !== "Escape" || mods(e)) setQuery(pretty(Commands.keyOf(e)));
+    ui.keyBtn.textContent = "⌨ " + T("Lọc theo phím");
+  }
+
+  function setQuery(q) {
+    ui.q.value = q;
+    ui.onQuery(q);
+    paint();
+  }
+
+  function resetAll() {
+    if (Date.now() - resetArmed > 4000) {
+      resetArmed = Date.now();
+      ui.all.textContent = "↺ " + T("Bấm lần nữa để xác nhận");
+      setTimeout(() => { if (ui && Date.now() - resetArmed >= 4000) ui.all.textContent = "↺ " + T("Tất cả về mặc định"); }, 4100);
+      return;
+    }
+    resetArmed = 0;
+    ui.all.textContent = "↺ " + T("Tất cả về mặc định");
+    change(null, () => ({}), T("Mọi phím tắt về mặc định."));
+  }
+
+  // host: the ⚙ group "keys" slot; o: { q, onQuery(q) } (the filter is kept with the settings tab).
+  function mount(host, o) {
+    const root = el("div", "kb"), head = el("div", "st-head"), bar = el("div", "kb-bar");
+    ui = { root, onQuery: o.onQuery, q: el("input", "fi-find kb-q"), keyBtn: btn("kb-btn", "⌨ " + T("Lọc theo phím"), () => {
+      filterRec = !filterRec;
+      ui.keyBtn.classList.toggle("on", filterRec);
+      ui.keyBtn.textContent = filterRec ? "⌨ " + T("Bấm phím để lọc…") : "⌨ " + T("Lọc theo phím");
+      ui.keyBtn.focus();
+    }), mine: el("input"), count: el("span", "kb-count"), msg: el("div", "kb-msg"), list: el("div", "kb-list"), all: btn("st-act", "↺ " + T("Tất cả về mặc định"), resetAll) };
+    ui.keyBtn.title = T("Bấm nút rồi bấm tổ hợp phím để tìm lệnh đang dùng phím đó");
+    ui.keyBtn.addEventListener("blur", () => { if (filterRec) { filterRec = false; ui.keyBtn.classList.remove("on"); ui.keyBtn.textContent = "⌨ " + T("Lọc theo phím"); } });
+    Object.assign(ui.q, { type: "search", spellcheck: false, autocomplete: "off", value: o.q || "", placeholder: T("🔍 Lọc theo tên lệnh hoặc phím (vd ctrl+k)") });
+    ui.q.setAttribute("aria-label", T("Lọc lệnh theo tên hoặc phím"));
+    ui.q.oninput = () => { ui.onQuery(ui.q.value); paint(); };
+    ui.q.onkeydown = e => { if (e.key === "Escape" && ui.q.value) { e.preventDefault(); e.stopPropagation(); setQuery(""); } };
+    ui.mine.type = "checkbox";
+    ui.mine.onchange = paint;
+    const mineLabel = el("label", "kb-mine");
+    mineLabel.append(ui.mine, el("span", "", T("Chỉ phím bạn đặt")));
+    ui.msg.setAttribute("role", "status");
+    head.append(el("h3", "", T("Phím tắt của lệnh")), ui.all);
+    bar.append(ui.q, ui.keyBtn, mineLabel, ui.count);
+    const hint = el("p", "st-hint", T("Áp lên mọi bộ phím (Notepad++ / Sublime / VS Code) và cả Vim — phím trùng phím soạn thảo sẽ thay phím đó. Ctrl+Shift+P / F1 luôn mở Command Palette. Ctrl+N / T / W thuộc trình duyệt, không bắt được."));
+    root.append(head, hint, ...(coarse() ? [el("p", "st-hint kb-touch", T("Màn cảm ứng: bảng chỉ để xem — đổi phím cần bàn phím vật lý."))] : []), bar, ui.msg, ui.list);
+    host.replaceChildren(root);
+    paint();
+  }
+
+  addEventListener("keydown", onKey, true);
+  Commands.onKeysChange(() => { if (!cap) paint(); });
+  return { mount };
 })();

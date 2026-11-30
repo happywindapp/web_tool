@@ -14,8 +14,11 @@ function wasmFormatterWorkerHandlers() {
         return { error: { line: +m[1], col: +m[2], msg: m[3] } };
       }
     },
-    // A syntax error is not an error for clang-format (it formats what it can, like the CLI); a bad style throws.
-    "clang-format"(d) { return { text: self.fmtClang.format(d.text, d.file, d.style) }; },
+    // A syntax error is not an error for clang-format (it formats what it can, like the CLI); a bad style throws a plain error (the worker stays usable), a trap rethrows.
+    "clang-format"(d) {
+      try { return { text: self.fmtClang.format(d.text, d.file, d.style) }; }
+      catch (e) { if (e instanceof WebAssembly.RuntimeError) throw e; return { fail: String(e && e.message || e) }; }
+    },
     ruff(d) {
       try { return { text: self.fmtRuff.format(d.text, null, d.config) }; }
       catch (e) {
@@ -66,14 +69,16 @@ const WasmFmt = (() => {
       data.style = f ? f.text : Formatter.CLANG_STYLES.includes(o.clang) ? o.clang : "LLVM";
       if (f) notes.push(T("clang-format: dùng {file} ở gốc folder “{folder}”.", f));
     } else if (engine === "ruff") data.config = config(o);
+    let r;
     try {
-      const r = await worker(engine).call(engine, data, { timeout: 30000 });
-      return r.error ? r : { text: r.text, notes };
+      r = await worker(engine).call(engine, data, { timeout: 30000 });
     } catch (e) {
       // A trap may leave the WASM memory broken: the next call starts a fresh worker.
       worker(engine).stop();
       throw e;
     }
+    if (r.fail) throw new Error(T("clang-format không áp được style: {msg}", { msg: r.fail }));
+    return r.error ? r : { text: r.text, notes };
   }
 
   return { format };

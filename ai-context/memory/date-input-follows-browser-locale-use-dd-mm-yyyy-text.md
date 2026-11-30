@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-16
+service: workspace
+tags: [date-input, locale, lunar-calendar, ux]
+---
 # Ô `<input type="date">` gõ tay theo locale trình duyệt — dùng ô chữ dd/mm/yyyy
 
 **Bài học (2026-11-16, Lịch vạn niên → “👤 Của tôi”):** user gõ `11/01/1986` vào `<input type="date">` trên trình duyệt en-US ⇒ trình duyệt hiểu **mm/dd** = 01/11/1986 ⇒ tool tính ra tuổi Bính Dần thay vì Ất Sửu. Code tính đúng, lỗi nằm ở ô nhập.

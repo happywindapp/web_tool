@@ -9,6 +9,7 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
 | `wontfix`                  | `wontfix`            | Will not be actioned                     |
+| `memory-candidate` | `memory-candidate` | Issue/PR có bài học dùng chung (ghi ở phần bàn giao) cần đưa về `ai-context/memory/` ở hub. Gỡ nhãn sau khi đã ghi |
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 

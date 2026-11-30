@@ -7,7 +7,7 @@ const SettingsTab = (() => {
   const save = () => { t.doc.pending = true; HotExit.schedule(); };
 
   function build(doc, s = {}) {
-    t = { doc, group: Settings.GROUPS.some(g => g[0] === s.group) ? s.group : "explorer", q: typeof s.q === "string" ? s.q : "" };
+    t = { doc, group: Settings.GROUPS.some(g => g[0] === s.group) ? s.group : "explorer", q: typeof s.q === "string" ? s.q : "", kq: typeof s.kq === "string" ? s.kq : "" };
     const ui = t.ui = { root: el("div", "fi st"), title: el("b", "tr-title"), q: el("input", "fi-find st-q"), nav: el("nav", "st-nav"), main: el("div", "st-main") };
     Object.assign(ui.q, { type: "search", spellcheck: false, autocomplete: "off", value: t.q });
     ui.q.oninput = () => { t.q = ui.q.value; save(); paint(); };
@@ -94,7 +94,15 @@ const SettingsTab = (() => {
     head.append(el("h3", "", groupName(g)));
     if (whole && (g === "toolbar" || g === "viewbar")) head.append(toolbarVisibility(list, g));
     else if (whole && list.some(Settings.hasDefault)) head.append(btn("st-act", "↺ " + T("Mặc định cả nhóm"), () => Settings.resetGroup(g)));
-    return [head, ...list.map(item)];
+    return [head, ...list.map(item), ...(whole && g === "keys" ? [keyTable()] : [])];
+  }
+
+  // Shortcut table (R19) lives in the extras; its filter is kept with the tab.
+  function keyTable() {
+    const box = el("div", "kb-host");
+    box.append(el("p", "st-hint", T("Đang nạp bảng phím tắt…")));
+    PowerTools.load().then(() => KeyEditor.mount(box, { q: t.kq, onQuery: q => { t.kq = q; save(); } })).catch(e => box.replaceChildren(el("p", "st-hint kb-err", e.message)));
+    return box;
   }
 
   function paint() {
@@ -145,9 +153,11 @@ const SettingsTab = (() => {
   }
 
   // group: the group to show (the folder tab's ⚙ opens Explorer); the search box gets focus on a keyboard device.
-  function open(group = null, gi = Views.focused) {
+  // keyQuery: preset filter of the shortcut table (group "keys").
+  function open(group = null, gi = Views.focused, keyQuery = null) {
     if (!t) build(Docs.create({ kind: "settings", name: T("Cài đặt"), readOnly: true }));
     if (group) { t.group = group; t.ui.q.value = t.q = ""; }
+    if (keyQuery != null) t.kq = keyQuery;
     const w = Views.where(t.doc.id);
     if (w >= 0) { Views.activate(w, t.doc.id); PhoneLayout.show(w + 1); paint(); } else { Views.open(t.doc, gi, true); PhoneLayout.show(gi + 1); }
     save();
@@ -156,6 +166,6 @@ const SettingsTab = (() => {
 
   Docs.on((type, doc) => { if (type === "remove" && t?.doc.id === doc.id) { t.ui.root.remove(); t = null; } });
   I18n.onChange(() => { if (visible()) paint(); });
-  const saved = doc => (t && t.doc.id === doc.id ? { group: t.group, q: t.q } : null);
+  const saved = doc => (t && t.doc.id === doc.id ? { group: t.group, q: t.q, kq: t.kq } : null);
   return { open, mount, saved, adopt: (doc, s) => { if (!t) build(doc, s || {}); } };
 })();

@@ -2,6 +2,8 @@
 const Conflicts = (() => {
   const MAX = 5 * 1048576, seen = new Map(), pending = new Set();
   const ok = d => d && d.state && !d.hex && !d.big && d.kind !== "output" && d.state.doc.length <= MAX;
+  // A tab not scanned (> 5 MB, hex / big file) says so instead of "no conflict".
+  const none = d => !d || ok(d) ? T("Tab này không có conflict Git.") : T("Tab quá lớn (> 5 MB) hoặc là tab nhị phân — không quét conflict Git.");
   const onScreen = () => Views.groups.slice(0, Views.count).map(g => Docs.get(g.active)).filter(Boolean);
 
   // fresh: rescan when the text changed since the last scan; otherwise the last result (status bar, no work).
@@ -31,7 +33,7 @@ const Conflicts = (() => {
 
   function jump(dir) {
     const v = Views.activeView(), L = list(Views.activeDoc());
-    if (!L.length) { StatusBar.msg(T("Tab này không có conflict Git."), "warn"); return; }
+    if (!L.length) { StatusBar.msg(none(Views.activeDoc()), "warn"); return; }
     const head = v.state.selection.main.head;
     let k = dir > 0 ? L.findIndex(b => b.from > head) : L.findLastIndex(b => b.from < head);
     if (k < 0) k = dir > 0 ? 0 : L.length - 1;
@@ -43,11 +45,11 @@ const Conflicts = (() => {
   // One block (the one holding `at`, default the cursor) or every block (all) → one transaction, Ctrl+Z undoes it.
   function accept(choice, at, view = Views.activeView(), all = false) {
     const d = docOf(view);
-    if (!d) return;
+    if (!d) { StatusBar.msg(T("Không có tab đang mở ở vùng soạn này."), "warn"); return; }
     if (view.state.readOnly) { StatusBar.msg(T("Tab chỉ đọc — không đổi được."), "warn"); return; }
     const t = view.state.doc.toString(), L = GitConflict.find(t), pos = at ?? view.state.selection.main.head;
     const pick = all ? L : L.filter(b => pos >= b.from && (pos < b.to || pos === b.from));
-    if (!pick.length) { StatusBar.msg(all ? T("Tab này không có conflict Git.") : T("Đặt con trỏ trong một khối conflict trước."), "warn"); return; }
+    if (!pick.length) { StatusBar.msg(all ? none(Views.activeDoc()) : T("Đặt con trỏ trong một khối conflict trước."), "warn"); return; }
     view.dispatch({ changes: GitConflict.changes(t, pick, choice), selection: { anchor: Math.min(pick[0].from, t.length) }, userEvent: "input.conflict", scrollIntoView: true });
     scan(d);
     const left = count(d), what = { current: "Accept Current", incoming: "Accept Incoming", both: "Accept Both" }[choice];

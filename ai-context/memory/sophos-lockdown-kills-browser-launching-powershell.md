@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-23
+service: workspace
+tags: [sophos, edr, powershell, protocol-handler]
+---
 # Sophos Intercept X kill trình duyệt khi nó sinh PowerShell
 
 - **Triệu chứng:** One Editor → Explorer → Mở bằng ứng dụng… → Explorer / Terminal / Git Bash / PowerShell (qua `oneeditor-open:`) ⇒ không mở gì, trình duyệt tự đóng, không có crash dump. Chạy tay `open-with.ps1` (kể cả không `-DryRun`) vẫn OK.

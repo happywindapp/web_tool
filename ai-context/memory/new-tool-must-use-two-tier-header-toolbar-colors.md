@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-01
+service: workspace
+tags: [tool-rule, css, header-toolbar, accessibility]
+---
 # Tool mới / sửa tool: hai tầng màu header teal + toolbar tint
 
 **Triệu chứng:** header và toolbar cùng nền, tab và nút cùng kiểu trắng viền xám ⇒ người dùng không phân biệt được "chuyển màn hình" với "thực hiện lệnh".

@@ -26,7 +26,9 @@ const FormatActions = (() => {
     let r;
     try { r = await Formatter.format(text, lang); }
     catch (e) { FixMarks.show(doc, [], e); if (quiet) return e; StatusBar.msg(e.message, "bad", e.line ? () => Views.revealLine(doc, e.line) : null); return false; }
-    if (!Docs.get(doc.id) || Docs.text(doc) !== text) return false;
+    if (!Docs.get(doc.id)) return false;
+    // Typed into during a slow first load (WASM / Prettier): the result is for the old text.
+    if (Docs.text(doc) !== text) { const e = new Error(T("“{name}” đã đổi trong lúc format — chưa áp kết quả, format lại sau.", { name: doc.name })); if (quiet) return e; StatusBar.msg(e.message, "warn"); return false; }
     // Format on save does not write the fallback re-indent of a failed engine: it saves as is and reports why.
     if (quiet && r.fallback) return new Error(r.notes[0]);
     const gi = Views.groups.findIndex(g => g.active === doc.id && g.i < Views.count);

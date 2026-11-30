@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-27
+service: workspace
+tags: [one-editor, global-scope, secret, recipe]
+---
 # One Editor: trùng tên global giữa các module + giá trị bí mật trong tuỳ chọn phép ▶
 
 ## Triệu chứng

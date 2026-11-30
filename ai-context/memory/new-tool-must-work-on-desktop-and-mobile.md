@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-02
+service: workspace
+tags: [tool-rule, responsive, mobile, css]
+---
 # Mọi tool phải dùng tốt cả Desktop và Mobile
 
 **Luật:** thêm hoặc sửa tool phải làm đủ checklist "Dùng tốt trên cả Desktop và Mobile" ở `docs/architecture/README.md` mục 3 (ADR #12): đạt 4 dải kích thước (>900 · 641–900 · ≤640 · màn thấp cảm ứng), thao tác chuột/phím/chạm ngang nhau, kiểm ma trận kích thước trước khi báo xong. CSS/JS chung: `src/data-workbench/styles/phone-portrait-layout.css` + `js/core/phone-pane-switcher.js`.

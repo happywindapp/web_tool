@@ -1,80 +1,104 @@
-# AI Memory
+# AI Memory (dùng chung mọi AI tool)
 
-> Nơi AI ghi lại **bài học** để lần sau không lặp lại sai lầm.
-> Khác với memory global riêng từng AI tool (`~/.claude/projects/.../memory/` với Claude Code) — xem
-> `docs/glossary.md` mục "Memory" để phân biệt 2 hệ. File ở ĐÂY là bản chung, git-tracked,
-> mọi AI tool + người đều đọc được — không phải bản thay thế cho memory global.
+> Bài học dùng chung nằm trong Git để các agent đọc được theo checkout. Mỗi bài học là một file có thể tìm theo service, chủ đề, triệu chứng hoặc error string.
 
-## Cách dùng
+## Tra theo task
 
-- Mỗi bài học = 1 file `.md` ngắn, tên kebab-case mô tả vấn đề.
-  Ví dụ: `build-error-lib-x-version-mismatch.md`, `gotcha-grpc-timeout-default.md`.
-- Nội dung gợi ý: **Triệu chứng → Nguyên nhân → Cách xử lý đúng**.
-- Chỉ ghi điều DURABLE (lặp lại nhiều lần, dễ quên). Bỏ qua noise debug tạm thời.
-- **Nếu bạn (AI) vừa ghi 1 finding vào memory global của riêng mình, quay lại đây và tự hỏi: "cái này có
-  cần AI tool khác / người khác biết không?"** — nếu có, ghi thêm 1 file ở đây trong CÙNG lượt, đừng đợi
-  user phải hỏi lại.
+Tìm theo triệu chứng hoặc tên service, rồi mở bài học phù hợp và đối chiếu với mã hiện tại. Ví dụ:
+
+```shell
+git grep -ilE 'opfs|headless' ai-context/memory
+# hoặc dùng ripgrep nếu máy đã cài: rg -il 'opfs|headless' ai-context/memory
+```
+
+Trong repo service, tìm thêm dưới `ai-context/shared/ai-context/memory/` nếu repo có bản đồng bộ. Khi bài học chỉ xuất hiện trong phiên service, đưa nó vào bàn giao để chuyển về hub.
+
+## Ranh giới
+
+- **Bài học** (Triệu chứng → Nguyên nhân → Cách xử lý) → ở đây.
+- **Rule** (luôn áp dụng) → `AGENTS.md`. **Checklist/quy trình dài** → skill trong `.agents/skills/`. **Fact kiến trúc/nghiệp vụ** → `docs/`.
+- Không ghi noise debug tạm thời, secret, giá trị môi trường thật.
+
+## Format 1 file
+
+Tên file kebab-case mô tả vấn đề, vd `gotcha-grpc-timeout-default.md`.
+
+```markdown
+---
+applies-to: all
+date: YYYY-MM-DD
+service: workspace
+tags: [git, scaffold]
+---
+# <Tiêu đề ngắn>
+
+- **Triệu chứng:** ...
+- **Nguyên nhân:** ...
+- **Cách xử lý đúng:** ...
+```
+
+`applies-to` nhận `all`, `claude`, `codex`, `copilot` hoặc `antigravity`; `service` là key trong manifest hoặc `workspace` (repo này không có `template.config.json` ⇒ luôn `workspace`; tool cụ thể ghi ở `tags`, vd `one-editor`). Không dùng link Markdown tương đối trong bài học — bài học được chép riêng lẻ sang repo service nên link sẽ hỏng; ghi đường dẫn ở hub dạng text, vd `docs/agents/service-context.md` (validator `[memory-link]`).
+
+Ghi một file cho mỗi bài học để các task song song có thể bổ sung độc lập, rồi thêm 1 dòng vào mục lục. Mục lục liệt kê **mọi** bài học; validator cảnh báo `[memory-index]` khi thiếu.
 
 ## Mục lục
 
-- [sed-case-conversion-corrupts-vietnamese-utf8.md](sed-case-conversion-corrupts-vietnamese-utf8.md) —
-  sed `\L`/`\U` phá chữ có dấu (byte rác `�`); đổi hoa/thường bằng Edit tool hoặc node.
-- [date-input-follows-browser-locale-use-dd-mm-yyyy-text.md](date-input-follows-browser-locale-use-dd-mm-yyyy-text.md) — `<input type=date>` gõ tay theo locale (en-US = mm/dd) ⇒ dùng ô chữ dd/mm/yyyy + 📅 chọn + dòng xem trước.
-- [browser-js-parse-cost-and-syntax-check-cost-measured.md](browser-js-parse-cost-and-syntax-check-cost-measured.md) — số đo parse JS 1–10 MB (~90 ms/MB ở CPU 4×; chi phí chính là tải mạng + RAM) và chi phí kiểm cú pháp theo ngôn ngữ (Lezer có sẵn 0 KB, tree-sitter cpp 4,5 MB).
-- [iframe-srcdoc-inherits-parent-csp-use-separate-sandbox-file.md](iframe-srcdoc-inherits-parent-csp-use-separate-sandbox-file.md) — `srcdoc` kế thừa CSP cha (eval bị chặn) ⇒ engine cần eval chạy trong file HTML riêng + `iframe sandbox="allow-scripts"`; `file://` sandbox không nạp được script local.
+### Template / workspace
 
-- [bilingual-technique-names-in-explanations.md](bilingual-technique-names-in-explanations.md) —
-  **bắt buộc mọi AI khi giải thích:** kỹ thuật/pattern/khái niệm quan trọng ghi song ngữ `English term (thuật ngữ tiếng Việt)`; chỉ thuật ngữ then chốt, lần đầu nhắc. Bản Claude: `~/.claude/CLAUDE.md`
+- [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — `all` · sự cố khi sao chép layout dùng junction cũ
+- [agent-discovery-stops-at-repo-root.md](agent-discovery-stops-at-repo-root.md) — `all` · phiên mở ở repo service cần bootstrap trong checkout
+- [claude-code-plugins-auto-routing.md](claude-code-plugins-auto-routing.md) — `claude` · plugin tự chọn theo ý định; đọc source plugin cộng đồng; hookify không global
 
-- [code-quality-gates-self-review-checklist-design-forks.md](code-quality-gates-self-review-checklist-design-forks.md) —
-  **bắt buộc mọi AI, mọi task code:** self-review diff theo checklist trước khi báo "xong"; checklist backend/API
-  (scale/paging DB, che lỗi, không trả entity, tên = cột domain, Validate() ở request DTO + guard nil ở usecase, tách DDL/backfill, index);
-  ngã rẽ thiết kế ⇒ hỏi user; review PR theo mục D. Bản Claude: `~/.claude/rules/code-quality-gates.md`
+### Luật tool (đã tóm 1 dòng trong `AGENTS.md`, giữ bài học chi tiết)
 
-- [new-tool-must-support-vi-en-i18n.md](new-tool-must-support-vi-en-i18n.md) —
-  **bắt buộc mọi AI khi thêm/sửa tool:** song ngữ English + Tiếng Việt (nút `VI | EN`, module `I18n`, từ điển English, dịch card index);
-  checklist ở `docs/architecture/README.md` mục 3.
+- [Song ngữ English + Tiếng Việt](new-tool-must-support-vi-en-i18n.md) — `workspace` · nút `VI | EN`, module `I18n`, `T()`, từ điển English, dịch card `index.html`
+- [Dữ liệu mẫu để test nhanh](new-tool-must-ship-quick-test-sample-data.md) — `workspace` · dropdown `Thử mẫu…` + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, nội dung English
+- [Nút 🔗 Chia sẻ link](new-tool-must-have-share-link-button.md) — `workspace` · link `#pako:` (dữ liệu chỉ ở hash), mở là nạp + chạy, đọc `?data=`, không mất bài đang sửa
+- [Hai tầng màu header + toolbar](new-tool-must-use-two-tier-header-toolbar-colors.md) — `workspace` · header teal `#164e63`, toolbar tint 10%; bẫy `base.css` dùng chung, `.muted` dưới AA
+- [Dùng tốt cả Desktop và Mobile](new-tool-must-work-on-desktop-and-mobile.md) — `workspace` · 4 dải kích thước; bẫy đo `innerWidth`, pane co về 0 ở 641–900, màn thấp thiếu `pointer:coarse`
+- [Bài thi: card ở study.html](study-quiz-cards-go-in-study-html-not-index.md) — `workspace` · không vào `index.html`; playbook `docs/study/README.md` + validator đề
+- [Đo boot CPU 4× chỉ khi cần; self-review 1 lần mỗi phase](boot-trace-and-self-review-once-per-phase.md) — `workspace` · chỉ đo khi đụng đường khởi động; self-review ở đợt cuối phase
+- [Ngân sách dung lượng + bundle nạp lười](one-editor-size-budget-lazy-bundles-vendor-rebuild.md) — `workspace` · file chính + mỗi file phụ ≤ 9,9 MB, tối đa 3 file phụ; script vendor build lại core ⇒ `git checkout` core/languages
 
-- [new-tool-must-ship-quick-test-sample-data.md](new-tool-must-ship-quick-test-sample-data.md) —
-  **bắt buộc mọi AI khi thêm/sửa tool:** dropdown `Thử mẫu…` + `?demo=<key>`, mẫu hợp lệ + mẫu lỗi, dữ liệu giả;
-  checklist ở `docs/architecture/README.md` mục 3.
+### Trình duyệt, hiệu năng, bảo mật
 
-- [new-tool-must-have-share-link-button.md](new-tool-must-have-share-link-button.md) —
-  **bắt buộc mọi AI khi thêm/sửa tool:** nút `🔗 Chia sẻ link`, link `#pako:` (dữ liệu chỉ ở hash), mở link là nạp + chạy, đọc `?data=`,
-  không mất bài đang sửa; checklist ở `docs/architecture/README.md` mục 3.
+- [Chi phí parse JS + kiểm cú pháp](browser-js-parse-cost-and-syntax-check-cost-measured.md) — `workspace` · ~90 ms/MB ở CPU 4×; chi phí chính là tải mạng + RAM; Lezer 0 KB, tree-sitter cpp 4,5 MB
+- [iframe srcdoc kế thừa CSP cha](iframe-srcdoc-inherits-parent-csp-use-separate-sandbox-file.md) — `workspace` · engine cần eval chạy trong file HTML riêng + `sandbox="allow-scripts"`; `file://` sandbox không nạp script local
+- [iframe sandbox cùng process ⇒ vòng lặp vô hạn treo trang](sandboxed-iframe-same-process-endless-loop-freezes-page.md) — `workspace` · JS chạy Worker + `terminate()`, HTML cần loop guard
+- [Ô date theo locale trình duyệt](date-input-follows-browser-locale-use-dd-mm-yyyy-text.md) — `workspace` · en-US = mm/dd ⇒ ô chữ dd/mm/yyyy + 📅 chọn + dòng xem trước
+- [Grid `auto` row co về 0](css-grid-auto-row-collapses-overflow-hidden-pane.md) — `workspace` · pane `overflow:hidden` bị bóp khi container hết chỗ ⇒ `min-height`; test đo chiều cao thật
+- [Chrome: folder handle không có move()](chrome-directory-handle-has-no-move.md) — `workspace` · đổi tên folder trên đĩa báo chưa hỗ trợ; test OPFS dùng chuyển folder
+- [isomorphic-git cần Buffer + dùng lại stat index](isomorphic-git-in-browser-needs-buffer-and-index-stat-reuse.md) — `workspace` · polyfill truyền tham số; size + mtime khớp ⇒ dùng stat index, `refresh: false`
+- [Dịch trang web: dùng Jina Reader](web-page-translate-no-iframe-use-jina-reader.md) — `workspace` · translate.goog / Yandex chặn iframe ⇒ `r.jina.ai`; không thêm `img-src https:`
+- [Trang AI với câu hỏi điền sẵn](ai-chat-site-prefill-query-param-plus-clipboard.md) — `workspace` · `?q=` không chính thức, Gemini không có ⇒ chép clipboard trước rồi mới mở tab
+- [Launcher PS 5.1 nhận path không tin cậy](powershell-launcher-untrusted-path-traps-ps51.md) — `workspace` · wildcard `[ ]`, `GetFullPath` trước khi kiểm, chặn UNC/ADS/`"`
+- [Sophos kill trình duyệt sinh PowerShell](sophos-lockdown-kills-browser-launching-powershell.md) — `workspace` · protocol handler PowerShell bị Lockdown chặn; kiểm `HitmanPro.Alert` event 911
+- [sed đổi hoa/thường hỏng chữ có dấu](sed-case-conversion-corrupts-vietnamese-utf8.md) — `workspace` · sed `\L`/`\U` cắt byte UTF-8 ⇒ dùng Edit tool hoặc node
 
-- [new-tool-must-use-two-tier-header-toolbar-colors.md](new-tool-must-use-two-tier-header-toolbar-colors.md) —
-  **bắt buộc mọi AI khi thêm/sửa tool:** header teal `#164e63` cho việc cấp ứng dụng + tab, toolbar tint accent 10% cho việc trên dữ liệu; dùng file CSS chung hoặc chép rule; checklist ở `docs/architecture/README.md` mục 3.
+### Headless test
 
-- [new-tool-must-work-on-desktop-and-mobile.md](new-tool-must-work-on-desktop-and-mobile.md) —
-  **bắt buộc mọi AI khi thêm/sửa tool:** dùng tốt cả Desktop và Mobile (4 dải kích thước, thao tác chuột/phím/chạm ngang nhau, kiểm ma trận); bẫy đo `innerWidth`, pane co về 0 ở 641–900, rule màn thấp thiếu `pointer:coarse`.
+- [Mỗi trang 1 browser context riêng](headless-test-isolated-browser-context-indexeddb.md) — `workspace` · hot exit IndexedDB dùng chung profile ⇒ `createBrowserContext()`
+- [Script CDP bỏ qua kiểm eval của CSP](headless-cdp-injected-script-skips-eval-csp.md) — `workspace` · kiểm bằng `setTimeout("chuỗi")`, không bằng `<script>` chèn từ `page.evaluate`
+- [userActivation luôn bật](headless-user-activation-always-active-mock-getter.md) — `workspace` · giả lập getter để kiểm luồng "chưa bấm"
+- [UI English + viewport mobile reload](headless-test-ui-locale-en-and-mobile-viewport-reload.md) — `workspace` · `I18n.set("vi")` sau boot; đổi `isMobile` giữa chừng làm reload ⇒ test mobile ở trang riêng
+- [File System Access bằng OPFS handle](headless-test-file-system-access-with-opfs-handles.md) — `workspace` · OPFS thay picker, serve http, `isolateHistory` cho bước undo riêng
+- [Kéo-thả giả + CDP drag interception](headless-drag-drop-synthetic-events-and-cdp-interception.md) — `workspace` · kiểm `defaultPrevented` + đĩa; `mouse.drop` đóng phiên kéo; `tar.exe` không đọc tên có dấu
 
-- [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — robocopy cần `/XJ` khi copy template
+### One Editor
 
-- [study-quiz-cards-go-in-study-html-not-index.md](study-quiz-cards-go-in-study-html-not-index.md) — bài thi ở `study/`, card vào `study.html` không vào `index.html`; dựng đề mới theo playbook `docs/study/README.md` + validator `scripts/validate-study-quiz-bank.js`.
-- [headless-test-isolated-browser-context-indexeddb.md](headless-test-isolated-browser-context-indexeddb.md) — headless kiểm tool có hot exit IndexedDB: mỗi trang `createBrowserContext()` riêng.
-- [headless-cdp-injected-script-skips-eval-csp.md](headless-cdp-injected-script-skips-eval-csp.md) — kiểm CSP chặn eval bằng `setTimeout("chuỗi")`, không bằng `<script>` chèn từ `page.evaluate` (CDP được miễn).
-- [headless-user-activation-always-active-mock-getter.md](headless-user-activation-always-active-mock-getter.md) — puppeteer `goto` ⇒ `userActivation.isActive` luôn `true`; giả lập getter để kiểm luồng "chưa bấm" (Translator tải gói…).
-- [headless-drag-drop-synthetic-events-and-cdp-interception.md](headless-drag-drop-synthetic-events-and-cdp-interception.md) — kéo-thả giả: kiểm `defaultPrevented` + kết quả đĩa (dropEffect đọc ra none); drag interception phải `mouse.drop` để đóng phiên kéo; `tar.exe` Windows không đọc tên có dấu.
-- [one-editor-size-budget-lazy-bundles-vendor-rebuild.md](one-editor-size-budget-lazy-bundles-vendor-rebuild.md) — budget từ 2026-11-22: file chính + mỗi file phụ ≤ 9,9 MB, tối đa 3 file phụ/tool (vendor + sandbox không tính), CPU 4× ~2 s chỉ cảnh báo; tính năng ít dùng vào bundle `*.template.js` nạp lười + `node --check`; script vendor build lại core ⇒ `git checkout` core/languages khi chỉ thêm gói.
-- [web-page-translate-no-iframe-use-jina-reader.md](web-page-translate-no-iframe-use-jina-reader.md) — dịch trang web client-side: translate.goog / Yandex chặn iframe, proxy CORS hỏng ⇒ Jina Reader `r.jina.ai` (JSON, CORS cả `file://`, `X-Target-Selector` lấy bài viết); không thêm `img-src https:` — SVG link chia sẻ lọt sanitizer.
-- [one-editor-pane-sync-source-without-scrolling-phone-carousel.md](one-editor-pane-sync-source-without-scrolling-phone-carousel.md) — pane dời con trỏ tab nguồn: dispatch `selection` + `scrollDOM.scrollTop`, không `focus` / `scrollIntoView` (kéo carousel ≤640px về View 1).
-- [sandboxed-iframe-same-process-endless-loop-freezes-page.md](sandboxed-iframe-same-process-endless-loop-freezes-page.md) — iframe sandbox (srcdoc, `file://`) chạy cùng process trang chính ⇒ `while(true)` treo cả trang: JS chạy Worker + `terminate()`, HTML cần loop guard chèn vào điều kiện vòng lặp (không thêm xuống dòng).
-- [headless-test-file-system-access-with-opfs-handles.md](headless-test-file-system-access-with-opfs-handles.md) — test file/folder local headless: OPFS handle thay picker, phải serve http (OPFS chặn `file://`), `isolateHistory` cho bước undo riêng.
-- [headless-test-ui-locale-en-and-mobile-viewport-reload.md](headless-test-ui-locale-en-and-mobile-viewport-reload.md) — headless mở UI English ⇒ `I18n.set("vi")` sau boot; đổi `isMobile` giữa chừng làm reload trang ⇒ test mobile ở trang riêng.
-- [css-grid-auto-row-collapses-overflow-hidden-pane.md](css-grid-auto-row-collapses-overflow-hidden-pane.md) — pane `overflow:hidden` trong track grid `auto` bị bóp còn viền khi container hết chỗ (One Editor Explorer 641–900 px) ⇒ thêm `min-height`; test đo chiều cao thật.
-- [isomorphic-git-in-browser-needs-buffer-and-index-stat-reuse.md](isomorphic-git-in-browser-needs-buffer-and-index-stat-reuse.md) — isomorphic-git UMD cần `Buffer` (truyền polyfill làm tham số, không `window.Buffer`); trình duyệt chỉ có mtime ms ⇒ dùng lại stat của index khi size + mtime khớp, `refresh: false` để không ghi `.git/index`; pack > 300 MB thì bỏ.
-- [one-editor-area-shortcuts-need-window-capture.md](one-editor-area-shortcuts-need-window-capture.md) — phím tắt riêng 1 vùng (F2 trong Explorer) bị `Commands.onKey` ở document capture nuốt ⇒ nghe ở `window` capture; kiểm ZIP bằng `Expand-Archive`, không `tar.exe`.
-- [one-editor-non-text-view-as-own-tab-kind.md](one-editor-non-text-view-as-own-tab-kind.md) — nội dung không phải text (danh sách folder…) ⇒ `kind` tab riêng + `mount` từ `Views.refresh`, coi là pane, loại khỏi hot exit / snapshot / reopen / share; không overlay lên tab file.
-- [chrome-directory-handle-has-no-move.md](chrome-directory-handle-has-no-move.md) — Chrome chưa có `move()` cho folder handle ⇒ đổi tên folder trên đĩa báo chưa hỗ trợ; test OPFS dùng chuyển folder (`copyTo` cut), `rename` + prompt mới có hoàn tác.
-- [powershell-launcher-untrusted-path-traps-ps51.md](powershell-launcher-untrusted-path-traps-ps51.md) — launcher PS 5.1 nhận path từ web: `-WorkingDirectory` wildcard `[ ]`, `GetFullPath` trước khi kiểm, chặn UNC/ADS/`"`, dry-run không phủ `Start-Process`.
-- [sophos-lockdown-kills-browser-launching-powershell.md](sophos-lockdown-kills-browser-launching-powershell.md) — trình duyệt gọi protocol có handler PowerShell ⇒ Sophos Lockdown đóng trình duyệt; kiểm `HitmanPro.Alert` event 911.
-- [one-editor-tab-drop-handled-by-filedrop-capture.md](one-editor-tab-drop-handled-by-filedrop-capture.md) — drop tab editor / file OS bị `FileDrop` (và dòng Explorer bị `ExplorerDnd`) bắt ở document capture ⇒ vùng thả mới phải hook vào 2 module đó, không gắn listener riêng.
-- [ai-chat-site-prefill-query-param-plus-clipboard.md](ai-chat-site-prefill-query-param-plus-clipboard.md) — `?q=` điền sẵn câu hỏi AI không chính thức, Gemini không có ⇒ chép clipboard trước rồi mới mở tab; test map domain AI về 127.0.0.1.
-- [codemirror-line-decoration-follows-line-content.md](codemirror-line-decoration-follows-line-content.md) — bookmark `Decoration.line`: chèn ở đầu dòng ⇒ `mapPos(pos, 1)` để theo nội dung; thay cả text giữ số dòng; `doc.marks` + `marksLive`, chụp marks trước khi reset `state`.
-- [one-editor-boot-time-text-shaping-and-inline-compile.md](one-editor-boot-time-text-shaping-and-inline-compile.md) — khởi động chậm ở CPU 4×: text shaping emoji (font fallback) ~1 s + compile script inline 1,15 MB; khai báo "Segoe UI Emoji" không giúp.
-- [boot-trace-and-self-review-once-per-phase.md](boot-trace-and-self-review-once-per-phase.md) — đo boot CPU 4× + agent self-review chỉ 1 lần ở đợt cuối phase, không từng đợt con
-- [one-editor-op-tone-opfs-writable-swap-vm-bench.md](one-editor-op-tone-opfs-writable-swap-vm-bench.md) — op cần status vàng ⇒ trả `tone`; file OPFS rỗng tới khi `close()`; đo hiệu năng ngoài `vm`.
-- [one-editor-global-name-clash-and-recipe-secret-args.md](one-editor-global-name-clash-and-recipe-secret-args.md) — module mọi tool ghép chung scope (grep tên trước); arg `secret` + `persist = RecipeRun.clean(list)` ở mọi đường ghi `link.opts`.
-- [one-editor-hover-tooltips-stash-title-and-data-cmd.md](one-editor-hover-tooltips-stash-title-and-data-cmd.md) — tooltip gỡ `title` khi hover (đọc `dataset.tipTitle`), chỉ đóng khi vùng chứa nút cuộn, phím lấy từ `data-cmd`
-- [one-editor-wasm-code-formatters-traps.md](one-editor-wasm-code-formatters-traps.md) — gofmt / clang-format / ruff WASM: clang không báo lỗi cú pháp, ruff offset byte UTF-8, lint khi gõ giữ mark, lọc opts từ link, CLI fixture ở `C:\_devtools`.
+- [Pane đồng bộ tab nguồn không kéo carousel](one-editor-pane-sync-source-without-scrolling-phone-carousel.md) — `workspace` · dispatch `selection` + `scrollDOM.scrollTop`, không `focus` / `scrollIntoView`
+- [Nội dung không phải text ⇒ loại tab riêng](one-editor-non-text-view-as-own-tab-kind.md) — `workspace` · `kind` tab riêng + `mount` từ `Views.refresh`; không overlay lên tab file
+- [Drop tab editor do FileDrop giữ](one-editor-tab-drop-handled-by-filedrop-capture.md) — `workspace` · vùng thả mới hook vào `FileDrop` / `ExplorerDnd`, không listener riêng
+- [CM6 bookmark theo nội dung dòng](codemirror-line-decoration-follows-line-content.md) — `workspace` · `mapPos(pos, 1)`; thay cả text giữ số dòng; chụp marks trước khi reset `state`
+- [Khởi động chậm: text shaping + compile inline](one-editor-boot-time-text-shaping-and-inline-compile.md) — `workspace` · font fallback emoji ~1 s + compile 1,15 MB ở CPU 4×
+- [Phím tắt riêng vùng nghe ở window capture](one-editor-area-shortcuts-need-window-capture.md) — `workspace` · `Commands.onKey` ở document capture nuốt phím; kiểm ZIP bằng `Expand-Archive`
+- [Status op bị ghi đè · OPFS rỗng · bench trong vm](one-editor-op-tone-opfs-writable-swap-vm-bench.md) — `workspace` · op trả `tone`; file OPFS rỗng tới khi `close()`; đo hiệu năng ngoài `vm`
+- [Trùng tên global + arg bí mật trong recipe](one-editor-global-name-clash-and-recipe-secret-args.md) — `workspace` · module ghép chung scope (grep tên trước); `RecipeRun.clean` ở mọi đường ghi `link.opts`
+- [Tooltip cất title · phím từ data-cmd](one-editor-hover-tooltips-stash-title-and-data-cmd.md) — `workspace` · đọc `dataset.tipTitle`; chỉ đóng khi vùng chứa nút cuộn
+- [Formatter WASM (gofmt · clang-format · ruff)](one-editor-wasm-code-formatters-traps.md) — `workspace` · clang không báo lỗi cú pháp, ruff offset byte UTF-8, lọc opts từ link
+- [HAR · JSON Schema · OpenAPI diff · .eml](one-editor-har-schema-openapi-eml-traps.md) — `workspace` · khoá i18n trùng nghĩa, build chặn `<script`, che `api_key` + body base64
+- [QR chia sẻ link + đổi ảnh trong Explorer](one-editor-qr-share-and-image-convert-traps.md) — `workspace` · SVG `viewBox` decode 150×150, QR = `ShareLoader.link`, 1 `ExplorerUndo.push`
+- [So sánh bảng · JSONL · TOML · .env](one-editor-table-compare-jsonl-env-traps.md) — `workspace` · khoá i18n ngắn trùng nghĩa, `readTable` raw, che `.env` cả ở link chung, Worker > 50k dòng
+- [Self-review phase 14h](one-editor-14h-self-review-shared-worker-patch-eol-curl-keys.md) — `workspace` · Blob Worker xếp hàng, patch dòng cuối thiếu EOL, cURL option lạ nuốt URL
+- [Self-review phase 15f](one-editor-15f-self-review-regex-backtracking-and-share-masking.md) — `workspace` · regex quay lui hàm mũ, che `.env` / HAR khi chia sẻ, đổi kiểu trả về hàm export
+- [Dọn lỗi phase 16](one-editor-16-cleanup-i18n-untracked-clang-style-eml-charset.md) — `workspace` · quét i18n gồm file untracked, clang-format style sai, charset .eml, AltGr = Ctrl+Alt

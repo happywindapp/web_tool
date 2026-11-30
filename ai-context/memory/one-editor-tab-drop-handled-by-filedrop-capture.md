@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-24
+service: workspace
+tags: [one-editor, drag-drop, event-capture, tabs]
+---
 # One Editor: drop của tab editor do FileDrop giữ (capture phase)
 
 **Triệu chứng:** thêm `addEventListener("drop")` trên `#explorer` (hoặc phần tử khác) để nhận tab editor kéo vào — handler không bao giờ chạy, không lỗi.

@@ -6,6 +6,8 @@ const CurlGen = (() => {
   const ind = (s, pad) => s.split("\n").join("\n" + pad);
   const jsonBody = r => r.bodyKind === "json" && r.pretty !== r.body;
   const ct = r => (CurlConv.header(r.headers, "Content-Type") || [])[1] || "";
+  // ?a=1&a=2: an object literal / dict would keep only the last one.
+  const repeated = pairs => new Set(pairs.map(p => p[0])).size < pairs.length;
 
   function pyLit(v, pad = "") {
     if (v === null) return "None";
@@ -30,7 +32,8 @@ const CurlGen = (() => {
 
   function axios(r) {
     const o = ["  method: " + q(r.method.toLowerCase()) + ",", "  url: " + q(r.base) + ","];
-    if (r.query.length) o.push("  params: {\n" + r.query.map(([k, v]) => "    " + q(k) + ": " + q(v) + ",").join("\n") + "\n  },");
+    if (r.query.length) o.push(repeated(r.query) ? "  params: new URLSearchParams([\n" + r.query.map(([k, v]) => "    [" + q(k) + ", " + q(v) + "],").join("\n") + "\n  ]),"
+      : "  params: {\n" + r.query.map(([k, v]) => "    " + q(k) + ": " + q(v) + ",").join("\n") + "\n  },");
     if (r.headers.length) o.push("  headers: {\n" + r.headers.map(([k, v]) => "    " + q(k) + ": " + q(v) + ",").join("\n") + "\n  },");
     let pre = "";
     if (r.form.length) { pre = "const form = new FormData();\n" + r.form.map(([k, v, f]) => "form.append(" + q(k) + ", " + (f ? "fileInput.files[0] /* " + v + " */" : q(v)) + ");").join("\n") + "\n\n"; o.push("  data: form,"); }
@@ -60,7 +63,7 @@ const CurlGen = (() => {
 
   function python(r) {
     const a = [q(r.base)];
-    if (r.query.length) a.push("params=" + pyLit(Object.fromEntries(r.query)));
+    if (r.query.length) a.push("params=" + (repeated(r.query) ? "[\n" + r.query.map(([k, v]) => "    (" + q(k) + ", " + q(v) + "),").join("\n") + "\n]" : pyLit(Object.fromEntries(r.query))));
     const hs = r.headers.filter(([k]) => !(jsonBody(r) && /^content-type$/i.test(k)));
     if (hs.length) a.push("headers=" + pyLit(Object.fromEntries(hs)));
     if (r.form.length) { a.push("files=" + "{\n" + r.form.map(([k, v, f]) => "    " + q(k) + ": " + (f ? "open(" + q(v) + ", \"rb\")" : "(None, " + q(v) + ")")).join(",\n") + ",\n}"); }

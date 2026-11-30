@@ -21,4 +21,6 @@ function registerEditorExtraCommands(C, doc, hasDoc) {
   C("noteUnlock", "Ghi chú: mở khoá…", null, X(() => Locks.unlock(Docs.root(doc()))), note);
   C("noteUnseal", "Ghi chú: bỏ mật khẩu (lưu thường)", null, X(() => Locks.removePassword(Docs.root(doc()))), note);
   C("shareLocked", "🔒 Chia sẻ link có mật khẩu (AES-GCM)", null, X(async () => { const pw = await Crypt.ask({ title: T("Mật khẩu cho link chia sẻ"), confirm: true }); if (pw) ShareLoader.share(pw); }));
+  C("shareQr", "▦ QR của link chia sẻ (tải PNG / SVG)", null, () => ShareLoader.showQr());
+  C("qrSel", "▦ QR của vùng chọn (hoặc cả tab, ≤ 2,9 KB)", null, () => { const t = SelectionActions.text(Views.activeView()) || Docs.text(doc()); PowerTools.use(() => ShareQr.show(t, { kind: "text" })); }, hasDoc);
 }

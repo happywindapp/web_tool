@@ -79,7 +79,11 @@ const X509 = (() => {
 
   function ext(u, n, out) {
     const ks = kids(u, n), id = oid(u, ks[0]), critical = ks.length > 2 && ks[1].tag === 0x01 && u[ks[1].start] !== 0, val = tlv(u, ks[ks.length - 1].start, ks[ks.length - 1].end), key = OID[id] || id;
-    out.extensions.push({ oid: id, name: key, critical });
+    const x = { oid: id, name: key, critical };
+    out.extensions.push(x);
+    try { value(u, key, val, critical, out); } catch { x.bad = true; }
+  }
+  function value(u, key, val, critical, out) {
     if (key === "subjectAltName") out.san = kids(u, val).map(g => general(u, g));
     else if (key === "basicConstraints") { const k = kids(u, val), ca = k[0]?.tag === 0x01 && u[k[0].start] !== 0, pl = k.find(x => x.tag === 0x02); out.basic = { ca, pathLen: pl ? Number(BigInt("0x" + hex(body(u, pl)))) : null, critical }; }
     else if (key === "keyUsage") { const b = body(u, val), list = []; for (let i = 0; i < KU.length; i++) if ((b[1 + (i >> 3)] ?? 0) & (0x80 >> (i & 7))) list.push(KU[i]); out.keyUsage = list; }
@@ -114,7 +118,10 @@ const X509 = (() => {
       if (/PRIVATE KEY/.test(type)) { out.push({ type, line, private: true }); continue; }
       out.push({ type, line, der: CERT.test(type) ? unb64(m[2]) : null });
     }
-    if (!out.length) {
+    // A private key without its END line (or with another END label) is still a private key: flagged, never decoded or shared.
+    const pk = /-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----/.exec(text);
+    if (pk && !out.some(b => b.private)) out.push({ type: pk[1], line: text.slice(0, pk.index).split("\n").length, private: true });
+    if (!out.length && !text.includes("-----BEGIN")) {
       const t = text.trim();
       if (/^[0-9a-f\s:]+$/i.test(t) && t.replace(/[\s:]/g, "").length % 2 === 0) out.push({ type: "DER", line: 1, der: Uint8Array.from(t.replace(/[\s:]/g, "").match(/../g) || [], h => parseInt(h, 16)) });
       else if (/^[A-Za-z0-9+/=\s_-]{20,}$/.test(t)) out.push({ type: "DER", line: 1, der: unb64(t) });

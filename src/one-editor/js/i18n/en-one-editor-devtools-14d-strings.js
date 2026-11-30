@@ -8,6 +8,8 @@ I18n.add({
   "Có chứng chỉ client (-E / --cert / --key) — code sinh ra không mang theo, tự cấu hình.": "Client certificate (-E / --cert / --key) — the generated code leaves it out, configure it yourself.",
   "Body khai báo JSON nhưng không phải JSON hợp lệ — giữ nguyên văn.": "The body says JSON but is not valid JSON — kept as is.", "File .http có nhiều request (###) — chỉ đổi request đầu.": "The .http file has several requests (###) — only the first is converted.",
   "Bỏ qua URL thừa “{v}” — chỉ đổi URL đầu.": "Ignored the extra URL “{v}” — only the first URL is converted.", "-b “{v}” là file cookie — bỏ qua.": "-b “{v}” is a cookie file — ignored.",
+  "{v} không có tương đương trong code sinh ra — bỏ qua, request có thể khác curl.": "{v} has no equivalent in the generated code — ignored, the request may differ from curl.",
+  "Không biết option {v} — bỏ qua; nếu nó nhận giá trị thì kiểm lại URL.": "Unknown option {v} — ignored; if it takes a value, check the URL.", "-H @{v} đọc header từ file — bỏ qua.": "-H @{v} reads headers from a file — ignored.",
   "{method} {url} → {target} — không gửi request.": "{method} {url} → {target} — no request is sent.", "🔗 Đã chép link cURL ({n} ký tự) — mở link là đổi lại.": "🔗 cURL link copied ({n} characters) — opening it converts again.",
   "Link chứa nguyên văn token / cookie — xoá trước khi gửi người khác.": "The link holds the token / cookie as is — remove them before sending it to anyone.",
   "🙈 Ẩn secret": "🙈 Hide secrets", "👁 Hiện secret": "👁 Show secrets", "Tab .http luôn đổi sang curl": "A .http tab always converts to curl", "Ngôn ngữ / thư viện của code sinh ra": "Language / library of the generated code",

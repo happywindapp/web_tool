@@ -1,3 +1,9 @@
+---
+applies-to: all
+date: 2026-11-15
+service: workspace
+tags: [sed, utf8, vietnamese, git-bash]
+---
 # sed `\L` / `\U` làm hỏng chữ tiếng Việt có dấu
 
 - **Triệu chứng:** sau `sed -E 's/"(Nhàn) thần"/"\L\1\E thần"/'` trên Git Bash (Windows), chuỗi thành `"nh�n thần"`; file vẫn chạy nhưng key i18n / so sánh chuỗi sai âm thầm.

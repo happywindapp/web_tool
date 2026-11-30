@@ -62,8 +62,9 @@ test("ruff error column counts characters, not UTF-8 bytes", () => {
   assert.deepEqual([r.error.line, r.error.col], [1, 19]);
 });
 
-test("clang-format: a bad style throws (engine error → fallback), a syntax error does not", () => {
-  assert.throws(() => H["clang-format"]({ text: "int x;", file: "main.cpp", style: "{BasedOnStyle: Nope}" }), /style/i);
+test("clang-format: a bad style is a { fail } (the worker stays, the page falls back), a syntax error is not", () => {
+  assert.match(H["clang-format"]({ text: "int x;", file: "main.cpp", style: "{BasedOnStyle: Nope}" }).fail, /style/i);
+  assert.equal(H["clang-format"]({ text: "int  x;", file: "main.cpp", style: "LLVM" }).text, "int x;");
   assert.equal(typeof H["clang-format"]({ text: "int main({ return 0;", file: "main.cpp", style: "LLVM" }).text, "string");
 });
 

@@ -17,4 +17,5 @@ I18n.add({
   "Conflict Git: Accept all current": "Git conflict: Accept all current",
   "Conflict Git: Accept all incoming": "Git conflict: Accept all incoming",
   "Conflict Git trong tab — bấm để tới conflict kế (Palette: Accept all current / incoming)": "Git conflicts in this tab — click for the next one (Palette: Accept all current / incoming)",
+  "Tab quá lớn (> 5 MB) hoặc là tab nhị phân — không quét conflict Git.": "The tab is too big (> 5 MB) or binary — not scanned for Git conflicts.",
 });

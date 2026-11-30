@@ -47,9 +47,11 @@ const ProfileBackup = (() => {
   }
 
   async function readMeta(keys) { const m = {}; for (const k of keys) m[k] = await NotesDb.getMeta(k); return m; }
+  // Records whose text is gone are counted in .lost.
   async function readHistory() {
     const out = [];
-    for (const rec of await NotesDb.histList()) { const text = await NotesDb.histText(rec.id); if (typeof text === "string") out.push({ rec, text }); }
+    out.lost = 0;
+    for (const rec of await NotesDb.histList()) { const text = await NotesDb.histText(rec.id); if (typeof text === "string") out.push({ rec, text }); else out.lost++; }
     return out;
   }
 
@@ -57,7 +59,12 @@ const ProfileBackup = (() => {
   async function collect({ history = false } = {}) {
     if (!NotesDb.ok) throw new Error(T("Trình duyệt chặn IndexedDB — không có gì để sao lưu."));
     await HotExit.flush();
-    return ProfileFile.build({ prefs: readPrefs(), meta: await readMeta([...ProfileFile.META_KEYS, "bookmarks"]), notes: await NotesDb.notesAll(), history: history ? await readHistory() : null });
+    const hs = history ? await readHistory() : null;
+    const out = ProfileFile.build({ prefs: readPrefs(), meta: await readMeta([...ProfileFile.META_KEYS, "bookmarks"]), notes: await NotesDb.notesAll(), history: hs });
+    out.lostHistory = hs ? hs.lost : 0;
+    // getMeta swallows a failing read (ok = false): an empty backup must not look successful.
+    if (!NotesDb.ok) throw new Error(T("Không đọc được IndexedDB ({msg}) — chưa xuất profile.", { msg: NotesDb.error || "?" }));
+    return out;
   }
 
   // profile → gzip Blob; pw ⇒ the JSON is sealed (Crypt, editor extras bundle) inside a small envelope.
@@ -96,12 +103,13 @@ const ProfileBackup = (() => {
     let pw = "";
     if (r.checks.pw) { await EditorExtras.load(); pw = await Crypt.ask({ title: T("Mật khẩu cho file profile"), confirm: true }); if (!pw) return; }
     try {
-      const { profile, skipped } = await collect({ history: r.checks.history });
+      const { profile, skipped, lostHistory } = await collect({ history: r.checks.history });
       Dom.download(await encode(profile, pw), `one-editor-profile-${day()}.json.gz`, "application/gzip");
       Prefs.set("backupLast", Date.now());
       const c = ProfileFile.counts(profile);
       StatusBar.msg(T("⬇ Đã xuất profile: {s} cài đặt · {n} ghi chú · {l} mục thư viện.", { s: I18n.num(c.prefs), n: I18n.num(c.notes), l: I18n.num(c.snippets + c.macros + c.replaceSets + c.recipes) })
-        + (skipped ? " " + T("{n} mục folder / file không xuất được — mở lại folder sau khi nhập.", { n: I18n.num(skipped) }) : ""), "good");
+        + (skipped ? " " + T("{n} mục folder / file không xuất được — mở lại folder sau khi nhập.", { n: I18n.num(skipped) }) : "")
+        + (lostHistory ? " " + T("{n} bản lịch sử mất nội dung — không xuất.", { n: I18n.num(lostHistory) }) : ""), lostHistory ? "warn" : "good");
     } catch (e) { StatusBar.msg(T("Không xuất được profile: {msg}", { msg: e.message }), "bad"); }
   }
 
@@ -117,9 +125,10 @@ const ProfileBackup = (() => {
     try { inc = await decode(file, title => EditorExtras.load().then(() => Crypt.ask({ title }))); }
     catch (e) { StatusBar.msg(BAD[e.code] ? T(BAD[e.code]) : T("Không đọc được file: {msg}", { msg: e.message }), "bad"); return; }
     if (!inc) { StatusBar.msg(T("Đã huỷ nhập profile."), "warn"); return; }
-    const c = ProfileFile.counts(inc), list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
+    const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, false), c = { ...ProfileFile.counts(inc), prefs: Object.keys(pp.set).length };
+    const list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
       .filter(([k]) => c[k]).map(([k, label]) => I18n.num(c[k]) + " " + T(label)).join(" · ");
-    const r = await ask(T("Nhập profile “{name}”", { name: file.name }), [list || T("File không có mục nào."), ...(inc.created ? [T("Xuất lúc {t}", { t: inc.created.replace("T", " ").slice(0, 16) })] : []),
+    const r = await ask(T("Nhập profile “{name}”", { name: file.name }), [list || T("File không có mục nào."), ...(pp.wrong.length ? [T("{n} cài đặt sai kiểu dữ liệu ({keys}) — bỏ qua, giữ bản đang dùng.", { n: I18n.num(pp.wrong.length), keys: pp.wrong.slice(0, 5).join(", ") + (pp.wrong.length > 5 ? "…" : "") })] : []), ...(inc.created ? [T("Xuất lúc {t}", { t: inc.created.replace("T", " ").slice(0, 16) })] : []),
       T("Gộp: thêm vào dữ liệu hiện có. Thay toàn bộ: các loại có trong file thay hẳn bản hiện tại (ghi chú hiện có bị xoá). Trang tải lại sau khi nhập."), T("Đóng các tab One Editor khác trước khi nhập — chúng có thể ghi đè dữ liệu vừa nhập.")], [],
       [["merge", T("Gộp"), true], ["all", T("Thay toàn bộ…")], ["cancel", T("Huỷ")]]);
     if (r.value !== "merge" && r.value !== "all") return;
@@ -131,25 +140,30 @@ const ProfileBackup = (() => {
         : T("Thay toàn bộ: {n} ghi chú hiện có cùng cài đặt, thư viện, group sẽ bị thay bằng nội dung file. Không hoàn tác được. Tiếp tục?", { n: cur.notes.length }))) return;
       if (mode === "merge") {
         const n = ProfileFile.clashes(cur, inc);
-        mode = n > 0 && confirm(T("{n} mục trùng tên / id với dữ liệu hiện có.\nOK = thay bằng bản trong file · Huỷ = giữ cả hai (thêm số vào tên).", { n })) ? "replace" : "keep";
+        mode = "keep";
+        if (n > 0) {
+          const q = await ask(T("{n} mục trùng tên / id với dữ liệu hiện có", { n: I18n.num(n) }), [T("Giữ cả hai: bản trong file được thêm số vào tên. Lấy bản trong file: thay mục trùng hiện có.")], [],
+            [["keep", T("Giữ cả hai"), true], ["replace", T("Lấy bản trong file")], ["cancel", T("Huỷ nhập")]]);
+          if (q.value !== "keep" && q.value !== "replace") { StatusBar.msg(T("Đã huỷ nhập profile."), "warn"); return; }
+          mode = q.value;
+        }
       }
-      await apply(cur, inc, mode);
+      c.prefs = await apply(cur, inc, mode);
     } catch (e) { HotExit.resume(); StatusBar.msg(T("Nhập profile bị ngắt: {msg} — tải lại trang (F5) trước khi sửa tiếp.", { msg: e.message }), "bad"); return; }
     reload(c);
   }
 
-  // Writes the plan; Settings come last so a failed write leaves the old settings.
+  // Writes the plan; Settings come last and are written before old keys are dropped. → number of settings written.
   async function apply(cur, inc, mode) {
     const plan = ProfileFile.plan(cur, inc, mode);
     HotExit.stop();
     for (const [k, v] of Object.entries(plan.meta)) if (!(await NotesDb.putMeta(k, v))) throw new Error(T("trình duyệt chặn IndexedDB"));
     await NotesDb.save(plan.notes, plan.dropNotes, null);
     for (const h of plan.history) await NotesDb.histWrite(h.rec, h.text, []);
-    const now = readPrefs();
-    if (mode === "all" && inc.has?.prefs !== false) for (const k of Object.keys(now)) if (k !== "gdriveKey") localStorage.removeItem(P + k);
-    // A value of another type than the one in use (hand-edited file) is skipped.
-    const kind = v => Array.isArray(v) ? "array" : v === null ? "null" : typeof v;
-    for (const [k, v] of Object.entries(inc.prefs)) if (!(k in now) || kind(now[k]) === kind(v)) localStorage.setItem(P + k, JSON.stringify(v));
+    const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, mode === "all" && inc.has?.prefs !== false);
+    for (const [k, v] of Object.entries(pp.set)) localStorage.setItem(P + k, JSON.stringify(v));
+    for (const k of pp.drop) localStorage.removeItem(P + k);
+    return Object.keys(pp.set).length;
   }
 
   function reload(c) {
