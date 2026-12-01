@@ -142,6 +142,8 @@ function wireOneEditor() {
   ViewBar.init();
   HoverTips.init();
   FileDrop.init();
+  ImagePaste.init();
+  ImageText.init();
   wireOneEditor();
   const idle = fn => typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 300 }) : setTimeout(fn, 0);
   // One failed step must not skip the rest (extras, `ready`).

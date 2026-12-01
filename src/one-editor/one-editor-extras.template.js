@@ -172,6 +172,11 @@
 // @include js/extras/image-convert-plan-pure.js
 // @include js/extras/explorer-image-convert-resize.js
 // @include js/extras/qr-image-15e-demos.js
+// Image tab OCR: Tesseract (tools/vendor/tesseract-ocr-*, eng + vie) in a Blob Worker → text tab; Explorer "Ảnh ▸ Lấy text".
+// @include js/i18n/en-one-editor-image-ocr-strings.js
+// @include js/extras/image-ocr-plan-pure.js
+// @include js/extras/image-ocr-worker-and-text-tab.js
+// @include js/extras/image-ocr-demos.js
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
 // @include js/core/tar-gzip-archive-pure.js
 // Explorer find & compare (phase 11e): advanced file search, duplicate files, folder compare + one-way sync for FileTools / the 🔎 tab.

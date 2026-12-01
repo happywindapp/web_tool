@@ -1,7 +1,7 @@
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
 const StatusBar = (() => {
   let raf = 0, storageNote = "";
-  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt" };
+  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh" };
   const set = (id, text) => { $(id).textContent = text; };
   const svgIcon = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "ic ic-sm"); s.setAttribute("aria-hidden", "true"); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
   const words = s => (s.match(/[\p{L}\p{N}_]+/gu) || []).length;

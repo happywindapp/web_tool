@@ -41,7 +41,7 @@ const ExplorerUndo = (() => {
     });
   }
 
-  const inScope = el => !!el?.closest?.("#explorer, .fi") && !el.closest("input, textarea, [contenteditable='true']");
+  const inScope = el => !!el?.closest?.("#explorer, .fi:not(.imt)") &&!el.closest("input, textarea, [contenteditable='true']");
   // window capture: ahead of the editor's own Ctrl+Z on document.
   addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || !inScope(e.target)) return;

@@ -707,6 +707,40 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   @container (max-width:520px) { .st-item { flex-wrap:wrap; } .st-ctl { margin-left:auto; } }
   @media (pointer:coarse) { .st-tab { min-height:36px; } .st-ctl > button, .st-act { min-height:34px; } }
   @media (hover:hover) { .st-tab:not([aria-current]):hover { background:var(--hover); } }
+  /* 🖼 Image tab (.fi.imt): picture on a checkerboard, centred with margin:auto (no cut-off when larger than the view), OCR controls in the bar */
+  .fi.imt > .fi-bar { flex-wrap:wrap; row-gap:4px; }
+  .fi.imt .tr-title { min-width:6em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .imt-pct { flex:none; min-width:3.6em; text-align:center; font-variant-numeric:tabular-nums; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }
+  .imt-lang { flex:none; max-width:9em; }
+  .fi-bar > .imt-ocr { font-weight:600; }
+  .imt-stage { flex:1 1 0; min-height:0; display:flex; overflow:auto; outline:none; padding:8px; box-sizing:border-box;
+    background-color:var(--code); background-image:linear-gradient(45deg, var(--gut) 25%, transparent 25%, transparent 75%, var(--gut) 75%), linear-gradient(45deg, var(--gut) 25%, transparent 25%, transparent 75%, var(--gut) 75%);
+    background-size:16px 16px; background-position:0 0, 8px 8px; }
+  .imt-stage.drag, .imt-stage.drag .imt-wrap { cursor:grabbing; }
+  .imt-wrap { margin:auto; flex:none; position:relative; cursor:crosshair; box-shadow:0 0 0 1px var(--line); user-select:none; }
+  .imt-wrap[hidden] { display:none; }
+  .imt-img { display:block; width:100%; height:100%; }
+  /* 🔤 Scan text (like Snipping Tool's Text actions): the picture dims, words are lit, selected words turn blue; dashed box while dragging before / without a scan */
+  .imt-layer { position:absolute; inset:0; pointer-events:none; }
+  .imt-wrap.scan { cursor:text; }
+  .imt-wrap.scan > .imt-img { filter:brightness(0.5); }
+  .imt-w { position:absolute; margin:-2px; padding:2px; border-radius:3px; display:none; backdrop-filter:brightness(2); box-shadow:0 0 0 1px rgba(255, 255, 255, 0.35); }
+  .imt-wrap.scan .imt-w { display:block; }
+  .imt-w.on { background:rgba(37, 99, 235, 0.45); box-shadow:0 0 0 1px #1d4ed8; }
+  .imt-sel { position:absolute; border:2px dashed var(--acc); background:color-mix(in srgb, var(--acc) 10%, transparent); box-sizing:border-box; pointer-events:none; }
+  .imt-sel.busy { animation:imt-pulse 1s ease-in-out infinite alternate; }
+  @keyframes imt-pulse { to { background:color-mix(in srgb, var(--acc) 28%, transparent); } }
+  .imt-redlayer { position:absolute; inset:0; pointer-events:none; }
+  .imt-red { position:absolute; background:#000; }
+  .fi-bar > .imt-rqm { padding-left:4px; padding-right:4px; margin-left:-4px; }
+  .fi-bar > .imt-ocr.on { background:color-mix(in srgb, var(--acc) 22%, transparent); }
+  @media (prefers-reduced-motion:reduce) { .imt-sel.busy { animation:none; background:color-mix(in srgb, var(--acc) 22%, transparent); } }
+  .imt-img.px { image-rendering:pixelated; }
+  .imt-note:empty { display:none; }
+  .imt-note { margin:auto; max-width:36em; padding:12px; text-align:center; }
+  .imt-note > .bad { color:var(--bad); }
+  .imt-ask { padding:8px 14px; }
+  @media (pointer:coarse) { .fi.imt .fi-bar > .fi-nav, .imt-lang { min-height:36px; } }
   /* Find in files (phase 6): replace row, scope options, status + Stop, results grouped per file */
   .sx-form input#sxReplace { flex:1 1 100%; min-width:0; padding:3px 8px; }
   .sx-form #sxReplaceAll { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); }
@@ -4016,6 +4050,78 @@ I18n.add({
   "Ảnh: nén / đổi định dạng / đổi cỡ (WebP · JPEG · PNG)": "Images: compress / convert / resize (WebP · JPEG · PNG)",
   "Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}": "Could not load the .env / HAR masker — no link created: {msg}",
 });
+// English strings for the image tab (main page): viewer bar, paste, Explorer "Ảnh ▸ Lấy text", command, demo labels — keyed by the Vietnamese source.
+I18n.add({
+  "Trình duyệt không hiển thị được ảnh này ({type}) — file hỏng hoặc định dạng không hỗ trợ.": "The browser cannot show this picture ({type}) — the file is broken or the format is not supported.",
+  "Vừa khung (0 · nhấp đúp)": "Fit to view (0 · double-click)",
+  "Cỡ thật 100% (1)": "Actual size 100% (1)",
+  "Thu nhỏ (− · Ctrl+cuộn)": "Zoom out (− · Ctrl+wheel)",
+  "Phóng to (+ · Ctrl+cuộn)": "Zoom in (+ · Ctrl+wheel)",
+  "Ngôn ngữ chữ trong ảnh": "Language of the text in the picture",
+  "Lưu ảnh thành file…": "Save the picture as a file…",
+  "Dừng": "Stop",
+  "Dừng nhận dạng chữ": "Stop text recognition",
+  "Anh + Việt": "English + Vietnamese",
+  "Anh": "English",
+  "Việt": "Vietnamese",
+  "Bấm để đọc lại ảnh “{name}” từ đĩa (trình duyệt cần bạn cho phép).": "Click to read “{name}” again from disk (the browser needs your permission).",
+  "Đang đọc ảnh…": "Reading the picture…",
+  "Ảnh này không còn sau khi tải lại trang (lớn hơn 20 MB) — mở lại file.": "This picture is gone after the page reload (larger than 20 MB) — open the file again.",
+  "Không đọc lại được “{name}”: {msg}": "Could not read “{name}” again: {msg}",
+  "Đã tải “{name}” xuống.": "Downloaded “{name}”.",
+  "Ảnh dán {time}": "Pasted image {time}",
+  "Đã mở ảnh dán thành tab — bấm 🔤 Quét text để chọn chữ trong ảnh.": "Opened the pasted picture as a tab — click 🔤 Scan text to select the text in it.",
+  "Ảnh — xem, phóng to, lấy text (OCR)": "Image — view, zoom, get text (OCR)",
+  "Ảnh: lấy text (OCR) từ tab ảnh đang xem": "Image: get text (OCR) from the image tab in view",
+  "Lấy text (OCR)": "Get text (OCR)",
+  "Ảnh: xem + lấy text (OCR) — Anh / Việt": "Image: view + get text (OCR) — English / Vietnamese",
+  "Ảnh hỏng: tab ảnh báo không hiển thị được (mẫu lỗi)": "Broken image: the image tab says it cannot show it (error sample)",
+  "Kéo chuột qua chữ để chọn text (tự chép vào clipboard) · Shift+kéo: chọn theo khung · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to": "Drag across words to select text (copied to the clipboard) · Shift+drag: select by box · middle button / Alt+drag to pan · Ctrl+wheel to zoom",
+  "Chép toàn bộ text trong ảnh vào clipboard": "Copy all the text in the picture to the clipboard",
+  "Mở toàn bộ text thành tab ở view bên cạnh": "Open all the text as a tab in the other view",
+  "Quét text": "Scan text",
+  "Tắt chế độ chọn text (Esc)": "Turn off text selection (Esc)",
+  "Nhận dạng chữ trong ảnh (OCR, chạy trên máy) rồi kéo chuột để chọn text như Snipping Tool": "Recognize the text in the picture (OCR, runs on this device), then drag to select text like Snipping Tool",
+  "Chép tất cả": "Copy all",
+  "Tab text": "Text tab",
+  "Đã quét {n} chữ — kéo chuột để chọn text (tự chép vào clipboard), Shift+kéo chọn theo khung, 📋 chép tất cả.": "Scanned {n} words — drag to select text (copied to the clipboard), Shift+drag selects by box, 📋 copies all.",
+  "✔ Đã chép {what} vào clipboard ({n} ký tự): {text}": "✔ Copied {what} to the clipboard ({n} characters): {text}",
+  "Chưa chép được — nhấn Ctrl+C để chép vào clipboard.": "Not copied yet — press Ctrl+C to copy to the clipboard.",
+  "text đã chọn": "the selected text",
+  "toàn bộ text": "all the text",
+  "Chép text đã chọn": "Copy selected text",
+  "Chép toàn bộ text": "Copy all text",
+  "Mở text thành tab": "Open the text as a tab",
+  "✔ Text đã chọn đã được chép vào clipboard ({n} ký tự).": "✔ The selected text has been copied to the clipboard ({n} characters).",
+  "Che nhanh": "Quick redact",
+  "Che nhanh email / số điện thoại trong ảnh (Ctrl+Z bỏ che)": "Quickly black out emails / phone numbers in the picture (Ctrl+Z undoes)",
+  "Chọn loại cần che · bỏ che tất cả": "Pick what to redact · remove all redactions",
+  "Chép ảnh vào clipboard (kèm phần đã che)": "Copy the picture to the clipboard (with redactions)",
+  "Chưa chọn loại nào để che — bấm ▾ bên cạnh.": "Nothing selected to redact — click ▾ next to it.",
+  "Không thấy email / số điện thoại nào chưa che.": "No email / phone number left to redact.",
+  "⬛ Đã che {e} email · {p} số điện thoại — Ctrl+Z bỏ che, ⬇ / ⧉ lưu / chép ảnh đã che.": "⬛ Redacted {e} emails · {p} phone numbers — Ctrl+Z undoes, ⬇ / ⧉ save / copy the redacted picture.",
+  "⬛ Đã che text đã chọn — Ctrl+Z bỏ che.": "⬛ Redacted the selected text — Ctrl+Z undoes.",
+  "Đã bỏ lần che gần nhất.": "Removed the last redaction.",
+  "Địa chỉ email": "Email addresses",
+  "Số điện thoại": "Phone numbers",
+  "Bỏ che tất cả": "Remove all redactions",
+  "Đã bỏ che tất cả.": "Removed all redactions.",
+  "✔ Đã chép ảnh (đã che) vào clipboard.": "✔ Copied the picture (redacted) to the clipboard.",
+  "✔ Đã chép ảnh vào clipboard.": "✔ Copied the picture to the clipboard.",
+  "Không chép được ảnh: {msg}": "Could not copy the picture: {msg}",
+  "✔ Đã lưu ảnh đã che “{name}”.": "✔ Saved the redacted picture “{name}”.",
+  "Che text đã chọn": "Redact selected text",
+  "Bỏ lần che gần nhất": "Undo the last redaction",
+  "Kéo chuột tô 1 vùng: nhiều chữ ⇒ chọn text, chủ yếu là hình ⇒ cắt hình sang view bên cạnh (đều tự chép vào clipboard) · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to": "Drag a box: mostly text ⇒ selects the text, mostly picture ⇒ cuts it out into the other view (both copied to the clipboard) · middle button / Alt+drag to pan · Ctrl+wheel to zoom",
+  "{name} (cắt {w}×{h}).png": "{name} (cut {w}×{h}).png",
+  "✂ Vùng chọn chủ yếu là hình — đã cắt {w}×{h} px sang View {v} và chép vào clipboard.": "✂ The box is mostly picture — cut {w}×{h} px into View {v} and copied it to the clipboard.",
+  "✂ Đã cắt {w}×{h} px sang View {v}.": "✂ Cut {w}×{h} px into View {v}.",
+  "Không cắt được hình: {msg}": "Could not cut the picture: {msg}",
+  "Ngôn ngữ OCR của tab ảnh": "OCR language of the image tab",
+  "Ngôn ngữ chữ trong ảnh khi Quét text / Lấy text": "Language of the text in pictures for Scan text / Get text",
+  "Tô vùng trên ảnh: ngưỡng chữ (%)": "Box on a picture: text threshold (%)",
+  "Chữ chiếm ≥ ngưỡng diện tích vùng ⇒ chọn text, ít hơn ⇒ cắt hình sang view bên cạnh (10–90)": "Text covering ≥ this share of the box ⇒ selects the text, less ⇒ cuts the picture into the other view (10–90)",
+});
 // English strings for the phase 16 cleanup (main page): format result for a changed tab, language pack load failure, conflict without an editor tab — keyed by the Vietnamese source.
 I18n.add({
   "“{name}” đã đổi trong lúc format — chưa áp kết quả, format lại sau.": "“{name}” changed while it was being formatted — the result was not applied, format it again.",
@@ -5239,6 +5345,9 @@ const VendorPaths = (() => {
   // Code formatters (scripts/vendor-one-editor-code-formatters.ps1), run in a Blob Worker.
   const FMT = [["fmtGofmt", "gofmt", "0.7.3"], ["fmtClang", "clang", "23.1.1"], ["fmtRuff", "ruff", "0.15.20"]];
   for (const [n, k, v] of FMT) PATHS[n] = "vendor/code-formatter-" + k + "-" + v + "/code-formatter-" + k + ".js";
+  // OCR (scripts/vendor-one-editor-tesseract-ocr.ps1), run in a Blob Worker.
+  const OCR_DIR = "vendor/tesseract-ocr-6.1.2/";
+  Object.assign(PATHS, { tesseract: OCR_DIR + "tesseract-core-simd-lstm.js", tessEng: OCR_DIR + "tesseract-lang-eng.js", tessVie: OCR_DIR + "tesseract-lang-vie.js" });
   const loading = {};
 
   function load(name) {
@@ -7289,7 +7398,7 @@ ${body(40)}
   const LIST = { "checksum-verify": "Kiểm tra checksum: file .sha256 với 3 tab (1 sai hash, 1 thiếu file)" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
-// Phase 15a + 15c + 15d + 15e demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/text-utilities-demos.js, tables-data-15c-demos.js, api-web-15d-demos.js, qr-image-15e-demos.js).
+// Phase 15a + 15c + 15d + 15e demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/text-utilities-demos.js, tables-data-15c-demos.js, api-web-15d-demos.js, qr-image-15e-demos.js, image-ocr-demos.js).
 (() => {
   const LIST = {
     "case-styles": "Đổi kiểu chữ: camel · snake · CONSTANT · dot (chuột phải ▸ Aa)",
@@ -7309,6 +7418,8 @@ ${body(40)}
     "eml-viewer": "Email .eml: HTML + ảnh cid + đính kèm",
     "share-qr": "QR của link chia sẻ (tải PNG / SVG)",
     "image-convert": "Ảnh: nén / đổi định dạng / đổi cỡ (WebP · JPEG · PNG)",
+    "image-ocr": "Ảnh: xem + lấy text (OCR) — Anh / Việt",
+    "image-broken": "Ảnh hỏng: tab ảnh báo không hiển thị được (mẫu lỗi)",
   };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
@@ -8699,10 +8810,10 @@ const LangLoader = (() => {
 
   return { apply, support };
 })();
-// Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text).
+// Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text) | image (ImageTab picture, no text).
 const Docs = (() => {
   const all = new Map(), listeners = [];
-  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings"];
+  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image"];
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const emit = (type, doc) => listeners.forEach(f => f(type, doc));
 
@@ -8805,13 +8916,13 @@ const Docs = (() => {
 
   // Folder / recycle bin tabs: an item list, no text.
   // Tabs without text, drawn by their own module (lists and the settings page).
-  const isList = d => ["folder", "trash", "results", "settings"].includes(d?.kind);
+  const isList = d => ["folder", "trash", "results", "settings", "image"].includes(d?.kind);
   return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => listeners.push(f) };
 })();
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
 const StatusBar = (() => {
   let raf = 0, storageNote = "";
-  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt" };
+  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh" };
   const set = (id, text) => { $(id).textContent = text; };
   const svgIcon = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "ic ic-sm"); s.setAttribute("aria-hidden", "true"); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
   const words = s => (s.match(/[\p{L}\p{N}_]+/gu) || []).length;
@@ -8868,7 +8979,7 @@ const StatusBar = (() => {
 const TabStrip = (() => {
   let editing = null;
   const TAB_TYPE = "application/x-one-editor-tab";
-  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙" };
+  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼" };
   const SOURCE = {
     note: "Ghi chú — tự lưu trong trình duyệt",
     file: "File trên máy",
@@ -8879,6 +8990,7 @@ const TabStrip = (() => {
     trash: "Thùng rác — file đã xoá trong Explorer, khôi phục được",
     results: "Kết quả tìm / so sánh file — ↻ để chạy lại",
     settings: "Cài đặt One Editor — đổi là áp dụng ngay",
+    image: "Ảnh — xem, phóng to, lấy text (OCR)",
   };
   const HAND_EDITED = "Kết quả đã sửa tay — không tự cập nhật nữa; đóng tab thì được giữ thành ghi chú";
   const sourceOf = doc => doc.kind === "output" && doc.edited ? HAND_EDITED : SOURCE[doc.kind];
@@ -9142,7 +9254,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -9345,7 +9457,7 @@ const CloneSync = (() => {
     const r = Docs.root(doc);
     if (r.stale) { StatusBar.msg(T("Đọc lại file từ đĩa trước khi mở thêm ở view khác."), "warn"); return; }
     if (r.kind === "folder") { FolderItems.duplicate(r, gi); return; }
-    if (["trash", "results", "settings"].includes(r.kind)) return;
+    if (["trash", "results", "settings", "image"].includes(r.kind)) return;
     if (PreviewPane.isPreview(r)) { StatusBar.msg(T("Tab preview không mở thêm ở view khác được — mở preview từ tab nguồn."), "warn"); return; }
     const there = Views.tabsOf(gi).map(Docs.get).find(d => d && Docs.root(d) === r);
     if (there) { Views.activate(gi, there.id); return; }
@@ -13424,7 +13536,7 @@ const EditorMenu = (() => {
 
   return { init, openFromButton };
 })();
-// Opening local files as tabs: reuse a tab already showing the same handle, > 50 MB → chunked read-only viewer, ask before showing a binary file (read-only).
+// Opening local files as tabs: reuse a tab already showing the same handle, pictures → image tab, > 50 MB → chunked read-only viewer, ask before showing a binary file (read-only).
 const FileOpen = (() => {
   const MAX_BYTES = 50 * 1024 * 1024;
   // Data files with a viewer (extras): by extension, checked against the magic bytes when the head is given; "old" = .xls / .ods (not supported).
@@ -13457,6 +13569,7 @@ const FileOpen = (() => {
     if (dup) { if (show) Views.open(dup, Views.where(dup.id) >= 0 ? Views.where(dup.id) : gi); else Views.add(dup, gi); return dup; }
     // Binary (NUL in the first 8 KB): read-only hex of the first 1 MB, so the 50 MB text limit does not apply.
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), bin = binKind(file.name, head);
+    if (ImageKit.mimeOf(file.name, head)) return ImageTab.open(file, { handle, gi, show });
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
     if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {
@@ -16386,7 +16499,7 @@ const ExplorerUndo = (() => {
     });
   }
 
-  const inScope = el => !!el?.closest?.("#explorer, .fi") && !el.closest("input, textarea, [contenteditable='true']");
+  const inScope = el => !!el?.closest?.("#explorer, .fi:not(.imt)") &&!el.closest("input, textarea, [contenteditable='true']");
   // window capture: ahead of the editor's own Ctrl+Z on document.
   addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z" || !inScope(e.target)) return;
@@ -17783,7 +17896,7 @@ const FileTools = (() => {
 
   return { entries, pairEntry, button, label, hotkey, search: () => search(shown()), dups: () => dups(shown()), panels };
 })();
-// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv).
+// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv, ImageOcr).
 const FileOps = (() => {
   const E = (label, key, run) => TabMenu.entry(label, key, run);
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -17817,9 +17930,10 @@ const FileOps = (() => {
       if (PART1.test(nodes[0].name)) out.push(E(T("Gộp các phần (.001, .002…)…"), "", () => join(nodes)));
     }
     if (disk && nodes.length > 1 && nodes.every(n => n.parent === nodes[0].parent)) out.push(E(T("Gộp {n} file…", { n: nodes.length }), "", () => join(nodes)));
-    if (nodes.every(n => !n.dir && IMG.test(n.name))) {
-      const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode));
-      out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))]));
+    if (nodes.every(n => !n.dir && ImageKit.isName(n.name))) {
+      const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode)), conv = nodes.every(n => IMG.test(n.name));
+      out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Lấy text (OCR)"), "", () => PowerTools.use(() => ImageOcr.fromNodes(nodes))),
+        ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))] : [])]));
     }
     return out;
   }
@@ -18020,6 +18134,508 @@ const SettingsTab = (() => {
   I18n.onChange(() => { if (visible()) paint(); });
   const saved = doc => (t && t.doc.id === doc.id ? { group: t.group, q: t.q, kq: t.kq } : null);
   return { open, mount, saved, adopt: (doc, s) => { if (!t) build(doc, s || {}); } };
+})();
+// Pictures by magic bytes (extension only when no head is given) for the image tab — SVG stays a text file; zoom steps / fit scale; OCR language sets.
+const ImageKit = (() => {
+  const EXT = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", jfif: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", ico: "image/x-icon", avif: "image/avif" };
+  const STEPS = [0.05, 0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8, 12, 16];
+  const ascii = (h, a, b) => String.fromCharCode(...h.subarray(a, b));
+
+  function magic(h) {
+    if (!h || h.length < 12) return "";
+    if (h[0] === 0x89 && ascii(h, 1, 4) === "PNG") return "image/png";
+    if (h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff) return "image/jpeg";
+    if (ascii(h, 0, 4) === "GIF8") return "image/gif";
+    if (ascii(h, 0, 4) === "RIFF" && ascii(h, 8, 12) === "WEBP") return "image/webp";
+    // "BM" + reserved bytes 6–9 zero: a text file starting with "BM" has no NUL there.
+    if (h[0] === 0x42 && h[1] === 0x4d && !h[6] && !h[7] && !h[8] && !h[9]) return "image/bmp";
+    if (!h[0] && !h[1] && h[2] === 1 && !h[3] && h[4]) return "image/x-icon";
+    if (ascii(h, 4, 8) === "ftyp" && /^avi[fs]$/.test(ascii(h, 8, 12))) return "image/avif";
+    return "";
+  }
+  const extOf = name => /\.([^./\\]+)$/.exec(name || "")?.[1].toLowerCase() || "";
+  // → MIME type or "": the head (first bytes) decides when given.
+  const mimeOf = (name, head) => head ? magic(head) : EXT[extOf(name)] || "";
+  const isName = name => Object.hasOwn(EXT, extOf(name));
+  const label = mime => ({ "image/jpeg": "JPEG", "image/x-icon": "ICO" })[mime] || String(mime || "").replace(/^image\//, "").toUpperCase();
+
+  // Scale that fits w×h into the box without enlarging.
+  const fit = (w, h, bw, bh) => (w > 0 && h > 0 && bw > 0 && bh > 0 ? Math.min(1, bw / w, bh / h) : 1);
+  // Next zoom step up (dir 1) / down (dir -1) from z.
+  function step(z, dir) {
+    const next = dir > 0 ? STEPS.find(s => s > z * 1.001) : [...STEPS].reverse().find(s => s < z * 0.999);
+    return next ?? (dir > 0 ? STEPS.at(-1) : STEPS[0]);
+  }
+  const clamp = z => Math.min(STEPS.at(-1), Math.max(STEPS[0], z));
+
+  // OCR language sets (models vendored in tools/vendor/tesseract-ocr-*).
+  const LANGS = { "eng+vie": "Anh + Việt", eng: "Anh", vie: "Việt" };
+  const lang = v => (Object.hasOwn(LANGS, v) ? v : "eng+vie");
+  // Box drag: text share (%) from which it selects text instead of cutting the picture — 10…90, default 40.
+  const textMin = v => (Number.isFinite(+v) && v !== "" && v !== null ? Math.min(90, Math.max(10, Math.round(+v))) : 40);
+
+  return { mimeOf, isName, label, fit, step, clamp, STEPS, LANGS, lang, textMin };
+})();
+// Image tab "Quét text" (like Snipping Tool's Text actions): the picture is read once (ImageOcr.scan, lazy bundle), it dims and every word is outlined; dragging selects words in reading order
+// (a box — Shift+drag, or any drag before the scan — selects its words when text covers ≥ the ⚙ threshold (default 40%) of it, else cuts that part of the picture into the other view + clipboard),
+// the selection lights up and goes to the clipboard; Ctrl+C / right-click copy again and say so; Esc clears, then leaves.
+const ImageText = (() => {
+  const el = cls => { const e = document.createElement("div"); e.className = cls; return e; };
+  const pct = (v, of) => (v / of) * 100 + "%";
+  const place = (e, r, t) => Object.assign(e.style, { left: pct(r.x, t.w), top: pct(r.y, t.h), width: pct(r.w, t.w), height: pct(r.h, t.h) });
+  const toImg = (t, e) => { const r = t.ui.wrap.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * t.w, y: ((e.clientY - r.top) / r.height) * t.h }; };
+  const oneLine = s => { const x = s.replace(/\s+/g, " ").trim(); return x.length > 60 ? x.slice(0, 59) + "…" : x; };
+  const count = s => I18n.num(s.length);
+  const textMin = () => ImageKit.textMin(Prefs.get("ocrTextMin", 40)) / 100;
+
+  // New picture / language: the scan is redone on the next use.
+  function reset(t) {
+    Object.assign(t, { scan: null, mode: false, sel: null });
+    t.ui.layer.replaceChildren();
+    t.ui.wrap.classList.remove("scan");
+  }
+  function mark(t, idx) {
+    const on = new Set(idx);
+    for (const m of t.ui.layer.children) m.classList.toggle("on", on.has(+m.dataset.i));
+  }
+  function setMode(t, on) {
+    t.mode = on;
+    t.ui.wrap.classList.toggle("scan", on);
+    if (!on) { t.sel = null; mark(t, []); }
+    t.repaint();
+  }
+
+  // → true when the words of the picture (current language) are there.
+  async function ensure(t) {
+    const lang = ImageKit.lang(t.ui.lang.value), blob = t.blob;
+    if (t.scan?.lang === lang) return true;
+    if (!blob || t.busy) return false;
+    t.busy = true;
+    t.repaint();
+    try {
+      await PowerTools.load();
+      const r = await ImageOcr.scan(blob, t.doc.name, lang);
+      if (!r || t.blob !== blob) return false;
+      t.scan = { lang, ...r };
+      t.ui.layer.replaceChildren(...r.words.map((w, i) => { const m = el("imt-w"); m.dataset.i = i; place(m, w, t); return m; }));
+      return true;
+    } catch (e) { StatusBar.msg(e.message, e.stopped ? "warn" : "bad"); return false; }
+    finally { t.busy = false; if (Docs.get(t.doc.id)) t.repaint(); }
+  }
+
+  // 🔤 Quét text: on (scan once) / off; while scanning it stops.
+  async function toggle(t) {
+    if (t.busy) { if (typeof ImageOcr !== "undefined") ImageOcr.stop(); return; }
+    if (t.mode) { setMode(t, false); return; }
+    if (!await ensure(t)) return;
+    if (!t.scan.words.length) { StatusBar.msg(T("Không tìm thấy chữ trong ảnh."), "warn"); return; }
+    setMode(t, true);
+    t.ui.stage.focus({ preventScroll: true });
+    StatusBar.msg(T("Đã quét {n} chữ — kéo chuột để chọn text (tự chép vào clipboard), Shift+kéo chọn theo khung, 📋 chép tất cả.", { n: I18n.num(t.scan.words.length) }), "good");
+  }
+
+  async function copy(t, text, what) {
+    const keep = t.ui.root.contains(document.activeElement), ok = await Dom.copy(text);
+    if (keep) t.ui.stage.focus({ preventScroll: true });
+    StatusBar.msg(ok ? T("✔ Đã chép {what} vào clipboard ({n} ký tự): {text}", { what, n: count(text), text: oneLine(text) }) : T("Chưa chép được — nhấn Ctrl+C để chép vào clipboard."), ok ? "good" : "warn");
+  }
+  function select(t, idx) {
+    mark(t, idx);
+    const text = OcrPlan.join(t.scan.words, idx, ImageRedact.show(t));
+    t.sel = text ? { idx, text } : null;
+    if (text) copy(t, text, T("text đã chọn"));
+  }
+  const deselect = t => { t.sel = null; mark(t, []); };
+  // Whole text of a scanned picture; covered words become ███ once something is redacted.
+  const textAll = t => (ImageRedact.has(t) ? OcrPlan.join(t.scan.words, t.scan.words.map((_, i) => i), ImageRedact.show(t)) : t.scan.text);
+  const copyAll = async t => { if (await ensure(t)) { const s = textAll(t); if (s) copy(t, s, T("toàn bộ text")); else StatusBar.msg(T("Không tìm thấy chữ trong ảnh."), "warn"); } };
+
+  // Cut region r (image px, with redactions) → a new image tab in the other view + the clipboard.
+  async function crop(t, r) {
+    try {
+      const png = await ImageRedact.bake(t, r), name = T("{name} (cắt {w}×{h}).png", { name: t.doc.name.replace(/\.[^./\\]+$/, ""), w: r.w, h: r.h });
+      const at = Views.where(t.doc.id), gi = Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
+      await ImageTab.open(new File([png], name, { type: "image/png" }), { gi });
+      PhoneLayout.show(gi + 1);
+      const copied = await ImageRedact.clip(png);
+      StatusBar.msg((copied ? T("✂ Vùng chọn chủ yếu là hình — đã cắt {w}×{h} px sang View {v} và chép vào clipboard.", { w: r.w, h: r.h, v: gi + 1 }) : T("✂ Đã cắt {w}×{h} px sang View {v}.", { w: r.w, h: r.h, v: gi + 1 })), copied ? "good" : "warn");
+    } catch (e) { StatusBar.msg(T("Không cắt được hình: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  function wire(t) {
+    const { wrap, stage } = t.ui;
+    let drag = null;
+    wrap.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse" || e.button || e.altKey || !t.w || t.err) return;
+      e.preventDefault();
+      stage.focus({ preventScroll: true });
+      const rect = e.shiftKey || !t.mode;
+      drag = { a: toImg(t, e), x: e.clientX, y: e.clientY, rect, box: rect ? el("imt-sel") : null };
+      if (drag.box) { wrap.append(drag.box); place(drag.box, { ...drag.a, w: 0, h: 0 }, t); }
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const b = toImg(t, e);
+      if (drag.box) place(drag.box, { x: Math.min(drag.a.x, b.x), y: Math.min(drag.a.y, b.y), w: Math.abs(b.x - drag.a.x), h: Math.abs(b.y - drag.a.y) }, t);
+      else if (t.mode) mark(t, OcrPlan.pick(t.scan.words, drag.a, b));
+    });
+    const end = async e => {
+      if (!drag) return;
+      const d = drag, b = toImg(t, e), tiny = Math.abs(e.clientX - d.x) < 5 && Math.abs(e.clientY - d.y) < 5;
+      drag = null;
+      if (tiny || e.type === "pointercancel") { d.box?.remove(); if (t.mode) { t.sel = null; mark(t, []); } return; }
+      if (d.box) d.box.classList.add("busy");
+      const ok = t.mode || await ensure(t);
+      d.box?.remove();
+      if (!ok) return;
+      if (d.rect) {
+        // A box: mostly text ⇒ select its words, mostly picture ⇒ cut it out.
+        const x0 = Math.max(0, Math.floor(Math.min(d.a.x, b.x))), y0 = Math.max(0, Math.floor(Math.min(d.a.y, b.y)));
+        const r = { x: x0, y: y0, w: Math.min(t.w, Math.ceil(Math.max(d.a.x, b.x))) - x0, h: Math.min(t.h, Math.ceil(Math.max(d.a.y, b.y))) - y0 };
+        if (r.w < 2 || r.h < 2) return;
+        if (OcrPlan.textShare(t.scan.words, r) < textMin()) { crop(t, r); return; }
+        if (!t.mode) setMode(t, true);
+      }
+      select(t, OcrPlan.pick(t.scan.words, d.a, b, d.rect));
+    };
+    wrap.addEventListener("pointerup", end);
+    wrap.addEventListener("pointercancel", end);
+    wrap.addEventListener("contextmenu", e => {
+      if (!t.mode || ExplorerMenu.wantsNative(e)) return;
+      e.preventDefault();
+      const E = TabMenu.entry;
+      const sel = t.sel ? [E(T("Chép text đã chọn"), "Ctrl+C", () => copy(t, t.sel.text, T("text đã chọn"))), E("⬛ " + T("Che text đã chọn"), "", () => ImageRedact.selected(t))] : [];
+      TabMenu.show([...sel, E(T("Chép toàn bộ text"), "", () => copyAll(t)), E(T("Mở text thành tab"), "", () => t.toTab()), ...(ImageRedact.has(t) ? [E(T("Bỏ lần che gần nhất"), "Ctrl+Z", () => ImageRedact.undo(t))] : [])], e.clientX, e.clientY);
+    });
+    stage.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") { if (ImageRedact.undo(t)) e.preventDefault(); return; }
+      if (e.key !== "Escape" || !t.mode) return;
+      if (t.sel) deselect(t); else setMode(t, false);
+      e.preventDefault();
+    });
+  }
+
+  // Ctrl+C (or Copy) while the image tab has the focus: the selected words.
+  function onCopy(e) {
+    const t = ImageTab.active(), a = document.activeElement;
+    if (!t?.sel?.text || !(a === document.body || t.ui.root.contains(a))) return;
+    e.clipboardData.setData("text/plain", t.sel.text);
+    e.preventDefault();
+    StatusBar.msg(T("✔ Text đã chọn đã được chép vào clipboard ({n} ký tự).", { n: count(t.sel.text) }), "good");
+  }
+
+  const init = () => document.addEventListener("copy", onCopy, true);
+  return { wire, reset, ensure, toggle, copyAll, deselect, textAll, init };
+})();
+// Image tab Quick redact (like Snipping Tool): ⬛ blacks out the emails / phone numbers the scan found (▾ picks which, or removes all), right-click ▸ the selected words; Ctrl+Z takes the last one back.
+// Boxes (image px) sit on top of the picture; ⬇ save / ⧉ copy bake them into a PNG, copied text shows ███ for a covered word. Not kept over F5.
+const ImageRedact = (() => {
+  const PAD = 2;
+  const div = cls => { const e = document.createElement("div"); e.className = cls; return e; };
+  const pct = (v, of) => (v / of) * 100 + "%";
+  const kinds = () => ({ email: true, phone: true, ...Prefs.get("redactKinds", {}) });
+  const all = t => (t.red || []).flat();
+  const has = t => !!t.red?.length;
+
+  function paint(t) {
+    t.ui.red.replaceChildren(...all(t).map(r => Object.assign(div("imt-red"), { style: `left:${pct(r.x, t.w)};top:${pct(r.y, t.h)};width:${pct(r.w, t.w)};height:${pct(r.h, t.h)}` })));
+    t.repaint();
+  }
+  function add(t, boxes) {
+    const pad = r => ({ x: Math.max(0, r.x - PAD), y: Math.max(0, r.y - PAD), w: r.w + 2 * PAD, h: r.h + 2 * PAD });
+    (t.red ||= []).push(boxes.map(pad));
+    paint(t);
+  }
+  const clear = t => { t.red = []; paint(t); };
+  const reset = t => { t.red = []; t.ui.red.replaceChildren(); };
+
+  async function quick(t) {
+    if (!await ImageText.ensure(t)) return;
+    const k = kinds();
+    if (!k.email && !k.phone) { StatusBar.msg(T("Chưa chọn loại nào để che — bấm ▾ bên cạnh."), "warn"); return; }
+    // Matches already under a box are skipped (a second click adds nothing).
+    const done = all(t), fresh = OcrPlan.sensitive(t.scan.words, k).filter(h => !h.boxes.every(b => OcrPlan.covered(b, done) > 0.9));
+    if (!fresh.length) { StatusBar.msg(T("Không thấy email / số điện thoại nào chưa che."), "warn"); return; }
+    add(t, fresh.flatMap(h => h.boxes));
+    const n = kind => fresh.filter(h => h.kind === kind).length;
+    StatusBar.msg(T("⬛ Đã che {e} email · {p} số điện thoại — Ctrl+Z bỏ che, ⬇ / ⧉ lưu / chép ảnh đã che.", { e: n("email"), p: n("phone") }), "good");
+  }
+  function selected(t) {
+    if (!t.sel) return;
+    add(t, t.sel.idx.map(i => t.scan.words[i]));
+    ImageText.deselect(t);
+    StatusBar.msg(T("⬛ Đã che text đã chọn — Ctrl+Z bỏ che."), "good");
+  }
+  function undo(t) {
+    if (!has(t)) return false;
+    t.red.pop();
+    paint(t);
+    StatusBar.msg(T("Đã bỏ lần che gần nhất."), "good");
+    return true;
+  }
+
+  // ▾ menu: which kinds the button covers, remove all.
+  function menu(t, at) {
+    const k = kinds(), E = TabMenu.entry, flip = key => () => Prefs.set("redactKinds", { ...k, [key]: !k[key] });
+    TabMenu.show([E((k.email ? "✓ " : "   ") + T("Địa chỉ email"), "", flip("email")), E((k.phone ? "✓ " : "   ") + T("Số điện thoại"), "", flip("phone")),
+      ...(has(t) ? [Object.assign(document.createElement("hr"), { className: "menu-sep" }), E(T("Bỏ che tất cả"), "", () => { clear(t); StatusBar.msg(T("Đã bỏ che tất cả."), "good"); })] : [])], at.left, at.bottom);
+  }
+
+  const show = t => w => (has(t) && OcrPlan.covered(w, all(t)) >= 0.5 ? "███" : w.text);
+  // The picture (EXIF orientation applied), or its part cut (image px), with the boxes painted black → PNG.
+  async function bake(t, cut = null) {
+    const bmp = await createImageBitmap(t.blob, { imageOrientation: "from-image" }), r0 = cut || { x: 0, y: 0, w: bmp.width, h: bmp.height };
+    const c = Object.assign(document.createElement("canvas"), { width: r0.w, height: r0.h }), g = c.getContext("2d");
+    g.drawImage(bmp, -r0.x, -r0.y);
+    bmp.close();
+    g.fillStyle = "#000";
+    for (const r of all(t)) g.fillRect(r.x - r0.x, r.y - r0.y, r.w, r.h);
+    // Async PNG encoding (toBlob / convertToBlob) is held back ~1 s right after mouse input: up to 4 MP encode synchronously (a few ms for a cut).
+    if (r0.w * r0.h > 4e6) return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error("PNG"))), "image/png"));
+    const b = atob(c.toDataURL("image/png").split(",")[1]), u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return new Blob([u], { type: "image/png" });
+  }
+  // png: Blob or Promise<Blob> → true when on the clipboard.
+  const clip = png => navigator.clipboard.write([new ClipboardItem({ "image/png": png })]).then(() => true, e => { StatusBar.msg(T("Không chép được ảnh: {msg}", { msg: e.message }), "bad"); return false; });
+  async function copyImage(t) {
+    if (await clip(bake(t))) StatusBar.msg(has(t) ? T("✔ Đã chép ảnh (đã che) vào clipboard.") : T("✔ Đã chép ảnh vào clipboard."), "good");
+  }
+  const redactedName = name => String(name).replace(/\.[^./\\]+$/, "") + " (redacted).png";
+
+  return { quick, selected, undo, menu, reset, has, show, bake, clip, copyImage, redactedName };
+})();
+// Image tab (kind "image", 🖼): a picture from disk / a drop / a paste — fit, 1:1, zoom (Ctrl+wheel, + − 0 1), middle / Alt+drag to pan; "🔤 Quét text" selects words on the picture (ImageText), ⇢ puts the text in a tab of the other view.
+const ImageTab = (() => {
+  const tabs = new Map(), KEEP = 20 << 20;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (cls, text, run) => { const b = el("button", cls, text); b.type = "button"; b.onclick = run; return b; };
+
+  function build(doc, s = {}) {
+    const t = { doc, blob: null, url: "", w: 0, h: 0, z: 0, err: null, ask: false, busy: false, scan: null, mode: false, sel: null };
+    const ui = t.ui = { root: el("div", "fi imt"), title: el("b", "tr-title"), info: el("span", "fi-count"), stage: el("div", "imt-stage"), wrap: el("div", "imt-wrap"), img: el("img", "imt-img"), layer: el("div", "imt-layer"), red: el("div", "imt-redlayer"), note: el("div", "imt-note"), lang: el("select", "imt-lang") };
+    ui.fit = btn("fi-nav", "⤢", () => zoom(t, 0));
+    ui.one = btn("fi-nav", "1:1", () => zoom(t, 1));
+    ui.out = btn("fi-nav", "−", () => zoom(t, ImageKit.step(scale(t), -1)));
+    ui.pct = el("span", "imt-pct");
+    ui.in = btn("fi-nav", "+", () => zoom(t, ImageKit.step(scale(t), 1)));
+    ui.ocr = btn("fi-nav imt-ocr", "", () => ImageText.toggle(t));
+    ui.all = btn("fi-nav", "", () => ImageText.copyAll(t));
+    ui.tab = btn("fi-nav", "", () => ocr(t));
+    ui.rq = btn("fi-nav", "", () => ImageRedact.quick(t));
+    ui.rqMenu = btn("fi-nav imt-rqm", "▾", () => ImageRedact.menu(t, ui.rqMenu.getBoundingClientRect()));
+    ui.cp = btn("fi-nav", "⧉", () => ImageRedact.copyImage(t));
+    ui.save = btn("fi-nav", "⬇", () => save(t));
+    ui.lang.onchange = () => { Prefs.set("ocrLang", ImageKit.lang(ui.lang.value)); if (t.scan) ImageText.reset(t); paint(t); };
+    Object.assign(t, { repaint: () => paint(t), toTab: () => ocr(t) });
+    const bar = el("div", "fi-bar");
+    bar.append(ui.title, ui.info, ui.fit, ui.one, ui.out, ui.pct, ui.in, ui.lang, ui.ocr, ui.all, ui.tab, ui.rq, ui.rqMenu, ui.cp, ui.save);
+    ui.img.alt = "";
+    ui.img.draggable = false;
+    ui.img.onload = () => { t.w = ui.img.naturalWidth; t.h = ui.img.naturalHeight; t.err = null; paint(t); };
+    ui.img.onerror = () => { if (t.url) { t.err = () => T("Trình duyệt không hiển thị được ảnh này ({type}) — file hỏng hoặc định dạng không hỗ trợ.", { type: ImageKit.label(t.blob?.type) || "?" }); paint(t); } };
+    ui.stage.tabIndex = 0;
+    ui.wrap.append(ui.img, ui.layer, ui.red);
+    ui.stage.append(ui.wrap, ui.note);
+    Object.assign(ui.root.dataset, { i18nSkip: "" });
+    ui.root.hidden = true;
+    ui.root.append(bar, ui.stage);
+    wire(t);
+    ImageText.wire(t);
+    new ResizeObserver(() => { if (!t.z && visible(t)) layout(t); }).observe(ui.stage);
+    tabs.set(doc.id, t);
+    if (s.blob instanceof Blob) setBlob(t, s.blob);
+    return t;
+  }
+
+  const visible = t => Views.groups.some(g => g.i < Views.count && g.active === t.doc.id);
+  const scale = t => t.z || ImageKit.fit(t.w, t.h, t.ui.stage.clientWidth - 16, t.ui.stage.clientHeight - 16);
+
+  function setBlob(t, blob) {
+    if (t.url) URL.revokeObjectURL(t.url);
+    t.blob = blob;
+    t.ask = false;
+    ImageText.reset(t);
+    ImageRedact.reset(t);
+    t.url = URL.createObjectURL(blob);
+    t.ui.img.src = t.url;
+  }
+
+  function layout(t) {
+    const { img, wrap, pct } = t.ui, z = scale(t);
+    wrap.style.width = Math.max(1, Math.round(t.w * z)) + "px";
+    wrap.style.height = Math.max(1, Math.round(t.h * z)) + "px";
+    img.classList.toggle("px", z >= 2);
+    pct.textContent = Math.round(z * 100) + "%";
+  }
+
+  // z: 0 = fit; at = pointer event whose spot stays under the pointer.
+  function zoom(t, z, at) {
+    if (!t.w) return;
+    const { stage, img } = t.ui, r0 = img.getBoundingClientRect();
+    const fx = at ? (at.clientX - r0.left) / r0.width : 0.5, fy = at ? (at.clientY - r0.top) / r0.height : 0.5;
+    const sr = stage.getBoundingClientRect(), cx = at ? at.clientX : sr.left + sr.width / 2, cy = at ? at.clientY : sr.top + sr.height / 2;
+    t.z = z ? ImageKit.clamp(z) : 0;
+    layout(t);
+    const r1 = img.getBoundingClientRect();
+    stage.scrollLeft += r1.left + fx * r1.width - cx;
+    stage.scrollTop += r1.top + fy * r1.height - cy;
+  }
+
+  function wire(t) {
+    const { stage } = t.ui;
+    stage.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(t, ImageKit.step(scale(t), e.deltaY < 0 ? 1 : -1), e); }, { passive: false });
+    stage.addEventListener("dblclick", e => zoom(t, t.z ? 0 : 1, e));
+    stage.addEventListener("keydown", e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = { "+": 1, "=": 1, "-": -1, _: -1 }[e.key];
+      if (k) zoom(t, ImageKit.step(scale(t), k));
+      else if (e.key === "0") zoom(t, 0);
+      else if (e.key === "1") zoom(t, 1);
+      else return;
+      e.preventDefault();
+    });
+    // Middle button / Alt+drag pans a picture larger than the view (plain drag selects text: ImageText); touch scrolls natively.
+    let drag = null;
+    stage.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse" || !(e.button === 1 || (!e.button && e.altKey)) || !t.ui.wrap.contains(e.target) || (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight)) return;
+      drag = { x: e.clientX, y: e.clientY, l: stage.scrollLeft, t: stage.scrollTop };
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add("drag");
+      e.preventDefault();
+    });
+    stage.addEventListener("pointermove", e => { if (drag) { stage.scrollLeft = drag.l - (e.clientX - drag.x); stage.scrollTop = drag.t - (e.clientY - drag.y); } });
+    const end = () => { drag = null; stage.classList.remove("drag"); };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+  }
+
+  function paint(t) {
+    const { ui, doc, blob } = t;
+    ui.title.textContent = "🖼 " + doc.name;
+    ui.title.title = doc.name;
+    ui.info.textContent = t.w ? [t.w + "×" + t.h, ImageKit.label(blob?.type), blob ? FolderFmt.size(blob.size) : ""].filter(Boolean).join(" · ") : "";
+    ui.stage.title = t.mode ? T("Kéo chuột qua chữ để chọn text (tự chép vào clipboard) · Shift+kéo: chọn theo khung · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to")
+      : T("Kéo chuột tô 1 vùng: nhiều chữ ⇒ chọn text, chủ yếu là hình ⇒ cắt hình sang view bên cạnh (đều tự chép vào clipboard) · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to");
+    [[ui.fit, "Vừa khung (0 · nhấp đúp)"], [ui.one, "Cỡ thật 100% (1)"], [ui.out, "Thu nhỏ (− · Ctrl+cuộn)"], [ui.in, "Phóng to (+ · Ctrl+cuộn)"], [ui.lang, "Ngôn ngữ chữ trong ảnh"], [ui.save, "Lưu ảnh thành file…"],
+      [ui.all, "Chép toàn bộ text trong ảnh vào clipboard"], [ui.tab, "Mở toàn bộ text thành tab ở view bên cạnh"],
+      [ui.rq, "Che nhanh email / số điện thoại trong ảnh (Ctrl+Z bỏ che)"], [ui.rqMenu, "Chọn loại cần che · bỏ che tất cả"], [ui.cp, "Chép ảnh vào clipboard (kèm phần đã che)"]].forEach(([b, s]) => { b.title = T(s); });
+    ui.ocr.textContent = t.busy ? "■ " + T("Dừng") : "🔤 " + T("Quét text");
+    ui.ocr.title = t.busy ? T("Dừng nhận dạng chữ") : t.mode ? T("Tắt chế độ chọn text (Esc)") : T("Nhận dạng chữ trong ảnh (OCR, chạy trên máy) rồi kéo chuột để chọn text như Snipping Tool");
+    ui.ocr.classList.toggle("on", t.mode);
+    ui.ocr.setAttribute("aria-pressed", String(t.mode));
+    ui.all.textContent = "📋 " + T("Chép tất cả");
+    ui.tab.textContent = "⇢ " + T("Tab text");
+    ui.all.hidden = ui.tab.hidden = ui.rq.hidden = ui.rqMenu.hidden = !t.mode;
+    ui.rq.textContent = "⬛ " + T("Che nhanh");
+    const lang = ImageKit.lang(Prefs.get("ocrLang", ""));
+    ui.lang.replaceChildren(...Object.entries(ImageKit.LANGS).map(([k, label]) => new Option(T(label), k)));
+    ui.lang.value = lang;
+    const ok = !!t.w && !t.err;
+    for (const b of [ui.fit, ui.one, ui.out, ui.in, ui.cp, ui.save]) b.disabled = !ok;
+    ui.ocr.disabled = !ok && !t.busy;
+    ui.wrap.hidden = !ok;
+    ui.note.replaceChildren();
+    if (t.err) ui.note.append(el("p", "bad", t.err()));
+    else if (t.ask) ui.note.append(btn("imt-ask", T("Bấm để đọc lại ảnh “{name}” từ đĩa (trình duyệt cần bạn cho phép).", { name: doc.name }), () => reread(t, true)));
+    else if (!blob) ui.note.append(el("p", "", doc.handle ? T("Đang đọc ảnh…") : T("Ảnh này không còn sau khi tải lại trang (lớn hơn 20 MB) — mở lại file.")));
+    if (ok) layout(t);
+  }
+
+  async function reread(t, ask) {
+    const h = t.doc.handle;
+    if (!h || t.blob) return;
+    try {
+      let perm = h.queryPermission ? await h.queryPermission({ mode: "read" }) : "granted";
+      if (perm !== "granted" && ask && h.requestPermission) perm = await h.requestPermission({ mode: "read" });
+      if (perm !== "granted") { t.ask = true; paint(t); return; }
+      setBlob(t, await h.getFile());
+    } catch (e) { t.err = () => T("Không đọc lại được “{name}”: {msg}", { name: t.doc.name, msg: e.message }); paint(t); }
+  }
+
+  async function save(t) {
+    try {
+      // Redacted: a new PNG, the tab keeps showing the original.
+      if (ImageRedact.has(t)) {
+        const r = await LocalFs.saveAs(ImageRedact.redactedName(t.doc.name), await ImageRedact.bake(t));
+        if (r) StatusBar.msg(r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu ảnh đã che “{name}”.", { name: r.name }), "good");
+        return;
+      }
+      const r = await LocalFs.saveAs(t.doc.name, t.blob);
+      if (!r) return;
+      if (r.handle) { Docs.update(t.doc, { handle: r.handle }); Docs.rename(t.doc, r.name); RecentFiles.add(r.handle); }
+      StatusBar.msg(r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name }), "good");
+    } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  // The picture's text (scanned once) → a text tab in the other view.
+  async function ocr(t) {
+    if (!await ImageText.ensure(t)) return;
+    const at = Views.where(t.doc.id), gi = Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
+    try { ImageOcr.show([{ name: t.doc.name, text: ImageText.textAll(t), conf: t.scan.conf }], gi); } catch (e) { StatusBar.msg(e.message, "bad"); }
+  }
+
+  // blob: File / Blob; o: { name, handle, gi, show }. A handle already open in an image tab ⇒ that tab.
+  async function open(blob, o = {}) {
+    const gi = o.gi ?? Views.focused;
+    if (o.handle) for (const t of tabs.values()) if (t.doc.handle && await t.doc.handle.isSameEntry(o.handle).catch(() => false)) { if (o.show === false) Views.add(t.doc, gi); else Views.open(t.doc, Views.where(t.doc.id) >= 0 ? Views.where(t.doc.id) : gi); return t.doc; }
+    const t = build(Docs.create({ kind: "image", name: o.name || blob.name || "image.png", handle: o.handle || null, readOnly: true }), { blob });
+    if (o.show === false) Views.add(t.doc, gi); else Views.open(t.doc, gi);
+    return t.doc;
+  }
+
+  // Called by Views.refresh after FolderItems.mount: the active image tab replaces the editor of that view.
+  function mount(g) {
+    const t = tabs.get(g.active);
+    for (const x of tabs.values()) if (x !== t && x.ui.root.parentNode === g.el) x.ui.root.hidden = true;
+    if (!t) return;
+    g.el.classList.add("is-folder");
+    if (t.ui.root.parentNode !== g.el) g.el.append(t.ui.root);
+    t.ui.root.hidden = false;
+    paint(t);
+    if (!t.blob && !t.ask) reread(t, false);
+  }
+
+  const active = () => tabs.get(Views.activeDoc()?.id) || null;
+  // Hot exit: a file tab keeps its handle (read again on show); a pasted / dropped picture keeps its bytes up to 20 MB.
+  const saved = doc => { const t = tabs.get(doc.id); return t && !doc.handle && t.blob && t.blob.size <= KEEP ? { blob: t.blob } : {}; };
+  const adopt = (doc, s) => { if (!tabs.has(doc.id)) build(doc, s && typeof s === "object" ? s : {}); };
+
+  Docs.on((type, doc) => {
+    const t = tabs.get(doc.id);
+    if (!t) return;
+    if (type === "remove") { if (t.url) URL.revokeObjectURL(t.url); t.ui.root.remove(); tabs.delete(doc.id); }
+    else if (type === "rename" && visible(t)) paint(t);
+  });
+  const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t); });
+  I18n.onChange(repaint);
+  // ⚙ OCR language changed elsewhere: the bar's picker follows.
+  Settings.onChange(Dom.debounce(repaint, 50));
+  return { open, mount, saved, adopt, active, ocr: () => { const t = active(); if (t) ocr(t); }, scan: () => { const t = active(); if (t && !t.mode) ImageText.toggle(t); } };
+})();
+// Ctrl+V of a picture (Win+Shift+S, "Copy image") anywhere but a text field ⇒ a new image tab in the focused view; a clipboard that also has text pastes the text as usual.
+const ImagePaste = (() => {
+  const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/bmp": "bmp" };
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()); };
+  const nameOf = type => T("Ảnh dán {time}", { time: stamp() }) + "." + (EXT[type] || "png");
+
+  function onPaste(e) {
+    const dt = e.clipboardData;
+    if (!dt || e.target.closest?.("input, textarea, select, [contenteditable]:not(.cm-content)")) return;
+    const item = [...dt.items].find(i => i.kind === "file" && /^image\//.test(i.type));
+    if (!item || dt.getData("text/plain").trim()) return;
+    const file = item.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ImageTab.open(file, { name: nameOf(file.type), gi: Views.focused });
+    PhoneLayout.show(Views.focused + 1);
+    StatusBar.msg(T("Đã mở ảnh dán thành tab — bấm 🔤 Quét text để chọn chữ trong ảnh."), "good");
+  }
+
+  const init = () => document.addEventListener("paste", onPaste, true);
+  return { init };
 })();
 // Changes made on disk by other apps: size + lastModified vs what the tab last read / wrote; a clean tab reloads, an edited tab gets ⚠ and a choice. Runs on 🔄, window focus and FileSystemObserver events.
 const DiskSync = (() => {
@@ -19722,6 +20338,7 @@ const HotExit = (() => {
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,
     settings: d.kind === "settings" ? SettingsTab.saved(d) : undefined,
+    image: d.kind === "image" ? ImageTab.saved(d) : undefined,
   });
 
   async function flush() {
@@ -19755,6 +20372,7 @@ const HotExit = (() => {
       if (r.kind === "trash") TrashTab.adopt(d);
       if (r.kind === "results") ResultsTab.adopt(d, r.results);
       if (r.kind === "settings") SettingsTab.adopt(d, r.settings);
+      if (r.kind === "image") ImageTab.adopt(d, r.image);
       const s = r.sealed;
       if (r.kind === "note" && s && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string") Object.assign(d, { sealed: { salt: s.salt, iv: s.iv, ct: s.ct, it: Number.isInteger(s.it) ? s.it : 310000 }, readOnly: true, text: T("🔒 Ghi chú đã khoá — Command Palette → “Ghi chú: mở khoá…” để nhập mật khẩu.") });
     }
@@ -20676,6 +21294,7 @@ function registerOneEditorCommands() {
   C("sideGit", "Git: file đã đổi so với HEAD (panel ⎇, chỉ đọc)", "Ctrl+Shift+g", () => SidePanels.show("git"));
   C("clipPaste", "Dán từ lịch sử clipboard…", null, () => ClipHistory.pick(), hasDoc);
   C("trashOpen", "Explorer: mở Thùng rác (file đã xoá, khôi phục được)", null, () => TrashTab.open());
+  C("imageOcr", "Ảnh: lấy text (OCR) từ tab ảnh đang xem", null, () => ImageTab.ocr(), () => !!ImageTab.active());
   C("explorerUndo", "Explorer: hoàn tác thao tác file (Ctrl+Z khi đang ở Explorer / tab folder)", null, () => ExplorerUndo.undo());
   C("folderPreview", "Tab folder: bật / tắt khung xem trước (Alt+P trong tab folder)", null, () => FolderView.togglePreview());
   C("folderChecks", "Tab folder: bật / tắt ô chọn mục", null, () => FolderView.toggleChecks());
@@ -22426,6 +23045,11 @@ const LibraryPanel = (() => {
   S({ id: "trTo", group: "preview", type: "choice", label: "Ngôn ngữ đích khi dịch", hint: "Mặc định cho tab dịch mới", choices: () => [["auto", T("Tự chọn (Việt ↔ Anh)")], ...TrLang.LANGS.map(c => [c, Translate.name(c)])],
     get: () => (TrLang.LANGS.includes(Prefs.get("tr.to", "")) ? Prefs.get("tr.to", "") : "auto"), set: v => Prefs.set("tr.to", v), def: "auto" });
   S({ id: "trLive", group: "preview", label: "Dịch khi gõ", hint: "Cho tab dịch mới — chỉ với bộ dịch trên máy (Chrome / Edge mới)", get: flag("tr.live", false), set: v => Prefs.set("tr.live", v), def: false });
+  // Image tab OCR (read on each scan / box drag)
+  S({ id: "ocrLang", group: "preview", type: "choice", label: "Ngôn ngữ OCR của tab ảnh", hint: "Ngôn ngữ chữ trong ảnh khi Quét text / Lấy text", choices: () => Object.entries(ImageKit.LANGS).map(([k, v]) => [k, T(v)]),
+    get: () => ImageKit.lang(Prefs.get("ocrLang", "")), set: v => Prefs.set("ocrLang", ImageKit.lang(v)), def: "eng+vie" });
+  S({ id: "ocrTextMin", group: "preview", type: "number", label: "Tô vùng trên ảnh: ngưỡng chữ (%)", hint: "Chữ chiếm ≥ ngưỡng diện tích vùng ⇒ chọn text, ít hơn ⇒ cắt hình sang view bên cạnh (10–90)", min: 10, max: 90,
+    get: () => ImageKit.textMin(Prefs.get("ocrTextMin", 40)), set: v => Prefs.set("ocrTextMin", ImageKit.textMin(v)), def: 40 });
   S({ id: "trBi", group: "preview", label: "Song ngữ", hint: "Cho tab dịch mới — bản dịch xen câu gốc", get: flag("tr.bi", true), set: v => Prefs.set("tr.bi", v), def: true });
   S({ id: "trRate", group: "preview", type: "choice", label: "Tốc độ đọc to", choices: () => ["0.75", "1", "1.25", "1.5"].map(x => [x, x + "×"]),
     get: () => String(Prefs.get("tr.rate", 1)), set: v => Prefs.set("tr.rate", +v), def: "1" });
@@ -22660,6 +23284,8 @@ function wireOneEditor() {
   ViewBar.init();
   HoverTips.init();
   FileDrop.init();
+  ImagePaste.init();
+  ImageText.init();
   wireOneEditor();
   const idle = fn => typeof requestIdleCallback === "function" ? requestIdleCallback(fn, { timeout: 300 }) : setTimeout(fn, 0);
   // One failed step must not skip the rest (extras, `ready`).

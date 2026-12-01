@@ -66,6 +66,11 @@
   S({ id: "trTo", group: "preview", type: "choice", label: "Ngôn ngữ đích khi dịch", hint: "Mặc định cho tab dịch mới", choices: () => [["auto", T("Tự chọn (Việt ↔ Anh)")], ...TrLang.LANGS.map(c => [c, Translate.name(c)])],
     get: () => (TrLang.LANGS.includes(Prefs.get("tr.to", "")) ? Prefs.get("tr.to", "") : "auto"), set: v => Prefs.set("tr.to", v), def: "auto" });
   S({ id: "trLive", group: "preview", label: "Dịch khi gõ", hint: "Cho tab dịch mới — chỉ với bộ dịch trên máy (Chrome / Edge mới)", get: flag("tr.live", false), set: v => Prefs.set("tr.live", v), def: false });
+  // Image tab OCR (read on each scan / box drag)
+  S({ id: "ocrLang", group: "preview", type: "choice", label: "Ngôn ngữ OCR của tab ảnh", hint: "Ngôn ngữ chữ trong ảnh khi Quét text / Lấy text", choices: () => Object.entries(ImageKit.LANGS).map(([k, v]) => [k, T(v)]),
+    get: () => ImageKit.lang(Prefs.get("ocrLang", "")), set: v => Prefs.set("ocrLang", ImageKit.lang(v)), def: "eng+vie" });
+  S({ id: "ocrTextMin", group: "preview", type: "number", label: "Tô vùng trên ảnh: ngưỡng chữ (%)", hint: "Chữ chiếm ≥ ngưỡng diện tích vùng ⇒ chọn text, ít hơn ⇒ cắt hình sang view bên cạnh (10–90)", min: 10, max: 90,
+    get: () => ImageKit.textMin(Prefs.get("ocrTextMin", 40)), set: v => Prefs.set("ocrTextMin", ImageKit.textMin(v)), def: 40 });
   S({ id: "trBi", group: "preview", label: "Song ngữ", hint: "Cho tab dịch mới — bản dịch xen câu gốc", get: flag("tr.bi", true), set: v => Prefs.set("tr.bi", v), def: true });
   S({ id: "trRate", group: "preview", type: "choice", label: "Tốc độ đọc to", choices: () => ["0.75", "1", "1.25", "1.5"].map(x => [x, x + "×"]),
     get: () => String(Prefs.get("tr.rate", 1)), set: v => Prefs.set("tr.rate", +v), def: "1" });

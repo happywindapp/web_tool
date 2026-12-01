@@ -21,6 +21,9 @@ const VendorPaths = (() => {
   // Code formatters (scripts/vendor-one-editor-code-formatters.ps1), run in a Blob Worker.
   const FMT = [["fmtGofmt", "gofmt", "0.7.3"], ["fmtClang", "clang", "23.1.1"], ["fmtRuff", "ruff", "0.15.20"]];
   for (const [n, k, v] of FMT) PATHS[n] = "vendor/code-formatter-" + k + "-" + v + "/code-formatter-" + k + ".js";
+  // OCR (scripts/vendor-one-editor-tesseract-ocr.ps1), run in a Blob Worker.
+  const OCR_DIR = "vendor/tesseract-ocr-6.1.2/";
+  Object.assign(PATHS, { tesseract: OCR_DIR + "tesseract-core-simd-lstm.js", tessEng: OCR_DIR + "tesseract-lang-eng.js", tessVie: OCR_DIR + "tesseract-lang-vie.js" });
   const loading = {};
 
   function load(name) {

@@ -1,4 +1,4 @@
-// Phase 15a + 15c + 15d + 15e demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/text-utilities-demos.js, tables-data-15c-demos.js, api-web-15d-demos.js, qr-image-15e-demos.js).
+// Phase 15a + 15c + 15d + 15e demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/text-utilities-demos.js, tables-data-15c-demos.js, api-web-15d-demos.js, qr-image-15e-demos.js, image-ocr-demos.js).
 (() => {
   const LIST = {
     "case-styles": "Đổi kiểu chữ: camel · snake · CONSTANT · dot (chuột phải ▸ Aa)",
@@ -18,6 +18,8 @@
     "eml-viewer": "Email .eml: HTML + ảnh cid + đính kèm",
     "share-qr": "QR của link chia sẻ (tải PNG / SVG)",
     "image-convert": "Ảnh: nén / đổi định dạng / đổi cỡ (WebP · JPEG · PNG)",
+    "image-ocr": "Ảnh: xem + lấy text (OCR) — Anh / Việt",
+    "image-broken": "Ảnh hỏng: tab ảnh báo không hiển thị được (mẫu lỗi)",
   };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();

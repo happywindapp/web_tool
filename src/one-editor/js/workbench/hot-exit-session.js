@@ -17,6 +17,7 @@ const HotExit = (() => {
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,
     settings: d.kind === "settings" ? SettingsTab.saved(d) : undefined,
+    image: d.kind === "image" ? ImageTab.saved(d) : undefined,
   });
 
   async function flush() {
@@ -50,6 +51,7 @@ const HotExit = (() => {
       if (r.kind === "trash") TrashTab.adopt(d);
       if (r.kind === "results") ResultsTab.adopt(d, r.results);
       if (r.kind === "settings") SettingsTab.adopt(d, r.settings);
+      if (r.kind === "image") ImageTab.adopt(d, r.image);
       const s = r.sealed;
       if (r.kind === "note" && s && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string") Object.assign(d, { sealed: { salt: s.salt, iv: s.iv, ct: s.ct, it: Number.isInteger(s.it) ? s.it : 310000 }, readOnly: true, text: T("🔒 Ghi chú đã khoá — Command Palette → “Ghi chú: mở khoá…” để nhập mật khẩu.") });
     }

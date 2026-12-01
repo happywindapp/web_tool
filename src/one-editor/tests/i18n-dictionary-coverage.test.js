@@ -13,7 +13,8 @@ const walk = dir => fs.readdirSync(path.join(root, dir), { withFileTypes: true }
 
 const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 const UI_JS = f => f.endsWith(".js") && !/\/i18n\//.test(f);
-const KEEP = new Set(["Phan Ngọc Minh Quân"]);
+// Not UI: the author's name; a line drawn into the OCR demo picture to show Vietnamese recognition.
+const KEEP = new Set(["Phan Ngọc Minh Quân", "Ghi chú: Lệnh đã khớp toàn bộ, thanh toán T+2."]);
 
 const ctx = vm.createContext({ localStorage: { getItem: () => "en" } });
 vm.runInContext([read("../data-workbench/js/core/i18n-ui-language-vi-en.js"), read("../data-workbench/js/i18n/en-shared-theme-sessions-filters.js"), ...walk("js/i18n").map(read)].join("\n;\n") + "\n;globalThis.I = I18n;", ctx);

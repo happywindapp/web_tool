@@ -16653,6 +16653,322 @@ Object.assign(PowerDemos, (() => {
     "image-convert": { payload: () => ({ v: 1, views: [[t("image-convert-demo.md", README, "Markdown")], []] }), after: () => imageDemo().catch(e => StatusBar.msg(e.message, "bad")) },
   };
 })());
+// Image tab OCR: Tesseract (tools/vendor/tesseract-ocr-*, eng + vie) in a Blob Worker → text tab; Explorer "Ảnh ▸ Lấy text".
+// English strings for image OCR (lazy bundle): progress, results, errors — keyed by the Vietnamese source.
+I18n.add({
+  "Không đọc được ảnh “{name}” (file hỏng hoặc định dạng không hỗ trợ).": "Could not read the picture “{name}” (broken file or unsupported format).",
+  "Đang nhận dạng chữ — đợi xong hoặc bấm Dừng.": "Recognizing text — wait for it or click Stop.",
+  "OCR {k} / {n}: {name}": "OCR {k} / {n}: {name}",
+  "OCR “{name}”": "OCR “{name}”",
+  "đang nạp bộ nhận dạng chữ (~10 MB, lần đầu)…": "loading the text recognizer (~10 MB, first time)…",
+  "đang đọc…": "reading…",
+  "Ảnh lớn hơn {mb} MB — bỏ qua.": "Picture larger than {mb} MB — skipped.",
+  "Không tìm thấy chữ trong {n} ảnh.": "No text found in {n} pictures.",
+  "Không tìm thấy chữ trong ảnh.": "No text found in the picture.",
+  "(không có chữ)": "(no text)",
+  "OCR {n} ảnh.txt": "OCR {n} images.txt",
+  "✔ Đã lấy text: {n} dòng · độ tin cậy {c}%.": "✔ Got the text: {n} lines · confidence {c}%.",
+  "{n} ảnh không có chữ / lỗi.": "{n} pictures without text / failed.",
+  "Ảnh mờ / chữ nhỏ — kiểm lại kết quả, hoặc chọn đúng ngôn ngữ.": "Blurry picture / small text — check the result, or pick the right language.",
+});
+// OCR plan (no page globals): scale before recognition, word boxes from Tesseract TSV, word selection (reading order / rectangle) → text, quick redact matches, and the Blob Worker handlers driving Tesseract (OEWorkerLibs tesseract / tessEng / tessVie).
+const OcrPlan = (() => {
+  // Small pictures (screenshots at 96 dpi) are read better at 2×; huge ones are scaled down under max pixels. Self-contained: stringified into the worker.
+  function scale(w, h, max = 24e6) {
+    let k = Math.max(w, h) <= 1600 ? 2 : 1;
+    if (w * h * k * k > max) k = Math.sqrt(max / (w * h));
+    return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)), k };
+  }
+
+  // Horizontal bands where the row background (median gray of the row) changes — a title bar, a dark panel: Tesseract's page layout drops such a block,
+  // read band by band it is found. Runs shorter than minH rows (rules, glyph rows) join the band above; > max bands ⇒ one band. Self-contained: stringified into the worker.
+  function bands(px, w, h, tol = 24, minH = 12, max = 12) {
+    const step = Math.max(1, Math.floor(w / 400)), row = [], bg = new Uint8Array(h);
+    for (let y = 0; y < h; y++) {
+      row.length = 0;
+      for (let x = 0; x < w; x += step) { const i = (y * w + x) * 4; row.push((px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000 | 0); }
+      row.sort((p, q) => p - q);
+      bg[y] = row[row.length >> 1];
+    }
+    const runs = [];
+    for (let y = 0; y < h; y++) {
+      const r = runs.at(-1);
+      if (r && Math.abs(bg[y] - r.bg) <= tol) r.y1 = y + 1; else runs.push({ y0: y, y1: y + 1, bg: bg[y] });
+    }
+    const out = [];
+    for (const r of runs) {
+      const p = out.at(-1);
+      if (p && (r.y1 - r.y0 < minH || Math.abs(r.bg - p.bg) <= tol)) p.y1 = r.y1; else out.push({ ...r });
+    }
+    return out.length > max ? [{ y0: 0, y1: h }] : out.map(r => ({ y0: r.y0, y1: r.y1 }));
+  }
+
+  // Trailing spaces off, runs of blank lines → one, no blank lines at the ends.
+  const tidy = text => String(text || "").replace(/\r\n?/g, "\n").replace(/[ \t\f\v]+$/gm, "").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+
+  // Tesseract TSV → words in reading order [{ x, y, w, h, text, conf, line: "block.par.line" }] (level 5), in image px (÷ k). Self-contained: stringified into the worker.
+  function words(tsv, k = 1) {
+    const out = [];
+    for (const row of String(tsv || "").split("\n")) {
+      const c = row.split("\t");
+      if (c[0] !== "5" || c.length < 12 || !c[11].trim()) continue;
+      const [x, y, w, h] = c.slice(6, 10).map(Number);
+      out.push({ x: x / k, y: y / k, w: w / k, h: h / k, text: c[11], conf: Number(c[10]), line: c[2] + "." + c[3] + "." + c[4] });
+    }
+    return out;
+  }
+
+  // Word under point p, else the closest one (distance to its box) → index, -1 when there is none.
+  function nearest(ws, p) {
+    let best = -1, d0 = Infinity;
+    ws.forEach((w, i) => {
+      const dx = Math.max(w.x - p.x, 0, p.x - w.x - w.w), dy = Math.max(w.y - p.y, 0, p.y - w.y - w.h), d = dx * dx + dy * dy * 4;
+      if (d < d0) { d0 = d; best = i; }
+    });
+    return best;
+  }
+  // Drag from a to b → word indexes: reading order between the two nearest words (like selecting text), or with rect the words whose centre is inside.
+  function pick(ws, a, b, rect = false) {
+    if (rect) {
+      const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+      return ws.flatMap((w, i) => { const cx = w.x + w.w / 2, cy = w.y + w.h / 2; return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1 ? [i] : []; });
+    }
+    const i = nearest(ws, a), j = nearest(ws, b);
+    if (i < 0) return [];
+    return Array.from({ length: Math.abs(j - i) + 1 }, (_, k) => Math.min(i, j) + k);
+  }
+  // Share of rect r covered by text, 0…1: the words of each line inside r merged into one box (spaces count), grown by 35% of its height for the line spacing, clipped to r, added up, capped at 1.
+  function textShare(ws, r) {
+    const area = r.w * r.h, lines = new Map();
+    if (!(area > 0)) return 0;
+    for (const w of ws) {
+      if (w.x + w.w <= r.x || w.x >= r.x + r.w || w.y + w.h <= r.y || w.y >= r.y + r.h) continue;
+      const b = lines.get(w.line);
+      if (!b) lines.set(w.line, { x0: w.x, y0: w.y, x1: w.x + w.w, y1: w.y + w.h });
+      else Object.assign(b, { x0: Math.min(b.x0, w.x), y0: Math.min(b.y0, w.y), x1: Math.max(b.x1, w.x + w.w), y1: Math.max(b.y1, w.y + w.h) });
+    }
+    let s = 0;
+    for (const b of lines.values()) {
+      const p = (b.y1 - b.y0) * 0.35, x0 = Math.max(r.x, b.x0 - p), x1 = Math.min(r.x + r.w, b.x1 + p), y0 = Math.max(r.y, b.y0 - p), y1 = Math.min(r.y + r.h, b.y1 + p);
+      if (x1 > x0 && y1 > y0) s += (x1 - x0) * (y1 - y0);
+    }
+    return Math.min(1, s / area);
+  }
+  // Selected words → text: a space inside a line, a new line between lines; show(word) may replace a word (█ for a redacted one).
+  const join = (ws, idx, show = w => w.text) => [...idx].sort((p, q) => p - q).map((i, k, a) => (k && ws[a[k - 1]].line !== ws[i].line ? "\n" : k ? " " : "") + show(ws[i])).join("");
+
+  // Quick redact: emails / phone numbers found on each OCR line (a phone often spans words) → [{ kind, text, boxes }], boxes cut to the matched characters of each word.
+  const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+  const PHONE = /(?<![\p{L}\p{N}-])\+?\(?\d[\d ().-]{7,}\d(?![\p{L}\p{N}])/gu;
+  // 9–15 digits, starting with + / ( / 0 (VN, international), or the 3-3-4 North American grouping — dates (2026-12-01 10…), ids and amounts stay.
+  const phoneLike = s => { const n = s.replace(/\D/g, "").length; return n >= 9 && n <= 15 && (/^[+(0]/.test(s) || /^\d{3}[-. ]\d{3}[-. ]\d{4}$/.test(s)); };
+  function sensitive(ws, kinds = { email: true, phone: true }) {
+    const out = [], lines = new Map();
+    ws.forEach((w, i) => { if (!lines.has(w.line)) lines.set(w.line, []); lines.get(w.line).push(i); });
+    for (const idx of lines.values()) {
+      let text = "";
+      const at = idx.map((i, k) => { if (k) text += " "; const s = text.length; text += ws[i].text; return s; });
+      const hit = (kind, re, ok) => {
+        for (const m of text.matchAll(re)) {
+          if (ok && !ok(m[0])) continue;
+          const a = m.index, b = a + m[0].length, boxes = [];
+          idx.forEach((i, k) => {
+            const w = ws[i], n = w.text.length, f0 = Math.max(0, a - at[k]) / n, f1 = Math.min(n, b - at[k]) / n;
+            if (f1 > f0) boxes.push({ x: w.x + w.w * f0, y: w.y, w: w.w * (f1 - f0), h: w.h });
+          });
+          out.push({ kind, text: m[0], boxes });
+        }
+      };
+      if (kinds.email) hit("email", EMAIL);
+      if (kinds.phone) hit("phone", PHONE, phoneLike);
+    }
+    return out;
+  }
+  // Share of word w covered by the boxes (overlaps added up, capped at 1).
+  const covered = (w, boxes) => Math.min(1, boxes.reduce((s, r) => s + Math.max(0, Math.min(w.x + w.w, r.x + r.w) - Math.max(w.x, r.x)) * Math.max(0, Math.min(w.y + w.h, r.y + r.h) - Math.max(w.y, r.y)), 0) / (w.w * w.h || 1));
+
+  const nameOf = name => String(name || "image").replace(/\.[^./\\]+$/, "") + " (OCR).txt";
+
+  // Worker side (stringified; `scale`, `bands` and `words` are put next to it). The module + models load on the first call and stay for the worker's life.
+  function handlers() {
+    let M = null, api = null, now = "", job = null;
+    const loaded = new Set();
+    const gunzip = async u => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    async function engine(langs) {
+      M = M || await self.tesseract.create({ TesseractProgress: p => { if (job) job(Math.max(0, Math.min(100, Math.round((p - 30) / 0.7)))); } });
+      for (const l of langs.split("+")) {
+        if (loaded.has(l)) continue;
+        const lib = self["tess" + l[0].toUpperCase() + l.slice(1)];
+        if (!lib) throw new Error("no model: " + l);
+        M.FS.writeFile("/" + l + ".traineddata", await gunzip(lib.gz()));
+        loaded.add(l);
+      }
+      if (now !== langs) {
+        if (api) { api.End(); api = null; now = ""; }
+        const a = new M.TessBaseAPI();
+        if (a.Init(null, langs, 1) !== 0) { a.End(); throw new Error("init " + langs); }
+        api = a;
+        now = langs;
+      }
+      return api;
+    }
+    // png: bytes Leptonica can read → { text, conf, tsv }.
+    async function read(png, langs, progress) {
+      const a = await engine(langs);
+      job = progress || null;
+      try {
+        M.FS.writeFile("/input", png);
+        if (a.SetImageFile(1, 0) === 1) throw new Error("image");
+        a.Recognize(null);
+        return { text: a.GetUTF8Text(), conf: a.MeanTextConf(), tsv: a.GetTSVText(0) };
+      } finally {
+        job = null;
+        a.Clear();
+        try { M.FS.unlink("/input"); } catch (e) { /* not written */ }
+      }
+    }
+    return {
+      // image: Blob of any format the browser decodes; drawn on white (transparent text stays readable), scaled, sent as PNG → text + word boxes in image px.
+      async ocr({ image, langs }, progress) {
+        if (typeof OffscreenCanvas === "undefined") throw new Error("OffscreenCanvas");
+        const bmp = await createImageBitmap(image, { imageOrientation: "from-image" }), s = scale(bmp.width, bmp.height), w = bmp.width, h = bmp.height;
+        const c = new OffscreenCanvas(s.w, s.h), g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, s.w, s.h);
+        g.imageSmoothingQuality = "high";
+        g.drawImage(bmp, 0, 0, s.w, s.h);
+        bmp.close();
+        // Band by band (each its own PNG); word boxes and line keys shifted back to the whole picture.
+        const parts = bands(g.getImageData(0, 0, s.w, s.h).data, s.w, s.h), texts = [], ws = [];
+        let conf = 0;
+        for (const [k, b] of parts.entries()) {
+          const bc = new OffscreenCanvas(s.w, b.y1 - b.y0);
+          bc.getContext("2d").drawImage(c, 0, b.y0, s.w, b.y1 - b.y0, 0, 0, s.w, b.y1 - b.y0);
+          const r = await read(new Uint8Array(await (await bc.convertToBlob({ type: "image/png" })).arrayBuffer()), langs, progress && (p => progress(Math.round((k * 100 + p) / parts.length))));
+          const bw = words(r.tsv, s.k).map(x => Object.assign(x, { y: x.y + b.y0 / s.k, line: k + "." + x.line }));
+          if (bw.length) { texts.push(r.text); ws.push(...bw); conf += r.conf * bw.length; }
+        }
+        return { text: texts.join("\n"), conf: ws.length ? conf / ws.length : 0, words: ws, w, h };
+      },
+      read: ({ png, langs }, progress) => read(png, langs, progress),
+    };
+  }
+
+  return { scale, bands, words, pick, textShare, join, sensitive, covered, tidy, nameOf, handlers };
+})();
+// Image → text (OCR) with Tesseract vendored in tools/vendor/tesseract-ocr-* (Blob Worker, offline, eng / vie): progress in the status bar; scan (text + word boxes) for the image tab, show = a text tab; Explorer "Ảnh ▸ Lấy text" reads many pictures into one tab.
+const ImageOcr = (() => {
+  const MAX = 64 << 20, LOW = 60, IDLE = 120000;
+  const worker = BlobWorker.create({ libs: ["tesseract", "tessEng", "tessVie"], code: () => "const scale = " + OcrPlan.scale + ";\nconst bands = " + OcrPlan.bands + ";\nconst words = " + OcrPlan.words + ";\nconst HANDLERS = (" + OcrPlan.handlers + ")();" });
+  let running = false, idle = 0;
+  const stop = () => worker.stop();
+  const say = text => StatusBar.msg(text, "", stop, T("Bấm để dừng"));
+
+  function why(e, name) {
+    if (e.stopped) return e;
+    const m = e.message === "OffscreenCanvas" ? T("Trình duyệt không có OffscreenCanvas trong Worker.") : /image|decode|source image/i.test(e.message) ? T("Không đọc được ảnh “{name}” (file hỏng hoặc định dạng không hỗ trợ).", { name }) : e.message;
+    return new Error(m);
+  }
+
+  // items: [{ name, blob }] read one by one → one temp tab in view gi (a section per picture when there are several).
+  async function toTab(items, langs, gi = Views.focused) {
+    if (running) { StatusBar.msg(T("Đang nhận dạng chữ — đợi xong hoặc bấm Dừng."), "warn"); return null; }
+    running = true;
+    clearTimeout(idle);
+    const out = [], first = !worker.alive;
+    try {
+      for (const [k, it] of items.entries()) {
+        const head = items.length > 1 ? T("OCR {k} / {n}: {name}", { k: k + 1, n: items.length, name: it.name }) : T("OCR “{name}”", { name: it.name });
+        say(head + " — " + (first && !k ? T("đang nạp bộ nhận dạng chữ (~10 MB, lần đầu)…") : T("đang đọc…")));
+        try {
+          if (it.blob.size > MAX) throw new Error(T("Ảnh lớn hơn {mb} MB — bỏ qua.", { mb: MAX >> 20 }));
+          const r = await worker.call("ocr", { image: it.blob, langs: ImageKit.lang(langs) }, { timeout: 180000, progress: p => say(head + " — " + p + "%") });
+          out.push({ name: it.name, text: OcrPlan.tidy(r.text), conf: r.conf });
+        } catch (e) {
+          const err = why(e, it.name);
+          if (err.stopped) throw err;
+          out.push({ name: it.name, error: err.message });
+        }
+      }
+    } finally {
+      running = false;
+      // The engine holds tens of MB of WASM memory: let it go when unused.
+      idle = setTimeout(stop, IDLE);
+    }
+    return show(out, gi);
+  }
+
+  function show(out, gi) {
+    const good = out.filter(r => !r.error && r.text);
+    if (out.length === 1 && out[0].error) throw new Error(out[0].error);
+    if (!good.length) { StatusBar.msg(out.length > 1 ? T("Không tìm thấy chữ trong {n} ảnh.", { n: out.length }) : T("Không tìm thấy chữ trong ảnh."), "warn"); return null; }
+    const text = out.length === 1 ? good[0].text + "\n" : out.map(r => "===== " + r.name + " =====\n" + (r.error ? "⚠ " + r.error : r.text || T("(không có chữ)")) + "\n").join("\n");
+    const doc = Docs.create({ kind: "temp", name: out.length === 1 ? OcrPlan.nameOf(out[0].name) : T("OCR {n} ảnh.txt", { n: out.length }), text });
+    Views.open(doc, gi);
+    PhoneLayout.show(gi + 1);
+    const conf = Math.round(good.reduce((s, r) => s + r.conf, 0) / good.length), lines = text.split("\n").filter(Boolean).length, bad = out.length - good.length;
+    const msg = T("✔ Đã lấy text: {n} dòng · độ tin cậy {c}%.", { n: I18n.num(lines), c: conf }) + (bad ? " " + T("{n} ảnh không có chữ / lỗi.", { n: bad }) : "") + (conf < LOW ? " " + T("Ảnh mờ / chữ nhỏ — kiểm lại kết quả, hoặc chọn đúng ngôn ngữ.") : "");
+    StatusBar.msg(msg, conf < LOW || bad ? "warn" : "good");
+    return doc;
+  }
+
+  // Image tab "Quét text": the whole picture → { text, conf, words: [{ x, y, w, h, text, line }] } in image px; null when another OCR runs.
+  async function scan(blob, name, langs) {
+    if (running) { StatusBar.msg(T("Đang nhận dạng chữ — đợi xong hoặc bấm Dừng."), "warn"); return null; }
+    running = true;
+    clearTimeout(idle);
+    const head = T("OCR “{name}”", { name }), first = !worker.alive;
+    say(head + " — " + (first ? T("đang nạp bộ nhận dạng chữ (~10 MB, lần đầu)…") : T("đang đọc…")));
+    try {
+      if (blob.size > MAX) throw new Error(T("Ảnh lớn hơn {mb} MB — bỏ qua.", { mb: MAX >> 20 }));
+      const r = await worker.call("ocr", { image: blob, langs: ImageKit.lang(langs) }, { timeout: 180000, progress: p => say(head + " — " + p + "%") });
+      return { text: OcrPlan.tidy(r.text), conf: r.conf, words: r.words };
+    } catch (e) { throw why(e, name); }
+    finally { running = false; idle = setTimeout(stop, IDLE); }
+  }
+
+  // Explorer "Ảnh ▸ Lấy text (OCR)": nodes in tree order, language from the image tab's last pick.
+  async function fromNodes(nodes) {
+    try {
+      const items = [];
+      for (const n of nodes) { const { file } = await n.read(); items.push({ name: n.name, blob: file }); }
+      await toTab(items, Prefs.get("ocrLang", ""), Views.count > 1 ? Views.other(Views.focused) : Views.focused);
+    } catch (e) { StatusBar.msg(e.message, e.stopped ? "warn" : "bad"); }
+  }
+
+  return { toTab, scan, show, stop, fromNodes, worker };
+})();
+// Image tab demos (labels in core/demo-samples-text-utils-15a.js): a fake order screenshot drawn on a canvas → image tab → OCR into View 2; a broken JPEG for the error state. All data fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const README = "# Image tab + text scan demo (fake)\n\n- View 1 shows `order-confirmation.png` (drawn on a canvas when the demo ran) in an image tab: ⤢ fit · 1:1 · − / + (Ctrl+wheel), middle button / Alt+drag to pan.\n- 🔤 Scan text reads it offline (Tesseract, English + Vietnamese), like Snipping Tool's Text actions: the picture dims and each word is outlined.\n- Drag across words to select them (Shift+drag: a box, e.g. one column): they light up and are copied to the clipboard; Ctrl+C copies again. 📋 Copy all · ⇢ Text tab · Esc.\n- Drag a box (Shift+drag while scanning): mostly text ⇒ its text is selected; mostly picture (try the bar chart) ⇒ that part is cut into View 2 and copied to the clipboard.\n- ⬛ Quick redact blacks out the email and the phone number (▾ picks which); ⧉ copies and ⬇ saves the redacted picture, Ctrl+Z undoes.\n- Also: paste a screenshot (Win+Shift+S, then Ctrl+V), drop a picture, or right-click pictures in the Explorer ▸ Image ▸ Get text (OCR).\n";
+  const BROKEN = "# Broken picture demo (fake)\n\n`broken-photo.jpg` in View 1 starts like a JPEG but has no image data: the image tab says it cannot show it, and Get text stays off.\n";
+  const LINES =["Account: 068C-123456    Side: BUY    Symbol: ACME", "Quantity: 1,200    Price: 45.50    Value: 54,600.00", "Status: FILLED at 10:42:15 (exchange ref X7Q-0091)", "Contact: desk-b@demo-broker.example · +84 28 3823 3299", "Ghi chú: Lệnh đã khớp toàn bộ, thanh toán T+2."];
+
+  function screenshot() {
+    const c = Object.assign(document.createElement("canvas"), { width: 860, height: 292 }), g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 860, 292);
+    g.fillStyle = "#164e63"; g.fillRect(0, 0, 860, 52);
+    g.fillStyle = "#fff"; g.font = "bold 22px Segoe UI, Arial, sans-serif"; g.fillText("ORDER CONFIRMATION #ORD-20261201-0042", 20, 34);
+    g.fillStyle = "#0f172a"; g.font = "19px Segoe UI, Arial, sans-serif";
+    LINES.forEach((s, i) => g.fillText(s, 20, 94 + i * 42));
+    // A small bar chart with no text: a box around it is cut out as a picture.
+    [70, 120, 95, 150, 130].forEach((v, i) => { g.fillStyle = i % 2 ? "#0e7490" : "#f59e0b"; g.fillRect(680 + i * 30, 240 - v, 22, v); });
+    g.fillStyle = "#94a3b8"; g.fillRect(674, 240, 150, 2);
+    return new Promise((ok, no) => c.toBlob(b => (b ? ok(new File([b], "order-confirmation.png", { type: "image/png" })) : no(new Error("canvas"))), "image/png"));
+  }
+  async function ocrDemo() {
+    await ImageTab.open(await screenshot(), { gi: 0 });
+    await ImageTab.scan();
+  }
+  // JPEG magic, then nothing a decoder can use.
+  const broken = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, ...Array(240).fill(7)])], "broken-photo.jpg", { type: "image/jpeg" });
+
+  return {
+    "image-ocr": { payload: () => ({ v: 1, views: [[t("image-ocr-demo.md", README, "Markdown")], []] }), after: () => ocrDemo().catch(e => StatusBar.msg(e.message, "bad")) },
+    "image-broken": { payload: () => ({ v: 1, views: [[], [t("broken-image-demo.md", BROKEN, "Markdown")]] }), after: () => ImageTab.open(broken(), { gi: 0 }) },
+  };
+})());
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
 // tar (ustar + PAX for long / non-ASCII names) write / read and gzip through the browser's own streams (no library); links and special entries are listed as skip.
 const Tar = (() => {

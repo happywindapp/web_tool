@@ -1,4 +1,4 @@
-// Opening local files as tabs: reuse a tab already showing the same handle, > 50 MB → chunked read-only viewer, ask before showing a binary file (read-only).
+// Opening local files as tabs: reuse a tab already showing the same handle, pictures → image tab, > 50 MB → chunked read-only viewer, ask before showing a binary file (read-only).
 const FileOpen = (() => {
   const MAX_BYTES = 50 * 1024 * 1024;
   // Data files with a viewer (extras): by extension, checked against the magic bytes when the head is given; "old" = .xls / .ods (not supported).
@@ -31,6 +31,7 @@ const FileOpen = (() => {
     if (dup) { if (show) Views.open(dup, Views.where(dup.id) >= 0 ? Views.where(dup.id) : gi); else Views.add(dup, gi); return dup; }
     // Binary (NUL in the first 8 KB): read-only hex of the first 1 MB, so the 50 MB text limit does not apply.
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), bin = binKind(file.name, head);
+    if (ImageKit.mimeOf(file.name, head)) return ImageTab.open(file, { handle, gi, show });
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
     if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {

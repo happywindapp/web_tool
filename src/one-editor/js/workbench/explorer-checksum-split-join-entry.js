@@ -1,4 +1,4 @@
-// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv).
+// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv, ImageOcr).
 const FileOps = (() => {
   const E = (label, key, run) => TabMenu.entry(label, key, run);
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -32,9 +32,10 @@ const FileOps = (() => {
       if (PART1.test(nodes[0].name)) out.push(E(T("Gộp các phần (.001, .002…)…"), "", () => join(nodes)));
     }
     if (disk && nodes.length > 1 && nodes.every(n => n.parent === nodes[0].parent)) out.push(E(T("Gộp {n} file…", { n: nodes.length }), "", () => join(nodes)));
-    if (nodes.every(n => !n.dir && IMG.test(n.name))) {
-      const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode));
-      out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))]));
+    if (nodes.every(n => !n.dir && ImageKit.isName(n.name))) {
+      const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode)), conv = nodes.every(n => IMG.test(n.name));
+      out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Lấy text (OCR)"), "", () => PowerTools.use(() => ImageOcr.fromNodes(nodes))),
+        ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))] : [])]));
     }
     return out;
   }

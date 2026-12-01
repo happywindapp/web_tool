@@ -58,6 +58,7 @@ function registerOneEditorCommands() {
   C("sideGit", "Git: file đã đổi so với HEAD (panel ⎇, chỉ đọc)", "Ctrl+Shift+g", () => SidePanels.show("git"));
   C("clipPaste", "Dán từ lịch sử clipboard…", null, () => ClipHistory.pick(), hasDoc);
   C("trashOpen", "Explorer: mở Thùng rác (file đã xoá, khôi phục được)", null, () => TrashTab.open());
+  C("imageOcr", "Ảnh: lấy text (OCR) từ tab ảnh đang xem", null, () => ImageTab.ocr(), () => !!ImageTab.active());
   C("explorerUndo", "Explorer: hoàn tác thao tác file (Ctrl+Z khi đang ở Explorer / tab folder)", null, () => ExplorerUndo.undo());
   C("folderPreview", "Tab folder: bật / tắt khung xem trước (Alt+P trong tab folder)", null, () => FolderView.togglePreview());
   C("folderChecks", "Tab folder: bật / tắt ô chọn mục", null, () => FolderView.toggleChecks());
