@@ -100,11 +100,21 @@ const Explorer = (() => {
     return tagRow(r, { kind: "note", id: d.id });
   }
 
+  async function renamePinned(p) {
+    if (p.kind === "dir") { await ExplorerDisk.renameHandle(p.handle, p.name); return; }
+    let d = null;
+    for (const x of Docs.list()) if (x.handle && await x.handle.isSameEntry(p.handle).catch(() => false)) { d = x; break; }
+    if (!d) { await Pinned.open(p); for (const x of Docs.list()) if (x.handle && await x.handle.isSameEntry(p.handle).catch(() => false)) { d = x; break; } }
+    if (d) TabStrip.rename(d); else StatusBar.msg(T("Không mở được file để đổi tên."), "bad");
+  }
+
   // A pinned or grouped item (folder / file / note / cloud link) with its ✕ button.
   function itemRow(p, open, unTitle, un) {
     const icon = p.kind === "dir" ? "📁" : p.kind === "cloud" ? "☁" : p.kind === "note" ? "📝" : fileIcon(p.name);
     const title = T(p.kind === "dir" || p.kind === "cloud" ? "Mở folder này trong Explorer" : p.kind === "note" ? "Mở ghi chú" : "Mở file");
-    return tagRow(row(icon + " " + Pinned.nameOf(p), title, open, [btn("ex-act", "✕", unTitle, un)]), p);
+    const r = row(icon + " " + Pinned.nameOf(p), title, open, [btn("ex-act", "✕", unTitle, un)]);
+    if (p.kind === "file" || p.kind === "dir") r.menuExtra = [[T("Đổi tên…"), () => renamePinned(p)]];
+    return tagRow(r, p);
   }
 
   const addTabBtn = run => btn("ex-act", "+", T("Thêm tab đang chọn vào đây"), run);
@@ -153,7 +163,11 @@ const Explorer = (() => {
     const sections = [
       pinnedSection(hit, q),
       ...Groups.list().map(g => groupSection(g, hit, q)),
-      section("open", T("Đang mở"), open.length ? open.map(([gi, d]) => tagRow(row(TabStrip.ICON[d.kind] + " " + d.name + (d.dirty ? " ●" : "") + (d.diskChanged ? " ⚠" : ""), T("View {n}", { n: gi + 1 }), () => { Views.activate(gi, d.id); PhoneLayout.show(gi + 1); }, [tabPin(d)]), Groups.ofDoc(d)))
+      section("open", T("Đang mở"), open.length ? open.map(([gi, d]) => {
+        const r = row(TabStrip.ICON[d.kind] + " " + d.name + (d.dirty ? " ●" : "") + (d.diskChanged ? " ⚠" : ""), T("View {n}", { n: gi + 1 }), () => { Views.activate(gi, d.id); PhoneLayout.show(gi + 1); }, [tabPin(d)]);
+        if (d.kind === "file" && d.handle) r.menuExtra = [[T("Đổi tên…"), () => TabStrip.rename(d)]];
+        return tagRow(r, Groups.ofDoc(d));
+      })
         : [el("p", "ex-empty", T("Chưa mở tab nào."))], Docs.list().some(d => d.kind === "file" && d.handle) ? [refreshBtn()] : []),
       section("notes", T("Ghi chú"), notes.length ? notes.map(noteRow) : [el("p", "ex-empty", NotesDb.ok ? T("Chưa có ghi chú — bấm + để tạo.") : T("Trình duyệt chặn IndexedDB — ghi chú không được lưu."))],
         [btn("ex-act", "+", T("Ghi chú mới (Alt+N)"), () => Actions.newNote(Views.focused))]),

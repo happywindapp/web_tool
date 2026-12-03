@@ -74,13 +74,53 @@ const LocalFs = (() => {
     await node.parent.handle.removeEntry(node.name, { recursive: node.dir });
   }
 
-  // FileSystemHandle.move() is newer than the rest of the API ⇒ feature-checked.
+  async function copyEntry(source, parent, name) {
+    if (source.kind === "file") {
+      const target = await parent.getFileHandle(name, { create: true });
+      await (await source.getFile()).stream().pipeTo(await target.createWritable());
+      return target;
+    }
+    const target = await parent.getDirectoryHandle(name, { create: true });
+    for await (const child of source.values()) await copyEntry(child, target, child.name);
+    return target;
+  }
+
+  // FileSystemHandle.move() is not available for ordinary local files in every Chromium version.
   async function rename(node, name) {
-    if (typeof node.handle.move !== "function") throw new Error(T("Trình duyệt này chưa hỗ trợ đổi tên trên đĩa."));
     await writable(node.parent.handle);
     const there = await exists(node.parent.handle, name);
     if (there && there !== node.name) throw new Error(T("“{name}” đã có trong folder.", { name }));
-    await node.handle.move(name);
+    if (typeof node.handle.move === "function") {
+      try { await node.handle.move(name); return; }
+      catch (e) { /* fall back to copy/delete when Chromium rejects directory move */ }
+    }
+    if (node.dir) {
+      const target = await copyEntry(node.handle, node.parent.handle, name);
+      await node.parent.handle.removeEntry(node.name, { recursive: true });
+      node.handle = target;
+      node.name = target.name;
+      node.path = node.parent.path + "/" + node.name;
+      return;
+    }
+    const source = await node.handle.getFile(), target = await node.parent.handle.getFileHandle(name, { create: true });
+    if (await target.isSameEntry(node.handle).catch(() => false)) throw new Error(T("Tên mới chỉ khác chữ hoa / thường — browser chưa hỗ trợ trường hợp này."));
+    const out = await target.createWritable();
+    try { await out.write(source); await out.close(); }
+    catch (e) { if (out.abort) await out.abort().catch(() => {}); throw e; }
+    await node.parent.handle.removeEntry(node.name);
+    node.handle = target;
+    node.name = target.name;
+    node.path = node.parent.path + "/" + node.name;
+  }
+
+  // A file picker returns no parent handle, so use Save As + remove for a standalone file.
+  async function renameDetached(handle, name) {
+    if (!canSave || typeof handle.remove !== "function") throw new Error(T("Browser này chưa hỗ trợ đổi tên file mở riêng — hãy mở folder trong Explorer trước."));
+    const target = await showSaveFilePicker({ suggestedName: name });
+    if (await target.isSameEntry(handle).catch(() => false)) throw new Error(T("Tên mới chỉ khác chữ hoa / thường — browser chưa hỗ trợ trường hợp này."));
+    await writeHandle(target, await handle.getFile());
+    await handle.remove();
+    return target;
   }
 
   async function readAllEntries(reader) {
@@ -140,5 +180,5 @@ const LocalFs = (() => {
     catch (e) { if (aborted(e)) return null; throw e; }
   }
 
-  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, readable, writable, exists, create, remove, rename, canPick, canDir, canSave, MAX_ENTRIES };
+  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, readable, writable, exists, create, remove, rename, renameDetached, canPick, canDir, canSave, MAX_ENTRIES };
 })();

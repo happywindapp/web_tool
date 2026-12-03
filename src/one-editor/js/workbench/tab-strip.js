@@ -92,8 +92,12 @@ const TabStrip = (() => {
   }
   const syncs = new Map();
 
-  const save = (doc, raw) => { const name = ShareState.cleanName(raw ?? ""); if (name && name !== doc.name && Docs.get(doc.id)) Docs.rename(doc, name); };
-  const label = doc => doc.kind === "file" ? T("Tên tab (không đổi tên file trên đĩa):") : T("Tên mới:");
+  const save = async (doc, raw) => {
+    const name = ShareState.cleanName(raw ?? "");
+    if (!name || name === doc.name || !Docs.get(doc.id)) return true;
+    return doc.kind === "file" ? ExplorerDisk.renameDoc(doc, name) : (Docs.rename(doc, name), true);
+  };
+  const label = doc => doc.kind === "file" ? T("Tên file trên đĩa:") : T("Tên mới:");
 
   // In place when the tab is on screen (Enter / leaving the box saves, Esc cancels); a note that is not open falls back to a prompt.
   function rename(doc) {
@@ -104,11 +108,11 @@ const TabStrip = (() => {
     Object.assign(input, { className: "tab-rename", value: doc.name, size: Math.min(Math.max(doc.name.length + 2, 8), 40), spellcheck: false });
     input.setAttribute("aria-label", label(doc));
     let done = false;
-    const finish = (keep, refocus) => {
+    const finish = async (keep, refocus) => {
       if (done) return;
       done = true;
       editing = null;
-      if (keep) save(doc, input.value);
+      if (keep) { input.disabled = true; await save(doc, input.value); }
       Views.groups.forEach(render);
       if (refocus && Views.activeDoc()) Views.activeView().focus();
     };

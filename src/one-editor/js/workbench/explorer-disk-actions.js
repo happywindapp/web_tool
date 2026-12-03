@@ -9,6 +9,27 @@ const ExplorerDisk = (() => {
     for (const d of Docs.list()) if (d.handle && await d.handle.isSameEntry(handle).catch(() => false)) out.push(d);
     return out;
   }
+  async function docsUnder(node) {
+    const out = [];
+    for (const d of Docs.list()) if (d.handle) {
+      const rel = await node.handle.resolve(d.handle).catch(() => null);
+      if (rel) out.push({ d, rel });
+    }
+    return out;
+  }
+  async function walkHandle(handle, rel) {
+    for (let i = 0; i < rel.length; i++) handle = i === rel.length - 1 ? await handle.getFileHandle(rel[i]) : await handle.getDirectoryHandle(rel[i]);
+    return handle;
+  }
+  async function findNode(handle) {
+    const find = async n => {
+      if (!n) return null;
+      if (n.handle && await n.handle.isSameEntry(handle).catch(() => false)) return n;
+      for (const c of n.children || []) { const hit = await find(c); if (hit) return hit; }
+      return null;
+    };
+    return find(Explorer.root());
+  }
 
   // The tree folder of a directory handle (folders already read) is read again.
   async function reloadHandle(h) {
@@ -46,13 +67,14 @@ const ExplorerDisk = (() => {
   // → true when renamed; open tabs and pins follow the file.
   async function renameTo(node, name) {
     try {
-      const docs = node.dir ? [] : await openDocsOf(node.handle), pin = await Pinned.find(node.handle), grouped = await Groups.find(node.handle), from = Tags.pathOf(node);
+      const docs = node.dir ? await docsUnder(node) : await openDocsOf(node.handle), pin = await Pinned.find(node.handle), grouped = await Groups.find(node.handle), from = Tags.pathOf(node);
       await LocalFs.rename(node, name);
       Tags.moved(from, node.parent.path + "/" + name);
       if (pin) Pinned.renamed(pin, node.handle);
       Groups.renamed(grouped, node.handle);
       // move() renamed node.handle only: the tab's own handle still points at the old name.
-      docs.forEach(d => { d.handle = node.handle; Docs.rename(d, name); DiskSync.mark(d); });
+      if (node.dir) for (const { d, rel } of docs) { d.handle = await walkHandle(node.handle, rel); DiskSync.mark(d); }
+      else docs.forEach(d => { d.handle = node.handle; Docs.rename(d, name); DiskSync.mark(d); });
       refreshParent(node.parent);
       StatusBar.msg(T("Đã đổi tên thành “{name}”.", { name }), "good");
       return true;
@@ -62,6 +84,44 @@ const ExplorerDisk = (() => {
     const name = askName(T("Tên mới trên đĩa:"), node.name), old = node.name, h = node.handle, parent = node.parent;
     if (!name || name === old || !await renameTo(node, name)) return;
     ExplorerUndo.push(T("Đổi tên “{old}” thành “{name}”", { old, name }), async () => { if (!await renameTo(ExplorerUndo.like(h, parent.handle, parent.path), old)) throw ExplorerUndo.shown(); });
+  }
+
+  async function renameHandle(handle) {
+    const node = await findNode(handle);
+    if (!node?.parent) { StatusBar.msg(T("Không thể đổi tên folder gốc — hãy mở folder chứa nó trong Explorer."), "warn"); return false; }
+    return rename(node);
+  }
+
+  // A tab opened outside Explorer has no parent node, but its handle can still rename itself in place.
+  async function renameDoc(doc, name) {
+    const r = Docs.root(doc), old = r.name, h = r.handle;
+    if (r.kind !== "file" || !h || !name || name === old) return false;
+    const node = await findNode(h);
+    if (!node?.parent) {
+      try {
+        if (typeof h.move === "function") {
+          try {
+            await h.move(name);
+            const docs = await openDocsOf(h), pin = await Pinned.find(h), grouped = await Groups.find(h);
+            docs.forEach(d => { d.handle = h; Docs.rename(d, name); DiskSync.mark(d); });
+            if (pin) Pinned.renamed(pin, h);
+            Groups.renamed(grouped, h);
+            StatusBar.msg(T("Đã đổi tên file thành “{name}”.", { name }), "good");
+            return true;
+          } catch (e) { /* Chrome/OneDrive may expose move() but reject it for ordinary files. */ }
+        }
+        const next = await LocalFs.renameDetached(h, name), docs = await openDocsOf(h), pin = await Pinned.find(h), grouped = await Groups.find(h);
+        docs.forEach(d => { d.handle = next; Docs.rename(d, name); DiskSync.mark(d); });
+        if (pin) Pinned.renamed(pin, next);
+        Groups.renamed(grouped, next);
+        StatusBar.msg(T("Đã đổi tên file thành “{name}”.", { name }), "good");
+        return true;
+      } catch (e) { if (e.name !== "AbortError") fail(e); return false; }
+    }
+    const parent = node.parent, before = node.handle;
+    if (!await renameTo(node, name)) return false;
+    ExplorerUndo.push(T("Đổi tên “{old}” thành “{name}”", { old, name }), async () => { if (!await renameTo(ExplorerUndo.like(before, parent.handle, parent.path), old)) throw ExplorerUndo.shown(); });
+    return true;
   }
 
   // target: node or nodes (any folders). Default: copied into the recycle bin first (it does not fit / fails ⇒ ask to delete for good); permanent ⇒ ask, then delete. → true when deleted.
@@ -133,5 +193,5 @@ const ExplorerDisk = (() => {
     return [span];
   }
 
-  return { buttons, newEntry, rename, renameTo, remove, openDocsOf, reload, reloadHandle };
+  return { buttons, newEntry, rename, renameDoc, renameHandle, renameTo, remove, openDocsOf, reload, reloadHandle };
 })();

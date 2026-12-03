@@ -2459,7 +2459,7 @@ I18n.add({
   "Không nạp được gói tô màu ngôn ngữ ({file}).": "Could not load the syntax highlighting bundle ({file}).",
   "Chưa đặt tên": "Untitled", "Ghi chú {n}": "Note {n}", "Đóng (Alt+W)": "Close (Alt+W)",
   "“{name}” chưa lưu. Đóng và bỏ thay đổi?": "“{name}” is not saved. Close and discard the changes?",
-  "Tên tab (không đổi tên file trên đĩa):": "Tab name (the file on disk keeps its name):", "Tên mới:": "New name:",
+  "Tên file trên đĩa:": "File name on disk:", "Tên mới:": "New name:",
   "Ghi chú — tự lưu trong trình duyệt": "Note — saved in this browser as you type", "File trên máy": "File on this computer",
   "Tab tạm (mẫu / link) — sửa thì được giữ lại thành ghi chú": "Temporary tab (sample / link) — kept as a note once edited",
   "Kết quả liên kết — chạy lại sẽ cập nhật tab này": "Linked result — running again updates this tab",
@@ -2474,7 +2474,7 @@ I18n.add({
   "Đang đọc…": "Reading…", "Không đọc được folder: {msg}": "Could not read the folder: {msg}",
   "Xoá ghi chú “{name}”? Không khôi phục được.": "Delete note “{name}”? This cannot be undone.",
   // Files, drop, saving
-  "Không mở được “{name}”: {msg}": "Could not open “{name}”: {msg}", "Không mở được file: {msg}": "Could not open the file: {msg}",
+  "Không mở được “{name}”: {msg}": "Could not open “{name}”: {msg}", "Không mở được file: {msg}": "Could not open the file: {msg}", "Không mở được file để đổi tên.": "Could not open the file to rename it.", "Không thể đổi tên folder gốc — hãy mở folder chứa nó trong Explorer.": "Cannot rename the Explorer root folder — open its containing folder in the Explorer.",
   "Đã mở folder trong Explorer.": "Folder opened in Explorer.", "Đã mở folder “{name}”.": "Opened folder “{name}”.", "Không mở được folder: {msg}": "Could not open the folder: {msg}",
   "Kéo-thả lỗi: {msg}": "Drop failed: {msg}",
   "“{name}” lớn hơn 50 MB — bản này chưa mở được.": "“{name}” is larger than 50 MB — this version cannot open it yet.",
@@ -2505,7 +2505,7 @@ I18n.add({
   "Phóng to chữ": "Bigger text", "Thu nhỏ chữ": "Smaller text", "Cỡ chữ mặc định": "Default text size", "Chế độ Zen (ẩn mọi thanh)": "Zen mode (hide all bars)",
   "▶ Chạy phép đang chọn, kết quả ra view kia": "▶ Run the selected operation, result in the other view", "Chia sẻ link các tab đang mở": "Share a link to the open tabs",
   "Không còn tab vừa đóng.": "No recently closed tab.", "Thao tác trên đĩa lỗi: {msg}": "Disk operation failed: {msg}",
-  "Tên folder mới:": "New folder name:", "Tên file mới:": "New file name:", "Tên mới trên đĩa:": "New name on disk:", "Đã đổi tên thành “{name}”.": "Renamed to “{name}”.",
+  "Tên folder mới:": "New folder name:", "Tên file mới:": "New file name:", "Tên mới trên đĩa:": "New name on disk:", "Đã đổi tên thành “{name}”.": "Renamed to “{name}”.", "Đã đổi tên file thành “{name}”.": "File renamed to “{name}”.", "Trình duyệt này chưa hỗ trợ đổi tên folder trên đĩa.": "This browser cannot rename folders on disk.", "Browser này chưa hỗ trợ đổi tên file mở riêng — hãy mở folder trong Explorer trước.": "This browser cannot rename a standalone file — open its folder in the Explorer first.", "“{name}” đã tồn tại — hãy chọn tên khác.": "“{name}” already exists — choose another name.", "Tên mới chỉ khác chữ hoa / thường — browser chưa hỗ trợ trường hợp này.": "The new name only changes letter case — this browser does not support that case.",
   "Xoá folder “{name}” và mọi thứ bên trong khỏi đĩa? Không khôi phục được.": "Delete folder “{name}” and everything in it from disk? This cannot be undone.",
   "Xoá file “{name}” khỏi đĩa? Không khôi phục được.": "Delete file “{name}” from disk? This cannot be undone.", "Đã xoá “{name}”.": "Deleted “{name}”.",
   "Tab đang mở vẫn giữ nội dung — dùng “Lưu thành…” nếu cần.": "The open tab keeps its text — use “Save as…” if you need it.",
@@ -7808,13 +7808,53 @@ const LocalFs = (() => {
     await node.parent.handle.removeEntry(node.name, { recursive: node.dir });
   }
 
-  // FileSystemHandle.move() is newer than the rest of the API ⇒ feature-checked.
+  async function copyEntry(source, parent, name) {
+    if (source.kind === "file") {
+      const target = await parent.getFileHandle(name, { create: true });
+      await (await source.getFile()).stream().pipeTo(await target.createWritable());
+      return target;
+    }
+    const target = await parent.getDirectoryHandle(name, { create: true });
+    for await (const child of source.values()) await copyEntry(child, target, child.name);
+    return target;
+  }
+
+  // FileSystemHandle.move() is not available for ordinary local files in every Chromium version.
   async function rename(node, name) {
-    if (typeof node.handle.move !== "function") throw new Error(T("Trình duyệt này chưa hỗ trợ đổi tên trên đĩa."));
     await writable(node.parent.handle);
     const there = await exists(node.parent.handle, name);
     if (there && there !== node.name) throw new Error(T("“{name}” đã có trong folder.", { name }));
-    await node.handle.move(name);
+    if (typeof node.handle.move === "function") {
+      try { await node.handle.move(name); return; }
+      catch (e) { /* fall back to copy/delete when Chromium rejects directory move */ }
+    }
+    if (node.dir) {
+      const target = await copyEntry(node.handle, node.parent.handle, name);
+      await node.parent.handle.removeEntry(node.name, { recursive: true });
+      node.handle = target;
+      node.name = target.name;
+      node.path = node.parent.path + "/" + node.name;
+      return;
+    }
+    const source = await node.handle.getFile(), target = await node.parent.handle.getFileHandle(name, { create: true });
+    if (await target.isSameEntry(node.handle).catch(() => false)) throw new Error(T("Tên mới chỉ khác chữ hoa / thường — browser chưa hỗ trợ trường hợp này."));
+    const out = await target.createWritable();
+    try { await out.write(source); await out.close(); }
+    catch (e) { if (out.abort) await out.abort().catch(() => {}); throw e; }
+    await node.parent.handle.removeEntry(node.name);
+    node.handle = target;
+    node.name = target.name;
+    node.path = node.parent.path + "/" + node.name;
+  }
+
+  // A file picker returns no parent handle, so use Save As + remove for a standalone file.
+  async function renameDetached(handle, name) {
+    if (!canSave || typeof handle.remove !== "function") throw new Error(T("Browser này chưa hỗ trợ đổi tên file mở riêng — hãy mở folder trong Explorer trước."));
+    const target = await showSaveFilePicker({ suggestedName: name });
+    if (await target.isSameEntry(handle).catch(() => false)) throw new Error(T("Tên mới chỉ khác chữ hoa / thường — browser chưa hỗ trợ trường hợp này."));
+    await writeHandle(target, await handle.getFile());
+    await handle.remove();
+    return target;
   }
 
   async function readAllEntries(reader) {
@@ -7874,7 +7914,7 @@ const LocalFs = (() => {
     catch (e) { if (aborted(e)) return null; throw e; }
   }
 
-  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, readable, writable, exists, create, remove, rename, canPick, canDir, canSave, MAX_ENTRIES };
+  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, readable, writable, exists, create, remove, rename, renameDetached, canPick, canDir, canSave, MAX_ENTRIES };
 })();
 // Public Google Drive / personal OneDrive folders in the Explorer (ADR #23): Drive API v3 with the user's API key (read-only); OneDrive through its anonymous "badger" token (read, save, create).
 const CloudDrive = (() => {
@@ -9069,8 +9109,12 @@ const TabStrip = (() => {
   }
   const syncs = new Map();
 
-  const save = (doc, raw) => { const name = ShareState.cleanName(raw ?? ""); if (name && name !== doc.name && Docs.get(doc.id)) Docs.rename(doc, name); };
-  const label = doc => doc.kind === "file" ? T("Tên tab (không đổi tên file trên đĩa):") : T("Tên mới:");
+  const save = async (doc, raw) => {
+    const name = ShareState.cleanName(raw ?? "");
+    if (!name || name === doc.name || !Docs.get(doc.id)) return true;
+    return doc.kind === "file" ? ExplorerDisk.renameDoc(doc, name) : (Docs.rename(doc, name), true);
+  };
+  const label = doc => doc.kind === "file" ? T("Tên file trên đĩa:") : T("Tên mới:");
 
   // In place when the tab is on screen (Enter / leaving the box saves, Esc cancels); a note that is not open falls back to a prompt.
   function rename(doc) {
@@ -9081,11 +9125,11 @@ const TabStrip = (() => {
     Object.assign(input, { className: "tab-rename", value: doc.name, size: Math.min(Math.max(doc.name.length + 2, 8), 40), spellcheck: false });
     input.setAttribute("aria-label", label(doc));
     let done = false;
-    const finish = (keep, refocus) => {
+    const finish = async (keep, refocus) => {
       if (done) return;
       done = true;
       editing = null;
-      if (keep) save(doc, input.value);
+      if (keep) { input.disabled = true; await save(doc, input.value); }
       Views.groups.forEach(render);
       if (refocus && Views.activeDoc()) Views.activeView().focus();
     };
@@ -14526,11 +14570,21 @@ const Explorer = (() => {
     return tagRow(r, { kind: "note", id: d.id });
   }
 
+  async function renamePinned(p) {
+    if (p.kind === "dir") { await ExplorerDisk.renameHandle(p.handle, p.name); return; }
+    let d = null;
+    for (const x of Docs.list()) if (x.handle && await x.handle.isSameEntry(p.handle).catch(() => false)) { d = x; break; }
+    if (!d) { await Pinned.open(p); for (const x of Docs.list()) if (x.handle && await x.handle.isSameEntry(p.handle).catch(() => false)) { d = x; break; } }
+    if (d) TabStrip.rename(d); else StatusBar.msg(T("Không mở được file để đổi tên."), "bad");
+  }
+
   // A pinned or grouped item (folder / file / note / cloud link) with its ✕ button.
   function itemRow(p, open, unTitle, un) {
     const icon = p.kind === "dir" ? "📁" : p.kind === "cloud" ? "☁" : p.kind === "note" ? "📝" : fileIcon(p.name);
     const title = T(p.kind === "dir" || p.kind === "cloud" ? "Mở folder này trong Explorer" : p.kind === "note" ? "Mở ghi chú" : "Mở file");
-    return tagRow(row(icon + " " + Pinned.nameOf(p), title, open, [btn("ex-act", "✕", unTitle, un)]), p);
+    const r = row(icon + " " + Pinned.nameOf(p), title, open, [btn("ex-act", "✕", unTitle, un)]);
+    if (p.kind === "file" || p.kind === "dir") r.menuExtra = [[T("Đổi tên…"), () => renamePinned(p)]];
+    return tagRow(r, p);
   }
 
   const addTabBtn = run => btn("ex-act", "+", T("Thêm tab đang chọn vào đây"), run);
@@ -14579,7 +14633,11 @@ const Explorer = (() => {
     const sections = [
       pinnedSection(hit, q),
       ...Groups.list().map(g => groupSection(g, hit, q)),
-      section("open", T("Đang mở"), open.length ? open.map(([gi, d]) => tagRow(row(TabStrip.ICON[d.kind] + " " + d.name + (d.dirty ? " ●" : "") + (d.diskChanged ? " ⚠" : ""), T("View {n}", { n: gi + 1 }), () => { Views.activate(gi, d.id); PhoneLayout.show(gi + 1); }, [tabPin(d)]), Groups.ofDoc(d)))
+      section("open", T("Đang mở"), open.length ? open.map(([gi, d]) => {
+        const r = row(TabStrip.ICON[d.kind] + " " + d.name + (d.dirty ? " ●" : "") + (d.diskChanged ? " ⚠" : ""), T("View {n}", { n: gi + 1 }), () => { Views.activate(gi, d.id); PhoneLayout.show(gi + 1); }, [tabPin(d)]);
+        if (d.kind === "file" && d.handle) r.menuExtra = [[T("Đổi tên…"), () => TabStrip.rename(d)]];
+        return tagRow(r, Groups.ofDoc(d));
+      })
         : [el("p", "ex-empty", T("Chưa mở tab nào."))], Docs.list().some(d => d.kind === "file" && d.handle) ? [refreshBtn()] : []),
       section("notes", T("Ghi chú"), notes.length ? notes.map(noteRow) : [el("p", "ex-empty", NotesDb.ok ? T("Chưa có ghi chú — bấm + để tạo.") : T("Trình duyệt chặn IndexedDB — ghi chú không được lưu."))],
         [btn("ex-act", "+", T("Ghi chú mới (Alt+N)"), () => Actions.newNote(Views.focused))]),
@@ -16521,6 +16579,27 @@ const ExplorerDisk = (() => {
     for (const d of Docs.list()) if (d.handle && await d.handle.isSameEntry(handle).catch(() => false)) out.push(d);
     return out;
   }
+  async function docsUnder(node) {
+    const out = [];
+    for (const d of Docs.list()) if (d.handle) {
+      const rel = await node.handle.resolve(d.handle).catch(() => null);
+      if (rel) out.push({ d, rel });
+    }
+    return out;
+  }
+  async function walkHandle(handle, rel) {
+    for (let i = 0; i < rel.length; i++) handle = i === rel.length - 1 ? await handle.getFileHandle(rel[i]) : await handle.getDirectoryHandle(rel[i]);
+    return handle;
+  }
+  async function findNode(handle) {
+    const find = async n => {
+      if (!n) return null;
+      if (n.handle && await n.handle.isSameEntry(handle).catch(() => false)) return n;
+      for (const c of n.children || []) { const hit = await find(c); if (hit) return hit; }
+      return null;
+    };
+    return find(Explorer.root());
+  }
 
   // The tree folder of a directory handle (folders already read) is read again.
   async function reloadHandle(h) {
@@ -16558,13 +16637,14 @@ const ExplorerDisk = (() => {
   // → true when renamed; open tabs and pins follow the file.
   async function renameTo(node, name) {
     try {
-      const docs = node.dir ? [] : await openDocsOf(node.handle), pin = await Pinned.find(node.handle), grouped = await Groups.find(node.handle), from = Tags.pathOf(node);
+      const docs = node.dir ? await docsUnder(node) : await openDocsOf(node.handle), pin = await Pinned.find(node.handle), grouped = await Groups.find(node.handle), from = Tags.pathOf(node);
       await LocalFs.rename(node, name);
       Tags.moved(from, node.parent.path + "/" + name);
       if (pin) Pinned.renamed(pin, node.handle);
       Groups.renamed(grouped, node.handle);
       // move() renamed node.handle only: the tab's own handle still points at the old name.
-      docs.forEach(d => { d.handle = node.handle; Docs.rename(d, name); DiskSync.mark(d); });
+      if (node.dir) for (const { d, rel } of docs) { d.handle = await walkHandle(node.handle, rel); DiskSync.mark(d); }
+      else docs.forEach(d => { d.handle = node.handle; Docs.rename(d, name); DiskSync.mark(d); });
       refreshParent(node.parent);
       StatusBar.msg(T("Đã đổi tên thành “{name}”.", { name }), "good");
       return true;
@@ -16574,6 +16654,44 @@ const ExplorerDisk = (() => {
     const name = askName(T("Tên mới trên đĩa:"), node.name), old = node.name, h = node.handle, parent = node.parent;
     if (!name || name === old || !await renameTo(node, name)) return;
     ExplorerUndo.push(T("Đổi tên “{old}” thành “{name}”", { old, name }), async () => { if (!await renameTo(ExplorerUndo.like(h, parent.handle, parent.path), old)) throw ExplorerUndo.shown(); });
+  }
+
+  async function renameHandle(handle, oldName = handle?.name) {
+    const node = await findNode(handle);
+    if (!node?.parent) { StatusBar.msg(T("Không thể đổi tên folder gốc — hãy mở folder chứa nó trong Explorer."), "warn"); return false; }
+    return rename(node);
+  }
+
+  // A tab opened outside Explorer has no parent node, but its handle can still rename itself in place.
+  async function renameDoc(doc, name) {
+    const r = Docs.root(doc), old = r.name, h = r.handle;
+    if (r.kind !== "file" || !h || !name || name === old) return false;
+    const node = await findNode(h);
+    if (!node?.parent) {
+      try {
+        if (typeof h.move === "function") {
+          try {
+            await h.move(name);
+            const docs = await openDocsOf(h), pin = await Pinned.find(h), grouped = await Groups.find(h);
+            docs.forEach(d => { d.handle = h; Docs.rename(d, name); DiskSync.mark(d); });
+            if (pin) Pinned.renamed(pin, h);
+            Groups.renamed(grouped, h);
+            StatusBar.msg(T("Đã đổi tên file thành “{name}”.", { name }), "good");
+            return true;
+          } catch (e) { /* Chrome/OneDrive may expose move() but reject it for ordinary files. */ }
+        }
+        const next = await LocalFs.renameDetached(h, name), docs = await openDocsOf(h), pin = await Pinned.find(h), grouped = await Groups.find(h);
+        docs.forEach(d => { d.handle = next; Docs.rename(d, name); DiskSync.mark(d); });
+        if (pin) Pinned.renamed(pin, next);
+        Groups.renamed(grouped, next);
+        StatusBar.msg(T("Đã đổi tên file thành “{name}”.", { name }), "good");
+        return true;
+      } catch (e) { if (e.name !== "AbortError") fail(e); return false; }
+    }
+    const parent = node.parent, before = node.handle;
+    if (!await renameTo(node, name)) return false;
+    ExplorerUndo.push(T("Đổi tên “{old}” thành “{name}”", { old, name }), async () => { if (!await renameTo(ExplorerUndo.like(before, parent.handle, parent.path), old)) throw ExplorerUndo.shown(); });
+    return true;
   }
 
   // target: node or nodes (any folders). Default: copied into the recycle bin first (it does not fit / fails ⇒ ask to delete for good); permanent ⇒ ask, then delete. → true when deleted.
@@ -16645,7 +16763,7 @@ const ExplorerDisk = (() => {
     return [span];
   }
 
-  return { buttons, newEntry, rename, renameTo, remove, openDocsOf, reload, reloadHandle };
+  return { buttons, newEntry, rename, renameDoc, renameHandle, renameTo, remove, openDocsOf, reload, reloadHandle };
 })();
 // ZIP write / read with the browser's own deflate-raw streams (no library): UTF-8 names, stored or deflate; ZIP64 and encrypted entries are refused.
 const Zip = (() => {
