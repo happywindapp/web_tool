@@ -1,8 +1,8 @@
 // Pane tabs (output tabs of an op with pane: preview, translate): their view hides the editor and shows a body per kind — drawing, Markdown, HTML, table, draw.io, translation.
 const PreviewPane = (() => {
   const panes = new Map(), extra = {};
-  const VIEWS = () => ({ diagram: PvDiagram, markdown: PvMarkdown, html: PvHtml, table: PvTable, drawio: PvDrawio, translate: PvTranslate, report: PvReport, ...extra });
-  const isPreview = doc => !!doc && doc.kind === "output" && doc.link?.op === "preview";
+  const VIEWS = () => ({ diagram: PvDiagram, markdown: PvMarkdown, markmap: PvMarkmap, html: PvHtml, table: PvTable, drawio: PvDrawio, translate: PvTranslate, report: PvReport, ...extra });
+  const isPreview = doc => !!doc && doc.kind === "output" && ["preview", "md-preview", "markmap"].includes(doc.link?.op);
   // A folder / recycle bin / results / settings tab counts as a pane (no text) but is drawn by its own module.
   const isPane = doc => !!doc && (Docs.isList(doc) || doc.kind === "output" && !!OutputOps.get(doc.link?.op)?.pane);
   const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });

@@ -37,6 +37,8 @@ const OutputOps = (() => {
     "to-java": { label: "JSON → Java class", group: "Sinh kiểu từ JSON", lang: "Java", live: true, run: types("java") },
     "to-cpp": { label: "JSON → C++ struct", group: "Sinh kiểu từ JSON", lang: "C++", live: true, run: types("cpp") },
     "preview": { label: "Preview", group: "Preview", lang: same, live: true, preview: true, pane: true, run: (t, c) => PreviewRender.run(t, c) },
+    "md-preview": { label: "Preview Markdown", group: "Preview", lang: "Markdown", live: true, preview: true, pane: true, run: (t, c) => PreviewRender.markdownOnly(t, c) },
+    "markmap": { label: "Markmap (bản đồ tư duy)", group: "Preview", lang: same, live: true, preview: true, pane: true, run: (t, c) => PvMarkmap.run(t, c) },
     // pane + text: the translation shows in a pane and also stays as the tab's text (export, copy, share).
     "translate": { label: "Dịch", group: "Dịch", lang: same, live: d => Translate.liveOn(d), pane: true, restore: d => Translate.restored(d), run: (t, c) => Translate.run(t, c) },
     "filter": { label: "Lọc dòng (log)", group: "Log", lang: same, live: true, pane: true, run: async (t, c) => { await DataOps.load(); return LineFilter.run(t, c); } },

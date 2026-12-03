@@ -1,6 +1,6 @@
 // Hover / keyboard-focus tooltip for the app bars (header, toolbar, view bar, activity bar, tab bar buttons, status bar): the title as a short note + live shortcuts of the data-cmd commands.
 const HoverTips = (() => {
-  const SCOPE = "header.top, body > .toolbar, #split, .activity, .gbar, .statusbar";
+  const SCOPE = "header.top, body > .toolbar, #split, .activity, .gbar, .tfb, .statusbar";
   const CTRL = "button, select, a, label, input, [role=separator]";
   const DELAY = 450, WARM = 700;
   let tip = null, cur = null, timer = 0, hiddenAt = 0;
@@ -97,6 +97,7 @@ const HoverTips = (() => {
 
   function hide() {
     clearTimeout(timer);
+    if (!tip) return;
     if (!tip.hidden) hiddenAt = Date.now();
     tip.hidden = true;
     unstash(cur);

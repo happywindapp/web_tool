@@ -6,7 +6,24 @@ const MdInline = (() => {
     auto: /<((?:https?|ftp):\/\/[^\s<>]+|mailto:[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/y,
     bare: /(?:https?:\/\/|www\.)[^\s<]*[^\s<?!.,:;*_~'")\]]/y, plain: /[^\\`<!\[\]*_~\n&hHwW]+/y,
     dest: /\(\s*(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*))(?:\s+(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\(((?:[^()\\]|\\.)*)\)))?\s*\)/y,
+    safeOpen: /<(u|sub|sup|mark|span)(?:\s+style="([^"\n]{1,120})")?>/iy,
+    safeClose: /<\/(u|sub|sup|mark|span)>/iy,
+    fnRef: /\[\^([\w-]{1,32})\](?!:)/y,
   };
+  const SAFE_COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\)|[a-z]{3,20})$/i;
+  function safeStyle(raw) {
+    if (!raw) return "";
+    const kept = [];
+    for (const part of String(raw).split(";")) {
+      const idx = part.indexOf(":");
+      if (idx < 0) continue;
+      let prop = part.slice(0, idx).trim().toLowerCase();
+      const val = part.slice(idx + 1).trim();
+      if (prop === "background") prop = "background-color";
+      if ((prop === "color" || prop === "background-color") && SAFE_COLOR.test(val)) kept.push(`${prop}:${val}`);
+    }
+    return kept.join(";");
+  }
   const MAX_DEPTH = 64;
   const at = (re, s, i) => { re.lastIndex = i; return re.exec(s); };
   const isSpace = c => !c || /\s/.test(c);
@@ -33,6 +50,7 @@ const MdInline = (() => {
         if (it.s !== undefined) { if (it.s) push(arr, it.s); }
         else if (it.d) { if (it.n) push(arr, it.d.repeat(it.n)); }
         else if (it.br) push(arr, it.img ? "![" : "[");
+        else if (it.fmtRaw !== undefined) push(arr, it.fmtRaw);
         else if (it.leaf) arr.push(it.leaf);
         else if (depth >= MAX_DEPTH || (inA && it.t === "a")) { work.push([it.next, arr, depth, inA], [it.first, arr, depth, inA]); break; }
         else { const node = { t: it.t, c: [] }; if (it.a) node.a = it.a; arr.push(node); work.push([it.next, arr, depth, inA], [it.first, node.c, depth + 1, inA || it.t === "a"]); break; }
@@ -41,8 +59,8 @@ const MdInline = (() => {
     return root;
   }
 
-  function parse(src, refs = {}) {
-    const head = { next: null }, brackets = [], noCode = new Set();
+  function parse(src, refs = {}, fnDefs = null) {
+    const head = { next: null }, brackets = [], fmts = [], noCode = new Set();
     let tail = head, lastD = null, noComment = false, i = 0, m;
     const add = it => { it.prev = tail; it.next = null; tail.next = it; tail = it; return it; };
     const addText = s => { if (tail.s !== undefined) tail.s += s; else add({ s }); };
@@ -84,6 +102,7 @@ const MdInline = (() => {
       brackets.pop();
       if (!d && !ref) { addText("]"); return i + 1; }
       const href = d ? d.href ?? d[1] ?? d[2] : ref.href, title = d ? d[3] ?? d[4] ?? d[5] : ref.title, end = d ? i + 1 + d[0].length : i + 1 + (refM ? refM[0].length : 0);
+      while (fmts.length && fmts[fmts.length - 1].src > op.src) fmts.pop();
       emphasis(op.dBottom);
       const kids = op.next;
       if (kids) kids.prev = null;
@@ -109,8 +128,13 @@ const MdInline = (() => {
       if (c === "\\" && (m = at(RX.esc, src, i))) { addText(m[1]); i += 2; continue; }
       if (c === "&" && (m = at(RX.ent, src, i)) && entity(m) !== null) { addText(entity(m)); i += m[0].length; continue; }
       if (c === "\n") {
-        const hard = tail.s !== undefined && / {2,}$/.test(tail.s);
-        if (tail.s !== undefined) tail.s = tail.s.replace(/ +$/, "");
+        let hard = false;
+        if (i > 0 && src.charCodeAt(i - 1) === 32 && tail.s !== undefined) {
+          let e = tail.s.length;
+          while (e > 0 && tail.s.charCodeAt(e - 1) === 32) e--;
+          hard = tail.s.length - e >= 2;
+          tail.s = tail.s.slice(0, e);
+        }
         if (hard) add({ leaf: { t: "br" } }); else addText("\n");
         i++; continue;
       }
@@ -128,7 +152,34 @@ const MdInline = (() => {
         if (src.startsWith("<!--", i) && !noComment) { const e = src.indexOf("-->", i + 4); if (e < 0) noComment = true; else { i = e + 3; continue; } }
         const u = (m = at(RX.auto, src, i)) && safeUrl(/^[\w.+-]+@/.test(m[1]) ? "mailto:" + m[1] : m[1]);
         if (u) { add({ t: "a", a: { href: u }, first: { s: m[1] } }); i += m[0].length; continue; }
+        if ((m = at(RX.safeOpen, src, i))) {
+          const tag = m[1].toLowerCase(), st = tag === "span" || tag === "mark" ? safeStyle(m[2]) : "";
+          if (tag !== "span" || st) {
+            fmts.push(add({ fmtRaw: m[0], tag, style: st, src: i, dBottom: lastD }));
+            i += m[0].length; continue;
+          }
+        }
+        if ((m = at(RX.safeClose, src, i))) {
+          const tag = m[1].toLowerCase();
+          let k = fmts.length - 1;
+          while (k >= 0 && fmts[k].tag !== tag) k--;
+          if (k >= 0) {
+            const op = fmts[k];
+            fmts.length = k;
+            while (brackets.length && brackets[brackets.length - 1].src > op.src) brackets.pop();
+            emphasis(op.dBottom);
+            const kids = op.next;
+            if (kids) kids.prev = null;
+            tail = op.prev; tail.next = null;
+            add({ t: tag, a: op.style ? { style: op.style } : undefined, first: kids });
+            i += m[0].length; continue;
+          }
+        }
         addText(c); i++; continue;
+      }
+      if (c === "[" && src[i + 1] === "^" && fnDefs && (m = at(RX.fnRef, src, i)) && Object.hasOwn(fnDefs, m[1])) {
+        add({ leaf: { t: "sup", a: { class: "fn-ref" }, c: [{ t: "a", a: { href: "#fn-" + m[1] }, c: ["[" + m[1] + "]"] }] } });
+        i += m[0].length; continue;
       }
       if (c === "[" || (c === "!" && src[i + 1] === "[")) { const img = c === "!"; brackets.push(add({ br: true, img, src: i + (img ? 1 : 0), active: true, dBottom: lastD })); i += img ? 2 : 1; continue; }
       if (c === "]") { i = closeBracket(); continue; }
@@ -151,5 +202,5 @@ const MdInline = (() => {
     return toArray(head.next);
   }
 
-  return { parse, text, safeUrl, safeImg, decode };
+  return { parse, text, safeUrl, safeImg, safeStyle, decode };
 })();

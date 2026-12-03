@@ -1,14 +1,20 @@
 // Markdown (CommonMark + GFM subset) → tree of whitelisted tags; raw HTML is shown as text, every block keeps its 1-based source line for scroll sync.
 const MdRender = (() => {
   const TAGS = {
-    h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class"], pre: [], code: [], hr: [], br: [],
+    h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class", "id"], pre: [], code: [], hr: [], br: [],
     table: [], thead: [], tbody: [], tr: [], th: ["align"], td: ["align"], a: ["href", "title"], img: ["src", "alt", "title"], em: [], strong: [], del: [],
+    u: [], sub: [], sup: ["class"], mark: ["style"], span: ["style"], details: [], summary: [], div: ["align"], section: ["class"],
     input: ["type", "checked", "disabled"],
   };
   const RE = {
     fence: /^ {0,3}(`{3,}|~{3,})(.*)$/, atx: /^ {0,3}(#{1,6})(?:[ \t]|$)/, hr: /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
     quote: /^ {0,3}> ?(.*)$/, item: /^( {0,3})([-*+]|\d{1,9}[.)])([ \t]+|$)(.*)$/, setext: /^ {0,3}(=+|-+)[ \t]*$/, indented: /^ {4}/,
     ref: /^ {0,3}\[([^\]]+)\]:[ \t]*<?([^\s>]+)>?(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/,
+    fnDef: /^ {0,3}\[\^([\w-]{1,32})\]:[ \t]*(.*)$/,
+    detOpen: /^ {0,3}<details>\s*$/i, detClose: /^ {0,3}<\/details>\s*$/i,
+    sumLine: /^ {0,3}<summary>([\s\S]*?)<\/summary>\s*$/i,
+    divOne: /^ {0,3}<div\s+align="(left|center|right)">([\s\S]*?)<\/div>\s*$/i,
+    divOpen: /^ {0,3}<div\s+align="(left|center|right)">\s*$/i, divClose: /^ {0,3}<\/div>\s*$/i,
   };
   const blank = s => !s.trim();
   const indent = s => s.length - s.trimStart().length;
@@ -82,6 +88,7 @@ const MdRender = (() => {
   function blocks(L, refs, opts, depth = 0) {
     if (depth > MAX_DEPTH) return L.length ? [{ t: "p", raw: L.map(x => x.s).join("\n").trim(), line: L[0].n }] : [];
     const out = [];
+    let noDetails = false, noDiv = false;
     for (let i = 0; i < L.length;) {
       const { s, n } = L[i];
       let m, r;
@@ -104,6 +111,35 @@ const MdRender = (() => {
         while (body.length && blank(body[body.length - 1])) body.pop();
         out.push({ t: "pre", line: n, c: [{ t: "code", c: [body.join("\n")] }] }); continue;
       }
+      if ((m = RE.fnDef.exec(s)) && opts.fnDefs) {
+        const id = m[1], parts = [m[2]];
+        for (i++; i < L.length && /^ {2,}|\t/.test(L[i].s) && !blank(L[i].s); i++) parts.push(L[i].s.trim());
+        if (!Object.hasOwn(opts.fnDefs, id)) opts.fnDefs[id] = { id, raw: parts.join(" "), line: n };
+        continue;
+      }
+      if (!noDetails && RE.detOpen.test(s) && depth < MAX_DEPTH) {
+        let d = 1, k = i + 1;
+        for (; k < L.length && d > 0; k++) { if (RE.detOpen.test(L[k].s)) d++; else if (RE.detClose.test(L[k].s)) d--; }
+        if (d === 0) {
+          const inner = L.slice(i + 1, k - 1), kids = [];
+          while (inner.length && blank(inner[0].s)) inner.shift();
+          const sm = inner.length && RE.sumLine.exec(inner[0].s);
+          if (sm) { kids.push({ t: "summary", raw: sm[1], line: inner[0].n }); inner.shift(); }
+          kids.push(...blocks(inner, refs, opts, depth + 1));
+          out.push({ t: "details", line: n, c: kids }); i = k; continue;
+        }
+        noDetails = true;
+      }
+      if ((m = RE.divOne.exec(s))) { out.push({ t: "div", a: { align: m[1].toLowerCase() }, raw: m[2], line: n }); i++; continue; }
+      if (!noDiv && (m = RE.divOpen.exec(s)) && depth < MAX_DEPTH) {
+        let d = 1, k = i + 1;
+        for (; k < L.length && d > 0; k++) { if (RE.divOpen.test(L[k].s)) d++; else if (RE.divClose.test(L[k].s)) d--; }
+        if (d === 0) {
+          out.push({ t: "div", a: { align: m[1].toLowerCase() }, line: n, c: blocks(L.slice(i + 1, k - 1), refs, opts, depth + 1) });
+          i = k; continue;
+        }
+        noDiv = true;
+      }
       if ((m = RE.ref.exec(s))) { const k = norm(m[1]); if (!Object.hasOwn(refs, k)) refs[k] = { href: m[2], title: m[3] ?? m[4] ?? m[5] }; i++; continue; }
       if (s.includes("|") && i + 1 < L.length && isSep(L[i + 1].s) && (r = table(L, i))) { i = r.i; out.push(r.node); continue; }
       const para = [s.trimStart()];
@@ -120,11 +156,11 @@ const MdRender = (() => {
   }
 
   // raw → inline children, tight list items lose their <p>, headings get a unique data-slug for #links.
-  function finish(nodes, refs, slugs, tight = false) {
+  function finish(nodes, refs, slugs, fnDefs, tight = false) {
     const out = [];
     for (const n of nodes) {
-      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs); delete n.raw; }
-      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight);
+      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs, fnDefs); delete n.raw; }
+      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, fnDefs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight);
       if (n.t === "li" && n.task !== undefined) { n.c.unshift({ t: "input", a: { type: "checkbox", disabled: "", ...(n.task ? { checked: "" } : {}) } }, " "); delete n.task; }
       delete n.loose;
       if (/^h[1-6]$/.test(n.t)) {
@@ -142,8 +178,16 @@ const MdRender = (() => {
   // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block.
   function parse(text, opts = {}) {
     const L = String(text).replace(/\r\n?/g, "\n").split("\n").map((s, k) => ({ s: s.replace(/^\t+/, t => "    ".repeat(t.length)), n: k + 1 }));
-    const refs = {};
-    return finish(blocks(L, refs, opts), refs, new Set());
+    const refs = {}, fnDefs = {}, runOpts = { ...opts, fnDefs };
+    const nodes = finish(blocks(L, refs, runOpts), refs, new Set(), fnDefs);
+    const defs = Object.values(fnDefs);
+    if (defs.length) {
+      nodes.push({
+        t: "section", a: { class: "footnotes" },
+        c: [{ t: "hr" }, { t: "ol", c: defs.map(d => ({ t: "li", a: { id: "fn-" + d.id }, line: d.line, c: MdInline.parse(d.raw, refs, fnDefs) })) }],
+      });
+    }
+    return nodes;
   }
 
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

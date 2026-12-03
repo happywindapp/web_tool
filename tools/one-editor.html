@@ -408,6 +408,12 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pv-md li.task { list-style:none; }
   .pv-md li.task > input { margin:0 .4em 0 -1.3em; }
   .pv-md hr { border:0; border-top:1px solid var(--line); }
+  .pv-md mark { background:#fef08a; color:#1e293b; padding:0 3px; border-radius:3px; }
+  .pv-md u { text-underline-offset:2px; }
+  .pv-md details { margin:0 0 1em; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  .pv-md summary { cursor:pointer; font-weight:600; }
+  .pv-md .footnotes { margin-top:1.5em; font-size:.9em; color:var(--muted); }
+  .pv-md .fn-ref a { text-decoration:none; padding:0 2px; }
   .pv-md .md-diagram { margin:0 0 1em; padding:12px; background:#fff; border:1px solid var(--line); border-radius:6px; overflow:auto; }
   .pv-md .md-diagram img { display:block; margin:0 auto; height:auto; }
   .pv-md .md-diagram-wait { margin:0; color:#64748b; background:none; border:0; }
@@ -949,6 +955,51 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .npp-sw:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
   @media (hover:hover) { .npp-sw:hover { border-color:var(--acc); } }
   @media (pointer:coarse) { .npp-style-row { flex-wrap:wrap; } .npp-style-row > span { flex:1 0 100%; } .npp-sw { width:38px; height:38px; } }
+  /* Contextual text / Markdown formatting bar mounted at the top of each view's .host */
+  .host { display:flex; flex-direction:column; }
+  .host > .cm-editor { flex:1 1 0; min-height:0; height:auto; }
+  .tfb { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:2px; padding:3px 6px; border-bottom:1px solid var(--line);
+    background:color-mix(in srgb, var(--acc) 7%, var(--panel)); font-size:calc(12px * var(--ui-k, 1)); }
+  .tfb[hidden] { display:none; }
+  .tfb-btn { display:inline-flex; align-items:center; justify-content:center; gap:2px; min-width:26px; height:24px; padding:0 6px;
+    border:1px solid transparent; border-radius:4px; background:transparent; color:var(--ink); font-size:inherit; line-height:1; cursor:pointer; }
+  .tfb-btn:hover { background:var(--hover); border-color:var(--line); }
+  .tfb-btn:active { filter:brightness(.85); }
+  .tfb-mono { font-family:ui-monospace, Consolas, monospace; font-weight:600; }
+  .tfb-mini { min-width:16px; padding:0 3px; }
+  .tfb-sep { width:1px; height:16px; margin:0 3px; background:var(--line); flex:none; }
+  .tfb-fg { display:inline-block; padding:0 2px; font-weight:700; border-bottom:3px solid #dc2626; line-height:1.05; }
+  .tfb-bg { display:inline-block; padding:1px 4px; border-radius:3px; font-weight:700; color:#111827; background:#fef08a; line-height:1.1; }
+  .tfb-stop.on { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .tfb-swatches { display:grid; grid-template-columns:repeat(5, 24px); gap:5px; padding:6px 10px; }
+  .tfb-sw { width:24px; height:24px; padding:0; border:1px solid color-mix(in srgb, var(--ink) 28%, transparent); border-radius:4px; cursor:pointer; }
+  .tfb-sw:hover { transform:scale(1.12); outline:2px solid var(--acc); }
+  .tfb-tgrid-wrap { padding:6px 10px; }
+  .tfb-tlbl { font-size:calc(11.5px * var(--ui-k, 1)); color:var(--muted); margin-bottom:5px; }
+  .tfb-tgrid { display:grid; grid-template-columns:repeat(6, 20px); gap:3px; }
+  .tfb-tc { width:20px; height:18px; padding:0; border:1px solid var(--line); border-radius:2px; background:var(--bg); cursor:pointer; }
+  .tfb-tc.on { background:color-mix(in srgb, var(--acc) 35%, var(--bg)); border-color:var(--acc); }
+  .tfb-tstrip { display:flex; flex-wrap:wrap; gap:3px; padding:3px 8px; }
+  .tfb-tsb { min-width:30px; height:24px; padding:0 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); font-size:calc(11.5px * var(--ui-k, 1)); cursor:pointer; }
+  .tfb-tsb:hover { background:var(--hover); border-color:var(--acc); }
+  .tfb-syms { display:grid; grid-template-columns:repeat(6, 28px); gap:3px; padding:4px 8px 6px; }
+  .tfb-sym { width:28px; height:26px; padding:0; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); font-size:calc(13.5px * var(--ui-k, 1)); cursor:pointer; }
+  .tfb-sym:hover { background:var(--hover); border-color:var(--acc); }
+  .tfb-stats-dlg { padding:16px 20px; min-width:min(360px, 90vw); }
+  .tfb-stats-dlg h3 { margin:0 0 10px; font-size:calc(15px * var(--ui-k, 1)); }
+  .tfb-stats-tbl { width:100%; border-collapse:collapse; margin-bottom:14px; font-size:calc(13px * var(--ui-k, 1)); }
+  .tfb-stats-tbl td { padding:5px 4px; border-bottom:1px solid var(--line); }
+  .tfb-stats-tbl td.num { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  @media (max-width:900px) {
+    .tfb { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+    .tfb-btn { flex:none; }
+  }
+  @media (max-width:640px) {
+    .tfb { scrollbar-width:none; padding:4px 6px; gap:3px; }
+    .tfb::-webkit-scrollbar { display:none; }
+    .tfb-btn { min-width:34px; height:34px; padding:0 8px; }
+    .tfb-mini { min-width:24px; padding:0 5px; }
+  }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -4128,6 +4179,270 @@ I18n.add({
   "{lang}: không nạp được gói ngôn ngữ ({msg}) — chỉ xoá khoảng trắng cuối dòng.": "{lang}: the language pack did not load ({msg}) — only trailing spaces were removed.",
   "Không có tab đang mở ở vùng soạn này.": "No tab is open in this editor area.",
 });
+// English strings for the contextual text / Markdown formatting bar, Markmap, upload, read aloud and rich document export.
+I18n.add({
+  "Thanh định dạng văn bản": "Text formatting bar",
+  "Thanh định dạng văn bản (.md / .txt)": "Text formatting bar (.md / .txt)",
+  "Hiện thanh nút tô đậm, tiêu đề, màu chữ, danh sách, bảng, Markmap, chèn ảnh, đọc to, xuất ngay đầu mỗi View": "Show bold, heading, colors, lists, tables, Markmap, upload image, read aloud, and export buttons at the top of each View",
+  "Tự động (.md, .txt, Ghi chú)": "Auto (.md, .txt, Notes)",
+  "Mọi tab văn bản sửa được": "All editable text tabs",
+  "Ẩn thanh định dạng": "Hidden",
+  "Tiêu đề (H1–H6) / Đoạn thường": "Heading (H1–H6) / Paragraph",
+  "Tiêu đề cấp {n}": "Heading {n}",
+  "Đoạn văn thường (bỏ #)": "Normal paragraph (remove #)",
+  "Tô đậm (**chữ**)": "Bold (**text**)",
+  "In nghiêng (*chữ*)": "Italic (*text*)",
+  "Gạch chân (<u>chữ</u>)": "Underline (<u>text</u>)",
+  "Gạch ngang (~~chữ~~)": "Strikethrough (~~text~~)",
+  "Code nội dòng (`code`)": "Inline code (`code`)",
+  "chữ đậm": "bold text",
+  "chữ nghiêng": "italic text",
+  "chữ gạch chân": "underlined text",
+  "chữ gạch ngang": "strikethrough",
+  "Màu chữ (<span style=\"color:…\">)": "Font color (<span style=\"color:…\">)",
+  "Màu nền / highlight (<mark>)": "Background / highlight color (<mark>)",
+  "Màu chữ": "Font color",
+  "Màu nền chữ (highlight)": "Background color (highlight)",
+  "văn bản màu": "colored text",
+  "văn bản nổi bật": "highlighted text",
+  "🎨 Chọn màu tuỳ ý…": "🎨 Pick custom color…",
+  "✕ Bỏ màu chữ": "✕ Remove font color",
+  "✕ Bỏ màu nền": "✕ Remove background color",
+  "Đỏ": "Red",
+  "Cam": "Orange",
+  "Vàng đậm": "Dark yellow",
+  "Xanh lá": "Green",
+  "Xanh ngọc": "Teal",
+  "Xanh dương": "Blue",
+  "Tím": "Purple",
+  "Hồng": "Pink",
+  "Xám": "Gray",
+  "Đen": "Black",
+  "Vàng nhạt": "Light yellow",
+  "Cam nhạt": "Light orange",
+  "Đỏ nhạt": "Light red",
+  "Xanh lá nhạt": "Light green",
+  "Xanh ngọc nhạt": "Light teal",
+  "Xanh dương nhạt": "Light blue",
+  "Tím nhạt": "Light purple",
+  "Hồng nhạt": "Light pink",
+  "Xám nhạt": "Light gray",
+  "Hổ phách": "Amber",
+  "Danh sách chấm (- )": "Bullet list (- )",
+  "Danh sách đánh số (1. )": "Ordered list (1. )",
+  "Danh sách việc làm (- [ ] )": "Task list (- [ ] )",
+  "Trích dẫn (> )": "Quote (> )",
+  "Khối code (```lang)": "Code block (```lang)",
+  "Chèn khối code (```)": "Insert code block (```)",
+  "Không chỉ định ngôn ngữ": "Plain (no language)",
+  "Chèn / căn bảng Markdown": "Insert / align Markdown table",
+  "Chọn kích thước bảng: 3 × 3": "Pick table size: 3 × 3",
+  "Chèn bảng {r} hàng × {c} cột": "Insert {r} rows × {c} cols table",
+  "Bảng tuỳ chỉnh (số hàng × cột)…": "Custom table (rows × cols)…",
+  "Nhập số hàng × số cột (ví dụ 4x3):": "Enter rows × columns (e.g. 4x3):",
+  "Căn thẳng mọi bảng Markdown": "Align all Markdown tables",
+  "Đổi vùng chọn TSV / CSV → bảng": "Convert selection TSV / CSV → table",
+  "Chèn liên kết ([tên](url))": "Insert link ([label](url))",
+  "tên liên kết": "link text",
+  "Tải lên / chèn ảnh (nhúng base64 hoặc URL)": "Upload / insert image (base64 embed or URL)",
+  "🖼 Chọn ảnh từ máy (nhúng vào tài liệu)…": "🖼 Upload image from disk (embed)…",
+  "🔗 Chèn ảnh từ đường dẫn URL…": "🔗 Insert image from URL…",
+  "Nhập đường dẫn ảnh (https://… hoặc data:image/…):": "Enter image URL (https://… or data:image/…):",
+  "Đường dẫn ảnh phải bắt đầu bằng https://, http:// hoặc data:image/.": "Image URL must start with https://, http:// or data:image/.",
+  "File chọn không phải ảnh.": "Selected file is not an image.",
+  "Ảnh lớn hơn 15 MB — nên thu nhỏ trước khi nhúng.": "Image is larger than 15 MB — please resize before embedding.",
+  "Đang xử lý ảnh “{name}”…": "Processing image “{name}”…",
+  "✔ Đã chèn ảnh “{name}” (nén {from} → {to}) — Ctrl+Z để hoàn tác.": "✔ Inserted image “{name}” (compressed {from} → {to}) — Ctrl+Z to undo.",
+  "✔ Đã chèn ảnh “{name}” ({size}) — Ctrl+Z để hoàn tác.": "✔ Inserted image “{name}” ({size}) — Ctrl+Z to undo.",
+  "Không đọc được ảnh: {msg}": "Could not read image: {msg}",
+  "Tải lên / chèn nội dung file vào con trỏ": "Upload / insert file content at cursor",
+  "📄 Chèn nội dung file text vào con trỏ…": "📄 Insert text file content at cursor…",
+  "💻 Chèn file thành khối code (```)…": "💻 Insert file as fenced code block (```)…",
+  "📂 Mở file thành tab mới…": "📂 Open file as new tab…",
+  "File lớn hơn 5 MB — dùng “Mở file” để mở thành tab riêng.": "File is larger than 5 MB — use “Open file” to open as its own tab.",
+  "“{name}” là file nhị phân — không chèn trực tiếp vào văn bản.": "“{name}” is a binary file — cannot insert directly into text.",
+  "✔ Đã chèn nội dung file “{name}” ({size}) — Ctrl+Z để hoàn tác.": "✔ Inserted file “{name}” ({size}) — Ctrl+Z to undo.",
+  "Không đọc được file: {msg}": "Could not read file: {msg}",
+  "Chèn thêm & tiện ích (đường kẻ, TOC, callout, ngày giờ, xoá định dạng…)": "Insert more & utilities (divider, TOC, callout, date/time, clear formatting…)",
+  "— Đường kẻ ngang (---)": "— Horizontal rule (---)",
+  "✓ Đánh dấu / bỏ chọn việc làm ([ ] ⇄ [x])": "✓ Toggle task checkbox ([ ] ⇄ [x])",
+  "📑 Chèn / cập nhật Mục lục (TOC)": "📑 Insert / update Table of Contents (TOC)",
+  "📅 Chèn ngày giờ hiện tại": "📅 Insert current date & time",
+  "Hộp ghi chú (Callout)": "Callout box",
+  "Nội dung ghi chú": "Note content",
+  "→ Tăng thụt lề dòng": "→ Indent lines",
+  "← Giảm thụt lề dòng": "← Outdent lines",
+  "🧹 Xoá định dạng Markdown (vùng chọn / cả tab)": "🧹 Clear Markdown formatting (selection / whole tab)",
+  "🌐 Dịch tab ở view kia": "🌐 Translate tab in other view",
+  "🔤 Kiểm chính tả English (tab này)": "🔤 English spellcheck (this tab)",
+  "⌨ Typewriter scrolling (dòng gõ ở giữa)": "⌨ Typewriter scrolling (center active line)",
+  "Xem trước bản render Markdown ở view bên cạnh": "Live Markdown preview in the other view",
+  "Preview Markdown": "Markdown Preview",
+  "Markmap (bản đồ tư duy)": "Markmap (mind map)",
+  "Markmap — bản đồ tư duy tương tác từ tiêu đề và danh sách": "Markmap — interactive mind map from headings and lists",
+  "Markmap · {n} nhánh": "Markmap · {n} nodes",
+  "⊞ Mở hết": "⊞ Expand all",
+  "Mở rộng mọi nhánh Markmap": "Expand all Markmap branches",
+  "⊟ Thu gọn": "⊟ Collapse",
+  "Thu gọn các nhánh từ cấp 2 trở đi": "Collapse branches from level 2",
+  "Bấm chấm tròn để gập / mở nhánh · bấm chữ để nhảy về dòng nguồn · kéo / lăn chuột để phóng to": "Click circles to fold / unfold · click labels to jump to source line · drag / scroll to pan & zoom",
+  "Đọc to cả file (Text-to-Speech offline)": "Read whole file aloud (offline Text-to-Speech)",
+  "Đọc to vùng chữ đang tô đen": "Read selected text aloud",
+  "Dừng đọc to (hoặc chọn tốc độ đọc)": "Stop reading aloud",
+  "Tuỳ chọn đọc to & tốc độ đọc": "Read aloud options & speed",
+  "🔊 Đọc to cả file": "🔊 Read whole file",
+  "🗣 Đọc to vùng chọn": "🗣 Read selection",
+  "Tốc độ đọc": "Reading speed",
+  "Tốc độ đọc to: {r}×": "Read aloud speed: {r}×",
+  "Trình duyệt không hỗ trợ đọc to (Web Speech API).": "Browser does not support Read Aloud (Web Speech API).",
+  "Chưa tô đen đoạn chữ nào — chọn chữ trước hoặc bấm “Đọc cả file”.": "No text selected — select text first or click “Read whole file”.",
+  "Không có nội dung chữ để đọc.": "No readable text found.",
+  "Không đọc được — không có giọng đọc {lang} trên máy này.": "Cannot read aloud — no {lang} voice installed on this device.",
+  "🔊 Đang đọc cả file ({lang}, {rate}×) — bấm ■ để dừng.": "🔊 Reading file ({lang}, {rate}×) — click ■ to stop.",
+  "🔊 Đang đọc vùng chọn ({lang}, {rate}×) — bấm ■ để dừng.": "🔊 Reading selection ({lang}, {rate}×) — click ■ to stop.",
+  "Xuất": "Export",
+  "Xuất tài liệu (HTML · Word .doc · Markdown · Text · In / PDF · Chép HTML)": "Export document (HTML · Word .doc · Markdown · Plain text · Print / PDF · Copy rich HTML)",
+  "🌐 Xuất HTML độc lập (.html)": "🌐 Export standalone HTML (.html)",
+  "📘 Xuất tài liệu Word (.doc)": "📘 Export Word document (.doc)",
+  "📝 Xuất Markdown (.md)": "📝 Export Markdown (.md)",
+  "📄 Xuất văn bản thuần (.txt — bỏ định dạng)": "📄 Export plain text (.txt — strip formatting)",
+  "⬇ Tải xuống file gốc (giữ đuôi & bảng mã)": "⬇ Download original file (keep ext & encoding)",
+  "📋 Chép HTML đã định dạng (dán Word / Email)": "📋 Copy rich formatted HTML (paste into Word / Email)",
+  "🖨 In / Lưu PDF (bản đã render)": "🖨 Print / Save PDF (rendered)",
+  "✔ Đã xuất HTML “{name}”.": "✔ Exported HTML “{name}”.",
+  "✔ Đã xuất Word “{name}”.": "✔ Exported Word document “{name}”.",
+  "✔ Đã xuất Markdown “{name}”.": "✔ Exported Markdown “{name}”.",
+  "✔ Đã xuất văn bản thuần “{name}”.": "✔ Exported plain text “{name}”.",
+  "✔ Đã chép HTML đã định dạng — dán vào Word, Gmail, Docs…": "✔ Copied formatted HTML — paste into Word, Gmail, Docs…",
+  "Tab hiện tại chỉ đọc hoặc không phải văn bản.": "Current tab is read-only or not a text document.",
+  "Đã hiện thanh định dạng cho tab này.": "Text formatting bar shown for this tab.",
+  "Đã ẩn thanh định dạng cho tab này.": "Text formatting bar hidden for this tab.",
+  "Định dạng: tô đậm (**chữ**)": "Format: bold (**text**)",
+  "Định dạng: in nghiêng (*chữ*)": "Format: italic (*text*)",
+  "Định dạng: gạch chân (<u>)": "Format: underline (<u>)",
+  "Định dạng: gạch ngang (~~chữ~~)": "Format: strikethrough (~~text~~)",
+  "Định dạng: code nội dòng (`code`)": "Format: inline code (`code`)",
+  "Định dạng: danh sách chấm (- )": "Format: bullet list (- )",
+  "Định dạng: danh sách số (1. )": "Format: ordered list (1. )",
+  "Định dạng: danh sách việc làm (- [ ] )": "Format: task list (- [ ] )",
+  "Định dạng: đánh dấu / bỏ chọn việc làm ([ ] ⇄ [x])": "Format: toggle task checkbox ([ ] ⇄ [x])",
+  "Định dạng: trích dẫn (> )": "Format: quote (> )",
+  "Định dạng: chèn liên kết ([tên](url))": "Format: insert link ([label](url))",
+  "Markmap: mở bản đồ tư duy tương tác ở view bên cạnh": "Markmap: open interactive mind map in the other view",
+  "🔊 Đọc to cả file (bỏ ký hiệu Markdown)": "🔊 Read whole file aloud (plain text)",
+  "🗣 Đọc to vùng chọn (bỏ ký hiệu Markdown)": "🗣 Read selection aloud (plain text)",
+  "Chèn ảnh từ máy (nhúng base64)…": "Upload image from disk (base64 embed)…",
+  "Chèn nội dung file text vào con trỏ…": "Insert text file content at cursor…",
+  "Xuất: HTML độc lập (.html — render Markdown)": "Export: standalone HTML (.html — rendered Markdown)",
+  "Xuất: tài liệu Word (.doc — render Markdown)": "Export: Word document (.doc — rendered Markdown)",
+  "Xuất: chép HTML đã định dạng (Markdown → Word / Email)": "Export: copy formatted HTML (Markdown → Word / Email)",
+  "Thanh định dạng văn bản: bật / tắt cho tab này": "Text formatting bar: toggle for this tab",
+  "Soạn văn bản & Markmap: thanh công cụ .md / .txt, màu chữ, bảng, đọc to": "Text toolbar & Markmap: .md / .txt formatting, colors, tables, read aloud",
+  "Mẫu: thanh định dạng hiện ngay đầu View 1 — thử tô đậm, màu chữ, bảng, chèn ảnh, đọc to, Xuất hoặc bấm 🗺 Markmap / 👁 Preview.": "Sample: formatting bar is shown at the top of View 1 — try bold, colors, tables, upload image, read aloud, Export, or click 🗺 Markmap / 👁 Preview.",
+  "Chỉ số trên (<sup>chữ</sup>)": "Superscript (<sup>text</sup>)",
+  "Chỉ số dưới (<sub>chữ</sub>)": "Subscript (<sub>text</sub>)",
+  "Định dạng: chỉ số trên (<sup>)": "Format: superscript (<sup>)",
+  "Định dạng: chỉ số dưới (<sub>)": "Format: subscript (<sub>)",
+  "Đổi kiểu chữ (Sentence · HOA · thường · Title · Slug…)": "Change case (Sentence · UPPER · lower · Title · Slug…)",
+  "Đổi kiểu chữ (vùng chọn hoặc cả tab)": "Change case (selection or whole tab)",
+  "Sentence case — Viết hoa đầu câu": "Sentence case",
+  "lowercase — chữ thường": "lowercase",
+  "UPPERCASE — CHỮ HOA": "UPPERCASE",
+  "Title Case — Viết Hoa Đầu Từ": "Title Case",
+  "tOGGLE cASE — Đảo hoa / thường": "tOGGLE cASE",
+  "Slug — bỏ dấu tiếng Việt": "Slug (URL-friendly ASCII)",
+  "Bảng Markdown (chèn 6×6 · thêm/xoá/dời hàng cột · căn lề · sort · chuyển vị · Tab nhảy ô)": "Markdown table (6×6 insert · add/delete/move rows & cols · align · sort · transpose · Tab cell nav)",
+  "Bảng tại con trỏ · {row} · Cột {c}/{n}": "Table at cursor · {row} · Col {c}/{n}",
+  "Tiêu đề": "Header",
+  "Đường phân cách": "Separator",
+  "Hàng {r}": "Row {r}",
+  "Thêm hàng phía trên": "Insert row above",
+  "Thêm hàng phía dưới": "Insert row below",
+  "Nhân đôi hàng hiện tại": "Duplicate current row",
+  "Dời hàng lên trên": "Move row up",
+  "Dời hàng xuống dưới": "Move row down",
+  "Xoá hàng hiện tại": "Delete current row",
+  "Thêm cột bên trái": "Insert column left",
+  "Thêm cột bên phải": "Insert column right",
+  "Dời cột sang trái": "Move column left",
+  "Dời cột sang phải": "Move column right",
+  "Xoá cột hiện tại": "Delete current column",
+  "Căn trái cột hiện tại (:---)": "Align column left (:---)",
+  "Căn giữa cột hiện tại (:---:)": "Align column center (:---:)",
+  "Căn phải cột hiện tại (---:)": "Align column right (---:)",
+  "Sắp xếp bảng tăng dần theo cột này": "Sort table ascending by this column",
+  "Sắp xếp bảng giảm dần theo cột này": "Sort table descending by this column",
+  "Chuyển vị bảng (đổi hàng ⇄ cột)": "Transpose table (swap rows ⇄ columns)",
+  "Không thể dời hàng này lên nữa.": "Cannot move this row further up.",
+  "Không thể dời hàng này xuống nữa.": "Cannot move this row further down.",
+  "Không thể xoá dòng tiêu đề.": "Cannot delete the header row.",
+  "Cột đã ở ngoài cùng bên trái.": "Column is already leftmost.",
+  "Cột đã ở ngoài cùng bên phải.": "Column is already rightmost.",
+  "Bảng cần còn ít nhất 1 cột.": "Table must keep at least 1 column.",
+  "Cần ít nhất 2 hàng dữ liệu để sắp xếp.": "Need at least 2 data rows to sort.",
+  "📋 Chép bảng dạng TSV (dán vào Excel)": "📋 Copy table as TSV (paste into Excel)",
+  "✔ Đã chép bảng dạng TSV — dán thẳng vào Excel / Sheets.": "✔ Copied table as TSV — paste into Excel / Sheets.",
+  "⬇ Xuất bảng hiện tại ra CSV (.csv)": "⬇ Export current table to CSV (.csv)",
+  "✔ Đã xuất bảng ra “{name}”.": "✔ Exported table to “{name}”.",
+  "Chèn ký tự đặc biệt (mũi tên, toán học, ký hiệu, tiền tệ)": "Insert special character (arrows, math, symbols, currency)",
+  "Mũi tên": "Arrows",
+  "Toán học": "Math",
+  "Ký hiệu": "Symbols",
+  "Tiền tệ & Số": "Currency & Fractions",
+  "Chèn thêm & tiện ích (Footnote, ẩn chú thích, Toggle, căn đoạn, dọn text PDF, thống kê…)": "Insert more & utilities (Footnote, comment, Toggle, align, PDF unwrap, stats…)",
+  "¹ Chèn chú thích cuối trang (Footnote [^1])": "¹ Insert footnote ([^1])",
+  "Chèn chú thích cuối trang (Footnote [^1])": "Insert footnote ([^1])",
+  "Nội dung chú thích": "Footnote text",
+  "💬 Bọc / gỡ chú thích ẩn (<!-- -->)": "💬 Toggle hidden comment (<!-- -->)",
+  "Bọc / gỡ chú thích ẩn (<!-- -->)": "Toggle hidden comment (<!-- -->)",
+  "ghi chú ẩn": "hidden comment",
+  "▸ Chèn khối gập / mở (<details>)": "▸ Insert collapsible toggle (<details>)",
+  "Chèn khối gập / mở (<details>)": "Insert collapsible toggle (<details>)",
+  "Bấm để mở rộng": "Click to expand",
+  "Nội dung chi tiết": "Hidden details",
+  "≡ Căn đoạn văn (Trái · Giữa · Phải) ▸": "≡ Align paragraph (Left · Center · Right) ▸",
+  "Căn chỉnh đoạn văn": "Paragraph alignment",
+  "⫷ Căn trái (mặc định)": "⫷ Align left (default)",
+  "⫶ Căn giữa (<div align=\"center\">)": "⫶ Align center (<div align=\"center\">)",
+  "⫸ Căn phải (<div align=\"right\">)": "⫸ Align right (<div align=\"right\">)",
+  "Đoạn văn bản": "Paragraph text",
+  "Đoạn căn giữa": "Centered text",
+  "Đoạn căn phải": "Right-aligned text",
+  "💡 Hộp ghi chú (Callout) ▸": "💡 Callout box ▸",
+  "🧹 Dọn & xử lý văn bản (PDF, sort, dedupe…) ▸": "🧹 Clean & transform text (PDF unwrap, sort, dedupe…) ▸",
+  "Dọn & xử lý văn bản (vùng chọn / cả tab)": "Clean & transform text (selection / whole tab)",
+  "🔗 Nối dòng bị ngắt cứng (PDF → đoạn liền)": "🔗 Unwrap hard line breaks (PDF → paragraphs)",
+  "✔ Đã nối dòng bị ngắt cứng — Ctrl+Z để hoàn tác.": "✔ Unwrapped hard line breaks — Ctrl+Z to undo.",
+  "✨ Gộp khoảng trắng & dòng trống thừa": "✨ Collapse extra spaces & blank lines",
+  "✔ Đã dọn khoảng trắng và dòng trống thừa.": "✔ Cleaned extra spaces and blank lines.",
+  "🔢 Đánh số lại danh sách (1. 2. 3.)": "🔢 Renumber ordered lists (1. 2. 3.)",
+  "✔ Đã đánh số lại các danh sách.": "✔ Renumbered ordered lists.",
+  "“” Đổi dấu ngoặc đẹp & gạch ngang (— …)": "“” Smart typography quotes & em-dash (— …)",
+  "✔ Đã chuyển sang dấu ngoặc thông minh.": "✔ Converted to smart quotes and dashes.",
+  "↑ Sắp xếp dòng A → Z": "↑ Sort lines A → Z",
+  "↓ Sắp xếp dòng Z → A": "↓ Sort lines Z → A",
+  "🔢 Sắp xếp dòng theo số tự nhiên": "🔢 Sort lines naturally (numeric)",
+  "✂ Bỏ các dòng trùng lặp (Dedupe)": "✂ Remove duplicate lines (Dedupe)",
+  "✔ Đã bỏ các dòng trùng lặp.": "✔ Removed duplicate lines.",
+  "🧹 Xoá định dạng Markdown": "🧹 Clear Markdown formatting",
+  "✔ Đã xoá định dạng Markdown.": "✔ Cleared Markdown formatting.",
+  "📊 Thống kê tài liệu chi tiết…": "📊 Detailed document statistics…",
+  "Thống kê tài liệu chi tiết (từ, ký tự, đoạn, câu, thời gian đọc)": "Detailed document statistics (words, chars, paragraphs, sentences, reading time)",
+  "Thống kê tài liệu": "Document statistics",
+  "📊 Thống kê tài liệu": "📊 Document statistics",
+  "Vùng đang chọn": "Current selection",
+  "{w} từ · {c} ký tự": "{w} words · {c} chars",
+  "Số từ": "Words",
+  "Ký tự (có khoảng trắng)": "Characters (with spaces)",
+  "Ký tự (không khoảng trắng)": "Characters (no spaces)",
+  "Số dòng": "Lines",
+  "Số đoạn văn": "Paragraphs",
+  "Số câu (ước tính)": "Sentences (est.)",
+  "Tiêu đề (#) / Bảng": "Headings (#) / Tables",
+  "Thời gian đọc (~200 từ/phút)": "Reading time (~200 wpm)",
+  "Thời gian đọc to (~130 từ/phút)": "Speaking time (~130 wpm)",
+  "~{m} phút": "~{m} min",
+});
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
   "Find": "Tìm", "Replace": "Thay bằng", "next": "tiếp", "previous": "trước", "all": "tất cả",
@@ -6124,6 +6439,8 @@ const OutputOps = (() => {
     "to-java": { label: "JSON → Java class", group: "Sinh kiểu từ JSON", lang: "Java", live: true, run: types("java") },
     "to-cpp": { label: "JSON → C++ struct", group: "Sinh kiểu từ JSON", lang: "C++", live: true, run: types("cpp") },
     "preview": { label: "Preview", group: "Preview", lang: same, live: true, preview: true, pane: true, run: (t, c) => PreviewRender.run(t, c) },
+    "md-preview": { label: "Preview Markdown", group: "Preview", lang: "Markdown", live: true, preview: true, pane: true, run: (t, c) => PreviewRender.markdownOnly(t, c) },
+    "markmap": { label: "Markmap (bản đồ tư duy)", group: "Preview", lang: same, live: true, preview: true, pane: true, run: (t, c) => PvMarkmap.run(t, c) },
     // pane + text: the translation shows in a pane and also stays as the tab's text (export, copy, share).
     "translate": { label: "Dịch", group: "Dịch", lang: same, live: d => Translate.liveOn(d), pane: true, restore: d => Translate.restored(d), run: (t, c) => Translate.run(t, c) },
     "filter": { label: "Lọc dòng (log)", group: "Log", lang: same, live: true, pane: true, run: async (t, c) => { await DataOps.load(); return LineFilter.run(t, c); } },
@@ -7422,6 +7739,65 @@ ${body(40)}
     "image-broken": "Ảnh hỏng: tab ảnh báo không hiển thị được (mẫu lỗi)",
   };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Demo sample for the contextual text / Markdown formatting bar & Markmap (English fake content).
+(() => {
+  const SAMPLE_MD = [
+    "# Release Launch Plan",
+    "",
+    "Overview with **bold**, *italic*, <u>underline</u>, ~~deprecated~~, H<sub>2</sub>O / m<sup>2</sup>, <span style=\"color:#dc2626\">important alert</span>, and <mark style=\"background-color:#fef08a\">highlighted note</mark>[^1].",
+    "",
+    "<details>",
+    "<summary>Expandable release checklist</summary>",
+    "",
+    "Click inside the table below and press Tab to jump cells or open ⊞ to add/move/sort rows & columns.",
+    "</details>",
+    "",
+    "## 1. Engineering Checklist",
+    "- [x] Finalize API schema & contract",
+    "- [x] Run automated unit tests",
+    "- [ ] Verify dark & light theme contrast",
+    "- [ ] Export release notes (HTML / Word / PDF)",
+    "",
+    "## 2. Rollout Schedule",
+    "| Stage | Owner | Target Date | Status |",
+    "| --- | --- | --- | --- |",
+    "| Staging | Alice | 2026-12-05 | Ready |",
+    "| Canary | Bob | 2026-12-08 | Pending |",
+    "| Production | Team | 2026-12-10 | Scheduled |",
+    "",
+    "## 3. Architecture Highlights",
+    "- Client-side processing",
+    "  - Zero backend dependencies",
+    "  - Offline-first storage",
+    "- Interactive visualization",
+    "  - Live Markdown preview",
+    "  - Collapsible Markmap mind map",
+    "",
+    "> [!TIP]",
+    "> Select any text and use the formatting bar above — click 🗺 for an interactive Markmap or 🔊 to read aloud.",
+    "",
+    "```javascript",
+    "export function greet(name) {",
+    "  return `Hello, ${name}!`;",
+    "}",
+    "```",
+    "",
+    "[^1]: Footnotes render automatically at the bottom of Markdown Preview and HTML/Word exports.",
+    "",
+  ].join("\n");
+
+  Object.assign(DEMOS, {
+    "text-format": {
+      label: "Soạn văn bản & Markmap: thanh công cụ .md / .txt, màu chữ, bảng, đọc to",
+      payload: () => ({ v: 1, views: [[{ n: "release-plan.md", l: "Markdown", t: SAMPLE_MD }], []] }),
+      after: () => {
+        const doc = Views.activeDoc(0);
+        if (doc) OutputLink.run(doc, "markmap");
+        StatusBar.msg(T("Mẫu: thanh định dạng hiện ngay đầu View 1 — thử tô đậm, màu chữ, bảng, chèn ảnh, đọc to, Xuất hoặc bấm 🗺 Markmap / 👁 Preview."), "good");
+      },
+    },
+  });
 })();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
 const GitConflict = (() => {
@@ -8802,7 +9178,7 @@ const CmSetup = (() => {
       L.bracketMatching(), A.closeBrackets(), A.autocompletion(), V.rectangularSelection({ eventFilter: e => e.altKey && e.shiftKey }),
       V.EditorView.clickAddsSelectionRange.of(e => e.altKey || e.ctrlKey || e.metaKey), L.indentUnit.of(indent || "  "),
       V.highlightActiveLine(), F.highlightSelectionMatches(), F.search({ top: true }),
-      V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, K.indentWithTab]),
+      V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, { key: "Tab", run: v => TextFormatBar.tableTab(v, false) }, { key: "Shift-Tab", run: v => TextFormatBar.tableTab(v, true) }, K.indentWithTab]),
       Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
       ...[comp.wrap, comp.theme, comp.phrases, comp.minimap, comp.guides, comp.hidden, comp.numHover, comp.lint, comp.words].map(c => c.of([])),
       V.EditorView.updateListener.of(u => { if (onUpdate) onUpdate(u); SearchInSelection.decorate(u.view); if (u.docChanged && u.transactions.some(tr => tr.isUserEvent("input.paste"))) { PowerTools.pasted(u); SmartPaste.pasted(u); } }),
@@ -9298,7 +9674,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -10034,7 +10410,24 @@ const MdInline = (() => {
     auto: /<((?:https?|ftp):\/\/[^\s<>]+|mailto:[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>/y,
     bare: /(?:https?:\/\/|www\.)[^\s<]*[^\s<?!.,:;*_~'")\]]/y, plain: /[^\\`<!\[\]*_~\n&hHwW]+/y,
     dest: /\(\s*(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*))(?:\s+(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|\(((?:[^()\\]|\\.)*)\)))?\s*\)/y,
+    safeOpen: /<(u|sub|sup|mark|span)(?:\s+style="([^"\n]{1,120})")?>/iy,
+    safeClose: /<\/(u|sub|sup|mark|span)>/iy,
+    fnRef: /\[\^([\w-]{1,32})\](?!:)/y,
   };
+  const SAFE_COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\)|[a-z]{3,20})$/i;
+  function safeStyle(raw) {
+    if (!raw) return "";
+    const kept = [];
+    for (const part of String(raw).split(";")) {
+      const idx = part.indexOf(":");
+      if (idx < 0) continue;
+      let prop = part.slice(0, idx).trim().toLowerCase();
+      const val = part.slice(idx + 1).trim();
+      if (prop === "background") prop = "background-color";
+      if ((prop === "color" || prop === "background-color") && SAFE_COLOR.test(val)) kept.push(`${prop}:${val}`);
+    }
+    return kept.join(";");
+  }
   const MAX_DEPTH = 64;
   const at = (re, s, i) => { re.lastIndex = i; return re.exec(s); };
   const isSpace = c => !c || /\s/.test(c);
@@ -10061,6 +10454,7 @@ const MdInline = (() => {
         if (it.s !== undefined) { if (it.s) push(arr, it.s); }
         else if (it.d) { if (it.n) push(arr, it.d.repeat(it.n)); }
         else if (it.br) push(arr, it.img ? "![" : "[");
+        else if (it.fmtRaw !== undefined) push(arr, it.fmtRaw);
         else if (it.leaf) arr.push(it.leaf);
         else if (depth >= MAX_DEPTH || (inA && it.t === "a")) { work.push([it.next, arr, depth, inA], [it.first, arr, depth, inA]); break; }
         else { const node = { t: it.t, c: [] }; if (it.a) node.a = it.a; arr.push(node); work.push([it.next, arr, depth, inA], [it.first, node.c, depth + 1, inA || it.t === "a"]); break; }
@@ -10069,8 +10463,8 @@ const MdInline = (() => {
     return root;
   }
 
-  function parse(src, refs = {}) {
-    const head = { next: null }, brackets = [], noCode = new Set();
+  function parse(src, refs = {}, fnDefs = null) {
+    const head = { next: null }, brackets = [], fmts = [], noCode = new Set();
     let tail = head, lastD = null, noComment = false, i = 0, m;
     const add = it => { it.prev = tail; it.next = null; tail.next = it; tail = it; return it; };
     const addText = s => { if (tail.s !== undefined) tail.s += s; else add({ s }); };
@@ -10112,6 +10506,7 @@ const MdInline = (() => {
       brackets.pop();
       if (!d && !ref) { addText("]"); return i + 1; }
       const href = d ? d.href ?? d[1] ?? d[2] : ref.href, title = d ? d[3] ?? d[4] ?? d[5] : ref.title, end = d ? i + 1 + d[0].length : i + 1 + (refM ? refM[0].length : 0);
+      while (fmts.length && fmts[fmts.length - 1].src > op.src) fmts.pop();
       emphasis(op.dBottom);
       const kids = op.next;
       if (kids) kids.prev = null;
@@ -10137,8 +10532,13 @@ const MdInline = (() => {
       if (c === "\\" && (m = at(RX.esc, src, i))) { addText(m[1]); i += 2; continue; }
       if (c === "&" && (m = at(RX.ent, src, i)) && entity(m) !== null) { addText(entity(m)); i += m[0].length; continue; }
       if (c === "\n") {
-        const hard = tail.s !== undefined && / {2,}$/.test(tail.s);
-        if (tail.s !== undefined) tail.s = tail.s.replace(/ +$/, "");
+        let hard = false;
+        if (i > 0 && src.charCodeAt(i - 1) === 32 && tail.s !== undefined) {
+          let e = tail.s.length;
+          while (e > 0 && tail.s.charCodeAt(e - 1) === 32) e--;
+          hard = tail.s.length - e >= 2;
+          tail.s = tail.s.slice(0, e);
+        }
         if (hard) add({ leaf: { t: "br" } }); else addText("\n");
         i++; continue;
       }
@@ -10156,7 +10556,34 @@ const MdInline = (() => {
         if (src.startsWith("<!--", i) && !noComment) { const e = src.indexOf("-->", i + 4); if (e < 0) noComment = true; else { i = e + 3; continue; } }
         const u = (m = at(RX.auto, src, i)) && safeUrl(/^[\w.+-]+@/.test(m[1]) ? "mailto:" + m[1] : m[1]);
         if (u) { add({ t: "a", a: { href: u }, first: { s: m[1] } }); i += m[0].length; continue; }
+        if ((m = at(RX.safeOpen, src, i))) {
+          const tag = m[1].toLowerCase(), st = tag === "span" || tag === "mark" ? safeStyle(m[2]) : "";
+          if (tag !== "span" || st) {
+            fmts.push(add({ fmtRaw: m[0], tag, style: st, src: i, dBottom: lastD }));
+            i += m[0].length; continue;
+          }
+        }
+        if ((m = at(RX.safeClose, src, i))) {
+          const tag = m[1].toLowerCase();
+          let k = fmts.length - 1;
+          while (k >= 0 && fmts[k].tag !== tag) k--;
+          if (k >= 0) {
+            const op = fmts[k];
+            fmts.length = k;
+            while (brackets.length && brackets[brackets.length - 1].src > op.src) brackets.pop();
+            emphasis(op.dBottom);
+            const kids = op.next;
+            if (kids) kids.prev = null;
+            tail = op.prev; tail.next = null;
+            add({ t: tag, a: op.style ? { style: op.style } : undefined, first: kids });
+            i += m[0].length; continue;
+          }
+        }
         addText(c); i++; continue;
+      }
+      if (c === "[" && src[i + 1] === "^" && fnDefs && (m = at(RX.fnRef, src, i)) && Object.hasOwn(fnDefs, m[1])) {
+        add({ leaf: { t: "sup", a: { class: "fn-ref" }, c: [{ t: "a", a: { href: "#fn-" + m[1] }, c: ["[" + m[1] + "]"] }] } });
+        i += m[0].length; continue;
       }
       if (c === "[" || (c === "!" && src[i + 1] === "[")) { const img = c === "!"; brackets.push(add({ br: true, img, src: i + (img ? 1 : 0), active: true, dBottom: lastD })); i += img ? 2 : 1; continue; }
       if (c === "]") { i = closeBracket(); continue; }
@@ -10179,19 +10606,25 @@ const MdInline = (() => {
     return toArray(head.next);
   }
 
-  return { parse, text, safeUrl, safeImg, decode };
+  return { parse, text, safeUrl, safeImg, safeStyle, decode };
 })();
 // Markdown (CommonMark + GFM subset) → tree of whitelisted tags; raw HTML is shown as text, every block keeps its 1-based source line for scroll sync.
 const MdRender = (() => {
   const TAGS = {
-    h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class"], pre: [], code: [], hr: [], br: [],
+    h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class", "id"], pre: [], code: [], hr: [], br: [],
     table: [], thead: [], tbody: [], tr: [], th: ["align"], td: ["align"], a: ["href", "title"], img: ["src", "alt", "title"], em: [], strong: [], del: [],
+    u: [], sub: [], sup: ["class"], mark: ["style"], span: ["style"], details: [], summary: [], div: ["align"], section: ["class"],
     input: ["type", "checked", "disabled"],
   };
   const RE = {
     fence: /^ {0,3}(`{3,}|~{3,})(.*)$/, atx: /^ {0,3}(#{1,6})(?:[ \t]|$)/, hr: /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
     quote: /^ {0,3}> ?(.*)$/, item: /^( {0,3})([-*+]|\d{1,9}[.)])([ \t]+|$)(.*)$/, setext: /^ {0,3}(=+|-+)[ \t]*$/, indented: /^ {4}/,
     ref: /^ {0,3}\[([^\]]+)\]:[ \t]*<?([^\s>]+)>?(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/,
+    fnDef: /^ {0,3}\[\^([\w-]{1,32})\]:[ \t]*(.*)$/,
+    detOpen: /^ {0,3}<details>\s*$/i, detClose: /^ {0,3}<\/details>\s*$/i,
+    sumLine: /^ {0,3}<summary>([\s\S]*?)<\/summary>\s*$/i,
+    divOne: /^ {0,3}<div\s+align="(left|center|right)">([\s\S]*?)<\/div>\s*$/i,
+    divOpen: /^ {0,3}<div\s+align="(left|center|right)">\s*$/i, divClose: /^ {0,3}<\/div>\s*$/i,
   };
   const blank = s => !s.trim();
   const indent = s => s.length - s.trimStart().length;
@@ -10265,6 +10698,7 @@ const MdRender = (() => {
   function blocks(L, refs, opts, depth = 0) {
     if (depth > MAX_DEPTH) return L.length ? [{ t: "p", raw: L.map(x => x.s).join("\n").trim(), line: L[0].n }] : [];
     const out = [];
+    let noDetails = false, noDiv = false;
     for (let i = 0; i < L.length;) {
       const { s, n } = L[i];
       let m, r;
@@ -10287,6 +10721,35 @@ const MdRender = (() => {
         while (body.length && blank(body[body.length - 1])) body.pop();
         out.push({ t: "pre", line: n, c: [{ t: "code", c: [body.join("\n")] }] }); continue;
       }
+      if ((m = RE.fnDef.exec(s)) && opts.fnDefs) {
+        const id = m[1], parts = [m[2]];
+        for (i++; i < L.length && /^ {2,}|\t/.test(L[i].s) && !blank(L[i].s); i++) parts.push(L[i].s.trim());
+        if (!Object.hasOwn(opts.fnDefs, id)) opts.fnDefs[id] = { id, raw: parts.join(" "), line: n };
+        continue;
+      }
+      if (!noDetails && RE.detOpen.test(s) && depth < MAX_DEPTH) {
+        let d = 1, k = i + 1;
+        for (; k < L.length && d > 0; k++) { if (RE.detOpen.test(L[k].s)) d++; else if (RE.detClose.test(L[k].s)) d--; }
+        if (d === 0) {
+          const inner = L.slice(i + 1, k - 1), kids = [];
+          while (inner.length && blank(inner[0].s)) inner.shift();
+          const sm = inner.length && RE.sumLine.exec(inner[0].s);
+          if (sm) { kids.push({ t: "summary", raw: sm[1], line: inner[0].n }); inner.shift(); }
+          kids.push(...blocks(inner, refs, opts, depth + 1));
+          out.push({ t: "details", line: n, c: kids }); i = k; continue;
+        }
+        noDetails = true;
+      }
+      if ((m = RE.divOne.exec(s))) { out.push({ t: "div", a: { align: m[1].toLowerCase() }, raw: m[2], line: n }); i++; continue; }
+      if (!noDiv && (m = RE.divOpen.exec(s)) && depth < MAX_DEPTH) {
+        let d = 1, k = i + 1;
+        for (; k < L.length && d > 0; k++) { if (RE.divOpen.test(L[k].s)) d++; else if (RE.divClose.test(L[k].s)) d--; }
+        if (d === 0) {
+          out.push({ t: "div", a: { align: m[1].toLowerCase() }, line: n, c: blocks(L.slice(i + 1, k - 1), refs, opts, depth + 1) });
+          i = k; continue;
+        }
+        noDiv = true;
+      }
       if ((m = RE.ref.exec(s))) { const k = norm(m[1]); if (!Object.hasOwn(refs, k)) refs[k] = { href: m[2], title: m[3] ?? m[4] ?? m[5] }; i++; continue; }
       if (s.includes("|") && i + 1 < L.length && isSep(L[i + 1].s) && (r = table(L, i))) { i = r.i; out.push(r.node); continue; }
       const para = [s.trimStart()];
@@ -10303,11 +10766,11 @@ const MdRender = (() => {
   }
 
   // raw → inline children, tight list items lose their <p>, headings get a unique data-slug for #links.
-  function finish(nodes, refs, slugs, tight = false) {
+  function finish(nodes, refs, slugs, fnDefs, tight = false) {
     const out = [];
     for (const n of nodes) {
-      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs); delete n.raw; }
-      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight);
+      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs, fnDefs); delete n.raw; }
+      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, fnDefs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight);
       if (n.t === "li" && n.task !== undefined) { n.c.unshift({ t: "input", a: { type: "checkbox", disabled: "", ...(n.task ? { checked: "" } : {}) } }, " "); delete n.task; }
       delete n.loose;
       if (/^h[1-6]$/.test(n.t)) {
@@ -10325,8 +10788,16 @@ const MdRender = (() => {
   // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block.
   function parse(text, opts = {}) {
     const L = String(text).replace(/\r\n?/g, "\n").split("\n").map((s, k) => ({ s: s.replace(/^\t+/, t => "    ".repeat(t.length)), n: k + 1 }));
-    const refs = {};
-    return finish(blocks(L, refs, opts), refs, new Set());
+    const refs = {}, fnDefs = {}, runOpts = { ...opts, fnDefs };
+    const nodes = finish(blocks(L, refs, runOpts), refs, new Set(), fnDefs);
+    const defs = Object.values(fnDefs);
+    if (defs.length) {
+      nodes.push({
+        t: "section", a: { class: "footnotes" },
+        c: [{ t: "hr" }, { t: "ol", c: defs.map(d => ({ t: "li", a: { id: "fn-" + d.id }, line: d.line, c: MdInline.parse(d.raw, refs, fnDefs) })) }],
+      });
+    }
+    return nodes;
   }
 
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -10465,7 +10936,9 @@ const PreviewRender = (() => {
     } catch (e) { return failed(e); }
   }
 
-  return { run };
+  const markdownOnly = (text, ctx) => !String(text || "").trim() ? { text: "", view: { kind: "markdown", empty: true } } : markdown(text, ctx);
+
+  return { run, markdownOnly };
 })();
 // Preview body for drawings (diagram engines, SVG files): sanitized SVG in a shadow root so its <style> cannot touch the page; pan/zoom, fit, SVG/PNG, copy.
 const PvDiagram = {
@@ -10609,6 +11082,7 @@ const PvMarkdown = (() => {
     for (const [k, val] of Object.entries(n.a || {})) {
       if (!allow.includes(k)) continue;
       if (k === "align") { if (ALIGN.has(val)) el.style.textAlign = val; }
+      else if (k === "style") { const st = MdInline.safeStyle(val); if (st) el.setAttribute("style", st); }
       else if (k === "href") { const u = MdInline.safeUrl(val); if (u) el.setAttribute("href", u); }
       else if (k === "src") { const u = MdInline.safeImg(val); if (u) el.setAttribute("src", u); }
       else el.setAttribute(k, val);
@@ -10623,7 +11097,7 @@ const PvMarkdown = (() => {
   function jump(v, a) {
     let slug = a.getAttribute("href").slice(1);
     try { slug = decodeURIComponent(slug); } catch { /* keep the raw fragment */ }
-    const h = [...v.el.querySelectorAll("[data-slug]")].find(x => x.dataset.slug === slug.toLowerCase());
+    const h = [...v.el.querySelectorAll("[data-slug], [id]")].find(x => x.dataset.slug === slug.toLowerCase() || x.id === slug);
     if (h) v.el.scrollTop = MdScrollSync.topOf(v.el, h);
   }
 
@@ -10645,6 +11119,267 @@ const PvMarkdown = (() => {
   }
 
   return { create, build, init: () => MdScrollSync.init() };
+})();
+// Pure Markdown / indented text → interactive Markmap tree & standalone SVG (zero dependencies, 100% offline).
+const MarkmapTree = (() => {
+  const PALETTE = ["#0e7490", "#2563eb", "#7c3aed", "#db2777", "#ea580c", "#16a34a", "#ca8a04", "#4f46e5"];
+  const FONT = 13, ROW_H = 28, PAD_X = 14, GAP_X = 46, MAX_LABEL = 44, MAX_NODES = 500;
+
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const cleanLabel = s => String(s || "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_, a) => a || "image")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<\/?(?:span|mark|u|sub|sup)(?:\s+[^>]*)?>/gi, "")
+    .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/\s+/g, " ").trim();
+  const trimLabel = s => s.length > MAX_LABEL ? s.slice(0, MAX_LABEL - 1).trimEnd() + "…" : s;
+
+  // Approximate pixel width (Latin ~7.6px, wide/CJK/emoji ~13px) so SVG stays deterministic without DOM measurement.
+  function labelWidth(s, root) {
+    let w = 0;
+    for (const ch of s) w += ch.codePointAt(0) > 0x2e00 ? 13 : /[A-ZMW@#%&]/.test(ch) ? 8.8 : 7.3;
+    return Math.max(root ? 72 : 44, Math.ceil(w) + (root ? 28 : 16));
+  }
+
+  function parse(text, title = "Document") {
+    const rawLines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    const root = { id: "n0", label: cleanLabel(title) || "Document", full: title || "Document", line: 1, level: 0, task: null, children: [] };
+    let nextId = 1, inFence = "";
+    const mk = (label, line, level, task = null) => ({ id: "n" + nextId++, label: trimLabel(label), full: label, line, level, task, children: [] });
+
+    const headStack = [{ level: 0, node: root }];
+    let listStack = [];
+    let structured = 0;
+
+    for (let i = 0; i < rawLines.length && nextId < MAX_NODES; i++) {
+      const s = rawLines[i], ln = i + 1;
+      const fm = /^ {0,3}(`{3,}|~{3,})/.exec(s);
+      if (fm) {
+        if (!inFence) inFence = fm[1][0];
+        else if (s.trim().startsWith(inFence.repeat(3))) inFence = "";
+        continue;
+      }
+      if (inFence || !s.trim()) continue;
+
+      const hm = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(s);
+      if (hm) {
+        structured++;
+        const level = hm[1].length, textVal = cleanLabel(hm[2]);
+        if (!textVal) continue;
+        while (headStack.length > 1 && headStack[headStack.length - 1].level >= level) headStack.pop();
+        const node = mk(textVal, ln, level);
+        headStack[headStack.length - 1].node.children.push(node);
+        headStack.push({ level, node });
+        listStack = [];
+        continue;
+      }
+
+      const lm = /^([ \t]*)(?:([-*+])|(\d+)[.)])\s+(?:\[([ xX])\]\s+)?(.+)$/.exec(s);
+      if (lm) {
+        structured++;
+        const ind = lm[1].replace(/\t/g, "  ").length;
+        const task = lm[4] ? (lm[4] === " " ? "todo" : "done") : null;
+        const textVal = cleanLabel(lm[5]);
+        if (!textVal) continue;
+        const anchor = headStack[headStack.length - 1].node;
+        while (listStack.length && listStack[listStack.length - 1].ind >= ind) listStack.pop();
+        const parent = listStack.length ? listStack[listStack.length - 1].node : anchor;
+        const node = mk(textVal, ln, parent.level + 1, task);
+        parent.children.push(node);
+        listStack.push({ ind, node });
+      }
+    }
+
+    // Single H1 with no sibling headings becomes the mindmap root so the tree stays balanced.
+    if (root.children.length === 1 && root.children[0].level === 1) {
+      const only = root.children[0];
+      only.level = 0;
+      return only;
+    }
+
+    // Plain .txt fallback: indented / non-empty lines become nodes when there is no Markdown structure.
+    if (structured === 0) {
+      const stack = [{ ind: -1, node: root }];
+      for (let i = 0; i < rawLines.length && nextId < 200; i++) {
+        const s = rawLines[i];
+        if (!s.trim()) continue;
+        const ind = s.match(/^[ \t]*/)[0].replace(/\t/g, "  ").length;
+        const textVal = cleanLabel(s);
+        if (!textVal) continue;
+        while (stack.length > 1 && stack[stack.length - 1].ind >= ind) stack.pop();
+        const node = mk(textVal, i + 1, stack.length);
+        stack[stack.length - 1].node.children.push(node);
+        stack.push({ ind, node });
+      }
+    }
+
+    return root;
+  }
+
+  function countDescendants(node) {
+    let total = 0;
+    for (const c of node.children) total += 1 + countDescendants(c);
+    return total;
+  }
+
+  function layout(root, folded = new Set()) {
+    const nodes = [], edges = [];
+    let nextY = 24;
+
+    function place(node, depth, x, color) {
+      const isRoot = depth === 0;
+      const prefix = node.task === "done" ? "☑ " : node.task === "todo" ? "☐ " : "";
+      const display = prefix + node.label;
+      const w = labelWidth(display, isRoot);
+      const isFolded = node.children.length > 0 && folded.has(node.id);
+      const visible = isFolded ? [] : node.children;
+      const rec = { id: node.id, label: display, full: node.full, line: node.line, depth, x, y: 0, w, color, hasKids: node.children.length > 0, folded: isFolded, hidden: isFolded ? countDescendants(node) : 0 };
+      nodes.push(rec);
+
+      if (!visible.length) {
+        rec.y = nextY;
+        nextY += ROW_H;
+      } else {
+        const childX = x + w + GAP_X;
+        const childRecs = visible.map((c, idx) => place(c, depth + 1, childX, isRoot ? PALETTE[idx % PALETTE.length] : color));
+        rec.y = (childRecs[0].y + childRecs[childRecs.length - 1].y) / 2;
+        for (const cr of childRecs) edges.push({ x1: x + w, y1: rec.y, x2: cr.x, y2: cr.y, color: cr.color });
+      }
+      return rec;
+    }
+
+    place(root, 0, 24, PALETTE[0]);
+    const maxX = nodes.reduce((m, n) => Math.max(m, n.x + n.w + 36), 320);
+    const maxY = Math.max(120, nextY + 12);
+    return { nodes, edges, width: Math.ceil(maxX), height: Math.ceil(maxY) };
+  }
+
+  function toSvg(root, opts = {}) {
+    const folded = opts.folded instanceof Set ? opts.folded : new Set();
+    const { nodes, edges, width, height } = layout(root, folded);
+    const parts = [
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:${FONT}px;background:#ffffff">`,
+      `<style>.mm-t{cursor:pointer;fill:#0f172a}.mm-t:hover{text-decoration:underline}.mm-dot{cursor:pointer}.mm-root{fill:#0f172a;font-weight:700}</style>`,
+    ];
+    for (const e of edges) {
+      const mx = (e.x1 + e.x2) / 2;
+      parts.push(`<path d="M ${e.x1} ${e.y1} C ${mx} ${e.y1}, ${mx} ${e.y2}, ${e.x2} ${e.y2}" fill="none" stroke="${e.color}" stroke-width="2" stroke-opacity="0.82"/>`);
+    }
+    for (const n of nodes) {
+      const tip = `<title>${esc(n.full)} (line ${n.line})</title>`;
+      if (n.depth === 0) {
+        parts.push(`<g data-mm-line="${n.line}">${tip}<rect x="${n.x}" y="${n.y - 15}" width="${n.w}" height="30" rx="8" fill="#ecfeff" stroke="${n.color}" stroke-width="2"/><text class="mm-t mm-root" x="${n.x + n.w / 2}" y="${n.y + 4}" text-anchor="middle">${esc(n.label)}</text></g>`);
+      } else {
+        const uy = n.y + 7;
+        parts.push(`<g data-mm-line="${n.line}">${tip}<line x1="${n.x}" y1="${uy}" x2="${n.x + n.w}" y2="${uy}" stroke="${n.color}" stroke-width="2" stroke-opacity="0.85"/><text class="mm-t" x="${n.x + 6}" y="${n.y + 2}">${esc(n.label)}</text></g>`);
+      }
+      if (n.hasKids) {
+        const cx = n.x + n.w + (n.depth === 0 ? 4 : 2), cy = n.depth === 0 ? n.y : n.y + 7;
+        parts.push(`<g class="mm-dot" data-mm-toggle="${esc(n.id)}"><circle cx="${cx}" cy="${cy}" r="${n.folded ? 8 : 5}" fill="${n.folded ? n.color : "#ffffff"}" stroke="${n.color}" stroke-width="2"/>${n.folded ? `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">${n.hidden}</text>` : ""}</g>`);
+      }
+    }
+    parts.push("</svg>");
+    return { svg: parts.join(""), width, height, nodeCount: nodes.length };
+  }
+
+  // Collects ids of nodes at depth >= maxDepth that have children (for "Collapse to level 2").
+  function foldIds(root, maxDepth = 1) {
+    const out = new Set();
+    const walk = (n, d) => {
+      if (d >= maxDepth && n.children.length) out.add(n.id);
+      for (const c of n.children) walk(c, d + 1);
+    };
+    walk(root, 0);
+    return out;
+  }
+
+  return { parse, layout, toSvg, foldIds, PALETTE };
+})();
+// Interactive offline Markmap preview pane: collapsible horizontal mindmap SVG with pan/zoom, click-to-jump to source line, and SVG/PNG export.
+const PvMarkmap = (() => {
+  const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
+
+  function run(text, ctx) {
+    const src = String(text || "");
+    if (!src.trim()) return { text: "", view: { kind: "markmap", empty: true } };
+    return { text: "", view: { kind: "markmap", tree: MarkmapTree.parse(src, OutputOps.baseName(ctx.name)) } };
+  }
+
+  function create(p) {
+    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), svg: null, bg: "#ffffff", fitted: false, tree: null, folded: new Set(), srcId: Docs.get(p.doc)?.link?.src };
+    const root = v.stage.attachShadow({ mode: "open" });
+    const b = (fn, cls = "") => Object.assign(el("button", cls), { onclick: fn });
+    const redraw = () => {
+      if (!v.tree) return false;
+      const out = MarkmapTree.toSvg(v.tree, { folded: v.folded });
+      const svg = SvgSanitizer.clean(out.svg);
+      svg.style.maxWidth = "none";
+      svg.style.display = "block";
+      svg.setAttribute("width", out.width);
+      svg.setAttribute("height", out.height);
+      root.replaceChildren(svg);
+      v.svg = svg;
+      p.type.textContent = T("Markmap · {n} nhánh", { n: I18n.num(out.nodeCount) });
+      return true;
+    };
+
+    v.b = {
+      out: b(() => v.pz.zoom(0.8)), pct: b(() => v.pz.center(1), "pv-pct"), in: b(() => v.pz.zoom(1.25)), fit: b(() => v.fit()),
+      expand: b(() => { v.folded.clear(); redraw(); v.fit(); }),
+      collapse: b(() => { if (!v.tree) return; v.folded = MarkmapTree.foldIds(v.tree, 1); redraw(); v.fit(); }),
+      svg: b(() => PreviewPane.exportSvgOf(p)), png: b(() => PreviewPane.exportPngOf(p)), copy: b(() => PreviewPane.copySvgOf(p)),
+    };
+    v.el.append(v.stage);
+    v.el.style.backgroundColor = v.bg;
+    v.tools = Object.values(v.b);
+    v.pz = PanZoomCtl.attach(v.el, v.stage, s => { v.b.pct.textContent = Math.round(s * 100) + "%"; });
+    v.b.pct.textContent = "100%";
+
+    v.el.addEventListener("click", e => {
+      for (const node of e.composedPath()) {
+        if (!node || !node.getAttribute) continue;
+        const toggle = node.getAttribute("data-mm-toggle");
+        if (toggle) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (v.folded.has(toggle)) v.folded.delete(toggle); else v.folded.add(toggle);
+          redraw();
+          return;
+        }
+        const line = +node.getAttribute("data-mm-line");
+        if (line > 0) {
+          const src = v.srcId && Docs.get(v.srcId);
+          if (src) Views.revealLine(src, line);
+          return;
+        }
+      }
+    });
+
+    v.fit = () => { v.fitted = v.pz.center(); };
+    v.mounted = () => { if (!v.fitted) requestAnimationFrame(v.fit); };
+    v.labels = () => {
+      const set = (k, text, tip) => { v.b[k].textContent = text; v.b[k].title = tip; };
+      set("out", "−", T("Thu nhỏ")); set("in", "+", T("Phóng to")); v.b.pct.title = T("Về 100%");
+      set("fit", T("⤢ Vừa khung"), T("Thu / phóng cho vừa khung"));
+      set("expand", T("⊞ Mở hết"), T("Mở rộng mọi nhánh Markmap"));
+      set("collapse", T("⊟ Thu gọn"), T("Thu gọn các nhánh từ cấp 2 trở đi"));
+      set("svg", "⬇ SVG", T("Tải hình dạng SVG")); set("png", "⬇ PNG", T("Tải hình dạng PNG (độ nét gấp đôi)"));
+      set("copy", T("⧉ Chép SVG"), T("Chép mã SVG vào clipboard"));
+      v.el.title = T("Bấm chấm tròn để gập / mở nhánh · bấm chữ để nhảy về dòng nguồn · kéo / lăn chuột để phóng to");
+      if (v.tree) redraw();
+    };
+
+    v.show = d => {
+      v.tree = d.empty ? null : d.tree;
+      if (!v.tree) { root.replaceChildren(); v.svg = null; p.type.textContent = "Markmap"; return false; }
+      redraw();
+      if (!v.fitted) v.fit();
+      return true;
+    };
+    return v;
+  }
+
+  return { run, create };
 })();
 // Preview body for HTML: srcdoc iframe with sandbox (scripts off until the user turns them on) and its own CSP on top of the inherited one, so it cannot reach the network or One Editor.
 const PvHtml = {
@@ -11209,7 +11944,7 @@ const TrExamples = (() => {
 // Read aloud with speechSynthesis (offline, voices of this device): sentence by sentence so long texts are not cut off; no voice for a language ⇒ has() false.
 const Speech = (() => {
   const MAX = 20000;
-  let voices = [];
+  let voices = [], active = false, runSeq = 0;
   const ok = () => typeof self.speechSynthesis === "object" && typeof self.SpeechSynthesisUtterance === "function";
   const load = () => { if (ok()) voices = self.speechSynthesis.getVoices(); };
   const tag = v => String(v.lang || "").toLowerCase().replace("_", "-");
@@ -11218,19 +11953,25 @@ const Speech = (() => {
     const exact = wanted(lang), base = exact[0].split("-")[0];
     return voices.find(v => exact.includes(tag(v))) || voices.find(v => tag(v).split("-")[0] === base) || null;
   }
+  const stateFns = [];
+  const setActive = on => { if (active !== on) { active = on; stateFns.forEach(f => f(on)); } };
   const has = lang => ok() && !!lang && !!voiceFor(lang);
-  const stop = () => { if (ok()) self.speechSynthesis.cancel(); };
+  const stop = () => { runSeq++; if (ok()) self.speechSynthesis.cancel(); setActive(false); };
 
   // → false when there is nothing to read or no voice.
   function speak(text, lang, rate = 1) {
     const v = voiceFor(lang), t = String(text || "").slice(0, MAX);
     if (!ok() || !v || !t.trim()) return false;
     stop();
-    for (const s of TrChunk.sentences(t, 200)) {
+    const parts = TrChunk.sentences(t, 200), seq = ++runSeq;
+    if (!parts.length) return false;
+    setActive(true);
+    parts.forEach((s, idx) => {
       const u = new self.SpeechSynthesisUtterance(s);
       u.voice = v; u.lang = v.lang; u.rate = rate;
+      if (idx === parts.length - 1) u.onend = u.onerror = () => { if (runSeq === seq) setActive(false); };
       self.speechSynthesis.speak(u);
-    }
+    });
     return true;
   }
 
@@ -11241,7 +11982,7 @@ const Speech = (() => {
     self.speechSynthesis.addEventListener("voiceschanged", () => { load(); listeners.forEach(f => f()); });
   }
 
-  return { ok, has, speak, stop, init, onVoices: f => listeners.push(f) };
+  return { ok, has, speak, stop, init, speaking: () => active, onVoices: f => listeners.push(f), onState: f => stateFns.push(f) };
 })();
 // OutputOps "translate": on-device first; otherwise MyMemory only after the user agrees (remembered until the page closes). Settings live per source tab.
 const Translate = (() => {
@@ -12703,8 +13444,8 @@ const GotoAnything = (() => {
 // Pane tabs (output tabs of an op with pane: preview, translate): their view hides the editor and shows a body per kind — drawing, Markdown, HTML, table, draw.io, translation.
 const PreviewPane = (() => {
   const panes = new Map(), extra = {};
-  const VIEWS = () => ({ diagram: PvDiagram, markdown: PvMarkdown, html: PvHtml, table: PvTable, drawio: PvDrawio, translate: PvTranslate, report: PvReport, ...extra });
-  const isPreview = doc => !!doc && doc.kind === "output" && doc.link?.op === "preview";
+  const VIEWS = () => ({ diagram: PvDiagram, markdown: PvMarkdown, markmap: PvMarkmap, html: PvHtml, table: PvTable, drawio: PvDrawio, translate: PvTranslate, report: PvReport, ...extra });
+  const isPreview = doc => !!doc && doc.kind === "output" && ["preview", "md-preview", "markmap"].includes(doc.link?.op);
   // A folder / recycle bin / results / settings tab counts as a pane (no text) but is drawn by its own module.
   const isPane = doc => !!doc && (Docs.isList(doc) || doc.kind === "output" && !!OutputOps.get(doc.link?.op)?.pane);
   const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
@@ -16656,7 +17397,7 @@ const ExplorerDisk = (() => {
     ExplorerUndo.push(T("Đổi tên “{old}” thành “{name}”", { old, name }), async () => { if (!await renameTo(ExplorerUndo.like(h, parent.handle, parent.path), old)) throw ExplorerUndo.shown(); });
   }
 
-  async function renameHandle(handle, oldName = handle?.name) {
+  async function renameHandle(handle) {
     const node = await findNode(handle);
     if (!node?.parent) { StatusBar.msg(T("Không thể đổi tên folder gốc — hãy mở folder chứa nó trong Explorer."), "warn"); return false; }
     return rename(node);
@@ -20270,7 +21011,1321 @@ const ExportActions = (() => {
     addEventListener("afterprint", () => $("printOut").replaceChildren());
   }
 
-  return { init, download, copyHtml, print, preparePrint, ranges };
+  return { init, download, copyHtml, copyRich, print, preparePrint, ranges };
+})();
+// Pure text / Markdown formatting edits (bold, italic, color, headings, lists, links, tables, code blocks, callouts, plain-text / speech cleaning).
+const TextFmt = (() => {
+  const COLORS_TEXT = [
+    ["#dc2626", "Đỏ"], ["#ea580c", "Cam"], ["#ca8a04", "Vàng đậm"], ["#16a34a", "Xanh lá"], ["#0e7490", "Xanh ngọc"],
+    ["#2563eb", "Xanh dương"], ["#7c3aed", "Tím"], ["#db2777", "Hồng"], ["#64748b", "Xám"], ["#111827", "Đen"],
+  ];
+  const COLORS_BG = [
+    ["#fef08a", "Vàng nhạt"], ["#fed7aa", "Cam nhạt"], ["#fecaca", "Đỏ nhạt"], ["#bbf7d0", "Xanh lá nhạt"], ["#a5f3fc", "Xanh ngọc nhạt"],
+    ["#bfdbfe", "Xanh dương nhạt"], ["#e9d5ff", "Tím nhạt"], ["#fbcfe8", "Hồng nhạt"], ["#e2e8f0", "Xám nhạt"], ["#fde68a", "Hổ phách"],
+  ];
+  const CODE_LANGS = ["", "text", "javascript", "typescript", "python", "go", "sql", "json", "html", "css", "bash", "yaml", "xml", "mermaid"];
+  const CALLOUTS = ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"];
+  const COLOR_RE = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\)|[a-z]{3,20})$/i;
+
+  const safeColor = s => { const v = String(s || "").trim(); return COLOR_RE.test(v) ? v : ""; };
+  const lineBounds = (doc, from, to) => {
+    const start = doc.lastIndexOf("\n", Math.max(0, from) - 1) + 1;
+    const endIdx = doc.indexOf("\n", Math.max(from, to));
+    return { start, end: endIdx < 0 ? doc.length : endIdx };
+  };
+
+  // Wraps [from, to) in open/close, or unwraps when already wrapped inside or directly around the selection.
+  function wrap(doc, from, to, open, close = open, placeholder = "text") {
+    const sel = doc.slice(from, to), ol = open.length, cl = close.length;
+    if (sel.length >= ol + cl && sel.startsWith(open) && sel.endsWith(close)) {
+      const inner = sel.slice(ol, sel.length - cl);
+      return { from, to, insert: inner, selFrom: from, selTo: from + inner.length };
+    }
+    if (from >= ol && doc.slice(from - ol, from) === open && doc.slice(to, to + cl) === close) {
+      return { from: from - ol, to: to + cl, insert: sel, selFrom: from - ol, selTo: from - ol + sel.length };
+    }
+    const inner = sel || placeholder;
+    return { from, to, insert: open + inner + close, selFrom: from + ol, selTo: from + ol + inner.length };
+  }
+
+  // Applies / updates / clears inline font color (<span style="color:…">) or background color (<mark style="background-color:…">).
+  function applyColor(doc, from, to, kind, rawColor, placeholder = "text") {
+    const isBg = kind === "bg", tag = isBg ? "mark" : "span", prop = isBg ? "background-color" : "color";
+    const color = safeColor(rawColor), sel = doc.slice(from, to);
+    const rx = isBg ? /^<mark(?:\s+style="background(?:-color)?:\s*[^"]+")?>([\s\S]*)<\/mark>$/i : /^<span\s+style="color:\s*[^"]+">([\s\S]*)<\/span>$/i;
+    const openRe = isBg ? /<mark(?:\s+style="background(?:-color)?:\s*[^"]+")?>$/i : /<span\s+style="color:\s*[^"]+">$/i;
+    const closeTag = `</${tag}>`;
+    const m = rx.exec(sel);
+    // Also detect the same tag immediately enclosing [from, to) so picking a second color updates instead of nesting.
+    const preSlice = doc.slice(Math.max(0, from - 64), from);
+    const preM = !m && doc.slice(to, to + closeTag.length).toLowerCase() === closeTag ? openRe.exec(preSlice) : null;
+    const repFrom = preM ? from - preM[0].length : from, repTo = preM ? to + closeTag.length : to;
+    if (!color) {
+      if (m) return { from, to, insert: m[1], selFrom: from, selTo: from + m[1].length };
+      if (preM) return { from: repFrom, to: repTo, insert: sel, selFrom: repFrom, selTo: repFrom + sel.length };
+      const clean = sel.replace(isBg ? /<\/?mark(?:\s+style="[^"]*")?>/gi : /<\/?span(?:\s+style="[^"]*")?>/gi, "");
+      return { from, to, insert: clean, selFrom: from, selTo: from + clean.length };
+    }
+    const open = `<${tag} style="${prop}:${color}">`;
+    const inner = m ? m[1] : (sel || placeholder);
+    return { from: repFrom, to: repTo, insert: open + inner + closeTag, selFrom: repFrom + open.length, selTo: repFrom + open.length + inner.length };
+  }
+
+  function setHeading(doc, from, to, level) {
+    const { start, end } = lineBounds(doc, from, to);
+    const lines = doc.slice(start, end).split("\n"), lv = Math.max(0, Math.min(6, level | 0));
+    const prefix = lv ? "#".repeat(lv) + " " : "";
+    const nonEmpty = lines.filter(l => l.trim());
+    const allSame = lv > 0 && nonEmpty.length > 0 && nonEmpty.every(l => new RegExp(`^#{${lv}}\\s+`).test(l));
+    const out = lines.map(l => {
+      const stripped = l.replace(/^#{1,6}\s+/, "");
+      if (!stripped.trim() && lines.length > 1) return l;
+      return allSame || !lv ? stripped : prefix + stripped;
+    }).join("\n");
+    return { from: start, to: end, insert: out, selFrom: start, selTo: start + out.length };
+  }
+
+  const STRIP_LIST = /^([ \t]*)(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)/;
+  function toggleLinePrefix(doc, from, to, kind) {
+    const { start, end } = lineBounds(doc, from, to), lines = doc.slice(start, end).split("\n");
+    const nonEmpty = lines.filter(l => l.trim());
+    if (kind === "taskToggle") {
+      const out = lines.map(l => {
+        if (/^[ \t]*[-*+]\s+\[ \]\s+/.test(l)) return l.replace(/^([ \t]*[-*+]\s+)\[ \]/, "$1[x]");
+        if (/^[ \t]*[-*+]\s+\[[xX]\]\s+/.test(l)) return l.replace(/^([ \t]*[-*+]\s+)\[[xX]\]/, "$1[ ]");
+        return l.trim() ? l.replace(/^([ \t]*)/, "$1- [x] ") : l;
+      }).join("\n");
+      return { from: start, to: end, insert: out, selFrom: start, selTo: start + out.length };
+    }
+    if (kind === "quote") {
+      const all = nonEmpty.length > 0 && nonEmpty.every(l => /^\s*>\s?/.test(l));
+      const out = lines.map(l => all ? l.replace(/^(\s*)>\s?/, "$1") : (l.trim() || lines.length === 1 ? "> " + l : l)).join("\n");
+      return { from: start, to: end, insert: out, selFrom: start, selTo: start + out.length };
+    }
+    const matchRe = kind === "task" ? /^[ \t]*[-*+]\s+\[[ xX]\]\s+/ : kind === "ol" ? /^[ \t]*\d+[.)]\s+/ : /^[ \t]*[-*+]\s+(?!\[[ xX]\]\s+)/;
+    const all = nonEmpty.length > 0 && nonEmpty.every(l => matchRe.test(l));
+    let n = 1;
+    const out = lines.map(l => {
+      if (!l.trim() && lines.length > 1) return l;
+      if (all) return l.replace(STRIP_LIST, "$1");
+      const base = l.replace(STRIP_LIST, "$1");
+      const m = /^([ \t]*)(.*)$/.exec(base);
+      const p = kind === "task" ? "- [ ] " : kind === "ol" ? `${n++}. ` : "- ";
+      return m[1] + p + m[2];
+    }).join("\n");
+    return { from: start, to: end, insert: out, selFrom: start, selTo: start + out.length };
+  }
+
+  function indentLines(doc, from, to, outdent = false) {
+    const { start, end } = lineBounds(doc, from, to), lines = doc.slice(start, end).split("\n");
+    const out = lines.map(l => outdent ? l.replace(/^(?: {1,2}|\t)/, "") : "  " + l).join("\n");
+    return { from: start, to: end, insert: out, selFrom: start, selTo: start + out.length };
+  }
+
+  function insertLink(doc, from, to, labelPlaceholder = "link text") {
+    const sel = doc.slice(from, to).trim();
+    if (/^https?:\/\/\S+$/i.test(sel)) {
+      const insert = `[${labelPlaceholder}](${sel})`;
+      return { from, to, insert, selFrom: from + 1, selTo: from + 1 + labelPlaceholder.length };
+    }
+    const label = doc.slice(from, to) || labelPlaceholder, url = "https://";
+    const insert = `[${label}](${url})`;
+    const uStart = from + label.length + 3;
+    return { from, to, insert, selFrom: uStart, selTo: uStart + url.length };
+  }
+
+  function insertTable(rows = 2, cols = 3) {
+    const r = Math.max(1, Math.min(50, rows | 0)), c = Math.max(1, Math.min(20, cols | 0));
+    const head = "| " + Array.from({ length: c }, (_, i) => `Column ${i + 1}`).join(" | ") + " |";
+    const sep = "| " + Array.from({ length: c }, () => "---").join(" | ") + " |";
+    const body = Array.from({ length: r }, (_, ri) => "| " + Array.from({ length: c }, (_, ci) => `Cell ${ri + 1}.${ci + 1}`).join(" | ") + " |");
+    return [head, sep, ...body].join("\n");
+  }
+
+  function insertCodeBlock(doc, from, to, lang = "") {
+    const sel = doc.slice(from, to), safe = String(lang || "").replace(/[^\w+#.-]/g, "");
+    const pre = from > 0 && doc[from - 1] !== "\n" ? "\n" : "", post = to < doc.length && doc[to] !== "\n" ? "\n" : "";
+    const open = `${pre}\`\`\`${safe}\n`, body = sel || "code", close = `\n\`\`\`${post}`;
+    return { from, to, insert: open + body + close, selFrom: from + open.length, selTo: from + open.length + body.length };
+  }
+
+  function insertCallout(doc, from, to, type = "NOTE", placeholder = "Note content") {
+    const kind = CALLOUTS.includes(type) ? type : "NOTE";
+    const sel = doc.slice(from, to) || placeholder;
+    const pre = from > 0 && doc[from - 1] !== "\n" ? "\n" : "", post = to < doc.length && doc[to] !== "\n" ? "\n" : "";
+    const quoted = sel.split("\n").map(l => "> " + l).join("\n");
+    const head = `${pre}> [!${kind}]\n`, insert = head + quoted + post;
+    return { from, to, insert, selFrom: from + head.length + 2, selTo: from + head.length + quoted.length };
+  }
+
+  function insertHr(doc, from, to) {
+    const pre = from > 0 && doc[from - 1] !== "\n" ? "\n\n" : from > 1 && doc[from - 2] !== "\n" ? "\n" : "";
+    const insert = `${pre}---\n`;
+    return { from, to, insert, selFrom: from + insert.length, selTo: from + insert.length };
+  }
+
+  const insertImageMd = (alt, src) => `![${String(alt || "image").replace(/[[\]]/g, "")}](${src})`;
+  const formatDateTime = (d = new Date(), withTime = true) => {
+    const p = n => String(n).padStart(2, "0");
+    const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    return withTime ? `${day} ${p(d.getHours())}:${p(d.getMinutes())}` : day;
+  };
+
+  function clearFormat(text) {
+    return String(text || "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<\/?(?:span|mark|u|sub|sup|details|summary|div)(?:\s+[^>]*)?>/gi, "")
+      .replace(/(\*\*|__|~~)([\s\S]*?)\1/g, "$2")
+      .replace(/(?<!\w)(\*|_)([^\s*_](?:[\s\S]*?[^\s*_])?)\1(?!\w)/g, "$2")
+      .replace(/`([^`\n]+)`/g, "$1")
+      .replace(/^[ \t]*#{1,6}\s+/gm, "")
+      .replace(/^[ \t]*>\s?(?:\[![A-Z]+\]\s*)?/gm, "")
+      .replace(/^[ \t]*(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)/gm, "");
+  }
+
+  // Cleans Markdown / inline HTML / data-URL images into natural speakable text for Read Aloud (TTS).
+  function plainForSpeech(text) {
+    return clearFormat(String(text || "")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/!\[([^\]]*)\]\(data:[^)]*\)/gi, "$1")
+      .replace(/^\|?[-:\s|]+\|?$/gm, " ")
+      .replace(/\|/g, ", ")
+      .replace(/^[-*_]{3,}\s*$/gm, " "))
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  return {
+    COLORS_TEXT, COLORS_BG, CODE_LANGS, CALLOUTS, safeColor,
+    wrap, applyColor, setHeading, toggleLinePrefix, indentLines,
+    insertLink, insertTable, insertCodeBlock, insertCallout, insertHr,
+    insertImageMd, formatDateTime, clearFormat, plainForSpeech,
+  };
+})();
+// Pure GFM Markdown table manipulation (add/move/duplicate/delete rows & cols, align, sort, transpose, CSV/TSV export, Tab/Shift+Tab cell navigation).
+const MdTableOps = (() => {
+  const splitCells = line => {
+    const trimmed = line.trim();
+    if (!trimmed.includes("|")) return null;
+    const inner = trimmed.replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+    return inner.split(/(?<!\\)\|/).map(c => c.trim());
+  };
+  const isSepLine = line => {
+    if (!line || !/^[ \t|:-]+$/.test(line) || !line.includes("-")) return false;
+    const cs = splitCells(line);
+    return !!cs && cs.length > 0 && cs.every(c => /^:?-+:?$/.test(c));
+  };
+  const parseAlign = c => c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : "";
+  const isTableRow = line => !!line && line.trim().includes("|") && !/^\s*```/.test(line);
+
+  // Computes the 0-based column index of character offset `colOffset` inside a Markdown table line.
+  function colAtOffset(line, colOffset, maxCols) {
+    let idx = 0, seenFirstPipe = false;
+    const lead = line.match(/^\s*/)[0].length;
+    for (let i = lead; i < Math.min(colOffset, line.length); i++) {
+      if (line[i] === "|" && line[i - 1] !== "\\") {
+        if (!seenFirstPipe && i === lead) { seenFirstPipe = true; continue; }
+        idx++;
+      }
+    }
+    return Math.max(0, Math.min(idx, Math.max(0, maxCols - 1)));
+  }
+
+  function locate(doc, pos) {
+    const text = String(doc || ""), lines = text.split("\n");
+    const offsets = [];
+    let off = 0;
+    for (const l of lines) { offsets.push(off); off += l.length + 1; }
+    let curLine = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (pos <= offsets[i] + lines[i].length) { curLine = i; break; }
+      curLine = i;
+    }
+    if (!isTableRow(lines[curLine])) return null;
+    let first = curLine, last = curLine;
+    while (first > 0 && isTableRow(lines[first - 1])) first--;
+    while (last + 1 < lines.length && isTableRow(lines[last + 1])) last++;
+    if (last - first < 1 || !isSepLine(lines[first + 1])) return null;
+
+    const aligns = splitCells(lines[first + 1]).map(parseAlign);
+    const cols = aligns.length;
+    const normRow = cs => Array.from({ length: cols }, (_, i) => (cs && cs[i] != null ? cs[i] : ""));
+    const header = normRow(splitCells(lines[first]));
+    const body = [];
+    for (let i = first + 2; i <= last; i++) body.push(normRow(splitCells(lines[i])));
+    const rows = [header, ...body];
+    const relLine = curLine - first;
+    // rowIdx: 0 = header, -1 = separator, 1..N = body rows
+    const rowIdx = relLine === 0 ? 0 : relLine === 1 ? -1 : relLine - 1;
+    const colIdx = colAtOffset(lines[curLine], pos - offsets[curLine], cols);
+    const start = offsets[first], end = offsets[last] + lines[last].length;
+    return { start, end, rows, aligns, rowIdx, colIdx, cols };
+  }
+
+  function formatTable(rows, aligns) {
+    const cols = Math.max(1, aligns.length, ...rows.map(r => r.length));
+    const normA = Array.from({ length: cols }, (_, i) => aligns[i] || "");
+    const normR = rows.map(r => Array.from({ length: cols }, (_, i) => String(r[i] ?? "").trim()));
+    const widths = Array.from({ length: cols }, (_, c) => Math.max(3, ...normR.map(r => r[c].length)));
+    const fmtRow = r => "| " + r.map((cell, c) => cell.padEnd(widths[c], " ")).join(" | ") + " |";
+    const sep = "| " + widths.map((w, c) => {
+      const a = normA[c];
+      if (a === "center") return ":" + "-".repeat(Math.max(1, w - 2)) + ":";
+      if (a === "right") return "-".repeat(Math.max(2, w - 1)) + ":";
+      if (a === "left") return ":" + "-".repeat(Math.max(2, w - 1));
+      return "-".repeat(w);
+    }).join(" | ") + " |";
+    return { text: [fmtRow(normR[0]), sep, ...normR.slice(1).map(fmtRow)].join("\n"), widths, normR };
+  }
+
+  // Finds [selFrom, selTo] for a specific (rowIdx: 0=header, 1..=body; colIdx) in formatted table text.
+  function cellSelection(formattedText, startOffset, rowIdx, colIdx) {
+    const lines = formattedText.split("\n");
+    const targetLineIdx = rowIdx === 0 ? 0 : Math.min(lines.length - 1, Math.max(0, rowIdx + 1));
+    let lineOff = startOffset;
+    for (let i = 0; i < targetLineIdx; i++) lineOff += lines[i].length + 1;
+    const line = lines[targetLineIdx];
+    let seen = -1, cellStart = 0, cellEnd = line.length;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === "|" && line[i - 1] !== "\\") {
+        if (seen === colIdx) { cellEnd = i; break; }
+        seen++;
+        if (seen === colIdx) cellStart = i + 1;
+      }
+    }
+    const raw = line.slice(cellStart, cellEnd), trimmed = raw.trim();
+    if (!trimmed) {
+      const mid = lineOff + cellStart + (raw.startsWith(" ") ? 1 : 0);
+      return { selFrom: mid, selTo: mid };
+    }
+    const lead = raw.indexOf(trimmed);
+    return { selFrom: lineOff + cellStart + lead, selTo: lineOff + cellStart + lead + trimmed.length };
+  }
+
+  const numVal = s => {
+    const clean = String(s || "").trim().replace(/^[$€£¥₫+\s]+|[%\s]+$/g, "").replace(/,/g, "");
+    return clean !== "" && /^-?\d+(?:\.\d+)?$/.test(clean) ? Number(clean) : NaN;
+  };
+  const compareCells = (a, b) => {
+    const na = numVal(a), nb = numVal(b);
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+    return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" });
+  };
+
+  function edit(doc, pos, action, arg) {
+    const t = locate(doc, pos);
+    if (!t) return null;
+    let rows = t.rows.map(r => [...r]), aligns = [...t.aligns];
+    let targetRow = Math.max(0, t.rowIdx), targetCol = t.colIdx;
+    const emptyRow = () => Array(aligns.length).fill("");
+
+    if (action === "addRowAbove") {
+      const at = t.rowIdx <= 0 ? 1 : t.rowIdx;
+      rows.splice(at, 0, emptyRow());
+      targetRow = at;
+    } else if (action === "addRowBelow") {
+      const at = t.rowIdx <= 0 ? 1 : t.rowIdx + 1;
+      rows.splice(at, 0, emptyRow());
+      targetRow = at;
+    } else if (action === "dupRow") {
+      const at = t.rowIdx <= 0 ? 1 : t.rowIdx + 1;
+      rows.splice(at, 0, t.rowIdx <= 0 ? emptyRow() : [...rows[t.rowIdx]]);
+      targetRow = at;
+    } else if (action === "moveRowUp") {
+      if (t.rowIdx <= 1) return null;
+      [rows[t.rowIdx - 1], rows[t.rowIdx]] = [rows[t.rowIdx], rows[t.rowIdx - 1]];
+      targetRow = t.rowIdx - 1;
+    } else if (action === "moveRowDown") {
+      if (t.rowIdx < 1 || t.rowIdx >= rows.length - 1) return null;
+      [rows[t.rowIdx + 1], rows[t.rowIdx]] = [rows[t.rowIdx], rows[t.rowIdx + 1]];
+      targetRow = t.rowIdx + 1;
+    } else if (action === "delRow") {
+      if (t.rowIdx < 1 || rows.length <= 1) return null;
+      rows.splice(t.rowIdx, 1);
+      targetRow = Math.min(t.rowIdx, rows.length - 1);
+    } else if (action === "addColLeft" || action === "addColRight") {
+      const at = action === "addColLeft" ? t.colIdx : t.colIdx + 1;
+      aligns.splice(at, 0, "");
+      rows.forEach((r, ri) => r.splice(at, 0, ri === 0 ? `Column ${at + 1}` : ""));
+      targetCol = at;
+    } else if (action === "moveColLeft") {
+      if (t.colIdx <= 0) return null;
+      const c = t.colIdx;
+      [aligns[c - 1], aligns[c]] = [aligns[c], aligns[c - 1]];
+      rows.forEach(r => { [r[c - 1], r[c]] = [r[c], r[c - 1]]; });
+      targetCol = c - 1;
+    } else if (action === "moveColRight") {
+      if (t.colIdx >= aligns.length - 1) return null;
+      const c = t.colIdx;
+      [aligns[c + 1], aligns[c]] = [aligns[c], aligns[c + 1]];
+      rows.forEach(r => { [r[c + 1], r[c]] = [r[c], r[c + 1]]; });
+      targetCol = c + 1;
+    } else if (action === "delCol") {
+      if (aligns.length <= 1) return null;
+      aligns.splice(t.colIdx, 1);
+      rows.forEach(r => r.splice(t.colIdx, 1));
+      targetCol = Math.min(t.colIdx, aligns.length - 1);
+    } else if (action === "alignCol") {
+      aligns[t.colIdx] = ["left", "center", "right"].includes(arg) ? arg : "";
+    } else if (action === "sortCol") {
+      if (rows.length <= 2) return null;
+      const dir = arg === "desc" ? -1 : 1, c = t.colIdx;
+      const body = rows.slice(1).sort((a, b) => dir * compareCells(a[c], b[c]));
+      rows = [rows[0], ...body];
+    } else if (action === "transpose") {
+      const nr = rows.length, nc = aligns.length;
+      rows = Array.from({ length: nc }, (_, c) => Array.from({ length: nr }, (_, r) => rows[r][c] ?? ""));
+      aligns = Array(nr).fill("");
+      targetRow = Math.min(t.colIdx, rows.length - 1);
+      targetCol = Math.min(Math.max(0, t.rowIdx), aligns.length - 1);
+    } else return null;
+
+    const { text: insert } = formatTable(rows, aligns);
+    const sel = cellSelection(insert, t.start, targetRow, targetCol);
+    return { from: t.start, to: t.end, insert, ...sel };
+  }
+
+  function toDelimited(doc, pos, sep = ",") {
+    const t = locate(doc, pos);
+    if (!t) return null;
+    const esc = v => {
+      const s = String(v ?? "").replace(/\\\|/g, "|");
+      return sep === "\t" ? s.replace(/[\t\r\n]+/g, " ") : /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return t.rows.map(r => r.map(esc).join(sep)).join("\n");
+  }
+
+  function tabNav(doc, pos, shift = false) {
+    const t = locate(doc, pos);
+    if (!t) return null;
+    let rows = t.rows.map(r => [...r]), row = t.rowIdx < 0 ? 1 : t.rowIdx, col = t.colIdx;
+    if (shift) {
+      if (col > 0) col--;
+      else if (row > 0) { row--; col = t.cols - 1; }
+    } else {
+      if (t.rowIdx < 0) { row = 1; col = 0; if (rows.length < 2) rows.push(Array(t.cols).fill("")); }
+      else if (col + 1 < t.cols) col++;
+      else {
+        row++; col = 0;
+        if (row >= rows.length) rows.push(Array(t.cols).fill(""));
+      }
+    }
+    const { text: insert } = formatTable(rows, t.aligns);
+    const sel = cellSelection(insert, t.start, row, col);
+    return { from: t.start, to: t.end, insert, ...sel };
+  }
+
+  return { locate, formatTable, edit, toDelimited, tabNav };
+})();
+// Pure Word / Google Docs / VS Code / Notion text operations: Change Case, Footnotes, Comments, Toggle <details>, Align, Cleanup, Renumber, Smart Quotes, Symbols, Stats.
+const TextAdv = (() => {
+  const SYMBOLS = [
+    { group: "Mũi tên", items: ["→", "←", "↑", "↓", "↔", "⇄", "⇒", "⇐", "⇔", "↗", "↘", "↩"] },
+    { group: "Toán học", items: ["±", "×", "÷", "≠", "≤", "≥", "≈", "∞", "√", "∑", "°", "‰"] },
+    { group: "Ký hiệu", items: ["✓", "✗", "★", "☆", "•", "—", "–", "…", "©", "®", "™", "§"] },
+    { group: "Tiền tệ & Số", items: ["₫", "$", "€", "£", "¥", "½", "¼", "¾", "①", "②", "③", "④"] },
+  ];
+
+  const stripDiacritics = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+  const wordsOf = s => String(s || "").replace(/([a-z\d])([A-Z])/g, "$1 $2").match(/[\p{L}\p{N}]+/gu) || [];
+
+  function changeCase(text, kind) {
+    const s = String(text || "");
+    if (kind === "lower") return s.toLocaleLowerCase();
+    if (kind === "upper") return s.toLocaleUpperCase();
+    if (kind === "sentence") {
+      return s.toLocaleLowerCase().replace(/(^|[.!?]\s+|\n+\s*)(\p{L})/gu, (_, pre, ch) => pre + ch.toLocaleUpperCase());
+    }
+    if (kind === "title") {
+      return s.toLocaleLowerCase().replace(/(^|[\s\-/(\["'“‘])(\p{L})/gu, (_, pre, ch) => pre + ch.toLocaleUpperCase());
+    }
+    if (kind === "toggle") {
+      return [...s].map(ch => {
+        const up = ch.toLocaleUpperCase(), lo = ch.toLocaleLowerCase();
+        return ch === up && ch !== lo ? lo : ch === lo && ch !== up ? up : ch;
+      }).join("");
+    }
+    if (kind === "slug") {
+      return s.split("\n").map(line => stripDiacritics(line).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).join("\n");
+    }
+    const ws = wordsOf(s);
+    if (!ws.length) return s;
+    if (kind === "camel") return ws.map((w, i) => { const lo = w.toLocaleLowerCase(); return i === 0 ? lo : lo[0].toLocaleUpperCase() + lo.slice(1); }).join("");
+    if (kind === "snake") return ws.map(w => w.toLocaleLowerCase()).join("_");
+    if (kind === "kebab") return ws.map(w => w.toLocaleLowerCase()).join("-");
+    return s;
+  }
+
+  function insertFootnote(doc, from, to, placeholder = "Footnote note") {
+    const text = String(doc || "");
+    let max = 0;
+    for (const m of text.matchAll(/\[\^(\d+)\]/g)) max = Math.max(max, +m[1]);
+    const n = max + 1, ref = `[^${n}]`;
+    const before = text.slice(0, to) + ref + text.slice(to);
+    const sep = before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    const defHead = `${sep}${ref}: `, insert = before + defHead + placeholder + "\n";
+    const selFrom = before.length + defHead.length;
+    return { from: 0, to: text.length, insert, selFrom, selTo: selFrom + placeholder.length };
+  }
+
+  function insertToggle(doc, from, to, summaryPlaceholder = "Click to expand", bodyPlaceholder = "Hidden details") {
+    const sel = doc.slice(from, to), pre = from > 0 && doc[from - 1] !== "\n" ? "\n\n" : "", post = to < doc.length && doc[to] !== "\n" ? "\n" : "";
+    const open = `${pre}<details>\n<summary>`, mid = `</summary>\n\n`, close = `\n</details>${post}`;
+    const body = sel || bodyPlaceholder;
+    return { from, to, insert: open + summaryPlaceholder + mid + body + close, selFrom: from + open.length, selTo: from + open.length + summaryPlaceholder.length };
+  }
+
+  function alignBlock(doc, from, to, dir, placeholder = "Aligned text") {
+    const d = ["left", "center", "right"].includes(dir) ? dir : "left";
+    const sel = doc.slice(from, to);
+    const m = /^<div\s+align="(?:left|center|right)">\n?([\s\S]*?)\n?<\/div>$/i.exec(sel);
+    const inner = m ? m[1] : (sel || placeholder);
+    if (d === "left") {
+      if (m) return { from, to, insert: inner, selFrom: from, selTo: from + inner.length };
+      const preSlice = doc.slice(Math.max(0, from - 30), from);
+      const pm = /<div\s+align="(?:left|center|right)">\n?$/i.exec(preSlice);
+      const sm = /^\n?<\/div>/i.exec(doc.slice(to, to + 10));
+      if (pm && sm) return { from: from - pm[0].length, to: to + sm[0].length, insert: sel, selFrom: from - pm[0].length, selTo: from - pm[0].length + sel.length };
+      return { from, to, insert: inner, selFrom: from, selTo: from + inner.length };
+    }
+    const open = `<div align="${d}">\n`, close = `\n</div>`;
+    return { from, to, insert: open + inner + close, selFrom: from + open.length, selTo: from + open.length + inner.length };
+  }
+
+  // Joins hard-wrapped lines inside plain paragraphs (e.g. pasted from PDF) while preserving headings, lists, quotes, tables and code blocks.
+  const BLOCK_LINE = /^\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s?|```|~~~|\||---|===|\*\*\*|<\/?(?:details|summary|div|p|hr)\b|\[\^[\w-]+\]:)/i;
+  function unwrapLines(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n"), out = [];
+    let inFence = false, buf = [];
+    const flush = () => { if (buf.length) { out.push(buf.join(" ")); buf = []; } };
+    for (const l of lines) {
+      if (/^\s*(?:```|~~~)/.test(l)) { flush(); inFence = !inFence; out.push(l); continue; }
+      if (inFence) { out.push(l); continue; }
+      if (!l.trim()) { flush(); out.push(""); continue; }
+      if (BLOCK_LINE.test(l) || /  $/.test(l)) { flush(); out.push(l); continue; }
+      buf.push(l.trim());
+    }
+    flush();
+    return out.join("\n");
+  }
+
+  function cleanSpaces(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n"), out = [];
+    let inFence = false, blanks = 0;
+    for (const l of lines) {
+      if (/^\s*(?:```|~~~)/.test(l)) { inFence = !inFence; blanks = 0; out.push(l.trimEnd()); continue; }
+      if (inFence) { out.push(l); continue; }
+      const t = l.trimEnd();
+      if (!t.trim()) { if (++blanks <= 1) out.push(""); continue; }
+      blanks = 0;
+      const lead = t.match(/^[ \t]*/)[0], body = t.slice(lead.length);
+      out.push(lead + (body.includes("|") ? body : body.replace(/ {2,}/g, " ")));
+    }
+    return out.join("\n").replace(/\n+$/, "\n");
+  }
+
+  function sortLines(text, mode = "asc") {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    const cmp = (a, b) => mode === "num"
+      ? a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
+      : a.localeCompare(b, undefined, { sensitivity: "base" });
+    lines.sort((a, b) => mode === "desc" ? -cmp(a, b) : cmp(a, b));
+    return lines.join("\n");
+  }
+
+  function dedupeLines(text) {
+    const seen = new Set();
+    return String(text || "").replace(/\r\n?/g, "\n").split("\n").filter(l => { if (seen.has(l)) return false; seen.add(l); return true; }).join("\n");
+  }
+
+  // Renumbers ordered lists (1. 2. 3.) per indent level, resetting after headings / blank blocks.
+  function renumberList(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    const counters = new Map();
+    let inFence = false;
+    return lines.map(l => {
+      if (/^\s*(?:```|~~~)/.test(l)) { inFence = !inFence; counters.clear(); return l; }
+      if (inFence) return l;
+      const m = /^([ \t]*)(\d+)([.)])([ \t]+.*)$/.exec(l);
+      if (!m) {
+        if (!l.trim() || /^\s*#{1,6}\s/.test(l)) counters.clear();
+        return l;
+      }
+      const ind = m[1].replace(/\t/g, "  ").length;
+      for (const k of [...counters.keys()]) if (k > ind) counters.delete(k);
+      const next = (counters.get(ind) || 0) + 1;
+      counters.set(ind, next);
+      return `${m[1]}${next}${m[3]}${m[4]}`;
+    }).join("\n");
+  }
+
+  function smartPunctuation(text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    let inFence = false;
+    const conv = seg => seg
+      .replace(/---/g, "—").replace(/(?<!-)--(?!-)/g, "—").replace(/\.\.\./g, "…")
+      .replace(/(^|[\s(\[{])"(\S)/g, "$1“$2").replace(/"/g, "”")
+      .replace(/(^|[\s(\[{])'(\S)/g, "$1‘$2").replace(/(\S)'/g, "$1’");
+    return lines.map(l => {
+      if (/^\s*(?:```|~~~)/.test(l)) { inFence = !inFence; return l; }
+      if (inFence || /^\s*<[^>]+>/.test(l)) return l;
+      // Skip inline code spans and safe HTML tags so style="..." quotes stay intact.
+      return l.split(/(`[^`]*`|<\/?(?:span|mark|div|p|u|sub|sup|details|summary)(?:\s+[^>]*)?>)/gi).map((p, i) => i % 2 ? p : conv(p)).join("");
+    }).join("\n");
+  }
+
+  function stats(text, selText = "") {
+    const s = String(text || ""), clean = s.replace(/\r\n?/g, "\n");
+    const words = (clean.match(/[\p{L}\p{N}_]+/gu) || []).length;
+    const chars = clean.length;
+    const charsNoSpace = clean.replace(/\s/g, "").length;
+    const lines = clean ? clean.split("\n").length : 0;
+    const paragraphs = clean.trim() ? clean.trim().split(/\n\s*\n+/).filter(p => p.trim()).length : 0;
+    const sentences = clean.trim() ? clean.split(/[.!?…]+(?:\s|$)/).filter(x => /[\p{L}\p{N}]/u.test(x)).length : 0;
+    const headings = (clean.match(/^ {0,3}#{1,6}\s+\S/gm) || []).length;
+    const tables = (clean.match(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/gm) || []).length;
+    const readMin = Math.max(1, Math.round(words / 200));
+    const speakMin = Math.max(1, Math.round(words / 130));
+    const selWords = selText ? (selText.match(/[\p{L}\p{N}_]+/gu) || []).length : 0;
+    return { words, chars, charsNoSpace, lines, paragraphs, sentences, headings, tables, readMin, speakMin, selWords, selChars: selText.length };
+  }
+
+  return { SYMBOLS, changeCase, insertFootnote, insertToggle, alignBlock, unwrapLines, cleanSpaces, sortLines, dedupeLines, renumberList, smartPunctuation, stats };
+})();
+// Rich document exports for text / Markdown tabs: standalone HTML, Word (.doc), Markdown (.md), plain text (stripped), rich-HTML clipboard copy, and rendered print / PDF.
+const TextExport = (() => {
+  const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const DOC_CSS = "body{max-width:860px;margin:28px auto;padding:0 20px;font:15px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff}"
+    + "h1,h2{border-bottom:1px solid #cbd5e1;padding-bottom:.25em}code{font-family:Consolas,monospace;font-size:.92em;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:1px 4px}"
+    + "pre{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px 14px;overflow:auto}pre code{border:0;padding:0;background:none}"
+    + "blockquote{margin:0 0 1em;padding:4px 14px;border-left:4px solid #0e7490;color:#475569;background:#f8fafc}"
+    + "table{border-collapse:collapse;margin:0 0 1em;width:auto;max-width:100%}th,td{border:1px solid #cbd5e1;padding:6px 10px}th{background:#f1f5f9}"
+    + "mark{background:#fef08a;color:#0f172a;padding:0 3px;border-radius:3px}details{margin:0 0 1em;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc}summary{font-weight:600}section.footnotes{margin-top:1.5em;font-size:.9em;color:#475569}img{max-width:100%;height:auto}li.task{list-style:none}hr{border:0;border-top:1px solid #cbd5e1}"
+    + "@media print{body{margin:0;max-width:none}}";
+
+  const sourceDoc = d => {
+    const cur = d || Views.activeDoc();
+    if (!cur) { StatusBar.msg(T("Chưa có tab nào đang mở."), "warn"); return null; }
+    const r = Docs.root(cur);
+    return PreviewPane.isPreview(r) ? Docs.get(r.link.src) || r : r;
+  };
+  const baseOf = doc => OutputOps.baseName(doc.name).replace(/[\p{Cc}\\/:*?"<>|]+/gu, "_") || "document";
+  const bodyHtml = text => MdRender.toHtml(MdRender.parse(text));
+
+  function standaloneHtml(title, text) {
+    return `<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<title>${esc(title)}</title>\n<style>${DOC_CSS}</style>\n</head>\n<body>\n${bodyHtml(text)}\n</body>\n</html>\n`;
+  }
+
+  function wordDocHtml(title, text) {
+    return `\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">\n<head><meta charset="utf-8"><title>${esc(title)}</title><style>${DOC_CSS}</style></head>\n<body>\n${bodyHtml(text)}\n</body></html>`;
+  }
+
+  function downloadHtml(d) {
+    const doc = sourceDoc(d);
+    if (!doc) return;
+    const name = baseOf(doc) + ".html";
+    Dom.download(standaloneHtml(doc.name, Docs.text(doc)), name, "text/html;charset=utf-8");
+    StatusBar.msg(T("✔ Đã xuất HTML “{name}”.", { name }), "good");
+  }
+
+  function downloadWord(d) {
+    const doc = sourceDoc(d);
+    if (!doc) return;
+    const name = baseOf(doc) + ".doc";
+    Dom.download(wordDocHtml(doc.name, Docs.text(doc)), name, "application/msword;charset=utf-8");
+    StatusBar.msg(T("✔ Đã xuất Word “{name}”.", { name }), "good");
+  }
+
+  function downloadMd(d) {
+    const doc = sourceDoc(d);
+    if (!doc) return;
+    const name = baseOf(doc) + ".md";
+    Dom.download(Docs.text(doc), name, "text/markdown;charset=utf-8");
+    StatusBar.msg(T("✔ Đã xuất Markdown “{name}”.", { name }), "good");
+  }
+
+  function downloadPlain(d) {
+    const doc = sourceDoc(d);
+    if (!doc) return;
+    const name = baseOf(doc) + ".txt";
+    Dom.download(TextFmt.clearFormat(Docs.text(doc)), name, "text/plain;charset=utf-8");
+    StatusBar.msg(T("✔ Đã xuất văn bản thuần “{name}”.", { name }), "good");
+  }
+
+  async function copyRichMarkdown(d) {
+    const doc = sourceDoc(d);
+    if (!doc) return;
+    const v = Views.activeView(), st = Docs.ensureState(doc), sel = v && v.state === st ? st.selection.main : { empty: true };
+    const text = sel.empty ? Docs.text(doc) : st.sliceDoc(sel.from, sel.to);
+    const html = `<div style="font:14px/1.6 system-ui,-apple-system,Segoe UI,sans-serif">${bodyHtml(text)}</div>`;
+    const why = await ExportActions.copyRich(html, TextFmt.clearFormat(text));
+    StatusBar.msg(why ? T("Không chép được: {msg}", { msg: why }) : T("✔ Đã chép HTML đã định dạng — dán vào Word, Gmail, Docs…"), why ? "bad" : "good");
+  }
+
+  function printRendered(d) {
+    const doc = sourceDoc(d);
+    if (!doc) return;
+    const box = $("printOut"), title = document.createElement("h1"), wrap = document.createElement("div");
+    title.textContent = doc.name;
+    wrap.className = "pv-md";
+    wrap.append(...MdRender.parse(Docs.text(doc)).map(PvMarkdown.build));
+    box.replaceChildren(title, wrap);
+    window.print();
+  }
+
+  return { standaloneHtml, wordDocHtml, downloadHtml, downloadWord, downloadMd, downloadPlain, copyRichMarkdown, printRendered };
+})();
+// Upload / insert image (base64 data URL with optional auto-compress for large photos, or URL) and insert file text / code block at the cursor.
+const TextUpload = (() => {
+  const MAX_FILE_BYTES = 5 * 1024 * 1024, COMPRESS_OVER = 500 * 1024, MAX_DIM = 1600;
+  let imgInput = null, fileInput = null, pendingView = null, pendingAsCode = false;
+
+  const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  const baseName = n => String(n || "image").replace(/\.[^.]+$/, "");
+
+  function insertAt(view, text) {
+    if (!view || view.state.readOnly) return;
+    const sel = view.state.selection.main;
+    view.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, userEvent: "input.paste" });
+    view.focus();
+  }
+
+  function readDataUrl(blob) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || ""));
+      r.onerror = () => rej(r.error || new Error("read failed"));
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // Compresses large raster photos (> 500 KB) via canvas so embedded data URLs keep Markdown files fast.
+  async function encodeImage(file) {
+    const raw = await readDataUrl(file);
+    if (file.size <= COMPRESS_OVER || /svg|gif/i.test(file.type)) return { url: raw, compressed: false, bytes: file.size };
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, MAX_DIM / Math.max(bmp.width, bmp.height, 1));
+      const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+      bmp.close?.();
+      const blob = await new Promise(r => cv.toBlob(r, "image/webp", 0.85)) || await new Promise(r => cv.toBlob(r, "image/jpeg", 0.85));
+      if (blob && blob.size < file.size * 0.9) return { url: await readDataUrl(blob), compressed: true, bytes: blob.size };
+    } catch { /* fallback to original data URL */ }
+    return { url: raw, compressed: false, bytes: file.size };
+  }
+
+  async function onImagePicked(file, view) {
+    if (!file || !view) return;
+    if (!/^image\//i.test(file.type)) { StatusBar.msg(T("File chọn không phải ảnh."), "warn"); return; }
+    if (file.size > 15 * 1024 * 1024) { StatusBar.msg(T("Ảnh lớn hơn 15 MB — nên thu nhỏ trước khi nhúng."), "warn"); return; }
+    StatusBar.msg(T("Đang xử lý ảnh “{name}”…", { name: file.name }));
+    try {
+      const r = await encodeImage(file);
+      insertAt(view, TextFmt.insertImageMd(baseName(file.name), r.url));
+      StatusBar.msg(r.compressed
+        ? T("✔ Đã chèn ảnh “{name}” (nén {from} → {to}) — Ctrl+Z để hoàn tác.", { name: file.name, from: fmtSize(file.size), to: fmtSize(r.bytes) })
+        : T("✔ Đã chèn ảnh “{name}” ({size}) — Ctrl+Z để hoàn tác.", { name: file.name, size: fmtSize(r.bytes) }), "good");
+    } catch (e) { StatusBar.msg(T("Không đọc được ảnh: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  async function onFilePicked(file, view, asCode) {
+    if (!file || !view) return;
+    if (/^image\//i.test(file.type)) { await onImagePicked(file, view); return; }
+    if (file.size > MAX_FILE_BYTES) { StatusBar.msg(T("File lớn hơn 5 MB — dùng “Mở file” để mở thành tab riêng."), "warn"); return; }
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const head = buf.subarray(0, Math.min(buf.length, 4096));
+      if (head.includes(0)) { StatusBar.msg(T("“{name}” là file nhị phân — không chèn trực tiếp vào văn bản.", { name: file.name }), "warn"); return; }
+      const text = new TextDecoder("utf-8", { fatal: false }).decode(buf).replace(/\r\n?/g, "\n");
+      if (asCode) {
+        const lang = LangDetect.byName(file.name) || "";
+        const fence = lang ? lang.toLowerCase().replace(/[^a-z0-9+#.-]/g, "") : "";
+        const sel = view.state.selection.main, pre = sel.from > 0 && view.state.sliceDoc(sel.from - 1, sel.from) !== "\n" ? "\n" : "";
+        insertAt(view, `${pre}\`\`\`${fence}\n${text.replace(/\n$/, "")}\n\`\`\`\n`);
+      } else insertAt(view, text);
+      StatusBar.msg(T("✔ Đã chèn nội dung file “{name}” ({size}) — Ctrl+Z để hoàn tác.", { name: file.name, size: fmtSize(file.size) }), "good");
+    } catch (e) { StatusBar.msg(T("Không đọc được file: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  function ensureInputs() {
+    if (!imgInput) {
+      imgInput = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", hidden: true });
+      imgInput.addEventListener("change", () => { const f = imgInput.files?.[0]; imgInput.value = ""; if (f) onImagePicked(f, pendingView); });
+      document.body.append(imgInput);
+    }
+    if (!fileInput) {
+      fileInput = Object.assign(document.createElement("input"), { type: "file", hidden: true });
+      fileInput.addEventListener("change", () => { const f = fileInput.files?.[0]; fileInput.value = ""; if (f) onFilePicked(f, pendingView, pendingAsCode); });
+      document.body.append(fileInput);
+    }
+  }
+
+  function pickImage(view) { ensureInputs(); pendingView = view; imgInput.click(); }
+  function pickFile(view, asCode = false) { ensureInputs(); pendingView = view; pendingAsCode = !!asCode; fileInput.click(); }
+
+  function insertImageUrl(view) {
+    if (!view || view.state.readOnly) return;
+    const raw = prompt(T("Nhập đường dẫn ảnh (https://… hoặc data:image/…):"), "https://");
+    if (!raw || !raw.trim() || raw.trim() === "https://") return;
+    const url = raw.trim();
+    if (!/^(?:https?:\/\/|data:image\/)/i.test(url)) { StatusBar.msg(T("Đường dẫn ảnh phải bắt đầu bằng https://, http:// hoặc data:image/."), "warn"); return; }
+    const sel = view.state.selection.main, alt = view.state.sliceDoc(sel.from, sel.to).trim() || "image";
+    insertAt(view, TextFmt.insertImageMd(alt, url));
+  }
+
+  return { pickImage, pickFile, insertImageUrl };
+})();
+// Extra popovers for the formatting bar: Change Case, Special Characters, in-table Row/Col/Align/Sort/Transpose/CSV ops, Text Cleanup, Paragraph Align, Callouts & Word Count stats.
+const TextExtraMenus = (() => {
+  const mk = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+  const below = (btn, nodes) => { const r = btn.getBoundingClientRect(); TabMenu.show(nodes, r.left, r.bottom + 2); };
+
+  function runTableOp(g, applyEdit, action, arg, warnMsg) {
+    let ok = false;
+    applyEdit(g, (d, f) => {
+      const r = MdTableOps.edit(d, f, action, arg);
+      if (r) ok = true;
+      return r;
+    });
+    if (!ok && warnMsg) StatusBar.msg(T(warnMsg), "warn");
+  }
+
+  function tableSection(g, applyEdit) {
+    const pos = g.view.state.selection.main.head, text = g.view.state.doc.toString();
+    const loc = MdTableOps.locate(text, pos);
+    if (!loc) return [];
+    const strip = btns => {
+      const row = mk("div", "tfb-tstrip");
+      for (const [label, tip, fn] of btns) {
+        const b = mk("button", "tfb-tsb", label);
+        b.type = "button"; b.title = T(tip);
+        b.onclick = () => { TabMenu.close(); fn(); };
+        row.append(b);
+      }
+      return row;
+    };
+    const op = (a, arg, w) => () => runTableOp(g, applyEdit, a, arg, w);
+    const copyTsv = async () => {
+      const tsv = MdTableOps.toDelimited(g.view.state.doc.toString(), g.view.state.selection.main.head, "\t");
+      if (!tsv) return;
+      const ok = await Dom.copy(tsv);
+      StatusBar.msg(ok ? T("✔ Đã chép bảng dạng TSV — dán thẳng vào Excel / Sheets.") : T("Không chép được — trình duyệt chặn clipboard."), ok ? "good" : "bad");
+    };
+    const exportCsv = () => {
+      const csv = MdTableOps.toDelimited(g.view.state.doc.toString(), g.view.state.selection.main.head, ",");
+      if (!csv) return;
+      const doc = Docs.get(g.active), base = OutputOps.baseName(doc?.name || "table");
+      Dom.download("\ufeff" + csv, base + "-table.csv", "text/csv;charset=utf-8");
+      StatusBar.msg(T("✔ Đã xuất bảng ra “{name}”.", { name: base + "-table.csv" }), "good");
+    };
+    const rowNum = loc.rowIdx === 0 ? T("Tiêu đề") : loc.rowIdx < 0 ? T("Đường phân cách") : T("Hàng {r}", { r: loc.rowIdx });
+    return [
+      mk("div", "menu-head", T("Bảng tại con trỏ · {row} · Cột {c}/{n}", { row: rowNum, c: loc.colIdx + 1, n: loc.cols })),
+      strip([
+        ["+⬆", "Thêm hàng phía trên", op("addRowAbove")],
+        ["+⬇", "Thêm hàng phía dưới", op("addRowBelow")],
+        ["⧉", "Nhân đôi hàng hiện tại", op("dupRow")],
+        ["⬆", "Dời hàng lên trên", op("moveRowUp", null, "Không thể dời hàng này lên nữa.")],
+        ["⬇", "Dời hàng xuống dưới", op("moveRowDown", null, "Không thể dời hàng này xuống nữa.")],
+        ["🗑H", "Xoá hàng hiện tại", op("delRow", null, "Không thể xoá dòng tiêu đề.")],
+      ]),
+      strip([
+        ["+⬅", "Thêm cột bên trái", op("addColLeft")],
+        ["+➡", "Thêm cột bên phải", op("addColRight")],
+        ["⬅", "Dời cột sang trái", op("moveColLeft", null, "Cột đã ở ngoài cùng bên trái.")],
+        ["➡", "Dời cột sang phải", op("moveColRight", null, "Cột đã ở ngoài cùng bên phải.")],
+        ["🗑C", "Xoá cột hiện tại", op("delCol", null, "Bảng cần còn ít nhất 1 cột.")],
+      ]),
+      strip([
+        ["⫷", "Căn trái cột hiện tại (:---)", op("alignCol", "left")],
+        ["⫶", "Căn giữa cột hiện tại (:---:)", op("alignCol", "center")],
+        ["⫸", "Căn phải cột hiện tại (---:)", op("alignCol", "right")],
+        ["↑AZ", "Sắp xếp bảng tăng dần theo cột này", op("sortCol", "asc", "Cần ít nhất 2 hàng dữ liệu để sắp xếp.")],
+        ["↓ZA", "Sắp xếp bảng giảm dần theo cột này", op("sortCol", "desc", "Cần ít nhất 2 hàng dữ liệu để sắp xếp.")],
+        ["⇄", "Chuyển vị bảng (đổi hàng ⇄ cột)", op("transpose")],
+      ]),
+      TabMenu.entry(T("📋 Chép bảng dạng TSV (dán vào Excel)"), "", copyTsv),
+      TabMenu.entry(T("⬇ Xuất bảng hiện tại ra CSV (.csv)"), "", exportCsv),
+      mk("hr", "menu-sep"),
+    ];
+  }
+
+  function changeCase(g, btn, applyEdit) {
+    const run = kind => () => applyEdit(g, (d, f, t) => {
+      const all = f === t, a = all ? 0 : f, b = all ? d.length : t, out = TextAdv.changeCase(d.slice(a, b), kind);
+      return { from: a, to: b, insert: out, selFrom: a, selTo: a + out.length };
+    });
+    below(btn, [
+      mk("div", "menu-head", T("Đổi kiểu chữ (vùng chọn hoặc cả tab)")),
+      TabMenu.entry(T("Sentence case — Viết hoa đầu câu"), "", run("sentence")),
+      TabMenu.entry(T("lowercase — chữ thường"), "", run("lower")),
+      TabMenu.entry(T("UPPERCASE — CHỮ HOA"), "", run("upper")),
+      TabMenu.entry(T("Title Case — Viết Hoa Đầu Từ"), "", run("title")),
+      TabMenu.entry(T("tOGGLE cASE — Đảo hoa / thường"), "", run("toggle")),
+      mk("hr", "menu-sep"),
+      TabMenu.entry("camelCase", "", run("camel")),
+      TabMenu.entry("snake_case", "", run("snake")),
+      TabMenu.entry("kebab-case", "", run("kebab")),
+      TabMenu.entry(T("Slug — bỏ dấu tiếng Việt"), "", run("slug")),
+    ]);
+  }
+
+  function symbols(g, btn, applyEdit) {
+    const nodes = [];
+    for (const grp of TextAdv.SYMBOLS) {
+      nodes.push(mk("div", "menu-head", T(grp.group)));
+      const grid = mk("div", "tfb-syms");
+      for (const ch of grp.items) {
+        const b = mk("button", "tfb-sym", ch);
+        b.type = "button"; b.title = ch;
+        b.onclick = () => {
+          TabMenu.close();
+          applyEdit(g, (d, f, t) => ({ from: f, to: t, insert: ch, selFrom: f + ch.length, selTo: f + ch.length }));
+        };
+        grid.append(b);
+      }
+      nodes.push(grid);
+    }
+    below(btn, nodes);
+  }
+
+  function cleanup(g, x, y, applyEdit) {
+    const transform = (fn, msg) => () => {
+      applyEdit(g, (d, f, t) => {
+        const all = f === t, a = all ? 0 : f, b = all ? d.length : t, out = fn(d.slice(a, b));
+        return { from: a, to: b, insert: out, selFrom: a, selTo: a + out.length };
+      });
+      if (msg) StatusBar.msg(T(msg), "good");
+    };
+    TabMenu.show([
+      mk("div", "menu-head", T("Dọn & xử lý văn bản (vùng chọn / cả tab)")),
+      TabMenu.entry(T("🔗 Nối dòng bị ngắt cứng (PDF → đoạn liền)"), "", transform(TextAdv.unwrapLines, "✔ Đã nối dòng bị ngắt cứng — Ctrl+Z để hoàn tác.")),
+      TabMenu.entry(T("✨ Gộp khoảng trắng & dòng trống thừa"), "", transform(TextAdv.cleanSpaces, "✔ Đã dọn khoảng trắng và dòng trống thừa.")),
+      TabMenu.entry(T("🔢 Đánh số lại danh sách (1. 2. 3.)"), "", transform(TextAdv.renumberList, "✔ Đã đánh số lại các danh sách.")),
+      TabMenu.entry(T("“” Đổi dấu ngoặc đẹp & gạch ngang (— …)"), "", transform(TextAdv.smartPunctuation, "✔ Đã chuyển sang dấu ngoặc thông minh.")),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("↑ Sắp xếp dòng A → Z"), "", transform(s => TextAdv.sortLines(s, "asc"))),
+      TabMenu.entry(T("↓ Sắp xếp dòng Z → A"), "", transform(s => TextAdv.sortLines(s, "desc"))),
+      TabMenu.entry(T("🔢 Sắp xếp dòng theo số tự nhiên"), "", transform(s => TextAdv.sortLines(s, "num"))),
+      TabMenu.entry(T("✂ Bỏ các dòng trùng lặp (Dedupe)"), "", transform(TextAdv.dedupeLines, "✔ Đã bỏ các dòng trùng lặp.")),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("→ Tăng thụt lề dòng"), "", () => applyEdit(g, (d, f, t) => TextFmt.indentLines(d, f, t, false))),
+      TabMenu.entry(T("← Giảm thụt lề dòng"), "", () => applyEdit(g, (d, f, t) => TextFmt.indentLines(d, f, t, true))),
+      TabMenu.entry(T("🧹 Xoá định dạng Markdown"), "", transform(TextFmt.clearFormat, "✔ Đã xoá định dạng Markdown.")),
+    ], x, y);
+  }
+
+  function showStats(g) {
+    const st = g.view.state, sel = st.selection.main;
+    const selText = sel.empty ? "" : st.sliceDoc(sel.from, sel.to);
+    const s = TextAdv.stats(st.doc.toString(), selText), n = I18n.num;
+    const dlg = mk("dialog", "qp tfb-stats-dlg");
+    dlg.setAttribute("aria-label", T("Thống kê tài liệu"));
+    const rows = [
+      [T("Số từ"), n(s.words)], [T("Ký tự (có khoảng trắng)"), n(s.chars)], [T("Ký tự (không khoảng trắng)"), n(s.charsNoSpace)],
+      [T("Số dòng"), n(s.lines)], [T("Số đoạn văn"), n(s.paragraphs)], [T("Số câu (ước tính)"), n(s.sentences)],
+      [T("Tiêu đề (#) / Bảng"), `${n(s.headings)} / ${n(s.tables)}`],
+      [T("Thời gian đọc (~200 từ/phút)"), T("~{m} phút", { m: n(s.readMin) })],
+      [T("Thời gian đọc to (~130 từ/phút)"), T("~{m} phút", { m: n(s.speakMin) })],
+    ];
+    if (selText) rows.unshift([T("Vùng đang chọn"), T("{w} từ · {c} ký tự", { w: n(s.selWords), c: n(s.selChars) })]);
+    const head = mk("h3", "", T("📊 Thống kê tài liệu"));
+    const tbl = mk("table", "tfb-stats-tbl");
+    for (const [k, v] of rows) {
+      const tr = mk("tr"), td1 = mk("td", "", k), td2 = mk("td", "num", v);
+      tr.append(td1, td2); tbl.append(tr);
+    }
+    const close = mk("button", "main", T("Đóng"));
+    close.type = "button"; close.onclick = () => dlg.close();
+    const foot = mk("div", "pw-acts"); foot.append(close);
+    dlg.append(head, tbl, foot);
+    dlg.addEventListener("close", () => { dlg.remove(); g.view.focus(); });
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  return { tableSection, runTableOp, changeCase, symbols, cleanup, showStats };
+})();
+// Dropdown popovers for the contextual text formatting bar: headings, color swatches, table ops & 6×6 grid, code blocks, image/file upload, more utilities, export & read aloud.
+const TextFormatMenus = (() => {
+  const mk = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+  const below = (btn, nodes) => { const r = btn.getBoundingClientRect(); TabMenu.show(nodes, r.left, r.bottom + 2); };
+  // Mounted on body (not inside TabMenu) so window blur from the OS color dialog never detaches it before onchange fires.
+  let customPicker = null, customCb = null;
+  function pickCustomColor(curHex, onPick) {
+    if (!customPicker) {
+      customPicker = Object.assign(document.createElement("input"), { type: "color", hidden: true });
+      customPicker.addEventListener("change", () => { if (customCb) customCb(customPicker.value); });
+      document.body.append(customPicker);
+    }
+    customPicker.value = /^#[0-9a-f]{6}$/i.test(curHex) ? curHex : "#0e7490";
+    customCb = onPick;
+    customPicker.click();
+  }
+
+  function heading(g, btn, applyEdit) {
+    below(btn, [
+      ...[1, 2, 3, 4, 5, 6].map(n => TabMenu.entry(`H${n} · ${"#".repeat(n)} ` + T("Tiêu đề cấp {n}", { n }), "", () => applyEdit(g, (d, f, t) => TextFmt.setHeading(d, f, t, n)))),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("Đoạn văn thường (bỏ #)"), "", () => applyEdit(g, (d, f, t) => TextFmt.setHeading(d, f, t, 0))),
+    ]);
+  }
+
+  function color(g, btn, kind, curHex, onPick, applyEdit) {
+    const isBg = kind === "bg", palette = isBg ? TextFmt.COLORS_BG : TextFmt.COLORS_TEXT;
+    const grid = mk("div", "tfb-swatches");
+    const apply = hex => {
+      if (hex) onPick(hex);
+      TabMenu.close();
+      applyEdit(g, (d, f, t) => TextFmt.applyColor(d, f, t, kind, hex, T(isBg ? "văn bản nổi bật" : "văn bản màu")));
+    };
+    for (const [hex, name] of palette) {
+      const sw = mk("button", "tfb-sw");
+      sw.type = "button"; sw.style.background = hex; sw.title = `${T(name)} (${hex})`;
+      sw.onclick = () => apply(hex);
+      grid.append(sw);
+    }
+    below(btn, [
+      mk("div", "menu-head", T(isBg ? "Màu nền chữ (highlight)" : "Màu chữ")),
+      grid, mk("hr", "menu-sep"),
+      TabMenu.entry(T("🎨 Chọn màu tuỳ ý…"), "", () => pickCustomColor(curHex, apply)),
+      TabMenu.entry(T(isBg ? "✕ Bỏ màu nền" : "✕ Bỏ màu chữ"), "", () => apply("")),
+    ]);
+  }
+
+  function table(g, btn, applyEdit) {
+    const wrap = mk("div", "tfb-tgrid-wrap"), lbl = mk("div", "tfb-tlbl", T("Chọn kích thước bảng: 3 × 3")), grid = mk("div", "tfb-tgrid");
+    const cells = [];
+    const paint = (r, c) => {
+      lbl.textContent = T("Chèn bảng {r} hàng × {c} cột", { r, c });
+      cells.forEach(x => x.el.classList.toggle("on", x.r <= r && x.c <= c));
+    };
+    const insertTbl = (r, c) => {
+      TabMenu.close();
+      applyEdit(g, (d, f, t) => {
+        const pre = f > 0 && d[f - 1] !== "\n" ? "\n\n" : "", ins = pre + TextFmt.insertTable(r, c) + "\n";
+        return { from: f, to: t, insert: ins, selFrom: f + pre.length, selTo: f + ins.length };
+      });
+    };
+    for (let r = 1; r <= 6; r++) for (let c = 1; c <= 6; c++) {
+      const b = mk("button", "tfb-tc");
+      b.type = "button"; b.title = `${r} × ${c}`;
+      b.onmouseenter = b.onfocus = () => paint(r, c);
+      b.onclick = () => insertTbl(r, c);
+      cells.push({ el: b, r, c }); grid.append(b);
+    }
+    paint(2, 3);
+    wrap.append(lbl, grid);
+    below(btn, [
+      ...TextExtraMenus.tableSection(g, applyEdit),
+      wrap, mk("hr", "menu-sep"),
+      TabMenu.entry(T("Bảng tuỳ chỉnh (số hàng × cột)…"), "", () => {
+        const raw = prompt(T("Nhập số hàng × số cột (ví dụ 4x3):"), "3x3");
+        const m = /^\s*(\d+)\s*[x×, ]\s*(\d+)\s*$/i.exec(raw || "");
+        if (m) insertTbl(+m[1], +m[2]);
+      }),
+      TabMenu.entry(T("Căn thẳng mọi bảng Markdown"), "", () => { Views.focus(g.i); PowerTools.use(() => MdActions.align()); }),
+      TabMenu.entry(T("Đổi vùng chọn TSV / CSV → bảng"), "", () => { Views.focus(g.i); PowerTools.use(() => MdActions.toTable()); }),
+    ]);
+  }
+
+  function codeBlock(g, btn, applyEdit) {
+    below(btn, [
+      mk("div", "menu-head", T("Chèn khối code (\u0060\u0060\u0060)")),
+      ...TextFmt.CODE_LANGS.map(l => TabMenu.entry(l || T("Không chỉ định ngôn ngữ"), "", () => applyEdit(g, (d, f, t) => TextFmt.insertCodeBlock(d, f, t, l)))),
+    ]);
+  }
+
+  function image(g, btn) {
+    below(btn, [
+      TabMenu.entry(T("🖼 Chọn ảnh từ máy (nhúng vào tài liệu)…"), "", () => { Views.focus(g.i); TextUpload.pickImage(g.view); }),
+      TabMenu.entry(T("🔗 Chèn ảnh từ đường dẫn URL…"), "", () => { Views.focus(g.i); TextUpload.insertImageUrl(g.view); }),
+    ]);
+  }
+
+  function file(g, btn) {
+    below(btn, [
+      TabMenu.entry(T("📄 Chèn nội dung file text vào con trỏ…"), "", () => { Views.focus(g.i); TextUpload.pickFile(g.view, false); }),
+      TabMenu.entry(T("💻 Chèn file thành khối code (\u0060\u0060\u0060)…"), "", () => { Views.focus(g.i); TextUpload.pickFile(g.view, true); }),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("📂 Mở file thành tab mới…"), "", () => Actions.openFiles()),
+    ]);
+  }
+
+  function more(g, btn, applyEdit) {
+    const doc = Docs.get(g.active), r = btn.getBoundingClientRect();
+    const openAlign = () => TabMenu.show([
+      mk("div", "menu-head", T("Căn chỉnh đoạn văn")),
+      TabMenu.entry(T("⫷ Căn trái (mặc định)"), "", () => applyEdit(g, (d, f, t) => TextAdv.alignBlock(d, f, t, "left", T("Đoạn văn bản")))),
+      TabMenu.entry(T("⫶ Căn giữa (<div align=\"center\">)"), "", () => applyEdit(g, (d, f, t) => TextAdv.alignBlock(d, f, t, "center", T("Đoạn căn giữa")))),
+      TabMenu.entry(T("⫸ Căn phải (<div align=\"right\">)"), "", () => applyEdit(g, (d, f, t) => TextAdv.alignBlock(d, f, t, "right", T("Đoạn căn phải")))),
+    ], r.left, r.bottom + 2);
+    const openCallouts = () => TabMenu.show([
+      mk("div", "menu-head", T("Hộp ghi chú (Callout)")),
+      ...TextFmt.CALLOUTS.map(c => TabMenu.entry(`> [!${c}]`, "", () => applyEdit(g, (d, f, t) => TextFmt.insertCallout(d, f, t, c, T("Nội dung ghi chú"))))),
+    ], r.left, r.bottom + 2);
+
+    below(btn, [
+      TabMenu.entry(T("— Đường kẻ ngang (---)"), "", () => applyEdit(g, TextFmt.insertHr)),
+      TabMenu.entry(T("✓ Đánh dấu / bỏ chọn việc làm ([ ] ⇄ [x])"), "", () => applyEdit(g, (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "taskToggle"))),
+      TabMenu.entry(T("📑 Chèn / cập nhật Mục lục (TOC)"), "", () => { Views.focus(g.i); PowerTools.use(() => MdActions.toc()); }),
+      TabMenu.entry(T("¹ Chèn chú thích cuối trang (Footnote [^1])"), "", () => applyEdit(g, (d, f, t) => TextAdv.insertFootnote(d, f, t, T("Nội dung chú thích")))),
+      TabMenu.entry(T("💬 Bọc / gỡ chú thích ẩn (<!-- -->)"), "", () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "<!-- ", " -->", T("ghi chú ẩn")))),
+      TabMenu.entry(T("▸ Chèn khối gập / mở (<details>)"), "", () => applyEdit(g, (d, f, t) => TextAdv.insertToggle(d, f, t, T("Bấm để mở rộng"), T("Nội dung chi tiết")))),
+      TabMenu.entry(T("📅 Chèn ngày giờ hiện tại"), "", () => applyEdit(g, (d, f, t) => { const s = TextFmt.formatDateTime(new Date(), true); return { from: f, to: t, insert: s, selFrom: f + s.length, selTo: f + s.length }; })),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("≡ Căn đoạn văn (Trái · Giữa · Phải) ▸"), "", openAlign),
+      TabMenu.entry(T("💡 Hộp ghi chú (Callout) ▸"), "", openCallouts),
+      TabMenu.entry(T("🧹 Dọn & xử lý văn bản (PDF, sort, dedupe…) ▸"), "", () => TextExtraMenus.cleanup(g, r.left, r.bottom + 2, applyEdit)),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("📊 Thống kê tài liệu chi tiết…"), "", () => TextExtraMenus.showStats(g)),
+      TabMenu.entry(T("🌐 Dịch tab ở view kia"), "", () => { Views.focus(g.i); OutputLink.run(doc, "translate"); }),
+      TabMenu.entry(T("🔤 Kiểm chính tả English (tab này)"), "", () => Writing.toggleSpell(doc)),
+      TabMenu.entry(T("⌨ Typewriter scrolling (dòng gõ ở giữa)"), "", () => Writing.setTypewriter(!Writing.typewriter())),
+    ]);
+  }
+
+  function exportDoc(g, btn) {
+    const doc = Docs.get(g.active);
+    below(btn, [
+      TabMenu.entry(T("🌐 Xuất HTML độc lập (.html)"), "", () => TextExport.downloadHtml(doc)),
+      TabMenu.entry(T("📘 Xuất tài liệu Word (.doc)"), "", () => TextExport.downloadWord(doc)),
+      TabMenu.entry(T("📝 Xuất Markdown (.md)"), "", () => TextExport.downloadMd(doc)),
+      TabMenu.entry(T("📄 Xuất văn bản thuần (.txt — bỏ định dạng)"), "", () => TextExport.downloadPlain(doc)),
+      TabMenu.entry(T("⬇ Tải xuống file gốc (giữ đuôi & bảng mã)"), "", () => { Views.focus(g.i); ExportActions.download(false); }),
+      mk("hr", "menu-sep"),
+      TabMenu.entry(T("📋 Chép HTML đã định dạng (dán Word / Email)"), "", () => TextExport.copyRichMarkdown(doc)),
+      TabMenu.entry(T("🖨 In / Lưu PDF (bản đã render)"), "", () => TextExport.printRendered(doc)),
+    ]);
+  }
+
+  function speech(g, btn, speakDoc) {
+    const curRate = String(Prefs.get("tr.rate", 1));
+    below(btn, [
+      TabMenu.entry(T("🔊 Đọc to cả file"), "", () => speakDoc(g, false)),
+      TabMenu.entry(T("🗣 Đọc to vùng chọn"), "", () => speakDoc(g, true)),
+      TabMenu.entry(T("■ Dừng đọc to"), "", () => Speech.stop()),
+      mk("hr", "menu-sep"),
+      mk("div", "menu-head", T("Tốc độ đọc")),
+      ...["0.75", "1", "1.25", "1.5"].map(r => TabMenu.entry((r === curRate ? "✓ " : "") + r + "×", "", () => { Prefs.set("tr.rate", +r); StatusBar.msg(T("Tốc độ đọc to: {r}×", { r })); })),
+    ]);
+  }
+
+  return { heading, color, table, codeBlock, image, file, more, exportDoc, speech };
+})();
+// Contextual formatting bar per view for editable text / Markdown / note tabs: typography, colors, lists, tables, Markmap, preview, upload image/file, read aloud & export.
+const TextFormatBar = (() => {
+  const PROSE = new Set(["Markdown", "Plain Text"]), PREF = "textBarMode";
+  let lastFg = "#dc2626", lastBg = "#fef08a";
+  const bars = new Map();
+  const mk = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
+
+  const mode = () => { const v = Prefs.get(PREF, "auto"); return v === "all" || v === "off" ? v : "auto"; };
+  const setMode = v => { Prefs.set(PREF, v === "all" || v === "off" ? v : "auto"); syncAll(); };
+  const isEditable = doc => !!doc && !Docs.isList(doc) && !PreviewPane.isPane(doc) && !doc.readOnly && !doc.stale && !doc.hex && !doc.big && !doc.sealed;
+
+  function shouldShow(doc) {
+    if (!isEditable(doc)) return false;
+    const r = Docs.root(doc);
+    if (typeof r._tfb === "boolean") return r._tfb;
+    const m = mode();
+    if (m === "off") return false;
+    if (m === "all") return true;
+    return r.kind === "note" || PROSE.has(Docs.effectiveLang(r));
+  }
+
+  function applyEdit(g, fn) {
+    Views.focus(g.i);
+    const v = g.view, doc = Docs.get(g.active);
+    if (!isEditable(doc)) return;
+    const sel = v.state.selection.main, r = fn(v.state.doc.toString(), sel.from, sel.to);
+    if (!r) return;
+    v.dispatch({ changes: { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.selFrom, head: r.selTo }, scrollIntoView: true, userEvent: "input.format" });
+    v.focus();
+  }
+
+  function speakDoc(g, selectionOnly) {
+    Views.focus(g.i);
+    const doc = Docs.get(g.active);
+    if (!doc || !Speech.ok()) { StatusBar.msg(T("Trình duyệt không hỗ trợ đọc to (Web Speech API)."), "warn"); return; }
+    const st = g.view.state, sel = st.selection.main;
+    if (selectionOnly && sel.empty) { StatusBar.msg(T("Chưa tô đen đoạn chữ nào — chọn chữ trước hoặc bấm “Đọc cả file”."), "warn"); return; }
+    const raw = selectionOnly ? st.sliceDoc(sel.from, sel.to) : st.doc.toString();
+    const clean = TextFmt.plainForSpeech(raw);
+    if (!clean) { StatusBar.msg(T("Không có nội dung chữ để đọc."), "warn"); return; }
+    const lang = TrLang.guess(clean), rate = +Prefs.get("tr.rate", 1) || 1;
+    if (!Speech.speak(clean, lang, rate)) {
+      StatusBar.msg(T("Không đọc được — không có giọng đọc {lang} trên máy này.", { lang: Translate.name(lang) }), "warn");
+      return;
+    }
+    StatusBar.msg(T(selectionOnly ? "🔊 Đang đọc vùng chọn ({lang}, {rate}×) — bấm ■ để dừng." : "🔊 Đang đọc cả file ({lang}, {rate}×) — bấm ■ để dừng.", { lang: Translate.name(lang), rate }));
+  }
+
+  function openPreview(g) {
+    Views.focus(g.i);
+    const doc = Docs.get(g.active);
+    if (doc) OutputLink.run(doc, PreviewPane.kindOf(doc) ? "preview" : "md-preview");
+  }
+
+  function openMarkmap(g) {
+    Views.focus(g.i);
+    const doc = Docs.get(g.active);
+    if (doc) OutputLink.run(doc, "markmap");
+  }
+
+  function buildBar(g) {
+    const bar = mk("div", "tfb"), items = [], M = TextFormatMenus;
+    bar.setAttribute("role", "toolbar");
+    bar.dataset.i18nSkip = "";
+    const sep = () => bar.append(mk("span", "tfb-sep"));
+    const btn = spec => {
+      const b = mk("button", "tfb-btn " + (spec.cls || ""), spec.label || "");
+      b.type = "button";
+      if (spec.cmd) b.dataset.cmd = spec.cmd;
+      if (spec.html) b.innerHTML = spec.html;
+      if (spec.menu) b.setAttribute("aria-haspopup", "menu");
+      b.addEventListener("mousedown", e => e.preventDefault());
+      b.addEventListener("click", e => { e.stopPropagation(); spec.on(b); });
+      bar.append(b);
+      items.push([b, spec]);
+      return b;
+    };
+
+    btn({ label: "H▾", tip: "Tiêu đề (H1–H6) / Đoạn thường", menu: true, on: b => M.heading(g, b, applyEdit) });
+    btn({ html: "<b>B</b>", tip: "Tô đậm (**chữ**)", cmd: "fmtBold", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "**", "**", T("chữ đậm"))) });
+    btn({ html: "<i>I</i>", tip: "In nghiêng (*chữ*)", cmd: "fmtItalic", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "*", "*", T("chữ nghiêng"))) });
+    btn({ html: "<u>U</u>", tip: "Gạch chân (<u>chữ</u>)", cmd: "fmtUnderline", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "<u>", "</u>", T("chữ gạch chân"))) });
+    btn({ html: "<s>S</s>", tip: "Gạch ngang (~~chữ~~)", cmd: "fmtStrike", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "~~", "~~", T("chữ gạch ngang"))) });
+    btn({ label: "\u0060", cls: "tfb-mono", tip: "Code nội dòng (\u0060code\u0060)", cmd: "fmtCode", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "\u0060", "\u0060", "code")) });
+    btn({ html: "x<sup>2</sup>", tip: "Chỉ số trên (<sup>chữ</sup>)", cmd: "fmtSup", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "<sup>", "</sup>", "2")) });
+    btn({ html: "x<sub>2</sub>", tip: "Chỉ số dưới (<sub>chữ</sub>)", cmd: "fmtSub", on: () => applyEdit(g, (d, f, t) => TextFmt.wrap(d, f, t, "<sub>", "</sub>", "2")) });
+    btn({ label: "Aa▾", tip: "Đổi kiểu chữ (Sentence · HOA · thường · Title · Slug…)", menu: true, on: b => TextExtraMenus.changeCase(g, b, applyEdit) });
+    sep();
+    const fgBtn = btn({ html: '<span class="tfb-fg">A</span>▾', tip: 'Màu chữ (<span style="color:…">)', menu: true, on: b => M.color(g, b, "color", lastFg, hex => { lastFg = hex; updateChips(); }, applyEdit) });
+    const bgBtn = btn({ html: '<span class="tfb-bg">A</span>▾', tip: "Màu nền / highlight (<mark>)", menu: true, on: b => M.color(g, b, "bg", lastBg, hex => { lastBg = hex; updateChips(); }, applyEdit) });
+    sep();
+    btn({ label: "•", tip: "Danh sách chấm (- )", cmd: "fmtUl", on: () => applyEdit(g, (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "ul")) });
+    btn({ label: "1.", tip: "Danh sách đánh số (1. )", cmd: "fmtOl", on: () => applyEdit(g, (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "ol")) });
+    btn({ label: "☑", tip: "Danh sách việc làm (- [ ] )", cmd: "fmtTask", on: () => applyEdit(g, (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "task")) });
+    btn({ label: "❝", tip: "Trích dẫn (> )", cmd: "fmtQuote", on: () => applyEdit(g, (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "quote")) });
+    btn({ label: "</>", cls: "tfb-mono", tip: "Khối code (\u0060\u0060\u0060lang)", menu: true, on: b => M.codeBlock(g, b, applyEdit) });
+    btn({ label: "⊞", tip: "Bảng Markdown (chèn 6×6 · thêm/xoá/dời hàng cột · căn lề · sort · chuyển vị · Tab nhảy ô)", menu: true, on: b => M.table(g, b, applyEdit) });
+    btn({ label: "🔗", tip: "Chèn liên kết ([tên](url))", cmd: "fmtLink", on: () => applyEdit(g, (d, f, t) => TextFmt.insertLink(d, f, t, T("tên liên kết"))) });
+    sep();
+    btn({ label: "🖼", tip: "Tải lên / chèn ảnh (nhúng base64 hoặc URL)", menu: true, on: b => M.image(g, b) });
+    btn({ label: "📎", tip: "Tải lên / chèn nội dung file vào con trỏ", menu: true, on: b => M.file(g, b) });
+    btn({ label: "Ω", tip: "Chèn ký tự đặc biệt (mũi tên, toán học, ký hiệu, tiền tệ)", menu: true, on: b => TextExtraMenus.symbols(g, b, applyEdit) });
+    btn({ label: "＋▾", tip: "Chèn thêm & tiện ích (Footnote, ẩn chú thích, Toggle, căn đoạn, dọn text PDF, thống kê…)", menu: true, on: b => M.more(g, b, applyEdit) });
+    sep();
+    btn({ label: "👁", tip: "Xem trước bản render Markdown ở view bên cạnh", cmd: "fmtPreview", on: () => openPreview(g) });
+    btn({ label: "🗺", tip: "Markmap — bản đồ tư duy tương tác từ tiêu đề và danh sách", cmd: "fmtMarkmap", on: () => openMarkmap(g) });
+    const readFileBtn = btn({ label: "🔊", tip: "Đọc to cả file (Text-to-Speech offline)", cmd: "fmtReadFile", on: () => speakDoc(g, false) });
+    const readSelBtn = btn({ label: "🗣", tip: "Đọc to vùng chữ đang tô đen", cmd: "fmtReadSel", on: () => speakDoc(g, true) });
+    const stopBtn = btn({ label: "■", cls: "tfb-stop", tip: "Dừng đọc to (hoặc chọn tốc độ đọc)", on: () => Speech.stop() });
+    stopBtn.hidden = true;
+    const rateBtn = btn({ label: "▾", cls: "tfb-mini", tip: "Tuỳ chọn đọc to & tốc độ đọc", menu: true, on: b => M.speech(g, b, speakDoc) });
+    sep();
+    const expBtn = btn({ label: "⬇", tip: "Xuất tài liệu (HTML · Word .doc · Markdown · Text · In / PDF · Chép HTML)", menu: true, on: b => M.exportDoc(g, b) });
+
+    const labels = () => {
+      bar.setAttribute("aria-label", T("Thanh định dạng văn bản"));
+      for (const [el, s] of items) { delete el.dataset.tipTitle; el.title = T(s.tip); }
+      expBtn.textContent = "⬇ " + T("Xuất") + " ▾";
+      const hasSpeech = Speech.ok();
+      readFileBtn.hidden = readSelBtn.hidden = rateBtn.hidden = !hasSpeech;
+    };
+    const syncSpeech = speaking => { stopBtn.hidden = !speaking; stopBtn.classList.toggle("on", speaking); };
+    const syncChips = () => {
+      fgBtn.querySelector(".tfb-fg").style.borderBottomColor = lastFg;
+      bgBtn.querySelector(".tfb-bg").style.backgroundColor = lastBg;
+    };
+    labels();
+    syncChips();
+    g.host.prepend(bar);
+    const rec = { bar, labels, syncSpeech, syncChips };
+    bars.set(g.i, rec);
+    return rec;
+  }
+
+  const updateChips = () => bars.forEach(r => r.syncChips());
+  function mount(g) {
+    const rec = bars.get(g.i) || (g.host ? buildBar(g) : null);
+    if (rec) rec.bar.hidden = !shouldShow(Docs.get(g.active));
+  }
+  const syncAll = () => Views.groups.forEach(mount);
+  const activeGroup = () => Views.groups[Views.focused];
+
+  function toggleCurrentTab() {
+    const doc = Views.activeDoc();
+    if (!isEditable(doc)) { StatusBar.msg(T("Tab hiện tại chỉ đọc hoặc không phải văn bản."), "warn"); return; }
+    const r = Docs.root(doc), next = !shouldShow(r);
+    r._tfb = next;
+    syncAll();
+    StatusBar.msg(next ? T("Đã hiện thanh định dạng cho tab này.") : T("Đã ẩn thanh định dạng cho tab này."));
+  }
+
+  // Tab / Shift+Tab inside a Markdown table formats pipes and jumps to the next / previous cell (appending a row on the last cell).
+  function tableTab(view, shift) {
+    if (!view || view.state.readOnly || view.state.selection.ranges.length !== 1) return false;
+    const g = Views.groups.find(x => x.view === view), doc = g && Docs.get(g.active);
+    if (!shouldShow(doc)) return false;
+    const r = MdTableOps.tabNav(view.state.doc.toString(), view.state.selection.main.head, shift);
+    if (!r) return false;
+    view.dispatch({ changes: { from: r.from, to: r.to, insert: r.insert }, selection: { anchor: r.selFrom, head: r.selTo }, userEvent: "input.format" });
+    return true;
+  }
+
+  function init() {
+    Speech.onState(on => bars.forEach(r => r.syncSpeech(on)));
+    Docs.on(type => { if (type === "lang" || type === "rename" || type === "meta") syncAll(); });
+    I18n.onChange(() => { HoverTips.hide(); bars.forEach(r => r.labels()); });
+    Settings.add({
+      id: PREF, group: "editor", type: "choice",
+      label: "Thanh định dạng văn bản (.md / .txt)",
+      hint: "Hiện thanh nút tô đậm, tiêu đề, màu chữ, danh sách, bảng, Markmap, chèn ảnh, đọc to, xuất ngay đầu mỗi View",
+      choices: () => [["auto", T("Tự động (.md, .txt, Ghi chú)")], ["all", T("Mọi tab văn bản sửa được")], ["off", T("Ẩn thanh định dạng")]],
+      get: mode, set: setMode, def: "auto",
+    });
+    const C = Commands.add, canEdit = () => isEditable(Views.activeDoc()), hasDoc = () => !!Views.activeDoc();
+    const editCmd = (id, label, fn) => C(id, label, null, () => applyEdit(activeGroup(), fn), canEdit);
+    editCmd("fmtBold", "Định dạng: tô đậm (**chữ**)", (d, f, t) => TextFmt.wrap(d, f, t, "**", "**", T("chữ đậm")));
+    editCmd("fmtItalic", "Định dạng: in nghiêng (*chữ*)", (d, f, t) => TextFmt.wrap(d, f, t, "*", "*", T("chữ nghiêng")));
+    editCmd("fmtUnderline", "Định dạng: gạch chân (<u>)", (d, f, t) => TextFmt.wrap(d, f, t, "<u>", "</u>", T("chữ gạch chân")));
+    editCmd("fmtStrike", "Định dạng: gạch ngang (~~chữ~~)", (d, f, t) => TextFmt.wrap(d, f, t, "~~", "~~", T("chữ gạch ngang")));
+    editCmd("fmtCode", "Định dạng: code nội dòng (\u0060code\u0060)", (d, f, t) => TextFmt.wrap(d, f, t, "\u0060", "\u0060", "code"));
+    editCmd("fmtSup", "Định dạng: chỉ số trên (<sup>)", (d, f, t) => TextFmt.wrap(d, f, t, "<sup>", "</sup>", "2"));
+    editCmd("fmtSub", "Định dạng: chỉ số dưới (<sub>)", (d, f, t) => TextFmt.wrap(d, f, t, "<sub>", "</sub>", "2"));
+    editCmd("fmtFootnote", "Chèn chú thích cuối trang (Footnote [^1])", (d, f, t) => TextAdv.insertFootnote(d, f, t, T("Nội dung chú thích")));
+    editCmd("fmtComment", "Bọc / gỡ chú thích ẩn (<!-- -->)", (d, f, t) => TextFmt.wrap(d, f, t, "<!-- ", " -->", T("ghi chú ẩn")));
+    editCmd("fmtToggle", "Chèn khối gập / mở (<details>)", (d, f, t) => TextAdv.insertToggle(d, f, t, T("Bấm để mở rộng"), T("Nội dung chi tiết")));
+    C("fmtStats", "Thống kê tài liệu chi tiết (từ, ký tự, đoạn, câu, thời gian đọc)", null, () => TextExtraMenus.showStats(activeGroup()), () => hasDoc() && !PreviewPane.isPane(Views.activeDoc()));
+    editCmd("fmtUl", "Định dạng: danh sách chấm (- )", (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "ul"));
+    editCmd("fmtOl", "Định dạng: danh sách số (1. )", (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "ol"));
+    editCmd("fmtTask", "Định dạng: danh sách việc làm (- [ ] )", (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "task"));
+    editCmd("fmtTaskToggle", "Định dạng: đánh dấu / bỏ chọn việc làm ([ ] ⇄ [x])", (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "taskToggle"));
+    editCmd("fmtQuote", "Định dạng: trích dẫn (> )", (d, f, t) => TextFmt.toggleLinePrefix(d, f, t, "quote"));
+    editCmd("fmtLink", "Định dạng: chèn liên kết ([tên](url))", (d, f, t) => TextFmt.insertLink(d, f, t, T("tên liên kết")));
+    C("fmtPreview", "Xem trước bản render Markdown ở view bên cạnh", null, () => openPreview(activeGroup()), hasDoc);
+    C("fmtMarkmap", "Markmap: mở bản đồ tư duy tương tác ở view bên cạnh", null, () => openMarkmap(activeGroup()), hasDoc);
+    C("fmtReadFile", "🔊 Đọc to cả file (bỏ ký hiệu Markdown)", null, () => speakDoc(activeGroup(), false), () => hasDoc() && Speech.ok() && !PreviewPane.isPane(Views.activeDoc()));
+    C("fmtReadSel", "🗣 Đọc to vùng chọn (bỏ ký hiệu Markdown)", null, () => speakDoc(activeGroup(), true), () => hasDoc() && Speech.ok() && !PreviewPane.isPane(Views.activeDoc()));
+    C("fmtUploadImage", "Chèn ảnh từ máy (nhúng base64)…", null, () => TextUpload.pickImage(activeGroup().view), canEdit);
+    C("fmtUploadFile", "Chèn nội dung file text vào con trỏ…", null, () => TextUpload.pickFile(activeGroup().view, false), canEdit);
+    C("fmtExportHtml", "Xuất: HTML độc lập (.html — render Markdown)", null, () => TextExport.downloadHtml(), hasDoc);
+    C("fmtExportWord", "Xuất: tài liệu Word (.doc — render Markdown)", null, () => TextExport.downloadWord(), hasDoc);
+    C("fmtCopyRichMd", "Xuất: chép HTML đã định dạng (Markdown → Word / Email)", null, () => TextExport.copyRichMarkdown(), hasDoc);
+    C("textBarToggle", "Thanh định dạng văn bản: bật / tắt cho tab này", null, toggleCurrentTab, canEdit);
+    syncAll();
+  }
+
+  return { init, mount, syncAll, shouldShow, mode, setMode, toggleCurrentTab, tableTab };
 })();
 // One box, VS Code style: no prefix = Quick Open (tabs, notes, folder files) · ">" commands · "@" symbols of the active tab · ":" go to line.
 const QuickPick = (() => {
@@ -21221,7 +23276,7 @@ const ScrollSync = (() => {
 })();
 // Hover / keyboard-focus tooltip for the app bars (header, toolbar, view bar, activity bar, tab bar buttons, status bar): the title as a short note + live shortcuts of the data-cmd commands.
 const HoverTips = (() => {
-  const SCOPE = "header.top, body > .toolbar, #split, .activity, .gbar, .statusbar";
+  const SCOPE = "header.top, body > .toolbar, #split, .activity, .gbar, .tfb, .statusbar";
   const CTRL = "button, select, a, label, input, [role=separator]";
   const DELAY = 450, WARM = 700;
   let tip = null, cur = null, timer = 0, hiddenAt = 0;
@@ -21318,6 +23373,7 @@ const HoverTips = (() => {
 
   function hide() {
     clearTimeout(timer);
+    if (!tip) return;
     if (!tip.hidden) hiddenAt = Date.now();
     tip.hidden = true;
     unstash(cur);
@@ -23349,6 +25405,7 @@ function wireOneEditor() {
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => Views.applySettings());
   registerOneEditorCommands();
   registerWritingBackupCommands();
+  TextFormatBar.init();
   document.addEventListener("keydown", Commands.onKey, true);
   $("work").style.setProperty("--ed-font", (Prefs.get("font", 13) | 0 || 13) + "px");
   // Phone carousel: the view swiped into sight becomes the focused one (new tabs, status bar, ▶ Run follow it).

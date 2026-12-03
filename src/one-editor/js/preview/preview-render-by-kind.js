@@ -90,5 +90,7 @@ const PreviewRender = (() => {
     } catch (e) { return failed(e); }
   }
 
-  return { run };
+  const markdownOnly = (text, ctx) => !String(text || "").trim() ? { text: "", view: { kind: "markdown", empty: true } } : markdown(text, ctx);
+
+  return { run, markdownOnly };
 })();

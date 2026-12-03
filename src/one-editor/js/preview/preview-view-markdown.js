@@ -21,6 +21,7 @@ const PvMarkdown = (() => {
     for (const [k, val] of Object.entries(n.a || {})) {
       if (!allow.includes(k)) continue;
       if (k === "align") { if (ALIGN.has(val)) el.style.textAlign = val; }
+      else if (k === "style") { const st = MdInline.safeStyle(val); if (st) el.setAttribute("style", st); }
       else if (k === "href") { const u = MdInline.safeUrl(val); if (u) el.setAttribute("href", u); }
       else if (k === "src") { const u = MdInline.safeImg(val); if (u) el.setAttribute("src", u); }
       else el.setAttribute(k, val);
@@ -35,7 +36,7 @@ const PvMarkdown = (() => {
   function jump(v, a) {
     let slug = a.getAttribute("href").slice(1);
     try { slug = decodeURIComponent(slug); } catch { /* keep the raw fragment */ }
-    const h = [...v.el.querySelectorAll("[data-slug]")].find(x => x.dataset.slug === slug.toLowerCase());
+    const h = [...v.el.querySelectorAll("[data-slug], [id]")].find(x => x.dataset.slug === slug.toLowerCase() || x.id === slug);
     if (h) v.el.scrollTop = MdScrollSync.topOf(v.el, h);
   }
 

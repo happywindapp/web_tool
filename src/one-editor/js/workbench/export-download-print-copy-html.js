@@ -89,5 +89,5 @@ const ExportActions = (() => {
     addEventListener("afterprint", () => $("printOut").replaceChildren());
   }
 
-  return { init, download, copyHtml, print, preparePrint, ranges };
+  return { init, download, copyHtml, copyRich, print, preparePrint, ranges };
 })();
