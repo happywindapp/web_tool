@@ -18,7 +18,7 @@ const PvMarkmap = (() => {
   }
 
   function create(p) {
-    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), svg: null, bg: "#ffffff", fitted: false, tree: null, folded: new Set(), srcId: Docs.get(p.doc)?.link?.src, editing: false, activeLine: 0 };
+    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), svg: null, bg: "#ffffff", fitted: false, tree: null, folded: new Set(), srcId: Docs.get(p.doc)?.link?.src, editing: true, activeLine: 0 };
     const root = v.stage.attachShadow({ mode: "open" });
     const b = (fn, cls = "") => Object.assign(el("button", cls), { type: "button", onclick: fn });
     const redraw = () => {
@@ -79,7 +79,7 @@ const PvMarkmap = (() => {
     });
 
     v.b = {
-      edit: b(() => { v.editing = !v.editing; v.b.edit.classList.toggle("on", v.editing); v.b.edit.setAttribute("aria-pressed", String(v.editing)); v.labels(); }, "pv-edit-btn"),
+      edit: b(() => { v.editing = !v.editing; v.labels(); }, "pv-edit-btn"),
       out: b(() => v.pz.zoom(0.8)), pct: b(() => v.pz.center(1), "pv-pct"), in: b(() => v.pz.zoom(1.25)), fit: b(() => v.fit()),
       expand: b(() => { v.folded.clear(); redraw(); v.fit(); }),
       collapse: b(() => { if (!v.tree) return; v.folded = MarkmapTree.foldIds(v.tree, 1); redraw(); v.fit(); }),
@@ -133,6 +133,7 @@ const PvMarkmap = (() => {
     v.mounted = () => { if (!v.fitted) requestAnimationFrame(v.fit); };
     v.labels = () => {
       const set = (k, text, tip) => { v.b[k].textContent = text; v.b[k].title = tip; };
+      v.b.edit.classList.toggle("on", v.editing); v.b.edit.setAttribute("aria-pressed", String(v.editing));
       set("edit", v.editing ? T("✎ Đang sửa") : T("✎ Sửa nhánh"), T("Bật để bấm 1 lần sửa nhánh (hoặc nhấp đúp bất kỳ nhánh nào để sửa / thêm / xoá nhánh và đồng bộ về View 1)"));
       set("out", "−", T("Thu nhỏ")); set("in", "+", T("Phóng to")); v.b.pct.title = T("Về 100%");
       set("fit", T("⤢ Vừa khung"), T("Thu / phóng cho vừa khung"));

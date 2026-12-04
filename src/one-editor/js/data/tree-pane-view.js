@@ -3,9 +3,9 @@ const PvTree = {
   create(p) {
     const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const btn = (fn, cls = "") => Object.assign(mk("button", cls), { type: "button", onclick: fn });
-    const editBtn = btn(() => { v.editing = !v.editing; editBtn.classList.toggle("on", v.editing); editBtn.setAttribute("aria-pressed", String(v.editing)); v.labels(); }, "pv-edit-btn");
+    const editBtn = btn(() => { v.editing = !v.editing; v.labels(); }, "pv-edit-btn");
     const open = btn(() => all(true)), shut = btn(() => all(false)), copy = btn(copyPath), PAGE = 2000;
-    const v = { el: mk("div", "pv-tree"), tools: [editBtn, open, shut, copy], last: null, sel: null, editing: false };
+    const v = { el: mk("div", "pv-tree"), tools: [editBtn, open, shut, copy], last: null, sel: null, editing: true };
 
     const short = s => s.length > 120 ? s.slice(0, 120) + "…" : s;
     // <textarea> is RCDATA: entities decode, markup never parses or runs.
@@ -120,6 +120,7 @@ const PvTree = {
 
     v.labels = () => {
       editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa giá trị");
+      editBtn.classList.toggle("on", v.editing); editBtn.setAttribute("aria-pressed", String(v.editing));
       editBtn.title = T("Bật để bấm 1 lần sửa giá trị lá (hoặc nhấp đúp bất kỳ giá trị nào để sửa và đồng bộ về View 1)");
       open.textContent = T("⊞ Mở"); open.title = T("Mở các nút đã dựng (bấm tiếp để mở sâu hơn)");
       shut.textContent = T("⊟ Gập"); shut.title = T("Gập mọi nút");

@@ -2,7 +2,7 @@
 const PvDiagram = {
   create(p) {
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
-    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), sel: el("select", "pv-pick"), svg: null, bg: "#ffffff", fitted: false, pick: null, editing: false, pending: null };
+    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), sel: el("select", "pv-pick"), svg: null, bg: "#ffffff", fitted: false, pick: null, editing: true, pending: null };
     const root = v.stage.attachShadow({ mode: "open" });
     const b = (fn, cls = "") => Object.assign(el("button", cls), { type: "button", onclick: fn });
 
@@ -63,7 +63,7 @@ const PvDiagram = {
     });
 
     v.b = {
-      edit: b(() => { v.editing = !v.editing; v.b.edit.classList.toggle("on", v.editing); v.b.edit.setAttribute("aria-pressed", String(v.editing)); v.labels(); }, "pv-edit-btn"),
+      edit: b(() => { v.editing = !v.editing; v.labels(); }, "pv-edit-btn"),
       out: b(() => v.pz.zoom(0.8)), pct: b(() => v.pz.center(1), "pv-pct"), in: b(() => v.pz.zoom(1.25)), fit: b(() => v.fit()),
       svg: b(() => PreviewPane.exportSvgOf(p)), png: b(() => PreviewPane.exportPngOf(p)), copy: b(() => PreviewPane.copySvgOf(p)),
     };
@@ -92,6 +92,7 @@ const PvDiagram = {
     v.mounted = () => { if (!v.fitted) requestAnimationFrame(v.fit); };
     v.labels = () => {
       const set = (k, text, tip) => { v.b[k].textContent = text; v.b[k].title = tip; };
+      v.b.edit.classList.toggle("on", v.editing); v.b.edit.setAttribute("aria-pressed", String(v.editing));
       set("edit", v.editing ? T("✎ Đang sửa") : T("✎ Sửa nhãn"), T("Bật để bấm 1 lần sửa nhãn chữ trên hình (hoặc nhấp đúp trực tiếp lên chữ để sửa và đồng bộ về View 1)"));
       set("out", "−", T("Thu nhỏ")); set("in", "+", T("Phóng to")); v.b.pct.title = T("Về 100%");
       set("fit", T("⤢ Vừa khung"), T("Thu / phóng cho vừa khung"));

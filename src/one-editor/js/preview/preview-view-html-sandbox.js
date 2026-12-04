@@ -44,20 +44,22 @@ const PvHtml = (() => {
 
   function create(p) {
     ensureMessageBus();
-    const v = { el: Object.assign(document.createElement("div"), { className: "pv-html" }), html: "", scripts: false, editing: false, token: "", frame: null, st: null };
+    const v = { el: Object.assign(document.createElement("div"), { className: "pv-html" }), html: "", scripts: false, editing: true, token: "", frame: null, st: null };
     const editBtn = Object.assign(document.createElement("button"), { className: "pv-edit-btn", type: "button" });
     const btn = Object.assign(document.createElement("button"), { className: "pv-script", type: "button" });
     v.tools = [editBtn, btn];
 
+    const canEdit = () => v.editing && TwoWaySync.editableSource(TwoWaySync.sourceOf(Docs.get(p.doc)));
     const unbindToken = () => { if (v.token) { listeners.delete(v.token); v.token = ""; } };
     const load = fresh => {
-      if (fresh || !v.frame) {
+      const editing = canEdit(), first = !v.frame;
+      if (fresh || first) {
         v.frame?.remove();
         v.frame = Object.assign(document.createElement("iframe"), { className: "pv-frame", title: "HTML preview" });
-        v.frame.setAttribute("sandbox", (v.scripts || v.editing) ? "allow-scripts" : "");
+        v.frame.setAttribute("sandbox", (v.scripts || editing) ? "allow-scripts" : "");
         v.el.append(v.frame);
       }
-      if (v.editing) {
+      if (editing) {
         unbindToken();
         v.token = Math.random().toString(36).slice(2) + Date.now().toString(36);
         listeners.set(v.token, (win, ev) => {
@@ -78,7 +80,7 @@ const PvHtml = (() => {
         });
         const built = HtmlEditSession.build(v.html);
         v.st = built.st;
-        if (!v.st.block && fresh) warnWholeBody();
+        if (!v.st.block && (fresh || first)) warnWholeBody();
         const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("");
         v.frame.srcdoc = withBridge(wrap(built.html, editCsp(nonce)), v.token, nonce);
       } else {
@@ -89,26 +91,26 @@ const PvHtml = (() => {
     };
 
     v.labels = () => {
-      editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa");
+      const editing = canEdit();
+      editBtn.textContent = editing ? T("✎ Đang sửa") : T("✎ Sửa");
       editBtn.title = T("Bật / tắt sửa trực tiếp văn bản trên trang HTML ở View 2 — giữ nguyên <head>/<style> và tự đồng bộ về View 1 (tắt script trang khi đang sửa)");
-      editBtn.setAttribute("aria-pressed", String(v.editing));
-      editBtn.classList.toggle("on", v.editing);
+      editBtn.setAttribute("aria-pressed", String(editing));
+      editBtn.classList.toggle("on", editing);
       btn.textContent = v.scripts ? T("⏹ Tắt script") : T("▶ Bật script");
       btn.title = v.scripts ? T("Tải lại trang preview với script bị chặn") : T("Chạy script của trang trong sandbox — không đọc được One Editor, không gọi được mạng");
       btn.setAttribute("aria-pressed", String(v.scripts));
-      btn.disabled = v.editing;
-      p.type.textContent = v.editing ? T("HTML · đang sửa trực tiếp") : v.scripts ? T("HTML · script đang chạy") : T("HTML · script tắt");
+      btn.disabled = editing;
+      p.type.textContent = editing ? T("HTML · đang sửa trực tiếp") : v.scripts ? T("HTML · script đang chạy") : T("HTML · script tắt");
     };
 
     editBtn.onclick = () => {
-      const out = Docs.get(p.doc), src = TwoWaySync.sourceOf(out);
-      if (!v.editing && !TwoWaySync.editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
+      if (!TwoWaySync.editableSource(TwoWaySync.sourceOf(Docs.get(p.doc)))) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
       v.editing = !v.editing;
       if (v.editing && v.scripts) v.scripts = false;
       v.labels();
       load(true);
     };
-    btn.onclick = () => { v.scripts = !v.scripts; v.labels(); load(true); };
+    btn.onclick = () => { v.scripts = !v.scripts; if (v.scripts) v.editing = false; v.labels(); load(true); };
     v.show = d => { v.html = d.empty ? "" : d.html; load(false); v.labels(); return !d.empty; };
     v.destroy = () => unbindToken();
     return v;
