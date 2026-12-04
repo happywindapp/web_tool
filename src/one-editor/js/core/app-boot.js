@@ -90,6 +90,8 @@ function wireOneEditor() {
   registerOneEditorCommands();
   registerWritingBackupCommands();
   TextFormatBar.init();
+  TwoWaySync.init();
+  SelectionSync.init();
   document.addEventListener("keydown", Commands.onKey, true);
   $("work").style.setProperty("--ed-font", (Prefs.get("font", 13) | 0 || 13) + "px");
   // Phone carousel: the view swiped into sight becomes the focused one (new tabs, status bar, ▶ Run follow it).

@@ -38,7 +38,7 @@ const MarkupTool = (() => {
         while (j >= 0 && !/[A-Za-z_!?\/:]/.test(s[j + 1] || "")) j = s.indexOf("<", j + 1);
         const raw = s.slice(i, j < 0 ? s.length : j);
         if (/<(?![A-Za-z_!?\/:])/.test(raw)) fix(T('Ký tự "<" đứng riêng → &lt;'), at);
-        add({ text: escText(raw.replace(/<(?![A-Za-z_!?\/:])/g, "&lt;"), at) });
+        add({ text: escText(raw.replace(/<(?![A-Za-z_!?\/:])/g, "&lt;"), at), at });
         i = j < 0 ? s.length : j;
         continue;
       }

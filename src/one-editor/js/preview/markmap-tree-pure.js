@@ -21,7 +21,7 @@ const MarkmapTree = (() => {
 
   function parse(text, title = "Document") {
     const rawLines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
-    const root = { id: "n0", label: cleanLabel(title) || "Document", full: title || "Document", line: 1, level: 0, task: null, children: [] };
+    const root = { id: "n0", label: cleanLabel(title) || "Document", full: title || "Document", line: 0, level: 0, task: null, children: [] };
     let nextId = 1, inFence = "";
     const mk = (label, line, level, task = null) => ({ id: "n" + nextId++, label: trimLabel(label), full: label, line, level, task, children: [] });
 

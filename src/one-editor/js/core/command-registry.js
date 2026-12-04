@@ -43,6 +43,7 @@ const Commands = (() => {
     if (/^(?:Control|Shift|Alt|Meta)$/.test(e.key)) return;
     if (altGrChar(e)) return;
     const k = keyOf(e), first = Date.now() - chordAt < 1500 ? chord : "", inDialog = e.target.closest && e.target.closest("dialog");
+    if (e.target.closest?.(".pv-md[contenteditable='true']") && (k === "Ctrl+b" || k === "Ctrl+i" || k === "Ctrl+u")) return;
     chord = "";
     if (!first && prefixes.has(k) && !inDialog) { chord = k; chordAt = Date.now(); e.preventDefault(); e.stopPropagation(); return; }
     const c = (first && byKey.get(first + " " + k)) || byKey.get(k);

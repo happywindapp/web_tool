@@ -69,12 +69,19 @@ const OutputLink = (() => {
     PhoneLayout.show(Views.where(out.id) + 1);
   }
 
-  // Live outputs of an edited source re-run after a short pause.
+  // Live outputs of an edited source re-run after a short pause (excluding the output tab that just pushed this edit).
   function sourceEdited(src) {
-    const outs = Docs.list().filter(d => d.kind === "output" && d.link && d.link.src === src.id && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
+    const all = Docs.list().filter(d => d.kind === "output" && d.link && d.link.src === src.id && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
+    const outs = [];
+    for (const o of all) {
+      if (TwoWaySync.shouldSkipSelf(o.id)) { clearTimeout(timers.get(o.id)); timers.delete(o.id); }
+      else outs.push(o);
+    }
     if (!outs.length || (src.state ? src.state.doc.length : src.text.length) > LIVE_MAX) return;
-    clearTimeout(timers.get(src.id));
-    timers.set(src.id, setTimeout(() => { timers.delete(src.id); if (Docs.get(src.id)) outs.forEach(o => Docs.get(o.id) && run(src, o.link.op, true)); }, 400));
+    for (const o of outs) {
+      clearTimeout(timers.get(o.id));
+      timers.set(o.id, setTimeout(() => { timers.delete(o.id); if (Docs.get(src.id) && Docs.get(o.id)) run(src, o.link.op, true); }, 400));
+    }
   }
 
   return { run, sourceEdited };

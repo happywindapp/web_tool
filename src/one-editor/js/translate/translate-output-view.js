@@ -3,17 +3,54 @@ const PvTranslate = {
   create(p) {
     const mk = (tag, cls, props) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, props);
     const btn = fn => mk("button", "", { type: "button", onclick: fn });
-    const v = { el: mk("div", "pv-tr"), last: null, srcId: "" };
+    const v = { el: mk("div", "pv-tr"), last: null, srcId: "", editing: true, timer: null };
     const fromSel = mk("select", "tr-lang"), toSel = mk("select", "tr-lang"), swap = btn(() => swapLangs()), go = btn(() => rerun()), liveBox = mk("input", "", { type: "checkbox" }), liveText = mk("span"), live = mk("label", "chk");
     live.append(liveBox, liveText);
     const biBox = mk("input", "", { type: "checkbox", checked: Prefs.get("tr.bi", true) !== false }), biText = mk("span"), biLabel = mk("label", "chk");
     biLabel.append(biBox, biText);
     biBox.onchange = () => { Prefs.set("tr.bi", biBox.checked); if (v.last) v.show(v.last); };
-    v.tools = [fromSel, swap, toSel, go, live, biLabel];
+    const editBtn = mk("button", "pv-edit-btn", { type: "button", onclick: () => { v.editing = !v.editing; syncEditable(); v.labels(); } });
+    v.tools = [editBtn, fromSel, swap, toSel, go, live, biLabel];
     const sayFrom = btn(() => say(true)), sayTo = btn(() => say(false)), hush = btn(() => Speech.stop()), rate = mk("select"), copy = btn(copyOut), noVoice = mk("span", "tr-muted"), acts = mk("div", "tr-acts");
     const open = u => window.open(u, "_blank", "noopener,noreferrer"), orig = btn(() => open(v.last.web.url)), google = btn(() => open(WebPage.googleUrl(v.last.web.url, langs().to)));
     acts.append(sayFrom, sayTo, hush, rate, copy, orig, google, noVoice);
     const out = mk("div", "tr-out", { tabIndex: 0 }), dict = PvDictCards.create(mk, btn);
+    function syncEditable() {
+      const has = !!v.last && !v.last.empty && !!v.last.text && !v.last.pending;
+      const biOn = out.classList.contains("tr-bil");
+      const on = v.editing && has;
+      out.contentEditable = on && !biOn ? "true" : "false";
+      out.classList.toggle("pv-editable", on);
+      if (biOn) out.querySelectorAll(".tr-bi-body").forEach(el => { el.contentEditable = on ? "true" : "false"; });
+      editBtn.setAttribute("aria-pressed", String(v.editing));
+      editBtn.classList.toggle("on", v.editing);
+    }
+    function commitTranslationEdit() {
+      clearTimeout(v.timer); v.timer = null;
+      if (!v.last || !v.editing) return;
+      let next = "";
+      if (out.classList.contains("tr-bil")) {
+        const indexed = [...out.querySelectorAll(".tr-bi-body[data-tr-idx]")];
+        if (indexed.length) {
+          const lines = String(v.last.text || "").split(/\r?\n/);
+          indexed.forEach(el => { const i = +el.dataset.trIdx; if (i >= 0 && i < lines.length) lines[i] = el.textContent.replace(/\r?\n/g, " "); });
+          next = lines.join("\n");
+        } else {
+          next = [...out.querySelectorAll(".tr-bi-body")].map(el => v.last.web ? MdDomToMd.convert(el).trim() : el.textContent).join("\n\n");
+        }
+      } else {
+        next = v.last.web ? MdDomToMd.convert(out) : out.innerText.replace(/\r\n?/g, "\n");
+      }
+      if (next === v.last.text) return;
+      v.last.text = next;
+      const doc = Docs.get(p.doc);
+      if (doc) Views.replaceText(doc, next);
+    }
+    out.addEventListener("input", () => {
+      if (!v.editing || !v.last) return;
+      clearTimeout(v.timer);
+      v.timer = setTimeout(commitTranslationEdit, 280);
+    });
     // In-page #links of a web page scroll to the heading; the page's own hash holds One Editor's share link.
     out.addEventListener("click", e => {
       const a = e.target.closest("a[href^='#']");
@@ -75,6 +112,8 @@ const PvTranslate = {
     v.labels = () => {
       if (!v.srcId) return;
       const d = v.last || {}, s = st(), l = langs();
+      editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa");
+      editBtn.title = T("Bật / tắt sửa trực tiếp bản dịch ở View 2 (bản đã sửa sẽ dùng khi Chép / Đọc to / Xuất)");
       opts(fromSel, T("Tự nhận diện") + (s.from === "auto" && d.from ? " · " + name(d.from) : ""), s.from);
       opts(toSel, T("Tự chọn (Việt ↔ Anh)") + (s.to === "auto" && d.to ? " · " + name(d.to) : ""), s.to);
       Object.assign(fromSel, { title: T("Ngôn ngữ nguồn") });
@@ -124,9 +163,11 @@ const PvTranslate = {
       out.lang = d.to || "";
       out.hidden = !!d.pending && !d.text;
       dict.show(d);
+      syncEditable();
       v.labels();
       return !d.empty && !!d.text;
     };
+    v.destroy = () => clearTimeout(v.timer);
     Speech.onVoices(() => { if (v.el.isConnected && v.last) v.labels(); });
     return v;
   },

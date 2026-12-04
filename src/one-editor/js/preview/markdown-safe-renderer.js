@@ -44,7 +44,7 @@ const MdRender = (() => {
     const closes = s => { const t = s.trim(); return indent(s) < 4 && t.length >= ch.length && t[0] === ch[0] && t === t[0].repeat(t.length); };
     for (i++; i < L.length && !closes(L[i].s); i++) body.push(L[i].s.slice(Math.min(ind, indent(L[i].s))));
     const code = body.join("\n"), engine = opts.diagram ? opts.diagram(f.info) : null;
-    return { i: i + 1, node: engine ? { t: "diagram", engine, code, line } : { t: "pre", line, c: [{ t: "code", c: [code] }] } };
+    return { i: i + 1, node: engine ? { t: "diagram", engine, code, line } : { t: "pre", line, c: [{ t: "code", ...(f.info ? { lang: f.info } : {}), c: [code] }] } };
   }
 
   function list(L, i, refs, opts, depth) {
@@ -52,9 +52,10 @@ const MdRender = (() => {
     const node = { t: ordered ? "ol" : "ul", c: [], line: L[i].n };
     if (ordered && parseInt(first[2]) !== 1) node.a = { start: String(parseInt(first[2])) };
     let loose = false;
+    const sameList = k => { const m = k < L.length && RE.item.exec(L[k].s); return !!m && /\d/.test(m[2]) === ordered && m[2].slice(-1) === mark && !RE.hr.test(L[k].s); };
     while (i < L.length) {
       const m = RE.item.exec(L[i].s);
-      if (!m || /\d/.test(m[2]) !== ordered || m[2].slice(-1) !== mark || RE.hr.test(L[i].s)) break;
+      if (!sameList(i)) break;
       const pad = m[1].length + m[2].length + (m[4] ? Math.min(m[3].length, 4) : 1), sub = [{ s: m[4], n: L[i].n }];
       for (i++; i < L.length; i++) {
         const s = L[i].s;
@@ -65,7 +66,7 @@ const MdRender = (() => {
       }
       let gap = false;
       while (sub.length > 1 && blank(sub[sub.length - 1].s)) { sub.pop(); gap = true; }
-      if (sub.some((x, k) => k && blank(x.s)) || (gap && i < L.length && RE.item.test(L[i].s))) loose = true;
+      if (sub.some((x, k) => k && blank(x.s)) || (gap && sameList(i))) loose = true;
       const li = { t: "li", line: sub[0].n, c: null }, task = /^\[([ xX])\][ \t]+/.exec(sub[0].s);
       if (task) { sub[0] = { s: sub[0].s.slice(task[0].length), n: sub[0].n }; li.a = { class: "task" }; li.task = task[1] !== " "; }
       li.c = blocks(sub, refs, opts, depth + 1);
@@ -88,8 +89,10 @@ const MdRender = (() => {
   function blocks(L, refs, opts, depth = 0) {
     if (depth > MAX_DEPTH) return L.length ? [{ t: "p", raw: L.map(x => x.s).join("\n").trim(), line: L[0].n }] : [];
     const out = [];
-    let noDetails = false, noDiv = false;
-    for (let i = 0; i < L.length;) {
+    let noDetails = false, noDiv = false, done = 0;
+    // Last non-blank source line of the blocks pushed so far (two-way edit splices the source per block).
+    const close = i => { let e = Math.min(i, L.length); while (e > 0 && blank(L[e - 1].s)) e--; for (; done < out.length; done++) Object.defineProperty(out[done], "end", { value: e > 0 ? L[e - 1].n : out[done].line, writable: true, configurable: true }); };
+    for (let i = 0; i < L.length; close(i)) {
       const { s, n } = L[i];
       let m, r;
       if (blank(s)) { i++; continue; }

@@ -11,4 +11,5 @@
 - [CRLF regex exponential backtracking](crlf-regex-exponential-backtracking-check.md) — [^\n]*\r?\n in a repeated group ⇒ 2^n on CRLF; time a node probe on 24 CRLF lines
 - [Diff create→apply fuzz](diff-create-apply-roundtrip-fuzz.md) — random tiny-alphabet pairs catch "\ No newline" writer bugs; fromCharCode(92) in probes
 - [Files edited mid-review](parallel-review-files-edited-mid-review.md) — parallel agents change src while reviewing; re-grep findings + note tree time
+- [HTML park bypass vectors](html-park-bypass-vectors-use-nonce-csp.md) — svg/ slash, > in quoted attr, DSD template, tab in javascript:; fix = nonce CSP
 - [Keyboard contextmenu has coords](chrome-keyboard-contextmenu-event-has-coords.md) — Chrome Menu key ⇒ clientX/Y = element center, shiftKey false; raw CDP probe via node WebSocket

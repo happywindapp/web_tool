@@ -5,8 +5,9 @@ const TrBilingual = (() => {
   const textOf = n => typeof n === "string" ? n : n.t === "img" ? n.a?.alt || "" : (n.c || []).map(textOf).join("");
   const same = (a, b) => !b || textOf(a).trim() === textOf(b).trim();
 
-  function bi(nodes) {
+  function bi(nodes, idx) {
     const row = mk("div", "tr-bi"), body = mk("div", "tr-bi-body");
+    if (idx !== undefined) body.dataset.trIdx = String(idx);
     row.append(mk("span", "tr-bi-ic", "🌐"), body);
     body.append(...nodes);
     return row;
@@ -32,7 +33,7 @@ const TrBilingual = (() => {
     const out = [];
     a.forEach((s, i) => {
       out.push(mk("div", "tr-bi-src", s || NBSP));
-      if (s.trim() && s.trim() !== b[i].trim()) out.push(bi([document.createTextNode(b[i])]));
+      if (s.trim() && s.trim() !== b[i].trim()) out.push(bi([document.createTextNode(b[i])], i));
     });
     return out;
   }

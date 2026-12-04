@@ -434,6 +434,36 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pv-dio-fail { color:var(--bad); }
   .pv-dio-frame { display:grid; min-height:0; }
   .pv-dio-frame iframe { width:100%; height:100%; border:0; }
+  /* Direct View 2 editing & two-way sync controls */
+  .pv-edit-btn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .pv-fmt-btn { min-width:24px; padding:2px 6px; font-size:calc(12px * var(--ui-k, 1)); }
+  .pv-md.pv-editable { cursor:text; }
+  .pv-md.pv-editable:focus { outline:2px solid color-mix(in srgb, var(--acc) 45%, transparent); outline-offset:-2px; }
+  .pv-md.pv-editable li.task > input { cursor:pointer; }
+  .pv-table.pv-editable td[data-r] { cursor:text; }
+  .pv-table.pv-editable td[data-r]:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); }
+  .pv-table td.pv-cell-sel { outline:2px solid var(--acc); outline-offset:-2px; }
+  .pv-table td.pv-cell-editing, .pv-table th.pv-cell-editing { padding:0; }
+  .pv-cell-in { width:100%; min-width:80px; box-sizing:border-box; border:0; padding:3px 6px; font:inherit; color:var(--ink); background:var(--bg); outline:2px solid var(--acc); }
+  .pv-node-pop { position:absolute; left:10px; top:10px; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:calc(100% - 20px);
+    padding:6px 8px; border:1px solid var(--acc); border-radius:6px; background:var(--panel); box-shadow:0 4px 16px rgba(0, 0, 0, .18); }
+  .pv-node-pop[hidden] { display:none; }
+  .pv-node-in { min-width:160px; max-width:280px; padding:3px 7px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .pv-tree .tv-edit { cursor:text; border-radius:3px; padding:0 2px; }
+  .pv-tree .tv-edit:hover { background:color-mix(in srgb, var(--acc) 12%, transparent); }
+  .pv-tree-in { min-width:90px; max-width:300px; padding:1px 5px; border:1px solid var(--acc); border-radius:3px; background:var(--bg); color:var(--ink); font:inherit; }
+  .tr-out.pv-editable:focus, .tr-bi-body[contenteditable="true"]:focus { outline:2px solid color-mix(in srgb, var(--acc) 45%, transparent); border-radius:4px; }
+  .tw-bar { flex:none; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:3px 8px; border-bottom:1px solid var(--line);
+    background:color-mix(in srgb, var(--acc) 7%, var(--panel)); font-size:calc(12px * var(--ui-k, 1)); }
+  .tw-bar[hidden] { display:none; }
+  .tw-bar button { padding:2px 8px; font-size:inherit; }
+  .tw-status { margin-left:auto; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:50%; }
+  .tw-status.good { color:var(--good); }
+  .tw-status.bad { color:var(--bad); }
+  /* Two-way selection highlight sync across linked views */
+  .cm-sync-sel { background:color-mix(in srgb, var(--acc) 32%, transparent); border-bottom:1px solid color-mix(in srgb, var(--acc) 70%, transparent); border-radius:2px; }
+  ::highlight(oe-sync-sel) { background-color:color-mix(in srgb, var(--acc) 32%, transparent); color:inherit; }
+  .pv-sync-hit { background:color-mix(in srgb, var(--acc) 24%, transparent) !important; outline:1px solid color-mix(in srgb, var(--acc) 65%, transparent); }
   /* Folder tab (FolderItems): Windows Explorer–like item view in place of the editor (data-view = FolderView mode); narrow details keep name + size */
   .group > .fi { grid-row:2; grid-column:1; display:none; flex-direction:column; min-height:0; min-width:0; background:var(--code); font-size:calc(13px * var(--ui-k, 1)); container-type:inline-size; }
   .group.is-folder > .fi:not([hidden]) { display:flex; }
@@ -4443,6 +4473,83 @@ I18n.add({
   "Thời gian đọc to (~130 từ/phút)": "Speaking time (~130 wpm)",
   "~{m} phút": "~{m} min",
 });
+// English strings for direct editing in View 2 and two-way sync back to View 1.
+I18n.add({
+  "Tab nguồn đã đóng — không đồng bộ ngược được.": "Source tab was closed — cannot sync back.",
+  "Tab nguồn đang chỉ đọc — không đồng bộ ngược được.": "Source tab is read-only — cannot sync back.",
+  "Tab nguồn đang chỉ đọc — không sửa ở View 2 được.": "Source tab is read-only — cannot edit in View 2.",
+  "✔ Đã đồng bộ về View nguồn": "✔ Synced to source view",
+  "✔ Đã áp chỉnh sửa ở View 2 về tab nguồn.": "✔ Applied View 2 edits to source tab.",
+  "Chưa áp về nguồn được: {msg}": "Could not sync back to source: {msg}",
+  "Chỉ sửa riêng View 2 (không tự ghi về nguồn)": "Editing View 2 only (auto-sync back is off)",
+  "⇄ Tự đồng bộ về View nguồn": "⇄ Auto-sync to source view",
+  "Sửa ở View 2 sẽ tự động cập nhật ngược về tab nguồn ở View 1": "Edits in View 2 automatically sync back to the source tab in View 1",
+  "← Áp về nguồn": "← Apply to source",
+  "Chuyển đổi và ghi nội dung View 2 ngược về tab nguồn ngay lập tức": "Convert and write View 2 back to the source tab immediately",
+  "✎ Đang sửa": "✎ Editing",
+  "✎ Sửa": "✎ Edit",
+  "✎ Sửa nhánh": "✎ Edit nodes",
+  "✎ Sửa nhãn": "✎ Edit labels",
+  "✎ Sửa giá trị": "✎ Edit values",
+  "Markdown · sửa trực tiếp": "Markdown · live edit",
+  "Bật / tắt sửa trực tiếp ở View 2 — mọi thay đổi tự đồng bộ về Markdown ở View 1 (Ctrl+Click để mở liên kết khi đang sửa)": "Toggle direct editing in View 2 — changes sync back to Markdown in View 1 (Ctrl+Click to follow links while editing)",
+  "Tiêu đề cấp 1": "Heading 1",
+  "Tiêu đề cấp 2": "Heading 2",
+  "Đoạn văn thường": "Normal paragraph",
+  "Tô đậm (Ctrl+B)": "Bold (Ctrl+B)",
+  "In nghiêng (Ctrl+I)": "Italic (Ctrl+I)",
+  "Gạch chân (Ctrl+U)": "Underline (Ctrl+U)",
+  "Gạch ngang": "Strikethrough",
+  "Code nội dòng": "Inline code",
+  "Danh sách chấm": "Bullet list",
+  "Danh sách số": "Numbered list",
+  "Trích dẫn": "Blockquote",
+  "Chèn liên kết": "Insert link",
+  "Nhập địa chỉ liên kết (URL):": "Enter link URL:",
+  "Bật / tắt sửa trực tiếp ô bảng ở View 2 — bấm vào ô để sửa, nhấp đúp tiêu đề cột để đổi tên, Tab nhảy ô": "Toggle direct table cell editing in View 2 — click a cell to edit, double-click a header to rename, Tab moves to next cell",
+  "+ Dòng": "+ Row",
+  "Thêm dòng mới vào bảng": "Add a new row to the table",
+  "− Dòng": "− Row",
+  "Xoá dòng đang chọn": "Delete the selected row",
+  "+ Cột": "+ Column",
+  "Thêm cột mới vào bảng": "Add a new column to the table",
+  "− Cột": "− Column",
+  "Xoá cột đang chọn": "Delete the selected column",
+  "Chọn một ô trước để xoá dòng.": "Select a cell first to delete its row.",
+  "Chọn một ô trước để xoá cột.": "Select a cell first to delete its column.",
+  "Tên cột mới:": "New column name:",
+  "Không cập nhật được bảng: {msg}": "Could not update table: {msg}",
+  "Bật / tắt sửa trực tiếp văn bản trên trang HTML ở View 2 — giữ nguyên <head>/<style> và tự đồng bộ về View 1 (tắt script trang khi đang sửa)": "Toggle direct text editing on the HTML preview in View 2 — preserves <head>/<style> and syncs back to View 1 (page scripts pause while editing)",
+  "HTML · đang sửa trực tiếp": "HTML · live edit",
+  "Bật để bấm 1 lần sửa nhánh (hoặc nhấp đúp bất kỳ nhánh nào để sửa / thêm / xoá nhánh và đồng bộ về View 1)": "Toggle single-click branch editing (or double-click any branch to rename / add / delete and sync back to View 1)",
+  "Tên nhánh con mới:": "New child branch name:",
+  "Tên nhánh cùng cấp mới:": "New sibling branch name:",
+  "✔ Lưu": "✔ Save",
+  "Đổi tên nhánh này (Enter)": "Rename this branch (Enter)",
+  "+ Con": "+ Child",
+  "Thêm nhánh con dưới nhánh này": "Add a child branch under this node",
+  "+ Cùng cấp": "+ Sibling",
+  "Thêm nhánh cùng cấp ngay sau nhánh này": "Add a sibling branch after this node",
+  "🗑 Xoá": "🗑 Delete",
+  "Xoá nhánh này cùng các nhánh con trong nguồn": "Delete this branch and its sub-branches in the source",
+  "JSON không hợp lệ ở vị trí {n}": "Invalid JSON at position {n}",
+  "Đóng (Esc)": "Close (Esc)",
+  "Bấm chấm tròn để gập / mở · bấm chữ để nhảy về dòng nguồn · nhấp đúp để sửa / thêm / xoá nhánh · kéo / lăn chuột để phóng to": "Click dot to fold / unfold · click text to jump to source · double-click to edit / add / delete branch · drag / wheel to zoom",
+  "Bật để bấm 1 lần sửa nhãn chữ trên hình (hoặc nhấp đúp trực tiếp lên chữ để sửa và đồng bộ về View 1)": "Toggle single-click label editing on the diagram (or double-click any text label to edit and sync back to View 1)",
+  "Cập nhật nhãn này về nguồn (Enter)": "Update this label in the source (Enter)",
+  "Kéo để di chuyển, lăn chuột hoặc chụm 2 ngón để phóng to / thu nhỏ · nhấp đúp lên chữ để sửa nhãn": "Drag to pan, scroll or pinch to zoom · double-click any text to edit its label",
+  "Không tìm thấy nhãn “{label}” trong mã nguồn để thay tự động.": "Could not find label “{label}” in the source to replace automatically.",
+  "Bật để bấm 1 lần sửa giá trị lá (hoặc nhấp đúp bất kỳ giá trị nào để sửa và đồng bộ về View 1)": "Toggle single-click leaf value editing (or double-click any value to edit and sync back to View 1)",
+  "Cây JSON — bấm nút tới dòng nguồn · nhấp đúp để sửa": "JSON tree — click to jump to source · double-click a value to edit",
+  "Cây {fmt} — bấm nút tới dòng nguồn · nhấp đúp để sửa": "{fmt} tree — click to jump to source · double-click a value to edit",
+  "Không tìm thấy vị trí giá trị trong nguồn để cập nhật.": "Could not locate this value in the source to update.",
+  "Không cập nhật được giá trị: {msg}": "Could not update value: {msg}",
+  "Bật / tắt sửa trực tiếp bản dịch ở View 2 (bản đã sửa sẽ dùng khi Chép / Đọc to / Xuất)": "Toggle direct editing of the translation in View 2 (edited text is used for Copy / Read aloud / Export)",
+  "Nguồn vừa đổi — mở lại ô sửa nhánh rồi thử lại.": "The source just changed — reopen the branch editor and try again.",
+  "Không áp được thay đổi này vào nguồn (tên cột trùng / rỗng, dòng không phải object, hoặc dòng trống ở CSV 1 cột).": "Could not apply this change to the source (duplicate / empty column name, a row that is not an object, or a blank row in a one-column CSV).",
+  "Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy.": "The source in View 1 just changed — the preview was redrawn; retype your last change if it is missing.",
+  "Không tách được <body> theo từng thẻ (thẻ chưa đóng?) — sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt.": "Could not split <body> into its tags (unclosed tag?) — edits in View 2 will rewrite the whole <body> as the browser serializes it.",
+});
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
   "Find": "Tìm", "Replace": "Thay bằng", "next": "tiếp", "previous": "trước", "all": "tất cả",
@@ -4866,7 +4973,7 @@ const MarkupTool = (() => {
         while (j >= 0 && !/[A-Za-z_!?\/:]/.test(s[j + 1] || "")) j = s.indexOf("<", j + 1);
         const raw = s.slice(i, j < 0 ? s.length : j);
         if (/<(?![A-Za-z_!?\/:])/.test(raw)) fix(T('Ký tự "<" đứng riêng → &lt;'), at);
-        add({ text: escText(raw.replace(/<(?![A-Za-z_!?\/:])/g, "&lt;"), at) });
+        add({ text: escText(raw.replace(/<(?![A-Za-z_!?\/:])/g, "&lt;"), at), at });
         i = j < 0 ? s.length : j;
         continue;
       }
@@ -6237,6 +6344,7 @@ const Commands = (() => {
     if (/^(?:Control|Shift|Alt|Meta)$/.test(e.key)) return;
     if (altGrChar(e)) return;
     const k = keyOf(e), first = Date.now() - chordAt < 1500 ? chord : "", inDialog = e.target.closest && e.target.closest("dialog");
+    if (e.target.closest?.(".pv-md[contenteditable='true']") && (k === "Ctrl+b" || k === "Ctrl+i" || k === "Ctrl+u")) return;
     chord = "";
     if (!first && prefixes.has(k) && !inDialog) { chord = k; chordAt = Date.now(); e.preventDefault(); e.stopPropagation(); return; }
     const c = (first && byKey.get(first + " " + k)) || byKey.get(k);
@@ -6424,8 +6532,8 @@ const OutputOps = (() => {
   const tool = id => async (t, c) => { await PowerTools.load(); return TextTools.op(id, t, c); };
 
   const OPS = {
-    "json-pretty": { label: "JSON đẹp", group: "Format", lang: "JSON", live: true, run: t => JSON.stringify(parseJson(t), null, 2) },
-    "json-minify": { label: "JSON gọn 1 dòng", group: "Format", lang: "JSON", live: true, run: t => JSON.stringify(parseJson(t)) },
+    "json-pretty": { label: "JSON đẹp", group: "Format", lang: "JSON", live: true, run: t => (parseJson(t), JsonSpan.reindent(t, "  ").slice(0, -1)) },
+    "json-minify": { label: "JSON gọn 1 dòng", group: "Format", lang: "JSON", live: true, run: t => (parseJson(t), JsonSpan.reindent(t, null).slice(0, -1)) },
     "format": { label: "Format theo ngôn ngữ", group: "Format", lang: same, live: true, run: (t, c) => Formatter.format(t, c.lang, PowerTools.state(c.id, "format").link) },
     "minify": { label: "Minify (JSON · XML · HTML · CSS)", group: "Format", lang: same, live: true, run: (t, c) => Formatter.minify(t, c.lang) },
     "to-json": { label: "→ JSON", group: "Chuyển đổi", lang: "JSON", live: true, run: (t, c) => convert(t, c, "json") },
@@ -9179,7 +9287,7 @@ const CmSetup = (() => {
       V.EditorView.clickAddsSelectionRange.of(e => e.altKey || e.ctrlKey || e.metaKey), L.indentUnit.of(indent || "  "),
       V.highlightActiveLine(), F.highlightSelectionMatches(), F.search({ top: true }),
       V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, { key: "Tab", run: v => TextFormatBar.tableTab(v, false) }, { key: "Shift-Tab", run: v => TextFormatBar.tableTab(v, true) }, K.indentWithTab]),
-      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
+      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
       ...[comp.wrap, comp.theme, comp.phrases, comp.minimap, comp.guides, comp.hidden, comp.numHover, comp.lint, comp.words].map(c => c.of([])),
       V.EditorView.updateListener.of(u => { if (onUpdate) onUpdate(u); SearchInSelection.decorate(u.view); if (u.docChanged && u.transactions.some(tr => tr.isUserEvent("input.paste"))) { PowerTools.pasted(u); SmartPaste.pasted(u); } }),
     ];
@@ -9295,11 +9403,12 @@ const Docs = (() => {
     doc.updated = Date.now();
     doc.pending = true;
     if (doc.kind === "temp") doc.edited = true;
-    const handEdited = doc.kind === "output" && byUser && !doc.edited;
+    const handEdited = doc.kind === "output" && byUser && !doc.edited && !(typeof TwoWaySync !== "undefined" && TwoWaySync.syncOn(doc));
     if (handEdited) doc.edited = true;
     const flip = doc.kind === "file" && !doc.dirty;
     if (flip) doc.dirty = true;
     emit(handEdited ? "handEdited" : flip ? "dirty" : "edit", doc);
+    if (doc.kind === "output" && byUser && typeof TwoWaySync !== "undefined" && TwoWaySync.syncOn(doc)) TwoWaySync.outputTextEdited(doc);
     if (!doc.lang && doc.detected.by !== "ext") redetect(doc);
   }
 
@@ -9662,6 +9771,7 @@ const Views = (() => {
     }
     if (u.docChanged || u.selectionSet || u.transactions.some(t => t.effects.length)) StatusBar.refresh();
     if (u.selectionSet && !u.docChanged) cursorFns.forEach(f => f(doc, u.state));
+    if (u.selectionSet) SelectionSync.fromEditor(g, doc);
     if (lintFns.length && u.transactions.some(t => t.effects.some(e => e.is(CM.lint.setDiagnosticsEffect)))) lintFns.forEach(f => f(doc));
   }
 
@@ -9674,7 +9784,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -10654,7 +10764,7 @@ const MdRender = (() => {
     const closes = s => { const t = s.trim(); return indent(s) < 4 && t.length >= ch.length && t[0] === ch[0] && t === t[0].repeat(t.length); };
     for (i++; i < L.length && !closes(L[i].s); i++) body.push(L[i].s.slice(Math.min(ind, indent(L[i].s))));
     const code = body.join("\n"), engine = opts.diagram ? opts.diagram(f.info) : null;
-    return { i: i + 1, node: engine ? { t: "diagram", engine, code, line } : { t: "pre", line, c: [{ t: "code", c: [code] }] } };
+    return { i: i + 1, node: engine ? { t: "diagram", engine, code, line } : { t: "pre", line, c: [{ t: "code", ...(f.info ? { lang: f.info } : {}), c: [code] }] } };
   }
 
   function list(L, i, refs, opts, depth) {
@@ -10662,9 +10772,10 @@ const MdRender = (() => {
     const node = { t: ordered ? "ol" : "ul", c: [], line: L[i].n };
     if (ordered && parseInt(first[2]) !== 1) node.a = { start: String(parseInt(first[2])) };
     let loose = false;
+    const sameList = k => { const m = k < L.length && RE.item.exec(L[k].s); return !!m && /\d/.test(m[2]) === ordered && m[2].slice(-1) === mark && !RE.hr.test(L[k].s); };
     while (i < L.length) {
       const m = RE.item.exec(L[i].s);
-      if (!m || /\d/.test(m[2]) !== ordered || m[2].slice(-1) !== mark || RE.hr.test(L[i].s)) break;
+      if (!sameList(i)) break;
       const pad = m[1].length + m[2].length + (m[4] ? Math.min(m[3].length, 4) : 1), sub = [{ s: m[4], n: L[i].n }];
       for (i++; i < L.length; i++) {
         const s = L[i].s;
@@ -10675,7 +10786,7 @@ const MdRender = (() => {
       }
       let gap = false;
       while (sub.length > 1 && blank(sub[sub.length - 1].s)) { sub.pop(); gap = true; }
-      if (sub.some((x, k) => k && blank(x.s)) || (gap && i < L.length && RE.item.test(L[i].s))) loose = true;
+      if (sub.some((x, k) => k && blank(x.s)) || (gap && sameList(i))) loose = true;
       const li = { t: "li", line: sub[0].n, c: null }, task = /^\[([ xX])\][ \t]+/.exec(sub[0].s);
       if (task) { sub[0] = { s: sub[0].s.slice(task[0].length), n: sub[0].n }; li.a = { class: "task" }; li.task = task[1] !== " "; }
       li.c = blocks(sub, refs, opts, depth + 1);
@@ -10698,8 +10809,10 @@ const MdRender = (() => {
   function blocks(L, refs, opts, depth = 0) {
     if (depth > MAX_DEPTH) return L.length ? [{ t: "p", raw: L.map(x => x.s).join("\n").trim(), line: L[0].n }] : [];
     const out = [];
-    let noDetails = false, noDiv = false;
-    for (let i = 0; i < L.length;) {
+    let noDetails = false, noDiv = false, done = 0;
+    // Last non-blank source line of the blocks pushed so far (two-way edit splices the source per block).
+    const close = i => { let e = Math.min(i, L.length); while (e > 0 && blank(L[e - 1].s)) e--; for (; done < out.length; done++) Object.defineProperty(out[done], "end", { value: e > 0 ? L[e - 1].n : out[done].line, writable: true, configurable: true }); };
+    for (let i = 0; i < L.length; close(i)) {
       const { s, n } = L[i];
       let m, r;
       if (blank(s)) { i++; continue; }
@@ -10844,6 +10957,1006 @@ const QuickTable = (() => {
 
   return { fromRows, fromJson, MAX, MAX_COLS };
 })();
+// Block-level splice for WYSIWYG edits in View 2: only blocks that changed are rewritten in the source; untouched blocks and the gaps between them stay byte-for-byte.
+const BlockSplice = (() => {
+  const VOID = new Set("area base br col embed hr img input keygen link meta param source track wbr".split(" "));
+  const RAW = new Set(["script", "style", "textarea", "title", "xmp"]);
+  const OPEN = /<([A-Za-z][\w:.-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/y;
+  const CLOSE = /<\/([A-Za-z][\w:.-]*)\s*>/y;
+
+  // spans[k] = [from, to) of the k-th rendered block in src; entries = current blocks in order: { k, same, get() }.
+  // k >= 0 maps an entry to spans[k]; same = unchanged since render (kept verbatim); get() serializes a new / edited block.
+  // Returns { text, spans } with spans[i] = new [from, to) of entries[i].
+  function patch(src, spans, entries, sep) {
+    const n = spans.length, spansOut = new Array(entries.length);
+    let out = "", pos = 0, prevK = -1, run = [];
+    const emit = list => list.forEach((e, j) => { if (j) out += sep; const s = out.length; out += e.get(); spansOut[e.i] = [s, out.length]; });
+    const flush = kB => {
+      const d0 = prevK + 1, d1 = kB - 1;
+      if (d0 <= d1) {
+        out += src.slice(pos, spans[d0][0]);
+        pos = spans[d1][1];
+        if (run.length) emit(run);
+        else {
+          pos += /^(?:[ \t]*\r?\n)*/.exec(src.slice(pos))[0].length;
+          if (pos >= src.length) out = out.replace(/\s+$/, "") + (/\n$/.test(src) && out.trim() ? "\n" : "");
+        }
+      } else if (run.length) {
+        if (prevK >= 0) { const at = spans[prevK][1]; out += src.slice(pos, at) + sep; pos = at; emit(run); }
+        else if (kB < n) { const at = spans[kB][0]; out += src.slice(pos, at); pos = at; emit(run); out += sep; }
+        else {
+          const head = src.slice(pos).replace(/\s+$/, "");
+          out += head + (head ? sep : "");
+          pos = src.length;
+          emit(run);
+          if (/\n$/.test(src) || !src) out += "\n";
+        }
+      }
+      run = [];
+    };
+    entries.forEach((e, i) => {
+      if (e.k >= 0 && e.k < n && e.same && e.k > prevK) {
+        flush(e.k);
+        out += src.slice(pos, spans[e.k][0]);
+        const s = out.length;
+        out += src.slice(spans[e.k][0], spans[e.k][1]);
+        spansOut[i] = [s, out.length];
+        pos = spans[e.k][1];
+        prevK = e.k;
+      } else run.push({ i, get: e.get });
+    });
+    flush(n);
+    out += src.slice(pos);
+    return { text: out, spans: spansOut };
+  }
+
+  // Markdown top-level nodes ({ line, end } 1-based, inclusive) → char spans in text (line break excluded); null when a node has no lines.
+  function lineSpans(text, nodes) {
+    const starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    return nodes.map(n => {
+      if (!n || typeof n !== "object" || !(n.line > 0) || !(n.end >= n.line) || n.end > starts.length) return null;
+      const from = starts[n.line - 1];
+      let to = n.end < starts.length ? starts[n.end] - 1 : text.length;
+      if (text[to - 1] === "\r") to--;
+      return [from, to];
+    });
+  }
+
+  // 1-based line of each offset (offsets ascending) in one pass.
+  function linesAt(text, offs) {
+    let ln = 1, p = 0;
+    return offs.map(o => {
+      for (let i = text.indexOf("\n", p); i >= 0 && i < o; i = text.indexOf("\n", i + 1)) ln++;
+      p = Math.max(p, o);
+      return ln;
+    });
+  }
+
+  // Top-level element spans of an HTML body fragment; loose = top-level text / unclosed tags, i.e. the browser's tree may not match.
+  function htmlSpans(s) {
+    const items = [], stack = [], low = s.toLowerCase();
+    let i = 0, start = -1, tag = "", loose = false;
+    while (i < s.length) {
+      const lt = s.indexOf("<", i), stop = lt < 0 ? s.length : lt;
+      if (!stack.length && start < 0 && s.slice(i, stop).trim()) loose = true;
+      if (lt < 0) break;
+      i = lt;
+      if (s.startsWith("<!--", i)) { const e = s.indexOf("-->", i + 4); i = e < 0 ? s.length : e + 3; continue; }
+      if (s[i + 1] === "!" || s[i + 1] === "?") { const e = s.indexOf(">", i); i = e < 0 ? s.length : e + 1; continue; }
+      CLOSE.lastIndex = i;
+      let m = CLOSE.exec(s);
+      if (m) {
+        i += m[0].length;
+        const name = m[1].toLowerCase(), at = stack.lastIndexOf(name);
+        if (at < 0) { loose = true; continue; }
+        if (at !== stack.length - 1) loose = true;
+        stack.length = at;
+        if (!stack.length && start >= 0) { items.push({ from: start, to: i, tag }); start = -1; }
+        continue;
+      }
+      OPEN.lastIndex = i;
+      m = OPEN.exec(s);
+      if (!m) { if (!stack.length) loose = true; i++; continue; }
+      const name = m[1].toLowerCase(), top = !stack.length, from = i;
+      i += m[0].length;
+      if (top) { start = from; tag = m[1]; }
+      if (RAW.has(name)) {
+        const e = low.indexOf("</" + name, i);
+        i = e < 0 ? s.length : (s.indexOf(">", e) + 1 || s.length);
+        if (top) { items.push({ from, to: i, tag }); start = -1; }
+      } else if (VOID.has(name) || m[3]) {
+        if (top) { items.push({ from, to: i, tag }); start = -1; }
+      } else stack.push(name);
+    }
+    if (stack.length) loose = true;
+    return { items, loose };
+  }
+
+  return { patch, lineSpans, linesAt, htmlSpans };
+})();
+// Exact-offset JSON editing: values / keys / items are spliced in place, so untouched numbers (> 2^53, 1.10), key order and whitespace stay as written.
+const JsonSpan = (() => {
+  const STR = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y, NUM = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y, LIT = /true|false|null/y, WS = /[ \t\r\n]*/y;
+  const NUM_ALL = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+  const splice = (text, from, to, ins) => text.slice(0, from) + ins + text.slice(to);
+
+  // text → { t: obj | arr | str | num | lit, from, to, members?: [{ key, kfrom, kto, value }], items?: [node] }; throws on invalid JSON.
+  function parse(text) {
+    let i = 0;
+    const fail = () => { throw new SyntaxError(T("JSON không hợp lệ ở vị trí {n}", { n: i })); };
+    const ws = () => { WS.lastIndex = i; WS.exec(text); i = WS.lastIndex; };
+    const tok = (re, t) => { re.lastIndex = i; const m = re.exec(text); if (!m) fail(); const n = { t, from: i, to: i + m[0].length }; i = n.to; return n; };
+    const list = (n, close, each) => {
+      i++; ws();
+      if (text[i] === close) { i++; n.to = i; return n; }
+      for (;;) {
+        each(); ws();
+        if (text[i] === ",") { i++; ws(); continue; }
+        if (text[i] === close) { i++; n.to = i; return n; }
+        fail();
+      }
+    };
+    function value() {
+      ws();
+      const c = text[i];
+      if (c === "{") {
+        const n = { t: "obj", from: i, members: [] };
+        return list(n, "}", () => {
+          const k = tok(STR, "str"); ws();
+          if (text[i] !== ":") fail();
+          i++;
+          n.members.push({ key: JSON.parse(text.slice(k.from, k.to)), kfrom: k.from, kto: k.to, value: value() });
+        });
+      }
+      if (c === "[") { const n = { t: "arr", from: i, items: [] }; return list(n, "]", () => n.items.push(value())); }
+      if (c === '"') return tok(STR, "str");
+      if (c === "t" || c === "f" || c === "n") return tok(LIT, "lit");
+      return tok(NUM, "num");
+    }
+    const root = value();
+    ws();
+    if (i < text.length) fail();
+    return root;
+  }
+
+  const member = (obj, key) => obj?.t === "obj" ? obj.members.findLast(m => m.key === String(key)) : null;
+  function at(root, path) {
+    let n = root;
+    for (const p of path) { n = n?.t === "obj" ? member(n, p)?.value : n?.t === "arr" ? n.items[+p] : null; if (!n) return null; }
+    return n;
+  }
+  const kids = c => c.t === "obj" ? c.members.map(m => ({ from: m.kfrom, to: m.value.to })) : c.items;
+
+  // Typed text → JSON text: a string stays a string; otherwise numbers keep their digits as typed, true / false / null and JSON arrays / objects pass, the rest becomes a string.
+  function valueText(raw, oldType) {
+    const s = String(raw ?? ""), t = s.trim();
+    if (oldType === "str") {
+      if (t.length > 1 && t[0] === '"' && t.endsWith('"')) { try { JSON.parse(t); return t; } catch { /* plain text */ } }
+      return JSON.stringify(s);
+    }
+    if (NUM_ALL.test(t) || /^(?:true|false|null)$/.test(t)) return t;
+    if (/^[[{]/.test(t)) { try { parse(t); return t; } catch { /* plain text */ } }
+    return JSON.stringify(s);
+  }
+
+  // Node → text for an input box: strings unquoted, everything else as written (compacted).
+  const display = (text, n) => n.t === "str" ? JSON.parse(text.slice(n.from, n.to)) : n.t === "obj" || n.t === "arr" ? reindent(text.slice(n.from, n.to), null).trim() : text.slice(n.from, n.to);
+  const typeOf = n => n.t === "str" ? "str" : n.t === "num" ? "num" : n.t === "lit" ? "lit" : "json";
+
+  function setValue(text, path, raw, oldType) {
+    const n = at(parse(text), path);
+    return n ? splice(text, n.from, n.to, valueText(raw, oldType ?? typeOf(n))) : null;
+  }
+
+  // Inserts itemText as child #idx of container c, copying the separator style already used there.
+  function insertAt(text, c, idx, itemText) {
+    const k = kids(c);
+    if (!k.length) return splice(text, c.from + 1, c.to - 1, itemText);
+    const lead = text.slice(c.from + 1, k[0].from), sep = k.length > 1 ? text.slice(k[0].to, k[1].from) : lead.includes("\n") ? "," + lead : ", ";
+    if (idx >= k.length) return splice(text, k[k.length - 1].to, k[k.length - 1].to, sep + itemText);
+    return splice(text, k[idx].from, k[idx].from, itemText + sep);
+  }
+  function removeAt(text, c, idx) {
+    const k = kids(c);
+    if (!k[idx]) return null;
+    if (k.length === 1) return splice(text, c.from + 1, c.to - 1, "");
+    return idx < k.length - 1 ? splice(text, k[idx].from, k[idx + 1].from, "") : splice(text, k[idx - 1].to, k[idx].to, "");
+  }
+  const colonOf = (text, obj) => { const m = obj?.members?.[0]; return m ? text.slice(m.kto, m.value.from) : ": "; };
+
+  // Same layout as node n with every leaf value emptied (a new row shaped like its neighbour).
+  function blankLike(text, n) {
+    let out = text.slice(n.from, n.to);
+    for (const m of [...n.members].reverse()) out = splice(out, m.value.from - n.from, m.value.to - n.from, '""');
+    return out;
+  }
+
+  // Token-preserving re-layout: unit = "  " / "\t" pretty, null = compact.
+  function reindent(text, unit) {
+    parse(text);
+    let out = "", depth = 0, i = 0;
+    const nl = () => unit == null ? "" : "\n" + unit.repeat(depth);
+    while (i < text.length) {
+      const c = text[i];
+      if (c === '"') { STR.lastIndex = i; STR.exec(text); out += text.slice(i, STR.lastIndex); i = STR.lastIndex; continue; }
+      if (c === " " || c === "\t" || c === "\n" || c === "\r") { i++; continue; }
+      if (c === "{" || c === "[") {
+        let j = i + 1;
+        while (/\s/.test(text[j] || "")) j++;
+        if (text[j] === (c === "{" ? "}" : "]")) { out += c + text[j]; i = j + 1; continue; }
+        depth++; out += c + nl(); i++; continue;
+      }
+      if (c === "}" || c === "]") { depth--; out += nl() + c; i++; continue; }
+      if (c === ",") { out += "," + nl(); i++; continue; }
+      if (c === ":") { out += unit == null ? ":" : ": "; i++; continue; }
+      out += c; i++;
+    }
+    return out + "\n";
+  }
+  const indentUnit = text => /\n([ \t]+)\S/.exec(String(text || ""))?.[1] || "  ";
+
+  return { parse, at, member, valueText, display, typeOf, setValue, insertAt, removeAt, colonOf, blankLike, reindent, indentUnit, splice };
+})();
+// Exact-offset CSV / TSV editing: cells, rows and columns are spliced in place so quoting, line endings and untouched rows stay as written.
+const CsvSpan = (() => {
+  const needsQuote = (v, d) => v.includes(d) || /["\r\n]/.test(v) || /^\s|\s$/.test(v);
+  const quote = (v, d, was) => was || needsQuote(v, d) ? `"${v.replace(/"/g, '""')}"` : v;
+
+  // Same state machine as CsvTool.parse, with offsets: rows [{ from, to (before EOL), next (after EOL), cells: [{ from, to, quoted, value }] }].
+  function scan(s, d) {
+    const rows = [];
+    let i = s.charCodeAt(0) === 0xfeff ? 1 : 0, row = { from: i, cells: [] }, cell = { from: i, quoted: false }, field = "", quoted = false;
+    const endCell = to => { row.cells.push({ from: cell.from, to, quoted: cell.quoted, value: field }); field = ""; };
+    const endRow = (to, next) => {
+      endCell(to);
+      Object.assign(row, { to, next });
+      if (!(row.cells.length === 1 && row.cells[0].value === "")) rows.push(row);
+      row = { from: next, cells: [] }; cell = { from: next, quoted: false };
+    };
+    while (i < s.length) {
+      const c = s[i];
+      if (quoted) {
+        if (c === '"' && s[i + 1] === '"') { field += '"'; i += 2; continue; }
+        if (c === '"') quoted = false; else field += c;
+        i++; continue;
+      }
+      if (c === '"' && field === "") { quoted = cell.quoted = true; i++; continue; }
+      if (c === d) { endCell(i); cell = { from: i + 1, quoted: false }; i++; continue; }
+      if (c === "\r" || c === "\n") { const n = c === "\r" && s[i + 1] === "\n" ? 2 : 1; endRow(i, i + n); i += n; continue; }
+      field += c; i++;
+    }
+    if (field !== "" || row.cells.length) endRow(s.length, s.length);
+    return rows;
+  }
+
+  const splice = (text, from, to, ins) => text.slice(0, from) + ins + text.slice(to);
+
+  // op as in TableEditPure (row -1 = header); returns new text, null for an invalid op, undefined when offsets can't be trusted (caller re-serializes).
+  function apply(text, lang, op) {
+    const p = CsvTool.parse(text, lang === "TSV" ? "\t" : undefined), d = p.delimiter, rows = scan(text, d);
+    if (rows.length !== p.rows.length || rows.some((r, k) => r.cells.length !== p.rows[k].length || r.cells.some((c, j) => c.value !== p.rows[k][j]))) return undefined;
+    if (!rows.length) return undefined;
+    const cols = Math.max(1, ...rows.map(r => r.cells.length)), withEol = rows.find(r => r.next > r.to), eol = withEol ? text.slice(withEol.to, withEol.next) : "\n";
+    const setCell = (r, c, v) => {
+      const row = rows[r];
+      if (!row || c < 0 || c >= cols) return null;
+      const cell = row.cells[c];
+      return cell ? splice(text, cell.from, cell.to, quote(v, d, cell.quoted)) : splice(text, row.to, row.to, d.repeat(c - row.cells.length + 1) + quote(v, d, false));
+    };
+    if (op.type === "cell") return op.row < 0 ? null : setCell(op.row + 1, op.col, String(op.value ?? ""));
+    if (op.type === "header") return setCell(0, op.col, String(op.value ?? ""));
+    if (op.type === "addRow") {
+      if (cols < 2) return null;
+      const after = rows[Number.isInteger(op.row) && op.row >= 0 ? Math.min(op.row + 1, rows.length - 1) : rows.length - 1], blank = d.repeat(cols - 1);
+      return after.next > after.to ? splice(text, after.next, after.next, blank + eol) : splice(text, after.to, after.to, eol + blank);
+    }
+    if (op.type === "delRow") {
+      const r = op.row + 1, row = rows[r];
+      if (r < 1 || !row) return null;
+      return row.next > row.to ? splice(text, row.from, row.next, "") : splice(text, rows[r - 1].to, row.to, "");
+    }
+    let out = text;
+    if (op.type === "addCol") {
+      const name = String(op.name || "").trim() || "col" + (cols + 1);
+      for (let r = rows.length - 1; r >= 0; r--) out = splice(out, rows[r].to, rows[r].to, d.repeat(cols - rows[r].cells.length + 1) + (r ? "" : quote(name, d, false)));
+      return out;
+    }
+    if (op.type === "delCol") {
+      if (cols <= 1 || op.col < 0 || op.col >= cols) return null;
+      for (let r = rows.length - 1; r >= 0; r--) {
+        const cs = rows[r].cells, c = op.col;
+        if (c >= cs.length) continue;
+        out = c < cs.length - 1 ? splice(out, cs[c].from, cs[c + 1].from, "") : cs.length > 1 ? splice(out, cs[c - 1].to, cs[c].to, "") : splice(out, cs[c].from, cs[c].to, "");
+      }
+      return out;
+    }
+    return null;
+  }
+
+  return { scan, apply };
+})();
+// Full-fidelity edits on CSV / TSV / JSON table sources: works on the real source text (rows / cells beyond QuickTable's display cap are never lost) and splices only what changed (CsvSpan / JsonSpan).
+const TableEditPure = (() => {
+  const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const S = JsonSpan;
+
+  function keysOf(arr) {
+    const keys = new Set();
+    for (const o of arr) if (isObj(o)) for (const k in o) if (Object.hasOwn(o, k)) keys.add(k);
+    return [...keys];
+  }
+
+  function readCsv(srcText, lang) {
+    const p = CsvTool.parse(srcText, lang === "TSV" ? "\t" : undefined);
+    const width = Math.max(1, p.rows.reduce((w, r) => Math.max(w, r.length), 0));
+    const rows = p.rows.map(r => Array.from({ length: width }, (_, i) => r[i] ?? ""));
+    return { rows, delim: p.delimiter };
+  }
+
+  // Columns / rows as QuickTable shows them (JSON.parse order), each mapped to its node in the span tree.
+  function jsonModel(srcText) {
+    const root = S.parse(srcText), data = JSON.parse(srcText);
+    return { root, data, cols: Array.isArray(data) ? keysOf(data) : [], entries: isObj(data) ? Object.keys(data) : [] };
+  }
+
+  // Returns the full uncut string of a cell (rowIdx: -1 = header, >=0 = body row; colIdx: 0-based data column excluding "#").
+  function readCell(srcText, lang, shape, rowIdx, colIdx) {
+    if (lang !== "JSON") {
+      const { rows } = readCsv(srcText, lang);
+      const r = rows[rowIdx + 1];
+      return r ? (r[colIdx] ?? "") : "";
+    }
+    const { root, cols, entries } = jsonModel(srcText);
+    const show = n => n ? S.display(srcText, n) : "";
+    if (shape === "objects" && root.t === "arr") {
+      if (rowIdx < 0) return cols[colIdx] ?? "";
+      const row = root.items[rowIdx];
+      return show(row?.t === "obj" ? S.member(row, cols[colIdx])?.value : colIdx === 0 ? row : null);
+    }
+    if (shape === "values" && root.t === "arr") return show(root.items[rowIdx]);
+    if (shape === "object" && root.t === "obj") {
+      const key = entries[rowIdx];
+      return key === undefined ? "" : colIdx === 0 ? key : show(S.member(root, key)?.value);
+    }
+    return show(root);
+  }
+
+  function editCsv(srcText, lang, op) {
+    const exact = CsvSpan.apply(srcText, lang, op);
+    if (exact !== undefined) return exact;
+    const { rows, delim } = readCsv(srcText, lang);
+    if (!rows.length) rows.push(["col1"]);
+    const cols = rows[0].length;
+    if (op.type === "cell") {
+      const r = op.row + 1;
+      if (r < 0 || r >= rows.length || op.col < 0 || op.col >= cols) return null;
+      rows[r][op.col] = String(op.value ?? "");
+    } else if (op.type === "header") {
+      if (op.col < 0 || op.col >= cols) return null;
+      rows[0][op.col] = String(op.value ?? "");
+    } else if (op.type === "addRow") {
+      const at = Number.isInteger(op.row) && op.row >= 0 ? Math.min(op.row + 2, rows.length) : rows.length;
+      rows.splice(at, 0, Array(cols).fill(""));
+    } else if (op.type === "delRow") {
+      const r = op.row + 1;
+      if (r < 1 || r >= rows.length) return null;
+      rows.splice(r, 1);
+    } else if (op.type === "addCol") {
+      const name = String(op.name || "").trim() || ("col" + (cols + 1));
+      rows[0].push(name);
+      for (let i = 1; i < rows.length; i++) rows[i].push("");
+    } else if (op.type === "delCol") {
+      if (cols <= 1 || op.col < 0 || op.col >= cols) return null;
+      for (const r of rows) r.splice(op.col, 1);
+    } else return null;
+    return CsvTool.stringify(rows, delim) + "\n";
+  }
+
+  function editJson(src, shape, op) {
+    const { root, cols, entries } = jsonModel(src);
+    const setNode = (n, raw) => n ? S.splice(src, n.from, n.to, S.valueText(raw, S.typeOf(n))) : null;
+    if (shape === "objects" && root.t === "arr") {
+      const rows = root.items;
+      if (op.type === "cell") {
+        const row = rows[op.row], key = cols[op.col];
+        if (!key || row?.t !== "obj") return null;
+        const m = S.member(row, key);
+        return m ? setNode(m.value, op.value) : S.insertAt(src, row, row.members.length, JSON.stringify(key) + S.colonOf(src, row) + S.valueText(op.value));
+      }
+      let out = src;
+      if (op.type === "header") {
+        const oldKey = cols[op.col], newKey = String(op.value ?? "").trim();
+        if (!oldKey || !newKey || oldKey === newKey || cols.includes(newKey)) return null;
+        for (const row of [...rows].reverse()) {
+          if (row.t !== "obj" || S.member(row, newKey)) continue;
+          for (const m of [...row.members].reverse()) if (m.key === oldKey) out = S.splice(out, m.kfrom, m.kto, JSON.stringify(newKey));
+        }
+        return out;
+      }
+      if (op.type === "addRow") {
+        const at = Number.isInteger(op.row) && op.row >= 0 ? Math.min(op.row + 1, rows.length) : rows.length, ref = rows[at - 1] || rows[at];
+        const full = ref?.t === "obj" && ref.members.length === cols.length && cols.every(k => S.member(ref, k));
+        const blank = full ? S.blankLike(src, ref) : "{" + cols.map(k => JSON.stringify(k) + ': ""').join(", ") + "}";
+        return S.insertAt(src, root, at, blank);
+      }
+      if (op.type === "delRow") return rows[op.row] ? S.removeAt(src, root, op.row) : null;
+      if (op.type === "addCol") {
+        const name = String(op.name || "").trim() || ("col" + (cols.length + 1));
+        for (const row of [...rows].reverse()) if (row.t === "obj" && !S.member(row, name)) out = S.insertAt(out, row, row.members.length, JSON.stringify(name) + S.colonOf(src, row) + '""');
+        return out;
+      }
+      if (op.type === "delCol") {
+        const key = cols[op.col];
+        if (!key || cols.length <= 1) return null;
+        for (const row of [...rows].reverse()) {
+          const idx = row.t === "obj" ? row.members.findLastIndex(m => m.key === key) : -1;
+          if (idx >= 0) out = S.removeAt(out, row, idx);
+        }
+        return out;
+      }
+      return null;
+    }
+    if (shape === "values" && root.t === "arr") {
+      if (op.type === "cell") return setNode(root.items[op.row], op.value);
+      if (op.type === "addRow") return S.insertAt(src, root, root.items.length, '""');
+      if (op.type === "delRow") return root.items[op.row] ? S.removeAt(src, root, op.row) : null;
+      return null;
+    }
+    if (shape === "object" && root.t === "obj") {
+      const key = entries[op.row], m = key === undefined ? null : S.member(root, key);
+      if (op.type === "cell" && m) {
+        if (op.col === 1) return setNode(m.value, op.value);
+        const newKey = String(op.value ?? "").trim();
+        return !newKey || newKey === key || S.member(root, newKey) ? null : S.splice(src, m.kfrom, m.kto, JSON.stringify(newKey));
+      }
+      if (op.type === "addRow") {
+        let name = "key", n = 1;
+        while (S.member(root, name)) name = "key" + (++n);
+        return S.insertAt(src, root, root.members.length, JSON.stringify(name) + S.colonOf(src, root) + '""');
+      }
+      if (op.type === "delRow" && m) return S.removeAt(src, root, root.members.lastIndexOf(m));
+      return null;
+    }
+    if (shape === "value" && op.type === "cell") return setNode(root, op.value);
+    return null;
+  }
+
+  function apply(srcText, lang, shape, op) {
+    return lang === "JSON" ? editJson(srcText, shape, op) : editCsv(srcText, lang, op);
+  }
+
+  return { readCell, apply };
+})();
+// Converts an edited Markdown preview DOM (.pv-md) back to clean Markdown, preserving One Editor's extended features (fenced diagrams, task checkboxes, <u>, <sub>, <sup>, <mark>, colored <span>, <details>, aligned <div>, footnotes).
+const MdDomToMd = (() => {
+  let service = null;
+  const SOFT = "\u2063";
+  const fenceFor = (text, ch = "`") => ch.repeat(Math.max(3, ...(String(text).match(ch === "~" ? /~+/g : /`+/g) || []).map(m => m.length + 1)));
+  // A soft break (SOFT) starts a source line too, so block markers after it need escaping as well.
+  const LINE_MARK = new RegExp(`(^|${SOFT})(#{1,6}[ \\t]|>|[-+*][ \\t]|=+[ \\t]*(?=${SOFT}|$)|-+[ \\t]*(?=${SOFT}|$))`, "g");
+  const LINE_NUM = new RegExp(`(^|${SOFT})(\\d+)([.)][ \\t])`, "g");
+  const word = c =>!!c && /[\p{L}\p{N}]/u.test(c);
+  // Lighter than Turndown's escape: only marks that would change meaning (intraword _ and spaced * stay as typed).
+  const escapeMd = str => str
+    .replace(/\\(?=[!-/:-@[-`{-~])/g, "\\\\")
+    .replace(/[*_]/g, (m, at, s) => (m === "_" ? word(s[at - 1]) && word(s[at + 1]) : /\s/.test(s[at - 1] ?? " ") && /\s/.test(s[at + 1] ?? " ")) ? m : "\\" + m)
+    .replace(/`/g, "\\`")
+    .replace(/\[(?=[^\]\n]*\][(\[:])/g, "\\[")
+    .replace(/<(?=[A-Za-z/!?])/g, "\\<")
+    .replace(LINE_MARK, "$1\\$2")
+    .replace(LINE_NUM, "$1$2\\$3");
+
+  function make() {
+    const s = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced", bulletListMarker: "-", emDelimiter: "*" });
+    s.use(turndownPluginGfm.gfm);
+    s.escape = escapeMd;
+
+    s.addRule("diagramFigure", {
+      filter: n => n.nodeName === "FIGURE" && n.classList?.contains("md-diagram") && n.dataset?.mdEngine,
+      replacement: (_c, n) => {
+        const code = n.dataset.mdCode || "", f = fenceFor(code, s.options.fence);
+        return "\n\n" + f + n.dataset.mdEngine + "\n" + code + "\n" + f + "\n\n";
+      },
+    });
+
+    s.addRule("fencedCode", {
+      filter: n => n.nodeName === "PRE" && n.firstChild && n.firstChild.nodeName === "CODE",
+      replacement: (_c, n) => {
+        const code = n.firstChild, lang = code.dataset?.mdLang || (/(?:^|\s)(?:language|lang)-([\w#+-]+)/.exec(code.className || "") || [])[1] || "";
+        const text = code.textContent.replace(/\n$/, ""), f = fenceFor(text, s.options.fence);
+        return "\n\n" + f + lang + "\n" + text + "\n" + f + "\n\n";
+      },
+    });
+
+    // "- item" / "1. item" (Turndown writes "-   item"); a blank line between items only for loose lists (items holding <p>).
+    s.addRule("listItemCompact", {
+      filter: "li",
+      replacement: (content, n, o) => {
+        const parent = n.parentNode, box = n.classList?.contains("task") ? n.querySelector("input[type='checkbox']") : null;
+        let prefix = o.bulletListMarker + " ";
+        if (parent?.nodeName === "OL") { const start = parent.getAttribute("start"); prefix = (start ? +start : 1) + [...parent.children].indexOf(n) + ". "; }
+        const body = content.replace(/^[ \t\n]+/, "").replace(/\s+$/, "").replace(/\n/g, "\n" + " ".repeat(prefix.length));
+        const loose = !!n.querySelector(":scope > p");
+        return prefix + (box ? (box.checked ? "[x] " : "[ ] ") : "") + body + (n.nextElementSibling ? (loose ? "\n\n" : "\n") : "");
+      },
+    });
+
+    s.addRule("skipTaskCheckbox", {
+      filter: n => n.nodeName === "INPUT" && n.type === "checkbox",
+      replacement: () => "",
+    });
+
+    s.addRule("footnoteRef", {
+      filter: n => n.nodeName === "SUP" && n.classList?.contains("fn-ref"),
+      replacement: (_c, n) => {
+        const a = n.querySelector("a"), id = (a?.getAttribute("href") || "").replace(/^#fn-/, "") || n.textContent.replace(/^\[|\]$/g, "");
+        return id ? "[^" + id + "]" : "";
+      },
+    });
+
+    s.addRule("footnotesSection", {
+      filter: n => n.nodeName === "SECTION" && n.classList?.contains("footnotes"),
+      replacement: (_c, n) => {
+        const items = [...n.querySelectorAll("ol > li")].map(li => {
+          const id = (li.id || "").replace(/^fn-/, "") || "1";
+          const txt = s.turndown(li.innerHTML).replace(/\n+/g, " ").trim();
+          return "[^" + id + "]: " + txt;
+        });
+        return items.length ? "\n\n" + items.join("\n") + "\n" : "";
+      },
+    });
+
+    s.addRule("inlineHtmlKeep", {
+      filter: n => n.nodeName === "U" || n.nodeName === "SUB" || (n.nodeName === "SUP" && !n.classList?.contains("fn-ref")),
+      replacement: (content, n) => {
+        const tag = n.nodeName.toLowerCase();
+        return content ? `<${tag}>${content}</${tag}>` : "";
+      },
+    });
+
+    const safeStyleOf = n => {
+      const raw = n.getAttribute("style") || "";
+      if (!raw) return "";
+      return typeof MdInline !== "undefined" && MdInline.safeStyle ? MdInline.safeStyle(raw) : "";
+    };
+
+    s.addRule("markKeep", {
+      filter: n => n.nodeName === "MARK",
+      replacement: (content, n) => {
+        const st = safeStyleOf(n);
+        return content ? (st ? `<mark style="${st}">${content}</mark>` : `<mark>${content}</mark>`) : "";
+      },
+    });
+
+    s.addRule("coloredSpanKeep", {
+      filter: n => n.nodeName === "SPAN" && !!safeStyleOf(n),
+      replacement: (content, n) => {
+        const st = safeStyleOf(n);
+        return content && st ? `<span style="${st}">${content}</span>` : content;
+      },
+    });
+
+    s.addRule("detailsBlock", {
+      filter: n => n.nodeName === "DETAILS",
+      replacement: (_c, n) => {
+        const sum = n.querySelector(":scope > summary");
+        const sumMd = sum ? s.turndown(sum.innerHTML).trim() : "";
+        const clone = n.cloneNode(true);
+        clone.querySelector(":scope > summary")?.remove();
+        const bodyMd = s.turndown(clone.innerHTML).trim();
+        return `\n\n<details>\n${sum ? `<summary>${sumMd}</summary>\n\n` : ""}${bodyMd}\n</details>\n\n`;
+      },
+    });
+
+    s.addRule("alignedDiv", {
+      filter: n => n.nodeName === "DIV" && (n.getAttribute("align") || n.style?.textAlign),
+      replacement: (content, n) => {
+        const al = n.getAttribute("align") || n.style.textAlign;
+        if (!["left", "center", "right"].includes(al)) return "\n\n" + content + "\n\n";
+        return `\n\n<div align="${al}">\n${content.trim()}\n</div>\n\n`;
+      },
+    });
+
+    return s;
+  }
+
+  function convert(rootEl) {
+    const md = (service ??= make()).turndown(rootEl);
+    return md.replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "") + "\n";
+  }
+
+  // Marker style of the original Markdown so a re-serialized block keeps "*" bullets, "_em_", "__strong__", "~~~" fences.
+  function styleOf(md) {
+    const t = String(md || ""), b = /^[ \t]*([-*+])[ \t]/m.exec(t);
+    return {
+      bullet: b ? b[1] : "-",
+      em: /(^|[^\w_])_[^_\s]/.test(t) && !/(^|[^\w*])\*[^*\s]/.test(t) ? "_" : "*",
+      strong: /__[^_\s]/.test(t) && !/\*\*[^*\s]/.test(t) ? "__" : "**",
+      fence: /^[ \t]*~~~/m.test(t) && !/^[ \t]*```/m.test(t) ? "~" : "`",
+    };
+  }
+
+  // One top-level preview block (the element itself, not just its children) → Markdown; soft line breaks stay line breaks.
+  function block(el, style = {}) {
+    const s = (service ??= make()), wrap = document.createElement("div"), c = el.cloneNode(true);
+    wrap.append(c);
+    c.querySelectorAll?.("th, td").forEach(x => { const al = x.style.textAlign; if (al && !x.getAttribute("align")) x.setAttribute("align", al); });
+    const walk = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) if (!t.parentElement.closest("pre, code") && t.data.includes("\n")) t.data = t.data.replace(/[ \t]*\n[ \t]*/g, SOFT);
+    Object.assign(s.options, { bulletListMarker: style.bullet || "-", emDelimiter: style.em || "*", strongDelimiter: style.strong || "**", fence: style.fence || "`" });
+    try { return s.turndown(wrap).split(SOFT).join("\n").replace(/\n{3,}/g, "\n\n").trim(); }
+    finally { Object.assign(s.options, { bulletListMarker: "-", emDelimiter: "*", strongDelimiter: "**", fence: "`" }); }
+  }
+
+  return { convert, block, styleOf };
+})();
+// Editable Markdown preview ↔ source: top-level blocks map to source spans so a View 2 edit rewrites only the changed blocks (BlockSplice) and a task tick flips one character.
+const MdBlockEdit = (() => {
+  const TASK = /^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX]\]/;
+
+  // built[j] = DOM of nodes[j] just rendered from text; blocks without source lines (footnotes) become read-only.
+  function index(built, nodes, text) {
+    const all = BlockSplice.lineSpans(text, nodes), spans = [], recs = new WeakMap(), els = [];
+    built.forEach((el, j) => {
+      if (el.nodeType !== 1) return;
+      if (!all[j]) { el.contentEditable = "false"; recs.set(el, { fixed: true }); return; }
+      recs.set(el, { k: spans.length, line0: nodes[j].line });
+      spans.push(all[j]);
+      els.push(el);
+    });
+    return { src: text, spans, recs, snaps: els.map(el => el.outerHTML), style: MdDomToMd.styleOf(text) };
+  }
+
+  // Serializes the changed blocks into st.src; write(text) → true once the source took it, then st follows the new source.
+  function apply(root, st, write, force = null) {
+    const entries = [], els = [];
+    for (const node of root.childNodes) {
+      if (node.nodeType === 3) {
+        if (node.data.trim()) { const t = node.data.trim(); entries.push({ k: -1, same: false, get: () => t }); els.push(null); }
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      const r = st.recs.get(node);
+      if (r?.fixed) continue;
+      const k = r ? r.k : -1;
+      entries.push({ k, same: k >= 0 && node !== force && node.outerHTML === st.snaps[k], get: () => MdDomToMd.block(node, k >= 0 ? { ...st.style, bullet: /^[ \t]*([-*+])[ \t]/m.exec(st.src.slice(st.spans[k][0], st.spans[k][1]))?.[1] || st.style.bullet } : st.style) });
+      els.push(node);
+    }
+    const res = BlockSplice.patch(st.src, st.spans, entries, "\n\n");
+    if (res.text !== st.src && !write(res.text)) return false;
+    const lines = BlockSplice.linesAt(res.text, res.spans.map(s => s[0])), recs = new WeakMap();
+    els.forEach((el, i) => {
+      if (!el) return;
+      const old = st.recs.get(el);
+      recs.set(el, { k: i, line0: entries[i].same && old?.line0 != null ? old.line0 : null });
+      el.dataset.line = lines[i];
+    });
+    Object.assign(st, { src: res.text, spans: res.spans, recs, snaps: els.map(el => el ? el.outerHTML : null) });
+    return true;
+  }
+
+  // Task checkbox in an unchanged list: flip "[ ]" ⇄ "[x]" on its own source line; false ⇒ caller re-serializes the block.
+  function toggleTask(root, st, cb, write) {
+    const top = [...root.children].find(x => x.contains(cb)), r = top && st.recs.get(top), li = cb.closest("li");
+    if (!r || r.fixed || r.line0 == null || !li?.dataset.line || st.snaps[r.k] !== top.outerHTML) return false;
+    const lines = st.src.split("\n"), at = +li.dataset.line + (+top.dataset.line - r.line0) - 1, m = TASK.exec(lines[at] || "");
+    if (!m) return false;
+    lines[at] = m[1] + (cb.checked ? "x" : " ") + lines[at].slice(m[1].length + 1);
+    const next = lines.join("\n");
+    if (!write(next)) return false;
+    st.src = next;
+    return true;
+  }
+
+  return { index, apply, toggleTask };
+})();
+// Pure helpers for editing in View 2 and syncing back to View 1: minimal diff range, reverse op map, Markmap branch edits, diagram label edits, and JSON/XML tree edits.
+const TwoWayEdit = (() => {
+  const DATA_LANG = { JSON: "json", YAML: "yaml", XML: "xml", CSV: "csv", TSV: "tsv" };
+  const escXml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // Smallest single replacement { from, to, insert } turning oldStr into newStr (preserves View 1 scroll & undo granularity).
+  function minimalChange(oldStr, newStr) {
+    const a = String(oldStr ?? ""), b = String(newStr ?? "");
+    if (a === b) return null;
+    const min = Math.min(a.length, b.length);
+    let from = 0;
+    while (from < min && a.charCodeAt(from) === b.charCodeAt(from)) from++;
+    let endA = a.length, endB = b.length;
+    while (endA > from && endB > from && a.charCodeAt(endA - 1) === b.charCodeAt(endB - 1)) { endA--; endB--; }
+    const low = s => s >= 0xdc00 && s <= 0xdfff;
+    if (from > 0 && (low(a.charCodeAt(from)) || low(b.charCodeAt(from)))) from--;
+    if (endA < a.length && low(a.charCodeAt(endA))) { endA++; endB++; }
+    return { from, to: endA, insert: b.slice(from, endB) };
+  }
+
+  // Maps a linked text output op back to how edits in View 2 translate to View 1; null = one-way op.
+  function reverseSpec(opId, srcLang, outLang) {
+    if (opId === "format" || opId === "minify") return { mode: "direct" };
+    if (opId === "json-pretty") return { mode: "json-direct" };
+    if (opId === "json-minify") return { mode: "json-pretty" };
+    if (opId === "to-json" || opId === "to-yaml" || opId === "to-xml" || opId === "to-csv") {
+      const to = DATA_LANG[srcLang], from = DATA_LANG[outLang] || opId.slice(3);
+      return to && from ? { mode: "convert", from, to } : null;
+    }
+    if (opId === "toml-json") {
+      if (srcLang === "JSON") return { mode: "toml-to-json" };
+      if (srcLang === "TOML") return { mode: "json-to-toml" };
+      return null;
+    }
+    if (opId === "html-to-md") return { mode: "md-to-html" };
+    return null;
+  }
+
+  // Writing these back regenerates the whole source (comments, layout, number precision lost), so auto-sync starts off.
+  const LOSSY = new Set(["minify", "to-json", "to-yaml", "to-xml", "to-csv", "toml-json", "html-to-md"]);
+  const lossyReverse = opId => LOSSY.has(opId);
+
+  const HEAD = /^( {0,3})(#{1,6})([ \t]+)(.+?)([ \t]*#*[ \t]*)$/, ITEM = /^([ \t]*)([-*+]|\d+[.)])([ \t]+(?:\[[ xX]\][ \t]+)?)(.+)$/;
+  const blank = s => !s.trim(), width = s => /^[ \t]*/.exec(s)[0].replace(/\t/g, "    ").length;
+  const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})/;
+
+  // End (exclusive, trailing blank lines dropped) of the branch starting at line idx: a heading's section or an item's nested lines.
+  function branchEnd(lines, idx) {
+    const hm = HEAD.exec(lines[idx]), level = hm ? hm[2].length : 0, ind = width(lines[idx]);
+    let j = idx + 1, fence = null;
+    for (; j < lines.length; j++) {
+      const s = lines[j], f = FENCE.exec(s);
+      if (f) { if (!fence) fence = f[1][0]; else if (f[1][0] === fence) fence = null; continue; }
+      if (fence) continue;
+      const h = HEAD.exec(s);
+      if (hm ? h && h[2].length <= level : h || (!blank(s) && width(s) <= ind)) break;
+    }
+    while (j - 1 > idx && blank(lines[j - 1])) j--;
+    return j;
+  }
+
+  // Edits the Markdown / indented-text branch behind a Markmap node (1-based lineNo): rename | addChild | addSibling | delete (whole branch).
+  function editMarkmapLine(srcText, lineNo, action, value = "") {
+    const lines = String(srcText ?? "").replace(/\r\n?/g, "\n").split("\n");
+    const idx = (lineNo | 0) - 1;
+    if (idx < 0 || idx >= lines.length) return null;
+    const line = lines[idx], clean = String(value).replace(/\r?\n/g, " ").trim(), lead = /^[ \t]*/.exec(line)[0];
+    const hm = HEAD.exec(line), lm = hm ? null : ITEM.exec(line), label = clean || "New node";
+
+    if (action === "rename") {
+      if (!clean) return null;
+      lines[idx] = hm ? hm[1] + hm[2] + hm[3] + clean + (hm[5].includes("#") ? hm[5] : "") : lm ? lm[1] + lm[2] + lm[3] + clean : lead + clean;
+    } else if (action === "addChild") {
+      const child = hm ? "- " + label : lm ? lm[1] + " ".repeat(lm[2].length + 1) + "- " + label : lead + "  " + label, next = lines[idx + 1];
+      lines.splice(idx + 1, 0, child, ...(hm && next !== undefined && !blank(next) && !ITEM.test(next) ? [""] : []));
+    } else if (action === "addSibling") {
+      const end = branchEnd(lines, idx), num = lm && /^\d+/.exec(lm[2]);
+      const sib = hm ? hm[1] + hm[2] + " " + label : lm ? lm[1] + (num ? (+num[0] + 1) + lm[2].slice(num[0].length) : lm[2]) + " " + label : lead + label;
+      if (hm) lines.splice(end, 0, "", sib, ...(lines[end] !== undefined && !blank(lines[end]) ? [""] : []));
+      else lines.splice(end, 0, sib);
+    } else if (action === "delete") {
+      const end = branchEnd(lines, idx);
+      lines.splice(idx, end - idx);
+      if (idx > 0 && idx < lines.length && blank(lines[idx - 1]) && blank(lines[idx])) lines.splice(idx, 1);
+    } else return null;
+    return lines.join("\n");
+  }
+
+  // Occurrences of a label in DSL source: word-bounded, and "label-like" when it sits inside [] () {} "" || or after ":".
+  function labelHits(src, txt) {
+    const all = [], labels = [], wl = /^\w/.test(txt), wr = /\w$/.test(txt);
+    for (let pos = src.indexOf(txt); pos >= 0; pos = src.indexOf(txt, pos + txt.length)) {
+      const end = pos + txt.length;
+      if ((wl && /\w/.test(src[pos - 1] || "")) || (wr && /\w/.test(src[end] || ""))) continue;
+      all.push(pos);
+      const before = src.slice(src.lastIndexOf("\n", pos - 1) + 1, pos).trimEnd().slice(-1);
+      const nl = src.indexOf("\n", end), after = src.slice(end, nl < 0 ? src.length : nl).trimStart()[0] || "";
+      // ">" only as a tag end (>text<) or Mermaid's asymmetric shape (>text]), never an arrow head ("-->").
+      if ((/[[({"'|]/.test(before) && (/[\])}"'|]/.test(after) || !after)) || (before === ">" && /[\]<]/.test(after)) || (before === ":" && !after)) labels.push(pos);
+    }
+    return { all, labels };
+  }
+
+  // Updates a text label inside an SVG or diagram DSL source (nth = 0-based occurrence among matches).
+  function replaceDiagramLabel(srcText, lang, oldLabel, newLabel, nth = 0) {
+    const src = String(srcText ?? ""), oldTxt = String(oldLabel ?? ""), nextTxt = String(newLabel ?? "");
+    if (!oldTxt || oldTxt === nextTxt) return { text: src, matched: false, count: 0 };
+    if (lang === "XML" || lang === "SVG") {
+      const target = escXml(oldTxt), repl = escXml(nextTxt);
+      const re = /(<(?:text|tspan)\b[^>]*>)([\s\S]*?)(<\/(?:text|tspan)>)/gi;
+      let count = 0, matched = false;
+      const out = src.replace(re, (full, open, inner, close) => {
+        if (inner.trim() !== target.trim()) return full;
+        const hit = count++ === nth;
+        if (!hit) return full;
+        matched = true;
+        return open + inner.replace(target.trim(), () => repl) + close;
+      });
+      if (matched) return { text: out, matched: true, count };
+      // Text outside <text> (e.g. <foreignObject> HTML): only between tags, never inside attributes or tag names.
+      const t = target.trim(), labels = labelHits(src, t).all.filter(pos => />\s*$/.test(src.slice(Math.max(0, pos - 64), pos)) && /^\s*</.test(src.slice(pos + t.length, pos + t.length + 64)));
+      if (!labels.length) return { text: src, matched: false, count: 0 };
+      const at = labels[Math.min(Math.max(nth | 0, 0), labels.length - 1)];
+      return { text: src.slice(0, at) + repl + src.slice(at + t.length), matched: true, count: labels.length };
+    }
+    const { all, labels } = labelHits(src, oldTxt), miss = { text: src, matched: false, count: 0 };
+    if (labels.length) {
+      const k = Math.max(nth | 0, 0);
+      if (k >= labels.length && labels.length > 1) return miss;
+      const at = labels[Math.min(k, labels.length - 1)];
+      return { text: src.slice(0, at) + nextTxt + src.slice(at + oldTxt.length), matched: true, count: labels.length };
+    }
+    // Text shown is a bare identifier: label it without renaming the id (edges / messages refer to it), else refuse.
+    if (!all.length || lang !== "Mermaid") return miss;
+    if (/^\s*(?:flowchart|graph)\b/.test(src)) {
+      const lbl = /[[\](){}"|<>]/.test(nextTxt) ? '["' + nextTxt.replace(/"/g, "#quot;") + '"]' : "[" + nextTxt + "]";
+      return { text: src.slice(0, all[0] + oldTxt.length) + lbl + src.slice(all[0] + oldTxt.length), matched: true, count: all.length };
+    }
+    if (/^\s*sequenceDiagram\b/.test(src) && !/[\n;#]/.test(nextTxt)) {
+      const re = /^([ \t]*(?:participant|actor)[ \t]+)(\S+)(?:[ \t]+as[ \t]+(.+?))?([ \t]*\r?)$/;
+      const lines = src.split("\n"), i = lines.findIndex(l => { const m = re.exec(l); return m && (m[3] ?? m[2]) === oldTxt; });
+      if (i >= 0) {
+        const m = re.exec(lines[i]);
+        lines[i] = m[1] + m[2] + " as " + nextTxt + (m[4].endsWith("\r") ? "\r" : "");
+        return { text: lines.join("\n"), matched: true, count: 1 };
+      }
+    }
+    return miss;
+  }
+
+  // Edits a JSON value by path in place (JsonSpan), or an XML/HTML text node starting at offset `at` (inTag: `at` is the element's start tag).
+  function editTreeSource(srcText, fmt, target, rawValue) {
+    const src = String(srcText ?? "");
+    if (fmt === "json") return JsonSpan.setValue(src, target.path || [], rawValue, target.type === "str" ? "str" : null);
+    if (fmt === "xml" || fmt === "html") {
+      const oldRaw = String(target.oldText ?? "");
+      if (!oldRaw || !Number.isInteger(target.at)) return null;
+      const from = target.inTag ? src.indexOf(">", target.at) + 1 : target.at, idx = from > 0 || !target.inTag ? src.indexOf(oldRaw, from) : -1;
+      if (idx < 0 || src.slice(from, idx).trim()) return null;
+      if (target.raw && String(rawValue).includes("</")) return null;
+      const safe = target.raw ? String(rawValue) : target.isAttr ? escXml(rawValue).replace(/"/g, "&quot;") : escXml(rawValue);
+      return src.slice(0, idx) + safe + src.slice(idx + oldRaw.length);
+    }
+    return null;
+  }
+
+  return { minimalChange, reverseSpec, lossyReverse, editMarkmapLine, replaceDiagramLabel, editTreeSource };
+})();
+// Pure matching helpers for two-way selection highlight sync between View 1 and View 2 (handles Markdown syntax stripping, context scoring, line proximity, and flexible inline markup matching).
+const SelectionSyncPure = (() => {
+  const MAX_HITS = 400;
+  const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  // Strips common Markdown syntax so a selection in raw Markdown matches rendered text in View 2.
+  function stripMdSyntax(raw) {
+    return String(raw || "")
+      .replace(/^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?|(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)/gm, "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<\/?(?:span|mark|u|sub|sup|details|summary|div|strong|em|del|code)(?:\s+[^>]*)?>/gi, "")
+      .replace(/(\*\*|__|~~|`)/g, "")
+      .replace(/(^|[\s(])\*([^*]+)\*(?=[\s).,!?:;]|$)/g, "$1$2")
+      .replace(/[ \t]*\r?\n[ \t]*/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+  }
+
+  // Candidate query strings ordered from most exact to normalized fallbacks.
+  function buildCandidates(raw) {
+    const out = [], add = s => { if (s && s.trim() && !out.includes(s)) out.push(s); };
+    const s = String(raw || "");
+    add(s);
+    const trimmed = s.trim();
+    add(trimmed);
+    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+      add(trimmed.slice(1, -1));
+    }
+    const stripped = stripMdSyntax(s);
+    add(stripped);
+    const collapsed = trimmed.replace(/\s+/g, " ");
+    add(collapsed);
+    return out;
+  }
+
+  function commonSuffixLen(a, b) {
+    let n = 0, i = a.length - 1, j = b.length - 1;
+    while (i >= 0 && j >= 0 && a.charCodeAt(i) === b.charCodeAt(j)) { n++; i--; j--; }
+    return n;
+  }
+  function commonPrefixLen(a, b) {
+    let n = 0, len = Math.min(a.length, b.length);
+    while (n < len && a.charCodeAt(n) === b.charCodeAt(n)) n++;
+    return n;
+  }
+
+  function lineStarts(text) {
+    const starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    return starts;
+  }
+
+  function lineOfOffset(starts, pos) {
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= pos) lo = m; else hi = m - 1; }
+    return lo + 1;
+  }
+
+  function lineWindow(text, lineNo, radius = 8) {
+    const starts = lineStarts(text), n = starts.length;
+    const fromLine = Math.max(1, (lineNo | 0) - radius), toLine = Math.min(n, (lineNo | 0) + radius);
+    const from = starts[fromLine - 1];
+    const to = toLine < n ? starts[toLine] : text.length;
+    return { from, to, starts };
+  }
+
+  // Matches rendered prose against Markdown source even when inline markers (** * ` <u> <mark> <span>) wrap words.
+  function matchFlexibleMd(slice, baseOffset, query) {
+    const clean = String(query || "").trim();
+    if (!clean || clean.length > 260) return null;
+    const tokens = clean.split(/\s+/).filter(Boolean);
+    if (!tokens.length || tokens.length > 40) return null;
+    const sep = "(?:[\\s*_~`]|</?(?:u|sub|sup|mark|span|strong|em|del|code)(?:\\s+[^>]*)?>){1,40}";
+    const re = new RegExp(tokens.map(escRe).join(sep), "u");
+    const m = re.exec(slice);
+    return m ? { from: baseOffset + m.index, to: baseOffset + m.index + m[0].length } : null;
+  }
+
+  // Finds the best { from, to } match in targetText using exact/normalized queries, context prefix/suffix, line proximity, and ratio.
+  function findBestMatch(targetText, rawQuery, hint = {}) {
+    const text = String(targetText ?? "");
+    if (!text) return null;
+    const qRaw = String(rawQuery ?? "");
+    if (!qRaw.trim()) return null;
+    if (text.length > 1e6 && qRaw.trim().length < 2) return null;
+
+    // Fast path for identical clone tabs at the same offset.
+    if (Number.isInteger(hint.preferStart) && Number.isInteger(hint.preferEnd) && hint.preferStart >= 0 && hint.preferEnd <= text.length) {
+      if (text.slice(hint.preferStart, hint.preferEnd) === qRaw) return { from: hint.preferStart, to: hint.preferEnd };
+    }
+
+    const candidates = buildCandidates(qRaw);
+    const prefix = String(hint.prefix || "").slice(-32), suffix = String(hint.suffix || "").slice(0, 32);
+    const ratio = Number.isFinite(hint.ratio) ? hint.ratio : null;
+    const preferLine = Number.isInteger(hint.preferLine) && hint.preferLine > 0 ? hint.preferLine : 0;
+    const starts = preferLine ? lineStarts(text) : null;
+
+    for (const q of candidates) {
+      const hits = [];
+      for (let pos = text.indexOf(q); pos >= 0 && hits.length < MAX_HITS; pos = text.indexOf(q, pos + Math.max(1, q.length))) {
+        hits.push(pos);
+      }
+      if (!hits.length) continue;
+      if (hits.length === 1) return { from: hits[0], to: hits[0] + q.length };
+
+      let best = hits[0], bestScore = -Infinity;
+      const denom = Math.max(1, text.length);
+      for (const pos of hits) {
+        let score = 0;
+        if (preferLine && starts) {
+          const dist = Math.abs(lineOfOffset(starts, pos) - preferLine);
+          score += 140 / (1 + dist);
+        }
+        if (prefix) score += commonSuffixLen(text.slice(Math.max(0, pos - 32), pos), prefix) * 4;
+        if (suffix) score += commonPrefixLen(text.slice(pos + q.length, pos + q.length + 32), suffix) * 4;
+        if (ratio !== null) score -= Math.abs(pos / denom - ratio) * 25;
+        if (score > bestScore) { bestScore = score; best = pos; }
+      }
+      return { from: best, to: best + q.length };
+    }
+
+    // Flexible fallback: rendered Markdown text → Markdown source with inline markers around words.
+    if (hint.flexibleMd) {
+      const clean = stripMdSyntax(qRaw) || qRaw.trim();
+      if (preferLine) {
+        const win = lineWindow(text, preferLine, 10);
+        const near = matchFlexibleMd(text.slice(win.from, win.to), win.from, clean);
+        if (near) return near;
+      }
+      if (text.length <= 200000) return matchFlexibleMd(text, 0, clean);
+    }
+
+    return null;
+  }
+
+  return { stripMdSyntax, buildCandidates, findBestMatch, lineWindow };
+})();
 // OutputOps "preview": diagrams render in the sandbox; Markdown, HTML, SVG, CSV/JSON tables and draw.io are prepared here as data for PreviewPane.
 const PreviewRender = (() => {
   const FENCES_MAX = 30, CACHE_MAX = 64;
@@ -10893,7 +12006,7 @@ const PreviewRender = (() => {
       }
     }
     if (todo.length) fill(todo, ctx);
-    return { text: "", view: { kind: "markdown", nodes }, error };
+    return { text: "", view: { kind: "markdown", nodes, src: text }, error };
   }
 
   function svg(text) {
@@ -10940,20 +12053,92 @@ const PreviewRender = (() => {
 
   return { run, markdownOnly };
 })();
-// Preview body for drawings (diagram engines, SVG files): sanitized SVG in a shadow root so its <style> cannot touch the page; pan/zoom, fit, SVG/PNG, copy.
+// Preview body for drawings (diagram engines, SVG files): sanitized SVG in a shadow root with pan/zoom, fit, SVG/PNG, copy, and double-click or ✎ Edit mode to edit SVG/diagram text labels synced back to View 1.
 const PvDiagram = {
   create(p) {
-    const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
-    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), sel: el("select", "pv-pick"), svg: null, bg: "#ffffff", fitted: false, pick: null };
+    const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
+    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), sel: el("select", "pv-pick"), svg: null, bg: "#ffffff", fitted: false, pick: null, editing: false, pending: null };
     const root = v.stage.attachShadow({ mode: "open" });
-    const b = (fn, cls = "") => Object.assign(el("button", cls), { onclick: fn });
-    v.b = { out: b(() => v.pz.zoom(0.8)), pct: b(() => v.pz.center(1), "pv-pct"), in: b(() => v.pz.zoom(1.25)), fit: b(() => v.fit()),
-      svg: b(() => PreviewPane.exportSvgOf(p)), png: b(() => PreviewPane.exportPngOf(p)), copy: b(() => PreviewPane.copySvgOf(p)) };
+    const b = (fn, cls = "") => Object.assign(el("button", cls), { type: "button", onclick: fn });
+
+    const pop = el("div", "pv-node-pop");
+    pop.hidden = true;
+    pop.addEventListener("pointerdown", e => e.stopPropagation());
+    pop.addEventListener("wheel", e => e.stopPropagation());
+    const popIn = el("input", "pv-node-in");
+    popIn.type = "text";
+    const popSave = b(commitLabel), popClose = b(() => { pop.hidden = true; });
+    pop.append(popIn, popSave, popClose);
+
+    let downPos = null;
+    v.el.addEventListener("pointerdown", e => { downPos = { x: e.clientX, y: e.clientY }; }, true);
+    const wasDrag = e => !!downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6;
+    function textNodeFromEvent(e) {
+      const nodes = [...(e.composedPath ? e.composedPath() : []), ...(root.elementsFromPoint ? root.elementsFromPoint(e.clientX, e.clientY) : [])];
+      for (const n of nodes) {
+        if (!n || !n.localName) continue;
+        if (n.localName === "tspan" || n.localName === "text") {
+          const host = n.localName === "tspan" && n.parentElement?.localName === "text" ? n.parentElement : n;
+          const txt = (host.textContent || "").trim();
+          if (txt) return { node: host, text: txt };
+        }
+      }
+      return null;
+    }
+
+    function openLabelEditor(hit) {
+      const out = Docs.get(p.doc), src = TwoWaySync.sourceOf(out);
+      if (!TwoWaySync.editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
+      const all = v.svg ? [...v.svg.querySelectorAll("text")].filter(t => (t.textContent || "").trim() === hit.text) : [];
+      const nth = Math.max(0, all.indexOf(hit.node));
+      v.pending = { oldText: hit.text, nth };
+      popIn.value = hit.text;
+      pop.hidden = false;
+      popIn.focus();
+      popIn.select();
+    }
+
+    function commitLabel() {
+      const out = Docs.get(p.doc), src = TwoWaySync.sourceOf(out);
+      if (!out || !src || !v.pending) return;
+      const nextLabel = popIn.value.trim();
+      pop.hidden = true;
+      if (!nextLabel || nextLabel === v.pending.oldText) return;
+      const res = TwoWayEdit.replaceDiagramLabel(Docs.text(src), Docs.effectiveLang(src), v.pending.oldText, nextLabel, v.pending.nth);
+      if (!res.matched) {
+        StatusBar.msg(T("Không tìm thấy nhãn “{label}” trong mã nguồn để thay tự động.", { label: v.pending.oldText }), "warn");
+        return;
+      }
+      if (TwoWaySync.pushFromOutput(out, res.text, { skipSelf: true })) OutputLink.run(src, out.link.op, true);
+    }
+
+    popIn.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); commitLabel(); }
+      else if (e.key === "Escape") { e.preventDefault(); pop.hidden = true; }
+    });
+
+    v.b = {
+      edit: b(() => { v.editing = !v.editing; v.b.edit.classList.toggle("on", v.editing); v.b.edit.setAttribute("aria-pressed", String(v.editing)); v.labels(); }, "pv-edit-btn"),
+      out: b(() => v.pz.zoom(0.8)), pct: b(() => v.pz.center(1), "pv-pct"), in: b(() => v.pz.zoom(1.25)), fit: b(() => v.fit()),
+      svg: b(() => PreviewPane.exportSvgOf(p)), png: b(() => PreviewPane.exportPngOf(p)), copy: b(() => PreviewPane.copySvgOf(p)),
+    };
     v.sel.hidden = true;
     v.sel.onchange = () => { v.pick = v.sel.value; PreviewPane.rerun(p); };
-    v.el.append(v.stage);
+    v.el.append(v.stage, pop);
     // Links inside a drawing never navigate this page (a #pako: href would load another share link).
-    v.el.addEventListener("click", e => { if (e.composedPath().some(n => n.localName === "a")) e.preventDefault(); });
+    v.el.addEventListener("click", e => {
+      if (pop.contains(e.target) || wasDrag(e)) return;
+      if (e.composedPath().some(n => n.localName === "a")) e.preventDefault();
+      if (v.editing) {
+        const hit = textNodeFromEvent(e);
+        if (hit) { e.preventDefault(); openLabelEditor(hit); }
+      }
+    });
+    v.el.addEventListener("dblclick", e => {
+      if (pop.contains(e.target) || wasDrag(e)) return;
+      const hit = textNodeFromEvent(e);
+      if (hit) { e.preventDefault(); e.stopPropagation(); openLabelEditor(hit); }
+    });
     v.tools = [v.sel, ...Object.values(v.b)];
     v.pz = PanZoomCtl.attach(v.el, v.stage, s => { v.b.pct.textContent = Math.round(s * 100) + "%"; });
     v.b.pct.textContent = "100%";
@@ -10962,12 +12147,15 @@ const PvDiagram = {
     v.mounted = () => { if (!v.fitted) requestAnimationFrame(v.fit); };
     v.labels = () => {
       const set = (k, text, tip) => { v.b[k].textContent = text; v.b[k].title = tip; };
+      set("edit", v.editing ? T("✎ Đang sửa") : T("✎ Sửa nhãn"), T("Bật để bấm 1 lần sửa nhãn chữ trên hình (hoặc nhấp đúp trực tiếp lên chữ để sửa và đồng bộ về View 1)"));
       set("out", "−", T("Thu nhỏ")); set("in", "+", T("Phóng to")); v.b.pct.title = T("Về 100%");
       set("fit", T("⤢ Vừa khung"), T("Thu / phóng cho vừa khung"));
       set("svg", "⬇ SVG", T("Tải hình dạng SVG")); set("png", "⬇ PNG", T("Tải hình dạng PNG (độ nét gấp đôi)"));
       set("copy", T("⧉ Chép SVG"), T("Chép mã SVG vào clipboard"));
+      popSave.textContent = T("✔ Lưu"); popSave.title = T("Cập nhật nhãn này về nguồn (Enter)");
+      popClose.textContent = "✕"; popClose.title = T("Đóng (Esc)");
       v.sel.title = T("Chọn view cần vẽ");
-      v.el.title = T("Kéo để di chuyển, lăn chuột hoặc chụm 2 ngón để phóng to / thu nhỏ");
+      v.el.title = T("Kéo để di chuyển, lăn chuột hoặc chụm 2 ngón để phóng to / thu nhỏ · nhấp đúp lên chữ để sửa nhãn");
     };
 
     // d: { svg, bg, type, pick } | { empty }; returns whether a drawing is shown.
@@ -10975,7 +12163,7 @@ const PvDiagram = {
       const svg = d.empty ? null : SvgSanitizer.clean(d.svg);
       root.replaceChildren(...(svg ? [svg] : []));
       v.svg = svg;
-      if (!svg) return false;
+      if (!svg) { pop.hidden = true; return false; }
       const vb = svg.viewBox.baseVal;
       svg.style.maxWidth = "none"; svg.style.display = "block";
       if (vb && vb.width) { svg.setAttribute("width", vb.width); svg.setAttribute("height", vb.height); }
@@ -11059,14 +12247,17 @@ const MdScrollSync = (() => {
 
   return { init, attach, detach, syncNow, topOf };
 })();
-// Preview body for Markdown: DOM built only from MdRender's whitelisted tree (no innerHTML); scrolling follows the source editor (MdScrollSync).
+// Preview body for Markdown: DOM built from MdRender's whitelisted tree (no innerHTML), editable in place with two-way sync to View 1 and scroll sync (MdScrollSync).
 const PvMarkdown = (() => {
   const ALIGN = new Set(["left", "center", "right"]);
-  const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
+  const mk = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
 
   function figure(n) {
     const f = mk("figure", "md-diagram");
     f.dataset.line = n.line;
+    f.dataset.mdEngine = n.engine || "";
+    f.dataset.mdCode = n.code || "";
+    f.contentEditable = "false";
     if (n.src) { const img = mk("img"); img.src = n.src; img.alt = n.engine; if (n.w) img.style.width = Math.round(n.w) + "px"; f.append(img); return f; }
     const pre = mk("pre", n.pending ? "md-diagram-wait" : "md-diagram-err");
     pre.textContent = n.pending ? T("⏳ Đang vẽ {engine}…", { engine: n.engine }) : n.skipped ? T("Quá {n} sơ đồ — khối này không vẽ.", { n: n.skipped }) : "✖ " + n.error;
@@ -11090,6 +12281,7 @@ const PvMarkdown = (() => {
     if (n.t === "a" && !/^#/.test(el.getAttribute("href") || "#")) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
     if (n.line) el.dataset.line = n.line;
     if (n.slug) el.dataset.slug = n.slug;
+    if (n.t === "code" && n.lang) el.dataset.mdLang = n.lang;
     el.append(...(n.c || []).map(build));
     return el;
   }
@@ -11101,19 +12293,154 @@ const PvMarkdown = (() => {
     if (h) v.el.scrollTop = MdScrollSync.topOf(v.el, h);
   }
 
+  // Wraps the active selection inside rootEl in an inline <code> element (or unwraps if already inside one).
+  function toggleInlineCode(rootEl) {
+    const sel = getSelection();
+    if (!sel || !sel.rangeCount || !rootEl.contains(sel.anchorNode)) return;
+    const range = sel.getRangeAt(0), cur = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+    const existing = cur?.closest?.("code");
+    if (existing && rootEl.contains(existing) && !existing.closest("pre")) {
+      const txt = document.createTextNode(existing.textContent);
+      existing.replaceWith(txt);
+      return;
+    }
+    const code = document.createElement("code");
+    code.textContent = sel.toString() || "code";
+    range.deleteContents();
+    range.insertNode(code);
+    range.setStartAfter(code);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
   function create(p) {
-    const v = { el: mk("div", "pv-md"), tools: [], srcId: Docs.get(p.doc)?.link?.src, last: null, marks: null };
-    v.el.addEventListener("click", e => { const a = e.target.closest("a[href^='#']"); if (a) { e.preventDefault(); jump(v, a); } });
-    v.labels = () => { if (v.last) v.show(v.last); };
-    v.mounted = () => requestAnimationFrame(() => MdScrollSync.syncNow(v));
+    const v = { el: mk("div", "pv-md"), tools: [], srcId: Docs.get(p.doc)?.link?.src, last: null, marks: null, editing: true, timer: null, blk: null };
+    const outDoc = () => Docs.get(p.doc);
+    const canEdit = () => v.editing && TwoWaySync.editableSource(Docs.get(v.srcId));
+
+    // A source changed behind the preview (View 1 edit not re-rendered yet) ⇒ re-render instead of splicing stale spans.
+    const ready = () => {
+      const d = outDoc(), src = Docs.get(v.srcId);
+      if (v.editing && !TwoWaySync.editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); syncEditable(); return null; }
+      if (!d || !src || !canEdit() || !v.blk) return null;
+      if (Docs.text(src) !== v.blk.src) { OutputLink.run(src, d.link.op, true); StatusBar.msg(T("Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy."), "warn"); return null; }
+      return d;
+    };
+    const pushNow = (force = null) => {
+      clearTimeout(v.timer); v.timer = null;
+      const d = ready();
+      if (!d) return;
+      v.marks = null;
+      if (!p.note.hidden && v.el.textContent.trim()) p.note.hidden = true;
+      MdBlockEdit.apply(v.el, v.blk, text => TwoWaySync.pushFromOutput(d, text, { skipSelf: true }), force);
+    };
+    const schedulePush = () => {
+      clearTimeout(v.timer);
+      v.timer = setTimeout(pushNow, 260);
+    };
+
+    const editBtn = mk("button", "pv-edit-btn");
+    editBtn.type = "button";
+    const fmtBtns = [];
+    const fbtn = (label, tip, html, fn) => {
+      const b = mk("button", "pv-fmt-btn", html ? "" : label);
+      b.type = "button";
+      if (html) b.innerHTML = html;
+      b.dataset.tipKey = tip;
+      b.onmousedown = e => e.preventDefault();
+      b.onclick = () => {
+        if (!canEdit()) return;
+        v.el.focus();
+        fn();
+        schedulePush();
+      };
+      fmtBtns.push(b);
+      return b;
+    };
+    const exec = (cmd, arg) => document.execCommand(cmd, false, arg);
+    fbtn("H1", "Tiêu đề cấp 1", "", () => exec("formatBlock", "H1"));
+    fbtn("H2", "Tiêu đề cấp 2", "", () => exec("formatBlock", "H2"));
+    fbtn("P", "Đoạn văn thường", "", () => exec("formatBlock", "P"));
+    fbtn("", "Tô đậm (Ctrl+B)", "<b>B</b>", () => exec("bold"));
+    fbtn("", "In nghiêng (Ctrl+I)", "<i>I</i>", () => exec("italic"));
+    fbtn("", "Gạch chân (Ctrl+U)", "<u>U</u>", () => exec("underline"));
+    fbtn("", "Gạch ngang", "<s>S</s>", () => exec("strikeThrough"));
+    fbtn("`", "Code nội dòng", "", () => toggleInlineCode(v.el));
+    fbtn("•", "Danh sách chấm", "", () => exec("insertUnorderedList"));
+    fbtn("1.", "Danh sách số", "", () => exec("insertOrderedList"));
+    fbtn("❝", "Trích dẫn", "", () => exec("formatBlock", "BLOCKQUOTE"));
+    fbtn("🔗", "Chèn liên kết", "", () => {
+      const url = prompt(T("Nhập địa chỉ liên kết (URL):"), "https://");
+      if (url && MdInline.safeUrl(url)) exec("createLink", url);
+    });
+    v.tools = [editBtn, ...fmtBtns];
+
+    function syncEditable() {
+      const on = canEdit();
+      v.el.contentEditable = on ? "true" : "false";
+      v.el.classList.toggle("pv-editable", on);
+      v.el.querySelectorAll("li.task > input[type='checkbox']").forEach(cb => { cb.disabled = !on; });
+      editBtn.setAttribute("aria-pressed", String(on));
+      editBtn.classList.toggle("on", on);
+      fmtBtns.forEach(b => { b.hidden = !on; });
+      p.type.textContent = on ? T("Markdown · sửa trực tiếp") : "Markdown";
+    }
+
+    editBtn.onclick = () => {
+      if (!v.editing && !TwoWaySync.editableSource(Docs.get(v.srcId))) {
+        StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn");
+        return;
+      }
+      v.editing = !v.editing;
+      syncEditable();
+      if (v.editing) v.el.focus();
+    };
+
+    v.el.addEventListener("input", () => { if (canEdit()) schedulePush(); });
+    v.el.addEventListener("change", e => {
+      const cb = e.target;
+      if (!canEdit() || !cb.matches?.("li.task > input[type='checkbox']")) return;
+      const d = ready();
+      if (!d) return;
+      if (!MdBlockEdit.toggleTask(v.el, v.blk, cb, text => TwoWaySync.pushFromOutput(d, text, { skipSelf: true }))) pushNow([...v.el.children].find(x => x.contains(cb)));
+    });
+    v.el.addEventListener("keydown", e => {
+      if (!canEdit()) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "b" || k === "i" || k === "u") { e.preventDefault(); exec(k === "b" ? "bold" : k === "i" ? "italic" : "underline"); schedulePush(); }
+      }
+    });
+    v.el.addEventListener("click", e => {
+      const a = e.target.closest("a");
+      if (!a) return;
+      const href = a.getAttribute("href") || "";
+      if (canEdit() && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
+      if (href.startsWith("#")) { e.preventDefault(); jump(v, a); }
+    });
+
+    v.labels = () => {
+      editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa");
+      editBtn.title = T("Bật / tắt sửa trực tiếp ở View 2 — mọi thay đổi tự đồng bộ về Markdown ở View 1 (Ctrl+Click để mở liên kết khi đang sửa)");
+      fmtBtns.forEach(b => { b.title = T(b.dataset.tipKey); });
+      syncEditable();
+    };
+    v.mounted = () => { syncEditable(); requestAnimationFrame(() => MdScrollSync.syncNow(v)); };
     v.show = d => {
+      const flushed = !!v.timer;
+      if (flushed) pushNow();
       v.last = d;
-      v.el.replaceChildren(...(d.empty ? [] : d.nodes.map(build)));
-      p.type.textContent = "Markdown";
+      const built = d.empty ? [] : d.nodes.map(build), src = Docs.get(v.srcId);
+      v.el.replaceChildren(...built);
+      syncEditable();
+      v.blk = d.empty && !src ? null : MdBlockEdit.index(built, d.empty ? [] : d.nodes, d.src ?? (src ? Docs.text(src) : ""));
+      // This render predates the edit just flushed into the source: draw again from the new source.
+      if (flushed && src && v.blk && outDoc() && Docs.text(src) !== v.blk.src) OutputLink.run(src, outDoc().link.op, true);
       requestAnimationFrame(() => MdScrollSync.syncNow(v));
       return !d.empty;
     };
-    v.destroy = () => MdScrollSync.detach(v);
+    v.destroy = () => { clearTimeout(v.timer); MdScrollSync.detach(v); };
     MdScrollSync.attach(v);
     return v;
   }
@@ -11143,7 +12470,7 @@ const MarkmapTree = (() => {
 
   function parse(text, title = "Document") {
     const rawLines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
-    const root = { id: "n0", label: cleanLabel(title) || "Document", full: title || "Document", line: 1, level: 0, task: null, children: [] };
+    const root = { id: "n0", label: cleanLabel(title) || "Document", full: title || "Document", line: 0, level: 0, task: null, children: [] };
     let nextId = 1, inFence = "";
     const mk = (label, line, level, task = null) => ({ id: "n" + nextId++, label: trimLabel(label), full: label, line, level, task, children: [] });
 
@@ -11295,9 +12622,9 @@ const MarkmapTree = (() => {
 
   return { parse, layout, toSvg, foldIds, PALETTE };
 })();
-// Interactive offline Markmap preview pane: collapsible horizontal mindmap SVG with pan/zoom, click-to-jump to source line, and SVG/PNG export.
+// Interactive offline Markmap preview pane: collapsible horizontal mindmap SVG with pan/zoom, click-to-jump, double-click or ✎ Edit mode to rename / add / delete branches synced back to View 1, and SVG/PNG export.
 const PvMarkmap = (() => {
-  const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
 
   function run(text, ctx) {
     const src = String(text || "");
@@ -11305,10 +12632,19 @@ const PvMarkmap = (() => {
     return { text: "", view: { kind: "markmap", tree: MarkmapTree.parse(src, OutputOps.baseName(ctx.name)) } };
   }
 
+  const srcLine = (src, line) => Docs.text(src).split(/\r?\n/)[line - 1] ?? "";
+
+  function findNodeByLine(node, line) {
+    if (!node) return null;
+    if (node.line === line) return node;
+    for (const c of node.children || []) { const hit = findNodeByLine(c, line); if (hit) return hit; }
+    return null;
+  }
+
   function create(p) {
-    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), svg: null, bg: "#ffffff", fitted: false, tree: null, folded: new Set(), srcId: Docs.get(p.doc)?.link?.src };
+    const v = { el: el("div", "pv-view"), stage: el("div", "pv-stage"), svg: null, bg: "#ffffff", fitted: false, tree: null, folded: new Set(), srcId: Docs.get(p.doc)?.link?.src, editing: false, activeLine: 0 };
     const root = v.stage.attachShadow({ mode: "open" });
-    const b = (fn, cls = "") => Object.assign(el("button", cls), { onclick: fn });
+    const b = (fn, cls = "") => Object.assign(el("button", cls), { type: "button", onclick: fn });
     const redraw = () => {
       if (!v.tree) return false;
       const out = MarkmapTree.toSvg(v.tree, { folded: v.folded });
@@ -11323,55 +12659,123 @@ const PvMarkmap = (() => {
       return true;
     };
 
+    // Floating node editor overlay (stops pan/zoom pointer capture while interacting inside it).
+    const pop = el("div", "pv-node-pop");
+    pop.hidden = true;
+    pop.addEventListener("pointerdown", e => e.stopPropagation());
+    pop.addEventListener("wheel", e => e.stopPropagation());
+    const popIn = el("input", "pv-node-in");
+    popIn.type = "text";
+    const popSave = b(() => applyNodeEdit("rename")), popChild = b(() => applyNodeEdit("addChild")), popSib = b(() => applyNodeEdit("addSibling")), popDel = b(() => applyNodeEdit("delete")), popClose = b(() => { pop.hidden = true; });
+    pop.append(popIn, popSave, popChild, popSib, popDel, popClose);
+
+    function openNodeEditor(line) {
+      const src = v.srcId && Docs.get(v.srcId);
+      if (!TwoWaySync.editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
+      const node = findNodeByLine(v.tree, line), raw = srcLine(src, line);
+      v.activeLine = line;
+      v.activeRaw = raw;
+      popIn.value = /^ {0,3}#{1,6}[ \t]+(.*?)[ \t]*#*[ \t]*$/.exec(raw)?.[1] ?? /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?(.*)$/.exec(raw)?.[1] ?? (raw.trim() || node?.full || "");
+      pop.hidden = false;
+      popIn.focus();
+      popIn.select();
+    }
+
+    function applyNodeEdit(action) {
+      const out = Docs.get(p.doc), src = v.srcId && Docs.get(v.srcId);
+      if (!out || !src || !v.activeLine) return;
+      if (srcLine(src, v.activeLine) !== v.activeRaw) { pop.hidden = true; StatusBar.msg(T("Nguồn vừa đổi — mở lại ô sửa nhánh rồi thử lại."), "warn"); return; }
+      let val = popIn.value;
+      if (action === "addChild" || action === "addSibling") {
+        const entered = prompt(action === "addChild" ? T("Tên nhánh con mới:") : T("Tên nhánh cùng cấp mới:"), "");
+        if (entered === null || !entered.trim()) return;
+        val = entered;
+      }
+      const next = TwoWayEdit.editMarkmapLine(Docs.text(src), v.activeLine, action, val);
+      if (next == null) return;
+      pop.hidden = true;
+      if (TwoWaySync.pushFromOutput(out, next, { skipSelf: true })) OutputLink.run(src, out.link.op, true);
+    }
+
+    popIn.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); applyNodeEdit("rename"); }
+      else if (e.key === "Escape") { e.preventDefault(); pop.hidden = true; }
+    });
+
     v.b = {
+      edit: b(() => { v.editing = !v.editing; v.b.edit.classList.toggle("on", v.editing); v.b.edit.setAttribute("aria-pressed", String(v.editing)); v.labels(); }, "pv-edit-btn"),
       out: b(() => v.pz.zoom(0.8)), pct: b(() => v.pz.center(1), "pv-pct"), in: b(() => v.pz.zoom(1.25)), fit: b(() => v.fit()),
       expand: b(() => { v.folded.clear(); redraw(); v.fit(); }),
       collapse: b(() => { if (!v.tree) return; v.folded = MarkmapTree.foldIds(v.tree, 1); redraw(); v.fit(); }),
       svg: b(() => PreviewPane.exportSvgOf(p)), png: b(() => PreviewPane.exportPngOf(p)), copy: b(() => PreviewPane.copySvgOf(p)),
     };
-    v.el.append(v.stage);
+    v.el.append(v.stage, pop);
     v.el.style.backgroundColor = v.bg;
     v.tools = Object.values(v.b);
     v.pz = PanZoomCtl.attach(v.el, v.stage, s => { v.b.pct.textContent = Math.round(s * 100) + "%"; });
     v.b.pct.textContent = "100%";
 
-    v.el.addEventListener("click", e => {
-      for (const node of e.composedPath()) {
+    // PanZoomCtl captures pointerdown on v.el (retargeting click/dblclick away from shadow children), so hit-test root via elementsFromPoint too.
+    let downPos = null;
+    v.el.addEventListener("pointerdown", e => { downPos = { x: e.clientX, y: e.clientY }; }, true);
+    const wasDrag = e => !!downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6;
+    const lineFromEvent = e => {
+      const nodes = [...(e.composedPath ? e.composedPath() : []), ...(root.elementsFromPoint ? root.elementsFromPoint(e.clientX, e.clientY) : [])];
+      for (const node of nodes) {
         if (!node || !node.getAttribute) continue;
-        const toggle = node.getAttribute("data-mm-toggle");
-        if (toggle) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (v.folded.has(toggle)) v.folded.delete(toggle); else v.folded.add(toggle);
-          redraw();
-          return;
-        }
-        const line = +node.getAttribute("data-mm-line");
-        if (line > 0) {
-          const src = v.srcId && Docs.get(v.srcId);
-          if (src) Views.revealLine(src, line);
-          return;
-        }
+        const g = node.closest ? (node.closest("[data-mm-toggle]") || node.closest("[data-mm-line]") || node) : node;
+        const toggle = g.getAttribute?.("data-mm-toggle");
+        if (toggle) return { toggle };
+        const line = +(g.getAttribute?.("data-mm-line") || 0);
+        if (line > 0) return { line };
       }
+      return null;
+    };
+
+    v.el.addEventListener("click", e => {
+      if (pop.contains(e.target) || wasDrag(e)) return;
+      const hit = lineFromEvent(e);
+      if (!hit) return;
+      if (hit.toggle) {
+        e.preventDefault(); e.stopPropagation();
+        if (v.folded.has(hit.toggle)) v.folded.delete(hit.toggle); else v.folded.add(hit.toggle);
+        redraw();
+        return;
+      }
+      if (v.editing) { e.preventDefault(); openNodeEditor(hit.line); return; }
+      const src = v.srcId && Docs.get(v.srcId);
+      if (src) Views.revealLine(src, hit.line);
+    });
+
+    v.el.addEventListener("dblclick", e => {
+      if (pop.contains(e.target) || wasDrag(e)) return;
+      const hit = lineFromEvent(e);
+      if (hit?.line) { e.preventDefault(); e.stopPropagation(); openNodeEditor(hit.line); }
     });
 
     v.fit = () => { v.fitted = v.pz.center(); };
     v.mounted = () => { if (!v.fitted) requestAnimationFrame(v.fit); };
     v.labels = () => {
       const set = (k, text, tip) => { v.b[k].textContent = text; v.b[k].title = tip; };
+      set("edit", v.editing ? T("✎ Đang sửa") : T("✎ Sửa nhánh"), T("Bật để bấm 1 lần sửa nhánh (hoặc nhấp đúp bất kỳ nhánh nào để sửa / thêm / xoá nhánh và đồng bộ về View 1)"));
       set("out", "−", T("Thu nhỏ")); set("in", "+", T("Phóng to")); v.b.pct.title = T("Về 100%");
       set("fit", T("⤢ Vừa khung"), T("Thu / phóng cho vừa khung"));
       set("expand", T("⊞ Mở hết"), T("Mở rộng mọi nhánh Markmap"));
       set("collapse", T("⊟ Thu gọn"), T("Thu gọn các nhánh từ cấp 2 trở đi"));
       set("svg", "⬇ SVG", T("Tải hình dạng SVG")); set("png", "⬇ PNG", T("Tải hình dạng PNG (độ nét gấp đôi)"));
       set("copy", T("⧉ Chép SVG"), T("Chép mã SVG vào clipboard"));
-      v.el.title = T("Bấm chấm tròn để gập / mở nhánh · bấm chữ để nhảy về dòng nguồn · kéo / lăn chuột để phóng to");
+      popSave.textContent = T("✔ Lưu"); popSave.title = T("Đổi tên nhánh này (Enter)");
+      popChild.textContent = T("+ Con"); popChild.title = T("Thêm nhánh con dưới nhánh này");
+      popSib.textContent = T("+ Cùng cấp"); popSib.title = T("Thêm nhánh cùng cấp ngay sau nhánh này");
+      popDel.textContent = T("🗑 Xoá"); popDel.title = T("Xoá nhánh này cùng các nhánh con trong nguồn");
+      popClose.textContent = "✕"; popClose.title = T("Đóng (Esc)");
+      v.el.title = T("Bấm chấm tròn để gập / mở · bấm chữ để nhảy về dòng nguồn · nhấp đúp để sửa / thêm / xoá nhánh · kéo / lăn chuột để phóng to");
       if (v.tree) redraw();
     };
 
     v.show = d => {
       v.tree = d.empty ? null : d.tree;
-      if (!v.tree) { root.replaceChildren(); v.svg = null; p.type.textContent = "Markmap"; return false; }
+      if (!v.tree) { root.replaceChildren(); v.svg = null; pop.hidden = true; p.type.textContent = "Markmap"; return false; }
       redraw();
       if (!v.fitted) v.fit();
       return true;
@@ -11381,48 +12785,393 @@ const PvMarkmap = (() => {
 
   return { run, create };
 })();
-// Preview body for HTML: srcdoc iframe with sandbox (scripts off until the user turns them on) and its own CSP on top of the inherited one, so it cannot reach the network or One Editor.
-const PvHtml = {
-  // Added right after any doctype (before it would switch to quirks mode); a meta CSP can only tighten the inherited policy.
-  CSP: "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:\">",
-  wrap(html) { const m = /^\s*<!doctype[^>]*>/i.exec(html), at = m ? m[0].length : 0; return html.slice(0, at) + PvHtml.CSP + html.slice(at); },
-  create(p) {
-    const v = { el: Object.assign(document.createElement("div"), { className: "pv-html" }), html: "", scripts: false, frame: null };
-    const btn = Object.assign(document.createElement("button"), { className: "pv-script" });
-    v.tools = [btn];
+// HTML preview edit mode: the iframe gets a script-free copy (scripts → placeholders, on* / srcdoc / javascript: attributes parked as data-oe-x-*), and edits come back per top-level body element so untouched markup stays byte-for-byte.
+const HtmlEditSession = (() => {
+  const SCRIPT = "scr" + "ipt", PARK = "data-oe-x-";
+  const STRIP_SCRIPTS = new RegExp("<" + SCRIPT + "\\b[^>]*>[\\s\\S]*?<\\/" + SCRIPT + "\\s*>", "gi");
+  const ON_ATTR = /\s(?:on[a-z]+|srcdoc)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, JS_URL = /^\s*(?:javascript|vbscript):/i;
+  const URL_ATTRS = new Set(["href", "src", "action", "formaction", "data", "xlink:href"]);
 
+  // pre | body inner | post; without <body> the body is what follows </head> (or <html>) up to </html>, and `bare` asks for a synthetic <body>.
+  function split(src) {
+    const tags = outerTags(src), find = (close, name) => tags.filter(m => !!m[1] === close && m[2].toLowerCase() === name);
+    const open = find(false, "body")[0];
+    if (open) {
+      const start = open.index + open[0].length, close = find(true, "body").filter(m => m.index >= start).pop(), end = close ? close.index : src.length;
+      return { pre: src.slice(0, start), body: src.slice(start, end), post: src.slice(end), bare: false };
+    }
+    const head = find(true, "head")[0], html = find(false, "html")[0], start = head ? head.index + head[0].length : html ? html.index + html[0].length : 0;
+    const closeHtml = find(true, "html").filter(m => m.index >= start).pop(), end = closeHtml ? closeHtml.index : src.length;
+    return { pre: src.slice(0, start), body: src.slice(start, end), post: src.slice(end), bare: true };
+  }
+
+  // <html> / <head> / <body> tags outside comments and raw-text elements (a "<body>" inside a script or comment is not one).
+  function outerTags(src) {
+    const ANY = /<(\/?)([a-z][^\s/>]*)(?:[^>"']|"[^"]*"|'[^']*')*>/iy, RAW = /^(?:script|style|textarea|title|xmp)$/i, out = [], low = src.toLowerCase();
+    for (let i = src.indexOf("<"); i >= 0; i = src.indexOf("<", i + 1)) {
+      if (src.startsWith("<!--", i)) { const e = src.indexOf("-->", i + 4); if (e < 0) break; i = e + 2; continue; }
+      ANY.lastIndex = i;
+      const m = ANY.exec(src);
+      if (!m) continue;
+      i += m[0].length - 1;
+      if (/^(?:body|head|html)$/i.test(m[2])) out.push(m);
+      else if (!m[1] && RAW.test(m[2])) { const e = low.indexOf("</" + m[2].toLowerCase(), i); if (e < 0) break; i = e; }
+    }
+    return out;
+  }
+
+  // Shown but never written back (head, <body> tag, after </body>): just drop scripts and handler attributes.
+  const cleanOuter = html => html.replace(STRIP_SCRIPTS, "").replace(/<[^>]+>/g, tag => tag.replace(ON_ATTR, ""));
+
+  function park(root, stash) {
+    for (const sc of [...root.querySelectorAll(SCRIPT)]) {
+      const t = document.createElement("template");
+      t.setAttribute("data-oe-s", String(stash.length));
+      if (sc.hasAttribute("data-oe-k")) t.setAttribute("data-oe-k", sc.getAttribute("data-oe-k"));
+      sc.removeAttribute("data-oe-k");
+      stash.push(sc.outerHTML);
+      sc.replaceWith(t);
+    }
+    for (const el of root.querySelectorAll("*")) for (const a of [...el.attributes]) {
+      const n = a.name.toLowerCase(), anim = /^(?:set|animate)$/i.test(el.localName) && n === "attributename" && /^(?:on|href|xlink:href)/i.test(a.value);
+      if (n.startsWith("on") || n === "srcdoc" || anim || (URL_ATTRS.has(n) && JS_URL.test(a.value))) { el.removeAttribute(a.name); el.setAttribute(PARK + n, a.value); }
+    }
+  }
+
+  function unpark(root, stash) {
+    for (const t of [...root.querySelectorAll("template[data-oe-s]")]) {
+      const back = document.createElement("template");
+      back.innerHTML = stash[+t.getAttribute("data-oe-s")] ?? "";
+      t.replaceWith(...back.content.childNodes);
+    }
+    for (const el of root.querySelectorAll("*")) for (const a of [...el.attributes]) {
+      if (a.name === "data-oe-k") el.removeAttribute(a.name);
+      else if (a.name.startsWith(PARK)) { el.removeAttribute(a.name); el.setAttribute(a.name.slice(PARK.length), a.value); }
+    }
+  }
+
+  const serialize = node => { const t = document.createElement("template"); t.content.append(node.cloneNode(true)); return t; };
+
+  // Source → { html for the iframe (synthetic <body> when the page has none), st (session state) }.
+  function build(src) {
+    const parts = split(src), { items, loose } = BlockSplice.htmlSpans(parts.body);
+    let stamped = parts.body;
+    for (let i = items.length - 1; i >= 0; i--) { const at = items[i].from + 1 + items[i].tag.length; stamped = stamped.slice(0, at) + ` data-oe-k="${i}"` + stamped.slice(at); }
+    const tpl = document.createElement("template"), stash = [];
+    tpl.innerHTML = stamped;
+    park(tpl.content, stash);
+    const tops = [...tpl.content.children];
+    const block = !loose && tops.length === items.length && tops.every((el, i) => el.getAttribute("data-oe-k") === String(i));
+    const st = { src, parts, stash, block, spans: items.map(x => [x.from, x.to]), snaps: block ? tops.map(el => el.outerHTML) : [] };
+    const body = tpl.innerHTML;
+    return { st, html: cleanOuter(parts.pre) + (parts.bare ? "<body>" + body + "</body>" : body) + cleanOuter(parts.post) };
+  }
+
+  // The iframe's own parse must give the same top-level elements, else edits fall back to replacing the whole body.
+  function checkReady(st, ks) {
+    if (!st.block || (ks.length === st.snaps.length && ks.every((k, i) => k === i))) return false;
+    st.block = false;
+    return true;
+  }
+
+  // Edited iframe body → { text: new source, ks: data-oe-k to restamp on the iframe's top-level elements (null = none) }.
+  function apply(st, bodyHtml) {
+    const tpl = document.createElement("template"), body = st.parts.body;
+    tpl.innerHTML = bodyHtml;
+    if (!st.block) {
+      unpark(tpl.content, st.stash);
+      return finish(st, /^\s*/.exec(body)[0] + tpl.innerHTML.trim() + /\s*$/.exec(body)[0], null);
+    }
+    const entries = [], els = [];
+    for (const node of tpl.content.childNodes) {
+      if (node.nodeType === 3) {
+        if (node.data.trim()) { entries.push({ k: -1, same: false, get: () => serialize(node).innerHTML.trim() }); els.push(null); }
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      const k = node.hasAttribute("data-oe-k") ? +node.getAttribute("data-oe-k") : -1;
+      entries.push({ k, same: k >= 0 && node.outerHTML === st.snaps[k], get: () => { const t = serialize(node); unpark(t.content, st.stash); return t.innerHTML; } });
+      els.push(node);
+    }
+    const res = BlockSplice.patch(body, st.spans, entries, "\n"), ks = [], snaps = [];
+    els.forEach((el, i) => { if (!el) return; el.setAttribute("data-oe-k", String(i)); ks.push(i); snaps[i] = el.outerHTML; });
+    return finish(st, res.text, ks, { spans: res.spans, snaps });
+  }
+
+  // save() only after the source accepted the text, so a refused push leaves the session on the old source.
+  function finish(st, body, ks, extra = {}) {
+    const text = st.parts.pre + body + st.parts.post;
+    return { text, ks, save: () => { Object.assign(st, extra); st.parts.body = body; st.src = text; } };
+  }
+
+  return { build, apply, checkReady };
+})();
+// Preview body for HTML: srcdoc iframe with sandbox (scripts off by default) + opt-in "✎ Edit" mode that edits document.body inside the isolated iframe and syncs back to View 1 via a token-scoped postMessage bridge.
+const PvHtml = (() => {
+  // Added right after any doctype (before it would switch to quirks mode); a meta CSP can only tighten the inherited policy.
+  const CSP = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:\">";
+  const listeners = new Map();
+  let wired = false;
+
+  function ensureMessageBus() {
+    if (wired) return;
+    wired = true;
+    window.addEventListener("message", e => {
+      const msg = e.data;
+      if (!msg || typeof msg !== "object") return;
+      if (typeof msg.oeHtmlEdit === "string" && typeof msg.body === "string") {
+        const fn = listeners.get(msg.oeHtmlEdit);
+        if (fn) fn(e.source, { type: "edit", body: msg.body });
+      } else if (typeof msg.oeHtmlReady === "string" && Array.isArray(msg.ks)) {
+        const fn = listeners.get(msg.oeHtmlReady);
+        if (fn) fn(e.source, { type: "ready", ks: msg.ks.map(Number) });
+      } else if (typeof msg.oeHtmlSel === "string" && typeof msg.text === "string") {
+        const fn = listeners.get(msg.oeHtmlSel);
+        if (fn) fn(e.source, { type: "sel", text: msg.text, prefix: msg.prefix || "", suffix: msg.suffix || "" });
+      }
+    });
+  }
+
+  function wrap(html, csp = CSP) {
+    const m = /^\s*<!doctype[^>]*>/i.exec(html), at = m ? m[0].length : 0;
+    return html.slice(0, at) + csp + html.slice(at);
+  }
+  // Edit mode: only the nonce'd bridge may run — page handlers / scripts that slip past HtmlEditSession parking stay dead.
+  const editCsp = nonce => CSP.replace("script-src 'unsafe-inline'", `script-src 'nonce-${nonce}'`);
+
+  const warnWholeBody = () => StatusBar.msg(T("Không tách được <body> theo từng thẻ (thẻ chưa đóng?) — sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt."), "warn");
+
+  // Edit mode: HtmlEditSession hands over a copy without page scripts / handlers; only this bridge runs and relays body edits.
+  const SCRIPT_TAG = "scr" + "ipt";
+  function withBridge(full, token, nonce) {
+    const bridge = `<style data-oe-edit="1">body:focus{outline:2px solid #0e7490;outline-offset:-2px;min-height:100vh;}::highlight(oe-sync-sel){background:rgba(14,116,144,.32);}</style>`
+      + "<" + SCRIPT_TAG + ` data-oe-edit="1" nonce="${nonce}">(function(){var T=${JSON.stringify(token)},tm=null,sm=null;function send(){if(!document.body)return;var c=document.body.cloneNode(true);c.querySelectorAll('[data-oe-edit]').forEach(function(n){n.remove();});parent.postMessage({oeHtmlEdit:T,body:c.innerHTML},'*');}function sendSel(){var s=getSelection(),t=s&&!s.isCollapsed?s.toString():'';parent.postMessage({oeHtmlSel:T,text:t},'*');}function hl(q){if(typeof CSS==='undefined'||!CSS.highlights)return;CSS.highlights.delete('oe-sync-sel');if(!q||!document.body)return;var w=document.createTreeWalker(document.body,4),flat='',segs=[],n;while((n=w.nextNode())){if(n.parentElement&&n.parentElement.closest('script,style'))continue;var st=flat.length;flat+=n.nodeValue;segs.push([n,st,flat.length]);}var idx=flat.indexOf(q);if(idx<0)return;var to=idx+q.length,sn,so=0,en,eo=0;for(var i=0;i<segs.length;i++){var a=segs[i];if(!sn&&idx<a[2]){sn=a[0];so=idx-a[1];}if(to<=a[2]){en=a[0];eo=to-a[1];break;}}if(sn&&en){var r=document.createRange();r.setStart(sn,so);r.setEnd(en,eo);CSS.highlights.set('oe-sync-sel',new Highlight(r));}}function tops(){return [].filter.call(document.body.children,function(c){return !c.hasAttribute('data-oe-edit');});}window.addEventListener('message',function(e){if(!e.data)return;if(e.data.oeHighlight===T)hl(e.data.text);else if(e.data.oeRestamp===T&&e.data.ks){var cs=tops();e.data.ks.forEach(function(k,i){if(cs[i])cs[i].setAttribute('data-oe-k',String(k));});}});function boot(){if(!document.body)return;parent.postMessage({oeHtmlReady:T,ks:tops().map(function(c){return c.hasAttribute('data-oe-k')?+c.getAttribute('data-oe-k'):-1;})},'*');document.body.contentEditable='true';document.body.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(send,280);});document.addEventListener('selectionchange',function(){clearTimeout(sm);sm=setTimeout(sendSel,50);});document.body.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.altKey){var k=e.key.toLowerCase();if(k==='b'||k==='i'||k==='u'){e.preventDefault();document.execCommand(k==='b'?'bold':k==='i'?'italic':'underline',false);clearTimeout(tm);tm=setTimeout(send,200);}}});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();})();</` + SCRIPT_TAG + ">";
+    const idx = full.toLowerCase().lastIndexOf("</body>");
+    return idx >= 0 ? full.slice(0, idx) + bridge + full.slice(idx) : full + bridge;
+  }
+
+  function create(p) {
+    ensureMessageBus();
+    const v = { el: Object.assign(document.createElement("div"), { className: "pv-html" }), html: "", scripts: false, editing: false, token: "", frame: null, st: null };
+    const editBtn = Object.assign(document.createElement("button"), { className: "pv-edit-btn", type: "button" });
+    const btn = Object.assign(document.createElement("button"), { className: "pv-script", type: "button" });
+    v.tools = [editBtn, btn];
+
+    const unbindToken = () => { if (v.token) { listeners.delete(v.token); v.token = ""; } };
     const load = fresh => {
       if (fresh || !v.frame) {
         v.frame?.remove();
         v.frame = Object.assign(document.createElement("iframe"), { className: "pv-frame", title: "HTML preview" });
-        v.frame.setAttribute("sandbox", v.scripts ? "allow-scripts" : "");
+        v.frame.setAttribute("sandbox", (v.scripts || v.editing) ? "allow-scripts" : "");
         v.el.append(v.frame);
       }
-      v.frame.srcdoc = PvHtml.wrap(v.html);
+      if (v.editing) {
+        unbindToken();
+        v.token = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        listeners.set(v.token, (win, ev) => {
+          if (win !== v.frame?.contentWindow || !v.editing || !v.st) return;
+          const out = Docs.get(p.doc);
+          if (!out) return;
+          if (ev.type === "sel") { SelectionSync.fromExternal(out, ev); return; }
+          if (ev.type === "ready") { if (HtmlEditSession.checkReady(v.st, ev.ks)) warnWholeBody(); return; }
+          const src = TwoWaySync.sourceOf(out);
+          if (!src) return;
+          // View 1 changed under the iframe: reload from the source instead of splicing stale offsets.
+          if (Docs.text(src) !== v.st.src) { v.html = Docs.text(src); load(false); StatusBar.msg(T("Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy."), "warn"); return; }
+          const r = HtmlEditSession.apply(v.st, ev.body);
+          if (!TwoWaySync.pushFromOutput(out, r.text, { skipSelf: true })) return;
+          r.save();
+          v.html = r.text;
+          if (r.ks) win.postMessage({ oeRestamp: v.token, ks: r.ks }, "*");
+        });
+        const built = HtmlEditSession.build(v.html);
+        v.st = built.st;
+        if (!v.st.block && fresh) warnWholeBody();
+        const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("");
+        v.frame.srcdoc = withBridge(wrap(built.html, editCsp(nonce)), v.token, nonce);
+      } else {
+        unbindToken();
+        v.st = null;
+        v.frame.srcdoc = wrap(v.html);
+      }
     };
+
     v.labels = () => {
+      editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa");
+      editBtn.title = T("Bật / tắt sửa trực tiếp văn bản trên trang HTML ở View 2 — giữ nguyên <head>/<style> và tự đồng bộ về View 1 (tắt script trang khi đang sửa)");
+      editBtn.setAttribute("aria-pressed", String(v.editing));
+      editBtn.classList.toggle("on", v.editing);
       btn.textContent = v.scripts ? T("⏹ Tắt script") : T("▶ Bật script");
       btn.title = v.scripts ? T("Tải lại trang preview với script bị chặn") : T("Chạy script của trang trong sandbox — không đọc được One Editor, không gọi được mạng");
       btn.setAttribute("aria-pressed", String(v.scripts));
-      p.type.textContent = v.scripts ? T("HTML · script đang chạy") : T("HTML · script tắt");
+      btn.disabled = v.editing;
+      p.type.textContent = v.editing ? T("HTML · đang sửa trực tiếp") : v.scripts ? T("HTML · script đang chạy") : T("HTML · script tắt");
+    };
+
+    editBtn.onclick = () => {
+      const out = Docs.get(p.doc), src = TwoWaySync.sourceOf(out);
+      if (!v.editing && !TwoWaySync.editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
+      v.editing = !v.editing;
+      if (v.editing && v.scripts) v.scripts = false;
+      v.labels();
+      load(true);
     };
     btn.onclick = () => { v.scripts = !v.scripts; v.labels(); load(true); };
     v.show = d => { v.html = d.empty ? "" : d.html; load(false); v.labels(); return !d.empty; };
+    v.destroy = () => unbindToken();
     return v;
-  },
-};
-// Preview body for CSV / TSV / JSON: QuickTable model as a plain table (text nodes only), header sticks while scrolling.
+  }
+
+  return { CSP, wrap, create };
+})();
+// Preview body for CSV / TSV / JSON: QuickTable model with direct cell/header editing and add/delete row & column synced back to View 1.
 const PvTable = {
   create(p) {
-    const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
-    const v = { el: mk("div", "pv-table"), tools: [], last: null };
-    v.labels = () => { const d = v.last; if (d) p.type.textContent = T("Bảng · {rows} dòng × {cols} cột", { rows: d.total, cols: d.totalCols }); };
-    const row = (cells, tag) => { const tr = mk("tr"); tr.append(...cells.map(c => Object.assign(mk(tag), { textContent: c }))); return tr; };
+    const mk = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
+    const v = { el: mk("div", "pv-table"), tools: [], last: null, editing: true, sel: null, activeInput: null };
+    const outDoc = () => Docs.get(p.doc);
+    const srcDoc = () => TwoWaySync.sourceOf(outDoc());
+    const hasIndex = d => d && (d.shape === "rows" || d.shape === "objects" || d.shape === "values");
+    const canEdit = () => v.editing && TwoWaySync.editableSource(srcDoc());
+
+    const btn = (fn, cls = "") => Object.assign(mk("button", cls), { type: "button", onclick: fn });
+    const editBtn = btn(() => {
+      if (!v.editing && !TwoWaySync.editableSource(srcDoc())) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
+      v.editing = !v.editing;
+      syncTools();
+    }, "pv-edit-btn");
+    const addRowBtn = btn(() => runOp({ type: "addRow", row: v.sel?.row }));
+    const delRowBtn = btn(() => { if (v.sel && v.sel.row >= 0) runOp({ type: "delRow", row: v.sel.row }); else StatusBar.msg(T("Chọn một ô trước để xoá dòng."), "warn"); });
+    const addColBtn = btn(() => {
+      const name = prompt(T("Tên cột mới:"), "col" + ((v.last?.totalCols || 0) + 1));
+      if (name !== null) runOp({ type: "addCol", name });
+    });
+    const delColBtn = btn(() => { if (v.sel && v.sel.col >= 0) runOp({ type: "delCol", col: v.sel.col }); else StatusBar.msg(T("Chọn một ô trước để xoá cột."), "warn"); });
+    v.tools = [editBtn, addRowBtn, delRowBtn, addColBtn, delColBtn];
+
+    function syncTools() {
+      const on = canEdit(), sh = v.last?.shape;
+      const rowOps = on && sh && sh !== "value";
+      const colOps = on && (sh === "rows" || sh === "objects");
+      editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa");
+      editBtn.setAttribute("aria-pressed", String(on));
+      editBtn.classList.toggle("on", on);
+      addRowBtn.hidden = delRowBtn.hidden = !rowOps;
+      addColBtn.hidden = delColBtn.hidden = !colOps;
+      v.el.classList.toggle("pv-editable", on);
+    }
+
+    function runOp(op) {
+      const out = outDoc(), src = srcDoc();
+      if (!out || !src || !v.last) return false;
+      try {
+        const next = TableEditPure.apply(Docs.text(src), Docs.effectiveLang(src), v.last.shape, op);
+        if (next == null) { StatusBar.msg(T("Không áp được thay đổi này vào nguồn (tên cột trùng / rỗng, dòng không phải object, hoặc dòng trống ở CSV 1 cột)."), "warn"); return false; }
+        const inlineOnly = op.type === "cell" || op.type === "header";
+        const st = v.el.scrollTop, sl = v.el.scrollLeft;
+        const ok = TwoWaySync.pushFromOutput(out, next, { skipSelf: true });
+        if (ok && !inlineOnly) {
+          OutputLink.run(src, out.link.op, true).then(() => { requestAnimationFrame(() => { v.el.scrollTop = st; v.el.scrollLeft = sl; }); });
+        }
+        return ok;
+      } catch (e) {
+        StatusBar.msg(T("Không cập nhật được bảng: {msg}", { msg: e.message }), "bad");
+        return false;
+      }
+    }
+
+    function selectCell(td, rowIdx, colIdx) {
+      v.el.querySelector(".pv-cell-sel")?.classList.remove("pv-cell-sel");
+      td.classList.add("pv-cell-sel");
+      v.sel = { row: rowIdx, col: colIdx };
+    }
+
+    function startEdit(cellEl, rowIdx, colIdx, isHeader) {
+      if (!canEdit() || v.activeInput) return;
+      const src = srcDoc();
+      if (!src || !v.last) return;
+      let initial = cellEl.textContent;
+      try { initial = TableEditPure.readCell(Docs.text(src), Docs.effectiveLang(src), v.last.shape, isHeader ? -1 : rowIdx, colIdx); } catch { /* fallback to visible text */ }
+      const input = mk("input", "pv-cell-in");
+      input.type = "text";
+      input.value = initial;
+      const oldText = cellEl.textContent;
+      cellEl.textContent = "";
+      cellEl.classList.add("pv-cell-editing");
+      cellEl.append(input);
+      v.activeInput = input;
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = (commit, moveDir = 0) => {
+        if (done) return;
+        done = true;
+        v.activeInput = null;
+        cellEl.classList.remove("pv-cell-editing");
+        const val = input.value;
+        cellEl.textContent = commit ? val : oldText;
+        if (commit && val !== initial && !runOp(isHeader ? { type: "header", col: colIdx, value: val } : { type: "cell", row: rowIdx, col: colIdx, value: val })) cellEl.textContent = oldText;
+        if (moveDir && !isHeader) {
+          const nextCol = colIdx + moveDir, dataCols = v.last.cols.length - (hasIndex(v.last) ? 1 : 0);
+          let nr = rowIdx, nc = nextCol;
+          if (nc >= dataCols) { nc = 0; nr++; } else if (nc < 0) { nc = dataCols - 1; nr--; }
+          setTimeout(() => {
+            const target = v.el.querySelector(`td[data-r="${nr}"][data-c="${nc}"]`);
+            if (target) { selectCell(target, nr, nc); startEdit(target, nr, nc, false); }
+          }, 40);
+        }
+      };
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+        else if (e.key === "Tab") { e.preventDefault(); finish(true, e.shiftKey ? -1 : 1); }
+      });
+      input.addEventListener("blur", () => finish(true));
+    }
+
+    v.labels = () => {
+      const d = v.last;
+      if (d) p.type.textContent = T("Bảng · {rows} dòng × {cols} cột", { rows: d.total, cols: d.totalCols });
+      editBtn.title = T("Bật / tắt sửa trực tiếp ô bảng ở View 2 — bấm vào ô để sửa, nhấp đúp tiêu đề cột để đổi tên, Tab nhảy ô");
+      addRowBtn.textContent = T("+ Dòng"); addRowBtn.title = T("Thêm dòng mới vào bảng");
+      delRowBtn.textContent = T("− Dòng"); delRowBtn.title = T("Xoá dòng đang chọn");
+      addColBtn.textContent = T("+ Cột"); addColBtn.title = T("Thêm cột mới vào bảng");
+      delColBtn.textContent = T("− Cột"); delColBtn.title = T("Xoá cột đang chọn");
+      syncTools();
+    };
+
     v.show = d => {
-      if (d.empty) { v.el.replaceChildren(); return false; }
+      v.activeInput = null;
+      if (d.empty) { v.last = null; v.el.replaceChildren(); syncTools(); return false; }
+      const idxCol = hasIndex(d), canRenameHeader = d.shape === "rows" || d.shape === "objects";
       const table = mk("table"), head = mk("thead"), body = mk("tbody");
-      head.append(row(d.cols, "th"));
-      body.append(...d.rows.map(r => row(r, "td")));
+      const htr = mk("tr");
+      d.cols.forEach((c, ci) => {
+        const th = mk("th", "", c);
+        if (!idxCol || ci > 0) {
+          const dataCol = idxCol ? ci - 1 : ci;
+          th.dataset.c = dataCol;
+          if (canRenameHeader) th.ondblclick = () => startEdit(th, -1, dataCol, true);
+        }
+        htr.append(th);
+      });
+      head.append(htr);
+      d.rows.forEach((r, ri) => {
+        const tr = mk("tr");
+        r.forEach((c, ci) => {
+          const td = mk("td", "", c);
+          if (!idxCol || ci > 0) {
+            const dataCol = idxCol ? ci - 1 : ci;
+            td.dataset.r = ri; td.dataset.c = dataCol;
+            td.onclick = () => { selectCell(td, ri, dataCol); if (canEdit()) startEdit(td, ri, dataCol, false); };
+          } else {
+            td.onclick = () => { selectCell(td, ri, 0); };
+          }
+          tr.append(td);
+        });
+        body.append(tr);
+      });
       table.append(head, body);
       v.el.replaceChildren(table);
       v.last = d;
@@ -12264,8 +14013,9 @@ const TrBilingual = (() => {
   const textOf = n => typeof n === "string" ? n : n.t === "img" ? n.a?.alt || "" : (n.c || []).map(textOf).join("");
   const same = (a, b) => !b || textOf(a).trim() === textOf(b).trim();
 
-  function bi(nodes) {
+  function bi(nodes, idx) {
     const row = mk("div", "tr-bi"), body = mk("div", "tr-bi-body");
+    if (idx !== undefined) body.dataset.trIdx = String(idx);
     row.append(mk("span", "tr-bi-ic", "🌐"), body);
     body.append(...nodes);
     return row;
@@ -12291,7 +14041,7 @@ const TrBilingual = (() => {
     const out = [];
     a.forEach((s, i) => {
       out.push(mk("div", "tr-bi-src", s || NBSP));
-      if (s.trim() && s.trim() !== b[i].trim()) out.push(bi([document.createTextNode(b[i])]));
+      if (s.trim() && s.trim() !== b[i].trim()) out.push(bi([document.createTextNode(b[i])], i));
     });
     return out;
   }
@@ -12306,17 +14056,54 @@ const PvTranslate = {
   create(p) {
     const mk = (tag, cls, props) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, props);
     const btn = fn => mk("button", "", { type: "button", onclick: fn });
-    const v = { el: mk("div", "pv-tr"), last: null, srcId: "" };
+    const v = { el: mk("div", "pv-tr"), last: null, srcId: "", editing: true, timer: null };
     const fromSel = mk("select", "tr-lang"), toSel = mk("select", "tr-lang"), swap = btn(() => swapLangs()), go = btn(() => rerun()), liveBox = mk("input", "", { type: "checkbox" }), liveText = mk("span"), live = mk("label", "chk");
     live.append(liveBox, liveText);
     const biBox = mk("input", "", { type: "checkbox", checked: Prefs.get("tr.bi", true) !== false }), biText = mk("span"), biLabel = mk("label", "chk");
     biLabel.append(biBox, biText);
     biBox.onchange = () => { Prefs.set("tr.bi", biBox.checked); if (v.last) v.show(v.last); };
-    v.tools = [fromSel, swap, toSel, go, live, biLabel];
+    const editBtn = mk("button", "pv-edit-btn", { type: "button", onclick: () => { v.editing = !v.editing; syncEditable(); v.labels(); } });
+    v.tools = [editBtn, fromSel, swap, toSel, go, live, biLabel];
     const sayFrom = btn(() => say(true)), sayTo = btn(() => say(false)), hush = btn(() => Speech.stop()), rate = mk("select"), copy = btn(copyOut), noVoice = mk("span", "tr-muted"), acts = mk("div", "tr-acts");
     const open = u => window.open(u, "_blank", "noopener,noreferrer"), orig = btn(() => open(v.last.web.url)), google = btn(() => open(WebPage.googleUrl(v.last.web.url, langs().to)));
     acts.append(sayFrom, sayTo, hush, rate, copy, orig, google, noVoice);
     const out = mk("div", "tr-out", { tabIndex: 0 }), dict = PvDictCards.create(mk, btn);
+    function syncEditable() {
+      const has = !!v.last && !v.last.empty && !!v.last.text && !v.last.pending;
+      const biOn = out.classList.contains("tr-bil");
+      const on = v.editing && has;
+      out.contentEditable = on && !biOn ? "true" : "false";
+      out.classList.toggle("pv-editable", on);
+      if (biOn) out.querySelectorAll(".tr-bi-body").forEach(el => { el.contentEditable = on ? "true" : "false"; });
+      editBtn.setAttribute("aria-pressed", String(v.editing));
+      editBtn.classList.toggle("on", v.editing);
+    }
+    function commitTranslationEdit() {
+      clearTimeout(v.timer); v.timer = null;
+      if (!v.last || !v.editing) return;
+      let next = "";
+      if (out.classList.contains("tr-bil")) {
+        const indexed = [...out.querySelectorAll(".tr-bi-body[data-tr-idx]")];
+        if (indexed.length) {
+          const lines = String(v.last.text || "").split(/\r?\n/);
+          indexed.forEach(el => { const i = +el.dataset.trIdx; if (i >= 0 && i < lines.length) lines[i] = el.textContent.replace(/\r?\n/g, " "); });
+          next = lines.join("\n");
+        } else {
+          next = [...out.querySelectorAll(".tr-bi-body")].map(el => v.last.web ? MdDomToMd.convert(el).trim() : el.textContent).join("\n\n");
+        }
+      } else {
+        next = v.last.web ? MdDomToMd.convert(out) : out.innerText.replace(/\r\n?/g, "\n");
+      }
+      if (next === v.last.text) return;
+      v.last.text = next;
+      const doc = Docs.get(p.doc);
+      if (doc) Views.replaceText(doc, next);
+    }
+    out.addEventListener("input", () => {
+      if (!v.editing || !v.last) return;
+      clearTimeout(v.timer);
+      v.timer = setTimeout(commitTranslationEdit, 280);
+    });
     // In-page #links of a web page scroll to the heading; the page's own hash holds One Editor's share link.
     out.addEventListener("click", e => {
       const a = e.target.closest("a[href^='#']");
@@ -12378,6 +14165,8 @@ const PvTranslate = {
     v.labels = () => {
       if (!v.srcId) return;
       const d = v.last || {}, s = st(), l = langs();
+      editBtn.textContent = v.editing ? T("✎ Đang sửa") : T("✎ Sửa");
+      editBtn.title = T("Bật / tắt sửa trực tiếp bản dịch ở View 2 (bản đã sửa sẽ dùng khi Chép / Đọc to / Xuất)");
       opts(fromSel, T("Tự nhận diện") + (s.from === "auto" && d.from ? " · " + name(d.from) : ""), s.from);
       opts(toSel, T("Tự chọn (Việt ↔ Anh)") + (s.to === "auto" && d.to ? " · " + name(d.to) : ""), s.to);
       Object.assign(fromSel, { title: T("Ngôn ngữ nguồn") });
@@ -12427,9 +14216,11 @@ const PvTranslate = {
       out.lang = d.to || "";
       out.hidden = !!d.pending && !d.text;
       dict.show(d);
+      syncEditable();
       v.labels();
       return !d.empty && !!d.text;
     };
+    v.destroy = () => clearTimeout(v.timer);
     Speech.onVoices(() => { if (v.el.isConnected && v.last) v.labels(); });
     return v;
   },
@@ -13587,6 +15378,442 @@ const PreviewPane = (() => {
   return { init, addView, isPreview, isPane, viewOf, kindOf, buttons, mount, show, rerun, choice, printable, fit: act(p => p.view.fit()), exportSvg: act(exportSvg), exportPng: act(exportPng), copySvg: act(copySvg),
     exportSvgOf: exportSvg, exportPngOf: exportPng, copySvgOf: copySvg };
 })();
+// Two-way sync between View 2 (linked output / preview tabs) and View 1 (source tab), with loop suppression and a sync-back bar for reversible text outputs.
+const TwoWaySync = (() => {
+  const timers = new Map(), bars = new Map();
+  let pushingOutId = null;
+  const mk = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
+
+  const sourceOf = outDoc => outDoc?.kind === "output" && outDoc.link ? Docs.get(outDoc.link.src) : null;
+  const editableSource = src => !!src && !Docs.isList(src) && !src.readOnly && !src.stale && !src.hex && !src.big && !src.sealed;
+
+  // Deterministic synchronous guard: only skips the sourceEdited event triggered by this exact pushFromOutput call.
+  const shouldSkipSelf = outId => pushingOutId === outId;
+
+  // Writes nextText into the source tab of outDoc using a minimal CM6 change (preserves View 1 undo & scroll).
+  function pushFromOutput(outDoc, nextText, opts = {}) {
+    const src = sourceOf(outDoc);
+    if (!src) { StatusBar.msg(T("Tab nguồn đã đóng — không đồng bộ ngược được."), "warn"); return false; }
+    if (!editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không đồng bộ ngược được."), "warn"); return false; }
+    const oldText = Docs.text(src);
+    if (oldText === nextText) return true;
+    const ch = TwoWayEdit.minimalChange(oldText, nextText);
+    if (!ch) return true;
+    const prev = pushingOutId;
+    if (opts.skipSelf !== false) pushingOutId = outDoc.id;
+    try {
+      const g = Views.groups.find(x => x.active === src.id);
+      const ann = CM.state.Transaction.userEvent.of("input.sync");
+      if (g) {
+        g.view.dispatch({ changes: ch, annotations: ann });
+      } else if (src.state) {
+        const tr = src.state.update({ changes: ch, annotations: ann });
+        src.state = tr.state;
+        CloneSync.forward(src, tr.changes, true);
+        Docs.edited(src, true);
+      } else {
+        src.text = nextText;
+        Docs.edited(src, true);
+      }
+    } finally {
+      pushingOutId = prev;
+    }
+    return true;
+  }
+
+  // Reversible text output tabs (non-pane ops like Format, JSON pretty/minify, JSON ⇄ YAML ⇄ XML ⇄ CSV ⇄ TOML, HTML → MD).
+  function specOf(doc) {
+    if (!doc || doc.kind !== "output" || !doc.link || PreviewPane.isPane(doc)) return null;
+    const src = sourceOf(doc);
+    if (!src) return null;
+    return TwoWayEdit.reverseSpec(doc.link.op, Docs.effectiveLang(src), Docs.effectiveLang(doc));
+  }
+  const canReverse = doc => !!specOf(doc);
+  const syncOn = doc => !!doc?.link && canReverse(doc) && (doc.link.syncBack ?? !TwoWayEdit.lossyReverse(doc.link.op));
+
+  async function convertBack(outDoc, text) {
+    const spec = specOf(outDoc);
+    if (!spec) return null;
+    if (spec.mode === "direct") return text;
+    if (spec.mode === "json-direct" || spec.mode === "json-pretty") {
+      OutputOps.parseJson(text);
+      const s = Docs.text(sourceOf(outDoc)), out = JsonSpan.reindent(text, /\n[ \t]*\S/.test(s.trim()) ? JsonSpan.indentUnit(s) : null);
+      return /\n$/.test(s) ? out : out.slice(0, -1);
+    }
+    if (spec.mode === "convert") {
+      const src = sourceOf(outDoc);
+      return Convert.run(text, spec.from, spec.to, { fileName: src?.name || "" }).out.replace(/\n?$/, "\n");
+    }
+    if (spec.mode === "toml-to-json" || spec.mode === "json-to-toml") {
+      await PowerTools.load();
+      const lib = await TomlLib.load();
+      return spec.mode === "toml-to-json" ? JsonlTomlEnv.tomlToJson(text, lib) : JsonlTomlEnv.jsonToToml(text, lib);
+    }
+    if (spec.mode === "md-to-html") return MdRender.toHtml(MdRender.parse(text)) + "\n";
+    return null;
+  }
+
+  function setBarStatus(docId, msg, cls = "") {
+    for (const g of Views.groups) {
+      if (g.active !== docId) continue;
+      const rec = bars.get(g.i);
+      if (!rec) continue;
+      rec.status.textContent = msg;
+      rec.status.className = "tw-status" + (cls ? " " + cls : "");
+    }
+  }
+
+  async function applyTextBack(outDoc, manual = false) {
+    if (!outDoc || !Docs.get(outDoc.id)) return false;
+    try {
+      const next = await convertBack(outDoc, Docs.text(outDoc));
+      if (next == null) return false;
+      const ok = pushFromOutput(outDoc, next, { skipSelf: true });
+      if (ok) {
+        if (outDoc.edited) Docs.update(outDoc, { edited: false });
+        setBarStatus(outDoc.id, T("✔ Đã đồng bộ về View nguồn"), "good");
+        if (manual) StatusBar.msg(T("✔ Đã áp chỉnh sửa ở View 2 về tab nguồn."), "good");
+      }
+      return ok;
+    } catch (e) {
+      // Not convertible yet (half-typed value): keep this text out of the next live re-run until it converts.
+      if (!outDoc.edited && Docs.get(outDoc.id)) Docs.update(outDoc, { edited: true });
+      setBarStatus(outDoc.id, "⚠ " + e.message, "bad");
+      if (manual) StatusBar.msg(T("Chưa áp về nguồn được: {msg}", { msg: e.message }), "bad");
+      return false;
+    }
+  }
+
+  function outputTextEdited(outDoc) {
+    if (!syncOn(outDoc)) return;
+    clearTimeout(timers.get(outDoc.id));
+    timers.set(outDoc.id, setTimeout(() => { timers.delete(outDoc.id); applyTextBack(outDoc, false); }, 350));
+  }
+
+  function buildBar(g) {
+    const bar = mk("div", "tw-bar"), chk = mk("input"), lbl = mk("label", "chk"), lblTxt = mk("span"), applyBtn = mk("button"), status = mk("span", "tw-status");
+    bar.dataset.i18nSkip = "";
+    chk.type = "checkbox";
+    applyBtn.type = "button";
+    lbl.append(chk, lblTxt);
+    bar.append(lbl, applyBtn, status);
+    chk.onchange = () => {
+      const doc = Docs.get(g.active);
+      if (!doc?.link) return;
+      doc.link.syncBack = chk.checked;
+      if (chk.checked) {
+        // Hand edits made while off go back to the source; otherwise View 1 may be newer, so refresh View 2 from it.
+        if (doc.edited) applyTextBack(doc, false);
+        else if (sourceOf(doc)) OutputLink.run(sourceOf(doc), doc.link.op, true);
+      } else {
+        setBarStatus(doc.id, T("Chỉ sửa riêng View 2 (không tự ghi về nguồn)"));
+      }
+    };
+    applyBtn.onclick = () => { const doc = Docs.get(g.active); if (doc) applyTextBack(doc, true); };
+    const labels = () => {
+      lblTxt.textContent = T("⇄ Tự đồng bộ về View nguồn");
+      lbl.title = T("Sửa ở View 2 sẽ tự động cập nhật ngược về tab nguồn ở View 1");
+      applyBtn.textContent = T("← Áp về nguồn");
+      applyBtn.title = T("Chuyển đổi và ghi nội dung View 2 ngược về tab nguồn ngay lập tức");
+    };
+    labels();
+    // Mount right after TextFormatBar (or at top of .host)
+    const tfb = g.host.querySelector(".tfb");
+    if (tfb) tfb.after(bar); else g.host.prepend(bar);
+    const rec = { bar, chk, status, labels };
+    bars.set(g.i, rec);
+    return rec;
+  }
+
+  function mount(g) {
+    const rec = bars.get(g.i) || (g.host ? buildBar(g) : null);
+    if (!rec) return;
+    const doc = Docs.get(g.active), show = canReverse(doc);
+    rec.bar.hidden = !show;
+    if (!show) return;
+    rec.chk.checked = syncOn(doc);
+    rec.status.textContent = "";
+    rec.status.className = "tw-status";
+  }
+
+  function init() {
+    I18n.onChange(() => bars.forEach(r => r.labels()));
+    Docs.on((type, doc) => {
+      if (type === "remove") { clearTimeout(timers.get(doc.id)); timers.delete(doc.id); }
+    });
+  }
+
+  return { init, mount, pushFromOutput, shouldSkipSelf, sourceOf, editableSource, canReverse, syncOn, outputTextEdited, applyTextBack };
+})();
+// Two-way selection highlight sync between linked views (View 1 ⇄ View 2): uses CM6 decorations for editors and CSS Custom Highlight API for preview DOM so neither side loses focus or its native selection.
+const SelectionSync = (() => {
+  // BIG: whole-doc scans per selection change cost ~10 ms/MB, so very large linked tabs are not synced.
+  const MAX_LEN = 5000, HL_NAME = "oe-sync-sel", BIG = 1e6, DELAY = 60;
+  let setEff = null, field = null, ext = null;
+  let domHits = [], svgHits = [], htmlFrames = [];
+  let selTimer = null, edTimer = null;
+
+  function extension() {
+    if (ext) return ext;
+    const { StateField, StateEffect } = CM.state, { Decoration, EditorView } = CM.view;
+    setEff = StateEffect.define();
+    const mark = Decoration.mark({ class: "cm-sync-sel" });
+    field = StateField.define({
+      create: () => Decoration.none,
+      update(set, tr) {
+        set = set.map(tr.changes);
+        for (const e of tr.effects) {
+          if (!e.is(setEff)) continue;
+          const r = e.value;
+          set = r && r[1] > r[0] ? Decoration.set([mark.range(r[0], r[1])]) : Decoration.none;
+        }
+        return set;
+      },
+      provide: f => EditorView.decorations.from(f),
+    });
+    return ext = CM.state.Prec.low(field);
+  }
+
+  function areLinked(a, b, ga, gb) {
+    if (!a || !b || a.id === b.id) return false;
+    const ra = Docs.root(a), rb = Docs.root(b);
+    if (ra.id === rb.id) return true;
+    if (a.kind === "output" && a.link?.src === rb.id) return true;
+    if (b.kind === "output" && b.link?.src === ra.id) return true;
+    if (a.kind === "output" && b.kind === "output" && a.link?.src && a.link.src === b.link?.src) return true;
+    if (typeof Compare !== "undefined" && Compare.active && Array.isArray(Compare.pair)) {
+      const [p0, p1] = Compare.pair;
+      if ((ga === p0 && gb === p1) || (ga === p1 && gb === p0)) return true;
+    }
+    return false;
+  }
+
+  function clearDom() {
+    if (typeof CSS !== "undefined" && CSS.highlights) CSS.highlights.delete(HL_NAME);
+    for (const el of domHits) el.classList.remove("pv-sync-hit");
+    domHits = [];
+    for (const rec of svgHits) {
+      rec.el.style.paintOrder = rec.paintOrder;
+      rec.el.style.stroke = rec.stroke;
+      rec.el.style.strokeWidth = rec.strokeWidth;
+      rec.el.style.strokeLinejoin = rec.strokeLinejoin;
+    }
+    svgHits = [];
+    for (const h of htmlFrames) { try { h.win.postMessage({ oeHighlight: h.token, text: "" }, "*"); } catch { /* ignore */ } }
+    htmlFrames = [];
+  }
+
+  function clearEditor(g) {
+    if (!setEff || !g?.view) return;
+    if (g.view.state.field(field, false)?.size) g.view.dispatch({ effects: setEff.of(null) });
+  }
+
+  function clearAll(exceptGroupIdx = -1) {
+    clearDom();
+    for (const g of Views.groups.slice(0, Views.count)) if (g.i !== exceptGroupIdx) clearEditor(g);
+  }
+
+  function highlightEditor(g, doc, text, hint) {
+    if (!setEff || !g?.view || !doc) return;
+    if (g.view.state.doc.length > BIG) { clearEditor(g); return; }
+    const targetText = g.view.state.doc.toString();
+    const isMd = Docs.effectiveLang(doc) === "Markdown" || doc.kind === "note";
+    const m = SelectionSyncPure.findBestMatch(targetText, text, { ...hint, flexibleMd: isMd });
+    if (!m) { clearEditor(g); return; }
+    const len = g.view.state.doc.length, from = Math.max(0, Math.min(m.from, len)), to = Math.max(from, Math.min(m.to, len));
+    if (to <= from) { clearEditor(g); return; }
+    g.view.dispatch({ effects: [setEff.of([from, to]), CM.view.EditorView.scrollIntoView(from, { y: "nearest" })] });
+  }
+
+  function collectTextNodes(root) {
+    const segs = [];
+    let flat = "";
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const p = n.parentElement;
+        if (!p || p.closest("script, style, button, .pv-node-pop, .tr-bi-ic")) return NodeFilter.FILTER_REJECT;
+        return n.nodeValue ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const start = flat.length;
+      flat += n.nodeValue;
+      segs.push({ node: n, start, end: flat.length });
+    }
+    return { flat, segs };
+  }
+
+  function rangeFromSegs(segs, from, to) {
+    let startNode = null, startOff = 0, endNode = null, endOff = 0;
+    for (const s of segs) {
+      if (!startNode && from < s.end) { startNode = s.node; startOff = Math.max(0, from - s.start); }
+      if (to <= s.end) { endNode = s.node; endOff = Math.max(0, to - s.start); break; }
+    }
+    if (!startNode || !endNode) return null;
+    const r = document.createRange();
+    r.setStart(startNode, startOff);
+    r.setEnd(endNode, endOff);
+    return r;
+  }
+
+  function findDomRange(root, text, hint) {
+    if (hint.preferLine > 0) {
+      const blocks = [...root.querySelectorAll("[data-line]")]
+        .map(el => ({ el, dist: Math.abs(+el.dataset.line - hint.preferLine) }))
+        .filter(x => x.dist <= 4)
+        .sort((a, b) => a.dist - b.dist);
+      for (const b of blocks) {
+        const { flat, segs } = collectTextNodes(b.el);
+        const m = SelectionSyncPure.findBestMatch(flat, text, { prefix: hint.prefix, suffix: hint.suffix });
+        if (m) return rangeFromSegs(segs, m.from, m.to);
+      }
+    }
+    const { flat, segs } = collectTextNodes(root);
+    const m = SelectionSyncPure.findBestMatch(flat, text, { prefix: hint.prefix, suffix: hint.suffix, ratio: hint.ratio });
+    return m ? rangeFromSegs(segs, m.from, m.to) : null;
+  }
+
+  function scrollRangeIntoBox(box, range) {
+    const rr = range.getBoundingClientRect(), br = box.getBoundingClientRect();
+    if (!rr.width && !rr.height) return;
+    if (rr.top < br.top + 8 || rr.bottom > br.bottom - 8) {
+      box.scrollTop += (rr.top - br.top) - br.height * 0.35;
+    }
+  }
+
+  function highlightSvg(svg, text, hint) {
+    const cands = SelectionSyncPure.buildCandidates(text);
+    const texts = [...svg.querySelectorAll("text")];
+    let best = null, bestScore = -Infinity;
+    for (const el of texts) {
+      const val = (el.textContent || "").trim();
+      if (!val) continue;
+      const hit = cands.some(c => val === c || val.includes(c) || c.includes(val));
+      if (!hit) continue;
+      let score = cands.includes(val) ? 50 : 10;
+      const ln = +el.closest("[data-mm-line]")?.getAttribute("data-mm-line") || 0;
+      if (ln && hint.preferLine) score += 100 / (1 + Math.abs(ln - hint.preferLine));
+      if (score > bestScore) { bestScore = score; best = el; }
+    }
+    if (!best) return;
+    svgHits.push({ el: best, paintOrder: best.style.paintOrder, stroke: best.style.stroke, strokeWidth: best.style.strokeWidth, strokeLinejoin: best.style.strokeLinejoin });
+    best.style.paintOrder = "stroke";
+    best.style.stroke = "rgba(14, 116, 144, .42)";
+    best.style.strokeWidth = "6px";
+    best.style.strokeLinejoin = "round";
+  }
+
+  function highlightPane(doc, text, hint) {
+    const view = PreviewPane.viewOf(doc.id);
+    if (!view || !view.el) return;
+    if (view.svg) { highlightSvg(view.svg, text, hint); return; }
+    if (view.frame && view.token && view.editing && view.frame.contentWindow) {
+      try {
+        const plain = text.includes("<") ? text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : text;
+        view.frame.contentWindow.postMessage({ oeHighlight: view.token, text: plain || text }, "*");
+        htmlFrames.push({ win: view.frame.contentWindow, token: view.token });
+      } catch { /* ignore */ }
+      return;
+    }
+    const range = findDomRange(view.el, text, hint);
+    if (!range) return;
+    if (typeof CSS !== "undefined" && CSS.highlights && typeof Highlight === "function") {
+      const cur = CSS.highlights.get(HL_NAME);
+      if (cur) cur.add(range); else CSS.highlights.set(HL_NAME, new Highlight(range));
+    } else {
+      const host = (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement)?.closest("td, th, p, li, h1, h2, h3, h4, h5, h6, pre, blockquote, .tn, .tr-bi-body");
+      if (host) { host.classList.add("pv-sync-hit"); domHits.push(host); }
+    }
+    scrollRangeIntoBox(view.el.querySelector(".tr-out") || view.el, range);
+  }
+
+  function syncPeers(srcGroupIdx, srcDoc, text, hint) {
+    clearAll(srcGroupIdx);
+    if (!text || !text.trim() || text.length > MAX_LEN) return;
+    for (const g of Views.groups.slice(0, Views.count)) {
+      if (g.i === srcGroupIdx || !g.active) continue;
+      const peer = Docs.get(g.active);
+      if (!areLinked(srcDoc, peer, srcGroupIdx, g.i)) continue;
+      if (PreviewPane.isPane(peer)) highlightPane(peer, text, hint);
+      else highlightEditor(g, peer, text, hint);
+    }
+  }
+
+  // Called when an EditorView's selection changes; runs after a short pause (drag-selecting fires on every mouse move) and outside CM's update cycle.
+  function fromEditor(g, doc) {
+    if (Views.count < 2 || !doc || PreviewPane.isPane(doc)) return;
+    clearTimeout(edTimer);
+    edTimer = setTimeout(() => { if (g.active === doc.id && Docs.get(doc.id)) syncFromEditor(g, doc, g.view.state); }, DELAY);
+  }
+
+  function syncFromEditor(g, doc, state) {
+    const sel = state.selection.main;
+    clearEditor(g);
+    if (sel.empty || sel.to - sel.from > MAX_LEN || state.doc.length > BIG) { clearAll(g.i); return; }
+    const text = state.sliceDoc(sel.from, sel.to);
+    if (!text.trim()) { clearAll(g.i); return; }
+    const total = Math.max(1, state.doc.length);
+    const hint = {
+      prefix: state.sliceDoc(Math.max(0, sel.from - 32), sel.from),
+      suffix: state.sliceDoc(sel.to, Math.min(total, sel.to + 32)),
+      ratio: sel.from / total,
+      preferLine: state.doc.lineAt(sel.from).number,
+      preferStart: sel.from,
+      preferEnd: sel.to,
+    };
+    syncPeers(g.i, doc, text, hint);
+  }
+
+  // Called from an isolated iframe (e.g. HTML preview edit mode) when the user selects text inside it.
+  function fromExternal(outDoc, payload) {
+    if (!outDoc || Views.count < 2) return;
+    const gi = Views.where(outDoc.id);
+    if (gi < 0) return;
+    const text = String(payload?.text || "");
+    if (!text.trim() || text.length > MAX_LEN) { clearAll(gi); return; }
+    syncPeers(gi, outDoc, text, { prefix: payload.prefix || "", suffix: payload.suffix || "", ratio: payload.ratio });
+  }
+
+  function handleDomSelection() {
+    if (Views.count < 2) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.anchorNode) return;
+    const anchorEl = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+    const pvhost = anchorEl?.closest?.(".pvhost");
+    if (!pvhost) return;
+    const groupEl = pvhost.closest(".group"), g = Views.groups.find(x => x.el === groupEl);
+    if (!g || !g.active) return;
+    const doc = Docs.get(g.active);
+    if (!doc || !PreviewPane.isPane(doc)) return;
+    if (sel.isCollapsed) { clearAll(g.i); return; }
+    const text = sel.toString();
+    if (!text.trim() || text.length > MAX_LEN) { clearAll(g.i); return; }
+    const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+    const startEl = range ? (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement) : anchorEl;
+    const lineEl = startEl?.closest?.("[data-line]");
+    const cellEl = startEl?.closest?.("td[data-r]");
+    const preferLine = lineEl ? +lineEl.dataset.line : cellEl ? (+cellEl.dataset.r + 2) : 0;
+    const blockEl = lineEl || cellEl || startEl?.closest?.("p, li, h1, h2, h3, h4, h5, h6, td, th, .tn, .tr-bi-body") || startEl;
+    const blockTxt = blockEl?.textContent || "";
+    const pos = blockTxt.indexOf(text);
+    const hint = {
+      preferLine,
+      prefix: pos > 0 ? blockTxt.slice(Math.max(0, pos - 32), pos) : "",
+      suffix: pos >= 0 ? blockTxt.slice(pos + text.length, pos + text.length + 32) : "",
+    };
+    syncPeers(g.i, doc, text, hint);
+  }
+
+  function init() {
+    document.addEventListener("selectionchange", () => {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(handleDomSelection, 40);
+    });
+    Docs.on(type => { if (type === "remove") clearAll(); });
+  }
+
+  return { init, extension, fromEditor, fromExternal, clearAll };
+})();
 // OutputLink: running an operation on a tab writes a linked output tab ("name ⇢ op") in the OTHER view; re-running updates that same tab, live ops follow edits, user and hand-edited tabs are never silently overwritten.
 const OutputLink = (() => {
   const LIVE_MAX = 2000000;
@@ -13658,12 +15885,19 @@ const OutputLink = (() => {
     PhoneLayout.show(Views.where(out.id) + 1);
   }
 
-  // Live outputs of an edited source re-run after a short pause.
+  // Live outputs of an edited source re-run after a short pause (excluding the output tab that just pushed this edit).
   function sourceEdited(src) {
-    const outs = Docs.list().filter(d => d.kind === "output" && d.link && d.link.src === src.id && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
+    const all = Docs.list().filter(d => d.kind === "output" && d.link && d.link.src === src.id && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
+    const outs = [];
+    for (const o of all) {
+      if (TwoWaySync.shouldSkipSelf(o.id)) { clearTimeout(timers.get(o.id)); timers.delete(o.id); }
+      else outs.push(o);
+    }
     if (!outs.length || (src.state ? src.state.doc.length : src.text.length) > LIVE_MAX) return;
-    clearTimeout(timers.get(src.id));
-    timers.set(src.id, setTimeout(() => { timers.delete(src.id); if (Docs.get(src.id)) outs.forEach(o => Docs.get(o.id) && run(src, o.link.op, true)); }, 400));
+    for (const o of outs) {
+      clearTimeout(timers.get(o.id));
+      timers.set(o.id, setTimeout(() => { timers.delete(o.id); if (Docs.get(src.id) && Docs.get(o.id)) run(src, o.link.op, true); }, 400));
+    }
   }
 
   return { run, sourceEdited };
@@ -25406,6 +27640,8 @@ function wireOneEditor() {
   registerOneEditorCommands();
   registerWritingBackupCommands();
   TextFormatBar.init();
+  TwoWaySync.init();
+  SelectionSync.init();
   document.addEventListener("keydown", Commands.onKey, true);
   $("work").style.setProperty("--ed-font", (Prefs.get("font", 13) | 0 || 13) + "px");
   // Phone carousel: the view swiped into sight becomes the focused one (new tabs, status bar, ▶ Run follow it).

@@ -105,3 +105,4 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Self-review phase 15f](one-editor-15f-self-review-regex-backtracking-and-share-masking.md) — `workspace` · regex quay lui hàm mũ, che `.env` / HAR khi chia sẻ, đổi kiểu trả về hàm export
 - [Dọn lỗi phase 16](one-editor-16-cleanup-i18n-untracked-clang-style-eml-charset.md) — `workspace` · quét i18n gồm file untracked, clang-format style sai, charset .eml, AltGr = Ctrl+Alt
 - [Tab ảnh + Quét text (OCR)](one-editor-image-tab-ocr-tesseract-worker-traps.md) — `workspace` · hàm stringify vào Worker mất closure, Tesseract WebIDL không có delete, OCR theo dải nền, Ctrl+Z `.fi`, toBlob trễ 1 s sau thao tác chuột
+- [Sửa 2 chiều: round-trip cả file](one-editor-two-way-edit-lossy-round-trip-traps.md) — `workspace` · Turndown cả DOM phá frontmatter/comment/list, JSON.parse+stringify làm tròn số lớn; chỉ thay vùng đã sửa

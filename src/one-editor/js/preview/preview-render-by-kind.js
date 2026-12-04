@@ -47,7 +47,7 @@ const PreviewRender = (() => {
       }
     }
     if (todo.length) fill(todo, ctx);
-    return { text: "", view: { kind: "markdown", nodes }, error };
+    return { text: "", view: { kind: "markdown", nodes, src: text }, error };
   }
 
   function svg(text) {

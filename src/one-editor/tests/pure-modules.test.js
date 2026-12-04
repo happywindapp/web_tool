@@ -12,7 +12,7 @@ const src = f => fs.readFileSync(path.join(root, f), "utf8");
 vm.runInContext([
   "../data-workbench/js/core/text-utils.js", "../data-workbench/js/parsers/format-detect.js", "js/editor/language-detect.js",
   "js/core/layout-presets.js", "js/core/fuzzy-match.js", "js/core/command-registry.js",
-  "js/core/output-operations.js", "js/core/share-link-state.js", "js/core/demo-samples.js", "js/notepadpp/encoding-detect-convert.js", "js/providers/local-file-system-access-provider.js",
+  "js/core/json-span-edit-pure.js", "js/core/output-operations.js", "js/core/share-link-state.js", "js/core/demo-samples.js", "js/notepadpp/encoding-detect-convert.js", "js/providers/local-file-system-access-provider.js",
   "js/editor/search-in-selection.js", "js/core/hex-dump.js",
 ].map(src).join("\n;\n") + "\n;Object.assign(globalThis, { LangDetect, OutputOps, ShareState, DEMOS, LocalFs, Layouts, Fuzzy, Commands, SearchInSelection, HexDump });", ctx);
 const { LangDetect: L, OutputOps, ShareState, DEMOS, LocalFs, Layouts, Fuzzy, Commands, SearchInSelection, HexDump } = ctx;

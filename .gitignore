@@ -17,6 +17,7 @@ plans/
 *.log
 tmp_extract/
 tmp/
+/Documents/
 
 # Dependencies / build
 node_modules/

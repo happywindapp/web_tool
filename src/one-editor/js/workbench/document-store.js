@@ -67,11 +67,12 @@ const Docs = (() => {
     doc.updated = Date.now();
     doc.pending = true;
     if (doc.kind === "temp") doc.edited = true;
-    const handEdited = doc.kind === "output" && byUser && !doc.edited;
+    const handEdited = doc.kind === "output" && byUser && !doc.edited && !(typeof TwoWaySync !== "undefined" && TwoWaySync.syncOn(doc));
     if (handEdited) doc.edited = true;
     const flip = doc.kind === "file" && !doc.dirty;
     if (flip) doc.dirty = true;
     emit(handEdited ? "handEdited" : flip ? "dirty" : "edit", doc);
+    if (doc.kind === "output" && byUser && typeof TwoWaySync !== "undefined" && TwoWaySync.syncOn(doc)) TwoWaySync.outputTextEdited(doc);
     if (!doc.lang && doc.detected.by !== "ext") redetect(doc);
   }
 
