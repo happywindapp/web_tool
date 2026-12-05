@@ -44,7 +44,10 @@ const PvTranslate = {
       if (next === v.last.text) return;
       v.last.text = next;
       const doc = Docs.get(p.doc);
-      if (doc) Views.replaceText(doc, next);
+      if (!doc) return;
+      Views.replaceText(doc, next);
+      // A hand-edited translation is the user's text: live re-translation skips it, ▶ Dịch asks before overwriting.
+      if (!doc.edited) { Docs.update(doc, { edited: true }); StatusBar.msg(T("Bản dịch đã sửa tay — dịch lại tự động khi sửa nguồn sẽ tạm dừng; bấm ▶ Dịch để dịch lại.")); }
     }
     out.addEventListener("input", () => {
       if (!v.editing || !v.last) return;

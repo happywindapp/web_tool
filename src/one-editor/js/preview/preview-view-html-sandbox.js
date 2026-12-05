@@ -72,9 +72,10 @@ const PvHtml = (() => {
           if (!src) return;
           // View 1 changed under the iframe: reload from the source instead of splicing stale offsets.
           if (Docs.text(src) !== v.st.src) { v.html = Docs.text(src); load(false); StatusBar.msg(T("Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy."), "warn"); return; }
-          const r = HtmlEditSession.apply(v.st, ev.body);
+          const r = HtmlEditSession.apply(v.st, ev.body), wasBlock = v.st.block;
           if (!TwoWaySync.pushFromOutput(out, r.text, { skipSelf: true })) return;
           r.save();
+          if (wasBlock && !v.st.block) StatusBar.msg(T("Đã định dạng giữa đoạn chữ không nằm trong thẻ — từ giờ sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt."), "warn");
           v.html = r.text;
           if (r.ks) win.postMessage({ oeRestamp: v.token, ks: r.ks }, "*");
         });

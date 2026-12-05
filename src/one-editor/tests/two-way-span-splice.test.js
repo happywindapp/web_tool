@@ -59,12 +59,14 @@ test("BlockSplice.patch: insert after a block, delete a block, insert into an em
   assert.equal(BlockSplice.patch("", [], [{ k: -1, get: () => "Hi" }], "\n\n").text, "Hi\n");
 });
 
-test("BlockSplice.htmlSpans: top-level elements incl. void, raw text and comments; loose on stray text / unclosed tags", () => {
+test("BlockSplice.htmlSpans: top-level elements incl. void, raw text and comments; top-level text runs are items; loose on unclosed tags", () => {
   const body = '\n<p>a <b>b</b></p>\n<!-- c -->\n<img src="x">\n<script>if (a < b) {}</' + 'script>\n<div><p>x</p></div>\n';
   const r = BlockSplice.htmlSpans(body);
   assert.equal(r.loose, false);
   assert.deepEqual([...r.items].map(x => body.slice(x.from, x.to)).join("|"), ['<p>a <b>b</b></p>', '<img src="x">', '<script>if (a < b) {}</' + 'script>', '<div><p>x</p></div>'].join("|"));
-  assert.equal(BlockSplice.htmlSpans("<p>a</p> text").loose, true);
+  const tb = ["", "Hello <b>w</b> &copy; x", "<p>a</p> tail "].join(String.fromCharCode(10)), t = BlockSplice.htmlSpans(tb);
+  assert.equal(t.loose, false);
+  assert.equal(JSON.stringify([...t.items].map(x => [x.text || false, tb.slice(x.from, x.to)])), JSON.stringify([[true, "Hello"], [false, "<b>w</b>"], [true, "&copy; x"], [false, "<p>a</p>"], [true, "tail"]]));
   assert.equal(BlockSplice.htmlSpans("<p>a<p>b").loose, true);
 });
 
@@ -162,4 +164,24 @@ test("Tree XML: a text node edit lands at its own offset, not the first equal te
   assert.equal(TwoWayEdit.editTreeSource(X, "xml", { at, oldText: "same" }, "BBB"), X.replace("<b>same", "<b>BBB"));
   assert.equal(TwoWayEdit.editTreeSource(X, "xml", { at: X.indexOf("<b>"), oldText: "same", inTag: true }, "C"), X.replace("<b>same", "<b>C"));
   assert.equal(TwoWayEdit.editTreeSource(X, "xml", { at: 0, oldText: "same" }, "Q"), null);
+});
+
+test("JsonSpan.valueText: a string cell keeps typed quotes; number / object cells refuse a typo; \"…\" forces a string", () => {
+  assert.equal(JsonSpan.valueText('"r"', "str"), JSON.stringify('"r"'));
+  assert.equal(JsonSpan.valueText("12345678901234567890", "num"), "12345678901234567890");
+  assert.equal(JsonSpan.valueText('"1,5"', "num"), '"1,5"');
+  assert.throws(() => JsonSpan.valueText("1,5", "num"), /không phải số/);
+  assert.throws(() => JsonSpan.valueText('{"a":1,}', "json"));
+  assert.throws(() => JsonSpan.valueText("abc", "json"), /object \/ mảng/);
+  assert.equal(JsonSpan.valueText("abc", "lit"), '"abc"');
+  const src = '{"n": 1, "o": {"a": 1}}';
+  assert.throws(() => TwoWayEdit.editTreeSource(src, "json", { path: ["n"], type: "num" }, "x1"));
+  assert.equal(TwoWayEdit.editTreeSource(src, "json", { path: ["n"], type: "num" }, "2"), '{"n": 2, "o": {"a": 1}}');
+});
+
+test("BlockSplice.patch with text runs: editing one top-level element keeps the text around it byte-for-byte", () => {
+  const body = "\nHello &copy; <b>w</b>\n<p>a</p>\n";
+  const { items } = BlockSplice.htmlSpans(body), spans = items.map(x => [x.from, x.to]);
+  const entries = items.map((x, k) => ({ k, same: k !== 2, get: () => (k === 2 ? "<p>a2</p>" : body.slice(x.from, x.to)) }));
+  assert.equal(BlockSplice.patch(body, spans, entries, "\n").text, body.replace("<p>a</p>", "<p>a2</p>"));
 });

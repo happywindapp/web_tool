@@ -74,4 +74,11 @@ I18n.add({
   "Không áp được thay đổi này vào nguồn (tên cột trùng / rỗng, dòng không phải object, hoặc dòng trống ở CSV 1 cột).": "Could not apply this change to the source (duplicate / empty column name, a row that is not an object, or a blank row in a one-column CSV).",
   "Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy.": "The source in View 1 just changed — the preview was redrawn; retype your last change if it is missing.",
   "Không tách được <body> theo từng thẻ (thẻ chưa đóng?) — sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt.": "Could not split <body> into its tags (unclosed tag?) — edits in View 2 will rewrite the whole <body> as the browser serializes it.",
+  "Đã định dạng giữa đoạn chữ không nằm trong thẻ — từ giờ sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt.": "Formatting landed inside text that is not wrapped in a tag — from now on, edits in View 2 rewrite the whole <body> as the browser serializes it.",
+  "“{v}” không phải số — muốn lưu dạng chuỗi thì gõ trong dấu nháy kép \"…\".": "“{v}” is not a number — type it inside double quotes \"…\" to store it as a string.",
+  "Nguồn ở View 1 vừa đổi trong lúc sửa — thay đổi chưa được áp, hãy sửa lại.": "The source in View 1 changed while you were editing — your change was not applied; please redo it.",
+  "Xoá nhánh này sẽ xoá {n} dòng ở nguồn (cả nhánh con và nội dung bên dưới). Tiếp tục?": "Deleting this branch removes {n} lines from the source (child branches and the text under it). Continue?",
+  "Lỗi khi đồng bộ về nguồn: {msg}":"Error while syncing back to the source: {msg}",
+  "Bản dịch đã sửa tay — dịch lại tự động khi sửa nguồn sẽ tạm dừng; bấm ▶ Dịch để dịch lại.": "The translation was edited by hand — automatic re-translation on source edits is paused; press ▶ Translate to translate again.",
+  "Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi.": "This cell is an object / array — type valid JSON, or type inside double quotes \"…\" to store it as a string.",
 });

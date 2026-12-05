@@ -101,6 +101,7 @@
   @media (min-width: 901px) { main.app > .work { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); } }
   .pane > .scroll { overflow:auto; min-height:0; padding:10px 12px 16px; }
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:16em; }
+  .toolbar select.subject-pick { max-width:16em; text-overflow:ellipsis; }
 
   .calc-list { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .calc-list button { font-size:calc(13px * var(--ui-k, 1)); padding:4px 10px; border-radius:999px; }
@@ -152,6 +153,7 @@
   .row-acts { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px; }
 
   @media (max-width: 640px) {
+    .toolbar select.subject-pick { max-width:11em; }
     main.app { flex:1 1 0; }
     .toolbar input[type=search] { width:11em; font-size:16px; }
     .form { grid-template-columns:minmax(0, 1fr); gap:2px; }
@@ -278,6 +280,7 @@
 </header>
 <div class="toolbar">
   <button class="main" id="solve" data-pane-go="1" title="Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)">▶ Giải</button>
+  <select id="subject" class="subject-pick" title="Lọc dạng bài theo môn thi chứng chỉ hành nghề"></select>
   <select id="demo" class="demo-picker" title="Nạp một bài mẫu"></select>
   <input type="search" id="find" placeholder="Tìm dạng bài: YTM, ATO, ký quỹ…" title="Tìm trong mọi nhóm dạng bài" autocomplete="off">
   <span class="sep"></span>
@@ -383,6 +386,8 @@ I18n.add({
   "Ký quỹ: nộp thêm khi bị call": "Margin: top-up when called",
   "YTM trái phiếu trả lãi nửa năm": "Semi-annual bond YTM",
   "Rủi ro danh mục 2 cổ phiếu": "Two-stock portfolio risk",
+  "Phòng vệ lãi suất bằng 2 trái phiếu": "Immunization with two bonds",
+  "Giá trị chịu rủi ro VaR": "Value at Risk (VaR)",
   "Chỉ báo RSI": "RSI indicator",
   "Lỗi: r ≤ g trong Gordon": "Error: r ≤ g in Gordon",
   "Lỗi: ô nhập không phải số": "Error: input is not a number",
@@ -500,6 +505,14 @@ I18n.add({
   "Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)": "Solve again and view the solution (results also update as you edit numbers)",
   "Nạp một bài mẫu": "Load a sample exercise",
   "Tìm dạng bài: YTM, ATO, ký quỹ…": "Find an exercise type: YTM, ATO, margin…",
+  "Lọc dạng bài theo môn thi chứng chỉ hành nghề": "Filter exercise types by licensing exam subject",
+  "Tất cả môn": "All subjects",
+  "{n} dạng bài khớp \"{q}\" trong môn {s}": "{n} exercise types match \"{q}\" in {s}",
+  "Cơ bản về chứng khoán và TTCK": "Securities & securities market basics",
+  "Pháp luật về chứng khoán và TTCK": "Securities law & market regulation",
+  "Môi giới và Tư vấn đầu tư CK": "Securities brokerage & investment advisory",
+  "Phân tích và đầu tư chứng khoán": "Securities analysis & investment",
+  "Quản lý quỹ và tài sản": "Fund & asset management",
   "Tìm trong mọi nhóm dạng bài": "Search across all exercise groups",
   "Trả bài đang mở về số liệu ví dụ mặc định": "Reset the open exercise to its default example values",
   "Chép kết quả + các bước dạng văn bản": "Copy the result + steps as text",
@@ -1231,6 +1244,146 @@ I18n.add({
   "Giá không đổi trong mọi phiên ⇒ RSI không xác định.": "Price unchanged in every session ⇒ RSI is undefined.",
   "Không tìm được IRR (dòng tiền không đổi dấu hoặc không có nghiệm).": "No IRR found (cash flows never change sign or there is no root).",
 });
+// English strings for the fund-management calculators (portfolio theory, performance, hedging, immunization).
+I18n.add({
+  "Tỷ trọng 2 tài sản: lợi suất mục tiêu & phương sai nhỏ nhất": "Two-asset weights: target return & minimum variance",
+  "Lợi suất kỳ vọng A": "Expected return of A",
+  "Lợi suất kỳ vọng B": "Expected return of B",
+  "Hiệp phương sai Cov(A, B)": "Covariance Cov(A, B)",
+  "Lợi suất mục tiêu của danh mục": "Target portfolio return",
+  "Hai tài sản cùng lợi suất kỳ vọng — không suy ra được tỷ trọng theo lợi suất mục tiêu.": "Both assets have the same expected return — the weights cannot be derived from a target return.",
+  "Khi ρ = −1: wA = σB / (σA + σB) và danh mục phương sai nhỏ nhất không còn rủi ro.": "When ρ = −1: wA = σB / (σA + σB) and the minimum-variance portfolio is riskless.",
+  "Tỷ trọng A theo lợi suất mục tiêu": "Weight of A for the target return",
+  "Phương sai danh mục": "Portfolio variance",
+  "Tỷ trọng A của danh mục phương sai nhỏ nhất": "Weight of A in the minimum-variance portfolio",
+  "Độ lệch chuẩn nhỏ nhất": "Minimum standard deviation",
+  "Mô hình chỉ số đơn (Sharpe): rủi ro & hiệp phương sai": "Single-index model (Sharpe): risk & covariance",
+  "Rủi ro riêng σ(eA)": "Firm-specific risk σ(eA)",
+  "Rủi ro riêng σ(eB)": "Firm-specific risk σ(eB)",
+  "Rủi ro riêng σ(e)": "Firm-specific risk σ(e)",
+  "Tỷ trọng A trong danh mục": "Weight of A in the portfolio",
+  "Tỷ trọng rủi ro hệ thống của A = βA²σM² / σA² = {r}": "Systematic share of A's risk = βA²σM² / σA² = {r}",
+  "Tỷ trọng rủi ro hệ thống của A": "Systematic share of A's risk",
+  "Lợi suất kỳ vọng theo APT": "Expected return under APT",
+  "Hệ số nhạy βk với từng nhân tố": "Factor sensitivities βk",
+  "Phần bù rủi ro λk từng nhân tố (%)": "Factor risk premiums λk (%)",
+  "Hàm lợi ích & tỷ trọng tối ưu vào tài sản rủi ro": "Utility & optimal weight in the risky asset",
+  "Lợi suất kỳ vọng tài sản rủi ro": "Expected return of the risky asset",
+  "Độ lệch chuẩn tài sản rủi ro": "Standard deviation of the risky asset",
+  "Lãi suất phi rủi ro": "Risk-free rate",
+  "Hệ số ngại rủi ro A": "Risk-aversion coefficient A",
+  "Phần còn lại 1 − y* đầu tư vào tài sản phi rủi ro; y* > 100% nghĩa là vay thêm ở lãi suất phi rủi ro.": "The rest 1 − y* goes into the risk-free asset; y* > 100% means borrowing at the risk-free rate.",
+  "Tỷ trọng tối ưu y*": "Optimal weight y*",
+  "Lợi ích U của tài sản rủi ro": "Utility U of the risky asset",
+  "Lợi ích U của danh mục tối ưu": "Utility U of the optimal portfolio",
+  "Độ lệch chuẩn danh mục tối ưu": "Standard deviation of the optimal portfolio",
+
+  "M², T² & tỷ số thẩm định (appraisal ratio)": "M², T² & appraisal ratio",
+  "Beta danh mục": "Portfolio beta",
+  "Độ lệch chuẩn danh mục σp": "Portfolio standard deviation σp",
+  "Lợi suất thị trường": "Market yield",
+  "Độ lệch chuẩn thị trường σM": "Market standard deviation σM",
+  "σp, beta và σ(e) phải khác 0.": "σp, beta and σ(e) must be non-zero.",
+  "M², T², α > 0 ⇒ quỹ vượt thị trường sau khi điều chỉnh rủi ro; tỷ số thẩm định đo alpha trên mỗi đơn vị rủi ro riêng.": "M², T², α > 0 ⇒ the fund beats the market on a risk-adjusted basis; the appraisal ratio measures alpha per unit of firm-specific risk.",
+  "Tỷ số thẩm định α / σ(e)": "Appraisal ratio α / σ(e)",
+  "Lợi suất theo thời gian (TWR) & phương pháp Dietz": "Time-weighted return (TWR) & Dietz method",
+  "Giá trị đầu kỳ": "Beginning value",
+  "Giá trị cuối từng kỳ con": "Ending value of each sub-period",
+  "Dòng tiền vào (+) / ra (−) đầu kỳ con 2, 3…": "Inflow (+) / outflow (−) at the start of sub-period 2, 3…",
+  "Số dòng tiền phải bằng số kỳ con trừ 1.": "The number of cash flows must equal the number of sub-periods minus 1.",
+  "TWR loại bỏ ảnh hưởng của dòng tiền nhà đầu tư ⇒ dùng để đánh giá người quản lý quỹ.": "TWR removes the effect of investor cash flows ⇒ used to evaluate the fund manager.",
+  "Lợi suất theo thời gian TWR": "Time-weighted return TWR",
+  "Lợi suất Dietz": "Dietz return",
+  "Tái cân bằng danh mục tỷ trọng cố định": "Constant-mix portfolio rebalancing",
+  "Giá trị danh mục đầu kỳ": "Beginning portfolio value",
+  "Tỷ trọng cổ phiếu mục tiêu": "Target stock weight",
+  "Lợi suất cổ phiếu trong kỳ": "Stock return for the period",
+  "Lợi suất trái phiếu trong kỳ": "Bond return for the period",
+  "Chiến lược tỷ trọng cố định bán tài sản vừa tăng giá, mua tài sản vừa giảm giá.": "A constant-mix strategy sells the asset that has risen and buys the one that has fallen.",
+  "Giá trị danh mục cuối kỳ": "Ending portfolio value",
+  "Giá trị cổ phiếu mục tiêu": "Target stock value",
+  "Giá trị cổ phiếu cần giao dịch": "Stock value to trade",
+  "Giao dịch cổ phiếu": "Stock trade",
+  "Không giao dịch": "No trade",
+  "Phòng vệ lãi suất (immunization) bằng 2 trái phiếu": "Immunization with two bonds",
+  "Lãi suất coupon trái phiếu A": "Coupon rate of bond A",
+  "Kỳ hạn A (năm)": "Maturity of A (years)",
+  "Lãi suất coupon trái phiếu B": "Coupon rate of bond B",
+  "Kỳ hạn B (năm)": "Maturity of B (years)",
+  "Kỳ đầu tư / thời hạn nghĩa vụ (năm)": "Investment horizon / liability due (years)",
+  "Số tiền đầu tư": "Amount invested",
+  "Kỳ hạn phải là số năm nguyên ≥ 1.": "Maturity must be a whole number of years ≥ 1.",
+  "Hai trái phiếu cùng duration — không giải được tỷ trọng.": "Both bonds have the same duration — the weights cannot be solved.",
+  "Tỷ trọng ngoài [0; 1] ⇒ phải bán khống một trái phiếu; nên chọn cặp có duration nằm hai phía kỳ đầu tư.": "Weight outside [0; 1] ⇒ one bond must be sold short; pick a pair whose durations straddle the horizon.",
+  "Khi lãi suất thay đổi phải tái cân bằng để duration danh mục luôn bằng kỳ đầu tư còn lại.": "When rates change, rebalance so the portfolio duration keeps matching the remaining horizon.",
+  "Tỷ trọng A": "Weight of A",
+  "Tiền đầu tư vào A": "Amount in A",
+  "Tiền đầu tư vào B": "Amount in B",
+  "Khe hở duration & biến động vốn chủ sở hữu": "Duration gap & change in equity",
+  "Tổng tài sản A": "Total assets A",
+  "Duration tài sản DA": "Asset duration DA",
+  "Nợ phải trả L": "Liabilities L",
+  "Duration nợ DL": "Liability duration DL",
+  "Lãi suất hiện tại": "Current interest rate",
+  "Mức thay đổi lãi suất Δy": "Rate change Δy",
+  "Tổng tài sản phải khác 0.": "Total assets must be non-zero.",
+  "DGAP > 0: lãi suất tăng làm giảm vốn chủ sở hữu; đưa DGAP về 0 để phòng vệ vốn chủ sở hữu.": "DGAP > 0: rising rates reduce equity; bring DGAP to 0 to immunize equity.",
+  "Vốn chủ sở hữu ban đầu": "Initial equity",
+  "Khe hở duration DGAP": "Duration gap DGAP",
+  "Thay đổi vốn chủ sở hữu ΔE": "Change in equity ΔE",
+  "Vốn chủ sở hữu sau thay đổi": "Equity after the change",
+  "Duration tài sản để phòng vệ DA*": "Asset duration that immunizes DA*",
+
+  "Phòng ngừa phương sai tối thiểu (HR)": "Minimum-variance hedge ratio (HR)",
+  "Hệ số tương quan ρ(ΔS, ΔF)": "Correlation ρ(ΔS, ΔF)",
+  "Độ lệch chuẩn ΔS": "Standard deviation of ΔS",
+  "Độ lệch chuẩn ΔF": "Standard deviation of ΔF",
+  "Khối lượng cần phòng ngừa": "Quantity to hedge",
+  "Quy mô 1 hợp đồng": "Contract size",
+  "Làm tròn {n} hợp đồng; người nắm giữ hàng hóa bán HĐTL, người sắp mua hàng hóa mua HĐTL.": "Round to {n} contracts; a holder of the commodity sells futures, a future buyer of the commodity buys futures.",
+  "HR < 0 (tương quan âm) ⇒ vị thế HĐTL cùng chiều với vị thế giao ngay.": "HR < 0 (negative correlation) ⇒ the futures position goes the same way as the spot position.",
+  "Tỷ lệ phòng ngừa HR": "Hedge ratio HR",
+  "Số hợp đồng (chưa làm tròn)": "Contracts (unrounded)",
+  "Rủi ro còn lại σ√(1 − ρ²)": "Remaining risk σ√(1 − ρ²)",
+  "Điều chỉnh beta bằng HĐTL chỉ số": "Adjusting beta with index futures",
+  "Giá trị danh mục": "Portfolio value",
+  "Beta hiện tại": "Current beta",
+  "Beta mục tiêu (0 = phòng ngừa toàn bộ)": "Target beta (0 = full hedge)",
+  "Giá HĐTL (điểm)": "Futures price (points)",
+  "Hệ số nhân (tiền/điểm)": "Multiplier (money/point)",
+  "N > 0 ⇒ mua HĐTL để tăng beta; N < 0 ⇒ bán HĐTL để giảm beta.": "N > 0 ⇒ buy futures to raise beta; N < 0 ⇒ sell futures to lower beta.",
+  "Số hợp đồng N": "Contracts N",
+  "Số hợp đồng làm tròn": "Contracts (rounded)",
+  "Phòng ngừa bằng HĐTL trái phiếu (duration)": "Hedging with bond futures (duration)",
+  "Giá trị danh mục trái phiếu": "Bond portfolio value",
+  "Duration danh mục": "Portfolio duration",
+  "Duration mục tiêu (0 = phòng ngừa toàn bộ)": "Target duration (0 = full hedge)",
+  "Giá HĐTL (% mệnh giá, 90-16 = 90,5)": "Futures price (% of par, 90-16 = 90.5)",
+  "Mệnh giá 1 hợp đồng": "Par value per contract",
+  "Duration trái phiếu rẻ nhất để giao (CTD)": "Duration of the cheapest-to-deliver bond (CTD)",
+  "Dùng cùng một loại duration (Macaulay hoặc điều chỉnh) cho danh mục và CTD. Phòng ngừa khoản sắp đầu tư (sợ lãi suất giảm) thì mua HĐTL.": "Use the same kind of duration (Macaulay or modified) for the portfolio and the CTD. To hedge an upcoming investment (fear of falling rates), buy futures.",
+  "Giá trị 1 HĐTL": "Value of one futures contract",
+  "Giá HĐTL theo chi phí lưu giữ": "Futures price by cost of carry",
+  "Giá giao ngay S": "Spot price S",
+  "Lãi suất / năm": "Interest rate / year",
+  "Thời hạn (năm)": "Time to maturity (years)",
+  "Chi phí lưu kho trả khi đáo hạn": "Storage cost paid at maturity",
+  "Thu nhập nhận được khi nắm giữ (cổ tức…)": "Income received while holding (dividends…)",
+  "chi phí lưu kho": "storage cost",
+  "thu nhập": "income",
+  "Giá HĐTL cao hơn giá này ⇒ mua giao ngay, bán HĐTL (kinh doanh chênh lệch); thấp hơn ⇒ ngược lại.": "Futures above this price ⇒ buy spot, sell futures (arbitrage); below ⇒ the reverse.",
+  "Giá HĐTL lý thuyết": "Theoretical futures price",
+  "Giá trị chịu rủi ro VaR (tham số)": "Value at Risk VaR (parametric)",
+  "Độ lệch chuẩn lợi suất 1 ngày": "1-day return standard deviation",
+  "Độ tin cậy": "Confidence level",
+  "95% (z = 1,645)": "95% (z = 1.645)",
+  "99% (z = 2,326)": "99% (z = 2.326)",
+  "90% (z = 1,282)": "90% (z = 1.282)",
+  "Số ngày nắm giữ": "Holding days",
+  "Với xác suất bằng độ tin cậy, khoản lỗ trong kỳ không vượt quá VaR (giả định lợi suất phân phối chuẩn, kỳ vọng ≈ 0).": "With probability equal to the confidence level, the loss over the period does not exceed VaR (returns assumed normal, mean ≈ 0).",
+  "VaR 1 ngày": "1-day VaR",
+  "VaR nhiều ngày": "Multi-day VaR",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -1438,16 +1591,28 @@ const Num = (() => {
 
   return { read, list, plain, fmt, pct, fix, day, days360 };
 })();
-// Registry of exercise calculators: spec = { id, tab, title, kw, fields, solve(v, S), expect:[value, tol] }; run() parses inputs and collects steps.
+// Registry of exercise calculators: spec = { id, tab, title, kw, fields, solve(v, S), expect:[value, tol], src }; run() parses inputs and collects steps.
 const Calc = (() => {
   const TABS = [
     ["match", "Khớp lệnh"], ["price", "Giá & quyền"], ["margin", "Ký quỹ & phái sinh"], ["bond", "Trái phiếu"],
     ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"],
   ];
+  // Subject filter: code = study/<code>.html; spec.src is one code or an array of codes.
+  const SUBJECTS = [
+    ["CBTTCK", "Cơ bản về chứng khoán và TTCK"], ["PL-CK-TTCK", "Pháp luật về chứng khoán và TTCK"],
+    ["MG-DT-CK", "Môi giới và Tư vấn đầu tư CK"], ["PT-DT-CK", "Phân tích và đầu tư chứng khoán"],
+    ["QLQ", "Quản lý quỹ và tài sản"],
+  ];
+  // Tab without specs (order-book editor) declares its subjects here.
+  const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK"] };
   const all = [], byId = new Map();
   const add = (...specs) => specs.forEach(s => { all.push(s); byId.set(s.id, s); });
   const get = id => byId.get(id);
-  const inTab = tab => all.filter(s => s.tab === tab);
+  const srcOf = s => [].concat(s.src);
+  const inSubject = (s, subj) => !subj || subj === "all" || srcOf(s).includes(subj);
+  const inTab = (tab, subj) => all.filter(s => s.tab === tab && inSubject(s, subj));
+  const tabHas = (tab, subj) => tab in TAB_SRC ? inSubject({ src: TAB_SRC[tab] }, subj) : inTab(tab, subj).length > 0;
+  const count = subj => all.filter(s => inSubject(s, subj)).length + Object.keys(TAB_SRC).filter(t => tabHas(t, subj)).length;
 
   class InputError extends Error {}
 
@@ -1498,7 +1663,7 @@ const Calc = (() => {
   // Default values as stored numbers (pct as fraction) — the form keeps numbers so VI/EN switching never re-reads text.
   const defaults = spec => Object.fromEntries(spec.fields.map(f => [f.k, f.type === "pct" ? f.def / 100 : f.def]));
 
-  return { TABS, add, get, all, inTab, run, defaults, InputError };
+  return { TABS, SUBJECTS, TAB_SRC, add, get, all, srcOf, inSubject, inTab, tabHas, count, run, defaults, InputError };
 })();
 
 // Result row: R("Giá", 106733.2, 0, "đ") · RP("YTM", 0.1012) for percents · RT("Kết luận", "text") for verdicts.
@@ -1788,7 +1953,7 @@ Calc.add({
   id: "mg-call", tab: "margin", title: "Số tiền nộp thêm khi bị call", kw: "call margin nop them ky quy duy tri",
   fields: [FP.num("mv", "Giá trị chứng khoán theo thị giá", 80), FP.num("debt", "Dư nợ CTCK", 50), FP.rate("mm", "Tỷ lệ ký quỹ duy trì", 40),
     FP.sel("how", "Cách bổ sung", "cash", [["cash", "Nộp tiền (tài sản thực có tăng, thị giá giữ nguyên)"], ["sell", "Bán chứng khoán trả nợ"]])],
-  expect: [[0, 2, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 2, 1e-9]], src: ["MG-DT-CK", "QLQ"],
   solve(v, S) {
     const eq = v.mv - v.debt, r = eq / v.mv;
     S.raw(`${T("Tài sản thực có")} = ${S.f(v.mv)} − ${S.f(v.debt)} = ${S.f(eq)};  ${T("Tỷ lệ")} = ${S.p(r)}`);
@@ -1838,7 +2003,7 @@ Calc.add({
   id: "dv-futures", tab: "margin", title: "Hợp đồng tương lai chỉ số (VN30)", kw: "hop dong tuong lai vn30 ky quy ban dau he so nhan futures",
   fields: [FP.sel("side", "Vị thế", "long", [["long", "Mua (long)"], ["short", "Bán (short)"]]), FP.num("f0", "Giá mở vị thế (điểm)", 1200), FP.num("mult", "Hệ số nhân (đồng/điểm)", 100000),
     FP.num("n", "Số hợp đồng", 2), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 17), FP.num("f1", "Giá đóng vị thế / thanh toán (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 40.8e6, 1e-6]], src: "CBTTCK",
+  expect: [[0, 40.8e6, 1e-6]], src: ["CBTTCK", "QLQ"],
   solve(v, S) {
     const val = v.f0 * v.mult * v.n, im = val * v.im, out = [R("Ký quỹ ban đầu IM", im, 0), R("Giá trị hợp đồng", val, 0)];
     S.raw(`IM = ${S.f(v.f0)} × ${S.f(v.mult)} × ${S.f(v.n)} × ${S.p(v.im)} = ${S.f(im)}`);
@@ -1853,7 +2018,7 @@ Calc.add({
   id: "dv-option", tab: "margin", title: "Lãi / lỗ quyền chọn khi đáo hạn", kw: "quyen chon mua ban call put phi quyen chon",
   fields: [FP.sel("type", "Loại", "call", [["call", "Quyền chọn mua (call)"], ["put", "Quyền chọn bán (put)"]]), FP.sel("pos", "Vị thế", "long", [["long", "Người mua quyền"], ["short", "Người bán quyền"]]),
     FP.num("k", "Giá thực hiện", 50000), FP.num("prem", "Phí quyền chọn / cp", 3000), FP.num("q", "Số cổ phiếu", 100), FP.num("s", "Giá cổ phiếu khi đáo hạn", 58000)],
-  expect: [[0, 500000, 1e-9]], src: "CBTTCK",
+  expect: [[0, 500000, 1e-9]], src: ["CBTTCK", "QLQ"],
   solve(v, S) {
     const iv = v.type === "call" ? Math.max(v.s - v.k, 0) : Math.max(v.k - v.s, 0), ex = iv > 0, sign = v.pos === "long" ? 1 : -1, pl = sign * (iv - v.prem) * v.q;
     S.step(ex ? "Quyền có lợi ⇒ thực hiện quyền; giá trị nội tại = {iv}/cp" : "Quyền không có lợi ⇒ không thực hiện; người mua mất phí", { iv: S.f(iv) });
@@ -1899,7 +2064,7 @@ Calc.add({
 Calc.add({
   id: "bond-price", tab: "bond", title: "Giá trái phiếu có coupon", kw: "dinh gia trai phieu price coupon",
   fields: [FP.face(100000), FP.coupon(10), FP.yld(8), FP.years(4), FP.freq(2)],
-  expect: [[0, 106733, 1]], src: "PT-DT-CK",
+  expect: [[0, 106733, 1]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, b = Bond.price(v.face, v.cr, v.y, v.years, m);
     S.step("Số kỳ n = {y} × {m} = {n}; coupon mỗi kỳ C = M × c / m = {c}; lợi suất mỗi kỳ r = {yy} / {m} = {r}",
@@ -1913,7 +2078,7 @@ Calc.add({
 }, {
   id: "bond-ytm", tab: "bond", title: "Lợi suất đáo hạn YTM", kw: "ytm loi suat dao han bey",
   fields: [FP.face(1000), FP.coupon(8), FP.price(920), FP.years(5), FP.freq(1)],
-  expect: [[0, 0.1012, 0.0001]], src: "PT-DT-CK",
+  expect: [[0, 0.1012, 0.0001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, r = Bond.yieldOf(v.p, v.face, v.cr, v.years, m);
     if (!r) S.fail("Không tìm được lợi suất với giá này.");
@@ -1957,7 +2122,7 @@ Calc.add({
 }, {
   id: "bond-zero", tab: "bond", title: "Trái phiếu zero coupon", kw: "zero coupon chiet khau khong tra lai",
   fields: [FP.sel("mode", "Tìm", "y", [["y", "Lợi suất từ giá"], ["p", "Giá từ lợi suất"]]), FP.face(1000000), FP.num("p", "Giá (khi tìm lợi suất)", 790000), FP.yld(6.8, "Lợi suất (khi tìm giá)"), FP.years(4), FP.freq(1)],
-  expect: [[0, 0.0607, 0.0001]], src: "PT-DT-CK",
+  expect: [[0, 0.0607, 0.0001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, n = Bond.periods(v.years, m);
     if (v.mode === "p") {
@@ -2021,7 +2186,7 @@ Calc.add({
 }, {
   id: "bond-duration", tab: "bond", title: "Duration (D, MD) & độ lồi", kw: "duration macaulay modified md convexity do loi",
   fields: [FP.face(1000), FP.coupon(8), FP.yld(10, "Lợi suất đáo hạn / năm"), FP.years(3), FP.freq(1)],
-  expect: [[1, 2.525, 0.0005], [0, 2.777, 0.0005]], src: "PT-DT-CK",
+  expect: [[1, 2.525, 0.0005], [0, 2.777, 0.0005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, d = Bond.duration(v.face, v.cr, v.y, v.years, m);
     S.step("Bảng dòng tiền (r = {r}/kỳ):", { r: S.p(d.r, 4) });
@@ -2036,7 +2201,7 @@ Calc.add({
   id: "bond-price-change", tab: "bond", title: "% thay đổi giá theo duration & độ lồi", kw: "duration convexity bien dong gia diem co ban bp",
   fields: [FP.num("dur", "Duration", 2.857), FP.sel("kind", "Loại duration đã cho", "mac", [["mac", "Macaulay D"], ["mod", "Điều chỉnh MD"]]),
     FP.yld(6, "Lợi suất hiện tại / năm (để đổi D → MD)"), FP.freq(1), FP.num("conv", "Độ lồi K (tuỳ chọn)", "", { opt: true }), FP.num("bp", "Lợi suất thay đổi (điểm cơ bản, âm nếu giảm)", 50)],
-  expect: [[0, -0.01348, 0.00005]], src: "PT-DT-CK",
+  expect: [[0, -0.01348, 0.00005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const md = v.kind === "mod" ? v.dur : v.dur / (1 + v.y / +v.m), dy = v.bp / 10000;
     if (v.kind === "mac") S.step("MD = D / (1 + y/m) = {d} / {k} = {md}", { d: S.f(v.dur), k: S.f(1 + v.y / +v.m, 6), md: S.f(md, 4) });
@@ -2054,7 +2219,7 @@ Calc.add({
   id: "bond-portfolio-duration", tab: "bond", title: "Duration danh mục trái phiếu", kw: "duration danh muc portfolio",
   fields: [FP.list("vals", "Giá trị thị trường từng trái phiếu", [20, 50, 30]), FP.list("durs", "Duration D từng trái phiếu (năm)", [3, 6, 8]),
     FP.yld(7, "Lợi suất hiện tại / năm"), FP.num("bp", "Lợi suất thay đổi (điểm cơ bản)", 50)],
-  expect: [[0, -0.02804, 0.00005]], src: "PT-DT-CK",
+  expect: [[0, -0.02804, 0.00005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     if (v.vals.length !== v.durs.length) S.fail("Hai danh sách phải cùng số phần tử.");
     const tot = v.vals.reduce((a, b) => a + b, 0), D = v.vals.reduce((s, x, i) => s + x / tot * v.durs[i], 0), md = D / (1 + v.y), ch = -md * v.bp / 10000;
@@ -2065,7 +2230,7 @@ Calc.add({
 }, {
   id: "bond-reinvest", tab: "bond", title: "Coupon + lãi trên lãi (tái đầu tư)", kw: "tai dau tu lai tren lai reinvestment interest on interest",
   fields: [FP.face(1000), FP.coupon(8), FP.freq(2), FP.years(10, "Số năm nhận coupon"), FP.rate("rr", "Lãi suất tái đầu tư / năm", 9)],
-  expect: [[0, 1254.86, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 1254.86, 0.01]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, n = Bond.periods(v.years, m), c = v.face * v.cr / m, r = v.rr / m, tot = Fin.annuityFV(c, r, n);
     S.raw(`C = ${S.f(c, 2)}; r = ${S.p(r, 4)}; n = ${n}`);
@@ -2077,7 +2242,7 @@ Calc.add({
   id: "bond-horizon-return", tab: "bond", title: "Tổng lợi tức kỳ đầu tư", kw: "total return horizon tong loi tuc ky dau tu",
   fields: [FP.face(1000), FP.coupon(7), FP.freq(2), FP.price(900, "Giá mua"), FP.num("h", "Kỳ đầu tư (năm)", 4), FP.rate("rr", "Lãi suất tái đầu tư / năm", 5),
     FP.num("left", "Số năm còn lại khi bán (0 = giữ đến đáo hạn)", 11), FP.yld(8, "Lợi suất yêu cầu khi bán / năm")],
-  expect: [[0, 0.0804, 0.0001], [1, 927.74, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 0.0804, 0.0001], [1, 927.74, 0.01]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, n = Bond.periods(v.h, m), c = v.face * v.cr / m, cpn = Fin.annuityFV(c, v.rr / m, n);
     const sale = v.left > 0 ? Bond.price(v.face, v.cr, v.y, v.left, m).p : v.face;
@@ -2122,7 +2287,7 @@ Calc.add({
   id: "eq-gordon", tab: "equity", title: "Mô hình Gordon (tăng trưởng đều)", kw: "gordon ddm co tuc tang truong deu d0 d1",
   fields: [FP.sel("basis", "Cổ tức đã cho là", "d0", [["d0", "D0 — vừa trả"], ["d1", "D1 — năm tới"]]), FP.num("d", "Cổ tức (đồng/cp)", 2000),
     FP.rate("g", "Tốc độ tăng trưởng g", 5), FP.rate("r", "Mức sinh lời yêu cầu r", 13), FP.num("mp", "Giá thị trường (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 26250, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 26250, 0.01]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     gordonGuard(v.r, v.g, S);
     const d1 = v.basis === "d0" ? v.d * (1 + v.g) : v.d, p = d1 / (v.r - v.g), out = [R("Giá trị nội tại P0", p, 2), R("D1", d1, 2)];
@@ -2135,7 +2300,7 @@ Calc.add({
   id: "eq-gordon-capm", tab: "equity", title: "Gordon + CAPM (r từ beta)", kw: "capm beta gordon dinh gia thap cao",
   fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 4), FP.num("beta", "Beta β", 1.25), FP.sel("mk", "Số liệu thị trường là", "mrp", [["mrp", "Mức bù rủi ro thị trường"], ["rm", "Lợi suất thị trường Rm"]]),
     FP.rate("mv", "Giá trị (%)", 8), FP.num("d1", "Cổ tức năm tới D1", 1800), FP.rate("g", "Tốc độ tăng trưởng g", 6), FP.num("mp", "Giá thị trường (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 22500, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 22500, 0.01]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const mrp = v.mk === "mrp" ? v.mv : v.mv - v.rf, r = v.rf + v.beta * mrp;
     S.raw(`r = Rf + β × (Rm − Rf) = ${S.p(v.rf)} + ${S.f(v.beta)} × ${S.p(mrp)} = ${S.p(r)}`);
@@ -2149,7 +2314,7 @@ Calc.add({
   id: "eq-two-stage", tab: "equity", title: "Cổ tức tăng trưởng 2 giai đoạn", kw: "hai giai doan tang truong nong two stage ddm",
   fields: [FP.num("d0", "Cổ tức vừa trả D0", 4000), FP.rate("g1", "Tăng trưởng giai đoạn đầu g1", 15), FP.num("n", "Số năm giai đoạn đầu", 2),
     FP.rate("g2", "Tăng trưởng ổn định g2", 6), FP.rate("r", "Mức sinh lời yêu cầu r", 14)],
-  expect: [[0, 62039, 1]], src: "PT-DT-CK",
+  expect: [[0, 62039, 1]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     gordonGuard(v.r, v.g2, S);
     if (!(Number.isInteger(v.n) && v.n >= 1)) S.fail("Số năm giai đoạn đầu phải là số nguyên ≥ 1.");
@@ -2178,7 +2343,7 @@ Calc.add({
 }, {
   id: "eq-delayed-dividend", tab: "equity", title: "Cổ tức bắt đầu trả sau N năm", kw: "chua tra co tuc co tuc dau tien nam thu",
   fields: [FP.num("d", "Cổ tức đầu tiên (đồng)", 3000), FP.num("t", "Trả vào cuối năm thứ", 4), FP.rate("g", "Tăng trưởng đều sau đó", 5), FP.rate("r", "Mức sinh lời yêu cầu r", 12)],
-  expect: [[0, 30505, 1]], src: "PT-DT-CK",
+  expect: [[0, 30505, 1]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     gordonGuard(v.r, v.g, S);
     const pt = v.d / (v.r - v.g), p0 = pt / (1 + v.r) ** (v.t - 1);
@@ -2385,17 +2550,17 @@ function growth(r, n, m, S) {
 Calc.add({
   id: "tvm-fv", tab: "risk", title: "Giá trị tương lai FV (lãi đơn / gộp / liên tục)", kw: "fv gia tri tuong lai lai don lai gop lien tuc",
   fields: [FP.num("pv", "Số tiền gốc PV", 200), FP.rate("r", "Lãi suất danh nghĩa / năm", 12), FP.num("n", "Số năm", 3), FP.sel("m", "Cách tính lãi", "12", COMPOUND)],
-  expect: [[0, 286.15, 0.005]], src: "PT-DT-CK",
+  expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) { const f = growth(v.r, v.n, v.m, S); S.raw(`FV = ${S.f(v.pv)} × ${S.f(f, 6)} = ${S.f(v.pv * f, 2)}`); return [R("Giá trị tương lai FV", v.pv * f, 2), R("Tiền lãi", v.pv * (f - 1), 2)]; },
 }, {
   id: "tvm-pv", tab: "risk", title: "Giá trị hiện tại PV", kw: "pv gia tri hien tai chiet khau",
   fields: [FP.num("fv", "Số tiền tương lai FV", 500), FP.rate("r", "Lãi suất chiết khấu / năm", 9), FP.num("n", "Số năm", 5), FP.sel("m", "Cách tính lãi", "1", COMPOUND)],
-  expect: [[0, 324.97, 0.005]], src: "PT-DT-CK",
+  expect: [[0, 324.97, 0.005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) { const f = growth(v.r, v.n, v.m, S); S.raw(`PV = ${S.f(v.fv)} / ${S.f(f, 6)} = ${S.f(v.fv / f, 2)}`); return [R("Giá trị hiện tại PV", v.fv / f, 2)]; },
 }, {
   id: "tvm-ear", tab: "risk", title: "Lãi suất thực tế năm EAR", kw: "ear lai suat thuc te hieu dung danh nghia",
   fields: [FP.rate("r", "Lãi suất danh nghĩa / năm", 10), FP.sel("m", "Số lần ghép lãi / năm", "4", COMPOUND.slice(2))],
-  expect: [[0, 0.103813, 0.000001]], src: "PT-DT-CK",
+  expect: [[0, 0.103813, 0.000001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const e = v.m === "inf" ? Math.exp(v.r) - 1 : (1 + v.r / +v.m) ** +v.m - 1;
     S.raw(v.m === "inf" ? `EAR = e^r − 1 = ${S.p(e, 4)}` : `EAR = (1 + ${S.p(v.r)}/${v.m})^${v.m} − 1 = ${S.p(e, 4)}`);
@@ -2406,7 +2571,7 @@ Calc.add({
   fields: [FP.sel("find", "Tìm", "pmt", [["pmt", "Số tiền mỗi kỳ từ khoản vay PV"], ["fv", "FV của dòng tiền đều"], ["pv", "PV của dòng tiền đều"]]),
     FP.num("amt", "Số tiền đã biết (PV khoản vay hoặc CF mỗi kỳ)", 600), FP.rate("r", "Lãi suất mỗi kỳ", 8), FP.num("n", "Số kỳ N", 4),
     FP.sel("due", "Thời điểm thanh toán", "end", [["end", "Cuối kỳ"], ["begin", "Đầu kỳ"]])],
-  expect: [[0, 181.15, 0.005]], src: "PT-DT-CK",
+  expect: [[0, 181.15, 0.005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const k = v.due === "begin" ? 1 + v.r : 1, pvf = Fin.annuityPV(1, v.r, v.n) * k, fvf = Fin.annuityFV(1, v.r, v.n) * k;
     if (v.due === "begin") S.step("Niên kim đầu kỳ = niên kim cuối kỳ × (1 + r).");
@@ -2418,7 +2583,7 @@ Calc.add({
 }, {
   id: "tvm-irr-single", tab: "risk", title: "IRR khoản đầu tư 1 lần (mua – bán)", kw: "irr lai suat noi bo mua ban dat",
   fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8)],
-  expect: [[0, 0.090508, 0.000001]], src: "PT-DT-CK",
+  expect: [[0, 0.090508, 0.000001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const irr = (v.fv / v.pv) ** (1 / v.n) - 1, out = [RP("IRR", irr)];
     S.raw(`IRR = (${S.f(v.fv)} / ${S.f(v.pv)})^(1/${S.f(v.n)}) − 1 = ${S.p(irr)}`);
@@ -2432,7 +2597,7 @@ Calc.add({
 }, {
   id: "tvm-npv-irr", tab: "risk", title: "NPV & IRR dòng tiền", kw: "npv irr dong tien du an",
   fields: [FP.list("cfs", "Dòng tiền CF0, CF1, … (CF0 âm)", [-1000, 300, 400, 500]), FP.rate("k", "Tỷ lệ chiết khấu", 10)],
-  expect: [[1, 0.088963, 0.000001]], src: "PT-DT-CK",
+  expect: [[1, 0.088963, 0.000001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const npv = Fin.npv(v.k, v.cfs), irr = Fin.irr(v.cfs);
     S.raw("NPV = " + v.cfs.map((c, t) => `${S.f(c)}/${S.f(1 + v.k, 4)}^${t}`).join(" + ") + ` = ${S.f(npv, 2)}`);
@@ -2447,7 +2612,7 @@ const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 Calc.add({
   id: "ret-hpr", tab: "risk", title: "Mức sinh lời kỳ đầu tư HPR & theo năm", kw: "hpr tong muc sinh loi ky nam hoa co tuc",
   fields: [FP.num("p0", "Giá mua P0", 40000), FP.num("p1", "Giá bán P1", 43000), FP.num("d", "Cổ tức nhận được", 2000), FP.num("n", "Thời gian nắm giữ (năm)", 1), FP.num("q", "Số cổ phiếu (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 0.125, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 0.125, 1e-9]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const hpr = (v.p1 - v.p0 + v.d) / v.p0, ann = (1 + hpr) ** (1 / v.n) - 1, out = [RP("HPR", hpr), RP("Mức sinh lời theo năm", ann)];
     S.raw(`HPR = (P1 − P0 + D) / P0 = (${S.f(v.p1)} − ${S.f(v.p0)} + ${S.f(v.d)}) / ${S.f(v.p0)} = ${S.p(hpr)}`);
@@ -2491,7 +2656,7 @@ Calc.add({
 }, {
   id: "risk-scenarios", tab: "risk", title: "Lợi suất kỳ vọng & độ lệch chuẩn (kịch bản)", kw: "xac suat ky vong phuong sai do lech chuan tinh huong",
   fields: [FP.list("p", "Xác suất từng kịch bản", [0.3, 0.4, 0.3]), FP.list("r", "Mức sinh lời từng kịch bản (%)", [-5, 12, 25])],
-  expect: [[0, 0.108, 1e-9], [1, 0.116602, 0.000001]], src: "PT-DT-CK",
+  expect: [[0, 0.108, 1e-9], [1, 0.116602, 0.000001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     if (v.p.length !== v.r.length) S.fail("Hai danh sách phải cùng số phần tử.");
     const sp = v.p.reduce((a, b) => a + b, 0);
@@ -2504,7 +2669,7 @@ Calc.add({
 }, {
   id: "risk-sample", tab: "risk", title: "Trung bình & độ lệch chuẩn từ số liệu quá khứ", kw: "mau lich su do lech chuan phuong sai n-1",
   fields: [FP.list("r", "Mức sinh lời các kỳ (%)", [10, -5, 15, 8])],
-  expect: [[0, 0.07, 1e-9], [1, 0.085245, 0.000001]], src: "PT-DT-CK",
+  expect: [[0, 0.07, 1e-9], [1, 0.085245, 0.000001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const r = v.r.map(x => x / 100), n = r.length, m = mean(r), ss = r.reduce((s, x) => s + (x - m) ** 2, 0);
     if (n < 2) S.fail("Cần ít nhất 2 số liệu.");
@@ -2516,7 +2681,7 @@ Calc.add({
   id: "risk-two-asset", tab: "risk", title: "Danh mục 2 tài sản: lợi suất & rủi ro", kw: "danh muc hai tai san he so tuong quan hiep phuong sai",
   fields: [FP.rate("w", "Tỷ trọng tài sản A", 60), FP.rate("sa", "Độ lệch chuẩn A", 20), FP.rate("sb", "Độ lệch chuẩn B", 10), FP.num("rho", "Hệ số tương quan ρ", 0.2),
     FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0)],
-  expect: [[0, 0.133866, 0.000001]], src: "PT-DT-CK",
+  expect: [[0, 0.133866, 0.000001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const wb = 1 - v.w, cov = v.rho * v.sa * v.sb, vr = v.w ** 2 * v.sa ** 2 + wb ** 2 * v.sb ** 2 + 2 * v.w * wb * cov;
     S.raw(`Cov = ρ × σA × σB = ${S.f(cov, 6)}`);
@@ -2528,7 +2693,7 @@ Calc.add({
 }, {
   id: "risk-beta", tab: "risk", title: "Hệ số beta", kw: "beta hiep phuong sai thi truong",
   fields: [FP.num("cov", "Cov(i, m)", 0.018), FP.rate("sm", "Độ lệch chuẩn thị trường σm", 15)],
-  expect: [[0, 0.8, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 0.8, 1e-9]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) { S.raw(`β = Cov / σm² = ${S.f(v.cov, 6)} / ${S.f(v.sm, 4)}² = ${S.f(v.cov / v.sm ** 2, 4)}`); return [R("Beta", v.cov / v.sm ** 2, 4)]; },
 });
 // CAPM / SML verdict, portfolio performance (Sharpe, Treynor, Jensen alpha, abnormal return), prospect-theory value.
@@ -2536,7 +2701,7 @@ Calc.add({
   id: "capm", tab: "risk", title: "CAPM & đường SML", kw: "capm sml muc sinh loi yeu cau dinh gia thap",
   fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 5), FP.num("beta", "Beta β", 1.3), FP.sel("mk", "Số liệu thị trường là", "rm", [["rm", "Lợi suất thị trường Rm"], ["mrp", "Mức bù rủi ro thị trường"]]),
     FP.rate("mv", "Giá trị (%)", 12), FP.num("er", "Lợi suất dự báo của CP (%, tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 0.141, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 0.141, 1e-9]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const mrp = v.mk === "rm" ? v.mv - v.rf : v.mv, r = v.rf + v.beta * mrp, out = [RP("Mức sinh lời yêu cầu", r)];
     S.raw(`E(Ri) = Rf + β × (Rm − Rf) = ${S.p(v.rf)} + ${S.f(v.beta)} × ${S.p(mrp)} = ${S.p(r)}`);
@@ -2550,7 +2715,7 @@ Calc.add({
 }, {
   id: "perf-ratios", tab: "risk", title: "Sharpe, Treynor, Jensen alpha", kw: "sharpe treynor jensen alpha hieu qua danh muc quy",
   fields: [FP.rate("rp", "Lợi suất danh mục Rp", 14), FP.rate("rf", "Lãi suất phi rủi ro Rf", 4), FP.rate("sd", "Độ lệch chuẩn σp", 6), FP.num("beta", "Beta βp", 1.2), FP.rate("rm", "Lợi suất thị trường Rm", 10)],
-  expect: [[0, 1 + 2 / 3, 1e-9], [2, 0.028, 1e-9]], src: "CBTTCK",
+  expect: [[0, 1 + 2 / 3, 1e-9], [2, 0.028, 1e-9]], src: ["CBTTCK", "QLQ"],
   solve(v, S) {
     const ex = v.rp - v.rf, sh = ex / v.sd, tr = ex / v.beta, a = v.rp - (v.rf + v.beta * (v.rm - v.rf));
     S.raw(`Sharpe = (Rp − Rf) / σp = ${S.p(ex)} / ${S.p(v.sd)} = ${S.f(sh, 4)}`);
@@ -2568,6 +2733,203 @@ Calc.add({
     S.raw(`EV = ${S.f(v.p)} × ${S.f(v.gain)} − ${S.f(1 - v.p)} × ${S.f(v.loss)} = ${S.f(ev, 2)}`);
     S.raw(`V = ${S.f(v.p)} × ${S.f(v.gain)} − ${S.f(1 - v.p)} × ${S.f(v.lam)} × ${S.f(v.loss)} = ${S.f(pv, 2)}`);
     return [R("Giá trị triển vọng", pv, 2), R("Giá trị kỳ vọng", ev, 2), RT("Kết luận", pv < 0 ? T("Từ chối cơ hội") : T("Chấp nhận cơ hội"))];
+  },
+});
+// Two-asset weights (target return / minimum variance), single-index model risk split, APT expected return, utility & optimal risky share.
+Calc.add({
+  id: "risk-two-asset-weights", tab: "risk", title: "Tỷ trọng 2 tài sản: lợi suất mục tiêu & phương sai nhỏ nhất", kw: "ty trong danh muc hai tai san loi suat muc tieu phuong sai nho nhat minimum variance tuong quan -1",
+  fields: [FP.rate("ea", "Lợi suất kỳ vọng A", 15), FP.rate("eb", "Lợi suất kỳ vọng B", 10), FP.rate("sa", "Độ lệch chuẩn A", 20), FP.rate("sb", "Độ lệch chuẩn B", 18),
+    FP.num("cov", "Hiệp phương sai Cov(A, B)", 0.03), FP.rate("target", "Lợi suất mục tiêu của danh mục", 13)],
+  expect: [[0, 0.6, 1e-9], [1, 0.033984, 1e-9], [3, 0.193548, 0.000001]], src: "QLQ",
+  solve(v, S) {
+    if (v.ea === v.eb) S.fail("Hai tài sản cùng lợi suất kỳ vọng — không suy ra được tỷ trọng theo lợi suất mục tiêu.");
+    const vp = w => w * w * v.sa ** 2 + (1 - w) ** 2 * v.sb ** 2 + 2 * w * (1 - w) * v.cov;
+    const w = (v.target - v.eb) / (v.ea - v.eb), den = v.sa ** 2 + v.sb ** 2 - 2 * v.cov, wm = (v.sb ** 2 - v.cov) / den;
+    S.raw(`wA = (E* − EB) / (EA − EB) = (${S.p(v.target)} − ${S.p(v.eb)}) / (${S.p(v.ea)} − ${S.p(v.eb)}) = ${S.p(w)};  wB = ${S.p(1 - w)}`);
+    S.raw(`σp² = wA²σA² + wB²σB² + 2wAwB·Cov = ${S.f(vp(w), 6)};  σp = ${S.p(Math.sqrt(vp(w)))}`);
+    S.raw(`wA(min) = (σB² − Cov) / (σA² + σB² − 2Cov) = (${S.f(v.sb ** 2, 6)} − ${S.f(v.cov, 6)}) / ${S.f(den, 6)} = ${S.p(wm)}`);
+    S.step("Khi ρ = −1: wA = σB / (σA + σB) và danh mục phương sai nhỏ nhất không còn rủi ro.");
+    return [RP("Tỷ trọng A theo lợi suất mục tiêu", w), R("Phương sai danh mục", vp(w), 6), RP("Độ lệch chuẩn danh mục", Math.sqrt(vp(w))),
+      RP("Tỷ trọng A của danh mục phương sai nhỏ nhất", wm), RP("Độ lệch chuẩn nhỏ nhất", Math.sqrt(Math.max(vp(wm), 0)))];
+  },
+}, {
+  id: "risk-index-model", tab: "risk", title: "Mô hình chỉ số đơn (Sharpe): rủi ro & hiệp phương sai", kw: "mo hinh chi so don sharpe index model rui ro he thong phi he thong hiep phuong sai",
+  fields: [FP.num("ba", "Beta A", 0.9), FP.num("bb", "Beta B", 1.1), FP.rate("sm", "Độ lệch chuẩn thị trường σM", 20),
+    FP.rate("ea", "Rủi ro riêng σ(eA)", 20), FP.rate("eb", "Rủi ro riêng σ(eB)", 10), FP.rate("w", "Tỷ trọng A trong danh mục", 50)],
+  expect: [[0, 0.269072, 0.000001], [2, 0.0396, 1e-9], [4, 0.229129, 0.000001]], src: "QLQ",
+  solve(v, S) {
+    const m2 = v.sm ** 2, va = v.ba ** 2 * m2 + v.ea ** 2, vb = v.bb ** 2 * m2 + v.eb ** 2, cov = v.ba * v.bb * m2;
+    const bp = v.w * v.ba + (1 - v.w) * v.bb, ep = v.w ** 2 * v.ea ** 2 + (1 - v.w) ** 2 * v.eb ** 2, vp = bp ** 2 * m2 + ep;
+    S.raw(`σA² = βA²σM² + σ²(eA) = ${S.f(v.ba ** 2 * m2, 6)} + ${S.f(v.ea ** 2, 6)} = ${S.f(va, 6)};  σA = ${S.p(Math.sqrt(va))}`);
+    S.raw(`σB² = ${S.f(v.bb ** 2 * m2, 6)} + ${S.f(v.eb ** 2, 6)} = ${S.f(vb, 6)};  σB = ${S.p(Math.sqrt(vb))}`);
+    S.raw(`Cov(A, B) = βA × βB × σM² = ${S.f(cov, 6)};  ρ = ${S.f(cov / Math.sqrt(va * vb), 4)}`);
+    S.raw(`βP = ${S.f(bp, 4)};  σ²(eP) = Σwᵢ²σ²(eᵢ) = ${S.f(ep, 6)};  σP² = βP²σM² + σ²(eP) = ${S.f(vp, 6)}`);
+    S.step("Tỷ trọng rủi ro hệ thống của A = βA²σM² / σA² = {r}", { r: S.p(v.ba ** 2 * m2 / va) });
+    return [RP("Độ lệch chuẩn A", Math.sqrt(va)), RP("Độ lệch chuẩn B", Math.sqrt(vb)), R("Hiệp phương sai Cov(A, B)", cov, 6),
+      R("Hệ số tương quan ρ", cov / Math.sqrt(va * vb), 4), RP("Độ lệch chuẩn danh mục", Math.sqrt(vp)), RP("Tỷ trọng rủi ro hệ thống của A", v.ba ** 2 * m2 / va)];
+  },
+}, {
+  id: "risk-apt", tab: "risk", title: "Lợi suất kỳ vọng theo APT", kw: "apt arbitrage pricing theory nhan to phan bu rui ro nhieu nhan to",
+  fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 4), FP.list("b", "Hệ số nhạy βk với từng nhân tố", [1.2, 0.5]), FP.list("l", "Phần bù rủi ro λk từng nhân tố (%)", [3, 2])],
+  expect: [[0, 0.086, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    if (v.b.length !== v.l.length) S.fail("Hai danh sách phải cùng số phần tử.");
+    const e = v.rf + v.b.reduce((s, b, k) => s + b * v.l[k] / 100, 0);
+    S.raw(`E(R) = Rf + Σ βk·λk = ${S.p(v.rf)} + ${v.b.map((b, k) => `${S.f(b)} × ${S.f(v.l[k])}%`).join(" + ")} = ${S.p(e)}`);
+    return [RP("Lợi suất kỳ vọng E(R)", e)];
+  },
+}, {
+  id: "risk-utility-cal", tab: "risk", title: "Hàm lợi ích & tỷ trọng tối ưu vào tài sản rủi ro", kw: "ham loi ich he so ngai rui ro cal phan bo von tai san phi rui ro ty trong toi uu",
+  fields: [FP.rate("e", "Lợi suất kỳ vọng tài sản rủi ro", 8), FP.rate("sd", "Độ lệch chuẩn tài sản rủi ro", 20), FP.rate("rf", "Lãi suất phi rủi ro", 4), FP.num("a", "Hệ số ngại rủi ro A", 4)],
+  expect: [[0, 0.25, 1e-9], [2, 0.045, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    const y = (v.e - v.rf) / (v.a * v.sd ** 2), u = v.e - 0.5 * v.a * v.sd ** 2, ec = v.rf + y * (v.e - v.rf), sc = y * v.sd, uc = ec - 0.5 * v.a * sc ** 2;
+    S.raw(`U = E(r) − ½·A·σ² = ${S.p(v.e)} − ½ × ${S.f(v.a)} × ${S.f(v.sd ** 2, 4)} = ${S.p(u)}`);
+    S.raw(`y* = (E(r) − Rf) / (A·σ²) = ${S.p(v.e - v.rf)} / (${S.f(v.a)} × ${S.f(v.sd ** 2, 4)}) = ${S.p(y)}`);
+    S.raw(`E(rC) = ${S.p(ec)};  σC = ${S.p(sc)};  U(C) = ${S.p(uc)}`);
+    S.step("Phần còn lại 1 − y* đầu tư vào tài sản phi rủi ro; y* > 100% nghĩa là vay thêm ở lãi suất phi rủi ro.");
+    return [RP("Tỷ trọng tối ưu y*", y), RP("Lợi ích U của tài sản rủi ro", u), RP("Lợi ích U của danh mục tối ưu", uc), RP("Độ lệch chuẩn danh mục tối ưu", sc)];
+  },
+});
+// M²/T²/appraisal ratio, time-weighted vs Dietz return, constant-mix rebalancing, two-bond immunization, duration gap.
+const tradeSide = n => (Math.abs(n) < 1e-9 ? T("Không giao dịch") : n < 0 ? T("Bán") : T("Mua"));
+
+Calc.add({
+  id: "perf-m2-appraisal", tab: "risk", title: "M², T² & tỷ số thẩm định (appraisal ratio)", kw: "m2 modigliani t2 treynor appraisal ratio ty so tham dinh rui ro rieng danh gia hieu qua quy",
+  fields: [FP.rate("rp", "Lợi suất danh mục Rp", 35), FP.num("beta", "Beta danh mục", 1.2), FP.rate("sp", "Độ lệch chuẩn danh mục σp", 42), FP.rate("se", "Rủi ro riêng σ(e)", 18),
+    FP.rate("rm", "Lợi suất thị trường Rm", 28), FP.rate("sm", "Độ lệch chuẩn thị trường σM", 30), FP.rate("rf", "Lãi suất phi rủi ro Rf", 6)],
+  expect: [[0, -0.012857, 0.000001], [2, 0.026, 1e-9], [3, 0.144444, 0.000001]], src: "QLQ",
+  solve(v, S) {
+    if (!v.sp || !v.beta || !v.se) S.fail("σp, beta và σ(e) phải khác 0.");
+    const m2 = v.rf + (v.rp - v.rf) * v.sm / v.sp - v.rm, t2 = (v.rp - v.rf) / v.beta - (v.rm - v.rf), a = v.rp - (v.rf + v.beta * (v.rm - v.rf));
+    S.raw(`M² = Rf + (Rp − Rf) × σM / σp − Rm = ${S.p(v.rf)} + ${S.p(v.rp - v.rf)} × ${S.p(v.sm)} / ${S.p(v.sp)} − ${S.p(v.rm)} = ${S.p(m2)}`);
+    S.raw(`T² = (Rp − Rf) / β − (Rm − Rf) = ${S.p((v.rp - v.rf) / v.beta)} − ${S.p(v.rm - v.rf)} = ${S.p(t2)}`);
+    S.raw(`α = Rp − [Rf + β(Rm − Rf)] = ${S.p(v.rp)} − ${S.p(v.rf + v.beta * (v.rm - v.rf))} = ${S.p(a)};  AR = α / σ(e) = ${S.f(a / v.se, 4)}`);
+    S.step("M², T², α > 0 ⇒ quỹ vượt thị trường sau khi điều chỉnh rủi ro; tỷ số thẩm định đo alpha trên mỗi đơn vị rủi ro riêng.");
+    return [RP("M²", m2), RP("T²", t2), RP("Alpha Jensen", a), R("Tỷ số thẩm định α / σ(e)", a / v.se, 4)];
+  },
+}, {
+  id: "perf-twr-dietz", tab: "risk", title: "Lợi suất theo thời gian (TWR) & phương pháp Dietz", kw: "time weighted return twr dietz mwr dong tien vao ra danh gia hieu qua quy nav",
+  fields: [FP.num("v0", "Giá trị đầu kỳ", 100), FP.list("ends", "Giá trị cuối từng kỳ con", [104, 130.2]), { ...FP.list("cf", "Dòng tiền vào (+) / ra (−) đầu kỳ con 2, 3…", [20]), opt: true }],
+  expect: [[0, 0.092, 1e-9], [1, 0.092727, 0.000001]], src: "QLQ",
+  solve(v, S) {
+    if (v.cf.length !== v.ends.length - 1) S.fail("Số dòng tiền phải bằng số kỳ con trừ 1.");
+    let start = v.v0, g = 1;
+    v.ends.forEach((e, i) => {
+      const r = e / start - 1;
+      S.raw(`r${i + 1} = ${S.f(e)} / ${S.f(start)} − 1 = ${S.p(r)}`);
+      g *= 1 + r; start = e + (v.cf[i] || 0);
+    });
+    const twr = g - 1, flow = v.cf.reduce((s, c) => s + c, 0), end = v.ends[v.ends.length - 1], dz = (end - v.v0 - flow) / (v.v0 + 0.5 * flow);
+    S.raw(`TWR = Π(1 + rᵢ) − 1 = ${S.p(twr)}`);
+    S.raw(`Dietz = (V₁ − V₀ − ΣCF) / (V₀ + ½ΣCF) = (${S.f(end)} − ${S.f(v.v0)} − ${S.f(flow)}) / (${S.f(v.v0)} + ${S.f(0.5 * flow)}) = ${S.p(dz)}`);
+    S.step("TWR loại bỏ ảnh hưởng của dòng tiền nhà đầu tư ⇒ dùng để đánh giá người quản lý quỹ.");
+    return [RP("Lợi suất theo thời gian TWR", twr), RP("Lợi suất Dietz", dz)];
+  },
+}, {
+  id: "alloc-rebalance", tab: "risk", title: "Tái cân bằng danh mục tỷ trọng cố định", kw: "tai can bang constant mix phan bo tai san ty trong co dinh co phieu trai phieu",
+  fields: [FP.num("val", "Giá trị danh mục đầu kỳ", 30), FP.rate("w", "Tỷ trọng cổ phiếu mục tiêu", 60), FP.rate("rs", "Lợi suất cổ phiếu trong kỳ", 4), FP.rate("rb", "Lợi suất trái phiếu trong kỳ", -0.5)],
+  expect: [[1, 18.396, 1e-9], [2, 0.324, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    const s1 = v.val * v.w * (1 + v.rs), b1 = v.val * (1 - v.w) * (1 + v.rb), tot = s1 + b1, target = tot * v.w, trade = s1 - target;
+    S.raw(`CP = ${S.f(v.val * v.w, 4)} × (1 + ${S.p(v.rs)}) = ${S.f(s1, 4)};  TP = ${S.f(v.val * (1 - v.w), 4)} × (1 + ${S.p(v.rb)}) = ${S.f(b1, 4)};  Σ = ${S.f(tot, 4)}`);
+    S.raw(`CP* = ${S.p(v.w)} × ${S.f(tot, 4)} = ${S.f(target, 4)};  ΔCP = ${S.f(s1, 4)} − ${S.f(target, 4)} = ${S.f(trade, 4)}`);
+    S.step("Chiến lược tỷ trọng cố định bán tài sản vừa tăng giá, mua tài sản vừa giảm giá.");
+    return [R("Giá trị danh mục cuối kỳ", tot, 4), R("Giá trị cổ phiếu mục tiêu", target, 4), R("Giá trị cổ phiếu cần giao dịch", Math.abs(trade), 4),
+      RT("Giao dịch cổ phiếu", tradeSide(-trade))];
+  },
+}, {
+  id: "bond-immunize-two", tab: "bond", title: "Phòng vệ lãi suất (immunization) bằng 2 trái phiếu", kw: "immunization phong ve lai suat ky dau tu duration bang thoi han hai trai phieu ty trong",
+  fields: [FP.rate("ca", "Lãi suất coupon trái phiếu A", 0), FP.num("ta", "Kỳ hạn A (năm)", 3), FP.rate("cb", "Lãi suất coupon trái phiếu B", 6), FP.num("tb", "Kỳ hạn B (năm)", 2),
+    FP.rate("y", "Lợi suất thị trường", 10), FP.num("h", "Kỳ đầu tư / thời hạn nghĩa vụ (năm)", 2.5), FP.num("amt", "Số tiền đầu tư", 100)],
+  expect: [[1, 1.941385, 0.000001], [2, 0.527685, 0.000001]], src: "QLQ",
+  solve(v, S) {
+    let da, db;
+    try { da = Bond.duration(100, v.ca, v.y, v.ta, 1).mac; db = Bond.duration(100, v.cb, v.y, v.tb, 1).mac; } catch { S.fail("Kỳ hạn phải là số năm nguyên ≥ 1."); }
+    if (Math.abs(da - db) < 1e-12) S.fail("Hai trái phiếu cùng duration — không giải được tỷ trọng.");
+    const w = (v.h - db) / (da - db);
+    S.raw(`DA = ${S.f(da, 4)};  DB = ${S.f(db, 4)}`);
+    S.raw(`wA × DA + (1 − wA) × DB = H ⇒ wA = (H − DB) / (DA − DB) = (${S.f(v.h)} − ${S.f(db, 4)}) / (${S.f(da, 4)} − ${S.f(db, 4)}) = ${S.p(w)}`);
+    if (w < 0 || w > 1) S.step("Tỷ trọng ngoài [0; 1] ⇒ phải bán khống một trái phiếu; nên chọn cặp có duration nằm hai phía kỳ đầu tư.");
+    S.step("Khi lãi suất thay đổi phải tái cân bằng để duration danh mục luôn bằng kỳ đầu tư còn lại.");
+    return [R("Duration A", da, 4), R("Duration B", db, 4), RP("Tỷ trọng A", w), R("Tiền đầu tư vào A", w * v.amt, 4), R("Tiền đầu tư vào B", (1 - w) * v.amt, 4)];
+  },
+}, {
+  id: "bond-duration-gap", tab: "bond", title: "Khe hở duration & biến động vốn chủ sở hữu", kw: "khe ho duration duration gap tai san no phai tra von chu so huu lai suat thay doi alm",
+  fields: [FP.num("a", "Tổng tài sản A", 1000), FP.num("da", "Duration tài sản DA", 4), FP.num("l", "Nợ phải trả L", 920), FP.num("dl", "Duration nợ DL", 2),
+    FP.rate("y", "Lãi suất hiện tại", 8), FP.rate("dy", "Mức thay đổi lãi suất Δy", 1)],
+  expect: [[2, -20, 1e-9], [3, 60, 1e-9], [4, 1.84, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    if (!v.a) S.fail("Tổng tài sản phải khác 0.");
+    const gap = v.da - v.dl * v.l / v.a, de = -gap * v.a * v.dy / (1 + v.y), e = v.a - v.l;
+    S.raw(`DGAP = DA − DL × L / A = ${S.f(v.da)} − ${S.f(v.dl)} × ${S.f(v.l)} / ${S.f(v.a)} = ${S.f(gap, 4)}`);
+    S.raw(`ΔE = −DGAP × A × Δy / (1 + y) = −${S.f(gap, 4)} × ${S.f(v.a)} × ${S.p(v.dy)} / (1 + ${S.p(v.y)}) = ${S.f(de, 4)}`);
+    S.raw(`DA* = DL × L / A = ${S.f(v.dl * v.l / v.a, 4)}`);
+    S.step("DGAP > 0: lãi suất tăng làm giảm vốn chủ sở hữu; đưa DGAP về 0 để phòng vệ vốn chủ sở hữu.");
+    return [R("Vốn chủ sở hữu ban đầu", e, 4), R("Khe hở duration DGAP", gap, 4), R("Thay đổi vốn chủ sở hữu ΔE", de, 4), R("Vốn chủ sở hữu sau thay đổi", e + de, 4),
+      R("Duration tài sản để phòng vệ DA*", v.dl * v.l / v.a, 4)];
+  },
+});
+// Hedging with futures (minimum-variance ratio, index beta adjustment, bond duration hedge), cost-of-carry futures price, parametric VaR.
+Calc.add({
+  id: "hedge-min-variance", tab: "margin", title: "Phòng ngừa phương sai tối thiểu (HR)", kw: "ty le phong ngua phuong sai toi thieu hedge ratio hop dong tuong lai hang hoa",
+  fields: [FP.num("rho", "Hệ số tương quan ρ(ΔS, ΔF)", 0.89), FP.num("ss", "Độ lệch chuẩn ΔS", 0.153), FP.num("sf", "Độ lệch chuẩn ΔF", 0.161),
+    FP.num("q", "Khối lượng cần phòng ngừa", 4000), FP.num("size", "Quy mô 1 hợp đồng", 100)],
+  expect: [[0, 0.845776, 0.000001], [2, 34, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    const hr = v.rho * v.ss / v.sf, n = hr * v.q / v.size, rest = v.ss * Math.sqrt(1 - v.rho ** 2);
+    S.raw(`HR = ρ × σΔS / σΔF = ${S.f(v.rho)} × ${S.f(v.ss)} / ${S.f(v.sf)} = ${S.f(hr, 6)}`);
+    S.raw(`N = HR × Q / k = ${S.f(hr, 6)} × ${S.f(v.q)} / ${S.f(v.size)} = ${S.f(n, 4)}`);
+    S.step("Làm tròn {n} hợp đồng; người nắm giữ hàng hóa bán HĐTL, người sắp mua hàng hóa mua HĐTL.", { n: S.f(Math.round(Math.abs(n)), 0) });
+    if (hr < 0) S.step("HR < 0 (tương quan âm) ⇒ vị thế HĐTL cùng chiều với vị thế giao ngay.");
+    S.raw(`σ × √(1 − ρ²) = ${S.f(v.ss)} × √(1 − (${S.f(v.rho)})²) = ${S.f(rest, 6)}`);
+    return [R("Tỷ lệ phòng ngừa HR", hr, 6), R("Số hợp đồng (chưa làm tròn)", n, 4), R("Số hợp đồng", Math.round(Math.abs(n)), 0), R("Rủi ro còn lại σ√(1 − ρ²)", rest, 6)];
+  },
+}, {
+  id: "hedge-index-beta", tab: "margin", title: "Điều chỉnh beta bằng HĐTL chỉ số", kw: "hop dong tuong lai chi so beta muc tieu phong ngua toan bo danh muc co phieu",
+  fields: [FP.num("val", "Giá trị danh mục", 50e6), FP.num("beta", "Beta hiện tại", 0.8), FP.num("target", "Beta mục tiêu (0 = phòng ngừa toàn bộ)", 1.2),
+    FP.num("f", "Giá HĐTL (điểm)", 5400), FP.num("mult", "Hệ số nhân (tiền/điểm)", 50)],
+  expect: [[0, 74.074074, 0.000001], [1, 74, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    const n = (v.target - v.beta) * v.val / (v.f * v.mult);
+    S.raw(`N = (β* − β) × V / (F × k) = (${S.f(v.target)} − ${S.f(v.beta)}) × ${S.f(v.val)} / (${S.f(v.f)} × ${S.f(v.mult)}) = ${S.f(n, 4)}`);
+    S.step("N > 0 ⇒ mua HĐTL để tăng beta; N < 0 ⇒ bán HĐTL để giảm beta.");
+    return [R("Số hợp đồng N", n, 4), R("Số hợp đồng làm tròn", Math.round(Math.abs(n)), 0), RT("Vị thế", tradeSide(n))];
+  },
+}, {
+  id: "hedge-bond-futures", tab: "bond", title: "Phòng ngừa bằng HĐTL trái phiếu (duration)", kw: "hop dong tuong lai trai phieu ctd duration phong ngua lai suat 90-16",
+  fields: [FP.num("p", "Giá trị danh mục trái phiếu", 5e6), FP.num("dp", "Duration danh mục", 9), FP.num("dt", "Duration mục tiêu (0 = phòng ngừa toàn bộ)", 0),
+    FP.num("quote", "Giá HĐTL (% mệnh giá, 90-16 = 90,5)", 90.5), FP.num("face", "Mệnh giá 1 hợp đồng", 100000), FP.num("df", "Duration trái phiếu rẻ nhất để giao (CTD)", 8)],
+  expect: [[1, -62.154696, 0.000001], [2, 62, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    const f = v.quote / 100 * v.face, n = (v.dt - v.dp) * v.p / (v.df * f);
+    S.raw(`F = ${S.f(v.quote)}% × ${S.f(v.face)} = ${S.f(f, 2)}`);
+    S.raw(`N = (D* − DP) × P / (DCTD × F) = (${S.f(v.dt)} − ${S.f(v.dp)}) × ${S.f(v.p)} / (${S.f(v.df)} × ${S.f(f, 2)}) = ${S.f(n, 4)}`);
+    S.step("Dùng cùng một loại duration (Macaulay hoặc điều chỉnh) cho danh mục và CTD. Phòng ngừa khoản sắp đầu tư (sợ lãi suất giảm) thì mua HĐTL.");
+    return [R("Giá trị 1 HĐTL", f, 2), R("Số hợp đồng N", n, 4), R("Số hợp đồng làm tròn", Math.round(Math.abs(n)), 0), RT("Vị thế", tradeSide(n))];
+  },
+}, {
+  id: "dv-cost-of-carry", tab: "margin", title: "Giá HĐTL theo chi phí lưu giữ", kw: "gia hop dong tuong lai chi phi luu giu cost of carry luu kho vang",
+  fields: [FP.num("s", "Giá giao ngay S", 250), FP.rate("r", "Lãi suất / năm", 10), FP.num("t", "Thời hạn (năm)", 0.5), FP.num("cost", "Chi phí lưu kho trả khi đáo hạn", 2),
+    FP.num("inc", "Thu nhập nhận được khi nắm giữ (cổ tức…)", 0)],
+  expect: [[0, 264.5, 1e-9]], src: "QLQ",
+  solve(v, S) {
+    const f = v.s * (1 + v.r * v.t) + v.cost - v.inc;
+    S.raw(`F = S × (1 + r × t) + ${T("chi phí lưu kho")} − ${T("thu nhập")} = ${S.f(v.s)} × (1 + ${S.p(v.r)} × ${S.f(v.t)}) + ${S.f(v.cost)} − ${S.f(v.inc)} = ${S.f(f, 4)}`);
+    S.step("Giá HĐTL cao hơn giá này ⇒ mua giao ngay, bán HĐTL (kinh doanh chênh lệch); thấp hơn ⇒ ngược lại.");
+    return [R("Giá HĐTL lý thuyết", f, 4)];
+  },
+}, {
+  id: "risk-var", tab: "risk", title: "Giá trị chịu rủi ro VaR (tham số)", kw: "var value at risk gia tri chiu rui ro do tin cay can bac hai thoi gian",
+  fields: [FP.num("val", "Giá trị danh mục", 100), FP.rate("sd", "Độ lệch chuẩn lợi suất 1 ngày", 2),
+    FP.sel("conf", "Độ tin cậy", "1.645", [["1.645", "95% (z = 1,645)"], ["2.326", "99% (z = 2,326)"], ["1.282", "90% (z = 1,282)"]]), FP.num("days", "Số ngày nắm giữ", 10)],
+  expect: [[0, 3.29, 1e-9], [1, 10.403894, 0.000001]], src: "QLQ",
+  solve(v, S) {
+    const z = Number(v.conf), one = z * v.sd * v.val, many = one * Math.sqrt(v.days);
+    S.raw(`VaR(1) = z × σ × V = ${S.f(z, 3)} × ${S.p(v.sd)} × ${S.f(v.val)} = ${S.f(one, 4)}`);
+    S.raw(`VaR(${S.f(v.days)}) = VaR(1) × √${S.f(v.days)} = ${S.f(many, 4)}`);
+    S.step("Với xác suất bằng độ tin cậy, khoản lỗ trong kỳ không vượt quá VaR (giả định lợi suất phân phối chuẩn, kỳ vọng ≈ 0).");
+    return [R("VaR 1 ngày", one, 4), R("VaR nhiều ngày", many, 4)];
   },
 });
 // Technical analysis: SMA (list / rolling update), EMA, RSI, MACD histogram, Bollinger, OBV, money flow, Fibonacci, chart-pattern targets.
@@ -2741,7 +3103,7 @@ Calc.add({
 }, {
   id: "is-nav", tab: "issue", title: "NAV chứng chỉ quỹ, chiết khấu / thặng dư", kw: "nav ccq chung chi quy chiet khau thang du quy dong",
   fields: [FP.num("assets", "Tổng giá trị tài sản", 50e9), FP.num("liab", "Tổng nợ phải trả", 2e9), FP.num("units", "Số chứng chỉ quỹ lưu hành", 4e6), FP.num("mp", "Giá thị trường CCQ (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 12000, 1e-9]], src: "CBTTCK",
+  expect: [[0, 12000, 1e-9]], src: ["CBTTCK", "QLQ"],
   solve(v, S) {
     const nav = v.assets - v.liab, per = nav / v.units, out = [R("NAV / chứng chỉ quỹ", per, 2), R("NAV của quỹ", nav, 0)];
     S.raw(`NAV = ${S.f(v.assets)} − ${S.f(v.liab)} = ${S.f(nav)};  NAV/CCQ = ${S.f(nav)} / ${S.f(v.units)} = ${S.f(per, 2)}`);
@@ -2806,6 +3168,9 @@ const Demos = (() => {
     ["bond-duration", "Duration & MD", { calc: "bond-duration" }],
     ["gordon-two-stage", "Cổ tức tăng trưởng 2 giai đoạn", { calc: "eq-two-stage" }],
     ["portfolio-risk", "Rủi ro danh mục 2 cổ phiếu", { calc: "risk-two-asset" }],
+    ["index-futures-hedge", "Điều chỉnh beta bằng HĐTL chỉ số", { calc: "hedge-index-beta" }],
+    ["immunization", "Phòng vệ lãi suất bằng 2 trái phiếu", { calc: "bond-immunize-two" }],
+    ["var", "Giá trị chịu rủi ro VaR", { calc: "risk-var" }],
     ["rsi", "Chỉ báo RSI", { calc: "ta-rsi" }],
     ["gordon-error", "Lỗi: r ≤ g trong Gordon", { calc: "eq-gordon", v: { g: 0.15, r: 0.12 } }],
     ["bad-number", "Lỗi: ô nhập không phải số", { calc: "bond-price", v: { y: "8 percent" } }],
@@ -2861,12 +3226,12 @@ const CalcView = (() => {
     }
   }
 
-  const search = q => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w))); };
+  const search = (q, subj) => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w))); };
 
   function form(box, spec, vals, onChange) {
     box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="form"></div>`;
     box.querySelector(".calc-title").textContent = T(spec.title);
-    box.querySelector(".calc-src").textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số để giải bài của bạn.", { s: spec.src });
+    box.querySelector(".calc-src").textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
     const grid = box.querySelector(".form");
     for (const f of spec.fields) {
       const id = "f_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");
@@ -3090,18 +3455,34 @@ const BookSolve = (() => {
 
   return { run };
 })();
-// App shell: tabs, calculator pick / search, live solve, share link (#pako:), ?demo= / ?data= intake, VI/EN re-render.
+// App shell: subject filter, tabs, calculator pick / search, live solve, share link (#pako:), ?demo= / ?data= intake, VI/EN re-render.
 const App = (() => {
-  const state = { tab: "match", calc: {}, vals: {} };
+  const state = { tab: "match", subject: "all", calc: {}, vals: {} };
   let lastRes = null, lastTitle = "";
 
   const say = (cls, vi, params) => { const s = $("status"); s.className = cls; s.textContent = T(vi, params); };
-  const specFor = tab => Calc.get(state.calc[tab]) || Calc.inTab(tab)[0];
+  const specFor = tab => { const s = Calc.get(state.calc[tab]); return s && Calc.inSubject(s, state.subject) ? s : Calc.inTab(tab, state.subject)[0]; };
+  const subjKey = "securities-exam-calculator.subject";
   const valsFor = spec => (state.vals[spec.id] ||= Calc.defaults(spec));
 
+  function subjects() {
+    const sel = $("subject"), n = c => " (" + I18n.num(Calc.count(c)) + ")";
+    sel.innerHTML = "";
+    sel.add(new Option(T("Tất cả môn") + n("all"), "all"));
+    for (const [code, label] of Calc.SUBJECTS) { const o = new Option(T(label) + n(code), code); o.disabled = !Calc.count(code); sel.add(o); }
+    sel.value = state.subject;
+  }
+  function setSubject(code) {
+    state.subject = code === "all" || Calc.count(code) ? code : "all";
+    $("subject").value = state.subject;
+    Store.set(subjKey, state.subject);
+  }
+
   function tabs() {
-    const nav = $("tabs"); nav.innerHTML = "";
-    for (const [id, label] of Calc.TABS) {
+    const nav = $("tabs"), shown = Calc.TABS.filter(([id]) => Calc.tabHas(id, state.subject));
+    if (!shown.some(([id]) => id === state.tab)) state.tab = shown[0][0];
+    nav.innerHTML = "";
+    for (const [id, label] of shown) {
       const b = document.createElement("button"); b.textContent = T(label); b.classList.toggle("on", id === state.tab);
       b.onclick = () => { state.tab = id; $("find").value = ""; render(); };
       nav.append(b);
@@ -3125,16 +3506,17 @@ const App = (() => {
     tabs();
     const q = $("find").value.trim(), box = $("inBody");
     if (q) {
-      const hits = CalcView.search(q);
+      const hits = CalcView.search(q, state.subject);
       box.innerHTML = `<div class="find-head"></div><div class="calc-list"></div>`;
-      box.firstChild.textContent = T("{n} dạng bài khớp \"{q}\"", { n: hits.length, q });
+      const subj = Calc.SUBJECTS.find(x => x[0] === state.subject);
+      box.firstChild.textContent = subj ? T("{n} dạng bài khớp \"{q}\" trong môn {s}", { n: hits.length, q, s: T(subj[1]) }) : T("{n} dạng bài khớp \"{q}\"", { n: hits.length, q });
       CalcView.chips(box.lastChild, hits, null, pick, true);
       return;
     }
     if (state.tab === "match") { BookView.render(box, solveNow); solveNow(); return; }
     const spec = specFor(state.tab);
     box.innerHTML = `<div class="calc-list"></div><div class="calc-form"></div>`;
-    CalcView.chips(box.firstChild, Calc.inTab(state.tab), spec.id, pick);
+    CalcView.chips(box.firstChild, Calc.inTab(state.tab, state.subject), spec.id, pick);
     CalcView.form(box.lastChild, spec, valsFor(spec), Dom.debounce(solveNow, 120));
     solveNow();
   }
@@ -3148,9 +3530,10 @@ const App = (() => {
   // Untrusted payload: only known tab / calc ids and field keys with plain values.
   function apply(p) {
     if (!p || typeof p !== "object") return false;
-    if (p.tab === "match" && p.book) { state.tab = "match"; return BookView.set(p.book); }
+    if (p.tab === "match" && p.book) { if (!Calc.tabHas("match", state.subject)) setSubject("all"); state.tab = "match"; return BookView.set(p.book); }
     const spec = Calc.get(p.calc);
     if (!spec) return false;
+    if (!Calc.inSubject(spec, state.subject)) setSubject("all");
     const v = Calc.defaults(spec);
     for (const f of spec.fields) {
       const x = p.v && p.v[f.k];
@@ -3184,6 +3567,8 @@ const App = (() => {
   function start() {
     I18n.init();
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
+    subjects(); setSubject(Store.get(subjKey, "all"));
+    $("subject").onchange = e => { setSubject(e.target.value); $("find").value = ""; render(); };
     $("share").onclick = share;
     $("studyLink").onclick = () => { location.href = "../study.html"; };
     $("find").addEventListener("input", Dom.debounce(render, 150));
@@ -3195,7 +3580,7 @@ const App = (() => {
     $("copySol").onclick = async () => { if (!lastRes) return; const ok = await Dom.copy(CalcView.asText(lastTitle, lastRes)); say(ok ? "good" : "bad", ok ? "Đã chép lời giải." : "Trình duyệt chặn clipboard — chưa chép được."); };
     Demos.fill($("demo"));
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k && Demos.load(k, apply)) { render(); PhoneLayout.showLast(); say("good", "✔ Đã nạp mẫu."); } };
-    I18n.onChange(() => { Demos.fill($("demo")); render(); });
+    I18n.onChange(() => { Demos.fill($("demo")); subjects(); render(); });
     // Render first, then report — solving would otherwise overwrite the link status.
     const intake = () => readIncoming().then(ok => {
       render();

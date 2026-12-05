@@ -65,8 +65,9 @@ const TwoWaySync = (() => {
       return Convert.run(text, spec.from, spec.to, { fileName: src?.name || "" }).out.replace(/\n?$/, "\n");
     }
     if (spec.mode === "toml-to-json" || spec.mode === "json-to-toml") {
-      await PowerTools.load();
-      const lib = await TomlLib.load();
+      const loaded = p => Promise.resolve(p).catch(e => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { load: true }); });
+      await loaded(PowerTools.load());
+      const lib = await loaded(TomlLib.load());
       return spec.mode === "toml-to-json" ? JsonlTomlEnv.tomlToJson(text, lib) : JsonlTomlEnv.jsonToToml(text, lib);
     }
     if (spec.mode === "md-to-html") return MdRender.toHtml(MdRender.parse(text)) + "\n";
@@ -96,8 +97,15 @@ const TwoWaySync = (() => {
       }
       return ok;
     } catch (e) {
-      // Not convertible yet (half-typed value): keep this text out of the next live re-run until it converts.
+      // Either way the hand edit stays pinned so a live re-run cannot wipe it.
       if (!outDoc.edited && Docs.get(outDoc.id)) Docs.update(outDoc, { edited: true });
+      // A code bug or a failed library load is not "half-typed text": report it loudly.
+      if (e instanceof TypeError || e instanceof ReferenceError || e?.load) {
+        console.error(e);
+        setBarStatus(outDoc.id, "✖ " + e.message, "bad");
+        StatusBar.msg(T("Lỗi khi đồng bộ về nguồn: {msg}", { msg: e.message }), "bad");
+        return false;
+      }
       setBarStatus(outDoc.id, "⚠ " + e.message, "bad");
       if (manual) StatusBar.msg(T("Chưa áp về nguồn được: {msg}", { msg: e.message }), "bad");
       return false;

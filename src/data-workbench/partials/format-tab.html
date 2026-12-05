@@ -21,10 +21,10 @@
       <div class="ed"><textarea id="fmt-src" class="code" spellcheck="false" placeholder="Dán JSON / XML / HTML vào đây…"></textarea></div>
     </section>
     <section class="pane">
-      <div class="bar"><b>Kết quả</b><span class="seg" id="fmt-view"><button data-view="out" class="on">Văn bản</button><button data-view="tree">Cây dữ liệu</button></span>
+      <div class="bar" id="fmt-out-bar"><b>Kết quả</b><span class="seg" id="fmt-view"><button data-view="out" class="on">Văn bản</button><button data-view="tree">Cây dữ liệu</button></span>
         <button id="fmt-copy">Sao chép</button><button id="fmt-save">Tải về</button><button id="fmt-use" data-pane-go="0" title="Đưa kết quả sang ô bên trái để sửa tiếp">← Dùng kết quả</button>
         <select id="fmt-send"></select></div>
-      <div class="out-wrap"><pre id="fmt-out" class="code"></pre><div id="fmt-tree" class="tree" data-i18n-skip hidden></div></div>
+      <div class="out-wrap"><div class="ed" id="fmt-out-ed"><textarea id="fmt-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái"></textarea></div><div id="fmt-tree" class="tree" data-i18n-skip hidden></div></div>
     </section>
   </div>
   <footer class="report">

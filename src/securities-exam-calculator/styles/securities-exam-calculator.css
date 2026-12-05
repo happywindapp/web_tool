@@ -5,6 +5,7 @@
   @media (min-width: 901px) { main.app > .work { grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); } }
   .pane > .scroll { overflow:auto; min-height:0; padding:10px 12px 16px; }
   .toolbar input[type=search] { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); width:16em; }
+  .toolbar select.subject-pick { max-width:16em; text-overflow:ellipsis; }
 
   .calc-list { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .calc-list button { font-size:calc(13px * var(--ui-k, 1)); padding:4px 10px; border-radius:999px; }
@@ -56,6 +57,7 @@
   .row-acts { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px; }
 
   @media (max-width: 640px) {
+    .toolbar select.subject-pick { max-width:11em; }
     main.app { flex:1 1 0; }
     .toolbar input[type=search] { width:11em; font-size:16px; }
     .form { grid-template-columns:minmax(0, 1fr); gap:2px; }

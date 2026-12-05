@@ -25,7 +25,7 @@ Calc.add({
 }, {
   id: "is-nav", tab: "issue", title: "NAV chứng chỉ quỹ, chiết khấu / thặng dư", kw: "nav ccq chung chi quy chiet khau thang du quy dong",
   fields: [FP.num("assets", "Tổng giá trị tài sản", 50e9), FP.num("liab", "Tổng nợ phải trả", 2e9), FP.num("units", "Số chứng chỉ quỹ lưu hành", 4e6), FP.num("mp", "Giá thị trường CCQ (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 12000, 1e-9]], src: "CBTTCK",
+  expect: [[0, 12000, 1e-9]], src: ["CBTTCK", "QLQ"],
   solve(v, S) {
     const nav = v.assets - v.liab, per = nav / v.units, out = [R("NAV / chứng chỉ quỹ", per, 2), R("NAV của quỹ", nav, 0)];
     S.raw(`NAV = ${S.f(v.assets)} − ${S.f(v.liab)} = ${S.f(nav)};  NAV/CCQ = ${S.f(nav)} / ${S.f(v.units)} = ${S.f(per, 2)}`);

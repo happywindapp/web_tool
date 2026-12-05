@@ -1,13 +1,25 @@
-// Registry of exercise calculators: spec = { id, tab, title, kw, fields, solve(v, S), expect:[value, tol] }; run() parses inputs and collects steps.
+// Registry of exercise calculators: spec = { id, tab, title, kw, fields, solve(v, S), expect:[value, tol], src }; run() parses inputs and collects steps.
 const Calc = (() => {
   const TABS = [
     ["match", "Khớp lệnh"], ["price", "Giá & quyền"], ["margin", "Ký quỹ & phái sinh"], ["bond", "Trái phiếu"],
     ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"],
   ];
+  // Subject filter: code = study/<code>.html; spec.src is one code or an array of codes.
+  const SUBJECTS = [
+    ["CBTTCK", "Cơ bản về chứng khoán và TTCK"], ["PL-CK-TTCK", "Pháp luật về chứng khoán và TTCK"],
+    ["MG-DT-CK", "Môi giới và Tư vấn đầu tư CK"], ["PT-DT-CK", "Phân tích và đầu tư chứng khoán"],
+    ["QLQ", "Quản lý quỹ và tài sản"],
+  ];
+  // Tab without specs (order-book editor) declares its subjects here.
+  const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK"] };
   const all = [], byId = new Map();
   const add = (...specs) => specs.forEach(s => { all.push(s); byId.set(s.id, s); });
   const get = id => byId.get(id);
-  const inTab = tab => all.filter(s => s.tab === tab);
+  const srcOf = s => [].concat(s.src);
+  const inSubject = (s, subj) => !subj || subj === "all" || srcOf(s).includes(subj);
+  const inTab = (tab, subj) => all.filter(s => s.tab === tab && inSubject(s, subj));
+  const tabHas = (tab, subj) => tab in TAB_SRC ? inSubject({ src: TAB_SRC[tab] }, subj) : inTab(tab, subj).length > 0;
+  const count = subj => all.filter(s => inSubject(s, subj)).length + Object.keys(TAB_SRC).filter(t => tabHas(t, subj)).length;
 
   class InputError extends Error {}
 
@@ -58,7 +70,7 @@ const Calc = (() => {
   // Default values as stored numbers (pct as fraction) — the form keeps numbers so VI/EN switching never re-reads text.
   const defaults = spec => Object.fromEntries(spec.fields.map(f => [f.k, f.type === "pct" ? f.def / 100 : f.def]));
 
-  return { TABS, add, get, all, inTab, run, defaults, InputError };
+  return { TABS, SUBJECTS, TAB_SRC, add, get, all, srcOf, inSubject, inTab, tabHas, count, run, defaults, InputError };
 })();
 
 // Result row: R("Giá", 106733.2, 0, "đ") · RP("YTM", 0.1012) for percents · RT("Kết luận", "text") for verdicts.

@@ -2,14 +2,15 @@
 
 ## Mục đích
 
-Giải các dạng bài **tính toán** trong 4 đề ôn thi `study/` (CBTTCK, PL-CK-TTCK, MG-DT-CK, PT-DT-CK) và tài liệu khoá học trong `Documents/`, kèm **lời giải từng bước** (công thức → thế số → kết quả). Offline, chỉ gọi GoatCounter (ADR #17).
+Giải các dạng bài **tính toán** trong 5 đề ôn thi `study/` (CBTTCK, PL-CK-TTCK, MG-DT-CK, PT-DT-CK, QLQ) và tài liệu khoá học trong `Documents/`, kèm **lời giải từng bước** (công thức → thế số → kết quả). Offline, chỉ gọi GoatCounter (ADR #17).
 
-Nguồn luật/công thức: `plans/reports/researcher-261130-1511-ptdtck-calculation-types.md` (PTĐTCK) và `plans/reports/researcher-261130-1511-trading-calculation-types.md` (giao dịch, ký quỹ, sơ cấp).
+Nguồn luật/công thức: `plans/reports/researcher-261130-1511-ptdtck-calculation-types.md` (PTĐTCK) và `plans/reports/researcher-261130-1511-trading-calculation-types.md` (giao dịch, ký quỹ, sơ cấp); môn QLQ: tài liệu `Documents/Quan ly quy/` (danh sách nguồn ở [`docs/study/qlq.md`](../study/qlq.md)).
 
 ## Contract
 
-- `?demo=<key>`: `ato-hose`, `atc-tie`, `continuous-mp`, `continuous-lo`, `ceiling-floor`, `ex-rights`, `margin-call`, `bond-ytm-semi`, `bond-duration`, `gordon-two-stage`, `portfolio-risk`, `rsi`, `gordon-error` (lỗi r ≤ g), `bad-number` (ô không phải số), `bad-book` (sai bước giá / ngoài biên độ / lô lẻ / ATO trong khớp liên tục).
+- `?demo=<key>`: `ato-hose`, `atc-tie`, `continuous-mp`, `continuous-lo`, `ceiling-floor`, `ex-rights`, `margin-call`, `bond-ytm-semi`, `bond-duration`, `gordon-two-stage`, `portfolio-risk`, `index-futures-hedge` (điều chỉnh beta bằng HĐTL chỉ số), `immunization` (phòng vệ lãi suất 2 trái phiếu), `var` (VaR tham số), `rsi`, `gordon-error` (lỗi r ≤ g), `bad-number` (ô không phải số), `bad-book` (sai bước giá / ngoài biên độ / lô lẻ / ATO trong khớp liên tục).
 - Link `🔗 Chia sẻ link`: `#pako:` (ADR #9). Payload dạng bài công thức `{ tab, calc, v: { <field>: number | number[] | string } }` (phần trăm lưu dạng phân số, 0,08 = 8%); tab Khớp lệnh `{ tab: "match", book: { mode: "call"|"cont", exch, unit: 1000|1, ref, last, minImb, rows: [{ t, name, side: "B"|"S", type, price, qty }] } }`. Đọc thêm `?data=pako:…`. Payload chỉ gán vào field đã biết, kiểm kiểu; link hỏng thì báo lỗi, giữ bài đang làm.
+- **Lọc theo môn** (select `#subject` cạnh `▶ Giải`): mặc định **Tất cả môn**; chọn 1 môn thì chỉ hiện tab + dạng bài + kết quả tìm kiếm của môn đó, tab không còn dạng bài nào bị ẩn. Nhãn có số dạng bài; môn chưa có dạng bài nào bị disable (PL-CK-TTCK hiện 0). Lựa chọn lưu `localStorage` (`securities-exam-calculator.subject`), không đưa vào link chia sẻ; nạp link / `?demo=` tới dạng bài ngoài môn đang lọc ⇒ tự về **Tất cả môn**.
 - Ô số đọc theo ngôn ngữ UI: VI `10,3` / `1.000` (nghìn), EN `10.3` / `1,000`; dưới ô hiện “đọc là …” khi cách đọc khác chữ gõ. Danh sách số cách nhau bằng dấu cách / xuống dòng / `;`. Ngày `dd/mm/yyyy`.
 
 ## Luật nghiệp vụ chính
@@ -20,7 +21,15 @@ Nguồn luật/công thức: `plans/reports/researcher-261130-1511-ptdtck-calcul
 - **GDKHQ**: P_adj = (P − cổ tức tiền + P_R × r) / (1 + s + r); giá trị quyền = P_adj − P_R (theo CP mới) và × r (theo CP cũ).
 - **Ký quỹ**: tỷ lệ = tài sản thực có / giá trị CK; nộp thêm = m_duy trì × V − thực có; giá call = nợ / [Q × (1 − m_duy trì)]; sức mua = (thực có − V × m_ban đầu) / m_ban đầu.
 - **Trái phiếu** trả m lần/năm: r = y/m, n = năm × m; YTM năm = r × m (BEY); D năm = D kỳ / m; MD = D / (1 + y/m); độ lồi theo năm², ΔP/P ≈ −MD·Δy + ½·K·Δy².
+- **Quản lý quỹ (QLQ)**: phòng ngừa HR = ρ·σΔS/σΔF, N = HR·Q/k; HĐTL chỉ số N = (β\* − β)·V/(F·k); HĐTL trái phiếu N = (D\* − DP)·P/(DCTD·F); giá HĐTL = S(1 + r·t) + lưu kho − thu nhập (lãi đơn như tài liệu); VaR = z·σ·V·√ngày; mô hình chỉ số đơn σᵢ² = βᵢ²σM² + σ²(eᵢ), Cov = βᵢβⱼσM²; U = E − ½·A·σ², y\* = (E − Rf)/(A·σ²); M² = Rf + (Rp − Rf)·σM/σp − Rm; TWR = Π(1 + rᵢ) − 1, Dietz = (V₁ − V₀ − ΣCF)/(V₀ + ½ΣCF); DGAP = DA − DL·L/A, ΔE = −DGAP·A·Δy/(1 + y). Phương sai/độ lệch chuẩn bài thầy Trí là **tổng thể** (chia n).
 - Mỗi dạng bài là 1 spec `Calc.add({ id, tab, title, kw, fields, solve, expect, src })`; số mặc định = ví dụ trong đề/tài liệu, `expect` = đáp án tài liệu (test kiểm lại).
+- **Môn học (`src`)**: mã đề `study/<MA_DE>.html`, 1 chuỗi hoặc mảng nếu dạng bài thuộc nhiều môn (vd `["CBTTCK", "MG-DT-CK"]`). Danh sách môn = `Calc.SUBJECTS` (`js/core/calculator-registry-and-steps.js`, nhãn = tên môn trên card `study.html`); tab không có spec (Khớp lệnh) khai báo môn ở `Calc.TAB_SRC`. Test chặn `src` lạ, mã môn không có file `study/` và file `study/*.html` chưa có trong `Calc.SUBJECTS` (thêm đề mới mà quên filter ⇒ test fail).
+
+### Thêm môn mới (bắt buộc khi có đề `study/` mới)
+
+1. Thêm `["<MA_DE>", "<tên môn>"]` vào `Calc.SUBJECTS` + chuỗi EN tên môn ở `js/i18n/en-calculator-shell-strings.js`.
+2. Dạng bài mới của môn: `src: "<MA_DE>"`. Dạng bài đã có mà môn mới cũng thi ⇒ đổi `src` thành mảng thêm mã môn mới (không tạo spec trùng). Môn mới thi khớp lệnh ⇒ thêm mã vào `Calc.TAB_SRC.match`.
+3. Build + `-Check` + test; mở tool chọn môn mới thấy đúng tab/dạng bài.
 
 ## Module
 

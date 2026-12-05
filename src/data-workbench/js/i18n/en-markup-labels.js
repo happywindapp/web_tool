@@ -136,4 +136,6 @@ I18n.add({
   "Giữ số cho Excel": "Keep numbers for Excel",
   "Ghi số có 0 ở đầu, ID dài, số lẻ có 0 cuối, giờ dạng =\"…\" để Excel giữ nguyên giá trị": "Write numbers with leading zeros, long ids, trailing-zero decimals and times as =\"…\" so Excel keeps them exactly",
   "Format dùng js-beautify 1.15.1 (nhúng sẵn, không tải gì từ mạng). JS được trình duyệt kiểm tra cú pháp sau khi format (chỉ biên dịch, không chạy mã). Thu gọn JS chưa hỗ trợ.": "Formatting uses js-beautify 1.15.1 (embedded, nothing is downloaded). JS is syntax-checked by the browser after formatting (compiled only, never run). JS minify is not supported yet.",
+  "Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái": "The result appears here — edit it directly, it syncs back to the left box",
+  "Kết quả hiện ở đây — sửa trực tiếp được, bấm ← Áp về nguồn để chuyển ngược": "The result appears here — edit it directly, press ← Apply to source to convert it back",
 });

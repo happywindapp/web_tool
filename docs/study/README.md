@@ -1,6 +1,7 @@
 # Study — bài thi trắc nghiệm ôn tập (playbook dựng đề mới)
 
 > Đọc file này trước khi tạo/sửa bất kỳ bài thi nào trong `study/`. Đề mẫu chuẩn: [`study/CBTTCK.html`](../../study/CBTTCK.html) — chi tiết ở [cbttck.md](cbttck.md).
+> Prompt dựng đề mới từ `Documents/` (kèm bổ sung máy tính bài tập): [`ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md`](../../ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md).
 
 ## 1. Ranh giới
 
@@ -17,6 +18,7 @@
 4. Sửa 2 tile "30 câu mỗi đề", "60 phút làm bài" ở màn `#start` cho khớp `COUNT`/`MINUTES`.
 5. Thêm card vào `study.html` (chép card có sẵn: `mark`, tiêu đề, mô tả, chips số câu/thời gian).
 6. Chạy `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html` (phải `OK`) rồi kiểm thử ở mục 6.
+7. Máy tính bài tập: thêm môn vào filter môn học (`Calc.SUBJECTS`) và gắn `src` cho dạng bài của môn — làm theo `docs/tools/securities-exam-calculator.md` mục "Thêm môn mới", kể cả khi môn chưa có dạng bài tính toán nào.
 
 ## 3. Ngân hàng đề — schema `BANK`
 

@@ -68,6 +68,7 @@ function LineEditor(textarea, { draftKey = "", onChange = null, highlight = null
 
   return {
     el: textarea,
+    hl,
     get value() { return textarea.value; },
     set,
     mark(lines) { bad = new Set(lines.filter(Boolean)); paint(); },

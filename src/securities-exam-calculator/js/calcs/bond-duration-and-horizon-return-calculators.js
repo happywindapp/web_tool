@@ -16,7 +16,7 @@ Calc.add({
 }, {
   id: "bond-duration", tab: "bond", title: "Duration (D, MD) & độ lồi", kw: "duration macaulay modified md convexity do loi",
   fields: [FP.face(1000), FP.coupon(8), FP.yld(10, "Lợi suất đáo hạn / năm"), FP.years(3), FP.freq(1)],
-  expect: [[1, 2.525, 0.0005], [0, 2.777, 0.0005]], src: "PT-DT-CK",
+  expect: [[1, 2.525, 0.0005], [0, 2.777, 0.0005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, d = Bond.duration(v.face, v.cr, v.y, v.years, m);
     S.step("Bảng dòng tiền (r = {r}/kỳ):", { r: S.p(d.r, 4) });
@@ -31,7 +31,7 @@ Calc.add({
   id: "bond-price-change", tab: "bond", title: "% thay đổi giá theo duration & độ lồi", kw: "duration convexity bien dong gia diem co ban bp",
   fields: [FP.num("dur", "Duration", 2.857), FP.sel("kind", "Loại duration đã cho", "mac", [["mac", "Macaulay D"], ["mod", "Điều chỉnh MD"]]),
     FP.yld(6, "Lợi suất hiện tại / năm (để đổi D → MD)"), FP.freq(1), FP.num("conv", "Độ lồi K (tuỳ chọn)", "", { opt: true }), FP.num("bp", "Lợi suất thay đổi (điểm cơ bản, âm nếu giảm)", 50)],
-  expect: [[0, -0.01348, 0.00005]], src: "PT-DT-CK",
+  expect: [[0, -0.01348, 0.00005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const md = v.kind === "mod" ? v.dur : v.dur / (1 + v.y / +v.m), dy = v.bp / 10000;
     if (v.kind === "mac") S.step("MD = D / (1 + y/m) = {d} / {k} = {md}", { d: S.f(v.dur), k: S.f(1 + v.y / +v.m, 6), md: S.f(md, 4) });
@@ -49,7 +49,7 @@ Calc.add({
   id: "bond-portfolio-duration", tab: "bond", title: "Duration danh mục trái phiếu", kw: "duration danh muc portfolio",
   fields: [FP.list("vals", "Giá trị thị trường từng trái phiếu", [20, 50, 30]), FP.list("durs", "Duration D từng trái phiếu (năm)", [3, 6, 8]),
     FP.yld(7, "Lợi suất hiện tại / năm"), FP.num("bp", "Lợi suất thay đổi (điểm cơ bản)", 50)],
-  expect: [[0, -0.02804, 0.00005]], src: "PT-DT-CK",
+  expect: [[0, -0.02804, 0.00005]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     if (v.vals.length !== v.durs.length) S.fail("Hai danh sách phải cùng số phần tử.");
     const tot = v.vals.reduce((a, b) => a + b, 0), D = v.vals.reduce((s, x, i) => s + x / tot * v.durs[i], 0), md = D / (1 + v.y), ch = -md * v.bp / 10000;
@@ -60,7 +60,7 @@ Calc.add({
 }, {
   id: "bond-reinvest", tab: "bond", title: "Coupon + lãi trên lãi (tái đầu tư)", kw: "tai dau tu lai tren lai reinvestment interest on interest",
   fields: [FP.face(1000), FP.coupon(8), FP.freq(2), FP.years(10, "Số năm nhận coupon"), FP.rate("rr", "Lãi suất tái đầu tư / năm", 9)],
-  expect: [[0, 1254.86, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 1254.86, 0.01]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, n = Bond.periods(v.years, m), c = v.face * v.cr / m, r = v.rr / m, tot = Fin.annuityFV(c, r, n);
     S.raw(`C = ${S.f(c, 2)}; r = ${S.p(r, 4)}; n = ${n}`);
@@ -72,7 +72,7 @@ Calc.add({
   id: "bond-horizon-return", tab: "bond", title: "Tổng lợi tức kỳ đầu tư", kw: "total return horizon tong loi tuc ky dau tu",
   fields: [FP.face(1000), FP.coupon(7), FP.freq(2), FP.price(900, "Giá mua"), FP.num("h", "Kỳ đầu tư (năm)", 4), FP.rate("rr", "Lãi suất tái đầu tư / năm", 5),
     FP.num("left", "Số năm còn lại khi bán (0 = giữ đến đáo hạn)", 11), FP.yld(8, "Lợi suất yêu cầu khi bán / năm")],
-  expect: [[0, 0.0804, 0.0001], [1, 927.74, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 0.0804, 0.0001], [1, 927.74, 0.01]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, n = Bond.periods(v.h, m), c = v.face * v.cr / m, cpn = Fin.annuityFV(c, v.rr / m, n);
     const sale = v.left > 0 ? Bond.price(v.face, v.cr, v.y, v.left, m).p : v.face;

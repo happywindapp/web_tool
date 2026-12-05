@@ -69,7 +69,7 @@ const PvTable = {
       const input = mk("input", "pv-cell-in");
       input.type = "text";
       input.value = initial;
-      const oldText = cellEl.textContent;
+      const oldText = cellEl.textContent, srcAt = Docs.text(src);
       cellEl.textContent = "";
       cellEl.classList.add("pv-cell-editing");
       cellEl.append(input);
@@ -84,6 +84,8 @@ const PvTable = {
         v.activeInput = null;
         cellEl.classList.remove("pv-cell-editing");
         const val = input.value;
+        // Row / column indexes belong to the source seen at open; a View 1 edit since then would land on the wrong cell.
+        if (commit && val !== initial && (!srcDoc() || Docs.text(srcDoc()) !== srcAt)) { commit = false; StatusBar.msg(T("Nguồn ở View 1 vừa đổi trong lúc sửa — thay đổi chưa được áp, hãy sửa lại."), "warn"); }
         cellEl.textContent = commit ? val : oldText;
         if (commit && val !== initial && !runOp(isHeader ? { type: "header", col: colIdx, value: val } : { type: "cell", row: rowIdx, col: colIdx, value: val })) cellEl.textContent = oldText;
         if (moveDir && !isHeader) {

@@ -206,4 +206,12 @@ I18n.add({
   "Kiến trúc lục giác (Hexagonal)": "Hexagonal architecture",
   "Aggregate → ERD theo bounded context": "Aggregates → ERD by bounded context",
   "5 sơ đồ DDD (chọn view trên toolbar)": "5 DDD diagrams (pick one on the toolbar)",
+  "Tab này không sửa nhãn trên hình được — hãy sửa ở ô Mã.": "Labels cannot be edited on the drawing in this tab — edit them in the Code box.",
+  "Không tìm thấy nhãn “{label}” trong mã để thay tự động — hãy sửa ở ô Mã.": "Could not find the label “{label}” in the code to replace it automatically — edit it in the Code box.",
+  "✎ Đang sửa": "✎ Editing",
+  "✎ Sửa nhãn": "✎ Edit labels",
+  "Bật: bấm 1 lần vào chữ trên hình để sửa nhãn và ghi về ô Mã (nhấp đúp luôn sửa được). Bấm chữ cũng tô sáng chỗ đó trong mã.": "On: click text on the drawing once to edit the label and write it back to the Code box (double-click always works). Clicking text also highlights it in the code.",
+  "✔ Lưu": "✔ Save",
+  "Ghi nhãn mới vào mã (Enter)": "Write the new label into the code (Enter)",
+  "Đóng (Esc)": "Close (Esc)",
 });

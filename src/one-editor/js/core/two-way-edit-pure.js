@@ -151,7 +151,7 @@ const TwoWayEdit = (() => {
   // Edits a JSON value by path in place (JsonSpan), or an XML/HTML text node starting at offset `at` (inTag: `at` is the element's start tag).
   function editTreeSource(srcText, fmt, target, rawValue) {
     const src = String(srcText ?? "");
-    if (fmt === "json") return JsonSpan.setValue(src, target.path || [], rawValue, target.type === "str" ? "str" : null);
+    if (fmt === "json") return JsonSpan.setValue(src, target.path || [], rawValue, target.type === "str" || target.type === "num" ? target.type : null);
     if (fmt === "xml" || fmt === "html") {
       const oldRaw = String(target.oldText ?? "");
       if (!oldRaw || !Number.isInteger(target.at)) return null;

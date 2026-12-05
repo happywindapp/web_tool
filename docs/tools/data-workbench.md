@@ -192,13 +192,14 @@ src/data-workbench/
   styles/*.css  partials/*.html  third-party/ (js-beautify, js-yaml + LICENSE)
                   · `styles/app-bar-tabs-toolbar-surfaces.css` dùng chung với FIX Parser: header teal đậm = điều hướng + việc cấp ứng dụng, tab bật liền nền với toolbar, toolbar nền tint = việc của tab đang mở; đổi màu bằng biến CSS override ngay tại `header.top` / `.toolbar`
   js/core/        I18n + T() (song ngữ, nạp đầu tiên) · TextUtil · ShareCodec (link pako:) · Dom/Store · LineEditor (gutter + nháp) · ReportPanel · Workbench (router tab)
+                  · TextSelSync (đồng bộ vùng chọn, CSS Custom Highlight) · TwoWayOut (ô kết quả sửa được + ⇄ ghi về nguồn) — module thuần `@include` từ One Editor: `JsonSpan`, `SelectionSyncPure`
                   · dùng chung với tool khác: ThemePicker (giao diện) · SavedSessions (💾 lưu phiên) · ColFilter (lọc cột + chip) — css `styles/theme-filter-popover-chips.css`, EN `js/i18n/en-shared-theme-sessions-filters.js`
   js/i18n/        từ điển English: en-markup-labels · en-tab-status-messages · en-parser-converter-messages (khoá = chuỗi VI)
   js/parsers/     Detect · JsonTool · JsonAst · MarkupTool · CsvTool · CssMin
   js/render/      ViewRender
   js/converters/  Val · TableShape · XmlMap · Writers · Convert
   js/diff/        SeqDiff · JsonDiff
-  js/tabs/        DEMOS · format · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
+  js/tabs/        DEMOS · format (+ format-tab-two-way: ghi ngược + sửa lá trên cây) · convert · csv-grid · diff-render · diff · code-format (mỗi tab tự Workbench.register)
   tests/pure-modules.test.js    # node --test, nạp module thuần qua vm (không localStorage/navigator ⇒ VI)
   tests/i18n-dictionary-coverage.test.js  # mọi chuỗi VI ở markup / literal / T() phải có English, placeholder {x} khớp
 ```
@@ -224,6 +225,16 @@ nút "Format & sửa lỗi" → run("pretty") · "Thu gọn 1 dòng" → run("mi
 
 - `ReportPanel` đánh dấu đỏ các dòng có lỗi ở gutter của `LineEditor`; bấm 1 dòng trong danh sách → `jump(line)`.
 - "← Dùng kết quả" đưa output sang input để sửa tiếp (vòng lặp sửa nhiều lượt).
+
+### Sửa 2 chiều & đồng bộ vùng chọn (Format · Chuyển đổi · Format CSS · JS)
+
+- Ô kết quả là editor sửa được. Ô **⇄ Tự đồng bộ về nguồn** trên thanh kết quả: bật thì mỗi lần sửa ghi ngược về ô nguồn (`TwoWayOut`), lần ghi đầu của mỗi lượt chạy lưu bản cũ cho nút "↶ Khôi phục bản trước".
+- ⇄ mặc định **bật** khi ghi ngược không mất thông tin, **tắt** khi mất thông tin (Minify, sắp khoá, giải chuỗi lồng, **nguồn có lỗi đã tự sửa** — tự sửa là đoán nên không tự ghi vào nguồn, XML/HTML không phải Format, mọi phép Chuyển đổi, Thu gọn CSS/JS); tắt thì sửa xong bấm "← Áp về nguồn" (tab Chuyển đổi) hoặc bật ⇄. Người dùng tự đổi ⇄ thì giữ tới khi đổi loại/chế độ.
+- Ghi ngược: Format JSON giữ kiểu thụt + dòng trống cuối của nguồn (`JsonSpan.reindent`), "Thành chuỗi JSON" giải chuỗi trước khi ghi; Chuyển đổi chạy `Convert.run` ngược (`to → from`), chỉ có khi đích nằm trong danh sách nguồn.
+- Sửa nguồn ⇒ kết quả tự chạy lại (Format ≤ 500 KB, CSS·JS ≤ 200 KB). Kết quả đã sửa tay mà chưa ghi về nguồn ⇒ lượt chạy lại tự động bỏ qua, bấm chạy thì hỏi trước khi ghi đè. Nạp file / mẫu / link / nhận từ tab khác ⇒ xoá kết quả cũ trước (không để kết quả của file trước ghi ngược đè file mới).
+- Chuyển đổi về CSV với dấu phân cách "Tự nhận diện" ⇒ ghi ngược giữ dấu phân cách của nguồn (`CsvTool.sniff`).
+- Cây dữ liệu: vẽ theo ô Kết quả (đã sửa tay mà ⇄ tắt ⇒ mở Cây thì vẽ lại theo bản sửa; ô Kết quả lỗi cú pháp ⇒ không cho sửa trên cây). Bấm 1 giá trị lá (chuỗi/số/true/false/null JSON, text XML/HTML) để sửa tại chỗ; JSON giữ kiểu cũ (ô số gõ chữ ⇒ báo lỗi, muốn chuỗi thì gõ trong `"…"`).
+- Bôi đen ở một ô ⇒ đoạn tương ứng ở ô kia được tô nền (`SelectionSyncPure.findBestMatch` + `::highlight(wb-sync-sel)`), ô kia không mất focus/vùng chọn; chỉ khi ô kia đang tô màu (≤ 300 KB) và vùng chọn ≤ 5.000 ký tự.
 - Sơ đồ mermaid: [`docs/diagrams/`](../diagrams/README.md).
 
 ## 15. Giới hạn hiệu năng (hằng số trong code)

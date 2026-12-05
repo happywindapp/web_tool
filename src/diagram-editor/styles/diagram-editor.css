@@ -62,3 +62,9 @@
   #hList li { padding:4px 0; border-bottom:1px solid var(--gut); }
   #hList code { display:block; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width: 900px) { .studio { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(2, minmax(280px, 1fr)); gap:10px; overflow-y:auto; } #split { display:none; } }
+  #lblEdit.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .lbl-pop { position:absolute; z-index:5; display:flex; gap:4px; padding:6px; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(15, 23, 42, .18); cursor:default; user-select:text; max-width:calc(100% - 8px); box-sizing:border-box; }
+  .lbl-pop[hidden] { display:none; }
+  .lbl-pop input { width:200px; min-width:0; flex:1 1 auto; }
+  #stage .sync-hit { outline:3px solid rgba(14, 116, 144, .55); outline-offset:2px; border-radius:3px; background:rgba(14, 116, 144, .14); }
+  ::highlight(wb-sync-sel) { background-color:rgba(14, 116, 144, .32); }

@@ -101,6 +101,12 @@
   .status { font-weight:600; margin:4px 0; }
   .msgs { margin:0; padding-left:20px; } .msgs li[data-line] { cursor:pointer; padding:1px 0; } .msgs li:hover { background:var(--hover); }
   .hint { font-size:calc(12px * var(--ui-k, 1)); }
+  ::highlight(wb-sync-sel) { background-color:color-mix(in srgb, var(--acc) 38%, transparent); }
+  .bar .tw-sync { margin-left:6px; white-space:nowrap; }
+  .bar .tw-st { font-size:calc(12px * var(--ui-k, 1)); max-width:40ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .tw-st.good { color:var(--good, #15803d); } .bar .tw-st.warn { color:var(--warn, #b45309); } .bar .tw-st.bad { color:var(--bad); }
+  .tree .tv-edit { cursor:text; border-bottom:1px dashed transparent; } .tree .tv-edit:hover { border-bottom-color:currentColor; }
+  .tree .tv-in { font:inherit; min-width:16ch; width:calc(100% - 4ch); }
   .grid-area { display:flex; flex-direction:column; gap:8px; padding:10px 16px; min-height:0; }
   .paste { display:grid; grid-template-rows:20vh auto; gap:6px; }
   .paste textarea { border:1px solid var(--line); border-radius:8px; }
@@ -296,10 +302,10 @@
       <div class="ed"><textarea id="fmt-src" class="code" spellcheck="false" placeholder="Dán JSON / XML / HTML vào đây…"></textarea></div>
     </section>
     <section class="pane">
-      <div class="bar"><b>Kết quả</b><span class="seg" id="fmt-view"><button data-view="out" class="on">Văn bản</button><button data-view="tree">Cây dữ liệu</button></span>
+      <div class="bar" id="fmt-out-bar"><b>Kết quả</b><span class="seg" id="fmt-view"><button data-view="out" class="on">Văn bản</button><button data-view="tree">Cây dữ liệu</button></span>
         <button id="fmt-copy">Sao chép</button><button id="fmt-save">Tải về</button><button id="fmt-use" data-pane-go="0" title="Đưa kết quả sang ô bên trái để sửa tiếp">← Dùng kết quả</button>
         <select id="fmt-send"></select></div>
-      <div class="out-wrap"><pre id="fmt-out" class="code"></pre><div id="fmt-tree" class="tree" data-i18n-skip hidden></div></div>
+      <div class="out-wrap"><div class="ed" id="fmt-out-ed"><textarea id="fmt-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái"></textarea></div><div id="fmt-tree" class="tree" data-i18n-skip hidden></div></div>
     </section>
   </div>
   <footer class="report">
@@ -341,10 +347,10 @@
       <div class="ed"><textarea id="cv-src" class="code" spellcheck="false" placeholder="Dán JSON / CSV / TSV / XML / YAML vào đây…"></textarea></div>
     </section>
     <section class="pane">
-      <div class="bar"><b>Kết quả</b>
+      <div class="bar" id="cv-out-bar"><b>Kết quả</b><button id="cv-apply" data-pane-go="0">← Áp về nguồn</button>
         <button id="cv-copy">Sao chép</button><button id="cv-save" title="CSV/TSV tải về có BOM để Excel đọc đúng tiếng Việt">Tải về</button>
         <select id="cv-send"></select></div>
-      <div class="out-wrap"><pre id="cv-out" class="code"></pre></div>
+      <div class="out-wrap"><div class="ed"><textarea id="cv-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, bấm ← Áp về nguồn để chuyển ngược"></textarea></div></div>
     </section>
   </div>
   <footer class="report">
@@ -463,8 +469,8 @@
       <div class="ed"><textarea id="cf-src" class="code" spellcheck="false" placeholder="Dán CSS / SCSS / LESS / JavaScript vào đây…"></textarea></div>
     </section>
     <section class="pane">
-      <div class="bar"><b>Kết quả</b><button id="cf-copy">Sao chép</button><button id="cf-save">Tải về</button><button id="cf-use" data-pane-go="0" title="Đưa kết quả sang ô bên trái">← Dùng kết quả</button><select id="cf-send"></select></div>
-      <div class="out-wrap"><pre id="cf-out" class="code"></pre></div>
+      <div class="bar" id="cf-out-bar"><b>Kết quả</b><button id="cf-copy">Sao chép</button><button id="cf-save">Tải về</button><button id="cf-use" data-pane-go="0" title="Đưa kết quả sang ô bên trái">← Dùng kết quả</button><select id="cf-send"></select></div>
+      <div class="out-wrap"><div class="ed"><textarea id="cf-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái"></textarea></div></div>
     </section>
   </div>
   <footer class="report">
@@ -691,6 +697,8 @@ I18n.add({
   "Giữ số cho Excel": "Keep numbers for Excel",
   "Ghi số có 0 ở đầu, ID dài, số lẻ có 0 cuối, giờ dạng =\"…\" để Excel giữ nguyên giá trị": "Write numbers with leading zeros, long ids, trailing-zero decimals and times as =\"…\" so Excel keeps them exactly",
   "Format dùng js-beautify 1.15.1 (nhúng sẵn, không tải gì từ mạng). JS được trình duyệt kiểm tra cú pháp sau khi format (chỉ biên dịch, không chạy mã). Thu gọn JS chưa hỗ trợ.": "Formatting uses js-beautify 1.15.1 (embedded, nothing is downloaded). JS is syntax-checked by the browser after formatting (compiled only, never run). JS minify is not supported yet.",
+  "Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái": "The result appears here — edit it directly, it syncs back to the left box",
+  "Kết quả hiện ở đây — sửa trực tiếp được, bấm ← Áp về nguồn để chuyển ngược": "The result appears here — edit it directly, press ← Apply to source to convert it back",
 });
 // English status / info / report texts built by the tabs and shared panels, keyed by the Vietnamese source text.
 I18n.add({
@@ -775,6 +783,24 @@ I18n.add({
   "⚠ Đã format, nhưng trình duyệt báo lỗi cú pháp — kết quả có thể chưa đúng.": "⚠ Formatted, but the browser reports a syntax error — the result may be wrong.",
   "✔ Đã thu gọn CSS, bỏ {n} chú thích.": "✔ CSS minified, {n} comment(s) removed.",
   "✔ Đã thu gọn CSS.": "✔ CSS minified.",
+  "⇄ Tự đồng bộ về nguồn": "⇄ Sync back to source",
+  "Sửa ở ô Kết quả sẽ tự ghi ngược về ô nguồn. Mặc định tắt với phép làm mất thông tin (thu gọn markup, chuyển định dạng, sắp xếp khoá…) — khi đó dùng nút ← để áp tay.": "Edits in the Result box are written back to the source box. Off by default for lossy operations (markup minify, format conversion, sorted keys…) — use the ← button to apply by hand.",
+  "Phép này không chuyển ngược về nguồn được — sửa ở ô Kết quả chỉ để chép / tải về.": "This operation cannot be reversed into the source — edits in the Result box are for copying / downloading only.",
+  "← Áp về nguồn": "← Apply to source",
+  "Chuyển nội dung ô Kết quả ngược về định dạng nguồn rồi ghi vào ô bên trái": "Convert the Result box back to the source format and write it into the left box",
+  "Đã sửa tay — chưa áp về nguồn (bật ⇄ hoặc bấm ← để áp).": "Edited by hand — not applied to the source yet (turn on ⇄ or press ← to apply).",
+  "Đã sửa tay — phép này không chuyển ngược về nguồn được.": "Edited by hand — this operation cannot be reversed into the source.",
+  "Phép này không chuyển ngược về nguồn được.": "This operation cannot be reversed into the source.",
+  "✔ Đã áp kết quả về ô nguồn.": "✔ Result applied to the source box.",
+  "✔ Đã đồng bộ về nguồn": "✔ Synced back to the source",
+  "Kết quả đã sửa tay và chưa áp về nguồn. Ghi đè bằng kết quả mới?": "The result was edited by hand and not applied to the source. Overwrite it with a new result?",
+  "Kết quả phải là 1 chuỗi JSON.": "The result must be a single JSON string.",
+  "✖ Không cập nhật được giá trị: {msg}": "✖ Could not update the value: {msg}",
+  "Ô Kết quả vừa sửa tay — cây đã vẽ lại theo nó, hãy sửa lại giá trị.": "The result was edited by hand — the tree has been redrawn from it, please edit the value again.",
+  "Ô Kết quả đang lỗi cú pháp — sửa ô Kết quả trước khi sửa trên cây.": "The result has a syntax error — fix the result before editing in the tree.",
+  "JSON không hợp lệ ở vị trí {n}": "Invalid JSON at position {n}",
+  "“{v}” không phải số — muốn lưu dạng chuỗi thì gõ trong dấu nháy kép \"…\".": "“{v}” is not a number — type it inside double quotes \"…\" to store it as a string.",
+  "Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi.": "This cell is an object / array — type valid JSON, or type inside double quotes \"…\" to store it as a string.",
 });
 // English auto-fix / conversion / diff messages from parsers and converters, keyed by the Vietnamese source text.
 I18n.add({
@@ -1054,6 +1080,7 @@ function LineEditor(textarea, { draftKey = "", onChange = null, highlight = null
 
   return {
     el: textarea,
+    hl,
     get value() { return textarea.value; },
     set,
     mark(lines) { bad = new Set(lines.filter(Boolean)); paint(); },
@@ -1061,6 +1088,417 @@ function LineEditor(textarea, { draftKey = "", onChange = null, highlight = null
     jump,
   };
 }
+// Exact-offset JSON editing: values / keys / items are spliced in place, so untouched numbers (> 2^53, 1.10), key order and whitespace stay as written.
+const JsonSpan = (() => {
+  const STR = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y, NUM = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y, LIT = /true|false|null/y, WS = /[ \t\r\n]*/y;
+  const NUM_ALL = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+  const splice = (text, from, to, ins) => text.slice(0, from) + ins + text.slice(to);
+
+  // text → { t: obj | arr | str | num | lit, from, to, members?: [{ key, kfrom, kto, value }], items?: [node] }; throws on invalid JSON.
+  function parse(text) {
+    let i = 0;
+    const fail = () => { throw new SyntaxError(T("JSON không hợp lệ ở vị trí {n}", { n: i })); };
+    const ws = () => { WS.lastIndex = i; WS.exec(text); i = WS.lastIndex; };
+    const tok = (re, t) => { re.lastIndex = i; const m = re.exec(text); if (!m) fail(); const n = { t, from: i, to: i + m[0].length }; i = n.to; return n; };
+    const list = (n, close, each) => {
+      i++; ws();
+      if (text[i] === close) { i++; n.to = i; return n; }
+      for (;;) {
+        each(); ws();
+        if (text[i] === ",") { i++; ws(); continue; }
+        if (text[i] === close) { i++; n.to = i; return n; }
+        fail();
+      }
+    };
+    function value() {
+      ws();
+      const c = text[i];
+      if (c === "{") {
+        const n = { t: "obj", from: i, members: [] };
+        return list(n, "}", () => {
+          const k = tok(STR, "str"); ws();
+          if (text[i] !== ":") fail();
+          i++;
+          n.members.push({ key: JSON.parse(text.slice(k.from, k.to)), kfrom: k.from, kto: k.to, value: value() });
+        });
+      }
+      if (c === "[") { const n = { t: "arr", from: i, items: [] }; return list(n, "]", () => n.items.push(value())); }
+      if (c === '"') return tok(STR, "str");
+      if (c === "t" || c === "f" || c === "n") return tok(LIT, "lit");
+      return tok(NUM, "num");
+    }
+    const root = value();
+    ws();
+    if (i < text.length) fail();
+    return root;
+  }
+
+  const member = (obj, key) => obj?.t === "obj" ? obj.members.findLast(m => m.key === String(key)) : null;
+  function at(root, path) {
+    let n = root;
+    for (const p of path) { n = n?.t === "obj" ? member(n, p)?.value : n?.t === "arr" ? n.items[+p] : null; if (!n) return null; }
+    return n;
+  }
+  const kids = c => c.t === "obj" ? c.members.map(m => ({ from: m.kfrom, to: m.value.to })) : c.items;
+
+  // Typed text → JSON text: a string cell stays a string as typed; a number / JSON cell refuses a typo instead of silently turning into a string ("…" forces a string).
+  function valueText(raw, oldType) {
+    const s = String(raw ?? ""), t = s.trim();
+    if (oldType === "str") return JSON.stringify(s);
+    if (NUM_ALL.test(t) || /^(?:true|false|null)$/.test(t)) return t;
+    if (t.length > 1 && t[0] === "\"" && t.endsWith("\"")) { try { JSON.parse(t); return t; } catch { /* plain text */ } }
+    if (/^[[{]/.test(t)) { try { parse(t); return t; } catch (e) { if (oldType === "json") throw e; } }
+    if (oldType === "num") throw new SyntaxError(T("“{v}” không phải số — muốn lưu dạng chuỗi thì gõ trong dấu nháy kép \"…\".", { v: t }));
+    if (oldType === "json") throw new SyntaxError(T("Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi."));
+    return JSON.stringify(s);
+  }
+
+  // Node → text for an input box: strings unquoted, everything else as written (compacted).
+  const display = (text, n) => n.t === "str" ? JSON.parse(text.slice(n.from, n.to)) : n.t === "obj" || n.t === "arr" ? reindent(text.slice(n.from, n.to), null).trim() : text.slice(n.from, n.to);
+  const typeOf = n => n.t === "str" ? "str" : n.t === "num" ? "num" : n.t === "lit" ? "lit" : "json";
+
+  function setValue(text, path, raw, oldType) {
+    const n = at(parse(text), path);
+    return n ? splice(text, n.from, n.to, valueText(raw, oldType ?? typeOf(n))) : null;
+  }
+
+  // Inserts itemText as child #idx of container c, copying the separator style already used there.
+  function insertAt(text, c, idx, itemText) {
+    const k = kids(c);
+    if (!k.length) return splice(text, c.from + 1, c.to - 1, itemText);
+    const lead = text.slice(c.from + 1, k[0].from), sep = k.length > 1 ? text.slice(k[0].to, k[1].from) : lead.includes("\n") ? "," + lead : ", ";
+    if (idx >= k.length) return splice(text, k[k.length - 1].to, k[k.length - 1].to, sep + itemText);
+    return splice(text, k[idx].from, k[idx].from, itemText + sep);
+  }
+  function removeAt(text, c, idx) {
+    const k = kids(c);
+    if (!k[idx]) return null;
+    if (k.length === 1) return splice(text, c.from + 1, c.to - 1, "");
+    return idx < k.length - 1 ? splice(text, k[idx].from, k[idx + 1].from, "") : splice(text, k[idx - 1].to, k[idx].to, "");
+  }
+  const colonOf = (text, obj) => { const m = obj?.members?.[0]; return m ? text.slice(m.kto, m.value.from) : ": "; };
+
+  // Same layout as node n with every leaf value emptied (a new row shaped like its neighbour).
+  function blankLike(text, n) {
+    let out = text.slice(n.from, n.to);
+    for (const m of [...n.members].reverse()) out = splice(out, m.value.from - n.from, m.value.to - n.from, '""');
+    return out;
+  }
+
+  // Token-preserving re-layout: unit = "  " / "\t" pretty, null = compact.
+  function reindent(text, unit) {
+    parse(text);
+    let out = "", depth = 0, i = 0;
+    const nl = () => unit == null ? "" : "\n" + unit.repeat(depth);
+    while (i < text.length) {
+      const c = text[i];
+      if (c === '"') { STR.lastIndex = i; STR.exec(text); out += text.slice(i, STR.lastIndex); i = STR.lastIndex; continue; }
+      if (c === " " || c === "\t" || c === "\n" || c === "\r") { i++; continue; }
+      if (c === "{" || c === "[") {
+        let j = i + 1;
+        while (/\s/.test(text[j] || "")) j++;
+        if (text[j] === (c === "{" ? "}" : "]")) { out += c + text[j]; i = j + 1; continue; }
+        depth++; out += c + nl(); i++; continue;
+      }
+      if (c === "}" || c === "]") { depth--; out += nl() + c; i++; continue; }
+      if (c === ",") { out += "," + nl(); i++; continue; }
+      if (c === ":") { out += unit == null ? ":" : ": "; i++; continue; }
+      out += c; i++;
+    }
+    return out + "\n";
+  }
+  const indentUnit = text => /\n([ \t]+)\S/.exec(String(text || ""))?.[1] || "  ";
+
+  return { parse, at, member, valueText, display, typeOf, setValue, insertAt, removeAt, colonOf, blankLike, reindent, indentUnit, splice };
+})();
+// Pure matching helpers for two-way selection highlight sync between View 1 and View 2 (handles Markdown syntax stripping, context scoring, line proximity, and flexible inline markup matching).
+const SelectionSyncPure = (() => {
+  const MAX_HITS = 400;
+  const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  // Strips common Markdown syntax so a selection in raw Markdown matches rendered text in View 2.
+  function stripMdSyntax(raw) {
+    return String(raw || "")
+      .replace(/^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?|(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)/gm, "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<\/?(?:span|mark|u|sub|sup|details|summary|div|strong|em|del|code)(?:\s+[^>]*)?>/gi, "")
+      .replace(/(\*\*|__|~~|`)/g, "")
+      .replace(/(^|[\s(])\*([^*]+)\*(?=[\s).,!?:;]|$)/g, "$1$2")
+      .replace(/[ \t]*\r?\n[ \t]*/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+  }
+
+  // Candidate query strings ordered from most exact to normalized fallbacks.
+  function buildCandidates(raw) {
+    const out = [], add = s => { if (s && s.trim() && !out.includes(s)) out.push(s); };
+    const s = String(raw || "");
+    add(s);
+    const trimmed = s.trim();
+    add(trimmed);
+    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+      add(trimmed.slice(1, -1));
+    }
+    const stripped = stripMdSyntax(s);
+    add(stripped);
+    const collapsed = trimmed.replace(/\s+/g, " ");
+    add(collapsed);
+    return out;
+  }
+
+  function commonSuffixLen(a, b) {
+    let n = 0, i = a.length - 1, j = b.length - 1;
+    while (i >= 0 && j >= 0 && a.charCodeAt(i) === b.charCodeAt(j)) { n++; i--; j--; }
+    return n;
+  }
+  function commonPrefixLen(a, b) {
+    let n = 0, len = Math.min(a.length, b.length);
+    while (n < len && a.charCodeAt(n) === b.charCodeAt(n)) n++;
+    return n;
+  }
+
+  function lineStarts(text) {
+    const starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    return starts;
+  }
+
+  function lineOfOffset(starts, pos) {
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= pos) lo = m; else hi = m - 1; }
+    return lo + 1;
+  }
+
+  function lineWindow(text, lineNo, radius = 8) {
+    const starts = lineStarts(text), n = starts.length;
+    const fromLine = Math.max(1, (lineNo | 0) - radius), toLine = Math.min(n, (lineNo | 0) + radius);
+    const from = starts[fromLine - 1];
+    const to = toLine < n ? starts[toLine] : text.length;
+    return { from, to, starts };
+  }
+
+  // Matches rendered prose against Markdown source even when inline markers (** * ` <u> <mark> <span>) wrap words.
+  function matchFlexibleMd(slice, baseOffset, query) {
+    const clean = String(query || "").trim();
+    if (!clean || clean.length > 260) return null;
+    const tokens = clean.split(/\s+/).filter(Boolean);
+    if (!tokens.length || tokens.length > 40) return null;
+    const sep = "(?:[\\s*_~`]|</?(?:u|sub|sup|mark|span|strong|em|del|code)(?:\\s+[^>]*)?>){1,40}";
+    const re = new RegExp(tokens.map(escRe).join(sep), "u");
+    const m = re.exec(slice);
+    return m ? { from: baseOffset + m.index, to: baseOffset + m.index + m[0].length } : null;
+  }
+
+  // Finds the best { from, to } match in targetText using exact/normalized queries, context prefix/suffix, line proximity, and ratio.
+  function findBestMatch(targetText, rawQuery, hint = {}) {
+    const text = String(targetText ?? "");
+    if (!text) return null;
+    const qRaw = String(rawQuery ?? "");
+    if (!qRaw.trim()) return null;
+    if (text.length > 1e6 && qRaw.trim().length < 2) return null;
+
+    // Fast path for identical clone tabs at the same offset.
+    if (Number.isInteger(hint.preferStart) && Number.isInteger(hint.preferEnd) && hint.preferStart >= 0 && hint.preferEnd <= text.length) {
+      if (text.slice(hint.preferStart, hint.preferEnd) === qRaw) return { from: hint.preferStart, to: hint.preferEnd };
+    }
+
+    const candidates = buildCandidates(qRaw);
+    const prefix = String(hint.prefix || "").slice(-32), suffix = String(hint.suffix || "").slice(0, 32);
+    const ratio = Number.isFinite(hint.ratio) ? hint.ratio : null;
+    const preferLine = Number.isInteger(hint.preferLine) && hint.preferLine > 0 ? hint.preferLine : 0;
+    const starts = preferLine ? lineStarts(text) : null;
+
+    for (const q of candidates) {
+      const hits = [];
+      for (let pos = text.indexOf(q); pos >= 0 && hits.length < MAX_HITS; pos = text.indexOf(q, pos + Math.max(1, q.length))) {
+        hits.push(pos);
+      }
+      if (!hits.length) continue;
+      if (hits.length === 1) return { from: hits[0], to: hits[0] + q.length };
+
+      let best = hits[0], bestScore = -Infinity;
+      const denom = Math.max(1, text.length);
+      for (const pos of hits) {
+        let score = 0;
+        if (preferLine && starts) {
+          const dist = Math.abs(lineOfOffset(starts, pos) - preferLine);
+          score += 140 / (1 + dist);
+        }
+        if (prefix) score += commonSuffixLen(text.slice(Math.max(0, pos - 32), pos), prefix) * 4;
+        if (suffix) score += commonPrefixLen(text.slice(pos + q.length, pos + q.length + 32), suffix) * 4;
+        if (ratio !== null) score -= Math.abs(pos / denom - ratio) * 25;
+        if (score > bestScore) { bestScore = score; best = pos; }
+      }
+      return { from: best, to: best + q.length };
+    }
+
+    // Flexible fallback: rendered Markdown text → Markdown source with inline markers around words.
+    if (hint.flexibleMd) {
+      const clean = stripMdSyntax(qRaw) || qRaw.trim();
+      if (preferLine) {
+        const win = lineWindow(text, preferLine, 10);
+        const near = matchFlexibleMd(text.slice(win.from, win.to), win.from, clean);
+        if (near) return near;
+      }
+      if (text.length <= 200000) return matchFlexibleMd(text, 0, clean);
+    }
+
+    return null;
+  }
+
+  return { stripMdSyntax, buildCandidates, findBestMatch, lineWindow };
+})();
+// Selection highlight across editors: text selected in one textarea is found in a peer (SelectionSyncPure) and painted on the peer's colour overlay with the CSS Custom Highlight API, so the peer keeps its focus and its own selection.
+const TextSelSync = (() => {
+  const NAME = "wb-sync-sel", MAX = 5000, BIG = 1e6, DELAY = 60;
+  // window.Highlight: a tool may declare its own global `Highlight` (Diagram Editor's syntax colours), which shadows the CSS one for bare names.
+  const supported = () => typeof CSS !== "undefined" && !!CSS.highlights && typeof window.Highlight === "function";
+
+  function clear() { if (supported()) CSS.highlights.delete(NAME); }
+
+  // Range over the overlay's text nodes for [from, to) of the textarea value (the overlay holds the same text).
+  function rangeIn(root, from, to) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let pos = 0, start = null, n;
+    const r = document.createRange();
+    while ((n = walk.nextNode())) {
+      const len = n.data.length;
+      if (!start && from < pos + len) { r.setStart(n, from - pos); start = n; }
+      if (start && to <= pos + len) { r.setEnd(n, to - pos); return r; }
+      pos += len;
+    }
+    return null;
+  }
+
+  // ed: { el: textarea, hl: overlay <pre>, always? } — painted only while the overlay shows (LineEditor drops it for big texts; always = overlay never dropped).
+  function highlight(ed, from, to) {
+    clear();
+    if (!supported() || !ed.hl || !(ed.always || ed.el.classList.contains("hl-on")) || to <= from) return false;
+    const r = rangeIn(ed.hl, from, to);
+    if (!r) return false;
+    CSS.highlights.set(NAME, new window.Highlight(r));
+    const rr = r.getBoundingClientRect(), box = ed.el.getBoundingClientRect();
+    if (rr.top < box.top || rr.bottom > box.bottom) ed.el.scrollTop += rr.top - box.top - box.height / 3;
+    if (rr.left < box.left || rr.right > box.right) ed.el.scrollLeft += rr.left - box.left - box.width / 3;
+    return true;
+  }
+
+  // Current selection of a textarea as { text, hint } for SelectionSyncPure.findBestMatch, or null.
+  function query(ta) {
+    const a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+    if (b <= a || b - a > MAX || v.length > BIG || !v.slice(a, b).trim()) return null;
+    return { text: v.slice(a, b), hint: { prefix: v.slice(Math.max(0, a - 32), a), suffix: v.slice(b, b + 32), ratio: a / Math.max(1, v.length), preferLine: v.slice(0, a).split(/\n/).length } };
+  }
+
+  function watch(ta, fn) {
+    let timer = 0;
+    const go = () => { clearTimeout(timer); timer = setTimeout(() => fn(query(ta)), DELAY); };
+    for (const ev of ["select", "keyup", "mouseup"]) ta.addEventListener(ev, go);
+  }
+
+  function find(text, q) {
+    if (!q || text.length > BIG) return null;
+    return SelectionSyncPure.findBestMatch(text, q.text, q.hint);
+  }
+
+  // Both directions between two LineEditors.
+  function pair(a, b) {
+    const link = (from, to) => watch(from.el, q => {
+      const m = find(to.value, q);
+      if (m) highlight(to, m.from, m.to); else clear();
+    });
+    link(a, b);
+    link(b, a);
+  }
+
+  return { pair, watch, highlight, clear, query, find };
+})();
+// Editable result pane: hand edits flow back to the source editor (⇄ on by default for lossless ops, off for lossy ones, "←" applies by hand), and a hand edit that is not synced pins the result until the next explicit run.
+const TwoWayOut = (() => {
+  // tab: Workbench id · src: source LineEditor · out: result <textarea> · bar: pane header · kind(): colour kind · reverse(text) → source text (throws while half-typed, null = one-way) · onSynced(text) after a write-back · applyBtn: optional manual "←".
+  function attach({ tab, src, out, bar, kind, reverse, onSynced = () => {}, applyBtn = null }) {
+    const outEd = LineEditor(out, { highlight: kind, onChange: () => typed() });
+    const box = document.createElement("label"), cb = document.createElement("input"), label = document.createElement("span"), status = document.createElement("span");
+    box.className = "chk tw-sync";
+    cb.type = "checkbox";
+    status.className = "tw-st muted";
+    box.append(cb, label);
+    bar.querySelector("b").after(box, status);
+    let shown = "", op = { key: "", lossy: true, reversible: false }, override = null, kept = false;
+    const st = { pinned: false };
+    const syncOn = () => op.reversible && (override ?? !op.lossy);
+    const say = (msg, cls = "muted") => { status.textContent = msg; status.className = "tw-st " + cls; };
+
+    function labels() {
+      label.textContent = T("⇄ Tự đồng bộ về nguồn");
+      box.title = op.reversible
+        ? T("Sửa ở ô Kết quả sẽ tự ghi ngược về ô nguồn. Mặc định tắt với phép làm mất thông tin (thu gọn markup, chuyển định dạng, sắp xếp khoá…) — khi đó dùng nút ← để áp tay.")
+        : T("Phép này không chuyển ngược về nguồn được — sửa ở ô Kết quả chỉ để chép / tải về.");
+      cb.checked = syncOn();
+      cb.disabled = !op.reversible;
+      if (applyBtn) { applyBtn.textContent = T("← Áp về nguồn"); applyBtn.title = T("Chuyển nội dung ô Kết quả ngược về định dạng nguồn rồi ghi vào ô bên trái"); applyBtn.disabled = !op.reversible; }
+    }
+
+    // Forward run result (info: { key, lossy, reversible }); a new kind of run resets the user's ⇄ choice.
+    function show(text, info) {
+      if (info.key !== op.key) override = null;
+      op = info; shown = text; st.pinned = false; kept = false;
+      outEd.set(text);
+      labels();
+      say("");
+    }
+
+    function typed() {
+      if (outEd.value === shown) return;
+      if (syncOn()) { push(false); return; }
+      st.pinned = true;
+      say(op.reversible ? T("Đã sửa tay — chưa áp về nguồn (bật ⇄ hoặc bấm ← để áp).") : T("Đã sửa tay — phép này không chuyển ngược về nguồn được."), "warn");
+    }
+
+    function push(manual) {
+      const text = outEd.value;
+      let next;
+      try { next = reverse(text); }
+      catch (e) {
+        st.pinned = true;
+        if (!(e instanceof Error) || e instanceof TypeError || e instanceof ReferenceError) console.error(e);
+        say("⚠ " + (e?.message || e), "bad");
+        return false;
+      }
+      if (next == null) { say(T("Phép này không chuyển ngược về nguồn được."), "warn"); return false; }
+      if (next !== src.value) {
+        // The first write-back of a run keeps the old source for "↶ Khôi phục bản trước".
+        if (!kept) { Workbench.keep(tab); kept = true; }
+        src.set(next);
+      }
+      shown = text; st.pinned = false;
+      say(manual ? T("✔ Đã áp kết quả về ô nguồn.") : T("✔ Đã đồng bộ về nguồn"), "good");
+      onSynced(text);
+      return true;
+    }
+
+    cb.onchange = () => {
+      override = cb.checked;
+      if (cb.checked && outEd.value !== shown) push(false);
+      else if (!cb.checked) say("");
+    };
+    if (applyBtn) applyBtn.onclick = () => { if (op.reversible) push(true); };
+    TextSelSync.pair(src, outEd);
+    labels();
+
+    return {
+      ed: outEd, st, show, labels,
+      get value() { return outEd.value; },
+      // A view of the result (e.g. the tree) changed it: treat as typed.
+      edit(text) { outEd.set(text); typed(); },
+      // Live re-run skips a hand-edited result; an explicit run asks first.
+      mayReplace: explicit => !st.pinned || (explicit && confirm(T("Kết quả đã sửa tay và chưa áp về nguồn. Ghi đè bằng kết quả mới?"))),
+    };
+  }
+
+  return { attach };
+})();
 // Status line + clickable message list ({line, col, msg}); clicking an item jumps the linked editor to that line.
 function ReportPanel(statusEl, listEl, editor = null) {
   const MAX = 500;
@@ -1439,7 +1877,7 @@ const Workbench = (() => {
     else if (name && tabs[active].demo) demo(active, name);
   }
 
-  return { register, show, send, bindSendTo, demo, start };
+  return { register, show, send, bindSendTo, demo, start, keep };
 })();
 // Format detection: by file extension first, then by content sniffing (per tab: markup, data, code).
 const Detect = (() => {
@@ -2074,23 +2512,28 @@ const ViewRender = (() => {
     : kind === "js" ? script(code) : kind === "css" ? css(code)
     : kind === "csv" || kind === "tsv" ? csv(code, kind) : kind === "yaml" ? yaml(code) : esc(code);
 
-  function tree(model, kind, limit = 4000) {
+  // leaves (optional array) collects editable leaf nodes; their value span gets data-lf=<index>.
+  function tree(model, kind, limit = 4000, leaves = null) {
     let count = 0;
     const more = () => `<div class="muted">${T("… còn nữa (cây chỉ hiển thị {n} nút đầu tiên)", { n: limit })}</div>`;
-    const leaf = (k, v, cls) => `<div class="leaf">${k}${span(cls, v)}</div>`;
+    const leaf = (k, v, cls, node) => {
+      if (!leaves || !node) return `<div class="leaf">${k}${span(cls, v)}</div>`;
+      leaves.push(node);
+      return `<div class="leaf">${k}<span class="${cls} tv-edit" data-lf="${leaves.length - 1}">${esc(v)}</span></div>`;
+    };
     function jnode(n, key) {
       if (++count > limit) return count === limit + 1 ? more() : "";
       const k = key === undefined ? "" : `${span("k", key)}: `;
-      if (n.t === "str") return leaf(k, JSON.stringify(n.v), "s");
-      if (n.t === "num") return leaf(k, n.raw, "n");
-      if (n.t === "lit") return leaf(k, n.v, "l");
+      if (n.t === "str") return leaf(k, JSON.stringify(n.v), "s", n);
+      if (n.t === "num") return leaf(k, n.raw, "n", n);
+      if (n.t === "lit") return leaf(k, n.v, "l", n);
       const sum = n.t === "obj" ? `{ ${T("{n} khóa", { n: n.items.length })} }` : `[ ${T("{n} phần tử", { n: n.items.length })} ]`;
       const inner = n.items.map((it, i) => n.t === "obj" ? jnode(it.v, JSON.stringify(it.k)) : jnode(it, String(i))).join("");
       return `<details ${count < 60 ? "open" : ""}><summary>${k}<span class="muted">${sum}</span></summary>${inner}</details>`;
     }
     function mnode(n) {
       if (++count > limit) return count === limit + 1 ? more() : "";
-      if (n.text !== undefined) return n.text.trim() ? leaf("", n.text.trim().slice(0, 300), "s") : "";
+      if (n.text !== undefined) return n.text.trim() ? leaf("", n.text.trim().slice(0, 300), "s", n) : "";
       if (n.comment) return leaf("", n.comment.slice(0, 200), "c");
       if (n.cdata || n.pi || n.doctype) return leaf("", (n.cdata || n.pi || n.doctype).slice(0, 200), "d");
       const at = n.attrs.map(a => ` ${span("an", a.n)}${a.v === null ? "" : "=" + span("av", '"' + a.v + '"')}`).join("");
@@ -2572,18 +3015,99 @@ const DEMOS = {
     js: { name: "app.min.js", text: `function sum(a,b){return a+b}const items=[1,2,3].map(x=>x*2).filter(x=>x>2);if(items.length){console.log("ok",sum(1,2))}else{console.warn("empty")}` },
   },
 };
-// Tab "Format JSON · XML · HTML": check, tolerant repair, pretty / minify / escape-to-string, sort keys, decode nested JSON, tree.
+// Format tab ⇄ helpers: result → source (JSON keeps the source's layout token by token), result → model for the tree, and in-place editing of tree leaves.
+const FmtTwoWay = (() => {
+  const escXml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // <textarea> is RCDATA: entities decode, markup never parses or runs.
+  const decode = s => { const t = document.createElement("textarea"); t.innerHTML = s; return t.value; };
+  const unescape = (text, mode) => {
+    if (mode !== "escape") return text;
+    const v = JSON.parse(text);
+    if (typeof v !== "string") throw new SyntaxError(T("Kết quả phải là 1 chuỗi JSON."));
+    return v;
+  };
+
+  function serialize(model, k, mode, indent) {
+    const out = k === "json" ? JsonTool.stringify(model, mode === "pretty" ? indent : "")
+      : mode === "pretty" ? MarkupTool.serialize(model, indent, k === "html") : MarkupTool.minify(model, k === "html");
+    return mode === "escape" ? JSON.stringify(out) : out;
+  }
+
+  // Result text → new source text. A valid JSON source keeps its own indentation (or one-line form) and trailing newline; anything else takes the result as is.
+  function reverse(text, { mode, k, src }) {
+    const t = unescape(text, mode);
+    if (k !== "json") return t;
+    JsonSpan.parse(t);
+    if (JsonTool.check(src)) return t;
+    const out = JsonSpan.reindent(t, /\n[ \t]*\S/.test(src.trim()) ? JsonSpan.indentUnit(src) : null);
+    return /\n$/.test(src) ? out : out.slice(0, -1);
+  }
+
+  function reparse(text, { mode, k }) {
+    const t = unescape(text, mode);
+    return k === "json" ? JsonTool.parse(t).ast : MarkupTool.build(t, k === "html").root;
+  }
+
+  const initial = (n, k) => k === "json" ? (n.t === "str" ? n.v : n.t === "num" ? n.raw : String(n.v)) : decode(n.text.trim());
+
+  // Mutates the leaf in place; a JSON typo in a number / literal throws (JsonSpan.valueText).
+  function setLeaf(n, k, val) {
+    if (k === "json") {
+      const next = JsonTool.parse(JsonSpan.valueText(val, n.t === "str" ? "str" : n.t === "num" ? "num" : null)).ast;
+      for (const key of Object.keys(n)) delete n[key];
+      Object.assign(n, next);
+      return;
+    }
+    const t = n.text.trim(), at = n.text.indexOf(t);
+    n.text = n.text.slice(0, at) + escXml(val) + n.text.slice(at + t.length);
+  }
+
+  // Click a value in the tree ⇒ inline input; Enter / blur commits through commit(node, value), Esc cancels.
+  function bindTree(treeEl, ctx) {
+    treeEl.addEventListener("click", e => {
+      const el = e.target.closest("[data-lf]");
+      if (!el || el.querySelector("input")) return;
+      const n = ctx.leaves()[+el.dataset.lf];
+      if (!n) return;
+      e.preventDefault();
+      const old = el.textContent, input = Object.assign(document.createElement("input"), { type: "text", className: "tv-in", value: initial(n, ctx.kind()) });
+      el.textContent = "";
+      el.append(input);
+      input.focus();
+      input.select();
+      let done = false;
+      const finish = ok => {
+        if (done) return;
+        done = true;
+        const val = input.value;
+        el.textContent = old;
+        if (ok && val !== initial(n, ctx.kind())) ctx.commit(n, val);
+      };
+      input.addEventListener("click", ev => ev.stopPropagation());
+      input.addEventListener("keydown", ev => {
+        if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+        else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+      });
+      input.addEventListener("blur", () => finish(true));
+    });
+  }
+
+  return { serialize, reverse, reparse, setLeaf, bindTree };
+})();
+// Tab "Format JSON · XML · HTML": check, tolerant repair, pretty / minify / escape-to-string, sort keys, decode nested JSON, tree; the result and tree are editable and sync back (FmtTwoWay, TwoWayOut).
 (() => {
   const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML" };
   const HINT = "Bấm “Format & sửa lỗi” để tự sửa.";
-  let ed, report, fileName = "", lastOut = "", lastKind = "", redo = () => check();
+  const AUTO = 500 * 1024;
+  let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], treeText = "", redo = () => check();
 
   const kind = () => $("fmt-kind").value === "auto" ? Detect.markup(ed.value, fileName) : $("fmt-kind").value;
   const showKind = () => { $("fmt-kind-now").textContent = ed.value.trim() ? T("Định dạng: {k}", { k: KIND_LABEL[kind()] }) : ""; };
+  const indent = () => TextUtil.indentUnit($("fmt-indent").value);
 
-  function check() {
+  function check(own = true) {
     const text = ed.value, k = kind();
-    redo = check;
+    if (own) redo = check;
     showKind();
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
     if (k === "json") {
@@ -2598,47 +3122,66 @@ const DEMOS = {
     report.show(fixes.length ? T("⚠ HTML có {n} lỗi cấu trúc (trình duyệt vẫn hiển thị được nhưng nên sửa).", { n: fixes.length }) : T("✔ HTML có cấu trúc thẻ hợp lệ."), fixes.length ? "warn" : "good", fixes);
   }
 
-  // mode: "pretty" | "min" | "escape" (minified output wrapped as one JSON string literal)
-  function run(mode) {
-    const text = ed.value, k = kind(), indent = TextUtil.indentUnit($("fmt-indent").value);
+  // treeText = the result text the tree was drawn from.
+  const paintTree = (text = treeText) => { treeText = text; leaves = []; $("fmt-tree").innerHTML = model && last ? ViewRender.tree(model, last.k, 4000, leaves) : ""; };
+  // A hand edit not yet in the tree (⇄ off) ⇒ redraw the tree from the result; false while the result does not parse.
+  function treeFollow() {
+    if (!last || out.value === treeText) return true;
+    try { model = FmtTwoWay.reparse(out.value, last); paintTree(out.value); return true; } catch { return false; }
+  }
+
+  // mode: "pretty" | "min" | "escape" (minified output wrapped as one JSON string literal); explicit = a button press (asks before replacing a hand-edited result), "force" = new content was loaded.
+  function run(mode, explicit = true) {
+    const text = ed.value, k = kind();
     if (!text.trim()) return check();
-    redo = () => run(mode);
-    let out, model, stat, fixes = [];
+    if (explicit !== "force" && !out.mayReplace(explicit)) return explicit ? undefined : check(false);
+    redo = () => run(mode, false);
+    let res, m, stat, fixes = [];
     const notes = [];
     try {
       if (k === "json") {
         const r = JsonTool.parse(text);
-        fixes = r.fixes; model = r.ast;
+        fixes = r.fixes; m = r.ast;
         if ($("fmt-nested").checked) {
-          const d = JsonAst.decodeNested(model);
-          model = d.ast;
+          const d = JsonAst.decodeNested(m);
+          m = d.ast;
           if (d.count) notes.push({ line: 0, msg: T("Đã giải {n} chuỗi JSON lồng thành object/mảng (theo tuỳ chọn)", { n: d.count }) });
         }
-        if ($("fmt-sort").checked) model = JsonAst.sortKeys(model);
-        out = JsonTool.stringify(model, mode === "pretty" ? indent : "");
-        const s = JsonAst.stats(model);
+        if ($("fmt-sort").checked) m = JsonAst.sortKeys(m);
+        const s = JsonAst.stats(m);
         stat = T("{nodes} nút · sâu {depth}", { nodes: I18n.num(s.nodes), depth: s.depth });
       } else {
-        const html = k === "html", r = MarkupTool.build(text, html);
-        fixes = r.fixes; model = r.root;
-        out = mode === "pretty" ? MarkupTool.serialize(model, indent, html) : MarkupTool.minify(model, html);
-        const s = MarkupTool.stats(model);
+        const r = MarkupTool.build(text, k === "html");
+        fixes = r.fixes; m = r.root;
+        const s = MarkupTool.stats(m);
         stat = T("{n} thẻ · sâu {depth}", { n: I18n.num(s.elements), depth: s.depth });
       }
+      res = FmtTwoWay.serialize(m, k, mode, indent());
     } catch (e) { return report.show(T("✖ Không xử lý được: {msg}", { msg: e.message }), "bad"); }
-    if (mode === "escape") out = JSON.stringify(out);
-    lastOut = out; lastKind = mode === "escape" ? "json" : k;
-    $("fmt-out").innerHTML = ViewRender.highlight(out, lastKind);
-    $("fmt-tree").innerHTML = ViewRender.tree(model, k);
-    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(out)), kb: TextUtil.sizeKb(out), src: TextUtil.sizeKb(text) });
+    const sort = $("fmt-sort").checked, nested = $("fmt-nested").checked;
+    lastKind = mode === "escape" ? "json" : k; last = { mode, k }; model = m;
+    // Auto-repairs are guesses: writing them into the source waits for "⇄" / "←" instead of the first keystroke.
+    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${fixes.length > 0}`, reversible: true, lossy: sort || nested || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
+    paintTree(res);
+    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(text) });
     report.show(fixes.length ? T("✔ Đã xử lý. Tự sửa {n} lỗi cú pháp, xem danh sách bên dưới và kiểm tra lại kết quả.", { n: fixes.length })
                              : T("✔ Đã xử lý. Nội dung gốc không có lỗi cú pháp."), fixes.length ? "warn" : "good", [...fixes, ...notes]);
   }
 
+  // After a hand edit reached the source: the tree follows the result, the report follows the source.
+  function synced(text) {
+    try { model = FmtTwoWay.reparse(text, last); paintTree(text); } catch { /* keep the last tree until the text parses */ }
+    check(false);
+  }
+
   const showName = () => { $("fmt-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
 
+  // New content drops the old result, so a write-back can never put the previous file over it.
   function load(name, text) {
     fileName = name;
+    last = null; model = null; lastKind = "";
+    out.show("", { key: "", reversible: false, lossy: true });
+    paintTree(""); $("fmt-info").textContent = "";
     ed.set(text);
     showName();
     check();
@@ -2651,62 +3194,80 @@ const DEMOS = {
     if (!d) return;
     if (name === "nested") $("fmt-nested").checked = true;
     load(d.name, d.text);
-    run("pretty");
+    run("pretty", "force");
   }
 
-  function clear() {
-    lastOut = "";
-    $("fmt-out").textContent = ""; $("fmt-tree").innerHTML = ""; $("fmt-info").textContent = "";
-    load("", "");
-  }
+  const clear = () => load("", "");
 
   function init() {
-    ed = LineEditor($("fmt-src"), { draftKey: "format", highlight: () => kind(), onChange: () => { if (ed.value.length < 3e6) check(); } });
+    ed = LineEditor($("fmt-src"), { draftKey: "format", highlight: () => kind(), onChange: () => {
+      const n = ed.value.length;
+      if (last && n <= AUTO) run(last.mode, false); else if (n < 3e6) check();
+    } });
     report = ReportPanel($("fmt-status"), $("fmt-msgs"), ed);
+    out = TwoWayOut.attach({
+      tab: "format", src: ed, out: $("fmt-out"), bar: $("fmt-out-bar"), kind: () => lastKind || kind(),
+      reverse: text => last ? FmtTwoWay.reverse(text, { ...last, src: ed.value }) : null, onSynced: synced,
+    });
+    FmtTwoWay.bindTree($("fmt-tree"), {
+      leaves: () => leaves, kind: () => last?.k,
+      commit: (n, val) => {
+        if (out.value !== treeText) {
+          return treeFollow() ? report.show(T("Ô Kết quả vừa sửa tay — cây đã vẽ lại theo nó, hãy sửa lại giá trị."), "warn")
+                              : report.show(T("Ô Kết quả đang lỗi cú pháp — sửa ô Kết quả trước khi sửa trên cây."), "bad");
+        }
+        try { FmtTwoWay.setLeaf(n, last.k, val); }
+        catch (e) { paintTree(); return report.show(T("✖ Không cập nhật được giá trị: {msg}", { msg: e.message }), "bad"); }
+        const text = FmtTwoWay.serialize(model, last.k, last.mode, indent());
+        paintTree(text);
+        out.edit(text);
+      },
+    });
     $("fmt-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
-    $("fmt-check").onclick = check;
+    $("fmt-check").onclick = () => check();
     $("fmt-run").onclick = () => run("pretty");
     $("fmt-min").onclick = () => run("min");
     $("fmt-escape").onclick = () => run("escape");
     $("fmt-clear").onclick = clear;
-    $("fmt-kind").onchange = check;
-    $("fmt-copy").onclick = () => lastOut && Dom.copy(lastOut).then(ok => {
+    $("fmt-kind").onchange = () => check();
+    $("fmt-copy").onclick = () => out.value && Dom.copy(out.value).then(ok => {
       $("fmt-info").textContent = ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C.");
     });
-    $("fmt-use").onclick = () => { if (lastOut) { ed.set(lastOut); check(); } };
+    $("fmt-use").onclick = () => { if (out.value) { ed.set(out.value); check(); } };
     $("fmt-save").onclick = () => {
-      if (!lastOut) return;
+      if (!out.value) return;
       const ext = fileName.includes(".") ? fileName.split(".").pop() : lastKind;
-      Dom.download(lastOut, `${Dom.baseName(fileName)}.formatted.${ext}`);
+      Dom.download(out.value, `${Dom.baseName(fileName)}.formatted.${ext}`);
     };
     document.querySelectorAll("#fmt-view [data-view]").forEach(b => {
       b.onclick = () => {
         document.querySelectorAll("#fmt-view [data-view]").forEach(x => x.classList.toggle("on", x === b));
-        $("fmt-out").hidden = b.dataset.view !== "out"; $("fmt-tree").hidden = b.dataset.view !== "tree";
+        $("fmt-out-ed").hidden = b.dataset.view !== "out"; $("fmt-tree").hidden = b.dataset.view !== "tree";
+        if (b.dataset.view === "tree") treeFollow();
       };
     });
     $("fmt-demo").onchange = e => { Workbench.demo("format", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("fmt-send"), "format", () => lastOut ? { text: lastOut, kind: lastKind } : null);
+    Workbench.bindSendTo($("fmt-send"), "format", () => out.value ? { text: out.value, kind: lastKind } : null);
     if (ed.value.trim()) check(); else demo("json");
   }
 
   Workbench.register("format", {
     label: "Format JSON · XML · HTML", init, onFile, demo,
     primary: () => run("pretty"),
-    receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty"); },
-    relang: () => { showName(); showKind(); redo(); },
+    receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty", "force"); },
+    relang: () => { showName(); showKind(); out.labels(); redo(); },
     snapshot: () => ({ text: ed.value }),
-    open: p => { load("", p.text); run("pretty"); },
+    open: p => { load("", p.text); run("pretty", "force"); },
   });
 })();
-// Tab "Chuyển đổi": JSON / CSV / TSV / XML / YAML → JSON, CSV, TSV, XML, YAML, JS object, SQL INSERT, Markdown / HTML table.
+// Tab "Chuyển đổi": JSON / CSV / TSV / XML / YAML → JSON, CSV, TSV, XML, YAML, JS object, SQL INSERT, Markdown / HTML table; a readable result converts back by hand (← Áp về nguồn) or with ⇄ on.
 (() => {
   const LABEL = { json: "JSON", csv: "CSV", tsv: "TSV", xml: "XML", yaml: "YAML", js: "JS object", sql: "SQL", markdown: "Markdown", html: "bảng HTML" };
   const label = k => T(LABEL[k]);
   const FROM = Convert.FROM;
   const DEMO_TO = { json: "csv", csv: "json", xml: "json", yaml: "json" };
   const AUTO_LIMIT = 500 * 1024;
-  let ed, report, fileName = "", lastOut = "", lastTo = "", detected = "";
+  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "";
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
@@ -2726,20 +3287,32 @@ const DEMOS = {
     });
   }
 
-  function run() {
+  // explicit: true = button / option change (asks before replacing a hand-edited result), false = live, "force" = new content loaded.
+  function run(explicit = true) {
     const text = ed.value, to = $("cv-to").value;
     detected = text.trim() ? Detect.data(text, fileName) : "";
     refreshOptions();
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
+    if (explicit !== "force" && !out.mayReplace(explicit)) return;
     let r;
     try { r = Convert.run(text, $("cv-from").value, to, opts()); }
     catch (e) { return report.show(T("✖ Không đọc được dữ liệu: {msg}", { msg: e.message }), "bad", e.line ? [{ line: e.line, col: e.col, msg: e.message }] : []); }
-    lastOut = r.out; lastTo = to;
-    $("cv-out").innerHTML = ViewRender.highlight(r.out, to);
+    lastTo = to; lastFrom = r.from;
+    out.show(r.out, { key: `${r.from}|${to}`, reversible: FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
     report.show(r.fixes.length ? T("✔ Đã chuyển {title}. Tự sửa {n} lỗi ở dữ liệu nguồn, xem danh sách bên dưới.", { title, n: r.fixes.length }) : T("✔ Đã chuyển {title}.", { title }),
       r.fixes.length ? "warn" : "good", [...r.fixes, ...r.notes.map(msg => ({ line: 0, msg }))]);
+  }
+
+  // Result → source format; keeps the source's trailing newline.
+  function reverse(text) {
+    if (!FROM.includes(lastTo) || !lastFrom) return null;
+    const src = ed.value, o = opts();
+    // Auto delimiter would write ","; keep the one the source uses.
+    if (lastFrom === "csv" && o.delimiter === "auto") o.delimiter = CsvTool.sniff(src);
+    const back = Convert.run(text, lastTo, lastFrom, o).out;
+    return /\n$/.test(src) && !/\n$/.test(back) ? back + "\n" : back;
   }
 
   const showName = () => { $("cv-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
@@ -2749,16 +3322,16 @@ const DEMOS = {
     $("cv-from").value = from;
     ed.set(text);
     showName();
-    run();
+    run("force");
   }
 
   const onFile = f => Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
 
   function swap() {
-    if (!lastOut || !FROM.includes(lastTo)) return report.show(T("Không thể đảo chiều: {what} không đọc ngược lại được.", { what: LABEL[lastTo] ? label(lastTo) : T("kết quả") }), "muted");
+    if (!out.value || !FROM.includes(lastTo)) return report.show(T("Không thể đảo chiều: {what} không đọc ngược lại được.", { what: LABEL[lastTo] ? label(lastTo) : T("kết quả") }), "muted");
     const prevFrom = $("cv-from").value === "auto" ? detected : $("cv-from").value;
     $("cv-to").value = prevFrom;
-    load("", lastOut, lastTo);
+    load("", out.value, lastTo);
   }
 
   function demo(name) {
@@ -2769,31 +3342,32 @@ const DEMOS = {
   }
 
   function init() {
-    ed = LineEditor($("cv-src"), { draftKey: "convert", highlight: () => $("cv-from").value === "auto" ? detected : $("cv-from").value, onChange: () => { if (ed.value.length < AUTO_LIMIT) run(); } });
+    ed = LineEditor($("cv-src"), { draftKey: "convert", highlight: () => $("cv-from").value === "auto" ? detected : $("cv-from").value, onChange: () => { if (ed.value.length < AUTO_LIMIT) run(false); } });
     report = ReportPanel($("cv-status"), $("cv-msgs"), ed);
+    out = TwoWayOut.attach({ tab: "convert", src: ed, out: $("cv-out"), bar: $("cv-out-bar"), kind: () => lastTo, reverse, applyBtn: $("cv-apply"), onSynced: () => { detected = Detect.data(ed.value, fileName); refreshOptions(); } });
     $("cv-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
-    $("cv-run").onclick = run;
+    $("cv-run").onclick = () => run();
     $("cv-swap").onclick = swap;
-    $("cv-clear").onclick = () => { lastOut = ""; $("cv-out").textContent = ""; $("cv-info").textContent = ""; load("", ""); };
+    $("cv-clear").onclick = () => { out.show("", { key: "", reversible: false, lossy: true }); $("cv-info").textContent = ""; load("", ""); };
     document.querySelectorAll('[data-wb-panel="convert"] .toolbar select:not(#cv-demo), [data-wb-panel="convert"] .toolbar input:not([type=file])')
       .forEach(el => el.addEventListener("change", () => { if (ed.value.length < AUTO_LIMIT) run(); else refreshOptions(); }));
-    $("cv-copy").onclick = () => lastOut && Dom.copy(lastOut).then(ok => {
+    $("cv-copy").onclick = () => out.value && Dom.copy(out.value).then(ok => {
       $("cv-info").textContent = ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C.");
     });
     $("cv-save").onclick = () => {
-      if (!lastOut) return;
+      if (!out.value) return;
       const bom = lastTo === "csv" || lastTo === "tsv" ? "﻿" : "";
-      Dom.download(bom + lastOut, `${Dom.baseName(fileName)}.${Convert.EXT[lastTo]}`);
+      Dom.download(bom + out.value, `${Dom.baseName(fileName)}.${Convert.EXT[lastTo]}`);
     };
     $("cv-demo").onchange = e => { Workbench.demo("convert", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("cv-send"), "convert", () => lastOut ? { text: lastOut, kind: lastTo } : null);
+    Workbench.bindSendTo($("cv-send"), "convert", () => out.value ? { text: out.value, kind: lastTo } : null);
     if (ed.value.trim()) run(); else demo("json");
   }
 
   Workbench.register("convert", {
     label: "Chuyển đổi", init, onFile, demo, primary: run,
     receive: (text, meta) => load("", text, FROM.includes(meta.kind) ? meta.kind : "auto"),
-    relang: () => { showName(); run(); },
+    relang: () => { showName(); out.labels(); run(false); },
     snapshot: () => ({ text: ed.value }),
     open: p => load("", p.text, $("cv-from").value),
   });
@@ -3173,10 +3747,11 @@ const DiffRender = (() => {
     open: p => { edA.set(p.text); edB.set(p.text2 || ""); run(); },
   });
 })();
-// Tab "Format CSS · JS": js-beautify (embedded) with common options, conservative CSS minify, browser syntax check for JS.
+// Tab "Format CSS · JS": js-beautify (embedded) with common options, conservative CSS minify, browser syntax check for JS; the result is editable and syncs back (format: on, minify: off).
 (() => {
   const LABEL = { css: "CSS", js: "JavaScript" };
-  let ed, report, fileName = "", lastOut = "", lastLang = "", redo = null;
+  const AUTO = 200 * 1024;
+  let ed, report, out, fileName = "", lastLang = "", redo = null;
 
   const lang = () => $("cf-lang").value === "auto" ? Detect.code(ed.value, fileName) : $("cf-lang").value;
 
@@ -3203,40 +3778,47 @@ const DiffRender = (() => {
     try { new Function(code); return null; } catch (e) { return { error: e.message }; }
   }
 
-  function show(out, l, status, cls, items = []) {
-    lastOut = out; lastLang = l;
-    $("cf-out").innerHTML = ViewRender.highlight(out, l);
-    $("cf-info").textContent = `${LABEL[l]} · ` + T("{lines} dòng · {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(out)), kb: TextUtil.sizeKb(out), src: TextUtil.sizeKb(ed.value) });
+  function show(res, l, status, cls, items = [], lossy = false) {
+    lastLang = l;
+    out.show(res, { key: `${l}|${lossy}`, reversible: true, lossy });
+    $("cf-info").textContent = `${LABEL[l]} · ` + T("{lines} dòng · {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
     report.show(status, cls, items);
   }
 
-  function run() {
+  // explicit: true = button (asks before replacing a hand-edited result), false = live re-run, "force" = new content loaded.
+  function run(explicit = true) {
     const text = ed.value, l = lang();
-    redo = run;
     syncLangUi(l);
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
-    let out;
-    try { out = l === "css" ? css_beautify(text, options(l)) : js_beautify(text, options(l)); }
+    if (explicit !== "force" && !out.mayReplace(explicit)) return;
+    redo = () => run(false);
+    let res;
+    try { res = l === "css" ? css_beautify(text, options(l)) : js_beautify(text, options(l)); }
     catch (e) { return report.show(T("✖ Không format được: {msg}", { msg: e.message }), "bad"); }
-    if (l === "css") return show(out, l, T("✔ Đã format CSS."), "good");
+    if (l === "css") return show(res, l, T("✔ Đã format CSS."), "good");
     const s = jsSyntax(text);
-    if (!s) return show(out, l, T("✔ Đã format JavaScript. Trình duyệt không thấy lỗi cú pháp."), "good");
-    if (s.skip) return show(out, l, T("✔ Đã format JavaScript (bỏ qua kiểm tra cú pháp vì là {what}).", { what: s.skip }), "good");
-    show(out, l, T("⚠ Đã format, nhưng trình duyệt báo lỗi cú pháp — kết quả có thể chưa đúng."), "warn", [{ line: 0, msg: s.error }]);
+    if (!s) return show(res, l, T("✔ Đã format JavaScript. Trình duyệt không thấy lỗi cú pháp."), "good");
+    if (s.skip) return show(res, l, T("✔ Đã format JavaScript (bỏ qua kiểm tra cú pháp vì là {what}).", { what: s.skip }), "good");
+    show(res, l, T("⚠ Đã format, nhưng trình duyệt báo lỗi cú pháp — kết quả có thể chưa đúng."), "warn", [{ line: 0, msg: s.error }]);
   }
 
-  function minify() {
+  function minify(explicit = true) {
     const text = ed.value;
-    redo = minify;
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
+    if (explicit !== "force" && !out.mayReplace(explicit)) return;
+    redo = () => minify(false);
     const r = CssMin.minify(text);
-    show(r.text, "css", r.comments ? T("✔ Đã thu gọn CSS, bỏ {n} chú thích.", { n: r.comments }) : T("✔ Đã thu gọn CSS."), "good");
+    show(r.text, "css", r.comments ? T("✔ Đã thu gọn CSS, bỏ {n} chú thích.", { n: r.comments }) : T("✔ Đã thu gọn CSS."), "good", [], true);
   }
 
   const showName = () => { $("cf-fname").textContent = fileName || T("dán mã hoặc kéo thả file vào đây"); };
 
+  // New content drops the old result, so a write-back can never put the previous file over it.
   function load(name, text) {
     fileName = name;
+    redo = null;
+    out.show("", { key: "", reversible: false, lossy: true });
+    $("cf-info").textContent = "";
     ed.set(text);
     showName();
     syncLangUi(lang());
@@ -3248,36 +3830,37 @@ const DiffRender = (() => {
     const d = DEMOS.code[name];
     if (!d) return;
     load(d.name, d.text);
-    run();
+    run("force");
   }
 
   function init() {
-    ed = LineEditor($("cf-src"), { draftKey: "code", highlight: () => lang(), onChange: () => syncLangUi(lang()) });
+    ed = LineEditor($("cf-src"), { draftKey: "code", highlight: () => lang(), onChange: () => { syncLangUi(lang()); if (redo && ed.value.length <= AUTO) redo(); } });
     report = ReportPanel($("cf-status"), $("cf-msgs"), ed);
+    out = TwoWayOut.attach({ tab: "code", src: ed, out: $("cf-out"), bar: $("cf-out-bar"), kind: () => lastLang || lang(), reverse: text => text, onSynced: () => syncLangUi(lang()) });
     $("cf-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
-    $("cf-run").onclick = run;
-    $("cf-min").onclick = minify;
-    $("cf-clear").onclick = () => { lastOut = ""; $("cf-out").textContent = ""; $("cf-info").textContent = ""; load("", ""); report.show(T("Chưa có nội dung."), "muted"); };
+    $("cf-run").onclick = () => run();
+    $("cf-min").onclick = () => minify();
+    $("cf-clear").onclick = () => { load("", ""); report.show(T("Chưa có nội dung."), "muted"); };
     $("cf-lang").onchange = () => { syncLangUi(lang()); ed.refresh(); };
-    $("cf-copy").onclick = () => lastOut && Dom.copy(lastOut).then(ok => {
+    $("cf-copy").onclick = () => out.value && Dom.copy(out.value).then(ok => {
       $("cf-info").textContent = ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C.");
     });
-    $("cf-use").onclick = () => { if (lastOut) ed.set(lastOut); };
+    $("cf-use").onclick = () => { if (out.value) ed.set(out.value); };
     $("cf-save").onclick = () => {
-      if (!lastOut) return;
+      if (!out.value) return;
       const ext = fileName.includes(".") ? fileName.split(".").pop() : lastLang;
-      Dom.download(lastOut, `${Dom.baseName(fileName)}.formatted.${ext}`);
+      Dom.download(out.value, `${Dom.baseName(fileName)}.formatted.${ext}`);
     };
     $("cf-demo").onchange = e => { Workbench.demo("code", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("cf-send"), "code", () => lastOut ? { text: lastOut, kind: lastLang } : null);
+    Workbench.bindSendTo($("cf-send"), "code", () => out.value ? { text: out.value, kind: lastLang } : null);
     if (ed.value.trim()) syncLangUi(lang()); else demo("css");
   }
 
   Workbench.register("code", {
-    label: "Format CSS · JS", init, onFile, demo, primary: run, receive: text => { load("", text); run(); },
-    relang: () => { showName(); syncLangUi(lang()); if (redo) redo(); },
+    label: "Format CSS · JS", init, onFile, demo, primary: run, receive: text => { load("", text); run("force"); },
+    relang: () => { showName(); syncLangUi(lang()); out.labels(); if (redo) redo(); },
     snapshot: () => ({ text: ed.value }),
-    open: p => { load("", p.text); run(); },
+    open: p => { load("", p.text); run("force"); },
   });
 })();
 Workbench.start();

@@ -51,15 +51,15 @@ const JsonSpan = (() => {
   }
   const kids = c => c.t === "obj" ? c.members.map(m => ({ from: m.kfrom, to: m.value.to })) : c.items;
 
-  // Typed text → JSON text: a string stays a string; otherwise numbers keep their digits as typed, true / false / null and JSON arrays / objects pass, the rest becomes a string.
+  // Typed text → JSON text: a string cell stays a string as typed; a number / JSON cell refuses a typo instead of silently turning into a string ("…" forces a string).
   function valueText(raw, oldType) {
     const s = String(raw ?? ""), t = s.trim();
-    if (oldType === "str") {
-      if (t.length > 1 && t[0] === '"' && t.endsWith('"')) { try { JSON.parse(t); return t; } catch { /* plain text */ } }
-      return JSON.stringify(s);
-    }
+    if (oldType === "str") return JSON.stringify(s);
     if (NUM_ALL.test(t) || /^(?:true|false|null)$/.test(t)) return t;
-    if (/^[[{]/.test(t)) { try { parse(t); return t; } catch { /* plain text */ } }
+    if (t.length > 1 && t[0] === "\"" && t.endsWith("\"")) { try { JSON.parse(t); return t; } catch { /* plain text */ } }
+    if (/^[[{]/.test(t)) { try { parse(t); return t; } catch (e) { if (oldType === "json") throw e; } }
+    if (oldType === "num") throw new SyntaxError(T("“{v}” không phải số — muốn lưu dạng chuỗi thì gõ trong dấu nháy kép \"…\".", { v: t }));
+    if (oldType === "json") throw new SyntaxError(T("Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi."));
     return JSON.stringify(s);
   }
 

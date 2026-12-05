@@ -17,3 +17,9 @@
   .status { font-weight:600; margin:4px 0; }
   .msgs { margin:0; padding-left:20px; } .msgs li[data-line] { cursor:pointer; padding:1px 0; } .msgs li:hover { background:var(--hover); }
   .hint { font-size:calc(12px * var(--ui-k, 1)); }
+  ::highlight(wb-sync-sel) { background-color:color-mix(in srgb, var(--acc) 38%, transparent); }
+  .bar .tw-sync { margin-left:6px; white-space:nowrap; }
+  .bar .tw-st { font-size:calc(12px * var(--ui-k, 1)); max-width:40ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .tw-st.good { color:var(--good, #15803d); } .bar .tw-st.warn { color:var(--warn, #b45309); } .bar .tw-st.bad { color:var(--bad); }
+  .tree .tv-edit { cursor:text; border-bottom:1px dashed transparent; } .tree .tv-edit:hover { border-bottom-color:currentColor; }
+  .tree .tv-in { font:inherit; min-width:16ch; width:calc(100% - 4ch); }

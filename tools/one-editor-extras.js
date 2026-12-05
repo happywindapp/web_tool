@@ -392,7 +392,7 @@ const PvTree = {
       const out = Docs.get(p.doc), src = TwoWaySync.sourceOf(out);
       if (!out || !TwoWaySync.editableSource(src)) { StatusBar.msg(T("Tab nguồn đang chỉ đọc — không sửa ở View 2 được."), "warn"); return; }
       if (valEl.querySelector("input")) return;
-      const oldDisp = valEl.textContent, input = mk("input", "pv-tree-in");
+      const oldDisp = valEl.textContent, input = mk("input", "pv-tree-in"), srcAt = Docs.text(src);
       input.type = "text";
       input.value = initial;
       valEl.textContent = "";
@@ -406,6 +406,7 @@ const PvTree = {
         const val = input.value;
         valEl.textContent = oldDisp;
         if (!commit || val === initial) return;
+        if (!Docs.get(src.id) || Docs.text(src) !== srcAt) { StatusBar.msg(T("Nguồn ở View 1 vừa đổi trong lúc sửa — thay đổi chưa được áp, hãy sửa lại."), "warn"); return; }
         try {
           const next = TwoWayEdit.editTreeSource(Docs.text(src), v.last.fmt, target, val);
           if (next == null) { StatusBar.msg(T("Không tìm thấy vị trí giá trị trong nguồn để cập nhật."), "warn"); return; }

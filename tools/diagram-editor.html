@@ -158,6 +158,12 @@
   #hList li { padding:4px 0; border-bottom:1px solid var(--gut); }
   #hList code { display:block; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width: 900px) { .studio { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(2, minmax(280px, 1fr)); gap:10px; overflow-y:auto; } #split { display:none; } }
+  #lblEdit.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .lbl-pop { position:absolute; z-index:5; display:flex; gap:4px; padding:6px; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(15, 23, 42, .18); cursor:default; user-select:text; max-width:calc(100% - 8px); box-sizing:border-box; }
+  .lbl-pop[hidden] { display:none; }
+  .lbl-pop input { width:200px; min-width:0; flex:1 1 auto; }
+  #stage .sync-hit { outline:3px solid rgba(14, 116, 144, .55); outline-offset:2px; border-radius:3px; background:rgba(14, 116, 144, .14); }
+  ::highlight(wb-sync-sel) { background-color:rgba(14, 116, 144, .32); }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -306,7 +312,7 @@
   </section>
   <div id="split" title="Kéo để đổi độ rộng"></div>
   <section class="pane" id="pvPane">
-    <div class="bar"><b>Xem trước</b>
+    <div class="bar"><b>Xem trước</b><button id="lblEdit" class="pv-edit-btn" type="button"></button>
       <span class="seg"><button id="zOut" title="Thu nhỏ">−</button><button id="zPct" title="Về 100%">100%</button><button id="zIn" title="Phóng to">+</button></span>
       <button id="zFit">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
       <span class="sep"></span>
@@ -643,6 +649,14 @@ I18n.add({
   "Kiến trúc lục giác (Hexagonal)": "Hexagonal architecture",
   "Aggregate → ERD theo bounded context": "Aggregates → ERD by bounded context",
   "5 sơ đồ DDD (chọn view trên toolbar)": "5 DDD diagrams (pick one on the toolbar)",
+  "Tab này không sửa nhãn trên hình được — hãy sửa ở ô Mã.": "Labels cannot be edited on the drawing in this tab — edit them in the Code box.",
+  "Không tìm thấy nhãn “{label}” trong mã để thay tự động — hãy sửa ở ô Mã.": "Could not find the label “{label}” in the code to replace it automatically — edit it in the Code box.",
+  "✎ Đang sửa": "✎ Editing",
+  "✎ Sửa nhãn": "✎ Edit labels",
+  "Bật: bấm 1 lần vào chữ trên hình để sửa nhãn và ghi về ô Mã (nhấp đúp luôn sửa được). Bấm chữ cũng tô sáng chỗ đó trong mã.": "On: click text on the drawing once to edit the label and write it back to the Code box (double-click always works). Clicking text also highlights it in the code.",
+  "✔ Lưu": "✔ Save",
+  "Ghi nhãn mới vào mã (Enter)": "Write the new label into the code (Enter)",
+  "Đóng (Esc)": "Close (Esc)",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -9301,6 +9315,512 @@ function bindActions() {
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
   bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab();
 }
+// Pure helpers for editing in View 2 and syncing back to View 1: minimal diff range, reverse op map, Markmap branch edits, diagram label edits, and JSON/XML tree edits.
+const TwoWayEdit = (() => {
+  const DATA_LANG = { JSON: "json", YAML: "yaml", XML: "xml", CSV: "csv", TSV: "tsv" };
+  const escXml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // Smallest single replacement { from, to, insert } turning oldStr into newStr (preserves View 1 scroll & undo granularity).
+  function minimalChange(oldStr, newStr) {
+    const a = String(oldStr ?? ""), b = String(newStr ?? "");
+    if (a === b) return null;
+    const min = Math.min(a.length, b.length);
+    let from = 0;
+    while (from < min && a.charCodeAt(from) === b.charCodeAt(from)) from++;
+    let endA = a.length, endB = b.length;
+    while (endA > from && endB > from && a.charCodeAt(endA - 1) === b.charCodeAt(endB - 1)) { endA--; endB--; }
+    const low = s => s >= 0xdc00 && s <= 0xdfff;
+    if (from > 0 && (low(a.charCodeAt(from)) || low(b.charCodeAt(from)))) from--;
+    if (endA < a.length && low(a.charCodeAt(endA))) { endA++; endB++; }
+    return { from, to: endA, insert: b.slice(from, endB) };
+  }
+
+  // Maps a linked text output op back to how edits in View 2 translate to View 1; null = one-way op.
+  function reverseSpec(opId, srcLang, outLang) {
+    if (opId === "format" || opId === "minify") return { mode: "direct" };
+    if (opId === "json-pretty") return { mode: "json-direct" };
+    if (opId === "json-minify") return { mode: "json-pretty" };
+    if (opId === "to-json" || opId === "to-yaml" || opId === "to-xml" || opId === "to-csv") {
+      const to = DATA_LANG[srcLang], from = DATA_LANG[outLang] || opId.slice(3);
+      return to && from ? { mode: "convert", from, to } : null;
+    }
+    if (opId === "toml-json") {
+      if (srcLang === "JSON") return { mode: "toml-to-json" };
+      if (srcLang === "TOML") return { mode: "json-to-toml" };
+      return null;
+    }
+    if (opId === "html-to-md") return { mode: "md-to-html" };
+    return null;
+  }
+
+  // Writing these back regenerates the whole source (comments, layout, number precision lost), so auto-sync starts off.
+  const LOSSY = new Set(["minify", "to-json", "to-yaml", "to-xml", "to-csv", "toml-json", "html-to-md"]);
+  const lossyReverse = opId => LOSSY.has(opId);
+
+  const HEAD = /^( {0,3})(#{1,6})([ \t]+)(.+?)([ \t]*#*[ \t]*)$/, ITEM = /^([ \t]*)([-*+]|\d+[.)])([ \t]+(?:\[[ xX]\][ \t]+)?)(.+)$/;
+  const blank = s => !s.trim(), width = s => /^[ \t]*/.exec(s)[0].replace(/\t/g, "    ").length;
+  const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})/;
+
+  // End (exclusive, trailing blank lines dropped) of the branch starting at line idx: a heading's section or an item's nested lines.
+  function branchEnd(lines, idx) {
+    const hm = HEAD.exec(lines[idx]), level = hm ? hm[2].length : 0, ind = width(lines[idx]);
+    let j = idx + 1, fence = null;
+    for (; j < lines.length; j++) {
+      const s = lines[j], f = FENCE.exec(s);
+      if (f) { if (!fence) fence = f[1][0]; else if (f[1][0] === fence) fence = null; continue; }
+      if (fence) continue;
+      const h = HEAD.exec(s);
+      if (hm ? h && h[2].length <= level : h || (!blank(s) && width(s) <= ind)) break;
+    }
+    while (j - 1 > idx && blank(lines[j - 1])) j--;
+    return j;
+  }
+
+  // Edits the Markdown / indented-text branch behind a Markmap node (1-based lineNo): rename | addChild | addSibling | delete (whole branch).
+  function editMarkmapLine(srcText, lineNo, action, value = "") {
+    const lines = String(srcText ?? "").replace(/\r\n?/g, "\n").split("\n");
+    const idx = (lineNo | 0) - 1;
+    if (idx < 0 || idx >= lines.length) return null;
+    const line = lines[idx], clean = String(value).replace(/\r?\n/g, " ").trim(), lead = /^[ \t]*/.exec(line)[0];
+    const hm = HEAD.exec(line), lm = hm ? null : ITEM.exec(line), label = clean || "New node";
+
+    if (action === "rename") {
+      if (!clean) return null;
+      lines[idx] = hm ? hm[1] + hm[2] + hm[3] + clean + (hm[5].includes("#") ? hm[5] : "") : lm ? lm[1] + lm[2] + lm[3] + clean : lead + clean;
+    } else if (action === "addChild") {
+      const child = hm ? "- " + label : lm ? lm[1] + " ".repeat(lm[2].length + 1) + "- " + label : lead + "  " + label, next = lines[idx + 1];
+      lines.splice(idx + 1, 0, child, ...(hm && next !== undefined && !blank(next) && !ITEM.test(next) ? [""] : []));
+    } else if (action === "addSibling") {
+      const end = branchEnd(lines, idx), num = lm && /^\d+/.exec(lm[2]);
+      const sib = hm ? hm[1] + hm[2] + " " + label : lm ? lm[1] + (num ? (+num[0] + 1) + lm[2].slice(num[0].length) : lm[2]) + " " + label : lead + label;
+      if (hm) lines.splice(end, 0, "", sib, ...(lines[end] !== undefined && !blank(lines[end]) ? [""] : []));
+      else lines.splice(end, 0, sib);
+    } else if (action === "delete") {
+      const end = branchEnd(lines, idx);
+      lines.splice(idx, end - idx);
+      if (idx > 0 && idx < lines.length && blank(lines[idx - 1]) && blank(lines[idx])) lines.splice(idx, 1);
+    } else return null;
+    return lines.join("\n");
+  }
+
+  // Occurrences of a label in DSL source: word-bounded, and "label-like" when it sits inside [] () {} "" || or after ":".
+  function labelHits(src, txt) {
+    const all = [], labels = [], wl = /^\w/.test(txt), wr = /\w$/.test(txt);
+    for (let pos = src.indexOf(txt); pos >= 0; pos = src.indexOf(txt, pos + txt.length)) {
+      const end = pos + txt.length;
+      if ((wl && /\w/.test(src[pos - 1] || "")) || (wr && /\w/.test(src[end] || ""))) continue;
+      all.push(pos);
+      const before = src.slice(src.lastIndexOf("\n", pos - 1) + 1, pos).trimEnd().slice(-1);
+      const nl = src.indexOf("\n", end), after = src.slice(end, nl < 0 ? src.length : nl).trimStart()[0] || "";
+      // ">" only as a tag end (>text<) or Mermaid's asymmetric shape (>text]), never an arrow head ("-->").
+      if ((/[[({"'|]/.test(before) && (/[\])}"'|]/.test(after) || !after)) || (before === ">" && /[\]<]/.test(after)) || (before === ":" && !after)) labels.push(pos);
+    }
+    return { all, labels };
+  }
+
+  // Updates a text label inside an SVG or diagram DSL source (nth = 0-based occurrence among matches).
+  function replaceDiagramLabel(srcText, lang, oldLabel, newLabel, nth = 0) {
+    const src = String(srcText ?? ""), oldTxt = String(oldLabel ?? ""), nextTxt = String(newLabel ?? "");
+    if (!oldTxt || oldTxt === nextTxt) return { text: src, matched: false, count: 0 };
+    if (lang === "XML" || lang === "SVG") {
+      const target = escXml(oldTxt), repl = escXml(nextTxt);
+      const re = /(<(?:text|tspan)\b[^>]*>)([\s\S]*?)(<\/(?:text|tspan)>)/gi;
+      let count = 0, matched = false;
+      const out = src.replace(re, (full, open, inner, close) => {
+        if (inner.trim() !== target.trim()) return full;
+        const hit = count++ === nth;
+        if (!hit) return full;
+        matched = true;
+        return open + inner.replace(target.trim(), () => repl) + close;
+      });
+      if (matched) return { text: out, matched: true, count };
+      // Text outside <text> (e.g. <foreignObject> HTML): only between tags, never inside attributes or tag names.
+      const t = target.trim(), labels = labelHits(src, t).all.filter(pos => />\s*$/.test(src.slice(Math.max(0, pos - 64), pos)) && /^\s*</.test(src.slice(pos + t.length, pos + t.length + 64)));
+      if (!labels.length) return { text: src, matched: false, count: 0 };
+      const at = labels[Math.min(Math.max(nth | 0, 0), labels.length - 1)];
+      return { text: src.slice(0, at) + repl + src.slice(at + t.length), matched: true, count: labels.length };
+    }
+    const { all, labels } = labelHits(src, oldTxt), miss = { text: src, matched: false, count: 0 };
+    if (labels.length) {
+      const k = Math.max(nth | 0, 0);
+      if (k >= labels.length && labels.length > 1) return miss;
+      const at = labels[Math.min(k, labels.length - 1)];
+      return { text: src.slice(0, at) + nextTxt + src.slice(at + oldTxt.length), matched: true, count: labels.length };
+    }
+    // Text shown is a bare identifier: label it without renaming the id (edges / messages refer to it), else refuse.
+    if (!all.length || lang !== "Mermaid") return miss;
+    if (/^\s*(?:flowchart|graph)\b/.test(src)) {
+      const lbl = /[[\](){}"|<>]/.test(nextTxt) ? '["' + nextTxt.replace(/"/g, "#quot;") + '"]' : "[" + nextTxt + "]";
+      return { text: src.slice(0, all[0] + oldTxt.length) + lbl + src.slice(all[0] + oldTxt.length), matched: true, count: all.length };
+    }
+    if (/^\s*sequenceDiagram\b/.test(src) && !/[\n;#]/.test(nextTxt)) {
+      const re = /^([ \t]*(?:participant|actor)[ \t]+)(\S+)(?:[ \t]+as[ \t]+(.+?))?([ \t]*\r?)$/;
+      const lines = src.split("\n"), i = lines.findIndex(l => { const m = re.exec(l); return m && (m[3] ?? m[2]) === oldTxt; });
+      if (i >= 0) {
+        const m = re.exec(lines[i]);
+        lines[i] = m[1] + m[2] + " as " + nextTxt + (m[4].endsWith("\r") ? "\r" : "");
+        return { text: lines.join("\n"), matched: true, count: 1 };
+      }
+    }
+    return miss;
+  }
+
+  // Edits a JSON value by path in place (JsonSpan), or an XML/HTML text node starting at offset `at` (inTag: `at` is the element's start tag).
+  function editTreeSource(srcText, fmt, target, rawValue) {
+    const src = String(srcText ?? "");
+    if (fmt === "json") return JsonSpan.setValue(src, target.path || [], rawValue, target.type === "str" || target.type === "num" ? target.type : null);
+    if (fmt === "xml" || fmt === "html") {
+      const oldRaw = String(target.oldText ?? "");
+      if (!oldRaw || !Number.isInteger(target.at)) return null;
+      const from = target.inTag ? src.indexOf(">", target.at) + 1 : target.at, idx = from > 0 || !target.inTag ? src.indexOf(oldRaw, from) : -1;
+      if (idx < 0 || src.slice(from, idx).trim()) return null;
+      if (target.raw && String(rawValue).includes("</")) return null;
+      const safe = target.raw ? String(rawValue) : target.isAttr ? escXml(rawValue).replace(/"/g, "&quot;") : escXml(rawValue);
+      return src.slice(0, idx) + safe + src.slice(idx + oldRaw.length);
+    }
+    return null;
+  }
+
+  return { minimalChange, reverseSpec, lossyReverse, editMarkmapLine, replaceDiagramLabel, editTreeSource };
+})();
+// Pure matching helpers for two-way selection highlight sync between View 1 and View 2 (handles Markdown syntax stripping, context scoring, line proximity, and flexible inline markup matching).
+const SelectionSyncPure = (() => {
+  const MAX_HITS = 400;
+  const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  // Strips common Markdown syntax so a selection in raw Markdown matches rendered text in View 2.
+  function stripMdSyntax(raw) {
+    return String(raw || "")
+      .replace(/^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?|(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)/gm, "")
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<\/?(?:span|mark|u|sub|sup|details|summary|div|strong|em|del|code)(?:\s+[^>]*)?>/gi, "")
+      .replace(/(\*\*|__|~~|`)/g, "")
+      .replace(/(^|[\s(])\*([^*]+)\*(?=[\s).,!?:;]|$)/g, "$1$2")
+      .replace(/[ \t]*\r?\n[ \t]*/g, " ")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+  }
+
+  // Candidate query strings ordered from most exact to normalized fallbacks.
+  function buildCandidates(raw) {
+    const out = [], add = s => { if (s && s.trim() && !out.includes(s)) out.push(s); };
+    const s = String(raw || "");
+    add(s);
+    const trimmed = s.trim();
+    add(trimmed);
+    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+      add(trimmed.slice(1, -1));
+    }
+    const stripped = stripMdSyntax(s);
+    add(stripped);
+    const collapsed = trimmed.replace(/\s+/g, " ");
+    add(collapsed);
+    return out;
+  }
+
+  function commonSuffixLen(a, b) {
+    let n = 0, i = a.length - 1, j = b.length - 1;
+    while (i >= 0 && j >= 0 && a.charCodeAt(i) === b.charCodeAt(j)) { n++; i--; j--; }
+    return n;
+  }
+  function commonPrefixLen(a, b) {
+    let n = 0, len = Math.min(a.length, b.length);
+    while (n < len && a.charCodeAt(n) === b.charCodeAt(n)) n++;
+    return n;
+  }
+
+  function lineStarts(text) {
+    const starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    return starts;
+  }
+
+  function lineOfOffset(starts, pos) {
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= pos) lo = m; else hi = m - 1; }
+    return lo + 1;
+  }
+
+  function lineWindow(text, lineNo, radius = 8) {
+    const starts = lineStarts(text), n = starts.length;
+    const fromLine = Math.max(1, (lineNo | 0) - radius), toLine = Math.min(n, (lineNo | 0) + radius);
+    const from = starts[fromLine - 1];
+    const to = toLine < n ? starts[toLine] : text.length;
+    return { from, to, starts };
+  }
+
+  // Matches rendered prose against Markdown source even when inline markers (** * ` <u> <mark> <span>) wrap words.
+  function matchFlexibleMd(slice, baseOffset, query) {
+    const clean = String(query || "").trim();
+    if (!clean || clean.length > 260) return null;
+    const tokens = clean.split(/\s+/).filter(Boolean);
+    if (!tokens.length || tokens.length > 40) return null;
+    const sep = "(?:[\\s*_~`]|</?(?:u|sub|sup|mark|span|strong|em|del|code)(?:\\s+[^>]*)?>){1,40}";
+    const re = new RegExp(tokens.map(escRe).join(sep), "u");
+    const m = re.exec(slice);
+    return m ? { from: baseOffset + m.index, to: baseOffset + m.index + m[0].length } : null;
+  }
+
+  // Finds the best { from, to } match in targetText using exact/normalized queries, context prefix/suffix, line proximity, and ratio.
+  function findBestMatch(targetText, rawQuery, hint = {}) {
+    const text = String(targetText ?? "");
+    if (!text) return null;
+    const qRaw = String(rawQuery ?? "");
+    if (!qRaw.trim()) return null;
+    if (text.length > 1e6 && qRaw.trim().length < 2) return null;
+
+    // Fast path for identical clone tabs at the same offset.
+    if (Number.isInteger(hint.preferStart) && Number.isInteger(hint.preferEnd) && hint.preferStart >= 0 && hint.preferEnd <= text.length) {
+      if (text.slice(hint.preferStart, hint.preferEnd) === qRaw) return { from: hint.preferStart, to: hint.preferEnd };
+    }
+
+    const candidates = buildCandidates(qRaw);
+    const prefix = String(hint.prefix || "").slice(-32), suffix = String(hint.suffix || "").slice(0, 32);
+    const ratio = Number.isFinite(hint.ratio) ? hint.ratio : null;
+    const preferLine = Number.isInteger(hint.preferLine) && hint.preferLine > 0 ? hint.preferLine : 0;
+    const starts = preferLine ? lineStarts(text) : null;
+
+    for (const q of candidates) {
+      const hits = [];
+      for (let pos = text.indexOf(q); pos >= 0 && hits.length < MAX_HITS; pos = text.indexOf(q, pos + Math.max(1, q.length))) {
+        hits.push(pos);
+      }
+      if (!hits.length) continue;
+      if (hits.length === 1) return { from: hits[0], to: hits[0] + q.length };
+
+      let best = hits[0], bestScore = -Infinity;
+      const denom = Math.max(1, text.length);
+      for (const pos of hits) {
+        let score = 0;
+        if (preferLine && starts) {
+          const dist = Math.abs(lineOfOffset(starts, pos) - preferLine);
+          score += 140 / (1 + dist);
+        }
+        if (prefix) score += commonSuffixLen(text.slice(Math.max(0, pos - 32), pos), prefix) * 4;
+        if (suffix) score += commonPrefixLen(text.slice(pos + q.length, pos + q.length + 32), suffix) * 4;
+        if (ratio !== null) score -= Math.abs(pos / denom - ratio) * 25;
+        if (score > bestScore) { bestScore = score; best = pos; }
+      }
+      return { from: best, to: best + q.length };
+    }
+
+    // Flexible fallback: rendered Markdown text → Markdown source with inline markers around words.
+    if (hint.flexibleMd) {
+      const clean = stripMdSyntax(qRaw) || qRaw.trim();
+      if (preferLine) {
+        const win = lineWindow(text, preferLine, 10);
+        const near = matchFlexibleMd(text.slice(win.from, win.to), win.from, clean);
+        if (near) return near;
+      }
+      if (text.length <= 200000) return matchFlexibleMd(text, 0, clean);
+    }
+
+    return null;
+  }
+
+  return { stripMdSyntax, buildCandidates, findBestMatch, lineWindow };
+})();
+// Selection highlight across editors: text selected in one textarea is found in a peer (SelectionSyncPure) and painted on the peer's colour overlay with the CSS Custom Highlight API, so the peer keeps its focus and its own selection.
+const TextSelSync = (() => {
+  const NAME = "wb-sync-sel", MAX = 5000, BIG = 1e6, DELAY = 60;
+  // window.Highlight: a tool may declare its own global `Highlight` (Diagram Editor's syntax colours), which shadows the CSS one for bare names.
+  const supported = () => typeof CSS !== "undefined" && !!CSS.highlights && typeof window.Highlight === "function";
+
+  function clear() { if (supported()) CSS.highlights.delete(NAME); }
+
+  // Range over the overlay's text nodes for [from, to) of the textarea value (the overlay holds the same text).
+  function rangeIn(root, from, to) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let pos = 0, start = null, n;
+    const r = document.createRange();
+    while ((n = walk.nextNode())) {
+      const len = n.data.length;
+      if (!start && from < pos + len) { r.setStart(n, from - pos); start = n; }
+      if (start && to <= pos + len) { r.setEnd(n, to - pos); return r; }
+      pos += len;
+    }
+    return null;
+  }
+
+  // ed: { el: textarea, hl: overlay <pre>, always? } — painted only while the overlay shows (LineEditor drops it for big texts; always = overlay never dropped).
+  function highlight(ed, from, to) {
+    clear();
+    if (!supported() || !ed.hl || !(ed.always || ed.el.classList.contains("hl-on")) || to <= from) return false;
+    const r = rangeIn(ed.hl, from, to);
+    if (!r) return false;
+    CSS.highlights.set(NAME, new window.Highlight(r));
+    const rr = r.getBoundingClientRect(), box = ed.el.getBoundingClientRect();
+    if (rr.top < box.top || rr.bottom > box.bottom) ed.el.scrollTop += rr.top - box.top - box.height / 3;
+    if (rr.left < box.left || rr.right > box.right) ed.el.scrollLeft += rr.left - box.left - box.width / 3;
+    return true;
+  }
+
+  // Current selection of a textarea as { text, hint } for SelectionSyncPure.findBestMatch, or null.
+  function query(ta) {
+    const a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+    if (b <= a || b - a > MAX || v.length > BIG || !v.slice(a, b).trim()) return null;
+    return { text: v.slice(a, b), hint: { prefix: v.slice(Math.max(0, a - 32), a), suffix: v.slice(b, b + 32), ratio: a / Math.max(1, v.length), preferLine: v.slice(0, a).split(/\n/).length } };
+  }
+
+  function watch(ta, fn) {
+    let timer = 0;
+    const go = () => { clearTimeout(timer); timer = setTimeout(() => fn(query(ta)), DELAY); };
+    for (const ev of ["select", "keyup", "mouseup"]) ta.addEventListener(ev, go);
+  }
+
+  function find(text, q) {
+    if (!q || text.length > BIG) return null;
+    return SelectionSyncPure.findBestMatch(text, q.text, q.hint);
+  }
+
+  // Both directions between two LineEditors.
+  function pair(a, b) {
+    const link = (from, to) => watch(from.el, q => {
+      const m = find(to.value, q);
+      if (m) highlight(to, m.from, m.to); else clear();
+    });
+    link(a, b);
+    link(b, a);
+  }
+
+  return { pair, watch, highlight, clear, query, find };
+})();
+// Drawing ⇄ code: with ✎ on a click on a label (double-click always) renames it in the code (TwoWayEdit.replaceDiagramLabel, written with execCommand so Ctrl+Z in the code undoes it); selecting code highlights the matching label, clicking a label highlights it in the code.
+const DrawingSync = (() => {
+  const LANG = { mermaid: "Mermaid", plantuml: "PlantUML", dbml: "DBML", d2: "D2", structurizr: "Structurizr" };
+  const CODE = { el: $("src"), hl: $("hl"), always: true };
+  const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
+  const pop = mk("div", "lbl-pop"), input = mk("input"), save = mk("button"), close = mk("button"), btn = $("lblEdit");
+  let editing = true, pending = null, downPos = null, marks = [];
+
+  pop.hidden = true;
+  input.type = "text";
+  save.type = close.type = "button";
+  pop.append(input, save, close);
+  $("view").append(pop);
+  for (const ev of ["pointerdown", "wheel", "dblclick"]) pop.addEventListener(ev, e => e.stopPropagation());
+
+  const labelOf = h => (h.textContent || "").replace(/\s+/g, " ").trim();
+  // Label hosts: <text> (PlantUML, D2, Graphviz) and <foreignObject> (Mermaid HTML labels).
+  const hosts = () => { const svg = currentSvg(); return svg ? [...svg.querySelectorAll("text, foreignObject")].filter(h => !(h.localName === "text" && h.closest("foreignObject")) && labelOf(h)) : []; };
+  // PanZoomCtl captures the pointer, so the click lands on #view: hit-test by position.
+  function hostAt(e) {
+    for (const n of document.elementsFromPoint(e.clientX, e.clientY)) {
+      if (!$("stage").contains(n)) continue;
+      const h = n.closest("foreignObject") || n.closest("text");
+      if (h && labelOf(h)) return h;
+    }
+    return null;
+  }
+  const wasDrag = e => !!downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6;
+  const nthOf = h => hosts().filter(x => labelOf(x) === labelOf(h)).indexOf(h);
+
+  function clearMarks() {
+    for (const m of marks) {
+      if (m.cls) m.el.classList.remove("sync-hit");
+      else Object.assign(m.el.style, m.old);
+    }
+    marks = [];
+  }
+  function mark(h) {
+    clearMarks();
+    if (h.localName === "foreignObject") {
+      const el = h.querySelector("div, span, p") || h;
+      el.classList.add("sync-hit");
+      marks.push({ el, cls: true });
+      return;
+    }
+    const s = h.style;
+    marks.push({ el: h, old: { paintOrder: s.paintOrder, stroke: s.stroke, strokeWidth: s.strokeWidth, strokeLinejoin: s.strokeLinejoin } });
+    Object.assign(s, { paintOrder: "stroke", stroke: "rgba(14, 116, 144, .42)", strokeWidth: "6px", strokeLinejoin: "round" });
+  }
+
+  // The k-th same-text occurrence in the code (falls back to the first) is highlighted and scrolled into view.
+  function showInCode(h) {
+    const text = labelOf(h), src = $("src").value, at = [];
+    for (let i = src.indexOf(text); i >= 0 && at.length < 400; i = src.indexOf(text, i + text.length)) at.push(i);
+    if (!at.length) { TextSelSync.clear(); return; }
+    const i = at[Math.min(Math.max(nthOf(h), 0), at.length - 1)];
+    TextSelSync.highlight(CODE, i, i + text.length);
+  }
+
+  function open(h, e) {
+    if (!LANG[engine.id] || $("src").readOnly) { flash(T("Tab này không sửa nhãn trên hình được — hãy sửa ở ô Mã."), "warn"); return; }
+    const box = $("view").getBoundingClientRect();
+    pending = { old: labelOf(h), nth: Math.max(0, nthOf(h)) };
+    input.value = pending.old;
+    pop.hidden = false;
+    pop.style.left = Math.max(4, Math.min(e.clientX - box.left, box.width - pop.offsetWidth - 4)) + "px";
+    pop.style.top = Math.max(4, Math.min(e.clientY - box.top + 12, box.height - pop.offsetHeight - 4)) + "px";
+    input.focus();
+    input.select();
+  }
+
+  // One minimal replacement through the editing pipeline: native undo, input event ⇒ repaint + re-render.
+  function writeCode(text) {
+    const ta = $("src"), ch = TwoWayEdit.minimalChange(ta.value, text);
+    if (!ch) return;
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(ch.from, ch.to);
+    const done = ch.insert ? document.execCommand("insertText", false, ch.insert) : document.execCommand("delete");
+    if (!done) { ta.setRangeText(ch.insert, ch.from, ch.to, "end"); ta.dispatchEvent(new Event("input", { bubbles: true })); }
+  }
+
+  function commit() {
+    const p = pending, next = input.value.trim();
+    pop.hidden = true;
+    pending = null;
+    if (!p || !next || next === p.old) return;
+    const res = TwoWayEdit.replaceDiagramLabel($("src").value, LANG[engine.id], p.old, next, p.nth);
+    if (!res.matched) { flash(T("Không tìm thấy nhãn “{label}” trong mã để thay tự động — hãy sửa ở ô Mã.", { label: p.old }), "warn"); return; }
+    writeCode(res.text);
+  }
+
+  function labels() {
+    btn.textContent = editing ? T("✎ Đang sửa") : T("✎ Sửa nhãn");
+    btn.title = T("Bật: bấm 1 lần vào chữ trên hình để sửa nhãn và ghi về ô Mã (nhấp đúp luôn sửa được). Bấm chữ cũng tô sáng chỗ đó trong mã.");
+    btn.classList.toggle("on", editing);
+    btn.setAttribute("aria-pressed", String(editing));
+    save.textContent = T("✔ Lưu"); save.title = T("Ghi nhãn mới vào mã (Enter)");
+    close.textContent = "✕"; close.title = T("Đóng (Esc)");
+  }
+
+  btn.onclick = () => { editing = !editing; labels(); };
+  save.onclick = commit;
+  close.onclick = () => { pop.hidden = true; pending = null; };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); commit(); }
+    else if (e.key === "Escape") { e.preventDefault(); close.onclick(); }
+  });
+  $("view").addEventListener("pointerdown", e => { downPos = { x: e.clientX, y: e.clientY }; }, true);
+  $("view").addEventListener("click", e => {
+    if (pop.contains(e.target) || wasDrag(e)) return;
+    const h = hostAt(e);
+    if (!h) { clearMarks(); TextSelSync.clear(); return; }
+    e.preventDefault();
+    mark(h);
+    showInCode(h);
+    if (editing) open(h, e);
+  });
+  $("view").addEventListener("dblclick", e => {
+    const h = !pop.contains(e.target) && hostAt(e);
+    if (h && !editing) { e.preventDefault(); e.stopPropagation(); open(h, e); }
+  });
+  // Code selection ⇒ the closest same-text label on the drawing.
+  TextSelSync.watch($("src"), q => {
+    clearMarks();
+    if (!q || engine.external) return;
+    const want = q.text.replace(/\s+/g, " ").trim(), all = hosts();
+    const hits = all.filter(h => labelOf(h) === want);
+    const pool = hits.length ? hits : all.filter(h => want.length > 1 && labelOf(h).includes(want));
+    if (pool.length) mark(pool[Math.min(pool.length - 1, Math.floor(q.hint.ratio * pool.length))]);
+  });
+  I18n.onChange(labels);
+  labels();
+
+  return { labels };
+})();
 I18n.onChange(() => {
   const opts = Object.fromEntries(engine.controls.map(c => [c.key, $(`opt-${c.key}`).value]));
   const pick = $("pickSel").value;

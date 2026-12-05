@@ -42,6 +42,7 @@
 </header>
 <div class="toolbar">
   <button class="main" id="solve" data-pane-go="1" title="Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)">▶ Giải</button>
+  <select id="subject" class="subject-pick" title="Lọc dạng bài theo môn thi chứng chỉ hành nghề"></select>
   <select id="demo" class="demo-picker" title="Nạp một bài mẫu"></select>
   <input type="search" id="find" placeholder="Tìm dạng bài: YTM, ATO, ký quỹ…" title="Tìm trong mọi nhóm dạng bài" autocomplete="off">
   <span class="sep"></span>
@@ -62,6 +63,7 @@
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
 // @include js/i18n/en-calculator-shell-strings.js
 // @include js/i18n/en-calculator-field-and-step-strings.js
+// @include js/i18n/en-fund-management-calculator-strings.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -86,6 +88,9 @@
 // @include js/calcs/time-value-of-money-calculators.js
 // @include js/calcs/return-and-risk-calculators.js
 // @include js/calcs/capm-and-fund-performance-calculators.js
+// @include js/calcs/portfolio-theory-index-model-and-apt-calculators.js
+// @include js/calcs/fund-performance-allocation-and-immunization-calculators.js
+// @include js/calcs/portfolio-hedging-futures-and-var-calculators.js
 // @include js/calcs/technical-indicator-calculators.js
 // @include js/calcs/macro-economic-calculators.js
 // @include js/calcs/issuance-fund-and-index-calculators.js

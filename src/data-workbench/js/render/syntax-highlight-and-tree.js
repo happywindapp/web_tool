@@ -67,23 +67,28 @@ const ViewRender = (() => {
     : kind === "js" ? script(code) : kind === "css" ? css(code)
     : kind === "csv" || kind === "tsv" ? csv(code, kind) : kind === "yaml" ? yaml(code) : esc(code);
 
-  function tree(model, kind, limit = 4000) {
+  // leaves (optional array) collects editable leaf nodes; their value span gets data-lf=<index>.
+  function tree(model, kind, limit = 4000, leaves = null) {
     let count = 0;
     const more = () => `<div class="muted">${T("… còn nữa (cây chỉ hiển thị {n} nút đầu tiên)", { n: limit })}</div>`;
-    const leaf = (k, v, cls) => `<div class="leaf">${k}${span(cls, v)}</div>`;
+    const leaf = (k, v, cls, node) => {
+      if (!leaves || !node) return `<div class="leaf">${k}${span(cls, v)}</div>`;
+      leaves.push(node);
+      return `<div class="leaf">${k}<span class="${cls} tv-edit" data-lf="${leaves.length - 1}">${esc(v)}</span></div>`;
+    };
     function jnode(n, key) {
       if (++count > limit) return count === limit + 1 ? more() : "";
       const k = key === undefined ? "" : `${span("k", key)}: `;
-      if (n.t === "str") return leaf(k, JSON.stringify(n.v), "s");
-      if (n.t === "num") return leaf(k, n.raw, "n");
-      if (n.t === "lit") return leaf(k, n.v, "l");
+      if (n.t === "str") return leaf(k, JSON.stringify(n.v), "s", n);
+      if (n.t === "num") return leaf(k, n.raw, "n", n);
+      if (n.t === "lit") return leaf(k, n.v, "l", n);
       const sum = n.t === "obj" ? `{ ${T("{n} khóa", { n: n.items.length })} }` : `[ ${T("{n} phần tử", { n: n.items.length })} ]`;
       const inner = n.items.map((it, i) => n.t === "obj" ? jnode(it.v, JSON.stringify(it.k)) : jnode(it, String(i))).join("");
       return `<details ${count < 60 ? "open" : ""}><summary>${k}<span class="muted">${sum}</span></summary>${inner}</details>`;
     }
     function mnode(n) {
       if (++count > limit) return count === limit + 1 ? more() : "";
-      if (n.text !== undefined) return n.text.trim() ? leaf("", n.text.trim().slice(0, 300), "s") : "";
+      if (n.text !== undefined) return n.text.trim() ? leaf("", n.text.trim().slice(0, 300), "s", n) : "";
       if (n.comment) return leaf("", n.comment.slice(0, 200), "c");
       if (n.cdata || n.pi || n.doctype) return leaf("", (n.cdata || n.pi || n.doctype).slice(0, 200), "d");
       const at = n.attrs.map(a => ` ${span("an", a.n)}${a.v === null ? "" : "=" + span("av", '"' + a.v + '"')}`).join("");

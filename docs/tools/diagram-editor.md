@@ -47,6 +47,8 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4… 
   - DBML: vị trí từ `nodeOrToken.startPos` tính từ 0.
 - **Nền**: mỗi engine trả `bg`, chốt theo lần vẽ thành công gần nhất cho preview, SVG, PNG. Khung xem trước luôn sáng, kể cả khi UI tối.
 - **PNG**: SVG → `data:` URL (không dùng `blob:`) → canvas, để nhãn `foreignObject` không làm taint canvas.
+- **Sửa nhãn trên hình** (`ui/drawing-label-edit-and-selection-sync.js`): nút **✎ Đang sửa** (mặc định bật) ⇒ bấm 1 lần vào chữ trên hình mở ô sửa; tắt thì nhấp đúp vẫn sửa được. Lưu ⇒ `TwoWayEdit.replaceDiagramLabel` (Mermaid · PlantUML · DBML · D2 · Structurizr; nhãn trùng chữ sửa đúng lần xuất hiện thứ k), ghi bằng `execCommand("insertText")` nên Ctrl+Z ở ô Mã hoàn tác được. draw.io (iframe ngoài) không áp dụng. Không tìm thấy nhãn trong mã ⇒ báo, không đoán.
+- **Đồng bộ vùng chọn**: bấm chữ trên hình ⇒ tô nền đoạn đó trong ô Mã (`TextSelSync`, CSS Custom Highlight); bôi đen trong ô Mã ⇒ viền nhãn tương ứng trên hình. Kéo (pan) không tính là bấm.
 - **Lịch sử**: tự lưu khi vẽ thành công, tối đa 1 bản/phút, bỏ bản trùng, riêng từng tab; mọi lần thay nội dung đều lưu bản đang sửa trước.
 
 ### Mẫu C4 (3 hệ thống microservice)
@@ -102,7 +104,8 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4… 
 `engines/`: 1 file mỗi engine + `graphviz-renderer` · `dbml-schema-to-dot` · `structurizr-dsl-parser` · `structurizr-view-to-dot`.
 `samples/`: mẫu từng tab (nội dung English), `samples/c4/`, `samples/ddd/`: model + builder mẫu C4, DDD, `samples/dbml/`: database đầy đủ. `i18n/`: từ điển EN.
 `ui/`: `editor-surface` · `engine-session` · `render-pipeline` · `drawio-tab` · `share-links` · `history-dialog` · `action-wiring` · `boot`.
-Module chung `@include` từ `src/data-workbench/`: `I18n`, `ShareCodec`, `ThemePicker`, `SavedSessions`, CSS nền + hai tầng màu.
+Module chung `@include` từ `src/data-workbench/`: `I18n`, `ShareCodec`, `ThemePicker`, `SavedSessions`, `TextSelSync`, CSS nền + hai tầng màu; từ `src/one-editor/js/core/`: `TwoWayEdit`, `SelectionSyncPure`.
+- `core/Highlight` là bộ tô màu cú pháp và che `Highlight` gốc của CSS ⇒ code dùng CSS Custom Highlight phải gọi `window.Highlight`.
 
 ## 5. Giới hạn đã biết
 

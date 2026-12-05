@@ -57,6 +57,8 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Hai tầng màu header + toolbar](new-tool-must-use-two-tier-header-toolbar-colors.md) — `workspace` · header teal `#164e63`, toolbar tint 10%; bẫy `base.css` dùng chung, `.muted` dưới AA
 - [Dùng tốt cả Desktop và Mobile](new-tool-must-work-on-desktop-and-mobile.md) — `workspace` · 4 dải kích thước; bẫy đo `innerWidth`, pane co về 0 ở 641–900, màn thấp thiếu `pointer:coarse`
 - [Bài thi: card ở study.html](study-quiz-cards-go-in-study-html-not-index.md) — `workspace` · không vào `index.html`; playbook `docs/study/README.md` + validator đề
+- [Máy tính bài tập CK: nguồn luật + filter môn](securities-exam-calculator-sources-and-traps.md) — `workspace` · report luật đã trích, môn mới ⇒ `Calc.SUBJECTS` + `src`, bẫy test i18n/vm
+- [Đề PDF: đáp án gạch chân là đường kẻ vẽ](study-pdf-answers-underlined-by-drawn-lines.md) — `workspace` · trích text không thấy đáp án ⇒ `pymupdf` `get_drawings()`; `python -I` mất `fitz` user-site
 - [Đo boot CPU 4× chỉ khi cần; self-review 1 lần mỗi phase](boot-trace-and-self-review-once-per-phase.md) — `workspace` · chỉ đo khi đụng đường khởi động; self-review ở đợt cuối phase
 - [Ngân sách dung lượng + bundle nạp lười](one-editor-size-budget-lazy-bundles-vendor-rebuild.md) — `workspace` · file chính + mỗi file phụ ≤ 9,9 MB, tối đa 3 file phụ; script vendor build lại core ⇒ `git checkout` core/languages
 
@@ -73,6 +75,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Trang AI với câu hỏi điền sẵn](ai-chat-site-prefill-query-param-plus-clipboard.md) — `workspace` · `?q=` không chính thức, Gemini không có ⇒ chép clipboard trước rồi mới mở tab
 - [Launcher PS 5.1 nhận path không tin cậy](powershell-launcher-untrusted-path-traps-ps51.md) — `workspace` · wildcard `[ ]`, `GetFullPath` trước khi kiểm, chặn UNC/ADS/`"`
 - [Sophos kill trình duyệt sinh PowerShell](sophos-lockdown-kills-browser-launching-powershell.md) — `workspace` · protocol handler PowerShell bị Lockdown chặn; kiểm `HitmanPro.Alert` event 911
+- [Global `Highlight` che CSS Custom Highlight](global-highlight-name-shadows-css-custom-highlight.md) — `workspace` · module include chung scope ⇒ dùng `window.Highlight`; grep tên global trước khi đặt
 - [sed đổi hoa/thường hỏng chữ có dấu](sed-case-conversion-corrupts-vietnamese-utf8.md) — `workspace` · sed `\L`/`\U` cắt byte UTF-8 ⇒ dùng Edit tool hoặc node
 
 ### Headless test

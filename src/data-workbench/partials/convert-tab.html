@@ -24,10 +24,10 @@
       <div class="ed"><textarea id="cv-src" class="code" spellcheck="false" placeholder="Dán JSON / CSV / TSV / XML / YAML vào đây…"></textarea></div>
     </section>
     <section class="pane">
-      <div class="bar"><b>Kết quả</b>
+      <div class="bar" id="cv-out-bar"><b>Kết quả</b><button id="cv-apply" data-pane-go="0">← Áp về nguồn</button>
         <button id="cv-copy">Sao chép</button><button id="cv-save" title="CSV/TSV tải về có BOM để Excel đọc đúng tiếng Việt">Tải về</button>
         <select id="cv-send"></select></div>
-      <div class="out-wrap"><pre id="cv-out" class="code"></pre></div>
+      <div class="out-wrap"><div class="ed"><textarea id="cv-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, bấm ← Áp về nguồn để chuyển ngược"></textarea></div></div>
     </section>
   </div>
   <footer class="report">

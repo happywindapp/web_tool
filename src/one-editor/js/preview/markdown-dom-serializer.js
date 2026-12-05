@@ -6,6 +6,8 @@ const MdDomToMd = (() => {
   // A soft break (SOFT) starts a source line too, so block markers after it need escaping as well.
   const LINE_MARK = new RegExp(`(^|${SOFT})(#{1,6}[ \\t]|>|[-+*][ \\t]|=+[ \\t]*(?=${SOFT}|$)|-+[ \\t]*(?=${SOFT}|$))`, "g");
   const LINE_NUM = new RegExp(`(^|${SOFT})(\\d+)([.)][ \\t])`, "g");
+  // Only a "<" the renderer would act on: block HTML at a line start, comments, autolinks, the inline tags it renders.
+  const LT = new RegExp(`(^|${SOFT})<(?=[A-Za-z/!?])|<(?=!--|\\/?(?:u|sub|sup|mark|span)\\b|(?:https?|ftp):|mailto:|[\\w.+-]+@)`, "gi");
   const word = c =>!!c && /[\p{L}\p{N}]/u.test(c);
   // Lighter than Turndown's escape: only marks that would change meaning (intraword _ and spaced * stay as typed).
   const escapeMd = str => str
@@ -13,7 +15,7 @@ const MdDomToMd = (() => {
     .replace(/[*_]/g, (m, at, s) => (m === "_" ? word(s[at - 1]) && word(s[at + 1]) : /\s/.test(s[at - 1] ?? " ") && /\s/.test(s[at + 1] ?? " ")) ? m : "\\" + m)
     .replace(/`/g, "\\`")
     .replace(/\[(?=[^\]\n]*\][(\[:])/g, "\\[")
-    .replace(/<(?=[A-Za-z/!?])/g, "\\<")
+    .replace(LT, (_m, pre) => (pre ?? "") + "\\<")
     .replace(LINE_MARK, "$1\\$2")
     .replace(LINE_NUM, "$1$2\\$3");
 

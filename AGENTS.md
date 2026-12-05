@@ -20,7 +20,7 @@ Bộ công cụ web tiện ích: mỗi tool là **1 file HTML tự chứa** tron
 | One Editor (soạn code/text, Explorer, preview, ADR #19–#32) | `tools/one-editor.html` + `tools/one-editor-preview-sandbox.html` (CSP riêng có `'unsafe-eval'`) + bundle nạp lười `tools/one-editor-extras.js` | `src/one-editor/` (cả `*.template.js`); vendor `scripts/vendor-one-editor-*.ps1` |
 
 - Build chung: `pwsh scripts/build-single-file-tool.ps1 -Tool <tool>` (+ `-Check` báo STALE; bỏ `-Tool` = mọi tool). Test: `node --test src/<tool>/tests/*.test.js` (One Editor truyền danh sách file). Mở `tools/<tool>.html?demo=<key>` để thử nhanh.
-- Bài thi ôn tập: `study.html` + `study/<MA_DE>.html` — playbook `docs/study/README.md`, kiểm `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html`.
+- Bài thi ôn tập: `study.html` + `study/<MA_DE>.html` — playbook `docs/study/README.md`, kiểm `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html`. Đề mới ⇒ thêm môn vào filter môn học của Máy tính bài tập CK (`Calc.SUBJECTS`, spec `src` = `<MA_DE>`, xem `docs/tools/securities-exam-calculator.md`).
 - Stack: HTML5 + CSS + vanilla JS (ES2020), module IIFE (`const X = (() => {...})()`); không framework, không CDN. Thư viện lớn ở `tools/vendor/`.
 - ADR: `#N` = dòng trong bảng `docs/decisions/README.md` (#1–#32); file `docs/decisions/0001–0005` là ADR cấu trúc AI workspace của template.
 - Issue tracker: GitHub Issues `happywindapp/web_tool` (qua `gh`), xem `docs/agents/issue-tracker.md`.

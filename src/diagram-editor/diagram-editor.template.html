@@ -71,7 +71,7 @@
   </section>
   <div id="split" title="Kéo để đổi độ rộng"></div>
   <section class="pane" id="pvPane">
-    <div class="bar"><b>Xem trước</b>
+    <div class="bar"><b>Xem trước</b><button id="lblEdit" class="pv-edit-btn" type="button"></button>
       <span class="seg"><button id="zOut" title="Thu nhỏ">−</button><button id="zPct" title="Về 100%">100%</button><button id="zIn" title="Phóng to">+</button></span>
       <button id="zFit">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
       <span class="sep"></span>
@@ -175,6 +175,10 @@ const $ = id => document.getElementById(id);
 // @include js/ui/share-links.js
 // @include js/ui/history-dialog.js
 // @include js/ui/action-wiring.js
+// @include ../one-editor/js/core/two-way-edit-pure.js
+// @include ../one-editor/js/core/selection-sync-pure.js
+// @include ../data-workbench/js/core/textarea-selection-highlight-sync.js
+// @include js/ui/drawing-label-edit-and-selection-sync.js
 // @include js/ui/boot.js
 </script>
 </body>

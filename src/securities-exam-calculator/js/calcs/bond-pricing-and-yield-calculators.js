@@ -2,7 +2,7 @@
 Calc.add({
   id: "bond-price", tab: "bond", title: "Giá trái phiếu có coupon", kw: "dinh gia trai phieu price coupon",
   fields: [FP.face(100000), FP.coupon(10), FP.yld(8), FP.years(4), FP.freq(2)],
-  expect: [[0, 106733, 1]], src: "PT-DT-CK",
+  expect: [[0, 106733, 1]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, b = Bond.price(v.face, v.cr, v.y, v.years, m);
     S.step("Số kỳ n = {y} × {m} = {n}; coupon mỗi kỳ C = M × c / m = {c}; lợi suất mỗi kỳ r = {yy} / {m} = {r}",
@@ -16,7 +16,7 @@ Calc.add({
 }, {
   id: "bond-ytm", tab: "bond", title: "Lợi suất đáo hạn YTM", kw: "ytm loi suat dao han bey",
   fields: [FP.face(1000), FP.coupon(8), FP.price(920), FP.years(5), FP.freq(1)],
-  expect: [[0, 0.1012, 0.0001]], src: "PT-DT-CK",
+  expect: [[0, 0.1012, 0.0001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, r = Bond.yieldOf(v.p, v.face, v.cr, v.years, m);
     if (!r) S.fail("Không tìm được lợi suất với giá này.");
@@ -60,7 +60,7 @@ Calc.add({
 }, {
   id: "bond-zero", tab: "bond", title: "Trái phiếu zero coupon", kw: "zero coupon chiet khau khong tra lai",
   fields: [FP.sel("mode", "Tìm", "y", [["y", "Lợi suất từ giá"], ["p", "Giá từ lợi suất"]]), FP.face(1000000), FP.num("p", "Giá (khi tìm lợi suất)", 790000), FP.yld(6.8, "Lợi suất (khi tìm giá)"), FP.years(4), FP.freq(1)],
-  expect: [[0, 0.0607, 0.0001]], src: "PT-DT-CK",
+  expect: [[0, 0.0607, 0.0001]], src: ["PT-DT-CK", "QLQ"],
   solve(v, S) {
     const m = +v.m, n = Bond.periods(v.years, m);
     if (v.mode === "p") {

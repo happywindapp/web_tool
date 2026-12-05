@@ -30,12 +30,12 @@ const CalcView = (() => {
     }
   }
 
-  const search = q => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w))); };
+  const search = (q, subj) => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w))); };
 
   function form(box, spec, vals, onChange) {
     box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="form"></div>`;
     box.querySelector(".calc-title").textContent = T(spec.title);
-    box.querySelector(".calc-src").textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số để giải bài của bạn.", { s: spec.src });
+    box.querySelector(".calc-src").textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
     const grid = box.querySelector(".form");
     for (const f of spec.fields) {
       const id = "f_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");

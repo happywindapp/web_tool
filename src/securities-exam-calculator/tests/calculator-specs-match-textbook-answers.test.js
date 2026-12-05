@@ -7,13 +7,26 @@ const { loadCalculatorModules } = require("./load-calculator-modules.js");
 const { Calc, Num, I18n } = loadCalculatorModules();
 
 test("every spec has a unique id, a known tab, fields and at least one expectation", () => {
-  const tabs = new Set(Calc.TABS.map(t => t[0])), ids = new Set();
+  const tabs = new Set(Calc.TABS.map(t => t[0])), subjects = new Set(Calc.SUBJECTS.map(x => x[0])), ids = new Set();
   for (const s of Calc.all) {
     assert.ok(!ids.has(s.id), `duplicate id ${s.id}`); ids.add(s.id);
     assert.ok(tabs.has(s.tab), `${s.id}: unknown tab ${s.tab}`);
+    assert.ok(Calc.srcOf(s).length && Calc.srcOf(s).every(c => subjects.has(c)), `${s.id}: src must be codes from Calc.SUBJECTS`);
     assert.ok(Array.isArray(s.expect) && s.expect.length, `${s.id}: missing expect`);
     for (const f of s.fields) if (f.type === "sel") assert.ok(f.options.some(o => o[0] === f.def), `${s.id}.${f.k}: default not in options`);
   }
+});
+
+test("subject filter: every tab reachable, counts add up, codes match study/ exams", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const studyDir = path.join(__dirname, "../../../study");
+  for (const [code] of Calc.SUBJECTS) assert.ok(fs.existsSync(path.join(studyDir, code + ".html")), `missing study/${code}.html`);
+  for (const f of fs.readdirSync(studyDir).filter(f => f.endsWith(".html"))) assert.ok(Calc.SUBJECTS.some(x => x[0] + ".html" === f), `study/${f}: add the subject to Calc.SUBJECTS`);
+  for (const t of Object.values(Calc.TAB_SRC).flat()) assert.ok(Calc.SUBJECTS.some(x => x[0] === t), `TAB_SRC: unknown ${t}`);
+  for (const [tab] of Calc.TABS) assert.ok(Calc.SUBJECTS.some(([c]) => Calc.tabHas(tab, c)), `tab ${tab} has no subject`);
+  assert.equal(Calc.count("all"), Calc.all.length + Object.keys(Calc.TAB_SRC).length);
+  assert.equal(Calc.inTab("bond", "MG-DT-CK").length, 0);
+  assert.ok(Calc.inTab("bond", "PT-DT-CK").length > 0);
 });
 
 for (const lang of ["vi", "en"]) {

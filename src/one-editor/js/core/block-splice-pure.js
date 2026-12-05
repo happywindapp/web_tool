@@ -74,13 +74,16 @@ const BlockSplice = (() => {
     });
   }
 
-  // Top-level element spans of an HTML body fragment; loose = top-level text / unclosed tags, i.e. the browser's tree may not match.
+  // Top-level element and text-run spans of an HTML body fragment (text: true for runs); loose = unclosed / stray tags, i.e. the browser's tree may not match.
   function htmlSpans(s) {
     const items = [], stack = [], low = s.toLowerCase();
     let i = 0, start = -1, tag = "", loose = false;
     while (i < s.length) {
       const lt = s.indexOf("<", i), stop = lt < 0 ? s.length : lt;
-      if (!stack.length && start < 0 && s.slice(i, stop).trim()) loose = true;
+      if (!stack.length && start < 0) {
+        const run = s.slice(i, stop), a = run.search(/\S/);
+        if (a >= 0) items.push({ from: i + a, to: i + run.trimEnd().length, tag: "", text: true });
+      }
       if (lt < 0) break;
       i = lt;
       if (s.startsWith("<!--", i)) { const e = s.indexOf("-->", i + 4); i = e < 0 ? s.length : e + 3; continue; }

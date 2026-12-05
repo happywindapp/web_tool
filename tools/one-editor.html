@@ -4549,6 +4549,13 @@ I18n.add({
   "Không áp được thay đổi này vào nguồn (tên cột trùng / rỗng, dòng không phải object, hoặc dòng trống ở CSV 1 cột).": "Could not apply this change to the source (duplicate / empty column name, a row that is not an object, or a blank row in a one-column CSV).",
   "Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy.": "The source in View 1 just changed — the preview was redrawn; retype your last change if it is missing.",
   "Không tách được <body> theo từng thẻ (thẻ chưa đóng?) — sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt.": "Could not split <body> into its tags (unclosed tag?) — edits in View 2 will rewrite the whole <body> as the browser serializes it.",
+  "Đã định dạng giữa đoạn chữ không nằm trong thẻ — từ giờ sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt.": "Formatting landed inside text that is not wrapped in a tag — from now on, edits in View 2 rewrite the whole <body> as the browser serializes it.",
+  "“{v}” không phải số — muốn lưu dạng chuỗi thì gõ trong dấu nháy kép \"…\".": "“{v}” is not a number — type it inside double quotes \"…\" to store it as a string.",
+  "Nguồn ở View 1 vừa đổi trong lúc sửa — thay đổi chưa được áp, hãy sửa lại.": "The source in View 1 changed while you were editing — your change was not applied; please redo it.",
+  "Xoá nhánh này sẽ xoá {n} dòng ở nguồn (cả nhánh con và nội dung bên dưới). Tiếp tục?": "Deleting this branch removes {n} lines from the source (child branches and the text under it). Continue?",
+  "Lỗi khi đồng bộ về nguồn: {msg}":"Error while syncing back to the source: {msg}",
+  "Bản dịch đã sửa tay — dịch lại tự động khi sửa nguồn sẽ tạm dừng; bấm ▶ Dịch để dịch lại.": "The translation was edited by hand — automatic re-translation on source edits is paused; press ▶ Translate to translate again.",
+  "Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi.": "This cell is an object / array — type valid JSON, or type inside double quotes \"…\" to store it as a string.",
 });
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
@@ -11033,13 +11040,16 @@ const BlockSplice = (() => {
     });
   }
 
-  // Top-level element spans of an HTML body fragment; loose = top-level text / unclosed tags, i.e. the browser's tree may not match.
+  // Top-level element and text-run spans of an HTML body fragment (text: true for runs); loose = unclosed / stray tags, i.e. the browser's tree may not match.
   function htmlSpans(s) {
     const items = [], stack = [], low = s.toLowerCase();
     let i = 0, start = -1, tag = "", loose = false;
     while (i < s.length) {
       const lt = s.indexOf("<", i), stop = lt < 0 ? s.length : lt;
-      if (!stack.length && start < 0 && s.slice(i, stop).trim()) loose = true;
+      if (!stack.length && start < 0) {
+        const run = s.slice(i, stop), a = run.search(/\S/);
+        if (a >= 0) items.push({ from: i + a, to: i + run.trimEnd().length, tag: "", text: true });
+      }
       if (lt < 0) break;
       i = lt;
       if (s.startsWith("<!--", i)) { const e = s.indexOf("-->", i + 4); i = e < 0 ? s.length : e + 3; continue; }
@@ -11128,15 +11138,15 @@ const JsonSpan = (() => {
   }
   const kids = c => c.t === "obj" ? c.members.map(m => ({ from: m.kfrom, to: m.value.to })) : c.items;
 
-  // Typed text → JSON text: a string stays a string; otherwise numbers keep their digits as typed, true / false / null and JSON arrays / objects pass, the rest becomes a string.
+  // Typed text → JSON text: a string cell stays a string as typed; a number / JSON cell refuses a typo instead of silently turning into a string ("…" forces a string).
   function valueText(raw, oldType) {
     const s = String(raw ?? ""), t = s.trim();
-    if (oldType === "str") {
-      if (t.length > 1 && t[0] === '"' && t.endsWith('"')) { try { JSON.parse(t); return t; } catch { /* plain text */ } }
-      return JSON.stringify(s);
-    }
+    if (oldType === "str") return JSON.stringify(s);
     if (NUM_ALL.test(t) || /^(?:true|false|null)$/.test(t)) return t;
-    if (/^[[{]/.test(t)) { try { parse(t); return t; } catch { /* plain text */ } }
+    if (t.length > 1 && t[0] === "\"" && t.endsWith("\"")) { try { JSON.parse(t); return t; } catch { /* plain text */ } }
+    if (/^[[{]/.test(t)) { try { parse(t); return t; } catch (e) { if (oldType === "json") throw e; } }
+    if (oldType === "num") throw new SyntaxError(T("“{v}” không phải số — muốn lưu dạng chuỗi thì gõ trong dấu nháy kép \"…\".", { v: t }));
+    if (oldType === "json") throw new SyntaxError(T("Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi."));
     return JSON.stringify(s);
   }
 
@@ -11436,6 +11446,8 @@ const MdDomToMd = (() => {
   // A soft break (SOFT) starts a source line too, so block markers after it need escaping as well.
   const LINE_MARK = new RegExp(`(^|${SOFT})(#{1,6}[ \\t]|>|[-+*][ \\t]|=+[ \\t]*(?=${SOFT}|$)|-+[ \\t]*(?=${SOFT}|$))`, "g");
   const LINE_NUM = new RegExp(`(^|${SOFT})(\\d+)([.)][ \\t])`, "g");
+  // Only a "<" the renderer would act on: block HTML at a line start, comments, autolinks, the inline tags it renders.
+  const LT = new RegExp(`(^|${SOFT})<(?=[A-Za-z/!?])|<(?=!--|\\/?(?:u|sub|sup|mark|span)\\b|(?:https?|ftp):|mailto:|[\\w.+-]+@)`, "gi");
   const word = c =>!!c && /[\p{L}\p{N}]/u.test(c);
   // Lighter than Turndown's escape: only marks that would change meaning (intraword _ and spaced * stay as typed).
   const escapeMd = str => str
@@ -11443,7 +11455,7 @@ const MdDomToMd = (() => {
     .replace(/[*_]/g, (m, at, s) => (m === "_" ? word(s[at - 1]) && word(s[at + 1]) : /\s/.test(s[at - 1] ?? " ") && /\s/.test(s[at + 1] ?? " ")) ? m : "\\" + m)
     .replace(/`/g, "\\`")
     .replace(/\[(?=[^\]\n]*\][(\[:])/g, "\\[")
-    .replace(/<(?=[A-Za-z/!?])/g, "\\<")
+    .replace(LT, (_m, pre) => (pre ?? "") + "\\<")
     .replace(LINE_MARK, "$1\\$2")
     .replace(LINE_NUM, "$1$2\\$3");
 
@@ -11804,7 +11816,7 @@ const TwoWayEdit = (() => {
   // Edits a JSON value by path in place (JsonSpan), or an XML/HTML text node starting at offset `at` (inTag: `at` is the element's start tag).
   function editTreeSource(srcText, fmt, target, rawValue) {
     const src = String(srcText ?? "");
-    if (fmt === "json") return JsonSpan.setValue(src, target.path || [], rawValue, target.type === "str" ? "str" : null);
+    if (fmt === "json") return JsonSpan.setValue(src, target.path || [], rawValue, target.type === "str" || target.type === "num" ? target.type : null);
     if (fmt === "xml" || fmt === "html") {
       const oldRaw = String(target.oldText ?? "");
       if (!oldRaw || !Number.isInteger(target.at)) return null;
@@ -12694,6 +12706,10 @@ const PvMarkmap = (() => {
       }
       const next = TwoWayEdit.editMarkmapLine(Docs.text(src), v.activeLine, action, val);
       if (next == null) return;
+      if (action === "delete") {
+        const lines = t => t.split(/\n/).length, gone = lines(Docs.text(src)) - lines(next);
+        if (gone > 1 && !confirm(T("Xoá nhánh này sẽ xoá {n} dòng ở nguồn (cả nhánh con và nội dung bên dưới). Tiếp tục?", { n: gone }))) return;
+      }
       pop.hidden = true;
       if (TwoWaySync.pushFromOutput(out, next, { skipSelf: true })) OutputLink.run(src, out.link.op, true);
     }
@@ -12853,25 +12869,30 @@ const HtmlEditSession = (() => {
   }
 
   const serialize = node => { const t = document.createElement("template"); t.content.append(node.cloneNode(true)); return t; };
+  const textOf = node => serialize(node).innerHTML.trim();
+  // Top-level nodes that map to spans: elements and non-blank text runs.
+  const significant = root => [...root.childNodes].filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.data.trim()));
+  const elKs = isText => isText.flatMap((t, i) => t ? [] : [i]);
 
   // Source → { html for the iframe (synthetic <body> when the page has none), st (session state) }.
   function build(src) {
     const parts = split(src), { items, loose } = BlockSplice.htmlSpans(parts.body);
     let stamped = parts.body;
-    for (let i = items.length - 1; i >= 0; i--) { const at = items[i].from + 1 + items[i].tag.length; stamped = stamped.slice(0, at) + ` data-oe-k="${i}"` + stamped.slice(at); }
+    for (let i = items.length - 1; i >= 0; i--) { if (items[i].text) continue; const at = items[i].from + 1 + items[i].tag.length; stamped = stamped.slice(0, at) + ` data-oe-k="${i}"` + stamped.slice(at); }
     const tpl = document.createElement("template"), stash = [];
     tpl.innerHTML = stamped;
     park(tpl.content, stash);
-    const tops = [...tpl.content.children];
-    const block = !loose && tops.length === items.length && tops.every((el, i) => el.getAttribute("data-oe-k") === String(i));
-    const st = { src, parts, stash, block, spans: items.map(x => [x.from, x.to]), snaps: block ? tops.map(el => el.outerHTML) : [] };
+    const tops = significant(tpl.content), isText = items.map(x => !!x.text);
+    const block = !loose && tops.length === items.length && tops.every((n, i) => isText[i] ? n.nodeType === 3 : n.getAttribute("data-oe-k") === String(i));
+    const st = { src, parts, stash, block, isText, spans: items.map(x => [x.from, x.to]), snaps: block ? tops.map(n => n.nodeType === 3 ? textOf(n) : n.outerHTML) : [] };
     const body = tpl.innerHTML;
     return { st, html: cleanOuter(parts.pre) + (parts.bare ? "<body>" + body + "</body>" : body) + cleanOuter(parts.post) };
   }
 
   // The iframe's own parse must give the same top-level elements, else edits fall back to replacing the whole body.
   function checkReady(st, ks) {
-    if (!st.block || (ks.length === st.snaps.length && ks.every((k, i) => k === i))) return false;
+    const want = elKs(st.isText);
+    if (!st.block || (ks.length === want.length && ks.every((k, i) => k === want[i]))) return false;
     st.block = false;
     return true;
   }
@@ -12880,24 +12901,29 @@ const HtmlEditSession = (() => {
   function apply(st, bodyHtml) {
     const tpl = document.createElement("template"), body = st.parts.body;
     tpl.innerHTML = bodyHtml;
-    if (!st.block) {
-      unpark(tpl.content, st.stash);
-      return finish(st, /^\s*/.exec(body)[0] + tpl.innerHTML.trim() + /\s*$/.exec(body)[0], null);
-    }
+    const whole = extra => { unpark(tpl.content, st.stash); return finish(st, /^\s*/.exec(body)[0] + tpl.innerHTML.trim() + /\s*$/.exec(body)[0], null, extra); };
+    if (!st.block) return whole();
     const entries = [], els = [];
-    for (const node of tpl.content.childNodes) {
+    let next = 0;
+    for (const node of significant(tpl.content)) {
       if (node.nodeType === 3) {
-        if (node.data.trim()) { entries.push({ k: -1, same: false, get: () => serialize(node).innerHTML.trim() }); els.push(null); }
+        // A text run has no stamp: it is the text span right after the previous kept block, if that span is text.
+        const k = st.isText[next] ? next : -1, txt = textOf(node);
+        if (k >= 0) next = k + 1;
+        entries.push({ k, same: k >= 0 && txt === st.snaps[k], get: () => txt });
+        els.push(null);
         continue;
       }
-      if (node.nodeType !== 1) continue;
       const k = node.hasAttribute("data-oe-k") ? +node.getAttribute("data-oe-k") : -1;
+      if (k >= 0) next = k + 1;
       entries.push({ k, same: k >= 0 && node.outerHTML === st.snaps[k], get: () => { const t = serialize(node); unpark(t.content, st.stash); return t.innerHTML; } });
       els.push(node);
     }
+    // New inline content beside a text run (Ctrl+B mid-sentence) would land on its own line ⇒ whole-body writes from now on.
+    if (entries.some((e, i) => e.k < 0 && (!els[i] || els[i - 1] === null || els[i + 1] === null))) return whole({ block: false });
     const res = BlockSplice.patch(body, st.spans, entries, "\n"), ks = [], snaps = [];
-    els.forEach((el, i) => { if (!el) return; el.setAttribute("data-oe-k", String(i)); ks.push(i); snaps[i] = el.outerHTML; });
-    return finish(st, res.text, ks, { spans: res.spans, snaps });
+    els.forEach((el, i) => { if (!el) { snaps[i] = entries[i].get(); return; } el.setAttribute("data-oe-k", String(i)); ks.push(i); snaps[i] = el.outerHTML; });
+    return finish(st, res.text, ks, { spans: res.spans, snaps, isText: els.map(el => !el) });
   }
 
   // save() only after the source accepted the text, so a refused push leaves the session on the old source.
@@ -12982,9 +13008,10 @@ const PvHtml = (() => {
           if (!src) return;
           // View 1 changed under the iframe: reload from the source instead of splicing stale offsets.
           if (Docs.text(src) !== v.st.src) { v.html = Docs.text(src); load(false); StatusBar.msg(T("Nguồn ở View 1 vừa đổi — preview đã vẽ lại, gõ lại thay đổi vừa rồi nếu chưa thấy."), "warn"); return; }
-          const r = HtmlEditSession.apply(v.st, ev.body);
+          const r = HtmlEditSession.apply(v.st, ev.body), wasBlock = v.st.block;
           if (!TwoWaySync.pushFromOutput(out, r.text, { skipSelf: true })) return;
           r.save();
+          if (wasBlock && !v.st.block) StatusBar.msg(T("Đã định dạng giữa đoạn chữ không nằm trong thẻ — từ giờ sửa ở View 2 sẽ ghi lại cả <body> theo chuẩn trình duyệt."), "warn");
           v.html = r.text;
           if (r.ks) win.postMessage({ oeRestamp: v.token, ks: r.ks }, "*");
         });
@@ -13099,7 +13126,7 @@ const PvTable = {
       const input = mk("input", "pv-cell-in");
       input.type = "text";
       input.value = initial;
-      const oldText = cellEl.textContent;
+      const oldText = cellEl.textContent, srcAt = Docs.text(src);
       cellEl.textContent = "";
       cellEl.classList.add("pv-cell-editing");
       cellEl.append(input);
@@ -13114,6 +13141,8 @@ const PvTable = {
         v.activeInput = null;
         cellEl.classList.remove("pv-cell-editing");
         const val = input.value;
+        // Row / column indexes belong to the source seen at open; a View 1 edit since then would land on the wrong cell.
+        if (commit && val !== initial && (!srcDoc() || Docs.text(srcDoc()) !== srcAt)) { commit = false; StatusBar.msg(T("Nguồn ở View 1 vừa đổi trong lúc sửa — thay đổi chưa được áp, hãy sửa lại."), "warn"); }
         cellEl.textContent = commit ? val : oldText;
         if (commit && val !== initial && !runOp(isHeader ? { type: "header", col: colIdx, value: val } : { type: "cell", row: rowIdx, col: colIdx, value: val })) cellEl.textContent = oldText;
         if (moveDir && !isHeader) {
@@ -14101,7 +14130,10 @@ const PvTranslate = {
       if (next === v.last.text) return;
       v.last.text = next;
       const doc = Docs.get(p.doc);
-      if (doc) Views.replaceText(doc, next);
+      if (!doc) return;
+      Views.replaceText(doc, next);
+      // A hand-edited translation is the user's text: live re-translation skips it, ▶ Dịch asks before overwriting.
+      if (!doc.edited) { Docs.update(doc, { edited: true }); StatusBar.msg(T("Bản dịch đã sửa tay — dịch lại tự động khi sửa nguồn sẽ tạm dừng; bấm ▶ Dịch để dịch lại.")); }
     }
     out.addEventListener("input", () => {
       if (!v.editing || !v.last) return;
@@ -15449,8 +15481,9 @@ const TwoWaySync = (() => {
       return Convert.run(text, spec.from, spec.to, { fileName: src?.name || "" }).out.replace(/\n?$/, "\n");
     }
     if (spec.mode === "toml-to-json" || spec.mode === "json-to-toml") {
-      await PowerTools.load();
-      const lib = await TomlLib.load();
+      const loaded = p => Promise.resolve(p).catch(e => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { load: true }); });
+      await loaded(PowerTools.load());
+      const lib = await loaded(TomlLib.load());
       return spec.mode === "toml-to-json" ? JsonlTomlEnv.tomlToJson(text, lib) : JsonlTomlEnv.jsonToToml(text, lib);
     }
     if (spec.mode === "md-to-html") return MdRender.toHtml(MdRender.parse(text)) + "\n";
@@ -15480,8 +15513,15 @@ const TwoWaySync = (() => {
       }
       return ok;
     } catch (e) {
-      // Not convertible yet (half-typed value): keep this text out of the next live re-run until it converts.
+      // Either way the hand edit stays pinned so a live re-run cannot wipe it.
       if (!outDoc.edited && Docs.get(outDoc.id)) Docs.update(outDoc, { edited: true });
+      // A code bug or a failed library load is not "half-typed text": report it loudly.
+      if (e instanceof TypeError || e instanceof ReferenceError || e?.load) {
+        console.error(e);
+        setBarStatus(outDoc.id, "✖ " + e.message, "bad");
+        StatusBar.msg(T("Lỗi khi đồng bộ về nguồn: {msg}", { msg: e.message }), "bad");
+        return false;
+      }
       setBarStatus(outDoc.id, "⚠ " + e.message, "bad");
       if (manual) StatusBar.msg(T("Chưa áp về nguồn được: {msg}", { msg: e.message }), "bad");
       return false;

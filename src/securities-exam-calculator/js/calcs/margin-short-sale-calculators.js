@@ -19,7 +19,7 @@ Calc.add({
   id: "mg-call", tab: "margin", title: "Số tiền nộp thêm khi bị call", kw: "call margin nop them ky quy duy tri",
   fields: [FP.num("mv", "Giá trị chứng khoán theo thị giá", 80), FP.num("debt", "Dư nợ CTCK", 50), FP.rate("mm", "Tỷ lệ ký quỹ duy trì", 40),
     FP.sel("how", "Cách bổ sung", "cash", [["cash", "Nộp tiền (tài sản thực có tăng, thị giá giữ nguyên)"], ["sell", "Bán chứng khoán trả nợ"]])],
-  expect: [[0, 2, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 2, 1e-9]], src: ["MG-DT-CK", "QLQ"],
   solve(v, S) {
     const eq = v.mv - v.debt, r = eq / v.mv;
     S.raw(`${T("Tài sản thực có")} = ${S.f(v.mv)} − ${S.f(v.debt)} = ${S.f(eq)};  ${T("Tỷ lệ")} = ${S.p(r)}`);

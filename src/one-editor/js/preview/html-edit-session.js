@@ -64,25 +64,30 @@ const HtmlEditSession = (() => {
   }
 
   const serialize = node => { const t = document.createElement("template"); t.content.append(node.cloneNode(true)); return t; };
+  const textOf = node => serialize(node).innerHTML.trim();
+  // Top-level nodes that map to spans: elements and non-blank text runs.
+  const significant = root => [...root.childNodes].filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.data.trim()));
+  const elKs = isText => isText.flatMap((t, i) => t ? [] : [i]);
 
   // Source → { html for the iframe (synthetic <body> when the page has none), st (session state) }.
   function build(src) {
     const parts = split(src), { items, loose } = BlockSplice.htmlSpans(parts.body);
     let stamped = parts.body;
-    for (let i = items.length - 1; i >= 0; i--) { const at = items[i].from + 1 + items[i].tag.length; stamped = stamped.slice(0, at) + ` data-oe-k="${i}"` + stamped.slice(at); }
+    for (let i = items.length - 1; i >= 0; i--) { if (items[i].text) continue; const at = items[i].from + 1 + items[i].tag.length; stamped = stamped.slice(0, at) + ` data-oe-k="${i}"` + stamped.slice(at); }
     const tpl = document.createElement("template"), stash = [];
     tpl.innerHTML = stamped;
     park(tpl.content, stash);
-    const tops = [...tpl.content.children];
-    const block = !loose && tops.length === items.length && tops.every((el, i) => el.getAttribute("data-oe-k") === String(i));
-    const st = { src, parts, stash, block, spans: items.map(x => [x.from, x.to]), snaps: block ? tops.map(el => el.outerHTML) : [] };
+    const tops = significant(tpl.content), isText = items.map(x => !!x.text);
+    const block = !loose && tops.length === items.length && tops.every((n, i) => isText[i] ? n.nodeType === 3 : n.getAttribute("data-oe-k") === String(i));
+    const st = { src, parts, stash, block, isText, spans: items.map(x => [x.from, x.to]), snaps: block ? tops.map(n => n.nodeType === 3 ? textOf(n) : n.outerHTML) : [] };
     const body = tpl.innerHTML;
     return { st, html: cleanOuter(parts.pre) + (parts.bare ? "<body>" + body + "</body>" : body) + cleanOuter(parts.post) };
   }
 
   // The iframe's own parse must give the same top-level elements, else edits fall back to replacing the whole body.
   function checkReady(st, ks) {
-    if (!st.block || (ks.length === st.snaps.length && ks.every((k, i) => k === i))) return false;
+    const want = elKs(st.isText);
+    if (!st.block || (ks.length === want.length && ks.every((k, i) => k === want[i]))) return false;
     st.block = false;
     return true;
   }
@@ -91,24 +96,29 @@ const HtmlEditSession = (() => {
   function apply(st, bodyHtml) {
     const tpl = document.createElement("template"), body = st.parts.body;
     tpl.innerHTML = bodyHtml;
-    if (!st.block) {
-      unpark(tpl.content, st.stash);
-      return finish(st, /^\s*/.exec(body)[0] + tpl.innerHTML.trim() + /\s*$/.exec(body)[0], null);
-    }
+    const whole = extra => { unpark(tpl.content, st.stash); return finish(st, /^\s*/.exec(body)[0] + tpl.innerHTML.trim() + /\s*$/.exec(body)[0], null, extra); };
+    if (!st.block) return whole();
     const entries = [], els = [];
-    for (const node of tpl.content.childNodes) {
+    let next = 0;
+    for (const node of significant(tpl.content)) {
       if (node.nodeType === 3) {
-        if (node.data.trim()) { entries.push({ k: -1, same: false, get: () => serialize(node).innerHTML.trim() }); els.push(null); }
+        // A text run has no stamp: it is the text span right after the previous kept block, if that span is text.
+        const k = st.isText[next] ? next : -1, txt = textOf(node);
+        if (k >= 0) next = k + 1;
+        entries.push({ k, same: k >= 0 && txt === st.snaps[k], get: () => txt });
+        els.push(null);
         continue;
       }
-      if (node.nodeType !== 1) continue;
       const k = node.hasAttribute("data-oe-k") ? +node.getAttribute("data-oe-k") : -1;
+      if (k >= 0) next = k + 1;
       entries.push({ k, same: k >= 0 && node.outerHTML === st.snaps[k], get: () => { const t = serialize(node); unpark(t.content, st.stash); return t.innerHTML; } });
       els.push(node);
     }
+    // New inline content beside a text run (Ctrl+B mid-sentence) would land on its own line ⇒ whole-body writes from now on.
+    if (entries.some((e, i) => e.k < 0 && (!els[i] || els[i - 1] === null || els[i + 1] === null))) return whole({ block: false });
     const res = BlockSplice.patch(body, st.spans, entries, "\n"), ks = [], snaps = [];
-    els.forEach((el, i) => { if (!el) return; el.setAttribute("data-oe-k", String(i)); ks.push(i); snaps[i] = el.outerHTML; });
-    return finish(st, res.text, ks, { spans: res.spans, snaps });
+    els.forEach((el, i) => { if (!el) { snaps[i] = entries[i].get(); return; } el.setAttribute("data-oe-k", String(i)); ks.push(i); snaps[i] = el.outerHTML; });
+    return finish(st, res.text, ks, { spans: res.spans, snaps, isText: els.map(el => !el) });
   }
 
   // save() only after the source accepted the text, so a refused push leaves the session on the old source.

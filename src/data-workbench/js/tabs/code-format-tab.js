@@ -1,7 +1,8 @@
-// Tab "Format CSS · JS": js-beautify (embedded) with common options, conservative CSS minify, browser syntax check for JS.
+// Tab "Format CSS · JS": js-beautify (embedded) with common options, conservative CSS minify, browser syntax check for JS; the result is editable and syncs back (format: on, minify: off).
 (() => {
   const LABEL = { css: "CSS", js: "JavaScript" };
-  let ed, report, fileName = "", lastOut = "", lastLang = "", redo = null;
+  const AUTO = 200 * 1024;
+  let ed, report, out, fileName = "", lastLang = "", redo = null;
 
   const lang = () => $("cf-lang").value === "auto" ? Detect.code(ed.value, fileName) : $("cf-lang").value;
 
@@ -28,40 +29,47 @@
     try { new Function(code); return null; } catch (e) { return { error: e.message }; }
   }
 
-  function show(out, l, status, cls, items = []) {
-    lastOut = out; lastLang = l;
-    $("cf-out").innerHTML = ViewRender.highlight(out, l);
-    $("cf-info").textContent = `${LABEL[l]} · ` + T("{lines} dòng · {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(out)), kb: TextUtil.sizeKb(out), src: TextUtil.sizeKb(ed.value) });
+  function show(res, l, status, cls, items = [], lossy = false) {
+    lastLang = l;
+    out.show(res, { key: `${l}|${lossy}`, reversible: true, lossy });
+    $("cf-info").textContent = `${LABEL[l]} · ` + T("{lines} dòng · {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
     report.show(status, cls, items);
   }
 
-  function run() {
+  // explicit: true = button (asks before replacing a hand-edited result), false = live re-run, "force" = new content loaded.
+  function run(explicit = true) {
     const text = ed.value, l = lang();
-    redo = run;
     syncLangUi(l);
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
-    let out;
-    try { out = l === "css" ? css_beautify(text, options(l)) : js_beautify(text, options(l)); }
+    if (explicit !== "force" && !out.mayReplace(explicit)) return;
+    redo = () => run(false);
+    let res;
+    try { res = l === "css" ? css_beautify(text, options(l)) : js_beautify(text, options(l)); }
     catch (e) { return report.show(T("✖ Không format được: {msg}", { msg: e.message }), "bad"); }
-    if (l === "css") return show(out, l, T("✔ Đã format CSS."), "good");
+    if (l === "css") return show(res, l, T("✔ Đã format CSS."), "good");
     const s = jsSyntax(text);
-    if (!s) return show(out, l, T("✔ Đã format JavaScript. Trình duyệt không thấy lỗi cú pháp."), "good");
-    if (s.skip) return show(out, l, T("✔ Đã format JavaScript (bỏ qua kiểm tra cú pháp vì là {what}).", { what: s.skip }), "good");
-    show(out, l, T("⚠ Đã format, nhưng trình duyệt báo lỗi cú pháp — kết quả có thể chưa đúng."), "warn", [{ line: 0, msg: s.error }]);
+    if (!s) return show(res, l, T("✔ Đã format JavaScript. Trình duyệt không thấy lỗi cú pháp."), "good");
+    if (s.skip) return show(res, l, T("✔ Đã format JavaScript (bỏ qua kiểm tra cú pháp vì là {what}).", { what: s.skip }), "good");
+    show(res, l, T("⚠ Đã format, nhưng trình duyệt báo lỗi cú pháp — kết quả có thể chưa đúng."), "warn", [{ line: 0, msg: s.error }]);
   }
 
-  function minify() {
+  function minify(explicit = true) {
     const text = ed.value;
-    redo = minify;
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
+    if (explicit !== "force" && !out.mayReplace(explicit)) return;
+    redo = () => minify(false);
     const r = CssMin.minify(text);
-    show(r.text, "css", r.comments ? T("✔ Đã thu gọn CSS, bỏ {n} chú thích.", { n: r.comments }) : T("✔ Đã thu gọn CSS."), "good");
+    show(r.text, "css", r.comments ? T("✔ Đã thu gọn CSS, bỏ {n} chú thích.", { n: r.comments }) : T("✔ Đã thu gọn CSS."), "good", [], true);
   }
 
   const showName = () => { $("cf-fname").textContent = fileName || T("dán mã hoặc kéo thả file vào đây"); };
 
+  // New content drops the old result, so a write-back can never put the previous file over it.
   function load(name, text) {
     fileName = name;
+    redo = null;
+    out.show("", { key: "", reversible: false, lossy: true });
+    $("cf-info").textContent = "";
     ed.set(text);
     showName();
     syncLangUi(lang());
@@ -73,35 +81,36 @@
     const d = DEMOS.code[name];
     if (!d) return;
     load(d.name, d.text);
-    run();
+    run("force");
   }
 
   function init() {
-    ed = LineEditor($("cf-src"), { draftKey: "code", highlight: () => lang(), onChange: () => syncLangUi(lang()) });
+    ed = LineEditor($("cf-src"), { draftKey: "code", highlight: () => lang(), onChange: () => { syncLangUi(lang()); if (redo && ed.value.length <= AUTO) redo(); } });
     report = ReportPanel($("cf-status"), $("cf-msgs"), ed);
+    out = TwoWayOut.attach({ tab: "code", src: ed, out: $("cf-out"), bar: $("cf-out-bar"), kind: () => lastLang || lang(), reverse: text => text, onSynced: () => syncLangUi(lang()) });
     $("cf-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
-    $("cf-run").onclick = run;
-    $("cf-min").onclick = minify;
-    $("cf-clear").onclick = () => { lastOut = ""; $("cf-out").textContent = ""; $("cf-info").textContent = ""; load("", ""); report.show(T("Chưa có nội dung."), "muted"); };
+    $("cf-run").onclick = () => run();
+    $("cf-min").onclick = () => minify();
+    $("cf-clear").onclick = () => { load("", ""); report.show(T("Chưa có nội dung."), "muted"); };
     $("cf-lang").onchange = () => { syncLangUi(lang()); ed.refresh(); };
-    $("cf-copy").onclick = () => lastOut && Dom.copy(lastOut).then(ok => {
+    $("cf-copy").onclick = () => out.value && Dom.copy(out.value).then(ok => {
       $("cf-info").textContent = ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C.");
     });
-    $("cf-use").onclick = () => { if (lastOut) ed.set(lastOut); };
+    $("cf-use").onclick = () => { if (out.value) ed.set(out.value); };
     $("cf-save").onclick = () => {
-      if (!lastOut) return;
+      if (!out.value) return;
       const ext = fileName.includes(".") ? fileName.split(".").pop() : lastLang;
-      Dom.download(lastOut, `${Dom.baseName(fileName)}.formatted.${ext}`);
+      Dom.download(out.value, `${Dom.baseName(fileName)}.formatted.${ext}`);
     };
     $("cf-demo").onchange = e => { Workbench.demo("code", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("cf-send"), "code", () => lastOut ? { text: lastOut, kind: lastLang } : null);
+    Workbench.bindSendTo($("cf-send"), "code", () => out.value ? { text: out.value, kind: lastLang } : null);
     if (ed.value.trim()) syncLangUi(lang()); else demo("css");
   }
 
   Workbench.register("code", {
-    label: "Format CSS · JS", init, onFile, demo, primary: run, receive: text => { load("", text); run(); },
-    relang: () => { showName(); syncLangUi(lang()); if (redo) redo(); },
+    label: "Format CSS · JS", init, onFile, demo, primary: run, receive: text => { load("", text); run("force"); },
+    relang: () => { showName(); syncLangUi(lang()); out.labels(); if (redo) redo(); },
     snapshot: () => ({ text: ed.value }),
-    open: p => { load("", p.text); run(); },
+    open: p => { load("", p.text); run("force"); },
   });
 })();

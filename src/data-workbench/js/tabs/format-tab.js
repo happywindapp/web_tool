@@ -1,15 +1,17 @@
-// Tab "Format JSON · XML · HTML": check, tolerant repair, pretty / minify / escape-to-string, sort keys, decode nested JSON, tree.
+// Tab "Format JSON · XML · HTML": check, tolerant repair, pretty / minify / escape-to-string, sort keys, decode nested JSON, tree; the result and tree are editable and sync back (FmtTwoWay, TwoWayOut).
 (() => {
   const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML" };
   const HINT = "Bấm “Format & sửa lỗi” để tự sửa.";
-  let ed, report, fileName = "", lastOut = "", lastKind = "", redo = () => check();
+  const AUTO = 500 * 1024;
+  let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], treeText = "", redo = () => check();
 
   const kind = () => $("fmt-kind").value === "auto" ? Detect.markup(ed.value, fileName) : $("fmt-kind").value;
   const showKind = () => { $("fmt-kind-now").textContent = ed.value.trim() ? T("Định dạng: {k}", { k: KIND_LABEL[kind()] }) : ""; };
+  const indent = () => TextUtil.indentUnit($("fmt-indent").value);
 
-  function check() {
+  function check(own = true) {
     const text = ed.value, k = kind();
-    redo = check;
+    if (own) redo = check;
     showKind();
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
     if (k === "json") {
@@ -24,47 +26,66 @@
     report.show(fixes.length ? T("⚠ HTML có {n} lỗi cấu trúc (trình duyệt vẫn hiển thị được nhưng nên sửa).", { n: fixes.length }) : T("✔ HTML có cấu trúc thẻ hợp lệ."), fixes.length ? "warn" : "good", fixes);
   }
 
-  // mode: "pretty" | "min" | "escape" (minified output wrapped as one JSON string literal)
-  function run(mode) {
-    const text = ed.value, k = kind(), indent = TextUtil.indentUnit($("fmt-indent").value);
+  // treeText = the result text the tree was drawn from.
+  const paintTree = (text = treeText) => { treeText = text; leaves = []; $("fmt-tree").innerHTML = model && last ? ViewRender.tree(model, last.k, 4000, leaves) : ""; };
+  // A hand edit not yet in the tree (⇄ off) ⇒ redraw the tree from the result; false while the result does not parse.
+  function treeFollow() {
+    if (!last || out.value === treeText) return true;
+    try { model = FmtTwoWay.reparse(out.value, last); paintTree(out.value); return true; } catch { return false; }
+  }
+
+  // mode: "pretty" | "min" | "escape" (minified output wrapped as one JSON string literal); explicit = a button press (asks before replacing a hand-edited result), "force" = new content was loaded.
+  function run(mode, explicit = true) {
+    const text = ed.value, k = kind();
     if (!text.trim()) return check();
-    redo = () => run(mode);
-    let out, model, stat, fixes = [];
+    if (explicit !== "force" && !out.mayReplace(explicit)) return explicit ? undefined : check(false);
+    redo = () => run(mode, false);
+    let res, m, stat, fixes = [];
     const notes = [];
     try {
       if (k === "json") {
         const r = JsonTool.parse(text);
-        fixes = r.fixes; model = r.ast;
+        fixes = r.fixes; m = r.ast;
         if ($("fmt-nested").checked) {
-          const d = JsonAst.decodeNested(model);
-          model = d.ast;
+          const d = JsonAst.decodeNested(m);
+          m = d.ast;
           if (d.count) notes.push({ line: 0, msg: T("Đã giải {n} chuỗi JSON lồng thành object/mảng (theo tuỳ chọn)", { n: d.count }) });
         }
-        if ($("fmt-sort").checked) model = JsonAst.sortKeys(model);
-        out = JsonTool.stringify(model, mode === "pretty" ? indent : "");
-        const s = JsonAst.stats(model);
+        if ($("fmt-sort").checked) m = JsonAst.sortKeys(m);
+        const s = JsonAst.stats(m);
         stat = T("{nodes} nút · sâu {depth}", { nodes: I18n.num(s.nodes), depth: s.depth });
       } else {
-        const html = k === "html", r = MarkupTool.build(text, html);
-        fixes = r.fixes; model = r.root;
-        out = mode === "pretty" ? MarkupTool.serialize(model, indent, html) : MarkupTool.minify(model, html);
-        const s = MarkupTool.stats(model);
+        const r = MarkupTool.build(text, k === "html");
+        fixes = r.fixes; m = r.root;
+        const s = MarkupTool.stats(m);
         stat = T("{n} thẻ · sâu {depth}", { n: I18n.num(s.elements), depth: s.depth });
       }
+      res = FmtTwoWay.serialize(m, k, mode, indent());
     } catch (e) { return report.show(T("✖ Không xử lý được: {msg}", { msg: e.message }), "bad"); }
-    if (mode === "escape") out = JSON.stringify(out);
-    lastOut = out; lastKind = mode === "escape" ? "json" : k;
-    $("fmt-out").innerHTML = ViewRender.highlight(out, lastKind);
-    $("fmt-tree").innerHTML = ViewRender.tree(model, k);
-    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(out)), kb: TextUtil.sizeKb(out), src: TextUtil.sizeKb(text) });
+    const sort = $("fmt-sort").checked, nested = $("fmt-nested").checked;
+    lastKind = mode === "escape" ? "json" : k; last = { mode, k }; model = m;
+    // Auto-repairs are guesses: writing them into the source waits for "⇄" / "←" instead of the first keystroke.
+    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${fixes.length > 0}`, reversible: true, lossy: sort || nested || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
+    paintTree(res);
+    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(text) });
     report.show(fixes.length ? T("✔ Đã xử lý. Tự sửa {n} lỗi cú pháp, xem danh sách bên dưới và kiểm tra lại kết quả.", { n: fixes.length })
                              : T("✔ Đã xử lý. Nội dung gốc không có lỗi cú pháp."), fixes.length ? "warn" : "good", [...fixes, ...notes]);
   }
 
+  // After a hand edit reached the source: the tree follows the result, the report follows the source.
+  function synced(text) {
+    try { model = FmtTwoWay.reparse(text, last); paintTree(text); } catch { /* keep the last tree until the text parses */ }
+    check(false);
+  }
+
   const showName = () => { $("fmt-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
 
+  // New content drops the old result, so a write-back can never put the previous file over it.
   function load(name, text) {
     fileName = name;
+    last = null; model = null; lastKind = "";
+    out.show("", { key: "", reversible: false, lossy: true });
+    paintTree(""); $("fmt-info").textContent = "";
     ed.set(text);
     showName();
     check();
@@ -77,51 +98,69 @@
     if (!d) return;
     if (name === "nested") $("fmt-nested").checked = true;
     load(d.name, d.text);
-    run("pretty");
+    run("pretty", "force");
   }
 
-  function clear() {
-    lastOut = "";
-    $("fmt-out").textContent = ""; $("fmt-tree").innerHTML = ""; $("fmt-info").textContent = "";
-    load("", "");
-  }
+  const clear = () => load("", "");
 
   function init() {
-    ed = LineEditor($("fmt-src"), { draftKey: "format", highlight: () => kind(), onChange: () => { if (ed.value.length < 3e6) check(); } });
+    ed = LineEditor($("fmt-src"), { draftKey: "format", highlight: () => kind(), onChange: () => {
+      const n = ed.value.length;
+      if (last && n <= AUTO) run(last.mode, false); else if (n < 3e6) check();
+    } });
     report = ReportPanel($("fmt-status"), $("fmt-msgs"), ed);
+    out = TwoWayOut.attach({
+      tab: "format", src: ed, out: $("fmt-out"), bar: $("fmt-out-bar"), kind: () => lastKind || kind(),
+      reverse: text => last ? FmtTwoWay.reverse(text, { ...last, src: ed.value }) : null, onSynced: synced,
+    });
+    FmtTwoWay.bindTree($("fmt-tree"), {
+      leaves: () => leaves, kind: () => last?.k,
+      commit: (n, val) => {
+        if (out.value !== treeText) {
+          return treeFollow() ? report.show(T("Ô Kết quả vừa sửa tay — cây đã vẽ lại theo nó, hãy sửa lại giá trị."), "warn")
+                              : report.show(T("Ô Kết quả đang lỗi cú pháp — sửa ô Kết quả trước khi sửa trên cây."), "bad");
+        }
+        try { FmtTwoWay.setLeaf(n, last.k, val); }
+        catch (e) { paintTree(); return report.show(T("✖ Không cập nhật được giá trị: {msg}", { msg: e.message }), "bad"); }
+        const text = FmtTwoWay.serialize(model, last.k, last.mode, indent());
+        paintTree(text);
+        out.edit(text);
+      },
+    });
     $("fmt-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
-    $("fmt-check").onclick = check;
+    $("fmt-check").onclick = () => check();
     $("fmt-run").onclick = () => run("pretty");
     $("fmt-min").onclick = () => run("min");
     $("fmt-escape").onclick = () => run("escape");
     $("fmt-clear").onclick = clear;
-    $("fmt-kind").onchange = check;
-    $("fmt-copy").onclick = () => lastOut && Dom.copy(lastOut).then(ok => {
+    $("fmt-kind").onchange = () => check();
+    $("fmt-copy").onclick = () => out.value && Dom.copy(out.value).then(ok => {
       $("fmt-info").textContent = ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C.");
     });
-    $("fmt-use").onclick = () => { if (lastOut) { ed.set(lastOut); check(); } };
+    $("fmt-use").onclick = () => { if (out.value) { ed.set(out.value); check(); } };
     $("fmt-save").onclick = () => {
-      if (!lastOut) return;
+      if (!out.value) return;
       const ext = fileName.includes(".") ? fileName.split(".").pop() : lastKind;
-      Dom.download(lastOut, `${Dom.baseName(fileName)}.formatted.${ext}`);
+      Dom.download(out.value, `${Dom.baseName(fileName)}.formatted.${ext}`);
     };
     document.querySelectorAll("#fmt-view [data-view]").forEach(b => {
       b.onclick = () => {
         document.querySelectorAll("#fmt-view [data-view]").forEach(x => x.classList.toggle("on", x === b));
-        $("fmt-out").hidden = b.dataset.view !== "out"; $("fmt-tree").hidden = b.dataset.view !== "tree";
+        $("fmt-out-ed").hidden = b.dataset.view !== "out"; $("fmt-tree").hidden = b.dataset.view !== "tree";
+        if (b.dataset.view === "tree") treeFollow();
       };
     });
     $("fmt-demo").onchange = e => { Workbench.demo("format", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("fmt-send"), "format", () => lastOut ? { text: lastOut, kind: lastKind } : null);
+    Workbench.bindSendTo($("fmt-send"), "format", () => out.value ? { text: out.value, kind: lastKind } : null);
     if (ed.value.trim()) check(); else demo("json");
   }
 
   Workbench.register("format", {
     label: "Format JSON · XML · HTML", init, onFile, demo,
     primary: () => run("pretty"),
-    receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty"); },
-    relang: () => { showName(); showKind(); redo(); },
+    receive: (text, meta) => { load("", text); if (KIND_LABEL[meta.kind]) run("pretty", "force"); },
+    relang: () => { showName(); showKind(); out.labels(); redo(); },
     snapshot: () => ({ text: ed.value }),
-    open: p => { load("", p.text); run("pretty"); },
+    open: p => { load("", p.text); run("pretty", "force"); },
   });
 })();

@@ -159,5 +159,5 @@ const Workbench = (() => {
     else if (name && tabs[active].demo) demo(active, name);
   }
 
-  return { register, show, send, bindSendTo, demo, start };
+  return { register, show, send, bindSendTo, demo, start, keep };
 })();

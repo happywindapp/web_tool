@@ -69,6 +69,10 @@ const PvMarkmap = (() => {
       }
       const next = TwoWayEdit.editMarkmapLine(Docs.text(src), v.activeLine, action, val);
       if (next == null) return;
+      if (action === "delete") {
+        const lines = t => t.split(/\n/).length, gone = lines(Docs.text(src)) - lines(next);
+        if (gone > 1 && !confirm(T("Xoá nhánh này sẽ xoá {n} dòng ở nguồn (cả nhánh con và nội dung bên dưới). Tiếp tục?", { n: gone }))) return;
+      }
       pop.hidden = true;
       if (TwoWaySync.pushFromOutput(out, next, { skipSelf: true })) OutputLink.run(src, out.link.op, true);
     }
