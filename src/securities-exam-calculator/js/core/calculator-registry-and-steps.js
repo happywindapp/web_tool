@@ -8,7 +8,7 @@ const Calc = (() => {
   const SUBJECTS = [
     ["CBTTCK", "Cơ bản về chứng khoán và TTCK"], ["PL-CK-TTCK", "Pháp luật về chứng khoán và TTCK"],
     ["MG-DT-CK", "Môi giới và Tư vấn đầu tư CK"], ["PT-DT-CK", "Phân tích và đầu tư chứng khoán"],
-    ["QLQ", "Quản lý quỹ và tài sản"],
+    ["QLQ", "Quản lý quỹ và tài sản"], ["PS", "Chứng khoán phái sinh và thị trường chứng khoán phái sinh"],
   ];
   // Tab without specs (order-book editor) declares its subjects here.
   const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK"] };

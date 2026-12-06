@@ -16,4 +16,7 @@ tags: [securities-exam-calculator, study, subject-filter, i18n, vm-test]
   - Template tool mới phải include `theme-filter-popover-chips.css` (chứa `:root[data-theme]`), thiếu thì select Giao diện vô tác dụng.
   - Chuỗi không dấu ("Mua", "KL") lọt test i18n (test chỉ bắt chữ có dấu) ⇒ kiểm EN bằng headless.
   - Môn QLQ (quản lý quỹ): 14 dạng riêng ở `js/calcs/portfolio-*` + `fund-performance-*`, chuỗi EN ở `js/i18n/en-fund-management-calculator-strings.js`; bài thầy Trí dùng phương sai **tổng thể** (chia n). Số viết cứng trong `S.raw` (vd `0,5`) không đổi theo ngôn ngữ ⇒ dùng ký hiệu (`½`) hoặc `S.f`.
+  - Môn PS (phái sinh): 15 dạng ở `js/calcs/derivatives-futures-margin-and-pricing-*` + `derivatives-option-pricing-and-otc-rate-*`, chuỗi EN ở `js/i18n/en-derivatives-calculator-strings.js`; ví dụ số của slide + chỗ slide sai ở `docs/study/ps.md`.
+  - Mọi file calcs chung 1 global scope ⇒ grep tên helper trước khi khai báo (`growth` đã có ở time-value-of-money). Ô `list` tuỳ chọn cần `{ ...FP.list(...), opt: true }`; UI `isBad` đã cho list `opt` rỗng. Tham số thứ 4 của `FP.list` là hint hiển thị, không phải placeholder.
+  - So ngưỡng tiền/giá có thập phân (ký quỹ duy trì, hoà vốn) phải dùng epsilon theo độ lớn: giá VN30F 1 chữ số lẻ × hệ số nhân 100.000 làm `bal < mm` sai khi số dư đúng bằng mức duy trì. Cổ tức/coupon có thời điểm ngoài [0, T] ⇒ `S.fail`, đừng chiết khấu.
   - Test vm: `assert.deepEqual` mảng khác realm luôn fail ⇒ so `JSON.stringify`/`.length`. `node --test <thư mục>` báo fail giả ⇒ truyền danh sách file `*.test.js`.

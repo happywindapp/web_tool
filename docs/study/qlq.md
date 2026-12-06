@@ -47,5 +47,6 @@ Môn `QLQ` có trong bộ lọc môn của [`tools/securities-exam-calculator.ht
 - Ảnh đề bị cắt mất số liệu (2 câu); nhớ đề chỉ có tiêu đề, không xác định được đáp án (`Luật scan` trang p27, nhiều mục `Nội dung thi CCHN`, `Thi luật.rtf`, đề 11.04); câu 158 (ngưỡng bán ròng quỹ mở — 2 phương án cùng đúng).
 - Câu chữ bị che trong ảnh được dựng lại khi chỉ 1 phương án khớp (ghi rõ trong `explain`); 8 câu `Phan tich_secret.docx` loại này giữ lại (chốt 2026-12-06).
 - TVBL câu 2 (giá CP niêm yết khi xác định giá trị doanh nghiệp): giữ đáp án A theo file (chốt 2026-12-06).
+- Câu nhớ đề Luật có mốc chưa đối chiếu được văn bản gốc (ETF 90% câu 165, niêm yết lại sau 24 tháng, đình chỉ lưu ký 90 ngày, công ty đầu tư CK riêng lẻ 3 tỷ/1 tỷ…): giữ nguyên theo luật hiện hành (chốt 2026-12-06).
 - Lý thuyết nước ngoài không soạn: quỹ chỉ số trái phiếu Mỹ, Black-Scholes/ngang giá put–call, ví dụ HĐTL SMI/EUR (soạn lại bằng HĐTL VN30), ví dụ TWR/MWR bằng USD, tên hãng xếp hạng Moody's/S&P, thông lệ miễn thuế tổ chức nước ngoài. Câu từ file đề giữ nguyên dù có USD/SMI/S&P 500.
 - Slide TWR (thầy Tuấn tuần 4/5) có lỗi số (196.000 vs 196.500; TWR3 = 11% chứ không 1%) ⇒ không dùng ví dụ đó.

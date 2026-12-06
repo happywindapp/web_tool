@@ -15,6 +15,8 @@ const Demos = (() => {
     ["index-futures-hedge", "Điều chỉnh beta bằng HĐTL chỉ số", { calc: "hedge-index-beta" }],
     ["immunization", "Phòng vệ lãi suất bằng 2 trái phiếu", { calc: "bond-immunize-two" }],
     ["var", "Giá trị chịu rủi ro VaR", { calc: "risk-var" }],
+    ["futures-mtm", "Ký quỹ HĐTL theo giá thanh toán hằng ngày", { calc: "ps-mtm-margin" }],
+    ["binomial-option", "Định giá quyền chọn bằng mô hình nhị thức", { calc: "ps-binomial" }],
     ["rsi", "Chỉ báo RSI", { calc: "ta-rsi" }],
     ["gordon-error", "Lỗi: r ≤ g trong Gordon", { calc: "eq-gordon", v: { g: 0.15, r: 0.12 } }],
     ["bad-number", "Lỗi: ô nhập không phải số", { calc: "bond-price", v: { y: "8 percent" } }],

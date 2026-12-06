@@ -149,6 +149,7 @@ I18n.add({
   "Môi giới và Tư vấn đầu tư CK": "Securities brokerage & investment advisory",
   "Phân tích và đầu tư chứng khoán": "Securities analysis & investment",
   "Quản lý quỹ và tài sản": "Fund & asset management",
+  "Chứng khoán phái sinh và thị trường chứng khoán phái sinh": "Derivatives and the derivatives market",
   "Tìm trong mọi nhóm dạng bài": "Search across all exercise groups",
   "Trả bài đang mở về số liệu ví dụ mặc định": "Reset the open exercise to its default example values",
   "Chép kết quả + các bước dạng văn bản": "Copy the result + steps as text",

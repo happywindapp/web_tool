@@ -10,13 +10,13 @@ const CalcView = (() => {
   }
   // Text typed → stored value (number / number[] / raw string when it cannot be read, so the error shows).
   function stored(f, text) {
-    if (f.type === "list") { const a = Num.list(text); return a.length && !a.some(Number.isNaN) ? a : text; }
+    if (f.type === "list") { if (f.opt && !String(text).trim()) return ""; const a = Num.list(text); return a.length && !a.some(Number.isNaN) ? a : text; }
     if (f.type === "date" || f.type === "sel") return text;
     const r = Num.read(text);
     if (!String(text).trim()) return f.opt ? "" : text;
     return Number.isNaN(r.value) ? text : f.type === "pct" ? r.value / 100 : r.value;
   }
-  const isBad = (f, x) => f.type === "list" ? !Array.isArray(x) : f.type === "date" ? Number.isNaN(Num.day(x)) : f.type !== "sel" && typeof x !== "number" && !(f.opt && x === "");
+  const isBad = (f, x) => f.type === "list" ? !Array.isArray(x) && !(f.opt && x === "") : f.type === "date" ? Number.isNaN(Num.day(x)) : f.type !== "sel" && typeof x !== "number" && !(f.opt && x === "");
 
   function chips(box, specs, current, onPick, withTab) {
     box.innerHTML = "";
