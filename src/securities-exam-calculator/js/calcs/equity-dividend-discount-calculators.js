@@ -32,7 +32,7 @@ Calc.add({
   id: "eq-two-stage", tab: "equity", title: "Cổ tức tăng trưởng 2 giai đoạn", kw: "hai giai doan tang truong nong two stage ddm",
   fields: [FP.num("d0", "Cổ tức vừa trả D0", 4000), FP.rate("g1", "Tăng trưởng giai đoạn đầu g1", 15), FP.num("n", "Số năm giai đoạn đầu", 2),
     FP.rate("g2", "Tăng trưởng ổn định g2", 6), FP.rate("r", "Mức sinh lời yêu cầu r", 14)],
-  expect: [[0, 62039, 1]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 62039, 1]], src: ["PT-DT-CK", "QLQ", "PT-BC-TC-DN"],
   solve(v, S) {
     gordonGuard(v.r, v.g2, S);
     if (!(Number.isInteger(v.n) && v.n >= 1)) S.fail("Số năm giai đoạn đầu phải là số nguyên ≥ 1.");

@@ -1,7 +1,7 @@
 # Study — bài thi trắc nghiệm ôn tập (playbook dựng đề mới)
 
 > Đọc file này trước khi tạo/sửa bất kỳ bài thi nào trong `study/`. Đề mẫu chuẩn: [`study/CBTTCK.html`](../../study/CBTTCK.html) — chi tiết ở [cbttck.md](cbttck.md).
-> Prompt dựng đề mới từ `Documents/` (kèm bổ sung máy tính bài tập): [`ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md`](../../ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md).
+> Prompt dựng đề mới từ `Documents/` (kèm bổ sung máy tính bài tập): [`ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md`](../../ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md); cập nhật đề cũ khi có tài liệu mới: [`6_update-study-exam-and-calculator-from-new-documents.md`](../../ai-context/prompts/6_update-study-exam-and-calculator-from-new-documents.md).
 
 ## 1. Ranh giới
 

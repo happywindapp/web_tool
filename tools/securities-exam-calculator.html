@@ -1582,6 +1582,189 @@ I18n.add({
   "Kiểm tra ngang giá: C + K·e^(−rT) = P + S*.": "Parity check: C + K·e^(−rT) = P + S*.",
   "Cảnh báo: đã nhập cả PV cổ tức I lẫn lợi suất cổ tức q ⇒ cổ tức bị tính hai lần; thường chỉ dùng một trong hai (để ô còn lại = 0).": "Warning: both PV of dividends I and dividend yield q are entered ⇒ dividends are counted twice; normally use only one (set the other to 0).",
 });
+// English strings for the financial-statement analysis calculators (subject PT-BC-TC-DN).
+I18n.add({
+  "Phân tích BCTC": "Financial statements",
+  "Tính ngược doanh thu từ hệ số thanh toán": "Working back sales from liquidity ratios",
+  "Lưu chuyển tiền HĐKD — gián tiếp": "Operating cash flow — indirect method",
+  "Phương pháp thay thế liên hoàn": "Chain substitution method",
+  "Phân tích Báo Cáo Tài Chính Doanh Nghiệp": "Corporate financial statement analysis",
+  "{f}: nhập 1 số hoặc 2 số (đầu kỳ, cuối kỳ).": "{f}: enter 1 number or 2 numbers (opening, closing).",
+  "Hệ số thanh toán nhanh phải từ 0 và nhỏ hơn hệ số hiện hành.": "The quick ratio must be at least 0 and below the current ratio.",
+  "Tiền & đầu tư ngắn hạn cộng HTK vượt tài sản ngắn hạn ⇒ phải thu âm, kiểm tra lại số liệu.": "Cash & short-term investments plus inventory exceed current assets ⇒ negative receivables; check the data.",
+  "HTK": "Inventory",
+  "VCSH": "Equity",
+  "DT": "Sales",
+  "LNTT": "EBT",
+  "Không xác định (EPS ≤ 0)": "Undefined (EPS ≤ 0)",
+  "{x} tìm được vượt 100% ⇒ số liệu không nhất quán.": "Solved {x} exceeds 100% ⇒ inconsistent data.",
+  "Tính ngược từ hệ số thanh toán: nợ ngắn hạn, HTK, doanh thu, kỳ thu tiền": "Working back from liquidity ratios: current liabilities, inventory, sales, collection period",
+  "Hệ số thanh toán nhanh": "Quick ratio",
+  "Hệ số thanh toán hiện hành": "Current ratio",
+  "Vòng quay HTK (doanh thu thuần / HTK)": "Inventory turnover (net sales / inventory)",
+  "Tài sản ngắn hạn": "Current assets",
+  "Tiền, tương đương tiền & đầu tư tài chính ngắn hạn": "Cash, cash equivalents & short-term investments",
+  "Số ngày trong năm": "Days per year",
+  "Hệ số hiện hành, vòng quay HTK phải lớn hơn 0 và tổng tài sản lớn hơn tài sản ngắn hạn.": "Current ratio and inventory turnover must be greater than 0, and total assets greater than current assets.",
+  "Doanh thu thuần": "Net sales",
+  "Phải thu": "Receivables",
+  "Kỳ thu tiền": "Collection period",
+  "Số ngày tồn kho": "Days in inventory",
+  "Hiệu suất TSNH": "Current-asset turnover",
+  "Hiệu suất TSDH": "Non-current-asset turnover",
+  "Kỳ thu tiền bình quân (ngày)": "Average collection period (days)",
+  "Số ngày tồn kho bình quân": "Average days in inventory",
+  "Hiệu suất sử dụng tài sản ngắn hạn": "Current-asset turnover",
+  "Hiệu suất sử dụng tài sản dài hạn": "Non-current-asset turnover",
+  "Đòn bẩy: Nợ/TS ↔ Nợ/VCSH ↔ TS/VCSH và ROA → ROE, ROS": "Leverage: debt/assets ↔ debt/equity ↔ assets/equity and ROA → ROE, ROS",
+  "Tỷ số đã biết": "Known ratio",
+  "Nợ phải trả / Tổng tài sản": "Liabilities / total assets",
+  "Nợ phải trả / VCSH": "Liabilities / equity",
+  "Tổng tài sản / VCSH": "Total assets / equity",
+  "Giá trị tỷ số đã biết (lần, vd Nợ/TS 50% nhập 0,5)": "Known ratio value (times, e.g. debt/assets 50% ⇒ enter 0.5)",
+  "Hiệu suất sử dụng tổng tài sản (vòng)": "Total-asset turnover (times)",
+  "Tỷ số không hợp lệ: Nợ/TS phải trong (0; 1), TS/VCSH phải lớn hơn 1.": "Invalid ratio: debt/assets must be in (0; 1), assets/equity must exceed 1.",
+  "Hiệu suất sử dụng tổng tài sản phải lớn hơn 0.": "Total-asset turnover must be greater than 0.",
+  "Nợ/TS": "Debt/assets",
+  "Nợ/VCSH": "Debt/equity",
+  "TS/VCSH": "Assets/equity",
+  "vòng quay TS": "asset turnover",
+  "Hiệu suất sử dụng VCSH = vòng quay TS × TS/VCSH = {x} vòng.": "Equity turnover = asset turnover × assets/equity = {x} times.",
+  "Hiệu suất sử dụng VCSH": "Equity turnover",
+  "EPS theo số cổ phiếu lưu hành bình quân & P/E": "EPS on weighted-average shares & P/E",
+  "Số cổ phiếu đầu năm (triệu cp)": "Shares at start of year (million)",
+  "Cổ phiếu thưởng / trả cổ tức bằng cổ phiếu (triệu cp, tính từ đầu năm)": "Bonus / stock-dividend shares (million, counted from start of year)",
+  "Số cổ phiếu phát hành thêm có thu tiền (triệu cp, âm nếu mua cổ phiếu quỹ)": "Shares issued for cash (million, negative for buybacks)",
+  "Số tháng cổ phiếu mới lưu hành trong năm": "Months the new shares were outstanding",
+  "Lợi nhuận sau thuế (tỷ đồng)": "Net profit (VND bn)",
+  "Cổ tức ưu đãi (tỷ đồng)": "Preferred dividends (VND bn)",
+  "Giá cổ phiếu hiện tại (đồng)": "Current share price (VND)",
+  "Số tháng lưu hành phải từ 0 đến 12.": "Months outstanding must be between 0 and 12.",
+  "Số cổ phiếu lưu hành bình quân phải lớn hơn 0.": "Weighted-average shares must be greater than 0.",
+  "Cổ phiếu thưởng / cổ tức bằng cổ phiếu không thu tiền ⇒ tính như lưu hành từ đầu năm (VAS 30).": "Bonus / stock-dividend shares bring in no cash ⇒ treated as outstanding from the start of the year (VAS 30).",
+  "CP bình quân": "Weighted shares",
+  "Số cổ phiếu lưu hành bình quân (triệu)": "Weighted-average shares (million)",
+  "ROS, ROA, ROE, ROI (EBIT) & khả năng thanh toán lãi vay": "ROS, ROA, ROE, ROI (EBIT) & interest coverage",
+  "Chi phí lãi vay": "Interest expense",
+  "Tổng tài sản (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)": "Total assets (1 number, or opening + closing ⇒ average)",
+  "Vốn chủ sở hữu (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)": "Equity (1 number, or opening + closing ⇒ average)",
+  "Thuế suất phải nhỏ hơn 100%, lãi vay không âm và doanh thu phải lớn hơn 0.": "Tax rate must be below 100%, interest must not be negative and sales must be greater than 0.",
+  "lãi vay": "interest",
+  "tổng vốn": "total capital",
+  "ROA điều chỉnh": "Adjusted ROA",
+  "Khả năng thanh toán lãi vay (lần)": "Interest coverage (times)",
+  "ROI = EBIT / tổng vốn": "ROI = EBIT / total capital",
+  "ROA điều chỉnh (cộng lãi vay sau thuế)": "Adjusted ROA (adds after-tax interest)",
+  "Vòng quay tài sản, VCSH, hàng tồn kho, phải thu & số ngày": "Asset, equity, inventory & receivable turnover and days",
+  "Giá vốn hàng bán": "Cost of goods sold",
+  "Vốn chủ sở hữu": "Equity",
+  "Hàng tồn kho": "Inventory",
+  "Các khoản phải thu (tuỳ chọn)": "Receivables (optional)",
+  "Tổng tài sản phải lớn hơn tài sản ngắn hạn và vốn chủ sở hữu; hàng tồn kho phải lớn hơn 0.": "Total assets must exceed current assets and equity; inventory must be greater than 0.",
+  "Vòng quay TS": "Asset turnover",
+  "TSDH": "Non-current assets",
+  "NPT": "Liabilities",
+  "Vòng quay HTK": "Inventory turnover",
+  "Hiệu suất sử dụng tổng tài sản": "Total-asset turnover",
+  "Hiệu suất sử dụng nợ phải trả": "Liability turnover",
+  "Vòng quay hàng tồn kho (giá vốn)": "Inventory turnover (COGS)",
+  "Vòng quay phải thu": "Receivable turnover",
+  "Chu kỳ kinh doanh": "Operating cycle",
+  "Vòng quay khoản phải thu": "Receivable turnover",
+  "Chu kỳ kinh doanh (ngày tồn kho + kỳ thu tiền)": "Operating cycle (inventory days + collection period)",
+  "Dupont 5 nhân tố: gánh nặng thuế × gánh nặng lãi vay × biên EBIT × vòng quay × đòn bẩy": "5-factor DuPont: tax burden × interest burden × EBIT margin × turnover × leverage",
+  "LNST / LNTT (gánh nặng thuế)": "Net profit / EBT (tax burden)",
+  "LNTT / EBIT (gánh nặng lãi vay)": "EBT / EBIT (interest burden)",
+  "EBIT / Doanh thu": "EBIT / sales",
+  "Doanh thu / Tổng tài sản": "Sales / total assets",
+  "Đòn bẩy kép = gánh nặng lãi vay × đòn bẩy tài chính = {x}.": "Compound leverage = interest burden × financial leverage = {x}.",
+  "Đòn bẩy kép": "Compound leverage",
+  "Hệ số lãi ròng P": "Net margin P",
+  "Tỷ lệ lợi nhuận giữ lại R": "Retention ratio R",
+  "Vòng quay tổng tài sản A": "Asset turnover A",
+  "Đòn bẩy tài chính T": "Financial leverage T",
+  "Tăng trưởng bền vững g": "Sustainable growth g",
+  "Ảnh hưởng nhân tố 1": "Effect of factor 1",
+  "Ảnh hưởng nhân tố 2": "Effect of factor 2",
+  "Ảnh hưởng nhân tố 3": "Effect of factor 3",
+  "Ảnh hưởng nhân tố 4": "Effect of factor 4",
+  "Ảnh hưởng nhân tố 5": "Effect of factor 5",
+  "Lưu chuyển tiền từ HĐKD — phương pháp gián tiếp (TT200)": "Operating cash flow — indirect method (Circular 200)",
+  "Lợi nhuận trước thuế": "Profit before tax",
+  "Khấu hao TSCĐ": "Depreciation",
+  "Trích lập dự phòng (hoàn nhập ghi âm)": "Provisions charged (reversals negative)",
+  "Lãi từ hoạt động đầu tư (cổ tức, lãi cho vay, lãi thanh lý)": "Investing income (dividends, interest received, disposal gains)",
+  "Tăng khoản phải thu (giảm ghi âm)": "Increase in receivables (decrease negative)",
+  "Tăng hàng tồn kho (giảm ghi âm)": "Increase in inventory (decrease negative)",
+  "Tăng khoản phải trả (giảm ghi âm)": "Increase in payables (decrease negative)",
+  "Tăng chi phí trả trước (giảm ghi âm)": "Increase in prepaid expenses (decrease negative)",
+  "Tiền lãi vay đã trả": "Interest paid",
+  "Thuế TNDN đã nộp": "Corporate income tax paid",
+  "Mã 08": "Code 08",
+  "Mã 20": "Code 20",
+  "Tài sản lưu động tăng ⇒ trừ, nợ phải trả tăng ⇒ cộng; cổ tức, lãi được nhận thuộc hoạt động đầu tư nên loại khỏi HĐKD.": "An increase in working-capital assets is subtracted, an increase in payables is added; dividends and interest received belong to investing activities, so they are removed from operations.",
+  "Lợi nhuận từ HĐKD trước thay đổi vốn lưu động (mã 08)": "Operating profit before working-capital changes (code 08)",
+  "Lưu chuyển tiền thuần từ HĐKD (mã 20)": "Net cash from operating activities (code 20)",
+  "Lợi thế thương mại khi hợp nhất & phân bổ": "Goodwill on consolidation & amortisation",
+  "Giá phí hợp nhất / khoản đầu tư": "Cost of the combination / investment",
+  "Tỷ lệ sở hữu": "Ownership",
+  "Tài sản thuần theo giá trị hợp lý (TS − nợ phải trả)": "Net assets at fair value (assets − liabilities)",
+  "Thời gian phân bổ (năm, tối đa 10)": "Amortisation period (years, max 10)",
+  "Số năm đã phân bổ": "Years already amortised",
+  "Thời gian phân bổ phải từ trên 0 đến 10 năm và số năm đã phân bổ không vượt quá thời gian phân bổ.": "The amortisation period must be above 0 and at most 10 years, and years amortised must not exceed it.",
+  "LTTM": "Goodwill",
+  "LTTM âm (giá phí thấp hơn phần sở hữu trong tài sản thuần) ⇒ ghi nhận ngay vào thu nhập khác trong kỳ.": "Negative goodwill (cost below the share of net assets) ⇒ recognised immediately in other income.",
+  "Lợi thế thương mại": "Goodwill",
+  "Phân bổ mỗi năm": "Amortisation per year",
+  "Giá trị còn lại": "Carrying amount",
+  "Phương pháp thay thế liên hoàn (chỉ tiêu = tích các nhân tố)": "Chain substitution (indicator = product of factors)",
+  "Các nhân tố kỳ gốc (theo thứ tự thay thế)": "Base-period factors (in substitution order)",
+  "Các nhân tố kỳ phân tích (cùng thứ tự)": "Current-period factors (same order)",
+  "Cần 2–5 nhân tố, kỳ gốc và kỳ phân tích có cùng số nhân tố.": "Need 2–5 factors, with the same count for both periods.",
+  "Thay nhân tố {i}": "Substitute factor {i}",
+  "Tổng biến động": "Total change",
+  "Tăng trưởng bền vững g = P × R × A × T — tìm nhân tố còn thiếu": "Sustainable growth g = P × R × A × T — solve for the missing factor",
+  "Cần tìm": "Solve for",
+  "g — tăng trưởng bền vững": "g — sustainable growth",
+  "P — LNST / doanh thu": "P — net profit / sales",
+  "R — tỷ lệ lợi nhuận giữ lại": "R — retention ratio",
+  "A — vòng quay tổng tài sản": "A — total-asset turnover",
+  "T — Tổng tài sản / VCSH": "T — total assets / equity",
+  "R — tỷ lệ lợi nhuận giữ lại (1 − tỷ lệ cổ tức)": "R — retention ratio (1 − payout)",
+  "Các nhân tố đã biết phải lớn hơn 0.": "Known factors must be greater than 0.",
+  "Nhu cầu vốn bổ sung từ bên ngoài (AFN) theo % doanh thu": "Additional funds needed (AFN), percent-of-sales method",
+  "Doanh thu năm gốc": "Base-year sales",
+  "Tốc độ tăng doanh thu": "Sales growth",
+  "Tài sản lưu động năm gốc": "Base-year current assets",
+  "Tài sản cố định năm gốc": "Base-year fixed assets",
+  "Công suất TSCĐ": "Fixed-asset capacity",
+  "Còn công suất — TSCĐ không tăng": "Spare capacity — fixed assets unchanged",
+  "Hết công suất — TSCĐ tăng theo doanh thu": "Full capacity — fixed assets grow with sales",
+  "Nợ phải trả có tính chu kỳ (phải trả người bán, phải trả khác…)": "Spontaneous liabilities (trade and other payables…)",
+  "Biên LNST / doanh thu": "Net margin",
+  "Doanh thu năm gốc phải lớn hơn 0.": "Base-year sales must be greater than 0.",
+  "TS tăng": "Asset increase",
+  "Nợ chu kỳ tăng": "Spontaneous liability increase",
+  "LN giữ lại": "Retained earnings",
+  "AFN > 0 ⇒ cần huy động thêm vốn bên ngoài.": "AFN > 0 ⇒ external financing is needed.",
+  "AFN ≤ 0 ⇒ thừa vốn, không cần huy động bên ngoài.": "AFN ≤ 0 ⇒ surplus funds, no external financing needed.",
+  "Nhu cầu vốn bên ngoài (AFN)": "Additional funds needed (AFN)",
+  "Doanh thu tăng thêm": "Sales increase",
+  "Tài sản cần tăng": "Required asset increase",
+  "Lợi nhuận giữ lại": "Retained earnings",
+  "Tác động của vay bổ sung: lãi vay, thuế TNDN, LNST, lợi nhuận giữ lại": "Effect of extra borrowing: interest, income tax, net profit, retained earnings",
+  "Số vốn còn thiếu": "Funding gap",
+  "Tỷ lệ tài trợ bằng vay": "Share financed by debt",
+  "Lãi suất vay / năm": "Interest rate per year",
+  "Vay": "Loan",
+  "Lãi vay tăng": "Interest increase",
+  "Thuế giảm": "Tax saving",
+  "LNST giảm": "Net profit decrease",
+  "LN giữ lại giảm": "Retained earnings decrease",
+  "Lãi vay tăng thêm": "Additional interest",
+  "Thuế TNDN giảm": "Income tax saving",
+  "Lợi nhuận giữ lại giảm": "Retained earnings decrease",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -1793,13 +1976,14 @@ const Num = (() => {
 const Calc = (() => {
   const TABS = [
     ["match", "Khớp lệnh"], ["price", "Giá & quyền"], ["margin", "Ký quỹ & phái sinh"], ["bond", "Trái phiếu"],
-    ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"],
+    ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"], ["fsa", "Phân tích BCTC"],
   ];
   // Subject filter: code = study/<code>.html; spec.src is one code or an array of codes.
   const SUBJECTS = [
     ["CBTTCK", "Cơ bản về chứng khoán và TTCK"], ["PL-CK-TTCK", "Pháp luật về chứng khoán và TTCK"],
     ["MG-DT-CK", "Môi giới và Tư vấn đầu tư CK"], ["PT-DT-CK", "Phân tích và đầu tư chứng khoán"],
     ["QLQ", "Quản lý quỹ và tài sản"], ["PS", "Chứng khoán phái sinh và thị trường chứng khoán phái sinh"],
+    ["PT-BC-TC-DN", "Phân tích Báo Cáo Tài Chính Doanh Nghiệp"],
   ];
   // Tab without specs (order-book editor) declares its subjects here.
   const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK"] };
@@ -2512,7 +2696,7 @@ Calc.add({
   id: "eq-two-stage", tab: "equity", title: "Cổ tức tăng trưởng 2 giai đoạn", kw: "hai giai doan tang truong nong two stage ddm",
   fields: [FP.num("d0", "Cổ tức vừa trả D0", 4000), FP.rate("g1", "Tăng trưởng giai đoạn đầu g1", 15), FP.num("n", "Số năm giai đoạn đầu", 2),
     FP.rate("g2", "Tăng trưởng ổn định g2", 6), FP.rate("r", "Mức sinh lời yêu cầu r", 14)],
-  expect: [[0, 62039, 1]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 62039, 1]], src: ["PT-DT-CK", "QLQ", "PT-BC-TC-DN"],
   solve(v, S) {
     gordonGuard(v.r, v.g2, S);
     if (!(Number.isInteger(v.n) && v.n >= 1)) S.fail("Số năm giai đoạn đầu phải là số nguyên ≥ 1.");
@@ -2577,7 +2761,7 @@ function verdict(mp, value, S, out) {
 Calc.add({
   id: "eq-sustainable-growth", tab: "equity", title: "g = ROE × b và giá cổ phiếu", kw: "tang truong ben vung roe ty le giu lai payout",
   fields: [FP.num("eps1", "EPS năm tới", 5000), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 60), FP.rate("roe", "ROE", 15), FP.rate("r", "Mức sinh lời yêu cầu r", 12)],
-  expect: [[0, 50000, 0.01], [1, 0.06, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 50000, 0.01], [1, 0.06, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
   solve(v, S) {
     const b = 1 - v.pay, g = v.roe * b, d1 = v.eps1 * v.pay;
     S.raw(`b = 1 − ${S.p(v.pay)} = ${S.p(b)};  g = ROE × b = ${S.p(v.roe)} × ${S.p(b)} = ${S.p(g)}`);
@@ -2589,7 +2773,7 @@ Calc.add({
 }, {
   id: "eq-justified-pe", tab: "equity", title: "P/E hợp lý (từ Gordon)", kw: "pe hop ly justified p/e",
   fields: [FP.rate("pay", "Tỷ lệ chi trả cổ tức", 35), FP.rate("g", "Tăng trưởng g", 8), FP.rate("r", "Mức sinh lời yêu cầu r", 13)],
-  expect: [[0, 7, 1e-9], [1, 7.56, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 7, 1e-9], [1, 7.56, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
   solve(v, S) {
     if (!(v.r > v.g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.r), g: S.p(v.g) });
     const pe1 = v.pay / (v.r - v.g);
@@ -2675,7 +2859,7 @@ Calc.add({
 Calc.add({
   id: "eq-book-value", tab: "equity", title: "Giá trị sổ sách mỗi cổ phiếu (BV)", kw: "bv book value gia tri so sach",
   fields: [FP.num("ta", "Tổng tài sản", 500), FP.num("std", "Nợ ngắn hạn", 100), FP.num("ltd", "Nợ dài hạn", 150), FP.num("pref", "Giá trị cổ phần ưu đãi", 50), FP.num("sh", "Số CP phổ thông lưu hành", 20, { hint: "cùng thang đơn vị: tỷ đồng / triệu cp ⇒ × 1.000 ra đồng" }), FP.num("scale", "Hệ số đổi đơn vị (tỷ/triệu = 1000)", 1000)],
-  expect: [[0, 10000, 1e-9]], src: "CBTTCK",
+  expect: [[0, 10000, 1e-9]], src: ["CBTTCK", "PT-BC-TC-DN"],
   solve(v, S) {
     const bv = (v.ta - v.std - v.ltd - v.pref) / v.sh * v.scale;
     S.raw(`BV = (${S.f(v.ta)} − ${S.f(v.std)} − ${S.f(v.ltd)} − ${S.f(v.pref)}) / ${S.f(v.sh)} × ${S.f(v.scale)} = ${S.f(bv, 2)}`);
@@ -2685,7 +2869,7 @@ Calc.add({
   id: "eq-eps-dps", tab: "equity", title: "Cổ phiếu lưu hành, EPS, cổ tức/cp", kw: "co phieu quy luu hanh eps co tuc moi co phan",
   fields: [FP.num("issued", "Số CP đã phát hành", 600000), FP.num("treasury", "Cổ phiếu quỹ", 40000), FP.num("ni", "Lợi nhuận ròng (đồng)", 800e6),
     FP.num("prefd", "Cổ tức ưu đãi (đồng)", 0), FP.num("div", "Tổng cổ tức chi trả (đồng)", 560e6)],
-  expect: [[0, 1000, 1e-9], [1, 560000, 0]], src: "CBTTCK",
+  expect: [[0, 1000, 1e-9], [1, 560000, 0]], src: ["CBTTCK", "PT-BC-TC-DN"],
   solve(v, S) {
     const out = v.issued - v.treasury, eps = (v.ni - v.prefd) / out, dps = v.div / out;
     S.step("CP lưu hành = đã phát hành − cổ phiếu quỹ = {a} − {b} = {o} (cổ phiếu quỹ không nhận cổ tức)", { a: S.f(v.issued), b: S.f(v.treasury), o: S.f(out) });
@@ -2707,7 +2891,7 @@ Calc.add({
   id: "eq-liquidity", tab: "equity", title: "Tỷ số thanh toán", kw: "thanh toan hien hanh nhanh tien mat current quick cash ratio",
   fields: [FP.num("cash", "Tiền", 80), FP.num("sec", "Chứng khoán ngắn hạn", 40), FP.num("ar", "Các khoản phải thu", 150), FP.num("inv", "Hàng tồn kho", 230),
     FP.num("ca", "Tổng tài sản ngắn hạn", 500), FP.num("cl", "Nợ ngắn hạn", 250)],
-  expect: [[0, 1.08, 1e-9], [1, 2, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 1.08, 1e-9], [1, 2, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
   solve(v, S) {
     const q = (v.cash + v.sec + v.ar) / v.cl;
     S.raw(`${T("Thanh toán nhanh")} = (${S.f(v.cash)} + ${S.f(v.sec)} + ${S.f(v.ar)}) / ${S.f(v.cl)} = ${S.f(q, 4)}`);
@@ -2717,7 +2901,7 @@ Calc.add({
 }, {
   id: "eq-dupont", tab: "equity", title: "DuPont: ROE = biên LN × vòng quay × đòn bẩy", kw: "dupont roe roa bien loi nhuan vong quay don bay",
   fields: [FP.rate("npm", "Biên lợi nhuận ròng", 8), FP.num("tat", "Vòng quay tổng tài sản", 1.5), FP.num("lev", "Đòn bẩy (Tổng TS / VCSH)", 2)],
-  expect: [[0, 0.24, 1e-9], [1, 0.12, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 0.24, 1e-9], [1, 0.12, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
   solve(v, S) {
     const roa = v.npm * v.tat;
     S.raw(`ROA = ${S.p(v.npm)} × ${S.f(v.tat)} = ${S.p(roa)};  ROE = ROA × ${S.f(v.lev)} = ${S.p(roa * v.lev)}`);
@@ -3514,7 +3698,7 @@ Calc.add({
 }, {
   id: "mac-break-even", tab: "tech", title: "Hoà vốn & biến động EBIT", kw: "hoa von dinh phi bien phi ebit don bay hoat dong dol",
   fields: [FP.num("p", "Giá bán / sản phẩm", 2.5), FP.num("vc", "Biến phí / sản phẩm", 1.5), FP.num("f", "Tổng định phí", 12000), FP.num("q1", "Sản lượng ban đầu", 18000), FP.num("q2", "Sản lượng mới", 21000)],
-  expect: [[0, 12000, 1e-9], [1, 0.5, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 12000, 1e-9], [1, 0.5, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
   solve(v, S) {
     if (!(v.p > v.vc)) S.fail("Giá bán phải lớn hơn biến phí.");
     const qbe = v.f / (v.p - v.vc), e1 = v.q1 * (v.p - v.vc) - v.f, e2 = v.q2 * (v.p - v.vc) - v.f;
@@ -3601,6 +3785,205 @@ Calc.add({
     return [R("Chứng khoán ròng (+ nhận / − giao)", q, 0), R("Tiền ròng (+ trả / − nhận)", m, 2)];
   },
 });
+// Financial-statement ratios (PT-BC-TC-DN): reverse liquidity, leverage identities, weighted EPS, profitability & coverage, turnover, 5-factor Dupont.
+// fsaAvg: one value as is, or [opening, closing] ⇒ average (textbook ratios use averages).
+const fsaAvg = (xs, S, f) => xs.length === 1 ? xs[0] : xs.length === 2 ? (xs[0] + xs[1]) / 2 : S.fail("{f}: nhập 1 số hoặc 2 số (đầu kỳ, cuối kỳ).", { f: T(f) });
+Calc.add({
+  id: "fsa-reverse-liquidity", tab: "fsa", title: "Tính ngược từ hệ số thanh toán: nợ ngắn hạn, HTK, doanh thu, kỳ thu tiền", kw: "thanh toan nhanh hien hanh vong quay hang ton kho ky thu tien binh quan hieu suat su dung tai san ngan han dai han tinh nguoc",
+  fields: [FP.num("quick", "Hệ số thanh toán nhanh", 1.4), FP.num("cur", "Hệ số thanh toán hiện hành", 3), FP.num("it", "Vòng quay HTK (doanh thu thuần / HTK)", 6),
+    FP.num("ca", "Tài sản ngắn hạn", 810), FP.num("cash", "Tiền, tương đương tiền & đầu tư tài chính ngắn hạn", 200), FP.num("ta", "Tổng tài sản", 3000), FP.num("days", "Số ngày trong năm", 360)],
+  expect: [[0, 270, 1e-9], [1, 432, 1e-9], [2, 2592, 1e-9], [3, 178, 1e-9], [4, 24.72222, 0.00001], [5, 60, 1e-9], [7, 1.18356, 0.00001]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    if (!(v.cur > 0 && v.it > 0 && v.ta > v.ca)) S.fail("Hệ số hiện hành, vòng quay HTK phải lớn hơn 0 và tổng tài sản lớn hơn tài sản ngắn hạn.");
+    if (!(v.quick >= 0 && v.quick < v.cur)) S.fail("Hệ số thanh toán nhanh phải từ 0 và nhỏ hơn hệ số hiện hành.");
+    const cl = v.ca / v.cur, inv = v.ca - v.quick * cl, sales = v.it * inv, ar = v.ca - v.cash - inv, fa = v.ta - v.ca;
+    if (ar < 0) S.fail("Tiền & đầu tư ngắn hạn cộng HTK vượt tài sản ngắn hạn ⇒ phải thu âm, kiểm tra lại số liệu.");
+    S.raw(`${T("Nợ ngắn hạn")} = ${S.f(v.ca)} / ${S.f(v.cur)} = ${S.f(cl)}`);
+    S.raw(`${T("HTK")} = ${S.f(v.ca)} − ${S.f(v.quick)} × ${S.f(cl)} = ${S.f(inv)}`);
+    S.raw(`${T("Doanh thu thuần")} = ${S.f(v.it)} × ${S.f(inv)} = ${S.f(sales)}`);
+    S.raw(`${T("Phải thu")} = ${S.f(v.ca)} − ${S.f(v.cash)} − ${S.f(inv)} = ${S.f(ar)};  ${T("Kỳ thu tiền")} = ${S.f(v.days)} × ${S.f(ar)} / ${S.f(sales)} = ${S.f(v.days * ar / sales)}`);
+    S.raw(`${T("Số ngày tồn kho")} = ${S.f(v.days)} / ${S.f(v.it)} = ${S.f(v.days / v.it)};  ${T("Hiệu suất TSNH")} = ${S.f(sales)} / ${S.f(v.ca)} = ${S.f(sales / v.ca)};  ${T("Hiệu suất TSDH")} = ${S.f(sales)} / ${S.f(fa)} = ${S.f(sales / fa)}`);
+    return [R("Nợ ngắn hạn", cl, 2), R("Hàng tồn kho", inv, 2), R("Doanh thu thuần", sales, 2), R("Các khoản phải thu", ar, 2),
+      R("Kỳ thu tiền bình quân (ngày)", v.days * ar / sales, 2), R("Số ngày tồn kho bình quân", v.days / v.it, 2),
+      R("Hiệu suất sử dụng tài sản ngắn hạn", sales / v.ca, 4), R("Hiệu suất sử dụng tài sản dài hạn", sales / fa, 4)];
+  },
+}, {
+  id: "fsa-leverage-identity", tab: "fsa", title: "Đòn bẩy: Nợ/TS ↔ Nợ/VCSH ↔ TS/VCSH và ROA → ROE, ROS", kw: "ty so no tren tong tai san von chu so huu don bay tai chinh roe roa ros hieu suat su dung tong tai san",
+  fields: [FP.sel("basis", "Tỷ số đã biết", "da", [["da", "Nợ phải trả / Tổng tài sản"], ["de", "Nợ phải trả / VCSH"], ["em", "Tổng tài sản / VCSH"]]),
+    FP.num("x", "Giá trị tỷ số đã biết (lần, vd Nợ/TS 50% nhập 0,5)", 0.5), FP.rate("roa", "ROA", 15), FP.num("tat", "Hiệu suất sử dụng tổng tài sản (vòng)", 2)],
+  expect: [[0, 1, 1e-12], [1, 0.5, 1e-12], [2, 2, 1e-12], [3, 0.3, 1e-12], [4, 0.075, 1e-12]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    if (!(v.x > 0) || (v.basis === "da" && v.x >= 1) || (v.basis === "em" && v.x <= 1)) S.fail("Tỷ số không hợp lệ: Nợ/TS phải trong (0; 1), TS/VCSH phải lớn hơn 1.");
+    if (!(v.tat > 0)) S.fail("Hiệu suất sử dụng tổng tài sản phải lớn hơn 0.");
+    const da = v.basis === "da" ? v.x : v.basis === "de" ? v.x / (1 + v.x) : 1 - 1 / v.x;
+    const de = da / (1 - da), em = 1 / (1 - da), roe = v.roa * em;
+    S.raw(`${T("Nợ/TS")} = ${S.f(da)};  ${T("Nợ/VCSH")} = ${T("Nợ/TS")} / (1 − ${T("Nợ/TS")}) = ${S.f(de)};  ${T("TS/VCSH")} = 1 / (1 − ${T("Nợ/TS")}) = ${S.f(em)}`);
+    S.raw(`ROE = ROA × ${T("TS/VCSH")} = ${S.p(v.roa)} × ${S.f(em)} = ${S.p(roe)};  ROS = ROA / ${T("vòng quay TS")} = ${S.p(v.roa)} / ${S.f(v.tat)} = ${S.p(v.roa / v.tat)}`);
+    S.step("Hiệu suất sử dụng VCSH = vòng quay TS × TS/VCSH = {x} vòng.", { x: S.f(v.tat * em) });
+    return [R("Nợ phải trả / VCSH", de, 4), R("Nợ phải trả / Tổng tài sản", da, 4), R("Tổng tài sản / VCSH", em, 4), RP("ROE", roe), RP("ROS", v.roa / v.tat), R("Hiệu suất sử dụng VCSH", v.tat * em, 4)];
+  },
+}, {
+  id: "fsa-weighted-eps-pe", tab: "fsa", title: "EPS theo số cổ phiếu lưu hành bình quân & P/E", kw: "eps so co phieu luu hanh binh quan gia quyen phat hanh them tang von p/e",
+  fields: [FP.num("sh0", "Số cổ phiếu đầu năm (triệu cp)", 100), FP.num("bonus", "Cổ phiếu thưởng / trả cổ tức bằng cổ phiếu (triệu cp, tính từ đầu năm)", 0), FP.num("add", "Số cổ phiếu phát hành thêm có thu tiền (triệu cp, âm nếu mua cổ phiếu quỹ)", 100),
+    FP.num("months", "Số tháng cổ phiếu mới lưu hành trong năm", 9), FP.num("ni", "Lợi nhuận sau thuế (tỷ đồng)", 160), FP.num("prefd", "Cổ tức ưu đãi (tỷ đồng)", 0), FP.num("p", "Giá cổ phiếu hiện tại (đồng)", 25000)],
+  expect: [[0, 175, 1e-9], [1, 914.2857, 0.0001], [2, 27.34375, 1e-6]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    if (!(v.months >= 0 && v.months <= 12)) S.fail("Số tháng lưu hành phải từ 0 đến 12.");
+    const w = v.sh0 + v.bonus + v.add * v.months / 12;
+    if (!(w > 0)) S.fail("Số cổ phiếu lưu hành bình quân phải lớn hơn 0.");
+    const eps = (v.ni - v.prefd) * 1e9 / (w * 1e6);
+    S.step("Cổ phiếu thưởng / cổ tức bằng cổ phiếu không thu tiền ⇒ tính như lưu hành từ đầu năm (VAS 30).");
+    S.raw(`${T("CP bình quân")} = ${S.f(v.sh0)} + ${S.f(v.bonus)} + ${S.f(v.add)} × ${S.f(v.months)}/12 = ${S.f(w)} ${T("triệu")}`);
+    S.raw(`EPS = (${S.f(v.ni)} − ${S.f(v.prefd)}) ${T("tỷ")} / ${S.f(w)} ${T("triệu")} = ${S.f(eps, 2)}`);
+    if (eps > 0) S.raw(`P/E = ${S.f(v.p)} / ${S.f(eps, 2)} = ${S.f(v.p / eps)}`);
+    return [R("Số cổ phiếu lưu hành bình quân (triệu)", w, 4), R("EPS", eps, 2, "đ"), eps > 0 ? R("P/E", v.p / eps, 4) : RT("P/E", T("Không xác định (EPS ≤ 0)"))];
+  },
+}, {
+  id: "fsa-profitability-coverage", tab: "fsa", title: "ROS, ROA, ROE, ROI (EBIT) & khả năng thanh toán lãi vay", kw: "roa roe ros roi bep ebit kha nang thanh toan lai vay loi nhuan truoc thue binh quan",
+  fields: [FP.num("ni", "Lợi nhuận sau thuế", 320), FP.rate("t", "Thuế suất TNDN", 20), FP.num("int", "Chi phí lãi vay", 80), FP.num("s", "Doanh thu thuần", 2000),
+    FP.list("ta", "Tổng tài sản (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [2400]), FP.list("eq", "Vốn chủ sở hữu (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [1600])],
+  expect: [[0, 480, 1e-9], [1, 6, 1e-9], [2, 0.16, 1e-12], [3, 0.133333, 1e-6], [4, 0.2, 1e-12], [5, 0.2, 1e-12], [6, 0.16, 1e-12]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    if (!(v.t < 1 && v.int >= 0 && v.s > 0)) S.fail("Thuế suất phải nhỏ hơn 100%, lãi vay không âm và doanh thu phải lớn hơn 0.");
+    const ta = fsaAvg(v.ta, S, "Tổng tài sản"), eq = fsaAvg(v.eq, S, "Vốn chủ sở hữu"), ebt = v.ni / (1 - v.t), ebit = ebt + v.int;
+    S.raw(`${T("LNTT")} = ${S.f(v.ni)} / (1 − ${S.p(v.t)}) = ${S.f(ebt)};  EBIT = ${S.f(ebt)} + ${S.f(v.int)} = ${S.f(ebit)}` + (v.int > 0 ? `;  EBIT / ${T("lãi vay")} = ${S.f(ebit / v.int)}` : ""));
+    S.raw(`ROS = ${S.f(v.ni)} / ${S.f(v.s)} = ${S.p(v.ni / v.s)};  ROA = ${S.f(v.ni)} / ${S.f(ta)} = ${S.p(v.ni / ta)};  ROE = ${S.f(v.ni)} / ${S.f(eq)} = ${S.p(v.ni / eq)}`);
+    S.raw(`ROI = EBIT / ${T("tổng vốn")} = ${S.f(ebit)} / ${S.f(ta)} = ${S.p(ebit / ta)};  ${T("ROA điều chỉnh")} = (${S.f(v.ni)} + ${S.f(v.int)} × (1 − ${S.p(v.t)})) / ${S.f(ta)} = ${S.p((v.ni + v.int * (1 - v.t)) / ta)}`);
+    return [R("EBIT", ebit, 2), ...(v.int > 0 ? [R("Khả năng thanh toán lãi vay (lần)", ebit / v.int, 4)] : []), RP("ROS", v.ni / v.s), RP("ROA", v.ni / ta), RP("ROE", v.ni / eq),
+      RP("ROI = EBIT / tổng vốn", ebit / ta), RP("ROA điều chỉnh (cộng lãi vay sau thuế)", (v.ni + v.int * (1 - v.t)) / ta)];
+  },
+}, {
+  id: "fsa-activity-turnover", tab: "fsa", title: "Vòng quay tài sản, VCSH, hàng tồn kho, phải thu & số ngày", kw: "hieu suat su dung tong tai san vong quay hang ton kho so ngay ton kho ky thu tien binh quan phai thu chu ky kinh doanh",
+  fields: [FP.num("s", "Doanh thu thuần", 2000), FP.num("cogs", "Giá vốn hàng bán", 1500), FP.list("ta", "Tổng tài sản (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [1600]),
+    FP.list("ca", "Tài sản ngắn hạn", [600]), FP.list("eq", "Vốn chủ sở hữu", [800]), FP.list("inv", "Hàng tồn kho", [100]),
+    { ...FP.list("ar", "Các khoản phải thu (tuỳ chọn)", ""), opt: true }, FP.num("days", "Số ngày trong năm", 360)],
+  expect: [[0, 1.25, 1e-12], [1, 2, 1e-12], [2, 2.5, 1e-12], [3, 2.5, 1e-12], [4, 15, 1e-12], [5, 24, 1e-12]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    const ta = fsaAvg(v.ta, S, "Tổng tài sản"), ca = fsaAvg(v.ca, S, "Tài sản ngắn hạn"), eq = fsaAvg(v.eq, S, "Vốn chủ sở hữu"), inv = fsaAvg(v.inv, S, "Hàng tồn kho"), fa = ta - ca, debt = ta - eq;
+    if (!(fa > 0 && debt > 0 && inv > 0)) S.fail("Tổng tài sản phải lớn hơn tài sản ngắn hạn và vốn chủ sở hữu; hàng tồn kho phải lớn hơn 0.");
+    S.raw(`${T("Vòng quay TS")} = ${S.f(v.s)} / ${S.f(ta)} = ${S.f(v.s / ta)};  ${T("TSDH")} = ${S.f(v.s)} / ${S.f(fa)} = ${S.f(v.s / fa)};  ${T("VCSH")} = ${S.f(v.s)} / ${S.f(eq)} = ${S.f(v.s / eq)};  ${T("NPT")} = ${S.f(v.s)} / ${S.f(debt)} = ${S.f(v.s / debt)}`);
+    S.raw(`${T("Vòng quay HTK")} = ${S.f(v.cogs)} / ${S.f(inv)} = ${S.f(v.cogs / inv)};  ${T("Số ngày tồn kho")} = ${S.f(v.days)} × ${S.f(inv)} / ${S.f(v.cogs)} = ${S.f(v.days * inv / v.cogs)}`);
+    const out = [R("Hiệu suất sử dụng tổng tài sản", v.s / ta, 4), R("Hiệu suất sử dụng tài sản dài hạn", v.s / fa, 4), R("Hiệu suất sử dụng VCSH", v.s / eq, 4),
+      R("Hiệu suất sử dụng nợ phải trả", v.s / debt, 4), R("Vòng quay hàng tồn kho (giá vốn)", v.cogs / inv, 4), R("Số ngày tồn kho bình quân", v.days * inv / v.cogs, 2)];
+    if (v.ar.length) {
+      const ar = fsaAvg(v.ar, S, "Các khoản phải thu (tuỳ chọn)"), dso = v.days * ar / v.s;
+      S.raw(`${T("Vòng quay phải thu")} = ${S.f(v.s)} / ${S.f(ar)} = ${S.f(v.s / ar)};  ${T("Kỳ thu tiền")} = ${S.f(v.days)} × ${S.f(ar)} / ${S.f(v.s)} = ${S.f(dso)};  ${T("Chu kỳ kinh doanh")} = ${S.f(v.days * inv / v.cogs + dso)}`);
+      out.push(R("Vòng quay khoản phải thu", v.s / ar, 4), R("Kỳ thu tiền bình quân (ngày)", dso, 2), R("Chu kỳ kinh doanh (ngày tồn kho + kỳ thu tiền)", v.days * inv / v.cogs + dso, 2));
+    }
+    return out;
+  },
+}, {
+  id: "fsa-dupont-5", tab: "fsa", title: "Dupont 5 nhân tố: gánh nặng thuế × gánh nặng lãi vay × biên EBIT × vòng quay × đòn bẩy", kw: "dupont 5 nhan to ganh nang thue lai vay bien ebit vong quay tai san don bay roe",
+  fields: [FP.num("tb", "LNST / LNTT (gánh nặng thuế)", 0.8), FP.num("ib", "LNTT / EBIT (gánh nặng lãi vay)", 0.75), FP.rate("em", "EBIT / Doanh thu", 16),
+    FP.num("tat", "Doanh thu / Tổng tài sản", 1.25), FP.num("lev", "Tổng tài sản / VCSH", 2.4)],
+  expect: [[0, 0.288, 1e-12], [1, 0.12, 1e-12]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    const roa = v.tb * v.ib * v.em * v.tat, roe = roa * v.lev;
+    S.raw(`ROA = ${S.f(v.tb)} × ${S.f(v.ib)} × ${S.p(v.em)} × ${S.f(v.tat)} = ${S.p(roa)};  ROE = ROA × ${S.f(v.lev)} = ${S.p(roe)}`);
+    S.step("Đòn bẩy kép = gánh nặng lãi vay × đòn bẩy tài chính = {x}.", { x: S.f(v.ib * v.lev) });
+    return [RP("ROE", roe), RP("ROA", roa), R("Đòn bẩy kép", v.ib * v.lev, 4)];
+  },
+});
+// Cash flow & forecasting (PT-BC-TC-DN): indirect CFO (TT200), goodwill, chain substitution, PRAT growth solved for any factor, AFN, financing feedback.
+const FSA_PRAT = { g: "Tăng trưởng bền vững g", P: "Hệ số lãi ròng P", R: "Tỷ lệ lợi nhuận giữ lại R", A: "Vòng quay tổng tài sản A", T: "Đòn bẩy tài chính T" };
+const FSA_EFFECTS = ["Ảnh hưởng nhân tố 1", "Ảnh hưởng nhân tố 2", "Ảnh hưởng nhân tố 3", "Ảnh hưởng nhân tố 4", "Ảnh hưởng nhân tố 5"];
+
+Calc.add({
+  id: "fsa-cfo-indirect", tab: "fsa", title: "Lưu chuyển tiền từ HĐKD — phương pháp gián tiếp (TT200)", kw: "luu chuyen tien thuan hoat dong kinh doanh gian tiep ma 08 ma 20 khau hao von luu dong lai vay da tra thue da nop",
+  fields: [FP.num("ebt", "Lợi nhuận trước thuế", 3500), FP.num("dep", "Khấu hao TSCĐ", 400), FP.num("prov", "Trích lập dự phòng (hoàn nhập ghi âm)", 0),
+    FP.num("invGain", "Lãi từ hoạt động đầu tư (cổ tức, lãi cho vay, lãi thanh lý)", 500), FP.num("intExp", "Chi phí lãi vay", 300),
+    FP.num("dAr", "Tăng khoản phải thu (giảm ghi âm)", 600), FP.num("dInv", "Tăng hàng tồn kho (giảm ghi âm)", -800), FP.num("dAp", "Tăng khoản phải trả (giảm ghi âm)", -1200),
+    FP.num("dPre", "Tăng chi phí trả trước (giảm ghi âm)", 0), FP.num("intPaid", "Tiền lãi vay đã trả", 250), FP.num("taxPaid", "Thuế TNDN đã nộp", 1200)],
+  expect: [[0, 3700, 1e-9], [1, 1250, 1e-9]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    const m08 = v.ebt + v.dep + v.prov - v.invGain + v.intExp, m20 = m08 - v.dAr - v.dInv + v.dAp - v.dPre - v.intPaid - v.taxPaid;
+    S.raw(`${T("Mã 08")} = ${S.f(v.ebt)} + ${S.f(v.dep)} + ${S.f(v.prov)} − ${S.f(v.invGain)} + ${S.f(v.intExp)} = ${S.f(m08)}`);
+    S.step("Tài sản lưu động tăng ⇒ trừ, nợ phải trả tăng ⇒ cộng; cổ tức, lãi được nhận thuộc hoạt động đầu tư nên loại khỏi HĐKD.");
+    S.raw(`${T("Mã 20")} = ${S.f(m08)} − (${S.f(v.dAr)}) − (${S.f(v.dInv)}) + (${S.f(v.dAp)}) − (${S.f(v.dPre)}) − ${S.f(v.intPaid)} − ${S.f(v.taxPaid)} = ${S.f(m20)}`);
+    return [R("Lợi nhuận từ HĐKD trước thay đổi vốn lưu động (mã 08)", m08, 2), R("Lưu chuyển tiền thuần từ HĐKD (mã 20)", m20, 2)];
+  },
+}, {
+  id: "fsa-goodwill", tab: "fsa", title: "Lợi thế thương mại khi hợp nhất & phân bổ", kw: "loi the thuong mai hop nhat kinh doanh gia phi gia tri hop ly tai san thuan phan bo vas 11",
+  fields: [FP.num("cost", "Giá phí hợp nhất / khoản đầu tư", 600), FP.rate("own", "Tỷ lệ sở hữu", 100), FP.num("fair", "Tài sản thuần theo giá trị hợp lý (TS − nợ phải trả)", 560),
+    FP.num("life", "Thời gian phân bổ (năm, tối đa 10)", 10), FP.num("used", "Số năm đã phân bổ", 0)],
+  expect: [[0, 40, 1e-9], [1, 4, 1e-9]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    if (!(v.life > 0 && v.life <= 10 && v.used >= 0 && v.used <= v.life)) S.fail("Thời gian phân bổ phải từ trên 0 đến 10 năm và số năm đã phân bổ không vượt quá thời gian phân bổ.");
+    const gw = v.cost - v.own * v.fair;
+    S.raw(`${T("LTTM")} = ${S.f(v.cost)} − ${S.p(v.own)} × ${S.f(v.fair)} = ${S.f(gw)}`);
+    if (gw < 0) { S.step("LTTM âm (giá phí thấp hơn phần sở hữu trong tài sản thuần) ⇒ ghi nhận ngay vào thu nhập khác trong kỳ."); return [R("Lợi thế thương mại", gw, 2)]; }
+    const yearly = gw / v.life;
+    S.raw(`${T("Phân bổ mỗi năm")} = ${S.f(gw)} / ${S.f(v.life)} = ${S.f(yearly)};  ${T("Giá trị còn lại")} = ${S.f(gw)} − ${S.f(yearly)} × ${S.f(v.used)} = ${S.f(gw - yearly * v.used)}`);
+    return [R("Lợi thế thương mại", gw, 2), R("Phân bổ mỗi năm", yearly, 2), R("Giá trị còn lại", gw - yearly * v.used, 2)];
+  },
+}, {
+  id: "fsa-chain-substitution", tab: "fsa", title: "Phương pháp thay thế liên hoàn (chỉ tiêu = tích các nhân tố)", kw: "thay the lien hoan phuong phap loai tru anh huong nhan to phan tich bien dong",
+  fields: [FP.list("base", "Các nhân tố kỳ gốc (theo thứ tự thay thế)", [1000, 0.54, 120]), FP.list("cur", "Các nhân tố kỳ phân tích (cùng thứ tự)", [1200, 0.52, 125])],
+  expect: [[0, 12960, 1e-6], [1, -2880, 1e-6], [2, 3120, 1e-6], [3, 13200, 1e-6]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    const n = v.base.length;
+    if (n < 2 || n > 5 || v.cur.length !== n) S.fail("Cần 2–5 nhân tố, kỳ gốc và kỳ phân tích có cùng số nhân tố.");
+    const prod = xs => xs.reduce((a, b) => a * b, 1), out = [];
+    let prev = prod(v.base);
+    S.raw(`Y0 = ${v.base.map(x => S.f(x)).join(" × ")} = ${S.f(prev)}`);
+    for (let i = 0; i < n; i++) {
+      const mix = v.cur.slice(0, i + 1).concat(v.base.slice(i + 1)), y = prod(mix);
+      S.raw(`${T("Thay nhân tố {i}", { i: i + 1 })}: ${mix.map(x => S.f(x)).join(" × ")} = ${S.f(y)} ⇒ Δ = ${S.f(y - prev)}`);
+      out.push(R(FSA_EFFECTS[i], y - prev, 4)); prev = y;
+    }
+    S.raw(`ΔY = ${S.f(prev)} − ${S.f(prod(v.base))} = ${S.f(prev - prod(v.base))}`);
+    return [...out, R("Tổng biến động", prev - prod(v.base), 4)];
+  },
+}, {
+  id: "fsa-prat-growth", tab: "fsa", title: "Tăng trưởng bền vững g = P × R × A × T — tìm nhân tố còn thiếu", kw: "tang truong ben vung prat he so lai rong ty le giu lai vong quay tai san don bay tim nguoc",
+  fields: [FP.sel("find", "Cần tìm", "A", [["g", "g — tăng trưởng bền vững"], ["P", "P — LNST / doanh thu"], ["R", "R — tỷ lệ lợi nhuận giữ lại"], ["A", "A — vòng quay tổng tài sản"], ["T", "T — Tổng tài sản / VCSH"]]),
+    FP.rate("P", "P — LNST / doanh thu", 5), FP.rate("R", "R — tỷ lệ lợi nhuận giữ lại (1 − tỷ lệ cổ tức)", 40), FP.num("A", "A — vòng quay tổng tài sản", 4),
+    FP.num("T", "T — Tổng tài sản / VCSH", 1.2), FP.rate("g", "g — tăng trưởng bền vững", 9.6)],
+  expect: [[0, 4, 1e-9], [1, 0.24, 1e-9]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    const k = { ...v }, others = ["P", "R", "A", "T"].filter(x => x !== v.find);
+    if (v.find !== "g") {
+      const den = others.reduce((a, x) => a * k[x], 1);
+      if (!(den > 0)) S.fail("Các nhân tố đã biết phải lớn hơn 0.");
+      k[v.find] = v.g / den;
+      if ((v.find === "P" || v.find === "R") && !(k[v.find] <= 1)) S.fail("{x} tìm được vượt 100% ⇒ số liệu không nhất quán.", { x: v.find });
+      S.raw(`${v.find} = g / (${others.join(" × ")}) = ${S.p(v.g)} / ${S.f(den)} = ${S.f(k[v.find])}`);
+    } else {
+      k.g = v.P * v.R * v.A * v.T;
+      S.raw(`g = ${S.p(v.P)} × ${S.p(v.R)} × ${S.f(v.A)} × ${S.f(v.T)} = ${S.p(k.g)}`);
+    }
+    const roe = k.P * k.A * k.T;
+    S.raw(`ROE = P × A × T = ${S.p(roe)};  g = ROE × R = ${S.p(roe * k.R)}`);
+    const label = FSA_PRAT[v.find];
+    return [v.find === "A" || v.find === "T" ? R(label, k[v.find], 4) : RP(label, k[v.find]), RP("ROE", roe)];
+  },
+}, {
+  id: "fsa-afn", tab: "fsa", title: "Nhu cầu vốn bổ sung từ bên ngoài (AFN) theo % doanh thu", kw: "du bao nhu cau von bo sung afn efn phan tram doanh thu no chu ky loi nhuan giu lai cong suat",
+  fields: [FP.num("s0", "Doanh thu năm gốc", 20000), FP.rate("gs", "Tốc độ tăng doanh thu", 20), FP.num("ca", "Tài sản lưu động năm gốc", 8000), FP.num("fa", "Tài sản cố định năm gốc", 6000),
+    FP.sel("cap", "Công suất TSCĐ", "spare", [["spare", "Còn công suất — TSCĐ không tăng"], ["full", "Hết công suất — TSCĐ tăng theo doanh thu"]]),
+    FP.num("cl", "Nợ phải trả có tính chu kỳ (phải trả người bán, phải trả khác…)", 3000), FP.rate("npm", "Biên LNST / doanh thu", 5), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 40)],
+  expect: [[0, 280, 1e-6], [1, 4000, 1e-9]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    if (!(v.s0 > 0)) S.fail("Doanh thu năm gốc phải lớn hơn 0.");
+    const ds = v.s0 * v.gs, s1 = v.s0 + ds, assets = v.ca + (v.cap === "full" ? v.fa : 0);
+    const needA = assets / v.s0 * ds, spont = v.cl / v.s0 * ds, re = s1 * v.npm * (1 - v.pay), afn = needA - spont - re;
+    S.raw(`Δ${T("DT")} = ${S.f(v.s0)} × ${S.p(v.gs)} = ${S.f(ds)};  ${T("TS tăng")} = ${S.f(assets)} / ${S.f(v.s0)} × ${S.f(ds)} = ${S.f(needA)}`);
+    S.raw(`${T("Nợ chu kỳ tăng")} = ${S.f(v.cl)} / ${S.f(v.s0)} × ${S.f(ds)} = ${S.f(spont)};  ${T("LN giữ lại")} = ${S.f(s1)} × ${S.p(v.npm)} × (1 − ${S.p(v.pay)}) = ${S.f(re)}`);
+    S.step(afn > 0 ? "AFN > 0 ⇒ cần huy động thêm vốn bên ngoài." : "AFN ≤ 0 ⇒ thừa vốn, không cần huy động bên ngoài.");
+    return [R("Nhu cầu vốn bên ngoài (AFN)", afn, 2), R("Doanh thu tăng thêm", ds, 2), R("Tài sản cần tăng", needA, 2), R("Lợi nhuận giữ lại", re, 2)];
+  },
+}, {
+  id: "fsa-financing-feedback", tab: "fsa", title: "Tác động của vay bổ sung: lãi vay, thuế TNDN, LNST, lợi nhuận giữ lại", kw: "tai tro bo sung vay lai vay giam thue thu nhap la chan thue vong lap du bao",
+  fields: [FP.num("gap", "Số vốn còn thiếu", 20000), FP.rate("share", "Tỷ lệ tài trợ bằng vay", 50), FP.rate("i", "Lãi suất vay / năm", 10),
+    FP.rate("t", "Thuế suất TNDN", 25), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 0)],
+  expect: [[0, 1000, 1e-9], [1, 250, 1e-9], [2, 750, 1e-9]], src: "PT-BC-TC-DN",
+  solve(v, S) {
+    const loan = v.gap * v.share, interest = loan * v.i, tax = interest * v.t, ni = interest - tax;
+    S.raw(`${T("Vay")} = ${S.f(v.gap)} × ${S.p(v.share)} = ${S.f(loan)};  ${T("Lãi vay tăng")} = ${S.f(loan)} × ${S.p(v.i)} = ${S.f(interest)}`);
+    S.raw(`${T("Thuế giảm")} = ${S.f(interest)} × ${S.p(v.t)} = ${S.f(tax)};  ${T("LNST giảm")} = ${S.f(interest)} − ${S.f(tax)} = ${S.f(ni)};  ${T("LN giữ lại giảm")} = ${S.f(ni)} × (1 − ${S.p(v.pay)}) = ${S.f(ni * (1 - v.pay))}`);
+    return [R("Lãi vay tăng thêm", interest, 2), R("Thuế TNDN giảm", tax, 2), R("LNST giảm", ni, 2), R("Lợi nhuận giữ lại giảm", ni * (1 - v.pay), 2)];
+  },
+});
 // "Samples" samples (also ?demo=<key>): typical exam exercises + a few invalid inputs that show the error path.
 const Demos = (() => {
   const LIST = [
@@ -3620,6 +4003,9 @@ const Demos = (() => {
     ["var", "Giá trị chịu rủi ro VaR", { calc: "risk-var" }],
     ["futures-mtm", "Ký quỹ HĐTL theo giá thanh toán hằng ngày", { calc: "ps-mtm-margin" }],
     ["binomial-option", "Định giá quyền chọn bằng mô hình nhị thức", { calc: "ps-binomial" }],
+    ["reverse-liquidity", "Tính ngược doanh thu từ hệ số thanh toán", { calc: "fsa-reverse-liquidity" }],
+    ["cfo-indirect", "Lưu chuyển tiền HĐKD — gián tiếp", { calc: "fsa-cfo-indirect" }],
+    ["chain-substitution", "Phương pháp thay thế liên hoàn", { calc: "fsa-chain-substitution" }],
     ["rsi", "Chỉ báo RSI", { calc: "ta-rsi" }],
     ["gordon-error", "Lỗi: r ≤ g trong Gordon", { calc: "eq-gordon", v: { g: 0.15, r: 0.12 } }],
     ["bad-number", "Lỗi: ô nhập không phải số", { calc: "bond-price", v: { y: "8 percent" } }],

@@ -2,13 +2,14 @@
 const Calc = (() => {
   const TABS = [
     ["match", "Khớp lệnh"], ["price", "Giá & quyền"], ["margin", "Ký quỹ & phái sinh"], ["bond", "Trái phiếu"],
-    ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"],
+    ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"], ["fsa", "Phân tích BCTC"],
   ];
   // Subject filter: code = study/<code>.html; spec.src is one code or an array of codes.
   const SUBJECTS = [
     ["CBTTCK", "Cơ bản về chứng khoán và TTCK"], ["PL-CK-TTCK", "Pháp luật về chứng khoán và TTCK"],
     ["MG-DT-CK", "Môi giới và Tư vấn đầu tư CK"], ["PT-DT-CK", "Phân tích và đầu tư chứng khoán"],
     ["QLQ", "Quản lý quỹ và tài sản"], ["PS", "Chứng khoán phái sinh và thị trường chứng khoán phái sinh"],
+    ["PT-BC-TC-DN", "Phân tích Báo Cáo Tài Chính Doanh Nghiệp"],
   ];
   // Tab without specs (order-book editor) declares its subjects here.
   const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK"] };
