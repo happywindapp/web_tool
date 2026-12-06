@@ -2,7 +2,7 @@
 applies-to: all
 date: 2026-12-06
 service: workspace
-tags: [securities-exam-calculator, study, subject-filter, i18n, vm-test]
+tags: [securities-exam-calculator, study, subject-filter, i18n, vm-test, TVTC-BLPHCK]
 ---
 # Máy tính bài tập CK: nguồn luật, filter môn học, bẫy test
 
@@ -18,6 +18,7 @@ tags: [securities-exam-calculator, study, subject-filter, i18n, vm-test]
   - Môn QLQ (quản lý quỹ): 14 dạng riêng ở `js/calcs/portfolio-*` + `fund-performance-*`, chuỗi EN ở `js/i18n/en-fund-management-calculator-strings.js`; bài thầy Trí dùng phương sai **tổng thể** (chia n). Số viết cứng trong `S.raw` (vd `0,5`) không đổi theo ngôn ngữ ⇒ dùng ký hiệu (`½`) hoặc `S.f`.
   - Môn PS (phái sinh): 15 dạng ở `js/calcs/derivatives-futures-margin-and-pricing-*` + `derivatives-option-pricing-and-otc-rate-*`, chuỗi EN ở `js/i18n/en-derivatives-calculator-strings.js`; ví dụ số của slide + chỗ slide sai ở `docs/study/ps.md`.
   - Môn PT-BC-TC-DN (phân tích BCTC): tab `fsa`, 12 dạng ở `js/calcs/financial-statement-*`, chuỗi EN ở `js/i18n/en-financial-statement-analysis-calculator-strings.js`; quy ước: bình quân (đầu+cuối)/2, năm 360 ngày, ROI = EBIT/tổng vốn bình quân, g = ROE × b, CP thưởng tính từ đầu năm (VAS 30); đáp án tài liệu sai ở `docs/study/pt-bc-tc-dn.md`. View gọi `T(r.label)` ⇒ nhãn kết quả phải là khoá tĩnh (không `T("… {x}")`). Headless: ô `#find` không tìm theo spec id ⇒ duyệt bằng tab + chip `#inBody > :first-child > button`.
+  - Môn TVTC-BLPHCK (tư vấn tài chính & BLPH): tab `advise`, 10 dạng ở `js/calcs/advisory-project-appraisal-*` + `underwriting-commitment-*`, chuỗi EN ở `js/i18n/en-financial-advisory-and-underwriting-calculator-strings.js`; quy ước: B/C = PV dòng thu / PV dòng chi (dòng âm sau năm 0 tính vào chi), PP lấy lần cộng dồn về ≥ 0 cuối cùng, EBIT < lãi vay ⇒ không thuế, ROA trong ROE đòn bẩy là EBIT/tổng vốn (trước thuế ⇒ ROE = [ROA + (ROA − rD)·D/E](1 − t), không dùng rE = rU + (rU − rD)(1 − t)D/E), "tối thiểu – tối đa" có 2 lựa chọn `minmax` (slide môn này: cam kết chắc chắn lượng sàn) và `minmax-cancel` (đề CBTTCK: dưới sàn hủy cả đợt). Số đếm môn trong nhãn filter = spec riêng + spec dùng chung có `src` chứa môn.
   - Mọi file calcs chung 1 global scope ⇒ grep tên helper trước khi khai báo (`growth` đã có ở time-value-of-money). Ô `list` tuỳ chọn cần `{ ...FP.list(...), opt: true }`; UI `isBad` đã cho list `opt` rỗng. Tham số thứ 4 của `FP.list` là hint hiển thị, không phải placeholder.
   - So ngưỡng tiền/giá có thập phân (ký quỹ duy trì, hoà vốn) phải dùng epsilon theo độ lớn: giá VN30F 1 chữ số lẻ × hệ số nhân 100.000 làm `bal < mm` sai khi số dư đúng bằng mức duy trì. Cổ tức/coupon có thời điểm ngoài [0, T] ⇒ `S.fail`, đừng chiết khấu.
   - Test vm: `assert.deepEqual` mảng khác realm luôn fail ⇒ so `JSON.stringify`/`.length`. `node --test <thư mục>` báo fail giả ⇒ truyền danh sách file `*.test.js`.

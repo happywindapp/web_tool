@@ -75,3 +75,14 @@ test("invalid inputs become errors, never silent answers", () => {
   assert.equal(a.results[2].v, 60);
   assert.ok(a.steps.some(s => s.includes("30")), "pro-rata 30/30 shown");
 });
+
+test("TVTC-BLPHCK edge cases: payback re-crossing, loss without tax, two min–max readings", () => {
+  I18n.set("vi");
+  const run = (id, v) => Calc.run(Calc.get(id), { ...Calc.defaults(Calc.get(id)), ...v });
+  assert.equal(run("adv-payback-bc", { cfs: [-100, 60, 60, -50, 60] }).results[0].v, 3.5);
+  assert.equal(run("adv-leverage-roe", { ebit: 5 }).results[1].v, 1.25);
+  const mm = kind => run("adv-commitment-outcome", { kind, n: 100, floor: 60, sold: 50 }).results;
+  assert.deepEqual([mm("minmax")[0].v, mm("minmax")[1].v], [10, 60]);
+  assert.deepEqual([mm("minmax-cancel")[0].v, mm("minmax-cancel")[1].v], [0, 0]);
+  assert.ok(run("adv-syndicate-spread", { own: 2e7 }).errors.length > 0, "own > total shares");
+});

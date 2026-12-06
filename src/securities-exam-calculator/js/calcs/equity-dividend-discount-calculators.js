@@ -5,7 +5,7 @@ Calc.add({
   id: "eq-gordon", tab: "equity", title: "Mô hình Gordon (tăng trưởng đều)", kw: "gordon ddm co tuc tang truong deu d0 d1",
   fields: [FP.sel("basis", "Cổ tức đã cho là", "d0", [["d0", "D0 — vừa trả"], ["d1", "D1 — năm tới"]]), FP.num("d", "Cổ tức (đồng/cp)", 2000),
     FP.rate("g", "Tốc độ tăng trưởng g", 5), FP.rate("r", "Mức sinh lời yêu cầu r", 13), FP.num("mp", "Giá thị trường (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 26250, 0.01]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 26250, 0.01]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK"],
   solve(v, S) {
     gordonGuard(v.r, v.g, S);
     const d1 = v.basis === "d0" ? v.d * (1 + v.g) : v.d, p = d1 / (v.r - v.g), out = [R("Giá trị nội tại P0", p, 2), R("D1", d1, 2)];
@@ -49,7 +49,7 @@ Calc.add({
 }, {
   id: "eq-dividend-list", tab: "equity", title: "Dòng cổ tức tuỳ ý + tăng trưởng đều", kw: "nhieu giai doan multi stage co tuc tung nam",
   fields: [FP.list("divs", "Cổ tức D1, D2, … Dn (đồng)", [3600, 4320, 5184]), FP.rate("g", "Tăng trưởng đều sau năm n", 5), FP.rate("r", "Mức sinh lời yêu cầu r", 15)],
-  expect: [[1, 54432, 0.01]], src: "PT-DT-CK",
+  expect: [[1, 54432, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK"],
   solve(v, S) {
     gordonGuard(v.r, v.g, S);
     const n = v.divs.length; let p = 0;
@@ -73,7 +73,7 @@ Calc.add({
 }, {
   id: "eq-preferred", tab: "equity", title: "Cổ phiếu ưu đãi / không tăng trưởng", kw: "uu dai co tuc co dinh zero growth",
   fields: [FP.num("d", "Cổ tức cố định (đồng/năm)", 1200), FP.rate("r", "Mức sinh lời yêu cầu", 10)],
-  expect: [[0, 12000, 0.01]], src: "PT-DT-CK",
+  expect: [[0, 12000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK"],
   solve(v, S) { S.raw(`P0 = D / r = ${S.f(v.d)} / ${S.p(v.r)} = ${S.f(v.d / v.r, 2)}`); return [R("Giá trị cổ phiếu", v.d / v.r, 2)]; },
 }, {
   id: "eq-implied-return", tab: "equity", title: "Mức sinh lời ngụ ý kE = D1/P0 + g", kw: "loi suat co tuc ngu y implied required return",

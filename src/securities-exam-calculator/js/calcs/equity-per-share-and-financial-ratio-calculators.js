@@ -44,7 +44,7 @@ Calc.add({
 }, {
   id: "eq-dupont", tab: "equity", title: "DuPont: ROE = biên LN × vòng quay × đòn bẩy", kw: "dupont roe roa bien loi nhuan vong quay don bay",
   fields: [FP.rate("npm", "Biên lợi nhuận ròng", 8), FP.num("tat", "Vòng quay tổng tài sản", 1.5), FP.num("lev", "Đòn bẩy (Tổng TS / VCSH)", 2)],
-  expect: [[0, 0.24, 1e-9], [1, 0.12, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
+  expect: [[0, 0.24, 1e-9], [1, 0.12, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK"],
   solve(v, S) {
     const roa = v.npm * v.tat;
     S.raw(`ROA = ${S.p(v.npm)} × ${S.f(v.tat)} = ${S.p(roa)};  ROE = ROA × ${S.f(v.lev)} = ${S.p(roa * v.lev)}`);
