@@ -15,6 +15,15 @@ Calc.add({
   expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CBTTCK", "PL-CK-TTCK"],
   solve(v, S) { const f = growth(v.r, v.n, v.m, S); S.raw(`FV = ${S.f(v.pv)} × ${S.f(f, 6)} = ${S.f(v.pv * f, 2)}`); return [R("Giá trị tương lai FV", v.pv * f, 2), R("Tiền lãi", v.pv * (f - 1), 2)]; },
 }, {
+  id: "tvm-fv-varying", tab: "risk", title: "FV khi lãi suất thay đổi từng năm", kw: "fv lai suat thay doi tung nam gui tiet kiem ghep lai",
+  fields: [FP.num("pv", "Số tiền gốc PV", 10), FP.list("r", "Lãi suất từng năm (%)", [5, 7, 8]), FP.sel("m", "Số lần ghép lãi / năm", "1", [["1", "1 — hằng năm"], ["2", "2 — nửa năm"], ["4", "4 — hằng quý"], ["12", "12 — hằng tháng"]])],
+  expect: [[0, 10 * 1.05 * 1.07 * 1.08, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    const m = +v.m, f = v.r.reduce((x, r) => x * (1 + r / 100 / m) ** m, 1);
+    S.raw(`FV = PV × Π(1 + rᵢ/m)^m = ${S.f(v.pv)} × ${v.r.map(r => `(1 + ${S.f(r)}%/${m})^${m}`).join(" × ")} = ${S.f(v.pv * f, 4)}`);
+    return [R("Giá trị tương lai FV", v.pv * f, 4), R("Tiền lãi", v.pv * (f - 1), 4)];
+  },
+}, {
   id: "tvm-pv", tab: "risk", title: "Giá trị hiện tại PV", kw: "pv gia tri hien tai chiet khau",
   fields: [FP.num("fv", "Số tiền tương lai FV", 500), FP.rate("r", "Lãi suất chiết khấu / năm", 9), FP.num("n", "Số năm", 5), FP.sel("m", "Cách tính lãi", "1", COMPOUND)],
   expect: [[0, 324.97, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "PL-CK-TTCK"],

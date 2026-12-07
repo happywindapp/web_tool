@@ -2033,6 +2033,88 @@ I18n.add({
   "Tỷ lệ xoay vòng trong kỳ": "Turnover in period",
   "Tỷ lệ xoay vòng theo năm": "Annual turnover",
 });
+// English strings for the investment-analysis calculators added for subject PT-DT-CK (CAPM reverse, CML/CAL, equity extras, TA extras).
+I18n.add({
+  "CAPM: tính ngược hệ số beta": "CAPM: solve for beta",
+  "Mức sinh lời kỳ vọng E(Ri)": "Expected return E(Ri)",
+  "Rm phải khác Rf.": "Rm must differ from Rf.",
+  "CAPM: giá cổ phiếu dự kiến cuối kỳ": "CAPM: expected year-end share price",
+  "Giá hiện tại P0": "Current price P0",
+  "Cổ tức cuối kỳ D1": "Year-end dividend D1",
+  "Giá dự kiến cuối kỳ: r = (D1 + P1 − P0) / P0 ⇒ P1 = P0 × (1 + r) − D1.": "Expected year-end price: r = (D1 + P1 − P0) / P0 ⇒ P1 = P0 × (1 + r) − D1.",
+  "Giá dự kiến cuối kỳ P1": "Expected year-end price P1",
+  "CML / CAL: kết hợp tài sản phi rủi ro": "CML / CAL: mixing with the risk-free asset",
+  "Lợi suất kỳ vọng tài sản rủi ro / thị trường": "Expected return of risky asset / market",
+  "Độ lệch chuẩn tài sản rủi ro / thị trường": "Standard deviation of risky asset / market",
+  "Độ lệch chuẩn danh mục σp (%, tuỳ chọn)": "Portfolio standard deviation σp (%, optional)",
+  "Tỷ trọng vào tài sản rủi ro W (tuỳ chọn, 1,25 = vay thêm)": "Weight in the risky asset W (optional, 1.25 = borrow)",
+  "Độ lệch chuẩn tài sản rủi ro phải > 0.": "Risky asset standard deviation must be > 0.",
+  "Nhập σp hoặc tỷ trọng W.": "Enter σp or weight W.",
+  "Độ dốc": "Slope",
+  "W > 1: vay thêm theo lãi suất phi rủi ro để đầu tư vào tài sản rủi ro.": "W > 1: borrow at the risk-free rate to invest more in the risky asset.",
+  "Độ dốc (tỷ số Sharpe)": "Slope (Sharpe ratio)",
+  "Lợi suất kỳ vọng danh mục E(Rp)": "Portfolio expected return E(Rp)",
+  "Tỷ trọng vào tài sản rủi ro W": "Weight in the risky asset W",
+  "Lợi suất danh mục theo giá trị từng cổ phiếu": "Portfolio return weighted by stock values",
+  "Giá trị đầu tư từng cổ phiếu": "Amount invested in each stock",
+  "Giá × số lượng; đề chỉ cho giá (mỗi mã 1 cổ phiếu) thì nhập giá.": "Price × quantity; if the exercise gives prices only (one share each), enter the prices.",
+  "Đã nhập tỷ trọng W ⇒ bỏ qua σp, tính σp = W × σ.": "Weight W entered ⇒ σp input ignored, σp = W × σ.",
+  "Tỷ trọng W và σp không được âm.": "Weight W and σp must not be negative.",
+  "Giá đóng cửa phải nằm trong [giá thấp nhất, giá cao nhất].": "Close must lie within [lowest price, highest price].",
+  "lợi nhuận": "profit",
+  "Mức sinh lời từng cổ phiếu (%)": "Return of each stock (%)",
+  "Số giá trị và số mức sinh lời phải bằng nhau.": "Number of values and returns must match.",
+  "Tổng giá trị phải > 0.": "Total value must be > 0.",
+  "Dùng tỷ trọng chính xác, không làm tròn trước khi nhân (làm tròn sớm dễ lệch kết quả).": "Use exact weights, do not round before multiplying (early rounding skews the result).",
+  "Lợi suất danh mục E(Rp)": "Portfolio return E(Rp)",
+  "Beta dài hạn (điều chỉnh về 1)": "Long-term beta (adjusted toward 1)",
+  "Beta hồi quy β OLS": "Regression beta β OLS",
+  "Beta dài hạn": "Long-term beta",
+  "Beta Bottom-up (bình quân beta ngành)": "Bottom-up beta (weighted industry betas)",
+  "Tỷ trọng giá trị từng lĩnh vực (%)": "Value weight of each segment (%)",
+  "Beta ngành của từng lĩnh vực": "Industry beta of each segment",
+  "Số tỷ trọng và số beta phải bằng nhau.": "Number of weights and betas must match.",
+  "Tổng tỷ trọng phải > 0.": "Total weight must be > 0.",
+  "Tổng tỷ trọng = {t}% ≠ 100% ⇒ chuẩn hoá theo tổng.": "Total weight = {t}% ≠ 100% ⇒ normalised by the total.",
+  "Beta doanh nghiệp": "Company beta",
+  "Định giá theo P/S": "P/S valuation",
+  "Doanh thu (tỷ đồng)": "Revenue (VND bn)",
+  "P/S so sánh": "Comparable P/S",
+  "Số cổ phiếu phải > 0.": "Number of shares must be > 0.",
+  "Giá theo P/S": "Price by P/S",
+  "Doanh thu mỗi cổ phiếu": "Sales per share",
+  "EPS từ doanh thu và tỷ lệ EBITDA": "EPS from sales and EBITDA margin",
+  "Tỷ lệ EBITDA / doanh thu": "EBITDA / sales",
+  "Khấu hao mỗi cổ phiếu": "Depreciation per share",
+  "Lãi vay mỗi cổ phiếu": "Interest per share",
+  "Thuế suất thuế TNDN": "Corporate income tax rate",
+  "Lợi nhuận trước thuế ≤ 0 ⇒ không phải nộp thuế.": "Pre-tax profit ≤ 0 ⇒ no tax payable.",
+  "EBITDA mỗi cổ phiếu": "EBITDA per share",
+  "Định giá theo tài sản ròng + lợi thế": "Net assets + goodwill valuation",
+  "Giá trị tài sản ròng (tỷ đồng)": "Net asset value (VND bn)",
+  "Giá trị lợi thế (tỷ đồng)": "Goodwill value (VND bn)",
+  "Tổng số cổ phiếu đăng ký phát hành (triệu cp)": "Total registered shares (million)",
+  "Lợi nhuận các năm (tuỳ chọn)": "Profit of each year (optional)",
+  "Vốn kinh doanh các năm (tuỳ chọn)": "Business capital of each year (optional)",
+  "Giá cổ phiếu": "Share price",
+  "Số năm lợi nhuận và vốn kinh doanh phải bằng nhau.": "Profit and capital must cover the same number of years.",
+  "Tổng vốn kinh doanh phải > 0.": "Total business capital must be > 0.",
+  "Tỷ suất lợi nhuận bình quân": "Average profit rate",
+  "vốn": "capital",
+  "Lấy tổng lợi nhuận chia tổng vốn, không lấy trung bình các tỷ suất từng năm.": "Divide total profit by total capital; do not average the yearly rates.",
+  "Giá cao nhất n phiên": "Highest price over n sessions",
+  "Giá thấp nhất n phiên": "Lowest price over n sessions",
+  "Giá đóng cửa hiện hành": "Current close",
+  "Giá cao nhất phải lớn hơn giá thấp nhất.": "Highest price must exceed lowest price.",
+  "%D = trung bình 3 phiên của %K; %K > 80 quá mua, < 20 quá bán.": "%D = 3-session average of %K; %K > 80 overbought, < 20 oversold.",
+  "Fibonacci Projection (mở rộng)": "Fibonacci projection (extension)",
+  "Điểm A (bắt đầu sóng)": "Point A (wave start)",
+  "Điểm B (kết thúc sóng)": "Point B (wave end)",
+  "Điểm C (kết thúc điều chỉnh)": "Point C (end of pullback)",
+  "Biên độ sóng AB = {b} − {a} = {s}": "Wave range AB = {b} − {a} = {s}",
+  "FV khi lãi suất thay đổi từng năm": "FV with a different rate each year",
+  "Lãi suất từng năm (%)": "Rate of each year (%)",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -2530,10 +2612,10 @@ Calc.add({
   id: "px-ex-rights", tab: "price", title: "Giá tham chiếu ngày GDKHQ & giá trị quyền", kw: "gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia",
   fields: [FP.num("p", "Giá đóng cửa phiên trước", 81000), FP.num("cash", "Cổ tức tiền / cp (đồng)", 1000), FP.num("s", "Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)", 0.2, { hint: "a:b (sở hữu a được b) ⇒ nhập b/a; ví dụ 10:2 = 0,2; 2:1 = 0,5; cổ tức 7,5% mệnh giá = 750đ" }),
     FP.num("r", "Tỷ lệ quyền mua (CP mới / CP cũ)", 0.8), FP.num("pr", "Giá phát hành cho cổ đông hiện hữu", 30000)],
-  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK", "PL-CK-TTCK"],
+  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK", "PL-CK-TTCK", "PT-DT-CK"],
   solve(v, S) {
     const adj = (v.p - v.cash + v.pr * v.r) / (1 + v.s + v.r);
-    S.raw("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)");
+    S.raw(T("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)"));
     S.raw(`P_adj = (${S.f(v.p)} − ${S.f(v.cash)} + ${S.f(v.pr)} × ${S.f(v.r)}) / (1 + ${S.f(v.s)} + ${S.f(v.r)}) = ${S.f(adj, 2)}`);
     const out = [R("Giá tham chiếu điều chỉnh", adj, 2)];
     if (v.r > 0) {
@@ -2717,7 +2799,7 @@ Calc.add({
   id: "dv-futures", tab: "margin", title: "Hợp đồng tương lai chỉ số (VN30)", kw: "hop dong tuong lai vn30 ky quy ban dau he so nhan futures",
   fields: [FP.sel("side", "Vị thế", "long", [["long", "Mua (long)"], ["short", "Bán (short)"]]), FP.num("f0", "Giá mở vị thế (điểm)", 1200), FP.num("mult", "Hệ số nhân (đồng/điểm)", 100000),
     FP.num("n", "Số hợp đồng", 2), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 17), FP.num("f1", "Giá đóng vị thế / thanh toán (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 40.8e6, 1e-6]], src: ["CBTTCK", "QLQ", "PS"],
+  expect: [[0, 40.8e6, 1e-6]], src: ["CBTTCK", "QLQ", "PS", "PT-DT-CK"],
   solve(v, S) {
     const val = v.f0 * v.mult * v.n, im = val * v.im, out = [R("Ký quỹ ban đầu IM", im, 0), R("Giá trị hợp đồng", val, 0)];
     S.raw(`IM = ${S.f(v.f0)} × ${S.f(v.mult)} × ${S.f(v.n)} × ${S.p(v.im)} = ${S.f(im)}`);
@@ -2732,7 +2814,7 @@ Calc.add({
   id: "dv-option", tab: "margin", title: "Lãi / lỗ quyền chọn khi đáo hạn", kw: "quyen chon mua ban call put phi quyen chon",
   fields: [FP.sel("type", "Loại", "call", [["call", "Quyền chọn mua (call)"], ["put", "Quyền chọn bán (put)"]]), FP.sel("pos", "Vị thế", "long", [["long", "Người mua quyền"], ["short", "Người bán quyền"]]),
     FP.num("k", "Giá thực hiện", 50000), FP.num("prem", "Phí quyền chọn / cp", 3000), FP.num("q", "Số cổ phiếu", 100), FP.num("s", "Giá cổ phiếu khi đáo hạn", 58000)],
-  expect: [[0, 500000, 1e-9]], src: ["CBTTCK", "QLQ", "PS", "PL-CK-TTCK"],
+  expect: [[0, 500000, 1e-9]], src: ["CBTTCK", "QLQ", "PS", "PL-CK-TTCK", "PT-DT-CK"],
   solve(v, S) {
     const iv = v.type === "call" ? Math.max(v.s - v.k, 0) : Math.max(v.k - v.s, 0), ex = iv > 0, sign = v.pos === "long" ? 1 : -1, pl = sign * (iv - v.prem) * v.q;
     S.step(ex ? "Quyền có lợi ⇒ thực hiện quyền; giá trị nội tại = {iv}/cp" : "Quyền không có lợi ⇒ không thực hiện; người mua mất phí", { iv: S.f(iv) });
@@ -2745,7 +2827,7 @@ Calc.add({
   id: "dv-cw", tab: "margin", title: "Chứng quyền có bảo đảm", kw: "chung quyen cw ty le chuyen doi hoa von gia tri noi tai",
   fields: [FP.sel("type", "Loại", "call", [["call", "Chứng quyền mua"], ["put", "Chứng quyền bán"]]), FP.num("k", "Giá thực hiện", 50000), FP.num("ratio", "Tỷ lệ chuyển đổi (n CW : 1 CP)", 5),
     FP.num("cw", "Giá chứng quyền", 2000), FP.num("s", "Giá cổ phiếu cơ sở", 56000), FP.num("q", "Số chứng quyền nắm giữ", 1000)],
-  expect: [[0, 1200, 1e-9], [1, 60000, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 1200, 1e-9], [1, 60000, 1e-9]], src: ["MG-DT-CK", "PT-DT-CK"],
   solve(v, S) {
     const iv = Math.max(v.type === "call" ? v.s - v.k : v.k - v.s, 0) / v.ratio, be = v.type === "call" ? v.k + v.cw * v.ratio : v.k - v.cw * v.ratio;
     S.raw(`${T("Giá trị nội tại")} = ${v.type === "call" ? `(S − K)` : `(K − S)`} / ${S.f(v.ratio)} = ${S.f(iv, 2)}`);
@@ -2852,7 +2934,7 @@ Calc.add({
 }, {
   id: "bond-quote-32", tab: "bond", title: "Giá yết kiểu Mỹ (phần 32)", kw: "98-24 32nds quote",
   fields: [FP.num("whole", "Phần nguyên (% mệnh giá)", 98), FP.num("t32", "Số phần 1/32", 24), FP.face(1000)],
-  expect: [[0, 987.5, 0.001]], src: "PT-DT-CK",
+  expect: [[0, 987.5, 0.001]], src: "QLQ",
   solve(v, S) {
     const pct = v.whole + v.t32 / 32;
     S.raw(`${S.f(v.whole)}-${S.f(v.t32)} = ${S.f(v.whole)} + ${S.f(v.t32)}/32 = ${S.f(pct, 5)}%`);
@@ -3263,6 +3345,71 @@ Calc.add({
     return [RP("Tổng mức sinh lời", r), R("Giá cuối năm P1", p1, 2)];
   },
 });
+// Equity extras: adjusted (long-term) beta, bottom-up beta, P/S valuation, EPS from EBITDA margin, net-asset + goodwill share value.
+Calc.add({
+  id: "eq-beta-adjusted", tab: "equity", title: "Beta dài hạn (điều chỉnh về 1)", kw: "beta dai han dieu chinh blume ols",
+  fields: [FP.num("b", "Beta hồi quy β OLS", 1.3)],
+  expect: [[0, 1.2, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    const b = v.b * 2 / 3 + 1 / 3;
+    S.raw(`β = β OLS × 2/3 + 1 × 1/3 = ${S.f(v.b)} × 2/3 + 1/3 = ${S.f(b, 4)}`);
+    return [R("Beta dài hạn", b, 4)];
+  },
+}, {
+  id: "eq-beta-bottom-up", tab: "equity", title: "Beta Bottom-up (bình quân beta ngành)", kw: "beta bottom up binh quan gia quyen linh vuc chua niem yet",
+  fields: [FP.list("w", "Tỷ trọng giá trị từng lĩnh vực (%)", [60, 40]), FP.list("b", "Beta ngành của từng lĩnh vực", [0.8, 1.4])],
+  expect: [[0, 1.04, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (v.w.length !== v.b.length) S.fail("Số tỷ trọng và số beta phải bằng nhau.");
+    const tot = v.w.reduce((s, x) => s + x, 0);
+    if (!(tot > 0)) S.fail("Tổng tỷ trọng phải > 0.");
+    if (Math.abs(tot - 100) > 1e-9) S.step("Tổng tỷ trọng = {t}% ≠ 100% ⇒ chuẩn hoá theo tổng.", { t: S.f(tot) });
+    const b = v.w.reduce((s, x, i) => s + x / tot * v.b[i], 0);
+    S.raw(`β = Σ wᵢ × βᵢ = ${v.w.map((x, i) => `${S.f(x / tot, 4)} × ${S.f(v.b[i])}`).join(" + ")} = ${S.f(b, 4)}`);
+    return [R("Beta doanh nghiệp", b, 4)];
+  },
+}, {
+  id: "eq-ps", tab: "equity", title: "Định giá theo P/S", kw: "ps p/s doanh thu moi co phieu so sanh",
+  fields: [FP.num("rev", "Doanh thu (tỷ đồng)", 5000), FP.num("sh", "Số cổ phiếu lưu hành (triệu cp)", 200), FP.num("ps", "P/S so sánh", 1.2)],
+  expect: [[0, 30000, 1e-6]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (!(v.sh > 0)) S.fail("Số cổ phiếu phải > 0.");
+    const sps = v.rev * 1e9 / (v.sh * 1e6), p = v.ps * sps;
+    S.raw(`SPS = ${S.f(v.rev)} ${T("tỷ")} / ${S.f(v.sh)} ${T("triệu")} = ${S.f(sps, 2)};  P = ${S.f(v.ps)} × ${S.f(sps, 2)} = ${S.f(p, 2)}`);
+    return [R("Giá theo P/S", p, 0, "đ"), R("Doanh thu mỗi cổ phiếu", sps, 0, "đ")];
+  },
+}, {
+  id: "eq-eps-ebitda", tab: "equity", title: "EPS từ doanh thu và tỷ lệ EBITDA", kw: "eps ebitda khau hao lai vay thue nganh",
+  fields: [FP.num("sps", "Doanh thu mỗi cổ phiếu", 60000), FP.rate("m", "Tỷ lệ EBITDA / doanh thu", 20), FP.num("dep", "Khấu hao mỗi cổ phiếu", 4000),
+    FP.num("int", "Lãi vay mỗi cổ phiếu", 5000), FP.rate("t", "Thuế suất thuế TNDN", 25)],
+  expect: [[0, 2250, 1e-6]], src: "PT-DT-CK",
+  solve(v, S) {
+    const ebitda = v.sps * v.m, ebt = ebitda - v.dep - v.int, eps = ebt > 0 ? ebt * (1 - v.t) : ebt;
+    S.raw(`EBITDA = ${S.f(v.sps)} × ${S.p(v.m)} = ${S.f(ebitda, 2)};  EBT = ${S.f(ebitda, 2)} − ${S.f(v.dep)} − ${S.f(v.int)} = ${S.f(ebt, 2)}`);
+    if (ebt > 0) S.raw(`EPS = ${S.f(ebt, 2)} × (1 − ${S.p(v.t)}) = ${S.f(eps, 2)}`);
+    else S.step("Lợi nhuận trước thuế ≤ 0 ⇒ không phải nộp thuế.");
+    return [R("EPS", eps, 0, "đ"), R("EBITDA mỗi cổ phiếu", ebitda, 0, "đ")];
+  },
+}, {
+  id: "eq-net-asset-goodwill", tab: "equity", title: "Định giá theo tài sản ròng + lợi thế", kw: "tai san rong loi the ty suat loi nhuan binh quan gia co phieu",
+  fields: [FP.num("na", "Giá trị tài sản ròng (tỷ đồng)", 500), FP.num("gw", "Giá trị lợi thế (tỷ đồng)", 100), FP.num("sh", "Tổng số cổ phiếu đăng ký phát hành (triệu cp)", 20),
+    { ...FP.list("pr", "Lợi nhuận các năm (tuỳ chọn)", [30, 36, 42]), opt: true }, { ...FP.list("cap", "Vốn kinh doanh các năm (tuỳ chọn)", [300, 320, 380]), opt: true }],
+  expect: [[0, 30000, 1e-6], [1, 0.108, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (!(v.sh > 0)) S.fail("Số cổ phiếu phải > 0.");
+    const p = (v.na + v.gw) * 1e9 / (v.sh * 1e6), out = [R("Giá cổ phiếu", p, 0, "đ")];
+    S.raw(`P = (${S.f(v.na)} + ${S.f(v.gw)}) ${T("tỷ")} / ${S.f(v.sh)} ${T("triệu")} = ${S.f(p, 2)}`);
+    if (v.pr.length || v.cap.length) {
+      if (v.pr.length !== v.cap.length) S.fail("Số năm lợi nhuận và vốn kinh doanh phải bằng nhau.");
+      const sp = v.pr.reduce((s, x) => s + x, 0), sc = v.cap.reduce((s, x) => s + x, 0);
+      if (!(sc > 0)) S.fail("Tổng vốn kinh doanh phải > 0.");
+      S.raw(`${T("Tỷ suất lợi nhuận bình quân")} = Σ ${T("lợi nhuận")} / Σ ${T("vốn")} = ${S.f(sp)} / ${S.f(sc)} = ${S.p(sp / sc)}`);
+      S.step("Lấy tổng lợi nhuận chia tổng vốn, không lấy trung bình các tỷ suất từng năm.");
+      out.push(RP("Tỷ suất lợi nhuận bình quân", sp / sc));
+    }
+    return out;
+  },
+});
 // Time value of money: FV/PV (simple, compound m times, continuous), EAR, annuities, IRR of a single sum / cash flow list.
 const COMPOUND = [["0", "Lãi đơn"], ["1", "Gộp hằng năm"], ["2", "Gộp nửa năm"], ["4", "Gộp hằng quý"], ["12", "Gộp hằng tháng"], ["365", "Gộp hằng ngày"], ["inf", "Gộp liên tục"]];
 
@@ -3279,6 +3426,15 @@ Calc.add({
   fields: [FP.num("pv", "Số tiền gốc PV", 200), FP.rate("r", "Lãi suất danh nghĩa / năm", 12), FP.num("n", "Số năm", 3), FP.sel("m", "Cách tính lãi", "12", COMPOUND)],
   expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CBTTCK", "PL-CK-TTCK"],
   solve(v, S) { const f = growth(v.r, v.n, v.m, S); S.raw(`FV = ${S.f(v.pv)} × ${S.f(f, 6)} = ${S.f(v.pv * f, 2)}`); return [R("Giá trị tương lai FV", v.pv * f, 2), R("Tiền lãi", v.pv * (f - 1), 2)]; },
+}, {
+  id: "tvm-fv-varying", tab: "risk", title: "FV khi lãi suất thay đổi từng năm", kw: "fv lai suat thay doi tung nam gui tiet kiem ghep lai",
+  fields: [FP.num("pv", "Số tiền gốc PV", 10), FP.list("r", "Lãi suất từng năm (%)", [5, 7, 8]), FP.sel("m", "Số lần ghép lãi / năm", "1", [["1", "1 — hằng năm"], ["2", "2 — nửa năm"], ["4", "4 — hằng quý"], ["12", "12 — hằng tháng"]])],
+  expect: [[0, 10 * 1.05 * 1.07 * 1.08, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    const m = +v.m, f = v.r.reduce((x, r) => x * (1 + r / 100 / m) ** m, 1);
+    S.raw(`FV = PV × Π(1 + rᵢ/m)^m = ${S.f(v.pv)} × ${v.r.map(r => `(1 + ${S.f(r)}%/${m})^${m}`).join(" × ")} = ${S.f(v.pv * f, 4)}`);
+    return [R("Giá trị tương lai FV", v.pv * f, 4), R("Tiền lãi", v.pv * (f - 1), 4)];
+  },
 }, {
   id: "tvm-pv", tab: "risk", title: "Giá trị hiện tại PV", kw: "pv gia tri hien tai chiet khau",
   fields: [FP.num("fv", "Số tiền tương lai FV", 500), FP.rate("r", "Lãi suất chiết khấu / năm", 9), FP.num("n", "Số năm", 5), FP.sel("m", "Cách tính lãi", "1", COMPOUND)],
@@ -3474,6 +3630,65 @@ Calc.add({
     return [R("Giá trị triển vọng", pv, 2), R("Giá trị kỳ vọng", ev, 2), RT("Kết luận", pv < 0 ? T("Từ chối cơ hội") : T("Chấp nhận cơ hội"))];
   },
 });
+// CAPM solved backwards (beta, year-end price), CML / CAL mix with the risk-free asset, value-weighted portfolio return.
+Calc.add({
+  id: "capm-beta", tab: "risk", title: "CAPM: tính ngược hệ số beta", kw: "capm tinh nguoc beta danh muc",
+  fields: [FP.rate("er", "Mức sinh lời kỳ vọng E(Ri)", 15), FP.rate("rf", "Lãi suất phi rủi ro Rf", 5), FP.rate("rm", "Lợi suất thị trường Rm", 12)],
+  expect: [[0, 10 / 7, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (v.rm === v.rf) S.fail("Rm phải khác Rf.");
+    const b = (v.er - v.rf) / (v.rm - v.rf);
+    S.raw(`β = (E(Ri) − Rf) / (Rm − Rf) = (${S.p(v.er)} − ${S.p(v.rf)}) / (${S.p(v.rm)} − ${S.p(v.rf)}) = ${S.f(b, 4)}`);
+    return [R("Beta β", b, 4)];
+  },
+}, {
+  id: "capm-price", tab: "risk", title: "CAPM: giá cổ phiếu dự kiến cuối kỳ", kw: "capm gia ban cuoi nam co tuc gia du kien",
+  fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 6), FP.rate("rm", "Lợi suất thị trường Rm", 16), FP.num("beta", "Beta β", 1.2),
+    FP.num("p0", "Giá hiện tại P0", 50), FP.num("d1", "Cổ tức cuối kỳ D1", 6)],
+  expect: [[0, 0.18, 1e-9], [1, 53, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    const r = v.rf + v.beta * (v.rm - v.rf), p1 = v.p0 * (1 + r) - v.d1;
+    S.raw(`r = Rf + β(Rm − Rf) = ${S.p(v.rf)} + ${S.f(v.beta)} × ${S.p(v.rm - v.rf)} = ${S.p(r)}`);
+    S.step("Giá dự kiến cuối kỳ: r = (D1 + P1 − P0) / P0 ⇒ P1 = P0 × (1 + r) − D1.");
+    S.raw(`P1 = ${S.f(v.p0)} × (1 + ${S.p(r)}) − ${S.f(v.d1)} = ${S.f(p1, 4)}`);
+    return [RP("Mức sinh lời yêu cầu", r), R("Giá dự kiến cuối kỳ P1", p1, 2)];
+  },
+}, {
+  id: "risk-cml-cal", tab: "risk", title: "CML / CAL: kết hợp tài sản phi rủi ro", kw: "cml cal duong thi truong von phan bo von tai san phi rui ro ty trong",
+  fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 5), FP.rate("e", "Lợi suất kỳ vọng tài sản rủi ro / thị trường", 13), FP.rate("sd", "Độ lệch chuẩn tài sản rủi ro / thị trường", 20),
+    FP.num("sdp", "Độ lệch chuẩn danh mục σp (%, tuỳ chọn)", 15, { opt: true }), FP.num("w", "Tỷ trọng vào tài sản rủi ro W (tuỳ chọn, 1,25 = vay thêm)", "", { opt: true })],
+  expect: [[1, 0.11, 1e-9], [3, 0.75, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (!(v.sd > 0)) S.fail("Độ lệch chuẩn tài sản rủi ro phải > 0.");
+    let w = v.w;
+    if (Number.isFinite(w) && Number.isFinite(v.sdp)) S.step("Đã nhập tỷ trọng W ⇒ bỏ qua σp, tính σp = W × σ.");
+    if (!Number.isFinite(w)) {
+      if (!Number.isFinite(v.sdp)) S.fail("Nhập σp hoặc tỷ trọng W.");
+      w = v.sdp / 100 / v.sd;
+      S.raw(`W = σp / σ = ${S.p(v.sdp / 100)} / ${S.p(v.sd)} = ${S.f(w, 4)}`);
+    }
+    if (w < 0) S.fail("Tỷ trọng W và σp không được âm.");
+    const slope = (v.e - v.rf) / v.sd, ep = v.rf + w * (v.e - v.rf), sp = w * v.sd;
+    S.raw(`${T("Độ dốc")} = (E − Rf) / σ = (${S.p(v.e)} − ${S.p(v.rf)}) / ${S.p(v.sd)} = ${S.f(slope, 4)}`);
+    S.raw(`E(Rp) = Rf + W × (E − Rf) = ${S.p(v.rf)} + ${S.f(w, 4)} × ${S.p(v.e - v.rf)} = ${S.p(ep)};  σp = W × σ = ${S.p(sp)}`);
+    if (w > 1) S.step("W > 1: vay thêm theo lãi suất phi rủi ro để đầu tư vào tài sản rủi ro.");
+    return [R("Độ dốc (tỷ số Sharpe)", slope, 4), RP("Lợi suất kỳ vọng danh mục E(Rp)", ep), RP("Độ lệch chuẩn danh mục σp", sp), R("Tỷ trọng vào tài sản rủi ro W", w, 4)];
+  },
+}, {
+  id: "risk-portfolio-value", tab: "risk", title: "Lợi suất danh mục theo giá trị từng cổ phiếu", kw: "loi suat danh muc ty trong gia tri nhieu co phieu",
+  fields: [FP.list("val", "Giá trị đầu tư từng cổ phiếu", [100000, 80000, 60000, 90000], "Giá × số lượng; đề chỉ cho giá (mỗi mã 1 cổ phiếu) thì nhập giá."), FP.list("ret", "Mức sinh lời từng cổ phiếu (%)", [8, 14, 16, 15])],
+  expect: [[0, 42.3 / 330, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (v.val.length !== v.ret.length) S.fail("Số giá trị và số mức sinh lời phải bằng nhau.");
+    const tot = v.val.reduce((s, x) => s + x, 0);
+    if (!(tot > 0)) S.fail("Tổng giá trị phải > 0.");
+    const e = v.val.reduce((s, x, i) => s + x / tot * v.ret[i] / 100, 0);
+    S.raw(`Σ = ${S.f(tot)};  ${v.val.map((x, i) => `w${i + 1} = ${S.f(x / tot, 4)}`).join(", ")}`);
+    S.raw(`E(Rp) = Σ wᵢ × Rᵢ = ${v.val.map((x, i) => `${S.f(x / tot, 4)} × ${S.f(v.ret[i])}%`).join(" + ")} = ${S.p(e, 4)}`);
+    S.step("Dùng tỷ trọng chính xác, không làm tròn trước khi nhân (làm tròn sớm dễ lệch kết quả).");
+    return [RP("Lợi suất danh mục E(Rp)", e, 4)];
+  },
+});
 // Two-asset weights (target return / minimum variance), single-index model risk split, APT expected return, utility & optimal risky share.
 Calc.add({
   id: "risk-two-asset-weights", tab: "risk", title: "Tỷ trọng 2 tài sản: lợi suất mục tiêu & phương sai nhỏ nhất", kw: "ty trong danh muc hai tai san loi suat muc tieu phuong sai nho nhat minimum variance tuong quan -1",
@@ -3581,7 +3796,7 @@ Calc.add({
   id: "bond-immunize-two", tab: "bond", title: "Phòng vệ lãi suất (immunization) bằng 2 trái phiếu", kw: "immunization phong ve lai suat ky dau tu duration bang thoi han hai trai phieu ty trong",
   fields: [FP.rate("ca", "Lãi suất coupon trái phiếu A", 0), FP.num("ta", "Kỳ hạn A (năm)", 3), FP.rate("cb", "Lãi suất coupon trái phiếu B", 6), FP.num("tb", "Kỳ hạn B (năm)", 2),
     FP.rate("y", "Lợi suất thị trường", 10), FP.num("h", "Kỳ đầu tư / thời hạn nghĩa vụ (năm)", 2.5), FP.num("amt", "Số tiền đầu tư", 100)],
-  expect: [[1, 1.941385, 0.000001], [2, 0.527685, 0.000001]], src: "QLQ",
+  expect: [[1, 1.941385, 0.000001], [2, 0.527685, 0.000001]], src: ["QLQ", "PT-DT-CK"],
   solve(v, S) {
     let da, db;
     try { da = Bond.duration(100, v.ca, v.y, v.ta, 1).mac; db = Bond.duration(100, v.cb, v.y, v.tb, 1).mac; } catch { S.fail("Kỳ hạn phải là số năm nguyên ≥ 1."); }
@@ -3788,7 +4003,7 @@ Calc.add({
   fields: [OPT_TYPE(), FP.num("s", "Giá tài sản cơ sở S0", 40000), FP.num("su", "Giá sau 1 kỳ nếu tăng (Su)", 42000), FP.num("sd", "Giá sau 1 kỳ nếu giảm (Sd)", 38000),
     FP.num("k", "Giá thực hiện K", 39000), FP.rate("r", "Lãi suất phi rủi ro gộp liên tục / năm", 8), FP.num("dt", "Độ dài 1 kỳ (tháng)", 1),
     FP.sel("n", "Số giai đoạn", "1", [["1", "1 giai đoạn"], ["2", "2 giai đoạn"]])],
-  expect: [[0, 1689.7, 0.5]], src: "PS",
+  expect: [[0, 1689.7, 0.5]], src: ["PS", "PT-DT-CK"],
   solve(v, S) {
     const u = v.su / v.s, d = v.sd / v.s, t = v.dt / 12, g = Math.exp(v.r * t), n = Number(v.n);
     if (!(d < g && g < u)) S.fail("Cần d < e^(r×t) < u, nếu không sẽ có cơ hội kinh doanh chênh lệch giá.");
@@ -3814,7 +4029,7 @@ Calc.add({
   fields: [FP.num("s0", "Giá tài sản cơ sở S0", 92500), FP.num("k", "Giá thực hiện K", 100000), FP.rate("r", "Lãi suất phi rủi ro gộp liên tục / năm", 12),
     FP.rate("sigma", "Độ biến động σ / năm", 52.3), FP.num("months", "Thời hạn T (tháng)", 1),
     { ...FP.list("divs", "Cổ tức trong thời hạn (tuỳ chọn)", []), opt: true }, { ...FP.list("tdivs", "Thời điểm trả từng cổ tức (tháng)", []), opt: true }],
-  expect: [[0, 3082.06, 0.01]], src: "PS",
+  expect: [[0, 3082.06, 0.01]], src: ["PS", "PT-DT-CK"],
   solve(v, S) {
     v.t = v.months / 12;
     if (!(v.s0 > 0 && v.k > 0 && v.sigma > 0 && v.t > 0)) S.fail("S0, K, σ và T phải lớn hơn 0.");
@@ -3836,7 +4051,7 @@ Calc.add({
   id: "ps-option-bounds", tab: "margin", title: "Cận dưới giá quyền chọn & ngang giá put–call (kinh doanh chênh lệch)", kw: "ngang gia quyen chon put call parity can duoi arbitrage co tuc ban khong",
   fields: [FP.num("s", "Giá cổ phiếu S0", 64), FP.num("k", "Giá thực hiện K", 60), FP.rate("r", "Lãi suất phi rủi ro gộp liên tục / năm", 10), FP.num("t", "Thời hạn (tháng)", 4),
     FP.num("div", "Cổ tức trong thời hạn", 0.8), FP.num("tdiv", "Cổ tức trả sau (tháng)", 3), FP.num("c", "Giá quyền chọn mua C", 5), FP.num("p", "Giá quyền chọn bán P (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 5.186786, 0.000001]], src: "PS",
+  expect: [[0, 5.186786, 0.000001]], src: ["PS", "PT-DT-CK"],
   solve(v, S) {
     if (v.div && !(v.tdiv >= 0 && v.tdiv <= v.t)) S.fail("Thời điểm trả cổ tức phải nằm trong thời hạn quyền chọn.");
     const pk = v.k * Math.exp(-v.r * v.t / 12), pd = v.div * Math.exp(-v.r * v.tdiv / 12), lowC = v.s - pd - pk;
@@ -3856,7 +4071,7 @@ Calc.add({
     ["bull", "Bull spread: mua call K1, bán call K2"], ["bear", "Bear spread: mua put K2, bán put K1"], ["straddle", "Straddle: mua call + put cùng K1"], ["strangle", "Strangle: mua put K1 + call K2"]]),
     FP.num("s0", "Giá mua cổ phiếu (covered / protective)", 50000), FP.num("k1", "Giá thực hiện K1", 50000), FP.num("p1", "Phí quyền chọn theo K1", 3000),
     FP.num("k2", "Giá thực hiện K2 (K2 > K1)", 55000), FP.num("p2", "Phí quyền chọn thứ 2 (theo K2; put của straddle)", 1200), FP.num("st", "Giá cổ phiếu khi đáo hạn ST", 54000)],
-  expect: [[1, 3200, 1e-9], [2, -1800, 1e-9]], src: "PS",
+  expect: [[1, 3200, 1e-9], [2, -1800, 1e-9]], src: ["PS", "PT-DT-CK"],
   solve(v, S) {
     const L = { covered: [["stock", 1, 0, v.s0], ["call", -1, v.k1, v.p1]], protective: [["stock", 1, 0, v.s0], ["put", 1, v.k1, v.p1]],
       bull: [["call", 1, v.k1, v.p1], ["call", -1, v.k2, v.p2]], bear: [["put", 1, v.k2, v.p2], ["put", -1, v.k1, v.p1]],
@@ -4012,6 +4227,32 @@ Calc.add({
     const down = k === "hs" || k === "dtop" || k === "rectDn", base = k === "rectUp" ? Math.max(v.a, v.b) : k === "rectDn" ? Math.min(v.a, v.b) : v.b, t = down ? base - h : base + h;
     S.raw(`${S.f(base)} ${down ? "−" : "+"} ${S.f(h)} = ${S.f(t)}`);
     return [R("Giá mục tiêu", t, 2)];
+  },
+}, {
+  id: "ta-stochastic", tab: "tech", title: "Stochastic %K & Williams %R", kw: "stochastic %k %d williams %r qua mua qua ban",
+  fields: [FP.num("hi", "Giá cao nhất n phiên", 60), FP.num("lo", "Giá thấp nhất n phiên", 40), FP.num("c", "Giá đóng cửa hiện hành", 55)],
+  expect: [[0, 75, 1e-9], [1, -25, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (!(v.hi > v.lo)) S.fail("Giá cao nhất phải lớn hơn giá thấp nhất.");
+    if (v.c < v.lo || v.c > v.hi) S.fail("Giá đóng cửa phải nằm trong [giá thấp nhất, giá cao nhất].");
+    const k = (v.c - v.lo) / (v.hi - v.lo) * 100, wr = (v.hi - v.c) / (v.hi - v.lo) * -100;
+    S.raw(`%K = (C − Ln) / (Hn − Ln) × 100 = (${S.f(v.c)} − ${S.f(v.lo)}) / (${S.f(v.hi)} − ${S.f(v.lo)}) × 100 = ${S.f(k, 2)}`);
+    S.raw(`%R = (Hn − C) / (Hn − Ln) × (−100) = ${S.f(wr, 2)}`);
+    S.step("%D = trung bình 3 phiên của %K; %K > 80 quá mua, < 20 quá bán.");
+    return [R("Stochastic %K", k, 2), R("Williams %R", wr, 2)];
+  },
+}, {
+  id: "ta-fib-projection", tab: "tech", title: "Fibonacci Projection (mở rộng)", kw: "fibonacci projection mo rong 1,618 muc tieu song",
+  fields: [FP.num("a", "Điểm A (bắt đầu sóng)", 20), FP.num("b", "Điểm B (kết thúc sóng)", 30), FP.num("c", "Điểm C (kết thúc điều chỉnh)", 26)],
+  expect: [[2, 42.18, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    const span = v.b - v.a;
+    S.step("Biên độ sóng AB = {b} − {a} = {s}", { a: S.f(v.a), b: S.f(v.b), s: S.f(span) });
+    return [0.618, 1, 1.618, 2.618].map(k => {
+      const p = v.c + k * span;
+      S.raw(`${S.f(k * 100, 1)}%: ${S.f(v.c)} + ${S.f(k)} × ${S.f(span)} = ${S.f(p, 2)}`);
+      return R(T("Mức {k}%", { k: S.f(k * 100, 1) }), p, 2);
+    });
   },
 });
 // Macro / corporate economics: GDP by expenditure, money multiplier & supply, money aggregates, market price change, break-even & EBIT leverage.

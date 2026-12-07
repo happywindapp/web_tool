@@ -46,7 +46,7 @@
    Text PDF hay vỡ dấu cách ("giao d ịch") ⇒ chép lại câu sạch, sửa lỗi chính tả rõ ràng.
 4. **Soạn song song:** chia tài liệu thành ~5 nhóm (~40 câu/nhóm, số câu tỷ lệ độ dày tài liệu), mỗi nhóm 1 subagent ghi `q-<nhóm>.json` vào scratchpad theo schema mục 3 + luật soạn mục 3; subagent tự kiểm JSON bằng node và chỉ trả tóm tắt (không dán câu hỏi).
 5. **Gộp + kiểm:** gộp các `q-*.json` vào `BANK` (mỗi câu 1 dòng, escape `</` thành `<\/`), chạy validator.
-6. **Tự tính lại mọi câu tính toán** (khớp lệnh định kỳ/liên tục, giá tham chiếu không hưởng quyền, NAV, lãi/lỗ quyền chọn, chỉ số giá…) — subagent có thể tính sai.
+6. **Tự tính lại mọi câu tính toán** (khớp lệnh định kỳ/liên tục, giá tham chiếu không hưởng quyền, NAV, lãi/lỗ quyền chọn, chỉ số giá…) — subagent có thể tính sai. Sau khi gộp, xuất các câu tính kèm chỉ số BANK cho 1 subagent kiểm độc lập (giải lại từ `q`, không dựa `explain`): lần PT-DT-CK 12/2026 bắt thêm 1 đáp án làm tròn sai và 2 đề thiếu quy ước. Bản giải bài tập trong tài liệu cũng hay sai số ⇒ không dùng làm `expect`/đáp án khi chưa tính lại.
 7. **Đáp án chính thức sai/mâu thuẫn lý thuyết:** sửa + ghi rõ trong `explain` ("file đáp án gốc in đậm X, mâu thuẫn … nên đã sửa") + báo user. Tài liệu in trùng phương án ⇒ thay phương án, ghi chú trong `explain`.
 
 ## 5. Giao diện & hành vi (đã chốt, giữ khi làm đề mới)

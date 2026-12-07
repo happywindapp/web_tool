@@ -91,4 +91,30 @@ Calc.add({
     S.raw(`${S.f(base)} ${down ? "−" : "+"} ${S.f(h)} = ${S.f(t)}`);
     return [R("Giá mục tiêu", t, 2)];
   },
+}, {
+  id: "ta-stochastic", tab: "tech", title: "Stochastic %K & Williams %R", kw: "stochastic %k %d williams %r qua mua qua ban",
+  fields: [FP.num("hi", "Giá cao nhất n phiên", 60), FP.num("lo", "Giá thấp nhất n phiên", 40), FP.num("c", "Giá đóng cửa hiện hành", 55)],
+  expect: [[0, 75, 1e-9], [1, -25, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    if (!(v.hi > v.lo)) S.fail("Giá cao nhất phải lớn hơn giá thấp nhất.");
+    if (v.c < v.lo || v.c > v.hi) S.fail("Giá đóng cửa phải nằm trong [giá thấp nhất, giá cao nhất].");
+    const k = (v.c - v.lo) / (v.hi - v.lo) * 100, wr = (v.hi - v.c) / (v.hi - v.lo) * -100;
+    S.raw(`%K = (C − Ln) / (Hn − Ln) × 100 = (${S.f(v.c)} − ${S.f(v.lo)}) / (${S.f(v.hi)} − ${S.f(v.lo)}) × 100 = ${S.f(k, 2)}`);
+    S.raw(`%R = (Hn − C) / (Hn − Ln) × (−100) = ${S.f(wr, 2)}`);
+    S.step("%D = trung bình 3 phiên của %K; %K > 80 quá mua, < 20 quá bán.");
+    return [R("Stochastic %K", k, 2), R("Williams %R", wr, 2)];
+  },
+}, {
+  id: "ta-fib-projection", tab: "tech", title: "Fibonacci Projection (mở rộng)", kw: "fibonacci projection mo rong 1,618 muc tieu song",
+  fields: [FP.num("a", "Điểm A (bắt đầu sóng)", 20), FP.num("b", "Điểm B (kết thúc sóng)", 30), FP.num("c", "Điểm C (kết thúc điều chỉnh)", 26)],
+  expect: [[2, 42.18, 1e-9]], src: "PT-DT-CK",
+  solve(v, S) {
+    const span = v.b - v.a;
+    S.step("Biên độ sóng AB = {b} − {a} = {s}", { a: S.f(v.a), b: S.f(v.b), s: S.f(span) });
+    return [0.618, 1, 1.618, 2.618].map(k => {
+      const p = v.c + k * span;
+      S.raw(`${S.f(k * 100, 1)}%: ${S.f(v.c)} + ${S.f(k)} × ${S.f(span)} = ${S.f(p, 2)}`);
+      return R(T("Mức {k}%", { k: S.f(k * 100, 1) }), p, 2);
+    });
+  },
 });

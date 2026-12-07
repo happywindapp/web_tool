@@ -17,10 +17,10 @@ Calc.add({
   id: "px-ex-rights", tab: "price", title: "Giá tham chiếu ngày GDKHQ & giá trị quyền", kw: "gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia",
   fields: [FP.num("p", "Giá đóng cửa phiên trước", 81000), FP.num("cash", "Cổ tức tiền / cp (đồng)", 1000), FP.num("s", "Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)", 0.2, { hint: "a:b (sở hữu a được b) ⇒ nhập b/a; ví dụ 10:2 = 0,2; 2:1 = 0,5; cổ tức 7,5% mệnh giá = 750đ" }),
     FP.num("r", "Tỷ lệ quyền mua (CP mới / CP cũ)", 0.8), FP.num("pr", "Giá phát hành cho cổ đông hiện hữu", 30000)],
-  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK", "PL-CK-TTCK"],
+  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK", "PL-CK-TTCK", "PT-DT-CK"],
   solve(v, S) {
     const adj = (v.p - v.cash + v.pr * v.r) / (1 + v.s + v.r);
-    S.raw("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)");
+    S.raw(T("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)"));
     S.raw(`P_adj = (${S.f(v.p)} − ${S.f(v.cash)} + ${S.f(v.pr)} × ${S.f(v.r)}) / (1 + ${S.f(v.s)} + ${S.f(v.r)}) = ${S.f(adj, 2)}`);
     const out = [R("Giá tham chiếu điều chỉnh", adj, 2)];
     if (v.r > 0) {

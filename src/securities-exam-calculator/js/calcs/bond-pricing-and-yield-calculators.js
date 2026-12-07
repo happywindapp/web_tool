@@ -76,7 +76,7 @@ Calc.add({
 }, {
   id: "bond-quote-32", tab: "bond", title: "Giá yết kiểu Mỹ (phần 32)", kw: "98-24 32nds quote",
   fields: [FP.num("whole", "Phần nguyên (% mệnh giá)", 98), FP.num("t32", "Số phần 1/32", 24), FP.face(1000)],
-  expect: [[0, 987.5, 0.001]], src: "PT-DT-CK",
+  expect: [[0, 987.5, 0.001]], src: "QLQ",
   solve(v, S) {
     const pct = v.whole + v.t32 / 32;
     S.raw(`${S.f(v.whole)}-${S.f(v.t32)} = ${S.f(v.whole)} + ${S.f(v.t32)}/32 = ${S.f(pct, 5)}%`);
