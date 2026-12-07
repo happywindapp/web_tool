@@ -1,4 +1,4 @@
-// Price rules & corporate actions: ceiling/floor/tick, ex-rights reference price + value of a right, share auction allocation.
+// Price rules & corporate actions: ceiling/floor/tick, ex-rights reference price + value of a right, share auction allocation, entitlements.
 const EXCH = [["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]];
 
 Calc.add({
@@ -34,7 +34,7 @@ Calc.add({
   id: "px-settle-dates", tab: "price", title: "Ngày thanh toán T+n & ngày GDKHQ", kw: "ngay thanh toan t+2 t+3 ngay dang ky cuoi cung gdkhq khong huong quyen ngay giao dich cuoi cung huong quyen",
   fields: [FP.sel("mode", "Ngày đã cho là", "record", [["trade", "Ngày giao dịch T → ngày thanh toán"], ["record", "Ngày đăng ký cuối cùng → ngày GDKHQ"]]),
     { k: "d", label: "Ngày đã cho", type: "date", def: "30/06/2022" }, FP.num("n", "Chu kỳ thanh toán T+n", 2)],
-  expect: [[2, 2, 0]], src: ["CBTTCK", "PL-CK-TTCK"],
+  expect: [[2, 2, 0]], src: ["CBTTCK", "PL-CK-TTCK", "MG-DT-CK"],
   solve(v, S) {
     if (!(Number.isInteger(v.n) && v.n >= 0 && v.n <= 10)) S.fail("Chu kỳ thanh toán n phải là số nguyên từ 0 đến 10.");
     const WD = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -90,5 +90,19 @@ Calc.add({
     const need = Math.max(v.val * v.im, v.min);
     S.raw(`max(${S.f(v.val)} × ${S.p(v.im)}; ${S.f(v.min)}) = ${S.f(need)}`);
     return [R("Tiền phải nộp", need, 2), R("Được vay", v.val - need, 2)];
+  },
+}, {
+  id: "px-entitlements", tab: "price", title: "Thực hiện quyền: cổ tức tiền, cổ phiếu thưởng, quyền mua", kw: "thuc hien quyen co tuc tien co phieu thuong co phieu le quyen mua thue tncn ty le a:b",
+  fields: [FP.num("q", "Số cổ phiếu sở hữu tại ngày ĐKCC", 1250), FP.num("par", "Mệnh giá", 10000), FP.rate("cash", "Cổ tức tiền (% mệnh giá)", 15), FP.rate("tax", "Thuế TNCN khấu trừ trên cổ tức", 5),
+    FP.num("sa", "Cổ phiếu thưởng / cổ tức CP: sở hữu a", 100), FP.num("sb", "… được nhận b cổ phiếu", 15), FP.num("ra", "Quyền mua: a quyền (1 CP = 1 quyền)", 5), FP.num("rb", "… được mua b cổ phiếu", 2), FP.num("pr", "Giá mua cổ phiếu phát hành thêm", 10000)],
+  expect: [[0, 1781250, 1e-6], [1, 187, 0], [3, 500, 0], [4, 5e6, 1e-6]], src: "MG-DT-CK",
+  solve(v, S) {
+    const gross = v.q * v.par * v.cash, net = gross * (1 - v.tax);
+    S.raw(`${S.f(v.q)} × ${S.f(v.par)} × ${S.p(v.cash)} = ${S.f(gross)};  × (1 − ${S.p(v.tax)}) = ${S.f(net)}`);
+    const sx = v.sa > 0 ? v.q * v.sb / v.sa : 0, s = Math.floor(sx + 1e-9), rx = v.ra > 0 ? v.q * v.rb / v.ra : 0, r = Math.floor(rx + 1e-9);
+    S.raw(`${S.f(v.q)} × ${S.f(v.sb)} / ${S.f(v.sa)} = ${S.f(sx, 4)} → ${S.f(s)}`);
+    S.step("Phần cổ phiếu lẻ do làm tròn xuống được thanh toán bằng tiền (theo phương án phát hành).");
+    S.raw(`${S.f(v.q)} × ${S.f(v.rb)} / ${S.f(v.ra)} = ${S.f(rx, 4)} → ${S.f(r)};  ${S.f(r)} × ${S.f(v.pr)} = ${S.f(r * v.pr)}`);
+    return [R("Cổ tức tiền thực nhận", net, 0), R("Cổ phiếu thưởng / cổ tức nhận được", s, 0), R("Phần cổ phiếu lẻ (trả tiền)", sx - s, 4), R("Số cổ phiếu được mua thêm", r, 0), R("Tiền phải nộp khi mua", r * v.pr, 0)];
   },
 });

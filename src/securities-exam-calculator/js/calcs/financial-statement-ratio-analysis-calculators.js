@@ -55,7 +55,7 @@ Calc.add({
   id: "fsa-profitability-coverage", tab: "fsa", title: "ROS, ROA, ROE, ROI (EBIT) & khả năng thanh toán lãi vay", kw: "roa roe ros roi bep ebit kha nang thanh toan lai vay loi nhuan truoc thue binh quan",
   fields: [FP.num("ni", "Lợi nhuận sau thuế", 320), FP.rate("t", "Thuế suất TNDN", 20), FP.num("int", "Chi phí lãi vay", 80), FP.num("s", "Doanh thu thuần", 2000),
     FP.list("ta", "Tổng tài sản (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [2400]), FP.list("eq", "Vốn chủ sở hữu (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [1600])],
-  expect: [[0, 480, 1e-9], [1, 6, 1e-9], [2, 0.16, 1e-12], [3, 0.133333, 1e-6], [4, 0.2, 1e-12], [5, 0.2, 1e-12], [6, 0.16, 1e-12]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
+  expect: [[0, 480, 1e-9], [1, 6, 1e-9], [2, 0.16, 1e-12], [3, 0.133333, 1e-6], [4, 0.2, 1e-12], [5, 0.2, 1e-12], [6, 0.16, 1e-12]], src: ["PT-BC-TC-DN", "PL-CK-TTCK", "MG-DT-CK"],
   solve(v, S) {
     if (!(v.t < 1 && v.int >= 0 && v.s > 0)) S.fail("Thuế suất phải nhỏ hơn 100%, lãi vay không âm và doanh thu phải lớn hơn 0.");
     const ta = fsaAvg(v.ta, S, "Tổng tài sản"), eq = fsaAvg(v.eq, S, "Vốn chủ sở hữu"), ebt = v.ni / (1 - v.t), ebit = ebt + v.int;

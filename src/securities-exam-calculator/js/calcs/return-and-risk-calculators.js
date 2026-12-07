@@ -18,7 +18,7 @@ Calc.add({
 }, {
   id: "ret-net-fees", tab: "risk", title: "Lợi nhuận ròng sau phí & thuế", kw: "phi giao dich thue ban loi nhuan rong",
   fields: [FP.num("q", "Số cổ phiếu", 4000), FP.num("pb", "Giá mua", 25000), FP.num("ps", "Giá bán", 28000), FP.rate("fee", "Phí mỗi lần mua/bán", 0.2), FP.rate("tax", "Thuế TNCN trên giá trị bán", 0.1), FP.num("d", "Cổ tức tiền mỗi cp", 0)],
-  expect: [[0, 0.1146, 0.00005]], src: "PT-DT-CK",
+  expect: [[0, 0.1146, 0.00005]], src: ["PT-DT-CK", "MG-DT-CK"],
   solve(v, S) {
     const buy = v.q * v.pb, sell = v.q * v.ps, fb = buy * v.fee, fs = sell * v.fee, tx = sell * v.tax, prof = sell - buy + v.q * v.d - fb - fs - tx;
     S.step("Phí mua {a}; phí bán {b}; thuế bán {c}; tổng chi phí {t}", { a: S.f(fb), b: S.f(fs), c: S.f(tx), t: S.f(fb + fs + tx) });
@@ -48,7 +48,7 @@ Calc.add({
 }, {
   id: "risk-scenarios", tab: "risk", title: "Lợi suất kỳ vọng & độ lệch chuẩn (kịch bản)", kw: "xac suat ky vong phuong sai do lech chuan tinh huong",
   fields: [FP.list("p", "Xác suất từng kịch bản", [0.3, 0.4, 0.3]), FP.list("r", "Mức sinh lời từng kịch bản (%)", [-5, 12, 25])],
-  expect: [[0, 0.108, 1e-9], [1, 0.116602, 0.000001]], src: ["PT-DT-CK", "QLQ", "PL-CK-TTCK"],
+  expect: [[0, 0.108, 1e-9], [1, 0.116602, 0.000001]], src: ["PT-DT-CK", "QLQ", "PL-CK-TTCK", "MG-DT-CK"],
   solve(v, S) {
     if (v.p.length !== v.r.length) S.fail("Hai danh sách phải cùng số phần tử.");
     const sp = v.p.reduce((a, b) => a + b, 0);

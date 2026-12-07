@@ -59,6 +59,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Bài thi: card ở study.html](study-quiz-cards-go-in-study-html-not-index.md) — `workspace` · không vào `index.html`; playbook `docs/study/README.md` + validator đề
 - [Máy tính bài tập CK: nguồn luật + filter môn](securities-exam-calculator-sources-and-traps.md) — `workspace` · report luật đã trích, môn mới ⇒ `Calc.SUBJECTS` + `src`, bẫy test i18n/vm
 - [Đề PDF: đáp án gạch chân là đường kẻ vẽ](study-pdf-answers-underlined-by-drawn-lines.md) — `workspace` · trích text không thấy đáp án ⇒ `pymupdf` `get_drawings()`; `python -I` mất `fitz` user-site
+- [Cập nhật đề study: font lệch PDF vse.vn, giữ chỉ số BANK](study-update-old-exam-font-offset-and-stable-bank-indices.md) — `workspace` · `Chӭng`=Chứng (U+04A4→U+1EA0), chữ đầu dòng lùi 29 mã; xóa câu cũ ⇒ đặt câu mới vào đúng vị trí vì bài đang làm lưu chỉ số
 - [Gộp nhiều file đề: lọc trùng đáp án số](study-bank-merge-dedupe-numeric-answers-and-cascade.md) — `workspace` · Jaccard phương án ≈ 0 khi "1.000 đ"/"1000đ", bỏ tay lộ bản trùng kế; luật câu hỏi ≥ 0,8 + đáp án chuẩn hoá số
 - [Câu pháp lý trong đề study: luật hiện hành](study-legal-questions-check-current-vn-securities-law.md) — `workspace` · slide cũ ⇒ NĐ 126→57/2026, NĐ 58→155/245, TT 101≠lệ phí; NĐ 306/2025 sửa NĐ 156+158 (bỏ VKD 220%, khung phạt mới từ 09/01/2026)
 - [Headless: click trúng header dính](headless-click-hidden-under-sticky-header.md) — `workspace` · `page.click` cuộn nút sát mép trên, header sticky đè ⇒ scrollIntoView center rồi mới click

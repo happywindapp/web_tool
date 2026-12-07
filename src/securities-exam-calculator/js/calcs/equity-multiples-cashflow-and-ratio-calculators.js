@@ -26,7 +26,7 @@ Calc.add({
   id: "eq-multiples", tab: "equity", title: "Định giá theo P/E, P/B", kw: "pe pb so sanh bvps eps nhan he so",
   fields: [FP.num("eq", "Vốn chủ sở hữu (tỷ đồng)", 1200), FP.num("sh", "Số cổ phiếu lưu hành (triệu cp)", 80), FP.num("pb", "P/B so sánh", 1.6),
     FP.num("eps", "EPS (tuỳ chọn)", "", { opt: true }), FP.num("pe", "P/E so sánh (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 24000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK"],
+  expect: [[0, 24000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK", "MG-DT-CK"],
   solve(v, S) {
     const bv = v.eq * 1e9 / (v.sh * 1e6), out = [R("Giá theo P/B", v.pb * bv, 0, "đ"), R("BVPS", bv, 0, "đ")];
     S.raw(`BVPS = ${S.f(v.eq)} ${T("tỷ")} / ${S.f(v.sh)} ${T("triệu")} = ${S.f(bv, 2)};  P = ${S.f(v.pb)} × ${S.f(bv, 2)} = ${S.f(v.pb * bv, 2)}`);
@@ -36,7 +36,7 @@ Calc.add({
 }, {
   id: "eq-pvgo-peg", tab: "equity", title: "PVGO & PEG", kw: "pvgo co hoi tang truong peg",
   fields: [FP.num("p", "Giá thị trường", 75000), FP.num("eps1", "EPS năm tới", 6000), FP.rate("r", "Mức sinh lời yêu cầu", 12), FP.num("pe", "P/E (cho PEG)", 15), FP.num("gp", "Tăng trưởng EPS (số %, cho PEG)", 12)],
-  expect: [[0, 25000, 0.01], [1, 1.25, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 25000, 0.01], [1, 1.25, 1e-9]], src: ["PT-DT-CK", "MG-DT-CK"],
   solve(v, S) {
     const nog = v.eps1 / v.r;
     S.raw(`PVGO = P0 − EPS1/r = ${S.f(v.p)} − ${S.f(v.eps1)} / ${S.p(v.r)} = ${S.f(v.p)} − ${S.f(nog, 2)} = ${S.f(v.p - nog, 2)}`);
