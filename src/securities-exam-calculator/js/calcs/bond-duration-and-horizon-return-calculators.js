@@ -16,7 +16,7 @@ Calc.add({
 }, {
   id: "bond-duration", tab: "bond", title: "Duration (D, MD) & độ lồi", kw: "duration macaulay modified md convexity do loi",
   fields: [FP.face(1000), FP.coupon(8), FP.yld(10, "Lợi suất đáo hạn / năm"), FP.years(3), FP.freq(1)],
-  expect: [[1, 2.525, 0.0005], [0, 2.777, 0.0005]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[1, 2.525, 0.0005], [0, 2.777, 0.0005]], src: ["PT-DT-CK", "QLQ", "PL-CK-TTCK"],
   solve(v, S) {
     const m = +v.m, d = Bond.duration(v.face, v.cr, v.y, v.years, m);
     S.step("Bảng dòng tiền (r = {r}/kỳ):", { r: S.p(d.r, 4) });
@@ -31,7 +31,7 @@ Calc.add({
   id: "bond-price-change", tab: "bond", title: "% thay đổi giá theo duration & độ lồi", kw: "duration convexity bien dong gia diem co ban bp",
   fields: [FP.num("dur", "Duration", 2.857), FP.sel("kind", "Loại duration đã cho", "mac", [["mac", "Macaulay D"], ["mod", "Điều chỉnh MD"]]),
     FP.yld(6, "Lợi suất hiện tại / năm (để đổi D → MD)"), FP.freq(1), FP.num("conv", "Độ lồi K (tuỳ chọn)", "", { opt: true }), FP.num("bp", "Lợi suất thay đổi (điểm cơ bản, âm nếu giảm)", 50)],
-  expect: [[0, -0.01348, 0.00005]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, -0.01348, 0.00005]], src: ["PT-DT-CK", "QLQ", "PL-CK-TTCK"],
   solve(v, S) {
     const md = v.kind === "mod" ? v.dur : v.dur / (1 + v.y / +v.m), dy = v.bp / 10000;
     if (v.kind === "mac") S.step("MD = D / (1 + y/m) = {d} / {k} = {md}", { d: S.f(v.dur), k: S.f(1 + v.y / +v.m, 6), md: S.f(md, 4) });

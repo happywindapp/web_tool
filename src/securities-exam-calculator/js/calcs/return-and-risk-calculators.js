@@ -4,7 +4,7 @@ const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 Calc.add({
   id: "ret-hpr", tab: "risk", title: "Mức sinh lời kỳ đầu tư HPR & theo năm", kw: "hpr tong muc sinh loi ky nam hoa co tuc",
   fields: [FP.num("p0", "Giá mua P0", 40000), FP.num("p1", "Giá bán P1", 43000), FP.num("d", "Cổ tức nhận được", 2000), FP.num("n", "Thời gian nắm giữ (năm)", 1), FP.num("q", "Số cổ phiếu (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 0.125, 1e-9]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
+  expect: [[0, 0.125, 1e-9]], src: ["PT-DT-CK", "QLQ", "CBTTCK", "PL-CK-TTCK"],
   solve(v, S) {
     const hpr = (v.p1 - v.p0 + v.d) / v.p0, ann = (1 + hpr) ** (1 / v.n) - 1, out = [RP("HPR", hpr), RP("Mức sinh lời theo năm", ann)];
     S.raw(`HPR = (P1 − P0 + D) / P0 = (${S.f(v.p1)} − ${S.f(v.p0)} + ${S.f(v.d)}) / ${S.f(v.p0)} = ${S.p(hpr)}`);
@@ -39,7 +39,7 @@ Calc.add({
 }, {
   id: "ret-real", tab: "risk", title: "Lợi suất thực (Fisher)", kw: "fisher lam phat loi suat thuc",
   fields: [FP.rate("rn", "Lợi suất danh nghĩa", 11), FP.rate("inf", "Lạm phát", 4)],
-  expect: [[0, 0.067308, 0.000001]], src: "PT-DT-CK",
+  expect: [[0, 0.067308, 0.000001]], src: ["PT-DT-CK", "PL-CK-TTCK"],
   solve(v, S) {
     const rr = (1 + v.rn) / (1 + v.inf) - 1;
     S.raw(`Rr = (1 + ${S.p(v.rn)}) / (1 + ${S.p(v.inf)}) − 1 = ${S.p(rr)}  (≈ ${S.p(v.rn - v.inf)})`);
@@ -48,7 +48,7 @@ Calc.add({
 }, {
   id: "risk-scenarios", tab: "risk", title: "Lợi suất kỳ vọng & độ lệch chuẩn (kịch bản)", kw: "xac suat ky vong phuong sai do lech chuan tinh huong",
   fields: [FP.list("p", "Xác suất từng kịch bản", [0.3, 0.4, 0.3]), FP.list("r", "Mức sinh lời từng kịch bản (%)", [-5, 12, 25])],
-  expect: [[0, 0.108, 1e-9], [1, 0.116602, 0.000001]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 0.108, 1e-9], [1, 0.116602, 0.000001]], src: ["PT-DT-CK", "QLQ", "PL-CK-TTCK"],
   solve(v, S) {
     if (v.p.length !== v.r.length) S.fail("Hai danh sách phải cùng số phần tử.");
     const sp = v.p.reduce((a, b) => a + b, 0);

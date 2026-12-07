@@ -8,7 +8,7 @@ Calc.add({
     FP.num("invGain", "Lãi từ hoạt động đầu tư (cổ tức, lãi cho vay, lãi thanh lý)", 500), FP.num("intExp", "Chi phí lãi vay", 300),
     FP.num("dAr", "Tăng khoản phải thu (giảm ghi âm)", 600), FP.num("dInv", "Tăng hàng tồn kho (giảm ghi âm)", -800), FP.num("dAp", "Tăng khoản phải trả (giảm ghi âm)", -1200),
     FP.num("dPre", "Tăng chi phí trả trước (giảm ghi âm)", 0), FP.num("intPaid", "Tiền lãi vay đã trả", 250), FP.num("taxPaid", "Thuế TNDN đã nộp", 1200)],
-  expect: [[0, 3700, 1e-9], [1, 1250, 1e-9]], src: "PT-BC-TC-DN",
+  expect: [[0, 3700, 1e-9], [1, 1250, 1e-9]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
   solve(v, S) {
     const m08 = v.ebt + v.dep + v.prov - v.invGain + v.intExp, m20 = m08 - v.dAr - v.dInv + v.dAp - v.dPre - v.intPaid - v.taxPaid;
     S.raw(`${T("Mã 08")} = ${S.f(v.ebt)} + ${S.f(v.dep)} + ${S.f(v.prov)} − ${S.f(v.invGain)} + ${S.f(v.intExp)} = ${S.f(m08)}`);
@@ -20,7 +20,7 @@ Calc.add({
   id: "fsa-goodwill", tab: "fsa", title: "Lợi thế thương mại khi hợp nhất & phân bổ", kw: "loi the thuong mai hop nhat kinh doanh gia phi gia tri hop ly tai san thuan phan bo vas 11",
   fields: [FP.num("cost", "Giá phí hợp nhất / khoản đầu tư", 600), FP.rate("own", "Tỷ lệ sở hữu", 100), FP.num("fair", "Tài sản thuần theo giá trị hợp lý (TS − nợ phải trả)", 560),
     FP.num("life", "Thời gian phân bổ (năm, tối đa 10)", 10), FP.num("used", "Số năm đã phân bổ", 0)],
-  expect: [[0, 40, 1e-9], [1, 4, 1e-9]], src: "PT-BC-TC-DN",
+  expect: [[0, 40, 1e-9], [1, 4, 1e-9]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
   solve(v, S) {
     if (!(v.life > 0 && v.life <= 10 && v.used >= 0 && v.used <= v.life)) S.fail("Thời gian phân bổ phải từ trên 0 đến 10 năm và số năm đã phân bổ không vượt quá thời gian phân bổ.");
     const gw = v.cost - v.own * v.fair;

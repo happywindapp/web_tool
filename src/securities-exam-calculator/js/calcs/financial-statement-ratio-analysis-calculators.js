@@ -39,7 +39,7 @@ Calc.add({
   id: "fsa-weighted-eps-pe", tab: "fsa", title: "EPS theo số cổ phiếu lưu hành bình quân & P/E", kw: "eps so co phieu luu hanh binh quan gia quyen phat hanh them tang von p/e",
   fields: [FP.num("sh0", "Số cổ phiếu đầu năm (triệu cp)", 100), FP.num("bonus", "Cổ phiếu thưởng / trả cổ tức bằng cổ phiếu (triệu cp, tính từ đầu năm)", 0), FP.num("add", "Số cổ phiếu phát hành thêm có thu tiền (triệu cp, âm nếu mua cổ phiếu quỹ)", 100),
     FP.num("months", "Số tháng cổ phiếu mới lưu hành trong năm", 9), FP.num("ni", "Lợi nhuận sau thuế (tỷ đồng)", 160), FP.num("prefd", "Cổ tức ưu đãi (tỷ đồng)", 0), FP.num("p", "Giá cổ phiếu hiện tại (đồng)", 25000)],
-  expect: [[0, 175, 1e-9], [1, 914.2857, 0.0001], [2, 27.34375, 1e-6]], src: "PT-BC-TC-DN",
+  expect: [[0, 175, 1e-9], [1, 914.2857, 0.0001], [2, 27.34375, 1e-6]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
   solve(v, S) {
     if (!(v.months >= 0 && v.months <= 12)) S.fail("Số tháng lưu hành phải từ 0 đến 12.");
     const w = v.sh0 + v.bonus + v.add * v.months / 12;
@@ -55,7 +55,7 @@ Calc.add({
   id: "fsa-profitability-coverage", tab: "fsa", title: "ROS, ROA, ROE, ROI (EBIT) & khả năng thanh toán lãi vay", kw: "roa roe ros roi bep ebit kha nang thanh toan lai vay loi nhuan truoc thue binh quan",
   fields: [FP.num("ni", "Lợi nhuận sau thuế", 320), FP.rate("t", "Thuế suất TNDN", 20), FP.num("int", "Chi phí lãi vay", 80), FP.num("s", "Doanh thu thuần", 2000),
     FP.list("ta", "Tổng tài sản (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [2400]), FP.list("eq", "Vốn chủ sở hữu (1 số, hoặc đầu kỳ + cuối kỳ ⇒ bình quân)", [1600])],
-  expect: [[0, 480, 1e-9], [1, 6, 1e-9], [2, 0.16, 1e-12], [3, 0.133333, 1e-6], [4, 0.2, 1e-12], [5, 0.2, 1e-12], [6, 0.16, 1e-12]], src: "PT-BC-TC-DN",
+  expect: [[0, 480, 1e-9], [1, 6, 1e-9], [2, 0.16, 1e-12], [3, 0.133333, 1e-6], [4, 0.2, 1e-12], [5, 0.2, 1e-12], [6, 0.16, 1e-12]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
   solve(v, S) {
     if (!(v.t < 1 && v.int >= 0 && v.s > 0)) S.fail("Thuế suất phải nhỏ hơn 100%, lãi vay không âm và doanh thu phải lớn hơn 0.");
     const ta = fsaAvg(v.ta, S, "Tổng tài sản"), eq = fsaAvg(v.eq, S, "Vốn chủ sở hữu"), ebt = v.ni / (1 - v.t), ebit = ebt + v.int;

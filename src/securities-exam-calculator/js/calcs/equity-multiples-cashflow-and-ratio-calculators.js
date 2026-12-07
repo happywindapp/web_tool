@@ -78,7 +78,7 @@ Calc.add({
 }, {
   id: "eq-wacc", tab: "equity", title: "Chi phí vốn bình quân WACC", kw: "wacc chi phi von binh quan",
   fields: [FP.num("e", "Giá trị vốn CSH E", 600), FP.num("d", "Giá trị nợ D", 400), FP.rate("ke", "Chi phí vốn CSH kE", 15), FP.rate("kd", "Lãi vay kD", 10), FP.rate("t", "Thuế suất TNDN", 20)],
-  expect: [[0, 0.122, 1e-9]], src: ["PT-DT-CK", "TVTC-BLPHCK"],
+  expect: [[0, 0.122, 1e-9]], src: ["PT-DT-CK", "TVTC-BLPHCK", "PL-CK-TTCK"],
   solve(v, S) {
     const tot = v.e + v.d, w = v.e / tot * v.ke + v.d / tot * v.kd * (1 - v.t);
     S.raw(`WACC = E/V × kE + D/V × kD × (1 − t) = ${S.f(v.e / tot, 4)} × ${S.p(v.ke)} + ${S.f(v.d / tot, 4)} × ${S.p(v.kd)} × ${S.f(1 - v.t, 4)} = ${S.p(w)}`);

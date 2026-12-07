@@ -56,7 +56,7 @@ Calc.add({
 }, {
   id: "is-index", tab: "issue", title: "Chỉ số giá (vốn hoá / bình quân giá)", kw: "chi so gia vn-index binh quan gia quyen gia tri dow jones ngay goc",
   fields: [FP.list("q", "Số CP niêm yết (quyền số) từng mã", [10, 12]), FP.list("p0", "Giá kỳ gốc từng mã", [20, 21]), FP.list("p1", "Giá kỳ tính từng mã", [21, 25]), FP.num("base", "Chỉ số ngày gốc", 100)],
-  expect: [[0, 112.8319, 0.0001]], src: "CBTTCK",
+  expect: [[0, 112.8319, 0.0001]], src: ["CBTTCK", "PL-CK-TTCK"],
   solve(v, S) {
     if (v.q.length !== v.p0.length || v.q.length !== v.p1.length) S.fail("Các danh sách phải cùng số phần tử.");
     const a = v.q.reduce((s, q, i) => s + q * v.p1[i], 0), b = v.q.reduce((s, q, i) => s + q * v.p0[i], 0), i1 = a / b * v.base;

@@ -2,7 +2,7 @@
 const Calc = (() => {
   const TABS = [
     ["match", "Khớp lệnh"], ["price", "Giá & quyền"], ["margin", "Ký quỹ & phái sinh"], ["bond", "Trái phiếu"],
-    ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"], ["fsa", "Phân tích BCTC"], ["advise", "Tư vấn TC & BLPH"],
+    ["equity", "Định giá cổ phiếu"], ["risk", "Lợi suất & rủi ro"], ["tech", "Kỹ thuật & vĩ mô"], ["issue", "Phát hành & quỹ"], ["fsa", "Phân tích BCTC"], ["advise", "Tư vấn TC & BLPH"], ["law", "Luật CK"],
   ];
   // Subject filter: code = study/<code>.html; spec.src is one code or an array of codes.
   const SUBJECTS = [
@@ -12,7 +12,7 @@ const Calc = (() => {
     ["PT-BC-TC-DN", "Phân tích Báo Cáo Tài Chính Doanh Nghiệp"], ["TVTC-BLPHCK", "Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán"],
   ];
   // Tab without specs (order-book editor) declares its subjects here.
-  const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK"] };
+  const TAB_SRC = { match: ["CBTTCK", "MG-DT-CK", "PL-CK-TTCK"] };
   const all = [], byId = new Map();
   const add = (...specs) => specs.forEach(s => { all.push(s); byId.set(s.id, s); });
   const get = id => byId.get(id);

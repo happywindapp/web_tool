@@ -18,7 +18,7 @@ Calc.add({
 }, {
   id: "perf-twr-dietz", tab: "risk", title: "Lợi suất theo thời gian (TWR) & phương pháp Dietz", kw: "time weighted return twr dietz mwr dong tien vao ra danh gia hieu qua quy nav",
   fields: [FP.num("v0", "Giá trị đầu kỳ", 100), FP.list("ends", "Giá trị cuối từng kỳ con", [104, 130.2]), { ...FP.list("cf", "Dòng tiền vào (+) / ra (−) đầu kỳ con 2, 3…", [20]), opt: true }],
-  expect: [[0, 0.092, 1e-9], [1, 0.092727, 0.000001]], src: "QLQ",
+  expect: [[0, 0.092, 1e-9], [1, 0.092727, 0.000001]], src: ["QLQ", "PL-CK-TTCK"],
   solve(v, S) {
     if (v.cf.length !== v.ends.length - 1) S.fail("Số dòng tiền phải bằng số kỳ con trừ 1.");
     let start = v.v0, g = 1;

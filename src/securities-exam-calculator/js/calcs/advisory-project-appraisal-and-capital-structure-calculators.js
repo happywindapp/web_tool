@@ -14,7 +14,7 @@ function advPayback(flows) {
 Calc.add({
   id: "adv-payback-bc", tab: "advise", title: "Thời gian hoàn vốn (giản đơn, có chiết khấu) & tỷ số B/C", kw: "thoi gian hoan von pp payback chiet khau b/c pi ty so loi ich chi phi du an",
   fields: [FP.list("cfs", "Dòng tiền CF0, CF1, … (CF0 âm)", [-800, 300, 250, 220, 180]), FP.rate("k", "Tỷ lệ chiết khấu", 12)],
-  expect: [[0, 3.166667, 1e-6], [1, 0.922676, 1e-6], [2, -61.86, 0.005]], src: "TVTC-BLPHCK",
+  expect: [[0, 3.166667, 1e-6], [1, 0.922676, 1e-6], [2, -61.86, 0.005]], src: ["TVTC-BLPHCK", "PL-CK-TTCK"],
   solve(v, S) {
     if (v.cfs.length < 2 || !(v.cfs[0] < 0)) S.fail("Cần ít nhất 2 dòng tiền và CF0 phải âm (vốn đầu tư).");
     const pvs = v.cfs.map((c, t) => c / (1 + v.k) ** t), npv = pvs.reduce((a, b) => a + b, 0);

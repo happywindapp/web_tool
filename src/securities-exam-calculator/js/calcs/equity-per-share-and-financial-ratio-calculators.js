@@ -12,7 +12,7 @@ Calc.add({
   id: "eq-eps-dps", tab: "equity", title: "Cổ phiếu lưu hành, EPS, cổ tức/cp", kw: "co phieu quy luu hanh eps co tuc moi co phan",
   fields: [FP.num("issued", "Số CP đã phát hành", 600000), FP.num("treasury", "Cổ phiếu quỹ", 40000), FP.num("ni", "Lợi nhuận ròng (đồng)", 800e6),
     FP.num("prefd", "Cổ tức ưu đãi (đồng)", 0), FP.num("div", "Tổng cổ tức chi trả (đồng)", 560e6)],
-  expect: [[0, 1000, 1e-9], [1, 560000, 0]], src: ["CBTTCK", "PT-BC-TC-DN"],
+  expect: [[0, 1000, 1e-9], [1, 560000, 0]], src: ["CBTTCK", "PT-BC-TC-DN", "PL-CK-TTCK"],
   solve(v, S) {
     const out = v.issued - v.treasury, eps = (v.ni - v.prefd) / out, dps = v.div / out;
     S.step("CP lưu hành = đã phát hành − cổ phiếu quỹ = {a} − {b} = {o} (cổ phiếu quỹ không nhận cổ tức)", { a: S.f(v.issued), b: S.f(v.treasury), o: S.f(out) });

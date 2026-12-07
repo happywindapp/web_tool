@@ -23,6 +23,8 @@ const Demos = (() => {
     ["chain-substitution", "Phương pháp thay thế liên hoàn", { calc: "fsa-chain-substitution" }],
     ["payback-bc", "Thời gian hoàn vốn & tỷ số B/C", { calc: "adv-payback-bc" }],
     ["syndicate-spread", "Phân chia chênh lệch trong tổ hợp BLPH", { calc: "adv-syndicate-spread" }],
+    ["ctck-capital", "Vốn điều lệ tối thiểu công ty chứng khoán", { calc: "law-ctck-capital-staff" }],
+    ["churning", "Tỷ lệ xoay vòng tài khoản khách hàng", { calc: "law-churning" }],
     ["rsi", "Chỉ báo RSI", { calc: "ta-rsi" }],
     ["gordon-error", "Lỗi: r ≤ g trong Gordon", { calc: "eq-gordon", v: { g: 0.15, r: 0.12 } }],
     ["bad-number", "Lỗi: ô nhập không phải số", { calc: "bond-price", v: { y: "8 percent" } }],

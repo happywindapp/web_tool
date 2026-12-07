@@ -18,7 +18,7 @@ Calc.add({
   id: "dv-option", tab: "margin", title: "Lãi / lỗ quyền chọn khi đáo hạn", kw: "quyen chon mua ban call put phi quyen chon",
   fields: [FP.sel("type", "Loại", "call", [["call", "Quyền chọn mua (call)"], ["put", "Quyền chọn bán (put)"]]), FP.sel("pos", "Vị thế", "long", [["long", "Người mua quyền"], ["short", "Người bán quyền"]]),
     FP.num("k", "Giá thực hiện", 50000), FP.num("prem", "Phí quyền chọn / cp", 3000), FP.num("q", "Số cổ phiếu", 100), FP.num("s", "Giá cổ phiếu khi đáo hạn", 58000)],
-  expect: [[0, 500000, 1e-9]], src: ["CBTTCK", "QLQ", "PS"],
+  expect: [[0, 500000, 1e-9]], src: ["CBTTCK", "QLQ", "PS", "PL-CK-TTCK"],
   solve(v, S) {
     const iv = v.type === "call" ? Math.max(v.s - v.k, 0) : Math.max(v.k - v.s, 0), ex = iv > 0, sign = v.pos === "long" ? 1 : -1, pl = sign * (iv - v.prem) * v.q;
     S.step(ex ? "Quyền có lợi ⇒ thực hiện quyền; giá trị nội tại = {iv}/cp" : "Quyền không có lợi ⇒ không thực hiện; người mua mất phí", { iv: S.f(iv) });
@@ -53,7 +53,7 @@ Calc.add({
 }, {
   id: "dv-days", tab: "margin", title: "Đếm số ngày giữa 2 ngày", kw: "so ngay thuc te thoi han repo actual 30/360",
   fields: [{ k: "a", label: "Từ ngày", type: "date", def: "10/03/2025" }, { k: "b", label: "Đến ngày", type: "date", def: "09/04/2025" }],
-  expect: [[0, 30, 0]], src: "MG-DT-CK",
+  expect: [[0, 30, 0]], src: ["MG-DT-CK", "PL-CK-TTCK"],
   solve(v, S) {
     if (!(v.b >= v.a)) S.fail("Ngày sau phải không sớm hơn ngày trước.");
     S.step("Ngày thực tế = {d}; theo 30/360 = {e}", { d: v.b - v.a, e: Num.days360(v.a, v.b) });
