@@ -59,6 +59,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Bài thi: card ở study.html](study-quiz-cards-go-in-study-html-not-index.md) — `workspace` · không vào `index.html`; playbook `docs/study/README.md` + validator đề
 - [Máy tính bài tập CK: nguồn luật + filter môn](securities-exam-calculator-sources-and-traps.md) — `workspace` · report luật đã trích, môn mới ⇒ `Calc.SUBJECTS` + `src`, bẫy test i18n/vm
 - [Đề PDF: đáp án gạch chân là đường kẻ vẽ](study-pdf-answers-underlined-by-drawn-lines.md) — `workspace` · trích text không thấy đáp án ⇒ `pymupdf` `get_drawings()`; `python -I` mất `fitz` user-site
+- [Gộp nhiều file đề: lọc trùng đáp án số](study-bank-merge-dedupe-numeric-answers-and-cascade.md) — `workspace` · Jaccard phương án ≈ 0 khi "1.000 đ"/"1000đ", bỏ tay lộ bản trùng kế; luật câu hỏi ≥ 0,8 + đáp án chuẩn hoá số
 - [Câu pháp lý trong đề study: luật hiện hành](study-legal-questions-check-current-vn-securities-law.md) — `workspace` · slide cũ ⇒ NĐ 126→57/2026, NĐ 58→155/245, TT 101≠lệ phí; vbpl/thuvienphapluat 403, kiểm chứng trước khi viết lại
 - [Đo boot CPU 4× chỉ khi cần; self-review 1 lần mỗi phase](boot-trace-and-self-review-once-per-phase.md) — `workspace` · chỉ đo khi đụng đường khởi động; self-review ở đợt cuối phase
 - [Ngân sách dung lượng + bundle nạp lười](one-editor-size-budget-lazy-bundles-vendor-rebuild.md) — `workspace` · file chính + mỗi file phụ ≤ 9,9 MB, tối đa 3 file phụ; script vendor build lại core ⇒ `git checkout` core/languages

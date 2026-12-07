@@ -7,6 +7,7 @@ const Demos = (() => {
     ["continuous-lo", "Khớp liên tục theo thời gian", { book: "lo" }],
     ["ceiling-floor", "Giá trần / sàn / bước giá", { calc: "px-limits" }],
     ["ex-rights", "Giá tham chiếu ngày GDKHQ", { calc: "px-ex-rights" }],
+    ["record-date", "Ngày GDKHQ theo chu kỳ T+2", { calc: "px-settle-dates" }],
     ["margin-call", "Ký quỹ: nộp thêm khi bị call", { calc: "mg-call" }],
     ["bond-ytm-semi", "YTM trái phiếu trả lãi nửa năm", { calc: "bond-ytm", v: { face: 100, cr: 0.06, p: 95, years: 6, m: "2" } }],
     ["bond-duration", "Duration & MD", { calc: "bond-duration" }],

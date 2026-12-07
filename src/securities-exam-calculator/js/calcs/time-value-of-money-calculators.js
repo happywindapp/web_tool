@@ -12,7 +12,7 @@ function growth(r, n, m, S) {
 Calc.add({
   id: "tvm-fv", tab: "risk", title: "Giá trị tương lai FV (lãi đơn / gộp / liên tục)", kw: "fv gia tri tuong lai lai don lai gop lien tuc",
   fields: [FP.num("pv", "Số tiền gốc PV", 200), FP.rate("r", "Lãi suất danh nghĩa / năm", 12), FP.num("n", "Số năm", 3), FP.sel("m", "Cách tính lãi", "12", COMPOUND)],
-  expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK"],
+  expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CBTTCK"],
   solve(v, S) { const f = growth(v.r, v.n, v.m, S); S.raw(`FV = ${S.f(v.pv)} × ${S.f(f, 6)} = ${S.f(v.pv * f, 2)}`); return [R("Giá trị tương lai FV", v.pv * f, 2), R("Tiền lãi", v.pv * (f - 1), 2)]; },
 }, {
   id: "tvm-pv", tab: "risk", title: "Giá trị hiện tại PV", kw: "pv gia tri hien tai chiet khau",
@@ -22,11 +22,23 @@ Calc.add({
 }, {
   id: "tvm-ear", tab: "risk", title: "Lãi suất thực tế năm EAR", kw: "ear lai suat thuc te hieu dung danh nghia",
   fields: [FP.rate("r", "Lãi suất danh nghĩa / năm", 10), FP.sel("m", "Số lần ghép lãi / năm", "4", COMPOUND.slice(2))],
-  expect: [[0, 0.103813, 0.000001]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 0.103813, 0.000001]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
   solve(v, S) {
     const e = v.m === "inf" ? Math.exp(v.r) - 1 : (1 + v.r / +v.m) ** +v.m - 1;
     S.raw(v.m === "inf" ? `EAR = e^r − 1 = ${S.p(e, 4)}` : `EAR = (1 + ${S.p(v.r)}/${v.m})^${v.m} − 1 = ${S.p(e, 4)}`);
     return [RP("EAR", e, 4)];
+  },
+}, {
+  id: "tvm-prepaid-rate", tab: "risk", title: "Lãi suất trả trước ↔ trả sau", kw: "lai suat tra truoc tra sau tuong duong tiet kiem chiet khau",
+  fields: [FP.sel("mode", "Lãi suất đã cho là", "pre", [["pre", "Trả trước (lãi nhận ngay khi gửi)"], ["post", "Trả sau (lãi nhận cuối kỳ)"]]), FP.rate("r", "Lãi suất / kỳ", 10)],
+  expect: [[0, 0.111111, 0.000001]], src: "CBTTCK",
+  solve(v, S) {
+    if (v.mode === "pre" && !(v.r < 1)) S.fail("Lãi suất trả trước phải nhỏ hơn 100%.");
+    if (v.mode === "post" && !(v.r > -1)) S.fail("Lãi suất trả sau phải lớn hơn −100%.");
+    S.step("Gửi 1 đồng, lãi trả trước r ⇒ thực bỏ ra (1 − r) để cuối kỳ nhận 1 ⇒ r_post = r_pre / (1 − r_pre); ngược lại r_pre = r_post / (1 + r_post).");
+    const x = v.mode === "pre" ? v.r / (1 - v.r) : v.r / (1 + v.r);
+    S.raw(v.mode === "pre" ? `r_post = ${S.p(v.r)} / (1 − ${S.p(v.r)}) = ${S.p(x, 4)}` : `r_pre = ${S.p(v.r)} / (1 + ${S.p(v.r)}) = ${S.p(x, 4)}`);
+    return [RP(v.mode === "pre" ? "Lãi suất trả sau tương đương" : "Lãi suất trả trước tương đương", x, 4)];
   },
 }, {
   id: "tvm-annuity", tab: "risk", title: "Niên kim (trả góp, gửi đều)", kw: "nien kim annuity tra gop gui deu dau ky cuoi ky",

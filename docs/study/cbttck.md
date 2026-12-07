@@ -4,7 +4,7 @@ File: [`study/CBTTCK.html`](../../study/CBTTCK.html) · card trong [`study.html`
 
 ## Cấu hình
 
-`COUNT = 30` câu/đề · `MINUTES = 60` · `PASS = 5` (mốc đạt /10 — quy ước tạm, chưa đối chiếu quy định thi thật) ·
+`COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (mốc đạt /10 — quy ước tạm, chưa đối chiếu quy định thi thật) ·
 `KEY = "study.cbttck.exam"` · `HKEY = "study.cbttck.history"`.
 
 ## Nguồn (`Documents/Những vấn đề cơ bản về chứng khoán và thị trường chứng khoán/`)
@@ -24,9 +24,34 @@ File: [`study/CBTTCK.html`](../../study/CBTTCK.html) · card trong [`study.html`
 | Đề ôn tập Lớp Cơ bản | `Đáp án Câu hỏi ôn tập Lớp Cơ bản.pdf` (32 câu, đáp án in đậm; bỏ 2 "Bài tập" tự luận) | 32 |
 | Biến thể đề ôn tập | Soạn mới theo dạng 32 câu trên, đổi số liệu (đã tự tính lại) | 18 |
 
-Tổng 250 câu, 17 câu `fixed`. `Slide Cơ bản.zip` chưa dùng.
+Bộ ban đầu 250 câu; ngày 2026-12-07 xóa 7 câu thuần TTCK nước ngoài (Dow Jones, Nikkei, phí thành viên Hàn Quốc, NYSE specialist, NASDAQ, phân mảng OTC Mỹ, SEC) ⇒ còn 243. `Slide Cơ bản.zip` chưa dùng.
+
+### Bổ sung 2026-12-07 (`…/New/`)
+
+| Nguồn (`New/…`) | Số câu mới |
+|---|---|
+| `800 cau…doc` — phần Cơ bản (Câu 1–526; 1–365 lấy đáp án in đậm, 366–526 theo bảng đáp án bổ sung) | 168 |
+| `800 cau…doc` — phần Phân tích (Câu 1–216) | 64 |
+| `Bộ đề môn cơ bản/BO DE THI 212 CAU HOI.pdf` (font VNI, bảng đáp án cuối file; trùng `Co ban/` và `Đã làm/BODETHI212CAUHOI.pdf`) | 145 |
+| `Đã làm/ĐỀ 22-27…ĐÃ IN.docx` | 92 |
+| `Đã làm/đề thi có đáp án môn cơ bản-xong.docx` | 75 |
+| `Đã làm/CO-BAN-ON-THI/Bài tập khớp lệnh có lời giải.docx` (toàn ảnh, đọc qua ảnh) | 42 |
+| `Bộ đề môn cơ bản/ĐÁP ÁN 15-16 thi CKCB.docx` | 26 |
+| `Đã làm/CB_DE-SO-1-co-dap-an ok.docx` | 18 |
+| `Bộ đề môn cơ bản/ĐỀ 30.docx` · `ĐỀ 35.docx` | 12 · 9 |
+| `Co ban/cau_hoi_trac_nghiem-co_ban.pdf` (không có đáp án — tự giải, ghi trong `explain`) | 12 |
+| `Bộ đề môn cơ bản/Câu hỏi on tap…Phương Anh.docx` = `Đã làm/On tap…-xong.docx` (cùng nội dung: 2 bài tập khớp lệnh tự luận tách thành câu trắc nghiệm; 32 câu trắc nghiệm đã có sẵn trong bộ cũ) | 10 |
+| `Co ban/baitapkhoplenhlientuc.doc` | 4 |
+| Tự soạn từ 30 ảnh slide `Đã làm/CO-BAN-ON-THI/*.jpg` + `Note cơ bản.docx` (chỉ phần VN, theo Luật CK 2019, Luật DN 2020, quy chế HOSE/HNX hiện hành) | 40 + 11 |
+
+Tổng **971 câu** (243 cũ + 728 mới: 677 từ file đề/bài tập, 51 tự soạn), 142 câu `fixed`. Lọc trùng ≈ 30 câu với bộ cũ và ≈ 350 câu giữa các file (giữ bản theo thứ tự ưu tiên: Đề 22-27 → đề thi -xong/Đề số 1 → Đề 15-16/30/35 → bài tập → 212 câu → 800 câu → tự soạn). Câu đề cũ dùng quy định đã hết hiệu lực ghi mốc "(theo quy định tại thời điểm ra đề)" (110 câu) và explain nêu quy định hiện hành.
+
+Đã chốt (2026-12-07): giữ ~15 câu về thông lệ sàn nước ngoài trong Đề 22-27, Đề 35, bộ 800 câu (lệnh dừng giá 53 1/2, chuyên gia/specialist, thị trường thứ ba, chỉ số Dow Jones) vì lấy từ file đề thi; chỉ xóa câu nước ngoài tự soạn từ lý thuyết. Mâu thuẫn giữa các file và câu `800cau#478` (dòng giá không có lệnh vẫn là mức giá ứng viên) giữ như mục dưới.
 
 ## Chỗ đã lệch khỏi tài liệu gốc (có ghi trong `explain`)
+
+- **Bổ sung 2026-12-07:** 51 câu sửa đáp án file theo lý thuyết/quy định (vd. 800 câu: 800cau#69, #105, #126…, 800pt#3, #68, #95…; Đề 15-16: 16.2, 16.5, 16.8, 16.9, 16.10, 16.19; Đề 22-27: 22.8, 22.13, 24.9, 25.9, 26.14), 18 câu sửa phương án in sai, 69 câu file không có đáp án phải tự giải. Câu khớp lệnh định kỳ thống nhất quy ước KL lớn nhất → gần giá tham chiếu → giá cao hơn (bỏ tiêu chí "dư nhỏ nhất" của một số lời giải).
+- Mâu thuẫn giữa các file, giữ một đáp án và ghi phương án kia trong `explain`: ai quy định biên độ (Chủ tịch UBCK hay Giám đốc Sở/TTGDCK), trần bảo lãnh 50% hay 30% vốn tự có, quyền cổ đông ưu đãi cổ tức, điều kiện niêm yết trái phiếu 10 tỷ, giá quyền mua 1.667 (công thức (P − S)/(N + 1), bộ 800 câu ghi 2.000).
 
 - **Câu 29** (lệnh dừng để bán): file đáp án in đậm "cao hơn giá thị trường" — mâu thuẫn lý thuyết và Câu 07 cùng file ⇒ đáp án đặt "thấp hơn giá thị trường hiện hành".
 - **Câu 16**: tài liệu in trùng phương án A và C ⇒ thay phương án C; đáp án B giữ nguyên (đã khớp lệnh lại).

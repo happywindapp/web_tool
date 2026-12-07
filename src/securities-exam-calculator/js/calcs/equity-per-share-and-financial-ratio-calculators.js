@@ -31,6 +31,19 @@ Calc.add({
     return out;
   },
 }, {
+  id: "eq-ownership", tab: "equity", title: "Tỷ lệ sở hữu sau phát hành thêm (pha loãng)", kw: "ty le so huu pha loang co tuc co phieu thuong quyen mua phat hanh rieng le",
+  fields: [FP.num("n", "Số CP đang lưu hành", 40e6), FP.num("h", "Số CP nhà đầu tư nắm giữ", 2.4e6), FP.num("add", "Số CP phát hành thêm", 8e6),
+    FP.num("got", "Số CP mới nhà đầu tư nhận / mua", 0, { hint: "cổ tức CP, thưởng, quyền mua thực hiện đủ: = nắm giữ × tỷ lệ; phát hành riêng lẻ hoặc bán quyền: 0" })],
+  expect: [[1, 0.05, 1e-9]], src: "CBTTCK",
+  solve(v, S) {
+    if (!(v.n > 0 && v.h >= 0 && v.h <= v.n)) S.fail("Số CP nắm giữ phải từ 0 đến số CP đang lưu hành.");
+    if (!(v.add >= 0 && v.got >= 0 && v.got <= v.add)) S.fail("Số CP nhà đầu tư nhận không vượt số CP phát hành thêm.");
+    const a = v.h / v.n, b = (v.h + v.got) / (v.n + v.add);
+    S.raw(`${S.f(v.h)} / ${S.f(v.n)} = ${S.p(a, 4)}  →  (${S.f(v.h)} + ${S.f(v.got)}) / (${S.f(v.n)} + ${S.f(v.add)}) = ${S.p(b, 4)}`);
+    S.step("Phát hành chia theo tỷ lệ sở hữu (cổ tức cổ phiếu, thưởng, tách) không đổi tỷ lệ sở hữu; chỉ cổ phiếu bán cho người khác mới pha loãng.");
+    return [RP("Tỷ lệ sở hữu trước", a, 4), RP("Tỷ lệ sở hữu sau", b, 4)];
+  },
+}, {
   id: "eq-liquidity", tab: "equity", title: "Tỷ số thanh toán", kw: "thanh toan hien hanh nhanh tien mat current quick cash ratio",
   fields: [FP.num("cash", "Tiền", 80), FP.num("sec", "Chứng khoán ngắn hạn", 40), FP.num("ar", "Các khoản phải thu", 150), FP.num("inv", "Hàng tồn kho", 230),
     FP.num("ca", "Tổng tài sản ngắn hạn", 500), FP.num("cl", "Nợ ngắn hạn", 250)],

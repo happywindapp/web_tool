@@ -19,6 +19,7 @@ I18n.add({
   "Khớp liên tục theo thời gian": "Continuous matching over time",
   "Giá trần / sàn / bước giá": "Ceiling / floor / tick size",
   "Giá tham chiếu ngày GDKHQ": "Reference price on ex-rights date",
+  "Ngày GDKHQ theo chu kỳ T+2": "Ex-rights date under T+2 settlement",
   "Ký quỹ: nộp thêm khi bị call": "Margin: top-up when called",
   "YTM trái phiếu trả lãi nửa năm": "Semi-annual bond YTM",
   "Rủi ro danh mục 2 cổ phiếu": "Two-stock portfolio risk",

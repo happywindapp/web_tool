@@ -2,7 +2,7 @@
 Calc.add({
   id: "bond-price", tab: "bond", title: "Giá trái phiếu có coupon", kw: "dinh gia trai phieu price coupon",
   fields: [FP.face(100000), FP.coupon(10), FP.yld(8), FP.years(4), FP.freq(2)],
-  expect: [[0, 106733, 1]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 106733, 1]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
   solve(v, S) {
     const m = +v.m, b = Bond.price(v.face, v.cr, v.y, v.years, m);
     S.step("Số kỳ n = {y} × {m} = {n}; coupon mỗi kỳ C = M × c / m = {c}; lợi suất mỗi kỳ r = {yy} / {m} = {r}",
@@ -50,7 +50,7 @@ Calc.add({
 }, {
   id: "bond-current-yield", tab: "bond", title: "Lợi suất hiện hành (CY)", kw: "current yield loi suat hien hanh yet gia phan tram",
   fields: [FP.face(1000000), FP.coupon(7.5), FP.rate("pp", "Giá yết theo % mệnh giá", 95.5)],
-  expect: [[0, 0.0785, 0.0001]], src: "PT-DT-CK",
+  expect: [[0, 0.0785, 0.0001]], src: ["PT-DT-CK", "CBTTCK"],
   solve(v, S) {
     const p = v.face * v.pp, c = v.face * v.cr;
     S.step("Giá = {pp} × {f} = {p}; coupon năm = {c}", { pp: S.p(v.pp), f: S.f(v.face), p: S.f(p), c: S.f(c) });

@@ -55,7 +55,7 @@ Calc.add({
 }, {
   id: "mg-short", tab: "margin", title: "Lãi / lỗ bán khống", kw: "ban khong short sale co tuc phai tra",
   fields: [FP.num("q", "Số cổ phiếu vay bán", 10000), FP.num("ps", "Giá bán khống", 50000), FP.num("pb", "Giá mua lại", 45000), FP.num("d", "Cổ tức phải trả bên cho vay / cp", 1000), FP.num("fee", "Phí / lãi vay chứng khoán", 0)],
-  expect: [[0, 40e6, 1e-6]], src: "MG-DT-CK",
+  expect: [[0, 40e6, 1e-6]], src: ["MG-DT-CK", "CBTTCK"],
   solve(v, S) {
     const pl = (v.ps - v.pb) * v.q - v.d * v.q - v.fee;
     S.raw(`(${S.f(v.ps)} − ${S.f(v.pb)}) × ${S.f(v.q)} − ${S.f(v.d)} × ${S.f(v.q)} − ${S.f(v.fee)} = ${S.f(pl)}`);

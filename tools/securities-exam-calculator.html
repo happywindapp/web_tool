@@ -383,6 +383,7 @@ I18n.add({
   "Khớp liên tục theo thời gian": "Continuous matching over time",
   "Giá trần / sàn / bước giá": "Ceiling / floor / tick size",
   "Giá tham chiếu ngày GDKHQ": "Reference price on ex-rights date",
+  "Ngày GDKHQ theo chu kỳ T+2": "Ex-rights date under T+2 settlement",
   "Ký quỹ: nộp thêm khi bị call": "Margin: top-up when called",
   "YTM trái phiếu trả lãi nửa năm": "Semi-annual bond YTM",
   "Rủi ro danh mục 2 cổ phiếu": "Two-stock portfolio risk",
@@ -1244,6 +1245,52 @@ I18n.add({
   "Số phiên n phải là số nguyên ≥ 1.": "The number of sessions n must be a whole number ≥ 1.",
   "Giá không đổi trong mọi phiên ⇒ RSI không xác định.": "Price unchanged in every session ⇒ RSI is undefined.",
   "Không tìm được IRR (dòng tiền không đổi dấu hoặc không có nghiệm).": "No IRR found (cash flows never change sign or there is no root).",
+  "Tỷ lệ sở hữu sau phát hành thêm (pha loãng)": "Ownership after a new share issue (dilution)",
+  "Số CP đang lưu hành": "Shares outstanding",
+  "Số CP nhà đầu tư nắm giữ": "Shares held by the investor",
+  "Số CP phát hành thêm": "New shares issued",
+  "Số CP mới nhà đầu tư nhận / mua": "New shares the investor receives / buys",
+  "cổ tức CP, thưởng, quyền mua thực hiện đủ: = nắm giữ × tỷ lệ; phát hành riêng lẻ hoặc bán quyền: 0": "stock dividend, bonus, rights fully exercised: = holding × ratio; private placement or rights sold: 0",
+  "Số CP nắm giữ phải từ 0 đến số CP đang lưu hành.": "Shares held must be between 0 and the shares outstanding.",
+  "Số CP nhà đầu tư nhận không vượt số CP phát hành thêm.": "The investor cannot receive more than the new shares issued.",
+  "Phát hành chia theo tỷ lệ sở hữu (cổ tức cổ phiếu, thưởng, tách) không đổi tỷ lệ sở hữu; chỉ cổ phiếu bán cho người khác mới pha loãng.": "Issues allotted pro rata (stock dividend, bonus, split) leave ownership unchanged; only shares sold to others dilute it.",
+  "Tỷ lệ sở hữu trước": "Ownership before",
+  "Tỷ lệ sở hữu sau": "Ownership after",
+  "Ngày thanh toán T+n & ngày GDKHQ": "T+n settlement date & ex-rights date",
+  "Ngày đã cho là": "The given date is",
+  "Ngày giao dịch T → ngày thanh toán": "Trade date T → settlement date",
+  "Ngày đăng ký cuối cùng → ngày GDKHQ": "Record date → ex-rights date",
+  "Ngày đã cho": "Given date",
+  "Chu kỳ thanh toán T+n": "Settlement cycle T+n",
+  "Chu kỳ thanh toán n phải là số nguyên từ 0 đến 10.": "The settlement cycle n must be a whole number from 0 to 10.",
+  "Lãi suất trả sau phải lớn hơn −100%.": "The in-arrears rate must be above −100%.",
+  "Chủ nhật": "Sunday",
+  "Thứ Hai": "Monday",
+  "Thứ Ba": "Tuesday",
+  "Thứ Tư": "Wednesday",
+  "Thứ Năm": "Thursday",
+  "Thứ Sáu": "Friday",
+  "Thứ Bảy": "Saturday",
+  "Ngày đã cho rơi vào cuối tuần — chọn một ngày làm việc.": "The given date falls on a weekend — pick a business day.",
+  "Đếm theo ngày làm việc, bỏ thứ Bảy, Chủ nhật; có ngày nghỉ lễ thì bỏ thêm ngày đó.": "Count business days, skipping Saturday and Sunday; skip public holidays too.",
+  "Giao dịch ngày {d} ⇒ tiền/chứng khoán về tài khoản ngày T+{n} = {t}.": "Trade on {d} ⇒ cash/securities arrive on T+{n} = {t}.",
+  "Ngày thanh toán": "Settlement date",
+  "Ngày giao dịch": "Trade date",
+  "Số ngày lịch từ T đến ngày thanh toán": "Calendar days from T to settlement",
+  "Mua ngày {l} ⇒ thanh toán T+{n} đúng ngày đăng ký cuối cùng {d} ⇒ có tên, được hưởng quyền.": "Buy on {l} ⇒ settles T+{n} on the record date {d} ⇒ on the register, entitled.",
+  "Ngày GDKHQ = ngày làm việc kế tiếp {e}: mua từ ngày này thì thanh toán sau ngày đăng ký cuối cùng ⇒ không được hưởng quyền.": "Ex-rights date = next business day {e}: buying from this day settles after the record date ⇒ not entitled.",
+  "Ngày giao dịch không hưởng quyền (GDKHQ)": "Ex-rights date",
+  "Ngày giao dịch cuối cùng còn hưởng quyền": "Last cum-rights trading day",
+  "Số ngày lịch từ ngày mua cuối cùng đến ngày đăng ký": "Calendar days from last cum-rights day to record date",
+  "Lãi suất trả trước ↔ trả sau": "Interest paid in advance ↔ in arrears",
+  "Lãi suất đã cho là": "The given rate is",
+  "Trả trước (lãi nhận ngay khi gửi)": "In advance (interest received on deposit)",
+  "Trả sau (lãi nhận cuối kỳ)": "In arrears (interest received at period end)",
+  "Lãi suất / kỳ": "Rate per period",
+  "Lãi suất trả trước phải nhỏ hơn 100%.": "The in-advance rate must be below 100%.",
+  "Gửi 1 đồng, lãi trả trước r ⇒ thực bỏ ra (1 − r) để cuối kỳ nhận 1 ⇒ r_post = r_pre / (1 − r_pre); ngược lại r_pre = r_post / (1 + r_post).": "Deposit 1 with interest r paid in advance ⇒ you really pay (1 − r) to get 1 at period end ⇒ r_post = r_pre / (1 − r_pre); conversely r_pre = r_post / (1 + r_post).",
+  "Lãi suất trả sau tương đương": "Equivalent in-arrears rate",
+  "Lãi suất trả trước tương đương": "Equivalent in-advance rate",
 });
 // English strings for the fund-management calculators (portfolio theory, performance, hedging, immunization).
 I18n.add({
@@ -2382,7 +2429,7 @@ const EXCH = [["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]];
 Calc.add({
   id: "px-limits", tab: "price", title: "Giá trần, sàn, bước giá", kw: "tran san bien do buoc gia tham chieu hose hnx upcom",
   fields: [FP.sel("exch", "Sàn", "HOSE", EXCH), FP.num("ref", "Giá tham chiếu (đồng)", 78800), FP.sel("day", "Phiên", "normal", [["normal", "Thường"], ["first", "Ngày GD đầu tiên / nghỉ > 25 phiên"]])],
-  expect: [[0, 84300, 0], [1, 73300, 0]], src: "MG-DT-CK",
+  expect: [[0, 84300, 0], [1, 73300, 0]], src: ["MG-DT-CK", "CBTTCK"],
   solve(v, S) {
     const l = PriceRule.limits(v.ref, v.exch, v.day === "first");
     S.step("Biên độ {ex}: ±{b}", { ex: v.exch, b: S.p(l.b, 0) });
@@ -2395,7 +2442,7 @@ Calc.add({
   id: "px-ex-rights", tab: "price", title: "Giá tham chiếu ngày GDKHQ & giá trị quyền", kw: "gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia",
   fields: [FP.num("p", "Giá đóng cửa phiên trước", 81000), FP.num("cash", "Cổ tức tiền / cp (đồng)", 1000), FP.num("s", "Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)", 0.2, { hint: "a:b (sở hữu a được b) ⇒ nhập b/a; ví dụ 10:2 = 0,2; 2:1 = 0,5; cổ tức 7,5% mệnh giá = 750đ" }),
     FP.num("r", "Tỷ lệ quyền mua (CP mới / CP cũ)", 0.8), FP.num("pr", "Giá phát hành cho cổ đông hiện hữu", 30000)],
-  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK"],
   solve(v, S) {
     const adj = (v.p - v.cash + v.pr * v.r) / (1 + v.s + v.r);
     S.raw("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)");
@@ -2407,6 +2454,29 @@ Calc.add({
     }
     S.step("Đề thi có thể yêu cầu làm tròn theo bước giá rồi mới tính trần/sàn.");
     return out;
+  },
+}, {
+  id: "px-settle-dates", tab: "price", title: "Ngày thanh toán T+n & ngày GDKHQ", kw: "ngay thanh toan t+2 t+3 ngay dang ky cuoi cung gdkhq khong huong quyen ngay giao dich cuoi cung huong quyen",
+  fields: [FP.sel("mode", "Ngày đã cho là", "record", [["trade", "Ngày giao dịch T → ngày thanh toán"], ["record", "Ngày đăng ký cuối cùng → ngày GDKHQ"]]),
+    { k: "d", label: "Ngày đã cho", type: "date", def: "30/06/2022" }, FP.num("n", "Chu kỳ thanh toán T+n", 2)],
+  expect: [[2, 2, 0]], src: "CBTTCK",
+  solve(v, S) {
+    if (!(Number.isInteger(v.n) && v.n >= 0 && v.n <= 10)) S.fail("Chu kỳ thanh toán n phải là số nguyên từ 0 đến 10.");
+    const WD = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+    const wd = d => new Date(d * 864e5).getUTCDay(), z = x => String(x).padStart(2, "0");
+    const show = d => { const t = new Date(d * 864e5); return `${T(WD[wd(d)])} ${z(t.getUTCDate())}/${z(t.getUTCMonth() + 1)}/${t.getUTCFullYear()}`; };
+    const move = (d, k) => { for (let s = Math.sign(k), left = Math.abs(k); left > 0;) { d += s; if (wd(d) % 6) left--; } return d; };
+    if (!(wd(v.d) % 6)) S.fail("Ngày đã cho rơi vào cuối tuần — chọn một ngày làm việc.");
+    S.step("Đếm theo ngày làm việc, bỏ thứ Bảy, Chủ nhật; có ngày nghỉ lễ thì bỏ thêm ngày đó.");
+    if (v.mode === "trade") {
+      const t = move(v.d, v.n);
+      S.step("Giao dịch ngày {d} ⇒ tiền/chứng khoán về tài khoản ngày T+{n} = {t}.", { d: show(v.d), n: v.n, t: show(t) });
+      return [RT("Ngày thanh toán", show(t)), RT("Ngày giao dịch", show(v.d)), R("Số ngày lịch từ T đến ngày thanh toán", t - v.d, 0)];
+    }
+    const last = move(v.d, -v.n), ex = move(last, 1);
+    S.step("Mua ngày {l} ⇒ thanh toán T+{n} đúng ngày đăng ký cuối cùng {d} ⇒ có tên, được hưởng quyền.", { l: show(last), n: v.n, d: show(v.d) });
+    S.step("Ngày GDKHQ = ngày làm việc kế tiếp {e}: mua từ ngày này thì thanh toán sau ngày đăng ký cuối cùng ⇒ không được hưởng quyền.", { e: show(ex) });
+    return [RT("Ngày giao dịch không hưởng quyền (GDKHQ)", show(ex)), RT("Ngày giao dịch cuối cùng còn hưởng quyền", show(last)), R("Số ngày lịch từ ngày mua cuối cùng đến ngày đăng ký", v.d - last, 0)];
   },
 }, {
   id: "is-share-auction", tab: "issue", title: "Đấu giá cổ phần (giá đặt riêng lẻ)", kw: "dau gia co phan ipo gia khoi diem buoc gia phan bo ty le",
@@ -2504,7 +2574,7 @@ Calc.add({
 }, {
   id: "mg-short", tab: "margin", title: "Lãi / lỗ bán khống", kw: "ban khong short sale co tuc phai tra",
   fields: [FP.num("q", "Số cổ phiếu vay bán", 10000), FP.num("ps", "Giá bán khống", 50000), FP.num("pb", "Giá mua lại", 45000), FP.num("d", "Cổ tức phải trả bên cho vay / cp", 1000), FP.num("fee", "Phí / lãi vay chứng khoán", 0)],
-  expect: [[0, 40e6, 1e-6]], src: "MG-DT-CK",
+  expect: [[0, 40e6, 1e-6]], src: ["MG-DT-CK", "CBTTCK"],
   solve(v, S) {
     const pl = (v.ps - v.pb) * v.q - v.d * v.q - v.fee;
     S.raw(`(${S.f(v.ps)} − ${S.f(v.pb)}) × ${S.f(v.q)} − ${S.f(v.d)} × ${S.f(v.q)} − ${S.f(v.fee)} = ${S.f(pl)}`);
@@ -2579,7 +2649,7 @@ Calc.add({
 Calc.add({
   id: "bond-price", tab: "bond", title: "Giá trái phiếu có coupon", kw: "dinh gia trai phieu price coupon",
   fields: [FP.face(100000), FP.coupon(10), FP.yld(8), FP.years(4), FP.freq(2)],
-  expect: [[0, 106733, 1]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 106733, 1]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
   solve(v, S) {
     const m = +v.m, b = Bond.price(v.face, v.cr, v.y, v.years, m);
     S.step("Số kỳ n = {y} × {m} = {n}; coupon mỗi kỳ C = M × c / m = {c}; lợi suất mỗi kỳ r = {yy} / {m} = {r}",
@@ -2627,7 +2697,7 @@ Calc.add({
 }, {
   id: "bond-current-yield", tab: "bond", title: "Lợi suất hiện hành (CY)", kw: "current yield loi suat hien hanh yet gia phan tram",
   fields: [FP.face(1000000), FP.coupon(7.5), FP.rate("pp", "Giá yết theo % mệnh giá", 95.5)],
-  expect: [[0, 0.0785, 0.0001]], src: "PT-DT-CK",
+  expect: [[0, 0.0785, 0.0001]], src: ["PT-DT-CK", "CBTTCK"],
   solve(v, S) {
     const p = v.face * v.pp, c = v.face * v.cr;
     S.step("Giá = {pp} × {f} = {p}; coupon năm = {c}", { pp: S.p(v.pp), f: S.f(v.face), p: S.f(p), c: S.f(c) });
@@ -2802,7 +2872,7 @@ Calc.add({
   id: "eq-gordon", tab: "equity", title: "Mô hình Gordon (tăng trưởng đều)", kw: "gordon ddm co tuc tang truong deu d0 d1",
   fields: [FP.sel("basis", "Cổ tức đã cho là", "d0", [["d0", "D0 — vừa trả"], ["d1", "D1 — năm tới"]]), FP.num("d", "Cổ tức (đồng/cp)", 2000),
     FP.rate("g", "Tốc độ tăng trưởng g", 5), FP.rate("r", "Mức sinh lời yêu cầu r", 13), FP.num("mp", "Giá thị trường (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 26250, 0.01]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK"],
+  expect: [[0, 26250, 0.01]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CBTTCK"],
   solve(v, S) {
     gordonGuard(v.r, v.g, S);
     const d1 = v.basis === "d0" ? v.d * (1 + v.g) : v.d, p = d1 / (v.r - v.g), out = [R("Giá trị nội tại P0", p, 2), R("D1", d1, 2)];
@@ -2870,7 +2940,7 @@ Calc.add({
 }, {
   id: "eq-preferred", tab: "equity", title: "Cổ phiếu ưu đãi / không tăng trưởng", kw: "uu dai co tuc co dinh zero growth",
   fields: [FP.num("d", "Cổ tức cố định (đồng/năm)", 1200), FP.rate("r", "Mức sinh lời yêu cầu", 10)],
-  expect: [[0, 12000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK"],
+  expect: [[0, 12000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK", "CBTTCK"],
   solve(v, S) { S.raw(`P0 = D / r = ${S.f(v.d)} / ${S.p(v.r)} = ${S.f(v.d / v.r, 2)}`); return [R("Giá trị cổ phiếu", v.d / v.r, 2)]; },
 }, {
   id: "eq-implied-return", tab: "equity", title: "Mức sinh lời ngụ ý kE = D1/P0 + g", kw: "loi suat co tuc ngu y implied required return",
@@ -2894,7 +2964,7 @@ function verdict(mp, value, S, out) {
 Calc.add({
   id: "eq-sustainable-growth", tab: "equity", title: "g = ROE × b và giá cổ phiếu", kw: "tang truong ben vung roe ty le giu lai payout",
   fields: [FP.num("eps1", "EPS năm tới", 5000), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 60), FP.rate("roe", "ROE", 15), FP.rate("r", "Mức sinh lời yêu cầu r", 12)],
-  expect: [[0, 50000, 0.01], [1, 0.06, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK"],
+  expect: [[0, 50000, 0.01], [1, 0.06, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK", "CBTTCK"],
   solve(v, S) {
     const b = 1 - v.pay, g = v.roe * b, d1 = v.eps1 * v.pay;
     S.raw(`b = 1 − ${S.p(v.pay)} = ${S.p(b)};  g = ROE × b = ${S.p(v.roe)} × ${S.p(b)} = ${S.p(g)}`);
@@ -3021,6 +3091,19 @@ Calc.add({
     return out;
   },
 }, {
+  id: "eq-ownership", tab: "equity", title: "Tỷ lệ sở hữu sau phát hành thêm (pha loãng)", kw: "ty le so huu pha loang co tuc co phieu thuong quyen mua phat hanh rieng le",
+  fields: [FP.num("n", "Số CP đang lưu hành", 40e6), FP.num("h", "Số CP nhà đầu tư nắm giữ", 2.4e6), FP.num("add", "Số CP phát hành thêm", 8e6),
+    FP.num("got", "Số CP mới nhà đầu tư nhận / mua", 0, { hint: "cổ tức CP, thưởng, quyền mua thực hiện đủ: = nắm giữ × tỷ lệ; phát hành riêng lẻ hoặc bán quyền: 0" })],
+  expect: [[1, 0.05, 1e-9]], src: "CBTTCK",
+  solve(v, S) {
+    if (!(v.n > 0 && v.h >= 0 && v.h <= v.n)) S.fail("Số CP nắm giữ phải từ 0 đến số CP đang lưu hành.");
+    if (!(v.add >= 0 && v.got >= 0 && v.got <= v.add)) S.fail("Số CP nhà đầu tư nhận không vượt số CP phát hành thêm.");
+    const a = v.h / v.n, b = (v.h + v.got) / (v.n + v.add);
+    S.raw(`${S.f(v.h)} / ${S.f(v.n)} = ${S.p(a, 4)}  →  (${S.f(v.h)} + ${S.f(v.got)}) / (${S.f(v.n)} + ${S.f(v.add)}) = ${S.p(b, 4)}`);
+    S.step("Phát hành chia theo tỷ lệ sở hữu (cổ tức cổ phiếu, thưởng, tách) không đổi tỷ lệ sở hữu; chỉ cổ phiếu bán cho người khác mới pha loãng.");
+    return [RP("Tỷ lệ sở hữu trước", a, 4), RP("Tỷ lệ sở hữu sau", b, 4)];
+  },
+}, {
   id: "eq-liquidity", tab: "equity", title: "Tỷ số thanh toán", kw: "thanh toan hien hanh nhanh tien mat current quick cash ratio",
   fields: [FP.num("cash", "Tiền", 80), FP.num("sec", "Chứng khoán ngắn hạn", 40), FP.num("ar", "Các khoản phải thu", 150), FP.num("inv", "Hàng tồn kho", 230),
     FP.num("ca", "Tổng tài sản ngắn hạn", 500), FP.num("cl", "Nợ ngắn hạn", 250)],
@@ -3065,7 +3148,7 @@ function growth(r, n, m, S) {
 Calc.add({
   id: "tvm-fv", tab: "risk", title: "Giá trị tương lai FV (lãi đơn / gộp / liên tục)", kw: "fv gia tri tuong lai lai don lai gop lien tuc",
   fields: [FP.num("pv", "Số tiền gốc PV", 200), FP.rate("r", "Lãi suất danh nghĩa / năm", 12), FP.num("n", "Số năm", 3), FP.sel("m", "Cách tính lãi", "12", COMPOUND)],
-  expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK"],
+  expect: [[0, 286.15, 0.005]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CBTTCK"],
   solve(v, S) { const f = growth(v.r, v.n, v.m, S); S.raw(`FV = ${S.f(v.pv)} × ${S.f(f, 6)} = ${S.f(v.pv * f, 2)}`); return [R("Giá trị tương lai FV", v.pv * f, 2), R("Tiền lãi", v.pv * (f - 1), 2)]; },
 }, {
   id: "tvm-pv", tab: "risk", title: "Giá trị hiện tại PV", kw: "pv gia tri hien tai chiet khau",
@@ -3075,11 +3158,23 @@ Calc.add({
 }, {
   id: "tvm-ear", tab: "risk", title: "Lãi suất thực tế năm EAR", kw: "ear lai suat thuc te hieu dung danh nghia",
   fields: [FP.rate("r", "Lãi suất danh nghĩa / năm", 10), FP.sel("m", "Số lần ghép lãi / năm", "4", COMPOUND.slice(2))],
-  expect: [[0, 0.103813, 0.000001]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 0.103813, 0.000001]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
   solve(v, S) {
     const e = v.m === "inf" ? Math.exp(v.r) - 1 : (1 + v.r / +v.m) ** +v.m - 1;
     S.raw(v.m === "inf" ? `EAR = e^r − 1 = ${S.p(e, 4)}` : `EAR = (1 + ${S.p(v.r)}/${v.m})^${v.m} − 1 = ${S.p(e, 4)}`);
     return [RP("EAR", e, 4)];
+  },
+}, {
+  id: "tvm-prepaid-rate", tab: "risk", title: "Lãi suất trả trước ↔ trả sau", kw: "lai suat tra truoc tra sau tuong duong tiet kiem chiet khau",
+  fields: [FP.sel("mode", "Lãi suất đã cho là", "pre", [["pre", "Trả trước (lãi nhận ngay khi gửi)"], ["post", "Trả sau (lãi nhận cuối kỳ)"]]), FP.rate("r", "Lãi suất / kỳ", 10)],
+  expect: [[0, 0.111111, 0.000001]], src: "CBTTCK",
+  solve(v, S) {
+    if (v.mode === "pre" && !(v.r < 1)) S.fail("Lãi suất trả trước phải nhỏ hơn 100%.");
+    if (v.mode === "post" && !(v.r > -1)) S.fail("Lãi suất trả sau phải lớn hơn −100%.");
+    S.step("Gửi 1 đồng, lãi trả trước r ⇒ thực bỏ ra (1 − r) để cuối kỳ nhận 1 ⇒ r_post = r_pre / (1 − r_pre); ngược lại r_pre = r_post / (1 + r_post).");
+    const x = v.mode === "pre" ? v.r / (1 - v.r) : v.r / (1 + v.r);
+    S.raw(v.mode === "pre" ? `r_post = ${S.p(v.r)} / (1 − ${S.p(v.r)}) = ${S.p(x, 4)}` : `r_pre = ${S.p(v.r)} / (1 + ${S.p(v.r)}) = ${S.p(x, 4)}`);
+    return [RP(v.mode === "pre" ? "Lãi suất trả sau tương đương" : "Lãi suất trả trước tương đương", x, 4)];
   },
 }, {
   id: "tvm-annuity", tab: "risk", title: "Niên kim (trả góp, gửi đều)", kw: "nien kim annuity tra gop gui deu dau ky cuoi ky",
@@ -3127,7 +3222,7 @@ const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 Calc.add({
   id: "ret-hpr", tab: "risk", title: "Mức sinh lời kỳ đầu tư HPR & theo năm", kw: "hpr tong muc sinh loi ky nam hoa co tuc",
   fields: [FP.num("p0", "Giá mua P0", 40000), FP.num("p1", "Giá bán P1", 43000), FP.num("d", "Cổ tức nhận được", 2000), FP.num("n", "Thời gian nắm giữ (năm)", 1), FP.num("q", "Số cổ phiếu (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 0.125, 1e-9]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 0.125, 1e-9]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
   solve(v, S) {
     const hpr = (v.p1 - v.p0 + v.d) / v.p0, ann = (1 + hpr) ** (1 / v.n) - 1, out = [RP("HPR", hpr), RP("Mức sinh lời theo năm", ann)];
     S.raw(`HPR = (P1 − P0 + D) / P0 = (${S.f(v.p1)} − ${S.f(v.p0)} + ${S.f(v.d)}) / ${S.f(v.p0)} = ${S.p(hpr)}`);
@@ -3216,7 +3311,7 @@ Calc.add({
   id: "capm", tab: "risk", title: "CAPM & đường SML", kw: "capm sml muc sinh loi yeu cau dinh gia thap",
   fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 5), FP.num("beta", "Beta β", 1.3), FP.sel("mk", "Số liệu thị trường là", "rm", [["rm", "Lợi suất thị trường Rm"], ["mrp", "Mức bù rủi ro thị trường"]]),
     FP.rate("mv", "Giá trị (%)", 12), FP.num("er", "Lợi suất dự báo của CP (%, tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 0.141, 1e-9]], src: ["PT-DT-CK", "QLQ"],
+  expect: [[0, 0.141, 1e-9]], src: ["PT-DT-CK", "QLQ", "CBTTCK"],
   solve(v, S) {
     const mrp = v.mk === "rm" ? v.mv - v.rf : v.mv, r = v.rf + v.beta * mrp, out = [RP("Mức sinh lời yêu cầu", r)];
     S.raw(`E(Ri) = Rf + β × (Rm − Rf) = ${S.p(v.rf)} + ${S.f(v.beta)} × ${S.p(mrp)} = ${S.p(r)}`);
@@ -3296,7 +3391,7 @@ Calc.add({
 }, {
   id: "risk-utility-cal", tab: "risk", title: "Hàm lợi ích & tỷ trọng tối ưu vào tài sản rủi ro", kw: "ham loi ich he so ngai rui ro cal phan bo von tai san phi rui ro ty trong toi uu",
   fields: [FP.rate("e", "Lợi suất kỳ vọng tài sản rủi ro", 8), FP.rate("sd", "Độ lệch chuẩn tài sản rủi ro", 20), FP.rate("rf", "Lãi suất phi rủi ro", 4), FP.num("a", "Hệ số ngại rủi ro A", 4)],
-  expect: [[0, 0.25, 1e-9], [2, 0.045, 1e-9]], src: "QLQ",
+  expect: [[0, 0.25, 1e-9], [2, 0.045, 1e-9]], src: ["QLQ", "CBTTCK"],
   solve(v, S) {
     const y = (v.e - v.rf) / (v.a * v.sd ** 2), u = v.e - 0.5 * v.a * v.sd ** 2, ec = v.rf + y * (v.e - v.rf), sc = y * v.sd, uc = ec - 0.5 * v.a * sc ** 2;
     S.raw(`U = E(r) − ½·A·σ² = ${S.p(v.e)} − ½ × ${S.f(v.a)} × ${S.f(v.sd ** 2, 4)} = ${S.p(u)}`);
@@ -4287,6 +4382,7 @@ const Demos = (() => {
     ["continuous-lo", "Khớp liên tục theo thời gian", { book: "lo" }],
     ["ceiling-floor", "Giá trần / sàn / bước giá", { calc: "px-limits" }],
     ["ex-rights", "Giá tham chiếu ngày GDKHQ", { calc: "px-ex-rights" }],
+    ["record-date", "Ngày GDKHQ theo chu kỳ T+2", { calc: "px-settle-dates" }],
     ["margin-call", "Ký quỹ: nộp thêm khi bị call", { calc: "mg-call" }],
     ["bond-ytm-semi", "YTM trái phiếu trả lãi nửa năm", { calc: "bond-ytm", v: { face: 100, cr: 0.06, p: 95, years: 6, m: "2" } }],
     ["bond-duration", "Duration & MD", { calc: "bond-duration" }],

@@ -4,7 +4,7 @@ const EXCH = [["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]];
 Calc.add({
   id: "px-limits", tab: "price", title: "Giá trần, sàn, bước giá", kw: "tran san bien do buoc gia tham chieu hose hnx upcom",
   fields: [FP.sel("exch", "Sàn", "HOSE", EXCH), FP.num("ref", "Giá tham chiếu (đồng)", 78800), FP.sel("day", "Phiên", "normal", [["normal", "Thường"], ["first", "Ngày GD đầu tiên / nghỉ > 25 phiên"]])],
-  expect: [[0, 84300, 0], [1, 73300, 0]], src: "MG-DT-CK",
+  expect: [[0, 84300, 0], [1, 73300, 0]], src: ["MG-DT-CK", "CBTTCK"],
   solve(v, S) {
     const l = PriceRule.limits(v.ref, v.exch, v.day === "first");
     S.step("Biên độ {ex}: ±{b}", { ex: v.exch, b: S.p(l.b, 0) });
@@ -17,7 +17,7 @@ Calc.add({
   id: "px-ex-rights", tab: "price", title: "Giá tham chiếu ngày GDKHQ & giá trị quyền", kw: "gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia",
   fields: [FP.num("p", "Giá đóng cửa phiên trước", 81000), FP.num("cash", "Cổ tức tiền / cp (đồng)", 1000), FP.num("s", "Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)", 0.2, { hint: "a:b (sở hữu a được b) ⇒ nhập b/a; ví dụ 10:2 = 0,2; 2:1 = 0,5; cổ tức 7,5% mệnh giá = 750đ" }),
     FP.num("r", "Tỷ lệ quyền mua (CP mới / CP cũ)", 0.8), FP.num("pr", "Giá phát hành cho cổ đông hiện hữu", 30000)],
-  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK"],
   solve(v, S) {
     const adj = (v.p - v.cash + v.pr * v.r) / (1 + v.s + v.r);
     S.raw("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)");
@@ -29,6 +29,29 @@ Calc.add({
     }
     S.step("Đề thi có thể yêu cầu làm tròn theo bước giá rồi mới tính trần/sàn.");
     return out;
+  },
+}, {
+  id: "px-settle-dates", tab: "price", title: "Ngày thanh toán T+n & ngày GDKHQ", kw: "ngay thanh toan t+2 t+3 ngay dang ky cuoi cung gdkhq khong huong quyen ngay giao dich cuoi cung huong quyen",
+  fields: [FP.sel("mode", "Ngày đã cho là", "record", [["trade", "Ngày giao dịch T → ngày thanh toán"], ["record", "Ngày đăng ký cuối cùng → ngày GDKHQ"]]),
+    { k: "d", label: "Ngày đã cho", type: "date", def: "30/06/2022" }, FP.num("n", "Chu kỳ thanh toán T+n", 2)],
+  expect: [[2, 2, 0]], src: "CBTTCK",
+  solve(v, S) {
+    if (!(Number.isInteger(v.n) && v.n >= 0 && v.n <= 10)) S.fail("Chu kỳ thanh toán n phải là số nguyên từ 0 đến 10.");
+    const WD = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+    const wd = d => new Date(d * 864e5).getUTCDay(), z = x => String(x).padStart(2, "0");
+    const show = d => { const t = new Date(d * 864e5); return `${T(WD[wd(d)])} ${z(t.getUTCDate())}/${z(t.getUTCMonth() + 1)}/${t.getUTCFullYear()}`; };
+    const move = (d, k) => { for (let s = Math.sign(k), left = Math.abs(k); left > 0;) { d += s; if (wd(d) % 6) left--; } return d; };
+    if (!(wd(v.d) % 6)) S.fail("Ngày đã cho rơi vào cuối tuần — chọn một ngày làm việc.");
+    S.step("Đếm theo ngày làm việc, bỏ thứ Bảy, Chủ nhật; có ngày nghỉ lễ thì bỏ thêm ngày đó.");
+    if (v.mode === "trade") {
+      const t = move(v.d, v.n);
+      S.step("Giao dịch ngày {d} ⇒ tiền/chứng khoán về tài khoản ngày T+{n} = {t}.", { d: show(v.d), n: v.n, t: show(t) });
+      return [RT("Ngày thanh toán", show(t)), RT("Ngày giao dịch", show(v.d)), R("Số ngày lịch từ T đến ngày thanh toán", t - v.d, 0)];
+    }
+    const last = move(v.d, -v.n), ex = move(last, 1);
+    S.step("Mua ngày {l} ⇒ thanh toán T+{n} đúng ngày đăng ký cuối cùng {d} ⇒ có tên, được hưởng quyền.", { l: show(last), n: v.n, d: show(v.d) });
+    S.step("Ngày GDKHQ = ngày làm việc kế tiếp {e}: mua từ ngày này thì thanh toán sau ngày đăng ký cuối cùng ⇒ không được hưởng quyền.", { e: show(ex) });
+    return [RT("Ngày giao dịch không hưởng quyền (GDKHQ)", show(ex)), RT("Ngày giao dịch cuối cùng còn hưởng quyền", show(last)), R("Số ngày lịch từ ngày mua cuối cùng đến ngày đăng ký", v.d - last, 0)];
   },
 }, {
   id: "is-share-auction", tab: "issue", title: "Đấu giá cổ phần (giá đặt riêng lẻ)", kw: "dau gia co phan ipo gia khoi diem buoc gia phan bo ty le",
