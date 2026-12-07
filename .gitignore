@@ -10,10 +10,6 @@ secrets.*
 plans/
 
 # Office / temp artifacts
-*.xlsx
-*.docx
-*.pptx
-*.pdf
 *.log
 tmp_extract/
 tmp/
