@@ -48,7 +48,23 @@ Tổng **971 câu** (243 cũ + 728 mới: 677 từ file đề/bài tập, 51 t�
 
 Đã chốt (2026-12-07): giữ ~15 câu về thông lệ sàn nước ngoài trong Đề 22-27, Đề 35, bộ 800 câu (lệnh dừng giá 53 1/2, chuyên gia/specialist, thị trường thứ ba, chỉ số Dow Jones) vì lấy từ file đề thi; chỉ xóa câu nước ngoài tự soạn từ lý thuyết. Mâu thuẫn giữa các file và câu `800cau#478` (dòng giá không có lệnh vẫn là mức giá ứng viên) giữ như mục dưới.
 
+### Bổ sung 2026-12-08 (`Tài liệu all môn xin share 16.09.2026/`, `thi sat hach 2007/`)
+
+| Nguồn | Số câu mới |
+|---|---|
+| `Tài liệu all môn…/cơ bản.doc` (bộ "Mã câu hỏi CB…", chỉ có đáp án — phương án nhiễu tự soạn, `explain` ghi "Đáp án theo file") | 63 |
+| `Tài liệu all môn…/2018 - Cau hoi on tap co dap an mon Co ban moi nhat.pdf` (Đề 01–02, 50 câu; đáp án gạch chân lấy từ bản scan cùng nội dung `CamScanner 07-20-2021 17.49.pdf`) | 18 |
+| `Tài liệu all môn…/CamScanner 07-20-2021 17.47.pdf` — "Đề số 901" (scan 20 câu, đáp án tô highlight/gạch chân) | 13 |
+| `Tài liệu all môn…/500 câu hỏi … Chỉnh 06.10.2022 Đáp án.pdf` (526 câu, đáp án in đậm; gần như trùng bộ 800 câu) | 8 |
+| Tự soạn từ `thi sat hach 2007/…/Giao trinh co ban/` (NEU chương 1, 2, 6–10), `Slides lop co ban/`, `vi.cach_tinh_chi_so_vnindex.pdf` — chỉ phần BANK chưa có: quyền chọn/chứng quyền, chỉ số Laspeyres/Paasche/Fisher + số chia, hình thức lưu ký, bù trừ, DVP, nắm giữ trực tiếp/gián tiếp, tổ chức tự quản, theo dõi/thanh tra, CDs/thương phiếu | 64 |
+
+Tổng **1137 câu** (971 cũ + 166 mới: 102 từ file đề, 64 tự soạn), 164 câu `fixed`. Lọc trùng ≈ 530 câu (bộ 500 câu chỉ 8/526 câu là mới). 83 câu file mới cùng nội dung nhưng khác đáp án BANK: 80 giữ đáp án BANK (70 câu thêm 1 câu "Bộ 500 câu (2022) / File cơ bản.doc / Đề ôn tập 2018 chọn …" vào `explain`), 3 câu sửa câu cũ: #800 (30 ngày, không phải 30 ngày làm việc — Luật CK 2006 Đ18), #311 (phương án A "giải thể DNNN" sai ⇒ không chọn "Cả ba"), #420 (phương án D chép sai "I, II, III, IV" ⇒ "I, II, III, VI" theo PDF/scan). Câu dùng quy định cũ gắn mốc "(theo quy định tại thời điểm ra đề)" (10 câu mới). Hai lời dẫn trùng câu cũ đã thêm ngữ cảnh (#1020 "Đặc điểm của lệnh ATO", #1072 "Nhận định nào … sơ cấp").
+
+Chưa dùng / bỏ qua: `ChungKhoan.pdf` (Hà Hồng Quốc, TTCK Mỹ), `Guide_to_Mutual_Fund…`, `C Jones & E Gill…chm`, `Tim hieu ve thi truong chung khoan My.prc` (nước ngoài); các ebook `.prc`/`So_tay_ck.chm` (không trích được, nội dung trùng giáo trình); giáo trình chương 3, 4 (file hỏng), 5 (rỗng); `Joint Stock Conversion Process` (NĐ 187/2004, 109/2007 — đã thay), `Guidelines … AGMs` (Luật DN 2005); phần quy định cũ trong slide (TTGDCK, biên độ ±5%, lô 10, T+3), chỉ số quốc tế, lệnh NH/Switch/Sell Plus.
+
 ## Chỗ đã lệch khỏi tài liệu gốc (có ghi trong `explain`)
+
+- **Bổ sung 2026-12-08:** sửa đáp án file 7 câu — 500 câu #145 (giá quyền (P − S)/(N + 1) = 5.000, thay phương án 3.000), #200 (phương án A cũng đúng ⇒ đổi thành "có thời hạn hiệu lực dài"); `cơ bản.doc` CB44 (chỉ bắt buộc trả lãi trái phiếu), CB54 (cổ đông ưu đãi biểu quyết vẫn đề cử HĐQT), CB69 (niêm yết thay đổi do tách/gộp, không phải chuyển sàn); Đề 2018 2.16 (HĐ tương lai cũng có ngày đáo hạn ⇒ "Câu B, C, D"); Đề 901 #9 (quyền mua cổ phần có thời hạn ngắn ⇒ I, II, IV). Đề 901 #18 không ghi mệnh giá ⇒ giả định 10.000 đồng.
 
 - **Bổ sung 2026-12-07:** 51 câu sửa đáp án file theo lý thuyết/quy định (vd. 800 câu: 800cau#69, #105, #126…, 800pt#3, #68, #95…; Đề 15-16: 16.2, 16.5, 16.8, 16.9, 16.10, 16.19; Đề 22-27: 22.8, 22.13, 24.9, 25.9, 26.14), 18 câu sửa phương án in sai, 69 câu file không có đáp án phải tự giải. Câu khớp lệnh định kỳ thống nhất quy ước KL lớn nhất → gần giá tham chiếu → giá cao hơn (bỏ tiêu chí "dư nhỏ nhất" của một số lời giải).
 - Mâu thuẫn giữa các file, giữ một đáp án và ghi phương án kia trong `explain`: ai quy định biên độ (Chủ tịch UBCK hay Giám đốc Sở/TTGDCK), trần bảo lãnh 50% hay 30% vốn tự có, quyền cổ đông ưu đãi cổ tức, điều kiện niêm yết trái phiếu 10 tỷ, giá quyền mua 1.667 (công thức (P − S)/(N + 1), bộ 800 câu ghi 2.000).

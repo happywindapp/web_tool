@@ -39,7 +39,7 @@ Calc.add({
 }, {
   id: "mac-break-even", tab: "tech", title: "Hoà vốn & biến động EBIT", kw: "hoa von dinh phi bien phi ebit don bay hoat dong dol",
   fields: [FP.num("p", "Giá bán / sản phẩm", 2.5), FP.num("vc", "Biến phí / sản phẩm", 1.5), FP.num("f", "Tổng định phí", 12000), FP.num("q1", "Sản lượng ban đầu", 18000), FP.num("q2", "Sản lượng mới", 21000)],
-  expect: [[0, 12000, 1e-9], [1, 0.5, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "PL-CK-TTCK"],
+  expect: [[0, 12000, 1e-9], [1, 0.5, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "PL-CK-TTCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.p > v.vc)) S.fail("Giá bán phải lớn hơn biến phí.");
     const qbe = v.f / (v.p - v.vc), e1 = v.q1 * (v.p - v.vc) - v.f, e2 = v.q2 * (v.p - v.vc) - v.f;

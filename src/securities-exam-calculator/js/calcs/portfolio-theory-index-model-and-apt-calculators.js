@@ -3,7 +3,7 @@ Calc.add({
   id: "risk-two-asset-weights", tab: "risk", title: "Tỷ trọng 2 tài sản: lợi suất mục tiêu & phương sai nhỏ nhất", kw: "ty trong danh muc hai tai san loi suat muc tieu phuong sai nho nhat minimum variance tuong quan -1",
   fields: [FP.rate("ea", "Lợi suất kỳ vọng A", 15), FP.rate("eb", "Lợi suất kỳ vọng B", 10), FP.rate("sa", "Độ lệch chuẩn A", 20), FP.rate("sb", "Độ lệch chuẩn B", 18),
     FP.num("cov", "Hiệp phương sai Cov(A, B)", 0.03), FP.rate("target", "Lợi suất mục tiêu của danh mục", 13)],
-  expect: [[0, 0.6, 1e-9], [1, 0.033984, 1e-9], [3, 0.193548, 0.000001]], src: "QLQ",
+  expect: [[0, 0.6, 1e-9], [1, 0.033984, 1e-9], [3, 0.193548, 0.000001]], src: ["QLQ", "CCHN-QLQ"],
   solve(v, S) {
     if (v.ea === v.eb) S.fail("Hai tài sản cùng lợi suất kỳ vọng — không suy ra được tỷ trọng theo lợi suất mục tiêu.");
     const vp = w => w * w * v.sa ** 2 + (1 - w) ** 2 * v.sb ** 2 + 2 * w * (1 - w) * v.cov;
@@ -19,7 +19,7 @@ Calc.add({
   id: "risk-index-model", tab: "risk", title: "Mô hình chỉ số đơn (Sharpe): rủi ro & hiệp phương sai", kw: "mo hinh chi so don sharpe index model rui ro he thong phi he thong hiep phuong sai",
   fields: [FP.num("ba", "Beta A", 0.9), FP.num("bb", "Beta B", 1.1), FP.rate("sm", "Độ lệch chuẩn thị trường σM", 20),
     FP.rate("ea", "Rủi ro riêng σ(eA)", 20), FP.rate("eb", "Rủi ro riêng σ(eB)", 10), FP.rate("w", "Tỷ trọng A trong danh mục", 50)],
-  expect: [[0, 0.269072, 0.000001], [2, 0.0396, 1e-9], [4, 0.229129, 0.000001]], src: "QLQ",
+  expect: [[0, 0.269072, 0.000001], [2, 0.0396, 1e-9], [4, 0.229129, 0.000001]], src: ["QLQ", "CCHN-MGCK", "CCHN-QLQ"],
   solve(v, S) {
     const m2 = v.sm ** 2, va = v.ba ** 2 * m2 + v.ea ** 2, vb = v.bb ** 2 * m2 + v.eb ** 2, cov = v.ba * v.bb * m2;
     const bp = v.w * v.ba + (1 - v.w) * v.bb, ep = v.w ** 2 * v.ea ** 2 + (1 - v.w) ** 2 * v.eb ** 2, vp = bp ** 2 * m2 + ep;
@@ -34,7 +34,7 @@ Calc.add({
 }, {
   id: "risk-apt", tab: "risk", title: "Lợi suất kỳ vọng theo APT", kw: "apt arbitrage pricing theory nhan to phan bu rui ro nhieu nhan to",
   fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 4), FP.list("b", "Hệ số nhạy βk với từng nhân tố", [1.2, 0.5]), FP.list("l", "Phần bù rủi ro λk từng nhân tố (%)", [3, 2])],
-  expect: [[0, 0.086, 1e-9]], src: "QLQ",
+  expect: [[0, 0.086, 1e-9]], src: ["QLQ", "CCHN-QLQ"],
   solve(v, S) {
     if (v.b.length !== v.l.length) S.fail("Hai danh sách phải cùng số phần tử.");
     const e = v.rf + v.b.reduce((s, b, k) => s + b * v.l[k] / 100, 0);
@@ -44,7 +44,7 @@ Calc.add({
 }, {
   id: "risk-utility-cal", tab: "risk", title: "Hàm lợi ích & tỷ trọng tối ưu vào tài sản rủi ro", kw: "ham loi ich he so ngai rui ro cal phan bo von tai san phi rui ro ty trong toi uu",
   fields: [FP.rate("e", "Lợi suất kỳ vọng tài sản rủi ro", 8), FP.rate("sd", "Độ lệch chuẩn tài sản rủi ro", 20), FP.rate("rf", "Lãi suất phi rủi ro", 4), FP.num("a", "Hệ số ngại rủi ro A", 4)],
-  expect: [[0, 0.25, 1e-9], [2, 0.045, 1e-9]], src: ["QLQ", "CBTTCK"],
+  expect: [[0, 0.25, 1e-9], [2, 0.045, 1e-9]], src: ["QLQ", "CBTTCK", "PT-DT-CK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const y = (v.e - v.rf) / (v.a * v.sd ** 2), u = v.e - 0.5 * v.a * v.sd ** 2, ec = v.rf + y * (v.e - v.rf), sc = y * v.sd, uc = ec - 0.5 * v.a * sc ** 2;
     S.raw(`U = E(r) − ½·A·σ² = ${S.p(v.e)} − ½ × ${S.f(v.a)} × ${S.f(v.sd ** 2, 4)} = ${S.p(u)}`);

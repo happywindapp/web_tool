@@ -4,7 +4,7 @@ const EXCH = [["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]];
 Calc.add({
   id: "px-limits", tab: "price", title: "Giá trần, sàn, bước giá", kw: "tran san bien do buoc gia tham chieu hose hnx upcom",
   fields: [FP.sel("exch", "Sàn", "HOSE", EXCH), FP.num("ref", "Giá tham chiếu (đồng)", 78800), FP.sel("day", "Phiên", "normal", [["normal", "Thường"], ["first", "Ngày GD đầu tiên / nghỉ > 25 phiên"]])],
-  expect: [[0, 84300, 0], [1, 73300, 0]], src: ["MG-DT-CK", "CBTTCK"],
+  expect: [[0, 84300, 0], [1, 73300, 0]], src: ["MG-DT-CK", "CBTTCK", "CCHN-MGCK", "CCHN-QLQ"],
   solve(v, S) {
     const l = PriceRule.limits(v.ref, v.exch, v.day === "first");
     S.step("Biên độ {ex}: ±{b}", { ex: v.exch, b: S.p(l.b, 0) });
@@ -17,7 +17,7 @@ Calc.add({
   id: "px-ex-rights", tab: "price", title: "Giá tham chiếu ngày GDKHQ & giá trị quyền", kw: "gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia",
   fields: [FP.num("p", "Giá đóng cửa phiên trước", 81000), FP.num("cash", "Cổ tức tiền / cp (đồng)", 1000), FP.num("s", "Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)", 0.2, { hint: "a:b (sở hữu a được b) ⇒ nhập b/a; ví dụ 10:2 = 0,2; 2:1 = 0,5; cổ tức 7,5% mệnh giá = 750đ" }),
     FP.num("r", "Tỷ lệ quyền mua (CP mới / CP cũ)", 0.8), FP.num("pr", "Giá phát hành cho cổ đông hiện hữu", 30000)],
-  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK", "PL-CK-TTCK", "PT-DT-CK"],
+  expect: [[0, 52000, 1e-9], [1, 22000, 1e-9]], src: ["MG-DT-CK", "CBTTCK", "PL-CK-TTCK", "PT-DT-CK", "CCHN-MGCK", "CCHN-QLQ"],
   solve(v, S) {
     const adj = (v.p - v.cash + v.pr * v.r) / (1 + v.s + v.r);
     S.raw(T("P_adj = (P − D_tiền + P_R × r) / (1 + s + r)"));
@@ -34,7 +34,7 @@ Calc.add({
   id: "px-settle-dates", tab: "price", title: "Ngày thanh toán T+n & ngày GDKHQ", kw: "ngay thanh toan t+2 t+3 ngay dang ky cuoi cung gdkhq khong huong quyen ngay giao dich cuoi cung huong quyen",
   fields: [FP.sel("mode", "Ngày đã cho là", "record", [["trade", "Ngày giao dịch T → ngày thanh toán"], ["record", "Ngày đăng ký cuối cùng → ngày GDKHQ"]]),
     { k: "d", label: "Ngày đã cho", type: "date", def: "30/06/2022" }, FP.num("n", "Chu kỳ thanh toán T+n", 2)],
-  expect: [[2, 2, 0]], src: ["CBTTCK", "PL-CK-TTCK", "MG-DT-CK"],
+  expect: [[2, 2, 0]], src: ["CBTTCK", "PL-CK-TTCK", "MG-DT-CK", "CCHN-QLQ"],
   solve(v, S) {
     if (!(Number.isInteger(v.n) && v.n >= 0 && v.n <= 10)) S.fail("Chu kỳ thanh toán n phải là số nguyên từ 0 đến 10.");
     const WD = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -85,7 +85,7 @@ Calc.add({
 }, {
   id: "mg-initial", tab: "margin", title: "Tiền ký quỹ ban đầu phải nộp", kw: "ky quy ban dau toi thieu nop vay them",
   fields: [FP.num("val", "Giá trị mua", 50), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("min", "Mức tài sản thực có tối thiểu", 20)],
-  expect: [[0, 25, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 25, 1e-9]], src: ["MG-DT-CK", "CCHN-MGCK", "CCHN-QLQ"],
   solve(v, S) {
     const need = Math.max(v.val * v.im, v.min);
     S.raw(`max(${S.f(v.val)} × ${S.p(v.im)}; ${S.f(v.min)}) = ${S.f(need)}`);

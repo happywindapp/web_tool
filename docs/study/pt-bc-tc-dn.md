@@ -9,7 +9,7 @@ File: [`study/PT-BC-TC-DN.html`](../../study/PT-BC-TC-DN.html) · card trong [`s
 
 ## Nguồn (`Documents/Phân tích Báo Cáo Tài Chính Doanh Nghiệp/`)
 
-PDF trích bằng `pdftotext -layout`; docx/pptx/doc qua `office-extract` (`**…**` = in đậm = đáp án). Ảnh đề trong `sưu tầm-1.docx` render và đọc trực tiếp.
+PDF trích bằng `pdftotext -layout`; docx/pptx/doc qua `office-extract` (`**…**` = in đậm = đáp án). Ảnh đề trong `sưu tầm-1.docx` render và đọc trực tiếp. `.xls` xuất CSV từng sheet bằng Excel COM.
 
 | Nguồn | Loại | Câu từ file | Tự soạn |
 | --- | --- | --- | --- |
@@ -24,8 +24,9 @@ PDF trích bằng `pdftotext -layout`; docx/pptx/doc qua `office-extract` (`**�
 | thầy Tuấn `PHAN TICH HE SO TC (P1, P2)`, `FICTITIOUS CORPORATION- thay Tri.doc`, `Thi 21.08.2024.docx` (danh sách công thức cần học) | hệ số tài chính | — | 154 |
 | `thay Quy/PTBCTC`, `3_HD DOC-HIEU BCTC` | phân tích & đọc hiểu BCTC | — | 135 |
 | `7. BG DU BAO TAI CHINH DOANH NGHIEP` (Lê Hùng), `3. ON TAP PTBCTC` | dự báo tài chính, tăng trưởng | — | 106 |
+| `thi sat hach 2007/ratio297_2.xls` (SMES 2008, sheet `calculation`) — bổ sung 2026-12-08 | định nghĩa chỉ số: EPS 4 quý & điều chỉnh, thư giá điều chỉnh, P/E kế hoạch, cơ cấu tài sản, biên EBIT, chỉ số ngân hàng/quỹ/CTCK | — | 21 |
 
-Tổng **945 câu** (180 từ file, 765 tự soạn), 13 chủ đề, 33 câu `fixed`; chủ đề "Pháp luật về công ty chứng khoán" (20 câu) chỉ gồm câu trong file đề. Bài tự luận trong file: mỗi yêu cầu tính được dựng thành 1 câu (ghi "dựng thêm phương án" trong `explain`). Câu theo quy định cũ ghi mốc văn bản trong câu hỏi.
+Tổng **966 câu** (180 từ file, 786 tự soạn), 13 chủ đề, 33 câu `fixed`; chủ đề "Pháp luật về công ty chứng khoán" (20 câu) chỉ gồm câu trong file đề. Bài tự luận trong file: mỗi yêu cầu tính được dựng thành 1 câu (ghi "dựng thêm phương án" trong `explain`). Câu theo quy định cũ ghi mốc văn bản trong câu hỏi.
 Gộp: bỏ 31 câu trùng ý giữa các nhóm (giữ câu từ file). 338 câu tính toán được kiểm lại độc lập bằng node (`plans/reports/verifier-261206-ptbc-calculation-questions.md`); 5 câu mơ hồ đã ghi rõ giả định (D0, BPS không trừ tài sản vô hình, VCSH bình quân ≈ cuối kỳ).
 
 ## Đáp án / đề tài liệu đã sửa (ghi trong `explain`)
@@ -40,10 +41,11 @@ Gộp: bỏ 31 câu trùng ý giữa các nhóm (giữ câu từ file). 338 câu
 
 ## Máy tính bài tập
 
-Môn `PT-BC-TC-DN` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md), tab mới "Phân tích BCTC": 12 dạng riêng (tính ngược khả năng thanh toán, đồng nhất thức đòn bẩy D/A–D/E–EM, EPS bình quân & P/E, sinh lời & khả năng trả lãi, vòng quay & kỳ luân chuyển, Dupont 5 nhân tố, CFO gián tiếp, lợi thế thương mại, thay thế liên hoàn, tăng trưởng PRAT, nhu cầu vốn bổ sung AFN, vòng hồi tiếp tài trợ) + 8 dạng có sẵn gắn thêm `src` (thanh khoản, Dupont, giá trị sổ sách, EPS–DPS, tăng trưởng bền vững, P/E hợp lý, chiết khấu cổ tức 2 giai đoạn, điểm hòa vốn). Demo `?demo=reverse-liquidity`, `?demo=cfo-indirect`, `?demo=chain-substitution`.
+Môn `PT-BC-TC-DN` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md), tab mới "Phân tích BCTC": 13 dạng riêng (tính ngược khả năng thanh toán, đồng nhất thức đòn bẩy D/A–D/E–EM, EPS bình quân & P/E, sinh lời & khả năng trả lãi, vòng quay & kỳ luân chuyển, Dupont 5 nhân tố, CFO gián tiếp, lợi thế thương mại, thay thế liên hoàn, tăng trưởng PRAT, nhu cầu vốn bổ sung AFN, vòng hồi tiếp tài trợ, EPS & thư giá điều chỉnh sau tách/thưởng/quyền mua) + 8 dạng có sẵn gắn thêm `src` (thanh khoản, Dupont, giá trị sổ sách, EPS–DPS, tăng trưởng bền vững, P/E hợp lý, chiết khấu cổ tức 2 giai đoạn, điểm hòa vốn). Demo `?demo=reverse-liquidity`, `?demo=cfo-indirect`, `?demo=chain-substitution`, `?demo=adjusted-eps`.
 
 ## Không ra câu / bỏ
 
 - Lý thuyết nước ngoài: Enron (SPE, Arthur Andersen), Toshiba, WorldCom, ALMA kiện 10 triệu USD, LIFO, thuế suất 34% kiểu Mỹ. Ví dụ USD (Fictitious Corp, Microsoft–FPT, Boeing 777) đổi sang DN Việt Nam/VND hoặc chỉ giữ khái niệm.
 - Không soạn Z-score, tăng trưởng nội sinh (tài liệu không có công thức).
 - BCTC thực tế `XMC_12CN_BCTC_HNKT.pdf` (scan) và `BCTC MINH HOA LOP CK 2021`: số liệu doanh nghiệp theo thời điểm, không kèm câu hỏi ⇒ không ra câu.
+- `thi sat hach 2007/`: `080730 All listed Income Statement QII & semi .xls` (KQKD quý 2/2008 theo mã), `AE1 - PHAN CHIA HOSE THEO NGANH_chinhsua.xls` (bài nhóm phân ngành HOSE, chỉ số 2007–2008) và các sheet số liệu của `ratio297_2.xls` (top 20, danh mục, ngành, bảng phân ngành VSIC 2007): số liệu theo thời điểm ⇒ không ra câu; chỉ dùng sheet `calculation`. Câu từ SMES ghi "theo SMES (2008)" vì là quy ước của nhà cung cấp số liệu (EPS 4 quý, thư giá điều chỉnh, phát hành riêng lẻ chưa điều chỉnh EPS).

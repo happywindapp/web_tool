@@ -7,7 +7,7 @@ Calc.add({
   fields: [FP.sel("side", "Vị thế", "short", [["long", "Mua (long)"], ["short", "Bán (short)"]]), FP.num("f0", "Giá mở vị thế", 85), FP.num("n", "Số hợp đồng", 20),
     FP.num("mult", "Hệ số nhân / quy mô hợp đồng", 1), FP.num("im", "Ký quỹ ban đầu / hợp đồng", 7.5), FP.num("mm", "Ký quỹ duy trì / hợp đồng", 7),
     FP.list("prices", "Giá thanh toán cuối từng ngày", [86, 84.25, 85.5])],
-  expect: [[0, 160, 1e-9], [1, 20, 1e-9], [2, -10, 1e-9]], src: "PS",
+  expect: [[0, 160, 1e-9], [1, 20, 1e-9], [2, -10, 1e-9]], src: ["PS", "PT-DT-CK"],
   solve(v, S) {
     const sign = v.side === "long" ? 1 : -1, k = v.n * v.mult, im = v.im * v.n, mm = v.mm * v.n;
     if (!(mm <= im)) S.fail("Ký quỹ duy trì phải không lớn hơn ký quỹ ban đầu.");
@@ -53,10 +53,29 @@ Calc.add({
       R("Từ quỹ dự phòng của CCP", r[3], 4), R("Từ vốn của CCP", Math.max(left, 0), 4)];
   },
 }, {
+  id: "ps-open-interest", tab: "margin", title: "Khối lượng mở (OI) & khối lượng giao dịch", kw: "khoi luong mo open interest oi vi the mo khoi luong giao dich mo moi dong vi the",
+  fields: [FP.list("q", "Khối lượng từng giao dịch khớp", [3, 2, 2, 2]), FP.list("bo", "Bên mua mở mới? (1 = mở, 0 = đóng) từng giao dịch", [1, 1, 0, 0]),
+    FP.list("so", "Bên bán mở mới? (1 = mở, 0 = đóng) từng giao dịch", [1, 1, 0, 1]), FP.num("oi0", "Khối lượng mở ban đầu", 0)],
+  expect: [[0, 3, 1e-9], [1, 9, 1e-9]], src: "PS",
+  solve(v, S) {
+    if (v.bo.length !== v.q.length || v.so.length !== v.q.length) S.fail("Ba danh sách phải có cùng số giao dịch.");
+    if ([...v.bo, ...v.so].some(x => x !== 0 && x !== 1)) S.fail("Trạng thái mở/đóng chỉ nhận 1 (mở mới) hoặc 0 (đóng vị thế).");
+    if (v.q.some(x => !(x > 0))) S.fail("Khối lượng mỗi giao dịch phải lớn hơn 0.");
+    let oi = v.oi0;
+    v.q.forEach((q, i) => {
+      const d = (v.bo[i] + v.so[i] - 1) * q; oi += d;
+      S.step("Giao dịch {i} ({q} HĐ): {b}, {s} ⇒ OI {d} = {oi}", { i: i + 1, q: S.f(q), b: T(v.bo[i] ? "mua mở mới" : "mua đóng vị thế"),
+        s: T(v.so[i] ? "bán mở mới" : "bán đóng vị thế"), d: (d >= 0 ? "+" : "") + S.f(d), oi: S.f(oi) });
+    });
+    if (oi < 0) S.fail("Khối lượng mở âm — kiểm tra lại trạng thái mở/đóng.");
+    S.step("Hai bên cùng mở mới ⇒ OI tăng; cùng đóng ⇒ OI giảm; một bên mở, một bên đóng (chuyển vị thế) ⇒ OI không đổi. Khối lượng giao dịch đếm mỗi cặp khớp 1 lần.");
+    return [R("Khối lượng mở (OI) cuối kỳ", oi, 0), R("Tổng khối lượng giao dịch", v.q.reduce((a, x) => a + x, 0), 0)];
+  },
+}, {
   id: "ps-forward-value", tab: "margin", title: "Giá trị hợp đồng kỳ hạn trước / khi đáo hạn", kw: "hop dong ky han forward gia tri truoc dao han vt(0,t)",
   fields: [FP.num("st", "Giá giao ngay hiện tại St", 53000), FP.num("f0", "Giá kỳ hạn đã ký F(0,T)", 52000), FP.rate("r", "Lãi suất phi rủi ro / năm", 6),
     FP.num("left", "Thời gian còn lại T − t (năm, 0 = đáo hạn)", 0.5)],
-  expect: [[0, 2493.14, 0.01]], src: "PS",
+  expect: [[0, 2493.14, 0.01]], src: ["PS", "CCHN-PTTC"],
   solve(v, S) {
     const pv = v.f0 / (1 + v.r) ** v.left, val = v.st - pv;
     S.raw(`Vt(0,T) = St − F(0,T) / (1 + r)^(T − t) = ${S.f(v.st)} − ${S.f(v.f0)} / (1 + ${S.p(v.r)})^${S.f(v.left)} = ${S.f(v.st)} − ${S.f(pv, 2)} = ${S.f(val, 2)}`);
@@ -67,7 +86,7 @@ Calc.add({
   id: "ps-futures-carry", tab: "margin", title: "Giá HĐTL chỉ số / hàng hóa (chi phí lưu giữ, gộp lãi)", kw: "gia ly thuyet hop dong tuong lai chi phi luu giu loi suat co tuc vn30 vn-index lien tuc roi rac",
   fields: [CARRY_COMP(), FP.num("s", "Giá giao ngay / mức chỉ số S0", 680), FP.rate("r", "Lãi suất phi rủi ro / năm", 5), FP.num("t", "Thời hạn T (năm)", 0.5),
     FP.num("u", "PV chi phí lưu kho U", 0), FP.num("i", "PV thu nhập / cổ tức I (D)", 0), FP.rate("q", "Lợi suất cổ tức q / năm", 1.5)],
-  expect: [[0, 691.80, 0.01]], src: "PS",
+  expect: [[0, 691.80, 0.01]], src: ["PS", "CCHN-PTTC"],
   solve(v, S) {
     const base = v.s + v.u - v.i, g = carryGrowth(v.comp, v.r - v.q, v.t), f = base * g;
     S.raw(`S0 + U − I = ${S.f(v.s)} + ${S.f(v.u)} − ${S.f(v.i)} = ${S.f(base)}`);
@@ -80,7 +99,7 @@ Calc.add({
   id: "ps-futures-currency", tab: "margin", title: "Giá HĐTL tiền tệ (ngang giá lãi suất)", kw: "hop dong tuong lai tien te ty gia ngang gia lai suat noi te ngoai te usd vnd",
   fields: [CARRY_COMP(), FP.num("s", "Tỷ giá giao ngay S0 (nội tệ / 1 ngoại tệ)", 19000), FP.rate("rd", "Lãi suất nội tệ / kỳ", 1), FP.rate("rf", "Lãi suất ngoại tệ / kỳ", 0.4),
     FP.num("n", "Số kỳ đến đáo hạn T", 12)],
-  expect: [[0, 20408.24, 0.01]], src: "PS",
+  expect: [[0, 20408.24, 0.01]], src: ["PS", "CCHN-PTTC"],
   solve(v, S) {
     const f = v.s * carryGrowth(v.comp, v.rd, v.n) / carryGrowth(v.comp, v.rf, v.n);
     S.raw(v.comp === "cont" ? `f = S0 × e^((rd − rf) × T) = ${S.f(v.s)} × e^((${S.p(v.rd)} − ${S.p(v.rf)}) × ${S.f(v.n)}) = ${S.f(f, 2)}`
@@ -92,7 +111,7 @@ Calc.add({
   id: "ps-futures-bond", tab: "margin", title: "Giá HĐTL trái phiếu (CTD, hệ số chuyển đổi)", kw: "hop dong tuong lai trai phieu ctd he so chuyen doi cf fv lai coupon",
   fields: [FP.num("p0", "Giá giao ngay trái phiếu B0", 96007), FP.rate("r", "Lãi suất kỳ hạn 0 → T / năm", 6.5), FP.num("t", "Thời hạn HĐTL T (năm)", 1.5),
     FP.list("cpn", "Các khoản coupon nhận trước T", [7000]), FP.list("tc", "Thời điểm nhận từng coupon (năm)", [1]), FP.num("cf", "Hệ số chuyển đổi CF (1 nếu không có)", 1)],
-  expect: [[0, 98294.27, 1]], src: "PS",
+  expect: [[0, 98294.27, 1]], src: ["PS", "CCHN-PTTC"],
   solve(v, S) {
     if (v.cpn.length !== v.tc.length) S.fail("Số khoản coupon và số thời điểm phải bằng nhau.");
     if (!(v.cf > 0)) S.fail("Hệ số chuyển đổi phải lớn hơn 0.");

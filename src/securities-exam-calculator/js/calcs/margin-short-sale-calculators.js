@@ -2,7 +2,7 @@
 Calc.add({
   id: "mg-ratio", tab: "margin", title: "Tỷ lệ ký quỹ sau khi giá thay đổi", kw: "ty le ky quy thuc te margin vay",
   fields: [FP.num("q", "Số cổ phiếu", 2000), FP.num("p0", "Giá mua", 50000), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("p1", "Giá hiện tại", 40000), FP.rate("mm", "Tỷ lệ ký quỹ duy trì (tuỳ chọn)", 0)],
-  expect: [[0, 0.375, 1e-9]], src: ["MG-DT-CK", "PL-CK-TTCK"],
+  expect: [[0, 0.375, 1e-9]], src: ["MG-DT-CK", "PL-CK-TTCK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const loan = v.q * v.p0 * (1 - v.im), mv = v.q * v.p1, eq = mv - loan, out = [RP("Tỷ lệ ký quỹ thực tế", eq / mv), R("Tài sản thực có", eq, 0), R("Dư nợ vay", loan, 0)];
     S.step("Giá trị mua = {a}; vay = {a} × (1 − {im}) = {l}", { a: S.f(v.q * v.p0), im: S.p(v.im), l: S.f(loan) });
@@ -19,7 +19,7 @@ Calc.add({
   id: "mg-call", tab: "margin", title: "Số tiền nộp thêm khi bị call", kw: "call margin nop them ky quy duy tri",
   fields: [FP.num("mv", "Giá trị chứng khoán theo thị giá", 80), FP.num("debt", "Dư nợ CTCK", 50), FP.rate("mm", "Tỷ lệ ký quỹ duy trì", 40),
     FP.sel("how", "Cách bổ sung", "cash", [["cash", "Nộp tiền (tài sản thực có tăng, thị giá giữ nguyên)"], ["sell", "Bán chứng khoán trả nợ"]])],
-  expect: [[0, 2, 1e-9]], src: ["MG-DT-CK", "QLQ", "PL-CK-TTCK"],
+  expect: [[0, 2, 1e-9]], src: ["MG-DT-CK", "QLQ", "PL-CK-TTCK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const eq = v.mv - v.debt, r = eq / v.mv;
     S.raw(`${T("Tài sản thực có")} = ${S.f(v.mv)} − ${S.f(v.debt)} = ${S.f(eq)};  ${T("Tỷ lệ")} = ${S.p(r)}`);
@@ -36,7 +36,7 @@ Calc.add({
 }, {
   id: "mg-buying-power", tab: "margin", title: "Sức mua tài khoản ký quỹ", kw: "suc mua du ky quy buying power",
   fields: [FP.num("eq", "Tài sản thực có", 300), FP.num("mv", "Giá trị chứng khoán", 400), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50)],
-  expect: [[0, 200, 1e-9]], src: "MG-DT-CK",
+  expect: [[0, 200, 1e-9]], src: ["MG-DT-CK", "CCHN-MGCK"],
   solve(v, S) {
     const req = v.mv * v.im, ex = v.eq - req;
     S.raw(`${T("Ký quỹ yêu cầu")} = ${S.f(v.mv)} × ${S.p(v.im)} = ${S.f(req)};  ${T("Dư ký quỹ")} = ${S.f(v.eq)} − ${S.f(req)} = ${S.f(ex)}`);
@@ -55,7 +55,7 @@ Calc.add({
 }, {
   id: "mg-short", tab: "margin", title: "Lãi / lỗ bán khống", kw: "ban khong short sale co tuc phai tra",
   fields: [FP.num("q", "Số cổ phiếu vay bán", 10000), FP.num("ps", "Giá bán khống", 50000), FP.num("pb", "Giá mua lại", 45000), FP.num("d", "Cổ tức phải trả bên cho vay / cp", 1000), FP.num("fee", "Phí / lãi vay chứng khoán", 0)],
-  expect: [[0, 40e6, 1e-6]], src: ["MG-DT-CK", "CBTTCK"],
+  expect: [[0, 40e6, 1e-6]], src: ["MG-DT-CK", "CBTTCK", "CCHN-MGCK", "CCHN-QLQ"],
   solve(v, S) {
     const pl = (v.ps - v.pb) * v.q - v.d * v.q - v.fee;
     S.raw(`(${S.f(v.ps)} − ${S.f(v.pb)}) × ${S.f(v.q)} − ${S.f(v.d)} × ${S.f(v.q)} − ${S.f(v.fee)} = ${S.f(pl)}`);
@@ -80,7 +80,7 @@ Calc.add({
 }, {
   id: "mg-short-margin", tab: "margin", title: "Ký quỹ bán khống: số dư có, giá bị gọi ký quỹ, tiền nộp thêm", kw: "ban khong ty le bao chung so du co credit balance goi ky quy",
   fields: [FP.num("q", "Số cổ phiếu vay bán", 1000), FP.num("ps", "Giá bán khống", 50000), FP.rate("im", "Tỷ lệ bảo chứng (ký quỹ ban đầu)", 50), FP.rate("mm", "Tỷ lệ ký quỹ duy trì", 30), FP.num("p1", "Giá hiện tại", 60000)],
-  expect: [[0, 75e6, 1e-6], [1, 57692.3077, 1e-3], [3, 3e6, 1e-6]], src: "MG-DT-CK",
+  expect: [[0, 75e6, 1e-6], [1, 57692.3077, 1e-3], [3, 3e6, 1e-6]], src: ["MG-DT-CK", "CCHN-MGCK"],
   solve(v, S) {
     if (!(v.q > 0 && v.ps > 0 && v.p1 > 0)) S.fail("Số cổ phiếu, giá bán và giá hiện tại phải lớn hơn 0.");
     const sale = v.q * v.ps, cr = sale * (1 + v.im), pmax = cr / (v.q * (1 + v.mm)), mv = v.q * v.p1, eq = cr - mv, r = eq / mv, top = Math.max(0, v.mm * mv - eq);

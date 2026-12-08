@@ -8,7 +8,7 @@ Calc.add({
     FP.num("invGain", "Lãi từ hoạt động đầu tư (cổ tức, lãi cho vay, lãi thanh lý)", 500), FP.num("intExp", "Chi phí lãi vay", 300),
     FP.num("dAr", "Tăng khoản phải thu (giảm ghi âm)", 600), FP.num("dInv", "Tăng hàng tồn kho (giảm ghi âm)", -800), FP.num("dAp", "Tăng khoản phải trả (giảm ghi âm)", -1200),
     FP.num("dPre", "Tăng chi phí trả trước (giảm ghi âm)", 0), FP.num("intPaid", "Tiền lãi vay đã trả", 250), FP.num("taxPaid", "Thuế TNDN đã nộp", 1200)],
-  expect: [[0, 3700, 1e-9], [1, 1250, 1e-9]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
+  expect: [[0, 3700, 1e-9], [1, 1250, 1e-9]], src: ["PT-BC-TC-DN", "PL-CK-TTCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const m08 = v.ebt + v.dep + v.prov - v.invGain + v.intExp, m20 = m08 - v.dAr - v.dInv + v.dAp - v.dPre - v.intPaid - v.taxPaid;
     S.raw(`${T("Mã 08")} = ${S.f(v.ebt)} + ${S.f(v.dep)} + ${S.f(v.prov)} − ${S.f(v.invGain)} + ${S.f(v.intExp)} = ${S.f(m08)}`);
@@ -20,7 +20,7 @@ Calc.add({
   id: "fsa-goodwill", tab: "fsa", title: "Lợi thế thương mại khi hợp nhất & phân bổ", kw: "loi the thuong mai hop nhat kinh doanh gia phi gia tri hop ly tai san thuan phan bo vas 11",
   fields: [FP.num("cost", "Giá phí hợp nhất / khoản đầu tư", 600), FP.rate("own", "Tỷ lệ sở hữu", 100), FP.num("fair", "Tài sản thuần theo giá trị hợp lý (TS − nợ phải trả)", 560),
     FP.num("life", "Thời gian phân bổ (năm, tối đa 10)", 10), FP.num("used", "Số năm đã phân bổ", 0)],
-  expect: [[0, 40, 1e-9], [1, 4, 1e-9]], src: ["PT-BC-TC-DN", "PL-CK-TTCK"],
+  expect: [[0, 40, 1e-9], [1, 4, 1e-9]], src: ["PT-BC-TC-DN", "PL-CK-TTCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.life > 0 && v.life <= 10 && v.used >= 0 && v.used <= v.life)) S.fail("Thời gian phân bổ phải từ trên 0 đến 10 năm và số năm đã phân bổ không vượt quá thời gian phân bổ.");
     const gw = v.cost - v.own * v.fair;
@@ -33,7 +33,7 @@ Calc.add({
 }, {
   id: "fsa-chain-substitution", tab: "fsa", title: "Phương pháp thay thế liên hoàn (chỉ tiêu = tích các nhân tố)", kw: "thay the lien hoan phuong phap loai tru anh huong nhan to phan tich bien dong",
   fields: [FP.list("base", "Các nhân tố kỳ gốc (theo thứ tự thay thế)", [1000, 0.54, 120]), FP.list("cur", "Các nhân tố kỳ phân tích (cùng thứ tự)", [1200, 0.52, 125])],
-  expect: [[0, 12960, 1e-6], [1, -2880, 1e-6], [2, 3120, 1e-6], [3, 13200, 1e-6]], src: "PT-BC-TC-DN",
+  expect: [[0, 12960, 1e-6], [1, -2880, 1e-6], [2, 3120, 1e-6], [3, 13200, 1e-6]], src: ["PT-BC-TC-DN", "CCHN-PTTC"],
   solve(v, S) {
     const n = v.base.length;
     if (n < 2 || n > 5 || v.cur.length !== n) S.fail("Cần 2–5 nhân tố, kỳ gốc và kỳ phân tích có cùng số nhân tố.");
@@ -53,7 +53,7 @@ Calc.add({
   fields: [FP.sel("find", "Cần tìm", "A", [["g", "g — tăng trưởng bền vững"], ["P", "P — LNST / doanh thu"], ["R", "R — tỷ lệ lợi nhuận giữ lại"], ["A", "A — vòng quay tổng tài sản"], ["T", "T — Tổng tài sản / VCSH"]]),
     FP.rate("P", "P — LNST / doanh thu", 5), FP.rate("R", "R — tỷ lệ lợi nhuận giữ lại (1 − tỷ lệ cổ tức)", 40), FP.num("A", "A — vòng quay tổng tài sản", 4),
     FP.num("T", "T — Tổng tài sản / VCSH", 1.2), FP.rate("g", "g — tăng trưởng bền vững", 9.6)],
-  expect: [[0, 4, 1e-9], [1, 0.24, 1e-9]], src: "PT-BC-TC-DN",
+  expect: [[0, 4, 1e-9], [1, 0.24, 1e-9]], src: ["PT-BC-TC-DN", "CCHN-PTTC"],
   solve(v, S) {
     const k = { ...v }, others = ["P", "R", "A", "T"].filter(x => x !== v.find);
     if (v.find !== "g") {
@@ -76,7 +76,7 @@ Calc.add({
   fields: [FP.num("s0", "Doanh thu năm gốc", 20000), FP.rate("gs", "Tốc độ tăng doanh thu", 20), FP.num("ca", "Tài sản lưu động năm gốc", 8000), FP.num("fa", "Tài sản cố định năm gốc", 6000),
     FP.sel("cap", "Công suất TSCĐ", "spare", [["spare", "Còn công suất — TSCĐ không tăng"], ["full", "Hết công suất — TSCĐ tăng theo doanh thu"]]),
     FP.num("cl", "Nợ phải trả có tính chu kỳ (phải trả người bán, phải trả khác…)", 3000), FP.rate("npm", "Biên LNST / doanh thu", 5), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 40)],
-  expect: [[0, 280, 1e-6], [1, 4000, 1e-9]], src: "PT-BC-TC-DN",
+  expect: [[0, 280, 1e-6], [1, 4000, 1e-9]], src: ["PT-BC-TC-DN", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.s0 > 0)) S.fail("Doanh thu năm gốc phải lớn hơn 0.");
     const ds = v.s0 * v.gs, s1 = v.s0 + ds, assets = v.ca + (v.cap === "full" ? v.fa : 0);
@@ -90,7 +90,7 @@ Calc.add({
   id: "fsa-financing-feedback", tab: "fsa", title: "Tác động của vay bổ sung: lãi vay, thuế TNDN, LNST, lợi nhuận giữ lại", kw: "tai tro bo sung vay lai vay giam thue thu nhap la chan thue vong lap du bao",
   fields: [FP.num("gap", "Số vốn còn thiếu", 20000), FP.rate("share", "Tỷ lệ tài trợ bằng vay", 50), FP.rate("i", "Lãi suất vay / năm", 10),
     FP.rate("t", "Thuế suất TNDN", 25), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 0)],
-  expect: [[0, 1000, 1e-9], [1, 250, 1e-9], [2, 750, 1e-9]], src: "PT-BC-TC-DN",
+  expect: [[0, 1000, 1e-9], [1, 250, 1e-9], [2, 750, 1e-9]], src: ["PT-BC-TC-DN", "CCHN-PTTC"],
   solve(v, S) {
     const loan = v.gap * v.share, interest = loan * v.i, tax = interest * v.t, ni = interest - tax;
     S.raw(`${T("Vay")} = ${S.f(v.gap)} × ${S.p(v.share)} = ${S.f(loan)};  ${T("Lãi vay tăng")} = ${S.f(loan)} × ${S.p(v.i)} = ${S.f(interest)}`);

@@ -2,7 +2,7 @@
 Calc.add({
   id: "ta-sma", tab: "tech", title: "SMA — trung bình động đơn giản", kw: "sma ma trung binh dong",
   fields: [FP.list("px", "Giá đóng cửa các phiên (cũ → mới)", [20.5, 21.2, 22, 21.8, 23.5]), FP.num("n", "Số phiên n", 5)],
-  expect: [[0, 21.8, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 21.8, 1e-9]], src: ["PT-DT-CK", "CCHN-MGCK"],
   solve(v, S) {
     if (!(Number.isInteger(v.n) && v.n >= 1)) S.fail("Số phiên n phải là số nguyên ≥ 1.");
     if (v.px.length < v.n) S.fail("Cần ít nhất {n} giá.", { n: v.n });

@@ -2,7 +2,7 @@
 Calc.add({
   id: "eq-sustainable-growth", tab: "equity", title: "g = ROE × b và giá cổ phiếu", kw: "tang truong ben vung roe ty le giu lai payout",
   fields: [FP.num("eps1", "EPS năm tới", 5000), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 60), FP.rate("roe", "ROE", 15), FP.rate("r", "Mức sinh lời yêu cầu r", 12)],
-  expect: [[0, 50000, 0.01], [1, 0.06, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK", "CBTTCK"],
+  expect: [[0, 50000, 0.01], [1, 0.06, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK", "CBTTCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const b = 1 - v.pay, g = v.roe * b, d1 = v.eps1 * v.pay;
     S.raw(`b = 1 − ${S.p(v.pay)} = ${S.p(b)};  g = ROE × b = ${S.p(v.roe)} × ${S.p(b)} = ${S.p(g)}`);
@@ -14,7 +14,7 @@ Calc.add({
 }, {
   id: "eq-justified-pe", tab: "equity", title: "P/E hợp lý (từ Gordon)", kw: "pe hop ly justified p/e",
   fields: [FP.rate("pay", "Tỷ lệ chi trả cổ tức", 35), FP.rate("g", "Tăng trưởng g", 8), FP.rate("r", "Mức sinh lời yêu cầu r", 13)],
-  expect: [[0, 7, 1e-9], [1, 7.56, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN"],
+  expect: [[0, 7, 1e-9], [1, 7.56, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.r > v.g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.r), g: S.p(v.g) });
     const pe1 = v.pay / (v.r - v.g);
@@ -26,7 +26,7 @@ Calc.add({
   id: "eq-multiples", tab: "equity", title: "Định giá theo P/E, P/B", kw: "pe pb so sanh bvps eps nhan he so",
   fields: [FP.num("eq", "Vốn chủ sở hữu (tỷ đồng)", 1200), FP.num("sh", "Số cổ phiếu lưu hành (triệu cp)", 80), FP.num("pb", "P/B so sánh", 1.6),
     FP.num("eps", "EPS (tuỳ chọn)", "", { opt: true }), FP.num("pe", "P/E so sánh (tuỳ chọn)", "", { opt: true })],
-  expect: [[0, 24000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK", "MG-DT-CK"],
+  expect: [[0, 24000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK", "MG-DT-CK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const bv = v.eq * 1e9 / (v.sh * 1e6), out = [R("Giá theo P/B", v.pb * bv, 0, "đ"), R("BVPS", bv, 0, "đ")];
     S.raw(`BVPS = ${S.f(v.eq)} ${T("tỷ")} / ${S.f(v.sh)} ${T("triệu")} = ${S.f(bv, 2)};  P = ${S.f(v.pb)} × ${S.f(bv, 2)} = ${S.f(v.pb * bv, 2)}`);
@@ -36,7 +36,7 @@ Calc.add({
 }, {
   id: "eq-pvgo-peg", tab: "equity", title: "PVGO & PEG", kw: "pvgo co hoi tang truong peg",
   fields: [FP.num("p", "Giá thị trường", 75000), FP.num("eps1", "EPS năm tới", 6000), FP.rate("r", "Mức sinh lời yêu cầu", 12), FP.num("pe", "P/E (cho PEG)", 15), FP.num("gp", "Tăng trưởng EPS (số %, cho PEG)", 12)],
-  expect: [[0, 25000, 0.01], [1, 1.25, 1e-9]], src: ["PT-DT-CK", "MG-DT-CK"],
+  expect: [[0, 25000, 0.01], [1, 1.25, 1e-9]], src: ["PT-DT-CK", "MG-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const nog = v.eps1 / v.r;
     S.raw(`PVGO = P0 − EPS1/r = ${S.f(v.p)} − ${S.f(v.eps1)} / ${S.p(v.r)} = ${S.f(v.p)} − ${S.f(nog, 2)} = ${S.f(v.p - nog, 2)}`);
@@ -47,7 +47,7 @@ Calc.add({
   id: "eq-fcfe", tab: "equity", title: "FCFE & định giá theo FCFE", kw: "fcfe dong tien tu do von co phan",
   fields: [FP.num("ni", "Lợi nhuận ròng", 200), FP.num("dep", "Khấu hao", 50), FP.num("wc", "Tăng vốn lưu động", 30), FP.num("capex", "Đầu tư TSCĐ", 120),
     FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
-  expect: [[0, 140, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 140, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const f = v.ni + v.dep - v.wc - v.capex + (v.nb - v.rp), out = [R("FCFE", f, 2)];
     S.raw(`FCFE = ${S.f(v.ni)} + ${S.f(v.dep)} − ${S.f(v.wc)} − ${S.f(v.capex)} + (${S.f(v.nb)} − ${S.f(v.rp)}) = ${S.f(f, 2)}`);
@@ -65,7 +65,7 @@ Calc.add({
   fields: [FP.sel("kind", "Dòng tiền", "fcfe", [["fcfe", "FCFE (chiết khấu kE)"], ["fcff", "FCFF (chiết khấu WACC)"]]), FP.sel("basis", "Số liệu đã cho là", "cf0", [["cf0", "Năm vừa qua (CF0)"], ["cf1", "Năm tới (CF1)"]]),
     FP.num("cf", "Dòng tiền (tỷ đồng)", 90), FP.rate("g", "Tăng trưởng g", 4), FP.rate("k", "Tỷ lệ chiết khấu (kE hoặc WACC)", 12),
     FP.num("debt", "Nợ vay (chỉ FCFF, tỷ đồng)", 0), FP.num("sh", "Số cổ phiếu (triệu cp)", 10)],
-  expect: [[0, 117000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK"],
+  expect: [[0, 117000, 0.01]], src: ["PT-DT-CK", "TVTC-BLPHCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.k > v.g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.k), g: S.p(v.g) });
     const cf1 = v.basis === "cf0" ? v.cf * (1 + v.g) : v.cf, val = cf1 / (v.k - v.g), eq = v.kind === "fcff" ? val - v.debt : val;
@@ -78,7 +78,7 @@ Calc.add({
 }, {
   id: "eq-wacc", tab: "equity", title: "Chi phí vốn bình quân WACC", kw: "wacc chi phi von binh quan",
   fields: [FP.num("e", "Giá trị vốn CSH E", 600), FP.num("d", "Giá trị nợ D", 400), FP.rate("ke", "Chi phí vốn CSH kE", 15), FP.rate("kd", "Lãi vay kD", 10), FP.rate("t", "Thuế suất TNDN", 20)],
-  expect: [[0, 0.122, 1e-9]], src: ["PT-DT-CK", "TVTC-BLPHCK", "PL-CK-TTCK"],
+  expect: [[0, 0.122, 1e-9]], src: ["PT-DT-CK", "TVTC-BLPHCK", "PL-CK-TTCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const tot = v.e + v.d, w = v.e / tot * v.ke + v.d / tot * v.kd * (1 - v.t);
     S.raw(`WACC = E/V × kE + D/V × kD × (1 − t) = ${S.f(v.e / tot, 4)} × ${S.p(v.ke)} + ${S.f(v.d / tot, 4)} × ${S.p(v.kd)} × ${S.f(1 - v.t, 4)} = ${S.p(w)}`);
@@ -88,7 +88,7 @@ Calc.add({
   id: "eq-residual-ev", tab: "equity", title: "Thu nhập thặng dư RI & EV/EBITDA", kw: "residual income ri ev ebitda",
   fields: [FP.num("ni", "Lợi nhuận sau thuế", 180), FP.num("bv", "Vốn CSH đầu kỳ", 1200), FP.rate("re", "Chi phí vốn CSH", 12),
     FP.num("cap", "Vốn hoá thị trường", 8000), FP.num("debt", "Nợ vay", 3000), FP.num("cash", "Tiền & tương đương", 1000), FP.num("ebitda", "EBITDA", 1250)],
-  expect: [[0, 36, 1e-9], [1, 8, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 36, 1e-9], [1, 8, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const ri = v.ni - v.bv * v.re, ev = v.cap + v.debt - v.cash;
     S.raw(`RI = NI − BV0 × re = ${S.f(v.ni)} − ${S.f(v.bv)} × ${S.p(v.re)} = ${S.f(ri, 2)}`);

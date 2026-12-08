@@ -2,7 +2,7 @@
 Calc.add({
   id: "capm-beta", tab: "risk", title: "CAPM: tính ngược hệ số beta", kw: "capm tinh nguoc beta danh muc",
   fields: [FP.rate("er", "Mức sinh lời kỳ vọng E(Ri)", 15), FP.rate("rf", "Lãi suất phi rủi ro Rf", 5), FP.rate("rm", "Lợi suất thị trường Rm", 12)],
-  expect: [[0, 10 / 7, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 10 / 7, 1e-9]], src: ["PT-DT-CK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (v.rm === v.rf) S.fail("Rm phải khác Rf.");
     const b = (v.er - v.rf) / (v.rm - v.rf);
@@ -13,7 +13,7 @@ Calc.add({
   id: "capm-price", tab: "risk", title: "CAPM: giá cổ phiếu dự kiến cuối kỳ", kw: "capm gia ban cuoi nam co tuc gia du kien",
   fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 6), FP.rate("rm", "Lợi suất thị trường Rm", 16), FP.num("beta", "Beta β", 1.2),
     FP.num("p0", "Giá hiện tại P0", 50), FP.num("d1", "Cổ tức cuối kỳ D1", 6)],
-  expect: [[0, 0.18, 1e-9], [1, 53, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 0.18, 1e-9], [1, 53, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const r = v.rf + v.beta * (v.rm - v.rf), p1 = v.p0 * (1 + r) - v.d1;
     S.raw(`r = Rf + β(Rm − Rf) = ${S.p(v.rf)} + ${S.f(v.beta)} × ${S.p(v.rm - v.rf)} = ${S.p(r)}`);
@@ -25,7 +25,7 @@ Calc.add({
   id: "risk-cml-cal", tab: "risk", title: "CML / CAL: kết hợp tài sản phi rủi ro", kw: "cml cal duong thi truong von phan bo von tai san phi rui ro ty trong",
   fields: [FP.rate("rf", "Lãi suất phi rủi ro Rf", 5), FP.rate("e", "Lợi suất kỳ vọng tài sản rủi ro / thị trường", 13), FP.rate("sd", "Độ lệch chuẩn tài sản rủi ro / thị trường", 20),
     FP.num("sdp", "Độ lệch chuẩn danh mục σp (%, tuỳ chọn)", 15, { opt: true }), FP.num("w", "Tỷ trọng vào tài sản rủi ro W (tuỳ chọn, 1,25 = vay thêm)", "", { opt: true })],
-  expect: [[1, 0.11, 1e-9], [3, 0.75, 1e-9]], src: "PT-DT-CK",
+  expect: [[1, 0.11, 1e-9], [3, 0.75, 1e-9]], src: ["PT-DT-CK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.sd > 0)) S.fail("Độ lệch chuẩn tài sản rủi ro phải > 0.");
     let w = v.w;
@@ -45,7 +45,7 @@ Calc.add({
 }, {
   id: "risk-portfolio-value", tab: "risk", title: "Lợi suất danh mục theo giá trị từng cổ phiếu", kw: "loi suat danh muc ty trong gia tri nhieu co phieu",
   fields: [FP.list("val", "Giá trị đầu tư từng cổ phiếu", [100000, 80000, 60000, 90000], "Giá × số lượng; đề chỉ cho giá (mỗi mã 1 cổ phiếu) thì nhập giá."), FP.list("ret", "Mức sinh lời từng cổ phiếu (%)", [8, 14, 16, 15])],
-  expect: [[0, 42.3 / 330, 1e-9]], src: "PT-DT-CK",
+  expect: [[0, 42.3 / 330, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     if (v.val.length !== v.ret.length) S.fail("Số giá trị và số mức sinh lời phải bằng nhau.");
     const tot = v.val.reduce((s, x) => s + x, 0);

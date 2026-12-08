@@ -4,12 +4,12 @@
 > Tạo đề mới thì dùng prompt 5. Playbook chi tiết: `docs/study/README.md`.
 
 ```text
-Cập nhật bài thi study cũ theo tài liệu mới bỏ thêm vào Documents/.
+Cập nhật bài thi study cũ theo tài liệu mới bỏ thêm vào D:\Document\Chung chi Chung Khoan\.
 - File: study/<MA_DE>.html
 
 Cách xác định tài liệu mới: folder + danh sách nguồn đã dùng nằm ở bảng "Nguồn" trong
-docs/study/<ma-de>.md. File có trong folder mà chưa có trong bảng ⇒ tài liệu mới (Documents/ không
-nằm trong git). Liệt kê danh sách file mới trước khi soạn.
+docs/study/<ma-de>.md. File có trong folder mà chưa có trong bảng ⇒ tài liệu mới (bảng ghi Documents/<môn>/
+= D:\Document\Chung chi Chung Khoan\<môn>\, thư mục này không nằm trong git). Liệt kê danh sách file mới trước khi soạn.
 
 Thứ tự ưu tiên (giống prompt tạo đề mới):
 1. File đề thi / câu hỏi ôn tập / bài tập ⇒ lấy HẾT câu hỏi, không lọc theo phạm vi.

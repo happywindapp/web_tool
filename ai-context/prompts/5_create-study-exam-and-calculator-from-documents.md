@@ -1,11 +1,11 @@
 # Prompt: Tạo bài thi study mới + bổ sung máy tính bài tập
 
-> Copy → thay 3 dòng input (folder tài liệu trong `Documents/`, tên file `study/<MA_DE>.html`, tên môn học) → chạy ở `c:/_web_tool`.
+> Copy → thay 3 dòng input (folder tài liệu trong `D:\Document\Chung chi Chung Khoan\`, tên file `study/<MA_DE>.html`, tên môn học) → chạy ở `c:/_web_tool`.
 > Playbook chi tiết: `docs/study/README.md`. Đề mẫu: `study/CBTTCK.html`.
 
 ```text
 Tạo bài thi study mới.
-- Tài liệu: Documents/<tên folder tài liệu>
+- Tài liệu: D:\Document\Chung chi Chung Khoan\<tên folder tài liệu>
 - File: study/<MA_DE>.html
 - Tên môn học: <tên môn học>
 

@@ -23,6 +23,15 @@ PDF trích bằng `pdftotext -layout`, đáp án in đậm bằng `scripts/extra
 Tổng **569 câu** (24 từ file đề, 545 tự soạn), 9 chủ đề, 12 câu `fixed` (đều là câu file đề có phương án "B và A", "Cả 3…", "Tất cả…"). Câu file đề giữ nguyên nội dung, chỉ thêm mốc văn bản khi dựa trên luật cũ ("Theo Luật Chứng khoán 2006", "Theo Luật Cạnh tranh 2004", "Theo Nghị định 126/2017/NĐ-CP"); câu không tìm được nguyên văn điều khoản ghi "theo khung Luật Chứng khoán 2006 trong tài liệu ôn tập"/"theo quy định cổ phần hóa trong tài liệu ôn tập" và `explain` ghi "đáp án theo file câu hỏi ôn tập".
 147 câu tính toán được kiểm lại độc lập bằng node (`plans/reports/verifier-261206-tvtc-blph-calculation-questions.md`): tất cả đúng; 3 câu được làm rõ đề/giải thích (tỷ suất LNST/VCSH bình quân = LNST bq / VCSH bq; "DN 100% vốn nhà nước"; giải thích phương án nhiễu FCFF).
 
+### Bổ sung 2026-12-08 (`thi sat hach 2007/`, sau đợt sắp `Documents/`)
+
+| Nguồn | Loại | Câu từ file | Tự soạn |
+| --- | --- | --- | --- |
+| `thi sat hach 2007/tailieutaphuan(QT1).ppt`, `(QT2).ppt` (6 + 9 slide, COM PowerPoint → `.pptx`, font Unicode) | tập huấn "Quy trình I/II": CPH DNNN / bán tiếp vốn nhà nước kết hợp niêm yết–ĐKGD tại TTGDCK HCM/HN (TT 60/2004) | — | 0 |
+
+Không thêm câu (tổng giữ **569**): không phải file đề; toàn bộ là cơ chế đã bỏ (TTGDCK, TT 60/2004, ngưỡng đấu giá qua TTGDCK > 10 tỷ mệnh giá, miễn điều kiện có lãi khi ĐKGD) — văn bản hết hiệu lực không dùng để tự soạn. Ý chính "CPH gắn với niêm yết, nộp hồ sơ đồng thời với chào bán" đã có trong BANK (#240, kèm "Hiện hành" Điều 111a NĐ 155/2020); quy trình CPH ở #130.
+File liên quan môn nằm ở thư mục CCHN, chưa gộp (user chốt dựng đề riêng cho CCHN): `Chung chi hanh nghe Quản lý quỹ/QLQ 2026/sat hanh 04.2026/bao lanh - cong thuc Chinh sach co tuc.docx`, `bao lanh - cong thuc Tai tro von.docx`.
+
 ## Đáp án / đề tài liệu đã sửa (ghi trong `explain`)
 
 - File đề: không sửa đáp án nào. Câu 24 ("nhà đầu tư chiến lược … tối thiểu 3 năm") khớp NĐ 126/2017 (NĐ 59/2011 trước đó là 5 năm) ⇒ thêm mốc "Theo Nghị định 126/2017/NĐ-CP"; câu 8 thêm mốc Luật Cạnh tranh 2004 (Luật 2018 bỏ ngưỡng 50%).

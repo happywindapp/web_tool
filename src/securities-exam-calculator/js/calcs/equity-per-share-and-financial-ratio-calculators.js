@@ -2,7 +2,7 @@
 Calc.add({
   id: "eq-book-value", tab: "equity", title: "Giá trị sổ sách mỗi cổ phiếu (BV)", kw: "bv book value gia tri so sach",
   fields: [FP.num("ta", "Tổng tài sản", 500), FP.num("std", "Nợ ngắn hạn", 100), FP.num("ltd", "Nợ dài hạn", 150), FP.num("pref", "Giá trị cổ phần ưu đãi", 50), FP.num("sh", "Số CP phổ thông lưu hành", 20, { hint: "cùng thang đơn vị: tỷ đồng / triệu cp ⇒ × 1.000 ra đồng" }), FP.num("scale", "Hệ số đổi đơn vị (tỷ/triệu = 1000)", 1000)],
-  expect: [[0, 10000, 1e-9]], src: ["CBTTCK", "PT-BC-TC-DN", "MG-DT-CK"],
+  expect: [[0, 10000, 1e-9]], src: ["CBTTCK", "PT-BC-TC-DN", "MG-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const bv = (v.ta - v.std - v.ltd - v.pref) / v.sh * v.scale;
     S.raw(`BV = (${S.f(v.ta)} − ${S.f(v.std)} − ${S.f(v.ltd)} − ${S.f(v.pref)}) / ${S.f(v.sh)} × ${S.f(v.scale)} = ${S.f(bv, 2)}`);
@@ -12,7 +12,7 @@ Calc.add({
   id: "eq-eps-dps", tab: "equity", title: "Cổ phiếu lưu hành, EPS, cổ tức/cp", kw: "co phieu quy luu hanh eps co tuc moi co phan",
   fields: [FP.num("issued", "Số CP đã phát hành", 600000), FP.num("treasury", "Cổ phiếu quỹ", 40000), FP.num("ni", "Lợi nhuận ròng (đồng)", 800e6),
     FP.num("prefd", "Cổ tức ưu đãi (đồng)", 0), FP.num("div", "Tổng cổ tức chi trả (đồng)", 560e6)],
-  expect: [[0, 1000, 1e-9], [1, 560000, 0]], src: ["CBTTCK", "PT-BC-TC-DN", "PL-CK-TTCK", "MG-DT-CK"],
+  expect: [[0, 1000, 1e-9], [1, 560000, 0]], src: ["CBTTCK", "PT-BC-TC-DN", "PL-CK-TTCK", "MG-DT-CK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const out = v.issued - v.treasury, eps = (v.ni - v.prefd) / out, dps = v.div / out;
     S.step("CP lưu hành = đã phát hành − cổ phiếu quỹ = {a} − {b} = {o} (cổ phiếu quỹ không nhận cổ tức)", { a: S.f(v.issued), b: S.f(v.treasury), o: S.f(out) });
@@ -34,7 +34,7 @@ Calc.add({
   id: "eq-ownership", tab: "equity", title: "Tỷ lệ sở hữu sau phát hành thêm (pha loãng)", kw: "ty le so huu pha loang co tuc co phieu thuong quyen mua phat hanh rieng le",
   fields: [FP.num("n", "Số CP đang lưu hành", 40e6), FP.num("h", "Số CP nhà đầu tư nắm giữ", 2.4e6), FP.num("add", "Số CP phát hành thêm", 8e6),
     FP.num("got", "Số CP mới nhà đầu tư nhận / mua", 0, { hint: "cổ tức CP, thưởng, quyền mua thực hiện đủ: = nắm giữ × tỷ lệ; phát hành riêng lẻ hoặc bán quyền: 0" })],
-  expect: [[1, 0.05, 1e-9]], src: "CBTTCK",
+  expect: [[1, 0.05, 1e-9]], src: ["CBTTCK", "PL-CK-TTCK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.n > 0 && v.h >= 0 && v.h <= v.n)) S.fail("Số CP nắm giữ phải từ 0 đến số CP đang lưu hành.");
     if (!(v.add >= 0 && v.got >= 0 && v.got <= v.add)) S.fail("Số CP nhà đầu tư nhận không vượt số CP phát hành thêm.");
@@ -47,7 +47,7 @@ Calc.add({
   id: "eq-liquidity", tab: "equity", title: "Tỷ số thanh toán", kw: "thanh toan hien hanh nhanh tien mat current quick cash ratio",
   fields: [FP.num("cash", "Tiền", 80), FP.num("sec", "Chứng khoán ngắn hạn", 40), FP.num("ar", "Các khoản phải thu", 150), FP.num("inv", "Hàng tồn kho", 230),
     FP.num("ca", "Tổng tài sản ngắn hạn", 500), FP.num("cl", "Nợ ngắn hạn", 250)],
-  expect: [[0, 1.08, 1e-9], [1, 2, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "MG-DT-CK"],
+  expect: [[0, 1.08, 1e-9], [1, 2, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "MG-DT-CK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const q = (v.cash + v.sec + v.ar) / v.cl;
     S.raw(`${T("Thanh toán nhanh")} = (${S.f(v.cash)} + ${S.f(v.sec)} + ${S.f(v.ar)}) / ${S.f(v.cl)} = ${S.f(q, 4)}`);
@@ -57,7 +57,7 @@ Calc.add({
 }, {
   id: "eq-dupont", tab: "equity", title: "DuPont: ROE = biên LN × vòng quay × đòn bẩy", kw: "dupont roe roa bien loi nhuan vong quay don bay",
   fields: [FP.rate("npm", "Biên lợi nhuận ròng", 8), FP.num("tat", "Vòng quay tổng tài sản", 1.5), FP.num("lev", "Đòn bẩy (Tổng TS / VCSH)", 2)],
-  expect: [[0, 0.24, 1e-9], [1, 0.12, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK"],
+  expect: [[0, 0.24, 1e-9], [1, 0.12, 1e-9]], src: ["PT-DT-CK", "PT-BC-TC-DN", "TVTC-BLPHCK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const roa = v.npm * v.tat;
     S.raw(`ROA = ${S.p(v.npm)} × ${S.f(v.tat)} = ${S.p(roa)};  ROE = ROA × ${S.f(v.lev)} = ${S.p(roa * v.lev)}`);
@@ -66,7 +66,7 @@ Calc.add({
 }, {
   id: "eq-hpr-constant-pe", tab: "equity", title: "Lợi suất 1 năm khi P/E không đổi", kw: "pe khong doi tong muc sinh loi ky dau tu co phieu",
   fields: [FP.num("p", "Giá hiện tại", 30000), FP.num("eps1", "EPS năm tới", 2500), FP.rate("pay", "Tỷ lệ chi trả cổ tức", 40), FP.rate("g", "Tăng trưởng EPS & cổ tức", 8)],
-  expect: [[0, 0.11333, 0.00001]], src: "PT-DT-CK",
+  expect: [[0, 0.11333, 0.00001]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const pe = v.p / v.eps1, eps2 = v.eps1 * (1 + v.g), p1 = pe * eps2, d1 = v.eps1 * v.pay, r = (p1 - v.p + d1) / v.p;
     S.raw(`P/E = ${S.f(v.p)} / ${S.f(v.eps1)} = ${S.f(pe, 4)};  EPS2 = ${S.f(eps2, 2)};  P1 = ${S.f(p1, 2)};  D1 = ${S.f(d1, 2)}`);

@@ -3,7 +3,7 @@ Calc.add({
   id: "adv-firm-commitment", tab: "advise", title: "Bảo lãnh cam kết chắc chắn: tiền tổ chức phát hành nhận & lãi/lỗ tổ chức BLPH", kw: "bao lanh cam ket chac chan firm commitment chenh lech gia lai lo to chuc blph",
   fields: [FP.num("n", "Số CP tổ chức BLPH cam kết mua", 2000000), FP.num("pu", "Giá tổ chức BLPH mua của tổ chức phát hành", 9600), FP.num("po", "Giá chào bán ra công chúng", 10000),
     FP.num("sold", "Số CP bán được với giá chào bán", 1700000), FP.num("p2", "Giá bán số CP còn lại", 8800)],
-  expect: [[0, 19.2e9, 1e-3], [1, 440e6, 1e-3]], src: "TVTC-BLPHCK",
+  expect: [[0, 19.2e9, 1e-3], [1, 440e6, 1e-3]], src: ["TVTC-BLPHCK", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.n > 0 && v.sold >= 0 && v.sold <= v.n)) S.fail("Số CP bán được phải từ 0 đến số CP cam kết mua.");
     const rest = v.n - v.sold, pl = v.sold * (v.po - v.pu) + rest * (v.p2 - v.pu);
@@ -18,7 +18,7 @@ Calc.add({
     ["standby", "Dự phòng (mua phần quyền mua không thực hiện)"], ["best", "Cố gắng tối đa"]]),
     FP.num("n", "Số CP chào bán (lượng trần / số CP phát hành thêm)", 5000000), FP.num("floor", "Lượng sàn (tối thiểu – tối đa)", 2000000),
     FP.num("sold", "Số CP nhà đầu tư / cổ đông đăng ký mua", 1600000), FP.num("p", "Giá chào bán", 30000), FP.rate("fee", "Phí bảo lãnh (% giá trị phát hành thành công)", 1.5)],
-  expect: [[0, 400000, 1e-9], [1, 2000000, 1e-9]], src: ["TVTC-BLPHCK", "CBTTCK"],
+  expect: [[0, 400000, 1e-9], [1, 2000000, 1e-9]], src: ["TVTC-BLPHCK", "CBTTCK", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.n > 0 && v.sold >= 0 && v.sold <= v.n && (!v.kind.startsWith("minmax") || (v.floor >= 0 && v.floor <= v.n)))) S.fail("Số CP đăng ký mua và lượng sàn phải từ 0 đến số CP chào bán.");
     let buy = 0, issued = v.sold;
@@ -38,7 +38,7 @@ Calc.add({
   fields: [FP.sel("role", "Vai trò", "lead", [["lead", "Tổ chức BLPH chính (hưởng phí quản lý toàn đợt)"], ["member", "Thành viên tổ hợp"]]),
     FP.num("n", "Tổng số CP của đợt bảo lãnh", 10000000), FP.num("mgmt", "Phí quản lý (đồng/CP)", 200), FP.num("uw", "Phí bảo lãnh (đồng/CP cam kết)", 300),
     FP.num("sell", "Phí bán (đồng/CP tự bán)", 500), FP.num("own", "Số CP cam kết bảo lãnh", 4000000), FP.num("sold", "Số CP tự bán được", 3000000)],
-  expect: [[0, 2e9, 1e-3], [3, 4.7e9, 1e-3]], src: "TVTC-BLPHCK",
+  expect: [[0, 2e9, 1e-3], [3, 4.7e9, 1e-3]], src: ["TVTC-BLPHCK", "CCHN-PTTC"],
   solve(v, S) {
     if (!(v.n > 0 && v.mgmt >= 0 && v.uw >= 0 && v.sell >= 0 && v.own >= 0 && v.own <= v.n && v.sold >= 0 && v.sold <= v.n))
       S.fail("Các khoản phí không âm; số CP cam kết và số CP tự bán từ 0 đến tổng số CP của đợt.");

@@ -1,7 +1,8 @@
 # Study — bài thi trắc nghiệm ôn tập (playbook dựng đề mới)
 
 > Đọc file này trước khi tạo/sửa bất kỳ bài thi nào trong `study/`. Đề mẫu chuẩn: [`study/CBTTCK.html`](../../study/CBTTCK.html) — chi tiết ở [cbttck.md](cbttck.md).
-> Prompt dựng đề mới từ `Documents/` (kèm bổ sung máy tính bài tập): [`ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md`](../../ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md); cập nhật đề cũ khi có tài liệu mới: [`6_update-study-exam-and-calculator-from-new-documents.md`](../../ai-context/prompts/6_update-study-exam-and-calculator-from-new-documents.md).
+> **Tài liệu nguồn** (từ 2026-12-08): `D:\Document\Chung chi Chung Khoan\<môn>\` (log sắp xếp: `_sort-logs\`), ngoài repo, không có trong git và là bản duy nhất ⇒ chỉ đọc, không xoá. Bảng "Nguồn" trong `<ma-de>.md` ghi `Documents/<môn>/…` = `D:\Document\Chung chi Chung Khoan\<môn>\…`.
+> Prompt dựng đề mới từ thư mục tài liệu (kèm bổ sung máy tính bài tập): [`ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md`](../../ai-context/prompts/5_create-study-exam-and-calculator-from-documents.md); cập nhật đề cũ khi có tài liệu mới: [`6_update-study-exam-and-calculator-from-new-documents.md`](../../ai-context/prompts/6_update-study-exam-and-calculator-from-new-documents.md).
 
 ## 1. Ranh giới
 
@@ -33,7 +34,7 @@
 - `q` hiển thị `white-space:pre-line` ⇒ bảng số liệu viết từng dòng `\n`.
 - Câu dựa trên luật cũ phải ghi mốc luật trong câu hỏi ("theo Luật Chứng khoán 2006"). Không dùng số liệu thị trường theo thời điểm.
 
-## 4. Quy trình soạn đề từ tài liệu (`Documents/<bộ tài liệu>/`)
+## 4. Quy trình soạn đề từ tài liệu (`D:\Document\Chung chi Chung Khoan\<bộ tài liệu>\`)
 
 1. **Trích text:** `pdftotext -enc UTF-8 -layout <file.pdf> <out.txt>` (pdftotext có ở `C:\_devtools\Beyond Compare 4\`) vào scratchpad, không ghi vào repo.
    Nguồn `.pptx`: `python-pptx` (shape text + bảng + notes); text SmartArt KHÔNG có trong shape ⇒ đọc thêm `ppt/diagrams/data*.xml` (`<a:t>`) trong zip.
