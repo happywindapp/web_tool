@@ -35,6 +35,9 @@
   .card-head h2 { margin:0; font-size:18px; line-height:1.25; font-weight:650; letter-spacing:-.01em; color:var(--title); }
   .card-body { flex:1; display:flex; flex-direction:column; gap:14px; padding:16px 20px 18px; }
   .card-body p { margin:0; color:var(--body); }
+  .topics { margin:-6px 0 0; padding-left:18px; display:grid; gap:2px; color:var(--body); font-size:14px; }
+  .topics li::marker { color:var(--link); }
+  .topics b { color:var(--title); font-weight:600; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   .chips span { padding:2px 8px; border-radius:6px; background:color-mix(in srgb, var(--acc) 8%, var(--panel));
                 border:1px solid color-mix(in srgb, var(--acc) 24%, var(--panel)); color:var(--chip-ink);
@@ -75,14 +78,20 @@
   <div class="wrap hero">
     <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
     <h1>Ôn tập</h1>
-    <p class="lead">Bài thi trắc nghiệm ôn luyện, chạy ngay trong trình duyệt.</p>
+    <p class="lead">Bài thi trắc nghiệm ôn luyện, chạy ngay trong trình duyệt.<br>Nộp bài xem điểm, đáp án kèm giải thích; lưu lịch sử và xuất PDF.</p>
   </div>
 </header>
 <main class="wrap tools">
   <a class="card" href="study/CBTTCK.html">
     <div class="card-head"><span class="mark" aria-hidden="true">CK</span><h2>Cơ bản về chứng khoán và TTCK</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 1137 câu, 60 phút. Nộp bài xong xem điểm, câu đúng/sai, đáp án kèm giải thích; lưu lịch sử bài làm và xuất PDF.</p>
+      <p>Kiến thức nền cho mọi chứng chỉ hành nghề.</p>
+      <ul class="topics">
+        <li>Tổng quan TTCK · công cụ tài chính</li>
+        <li>Thị trường sơ cấp &amp; thứ cấp</li>
+        <li>CTCK · quỹ đầu tư · lưu ký – thanh toán</li>
+        <li>Đạo đức, quản lý &amp; giám sát TTCK</li>
+      </ul>
       <div class="chips"><span>1137 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -90,7 +99,13 @@
   <a class="card" href="study/PL-CK-TTCK.html">
     <div class="card-head"><span class="mark" aria-hidden="true">PL</span><h2>Pháp luật về chứng khoán và TTCK</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 1349 câu, 60 phút: Luật Chứng khoán, Luật Doanh nghiệp, NĐ 155/156/158, TT 96/98/99/121, đề thi CCHN 2024–2026. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Văn bản luật hiện hành và đề thi CCHN.</p>
+      <ul class="topics">
+        <li>Luật Chứng khoán · Luật Doanh nghiệp</li>
+        <li>Nghị định 155 / 156 / 158</li>
+        <li>Thông tư 96 / 98 / 99 / 121</li>
+        <li>Đề thi CCHN 2024–2026</li>
+      </ul>
       <div class="chips"><span>1349 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -98,7 +113,14 @@
   <a class="card" href="study/MG-DT-CK.html">
     <div class="card-head"><span class="mark" aria-hidden="true">MG</span><h2>Môi giới và Tư vấn đầu tư CK</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 891 câu, 60 phút: CTCK, môi giới, tư vấn đầu tư, kỹ năng & khách hàng, giao dịch cổ phiếu/trái phiếu, ký quỹ, lưu ký & thực hiện quyền, xung đột lợi ích, đạo đức, pháp luật, quản lý. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Nghiệp vụ môi giới và chăm sóc khách hàng.</p>
+      <ul class="topics">
+        <li>CTCK · môi giới · tư vấn đầu tư</li>
+        <li>Kỹ năng &amp; quan hệ khách hàng</li>
+        <li>Giao dịch cổ phiếu, trái phiếu · ký quỹ</li>
+        <li>Lưu ký &amp; thực hiện quyền</li>
+        <li>Xung đột lợi ích · đạo đức · pháp luật</li>
+      </ul>
       <div class="chips"><span>891 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -106,7 +128,14 @@
   <a class="card" href="study/PT-DT-CK.html">
     <div class="card-head"><span class="mark" aria-hidden="true">PT</span><h2>Phân tích và đầu tư chứng khoán</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 1078 câu, 60 phút: mức sinh lời & rủi ro, thị trường hiệu quả & tài chính hành vi, phân tích kinh tế, định giá cổ phiếu, trái phiếu, phân tích kỹ thuật, quản lý danh mục, chứng khoán phái sinh. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Lý thuyết đầu tư, định giá và phân tích.</p>
+      <ul class="topics">
+        <li>Mức sinh lời &amp; rủi ro</li>
+        <li>Thị trường hiệu quả · tài chính hành vi</li>
+        <li>Phân tích kinh tế · định giá cổ phiếu, trái phiếu</li>
+        <li>Phân tích kỹ thuật · quản lý danh mục</li>
+        <li>Chứng khoán phái sinh</li>
+      </ul>
       <div class="chips"><span>1078 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -114,7 +143,14 @@
   <a class="card" href="study/QLQ.html">
     <div class="card-head"><span class="mark" aria-hidden="true">QL</span><h2>Quản lý quỹ và tài sản</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 676 câu, 60 phút: chính sách đầu tư, phân bổ tài sản, lý thuyết danh mục & CAPM, quản lý rủi ro, đánh giá hiệu quả, danh mục trái phiếu, pháp luật về quỹ & công ty quản lý quỹ. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Xây dựng, vận hành và đánh giá danh mục.</p>
+      <ul class="topics">
+        <li>Chính sách đầu tư · phân bổ tài sản</li>
+        <li>Lý thuyết danh mục &amp; CAPM</li>
+        <li>Quản lý rủi ro · đánh giá hiệu quả</li>
+        <li>Danh mục trái phiếu</li>
+        <li>Pháp luật về quỹ &amp; công ty QLQ</li>
+      </ul>
       <div class="chips"><span>676 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -122,7 +158,14 @@
   <a class="card" href="study/PS.html">
     <div class="card-head"><span class="mark" aria-hidden="true">PS</span><h2>Chứng khoán phái sinh và thị trường chứng khoán phái sinh</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 777 câu, 60 phút: tổng quan CKPS, hợp đồng kỳ hạn & tương lai, định giá & phòng ngừa, quyền chọn, CKPS OTC (FRA, hoán đổi, cap/floor), giao dịch trên Sở, bù trừ & ký quỹ, NĐ 158/2020 & TT 58/2021. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Sản phẩm phái sinh, định giá và giao dịch.</p>
+      <ul class="topics">
+        <li>Hợp đồng kỳ hạn &amp; tương lai</li>
+        <li>Định giá &amp; phòng ngừa · quyền chọn</li>
+        <li>Phái sinh OTC: FRA, hoán đổi, cap/floor</li>
+        <li>Giao dịch, bù trừ &amp; ký quỹ trên Sở</li>
+        <li>NĐ 158/2020 · TT 58/2021</li>
+      </ul>
       <div class="chips"><span>777 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -130,7 +173,14 @@
   <a class="card" href="study/PT-BC-TC-DN.html">
     <div class="card-head"><span class="mark" aria-hidden="true">BC</span><h2>Phân tích Báo Cáo Tài Chính Doanh Nghiệp</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 966 câu, 60 phút: hệ thống BCTC theo TT200, lập & đọc BCĐKT, BCKQKD, BCLCTT, thuyết minh & lợi thế thương mại, kiểm tra & chất lượng BCTC, hệ số thanh toán, hoạt động, sinh lời, Dupont, chỉ số cổ phiếu, dự báo tài chính & tăng trưởng bền vững. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Đọc, kiểm tra và phân tích BCTC theo TT200.</p>
+      <ul class="topics">
+        <li>BCĐKT · BCKQKD · BCLCTT · thuyết minh</li>
+        <li>Kiểm tra chất lượng BCTC</li>
+        <li>Hệ số thanh toán, hoạt động, sinh lời · Dupont</li>
+        <li>Chỉ số cổ phiếu</li>
+        <li>Dự báo tài chính &amp; tăng trưởng bền vững</li>
+      </ul>
       <div class="chips"><span>966 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -138,7 +188,14 @@
   <a class="card" href="study/TVTC-BLPHCK.html">
     <div class="card-head"><span class="mark" aria-hidden="true">BL</span><h2>Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 569 câu, 60 phút: tư vấn tài chính & tư vấn đầu tư, xác định giá trị doanh nghiệp, cổ phần hóa DNNN, chào bán – niêm yết – đăng ký giao dịch theo Luật Chứng khoán, bảo lãnh phát hành & tổ hợp BLPH, M&A, tái cấu trúc vốn, phân tích dự án đầu tư (NPV, IRR, B/C, thời gian hoàn vốn). Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Tư vấn doanh nghiệp, phát hành và thẩm định dự án.</p>
+      <ul class="topics">
+        <li>Tư vấn tài chính · định giá doanh nghiệp</li>
+        <li>Cổ phần hóa DNNN</li>
+        <li>Chào bán · niêm yết · đăng ký giao dịch</li>
+        <li>Bảo lãnh phát hành · M&amp;A · tái cấu trúc vốn</li>
+        <li>Thẩm định dự án: NPV, IRR, B/C, hoàn vốn</li>
+      </ul>
       <div class="chips"><span>569 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -146,7 +203,14 @@
   <a class="card" href="study/CCHN-MGCK.html">
     <div class="card-head"><span class="mark" aria-hidden="true">CC</span><h2>Chứng chỉ hành nghề Môi giới chứng khoán</h2></div>
     <div class="card-body">
-      <p>Thi thử 50 câu lấy ngẫu nhiên từ ngân hàng 1122 câu, 60 phút, gom từ các đề sát hạch và bộ câu hỏi ôn thi chứng chỉ hành nghề môi giới: luật chứng khoán & xử phạt, công ty chứng khoán & an toàn tài chính, giao dịch & khớp lệnh, giao dịch ký quỹ, lưu ký – bù trừ – thanh toán, quỹ đầu tư, trái phiếu, định giá & phân tích, chỉ số giá, phái sinh. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Gom từ đề sát hạch và bộ câu ôn thi CCHN môi giới.</p>
+      <ul class="topics">
+        <li>Luật chứng khoán &amp; xử phạt</li>
+        <li>CTCK &amp; an toàn tài chính</li>
+        <li>Giao dịch, khớp lệnh · ký quỹ</li>
+        <li>Lưu ký – bù trừ – thanh toán</li>
+        <li>Quỹ · trái phiếu · định giá · phái sinh</li>
+      </ul>
       <div class="chips"><span>1122 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -154,7 +218,13 @@
   <a class="card" href="study/CCHN-QLQ.html">
     <div class="card-head"><span class="mark" aria-hidden="true">CQ</span><h2>Chứng chỉ hành nghề Quản lý quỹ</h2></div>
     <div class="card-body">
-      <p>Thi thử theo 2 phần như kỳ thi chứng chỉ hành nghề quản lý quỹ: Phần Luật 50 câu/60 phút và Phần Chuyên môn 50 câu/90 phút, lấy ngẫu nhiên từ ngân hàng 2163 câu gom từ đề sát hạch, bộ 172 câu luật, câu hỏi ôn tập và giáo trình: luật chứng khoán, công ty quản lý quỹ & quỹ đầu tư, an toàn tài chính, xử phạt; giá trị thời gian của tiền, phân tích BCTC, định giá, trái phiếu & duration, lợi suất – rủi ro – danh mục, phái sinh & phòng ngừa, đánh giá hiệu quả quỹ. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Thi 2 phần như kỳ thi thật: Luật 60 phút, Chuyên môn 90 phút.</p>
+      <ul class="topics">
+        <li><b>Luật:</b> luật CK, công ty QLQ &amp; quỹ, an toàn tài chính, xử phạt</li>
+        <li><b>Chuyên môn:</b> giá trị thời gian của tiền, BCTC, định giá</li>
+        <li>Trái phiếu &amp; duration · lợi suất – rủi ro – danh mục</li>
+        <li>Phái sinh &amp; phòng ngừa · đánh giá hiệu quả quỹ</li>
+      </ul>
       <div class="chips"><span>2163 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -162,7 +232,14 @@
   <a class="card" href="study/CCHN-PTTC.html">
     <div class="card-head"><span class="mark" aria-hidden="true">CP</span><h2>Thi sát hạch chứng chỉ hành nghề Phân tích tài chính</h2></div>
     <div class="card-body">
-      <p>Thi thử theo 2 phần như kỳ sát hạch chứng chỉ hành nghề phân tích tài chính: Phần Luật 50 câu/60 phút và Phần Chuyên môn 50 câu/90 phút (30 câu lý thuyết + 20 câu bài tập), lấy ngẫu nhiên từ ngân hàng 3541 câu gom từ câu hỏi sát hạch, review đề sau thi 10/2025 và 04/2026 cùng các đề Pháp luật, Phân tích & đầu tư, Phân tích BCTC, Tư vấn tài chính & BLPH, Phái sinh: luật CTCK, công bố thông tin, chào bán, CCHN, xử phạt; định giá cổ phiếu, trái phiếu & duration, CAPM, NPV/IRR, chỉ số tài chính & Dupont, lưu chuyển tiền tệ, bảo lãnh phát hành & M&A, hợp đồng tương lai & quyền chọn. Nộp bài xem điểm, câu đúng/sai, đáp án kèm giải thích.</p>
+      <p>Thi 2 phần như kỳ sát hạch thật; Chuyên môn gồm 30 câu lý thuyết + 20 bài tập.</p>
+      <ul class="topics">
+        <li>Có review đề thi 10/2025 &amp; 04/2026</li>
+        <li><b>Luật:</b> CTCK, công bố thông tin, chào bán, CCHN, xử phạt</li>
+        <li><b>Chuyên môn:</b> định giá cổ phiếu, trái phiếu &amp; duration, CAPM</li>
+        <li>NPV/IRR · chỉ số tài chính &amp; Dupont · lưu chuyển tiền tệ</li>
+        <li>Bảo lãnh phát hành &amp; M&amp;A · tương lai &amp; quyền chọn</li>
+      </ul>
       <div class="chips"><span>3541 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
       <span class="open">Vào thi <i aria-hidden="true">→</i></span>
     </div>
@@ -170,7 +247,14 @@
   <a class="card" href="tools/securities-exam-calculator.html">
     <div class="card-head"><span class="mark" aria-hidden="true">∑</span><h2>Máy tính bài tập chứng khoán</h2></div>
     <div class="card-body">
-      <p>Công cụ giải các dạng bài tính toán trong 11 đề: giá ATO/ATC, khớp lệnh liên tục, trần/sàn, giá GDKHQ, ký quỹ, phái sinh, trái phiếu (YTM, duration, phòng vệ lãi suất), định giá cổ phiếu, lợi suất & rủi ro, đánh giá hiệu quả quỹ, phòng ngừa bằng HĐTL, VaR, phân tích BCTC (hệ số, Dupont, lưu chuyển tiền, dự báo AFN), thẩm định dự án & bảo lãnh phát hành (hoàn vốn, B/C, tổ hợp BLPH, M&M), phân tích kỹ thuật. Có lời giải từng bước.</p>
+      <p>Giải các dạng bài tính toán trong 11 đề.</p>
+      <ul class="topics">
+        <li>Giá ATO/ATC · khớp lệnh liên tục · trần/sàn · GDKHQ</li>
+        <li>Ký quỹ · phái sinh · phòng ngừa HĐTL · VaR</li>
+        <li>Trái phiếu: YTM, duration, phòng vệ lãi suất</li>
+        <li>Định giá cổ phiếu · lợi suất &amp; rủi ro · hiệu quả quỹ</li>
+        <li>BCTC · thẩm định dự án · BLPH · phân tích kỹ thuật</li>
+      </ul>
       <div class="chips"><span>100+ dạng bài</span><span>Lời giải từng bước</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>

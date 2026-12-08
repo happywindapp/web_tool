@@ -17,7 +17,7 @@
 2. Đổi các chỗ gắn tên đề: `<title>`, `<h1>` header, dòng phụ đề ở màn `#start`, `.print-only` ở màn kết quả, tiền tố tên file PDF `CBTTCK-ket-qua-` trong `savePdf()`.
 3. Đổi cấu hình đầu module `Exam`: `COUNT` (số câu/đề), `MINUTES`, `PASS` (mốc đạt /10), và **`KEY` / `HKEY` riêng từng đề** (`study.<ma-de>.exam`, `study.<ma-de>.history`) — dùng chung key sẽ trộn bài dở/lịch sử giữa các đề.
 4. Sửa 2 tile "30 câu mỗi đề", "60 phút làm bài" ở màn `#start` cho khớp `COUNT`/`MINUTES`.
-5. Thêm card vào `study.html` (chép card có sẵn: `mark`, tiêu đề, mô tả, chips số câu/thời gian).
+5. Thêm card vào `study.html` (chép card có sẵn: `mark`, tiêu đề, 1 câu tóm tắt `<p>` + 3–5 ý chủ đề `<ul class="topics">`, chips số câu/thời gian; không lặp số câu/phút/"nộp bài xem điểm" trong mô tả).
 6. Chạy `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html` (phải `OK`) rồi kiểm thử ở mục 6.
 7. Máy tính bài tập: thêm môn vào filter môn học (`Calc.SUBJECTS`) và gắn `src` cho dạng bài của môn — làm theo `docs/tools/securities-exam-calculator.md` mục "Thêm môn mới", kể cả khi môn chưa có dạng bài tính toán nào.
 
