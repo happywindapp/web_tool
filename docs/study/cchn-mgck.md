@@ -1,6 +1,6 @@
 # CCHN-MGCK — Thi thử "Chứng chỉ hành nghề Môi giới chứng khoán"
 
-File: [`study/CCHN-MGCK.html`](../../study/CCHN-MGCK.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/CCHN-MGCK.html`](../../study/CCHN-MGCK.html) · sơ đồ ôn tập: [`study/CCHN-MGCK-flowchart.html`](../../study/CCHN-MGCK-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

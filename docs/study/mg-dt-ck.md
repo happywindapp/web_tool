@@ -1,6 +1,6 @@
 # MG-DT-CK — Thi thử "Môi giới và Tư vấn đầu tư chứng khoán"
 
-File: [`study/MG-DT-CK.html`](../../study/MG-DT-CK.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/MG-DT-CK.html`](../../study/MG-DT-CK.html) · sơ đồ ôn tập: [`study/MG-DT-CK-flowchart.html`](../../study/MG-DT-CK-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

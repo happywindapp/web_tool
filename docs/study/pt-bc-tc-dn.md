@@ -1,6 +1,6 @@
 # PT-BC-TC-DN — Thi thử "Phân tích Báo Cáo Tài Chính Doanh Nghiệp"
 
-File: [`study/PT-BC-TC-DN.html`](../../study/PT-BC-TC-DN.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/PT-BC-TC-DN.html`](../../study/PT-BC-TC-DN.html) · sơ đồ ôn tập: [`study/PT-BC-TC-DN-flowchart.html`](../../study/PT-BC-TC-DN-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

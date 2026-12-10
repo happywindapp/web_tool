@@ -1,6 +1,6 @@
 # PT-DT-CK — Thi thử "Phân tích và đầu tư chứng khoán"
 
-File: [`study/PT-DT-CK.html`](../../study/PT-DT-CK.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/PT-DT-CK.html`](../../study/PT-DT-CK.html) · sơ đồ ôn tập: [`study/PT-DT-CK-flowchart.html`](../../study/PT-DT-CK-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

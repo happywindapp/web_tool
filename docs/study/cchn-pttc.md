@@ -1,6 +1,6 @@
 # CCHN-PTTC — "Thi sát hạch chứng chỉ hành nghề Phân tích tài chính"
 
-File: [`study/CCHN-PTTC.html`](../../study/CCHN-PTTC.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/CCHN-PTTC.html`](../../study/CCHN-PTTC.html) · sơ đồ ôn tập: [`study/CCHN-PTTC-flowchart.html`](../../study/CCHN-PTTC-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

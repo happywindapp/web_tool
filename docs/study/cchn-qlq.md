@@ -1,6 +1,6 @@
 # CCHN-QLQ — Thi thử "Chứng chỉ hành nghề Quản lý quỹ"
 
-File: [`study/CCHN-QLQ.html`](../../study/CCHN-QLQ.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/CCHN-QLQ.html`](../../study/CCHN-QLQ.html) · sơ đồ ôn tập: [`study/CCHN-QLQ-flowchart.html`](../../study/CCHN-QLQ-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

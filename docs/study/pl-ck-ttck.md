@@ -1,6 +1,6 @@
 # PL-CK-TTCK — Thi thử "Pháp luật về chứng khoán và thị trường chứng khoán"
 
-File: [`study/PL-CK-TTCK.html`](../../study/PL-CK-TTCK.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/PL-CK-TTCK.html`](../../study/PL-CK-TTCK.html) · sơ đồ ôn tập: [`study/PL-CK-TTCK-flowchart.html`](../../study/PL-CK-TTCK-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

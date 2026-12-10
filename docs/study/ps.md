@@ -1,6 +1,6 @@
 # PS — Thi thử "Chứng khoán phái sinh và thị trường chứng khoán phái sinh"
 
-File: [`study/PS.html`](../../study/PS.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/PS.html`](../../study/PS.html) · sơ đồ ôn tập: [`study/PS-flowchart.html`](../../study/PS-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

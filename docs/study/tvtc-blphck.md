@@ -1,6 +1,6 @@
 # TVTC-BLPHCK — Thi thử "Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán"
 
-File: [`study/TVTC-BLPHCK.html`](../../study/TVTC-BLPHCK.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/TVTC-BLPHCK.html`](../../study/TVTC-BLPHCK.html) · sơ đồ ôn tập: [`study/TVTC-BLPHCK-flowchart.html`](../../study/TVTC-BLPHCK-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 

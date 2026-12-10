@@ -1,6 +1,6 @@
 # QLQ — Thi thử "Quản lý quỹ và tài sản"
 
-File: [`study/QLQ.html`](../../study/QLQ.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/QLQ.html`](../../study/QLQ.html) · sơ đồ ôn tập: [`study/QLQ-flowchart.html`](../../study/QLQ-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập`) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 
