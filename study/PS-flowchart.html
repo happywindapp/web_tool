@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Flowchart: Chứng khoán phái sinh &amp; TTCKPS</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef2f7; --panel: #ffffff; --soft: #f6f8fb; --line: #d6dee8; --line-strong: #b6c3d3;
+    --ink: #0f172a; --muted: #526277;
+    --acc: #0e7490; --acc-hover: #155e75; --acc-text: #0e6178; --acc-soft: #e1f2f6; --acc-line: #9fd3e0;
+    --ok: #15803d; --ok-solid: #16a34a; --ok-bg: #dcfce7; --ok-line: #86efac;
+    --bad: #b91c1c; --bad-solid: #dc2626; --bad-bg: #fee2e2; --bad-line: #fca5a5;
+    --warn: #92400e; --warn-solid: #f59e0b; --warn-bg: #fef3c7; --warn-line: #fcd34d;
+    --c1: #0e7490; --c1-bg: #e0f2fe; --c2: #2563eb; --c2-bg: #dbeafe;
+    --c3: #7c3aed; --c3-bg: #ede9fe; --c4: #059669; --c4-bg: #d1fae5;
+    --c5: #d97706; --c5-bg: #fef3c7; --c6: #dc2626; --c6-bg: #fee2e2;
+    --c7: #0891b2; --c7-bg: #cffafe; --c8: #4f46e5; --c8-bg: #e0e7ff;
+    --svg-bg: #f8fafc; --svg-grid: #e2e8f0;
+    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 16px -8px rgb(15 23 42 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+      --ink: #e2e8f0; --muted: #9fb0c7;
+      --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+      --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+      --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+      --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+      --c1: #38bdf8; --c1-bg: #0c2d3e; --c2: #60a5fa; --c2-bg: #172554;
+      --c3: #a78bfa; --c3-bg: #2e1065; --c4: #34d399; --c4-bg: #064e3b;
+      --c5: #fbbf24; --c5-bg: #451a03; --c6: #f87171; --c6-bg: #450a0a;
+      --c7: #22d3ee; --c7-bg: #083344; --c8: #818cf8; --c8-bg: #1e1b4b;
+      --svg-bg: #0f172a; --svg-grid: #1e293b;
+      --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+    --ink: #e2e8f0; --muted: #9fb0c7;
+    --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+    --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+    --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+    --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+    --c1: #38bdf8; --c1-bg: #0c2d3e; --c2: #60a5fa; --c2-bg: #172554;
+    --c3: #a78bfa; --c3-bg: #2e1065; --c4: #34d399; --c4-bg: #064e3b;
+    --c5: #fbbf24; --c5-bg: #451a03; --c6: #f87171; --c6-bg: #450a0a;
+    --c7: #22d3ee; --c7-bg: #083344; --c8: #818cf8; --c8-bg: #1e1b4b;
+    --svg-bg: #0f172a; --svg-grid: #1e293b;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  button { font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; padding: 6px 13px; border: 1px solid var(--acc-line);
+           border-radius: 9px; background: var(--acc-soft); color: var(--acc-text);
+           transition: background .15s, border-color .15s, box-shadow .15s; }
+  button:active { transform: translateY(1px); }
+  button.main, button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.danger { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  button.sm { min-height: 30px; padding: 4px 10px; font-size: 13px; border-radius: 7px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); outline-offset: 2px;
+  }
+
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 10px rgb(15 23 42 / .12); }
+  header { background: #164e63; color: #ecfeff; }
+  .bar { display: flex; align-items: center; gap: 10px; max-width: 1320px; margin: 0 auto; padding: 9px 18px; }
+  .bar a.back { color: #c9ecf4; text-decoration: none; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+                padding: 4px 8px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .08); }
+  .bar h1 { flex: 1; margin: 0; font-size: 16.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-btn { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 7px;
+              background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .28); color: #ecfeff; white-space: nowrap; }
+  .gc-views { font-size: 12.5px; font-weight: 600; opacity: .85; white-space: nowrap; }
+
+  .toolbar { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
+  .toolbar .bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 18px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; flex: 1 1 auto; }
+  .tabs button { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; border-radius: 8px; }
+  .search-box { display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 190px; }
+  .search-box input { width: 100%; min-height: 34px; padding: 5px 11px; font: inherit; font-size: 14px; color: var(--ink);
+                      background: var(--panel); border: 1px solid var(--acc-line); border-radius: 8px; }
+  .mastery-pill { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+                  background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+
+  main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.3; }
+  .card h3 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
+  .muted { color: var(--muted); }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600;
+          background: var(--acc-soft); color: var(--acc-text); border: 1px solid var(--acc-line); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
+
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .sub-tabs button { min-height: 32px; padding: 5px 11px; font-size: 13px; border-radius: 8px; }
+
+  .canvas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  .canvas-layout.wide { grid-template-columns: 1fr; }
+  .stage-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--svg-bg); overflow: hidden; display: flex; flex-direction: column; }
+  .stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px;
+               background: color-mix(in srgb, var(--acc) 7%, var(--panel)); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .stage-bar .hint { color: var(--muted); margin-right: auto; font-size: 12.5px; }
+  .zoom-val { font: 700 12.5px/1 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); min-width: 44px; text-align: center; }
+  .stage { overflow: auto; max-height: 70vh; padding: 10px; background-image: radial-gradient(var(--svg-grid) 1px, transparent 1px); background-size: 20px 20px; }
+  .stage svg { display: block; margin: 0 auto; height: auto; transition: width .15s ease; max-width: none; }
+
+  .inspector { position: sticky; top: 118px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .inspector h3 { margin: 0 0 6px; font-size: 16px; color: var(--acc-text); }
+  .inspector p { margin: 0 0 10px; font-size: 14px; }
+  .inspector ul { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; }
+  .inspector li { margin: 4px 0; }
+  .trap-box { padding: 9px 11px; border-radius: 9px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn); font-size: 13px; margin-top: 8px; }
+  .trap-box b { display: block; margin-bottom: 2px; }
+  .formula-pill { font: 600 13px/1.45 "Cascadia Mono", Consolas, monospace; padding: 7px 10px; border-radius: 8px;
+                  background: var(--panel); border: 1px dashed var(--acc-line); color: var(--ink); margin: 8px 0; overflow-wrap: anywhere; }
+
+  /* Interactive SVG elements */
+  .s-node { cursor: pointer; }
+  .s-node rect, .s-node ellipse, .s-node polygon, .s-node circle { transition: filter .15s, stroke-width .15s, opacity .15s; }
+  .s-node.selected rect, .s-node.selected polygon, .s-node.selected circle { stroke-width: 3; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acc) 55%, transparent)); }
+  .s-node.dim { opacity: .28; }
+  .s-edge.dim { opacity: .15; }
+  .s-edge.hi { stroke-width: 3; }
+  .venn-zone { cursor: pointer; transition: opacity .15s, filter .15s; }
+  .venn-zone.active { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--acc) 50%, transparent)); }
+
+  /* Interactive HTML Tree */
+  .tree-root { display: grid; gap: 10px; }
+  .tree-branch { border: 1px solid var(--line); border-radius: 10px; background: var(--soft); overflow: hidden; }
+  .tree-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700;
+               background: color-mix(in srgb, var(--acc) 8%, var(--panel)); border-bottom: 1px solid var(--line); user-select: none; }
+  .tree-head .tog { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
+                    background: var(--acc-soft); color: var(--acc-text); font-size: 12px; border: 1px solid var(--acc-line); flex: none; }
+  .tree-body { padding: 12px 14px 12px 24px; border-left: 3px solid var(--acc-line); margin: 10px 14px; display: grid; gap: 8px; }
+  .tree-branch.collapsed .tree-body { display: none; }
+  .tree-leaf { padding: 8px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
+  .tree-leaf b { color: var(--acc-text); }
+  .tree-sub { margin-top: 6px; padding-left: 14px; border-left: 2px dashed var(--line-strong); display: grid; gap: 5px; font-size: 13.5px; }
+
+  /* Venn detail grid */
+  .venn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+  .venn-card { padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--soft); transition: border-color .15s, box-shadow .15s; }
+  .venn-card.active { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
+  .venn-card h4 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 6px; }
+  .venn-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .venn-card li { margin: 3px 0; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; }
+
+  /* Cheat sheet & tables */
+  .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+  .cs-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+  .cs-card h3 { margin: 0; font-size: 15.5px; color: var(--acc-text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); font-size: 12.5px; font-weight: 700; color: var(--acc-text); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .num-tag { font: 700 13px/1.2 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); background: var(--acc-soft);
+             padding: 1px 6px; border-radius: 5px; border: 1px solid var(--acc-line); white-space: nowrap; }
+
+  /* Cornell Notes */
+  .cornell-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .cornell-tools label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .cornell-tools select { min-height: 36px; padding: 5px 10px; font: inherit; font-size: 14px; color: var(--ink);
+                          background: var(--soft); border: 1px solid var(--line-strong); border-radius: 8px; max-width: 100%; }
+  .cornell-sheet { border: 1.5px solid var(--line-strong); border-radius: 12px; overflow: hidden; margin-bottom: 16px; background: var(--panel); }
+  .cornell-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px;
+                  background: color-mix(in srgb, var(--acc) 12%, var(--panel)); border-bottom: 1.5px solid var(--acc-line); }
+  .cornell-head h3 { margin: 0; font-size: 16px; color: var(--acc-text); }
+  .cornell-body { display: grid; grid-template-columns: minmax(210px, 32%) 1fr; }
+  .cornell-cues { padding: 14px 16px; background: var(--soft); border-right: 2px solid var(--acc-line); }
+  .cornell-notes { padding: 14px 16px; }
+  .cornell-col-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+  .cornell-cues ul, .cornell-notes ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .cornell-cues li { margin: 7px 0; font-weight: 600; color: var(--ink); }
+  .cornell-notes li { margin: 7px 0; }
+  .cornell-summary { padding: 10px 16px; background: color-mix(in srgb, var(--ok-solid) 9%, var(--panel));
+                     border-top: 1.5px solid var(--line); font-size: 13.5px; }
+  .cornell-summary b { color: var(--ok); }
+  .recall-on .cornell-notes .note-blur, .recall-on .cornell-summary .note-blur {
+    filter: blur(6px); user-select: none; cursor: pointer; transition: filter .2s;
+  }
+  .recall-on .cornell-sheet.revealed .note-blur { filter: none; user-select: auto; }
+  .recall-hint { display: none; font-size: 12.5px; color: var(--warn); font-weight: 600; margin-bottom: 8px; }
+  .recall-on .cornell-sheet:not(.revealed) .recall-hint { display: block; }
+  .mastered-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+                  padding: 3px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--acc-line); color: var(--acc-text); }
+  .cornell-sheet.is-mastered .mastered-chk { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+
+  /* Quick search results */
+  #search-panel { border-left: 4px solid var(--acc); }
+  .sr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }
+  .sr-item { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 9px;
+             background: var(--soft); border: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+  .sr-item b { color: var(--acc-text); font-size: 13.5px; }
+  .sr-item span { font-size: 12.5px; color: var(--muted); }
+
+  [hidden] { display: none !important; }
+  .author { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 6px 18px 8px; background: var(--panel);
+            border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .author a { color: var(--acc-text); }
+  .author span:not(:first-child) { margin-left: 10px; }
+
+  @media (hover: hover) {
+    button:hover { background: color-mix(in srgb, var(--acc) 22%, var(--panel)); border-color: var(--acc); }
+    button.main:hover, button.on:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+    button.danger:hover { background: color-mix(in srgb, var(--bad-solid) 22%, var(--panel)); border-color: var(--bad-solid); }
+    .head-btn:hover { background: rgb(255 255 255 / .24); border-color: rgb(255 255 255 / .45); }
+    .bar a.back:hover { background: rgb(255 255 255 / .18); }
+    .s-node:hover rect, .s-node:hover polygon, .s-node:hover circle { filter: brightness(1.04) drop-shadow(0 3px 6px rgb(15 23 42 / .18)); }
+    .sr-item:hover { background: var(--acc-soft); border-color: var(--acc); }
+  }
+  @media (max-width: 960px) {
+    .canvas-layout { grid-template-columns: 1fr; }
+    .inspector { position: static; }
+  }
+  @media (max-width: 640px) {
+    header .bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px; }
+    header .bar h1 { order: 10; flex: 1 0 100%; font-size: 14.5px; padding-top: 2px; }
+    header .bar .head-btn:first-of-type { margin-left: auto; }
+    .toolbar .bar { padding: 8px 12px; }
+    main { padding: 12px; }
+    .card { padding: 14px; border-radius: 12px; }
+    .search-box { flex: 1 1 100%; }
+    .cornell-body { grid-template-columns: 1fr; }
+    .cornell-cues { border-right: none; border-bottom: 2px solid var(--acc-line); }
+    .stage { max-height: 58vh; }
+    .cs-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button, .stage svg, .s-node rect, .note-blur { transition: none; }
+  }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --soft: #f8fafc; --line: #cbd5e1; --line-strong: #94a3b8; --ink: #0f172a;
+            --muted: #475569; --acc: #0e7490; --acc-text: #0e6178; --acc-soft: #ecf7fa; --acc-line: #9fd3e0;
+            --svg-bg: #fff; --shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .top, .no-print, .author, .stage-bar { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .card, .cornell-sheet, .cs-card { break-inside: avoid; box-shadow: none; }
+    .stage { max-height: none; overflow: visible; background: none; }
+    .stage svg { width: 100% !important; height: auto !important; }
+    .recall-on .note-blur { filter: none !important; }
+  }
+</style>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<div class="top">
+  <header>
+    <div class="bar">
+      <a class="back" href="PS.html" title="Quay lại bài thi PS">← Thi thử PS</a>
+      <a class="back" href="../study.html" title="Về trang Ôn tập">Ôn tập</a>
+      <h1>Study Flowchart · Chứng khoán phái sinh &amp; TTCKPS</h1>
+      <button class="head-btn" id="btn-pdf" title="In hoặc lưu PDF trang hiện tại">Lưu PDF</button>
+      <button class="head-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
+      <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="bar">
+      <div class="tabs" id="view-tabs" role="tablist" aria-label="Các dạng sơ đồ học tập">
+        <button role="tab" data-v="mindmap" class="on">Mind Map</button>
+        <button role="tab" data-v="concept">Concept Map</button>
+        <button role="tab" data-v="flowchart">Flowchart</button>
+        <button role="tab" data-v="tree">Tree Diagram</button>
+        <button role="tab" data-v="venn">Venn Diagram</button>
+        <button role="tab" data-v="fishbone">Fishbone</button>
+        <button role="tab" data-v="cheatsheet">Cheat Sheet</button>
+        <button role="tab" data-v="cornell">Cornell Notes</button>
+      </div>
+      <div class="search-box">
+        <input type="search" id="g-search" placeholder="Tìm nhanh mọi sơ đồ (không dấu)…" aria-label="Tìm kiếm toàn bộ sơ đồ và ghi chú">
+      </div>
+      <span class="mastery-pill" id="mastery-pill" title="Tiến độ ôn tập 8 chủ đề PS">Thuộc 0/8</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="search-panel" class="card no-print" hidden>
+    <div class="sec-head" style="margin-bottom:4px">
+      <h3 style="margin:0" id="sr-title">Kết quả tìm nhanh</h3>
+      <button class="sm" id="sr-clear">Đóng tìm kiếm</button>
+    </div>
+    <div class="sr-list" id="sr-list"></div>
+  </section>
+
+  <!-- 1. MIND MAP -->
+  <section id="v-mindmap" class="view">
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Mind Map — Bản đồ tư duy toàn môn Chứng khoán phái sinh (8 chủ đề · 777 câu)</h2>
+          <p class="muted" style="margin:0">Bấm từng nhánh hoặc nút con để xem trọng tâm kiến thức, con số cần nhớ và bẫy đề thi.</p>
+        </div>
+        <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="sm" id="mm-expand">Mở hết nhánh</button>
+          <button class="sm" id="mm-collapse">Thu gọn nhánh</button>
+        </div>
+      </div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm nút trung tâm/nhánh để xem chi tiết · Dùng nút +/− để phóng to</span>
+            <button class="sm" data-zoom="mm" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-mm">100%</span>
+            <button class="sm" data-zoom="mm" data-d="0.15">+</button>
+            <button class="sm" data-zoom="mm" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-mm"></div>
+        </div>
+        <aside class="inspector" id="insp-mm"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CONCEPT MAP -->
+  <section id="v-concept" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Concept Map — Mạng lưới vận hành TTCK Phái sinh Việt Nam</h2>
+          <p class="muted" style="margin:0">Bấm vào bất kỳ chủ thể/khái niệm nào để làm nổi bật mọi mối quan hệ liên kết trực tiếp.</p>
+        </div>
+        <button class="sm no-print" id="cm-reset">Hiện toàn bộ liên kết</button>
+      </div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm 1 ô để lọc đường liên kết · Mũi tên ghi rõ bản chất quan hệ</span>
+            <button class="sm" data-zoom="cm" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-cm">100%</span>
+            <button class="sm" data-zoom="cm" data-d="0.15">+</button>
+            <button class="sm" data-zoom="cm" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-cm"></div>
+        </div>
+        <aside class="inspector" id="insp-cm"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FLOWCHART -->
+  <section id="v-flowchart" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Flowchart — Lưu đồ quy trình &amp; Cây quyết định trọng tâm</h2>
+          <p class="muted" style="margin:0">4 lưu đồ trọng tâm: Giao dịch–Bù trừ CCP, Xử lý Margin Call &amp; Default Waterfall, Chọn công cụ phòng ngừa và Định giá CKPS.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="fc-tabs"></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm từng bước/hình thoi quyết định để xem ví dụ và mẹo giải nhanh</span>
+            <button class="sm" data-zoom="fc" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-fc">100%</span>
+            <button class="sm" data-zoom="fc" data-d="0.15">+</button>
+            <button class="sm" data-zoom="fc" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-fc"></div>
+        </div>
+        <aside class="inspector" id="insp-fc"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TREE DIAGRAM -->
+  <section id="v-tree" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Tree Diagram — Sơ đồ cây phân loại hệ thống</h2>
+          <p class="muted" style="margin:0">3 sơ đồ cây hệ thống hóa Sản phẩm CKPS, Chủ thể thị trường và Cơ chế ký quỹ–phòng vệ CCP.</p>
+        </div>
+        <div class="no-print" style="display:flex;gap:6px">
+          <button class="sm" id="tr-expand">Mở tất cả</button>
+          <button class="sm" id="tr-collapse">Thu tất cả</button>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="tr-tabs"></div>
+      <div class="stage-wrap" style="margin-bottom:14px">
+        <div class="stage-bar no-print">
+          <span class="hint">Sơ đồ cây trực quan (SVG) + cây chi tiết đóng/mở bên dưới</span>
+          <button class="sm" data-zoom="tr" data-d="-0.15">−</button>
+          <span class="zoom-val" id="z-tr">100%</span>
+          <button class="sm" data-zoom="tr" data-d="0.15">+</button>
+          <button class="sm" data-zoom="tr" data-d="0">Vừa</button>
+        </div>
+        <div class="stage" id="stage-tr"></div>
+      </div>
+      <div class="tree-root" id="tree-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. VENN DIAGRAM -->
+  <section id="v-venn" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Venn Diagram — So sánh &amp; Phân biệt các cặp dễ nhầm</h2>
+          <p class="muted" style="margin:0">Bấm từng vùng trên sơ đồ Venn hoặc thẻ bên dưới để đối chiếu điểm giống (giao nhau) và điểm khác cốt lõi.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="vn-tabs"></div>
+      <div class="stage-wrap">
+        <div class="stage-bar no-print">
+          <span class="hint">Bấm vùng trái / phải / giao nhau để làm nổi bật mục tương ứng</span>
+          <button class="sm" id="vn-all">Hiện tất cả vùng</button>
+        </div>
+        <div class="stage" id="stage-vn" style="max-height:none"></div>
+      </div>
+      <div class="venn-grid" id="vn-cards"></div>
+    </div>
+  </section>
+
+  <!-- 6. FISHBONE -->
+  <section id="v-fishbone" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Fishbone Diagram (Ishikawa) — Sơ đồ Xương cá Nguyên nhân → Kết quả</h2>
+          <p class="muted" style="margin:0">2 sơ đồ xương cá phân tích 6 nhân tố định giá Quyền chọn và 6 nhóm nguyên nhân gây rủi ro/vỡ nợ thanh toán CKPS.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="fb-tabs"></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm từng nhánh xương chính (6 nhóm) để xem chi tiết cơ chế tác động</span>
+            <button class="sm" data-zoom="fb" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-fb">100%</span>
+            <button class="sm" data-zoom="fb" data-d="0.15">+</button>
+            <button class="sm" data-zoom="fb" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-fb"></div>
+        </div>
+        <aside class="inspector" id="insp-fb"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CHEAT SHEET / KNOWLEDGE MAP -->
+  <section id="v-cheatsheet" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Cheat Sheet / Knowledge Map — Bảng tra nhanh "Cứu nguy phòng thi"</h2>
+          <p class="muted" style="margin:0">5 bảng tra cứu nhanh: Mốc pháp lý NĐ 158/TT 58, Thông số HĐTL HNX, Công thức HĐTL, Công thức Quyền chọn &amp; OTC và Top 12 Bẫy thi.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="cs-tabs"></div>
+      <div id="cs-content"></div>
+    </div>
+  </section>
+
+  <!-- 8. CORNELL NOTES -->
+  <section id="v-cornell" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Cornell Notes — Ghi chú 3 vùng + Active Recall (8 chủ đề)</h2>
+          <p class="muted" style="margin:0">Cột trái: Câu hỏi gợi nhớ (Cues) · Cột phải: Nội dung cốt lõi (Notes) · Đáy thẻ: Tóm tắt 1 câu (Summary).</p>
+        </div>
+      </div>
+      <div class="cornell-tools no-print">
+        <select id="cn-filter" aria-label="Lọc theo chủ đề"></select>
+        <label><input type="checkbox" id="cn-recall"> Ẩn ghi chú để tự kiểm tra (Active Recall)</label>
+        <button class="sm" id="cn-reveal-all" hidden>Mở hết tạm thời</button>
+        <button class="sm danger" id="cn-reset-mastery" style="margin-left:auto">Đặt lại tiến độ thuộc</button>
+      </div>
+      <div id="cn-list"></div>
+    </div>
+  </section>
+</main>
+
+<div class="author">
+  <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+  <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+</div>
+
+<script>
+const StudyMap = (() => {
+  const DATA = {"meta":{"code":"PS","title":"Chứng khoán phái sinh & TTCKPS","mindmapHeading":"Mind Map — Bản đồ tư duy toàn môn Chứng khoán phái sinh (8 chủ đề · 777 câu)","conceptHeading":"Concept Map — Mạng lưới vận hành TTCK Phái sinh Việt Nam","flowchartSub":"4 lưu đồ trọng tâm: Giao dịch–Bù trừ CCP, Xử lý Margin Call & Default Waterfall, Chọn công cụ phòng ngừa và Định giá CKPS.","treeSub":"3 sơ đồ cây hệ thống hóa Sản phẩm CKPS, Chủ thể thị trường và Cơ chế ký quỹ–phòng vệ CCP.","fishboneSub":"2 sơ đồ xương cá phân tích 6 nhân tố định giá Quyền chọn và 6 nhóm nguyên nhân gây rủi ro/vỡ nợ thanh toán CKPS.","cheatsheetSub":"5 bảng tra cứu nhanh: Mốc pháp lý NĐ 158/TT 58, Thông số HĐTL HNX, Công thức HĐTL, Công thức Quyền chọn & OTC và Top 12 Bẫy thi."},"mindmap":{"id":"root","title":"PS · CKPS\n8 Chủ đề","desc":"Môn Chứng khoán phái sinh và thị trường chứng khoán phái sinh (777 câu hỏi thi thử, 50 câu/đề trong 60 phút). Trọng tâm lớn nhất là Bù trừ–Ký quỹ (187 câu), Quyền chọn (121 câu), Pháp luật NĐ 158/TT 58 (109 câu) và Giao dịch trên Sở HNX (107 câu).","points":["Tổng 777 câu chia 8 chủ đề: lý thuyết nền tảng, định giá định lượng (HĐTL, Options, OTC) và vận hành pháp lý tại Việt Nam.","4 chủ đề chiếm 67% đề thi: Bù trừ/Ký quỹ CCP (24%), Quyền chọn (16%), Pháp luật NĐ 158–TT 58 (14%), Giao dịch HNX (14%).","Công thức định lượng bắt buộc thuộc: Cost of Carry, Basis = S − F, h* = ρ·σS/σF, Put-Call Parity, Nhị thức, BSM, Greeks và chiết khấu FRA.","Phân biệt rạch ròi quy định hiện hành (NĐ 158/2020 & TT 58/2021) với câu cũ ghi mốc NĐ 42/2015 hoặc TT 11/2015."],"trap":"Đề thi PS kết hợp lý thuyết luật sát từng con số (vốn 220%/260%, tiền ký quỹ ≥80%, quỹ bù trừ 10/15 tỷ) với bài tập tính nhanh nhiều bẫy dấu (Basis S−F, Delta put = Δcall − 1, chiết khấu FRA).","branches":[{"id":"t1","side":"L","color":0,"label":"1. Tổng quan CKPS & TTCKPS","badge":"51 câu","desc":"Khái niệm CKPS theo Luật Chứng khoán, phân loại theo tài sản cơ sở và phương thức giao dịch, vai trò kinh tế và 3 nhóm chủ thể tham gia thị trường.","points":["CKPS là công cụ tài chính dạng hợp đồng xác nhận quyền/nghĩa vụ thanh toán tiền hoặc chuyển giao TSCS theo giá và thời điểm xác định (HĐ quyền chọn, HĐTL, HĐ kỳ hạn).","TTCKPS là trò chơi tổng bằng 0 (zero-sum): KHÔNG phải kênh huy động vốn trực tiếp, mà hỗ trợ quản lý rủi ro, xác lập giá (price discovery) và tăng hiệu quả đầu tư.","Hai phân khúc: Sở giao dịch tập trung (chuẩn hóa, minh bạch, có CCP giảm rủi ro thanh toán gần như bằng 0) và OTC (linh hoạt, rủi ro đối tác cao).","3 nhóm NĐT: Phòng ngừa rủi ro (Hedger), Đầu cơ (Speculator — cung cấp thanh khoản), Kinh doanh chênh lệch giá (Arbitrageur — cân bằng giá)."],"trap":"Câu bẫy kinh điển: 'Luân chuyển vốn từ nơi thừa sang nơi thiếu' là vai trò của TTCK cơ sở, KHÔNG phải vai trò của TTCKPS!","children":[{"id":"t1-1","label":"Khái niệm & Phân loại CKPS","desc":"Phân loại theo tài sản cơ sở (tài chính vs hàng hóa/rủi ro đo lường được) và theo nơi giao dịch (niêm yết trên Sở vs phi tập trung OTC).","points":["Theo Luật CK: gồm HĐ quyền chọn, HĐ tương lai, HĐ kỳ hạn (học thuật thêm HĐ hoán đổi).","Sản phẩm giao dịch cả trên Sở lẫn OTC: Hợp đồng quyền chọn; chỉ trên Sở: HĐTL; chủ yếu OTC: HĐ kỳ hạn, Hoán đổi.","Tài sản cơ sở có thể là CP, TP, chỉ số, lãi suất, tỷ giá, hàng hóa hoặc bất kỳ rủi ro nào đo lường được."],"trap":"Đừng nhầm hợp đồng giao ngay (Spot — chuyển giao & thanh toán đồng thời tại t = 0) là CKPS."},{"id":"t1-2","label":"Vai trò kinh tế & Chủ thể","desc":"4 vai trò chính của TTCKPS và động cơ khác nhau của Hedger, Speculator và Arbitrageur.","points":["Vai trò: (1) Phòng ngừa & phân bổ rủi ro, (2) Xác lập giá kỳ vọng tương lai, (3) Tăng hiệu quả đầu tư (vốn ít, vị thế tương đương bán khống), (4) Hỗ trợ huy động vốn gián tiếp.","Đầu cơ chấp nhận rủi ro kiếm lời từ biến động giá, tạo thanh khoản và làm đối tác cho người phòng ngừa.","Kinh doanh chênh lệch giá (Arbitrage) tìm lợi nhuận phi rủi ro khi giá phái sinh lệch khỏi giá lý thuyết."],"trap":"TTCKPS không tự huy động vốn mới nhưng hỗ trợ doanh nghiệp huy động vốn với chi phí hợp lý hơn."},{"id":"t1-3","label":"So sánh Sở GDCK vs OTC","desc":"Khác biệt về chuẩn hóa, minh bạch, cơ chế CCP và xu hướng cải tổ OTC hậu khủng hoảng G20 (2009).","points":["Sở GDCK: có Trung tâm thanh toán bù trừ (CCP), nhà tạo lập thị trường (Market Maker), giám sát bởi Chính phủ + Sở + tổ chức tự quản.","OTC: giao dịch song phương qua điện thoại/máy tính, không có CCP truyền thống, quản lý chủ yếu bởi tổ chức tự quản.","Cải tổ G20 (2009): báo cáo mọi HĐ OTC lên Trade Repositories; đưa HĐ OTC chuẩn hóa lên sàn điện tử và bù trừ qua CCP."],"trap":"Bên tham gia có trên Sở GDCK nhưng không có trên OTC truyền thống là Trung tâm thanh toán bù trừ (CCP)."}]},{"id":"t2","side":"L","color":1,"label":"2. HĐ kỳ hạn & HĐ tương lai","badge":"59 câu","desc":"Cấu trúc, cơ chế xác lập vị thế Long/Short, đặc tính chuẩn hóa, hạch toán theo giá thị trường hàng ngày (Mark-to-Market) và cách tất toán hợp đồng.","points":["HĐ kỳ hạn (Forward) là thỏa thuận song phương mua/bán TSCS tại thời điểm tương lai theo giá ấn định ngay tại t = 0; giao dịch thực tế chỉ xảy ra tại t = T.","HĐ tương lai (Futures) phát triển từ HĐ kỳ hạn nhưng được chuẩn hóa (loại TSCS, chất lượng, quy mô, kỳ hạn) và giao dịch trên Sở; chỉ giá do cung cầu quyết định.","Cả bên mua (Long) và bên bán (Short) HĐTL đều phải nộp ký quỹ; lãi/lỗ được tính hàng ngày (Mark-to-Market) vào tài khoản ký quỹ.","Hơn 95% HĐTL được đóng trước đáo hạn bằng giao dịch đối ứng (offsetting); tại đáo hạn luôn hội tụ F_T = S_T."],"trap":"Lỗ tối đa của vị thế Mua HĐTL hữu hạn (khi giá về 0), còn lỗ tối đa của vị thế Bán HĐTL là VÔ HẠN vì giá TSCS có thể tăng không giới hạn!","children":[{"id":"t2-1","label":"Cơ chế Long/Short & Hội tụ giá","desc":"Quyền và nghĩa vụ đối xứng của bên mua (Long) và bên bán (Short) từ lúc mở vị thế (t = 0) đến đáo hạn (t = T).","points":["Long position: cam kết mua TSCS ở giá F0; có lãi khi giá tăng, lỗ khi giá giảm; lỗ tối đa = F0 × quy mô HĐ.","Short position: cam kết bán TSCS ở giá F0; có lãi khi giá giảm, lỗ khi giá tăng; bị ghi nợ ký quỹ khi giá tăng.","Tính hội tụ: tại ngày đáo hạn T, giá kỳ hạn/tương lai bắt buộc bằng giá giao ngay (F_T = S_T)."],"trap":"Đừng chọn 'Nắm giữ TSCS' là bên bị ghi nợ ký quỹ khi giá tăng — chính vị thế BÁN HĐTL mới lỗ và bị gọi ký quỹ khi giá tăng."},{"id":"t2-2","label":"Chuẩn hóa & Mark-to-Market","desc":"Những yếu tố Sở giao dịch chuẩn hóa trên HĐTL và tác động đòn bẩy của cơ chế định giá theo thị trường hàng ngày.","points":["Chuẩn hóa: loại TSCS, quy chuẩn kỹ thuật, quy mô hợp đồng, tháng đáo hạn; giá khớp lệnh hình thành tự do trên sàn.","MTM hằng ngày giúp ngăn tích tụ lỗ lớn đến ngày đáo hạn, giảm triệt để rủi ro vỡ nợ đối tác.","Đòn bẩy ký quỹ: nếu IM = 10%, giá biến động 2% ⇒ tỷ suất lãi/lỗ trên vốn ký quỹ = 2% / 10% = 20% (đòn bẩy 10x)."],"trap":"Ký quỹ ban đầu HĐTL là khoản bảo đảm thực hiện hợp đồng (performance bond), KHÔNG phải khoản vay margin mua cổ phiếu."},{"id":"t2-3","label":"Đóng vị thế & Thanh toán đáo hạn","desc":"Hai cách tất toán HĐTL: đóng vị thế bằng lệnh đối ứng trước hạn hoặc thanh toán tiền/chuyển giao vật chất khi đáo hạn.","points":["Trên 95% HĐTL đóng bằng giao dịch đối ứng cùng mã, cùng tháng đáo hạn trước ngày GD cuối cùng.","Chỉ số (VN30) thanh toán bằng tiền chênh lệch; hàng hóa/TPCP có thể chuyển giao vật chất.","Lãi/lỗ vị thế = ± (Giá đóng − Giá mở) × Hệ số nhân × Số HĐ (dấu + cho Long, dấu − cho Short)."],"trap":"Cẩn thận đọc kỹ đề có yêu cầu tính tổng lãi/lỗ danh mục gồm cả vị thế mua tháng gần và bán tháng xa (calendar spread)."}]},{"id":"t3","side":"L","color":2,"label":"3. Định giá & ứng dụng HĐTL","badge":"72 câu","desc":"Nguyên tắc Quy luật một giá, mô hình Chi phí lưu giữ (Cost of Carry), chênh lệch cơ sở (Basis), phòng ngừa tối ưu h* và điều chỉnh Beta danh mục.","points":["Nền tảng định giá là Quy luật một giá (không có Arbitrage); giá trị HĐTL tại lúc vừa ký kết t = 0 luôn bằng 0 (khác với giá HĐTL F0).","Cost of Carry: không dòng tiền F = S0(1+r)^T hoặc S0·e^(rT); có cổ tức I ⇒ (S0 − I)(1+r)^T; có chi phí cất trữ U ⇒ (S0 + U)(1+r)^T.","Chênh lệch cơ sở theo SGK: Basis = S − F. Khi Basis tăng (mạnh lên), người bán HĐTL (Short Hedge) có lợi, người mua HĐTL (Long Hedge) bị thiệt.","Hệ số phòng ngừa tối thiểu phương sai h* = ρ·(σS/σF); điều chỉnh Beta danh mục: N = (β* − β)·(VA / VF)."],"trap":"HĐTL trái phiếu có hệ số chuyển đổi CF: phải CHIA cho CF khi tính giá HĐTL — f0 = [P0(1+r)^T − FV(CI)] / CF(T). Rất nhiều thí sinh quên chia CF!","children":[{"id":"t3-1","label":"Mô hình Cost of Carry & TPCP","desc":"Công thức định giá HĐTL cho tài sản không dòng tiền, có thu nhập/cổ tức, hàng hóa có chi phí cất trữ, ngoại tệ và trái phiếu Chính phủ.","points":["Không dòng tiền: F = S0(1+r)^T (rời rạc) hoặc S0·e^(rT) (liên tục); ngoại tệ: F = S0·e^((r − rf)T).","Có cổ tức I (PV của cổ tức): F = (S0 − I)(1+r)^T; có chi phí lưu kho U (PV) trừ tiện ích: cộng chi phí thuần vào F.","TPCP: giá thanh toán thực nhận = f0(T) × CF(T) đối với trái phiếu chuyển giao rẻ nhất (CTD)."],"trap":"Phân biệt lãi gộp rời rạc (1+r)^T với gộp liên tục e^(rT) và phân biệt giá trị hiện tại U/I với giá trị tương lai FV(SC)/FV(CF)."},{"id":"t3-2","label":"Basis & Phòng ngừa rủi ro","desc":"Cơ chế phòng ngừa vị thế ngược chiều giao ngay, nguyên nhân tồn tại rủi ro cơ sở và tác động của biến động Basis = S − F.","points":["Đang sở hữu TSCS (Long giao ngay) ⇒ Bán HĐTL (Short Hedge) để khóa giá bán; dự định mua tương lai ⇒ Mua HĐTL (Long Hedge).","Bán HĐTL phòng ngừa giảm giá nhưng cũng mất cơ hội hưởng lợi nếu TSCS tăng giá.","Short Hedge nhận giá hiệu dụng = F0 + Basis_t ⇒ có lợi khi Basis tăng (S tăng nhanh hơn F hoặc giảm chậm hơn F)."],"trap":"Không thể phòng ngừa hoàn hảo 100% vì HĐTL chuẩn hóa không khớp tuyệt đối kỳ hạn, quy mô và TSCS ⇒ luôn còn rủi ro cơ sở."},{"id":"t3-3","label":"Hệ số h* & Điều chỉnh Beta","desc":"Tính số hợp đồng phòng ngừa tối ưu theo phương sai tối thiểu và thay đổi hệ số Beta danh mục cổ phiếu bằng HĐTL chỉ số.","points":["h* = ρ × (σS / σF) (không âm khi tương quan dương, có thể > 1 hoặc < 1); N = h* × (VA / VF).","Điều chỉnh Beta từ β sang β*: N = (β* − β) × VA / (F × Hệ số nhân); N > 0 ⇒ Mua HĐTL, N < 0 ⇒ Bán HĐTL.","Phòng ngừa hoàn toàn danh mục cổ phiếu (đưa β* = 0): Bán N = β × VA / VF hợp đồng."],"trap":"Nếu bán ít hơn mức β × VA / VF (ví dụ bán 100tr thay vì 1,3 × 200tr = 260tr) ⇒ chỉ là phòng ngừa một phần!"}]},{"id":"t4","side":"L","color":3,"label":"4. Hợp đồng quyền chọn","badge":"121 câu","desc":"Quyền chọn mua/bán (Call/Put), kiểu Châu Âu vs Mỹ, trạng thái ITM/ATM/OTM, Put-Call Parity, mô hình Nhị thức, Black-Scholes-Merton, Greeks và các chiến lược giao dịch.","points":["Bên mua quyền chọn trả phí (premium) để có QUYỀN (không có nghĩa vụ); lỗ tối đa bằng phí đã trả. Bên bán nhận phí và chịu NGHĨA VỤ thực hiện.","Giá quyền chọn = Giá trị nội tại (Intrinsic Value) + Giá trị thời gian (Time Value). Call ITM khi S > K; Put ITM khi K > S.","Put-Call Parity (Châu Âu, không cổ tức): c + K·e^(−rT) = p + S0 (rời rạc: p = c − S0 + K/(1+r)^T).","Định giá: Nhị thức p = (e^(rΔt) − d)/(u − d); BSM C = S0·N(d1) − K·e^(−rT)·N(d2). Greeks: Δ_put = Δ_call − 1 ∈ [−1; 0]."],"trap":"Bẫy cực hay ra: Δ_put = Δ_call − 1 (KHÔNG phải 1 − Δ_call); lãi suất r CÓ ảnh hưởng giá quyền chọn; mức sinh lời = Lãi ròng / Phí (phải trừ phí trước khi chia)!","children":[{"id":"t4-1","label":"Call/Put, Trạng thái & Hòa vốn","desc":"Phân biệt quyền và nghĩa vụ 4 vị thế quyền chọn, tính giá trị đáo hạn, lãi/lỗ ròng và điểm hòa vốn.","points":["Call: giá trị đáo hạn max(S_T − K, 0); lãi ròng người mua = max(S_T − K, 0) − c; hòa vốn S_T = K + c.","Put: giá trị đáo hạn max(K − S_T, 0); lãi ròng người mua = max(K − S_T, 0) − p; hòa vốn S_T = K − p.","Châu Âu: chỉ thực hiện tại ngày đáo hạn T; Mỹ: thực hiện bất kỳ ngày nào cho đến ngày đáo hạn T."],"trap":"Khi hỏi 'giá trị quyền chọn tại đáo hạn' (payoff) KHÔNG trừ phí; chỉ khi hỏi 'lãi/lỗ' hoặc 'mức sinh lời' mới trừ phí!"},{"id":"t4-2","label":"Put-Call Parity, Nhị thức & BSM","desc":"Cận trên/dưới giá quyền chọn, quan hệ ngang giá Call-Put và hai mô hình định giá trọng tâm trong bài thi.","points":["Cận giá Call: max(S0 − K·e^(−rT), 0) ≤ c ≤ S0. Quyền chọn mua Mỹ = Châu Âu trên CP không trả cổ tức.","Nhị thức 1 kỳ: f = e^(−rT)·[p·fu + (1−p)·fd], với p = (e^(rT) − d)/(u − d); 2 kỳ: chiết khấu e^(−2rΔt) qua p², 2p(1−p), (1−p)².","Giả định BSM: lợi suất phân phối log-chuẩn, σ và r không đổi, không thuế/phí, cho phép bán khống, không có Arbitrage."],"trap":"Câu bẫy: Quyền chọn mua Mỹ KHÔNG 'luôn lớn hơn' quyền chọn mua Châu Âu — với CP không trả cổ tức chúng bằng nhau!"},{"id":"t4-3","label":"Greeks & Chiến lược quyền chọn","desc":"5 hệ số độ nhạy (Delta, Gamma, Vega, Theta, Rho) và cấu trúc các chiến lược Spread, Straddle, Strangle.","points":["Δ_call = N(d1) ∈ [0; 1]; Δ_put = N(d1) − 1 ∈ [−1; 0]; Γ_C = Γ_P > 0; Vega_C = Vega_P > 0; ρ_C > 0, ρ_P < 0; Θ thường âm với người mua.","Spread (dàn trải): kết hợp ≥2 quyền chọn CÙNG loại (cùng Call hoặc cùng Put). Bull Call Spread: Mua Call K1 (thấp) + Bán Call K2 (cao).","Straddle: Mua đồng thời 1 Call + 1 Put cùng K, cùng T ⇒ lãi khi giá biến động mạnh hai chiều; hòa vốn K ± (c + p)."],"trap":"Strangle (khác K, đều OTM) có chi phí thấp hơn Straddle nhưng đòi hỏi giá biến động mạnh hơn mới vượt điểm hòa vốn."}]},{"id":"t5","side":"R","color":4,"label":"5. CKPS OTC (FRA·Swap·Cap/Floor)","badge":"71 câu","desc":"Các công cụ phái sinh lãi suất và tiền tệ giao dịch phi tập trung: Hợp đồng kỳ hạn lãi suất (FRA), Hoán đổi (Swap), Trần/Sàn/Vòng cổ lãi suất (Cap/Floor/Collar).","points":["FRA ấn định lãi suất tương lai: Mua FRA (trả cố định, nhận thả nổi ⇒ phòng ngừa lãi suất TĂNG); Bán FRA (nhận cố định, trả thả nổi ⇒ phòng ngừa lãi suất GIẢM).","Thanh toán FRA: F = (r_tc − r_FRA) × M × (T/B) ÷ [1 + r_tc × (T/B)]. Không trao đổi gốc; chiết khấu về ngày thanh toán (đầu kỳ vay).","Hoán đổi lãi suất (IRS): cùng 1 đồng tiền, KHÔNG trao đổi gốc, bù trừ ròng. Hoán đổi tiền tệ: 2 đồng tiền, trao đổi gốc tại t=0 & t=T, KHÔNG bù trừ ròng.","Cap = chuỗi Call lãi suất châu Âu (caplets, chặn trần chi phí vay); Floor = chuỗi Put lãi suất (floorlets, chặn sàn lãi cho vay); Collar = Mua Cap + Bán Floor."],"trap":"Ký hiệu FRA 3x9 nghĩa là khoản vay bắt đầu sau 3 tháng, kết thúc sau 9 tháng ⇒ kỳ hạn vay là 9 − 3 = 6 tháng (KHÔNG phải 9 tháng)!","children":[{"id":"t5-1","label":"HĐ kỳ hạn lãi suất (FRA)","desc":"Thứ tự 4 mốc thời gian chuẩn của FRA, cách đọc ký hiệu MxN và công thức thanh toán chiết khấu về ngày thanh toán.","points":["Thứ tự mốc: Ngày giao dịch → Ngày định lãi (fixing, thường trước thanh toán 2 ngày) → Ngày thanh toán (đáo hạn FRA, bắt đầu vay) → Ngày đáo hạn khoản vay.","Nếu r_tc > r_FRA ⇒ F > 0: bên bán trả cho bên mua FRA; nếu r_tc < r_FRA ⇒ bên mua trả cho bên bán.","Mẫu số [1 + r_tc × T/B] chiết khấu chênh lệch lãi từ cuối kỳ vay về ngày thanh toán đầu kỳ."],"trap":"Đọc kỹ đề hỏi số tiền thanh toán TẠI NGÀY THANH TOÁN (có chia chiết khấu) hay KHÔNG CHIẾT KHẤU (cuối kỳ vay)."},{"id":"t5-2","label":"Hoán đổi lãi suất & Tiền tệ","desc":"Cấu trúc dòng tiền cố định–thả nổi của Interest Rate Swap (IRS) và sự khác biệt căn bản với Currency Swap.","points":["IRS (Hoán đổi lãi suất): hai bên trao đổi dòng lãi cố định và thả nổi trên cùng mệnh giá danh nghĩa và cùng loại tiền, thanh toán bù trừ ròng.","Currency Swap (Hoán đổi tiền tệ): 2 loại tiền tệ khác nhau, có trao đổi vốn gốc tại t = 0 và t = T, thanh toán độc lập từng dòng tiền (không bù trừ ròng).","Quy trình giao dịch OTC: Chuẩn bị & phê chuẩn → Thực hiện → Nhập hệ thống → Đàm phán điểm khác biệt → Khởi tạo tài liệu → Xác nhận."],"trap":"IRS tuyệt đối không trao đổi vốn gốc; chỉ tính dòng lãi ròng = (r_cố định − r_thả nổi) × M × T/B."},{"id":"t5-3","label":"Cap, Floor & Collar lãi suất","desc":"Quyền chọn lãi suất trần (Cap), sàn (Floor) và chiến lược kết hợp giảm phí (Collar) tại mỗi kỳ gia hạn khoản vay (rollover).","points":["Mua Cap (trần R): nhận max(0, L − R) × D × P / (Y × 100) khi lãi suất thị trường L > R; giữ được lợi thế nếu L giảm.","Mua Floor (sàn R): nhận max(0, R − L) × D × P / (Y × 100) khi lãi suất L < R; ấn định lãi suất đầu tư tối thiểu.","Collar (Mua Cap R_cao + Bán Floor R_thấp): phí Floor nhận được bù đắp phí Cap; lãi suất vay hiệu dụng bị kẹp trong [R_thấp; R_cao]."],"trap":"Người mua Cap/Floor chỉ thực hiện quyền tại mỗi ngày điều chỉnh lãi suất (rollover) vì từng caplet/floorlet là quyền chọn kiểu Châu Âu."}]},{"id":"t6","side":"R","color":5,"label":"6. Giao dịch CKPS trên Sở HNX","badge":"107 câu","desc":"Mô hình sở hữu Sở GDCK phái sinh, quy trình niêm yết tự động, thông số chuẩn HĐTL VN30 và TPCP trên HNX, khối lượng mở (OI) và vai trò thành viên giao dịch.","points":["HĐTL VN30: hệ số nhân 100.000đ, bước giá 0,1 điểm (= 10.000đ/HĐ), biên độ ±7%, 4 tháng đáo hạn (tháng hiện tại, tháng kế tiếp, 2 tháng cuối 2 quý gần nhất).","Ngày GD cuối cùng VN30: Thứ Năm thứ 3 trong tháng đáo hạn; thanh toán bằng tiền; mã VN30FYYMM (YY = năm, MM = tháng).","HĐTL TPCP (5 năm/10 năm): mệnh giá 1 tỷ đồng (hệ số nhân 10.000), 3 tháng cuối 3 quý gần nhất, biên độ ±3%, thanh toán chuyển giao vật chất theo danh sách CTD & CF.","Khối lượng mở (OI): cả 2 bên mở mới ⇒ OI tăng; 1 mở 1 đóng ⇒ OI không đổi; cả 2 bên đóng ⇒ OI giảm. Giới hạn lệnh: 500 HĐ/lệnh."],"trap":"Mã VN30F1709 có '17' là NĂM 2017, '09' là THÁNG 09 (slide cũ từng nhầm '17 là ngày'). Không có khái niệm 'tổ chức niêm yết' trên Sở CKPS!","children":[{"id":"t6-1","label":"Cấu trúc Sở & Quy trình niêm yết","desc":"3 mô hình sở hữu Sở phái sinh, luồng gửi lệnh–khớp lệnh và cơ chế tự động hủy/niêm yết mã đáo hạn.","points":["3 mô hình sở hữu: Độc lập với SGDCK cơ sở; thuộc sở hữu SGDCK cơ sở; cùng tập đoàn với SGDCK cơ sở.","Trình tự niêm yết: SGD xây dựng hợp đồng mẫu → Cơ quan thẩm quyền chấp thuận → Niêm yết bộ mã nhiều tháng → Tự động hủy & niêm yết mã mới khi đáo hạn.","Sau khi khớp lệnh trên hệ thống đấu giá điện tử, SGD gửi kết quả đồng thời cho TVGD và Trung tâm bù trừ (CCP)."],"trap":"Hình thành giá là chức năng của Sở GDCK, còn quản lý vị thế và nhận ký quỹ là chức năng của VSDC (CCP)."},{"id":"t6-2","label":"Thông số HĐTL VN30 & TPCP","desc":"Các tham số niêm yết bắt buộc thuộc lòng để tính giá trị hợp đồng, giá trần/sàn và lãi lỗ hàng ngày.","points":["VN30: Giá trị 1 HĐ = 100.000đ × điểm chỉ số; biên độ ±7% tính từ giá tham chiếu (giá TT hôm trước / đóng cửa / lý thuyết).","TPCP: giao dịch cho nhà đầu tư tổ chức/TVGD đặc biệt, thanh toán chuyển giao vật chất kèm danh sách TPCP đủ điều kiện và CF.","Giới hạn lệnh tối đa: 500 HĐ/lệnh; giới hạn vị thế (5.000–10.000–20.000 HĐ) nhằm ngăn thao túng, làm giá."],"trap":"Biên độ ±7% của VN30 áp dụng trên giá tham chiếu rồi làm tròn theo bước giá 0,1 điểm; không phải bước giá 100 đồng như cổ phiếu."},{"id":"t6-3","label":"Khối lượng mở (OI) & TVGD","desc":"Quy tắc biến động Open Interest đặc thù trên bảng giá phái sinh và trách nhiệm của Thành viên giao dịch / Nhà tạo lập thị trường.","points":["OI là tổng số hợp đồng đang còn hiệu lực (chưa tất toán) trên thị trường tại một thời điểm — thông tin không có trên bảng giá cơ sở.","Ví dụ OI: X mở mua 2 HĐ, Y bán 2 HĐ đóng vị thế mua cũ ⇒ vị thế chỉ sang tay từ Y sang X ⇒ OI KHÔNG ĐỔI.","TVGD kiểm tra đủ ký quỹ trước khi đặt lệnh, tách biệt TK tự doanh và KH, cung cấp cảnh báo rủi ro cho NĐT trước khi mở TK."],"trap":"Phân biệt Khối lượng giao dịch (Volume — luôn tăng sau mỗi lệnh khớp) với Khối lượng mở (OI — có thể tăng, giảm hoặc giữ nguyên)."}]},{"id":"t7","side":"R","color":6,"label":"7. Bù trừ, thanh toán & ký quỹ","badge":"187 câu","desc":"Chủ đề nặng ký nhất (187 câu): cơ chế đối tác trung tâm (CCP), thế vị, phân loại ký quỹ (IM/VM/DM), tỷ lệ tiền mặt 80%, ngưỡng cảnh báo TSKQ và thứ tự phòng vệ vỡ nợ.","points":["VSDC đóng vai trò CCP: thực hiện thế vị (novation — làm người mua của mọi người bán & người bán của mọi người mua) và chỉ chịu trách nhiệm với TVBT.","Ký quỹ duy trì yêu cầu gồm: Ký quỹ ban đầu (IM/rủi ro), Ký quỹ biến đổi (VM theo MTM), Ký quỹ song hành và Ký quỹ chuyển giao HĐTL TPCP (DM).","Tỷ lệ tiền mặt ký quỹ tại VSDC phải ≥ 80% mức ký quỹ yêu cầu (tối đa 20% bằng chứng khoán hợp lệ); cổ phiếu mua margin KHÔNG được nộp làm TSKQ.","Ngưỡng tỷ lệ sử dụng TSKQ: 70% (cảnh báo 1) → 80% (cảnh báo 2) → 90% (ngừng mở vị thế mới, chỉ cho đối ứng). Rà soát tỷ lệ IM vào ngày 01, 10, 20 hàng tháng."],"trap":"Bẫy 80% tiền mặt: Tổng tiền + CK vượt mức ký quỹ yêu cầu vẫn CHƯA ĐẠT nếu phần tiền mặt < 80% mức ký quỹ yêu cầu!","children":[{"id":"t7-1","label":"CCP, Thế vị & Quản lý tài khoản","desc":"Nguyên tắc bù trừ theo từng tài khoản, các trường hợp VSDC từ chối thế vị và phân tách tài khoản ký quỹ tự doanh/khách hàng.","points":["Bù trừ theo từng tài khoản: chỉ đối trừ vị thế ngược chiều cùng mã, cùng tháng trên CÙNG 1 tài khoản (không đối trừ giữa 2 TK của cùng NĐT).","VSDC từ chối thế vị nếu giao dịch không hợp lệ, khác ngày làm việc hệ thống VSDC, hoặc thực hiện sau thông báo đình chỉ TVBT.","Tiền gửi ký quỹ tại VSDC không được gửi có kỳ hạn; lãi hoàn trả theo lãi suất không kỳ hạn của Ngân hàng thanh toán."],"trap":"Tiền ký quỹ cho hoạt động tạo lập thị trường của TVBT được quản lý trên tài khoản tiền gửi ký quỹ TỰ DOANH (không phải TK khách hàng)."},{"id":"t7-2","label":"Các loại ký quỹ & Tỷ lệ sử dụng","desc":"Cách tính IM, VM, DM, điều kiện tài sản ký quỹ và bài toán nộp bổ sung TSKQ khi chạm ngưỡng cảnh báo.","points":["NĐT phải nộp đủ ký quỹ ban đầu trước khi mở vị thế mới (trừ giao dịch đối ứng); TVBT có quyền gọi bổ sung ngay trong phiên.","VSD quy định tỷ lệ IM tối thiểu (định kỳ ngày 01, 10, 20 và công bố trước ≥2 ngày làm việc); TVBT được thu cao hơn, không được thấp hơn.","Công thức bổ sung TSKQ: Tỷ lệ sử dụng = Ký quỹ yêu cầu / Giá trị TSKQ hợp lệ. Để hạ từ 90% về 80% ⇒ Nộp thêm = (YC/0,8) − TSKQ."],"trap":"Chứng khoán bị cảnh báo, kiểm soát, tạm ngừng GD, đang sáp nhập/giải thể hoặc mua bằng margin KHÔNG được chấp nhận làm TSKQ."},{"id":"t7-3","label":"Quỹ bù trừ & Default Waterfall","desc":"Mức đóng góp Quỹ bù trừ và thứ tự 5 lớp nguồn lực VSDC sử dụng khi TVBT mất khả năng thanh toán (TT 58/2021 Đ.15–16).","points":["Quỹ bù trừ do TVBT đóng góp (tối thiểu ban đầu: 10 tỷ cho TVBT trực tiếp, 15 tỷ cho TVBT chung); đánh giá lại hàng tháng và không thấp hơn mức tối thiểu ban đầu.","6 lớp phòng vệ tổng thể (từ dưới lên): Giám sát TVBT → Giới hạn vị thế → Ký quỹ → Quỹ bù trừ → Quỹ dự phòng RRTT → Vốn hợp pháp của CCP.","Thứ tự bù đắp TT 58 Đ.15: (1) Tiền ký quỹ TVBT vi phạm & KH → (2) Quỹ bù trừ của TVBT vi phạm → (3) Quỹ bù trừ của TVBT khác → (4) Quỹ dự phòng RRTT → (5) Vốn hợp pháp VSDC."],"trap":"Khi đánh giá lại Quỹ bù trừ hàng tháng ra thấp hơn mức tối thiểu (vd 12 tỷ < 15 tỷ TVBT chung), TVBT chỉ được rút phần dư trên 15 tỷ, KHÔNG được rút xuống 12 tỷ!"}]},{"id":"t8","side":"R","color":7,"label":"8. Pháp luật CKPS (NĐ158·TT58)","badge":"109 câu","desc":"Khung pháp lý Việt Nam theo Nghị định 158/2020/NĐ-CP (hiệu lực 01/01/2021, thay NĐ 42/2015) và Thông tư 58/2021/TT-BTC (thay TT 11/2015).","points":["Điều kiện vốn kinh doanh CKPS (NĐ 158 Đ.4): CTCK tư vấn ≥250 tỷ, tự doanh ≥600 tỷ, môi giới ≥800 tỷ; Công ty QLQ ≥25 tỷ; vốn khả dụng ≥220% (12 tháng), ≥5 NV/nghiệp vụ.","Điều kiện cung cấp dịch vụ bù trừ (NĐ 158 Đ.9): CTCK TVBT trực tiếp ≥900 tỷ, TVBT chung ≥1.200 tỷ, vốn khả dụng ≥260% (12 tháng); NHTM ≥5.000 tỷ; CN NHNNg ≥1.000 tỷ.","Thủ tục cấp GCN tại UBCKNN: 05 ngày làm việc yêu cầu sửa đổi/bổ sung; 15 ngày cấp GCN kể từ khi đủ hồ sơ hợp lệ (BCTC 2 năm kiểm toán chấp nhận toàn phần).","Đình chỉ & Hủy tư cách: TVGD không bù trừ bị đình chỉ tối đa 90 ngày khi TVBT chung bị đình chỉ; NHTM hủy TVBT đăng ký lại sau 2 năm (tự nguyện) hoặc 3 năm (bắt buộc)."],"trap":"Đừng nhầm tỷ lệ vốn khả dụng 220% (kinh doanh CKPS — Đ.4) với 260% (dịch vụ bù trừ — Đ.9), và mức 25 tỷ (Công ty QLQ) với 250 tỷ (CTCK tư vấn CKPS)!","children":[{"id":"t8-1","label":"Điều kiện kinh doanh CKPS (Đ.4)","desc":"Yêu cầu về vốn, tỷ lệ an toàn tài chính, nhân sự và kiểm toán để UBCKNN cấp GCN đủ điều kiện kinh doanh CKPS.","points":["Kinh doanh CKPS gồm 3 nghiệp vụ: Môi giới (≥800 tỷ), Tự doanh (≥600 tỷ), Tư vấn đầu tư CKPS (CTCK ≥250 tỷ; Cty QLQ ≥25 tỷ).","Tỷ lệ vốn khả dụng ≥ 220% liên tục 12 tháng gần nhất; không lỗ 02 năm gần nhất; ý kiến kiểm toán chấp nhận toàn phần.","Nhân sự: tối thiểu 05 nhân viên cho mỗi hoạt động đăng ký, có CCHN chứng khoán và chứng chỉ chuyên môn CKPS."],"trap":"Giấy chứng nhận đăng ký hoạt động lưu ký là điều kiện để làm DỊCH VỤ BÙ TRỪ (Đ.9), KHÔNG phải điều kiện kinh doanh CKPS (Đ.4)."},{"id":"t8-2","label":"Điều kiện bù trừ & Thành viên","desc":"Phân biệt điều kiện tài chính của CTCK, NHTM, chi nhánh NHNNg làm TVBT trực tiếp vs TVBT chung (NĐ 158 Đ.9 & Đ.28–30).","points":["CTCK: TVBT trực tiếp ≥900 tỷ, TVBT chung ≥1.200 tỷ, tỷ lệ vốn khả dụng ≥260% liên tục 12 tháng, đã có GCN lưu ký.","NHTM: vốn điều lệ/VCSH ≥5.000 tỷ (NĐ 158 áp mức chung 5.000 tỷ; lưu ý câu cũ NĐ 42 ghi 7.000 tỷ cho TVBT chung); CN NHNNg vốn được cấp ≥1.000 tỷ.","Tư cách TVBT do VSDC chấp thuận; tư cách TVGD/Tạo lập thị trường do SGDCK Việt Nam (VNX/HNX) chấp thuận."],"trap":"Kiểm tra mốc văn bản trong câu hỏi: nếu đề dẫn rõ 'Theo NĐ 42/2015' thì NHTM TVBT chung là 7.000 tỷ; theo NĐ 158/2020 là 5.000 tỷ."},{"id":"t8-3","label":"Giám sát, Đình chỉ & Nghĩa vụ TK","desc":"Quy định mở tài khoản giao dịch/ký quỹ, tạm ngừng giao dịch CKPS, đình chỉ/hủy tư cách thành viên và báo cáo giao dịch OTC.","points":["NĐT phải mở đồng thời TK giao dịch tại TVGD và TK ký quỹ tại TVBT; nếu KH là người chưa thành niên ⇒ dừng nhận lệnh (trừ đối ứng) và đóng TK sau thanh lý.","SGD tạm ngừng GD CKPS (được UBCKNN chấp thuận) khi không xác định được giá TSCS trong 03 ngày làm việc hoặc sự cố kỹ thuật/bất khả kháng.","Giao dịch CKPS thỏa thuận/OTC (HĐ kỳ hạn, quyền chọn thỏa thuận): sau giao kết và thực hiện, NĐT phải thông báo bằng văn bản cho VSDC (NĐ 158 Đ.20)."],"trap":"Quy chế giao dịch & thành viên GD thuộc Sở GDCK; Quy chế TVBT, ký quỹ, bù trừ, quỹ bù trừ thuộc VSDC."}]}]},"concept":{"width":1160,"height":690,"overview":{"title":"Hệ sinh thái TTCK Phái sinh Việt Nam","desc":"Sơ đồ liên kết 9 chủ thể & phân khúc cốt lõi trong vận hành thị trường chứng khoán phái sinh: từ quản lý nhà nước (UBCKNN), giao dịch tập trung (HNX), bù trừ đối tác trung tâm (VSDC/CCP), ngân hàng thanh toán đến thị trường cơ sở và thị trường OTC.","points":["Luồng khớp lệnh: NĐT → TVGD → Sở HNX → gửi kết quả song song về TVGD và VSDC (CCP).","Luồng ký quỹ & tiền: NĐT nộp ký quỹ qua TVBT → VSDC quản lý vị thế/thế vị → NHTT chuyển khoản lãi/lỗ hàng ngày.","Liên kết giá: Thị trường cơ sở (VN30, TPCP) neo giá thanh toán cuối cùng của HĐTL (hội tụ F_T = S_T, Basis = S − F).","Song song với Sở là thị trường CKPS OTC (FRA, Swap, Cap/Floor) nơi NĐT giao dịch song phương và phải báo cáo VSDC."],"trap":"VSDC (CCP) chỉ chịu trách nhiệm nghĩa vụ trực tiếp với Thành viên bù trừ, KHÔNG chịu trách nhiệm trực tiếp với nhà đầu tư (bên thứ ba)!"},"nodes":[{"id":"n1","x":475,"y":18,"w":210,"h":58,"color":5,"title":"UBCKNN & Pháp lý","sub":"NĐ 158/2020 · TT 58/2021","desc":"Cơ quan quản lý nhà nước cấp Giấy chứng nhận đủ điều kiện kinh doanh CKPS (Điều 4) và dịch vụ bù trừ (Điều 9), phê duyệt sản phẩm và giám sát toàn thị trường.","points":["Cấp GCN kinh doanh CKPS (vốn khả dụng ≥220%) và bù trừ (≥260%) trong 15 ngày.","Chấp thuận mẫu hợp đồng CKPS niêm yết và việc tạm ngừng giao dịch CKPS.","Tiếp nhận báo cáo cảnh báo mất khả năng thanh toán từ VSDC và Sở GDCK."],"trap":"UBCKNN cấp GCN đủ điều kiện; còn chấp thuận tư cách thành viên thuộc về VNX/HNX (TVGD) và VSDC (TVBT)."},{"id":"n2","x":18,"y":270,"w":182,"h":72,"color":0,"title":"Nhà đầu tư (NĐT)","sub":"Hedger · Speculator · Arb","desc":"Chủ thể cuối cùng mở vị thế mua/bán CKPS để phòng ngừa rủi ro, đầu cơ kiếm lời hoặc kinh doanh chênh lệch giá.","points":["Phải mở 2 tài khoản: TK giao dịch tại TVGD và TK ký quỹ tại TVBT.","Nộp đủ ký quỹ ban đầu trước khi mở vị thế mới (trừ giao dịch đối ứng).","Được nhận cảnh báo rủi ro bằng văn bản trước khi mở tài khoản."],"trap":"NĐT KHÔNG đóng góp Quỹ bù trừ — Quỹ bù trừ chỉ do các Thành viên bù trừ đóng góp!"},{"id":"n3","x":295,"y":270,"w":175,"h":72,"color":1,"title":"Thành viên giao dịch","sub":"TVGD · Market Maker","desc":"CTCK (và NHTM làm TVGD đặc biệt với HĐTL TPCP) kết nối lệnh của NĐT lên Sở HNX; nhà tạo lập thị trường yết giá hai chiều tạo thanh khoản.","points":["Nghiệp vụ: môi giới, tự doanh, tạo lập thị trường, tư vấn giao dịch CKPS.","Kiểm tra đủ ký quỹ trước khi đẩy lệnh, tách biệt tài khoản tự doanh và khách hàng.","TVGD không phải TVBT phải ký hợp đồng ủy thác bù trừ với 1 TVBT chung."],"trap":"Thành viên tạo lập thị trường được phép đồng thời tự doanh nhưng phải tuân thủ quy chế của SGDCK Việt Nam."},{"id":"n4","x":550,"y":155,"w":205,"h":66,"color":2,"title":"Sở GDCK (VNX / HNX)","sub":"Khớp lệnh · Thiết kế HĐ","desc":"Tổ chức thiết kế sản phẩm chuẩn hóa, vận hành hệ thống đấu giá điện tử (khớp lệnh và thỏa thuận), giám sát giao dịch và công bố giá, khối lượng mở (OI).","points":["Niêm yết tự động bộ mã VN30 (4 tháng) và TPCP (3 quý); không có tổ chức niêm yết.","Gửi kết quả khớp lệnh về TVGD và chuyển sang VSDC để thế vị, bù trừ.","Đình chỉ giao dịch TVGD theo đề nghị của VSDC khi thiếu ký quỹ (trừ lệnh đối ứng)."],"trap":"Hình thành giá và quy chế thành viên giao dịch thuộc Sở GDCK; bù trừ và quản lý vị thế thuộc VSDC."},{"id":"n5","x":550,"y":365,"w":205,"h":66,"color":3,"title":"VSDC (CCP)","sub":"Thế vị · Ký quỹ · Bù trừ","desc":"Trung tâm thanh toán bù trừ đối tác trung tâm: thực hiện thế vị mọi giao dịch hợp lệ, định giá MTM cuối ngày, quản lý ký quỹ, Quỹ bù trừ và xử lý mất khả năng thanh toán.","points":["Đóng vai trò người mua của mọi người bán và người bán của mọi người mua.","Bù trừ ròng theo từng tài khoản; xác định IM định kỳ ngày 01, 10, 20 hàng tháng.","Vận hành chuỗi phòng vệ 5 lớp (TT 58 Đ.15) và từ chối thế vị giao dịch sai luật."],"trap":"VSDC chỉ chịu trách nhiệm với TVBT, không chịu trách nhiệm trực tiếp với NĐT hay bên thứ ba."},{"id":"n6","x":895,"y":118,"w":235,"h":62,"color":4,"title":"Thị trường cơ sở (TSCS)","sub":"VN30 · TPCP · Basis = S − F","desc":"Thị trường cổ phiếu (chỉ số VN30) và trái phiếu Chính phủ tạo cơ sở định giá (Cost of Carry) và xác định giá thanh toán cuối cùng khi đáo hạn.","points":["Tồn tại chênh lệch cơ sở Basis = S − F; hội tụ về 0 tại ngày đáo hạn (F_T = S_T).","HĐTL TPCP chuyển giao vật chất chọn trái phiếu chuyển giao rẻ nhất (CTD) nhân CF.","Nếu TSCS ngừng giao dịch quá 03 ngày làm việc ⇒ Sở có thể tạm ngừng GD CKPS."],"trap":"Giá HĐTL phản ánh kỳ vọng giá giao ngay tương lai; khi giá HĐTL lệch lý thuyết sẽ kích hoạt Arbitrage."},{"id":"n7","x":895,"y":270,"w":235,"h":72,"color":6,"title":"Ngân hàng thanh toán","sub":"Chuyển tiền lãi/lỗ ngày","desc":"Ngân hàng thương mại được chỉ định thực hiện chuyển khoản thanh toán lãi/lỗ vị thế hàng ngày, tiền thực hiện hợp đồng và cung cấp dữ liệu tài khoản cho VSDC.","points":["Nhận chỉ thị thanh toán tiền từ VSDC sau phiên bù trừ cuối ngày.","Trả lãi không kỳ hạn cho tiền gửi ký quỹ của TVBT tại VSDC (không gửi có kỳ hạn).","Phối hợp xác nhận số dư tiền ký quỹ kịp thời trong phiên khi có Margin Call."],"trap":"VSDC tuyệt đối không được đem tiền gửi ký quỹ của TVBT gửi tiết kiệm có kỳ hạn."},{"id":"n8","x":550,"y":505,"w":205,"h":66,"color":7,"title":"Thành viên bù trừ","sub":"TVBT trực tiếp & chung","desc":"CTCK/NHTM được VSDC chấp thuận làm trung gian bù trừ, quản lý tài khoản ký quỹ NĐT và đóng góp Quỹ bù trừ.","points":["TVBT trực tiếp (≥900 tỷ): bù trừ cho mình và KH môi giới của mình; Quỹ bù trừ ≥10 tỷ.","TVBT chung (≥1.200 tỷ): bù trừ thêm cho TV không bù trừ & KH của họ; Quỹ bù trừ ≥15 tỷ.","Có quyền gọi bổ sung ký quỹ trong phiên và đóng vị thế bắt buộc khi NĐT vỡ nợ."],"trap":"Tiền ký quỹ nộp lên VSDC phải đảm bảo tối thiểu 80% bằng tiền mặt (chứng khoán tối đa 20%)."},{"id":"n9","x":260,"y":590,"w":215,"h":64,"color":4,"title":"Thị trường CKPS OTC","sub":"FRA · Swap · Cap/Floor","desc":"Phân khúc giao dịch phi tập trung song phương giữa các định chế tài chính và doanh nghiệp với điều khoản linh hoạt theo nhu cầu nhưng rủi ro đối tác cao.","points":["Sản phẩm chính: HĐ kỳ hạn (Forward), FRA, Hoán đổi lãi suất/tiền tệ, Cap/Floor/Collar.","Không có CCP bảo lãnh thanh toán truyền thống; quản lý chủ yếu qua tổ chức tự quản.","NĐ 158 Đ.20: sau khi giao kết/thực hiện HĐ thỏa thuận phải thông báo văn bản cho VSDC."],"trap":"Sau khủng hoảng 2008 (G20 2009), các HĐ OTC đã chuẩn hóa phải chuyển lên nền tảng điện tử và bù trừ qua CCP."}],"edges":[{"from":"n1","to":"n4","label":"Cấp phép & giám sát"},{"from":"n1","to":"n3","label":"Cấp GCN KD CKPS","ctrl":[320,82]},{"from":"n1","to":"n6","label":"Quản lý TTCK cơ sở","ctrl":[780,62]},{"from":"n2","to":"n3","label":"Đặt lệnh GD"},{"from":"n3","to":"n4","label":"Chuyển lệnh lên Sở"},{"from":"n4","to":"n5","label":"Gửi kết quả khớp"},{"from":"n6","to":"n4","label":"Neo giá TSCS"},{"from":"n5","to":"n7","label":"Chỉ thị TT tiền"},{"from":"n5","to":"n8","label":"Thế vị & gọi KQ"},{"from":"n8","to":"n3","label":"Ủy thác bù trừ"},{"from":"n2","to":"n8","label":"Mở TK & nộp KQ","ctrl":[275,495]},{"from":"n2","to":"n9","label":"Thỏa thuận OTC","ctrl":[110,560]},{"from":"n7","to":"n8","label":"Thanh toán lãi/lỗ","ctrl":[960,520]},{"from":"n9","to":"n5","label":"Báo cáo VSDC (Đ.20)","ctrl":[475,455]}]},"flowcharts":[{"id":"fc1","label":"1. Giao dịch & Bù trừ CCP","width":920,"height":600,"nodes":[{"id":"f1-1","type":"pill","x":300,"y":16,"w":320,"h":44,"color":0,"text":"1. NĐT đặt lệnh qua TVGD","desc":"Nhà đầu tư đặt lệnh mua/bán HĐTL (VN30 hoặc TPCP) qua Thành viên giao dịch bằng khớp lệnh định kỳ/liên tục hoặc thỏa thuận.","points":["NĐT phải có sẵn TK giao dịch tại TVGD và TK ký quỹ tại TVBT.","Giới hạn tối đa 500 hợp đồng/lệnh; kiểm tra giới hạn vị thế trước khi đặt."],"trap":"Lệnh giao dịch đối ứng (đóng vị thế đang mở) KHÔNG bắt buộc nộp thêm ký quỹ ban đầu."},{"id":"f1-2","type":"diamond","x":315,"y":86,"w":290,"h":82,"color":4,"text":"Đủ ký quỹ ban đầu &\nkhông vượt giới hạn?","desc":"TVGD phối hợp TVBT kiểm tra số dư tài sản ký quỹ khả dụng và giới hạn vị thế trước khi đẩy lệnh vào hệ thống HNX.","points":["Ký quỹ ban đầu (IM) phải nộp đủ cho toàn bộ vị thế dự kiến mở mới.","Tỷ lệ sử dụng TSKQ không được vượt ngưỡng ngừng giao dịch (90%)."],"trap":"TVBT có quyền đặt tỷ lệ ký quỹ ban đầu cao hơn mức tối thiểu của VSDC, không được thấp hơn."},{"id":"f1-3","type":"box","x":30,"y":198,"w":230,"h":64,"color":7,"text":"Từ chối lệnh mở mới\nYêu cầu nộp bổ sung TSKQ","desc":"Nếu thiếu ký quỹ hoặc vi phạm giới hạn vị thế/trạng thái đình chỉ, hệ thống từ chối mở vị thế mới.","points":["NĐT chỉ được phép đặt lệnh giao dịch đối ứng để giảm bớt vị thế.","Cần nộp thêm tiền/CK hợp lệ để đưa tỷ lệ sử dụng TSKQ về vùng an toàn."]},{"id":"f1-4","type":"box","x":580,"y":198,"w":290,"h":64,"color":1,"text":"2. Khớp lệnh trên Sở HNX\nGửi KQ về TVGD & VSDC","desc":"Hệ thống đấu giá điện tử HNX khớp lệnh theo ưu tiên giá và thời gian (trong biên độ ±7% VN30 / ±3% TPCP).","points":["Giá HĐTL hình thành qua cung cầu trên Sở giao dịch.","Sở đồng thời xác nhận cho TVGD và truyền kết quả sang VSDC."],"trap":"Sở giao dịch KHÔNG làm nhiệm vụ nhận ký quỹ hay thanh toán lãi lỗ hàng ngày."},{"id":"f1-5","type":"diamond","x":580,"y":294,"w":290,"h":82,"color":2,"text":"VSDC kiểm tra hợp lệ:\nChấp nhận thế vị (CCP)?","desc":"VSDC đối chiếu tính hợp lệ của giao dịch nhận từ HNX trước khi thực hiện thế vị (novation).","points":["Từ chối thế vị nếu giao dịch sai ngày làm việc VSDC hoặc sau khi đã thông báo đình chỉ TVBT.","Nếu hợp lệ: VSDC trở thành đối tác trung tâm giữa hai TVBT mua và bán."],"trap":"Giao dịch của TV không bù trừ ủy thác qua TVBT đã bị thông báo đình chỉ CŨNG bị từ chối thế vị!"},{"id":"f1-6","type":"box","x":30,"y":396,"w":250,"h":64,"color":7,"text":"Từ chối thế vị (TT58 Đ.11)\nHủy hiệu lực bù trừ qua CCP","desc":"Giao dịch không đáp ứng điều kiện hợp lệ sẽ bị VSDC từ chối thế vị và thông báo xử lý lỗi theo quy chế.","points":["Căn cứ pháp lý: NĐ 158/2020 Đ.28 k.5 và TT 58/2021 Đ.11 k.2.","Tránh lan truyền rủi ro thanh toán vào hệ thống đối tác trung tâm."]},{"id":"f1-7","type":"box","x":560,"y":406,"w":310,"h":66,"color":3,"text":"3. Bù trừ ròng & MTM cuối ngày\nTính VM, IM, DM từng tài khoản","desc":"Cuối ngày giao dịch, VSDC đối trừ vị thế ngược chiều trên CÙNG 1 tài khoản và tính lãi/lỗ MTM theo giá thanh toán cuối ngày (DSP).","points":["Vị thế mở mới: (DSP − Giá khớp) × Hệ số nhân × Số HĐ.","Vị thế giữ qua đêm: (DSP hôm nay − DSP hôm trước) × Hệ số nhân × Số HĐ."],"trap":"KHÔNG đối trừ vị thế giữa 2 tài khoản khác nhau dù thuộc cùng một nhà đầu tư!"},{"id":"f1-8","type":"pill","x":285,"y":516,"w":350,"h":46,"color":6,"text":"4. TT tiền qua NHTT / Đáo hạn","desc":"VSDC lập chỉ thị thanh toán gửi Ngân hàng thanh toán chuyển tiền lãi/lỗ; tại ngày đáo hạn tất toán bằng tiền (VN30) hoặc chuyển giao vật chất (TPCP).","points":["VN30 đáo hạn: thanh toán tiền theo Giá thanh toán cuối cùng (FSP).","TPCP đáo hạn: VSDC lập đồng thời chỉ thị thanh toán tiền (gửi NHTT) và chỉ thị chứng khoán."]}],"edges":[{"from":"f1-1","to":"f1-2","label":""},{"from":"f1-2","to":"f1-3","label":"Không"},{"from":"f1-2","to":"f1-4","label":"Đủ điều kiện"},{"from":"f1-4","to":"f1-5","label":""},{"from":"f1-5","to":"f1-6","label":"Từ chối"},{"from":"f1-5","to":"f1-7","label":"Hợp lệ"},{"from":"f1-7","to":"f1-8","label":"Lập chỉ thị TT"}]},{"id":"fc2","label":"2. Margin Call & Default Waterfall","width":920,"height":600,"nodes":[{"id":"f2-1","type":"pill","x":270,"y":14,"w":380,"h":44,"color":0,"text":"Giám sát Tỷ lệ sử dụng TSKQ","desc":"VSDC và TVBT liên tục theo dõi tỷ lệ sử dụng tài sản ký quỹ = Giá trị ký quỹ yêu cầu ÷ Giá trị TSKQ hợp lệ (tiền mặt phải ≥ 80%).","points":["Xác định hàng ngày và ngay trong phiên khi thị trường biến động mạnh (NĐ 158 Đ.33).","Tổng tiền + CK đủ nhưng tiền mặt < 80% mức yêu cầu vẫn bị coi là thiếu ký quỹ."],"trap":"Không được tính cổ phiếu mua ký quỹ (margin) hay cổ phiếu diện cảnh báo/kiểm soát vào TSKQ hợp lệ."},{"id":"f2-2","type":"diamond","x":300,"y":84,"w":320,"h":78,"color":4,"text":"Tỷ lệ sử dụng TSKQ\nchạm ngưỡng cảnh báo?","desc":"So sánh tỷ lệ sử dụng TSKQ thực tế với các ngưỡng quản trị rủi ro chuẩn theo tài liệu ôn tập VSD.","points":["Ngưỡng 1: 70% (cảnh báo mức 1) · Ngưỡng 2: 80% (cảnh báo mức 2).","Ngưỡng 3: 90% (ngưỡng ngừng mở vị thế mới)."]},{"id":"f2-3","type":"box","x":30,"y":186,"w":240,"h":62,"color":3,"text":"< 70%: An toàn\n70%–80%: Cảnh báo 1 & 2","desc":"Dưới 70% giao dịch bình thường; đạt 70%–80% VSDC/TVBT gửi thông báo cảnh báo để NĐT chủ động bổ sung TSKQ.","points":["Vẫn được giao dịch bình thường nhưng cần theo dõi sát biến động MTM.","Công thức hạ về 80%: Tiền nộp thêm = (KQ yêu cầu / 0,8) − TSKQ hiện có."]},{"id":"f2-4","type":"box","x":580,"y":186,"w":300,"h":62,"color":5,"text":"≥ 90%: Ngừng mở vị thế mới\nĐình chỉ TK (chỉ cho đối ứng)","desc":"Khi chạm ngưỡng 90% hoặc thiếu ký quỹ trong phiên, VSDC đề nghị HNX đình chỉ giao dịch TK liên quan, chỉ cho phép đặt lệnh đối ứng.","points":["Căn cứ: TT 58/2021 Đ.13 k.5 và slide Quản lý rủi ro VSD.","Chấm dứt đình chỉ ngay khi nộp bổ sung đủ TSKQ hoặc đóng bớt vị thế."],"trap":"Giao dịch đối ứng (đóng giảm vị thế) LUÔN được phép ngay cả khi tài khoản bị đình chỉ do thiếu ký quỹ!"},{"id":"f2-5","type":"diamond","x":580,"y":276,"w":300,"h":80,"color":7,"text":"NĐT / TVBT có bổ sung\n& thanh toán đủ lỗ vị thế?","desc":"Kiểm tra việc thực hiện nghĩa vụ nộp bổ sung ký quỹ và thanh toán lỗ vị thế đúng hạn.","points":["Nếu thanh toán đủ ⇒ khôi phục giao dịch bình thường.","Nếu không kịp thời/không đầy đủ ⇒ xác định Mất khả năng thanh toán (TT 58 Đ.15)."]},{"id":"f2-6","type":"box","x":30,"y":374,"w":240,"h":62,"color":3,"text":"Khôi phục trạng thái\nTiếp tục duy trì vị thế","desc":"Sau khi bổ sung đủ tiền/TSKQ và thanh toán xong lỗ MTM, tỷ lệ sử dụng giảm dưới ngưỡng và tài khoản hoạt động bình thường.","points":["Đảm bảo tỷ lệ tiền mặt ≥ 80% mức ký quỹ yêu cầu.","Tiếp tục giám sát cho các phiên tiếp theo."]},{"id":"f2-7","type":"box","x":470,"y":388,"w":410,"h":76,"color":7,"text":"DEFAULT WATERFALL (TT58 Đ.15)\n(1) Ký quỹ → (2) Quỹ BT vi phạm\n(3) Quỹ BT khác → (4) Dự phòng","desc":"Thứ tự bắt buộc sử dụng các nguồn tài chính khi thành viên bù trừ mất khả năng thanh toán lỗ vị thế.","points":["Bước 1: Toàn bộ tiền ký quỹ (và xử lý CK ký quỹ) của TVBT vi phạm và KH vi phạm.","Bước 2: Phần đóng góp Quỹ bù trừ của chính TVBT vi phạm.","Bước 3: Phần đóng góp Quỹ bù trừ của các TVBT khác (theo tỷ lệ).","Bước 4: Quỹ phòng ngừa rủi ro nghiệp vụ / dự phòng rủi ro thanh toán."],"trap":"Quỹ bù trừ của chính TVBT vi phạm PHẢI dùng trước Quỹ bù trừ của các TVBT khác!"},{"id":"f2-8","type":"pill","x":270,"y":514,"w":380,"h":54,"color":2,"text":"(5) Vốn hợp pháp VSDC (lớp cuối)\nMở TK HNX đối ứng thanh lý","desc":"Lớp phòng vệ cuối cùng là nguồn vốn hợp pháp của VSDC; đồng thời VSDC mở TK tại HNX để thực hiện giao dịch đối ứng thanh lý vị thế và báo cáo UBCKNN.","points":["Vốn hợp pháp của VSDC chỉ dùng sau khi đã dùng hết 4 lớp trên mà vẫn thiếu.","VSDC có quyền yêu cầu giải trình, cung cấp DS khách hàng, thanh lý vị thế và báo UBCKNN (NĐ 158 Đ.41)."]}],"edges":[{"from":"f2-1","to":"f2-2","label":""},{"from":"f2-2","to":"f2-3","label":"< 90%"},{"from":"f2-2","to":"f2-4","label":"≥ 90% / Thiếu"},{"from":"f2-4","to":"f2-5","label":""},{"from":"f2-5","to":"f2-6","label":"Nộp đủ"},{"from":"f2-5","to":"f2-7","label":"Vỡ nợ TT"},{"from":"f2-7","to":"f2-8","label":"Vẫn thiếu"}]},{"id":"fc3","label":"3. Chọn công cụ phòng ngừa rủi ro","width":920,"height":600,"nodes":[{"id":"f3-1","type":"pill","x":295,"y":14,"w":330,"h":44,"color":0,"text":"Xác định rủi ro cần phòng ngừa","desc":"Bước đầu tiên của bài tập tình huống phòng ngừa: xác định rõ tài sản/dòng tiền đang chịu rủi ro giá hay rủi ro lãi suất.","points":["Rủi ro giá cổ phiếu, danh mục, trái phiếu, hàng hóa ⇒ dùng HĐTL hoặc Quyền chọn.","Rủi ro lãi suất khoản vay/tiền gửi tương lai ⇒ dùng FRA, IRS, Cap, Floor hoặc Collar."]},{"id":"f3-2","type":"diamond","x":300,"y":84,"w":320,"h":80,"color":4,"text":"Phòng ngừa Giá TSCS/DM\nhay Rủi ro Lãi suất?","desc":"Phân nhánh theo loại rủi ro chính của doanh nghiệp hoặc nhà đầu tư.","points":["Nhánh trái: danh mục cổ phiếu/hàng hóa/TPCP biến động giá.","Nhánh phải: khoản vay hoặc tiền gửi thả nổi chịu biến động lãi suất."]},{"id":"f3-3","type":"diamond","x":60,"y":204,"w":320,"h":82,"color":1,"text":"Khóa giá 2 chiều (0 phí)\nhay giữ cơ hội hưởng lợi?","desc":"Chọn giữa cam kết bắt buộc (HĐTL — không mất phí ban đầu nhưng bỏ lỡ lãi thuận chiều) và quyền chọn (trả phí nhưng giữ lợi nhuận).","points":["Bán HĐTL khi nắm giữ TSCS: bù lỗ khi giảm giá nhưng KHÔNG hưởng lợi khi giá tăng.","Mua Put (Protective Put): chặn lỗ phía dưới, vẫn hưởng lợi khi giá tăng."],"trap":"Đừng chọn 'bán HĐTL vẫn được hưởng lợi khi TSCS tăng giá' — đây là bẫy bài tập kinh điển!"},{"id":"f3-4","type":"diamond","x":540,"y":204,"w":320,"h":82,"color":5,"text":"Lo ngại Lãi suất TĂNG (Đi vay)\nhay GIẢM (Cho vay/Đầu tư)?","desc":"Xác định chiều biến động lãi suất gây bất lợi cho bảng cân đối kế toán.","points":["Đi vay thả nổi ⇒ sợ lãi suất TĂNG (tăng chi phí lãi vay).","Cho vay/đầu tư thả nổi ⇒ sợ lãi suất GIẢM (giảm thu nhập lãi)."]},{"id":"f3-5","type":"box","x":20,"y":334,"w":195,"h":92,"color":2,"text":"Dùng HĐTL (Futures)\nGiữ TSCS → BÁN HĐTL\nSắp mua → MUA HĐTL","desc":"Mở vị thế HĐTL ngược chiều với vị thế giao ngay; tính số HĐ theo h* = ρ·σS/σF hoặc theo Beta danh mục.","points":["Phòng ngừa hoàn toàn DM cổ phiếu: Bán N = β × VA / VF.","Tăng/giảm Beta về β*: N = (β* − β) × VA / VF."]},{"id":"f3-6","type":"box","x":235,"y":334,"w":200,"h":92,"color":3,"text":"Dùng Quyền chọn\nSợ giảm → MUA PUT\nSợ tăng → MUA CALL","desc":"Mua quyền chọn như mua hợp đồng bảo hiểm: mất tối đa khoản phí premium nhưng giữ nguyên tiềm năng sinh lời.","points":["Nắm CP sợ giảm giá ⇒ Mua Put (chặn sàn giá bán K − p).","Dự định mua TS sợ tăng giá ⇒ Mua Call (chặn trần giá mua K + c)."]},{"id":"f3-7","type":"box","x":465,"y":334,"w":205,"h":92,"color":6,"text":"Ngừa LS TĂNG (Vay)\n• 1 kỳ: MUA FRA\n• Nhiều kỳ: Swap/Cap","desc":"Công cụ cố định hoặc chặn trần chi phí đi vay thả nổi theo số kỳ điều chỉnh lãi suất.","points":["Mua FRA (trả cố định, nhận thả nổi): khóa LS cho 1 khoản vay đơn tương lai.","IRS (trả cố định, nhận thả nổi) hoặc Mua Cap (giữ lợi ích khi LS giảm); Collar (Mua Cap + Bán Floor) để giảm phí."]},{"id":"f3-8","type":"box","x":690,"y":334,"w":205,"h":92,"color":7,"text":"Ngừa LS GIẢM (Đầu tư)\n• 1 kỳ: BÁN FRA\n• Nhiều kỳ: Swap/Floor","desc":"Công cụ bảo vệ thu nhập lãi của khoản gửi/cho vay hoặc trái phiếu thả nổi khi lãi suất thị trường giảm.","points":["Bán FRA (nhận cố định, trả thả nổi): khóa LS gửi/cho vay 1 kỳ tương lai.","Mua Floor: ấn định lãi suất nhận tối thiểu nhưng vẫn hưởng lợi nếu lãi suất tăng."]},{"id":"f3-9","type":"pill","x":270,"y":494,"w":380,"h":54,"color":0,"text":"Hậu kiểm Basis = S − F\n& Rủi ro đối tác (OTC vs CCP)","desc":"Bước hậu kiểm: đánh giá độ lệch kỳ hạn/TSCS (rủi ro cơ sở), dòng tiền ký quỹ MTM (HĐTL) hoặc rủi ro tín dụng đối tác (OTC).","points":["Short Hedge có lợi khi Basis = S − F tăng; Long Hedge có lợi khi Basis giảm.","Sản phẩm OTC (FRA/Swap/Cap/Floor) không có CCP truyền thống nên phải kiểm soát rủi ro tín dụng đối tác."]}],"edges":[{"from":"f3-1","to":"f3-2","label":""},{"from":"f3-2","to":"f3-3","label":"Giá TSCS / DM"},{"from":"f3-2","to":"f3-4","label":"Lãi suất"},{"from":"f3-3","to":"f3-5","label":"Khóa 2 chiều"},{"from":"f3-3","to":"f3-6","label":"Giữ cơ hội lãi"},{"from":"f3-4","to":"f3-7","label":"LS tăng"},{"from":"f3-4","to":"f3-8","label":"LS giảm"},{"from":"f3-5","to":"f3-9","label":""},{"from":"f3-6","to":"f3-9","label":""},{"from":"f3-7","to":"f3-9","label":""},{"from":"f3-8","to":"f3-9","label":""}]},{"id":"fc4","label":"4. Cây quyết định Định giá CKPS","width":920,"height":600,"nodes":[{"id":"f4-1","type":"pill","x":300,"y":14,"w":320,"h":44,"color":0,"text":"Nhận diện bài toán Định giá CKPS","desc":"Phân loại bài tập tính toán (chiếm ~20% đề thi) thành 3 nhánh công thức lớn: HĐTL/Kỳ hạn, Quyền chọn và CKPS OTC.","points":["Bước 1: Đọc kỹ quy ước gộp lãi (rời rạc (1+r)^T hay liên tục e^(rT)) và quy ước ngày (360 hay 365).","Bước 2: Chú ý đơn vị (tỷ đồng, triệu đồng, đồng/CP hay cả hợp đồng 100 CP)."]},{"id":"f4-2","type":"diamond","x":310,"y":82,"w":300,"h":76,"color":4,"text":"Loại hợp đồng cần định giá\nHĐTL · Quyền chọn · OTC?","desc":"Chọn đúng nhánh công thức theo dữ kiện đề bài cung cấp.","points":["Cho S0, r, T, cổ tức I, chi phí U, CF ⇒ Nhánh HĐTL / Kỳ hạn.","Cho S0, K, u/d hoặc σ, N(d1)/N(d2), c/p ⇒ Nhánh Quyền chọn.","Cho r_tc, r_FRA, R_cap/R_floor, M, T/B ⇒ Nhánh OTC."]},{"id":"f4-3","type":"box","x":20,"y":196,"w":270,"h":88,"color":1,"text":"1. HĐTL & Kỳ hạn (Cost of Carry)\nKhông CF: S0(1+r)^T | S0·e^(rT)\nCó cổ tức I: (S0 − I)(1+r)^T","desc":"Áp dụng Quy luật một giá theo dòng tiền phát sinh trong thời hạn T.","points":["Có chi phí cất trữ U (giá trị hiện tại): F = (S0 + U)(1+r)^T.","Ngoại tệ: F = S0·e^((r − rf)T) hoặc S0·(1+r)^T / (1+rf)^T."],"trap":"Nếu đề cho cổ tức nhận tại t1 < T, phải chiết khấu về t = 0: I = D / (1+r)^t1 trước khi lấy (S0 − I)!"},{"id":"f4-4","type":"box","x":325,"y":196,"w":270,"h":88,"color":3,"text":"2. Quyền chọn (Options)\n• Có c tìm p: Put-Call Parity\n• Có u, d: Mô hình Nhị thức","desc":"Lựa chọn công thức tương ứng dữ kiện rời rạc (nhị thức) hay liên tục (Black-Scholes-Merton).","points":["Put-Call Parity: p = c − S0 + K·e^(−rT) (hoặc K/(1+r)^T).","Nhị thức: p = (e^(rΔt) − d)/(u − d); f = e^(−rΔt)·[p·fu + (1−p)·fd]."],"trap":"Trong Nhị thức 2 kỳ, nhánh giữa (ud) có hệ số tổ hợp là 2: f = e^(−2rΔt)·[p²·fuu + 2p(1−p)·fud + (1−p)²·fdd]."},{"id":"f4-5","type":"box","x":630,"y":196,"w":270,"h":88,"color":5,"text":"3. CKPS OTC (Lãi suất)\nFRA: (r_tc − r_FRA)·M·T/B\nchia chiết khấu [1 + r_tc·T/B]","desc":"Tính khoản thanh toán ròng của FRA, Swap và Caplet/Floorlet.","points":["FRA: F > 0 bên bán trả bên mua; F < 0 bên mua trả bên bán.","IRS: bù trừ ròng hai dòng lãi cố định & thả nổi tại cuối mỗi kỳ thanh toán."],"trap":"Đừng quên kiểm tra mẫu số chiết khấu [1 + r_tc × T/B] ở bài toán FRA!"},{"id":"f4-6","type":"box","x":20,"y":334,"w":270,"h":84,"color":2,"text":"HĐTL TPCP & Trái phiếu CTD\nf0 = [P0(1+r)^T − FV(CI)] / CF\nThanh toán chuyển giao = f0 × CF","desc":"Định giá HĐTL trái phiếu có tính đến coupon CI và hệ số chuyển đổi CF của trái phiếu giao rẻ nhất (CTD).","points":["Ví dụ: P0 = 101.500, r = 5%, T = 0,5, CF = 1,025 ⇒ f0 = 101.500 × 1,05^0,5 / 1,025 ≈ 101.470đ.","Lỗi hay gặp nhất: tính ra 104.007 rồi quên chia cho CF = 1,025."]},{"id":"f4-7","type":"box","x":325,"y":334,"w":270,"h":84,"color":6,"text":"Black-Scholes-Merton (BSM)\nC = S0·N(d1) − K·e^(−rT)·N(d2)\nP = K·e^(−rT)·N(−d2) − S0·N(−d1)","desc":"Công thức BSM cho quyền chọn kiểu Châu Âu trên cổ phiếu không trả cổ tức.","points":["d1 = [ln(S0/K) + (r + σ²/2)T] / (σ√T); d2 = d1 − σ√T.","Mẹo nhanh: N(−x) = 1 − N(x); Δ_call = N(d1); Δ_put = N(d1) − 1."]},{"id":"f4-8","type":"box","x":630,"y":334,"w":270,"h":84,"color":7,"text":"Caplet & Floorlet OTC\nCap = max(0, L−R)·D·P/(Y·100)\nFloor = max(0, R−L)·D·P/(Y·100)","desc":"Tính số tiền thanh toán từng kỳ điều chỉnh lãi suất của quyền chọn trần (Cap) và sàn (Floor).","points":["L: lãi suất thị trường thả nổi (%); R: lãi suất thực hiện (%); D: số ngày kỳ; Y: 360 hoặc 365.","Nếu L ≤ R ⇒ Caplet = 0; nếu L ≥ R ⇒ Floorlet = 0."]},{"id":"f4-9","type":"pill","x":270,"y":490,"w":380,"h":54,"color":0,"text":"Hậu kiểm dấu (+/−), đơn vị\n& Put-Call Parity trước khi chọn","desc":"Kiểm tra nhanh 3 lỗi mất điểm oan trong phòng thi trắc nghiệm tính toán PS.","points":["Kiểm tra Put-Call Parity chéo sau khi tính Nhị thức hoặc BSM: c − p phải xấp xỉ S0 − K·e^(−rT).","Kiểm tra chiều nhận/trả: Long lời khi giá tăng; Short lời khi giá giảm; mua FRA lời khi r_tc > r_FRA."]}],"edges":[{"from":"f4-1","to":"f4-2","label":""},{"from":"f4-2","to":"f4-3","label":"HĐTL / Kỳ hạn"},{"from":"f4-2","to":"f4-4","label":"Quyền chọn"},{"from":"f4-2","to":"f4-5","label":"OTC lãi suất"},{"from":"f4-3","to":"f4-6","label":"Có TPCP/CF"},{"from":"f4-4","to":"f4-7","label":"Cho σ, N(d)"},{"from":"f4-5","to":"f4-8","label":"Cap / Floor"},{"from":"f4-6","to":"f4-9","label":""},{"from":"f4-7","to":"f4-9","label":""},{"from":"f4-8","to":"f4-9","label":""}]}],"trees":[{"id":"tr1","label":"1. Sản phẩm CKPS","root":"Sản phẩm CKPS","branches":[{"title":"CKPS niêm yết trên Sở HNX (Chuẩn hóa)","color":0,"items":[{"name":"HĐTL chỉ số VN30 (VN30FYYMM)","note":"Hệ số nhân 100.000đ, bước giá 0,1 điểm (= 10.000đ), biên độ ±7%, 4 tháng đáo hạn, thanh toán bằng tiền vào Thứ Năm thứ 3 của tháng."},{"name":"HĐTL TPCP 5 năm & 10 năm","note":"Mệnh giá danh nghĩa 1 tỷ đồng (hệ số nhân 10.000), biên độ ±3%, 3 tháng cuối của 3 quý gần nhất, thanh toán chuyển giao vật chất theo danh sách CTD & CF."},{"name":"HĐ quyền chọn niêm yết (Options)","note":"Chuẩn hóa loại quyền (Call/Put), kiểu thực hiện (Châu Âu/Mỹ), giá thực hiện K và quy mô hợp đồng theo NĐ 158 Đ.14."}]},{"title":"HĐ kỳ hạn & HĐ tương lai (Cam kết bắt buộc)","color":1,"items":[{"name":"HĐ kỳ hạn (Forward — OTC)","note":"Thỏa thuận song phương linh hoạt về khối lượng, kỳ hạn, TSCS; không có CCP và không MTM hàng ngày; giao nhận một lần tại đáo hạn."},{"name":"HĐ tương lai (Futures — Sở GDCK)","note":"Phát triển từ Forward nhưng chuẩn hóa, có CCP thế vị, ký quỹ hai chiều và MTM hàng ngày; >95% đóng vị thế đối ứng trước hạn."},{"name":"HĐTL ngoại tệ & hàng hóa","note":"Định giá theo chênh lệch lãi suất F = S0·e^((r − rf)T) hoặc mô hình Cost of Carry cộng chi phí lưu kho U trừ giá trị tiện ích."}]},{"title":"Hợp đồng quyền chọn (Quyền, không nghĩa vụ)","color":2,"items":[{"name":"Quyền chọn Mua (Call) & Bán (Put)","note":"Bên mua trả phí để có quyền mua (Call) hoặc quyền bán (Put) tại giá K; bên bán nhận phí và gánh nghĩa vụ thực hiện khi bên mua đòi quyền."},{"name":"Kiểu Châu Âu vs Kiểu Mỹ","note":"Châu Âu chỉ thực hiện tại ngày đáo hạn T; Mỹ thực hiện bất kỳ ngày nào cho đến ngày đáo hạn T (không phụ thuộc địa lý giao dịch)."},{"name":"Chiến lược Spread · Straddle · Strangle","note":"Spread kết hợp ≥2 quyền cùng loại (Bull/Bear); Straddle mua 1 Call + 1 Put cùng K; Strangle mua Call + Put khác K (đều OTM, phí rẻ hơn)."}]},{"title":"CKPS phi tập trung OTC (Lãi suất & Tiền tệ)","color":4,"items":[{"name":"HĐ kỳ hạn lãi suất (FRA MxN)","note":"Ấn định lãi suất cho khoản vay/gửi bắt đầu sau M tháng, kết thúc sau N tháng (kỳ hạn N−M); thanh toán khoản chênh lệch chiết khấu về đầu kỳ."},{"name":"Hoán đổi lãi suất (IRS) & Tiền tệ","note":"IRS: cùng đồng tiền, không trao đổi gốc, bù trừ ròng. Hoán đổi tiền tệ: 2 đồng tiền, trao đổi gốc tại t=0 & t=T, không bù trừ ròng."},{"name":"Cap, Floor & Collar lãi suất","note":"Cap = chuỗi caplet (Call LS) chặn trần chi phí vay; Floor = chuỗi floorlet (Put LS) chặn sàn thu nhập; Collar = Mua Cap + Bán Floor giảm phí."}]}]},{"id":"tr2","label":"2. Chủ thể TTCKPS Việt Nam","root":"Chủ thể TTCKPS VN","branches":[{"title":"Cơ quan quản lý & Hạ tầng vận hành","color":5,"items":[{"name":"Ủy ban Chứng khoán Nhà nước (UBCKNN)","note":"Cấp GCN đủ điều kiện kinh doanh CKPS (Đ.4) và bù trừ (Đ.9), chấp thuận mẫu HĐ, giám sát và xử lý vi phạm toàn thị trường."},{"name":"Sở GDCK Việt Nam / HNX","note":"Thiết kế hợp đồng mẫu, tổ chức hệ thống đấu giá khớp lệnh/thỏa thuận, chấp thuận và đình chỉ TVGD, giám sát giao dịch."},{"name":"VSDC (Trung tâm thanh toán bù trừ — CCP)","note":"Thế vị giao dịch, quản lý vị thế và tài sản ký quỹ, bù trừ ròng từng tài khoản, vận hành Quỹ bù trừ và xử lý mất khả năng thanh toán."},{"name":"Ngân hàng thanh toán (NHTT)","note":"Thực hiện chuyển khoản tiền lãi/lỗ vị thế hàng ngày, thanh toán đáo hạn và cung cấp dữ liệu số dư tài khoản cho VSDC."}]},{"title":"Thành viên thị trường (NĐ 158 & TT 58)","color":1,"items":[{"name":"Thành viên giao dịch (TVGD)","note":"CTCK được cấp GCN môi giới/tự doanh CKPS và Sở chấp thuận; thực hiện đặt lệnh, kiểm tra ký quỹ trước giao dịch, tách biệt TK."},{"name":"Nhà tạo lập thị trường (Market Maker)","note":"Yết giá hai chiều liên tục để tạo thanh khoản trên Sở; được phép đồng thời tự doanh theo quy chế SGDCK Việt Nam."},{"name":"TVGD đặc biệt (HĐTL TPCP)","note":"Ngân hàng thương mại đáp ứng điều kiện, được giao dịch HĐTL TPCP trên hệ thống của Sở GDCK."},{"name":"TVBT trực tiếp & TVBT chung","note":"Trực tiếp (≥900 tỷ, Quỹ BT ≥10 tỷ) bù trừ cho mình & KH của mình; Chung (≥1.200 tỷ, Quỹ BT ≥15 tỷ) bù trừ thêm cho TV không bù trừ."}]},{"title":"Nhà đầu tư theo mục đích giao dịch","color":3,"items":[{"name":"Người phòng ngừa rủi ro (Hedger)","note":"Mở vị thế CKPS ngược chiều với vị thế giao ngay để khóa giá bán/mua hoặc cố định chi phí lãi vay, chuyển giao rủi ro biến động giá."},{"name":"Nhà đầu cơ (Speculator)","note":"Chủ động chấp nhận rủi ro kiếm lời từ chênh lệch giá với đòn bẩy cao; đóng vai trò cung cấp thanh khoản và đối tác cho Hedger."},{"name":"Kinh doanh chênh lệch giá (Arbitrageur)","note":"Khai thác sai lệch giữa giá phái sinh thực tế và giá lý thuyết để tìm lợi nhuận phi rủi ro, giúp đưa giá thị trường về cân bằng."}]}]},{"id":"tr3","label":"3. Ký quỹ & Phòng vệ CCP","root":"Quản trị rủi ro CCP","branches":[{"title":"Cấu trúc Ký quỹ duy trì yêu cầu (TT 58)","color":0,"items":[{"name":"Ký quỹ ban đầu / Ký quỹ rủi ro (IM)","note":"Bù đắp mức lỗ tiềm tàng tối đa theo kịch bản biến động giá TSCS; VSDC rà soát định kỳ ngày 01, 10, 20 hàng tháng (công bố trước ≥2 ngày LV)."},{"name":"Ký quỹ biến đổi (Variation Margin — VM)","note":"Phản ánh khoản lãi/lỗ chưa thực hiện xác định qua định giá hàng ngày (MTM) cho từng vị thế mở."},{"name":"Ký quỹ song hành & Chuyển giao (DM)","note":"Ký quỹ chuyển giao do NĐT tham gia thanh toán thực hiện HĐTL TPCP nộp để bù lỗ tiềm tàng nếu thiếu tiền hoặc thiếu TPCP giao."},{"name":"Tỷ lệ tiền mặt tối thiểu 80% TSKQ","note":"TVBT có thể nộp tiền và CK hợp lệ nhưng tiền mặt phải ≥ 80% mức ký quỹ yêu cầu; CK mua margin hoặc diện cảnh báo/sáp nhập bị loại."}]},{"title":"Giới hạn an toàn & Giám sát trong phiên","color":4,"items":[{"name":"Giới hạn lệnh (500 HĐ) & Giới hạn vị thế","note":"Giới hạn lệnh tối đa 500 HĐ/lệnh; giới hạn vị thế (5.000–10.000–20.000 HĐ) ngăn chặn thao túng, lũng đoạn giá thị trường."},{"name":"Ngưỡng tỷ lệ sử dụng TSKQ (70%·80%·90%)","note":"70% cảnh báo 1; 80% cảnh báo 2; 90% ngừng mở vị thế mới (VSDC đề nghị HNX đình chỉ, chỉ cho phép giao dịch đối ứng giảm vị thế)."},{"name":"Quyền gọi bổ sung ký quỹ trong phiên","note":"Khi giá biến động mạnh, VSDC và TVBT có quyền gọi bổ sung ký quỹ ngay trong phiên giao dịch (NĐ 158 Đ.33, TT 58 Đ.10)."}]},{"title":"Quỹ bù trừ & Thứ tự 5 lớp bù đắp (TT 58)","color":7,"items":[{"name":"Quỹ bù trừ (10 tỷ trực tiếp / 15 tỷ chung)","note":"Chỉ do TVBT đóng góp; đánh giá lại quy mô hàng tháng và không thấp hơn mức tối thiểu ban đầu."},{"name":"Thứ tự ưu tiên (1) Ký quỹ → (2) Quỹ BT vi phạm","note":"Khi TVBT mất khả năng thanh toán, dùng hết tiền/TSKQ của TVBT và KH vi phạm trước, sau đó dùng phần đóng góp Quỹ BT của chính TVBT đó."},{"name":"Lớp chia sẻ (3) Quỹ BT TV khác → (4) Dự phòng","note":"Nếu vẫn thiếu, huy động phần đóng góp Quỹ bù trừ của các TVBT khác rồi đến Quỹ dự phòng rủi ro thanh toán."},{"name":"Lớp cuối (5) Vốn hợp pháp VSDC & Thanh lý","note":"Vốn hợp pháp của VSDC là chốt chặn cuối cùng; đồng thời VSDC mở TK tại HNX để thực hiện lệnh đối ứng đóng vị thế của TVBT vỡ nợ."}]}]}],"venns":[{"id":"v1","label":"1. Forward vs Futures","mode":2,"left":{"title":"Chỉ HĐ Kỳ hạn (Forward)","color":"var(--c1)","fill":"rgb(14 116 144 / .22)","items":["Giao dịch phi tập trung (OTC), đàm phán song phương trực tiếp.","Điều khoản hoàn toàn linh hoạt theo nhu cầu (quy mô, kỳ hạn, TSCS).","Không có CCP bảo lãnh ⇒ rủi ro tín dụng đối tác cao.","Không hạch toán MTM hàng ngày; chỉ thanh toán 1 lần khi đáo hạn.","Khó đóng vị thế trước hạn; phần lớn dẫn đến chuyển giao thực tế."]},"both":{"title":"Điểm chung cốt lõi","color":"var(--c4)","items":["Đều là cam kết BẮT BUỘC mua/bán TSCS trong tương lai ở mức giá ấn định tại t = 0.","Giá trị hợp đồng ban đầu tại thời điểm ký kết t = 0 đều bằng 0.","Đều chịu nguyên tắc hội tụ giá tại ngày đáo hạn: F_T = S_T.","Đều dùng công thức định giá nền tảng Cost of Carry (khi lãi suất cố định)."]},"right":{"title":"Chỉ HĐ Tương lai (Futures)","color":"var(--c2)","fill":"rgb(37 99 235 / .22)","items":["Niêm yết và giao dịch tập trung trên Sở giao dịch (HNX).","Chuẩn hóa chặt chẽ loại TSCS, quy mô, bước giá, tháng đáo hạn.","Có CCP thế vị ⇒ rủi ro thanh toán gần như bằng 0.","Ký quỹ bắt buộc cả hai bên và hạch toán lãi/lỗ hàng ngày (MTM).","Thanh khoản cao; >95% được tất toán đối ứng trước khi đáo hạn."]}},{"id":"v2","label":"2. Sở GDCK vs OTC","mode":2,"left":{"title":"Chỉ Sở giao dịch (Tập trung)","color":"var(--c1)","fill":"rgb(14 116 144 / .22)","items":["Có Trung tâm thanh toán bù trừ (CCP) làm đối tác trung tâm.","Có Nhà tạo lập thị trường (Market Maker) tạo thanh khoản.","Hợp đồng chuẩn hóa; giá khớp công khai qua đấu giá điện tử.","Tính minh bạch cao, thanh khoản cao, rủi ro thanh toán rất thấp.","Chịu quản lý 3 tầng: Chính phủ, Sở GDCK và tổ chức tự quản."]},"both":{"title":"Điểm chung","color":"var(--c4)","items":["Đều là nơi giao dịch các công cụ phái sinh phục vụ phòng ngừa rủi ro & đầu cơ.","Đều có sự tham gia của tổ chức tài chính trung gian và người dùng cuối cùng.","Đều có thể giao dịch Hợp đồng quyền chọn (sản phẩm xuất hiện ở cả 2 sàn).","Đều hướng tới minh bạch hóa và bù trừ tập trung sau cải tổ G20 (2009)."]},"right":{"title":"Chỉ Thị trường OTC","color":"var(--c5)","fill":"rgb(217 119 6 / .22)","items":["Giao dịch qua mạng lưới điện thoại/máy tính giữa định chế tài chính & KH.","Thiết kế riêng (customized) theo đúng kỳ hạn, mệnh giá nhu cầu thực tế.","Không có CCP truyền thống ⇒ rủi ro tín dụng đối tác cao.","Tính minh bạch thấp, thanh khoản thứ cấp thấp, khó chuyển nhượng.","Quản lý chủ yếu bởi tổ chức tự quản; NĐ 158 Đ.20 yêu cầu báo cáo VSDC."]}},{"id":"v3","label":"3. TVBT Trực tiếp vs Chung","mode":2,"left":{"title":"Chỉ TVBT Trực tiếp","color":"var(--c1)","fill":"rgb(14 116 144 / .22)","items":["Chỉ bù trừ, thanh toán cho giao dịch của chính mình và KH môi giới của mình.","KHÔNG được cung cấp dịch vụ bù trừ cho thành viên không bù trừ.","Điều kiện vốn CTCK (NĐ 158 Đ.9): vốn điều lệ, VCSH tối thiểu 900 tỷ đồng.","Đóng góp tối thiểu ban đầu vào Quỹ bù trừ (TT 58 Đ.16): 10 tỷ đồng."]},"both":{"title":"Điểm chung mọi TVBT","color":"var(--c4)","items":["Được UBCKNN cấp GCN dịch vụ bù trừ và VSDC chấp thuận tư cách thành viên.","CTCK phải duy trì tỷ lệ vốn khả dụng ≥ 260% liên tục 12 tháng, đã có GCN lưu ký.","Đều nộp ký quỹ cho VSDC (tiền mặt ≥ 80%) và đóng Quỹ bù trừ rà soát hàng tháng.","VSDC chịu trách nhiệm thanh toán trực tiếp với cả hai loại TVBT."]},"right":{"title":"Chỉ TVBT Chung","color":"var(--c3)","fill":"rgb(124 58 237 / .22)","items":["Bù trừ cho mình, KH của mình VÀ cho thành viên không bù trừ cùng KH của họ.","Ký hợp đồng ủy thác bù trừ với thành viên giao dịch không phải TVBT.","Điều kiện vốn CTCK (NĐ 158 Đ.9): vốn điều lệ, VCSH tối thiểu 1.200 tỷ đồng.","Đóng góp tối thiểu ban đầu vào Quỹ bù trừ (TT 58 Đ.16): 15 tỷ đồng."]}},{"id":"v4","label":"4. HĐTL · Quyền chọn · Swap (3 vòng)","mode":3,"a":{"title":"HĐ Tương lai","color":"var(--c1)","fill":"rgb(14 116 144 / .20)","items":["Chỉ giao dịch tập trung trên Sở GDCK (chuẩn hóa).","Nghĩa vụ bắt buộc hai chiều; cả mua và bán đều ký quỹ.","Hạch toán MTM hàng ngày; lợi nhuận/thua lỗ tuyến tính."]},"b":{"title":"Quyền chọn","color":"var(--c5)","fill":"rgb(217 119 6 / .20)","items":["Bất đối xứng: bên mua có QUYỀN (lỗ tối đa = phí), bên bán có NGHĨA VỤ.","Người mua phải trả phí (premium) ngay khi mở vị thế.","Định giá phi tuyến theo độ biến động σ (BSM, Nhị thức, Greeks)."]},"c":{"title":"Hoán đổi (Swap)","color":"var(--c3)","fill":"rgb(124 58 237 / .20)","items":["Chuỗi trao đổi nhiều dòng tiền định kỳ theo công thức xác định.","Giao dịch chủ yếu trên OTC (IRS bù trừ ròng; Currency Swap trao đổi gốc).","Thường có giá trị ban đầu bằng 0, không cần trả phí mở như quyền chọn."]},"ab":{"title":"HĐTL ∩ Quyền chọn","items":["Cùng có thể niêm yết chuẩn hóa trên Sở GDCK và bù trừ qua CCP.","Đều có các tham số quy mô HĐ, tháng đáo hạn và đóng vị thế đối ứng dễ dàng."]},"ac":{"title":"HĐTL ∩ Hoán đổi","items":["Cùng mang nghĩa vụ thực hiện hai chiều bắt buộc (không có quyền chọn bỏ).","Giá trị ban đầu tại thời điểm ký kết t = 0 đều bằng 0 (không trả phí quyền)."]},"bc":{"title":"Quyền chọn ∩ Hoán đổi","items":["Cùng giao dịch phổ biến trên thị trường OTC (thiết kế linh hoạt theo KH).","Có thể kết hợp thành công cụ lãi suất phức hợp (Cap/Floor song hành Swap)."]},"all":{"title":"Chung cả 3 công cụ","items":["Đều là chứng khoán phái sinh có giá trị phụ thuộc tài sản cơ sở.","Đều là trò chơi tổng bằng 0, dùng để phòng ngừa rủi ro và quản trị danh mục."]}},{"id":"v5","label":"5. Hedge · Speculate · Arb (3 vòng)","mode":3,"a":{"title":"Phòng ngừa (Hedge)","color":"var(--c1)","fill":"rgb(14 116 144 / .20)","items":["Đang có (hoặc sắp có) vị thế rủi ro trên thị trường cơ sở.","Mở vị thế phái sinh NGƯỢC CHIỀU để bù trừ lãi/lỗ.","Chấp nhận bỏ bớt cơ hội lãi để khóa mức giá/lãi suất ổn định."]},"b":{"title":"Đầu cơ (Speculate)","color":"var(--c5)","fill":"rgb(217 119 6 / .20)","items":["Không nắm giữ TSCS cần bảo vệ; dự đoán xu hướng giá để kiếm lời.","Tận dụng đòn bẩy ký quỹ cao ⇒ lợi nhuận lớn nhưng rủi ro lỗ sâu.","Đóng vai trò cung cấp thanh khoản và làm đối tác cho Hedger."]},"c":{"title":"Chênh lệch giá (Arb)","color":"var(--c3)","fill":"rgb(124 58 237 / .20)","items":["Đồng thời mua rẻ – bán đắt giữa thị trường cơ sở và phái sinh.","Mục tiêu lợi nhuận PHI RỦI RO khi giá lệch khỏi Cost of Carry / Parity.","Giúp xóa bỏ định giá sai và kéo giá thị trường về đúng giá lý thuyết."]},"ab":{"title":"Hedge ∩ Speculate","items":["Cùng đối diện rủi ro biến động giá (Hedger giảm thiểu, Speculator gánh chịu).","Cùng cần theo dõi xu hướng thị trường và quản trị dòng tiền ký quỹ MTM."]},"ac":{"title":"Hedge ∩ Arbitrage","items":["Cùng kết hợp đồng thời vị thế trên thị trường cơ sở và thị trường phái sinh.","Cùng bám sát chênh lệch cơ sở Basis = S − F để ra quyết định."]},"bc":{"title":"Speculate ∩ Arbitrage","items":["Cùng hướng tới mục tiêu tối đa hóa lợi nhuận kinh doanh thuần túy.","Cùng không xuất phát từ nhu cầu bảo vệ hoạt động sản xuất/kinh doanh thực."]},"all":{"title":"Chung cả 3 nhóm chủ thể","items":["Cùng tham gia giao dịch trên TTCKPS theo cùng cơ chế khớp lệnh & ký quỹ.","Cùng góp phần tạo thanh khoản và nâng cao hiệu quả xác lập giá của thị trường."]}}],"fishbones":[{"id":"fb1","label":"1. 6 nhân tố định giá Quyền chọn","effect":"GIÁ HỢP ĐỒNG\nQUYỀN CHỌN","effectDesc":"Theo mô hình Black-Scholes-Merton và bảng các yếu tố ảnh hưởng (7. Options), 6 nhân tố cốt lõi quyết định giá quyền chọn mua (Call) và quyền chọn bán (Put) gồm S0, K, σ, T, r và cổ tức D.","ribs":[{"id":"fb1-r1","pos":"top","color":0,"title":"Giá TSCS (S0)","causes":["S0 tăng: Call (+), Put (−)","Độ nhạy đo bằng Delta (Δ)","S0 > K ⇒ Call ở trạng thái ITM"],"desc":"Giá hiện tại của tài sản cơ sở tác động trực tiếp và ngược chiều lên quyền chọn mua và quyền chọn bán.","points":["S0 tăng làm tăng giá trị nội tại max(S−K, 0) của Call và giảm của Put.","Delta Call = N(d1) ∈ [0; 1]; Delta Put = N(d1) − 1 ∈ [−1; 0]."],"trap":"Đừng nhầm Δ_put = 1 − Δ_call! Công thức đúng là Δ_put = Δ_call − 1 (luôn âm hoặc bằng 0)."},{"id":"fb1-r2","pos":"top","color":1,"title":"Giá thực hiện (K / X)","causes":["K tăng: Call (−), Put (+)","Tác động ngược hoàn toàn S0","K > S0 ⇒ Put ở trạng thái ITM"],"desc":"Giá thực hiện K càng cao càng bất lợi cho quyền được mua (Call) và có lợi cho quyền được bán (Put).","points":["Call bị giới hạn dưới bởi max(S0 − K·e^(−rT), 0).","Put bị giới hạn trên bởi K (kiểu Mỹ) hoặc K·e^(−rT) (kiểu Châu Âu)."],"trap":"Khi S = K là trạng thái ngang giá (ATM), giá trị nội tại bằng 0 nhưng giá quyền chọn vẫn dương nhờ giá trị thời gian."},{"id":"fb1-r3","pos":"top","color":2,"title":"Độ biến động (σ)","causes":["σ tăng: Call (+) và Put (+)","Đo bằng Vega (VC = VP > 0)","Tăng xác suất chạm vùng ITM sâu"],"desc":"Độ biến động giá TSCS là nhân tố duy nhất làm tăng giá đồng thời của CẢ quyền chọn mua và quyền chọn bán (Châu Âu lẫn Mỹ).","points":["Vì lỗ của người mua quyền bị chặn ở mức phí, biến động mạnh chỉ mở rộng cơ hội lãi cực lớn.","Mô hình BSM giả định σ không đổi trong suốt kỳ hạn hợp đồng."],"trap":"Cả Call và Put cùng kỳ hạn, cùng K đều có Vega bằng nhau và luôn dương: V = S0√T·N'(d1) > 0."},{"id":"fb1-r4","pos":"bot","color":3,"title":"Thời gian đáo hạn (T)","causes":["Mỹ: T tăng ⇒ Call (+), Put (+)","Châu Âu: Put có thể bất định (?)","Hao mòn thời gian qua Theta (Θ)"],"desc":"Thời gian còn lại càng dài, giá trị thời gian thường càng lớn do cơ hội biến động có lợi tăng lên.","points":["Quyền chọn kiểu Mỹ càng dài hạn càng có giá trị cao hơn hoặc bằng ngắn hạn.","Theta (Θ = ∂f/∂t) thường mang dấu âm với người mua quyền vì giá trị thời gian giảm dần về 0 khi đến T."],"trap":"Với quyền chọn bán kiểu Châu Âu (không được thực hiện sớm), T tăng kéo dài thời gian chờ nhận tiền K nên tác động có thể là (?) khi Put đang ITM rất sâu."},{"id":"fb1-r5","pos":"bot","color":4,"title":"Lãi suất phi rủi ro (r)","causes":["r tăng: Call (+), Put (−)","Giảm hiện giá PV(K) = K·e^(-rT)","Đo bằng Rho: ρC > 0, ρP < 0"],"desc":"Lãi suất phi rủi ro (thường lấy theo lãi suất TPCP) là biến đầu vào bắt buộc của BSM, làm giảm giá trị hiện tại của khoản giá thực hiện K.","points":["Người mua Call trì hoãn trả K đến T ⇒ r tăng giúp tiết kiệm hiện giá khoản chi ⇒ Call tăng.","Người mua Put trì hoãn nhận K đến T ⇒ r tăng làm giảm hiện giá khoản thu ⇒ Put giảm."],"trap":"Đề cũ từng đánh sai 'lãi suất TPCP không ảnh hưởng giá quyền chọn' — đáp án chuẩn là r CÓ ảnh hưởng!"},{"id":"fb1-r6","pos":"bot","color":5,"title":"Cổ tức tiền mặt (D)","causes":["Cổ tức tăng: Call (−), Put (+)","Giá CP giảm ngày GDKHQ","Giảm S0 hiệu dụng thành S0 − I"],"desc":"Cổ tức tiền mặt trả trong thời hạn quyền chọn làm giá cổ phiếu cơ sở điều chỉnh giảm tại ngày giao dịch không hưởng quyền.","points":["Người giữ quyền chọn không được hưởng cổ tức nhưng chịu tác động giá CP giảm ⇒ Call giảm, Put tăng.","Cổ tức là lý do khiến quyền chọn mua kiểu Mỹ có thể đáng thực hiện sớm ngay trước ngày GDKHQ."],"trap":"Không có cổ tức ⇒ quyền chọn mua Mỹ KHÔNG bao giờ cần thực hiện sớm nên giá bằng quyền chọn mua Châu Âu."}]},{"id":"fb2","label":"2. Rủi ro & Vỡ nợ thanh toán CKPS","effect":"RỦI RO & VỠ NỢ\nTHANH TOÁN CKPS","effectDesc":"Phân tích 6 nhóm nguyên nhân cốt lõi dẫn đến thua lỗ lớn, bị gọi ký quỹ (Margin Call), từ chối thế vị hoặc mất khả năng thanh toán trên thị trường CKPS niêm yết và OTC.","ribs":[{"id":"fb2-r1","pos":"top","color":0,"title":"Đòn bẩy & Biến động giá","causes":["Đòn bẩy cao từ mức ký quỹ nhỏ","Lỗ MTM vượt nhanh số dư TSKQ","Vị thế Bán HĐTL lỗ vô hạn"],"desc":"Đặc tính đòn bẩy tài chính khuếch đại mức lỗ theo tỷ lệ nghịch của tỷ lệ ký quỹ ban đầu (ví dụ IM 10% ⇒ đòn bẩy 10 lần).","points":["Giá biến động ngược chiều 2% làm lỗ ngay 20% vốn ký quỹ.","Chạm trần/sàn ±7% có thể gây tắc nghẽn thanh khoản, không kịp đặt lệnh đối ứng cắt lỗ."],"trap":"Vị thế bán HĐTL chịu lỗ khi giá TSCS tăng — đây là bên bị ghi nợ ký quỹ khi thị trường tăng nóng."},{"id":"fb2-r2","pos":"top","color":1,"title":"Rủi ro cơ sở (Basis)","causes":["Lệch kỳ hạn HĐ chuẩn hóa vs TSCS","Basis = S − F biến động bất lợi","Tính sai hệ số phòng ngừa h*, β"],"desc":"Sự không tương xứng giữa HĐTL chuẩn hóa trên sàn và danh mục thực tế tạo ra rủi ro cơ sở không thể triệt tiêu hoàn toàn.","points":["Short Hedge thiệt hại khi Basis = S − F giảm; Long Hedge thiệt hại khi Basis tăng.","Bán thiếu số hợp đồng so với β × VA/VF chỉ phòng ngừa được một phần rủi ro hệ thống."],"trap":"Basis chỉ chắc chắn hội tụ về 0 tại đúng ngày đáo hạn (F_T = S_T); đóng trước hạn luôn gánh rủi ro cơ sở."},{"id":"fb2-r3","pos":"top","color":2,"title":"Quản trị ký quỹ yếu","causes":["Tỷ lệ sử dụng TSKQ vượt 90%","Tiền mặt < 80% mức KQ yêu cầu","Chậm nộp Margin Call trong phiên"],"desc":"Vi phạm cơ cấu tài sản ký quỹ hoặc chậm bổ sung tiền mặt khiến tài khoản bị đình chỉ mở mới hoặc bị TVBT thanh lý vị thế cưỡng bức.","points":["Tổng tiền + CK > 100% vẫn vi phạm nếu tiền mặt < 80% mức yêu cầu (TT 58 Đ.13).","Chạm ngưỡng 90% ⇒ VSDC đề nghị HNX ngừng giao dịch, chỉ cho phép đối ứng giảm vị thế."],"trap":"TVBT có quyền dùng TSKQ của NĐT để ký quỹ lên VSDC và đóng vị thế bắt buộc khi NĐT mất khả năng thanh toán (NĐ 158 Đ.26)."},{"id":"fb2-r4","pos":"bot","color":3,"title":"Rủi ro đối tác (OTC)","causes":["Không có CCP bảo lãnh thanh toán","Đối tác FRA/Swap vỡ nợ gốc, lãi","Thiếu chuẩn hóa, khó đóng sớm"],"desc":"Trên thị trường phi tập trung OTC, mỗi bên gánh trực tiếp rủi ro tín dụng nếu bên kia không thực hiện nghĩa vụ thanh toán.","points":["Hoán đổi tiền tệ có rủi ro lớn hơn IRS vì trao đổi cả vốn gốc và không bù trừ ròng.","Hợp đồng OTC thiếu thị trường thứ cấp nên khó chuyển nhượng khi cần thoát vị thế."],"trap":"Rủi ro tín dụng đối tác gần như bằng 0 trên HĐTL sàn nhưng rất cao trên Forward, FRA và Swap OTC."},{"id":"fb2-r5","pos":"bot","color":4,"title":"Lỗi vận hành & Hệ thống","causes":["VSDC từ chối thế vị lệnh lỗi","Sự cố hệ thống giao dịch/bù trừ","Nhầm lệnh mở mới vs lệnh đối ứng"],"desc":"Sai sót kỹ thuật hoặc quy trình xử lý lệnh dẫn tới giao dịch không được CCP thế vị hoặc gián đoạn giao dịch toàn thị trường.","points":["VSDC từ chối thế vị nếu ngày GD khác ngày làm việc hệ thống VSDC hoặc sau khi thông báo đình chỉ TVBT.","Sự cố hệ thống GD/bù trừ hoặc TSCS ngừng quá 03 ngày làm việc dẫn tới tạm ngừng GD CKPS."]},{"id":"fb2-r6","pos":"bot","color":5,"title":"Vi phạm pháp lý TVBT","causes":["Vốn khả dụng TVBT dưới 260%","Không tách biệt TK tự doanh/KH","Thiếu hụt đóng góp Quỹ bù trừ"],"desc":"Năng lực tài chính hoặc tuân thủ của thành viên suy yếu gây hiệu ứng dây chuyền sang TV không bù trừ và nhà đầu tư.","points":["TVBT chung bị đình chỉ ⇒ TVGD không bù trừ ủy thác cũng bị đình chỉ tối đa 90 ngày (hoặc đến khi có TVBT thay thế).","VSDC kích hoạt Default Waterfall 5 lớp (TT 58 Đ.15) và mở TK tại HNX đối ứng giảm vị thế."],"trap":"Tiền ký quỹ tạo lập thị trường phải quản lý trong TK ký quỹ tự doanh, không trộn với TK khách hàng."}]}],"cheatsheets":[{"id":"cs1","label":"1. Mốc vốn & Pháp lý","type":"table","headers":["Chỉ tiêu / Quy định","Mốc chuẩn","Căn cứ & Lưu ý dễ nhầm"],"rows":[["Hiệu lực NĐ 158/2020/NĐ-CP",{"tag":"01/01/2021"},"Thay thế NĐ 42/2015/NĐ-CP; văn bản hướng dẫn là TT 58/2021/TT-BTC (thay TT 11/2015)."],["Vốn ĐL & VCSH — Công ty QLQ (tư vấn CKPS)",{"tag":"≥ 25 tỷ"},"NĐ 158 Đ.4 k.3 — Rất dễ nhầm với mức 250 tỷ áp dụng cho CTCK tư vấn CKPS."],["Vốn ĐL & VCSH — CTCK tư vấn đầu tư CKPS",{"tag":"≥ 250 tỷ"},"NĐ 158 Đ.4 k.2 điểm b — Mức thấp nhất trong 3 nghiệp vụ kinh doanh CKPS của CTCK."],["Vốn ĐL & VCSH — CTCK tự doanh CKPS",{"tag":"≥ 600 tỷ"},"NĐ 158 Đ.4 k.2 điểm b — Tự doanh 600 tỷ, môi giới 800 tỷ."],["Vốn ĐL & VCSH — CTCK môi giới CKPS",{"tag":"≥ 800 tỷ"},"NĐ 158 Đ.4 k.2 điểm b — Muốn kinh doanh cả 3 nghiệp vụ CTCK cần tối thiểu 800 tỷ."],["Vốn ĐL & VCSH — CTCK TVBT trực tiếp",{"tag":"≥ 900 tỷ"},"NĐ 158 Đ.9 k.2 điểm c — Phải có thêm GCN đăng ký hoạt động lưu ký chứng khoán."],["Vốn ĐL & VCSH — CTCK TVBT chung",{"tag":"≥ 1.200 tỷ"},"NĐ 158 Đ.9 k.2 điểm c — Được cung cấp dịch vụ bù trừ cho TV không bù trừ & KH của họ."],["Vốn ĐL & VCSH — NHTM / CN NHNNg làm TVBT",{"tag":"5.000 / 1.000 tỷ"},"NĐ 158 Đ.9 k.3: NHTM ≥ 5.000 tỷ; chi nhánh NHNNg vốn được cấp ≥ 1.000 tỷ (câu cũ NĐ 42: NHTM TVBT chung 7.000 tỷ)."],["Tỷ lệ vốn khả dụng (12 tháng liên tục)",{"tag":"220% / 260%"},"220% cho kinh doanh CKPS (Đ.4); 260% cho dịch vụ bù trừ, thanh toán CKPS (Đ.9)."],["Nhân sự chuyên môn & BCTC kiểm toán",{"tag":"≥ 5 NV · 2 năm"},"Tối thiểu 05 NV có CCHN + CC CKPS cho MỖI nghiệp vụ; BCTC 2 năm không lỗ, kiểm toán chấp nhận toàn phần."],["Thời hạn UBCKNN xử lý hồ sơ cấp GCN",{"tag":"5 NLV / 15 ngày"},"NĐ 158 Đ.5: 05 ngày làm việc yêu cầu sửa đổi/bổ sung; 15 ngày cấp GCN từ khi đủ hồ sơ hợp lệ."],["Đóng góp tối thiểu ban đầu Quỹ bù trừ",{"tag":"10 tỷ / 15 tỷ"},"TT 58 Đ.16 k.2: TVBT trực tiếp 10 tỷ, TVBT chung 15 tỷ; đánh giá lại hàng tháng, không thấp hơn mức tối thiểu ban đầu."],["Tỷ lệ tiền mặt tối thiểu trong TSKQ tại VSDC",{"tag":"≥ 80%"},"TT 58 Đ.13 k.4: tiền mặt ≥ 80% mức ký quỹ yêu cầu (phần chứng khoán tối đa 20%)."],["Đình chỉ TVGD không bù trừ khi TVBT chung bị đình chỉ",{"tag":"Tối đa 90 ngày"},"TT 58 Đ.19 k.2: tối đa 90 ngày hoặc đến khi có TVBT thay thế (tùy thời điểm nào đến trước)."],["NHTM đăng ký lại sau hủy bỏ tư cách TVBT",{"tag":"2 năm / 3 năm"},"NĐ 158 Đ.30 k.8: 02 năm nếu hủy bỏ tự nguyện, 03 năm nếu hủy bỏ bắt buộc."],["Tạm ngừng GD CKPS khi TSCS ngừng giao dịch",{"tag":"03 ngày LV"},"NĐ 158 Đ.17 k.3: không xác định được giá TSCS trong 03 ngày làm việc (cần UBCKNN chấp thuận)."]]},{"id":"cs2","label":"2. Thông số HĐTL HNX","type":"table","headers":["Thông số hợp đồng","HĐTL Chỉ số VN30","HĐTL TPCP (5 năm / 10 năm)"],"rows":[["Mã hợp đồng chuẩn",{"tag":"VN30FYYMM"},"GB05FYYMM / GB10FYYMM (YY = năm, MM = tháng đáo hạn; VD VN30F1709 = tháng 09/2017)."],["Quy mô / Hệ số nhân",{"tag":"100.000đ × điểm"},"Mệnh giá danh nghĩa 1 tỷ đồng (hệ số nhân 10.000đ × giá yết theo thang 100.000đ)."],["Bước giá & Giá trị 1 bước",{"tag":"0,1 điểm = 10.000đ"},"Bước giá 1 đồng trên thang 100.000đ (= 10.000đ/HĐ)."],["Biên độ dao động giá ngày",{"tag":"± 7%"},"± 3% tính từ giá tham chiếu (giá TT hôm trước / đóng cửa / lý thuyết)."],["Các tháng đáo hạn niêm yết",{"tag":"4 tháng"},"VN30: tháng hiện tại, kế tiếp, 2 tháng cuối 2 quý gần nhất · TPCP: 3 tháng cuối 3 quý gần nhất."],["Ngày giao dịch cuối cùng",{"tag":"Thứ Năm thứ 3"},"Thứ Năm thứ 3 của tháng đáo hạn (tự động hủy mã cũ & niêm yết mã thay thế)."],["Phương thức thanh toán đáo hạn",{"tag":"Tiền mặt (Cash)"},"Chuyển giao vật chất (Physical) theo danh sách TPCP đủ điều kiện (CTD) & Hệ số chuyển đổi CF."],["Giới hạn lệnh & Giới hạn vị thế",{"tag":"500 HĐ/lệnh"},"Giới hạn vị thế theo đối tượng (5.000 – 10.000 – 20.000 HĐ) để ngăn thao túng giá."],["Định kỳ xác định lại tỷ lệ IM",{"tag":"Ngày 01 · 10 · 20"},"VSDC xác định định kỳ ngày 01, 10, 20 hàng tháng; công bố ít nhất 02 ngày làm việc trước khi áp dụng."],["Ngưỡng tỷ lệ sử dụng TSKQ",{"tag":"70% · 80% · 90%"},"70% cảnh báo 1 · 80% cảnh báo 2 · 90% ngừng giao dịch mở mới (chỉ cho phép lệnh đối ứng)."]]},{"id":"cs3","label":"3. Công thức HĐTL & Hedge","type":"cards","items":[{"title":"Định giá HĐTL (Cost of Carry)","badge":"Rời rạc & Liên tục","formula":"F = S0(1+r)^T  |  F = S0·e^(rT)  |  Có cổ tức: (S0 − I)(1+r)^T  |  Có lưu kho: (S0 + U)(1+r)^T","example":"VD: S0 = 60.000đ, cổ tức 1.500đ sau 3 tháng, r = 8%/năm, T = 0,5 ⇒ I = 1.500/1,08^0,25 = 1.471,4 ⇒ F = (60.000 − 1.471,4)×1,08^0,5 ≈ 60.825đ.","bullets":["Giá trị HĐTL tại t = 0 luôn bằng 0; khác với GIÁ HĐTL F0.","Ngoại tệ: F = S0·e^((r − rf)T) (r: LS nội tệ, rf: LS ngoại tệ)."]},{"title":"Định giá HĐTL Trái phiếu & CF","badge":"Hay quên chia CF","formula":"f0(T) = [P0·(1+r)^T − FV(CI)] / CF(T)   ·   Giá thanh toán giao nhận = f0(T) × CF(T)","example":"VD: CTD giá P0 = 101.500đ, r = 5%/năm, T = 0,5, CF = 1,025, không coupon ⇒ f0 = 101.500 × 1,05^0,5 / 1,025 ≈ 101.470đ.","bullets":["CTD là trái phiếu chuyển giao rẻ nhất trong rổ TPCP đủ điều kiện.","Lãi suất dài hạn tăng 1% ⇒ giá trị HĐTL trái phiếu giảm HƠN 1% (theo Duration)."]},{"title":"Chênh lệch cơ sở (Basis)","badge":"Chuẩn SGK: S − F","formula":"Basis = S − F   ·   Short Hedge nhận: F0 + Basis_t   ·   Long Hedge trả: F0 + Basis_t","example":"Basis tăng (S tăng mạnh hơn F hoặc giảm chậm hơn F) ⇒ Người BÁN HĐTL (Short Hedge) có lợi, người MUA HĐTL bị thiệt.","bullets":["Tại ngày đáo hạn: S_T = F_T ⇒ Basis_T = 0.","Phòng ngừa hoàn hảo bất khả thi trước hạn do rủi ro cơ sở."]},{"title":"Hệ số phòng ngừa tối ưu h*","badge":"Min-Variance Hedge","formula":"h* = ρ × (σS / σF)   ·   Số hợp đồng: N* = h* × (VA / VF)","example":"VD: ρ = 0,9, σS = 2%, σF = 2,4% ⇒ h* = 0,75. Danh mục 5,2 tỷ, VN30 = 1.300 (VF = 130tr) ⇒ N* = 0,75 × 40 = 30 HĐ.","bullets":["h* có thể > 1 hoặc < 1; không âm khi tương quan dương.","VF = Giá HĐTL × Hệ số nhân (VN30: 100.000đ)."]},{"title":"Điều chỉnh Beta danh mục","badge":"HĐTL Chỉ số","formula":"N = (β* − β) × (VA / VF)   ·   N > 0: MUA HĐTL   ·   N < 0: BÁN HĐTL","example":"VD: DM 50tr EUR có β = 0,8, muốn nâng lên β* = 1,2; VF = 5.400 × 50 = 270.000 ⇒ N = +0,4 × 50tr / 270.000 ≈ Mua 74 HĐ.","bullets":["Phòng ngừa hoàn toàn (β* = 0): Bán N = β × VA / VF hợp đồng.","Bán ít hơn mức này là phòng ngừa rủi ro một phần."]},{"title":"Lãi/Lỗ MTM & Đòn bẩy ký quỹ","badge":"Tỷ suất sinh lời","formula":"P&L Long = (DSP − Giá mở/DSP trước) × M × N   ·   ROI = P&L / Ký quỹ ban đầu","example":"VD: Mua Nikkei 16.700, IM = 10%, giá giảm 2% ⇒ Lỗ = 2% / 10% = 20% vốn ký quỹ (đòn bẩy 10x).","bullets":["Vị thế Bán (Short): đảo dấu ⇒ lãi khi giá giảm, lỗ khi giá tăng.","Hạ tỷ lệ sử dụng TSKQ từ 90% về 80%: Nộp thêm = (YC / 0,8) − TSKQ hiện có."]},{"title":"Quy tắc Khối lượng mở (OI)","badge":"Đề thi 08/2025","formula":"Cả 2 mở mới ⇒ OI tăng (+Q)  ·  1 mở & 1 đóng ⇒ OI KHÔNG ĐỔI  ·  Cả 2 đóng ⇒ OI giảm (−Q)","example":"VD: X mở mua 2 HĐ, đối ứng Y bán 2 HĐ để đóng vị thế mua cũ ⇒ OI không đổi (chỉ đổi chủ sở hữu vị thế).","bullets":["OI là tổng số hợp đồng đang lưu hành chưa tất toán — chỉ có trên bảng giá CKPS.","Volume (khối lượng giao dịch) luôn tăng sau mọi lệnh khớp, khác với OI."]}]},{"id":"cs4","label":"4. Công thức Quyền chọn & OTC","type":"cards","items":[{"title":"Trạng thái, Payoff & Hòa vốn","badge":"Call & Put","formula":"Call: Payoff = max(S−K, 0), HV = K + c   ·   Put: Payoff = max(K−S, 0), HV = K − p","example":"VD: Mua Put K = 50.000, phí p = 2.500, đáo hạn S_T = 46.000 ⇒ Lãi ròng = 50.000 − 46.000 − 2.500 = 1.500 ⇒ ROI = 1.500/2.500 = 60%.","bullets":["Call ITM khi S > K; Put ITM khi K > S; ATM khi S = K.","Giá quyền chọn = Giá trị nội tại + Giá trị thời gian; cận trên Call: c ≤ S0."]},{"title":"Ngang giá Mua–Bán (Put-Call Parity)","badge":"Châu Âu, không cổ tức","formula":"c + K·e^(−rT) = p + S0   |   Rời rạc: p = c − S0 + X / (1 + r)^T","example":"VD: S0 = 85.000, X = 85.000, c = 10.366, 6 tháng r_6th = 2,5% ⇒ p = 10.366 − 85.000 + 85.000/1,025 ≈ 8.293đ.","bullets":["Dùng kiểm tra chéo bài tập Nhị thức hoặc tìm nhanh giá Put từ giá Call.","Nếu cổ phiếu có cổ tức PV = I: thay S0 bằng (S0 − I)."]},{"title":"Mô hình Nhị thức (1 & 2 kỳ)","badge":"Xác suất trung hòa RR","formula":"p = (e^(rΔt) − d) / (u − d)   ·   1 kỳ: f = e^(−rΔt)[p·fu + (1−p)·fd]","example":"VD: S0 = 50.000, u = 1,2, d = 0,8, r = 5% liên tục, Δt = 1 ⇒ p = (e^0,05 − 0,8)/0,4 = 0,6282.","bullets":["2 kỳ: f = e^(−2rΔt)·[p²·fuu + 2p(1−p)·fud + (1−p)²·fdd].","Với lãi đơn/rời rạc 1 kỳ: thay e^(rΔt) bằng (1 + r_kỳ)."]},{"title":"Black-Scholes-Merton & Greeks","badge":"Định giá & Độ nhạy","formula":"C = S0·N(d1) − K·e^(−rT)·N(d2)  ·  ΔC = N(d1)  ·  ΔP = N(d1) − 1","example":"d1 = [ln(S0/K) + (r + σ²/2)T] / (σ√T); d2 = d1 − σ√T. Lưu ý: ΓC = ΓP > 0; Vega_C = Vega_P > 0; ρC > 0, ρP < 0.","bullets":["Giả định BSM: lợi suất log-chuẩn, σ & r không đổi, không thuế/phí, cho bán khống, không Arbitrage.","Theta (Θ) thường âm với người mua quyền do hao mòn giá trị thời gian."]},{"title":"Chiến lược Spread · Straddle · Strangle","badge":"Phối hợp vị thế","formula":"Bull Call: Mua C(K1) + Bán C(K2)  ·  Straddle HV: K ± (c + p)","example":"VD Bull Call: Mua K1=50.000 (c=3.000), Bán K2=55.000 (c=1.200) ⇒ Lỗ tối đa 1.800; Lãi tối đa 5.000 − 1.800 = 3.200; HV 51.800.","bullets":["Spread dùng ≥2 quyền chọn CÙNG loại (cùng Call hoặc cùng Put).","Strangle (khác K, đều OTM) tốn phí ít hơn Straddle nhưng cần giá biến động mạnh hơn."]},{"title":"Thanh toán FRA (Chiết khấu đầu kỳ)","badge":"CKPS OTC","formula":"F (góc độ người mua) = (r_tc − r_FRA) × M × (T/B) ÷ [1 + r_tc × (T/B)]","example":"VD: Mua FRA Libor 180/360, r_FRA = 8,5%, r_tc = 9%, M = 10tr ⇒ F = 0,5%×10tr×0,5 / 1,045 ≈ 23.923,44 (nhận từ bên bán).","bullets":["Thứ tự 4 mốc: Ngày GD → Ngày định lãi (trước 2 ngày) → Ngày thanh toán → Ngày đáo hạn vay.","FRA 3x9: bắt đầu sau 3 tháng, kết thúc sau 9 tháng ⇒ kỳ hạn vay = 6 tháng."]},{"title":"Cap, Floor, Collar & Hoán đổi (Swap)","badge":"Phòng ngừa lãi suất","formula":"Cap = max(0, L−R)·D·P/(Y·100)  ·  Floor = max(0, R−L)·D·P/(Y·100)","example":"VD Floor: P = 50 tỷ, R = 6%, L = 4,8%, D = 91, Y = 365 ⇒ (6 − 4,8)×91×50tỷ / 36.500 = 149.589.041đ.","bullets":["Collar (Mua Cap 9% + Bán Floor 6%): kẹp lãi suất vay hiệu dụng trong [6%; 9%].","IRS: bù trừ ròng, không trao đổi gốc; Currency Swap: trao đổi gốc t=0 & t=T, không bù trừ ròng."]}]},{"id":"cs5","label":"5. Top 12 Bẫy Phòng Thi","type":"table","headers":["Chủ đề","Bẫy đề thi hay gài","Đáp án chuẩn & Cách né bẫy"],"rows":[["Vai trò TTCKPS","Chọn 'Luân chuyển vốn từ nơi thừa sang nơi thiếu'","SAI — Đó là vai trò của TTCK cơ sở. CKPS là zero-sum, giúp quản lý rủi ro & xác lập giá."],["Delta quyền chọn bán","Chọn 'Δ_put = 1 − Δ_call'","SAI — Đúng là Δ_put = Δ_call − 1 = N(d1) − 1 ∈ [−1; 0]."],["Biến của Black-Scholes","Chọn 'Lãi suất TPCP không ảnh hưởng giá quyền chọn'","SAI — Lãi suất phi rủi ro r là biến bắt buộc trong BSM ⇒ 'Không có câu nào đúng'."],["Quyền chọn Mỹ vs Âu","Chọn 'Call Mỹ LUÔN lớn hơn Call Châu Âu'","SAI — Với cổ phiếu KHÔNG trả cổ tức, Call Mỹ BẰNG Call Châu Âu."],["Mức sinh lời quyền chọn","Chia payoff cho phí (vd 4.000/2.500 = 160%)","SAI — Phải lấy LÃI RÒNG / Phí: (4.000 − 2.500)/2.500 = 60%."],["Chênh lệch cơ sở Basis","Đảo ngược chiều lợi/hại khi Basis tăng","Nhớ chuẩn SGK Basis = S − F ⇒ Basis tăng: Short Hedge CÓ LỢI, Long Hedge BỊ THIỆT."],["Sở hữu TSCS + Bán HĐTL","Chọn 'vẫn được hưởng lợi khi TSCS tăng giá'","SAI — Bán HĐTL khóa giá bán cố định, lãi trên TSCS bị triệt tiêu bởi lỗ trên HĐTL."],["Mã HĐTL VN30F1709","Đọc '17' là ngày 17 tháng 09","SAI — 17 là NĂM 2017, 09 là THÁNG 09; ngày GD cuối cùng là Thứ Năm thứ 3 của tháng."],["Khối lượng mở (OI)","Cứ có khớp lệnh là chọn 'OI tăng'","SAI — 1 bên mở mới + 1 bên đóng vị thế ⇒ OI KHÔNG ĐỔI; cả 2 đóng ⇒ OI giảm."],["Tỷ lệ tiền ký quỹ 80%","Tổng tiền + CK > yêu cầu nên kết luận 'Đạt'","SAI — Tiền mặt riêng lẻ PHẢI ≥ 80% mức ký quỹ yêu cầu (TT 58 Đ.13 k.4)."],["Quỹ bù trừ tối thiểu","Rút tiền xuống dưới mức ban đầu khi đánh giá lại giảm","SAI — Nghĩa vụ mới = max(tính toán; 10 tỷ trực tiếp / 15 tỷ chung), không rút dưới sàn."],["Vốn khả dụng & Vốn tư vấn","Lẫn lộn 220% vs 260% và 25 tỷ vs 250 tỷ","Kinh doanh CKPS: 220% (CTCK tư vấn 250 tỷ, Cty QLQ 25 tỷ) · Bù trừ: 260% (900 / 1.200 tỷ)."]]}],"cornell":[{"id":"t1","topic":"1. Tổng quan CKPS & thị trường CKPS (51 câu)","cues":["Theo Luật Chứng khoán, CKPS là gì và gồm những hợp đồng nào?","Tại sao nói TTCKPS KHÔNG phải nơi luân chuyển/huy động vốn trực tiếp?","Sản phẩm CKPS nào giao dịch được trên cả Sở GDCK lẫn OTC?","Điểm khác biệt cốt lõi nhất về thành phần tham gia giữa Sở GDCK và OTC?","Định hướng cải tổ thị trường CKPS OTC của G20 năm 2009 yêu cầu gì?"],"notes":["CKPS là công cụ tài chính dạng hợp đồng xác nhận quyền, nghĩa vụ thanh toán tiền hoặc chuyển giao TSCS theo giá và thời điểm xác định; gồm HĐ quyền chọn, HĐ tương lai, HĐ kỳ hạn (học thuật thêm Hoán đổi).","TTCKPS là trò chơi tổng bằng 0 (zero-sum): không huy động vốn mới mà phục vụ quản lý/phân bổ rủi ro, xác lập giá kỳ vọng tương lai, tăng hiệu quả đầu tư (vốn ít, tương đương bán khống) và gián tiếp hỗ trợ huy động vốn.","Hợp đồng quyền chọn giao dịch trên CẢ Sở GDCK và OTC; HĐTL chỉ trên Sở; HĐ kỳ hạn và Hoán đổi chủ yếu trên OTC.","Sở GDCK có Trung tâm thanh toán bù trừ (CCP — giảm rủi ro thanh toán gần như bằng 0) và Nhà tạo lập thị trường; OTC truyền thống không có CCP và chịu quản lý chủ yếu bởi tổ chức tự quản.","Mọi hợp đồng OTC phải báo cáo lên cơ sở dữ liệu giao dịch (Trade Repositories); các HĐ OTC đã chuẩn hóa đưa lên Sở/nền tảng điện tử và bù trừ qua CCP."],"summary":"TTCKPS là thị trường zero-sum quản trị rủi ro và xác lập giá, phân thành Sở GDCK chuẩn hóa có CCP và thị trường OTC linh hoạt nhưng rủi ro đối tác cao."},{"id":"t2","topic":"2. Hợp đồng kỳ hạn & hợp đồng tương lai (59 câu)","cues":["Tại t = 0 của HĐ kỳ hạn/HĐTL, điều gì xảy ra và giá trị hợp đồng bằng bao nhiêu?","Điểm khác biệt quyết định giữa HĐ tương lai (Futures) và HĐ kỳ hạn (Forward)?","Mức lỗ tối đa của vị thế Mua (Long) và vị thế Bán (Short) HĐTL khác nhau ra sao?","Cơ chế Mark-to-Market hàng ngày và đòn bẩy ký quỹ hoạt động thế nào?","Tỷ lệ HĐTL tất toán trước đáo hạn và quan hệ F_T với S_T khi đáo hạn?"],"notes":["Tại t = 0 hai bên chỉ thỏa thuận giá và khối lượng (chưa chuyển giao tiền/tài sản), giá trị hợp đồng ban đầu bằng 0; cả hai bên mua và bán HĐTL đều phải nộp ký quỹ bảo đảm thực hiện hợp đồng.","HĐTL xuất phát từ HĐ kỳ hạn nhưng được chuẩn hóa (loại TSCS, quy chuẩn kỹ thuật, quy mô, kỳ hạn — chỉ giá do cung cầu quyết định), có CCP thế vị và đánh giá MTM hàng ngày.","Long lỗ tối đa hữu hạn khi giá TSCS về 0 (= F0 × quy mô); Short bị lỗ và bị ghi nợ ký quỹ khi giá tăng ⇒ lỗ tối đa KHÔNG XÁC ĐỊNH ĐƯỢC (vô hạn).","MTM hạch toán lãi/lỗ hàng ngày thẳng vào tài khoản ký quỹ; với IM = 10% (đòn bẩy 10x), giá biến động 2% tạo lãi/lỗ 20% trên vốn ký quỹ.","Hơn 95% HĐTL đóng vị thế trước hạn bằng giao dịch đối ứng (không giao hàng vật chất); tại ngày đáo hạn giá luôn hội tụ F_T = S_T."],"summary":"HĐTL là phiên bản chuẩn hóa trên sàn của HĐ kỳ hạn với ký quỹ hai chiều, MTM hàng ngày, hội tụ F_T = S_T và trên 95% đóng đối ứng trước hạn."},{"id":"t3","topic":"3. Định giá & ứng dụng HĐTL (72 câu)","cues":["Công thức Cost of Carry cho tài sản không dòng tiền, có cổ tức I và có chi phí cất trữ U?","Công thức định giá HĐTL trái phiếu Chính phủ có hệ số chuyển đổi CF?","Basis được định nghĩa thế nào và biến động Basis ảnh hưởng ra sao đến Short vs Long Hedge?","Công thức hệ số phòng ngừa tối thiểu phương sai h* và điều chỉnh Beta danh mục?","Tại sao phòng ngừa rủi ro hoàn hảo 100% bằng HĐTL thường không khả thi?"],"notes":["Theo Quy luật một giá: không dòng tiền F = S0(1+r)^T hoặc S0·e^(rT); có cổ tức hiện giá I ⇒ (S0 − I)(1+r)^T; có chi phí lưu kho hiện giá U ⇒ (S0 + U)(1+r)^T.","Với trái phiếu chuyển giao rẻ nhất (CTD): f0(T) = [P0(1+r)^T − FV(CI)] / CF(T); số tiền thanh toán khi giao nhận = f0(T) × CF(T).","Chuẩn SGK: Basis = S − F. Người bán HĐTL (Short Hedge) nhận giá hiệu dụng F0 + Basis_t ⇒ CÓ LỢI khi Basis tăng; người mua HĐTL (Long Hedge) BỊ THIỆT khi Basis tăng.","h* = ρ × (σS/σF), N = h* × (VA/VF); điều chỉnh Beta: N = (β* − β) × (VA/VF) (N > 0 mua, N < 0 bán; phòng ngừa hoàn toàn đặt β* = 0).","Do HĐTL chuẩn hóa không khớp tuyệt đối về quy mô, thời điểm đáo hạn và đặc tính TSCS nên luôn tồn tại rủi ro cơ sở; bán HĐTL khóa giá bán nhưng không được hưởng lợi nếu TSCS tăng."],"summary":"Định giá HĐTL bám sát Cost of Carry (nhớ trừ I, cộng U, chia CF), còn ứng dụng phòng ngừa xoay quanh Basis = S − F, h* = ρ·σS/σF và công thức Beta."},{"id":"t4","topic":"4. Hợp đồng quyền chọn (121 câu)","cues":["Khi nào Call và Put ở trạng thái ITM; phân biệt giá trị đáo hạn (payoff) với lãi ròng?","Phát biểu công thức Put-Call Parity và quy tắc so sánh Call Mỹ vs Call Châu Âu?","Xác suất trung hòa rủi ro p trong Nhị thức và các giả định cốt lõi của Black-Scholes?","Dấu của 5 hệ số Greeks (Delta, Gamma, Vega, Theta, Rho) cho Call và Put?","Phân biệt chiến lược Spread (Bull/Bear), Straddle và Strangle?"],"notes":["Call ITM khi S > K (payoff S−K, hòa vốn K+c); Put ITM khi K > S (payoff K−S, hòa vốn K−p). Giá trị đáo hạn không trừ phí; lãi ròng và mức sinh lời (ROI = lãi ròng/phí) bắt buộc trừ phí.","Put-Call Parity (Châu Âu, không cổ tức): c + K·e^(−rT) = p + S0 (rời rạc: p = c − S0 + K/(1+r)^T). Trên cổ phiếu không trả cổ tức, Call Mỹ BẰNG Call Châu Âu.","Nhị thức: p = (e^(rΔt) − d)/(u − d). BSM giả định lợi suất log-chuẩn, σ và r không đổi, không thuế/phí, cho phép bán khống và không có Arbitrage.","ΔC = N(d1) ∈ [0;1], ΔP = ΔC − 1 ∈ [−1;0]; ΓC = ΓP > 0; Vega_C = Vega_P > 0; ρC > 0, ρP < 0; Θ thường âm với người mua. Lưu ý cả 6 yếu tố S0, K, σ, T, r, cổ tức đều ảnh hưởng giá.","Spread kết hợp ≥2 quyền cùng loại (Bull Call: mua K1 thấp + bán K2 cao); Straddle mua 1 Call + 1 Put cùng K (hòa vốn K ± tổng phí); Strangle khác K đều OTM (phí thấp hơn nhưng cần biến động mạnh hơn)."],"summary":"Quyền chọn mang cấu trúc bất đối xứng quyền–nghĩa vụ, liên kết chặt qua Put-Call Parity, định giá bằng Nhị thức/BSM và quản trị rủi ro bằng 5 hệ số Greeks."},{"id":"t5","topic":"5. CKPS OTC — FRA, Hoán đổi, Cap/Floor (71 câu)","cues":["Phân biệt mục đích phòng ngừa của bên Mua FRA và bên Bán FRA; cách đọc ký hiệu FRA MxN?","Thứ tự 4 mốc thời gian và công thức thanh toán chiết khấu của FRA?","Hoán đổi lãi suất (IRS) khác Hoán đổi tiền tệ (Currency Swap) ở những điểm nào?","Cap và Floor là gì, thời điểm thực hiện quyền và công thức tính dòng tiền thanh toán?","Chiến lược Collar hoạt động thế nào khi doanh nghiệp đi vay thả nổi?"],"notes":["Mua FRA: trả cố định, nhận thả nổi ⇒ ngừa lãi suất TĂNG (người vay); Bán FRA: nhận cố định, trả thả nổi ⇒ ngừa lãi suất GIẢM (người cho vay/đầu tư). FRA 3x9: bắt đầu sau 3 tháng, kết thúc sau 9 tháng ⇒ kỳ hạn 6 tháng.","4 mốc: Ngày giao dịch → Ngày định lãi (trước thanh toán 2 ngày) → Ngày thanh toán (đáo hạn FRA, bắt đầu vay) → Ngày đáo hạn vay. Thanh toán: F = (r_tc − r_FRA)·M·(T/B) ÷ [1 + r_tc·(T/B)] (chiết khấu về ngày thanh toán, không trao đổi gốc).","IRS áp dụng cho cùng 1 đồng tiền, không trao đổi gốc, thanh toán bù trừ ròng; Hoán đổi tiền tệ áp dụng 2 đồng tiền, có thể trao đổi gốc tại t = 0 & t = T và chuyển giao dòng tiền độc lập (không bù trừ ròng).","Cap là chuỗi quyền chọn mua LS châu Âu (caplets, chặn trần LS vay); Floor là chuỗi quyền chọn bán LS châu Âu (floorlets, chặn sàn LS đầu tư), thực hiện tại mỗi ngày rollover: max(0, ±(L−R))·D·P/(Y·100).","Collar = Mua Cap (trần cao) + Bán Floor (sàn thấp): phí bán Floor bù đắp phí mua Cap, kẹp chi phí lãi vay hiệu dụng trong khoảng [R_sàn; R_trần]."],"summary":"CKPS OTC (FRA, Swap, Cap/Floor/Collar) chuyên biệt hóa phòng ngừa rủi ro lãi suất và tiền tệ với điểm then chốt là công thức chiết khấu FRA và cơ chế bù trừ ròng."},{"id":"t6","topic":"6. Giao dịch CKPS trên Sở giao dịch (107 câu)","cues":["Các mô hình sở hữu Sở phái sinh và trình tự niêm yết bộ mã hợp đồng trên HNX?","Thông số chuẩn của HĐTL VN30 (hệ số nhân, bước giá, biên độ, 4 tháng đáo hạn, ngày GD cuối)?","Đọc mã VN30F1709 và phân biệt HĐTL VN30 với HĐTL TPCP?","Quy tắc biến động Khối lượng vị thế mở (Open Interest — OI) trong 3 tình huống khớp lệnh?","Giới hạn lệnh, giới hạn vị thế và trách nhiệm của Thành viên giao dịch?"],"notes":["3 mô hình sở hữu: độc lập, trực thuộc SGDCK cơ sở, cùng tập đoàn. Sở xây dựng hợp đồng mẫu → cơ quan thẩm quyền chấp thuận → niêm yết bộ mã nhiều tháng → tự động hủy & niêm yết thay thế khi đáo hạn (không có khái niệm tổ chức niêm yết).","VN30: hệ số nhân 100.000đ, bước giá 0,1 điểm (= 10.000đ), biên độ ±7%, 4 tháng đáo hạn (tháng hiện tại, kế tiếp, 2 tháng cuối 2 quý gần nhất), ngày GD cuối là Thứ Năm thứ 3 của tháng, thanh toán bằng tiền.","VN30F1709 = HĐTL chỉ số VN30 đáo hạn tháng 09/2017 ('17' là năm). HĐTL TPCP mệnh giá 1 tỷ (nhân 10.000), biên độ ±3%, 3 tháng cuối 3 quý, chuyển giao vật chất theo CTD & CF.","OI tăng khi cả 2 bên mở mới; KHÔNG ĐỔI khi 1 bên mở mới và 1 bên đóng vị thế cũ; giảm khi cả 2 bên cùng đóng vị thế.","Giới hạn lệnh 500 HĐ/lệnh; giới hạn vị thế (5.000–10.000–20.000 HĐ) ngăn thao túng giá. TVGD phải kiểm tra đủ ký quỹ trước khi đẩy lệnh, tách biệt TK tự doanh/KH và cung cấp cảnh báo rủi ro."],"summary":"Sở HNX vận hành đấu giá điện tử cho HĐTL VN30 (±7%, nhân 100.000đ, 4 tháng) và TPCP (±3%, giao vật chất) với chỉ báo đặc thù là Khối lượng mở (OI)."},{"id":"t7","topic":"7. Bù trừ, thanh toán & ký quỹ CKPS (187 câu)","cues":["Vai trò CCP, nguyên tắc thế vị, bù trừ từng tài khoản và trường hợp VSDC từ chối thế vị?","Ký quỹ duy trì yêu cầu gồm những thành phần nào và quy định tỷ lệ tiền mặt 80%?","Định kỳ rà soát IM và các ngưỡng cảnh báo tỷ lệ sử dụng TSKQ (70%·80%·90%)?","Mức đóng góp ban đầu Quỹ bù trừ và quy tắc đánh giá lại hàng tháng?","Thứ tự chính xác 5 lớp bù đắp khi TVBT mất khả năng thanh toán (TT 58 Đ.15)?"],"notes":["VSDC làm CCP (người mua của mọi người bán, chỉ chịu trách nhiệm với TVBT); bù trừ ròng trên CÙNG 1 tài khoản; từ chối thế vị giao dịch sai ngày làm việc VSDC hoặc phát sinh sau thông báo đình chỉ TVBT.","Ký quỹ duy trì yêu cầu gồm: ký quỹ ban đầu/rủi ro (IM), ký quỹ biến đổi (VM theo MTM), ký quỹ song hành và ký quỹ chuyển giao HĐTL TPCP (DM). Tiền mặt phải ≥ 80% mức yêu cầu; CK mua margin hoặc diện cảnh báo/sáp nhập không được dùng.","VSDC xác định lại IM định kỳ ngày 01, 10, 20 hàng tháng (công bố trước ≥2 ngày làm việc); tỷ lệ sử dụng TSKQ: 70% cảnh báo 1, 80% cảnh báo 2, 90% ngừng mở mới (chỉ cho đối ứng). Tiền gửi ký quỹ không được gửi có kỳ hạn.","Quỹ bù trừ chỉ do TVBT đóng góp: ban đầu tối thiểu 10 tỷ (TVBT trực tiếp) và 15 tỷ (TVBT chung); đánh giá lại hàng tháng và nghĩa vụ mới không thấp hơn mức tối thiểu ban đầu.","Default Waterfall TT 58 Đ.15: (1) Tiền/TSKQ của TVBT & KH vi phạm → (2) Quỹ bù trừ của chính TVBT vi phạm → (3) Quỹ bù trừ của TVBT khác → (4) Quỹ dự phòng RRTT → (5) Vốn hợp pháp VSDC (+ mở TK tại HNX đối ứng thanh lý)."],"summary":"VSDC (CCP) kiểm soát rủi ro hệ thống bằng thế vị, ký quỹ IM/VM/DM (tiền mặt ≥80%), ngưỡng 70%–80%–90% và chuỗi phòng vệ 5 lớp theo TT 58 Đ.15."},{"id":"t8","topic":"8. Pháp luật CKPS — NĐ 158/2020 & TT 58/2021 (109 câu)","cues":["Hiệu lực của NĐ 158/2020 và phân công ban hành quy chế giữa Sở GDCK vs VSDC?","Điều kiện vốn, tỷ lệ vốn khả dụng và nhân sự để kinh doanh CKPS (NĐ 158 Đ.4)?","Điều kiện vốn và vốn khả dụng để cung cấp dịch vụ bù trừ CKPS (NĐ 158 Đ.9)?","Thời hạn cấp GCN của UBCKNN và thời hạn đình chỉ/hủy bỏ tư cách thành viên?","Nghĩa vụ mở tài khoản, xử lý KH vi phạm (chưa thành niên) và báo cáo giao dịch OTC?"],"notes":["NĐ 158/2020/NĐ-CP có hiệu lực từ 01/01/2021 (thay NĐ 42/2015), hướng dẫn bởi TT 58/2021/TT-BTC (thay TT 11/2015). Sở ban hành quy chế giao dịch & thành viên GD; VSDC ban hành quy chế TVBT, ký quỹ, bù trừ, quỹ bù trừ.","Kinh doanh CKPS (Đ.4): CTCK tư vấn ≥250 tỷ, tự doanh ≥600 tỷ, môi giới ≥800 tỷ; Cty QLQ ≥25 tỷ; tỷ lệ vốn khả dụng ≥220% (12 tháng), không lỗ 2 năm, kiểm toán chấp nhận toàn phần, ≥5 NV/nghiệp vụ.","Dịch vụ bù trừ (Đ.9): CTCK có GCN lưu ký, TVBT trực tiếp ≥900 tỷ, TVBT chung ≥1.200 tỷ, vốn khả dụng ≥260% (12 tháng); NHTM ≥5.000 tỷ; chi nhánh NHNNg ≥1.000 tỷ.","UBCKNN: 05 ngày làm việc yêu cầu bổ sung, 15 ngày cấp GCN. TVGD không bù trừ bị đình chỉ tối đa 90 ngày (hoặc tới khi có TVBT mới); NHTM hủy TVBT đăng ký lại sau 2 năm (tự nguyện) hoặc 3 năm (bắt buộc).","NĐT mở TK giao dịch tại TVGD và TK ký quỹ tại TVBT; phát hiện KH chưa thành niên ⇒ dừng nhận lệnh (trừ đối ứng) và đóng TK sau thanh lý; giao dịch CKPS thỏa thuận/OTC phải thông báo văn bản cho VSDC (Đ.20)."],"summary":"NĐ 158/2020 và TT 58/2021 chốt rạch ròi ngưỡng vốn (25–250–600–800–900–1.200–5.000 tỷ), vốn khả dụng (220% vs 260%) và kỷ luật đình chỉ/hủy tư cách thành viên."}]};
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MKEY = "study.ps.flowchart.mastered";
+  const TKEY = "study.ps.flowchart.theme";
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const svgEl = (tag, attrs = {}, text) => {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+  const PALETTE = [
+    { stroke: "var(--c1)", fill: "var(--c1-bg)" },
+    { stroke: "var(--c2)", fill: "var(--c2-bg)" },
+    { stroke: "var(--c3)", fill: "var(--c3-bg)" },
+    { stroke: "var(--c4)", fill: "var(--c4-bg)" },
+    { stroke: "var(--c5)", fill: "var(--c5-bg)" },
+    { stroke: "var(--c6)", fill: "var(--c6-bg)" },
+    { stroke: "var(--c7)", fill: "var(--c7-bg)" },
+    { stroke: "var(--c8)", fill: "var(--c8-bg)" }
+  ];
+
+  const { mindmap: MINDMAP, concept: CONCEPT, flowcharts: FLOWCHARTS, trees: TREES, venns: VENNS, fishbones: FISHBONES, cheatsheets: CHEATSHEETS, cornell: CORNELL } = DATA;
+
+  const state = {
+    view: "mindmap",
+    mmExpanded: new Set(MINDMAP.branches.map(b => b.id)),
+    mmSelected: "root",
+    cmSelected: null,
+    fcId: FLOWCHARTS[0].id,
+    fcSelected: FLOWCHARTS[0].nodes[0].id,
+    trId: TREES[0].id,
+    vnId: VENNS[0].id,
+    vnZone: "all",
+    fbId: FISHBONES[0].id,
+    fbSelected: FISHBONES[0].ribs[0].id,
+    csId: CHEATSHEETS[0].id,
+    zoom: { mm: 1, cm: 1, fc: 1, tr: 1, fb: 1 },
+    mastered: new Set()
+  };
+
+  function loadMastered() {
+    try {
+      const a = JSON.parse(localStorage.getItem(MKEY));
+      if (Array.isArray(a)) state.mastered = new Set(a);
+    } catch { /* ignore */ }
+    updateMasteryPill();
+  }
+  function saveMastered() {
+    try { localStorage.setItem(MKEY, JSON.stringify([...state.mastered])); } catch { /* ignore */ }
+    updateMasteryPill();
+  }
+  function updateMasteryPill() {
+    $("mastery-pill").textContent = `Thuộc ${state.mastered.size}/${CORNELL.length}`;
+  }
+
+  function addSvgText(parent, x, y, lines, attrs = {}) {
+    const arr = Array.isArray(lines) ? lines : String(lines).split("\n");
+    const lh = attrs.lh || 15;
+    const t = svgEl("text", {
+      x, y: y - ((arr.length - 1) * lh) / 2,
+      "text-anchor": attrs.anchor || "middle",
+      "dominant-baseline": "central",
+      fill: attrs.fill || "var(--ink)",
+      "font-size": attrs.size || 12.5,
+      "font-weight": attrs.weight || 600,
+      "font-family": '"Segoe UI", Arial, sans-serif'
+    });
+    arr.forEach((line, i) => t.append(svgEl("tspan", { x, dy: i === 0 ? 0 : lh }, line)));
+    parent.append(t);
+    return t;
+  }
+
+  function renderInspector(boxId, item, extra) {
+    const box = $(boxId);
+    box.replaceChildren();
+    const title = (item.title || item.label || item.text || "").replace(/\n/g, " · ");
+    if (item.badge) {
+      const top = el("div", null);
+      top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px";
+      const h = el("h3", null, title);
+      h.style.margin = "0";
+      top.append(h, el("span", "chip", item.badge));
+      box.append(top);
+    } else {
+      box.append(el("h3", null, title));
+    }
+    if (item.desc) box.append(el("p", null, item.desc));
+    if (item.points?.length) {
+      const ul = el("ul");
+      item.points.forEach(pt => ul.append(el("li", null, pt)));
+      box.append(ul);
+    }
+    if (item.trap) {
+      const tb = el("div", "trap-box");
+      tb.append(el("b", null, "⚠ Bẫy phòng thi cần tránh"), document.createTextNode(item.trap));
+      box.append(tb);
+    }
+    if (extra) box.append(extra);
+  }
+
+  function applyZoom(key) {
+    const stage = $("stage-" + key);
+    const svg = stage?.querySelector("svg");
+    if (!svg) return;
+    const z = state.zoom[key];
+    svg.style.width = Math.round(z * 100) + "%";
+    const lbl = $("z-" + key);
+    if (lbl) lbl.textContent = Math.round(z * 100) + "%";
+  }
+
+  function renderMindMap() {
+    const leftBranches = MINDMAP.branches.filter(b => b.side === "L");
+    const rightBranches = MINDMAP.branches.filter(b => b.side === "R");
+    const nodeH = 34, subGap = 8, branchGap = 18;
+
+    function measureSide(branches) {
+      let total = 0;
+      const blocks = branches.map(b => {
+        const open = state.mmExpanded.has(b.id);
+        const subs = open ? b.children : [];
+        const h = Math.max(44, subs.length ? subs.length * nodeH + (subs.length - 1) * subGap : 44);
+        const block = { b, open, subs, y: total, h };
+        total += h + branchGap;
+        return block;
+      });
+      return { blocks, total: Math.max(360, total - branchGap) };
+    }
+
+    const L = measureSide(leftBranches), R = measureSide(rightBranches);
+    const padY = 26, H = Math.max(L.total, R.total) + padY * 2, W = 1360;
+    const cx = W / 2, cy = H / 2;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    let activeItem = MINDMAP;
+
+    function drawSide(sideData, dir) {
+      const startY = (H - sideData.total) / 2;
+      const bW = 276, bH = 38, cW = 258, cH = 30;
+      const bx = dir < 0 ? cx - 94 - bW : cx + 94;
+      const cxSub = dir < 0 ? bx - 36 - cW : bx + bW + 36;
+
+      sideData.blocks.forEach(blk => {
+        const b = blk.b, pal = PALETTE[(b.color ?? 0) % PALETTE.length];
+        const by = startY + blk.y + blk.h / 2;
+        const p1x = cx + dir * 74, p2x = dir < 0 ? bx + bW : bx;
+        const midX = (p1x + p2x) / 2;
+
+        gEdges.append(svgEl("path", {
+          d: `M ${p1x} ${cy} C ${midX} ${cy}, ${midX} ${by}, ${p2x} ${by}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 2.4, opacity: .85
+        }));
+
+        const mastered = state.mastered.has(b.id);
+        const g = svgEl("g", { class: "s-node" + (state.mmSelected === b.id ? " selected" : "") });
+        g.append(svgEl("rect", {
+          x: bx, y: by - bH / 2, width: bW, height: bH, rx: 10,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8
+        }));
+        const labelTxt = (mastered ? "✓ " : "") + b.label;
+        addSvgText(g, bx + bW / 2 + (dir < 0 ? 10 : -10), by, labelTxt, { size: 12, weight: 700 });
+        const togX = dir < 0 ? bx + 13 : bx + bW - 13;
+        g.append(svgEl("circle", { cx: togX, cy: by, r: 8, fill: pal.stroke }));
+        addSvgText(g, togX, by, blk.open ? "−" : "+", { size: 12, weight: 700, fill: "#fff" });
+
+        g.onclick = e => {
+          const rect = svg.getBoundingClientRect();
+          const mx = (e.clientX - rect.left) * (W / rect.width);
+          if (Math.abs(mx - togX) <= 14) {
+            if (state.mmExpanded.has(b.id)) state.mmExpanded.delete(b.id); else state.mmExpanded.add(b.id);
+          }
+          state.mmSelected = b.id;
+          renderMindMap();
+        };
+        gNodes.append(g);
+        if (state.mmSelected === b.id) activeItem = b;
+
+        if (blk.open) {
+          const subStart = startY + blk.y + (blk.h - (blk.subs.length * nodeH + (blk.subs.length - 1) * subGap)) / 2;
+          blk.subs.forEach((ch, idx) => {
+            const subY = subStart + idx * (nodeH + subGap) + nodeH / 2;
+            const s1x = dir < 0 ? bx : bx + bW;
+            const s2x = dir < 0 ? cxSub + cW : cxSub;
+            const smx = (s1x + s2x) / 2;
+            gEdges.append(svgEl("path", {
+              d: `M ${s1x} ${by} C ${smx} ${by}, ${smx} ${subY}, ${s2x} ${subY}`,
+              fill: "none", stroke: pal.stroke, "stroke-width": 1.6, "stroke-dasharray": "4 2", opacity: .75
+            }));
+            const cg = svgEl("g", { class: "s-node" + (state.mmSelected === ch.id ? " selected" : "") });
+            cg.append(svgEl("rect", {
+              x: cxSub, y: subY - cH / 2, width: cW, height: cH, rx: 8,
+              fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.4
+            }));
+            addSvgText(cg, cxSub + cW / 2, subY, ch.label, { size: 11.5, weight: 600 });
+            cg.onclick = () => { state.mmSelected = ch.id; renderMindMap(); };
+            gNodes.append(cg);
+            if (state.mmSelected === ch.id) activeItem = { ...ch, badge: b.label };
+          });
+        }
+      });
+    }
+
+    drawSide(L, -1);
+    drawSide(R, 1);
+
+    const rg = svgEl("g", { class: "s-node" + (state.mmSelected === "root" ? " selected" : "") });
+    rg.append(svgEl("rect", {
+      x: cx - 74, y: cy - 36, width: 148, height: 72, rx: 18,
+      fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5
+    }));
+    addSvgText(rg, cx, cy, MINDMAP.title, { size: 13.5, weight: 700, fill: "#ecfeff", lh: 18 });
+    rg.onclick = () => { state.mmSelected = "root"; renderMindMap(); };
+    gNodes.append(rg);
+
+    $("stage-mm").replaceChildren(svg);
+    applyZoom("mm");
+
+    const extra = el("div");
+    const branchObj = MINDMAP.branches.find(b => b.id === state.mmSelected || b.children.some(c => c.id === state.mmSelected));
+    if (branchObj) {
+      const hasCornell = CORNELL.some(c => c.id === branchObj.id);
+      extra.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)";
+      if (hasCornell) {
+        const done = state.mastered.has(branchObj.id);
+        const bMark = el("button", "sm" + (done ? " on" : ""), done ? "✓ Đã thuộc chủ đề này" : "Đánh dấu đã thuộc");
+        bMark.onclick = () => {
+          if (state.mastered.has(branchObj.id)) state.mastered.delete(branchObj.id); else state.mastered.add(branchObj.id);
+          saveMastered(); renderMindMap(); renderCornell();
+        };
+        const bNote = el("button", "sm", "Xem Cornell Note →");
+        bNote.onclick = () => { switchView("cornell"); $("cn-filter").value = branchObj.id; renderCornell(); };
+        extra.append(bMark, bNote);
+      }
+    }
+    renderInspector("insp-mm", activeItem, extra.childNodes.length ? extra : null);
+  }
+
+  function renderConceptMap() {
+    const W = CONCEPT.width || 1160, H = CONCEPT.height || 690;
+    const { nodes, edges } = CONCEPT;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-cm", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const sel = state.cmSelected;
+    const connected = new Set();
+    if (sel) {
+      connected.add(sel);
+      edges.forEach(e => { if (e.from === sel || e.to === sel) { connected.add(e.from); connected.add(e.to); } });
+    }
+
+    const gEdges = svgEl("g"), gLabels = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gLabels, gNodes);
+
+    function anchorPoint(a, b) {
+      const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+      const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+      const dx = bcx - acx, dy = bcy - acy;
+      const sx = Math.abs(dx) / (a.w / 2 || 1), sy = Math.abs(dy) / (a.h / 2 || 1);
+      const t = 1 / Math.max(sx, sy, 0.001);
+      return { x: acx + dx * t, y: acy + dy * t };
+    }
+
+    edges.forEach(e => {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const isHi = sel && (e.from === sel || e.to === sel);
+      const isDim = sel && !isHi;
+      let p1, p2, d, mx, my;
+      if (e.ctrl) {
+        const [cx0, cy0] = e.ctrl;
+        p1 = anchorPoint(a, { x: cx0, y: cy0, w: 0, h: 0 });
+        p2 = anchorPoint(b, { x: cx0, y: cy0, w: 0, h: 0 });
+        d = `M ${p1.x} ${p1.y} Q ${cx0} ${cy0} ${p2.x} ${p2.y}`;
+        mx = 0.25 * p1.x + 0.5 * cx0 + 0.25 * p2.x;
+        my = 0.25 * p1.y + 0.5 * cy0 + 0.25 * p2.y;
+      } else {
+        p1 = anchorPoint(a, b);
+        p2 = anchorPoint(b, a);
+        d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+        mx = (p1.x + p2.x) / 2;
+        my = (p1.y + p2.y) / 2;
+      }
+      gEdges.append(svgEl("path", {
+        d, fill: "none",
+        stroke: isHi ? "var(--acc)" : "var(--line-strong)",
+        "stroke-width": isHi ? 2.6 : 1.7,
+        "marker-end": "url(#arr-cm)",
+        class: "s-edge" + (isHi ? " hi" : isDim ? " dim" : "")
+      }));
+
+      const lw = Math.max(76, e.label.length * 6.3 + 14);
+      const lg = svgEl("g", { class: "s-edge" + (isDim ? " dim" : "") });
+      lg.append(svgEl("rect", {
+        x: mx - lw / 2, y: my - 10, width: lw, height: 20, rx: 6,
+        fill: isHi ? "var(--acc-soft)" : "var(--panel)",
+        stroke: isHi ? "var(--acc)" : "var(--line)", "stroke-width": 1
+      }));
+      addSvgText(lg, mx, my, e.label, { size: 10.5, weight: isHi ? 700 : 600, fill: isHi ? "var(--acc-text)" : "var(--muted)" });
+      gLabels.append(lg);
+    });
+
+    nodes.forEach(n => {
+      const pal = PALETTE[(n.color ?? 0) % PALETTE.length];
+      const isDim = sel && !connected.has(n.id);
+      const g = svgEl("g", { class: "s-node" + (sel === n.id ? " selected" : "") + (isDim ? " dim" : "") });
+      g.append(svgEl("rect", {
+        x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+        fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
+      }));
+      addSvgText(g, n.x + n.w / 2, n.y + 22, n.title, { size: 12.6, weight: 700 });
+      addSvgText(g, n.x + n.w / 2, n.y + n.h - 16, n.sub, { size: 10.5, weight: 500, fill: "var(--muted)" });
+      g.onclick = () => { state.cmSelected = state.cmSelected === n.id ? null : n.id; renderConceptMap(); };
+      gNodes.append(g);
+    });
+
+    $("stage-cm").replaceChildren(svg);
+    applyZoom("cm");
+
+    if (sel) {
+      const n = byId.get(sel);
+      const rels = edges.filter(e => e.from === sel || e.to === sel);
+      const relBox = el("div");
+      relBox.append(el("h3", null, "Mối liên kết trực tiếp"));
+      relBox.firstChild.style.cssText = "margin:10px 0 6px;font-size:14px";
+      const ul = el("ul");
+      rels.forEach(e => {
+        const other = byId.get(e.from === sel ? e.to : e.from);
+        const dir = e.from === sel ? `→ ${other.title}` : `← ${other.title}`;
+        ul.append(el("li", null, `${dir}: ${e.label}`));
+      });
+      relBox.append(ul);
+      renderInspector("insp-cm", n, relBox);
+    } else {
+      renderInspector("insp-cm", CONCEPT.overview || {
+        title: "Mạng lưới khái niệm",
+        desc: "Bấm vào bất kỳ ô nào trên sơ đồ bên trái để làm nổi bật riêng các mũi tên liên kết trực tiếp.",
+        points: nodes.slice(0, 4).map(n => `${n.title}: ${n.sub}`)
+      });
+    }
+  }
+
+  function renderFlowchartTabs() {
+    $("fc-tabs").replaceChildren(...FLOWCHARTS.map(f => {
+      const b = el("button", f.id === state.fcId ? "on" : "", f.label);
+      b.onclick = () => { state.fcId = f.id; state.fcSelected = f.nodes[0].id; renderFlowchartTabs(); renderFlowchart(); };
+      return b;
+    }));
+  }
+
+  function renderFlowchart() {
+    const fc = FLOWCHARTS.find(f => f.id === state.fcId) || FLOWCHARTS[0];
+    const W = fc.width || 920, H = fc.height || 600;
+    const { nodes, edges } = fc;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-fc", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    edges.forEach(e => {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+      const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      let d, lx, ly;
+      if (Math.abs(ax - bx) < 25) {
+        d = `M ${ax} ${a.y + a.h} L ${bx} ${b.y}`;
+        lx = ax + 8; ly = (a.y + a.h + b.y) / 2;
+      } else if (a.type === "diamond" && by > ay + 40) {
+        const sx = bx < ax ? a.x : a.x + a.w;
+        d = `M ${sx} ${ay} L ${bx} ${ay} L ${bx} ${b.y}`;
+        lx = (sx + bx) / 2; ly = ay - 11;
+      } else {
+        const midY = (a.y + a.h + b.y) / 2;
+        d = `M ${ax} ${a.y + a.h} L ${ax} ${midY} L ${bx} ${midY} L ${bx} ${b.y}`;
+        lx = (ax + bx) / 2; ly = midY - 10;
+      }
+      gEdges.append(svgEl("path", { d, fill: "none", stroke: "var(--acc)", "stroke-width": 2, "marker-end": "url(#arr-fc)" }));
+      if (e.label) {
+        const lw = e.label.length * 6.4 + 14;
+        gEdges.append(svgEl("rect", { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6, fill: "var(--panel)", stroke: "var(--acc-line)", "stroke-width": 1 }));
+        addSvgText(gEdges, lx, ly, e.label, { size: 11, weight: 700, fill: "var(--acc-text)" });
+      }
+    });
+
+    let activeNode = nodes[0];
+    nodes.forEach(n => {
+      const pal = PALETTE[(n.color ?? 0) % PALETTE.length];
+      const g = svgEl("g", { class: "s-node" + (state.fcSelected === n.id ? " selected" : "") });
+      if (n.type === "diamond") {
+        const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+        g.append(svgEl("polygon", {
+          points: `${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
+        }));
+      } else {
+        g.append(svgEl("rect", {
+          x: n.x, y: n.y, width: n.w, height: n.h, rx: n.type === "pill" ? 22 : 11,
+          fill: n.type === "pill" ? "#164e63" : pal.fill,
+          stroke: n.type === "pill" ? "#67d5ea" : pal.stroke,
+          "stroke-width": 2
+        }));
+      }
+      addSvgText(g, n.x + n.w / 2, n.y + n.h / 2, n.text, {
+        size: 11.8, weight: 700, fill: n.type === "pill" ? "#ecfeff" : "var(--ink)", lh: 16
+      });
+      g.onclick = () => { state.fcSelected = n.id; renderFlowchart(); };
+      gNodes.append(g);
+      if (state.fcSelected === n.id) activeNode = n;
+    });
+
+    $("stage-fc").replaceChildren(svg);
+    applyZoom("fc");
+    renderInspector("insp-fc", activeNode);
+  }
+
+  function renderTreeTabs() {
+    $("tr-tabs").replaceChildren(...TREES.map(t => {
+      const b = el("button", t.id === state.trId ? "on" : "", t.label);
+      b.onclick = () => { state.trId = t.id; renderTreeTabs(); renderTree(); };
+      return b;
+    }));
+  }
+
+  function renderTree() {
+    const tr = TREES.find(t => t.id === state.trId) || TREES[0];
+    const bCount = tr.branches.length;
+    const totalLeaves = tr.branches.reduce((s, b) => s + b.items.length, 0);
+    const leafH = 32, leafGap = 8, groupGap = 18;
+    const H = Math.max(300, totalLeaves * (leafH + leafGap) + bCount * groupGap + 30);
+    const W = 1080;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+    const gE = svgEl("g"), gN = svgEl("g");
+    svg.append(gE, gN);
+
+    const rx = 18, rw = 218, rh = 52, ry = H / 2;
+    const bx = 290, bw = 292, bh = 38;
+    const lx = 638, lw = 424;
+
+    let curY = 20;
+    tr.branches.forEach(br => {
+      const pal = PALETTE[(br.color ?? 0) % PALETTE.length];
+      const gh = br.items.length * leafH + (br.items.length - 1) * leafGap;
+      const by = curY + gh / 2;
+
+      gE.append(svgEl("path", {
+        d: `M ${rx + rw} ${ry} C ${rx + rw + 28} ${ry}, ${bx - 28} ${by}, ${bx} ${by}`,
+        fill: "none", stroke: pal.stroke, "stroke-width": 2.2
+      }));
+      const bg = svgEl("g");
+      bg.append(svgEl("rect", { x: bx, y: by - bh / 2, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8 }));
+      const shortT = br.title.replace(/\s*\(.*?\)/g, "");
+      addSvgText(bg, bx + bw / 2, by, shortT, { size: 11.8, weight: 700 });
+      gN.append(bg);
+
+      br.items.forEach((it, idx) => {
+        const ly = curY + idx * (leafH + leafGap) + leafH / 2;
+        gE.append(svgEl("path", {
+          d: `M ${bx + bw} ${by} C ${bx + bw + 26} ${by}, ${lx - 26} ${ly}, ${lx} ${ly}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 1.5, opacity: .8
+        }));
+        const lg = svgEl("g");
+        lg.append(svgEl("rect", { x: lx, y: ly - leafH / 2, width: lw, height: leafH, rx: 7, fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.3 }));
+        addSvgText(lg, lx + 12, ly, it.name, { size: 11.5, weight: 600, anchor: "start" });
+        gN.append(lg);
+      });
+      curY += gh + groupGap;
+    });
+
+    gN.append(svgEl("rect", { x: rx, y: ry - rh / 2, width: rw, height: rh, rx: 14, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.2 }));
+    addSvgText(gN, rx + rw / 2, ry, tr.root, { size: 12.6, weight: 700, fill: "#ecfeff" });
+
+    $("stage-tr").replaceChildren(svg);
+    applyZoom("tr");
+
+    $("tree-list").replaceChildren(...tr.branches.map(br => {
+      const box = el("div", "tree-branch");
+      const head = el("div", "tree-head");
+      const tog = el("span", "tog", "−");
+      head.append(tog, el("span", null, br.title), el("span", "chip", `${br.items.length} nhánh`));
+      head.lastChild.style.marginLeft = "auto";
+      head.onclick = () => {
+        const c = box.classList.toggle("collapsed");
+        tog.textContent = c ? "+" : "−";
+      };
+      const body = el("div", "tree-body");
+      br.items.forEach(it => {
+        const leaf = el("div", "tree-leaf");
+        leaf.append(el("b", null, it.name + ": "), document.createTextNode(it.note));
+        body.append(leaf);
+      });
+      box.append(head, body);
+      return box;
+    }));
+  }
+
+  function renderVennTabs() {
+    $("vn-tabs").replaceChildren(...VENNS.map(v => {
+      const b = el("button", v.id === state.vnId ? "on" : "", v.label);
+      b.onclick = () => { state.vnId = v.id; state.vnZone = "all"; renderVennTabs(); renderVenn(); };
+      return b;
+    }));
+  }
+
+  function renderVenn() {
+    const v = VENNS.find(x => x.id === state.vnId) || VENNS[0];
+    const cards = [];
+
+    if (v.mode === 2) {
+      const W = 720, H = 310;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const drawCircle = (cx, cy, r, fill, stroke, zone) => {
+        const c = svgEl("circle", {
+          cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
+          class: "venn-zone" + (state.vnZone === zone ? " active" : ""),
+          opacity: state.vnZone === "all" || state.vnZone === zone ? 1 : 0.45
+        });
+        c.onclick = () => { state.vnZone = state.vnZone === zone ? "all" : zone; renderVenn(); };
+        svg.append(c);
+      };
+      drawCircle(255, 155, 132, v.left.fill || "rgb(14 116 144 / .22)", v.left.color || "var(--c1)", "left");
+      drawCircle(465, 155, 132, v.right.fill || "rgb(37 99 235 / .22)", v.right.color || "var(--c2)", "right");
+
+      const ig = svgEl("g", { class: "venn-zone" + (state.vnZone === "both" ? " active" : ""), style: "cursor:pointer" });
+      ig.append(svgEl("rect", { x: 312, y: 126, width: 96, height: 58, rx: 12, fill: "var(--panel)", stroke: "var(--c4)", "stroke-width": state.vnZone === "both" ? 3 : 1.6 }));
+      addSvgText(ig, 360, 155, "ĐIỂM\nCHUNG", { size: 12.5, weight: 700, fill: "var(--c4)", lh: 16 });
+      ig.onclick = () => { state.vnZone = state.vnZone === "both" ? "all" : "both"; renderVenn(); };
+      svg.append(ig);
+
+      addSvgText(svg, 200, 145, v.left.title.replace(/^Chỉ\s+/i, ""), { size: 13, weight: 700, fill: v.left.color || "var(--c1)" });
+      addSvgText(svg, 200, 170, `(${v.left.items.length} đặc điểm)`, { size: 11.5, weight: 600, fill: "var(--muted)" });
+      addSvgText(svg, 520, 145, v.right.title.replace(/^Chỉ\s+/i, ""), { size: 13, weight: 700, fill: v.right.color || "var(--c2)" });
+      addSvgText(svg, 520, 170, `(${v.right.items.length} đặc điểm)`, { size: 11.5, weight: 600, fill: "var(--muted)" });
+
+      $("stage-vn").replaceChildren(svg);
+      cards.push({ z: "left", color: "var(--c1)", ...v.left }, { z: "both", color: "var(--c4)", ...v.both }, { z: "right", color: "var(--c2)", ...v.right });
+    } else {
+      const W = 720, H = 390;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const draw3 = (cx, cy, r, fill, stroke, zone) => {
+        const c = svgEl("circle", {
+          cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
+          class: "venn-zone" + (state.vnZone === zone ? " active" : ""),
+          opacity: state.vnZone === "all" || state.vnZone === zone ? 1 : 0.42
+        });
+        c.onclick = () => { state.vnZone = state.vnZone === zone ? "all" : zone; renderVenn(); };
+        svg.append(c);
+      };
+      draw3(275, 145, 122, v.a.fill || "rgb(14 116 144 / .20)", v.a.color || "var(--c1)", "a");
+      draw3(445, 145, 122, v.b.fill || "rgb(217 119 6 / .20)", v.b.color || "var(--c5)", "b");
+      draw3(360, 260, 122, v.c.fill || "rgb(124 58 237 / .20)", v.c.color || "var(--c3)", "c");
+
+      addSvgText(svg, 218, 118, v.a.title, { size: 12.5, weight: 700, fill: v.a.color || "var(--c1)" });
+      addSvgText(svg, 502, 118, v.b.title, { size: 12.5, weight: 700, fill: v.b.color || "var(--c5)" });
+      addSvgText(svg, 360, 326, v.c.title, { size: 12.5, weight: 700, fill: v.c.color || "var(--c3)" });
+
+      const addBadge = (x, y, txt, z) => {
+        const g = svgEl("g", { class: "venn-zone", style: "cursor:pointer" });
+        g.append(svgEl("rect", { x: x - 34, y: y - 14, width: 68, height: 28, rx: 8, fill: "var(--panel)", stroke: state.vnZone === z ? "var(--acc)" : "var(--line-strong)", "stroke-width": state.vnZone === z ? 2.5 : 1.2 }));
+        addSvgText(g, x, y, txt, { size: 11, weight: 700, fill: "var(--acc-text)" });
+        g.onclick = () => { state.vnZone = state.vnZone === z ? "all" : z; renderVenn(); };
+        svg.append(g);
+      };
+      addBadge(360, 115, "A ∩ B", "ab");
+      addBadge(280, 224, "A ∩ C", "ac");
+      addBadge(440, 224, "B ∩ C", "bc");
+      addBadge(360, 185, "CHUNG", "center");
+
+      $("stage-vn").replaceChildren(svg);
+      cards.push(
+        { z: "a", color: "var(--c1)", ...v.a }, { z: "b", color: "var(--c5)", ...v.b }, { z: "c", color: "var(--c3)", ...v.c },
+        { z: "ab", color: "var(--acc)", ...v.ab }, { z: "ac", color: "var(--acc)", ...v.ac },
+        { z: "bc", color: "var(--acc)", ...v.bc }, { z: "center", color: "var(--c4)", ...v.all }
+      );
+    }
+
+    $("vn-cards").replaceChildren(...cards.map(c => {
+      const active = state.vnZone === c.z;
+      const box = el("div", "venn-card" + (active ? " active" : ""));
+      box.hidden = state.vnZone !== "all" && !active;
+      const h = el("h4");
+      const dot = el("span", "dot");
+      dot.style.background = c.color || "var(--acc)";
+      h.append(dot, document.createTextNode(c.title));
+      const ul = el("ul");
+      c.items.forEach(t => ul.append(el("li", null, t)));
+      box.append(h, ul);
+      box.onclick = () => { state.vnZone = state.vnZone === c.z ? "all" : c.z; renderVenn(); };
+      return box;
+    }));
+  }
+
+  function renderFishboneTabs() {
+    $("fb-tabs").replaceChildren(...FISHBONES.map(f => {
+      const b = el("button", f.id === state.fbId ? "on" : "", f.label);
+      b.onclick = () => { state.fbId = f.id; state.fbSelected = f.ribs[0].id; renderFishboneTabs(); renderFishbone(); };
+      return b;
+    }));
+  }
+
+  function renderFishbone() {
+    const fb = FISHBONES.find(f => f.id === state.fbId) || FISHBONES[0];
+    const W = 1140, H = 520, spineY = H / 2;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    svg.append(svgEl("line", { x1: 30, y1: spineY, x2: 914, y2: spineY, stroke: "var(--acc)", "stroke-width": 4, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `922,${spineY} 904,${spineY - 9} 904,${spineY + 9}`, fill: "var(--acc)" }));
+    svg.append(svgEl("polygon", { points: `30,${spineY} 12,${spineY - 24} 12,${spineY + 24}`, fill: "var(--acc-soft)", stroke: "var(--acc)", "stroke-width": 2 }));
+
+    const hg = svgEl("g", { class: "s-node" + (state.fbSelected === "head" ? " selected" : "") });
+    hg.append(svgEl("rect", { x: 926, y: spineY - 46, width: 196, height: 92, rx: 16, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5 }));
+    addSvgText(hg, 1024, spineY, fb.effect, { size: 13, weight: 700, fill: "#ecfeff", lh: 18 });
+    hg.onclick = () => { state.fbSelected = "head"; renderFishbone(); };
+    svg.append(hg);
+
+    const tops = fb.ribs.filter(r => r.pos === "top");
+    const bots = fb.ribs.filter(r => r.pos === "bot");
+    const xs = [325, 585, 845];
+    let activeItem = { title: fb.effect.replace(/\n/g, " "), desc: fb.effectDesc, points: fb.ribs.map(r => `${r.title}: ${r.causes.join(" · ")}`) };
+
+    function drawRibs(list, dir) {
+      list.forEach((r, idx) => {
+        const pal = PALETTE[(r.color ?? idx) % PALETTE.length];
+        const xBase = xs[idx], xTop = xBase - 85, yTop = spineY + dir * 205;
+        const sel = state.fbSelected === r.id;
+        if (sel) activeItem = r;
+
+        svg.append(svgEl("line", { x1: xBase, y1: spineY, x2: xTop, y2: yTop, stroke: pal.stroke, "stroke-width": sel ? 3.4 : 2.3 }));
+
+        const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
+        const bw = 186, bh = 34;
+        const bx = xTop - bw / 2, by = dir < 0 ? yTop - bh + 2 : yTop - 2;
+        g.append(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 2 }));
+        addSvgText(g, xTop, by + bh / 2, r.title, { size: 12, weight: 700 });
+        g.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
+        svg.append(g);
+
+        r.causes.forEach((c, ci) => {
+          const frac = 0.27 + ci * 0.24;
+          const sx = xBase + (xTop - xBase) * frac;
+          const sy = spineY + (yTop - spineY) * frac;
+          svg.append(svgEl("line", { x1: sx, y1: sy, x2: sx - 16, y2: sy, stroke: pal.stroke, "stroke-width": 1.6 }));
+          const t = svgEl("text", {
+            x: sx - 20, y: sy, "text-anchor": "end", "dominant-baseline": "central",
+            fill: "var(--ink)", "font-size": 11, "font-weight": 600, "font-family": '"Segoe UI", Arial, sans-serif',
+            style: "cursor:pointer"
+          }, c);
+          t.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
+          svg.append(t);
+        });
+      });
+    }
+
+    drawRibs(tops, -1);
+    drawRibs(bots, 1);
+
+    $("stage-fb").replaceChildren(svg);
+    applyZoom("fb");
+    renderInspector("insp-fb", activeItem);
+  }
+
+  function renderCheatTabs() {
+    $("cs-tabs").replaceChildren(...CHEATSHEETS.map(c => {
+      const b = el("button", c.id === state.csId ? "on" : "", c.label);
+      b.onclick = () => { state.csId = c.id; renderCheatTabs(); renderCheatSheet(); };
+      return b;
+    }));
+  }
+
+  function buildTable(headers, rows) {
+    const wrap = el("div", "table-wrap");
+    const tb = el("table");
+    const thead = el("thead"), trh = el("tr");
+    headers.forEach(h => trh.append(el("th", null, h)));
+    thead.append(trh);
+    const tbody = el("tbody");
+    rows.forEach(r => {
+      const tr = el("tr");
+      r.forEach(cell => {
+        const td = el("td");
+        if (cell && typeof cell === "object" && cell.tag) td.append(el("span", "num-tag", cell.tag));
+        else td.textContent = String(cell ?? "");
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    tb.append(thead, tbody);
+    wrap.append(tb);
+    return wrap;
+  }
+
+  function renderCheatSheet() {
+    const box = $("cs-content");
+    box.replaceChildren();
+    const cs = CHEATSHEETS.find(c => c.id === state.csId) || CHEATSHEETS[0];
+    if (cs.type === "table") {
+      box.append(buildTable(cs.headers, cs.rows));
+    } else if (cs.type === "cards") {
+      const grid = el("div", "cs-grid");
+      cs.items.forEach(it => {
+        const c = el("div", "cs-card");
+        const h = el("h3");
+        h.append(document.createTextNode(it.title));
+        if (it.badge) h.append(el("span", "chip", it.badge));
+        c.append(h);
+        if (it.formula) c.append(el("div", "formula-pill", it.formula));
+        if (it.example) c.append(el("div", "muted", it.example));
+        if (it.bullets?.length) {
+          const ul = el("ul");
+          ul.style.cssText = "margin:0;padding-left:18px;font-size:13.5px";
+          it.bullets.forEach(b => ul.append(el("li", null, b)));
+          c.append(ul);
+        }
+        grid.append(c);
+      });
+      box.append(grid);
+    }
+  }
+
+  function initCornellFilter() {
+    $("cn-filter").replaceChildren(
+      new Option(`Tất cả ${CORNELL.length} chủ đề`, ""),
+      ...CORNELL.map(c => new Option(c.topic, c.id))
+    );
+  }
+
+  function renderCornell() {
+    const f = $("cn-filter").value;
+    const recall = $("cn-recall").checked;
+    $("cn-reveal-all").hidden = !recall;
+    const list = $("cn-list");
+    list.classList.toggle("recall-on", recall);
+
+    const items = f ? CORNELL.filter(c => c.id === f) : CORNELL;
+    list.replaceChildren(...items.map(c => {
+      const mastered = state.mastered.has(c.id);
+      const sheet = el("article", "cornell-sheet" + (mastered ? " is-mastered" : ""));
+      sheet.dataset.id = c.id;
+
+      const head = el("div", "cornell-head");
+      head.append(el("h3", null, c.topic));
+
+      const rightCtrl = el("div");
+      rightCtrl.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap";
+      if (recall) {
+        const revBtn = el("button", "sm", "Hiện/Ẩn đáp án");
+        revBtn.onclick = () => sheet.classList.toggle("revealed");
+        rightCtrl.append(revBtn);
+      }
+      const lbl = el("label", "mastered-chk");
+      const chk = el("input");
+      chk.type = "checkbox"; chk.checked = mastered;
+      chk.onchange = () => {
+        if (chk.checked) state.mastered.add(c.id); else state.mastered.delete(c.id);
+        saveMastered();
+        sheet.classList.toggle("is-mastered", chk.checked);
+      };
+      lbl.append(chk, document.createTextNode("Đã thuộc"));
+      rightCtrl.append(lbl);
+      head.append(rightCtrl);
+
+      const body = el("div", "cornell-body");
+      const cues = el("div", "cornell-cues");
+      cues.append(el("div", "cornell-col-title", "Cues · Câu hỏi gợi nhớ"));
+      const cul = el("ul");
+      c.cues.forEach(q => cul.append(el("li", null, q)));
+      cues.append(cul);
+
+      const notes = el("div", "cornell-notes");
+      notes.append(el("div", "cornell-col-title", "Notes · Nội dung cốt lõi"));
+      notes.append(el("div", "recall-hint", "💡 Tự trả lời cột bên trái rồi bấm vào vùng mờ để kiểm tra"));
+      const nul = el("ul", "note-blur");
+      c.notes.forEach(n => nul.append(el("li", null, n)));
+      nul.onclick = () => { if (recall) sheet.classList.toggle("revealed"); };
+      notes.append(nul);
+      body.append(cues, notes);
+
+      const sum = el("div", "cornell-summary");
+      const span = el("span", "note-blur", c.summary);
+      span.onclick = () => { if (recall) sheet.classList.toggle("revealed"); };
+      sum.append(el("b", null, "Tóm tắt 1 câu: "), span);
+
+      sheet.append(head, body, sum);
+      return sheet;
+    }));
+  }
+
+  let searchIndex = null;
+  function buildSearchIndex() {
+    if (searchIndex) return searchIndex;
+    const idx = [];
+    const push = (view, viewName, title, snippet, hay, action) =>
+      idx.push({ view, viewName, title, snippet, hay: norm(title + " " + snippet + " " + hay), action });
+
+    MINDMAP.branches.forEach(b => {
+      push("mindmap", "Mind Map", b.label, b.desc, b.points.join(" ") + " " + (b.trap || ""), () => {
+        state.mmExpanded.add(b.id); state.mmSelected = b.id; switchView("mindmap"); renderMindMap();
+      });
+      b.children.forEach(c => {
+        push("mindmap", "Mind Map", `${b.label} › ${c.label}`, c.desc, c.points.join(" ") + " " + (c.trap || ""), () => {
+          state.mmExpanded.add(b.id); state.mmSelected = c.id; switchView("mindmap"); renderMindMap();
+        });
+      });
+    });
+    CONCEPT.nodes.forEach(n => {
+      push("concept", "Concept Map", n.title, n.desc, n.sub + " " + (n.points || []).join(" "), () => {
+        state.cmSelected = n.id; switchView("concept"); renderConceptMap();
+      });
+    });
+    FLOWCHARTS.forEach(f => {
+      f.nodes.forEach(n => {
+        push("flowchart", "Flowchart", `${f.label}: ${n.text.replace(/\n/g, " ")}`, n.desc, (n.points || []).join(" ") + " " + (n.trap || ""), () => {
+          state.fcId = f.id; state.fcSelected = n.id; switchView("flowchart"); renderFlowchartTabs(); renderFlowchart();
+        });
+      });
+    });
+    TREES.forEach(t => {
+      t.branches.forEach(br => {
+        br.items.forEach(it => {
+          push("tree", "Tree Diagram", it.name, it.note, t.label + " " + br.title, () => {
+            state.trId = t.id; switchView("tree"); renderTreeTabs(); renderTree();
+          });
+        });
+      });
+    });
+    VENNS.forEach(v => {
+      push("venn", "Venn Diagram", v.label, "So sánh điểm giống & khác cốt lõi", JSON.stringify(v), () => {
+        state.vnId = v.id; state.vnZone = "all"; switchView("venn"); renderVennTabs(); renderVenn();
+      });
+    });
+    FISHBONES.forEach(f => {
+      f.ribs.forEach(r => {
+        push("fishbone", "Fishbone", `${f.label} › ${r.title}`, r.causes.join(" · "), r.desc + " " + (r.points || []).join(" "), () => {
+          state.fbId = f.id; state.fbSelected = r.id; switchView("fishbone"); renderFishboneTabs(); renderFishbone();
+        });
+      });
+    });
+    CHEATSHEETS.forEach(c => {
+      const raw = c.type === "table"
+        ? c.rows.map(r => r.map(x => (x && typeof x === "object" ? x.tag : x)).join(" ")).join(" ")
+        : c.items.map(it => [it.title, it.badge, it.formula, it.example, ...(it.bullets || [])].join(" ")).join(" ");
+      push("cheatsheet", "Cheat Sheet", c.label, "Bảng tra nhanh phòng thi", raw, () => {
+        state.csId = c.id; switchView("cheatsheet"); renderCheatTabs(); renderCheatSheet();
+      });
+    });
+    CORNELL.forEach(c => {
+      push("cornell", "Cornell Notes", c.topic, c.summary, c.cues.join(" ") + " " + c.notes.join(" "), () => {
+        switchView("cornell"); $("cn-filter").value = c.id; renderCornell();
+      });
+    });
+    searchIndex = idx;
+    return idx;
+  }
+
+  function runSearch() {
+    const q = $("g-search").value.trim();
+    const panel = $("search-panel");
+    if (!q) { panel.hidden = true; return; }
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    const hits = buildSearchIndex().filter(it => words.every(w => it.hay.includes(w)));
+    $("sr-title").textContent = `Tìm thấy ${hits.length} mục khớp "${q}"`;
+    const list = $("sr-list");
+    if (!hits.length) {
+      list.replaceChildren(el("p", "muted", "Không tìm thấy mục nào. Thử từ khóa ngắn hơn không dấu…"));
+    } else {
+      list.replaceChildren(...hits.slice(0, 18).map(h => {
+        const b = el("button", "sr-item");
+        b.append(el("span", "chip", h.viewName), el("b", null, h.title), el("span", null, h.snippet.slice(0, 95) + (h.snippet.length > 95 ? "…" : "")));
+        b.firstChild.style.alignSelf = "flex-start";
+        b.onclick = () => { h.action(); panel.hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); };
+        return b;
+      }));
+    }
+    panel.hidden = false;
+  }
+
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll(".view").forEach(sec => { sec.hidden = sec.id !== "v-" + v; });
+    document.querySelectorAll("#view-tabs button").forEach(b => {
+      const on = b.dataset.v === v;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+      if (on) b.scrollIntoView({ inline: "nearest", block: "nearest" });
+    });
+    if (v === "mindmap") renderMindMap();
+    else if (v === "concept") renderConceptMap();
+    else if (v === "flowchart") { renderFlowchartTabs(); renderFlowchart(); }
+    else if (v === "tree") { renderTreeTabs(); renderTree(); }
+    else if (v === "venn") { renderVennTabs(); renderVenn(); }
+    else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
+    else if (v === "cheatsheet") { renderCheatTabs(); renderCheatSheet(); }
+    else if (v === "cornell") renderCornell();
+  }
+
+  function applyTheme(t) {
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    else delete document.documentElement.dataset.theme;
+    const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+    $("btn-theme").textContent = dark ? "☀ Sáng" : "🌙 Tối";
+  }
+
+  function init() {
+    loadMastered();
+    try { applyTheme(localStorage.getItem(TKEY)); } catch { applyTheme(null); }
+
+    $("btn-theme").onclick = () => {
+      const curDark = document.documentElement.dataset.theme === "dark" ||
+        (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      const next = curDark ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(TKEY, next); } catch { /* ignore */ }
+    };
+
+    $("btn-pdf").onclick = () => {
+      const orig = document.title;
+      document.title = `PS-study-flowchart-${state.view}`;
+      window.print();
+      document.title = orig;
+    };
+
+    document.querySelectorAll("#view-tabs button").forEach(b => {
+      b.onclick = () => switchView(b.dataset.v);
+    });
+
+    document.querySelectorAll("[data-zoom]").forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.zoom, d = Number(b.dataset.d);
+        state.zoom[k] = d === 0 ? 1 : Math.min(1.8, Math.max(0.55, +(state.zoom[k] + d).toFixed(2)));
+        applyZoom(k);
+      };
+    });
+
+    $("mm-expand").onclick = () => { MINDMAP.branches.forEach(b => state.mmExpanded.add(b.id)); renderMindMap(); };
+    $("mm-collapse").onclick = () => { state.mmExpanded.clear(); renderMindMap(); };
+    $("cm-reset").onclick = () => { state.cmSelected = null; renderConceptMap(); };
+    $("tr-expand").onclick = () => { document.querySelectorAll("#tree-list .tree-branch").forEach(x => { x.classList.remove("collapsed"); x.querySelector(".tog").textContent = "−"; }); };
+    $("tr-collapse").onclick = () => { document.querySelectorAll("#tree-list .tree-branch").forEach(x => { x.classList.add("collapsed"); x.querySelector(".tog").textContent = "+"; }); };
+    $("vn-all").onclick = () => { state.vnZone = "all"; renderVenn(); };
+
+    initCornellFilter();
+    $("cn-filter").onchange = renderCornell;
+    $("cn-recall").onchange = renderCornell;
+    $("cn-reveal-all").onclick = () => {
+      const sheets = [...document.querySelectorAll("#cn-list .cornell-sheet")];
+      const allOpen = sheets.every(s => s.classList.contains("revealed"));
+      sheets.forEach(s => s.classList.toggle("revealed", !allOpen));
+    };
+    $("cn-reset-mastery").onclick = () => {
+      if (!confirm("Đặt lại toàn bộ tiến độ 'Đã thuộc' của các chủ đề?")) return;
+      state.mastered.clear(); saveMastered(); renderCornell();
+      if (state.view === "mindmap") renderMindMap();
+    };
+
+    $("g-search").oninput = runSearch;
+    $("sr-clear").onclick = () => { $("g-search").value = ""; $("search-panel").hidden = true; };
+
+    const h = location.hash.replace(/^#/, "");
+    const validViews = new Set(["mindmap", "concept", "flowchart", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    switchView(validViews.has(h) ? h : "mindmap");
+  }
+
+  return { init };
+})();
+StudyMap.init();
+</script>
+</body>
+</html>

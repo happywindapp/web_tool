@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Flowchart: Phân tích và đầu tư chứng khoán</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef2f7; --panel: #ffffff; --soft: #f6f8fb; --line: #d6dee8; --line-strong: #b6c3d3;
+    --ink: #0f172a; --muted: #526277;
+    --acc: #0e7490; --acc-hover: #155e75; --acc-text: #0e6178; --acc-soft: #e1f2f6; --acc-line: #9fd3e0;
+    --ok: #15803d; --ok-solid: #16a34a; --ok-bg: #dcfce7; --ok-line: #86efac;
+    --bad: #b91c1c; --bad-solid: #dc2626; --bad-bg: #fee2e2; --bad-line: #fca5a5;
+    --warn: #92400e; --warn-solid: #f59e0b; --warn-bg: #fef3c7; --warn-line: #fcd34d;
+    --c1: #0e7490; --c1-bg: #e0f2fe; --c2: #2563eb; --c2-bg: #dbeafe;
+    --c3: #7c3aed; --c3-bg: #ede9fe; --c4: #059669; --c4-bg: #d1fae5;
+    --c5: #d97706; --c5-bg: #fef3c7; --c6: #dc2626; --c6-bg: #fee2e2;
+    --c7: #0891b2; --c7-bg: #cffafe; --c8: #4f46e5; --c8-bg: #e0e7ff;
+    --svg-bg: #f8fafc; --svg-grid: #e2e8f0;
+    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 16px -8px rgb(15 23 42 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+      --ink: #e2e8f0; --muted: #9fb0c7;
+      --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+      --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+      --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+      --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+      --c1: #38bdf8; --c1-bg: #0c2d3e; --c2: #60a5fa; --c2-bg: #172554;
+      --c3: #a78bfa; --c3-bg: #2e1065; --c4: #34d399; --c4-bg: #064e3b;
+      --c5: #fbbf24; --c5-bg: #451a03; --c6: #f87171; --c6-bg: #450a0a;
+      --c7: #22d3ee; --c7-bg: #083344; --c8: #818cf8; --c8-bg: #1e1b4b;
+      --svg-bg: #0f172a; --svg-grid: #1e293b;
+      --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+    --ink: #e2e8f0; --muted: #9fb0c7;
+    --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+    --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+    --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+    --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+    --c1: #38bdf8; --c1-bg: #0c2d3e; --c2: #60a5fa; --c2-bg: #172554;
+    --c3: #a78bfa; --c3-bg: #2e1065; --c4: #34d399; --c4-bg: #064e3b;
+    --c5: #fbbf24; --c5-bg: #451a03; --c6: #f87171; --c6-bg: #450a0a;
+    --c7: #22d3ee; --c7-bg: #083344; --c8: #818cf8; --c8-bg: #1e1b4b;
+    --svg-bg: #0f172a; --svg-grid: #1e293b;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  button { font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; padding: 6px 13px; border: 1px solid var(--acc-line);
+           border-radius: 9px; background: var(--acc-soft); color: var(--acc-text);
+           transition: background .15s, border-color .15s, box-shadow .15s; }
+  button:active { transform: translateY(1px); }
+  button.main, button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.danger { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  button.sm { min-height: 30px; padding: 4px 10px; font-size: 13px; border-radius: 7px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); outline-offset: 2px;
+  }
+
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 10px rgb(15 23 42 / .12); }
+  header { background: #164e63; color: #ecfeff; }
+  .bar { display: flex; align-items: center; gap: 10px; max-width: 1320px; margin: 0 auto; padding: 9px 18px; }
+  .bar a.back { color: #c9ecf4; text-decoration: none; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+                padding: 4px 8px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .08); }
+  .bar h1 { flex: 1; margin: 0; font-size: 16.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-btn { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 7px;
+              background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .28); color: #ecfeff; white-space: nowrap; }
+  .gc-views { font-size: 12.5px; font-weight: 600; opacity: .85; white-space: nowrap; }
+
+  .toolbar { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
+  .toolbar .bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 18px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; flex: 1 1 auto; }
+  .tabs button { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; border-radius: 8px; }
+  .search-box { display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 190px; }
+  .search-box input { width: 100%; min-height: 34px; padding: 5px 11px; font: inherit; font-size: 14px; color: var(--ink);
+                      background: var(--panel); border: 1px solid var(--acc-line); border-radius: 8px; }
+  .mastery-pill { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+                  background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+
+  main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.3; }
+  .card h3 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
+  .muted { color: var(--muted); }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600;
+          background: var(--acc-soft); color: var(--acc-text); border: 1px solid var(--acc-line); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
+
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .sub-tabs button { min-height: 32px; padding: 5px 11px; font-size: 13px; border-radius: 8px; }
+
+  .canvas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  .canvas-layout.wide { grid-template-columns: 1fr; }
+  .stage-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--svg-bg); overflow: hidden; display: flex; flex-direction: column; }
+  .stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px;
+               background: color-mix(in srgb, var(--acc) 7%, var(--panel)); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .stage-bar .hint { color: var(--muted); margin-right: auto; font-size: 12.5px; }
+  .zoom-val { font: 700 12.5px/1 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); min-width: 44px; text-align: center; }
+  .stage { overflow: auto; max-height: 70vh; padding: 10px; background-image: radial-gradient(var(--svg-grid) 1px, transparent 1px); background-size: 20px 20px; }
+  .stage svg { display: block; margin: 0 auto; height: auto; transition: width .15s ease; max-width: none; }
+
+  .inspector { position: sticky; top: 118px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .inspector h3 { margin: 0 0 6px; font-size: 16px; color: var(--acc-text); }
+  .inspector p { margin: 0 0 10px; font-size: 14px; }
+  .inspector ul { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; }
+  .inspector li { margin: 4px 0; }
+  .trap-box { padding: 9px 11px; border-radius: 9px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn); font-size: 13px; margin-top: 8px; }
+  .trap-box b { display: block; margin-bottom: 2px; }
+  .formula-pill { font: 600 13px/1.45 "Cascadia Mono", Consolas, monospace; padding: 7px 10px; border-radius: 8px;
+                  background: var(--panel); border: 1px dashed var(--acc-line); color: var(--ink); margin: 8px 0; overflow-wrap: anywhere; }
+
+  /* Interactive SVG elements */
+  .s-node { cursor: pointer; }
+  .s-node rect, .s-node ellipse, .s-node polygon, .s-node circle { transition: filter .15s, stroke-width .15s, opacity .15s; }
+  .s-node.selected rect, .s-node.selected polygon, .s-node.selected circle { stroke-width: 3; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acc) 55%, transparent)); }
+  .s-node.dim { opacity: .28; }
+  .s-edge.dim { opacity: .15; }
+  .s-edge.hi { stroke-width: 3; }
+  .venn-zone { cursor: pointer; transition: opacity .15s, filter .15s; }
+  .venn-zone.active { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--acc) 50%, transparent)); }
+
+  /* Interactive HTML Tree */
+  .tree-root { display: grid; gap: 10px; }
+  .tree-branch { border: 1px solid var(--line); border-radius: 10px; background: var(--soft); overflow: hidden; }
+  .tree-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700;
+               background: color-mix(in srgb, var(--acc) 8%, var(--panel)); border-bottom: 1px solid var(--line); user-select: none; }
+  .tree-head .tog { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
+                    background: var(--acc-soft); color: var(--acc-text); font-size: 12px; border: 1px solid var(--acc-line); flex: none; }
+  .tree-body { padding: 12px 14px 12px 24px; border-left: 3px solid var(--acc-line); margin: 10px 14px; display: grid; gap: 8px; }
+  .tree-branch.collapsed .tree-body { display: none; }
+  .tree-leaf { padding: 8px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
+  .tree-leaf b { color: var(--acc-text); }
+  .tree-sub { margin-top: 6px; padding-left: 14px; border-left: 2px dashed var(--line-strong); display: grid; gap: 5px; font-size: 13.5px; }
+
+  /* Venn detail grid */
+  .venn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+  .venn-card { padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--soft); transition: border-color .15s, box-shadow .15s; }
+  .venn-card.active { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
+  .venn-card h4 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 6px; }
+  .venn-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .venn-card li { margin: 3px 0; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; }
+
+  /* Cheat sheet & tables */
+  .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+  .cs-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+  .cs-card h3 { margin: 0; font-size: 15.5px; color: var(--acc-text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); font-size: 12.5px; font-weight: 700; color: var(--acc-text); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .num-tag { font: 700 13px/1.2 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); background: var(--acc-soft);
+             padding: 1px 6px; border-radius: 5px; border: 1px solid var(--acc-line); white-space: nowrap; }
+
+  /* Cornell Notes */
+  .cornell-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .cornell-tools label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .cornell-tools select { min-height: 36px; padding: 5px 10px; font: inherit; font-size: 14px; color: var(--ink);
+                          background: var(--soft); border: 1px solid var(--line-strong); border-radius: 8px; max-width: 100%; }
+  .cornell-sheet { border: 1.5px solid var(--line-strong); border-radius: 12px; overflow: hidden; margin-bottom: 16px; background: var(--panel); }
+  .cornell-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px;
+                  background: color-mix(in srgb, var(--acc) 12%, var(--panel)); border-bottom: 1.5px solid var(--acc-line); }
+  .cornell-head h3 { margin: 0; font-size: 16px; color: var(--acc-text); }
+  .cornell-body { display: grid; grid-template-columns: minmax(210px, 32%) 1fr; }
+  .cornell-cues { padding: 14px 16px; background: var(--soft); border-right: 2px solid var(--acc-line); }
+  .cornell-notes { padding: 14px 16px; }
+  .cornell-col-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+  .cornell-cues ul, .cornell-notes ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .cornell-cues li { margin: 7px 0; font-weight: 600; color: var(--ink); }
+  .cornell-notes li { margin: 7px 0; }
+  .cornell-summary { padding: 10px 16px; background: color-mix(in srgb, var(--ok-solid) 9%, var(--panel));
+                     border-top: 1.5px solid var(--line); font-size: 13.5px; }
+  .cornell-summary b { color: var(--ok); }
+  .recall-on .cornell-notes .note-blur, .recall-on .cornell-summary .note-blur {
+    filter: blur(6px); user-select: none; cursor: pointer; transition: filter .2s;
+  }
+  .recall-on .cornell-sheet.revealed .note-blur { filter: none; user-select: auto; }
+  .recall-hint { display: none; font-size: 12.5px; color: var(--warn); font-weight: 600; margin-bottom: 8px; }
+  .recall-on .cornell-sheet:not(.revealed) .recall-hint { display: block; }
+  .mastered-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+                  padding: 3px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--acc-line); color: var(--acc-text); }
+  .cornell-sheet.is-mastered .mastered-chk { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+
+  /* Quick search results */
+  #search-panel { border-left: 4px solid var(--acc); }
+  .sr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }
+  .sr-item { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 9px;
+             background: var(--soft); border: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+  .sr-item b { color: var(--acc-text); font-size: 13.5px; }
+  .sr-item span { font-size: 12.5px; color: var(--muted); }
+
+  [hidden] { display: none !important; }
+  .author { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 6px 18px 8px; background: var(--panel);
+            border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .author a { color: var(--acc-text); }
+  .author span:not(:first-child) { margin-left: 10px; }
+
+  @media (hover: hover) {
+    button:hover { background: color-mix(in srgb, var(--acc) 22%, var(--panel)); border-color: var(--acc); }
+    button.main:hover, button.on:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+    button.danger:hover { background: color-mix(in srgb, var(--bad-solid) 22%, var(--panel)); border-color: var(--bad-solid); }
+    .head-btn:hover { background: rgb(255 255 255 / .24); border-color: rgb(255 255 255 / .45); }
+    .bar a.back:hover { background: rgb(255 255 255 / .18); }
+    .s-node:hover rect, .s-node:hover polygon, .s-node:hover circle { filter: brightness(1.04) drop-shadow(0 3px 6px rgb(15 23 42 / .18)); }
+    .sr-item:hover { background: var(--acc-soft); border-color: var(--acc); }
+  }
+  @media (max-width: 960px) {
+    .canvas-layout { grid-template-columns: 1fr; }
+    .inspector { position: static; }
+  }
+  @media (max-width: 640px) {
+    header .bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px; }
+    header .bar h1 { order: 10; flex: 1 0 100%; font-size: 14.5px; padding-top: 2px; }
+    header .bar .head-btn:first-of-type { margin-left: auto; }
+    .toolbar .bar { padding: 8px 12px; }
+    main { padding: 12px; }
+    .card { padding: 14px; border-radius: 12px; }
+    .search-box { flex: 1 1 100%; }
+    .cornell-body { grid-template-columns: 1fr; }
+    .cornell-cues { border-right: none; border-bottom: 2px solid var(--acc-line); }
+    .stage { max-height: 58vh; }
+    .cs-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button, .stage svg, .s-node rect, .note-blur { transition: none; }
+  }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --soft: #f8fafc; --line: #cbd5e1; --line-strong: #94a3b8; --ink: #0f172a;
+            --muted: #475569; --acc: #0e7490; --acc-text: #0e6178; --acc-soft: #ecf7fa; --acc-line: #9fd3e0;
+            --svg-bg: #fff; --shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .top, .no-print, .author, .stage-bar { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .card, .cornell-sheet, .cs-card { break-inside: avoid; box-shadow: none; }
+    .stage { max-height: none; overflow: visible; background: none; }
+    .stage svg { width: 100% !important; height: auto !important; }
+    .recall-on .note-blur { filter: none !important; }
+  }
+</style>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<div class="top">
+  <header>
+    <div class="bar">
+      <a class="back" href="PT-DT-CK.html" title="Quay lại bài thi PT-DT-CK">← Thi thử PT-DT-CK</a>
+      <a class="back" href="../study.html" title="Về trang Ôn tập">Ôn tập</a>
+      <h1>Study Flowchart · Phân tích và đầu tư chứng khoán</h1>
+      <button class="head-btn" id="btn-pdf" title="In hoặc lưu PDF trang hiện tại">Lưu PDF</button>
+      <button class="head-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
+      <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="bar">
+      <div class="tabs" id="view-tabs" role="tablist" aria-label="Các dạng sơ đồ học tập">
+        <button role="tab" data-v="mindmap" class="on">Mind Map</button>
+        <button role="tab" data-v="concept">Concept Map</button>
+        <button role="tab" data-v="flowchart">Flowchart</button>
+        <button role="tab" data-v="tree">Tree Diagram</button>
+        <button role="tab" data-v="venn">Venn Diagram</button>
+        <button role="tab" data-v="fishbone">Fishbone</button>
+        <button role="tab" data-v="cheatsheet">Cheat Sheet</button>
+        <button role="tab" data-v="cornell">Cornell Notes</button>
+      </div>
+      <div class="search-box">
+        <input type="search" id="g-search" placeholder="Tìm nhanh mọi sơ đồ (không dấu)…" aria-label="Tìm kiếm toàn bộ sơ đồ và ghi chú">
+      </div>
+      <span class="mastery-pill" id="mastery-pill" title="Tiến độ ôn tập 10 chủ đề PT-DT-CK">Thuộc 0/10</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="search-panel" class="card no-print" hidden>
+    <div class="sec-head" style="margin-bottom:4px">
+      <h3 style="margin:0" id="sr-title">Kết quả tìm nhanh</h3>
+      <button class="sm" id="sr-clear">Đóng tìm kiếm</button>
+    </div>
+    <div class="sr-list" id="sr-list"></div>
+  </section>
+
+  <!-- 1. MIND MAP -->
+  <section id="v-mindmap" class="view">
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Mind Map — Bản đồ tư duy toàn môn PT-DT-CK (10 chủ đề · 1.078 câu)</h2>
+          <p class="muted" style="margin:0">Bấm từng nhánh hoặc nút con để xem công thức cốt lõi, ví dụ nhanh và bẫy đề thi PT-DT-CK.</p>
+        </div>
+        <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="sm" id="mm-expand">Mở hết nhánh</button>
+          <button class="sm" id="mm-collapse">Thu gọn nhánh</button>
+        </div>
+      </div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm nút trung tâm/nhánh để xem chi tiết · Dùng nút +/− để phóng to</span>
+            <button class="sm" data-zoom="mm" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-mm">100%</span>
+            <button class="sm" data-zoom="mm" data-d="0.15">+</button>
+            <button class="sm" data-zoom="mm" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-mm"></div>
+        </div>
+        <aside class="inspector" id="insp-mm"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CONCEPT MAP -->
+  <section id="v-concept" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Concept Map — Mạng lưới liên kết 9 trụ cột Phân tích &amp; Đầu tư CK</h2>
+          <p class="muted" style="margin:0">Bấm vào bất kỳ trụ cột nào để lọc các quan hệ nhân quả từ Vĩ mô → Lãi suất/Rủi ro → Định giá → Danh mục &amp; Phái sinh.</p>
+        </div>
+        <button class="sm no-print" id="cm-reset">Hiện toàn bộ liên kết</button>
+      </div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm 1 ô để lọc đường liên kết · Mũi tên ghi rõ bản chất quan hệ</span>
+            <button class="sm" data-zoom="cm" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-cm">100%</span>
+            <button class="sm" data-zoom="cm" data-d="0.15">+</button>
+            <button class="sm" data-zoom="cm" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-cm"></div>
+        </div>
+        <aside class="inspector" id="insp-cm"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FLOWCHART -->
+  <section id="v-flowchart" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Flowchart — Lưu đồ quy trình &amp; Cây quyết định trọng tâm</h2>
+          <p class="muted" style="margin:0">4 lưu đồ trọng tâm: Định giá Cổ phiếu · Trái phiếu &amp; Duration · CAPM/SML &amp; Danh mục · Lãi/Lỗ Quyền chọn.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="fc-tabs"></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm từng bước/hình thoi quyết định để xem ví dụ và mẹo giải nhanh</span>
+            <button class="sm" data-zoom="fc" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-fc">100%</span>
+            <button class="sm" data-zoom="fc" data-d="0.15">+</button>
+            <button class="sm" data-zoom="fc" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-fc"></div>
+        </div>
+        <aside class="inspector" id="insp-fc"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TREE DIAGRAM -->
+  <section id="v-tree" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Tree Diagram — Sơ đồ cây phân loại hệ thống</h2>
+          <p class="muted" style="margin:0">3 sơ đồ cây hệ thống: Định giá Cổ phiếu · Trái phiếu &amp; Lãi suất · Phân tích Kỹ thuật &amp; Chỉ báo.</p>
+        </div>
+        <div class="no-print" style="display:flex;gap:6px">
+          <button class="sm" id="tr-expand">Mở tất cả</button>
+          <button class="sm" id="tr-collapse">Thu tất cả</button>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="tr-tabs"></div>
+      <div class="stage-wrap" style="margin-bottom:14px">
+        <div class="stage-bar no-print">
+          <span class="hint">Sơ đồ cây trực quan (SVG) + cây chi tiết đóng/mở bên dưới</span>
+          <button class="sm" data-zoom="tr" data-d="-0.15">−</button>
+          <span class="zoom-val" id="z-tr">100%</span>
+          <button class="sm" data-zoom="tr" data-d="0.15">+</button>
+          <button class="sm" data-zoom="tr" data-d="0">Vừa</button>
+        </div>
+        <div class="stage" id="stage-tr"></div>
+      </div>
+      <div class="tree-root" id="tree-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. VENN DIAGRAM -->
+  <section id="v-venn" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Venn Diagram — So sánh &amp; Phân biệt các cặp dễ nhầm</h2>
+          <p class="muted" style="margin:0">Bấm từng vùng trên sơ đồ Venn hoặc thẻ bên dưới để đối chiếu điểm giống (giao nhau) và điểm khác cốt lõi.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="vn-tabs"></div>
+      <div class="stage-wrap">
+        <div class="stage-bar no-print">
+          <span class="hint">Bấm vùng trái / phải / giao nhau để làm nổi bật mục tương ứng</span>
+          <button class="sm" id="vn-all">Hiện tất cả vùng</button>
+        </div>
+        <div class="stage" id="stage-vn" style="max-height:none"></div>
+      </div>
+      <div class="venn-grid" id="vn-cards"></div>
+    </div>
+  </section>
+
+  <!-- 6. FISHBONE -->
+  <section id="v-fishbone" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Fishbone Diagram (Ishikawa) — Sơ đồ Xương cá Nguyên nhân → Kết quả</h2>
+          <p class="muted" style="margin:0">2 sơ đồ xương cá phân tích 6 nhóm nguyên nhân làm biến động Giá Cổ phiếu và Giá Trái phiếu.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="fb-tabs"></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm từng nhánh xương chính (6 nhóm) để xem chi tiết cơ chế tác động</span>
+            <button class="sm" data-zoom="fb" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-fb">100%</span>
+            <button class="sm" data-zoom="fb" data-d="0.15">+</button>
+            <button class="sm" data-zoom="fb" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-fb"></div>
+        </div>
+        <aside class="inspector" id="insp-fb"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CHEAT SHEET / KNOWLEDGE MAP -->
+  <section id="v-cheatsheet" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Cheat Sheet / Knowledge Map — Bảng tra nhanh "Cứu nguy phòng thi"</h2>
+          <p class="muted" style="margin:0">5 bảng tra nhanh phòng thi: TVM/CAPM · Định giá Cổ phiếu · Trái phiếu/Duration · PTKT/Phái sinh · Bẫy thi &amp; Quy ước chốt.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="cs-tabs"></div>
+      <div id="cs-content"></div>
+    </div>
+  </section>
+
+  <!-- 8. CORNELL NOTES -->
+  <section id="v-cornell" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Cornell Notes — Ghi chú 3 vùng + Active Recall (10 chủ đề)</h2>
+          <p class="muted" style="margin:0">Cột trái: Câu hỏi gợi nhớ (Cues) · Cột phải: Nội dung cốt lõi (Notes) · Đáy thẻ: Tóm tắt 1 câu (Summary).</p>
+        </div>
+      </div>
+      <div class="cornell-tools no-print">
+        <select id="cn-filter" aria-label="Lọc theo chủ đề"></select>
+        <label><input type="checkbox" id="cn-recall"> Ẩn ghi chú để tự kiểm tra (Active Recall)</label>
+        <button class="sm" id="cn-reveal-all" hidden>Mở hết tạm thời</button>
+        <button class="sm danger" id="cn-reset-mastery" style="margin-left:auto">Đặt lại tiến độ thuộc</button>
+      </div>
+      <div id="cn-list"></div>
+    </div>
+  </section>
+</main>
+
+<div class="author">
+  <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+  <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+</div>
+
+<script>
+const StudyMap = (() => {
+  const DATA = {"meta":{"code":"PT-DT-CK","title":"Phân tích và đầu tư chứng khoán","mindmapHeading":"Mind Map — Bản đồ tư duy toàn môn PT-DT-CK (10 chủ đề · 1.078 câu)","mindmapSub":"Bấm từng nhánh hoặc nút con để xem công thức cốt lõi, ví dụ nhanh và bẫy đề thi PT-DT-CK.","conceptHeading":"Concept Map — Mạng lưới liên kết 9 trụ cột Phân tích & Đầu tư CK","conceptSub":"Bấm vào bất kỳ trụ cột nào để lọc các quan hệ nhân quả từ Vĩ mô → Lãi suất/Rủi ro → Định giá → Danh mục & Phái sinh.","flowchartSub":"4 lưu đồ trọng tâm: Định giá Cổ phiếu · Trái phiếu & Duration · CAPM/SML & Danh mục · Lãi/Lỗ Quyền chọn.","treeSub":"3 sơ đồ cây hệ thống: Định giá Cổ phiếu · Trái phiếu & Lãi suất · Phân tích Kỹ thuật & Chỉ báo.","fishboneSub":"2 sơ đồ xương cá phân tích 6 nhóm nguyên nhân làm biến động Giá Cổ phiếu và Giá Trái phiếu.","cheatsheetSub":"5 bảng tra nhanh phòng thi: TVM/CAPM · Định giá Cổ phiếu · Trái phiếu/Duration · PTKT/Phái sinh · Bẫy thi & Quy ước chốt."},"mindmap":{"id":"root","title":"PT-DT-CK\n10 Chủ đề","desc":"Tổng hợp toàn bộ 1.078 câu hỏi môn Phân tích và đầu tư chứng khoán gồm 10 chủ đề trọng tâm: từ vĩ mô, giá trị tiền tệ, EMH, định giá cổ phiếu – trái phiếu đến PTKT, quản lý danh mục và phái sinh.","points":["Tỷ trọng lớn nhất: Định giá cổ phiếu (267 câu), TVM/MSL & Rủi ro (224 câu), Định giá trái phiếu & Duration (166 câu), PTKT (105 câu).","Môn thi nặng tính toán (~40%+): cần thuộc chắc công thức chiết khấu, Gordon/DDM, FCFF/FCFE, YTM/Duration/Convexity, CAPM/CML, RSI/MACD và Payoff quyền chọn.","Nắm chắc các quy ước đã chốt trong ngân hàng đề (MA cắt giá, ρ < 1, thứ tự giá TP, chiết khấu Pn)."],"trap":"Đừng chỉ học thuộc lý thuyết: nhóm bài tập Cổ phiếu + Trái phiếu + TVM/CAPM chiếm hơn 60% ngân hàng đề (657/1.078 câu) và hay gài bẫy làm tròn, kỳ ghép lãi nửa năm và quên trừ phí.","branches":[{"id":"t1","side":"L","color":0,"label":"1. Tổng quan PT & ĐT CK","badge":"32 câu","desc":"Khái niệm đầu tư, phân biệt tài sản thực/tài sản tài chính, đầu tư vs tiết kiệm vs đầu cơ, quy trình đầu tư và cách tính chỉ số giá cổ phiếu.","points":["Đầu tư: cam kết tài chính hiện tại kỳ vọng mục tiêu tương lai (gắn 3 yếu tố: tiền, thời gian, rủi ro).","Tài sản tài chính: quyền hưởng dòng tiền từ tài sản thực; 3 đặc điểm là chia nhỏ, thanh khoản, tiếp cận thông tin.","Quy trình đầu tư bắt đầu từ: Xác định mục tiêu đầu tư và mức độ chấp nhận rủi ro (ràng buộc).","Top-down: Vĩ mô → Ngành → Doanh nghiệp; Bottom-up đi ngược từ Doanh nghiệp."],"trap":"Nhầm 'Giá trị nội tại gắn với độ hữu dụng' là đặc điểm của tài sản tài chính — đó là đặc trưng của TÀI SẢN THỰC (vàng, BĐS, hạ tầng).","children":[{"id":"t1-1","label":"Đầu tư · Tiết kiệm · Đầu cơ","desc":"Phân biệt bản chất 3 hoạt động và 2 nhóm nhà đầu tư (cá nhân vs tổ chức).","points":["Tiết kiệm: ngắn hạn, thanh khoản cao, rủi ro thấp (có BHTG), thu nhập thường cố định.","Đầu cơ: ngắn hạn, chấp nhận rủi ro cao, dùng đòn bẩy, quan tâm cung–cầu, giá & KLGD.","NĐT tổ chức (quỹ đầu tư, bảo hiểm, quỹ hưu trí): đầu tư nhân danh người khác, giao dịch quy mô lớn gây ảnh hưởng giá."],"trap":"Nguyên tắc đầu tư KHÔNG bao giờ là 'dồn toàn bộ vốn vào tài sản có mức sinh lời quá khứ cao nhất'."},{"id":"t1-2","label":"Top-down · Quy trình · PTCB","desc":"Phương pháp tiếp cận và đối tượng quan tâm của phân tích cơ bản.","points":["Lãi suất tăng ⇒ tỷ lệ chiết khấu và chi phí cơ hội tăng ⇒ giá cổ phiếu nhìn chung giảm.","PTCB tập trung P/E, EPS, giá trị nội tại; ít quan tâm khối lượng giao dịch (PTKT) và lãi suất ngắn hạn.","Phân biệt phát hành riêng lẻ và ra công chúng nhằm xác định đối tượng và phạm vi quản lý."],"trap":"Bước 1 quy trình đầu tư là xác định mục tiêu & mức chấp nhận rủi ro, không phải chọn cổ phiếu ngay."},{"id":"t1-3","label":"Chỉ số giá & Hệ số chia","desc":"Cách tính chỉ số bình quân giản đơn và chỉ số gia quyền vốn hóa Paasche (VN-Index).","points":["Chỉ số bình quân giản đơn khi tách cổ phiếu: điều chỉnh hệ số chia D1 = (Tổng giá mới / Tổng giá cũ) × D0 để chỉ số không nhảy.","Paasche: Ip = (Σ qt·pt / Σ qt·p0) × 100 — dùng quyền số kỳ tính toán (qt); Laspeyres dùng quyền số kỳ gốc (q0).","Thêm cổ phiếu mới vào rổ Paasche: D_mới = D_cũ × (Vốn hóa gồm CP mới / Vốn hóa trước khi thêm)."],"trap":"Quên điều chỉnh hệ số chia khi có cổ phiếu tách hoặc niêm yết mới sẽ làm sai lệch hoàn toàn điểm chỉ số."}]},{"id":"t2","side":"L","color":1,"label":"2. TVM · Mức sinh lời & Rủi ro","badge":"224 câu","desc":"Giá trị thời gian của tiền (PV/FV/Annuity/IRR), các thước đo mức sinh lời (HPR, bình quân cộng/nhân) và rủi ro (phương sai, σ, Cov, ρ, β).","points":["3 nguyên nhân giá trị thời gian của tiền: chi phí cơ hội, lạm phát, các yếu tố không chắc chắn.","Lãi suất chiết khấu = Lãi suất phi rủi ro (Rf) + các mức bù rủi ro (lạm phát, vỡ nợ, thanh khoản, kỳ hạn).","Tài sản phi rủi ro: không rủi ro mất khả năng thanh toán và không rủi ro tái đầu tư.","Bình quân nhân (G) luôn ≤ Bình quân cộng (A); chỉ bằng nhau khi mức sinh lời mọi kỳ như nhau."],"trap":"Lãi suất trả trước 10% tương đương lãi suất trả sau = 10%/(1−10%) = 11,11%, KHÔNG phải 10%! Và ghép lãi liên tục FV = PV·e^(i·n) cho FV LỚN NHẤT.","children":[{"id":"t2-1","label":"Lãi gộp · Dòng tiền đều · IRR","desc":"Các công thức giá trị hiện tại/tương lai và chuẩn đánh giá dự án NPV/IRR.","points":["Lãi gộp m lần/năm: FV = PV(1 + r/m)^(n·m); liên tục: FV = PV·e^(r·n).","Annuity cuối kỳ: FV(A) = CF·[(1+r)^n − 1]/r; đầu kỳ nhân thêm (1+r).","IRR là tỷ suất chiết khấu làm NPV = 0; chấp nhận đầu tư khi IRR > mức sinh lời yêu cầu."],"trap":"Nhầm dòng tiền ĐẦU kỳ với CUỐI kỳ: đầu kỳ luôn lớn hơn cuối kỳ đúng hệ số (1 + r)."},{"id":"t2-2","label":"HPR · Bình quân cộng & nhân","desc":"Đo lường suất sinh lợi kỳ nắm giữ và tăng trưởng gộp thực tế.","points":["HPR = (P1 − P0 + D1) / P0 = Lợi suất lãi vốn + Lợi suất cổ tức.","Bình quân nhân: G = [(1+R1)(1+R2)...(1+Rn)]^(1/n) − 1 phản ánh tốc độ tăng trưởng gộp thực tế.","Ví dụ kinh điển: (+100%, −40%) có bình quân cộng 30% nhưng bình quân nhân chỉ 9,54%."],"trap":"Bài khảo sát kịch bản phải nhân xác suất pi: E(R) = Σ pi·Ri, Var = Σ pi·(Ri − E(R))² (không chia đều nếu xác suất khác nhau)."},{"id":"t2-3","label":"Phương sai · σ · Cov · ρ · β","desc":"Đo lường rủi ro tổng thể (σ, Var), rủi ro hệ thống (β) và tương quan (ρ).","points":["Rủi ro phi hệ thống (kinh doanh, hoạt động, DN) giảm được nhờ đa dạng hóa; rủi ro hệ thống (LS, lạm phát, suy thoái) không triệt tiêu được.","β = Cov(i,m)/σm² = ρ(i,m)·(σi/σm); β thị trường = 1; β có thể âm; β điều chỉnh = (1−k)β + k·1.","ρ = Cov(A,B)/(σA·σB) ∈ [−1; +1]; mọi ρ < +1 đều giúp giảm σ danh mục."],"trap":"Phương sai (Var) cũng là thước đo rủi ro; β hoàn toàn có thể nhận giá trị ÂM (đi ngược thị trường)."}]},{"id":"t3","side":"L","color":2,"label":"3. EMH & Tài chính hành vi","badge":"43 câu","desc":"Giả thuyết thị trường hiệu quả của Fama (1970) gồm 3 dạng (yếu, vừa, mạnh), các kiểm định – ngoại lệ và các sai lệch tâm lý trong tài chính hành vi.","points":["3 trụ cột EMH: NĐT lý trí; sai lệch giữa các NĐT không tương quan; arbitrage (kinh doanh chênh lệch giá) không giới hạn.","3 dạng hiệu quả: Yếu (giá quá khứ → PTKT vô hiệu), Vừa (thông tin công khai → PTCB vô hiệu), Mạnh (mọi thông tin kể cả nội bộ).","Nếu tin thị trường hiệu quả dạng mạnh ⇒ chiến lược tối ưu là quản lý thụ động (mô phỏng chỉ số).","Thông tin bất cân xứng gây lựa chọn đối nghịch (DN tốt rút lui vì bị trả giá bình quân thấp hơn giá trị thực)."],"trap":"Nhầm phân loại kiểm định/ngoại lệ: Momentum, Reversal, Mùa vụ (tháng Giêng, thứ Hai) là ngoại lệ DẠNG YẾU; P/E thấp, Small Firm, Event Study thuộc DẠNG VỪA.","children":[{"id":"t3-1","label":"3 Dạng EMH & Kiểm định","desc":"Tập thông tin phản ánh vào giá và phương pháp kiểm định từng dạng.","points":["Kiểm định dạng yếu: Runs test, Serial correlation test, Normality test, Trading-rule test (trừ chi phí giao dịch).","Kiểm định dạng vừa: Nghiên cứu sự kiện (Event study) đo suất sinh lợi bất thường AR = R_thực − R_CAPM.","Kiểm định dạng mạnh: hiệu quả giao dịch nội bộ và hiệu suất quỹ đầu tư chuyên nghiệp."],"trap":"Quy tắc PTKT cho 14%/năm, buy-and-hold 10%/năm nhưng phí giao dịch 5% ⇒ vượt trội ròng −1% ⇒ KHÔNG bác bỏ EMH dạng yếu."},{"id":"t3-2","label":"Các ngoại lệ thị trường","desc":"Bất thường lịch sử thách thức EMH dạng yếu và dạng vừa.","points":["Momentum effect (quán tính giá): thắng/thua tiếp tục xu hướng trong NGẮN hạn.","Reversal effect (đảo chiều): nhóm tăng mạnh 3–5 năm trước lại kém đi trong 3–5 năm sau (DÀI hạn).","Hiệu ứng P/E thấp & Small Firm effect: DN nhỏ / P/E thấp cho lợi suất điều chỉnh rủi ro cao hơn."],"trap":"Nhầm Momentum (ngắn hạn) với Reversal (dài hạn 3–5 năm)."},{"id":"t3-3","label":"Lý thuyết triển vọng & Sai lệch","desc":"Tài chính hành vi: vì sao NĐT ra quyết định phi lý trí.","points":["Ngại thua lỗ (Prospect Theory): nỗi đau lỗ nặng ~2–2,5 lần niềm vui lãi ⇒ từ chối cơ hội có E(X) dương.","Hòa vốn (break-even): thua lỗ nặng ⇒ tăng rủi ro gỡ vốn; House money: thắng lớn ⇒ mạo hiểm bằng tiền lãi.","Quá tự tin (giao dịch nhiều, thiếu đa dạng hóa), Certainty effect (chọn chắc chắn dù E thấp hơn), Anchoring (neo điểm cũ)."],"trap":"Phân biệt kỹ Break-even (tăng rủi ro SAU KHI LỖ để gỡ) với House money (tăng rủi ro SAU KHI LÃI)."}]},{"id":"t4","side":"L","color":3,"label":"4. Phân tích Kinh tế & Ngành","badge":"60 câu","desc":"Khung phân tích vĩ mô 7 bước, mô hình tăng trưởng Solow, chính sách tiền tệ (CSTT), chính sách tài khóa (CSTK), chu kỳ kinh tế và cấu trúc ngành.","points":["Dự báo biến số vĩ mô là đầu vào quan trọng cho phân bổ tỷ trọng nhóm tài sản; phân tích từng tài sản riêng lẻ là kinh tế vi mô.","%ΔP = %ΔGDP + %Δ(E/GDP) + %Δ(P/E): trong DÀI HẠN, tăng trưởng GDP là yếu tố chủ yếu giải thích tăng trưởng TTCK.","Bộ ba bất khả thi: chỉ chọn tối đa 2 trong 3 (Tỷ giá cố định · Dòng vốn tự do · CSTT độc lập).","Mô hình Solow: Y = A·F(L, K) — tăng năng lực sản xuất dài hạn nhờ tích lũy đầu vào và tiến bộ công nghệ."],"trap":"Theo chuyên đề CĐ 4, nhóm ngành PHÒNG THỦ khi suy thoái gồm Tiêu dùng thiết yếu, Dược phẩm và CÔNG NGHỆ THÔNG TIN (khác quan niệm thông thường!).","children":[{"id":"t4-1","label":"Chính sách Tiền tệ & Tài khóa","desc":"Công cụ điều hành của NHTW và Chính phủ cùng tác động lên lãi suất – TTCK.","points":["3 công cụ CSTT: OMO (mua TPCP ⇒ tăng MS; bán ⇒ giảm MS), lãi suất điều hành, tỷ lệ dự trữ bắt buộc rr.","Tăng rr ⇒ số nhân tiền (cr+1)/(cr+rr) giảm ⇒ MS giảm ⇒ lãi suất tăng ⇒ áp lực giảm giá CK.","CSTK (thuế, chi tiêu công) tác động tổng cầu, phân phối thu nhập, phân bổ nguồn lực; CSTK mở rộng + CSTT thắt chặt ⇒ sản lượng tăng, lãi suất tăng."],"trap":"Thuế suất TNDN là công cụ CHÍNH SÁCH TÀI KHÓA, không thuộc CSTT; OMO thuộc CSTT, không thuộc CSTK."},{"id":"t4-2","label":"Chu kỳ kinh tế & Chỉ báo","desc":"Độ dài chu kỳ và phân loại chỉ báo sớm – đồng thời – trễ.","points":["Chu kỳ ngắn hạn (hàng tồn kho): 2–4 năm; chu kỳ kinh doanh dài hạn: 9–11 năm.","Chỉ báo SỚM (leading): cung tiền M2, đơn đặt hàng mới, chỉ số giá cổ phiếu.","Chỉ báo TRỄ (lagging): thời gian thất nghiệp trung bình, hàng tồn kho/doanh thu, lãi suất cho vay NH."],"trap":"Tăng trưởng cung tiền M2 là chỉ báo SỚM, đừng xếp nhầm vào chỉ báo trễ."},{"id":"t4-3","label":"Cấu trúc ngành & Đầu tư DN","desc":"4 cấu trúc thị trường, rủi ro hoạt động (định phí) và quy tắc ROIC vs WACC.","points":["Độc quyền thuần túy: 1 người bán, không sản phẩm thay thế, bị Nhà nước quản lý chặt; Độc quyền nhóm: ít công ty, định giá phụ thuộc thỏa hiệp.","Định phí hoạt động cao ⇒ không cắt giảm kịp khi doanh thu giảm ⇒ rủi ro hoạt động lớn.","Đầu tư tăng trưởng tạo giá trị chừng nào ROIC > WACC (mức vốn tối ưu khi ROIC biên = WACC)."],"trap":"Bước 7 (cuối cùng) của khung phân tích vĩ mô là Theo dõi kết quả thực tế & đối sánh kỳ vọng ban đầu (Bước 6 mới là văn bản hóa)."}]},{"id":"t5","side":"L","color":4,"label":"5. Phân tích & Định giá Cổ phiếu","badge":"267 câu","desc":"Chủ đề chiếm tỷ trọng lớn nhất: BCTC, tỷ số tài chính, DuPont, DDM/Gordon, nhiều giai đoạn, FCFF/FCFE, định giá so sánh (P/E, P/B, EV/EBITDA) và tài sản.","points":["Giá trị nội tại (IV) = PV toàn bộ dòng tiền kỳ vọng tương lai; Cổ phiếu ưu đãi kết hợp đặc tính nợ và VCSH.","Gordon: P0 = D1/(r − g) = D0(1+g)/(r − g), yêu cầu g cố định vĩnh viễn và r > g; g bền vững = ROE × b.","FCFE = NI + Khấu hao − ΔWC − CapEx + (Vay mới − Trả nợ gốc); chiết khấu FCFF dùng WACC, FCFE dùng re.","EV = Vốn hóa + Nợ vay − Tiền & tương đương tiền ⇒ EV/EBITDA giúp so sánh không phụ thuộc đòn bẩy."],"trap":"Lỗi chí mạng trong DDM nhiều giai đoạn: chiết khấu Pn về hiện tại phải chia cho (1+r)^n, KHÔNG phải (1+r)^(n+1)! Và phân biệt kỹ D0 (vừa trả) vs D1 (dự kiến năm tới).","children":[{"id":"t5-1","label":"DDM · Gordon · Nhiều giai đoạn","desc":"Chiết khấu cổ tức cho công ty ổn định và công ty tăng trưởng nhanh.","points":["Gordon phù hợp công ty trả cổ tức đều, ít nhạy chu kỳ, tăng trưởng ổn định; r > g.","DDM 2 giai đoạn: P0 = Σ Dt/(1+r)^t + [D_(n+1)/(r − g2)] / (1+r)^n.","3 cách ước lượng g: lịch sử (bình quân cộng/nhân), mức ngành, và bền vững g = ROE × (1 − tỷ lệ chi trả)."],"trap":"Cắt cổ tức để giữ lại lợi nhuận chỉ làm tăng giá CP khi ROE > r (nếu ROE < r thì giữ lại làm giảm giá!)."},{"id":"t5-2","label":"FCFF · FCFE & Bội số so sánh","desc":"Định giá theo dòng tiền tự do và các chỉ số tương đối P/E, P/B, EV/EBITDA.","points":["FCFF = EBIT(1−t) + Dep − CapEx − ΔWC; Giá trị VCSH = V_doanh nghiệp − Giá trị nợ vay.","P/E lý thuyết: P0/E1 = (1−b)/(r−g); P0/E0 = (1−b)(1+g)/(r−g).","Giá trị sổ sách điều chỉnh đòi hỏi đánh giá lại toàn bộ tài sản và nợ theo giá thị trường."],"trap":"Tính FCFE rất dễ quên cộng Vay ròng (Vay mới − Trả nợ) hoặc cộng cả vay mới mà quên trừ trả nợ gốc."},{"id":"t5-3","label":"Phân tích BCTC & Tỷ số DuPont","desc":"Phân tích chiều dọc/ngang, thanh khoản, đòn bẩy và tách nhân tố ROE.","points":["Chiều dọc BCKQKD: % doanh thu thuần (BCĐKT: % tổng tài sản); chiều ngang: so sánh biến động qua các năm.","Thanh toán hiện hành = TSNH/Nợ NH; Thanh toán nhanh = (Tiền + ĐTNH + Phải thu)/Nợ NH (loại hàng tồn kho).","DuPont 3 nhân tố: ROE = Biên LN ròng × Vòng quay TTS × Đòn bẩy TC (TTS/VCSH)."],"trap":"Khi tính Thanh toán nhanh phải loại Hàng tồn kho (và tài sản ngắn hạn khác kém thanh khoản) ra khỏi tử số."}]},{"id":"t6","side":"R","color":5,"label":"6. Trái phiếu: Đặc điểm & Lợi suất","badge":"71 câu","desc":"Bản chất nghĩa vụ nợ, các điều khoản kèm theo (Callable, Putable, Quỹ chìm, Thả nổi), hệ thống rủi ro trái phiếu và các thước đo lợi suất CY, YTM, YTC, YTW.","points":["Lãi suất yêu cầu TP = Lãi suất cơ bản (TPCP cùng kỳ hạn zero-coupon) + các mức bù rủi ro (tín dụng, thanh khoản, quyền chọn...).","TP Chiết khấu (P < MG): c < CY < YTM; TP Ngang giá: c = CY = YTM; TP Thặng dư (P > MG): c > CY > YTM.","YTM chỉ bằng mức sinh lời thực tế nếu: (1) giữ tới đáo hạn và (2) tái đầu tư mọi coupon đúng mức YTM.","Thứ tự giá TP cùng kỳ hạn & coupon: Giá TP Putable > TP Thường > TP Callable."],"trap":"Hạn chế của Current Yield (CY = C/P) là bỏ qua lãi/lỗ vốn và lãi trên lãi; với TP Callable giao dịch thặng dư, phải dùng YTW = min(YTM, các YTC).","children":[{"id":"t6-1","label":"Điều khoản: Callable · Putable","desc":"Các quyền chọn nhúng và ảnh hưởng tới giá, lợi suất trái phiếu.","points":["Callable (quyền mua lại của TCPH): gây rủi ro tái đầu tư & giới hạn trần tăng giá ⇒ trái chủ đòi lợi suất CAO hơn.","Putable (quyền bán lại của trái chủ): bảo vệ khi LS tăng ⇒ lợi suất THẤP hơn, giá CAO hơn TP thường.","Quỹ chìm (Sinking fund): TCPH hoàn trả dần gốc theo lịch ⇒ giảm rủi ro tín dụng nhưng tăng rủi ro tái đầu tư."],"trap":"TP lãi suất thả nổi giúp hạn chế TỐT NHẤT cả rủi ro lãi suất lẫn rủi ro lạm phát vì coupon điều chỉnh theo LS tham chiếu."},{"id":"t6-2","label":"Hệ thống Rủi ro Trái phiếu","desc":"Phân loại rủi ro lãi suất, tái đầu tư, tín dụng, thanh khoản và tỷ giá.","points":["Rủi ro tín dụng gồm 3 dạng: vỡ nợ (default), chênh lệch tín dụng (credit spread), hạ bậc tín nhiệm.","Xếp hạng tín nhiệm (tổ chức do BTC cấp phép) chỉ đo rủi ro tín dụng, KHÔNG đo rủi ro lãi suất hay thanh khoản.","Rủi ro lãi suất và rủi ro tái đầu tư tác động NGƯỢC CHIỀU nhau; Zero-coupon không có rủi ro tái đầu tư."],"trap":"Hạng tín nhiệm thấp hơn (BB vs AA) ⇒ mức bù vỡ nợ cao hơn ⇒ YTM yêu cầu cao hơn ⇒ giá thấp hơn."},{"id":"t6-3","label":"CY · YTM · YTC · YTW","desc":"Phân biệt các thước đo lợi suất và điều kiện áp dụng.","points":["CY = Coupon năm / Giá thị trường; YTM = IRR của dòng tiền đến ngày đáo hạn.","Yield to First Call dùng giá mua lại theo lịch; Yield to Par Call dùng mệnh giá tại ngày đầu tiên được mua theo MG.","YTW (Yield to Worst) = mức thấp nhất trong YTM và các YTC — thước đo thận trọng cho TP Callable."],"trap":"Đừng nhầm lãi suất cơ bản của TP với lãi suất coupon TPCP: tài liệu định nghĩa là LS của TPCP cùng kỳ hạn KHÔNG trả coupon."}]},{"id":"t7","side":"R","color":6,"label":"7. TP: Định giá · Duration · LS","badge":"166 câu","desc":"Định giá trái phiếu trả lãi định kỳ/nửa năm/zero-coupon/vĩnh cửu, lãi tích lũy (AI), Macaulay Duration (D), Modified Duration (MD), Độ lồi (K) và cấu trúc kỳ hạn.","points":["Định giá TP trả m lần/năm: P = (C/m)·[1 − (1+r/m)^(−nm)]/(r/m) + M/(1+r/m)^(nm).","Giá thanh toán (bẩn) = Giá sạch + Lãi tích lũy AI; AI = (t/T) × Coupon kỳ.","Macaulay D = [Σ t·PV(CFt)] / P; Modified Duration MD = D / (1 + r/m).","Ước lượng biến động giá: ΔP/P ≈ −MD·Δr + ½·K·(Δr)² (với K là độ lồi dương)."],"trap":"Bẫy kinh điển: quên chia D cho (1 + r) để ra MD trước khi tính ΔP/P; hoặc dùng quy ước 30/360 thay vì số ngày thực tế t/T khi đề cho lịch ngày cụ thể!","children":[{"id":"t7-1","label":"Định giá & Lãi tích lũy AI","desc":"Tính giá TP coupon, nửa năm, zero-coupon, vĩnh cửu và hội tụ về mệnh giá.","points":["Zero-coupon: P = M/(1+r)^n (luôn ghép lãi, không dùng lãi đơn); TP vĩnh cửu (hoặc 100 năm): P ≈ C/r.","Theo thời gian (YTM không đổi), giá TP chiết khấu TĂNG dần và TP thặng dư GIẢM dần về mệnh giá.","Trái phiếu chuyển đổi: Tỷ lệ CĐ = MG / Giá CĐ; Giá trị tối thiểu = Max(Giá trị chuyển đổi; Giá trị thuần)."],"trap":"TP trả lãi nửa năm bắt buộc đổi C→C/2, r→r/2 và n→2n; nếu giữ nguyên theo năm sẽ lệch đáp án."},{"id":"t7-2","label":"Duration · Độ lồi · Miễn nhiễm","desc":"Đo độ nhạy giá theo lãi suất và kỹ thuật cân bằng danh mục.","points":["D danh mục = Σ wi·Di (gia quyền theo GIÁ TRỊ THỊ TRƯỜNG, không lấy bình quân giản đơn).","Chỉ dùng MD (tuyến tính) sẽ đánh giá THẤP mức tăng khi LS giảm và đánh giá CAO mức giảm khi LS tăng (vì đường cong giá–LS lồi).","Miễn nhiễm (Immunization): chọn tỷ trọng wA, wB sao cho wA·DA + wB·DB = H (kỳ hạn mục tiêu)."],"trap":"D càng LỚN (kỳ hạn dài, coupon thấp, YTM thấp) thì biến động giá càng LỚN; tuyệt đối không dùng câu slide sai 'D nhỏ biến động lớn'."},{"id":"t7-3","label":"Cấu trúc kỳ hạn lãi suất","desc":"3 lý thuyết giải thích hình dạng đường cong lợi suất.","points":["Kỳ vọng thuần túy: LS dài hạn = bình quân nhân các LS ngắn hạn kỳ vọng; dốc lên ⇒ thị trường kỳ vọng LS ngắn hạn tăng.","Ưu thích thanh khoản: NĐT đòi phần bù thanh khoản cho kỳ hạn dài ⇒ đường cong thường dốc lên hơn kỳ vọng.","Phân khúc thị trường: cung–cầu từng kỳ hạn độc lập quyết định lãi suất từng phân khúc."],"trap":"Đường cong lợi suất dốc lên theo Kỳ vọng thuần túy hàm ý kỳ vọng LS ngắn hạn TĂNG, không phải phần bù rủi ro."}]},{"id":"t8","side":"R","color":7,"label":"8. Phân tích Kỹ thuật (PTKT)","badge":"105 câu","desc":"3 giả định PTKT, biểu đồ nến Nhật, hỗ trợ/kháng cự, mô hình giá, đường trung bình (SMA/WMA/EMA), MACD, Bollinger Bands, RSI và thoái lui Fibonacci.","points":["3 giả định PTKT: (1) Giá phản ánh tất cả; (2) Lịch sử tự lặp lại; (3) Giá biến động THEO XU THẾ (không hoàn toàn ngẫu nhiên).","Quy ước đã chốt: MA cắt đường giá từ DƯỚI LÊN (MA vượt lên trên giá) ⇒ BÁN; MA cắt từ TRÊN XUỐNG ⇒ MUA.","EMA hệ số làm trơn t = 2/(n+1); MACD = EMA(12)−EMA(26), Signal = EMA(9) của MACD, Histogram = MACD − Signal.","RSI = 100 − 100/(1 + RS) với RS = AvgGain/AvgLoss; Bollinger Bands = SMA(20) ± 2σ."],"trap":"Cẩn thận chiều cắt MA: đề hỏi 'đường MA cắt đường giá từ dưới lên' nghĩa là MA đi lên trên giá (giá rơi xuống dưới MA) ⇒ tín hiệu BÁN! Đừng nhầm ngược với giá cắt MA.","children":[{"id":"t8-1","label":"Biểu đồ · Nến Nhật · Hỗ trợ","desc":"Ý nghĩa OHLC, Volume, mẫu nến đảo chiều và vùng cản kỹ thuật.","points":["Thân nến (Real Body) giới hạn bởi Open và Close; Hammer xuất hiện cuối xu thế giảm (bóng dưới dài); Doji có Open ≈ Close.","Đảo chiều hình khóa (Key Reversal đỉnh): tạo đỉnh mới, mở > Close hôm trước nhưng đóng < Low hôm trước.","Hỗ trợ: lực mua đủ lớn làm giá ngừng giảm; Kháng cự: lực bán đủ lớn làm giá ngừng tăng."],"trap":"Open phản ánh tâm lý phiên trước & trước mở cửa; Close phản ánh tâm lý giao dịch trong phiên; Volume thể hiện mức độ thỏa mãn cung–cầu."},{"id":"t8-2","label":"Mô hình giá & Fibonacci","desc":"Phân nhóm mô hình đảo chiều, tiếp diễn, lưỡng tính và cách tính giá mục tiêu.","points":["Đầu–vai ngược: mục tiêu = Viền cổ + (Viền cổ − Đáy đầu); Cờ tăng: mục tiêu = Điểm bứt phá + Chiều cao cột cờ.","Phân loại 3 nhóm (CĐ 7): Đảo chiều (Đầu-vai, 2/3 đỉnh-đáy), Tiếp diễn (Cờ), Lưỡng tính (Chữ nhật, Cái nêm, Tam giác).","Fibonacci thoái lui từ sóng tăng (Đáy → Đỉnh): Mức = Đỉnh − k × (Đỉnh − Đáy) với k = 38,2%; 50%; 61,8%."],"trap":"Tính Fibonacci thoái lui 61,8% của nhịp tăng phải lấy ĐỈNH TRỪ 0,618 × biên độ (không lấy Đáy cộng 0,618 × biên độ — đó là 38,2%!)."},{"id":"t8-3","label":"SMA · EMA · MACD · RSI · BB","desc":"Công thức tính nhanh và tín hiệu giao dịch của các chỉ báo phổ biến.","points":["Cập nhật SMA(n) nhanh: SMA_mới = SMA_cũ + (Giá mới − Giá bị loại)/n; WMA dồn trọng số lớn nhất cho giá gần nhất.","Bollinger: giá chạm dải trên rồi đi tiếp ⇒ xu thế tăng tiếp diễn; quay đầu giảm (nhất là dưới SMA giữa) ⇒ cảnh báo đảo chiều.","RSI(n): tính AvgGain và AvgLoss đều chia cho tổng n phiên (không chia riêng số phiên tăng/giảm trong công thức CĐ 7)."],"trap":"Khi tính RSI theo đề CĐ 7: cả A (tăng TB) và B (giảm TB) đều chia cùng mẫu số n phiên (vẫn ra cùng tỷ số RS = Tổng tăng / Tổng giảm)."}]},{"id":"t9","side":"R","color":0,"label":"9. Quản lý Danh mục đầu tư","badge":"61 câu","desc":"Lý thuyết danh mục Markowitz, đường phân bổ vốn CAL, đường thị trường vốn CML, định lý quỹ tương hỗ và định giá tài sản bằng đường SML (CAPM).","points":["Định lý quỹ tương hỗ tách 2 bước: (1) Kỹ thuật — lập danh mục thị trường M; (2) Cá nhân — phân bổ giữa M và Rf theo độ ngại rủi ro.","Danh mục thị trường M là tiếp điểm giữa đường biên hiệu quả Markowitz và đường kẻ từ Rf; tỷ trọng CP = Vốn hóa CP / Tổng vốn hóa.","CML: E(Rp) = Rf + [(E(Rm) − Rf)/σm]·σp (chỉ dùng cho danh mục hiệu quả, trục rủi ro σ).","SML: E(Ri) = Rf + βi·[E(Rm) − Rf] (dùng cho mọi chứng khoán & danh mục, trục rủi ro β)."],"trap":"Bẫy rất hay sai: Nếu hai cổ phiếu có tương quan 0 < ρ < 1 thì VẪN GIẢM ĐƯỢC RỦI RO danh mục (chỉ khi ρ = +1 mới không giảm). Và điểm NẰM TRÊN SML là bị định giá THẤP (α > 0 → MUA)!","children":[{"id":"t9-1","label":"Markowitz & Đa dạng hóa","desc":"Kết hợp tài sản rủi ro để hạ độ lệch chuẩn danh mục xuống dưới mức bình quân.","points":["E(Rp) = Σ wi·E(Ri) (gia quyền theo giá trị thị trường, không lấy bình quân giản đơn).","σp² = wA²σA² + wB²σB² + 2·wA·wB·ρAB·σA·σB.","ρ = −1 có thể triệt tiêu hoàn toàn rủi ro; ρ = +1 không giảm được rủi ro; ρ càng nhỏ lợi ích đa dạng hóa càng lớn."],"trap":"Đừng tính E(Rp) bằng bình quân cộng giản đơn các cổ phiếu khi giá trị thị trường mỗi mã khác nhau!"},{"id":"t9-2","label":"Đường CAL & Đường CML","desc":"Kết hợp tài sản phi rủi ro Rf với danh mục rủi ro S (CAL) hoặc danh mục M (CML).","points":["Với tỷ trọng W vào tài sản rủi ro S: E(Rp) = Rf + W[E(RS) − Rf]; σp = W·σS (vì σ_Rf = 0).","W > 1 (vd W = 1,25): đi vay ở lãi suất Rf để đầu tư đòn bẩy, nằm trên phần kéo dài bên phải điểm S/M.","Độ dốc CML = [E(Rm) − Rf] / σm chính là tỷ số Sharpe của danh mục thị trường."],"trap":"CML chỉ áp dụng cho danh mục HIỆU QUẢ nằm trên đường biên, KHÔNG dùng để định giá 1 cổ phiếu riêng lẻ."},{"id":"t9-3","label":"SML · CAPM · Alpha (α)","desc":"Ra quyết định Mua/Bán dựa trên chênh lệch giữa lợi suất kỳ vọng và yêu cầu.","points":["Alpha (α) = E(Ri) dự kiến − r_CAPM yêu cầu.","α > 0 (nằm TRÊN SML) ⇒ thị trường đánh giá THẤP ⇒ nên MUA; α < 0 (nằm DƯỚI SML) ⇒ đánh giá CAO ⇒ BÁN/không mua.","SML và CML giống nhau: đều biểu diễn quan hệ rủi ro – lợi suất và lấy thước đo rủi ro làm biến độc lập."],"trap":"Nhầm 'nằm trên SML là định giá cao': lợi suất kỳ vọng cao nghĩa là GIÁ HIỆN TẠI ĐANG RẺ (định giá thấp)!"}]},{"id":"t10","side":"R","color":2,"label":"10. Chứng khoán Phái sinh","badge":"49 câu","desc":"Khái niệm & mục đích sử dụng CKPS, phân biệt Kỳ hạn – Tương lai – Quyền chọn, tính Payoff/Lãi-lỗ/Hòa vốn và chiến lược Protective Put, Straddle.","points":["3 mục đích sử dụng CKPS: Phòng ngừa rủi ro (hedging), Kinh doanh chênh lệch giá (arbitrage), Đầu cơ (speculation) — KHÔNG phải kênh huy động vốn.","HĐ tương lai chuẩn hóa giao dịch trên Sở (biên độ giá do Sở GDCK quy định); HĐ kỳ hạn thỏa thuận OTC.","Quyền chọn: bên mua có QUYỀN (không có nghĩa vụ), lỗ tối đa bằng phí quyền chọn; bên bán có nghĩa vụ khi bên mua thực hiện.","Điểm hòa vốn: Mua Call = X + Phí; Mua Put = X − Phí."],"trap":"Lỗi phổ biến nhất: tính ra Payoff (giá trị quyền chọn) rồi quên TRỪ PHÍ QUYỀN CHỌN để ra lãi/lỗ ròng! Và quỹ sợ lãi suất tăng phải BÁN HĐTL lãi suất.","children":[{"id":"t10-1","label":"Kỳ hạn · Tương lai · Phòng vệ","desc":"So sánh Forward vs Futures và nguyên tắc phòng ngừa rủi ro lãi suất/giá.","points":["Forward: thỏa thuận riêng 2 bên (OTC), rủi ro đối tác cao, thanh toán khi đáo hạn.","Futures: chuẩn hóa về quy mô/kỳ hạn/bước giá, có ký quỹ & bù trừ hàng ngày qua TTBT.","Quỹ nắm trái phiếu sợ lãi suất tăng (giá TP giảm) ⇒ BÁN HĐTL lãi suất để bù lỗ."],"trap":"Biên độ dao động giá của HĐTL do SỞ GIAO DỊCH CHỨNG KHOÁN quy định (mệnh đề Đúng)."},{"id":"t10-2","label":"Quyền chọn Call & Put","desc":"Công thức giá trị nội tại, lãi/lỗ ròng và điều kiện thực hiện quyền.","points":["Mua Call: Payoff = max(S − X; 0); Lãi/lỗ = max(S − X; 0) − c; chỉ thực hiện khi S > X.","Mua Put: Payoff = max(X − S; 0); Lãi/lỗ = max(X − S; 0) − p; chỉ thực hiện khi S < X.","Khi S > X (Call) nhưng S < X + c: VẪN THỰC HIỆN QUYỀN để giảm bớt lỗ (vì nếu bỏ quyền sẽ mất toàn bộ phí c!)."],"trap":"Ví dụ: Mua Call X=45, phí 3, giá đáo hạn S=46 ⇒ vẫn thực hiện quyền (lãi 1 − phí 3 = lỗ 2, đỡ hơn bỏ quyền lỗ 3)."},{"id":"t10-3","label":"Protective Put & Straddle","desc":"Chiến lược kết hợp quyền chọn bảo vệ danh mục và đầu cơ biến động.","points":["Protective Put (1 CP + 1 Put cùng X): giá trị tối thiểu = X khi S ≤ X; lãi không giới hạn khi S > X.","Straddle (Mua 1 Call + 1 Put cùng X, cùng kỳ hạn): dùng khi dự báo giá biến động MẠNH nhưng chưa rõ chiều.","Straddle lỗ tối đa = tổng phí (c + p) tại S = X; lãi khi |S − X| > c + p."],"trap":"Quên nhân số lượng cổ phiếu (vd 1 HĐ = 100 CP hoặc 400 CP) khi đề hỏi tổng lãi/lỗ của vị thế!"}]}]},"concept":{"width":1160,"height":690,"overview":{"title":"Hệ sinh thái Phân tích & Đầu tư Chứng khoán","desc":"Sơ đồ kết nối 9 trụ cột cốt lõi của PT-DT-CK theo dòng chảy quyết định đầu tư: từ Vĩ mô → Tiền tệ & Rủi ro → Định giá Cổ phiếu/Trái phiếu → Kiểm chứng Thị trường & PTKT → Quản lý Danh mục & Phái sinh.","points":["Vĩ mô (GDP, CSTT, CSTK) quyết định mặt bằng lãi suất và triển vọng tăng trưởng doanh nghiệp.","Giá trị tiền tệ (TVM) và CAPM tạo ra tỷ suất chiết khấu (r, WACC) — đầu vào sống còn của mọi mô hình định giá.","Danh mục đầu tư (Markowitz/CML) kết hợp Cổ phiếu + Trái phiếu, dùng PTKT chọn thời điểm và Phái sinh để phòng vệ rủi ro."],"trap":"Mọi công thức trong môn đều liên thông: lãi suất tăng làm tăng r (TVM/CAPM) ⇒ giảm giá cả Cổ phiếu lẫn Trái phiếu cùng lúc!"},"nodes":[{"id":"n1","x":475,"y":18,"w":210,"h":58,"color":5,"title":"Kinh tế vĩ mô & Ngành","sub":"GDP · CSTT · CSTK · Chu kỳ","desc":"Điểm xuất phát của phân tích Top-down: xác định xu hướng tăng trưởng, lạm phát, lãi suất điều hành và nhóm ngành hưởng lợi theo chu kỳ.","points":["Dài hạn: %ΔGDP dẫn dắt tăng trưởng thị trường chứng khoán.","CSTT (OMO, rr, LS điều hành) tác động trực tiếp cung tiền M2 và chi phí vốn.","Chu kỳ kinh tế quyết định xoay trục giữa ngành chu kỳ và ngành phòng thủ."]},{"id":"n2","x":18,"y":270,"w":182,"h":72,"color":0,"title":"Giá trị tiền tệ (TVM)","sub":"PV/FV · Lãi gộp · IRR/NPV","desc":"Nền tảng toán tài chính: quy đổi dòng tiền các thời điểm khác nhau về cùng một mốc bằng tỷ suất chiết khấu.","points":["3 nguồn gốc: chi phí cơ hội, lạm phát, sự không chắc chắn.","Lãi suất chiết khấu = Rf + các mức bù rủi ro.","Công cụ chung cho cả định giá CP, TP và tính chi phí vốn CKPS."]},{"id":"n3","x":295,"y":270,"w":175,"h":72,"color":1,"title":"Rủi ro & CAPM","sub":"σ · ρ · β · SML · WACC","desc":"Định lượng rủi ro tổng thể (σ), rủi ro hệ thống (β) và xác định mức sinh lời yêu cầu tối thiểu trên đường SML.","points":["CAPM / SML: r = Rf + β[E(Rm) − Rf].","β = Cov(i,m)/σm² đo phần rủi ro không thể đa dạng hóa.","Chi phí vốn cổ phần re kết hợp chi phí nợ sau thuế tạo thành WACC."]},{"id":"n4","x":550,"y":155,"w":205,"h":66,"color":4,"title":"Định giá Cổ phiếu","sub":"DDM · Gordon · FCFF/FCFE · P/E","desc":"Ước lượng giá trị nội tại (IV) của cổ phiếu bằng chiết khấu cổ tức, dòng tiền tự do, bội số so sánh hoặc tài sản ròng.","points":["Gordon P0 = D1/(r−g) với g = ROE × b và r > g.","DDM nhiều giai đoạn, FCFF (dùng WACC), FCFE (dùng re).","Bội số so sánh: P/E, P/B, EV/EBITDA hỗ trợ định giá tương đối."]},{"id":"n5","x":550,"y":365,"w":205,"h":66,"color":6,"title":"Trái phiếu & Duration","sub":"YTM · CY · D · MD · Độ lồi","desc":"Định giá chứng khoán thu nhập cố định, đánh giá rủi ro tín dụng – lãi suất – tái đầu tư và kiểm soát biến động giá bằng Duration & Độ lồi.","points":["Giá TP ngược chiều lãi suất; giá bẩn = giá sạch + AI.","ΔP/P ≈ −MD·Δr + ½K(Δr)² với MD = D/(1+r/m).","Miễn nhiễm danh mục TP: khớp D danh mục bằng kỳ đầu tư H."]},{"id":"n6","x":895,"y":118,"w":235,"h":62,"color":2,"title":"EMH & Tài chính hành vi","sub":"3 dạng hiệu quả · Sai lệch tâm lý","desc":"Giải thích mức độ phản ánh thông tin vào giá thị trường và các sai lệch tâm lý khiến giá lệch khỏi giá trị nội tại.","points":["EMH dạng yếu/vừa/mạnh quyết định hiệu lực của PTKT và PTCB.","Ngoại lệ: Momentum, Reversal, Mùa vụ, P/E thấp, Small firm.","Tài chính hành vi: Ngại thua lỗ, Quá tự tin, Neo, Hòa vốn, House money."]},{"id":"n7","x":895,"y":270,"w":235,"h":72,"color":7,"title":"Phân tích Kỹ thuật","sub":"Nến Nhật · MA · RSI · MACD · BB","desc":"Nghiên cứu hành vi cung–cầu thông qua đồ thị giá và khối lượng giao dịch để xác định xu hướng và thời điểm vào/ra lệnh.","points":["Giả định giá đi theo xu thế và lịch sử lặp lại (thách thức EMH dạng yếu).","Công cụ: Nến Nhật, Hỗ trợ/Kháng cự, Đầu-vai, Cờ, Fibonacci.","Chỉ báo: SMA/WMA/EMA, MACD(12,26,9), RSI, Bollinger Bands."]},{"id":"n8","x":550,"y":505,"w":205,"h":66,"color":3,"title":"Quản lý Danh mục","sub":"Markowitz · CAL · CML · Alpha","desc":"Kết hợp đa dạng tài sản có tương quan ρ < 1 để tối ưu hóa đánh đổi rủi ro – lợi suất trên đường biên hiệu quả và CML.","points":["Đa dạng hóa giảm rủi ro phi hệ thống với mọi cặp có ρ < +1.","Định lý quỹ tương hỗ: kết hợp Rf với danh mục thị trường M (CML).","Chọn cổ phiếu có α > 0 (nằm trên SML) và tái cân bằng định kỳ."]},{"id":"n9","x":260,"y":590,"w":215,"h":64,"color":5,"title":"Chứng khoán Phái sinh","sub":"Quyền chọn · HĐTL · Protective Put","desc":"Công cụ hợp đồng (Forward, Futures, Options) phục vụ phòng ngừa rủi ro danh mục, arbitrage và đầu cơ đòn bẩy.","points":["Call payoff = max(S−X;0); Put payoff = max(X−S;0); lãi/lỗ trừ phí.","Protective Put đặt sàn X cho danh mục cổ phiếu; Straddle đón biến động mạnh.","Bán HĐTL lãi suất để phòng vệ khi dự báo lãi suất tăng."]}],"edges":[{"from":"n1","to":"n2","label":"Lãi suất & Lạm phát","ctrl":[185,88]},{"from":"n1","to":"n4","label":"Định hướng Top-down"},{"from":"n1","to":"n6","label":"Thông tin vĩ mô"},{"from":"n2","to":"n3","label":"Cấu thành r = Rf + Bù"},{"from":"n3","to":"n4","label":"Chiết khấu r & WACC"},{"from":"n3","to":"n5","label":"Lợi suất yêu cầu TP"},{"from":"n3","to":"n8","label":"Đo rủi ro σ & β","ctrl":[435,485]},{"from":"n4","to":"n6","label":"So sánh IV vs Giá TT"},{"from":"n6","to":"n7","label":"Kiểm định EMH dạng yếu"},{"from":"n4","to":"n7","label":"PTCB kết hợp PTKT"},{"from":"n5","to":"n8","label":"Phân bổ & Miễn nhiễm"},{"from":"n7","to":"n8","label":"Thời điểm giao dịch","ctrl":[855,465]},{"from":"n2","to":"n9","label":"Định giá & Lãi suất","ctrl":[115,545]},{"from":"n9","to":"n8","label":"Phòng vệ rủi ro DM"}]},"flowcharts":[{"id":"fc1","label":"1. Chọn mô hình định giá Cổ phiếu","width":920,"height":600,"nodes":[{"id":"a1","type":"pill","x":330,"y":16,"w":260,"h":42,"color":0,"text":"Bắt đầu định giá Cổ phiếu (IV)","desc":"Xác định giá trị nội tại (Intrinsic Value) của doanh nghiệp dựa trên dòng tiền kỳ vọng hoặc so sánh thị trường.","points":["Chuẩn bị dữ liệu: BCTC, lịch sử cổ tức D0, ROE, tỷ lệ giữ lại b, WACC, re (từ CAPM).","Chọn mô hình phù hợp với chính sách cổ tức và giai đoạn tăng trưởng của doanh nghiệp."],"trap":"Luôn kiểm tra đề cho D0 (vừa trả) hay D1 (dự kiến năm tới) trước khi thay vào công thức!"},{"id":"a2","type":"diamond","x":345,"y":88,"w":230,"h":80,"color":4,"text":"DN trả cổ tức đều\nvà có lịch sử rõ?","desc":"Phân nhánh đầu tiên: doanh nghiệp chi trả cổ tức tiền mặt ổn định sẽ ưu tiên nhóm mô hình chiết khấu cổ tức (DDM).","points":["Có lịch sử cổ tức rõ ràng, gắn với năng lực tạo lợi nhuận ⇒ dùng DDM.","Không trả cổ tức hoặc cổ tức không phản ánh dòng tiền thực ⇒ chuyển sang DCF (FCFF/FCFE) hoặc bội số."]},{"id":"a3","type":"diamond","x":142,"y":198,"w":180,"h":84,"color":1,"text":"Tăng trưởng g\nổn định (r > g)?","desc":"Kiểm tra điều kiện áp dụng mô hình Gordon một giai đoạn.","points":["3 giả định Gordon: cổ tức tăng vĩnh viễn với g cố định, r không đổi và bắt buộc r > g.","Nếu tăng trưởng nhanh giai đoạn đầu rồi mới chậm lại ⇒ dùng DDM 2/nhiều giai đoạn."]},{"id":"a6","type":"diamond","x":598,"y":198,"w":180,"h":84,"color":2,"text":"FCFF / FCFE\ndương, rõ ràng?","desc":"Khi không dùng DDM, ưu tiên chiết khấu dòng tiền tự do nếu dòng tiền dương và dự báo được.","points":["FCFF dùng cho toàn bộ doanh nghiệp (chiết khấu bằng WACC, rồi trừ nợ vay ra VCSH).","FCFE dùng trực tiếp cho chủ sở hữu (chiết khấu bằng chi phí VCSH re)."]},{"id":"a4","type":"box","x":22,"y":346,"w":200,"h":76,"color":0,"text":"Mô hình Gordon\nP0 = D1 / (r − g)\ng = ROE × b","desc":"Áp dụng cho doanh nghiệp trưởng thành, ít nhạy chu kỳ, tăng trưởng ổn định vĩnh viễn.","points":["Ví dụ: EPS1 = 5.000, chi trả 60% ⇒ b = 40%, D1 = 3.000; ROE = 15% ⇒ g = 6%; r = 12% ⇒ P0 = 3.000/0,06 = 50.000 đ.","Nếu g = 0 (cổ phiếu ưu đãi): P0 = D / r."],"trap":"Quên nhân (1 + g) khi đề cho D0; hoặc dùng sai tỷ lệ chi trả thay vì tỷ lệ giữ lại b = 1 − tỷ lệ chi trả."},{"id":"a5","type":"box","x":242,"y":346,"w":200,"h":76,"color":3,"text":"DDM nhiều giai đoạn\nPV(D1..Dn) + PV(Pn)\nPn = D(n+1)/(r−g2)","desc":"Áp dụng cho công ty đang tăng trưởng cao n năm rồi chuyển về tăng trưởng ổn định g2 vĩnh viễn.","points":["Bước 1: tính từng cổ tức D1..Dn và chiết khấu về t = 0.","Bước 2: tính giá cuối kỳ Pn = Dn(1+g2)/(r−g2), sau đó chiết khấu Pn về t = 0 bằng (1+r)^n."],"trap":"Bẫy kinh điển (BT QLDM câu 7): chiết khấu Pn bằng (1+r)^(n+1) là SAI — phải chia (1+r)^n!"},{"id":"a7","type":"box","x":478,"y":346,"w":200,"h":76,"color":5,"text":"DCF: FCFF / FCFE\nV_DN dùng WACC\nV_VCSH dùng re","desc":"Chiết khấu dòng tiền tự do cho cả doanh nghiệp (FCFF) hoặc riêng cổ đông (FCFE).","points":["FCFF = EBIT(1−t) + Dep − CapEx − ΔWC.","FCFE = NI + Dep − CapEx − ΔWC + (Vay mới − Trả nợ gốc).","Ví dụ: NI 200 + Dep 50 − ΔWC 30 − CapEx 120 + (60 − 20) = 140 tỷ."],"trap":"Nhầm chiết khấu FCFF bằng re hoặc quên cộng dòng vay ròng (vay mới − trả nợ) trong FCFE."},{"id":"a8","type":"box","x":698,"y":346,"w":200,"h":76,"color":6,"text":"So sánh / Tài sản\nP/E · P/B · EV/EBITDA\nBV điều chỉnh","desc":"Áp dụng khi dòng tiền âm/khó dự báo hoặc dùng đối chiếu nhanh với các doanh nghiệp cùng ngành.","points":["P/E lý thuyết = (1−b)(1+g)/(r−g) (trailing) hoặc (1−b)/(r−g) (forward).","EV = Vốn hóa + Nợ vay − Tiền; EV/EBITDA = (8.000 + 3.000 − 1.000)/1.250 = 8,0 lần.","BV điều chỉnh: đánh giá lại toàn bộ tài sản và nợ theo giá thị trường."],"trap":"Quên trừ Tiền & tương đương tiền khi tính Enterprise Value (EV)."},{"id":"a9","type":"box","x":270,"y":494,"w":380,"h":68,"color":7,"text":"So sánh IV với Thị giá P0\nIV > P0 ⇒ MUA · IV < P0 ⇒ BÁN","desc":"Bước ra quyết định đầu tư cuối cùng dựa trên biên an toàn giữa giá trị nội tại và giá thị trường.","points":["IV > P0: cổ phiếu đang rẻ hơn giá trị thực ⇒ khuyến nghị MUA.","IV < P0: cổ phiếu đang đắt hơn giá trị thực ⇒ khuyến nghị BÁN hoặc không mua."],"trap":"Không nên dựa duy nhất một mô hình mà bỏ qua yếu tố rủi ro chu kỳ và biên an toàn."}],"edges":[{"from":"a1","to":"a2","label":""},{"from":"a2","to":"a3","label":"Có"},{"from":"a2","to":"a6","label":"Không"},{"from":"a3","to":"a4","label":"Có"},{"from":"a3","to":"a5","label":"Không"},{"from":"a6","to":"a7","label":"Có"},{"from":"a6","to":"a8","label":"Không"},{"from":"a4","to":"a9","label":""},{"from":"a5","to":"a9","label":""},{"from":"a7","to":"a9","label":""},{"from":"a8","to":"a9","label":""}]},{"id":"fc2","label":"2. Định giá Trái phiếu & Quản trị Duration","width":920,"height":600,"nodes":[{"id":"b1","type":"pill","x":320,"y":14,"w":280,"h":40,"color":0,"text":"Bắt đầu phân tích Trái phiếu","desc":"Quy trình xác định giá hợp lý, trạng thái chiết khấu/thặng dư và quản trị rủi ro lãi suất bằng Duration & Độ lồi.","points":["Xác định 4 thông số cốt lõi: Mệnh giá (M), Lãi suất coupon (c), Kỳ hạn (n), Lợi suất yêu cầu (r / YTM)."]},{"id":"b2","type":"box","x":270,"y":76,"w":380,"h":54,"color":1,"text":"Chuẩn hóa kỳ trả lãi (m/năm)\nC/m · r/m · n×m · Bẩn=Sạch+AI","desc":"Đưa dòng tiền và lãi suất về đúng tần suất trả lãi trước khi chiết khấu.","points":["Trả nửa năm (m=2): coupon kỳ = C/2, lãi suất kỳ = r/2, số kỳ = 2n.","Lãi tích lũy AI = (t/T) × Coupon kỳ (ví dụ 80/184 × 3.000 = 1.304,35 đ)."],"trap":"Trả lãi nửa năm mà quên chia đôi r và nhân đôi n sẽ ra sai đáp án (106.624 đ thay vì đúng 106.733 đ)."},{"id":"b3","type":"diamond","x":355,"y":154,"w":210,"h":78,"color":4,"text":"So sánh Coupon (c)\nvới Lợi suất (YTM)?","desc":"Kiểm tra nhanh quan hệ giữa giá trái phiếu với mệnh giá và thứ tự 3 thước đo lợi suất.","points":["Giá trái phiếu luôn biến động ngược chiều với lợi suất yêu cầu."]},{"id":"b4","type":"box","x":28,"y":258,"w":244,"h":60,"color":2,"text":"TP Chiết khấu (P < MG)\nc < CY < YTM","desc":"Coupon thấp hơn lợi suất thị trường nên giá giao dịch dưới mệnh giá; càng gần đáo hạn giá tăng dần về mệnh giá.","points":["CY = C/P > c vì P < MG; YTM > CY vì cộng thêm phần lãi vốn đến đáo hạn."]},{"id":"b5","type":"box","x":338,"y":258,"w":244,"h":60,"color":3,"text":"TP Ngang giá (P = MG)\nc = CY = YTM","desc":"Lãi suất coupon bằng đúng lợi suất yêu cầu nên giá trái phiếu bằng đúng mệnh giá.","points":["Không phát sinh lãi/lỗ vốn khi giữ đến đáo hạn."]},{"id":"b6","type":"box","x":648,"y":258,"w":244,"h":60,"color":5,"text":"TP Thặng dư (P > MG)\nc > CY > YTM","desc":"Coupon cao hơn thị trường nên giá cao hơn mệnh giá; càng gần đáo hạn giá giảm dần về mệnh giá.","points":["Nếu là TP Callable giao dịch thặng dư ⇒ dễ bị thu hồi ⇒ phải kiểm tra YTW = min(YTM, YTC)."]},{"id":"b7","type":"box","x":245,"y":350,"w":430,"h":56,"color":6,"text":"Tính Duration & Độ lồi (K)\nMD=D/(1+r/m) · ΔP/P≈−MDΔr+½KΔr²","desc":"Tính thời gian đáo hạn bình quân Macaulay D, chuyển sang MD và cộng điều chỉnh độ lồi K khi Δr lớn.","points":["D danh mục = Σ wi·Di (gia quyền theo giá trị thị trường).","Chỉ dùng MD sẽ đánh giá thấp mức tăng khi LS giảm và đánh giá cao mức giảm khi LS tăng."],"trap":"Quên chia D cho (1 + r) khi tính ΔP/P (dùng thẳng D thay vì MD là lỗi phổ biến nhất!)."},{"id":"b8","type":"diamond","x":355,"y":430,"w":210,"h":72,"color":4,"text":"Dự báo lãi suất\nthị trường giảm?","desc":"Ra quyết định chiến lược quản lý danh mục trái phiếu chủ động hoặc phòng vệ thụ động.","points":["Lãi suất giảm ⇒ giá TP tăng, TP có Duration càng lớn tăng giá càng mạnh."]},{"id":"b9","type":"box","x":28,"y":516,"w":270,"h":64,"color":0,"text":"Tăng Duration danh mục\nTP dài hạn · Coupon thấp\n(Tránh TP Callable bị trần giá)","desc":"Chiến lược tối đa hóa lãi vốn khi kỳ vọng lãi suất đi xuống.","points":["Kỳ hạn dài + coupon thấp (nhất là zero-coupon) có D lớn nhất ⇒ nhạy cảm tăng giá mạnh nhất."]},{"id":"b10","type":"box","x":622,"y":516,"w":270,"h":64,"color":7,"text":"Giảm Duration / Thả nổi\nHoặc Miễn nhiễm D_DM = H\nHoặc Bán HĐTL lãi suất","desc":"Chiến lược bảo vệ vốn khi lãi suất có xu hướng tăng hoặc cần khóa chắc mục tiêu sau H năm.","points":["Miễn nhiễm: giải wA·DA + (1−wA)·DB = H để rủi ro giá và rủi ro tái đầu tư triệt tiêu nhau.","Dùng TP lãi suất thả nổi hoặc bán HĐTL lãi suất để phòng vệ."],"trap":"Sợ lãi suất tăng thì phải BÁN HĐTL lãi suất (không phải mua!)."}],"edges":[{"from":"b1","to":"b2","label":""},{"from":"b2","to":"b3","label":""},{"from":"b3","to":"b4","label":"c < YTM"},{"from":"b3","to":"b5","label":"c = YTM"},{"from":"b3","to":"b6","label":"c > YTM"},{"from":"b4","to":"b7","label":""},{"from":"b5","to":"b7","label":""},{"from":"b6","to":"b7","label":""},{"from":"b7","to":"b8","label":""},{"from":"b8","to":"b9","label":"Có (LS giảm)"},{"from":"b8","to":"b10","label":"Không (LS tăng)"}]},{"id":"fc3","label":"3. Định giá CAPM (SML) & Phân bổ Danh mục","width":920,"height":600,"nodes":[{"id":"c1","type":"pill","x":315,"y":14,"w":290,"h":40,"color":0,"text":"Đánh giá Chứng khoán & Danh mục","desc":"Quy trình áp dụng mô hình CAPM (SML) để định giá từng cổ phiếu và lý thuyết Markowitz/CML để xây dựng danh mục tối ưu.","points":["Đầu vào: lãi suất phi rủi ro Rf, lợi suất thị trường E(Rm), độ lệch chuẩn σm, hệ số βi và tương quan ρ."]},{"id":"c2","type":"box","x":280,"y":76,"w":360,"h":52,"color":1,"text":"Lợi suất yêu cầu (CAPM / SML)\nr = Rf + β × [E(Rm) − Rf]","desc":"Xác định suất sinh lợi tối thiểu tương xứng với rủi ro hệ thống β của chứng khoán.","points":["Nếu chưa có β: tính β = Cov(i,m)/σm² = ρ(i,m)·(σi/σm).","Mức bù rủi ro thị trường = E(Rm) − Rf (chú ý đề cho E(Rm) hay cho sẵn phần bù!)."],"trap":"Đọc kỹ đề cho 'lãi suất thị trường Rm = 12%' hay 'mức bù rủi ro thị trường = 4%' để tránh trừ Rf hai lần hoặc quên trừ Rf!"},{"id":"c3","type":"box","x":265,"y":150,"w":390,"h":52,"color":2,"text":"Lợi suất kỳ vọng E(R) & Alpha\nE(R)=(P1−P0+D1)/P0 · α=E(R)−r","desc":"So sánh lợi suất dự kiến thực tế của cổ phiếu với mức yêu cầu theo CAPM.","points":["Ví dụ: Rf=5%, Rm=14%, β=0,5 ⇒ r = 9,5%. CP giá 35, cổ tức 2, giá kỳ vọng 36 ⇒ E(R) = 3/35 = 8,57% < 9,5%."]},{"id":"c4","type":"diamond","x":350,"y":224,"w":220,"h":76,"color":4,"text":"So sánh E(R) với r\n(Vị trí so với SML)?","desc":"Đọc dấu của Alpha (α) để xác định cổ phiếu bị định giá thấp hay cao.","points":["Trên SML (α > 0) ⇒ rẻ (định giá thấp); Dưới SML (α < 0) ⇒ đắt (định giá cao)."]},{"id":"c5","type":"box","x":28,"y":326,"w":246,"h":58,"color":3,"text":"Nằm TRÊN SML (α > 0)\nĐịnh giá THẤP ⇒ MUA","desc":"Lợi suất kỳ vọng cao hơn mức yêu cầu theo rủi ro β ⇒ tài sản đang hấp dẫn.","points":["Nếu nhiều mã cùng α > 0, ưu tiên mua mã có α dương lớn nhất (vd UTX α = 2,5% > ABC α = 0,4%)."]},{"id":"c6","type":"box","x":337,"y":326,"w":246,"h":58,"color":0,"text":"Nằm ĐÚNG SML (α = 0)\nĐịnh giá ĐÚNG ⇒ Giữ","desc":"Thị trường đang ở trạng thái cân bằng, lợi suất bù đắp đúng rủi ro hệ thống.","points":["Ở trạng thái cân bằng CAPM, mọi chứng khoán đều nằm trên đường SML."]},{"id":"c7","type":"box","x":646,"y":326,"w":246,"h":58,"color":6,"text":"Nằm DƯỚI SML (α < 0)\nĐịnh giá CAO ⇒ BÁN","desc":"Lợi suất kỳ vọng thấp hơn mức yêu cầu ⇒ không đủ bù rủi ro, nên bán hoặc không đầu tư.","points":["Ví dụ: E(RA) = 10% < r_CAPM = 11,4% ⇒ Bán cổ phiếu A."]},{"id":"c8","type":"diamond","x":345,"y":414,"w":230,"h":74,"color":4,"text":"Xây dựng danh mục:\nPhân bổ theo hướng nào?","desc":"Kết hợp tài sản rủi ro với nhau (Markowitz) hoặc kết hợp danh mục M với tài sản phi rủi ro (CML).","points":["Cả hai bước đều thuộc bài toán quản lý danh mục hiện đại (MPT)."]},{"id":"c9","type":"box","x":28,"y":514,"w":276,"h":66,"color":5,"text":"Đa dạng hóa Markowitz (ρ < 1)\nGiảm rủi ro phi hệ thống\nσp < wA·σA + wB·σB","desc":"Kết hợp các tài sản không tương quan hoàn toàn dương để hạ độ lệch chuẩn danh mục.","points":["Mọi 0 < ρ < 1 VẪN giảm được rủi ro; ρ = −1 có thể giảm σp về 0.","E(Rp) luôn tính gia quyền theo giá trị thị trường."],"trap":"Đừng mắc bẫy 'ρ > 0 thì không giảm được rủi ro' — chỉ duy nhất ρ = +1 mới không giảm!"},{"id":"c10","type":"box","x":616,"y":514,"w":276,"h":66,"color":7,"text":"Phân bổ CML (Rf + M)\nE(Rp) = Rf + [(Rm−Rf)/σm]·σp\nσp = W·σm (W > 1 = đi vay)","desc":"Áp dụng định lý quỹ tương hỗ: chọn tỷ trọng W vào danh mục thị trường M tùy mức độ ngại rủi ro.","points":["Ví dụ: Rf=5%, Rm=13%, σm=20%, mục tiêu σp=15% ⇒ E(Rp) = 5% + (8%/20%)×15% = 11%.","W = 0,5 (cho vay Rf); W = 1,25 (đi vay thêm 25% ở lãi suất Rf để đầu tư vào M)."]}],"edges":[{"from":"c1","to":"c2","label":""},{"from":"c2","to":"c3","label":""},{"from":"c3","to":"c4","label":""},{"from":"c4","to":"c5","label":"E(R) > r"},{"from":"c4","to":"c6","label":"E(R) = r"},{"from":"c4","to":"c7","label":"E(R) < r"},{"from":"c5","to":"c8","label":""},{"from":"c6","to":"c8","label":""},{"from":"c7","to":"c8","label":""},{"from":"c8","to":"c9","label":"Kết hợp CP"},{"from":"c8","to":"c10","label":"Rf + DM M"}]},{"id":"fc4","label":"4. Thực hiện Quyền chọn & Lãi/Lỗ Phái sinh","width":920,"height":600,"nodes":[{"id":"d1","type":"pill","x":295,"y":16,"w":330,"h":42,"color":0,"text":"Tính Payoff & Lãi/Lỗ Quyền chọn","desc":"Cây quyết định giúp giải nhanh và chính xác 100% các bài tập quyền chọn mua (Call), quyền chọn bán (Put) và chiến lược kết hợp.","points":["Xác định 4 biến: Giá thực hiện (X), Phí quyền chọn (c hoặc p), Giá thị trường đáo hạn (S), Số lượng CP (Q)."],"trap":"Phân biệt rõ 'Giá trị quyền chọn (Payoff)' (không trừ phí) với 'Lãi/Lỗ ròng (Profit)' (bắt buộc trừ phí)!"},{"id":"d2","type":"diamond","x":345,"y":88,"w":230,"h":78,"color":4,"text":"Mua Quyền chọn MUA\nhay Quyền chọn BÁN?","desc":"Xác định vị thế của người mua quyền chọn (bên bán quyền chọn có lãi/lỗ đối xứng ngược dấu).","points":["Mua Call kỳ vọng giá tăng; Mua Put kỳ vọng giá giảm."]},{"id":"d3","type":"diamond","x":142,"y":198,"w":180,"h":82,"color":1,"text":"Call đáo hạn:\nS > X ?","desc":"Quyền chọn mua chỉ có giá trị nội tại dương (ITM) khi giá thị trường cao hơn giá thực hiện.","points":["Ngay cả khi X < S < X + c (vẫn lỗ ròng), người mua VẪN thực hiện quyền để thu hồi một phần phí."]},{"id":"d6","type":"diamond","x":598,"y":198,"w":180,"h":82,"color":2,"text":"Put đáo hạn:\nS < X ?","desc":"Quyền chọn bán chỉ có giá trị nội tại dương (ITM) khi giá thị trường thấp hơn giá thực hiện.","points":["Ngay cả khi X − p < S < X, người mua VẪN thực hiện quyền bán để giảm bớt khoản lỗ phí."]},{"id":"d4","type":"box","x":22,"y":330,"w":200,"h":86,"color":3,"text":"Thực hiện MUA (Call)\nPayoff = S − X\nLãi/lỗ = (S − X) − c","desc":"Mua tài sản theo giá rẻ X rồi bán (hoặc định giá) theo giá thị trường S.","points":["Ví dụ: X = 100k, c = 6k, S = 110k, Q = 100 ⇒ Lãi = (110k − 100k − 6k)×100 = +400.000 đ.","Ví dụ lỗ giảm nhẹ: X = 45, c = 3, S = 46, Q = 100 ⇒ Lỗ ròng = (1 − 3)×100 = −200 USD."]},{"id":"d5","type":"box","x":242,"y":330,"w":200,"h":86,"color":5,"text":"Bỏ quyền Call (S ≤ X)\nPayoff = 0\nLỗ tối đa = Phí c","desc":"Không thực hiện quyền vì mua ngoài thị trường rẻ hơn; lỗ bị chặn trần ở mức phí quyền chọn.","points":["Điểm hòa vốn mua Call: S = X + c (vd 100k + 6k = 106k).","Nếu cố thực hiện khi S < X sẽ bị lỗ kép = (X − S) + c."]},{"id":"d7","type":"box","x":478,"y":330,"w":200,"h":86,"color":6,"text":"Thực hiện BÁN (Put)\nPayoff = X − S\nLãi/lỗ = (X − S) − p","desc":"Bán tài sản theo giá cao X khi giá thị trường rơi xuống S.","points":["Ví dụ (đã sửa lỗi bản giải): X = 90, p = 14, S = 70 ⇒ Payoff = 20; Lãi = 20 − 14 = 6 (tài liệu cũ ghi nhầm 16!).","Ví dụ 4 HĐ (400 CP): X = 40, p = 3, S = 30 ⇒ Lãi = (10 − 3)×400 = 2.800 nghìn đ."]},{"id":"d8","type":"box","x":698,"y":330,"w":200,"h":86,"color":7,"text":"Bỏ quyền Put (S ≥ X)\nPayoff = 0\nLỗ tối đa = Phí p","desc":"Không thực hiện quyền bán vì bán ngoài thị trường được giá cao hơn X.","points":["Điểm hòa vốn mua Put: S = X − p.","Ví dụ: X = 28, p = 2, S = 29, Q = 100 ⇒ Bỏ quyền, lỗ đúng phí 200 USD."]},{"id":"d9","type":"box","x":210,"y":490,"w":500,"h":72,"color":0,"text":"Chiến lược Quyền chọn kết hợp\nProtective Put: sàn = X (mất p)\nStraddle: lãi khi |S−X| > c + p","desc":"Ghép cổ phiếu với quyền chọn hoặc ghép Call + Put để phòng vệ hay đón biến động lớn.","points":["Protective Put: S = 40 < X = 50, phí 2 ⇒ chỉ mất phí 200 (100 CP) thay vì lỗ 1.000.","Straddle (X = 40, c = 2, p = 1, Q = 400): S = 55 ⇒ lãi 4.800; S = 32 ⇒ lãi 2.000; S = 40 ⇒ lỗ tối đa 1.200."],"trap":"Straddle lỗ tối đa đúng bằng tổng phí (c + p) khi S = X lúc đáo hạn!"}],"edges":[{"from":"d1","to":"d2","label":""},{"from":"d2","to":"d3","label":"Call (Mua)"},{"from":"d2","to":"d6","label":"Put (Bán)"},{"from":"d3","to":"d4","label":"Có (S>X)"},{"from":"d3","to":"d5","label":"Không"},{"from":"d6","to":"d7","label":"Có (S<X)"},{"from":"d6","to":"d8","label":"Không"},{"from":"d4","to":"d9","label":""},{"from":"d5","to":"d9","label":""},{"from":"d7","to":"d9","label":""},{"from":"d8","to":"d9","label":""}]}],"trees":[{"id":"tr1","label":"1. Hệ thống Định giá Cổ phiếu","root":"Định giá Cổ phiếu","branches":[{"title":"Chiết khấu Cổ tức — DDM (tăng trưởng)","color":0,"items":[{"name":"Mô hình Gordon (g cố định, r > g)","note":"P0 = D1/(r − g) = D0(1+g)/(r − g); thích hợp công ty trả cổ tức đều, ít nhạy chu kỳ, tăng trưởng ổn định."},{"name":"DDM 2 / nhiều giai đoạn","note":"P0 = Σ Dt/(1+r)^t + Pn/(1+r)^n với Pn = D(n+1)/(r − g2); dùng cho doanh nghiệp tăng trưởng nhanh rồi bão hòa."},{"name":"Cổ phiếu ưu đãi (cổ tức cố định)","note":"P0 = D / r (g = 0); kết hợp đặc tính chứng khoán nợ (cổ tức cố định) và vốn chủ sở hữu."}]},{"title":"Chiết khấu Dòng tiền — DCF (tự do)","color":1,"items":[{"name":"FCFF — Dòng tiền tự do cho DN (WACC)","note":"FCFF = EBIT(1−t) + Khấu hao − CapEx − ΔWC; chiết khấu bằng WACC ra giá trị DN, trừ nợ vay ra VCSH."},{"name":"FCFE — Dòng tiền tự do cho VCSH (re)","note":"FCFE = NI + Khấu hao − CapEx − ΔWC + (Vay mới − Trả nợ gốc); chiết khấu trực tiếp bằng re (CAPM)."},{"name":"Tốc độ tăng trưởng bền vững g = ROE × b","note":"Với b = 1 − tỷ lệ chi trả cổ tức; chỉ làm tăng giá CP khi giữ lại lợi nhuận ở DN có ROE > r."}]},{"title":"Định giá so sánh — Bội số (Relative)","color":2,"items":[{"name":"Hệ số P/E (P0/E1 = (1−b)/(r−g))","note":"Phổ biến nhất cho DN có lợi nhuận dương; P/E tỷ lệ thuận với tăng trưởng g và tỷ lệ chi trả, tỷ lệ nghịch với r."},{"name":"Hệ số EV/EBITDA (loại đòn bẩy & khấu hao)","note":"EV = Vốn hóa + Nợ vay − Tiền; hữu ích khi so sánh DN có cấu trúc vốn và chính sách khấu hao khác nhau."},{"name":"Hệ số P/B & P/S","note":"P/B phù hợp ngân hàng, công ty tài chính (tài sản sát thị trường); P/S dùng khi DN tăng trưởng chưa có lãi."}]},{"title":"Định giá Tài sản & Phân tích BCTC","color":3,"items":[{"name":"Giá trị sổ sách (BV) & BV điều chỉnh","note":"BV = (Tài sản − Nợ)/Số CP; BV điều chỉnh đòi hỏi đánh giá lại toàn bộ tài sản và nợ theo giá thị trường."},{"name":"Giá trị thanh lý (Liquidation Value)","note":"Số tiền thu được khi bán toàn bộ tài sản trả hết nợ và trừ chi phí thanh lý — mức sàn thấp nhất."},{"name":"DuPont (ROE 3 & 5 nhân tố) & Thanh khoản","note":"ROE = (LN/DT) × (DT/TTS) × (TTS/VCSH); Thanh toán nhanh = (TSNH − Hàng tồn kho)/Nợ NH."}]}]},{"id":"tr2","label":"2. Phân loại Trái phiếu & Cấu trúc Lãi suất","root":"Trái phiếu & Lãi suất","branches":[{"title":"Loại trái phiếu & Quyền chọn nhúng","color":4,"items":[{"name":"TP coupon thường & Zero-coupon","note":"TP thường trả coupon định kỳ + mệnh giá; Zero-coupon không trả lãi định kỳ (P = M/(1+r)^n), không có rủi ro tái đầu tư."},{"name":"TP có quyền mua lại (Callable Bond)","note":"TCPH được mua lại trước hạn khi LS giảm ⇒ giới hạn trần giá, rủi ro tái đầu tư cao ⇒ giá thấp hơn, lợi suất cao hơn TP thường."},{"name":"TP có quyền bán lại (Putable Bond)","note":"Trái chủ được bán lại khi LS tăng ⇒ bảo vệ nhà đầu tư ⇒ giá cao hơn, lợi suất thấp hơn TP thường."},{"name":"TP chuyển đổi · Thả nổi · Quỹ chìm","note":"TP CĐ: giá tối thiểu = Max(Giá trị CĐ; Giá trị thuần); Thả nổi: tránh rủi ro LS & lạm phát; Quỹ chìm: trả dần gốc."}]},{"title":"Thước đo Lợi suất Trái phiếu","color":5,"items":[{"name":"Lợi suất hiện hành (CY = Coupon / Giá)","note":"Chỉ phản ánh thu nhập coupon so với giá, bỏ qua lãi/lỗ vốn và lãi trên lãi."},{"name":"Lợi suất đáo hạn (YTM)","note":"IRR dòng tiền đến đáo hạn; chỉ đạt thực tế khi giữ tới đáo hạn VÀ tái đầu tư mọi coupon đúng mức YTM."},{"name":"Lợi suất thu hồi (YTC & Yield to Par Call)","note":"YTC tính tới ngày mua lại theo lịch giá; Yield to Par Call tính tới ngày đầu tiên được mua lại theo mệnh giá."},{"name":"Lợi suất xấu nhất (YTW = min(YTM, YTC))","note":"Thước đo thận trọng cho TP Callable đang giao dịch thặng dư (P > MG)."}]},{"title":"Hệ thống Rủi ro Trái phiếu","color":6,"items":[{"name":"Rủi ro lãi suất vs Rủi ro tái đầu tư","note":"Tác động ngược chiều nhau: LS giảm làm giá TP tăng nhưng lợi suất tái đầu tư coupon giảm."},{"name":"Rủi ro tín dụng (Vỡ nợ · Spread · Hạ bậc)","note":"Đo bởi xếp hạng tín nhiệm; nới rộng credit spread so với TPCP làm lợi suất yêu cầu tăng và giá TP giảm."},{"name":"Rủi ro thanh khoản · Lạm phát · Tỷ giá","note":"Thanh khoản cao ⇒ LS yêu cầu thấp hơn; Rủi ro tỷ giá phát sinh khi đồng tiền trả lãi mất giá so với đồng tiền quy đổi."}]},{"title":"Duration · Độ lồi & Cấu trúc kỳ hạn","color":7,"items":[{"name":"Macaulay D & Modified Duration MD","note":"D = Σ t·PV(CFt)/P; MD = D/(1+r/m); ΔP/P ≈ −MD·Δr (tuyến tính, đánh giá thấp giá thực khi Δr lớn)."},{"name":"Độ lồi (Convexity K) & Miễn nhiễm","note":"ΔP/P ≈ −MD·Δr + ½K(Δr)²; Miễn nhiễm danh mục đặt D_DM = H (kỳ hạn đầu tư mục tiêu)."},{"name":"3 lý thuyết cấu trúc kỳ hạn lãi suất","note":"Kỳ vọng thuần túy (LS dài = BQ nhân LS ngắn kỳ vọng); Ưu thích thanh khoản (thêm phần bù); Phân khúc thị trường."}]}]},{"id":"tr3","label":"3. Phân tích Kỹ thuật & Chỉ báo","root":"Phân tích Kỹ thuật","branches":[{"title":"Biểu đồ & Mẫu nến Nhật (Candlestick)","color":0,"items":[{"name":"OHLC & Volume (tâm lý cung – cầu)","note":"Open: tâm lý trước mở cửa; High: bên mua thắng thế; Close: tâm lý trong phiên; Volume: mức độ thỏa mãn cung–cầu."},{"name":"Nến Hammer (Búa) & Doji","note":"Hammer: cuối xu thế giảm, thân nhỏ, bóng dưới dài; Doji: Open ≈ Close, bóng trên/dưới tương đương (giằng co)."},{"name":"Đảo chiều hình khóa (Key Reversal)","note":"Xu thế tăng: tạo đỉnh mới, mở > Close hôm trước nhưng đóng < Low hôm trước ⇒ cảnh báo đảo chiều đỉnh."}]},{"title":"Hỗ trợ · Kháng cự & Mô hình giá","color":2,"items":[{"name":"Mức Hỗ trợ (Support) & Kháng cự (Resistance)","note":"Hỗ trợ: lực mua đủ thỏa mãn chào bán làm giá ngừng giảm; Kháng cự: lực bán đủ lớn làm giá ngừng tăng."},{"name":"Mô hình Đảo chiều (Đầu–vai · 2/3 đỉnh–đáy)","note":"Đầu–vai ngược phá viền cổ: giá mục tiêu = Viền cổ + (Viền cổ − Đáy đầu)."},{"name":"Mô hình Tiếp diễn (Cờ) & Lưỡng tính (CĐ 7)","note":"Cờ tăng: mục tiêu = Điểm bứt phá + Cột cờ; CĐ 7 xếp Chữ nhật và Cái nêm vào nhóm Lưỡng tính."}]},{"title":"Chỉ báo Xu hướng & Biến động","color":1,"items":[{"name":"SMA · WMA · EMA (t = 2/(n+1))","note":"SMA mới = SMA cũ + (P_mới − P_loại)/n; WMA dồn trọng số cho giá gần nhất; EMA phản ứng nhanh hơn SMA."},{"name":"Quy ước MA cắt đường giá (chốt theo đề)","note":"MA cắt đường giá từ DƯỚI LÊN (MA vượt lên trên giá) ⇒ BÁN; MA cắt từ TRÊN XUỐNG ⇒ MUA."},{"name":"MACD (12, 26, 9) & Bollinger Bands","note":"MACD = EMA(12)−EMA(26), Signal = EMA(9), Hist = MACD−Signal; BB = SMA(20) ± 2σ."}]},{"title":"Động lượng (RSI) & Thoái lui Fibonacci","color":4,"items":[{"name":"RSI = 100 − 100/(1 + RS)","note":"RS = Trung bình tăng / Trung bình giảm trong n phiên; vùng >70 quá mua, <30 quá bán."},{"name":"Stochastic (%K, %D) & Phân kỳ","note":"Nhóm chỉ báo động lượng cùng RSI; phân kỳ giữa giá và chỉ báo cảnh báo suy yếu xu hướng."},{"name":"Tỷ lệ thoái lui Fibonacci (38,2% · 50% · 61,8%)","note":"Sau nhịp tăng Đáy→Đỉnh: Hỗ trợ k% = Đỉnh − k × (Đỉnh − Đáy) (vd Đáy 20→Đỉnh 50, 61,8% là 31,46)."}]}]}],"venns":[{"id":"v1","label":"1. PTCB (Cơ bản) vs PTKT (Kỹ thuật)","mode":2,"left":{"title":"Chỉ Phân tích Cơ bản","color":"var(--c1)","fill":"rgb(14 116 144 / .22)","items":["Quan điểm phân tích GIÁ TRỊ: xác định giá trị nội tại (IV).","Dữ liệu đầu vào: vĩ mô, ngành, BCTC, EPS, P/E, dòng tiền cổ tức/FCF.","Phù hợp tầm nhìn trung – dài hạn; bỏ qua yếu tố tâm lý ngắn hạn.","Bị vô hiệu hóa nếu thị trường đạt EMH dạng vừa (thông tin công khai)."]},"both":{"title":"Điểm chung","color":"var(--c4)","items":["Đều hướng tới mục tiêu tìm kiếm lợi nhuận đầu tư chứng khoán.","Bổ trợ cho nhau (không xung đột): PTCB chọn mã tốt, PTKT chọn điểm mua/bán.","Đều chịu thách thức nếu thị trường đạt hiệu quả dạng mạnh."]},"right":{"title":"Chỉ Phân tích Kỹ thuật","color":"var(--c2)","fill":"rgb(37 99 235 / .22)","items":["Quan điểm phân tích CUNG – CẦU và tâm lý hành vi đám đông.","Dữ liệu đầu vào: đồ thị giá (OHLC), khối lượng giao dịch, nến, MA/RSI/MACD.","Giả định giá phản ánh tất cả, đi theo xu thế và lịch sử lặp lại.","Bị vô hiệu hóa ngay khi thị trường đạt EMH dạng yếu (giá quá khứ)."]}},{"id":"v2","label":"2. Đường CML vs Đường SML","mode":2,"left":{"title":"Chỉ Đường CML","color":"var(--c1)","fill":"rgb(14 116 144 / .22)","items":["Trục hoành là rủi ro TỔNG THỂ — Độ lệch chuẩn (σp).","CHỈ áp dụng cho các danh mục đầu tư HIỆU QUẢ (kết hợp Rf và M).","Độ dốc = [E(Rm) − Rf] / σm (tỷ số Sharpe của danh mục thị trường).","Phương trình: E(Rp) = Rf + [(E(Rm) − Rf)/σm] × σp."]},"both":{"title":"Điểm chung","color":"var(--c4)","items":["Cùng có tung độ gốc tại lãi suất phi rủi ro Rf.","Cùng đi qua điểm danh mục thị trường M (σm hoặc β = 1).","Đều biểu diễn quan hệ tuyến tính giữa rủi ro (biến độc lập) và mức sinh lời kỳ vọng."]},"right":{"title":"Chỉ Đường SML","color":"var(--c2)","fill":"rgb(37 99 235 / .22)","items":["Trục hoành là rủi ro HỆ THỐNG — Hệ số Beta (βi).","Áp dụng cho MỌI chứng khoán riêng lẻ và mọi danh mục (hiệu quả hay không).","Độ dốc = Mức bù rủi ro thị trường [E(Rm) − Rf].","Dùng định giá cổ phiếu: nằm trên SML (α > 0) là định giá thấp (Mua)."]}},{"id":"v3","label":"3. Rủi ro Lãi suất vs Rủi ro Tái đầu tư","mode":2,"left":{"title":"Chỉ Rủi ro Lãi suất (Giá)","color":"var(--c1)","fill":"rgb(14 116 144 / .22)","items":["Thiệt hại khi lãi suất thị trường TĂNG ⇒ giá trái phiếu GIẢM.","Nghiêm trọng nhất với TP kỳ hạn dài, coupon THẤP (nhất là Zero-coupon).","Đo trực tiếp bằng Modified Duration (MD) và điều chỉnh Độ lồi (K).","Đặc biệt ảnh hưởng nếu nhà đầu tư phải bán trái phiếu trước hạn."]},"both":{"title":"Điểm chung","color":"var(--c4)","items":["Cùng bắt nguồn từ sự biến động của lãi suất thị trường.","Đều là thành phần ảnh hưởng đến tổng lợi tức kỳ đầu tư của trái phiếu.","Triệt tiêu lẫn nhau tại đúng mốc kỳ hạn đầu tư H = Macaulay Duration (Miễn nhiễm)."]},"right":{"title":"Chỉ Rủi ro Tái đầu tư","color":"var(--c2)","fill":"rgb(37 99 235 / .22)","items":["Thiệt hại khi lãi suất thị trường GIẢM ⇒ coupon nhận về tái đầu tư ở lãi suất thấp hơn.","Nghiêm trọng với TP coupon CAO, kỳ hạn dài, TP Callable và TP có quỹ chìm.","Trái phiếu Zero-coupon KHÔNG có rủi ro tái đầu tư (không có coupon).","Là nguyên nhân khiến YTM khó đạt đúng trên thực tế."]}},{"id":"v4","label":"4. EMH 3 Dạng: Yếu · Vừa · Mạnh","mode":3,"a":{"title":"EMH Dạng yếu","color":"var(--c1)","fill":"rgb(14 116 144 / .20)","items":["Giá chỉ phản ánh toàn bộ thông tin GIÁ & KLGD quá khứ.","Kiểm định: Runs test, Serial correlation, Normality, Trading-rule.","Ngoại lệ: Momentum, Reversal, Hiệu ứng mùa vụ (tháng Giêng, thứ Hai)."]},"b":{"title":"EMH Dạng vừa","color":"var(--c5)","fill":"rgb(217 119 6 / .20)","items":["Giá phản ánh mọi thông tin CÔNG KHAI (BCTC, tin vĩ mô, sự kiện).","Kiểm định: Nghiên cứu sự kiện (Event study — đo AR).","Ngoại lệ: Hiệu ứng P/E thấp, Hiệu ứng doanh nghiệp nhỏ (Small firm)."]},"c":{"title":"EMH Dạng mạnh","color":"var(--c3)","fill":"rgb(124 58 237 / .20)","items":["Giá phản ánh MỌI thông tin kể cả thông tin NỘI BỘ (bí mật).","Không ai (kể cả nội gián, quỹ lớn) liên tục thắng thị trường sau chi phí.","Chiến lược hợp lý nhất: quản lý thụ động (quỹ chỉ số)."]},"ab":{"title":"Yếu ∩ Vừa","items":["Đều vô hiệu hóa Phân tích kỹ thuật (vì dạng vừa đã bao hàm dữ liệu quá khứ).","Đều cho phép thông tin nội bộ (nếu chưa công bố) vẫn tạo suất sinh lợi bất thường."]},"ac":{"title":"Yếu ∩ Mạnh","items":["Dạng mạnh bao hàm tuyệt đối dạng yếu: đồ thị lịch sử không thể dự báo giá tương lai."]},"bc":{"title":"Vừa ∩ Mạnh","items":["Đều vô hiệu hóa cả Phân tích kỹ thuật lẫn Phân tích cơ bản dựa trên thông tin công khai."]},"all":{"title":"Chung cả 3 dạng","items":["Đều đặt nền trên 3 trụ cột của Fama: NĐT lý trí, sai lệch độc lập, arbitrage tự do.","Lợi nhuận vượt trội sau khi trừ chi phí giao dịch và điều chỉnh rủi ro bằng 0."]}},{"id":"v5","label":"5. Kỳ hạn · Tương lai · Quyền chọn","mode":3,"a":{"title":"HĐ Kỳ hạn (Forward)","color":"var(--c1)","fill":"rgb(14 116 144 / .20)","items":["Thỏa thuận riêng giữa 2 bên trên thị trường phi tập trung (OTC).","Điều khoản linh hoạt theo nhu cầu nhưng thanh khoản thấp.","Rủi ro đối tác cao; thanh toán một lần khi đáo hạn."]},"b":{"title":"HĐ Tương lai (Future)","color":"var(--c5)","fill":"rgb(217 119 6 / .20)","items":["Hợp đồng đã được CHUẨN HÓA, niêm yết và giao dịch trên Sở GDCK.","Yêu cầu ký quỹ, thanh toán lãi/lỗ hàng ngày (mark-to-market) qua TTBT.","Biên độ dao động giá do Sở GDCK quy định; rủi ro đối tác rất thấp."]},"c":{"title":"Quyền chọn (Option)","color":"var(--c3)","fill":"rgb(124 58 237 / .20)","items":["Bên mua có QUYỀN nhưng KHÔNG có nghĩa vụ thực hiện giao dịch.","Bên mua phải trả trước phí quyền chọn (c hoặc p) — cũng là mức lỗ tối đa.","Payoff bất đối xứng: Call = max(S−X;0), Put = max(X−S;0)."]},"ab":{"title":"Kỳ hạn ∩ Tương lai","items":["Cả hai bên mua và bán đều có NGHĨA VỤ bắt buộc thực hiện hợp đồng.","Không mất phí mua quyền ban đầu; lãi/lỗ tuyến tính đối xứng giữa 2 bên."]},"ac":{"title":"Kỳ hạn ∩ Quyền chọn","items":["Đều có thể giao dịch thỏa thuận OTC tùy chỉnh điều khoản theo yêu cầu khách hàng."]},"bc":{"title":"Tương lai ∩ Quyền chọn","items":["Đều có các hợp đồng chuẩn hóa giao dịch trên Sở với cơ chế ký quỹ/bù trừ tập trung."]},"all":{"title":"Chung cả 3 loại CKPS","items":["Giá trị phụ thuộc vào tài sản cơ sở (cổ phiếu, chỉ số, trái phiếu, lãi suất...).","3 mục đích chung: phòng ngừa rủi ro, kinh doanh chênh lệch giá, đầu cơ (không huy động vốn)."]}}],"fishbones":[{"id":"fb1","label":"1. Nguyên nhân Giá Cổ phiếu biến động","effect":"BIẾN ĐỘNG\nGIÁ CỔ PHIẾU","effectDesc":"Giá cổ phiếu trên thị trường biến động tổng hợp từ 6 nhóm yếu tố: kinh tế vĩ mô, nền tảng tài chính nội tại, cấu trúc ngành, định giá/rủi ro, cung–cầu kỹ thuật và tâm lý hành vi nhà đầu tư.","ribs":[{"id":"r1","pos":"top","color":0,"title":"Vĩ mô & Tiền tệ","causes":["Lãi suất & chiết khấu r tăng","Lạm phát vượt mục tiêu NHTW","Tăng trưởng GDP & Cung tiền M2"],"desc":"Nhân tố cấp cao nhất trong phân tích Top-down quyết định mặt bằng định giá toàn thị trường.","points":["Lãi suất tăng làm tăng tỷ lệ chiết khấu r và chi phí vốn ⇒ giá CP và P/E chịu áp lực giảm.","Dài hạn: %ΔGDP là biến số chủ đạo giải thích tốc độ tăng của TTCK."],"trap":"NHTW tăng dự trữ bắt buộc rr hoặc bán TPCP (OMO) đều làm cung tiền giảm và gây áp lực lên giá cổ phiếu."},{"id":"r2","pos":"top","color":1,"title":"Tài chính & Cổ tức","causes":["EPS & Dòng tiền FCFF / FCFE","ROE & Tốc độ tăng trưởng g","Đòn bẩy nợ & Biên lợi nhuận"],"desc":"Sức khỏe nội tại doanh nghiệp quyết định dòng tiền tương lai trong các mô hình DDM và DCF.","points":["g = ROE × b tăng sẽ kéo giá trị nội tại tăng mạnh (nếu ROE > r).","DuPont cho thấy ROE cải thiện bền vững từ biên lợi nhuận và vòng quay tài sản."],"trap":"Tăng tỷ lệ cổ tức không tự động làm tăng giá CP: nếu ROE > r, giảm chi trả để tái đầu tư lại có lợi hơn!"},{"id":"r3","pos":"top","color":2,"title":"Ngành & Cạnh tranh","causes":["Chu kỳ ngành (Phòng thủ/Chu kỳ)","Cấu trúc độc quyền / Cạnh tranh","Định phí cao ⇒ Rủi ro hoạt động"],"desc":"Vị thế ngành và đòn bẩy hoạt động khuếch đại hoặc làm dịu biến động lợi nhuận doanh nghiệp.","points":["Suy thoái: ngành phòng thủ (thiết yếu, dược, CNTT theo CĐ 4) giữ giá tốt hơn BĐS, xây dựng, tài chính.","Định phí cao khiến lợi nhuận lao dốc nhanh khi doanh thu suy giảm."],"trap":"Độc quyền thuần túy tuy định giá cao nhưng luôn bị cơ quan nhà nước kiểm soát chặt."},{"id":"r4","pos":"bot","color":3,"title":"Rủi ro & Định giá","causes":["Hệ số β & Mức bù rủi ro TT","Mở rộng / Thu hẹp bội số P/E","ROIC so với chi phí vốn WACC"],"desc":"Thay đổi nhận thức rủi ro của thị trường làm dịch chuyển r và bội số định giá.","points":["β > 1 khiến cổ phiếu biến động mạnh hơn danh mục thị trường.","Mỗi đồng vốn đầu tư mới chỉ tạo thêm giá trị cổ đông khi ROIC > WACC."],"trap":"Ngắn – trung hạn, biến động %Δ(P/E) thường tác động mạnh hơn cả %ΔGDP."},{"id":"r5","pos":"bot","color":4,"title":"Cung cầu & Kỹ thuật","causes":["Đột biến khối lượng giao dịch","Phá vỡ Hỗ trợ / Kháng cự","Tín hiệu MA, RSI, MACD, BB"],"desc":"Động lực ngắn hạn từ dòng tiền mua bán và các ngưỡng kỹ thuật mà nhà đầu cơ theo dõi.","points":["Phá viền cổ mô hình Đầu–vai hay bứt phá Cờ tạo mục tiêu giá đo được bằng hình học.","MA cắt đường giá từ dưới lên (MA vượt trên giá) phát tín hiệu bán theo quy ước đề thi."],"trap":"NĐT tổ chức giao dịch quy mô lớn có thể tạo tác động giá đáng kể hơn nhiều so với NĐT cá nhân."},{"id":"r6","pos":"bot","color":5,"title":"Tâm lý & Hành vi","causes":["Quá tự tin & Hiệu ứng đám đông","Ngại thua lỗ (Prospect Theory)","Hiệu ứng neo & Hòa vốn"],"desc":"Các sai lệch nhận thức khiến giá thị trường chệch khỏi giá trị nội tại trong ngắn hạn.","points":["Hiệu ứng hòa vốn (gồng lỗ/tăng rủi ro sau thua lỗ) và House money (mạo hiểm khi đang lãi).","Neo vào mức giá/tăng trưởng cũ khiến nhà phân tích điều chỉnh dự báo chậm so với thực tế."],"trap":"Ngại thua lỗ (hệ số đau ~2,5 lần niềm vui lãi) khiến NĐT từ chối kèo có giá trị kỳ vọng dương."}]},{"id":"fb2","label":"2. Nguyên nhân Biến động Giá Trái phiếu","effect":"BIẾN ĐỘNG GIÁ\nTRÁI PHIẾU","effectDesc":"Giá trái phiếu vận động ngược chiều lãi suất và chịu tác động tổng hợp từ 6 nhóm yếu tố: mặt bằng lãi suất, cấu trúc kỳ hạn–coupon, rủi ro tín dụng, quyền chọn nhúng, tái đầu tư–thanh khoản và thời gian/độ lồi.","ribs":[{"id":"f1","pos":"top","color":0,"title":"Lãi suất & Tiền tệ","causes":["Lãi suất cơ bản TPCP tăng/giảm","Đường cong lợi suất dịch chuyển","Kỳ vọng lạm phát tương lai"],"desc":"Lãi suất cơ bản (TPCP cùng kỳ hạn không coupon) là nền móng của lợi suất yêu cầu trái phiếu.","points":["Lãi suất thị trường tăng ⇒ lợi suất yêu cầu tăng ⇒ giá trái phiếu giảm ngay lập tức.","Lạm phát kỳ vọng tăng đẩy lãi suất danh nghĩa lên cao, làm giảm giá trị thực coupon cố định."],"trap":"Trái phiếu lãi suất thả nổi hạn chế tốt nhất cả rủi ro lãi suất lẫn rủi ro lạm phát."},{"id":"f2","pos":"top","color":1,"title":"Cấu trúc Trái phiếu","causes":["Kỳ hạn dài ⇒ Duration lớn","Coupon thấp ⇒ nhạy cảm LS cao","Tần suất trả lãi (năm/nửa năm)"],"desc":"Các tham số thiết kế trái phiếu quyết định độ lớn của Duration và mức độ biến động giá.","points":["Zero-coupon có Macaulay Duration bằng đúng kỳ hạn đáo hạn n (nhạy cảm lãi suất lớn nhất).","Cùng kỳ hạn, trái phiếu có coupon càng thấp thì Duration càng lớn."],"trap":"Đừng tin câu slide sai 'Duration nhỏ biến động giá lớn' — Duration càng LỚN, biến động giá càng LỚN!"},{"id":"f3","pos":"top","color":2,"title":"Tín dụng & Xếp hạng","causes":["Rủi ro vỡ nợ của TCPH","Nới rộng Credit Spread vs TPCP","Bị hạ bậc xếp hạng tín nhiệm"],"desc":"Chất lượng tín dụng của tổ chức phát hành quyết định phần bù rủi ro tín dụng.","points":["Khi credit spread nới rộng hoặc bị hạ bậc (AA → BB), lợi suất yêu cầu tăng và giá TP sụt giảm.","Xếp hạng tín nhiệm tại VN phản ánh khả năng & mức độ sẵn sàng trả gốc, lãi đúng hạn."],"trap":"Xếp hạng tín nhiệm chỉ đo rủi ro tín dụng, không phản ánh rủi ro lãi suất hay thanh khoản."},{"id":"f4","pos":"bot","color":3,"title":"Điều khoản kèm theo","causes":["Callable: bị giới hạn trần giá","Putable: tạo sàn bảo vệ giá","Quyền chuyển đổi & Quỹ chìm"],"desc":"Quyền chọn nhúng làm thay đổi phân phối dòng tiền và độ lồi của trái phiếu.","points":["Thứ tự giá luôn là: TP Putable > TP Thường > TP Callable (cùng kỳ hạn & coupon).","Giá TP chuyển đổi không thấp hơn Max(Giá trị chuyển đổi; Giá trị thuần)."],"trap":"Callable có lợi cho NHÀ PHÁT HÀNH nên bất lợi cho trái chủ (đòi lợi suất cao hơn); Putable ngược lại."},{"id":"f5","pos":"bot","color":4,"title":"Tái đầu tư & Thanh khoản","causes":["LS tái đầu tư coupon thay đổi","Mức bù thanh khoản thị trường","Rủi ro tỷ giá đồng tiền trả lãi"],"desc":"Các yếu tố ảnh hưởng đến tổng lợi tức kỳ đầu tư và mức bù yêu cầu ngoài lãi suất cơ bản.","points":["TP thanh khoản cao được nhà đầu tư chấp nhận mức lợi suất yêu cầu thấp hơn (giá cao hơn).","Rủi ro tỷ giá xảy ra khi đồng tiền thanh toán lãi mất giá so với đồng tiền quy đổi."],"trap":"Quỹ chìm (sinking fund) giúp giảm rủi ro tín dụng nhưng lại tạo ra rủi ro tái đầu tư cho trái chủ."},{"id":"f6","pos":"bot","color":5,"title":"Thời gian & Độ lồi","causes":["Hội tụ về mệnh giá khi đáo hạn","Lãi tích lũy AI (giá sạch/bẩn)","Độ lồi dương làm giảm lỗ khi r↑"],"desc":"Hiệu ứng trôi thời gian và hình dạng phi tuyến lồi của đường cong Giá – Lợi suất.","points":["YTM không đổi: TP chiết khấu tăng dần, TP thặng dư giảm dần về đúng mệnh giá lúc đáo hạn.","Độ lồi dương K giúp giá TP trơn tăng nhiều hơn khi LS giảm và giảm ít hơn khi LS tăng so với ước lượng tuyến tính MD."],"trap":"Giá người mua phải trả thực tế là GIÁ BẨN = Giá sạch + AI = Giá sạch + (t/T)×Coupon kỳ."}]}],"cheatsheets":[{"id":"cs1","label":"1. Công thức TVM · CAPM · Danh mục","type":"cards","items":[{"title":"Lãi gộp & Gộp liên tục","badge":"TVM","formula":"FV = PV·(1 + r/m)^(n·m)  |  Liên tục: FV = PV·e^(r·n)","example":"VD: Gửi 80 tr, 6%/năm gộp liên tục 4 năm ⇒ FV = 80×e^(0,24) = 101,70 triệu đ.","bullets":["Gộp càng dày FV càng lớn; gộp liên tục là giới hạn trên.","Trả trước d% tương đương lãi suất trả sau = d / (1 − d) (10% ⇒ 11,11%)."]},{"title":"Dòng tiền đều (Annuity) & IRR","badge":"TVM","formula":"FV(A) = CF·[(1+r)^n − 1]/r  |  PV(A) = CF·[1 − (1+r)^−n]/r","example":"VD: Gửi cuối năm 20 tr, 7%/năm trong 10 năm ⇒ FV = 276,33 tr (đầu năm: ×1,07 = 295,67 tr).","bullets":["Dòng tiền đầu kỳ = Dòng tiền cuối kỳ × (1 + r).","IRR là r làm NPV = 0; chấp nhận khi IRR > r yêu cầu."]},{"title":"HPR & Bình quân cộng / nhân","badge":"MSL","formula":"HPR = (P1 − P0 + D1)/P0  |  G = [Π(1+Ri)]^(1/n) − 1","example":"VD: Mua 40k, cổ tức 2k, bán 43k ⇒ HPR = 12,50%. Chuỗi (+100%, −40%) ⇒ A = 30%, G = 9,54%.","bullets":["Luôn có G ≤ A; dấu '=' khi mọi kỳ có mức sinh lời giống nhau.","E(R) kịch bản = Σ pi·Ri; Var = Σ pi·(Ri − E(R))²; SD = √Var."]},{"title":"Hệ số Beta & Tương quan ρ","badge":"Rủi ro","formula":"β = Cov(i,m)/σm² = ρ(i,m)·(σi/σm)  |  ρ = Cov(A,B)/(σA·σB)","example":"VD: Cov(M, TT) = 0,018; σm = 15% ⇒ β = 0,018 / 0,0225 = 0,80.","bullets":["β điều chỉnh = (1−k)β + k·1 (xu hướng quay về 1); β có thể âm.","σp² = wA²σA² + wB²σB² + 2wAwB·ρ·σA·σB (mọi ρ < +1 đều giảm rủi ro)."]},{"title":"Đường SML (CAPM) & Alpha","badge":"CAPM","formula":"r = Rf + β·[E(Rm) − Rf]  |  α = E(R)_dự kiến − r","example":"VD: Rf = 6%, Rm = 12%, β = 1,2 ⇒ r = 13,2%. Nếu E(R) = 15% ⇒ α = +1,8% (Trên SML → MUA).","bullets":["Trục hoành: β; Độ dốc: mức bù rủi ro thị trường E(Rm) − Rf.","α > 0 (Trên SML) = định giá THẤP (MUA); α < 0 (Dưới SML) = định giá CAO (BÁN)."]},{"title":"Đường CAL / CML & Chỉ số Paasche","badge":"Danh mục","formula":"CML: E(Rp) = Rf + [(Rm−Rf)/σm]·σp  |  Ip = 100·(Σ qt·pt)/(Σ qt·p0)","example":"VD: Rf = 5%, Rm = 13%, σm = 20%, σp = 15% ⇒ E(Rp) = 11,00%.","bullets":["Kết hợp Rf + S tỷ trọng W: E(Rp) = Rf + W[E(RS)−Rf], σp = W·σS.","Điều chỉnh hệ số chia khi tách/thêm CP: D_mới = D_cũ × (Tổng mới / Tổng cũ)."]}]},{"id":"cs2","label":"2. Công thức Định giá Cổ phiếu","type":"cards","items":[{"title":"Mô hình Gordon (1 giai đoạn)","badge":"DDM","formula":"P0 = D1 / (r − g) = D0·(1 + g) / (r − g)   (điều kiện r > g)","example":"VD: EPS1 = 5.000, chi trả 60% ⇒ D1 = 3.000, b = 40%; ROE = 15% ⇒ g = 6%; r = 12% ⇒ P0 = 50.000 đ.","bullets":["Tốc độ tăng trưởng bền vững: g = ROE × b (với b = 1 − tỷ lệ chi trả).","Cổ phiếu ưu đãi (g = 0): P0 = D / r."]},{"title":"DDM nhiều giai đoạn (2 giai đoạn)","badge":"DDM","formula":"P0 = Σ [Dt / (1+r)^t] + Pn / (1+r)^n   với Pn = Dn·(1+g2)/(r − g2)","example":"VD: D0 = 4.000, g1 = 15% (2 năm), g2 = 6%, r = 14% ⇒ D1=4.600, D2=5.290, P2=70.092,5 ⇒ P0 = 62.039 đ.","bullets":["CHÚ Ý: Chiết khấu Pn bằng (1 + r)^n (cùng mũ với Dn), KHÔNG phải (1 + r)^(n+1)!","Dùng cho công ty tăng trưởng nhanh giai đoạn đầu rồi chuyển sang bão hòa."]},{"title":"Dòng tiền tự do FCFF & FCFE","badge":"DCF","formula":"FCFF = EBIT(1−t) + Dep − CapEx − ΔWC  |  FCFE = NI + Dep − CapEx − ΔWC + Vay ròng","example":"VD: NI=200, Dep=50, ΔWC=30, CapEx=120, Vay mới=60, Trả nợ=20 ⇒ FCFE = 140 tỷ.","bullets":["Vay ròng = Vay mới − Trả nợ gốc (không được cộng vay mới mà quên trừ trả nợ!).","FCFF chiết khấu bằng WACC ra giá trị DN (trừ nợ vay ra VCSH); FCFE chiết khấu bằng re."]},{"title":"P/E lý thuyết & EV/EBITDA","badge":"Bội số","formula":"P0/E1 = (1 − b)/(r − g)  |  P0/E0 = (1−b)(1+g)/(r−g)  |  EV = Vốn hóa + Nợ vay − Tiền","example":"VD: Vốn hóa 8.000, Nợ vay 3.000, Tiền 1.000, EBITDA 1.250 ⇒ EV = 10.000 ⇒ EV/EBITDA = 8,0 lần.","bullets":["P/E cao hơn khi g cao, r thấp, tỷ lệ chi trả cao (với các yếu tố khác không đổi).","Mệnh giá cổ phần mới = Vốn điều lệ / Tổng số cổ phần phát hành."]},{"title":"DuPont & Tỷ số Thanh khoản","badge":"BCTC","formula":"ROE = (LN ròng/DT) × (DT/TTS) × (TTS/VCSH)  |  TT Nhanh = (TSNH − HTK)/Nợ NH","example":"VD: Tiền 80, CKNH 40, Phải thu 150, HTK 230, Nợ NH 250 ⇒ TT Nhanh = 270/250 = 1,08.","bullets":["Phân tích chiều dọc: % doanh thu thuần (BCKQKD) hoặc % tổng tài sản (BCĐKT).","Giá trị sổ sách điều chỉnh: đánh giá lại toàn bộ tài sản & nợ theo giá thị trường."]}]},{"id":"cs3","label":"3. Công thức Trái phiếu & Duration","type":"cards","items":[{"title":"Định giá TP trả lãi m lần/năm","badge":"Định giá","formula":"P = (C/m)·[1 − (1+r/m)^(−nm)]/(r/m) + M/(1+r/m)^(nm)","example":"VD: MG 100k, 4 năm, c=10% trả nửa năm, r=8% ⇒ C/2=5k, r/2=4%, 8 kỳ ⇒ P = 106.733 đ.","bullets":["Zero-coupon: P = M / (1 + r)^n (VD 1 tỷ, 15 năm, 6,8% ⇒ 372,76 triệu đ).","Trái phiếu vĩnh cửu (hoặc kỳ hạn rất dài 100 năm): P ≈ C / r."]},{"title":"Lãi tích lũy (AI) & Giá thanh toán","badge":"Giao dịch","formula":"AI = (t / T) × Coupon kỳ  |  Giá bẩn (thanh toán) = Giá sạch + AI","example":"VD: Coupon 6%/năm trả 2 lần (3.000đ/kỳ), t = 80 ngày, T = 184 ngày ⇒ AI = 1.304,35 đ.","bullets":["t = số ngày từ kỳ trả lãi gần nhất tới ngày thanh toán; T = tổng ngày kỳ coupon.","Chú ý quy ước ngày thực tế (actual/actual) khác với 30/360."]},{"title":"Macaulay D & Modified Duration MD","badge":"Duration","formula":"D = [Σ t·PV(CFt)] / P  |  MD = D / (1 + r/m)  |  D_DM = Σ wi·Di","example":"VD: TP 3 năm, c=8%, r=10% ⇒ P = 950,26, D = 2,777 năm ⇒ MD = 2,777/1,10 = 2,525.","bullets":["wi là tỷ trọng theo GIÁ TRỊ THỊ TRƯỜNG của từng trái phiếu trong danh mục.","Miễn nhiễm danh mục: chọn wA sao cho wA·DA + (1−wA)·DB = H (kỳ hạn mục tiêu)."]},{"title":"Ước lượng Biến động giá & Độ lồi (K)","badge":"Convexity","formula":"ΔP/P ≈ −MD·Δr + ½·K·(Δr)²  |  K = [Σ t(t+1)·CFt/(1+r)^(t+2)] / P","example":"VD: MD = 6,2; Δr = +40 bps (+0,004) ⇒ ΔP/P ≈ −6,2 × 0,004 = −2,48%.","bullets":["1 điểm cơ bản (1 bps) = 0,01% = 0,0001.","Bỏ qua K sẽ đánh giá thấp mức tăng khi r giảm và đánh giá cao mức giảm khi r tăng."]},{"title":"Trái phiếu Chuyển đổi & Thứ tự lợi suất","badge":"Đặc biệt","formula":"Tỷ lệ CĐ = MG / Giá CĐ  |  Giá trị tối thiểu = Max(Giá trị CĐ; Giá trị thuần)","example":"VD: MG 100k, giá CĐ 25k ⇒ Tỷ lệ CĐ = 4 CP; thị giá CP 28k ⇒ Giá trị CĐ = 112.000 đ.","bullets":["TP Chiết khấu (P < MG): c < CY < YTM; TP Thặng dư (P > MG): c > CY > YTM.","Giá TP cùng kỳ hạn & coupon: Putable > Thường > Callable."]}]},{"id":"cs4","label":"4. Công thức PTKT & Phái sinh","type":"cards","items":[{"title":"SMA · EMA · MACD · Bollinger","badge":"PTKT","formula":"EMA: t = 2/(n+1)  |  MACD = EMA(12)−EMA(26)  |  BB = SMA(20) ± 2σ","example":"VD: EMA(19) ⇒ t = 2/20 = 0,10. SMA(20)=50, σ=1,5 ⇒ BB trên 53,0 / dưới 47,0.","bullets":["Cập nhật SMA nhanh: SMA_mới = SMA_cũ + (P_mới − P_loại)/n.","MACD-Histogram = MACD − Signal (EMA 9 của MACD)."]},{"title":"RSI · Mô hình giá · Fibonacci","badge":"PTKT","formula":"RSI = 100 − 100/(1 + RS)  |  Fibo tăng: Đỉnh − k·(Đỉnh − Đáy)","example":"VD: Đáy 20 → Đỉnh 50, thoái lui 61,8% ⇒ 50 − 0,618×30 = 31,46 nghìn đ.","bullets":["Đầu–vai ngược: Mục tiêu = Viền cổ + (Viền cổ − Đáy đầu).","Cờ tăng: Mục tiêu = Điểm bứt phá + Chiều cao cột cờ."]},{"title":"Quyền chọn Mua (Call) & Bán (Put)","badge":"Phái sinh","formula":"Call: max(S−X; 0) − c (HV: X+c)  |  Put: max(X−S; 0) − p (HV: X−p)","example":"VD: Put X=90, p=14, S=70 ⇒ Payoff = 20; Lãi ròng = 20 − 14 = 6 (không phải 16!).","bullets":["Bên mua quyền chọn có lỗ tối đa bằng phí đã trả (c hoặc p).","Call lãi khi S > X + c; Put lãi khi S < X − p; nhớ nhân số lượng cổ phiếu!"]},{"title":"Protective Put & Straddle","badge":"Chiến lược","formula":"Protective Put: Sàn = X  |  Straddle: Lãi khi |S − X| > c + p","example":"VD: Straddle 400 CP (X=40, c=2, p=1 ⇒ phí 1.200): S=55 ⇒ lãi 4.800; S=32 ⇒ lãi 2.000.","bullets":["Protective Put = 1 Cổ phiếu + 1 Put cùng X (giới hạn lỗ khi thị trường sập).","Straddle = Mua 1 Call + 1 Put cùng X, cùng hạn (lỗ tối đa c+p tại S = X)."]}]},{"id":"cs5","label":"5. Bảng Bẫy phòng thi & Quy ước chốt","type":"table","headers":["Chủ đề","Bẫy hay mắc","Đáp án / Quy ước chuẩn đã chốt"],"rows":[["PTKT — Đường MA","Nhầm chiều cắt của MA với chiều cắt của đường giá",{"tag":"MA cắt lên ⇒ BÁN; MA cắt xuống ⇒ MUA"}],["Danh mục — Tương quan ρ","Cho rằng 0 < ρ < 1 không giảm được rủi ro",{"tag":"ĐÚNG là vẫn giảm (chỉ ρ = +1 không giảm)"}],["CAPM — Đường SML","Tưởng nằm trên SML là định giá cao",{"tag":"Trên SML (α > 0) = Định giá THẤP ⇒ MUA"}],["DDM nhiều giai đoạn","Chiết khấu Pn bằng (1+r)^(n+1)",{"tag":"Bắt buộc chia (1 + r)^n"}],["Trái phiếu — Duration","Thay Macaulay D thẳng vào ΔP/P = −D·Δr",{"tag":"Phải dùng MD = D / (1 + r/m)"}],["Trái phiếu — Thứ tự giá","Nhầm chiều giá TP Callable và Putable",{"tag":"Putable > Thường > Callable"}],["Trái phiếu — Lợi suất","Nhầm thứ tự c, CY, YTM của TP chiết khấu",{"tag":"Chiết khấu (P<MG): c < CY < YTM"}],["Phái sinh — Quyền chọn","Quên trừ phí quyền chọn khi hỏi lãi/lỗ",{"tag":"Lãi/lỗ = Payoff − Phí (× số lượng CP)"}],["Phái sinh — Phòng vệ LS","Sợ lãi suất tăng lại chọn MUA HĐTL lãi suất",{"tag":"Phải BÁN HĐTL lãi suất"}],["TVM — Lãi suất trả trước","Coi trả trước 10% ngang trả sau 10%",{"tag":"10%/(1−0,1) = 11,11% trả sau"}],["Kinh tế — Ngành phòng thủ","Loại CNTT khỏi nhóm ngành phòng thủ",{"tag":"CĐ 4 xếp CNTT, Dược, Thiết yếu = Phòng thủ"}],["PTKT — Mô hình giá","Nhầm phân loại Chữ nhật & Cái nêm",{"tag":"CĐ 7: Lưỡng tính (2022: Củng cố)"}],["Rủi ro — Beta & Var","Nghĩ β không thể âm / Var không đo rủi ro",{"tag":"β có thể âm; Phương sai đo rủi ro"}],["Phái sinh — Biên độ HĐTL","Cho rằng UBCKNN quy định biên độ HĐTL",{"tag":"Do Sở GDCK quy định (Đúng)"}]]}],"cornell":[{"id":"t1","topic":"1. Tổng quan phân tích & đầu tư CK (32 câu)","cues":["Đầu tư gồm 3 yếu tố nào? Tài sản tài chính khác tài sản thực ở đâu?","Phân biệt Tiết kiệm · Đầu tư · Đầu cơ và NĐT cá nhân vs tổ chức?","Bước đầu tiên của quy trình đầu tư và khác biệt Top-down vs Bottom-up?","Khi tách hoặc thêm cổ phiếu vào chỉ số giá (Paasche/giản đơn), xử lý hệ số chia thế nào?"],"notes":["Đầu tư gắn 3 yếu tố: tiền, thời gian, rủi ro. Tài sản tài chính là quyền hưởng dòng tiền từ tài sản thực (3 đặc điểm: chia nhỏ, thanh khoản, tiếp cận thông tin); giá trị gắn độ hữu dụng là tài sản thực.","Tiết kiệm: ngắn hạn, an toàn, thu nhập cố định; Đầu cơ: ngắn hạn, đòn bẩy cao, bám cung–cầu, giá & KLGD; NĐT tổ chức giao dịch quy mô lớn nhân danh người khác và tác động giá.","Bước 1 quy trình đầu tư: xác định mục tiêu & mức độ chấp nhận rủi ro. Top-down: Vĩ mô → Ngành → DN; Bottom-up đi từ DN.","Paasche (VN-Index) dùng quyền số kỳ tính toán qt; tách/thêm CP phải điều chỉnh hệ số chia D_mới = D_cũ × (Tổng mới/Tổng cũ) để chỉ số liên tục."],"summary":"Nắm rõ ranh giới tài sản thực/tài chính, quy trình đầu tư khởi đầu bằng mục tiêu–rủi ro và quy tắc điều chỉnh hệ số chia chỉ số giá."},{"id":"t2","topic":"2. Giá trị tiền tệ, mức sinh lời & rủi ro (224 câu)","cues":["3 nguyên nhân của giá trị thời gian tiền và cấu tạo lãi suất chiết khấu?","So sánh lãi đơn, lãi gộp m lần/năm, gộp liên tục và dòng tiền đầu kỳ vs cuối kỳ?","Quan hệ giữa Bình quân cộng (A) và Bình quân nhân (G)? Khi nào bằng nhau?","Phân biệt rủi ro hệ thống vs phi hệ thống và công thức β, ρ, phương sai kịch bản?"],"notes":["3 nguyên nhân: chi phí cơ hội, lạm phát, bất định. Lãi suất = Rf + các mức bù rủi ro; tài sản phi rủi ro không có rủi ro vỡ nợ và không có rủi ro tái đầu tư.","Gộp liên tục FV = PV·e^(i·n) lớn nhất; Annuity đầu kỳ = cuối kỳ × (1+r); IRR là r làm NPV = 0; trả trước 10% ≡ trả sau 11,11%.","G ≤ A (bằng nhau khi mọi kỳ như nhau); G phản ánh tăng trưởng gộp thực tế. HPR = (P1 − P0 + D1)/P0.","Rủi ro phi hệ thống (DN) giảm bằng đa dạng hóa; hệ thống (LS, lạm phát) đo bằng β = Cov(i,m)/σm² (có thể âm). Var kịch bản = Σ pi(Ri − E(R))²."],"summary":"Lãi gộp liên tục cho FV cao nhất, bình quân nhân luôn không lớn hơn bình quân cộng, và rủi ro hệ thống được định lượng qua Beta."},{"id":"t3","topic":"3. Thị trường hiệu quả & tài chính hành vi (43 câu)","cues":["3 trụ cột của EMH và tập thông tin của 3 dạng Yếu – Vừa – Mạnh?","Phân biệt các kiểm định và ngoại lệ của dạng yếu vs dạng vừa?","Nếu tin thị trường hiệu quả dạng mạnh nên dùng chiến lược nào? Thông tin bất cân xứng gây ra gì?","Nêu 5 sai lệch tài chính hành vi hay thi nhất (Prospect, Hòa vốn, House money, Certainty, Anchoring)?"],"notes":["3 trụ cột: NĐT lý trí, sai lệch độc lập, arbitrage tự do. Dạng yếu (giá quá khứ → PTKT vô hiệu), Vừa (công khai → PTCB vô hiệu), Mạnh (mọi thông tin kể cả nội bộ).","Dạng yếu: Runs/Serial/Trading-rule test; ngoại lệ Momentum (ngắn hạn), Reversal (dài hạn 3–5 năm), Mùa vụ. Dạng vừa: Event study (AR); ngoại lệ P/E thấp, Small firm.","Tin EMH dạng mạnh ⇒ đầu tư thụ động mô phỏng chỉ số. Thông tin bất cân xứng khiến DN tốt rút lui (lựa chọn đối nghịch).","Ngại thua lỗ (lỗ đau ~2,5 lần lãi); Hòa vốn (tăng rủi ro sau thua lỗ); House money (mạo hiểm bằng tiền lãi); Certainty (chọn chắc chắn dù E nhỏ); Anchoring (neo điểm cũ); Quá tự tin (giao dịch nhiều, thiếu đa dạng hóa)."],"summary":"EMH phân tách hiệu lực của PTKT (dạng yếu) và PTCB (dạng vừa), còn tài chính hành vi giải thích các sai lệch tâm lý tạo bất thường giá."},{"id":"t4","topic":"4. Phân tích kinh tế (60 câu)","cues":["Bộ ba bất khả thi gồm 3 mục tiêu nào? Trong dài hạn yếu tố nào dẫn dắt TTCK?","Phân biệt công cụ CSTT (NHTW) với CSTK (Chính phủ) và tác động tăng rr / OMO?","Độ dài chu kỳ ngắn/dài, chỉ báo sớm vs trễ, và nhóm ngành phòng thủ theo CĐ 4?","Vì sao định phí cao làm tăng rủi ro hoạt động và quy tắc tối ưu vốn ROIC vs WACC?"],"notes":["Bộ ba bất khả thi: tỷ giá cố định, dòng vốn tự do, CSTT độc lập (tối đa 2/3). Dài hạn: %ΔGDP giải thích chính tăng trưởng TTCK; Solow: tích lũy đầu vào + tiến bộ công nghệ.","CSTT: OMO (mua TPCP tăng MS), LS điều hành, dự trữ bắt buộc rr (tăng rr ⇒ số nhân tiền giảm ⇒ MS giảm ⇒ LS tăng). CSTK: thuế và chi tiêu công.","Chu kỳ tồn kho 2–4 năm, kinh doanh dài 9–11 năm. M2 là chỉ báo sớm; thời gian thất nghiệp, HTK/DT, LS cho vay NH là chỉ báo trễ. Ngành phòng thủ CĐ 4: thiết yếu, dược, CNTT.","Định phí không cắt kịp khi doanh thu giảm làm lợi nhuận biến động mạnh; đầu tư tạo thêm giá trị khi ROIC > WACC. Bước 7 khung vĩ mô: theo dõi thực tế & đối sánh kỳ vọng."],"summary":"Chính sách tiền tệ và tài khóa điều tiết cung tiền–lãi suất, còn GDP dài hạn, chu kỳ ngành và ngưỡng ROIC > WACC định hướng phân bổ tài sản."},{"id":"t5","topic":"5. Phân tích & định giá cổ phiếu (267 câu)","cues":["Điều kiện mô hình Gordon và cách ước lượng tốc độ tăng trưởng g?","Công thức và bẫy chiết khấu Pn trong DDM nhiều giai đoạn?","Phân biệt công thức & tỷ suất chiết khấu của FCFF và FCFE?","Công thức P/E lý thuyết, EV/EBITDA, Thanh toán nhanh và DuPont?"],"notes":["Gordon: P0 = D1/(r−g) cần g cố định vĩnh viễn và r > g; phù hợp DN trả cổ tức đều, tăng trưởng ổn định. g bền vững = ROE × b (b = 1 − tỷ lệ chi trả).","DDM 2 giai đoạn: P0 = Σ Dt/(1+r)^t + [D(n+1)/(r−g2)]/(1+r)^n — tuyệt đối không chiết khấu Pn bằng mũ (n+1)!","FCFF = EBIT(1−t)+Dep−CapEx−ΔWC (chiết khấu bằng WACC → trừ nợ vay ra VCSH); FCFE = NI+Dep−CapEx−ΔWC+(Vay mới − Trả nợ) (chiết khấu bằng re).","P0/E0 = (1−b)(1+g)/(r−g); EV = Vốn hóa + Nợ vay − Tiền; Thanh toán nhanh loại Hàng tồn kho; DuPont 3 nhân tố: Biên LN × Vòng quay TTS × Đòn bẩy TC."],"summary":"Định giá cổ phiếu xoay quanh việc chọn đúng dòng tiền (D, FCFF, FCFE) khớp với đúng tỷ suất chiết khấu (re, WACC) và đúng số mũ chiết khấu."},{"id":"t6","topic":"6. Trái phiếu: đặc điểm, rủi ro & lợi suất (71 câu)","cues":["Cấu tạo lãi suất yêu cầu TP và quan hệ c, CY, YTM khi TP chiết khấu vs thặng dư?","2 điều kiện để YTM phản ánh đúng lợi suất thực tế? Hạn chế của CY?","So sánh giá và lợi suất của TP Putable · Thường · Callable và vai trò quỹ chìm?","3 dạng rủi ro tín dụng là gì? Xếp hạng tín nhiệm đo rủi ro nào?"],"notes":["LS yêu cầu = LS cơ bản (TPCP cùng kỳ hạn zero-coupon) + mức bù rủi ro. Chiết khấu (P<MG): c < CY < YTM; Thặng dư (P>MG): c > CY > YTM.","YTM chỉ đúng khi giữ đến đáo hạn VÀ tái đầu tư mọi coupon ở mức YTM. CY bỏ qua lãi/lỗ vốn và lãi trên lãi; TP Callable thặng dư phải dùng YTW = min(YTM, các YTC).","Giá: Putable > Thường > Callable (lợi suất ngược lại). Quỹ chìm giảm rủi ro tín dụng nhưng tăng rủi ro tái đầu tư; TP thả nổi tránh tốt rủi ro LS & lạm phát.","Rủi ro tín dụng: vỡ nợ, credit spread, hạ bậc tín nhiệm. Xếp hạng tín nhiệm chỉ đo rủi ro tín dụng; rủi ro LS và rủi ro tái đầu tư ngược chiều nhau (Zero-coupon không có rủi ro tái đầu tư)."],"summary":"Giá trái phiếu ngược chiều lãi suất, quyền chọn nhúng quyết định thứ tự giá Putable > Thường > Callable, và YTM bị giới hạn bởi giả định tái đầu tư."},{"id":"t7","topic":"7. Trái phiếu: định giá, duration & lãi suất (166 câu)","cues":["Điều chỉnh tham số định giá TP trả lãi nửa năm và công thức lãi tích lũy AI?","Công thức Macaulay D, Modified Duration MD và ước lượng ΔP/P có Độ lồi K?","Vì sao dùng mỗi MD bị lệch khi Δr lớn? Cách tính D danh mục và miễn nhiễm?","Phân biệt 3 lý thuyết cấu trúc kỳ hạn lãi suất và giá trị tối thiểu TP chuyển đổi?"],"notes":["Trả nửa năm: dùng C/2, r/2 và 2n kỳ. Zero-coupon: P = M/(1+r)^n; TP vĩnh cửu: P ≈ C/r. AI = (t/T)×Coupon kỳ; Giá bẩn = Giá sạch + AI.","D = Σ t·PV(CFt)/P; MD = D/(1+r/m); ΔP/P ≈ −MD·Δr + ½K(Δr)². D danh mục = Σ wi·Di gia quyền theo giá trị thị trường.","Đường giá–lãi suất lồi nên MD tuyến tính đánh giá thấp mức tăng khi r giảm và đánh giá cao mức giảm khi r tăng. Miễn nhiễm: khớp D_DM = H.","Kỳ vọng thuần túy: đường cong dốc lên ⇒ kỳ vọng LS ngắn hạn tăng (không phần bù). TP chuyển đổi: Tỷ lệ CĐ = MG/Giá CĐ; Giá tối thiểu = Max(Giá trị CĐ; Giá trị thuần)."],"summary":"Nhớ quy đổi kỳ nửa năm, luôn dùng MD = D/(1+r/m) kèm điều chỉnh độ lồi dương K, và miễn nhiễm danh mục bằng cách khớp Duration với kỳ đầu tư."},{"id":"t8","topic":"8. Phân tích kỹ thuật (105 câu)","cues":["3 giả định cốt lõi của PTKT và ý nghĩa 4 mức giá OHLC + Volume?","Đặc điểm nến Hammer, Doji, Key Reversal và cách phân loại mô hình giá CĐ 7?","Quy ước tín hiệu đường MA cắt đường giá và công thức SMA, EMA, MACD, Bollinger?","Công thức tính RSI, mục tiêu giá Đầu–vai / Cờ và thoái lui Fibonacci?"],"notes":["3 giả định: giá phản ánh tất cả, lịch sử lặp lại, giá biến động theo xu thế (không ngẫu nhiên hoàn toàn). Thân nến = khoảng Open–Close.","Hammer: cuối xu thế giảm, bóng dưới dài; Doji: Open ≈ Close; Key Reversal đỉnh: mở > Close hôm trước, đóng < Low hôm trước. CĐ 7 xếp Chữ nhật & Cái nêm = Lưỡng tính.","Quy ước chốt: MA cắt từ dưới lên (MA vượt trên giá) ⇒ BÁN; từ trên xuống ⇒ MUA. EMA t = 2/(n+1); MACD = EMA(12)−EMA(26), Signal = EMA(9); BB = SMA(20) ± 2σ.","RSI = 100 − 100/(1+RS). Đầu–vai ngược: Viền cổ + (Viền cổ − Đáy đầu); Cờ tăng: Bứt phá + Cột cờ; Fibo thoái lui tăng = Đỉnh − k×(Đỉnh − Đáy)."],"summary":"PTKT nắm bắt xu thế và cung–cầu qua mô hình giá và chỉ báo (MA, MACD, RSI, BB), đặc biệt phải nhớ đúng quy ước chiều cắt MA và công thức Fibonacci."},{"id":"t9","topic":"9. Quản lý danh mục đầu tư (61 câu)","cues":["Định lý quỹ tương hỗ tách bài toán danh mục thành 2 hoạt động nào?","So sánh đường CML và đường SML về trục hoành, độ dốc và phạm vi áp dụng?","Vì sao 0 < ρ < 1 vẫn giảm được rủi ro? Khi nào cổ phiếu bị định giá thấp trên SML?","Tính E(Rp) và σp khi kết hợp Rf với tài sản rủi ro S (kể cả khi đi vay W > 1)?"],"notes":["2 hoạt động: (1) Kỹ thuật — lập danh mục thị trường M (tỷ trọng theo vốn hóa); (2) Cá nhân — phân bổ tiền giữa M và Rf theo độ ngại rủi ro.","CML: trục σp, độ dốc (Rm−Rf)/σm, chỉ cho danh mục hiệu quả. SML: trục β, độ dốc (Rm−Rf), cho mọi chứng khoán & danh mục. Giống nhau: đều lấy thước đo rủi ro làm biến độc lập.","Chỉ khi ρ = +1 mới không giảm rủi ro; mọi ρ < 1 (kể cả 0 < ρ < 1) đều làm σp < bình quân gia quyền σ. Nằm trên SML (α > 0) ⇒ định giá thấp ⇒ MUA.","Kết hợp Rf + S tỷ trọng W: E(Rp) = Rf + W[E(RS)−Rf], σp = W·σS; với W > 1 là đi vay lãi suất Rf đầu tư đòn bẩy trên CAL kéo dài."],"summary":"Đa dạng hóa hiệu quả với mọi ρ < 1, CML dành cho danh mục hiệu quả theo σ, còn SML định giá từng chứng khoán theo β (trên SML là rẻ → mua)."},{"id":"t10","topic":"10. Chứng khoán phái sinh (49 câu)","cues":["3 mục đích sử dụng CKPS và điểm khác biệt cốt lõi giữa Kỳ hạn – Tương lai – Quyền chọn?","Công thức Payoff, Lãi/lỗ ròng và điểm hòa vốn của người mua Call và mua Put?","Khi nào người mua quyền chọn VẪN thực hiện quyền dù đang lỗ ròng?","Bản chất của Protective Put, Straddle và cách phòng vệ bằng HĐTL khi sợ lãi suất tăng?"],"notes":["3 mục đích: phòng ngừa rủi ro, arbitrage, đầu cơ (không phải kênh huy động vốn). Tương lai: chuẩn hóa trên Sở (biên độ do Sở quy định); Kỳ hạn: OTC; Quyền chọn: có quyền, không có nghĩa vụ.","Mua Call: Payoff = max(S−X;0), Lãi/lỗ = Payoff − c, Hòa vốn = X + c. Mua Put: Payoff = max(X−S;0), Lãi/lỗ = Payoff − p, Hòa vốn = X − p.","Call khi X < S < X + c (hoặc Put khi X − p < S < X): vẫn thực hiện quyền để thu hồi một phần phí, tránh lỗ toàn bộ phí.","Protective Put (1 CP + 1 Put) tạo giá trị sàn = X; Straddle (Call + Put cùng X) lãi khi |S−X| > c+p, lỗ tối đa = c+p tại S=X; sợ lãi suất tăng ⇒ BÁN HĐTL lãi suất."],"summary":"Mọi bài tập quyền chọn đều giải gọn bằng 3 bước: kiểm tra ITM (S vs X) → tính Payoff → trừ phí quyền chọn và nhân đúng số lượng cổ phiếu."}]};
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MKEY = "study.pt-dt-ck.flowchart.mastered";
+  const TKEY = "study.pt-dt-ck.flowchart.theme";
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const svgEl = (tag, attrs = {}, text) => {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+  const PALETTE = [
+    { stroke: "var(--c1)", fill: "var(--c1-bg)" },
+    { stroke: "var(--c2)", fill: "var(--c2-bg)" },
+    { stroke: "var(--c3)", fill: "var(--c3-bg)" },
+    { stroke: "var(--c4)", fill: "var(--c4-bg)" },
+    { stroke: "var(--c5)", fill: "var(--c5-bg)" },
+    { stroke: "var(--c6)", fill: "var(--c6-bg)" },
+    { stroke: "var(--c7)", fill: "var(--c7-bg)" },
+    { stroke: "var(--c8)", fill: "var(--c8-bg)" }
+  ];
+
+  const { mindmap: MINDMAP, concept: CONCEPT, flowcharts: FLOWCHARTS, trees: TREES, venns: VENNS, fishbones: FISHBONES, cheatsheets: CHEATSHEETS, cornell: CORNELL } = DATA;
+
+  const state = {
+    view: "mindmap",
+    mmExpanded: new Set(MINDMAP.branches.map(b => b.id)),
+    mmSelected: "root",
+    cmSelected: null,
+    fcId: FLOWCHARTS[0].id,
+    fcSelected: FLOWCHARTS[0].nodes[0].id,
+    trId: TREES[0].id,
+    vnId: VENNS[0].id,
+    vnZone: "all",
+    fbId: FISHBONES[0].id,
+    fbSelected: FISHBONES[0].ribs[0].id,
+    csId: CHEATSHEETS[0].id,
+    zoom: { mm: 1, cm: 1, fc: 1, tr: 1, fb: 1 },
+    mastered: new Set()
+  };
+
+  function loadMastered() {
+    try {
+      const a = JSON.parse(localStorage.getItem(MKEY));
+      if (Array.isArray(a)) state.mastered = new Set(a);
+    } catch { /* ignore */ }
+    updateMasteryPill();
+  }
+  function saveMastered() {
+    try { localStorage.setItem(MKEY, JSON.stringify([...state.mastered])); } catch { /* ignore */ }
+    updateMasteryPill();
+  }
+  function updateMasteryPill() {
+    $("mastery-pill").textContent = `Thuộc ${state.mastered.size}/${CORNELL.length}`;
+  }
+
+  function addSvgText(parent, x, y, lines, attrs = {}) {
+    const arr = Array.isArray(lines) ? lines : String(lines).split("\n");
+    const lh = attrs.lh || 15;
+    const t = svgEl("text", {
+      x, y: y - ((arr.length - 1) * lh) / 2,
+      "text-anchor": attrs.anchor || "middle",
+      "dominant-baseline": "central",
+      fill: attrs.fill || "var(--ink)",
+      "font-size": attrs.size || 12.5,
+      "font-weight": attrs.weight || 600,
+      "font-family": '"Segoe UI", Arial, sans-serif'
+    });
+    arr.forEach((line, i) => t.append(svgEl("tspan", { x, dy: i === 0 ? 0 : lh }, line)));
+    parent.append(t);
+    return t;
+  }
+
+  function renderInspector(boxId, item, extra) {
+    const box = $(boxId);
+    box.replaceChildren();
+    const title = (item.title || item.label || item.text || "").replace(/\n/g, " · ");
+    if (item.badge) {
+      const top = el("div", null);
+      top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px";
+      const h = el("h3", null, title);
+      h.style.margin = "0";
+      top.append(h, el("span", "chip", item.badge));
+      box.append(top);
+    } else {
+      box.append(el("h3", null, title));
+    }
+    if (item.desc) box.append(el("p", null, item.desc));
+    if (item.points?.length) {
+      const ul = el("ul");
+      item.points.forEach(pt => ul.append(el("li", null, pt)));
+      box.append(ul);
+    }
+    if (item.trap) {
+      const tb = el("div", "trap-box");
+      tb.append(el("b", null, "⚠ Bẫy phòng thi cần tránh"), document.createTextNode(item.trap));
+      box.append(tb);
+    }
+    if (extra) box.append(extra);
+  }
+
+  function applyZoom(key) {
+    const stage = $("stage-" + key);
+    const svg = stage?.querySelector("svg");
+    if (!svg) return;
+    const z = state.zoom[key];
+    svg.style.width = Math.round(z * 100) + "%";
+    const lbl = $("z-" + key);
+    if (lbl) lbl.textContent = Math.round(z * 100) + "%";
+  }
+
+  function renderMindMap() {
+    const leftBranches = MINDMAP.branches.filter(b => b.side === "L");
+    const rightBranches = MINDMAP.branches.filter(b => b.side === "R");
+    const nodeH = 34, subGap = 8, branchGap = 18;
+
+    function measureSide(branches) {
+      let total = 0;
+      const blocks = branches.map(b => {
+        const open = state.mmExpanded.has(b.id);
+        const subs = open ? b.children : [];
+        const h = Math.max(44, subs.length ? subs.length * nodeH + (subs.length - 1) * subGap : 44);
+        const block = { b, open, subs, y: total, h };
+        total += h + branchGap;
+        return block;
+      });
+      return { blocks, total: Math.max(360, total - branchGap) };
+    }
+
+    const L = measureSide(leftBranches), R = measureSide(rightBranches);
+    const padY = 26, H = Math.max(L.total, R.total) + padY * 2, W = 1360;
+    const cx = W / 2, cy = H / 2;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    let activeItem = MINDMAP;
+
+    function drawSide(sideData, dir) {
+      const startY = (H - sideData.total) / 2;
+      const bW = 276, bH = 38, cW = 258, cH = 30;
+      const bx = dir < 0 ? cx - 94 - bW : cx + 94;
+      const cxSub = dir < 0 ? bx - 36 - cW : bx + bW + 36;
+
+      sideData.blocks.forEach(blk => {
+        const b = blk.b, pal = PALETTE[(b.color ?? 0) % PALETTE.length];
+        const by = startY + blk.y + blk.h / 2;
+        const p1x = cx + dir * 74, p2x = dir < 0 ? bx + bW : bx;
+        const midX = (p1x + p2x) / 2;
+
+        gEdges.append(svgEl("path", {
+          d: `M ${p1x} ${cy} C ${midX} ${cy}, ${midX} ${by}, ${p2x} ${by}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 2.4, opacity: .85
+        }));
+
+        const mastered = state.mastered.has(b.id);
+        const g = svgEl("g", { class: "s-node" + (state.mmSelected === b.id ? " selected" : "") });
+        g.append(svgEl("rect", {
+          x: bx, y: by - bH / 2, width: bW, height: bH, rx: 10,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8
+        }));
+        const labelTxt = (mastered ? "✓ " : "") + b.label;
+        addSvgText(g, bx + bW / 2 + (dir < 0 ? 10 : -10), by, labelTxt, { size: 12, weight: 700 });
+        const togX = dir < 0 ? bx + 13 : bx + bW - 13;
+        g.append(svgEl("circle", { cx: togX, cy: by, r: 8, fill: pal.stroke }));
+        addSvgText(g, togX, by, blk.open ? "−" : "+", { size: 12, weight: 700, fill: "#fff" });
+
+        g.onclick = e => {
+          const rect = svg.getBoundingClientRect();
+          const mx = (e.clientX - rect.left) * (W / rect.width);
+          if (Math.abs(mx - togX) <= 14) {
+            if (state.mmExpanded.has(b.id)) state.mmExpanded.delete(b.id); else state.mmExpanded.add(b.id);
+          }
+          state.mmSelected = b.id;
+          renderMindMap();
+        };
+        gNodes.append(g);
+        if (state.mmSelected === b.id) activeItem = b;
+
+        if (blk.open) {
+          const subStart = startY + blk.y + (blk.h - (blk.subs.length * nodeH + (blk.subs.length - 1) * subGap)) / 2;
+          blk.subs.forEach((ch, idx) => {
+            const subY = subStart + idx * (nodeH + subGap) + nodeH / 2;
+            const s1x = dir < 0 ? bx : bx + bW;
+            const s2x = dir < 0 ? cxSub + cW : cxSub;
+            const smx = (s1x + s2x) / 2;
+            gEdges.append(svgEl("path", {
+              d: `M ${s1x} ${by} C ${smx} ${by}, ${smx} ${subY}, ${s2x} ${subY}`,
+              fill: "none", stroke: pal.stroke, "stroke-width": 1.6, "stroke-dasharray": "4 2", opacity: .75
+            }));
+            const cg = svgEl("g", { class: "s-node" + (state.mmSelected === ch.id ? " selected" : "") });
+            cg.append(svgEl("rect", {
+              x: cxSub, y: subY - cH / 2, width: cW, height: cH, rx: 8,
+              fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.4
+            }));
+            addSvgText(cg, cxSub + cW / 2, subY, ch.label, { size: 11.5, weight: 600 });
+            cg.onclick = () => { state.mmSelected = ch.id; renderMindMap(); };
+            gNodes.append(cg);
+            if (state.mmSelected === ch.id) activeItem = { ...ch, badge: b.label };
+          });
+        }
+      });
+    }
+
+    drawSide(L, -1);
+    drawSide(R, 1);
+
+    const rg = svgEl("g", { class: "s-node" + (state.mmSelected === "root" ? " selected" : "") });
+    rg.append(svgEl("rect", {
+      x: cx - 74, y: cy - 36, width: 148, height: 72, rx: 18,
+      fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5
+    }));
+    addSvgText(rg, cx, cy, MINDMAP.title, { size: 13.5, weight: 700, fill: "#ecfeff", lh: 18 });
+    rg.onclick = () => { state.mmSelected = "root"; renderMindMap(); };
+    gNodes.append(rg);
+
+    $("stage-mm").replaceChildren(svg);
+    applyZoom("mm");
+
+    const extra = el("div");
+    const branchObj = MINDMAP.branches.find(b => b.id === state.mmSelected || b.children.some(c => c.id === state.mmSelected));
+    if (branchObj) {
+      const hasCornell = CORNELL.some(c => c.id === branchObj.id);
+      extra.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)";
+      if (hasCornell) {
+        const done = state.mastered.has(branchObj.id);
+        const bMark = el("button", "sm" + (done ? " on" : ""), done ? "✓ Đã thuộc chủ đề này" : "Đánh dấu đã thuộc");
+        bMark.onclick = () => {
+          if (state.mastered.has(branchObj.id)) state.mastered.delete(branchObj.id); else state.mastered.add(branchObj.id);
+          saveMastered(); renderMindMap(); renderCornell();
+        };
+        const bNote = el("button", "sm", "Xem Cornell Note →");
+        bNote.onclick = () => { switchView("cornell"); $("cn-filter").value = branchObj.id; renderCornell(); };
+        extra.append(bMark, bNote);
+      }
+    }
+    renderInspector("insp-mm", activeItem, extra.childNodes.length ? extra : null);
+  }
+
+  function renderConceptMap() {
+    const W = CONCEPT.width || 1160, H = CONCEPT.height || 690;
+    const { nodes, edges } = CONCEPT;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-cm", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const sel = state.cmSelected;
+    const connected = new Set();
+    if (sel) {
+      connected.add(sel);
+      edges.forEach(e => { if (e.from === sel || e.to === sel) { connected.add(e.from); connected.add(e.to); } });
+    }
+
+    const gEdges = svgEl("g"), gLabels = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gLabels, gNodes);
+
+    function anchorPoint(a, b) {
+      const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+      const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+      const dx = bcx - acx, dy = bcy - acy;
+      const sx = Math.abs(dx) / (a.w / 2 || 1), sy = Math.abs(dy) / (a.h / 2 || 1);
+      const t = 1 / Math.max(sx, sy, 0.001);
+      return { x: acx + dx * t, y: acy + dy * t };
+    }
+
+    edges.forEach(e => {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const isHi = sel && (e.from === sel || e.to === sel);
+      const isDim = sel && !isHi;
+      let p1, p2, d, mx, my;
+      if (e.ctrl) {
+        const [cx0, cy0] = e.ctrl;
+        p1 = anchorPoint(a, { x: cx0, y: cy0, w: 0, h: 0 });
+        p2 = anchorPoint(b, { x: cx0, y: cy0, w: 0, h: 0 });
+        d = `M ${p1.x} ${p1.y} Q ${cx0} ${cy0} ${p2.x} ${p2.y}`;
+        mx = 0.25 * p1.x + 0.5 * cx0 + 0.25 * p2.x;
+        my = 0.25 * p1.y + 0.5 * cy0 + 0.25 * p2.y;
+      } else {
+        p1 = anchorPoint(a, b);
+        p2 = anchorPoint(b, a);
+        d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+        mx = (p1.x + p2.x) / 2;
+        my = (p1.y + p2.y) / 2;
+      }
+      gEdges.append(svgEl("path", {
+        d, fill: "none",
+        stroke: isHi ? "var(--acc)" : "var(--line-strong)",
+        "stroke-width": isHi ? 2.6 : 1.7,
+        "marker-end": "url(#arr-cm)",
+        class: "s-edge" + (isHi ? " hi" : isDim ? " dim" : "")
+      }));
+
+      const lw = Math.max(76, e.label.length * 6.3 + 14);
+      const lg = svgEl("g", { class: "s-edge" + (isDim ? " dim" : "") });
+      lg.append(svgEl("rect", {
+        x: mx - lw / 2, y: my - 10, width: lw, height: 20, rx: 6,
+        fill: isHi ? "var(--acc-soft)" : "var(--panel)",
+        stroke: isHi ? "var(--acc)" : "var(--line)", "stroke-width": 1
+      }));
+      addSvgText(lg, mx, my, e.label, { size: 10.5, weight: isHi ? 700 : 600, fill: isHi ? "var(--acc-text)" : "var(--muted)" });
+      gLabels.append(lg);
+    });
+
+    nodes.forEach(n => {
+      const pal = PALETTE[(n.color ?? 0) % PALETTE.length];
+      const isDim = sel && !connected.has(n.id);
+      const g = svgEl("g", { class: "s-node" + (sel === n.id ? " selected" : "") + (isDim ? " dim" : "") });
+      g.append(svgEl("rect", {
+        x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+        fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
+      }));
+      addSvgText(g, n.x + n.w / 2, n.y + 22, n.title, { size: 12.6, weight: 700 });
+      addSvgText(g, n.x + n.w / 2, n.y + n.h - 16, n.sub, { size: 10.5, weight: 500, fill: "var(--muted)" });
+      g.onclick = () => { state.cmSelected = state.cmSelected === n.id ? null : n.id; renderConceptMap(); };
+      gNodes.append(g);
+    });
+
+    $("stage-cm").replaceChildren(svg);
+    applyZoom("cm");
+
+    if (sel) {
+      const n = byId.get(sel);
+      const rels = edges.filter(e => e.from === sel || e.to === sel);
+      const relBox = el("div");
+      relBox.append(el("h3", null, "Mối liên kết trực tiếp"));
+      relBox.firstChild.style.cssText = "margin:10px 0 6px;font-size:14px";
+      const ul = el("ul");
+      rels.forEach(e => {
+        const other = byId.get(e.from === sel ? e.to : e.from);
+        const dir = e.from === sel ? `→ ${other.title}` : `← ${other.title}`;
+        ul.append(el("li", null, `${dir}: ${e.label}`));
+      });
+      relBox.append(ul);
+      renderInspector("insp-cm", n, relBox);
+    } else {
+      renderInspector("insp-cm", CONCEPT.overview || {
+        title: "Mạng lưới khái niệm",
+        desc: "Bấm vào bất kỳ ô nào trên sơ đồ bên trái để làm nổi bật riêng các mũi tên liên kết trực tiếp.",
+        points: nodes.slice(0, 4).map(n => `${n.title}: ${n.sub}`)
+      });
+    }
+  }
+
+  function renderFlowchartTabs() {
+    $("fc-tabs").replaceChildren(...FLOWCHARTS.map(f => {
+      const b = el("button", f.id === state.fcId ? "on" : "", f.label);
+      b.onclick = () => { state.fcId = f.id; state.fcSelected = f.nodes[0].id; renderFlowchartTabs(); renderFlowchart(); };
+      return b;
+    }));
+  }
+
+  function renderFlowchart() {
+    const fc = FLOWCHARTS.find(f => f.id === state.fcId) || FLOWCHARTS[0];
+    const W = fc.width || 920, H = fc.height || 600;
+    const { nodes, edges } = fc;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-fc", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    edges.forEach(e => {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+      const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      let d, lx, ly;
+      if (Math.abs(ax - bx) < 25) {
+        d = `M ${ax} ${a.y + a.h} L ${bx} ${b.y}`;
+        lx = ax + 8; ly = (a.y + a.h + b.y) / 2;
+      } else if (a.type === "diamond" && by > ay + 40) {
+        const sx = bx < ax ? a.x : a.x + a.w;
+        d = `M ${sx} ${ay} L ${bx} ${ay} L ${bx} ${b.y}`;
+        lx = (sx + bx) / 2; ly = ay - 11;
+      } else {
+        const midY = (a.y + a.h + b.y) / 2;
+        d = `M ${ax} ${a.y + a.h} L ${ax} ${midY} L ${bx} ${midY} L ${bx} ${b.y}`;
+        lx = (ax + bx) / 2; ly = midY - 10;
+      }
+      gEdges.append(svgEl("path", { d, fill: "none", stroke: "var(--acc)", "stroke-width": 2, "marker-end": "url(#arr-fc)" }));
+      if (e.label) {
+        const lw = e.label.length * 6.4 + 14;
+        gEdges.append(svgEl("rect", { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6, fill: "var(--panel)", stroke: "var(--acc-line)", "stroke-width": 1 }));
+        addSvgText(gEdges, lx, ly, e.label, { size: 11, weight: 700, fill: "var(--acc-text)" });
+      }
+    });
+
+    let activeNode = nodes[0];
+    nodes.forEach(n => {
+      const pal = PALETTE[(n.color ?? 0) % PALETTE.length];
+      const g = svgEl("g", { class: "s-node" + (state.fcSelected === n.id ? " selected" : "") });
+      if (n.type === "diamond") {
+        const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+        g.append(svgEl("polygon", {
+          points: `${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
+        }));
+      } else {
+        g.append(svgEl("rect", {
+          x: n.x, y: n.y, width: n.w, height: n.h, rx: n.type === "pill" ? 22 : 11,
+          fill: n.type === "pill" ? "#164e63" : pal.fill,
+          stroke: n.type === "pill" ? "#67d5ea" : pal.stroke,
+          "stroke-width": 2
+        }));
+      }
+      addSvgText(g, n.x + n.w / 2, n.y + n.h / 2, n.text, {
+        size: 11.8, weight: 700, fill: n.type === "pill" ? "#ecfeff" : "var(--ink)", lh: 16
+      });
+      g.onclick = () => { state.fcSelected = n.id; renderFlowchart(); };
+      gNodes.append(g);
+      if (state.fcSelected === n.id) activeNode = n;
+    });
+
+    $("stage-fc").replaceChildren(svg);
+    applyZoom("fc");
+    renderInspector("insp-fc", activeNode);
+  }
+
+  function renderTreeTabs() {
+    $("tr-tabs").replaceChildren(...TREES.map(t => {
+      const b = el("button", t.id === state.trId ? "on" : "", t.label);
+      b.onclick = () => { state.trId = t.id; renderTreeTabs(); renderTree(); };
+      return b;
+    }));
+  }
+
+  function renderTree() {
+    const tr = TREES.find(t => t.id === state.trId) || TREES[0];
+    const bCount = tr.branches.length;
+    const totalLeaves = tr.branches.reduce((s, b) => s + b.items.length, 0);
+    const leafH = 32, leafGap = 8, groupGap = 18;
+    const H = Math.max(300, totalLeaves * (leafH + leafGap) + bCount * groupGap + 30);
+    const W = 1080;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+    const gE = svgEl("g"), gN = svgEl("g");
+    svg.append(gE, gN);
+
+    const rx = 18, rw = 218, rh = 52, ry = H / 2;
+    const bx = 290, bw = 292, bh = 38;
+    const lx = 638, lw = 424;
+
+    let curY = 20;
+    tr.branches.forEach(br => {
+      const pal = PALETTE[(br.color ?? 0) % PALETTE.length];
+      const gh = br.items.length * leafH + (br.items.length - 1) * leafGap;
+      const by = curY + gh / 2;
+
+      gE.append(svgEl("path", {
+        d: `M ${rx + rw} ${ry} C ${rx + rw + 28} ${ry}, ${bx - 28} ${by}, ${bx} ${by}`,
+        fill: "none", stroke: pal.stroke, "stroke-width": 2.2
+      }));
+      const bg = svgEl("g");
+      bg.append(svgEl("rect", { x: bx, y: by - bh / 2, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8 }));
+      const shortT = br.title.replace(/\s*\(.*?\)/g, "");
+      addSvgText(bg, bx + bw / 2, by, shortT, { size: 11.8, weight: 700 });
+      gN.append(bg);
+
+      br.items.forEach((it, idx) => {
+        const ly = curY + idx * (leafH + leafGap) + leafH / 2;
+        gE.append(svgEl("path", {
+          d: `M ${bx + bw} ${by} C ${bx + bw + 26} ${by}, ${lx - 26} ${ly}, ${lx} ${ly}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 1.5, opacity: .8
+        }));
+        const lg = svgEl("g");
+        lg.append(svgEl("rect", { x: lx, y: ly - leafH / 2, width: lw, height: leafH, rx: 7, fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.3 }));
+        addSvgText(lg, lx + 12, ly, it.name, { size: 11.5, weight: 600, anchor: "start" });
+        gN.append(lg);
+      });
+      curY += gh + groupGap;
+    });
+
+    gN.append(svgEl("rect", { x: rx, y: ry - rh / 2, width: rw, height: rh, rx: 14, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.2 }));
+    addSvgText(gN, rx + rw / 2, ry, tr.root, { size: 12.6, weight: 700, fill: "#ecfeff" });
+
+    $("stage-tr").replaceChildren(svg);
+    applyZoom("tr");
+
+    $("tree-list").replaceChildren(...tr.branches.map(br => {
+      const box = el("div", "tree-branch");
+      const head = el("div", "tree-head");
+      const tog = el("span", "tog", "−");
+      head.append(tog, el("span", null, br.title), el("span", "chip", `${br.items.length} nhánh`));
+      head.lastChild.style.marginLeft = "auto";
+      head.onclick = () => {
+        const c = box.classList.toggle("collapsed");
+        tog.textContent = c ? "+" : "−";
+      };
+      const body = el("div", "tree-body");
+      br.items.forEach(it => {
+        const leaf = el("div", "tree-leaf");
+        leaf.append(el("b", null, it.name + ": "), document.createTextNode(it.note));
+        body.append(leaf);
+      });
+      box.append(head, body);
+      return box;
+    }));
+  }
+
+  function renderVennTabs() {
+    $("vn-tabs").replaceChildren(...VENNS.map(v => {
+      const b = el("button", v.id === state.vnId ? "on" : "", v.label);
+      b.onclick = () => { state.vnId = v.id; state.vnZone = "all"; renderVennTabs(); renderVenn(); };
+      return b;
+    }));
+  }
+
+  function renderVenn() {
+    const v = VENNS.find(x => x.id === state.vnId) || VENNS[0];
+    const cards = [];
+
+    if (v.mode === 2) {
+      const W = 720, H = 310;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const drawCircle = (cx, cy, r, fill, stroke, zone) => {
+        const c = svgEl("circle", {
+          cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
+          class: "venn-zone" + (state.vnZone === zone ? " active" : ""),
+          opacity: state.vnZone === "all" || state.vnZone === zone ? 1 : 0.45
+        });
+        c.onclick = () => { state.vnZone = state.vnZone === zone ? "all" : zone; renderVenn(); };
+        svg.append(c);
+      };
+      drawCircle(255, 155, 132, v.left.fill || "rgb(14 116 144 / .22)", v.left.color || "var(--c1)", "left");
+      drawCircle(465, 155, 132, v.right.fill || "rgb(37 99 235 / .22)", v.right.color || "var(--c2)", "right");
+
+      const ig = svgEl("g", { class: "venn-zone" + (state.vnZone === "both" ? " active" : ""), style: "cursor:pointer" });
+      ig.append(svgEl("rect", { x: 312, y: 126, width: 96, height: 58, rx: 12, fill: "var(--panel)", stroke: "var(--c4)", "stroke-width": state.vnZone === "both" ? 3 : 1.6 }));
+      addSvgText(ig, 360, 155, "ĐIỂM\nCHUNG", { size: 12.5, weight: 700, fill: "var(--c4)", lh: 16 });
+      ig.onclick = () => { state.vnZone = state.vnZone === "both" ? "all" : "both"; renderVenn(); };
+      svg.append(ig);
+
+      addSvgText(svg, 200, 145, v.left.title.replace(/^Chỉ\s+/i, ""), { size: 13, weight: 700, fill: v.left.color || "var(--c1)" });
+      addSvgText(svg, 200, 170, `(${v.left.items.length} đặc điểm)`, { size: 11.5, weight: 600, fill: "var(--muted)" });
+      addSvgText(svg, 520, 145, v.right.title.replace(/^Chỉ\s+/i, ""), { size: 13, weight: 700, fill: v.right.color || "var(--c2)" });
+      addSvgText(svg, 520, 170, `(${v.right.items.length} đặc điểm)`, { size: 11.5, weight: 600, fill: "var(--muted)" });
+
+      $("stage-vn").replaceChildren(svg);
+      cards.push({ z: "left", color: "var(--c1)", ...v.left }, { z: "both", color: "var(--c4)", ...v.both }, { z: "right", color: "var(--c2)", ...v.right });
+    } else {
+      const W = 720, H = 390;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const draw3 = (cx, cy, r, fill, stroke, zone) => {
+        const c = svgEl("circle", {
+          cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
+          class: "venn-zone" + (state.vnZone === zone ? " active" : ""),
+          opacity: state.vnZone === "all" || state.vnZone === zone ? 1 : 0.42
+        });
+        c.onclick = () => { state.vnZone = state.vnZone === zone ? "all" : zone; renderVenn(); };
+        svg.append(c);
+      };
+      draw3(275, 145, 122, v.a.fill || "rgb(14 116 144 / .20)", v.a.color || "var(--c1)", "a");
+      draw3(445, 145, 122, v.b.fill || "rgb(217 119 6 / .20)", v.b.color || "var(--c5)", "b");
+      draw3(360, 260, 122, v.c.fill || "rgb(124 58 237 / .20)", v.c.color || "var(--c3)", "c");
+
+      addSvgText(svg, 218, 118, v.a.title, { size: 12.5, weight: 700, fill: v.a.color || "var(--c1)" });
+      addSvgText(svg, 502, 118, v.b.title, { size: 12.5, weight: 700, fill: v.b.color || "var(--c5)" });
+      addSvgText(svg, 360, 326, v.c.title, { size: 12.5, weight: 700, fill: v.c.color || "var(--c3)" });
+
+      const addBadge = (x, y, txt, z) => {
+        const g = svgEl("g", { class: "venn-zone", style: "cursor:pointer" });
+        g.append(svgEl("rect", { x: x - 34, y: y - 14, width: 68, height: 28, rx: 8, fill: "var(--panel)", stroke: state.vnZone === z ? "var(--acc)" : "var(--line-strong)", "stroke-width": state.vnZone === z ? 2.5 : 1.2 }));
+        addSvgText(g, x, y, txt, { size: 11, weight: 700, fill: "var(--acc-text)" });
+        g.onclick = () => { state.vnZone = state.vnZone === z ? "all" : z; renderVenn(); };
+        svg.append(g);
+      };
+      addBadge(360, 115, "A ∩ B", "ab");
+      addBadge(280, 224, "A ∩ C", "ac");
+      addBadge(440, 224, "B ∩ C", "bc");
+      addBadge(360, 185, "CHUNG", "center");
+
+      $("stage-vn").replaceChildren(svg);
+      cards.push(
+        { z: "a", color: "var(--c1)", ...v.a }, { z: "b", color: "var(--c5)", ...v.b }, { z: "c", color: "var(--c3)", ...v.c },
+        { z: "ab", color: "var(--acc)", ...v.ab }, { z: "ac", color: "var(--acc)", ...v.ac },
+        { z: "bc", color: "var(--acc)", ...v.bc }, { z: "center", color: "var(--c4)", ...v.all }
+      );
+    }
+
+    $("vn-cards").replaceChildren(...cards.map(c => {
+      const active = state.vnZone === c.z;
+      const box = el("div", "venn-card" + (active ? " active" : ""));
+      box.hidden = state.vnZone !== "all" && !active;
+      const h = el("h4");
+      const dot = el("span", "dot");
+      dot.style.background = c.color || "var(--acc)";
+      h.append(dot, document.createTextNode(c.title));
+      const ul = el("ul");
+      c.items.forEach(t => ul.append(el("li", null, t)));
+      box.append(h, ul);
+      box.onclick = () => { state.vnZone = state.vnZone === c.z ? "all" : c.z; renderVenn(); };
+      return box;
+    }));
+  }
+
+  function renderFishboneTabs() {
+    $("fb-tabs").replaceChildren(...FISHBONES.map(f => {
+      const b = el("button", f.id === state.fbId ? "on" : "", f.label);
+      b.onclick = () => { state.fbId = f.id; state.fbSelected = f.ribs[0].id; renderFishboneTabs(); renderFishbone(); };
+      return b;
+    }));
+  }
+
+  function renderFishbone() {
+    const fb = FISHBONES.find(f => f.id === state.fbId) || FISHBONES[0];
+    const W = 1140, H = 520, spineY = H / 2;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    svg.append(svgEl("line", { x1: 30, y1: spineY, x2: 914, y2: spineY, stroke: "var(--acc)", "stroke-width": 4, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `922,${spineY} 904,${spineY - 9} 904,${spineY + 9}`, fill: "var(--acc)" }));
+    svg.append(svgEl("polygon", { points: `30,${spineY} 12,${spineY - 24} 12,${spineY + 24}`, fill: "var(--acc-soft)", stroke: "var(--acc)", "stroke-width": 2 }));
+
+    const hg = svgEl("g", { class: "s-node" + (state.fbSelected === "head" ? " selected" : "") });
+    hg.append(svgEl("rect", { x: 926, y: spineY - 46, width: 196, height: 92, rx: 16, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5 }));
+    addSvgText(hg, 1024, spineY, fb.effect, { size: 13, weight: 700, fill: "#ecfeff", lh: 18 });
+    hg.onclick = () => { state.fbSelected = "head"; renderFishbone(); };
+    svg.append(hg);
+
+    const tops = fb.ribs.filter(r => r.pos === "top");
+    const bots = fb.ribs.filter(r => r.pos === "bot");
+    const xs = [325, 585, 845];
+    let activeItem = { title: fb.effect.replace(/\n/g, " "), desc: fb.effectDesc, points: fb.ribs.map(r => `${r.title}: ${r.causes.join(" · ")}`) };
+
+    function drawRibs(list, dir) {
+      list.forEach((r, idx) => {
+        const pal = PALETTE[(r.color ?? idx) % PALETTE.length];
+        const xBase = xs[idx], xTop = xBase - 85, yTop = spineY + dir * 205;
+        const sel = state.fbSelected === r.id;
+        if (sel) activeItem = r;
+
+        svg.append(svgEl("line", { x1: xBase, y1: spineY, x2: xTop, y2: yTop, stroke: pal.stroke, "stroke-width": sel ? 3.4 : 2.3 }));
+
+        const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
+        const bw = 186, bh = 34;
+        const bx = xTop - bw / 2, by = dir < 0 ? yTop - bh + 2 : yTop - 2;
+        g.append(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 2 }));
+        addSvgText(g, xTop, by + bh / 2, r.title, { size: 12, weight: 700 });
+        g.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
+        svg.append(g);
+
+        r.causes.forEach((c, ci) => {
+          const frac = 0.27 + ci * 0.24;
+          const sx = xBase + (xTop - xBase) * frac;
+          const sy = spineY + (yTop - spineY) * frac;
+          svg.append(svgEl("line", { x1: sx, y1: sy, x2: sx - 16, y2: sy, stroke: pal.stroke, "stroke-width": 1.6 }));
+          const t = svgEl("text", {
+            x: sx - 20, y: sy, "text-anchor": "end", "dominant-baseline": "central",
+            fill: "var(--ink)", "font-size": 11, "font-weight": 600, "font-family": '"Segoe UI", Arial, sans-serif',
+            style: "cursor:pointer"
+          }, c);
+          t.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
+          svg.append(t);
+        });
+      });
+    }
+
+    drawRibs(tops, -1);
+    drawRibs(bots, 1);
+
+    $("stage-fb").replaceChildren(svg);
+    applyZoom("fb");
+    renderInspector("insp-fb", activeItem);
+  }
+
+  function renderCheatTabs() {
+    $("cs-tabs").replaceChildren(...CHEATSHEETS.map(c => {
+      const b = el("button", c.id === state.csId ? "on" : "", c.label);
+      b.onclick = () => { state.csId = c.id; renderCheatTabs(); renderCheatSheet(); };
+      return b;
+    }));
+  }
+
+  function buildTable(headers, rows) {
+    const wrap = el("div", "table-wrap");
+    const tb = el("table");
+    const thead = el("thead"), trh = el("tr");
+    headers.forEach(h => trh.append(el("th", null, h)));
+    thead.append(trh);
+    const tbody = el("tbody");
+    rows.forEach(r => {
+      const tr = el("tr");
+      r.forEach(cell => {
+        const td = el("td");
+        if (cell && typeof cell === "object" && cell.tag) td.append(el("span", "num-tag", cell.tag));
+        else td.textContent = String(cell ?? "");
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    tb.append(thead, tbody);
+    wrap.append(tb);
+    return wrap;
+  }
+
+  function renderCheatSheet() {
+    const box = $("cs-content");
+    box.replaceChildren();
+    const cs = CHEATSHEETS.find(c => c.id === state.csId) || CHEATSHEETS[0];
+    if (cs.type === "table") {
+      box.append(buildTable(cs.headers, cs.rows));
+    } else if (cs.type === "cards") {
+      const grid = el("div", "cs-grid");
+      cs.items.forEach(it => {
+        const c = el("div", "cs-card");
+        const h = el("h3");
+        h.append(document.createTextNode(it.title));
+        if (it.badge) h.append(el("span", "chip", it.badge));
+        c.append(h);
+        if (it.formula) c.append(el("div", "formula-pill", it.formula));
+        if (it.example) c.append(el("div", "muted", it.example));
+        if (it.bullets?.length) {
+          const ul = el("ul");
+          ul.style.cssText = "margin:0;padding-left:18px;font-size:13.5px";
+          it.bullets.forEach(b => ul.append(el("li", null, b)));
+          c.append(ul);
+        }
+        grid.append(c);
+      });
+      box.append(grid);
+    }
+  }
+
+  function initCornellFilter() {
+    $("cn-filter").replaceChildren(
+      new Option(`Tất cả ${CORNELL.length} chủ đề`, ""),
+      ...CORNELL.map(c => new Option(c.topic, c.id))
+    );
+  }
+
+  function renderCornell() {
+    const f = $("cn-filter").value;
+    const recall = $("cn-recall").checked;
+    $("cn-reveal-all").hidden = !recall;
+    const list = $("cn-list");
+    list.classList.toggle("recall-on", recall);
+
+    const items = f ? CORNELL.filter(c => c.id === f) : CORNELL;
+    list.replaceChildren(...items.map(c => {
+      const mastered = state.mastered.has(c.id);
+      const sheet = el("article", "cornell-sheet" + (mastered ? " is-mastered" : ""));
+      sheet.dataset.id = c.id;
+
+      const head = el("div", "cornell-head");
+      head.append(el("h3", null, c.topic));
+
+      const rightCtrl = el("div");
+      rightCtrl.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap";
+      if (recall) {
+        const revBtn = el("button", "sm", "Hiện/Ẩn đáp án");
+        revBtn.onclick = () => sheet.classList.toggle("revealed");
+        rightCtrl.append(revBtn);
+      }
+      const lbl = el("label", "mastered-chk");
+      const chk = el("input");
+      chk.type = "checkbox"; chk.checked = mastered;
+      chk.onchange = () => {
+        if (chk.checked) state.mastered.add(c.id); else state.mastered.delete(c.id);
+        saveMastered();
+        sheet.classList.toggle("is-mastered", chk.checked);
+      };
+      lbl.append(chk, document.createTextNode("Đã thuộc"));
+      rightCtrl.append(lbl);
+      head.append(rightCtrl);
+
+      const body = el("div", "cornell-body");
+      const cues = el("div", "cornell-cues");
+      cues.append(el("div", "cornell-col-title", "Cues · Câu hỏi gợi nhớ"));
+      const cul = el("ul");
+      c.cues.forEach(q => cul.append(el("li", null, q)));
+      cues.append(cul);
+
+      const notes = el("div", "cornell-notes");
+      notes.append(el("div", "cornell-col-title", "Notes · Nội dung cốt lõi"));
+      notes.append(el("div", "recall-hint", "💡 Tự trả lời cột bên trái rồi bấm vào vùng mờ để kiểm tra"));
+      const nul = el("ul", "note-blur");
+      c.notes.forEach(n => nul.append(el("li", null, n)));
+      nul.onclick = () => { if (recall) sheet.classList.toggle("revealed"); };
+      notes.append(nul);
+      body.append(cues, notes);
+
+      const sum = el("div", "cornell-summary");
+      const span = el("span", "note-blur", c.summary);
+      span.onclick = () => { if (recall) sheet.classList.toggle("revealed"); };
+      sum.append(el("b", null, "Tóm tắt 1 câu: "), span);
+
+      sheet.append(head, body, sum);
+      return sheet;
+    }));
+  }
+
+  let searchIndex = null;
+  function buildSearchIndex() {
+    if (searchIndex) return searchIndex;
+    const idx = [];
+    const push = (view, viewName, title, snippet, hay, action) =>
+      idx.push({ view, viewName, title, snippet, hay: norm(title + " " + snippet + " " + hay), action });
+
+    MINDMAP.branches.forEach(b => {
+      push("mindmap", "Mind Map", b.label, b.desc, b.points.join(" ") + " " + (b.trap || ""), () => {
+        state.mmExpanded.add(b.id); state.mmSelected = b.id; switchView("mindmap"); renderMindMap();
+      });
+      b.children.forEach(c => {
+        push("mindmap", "Mind Map", `${b.label} › ${c.label}`, c.desc, c.points.join(" ") + " " + (c.trap || ""), () => {
+          state.mmExpanded.add(b.id); state.mmSelected = c.id; switchView("mindmap"); renderMindMap();
+        });
+      });
+    });
+    CONCEPT.nodes.forEach(n => {
+      push("concept", "Concept Map", n.title, n.desc, n.sub + " " + (n.points || []).join(" "), () => {
+        state.cmSelected = n.id; switchView("concept"); renderConceptMap();
+      });
+    });
+    FLOWCHARTS.forEach(f => {
+      f.nodes.forEach(n => {
+        push("flowchart", "Flowchart", `${f.label}: ${n.text.replace(/\n/g, " ")}`, n.desc, (n.points || []).join(" ") + " " + (n.trap || ""), () => {
+          state.fcId = f.id; state.fcSelected = n.id; switchView("flowchart"); renderFlowchartTabs(); renderFlowchart();
+        });
+      });
+    });
+    TREES.forEach(t => {
+      t.branches.forEach(br => {
+        br.items.forEach(it => {
+          push("tree", "Tree Diagram", it.name, it.note, t.label + " " + br.title, () => {
+            state.trId = t.id; switchView("tree"); renderTreeTabs(); renderTree();
+          });
+        });
+      });
+    });
+    VENNS.forEach(v => {
+      push("venn", "Venn Diagram", v.label, "So sánh điểm giống & khác cốt lõi", JSON.stringify(v), () => {
+        state.vnId = v.id; state.vnZone = "all"; switchView("venn"); renderVennTabs(); renderVenn();
+      });
+    });
+    FISHBONES.forEach(f => {
+      f.ribs.forEach(r => {
+        push("fishbone", "Fishbone", `${f.label} › ${r.title}`, r.causes.join(" · "), r.desc + " " + (r.points || []).join(" "), () => {
+          state.fbId = f.id; state.fbSelected = r.id; switchView("fishbone"); renderFishboneTabs(); renderFishbone();
+        });
+      });
+    });
+    CHEATSHEETS.forEach(c => {
+      const raw = c.type === "table"
+        ? c.rows.map(r => r.map(x => (x && typeof x === "object" ? x.tag : x)).join(" ")).join(" ")
+        : c.items.map(it => [it.title, it.badge, it.formula, it.example, ...(it.bullets || [])].join(" ")).join(" ");
+      push("cheatsheet", "Cheat Sheet", c.label, "Bảng tra nhanh phòng thi", raw, () => {
+        state.csId = c.id; switchView("cheatsheet"); renderCheatTabs(); renderCheatSheet();
+      });
+    });
+    CORNELL.forEach(c => {
+      push("cornell", "Cornell Notes", c.topic, c.summary, c.cues.join(" ") + " " + c.notes.join(" "), () => {
+        switchView("cornell"); $("cn-filter").value = c.id; renderCornell();
+      });
+    });
+    searchIndex = idx;
+    return idx;
+  }
+
+  function runSearch() {
+    const q = $("g-search").value.trim();
+    const panel = $("search-panel");
+    if (!q) { panel.hidden = true; return; }
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    const hits = buildSearchIndex().filter(it => words.every(w => it.hay.includes(w)));
+    $("sr-title").textContent = `Tìm thấy ${hits.length} mục khớp "${q}"`;
+    const list = $("sr-list");
+    if (!hits.length) {
+      list.replaceChildren(el("p", "muted", "Không tìm thấy mục nào. Thử từ khóa ngắn hơn không dấu…"));
+    } else {
+      list.replaceChildren(...hits.slice(0, 18).map(h => {
+        const b = el("button", "sr-item");
+        b.append(el("span", "chip", h.viewName), el("b", null, h.title), el("span", null, h.snippet.slice(0, 95) + (h.snippet.length > 95 ? "…" : "")));
+        b.firstChild.style.alignSelf = "flex-start";
+        b.onclick = () => { h.action(); panel.hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); };
+        return b;
+      }));
+    }
+    panel.hidden = false;
+  }
+
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll(".view").forEach(sec => { sec.hidden = sec.id !== "v-" + v; });
+    document.querySelectorAll("#view-tabs button").forEach(b => {
+      const on = b.dataset.v === v;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+      if (on) b.scrollIntoView({ inline: "nearest", block: "nearest" });
+    });
+    if (v === "mindmap") renderMindMap();
+    else if (v === "concept") renderConceptMap();
+    else if (v === "flowchart") { renderFlowchartTabs(); renderFlowchart(); }
+    else if (v === "tree") { renderTreeTabs(); renderTree(); }
+    else if (v === "venn") { renderVennTabs(); renderVenn(); }
+    else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
+    else if (v === "cheatsheet") { renderCheatTabs(); renderCheatSheet(); }
+    else if (v === "cornell") renderCornell();
+  }
+
+  function applyTheme(t) {
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    else delete document.documentElement.dataset.theme;
+    const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+    $("btn-theme").textContent = dark ? "☀ Sáng" : "🌙 Tối";
+  }
+
+  function init() {
+    loadMastered();
+    try { applyTheme(localStorage.getItem(TKEY)); } catch { applyTheme(null); }
+
+    $("btn-theme").onclick = () => {
+      const curDark = document.documentElement.dataset.theme === "dark" ||
+        (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      const next = curDark ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(TKEY, next); } catch { /* ignore */ }
+    };
+
+    $("btn-pdf").onclick = () => {
+      const orig = document.title;
+      document.title = `PT-DT-CK-study-flowchart-${state.view}`;
+      window.print();
+      document.title = orig;
+    };
+
+    document.querySelectorAll("#view-tabs button").forEach(b => {
+      b.onclick = () => switchView(b.dataset.v);
+    });
+
+    document.querySelectorAll("[data-zoom]").forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.zoom, d = Number(b.dataset.d);
+        state.zoom[k] = d === 0 ? 1 : Math.min(1.8, Math.max(0.55, +(state.zoom[k] + d).toFixed(2)));
+        applyZoom(k);
+      };
+    });
+
+    $("mm-expand").onclick = () => { MINDMAP.branches.forEach(b => state.mmExpanded.add(b.id)); renderMindMap(); };
+    $("mm-collapse").onclick = () => { state.mmExpanded.clear(); renderMindMap(); };
+    $("cm-reset").onclick = () => { state.cmSelected = null; renderConceptMap(); };
+    $("tr-expand").onclick = () => { document.querySelectorAll("#tree-list .tree-branch").forEach(x => { x.classList.remove("collapsed"); x.querySelector(".tog").textContent = "−"; }); };
+    $("tr-collapse").onclick = () => { document.querySelectorAll("#tree-list .tree-branch").forEach(x => { x.classList.add("collapsed"); x.querySelector(".tog").textContent = "+"; }); };
+    $("vn-all").onclick = () => { state.vnZone = "all"; renderVenn(); };
+
+    initCornellFilter();
+    $("cn-filter").onchange = renderCornell;
+    $("cn-recall").onchange = renderCornell;
+    $("cn-reveal-all").onclick = () => {
+      const sheets = [...document.querySelectorAll("#cn-list .cornell-sheet")];
+      const allOpen = sheets.every(s => s.classList.contains("revealed"));
+      sheets.forEach(s => s.classList.toggle("revealed", !allOpen));
+    };
+    $("cn-reset-mastery").onclick = () => {
+      if (!confirm("Đặt lại toàn bộ tiến độ 'Đã thuộc' của các chủ đề?")) return;
+      state.mastered.clear(); saveMastered(); renderCornell();
+      if (state.view === "mindmap") renderMindMap();
+    };
+
+    $("g-search").oninput = runSearch;
+    $("sr-clear").onclick = () => { $("g-search").value = ""; $("search-panel").hidden = true; };
+
+    const h = location.hash.replace(/^#/, "");
+    const validViews = new Set(["mindmap", "concept", "flowchart", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    switchView(validViews.has(h) ? h : "mindmap");
+  }
+
+  return { init };
+})();
+StudyMap.init();
+</script>
+</body>
+</html>
