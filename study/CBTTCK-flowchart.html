@@ -69,7 +69,7 @@
 
   .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 10px rgb(15 23 42 / .12); }
   header { background: #164e63; color: #ecfeff; }
-  .bar { display: flex; align-items: center; gap: 10px; max-width: 1320px; margin: 0 auto; padding: 9px 18px; }
+  .bar { display: flex; align-items: center; gap: 10px; width: 100%; max-width: none; margin: 0; padding: 9px 16px; }
   .bar a.back { color: #c9ecf4; text-decoration: none; font-size: 13.5px; font-weight: 600; white-space: nowrap;
                 padding: 4px 8px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .08); }
   .bar h1 { flex: 1; margin: 0; font-size: 16.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -78,7 +78,7 @@
   .gc-views { font-size: 12.5px; font-weight: 600; opacity: .85; white-space: nowrap; }
 
   .toolbar { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
-  .toolbar .bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 18px; }
+  .toolbar .bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 16px; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; flex: 1 1 auto; }
   .tabs button { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; border-radius: 8px; }
   .search-box { display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 190px; }
@@ -87,7 +87,7 @@
   .mastery-pill { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap;
                   background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
 
-  main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 18px; }
+  main { flex: 1; width: 100%; max-width: none; margin: 0; padding: 14px 16px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
   .card h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.3; }
   .card h3 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
@@ -102,14 +102,16 @@
   .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
   .sub-tabs button { min-height: 32px; padding: 5px 11px; font-size: 13px; border-radius: 8px; }
 
-  .canvas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  .canvas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 14px; align-items: start; }
   .canvas-layout.wide { grid-template-columns: 1fr; }
   .stage-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--svg-bg); overflow: hidden; display: flex; flex-direction: column; }
   .stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px;
                background: color-mix(in srgb, var(--acc) 7%, var(--panel)); border-bottom: 1px solid var(--line); font-size: 13px; }
   .stage-bar .hint { color: var(--muted); margin-right: auto; font-size: 12.5px; }
   .zoom-val { font: 700 12.5px/1 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); min-width: 44px; text-align: center; }
-  .stage { overflow: auto; max-height: 70vh; padding: 10px; background-image: radial-gradient(var(--svg-grid) 1px, transparent 1px); background-size: 20px 20px; }
+  .stage { overflow: auto; max-height: calc(100dvh - 210px); min-height: 520px; padding: 14px; cursor: grab;
+           background-image: radial-gradient(var(--svg-grid) 1px, transparent 1px); background-size: 20px 20px; }
+  .stage.dragging { cursor: grabbing; user-select: none; }
   .stage svg { display: block; margin: 0 auto; height: auto; transition: width .15s ease; max-width: none; }
 
   .inspector { position: sticky; top: 118px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
@@ -1455,10 +1457,33 @@ const StudyMap = (() => {
     const stage = $("stage-" + key);
     const svg = stage?.querySelector("svg");
     if (!svg) return;
+    const baseW = Number(svg.dataset.w) || 1200;
     const z = state.zoom[key];
-    svg.style.width = Math.round(z * 100) + "%";
     const lbl = $("z-" + key);
-    if (lbl) lbl.textContent = Math.round(z * 100) + "%";
+    if (z === "fit") {
+      svg.style.width = "100%";
+      if (lbl) lbl.textContent = "Vừa";
+    } else {
+      svg.style.width = Math.round(baseW * z) + "px";
+      if (lbl) lbl.textContent = Math.round(z * 100) + "%";
+    }
+  }
+
+  function enableDragPan(stage) {
+    if (!stage || stage.dataset.pan) return;
+    stage.dataset.pan = "1";
+    let down = false, sx = 0, sy = 0, sl = 0, st = 0;
+    stage.addEventListener("mousedown", e => {
+      if (e.button !== 0 || e.target.closest(".s-node, .venn-zone, button, a")) return;
+      down = true; sx = e.clientX; sy = e.clientY; sl = stage.scrollLeft; st = stage.scrollTop;
+      stage.classList.add("dragging");
+    });
+    window.addEventListener("mousemove", e => {
+      if (!down) return;
+      stage.scrollLeft = sl - (e.clientX - sx);
+      stage.scrollTop = st - (e.clientY - sy);
+    });
+    window.addEventListener("mouseup", () => { if (down) { down = false; stage.classList.remove("dragging"); } });
   }
 
   // =========================================================================
@@ -1467,23 +1492,23 @@ const StudyMap = (() => {
   function renderMindMap() {
     const leftBranches = MINDMAP.branches.filter(b => b.side === "L");
     const rightBranches = MINDMAP.branches.filter(b => b.side === "R");
-    const nodeH = 34, subGap = 8, branchGap = 18;
+    const nodeH = 44, subGap = 10, branchGap = 24;
 
     function measureSide(branches) {
       let total = 0;
       const blocks = branches.map(b => {
         const open = state.mmExpanded.has(b.id);
         const subs = open ? b.children : [];
-        const h = Math.max(44, subs.length ? subs.length * nodeH + (subs.length - 1) * subGap : 44);
+        const h = Math.max(54, subs.length ? subs.length * nodeH + (subs.length - 1) * subGap : 54);
         const block = { b, open, subs, y: total, h };
         total += h + branchGap;
         return block;
       });
-      return { blocks, total: Math.max(360, total - branchGap) };
+      return { blocks, total: Math.max(440, total - branchGap) };
     }
 
     const L = measureSide(leftBranches), R = measureSide(rightBranches);
-    const padY = 26, H = Math.max(L.total, R.total) + padY * 2, W = 1320;
+    const padY = 30, H = Math.max(L.total, R.total) + padY * 2, W = 1580;
     const cx = W / 2, cy = H / 2;
 
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
@@ -1495,38 +1520,37 @@ const StudyMap = (() => {
 
     function drawSide(sideData, dir) {
       const startY = (H - sideData.total) / 2;
-      const bW = 264, bH = 38, cW = 248, cH = 30;
-      const bx = dir < 0 ? cx - 94 - bW : cx + 94;
-      const cxSub = dir < 0 ? bx - 36 - cW : bx + bW + 36;
+      const bW = 326, bH = 46, cW = 304, cH = 38;
+      const bx = dir < 0 ? cx - 108 - bW : cx + 108;
+      const cxSub = dir < 0 ? bx - 40 - cW : bx + bW + 40;
 
       sideData.blocks.forEach(blk => {
         const b = blk.b, pal = PALETTE[b.color % PALETTE.length];
         const by = startY + blk.y + blk.h / 2;
-        const p1x = cx + dir * 74, p2x = dir < 0 ? bx + bW : bx;
+        const p1x = cx + dir * 88, p2x = dir < 0 ? bx + bW : bx;
         const midX = (p1x + p2x) / 2;
 
         gEdges.append(svgEl("path", {
           d: `M ${p1x} ${cy} C ${midX} ${cy}, ${midX} ${by}, ${p2x} ${by}`,
-          fill: "none", stroke: pal.stroke, "stroke-width": 2.4, opacity: .85
+          fill: "none", stroke: pal.stroke, "stroke-width": 2.6, opacity: .85
         }));
 
         const mastered = state.mastered.has(b.id);
         const g = svgEl("g", { class: "s-node" + (state.mmSelected === b.id ? " selected" : "") });
         g.append(svgEl("rect", {
-          x: bx, y: by - bH / 2, width: bW, height: bH, rx: 10,
-          fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8
+          x: bx, y: by - bH / 2, width: bW, height: bH, rx: 11,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
         }));
         const labelTxt = (mastered ? "✓ " : "") + b.label;
-        addSvgText(g, bx + bW / 2 + (dir < 0 ? 10 : -10), by, labelTxt, { size: 12.2, weight: 700 });
-        // Collapse/expand indicator pill
-        const togX = dir < 0 ? bx + 13 : bx + bW - 13;
-        g.append(svgEl("circle", { cx: togX, cy: by, r: 8, fill: pal.stroke }));
-        addSvgText(g, togX, by, blk.open ? "−" : "+", { size: 12, weight: 700, fill: "#fff" });
+        addSvgText(g, bx + bW / 2 + (dir < 0 ? 12 : -12), by, labelTxt, { size: 14.5, weight: 700 });
+        const togX = dir < 0 ? bx + 16 : bx + bW - 16;
+        g.append(svgEl("circle", { cx: togX, cy: by, r: 9.5, fill: pal.stroke }));
+        addSvgText(g, togX, by, blk.open ? "−" : "+", { size: 14, weight: 700, fill: "#fff" });
 
         g.onclick = e => {
           const rect = svg.getBoundingClientRect();
           const mx = (e.clientX - rect.left) * (W / rect.width);
-          if (Math.abs(mx - togX) <= 14) {
+          if (Math.abs(mx - togX) <= 16) {
             if (state.mmExpanded.has(b.id)) state.mmExpanded.delete(b.id); else state.mmExpanded.add(b.id);
           }
           state.mmSelected = b.id;
@@ -1544,14 +1568,14 @@ const StudyMap = (() => {
             const smx = (s1x + s2x) / 2;
             gEdges.append(svgEl("path", {
               d: `M ${s1x} ${by} C ${smx} ${by}, ${smx} ${subY}, ${s2x} ${subY}`,
-              fill: "none", stroke: pal.stroke, "stroke-width": 1.6, "stroke-dasharray": "4 2", opacity: .75
+              fill: "none", stroke: pal.stroke, "stroke-width": 1.8, "stroke-dasharray": "5 3", opacity: .75
             }));
             const cg = svgEl("g", { class: "s-node" + (state.mmSelected === ch.id ? " selected" : "") });
             cg.append(svgEl("rect", {
-              x: cxSub, y: subY - cH / 2, width: cW, height: cH, rx: 8,
-              fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.4
+              x: cxSub, y: subY - cH / 2, width: cW, height: cH, rx: 9,
+              fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.6
             }));
-            addSvgText(cg, cxSub + cW / 2, subY, ch.label, { size: 11.8, weight: 600 });
+            addSvgText(cg, cxSub + cW / 2, subY, ch.label, { size: 13.5, weight: 600 });
             cg.onclick = () => { state.mmSelected = ch.id; renderMindMap(); };
             gNodes.append(cg);
             if (state.mmSelected === ch.id) activeItem = { ...ch, badge: b.label };
@@ -1566,14 +1590,15 @@ const StudyMap = (() => {
     // Center root node
     const rg = svgEl("g", { class: "s-node" + (state.mmSelected === "root" ? " selected" : "") });
     rg.append(svgEl("rect", {
-      x: cx - 74, y: cy - 36, width: 148, height: 72, rx: 18,
-      fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5
+      x: cx - 88, y: cy - 42, width: 176, height: 84, rx: 20,
+      fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.8
     }));
-    addSvgText(rg, cx, cy, MINDMAP.title, { size: 14, weight: 700, fill: "#ecfeff", lh: 18 });
+    addSvgText(rg, cx, cy, MINDMAP.title, { size: 16, weight: 700, fill: "#ecfeff", lh: 22 });
     rg.onclick = () => { state.mmSelected = "root"; renderMindMap(); };
     gNodes.append(rg);
 
     $("stage-mm").replaceChildren(svg);
+    enableDragPan($("stage-mm"));
     applyZoom("mm");
 
     // Inspector + quick jump to Cornell Note / toggle mastered if branch
@@ -1598,9 +1623,10 @@ const StudyMap = (() => {
   // RENDER 2: CONCEPT MAP (Interactive Node-Link Graph)
   // =========================================================================
   function renderConceptMap() {
-    const { width: W, height: H, nodes, edges } = CONCEPT;
+    const W = CONCEPT.width || 1160, H = CONCEPT.height || 690;
+    const { nodes, edges } = CONCEPT;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
-    svg.dataset.w = W;
+    svg.dataset.w = Math.round(W * 1.12);
 
     const defs = svgEl("defs");
     const mk = svgEl("marker", { id: "arr-cm", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
@@ -1655,14 +1681,14 @@ const StudyMap = (() => {
         class: "s-edge" + (isHi ? " hi" : isDim ? " dim" : "")
       }));
 
-      const lw = Math.max(76, e.label.length * 6.3 + 14);
+      const lw = Math.max(82, e.label.length * 6.8 + 16);
       const lg = svgEl("g", { class: "s-edge" + (isDim ? " dim" : "") });
       lg.append(svgEl("rect", {
-        x: mx - lw / 2, y: my - 10, width: lw, height: 20, rx: 6,
+        x: mx - lw / 2, y: my - 11, width: lw, height: 22, rx: 6,
         fill: isHi ? "var(--acc-soft)" : "var(--panel)",
         stroke: isHi ? "var(--acc)" : "var(--line)", "stroke-width": 1
       }));
-      addSvgText(lg, mx, my, e.label, { size: 10.5, weight: isHi ? 700 : 600, fill: isHi ? "var(--acc-text)" : "var(--muted)" });
+      addSvgText(lg, mx, my, e.label, { size: 11.5, weight: isHi ? 700 : 600, fill: isHi ? "var(--acc-text)" : "var(--muted)" });
       gLabels.append(lg);
     });
 
@@ -1674,13 +1700,14 @@ const StudyMap = (() => {
         x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
         fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
       }));
-      addSvgText(g, n.x + n.w / 2, n.y + 22, n.title, { size: 13, weight: 700 });
-      addSvgText(g, n.x + n.w / 2, n.y + n.h - 16, n.sub, { size: 10.8, weight: 500, fill: "var(--muted)" });
+      addSvgText(g, n.x + n.w / 2, n.y + 22, n.title, { size: 13.8, weight: 700 });
+      addSvgText(g, n.x + n.w / 2, n.y + n.h - 16, n.sub, { size: 11.5, weight: 500, fill: "var(--muted)" });
       g.onclick = () => { state.cmSelected = state.cmSelected === n.id ? null : n.id; renderConceptMap(); };
       gNodes.append(g);
     });
 
     $("stage-cm").replaceChildren(svg);
+    enableDragPan($("stage-cm"));
     applyZoom("cm");
 
     if (sel) {
@@ -1726,7 +1753,7 @@ const StudyMap = (() => {
     const fc = FLOWCHARTS.find(f => f.id === state.fcId) || FLOWCHARTS[0];
     const { width: W, height: H, nodes, edges } = fc;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
-    svg.dataset.w = W;
+    svg.dataset.w = Math.round(W * 1.22);
 
     const defs = svgEl("defs");
     const mk = svgEl("marker", { id: "arr-fc", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
@@ -1784,7 +1811,7 @@ const StudyMap = (() => {
         }));
       }
       addSvgText(g, n.x + n.w / 2, n.y + n.h / 2, n.text, {
-        size: 12, weight: 700, fill: n.type === "pill" ? "#ecfeff" : "var(--ink)", lh: 16
+        size: 12.6, weight: 700, fill: n.type === "pill" ? "#ecfeff" : "var(--ink)", lh: 16.5
       });
       g.onclick = () => { state.fcSelected = n.id; renderFlowchart(); };
       gNodes.append(g);
@@ -1792,6 +1819,7 @@ const StudyMap = (() => {
     });
 
     $("stage-fc").replaceChildren(svg);
+    enableDragPan($("stage-fc"));
     applyZoom("fc");
     renderInspector("insp-fc", activeNode);
   }
@@ -1812,17 +1840,17 @@ const StudyMap = (() => {
     // 1. Visual horizontal SVG tree
     const bCount = tr.branches.length;
     const totalLeaves = tr.branches.reduce((s, b) => s + b.items.length, 0);
-    const leafH = 32, leafGap = 8, groupGap = 18;
-    const H = Math.max(300, totalLeaves * (leafH + leafGap) + bCount * groupGap + 30);
-    const W = 1040;
+    const leafH = 40, leafGap = 10, groupGap = 22;
+    const H = Math.max(360, totalLeaves * (leafH + leafGap) + bCount * groupGap + 36);
+    const W = 1280;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
     svg.dataset.w = W;
     const gE = svgEl("g"), gN = svgEl("g");
     svg.append(gE, gN);
 
-    const rx = 20, rw = 210, rh = 52, ry = H / 2;
-    const bx = 285, bw = 285, bh = 38;
-    const lx = 630, lw = 390;
+    const rx = 20, rw = 248, rh = 60, ry = H / 2;
+    const bx = 335, bw = 340, bh = 46;
+    const lx = 740, lw = 516;
 
     let curY = 20;
     tr.branches.forEach(br => {
@@ -1831,33 +1859,34 @@ const StudyMap = (() => {
       const by = curY + gh / 2;
 
       gE.append(svgEl("path", {
-        d: `M ${rx + rw} ${ry} C ${rx + rw + 30} ${ry}, ${bx - 30} ${by}, ${bx} ${by}`,
-        fill: "none", stroke: pal.stroke, "stroke-width": 2.2
+        d: `M ${rx + rw} ${ry} C ${rx + rw + 34} ${ry}, ${bx - 34} ${by}, ${bx} ${by}`,
+        fill: "none", stroke: pal.stroke, "stroke-width": 2.4
       }));
       const bg = svgEl("g");
-      bg.append(svgEl("rect", { x: bx, y: by - bh / 2, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8 }));
+      bg.append(svgEl("rect", { x: bx, y: by - bh / 2, width: bw, height: bh, rx: 10, fill: pal.fill, stroke: pal.stroke, "stroke-width": 2 }));
       const shortT = br.title.replace(/\s*\(.*?\)/g, "");
-      addSvgText(bg, bx + bw / 2, by, shortT, { size: 12, weight: 700 });
+      addSvgText(bg, bx + bw / 2, by, shortT, { size: 14, weight: 700 });
       gN.append(bg);
 
       br.items.forEach((it, idx) => {
         const ly = curY + idx * (leafH + leafGap) + leafH / 2;
         gE.append(svgEl("path", {
-          d: `M ${bx + bw} ${by} C ${bx + bw + 26} ${by}, ${lx - 26} ${ly}, ${lx} ${ly}`,
-          fill: "none", stroke: pal.stroke, "stroke-width": 1.5, opacity: .8
+          d: `M ${bx + bw} ${by} C ${bx + bw + 30} ${by}, ${lx - 30} ${ly}, ${lx} ${ly}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 1.6, opacity: .8
         }));
         const lg = svgEl("g");
-        lg.append(svgEl("rect", { x: lx, y: ly - leafH / 2, width: lw, height: leafH, rx: 7, fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.3 }));
-        addSvgText(lg, lx + 12, ly, it.name, { size: 11.8, weight: 600, anchor: "start" });
+        lg.append(svgEl("rect", { x: lx, y: ly - leafH / 2, width: lw, height: leafH, rx: 8, fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.4 }));
+        addSvgText(lg, lx + 14, ly, it.name, { size: 13.5, weight: 600, anchor: "start" });
         gN.append(lg);
       });
       curY += gh + groupGap;
     });
 
-    gN.append(svgEl("rect", { x: rx, y: ry - rh / 2, width: rw, height: rh, rx: 14, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.2 }));
-    addSvgText(gN, rx + rw / 2, ry, tr.root, { size: 13, weight: 700, fill: "#ecfeff" });
+    gN.append(svgEl("rect", { x: rx, y: ry - rh / 2, width: rw, height: rh, rx: 16, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.4 }));
+    addSvgText(gN, rx + rw / 2, ry, tr.root, { size: 15, weight: 700, fill: "#ecfeff" });
 
     $("stage-tr").replaceChildren(svg);
+    enableDragPan($("stage-tr"));
     applyZoom("tr");
 
     // 2. Collapsible detailed tree cards
@@ -1899,7 +1928,7 @@ const StudyMap = (() => {
 
     if (v.mode === 2) {
       const W = 720, H = 310;
-      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:960px;height:auto" });
       const drawCircle = (cx, cy, r, fill, stroke, zone) => {
         const c = svgEl("circle", {
           cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
@@ -1928,7 +1957,7 @@ const StudyMap = (() => {
       cards.push({ z: "left", ...v.left }, { z: "both", ...v.both }, { z: "right", ...v.right });
     } else {
       const W = 720, H = 390;
-      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:960px;height:auto" });
       const draw3 = (cx, cy, r, fill, stroke, zone) => {
         const c = svgEl("circle", {
           cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
@@ -1995,60 +2024,57 @@ const StudyMap = (() => {
 
   function renderFishbone() {
     const fb = FISHBONES.find(f => f.id === state.fbId) || FISHBONES[0];
-    const W = 1090, H = 520, spineY = H / 2;
+    const W = 1360, H = 600, spineY = H / 2;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
     svg.dataset.w = W;
 
     // Spine arrow
-    svg.append(svgEl("line", { x1: 30, y1: spineY, x2: 874, y2: spineY, stroke: "var(--acc)", "stroke-width": 4, "stroke-linecap": "round" }));
-    svg.append(svgEl("polygon", { points: `882,${spineY} 864,${spineY - 9} 864,${spineY + 9}`, fill: "var(--acc)" }));
+    svg.append(svgEl("line", { x1: 34, y1: spineY, x2: 1100, y2: spineY, stroke: "var(--acc)", "stroke-width": 4.5, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `1110,${spineY} 1090,${spineY - 10} 1090,${spineY + 10}`, fill: "var(--acc)" }));
 
     // Tail fin
-    svg.append(svgEl("polygon", { points: `30,${spineY} 12,${spineY - 24} 12,${spineY + 24}`, fill: "var(--acc-soft)", stroke: "var(--acc)", "stroke-width": 2 }));
+    svg.append(svgEl("polygon", { points: `34,${spineY} 14,${spineY - 28} 14,${spineY + 28}`, fill: "var(--acc-soft)", stroke: "var(--acc)", "stroke-width": 2.2 }));
 
     // Effect head box
     const hg = svgEl("g", { class: "s-node" + (state.fbSelected === "head" ? " selected" : "") });
-    hg.append(svgEl("rect", { x: 886, y: spineY - 46, width: 186, height: 92, rx: 16, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5 }));
-    addSvgText(hg, 979, spineY, fb.effect, { size: 13.5, weight: 700, fill: "#ecfeff", lh: 18 });
+    hg.append(svgEl("rect", { x: 1114, y: spineY - 54, width: 226, height: 108, rx: 18, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.8 }));
+    addSvgText(hg, 1227, spineY, fb.effect, { size: 15.5, weight: 700, fill: "#ecfeff", lh: 21 });
     hg.onclick = () => { state.fbSelected = "head"; renderFishbone(); };
     svg.append(hg);
 
     const tops = fb.ribs.filter(r => r.pos === "top");
     const bots = fb.ribs.filter(r => r.pos === "bot");
-    const xs = [295, 550, 805];
+    const xs = [395, 710, 1025];
     let activeItem = { title: fb.effect.replace(/\n/g, " "), desc: fb.effectDesc, points: fb.ribs.map(r => `${r.title}: ${r.causes.join(" · ")}`) };
 
     function drawRibs(list, dir) {
       list.forEach((r, idx) => {
         const pal = PALETTE[r.color % PALETTE.length];
-        const xBase = xs[idx], xTop = xBase - 85, yTop = spineY + dir * 205;
+        const xBase = xs[idx], xTop = xBase - 100, yTop = spineY + dir * 238;
         const sel = state.fbSelected === r.id;
         if (sel) activeItem = r;
 
-        // Main angled rib
         svg.append(svgEl("line", {
           x1: xBase, y1: spineY, x2: xTop, y2: yTop,
-          stroke: pal.stroke, "stroke-width": sel ? 3.4 : 2.3
+          stroke: pal.stroke, "stroke-width": sel ? 3.8 : 2.6
         }));
 
-        // Rib header box
         const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
-        const bw = 180, bh = 34;
+        const bw = 224, bh = 42;
         const bx = xTop - bw / 2, by = dir < 0 ? yTop - bh + 2 : yTop - 2;
-        g.append(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 2 }));
-        addSvgText(g, xTop, by + bh / 2, r.title, { size: 12.2, weight: 700 });
+        g.append(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 10, fill: pal.fill, stroke: pal.stroke, "stroke-width": 2 }));
+        addSvgText(g, xTop, by + bh / 2, r.title, { size: 14.5, weight: 700 });
         g.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
         svg.append(g);
 
-        // Sub-bones
         r.causes.forEach((c, ci) => {
           const frac = 0.27 + ci * 0.24;
           const sx = xBase + (xTop - xBase) * frac;
           const sy = spineY + (yTop - spineY) * frac;
-          svg.append(svgEl("line", { x1: sx, y1: sy, x2: sx - 16, y2: sy, stroke: pal.stroke, "stroke-width": 1.6 }));
+          svg.append(svgEl("line", { x1: sx, y1: sy, x2: sx - 18, y2: sy, stroke: pal.stroke, "stroke-width": 1.8 }));
           const t = svgEl("text", {
-            x: sx - 20, y: sy, "text-anchor": "end", "dominant-baseline": "central",
-            fill: "var(--ink)", "font-size": 11.2, "font-weight": 600, "font-family": '"Segoe UI", Arial, sans-serif',
+            x: sx - 24, y: sy, "text-anchor": "end", "dominant-baseline": "central",
+            fill: "var(--ink)", "font-size": 13.5, "font-weight": 600, "font-family": '"Segoe UI", Arial, sans-serif',
             style: "cursor:pointer"
           }, c);
           t.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
@@ -2061,6 +2087,7 @@ const StudyMap = (() => {
     drawRibs(bots, 1);
 
     $("stage-fb").replaceChildren(svg);
+    enableDragPan($("stage-fb"));
     applyZoom("fb");
     renderInspector("insp-fb", activeItem);
   }
@@ -2423,7 +2450,11 @@ const StudyMap = (() => {
     document.querySelectorAll("[data-zoom]").forEach(b => {
       b.onclick = () => {
         const k = b.dataset.zoom, d = Number(b.dataset.d);
-        state.zoom[k] = d === 0 ? 1 : Math.min(1.8, Math.max(0.55, +(state.zoom[k] + d).toFixed(2)));
+        if (d === 0) state.zoom[k] = state.zoom[k] === "fit" ? 1 : "fit";
+        else {
+          const cur = state.zoom[k] === "fit" ? 1 : state.zoom[k];
+          state.zoom[k] = Math.min(2.0, Math.max(0.55, +(cur + d).toFixed(2)));
+        }
         applyZoom(k);
       };
     });
