@@ -1,0 +1,2466 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Flowchart: Cơ bản về chứng khoán và TTCK</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef2f7; --panel: #ffffff; --soft: #f6f8fb; --line: #d6dee8; --line-strong: #b6c3d3;
+    --ink: #0f172a; --muted: #526277;
+    --acc: #0e7490; --acc-hover: #155e75; --acc-text: #0e6178; --acc-soft: #e1f2f6; --acc-line: #9fd3e0;
+    --ok: #15803d; --ok-solid: #16a34a; --ok-bg: #dcfce7; --ok-line: #86efac;
+    --bad: #b91c1c; --bad-solid: #dc2626; --bad-bg: #fee2e2; --bad-line: #fca5a5;
+    --warn: #92400e; --warn-solid: #f59e0b; --warn-bg: #fef3c7; --warn-line: #fcd34d;
+    --c1: #0e7490; --c1-bg: #e0f2fe; --c2: #2563eb; --c2-bg: #dbeafe;
+    --c3: #7c3aed; --c3-bg: #ede9fe; --c4: #059669; --c4-bg: #d1fae5;
+    --c5: #d97706; --c5-bg: #fef3c7; --c6: #dc2626; --c6-bg: #fee2e2;
+    --c7: #0891b2; --c7-bg: #cffafe; --c8: #4f46e5; --c8-bg: #e0e7ff;
+    --svg-bg: #f8fafc; --svg-grid: #e2e8f0;
+    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 16px -8px rgb(15 23 42 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+      --ink: #e2e8f0; --muted: #9fb0c7;
+      --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+      --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+      --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+      --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+      --c1: #38bdf8; --c1-bg: #0c2d3e; --c2: #60a5fa; --c2-bg: #172554;
+      --c3: #a78bfa; --c3-bg: #2e1065; --c4: #34d399; --c4-bg: #064e3b;
+      --c5: #fbbf24; --c5-bg: #451a03; --c6: #f87171; --c6-bg: #450a0a;
+      --c7: #22d3ee; --c7-bg: #083344; --c8: #818cf8; --c8-bg: #1e1b4b;
+      --svg-bg: #0f172a; --svg-grid: #1e293b;
+      --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+    --ink: #e2e8f0; --muted: #9fb0c7;
+    --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+    --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+    --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+    --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+    --c1: #38bdf8; --c1-bg: #0c2d3e; --c2: #60a5fa; --c2-bg: #172554;
+    --c3: #a78bfa; --c3-bg: #2e1065; --c4: #34d399; --c4-bg: #064e3b;
+    --c5: #fbbf24; --c5-bg: #451a03; --c6: #f87171; --c6-bg: #450a0a;
+    --c7: #22d3ee; --c7-bg: #083344; --c8: #818cf8; --c8-bg: #1e1b4b;
+    --svg-bg: #0f172a; --svg-grid: #1e293b;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  button { font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; padding: 6px 13px; border: 1px solid var(--acc-line);
+           border-radius: 9px; background: var(--acc-soft); color: var(--acc-text);
+           transition: background .15s, border-color .15s, box-shadow .15s; }
+  button:active { transform: translateY(1px); }
+  button.main, button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.danger { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  button.sm { min-height: 30px; padding: 4px 10px; font-size: 13px; border-radius: 7px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); outline-offset: 2px;
+  }
+
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 10px rgb(15 23 42 / .12); }
+  header { background: #164e63; color: #ecfeff; }
+  .bar { display: flex; align-items: center; gap: 10px; max-width: 1320px; margin: 0 auto; padding: 9px 18px; }
+  .bar a.back { color: #c9ecf4; text-decoration: none; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+                padding: 4px 8px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .08); }
+  .bar h1 { flex: 1; margin: 0; font-size: 16.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-btn { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 7px;
+              background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .28); color: #ecfeff; white-space: nowrap; }
+  .gc-views { font-size: 12.5px; font-weight: 600; opacity: .85; white-space: nowrap; }
+
+  .toolbar { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
+  .toolbar .bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 18px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; flex: 1 1 auto; }
+  .tabs button { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; border-radius: 8px; }
+  .search-box { display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 190px; }
+  .search-box input { width: 100%; min-height: 34px; padding: 5px 11px; font: inherit; font-size: 14px; color: var(--ink);
+                      background: var(--panel); border: 1px solid var(--acc-line); border-radius: 8px; }
+  .mastery-pill { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+                  background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+
+  main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.3; }
+  .card h3 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
+  .muted { color: var(--muted); }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600;
+          background: var(--acc-soft); color: var(--acc-text); border: 1px solid var(--acc-line); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
+
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .sub-tabs button { min-height: 32px; padding: 5px 11px; font-size: 13px; border-radius: 8px; }
+
+  .canvas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  .canvas-layout.wide { grid-template-columns: 1fr; }
+  .stage-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--svg-bg); overflow: hidden; display: flex; flex-direction: column; }
+  .stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px;
+               background: color-mix(in srgb, var(--acc) 7%, var(--panel)); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .stage-bar .hint { color: var(--muted); margin-right: auto; font-size: 12.5px; }
+  .zoom-val { font: 700 12.5px/1 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); min-width: 44px; text-align: center; }
+  .stage { overflow: auto; max-height: 70vh; padding: 10px; background-image: radial-gradient(var(--svg-grid) 1px, transparent 1px); background-size: 20px 20px; }
+  .stage svg { display: block; margin: 0 auto; height: auto; transition: width .15s ease; max-width: none; }
+
+  .inspector { position: sticky; top: 118px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .inspector h3 { margin: 0 0 6px; font-size: 16px; color: var(--acc-text); }
+  .inspector p { margin: 0 0 10px; font-size: 14px; }
+  .inspector ul { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; }
+  .inspector li { margin: 4px 0; }
+  .trap-box { padding: 9px 11px; border-radius: 9px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn); font-size: 13px; margin-top: 8px; }
+  .trap-box b { display: block; margin-bottom: 2px; }
+  .formula-pill { font: 600 13px/1.45 "Cascadia Mono", Consolas, monospace; padding: 7px 10px; border-radius: 8px;
+                  background: var(--panel); border: 1px dashed var(--acc-line); color: var(--ink); margin: 8px 0; overflow-wrap: anywhere; }
+
+  /* Interactive SVG elements */
+  .s-node { cursor: pointer; }
+  .s-node rect, .s-node ellipse, .s-node polygon, .s-node circle { transition: filter .15s, stroke-width .15s, opacity .15s; }
+  .s-node.selected rect, .s-node.selected polygon, .s-node.selected circle { stroke-width: 3; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acc) 55%, transparent)); }
+  .s-node.dim { opacity: .28; }
+  .s-edge.dim { opacity: .15; }
+  .s-edge.hi { stroke-width: 3; }
+  .venn-zone { cursor: pointer; transition: opacity .15s, filter .15s; }
+  .venn-zone.active { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--acc) 50%, transparent)); }
+
+  /* Interactive HTML Tree */
+  .tree-root { display: grid; gap: 10px; }
+  .tree-branch { border: 1px solid var(--line); border-radius: 10px; background: var(--soft); overflow: hidden; }
+  .tree-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700;
+               background: color-mix(in srgb, var(--acc) 8%, var(--panel)); border-bottom: 1px solid var(--line); user-select: none; }
+  .tree-head .tog { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px;
+                    background: var(--acc-soft); color: var(--acc-text); font-size: 12px; border: 1px solid var(--acc-line); flex: none; }
+  .tree-body { padding: 12px 14px 12px 24px; border-left: 3px solid var(--acc-line); margin: 10px 14px; display: grid; gap: 8px; }
+  .tree-branch.collapsed .tree-body { display: none; }
+  .tree-leaf { padding: 8px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
+  .tree-leaf b { color: var(--acc-text); }
+  .tree-sub { margin-top: 6px; padding-left: 14px; border-left: 2px dashed var(--line-strong); display: grid; gap: 5px; font-size: 13.5px; }
+
+  /* Venn detail grid */
+  .venn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+  .venn-card { padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--soft); transition: border-color .15s, box-shadow .15s; }
+  .venn-card.active { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
+  .venn-card h4 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 6px; }
+  .venn-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .venn-card li { margin: 3px 0; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; flex: none; }
+
+  /* Cheat sheet & tables */
+  .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+  .cs-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+  .cs-card h3 { margin: 0; font-size: 15.5px; color: var(--acc-text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); font-size: 12.5px; font-weight: 700; color: var(--acc-text); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .num-tag { font: 700 13px/1.2 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); background: var(--acc-soft);
+             padding: 1px 6px; border-radius: 5px; border: 1px solid var(--acc-line); white-space: nowrap; }
+
+  /* Cornell Notes */
+  .cornell-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .cornell-tools label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .cornell-tools select { min-height: 36px; padding: 5px 10px; font: inherit; font-size: 14px; color: var(--ink);
+                          background: var(--soft); border: 1px solid var(--line-strong); border-radius: 8px; max-width: 100%; }
+  .cornell-sheet { border: 1.5px solid var(--line-strong); border-radius: 12px; overflow: hidden; margin-bottom: 16px; background: var(--panel); }
+  .cornell-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px;
+                  background: color-mix(in srgb, var(--acc) 12%, var(--panel)); border-bottom: 1.5px solid var(--acc-line); }
+  .cornell-head h3 { margin: 0; font-size: 16px; color: var(--acc-text); }
+  .cornell-body { display: grid; grid-template-columns: minmax(210px, 32%) 1fr; }
+  .cornell-cues { padding: 14px 16px; background: var(--soft); border-right: 2px solid var(--acc-line); }
+  .cornell-notes { padding: 14px 16px; }
+  .cornell-col-title { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+  .cornell-cues ul, .cornell-notes ul { margin: 0; padding-left: 18px; font-size: 14px; }
+  .cornell-cues li { margin: 7px 0; font-weight: 600; color: var(--ink); }
+  .cornell-notes li { margin: 7px 0; }
+  .cornell-summary { padding: 10px 16px; background: color-mix(in srgb, var(--ok-solid) 9%, var(--panel));
+                     border-top: 1.5px solid var(--line); font-size: 13.5px; }
+  .cornell-summary b { color: var(--ok); }
+  .recall-on .cornell-notes .note-blur, .recall-on .cornell-summary .note-blur {
+    filter: blur(6px); user-select: none; cursor: pointer; transition: filter .2s;
+  }
+  .recall-on .cornell-sheet.revealed .note-blur { filter: none; user-select: auto; }
+  .recall-hint { display: none; font-size: 12.5px; color: var(--warn); font-weight: 600; margin-bottom: 8px; }
+  .recall-on .cornell-sheet:not(.revealed) .recall-hint { display: block; }
+  .mastered-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+                  padding: 3px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--acc-line); color: var(--acc-text); }
+  .cornell-sheet.is-mastered .mastered-chk { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+
+  /* Quick search results */
+  #search-panel { border-left: 4px solid var(--acc); }
+  .sr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin-top: 10px; }
+  .sr-item { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 9px;
+             background: var(--soft); border: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+  .sr-item b { color: var(--acc-text); font-size: 13.5px; }
+  .sr-item span { font-size: 12.5px; color: var(--muted); }
+
+  [hidden] { display: none !important; }
+  .author { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 6px 18px 8px; background: var(--panel);
+            border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .author a { color: var(--acc-text); }
+  .author span:not(:first-child) { margin-left: 10px; }
+
+  @media (hover: hover) {
+    button:hover { background: color-mix(in srgb, var(--acc) 22%, var(--panel)); border-color: var(--acc); }
+    button.main:hover, button.on:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+    button.danger:hover { background: color-mix(in srgb, var(--bad-solid) 22%, var(--panel)); border-color: var(--bad-solid); }
+    .head-btn:hover { background: rgb(255 255 255 / .24); border-color: rgb(255 255 255 / .45); }
+    .bar a.back:hover { background: rgb(255 255 255 / .18); }
+    .s-node:hover rect, .s-node:hover polygon, .s-node:hover circle { filter: brightness(1.04) drop-shadow(0 3px 6px rgb(15 23 42 / .18)); }
+    .sr-item:hover { background: var(--acc-soft); border-color: var(--acc); }
+  }
+  @media (max-width: 960px) {
+    .canvas-layout { grid-template-columns: 1fr; }
+    .inspector { position: static; }
+  }
+  @media (max-width: 640px) {
+    header .bar { flex-wrap: wrap; padding: 8px 12px; gap: 6px; }
+    header .bar h1 { order: 10; flex: 1 0 100%; font-size: 14.5px; padding-top: 2px; }
+    header .bar .head-btn:first-of-type { margin-left: auto; }
+    .toolbar .bar { padding: 8px 12px; }
+    main { padding: 12px; }
+    .card { padding: 14px; border-radius: 12px; }
+    .search-box { flex: 1 1 100%; }
+    .cornell-body { grid-template-columns: 1fr; }
+    .cornell-cues { border-right: none; border-bottom: 2px solid var(--acc-line); }
+    .stage { max-height: 58vh; }
+    .cs-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button, .stage svg, .s-node rect, .note-blur { transition: none; }
+  }
+  @media print {
+    :root { --bg: #fff; --panel: #fff; --soft: #f8fafc; --line: #cbd5e1; --line-strong: #94a3b8; --ink: #0f172a;
+            --muted: #475569; --acc: #0e7490; --acc-text: #0e6178; --acc-soft: #ecf7fa; --acc-line: #9fd3e0;
+            --svg-bg: #fff; --shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .top, .no-print, .author, .stage-bar { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .card, .cornell-sheet, .cs-card { break-inside: avoid; box-shadow: none; }
+    .stage { max-height: none; overflow: visible; background: none; }
+    .stage svg { width: 100% !important; height: auto !important; }
+    .recall-on .note-blur { filter: none !important; }
+  }
+</style>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<div class="top">
+  <header>
+    <div class="bar">
+      <a class="back" href="CBTTCK.html" title="Quay lại bài thi CBTTCK">← Thi thử CBTTCK</a>
+      <a class="back" href="../study.html" title="Về trang Ôn tập">Ôn tập</a>
+      <h1>Study Flowchart · Cơ bản về chứng khoán và TTCK</h1>
+      <button class="head-btn" id="btn-pdf" title="In hoặc lưu PDF trang hiện tại">Lưu PDF</button>
+      <button class="head-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
+      <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="bar">
+      <div class="tabs" id="view-tabs" role="tablist" aria-label="Các dạng sơ đồ học tập">
+        <button role="tab" data-v="mindmap" class="on">Mind Map</button>
+        <button role="tab" data-v="concept">Concept Map</button>
+        <button role="tab" data-v="flowchart">Flowchart</button>
+        <button role="tab" data-v="tree">Tree Diagram</button>
+        <button role="tab" data-v="venn">Venn Diagram</button>
+        <button role="tab" data-v="fishbone">Fishbone</button>
+        <button role="tab" data-v="cheatsheet">Cheat Sheet</button>
+        <button role="tab" data-v="cornell">Cornell Notes</button>
+      </div>
+      <div class="search-box">
+        <input type="search" id="g-search" placeholder="Tìm nhanh mọi sơ đồ (không dấu)…" aria-label="Tìm kiếm toàn bộ sơ đồ và ghi chú">
+      </div>
+      <span class="mastery-pill" id="mastery-pill" title="Tiến độ ôn tập 11 chủ đề CBTTCK">Thuộc 0/11</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="search-panel" class="card no-print" hidden>
+    <div class="sec-head" style="margin-bottom:4px">
+      <h3 style="margin:0" id="sr-title">Kết quả tìm nhanh</h3>
+      <button class="sm" id="sr-clear">Đóng tìm kiếm</button>
+    </div>
+    <div class="sr-list" id="sr-list"></div>
+  </section>
+
+  <!-- 1. MIND MAP -->
+  <section id="v-mindmap" class="view">
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Mind Map — Bản đồ tư duy toàn môn CBTTCK (11 chủ đề)</h2>
+          <p class="muted" style="margin:0">Bấm từng nhánh hoặc nút con để xem trọng tâm kiến thức, con số cần nhớ và bẫy đề thi.</p>
+        </div>
+        <div class="no-print" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="sm" id="mm-expand">Mở hết nhánh</button>
+          <button class="sm" id="mm-collapse">Thu gọn nhánh</button>
+        </div>
+      </div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm nút trung tâm/nhánh để xem chi tiết · Dùng nút +/− để phóng to</span>
+            <button class="sm" data-zoom="mm" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-mm">100%</span>
+            <button class="sm" data-zoom="mm" data-d="0.15">+</button>
+            <button class="sm" data-zoom="mm" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-mm"></div>
+        </div>
+        <aside class="inspector" id="insp-mm"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CONCEPT MAP -->
+  <section id="v-concept" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Concept Map — Mạng lưới khái niệm & Luân chuyển vốn trên TTCK</h2>
+          <p class="muted" style="margin:0">Bấm vào bất kỳ chủ thể/khái niệm nào để làm nổi bật mọi mối quan hệ liên kết trực tiếp.</p>
+        </div>
+        <button class="sm no-print" id="cm-reset">Hiện toàn bộ liên kết</button>
+      </div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm 1 ô để lọc đường liên kết · Mũi tên ghi rõ bản chất quan hệ</span>
+            <button class="sm" data-zoom="cm" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-cm">100%</span>
+            <button class="sm" data-zoom="cm" data-d="0.15">+</button>
+            <button class="sm" data-zoom="cm" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-cm"></div>
+        </div>
+        <aside class="inspector" id="insp-cm"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FLOWCHART -->
+  <section id="v-flowchart" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Flowchart — Lưu đồ quy trình & Cây quyết định trọng tâm</h2>
+          <p class="muted" style="margin:0">4 lưu đồ hay ra bài tập tình huống nhất: Khớp lệnh · Phát hành & Bảo lãnh · Thanh toán T+2/GDKHQ · Chọn loại lệnh.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="fc-tabs"></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm từng bước/hình thoi quyết định để xem ví dụ và mẹo giải nhanh</span>
+            <button class="sm" data-zoom="fc" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-fc">100%</span>
+            <button class="sm" data-zoom="fc" data-d="0.15">+</button>
+            <button class="sm" data-zoom="fc" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-fc"></div>
+        </div>
+        <aside class="inspector" id="insp-fc"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TREE DIAGRAM -->
+  <section id="v-tree" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Tree Diagram — Sơ đồ cây phân loại hệ thống</h2>
+          <p class="muted" style="margin:0">Phân cấp rõ ràng từng nhánh công cụ tài chính, tổ chức kinh doanh CK và hệ thống quản lý – giám sát.</p>
+        </div>
+        <div class="no-print" style="display:flex;gap:6px">
+          <button class="sm" id="tr-expand">Mở tất cả</button>
+          <button class="sm" id="tr-collapse">Thu tất cả</button>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="tr-tabs"></div>
+      <div class="stage-wrap" style="margin-bottom:14px">
+        <div class="stage-bar no-print">
+          <span class="hint">Sơ đồ cây trực quan (SVG) + cây chi tiết đóng/mở bên dưới</span>
+          <button class="sm" data-zoom="tr" data-d="-0.15">−</button>
+          <span class="zoom-val" id="z-tr">100%</span>
+          <button class="sm" data-zoom="tr" data-d="0.15">+</button>
+          <button class="sm" data-zoom="tr" data-d="0">Vừa</button>
+        </div>
+        <div class="stage" id="stage-tr"></div>
+      </div>
+      <div class="tree-root" id="tree-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. VENN DIAGRAM -->
+  <section id="v-venn" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Venn Diagram — So sánh & Phân biệt các cặp dễ nhầm</h2>
+          <p class="muted" style="margin:0">Bấm từng vùng trên sơ đồ Venn hoặc thẻ bên dưới để đối chiếu điểm giống (giao nhau) và điểm khác cốt lõi.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="vn-tabs"></div>
+      <div class="stage-wrap">
+        <div class="stage-bar no-print">
+          <span class="hint">Bấm vùng trái / phải / giao nhau để làm nổi bật mục tương ứng</span>
+          <button class="sm" id="vn-all">Hiện tất cả vùng</button>
+        </div>
+        <div class="stage" id="stage-vn" style="max-height:none"></div>
+      </div>
+      <div class="venn-grid" id="vn-cards"></div>
+    </div>
+  </section>
+
+  <!-- 6. FISHBONE -->
+  <section id="v-fishbone" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Fishbone Diagram (Ishikawa) — Sơ đồ Xương cá Nguyên nhân → Kết quả</h2>
+          <p class="muted" style="margin:0">Hệ thống hóa 6 nhóm nguyên nhân ảnh hưởng giá chứng khoán và 6 nhóm nguồn gốc rủi ro/sai phạm trên TTCK.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="fb-tabs"></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint">Bấm từng nhánh xương chính (6 nhóm) để xem chi tiết cơ chế tác động</span>
+            <button class="sm" data-zoom="fb" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-fb">100%</span>
+            <button class="sm" data-zoom="fb" data-d="0.15">+</button>
+            <button class="sm" data-zoom="fb" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-fb"></div>
+        </div>
+        <aside class="inspector" id="insp-fb"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CHEAT SHEET / KNOWLEDGE MAP -->
+  <section id="v-cheatsheet" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Cheat Sheet / Knowledge Map — Bảng tra nhanh "Cứu nguy phòng thi"</h2>
+          <p class="muted" style="margin:0">Tổng hợp con số pháp lý, đối chiếu 3 sàn, công thức tính nhanh, 5 chuẩn mực đạo đức và bẫy đề cũ vs luật hiện hành.</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="cs-tabs"></div>
+      <div id="cs-content"></div>
+    </div>
+  </section>
+
+  <!-- 8. CORNELL NOTES -->
+  <section id="v-cornell" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Cornell Notes — Ghi chú 3 vùng + Active Recall (11 chủ đề)</h2>
+          <p class="muted" style="margin:0">Cột trái: Câu hỏi gợi nhớ (Cues) · Cột phải: Nội dung cốt lõi (Notes) · Đáy thẻ: Tóm tắt 1 câu (Summary).</p>
+        </div>
+      </div>
+      <div class="cornell-tools no-print">
+        <select id="cn-filter" aria-label="Lọc theo chủ đề"></select>
+        <label><input type="checkbox" id="cn-recall"> Ẩn ghi chú để tự kiểm tra (Active Recall)</label>
+        <button class="sm" id="cn-reveal-all" hidden>Mở hết tạm thời</button>
+        <button class="sm danger" id="cn-reset-mastery" style="margin-left:auto">Đặt lại tiến độ thuộc</button>
+      </div>
+      <div id="cn-list"></div>
+    </div>
+  </section>
+</main>
+
+<div class="author">
+  <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+  <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+</div>
+
+<script>
+const StudyMap = (() => {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MKEY = "study.cbttck.flowchart.mastered";
+  const TKEY = "study.cbttck.flowchart.theme";
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const svgEl = (tag, attrs = {}, text) => {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+  const PALETTE = [
+    { stroke: "var(--c1)", fill: "var(--c1-bg)" },
+    { stroke: "var(--c2)", fill: "var(--c2-bg)" },
+    { stroke: "var(--c3)", fill: "var(--c3-bg)" },
+    { stroke: "var(--c4)", fill: "var(--c4-bg)" },
+    { stroke: "var(--c5)", fill: "var(--c5-bg)" },
+    { stroke: "var(--c6)", fill: "var(--c6-bg)" },
+    { stroke: "var(--c7)", fill: "var(--c7-bg)" },
+    { stroke: "var(--c8)", fill: "var(--c8-bg)" }
+  ];
+
+  // =========================================================================
+  // 1. MIND MAP DATA (11 chủ đề cốt lõi bám sát 1.137 câu CBTTCK)
+  // =========================================================================
+  const MINDMAP = {
+    id: "root",
+    title: "CBTTCK\n11 Chủ đề",
+    desc: "Toàn cảnh kiến thức nền môn Những vấn đề cơ bản về chứng khoán và TTCK (1.137 câu ngân hàng đề, đối chiếu Luật CK 54/2019/QH14).",
+    points: [
+      "Mốc lịch sử VN: TTGDCK TP.HCM thành lập 11/7/1998, phiên GD đầu tiên 28/7/2000.",
+      "Luật CK 54/2019/QH14 thông qua 26/11/2019, hiệu lực 01/01/2021.",
+      "3 nguyên tắc hoạt động TTCK: Trung gian · Đấu giá (không định giá độc đoán) · Công khai thông tin."
+    ],
+    trap: "Nhóm chủ đề chiếm tỷ trọng câu hỏi cao nhất: Thị trường thứ cấp (301 câu), Công cụ tài chính (176), Phân tích & đầu tư (122), Thị trường sơ cấp (117).",
+    branches: [
+      {
+        id: "t1", side: "L", color: 0, label: "1. Tổng quan TTCK", badge: "61 câu",
+        desc: "Thị trường tài chính luân chuyển vốn từ nơi dư thừa sang nơi thiếu hụt; TTCK là bộ phận chủ yếu của Thị trường vốn (trung – dài hạn).",
+        points: [
+          "Kênh trực tiếp: mua trực tiếp CP, TP trên TTCK; Kênh gián tiếp: qua trung gian (ngân hàng, bảo hiểm).",
+          "TT Tiền tệ (≤ 1 năm, thanh khoản cao, rủi ro thấp): Tín phiếu KB, thương phiếu (hối phiếu/lệnh phiếu), chấp phiếu NH (BA), CDs, repo.",
+          "TT Vốn (> 1 năm, rủi ro cao & lợi tức cao hơn): TTCK, vay dài hạn, thuê mua (leasing), thế chấp.",
+          "5 chức năng TTCK: Huy động vốn · Môi trường đầu tư · Tạo thanh khoản · Đánh giá DN · Hỗ trợ chính sách vĩ mô."
+        ],
+        trap: "Bẫy hay gặp: TTCK KHÔNG bảo đảm lợi tức cố định và KHÔNG tập trung tiết kiệm để cho vay (đó là chức năng ngân hàng).",
+        children: [
+          { id: "t1-1", label: "Kênh trực tiếp vs Gián tiếp", desc: "Trực tiếp = NĐT mua CK thẳng từ TCPH (qua bảo lãnh); Gián tiếp = gửi tiết kiệm vào NH rồi NH cho DN vay.", points: ["Phân loại theo kỳ hạn: TT tiền tệ (≤1 năm) & TT vốn (>1 năm).", "Phân loại theo luân chuyển vốn: Sơ cấp & Thứ cấp.", "Phân loại theo tổ chức GD: Tập trung (SGDCK) & OTC."], trap: "OTC là thị trường thương lượng, có nhà tạo lập thị trường (market maker)." },
+          { id: "t1-2", label: "3 Nguyên tắc TTCK", desc: "Ba trụ cột vận hành TTCK hiện đại.", points: ["Nguyên tắc Trung gian: NĐT giao dịch qua CTCK/nhà bảo lãnh.", "Nguyên tắc Đấu giá: giá do cung–cầu quyết định, không định giá độc đoán.", "Nguyên tắc Công khai: minh bạch thông tin đầy đủ, kịp thời, công bằng."], trap: "Mua bán trực tiếp không qua trung gian là SAI với nguyên tắc TTCK tập trung." },
+          { id: "t1-3", label: "Chủ thể tham gia", desc: "4 nhóm chủ thể chính tạo nên hệ sinh thái TTCK.", points: ["Tổ chức phát hành: Chính phủ (TP), CTCP (CP, TP), TNHH (TP riêng lẻ), Quỹ (CCQ).", "Nhà đầu tư: Cá nhân & Tổ chức (chuyên gia vận hành, KL lớn).", "Tổ chức kinh doanh: CTCK, Công ty QLQ.", "Tổ chức vận hành & QL: UBCKNN, SGDCK, VSDC."], trap: "UBCKNN & SGDCK không trực tiếp mua bán chứng khoán." }
+        ]
+      },
+      {
+        id: "t2", side: "L", color: 1, label: "2. Công cụ tài chính", badge: "176 câu",
+        desc: "Theo Luật CK 2019: Cổ phiếu, Trái phiếu, CCQ, Chứng quyền, CW, Quyền mua CP, Chứng chỉ lưu ký, CK phái sinh. 3 thuộc tính: Sinh lời · Rủi ro · Thanh khoản.",
+        points: [
+          "Cổ phiếu: chứng khoán vốn, vô hạn, chủ sở hữu; Phổ thông (biểu quyết, nhận sau cùng) vs Ưu đãi (cổ tức cố định, nhận trước CPPT khi thanh lý).",
+          "Trái phiếu: chứng khoán nợ, có kỳ hạn, hoàn gốc & trả lãi bắt buộc; Callable (thu hồi), Convertible (chuyển đổi), Debenture (không thế chấp).",
+          "Tách/Gộp CP: đổi số lượng & mệnh giá tỷ lệ nghịch → Vốn điều lệ KHÔNG đổi.",
+          "Phái sinh: Kỳ hạn (OTC, thỏa thuận) · Tương lai (niêm yết, chuẩn hóa, ký quỹ) · Quyền chọn (quyền, không bắt buộc với người mua) · Hoán đổi."
+        ],
+        trap: "Hợp đồng tiền gửi ngân hàng KHÔNG phải là chứng khoán. Khi phá sản: Thuế/Nợ/Trái phiếu → Cổ đông ưu đãi → Cổ đông phổ thông (sau cùng).",
+        children: [
+          { id: "t2-1", label: "Cổ phiếu (Phổ thông & Ưu đãi)", desc: "Xác nhận quyền sở hữu một phần vốn điều lệ công ty cổ phần.", points: ["BV = (Tổng TS − Nợ − CP ưu đãi) / Số CPPT lưu hành.", "CP tăng trưởng: giữ lại LN tái đầu tư, ít/không chia cổ tức.", "CP phòng vệ (defensive): biến động thấp (điện, sữa, dược).", "CP ưu đãi biểu quyết: chỉ cổ đông sáng lập & tổ chức được CP ủy quyền, hạn chế chuyển nhượng."], trap: "Giá CP tăng trên sàn thứ cấp KHÔNG làm thay đổi vốn chủ sở hữu trên BCTC công ty!" },
+          { id: "t2-2", label: "Trái phiếu & Xếp hạng tín nhiệm", desc: "Chứng khoán nợ xác nhận nghĩa vụ trả gốc và lãi định kỳ.", points: ["TP ghi danh: chuyển nhượng phức tạp; TP vô danh: tự do, phổ biến nhất.", "Giá TP biến động NGƯỢC CHIỀU với lãi suất thị trường.", "TP dài hạn nhạy cảm với lãi suất mạnh hơn TP ngắn hạn.", "Xếp hạng tín nhiệm đánh giá khả năng trả gốc, lãi đúng hạn."], trap: "Mua TP thu lãi vốn tốt nhất khi lãi suất đang CAO và dự kiến GIẢM." },
+          { id: "t2-3", label: "Phái sinh · CW · Chứng quyền", desc: "Công cụ phái sinh xác nhận quyền đối với cam kết hợp đồng.", points: ["HĐTL VN30: 4 kỳ đáo hạn (tháng hiện tại, tháng kế tiếp, 2 tháng cuối 2 quý tiếp).", "Chứng quyền (Warrant): phát hành kèm TP/CP ưu đãi.", "CW (Chứng quyền có bảo đảm): do CTCK phát hành, có TS bảo đảm.", "Quyền mua CP: dành cho cổ đông hiện hữu, thời hạn ngắn."], trap: "Phân biệt Warrant (TCPH phát hành kèm TP/CPUD) với CW (CTCK phát hành) và Quyền mua (cho cổ đông hiện hữu)." }
+        ]
+      },
+      {
+        id: "t3", side: "L", color: 2, label: "3. Thị trường sơ cấp", badge: "117 câu",
+        desc: "Nơi mua bán lần đầu chứng khoán mới phát hành — là nơi DUY NHẤT tạo vốn mới chảy vào tổ chức phát hành.",
+        points: [
+          "Chào bán ra công chúng: qua phương tiện TTĐC (gồm Internet), hoặc ≥100 NĐT (không kể NĐT chuyên nghiệp), hoặc không xác định.",
+          "Chào bán riêng lẻ: cho NĐT chuyên nghiệp hoặc <100 NĐT, không quảng cáo đại chúng, thủ tục nhanh.",
+          "IPO (Luật CK 2019): VĐL ≥30 tỷ, 2 năm liền trước có lãi, không lỗ lũy kế, ≥15% bán cho ≥100 NĐT (≥10% nếu VĐL ≥1.000 tỷ), phân phối trong 90 ngày.",
+          "5 phương thức bảo lãnh: Cam kết chắc chắn · Dự phòng · Cố gắng cao nhất · Tối thiểu–Tối đa · Tất cả hoặc không."
+        ],
+        trap: "Bẫy đề cũ vs luật mới: Luật CK 2006 yêu cầu VĐL ≥10 tỷ & 1 năm có lãi; Luật CK 2019 nâng lên VĐL ≥30 tỷ & 2 năm có lãi!",
+        children: [
+          { id: "t3-1", label: "Ra công chúng vs Riêng lẻ", desc: "Phân biệt theo đối tượng chào bán và phương tiện quảng bá.", points: ["Chỉ cần quảng cáo trên Internet dù chỉ 50 NĐT mua vẫn là Chào bán ra công chúng.", "IPO sơ cấp: tăng vốn mới; IPO thứ cấp: bán cổ phần hiện hữu, không tăng VĐL.", "2 chế độ QLNN: Theo chất lượng (Merit) & Công bố đầy đủ (Full disclosure)."], trap: "Trong lúc UBCKNN duyệt hồ sơ, chỉ dùng Bản cáo bạch sơ bộ thăm dò, CẤM quảng cáo." },
+          { id: "t3-2", label: "5 Phương thức Bảo lãnh", desc: "Mức độ chia sẻ rủi ro phân phối giữa TCPH và tổ chức bảo lãnh.", points: ["Cam kết chắc chắn: mua toàn bộ giá chiết khấu → bán lại hưởng Hoa hồng chiết khấu.", "Dự phòng (Stand-by): mua nốt phần cổ đông hiện hữu không mua hết.", "Cố gắng cao nhất (Best efforts): làm đại lý, bán không hết trả lại.", "Tối thiểu–Tối đa: bán dưới mức sàn → hủy toàn bộ đợt.", "Tất cả hoặc không (All or none): không bán hết 100% → hủy."], trap: "CTCK chỉ được Bảo lãnh phát hành khi ĐÃ được cấp phép Tự doanh." }
+        ]
+      },
+      {
+        id: "t4", side: "L", color: 3, label: "4. Thị trường thứ cấp", badge: "301 câu",
+        desc: "Nơi mua đi bán lại chứng khoán đã phát hành; KHÔNG tạo vốn cho TCPH mà tạo thanh khoản và xác định giá theo cung–cầu.",
+        points: [
+          "Tập trung (SGDCK: HOSE, HNX, UPCoM): đấu giá tập trung, niêm yết chuẩn hóa, bù trừ đa phương.",
+          "Phi tập trung (OTC): thương lượng giá qua nhà tạo lập thị trường, thanh toán linh hoạt. Nghĩa rộng gồm cả CK niêm yết GD ngoài sàn (Thị trường thứ ba).",
+          "Ưu tiên khớp lệnh: (1) GIÁ (mua cao hơn / bán thấp hơn) → (2) THỜI GIAN (nhập trước).",
+          "Khớp lệnh định kỳ (ATO/ATC): KL khớp lớn nhất → Gần giá thực hiện gần nhất → Giá cao hơn."
+        ],
+        trap: "Khớp lệnh liên tục: giá thực hiện = giá của LỆNH NHẬP TRƯỚC (lệnh đang chờ trên sổ). Lệnh dừng MUA đặt CAO hơn giá TT; Lệnh dừng BÁN đặt THẤP hơn giá TT!",
+        children: [
+          { id: "t4-1", label: "Nguyên tắc khớp lệnh", desc: "Xương sống của ~100 câu bài tập khớp lệnh trong CBTTCK.", points: ["Định kỳ: tích lũy cầu từ cao xuống thấp, tích lũy cung từ thấp lên cao → tìm mức giá min(Cầu, Cung) lớn nhất.", "ATO/ATC ưu tiên trước LO trong khớp định kỳ.", "Liên tục: khớp ngay từng cặp theo giá lệnh đối ứng đang chờ."], trap: "Trần làm tròn XUỐNG bước giá, Sàn làm tròn LÊN bước giá để không vượt biên độ." },
+          { id: "t4-2", label: "Các loại lệnh & Giao dịch đặc biệt", desc: "Nắm chắc cơ chế kích hoạt của từng lệnh.", points: ["LO: ghi rõ giá, hiệu lực hết ngày.", "MP (HOSE) / MTL, MOK, MAK (HNX): lệnh thị trường trong khớp liên tục.", "IOC: khớp ngay phần nào được, phần còn lại hủy.", "Ký quỹ (Margin): CTCK cho vay tiền mua CK, thế chấp bằng chính CK đó.", "Bán khống (Short): vay CK bán trước, kỳ vọng giá GIẢM để mua lại trả."], trap: "Lệnh dừng (Stop) khi chạm ngưỡng sẽ biến thành Lệnh thị trường (không đảm bảo giá khớp chính xác)." },
+          { id: "t4-3", label: "Niêm yết & Kiểm soát", desc: "Điều kiện lên sàn, kiểm soát đặc biệt và hủy niêm yết.", points: ["Tiêu chuẩn định tính: ý kiến kiểm toán BCTC; định lượng: vốn, ROE, thời gian hoạt động.", "Bất lợi niêm yết: công khai cơ cấu sở hữu → nguy cơ bị thâu tóm.", "Kiểm soát đặc biệt: tiếp tục vi phạm CBTT sau khi đã bị cảnh báo.", "Hủy niêm yết bắt buộc: ngừng SXKD chính ≥ 1 năm, lỗ 3 năm liên tiếp..."], trap: "Giá trần/sàn nhiều phiên liên tiếp KHÔNG phải căn cứ tạm ngừng giao dịch mà là căn cứ giám sát/kiểm soát." }
+        ]
+      },
+      {
+        id: "t5", side: "L", color: 4, label: "5. Công ty chứng khoán", badge: "62 câu",
+        desc: "Tổ chức kinh doanh có điều kiện (CTCP hoặc TNHH tại VN), giữ vai trò trung gian kết nối cung–cầu vốn trên TTCK.",
+        points: [
+          "4 nghiệp vụ (Luật CK 2019) & Vốn pháp định (NĐ 155/2020): Môi giới (25 tỷ) · Tự doanh (50 tỷ) · Bảo lãnh phát hành (165 tỷ) · Tư vấn đầu tư (10 tỷ) ⇒ Tổng 250 tỷ.",
+          "Phái sinh: Môi giới 800 tỷ · Tự doanh 600 tỷ · Tư vấn 250 tỷ.",
+          "3 mô hình tổ chức: Chuyên doanh · Đa năng một phần (NHTM lập công ty con độc lập) · Đa năng hoàn toàn (NHTM làm trực tiếp).",
+          "Tỷ lệ an toàn tài chính (vốn khả dụng): ≥ 180% (cảnh báo khi < 180%, kiểm soát đặc biệt < 120%)."
+        ],
+        trap: "Đề cũ (NĐ 14/2007) tổng vốn pháp định là 300 tỷ (tự doanh 100 tỷ); hiện hành (NĐ 155/2020) là 250 tỷ (tự doanh 50 tỷ). CTCK tại VN KHÔNG có mô hình Công ty hợp danh!",
+        children: [
+          { id: "t5-1", label: "Front Office vs Back Office", desc: "Phân tách chức năng tạo doanh thu và hỗ trợ/kiểm soát.", points: ["Front Office (Khối 1): tạo thu nhập, đáp ứng nhu cầu KH (môi giới, tư vấn, IB).", "Back Office (Khối 2): lưu ký, thanh toán, kế toán, quản trị rủi ro.", "Nguyên tắc Tự doanh: Tách biệt quản lý · Ưu tiên lệnh KH · Bình ổn thị trường."], trap: "Phòng Tự doanh và Môi giới PHẢI tách biệt (tường lửa thông tin) để tránh xung đột lợi ích." },
+          { id: "t5-2", label: "Quản trị rủi ro (5 bước)", desc: "Quy trình chuẩn quản lý rủi ro trong CTCK.", points: ["5 bước: Thiết lập khung → Xác định → Phân tích (xác suất & mức độ) → Đánh giá (so sánh tiêu chí, ưu tiên) → Xử lý rủi ro.", "Yêu cầu bắt buộc: Bộ phận QTRR phải có tính ĐỘC LẬP."], trap: "So sánh tiêu chí & xếp thứ tự ưu tiên thuộc bước ĐÁNH GIÁ rủi ro (không phải Phân tích)." }
+        ]
+      },
+      {
+        id: "t6", side: "R", color: 5, label: "6. Công ty QLQ & Quỹ đầu tư", badge: "69 câu",
+        desc: "Công ty QLQ thực hiện 3 nghiệp vụ: Quản lý quỹ đầu tư · Quản lý danh mục đầu tư · Tư vấn đầu tư CK.",
+        points: [
+          "Cấu trúc vốn: Quỹ đóng (không mua lại liên tục, GD trên sàn, đầu tư được TS kém thanh khoản) vs Quỹ mở (mua bán lại trực tiếp với quỹ, NAV tính hàng ngày).",
+          "Góp vốn: Quỹ đại chúng (≥100 NĐT, chào bán rộng rãi, ≥50 tỷ) vs Quỹ thành viên (nhóm NĐT tổ chức, vốn lớn, không niêm yết).",
+          "Pháp lý: Mô hình Công ty (có tư cách pháp nhân, NĐT = cổ đông) · Hợp đồng (không pháp nhân, NĐT = người thụ hưởng) · Hợp danh.",
+          "Chỉ tiêu hiệu quả: NAV · Chiết khấu quỹ đóng · Sharpe · Treynor · Sortino · Alpha Jensen · Beta · Expense Ratio."
+        ],
+        trap: "Ngân hàng giám sát giữ tài sản quỹ tách biệt và lập Báo cáo giám sát tuân thủ; Công ty QLQ lập BCTC & báo cáo hoạt động.",
+        children: [
+          { id: "t6-1", label: "Quỹ đóng vs Quỹ mở", desc: "Phân biệt thanh khoản, giá giao dịch và khả năng đầu tư.", points: ["Quỹ đóng: Giá thị trường có thể chiết khấu/thặng dư so với NAV.", "Quỹ mở: Mua/bán trực tiếp tại giá NAV, cần giữ tỷ lệ tiền mặt cao.", "Ủy quyền hạn chế vs Ủy quyền toàn bộ trong quản lý danh mục."], trap: "Người sở hữu CCQ KHÔNG có quyền biểu quyết điều hành trực tiếp danh mục như cổ đông CTCP." },
+          { id: "t6-2", label: "Chỉ số đo hiệu quả Quỹ", desc: "4 tỷ số điều chỉnh rủi ro hay thi tính toán.", points: ["Sharpe = (Rp − Rf) / σ (chia độ lệch chuẩn — rủi ro tổng thể).", "Treynor = (Rp − Rf) / β (chia Beta — rủi ro hệ thống).", "Sortino = (Rp − Rf) / σ_down (chỉ tính biến động tiêu cực).", "Alpha = Rp − [Rf + β(Rm − Rf)]."], trap: "Tỷ suất LN theo NAV = (NAV_cuối − NAV_đầu + Cổ tức/phân phối) / NAV_đầu." }
+        ]
+      },
+      {
+        id: "t7", side: "R", color: 6, label: "7. Lưu ký, Bù trừ & Thanh toán", badge: "52 câu",
+        desc: "Hệ thống 2 cấp: VSDC (chuyển đổi từ VSD theo QĐ 26/2022/QĐ-TTg) ↔ Thành viên lưu ký (CTCK, NH lưu ký) ↔ Nhà đầu tư.",
+        points: [
+          "Nguyên tắc tài khoản: Tại 01 TVLK, NĐT chỉ mở 01 tài khoản lưu ký. Lưu ký tại VN là Lưu ký ghi sổ.",
+          "Chu kỳ thanh toán cơ sở: Cổ phiếu/CCQ/CW = T+2; Trái phiếu = T+1 (tính theo ngày làm việc, bỏ T7/CN/lễ).",
+          "Nguyên tắc DVP (Delivery Versus Payment): giao CK đồng thời với trả tiền → chặn rủi ro mất đối ứng.",
+          "Phái sinh áp dụng cơ chế Đối tác bù trừ trung tâm (CCP) kèm ký quỹ."
+        ],
+        trap: "Ngày GDKHQ = trước Ngày ĐKCC đúng 01 ngày làm việc (với T+2). Mua vào ngày GDKHQ trở đi KHÔNG được hưởng quyền!",
+        children: [
+          { id: "t7-1", label: "4 Hình thức lưu ký", desc: "Phân loại theo mức độ tách biệt và quyền sở hữu.", points: ["Lưu ký kín (đóng): thuê két an toàn, NH không biết nội dung.", "Lưu ký biệt lập: giữ riêng theo ký hiệu từng KH, chi phí cao.", "Lưu ký tổng hợp: gộp chung, chỉ đòi số lượng cùng loại (đặc quyền ưu tiên khi phá sản).", "Lưu ký phong tỏa: cấm sử dụng (vốn dự phòng bắt buộc)."], trap: "Rút chứng khoán có hiệu lực sau 01 ngày làm việc kể từ ngày VSDC nhận hồ sơ hợp lệ." },
+          { id: "t7-2", label: "Bù trừ đa phương & Xử lý thiếu", desc: "Cơ chế thanh toán an toàn tại VSDC.", points: ["Bù trừ đa phương: gộp mọi GD một mã trong ngày của thành viên không cần biết đối tác → 1 nghĩa vụ ròng.", "Thiếu tiền: vay Quỹ hỗ trợ thanh toán / NHTT.", "Thiếu CK: vay CK qua hệ thống Vay và Cho vay (SBL) của VSDC."], trap: "Đề cũ hay hỏi T+3 (cũ) ⇒ đọc kỹ đề: nếu đề nêu rõ T+3 thì tính T+3, mặc định hiện hành là T+2!" }
+        ]
+      },
+      {
+        id: "t8", side: "R", color: 7, label: "8. Hệ thống thông tin TTCK", badge: "48 câu",
+        desc: "Mục đích CBTT: Công khai · Minh bạch · Liên tục. 4 nguyên tắc: Chính xác/Trung thực/Đầy đủ · Kịp thời · Công bằng · Chịu trách nhiệm.",
+        points: [
+          "Nguồn thông tin quan trọng nhất: Tổ chức phát hành (công ty niêm yết).",
+          "3 loại CBTT của công ty đại chúng: Định kỳ (BCTC năm kiểm toán, bán niên soát xét, quý, BCTN) · Bất thường (trong 24 giờ) · Theo yêu cầu.",
+          "Tiêu chí Công ty đại chúng (Luật CK 2019): VĐL ≥30 tỷ VÀ ≥10% CP có quyền biểu quyết do ≥100 NĐT không phải cổ đông lớn nắm giữ (hoặc đã IPO).",
+          "Người nội bộ & Cổ đông lớn (≥5%): phải CBTT TRƯỚC và SAU khi giao dịch."
+        ],
+        trap: "Cung cấp thông tin trước cho cổ đông lớn để ổn định giá là VI PHẠM nguyên tắc công bằng. Chỉ số VN-Index điều chỉnh hệ số chia để chỉ số trước và sau biến động BẰNG NHAU.",
+        children: [
+          { id: "t8-1", label: "Trực tiếp vs Gián tiếp", desc: "Phân loại thông tin trên TTCK.", points: ["Trực tiếp: BCTC, phát hành, kết quả GD, chỉ số giá.", "Gián tiếp: chính sách kinh tế vĩ mô, diễn biến thị trường thế giới.", "Người thực hiện CBTT: Người đại diện theo PL hoặc người được ủy quyền CBTT."], trap: "BCTC năm kiểm toán công bố trên website công ty + phương tiện UBCKNN/SGDCK (không bắt buộc đăng báo giấy)." }
+        ]
+      },
+      {
+        id: "t9", side: "R", color: 0, label: "9. Quản lý & Giám sát TTCK", badge: "50 câu",
+        desc: "3 mục tiêu theo IOSCO: (1) Bảo vệ nhà đầu tư · (2) Thị trường công bằng, hiệu quả, minh bạch · (3) Giảm thiểu rủi ro hệ thống.",
+        points: [
+          "Cơ quan QLNN: UBCKNN (trực thuộc Bộ Tài chính từ 2004). VN theo mô hình Phân tán theo chức năng.",
+          "Tổ chức tự quản (SRO): SGDCK và Hiệp hội — bám sát thực tế nhanh hơn luật, bổ sung chuẩn mực đạo đức.",
+          "Mô hình giám sát 3 cấp: UBCKNN → SGDCK → CTCK. 3 nội dung: Tuân thủ · Giao dịch · Rủi ro.",
+          "Hành vi bị nghiêm cấm: Giao dịch nội gián (dùng tin nội bộ chưa công bố) & Thao túng giá (Pump & Dump, Poop & Scoop, cấu kết tạo cung cầu giả)."
+        ],
+        trap: "Thanh tra/giám sát KHÔNG nhằm bảo đảm nhà đầu tư có lãi! Chào mua công khai bắt buộc khi đạt ngưỡng 25% (và vượt tiếp 35, 45, 55, 65, 75%).",
+        children: [
+          { id: "t9-1", label: "Theo dõi vs Thanh tra", desc: "Hai phương thức giám sát bổ trợ nhau.", points: ["Theo dõi: thường nhật (trong ngày khi chạm trần/sàn, KL bất thường, tin đồn; nhiều ngày).", "Thanh tra: chủ yếu khi có sự cố/dấu hiệu vi phạm.", "5 nguyên tắc xử lý kỷ luật: Đúng đối tượng · Đúng hành vi · Đúng thẩm quyền/thủ tục · Đúng mức độ · Kịp thời triệt để."], trap: "Áp dụng mức phạt CAO NHẤT để răn đe là SAI (trái nguyên tắc đúng mức độ)." }
+        ]
+      },
+      {
+        id: "t10", side: "R", color: 1, label: "10. Đạo đức kinh doanh CK", badge: "29 câu",
+        desc: "Bản chất đạo đức của mọi nghề nghiệp là TÍNH TIN CẬY. Có 5 chuẩn mực đạo đức chung bắt buộc thuộc lòng.",
+        points: [
+          "5 chuẩn mực: (1) Cẩn trọng · (2) Tin cậy, trung thực & công bằng · (3) Chuyên nghiệp · (4) Tuân thủ · (5) Bảo mật.",
+          "Quy tắc quan trọng nhất của Cẩn trọng: 'Hiểu khách hàng' (KYC) → 'Phù hợp với khách hàng' (không xúi giao dịch dày để thu phí).",
+          "Ưu tiên khách hàng: Lệnh KH thực hiện TRƯỚC lệnh tự doanh / cá nhân môi giới; tài sản KH quản lý tách biệt hoàn toàn.",
+          "CẤM cam kết/hứa lợi nhuận (kể cả bằng miệng); phải công bố mọi xung đột lợi ích (vd CTCK đang bảo lãnh phát hành mã đó)."
+        ],
+        trap: "Người hành nghề tại CTCK CHỈ được mở TK giao dịch tại chính CTCK nơi mình làm việc. Thông tin KH không được chia sẻ kể cả cho công ty mẹ!",
+        children: [
+          { id: "t10-1", label: "Đạo đức Môi giới & Phân tích", desc: "Các tình huống thực tế hay ra thi.", points: ["Phân tích: báo cáo tách bạch sự thật & ý kiến cá nhân; thông báo xung đột nếu đang giữ cổ phiếu; cho KH/chủ mua trước.", "Không nhận việc cạnh tranh khi chưa có chấp thuận bằng văn bản của chủ.", "Chỉ được tiết lộ thông tin KH khi KH cho phép hoặc cơ quan QL yêu cầu thanh tra."], trap: "Biết lệnh lớn chưa khớp của KH A rồi báo KH B bán trước = Vi phạm nghiêm trọng chuẩn mực Bảo mật!" }
+        ]
+      },
+      {
+        id: "t11", side: "R", color: 2, label: "11. Phân tích & Đầu tư CK", badge: "122 câu",
+        desc: "Kết hợp Phân tích cơ bản (vĩ mô → ngành → BCTC → định giá) và Phân tích kỹ thuật (xu hướng, hỗ trợ/kháng cự, mô hình giá).",
+        points: [
+          "Lãi suất ↑ ⇒ Giá cổ phiếu ↓ và Giá trái phiếu ↓ (và ngược lại).",
+          "P/E = Giá thị trường / EPS (phản ánh kỳ vọng tăng trưởng; KHÔNG dùng cổ tức trong P/E).",
+          "Thanh toán ngắn hạn: Current Ratio = TSNH / Nợ NH. Phát hành TP làm tăng Nợ dài hạn, TS ngắn hạn (tiền) & Tổng TS — Vốn CSH không đổi.",
+          "PTKT: Hỗ trợ (vùng giá ngừng giảm, bật lên) · Kháng cự (ngừng tăng) · Vai–Đầu–Vai ngược ở đáy báo đảo chiều ĐI LÊN."
+        ],
+        trap: "Chỉ số giá theo Dow Jones (bình quân giá): tách cổ phiếu làm Hệ số chia GIẢM. Phát hành cổ phiếu mới tăng cả Tài sản và Vốn chủ sở hữu, Nợ không đổi.",
+        children: [
+          { id: "t11-1", label: "BCTC & Chỉ số tài chính", desc: "Các chỉ tiêu nền tảng hay xuất hiện trong CBTTCK.", points: ["EPS = (LNST − Cổ tức CP ưu đãi) / Số CPPT lưu hành BQ.", "ROE = LNST / Vốn CSH; ROA = LNST / Tổng TS.", "Vốn lưu động ròng = TSNH − Nợ NH."], trap: "Giá cổ phiếu tăng trên sàn thứ cấp không làm tăng vốn cổ đông trên BCTC." }
+        ]
+      }
+    ]
+  };
+
+  // =========================================================================
+  // 2. CONCEPT MAP DATA (Mạng lưới khái niệm & Luân chuyển vốn)
+  // =========================================================================
+  const CONCEPT = {
+    width: 1160, height: 690,
+    nodes: [
+      { id: "gov", x: 475, y: 18, w: 210, h: 58, color: 5, title: "UBCKNN (Bộ Tài chính)", sub: "Quản lý NN · Cấp phép · Thanh tra",
+        desc: "Cơ quan quản lý nhà nước trực tiếp về CK và TTCK theo mô hình phân tán theo chức năng.",
+        points: ["Cấp GCN chào bán ra công chúng & giấy phép CTCK/QLQ.", "Giám sát cấp cao nhất trong mô hình 3 cấp.", "Xử phạt vi phạm (Chủ tịch UBCKNN, Chánh Thanh tra)."] },
+      { id: "inv", x: 18, y: 270, w: 182, h: 72, color: 0, title: "Nhà đầu tư (Dư vốn)", sub: "Cá nhân · Tổ chức · Quỹ",
+        desc: "Chủ thể có vốn nhàn rỗi muốn tìm kiếm sinh lời trên thị trường tài chính.",
+        points: ["Kênh trực tiếp: mua CP/TP/CCQ qua CTCK hoặc nhà bảo lãnh.", "Kênh gián tiếp: gửi tiền vào NHTM/bảo hiểm.", "NĐT tổ chức giao dịch KL lớn, có chuyên gia vận hành."] },
+      { id: "ctck", x: 295, y: 270, w: 175, h: 72, color: 4, title: "CTCK & Công ty QLQ", sub: "Trung gian · BLPH · Môi giới",
+        desc: "Cầu nối bắt buộc theo nguyên tắc trung gian trên cả sơ cấp và thứ cấp.",
+        points: ["CTCK: Môi giới (25t), Tự doanh (50t), BLPH (165t), Tư vấn (10t).", "Công ty QLQ: Quản lý quỹ, quản lý danh mục, tư vấn.", "Bắt buộc tách bạch tài sản KH và ưu tiên lệnh KH."] },
+      { id: "pri", x: 550, y: 155, w: 205, h: 66, color: 3, title: "Thị trường Sơ cấp", sub: "IPO · Phát hành thêm · Bảo lãnh",
+        desc: "Nơi mua bán lần đầu chứng khoán mới phát hành — kênh duy nhất bơm vốn cho TCPH.",
+        points: ["Điều kiện IPO (Luật 2019): VĐL ≥30 tỷ, 2 năm lãi, không lỗ lũy kế.", "Phân phối qua 5 phương thức bảo lãnh phát hành.", "Chào bán ra công chúng phải đăng ký UBCKNN."] },
+      { id: "sec", x: 550, y: 365, w: 205, h: 66, color: 1, title: "Thị trường Thứ cấp", sub: "HOSE · HNX · UPCoM · OTC",
+        desc: "Nơi mua đi bán lại chứng khoán giữa các NĐT — tạo thanh khoản & xác định giá.",
+        points: ["Không tạo thêm vốn cho doanh nghiệp phát hành.", "SGDCK: đấu giá tập trung; OTC: thương lượng qua nhà tạo lập TT.", "Giá hình thành theo nguyên tắc ưu tiên Giá → Thời gian."] },
+      { id: "sro", x: 895, y: 118, w: 235, h: 62, color: 0, title: "Tổ chức Tự quản (SRO)", sub: "SGDCK · Hiệp hội",
+        desc: "Giám sát cấp 2 đối với thành viên, công ty niêm yết và công bố thông tin.",
+        points: ["Bám sát thị trường nhanh hơn văn bản pháp luật.", "Bổ sung chuẩn mực đạo đức nghề nghiệp."] },
+      { id: "iss", x: 895, y: 270, w: 235, h: 72, color: 2, title: "Tổ chức phát hành", sub: "Chính phủ · CTCP · Quỹ",
+        desc: "Chủ thể thiếu vốn cần huy động vốn trung – dài hạn qua thị trường sơ cấp.",
+        points: ["Chính phủ: Trái phiếu CP (bù đắp ngân sách không in tiền).", "CTCP: Cổ phiếu, Trái phiếu; TNHH: Trái phiếu riêng lẻ.", "Nguồn cung cấp thông tin quan trọng nhất trên TTCK."] },
+      { id: "vsdc", x: 550, y: 505, w: 205, h: 66, color: 7, title: "VSDC & NHTT", sub: "Lưu ký 2 cấp · Bù trừ · DVP · CCP",
+        desc: "Hạ tầng sau giao dịch bảo đảm chuyển giao CK đồng thời với thanh toán tiền.",
+        points: ["Cơ sở: CP/CCQ/CW = T+2; Trái phiếu = T+1.", "Phái sinh: Đối tác bù trừ trung tâm (CCP).", "Thực hiện quyền theo danh sách ngày ĐKCC."] },
+      { id: "bank", x: 260, y: 590, w: 215, h: 64, color: 6, title: "Trung gian Tài chính", sub: "NHTM · Bảo hiểm (Kênh gián tiếp)",
+        desc: "Tập trung nguồn vốn tiết kiệm rồi phân phối lại qua cho vay/tín dụng (chịu rủi ro tín dụng).",
+        points: ["NĐT không nắm trực tiếp chứng khoán của doanh nghiệp.", "Phân biệt rõ với TTCK (kênh tài chính trực tiếp)."] }
+    ],
+    edges: [
+      { from: "gov", to: "pri", label: "Cấp GCN chào bán" },
+      { from: "gov", to: "sro", label: "Quản lý & ủy quyền" },
+      { from: "gov", to: "ctck", label: "Cấp phép · QTRR ≥180%", ctrl: [320, 82] },
+      { from: "inv", to: "ctck", label: "Đặt lệnh / IPO" },
+      { from: "ctck", to: "pri", label: "Bảo lãnh phát hành" },
+      { from: "pri", to: "iss", label: "Vốn mới → TCPH" },
+      { from: "ctck", to: "sec", label: "Chuyển lệnh khớp" },
+      { from: "sec", to: "vsdc", label: "Bù trừ đa phương" },
+      { from: "vsdc", to: "ctck", label: "Ghi sổ 2 cấp (DVP)", ctrl: [390, 495] },
+      { from: "sro", to: "sec", label: "Giám sát GD", ctrl: [800, 295] },
+      { from: "iss", to: "sro", label: "Niêm yết & CBTT 24h" },
+      { from: "inv", to: "bank", label: "Gửi tiết kiệm (Gián tiếp)" },
+      { from: "bank", to: "iss", label: "Cho vay tín dụng (Kênh gián tiếp)", ctrl: [985, 650] }
+    ]
+  };
+
+  // =========================================================================
+  // 3. FLOWCHARTS DATA (4 lưu đồ quy trình & quyết định trọng tâm)
+  // =========================================================================
+  const FLOWCHARTS = [
+    {
+      id: "matching", label: "1. Khớp lệnh Định kỳ & Liên tục",
+      width: 920, height: 600,
+      nodes: [
+        { id: "m1", type: "pill", x: 350, y: 18, w: 220, h: 44, color: 0, text: "Nhận lệnh vào Sở GDCK",
+          desc: "Kiểm tra tính hợp lệ của lệnh: biên độ giá, bước giá (10/50/100đ), đơn vị lô (100 CP), ký quỹ tiền/CK.",
+          points: ["Trần = TC × (1 + biên độ) → làm tròn XUỐNG bước giá.", "Sàn = TC × (1 − biên độ) → làm tròn LÊN bước giá."], trap: "Giá 106.050đ trên HOSE (mức ≥50.000đ, bước 100đ) là KHÔNG hợp lệ!" },
+        { id: "m2", type: "diamond", x: 355, y: 98, w: 210, h: 80, color: 4, text: "Phiên Định kỳ\n(ATO / ATC)?",
+          desc: "HOSE: ATO (9:00–9:15), Liên tục (9:15–11:30 & 13:00–14:30), ATC (14:30–14:45). HNX không có ATO, có ATC & PLO.",
+          points: ["Định kỳ: tập hợp lệnh trong khoảng thời gian rồi xác định 1 mức giá khớp duy nhất.", "Liên tục: khớp ngay tức thì khi có lệnh đối ứng thỏa giá."] },
+        { id: "m3", type: "box", x: 60, y: 222, w: 260, h: 66, color: 1, text: "Tính KL cộng dồn Mua (cao→thấp)\n& Bán (thấp→cao)",
+          desc: "Bước 1 giải bài tập khớp lệnh định kỳ: lập bảng 4 cột (KL mua cộng dồn | Giá | KL bán cộng dồn | KL khớp = min).",
+          points: ["ATO/ATC luôn cộng dồn ở mọi mức giá (ưu tiên cao nhất).", "Mua cộng từ giá CAO xuống thấp; Bán cộng từ giá THẤP lên cao."] },
+        { id: "m4", type: "diamond", x: 80, y: 325, w: 220, h: 80, color: 4, text: "Có >1 mức giá đạt\nKL khớp lớn nhất?",
+          desc: "Nguyên tắc (i): Chọn mức giá đạt khối lượng giao dịch thực hiện LỚN NHẤT.",
+          points: ["Nếu duy nhất 1 mức giá đạt max KL → chốt ngay mức giá đó!"] },
+        { id: "m5", type: "box", x: 40, y: 445, w: 300, h: 68, color: 2, text: "Chọn giá GẦN giá khớp gần nhất\n(nếu vẫn bằng nhau → GIÁ CAO HƠN)",
+          desc: "Nguyên tắc (ii) & (iii) xử lý trường hợp nhiều mức giá cùng max KL.",
+          points: ["(ii) Gần nhất với giá thực hiện gần nhất (hoặc giá tham chiếu nếu đầu ngày).", "(iii) Nếu cách đều 2 phía ⇒ chọn MỨC GIÁ CAO HƠN."], trap: "Thứ tự chuẩn phòng thi: KL max → Gần giá gần nhất → Giá cao hơn (KHÔNG dùng tiêu chí dư nhỏ nhất)." },
+        { id: "m6", type: "box", x: 560, y: 222, w: 280, h: 66, color: 3, text: "Khớp lệnh Liên tục\nƯu tiên: GIÁ → THỜI GIAN",
+          desc: "Sổ lệnh sắp xếp lệnh mua giá cao lên đầu, lệnh bán giá thấp lên đầu; cùng giá thì lệnh nhập trước đứng trước.",
+          points: ["Mua LO giá cao hơn ưu tiên trước.", "Bán LO giá thấp hơn ưu tiên trước.", "Cùng giá: nhập lúc 9h22 ưu tiên trước 9h25."] },
+        { id: "m7", type: "box", x: 560, y: 332, w: 280, h: 66, color: 3, text: "Giá khớp = Giá của LỆNH\nĐÃ NHẬP TRƯỚC (chờ trên sổ)",
+          desc: "Quy tắc vàng giải bài tập khớp lệnh liên tục!",
+          points: ["VD: Mua 25,0 đang chờ; Bán 24,5 nhập vào ⇒ khớp tại 25,0.", "Lệnh MP/MTL khớp lần lượt các mức giá đối ứng tốt nhất đang chờ."], trap: "Rất nhiều thí sinh chọn nhầm trung bình cộng hoặc giá lệnh nhập sau — LUÔN lấy giá lệnh chờ trước!" },
+        { id: "m8", type: "pill", x: 350, y: 538, w: 220, h: 44, color: 7, text: "Gửi kết quả về VSDC thanh toán",
+          desc: "Phân bổ lệnh khớp theo thứ tự ưu tiên, gửi sang VSDC bù trừ đa phương & thanh toán T+2 (CP) / T+1 (TP).",
+          points: ["Phần lệnh chưa khớp tiếp tục chờ (LO) hoặc tự hủy (ATO/ATC/IOC/MOK)."] }
+      ],
+      edges: [
+        { from: "m1", to: "m2", label: "" },
+        { from: "m2", to: "m3", label: "Đúng (Định kỳ)" },
+        { from: "m2", to: "m6", label: "Không (Liên tục)" },
+        { from: "m3", to: "m4", label: "" },
+        { from: "m4", to: "m5", label: "Có (>1 mức)" },
+        { from: "m4", to: "m8", label: "Duy nhất" },
+        { from: "m5", to: "m8", label: "" },
+        { from: "m6", to: "m7", label: "" },
+        { from: "m7", to: "m8", label: "" }
+      ]
+    },
+    {
+      id: "issuance", label: "2. Phát hành Sơ cấp & Bảo lãnh",
+      width: 920, height: 600,
+      nodes: [
+        { id: "i1", type: "pill", x: 345, y: 16, w: 230, h: 44, color: 0, text: "ĐHĐCĐ thông qua phương án",
+          desc: "Bước 1 trong thủ tục phát hành: ĐHĐCĐ quyết định loại CP, số lượng, phương án sử dụng vốn.",
+          points: ["HĐQT quyết định thời điểm, giá và phương thức phân phối (trong phát hành riêng lẻ)."] },
+        { id: "i2", type: "diamond", x: 340, y: 92, w: 240, h: 80, color: 4, text: "Quảng bá TTĐC hoặc\n≥100 NĐT không CN?",
+          desc: "Ranh giới pháp lý giữa Chào bán ra công chúng và Chào bán riêng lẻ.",
+          points: ["Dùng Internet / báo chí dù chỉ 50 người mua vẫn tính là RA CÔNG CHÚNG!"] },
+        { id: "i3", type: "box", x: 55, y: 215, w: 265, h: 72, color: 2, text: "Chào bán RIÊNG LẺ\n(<100 NĐT / NĐT chuyên nghiệp)",
+          desc: "Không qua TTĐC, thủ tục nhanh gọn, thường để chọn đối tác chiến lược hoặc vốn huy động nhỏ.",
+          points: ["Hạn chế chuyển nhượng tối thiểu theo luật (1 năm với NĐT chuyên nghiệp, 3 năm với chiến lược).", "Không nhằm quảng bá rộng rãi thương hiệu."] },
+        { id: "i4", type: "box", x: 560, y: 215, w: 300, h: 72, color: 1, text: "Chào bán RA CÔNG CHÚNG (IPO)\nVĐL ≥30 tỷ · 2 năm lãi · 0 lỗ lũy kế",
+          desc: "Kiểm tra điều kiện định lượng + định tính theo Điều 15 Luật CK 2019.",
+          points: ["≥15% CP biểu quyết bán cho ≥100 NĐT nhỏ (≥10% nếu VĐL ≥1.000 tỷ).", "BCTC kiểm toán, Bản cáo bạch ký bởi CT HĐQT, TGĐ, KTT, đại diện BLPH."], trap: "Luật CK 2006 cũ: VĐL ≥10 tỷ, 1 năm có lãi. Trái phiếu ra công chúng thêm điều kiện không nợ quá hạn >1 năm!" },
+        { id: "i5", type: "box", x: 560, y: 325, w: 300, h: 74, color: 3, text: "Chọn phương thức Bảo lãnh\n& Đăng ký hồ sơ tại UBCKNN",
+          desc: "Chọn 1 trong 5 phương thức bảo lãnh phát hành tùy khẩu vị rủi ro.",
+          points: ["Chắc chắn: mua hết hưởng hoa hồng chiết khấu.", "Dự phòng: mua nốt phần cổ đông hiện hữu bỏ quyền.", "Cố gắng cao nhất: bán không hết trả lại.", "Tối thiểu–Tối đa: dưới sàn → hủy toàn bộ.", "Tất cả hoặc không: thiếu 1 CP cũng hủy."], trap: "Chờ UBCKNN duyệt: CẤM quảng cáo, chỉ dùng Bản cáo bạch sơ bộ thăm dò." },
+        { id: "i6", type: "box", x: 560, y: 435, w: 300, h: 62, color: 7, text: "Công bố phát hành & Phân phối\n(tối đa 90 ngày từ ngày GCN hiệu lực)",
+          desc: "Thực hiện phân phối chứng khoán và thu tiền qua tài khoản phong tỏa.",
+          points: ["Hoàn thành phân phối trong 90 ngày kể từ ngày GCN đăng ký chào bán có hiệu lực.", "Kết thúc đợt: báo cáo kết quả lên UBCKNN."] },
+        { id: "i7", type: "pill", x: 340, y: 535, w: 240, h: 44, color: 0, text: "Báo cáo kết quả · Lưu ký · Lên sàn",
+          desc: "Chứng khoán đăng ký tập trung tại VSDC và đưa vào giao dịch trên thị trường thứ cấp.",
+          points: ["Vốn mới chính thức chảy vào doanh nghiệp (trừ IPO thứ cấp bán cổ phần hiện hữu)."] }
+      ],
+      edges: [
+        { from: "i1", to: "i2", label: "" },
+        { from: "i2", to: "i3", label: "Không" },
+        { from: "i2", to: "i4", label: "Có (Ra công chúng)" },
+        { from: "i4", to: "i5", label: "Đủ điều kiện" },
+        { from: "i5", to: "i6", label: "UBCKNN cấp GCN" },
+        { from: "i3", to: "i7", label: "Hoàn tất phân phối" },
+        { from: "i6", to: "i7", label: "Báo cáo UBCKNN" }
+      ]
+    },
+    {
+      id: "settlement", label: "3. Thanh toán T+2 & Ngày GDKHQ",
+      width: 920, height: 590,
+      nodes: [
+        { id: "s1", type: "pill", x: 320, y: 16, w: 280, h: 44, color: 0, text: "Ngày T: Khớp lệnh trên SGDCK",
+          desc: "Giao dịch được xác lập trên HOSE/HNX/UPCoM và truyền sang VSDC cuối ngày T.",
+          points: ["Bù trừ đa phương: gộp toàn bộ lệnh mua/bán một mã của TVLK → chỉ còn 1 nghĩa vụ ròng."] },
+        { id: "s2", type: "diamond", x: 350, y: 92, w: 220, h: 78, color: 4, text: "Loại chứng khoán\ngiao dịch?",
+          desc: "Chu kỳ thanh toán khác nhau giữa Cổ phiếu/CCQ/CW và Trái phiếu.",
+          points: ["Tính theo NGÀY LÀM VIỆC (bỏ Thứ 7, Chủ nhật, ngày lễ)."] },
+        { id: "s3", type: "box", x: 60, y: 208, w: 270, h: 62, color: 1, text: "Cổ phiếu · CCQ · CW\nChu kỳ T + 2 (GDKHQ = ĐKCC − 1)",
+          desc: "Mua ngày T → T+2 chứng khoán & tiền về tài khoản (hiện hành trưa T+2 giao dịch được chiều T+2).",
+          points: ["VD: ĐKCC là Thứ Hai ⇒ Mua chậm nhất Thứ Năm tuần trước; Thứ Sáu là ngày GDKHQ.", "Đề cũ hỏi T+3 ⇒ tính lùi 3 ngày làm việc."], trap: "Mua vào ngày GDKHQ (trước ĐKCC 1 ngày làm việc) KHÔNG kịp có tên ngày ĐKCC!" },
+        { id: "s4", type: "box", x: 590, y: 208, w: 270, h: 62, color: 2, text: "Trái phiếu (TT cơ sở)\nChu kỳ T + 1",
+          desc: "Thanh toán nhanh hơn cổ phiếu 1 ngày làm việc.",
+          points: ["Phái sinh thanh toán lãi/lỗ hàng ngày qua cơ chế CCP tại VSDC."] },
+        { id: "s5", type: "diamond", x: 340, y: 308, w: 240, h: 78, color: 5, text: "Thành viên đủ tiền\n& chứng khoán?",
+          desc: "VSDC đối chiếu nghĩa vụ thanh toán tiền tại NHTT và số dư CK tại tài khoản lưu ký.",
+          points: ["Tuân thủ nguyên tắc DVP: giao CK đồng thời với trả tiền."] },
+        { id: "s6", type: "box", x: 580, y: 422, w: 290, h: 66, color: 5, text: "Xử lý mất khả năng thanh toán\nThiếu tiền → Quỹ HTTT / NHTT\nThiếu CK → Vay hệ thống SBL VSDC",
+          desc: "Cơ chế phòng ngừa rủi ro đổ vỡ dây chuyền trên thị trường.",
+          points: ["Thiếu tiền: vay Quỹ hỗ trợ thanh toán hoặc Ngân hàng thanh toán.", "Thiếu CK: vay chứng khoán qua hệ thống SBL do VSDC quản lý."] },
+        { id: "s7", type: "pill", x: 180, y: 520, w: 560, h: 46, color: 3, text: "Hoàn tất thanh toán DVP → Ghi sổ 2 cấp (VSDC → TVLK → NĐT)",
+          desc: "Chứng khoán chuyển vào tiểu khoản giao dịch; người có tên tại ngày ĐKCC được phân bổ cổ tức/quyền mua.",
+          points: ["Tại 01 TVLK, mỗi NĐT chỉ mở 01 tài khoản lưu ký."] }
+      ],
+      edges: [
+        { from: "s1", to: "s2", label: "" },
+        { from: "s2", to: "s3", label: "CP / CCQ / CW" },
+        { from: "s2", to: "s4", label: "Trái phiếu" },
+        { from: "s3", to: "s5", label: "Đến hạn T+2" },
+        { from: "s4", to: "s5", label: "Đến hạn T+1" },
+        { from: "s5", to: "s7", label: "Đủ (DVP)" },
+        { from: "s5", to: "s6", label: "Thiếu" },
+        { from: "s6", to: "s7", label: "Bù đắp xong" }
+      ]
+    },
+    {
+      id: "orders", label: "4. Cây quyết định Chọn Loại Lệnh",
+      width: 920, height: 590,
+      nodes: [
+        { id: "o1", type: "pill", x: 335, y: 16, w: 250, h: 44, color: 0, text: "NĐT muốn đặt lệnh giao dịch",
+          desc: "Xác định mục tiêu: ưu tiên chắc chắn giá, chắc chắn khớp ngay, hay tự động kích hoạt khi giá chạm ngưỡng.",
+          points: ["Phân biệt lệnh dùng ở VN (LO, ATO, ATC, MP, MTL, MOK, MAK, PLO) và lệnh lý thuyết/quốc tế (Stop, GTC, IOC)."] },
+        { id: "o2", type: "diamond", x: 345, y: 92, w: 230, h: 80, color: 4, text: "Chờ giá chạm ngưỡng\nmới kích hoạt?",
+          desc: "Phân tách nhóm Lệnh Dừng (Stop Order) khỏi lệnh thực hiện ngay.",
+          points: ["Lệnh dừng dùng để cắt lỗ hoặc bảo vệ lợi nhuận tự động."] },
+        { id: "o3", type: "box", x: 40, y: 215, w: 280, h: 78, color: 5, text: "LỆNH DỪNG (Stop Order)\n• Dừng BÁN: đặt THẤP hơn giá TT\n• Dừng MUA: đặt CAO hơn giá TT",
+          desc: "Khi giá thị trường chạm/vượt ngưỡng dừng → biến thành Lệnh Thị Trường (MP) và khớp ở giao dịch kế tiếp!",
+          points: ["VD: Giá đang 60k, muốn tự bán bảo vệ lãi ở 55k ⇒ Lệnh Dừng Bán 55k (đặt LO bán 55k sẽ khớp ngay ở 60k!).", "Dừng Mua đặt cao hơn giá TT để cắt lỗ vị thế bán khống hoặc mua theo đà tăng."], trap: "Câu 29 bẫy kinh điển: Dừng BÁN đặt THẤP hơn giá thị trường; khi chạm 53 1/2 sẽ khớp ở giao dịch kế tiếp (53 3/8)." },
+        { id: "o4", type: "diamond", x: 560, y: 215, w: 240, h: 78, color: 4, text: "Khống chế mức giá\ncụ thể (giá tối đa/tối thiểu)?",
+          desc: "Quyết định giữa Lệnh Giới Hạn (LO) và Lệnh Thị Trường / Định kỳ.",
+          points: ["LO mua: khớp ≤ giá đặt; LO bán: khớp ≥ giá đặt."] },
+        { id: "o5", type: "box", x: 360, y: 345, w: 230, h: 66, color: 1, text: "LỆNH GIỚI HẠN (LO)\nChắc chắn giá · Không chắc khớp",
+          desc: "Có hiệu lực suốt ngày giao dịch (trừ khi hủy/sửa); có mặt ở cả 3 sàn HOSE, HNX, UPCoM.",
+          points: ["Nếu giá chạm 66 3/4 mà LO mua 66 3/4 chưa khớp ⇒ có lệnh cùng giá đặt trước đã dùng hết KL đối ứng."] },
+        { id: "o6", type: "diamond", x: 645, y: 340, w: 220, h: 78, color: 4, text: "Phiên Định kỳ\nhay Liên tục?",
+          desc: "Chọn giữa ATO/ATC (định kỳ) và MP/MTL/MOK/MAK (liên tục).",
+          points: ["Mọi lệnh không ghi giá đều ưu tiên khớp trước LO."] },
+        { id: "o7", type: "box", x: 360, y: 465, w: 240, h: 70, color: 3, text: "ATO (mở cửa HOSE)\nATC (đóng cửa HOSE & HNX)\nPLO (sau giờ HNX)",
+          desc: "Khớp theo mức giá định kỳ duy nhất; phần dư tự hủy ngay sau phiên.",
+          points: ["HNX KHÔNG có lệnh ATO; có PLO khớp theo giá đóng cửa trong 14:45–15:00."] },
+        { id: "o8", type: "box", x: 635, y: 465, w: 250, h: 70, color: 2, text: "MP (HOSE) · MTL / MOK / MAK (HNX)\nChắc khớp nhanh · Chấp nhận trượt giá",
+          desc: "Lệnh thị trường khớp ngay với lệnh đối ứng tốt nhất đang chờ trên sổ.",
+          points: ["MP / MTL: dư chưa khớp → chuyển thành LO.", "MAK (giống IOC): khớp phần nào được, dư hủy ngay.", "MOK (giống FOK): không khớp hết 100% → hủy toàn bộ."] }
+      ],
+      edges: [
+        { from: "o1", to: "o2", label: "" },
+        { from: "o2", to: "o3", label: "Có (Cắt lỗ / Bảo vệ lãi)" },
+        { from: "o2", to: "o4", label: "Không (Vào sổ ngay)" },
+        { from: "o4", to: "o5", label: "Có (Ghi giá)" },
+        { from: "o4", to: "o6", label: "Không ghi giá" },
+        { from: "o6", to: "o7", label: "Định kỳ / Sau giờ" },
+        { from: "o6", to: "o8", label: "Liên tục" }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 4. TREE DIAGRAMS DATA (3 cây phân loại hệ thống)
+  // =========================================================================
+  const TREES = [
+    {
+      id: "instruments", label: "1. Công cụ Tài chính & Chứng khoán",
+      root: "Công cụ Tài chính (TTTC)",
+      branches: [
+        {
+          title: "Thị trường Tiền tệ (≤ 1 năm · Thanh khoản cao · Rủi ro thấp)", color: 0,
+          items: [
+            { name: "Tín phiếu Kho bạc (T-Bill)", note: "An toàn & lỏng nhất; NHTW dùng trong nghiệp vụ thị trường mở điều tiết cung tiền." },
+            { name: "Thương phiếu", note: "Gồm Hối phiếu (người bán ký phát đòi tiền) & Lệnh phiếu (người mua ký phát cam kết trả)." },
+            { name: "Chấp phiếu Ngân hàng (BA)", note: "Hối phiếu DN được NH đóng dấu chấp nhận trả thay nếu DN không trả." },
+            { name: "Chứng chỉ tiền gửi (CDs) · Repo · Vay liên ngân hàng", note: "Công cụ huy động ngắn hạn của định chế tài chính." }
+          ]
+        },
+        {
+          title: "Chứng khoán Vốn (Thị trường Vốn > 1 năm)", color: 1,
+          items: [
+            { name: "Cổ phiếu Phổ thông", note: "Có quyền biểu quyết, cổ tức biến đổi theo LN, nhận tài sản sau cùng khi phá sản." },
+            { name: "Cổ phiếu Ưu đãi", note: "Ưu đãi cổ tức (cố định, thường không biểu quyết; tích lũy vs không tích lũy), Ưu đãi biểu quyết, Ưu đãi hoàn lại." },
+            { name: "Chứng chỉ Quỹ đầu tư (CCQ)", note: "Xác nhận quyền sở hữu phần vốn góp quỹ; KHÔNG có quyền biểu quyết điều hành danh mục." }
+          ]
+        },
+        {
+          title: "Chứng khoán Nợ (Trái phiếu)", color: 2,
+          items: [
+            { name: "Theo chủ thể phát hành", note: "TP Chính phủ (rủi ro vỡ nợ thấp nhất) · TP Chính quyền địa phương · TP Doanh nghiệp." },
+            { name: "Theo bảo đảm & hình thức", note: "TP có đảm bảo vs Debenture (không thế chấp) · TP vô danh (tự do) vs TP ghi danh (phức tạp)." },
+            { name: "Theo điều khoản đặc biệt", note: "Callable (thu hồi trước hạn) · Convertible (chuyển đổi sang CP) · Zero-coupon (chiết khấu, không trả lãi định kỳ)." }
+          ]
+        },
+        {
+          title: "Chứng khoán Phái sinh & Công cụ lai", color: 3,
+          items: [
+            { name: "Hợp đồng Kỳ hạn (Forward) vs Tương lai (Future)", note: "Đều là cam kết bắt buộc; Kỳ hạn = OTC thỏa thuận, Tương lai = niêm yết chuẩn hóa, ký quỹ." },
+            { name: "Hợp đồng Quyền chọn (Call / Put) & Hoán đổi (Swap)", note: "Người mua có quyền (trả phí, lỗ tối đa = phí); người bán có nghĩa vụ thực hiện." },
+            { name: "Chứng quyền · CW · Quyền mua CP · Chứng chỉ lưu ký", note: "Warrant (kèm TP/CPUD) · CW (CTCK phát hành) · Quyền mua (cổ đông hiện hữu, ngắn hạn) · DR (NH lưu ký đại diện CP nước ngoài)." }
+          ]
+        }
+      ]
+    },
+    {
+      id: "institutions", label: "2. CTCK & Quỹ Đầu tư Chứng khoán",
+      root: "Tổ chức Kinh doanh Chứng khoán",
+      branches: [
+        {
+          title: "Công ty Chứng khoán (CTCP hoặc TNHH tại VN)", color: 4,
+          items: [
+            { name: "4 Nghiệp vụ & Vốn pháp định (NĐ 155/2020 = 250 tỷ)", note: "Môi giới 25 tỷ · Tự doanh 50 tỷ · Bảo lãnh phát hành 165 tỷ (phải có Tự doanh) · Tư vấn 10 tỷ." },
+            { name: "Kinh doanh Chứng khoán Phái sinh", note: "Môi giới 800 tỷ · Tự doanh 600 tỷ · Tư vấn 250 tỷ." },
+            { name: "3 Mô hình trên thế giới", note: "Chuyên doanh (NH không làm CK) · Đa năng một phần (NH lập cty con độc lập) · Đa năng hoàn toàn (NH làm trực tiếp cả 3)." },
+            { name: "Cơ cấu & An toàn tài chính", note: "Front Office (tạo doanh thu) tách biệt Back Office; Vốn khả dụng ≥ 180%." }
+          ]
+        },
+        {
+          title: "Công ty Quản lý Quỹ (3 nghiệp vụ chính)", color: 5,
+          items: [
+            { name: "Quản lý Quỹ đầu tư", note: "Huy động vốn thành lập & điều hành quỹ đại chúng / quỹ thành viên." },
+            { name: "Quản lý Danh mục đầu tư", note: "Ủy quyền toàn bộ (tự quyết) vs Ủy quyền hạn chế (theo phạm vi KH cho phép)." },
+            { name: "Tư vấn đầu tư chứng khoán", note: "Khách quan, không cam kết lợi nhuận." }
+          ]
+        },
+        {
+          title: "Phân loại Quỹ Đầu tư Chứng khoán", color: 6,
+          items: [
+            { name: "Theo cấu trúc vốn", note: "Quỹ Đóng (không mua lại liên tục, GD trên sàn) vs Quỹ Mở (phát hành/mua lại liên tục theo NAV hàng ngày)." },
+            { name: "Theo phương thức góp vốn", note: "Quỹ Đại chúng (≥50 tỷ, công chúng) vs Quỹ Thành viên (nhóm tổ chức, vốn lớn, không niêm yết)." },
+            { name: "Theo hình thức pháp lý", note: "Mô hình Công ty (có tư cách pháp nhân, NĐT là cổ đông) · Dạng Hợp đồng (không pháp nhân, NĐT là người thụ hưởng) · Hợp danh." }
+          ]
+        }
+      ]
+    },
+    {
+      id: "governance", label: "3. Quản lý, Giám sát & Hệ thống Thông tin",
+      root: "Quản trị & Minh bạch TTCK",
+      branches: [
+        {
+          title: "Cơ quan Quản lý & Tổ chức Tự quản", color: 0,
+          items: [
+            { name: "Quản lý Nhà nước (UBCKNN thuộc Bộ Tài chính)", note: "Tính thực thi cao, công bằng; nhược điểm là tính ỳ cao, khó bám sát biến động nhanh." },
+            { name: "Tổ chức Tự quản (SGDCK · Hiệp hội)", note: "Bám sát thay đổi môi trường kinh doanh, bổ sung chuẩn mực đạo đức; rủi ro nếu năng lực yếu." }
+          ]
+        },
+        {
+          title: "Mô hình Giám sát 3 cấp & Phương thức", color: 1,
+          items: [
+            { name: "3 Cấp giám sát", note: "Cấp 1: UBCKNN → Cấp 2: SGDCK (thành viên, niêm yết, CBTT) → Cấp 3: CTCK (tuyến đầu nhận lệnh)." },
+            { name: "3 Nội dung giám sát", note: "Giám sát Tuân thủ · Giám sát Giao dịch (AI/thuật toán bắt thao túng) · Giám sát Rủi ro." },
+            { name: "2 Phương thức", note: "Theo dõi (thường nhật trong ngày & nhiều ngày) · Thanh tra (khi có sự cố/vi phạm)." }
+          ]
+        },
+        {
+          title: "Hệ thống Công bố Thông tin (CBTT)", color: 2,
+          items: [
+            { name: "3 Loại CBTT bắt buộc", note: "Định kỳ (BCTC năm/bán niên/quý, BCTN) · Bất thường (trong 24 giờ) · Theo yêu cầu cơ quan QL." },
+            { name: "Đối tượng giao dịch đặc biệt", note: "Người nội bộ, cổ đông lớn (≥5%) và người có liên quan phải CBTT TRƯỚC và SAU khi giao dịch." },
+            { name: "4 Nguyên tắc CBTT", note: "Chính xác/trung thực/đầy đủ · Kịp thời · Công bằng · Chịu trách nhiệm pháp lý." }
+          ]
+        }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 5. VENN DIAGRAMS DATA (5 sơ đồ Venn — 2 vòng và 3 vòng)
+  // =========================================================================
+  const VENNS = [
+    {
+      id: "pri-sec", label: "1. Sơ cấp vs Thứ cấp", mode: 2,
+      left: { title: "Chỉ Thị trường Sơ cấp", color: "var(--c1)", fill: "rgb(14 116 144 / .22)",
+        items: ["Mua bán LẦN ĐẦU chứng khoán mới phát hành.", "Nơi DUY NHẤT tạo vốn mới cho tổ chức phát hành.", "NĐT mua từ tổ chức bảo lãnh / TCPH.", "Hoạt động không liên tục (theo đợt phát hành).", "Giá phát hành xác định trước hoặc đấu giá sơ cấp."] },
+      both: { title: "Điểm chung (Giao nhau)", color: "var(--c4)",
+        items: ["Đều là bộ phận cấu thành Thị trường chứng khoán (Thị trường vốn).", "Chịu sự quản lý, thanh tra, giám sát của UBCKNN.", "Tuân thủ nguyên tắc công khai thông tin và trung gian.", "Gắn kết mật thiết: Thứ cấp thanh khoản tốt thúc đẩy Sơ cấp huy động vốn dễ hơn."] },
+      right: { title: "Chỉ Thị trường Thứ cấp", color: "var(--c2)", fill: "rgb(37 99 235 / .22)",
+        items: ["Mua đi bán lại chứng khoán ĐÃ phát hành.", "KHÔNG tạo vốn cho TCPH (tiền chuyển giữa các NĐT).", "Hoạt động liên tục trên SGDCK hoặc OTC.", "Chức năng cốt lõi: tạo thanh khoản & xác định giá theo cung–cầu.", "Giá biến động liên tục trong phiên giao dịch."] }
+    },
+    {
+      id: "stk-bnd-fund", label: "2. Cổ phiếu · Trái phiếu · CCQ (3 vòng)", mode: 3,
+      a: { title: "Cổ phiếu (Vốn)", color: "var(--c1)", fill: "rgb(14 116 144 / .20)",
+        items: ["Do Công ty cổ phần phát hành.", "Chủ sở hữu có quyền biểu quyết (CP phổ thông).", "Không có kỳ hạn; vốn gốc KHÔNG được đảm bảo.", "Nhận cổ tức tùy KQKD; thanh lý sau cùng."] },
+      b: { title: "Trái phiếu (Nợ)", color: "var(--c5)", fill: "rgb(217 119 6 / .20)",
+        items: ["Do Chính phủ, CTCP, TNHH phát hành.", "Người nắm giữ là CHỦ NỢ, không biểu quyết.", "Có kỳ hạn đáo hạn, bắt buộc trả gốc & lãi đúng hạn.", "Ưu tiên thanh lý TRƯỚC cổ đông."] },
+      c: { title: "Chứng chỉ quỹ (CCQ)", color: "var(--c3)", fill: "rgb(124 58 237 / .20)",
+        items: ["Do Quỹ đầu tư phát hành (qua Công ty QLQ).", "Đa dạng hóa rủi ro theo danh mục, định giá theo NAV.", "KHÔNG có quyền biểu quyết điều hành danh mục như cổ đông."] },
+      ab: { title: "Cổ phiếu ∩ Trái phiếu", items: ["Đều là công cụ huy động vốn trung–dài hạn của doanh nghiệp trên TTCK.", "Có thể tồn tại dạng lai: Trái phiếu chuyển đổi, Cổ phiếu ưu đãi cổ tức cố định."] },
+      ac: { title: "Cổ phiếu ∩ CCQ", items: ["Đều là chứng khoán VỐN (xác nhận quyền sở hữu phần vốn góp).", "Lợi nhuận phụ thuộc hiệu quả đầu tư/kinh doanh, không đảm bảo gốc."] },
+      bc: { title: "Trái phiếu ∩ CCQ", items: ["Người nắm giữ đều KHÔNG có quyền biểu quyết điều hành doanh nghiệp/danh mục đầu tư."] },
+      all: { title: "Chung cả 3 loại", items: ["Đều thuộc danh mục Chứng khoán theo Luật CK 2019.", "Đều có 3 thuộc tính: Sinh lời · Rủi ro · Thanh khoản.", "Đều có thể niêm yết, lưu ký tập trung tại VSDC và chuyển nhượng."] }
+    },
+    {
+      id: "ex-otc", label: "3. Sở GDCK vs OTC", mode: 2,
+      left: { title: "Chỉ Sở Giao dịch (Tập trung)", color: "var(--c1)", fill: "rgb(14 116 144 / .22)",
+        items: ["Địa điểm/hệ thống giao dịch tập trung, chuẩn hóa cao.", "Phương thức xác lập giá: ĐẤU GIÁ tập trung (định kỳ & liên tục).", "KHÔNG sử dụng nhà tạo lập thị trường (theo bảng so sánh giáo trình).", "Chỉ giao dịch CK đáp ứng tiêu chuẩn niêm yết khắt khe.", "Thanh toán bù trừ đa phương thống nhất qua VSDC."] },
+      both: { title: "Điểm chung", color: "var(--c4)",
+        items: ["Đều là bộ phận của Thị trường chứng khoán thứ cấp.", "Đều tạo tính thanh khoản và hình thành giá thị trường.", "Đều chịu sự giám sát theo pháp luật chứng khoán."] },
+      right: { title: "Chỉ Thị trường OTC (Phi tập trung)", color: "var(--c3)", fill: "rgb(124 58 237 / .22)",
+        items: ["Không có sàn tập trung cố định; kết nối qua mạng điện tử.", "Phương thức xác lập giá: THƯƠNG LƯỢNG song phương.", "SỬ DỤNG hệ thống Nhà tạo lập thị trường (Market Makers).", "Giao dịch CK chưa niêm yết (nghĩa rộng: cả CK niêm yết ngoài sàn — Thị trường thứ ba).", "Thanh toán linh hoạt, đa dạng do hai bên tự thỏa thuận."] }
+    },
+    {
+      id: "fwd-fut-opt", label: "4. Kỳ hạn · Tương lai · Quyền chọn (3 vòng)", mode: 3,
+      a: { title: "HĐ Kỳ hạn (Forward)", color: "var(--c5)", fill: "rgb(217 119 6 / .20)",
+        items: ["Giao dịch thỏa thuận trên OTC, điều khoản linh hoạt tùy chỉnh.", "Không ký quỹ qua CCP → có rủi ro đối tác vỡ nợ.", "Thanh toán thực tế khi đáo hạn, không tính lãi/lỗ hàng ngày."] },
+      b: { title: "HĐ Tương lai (Future)", color: "var(--c1)", fill: "rgb(14 116 144 / .20)",
+        items: ["Niêm yết & chuẩn hóa hoàn toàn trên Sở GDCK (vd HĐTL VN30).", "Ký quỹ ban đầu (IM) + hạch toán lãi/lỗ hàng ngày qua CCP.", "Thanh khoản cao, dễ đóng vị thế trước hạn."] },
+      c: { title: "HĐ Quyền chọn (Option)", color: "var(--c3)", fill: "rgb(124 58 237 / .20)",
+        items: ["Người mua có QUYỀN (không bắt buộc), phải trả Phí quyền chọn.", "Lỗ tối đa của người mua = Phí quyền chọn; người bán có nghĩa vụ.", "Gồm Quyền chọn Mua (Call) và Quyền chọn Bán (Put)."] },
+      ab: { title: "Kỳ hạn ∩ Tương lai", items: ["Đều là CAM KẾT BẮT BUỘC thực hiện giữa 2 bên ở mức giá định trước, bất kể giá thị trường lúc đáo hạn."] },
+      ac: { title: "Kỳ hạn ∩ Quyền chọn", items: ["Đều có thể giao dịch thỏa thuận trên OTC (quyền chọn OTC tùy biến theo nhu cầu doanh nghiệp)."] },
+      bc: { title: "Tương lai ∩ Quyền chọn", items: ["Đều có thể niêm yết chuẩn hóa trên Sở giao dịch phái sinh và bù trừ qua CCP."] },
+      all: { title: "Chung cả 3 phái sinh", items: ["Giá trị phái sinh từ tài sản cơ sở (CP, chỉ số, trái phiếu, tỷ giá, hàng hóa).", "Đều dùng để phòng ngừa rủi ro (hedging) hoặc đầu cơ đòn bẩy."] }
+    },
+    {
+      id: "closed-open", label: "5. Quỹ Đóng vs Quỹ Mở", mode: 2,
+      left: { title: "Chỉ Quỹ Đóng (Closed-end)", color: "var(--c2)", fill: "rgb(37 99 235 / .22)",
+        items: ["Số lượng CCQ cố định sau đợt phát hành, KHÔNG mua lại liên tục.", "NĐT muốn rút vốn phải BÁN CCQ cho NĐT khác trên SGDCK.", "Giá thị trường thường chênh lệch (chiết khấu / thặng dư) so với NAV.", "Dễ đầu tư vào tài sản KÉM thanh khoản, dài hạn vì không lo bị rút vốn đột ngột."] },
+      both: { title: "Điểm chung", color: "var(--c4)",
+        items: ["Đều là Quỹ đầu tư chứng khoán do Công ty QLQ điều hành chuyên nghiệp.", "Tài sản lưu giữ tách biệt tại Ngân hàng giám sát.", "Đều giúp NĐT nhỏ đa dạng hóa danh mục, giảm rủi ro phi hệ thống.", "Đều tính giá trị tài sản ròng NAV = (Tổng TS − Nợ) / Số CCQ."] },
+      right: { title: "Chỉ Quỹ Mở (Open-end)", color: "var(--c4)", fill: "rgb(5 150 105 / .22)",
+        items: ["Không giới hạn số lượng phát hành; mua lại CCQ bất cứ lúc nào.", "NĐT giao dịch trực tiếp với Quỹ tại giá bằng NAV (trừ phí).", "NAV được tính định kỳ thường xuyên (hàng ngày / kỳ giao dịch).", "Phải duy trì tỷ lệ tiền mặt/tài sản lỏng cao để đáp ứng nhu cầu rút vốn."] }
+    }
+  ];
+
+  // =========================================================================
+  // 6. FISHBONE (ISHIKAWA) DIAGRAMS DATA (2 sơ đồ xương cá)
+  // =========================================================================
+  const FISHBONES = [
+    {
+      id: "price-factors", label: "1. Các yếu tố ảnh hưởng đến Giá Chứng khoán",
+      effect: "Biến động\nGIÁ CHỨNG KHOÁN",
+      effectDesc: "Giá chứng khoán trên thị trường thứ cấp là kết quả tổng hợp của cung–cầu, kỳ vọng dòng tiền tương lai và mức chiết khấu rủi ro.",
+      ribs: [
+        { id: "fb1-1", pos: "top", color: 0, title: "Kinh tế Vĩ mô",
+          causes: ["Lãi suất ↑ ⇒ Giá CP & TP ↓", "Lạm phát & Tỷ giá hối đoái", "Tăng trưởng GDP · Chu kỳ kinh tế"],
+          desc: "Nhóm yếu tố nền tảng tác động tới toàn bộ thị trường (rủi ro hệ thống).",
+          points: ["Lãi suất tăng làm tăng tỷ suất chiết khấu & chi phí vốn → giá CP và TP đều giảm.", "Trái phiếu dài hạn biến động giá mạnh nhất khi lãi suất thay đổi."], trap: "Đề rất hay hỏi chiều tác động của lãi suất: luôn NGƯỢC CHIỀU với giá cổ phiếu và giá trái phiếu!" },
+        { id: "fb1-2", pos: "top", color: 1, title: "Nội tại Doanh nghiệp",
+          causes: ["Doanh thu · LN · EPS · ROE", "Cổ tức · Chia tách/gộp CP", "Cấu trúc nợ & Quản trị công ty"],
+          desc: "Yếu tố cơ bản quyết định giá trị nội tại (intrinsic value) của cổ phiếu.",
+          points: ["P/E cao thể hiện kỳ vọng tăng trưởng cao.", "Phát hành thêm, trả cổ tức bằng CP/tiền làm điều chỉnh giá tham chiếu ngày GDKHQ."] },
+        { id: "fb1-3", pos: "top", color: 2, title: "Thị trường & Tâm lý",
+          causes: ["Tâm lý bầy đàn · Tin đồn", "Hiệu ứng tháng Giêng", "Đổi mới công nghệ giao dịch"],
+          desc: "Nhóm yếu tố hành vi làm giá lệch tạm thời khỏi giá trị nội tại.",
+          points: ["Tài liệu xếp 'Hiệu ứng tháng Giêng', tâm lý NĐT, đổi mới công nghệ vào nhóm yếu tố liên quan đến THỊ TRƯỜNG."], trap: "Câu bẫy: Hiệu ứng tháng Giêng thuộc nhóm 'Liên quan đến thị trường', KHÔNG phải nhóm 'Kinh tế'!" },
+        { id: "fb1-4", pos: "bot", color: 3, title: "Cung – Cầu & Thanh khoản",
+          causes: ["Dòng tiền Margin & NĐT tổ chức", "Cung cổ phiếu phát hành mới", "Độ sâu sổ lệnh · Hỗ trợ/Kháng cự"],
+          desc: "Cơ chế khớp lệnh trực tiếp hình thành giá từng giây trên sàn.",
+          points: ["Hỗ trợ = vùng lực cầu mạnh làm giá ngừng giảm.", "Kháng cự = vùng lực cung mạnh làm giá ngừng tăng."] },
+        { id: "fb1-5", pos: "bot", color: 4, title: "Pháp lý & Chính sách",
+          causes: ["Chính sách tiền tệ · Tài khóa", "Thuế GDCK & Room khối ngoại", "Quy chế biên độ · Chu kỳ T+2"],
+          desc: "Khung chính sách định hình chi phí giao dịch và độ mở dòng vốn.",
+          points: ["NĐ 155/2020 quy định tỷ lệ sở hữu nước ngoài theo ngành nghề & điều ước (đề cũ ghi 49%)."] },
+        { id: "fb1-6", pos: "bot", color: 5, title: "Yếu tố Quốc tế",
+          causes: ["Lãi suất FED · TTCK toàn cầu", "Dòng vốn khối ngoại (FII)", "Giá hàng hóa · Địa chính trị"],
+          desc: "Nhóm thông tin liên quan gián tiếp nhưng lan truyền nhanh vào tâm lý trong nước.",
+          points: ["Thuộc nhóm thông tin GIÁN TIẾP đối với TTCK Việt Nam."] }
+      ]
+    },
+    {
+      id: "market-risks", label: "2. Nguyên nhân Rủi ro & Sai phạm trên TTCK",
+      effect: "Sai phạm &\nRỦI RO HỆ THỐNG",
+      effectDesc: "Các nguyên nhân gốc dẫn đến thiệt hại cho nhà đầu tư, mất công bằng thị trường và rủi ro đổ vỡ thanh toán — trọng tâm của Giám sát & Đạo đức.",
+      ribs: [
+        { id: "fb2-1", pos: "top", color: 5, title: "Hành vi Gian lận / Cấm",
+          causes: ["Pump & Dump (đẩy giá rồi xả)", "Poop & Scoop (tin xấu gom rẻ)", "Nội gián · Tạo cung cầu giả"],
+          desc: "Các hành vi bị nghiêm cấm tuyệt đối theo Luật Chứng khoán.",
+          points: ["Dấu hiệu thao túng: biến động giá bất thường + KL đột biến + phát tán tin sai lệch.", "Nội gián: dùng/tiết lộ tin nội bộ chưa công bố để trục lợi."] },
+        { id: "fb2-2", pos: "top", color: 4, title: "Xung đột lợi ích CTCK",
+          causes: ["Không tách bạch Môi giới & Tự doanh", "Chạy lệnh trước KH (Front-running)", "Ép giao dịch dày để ăn hoa hồng"],
+          desc: "Phát sinh khi lợi ích công ty/nhân viên mâu thuẫn lợi ích khách hàng.",
+          points: ["Bắt buộc ưu tiên lệnh KH trước lệnh Tự doanh.", "Phải công bố khi CTCK bảo lãnh/nắm giữ mã đang tư vấn."] },
+        { id: "fb2-3", pos: "top", color: 2, title: "Bất cân xứng Thông tin",
+          causes: ["Chậm CBTT bất thường (>24h)", "Rò rỉ tin cho cổ đông lớn trước", "Báo cáo phân tích thiếu khách quan"],
+          desc: "Vi phạm nguyên tắc Công bằng và Kịp thời của hệ thống thông tin.",
+          points: ["Người nội bộ & cổ đông lớn phải CBTT trước và sau giao dịch."] },
+        { id: "fb2-4", pos: "bot", color: 1, title: "Đạo đức Nghề nghiệp",
+          causes: ["Hứa hẹn/cam kết lãi suất", "Lộ lệnh chưa khớp của KH", "Vi phạm KYC · Mở TK ngoài CTCK"],
+          desc: "Suy giảm tính tin cậy — bản chất đạo đức cốt lõi của nghề chứng khoán.",
+          points: ["Không được cam kết lợi nhuận kể cả bằng lời nói hay văn bản.", "Người hành nghề chỉ mở TK tại chính CTCK nơi làm việc."] },
+        { id: "fb2-5", pos: "bot", color: 6, title: "Thanh toán & Lưu ký",
+          causes: ["Thiếu tiền / Thiếu CK ngày T+2", "Rủi ro mất đối ứng (không DVP)", "Đòn bẩy Margin / Phái sinh quá mức"],
+          desc: "Rủi ro vận hành có thể lan truyền thành rủi ro hệ thống nếu thiếu bộ đệm.",
+          points: ["Giải pháp: DVP + Quỹ hỗ trợ thanh toán + SBL VSDC + CCP phái sinh + Vốn khả dụng ≥180%."] },
+        { id: "fb2-6", pos: "bot", color: 0, title: "Lỗ hổng Giám sát",
+          causes: ["Tính ỳ của văn bản pháp luật", "Thiếu độc lập của bộ phận QTRR", "Không theo dõi bất thường trong ngày"],
+          desc: "Đòi hỏi kết hợp Quản lý Nhà nước + Tổ chức tự quản + Giám sát 3 cấp bằng AI/dữ liệu lớn.",
+          points: ["5 nguyên tắc xử lý kỷ luật: đúng đối tượng, hành vi, thẩm quyền, mức độ, kịp thời."] }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 7. CHEAT SHEET / KNOWLEDGE MAP DATA
+  // =========================================================================
+  const CHEATSHEETS = [
+    { id: "numbers", label: "Con số & Ngưỡng pháp lý" },
+    { id: "exchanges", label: "So sánh 3 Sàn & Lệnh" },
+    { id: "formulas", label: "Công thức tính nhanh" },
+    { id: "ethics", label: "5 Chuẩn mực Đạo đức" },
+    { id: "traps", label: "Bẫy Đề cũ vs Luật 2019" }
+  ];
+
+  // =========================================================================
+  // 8. CORNELL NOTES DATA (Trọn bộ 11 chủ đề)
+  // =========================================================================
+  const CORNELL = [
+    {
+      id: "t1", topic: "1. Tổng quan TTCK (61 câu)",
+      cues: [
+        "Thị trường tài chính làm gì? Kênh trực tiếp khác kênh gián tiếp thế nào?",
+        "Phân biệt TT Tiền tệ và TT Vốn (kỳ hạn, rủi ro, công cụ)?",
+        "TTCK có 5 chức năng gì? Có bảo đảm lợi tức cố định không?",
+        "3 nguyên tắc hoạt động TTCK là gì?",
+        "Mốc thành lập & giao dịch đầu tiên của TTCK VN và Luật CK 2019?"
+      ],
+      notes: [
+        "TTTC luân chuyển vốn từ nơi dư → nơi thiếu. Kênh trực tiếp: mua thẳng CP/TP trên TTCK; Kênh gián tiếp: gửi tiền qua trung gian (NH, bảo hiểm) rồi trung gian cho vay.",
+        "TT Tiền tệ: kỳ hạn ≤ 1 năm, thanh khoản cao, rủi ro thấp (Tín phiếu KB, thương phiếu = hối phiếu + lệnh phiếu, chấp phiếu NH, CDs, repo). TT Vốn: > 1 năm, rủi ro & lợi tức cao hơn (TTCK, vay dài hạn, leasing, thế chấp).",
+        "5 chức năng TTCK: Huy động vốn · Môi trường đầu tư · Thanh khoản · Đánh giá DN · Hỗ trợ chính sách vĩ mô. KHÔNG bảo đảm lợi tức cố định, KHÔNG cấp phép CTCK.",
+        "3 nguyên tắc: Trung gian · Đấu giá (không ai định giá độc đoán) · Công khai thông tin.",
+        "TTGDCK TP.HCM thành lập 11/7/1998 (QĐ 127), phiên đầu tiên 28/7/2000. Luật CK 54/2019/QH14 thông qua 26/11/2019, hiệu lực 01/01/2021."
+      ],
+      summary: "TTCK là bộ phận cốt lõi của Thị trường vốn (kênh tài chính trực tiếp), vận hành theo 3 nguyên tắc Trung gian – Đấu giá – Công khai."
+    },
+    {
+      id: "t2", topic: "2. Công cụ tài chính (176 câu)",
+      cues: [
+        "3 thuộc tính cơ bản của chứng khoán? Hợp đồng tiền gửi có phải CK không?",
+        "Thứ tự ưu tiên thanh lý tài sản khi công ty phá sản?",
+        "Tách/Gộp cổ phiếu làm thay đổi những gì? Vốn điều lệ có đổi không?",
+        "Phân biệt Warrant, CW, Quyền mua CP và Chứng chỉ lưu ký?",
+        "Phân biệt Kỳ hạn (Forward), Tương lai (Future) và Quyền chọn (Option)?"
+      ],
+      notes: [
+        "3 thuộc tính: Sinh lời · Rủi ro · Thanh khoản. Luật CK 2019 gồm: CP, TP, CCQ, chứng quyền, CW, quyền mua CP, chứng chỉ lưu ký, phái sinh. Hợp đồng tiền gửi NH KHÔNG phải chứng khoán.",
+        "Thứ tự thanh lý: Thuế & các nghĩa vụ nợ (NH, Trái phiếu) → Cổ đông ưu đãi → Cổ đông phổ thông (cuối cùng).",
+        "Tách CP (vd 1:2): số CP tăng gấp đôi, mệnh giá giảm nửa, Vốn điều lệ KHÔNG ĐỔI. Gộp CP: ngược lại.",
+        "Warrant: TCPH phát hành kèm TP/CPUD · CW: CTCK phát hành có TS bảo đảm · Quyền mua: cho cổ đông hiện hữu, thời hạn ngắn · Chứng chỉ lưu ký (DR): NH lưu ký phát hành đại diện CP nước ngoài.",
+        "Kỳ hạn (OTC, thỏa thuận) & Tương lai (niêm yết, chuẩn hóa, VN30 có 4 kỳ) đều BẮT BUỘC thực hiện. Quyền chọn: người mua có quyền (trả phí), lỗ tối đa bằng phí."
+      ],
+      summary: "Cổ phiếu = vốn (chủ sở hữu, vô hạn); Trái phiếu = nợ (chủ nợ, có kỳ hạn, giá ngược chiều lãi suất); Phái sinh = quyền theo hợp đồng."
+    },
+    {
+      id: "t3", topic: "3. Thị trường sơ cấp (117 câu)",
+      cues: [
+        "Điểm đặc trưng duy nhất của Thị trường sơ cấp?",
+        "Tiêu chí phân biệt Chào bán ra công chúng vs Riêng lẻ?",
+        "Điều kiện IPO theo Luật CK 2019 (so với Luật 2006)? Thời hạn phân phối?",
+        "Phân biệt 5 phương thức Bảo lãnh phát hành?",
+        "IPO sơ cấp khác IPO thứ cấp thế nào?"
+      ],
+      notes: [
+        "Sơ cấp là nơi mua bán lần đầu CK mới phát hành — nơi DUY NHẤT tạo vốn cho tổ chức phát hành (Chính phủ, DN, Quỹ).",
+        "Ra công chúng: qua phương tiện TTĐC (gồm Internet), hoặc ≥100 NĐT không chuyên nghiệp, hoặc không xác định. Riêng lẻ: NĐT chuyên nghiệp hoặc <100 NĐT, không quảng cáo đại chúng.",
+        "IPO Luật CK 2019: VĐL ≥30 tỷ, 2 năm liền trước có lãi, không lỗ lũy kế, ≥15% bán cho ≥100 NĐT (≥10% nếu VĐL ≥1.000 tỷ). (Luật 2006 cũ: ≥10 tỷ, 1 năm lãi). Phân phối trong 90 ngày.",
+        "5 kiểu BLPH: Cam kết chắc chắn (mua hết, hưởng hoa hồng chiết khấu) · Dự phòng (mua phần cổ đông hiện hữu bỏ quyền) · Cố gắng cao nhất (bán không hết trả lại) · Tối thiểu–Tối đa (dưới sàn hủy) · Tất cả hoặc không (thiếu 1 CP cũng hủy).",
+        "IPO sơ cấp: phát hành CP mới → tăng vốn điều lệ. IPO thứ cấp: bán từ CP hiện hữu → đổi cơ cấu sở hữu, không tăng VĐL."
+      ],
+      summary: "Sơ cấp tạo vốn mới cho TCPH; ra công chúng phải duyệt UBCKNN (30 tỷ, 2 năm lãi, 90 ngày) và chọn 1 trong 5 phương thức bảo lãnh."
+    },
+    {
+      id: "t4", topic: "4. Thị trường thứ cấp (301 câu)",
+      cues: [
+        "2 chức năng chính của thị trường thứ cấp? Tiền bán thuộc về ai?",
+        "Khác biệt giữa Sở GDCK (Tập trung) và OTC (Phi tập trung)?",
+        "Thứ tự ưu tiên khớp lệnh định kỳ và liên tục?",
+        "Lệnh Dừng Mua và Lệnh Dừng Bán đặt giá thế nào so với giá thị trường?",
+        "Ký quỹ (Margin) và Bán khống (Short selling) hoạt động ra sao?"
+      ],
+      notes: [
+        "2 chức năng: Xác định giá theo cung–cầu & Tạo tính thanh khoản. Tiền giao dịch thuộc về NĐT bán, KHÔNG chảy vào doanh nghiệp.",
+        "SGDCK: đấu giá tập trung, niêm yết chuẩn hóa, không có nhà tạo lập TT. OTC: thương lượng song phương, có nhà tạo lập TT, thanh toán linh hoạt. Thị trường thứ ba = CK niêm yết GD trên OTC.",
+        "Ưu tiên chung: GIÁ → THỜI GIAN. Định kỳ (ATO/ATC): KL max → Gần giá khớp gần nhất → Giá cao hơn. Liên tục: giá thực hiện = giá của LỆNH NHẬP TRƯỚC (chờ trên sổ).",
+        "Dừng BÁN (Sell Stop): đặt THẤP hơn giá thị trường (cắt lỗ/bảo vệ lãi). Dừng MUA (Buy Stop): đặt CAO hơn giá thị trường. Khi chạm ngưỡng → trở thành lệnh thị trường.",
+        "Margin: CTCK cho vay tiền mua CK, nhận chính CK đó làm TS thế chấp. Bán khống: vay CK bán trước, kỳ vọng giá GIẢM để mua lại trả."
+      ],
+      summary: "Thứ cấp tạo thanh khoản và định giá; ghi nhớ quy tắc khớp lệnh (Định kỳ: KL max → Gần giá → Cao hơn; Liên tục: giá lệnh chờ trước)."
+    },
+    {
+      id: "t5", topic: "5. Công ty chứng khoán (62 câu)",
+      cues: [
+        "CTCK tại VN tổ chức dưới loại hình doanh nghiệp nào?",
+        "4 nghiệp vụ CTCK & mức vốn pháp định hiện hành (NĐ 155/2020)?",
+        "3 mô hình tổ chức CTCK (Chuyên doanh · Đa năng 1 phần · Toàn phần)?",
+        "3 nguyên tắc nghiệp vụ Tự doanh & tỷ lệ vốn khả dụng?",
+        "5 bước quản trị rủi ro CTCK & bước nào xếp thứ tự ưu tiên?"
+      ],
+      notes: [
+        "Tại VN, CTCK chỉ là Công ty cổ phần hoặc Công ty TNHH (không có công ty hợp danh). Không được nhận tiền gửi tiết kiệm.",
+        "Vốn pháp định (NĐ 155/2020): Môi giới 25 tỷ · Tự doanh 50 tỷ · Bảo lãnh PH 165 tỷ (bắt buộc có Tự doanh) · Tư vấn 10 tỷ = Tổng 250 tỷ (đề cũ NĐ 14/2007 = 300 tỷ). Phái sinh: MG 800 tỷ, TD 600 tỷ, TV 250 tỷ.",
+        "Chuyên doanh: NHTM không kinh doanh CK. Đa năng một phần: NHTM lập cty độc lập. Đa năng hoàn toàn: NHTM trực tiếp làm cả 3 (ưu: vốn mạnh, giảm rủi ro chung; nhược: dễ lũng đoạn, ảnh hưởng liên đới).",
+        "Tự doanh phải: Tách biệt quản lý · Ưu tiên lệnh KH · Góp phần bình ổn thị trường. Tỷ lệ vốn khả dụng hiện hành ≥ 180%.",
+        "5 bước QTRR: Thiết lập khung → Xác định → Phân tích (xác suất & mức độ) → Đánh giá (so sánh tiêu chí & xếp ưu tiên) → Xử lý. Bộ phận QTRR phải ĐỘC LẬP."
+      ],
+      summary: "CTCK là CTCP/TNHH thực hiện 4 nghiệp vụ (250 tỷ), bắt buộc tách bạch Front/Back, ưu tiên KH trước Tự doanh và duy trì vốn khả dụng ≥180%."
+    },
+    {
+      id: "t6", topic: "6. Công ty QLQ & Quỹ đầu tư (69 câu)",
+      cues: [
+        "3 hoạt động chính của Công ty QLQ? Ủy quyền hạn chế khác toàn bộ thế nào?",
+        "Phân loại Quỹ theo cấu trúc vốn, góp vốn và pháp lý?",
+        "Vì sao Quỹ đóng đầu tư được tài sản kém thanh khoản tốt hơn Quỹ mở?",
+        "Phân biệt 4 chỉ tiêu Sharpe, Treynor, Sortino và Alpha Jensen?",
+        "Báo cáo của Ngân hàng giám sát khác gì báo cáo của Công ty QLQ?"
+      ],
+      notes: [
+        "3 hoạt động: Quản lý quỹ · Quản lý danh mục · Tư vấn đầu tư CK (không bảo lãnh phát hành). Ủy quyền hạn chế: chỉ đầu tư trong phạm vi KH duyệt.",
+        "Cấu trúc vốn: Quỹ đóng / Quỹ mở. Góp vốn: Quỹ đại chúng (≥50 tỷ) / Quỹ thành viên (tổ chức, không niêm yết). Pháp lý: Công ty (có pháp nhân, NĐT = cổ đông) · Hợp đồng (không pháp nhân, NĐT = người thụ hưởng) · Hợp danh.",
+        "Quỹ đóng không phải mua lại CCQ liên tục nên không chịu áp lực rút vốn đột ngột, dễ nắm tài sản kém thanh khoản; NĐT bán CCQ trên sàn.",
+        "Sharpe = (Rp−Rf)/σ · Treynor = (Rp−Rf)/β · Sortino = (Rp−Rf)/σ_âm (chỉ biến động xấu) · Alpha = Rp − [Rf + β(Rm−Rf)]. NAV = (Tổng TS − Nợ)/Số CCQ.",
+        "Ngân hàng giám sát lập Báo cáo giám sát tuân thủ PL & quy định nội bộ; Công ty QLQ lập BCTC và báo cáo hoạt động."
+      ],
+      summary: "Quỹ đầu tư tập trung vốn đầu tư chuyên nghiệp; nắm chắc Quỹ đóng vs Quỹ mở, công thức NAV và bộ 4 tỷ số Sharpe/Treynor/Sortino/Alpha."
+    },
+    {
+      id: "t7", topic: "7. Lưu ký, Bù trừ & Thanh toán (52 câu)",
+      cues: [
+        "VSDC thành lập/chuyển đổi theo văn bản nào? Hệ thống lưu ký mấy cấp?",
+        "Quy tắc mở TK lưu ký, rút CK và 4 hình thức lưu ký?",
+        "Chu kỳ thanh toán cơ sở hiện hành & cách tính ngày GDKHQ?",
+        "Bù trừ đa phương khác song phương thế nào? Nguyên tắc DVP là gì?",
+        "Cơ chế xử lý khi thành viên thiếu tiền hoặc thiếu chứng khoán?"
+      ],
+      notes: [
+        "QĐ 189/2005 thành lập VSD; QĐ 26/2022/QĐ-TTg chuyển đổi thành VSDC. Mô hình 2 cấp: VSDC ↔ Thành viên lưu ký (CTCK, NH lưu ký) ↔ NĐT. VN dùng Lưu ký ghi sổ.",
+        "Tại 01 TVLK, NĐT chỉ mở 01 TK lưu ký. Rút CK hiệu lực sau 01 ngày làm việc. 4 hình thức: Lưu ký kín (thuê két) · Biệt lập (riêng ký hiệu) · Tổng hợp (đòi số lượng cùng loại) · Phong tỏa (cấm sử dụng).",
+        "Cơ sở: CP/CCQ/CW = T+2; Trái phiếu = T+1 (ngày làm việc). Với T+2: Ngày GDKHQ = trước ngày ĐKCC 01 ngày làm việc. Phái sinh dùng đối tác bù trừ trung tâm (CCP).",
+        "Bù trừ đa phương gộp toàn bộ GD 1 mã trong ngày không cần biết đối tác → 1 nghĩa vụ ròng. DVP = giao CK đồng thời trả tiền, triệt tiêu rủi ro mất đối ứng.",
+        "Thiếu tiền → vay Quỹ hỗ trợ thanh toán / NHTT. Thiếu CK → vay qua hệ thống SBL do VSDC quản lý."
+      ],
+      summary: "Hệ thống lưu ký 2 cấp ghi sổ tại VSDC vận hành theo Bù trừ đa phương + DVP (T+2 cổ phiếu, T+1 trái phiếu, CCP phái sinh)."
+    },
+    {
+      id: "t8", topic: "8. Hệ thống thông tin TTCK (48 câu)",
+      cues: [
+        "Mục đích và 4 nguyên tắc công bố thông tin trên TTCK?",
+        "Nguồn thông tin quan trọng nhất đến từ ai? Trực tiếp vs Gián tiếp?",
+        "Công ty đại chúng phải công bố những loại thông tin nào? Hạn bất thường?",
+        "Tiêu chí trở thành Công ty đại chúng theo Luật CK 2019?",
+        "Nguyên tắc điều chỉnh hệ số chia khi tính VN-Index?"
+      ],
+      notes: [
+        "Mục đích: Công khai · Minh bạch · Liên tục. 4 nguyên tắc: Chính xác/trung thực/đầy đủ · Kịp thời · Công bằng (cấm báo trước cho cổ đông lớn) · Chịu trách nhiệm.",
+        "Quan trọng nhất: Tổ chức phát hành (công ty niêm yết). Trực tiếp: BCTC, phát hành, kết quả GD, chỉ số giá. Gián tiếp: chính sách vĩ mô, thị trường thế giới.",
+        "3 loại: Định kỳ · Bất thường (trong 24 giờ) · Theo yêu cầu. Người nội bộ & cổ đông lớn (≥5%) công bố TRƯỚC và SAU khi giao dịch. BCTC năm công bố trên web công ty + UBCKNN/SGDCK.",
+        "Công ty đại chúng (không qua IPO): VĐL đã góp ≥ 30 tỷ VÀ ≥ 10% CP có quyền biểu quyết do ≥ 100 NĐT không phải cổ đông lớn nắm giữ.",
+        "VN-Index = Vốn hóa hiện tại / Hệ số chia; điều chỉnh hệ số chia sao cho chỉ số trước và sau khi biến động (niêm yết mới, tăng vốn...) BẰNG NHAU."
+      ],
+      summary: "CBTT bảo đảm công bằng–kịp thời (bất thường 24h), lấy TCPH làm nguồn chính và giữ VN-Index liên tục qua điều chỉnh hệ số chia."
+    },
+    {
+      id: "t9", topic: "9. Quản lý & Giám sát TTCK (50 câu)",
+      cues: [
+        "3 mục tiêu quản lý TTCK theo IOSCO? Có bảo đảm NĐT có lãi không?",
+        "So sánh Quản lý bằng Pháp luật vs Tổ chức Tự quản (SRO)?",
+        "Mô hình giám sát 3 cấp & 3 nội dung giám sát gồm gì?",
+        "Phân biệt Pump & Dump, Poop & Scoop và Giao dịch nội gián?",
+        "Ngưỡng chào mua công khai & 5 nguyên tắc xử lý kỷ luật?"
+      ],
+      notes: [
+        "IOSCO: Bảo vệ NĐT · Thị trường công bằng, hiệu quả, minh bạch · Giảm thiểu rủi ro hệ thống. KHÔNG nhằm bảo đảm NĐT có lãi.",
+        "Pháp luật (UBCKNN thuộc Bộ Tài chính): tính thực thi cao nhưng tính ỳ cao. Tự quản (SGDCK, Hiệp hội): theo sát biến động thực tế, bổ sung chuẩn mực đạo đức.",
+        "3 cấp: UBCKNN → SGDCK → CTCK. 3 nội dung: Tuân thủ · Giao dịch (AI/thuật toán) · Rủi ro. 2 phương thức: Theo dõi (thường nhật) & Thanh tra (khi có sự cố).",
+        "Pump & Dump: tung tin giả đẩy giá lên rồi xả. Poop & Scoop: tung tin xấu dìm giá rồi gom. Nội gián: dùng/tiết lộ tin nội bộ chưa công bố để giao dịch.",
+        "Chào mua công khai bắt buộc khi đạt từ 25% CP biểu quyết (và vượt 35, 45, 55, 65, 75%). 5 nguyên tắc kỷ luật: đúng đối tượng, hành vi, thẩm quyền/thủ tục, mức độ (KHÔNG phạt tối đa để răn đe), kịp thời."
+      ],
+      summary: "Quản lý kết hợp UBCKNN + Tự quản theo mô hình giám sát 3 cấp nhằm bảo vệ NĐT, chống thao túng/nội gián và giảm rủi ro hệ thống."
+    },
+    {
+      id: "t10", topic: "10. Đạo đức kinh doanh CK (29 câu)",
+      cues: [
+        "Bản chất đạo đức của mọi nghề nghiệp là gì? 5 chuẩn mực chung?",
+        "Quy tắc quan trọng nhất trong chuẩn mực Tính cẩn trọng?",
+        "Người hành nghề được mở tài khoản GD ở đâu? Khi nào được tiết lộ thông tin KH?",
+        "Các hành vi bị cấm đối với Môi giới và Nhà phân tích?"
+      ],
+      notes: [
+        "Bản chất = TÍNH TIN CẬY. 5 chuẩn mực chung: (1) Cẩn trọng · (2) Tin cậy, trung thực & công bằng · (3) Chuyên nghiệp · (4) Tuân thủ · (5) Bảo mật.",
+        "Cẩn trọng: quan trọng nhất là 'Hiểu khách hàng' (KYC) → 'Phù hợp với khách hàng' (quy mô & tần suất GD hợp tài chính, không xúi GD để thu phí).",
+        "Chỉ mở TK giao dịch tại chính CTCK nơi mình làm việc. Chỉ tiết lộ thông tin KH khi KH cho phép hoặc cơ quan QL yêu cầu thanh tra (cấm chia sẻ cả với công ty mẹ).",
+        "CẤM: hứa/đảm bảo lãi (miệng hoặc văn bản) · mua bán trước KH (ưu tiên KH trước tự doanh) · dùng lệnh chưa khớp của KH A tư vấn KH B · nhận việc cạnh tranh không có văn bản đồng ý của chủ · giấu xung đột lợi ích."
+      ],
+      summary: "5 chuẩn mực xoay quanh Tính tin cậy: Hiểu KH, ưu tiên KH trước bản thân/công ty, tách bạch tài sản, công bố xung đột và tuyệt đối bảo mật."
+    },
+    {
+      id: "t11", topic: "11. Phân tích & Đầu tư CK (122 câu)",
+      cues: [
+        "Lãi suất thị trường thay đổi tác động thế nào đến giá CP và TP?",
+        "Phát hành Cổ phiếu vs phát hành Trái phiếu tác động ra sao đến BCĐKT?",
+        "Ý nghĩa của P/E, Current Ratio và giá thị trường tăng có đổi Vốn CSH không?",
+        "PTKT: Hỗ trợ, Kháng cự và mô hình Vai–Đầu–Vai ngược báo hiệu gì?",
+        "Tách cổ phiếu làm hệ số chia chỉ số Dow Jones thay đổi thế nào?"
+      ],
+      notes: [
+        "Lãi suất ↑ ⇒ Giá CP ↓ & Giá TP ↓ (và ngược lại). TP dài hạn biến động giá mạnh nhất khi lãi suất đổi. Mua TP kiếm lãi vốn khi lãi suất đang CAO và sắp GIẢM.",
+        "Phát hành CP mới: Tài sản ↑, Vốn CSH ↑, Nợ không đổi. Phát hành TP: Nợ dài hạn ↑, TSNH (vốn lưu động) ↑, Tổng TS ↑, Vốn CSH không đổi.",
+        "P/E = Giá / EPS (dự đoán kỳ vọng tăng trưởng, không dùng cổ tức). Current Ratio = TSNH / Nợ NH (khả năng thanh toán ngắn hạn). Giá CP tăng trên sàn thứ cấp KHÔNG đổi vốn cổ đông sổ sách.",
+        "Hỗ trợ: mức giá lực cầu đủ mạnh làm giá NGỪNG GIẢM. Kháng cự: mức giá ngừng tăng. Vai–Đầu–Vai hướng xuống (ngược ở đáy): phá cổ → đảo chiều ĐI LÊN.",
+        "Chỉ số Dow Jones (bình quân giá): tách CP làm giá giảm ⇒ Hệ số chia GIẢM để chỉ số không đứt gãy."
+      ],
+      summary: "Nắm chắc quan hệ ngược chiều lãi suất–giá, tác động phát hành lên BCĐKT, ý nghĩa P/E·Current Ratio và tín hiệu hỗ trợ/kháng cự."
+    }
+  ];
+
+  // =========================================================================
+  // STATE & PERSISTENCE
+  // =========================================================================
+  const state = {
+    view: "mindmap",
+    mmExpanded: new Set(MINDMAP.branches.map(b => b.id)),
+    mmSelected: "root",
+    cmSelected: null,
+    fcId: FLOWCHARTS[0].id,
+    fcSelected: FLOWCHARTS[0].nodes[0].id,
+    trId: TREES[0].id,
+    vnId: VENNS[0].id,
+    vnZone: "all",
+    fbId: FISHBONES[0].id,
+    fbSelected: FISHBONES[0].ribs[0].id,
+    csId: CHEATSHEETS[0].id,
+    zoom: { mm: 1, cm: 1, fc: 1, tr: 1, fb: 1 },
+    mastered: new Set()
+  };
+
+  function loadMastered() {
+    try {
+      const a = JSON.parse(localStorage.getItem(MKEY));
+      if (Array.isArray(a)) state.mastered = new Set(a);
+    } catch { /* ignore */ }
+    updateMasteryPill();
+  }
+  function saveMastered() {
+    try { localStorage.setItem(MKEY, JSON.stringify([...state.mastered])); } catch { /* ignore */ }
+    updateMasteryPill();
+  }
+  function updateMasteryPill() {
+    $("mastery-pill").textContent = `Thuộc ${state.mastered.size}/${CORNELL.length}`;
+  }
+
+  // Helper: multi-line SVG text centered at (x, y)
+  function addSvgText(parent, x, y, lines, attrs = {}) {
+    const arr = Array.isArray(lines) ? lines : String(lines).split("\n");
+    const lh = attrs.lh || 15;
+    const t = svgEl("text", {
+      x, y: y - ((arr.length - 1) * lh) / 2,
+      "text-anchor": attrs.anchor || "middle",
+      "dominant-baseline": "central",
+      fill: attrs.fill || "var(--ink)",
+      "font-size": attrs.size || 12.5,
+      "font-weight": attrs.weight || 600,
+      "font-family": '"Segoe UI", Arial, sans-serif'
+    });
+    arr.forEach((line, i) => {
+      const sp = svgEl("tspan", { x, dy: i === 0 ? 0 : lh }, line);
+      t.append(sp);
+    });
+    parent.append(t);
+    return t;
+  }
+
+  function renderInspector(boxId, item, extra) {
+    const box = $(boxId);
+    box.replaceChildren();
+    if (item.badge) {
+      const top = el("div", null);
+      top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px";
+      const h = el("h3", null, (item.title || item.label || "").replace(/\n/g, " · "));
+      h.style.margin = "0";
+      top.append(h, el("span", "chip", item.badge));
+      box.append(top);
+    } else {
+      box.append(el("h3", null, (item.title || item.label || item.text || "").replace(/\n/g, " · ")));
+    }
+    if (item.desc) box.append(el("p", null, item.desc));
+    if (item.points?.length) {
+      const ul = el("ul");
+      item.points.forEach(pt => ul.append(el("li", null, pt)));
+      box.append(ul);
+    }
+    if (item.trap) {
+      const tb = el("div", "trap-box");
+      tb.append(el("b", null, "⚠ Bẫy phòng thi cần tránh"), document.createTextNode(item.trap));
+      box.append(tb);
+    }
+    if (extra) box.append(extra);
+  }
+
+  function applyZoom(key) {
+    const stage = $("stage-" + key);
+    const svg = stage?.querySelector("svg");
+    if (!svg) return;
+    const z = state.zoom[key];
+    svg.style.width = Math.round(z * 100) + "%";
+    const lbl = $("z-" + key);
+    if (lbl) lbl.textContent = Math.round(z * 100) + "%";
+  }
+
+  // =========================================================================
+  // RENDER 1: MIND MAP (Balanced Left-Right SVG Radial Tree)
+  // =========================================================================
+  function renderMindMap() {
+    const leftBranches = MINDMAP.branches.filter(b => b.side === "L");
+    const rightBranches = MINDMAP.branches.filter(b => b.side === "R");
+    const nodeH = 34, subGap = 8, branchGap = 18;
+
+    function measureSide(branches) {
+      let total = 0;
+      const blocks = branches.map(b => {
+        const open = state.mmExpanded.has(b.id);
+        const subs = open ? b.children : [];
+        const h = Math.max(44, subs.length ? subs.length * nodeH + (subs.length - 1) * subGap : 44);
+        const block = { b, open, subs, y: total, h };
+        total += h + branchGap;
+        return block;
+      });
+      return { blocks, total: Math.max(360, total - branchGap) };
+    }
+
+    const L = measureSide(leftBranches), R = measureSide(rightBranches);
+    const padY = 26, H = Math.max(L.total, R.total) + padY * 2, W = 1320;
+    const cx = W / 2, cy = H / 2;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    let activeItem = MINDMAP;
+
+    function drawSide(sideData, dir) {
+      const startY = (H - sideData.total) / 2;
+      const bW = 264, bH = 38, cW = 248, cH = 30;
+      const bx = dir < 0 ? cx - 94 - bW : cx + 94;
+      const cxSub = dir < 0 ? bx - 36 - cW : bx + bW + 36;
+
+      sideData.blocks.forEach(blk => {
+        const b = blk.b, pal = PALETTE[b.color % PALETTE.length];
+        const by = startY + blk.y + blk.h / 2;
+        const p1x = cx + dir * 74, p2x = dir < 0 ? bx + bW : bx;
+        const midX = (p1x + p2x) / 2;
+
+        gEdges.append(svgEl("path", {
+          d: `M ${p1x} ${cy} C ${midX} ${cy}, ${midX} ${by}, ${p2x} ${by}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 2.4, opacity: .85
+        }));
+
+        const mastered = state.mastered.has(b.id);
+        const g = svgEl("g", { class: "s-node" + (state.mmSelected === b.id ? " selected" : "") });
+        g.append(svgEl("rect", {
+          x: bx, y: by - bH / 2, width: bW, height: bH, rx: 10,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8
+        }));
+        const labelTxt = (mastered ? "✓ " : "") + b.label;
+        addSvgText(g, bx + bW / 2 + (dir < 0 ? 10 : -10), by, labelTxt, { size: 12.2, weight: 700 });
+        // Collapse/expand indicator pill
+        const togX = dir < 0 ? bx + 13 : bx + bW - 13;
+        g.append(svgEl("circle", { cx: togX, cy: by, r: 8, fill: pal.stroke }));
+        addSvgText(g, togX, by, blk.open ? "−" : "+", { size: 12, weight: 700, fill: "#fff" });
+
+        g.onclick = e => {
+          const rect = svg.getBoundingClientRect();
+          const mx = (e.clientX - rect.left) * (W / rect.width);
+          if (Math.abs(mx - togX) <= 14) {
+            if (state.mmExpanded.has(b.id)) state.mmExpanded.delete(b.id); else state.mmExpanded.add(b.id);
+          }
+          state.mmSelected = b.id;
+          renderMindMap();
+        };
+        gNodes.append(g);
+        if (state.mmSelected === b.id) activeItem = b;
+
+        if (blk.open) {
+          const subStart = startY + blk.y + (blk.h - (blk.subs.length * nodeH + (blk.subs.length - 1) * subGap)) / 2;
+          blk.subs.forEach((ch, idx) => {
+            const subY = subStart + idx * (nodeH + subGap) + nodeH / 2;
+            const s1x = dir < 0 ? bx : bx + bW;
+            const s2x = dir < 0 ? cxSub + cW : cxSub;
+            const smx = (s1x + s2x) / 2;
+            gEdges.append(svgEl("path", {
+              d: `M ${s1x} ${by} C ${smx} ${by}, ${smx} ${subY}, ${s2x} ${subY}`,
+              fill: "none", stroke: pal.stroke, "stroke-width": 1.6, "stroke-dasharray": "4 2", opacity: .75
+            }));
+            const cg = svgEl("g", { class: "s-node" + (state.mmSelected === ch.id ? " selected" : "") });
+            cg.append(svgEl("rect", {
+              x: cxSub, y: subY - cH / 2, width: cW, height: cH, rx: 8,
+              fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.4
+            }));
+            addSvgText(cg, cxSub + cW / 2, subY, ch.label, { size: 11.8, weight: 600 });
+            cg.onclick = () => { state.mmSelected = ch.id; renderMindMap(); };
+            gNodes.append(cg);
+            if (state.mmSelected === ch.id) activeItem = { ...ch, badge: b.label };
+          });
+        }
+      });
+    }
+
+    drawSide(L, -1);
+    drawSide(R, 1);
+
+    // Center root node
+    const rg = svgEl("g", { class: "s-node" + (state.mmSelected === "root" ? " selected" : "") });
+    rg.append(svgEl("rect", {
+      x: cx - 74, y: cy - 36, width: 148, height: 72, rx: 18,
+      fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5
+    }));
+    addSvgText(rg, cx, cy, MINDMAP.title, { size: 14, weight: 700, fill: "#ecfeff", lh: 18 });
+    rg.onclick = () => { state.mmSelected = "root"; renderMindMap(); };
+    gNodes.append(rg);
+
+    $("stage-mm").replaceChildren(svg);
+    applyZoom("mm");
+
+    // Inspector + quick jump to Cornell Note / toggle mastered if branch
+    const extra = el("div");
+    const branchObj = MINDMAP.branches.find(b => b.id === state.mmSelected || b.children.some(c => c.id === state.mmSelected));
+    if (branchObj) {
+      extra.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)";
+      const done = state.mastered.has(branchObj.id);
+      const bMark = el("button", "sm" + (done ? " on" : ""), done ? "✓ Đã thuộc chủ đề này" : "Đánh dấu đã thuộc");
+      bMark.onclick = () => {
+        if (state.mastered.has(branchObj.id)) state.mastered.delete(branchObj.id); else state.mastered.add(branchObj.id);
+        saveMastered(); renderMindMap(); renderCornell();
+      };
+      const bNote = el("button", "sm", "Xem Cornell Note →");
+      bNote.onclick = () => { switchView("cornell"); $("cn-filter").value = branchObj.id; renderCornell(); };
+      extra.append(bMark, bNote);
+    }
+    renderInspector("insp-mm", activeItem, extra.childNodes.length ? extra : null);
+  }
+
+  // =========================================================================
+  // RENDER 2: CONCEPT MAP (Interactive Node-Link Graph)
+  // =========================================================================
+  function renderConceptMap() {
+    const { width: W, height: H, nodes, edges } = CONCEPT;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-cm", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const sel = state.cmSelected;
+    const connected = new Set();
+    if (sel) {
+      connected.add(sel);
+      edges.forEach(e => { if (e.from === sel || e.to === sel) { connected.add(e.from); connected.add(e.to); } });
+    }
+
+    const gEdges = svgEl("g"), gLabels = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gLabels, gNodes);
+
+    function anchorPoint(a, b) {
+      const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+      const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+      const dx = bcx - acx, dy = bcy - acy;
+      const sx = Math.abs(dx) / (a.w / 2 || 1), sy = Math.abs(dy) / (a.h / 2 || 1);
+      const t = 1 / Math.max(sx, sy, 0.001);
+      return { x: acx + dx * t, y: acy + dy * t };
+    }
+
+    edges.forEach(e => {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const isHi = sel && (e.from === sel || e.to === sel);
+      const isDim = sel && !isHi;
+      let p1, p2, d, mx, my;
+      if (e.ctrl) {
+        const [cx0, cy0] = e.ctrl;
+        p1 = anchorPoint(a, { x: cx0, y: cy0, w: 0, h: 0 });
+        p2 = anchorPoint(b, { x: cx0, y: cy0, w: 0, h: 0 });
+        d = `M ${p1.x} ${p1.y} Q ${cx0} ${cy0} ${p2.x} ${p2.y}`;
+        mx = 0.25 * p1.x + 0.5 * cx0 + 0.25 * p2.x;
+        my = 0.25 * p1.y + 0.5 * cy0 + 0.25 * p2.y;
+      } else {
+        p1 = anchorPoint(a, b);
+        p2 = anchorPoint(b, a);
+        d = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+        mx = (p1.x + p2.x) / 2;
+        my = (p1.y + p2.y) / 2;
+      }
+      gEdges.append(svgEl("path", {
+        d, fill: "none",
+        stroke: isHi ? "var(--acc)" : "var(--line-strong)",
+        "stroke-width": isHi ? 2.6 : 1.7,
+        "marker-end": "url(#arr-cm)",
+        class: "s-edge" + (isHi ? " hi" : isDim ? " dim" : "")
+      }));
+
+      const lw = Math.max(76, e.label.length * 6.3 + 14);
+      const lg = svgEl("g", { class: "s-edge" + (isDim ? " dim" : "") });
+      lg.append(svgEl("rect", {
+        x: mx - lw / 2, y: my - 10, width: lw, height: 20, rx: 6,
+        fill: isHi ? "var(--acc-soft)" : "var(--panel)",
+        stroke: isHi ? "var(--acc)" : "var(--line)", "stroke-width": 1
+      }));
+      addSvgText(lg, mx, my, e.label, { size: 10.5, weight: isHi ? 700 : 600, fill: isHi ? "var(--acc-text)" : "var(--muted)" });
+      gLabels.append(lg);
+    });
+
+    nodes.forEach(n => {
+      const pal = PALETTE[n.color % PALETTE.length];
+      const isDim = sel && !connected.has(n.id);
+      const g = svgEl("g", { class: "s-node" + (sel === n.id ? " selected" : "") + (isDim ? " dim" : "") });
+      g.append(svgEl("rect", {
+        x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+        fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
+      }));
+      addSvgText(g, n.x + n.w / 2, n.y + 22, n.title, { size: 13, weight: 700 });
+      addSvgText(g, n.x + n.w / 2, n.y + n.h - 16, n.sub, { size: 10.8, weight: 500, fill: "var(--muted)" });
+      g.onclick = () => { state.cmSelected = state.cmSelected === n.id ? null : n.id; renderConceptMap(); };
+      gNodes.append(g);
+    });
+
+    $("stage-cm").replaceChildren(svg);
+    applyZoom("cm");
+
+    if (sel) {
+      const n = byId.get(sel);
+      const rels = edges.filter(e => e.from === sel || e.to === sel);
+      const relBox = el("div");
+      relBox.append(el("h3", null, "Mối liên kết trực tiếp"));
+      relBox.firstChild.style.cssText = "margin:10px 0 6px;font-size:14px";
+      const ul = el("ul");
+      rels.forEach(e => {
+        const other = byId.get(e.from === sel ? e.to : e.from);
+        const dir = e.from === sel ? `→ ${other.title}` : `← ${other.title}`;
+        ul.append(el("li", null, `${dir}: ${e.label}`));
+      });
+      relBox.append(ul);
+      renderInspector("insp-cm", n, relBox);
+    } else {
+      renderInspector("insp-cm", {
+        title: "Bức tranh dòng vốn TTCK",
+        desc: "Hệ thống tài chính gồm 2 kênh: Kênh trực tiếp (qua CTCK → Thị trường Sơ cấp / Thứ cấp) và Kênh gián tiếp (qua Ngân hàng thương mại).",
+        points: [
+          "Thị trường Sơ cấp là nơi duy nhất bơm vốn trực tiếp cho Tổ chức phát hành.",
+          "Thị trường Thứ cấp kết nối VSDC bảo đảm thanh khoản và thanh toán DVP.",
+          "UBCKNN và Tổ chức tự quản (SGDCK, Hiệp hội) tạo lưới giám sát 3 cấp."
+        ],
+        trap: "Bấm trực tiếp vào bất kỳ ô nào trên sơ đồ bên trái để lọc riêng các mũi tên liên quan đến chủ thể đó."
+      });
+    }
+  }
+
+  // =========================================================================
+  // RENDER 3: FLOWCHARTS (4 Interactive Decision & Process Charts)
+  // =========================================================================
+  function renderFlowchartTabs() {
+    $("fc-tabs").replaceChildren(...FLOWCHARTS.map(f => {
+      const b = el("button", f.id === state.fcId ? "on" : "", f.label);
+      b.onclick = () => { state.fcId = f.id; state.fcSelected = f.nodes[0].id; renderFlowchartTabs(); renderFlowchart(); };
+      return b;
+    }));
+  }
+
+  function renderFlowchart() {
+    const fc = FLOWCHARTS.find(f => f.id === state.fcId) || FLOWCHARTS[0];
+    const { width: W, height: H, nodes, edges } = fc;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-fc", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    edges.forEach(e => {
+      const a = byId.get(e.from), b = byId.get(e.to);
+      const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+      const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      let d, lx, ly;
+      if (Math.abs(ax - bx) < 25) {
+        d = `M ${ax} ${a.y + a.h} L ${bx} ${b.y}`;
+        lx = ax + 8; ly = (a.y + a.h + b.y) / 2;
+      } else if (a.type === "diamond" && by > ay + 40) {
+        const sx = bx < ax ? a.x : a.x + a.w;
+        d = `M ${sx} ${ay} L ${bx} ${ay} L ${bx} ${b.y}`;
+        lx = (sx + bx) / 2; ly = ay - 11;
+      } else {
+        const midY = (a.y + a.h + b.y) / 2;
+        d = `M ${ax} ${a.y + a.h} L ${ax} ${midY} L ${bx} ${midY} L ${bx} ${b.y}`;
+        lx = (ax + bx) / 2; ly = midY - 10;
+      }
+      gEdges.append(svgEl("path", {
+        d, fill: "none", stroke: "var(--acc)", "stroke-width": 2, "marker-end": "url(#arr-fc)"
+      }));
+      if (e.label) {
+        const lw = e.label.length * 6.4 + 14;
+        gEdges.append(svgEl("rect", { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6, fill: "var(--panel)", stroke: "var(--acc-line)", "stroke-width": 1 }));
+        addSvgText(gEdges, lx, ly, e.label, { size: 11, weight: 700, fill: "var(--acc-text)" });
+      }
+    });
+
+    let activeNode = nodes[0];
+    nodes.forEach(n => {
+      const pal = PALETTE[n.color % PALETTE.length];
+      const g = svgEl("g", { class: "s-node" + (state.fcSelected === n.id ? " selected" : "") });
+      if (n.type === "diamond") {
+        const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+        g.append(svgEl("polygon", {
+          points: `${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`,
+          fill: pal.fill, stroke: pal.stroke, "stroke-width": 2
+        }));
+      } else {
+        g.append(svgEl("rect", {
+          x: n.x, y: n.y, width: n.w, height: n.h, rx: n.type === "pill" ? 22 : 11,
+          fill: n.type === "pill" ? "#164e63" : pal.fill,
+          stroke: n.type === "pill" ? "#67d5ea" : pal.stroke,
+          "stroke-width": 2
+        }));
+      }
+      addSvgText(g, n.x + n.w / 2, n.y + n.h / 2, n.text, {
+        size: 12, weight: 700, fill: n.type === "pill" ? "#ecfeff" : "var(--ink)", lh: 16
+      });
+      g.onclick = () => { state.fcSelected = n.id; renderFlowchart(); };
+      gNodes.append(g);
+      if (state.fcSelected === n.id) activeNode = n;
+    });
+
+    $("stage-fc").replaceChildren(svg);
+    applyZoom("fc");
+    renderInspector("insp-fc", activeNode);
+  }
+
+  // =========================================================================
+  // RENDER 4: TREE DIAGRAMS (Visual SVG Tree + Collapsible Detail Cards)
+  // =========================================================================
+  function renderTreeTabs() {
+    $("tr-tabs").replaceChildren(...TREES.map(t => {
+      const b = el("button", t.id === state.trId ? "on" : "", t.label);
+      b.onclick = () => { state.trId = t.id; renderTreeTabs(); renderTree(); };
+      return b;
+    }));
+  }
+
+  function renderTree() {
+    const tr = TREES.find(t => t.id === state.trId) || TREES[0];
+    // 1. Visual horizontal SVG tree
+    const bCount = tr.branches.length;
+    const totalLeaves = tr.branches.reduce((s, b) => s + b.items.length, 0);
+    const leafH = 32, leafGap = 8, groupGap = 18;
+    const H = Math.max(300, totalLeaves * (leafH + leafGap) + bCount * groupGap + 30);
+    const W = 1040;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+    const gE = svgEl("g"), gN = svgEl("g");
+    svg.append(gE, gN);
+
+    const rx = 20, rw = 210, rh = 52, ry = H / 2;
+    const bx = 285, bw = 285, bh = 38;
+    const lx = 630, lw = 390;
+
+    let curY = 20;
+    tr.branches.forEach(br => {
+      const pal = PALETTE[br.color % PALETTE.length];
+      const gh = br.items.length * leafH + (br.items.length - 1) * leafGap;
+      const by = curY + gh / 2;
+
+      gE.append(svgEl("path", {
+        d: `M ${rx + rw} ${ry} C ${rx + rw + 30} ${ry}, ${bx - 30} ${by}, ${bx} ${by}`,
+        fill: "none", stroke: pal.stroke, "stroke-width": 2.2
+      }));
+      const bg = svgEl("g");
+      bg.append(svgEl("rect", { x: bx, y: by - bh / 2, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.8 }));
+      const shortT = br.title.replace(/\s*\(.*?\)/g, "");
+      addSvgText(bg, bx + bw / 2, by, shortT, { size: 12, weight: 700 });
+      gN.append(bg);
+
+      br.items.forEach((it, idx) => {
+        const ly = curY + idx * (leafH + leafGap) + leafH / 2;
+        gE.append(svgEl("path", {
+          d: `M ${bx + bw} ${by} C ${bx + bw + 26} ${by}, ${lx - 26} ${ly}, ${lx} ${ly}`,
+          fill: "none", stroke: pal.stroke, "stroke-width": 1.5, opacity: .8
+        }));
+        const lg = svgEl("g");
+        lg.append(svgEl("rect", { x: lx, y: ly - leafH / 2, width: lw, height: leafH, rx: 7, fill: "var(--panel)", stroke: pal.stroke, "stroke-width": 1.3 }));
+        addSvgText(lg, lx + 12, ly, it.name, { size: 11.8, weight: 600, anchor: "start" });
+        gN.append(lg);
+      });
+      curY += gh + groupGap;
+    });
+
+    gN.append(svgEl("rect", { x: rx, y: ry - rh / 2, width: rw, height: rh, rx: 14, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.2 }));
+    addSvgText(gN, rx + rw / 2, ry, tr.root, { size: 13, weight: 700, fill: "#ecfeff" });
+
+    $("stage-tr").replaceChildren(svg);
+    applyZoom("tr");
+
+    // 2. Collapsible detailed tree cards
+    $("tree-list").replaceChildren(...tr.branches.map(br => {
+      const box = el("div", "tree-branch");
+      const head = el("div", "tree-head");
+      const tog = el("span", "tog", "−");
+      head.append(tog, el("span", null, br.title), el("span", "chip", `${br.items.length} nhánh`));
+      head.lastChild.style.marginLeft = "auto";
+      head.onclick = () => {
+        const c = box.classList.toggle("collapsed");
+        tog.textContent = c ? "+" : "−";
+      };
+      const body = el("div", "tree-body");
+      br.items.forEach(it => {
+        const leaf = el("div", "tree-leaf");
+        leaf.append(el("b", null, it.name + ": "), document.createTextNode(it.note));
+        body.append(leaf);
+      });
+      box.append(head, body);
+      return box;
+    }));
+  }
+
+  // =========================================================================
+  // RENDER 5: VENN DIAGRAMS (2-circle & 3-circle Interactive SVG)
+  // =========================================================================
+  function renderVennTabs() {
+    $("vn-tabs").replaceChildren(...VENNS.map(v => {
+      const b = el("button", v.id === state.vnId ? "on" : "", v.label);
+      b.onclick = () => { state.vnId = v.id; state.vnZone = "all"; renderVennTabs(); renderVenn(); };
+      return b;
+    }));
+  }
+
+  function renderVenn() {
+    const v = VENNS.find(x => x.id === state.vnId) || VENNS[0];
+    const cards = [];
+
+    if (v.mode === 2) {
+      const W = 720, H = 310;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const drawCircle = (cx, cy, r, fill, stroke, zone) => {
+        const c = svgEl("circle", {
+          cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
+          class: "venn-zone" + (state.vnZone === zone ? " active" : ""),
+          opacity: state.vnZone === "all" || state.vnZone === zone ? 1 : 0.45
+        });
+        c.onclick = () => { state.vnZone = state.vnZone === zone ? "all" : zone; renderVenn(); };
+        svg.append(c);
+      };
+      drawCircle(255, 155, 132, v.left.fill, v.left.color, "left");
+      drawCircle(465, 155, 132, v.right.fill, v.right.color, "right");
+
+      // Clickable intersection badge
+      const ig = svgEl("g", { class: "venn-zone" + (state.vnZone === "both" ? " active" : ""), style: "cursor:pointer" });
+      ig.append(svgEl("rect", { x: 312, y: 126, width: 96, height: 58, rx: 12, fill: "var(--panel)", stroke: "var(--c4)", "stroke-width": state.vnZone === "both" ? 3 : 1.6 }));
+      addSvgText(ig, 360, 155, "ĐIỂM\nCHUNG", { size: 12.5, weight: 700, fill: "var(--c4)", lh: 16 });
+      ig.onclick = () => { state.vnZone = state.vnZone === "both" ? "all" : "both"; renderVenn(); };
+      svg.append(ig);
+
+      addSvgText(svg, 200, 145, v.left.title.replace("Chỉ ", ""), { size: 13.5, weight: 700, fill: v.left.color });
+      addSvgText(svg, 200, 170, `(${v.left.items.length} đặc điểm)`, { size: 11.5, weight: 600, fill: "var(--muted)" });
+      addSvgText(svg, 520, 145, v.right.title.replace("Chỉ ", ""), { size: 13.5, weight: 700, fill: v.right.color });
+      addSvgText(svg, 520, 170, `(${v.right.items.length} đặc điểm)`, { size: 11.5, weight: 600, fill: "var(--muted)" });
+
+      $("stage-vn").replaceChildren(svg);
+      cards.push({ z: "left", ...v.left }, { z: "both", ...v.both }, { z: "right", ...v.right });
+    } else {
+      const W = 720, H = 390;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:720px;height:auto" });
+      const draw3 = (cx, cy, r, fill, stroke, zone) => {
+        const c = svgEl("circle", {
+          cx, cy, r, fill, stroke, "stroke-width": state.vnZone === zone ? 3.5 : 2,
+          class: "venn-zone" + (state.vnZone === zone ? " active" : ""),
+          opacity: state.vnZone === "all" || state.vnZone === zone ? 1 : 0.42
+        });
+        c.onclick = () => { state.vnZone = state.vnZone === zone ? "all" : zone; renderVenn(); };
+        svg.append(c);
+      };
+      draw3(275, 145, 122, v.a.fill, v.a.color, "a");
+      draw3(445, 145, 122, v.b.fill, v.b.color, "b");
+      draw3(360, 260, 122, v.c.fill, v.c.color, "c");
+
+      addSvgText(svg, 220, 118, v.a.title, { size: 13, weight: 700, fill: v.a.color });
+      addSvgText(svg, 500, 118, v.b.title, { size: 13, weight: 700, fill: v.b.color });
+      addSvgText(svg, 360, 326, v.c.title, { size: 13, weight: 700, fill: v.c.color });
+
+      const addBadge = (x, y, txt, z) => {
+        const g = svgEl("g", { class: "venn-zone", style: "cursor:pointer" });
+        g.append(svgEl("rect", { x: x - 34, y: y - 14, width: 68, height: 28, rx: 8, fill: "var(--panel)", stroke: state.vnZone === z ? "var(--acc)" : "var(--line-strong)", "stroke-width": state.vnZone === z ? 2.5 : 1.2 }));
+        addSvgText(g, x, y, txt, { size: 11, weight: 700, fill: "var(--acc-text)" });
+        g.onclick = () => { state.vnZone = state.vnZone === z ? "all" : z; renderVenn(); };
+        svg.append(g);
+      };
+      addBadge(360, 115, "A ∩ B", "ab");
+      addBadge(280, 224, "A ∩ C", "ac");
+      addBadge(440, 224, "B ∩ C", "bc");
+      addBadge(360, 185, "CHUNG", "center");
+
+      $("stage-vn").replaceChildren(svg);
+      cards.push(
+        { z: "a", ...v.a }, { z: "b", ...v.b }, { z: "c", ...v.c },
+        { z: "ab", color: "var(--acc)", ...v.ab }, { z: "ac", color: "var(--acc)", ...v.ac },
+        { z: "bc", color: "var(--acc)", ...v.bc }, { z: "center", color: "var(--c4)", ...v.all }
+      );
+    }
+
+    $("vn-cards").replaceChildren(...cards.map(c => {
+      const active = state.vnZone === c.z;
+      const box = el("div", "venn-card" + (active ? " active" : ""));
+      box.hidden = state.vnZone !== "all" && !active;
+      const h = el("h4");
+      const dot = el("span", "dot");
+      dot.style.background = c.color || "var(--acc)";
+      h.append(dot, document.createTextNode(c.title));
+      const ul = el("ul");
+      c.items.forEach(t => ul.append(el("li", null, t)));
+      box.append(h, ul);
+      box.onclick = () => { state.vnZone = state.vnZone === c.z ? "all" : c.z; renderVenn(); };
+      return box;
+    }));
+  }
+
+  // =========================================================================
+  // RENDER 6: FISHBONE (ISHIKAWA) DIAGRAM
+  // =========================================================================
+  function renderFishboneTabs() {
+    $("fb-tabs").replaceChildren(...FISHBONES.map(f => {
+      const b = el("button", f.id === state.fbId ? "on" : "", f.label);
+      b.onclick = () => { state.fbId = f.id; state.fbSelected = f.ribs[0].id; renderFishboneTabs(); renderFishbone(); };
+      return b;
+    }));
+  }
+
+  function renderFishbone() {
+    const fb = FISHBONES.find(f => f.id === state.fbId) || FISHBONES[0];
+    const W = 1090, H = 520, spineY = H / 2;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    // Spine arrow
+    svg.append(svgEl("line", { x1: 30, y1: spineY, x2: 874, y2: spineY, stroke: "var(--acc)", "stroke-width": 4, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `882,${spineY} 864,${spineY - 9} 864,${spineY + 9}`, fill: "var(--acc)" }));
+
+    // Tail fin
+    svg.append(svgEl("polygon", { points: `30,${spineY} 12,${spineY - 24} 12,${spineY + 24}`, fill: "var(--acc-soft)", stroke: "var(--acc)", "stroke-width": 2 }));
+
+    // Effect head box
+    const hg = svgEl("g", { class: "s-node" + (state.fbSelected === "head" ? " selected" : "") });
+    hg.append(svgEl("rect", { x: 886, y: spineY - 46, width: 186, height: 92, rx: 16, fill: "#164e63", stroke: "#67d5ea", "stroke-width": 2.5 }));
+    addSvgText(hg, 979, spineY, fb.effect, { size: 13.5, weight: 700, fill: "#ecfeff", lh: 18 });
+    hg.onclick = () => { state.fbSelected = "head"; renderFishbone(); };
+    svg.append(hg);
+
+    const tops = fb.ribs.filter(r => r.pos === "top");
+    const bots = fb.ribs.filter(r => r.pos === "bot");
+    const xs = [295, 550, 805];
+    let activeItem = { title: fb.effect.replace(/\n/g, " "), desc: fb.effectDesc, points: fb.ribs.map(r => `${r.title}: ${r.causes.join(" · ")}`) };
+
+    function drawRibs(list, dir) {
+      list.forEach((r, idx) => {
+        const pal = PALETTE[r.color % PALETTE.length];
+        const xBase = xs[idx], xTop = xBase - 85, yTop = spineY + dir * 205;
+        const sel = state.fbSelected === r.id;
+        if (sel) activeItem = r;
+
+        // Main angled rib
+        svg.append(svgEl("line", {
+          x1: xBase, y1: spineY, x2: xTop, y2: yTop,
+          stroke: pal.stroke, "stroke-width": sel ? 3.4 : 2.3
+        }));
+
+        // Rib header box
+        const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
+        const bw = 180, bh = 34;
+        const bx = xTop - bw / 2, by = dir < 0 ? yTop - bh + 2 : yTop - 2;
+        g.append(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, fill: pal.fill, stroke: pal.stroke, "stroke-width": 2 }));
+        addSvgText(g, xTop, by + bh / 2, r.title, { size: 12.2, weight: 700 });
+        g.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
+        svg.append(g);
+
+        // Sub-bones
+        r.causes.forEach((c, ci) => {
+          const frac = 0.27 + ci * 0.24;
+          const sx = xBase + (xTop - xBase) * frac;
+          const sy = spineY + (yTop - spineY) * frac;
+          svg.append(svgEl("line", { x1: sx, y1: sy, x2: sx - 16, y2: sy, stroke: pal.stroke, "stroke-width": 1.6 }));
+          const t = svgEl("text", {
+            x: sx - 20, y: sy, "text-anchor": "end", "dominant-baseline": "central",
+            fill: "var(--ink)", "font-size": 11.2, "font-weight": 600, "font-family": '"Segoe UI", Arial, sans-serif',
+            style: "cursor:pointer"
+          }, c);
+          t.onclick = () => { state.fbSelected = r.id; renderFishbone(); };
+          svg.append(t);
+        });
+      });
+    }
+
+    drawRibs(tops, -1);
+    drawRibs(bots, 1);
+
+    $("stage-fb").replaceChildren(svg);
+    applyZoom("fb");
+    renderInspector("insp-fb", activeItem);
+  }
+
+  // =========================================================================
+  // RENDER 7: CHEAT SHEET / KNOWLEDGE MAP
+  // =========================================================================
+  function renderCheatTabs() {
+    $("cs-tabs").replaceChildren(...CHEATSHEETS.map(c => {
+      const b = el("button", c.id === state.csId ? "on" : "", c.label);
+      b.onclick = () => { state.csId = c.id; renderCheatTabs(); renderCheatSheet(); };
+      return b;
+    }));
+  }
+
+  function buildTable(headers, rows) {
+    const wrap = el("div", "table-wrap");
+    const tb = el("table");
+    const thead = el("thead"), trh = el("tr");
+    headers.forEach(h => trh.append(el("th", null, h)));
+    thead.append(trh);
+    const tbody = el("tbody");
+    rows.forEach(r => {
+      const tr = el("tr");
+      r.forEach((cell, i) => {
+        const td = el("td");
+        if (i === 1 && typeof cell === "object" && cell.tag) {
+          td.append(el("span", "num-tag", cell.tag));
+        } else {
+          td.textContent = String(cell);
+        }
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    tb.append(thead, tbody);
+    wrap.append(tb);
+    return wrap;
+  }
+
+  function renderCheatSheet() {
+    const box = $("cs-content");
+    box.replaceChildren();
+
+    if (state.csId === "numbers") {
+      box.append(buildTable(
+        ["Nội dung / Chỉ tiêu", "Mốc hiện hành", "Ghi chú & Ngữ cảnh thi"],
+        [
+          ["Phiên giao dịch đầu tiên TTCK VN", { tag: "28/07/2000" }, "TTGDCK TP.HCM thành lập 11/07/1998 (QĐ 127/1998/QĐ-TTg)."],
+          ["Luật Chứng khoán 54/2019/QH14", { tag: "01/01/2021" }, "Thông qua 26/11/2019; thay thế Luật 2006 và Luật 2010."],
+          ["Chuyển đổi VSD thành VSDC", { tag: "QĐ 26/2022" }, "Ngày 16/12/2022 (thành lập VSD ban đầu theo QĐ 189/2005)."],
+          ["Vốn pháp định CTCK (NĐ 155/2020)", { tag: "250 tỷ" }, "Môi giới 25 · Tự doanh 50 · BLPH 165 · Tư vấn 10 (tổng 250 tỷ)."],
+          ["Vốn pháp định CK Phái sinh", { tag: "800 / 600 / 250 tỷ" }, "Môi giới 800 tỷ · Tự doanh 600 tỷ · Tư vấn 250 tỷ."],
+          ["Điều kiện IPO (Luật CK 2019)", { tag: "30 tỷ · 2 năm lãi" }, "Không lỗ lũy kế; bán ≥15% cho ≥100 NĐT (≥10% nếu VĐL ≥1.000 tỷ)."],
+          ["Thời hạn phân phối IPO", { tag: "90 ngày" }, "Kể từ ngày GCN đăng ký chào bán ra công chúng có hiệu lực."],
+          ["Điều kiện Công ty đại chúng", { tag: "30 tỷ · 10% · 100 NĐT" }, "VĐL ≥30 tỷ & ≥10% CP biểu quyết do ≥100 NĐT nhỏ nắm giữ (hoặc đã IPO)."],
+          ["Chào bán Quỹ đại chúng tối thiểu", { tag: "50 tỷ" }, "Tổng giá trị CCQ đăng ký chào bán ra công chúng ≥50 tỷ đồng."],
+          ["Ngưỡng Chào mua công khai", { tag: "≥ 25%" }, "Và khi vượt tiếp các mốc 35%, 45%, 55%, 65%, 75% CP biểu quyết."],
+          ["Cổ đông lớn phải CBTT", { tag: "≥ 5%" }, "Phải CBTT trước và sau khi giao dịch làm thay đổi vượt ngưỡng 1%."],
+          ["Thời hạn CBTT bất thường", { tag: "24 giờ" }, "Kể từ khi xảy ra sự kiện ảnh hưởng trọng yếu đến công ty đại chúng."],
+          ["Tỷ lệ Vốn khả dụng CTCK", { tag: "≥ 180%" }, "Vốn khả dụng / Tổng giá trị rủi ro (đề cũ ghi 8% hoặc 5%)."],
+          ["Chu kỳ thanh toán TT cơ sở", { tag: "T+2 / T+1" }, "Cổ phiếu, CCQ, CW = T+2; Trái phiếu = T+1 (ngày làm việc)."],
+          ["Tài khoản lưu ký tại 01 TVLK", { tag: "01 tài khoản" }, "Mỗi NĐT chỉ mở 01 TK lưu ký tại mỗi thành viên; rút CK hiệu lực sau 01 ngày LV."]
+        ]
+      ));
+    } else if (state.csId === "exchanges") {
+      box.append(buildTable(
+        ["Tiêu chí", "HOSE (TP.HCM)", "HNX (Hà Nội)", "UPCoM"],
+        [
+          ["Biên độ dao động giá", "± 7%", "± 10%", "± 15%"],
+          ["Đơn vị giao dịch (lô chẵn)", "100 cổ phiếu", "100 cổ phiếu", "100 cổ phiếu"],
+          ["Bước giá (cổ phiếu)", "<10k: 10đ · 10k–49,95k: 50đ · ≥50k: 100đ", "100 đồng", "100 đồng"],
+          ["Giá tham chiếu", "Giá đóng cửa phiên trước", "Giá đóng cửa phiên trước", "Giá bình quân gia quyền phiên trước"],
+          ["Phiên mở cửa (ATO)", "Có (9:00 – 9:15)", "Không có ATO", "Không có ATO"],
+          ["Khớp lệnh liên tục", "9:15–11:30 & 13:00–14:30", "9:00–11:30 & 13:00–14:30", "9:00–11:30 & 13:00–15:00"],
+          ["Phiên đóng cửa (ATC)", "Có (14:30 – 14:45)", "Có (14:30 – 14:45)", "Không có ATC"],
+          ["Phiên sau giờ (PLO)", "Không", "Có (14:45 – 15:00)", "Không"],
+          ["Loại lệnh chính", "LO, ATO, ATC, MP", "LO, ATC, MTL, MOK, MAK, PLO", "LO (và thỏa thuận)"]
+        ]
+      ));
+    } else if (state.csId === "formulas") {
+      const grid = el("div", "cs-grid");
+      const items = [
+        { t: "Giá trị sổ sách (BV)", f: "BV = (Tổng TS − Nợ NH − Nợ DH − CP ưu đãi) / Số CPPT", e: "VD: (500 − 100 − 150 − 50) tỷ / 20tr = 10.000 đ." },
+        { t: "Chỉ số P/E", f: "P/E = Giá thị trường / EPS", e: "VD: Giá 56, EPS = 4 ⇒ P/E = 14 (KHÔNG dùng cổ tức!)." },
+        { t: "Giá trị Quyền mua CP", f: "R = (P − S) / (N + 1)", e: "P = giá thị trường, S = giá phát hành, N = số quyền mua 1 CP mới." },
+        { t: "NAV trên 1 Chứng chỉ quỹ", f: "NAV/CCQ = (Tổng TS quỹ − Tổng nợ) / Số CCQ lưu hành", e: "VD: (50 tỷ − 2 tỷ) / 4tr = 12.000 đ." },
+        { t: "Chiết khấu Quỹ đóng", f: "Chiết khấu (%) = (NAV − Giá TT) / NAV × 100%", e: "VD: (20.000 − 17.000) / 20.000 = 15%." },
+        { t: "Tỷ suất lợi nhuận CCQ", f: "r = (NAV_cuối − NAV_đầu + Cổ tức phân phối) / NAV_đầu", e: "VD: (11.200 − 10.000 + 500) / 10.000 = 17%." },
+        { t: "Tỷ lệ Sharpe & Treynor", f: "Sharpe = (Rp − Rf) / σ  |  Treynor = (Rp − Rf) / β", e: "Sharpe chia độ lệch chuẩn (rủi ro tổng); Treynor chia Beta (rủi ro hệ thống)." },
+        { t: "Sortino & Alpha Jensen", f: "Sortino = (Rp − Rf) / σ_âm  |  α = Rp − [Rf + β(Rm − Rf)]", e: "VD: 14% − (4% + 1,2 × 6%) = +2,8%." },
+        { t: "Ký quỹ ban đầu HĐTL VN30", f: "IM = Giá HĐ × 100.000đ × Số HĐ × Tỷ lệ KQ", e: "VD: 1.200 × 100.000 × 2 × 17% = 40.800.000 đ." },
+        { t: "Lãi/Lỗ Quyền chọn Mua (Call)", f: "Lãi = max(0, St − K) × KL − Phí × KL", e: "VD: (58k − 50k)×100 − 3k×100 = +500.000 đ." },
+        { t: "Tỷ lệ chi phí quỹ (Expense Ratio)", f: "ER = Tổng chi phí hoạt động / Tổng TS quản lý × 100%", e: "VD: 30 tỷ / 1.500 tỷ = 2%." },
+        { t: "Bù trừ đa phương & Current Ratio", f: "Ròng = Tổng Mua − Tổng Bán  |  CR = TSNH / Nợ NH", e: "Mua 10k, bán 4k, bán 3k ⇒ nhận ròng +3.000 CP." }
+      ];
+      items.forEach(it => {
+        const c = el("div", "cs-card");
+        c.append(el("h3", null, it.t), el("div", "formula-pill", it.f), el("div", "muted", it.e));
+        grid.append(c);
+      });
+      box.append(grid);
+    } else if (state.csId === "ethics") {
+      const grid = el("div", "cs-grid");
+      const stds = [
+        { t: "1. Tính Cẩn trọng", b: "Quan trọng nhất: Hiểu KH (KYC)", items: ["Tìm hiểu mục tiêu đầu tư, tài chính, khẩu vị rủi ro của KH.", "Quy tắc 'Phù hợp với KH': quy mô & tần suất GD phải phù hợp, cấm xúi GD dày kiếm phí.", "Tách bạch dữ kiện thực tế với ý kiến cá nhân; để KH tự quyết định."] },
+        { t: "2. Tin cậy, Trung thực & Công bằng", b: "Bản chất = Tính tin cậy", items: ["Ưu tiên lợi ích khách hàng: lệnh KH thực hiện TRƯỚC lệnh tự doanh & bản thân.", "Tôn trọng tài sản KH: tách bạch tài sản KH khỏi tài sản công ty và từng KH riêng.", "CẤM đảm bảo/hứa lợi nhuận kể cả miệng lẫn văn bản."] },
+        { t: "3. Tính Chuyên nghiệp", b: "Đào tạo & Khách quan", items: ["Tổ chức kinh doanh CK chịu trách nhiệm đào tạo chuyên môn, kỹ năng cho nhân viên.", "Phân tích cẩn trọng, trung thực, tôn trọng sở hữu trí tuệ.", "Không nhận việc cạnh tranh khi chưa có chấp thuận bằng văn bản của chủ."] },
+        { t: "4. Tính Tuân thủ", b: "Pháp luật & Quy định", items: ["Chấp hành Luật CK, quy chế SGDCK, VSDC và quy trình nội bộ.", "Người hành nghề CHỈ được mở TK giao dịch tại chính CTCK nơi làm việc.", "Công bố rõ xung đột lợi ích (vd CTCK đang bảo lãnh hoặc mua lại chính mã KH bán)."] },
+        { t: "5. Tính Bảo mật", b: "Tuyệt mật thông tin KH", items: ["Cấm tiết lộ thông tin KH cho bất kỳ bên thứ ba nào (kể cả công ty mẹ của CTCK).", "Chỉ ngoại lệ: KH cho phép hoặc cơ quan quản lý yêu cầu thanh tra, giám sát.", "CẤM dùng thông tin lệnh chưa thực hiện của KH để tư vấn cho người khác."] }
+      ];
+      stds.forEach(s => {
+        const c = el("div", "cs-card");
+        const h = el("h3");
+        h.append(document.createTextNode(s.t), el("span", "chip", s.b));
+        const ul = el("ul");
+        ul.style.cssText = "margin:0;padding-left:18px;font-size:13.5px";
+        s.items.forEach(i => ul.append(el("li", null, i)));
+        c.append(h, ul);
+        grid.append(c);
+      });
+      box.append(grid);
+    } else if (state.csId === "traps") {
+      box.append(buildTable(
+        ["Chủ đề hay bẫy", "Đề cũ (Luật 2006 / NĐ 14)", "Hiện hành (Luật 2019 / NĐ 155)", "Mẹo xử lý khi làm bài"],
+        [
+          ["Vốn pháp định đủ 4 NV CTCK", "300 tỷ (Tự doanh 100 tỷ)", "250 tỷ (Tự doanh 50 tỷ)", "Đọc kỹ đề có ghi NĐ 14/2007 hay hiện hành; mặc định hiện hành 250 tỷ."],
+          ["Điều kiện IPO (vốn & lãi)", "VĐL ≥ 10 tỷ · 1 năm lãi", "VĐL ≥ 30 tỷ · 2 năm lãi", "Câu có ngoặc '(theo Luật CK 2006)' chọn 10 tỷ; Luật 2019 chọn 30 tỷ."],
+          ["Chu kỳ thanh toán cổ phiếu", "T + 3 ngày làm việc", "T + 2 ngày làm việc", "Nếu đề nêu rõ 'chu kỳ T+3' thì tính T+3; không nêu thì dùng T+2."],
+          ["Biên độ & Bước giá HOSE", "±5% · 50k–99,5k bước 500đ", "±7% · ≥50k bước 100đ", "Nếu đề cho sẵn biên độ ±5% / bước 1.000đ thì tính theo đề bài cho."],
+          ["Tỷ lệ vốn khả dụng CTCK", "≥ 5% hoặc ≥ 8%", "≥ 180% tổng giá trị rủi ro", "Mốc 5%/8% chỉ xuất hiện ở câu gắn nhãn 'quy định tại thời điểm ra đề'."],
+          ["Room sở hữu nước ngoài", "Tối đa 49% cổ phiếu niêm yết", "Theo ngành nghề & điều ước quốc tế", "Câu cũ hỏi cố định chọn 49%; Luật mới linh hoạt theo NĐ 155/2020."],
+          ["Thẩm quyền xử phạt VPHC", "Chánh Thanh tra UBCKNN", "Chủ tịch UBCKNN, Chánh TT, TTV", "Chú ý thanh tra viên chuyên ngành đang thi hành công vụ cũng có thẩm quyền."],
+          ["Khớp lệnh định kỳ trùng KL max", "Một số lời giải cũ xét 'dư nhỏ nhất'", "KL max → Gần giá gần nhất → Giá cao hơn", "Ngân hàng đề CBTTCK thống nhất 3 bước chuẩn, bỏ tiêu chí dư nhỏ nhất."]
+        ]
+      ));
+    }
+  }
+
+  // =========================================================================
+  // RENDER 8: CORNELL NOTES (11 Chapters + Active Recall + Mastery)
+  // =========================================================================
+  function initCornellFilter() {
+    $("cn-filter").replaceChildren(
+      new Option(`Tất cả ${CORNELL.length} chủ đề`, ""),
+      ...CORNELL.map(c => new Option(c.topic, c.id))
+    );
+  }
+
+  function renderCornell() {
+    const f = $("cn-filter").value;
+    const recall = $("cn-recall").checked;
+    $("cn-reveal-all").hidden = !recall;
+    const list = $("cn-list");
+    list.classList.toggle("recall-on", recall);
+
+    const items = f ? CORNELL.filter(c => c.id === f) : CORNELL;
+    list.replaceChildren(...items.map(c => {
+      const mastered = state.mastered.has(c.id);
+      const sheet = el("article", "cornell-sheet" + (mastered ? " is-mastered" : ""));
+      sheet.dataset.id = c.id;
+
+      const head = el("div", "cornell-head");
+      head.append(el("h3", null, c.topic));
+
+      const rightCtrl = el("div");
+      rightCtrl.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap";
+      if (recall) {
+        const revBtn = el("button", "sm", "Hiện/Ẩn đáp án");
+        revBtn.onclick = () => sheet.classList.toggle("revealed");
+        rightCtrl.append(revBtn);
+      }
+      const lbl = el("label", "mastered-chk");
+      const chk = el("input");
+      chk.type = "checkbox"; chk.checked = mastered;
+      chk.onchange = () => {
+        if (chk.checked) state.mastered.add(c.id); else state.mastered.delete(c.id);
+        saveMastered();
+        sheet.classList.toggle("is-mastered", chk.checked);
+      };
+      lbl.append(chk, document.createTextNode("Đã thuộc"));
+      rightCtrl.append(lbl);
+      head.append(rightCtrl);
+
+      const body = el("div", "cornell-body");
+      const cues = el("div", "cornell-cues");
+      cues.append(el("div", "cornell-col-title", "Cues · Câu hỏi gợi nhớ"));
+      const cul = el("ul");
+      c.cues.forEach(q => cul.append(el("li", null, q)));
+      cues.append(cul);
+
+      const notes = el("div", "cornell-notes");
+      notes.append(el("div", "cornell-col-title", "Notes · Nội dung cốt lõi"));
+      notes.append(el("div", "recall-hint", "💡 Tự trả lời cột bên trái rồi bấm vào vùng mờ để kiểm tra"));
+      const nul = el("ul", "note-blur");
+      c.notes.forEach(n => nul.append(el("li", null, n)));
+      nul.onclick = () => { if (recall) sheet.classList.toggle("revealed"); };
+      notes.append(nul);
+      body.append(cues, notes);
+
+      const sum = el("div", "cornell-summary");
+      const span = el("span", "note-blur", c.summary);
+      span.onclick = () => { if (recall) sheet.classList.toggle("revealed"); };
+      sum.append(el("b", null, "Tóm tắt 1 câu: "), span);
+
+      sheet.append(head, body, sum);
+      return sheet;
+    }));
+  }
+
+  // =========================================================================
+  // GLOBAL SEARCH INDEX (Across All 8 Views)
+  // =========================================================================
+  let searchIndex = null;
+  function buildSearchIndex() {
+    if (searchIndex) return searchIndex;
+    const idx = [];
+    const push = (view, viewName, title, snippet, hay, action) =>
+      idx.push({ view, viewName, title, snippet, hay: norm(title + " " + snippet + " " + hay), action });
+
+    MINDMAP.branches.forEach(b => {
+      push("mindmap", "Mind Map", b.label, b.desc, b.points.join(" ") + " " + (b.trap || ""), () => {
+        state.mmExpanded.add(b.id); state.mmSelected = b.id; switchView("mindmap"); renderMindMap();
+      });
+      b.children.forEach(c => {
+        push("mindmap", "Mind Map", `${b.label} › ${c.label}`, c.desc, c.points.join(" ") + " " + (c.trap || ""), () => {
+          state.mmExpanded.add(b.id); state.mmSelected = c.id; switchView("mindmap"); renderMindMap();
+        });
+      });
+    });
+    CONCEPT.nodes.forEach(n => {
+      push("concept", "Concept Map", n.title, n.desc, n.sub + " " + n.points.join(" "), () => {
+        state.cmSelected = n.id; switchView("concept"); renderConceptMap();
+      });
+    });
+    FLOWCHARTS.forEach(f => {
+      f.nodes.forEach(n => {
+        push("flowchart", "Flowchart", `${f.label}: ${n.text.replace(/\n/g, " ")}`, n.desc, (n.points || []).join(" ") + " " + (n.trap || ""), () => {
+          state.fcId = f.id; state.fcSelected = n.id; switchView("flowchart"); renderFlowchartTabs(); renderFlowchart();
+        });
+      });
+    });
+    TREES.forEach(t => {
+      t.branches.forEach(br => {
+        br.items.forEach(it => {
+          push("tree", "Tree Diagram", `${it.name}`, it.note, t.label + " " + br.title, () => {
+            state.trId = t.id; switchView("tree"); renderTreeTabs(); renderTree();
+          });
+        });
+      });
+    });
+    VENNS.forEach(v => {
+      const txt = JSON.stringify(v);
+      push("venn", "Venn Diagram", v.label, "So sánh điểm giống & khác cốt lõi", txt, () => {
+        state.vnId = v.id; state.vnZone = "all"; switchView("venn"); renderVennTabs(); renderVenn();
+      });
+    });
+    FISHBONES.forEach(f => {
+      f.ribs.forEach(r => {
+        push("fishbone", "Fishbone", `${f.label} › ${r.title}`, r.causes.join(" · "), r.desc + " " + (r.points || []).join(" "), () => {
+          state.fbId = f.id; state.fbSelected = r.id; switchView("fishbone"); renderFishboneTabs(); renderFishbone();
+        });
+      });
+    });
+    CHEATSHEETS.forEach(c => {
+      const hints = {
+        numbers: "28/07/2000 01/01/2021 250 ty 800 ty 30 ty 2 nam lai 90 ngay 50 ty 25% 5% 24 gio 180% T+2 T+1 VSDC",
+        exchanges: "HOSE HNX UPCoM 7% 10% 15% buoc gia 10 50 100 ATO ATC MP MTL MOK MAK PLO lo chan 100",
+        formulas: "BV EPS P/E quyen mua NAV chiet khau Sharpe Treynor Sortino Alpha Jensen ky quy IM Call Put Expense Ratio Current Ratio",
+        ethics: "5 chuan muc dao duc can trong KYC tin cay trung thuc cong bang chuyen nghiep tuan thu bao mat uu tien khach hang",
+        traps: "bay de cu luat 2006 2019 300 ty 10 ty T+3 5% 8% 49% room ngoai du nho nhat"
+      };
+      push("cheatsheet", "Cheat Sheet", c.label, "Bảng tra nhanh phòng thi", hints[c.id] || "", () => {
+        state.csId = c.id; switchView("cheatsheet"); renderCheatTabs(); renderCheatSheet();
+      });
+    });
+    CORNELL.forEach(c => {
+      push("cornell", "Cornell Notes", c.topic, c.summary, c.cues.join(" ") + " " + c.notes.join(" "), () => {
+        switchView("cornell"); $("cn-filter").value = c.id; renderCornell();
+      });
+    });
+    searchIndex = idx;
+    return idx;
+  }
+
+  function runSearch() {
+    const q = $("g-search").value.trim();
+    const panel = $("search-panel");
+    if (!q) { panel.hidden = true; return; }
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    const hits = buildSearchIndex().filter(it => words.every(w => it.hay.includes(w)));
+    $("sr-title").textContent = `Tìm thấy ${hits.length} mục khớp "${q}"`;
+    const list = $("sr-list");
+    if (!hits.length) {
+      list.replaceChildren(el("p", "muted", "Không tìm thấy mục nào. Thử từ khóa ngắn hơn như: t+2, bao lanh, sharpe, ato, dao duc, 250 ty…"));
+    } else {
+      list.replaceChildren(...hits.slice(0, 18).map(h => {
+        const b = el("button", "sr-item");
+        b.append(el("span", "chip", h.viewName), el("b", null, h.title), el("span", null, h.snippet.slice(0, 95) + (h.snippet.length > 95 ? "…" : "")));
+        b.firstChild.style.alignSelf = "flex-start";
+        b.onclick = () => { h.action(); panel.hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); };
+        return b;
+      }));
+    }
+    panel.hidden = false;
+  }
+
+  // =========================================================================
+  // VIEW SWITCHING, THEME & PRINT
+  // =========================================================================
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll(".view").forEach(sec => { sec.hidden = sec.id !== "v-" + v; });
+    document.querySelectorAll("#view-tabs button").forEach(b => {
+      const on = b.dataset.v === v;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+      if (on) b.scrollIntoView({ inline: "nearest", block: "nearest" });
+    });
+    if (v === "mindmap") renderMindMap();
+    else if (v === "concept") renderConceptMap();
+    else if (v === "flowchart") { renderFlowchartTabs(); renderFlowchart(); }
+    else if (v === "tree") { renderTreeTabs(); renderTree(); }
+    else if (v === "venn") { renderVennTabs(); renderVenn(); }
+    else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
+    else if (v === "cheatsheet") { renderCheatTabs(); renderCheatSheet(); }
+    else if (v === "cornell") renderCornell();
+  }
+
+  function applyTheme(t) {
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+    else delete document.documentElement.dataset.theme;
+    const dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+    $("btn-theme").textContent = dark ? "☀ Sáng" : "🌙 Tối";
+  }
+
+  function init() {
+    loadMastered();
+    try { applyTheme(localStorage.getItem(TKEY)); } catch { applyTheme(null); }
+
+    $("btn-theme").onclick = () => {
+      const curDark = document.documentElement.dataset.theme === "dark" ||
+        (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+      const next = curDark ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(TKEY, next); } catch { /* ignore */ }
+    };
+
+    $("btn-pdf").onclick = () => {
+      const orig = document.title;
+      document.title = `CBTTCK-study-flowchart-${state.view}`;
+      window.print();
+      document.title = orig;
+    };
+
+    document.querySelectorAll("#view-tabs button").forEach(b => {
+      b.onclick = () => switchView(b.dataset.v);
+    });
+
+    document.querySelectorAll("[data-zoom]").forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.zoom, d = Number(b.dataset.d);
+        state.zoom[k] = d === 0 ? 1 : Math.min(1.8, Math.max(0.55, +(state.zoom[k] + d).toFixed(2)));
+        applyZoom(k);
+      };
+    });
+
+    $("mm-expand").onclick = () => { MINDMAP.branches.forEach(b => state.mmExpanded.add(b.id)); renderMindMap(); };
+    $("mm-collapse").onclick = () => { state.mmExpanded.clear(); renderMindMap(); };
+    $("cm-reset").onclick = () => { state.cmSelected = null; renderConceptMap(); };
+    $("tr-expand").onclick = () => { document.querySelectorAll("#tree-list .tree-branch").forEach(x => { x.classList.remove("collapsed"); x.querySelector(".tog").textContent = "−"; }); };
+    $("tr-collapse").onclick = () => { document.querySelectorAll("#tree-list .tree-branch").forEach(x => { x.classList.add("collapsed"); x.querySelector(".tog").textContent = "+"; }); };
+    $("vn-all").onclick = () => { state.vnZone = "all"; renderVenn(); };
+
+    initCornellFilter();
+    $("cn-filter").onchange = renderCornell;
+    $("cn-recall").onchange = renderCornell;
+    $("cn-reveal-all").onclick = () => {
+      const sheets = [...document.querySelectorAll("#cn-list .cornell-sheet")];
+      const allOpen = sheets.every(s => s.classList.contains("revealed"));
+      sheets.forEach(s => s.classList.toggle("revealed", !allOpen));
+    };
+    $("cn-reset-mastery").onclick = () => {
+      if (!confirm("Đặt lại toàn bộ tiến độ 'Đã thuộc' của 11 chủ đề?")) return;
+      state.mastered.clear(); saveMastered(); renderCornell();
+      if (state.view === "mindmap") renderMindMap();
+    };
+
+    $("g-search").oninput = runSearch;
+    $("sr-clear").onclick = () => { $("g-search").value = ""; $("search-panel").hidden = true; };
+
+    // Optional deep-link via hash (#venn, #cornell, ...)
+    const h = location.hash.replace(/^#/, "");
+    const validViews = new Set(["mindmap", "concept", "flowchart", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    switchView(validViews.has(h) ? h : "mindmap");
+  }
+
+  return { init };
+})();
+StudyMap.init();
+</script>
+</body>
+</html>

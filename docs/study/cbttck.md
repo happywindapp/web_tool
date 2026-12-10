@@ -1,6 +1,6 @@
 # CBTTCK — Thi thử "Những vấn đề cơ bản về chứng khoán và thị trường chứng khoán"
 
-File: [`study/CBTTCK.html`](../../study/CBTTCK.html) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
+File: [`study/CBTTCK.html`](../../study/CBTTCK.html) · sơ đồ ôn tập: [`study/CBTTCK-flowchart.html`](../../study/CBTTCK-flowchart.html) (nút `Study Flowchart` cạnh `Ôn Bài Tập` — gồm Mind Map, Concept Map, Flowchart, Tree Diagram, Venn Diagram, Fishbone, Cheat Sheet và Cornell Notes cho 11 chủ đề) · card trong [`study.html`](../../study.html) · playbook chung: [README.md](README.md).
 
 ## Cấu hình
 
