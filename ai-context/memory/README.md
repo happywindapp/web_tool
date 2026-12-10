@@ -87,6 +87,10 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Sophos kill trình duyệt sinh PowerShell](sophos-lockdown-kills-browser-launching-powershell.md) — `workspace` · protocol handler PowerShell bị Lockdown chặn; kiểm `HitmanPro.Alert` event 911
 - [Global `Highlight` che CSS Custom Highlight](global-highlight-name-shadows-css-custom-highlight.md) — `workspace` · module include chung scope ⇒ dùng `window.Highlight`; grep tên global trước khi đặt
 - [sed đổi hoa/thường hỏng chữ có dấu](sed-case-conversion-corrupts-vietnamese-utf8.md) — `workspace` · sed `\L`/`\U` cắt byte UTF-8 ⇒ dùng Edit tool hoặc node
+- [Vá file bằng Python giữ LF](python-patch-files-keep-lf-newline.md) — `workspace` · `open(..., newline='')` cả đọc lẫn ghi, kiểm 0 ký tự `\r`
+- [Listener nhận event vào tham số tuỳ chọn](listener-passes-event-into-optional-param.md) — `workspace` · bọc `() => fn()`; bug share link đòi mật khẩu `[object PointerEvent]`
+- [git-filter-repo xoá file nặng khỏi lịch sử](git-filter-repo-purge-large-files-from-history.md) — `workspace` · xoá `refs/agents/*` + `refs/codex/*` trước, user tự force-push
+- [PDF slide phình do dải ảnh 1 px](pdf-slide-export-1px-image-strips-bloat.md) — `workspace` · PyMuPDF gỡ nền lặp ≥ 30% trang, đổi chữ trắng → đen, tách WordArt theo pixel
 
 ### Headless test
 
@@ -97,6 +101,10 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [File System Access bằng OPFS handle](headless-test-file-system-access-with-opfs-handles.md) — `workspace` · OPFS thay picker, serve http, `isolateHistory` cho bước undo riêng
 - [Kéo-thả giả + CDP drag interception](headless-drag-drop-synthetic-events-and-cdp-interception.md) — `workspace` · kiểm `defaultPrevented` + đĩa; `mouse.drop` đóng phiên kéo; `tar.exe` không đọc tên có dấu
 - [Tap lúc carousel trượt · đổi EN khi tooltip cất title](headless-phone-carousel-tap-and-hovertips-language-switch.md) — `workspace` · chờ `#work.scrollLeft` đứng yên; bấm nút `[data-lang=en]` thật thay `I18n.set`
+- [Screenshot `clip` đóng menu popup](headless-screenshot-clip-closes-popup-menu.md) — `workspace` · `captureBeyondViewport: false`, chụp ở bước cuối
+- [One Editor: `Views.add` cần activate + focus](headless-one-editor-views-add-needs-activate.md) — `workspace` · làm như `ShareLoader.load` rồi mới gõ phím
+- [So với baseline chưa commit](headless-compare-against-uncommitted-baseline-build.md) — `workspace` · build bản sao scratch, `HEAD_HTML=` / `OE_BASE=` trước khi đổ lỗi diff
+- [Render thật Diagram Editor + layout mobile](headless-render-diagram-editor-real-browser.md) — `workspace` · Chrome hệ thống, `screenWidth` cho C4, UA thường cho draw.io, đo `innerWidth`
 - [Cache lười đọc IndexedDB lúc boot](one-editor-boot-renders-before-notesdb-lazy-cache.md) — `workspace` · Explorer vẽ trước `NotesDb.open` ⇒ chỉ cache khi `NotesDb.ok`
 
 ### One Editor
@@ -104,6 +112,8 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Pane đồng bộ tab nguồn không kéo carousel](one-editor-pane-sync-source-without-scrolling-phone-carousel.md) — `workspace` · dispatch `selection` + `scrollDOM.scrollTop`, không `focus` / `scrollIntoView`
 - [Nội dung không phải text ⇒ loại tab riêng](one-editor-non-text-view-as-own-tab-kind.md) — `workspace` · `kind` tab riêng + `mount` từ `Views.refresh`; không overlay lên tab file
 - [Drop tab editor do FileDrop giữ](one-editor-tab-drop-handled-by-filedrop-capture.md) — `workspace` · vùng thả mới hook vào `FileDrop` / `ExplorerDnd`, không listener riêng
+- [CM6 `showPanel` dùng lại panel cũ](codemirror-showpanel-reuses-panel-needs-update.md) — `workspace` · vẽ lại trong `update()`, đọc StateField lúc bấm
+- [Blob Worker + vendor `OEWorkerLibs`](one-editor-blob-worker-vendor-libs.md) — `workspace` · `file://` cấm Worker URL, CSP `worker-src blob:`, cache khoá theo `epoch`
 - [CM6 bookmark theo nội dung dòng](codemirror-line-decoration-follows-line-content.md) — `workspace` · `mapPos(pos, 1)`; thay cả text giữ số dòng; chụp marks trước khi reset `state`
 - [Khởi động chậm: text shaping + compile inline](one-editor-boot-time-text-shaping-and-inline-compile.md) — `workspace` · font fallback emoji ~1 s + compile 1,15 MB ở CPU 4×
 - [Phím tắt riêng vùng nghe ở window capture](one-editor-area-shortcuts-need-window-capture.md) — `workspace` · `Commands.onKey` ở document capture nuốt phím; kiểm ZIP bằng `Expand-Archive`

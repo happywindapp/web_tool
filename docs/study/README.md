@@ -49,6 +49,7 @@
 5. **Gộp + kiểm:** gộp các `q-*.json` vào `BANK` (mỗi câu 1 dòng, escape `</` thành `<\/`), chạy validator.
 6. **Tự tính lại mọi câu tính toán** (khớp lệnh định kỳ/liên tục, giá tham chiếu không hưởng quyền, NAV, lãi/lỗ quyền chọn, chỉ số giá…) — subagent có thể tính sai. Sau khi gộp, xuất các câu tính kèm chỉ số BANK cho 1 subagent kiểm độc lập (giải lại từ `q`, không dựa `explain`): lần PT-DT-CK 12/2026 bắt thêm 1 đáp án làm tròn sai và 2 đề thiếu quy ước. Bản giải bài tập trong tài liệu cũng hay sai số ⇒ không dùng làm `expect`/đáp án khi chưa tính lại.
 7. **Đáp án chính thức sai/mâu thuẫn lý thuyết:** sửa + ghi rõ trong `explain` ("file đáp án gốc in đậm X, mâu thuẫn … nên đã sửa") + báo user. Tài liệu in trùng phương án ⇒ thay phương án, ghi chú trong `explain`.
+8. **Câu lấy từ file đề / ôn tập / bài tập giữ nguyên** (user chốt 2026-12-07, mở rộng 2026-12-08): kể cả câu về TTCK nước ngoài (Dow Jones, NYSE specialist…), câu có đáp án mơ hồ theo luật cũ chưa đối chiếu được văn bản, câu có đáp án dài vượt trội — ghi cách hiểu khác vào `explain`, không cân lại phương án, không hỏi lại. Luật "bỏ câu nước ngoài" chỉ áp cho câu tự soạn từ file lý thuyết.
 
 ## 5. Giao diện & hành vi (đã chốt, giữ khi làm đề mới)
 
