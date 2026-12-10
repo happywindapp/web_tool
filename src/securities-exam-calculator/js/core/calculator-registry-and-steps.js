@@ -23,6 +23,13 @@ const Calc = (() => {
   const inTab = (tab, subj) => all.filter(s => s.tab === tab && inSubject(s, subj));
   const tabHas = (tab, subj) => tab in TAB_SRC ? inSubject({ src: TAB_SRC[tab] }, subj) : inTab(tab, subj).length > 0;
   const count = subj => all.filter(s => inSubject(s, subj)).length + Object.keys(TAB_SRC).filter(t => tabHas(t, subj)).length;
+  const resolveSubject = raw => {
+    const code = String(raw || "").trim();
+    if (!code) return null;
+    if (code.toLowerCase() === "all") return "all";
+    const found = SUBJECTS.find(([c]) => c.toLowerCase() === code.toLowerCase());
+    return found && count(found[0]) ? found[0] : null;
+  };
 
   class InputError extends Error {}
 
@@ -73,7 +80,7 @@ const Calc = (() => {
   // Default values as stored numbers (pct as fraction) — the form keeps numbers so VI/EN switching never re-reads text.
   const defaults = spec => Object.fromEntries(spec.fields.map(f => [f.k, f.type === "pct" ? f.def / 100 : f.def]));
 
-  return { TABS, SUBJECTS, TAB_SRC, add, get, all, srcOf, inSubject, inTab, tabHas, count, run, defaults, InputError };
+  return { TABS, SUBJECTS, TAB_SRC, add, get, all, srcOf, inSubject, inTab, tabHas, count, resolveSubject, run, defaults, InputError };
 })();
 
 // Result row: R("Giá", 106733.2, 0, "đ") · RP("YTM", 0.1012) for percents · RT("Kết luận", "text") for verdicts.

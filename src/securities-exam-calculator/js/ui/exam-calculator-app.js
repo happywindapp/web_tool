@@ -103,14 +103,14 @@ const App = (() => {
       else if (q.has("data")) ok = apply(await ShareCodec.decode(q.get("data")));
       else if (q.has("demo")) ok = Demos.load(q.get("demo"), apply);
     } catch (e) { console.error(e); ok = false; }
-    if (hash || q.has("data") || q.has("demo")) history.replaceState(null, "", location.pathname);
+    if (hash || q.has("data") || q.has("demo") || q.has("subject")) history.replaceState(null, "", location.pathname);
     return ok;
   }
 
   function start() {
     I18n.init();
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
-    subjects(); setSubject(Store.get(subjKey, "all"));
+    subjects(); setSubject(Calc.resolveSubject(new URLSearchParams(location.search).get("subject")) || Store.get(subjKey, "all"));
     $("subject").onchange = e => { setSubject(e.target.value); $("find").value = ""; render(); };
     $("share").onclick = share;
     $("studyLink").onclick = () => { location.href = "../study.html"; };

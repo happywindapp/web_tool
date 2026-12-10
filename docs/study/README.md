@@ -14,7 +14,7 @@
 ## 2. Dựng bài thi mới từ đề mẫu
 
 1. Chép `study/CBTTCK.html` → `study/<MA_DE>.html`, thay ngân hàng đề `const BANK = [ ... ];` (giữ đúng dạng: mỗi câu 1 dòng, dòng cuối `\n];`).
-2. Đổi các chỗ gắn tên đề: `<title>`, `<h1>` header, dòng phụ đề ở màn `#start`, `.print-only` ở màn kết quả, tiền tố tên file PDF `CBTTCK-ket-qua-` trong `savePdf()`.
+2. Đổi các chỗ gắn tên đề: `<title>`, `<h1>` header, dòng phụ đề ở màn `#start`, `.print-only` ở màn kết quả, tiền tố tên file PDF `CBTTCK-ket-qua-` trong `savePdf()`, và mã môn `?subject=CBTTCK` trong handler `#calc-open` (nút "Ôn Bài Tập").
 3. Đổi cấu hình đầu module `Exam`: `COUNT` (số câu/đề), `MINUTES`, `PASS` (mốc đạt /10), và **`KEY` / `HKEY` riêng từng đề** (`study.<ma-de>.exam`, `study.<ma-de>.history`) — dùng chung key sẽ trộn bài dở/lịch sử giữa các đề.
 4. Sửa 2 tile "30 câu mỗi đề", "60 phút làm bài" ở màn `#start` cho khớp `COUNT`/`MINUTES`.
 5. Thêm card vào `study.html` (chép card có sẵn: `mark`, tiêu đề, 1 câu tóm tắt `<p>` + 3–5 ý chủ đề `<ul class="topics">`, chips số câu/thời gian; không lặp số câu/phút/"nộp bài xem điểm" trong mô tả).
@@ -63,6 +63,7 @@
 - Kết quả lưu `localStorage[HKEY]` (mới nhất trước, tối đa 50) kèm **bản chụp nội dung câu hỏi** ⇒ xem lại đúng dù `BANK` đổi. Màn `#start` có bảng "Kết quả đã làm" (Xem lại / Xóa).
 - Màn kết quả: vòng điểm (`conic-gradient`), nhãn Đạt/Chưa đạt theo `PASS`, 4 thẻ Đúng/Sai/Bỏ trống/Thời gian, bảng theo chủ đề có thanh % (yếu nhất lên đầu), bảng câu xanh/đỏ/vàng, lọc có số đếm, từng câu tô đáp án đúng/chọn sai + giải thích.
 - **Ôn tập ngân hàng đề** (nút ở màn `#start` → section `#browse`): liệt kê toàn bộ `BANK` theo thứ tự gốc, phương án KHÔNG xáo (câu `fixed` khớp chữ cái), mỗi câu tô đáp án đúng + giải thích. Ô tìm kiếm khớp cả câu hỏi/phương án/giải thích/chủ đề, bỏ dấu (`norm()`: NFD + `đ→d`), nhiều từ = AND; lọc chủ đề (dropdown kèm số câu). Tick "Ẩn đáp án để tự kiểm tra" ⇒ phương án thành nút, bấm mới lộ đúng/sai + giải thích, đếm "đúng x/y"; tick lại = làm lại từ đầu. Không lưu `localStorage`.
+- **Ôn Bài Tập** (nút `#calc-open` cạnh "Ôn tập ngân hàng đề" ở màn `#start`): mở `../tools/securities-exam-calculator.html?subject=<MA_DE>` lọc sẵn môn học tương ứng.
 - **Lưu PDF** = `window.print()` + `@media print` (ẩn `.top`/`.no-print`/`.author`, ép màu sáng, hiện cả câu đang bị lọc ẩn, `print-color-adjust:exact`); tạm đổi `document.title` để tên file PDF gợi ý đúng.
 
 ## 6. Kiểm thử trước khi báo xong

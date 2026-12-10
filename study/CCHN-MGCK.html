@@ -222,7 +222,7 @@
         <li>Bài đang làm và kết quả sau khi nộp được lưu, có thể xem lại hoặc lưu PDF.</li>
         <li><b>Ôn tập ngân hàng đề</b>: xem mọi câu kèm đáp án và giải thích, lọc theo chủ đề, tìm từ khóa (gõ không dấu cũng được) hoặc ẩn đáp án để tự kiểm tra.</li>
       </ul>
-      <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button></div>
+      <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button><button class="lg" id="calc-open" title="Mở máy tính bài tập chứng khoán đã lọc sẵn môn này">Ôn Bài Tập</button></div>
     </div>
     <div class="card" id="history" hidden>
       <h3>Kết quả đã làm</h3>
@@ -1659,6 +1659,7 @@ const Exam = (() => {
     $("topic-count").textContent = topics.size;
     $("b-topic").replaceChildren(new Option(`Tất cả chủ đề (${BANK.length})`, ""), ...[...topics].map(([t, c]) => new Option(`${t} (${c})`, t)));
     $("browse-open").onclick = openBrowse;
+    $("calc-open").onclick = () => { location.href = "../tools/securities-exam-calculator.html?subject=CCHN-MGCK"; };
     $("b-home").onclick = showStart;
     $("b-search").oninput = $("b-topic").onchange = filterBrowse;
     $("b-hide").onchange = () => { picks.clear(); renderBrowse(); };
