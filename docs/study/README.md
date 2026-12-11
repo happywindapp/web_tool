@@ -17,7 +17,7 @@
 2. Đổi các chỗ gắn tên đề: `<title>`, `<h1>` header, dòng phụ đề ở màn `#start`, `.print-only` ở màn kết quả, tiền tố tên file PDF `CBTTCK-ket-qua-` trong `savePdf()`, và mã môn `?subject=CBTTCK` trong handler `#calc-open` (nút "Ôn Bài Tập").
 3. Đổi cấu hình đầu module `Exam`: `COUNT` (số câu/đề), `MINUTES`, `PASS` (mốc đạt /10), và **`KEY` / `HKEY` riêng từng đề** (`study.<ma-de>.exam`, `study.<ma-de>.history`) — dùng chung key sẽ trộn bài dở/lịch sử giữa các đề.
 4. Sửa 2 tile "30 câu mỗi đề", "60 phút làm bài" ở màn `#start` cho khớp `COUNT`/`MINUTES`.
-5. Thêm card vào `study.html` (chép card có sẵn: `mark`, tiêu đề, 1 câu tóm tắt `<p>` + 3–5 ý chủ đề `<ul class="topics">`, chips số câu/thời gian; không lặp số câu/phút/"nộp bài xem điểm" trong mô tả).
+5. Thêm card vào `study.html` (chép `<article class="card">` có sẵn: gắn `id="card-<MA_DE>"`, `data-code`, `data-slug` khớp `KEY`/`HKEY`/`MKEY`, `data-group="spec|cchn"`, `data-topics` = `CORNELL.length` của flowchart, thêm `data-two-part="1"` nếu thi 2 phần; gồm `mark`, tiêu đề, `.badge-wip`, 1 câu tóm tắt `<p>` + 3–5 ý chủ đề `<ul class="topics">`, chips số câu/thời gian, `.progress-box`, và 3 nút ở `.card-actions`: `Vào thi →`, `Flowchart`, `Bài tập`; không lặp số câu/phút/"nộp bài xem điểm" trong mô tả).
 6. Chạy `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html` (phải `OK`) rồi kiểm thử ở mục 6.
 7. Máy tính bài tập: thêm môn vào filter môn học (`Calc.SUBJECTS`) và gắn `src` cho dạng bài của môn — làm theo `docs/tools/securities-exam-calculator.md` mục "Thêm môn mới", kể cả khi môn chưa có dạng bài tính toán nào.
 
@@ -65,6 +65,11 @@
 - **Ôn tập ngân hàng đề** (nút ở màn `#start` → section `#browse`): liệt kê toàn bộ `BANK` theo thứ tự gốc, phương án KHÔNG xáo (câu `fixed` khớp chữ cái), mỗi câu tô đáp án đúng + giải thích. Ô tìm kiếm khớp cả câu hỏi/phương án/giải thích/chủ đề, bỏ dấu (`norm()`: NFD + `đ→d`), nhiều từ = AND; lọc chủ đề (dropdown kèm số câu). Tick "Ẩn đáp án để tự kiểm tra" ⇒ phương án thành nút, bấm mới lộ đúng/sai + giải thích, đếm "đúng x/y"; tick lại = làm lại từ đầu. Không lưu `localStorage`.
 - **Ôn Bài Tập** (nút `#calc-open` cạnh "Ôn tập ngân hàng đề" ở màn `#start`): mở `../tools/securities-exam-calculator.html?subject=<MA_DE>` lọc sẵn môn học tương ứng.
 - **Study Flowchart** (đủ 11 đề, nút `#flowchart-open` cạnh "Ôn Bài Tập"): mở `study/<MA_DE>-flowchart.html` tự chứa offline gồm Mind Map, Concept Map, Flowchart, Tree Diagram, Venn Diagram, Fishbone, Cheat Sheet / Knowledge Map và Cornell Notes (Active Recall + theo dõi tiến độ `localStorage["study.<ma-de>.flowchart.mastered"]`).
+- **Trang danh mục `study.html`**: 1 file HTML tự chứa, hai tầng màu (header teal `#164e63` + `.toolbar` nền tint), không nút nền trắng, không liên kết sang `index.html`.
+  - **Tiến độ trực tiếp trên 11 card**: đọc `localStorage` an toàn (`try/catch`) từ `study.<slug>.exam` (badge `Đang làm dở`), `study.<slug>.history` (`Đã thi N lần · Cao nhất X · Gần nhất Y`, xanh ≥ 5 / đỏ < 5; đề 2 phần `CCHN-QLQ`, `CCHN-PTTC` tách thêm dòng Luật / Chuyên môn theo `part`), và `study.<slug>.flowchart.mastered` (thanh tiến độ `Sơ đồ: X/Y chủ đề`).
+  - **Lối tắt đáy card**: mỗi card môn học dùng `<article class="card">` (không lồng `<a>`) với 3 nút `Vào thi →`, `Flowchart`, `Bài tập` (`?subject=<MA_DE>`); card Máy tính bài tập giữ nút `Mở công cụ →`.
+  - **Lọc, tìm & lộ trình**: chip lọc `Tất cả` · `Chứng chỉ chuyên môn (8)` · `Sát hạch CCHN (3)` · `Đang học dở`, ô tìm nhanh không dấu (NFD + `đ→d`), `<details>` **Lộ trình gợi ý** (thu gọn mặc định) cho 3 CCHN (`Môi giới`, `Phân tích tài chính`, `Quản lý quỹ`) bấm nhảy & highlight card.
+  - **Sao lưu & Khôi phục JSON** trên header: xuất toàn bộ key `study.*` ra `web-tool-study-backup-YYYYMMDD.json`; nhập file chỉ ghi key `study.*` sau khi xác nhận ghi đè và render lại tiến độ.
 - **Lưu PDF** = `window.print()` + `@media print` (ẩn `.top`/`.no-print`/`.author`, ép màu sáng, hiện cả câu đang bị lọc ẩn, `print-color-adjust:exact`); tạm đổi `document.title` để tên file PDF gợi ý đúng.
 
 ## 6. Kiểm thử trước khi báo xong

@@ -5,57 +5,281 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ôn tập</title>
 <style>
-  :root { color-scheme:light dark; --bg:#f1f5f9; --panel:#fff; --line:#d5e0e7; --ink:#0f172a; --muted:#64748b; --acc:#0e7490;
-          --title:#164e63; --body:#475569; --link:#0e7490; --mark:#164e63; --chip-ink:#155e75; --shadow:rgb(22 78 99 / .10); --shadow-hover:rgb(22 78 99 / .20); }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#0b1220; --panel:#111827; --line:#2a3a4d; --ink:#e2e8f0; --muted:#94a3b8;
-            --title:#a5e8f5; --body:#cbd5e1; --link:#67d5ea; --mark:#1f6b85; --chip-ink:#a5e8f5; --shadow:rgb(0 0 0 / .35); --shadow-hover:rgb(0 0 0 / .5); }
+  :root {
+    color-scheme: light dark;
+    --bg: #f1f5f9;
+    --panel: #fff;
+    --soft: #f8fafc;
+    --line: #d5e0e7;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --acc: #0e7490;
+    --acc-soft: color-mix(in srgb, var(--acc) 10%, var(--panel));
+    --acc-line: color-mix(in srgb, var(--acc) 26%, var(--panel));
+    --acc-text: #155e75;
+    --title: #164e63;
+    --body: #475569;
+    --link: #0e7490;
+    --mark: #164e63;
+    --chip-ink: #155e75;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --ok-line: #86efac;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+    --bad-line: #fca5a5;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --warn-line: #fcd34d;
+    --shadow: rgb(22 78 99 / .10);
+    --shadow-hover: rgb(22 78 99 / .20);
   }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink);
-         font:15px/1.55 "Segoe UI", Arial, sans-serif; }
-  .wrap { width:100%; max-width:1120px; margin:0 auto; padding:0 24px; }
-  header { background:#164e63; color:#ecfeff; padding-bottom:64px; }
-  .hero { position:relative; padding-top:40px; }
-  .gc-views { position:absolute; top:16px; right:24px; font-size:13px; font-weight:600; opacity:.85; white-space:nowrap; }
-  h1 { margin:0; font-size:38px; line-height:1.15; letter-spacing:-.02em; font-weight:700; }
-  .lead { margin:8px 0 0; font-size:17px; color:#c9ecf4; max-width:60ch; }
-  .tools { display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); }
-  main.wrap { flex:1; align-content:start; margin-top:-40px; padding-bottom:40px; }
-  a.card { display:flex; flex-direction:column; overflow:hidden; background:var(--panel); border:1px solid var(--line); border-radius:12px;
-           color:inherit; text-decoration:none; box-shadow:0 8px 24px -8px var(--shadow);
-           transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-  @media (hover:hover) { a.card:hover { transform:translateY(-3px); border-color:var(--acc); box-shadow:0 16px 32px -12px var(--shadow-hover); } a.card:hover .open i { transform:translateX(4px); } }
-  a.card:active { transform:translateY(-1px); }
-  a.card:focus-visible { outline:3px solid var(--link); outline-offset:2px; }
-  .card-head { display:flex; align-items:center; gap:12px; padding:14px 20px; background:color-mix(in srgb, var(--acc) 10%, var(--panel));
-               border-bottom:1px solid color-mix(in srgb, var(--acc) 22%, var(--panel)); }
-  .mark { flex:none; display:grid; place-items:center; min-width:48px; height:36px; padding:0 8px; border-radius:8px; background:var(--mark); color:#ecfeff;
-          font:600 13px/1 "Cascadia Mono", Consolas, monospace; white-space:nowrap; }
-  .card-head h2 { margin:0; font-size:18px; line-height:1.25; font-weight:650; letter-spacing:-.01em; color:var(--title); }
-  .card-body { flex:1; display:flex; flex-direction:column; gap:14px; padding:16px 20px 18px; }
-  .card-body p { margin:0; color:var(--body); }
-  .topics { margin:-6px 0 0; padding-left:18px; display:grid; gap:2px; color:var(--body); font-size:14px; }
-  .topics li::marker { color:var(--link); }
-  .topics b { color:var(--title); font-weight:600; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chips span { padding:2px 8px; border-radius:6px; background:color-mix(in srgb, var(--acc) 8%, var(--panel));
-                border:1px solid color-mix(in srgb, var(--acc) 24%, var(--panel)); color:var(--chip-ink);
-                font:500 12px/1.5 "Cascadia Mono", Consolas, monospace; }
-  .open { margin-top:auto; padding-top:2px; color:var(--link); font-weight:600; }
-  .open i { display:inline-block; font-style:normal; transition:transform .2s ease; }
-  footer { background:var(--panel); border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
-  footer .wrap { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:4px 12px; padding-top:16px; padding-bottom:16px; }
-  footer b { color:var(--ink); font-weight:600; }
-  footer a { color:var(--link); overflow-wrap:anywhere; }
-  @media (max-width:640px) {
-    .wrap { padding:0 16px; }
-    h1 { font-size:32px; }
-    footer .wrap { grid-template-columns:auto 1fr; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220;
+      --panel: #111827;
+      --soft: #162033;
+      --line: #2a3a4d;
+      --ink: #e2e8f0;
+      --muted: #94a3b8;
+      --acc: #22b8cf;
+      --acc-soft: color-mix(in srgb, var(--acc) 14%, var(--panel));
+      --acc-line: color-mix(in srgb, var(--acc) 32%, var(--panel));
+      --acc-text: #a5e8f5;
+      --title: #a5e8f5;
+      --body: #cbd5e1;
+      --link: #67d5ea;
+      --mark: #1f6b85;
+      --chip-ink: #a5e8f5;
+      --ok: #4ade80;
+      --ok-bg: rgb(21 128 61 / .24);
+      --ok-line: rgb(74 222 128 / .4);
+      --bad: #f87171;
+      --bad-bg: rgb(185 28 28 / .24);
+      --bad-line: rgb(248 113 113 / .4);
+      --warn: #fbbf24;
+      --warn-bg: rgb(180 83 9 / .26);
+      --warn-line: rgb(251 191 36 / .42);
+      --shadow: rgb(0 0 0 / .35);
+      --shadow-hover: rgb(0 0 0 / .5);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 "Segoe UI", Arial, sans-serif;
+  }
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Tầng 1: Header teal */
+  header { background: #164e63; color: #ecfeff; }
+  .hero { position: relative; padding: 28px 0 24px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .hero-main { min-width: 0; flex: 1 1 360px; }
+  .hero-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; }
+  .gc-views { font-size: 13px; font-weight: 600; opacity: .88; white-space: nowrap; }
+  .lead { margin: 6px 0 0; font-size: 16px; color: #c9ecf4; max-width: 62ch; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .hdr-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 8px; cursor: pointer;
+    font: 600 13.5px/1.2 "Segoe UI", Arial, sans-serif;
+    background: rgb(255 255 255 / .14);
+    border: 1px solid rgb(255 255 255 / .30);
+    color: #ecfeff;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  @media (hover:hover) { .hdr-btn:hover { background: rgb(255 255 255 / .24); border-color: rgb(255 255 255 / .5); } }
+  .hdr-btn:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px; }
+
+  /* Tầng 2: Toolbar nền tint */
+  .toolbar {
+    background: var(--acc-soft);
+    border-bottom: 1px solid var(--acc-line);
+    padding: 12px 0;
+  }
+  .tb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-btn {
+    padding: 6px 12px; border-radius: 99px; cursor: pointer;
+    font: 600 13.5px/1.25 "Segoe UI", Arial, sans-serif;
+    background: var(--acc-soft);
+    border: 1px solid var(--acc-line);
+    color: var(--acc-text);
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  @media (hover:hover) { .chip-btn:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 18%, var(--panel)); } }
+  .chip-btn.is-active { background: #164e63; border-color: #164e63; color: #ecfeff; }
+  .chip-btn:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+  .search-box { flex: 1 1 230px; max-width: 320px; position: relative; }
+  .search-box input {
+    width: 100%; padding: 7px 12px; border-radius: 8px;
+    border: 1px solid var(--acc-line);
+    background: var(--panel); color: var(--ink);
+    font: 14px/1.35 "Segoe UI", Arial, sans-serif;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+  .search-box input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+
+  /* Lộ trình gợi ý */
+  .roadmap { margin-top: 10px; border-top: 1px dashed var(--acc-line); padding-top: 9px; }
+  .roadmap summary {
+    cursor: pointer; font-weight: 650; font-size: 13.5px; color: var(--title);
+    list-style: none; display: inline-flex; align-items: center; gap: 6px; user-select: none;
+  }
+  .roadmap summary::-webkit-details-marker { display: none; }
+  .roadmap summary::before { content: "▸"; display: inline-block; transition: transform .15s ease; color: var(--link); }
+  .roadmap[open] summary::before { transform: rotate(90deg); }
+  .roadmap-list { margin-top: 10px; display: grid; gap: 8px; }
+  .rm-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 8px 10px; border-radius: 8px;
+    background: var(--panel); border: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .rm-title { font-weight: 700; color: var(--title); min-width: 170px; }
+  .rm-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .rm-arrow { color: var(--muted); font-size: 12px; user-select: none; }
+  .rm-step {
+    padding: 3px 8px; border-radius: 6px; cursor: pointer;
+    font: 600 12px/1.35 "Cascadia Mono", Consolas, monospace;
+    background: var(--acc-soft); border: 1px solid var(--acc-line); color: var(--acc-text);
+  }
+  @media (hover:hover) { .rm-step:hover { background: #164e63; border-color: #164e63; color: #ecfeff; } }
+  .rm-step.is-target { background: color-mix(in srgb, var(--acc) 20%, var(--panel)); border-color: var(--acc); }
+  .rm-note { color: var(--muted); font-size: 12px; margin-left: 4px; }
+
+  /* Toast trạng thái */
+  .toast {
+    margin: 14px auto 0; padding: 9px 14px; border-radius: 8px;
+    font-size: 13.5px; font-weight: 600;
+    background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok);
+  }
+  .toast.is-err { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+
+  /* Grid card */
+  main.wrap { flex: 1; padding-top: 22px; padding-bottom: 40px; }
+  .tools { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); align-content: start; }
+  .card {
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    color: inherit; box-shadow: 0 8px 24px -8px var(--shadow);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  @media (hover:hover) {
+    .card:hover { transform: translateY(-2px); border-color: var(--acc); box-shadow: 0 16px 32px -12px var(--shadow-hover); }
+  }
+  .card.is-flash { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 35%, transparent); }
+  .card-head {
+    display: flex; align-items: center; gap: 10px; padding: 13px 18px;
+    background: var(--acc-soft); border-bottom: 1px solid var(--acc-line);
+  }
+  .mark {
+    flex: none; display: grid; place-items: center; min-width: 44px; height: 34px; padding: 0 8px;
+    border-radius: 8px; background: var(--mark); color: #ecfeff;
+    font: 600 13px/1 "Cascadia Mono", Consolas, monospace; white-space: nowrap;
+  }
+  .card-head h2 {
+    flex: 1; min-width: 0; margin: 0; font-size: 17px; line-height: 1.25;
+    font-weight: 650; letter-spacing: -.01em; color: var(--title);
+  }
+  .card-head h2 a { color: inherit; text-decoration: none; }
+  @media (hover:hover) { .card-head h2 a:hover { text-decoration: underline; } }
+  .badge-wip {
+    flex: none; padding: 3px 8px; border-radius: 99px;
+    background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn);
+    font: 700 11.5px/1.2 "Segoe UI", Arial, sans-serif; white-space: nowrap;
+  }
+
+  .card-body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 15px 18px 16px; }
+  .card-body p { margin: 0; color: var(--body); }
+  .topics { margin: -4px 0 0; padding-left: 18px; display: grid; gap: 2px; color: var(--body); font-size: 14px; }
+  .topics li::marker { color: var(--link); }
+  .topics b { color: var(--title); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips span {
+    padding: 2px 8px; border-radius: 6px;
+    background: color-mix(in srgb, var(--acc) 8%, var(--panel));
+    border: 1px solid color-mix(in srgb, var(--acc) 24%, var(--panel));
+    color: var(--chip-ink);
+    font: 500 12px/1.5 "Cascadia Mono", Consolas, monospace;
+  }
+
+  /* Tiến độ trên card */
+  .progress-box {
+    display: grid; gap: 6px; padding: 9px 11px; border-radius: 8px;
+    background: var(--soft); border: 1px solid var(--line);
+    font-size: 12.5px; line-height: 1.4; color: var(--body);
+  }
+  .pg-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .pg-parts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
+  .pg-part { display: inline-flex; align-items: center; gap: 4px; }
+  .sc {
+    display: inline-block; padding: 0 6px; border-radius: 5px;
+    font: 700 12px/1.45 "Cascadia Mono", Consolas, monospace;
+  }
+  .sc.pass { background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); }
+  .sc.fail { background: var(--bad-bg); border: 1px solid var(--bad-line); color: var(--bad); }
+  .pg-wip-detail { color: var(--warn); font-weight: 600; }
+  .pg-flow { display: grid; gap: 4px; }
+  .pg-flow-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .pg-flow-row strong { color: var(--title); font-weight: 650; }
+  .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--acc); transition: width .2s ease; }
+
+  /* 3 nút lối tắt ở đáy card — không nút nền trắng */
+  .card-actions {
+    margin-top: auto; padding-top: 6px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 7px 11px; border-radius: 8px; text-decoration: none; cursor: pointer;
+    font: 600 13.5px/1.25 "Segoe UI", Arial, sans-serif;
+    background: var(--acc-soft); border: 1px solid var(--acc-line); color: var(--acc-text);
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .btn.main { background: #164e63; border-color: #164e63; color: #ecfeff; }
+  @media (hover:hover) {
+    .btn:hover { background: color-mix(in srgb, var(--acc) 18%, var(--panel)); border-color: var(--acc); }
+    .btn.main:hover { background: #0e7490; border-color: #0e7490; }
+    .btn.main:hover i { transform: translateX(3px); }
+  }
+  .btn i { display: inline-block; font-style: normal; transition: transform .15s ease; }
+  .btn:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+  .empty {
+    text-align: center; padding: 36px 20px; border-radius: 12px;
+    background: var(--panel); border: 1px dashed var(--line); color: var(--muted);
+  }
+  .empty p { margin: 0 0 12px; }
+
+  footer { background: var(--panel); border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer .wrap { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 12px; padding-top: 16px; padding-bottom: 16px; }
+  footer b { color: var(--ink); font-weight: 600; }
+  footer a { color: var(--link); overflow-wrap: anywhere; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .hero { padding: 20px 0 18px; }
+    h1 { font-size: 28px; }
+    .lead { font-size: 14.5px; }
+    .hero-actions { width: 100%; }
+    .hdr-btn { flex: 1 1 auto; justify-content: center; }
+    .search-box { max-width: none; width: 100%; flex-basis: 100%; }
+    .tools { grid-template-columns: 1fr; }
+    .rm-title { min-width: 0; width: 100%; }
+    footer .wrap { grid-template-columns: auto 1fr; }
   }
   @media (prefers-reduced-motion: reduce) {
-    a.card, .open i { transition:none; }
-    a.card:hover, a.card:active, a.card:hover .open i { transform:none; }
+    .card, .btn, .btn i, .bar-fill, .roadmap summary::before { transition: none; }
+    .card:hover, .btn.main:hover i { transform: none; }
   }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -76,190 +300,382 @@
 <body>
 <header>
   <div class="wrap hero">
-    <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
-    <h1>Ôn tập</h1>
-    <p class="lead">Bài thi trắc nghiệm ôn luyện, chạy ngay trong trình duyệt.<br>Nộp bài xem điểm, đáp án kèm giải thích; lưu lịch sử và xuất PDF.</p>
+    <div class="hero-main">
+      <div class="hero-top">
+        <h1>Ôn tập</h1>
+        <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
+      </div>
+      <p class="lead">Bài thi trắc nghiệm ôn luyện, chạy ngay trong trình duyệt. Nộp bài xem điểm, đáp án kèm giải thích; lưu lịch sử, sơ đồ ôn tập và xuất PDF.</p>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="hdr-btn" id="btn-export">⬇ Sao lưu tiến độ</button>
+      <button type="button" class="hdr-btn" id="btn-import">⬆ Khôi phục</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
   </div>
 </header>
-<main class="wrap tools">
-  <a class="card" href="study/CBTTCK.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">CK</span><h2>Cơ bản về chứng khoán và TTCK</h2></div>
-    <div class="card-body">
-      <p>Kiến thức nền cho mọi chứng chỉ hành nghề.</p>
-      <ul class="topics">
-        <li>Tổng quan TTCK · công cụ tài chính</li>
-        <li>Thị trường sơ cấp &amp; thứ cấp</li>
-        <li>CTCK · quỹ đầu tư · lưu ký – thanh toán</li>
-        <li>Đạo đức, quản lý &amp; giám sát TTCK</li>
-      </ul>
-      <div class="chips"><span>1137 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
+
+<section class="toolbar" aria-label="Bộ lọc và lộ trình ôn tập">
+  <div class="wrap">
+    <div class="tb-row">
+      <div class="filter-group" role="group" aria-label="Lọc theo nhóm môn">
+        <button type="button" class="chip-btn is-active" data-filter="all" aria-pressed="true">Tất cả</button>
+        <button type="button" class="chip-btn" data-filter="spec" aria-pressed="false">Chứng chỉ chuyên môn (8)</button>
+        <button type="button" class="chip-btn" data-filter="cchn" aria-pressed="false">Sát hạch CCHN (3)</button>
+        <button type="button" class="chip-btn" data-filter="active" id="filter-active" aria-pressed="false">Đang học dở</button>
+      </div>
+      <div class="search-box">
+        <input type="search" id="search" placeholder="Tìm môn hoặc chủ đề (không dấu)…" aria-label="Tìm nhanh môn học hoặc chủ đề">
+      </div>
     </div>
-  </a>
-  <a class="card" href="study/PL-CK-TTCK.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">PL</span><h2>Pháp luật về chứng khoán và TTCK</h2></div>
-    <div class="card-body">
-      <p>Văn bản luật hiện hành và đề thi CCHN.</p>
-      <ul class="topics">
-        <li>Luật Chứng khoán · Luật Doanh nghiệp</li>
-        <li>Nghị định 155 / 156 / 158</li>
-        <li>Thông tư 96 / 98 / 99 / 121</li>
-        <li>Đề thi CCHN 2024–2026</li>
-      </ul>
-      <div class="chips"><span>1349 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/MG-DT-CK.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">MG</span><h2>Môi giới và Tư vấn đầu tư CK</h2></div>
-    <div class="card-body">
-      <p>Nghiệp vụ môi giới và chăm sóc khách hàng.</p>
-      <ul class="topics">
-        <li>CTCK · môi giới · tư vấn đầu tư</li>
-        <li>Kỹ năng &amp; quan hệ khách hàng</li>
-        <li>Giao dịch cổ phiếu, trái phiếu · ký quỹ</li>
-        <li>Lưu ký &amp; thực hiện quyền</li>
-        <li>Xung đột lợi ích · đạo đức · pháp luật</li>
-      </ul>
-      <div class="chips"><span>891 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/PT-DT-CK.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">PT</span><h2>Phân tích và đầu tư chứng khoán</h2></div>
-    <div class="card-body">
-      <p>Lý thuyết đầu tư, định giá và phân tích.</p>
-      <ul class="topics">
-        <li>Mức sinh lời &amp; rủi ro</li>
-        <li>Thị trường hiệu quả · tài chính hành vi</li>
-        <li>Phân tích kinh tế · định giá cổ phiếu, trái phiếu</li>
-        <li>Phân tích kỹ thuật · quản lý danh mục</li>
-        <li>Chứng khoán phái sinh</li>
-      </ul>
-      <div class="chips"><span>1078 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/QLQ.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">QL</span><h2>Quản lý quỹ và tài sản</h2></div>
-    <div class="card-body">
-      <p>Xây dựng, vận hành và đánh giá danh mục.</p>
-      <ul class="topics">
-        <li>Chính sách đầu tư · phân bổ tài sản</li>
-        <li>Lý thuyết danh mục &amp; CAPM</li>
-        <li>Quản lý rủi ro · đánh giá hiệu quả</li>
-        <li>Danh mục trái phiếu</li>
-        <li>Pháp luật về quỹ &amp; công ty QLQ</li>
-      </ul>
-      <div class="chips"><span>676 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/PS.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">PS</span><h2>Chứng khoán phái sinh và thị trường chứng khoán phái sinh</h2></div>
-    <div class="card-body">
-      <p>Sản phẩm phái sinh, định giá và giao dịch.</p>
-      <ul class="topics">
-        <li>Hợp đồng kỳ hạn &amp; tương lai</li>
-        <li>Định giá &amp; phòng ngừa · quyền chọn</li>
-        <li>Phái sinh OTC: FRA, hoán đổi, cap/floor</li>
-        <li>Giao dịch, bù trừ &amp; ký quỹ trên Sở</li>
-        <li>NĐ 158/2020 · TT 58/2021</li>
-      </ul>
-      <div class="chips"><span>777 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/PT-BC-TC-DN.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">BC</span><h2>Phân tích Báo Cáo Tài Chính Doanh Nghiệp</h2></div>
-    <div class="card-body">
-      <p>Đọc, kiểm tra và phân tích BCTC theo TT200.</p>
-      <ul class="topics">
-        <li>BCĐKT · BCKQKD · BCLCTT · thuyết minh</li>
-        <li>Kiểm tra chất lượng BCTC</li>
-        <li>Hệ số thanh toán, hoạt động, sinh lời · Dupont</li>
-        <li>Chỉ số cổ phiếu</li>
-        <li>Dự báo tài chính &amp; tăng trưởng bền vững</li>
-      </ul>
-      <div class="chips"><span>966 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/TVTC-BLPHCK.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">BL</span><h2>Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán</h2></div>
-    <div class="card-body">
-      <p>Tư vấn doanh nghiệp, phát hành và thẩm định dự án.</p>
-      <ul class="topics">
-        <li>Tư vấn tài chính · định giá doanh nghiệp</li>
-        <li>Cổ phần hóa DNNN</li>
-        <li>Chào bán · niêm yết · đăng ký giao dịch</li>
-        <li>Bảo lãnh phát hành · M&amp;A · tái cấu trúc vốn</li>
-        <li>Thẩm định dự án: NPV, IRR, B/C, hoàn vốn</li>
-      </ul>
-      <div class="chips"><span>569 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/CCHN-MGCK.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">CC</span><h2>Chứng chỉ hành nghề Môi giới chứng khoán</h2></div>
-    <div class="card-body">
-      <p>Gom từ đề sát hạch và bộ câu ôn thi CCHN môi giới.</p>
-      <ul class="topics">
-        <li>Luật chứng khoán &amp; xử phạt</li>
-        <li>CTCK &amp; an toàn tài chính</li>
-        <li>Giao dịch, khớp lệnh · ký quỹ</li>
-        <li>Lưu ký – bù trừ – thanh toán</li>
-        <li>Quỹ · trái phiếu · định giá · phái sinh</li>
-      </ul>
-      <div class="chips"><span>1122 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/CCHN-QLQ.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">CQ</span><h2>Chứng chỉ hành nghề Quản lý quỹ</h2></div>
-    <div class="card-body">
-      <p>Thi 2 phần như kỳ thi thật: Luật 60 phút, Chuyên môn 90 phút.</p>
-      <ul class="topics">
-        <li><b>Luật:</b> luật CK, công ty QLQ &amp; quỹ, an toàn tài chính, xử phạt</li>
-        <li><b>Chuyên môn:</b> giá trị thời gian của tiền, BCTC, định giá</li>
-        <li>Trái phiếu &amp; duration · lợi suất – rủi ro – danh mục</li>
-        <li>Phái sinh &amp; phòng ngừa · đánh giá hiệu quả quỹ</li>
-      </ul>
-      <div class="chips"><span>2163 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="study/CCHN-PTTC.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">CP</span><h2>Thi sát hạch chứng chỉ hành nghề Phân tích tài chính</h2></div>
-    <div class="card-body">
-      <p>Thi 2 phần như kỳ sát hạch thật; Chuyên môn gồm 30 câu lý thuyết + 20 bài tập.</p>
-      <ul class="topics">
-        <li>Có review đề thi 10/2025 &amp; 04/2026</li>
-        <li><b>Luật:</b> CTCK, công bố thông tin, chào bán, CCHN, xử phạt</li>
-        <li><b>Chuyên môn:</b> định giá cổ phiếu, trái phiếu &amp; duration, CAPM</li>
-        <li>NPV/IRR · chỉ số tài chính &amp; Dupont · lưu chuyển tiền tệ</li>
-        <li>Bảo lãnh phát hành &amp; M&amp;A · tương lai &amp; quyền chọn</li>
-      </ul>
-      <div class="chips"><span>3541 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
-      <span class="open">Vào thi <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
-  <a class="card" href="tools/securities-exam-calculator.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">∑</span><h2>Máy tính bài tập chứng khoán</h2></div>
-    <div class="card-body">
-      <p>Giải các dạng bài tính toán trong 11 đề.</p>
-      <ul class="topics">
-        <li>Giá ATO/ATC · khớp lệnh liên tục · trần/sàn · GDKHQ</li>
-        <li>Ký quỹ · phái sinh · phòng ngừa HĐTL · VaR</li>
-        <li>Trái phiếu: YTM, duration, phòng vệ lãi suất</li>
-        <li>Định giá cổ phiếu · lợi suất &amp; rủi ro · hiệu quả quỹ</li>
-        <li>BCTC · thẩm định dự án · BLPH · phân tích kỹ thuật</li>
-      </ul>
-      <div class="chips"><span>100+ dạng bài</span><span>Lời giải từng bước</span></div>
-      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
-    </div>
-  </a>
+    <details class="roadmap" id="roadmap">
+      <summary>Lộ trình gợi ý theo 3 chứng chỉ hành nghề</summary>
+      <div class="roadmap-list">
+        <div class="rm-row">
+          <span class="rm-title">CCHN Môi giới</span>
+          <div class="rm-steps">
+            <button type="button" class="rm-step" data-jump="CBTTCK">CBTTCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PL-CK-TTCK">PL-CK-TTCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PT-DT-CK">PT-DT-CK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="MG-DT-CK">MG-DT-CK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step is-target" data-jump="CCHN-MGCK">CCHN-MGCK</button>
+            <span class="rm-note">(+ <button type="button" class="rm-step" data-jump="PS">PS</button> nếu làm phái sinh)</span>
+          </div>
+        </div>
+        <div class="rm-row">
+          <span class="rm-title">CCHN Phân tích tài chính</span>
+          <div class="rm-steps">
+            <button type="button" class="rm-step" data-jump="CBTTCK">CBTTCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PL-CK-TTCK">PL-CK-TTCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PT-DT-CK">PT-DT-CK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="MG-DT-CK">MG-DT-CK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PT-BC-TC-DN">PT-BC-TC-DN</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="TVTC-BLPHCK">TVTC-BLPHCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step is-target" data-jump="CCHN-PTTC">CCHN-PTTC</button>
+          </div>
+        </div>
+        <div class="rm-row">
+          <span class="rm-title">CCHN Quản lý quỹ</span>
+          <div class="rm-steps">
+            <button type="button" class="rm-step" data-jump="CBTTCK">CBTTCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PL-CK-TTCK">PL-CK-TTCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PT-DT-CK">PT-DT-CK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="MG-DT-CK">MG-DT-CK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="PT-BC-TC-DN">PT-BC-TC-DN</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="TVTC-BLPHCK">TVTC-BLPHCK</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step" data-jump="QLQ">QLQ</button><span class="rm-arrow" aria-hidden="true">→</span>
+            <button type="button" class="rm-step is-target" data-jump="CCHN-QLQ">CCHN-QLQ</button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<div class="wrap"><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
+
+<main class="wrap">
+  <div class="tools" id="cards">
+    <article class="card" id="card-CBTTCK" data-code="CBTTCK" data-slug="cbttck" data-group="spec" data-topics="11">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">CK</span>
+        <h2><a href="study/CBTTCK.html">Cơ bản về chứng khoán và TTCK</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Kiến thức nền cho mọi chứng chỉ hành nghề.</p>
+        <ul class="topics">
+          <li>Tổng quan TTCK · công cụ tài chính</li>
+          <li>Thị trường sơ cấp &amp; thứ cấp</li>
+          <li>CTCK · quỹ đầu tư · lưu ký – thanh toán</li>
+          <li>Đạo đức, quản lý &amp; giám sát TTCK</li>
+        </ul>
+        <div class="chips"><span>1137 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/CBTTCK.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/CBTTCK-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=CBTTCK">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-PL-CK-TTCK" data-code="PL-CK-TTCK" data-slug="pl-ck-ttck" data-group="spec" data-topics="12">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">PL</span>
+        <h2><a href="study/PL-CK-TTCK.html">Pháp luật về chứng khoán và TTCK</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Văn bản luật hiện hành và đề thi CCHN.</p>
+        <ul class="topics">
+          <li>Luật Chứng khoán · Luật Doanh nghiệp</li>
+          <li>Nghị định 155 / 156 / 158</li>
+          <li>Thông tư 96 / 98 / 99 / 121</li>
+          <li>Đề thi CCHN 2024–2026</li>
+        </ul>
+        <div class="chips"><span>1349 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/PL-CK-TTCK.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/PL-CK-TTCK-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=PL-CK-TTCK">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-MG-DT-CK" data-code="MG-DT-CK" data-slug="mg-dt-ck" data-group="spec" data-topics="10">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">MG</span>
+        <h2><a href="study/MG-DT-CK.html">Môi giới và Tư vấn đầu tư CK</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Nghiệp vụ môi giới và chăm sóc khách hàng.</p>
+        <ul class="topics">
+          <li>CTCK · môi giới · tư vấn đầu tư</li>
+          <li>Kỹ năng &amp; quan hệ khách hàng</li>
+          <li>Giao dịch cổ phiếu, trái phiếu · ký quỹ</li>
+          <li>Lưu ký &amp; thực hiện quyền</li>
+          <li>Xung đột lợi ích · đạo đức · pháp luật</li>
+        </ul>
+        <div class="chips"><span>891 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/MG-DT-CK.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/MG-DT-CK-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=MG-DT-CK">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-PT-DT-CK" data-code="PT-DT-CK" data-slug="pt-dt-ck" data-group="spec" data-topics="10">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">PT</span>
+        <h2><a href="study/PT-DT-CK.html">Phân tích và đầu tư chứng khoán</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Lý thuyết đầu tư, định giá và phân tích.</p>
+        <ul class="topics">
+          <li>Mức sinh lời &amp; rủi ro</li>
+          <li>Thị trường hiệu quả · tài chính hành vi</li>
+          <li>Phân tích kinh tế · định giá cổ phiếu, trái phiếu</li>
+          <li>Phân tích kỹ thuật · quản lý danh mục</li>
+          <li>Chứng khoán phái sinh</li>
+        </ul>
+        <div class="chips"><span>1078 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/PT-DT-CK.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/PT-DT-CK-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=PT-DT-CK">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-QLQ" data-code="QLQ" data-slug="qlq" data-group="spec" data-topics="10">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">QL</span>
+        <h2><a href="study/QLQ.html">Quản lý quỹ và tài sản</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Xây dựng, vận hành và đánh giá danh mục.</p>
+        <ul class="topics">
+          <li>Chính sách đầu tư · phân bổ tài sản</li>
+          <li>Lý thuyết danh mục &amp; CAPM</li>
+          <li>Quản lý rủi ro · đánh giá hiệu quả</li>
+          <li>Danh mục trái phiếu</li>
+          <li>Pháp luật về quỹ &amp; công ty QLQ</li>
+        </ul>
+        <div class="chips"><span>676 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/QLQ.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/QLQ-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=QLQ">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-PS" data-code="PS" data-slug="ps" data-group="spec" data-topics="8">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">PS</span>
+        <h2><a href="study/PS.html">Chứng khoán phái sinh và thị trường chứng khoán phái sinh</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Sản phẩm phái sinh, định giá và giao dịch.</p>
+        <ul class="topics">
+          <li>Hợp đồng kỳ hạn &amp; tương lai</li>
+          <li>Định giá &amp; phòng ngừa · quyền chọn</li>
+          <li>Phái sinh OTC: FRA, hoán đổi, cap/floor</li>
+          <li>Giao dịch, bù trừ &amp; ký quỹ trên Sở</li>
+          <li>NĐ 158/2020 · TT 58/2021</li>
+        </ul>
+        <div class="chips"><span>777 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/PS.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/PS-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=PS">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-PT-BC-TC-DN" data-code="PT-BC-TC-DN" data-slug="pt-bc-tc-dn" data-group="spec" data-topics="12">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">BC</span>
+        <h2><a href="study/PT-BC-TC-DN.html">Phân tích Báo Cáo Tài Chính Doanh Nghiệp</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Đọc, kiểm tra và phân tích BCTC theo TT200.</p>
+        <ul class="topics">
+          <li>BCĐKT · BCKQKD · BCLCTT · thuyết minh</li>
+          <li>Kiểm tra chất lượng BCTC</li>
+          <li>Hệ số thanh toán, hoạt động, sinh lời · Dupont</li>
+          <li>Chỉ số cổ phiếu</li>
+          <li>Dự báo tài chính &amp; tăng trưởng bền vững</li>
+        </ul>
+        <div class="chips"><span>966 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/PT-BC-TC-DN.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/PT-BC-TC-DN-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=PT-BC-TC-DN">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-TVTC-BLPHCK" data-code="TVTC-BLPHCK" data-slug="tvtc-blphck" data-group="spec" data-topics="9">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">BL</span>
+        <h2><a href="study/TVTC-BLPHCK.html">Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Tư vấn doanh nghiệp, phát hành và thẩm định dự án.</p>
+        <ul class="topics">
+          <li>Tư vấn tài chính · định giá doanh nghiệp</li>
+          <li>Cổ phần hóa DNNN</li>
+          <li>Chào bán · niêm yết · đăng ký giao dịch</li>
+          <li>Bảo lãnh phát hành · M&amp;A · tái cấu trúc vốn</li>
+          <li>Thẩm định dự án: NPV, IRR, B/C, hoàn vốn</li>
+        </ul>
+        <div class="chips"><span>569 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/TVTC-BLPHCK.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/TVTC-BLPHCK-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=TVTC-BLPHCK">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-CCHN-MGCK" data-code="CCHN-MGCK" data-slug="cchn-mgck" data-group="cchn" data-topics="11">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">CC</span>
+        <h2><a href="study/CCHN-MGCK.html">Chứng chỉ hành nghề Môi giới chứng khoán</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Gom từ đề sát hạch và bộ câu ôn thi CCHN môi giới.</p>
+        <ul class="topics">
+          <li>Luật chứng khoán &amp; xử phạt</li>
+          <li>CTCK &amp; an toàn tài chính</li>
+          <li>Giao dịch, khớp lệnh · ký quỹ</li>
+          <li>Lưu ký – bù trừ – thanh toán</li>
+          <li>Quỹ · trái phiếu · định giá · phái sinh</li>
+        </ul>
+        <div class="chips"><span>1122 câu</span><span>50 câu/đề</span><span>60 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/CCHN-MGCK.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/CCHN-MGCK-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=CCHN-MGCK">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-CCHN-QLQ" data-code="CCHN-QLQ" data-slug="cchn-qlq" data-group="cchn" data-topics="10" data-two-part="1">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">CQ</span>
+        <h2><a href="study/CCHN-QLQ.html">Chứng chỉ hành nghề Quản lý quỹ</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Thi 2 phần như kỳ thi thật: Luật 60 phút, Chuyên môn 90 phút.</p>
+        <ul class="topics">
+          <li><b>Luật:</b> luật CK, công ty QLQ &amp; quỹ, an toàn tài chính, xử phạt</li>
+          <li><b>Chuyên môn:</b> giá trị thời gian của tiền, BCTC, định giá</li>
+          <li>Trái phiếu &amp; duration · lợi suất – rủi ro – danh mục</li>
+          <li>Phái sinh &amp; phòng ngừa · đánh giá hiệu quả quỹ</li>
+        </ul>
+        <div class="chips"><span>2163 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/CCHN-QLQ.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/CCHN-QLQ-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=CCHN-QLQ">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-CCHN-PTTC" data-code="CCHN-PTTC" data-slug="cchn-pttc" data-group="cchn" data-topics="12" data-two-part="1">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">CP</span>
+        <h2><a href="study/CCHN-PTTC.html">Thi sát hạch chứng chỉ hành nghề Phân tích tài chính</a></h2>
+        <span class="badge-wip" hidden>Đang làm dở</span>
+      </div>
+      <div class="card-body">
+        <p>Thi 2 phần như kỳ sát hạch thật; Chuyên môn gồm 30 câu lý thuyết + 20 bài tập.</p>
+        <ul class="topics">
+          <li>Có review đề thi 10/2025 &amp; 04/2026</li>
+          <li><b>Luật:</b> CTCK, công bố thông tin, chào bán, CCHN, xử phạt</li>
+          <li><b>Chuyên môn:</b> định giá cổ phiếu, trái phiếu &amp; duration, CAPM</li>
+          <li>NPV/IRR · chỉ số tài chính &amp; Dupont · lưu chuyển tiền tệ</li>
+          <li>Bảo lãnh phát hành &amp; M&amp;A · tương lai &amp; quyền chọn</li>
+        </ul>
+        <div class="chips"><span>3541 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
+        <div class="progress-box" hidden></div>
+        <div class="card-actions">
+          <a class="btn main" href="study/CCHN-PTTC.html">Vào thi <i aria-hidden="true">→</i></a>
+          <a class="btn" href="study/CCHN-PTTC-flowchart.html">Flowchart</a>
+          <a class="btn" href="tools/securities-exam-calculator.html?subject=CCHN-PTTC">Bài tập</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" id="card-CALC" data-code="CALC" data-group="tool">
+      <div class="card-head">
+        <span class="mark" aria-hidden="true">∑</span>
+        <h2><a href="tools/securities-exam-calculator.html">Máy tính bài tập chứng khoán</a></h2>
+      </div>
+      <div class="card-body">
+        <p>Giải các dạng bài tính toán trong 11 đề.</p>
+        <ul class="topics">
+          <li>Giá ATO/ATC · khớp lệnh liên tục · trần/sàn · GDKHQ</li>
+          <li>Ký quỹ · phái sinh · phòng ngừa HĐTL · VaR</li>
+          <li>Trái phiếu: YTM, duration, phòng vệ lãi suất</li>
+          <li>Định giá cổ phiếu · lợi suất &amp; rủi ro · hiệu quả quỹ</li>
+          <li>BCTC · thẩm định dự án · BLPH · phân tích kỹ thuật</li>
+        </ul>
+        <div class="chips"><span>100+ dạng bài</span><span>Lời giải từng bước</span></div>
+        <div class="card-actions">
+          <a class="btn main" href="tools/securities-exam-calculator.html">Mở công cụ <i aria-hidden="true">→</i></a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div id="empty" class="empty" hidden>
+    <p id="empty-msg">Không tìm thấy môn học phù hợp.</p>
+    <button type="button" class="btn" id="btn-reset-filter">Xóa bộ lọc</button>
+  </div>
 </main>
+
 <footer>
   <div class="wrap">
     <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
@@ -268,5 +684,380 @@
     <span>LinkedIn:</span><a href="https://www.linkedin.com/in/phanquan111">linkedin.com/in/phanquan111</a>
   </div>
 </footer>
+
+<script>
+const StudyHub = (() => {
+  const PASS = 5;
+  const PART_LABELS = { law: "Luật", pro: "Chuyên môn" };
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const norm = s => String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .trim();
+
+  let currentFilter = "all";
+  let toastTimer = 0;
+
+  function showToast(msg, isErr = false) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.toggle("is-err", isErr);
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+  }
+
+  function readJson(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function scoreOf(rec) {
+    if (!rec || typeof rec !== "object") return null;
+    if (Array.isArray(rec.qs) && rec.qs.length > 0 && Array.isArray(rec.answers)) {
+      let ok = 0;
+      for (let i = 0; i < rec.qs.length; i++) {
+        if (rec.qs[i] && rec.answers[i] === rec.qs[i].answer) ok++;
+      }
+      return Math.round((ok / rec.qs.length) * 100) / 10;
+    }
+    if (typeof rec.score === "number" && Number.isFinite(rec.score)) {
+      return Math.round(rec.score * 10) / 10;
+    }
+    return null;
+  }
+
+  function fmtScore(n) {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  }
+
+  function scoreChip(val) {
+    return el("span", "sc " + (val >= PASS ? "pass" : "fail"), fmtScore(val));
+  }
+
+  function summarizeHistory(arr) {
+    const scores = arr.map(scoreOf).filter(s => s !== null);
+    if (!scores.length) return null;
+    return {
+      count: scores.length,
+      best: Math.max(...scores),
+      latest: scores[0]
+    };
+  }
+
+  function renderProgress() {
+    const cards = document.querySelectorAll(".card[data-slug]");
+    let activeCount = 0;
+
+    cards.forEach(card => {
+      const slug = card.dataset.slug;
+      const totalTopics = Number(card.dataset.topics) || 0;
+      const isTwoPart = card.dataset.twoPart === "1";
+
+      const exam = readJson(`study.${slug}.exam`);
+      const hasExam = Boolean(exam && typeof exam === "object" && Array.isArray(exam.ids) && exam.ids.length > 0);
+
+      const histRaw = readJson(`study.${slug}.history`);
+      const histArr = Array.isArray(histRaw) ? histRaw : [];
+      const overall = summarizeHistory(histArr);
+
+      const mastRaw = readJson(`study.${slug}.flowchart.mastered`);
+      const mastered = Array.isArray(mastRaw)
+        ? new Set(mastRaw.filter(x => typeof x === "string" && x.trim())).size
+        : 0;
+
+      const isActive = hasExam || Boolean(overall) || mastered > 0;
+      card.dataset.active = isActive ? "1" : "0";
+      if (isActive) activeCount++;
+
+      const badge = card.querySelector(".badge-wip");
+      if (badge) badge.hidden = !hasExam;
+
+      const box = card.querySelector(".progress-box");
+      if (!box) return;
+      box.replaceChildren();
+
+      if (!isActive) {
+        box.hidden = true;
+        return;
+      }
+
+      if (hasExam) {
+        const answered = Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0;
+        const partTag = isTwoPart && PART_LABELS[exam.part] ? ` (${PART_LABELS[exam.part]})` : "";
+        box.append(el("div", "pg-line pg-wip-detail", `Đang làm dở${partTag}: ${answered}/${exam.ids.length} câu`));
+      }
+
+      if (overall) {
+        const line = el("div", "pg-line");
+        line.append(
+          document.createTextNode(`Đã thi ${overall.count} lần · Cao nhất `),
+          scoreChip(overall.best),
+          document.createTextNode(" · Gần nhất "),
+          scoreChip(overall.latest)
+        );
+        box.append(line);
+
+        if (isTwoPart) {
+          const lawSum = summarizeHistory(histArr.filter(r => r && r.part === "law"));
+          const proSum = summarizeHistory(histArr.filter(r => r && r.part === "pro"));
+          if (lawSum || proSum) {
+            const pRow = el("div", "pg-parts");
+            if (lawSum) {
+              const s = el("span", "pg-part");
+              s.append(document.createTextNode("Luật: cao "), scoreChip(lawSum.best), document.createTextNode(" · gần "), scoreChip(lawSum.latest));
+              pRow.append(s);
+            }
+            if (proSum) {
+              const s = el("span", "pg-part");
+              s.append(document.createTextNode("Chuyên môn: cao "), scoreChip(proSum.best), document.createTextNode(" · gần "), scoreChip(proSum.latest));
+              pRow.append(s);
+            }
+            box.append(pRow);
+          }
+        }
+      }
+
+      if (mastered > 0 && totalTopics > 0) {
+        const pct = Math.min(100, Math.round((mastered / totalTopics) * 100));
+        const wrap = el("div", "pg-flow");
+        const row = el("div", "pg-flow-row");
+        row.append(
+          el("span", "", `Sơ đồ: ${mastered}/${totalTopics} chủ đề`),
+          el("strong", "", `${pct}%`)
+        );
+        const bar = el("div", "bar");
+        const fill = el("div", "bar-fill");
+        fill.style.width = `${pct}%`;
+        bar.append(fill);
+        wrap.append(row, bar);
+        box.append(wrap);
+      }
+
+      box.hidden = false;
+    });
+
+    const activeBtn = $("filter-active");
+    if (activeBtn) activeBtn.textContent = `Đang học dở (${activeCount})`;
+  }
+
+  function indexCards() {
+    document.querySelectorAll(".card").forEach(card => {
+      const text = [
+        card.dataset.code || "",
+        card.dataset.slug || "",
+        card.querySelector("h2")?.textContent || "",
+        card.querySelector(".card-body p")?.textContent || "",
+        ...[...card.querySelectorAll(".topics li")].map(li => li.textContent)
+      ].join(" ");
+      card.dataset.search = norm(text);
+    });
+  }
+
+  function applyFilters() {
+    const terms = norm($("search").value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+
+    document.querySelectorAll(".card").forEach(card => {
+      const grp = card.dataset.group;
+      const matchGroup =
+        currentFilter === "all" ||
+        (currentFilter === "active" ? card.dataset.active === "1" : grp === currentFilter);
+      const hay = card.dataset.search || "";
+      const matchSearch = terms.every(t => hay.includes(t));
+      const vis = matchGroup && matchSearch;
+      card.hidden = !vis;
+      if (vis) shown++;
+    });
+
+    const empty = $("empty");
+    if (shown === 0) {
+      $("empty-msg").textContent = currentFilter === "active" && !terms.length
+        ? "Chưa có môn nào đang làm dở hoặc đã lưu tiến độ."
+        : "Không tìm thấy môn học phù hợp với bộ lọc hiện tại.";
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+    }
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll(".chip-btn[data-filter]").forEach(btn => {
+      const on = btn.dataset.filter === f;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    applyFilters();
+  }
+
+  function jumpToCard(code) {
+    const target = $(`card-${code}`);
+    if (!target) return;
+    if (target.hidden) {
+      $("search").value = "";
+      setFilter("all");
+    }
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.remove("is-flash");
+    void target.offsetWidth;
+    target.classList.add("is-flash");
+    setTimeout(() => target.classList.remove("is-flash"), 1600);
+  }
+
+  function exportProgress() {
+    const data = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("study.")) data[k] = localStorage.getItem(k);
+      }
+    } catch {
+      showToast("Không thể đọc dữ liệu từ localStorage của trình duyệt.", true);
+      return;
+    }
+
+    const keys = Object.keys(data).sort();
+    if (!keys.length) {
+      showToast("Chưa có dữ liệu tiến độ (study.*) nào để sao lưu.", true);
+      return;
+    }
+
+    const now = new Date();
+    const ymd = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("");
+    const payload = {
+      app: "web_tool.study",
+      version: 1,
+      exportedAt: now.toISOString(),
+      count: keys.length,
+      data
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `web-tool-study-backup-${ymd}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Đã xuất sao lưu ${keys.length} mục tiến độ (${a.download}).`);
+  }
+
+  function parseBackup(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const source = parsed.data && typeof parsed.data === "object" && !Array.isArray(parsed.data)
+      ? parsed.data
+      : parsed;
+    const entries = [];
+    for (const [k, v] of Object.entries(source)) {
+      if (!k.startsWith("study.") || k.length <= 6 || v == null) continue;
+      const val = typeof v === "string" ? v : JSON.stringify(v);
+      entries.push([k, val]);
+    }
+    return entries.length ? entries : null;
+  }
+
+  async function handleImportFile(file) {
+    if (!file) return;
+    let text;
+    try {
+      text = await file.text();
+    } catch {
+      showToast("Không đọc được file sao lưu.", true);
+      return;
+    }
+
+    const entries = parseBackup(text);
+    if (!entries) {
+      showToast("File không đúng định dạng sao lưu hợp lệ (không có key study.*).", true);
+      return;
+    }
+
+    const ok = confirm(`Khôi phục ${entries.length} mục tiến độ từ "${file.name}"?\nDữ liệu hiện tại trùng khóa sẽ bị ghi đè.`);
+    if (!ok) return;
+
+    let written = 0;
+    try {
+      for (const [k, v] of entries) {
+        localStorage.setItem(k, v);
+        written++;
+      }
+    } catch {
+      renderProgress();
+      applyFilters();
+      showToast(`Bộ nhớ trình duyệt bị đầy hoặc chặn (mới ghi ${written}/${entries.length} mục).`, true);
+      return;
+    }
+
+    renderProgress();
+    applyFilters();
+    showToast(`Đã khôi phục thành công ${written} mục tiến độ.`);
+  }
+
+  function init() {
+    indexCards();
+    renderProgress();
+    applyFilters();
+
+    document.querySelectorAll(".chip-btn[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => setFilter(btn.dataset.filter));
+    });
+    $("search").addEventListener("input", applyFilters);
+    $("btn-reset-filter").addEventListener("click", () => {
+      $("search").value = "";
+      setFilter("all");
+    });
+
+    document.querySelectorAll(".rm-step[data-jump]").forEach(btn => {
+      btn.addEventListener("click", () => jumpToCard(btn.dataset.jump));
+    });
+
+    $("btn-export").addEventListener("click", exportProgress);
+    $("btn-import").addEventListener("click", () => $("import-file").click());
+    $("import-file").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      handleImportFile(f);
+    });
+
+    window.addEventListener("storage", e => {
+      if (!e.key || e.key.startsWith("study.")) {
+        renderProgress();
+        applyFilters();
+      }
+    });
+    window.addEventListener("pageshow", () => {
+      renderProgress();
+      applyFilters();
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+  return { renderProgress, applyFilters, exportProgress, parseBackup };
+})();
+</script>
 </body>
 </html>
