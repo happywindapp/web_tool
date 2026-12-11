@@ -26,7 +26,7 @@ test("subject filter: every tab reachable, counts add up, codes match study/ exa
     const html = fs.readFileSync(file, "utf8");
     assert.ok(html.includes(`../tools/securities-exam-calculator.html?subject=${code}`), `study/${code}.html: missing calculator link for ?subject=${code}`);
   }
-  for (const f of fs.readdirSync(studyDir).filter(f => f.endsWith(".html"))) assert.ok(Calc.SUBJECTS.some(x => x[0] + ".html" === f), `study/${f}: add the subject to Calc.SUBJECTS`);
+  for (const f of fs.readdirSync(studyDir).filter(f => f.endsWith(".html") && !f.endsWith("-flowchart.html"))) assert.ok(Calc.SUBJECTS.some(x => x[0] + ".html" === f), `study/${f}: add the subject to Calc.SUBJECTS`);
   for (const t of Object.values(Calc.TAB_SRC).flat()) assert.ok(Calc.SUBJECTS.some(x => x[0] === t), `TAB_SRC: unknown ${t}`);
   for (const [tab] of Calc.TABS) assert.ok(Calc.SUBJECTS.some(([c]) => Calc.tabHas(tab, c)), `tab ${tab} has no subject`);
   assert.equal(Calc.count("all"), Calc.all.length + Object.keys(Calc.TAB_SRC).length);

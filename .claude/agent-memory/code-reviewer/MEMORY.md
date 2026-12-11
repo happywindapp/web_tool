@@ -14,3 +14,4 @@
 - [HTML park bypass vectors](html-park-bypass-vectors-use-nonce-csp.md) — svg/ slash, > in quoted attr, DSD template, tab in javascript:; fix = nonce CSP
 - [Keyboard contextmenu has coords](chrome-keyboard-contextmenu-event-has-coords.md) — Chrome Menu key ⇒ clientX/Y = element center, shiftKey false; raw CDP probe via node WebSocket
 - [Exam calculator probes](securities-exam-calculator-review-probes.md) — Calc.run probe, global clash grep on build, float threshold/breakeven epsilon bugs
+- [Study exam/flowchart probes](study-exam-page-review-probes.md) — puppeteer path, #topic= coverage scan, skip=wrong floods SRS, select.add index lands in optgroup

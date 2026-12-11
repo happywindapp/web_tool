@@ -1,4 +1,4 @@
-// App shell: subject filter, tabs, calculator pick / search, live solve, share link (#pako:), ?demo= / ?data= intake, VI/EN re-render.
+// App shell: subject filter, tabs, calculator pick / search, live solve, share link (#pako:), ?demo= / ?data= / ?calc= / ?tab= intake, VI/EN re-render.
 const App = (() => {
   const state = { tab: "match", subject: "all", calc: {}, vals: {} };
   let lastRes = null, lastTitle = "";
@@ -15,10 +15,10 @@ const App = (() => {
     for (const [code, label] of Calc.SUBJECTS) { const o = new Option(T(label) + n(code), code); o.disabled = !Calc.count(code); sel.add(o); }
     sel.value = state.subject;
   }
-  function setSubject(code) {
+  function setSubject(code, persist = true) {
     state.subject = code === "all" || Calc.count(code) ? code : "all";
     $("subject").value = state.subject;
-    Store.set(subjKey, state.subject);
+    if (persist) Store.set(subjKey, state.subject);
   }
 
   function tabs() {
@@ -103,14 +103,17 @@ const App = (() => {
       else if (q.has("data")) ok = apply(await ShareCodec.decode(q.get("data")));
       else if (q.has("demo")) ok = Demos.load(q.get("demo"), apply);
     } catch (e) { console.error(e); ok = false; }
-    if (hash || q.has("data") || q.has("demo") || q.has("subject")) history.replaceState(null, "", location.pathname);
+    if (hash || ["data", "demo", "subject", "calc", "tab"].some(k => q.has(k))) history.replaceState(null, "", location.pathname);
     return ok;
   }
 
   function start() {
     I18n.init();
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
-    subjects(); setSubject(Calc.resolveSubject(new URLSearchParams(location.search).get("subject")) || Store.get(subjKey, "all"));
+    const params = new URLSearchParams(location.search), want = Calc.get(params.get("calc"));
+    subjects(); setSubject(Calc.resolveSubject(params.get("subject")) || Store.get(subjKey, "all"));
+    if (want) { if (!Calc.inSubject(want, state.subject)) setSubject("all", false); state.tab = want.tab; state.calc[want.tab] = want.id; }
+    else if (Calc.TABS.some(([id]) => id === params.get("tab"))) state.tab = params.get("tab");
     $("subject").onchange = e => { setSubject(e.target.value); $("find").value = ""; render(); };
     $("share").onclick = share;
     $("studyLink").onclick = () => { location.href = "../study.html"; };

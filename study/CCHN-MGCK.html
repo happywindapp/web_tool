@@ -117,6 +117,7 @@
   .review.right { border-left-color:var(--ok-solid); } .review.wrong { border-left-color:var(--bad-solid); } .review.skip { border-left-color:var(--warn-solid); }
   .review .opt { cursor:default; }
   .review button.opt { cursor:pointer; }
+  #q-opts.review { border-left:0; } #q-opts.review button.opt { cursor:default; }
   .review .opt.correct { background:var(--ok-bg); border-color:var(--ok-solid); }
   .review .opt.correct b { background:var(--ok-solid); border-color:var(--ok-solid); color:#fff; }
   .review .opt.picked:not(.correct) { background:var(--bad-bg); border-color:var(--bad-solid); }
@@ -126,6 +127,13 @@
   .drill-banner { margin-top:14px; padding:10px 14px; border-radius:10px; font-weight:600; font-size:14px; background:var(--acc-soft); border:1px solid var(--acc-line); color:var(--acc-text); }
   .drill-banner.done { background:var(--ok-bg); border-color:var(--ok-line); color:var(--ok); }
   .drill-tag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:700; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn); vertical-align:middle; }
+  .practice-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; padding-top:14px; border-top:1px dashed var(--line-strong); }
+  .practice-row span { font-weight:600; color:var(--muted); }
+  .practice-row select { flex:1 1 240px; min-width:0; max-width:100%; min-height:48px; padding:6px 12px; font:inherit; font-size:16px; color:var(--ink); background:var(--soft); border:1px solid var(--line-strong); border-radius:10px; }
+  .fc-link { margin-left:10px; font-size:13px; font-weight:600; color:var(--acc-text); text-decoration:none; white-space:nowrap; }
+  #q-feedback { margin-top:14px; }
+  #q-feedback .fc-link { display:inline-block; margin:8px 0 0; }
+  .topic-go { width:1%; white-space:nowrap; text-align:right; }
   .wrong-chip { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:700; background:var(--bad-bg); color:var(--bad); border:1px solid var(--bad-line); }
   .bank-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0 10px; }
   .bank-tools input[type=search], .bank-tools select { min-height:40px; padding:6px 12px; font:inherit; font-size:16px; color:var(--ink); background:var(--soft); border:1px solid var(--line-strong); border-radius:10px; }
@@ -141,6 +149,7 @@
     button:hover { background:color-mix(in srgb, var(--acc) 22%, var(--panel)); border-color:var(--acc); }
     button.main:hover { background:var(--acc-hover); border-color:var(--acc-hover); }
     button.danger:hover { background:color-mix(in srgb, var(--bad-solid) 22%, var(--panel)); border-color:var(--bad-solid); }
+    .fc-link:hover { text-decoration:underline; }
     button.warn:hover { background:color-mix(in srgb, var(--warn-solid) 24%, var(--panel)); border-color:var(--warn-solid); }
     .opt:not(.on):hover { background:var(--acc-soft); border-color:var(--acc-line); }
     .palette button:not(.done):not(.flag):not(.right):not(.wrong):not(.skip):hover { border-color:var(--acc); color:var(--acc-text); }
@@ -228,8 +237,10 @@
         <li>Bài đang làm và kết quả sau khi nộp được lưu, có thể xem lại hoặc lưu PDF.</li>
         <li><b>Ôn tập ngân hàng đề</b>: xem mọi câu kèm đáp án và giải thích, lọc theo chủ đề, tìm từ khóa (gõ không dấu cũng được) hoặc ẩn đáp án để tự kiểm tra.</li>
         <li><b>Study Flowchart</b>: mở trang sơ đồ tư duy (Mind Map), Concept Map, Flowchart, Tree Diagram, Venn Diagram, Fishbone, Cheat Sheet và Cornell Notes để hệ thống hóa toàn bộ kiến thức trước khi làm đề.</li>
+        <li><b>Luyện tập</b>: 20 câu ngẫu nhiên (chọn chủ đề nếu muốn), chọn xong hiện ngay đúng/sai + giải thích, không tính giờ. <b>Luyện câu hay sai</b> ôn theo lịch: câu đúng lần 1 được hẹn ôn lại từ hôm sau, đúng thêm 1 lần khi đến hạn mới rời danh sách.</li>
       </ul>
       <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="warn lg" id="drill-open" hidden>Luyện câu hay sai (0)</button><button class="danger lg" id="wrong-clear" hidden>Xóa danh sách câu sai</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button><button class="lg" id="calc-open" title="Mở máy tính bài tập chứng khoán đã lọc sẵn môn này">Ôn Bài Tập</button><button class="lg" id="flowchart-open" title="Mở trang sơ đồ tư duy, lưu đồ, bảng tóm tắt và ghi chú Cornell môn CCHN-MGCK">Study Flowchart</button></div>
+      <div class="practice-row"><span>Luyện tập (hiện đáp án ngay):</span><select id="p-topic" aria-label="Chủ đề luyện tập"></select><button class="lg" id="practice-open">Luyện 20 câu</button></div>
     </div>
     <div class="card" id="history" hidden>
       <h3>Kết quả đã làm</h3>
@@ -243,6 +254,7 @@
         <div class="q-head"><span class="q-no" id="q-no"></span><span class="chip" id="q-topic"></span><button class="sm" id="flag" title="Đánh dấu câu này để xem lại trước khi nộp">⚑ Đánh dấu xem lại</button></div>
         <p class="q-text" id="q-text"></p>
         <div class="opts" id="q-opts"></div>
+        <div id="q-feedback" hidden></div>
         <div class="nav"><button id="prev">← Câu trước</button><button class="main" id="next">Câu sau →</button></div>
       </div>
       <aside class="card side">
@@ -1434,6 +1446,7 @@ const Exam = (() => {
   const COUNT = 50, MINUTES = 60, DRILL_MAX = 50, KEY = "study.cchn-mgck.exam", HKEY = "study.cchn-mgck.history", WKEY = "study.cchn-mgck.wrong", HMAX = 50, PASS = 5, LETTERS = "ABCDEF";
   const FILTERS = { all: "Tất cả", wrong: "Sai", skip: "Bỏ trống", right: "Đúng" };
   const $ = id => document.getElementById(id);
+  const PRACTICE_KEEP = 20, FC_FILE = "CCHN-MGCK-flowchart.html", PRACTICE_N = 20;
   let s = null, r = null, tick = 0, filter = "all", hay = null;
   const picks = new Map();
 
@@ -1452,6 +1465,8 @@ const Exam = (() => {
   const show = id => ["start", "exam", "result", "browse"].forEach(x => $(x).hidden = x !== id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const explainBox = (letter, text) => { const ex = el("div", "explain"); ex.append(el("b", null, `Đáp án đúng: ${letter}. `), document.createTextNode(text || "")); return ex; };
+  const topicMatch = (bt, t) => t[0] === "~" ? bt.endsWith(" – " + t.slice(1)) : bt === t;
+  const fcLink = topic => { const a = el("a", "fc-link no-print", "Xem sơ đồ chủ đề →"); a.href = FC_FILE + "#topic=" + encodeURIComponent(topic); return a; };
   const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
   const pad = n => String(n).padStart(2, "0");
   const fmtDate = ts => { const d = new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -1472,6 +1487,21 @@ const Exam = (() => {
   };
   const BANK_KEYS = BANK.map(qHash);
   const BANK_KEY_MAP = new Map(BANK_KEYS.map((k, i) => [k, i]));
+
+  // Lịch ôn ngắt quãng: câu đúng chỉ được tính khi đã đến hạn; đúng lần 1 ⇒ hẹn từ 0h hôm sau, đúng lần 2 ⇒ gỡ khỏi danh sách.
+  const nextDay = ts => { const d = new Date(ts); d.setHours(24, 0, 0, 0); return d.getTime(); };
+  const fmtDay = ts => { const d = new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+  const isDue = (v, now = Date.now()) => (v?.dueAt || 0) <= now;
+  const dueIds = (ids, map) => ids.filter(id => isDue(map[BANK_KEYS[id]]));
+  function bump(map, k, ok, ts) {
+    const v = map[k];
+    if (!ok) { map[k] = { miss: (v?.miss || 0) + 1, streak: 0, lastAt: ts, dueAt: 0 }; return false; }
+    if (!v || !isDue(v, ts)) return false;
+    v.streak = (v.streak || 0) + 1; v.lastAt = ts;
+    if (v.streak >= 2) { delete map[k]; return true; }
+    v.dueAt = nextDay(ts);
+    return false;
+  }
 
   function saveWrong(map) {
     if (write(WKEY, map)) return true;
@@ -1495,20 +1525,12 @@ const Exam = (() => {
     for (let i = h.length - 1; i >= 0; i--) {
       const rec = h[i];
       if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
-      const isDrill = rec.mode === "drill", ts = rec.endedAt || rec.startAt || Date.now();
+      const ts = rec.endedAt || rec.startAt || Date.now();
       for (let j = 0; j < rec.qs.length; j++) {
         const q = rec.qs[j];
         if (!q || !q.q) continue;
         const k = qHash(q);
-        if (!BANK_KEY_MAP.has(k)) continue;
-        const ok = rec.answers[j] != null && rec.answers[j] === q.answer;
-        if (!ok) {
-          map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0, lastAt: ts };
-        } else if (isDrill && map[k]) {
-          map[k].streak = (map[k].streak || 0) + 1;
-          map[k].lastAt = ts;
-          if (map[k].streak >= 2) delete map[k];
-        }
+        if (BANK_KEY_MAP.has(k)) bump(map, k, rec.answers[j] != null && rec.answers[j] === q.answer, ts);
       }
     }
     saveWrong(map);
@@ -1518,33 +1540,26 @@ const Exam = (() => {
   function wrongIds(map = loadWrong()) {
     return Object.entries(map)
       .filter(([k, v]) => BANK_KEY_MAP.has(k) && v && Number(v.miss) > 0)
-      .sort((a, b) => (b[1].miss - a[1].miss) || ((a[1].streak || 0) - (b[1].streak || 0)) || ((b[1].lastAt || 0) - (a[1].lastAt || 0)))
+      .sort((a, b) => (isDue(b[1]) - isDue(a[1])) || (b[1].miss - a[1].miss) || ((a[1].streak || 0) - (b[1].streak || 0)) || ((b[1].lastAt || 0) - (a[1].lastAt || 0)))
       .map(([k]) => BANK_KEY_MAP.get(k));
   }
 
   function updateWrongFromRecord(rec) {
-    const map = loadWrong();
-    const isDrill = rec.mode === "drill", ts = rec.endedAt || Date.now();
+    const map = loadWrong(), ts = rec.endedAt || Date.now();
     let cleared = 0;
     for (let i = 0; i < rec.qs.length; i++) {
       const q = rec.qs[i], k = qHash(q);
-      if (!BANK_KEY_MAP.has(k)) continue;
-      const ok = rec.answers[i] != null && rec.answers[i] === q.answer;
-      if (!ok) {
-        map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0, lastAt: ts };
-      } else if (isDrill && map[k]) {
-        map[k].streak = (map[k].streak || 0) + 1;
-        map[k].lastAt = ts;
-        if (map[k].streak >= 2) { delete map[k]; cleared++; }
-      }
+      if (rec.mode === "practice" && rec.answers[i] == null) continue;
+      if (BANK_KEY_MAP.has(k) && bump(map, k, rec.answers[i] != null && rec.answers[i] === q.answer, ts)) cleared++;
     }
     saveWrong(map);
-    return { cleared, remaining: wrongIds(map).length };
+    const ids = wrongIds(map);
+    return { cleared, remaining: ids.length, waiting: ids.filter(id => !isDue(map[BANK_KEYS[id]], ts)).length };
   }
 
   function recordBrowseWrong(i) {
     const map = loadWrong(), k = BANK_KEYS[i];
-    map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0, lastAt: Date.now() };
+    bump(map, k, false, Date.now());
     saveWrong(map);
     renderWrongUI(map);
   }
@@ -1552,7 +1567,9 @@ const Exam = (() => {
   function renderWrongUI(map = loadWrong()) {
     const n = wrongIds(map).length;
     $("drill-open").hidden = n === 0;
-    $("drill-open").textContent = `Luyện câu hay sai (${n})`;
+    const dueN = dueIds(wrongIds(map), map).length;
+    $("drill-open").textContent = `Luyện câu hay sai (${n})` + (dueN < n ? ` · ${dueN} đến hạn` : "");
+    $("drill-open").title = "Ưu tiên câu đã đến hạn ôn; câu làm đúng lần 1 được hẹn ôn lại từ hôm sau";
     $("wrong-clear").hidden = n === 0;
     $("b-wrong-count").textContent = n;
   }
@@ -1565,7 +1582,9 @@ const Exam = (() => {
   }
 
   function beginDrill() {
-    const ids = wrongIds().slice(0, DRILL_MAX);
+    const map = loadWrong(), all = wrongIds(map), due = dueIds(all, map);
+    if (all.length && !due.length && !confirm(`Chưa có câu nào đến hạn ôn (câu làm đúng lần 1 được hẹn ôn lại từ hôm sau).\nVẫn luyện ${Math.min(all.length, DRILL_MAX)} câu? Lượt này chỉ ghi nhận câu làm sai, câu làm đúng chưa được tính là đã khắc phục.`)) return;
+    const ids = (due.length ? due : all).slice(0, DRILL_MAX);
     if (!ids.length) { renderWrongUI(); return; }
     const order = ids.map(id => { const k = [...BANK[id].options.keys()]; return BANK[id].fixed ? k : shuffle(k); });
     const mins = Math.max(5, Math.ceil(ids.length * 1.2));
@@ -1573,8 +1592,18 @@ const Exam = (() => {
     save(); enter();
   }
 
+  function beginPractice(topic = "") {
+    const ids = shuffle([...BANK.keys()].filter(id => !topic || BANK[id].topic === topic)).slice(0, PRACTICE_N);
+    if (!ids.length) return;
+    const order = ids.map(id => { const k = [...BANK[id].options.keys()]; return BANK[id].fixed ? k : shuffle(k); });
+    s = { mode: "practice", topic, ids, order, answers: ids.map(() => null), flags: ids.map(() => false), cur: 0, startAt: Date.now(), endAt: Date.now() + 864e5 };
+    save(); enter();
+  }
+
+  function startPractice(topic) { if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu luyện tập?")) beginPractice(topic); }
+
   function enter() {
-    show("exam"); $("toolbar").hidden = false; $("timer").hidden = false;
+    show("exam"); $("toolbar").hidden = false; $("timer").hidden = s.mode === "practice";
     clearInterval(tick); tick = setInterval(updateTimer, 1000); updateTimer(); render();
   }
 
@@ -1591,18 +1620,25 @@ const Exam = (() => {
     $("q-no").textContent = `Câu ${i + 1}/${n}`;
     $("q-topic").textContent = q.topic;
     $("q-text").textContent = q.q;
+    const reveal = s.mode === "practice" && s.answers[i] != null;
+    $("q-opts").classList.toggle("review", reveal);
     $("q-opts").replaceChildren(...s.order[i].map((o, k) => {
-      const b = el("button", "opt" + (s.answers[i] === o ? " on" : ""));
+      const b = el("button", "opt" + (reveal ? (o === q.answer ? " correct" : "") + (s.answers[i] === o ? " picked" : "") : s.answers[i] === o ? " on" : ""));
       b.append(el("b", null, LETTERS[k]), el("span", null, q.options[o]));
       b.onclick = () => pick(k);
       return b;
     }));
+    $("q-feedback").hidden = !reveal;
+    if (reveal) {
+      const ok = s.answers[i] === q.answer;
+      $("q-feedback").replaceChildren(el("span", "tag " + (ok ? "pass" : "fail"), ok ? "✓ Chính xác" : "✗ Chưa đúng"), explainBox(LETTERS[s.order[i].indexOf(q.answer)], q.explain), fcLink(q.topic));
+    }
     $("flag").classList.toggle("on", s.flags[i]);
     $("flag").textContent = s.flags[i] ? "⚑ Đã đánh dấu" : "⚑ Đánh dấu xem lại";
     $("prev").disabled = i === 0;
     $("next").textContent = i === n - 1 ? "Nộp bài ✓" : "Câu sau →";
     $("palette").replaceChildren(...s.ids.map((_, k) => {
-      const b = el("button", (s.flags[k] ? "flag" : s.answers[k] != null ? "done" : "") + (k === i ? " cur" : ""), k + 1);
+      const b = el("button", (s.mode === "practice" && s.answers[k] != null ? (s.answers[k] === BANK[s.ids[k]].answer ? "right" : "wrong") : s.flags[k] ? "flag" : s.answers[k] != null ? "done" : "") + (k === i ? " cur" : ""), k + 1);
       b.onclick = () => go(k);
       return b;
     }));
@@ -1612,7 +1648,7 @@ const Exam = (() => {
     $("flag-count").textContent = flagged ? `⚑ ${flagged}` : "";
   }
 
-  function pick(k) { if (k >= s.order[s.cur].length) return; s.answers[s.cur] = s.order[s.cur][k]; save(); render(); }
+  function pick(k) { if (k >= s.order[s.cur].length || (s.mode === "practice" && s.answers[s.cur] != null)) return; s.answers[s.cur] = s.order[s.cur][k]; save(); render(); }
   function go(i) { if (i < 0 || i >= s.ids.length) return; s.cur = i; save(); render(); window.scrollTo({ top: 0 }); }
   function toggleFlag() { s.flags[s.cur] = !s.flags[s.cur]; save(); render(); }
 
@@ -1627,12 +1663,13 @@ const Exam = (() => {
   function finish() {
     clearInterval(tick);
     $("toolbar").hidden = true; $("timer").hidden = true;
-    const rec = { mode: s.mode || "exam", startAt: s.startAt, endedAt: Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers,
+    const rec = { mode: s.mode || "exam", topic: s.topic, startAt: s.startAt, endedAt: Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers,
                   qs: s.ids.map(id => { const { topic, q, options, answer, explain } = BANK[id]; return { topic, q, options, answer, explain }; }) };
     const drillInfo = updateWrongFromRecord(rec);
-    if (rec.mode === "drill") rec.drillSummary = drillInfo;
+    if (rec.mode !== "exam") rec.drillSummary = drillInfo;
     const h = history(); h.unshift(rec);
-    if (!write(HKEY, h.slice(0, HMAX))) alert("Không lưu được kết quả vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng Lưu PDF để giữ kết quả.");
+    let ne = 0, np = 0;
+    if (!write(HKEY, h.filter(r => r.mode === "practice" ? ++np <= PRACTICE_KEEP : ++ne <= HMAX))) alert("Không lưu được kết quả vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng Lưu PDF để giữ kết quả.");
     clear(); showResult(rec);
   }
 
@@ -1648,19 +1685,19 @@ const Exam = (() => {
     $("r-ring").style.setProperty("--c", pass ? "var(--ok-solid)" : "var(--bad-solid)");
     $("r-badge").textContent = pass ? "Đạt" : "Chưa đạt";
     $("r-badge").className = "badge " + (pass ? "pass" : "fail");
-    const prefix = r.mode === "drill" ? "Ôn câu sai · " : "";
+    const prefix = r.mode === "drill" ? "Ôn câu sai · " : r.mode === "practice" ? `Luyện tập${r.topic ? " · " + r.topic : ""} · ` : "";
     $("r-date").textContent = `${prefix}Ngày làm ${fmtDate(r.startAt)} · mốc đạt ${PASS}/10 điểm`;
     const drillEl = $("r-drill");
-    if (r.mode === "drill") {
+    if (r.mode === "drill" || r.mode === "practice") {
       const info = r.drillSummary || { cleared: 0, remaining: wrongIds().length };
-      drillEl.textContent = `Đã khắc phục ${info.cleared} câu · Còn lại ${info.remaining} câu cần ôn`;
+      drillEl.textContent = `Đã khắc phục ${info.cleared} câu` + (info.waiting ? ` · ${info.waiting} câu hẹn ôn lại từ ngày mai` : "") + ` · Còn lại ${info.remaining} câu cần ôn`;
       drillEl.classList.toggle("done", info.remaining === 0);
       drillEl.hidden = false;
     } else {
       drillEl.hidden = true;
     }
     const canDrillAgain = r.mode === "drill" && wrongIds().length > 0;
-    $("again").textContent = canDrillAgain ? "Luyện tiếp câu sai" : "Làm đề mới";
+    $("again").textContent = r.mode === "practice" ? "Luyện tiếp 20 câu" : canDrillAgain ? "Luyện tiếp câu sai" : "Làm đề mới";
     $("r-right").textContent = `${count.right}/${n}`;
     $("r-wrong").textContent = count.wrong;
     $("r-skip").textContent = count.skip;
@@ -1672,7 +1709,10 @@ const Exam = (() => {
       fill.style.width = `${ok / c * 100}%`;
       fill.style.background = ok / c >= .5 ? "var(--ok-solid)" : "var(--bad-solid)";
       track.append(fill); name.append(track);
-      tr.append(name, el("td", null, `${ok}/${c}`));
+      const goCell = el("td", "topic-go no-print"), goBtn = el("button", "sm", "Luyện 20 câu");
+      goBtn.title = "Luyện tập 20 câu chủ đề này, hiện đáp án ngay";
+      goBtn.onclick = () => startPractice(t); goCell.append(goBtn);
+      tr.append(name, el("td", null, `${ok}/${c}`), goCell);
       return tr;
     }));
     $("r-palette").replaceChildren(...r.qs.map((_, i) => {
@@ -1691,6 +1731,7 @@ const Exam = (() => {
       const head = el("div", "q-head");
       head.append(el("span", "q-no", `Câu ${i + 1}`), el("span", "chip", q.topic),
         el("span", "tag " + (st === "right" ? "pass" : st === "wrong" ? "fail" : "muted"), st === "right" ? "✓ Đúng" : st === "wrong" ? "✗ Sai" : "— Bỏ trống"));
+      head.append(fcLink(q.topic));
       const opts = el("div", "opts");
       r.order[i].forEach((o, k) => {
         const d = el("div", "opt" + (o === q.answer ? " correct" : "") + (o === r.answers[i] ? " picked" : ""));
@@ -1722,7 +1763,7 @@ const Exam = (() => {
     const card = el("div", "card review" + (got == null ? "" : got === q.answer ? " right" : " wrong")), head = el("div", "q-head"), opts = el("div", "opts");
     card.dataset.i = i;
     head.append(el("span", "q-no", `Câu ${i + 1}`), el("span", "chip", q.topic));
-    if (wEntry && wEntry.miss > 0) head.append(el("span", "wrong-chip", `Sai ${wEntry.miss}×` + (wEntry.streak ? ` · ${wEntry.streak}/2` : "")));
+    if (wEntry && wEntry.miss > 0) head.append(el("span", "wrong-chip", `Sai ${wEntry.miss}×` + (wEntry.streak ? ` · ${wEntry.streak}/2` : "") + (isDue(wEntry) ? "" : ` · ôn lại từ ${fmtDay(wEntry.dueAt)}`)));
     if (got != null) head.append(el("span", "tag " + (got === q.answer ? "pass" : "fail"), got === q.answer ? "✓ Đúng" : "✗ Sai"));
     q.options.forEach((text, o) => {
       const d = el(open ? "div" : "button", "opt" + (open && o === q.answer ? " correct" : "") + (o === got ? " picked" : ""));
@@ -1744,7 +1785,7 @@ const Exam = (() => {
     for (const c of $("b-list").children) {
       const i = +c.dataset.i;
       const missWrong = onlyWrong && !(map[BANK_KEYS[i]] && map[BANK_KEYS[i]].miss > 0);
-      c.hidden = missWrong || (t && BANK[i].topic !== t) || !words.every(w => hay[i].includes(w));
+      c.hidden = missWrong || (t && !topicMatch(BANK[i].topic, t)) || !words.every(w => hay[i].includes(w));
     }
     countBrowse();
   }
@@ -1773,6 +1814,7 @@ const Exam = (() => {
       cell.append(el("span", "score-pill " + (score >= PASS ? "pass" : "fail"), score.toLocaleString("vi")));
       const dateTd = el("td", null, fmtDate(rec.startAt));
       if (rec.mode === "drill") dateTd.append(el("span", "drill-tag", "Ôn câu sai"));
+      else if (rec.mode === "practice") dateTd.append(el("span", "drill-tag", "Luyện tập"));
       tr.append(dateTd, cell, el("td", null, `${rightCount(rec)}/${rec.qs.length}`), el("td", null, fmtClock(rec)), act);
       return tr;
     }));
@@ -1788,9 +1830,14 @@ const Exam = (() => {
     const q = hp.get("q") || qs.get("q") || "";
     if (!wantBrowse && !topic && !q) return;
     const sel = $("b-topic");
-    const hasTopic = topic && [...sel.options].some(o => o.value === topic);
-    sel.value = hasTopic ? topic : "";
-    $("b-search").value = hasTopic ? q : (q || topic);
+    let val = topic && [...sel.options].some(o => o.value === topic) ? topic : "";
+    const merged = topic && !val ? BANK.filter(x => x.topic.endsWith(" – " + topic)).length : 0;
+    if (merged) {
+      val = "~" + topic;
+      if (![...sel.options].some(o => o.value === val)) sel.insertBefore(new Option(`${topic} — gộp các phần (${merged})`, val), sel.children[1] || null);
+    }
+    sel.value = val;
+    $("b-search").value = val ? q : (q || topic);
     openBrowse();
     filterBrowse();
   }
@@ -1816,14 +1863,17 @@ const Exam = (() => {
     BANK.forEach(q => topics.set(q.topic, (topics.get(q.topic) || 0) + 1));
     $("topic-count").textContent = topics.size;
     $("b-topic").replaceChildren(new Option(`Tất cả chủ đề (${BANK.length})`, ""), ...[...topics].map(([t, c]) => new Option(`${t} (${c})`, t)));
+    $("p-topic").replaceChildren(...$("b-topic").cloneNode(true).children); $("p-topic").value = "";
+    $("practice-open").onclick = () => startPractice($("p-topic").value);
     $("browse-open").onclick = openBrowse;
     $("calc-open").onclick = () => { location.href = "../tools/securities-exam-calculator.html?subject=CCHN-MGCK"; };
-    $("flowchart-open").onclick = () => { location.href = "CCHN-MGCK-flowchart.html"; };
+    $("flowchart-open").onclick = () => { location.href = FC_FILE; };
     $("b-home").onclick = showStart;
     $("b-search").oninput = $("b-topic").onchange = $("b-wrong").onchange = () => filterBrowse();
     $("b-hide").onchange = () => { picks.clear(); renderBrowse(); };
     $("begin").onclick = () => { if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu đề mới?")) begin(); };
     $("again").onclick = () => {
+      if (r && r.mode === "practice") return startPractice(r.topic || "");
       if (r && r.mode === "drill" && wrongIds().length > 0) {
         if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu luyện câu hay sai?")) beginDrill();
       } else {

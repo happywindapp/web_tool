@@ -619,7 +619,7 @@
           <li>Trái phiếu &amp; duration · lợi suất – rủi ro – danh mục</li>
           <li>Phái sinh &amp; phòng ngừa · đánh giá hiệu quả quỹ</li>
         </ul>
-        <div class="chips"><span>2163 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
+        <div class="chips"><span>2162 câu</span><span>2 phần × 50 câu</span><span>60 + 90 phút</span></div>
         <div class="progress-box" hidden></div>
         <div class="card-actions">
           <a class="btn main" href="study/CCHN-QLQ.html">Vào thi <i aria-hidden="true">→</i></a>
@@ -754,7 +754,7 @@ const StudyHub = (() => {
   }
 
   function summarizeHistory(arr) {
-    const scores = arr.filter(r => r && r.mode !== "drill").map(scoreOf).filter(s => s !== null);
+    const scores = arr.filter(r => r && r.mode !== "drill" && r.mode !== "practice").map(scoreOf).filter(s => s !== null);
     if (!scores.length) return null;
     return {
       count: scores.length,
@@ -774,35 +774,38 @@ const StudyHub = (() => {
     return (h1 >>> 0).toString(36) + "-" + (h2 >>> 0).toString(36) + "-" + s.length.toString(36);
   }
 
+  // Cùng luật lịch ôn với trang đề (bump): đúng chỉ tính khi đến hạn, đúng lần 1 hẹn 0h hôm sau, lần 2 gỡ khỏi danh sách.
   function countWrong(slug, histArr) {
     let hasWrongKey = false;
     try { hasWrongKey = localStorage.getItem(`study.${slug}.wrong`) !== null; } catch { hasWrongKey = false; }
+    const now = Date.now();
+    const tally = list => ({ n: list.length, due: list.filter(v => (v.dueAt || 0) <= now).length });
     if (hasWrongKey) {
       const w = readJson(`study.${slug}.wrong`);
       if (w && typeof w === "object" && !Array.isArray(w)) {
-        return Object.values(w).filter(v => v && typeof v === "object" && Number(v.miss) > 0).length;
+        return tally(Object.values(w).filter(v => v && typeof v === "object" && Number(v.miss) > 0));
       }
-      return 0;
+      return { n: 0, due: 0 };
     }
     const map = {};
     for (let i = histArr.length - 1; i >= 0; i--) {
       const rec = histArr[i];
       if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
-      const isDrill = rec.mode === "drill";
+      const ts = rec.endedAt || rec.startAt || now;
       for (let j = 0; j < rec.qs.length; j++) {
         const q = rec.qs[j];
         if (!q || !q.q) continue;
-        const k = qHash(q);
-        const ok = rec.answers[j] != null && rec.answers[j] === q.answer;
-        if (!ok) {
-          map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0 };
-        } else if (isDrill && map[k]) {
-          map[k].streak = (map[k].streak || 0) + 1;
-          if (map[k].streak >= 2) delete map[k];
+        const k = qHash(q), v = map[k];
+        if (!(rec.answers[j] != null && rec.answers[j] === q.answer)) {
+          map[k] = { miss: (v?.miss || 0) + 1, streak: 0, dueAt: 0 };
+        } else if (v && (v.dueAt || 0) <= ts) {
+          v.streak++;
+          if (v.streak >= 2) delete map[k];
+          else { const d = new Date(ts); d.setHours(24, 0, 0, 0); v.dueAt = d.getTime(); }
         }
       }
     }
-    return Object.keys(map).length;
+    return tally(Object.values(map));
   }
 
   function renderProgress() {
@@ -826,11 +829,11 @@ const StudyHub = (() => {
         ? new Set(mastRaw.filter(x => typeof x === "string" && x.trim())).size
         : 0;
 
-      const wrongCount = countWrong(slug, histArr);
+      const wrong = countWrong(slug, histArr), wrongCount = wrong.n;
       const chips = card.querySelector(".chips");
       if (chips) {
         chips.querySelectorAll(".chip-wrong").forEach(n => n.remove());
-        if (wrongCount > 0) chips.append(el("span", "chip-wrong", `${wrongCount} câu cần ôn lại`));
+        if (wrongCount > 0) chips.append(el("span", "chip-wrong", `${wrongCount} câu cần ôn lại` + (wrong.due < wrongCount ? ` · ${wrong.due} đến hạn` : "")));
       }
 
       const isActive = hasExam || Boolean(overall) || mastered > 0 || wrongCount > 0;
@@ -853,6 +856,7 @@ const StudyHub = (() => {
         const answered = Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0;
         const partTag = exam.mode === "drill"
           ? " (Ôn câu sai)"
+          : exam.mode === "practice" ? " (Luyện tập)"
           : (isTwoPart && PART_LABELS[exam.part] ? ` (${PART_LABELS[exam.part]})` : "");
         box.append(el("div", "pg-line pg-wip-detail", `Đang làm dở${partTag}: ${answered}/${exam.ids.length} câu`));
       }

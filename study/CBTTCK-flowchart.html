@@ -259,6 +259,16 @@
   .model-subbar .bar-lbl { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }
   .model-subbar button { min-height: 30px; padding: 4px 10px; font-size: 12.5px; border-radius: 7px; }
   .model-subbar button.shock-on { background: var(--warn-bg); border-color: var(--warn-solid); color: var(--warn); }
+  .rc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 14px; }
+  .rc-tools input { flex: 1 1 280px; min-width: 0; min-height: 40px; padding: 6px 12px; font: inherit; font-size: 15px; color: var(--ink); background: var(--soft); border: 1px solid var(--line-strong); border-radius: 10px; }
+  .rc-group { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .rc-group > summary { cursor: pointer; padding: 10px 14px; font-weight: 700; color: var(--acc-text); }
+  .rc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; padding: 0 12px 12px; }
+  .rc-item { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+  .rc-item h4 { margin: 0; font-size: 14.5px; }
+  .rc-item p { margin: 0; font-size: 13px; color: var(--muted); }
+  .rc-item p b { color: var(--ink); }
+  .rc-item .practice-link { align-self: flex-start; margin-top: auto; }
   .practice-link { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-size: 13px; font-weight: 600;
                    min-height: 30px; padding: 4px 10px; border-radius: 7px; background: var(--acc); color: #fff;
                    border: 1px solid var(--acc); transition: background .15s, border-color .15s; white-space: nowrap; }
@@ -302,6 +312,7 @@
         <button role="tab" data-v="concept">Concept Map</button>
         <button role="tab" data-v="flowchart">Flowchart</button>
         <button role="tab" data-v="models">Trục &amp; Mô hình</button>
+        <button role="tab" data-v="recognize">Nhận dạng bài</button>
         <button role="tab" data-v="tree">Tree Diagram</button>
         <button role="tab" data-v="venn">Venn Diagram</button>
         <button role="tab" data-v="fishbone">Fishbone</button>
@@ -430,6 +441,19 @@
         </div>
         <aside class="inspector" id="insp-md"></aside>
       </div>
+    </div>
+  </section>
+
+  <section id="v-recognize" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Nhận dạng bài — Đề hỏi gì? Đề cho gì? → Mở đúng dạng bài trên máy tính</h2>
+          <p class="muted" style="margin:0" id="rc-sub"></p>
+        </div>
+      </div>
+      <div class="rc-tools no-print"><input type="search" id="rc-search" placeholder="Gõ điều đề hỏi, vd: hiện giá, duration, giá khớp… (không dấu được)" aria-label="Tìm dạng bài"><span class="muted" id="rc-count"></span></div>
+      <div id="rc-groups"></div>
     </div>
   </section>
 
@@ -930,30 +954,30 @@ const StudyMap = (() => {
     },
     {
       id: "orders", label: "4. Cây quyết định Chọn Loại Lệnh",
-      width: 920, height: 590,
+      width: 1100, height: 590,
       nodes: [
-        { id: "o1", type: "pill", x: 335, y: 16, w: 250, h: 44, color: 0, text: "NĐT muốn đặt lệnh giao dịch",
+        { id: "o1", type: "pill", x: 325, y: 16, w: 250, h: 44, color: 0, text: "NĐT muốn đặt lệnh giao dịch",
           desc: "Xác định mục tiêu: ưu tiên chắc chắn giá, chắc chắn khớp ngay, hay tự động kích hoạt khi giá chạm ngưỡng.",
           points: ["Phân biệt lệnh dùng ở VN (LO, ATO, ATC, MP, MTL, MOK, MAK, PLO) và lệnh lý thuyết/quốc tế (Stop, GTC, IOC)."] },
-        { id: "o2", type: "diamond", x: 345, y: 92, w: 230, h: 80, color: 4, text: "Chờ giá chạm ngưỡng\nmới kích hoạt?",
+        { id: "o2", type: "diamond", x: 335, y: 92, w: 230, h: 80, color: 4, text: "Chờ giá chạm ngưỡng\nmới kích hoạt?",
           desc: "Phân tách nhóm Lệnh Dừng (Stop Order) khỏi lệnh thực hiện ngay.",
           points: ["Lệnh dừng dùng để cắt lỗ hoặc bảo vệ lợi nhuận tự động."] },
-        { id: "o3", type: "box", x: 40, y: 215, w: 280, h: 78, color: 5, text: "LỆNH DỪNG (Stop Order)\n• Dừng BÁN: đặt THẤP hơn giá TT\n• Dừng MUA: đặt CAO hơn giá TT",
+        { id: "o3", type: "box", x: 30, y: 215, w: 280, h: 78, color: 5, text: "LỆNH DỪNG (Stop Order)\n• Dừng BÁN: đặt THẤP hơn giá TT\n• Dừng MUA: đặt CAO hơn giá TT",
           desc: "Khi giá thị trường chạm/vượt ngưỡng dừng → biến thành Lệnh Thị Trường (MP) và khớp ở giao dịch kế tiếp!",
           points: ["VD: Giá đang 60k, muốn tự bán bảo vệ lãi ở 55k ⇒ Lệnh Dừng Bán 55k (đặt LO bán 55k sẽ khớp ngay ở 60k!).", "Dừng Mua đặt cao hơn giá TT để cắt lỗ vị thế bán khống hoặc mua theo đà tăng."], trap: "Câu 29 bẫy kinh điển: Dừng BÁN đặt THẤP hơn giá thị trường; khi chạm 53 1/2 sẽ khớp ở giao dịch kế tiếp (53 3/8)." },
-        { id: "o4", type: "diamond", x: 560, y: 215, w: 240, h: 78, color: 4, text: "Khống chế mức giá\ncụ thể (giá tối đa/tối thiểu)?",
+        { id: "o4", type: "diamond", x: 555, y: 210, w: 290, h: 90, color: 4, text: "Khống chế mức giá\ncụ thể (giá tối đa/tối thiểu)?",
           desc: "Quyết định giữa Lệnh Giới Hạn (LO) và Lệnh Thị Trường / Định kỳ.",
           points: ["LO mua: khớp ≤ giá đặt; LO bán: khớp ≥ giá đặt."] },
-        { id: "o5", type: "box", x: 360, y: 345, w: 230, h: 66, color: 1, text: "LỆNH GIỚI HẠN (LO)\nChắc chắn giá · Không chắc khớp",
+        { id: "o5", type: "box", x: 340, y: 345, w: 230, h: 66, color: 1, text: "LỆNH GIỚI HẠN (LO)\nChắc chắn giá · Không chắc khớp",
           desc: "Có hiệu lực suốt ngày giao dịch (trừ khi hủy/sửa); có mặt ở cả 3 sàn HOSE, HNX, UPCoM.",
           points: ["Nếu giá chạm 66 3/4 mà LO mua 66 3/4 chưa khớp ⇒ có lệnh cùng giá đặt trước đã dùng hết KL đối ứng."] },
-        { id: "o6", type: "diamond", x: 645, y: 340, w: 220, h: 78, color: 4, text: "Phiên Định kỳ\nhay Liên tục?",
+        { id: "o6", type: "diamond", x: 590, y: 345, w: 220, h: 78, color: 4, text: "Phiên Định kỳ\nhay Liên tục?",
           desc: "Chọn giữa ATO/ATC (định kỳ) và MP/MTL/MOK/MAK (liên tục).",
           points: ["Mọi lệnh không ghi giá đều ưu tiên khớp trước LO."] },
-        { id: "o7", type: "box", x: 360, y: 465, w: 240, h: 70, color: 3, text: "ATO (mở cửa HOSE)\nATC (đóng cửa HOSE & HNX)\nPLO (sau giờ HNX)",
+        { id: "o7", type: "box", x: 580, y: 465, w: 240, h: 70, color: 3, text: "ATO (mở cửa HOSE)\nATC (đóng cửa HOSE & HNX)\nPLO (sau giờ HNX)",
           desc: "Khớp theo mức giá định kỳ duy nhất; phần dư tự hủy ngay sau phiên.",
           points: ["HNX KHÔNG có lệnh ATO; có PLO khớp theo giá đóng cửa trong 14:45–15:00."] },
-        { id: "o8", type: "box", x: 635, y: 465, w: 250, h: 70, color: 2, text: "MP (HOSE) · MTL / MOK / MAK (HNX)\nChắc khớp nhanh · Chấp nhận trượt giá",
+        { id: "o8", type: "box", x: 835, y: 465, w: 250, h: 70, color: 2, text: "MP (HOSE) · MTL / MOK / MAK (HNX)\nChắc khớp nhanh · Chấp nhận trượt giá",
           desc: "Lệnh thị trường khớp ngay với lệnh đối ứng tốt nhất đang chờ trên sổ.",
           points: ["MP / MTL: dư chưa khớp → chuyển thành LO.", "MAK (giống IOC): khớp phần nào được, dư hủy ngay.", "MOK (giống FOK): không khớp hết 100% → hủy toàn bộ."] }
       ],
@@ -1421,6 +1445,9 @@ const StudyMap = (() => {
   // =========================================================================
   // DEEP-LINK TO EXAM BANK + 4 SPECIALIZED DIAGRAM RENDERERS (MODELS)
   // =========================================================================
+  // RECOGNIZE:BEGIN (sinh bởi scripts/build-study-flowchart-recognize-data.js — không sửa tay)
+  const RECOGNIZE = {"code":"CBTTCK","tabs":[["match","Khớp lệnh"],["price","Giá & quyền"],["margin","Ký quỹ & phái sinh"],["bond","Trái phiếu"],["equity","Định giá cổ phiếu"],["risk","Lợi suất & rủi ro"],["issue","Phát hành & quỹ"],["advise","Tư vấn TC & BLPH"]],"items":[{"id":"","tab":"match","t":"Khớp lệnh định kỳ (ATO/ATC) & liên tục từ sổ lệnh","ask":["Giá khớp","Khối lượng khớp","Lệnh còn lại trên sổ"],"give":["Sổ lệnh mua/bán: giá, khối lượng, thời điểm nhập","Giá tham chiếu / giá khớp gần nhất"]},{"id":"bond-price","tab":"bond","t":"Giá trái phiếu có coupon","kw":"dinh gia trai phieu price coupon","ask":["Giá trái phiếu","PV các khoản coupon","PV mệnh giá"],"give":["Mệnh giá (M)","Lãi suất coupon / năm","Lợi suất yêu cầu / năm","Số năm còn lại đến đáo hạn","Số lần trả lãi / năm"]},{"id":"bond-current-yield","tab":"bond","t":"Lợi suất hiện hành (CY)","kw":"current yield loi suat hien hanh yet gia phan tram","ask":["Lợi suất hiện hành","Giá trái phiếu"],"give":["Mệnh giá (M)","Lãi suất coupon / năm","Giá yết theo % mệnh giá"]},{"id":"capm","tab":"risk","t":"CAPM & đường SML","kw":"capm sml muc sinh loi yeu cau dinh gia thap","ask":["Mức sinh lời yêu cầu"],"give":["Lãi suất phi rủi ro Rf","Beta β","Số liệu thị trường là","Giá trị (%)"]},{"id":"perf-ratios","tab":"risk","t":"Sharpe, Treynor, Jensen alpha","kw":"sharpe treynor jensen alpha hieu qua danh muc quy","ask":["Sharpe","Treynor","Jensen alpha / lợi suất bất thường"],"give":["Lợi suất danh mục Rp","Lãi suất phi rủi ro Rf","Độ lệch chuẩn σp","Beta βp","Lợi suất thị trường Rm"]},{"id":"dv-futures","tab":"margin","t":"Hợp đồng tương lai chỉ số (VN30)","kw":"hop dong tuong lai vn30 ky quy ban dau he so nhan futures","ask":["Ký quỹ ban đầu IM","Giá trị hợp đồng"],"give":["Vị thế","Giá mở vị thế (điểm)","Hệ số nhân (đồng/điểm)","Số hợp đồng","Tỷ lệ ký quỹ ban đầu"]},{"id":"dv-option","tab":"margin","t":"Lãi / lỗ quyền chọn khi đáo hạn","kw":"quyen chon mua ban call put phi quyen chon","ask":["Lãi / lỗ ròng","Điểm hoà vốn","Thực hiện quyền?"],"give":["Loại","Vị thế","Giá thực hiện","Phí quyền chọn / cp","Số cổ phiếu","Giá cổ phiếu khi đáo hạn"]},{"id":"dv-option-value","tab":"margin","t":"Giá trị nội tại, giá trị thời gian & ngang giá quyền chọn","kw":"gia tri noi tai gia tri thoi gian cao gia ngang gia kiet gia put call parity phi quyen chon","ask":["Giá trị nội tại / cp","Giá trị thời gian / cp","Trạng thái"],"give":["Loại","Giá cổ phiếu hiện tại S","Giá thực hiện K","Phí quyền chọn / cp"]},{"id":"dv-cw","tab":"margin","t":"Chứng quyền có bảo đảm","kw":"chung quyen cw ty le chuyen doi hoa von gia tri noi tai","ask":["Giá trị nội tại / CW","Giá hoà vốn cổ phiếu","Lãi / lỗ nếu đáo hạn tại giá này","Đòn bẩy (lần)","Phí mua chứng quyền (% giá CP)"],"give":["Loại","Giá thực hiện","Tỷ lệ chuyển đổi (n CW : 1 CP)","Giá chứng quyền","Giá cổ phiếu cơ sở","Số chứng quyền nắm giữ"]},{"id":"eq-gordon","tab":"equity","t":"Mô hình Gordon (tăng trưởng đều)","kw":"gordon ddm co tuc tang truong deu d0 d1","ask":["Giá trị nội tại P0","D1"],"give":["Cổ tức đã cho là","Cổ tức (đồng/cp)","Tốc độ tăng trưởng g","Mức sinh lời yêu cầu r"]},{"id":"eq-preferred","tab":"equity","t":"Cổ phiếu ưu đãi / không tăng trưởng","kw":"uu dai co tuc co dinh zero growth","ask":["Giá trị cổ phiếu"],"give":["Cổ tức cố định (đồng/năm)","Mức sinh lời yêu cầu"]},{"id":"eq-sustainable-growth","tab":"equity","t":"g = ROE × b và giá cổ phiếu","kw":"tang truong ben vung roe ty le giu lai payout","ask":["Giá trị nội tại P0","Tăng trưởng bền vững g","D1"],"give":["EPS năm tới","Tỷ lệ chi trả cổ tức","ROE","Mức sinh lời yêu cầu r"]},{"id":"eq-book-value","tab":"equity","t":"Giá trị sổ sách mỗi cổ phiếu (BV)","kw":"bv book value gia tri so sach","ask":["BV mỗi cổ phiếu"],"give":["Tổng tài sản","Nợ ngắn hạn","Nợ dài hạn","Giá trị cổ phần ưu đãi","Số CP phổ thông lưu hành","Hệ số đổi đơn vị (tỷ/triệu = 1000)"]},{"id":"eq-eps-dps","tab":"equity","t":"Cổ phiếu lưu hành, EPS, cổ tức/cp","kw":"co phieu quy luu hanh eps co tuc moi co phan","ask":["Cổ tức mỗi cổ phần","Cổ phiếu lưu hành","EPS","Tỷ lệ chi trả"],"give":["Số CP đã phát hành","Cổ phiếu quỹ","Lợi nhuận ròng (đồng)","Cổ tức ưu đãi (đồng)","Tổng cổ tức chi trả (đồng)"]},{"id":"eq-split","tab":"equity","t":"Tách / gộp cổ phiếu","kw":"tach gop co phieu split menh gia","ask":["Số CP sau tách","Mệnh giá mới","Vốn điều lệ (không đổi)"],"give":["Số CP lưu hành","Mệnh giá","Tỷ lệ tách a (a:b)","Tỷ lệ tách b"]},{"id":"eq-ownership","tab":"equity","t":"Tỷ lệ sở hữu sau phát hành thêm (pha loãng)","kw":"ty le so huu pha loang co tuc co phieu thuong quyen mua phat hanh rieng le","ask":["Tỷ lệ sở hữu trước","Tỷ lệ sở hữu sau"],"give":["Số CP đang lưu hành","Số CP nhà đầu tư nắm giữ","Số CP phát hành thêm","Số CP mới nhà đầu tư nhận / mua"]},{"id":"is-bond-auction","tab":"issue","t":"Đấu thầu trái phiếu (lãi suất trúng thầu)","kw":"dau thau trai phieu canh tranh phi canh tranh lai suat thong nhat da gia","ask":["Lãi suất trúng thầu (cao nhất)","Lãi suất bình quân gia quyền","Khối lượng cạnh tranh trúng"],"give":["Khối lượng gọi thầu","Tỷ lệ dành cho không cạnh tranh","Khối lượng đặt thầu cạnh tranh","Lãi suất đặt thầu tương ứng (%)","Phương thức"]},{"id":"is-nav","tab":"issue","t":"NAV chứng chỉ quỹ, chiết khấu / thặng dư","kw":"nav ccq chung chi quy chiet khau thang du quy dong","ask":["NAV / chứng chỉ quỹ","NAV của quỹ"],"give":["Tổng giá trị tài sản","Tổng nợ phải trả","Số chứng chỉ quỹ lưu hành"]},{"id":"is-nav-portfolio","tab":"issue","t":"NAV từ danh mục chứng khoán","kw":"nav danh muc quy dau tu tien mat no","ask":["NAV / chứng chỉ quỹ","NAV của quỹ"],"give":["Tiền mặt","Số cổ phiếu từng mã","Giá từng mã","Các khoản nợ","Số chứng chỉ quỹ"]},{"id":"is-expense","tab":"issue","t":"Tỷ lệ chi phí quỹ","kw":"expense ratio ty le chi phi quy","ask":["Tỷ lệ chi phí"],"give":["Tổng chi phí hoạt động","Tổng tài sản quản lý"]},{"id":"is-index","tab":"issue","t":"Chỉ số giá (vốn hoá / bình quân giá)","kw":"chi so gia vn-index binh quan gia quyen gia tri dow jones ngay goc","ask":["Chỉ số (bình quân gia quyền giá trị)","Chỉ số bình quân giá giản đơn"],"give":["Số CP niêm yết (quyền số) từng mã","Giá kỳ gốc từng mã","Giá kỳ tính từng mã","Chỉ số ngày gốc"]},{"id":"is-index-weights","tab":"issue","t":"Chỉ số giá Laspeyres, Paasche, Fisher","kw":"chi so gia laspeyres paasche fisher quyen so khoi luong ky goc ky bao cao","ask":["Chỉ số Laspeyres","Chỉ số Paasche","Chỉ số Fisher"],"give":["Khối lượng kỳ gốc từng mã","Khối lượng kỳ báo cáo từng mã","Giá kỳ gốc từng mã","Giá kỳ báo cáo từng mã","Chỉ số ngày gốc"]},{"id":"is-index-divisor","tab":"issue","t":"Số chia mới khi thay đổi rổ chỉ số","kw":"so chia he so chia dieu chinh vn-index them bot co phieu niem yet moi ro chi so","ask":["Số chia mới","Chỉ số (không đổi)"],"give":["Số chia hiện tại","Tổng giá trị thị trường của rổ hiện tại","Giá trị thị trường thêm vào (+) / loại ra (−)"]},{"id":"is-net-settlement","tab":"issue","t":"Bù trừ đa phương (nghĩa vụ ròng)","kw":"bu tru thanh toan nghia vu rong ctck","ask":["Chứng khoán ròng (+ nhận / − giao)","Tiền ròng (+ trả / − nhận)"],"give":["Khối lượng mua","Giá trị mua","Khối lượng bán","Giá trị bán"]},{"id":"mg-short","tab":"margin","t":"Lãi / lỗ bán khống","kw":"ban khong short sale co tuc phai tra","ask":["Lãi / lỗ"],"give":["Số cổ phiếu vay bán","Giá bán khống","Giá mua lại","Cổ tức phải trả bên cho vay / cp","Phí / lãi vay chứng khoán"]},{"id":"risk-utility-cal","tab":"risk","t":"Hàm lợi ích & tỷ trọng tối ưu vào tài sản rủi ro","kw":"ham loi ich he so ngai rui ro cal phan bo von tai san phi rui ro ty trong toi uu","ask":["Tỷ trọng tối ưu y*","Lợi ích U của tài sản rủi ro","Lợi ích U của danh mục tối ưu","Độ lệch chuẩn danh mục tối ưu"],"give":["Lợi suất kỳ vọng tài sản rủi ro","Độ lệch chuẩn tài sản rủi ro","Lãi suất phi rủi ro","Hệ số ngại rủi ro A"]},{"id":"px-limits","tab":"price","t":"Giá trần, sàn, bước giá","kw":"tran san bien do buoc gia tham chieu hose hnx upcom","ask":["Giá trần","Giá sàn","Bước giá tại giá tham chiếu"],"give":["Sàn","Giá tham chiếu (đồng)","Phiên"]},{"id":"px-ex-rights","tab":"price","t":"Giá tham chiếu ngày GDKHQ & giá trị quyền","kw":"gdkhq khong huong quyen co tuc co phieu thuong quyen mua dieu chinh gia","ask":["Giá tham chiếu điều chỉnh","Giá trị quyền (theo CP mới)","Giá trị quyền (theo CP cũ)"],"give":["Giá đóng cửa phiên trước","Cổ tức tiền / cp (đồng)","Tỷ lệ cổ tức CP + thưởng (CP mới / CP cũ)","Tỷ lệ quyền mua (CP mới / CP cũ)","Giá phát hành cho cổ đông hiện hữu"]},{"id":"px-settle-dates","tab":"price","t":"Ngày thanh toán T+n & ngày GDKHQ","kw":"ngay thanh toan t+2 t+3 ngay dang ky cuoi cung gdkhq khong huong quyen ngay giao dich cuoi cung huong quyen","ask":["Ngày giao dịch không hưởng quyền (GDKHQ)","Ngày giao dịch cuối cùng còn hưởng quyền","Số ngày lịch từ ngày mua cuối cùng đến ngày đăng ký"],"give":["Ngày đã cho là","Ngày đã cho","Chu kỳ thanh toán T+n"]},{"id":"is-share-auction","tab":"issue","t":"Đấu giá cổ phần (giá đặt riêng lẻ)","kw":"dau gia co phan ipo gia khoi diem buoc gia phan bo ty le","ask":["Số cổ phần bán được","Giá trúng thấp nhất","Giá đấu thành công bình quân","Tổng tiền thu"],"give":["Số cổ phần chào bán","Giá khởi điểm","Bước giá","Khối lượng đặt mua từng NĐT","Giá đặt tương ứng"]},{"id":"ret-hpr","tab":"risk","t":"Mức sinh lời kỳ đầu tư HPR & theo năm","kw":"hpr tong muc sinh loi ky nam hoa co tuc","ask":["HPR","Mức sinh lời theo năm"],"give":["Giá mua P0","Giá bán P1","Cổ tức nhận được","Thời gian nắm giữ (năm)"]},{"id":"tvm-fv","tab":"risk","t":"Giá trị tương lai FV (lãi đơn / gộp / liên tục)","kw":"fv gia tri tuong lai lai don lai gop lien tuc","ask":["Giá trị tương lai FV","Tiền lãi"],"give":["Số tiền gốc PV","Lãi suất danh nghĩa / năm","Số năm","Cách tính lãi"]},{"id":"tvm-ear","tab":"risk","t":"Lãi suất thực tế năm EAR","kw":"ear lai suat thuc te hieu dung danh nghia","ask":["EAR"],"give":["Lãi suất danh nghĩa / năm","Số lần ghép lãi / năm"]},{"id":"tvm-prepaid-rate","tab":"risk","t":"Lãi suất trả trước ↔ trả sau","kw":"lai suat tra truoc tra sau tuong duong tiet kiem chiet khau","ask":["Lãi suất trả sau tương đương"],"give":["Lãi suất đã cho là","Lãi suất / kỳ"]},{"id":"adv-commitment-outcome","tab":"advise","t":"Kết quả đợt phát hành theo hình thức bảo lãnh","kw":"tat ca hoac khong all or none toi thieu toi da min max du phong standby co gang toi da best efforts","ask":["Số CP tổ chức BLPH phải mua","Số CP phát hành thành công","Tiền tổ chức phát hành nhận (sau phí bảo lãnh)","Kết luận"],"give":["Hình thức bảo lãnh","Số CP chào bán (lượng trần / số CP phát hành thêm)","Lượng sàn (tối thiểu – tối đa)","Số CP nhà đầu tư / cổ đông đăng ký mua","Giá chào bán","Phí bảo lãnh (% giá trị phát hành thành công)"]}]};
+  // RECOGNIZE:END
   const EXAM_FILE = "CBTTCK.html";
   const TOPIC_LINKS = {"t1":{"topic":"Tổng quan TTCK"},"t2":{"topic":"Công cụ tài chính"},"t3":{"topic":"Thị trường sơ cấp"},"t4":{"topic":"Thị trường thứ cấp"},"t5":{"topic":"Công ty chứng khoán"},"t6":{"topic":"Công ty quản lý quỹ & Quỹ đầu tư"},"t7":{"topic":"Đăng ký, lưu ký, bù trừ & thanh toán"},"t8":{"topic":"Hệ thống thông tin TTCK"},"t9":{"topic":"Quản lý, giám sát TTCK"},"t10":{"topic":"Đạo đức kinh doanh CK"},"t11":{"topic":"Phân tích & đầu tư CK"}};
   const MODELS = [{"id":"tl-trading","type":"timeline","label":"⏱ Timeline: Giao dịch & Thanh toán","title":"Trục phiên giao dịch trong ngày (HOSE/HNX/UPCoM) & Chu kỳ thanh toán T+2","hint":"Bấm từng mốc để xem khung giờ phiên, loại lệnh hợp lệ, chu kỳ T+1/T+2 và ngày GDKHQ","items":[{"id":"g1","time":"09:00–09:15","title":"Phiên Mở cửa (ATO)","sub":"Chỉ HOSE · Định kỳ · Ưu tiên ATO","color":0,"desc":"Khớp lệnh định kỳ xác định giá mở cửa trên HOSE (HNX và UPCoM không có phiên ATO, khớp liên tục ngay từ 09:00).","points":["Lệnh hợp lệ: ATO và LO; KHÔNG được sửa/hủy lệnh đã đặt trong phiên ATO.","Lệnh ATO ưu tiên thực hiện TRƯỚC lệnh LO; phần chưa khớp tự động hủy sau 09:15."],"trap":"HNX và UPCoM KHÔNG có lệnh ATO! Phái sinh HNX có phiên ATO từ 08:45–09:00 (sớm hơn cơ sở 15 phút)."},{"id":"g2","time":"09:15–14:30","title":"Khớp lệnh Liên tục","sub":"Nghỉ trưa 11:30–13:00 · Giá → Thời gian","color":1,"desc":"Khớp lệnh ngay tức thì khi có lệnh đối ứng thỏa điều kiện giá. Giá khớp = giá của lệnh ĐÃ NHẬP TRƯỚC đang chờ trên sổ.","points":["HOSE: LO, MP (chuyển thành LO phần còn lại nếu không khớp hết).","HNX: LO, MTL, MOK (khớp hết hoặc hủy hết), MAK (khớp 1 phần, hủy phần dư). UPCoM khớp liên tục tới 15:00."],"trap":"Bài tập khớp liên tục: LUÔN lấy giá của lệnh đang chờ sẵn trên sổ, KHÔNG lấy trung bình hay giá lệnh mới nhập."},{"id":"g3","time":"14:30–14:45","title":"Phiên Đóng cửa (ATC)","sub":"HOSE & HNX · Không sửa/hủy","color":2,"desc":"Khớp lệnh định kỳ xác định giá đóng cửa trên HOSE và HNX (UPCoM không có phiên ATC).","points":["Nguyên tắc chọn giá định kỳ: (1) KL khớp lớn nhất → (2) Gần giá khớp gần nhất → (3) Giá cao hơn.","Giá đóng cửa phiên ATC là Giá tham chiếu phiên kế tiếp cho HOSE & HNX (UPCoM dùng giá bình quân gia quyền)."],"trap":"UPCoM KHÔNG có ATC và giá tham chiếu của UPCoM là giá bình quân gia quyền, không phải giá khớp cuối!"},{"id":"g4","time":"14:45–15:00","title":"Phiên Sau giờ (PLO)","sub":"Chỉ HNX · Khớp tại giá đóng cửa","color":3,"desc":"Phiên giao dịch sau giờ duy nhất trên sàn HNX, cho phép mua/bán ngay tại mức giá đóng cửa vừa xác lập của phiên ATC.","points":["Chỉ dùng lệnh PLO; không được sửa/hủy lệnh.","Nếu phiên ATC không xác lập được giá đóng cửa thì không nhập được lệnh PLO."],"trap":"HOSE và UPCoM KHÔNG có lệnh PLO — đây là đặc sản riêng của HNX."},{"id":"g5","time":"T+1 / T+2","title":"Bù trừ & Thanh toán DVP","sub":"Trái phiếu T+1 · CP/CCQ/CW T+2","color":4,"desc":"VSDC bù trừ đa phương và thanh toán theo nguyên tắc DVP (giao CK đồng thời trả tiền) tính theo NGÀY LÀM VIỆC.","points":["Trái phiếu (TT cơ sở): T+1; Cổ phiếu, CCQ, CW: T+2 (trưa T+2 về TK, chiều T+2 bán được).","Phái sinh (HĐTL VN30): thanh toán lãi/lỗ vị thế hàng ngày (T+0/T+1 sáng) qua CCP."],"trap":"Chu kỳ thanh toán luôn tính theo NGÀY LÀM VIỆC (bỏ Thứ 7, Chủ nhật, ngày lễ)."},{"id":"g6","time":"ĐKCC − 1","title":"Ngày GDKHQ (Ex-date)","sub":"Trước ngày ĐKCC 1 ngày LV","color":5,"desc":"Với chu kỳ T+2, Ngày giao dịch không hưởng quyền (GDKHQ) là ngày làm việc liền trước Ngày đăng ký cuối cùng (ĐKCC).","points":["Mua từ ngày GDKHQ trở đi KHÔNG kịp về TK vào ngày ĐKCC → không được hưởng cổ tức/quyền mua.","Giá tham chiếu ngày GDKHQ được điều chỉnh giảm tương ứng giá trị cổ tức/quyền phát hành."],"trap":"Ký hiệu sàn: XD (không hưởng cổ tức), XR (không hưởng quyền mua), XA (cả hai), XI (không hưởng lãi TP)."}]},{"id":"tl-ipo","type":"timeline","label":"⏱ Timeline: Chào bán & IPO","title":"Trục thời hạn Chào bán chứng khoán ra công chúng (IPO) & Riêng lẻ","hint":"Bấm từng mốc để xem hạn xử lý hồ sơ, phân phối, đình chỉ/hủy và hạn chế chuyển nhượng","items":[{"id":"i1","time":"20 / 30 ngày","title":"UBCKNN thẩm định hồ sơ","sub":"30 ngày IPO · 20 ngày sửa đổi","color":0,"desc":"UBCKNN xem xét cấp Giấy chứng nhận đăng ký chào bán ra công chúng trong 30 ngày kể từ ngày nhận đủ hồ sơ hợp lệ.","points":["Thời gian bổ sung/sửa đổi hồ sơ hoặc chào bán chứng chỉ quỹ: theo mốc luật định (15–30 ngày).","Trong lúc chờ duyệt: chỉ được dùng Bản cáo bạch sơ bộ để thăm dò, CẤM quảng cáo."],"trap":"Quảng cáo chào bán trên báo chí/Internet trước khi có GCN là hành vi bị cấm."},{"id":"i2","time":"7 ngày LV","title":"Công bố Bản TB phát hành","sub":"Sau khi GCN có hiệu lực","color":1,"desc":"Trong thời hạn 07 ngày làm việc kể từ ngày GCN đăng ký chào bán có hiệu lực, TCPH phải công bố Bản thông báo phát hành.","points":["Đăng trên 01 tờ báo điện tử hoặc báo in trong 03 số liên tiếp và website của TCPH/Sở GDCK.","Tiền mua chứng khoán phải nộp vào tài khoản phong tỏa tại ngân hàng độc lập."],"trap":"Không được sử dụng tiền trong tài khoản phong tỏa trước khi hoàn tất đợt chào bán và báo cáo UBCKNN."},{"id":"i3","time":"90 + 30 ngày","title":"Thời hạn phân phối CK","sub":"90 ngày · Gia hạn tối đa 30 ngày","color":3,"desc":"Tổ chức phát hành phải hoàn thành việc phân phối chứng khoán trong vòng 90 ngày kể từ ngày GCN có hiệu lực.","points":["Trường hợp cần thiết, UBCKNN xem xét gia hạn tối đa 01 lần không quá 30 ngày (tổng 120 ngày).","Tỷ lệ chào bán thành công tối thiểu ≥ 70% số CP dự kiến chào bán (với chào bán huy động vốn thực hiện dự án)."],"trap":"Đề hay bẫy gia hạn tối đa 60 ngày hoặc 90 ngày — đúng luật chỉ gia hạn tối đa 30 ngày!"},{"id":"i4","time":"10 ngày","title":"Báo cáo kết quả chào bán","sub":"Gửi UBCKNN & giải tỏa tiền","color":2,"desc":"Trong vòng 10 ngày kể từ ngày kết thúc đợt chào bán, TCPH gửi báo cáo kết quả kèm xác nhận số tiền thu được từ ngân hàng phong tỏa lên UBCKNN.","points":["UBCKNN xác nhận bằng văn bản trong 03 ngày làm việc sau khi nhận báo cáo kết quả.","Sau khi có xác nhận của UBCKNN, TCPH mới được giải tỏa tiền phong tỏa và làm thủ tục lưu ký tại VSDC."],"trap":"Không có văn bản xác nhận kết quả của UBCKNN thì ngân hàng không được phép giải tỏa tài khoản phong tỏa."},{"id":"i5","time":"60 ngày / 7–15 ngày","title":"Đình chỉ & Hủy đợt chào bán","sub":"Đình chỉ ≤ 60 ngày · Hoàn tiền 15 ngày","color":5,"desc":"UBCKNN có quyền đình chỉ đợt chào bán tối đa 60 ngày nếu hồ sơ sai lệch/vi phạm; nếu hủy đợt phải công bố trong 07 ngày LV và hoàn tiền trong 15 ngày.","points":["Đình chỉ tối đa 60 ngày áp dụng cho cả chào bán ra công chúng và chào bán riêng lẻ.","Khi bị hủy: công bố hủy trong 07 ngày làm việc và hoàn trả tiền cho NĐT trong 15 ngày kể từ ngày hủy."],"trap":"Phân biệt 07 ngày LV (công bố hủy) và 15 ngày (hoàn trả tiền cho NĐT — quá hạn phải bồi thường thiệt hại)."},{"id":"i6","time":"1 – 3 năm","title":"Hạn chế chuyển nhượng","sub":"1 năm NĐT CN · 3 năm Chiến lược","color":4,"desc":"Cổ phiếu chào bán riêng lẻ bị hạn chế chuyển nhượng tối thiểu 01 năm đối với NĐT chứng khoán chuyên nghiệp và 03 năm đối với NĐT chiến lược.","points":["Cổ đông lớn trước IPO phải cam kết nắm giữ ≥ 20% VĐL trong tối thiểu 01 năm từ ngày kết thúc IPO.","Khoảng cách giữa 2 đợt chào bán riêng lẻ cổ phiếu/TP chuyển đổi tối thiểu 06 tháng."],"trap":"Cổ phiếu riêng lẻ hạn chế 1 năm (NĐT chuyên nghiệp) & 3 năm (NĐT chiến lược); trái phiếu riêng lẻ chỉ giao dịch giữa các NĐT chuyên nghiệp."}]},{"id":"sl-cbttck","type":"swimlane","label":"🏊 Swimlane: Giao dịch & Bù trừ T+2","title":"Lưu đồ phân làn 4 chủ thể: Đặt lệnh → Khớp lệnh → Bù trừ DVP → Thanh toán T+2","hint":"Bấm từng bước trong các làn chủ thể để xem trách nhiệm pháp lý và điểm hay bẫy thi","lanes":[{"id":"inv","name":"Nhà đầu tư","color":0},{"id":"ctck","name":"CTCK (TVGD / TVLK)","color":4},{"id":"ex","name":"Sở GDCK\n(HOSE · HNX)","color":1},{"id":"vsdc","name":"VSDC & NHTT","color":3}],"steps":[{"id":"s1","lane":0,"col":0,"num":1,"title":"Mở TK & Đặt lệnh","sub":"LO · ATO · ATC · MP","desc":"NĐT mở tài khoản giao dịch tại CTCK (chỉ 01 TK lưu ký tại mỗi TVLK) và gửi lệnh mua/bán.","points":["Nguyên tắc trung gian: NĐT không tự đặt lệnh trực tiếp lên Sở GDCK.","Kiểm tra số dư tiền/CK hoặc hạn mức margin trước khi đẩy lệnh."],"trap":"NĐT được mở nhiều TK ở nhiều CTCK khác nhau, nhưng tại 01 TVLK chỉ mở 01 TK lưu ký."},{"id":"s2","lane":1,"col":1,"num":2,"title":"Kiểm soát & Đẩy lệnh","sub":"Ký quỹ · Ưu tiên KH","desc":"CTCK kiểm tra tính hợp lệ (bước giá, biên độ, ký quỹ) và chuyển lệnh vào hệ thống Sở.","points":["Lệnh khách hàng LUÔN ưu tiên thực hiện trước lệnh tự doanh.","Tài sản khách hàng quản lý tách biệt hoàn toàn với tài sản CTCK."],"trap":"CTCK dùng tiền/CK khách hàng khi chưa có ủy quyền văn bản là vi phạm Điều 12 Luật CK."},{"id":"s3","lane":2,"col":2,"num":3,"title":"Khớp lệnh tập trung","sub":"Ưu tiên Giá → Thời gian","desc":"Sở GDCK thực hiện khớp lệnh định kỳ (ATO/ATC) hoặc liên tục theo nguyên tắc đấu giá.","points":["Định kỳ: KL lớn nhất → Gần giá gần nhất → Giá cao hơn.","Liên tục: khớp theo giá lệnh đối ứng đã nhập trước trên sổ."],"trap":"Sở GDCK KHÔNG trực tiếp mua bán chứng khoán và KHÔNG định giá độc đoán."},{"id":"s4","lane":3,"col":3,"num":4,"title":"Bù trừ đa phương & DVP","sub":"T+2 (CP) · T+1 (TP)","desc":"Cuối ngày T, Sở truyền kết quả sang VSDC để bù trừ đa phương và thanh toán tiền qua NHTT theo nguyên tắc DVP.","points":["Thiếu tiền: vay Quỹ hỗ trợ thanh toán / NHTT; Thiếu CK: vay qua hệ thống SBL của VSDC.","DVP (Delivery Versus Payment): giao CK đồng thời trả tiền."],"trap":"Ngày GDKHQ = trước ngày ĐKCC đúng 01 ngày làm việc (chu kỳ T+2)."},{"id":"s5","lane":1,"col":4,"num":5,"title":"Ghi sổ 2 cấp & Báo KH","sub":"VSDC → TVLK → NĐT","desc":"VSDC ghi nhận sở hữu cho TVLK; TVLK phân bổ về tiểu khoản của từng nhà đầu tư và gửi xác nhận.","points":["Lưu ký tại VN là lưu ký ghi sổ 2 cấp.","Chiều ngày T+2, NĐT đã có thể bán cổ phiếu vừa về tài khoản."],"trap":"Rút chứng khoán có hiệu lực sau 01 ngày làm việc kể từ ngày VSDC nhận hồ sơ hợp lệ."}],"edges":[{"from":"s1","to":"s2","label":"Gửi lệnh"},{"from":"s2","to":"s3","label":"Chuyển lệnh"},{"from":"s3","to":"s4","label":"Kết quả khớp"},{"from":"s4","to":"s5","label":"Hoàn tất DVP"}]}];
@@ -1497,6 +1524,62 @@ const StudyMap = (() => {
     return impact;
   }
 
+  // Tab Nhận dạng bài: RECOGNIZE sinh từ registry Máy tính bài tập CK (scripts/build-study-flowchart-recognize-data.js).
+  function renderRecognize() {
+    const { code, tabs, items } = RECOGNIZE, words = norm($("rc-search").value).split(/\s+/).filter(Boolean);
+    const hits = items.filter(it => { const hay = norm([it.t, it.kw, ...it.ask, ...it.give].join(" ")); return words.every(w => hay.includes(w)); });
+    $("rc-sub").textContent = `${items.length} dạng bài tính toán của môn ${code}, nhóm theo chủ đề. Đọc đề → khớp "Đề hỏi" và "Đề cho" → mở máy tính giải từng bước.`;
+    $("rc-count").textContent = `Hiển thị ${hits.length}/${items.length} dạng`;
+    $("rc-groups").replaceChildren(...tabs.map(([tab, label]) => {
+      const list = hits.filter(it => it.tab === tab);
+      if (!list.length) return document.createTextNode("");
+      const g = el("details", "rc-group"), grid = el("div", "rc-list");
+      g.open = true;
+      g.append(el("summary", null, `${label} (${list.length} dạng)`), grid);
+      grid.append(...list.map(it => {
+        const card = el("div", "rc-item"), ask = el("p"), give = el("p");
+        ask.append(el("b", null, "Đề hỏi: "), document.createTextNode(it.ask.join(" · ")));
+        give.append(el("b", null, "Đề cho: "), document.createTextNode(it.give.join(" · ")));
+        const a = el("a", "practice-link", "Giải bằng máy tính →");
+        a.href = "../tools/securities-exam-calculator.html?subject=" + encodeURIComponent(code) + (it.id ? "&calc=" + encodeURIComponent(it.id) : "&tab=" + encodeURIComponent(it.tab));
+        card.append(el("h4", null, it.t), ask, give, a);
+        return card;
+      }));
+      return g;
+    }));
+  }
+
+  // #topic=<chủ đề BANK> từ link "Xem sơ đồ" của trang đề ⇒ mở Cornell đúng chủ đề; không khớp thì dùng tìm nhanh.
+  function openTopicLink() {
+    const t = new URLSearchParams(location.hash.slice(1)).get("topic");
+    if (!t) return;
+    const nt = norm(t);
+    const id = Object.keys(TOPIC_LINKS).find(k => {
+      const sp = TOPIC_LINKS[k];
+      return sp.topic ? sp.topic === t || t.endsWith(" – " + sp.topic) : !!sp.q && nt.includes(norm(sp.q));
+    });
+    if (!id) {
+      const parts = t.split(" – ").pop().split(/\s*[,&()]\s*|\s+và\s+/).map(x => x.trim()).filter(Boolean);
+      const hasHits = q => { const w = norm(q).split(/\s+/).filter(Boolean); return buildSearchIndex().some(it => w.every(x => it.hay.includes(x))); };
+      const q = [parts.join(" "), ...parts].find(hasHits);
+      if (!q) { switchView("mindmap"); return; }
+      $("g-search").value = q; runSearch(); return;
+    }
+    switchView("cornell");
+    $("cn-filter").value = id;
+    renderCornell();
+    $("v-cornell").scrollIntoView({ block: "start" });
+  }
+
+  // Formula Map rộng hơn khung một chút ⇒ tự "Vừa" khi mở tab; lần đổi tab sau trả về 100%.
+  function autoFitModel() {
+    const m = MODELS.find(x => x.id === state.mdId) || MODELS[0], st = $("stage-md"), svg = st.querySelector("svg");
+    if (state.mdAutoFit) { state.mdAutoFit = false; if (state.zoom.md === "fit") { state.zoom.md = 1; applyZoom("md"); } }
+    if (m.type !== "formula" || state.zoom.md !== 1 || !svg) return;
+    const w = Number(svg.dataset.w), room = st.clientWidth - 28;
+    if (w > room && w <= room * 1.4) { state.zoom.md = "fit"; state.mdAutoFit = true; applyZoom("md"); }
+  }
+
   function renderModelsTabs() {
     $("md-tabs").replaceChildren(...MODELS.map(m => {
       const b = el("button", m.id === state.mdId ? "on" : "", m.label);
@@ -1506,6 +1589,7 @@ const StudyMap = (() => {
         state.mdShock = null;
         renderModelsTabs();
         renderModels();
+        autoFitModel();
       };
       return b;
     }));
@@ -2340,8 +2424,8 @@ const StudyMap = (() => {
     svg.append(defs);
 
     const byId = new Map(nodes.map(n => [n.id, n]));
-    const gEdges = svgEl("g"), gNodes = svgEl("g");
-    svg.append(gEdges, gNodes);
+    const gEdges = svgEl("g"), gNodes = svgEl("g"), gLabels = svgEl("g", { "pointer-events": "none" });
+    svg.append(gEdges, gNodes, gLabels);
 
     edges.forEach(e => {
       const a = byId.get(e.from), b = byId.get(e.to);
@@ -2365,8 +2449,14 @@ const StudyMap = (() => {
       }));
       if (e.label) {
         const lw = e.label.length * 6.4 + 14;
-        gEdges.append(svgEl("rect", { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6, fill: "var(--panel)", stroke: "var(--acc-line)", "stroke-width": 1 }));
-        addSvgText(gEdges, lx, ly, e.label, { size: 11, weight: 700, fill: "var(--acc-text)" });
+        const clear = (x, y) => nodes.every(n => x + lw / 2 < n.x - 2 || x - lw / 2 > n.x + n.w + 2 || y + 10 < n.y - 2 || y - 10 > n.y + n.h + 2);
+        if (!clear(lx, ly)) {
+          const pts = [...d.matchAll(/[ML] ([-\d.]+) ([-\d.]+)/g)].map(m => [+m[1], +m[2]]);
+          const alt = pts.slice(1).map((p, i) => [(p[0] + pts[i][0]) / 2, (p[1] + pts[i][1]) / 2]).find(([x, y]) => clear(x, y));
+          if (alt) [lx, ly] = alt;
+        }
+        gLabels.append(svgEl("rect", { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6, fill: "var(--panel)", stroke: "var(--acc-line)", "stroke-width": 1 }));
+        addSvgText(gLabels, lx, ly, e.label, { size: 11, weight: 700, fill: "var(--acc-text)" });
       }
     });
 
@@ -3007,7 +3097,8 @@ const StudyMap = (() => {
     if (v === "mindmap") renderMindMap();
     else if (v === "concept") renderConceptMap();
     else if (v === "flowchart") { renderFlowchartTabs(); renderFlowchart(); }
-    else if (v === "models") { renderModelsTabs(); renderModels(); }
+    else if (v === "models") { renderModelsTabs(); renderModels(); autoFitModel(); }
+    else if (v === "recognize") renderRecognize();
     else if (v === "tree") { renderTreeTabs(); renderTree(); }
     else if (v === "venn") { renderVennTabs(); renderVenn(); }
     else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
@@ -3079,12 +3170,15 @@ const StudyMap = (() => {
     };
 
     $("g-search").oninput = runSearch;
+    $("rc-search").oninput = renderRecognize;
     $("sr-clear").onclick = () => { $("g-search").value = ""; $("search-panel").hidden = true; };
 
     // Optional deep-link via hash (#venn, #cornell, ...)
     const h = location.hash.replace(/^#/, "");
-    const validViews = new Set(["mindmap", "concept", "flowchart", "models", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    const validViews = new Set(["mindmap", "concept", "flowchart", "models", "recognize", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
     switchView(validViews.has(h) ? h : "mindmap");
+    openTopicLink();
+    addEventListener("hashchange", openTopicLink);
   }
 
   return { init };
