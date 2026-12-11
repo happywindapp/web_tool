@@ -210,6 +210,12 @@
     color: var(--chip-ink);
     font: 500 12px/1.5 "Cascadia Mono", Consolas, monospace;
   }
+  .chips span.chip-wrong {
+    background: var(--bad-bg);
+    border-color: var(--bad-line);
+    color: var(--bad);
+    font-weight: 700;
+  }
 
   /* Tiến độ trên card */
   .progress-box {
@@ -748,13 +754,55 @@ const StudyHub = (() => {
   }
 
   function summarizeHistory(arr) {
-    const scores = arr.map(scoreOf).filter(s => s !== null);
+    const scores = arr.filter(r => r && r.mode !== "drill").map(scoreOf).filter(s => s !== null);
     if (!scores.length) return null;
     return {
       count: scores.length,
       best: Math.max(...scores),
       latest: scores[0]
     };
+  }
+
+  function qHash(q) {
+    const s = String(q && q.q || "").toLowerCase().replace(/\s+/g, " ").trim();
+    let h1 = 0x811c9dc5, h2 = 5381;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = Math.imul(h2, 33) ^ c;
+    }
+    return (h1 >>> 0).toString(36) + "-" + (h2 >>> 0).toString(36) + "-" + s.length.toString(36);
+  }
+
+  function countWrong(slug, histArr) {
+    let hasWrongKey = false;
+    try { hasWrongKey = localStorage.getItem(`study.${slug}.wrong`) !== null; } catch { hasWrongKey = false; }
+    if (hasWrongKey) {
+      const w = readJson(`study.${slug}.wrong`);
+      if (w && typeof w === "object" && !Array.isArray(w)) {
+        return Object.values(w).filter(v => v && typeof v === "object" && Number(v.miss) > 0).length;
+      }
+      return 0;
+    }
+    const map = {};
+    for (let i = histArr.length - 1; i >= 0; i--) {
+      const rec = histArr[i];
+      if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
+      const isDrill = rec.mode === "drill";
+      for (let j = 0; j < rec.qs.length; j++) {
+        const q = rec.qs[j];
+        if (!q || !q.q) continue;
+        const k = qHash(q);
+        const ok = rec.answers[j] != null && rec.answers[j] === q.answer;
+        if (!ok) {
+          map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0 };
+        } else if (isDrill && map[k]) {
+          map[k].streak = (map[k].streak || 0) + 1;
+          if (map[k].streak >= 2) delete map[k];
+        }
+      }
+    }
+    return Object.keys(map).length;
   }
 
   function renderProgress() {
@@ -778,7 +826,14 @@ const StudyHub = (() => {
         ? new Set(mastRaw.filter(x => typeof x === "string" && x.trim())).size
         : 0;
 
-      const isActive = hasExam || Boolean(overall) || mastered > 0;
+      const wrongCount = countWrong(slug, histArr);
+      const chips = card.querySelector(".chips");
+      if (chips) {
+        chips.querySelectorAll(".chip-wrong").forEach(n => n.remove());
+        if (wrongCount > 0) chips.append(el("span", "chip-wrong", `${wrongCount} câu cần ôn lại`));
+      }
+
+      const isActive = hasExam || Boolean(overall) || mastered > 0 || wrongCount > 0;
       card.dataset.active = isActive ? "1" : "0";
       if (isActive) activeCount++;
 
@@ -796,7 +851,9 @@ const StudyHub = (() => {
 
       if (hasExam) {
         const answered = Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0;
-        const partTag = isTwoPart && PART_LABELS[exam.part] ? ` (${PART_LABELS[exam.part]})` : "";
+        const partTag = exam.mode === "drill"
+          ? " (Ôn câu sai)"
+          : (isTwoPart && PART_LABELS[exam.part] ? ` (${PART_LABELS[exam.part]})` : "");
         box.append(el("div", "pg-line pg-wip-detail", `Đang làm dở${partTag}: ${answered}/${exam.ids.length} câu`));
       }
 
@@ -846,7 +903,7 @@ const StudyHub = (() => {
         box.append(wrap);
       }
 
-      box.hidden = false;
+      box.hidden = box.childElementCount === 0;
     });
 
     const activeBtn = $("filter-active");

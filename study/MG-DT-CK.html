@@ -25,6 +25,7 @@
   button:active { transform:translateY(1px); }
   button.main { background:var(--acc); border-color:var(--acc); color:#fff; box-shadow:0 3px 8px -3px rgb(14 116 144 / .7); }
   button.danger { background:var(--bad-bg); border-color:var(--bad-line); color:var(--bad); }
+  button.warn { background:var(--warn-bg); border-color:var(--warn-line); color:var(--warn); }
   button.sm { min-height:32px; padding:4px 12px; font-size:13px; border-radius:8px; }
   button.lg { min-height:48px; padding:10px 24px; font-size:16px; }
   button:disabled { opacity:.4; cursor:not-allowed; transform:none; }
@@ -122,6 +123,10 @@
   .review .opt.picked:not(.correct) b { background:var(--bad-solid); border-color:var(--bad-solid); color:#fff; }
   .tag { margin-left:auto; font-size:12px; font-weight:700; white-space:nowrap; }
   .explain { margin-top:12px; padding:10px 14px; border-radius:10px; border:1px solid var(--acc-line); background:var(--acc-soft); font-size:14px; }
+  .drill-banner { margin-top:14px; padding:10px 14px; border-radius:10px; font-weight:600; font-size:14px; background:var(--acc-soft); border:1px solid var(--acc-line); color:var(--acc-text); }
+  .drill-banner.done { background:var(--ok-bg); border-color:var(--ok-line); color:var(--ok); }
+  .drill-tag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:700; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn); vertical-align:middle; }
+  .wrong-chip { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:700; background:var(--bad-bg); color:var(--bad); border:1px solid var(--bad-line); }
   .bank-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0 10px; }
   .bank-tools input[type=search], .bank-tools select { min-height:40px; padding:6px 12px; font:inherit; font-size:16px; color:var(--ink); background:var(--soft); border:1px solid var(--line-strong); border-radius:10px; }
   .bank-tools input[type=search] { flex:1 1 260px; min-width:0; }
@@ -136,6 +141,7 @@
     button:hover { background:color-mix(in srgb, var(--acc) 22%, var(--panel)); border-color:var(--acc); }
     button.main:hover { background:var(--acc-hover); border-color:var(--acc-hover); }
     button.danger:hover { background:color-mix(in srgb, var(--bad-solid) 22%, var(--panel)); border-color:var(--bad-solid); }
+    button.warn:hover { background:color-mix(in srgb, var(--warn-solid) 24%, var(--panel)); border-color:var(--warn-solid); }
     .opt:not(.on):hover { background:var(--acc-soft); border-color:var(--acc-line); }
     .palette button:not(.done):not(.flag):not(.right):not(.wrong):not(.skip):hover { border-color:var(--acc); color:var(--acc-text); }
     .bar a:hover { background:rgb(255 255 255 / .12); }
@@ -223,7 +229,7 @@
         <li><b>Ôn tập ngân hàng đề</b>: xem mọi câu kèm đáp án và giải thích, lọc theo chủ đề, tìm từ khóa (gõ không dấu cũng được) hoặc ẩn đáp án để tự kiểm tra.</li>
         <li><b>Study Flowchart</b>: mở trang sơ đồ tư duy (Mind Map), Concept Map, Flowchart, Tree Diagram, Venn Diagram, Fishbone, Cheat Sheet và Cornell Notes để hệ thống hóa toàn bộ kiến thức trước khi làm đề.</li>
       </ul>
-      <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button><button class="lg" id="calc-open" title="Mở máy tính bài tập chứng khoán đã lọc sẵn môn này">Ôn Bài Tập</button><button class="lg" id="flowchart-open" title="Mở trang sơ đồ tư duy, lưu đồ, bảng tóm tắt và ghi chú Cornell môn MG-DT-CK">Study Flowchart</button></div>
+      <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="warn lg" id="drill-open" hidden>Luyện câu hay sai (0)</button><button class="danger lg" id="wrong-clear" hidden>Xóa danh sách câu sai</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button><button class="lg" id="calc-open" title="Mở máy tính bài tập chứng khoán đã lọc sẵn môn này">Ôn Bài Tập</button><button class="lg" id="flowchart-open" title="Mở trang sơ đồ tư duy, lưu đồ, bảng tóm tắt và ghi chú Cornell môn MG-DT-CK">Study Flowchart</button></div>
     </div>
     <div class="card" id="history" hidden>
       <h3>Kết quả đã làm</h3>
@@ -254,6 +260,7 @@
         <input type="search" id="b-search" placeholder="Tìm từ khóa (gõ không dấu cũng được)…" aria-label="Tìm câu hỏi">
         <select id="b-topic" aria-label="Lọc theo chủ đề"></select>
         <label><input type="checkbox" id="b-hide"> Ẩn đáp án để tự kiểm tra</label>
+        <label><input type="checkbox" id="b-wrong"> Chỉ hiện câu từng làm sai (<span id="b-wrong-count">0</span>)</label>
       </div>
       <p class="muted" id="b-count" style="margin:0"></p>
     </div>
@@ -274,6 +281,7 @@
             <div class="tile warn"><b id="r-skip"></b><span>Bỏ trống</span></div>
             <div class="tile acc"><b id="r-time"></b><span>Thời gian làm</span></div>
           </div>
+          <div class="drill-banner" id="r-drill" hidden></div>
         </div>
       </div>
       <h3 class="topics-title">Theo chủ đề</h3>
@@ -1192,7 +1200,7 @@ const BANK = [
 ];
 
 const Exam = (() => {
-  const COUNT = 50, MINUTES = 60, KEY = "study.mg-dt-ck.exam", HKEY = "study.mg-dt-ck.history", HMAX = 50, PASS = 5, LETTERS = "ABCDEF";
+  const COUNT = 50, MINUTES = 60, DRILL_MAX = 50, KEY = "study.mg-dt-ck.exam", HKEY = "study.mg-dt-ck.history", WKEY = "study.mg-dt-ck.wrong", HMAX = 50, PASS = 5, LETTERS = "ABCDEF";
   const FILTERS = { all: "Tất cả", wrong: "Sai", skip: "Bỏ trống", right: "Đúng" };
   const $ = id => document.getElementById(id);
   let s = null, r = null, tick = 0, filter = "all", hay = null;
@@ -1204,7 +1212,7 @@ const Exam = (() => {
   const save = () => write(KEY, s);
   const load = () => {
     const v = read(KEY);
-    if (!v || !v.ids.every((id, i) => BANK[id] && BANK[id].options.length === v.order[i].length)) return null;
+    if (!v || !Array.isArray(v.ids) || !Array.isArray(v.order) || !v.ids.every((id, i) => BANK[id] && BANK[id].options.length === v.order[i].length)) return null;
     v.flags ||= v.ids.map(() => false);
     return v;
   };
@@ -1220,10 +1228,117 @@ const Exam = (() => {
   const rightCount = rec => rec.qs.filter((q, i) => rec.answers[i] === q.answer).length;
   const scoreOf = rec => Math.round(rightCount(rec) / rec.qs.length * 100) / 10;
 
+  // Khóa hash ổn định từ nội dung câu hỏi chuẩn hóa, không vỡ khi xáo phương án hoặc đổi vị trí BANK.
+  const qHash = q => {
+    const t = String(q && q.q || "").toLowerCase().replace(/\s+/g, " ").trim();
+    let h1 = 0x811c9dc5, h2 = 5381;
+    for (let i = 0; i < t.length; i++) {
+      const c = t.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = Math.imul(h2, 33) ^ c;
+    }
+    return (h1 >>> 0).toString(36) + "-" + (h2 >>> 0).toString(36) + "-" + t.length.toString(36);
+  };
+  const BANK_KEYS = BANK.map(qHash);
+  const BANK_KEY_MAP = new Map(BANK_KEYS.map((k, i) => [k, i]));
+
+  function saveWrong(map) {
+    if (write(WKEY, map)) return true;
+    const entries = Object.entries(map).sort((a, b) => (b[1].miss - a[1].miss) || (b[1].lastAt - a[1].lastAt)).slice(0, 200);
+    return write(WKEY, Object.fromEntries(entries));
+  }
+
+  function loadWrong() {
+    let raw = null;
+    try { raw = localStorage.getItem(WKEY); } catch { return {}; }
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+      } catch { /* fallback */ }
+      return {};
+    }
+    const h = history();
+    if (!h.length) return {};
+    const map = {};
+    for (let i = h.length - 1; i >= 0; i--) {
+      const rec = h[i];
+      if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
+      const isDrill = rec.mode === "drill", ts = rec.endedAt || rec.startAt || Date.now();
+      for (let j = 0; j < rec.qs.length; j++) {
+        const q = rec.qs[j];
+        if (!q || !q.q) continue;
+        const k = qHash(q);
+        if (!BANK_KEY_MAP.has(k)) continue;
+        const ok = rec.answers[j] != null && rec.answers[j] === q.answer;
+        if (!ok) {
+          map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0, lastAt: ts };
+        } else if (isDrill && map[k]) {
+          map[k].streak = (map[k].streak || 0) + 1;
+          map[k].lastAt = ts;
+          if (map[k].streak >= 2) delete map[k];
+        }
+      }
+    }
+    saveWrong(map);
+    return map;
+  }
+
+  function wrongIds(map = loadWrong()) {
+    return Object.entries(map)
+      .filter(([k, v]) => BANK_KEY_MAP.has(k) && v && Number(v.miss) > 0)
+      .sort((a, b) => (b[1].miss - a[1].miss) || ((a[1].streak || 0) - (b[1].streak || 0)) || ((b[1].lastAt || 0) - (a[1].lastAt || 0)))
+      .map(([k]) => BANK_KEY_MAP.get(k));
+  }
+
+  function updateWrongFromRecord(rec) {
+    const map = loadWrong();
+    const isDrill = rec.mode === "drill", ts = rec.endedAt || Date.now();
+    let cleared = 0;
+    for (let i = 0; i < rec.qs.length; i++) {
+      const q = rec.qs[i], k = qHash(q);
+      if (!BANK_KEY_MAP.has(k)) continue;
+      const ok = rec.answers[i] != null && rec.answers[i] === q.answer;
+      if (!ok) {
+        map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0, lastAt: ts };
+      } else if (isDrill && map[k]) {
+        map[k].streak = (map[k].streak || 0) + 1;
+        map[k].lastAt = ts;
+        if (map[k].streak >= 2) { delete map[k]; cleared++; }
+      }
+    }
+    saveWrong(map);
+    return { cleared, remaining: wrongIds(map).length };
+  }
+
+  function recordBrowseWrong(i) {
+    const map = loadWrong(), k = BANK_KEYS[i];
+    map[k] = { miss: (map[k]?.miss || 0) + 1, streak: 0, lastAt: Date.now() };
+    saveWrong(map);
+    renderWrongUI(map);
+  }
+
+  function renderWrongUI(map = loadWrong()) {
+    const n = wrongIds(map).length;
+    $("drill-open").hidden = n === 0;
+    $("drill-open").textContent = `Luyện câu hay sai (${n})`;
+    $("wrong-clear").hidden = n === 0;
+    $("b-wrong-count").textContent = n;
+  }
+
   function begin() {
     const ids = shuffle([...BANK.keys()]).slice(0, Math.min(COUNT, BANK.length));
     const order = ids.map(id => { const k = [...BANK[id].options.keys()]; return BANK[id].fixed ? k : shuffle(k); });
-    s = { ids, order, answers: ids.map(() => null), flags: ids.map(() => false), cur: 0, startAt: Date.now(), endAt: Date.now() + MINUTES * 60000 };
+    s = { mode: "exam", ids, order, answers: ids.map(() => null), flags: ids.map(() => false), cur: 0, startAt: Date.now(), endAt: Date.now() + MINUTES * 60000 };
+    save(); enter();
+  }
+
+  function beginDrill() {
+    const ids = wrongIds().slice(0, DRILL_MAX);
+    if (!ids.length) { renderWrongUI(); return; }
+    const order = ids.map(id => { const k = [...BANK[id].options.keys()]; return BANK[id].fixed ? k : shuffle(k); });
+    const mins = Math.max(5, Math.ceil(ids.length * 1.2));
+    s = { mode: "drill", ids, order, answers: ids.map(() => null), flags: ids.map(() => false), cur: 0, startAt: Date.now(), endAt: Date.now() + mins * 60000 };
     save(); enter();
   }
 
@@ -1281,8 +1396,10 @@ const Exam = (() => {
   function finish() {
     clearInterval(tick);
     $("toolbar").hidden = true; $("timer").hidden = true;
-    const rec = { startAt: s.startAt, endedAt: Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers,
+    const rec = { mode: s.mode || "exam", startAt: s.startAt, endedAt: Math.min(Date.now(), s.endAt), order: s.order, answers: s.answers,
                   qs: s.ids.map(id => { const { topic, q, options, answer, explain } = BANK[id]; return { topic, q, options, answer, explain }; }) };
+    const drillInfo = updateWrongFromRecord(rec);
+    if (rec.mode === "drill") rec.drillSummary = drillInfo;
     const h = history(); h.unshift(rec);
     if (!write(HKEY, h.slice(0, HMAX))) alert("Không lưu được kết quả vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng Lưu PDF để giữ kết quả.");
     clear(); showResult(rec);
@@ -1300,7 +1417,19 @@ const Exam = (() => {
     $("r-ring").style.setProperty("--c", pass ? "var(--ok-solid)" : "var(--bad-solid)");
     $("r-badge").textContent = pass ? "Đạt" : "Chưa đạt";
     $("r-badge").className = "badge " + (pass ? "pass" : "fail");
-    $("r-date").textContent = `Ngày làm ${fmtDate(r.startAt)} · mốc đạt ${PASS}/10 điểm`;
+    const prefix = r.mode === "drill" ? "Ôn câu sai · " : "";
+    $("r-date").textContent = `${prefix}Ngày làm ${fmtDate(r.startAt)} · mốc đạt ${PASS}/10 điểm`;
+    const drillEl = $("r-drill");
+    if (r.mode === "drill") {
+      const info = r.drillSummary || { cleared: 0, remaining: wrongIds().length };
+      drillEl.textContent = `Đã khắc phục ${info.cleared} câu · Còn lại ${info.remaining} câu cần ôn`;
+      drillEl.classList.toggle("done", info.remaining === 0);
+      drillEl.hidden = false;
+    } else {
+      drillEl.hidden = true;
+    }
+    const canDrillAgain = r.mode === "drill" && wrongIds().length > 0;
+    $("again").textContent = canDrillAgain ? "Luyện tiếp câu sai" : "Làm đề mới";
     $("r-right").textContent = `${count.right}/${n}`;
     $("r-wrong").textContent = count.wrong;
     $("r-skip").textContent = count.skip;
@@ -1350,21 +1479,24 @@ const Exam = (() => {
   }
 
   function openBrowse() {
-    if (!$("b-list").children.length) renderBrowse();
+    renderWrongUI();
+    renderBrowse();
     show("browse"); window.scrollTo({ top: 0 });
   }
 
   // Chế độ ẩn đáp án: bấm 1 phương án mới lộ đúng/sai + giải thích của câu đó.
-  function bankCard(i) {
+  function bankCard(i, wMap) {
     const q = BANK[i], hide = $("b-hide").checked, got = hide ? picks.get(i) : undefined, open = !hide || got != null;
+    const wEntry = (wMap || loadWrong())[BANK_KEYS[i]];
     const card = el("div", "card review" + (got == null ? "" : got === q.answer ? " right" : " wrong")), head = el("div", "q-head"), opts = el("div", "opts");
     card.dataset.i = i;
     head.append(el("span", "q-no", `Câu ${i + 1}`), el("span", "chip", q.topic));
+    if (wEntry && wEntry.miss > 0) head.append(el("span", "wrong-chip", `Sai ${wEntry.miss}×` + (wEntry.streak ? ` · ${wEntry.streak}/2` : "")));
     if (got != null) head.append(el("span", "tag " + (got === q.answer ? "pass" : "fail"), got === q.answer ? "✓ Đúng" : "✗ Sai"));
     q.options.forEach((text, o) => {
       const d = el(open ? "div" : "button", "opt" + (open && o === q.answer ? " correct" : "") + (o === got ? " picked" : ""));
       d.append(el("b", null, LETTERS[o]), el("span", null, text));
-      if (!open) d.onclick = () => { picks.set(i, o); card.replaceWith(bankCard(i)); countBrowse(); };
+      if (!open) d.onclick = () => { picks.set(i, o); if (o !== q.answer) recordBrowseWrong(i); card.replaceWith(bankCard(i)); countBrowse(); };
       opts.append(d);
     });
     card.append(head, el("p", "q-text", q.q), opts);
@@ -1372,12 +1504,17 @@ const Exam = (() => {
     return card;
   }
 
-  function renderBrowse() { $("b-list").replaceChildren(...BANK.map((_, i) => bankCard(i))); filterBrowse(); }
+  function renderBrowse() { const wMap = loadWrong(); $("b-list").replaceChildren(...BANK.map((_, i) => bankCard(i, wMap))); filterBrowse(wMap); }
 
-  function filterBrowse() {
+  function filterBrowse(wMap) {
+    const map = wMap && typeof wMap === "object" && !("target" in wMap) ? wMap : loadWrong();
     hay ||= BANK.map(q => norm([q.topic, q.q, ...q.options, q.explain || ""].join(" ")));
-    const t = $("b-topic").value, words = norm($("b-search").value).split(/\s+/).filter(Boolean);
-    for (const c of $("b-list").children) { const i = +c.dataset.i; c.hidden = (t && BANK[i].topic !== t) || !words.every(w => hay[i].includes(w)); }
+    const t = $("b-topic").value, onlyWrong = $("b-wrong").checked, words = norm($("b-search").value).split(/\s+/).filter(Boolean);
+    for (const c of $("b-list").children) {
+      const i = +c.dataset.i;
+      const missWrong = onlyWrong && !(map[BANK_KEYS[i]] && map[BANK_KEYS[i]].miss > 0);
+      c.hidden = missWrong || (t && BANK[i].topic !== t) || !words.every(w => hay[i].includes(w));
+    }
     countBrowse();
   }
 
@@ -1403,7 +1540,9 @@ const Exam = (() => {
       del.onclick = () => { if (!confirm(`Xóa kết quả bài thi ngày ${fmtDate(rec.startAt)}?`)) return; const all = history(); all.splice(i, 1); write(HKEY, all); renderHistory(); };
       act.append(view, del);
       cell.append(el("span", "score-pill " + (score >= PASS ? "pass" : "fail"), score.toLocaleString("vi")));
-      tr.append(el("td", null, fmtDate(rec.startAt)), cell, el("td", null, `${rightCount(rec)}/${rec.qs.length}`), el("td", null, fmtClock(rec)), act);
+      const dateTd = el("td", null, fmtDate(rec.startAt));
+      if (rec.mode === "drill") dateTd.append(el("span", "drill-tag", "Ôn câu sai"));
+      tr.append(dateTd, cell, el("td", null, `${rightCount(rec)}/${rec.qs.length}`), el("td", null, fmtClock(rec)), act);
       return tr;
     }));
   }
@@ -1427,6 +1566,7 @@ const Exam = (() => {
 
   function showStart() {
     $("resume").hidden = !load();
+    renderWrongUI();
     renderHistory(); show("start"); window.scrollTo({ top: 0 });
   }
 
@@ -1449,9 +1589,24 @@ const Exam = (() => {
     $("calc-open").onclick = () => { location.href = "../tools/securities-exam-calculator.html?subject=MG-DT-CK"; };
     $("flowchart-open").onclick = () => { location.href = "MG-DT-CK-flowchart.html"; };
     $("b-home").onclick = showStart;
-    $("b-search").oninput = $("b-topic").onchange = filterBrowse;
+    $("b-search").oninput = $("b-topic").onchange = $("b-wrong").onchange = () => filterBrowse();
     $("b-hide").onchange = () => { picks.clear(); renderBrowse(); };
-    $("begin").onclick = $("again").onclick = () => { if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu đề mới?")) begin(); };
+    $("begin").onclick = () => { if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu đề mới?")) begin(); };
+    $("again").onclick = () => {
+      if (r && r.mode === "drill" && wrongIds().length > 0) {
+        if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu luyện câu hay sai?")) beginDrill();
+      } else {
+        if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu đề mới?")) begin();
+      }
+    };
+    $("drill-open").onclick = () => { if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu luyện câu hay sai?")) beginDrill(); };
+    $("wrong-clear").onclick = () => {
+      const n = wrongIds().length;
+      if (!n || !confirm(`Xóa toàn bộ ${n} câu khỏi danh sách cần ôn?`)) return;
+      saveWrong({});
+      $("b-wrong").checked = false;
+      renderWrongUI({});
+    };
     $("resume").onclick = () => { s = load(); if (s) s.endAt > Date.now() ? enter() : finish(); };
     $("prev").onclick = () => go(s.cur - 1);
     $("next").onclick = () => s.cur === s.ids.length - 1 ? submit() : go(s.cur + 1);
