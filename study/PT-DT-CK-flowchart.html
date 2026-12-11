@@ -80,8 +80,8 @@
   .toolbar { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
   .toolbar .bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 16px; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: thin; flex: 1 1 auto; }
-  .tabs button { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; border-radius: 8px; }
-  .search-box { display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 190px; }
+  .tabs button { flex: none; white-space: nowrap; min-height: 34px; padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .search-box { display: flex; align-items: center; gap: 8px; flex: 0 1 215px; min-width: 160px; }
   .search-box input { width: 100%; min-height: 34px; padding: 5px 11px; font: inherit; font-size: 14px; color: var(--ink);
                       background: var(--panel); border: 1px solid var(--acc-line); border-radius: 8px; }
   .mastery-pill { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; white-space: nowrap;
@@ -252,6 +252,22 @@
     .stage svg { width: 100% !important; height: auto !important; }
     .recall-on .note-blur { filter: none !important; }
   }
+
+  /* Models (Timeline, Swimlane, Payoff, Formula Map) & Practice Links */
+  .model-subbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; padding: 8px 10px;
+                  border-radius: 10px; background: var(--soft); border: 1px solid var(--line); }
+  .model-subbar .bar-lbl { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+  .model-subbar button { min-height: 30px; padding: 4px 10px; font-size: 12.5px; border-radius: 7px; }
+  .model-subbar button.shock-on { background: var(--warn-bg); border-color: var(--warn-solid); color: var(--warn); }
+  .practice-link { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-size: 13px; font-weight: 600;
+                   min-height: 30px; padding: 4px 10px; border-radius: 7px; background: var(--acc); color: #fff;
+                   border: 1px solid var(--acc); transition: background .15s, border-color .15s; white-space: nowrap; }
+  @media (hover: hover) {
+    .practice-link:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+  }
+  @media print {
+    .model-subbar, .practice-link { display: none !important; }
+  }
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
 <script>
@@ -285,6 +301,7 @@
         <button role="tab" data-v="mindmap" class="on">Mind Map</button>
         <button role="tab" data-v="concept">Concept Map</button>
         <button role="tab" data-v="flowchart">Flowchart</button>
+        <button role="tab" data-v="models">Trục &amp; Mô hình</button>
         <button role="tab" data-v="tree">Tree Diagram</button>
         <button role="tab" data-v="venn">Venn Diagram</button>
         <button role="tab" data-v="fishbone">Fishbone</button>
@@ -385,6 +402,33 @@
           <div class="stage" id="stage-fc"></div>
         </div>
         <aside class="inspector" id="insp-fc"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3B. TRỤC & MÔ HÌNH CHUYÊN SÂU -->
+  <section id="v-models" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2 id="md-heading">Trục &amp; Mô hình chuyên sâu</h2>
+          <p class="muted" id="md-sub" style="margin:0">Swimlane: Chu trình Phân tích & Đầu tư · Payoff: Quyền chọn & Chiến lược · Công thức: CAPM → WACC → NPV / FCFF · Công thức: Chuỗi DuPont → ROE → g → P/E</p>
+        </div>
+      </div>
+      <div class="sub-tabs no-print" id="md-tabs"></div>
+      <div class="model-subbar no-print" id="md-subbar" hidden></div>
+      <div class="canvas-layout">
+        <div class="stage-wrap">
+          <div class="stage-bar no-print">
+            <span class="hint" id="md-hint">Bấm từng mốc/bước/biến số trên sơ đồ để xem chi tiết và bẫy thi</span>
+            <button class="sm" data-zoom="md" data-d="-0.15">−</button>
+            <span class="zoom-val" id="z-md">100%</span>
+            <button class="sm" data-zoom="md" data-d="0.15">+</button>
+            <button class="sm" data-zoom="md" data-d="0">Vừa</button>
+          </div>
+          <div class="stage" id="stage-md"></div>
+        </div>
+        <aside class="inspector" id="insp-md"></aside>
       </div>
     </div>
   </section>
@@ -537,6 +581,537 @@ const StudyMap = (() => {
 
   const { mindmap: MINDMAP, concept: CONCEPT, flowcharts: FLOWCHARTS, trees: TREES, venns: VENNS, fishbones: FISHBONES, cheatsheets: CHEATSHEETS, cornell: CORNELL } = DATA;
 
+
+  // =========================================================================
+  // DEEP-LINK TO EXAM BANK + 4 SPECIALIZED DIAGRAM RENDERERS (MODELS)
+  // =========================================================================
+  const EXAM_FILE = "PT-DT-CK.html";
+  const TOPIC_LINKS = {"t1":{"topic":"Tổng quan phân tích & đầu tư CK"},"t2":{"topic":"Giá trị tiền tệ, mức sinh lời & rủi ro"},"t3":{"topic":"Thị trường hiệu quả & tài chính hành vi"},"t4":{"topic":"Phân tích kinh tế"},"t5":{"topic":"Phân tích & định giá cổ phiếu"},"t6":{"topic":"Trái phiếu: đặc điểm, rủi ro & lợi suất"},"t7":{"topic":"Trái phiếu: định giá, duration & lãi suất"},"t8":{"topic":"Phân tích kỹ thuật"},"t9":{"topic":"Quản lý danh mục đầu tư"},"t10":{"topic":"Chứng khoán phái sinh"}};
+  const MODELS = [{"id":"sl-ptdt","type":"swimlane","label":"🏊 Swimlane: Chu trình Phân tích & Đầu tư","title":"Lưu đồ phân làn 4 chủ thể: Từ BCTC doanh nghiệp → Định giá → Báo cáo → Quyết định ĐT","hint":"Bấm từng bước để xem quy trình phân tích Top-down và chuẩn mực độc lập của chuyên viên phân tích","lanes":[{"id":"dn","name":"Doanh nghiệp (TCPH)","color":2},{"id":"an","name":"Chuyên viên PT","color":0},{"id":"ctck","name":"CTCK / Khối ĐT","color":4},{"id":"inv","name":"Nhà đầu tư","color":3}],"steps":[{"id":"a1","lane":0,"col":0,"num":1,"title":"CBTT & BCTC Kiểm toán","sub":"B01 · B02 · B03 · Thuyết minh","desc":"Doanh nghiệp công bố BCTC định kỳ, kế hoạch kinh doanh và thông tin bất thường tạo dữ liệu đầu vào.","points":["Nguồn thông tin sơ cấp chính thức của thị trường.","Kiểm tra tính nhất quán giữa LNST và dòng tiền từ HĐKD (CFO)."],"trap":"Thị trường hiệu quả dạng yếu phản ánh giá lịch sử; dạng vừa phản ánh mọi thông tin công khai (gồm BCTC)."},{"id":"a2","lane":1,"col":1,"num":2,"title":"Phân tích Top-down","sub":"Vĩ mô → Ngành → DN","desc":"Chuyên viên phân tích chu kỳ kinh tế (GDP, lạm phát, lãi suất), sức hấp dẫn ngành (5 áp lực Porter) và vị thế DN.","points":["Lãi suất tăng thường gây áp lực giảm giá cổ phiếu và trái phiếu.","Ngành chu kỳ (thép, BĐS) nhạy với GDP hơn ngành phòng thủ (điện, y tế)."],"trap":"Nhầm lẫn giữa Top-down (Vĩ mô → Ngành → DN) và Bottom-up (chọn DN trước)."},{"id":"a3","lane":1,"col":2,"num":3,"title":"Định giá & PTKT","sub":"DDM · FCFF · P/E · Duration","desc":"Ước tính giá trị nội tại bằng chiết khấu dòng tiền (DDM/FCFF), so sánh bội số (P/E, P/B, EV/EBITDA) và xác định điểm mua bằng PTKT.","points":["Giá trị nội tại > Thị giá ⇒ Định giá thấp (Mua).","Kết hợp Duration & Convexity cho danh mục trái phiếu."],"trap":"P/E dùng EPS (lợi nhuận trên mỗi CP), KHÔNG dùng cổ tức!"},{"id":"a4","lane":2,"col":3,"num":4,"title":"Kiểm duyệt & Tường lửa","sub":"Công bố XĐLI · Phát hành công bằng","desc":"Bộ phận kiểm soát nội bộ rà soát báo cáo, tách bạch tường lửa (Chinese Wall) giữa Phân tích và Tư vấn/BLPH.","points":["Báo cáo phải tách bạch dữ kiện thực tế với nhận định chủ quan.","Phải công bố nếu CTCK/chuyên viên đang sở hữu hoặc bảo lãnh mã đó."],"trap":"Cho khách hàng lớn đọc báo cáo trước công chúng hoặc tự doanh mua trước khi phát hành báo cáo là VI PHẠM đạo đức."},{"id":"a5","lane":3,"col":4,"num":5,"title":"Phân bổ & Quản trị DM","sub":"CAPM · Sharpe · Phái sinh","desc":"Nhà đầu tư đối chiếu khuyến nghị với mục tiêu/khẩu vị rủi ro, xây dựng danh mục tối ưu và phòng ngừa rủi ro bằng phái sinh.","points":["Đa dạng hóa giảm rủi ro phi hệ thống.","Theo dõi Alpha Jensen và tái cân bằng danh mục định kỳ."],"trap":"Thiên lệch hành vi (quá tự tin, sợ lỗ — loss aversion) khiến NĐT giữ cổ phiếu lỗ quá lâu và bán cổ phiếu lãi quá sớm."}],"edges":[{"from":"a1","to":"a2","label":"Dữ liệu BCTC"},{"from":"a2","to":"a3","label":"Dự phóng"},{"from":"a3","to":"a4","label":"Dự thảo BC"},{"from":"a4","to":"a5","label":"Phát hành công bằng"}]},{"id":"payoff-opt","type":"payoff","label":"📈 Payoff: Quyền chọn & Chiến lược","title":"Biểu đồ Lãi / Lỗ (Payoff Diagram) — 4 vị thế cơ bản & 4 chiến lược ghép","hint":"Chọn vị thế/chiến lược bên dưới để xem điểm hòa vốn (BEP), vùng lãi (xanh) / lỗ (đỏ) và bẫy đề thi","strategies":[{"id":"long-call","name":"Long Call (Mua QCM)","group":"Cơ bản","params":"K = 100 · Phí c = 10","bep":"110 (= K + c)","maxProfit":"Vô hạn (∞)","maxLoss":"−10 (= −c)","outlook":"Kỳ vọng giá tài sản cơ sở TĂNG MẠNH (Bullish)","formula":"Payoff = max(0, S_T − K) − c","strikes":[{"x":100,"label":"K = 100"}],"beps":[{"x":110,"label":"BEP = 110"}],"desc":"Người mua quyền chọn mua trả phí c = 10 để có QUYỀN (không bắt buộc) mua tài sản ở giá thực hiện K = 100.","points":["Khi S_T ≤ 100: không thực hiện quyền, lỗ tối đa đúng bằng phí c = 10 (đường ngang nằm dưới 0).","Khi 100 < S_T < 110: vẫn thực hiện quyền để gỡ bớt một phần phí đã trả (lỗ ít hơn 10)!","Khi S_T > 110 (vượt BEP = K + c): bắt đầu có lãi ròng, tăng 1:1 theo S_T không giới hạn."],"trap":"Bẫy kinh điển: tại S_T = 105 (K < S_T < BEP), người mua Long Call VẪN NÊN thực hiện quyền vì lãi gộp 5 giúp giảm lỗ từ −10 xuống −5!"},{"id":"short-call","name":"Short Call (Bán QCM)","group":"Cơ bản","params":"K = 100 · Phí c = 10","bep":"110 (= K + c)","maxProfit":"+10 (= +c)","maxLoss":"Vô hạn (−∞)","outlook":"Kỳ vọng giá ĐI NGANG hoặc GIẢM (Neutral / Bearish)","formula":"Payoff = c − max(0, S_T − K)","strikes":[{"x":100,"label":"K = 100"}],"beps":[{"x":110,"label":"BEP = 110"}],"desc":"Người bán quyền chọn mua nhận ngay phí c = 10 và chịu NGHĨA VỤ bán tài sản tại giá K = 100 nếu người mua yêu cầu.","points":["Khi S_T ≤ 100: người mua bỏ quyền → người bán ăn trọn phí +10 (lãi tối đa bị chặn trần).","Khi S_T > 110: lỗ tăng không giới hạn khi giá tài sản tăng vọt.","Tổng lãi/lỗ Long Call + Short Call = 0 (trò chơi có tổng bằng 0 — zero-sum game)."],"trap":"Short Call không có tài sản cơ sở (Naked Short Call) có rủi ro LỖ VÔ HẠN và bắt buộc nộp ký quỹ!"},{"id":"long-put","name":"Long Put (Mua QCB)","group":"Cơ bản","params":"K = 100 · Phí p = 10","bep":"90 (= K − p)","maxProfit":"+90 (= K − p khi S_T=0)","maxLoss":"−10 (= −p)","outlook":"Kỳ vọng giá GIẢM MẠNH (Bearish)","formula":"Payoff = max(0, K − S_T) − p","strikes":[{"x":100,"label":"K = 100"}],"beps":[{"x":90,"label":"BEP = 90"}],"desc":"Người mua quyền chọn bán trả phí p = 10 để có QUYỀN bán tài sản tại giá K = 100 bất chấp giá thị trường giảm sâu.","points":["Khi S_T ≥ 100: bỏ quyền, lỗ tối đa cố định bằng phí p = 10.","Khi S_T < 90 (dưới BEP = K − p): bắt đầu có lãi ròng.","Lãi tối đa KHÔNG phải vô hạn vì giá cổ phiếu tối thiểu là 0 ⇒ Max Profit = K − p = 90."],"trap":"Đề rất hay gài 'Long Put có lãi tối đa vô hạn' → SAI! Giá S_T ≥ 0 nên lãi tối đa của Long Put bị chặn ở K − p."},{"id":"short-put","name":"Short Put (Bán QCB)","group":"Cơ bản","params":"K = 100 · Phí p = 10","bep":"90 (= K − p)","maxProfit":"+10 (= +p)","maxLoss":"−90 (= −(K − p))","outlook":"Kỳ vọng giá ĐI NGANG hoặc TĂNG (Neutral / Bullish)","formula":"Payoff = p − max(0, K − S_T)","strikes":[{"x":100,"label":"K = 100"}],"beps":[{"x":90,"label":"BEP = 90"}],"desc":"Người bán quyền chọn bán thu phí p = 10 và chịu NGHĨA VỤ mua lại tài sản ở giá K = 100 nếu người mua thực hiện quyền.","points":["Khi S_T ≥ 100: giữ trọn phí +10 (lãi tối đa).","Khi S_T < 90: lỗ ròng tăng dần khi giá giảm, tối đa lỗ −(K − p) = −90 khi S_T = 0."],"trap":"Phân biệt Short Put (kỳ vọng giá tăng/ổn định, lãi bị chặn ở +p) với Long Call (kỳ vọng tăng mạnh, lãi vô hạn)."},{"id":"protective-put","name":"Protective Put (CP + Long Put)","group":"Chiến lược ghép","params":"S₀ = 100 · K = 100 · p = 8","bep":"108 (= S₀ + p)","maxProfit":"Vô hạn (∞)","maxLoss":"−8 (= K − S₀ − p)","outlook":"Nắm giữ cổ phiếu dài hạn nhưng muốn mua 'bảo hiểm' chặn đáy lỗ","formula":"Payoff = (S_T − S₀) + max(0, K − S_T) − p","legs":[{"name":"Cổ phiếu (S_T − S₀)","legId":"leg-stock"},{"name":"Long Put","legId":"leg-long-put-8"}],"strikes":[{"x":100,"label":"S₀ = K = 100"}],"beps":[{"x":108,"label":"BEP = 108"}],"desc":"Kết hợp Mua cổ phiếu (S₀ = 100) + Mua Put (K = 100, p = 8). Hình dáng payoff giống hệt Long Call!","points":["Khi S_T giảm dưới K = 100: Put bảo vệ giúp lỗ bị khóa chặt ở mức sàn −8.","Khi S_T tăng trên 108: hưởng trọn đà tăng không giới hạn (trừ đi phí bảo hiểm p = 8).","Quan hệ ngang giá Put–Call Parity: Cổ phiếu + Long Put ≡ Long Call + Trái phiếu chiết khấu K."],"trap":"Protective Put có hình dạng đồ thị giống hệt Long Call, khác Covered Call (giống Short Put)!"},{"id":"covered-call","name":"Covered Call (CP + Short Call)","group":"Chiến lược ghép","params":"S₀ = 100 · K = 110 · c = 6","bep":"94 (= S₀ − c)","maxProfit":"+16 (= K − S₀ + c)","maxLoss":"−94 (= c − S₀)","outlook":"Đang giữ cổ phiếu, kỳ vọng thị trường đi ngang/tăng nhẹ → kiếm thêm thu nhập từ phí Call","formula":"Payoff = (S_T − S₀) + c − max(0, S_T − K)","legs":[{"name":"Cổ phiếu (S_T − S₀)","legId":"leg-stock"},{"name":"Short Call","legId":"leg-short-call-110-6"}],"strikes":[{"x":110,"label":"K = 110"}],"beps":[{"x":94,"label":"BEP = 94"}],"desc":"Kết hợp Nắm giữ cổ phiếu (S₀ = 100) + Bán Call (K = 110, c = 6). Hình dáng payoff giống hệt Short Put!","points":["Phí c = 6 giúp hạ điểm hòa vốn xuống 94 (đệm giảm lỗ khi cổ phiếu giảm nhẹ).","Đánh đổi: khi S_T vượt 110, cổ phiếu bị gọi mua ở K = 110 ⇒ lãi tối đa bị chặn trần ở (110 − 100) + 6 = +16."],"trap":"Covered Call KHÔNG bảo vệ hết rủi ro giảm giá sâu — nếu S_T về 0 vẫn lỗ tới −(S₀ − c)!"},{"id":"long-straddle","name":"Long Straddle (Call + Put cùng K)","group":"Chiến lược ghép","params":"K = 100 · c = 8 · p = 7","bep":"85 & 115 (= K ± (c+p))","maxProfit":"Vô hạn (∞)","maxLoss":"−15 (= −(c+p) tại K)","outlook":"Kỳ vọng giá BIẾN ĐỘNG RẤT MẠNH theo 1 trong 2 hướng (trước tin lãi suất/BCTC) nhưng không chắc chiều nào","formula":"Payoff = max(0, S_T − K) + max(0, K − S_T) − (c + p)","legs":[{"name":"Long Call","legId":"leg-long-call-8"},{"name":"Long Put","legId":"leg-long-put-7"}],"strikes":[{"x":100,"label":"K = 100"}],"beps":[{"x":85,"label":"BEP₁ = 85"},{"x":115,"label":"BEP₂ = 115"}],"desc":"Mua đồng thời 1 Call và 1 Put cùng giá thực hiện K = 100, cùng ngày đáo hạn. Đồ thị hình chữ V.","points":["Có HAI điểm hòa vốn: BEP₁ = K − (c+p) = 85 và BEP₂ = K + (c+p) = 115.","Lỗ nặng nhất tại đúng S_T = K = 100 (mất cả 2 khoản phí = −15)."],"trap":"Nếu biến động thấp (giá đứng yên quanh K), Long Straddle lỗ lớn nhất; ngược lại Short Straddle lãi lớn nhất khi giá đứng yên!"},{"id":"bull-call","name":"Bull Call Spread (Mua K₁ + Bán K₂)","group":"Chiến lược ghép","params":"K₁ = 90 (c₁=14) · K₂ = 110 (c₂=5)","bep":"99 (= K₁ + c₁ − c₂)","maxProfit":"+11 (= K₂ − K₁ − phí ròng)","maxLoss":"−9 (= −(c₁ − c₂))","outlook":"Kỳ vọng giá TĂNG VỪA PHẢI, muốn giảm chi phí mua Call bằng cách bán thêm Call giá thực hiện cao hơn","formula":"Payoff = max(0, S_T − K₁) − max(0, S_T − K₂) − (c₁ − c₂)","strikes":[{"x":90,"label":"K₁ = 90"},{"x":110,"label":"K₂ = 110"}],"beps":[{"x":99,"label":"BEP = 99"}],"desc":"Mua Call giá thực hiện thấp K₁ = 90 (phí 14) đồng thời Bán Call giá thực hiện cao K₂ = 110 (phí 5) → phí ròng bỏ ra chỉ 9.","points":["Lỗ tối đa bị giới hạn ở phí ròng −9 (khi S_T ≤ 90).","Lãi tối đa bị giới hạn ở (K₂ − K₁) − phí ròng = 20 − 9 = +11 (khi S_T ≥ 110).","BEP = K₁ + (c₁ − c₂) = 99."],"trap":"Bull Spread: Mua K thấp + Bán K cao; Bear Spread: Mua K cao + Bán K thấp!"}]},{"id":"fm-capm","type":"formula","label":"🔗 Công thức: CAPM → WACC → NPV / FCFF","title":"Sơ đồ dây chuyền công thức: Rf, β, Rm → CAPM → WACC → Định giá DN (FCFF) & Dự án (NPV)","hint":"Bấm nút giả định nhanh (vd 'Lãi suất Rf ↑', 'Beta β ↑', 'Thuế suất T ↑') để thấy tác động dây chuyền đến WACC & NPV","shocks":[{"label":"Lãi suất Rf ↑","nodeId":"rf","dir":1},{"label":"Beta (β) ↑","nodeId":"beta","dir":1},{"label":"Thuế suất T ↑","nodeId":"tax","dir":1},{"label":"Dòng tiền FCFF ↑","nodeId":"fcff","dir":1}],"nodes":[{"id":"rf","col":0,"row":0,"color":5,"title":"Lãi suất phi rủi ro (Rf)","formula":"TP Chính phủ chuẩn","desc":"Nền tảng chi phí cơ hội của vốn (thường lấy lợi suất trái phiếu Chính phủ kỳ hạn dài).","points":["Rf tăng kéo cả Ke (chi phí VCSH) và Kd (lãi suất vay) tăng lên → WACC tăng → NPV & EV GIẢM."],"trap":"Lãi suất thị trường tăng luôn làm giảm giá trị hiện tại (PV) của mọi tài sản tài chính."},{"id":"beta","col":0,"row":1,"color":1,"title":"Hệ số Beta (β) & Rm","formula":"β = Cov(Ri,Rm)/Var(Rm)","desc":"Đo lường rủi ro HỆ THỐNG (không thể đa dạng hóa) của cổ phiếu so với danh mục thị trường.","points":["β = 1: biến động ngang thị trường; β > 1: nhạy hơn thị trường; β = 0: tài sản phi rủi ro.","Phần bù rủi ro thị trường = (Rm − Rf)."],"trap":"Nếu đề cho sẵn 'Phần bù rủi ro thị trường = 8%' thì KHÔNG trừ Rf thêm lần nữa!"},{"id":"tax","col":0,"row":2,"color":2,"title":"Thuế suất TNDN (T)","formula":"Lá chắn thuế = Kd × T","desc":"Chi phí lãi vay được khấu trừ thuế thu nhập doanh nghiệp tạo ra lá chắn thuế (Tax Shield).","points":["Thuế suất T tăng ⇒ Chi phí nợ sau thuế Kd(1−T) GIẢM ⇒ WACC giảm (giả định Kd không đổi)."],"trap":"Lá chắn thuế chỉ áp dụng cho NỢ VAY (Kd), KHÔNG nhân (1−T) vào cổ tức cổ phiếu ưu đãi hay VCSH!"},{"id":"ke","col":1,"row":0,"color":0,"title":"Chi phí VCSH (CAPM)","formula":"Ke = Rf + β(Rm − Rf)","desc":"Tỷ suất sinh lời yêu cầu tối thiểu của cổ đông phổ thông theo mô hình định giá tài sản vốn CAPM.","points":["Khi tính từ mô hình Gordon: Ke = D₁/P₀ + g.","Phát hành cổ phiếu mới có chi phí phát hành F: Ke_mới = D₁/[P₀(1−F)] + g."],"trap":"Beta tăng kéo Ke tăng cùng chiều, dẫn đến WACC tăng và giá trị doanh nghiệp giảm."},{"id":"kdat","col":1,"row":2,"color":4,"title":"Chi phí Nợ sau thuế","formula":"Kd_at = Kd × (1 − T)","desc":"Chi phí sử dụng vốn vay thực tế sau khi tính đến lợi ích lá chắn thuế của lãi vay.","points":["Kd là lợi suất đáo hạn (YTM) của trái phiếu doanh nghiệp, không phải lãi suất danh nghĩa (coupon) nếu giá ≠ mệnh giá."],"trap":"Luôn dùng YTM hiện hành làm Kd trước thuế, không lấy lãi suất coupon lịch sử!"},{"id":"wacc","col":2,"row":1,"color":3,"title":"Chi phí vốn BQ (WACC)","formula":"WACC = We·Ke + Wd·Kd(1−T)","desc":"Tỷ suất chiết khấu chuẩn cho dòng tiền toàn doanh nghiệp (FCFF) và các dự án có rủi ro tương đương doanh nghiệp.","points":["Tỷ trọng We, Wd phải tính theo GIÁ TRỊ THỊ TRƯỜNG của vốn chủ và nợ, không dùng giá trị sổ sách."],"trap":"WACC tăng làm giảm mạnh NPV của các dự án dài hạn (dòng tiền rơi vào những năm xa)."},{"id":"fcff","col":2,"row":2,"color":6,"title":"Dòng tiền tự do (FCFF)","formula":"EBIT(1−T)+Khấu hao−CapEx−ΔNWC","desc":"Dòng tiền tự do thuộc về cả chủ nợ và cổ đông trước khi trả lãi vay và gốc nợ.","points":["FCFF chiết khấu bằng WACC → ra Giá trị doanh nghiệp (EV).","FCFE (thuộc cổ đông) chiết khấu bằng Ke → ra Giá trị vốn chủ (Equity Value)."],"trap":"Bẫy ghép cặp sai: FCFF đi với WACC (ra EV); FCFE đi với Ke (ra Equity) — cấm tráo đổi!"},{"id":"npv","col":3,"row":1,"color":7,"title":"Giá trị DN (EV) & NPV","formula":"EV = Σ FCFFt/(1+WACC)^t","desc":"Tiêu chuẩn vàng ra quyết định đầu tư: chấp nhận dự án khi NPV > 0 (tương đương IRR > WACC).","points":["Giá trị vốn chủ = EV − Nợ ròng (Nợ vay − Tiền mặt).","Khi 2 dự án loại trừ nhau có mâu thuẫn NPV vs IRR ⇒ luôn chọn theo NPV!"],"trap":"NPV giả định tái đầu tư dòng tiền ở mức WACC (thực tế hơn giả định tái đầu tư ở mức IRR)."}],"edges":[{"from":"rf","to":"ke","dir":1,"label":"+"},{"from":"beta","to":"ke","dir":1,"label":"+"},{"from":"rf","to":"kdat","dir":1,"label":"+"},{"from":"tax","to":"kdat","dir":-1,"label":"−"},{"from":"ke","to":"wacc","dir":1,"label":"+"},{"from":"kdat","to":"wacc","dir":1,"label":"+"},{"from":"wacc","to":"npv","dir":-1,"label":"−"},{"from":"fcff","to":"npv","dir":1,"label":"+"}]},{"id":"fm-dupont","type":"formula","label":"🔗 Công thức: Chuỗi DuPont → ROE → g → P/E","title":"Sơ đồ dây chuyền công thức: BCTC → DuPont 3–5 nhân tố → ROE → Tăng trưởng g → Định giá","hint":"Bấm nút giả định nhanh (vd 'Biên LN ↑', 'Lãi suất ↑') hoặc bấm 1 ô bất kỳ để xem lan truyền tăng (xanh) / giảm (đỏ)","shocks":[{"label":"Biên LN ròng ↑","nodeId":"ros","dir":1},{"label":"Đòn bẩy TC (EM) ↑","nodeId":"em","dir":1},{"label":"Chi phí lãi vay ↑","nodeId":"int","dir":1},{"label":"Lãi suất (Ke) ↑","nodeId":"ke","dir":1}],"nodes":[{"id":"int","col":0,"row":0,"color":5,"title":"Chi phí lãi vay & Thuế","formula":"EBT/EBIT · LNST/EBT","desc":"Hai nhân tố mở rộng của mô hình DuPont 5 nhân tố: Gánh nặng lãi vay (EBT/EBIT) và Gánh nặng thuế (LNST/EBT).","points":["Chi phí lãi vay tăng → Gánh nặng lãi vay (EBT/EBIT) GIẢM → Biên LN ròng (ROS) GIẢM.","Thuế suất TNDN tăng → LNST/EBT giảm → kéo ROE giảm."],"trap":"Vay nợ nhiều làm Đòn bẩy (EM) tăng nhưng đồng thời làm EBT/EBIT giảm — chỉ có lợi khi ROA > lãi suất vay!"},{"id":"ros","col":1,"row":0,"color":0,"title":"Biên LN ròng (ROS)","formula":"ROS = LNST / Doanh thu","desc":"Đo hiệu quả kiểm soát chi phí và định giá bán trên Báo cáo KQKD (B02).","points":["DuPont 5 nhân tố tách ROS = (LNST/EBT) × (EBT/EBIT) × (EBIT/Doanh thu).","ROS tăng trực tiếp kéo ROA và ROE tăng cùng chiều."],"trap":"Ngành bán lẻ thường ROS thấp nhưng Vòng quay tài sản (TAT) rất cao."},{"id":"tat","col":1,"row":1,"color":1,"title":"Vòng quay Tổng TS (TAT)","formula":"TAT = Doanh thu / Tổng TS BQ","desc":"Đo hiệu quả sử dụng tài sản trên Bảng cân đối kế toán (B01) để tạo ra doanh thu.","points":["ROA = ROS × TAT.","Luôn dùng Tổng tài sản BÌNH QUÂN (đầu kỳ + cuối kỳ)/2 khi kết hợp chỉ tiêu thời kỳ (Doanh thu) và thời điểm (Tổng TS)."],"trap":"Bẫy chuẩn phòng thi: lấy Tổng TS cuối kỳ thay vì bình quân khi đề cho cả 2 mốc đầu/cuối kỳ!"},{"id":"em","col":1,"row":2,"color":4,"title":"Đòn bẩy TC (Equity Multiplier)","formula":"EM = Tổng TS / VCSH = 1 + D/E","desc":"Phản ánh mức độ sử dụng nợ vay để khuếch đại lợi nhuận trên vốn chủ sở hữu.","points":["EM tăng ⇒ ROE = ROA × EM tăng (khi ROA > 0), nhưng rủi ro tài chính cũng tăng.","Tổng TS / VCSH = 1 / (1 − Hệ số nợ)."],"trap":"Hệ số nợ (D/A) = 60% ⇒ EM = 1 / (1 − 0,6) = 2,5 (KHÔNG phải 1,6!)."},{"id":"roe","col":2,"row":1,"color":3,"title":"ROE (DuPont 3 nhân tố)","formula":"ROE = ROS × TAT × EM","desc":"Tỷ suất sinh lời trên vốn chủ sở hữu — trung tâm kết nối KQKD (ROS), hiệu suất tài sản (TAT) và cấu trúc vốn (EM).","points":["ROE = LNST / VCSH bình quân = ROA × EM.","Cho thấy tăng ROE đến từ năng lực lõi (ROS, TAT) hay từ vay nợ (EM)."],"trap":"ROE tăng mạnh chỉ nhờ vay nợ (EM tăng vọt) trong khi ROS giảm là dấu hiệu rủi ro chất lượng lợi nhuận."},{"id":"b","col":2,"row":2,"color":2,"title":"Tỷ lệ giữ lại LN (b)","formula":"b = 1 − Tỷ lệ chi trả cổ tức","desc":"Phần lợi nhuận sau thuế giữ lại để tái đầu tư (Retention Ratio / Plowback Ratio).","points":["Cổ tức chia 40% ⇒ b = 60% = 0,6.","b tăng làm tốc độ tăng trưởng bền vững g tăng cùng chiều."],"trap":"Nhầm b (tỷ lệ giữ lại) với d (tỷ lệ chi trả cổ tức) trong công thức g = ROE × b!"},{"id":"g","col":3,"row":1,"color":3,"title":"Tăng trưởng bền vững (g)","formula":"g = ROE × b","desc":"Tốc độ tăng trưởng lợi nhuận và cổ tức tối đa DN đạt được mà không cần phát hành thêm vốn cổ phần mới hay tăng đòn bẩy.","points":["VD: ROE = 20%, chia cổ tức 30% (b = 70%) ⇒ g = 20% × 0,7 = 14%."],"trap":"Trong mô hình Gordon bắt buộc điều kiện k_e > g (nếu g ≥ k_e công thức vô nghĩa)."},{"id":"ke","col":3,"row":0,"color":5,"title":"Lãi suất / Chi phí VCSH (Ke)","formula":"Ke = Rf + β(Rm − Rf)","desc":"Tỷ suất sinh lời yêu cầu của cổ đông theo CAPM — tăng cùng chiều với lãi suất phi rủi ro Rf và rủi ro thị trường.","points":["Lãi suất thị trường tăng ⇒ Ke tăng ⇒ mẫu số (Ke − g) tăng ⇒ Giá cổ phiếu P₀ và P/E hợp lý GIẢM."],"trap":"Lãi suất tăng luôn kéo GIẢM cả giá trái phiếu lẫn giá cổ phiếu (tỷ lệ nghịch)!"},{"id":"val","col":4,"row":1,"color":6,"title":"Giá CP (Gordon) & P/E","formula":"P₀ = D₁/(Ke−g) · P/E = (1−b)/(Ke−g)","desc":"Mô hình chiết khấu cổ tức tăng trưởng đều (Gordon Growth Model) và P/E cơ bản dẫn xuất từ ROE, g và Ke.","points":["D₁ = D₀ × (1 + g).","g tăng → (Ke − g) giảm → P₀ và P/E tăng; Ke tăng → P₀ và P/E giảm."],"trap":"Luôn phân biệt D₀ (cổ tức vừa trả) và D₁ (cổ tức kỳ tới = D₀(1+g)) — lỗi sai phổ biến nhất phòng thi!"}],"edges":[{"from":"int","to":"ros","dir":-1,"label":"−"},{"from":"ros","to":"roe","dir":1,"label":"+"},{"from":"tat","to":"roe","dir":1,"label":"+"},{"from":"em","to":"roe","dir":1,"label":"+"},{"from":"roe","to":"g","dir":1,"label":"+"},{"from":"b","to":"g","dir":1,"label":"+"},{"from":"g","to":"val","dir":1,"label":"+"},{"from":"ke","to":"val","dir":-1,"label":"−"}]}];
+
+  function buildQuizUrl(topicId) {
+    const spec = TOPIC_LINKS[topicId];
+    if (!spec) return EXAM_FILE + "#browse";
+    if (spec.topic) return EXAM_FILE + "#browse&topic=" + encodeURIComponent(spec.topic);
+    if (spec.q) return EXAM_FILE + "#browse&q=" + encodeURIComponent(spec.q);
+    return EXAM_FILE + "#browse";
+  }
+
+  function makePracticeLink(topicId) {
+    const a = el("a", "practice-link", "Luyện câu chủ đề này →");
+    a.href = buildQuizUrl(topicId);
+    a.title = "Mở Ngân hàng đề " + EXAM_FILE + " đã lọc sẵn đúng chủ đề này";
+    return a;
+  }
+
+  function wrapSvgLines(str, maxChars) {
+    const out = [];
+    for (const para of String(str || "").split("\n")) {
+      const words = para.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) continue;
+      let line = words[0];
+      for (let i = 1; i < words.length; i++) {
+        if ((line + " " + words[i]).length <= maxChars) line += " " + words[i];
+        else { out.push(line); line = words[i]; }
+      }
+      out.push(line);
+    }
+    return out.join("\n");
+  }
+
+  function evalPayoff(id, s) {
+    switch (id) {
+      case "long-call": return Math.max(0, s - 100) - 10;
+      case "short-call": return 10 - Math.max(0, s - 100);
+      case "long-put": return Math.max(0, 100 - s) - 10;
+      case "short-put": return 10 - Math.max(0, 100 - s);
+      case "protective-put": return (s - 100) + Math.max(0, 100 - s) - 8;
+      case "covered-call": return (s - 100) + 6 - Math.max(0, s - 110);
+      case "long-straddle": return Math.max(0, s - 100) + Math.max(0, 100 - s) - 15;
+      case "bull-call": return Math.max(0, s - 90) - Math.max(0, s - 110) - 9;
+      case "leg-stock": return s - 100;
+      case "leg-long-put-8": return Math.max(0, 100 - s) - 8;
+      case "leg-short-call-110-6": return 6 - Math.max(0, s - 110);
+      case "leg-long-call-8": return Math.max(0, s - 100) - 8;
+      case "leg-long-put-7": return Math.max(0, 100 - s) - 7;
+      default: return 0;
+    }
+  }
+
+  function computeFormulaShock(m, startId, startDir) {
+    const impact = new Map();
+    if (!startId || !startDir) return impact;
+    impact.set(startId, startDir);
+    const queue = [{ id: startId, dir: startDir }];
+    let guard = 0;
+    while (queue.length && guard++ < 64) {
+      const cur = queue.shift();
+      for (const e of m.edges) {
+        if (e.from !== cur.id) continue;
+        const nextDir = cur.dir * (e.dir || 1);
+        const prev = impact.get(e.to);
+        if (prev == null) {
+          impact.set(e.to, nextDir);
+          queue.push({ id: e.to, dir: nextDir });
+        } else if (prev !== nextDir && prev !== 0) {
+          impact.set(e.to, 0);
+        }
+      }
+    }
+    return impact;
+  }
+
+  function renderModelsTabs() {
+    $("md-tabs").replaceChildren(...MODELS.map(m => {
+      const b = el("button", m.id === state.mdId ? "on" : "", m.label);
+      b.onclick = () => {
+        state.mdId = m.id;
+        state.mdSel = null;
+        state.mdShock = null;
+        renderModelsTabs();
+        renderModels();
+      };
+      return b;
+    }));
+  }
+
+  function renderModels() {
+    const m = MODELS.find(x => x.id === state.mdId) || MODELS[0];
+    $("md-heading").textContent = m.title;
+    $("md-hint").textContent = m.hint || "Bấm vào từng phần tử trên sơ đồ để xem chi tiết";
+    const subbar = $("md-subbar");
+    subbar.replaceChildren();
+    subbar.hidden = true;
+
+    if (m.type === "timeline") renderTimeline(m);
+    else if (m.type === "swimlane") renderSwimlane(m);
+    else if (m.type === "payoff") renderPayoff(m, subbar);
+    else if (m.type === "formula") renderFormulaMap(m, subbar);
+  }
+
+  function renderTimeline(m) {
+    const items = m.items;
+    const selId = state.mdSel || items[0].id;
+    const padX = 148, stepX = 200;
+    const W = Math.max(1100, padX * 2 + (items.length - 1) * stepX);
+    const H = 450, spineY = 225, cw = 246, ch = 104;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    // Spine line + arrow
+    svg.append(svgEl("line", { x1: 36, y1: spineY, x2: W - 44, y2: spineY, stroke: "var(--acc)", "stroke-width": 4.5, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `${W - 32},${spineY} ${W - 50},${spineY - 9} ${W - 50},${spineY + 9}`, fill: "var(--acc)" }));
+
+    let active = items[0];
+    items.forEach((it, idx) => {
+      const cx = padX + idx * stepX;
+      const top = idx % 2 === 0;
+      const pal = PALETTE[it.color % PALETTE.length];
+      const sel = selId === it.id;
+      if (sel) active = it;
+
+      const cardY = top ? 24 : H - 24 - ch;
+      const stemY1 = top ? spineY - 18 : spineY + 18;
+      const stemY2 = top ? cardY + ch : cardY;
+      svg.append(svgEl("line", { x1: cx, y1: stemY1, x2: cx, y2: stemY2, stroke: pal.stroke, "stroke-width": sel ? 3 : 2, "stroke-dasharray": "4 3" }));
+
+      // Card
+      const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
+      g.append(svgEl("rect", {
+        x: cx - cw / 2, y: cardY, width: cw, height: ch, rx: 12,
+        fill: pal.fill, stroke: pal.stroke, "stroke-width": sel ? 3 : 2
+      }));
+      const titleWrap = wrapSvgLines(it.title, 26);
+      const subWrap = wrapSvgLines(it.sub, 30);
+      addSvgText(g, cx, cardY + 34, titleWrap, { size: 13.5, weight: 700, lh: 17 });
+      addSvgText(g, cx, cardY + 76, subWrap, { size: 11.8, weight: 500, fill: "var(--muted)", lh: 15 });
+      g.onclick = () => { state.mdSel = it.id; renderModels(); };
+      svg.append(g);
+
+      // Time pill on spine
+      const pw = Math.min(176, Math.max(94, it.time.length * 8.2 + 24));
+      const pg = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
+      pg.append(svgEl("rect", {
+        x: cx - pw / 2, y: spineY - 17, width: pw, height: 34, rx: 17,
+        fill: sel ? "#164e63" : "var(--panel)", stroke: sel ? "#67d5ea" : pal.stroke, "stroke-width": sel ? 2.6 : 2
+      }));
+      addSvgText(pg, cx, spineY, it.time, { size: 12.6, weight: 700, fill: sel ? "#ecfeff" : pal.stroke });
+      pg.onclick = () => { state.mdSel = it.id; renderModels(); };
+      svg.append(pg);
+    });
+
+    $("stage-md").replaceChildren(svg);
+    enableDragPan($("stage-md"));
+    applyZoom("md");
+    renderInspector("insp-md", {
+      title: active.time + " — " + active.title,
+      badge: "Mốc thời hạn",
+      desc: active.desc,
+      points: active.points,
+      trap: active.trap,
+      formula: active.formula
+    });
+  }
+
+  function renderSwimlane(m) {
+    const lanes = m.lanes, steps = m.steps, edges = m.edges || [];
+    const selId = state.mdSel || steps[0].id;
+    const headW = 184, colW = 228, colGap = 32, laneH = 128, pad = 16;
+    const maxCol = Math.max(...steps.map(s => s.col));
+    const W = headW + (maxCol + 1) * colW + maxCol * colGap + pad * 2 + 16;
+    const H = lanes.length * laneH + pad * 2;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const mk = svgEl("marker", { id: "arr-md", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+    mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "var(--acc)" }));
+    defs.append(mk);
+    svg.append(defs);
+
+    // Draw lanes
+    lanes.forEach((ln, li) => {
+      const y = pad + li * laneH;
+      const pal = PALETTE[ln.color % PALETTE.length];
+      svg.append(svgEl("rect", {
+        x: pad, y, width: W - pad * 2, height: laneH,
+        fill: li % 2 === 0 ? "var(--panel)" : "var(--soft)", stroke: "var(--line)", "stroke-width": 1
+      }));
+      svg.append(svgEl("rect", {
+        x: pad, y, width: headW - 8, height: laneH,
+        fill: pal.fill, stroke: pal.stroke, "stroke-width": 1.6
+      }));
+      svg.append(svgEl("rect", { x: pad, y, width: 6, height: laneH, fill: pal.stroke }));
+      addSvgText(svg, pad + (headW - 8) / 2 + 3, y + laneH / 2, wrapSvgLines(ln.name, 18), { size: 13.5, weight: 700, fill: "var(--ink)", lh: 18 });
+    });
+
+    const bw = 208, bh = 88;
+    const pos = new Map();
+    steps.forEach(s => {
+      const x = pad + headW + 12 + s.col * (colW + colGap) + (colW - bw) / 2;
+      const y = pad + s.lane * laneH + (laneH - bh) / 2;
+      pos.set(s.id, { x, y, w: bw, h: bh, s });
+    });
+
+    // Draw edges
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+    edges.forEach(e => {
+      const a = pos.get(e.from), b = pos.get(e.to);
+      if (!a || !b) return;
+      let d, lx, ly;
+      if (a.s.lane === b.s.lane) {
+        const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
+        d = `M ${x1} ${y1} L ${x2} ${y2}`;
+        lx = (x1 + x2) / 2; ly = y1 - 12;
+      } else if (a.s.col === b.s.col) {
+        const down = b.y > a.y;
+        const x1 = a.x + a.w / 2, y1 = down ? a.y + a.h : a.y, y2 = down ? b.y : b.y + b.h;
+        d = `M ${x1} ${y1} L ${x1} ${y2}`;
+        lx = x1; ly = (y1 + y2) / 2;
+      } else {
+        const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+        const x2 = b.x, y2 = b.y + b.h / 2;
+        const midX = (x1 + x2) / 2;
+        d = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+        lx = midX; ly = (y1 + y2) / 2;
+      }
+      gEdges.append(svgEl("path", { d, fill: "none", stroke: "var(--acc)", "stroke-width": 2.2, "marker-end": "url(#arr-md)" }));
+      if (e.label) {
+        const lw = Math.min(138, e.label.length * 6.5 + 14);
+        gEdges.append(svgEl("rect", { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6, fill: "var(--panel)", stroke: "var(--acc-line)", "stroke-width": 1 }));
+        addSvgText(gEdges, lx, ly, e.label, { size: 10.8, weight: 700, fill: "var(--acc-text)" });
+      }
+    });
+
+    // Draw step nodes
+    let active = steps[0];
+    steps.forEach(s => {
+      const p = pos.get(s.id);
+      const pal = PALETTE[lanes[s.lane].color % PALETTE.length];
+      const sel = selId === s.id;
+      if (sel) active = s;
+      const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") });
+      g.append(svgEl("rect", {
+        x: p.x, y: p.y, width: p.w, height: p.h, rx: 11,
+        fill: pal.fill, stroke: pal.stroke, "stroke-width": sel ? 3 : 2
+      }));
+      // Step number badge
+      g.append(svgEl("circle", { cx: p.x + 16, cy: p.y + 16, r: 11, fill: pal.stroke }));
+      addSvgText(g, p.x + 16, p.y + 16, String(s.num), { size: 11.5, weight: 700, fill: "#fff" });
+      addSvgText(g, p.x + p.w / 2 + 6, p.y + 34, wrapSvgLines(s.title, 22), { size: 13, weight: 700, lh: 16 });
+      if (s.sub) addSvgText(g, p.x + p.w / 2, p.y + 70, wrapSvgLines(s.sub, 27), { size: 11.2, weight: 500, fill: "var(--muted)", lh: 14 });
+      g.onclick = () => { state.mdSel = s.id; renderModels(); };
+      gNodes.append(g);
+    });
+
+    $("stage-md").replaceChildren(svg);
+    enableDragPan($("stage-md"));
+    applyZoom("md");
+    renderInspector("insp-md", {
+      title: `Bước ${active.num}: ${active.title}`,
+      badge: lanes[active.lane].name.replace(/\n/g, " "),
+      desc: active.desc,
+      points: active.points,
+      trap: active.trap,
+      formula: active.formula
+    });
+  }
+
+  function renderPayoff(m, subbar) {
+    const strats = m.strategies;
+    const st = strats.find(x => x.id === state.mdSel) || strats[0];
+    subbar.hidden = false;
+    subbar.append(el("span", "bar-lbl", "Chọn chiến lược:"));
+    strats.forEach(s => {
+      const b = el("button", s.id === st.id ? "on" : "", s.name);
+      b.onclick = () => { state.mdSel = s.id; renderModels(); };
+      subbar.append(b);
+    });
+
+    const W = 900, H = 476;
+    const x0 = 76, x1 = 852, yTop = 90, yBot = 412;
+    const sMin = 60, sMax = 140, pMin = -35, pMax = 35;
+    const sx = s => x0 + (s - sMin) / (sMax - sMin) * (x1 - x0);
+    const sy = p => {
+      const cp = Math.max(pMin, Math.min(pMax, p));
+      return yBot - (cp - pMin) / (pMax - pMin) * (yBot - yTop);
+    };
+    const yZero = sy(0);
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    // Top summary banner inside SVG (well padded)
+    svg.append(svgEl("rect", { x: 24, y: 12, width: W - 48, height: 46, rx: 10, fill: "var(--panel)", stroke: "var(--line)", "stroke-width": 1.4 }));
+    addSvgText(svg, 42, 35, st.name + "  ·  " + st.params, { size: 14, weight: 700, fill: "var(--acc-text)", anchor: "start" });
+    addSvgText(svg, W - 42, 35, "BEP: " + st.bep + "  |  Lãi max: " + st.maxProfit + "  |  Lỗ max: " + st.maxLoss, { size: 12.2, weight: 600, fill: "var(--muted)", anchor: "end" });
+
+    // Grid lines
+    for (let p = -30; p <= 30; p += 10) {
+      const y = sy(p);
+      svg.append(svgEl("line", { x1: x0, y1: y, x2: x1, y2: y, stroke: p === 0 ? "var(--ink)" : "var(--line)", "stroke-width": p === 0 ? 1.8 : 1, "stroke-dasharray": p === 0 ? "none" : "4 4" }));
+      addSvgText(svg, x0 - 12, y, (p > 0 ? "+" : "") + p, { size: 12, weight: p === 0 ? 700 : 500, fill: "var(--muted)", anchor: "end" });
+    }
+    for (let s = 60; s <= 140; s += 10) {
+      const x = sx(s);
+      svg.append(svgEl("line", { x1: x, y1: yTop, x2: x, y2: yBot, stroke: "var(--line)", "stroke-width": 1, "stroke-dasharray": "4 4" }));
+      addSvgText(svg, x, yBot + 20, String(s), { size: 12, weight: 600, fill: "var(--muted)" });
+    }
+
+    // Axis labels
+    addSvgText(svg, (x0 + x1) / 2, H - 14, "Giá tài sản cơ sở lúc đáo hạn (S_T)", { size: 13.5, weight: 700, fill: "var(--ink)" });
+    addSvgText(svg, 24, yTop - 14, "Lãi / Lỗ (P&L)", { size: 12.8, weight: 700, fill: "var(--ink)", anchor: "start" });
+
+    // Sample points for shaded profit & loss polygons
+    const pts = [];
+    for (let s = sMin; s <= sMax; s += 0.5) pts.push({ s, p: evalPayoff(st.id, s) });
+
+    // Shaded profit (p > 0) and loss (p < 0)
+    const buildRegion = (isPos) => {
+      let seg = [];
+      const flush = () => {
+        if (seg.length < 2) { seg = []; return; }
+        const poly = [`${sx(seg[0].s).toFixed(1)},${yZero.toFixed(1)}`,
+          ...seg.map(pt => `${sx(pt.s).toFixed(1)},${sy(pt.p).toFixed(1)}`),
+          `${sx(seg[seg.length - 1].s).toFixed(1)},${yZero.toFixed(1)}`].join(" ");
+        svg.append(svgEl("polygon", { points: poly, fill: isPos ? "var(--ok-solid)" : "var(--bad-solid)", opacity: 0.2 }));
+        seg = [];
+      };
+      for (const pt of pts) {
+        if (isPos ? pt.p >= 0 : pt.p <= 0) seg.push(pt);
+        else flush();
+      }
+      flush();
+    };
+    buildRegion(true);
+    buildRegion(false);
+
+    // Component legs (dashed) if combined strategy
+    if (st.legs) {
+      st.legs.forEach((lg, li) => {
+        const legPts = [];
+        for (let s = sMin; s <= sMax; s += 2) legPts.push(`${sx(s).toFixed(1)},${sy(evalPayoff(lg.legId, s)).toFixed(1)}`);
+        svg.append(svgEl("polyline", {
+          points: legPts.join(" "), fill: "none",
+          stroke: li === 0 ? "var(--c2)" : "var(--c5)", "stroke-width": 1.8, "stroke-dasharray": "6 4", opacity: 0.85
+        }));
+      });
+    }
+
+    // Strike vertical dashed markers
+    (st.strikes || []).forEach(k => {
+      const kx = sx(k.x);
+      svg.append(svgEl("line", { x1: kx, y1: yTop, x2: kx, y2: yBot, stroke: "var(--c3)", "stroke-width": 1.8, "stroke-dasharray": "5 4" }));
+      const kw = k.label.length * 7.2 + 18;
+      svg.append(svgEl("rect", { x: kx - kw / 2, y: yTop + 6, width: kw, height: 24, rx: 7, fill: "var(--c3-bg)", stroke: "var(--c3)", "stroke-width": 1.4 }));
+      addSvgText(svg, kx, yTop + 18, k.label, { size: 12, weight: 700, fill: "var(--c3)" });
+    });
+
+    // Main payoff curve
+    const mainPts = pts.map(pt => `${sx(pt.s).toFixed(1)},${sy(pt.p).toFixed(1)}`).join(" ");
+    svg.append(svgEl("polyline", { points: mainPts, fill: "none", stroke: "var(--acc)", "stroke-width": 3.6, "stroke-linejoin": "round" }));
+
+    // BEP markers
+    (st.beps || []).forEach((b, bi) => {
+      const bx = sx(b.x);
+      svg.append(svgEl("circle", { cx: bx, cy: yZero, r: 6.5, fill: "var(--ok-solid)", stroke: "var(--panel)", "stroke-width": 2.4 }));
+      const bw = b.label.length * 7.2 + 18;
+      const by = bi % 2 === 0 ? yZero - 34 : yZero + 12;
+      svg.append(svgEl("rect", { x: bx - bw / 2, y: by, width: bw, height: 24, rx: 7, fill: "var(--ok-bg)", stroke: "var(--ok-solid)", "stroke-width": 1.4 }));
+      addSvgText(svg, bx, by + 12, b.label, { size: 12, weight: 700, fill: "var(--ok)" });
+    });
+
+    // Profit / Loss zone legend badges
+    svg.append(svgEl("rect", { x: x0 + 10, y: yTop + 6, width: 88, height: 24, rx: 6, fill: "var(--ok-bg)", stroke: "var(--ok-line)" }));
+    addSvgText(svg, x0 + 54, yTop + 18, "▲ Vùng Lãi", { size: 11.8, weight: 700, fill: "var(--ok)" });
+    svg.append(svgEl("rect", { x: x0 + 10, y: yBot - 30, width: 88, height: 24, rx: 6, fill: "var(--bad-bg)", stroke: "var(--bad-line)" }));
+    addSvgText(svg, x0 + 54, yBot - 18, "▼ Vùng Lỗ", { size: 11.8, weight: 700, fill: "var(--bad)" });
+
+    $("stage-md").replaceChildren(svg);
+    enableDragPan($("stage-md"));
+    applyZoom("md");
+    renderInspector("insp-md", {
+      title: st.name,
+      badge: st.group,
+      desc: st.desc + " Kỳ vọng thị trường: " + st.outlook + ".",
+      formula: st.formula + "  |  BEP: " + st.bep,
+      points: [
+        "Lãi tối đa (Max Profit): " + st.maxProfit,
+        "Lỗ tối đa (Max Loss): " + st.maxLoss,
+        ...st.points
+      ],
+      trap: st.trap
+    });
+  }
+
+  function renderFormulaMap(m, subbar) {
+    const nodes = m.nodes, edges = m.edges;
+    const selId = state.mdSel || nodes[0].id;
+    const shock = state.mdShock; // { nodeId, dir } or null
+    const impact = shock ? computeFormulaShock(m, shock.nodeId, shock.dir) : new Map();
+
+    subbar.hidden = false;
+    subbar.append(el("span", "bar-lbl", "Giả định biến động:"));
+    (m.shocks || []).forEach(sh => {
+      const on = shock && shock.nodeId === sh.nodeId && shock.dir === sh.dir;
+      const b = el("button", on ? "shock-on" : "", sh.label);
+      b.onclick = () => {
+        state.mdShock = on ? null : { nodeId: sh.nodeId, dir: sh.dir };
+        state.mdSel = sh.nodeId;
+        renderModels();
+      };
+      subbar.append(b);
+    });
+    const bUp = el("button", shock && shock.nodeId === selId && shock.dir === 1 ? "on" : "", "Ô đang chọn ↑");
+    bUp.onclick = () => { state.mdShock = { nodeId: selId, dir: 1 }; renderModels(); };
+    const bDn = el("button", shock && shock.nodeId === selId && shock.dir === -1 ? "danger" : "", "Ô đang chọn ↓");
+    bDn.onclick = () => { state.mdShock = { nodeId: selId, dir: -1 }; renderModels(); };
+    const bClr = el("button", "", "Đặt lại");
+    bClr.onclick = () => { state.mdShock = null; renderModels(); };
+    subbar.append(bUp, bDn, bClr);
+
+    const colW = 236, colGap = 58, rowH = 92, rowGap = 28, pad = 28;
+    const maxCol = Math.max(...nodes.map(n => n.col));
+    const maxRow = Math.max(...nodes.map(n => n.row));
+    const W = pad * 2 + (maxCol + 1) * colW + maxCol * colGap;
+    const H = pad * 2 + (maxRow + 1) * rowH + maxRow * rowGap;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    svg.dataset.w = W;
+
+    const defs = svgEl("defs");
+    const addMk = (id, fill) => {
+      const mk = svgEl("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
+      mk.append(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill }));
+      defs.append(mk);
+    };
+    addMk("arr-fm", "var(--acc)");
+    addMk("arr-fm-ok", "var(--ok-solid)");
+    addMk("arr-fm-bad", "var(--bad-solid)");
+    svg.append(defs);
+
+    const pos = new Map();
+    nodes.forEach(n => {
+      pos.set(n.id, { x: pad + n.col * (colW + colGap), y: pad + n.row * (rowH + rowGap), w: colW, h: rowH, n });
+    });
+
+    const gEdges = svgEl("g"), gNodes = svgEl("g");
+    svg.append(gEdges, gNodes);
+
+    edges.forEach(e => {
+      const a = pos.get(e.from), b = pos.get(e.to);
+      if (!a || !b) return;
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+      const x2 = b.x, y2 = b.y + b.h / 2;
+      const mx = (x1 + x2) / 2;
+      const d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+      const activeEdge = shock && impact.has(e.from) && impact.has(e.to);
+      const tgtDir = impact.get(e.to);
+      const stroke = activeEdge ? (tgtDir > 0 ? "var(--ok-solid)" : tgtDir < 0 ? "var(--bad-solid)" : "var(--warn-solid)") : "var(--line-strong)";
+      const mkId = activeEdge ? (tgtDir > 0 ? "arr-fm-ok" : tgtDir < 0 ? "arr-fm-bad" : "arr-fm") : "arr-fm";
+      gEdges.append(svgEl("path", {
+        d, fill: "none", stroke, "stroke-width": activeEdge ? 3 : 2, "marker-end": `url(#${mkId})`,
+        opacity: shock && !activeEdge ? 0.25 : 1
+      }));
+      if (e.label) {
+        const lw = Math.max(26, e.label.length * 7.2 + 12);
+        const ly = (y1 + y2) / 2;
+        gEdges.append(svgEl("rect", {
+          x: mx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 6,
+          fill: "var(--panel)", stroke: e.dir < 0 ? "var(--bad-line)" : "var(--ok-line)", "stroke-width": 1.2,
+          opacity: shock && !activeEdge ? 0.3 : 1
+        }));
+        addSvgText(gEdges, mx, ly, e.label, { size: 11.5, weight: 700, fill: e.dir < 0 ? "var(--bad)" : "var(--ok)" });
+      }
+    });
+
+    let active = nodes[0];
+    nodes.forEach(n => {
+      const p = pos.get(n.id);
+      const pal = PALETTE[n.color % PALETTE.length];
+      const sel = selId === n.id;
+      if (sel) active = n;
+      const imp = impact.get(n.id);
+      const dimmed = shock && imp == null;
+      let fill = pal.fill, stroke = pal.stroke;
+      if (imp === 1) { fill = "var(--ok-bg)"; stroke = "var(--ok-solid)"; }
+      else if (imp === -1) { fill = "var(--bad-bg)"; stroke = "var(--bad-solid)"; }
+      else if (imp === 0) { fill = "var(--warn-bg)"; stroke = "var(--warn-solid)"; }
+
+      const g = svgEl("g", { class: "s-node" + (sel ? " selected" : "") + (dimmed ? " dim" : "") });
+      g.append(svgEl("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: 12, fill, stroke, "stroke-width": sel || imp != null ? 2.8 : 2 }));
+      addSvgText(g, p.x + p.w / 2, p.y + 30, wrapSvgLines(n.title, 25), { size: 13.2, weight: 700, lh: 16.5 });
+      addSvgText(g, p.x + p.w / 2, p.y + 70, wrapSvgLines(n.formula, 29), { size: 11.4, weight: 600, fill: "var(--acc-text)", lh: 14 });
+
+      if (imp != null) {
+        const tag = imp > 0 ? "↑ TĂNG" : imp < 0 ? "↓ GIẢM" : "± 2 CHIỀU";
+        const bw = tag.length * 6.8 + 14;
+        g.append(svgEl("rect", {
+          x: p.x + p.w - bw - 6, y: p.y - 11, width: bw, height: 22, rx: 11,
+          fill: imp > 0 ? "var(--ok-solid)" : imp < 0 ? "var(--bad-solid)" : "var(--warn-solid)"
+        }));
+        addSvgText(g, p.x + p.w - bw / 2 - 6, p.y, tag, { size: 10.5, weight: 700, fill: "#fff" });
+      }
+      g.onclick = () => { state.mdSel = n.id; renderModels(); };
+      gNodes.append(g);
+    });
+
+    $("stage-md").replaceChildren(svg);
+    enableDragPan($("stage-md"));
+    applyZoom("md");
+    const impText = shock && impact.has(active.id)
+      ? (impact.get(active.id) > 0 ? "↑ Bị kéo TĂNG" : impact.get(active.id) < 0 ? "↓ Bị kéo GIẢM" : "± Tác động trái chiều")
+      : "Chuỗi công thức";
+    renderInspector("insp-md", {
+      title: active.title,
+      badge: impText,
+      formula: active.formula,
+      desc: active.desc,
+      points: active.points,
+      trap: active.trap
+    });
+  }
+
   const state = {
     view: "mindmap",
     mmExpanded: new Set(MINDMAP.branches.map(b => b.id)),
@@ -550,7 +1125,10 @@ const StudyMap = (() => {
     fbId: FISHBONES[0].id,
     fbSelected: FISHBONES[0].ribs[0].id,
     csId: CHEATSHEETS[0].id,
-    zoom: { mm: 1, cm: 1, fc: 1, tr: 1, fb: 1 },
+    mdId: MODELS[0].id,
+    mdSel: null,
+    mdShock: null,
+    zoom: { mm: 1, cm: 1, fc: 1, md: 1, tr: 1, fb: 1 },
     mastered: new Set()
   };
 
@@ -772,7 +1350,7 @@ const StudyMap = (() => {
         };
         const bNote = el("button", "sm", "Xem Cornell Note →");
         bNote.onclick = () => { switchView("cornell"); $("cn-filter").value = branchObj.id; renderCornell(); };
-        extra.append(bMark, bNote);
+        extra.append(bMark, bNote, makePracticeLink(branchObj.id));
       }
     }
     renderInspector("insp-mm", activeItem, extra.childNodes.length ? extra : null);
@@ -1317,7 +1895,7 @@ const StudyMap = (() => {
         sheet.classList.toggle("is-mastered", chk.checked);
       };
       lbl.append(chk, document.createTextNode("Đã thuộc"));
-      rightCtrl.append(lbl);
+      rightCtrl.append(makePracticeLink(c.id), lbl);
       head.append(rightCtrl);
 
       const body = el("div", "cornell-body");
@@ -1409,6 +1987,25 @@ const StudyMap = (() => {
         switchView("cornell"); $("cn-filter").value = c.id; renderCornell();
       });
     });
+    MODELS.forEach(m => {
+      if (m.type === "timeline") {
+        m.items.forEach(it => push("models", "Trục & Mô hình", `${it.time}: ${it.title}`, it.desc, (it.points || []).join(" ") + " " + (it.trap || ""), () => {
+          state.mdId = m.id; state.mdSel = it.id; switchView("models");
+        }));
+      } else if (m.type === "swimlane") {
+        m.steps.forEach(s => push("models", "Trục & Mô hình", `${m.label}: ${s.title}`, s.desc, (s.points || []).join(" ") + " " + (s.trap || ""), () => {
+          state.mdId = m.id; state.mdSel = s.id; switchView("models");
+        }));
+      } else if (m.type === "payoff") {
+        m.strategies.forEach(s => push("models", "Trục & Mô hình", `Payoff: ${s.name}`, s.desc, s.params + " " + s.formula + " " + (s.trap || ""), () => {
+          state.mdId = m.id; state.mdSel = s.id; switchView("models");
+        }));
+      } else if (m.type === "formula") {
+        m.nodes.forEach(n => push("models", "Trục & Mô hình", `Công thức: ${n.title}`, n.desc, n.formula + " " + (n.points || []).join(" ") + " " + (n.trap || ""), () => {
+          state.mdId = m.id; state.mdSel = n.id; switchView("models");
+        }));
+      }
+    });
     searchIndex = idx;
     return idx;
   }
@@ -1447,6 +2044,7 @@ const StudyMap = (() => {
     if (v === "mindmap") renderMindMap();
     else if (v === "concept") renderConceptMap();
     else if (v === "flowchart") { renderFlowchartTabs(); renderFlowchart(); }
+    else if (v === "models") { renderModelsTabs(); renderModels(); }
     else if (v === "tree") { renderTreeTabs(); renderTree(); }
     else if (v === "venn") { renderVennTabs(); renderVenn(); }
     else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
@@ -1521,7 +2119,7 @@ const StudyMap = (() => {
     $("sr-clear").onclick = () => { $("g-search").value = ""; $("search-panel").hidden = true; };
 
     const h = location.hash.replace(/^#/, "");
-    const validViews = new Set(["mindmap", "concept", "flowchart", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    const validViews = new Set(["mindmap", "concept", "flowchart", "models", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
     switchView(validViews.has(h) ? h : "mindmap");
   }
 

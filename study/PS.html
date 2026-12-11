@@ -1294,6 +1294,23 @@ const Exam = (() => {
     }));
   }
 
+  function applyBrowseLink() {
+    const rawHash = location.hash.replace(/^#/, "");
+    const qs = new URLSearchParams(location.search);
+    const wantBrowse = qs.get("browse") === "1" || rawHash === "browse" || rawHash.startsWith("browse&") || rawHash.startsWith("browse?");
+    const hp = rawHash.startsWith("browse&") || rawHash.startsWith("browse?")
+      ? new URLSearchParams(rawHash.slice(7)) : new URLSearchParams();
+    const topic = hp.get("topic") || qs.get("topic") || "";
+    const q = hp.get("q") || qs.get("q") || "";
+    if (!wantBrowse && !topic && !q) return;
+    const sel = $("b-topic");
+    const hasTopic = topic && [...sel.options].some(o => o.value === topic);
+    sel.value = hasTopic ? topic : "";
+    $("b-search").value = hasTopic ? q : (q || topic);
+    openBrowse();
+    filterBrowse();
+  }
+
   function showStart() {
     $("resume").hidden = !load();
     renderHistory(); show("start"); window.scrollTo({ top: 0 });
@@ -1331,6 +1348,8 @@ const Exam = (() => {
     document.querySelectorAll("#filters button").forEach(b => { b.onclick = () => setFilter(b.dataset.f); });
     document.addEventListener("keydown", onKey);
     showStart();
+    window.addEventListener("hashchange", applyBrowseLink);
+    applyBrowseLink();
   }
 
   return { init };
