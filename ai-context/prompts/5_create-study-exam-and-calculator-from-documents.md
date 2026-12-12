@@ -6,7 +6,7 @@
 ```text
 Tạo bài thi study mới.
 - Tài liệu: D:\Document\Chung chi Chung Khoan\<tên folder tài liệu>
-- File: study/<MA_DE>.html
+- File: study/<MA_DE>.html (ngân hàng đề đặt ở study/data/<MA_DE>-bank.js, nạp qua <script src> theo ADR #33)
 - Tên môn học: <tên môn học>
 
 Thứ tự ưu tiên:

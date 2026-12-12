@@ -5,7 +5,7 @@
 
 ```text
 Cập nhật bài thi study cũ theo tài liệu mới bỏ thêm vào D:\Document\Chung chi Chung Khoan\.
-- File: study/<MA_DE>.html
+- File: study/<MA_DE>.html (ngân hàng đề BANK nằm ở study/data/<MA_DE>-bank.js theo ADR #33)
 
 Cách xác định tài liệu mới: folder + danh sách nguồn đã dùng nằm ở bảng "Nguồn" trong
 docs/study/<ma-de>.md. File có trong folder mà chưa có trong bảng ⇒ tài liệu mới (bảng ghi Documents/<môn>/

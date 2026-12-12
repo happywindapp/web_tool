@@ -1,4 +1,4 @@
-// Sinh dữ liệu tab "Nhận dạng bài" (const RECOGNIZE) cho study/<CODE>-flowchart.html từ registry Máy tính bài tập CK.
+// Sinh dữ liệu tab "Nhận dạng bài" (recognize) cho study/data/<CODE>-diagram.js từ registry Máy tính bài tập CK.
 // Chạy lại sau khi thêm/sửa dạng bài: node scripts/build-study-flowchart-recognize-data.js [--check]
 const fs = require("node:fs");
 const path = require("node:path");
@@ -18,7 +18,7 @@ const check = process.argv.includes("--check");
 let stale = 0;
 
 for (const [code] of Calc.SUBJECTS) {
-  const file = path.join(ROOT, "study", `${code}-flowchart.html`);
+  const file = path.join(ROOT, "study", "data", `${code}-diagram.js`);
   if (!fs.existsSync(file)) continue;
   const items = [];
   if (Calc.tabHas("match", code)) items.push({ id: "", tab: "match", ...MATCH_ITEM });
@@ -31,19 +31,14 @@ for (const [code] of Calc.SUBJECTS) {
     });
   }
   const tabs = Calc.TABS.filter(([id]) => items.some(it => it.tab === id));
-  const block = `${BEGIN}\n  const RECOGNIZE = ${JSON.stringify({ code, tabs, items })};\n${END}`;
-  const src = fs.readFileSync(file, "utf8");
+  const block = `${BEGIN}\n  recognize: ${JSON.stringify({ code, tabs, items })}\n${END}`;
+  const src = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   const at = src.indexOf(BEGIN), end = src.indexOf(END);
-  let out;
-  if (at >= 0 && end > at) out = src.slice(0, at) + block + src.slice(end + END.length);
-  else {
-    const anchor = src.indexOf("  const EXAM_FILE = ");
-    if (anchor < 0) throw new Error(`${code}: không thấy "const EXAM_FILE" để chèn RECOGNIZE`);
-    out = src.slice(0, anchor) + block + "\n" + src.slice(anchor);
-  }
+  if (at < 0 || end <= at) throw new Error(`${code}: không thấy marker RECOGNIZE:BEGIN/END trong ${file}`);
+  const out = src.slice(0, at) + block + src.slice(end + END.length);
   if (out === src) { console.log(`${code}: up to date (${items.length} dạng bài)`); continue; }
   if (check) { stale++; console.log(`${code}: STALE`); continue; }
-  fs.writeFileSync(file, out);
+  fs.writeFileSync(file, out, "utf8");
   console.log(`${code}: ${items.length} dạng bài, ${tabs.length} nhóm`);
 }
 if (check && stale) process.exit(1);
