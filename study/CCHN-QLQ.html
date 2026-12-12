@@ -647,7 +647,7 @@ const Exam = (() => {
 
   function filterBrowse(wMap) {
     const map = wMap && typeof wMap === "object" && !("target" in wMap) ? wMap : loadWrong();
-    hay ||= BANK.map(q => norm([q.topic, q.q, ...q.options, q.explain || ""].join(" ")));
+    hay ||= BANK.map((q, i) => norm([q.topic, q.q, ...q.options, q.explain || "", BANK_KEYS[i]].join(" ")));
     const t = $("b-topic").value, onlyWrong = $("b-wrong").checked, words = norm($("b-search").value).split(/\s+/).filter(Boolean);
     for (const c of $("b-list").children) {
       const i = +c.dataset.i;

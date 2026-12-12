@@ -317,6 +317,7 @@
         <button role="tab" data-v="venn">Venn Diagram</button>
         <button role="tab" data-v="fishbone">Fishbone</button>
         <button role="tab" data-v="cheatsheet">Cheat Sheet</button>
+        <button role="tab" data-v="matrix" id="tab-matrix" hidden>Ma trận so sánh</button>
         <button role="tab" data-v="cornell">Cornell Notes</button>
       </div>
       <div class="search-box">
@@ -546,6 +547,26 @@
     </div>
   </section>
 
+  <!-- 7B. MA TRẬN SO SÁNH -->
+  <section id="v-matrix" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Ma trận so sánh — Đối chiếu nhiều đối tượng &times; tiêu chí</h2>
+          <p class="muted" style="margin:0">Bấm từng ô trong bảng để xem ghi chú, câu căn cứ và luyện chủ đề tương ứng.</p>
+        </div>
+      </div>
+      <div class="mx-screen">
+        <div class="sub-tabs no-print" id="mx-tabs"></div>
+        <div class="canvas-layout">
+          <div class="mx-stage" id="mx-stage"></div>
+          <aside class="inspector" id="insp-mx"></aside>
+        </div>
+      </div>
+      <div class="mx-print-all" id="mx-print"></div>
+    </div>
+  </section>
+
   <!-- 8. CORNELL NOTES -->
   <section id="v-cornell" class="view" hidden>
     <div class="card">
@@ -572,6 +593,7 @@
 </div>
 
 <script src="data/MG-DT-CK-diagram.js"></script>
+<script src="lib/flowchart-comparison-matrix-view.js"></script>
 <script>
 const StudyMap = (() => {
   const { diagram: DATA, models: MODELS, topicLinks: TOPIC_LINKS, recognize: RECOGNIZE } = STUDY_DATA["MG-DT-CK"];
@@ -605,6 +627,8 @@ const StudyMap = (() => {
   ];
 
   const { mindmap: MINDMAP, concept: CONCEPT, flowcharts: FLOWCHARTS, trees: TREES, venns: VENNS, fishbones: FISHBONES, cheatsheets: CHEATSHEETS, cornell: CORNELL } = DATA;
+  const MATRICES = DATA.matrices || [];
+  let matrixView = null;
 
 
   // =========================================================================
@@ -2068,6 +2092,10 @@ const StudyMap = (() => {
         state.csId = c.id; switchView("cheatsheet"); renderCheatTabs(); renderCheatSheet();
       });
     });
+    if (matrixView && matrixView.hasData) {
+      matrixView.searchEntries((mId, r, c) => { switchView("matrix"); matrixView.select(mId, r, c); })
+        .forEach(it => push(it.view, it.viewName, it.title, it.snippet, it.hay, it.action));
+    }
     CORNELL.forEach(c => {
       push("cornell", "Cornell Notes", c.topic, c.summary, c.cues.join(" ") + " " + c.notes.join(" "), () => {
         switchView("cornell"); $("cn-filter").value = c.id; renderCornell();
@@ -2136,6 +2164,7 @@ const StudyMap = (() => {
     else if (v === "venn") { renderVennTabs(); renderVenn(); }
     else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
     else if (v === "cheatsheet") { renderCheatTabs(); renderCheatSheet(); }
+    else if (v === "matrix" && matrixView) matrixView.render();
     else if (v === "cornell") renderCornell();
   }
 
@@ -2207,7 +2236,13 @@ const StudyMap = (() => {
     $("sr-clear").onclick = () => { $("g-search").value = ""; $("search-panel").hidden = true; };
 
     const h = location.hash.replace(/^#/, "");
+    matrixView = MatrixView.create({
+      matrices: MATRICES, tabBtn: $("tab-matrix"), section: $("v-matrix"),
+      tabsBox: $("mx-tabs"), stageBox: $("mx-stage"), inspId: "insp-mx",
+      printBox: $("mx-print"), examFile: EXAM_FILE, renderInspector
+    });
     const validViews = new Set(["mindmap", "concept", "flowchart", "models", "recognize", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    if (matrixView.hasData) validViews.add("matrix");
     switchView(validViews.has(h) ? h : "mindmap");
     openTopicLink();
     addEventListener("hashchange", openTopicLink);
