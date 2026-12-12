@@ -318,6 +318,7 @@
         <button role="tab" data-v="fishbone">Fishbone</button>
         <button role="tab" data-v="cheatsheet">Cheat Sheet</button>
         <button role="tab" data-v="matrix" id="tab-matrix" hidden>Ma trận so sánh</button>
+        <button role="tab" data-v="numbers" id="tab-numbers" hidden>Con số cần nhớ</button>
         <button role="tab" data-v="cornell">Cornell Notes</button>
       </div>
       <div class="search-box">
@@ -567,6 +568,19 @@
     </div>
   </section>
 
+  <!-- 7C. CON SỐ CẦN NHỚ -->
+  <section id="v-numbers" class="view" hidden>
+    <div class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Con số cần nhớ — Các mốc định lượng từ ngân hàng đề</h2>
+          <p class="muted" style="margin:0">Lọc theo loại con số, tìm không dấu hoặc bật "Che con số" để tự kiểm tra.</p>
+        </div>
+      </div>
+      <div id="nm-root"></div>
+    </div>
+  </section>
+
   <!-- 8. CORNELL NOTES -->
   <section id="v-cornell" class="view" hidden>
     <div class="card">
@@ -594,6 +608,7 @@
 
 <script src="data/PS-diagram.js"></script>
 <script src="lib/flowchart-comparison-matrix-view.js"></script>
+<script src="lib/flowchart-numbers-to-remember-view.js"></script>
 <script>
 const StudyMap = (() => {
   const { diagram: DATA, models: MODELS, topicLinks: TOPIC_LINKS, recognize: RECOGNIZE } = STUDY_DATA["PS"];
@@ -628,7 +643,9 @@ const StudyMap = (() => {
 
   const { mindmap: MINDMAP, concept: CONCEPT, flowcharts: FLOWCHARTS, trees: TREES, venns: VENNS, fishbones: FISHBONES, cheatsheets: CHEATSHEETS, cornell: CORNELL } = DATA;
   const MATRICES = DATA.matrices || [];
+  const NUMBERS = (STUDY_DATA["PS"] && STUDY_DATA["PS"].diagram && STUDY_DATA["PS"].diagram.numbers) || [];
   let matrixView = null;
+  let numbersView = null;
 
 
   // =========================================================================
@@ -2096,6 +2113,10 @@ const StudyMap = (() => {
       matrixView.searchEntries((mId, r, c) => { switchView("matrix"); matrixView.select(mId, r, c); })
         .forEach(it => push(it.view, it.viewName, it.title, it.snippet, it.hay, it.action));
     }
+    if (numbersView && numbersView.hasData) {
+      numbersView.searchEntries(idx => { switchView("numbers"); numbersView.focus(idx); })
+        .forEach(it => push(it.view, it.viewName, it.title, it.snippet, it.hay, it.action));
+    }
     CORNELL.forEach(c => {
       push("cornell", "Cornell Notes", c.topic, c.summary, c.cues.join(" ") + " " + c.notes.join(" "), () => {
         switchView("cornell"); $("cn-filter").value = c.id; renderCornell();
@@ -2165,6 +2186,7 @@ const StudyMap = (() => {
     else if (v === "fishbone") { renderFishboneTabs(); renderFishbone(); }
     else if (v === "cheatsheet") { renderCheatTabs(); renderCheatSheet(); }
     else if (v === "matrix" && matrixView) matrixView.render();
+    else if (v === "numbers" && numbersView) numbersView.render();
     else if (v === "cornell") renderCornell();
   }
 
@@ -2242,7 +2264,12 @@ const StudyMap = (() => {
       printBox: $("mx-print"), examFile: EXAM_FILE, renderInspector
     });
     const validViews = new Set(["mindmap", "concept", "flowchart", "models", "recognize", "tree", "venn", "fishbone", "cheatsheet", "cornell"]);
+    numbersView = NumbersView.create({
+      numbers: NUMBERS, tabBtn: $("tab-numbers"), section: $("v-numbers"),
+      root: $("nm-root"), examFile: EXAM_FILE
+    });
     if (matrixView.hasData) validViews.add("matrix");
+    if (numbersView.hasData) validViews.add("numbers");
     switchView(validViews.has(h) ? h : "mindmap");
     openTopicLink();
     addEventListener("hashchange", openTopicLink);

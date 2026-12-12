@@ -124,8 +124,56 @@
     background: var(--panel); color: var(--ink);
     font: 14px/1.35 "Segoe UI", Arial, sans-serif;
   }
-  .search-box input::placeholder { color: var(--muted); }
-  .search-box input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+  .search-box input::placeholder, .gsearch-input-wrap input::placeholder { color: var(--muted); }
+  .search-box input:focus, .gsearch-input-wrap input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+
+  /* Tìm câu hỏi trong 11 đề */
+  .gsearch-bar {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--acc-line);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  }
+  .gsearch-label { font-weight: 650; font-size: 13.5px; color: var(--title); white-space: nowrap; }
+  .gsearch-input-wrap { flex: 1 1 260px; min-width: 0; max-width: 520px; }
+  .gsearch-input-wrap input {
+    width: 100%; padding: 7px 12px; border-radius: 8px;
+    border: 1px solid var(--acc-line);
+    background: var(--panel); color: var(--ink);
+    font: 14px/1.35 "Segoe UI", Arial, sans-serif;
+  }
+  .gsearch-status { font-size: 13px; color: var(--muted); }
+  .gsearch-err {
+    width: 100%; padding: 8px 12px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    background: var(--bad-bg); border: 1px solid var(--bad-line); color: var(--bad);
+  }
+  .gsearch-panel {
+    margin-bottom: 24px; padding: 16px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--acc-line);
+  }
+  .gs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .gs-summary { margin: 0; font-size: 14px; font-weight: 650; color: var(--title); }
+  .gs-list { display: grid; gap: 12px; }
+  .gs-item {
+    padding: 13px 15px; border-radius: 10px; min-width: 0;
+    background: var(--soft); border: 1px solid var(--line);
+    display: grid; gap: 8px;
+  }
+  .gs-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+  .gs-topic { font-size: 12.5px; font-weight: 650; color: var(--acc-text); overflow-wrap: anywhere; }
+  .gs-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .gs-chip { padding: 2px 8px; border-radius: 6px; font: 600 12px/1.35 "Cascadia Mono", Consolas, monospace; }
+  .gs-q { white-space: pre-line; color: var(--ink); overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.5; }
+  .gs-act { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gs-toggle { padding: 5px 10px; font-size: 13px; }
+  .gs-ans {
+    padding: 9px 12px; border-radius: 8px; font-size: 13.5px;
+    background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ink);
+    display: grid; gap: 4px; overflow-wrap: anywhere;
+  }
+  .gs-ans-ok { font-weight: 700; color: var(--ok); }
+  .gs-ans-exp { color: var(--body); white-space: pre-line; }
+  .gs-ans[hidden], #g-more[hidden] { display: none; }
+  .gs-more-wrap { margin-top: 14px; text-align: center; }
 
   /* Lộ trình gợi ý */
   .roadmap { margin-top: 10px; border-top: 1px dashed var(--acc-line); padding-top: 9px; }
@@ -278,7 +326,8 @@
     .lead { font-size: 14.5px; }
     .hero-actions { width: 100%; }
     .hdr-btn { flex: 1 1 auto; justify-content: center; }
-    .search-box { max-width: none; width: 100%; flex-basis: 100%; }
+    .search-box, .gsearch-input-wrap { max-width: none; width: 100%; flex-basis: 100%; }
+    .gsearch-panel { padding: 12px; }
     .tools { grid-template-columns: 1fr; }
     .rm-title { min-width: 0; width: 100%; }
     footer .wrap { grid-template-columns: auto 1fr; }
@@ -334,6 +383,14 @@
         <input type="search" id="search" placeholder="Tìm môn hoặc chủ đề (không dấu)…" aria-label="Tìm nhanh môn học hoặc chủ đề">
       </div>
     </div>
+    <div class="gsearch-bar" role="search" aria-label="Tìm câu hỏi trong 11 đề">
+      <label class="gsearch-label" for="g-search">Tìm câu hỏi trong 11 đề</label>
+      <div class="gsearch-input-wrap">
+        <input type="search" id="g-search" placeholder="Gõ ít nhất 2 ký tự (có dấu hoặc không dấu, Esc để xóa)…" aria-label="Tìm câu hỏi trong cả 11 đề">
+      </div>
+      <span id="g-status" class="gsearch-status" role="status" aria-live="polite" hidden></span>
+      <div id="g-error" class="gsearch-err" role="alert" hidden></div>
+    </div>
     <details class="roadmap" id="roadmap">
       <summary>Lộ trình gợi ý theo 3 chứng chỉ hành nghề</summary>
       <div class="roadmap-list">
@@ -381,6 +438,16 @@
 <div class="wrap"><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
 
 <main class="wrap">
+  <section id="g-results" class="gsearch-panel" aria-label="Kết quả tìm kiếm câu hỏi" hidden>
+    <div class="gs-head">
+      <p id="g-summary" class="gs-summary"></p>
+    </div>
+    <div id="g-list" class="gs-list"></div>
+    <div class="gs-more-wrap">
+      <button type="button" class="btn" id="g-more" hidden>Xem thêm</button>
+    </div>
+  </section>
+
   <div class="tools" id="cards">
     <article class="card" id="card-CBTTCK" data-code="CBTTCK" data-slug="cbttck" data-group="spec" data-topics="11">
       <div class="card-head">
@@ -691,6 +758,8 @@
   </div>
 </footer>
 
+<script src="study/lib/study-progress-store.js"></script>
+<script src="study/lib/study-global-search.js"></script>
 <script>
 const StudyHub = (() => {
   const PASS = 5;
@@ -1114,6 +1183,20 @@ const StudyHub = (() => {
       renderProgress();
       applyFilters();
     });
+
+    const examCodes = [...document.querySelectorAll(".card[data-code][data-slug]")].map(c => c.dataset.code);
+    if (typeof GlobalSearch !== "undefined") {
+      GlobalSearch.mount({
+        input: $("g-search"),
+        status: $("g-status"),
+        errorBox: $("g-error"),
+        panel: $("g-results"),
+        summary: $("g-summary"),
+        list: $("g-list"),
+        moreBtn: $("g-more"),
+        codes: examCodes
+      });
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
