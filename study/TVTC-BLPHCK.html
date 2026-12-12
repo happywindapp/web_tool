@@ -239,7 +239,7 @@
         <li><b>Study Flowchart</b>: mở trang sơ đồ tư duy (Mind Map), Concept Map, Flowchart, Tree Diagram, Venn Diagram, Fishbone, Cheat Sheet và Cornell Notes để hệ thống hóa toàn bộ kiến thức trước khi làm đề.</li>
         <li><b>Luyện tập</b>: 20 câu ngẫu nhiên (chọn chủ đề nếu muốn), chọn xong hiện ngay đúng/sai + giải thích, không tính giờ. <b>Luyện câu hay sai</b> ôn theo lịch: câu đúng lần 1 được hẹn ôn lại từ hôm sau, đúng thêm 1 lần khi đến hạn mới rời danh sách.</li>
       </ul>
-      <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="warn lg" id="drill-open" hidden>Luyện câu hay sai (0)</button><button class="danger lg" id="wrong-clear" hidden>Xóa danh sách câu sai</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button><button class="lg" id="calc-open" title="Mở máy tính bài tập chứng khoán đã lọc sẵn môn này">Ôn Bài Tập</button><button class="lg" id="flowchart-open" title="Mở trang sơ đồ tư duy, lưu đồ, bảng tóm tắt và ghi chú Cornell môn TVTC-BLPHCK">Study Flowchart</button></div>
+      <div class="actions"><button class="main lg" id="begin">Bắt đầu làm bài</button><button class="lg" id="resume" hidden>Tiếp tục bài đang làm</button><button class="warn lg" id="drill-open" hidden>Luyện câu hay sai (0)</button><button class="danger lg" id="wrong-clear" hidden>Xóa danh sách câu sai</button><button class="lg" id="browse-open">Ôn tập ngân hàng đề</button><button class="lg" id="calc-open" title="Mở máy tính bài tập chứng khoán đã lọc sẵn môn này">Ôn Bài Tập</button><button class="lg" id="flowchart-open" title="Mở trang sơ đồ tư duy, lưu đồ, bảng tóm tắt và ghi chú Cornell môn TVTC-BLPHCK">Study Flowchart</button><button class="lg" id="game-open" title="Mở trò chơi ôn tập môn TVTC-BLPHCK">🎮 Game</button></div>
       <div class="practice-row"><span>Luyện tập (hiện đáp án ngay):</span><select id="p-topic" aria-label="Chủ đề luyện tập"></select><button class="lg" id="practice-open">Luyện 20 câu</button></div>
     </div>
     <div class="card" id="history" hidden>
@@ -711,6 +711,7 @@ const Exam = (() => {
     $("browse-open").onclick = openBrowse;
     $("calc-open").onclick = () => { location.href = "../tools/securities-exam-calculator.html?subject=TVTC-BLPHCK"; };
     $("flowchart-open").onclick = () => { location.href = FC_FILE; };
+    $("game-open").onclick = () => { location.href = "game.html?exam=TVTC-BLPHCK"; };
     $("b-home").onclick = showStart;
     $("b-search").oninput = $("b-topic").onchange = $("b-wrong").onchange = () => filterBrowse();
     $("b-hide").onchange = () => { picks.clear(); renderBrowse(); };

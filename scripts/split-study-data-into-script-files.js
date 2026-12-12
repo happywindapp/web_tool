@@ -129,7 +129,7 @@ function splitFlowchart(code) {
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const codes = fs.readdirSync(STUDY_DIR)
-  .filter(f => f.endsWith(".html") && !f.endsWith("-flowchart.html"))
+  .filter(f => f.endsWith(".html") && !f.endsWith("-flowchart.html") && fs.existsSync(path.join(STUDY_DIR, f.replace(/\.html$/, "-flowchart.html"))))
   .map(f => f.replace(/\.html$/, ""))
   .sort();
 

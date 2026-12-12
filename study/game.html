@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trò chơi ôn tập chứng khoán</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef2f7; --panel: #ffffff; --soft: #f6f8fb; --line: #d6dee8; --line-strong: #b6c3d3;
+    --ink: #0f172a; --muted: #526277;
+    --acc: #0e7490; --acc-hover: #155e75; --acc-text: #0e6178; --acc-soft: #e1f2f6; --acc-line: #9fd3e0;
+    --ok: #15803d; --ok-solid: #16a34a; --ok-bg: #dcfce7; --ok-line: #86efac;
+    --bad: #b91c1c; --bad-solid: #dc2626; --bad-bg: #fee2e2; --bad-line: #fca5a5;
+    --warn: #92400e; --warn-solid: #f59e0b; --warn-bg: #fef3c7; --warn-line: #fcd34d;
+    --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 6px 16px -8px rgb(15 23 42 / .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+      --ink: #e2e8f0; --muted: #9fb0c7;
+      --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+      --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+      --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+      --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+      --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220; --panel: #131c2b; --soft: #1a2538; --line: #27364c; --line-strong: #3b4f6b;
+    --ink: #e2e8f0; --muted: #9fb0c7;
+    --acc: #0e7f9c; --acc-hover: #1393b4; --acc-text: #67d5ea; --acc-soft: #10303c; --acc-line: #1f6b85;
+    --ok: #4ade80; --ok-solid: #22c55e; --ok-bg: #12331f; --ok-line: #166534;
+    --bad: #f87171; --bad-solid: #ef4444; --bad-bg: #3b1414; --bad-line: #7f1d1d;
+    --warn: #fbbf24; --warn-solid: #f59e0b; --warn-bg: #3a2a0a; --warn-line: #92400e;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 20px -10px rgb(0 0 0 / .7);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  button, a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+                  font: inherit; font-weight: 600; cursor: pointer; min-height: 38px; padding: 7px 14px;
+                  border: 1px solid var(--acc-line); border-radius: 9px; background: var(--acc-soft); color: var(--acc-text);
+                  transition: background .15s, border-color .15s, box-shadow .15s; }
+  button:active, a.btn:active { transform: translateY(1px); }
+  button.main, a.btn.main { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+  button.danger { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  button.sm, a.btn.sm { min-height: 32px; padding: 4px 11px; font-size: 13px; border-radius: 7px; }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  button:focus-visible, a:focus-visible, [tabindex="0"]:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); outline-offset: 2px;
+  }
+  @media (hover:hover) {
+    button:not(:disabled):hover, a.btn:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 18%, var(--panel)); }
+    button.main:not(:disabled):hover, a.btn.main:hover { background: var(--acc-hover); border-color: var(--acc-hover); }
+    .head-btn:hover, .bar a.back:hover { background: rgb(255 255 255 / .24); border-color: rgb(255 255 255 / .46); }
+    .exam-card:hover, .game-card:not(.is-disabled):hover { border-color: var(--acc); box-shadow: 0 6px 20px -8px rgb(14 116 144 / .28); }
+  }
+
+  .top { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 10px rgb(15 23 42 / .12); }
+  header { background: #164e63; color: #ecfeff; }
+  .bar { display: flex; align-items: center; gap: 10px; max-width: 1120px; margin: 0 auto; padding: 10px 18px; flex-wrap: wrap; }
+  .bar a.back { color: #c9ecf4; text-decoration: none; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+                padding: 4px 9px; border-radius: 7px; border: 1px solid rgb(255 255 255 / .24); background: rgb(255 255 255 / .10); }
+  .bar h1 { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 17px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head-btn { min-height: 32px; padding: 4px 10px; font-size: 13px; border-radius: 7px;
+              background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .28); color: #ecfeff; white-space: nowrap; }
+  .gc-views { font-size: 12.5px; font-weight: 600; opacity: .85; white-space: nowrap; }
+
+  .toolbar { background: color-mix(in srgb, var(--acc) 10%, var(--panel)); border-bottom: 1px solid var(--line); }
+  .toolbar .bar { padding: 8px 18px; gap: 8px 12px; font-size: 13.5px; }
+  .hud-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; flex: 1 1 auto; }
+  .hud-pill { padding: 3px 10px; border-radius: 99px; font-weight: 650; font-size: 13px;
+              background: var(--acc-soft); color: var(--acc-text); border: 1px solid var(--acc-line); }
+  #hud-timer { font-family: "Cascadia Mono", Consolas, monospace; }
+
+  main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px 18px; }
+  .err-box { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+             background: var(--bad-bg); border: 1px solid var(--bad-line); color: var(--bad); }
+  .notice-box { margin-bottom: 14px; padding: 9px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+                background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn); }
+
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+  .sec-head h2 { margin: 0; font-size: 21px; line-height: 1.3; }
+  .sec-head p { margin: 4px 0 0; font-size: 14px; }
+  .muted { color: var(--muted); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+  .exam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .exam-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
+  .exam-card h3 { margin: 0; font-size: 16px; line-height: 1.35; }
+  .ec-top, .gc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ec-stat { margin: auto 0 0; font-size: 13px; }
+
+  .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .game-card { display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, box-shadow .15s; }
+  .game-card h3 { margin: 2px 0 0; font-size: 16.5px; line-height: 1.3; }
+  .game-card.is-disabled { opacity: .78; background: var(--soft); }
+  .gc-desc { margin: 0; font-size: 13.5px; flex: 1; }
+  .gc-reason { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+
+  .code-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
+               background: #164e63; color: #ecfeff; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600;
+          background: var(--acc-soft); color: var(--acc-text); border: 1px solid var(--acc-line); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 14px 0; }
+  .tile { padding: 12px 14px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); }
+  .tile b { display: block; font-size: 22px; line-height: 1.25; }
+  .tile span { font-size: 13px; color: var(--muted); }
+  .tile.acc { border-left-color: var(--acc); } .tile.acc b { color: var(--acc-text); }
+  .tile.ok { border-left-color: var(--ok-solid); } .tile.ok b { color: var(--ok); }
+  .tile.warn { border-left-color: var(--warn-solid); } .tile.warn b { color: var(--warn); }
+
+  .res-stars { font-size: 32px; letter-spacing: 4px; color: var(--warn-solid); margin: 6px 0 4px; }
+  .res-wrongs { display: grid; gap: 10px; margin: 10px 0 16px; }
+  .res-item { padding: 12px 14px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--bad-solid); display: grid; gap: 6px; }
+  .res-q { font-weight: 600; white-space: pre-line; }
+  .res-ans { font-size: 13.5px; font-weight: 600; color: var(--ok); }
+  .res-exp { font-size: 13.5px; color: var(--muted); }
+  .res-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+  .dd-card { touch-action: none; user-select: none; cursor: grab; }
+  .dd-card.is-dragging { opacity: .35; }
+  .dd-card.is-picked { outline: 3px solid var(--acc); outline-offset: 2px; }
+  .dd-ghost { position: fixed; z-index: 99; pointer-events: none; opacity: .88; box-shadow: var(--shadow); margin: 0; }
+  [data-drop].is-over { border-color: var(--acc); background: var(--acc-soft); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+  .author { margin-top: auto; padding: 16px 18px; border-top: 1px solid var(--line); background: var(--panel);
+            font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+  .author a { color: var(--acc-text); text-decoration: none; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .bar { padding: 9px 12px; }
+    .bar h1 { font-size: 15.5px; }
+    main { padding: 14px 12px; }
+    .exam-grid, .game-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<div class="top">
+  <header>
+    <div class="bar">
+      <a class="back" href="../study.html" title="Về trang Ôn tập">← Ôn tập</a>
+      <a class="back" id="back-exam" href="#" hidden>← Thi thử</a>
+      <a class="back" id="back-fc" href="#" hidden>Flowchart</a>
+      <h1 id="page-title">Trò chơi ôn tập</h1>
+      <button type="button" class="head-btn" id="btn-theme" title="Đổi giao diện Sáng / Tối">Sáng/Tối</button>
+      <span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="bar">
+      <button type="button" class="sm" id="btn-mode" aria-pressed="false" title="Chuyển giữa chế độ Thong thả và Tính giờ">☕ Thong thả</button>
+      <div class="hud-group" id="game-hud" hidden>
+        <strong id="hud-title"></strong>
+        <span class="hud-pill" id="hud-progress"></span>
+        <span class="hud-pill" id="hud-score"></span>
+        <span class="hud-pill" id="hud-timer"></span>
+        <button type="button" class="sm" id="hud-pause">Tạm dừng</button>
+        <button type="button" class="sm warn" id="hud-exit">Về hub</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div id="err-box" class="err-box" role="alert" hidden></div>
+  <div id="sync-notice" class="notice-box" role="status" hidden></div>
+  <section id="hub-view"></section>
+  <section id="game-stage" hidden></section>
+</main>
+
+<div class="author">
+  <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+  <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+</div>
+
+<script src="lib/study-progress-store.js"></script>
+<script src="game/game-registry.js"></script>
+<script src="game/drag-drop.js"></script>
+<script src="game/game-result.js"></script>
+<script src="game/game-engine.js"></script>
+<script src="game/game-hub.js"></script>
+</body>
+</html>
