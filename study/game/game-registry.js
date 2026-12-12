@@ -16,13 +16,43 @@ const GameRegistry = (() => {
 
   const hasArr = a => Array.isArray(a) && a.length > 0;
   const hasSwimlane = d => Array.isArray(d?.models) && d.models.some(m => m && m.type === "swimlane" && hasArr(m.steps));
+  const NEG_RE = /(?:^|[^\p{L}])(không đúng|sai|ngoại trừ|không phải)(?:$|[^\p{L}])/iu;
+  const CAPS_KHONG = /(?:^|[^\p{L}])KHÔNG(?:$|[^\p{L}])/u;
+  const hasPath4 = (nodes, edges) => {
+    if (!hasArr(nodes) || nodes.length < 4) return false;
+    if (!hasArr(edges)) return true;
+    const byId = new Set(nodes.map(n => n?.id).filter(Boolean));
+    const adj = new Map([...byId].map(id => [id, []]));
+    const indeg = new Map([...byId].map(id => [id, 0]));
+    for (const e of edges) {
+      if (!e || !byId.has(e.from) || !byId.has(e.to) || e.from === e.to) continue;
+      adj.get(e.from).push(e.to);
+      indeg.set(e.to, indeg.get(e.to) + 1);
+    }
+    const starts = [...byId].filter(id => indeg.get(id) === 0);
+    if (!starts.length) starts.push([...byId][0]);
+    const vis = new Set();
+    let found = false, visits = 0;
+    const dfs = (u, len) => {
+      if (found || ++visits > 2000) return;
+      if (len >= 4) { found = true; return; }
+      for (const v of adj.get(u)) {
+        if (vis.has(v)) continue;
+        vis.add(v); dfs(v, len + 1); vis.delete(v);
+        if (found) return;
+      }
+    };
+    for (const s of starts) { vis.add(s); dfs(s, 1); vis.delete(s); if (found) return true; }
+    return false;
+  };
   const countTerms = d => (d?.diagram?.trees || []).reduce((n, t) =>
     n + (t?.branches || []).reduce((m, b) =>
       m + (b?.items || []).filter(it => it && it.name && it.note && it.name.trim().split(/\s+/).length <= 5).length, 0), 0);
 
   const GAMES = [
     {
-      id: "diagram-fill", no: 1, title: "Lấp sơ đồ", phase: "06", file: null, source: "Sơ đồ",
+      id: "diagram-fill", no: 1, title: "Lấp sơ đồ", phase: "06",
+      file: "game-diagram-fill.js", deps: ["game-diagram-fill-logic.js"], source: "Sơ đồ",
       desc: "Kéo thả nhãn vào các ô bị che trong lưu đồ, cây kiến thức và sơ đồ tư duy.",
       needs: d => {
         const g = d?.diagram || {};
@@ -31,12 +61,15 @@ const GameRegistry = (() => {
       }
     },
     {
-      id: "process-sequence", no: 2, title: "Xếp quy trình", phase: "06", file: null, source: "Lưu đồ",
+      id: "process-sequence", no: 2, title: "Xếp quy trình", phase: "06",
+      file: "game-process-sequence.js", deps: ["game-process-sequence-logic.js"], source: "Lưu đồ",
       desc: "Sắp xếp lại các bước bị xáo trộn theo đúng trình tự quy trình nghiệp vụ.",
       needs: d => {
         const fc = d?.diagram?.flowcharts || [];
-        const hasFc = fc.some(f => hasArr(f?.edges) && hasArr(f?.nodes));
-        return (hasFc || hasSwimlane(d)) ? true : "Môn chưa có lưu đồ hoặc quy trình nhiều bước";
+        const hasFc = fc.some(f => hasArr(f?.edges) && hasPath4(f?.nodes, f?.edges));
+        const sw = (d?.models || []).filter(m => m && m.type === "swimlane");
+        const hasSw = sw.some(m => hasPath4(m.steps, m.edges));
+        return (hasFc || hasSw) ? true : "Môn chưa có quy trình 4–8 bước phù hợp";
       }
     },
     {
@@ -50,15 +83,20 @@ const GameRegistry = (() => {
       needs: d => hasArr(d?.diagram?.venns) ? true : "Môn chưa có sơ đồ Venn"
     },
     {
-      id: "true-false-sprint", no: 5, title: "Đúng/Sai tốc độ", phase: "06", file: null, source: "Ngân hàng đề",
+      id: "true-false-sprint", no: 5, title: "Đúng/Sai tốc độ", phase: "06",
+      file: "game-true-false-sprint.js", source: "Ngân hàng đề",
       desc: "Phán đoán nhanh phương án ghép với câu hỏi là Đúng hay Sai.",
       needs: d => {
-        const ok = (d?.bank || []).filter(q => q && !q.fixed && Array.isArray(q.options) && q.options.length >= 2);
+        const ok = (d?.bank || []).filter(q =>
+          q && !q.fixed && Array.isArray(q.options) && q.options.length >= 2 &&
+          !NEG_RE.test(String(q.q || "")) && !CAPS_KHONG.test(String(q.q || ""))
+        );
         return ok.length >= 5 ? true : "Ngân hàng đề chưa đủ câu hỏi phù hợp (cần ≥ 5)";
       }
     },
     {
-      id: "weak-topic-boss", no: 6, title: "Hạ boss chủ đề yếu", phase: "06", file: null, source: "Câu hay sai",
+      id: "weak-topic-boss", no: 6, title: "Hạ boss chủ đề yếu", phase: "06",
+      file: "game-weak-topic-boss.js", source: "Câu hay sai",
       desc: "Đánh bại boss tại chủ đề hay sai nhất bằng chuỗi câu trả lời đúng.",
       needs: d => hasArr(d?.bank) ? true : "Môn chưa có ngân hàng câu hỏi"
     },

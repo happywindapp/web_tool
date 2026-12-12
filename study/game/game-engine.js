@@ -128,6 +128,7 @@ const GameEngine = (() => {
       if (typeof cleanup === "function") { try { cleanup(); } catch { /* ignore */ } cleanup = null; }
     };
     const ctx = {
+      exam: { code: exam.code, slug: exam.slug, wkey: exam.wkey },
       data, root, opts: { topic: opts.topic || "", timed: !!opts.timed, seed: rng.seed },
       links, rng,
       correct(item) {

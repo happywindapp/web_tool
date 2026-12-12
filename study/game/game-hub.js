@@ -125,8 +125,10 @@ const GameHub = (() => {
     if (!check.ok) { showErr("Không thể mở " + game.title + ": " + check.reason); return; }
     if (!GameEngine.get(game.id)) {
       if (!game.file) { showErr(game.title + " đang trong giai đoạn sắp có."); return; }
-      try { await GameEngine.loadScript("game/" + game.file); }
-      catch (err) { showErr(err.message); return; }
+      try {
+        for (const f of (game.deps || [])) await GameEngine.loadScript("game/" + f);
+        await GameEngine.loadScript("game/" + game.file);
+      } catch (err) { showErr(err.message); return; }
     }
     showErr("");
     setUrl(curExam.code, game.id, params().get("topic") || "");
