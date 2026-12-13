@@ -115,7 +115,7 @@ const GameKnowledgeTower = (() => {
       ended = true;
       destroyMcq();
       const pct = Math.round((bestFloor / TOTAL_FLOORS) * 100);
-      ctx.finish({ score: bestFloor, stars: GameEngine.calcStars(pct) });
+      ctx.finish({ score: bestFloor, stars: GameEngine.calcStars(pct), win: bestFloor >= TOTAL_FLOORS });
     }
 
     function nextQuestion() {

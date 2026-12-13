@@ -93,7 +93,7 @@ const GameEngine = (() => {
   }
 
   function start(cfg) {
-    const { exam, game, data, root, hud = {}, opts = {}, onExit, onSwitch } = cfg;
+    const { exam, game, data, root, hud = {}, opts = {}, onExit, onSwitch, onFinish, next } = cfg;
     const mod = get(game.id);
     if (!mod) throw new Error("Chưa đăng ký game: " + game.id);
     let right = 0, wrong = 0, score = 0, elapsed = 0, paused = false, done = false, hinted = false;
@@ -166,9 +166,12 @@ const GameEngine = (() => {
         const finalScore = typeof extra?.score === "number" ? extra.score : score;
         const stars = typeof extra?.stars === "number" ? extra.stars : calcStars(pct, extra?.starThresholds);
         saveRecord(exam.slug, game.id, { score: finalScore, stars });
+        const reward = typeof onFinish === "function"
+          ? onFinish({ examCode: exam.code, gameId: game.id, right, wrong, total, pct, score: finalScore, stars, elapsed, extra: extra || {} })
+          : null;
         GameResult.render(root, {
           title: game.title, score: finalScore, pct, right, total, timeText: fmtTime(elapsed),
-          stars, wrongs, links, onAgain: () => start(cfg), onSwitch, onExit
+          stars, wrongs, links, reward, next, onAgain: () => start(cfg), onSwitch, onExit
         });
       }
     };
@@ -178,6 +181,7 @@ const GameEngine = (() => {
     cleanup = mod.setup(ctx);
     return {
       stop,
+      finish: extra => ctx.finish(extra),
       togglePause() {
         if (done) return false;
         paused = !paused;

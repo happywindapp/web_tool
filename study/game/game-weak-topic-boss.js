@@ -90,7 +90,7 @@ const GameWeakTopicBoss = (() => {
         if (ended) return;
         ended = true;
         destroyMcq();
-        ctx.finish();
+        ctx.finish({ win: hp <= 0 });
       }
 
       function renderTurn() {

@@ -97,6 +97,13 @@
   @media (hover:hover) { .hdr-btn:hover { background: rgb(255 255 255 / .24); border-color: rgb(255 255 255 / .5); } }
   .hdr-btn:focus-visible { outline: 3px solid #67e8f9; outline-offset: 2px; }
 
+  /* Dòng XP game dưới header */
+  .game-xp-bar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 7px 0; font-size: 13.5px; }
+  .game-xp-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+  .game-xp-text { font-weight: 650; color: var(--title); }
+  .game-xp-link { font-weight: 650; color: var(--link); text-decoration: none; }
+  @media (hover:hover) { .game-xp-link:hover { text-decoration: underline; } }
+
   /* Tầng 2: Toolbar nền tint */
   .toolbar {
     background: var(--acc-soft);
@@ -369,6 +376,13 @@
     </div>
   </div>
 </header>
+
+<div id="game-xp-bar" class="game-xp-bar" hidden>
+  <div class="wrap game-xp-inner">
+    <span id="game-xp-text" class="game-xp-text"></span>
+    <a class="game-xp-link" href="study/game.html">🎮 Mở Trò chơi →</a>
+  </div>
+</div>
 
 <section class="toolbar" aria-label="Bộ lọc và lộ trình ôn tập">
   <div class="wrap">
@@ -771,6 +785,7 @@
 
 <script src="study/lib/study-progress-store.js"></script>
 <script src="study/lib/study-global-search.js"></script>
+<script src="study/game/game-rewards-profile.js"></script>
 <script>
 const StudyHub = (() => {
   const PASS = 5;
@@ -992,6 +1007,17 @@ const StudyHub = (() => {
 
     const activeBtn = $("filter-active");
     if (activeBtn) activeBtn.textContent = `Đang học dở (${activeCount})`;
+    renderGameProfile();
+  }
+
+  function renderGameProfile() {
+    const bar = $("game-xp-bar");
+    if (!bar || typeof GameRewardsProfile === "undefined") return;
+    if (!GameRewardsProfile.exists()) { bar.hidden = true; return; }
+    const p = GameRewardsProfile.read();
+    const lv = GameRewardsProfile.levelOf(p.xp);
+    $("game-xp-text").textContent = `🎮 Cấp ${lv.level} · ${p.xp} XP · 🔥 ${p.streak.cur} ngày`;
+    bar.hidden = false;
   }
 
   function indexCards() {

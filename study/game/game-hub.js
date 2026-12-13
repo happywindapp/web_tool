@@ -8,8 +8,17 @@ const GameHub = (() => {
     return n;
   };
 
-  let curExam = null, curData = null, session = null, timed = false;
+  let curExam = null, curData = null, session = null, dailyCtrl = null, timed = false, warnedStorage = false;
   const params = () => new URLSearchParams(location.search);
+  const hudRefs = () => ({ score: $("hud-score"), progress: $("hud-progress"), timer: $("hud-timer"), pauseBtn: $("hud-pause"), notice: $("sync-notice"), daily: $("hud-daily") });
+  const playableIds = d => GameRegistry.GAMES.filter(g => !!g.file && GameRegistry.checkGame(g, d).ok).map(g => g.id);
+
+  function appendRewardStrip(wrap) {
+    if (typeof GameRewardsProfile === "undefined" || typeof GameRewardsView === "undefined") return;
+    const err = !warnedStorage ? GameRewardsProfile.getStorageError() : "";
+    if (err) warnedStorage = true;
+    wrap.append(GameRewardsView.renderHubStrip(GameRewardsProfile.read(), { storageErr: err }));
+  }
 
   function setUrl(examCode, gameId, topic) {
     const q = new URLSearchParams();
@@ -22,30 +31,25 @@ const GameHub = (() => {
     try { history.replaceState(null, "", qs ? "?" + qs : location.pathname); } catch { /* file:// */ }
   }
 
-  function showErr(msg) {
-    const box = $("err-box");
-    box.textContent = msg;
-    box.hidden = !msg;
-  }
+  function showErr(msg) { const box = $("err-box"); box.textContent = msg; box.hidden = !msg; }
 
   function stopSession() {
+    if (dailyCtrl) { dailyCtrl.stop(); dailyCtrl = null; }
     if (session) { session.stop(); session = null; }
-    $("game-hud").hidden = true;
-    $("game-stage").hidden = true;
+    $("game-hud").hidden = $("game-stage").hidden = true;
   }
 
   function renderExamPicker() {
     stopSession();
-    curExam = null; curData = null;
-    setUrl("", "", "");
+    curExam = null; curData = null; setUrl("", "", "");
     $("page-title").textContent = "Trò chơi ôn tập · Chọn môn";
     $("back-exam").hidden = $("back-fc").hidden = true;
-    $("hub-view").hidden = false;
-    $("hub-view").replaceChildren();
-    showErr("");
+    const wrap = $("hub-view");
+    wrap.hidden = false; wrap.replaceChildren(); showErr("");
+    appendRewardStrip(wrap);
     const head = el("div", "sec-head");
     head.append(el("h2", null, "Chọn môn học để chơi"));
-    $("hub-view").append(head);
+    wrap.append(head);
     const grid = el("div", "exam-grid");
     for (const raw of GameRegistry.EXAMS) {
       const m = GameRegistry.examMeta(raw.code);
@@ -60,12 +64,11 @@ const GameHub = (() => {
       a.append(top, el("h3", null, m.title), el("p", "muted ec-stat", plays ? ("Đã chơi " + plays + " lượt · " + stars + " ★") : "Chưa có lượt chơi"));
       grid.append(a);
     }
-    $("hub-view").append(grid);
+    wrap.append(grid);
   }
 
   async function loadExamData(code) {
-    const loaded = (window.STUDY_DATA && window.STUDY_DATA[code]) || {};
-    const jobs = [];
+    const loaded = (window.STUDY_DATA && window.STUDY_DATA[code]) || {}, jobs = [];
     if (!Array.isArray(loaded.bank)) jobs.push(GameEngine.loadScript("data/" + code + "-bank.js").catch(() => "data/" + code + "-bank.js"));
     if (!loaded.diagram) jobs.push(GameEngine.loadScript("data/" + code + "-diagram.js").catch(() => "data/" + code + "-diagram.js"));
     const failed = (await Promise.all(jobs)).filter(Boolean);
@@ -82,22 +85,20 @@ const GameHub = (() => {
     $("back-fc").href = exam.code + "-flowchart.html";
     $("back-exam").hidden = $("back-fc").hidden = false;
     const wrap = $("hub-view");
-    wrap.hidden = false;
-    wrap.replaceChildren();
-    const head = el("div", "sec-head");
-    const left = el("div");
+    wrap.hidden = false; wrap.replaceChildren();
+    appendRewardStrip(wrap);
+    const head = el("div", "sec-head"), left = el("div");
     left.append(el("h2", null, exam.title), el("p", "muted", "Ngân hàng " + data.bank.length + " câu · Chọn trò chơi để luyện nhanh"));
     const changeBtn = el("button", "sm", "Đổi môn");
-    changeBtn.type = "button";
-    changeBtn.onclick = renderExamPicker;
+    changeBtn.type = "button"; changeBtn.onclick = renderExamPicker;
     head.append(left, changeBtn);
     wrap.append(head);
-    const recs = GameEngine.readRecords(exam.slug);
-    const grid = el("div", "game-grid");
+    if (typeof GameDailyChallenge !== "undefined") {
+      wrap.append(GameRewardsView.renderDailyBar(GameDailyChallenge.pickGames(exam.code, data), GameRewardsProfile.isDailyDone(), () => startDaily()));
+    }
+    const recs = GameEngine.readRecords(exam.slug), grid = el("div", "game-grid");
     for (const g of GameRegistry.GAMES) {
-      const check = GameRegistry.checkGame(g, data);
-      const rec = recs[g.id];
-      const playable = check.ok && !!g.file;
+      const check = GameRegistry.checkGame(g, data), rec = recs[g.id], playable = check.ok && !!g.file;
       const card = el("article", "card game-card" + (playable ? "" : " is-disabled"));
       card.dataset.game = g.id;
       const top = el("div", "gc-top");
@@ -110,8 +111,7 @@ const GameHub = (() => {
       else if (!g.file) card.append(el("p", "gc-reason", "Sắp ra mắt (Phase " + g.phase + ")."));
       else {
         const btn = el("button", "main sm", rec ? "Chơi lại" : "Chơi ngay");
-        btn.type = "button";
-        btn.onclick = () => launchGame(g);
+        btn.type = "button"; btn.onclick = () => launchGame(g);
         card.append(btn);
       }
       grid.append(card);
@@ -132,16 +132,24 @@ const GameHub = (() => {
     }
     showErr("");
     setUrl(curExam.code, game.id, params().get("topic") || "");
-    $("hub-view").hidden = true;
-    $("game-hud").hidden = $("game-stage").hidden = false;
-    $("hud-title").textContent = game.title;
-    $("hud-pause").textContent = "Tạm dừng";
+    $("hub-view").hidden = true; $("game-hud").hidden = $("game-stage").hidden = false;
+    $("hud-title").textContent = game.title; $("hud-pause").textContent = "Tạm dừng";
     session = GameEngine.start({
-      exam: curExam, game, data: curData, root: $("game-stage"),
-      hud: { score: $("hud-score"), progress: $("hud-progress"), timer: $("hud-timer"), pauseBtn: $("hud-pause"), notice: $("sync-notice") },
+      exam: curExam, game, data: curData, root: $("game-stage"), hud: hudRefs(),
       opts: { topic: params().get("topic") || "", timed, seed: params().get("seed") || "" },
-      onSwitch: () => renderHub(curExam, curData),
-      onExit: () => renderHub(curExam, curData)
+      onFinish: s => typeof GameRewardsProfile !== "undefined" ? GameRewardsProfile.award({ ...s, availableGames: playableIds(curData) }) : null,
+      onSwitch: () => renderHub(curExam, curData), onExit: () => renderHub(curExam, curData)
+    });
+  }
+
+  function startDaily(extraCfg) {
+    if (!curExam || !curData || typeof GameDailyChallenge === "undefined") return;
+    stopSession(); showErr("");
+    $("hub-view").hidden = true; $("game-hud").hidden = $("game-stage").hidden = false;
+    dailyCtrl = GameDailyChallenge.start({
+      exam: curExam, data: curData, root: $("game-stage"), hud: hudRefs(),
+      availableGames: playableIds(curData), onError: showErr,
+      onExit: () => renderHub(curExam, curData), ...(extraCfg || {})
     });
   }
 
@@ -157,21 +165,18 @@ const GameHub = (() => {
     renderHub(meta, data);
     if (gameId) {
       const g = GameRegistry.gameById(gameId);
-      if (g) await launchGame(g);
-      else showErr("Không tìm thấy trò chơi: " + gameId);
+      if (g) await launchGame(g); else showErr("Không tìm thấy trò chơi: " + gameId);
     }
   }
 
   function initTheme() {
-    const key = "study.game.theme";
-    const apply = v => { if (v) document.documentElement.dataset.theme = v; };
+    const key = "study.game.theme", apply = v => { if (v) document.documentElement.dataset.theme = v; };
     try { apply(localStorage.getItem(key)); } catch { /* ignore */ }
     $("btn-theme").onclick = () => {
       const dark = document.documentElement.dataset.theme === "dark" ||
         (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
       const next = dark ? "light" : "dark";
-      apply(next);
-      try { localStorage.setItem(key, next); } catch { /* ignore */ }
+      apply(next); try { localStorage.setItem(key, next); } catch { /* ignore */ }
     };
   }
 
@@ -182,13 +187,12 @@ const GameHub = (() => {
       $("btn-mode").textContent = timed ? "⏱ Tính giờ" : "☕ Thong thả";
       $("btn-mode").setAttribute("aria-pressed", String(timed));
     };
-    $("hud-pause").onclick = () => { if (session) session.togglePause(); };
+    $("hud-pause").onclick = () => { if (dailyCtrl) dailyCtrl.togglePause(); else if (session) session.togglePause(); };
     $("hud-exit").onclick = () => { if (curExam && curData) renderHub(curExam, curData); };
     const p = params();
-    if (p.get("exam")) openExam(p.get("exam"), p.get("g") || "");
-    else renderExamPicker();
+    if (p.get("exam")) openExam(p.get("exam"), p.get("g") || ""); else renderExamPicker();
   }
 
   document.addEventListener("DOMContentLoaded", init);
-  return { openExam, launchGame, renderExamPicker };
+  return { openExam, launchGame, startDaily, renderExamPicker };
 })();

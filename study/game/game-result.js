@@ -8,7 +8,7 @@ const GameResult = (() => {
   };
 
   function render(root, p) {
-    const { title, score, pct, right, total, timeText, stars, wrongs, links, onAgain, onSwitch, onExit } = p;
+    const { title, score, pct, right, total, timeText, stars, wrongs, links, reward, next, onAgain, onSwitch, onExit } = p;
     root.replaceChildren();
     const card = el("div", "card res-card");
     card.append(el("h2", null, "Kết quả: " + title));
@@ -29,6 +29,10 @@ const GameResult = (() => {
       tiles.append(t);
     });
     card.append(tiles);
+    if (reward && typeof GameRewardsView !== "undefined") {
+      const rw = GameRewardsView.renderResultReward(reward);
+      if (rw) card.append(rw);
+    }
 
     if (wrongs && wrongs.length) {
       card.append(el("h3", null, "Mục cần xem lại (" + wrongs.length + ")"));
@@ -62,11 +66,13 @@ const GameResult = (() => {
       b.onclick = () => { if (fn) fn(); };
       return b;
     };
-    acts.append(
-      mkBtn("main", "Chơi lại", onAgain),
-      mkBtn(null, "Đổi game", onSwitch),
-      mkBtn(null, "Về hub", onExit)
-    );
+    if (next && typeof next.run === "function") {
+      acts.append(mkBtn("main", next.label || "Tiếp tục", next.run));
+    } else {
+      acts.append(mkBtn("main", "Chơi lại", onAgain));
+    }
+    if (onSwitch) acts.append(mkBtn(null, "Đổi game", onSwitch));
+    acts.append(mkBtn(null, "Về hub", onExit));
     card.append(acts);
     root.append(card);
   }

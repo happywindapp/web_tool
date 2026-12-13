@@ -80,7 +80,7 @@ const GameRegistry = (() => {
       }
     },
     {
-      id: "process-sequence", no: 2, title: "Xếp quy trình", phase: "06",
+      id: "process-sequence", no: 2, title: "Xếp quy trình", phase: "06", daily: true,
       file: "game-process-sequence.js", deps: ["game-process-sequence-logic.js"], source: "Lưu đồ",
       desc: "Sắp xếp lại các bước bị xáo trộn theo đúng trình tự quy trình nghiệp vụ.",
       needs: d => {
@@ -92,20 +92,20 @@ const GameRegistry = (() => {
       }
     },
     {
-      id: "swimlane-sort", no: 3, title: "Phân làn", phase: "07",
+      id: "swimlane-sort", no: 3, title: "Phân làn", phase: "07", daily: true,
       file: "game-swimlane-sort.js", source: "Swimlane",
       desc: "Kéo từng bước công việc vào đúng làn chủ thể thực hiện.",
       needs: d => (typeof GameSwimlaneActors !== "undefined" ? GameSwimlaneActors.hasEnoughCards(d) : hasSwimlane(d))
         ? true : "Môn chưa đủ thẻ chủ thể (cần ≥ 8)"
     },
     {
-      id: "venn-three-baskets", no: 4, title: "Ba giỏ phân loại", phase: "07",
+      id: "venn-three-baskets", no: 4, title: "Ba giỏ phân loại", phase: "07", daily: true,
       file: "game-venn-three-baskets.js", source: "Venn",
       desc: "Phân loại đặc điểm vào đúng giỏ Trái, Chung hoặc Phải.",
       needs: d => hasArr(d?.diagram?.venns) ? true : "Môn chưa có sơ đồ Venn"
     },
     {
-      id: "true-false-sprint", no: 5, title: "Đúng/Sai tốc độ", phase: "06",
+      id: "true-false-sprint", no: 5, title: "Đúng/Sai tốc độ", phase: "06", daily: true,
       file: "game-true-false-sprint.js", source: "Ngân hàng đề",
       desc: "Phán đoán nhanh phương án ghép với câu hỏi là Đúng hay Sai.",
       needs: d => {
@@ -129,7 +129,7 @@ const GameRegistry = (() => {
       needs: d => (d?.bank || []).length >= 15 ? true : "Ngân hàng đề cần ít nhất 15 câu hỏi"
     },
     {
-      id: "problem-type-recognize", no: 8, title: "Nhận dạng dạng bài", phase: "07",
+      id: "problem-type-recognize", no: 8, title: "Nhận dạng dạng bài", phase: "07", daily: true,
       file: "game-problem-type-recognize.js", source: "Nhận dạng bài",
       desc: "Đọc dữ kiện đề cho và đề hỏi để chọn đúng dạng bài tập tính toán.",
       needs: d => (d?.recognize?.items || []).length >= 4 ? true : "Môn chưa đủ dạng bài tính toán (cần ≥ 4)"
@@ -142,19 +142,19 @@ const GameRegistry = (() => {
         ? true : "Môn chưa có dạng bài tính toán liên kết Máy tính bài tập"
     },
     {
-      id: "matrix-grid", no: 11, title: "Ô ma trận", phase: "08",
+      id: "matrix-grid", no: 11, title: "Ô ma trận", phase: "08", daily: true,
       file: "game-matrix-grid.js", deps: ["game-matrix-grid-logic.js"], source: "Ma trận so sánh",
       desc: "Kéo thả nội dung vào đúng ô trong bảng ma trận so sánh.",
       needs: d => hasArr(d?.diagram?.matrices) ? true : "Môn chưa có dữ liệu ma trận so sánh"
     },
     {
-      id: "number-flip-match", no: 12, title: "Lật thẻ con số", phase: "08",
+      id: "number-flip-match", no: 12, title: "Lật thẻ con số", phase: "08", daily: true,
       file: "game-number-flip-match.js", deps: ["game-number-flip-match-logic.js"], source: "Con số cần nhớ",
       desc: "Lật thẻ ghép đúng các mốc tỷ lệ, thời hạn, tiền tệ với ý nghĩa.",
       needs: d => countUniqueNumbers(d) >= 4 ? true : "Môn chưa đủ con số cần nhớ khác nhau (cần ≥ 4)"
     },
     {
-      id: "term-guess", no: 13, title: "Đoán thuật ngữ", phase: "08",
+      id: "term-guess", no: 13, title: "Đoán thuật ngữ", phase: "08", daily: true,
       file: "game-term-guess.js", deps: ["game-term-guess-logic.js"], source: "Cây kiến thức",
       desc: "Đọc mô tả để đoán thuật ngữ chuyên ngành ngắn và mở dần chữ cái.",
       needs: d => countTerms(d) >= 5 ? true : "Môn chưa đủ thuật ngữ ngắn trong cây kiến thức (cần ≥ 5)"

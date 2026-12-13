@@ -78,6 +78,27 @@ describe("Study Game Batch 2 (#3 #4 #7 #8)", () => {
     }
   });
 
+  it("#3 Phân làn: luật sau duyệt mẫu thẻ (phủ định, chủ thể tách, làn ghép, ưu tiên làn sơ đồ)", () => {
+    const G = GameSwimlaneActors;
+    assert.equal(G.matchBankQuestion({ q: "Tổ chức nào KHÔNG được làm thành viên lưu ký của VSDC?", options: ["Công ty quản lý quỹ", "CTCK"], answer: 0 }), null);
+    assert.equal(G.matchBankQuestion({ q: "Các tổ chức tự quản trên thị trường chứng khoán gồm:", options: ["Sở giao dịch chứng khoán và hiệp hội", "UBCKNN"], answer: 0 }), null);
+    assert.deepEqual([...G.matchActors("Chính phủ", true)], ["cp"]);
+    assert.deepEqual([...G.matchActors("Thủ tướng Chính phủ", true)], ["ttcp"]);
+    assert.deepEqual([...G.matchActors("Ngân hàng lưu ký", true)], ["nhlk"]);
+    assert.deepEqual([...G.matchActors("Kế toán trưởng", true)], ["ktdn"]);
+    assert.deepEqual([...G.matchActors("Đại hội đồng cổ đông", true)], []);
+    assert.deepEqual([...G.matchActors("Ban kiểm soát", true)], []);
+    const excluded = allData["CCHN-QLQ"].bank.find(q => StudyProgress.qHash(q) === "1i6xy7b-1gsd9wh-3u");
+    assert.ok(excluded, "câu loại trừ phải còn trong ngân hàng đề");
+    assert.equal(G.matchBankQuestion(excluded, StudyProgress.qHash), null);
+
+    const sw = { type: "swimlane", lanes: [{ name: "Nhà đầu tư" }, { name: "VSDC & UBCKNN" }], steps: [{ lane: 0, title: "Đặt lệnh" }, { lane: 1, title: "Bù trừ & Thanh tra" }] };
+    const bank = Array.from({ length: 5 }, (_, i) => ({ q: "Cơ quan nào ban hành thông tư số " + i + " về chứng khoán?", options: ["Bộ Tài chính", "Quốc hội"], answer: 0 }));
+    const pool = G.buildPool({ models: [sw], bank }, StudyProgress.qHash);
+    assert.ok(pool.cards.every(c => c.text !== "Bù trừ & Thanh tra"), "bước của làn ghép phải bị bỏ");
+    assert.equal(pool.lanes[0].key, "ndt", "làn có trong sơ đồ được chọn trước làn nhiều thẻ hơn");
+  });
+
   it("#4 Ba giỏ phân loại: Venn mode 2 có 3 giỏ, mode 3 chỉ lấy các vùng có mục", () => {
     const venns = GameVennThreeBaskets.extractVenns(allData["CBTTCK"]);
     assert.equal(venns.length, 5);
