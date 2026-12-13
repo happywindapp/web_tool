@@ -47,6 +47,7 @@ File liên quan môn nằm ở thư mục CCHN, chưa gộp (user chốt dựng 
 | Văn bản hiện hành | Hiệu lực | Dùng cho |
 | --- | --- | --- |
 | Luật CK 54/2019/QH14 sửa bởi Luật 56/2024/QH15 | 01/01/2025 (một số điểm 01/01/2026) | Đ11 NĐT chuyên nghiệp (thêm 1a/1b cho TPDN riêng lẻ); Đ15 k2 điểm d giữ mốc 70% + phương án bù đắp; các mốc 30 tỷ/2 năm lãi/15% không đổi |
+| NĐ 200/2026/NĐ-CP + TT 138/2026/TT-BTC | ban hành 05/06/2026 | Thay NĐ 153/2020, 65/2022, 08/2023 (TPDN riêng lẻ): Đ13 k1 điểm b giữ 03 năm trả đủ gốc lãi (trừ chủ nợ là tổ chức tài chính được lựa chọn), điểm d nợ ≤ 05 lần VCSH; bỏ ngưỡng XHTN 500 tỷ/50%/100%, XHTN chỉ khi bán cho NĐT chuyên nghiệp cá nhân (Đ9 k1) |
 | NĐ 155/2020 sửa bởi NĐ 245/2025/NĐ-CP | 11/09/2025 | TP ra công chúng phải có xếp hạng tín nhiệm độc lập (Đ19 k2); đưa CK vào giao dịch ≤ 30 ngày từ quyết định chấp thuận niêm yết (trước 90); Đ111a niêm yết đồng thời IPO; Đ109 có sửa |
 | TT 121/2020/TT-BTC Đ23 | 15/02/2021 | Bảo lãnh cam kết chắc chắn ≤ VCSH và ≤ 15 lần (TSNH − nợ NH); các trường hợp cấm (sở hữu chéo 10%/20%/30%, trùng nhân sự) |
 | TT 25/2022/TT-BTC | 01/07/2022 | Lệ phí cấp GCN chào bán 10/20/35/50 triệu (TT 101/2021 là giá dịch vụ SGDCK/VSDC, đã thay bằng TT 83/2024) |
