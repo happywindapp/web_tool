@@ -60,18 +60,14 @@ const GameWeakTopicBoss = (() => {
     const wrongMap = (typeof StudyProgress !== "undefined" && wkey) ? StudyProgress.readWrongMap(wkey) : null;
     const qHashFn = typeof StudyProgress !== "undefined" ? StudyProgress.qHash : null;
     const info = pickBoss(ctx.data.bank, wrongMap, qHashFn);
-    let keyHandler = null;
-    const setKey = fn => {
-      if (keyHandler) document.removeEventListener("keydown", keyHandler);
-      keyHandler = fn;
-      if (fn) document.addEventListener("keydown", fn);
-    };
+    let mcq = null;
+    const destroyMcq = () => { if (mcq) { mcq.destroy(); mcq = null; } };
 
     function startBattle(topic, initHp, wrongCount) {
       const queue = buildQueue(ctx.data.bank, topic, wrongMap, qHashFn, ctx.rng);
       if (!queue.length) { ctx.root.replaceChildren(el("div", "card", "Chủ đề chưa có câu hỏi.")); return; }
       const maxHp = initHp + MAX_HEAL_OVER;
-      let hp = initHp, turn = 0, locked = false, ended = false, curOpts = [];
+      let hp = initHp, turn = 0, ended = false;
 
       const card = el("div", "g-card"), bHead = el("div", "boss-head"), bRow = el("div", "boss-row");
       const bHpTxt = el("span", "chip bad"), bTurnTxt = el("span", "chip");
@@ -81,11 +77,7 @@ const GameWeakTopicBoss = (() => {
       const bSub = el("span", "muted", wrongCount ? ("Có " + wrongCount + " câu hay sai · Đúng −1 HP, sai +1 HP") : "Chế độ luyện chủ đề · Đúng −1 HP, sai +1 HP");
       bSub.style.fontSize = "13px";
       bHead.append(bRow, bBar, bSub);
-      const qEl = el("p", "g-q"), optsWrap = el("div", "boss-opts"), fb = el("div", "g-fb"), nextRow = el("div", "actions");
-      fb.hidden = nextRow.hidden = true;
-      const btnNext = el("button", "main", "Lượt tiếp →"); btnNext.type = "button";
-      nextRow.append(btnNext);
-      card.append(bHead, qEl, optsWrap, fb, nextRow);
+      card.append(bHead);
       ctx.root.replaceChildren(card);
 
       const syncBoss = () => {
@@ -97,75 +89,44 @@ const GameWeakTopicBoss = (() => {
       function finishBattle() {
         if (ended) return;
         ended = true;
-        setKey(null);
+        destroyMcq();
         ctx.finish();
       }
 
       function renderTurn() {
         if (hp <= 0 || turn >= queue.length) { finishBattle(); return; }
-        locked = false;
         syncBoss();
-        const q = queue[turn];
-        qEl.textContent = q.q;
-        const idxs = q.options.map((_, i) => i);
-        curOpts = q.fixed ? idxs : ctx.rng.shuffle(idxs);
-        optsWrap.replaceChildren();
-        curOpts.forEach((origIdx, pos) => {
-          const btn = el("button", "boss-opt", String.fromCharCode(65 + pos) + ". " + q.options[origIdx]);
-          btn.type = "button";
-          btn.dataset.orig = String(origIdx);
-          btn.onclick = () => choose(origIdx, btn);
-          optsWrap.append(btn);
-        });
-        fb.hidden = nextRow.hidden = true;
+        mcq.show(queue[turn], ctx.rng);
       }
 
-      function choose(origIdx, clickedBtn) {
-        if (locked || ended) return;
-        locked = true;
-        const q = queue[turn];
-        const ok = origIdx === q.answer;
-        optsWrap.querySelectorAll("button").forEach(b => {
-          b.disabled = true;
-          if (Number(b.dataset.orig) === q.answer) b.classList.add("is-ok");
-        });
-        if (!ok && clickedBtn) clickedBtn.classList.add("is-bad");
-        if (ok) {
-          hp = Math.max(0, hp - 1);
-          ctx.correct(q);
-          ctx.record(q, true);
-        } else {
-          hp = Math.min(maxHp, hp + 1);
-          ctx.wrong(q, { answer: q.options[q.answer], explain: q.explain || "", topic: q.topic || "" });
-          ctx.record(q, false);
+      destroyMcq();
+      mcq = GameMcqCard.mount(card, {
+        onAnswer({ q, ok }) {
+          if (ended) return;
+          if (ok) {
+            hp = Math.max(0, hp - 1);
+            ctx.correct(q);
+            ctx.record(q, true);
+          } else {
+            hp = Math.min(maxHp, hp + 1);
+            ctx.wrong(q, { answer: q.options[q.answer], explain: q.explain || "", topic: q.topic || "" });
+            ctx.record(q, false);
+          }
+          syncBoss();
+          mcq.showFeedback({
+            ok,
+            heading: ok ? (hp === 0 ? "Đòn quyết định! Đã hạ gục boss." : "Trúng đích! Boss −1 HP.") : "Trượt! Boss hồi +1 HP.",
+            answerText: q.options[q.answer],
+            explain: q.explain || "",
+            nextLabel: (hp <= 0 || turn + 1 >= queue.length) ? "Xem kết quả" : "Lượt tiếp →"
+          });
+        },
+        onNext() {
+          if (ended) return;
+          turn++;
+          if (hp <= 0 || turn >= queue.length) finishBattle();
+          else renderTurn();
         }
-        syncBoss();
-        fb.className = "g-fb " + (ok ? "ok" : "bad");
-        fb.replaceChildren(
-          el("b", null, ok ? (hp === 0 ? "Đòn quyết định! Đã hạ gục boss." : "Trúng đích! Boss −1 HP.") : "Trượt! Boss hồi +1 HP."),
-          el("div", null, "Đáp án đúng: " + q.options[q.answer]),
-          el("div", "g-exp", q.explain || "")
-        );
-        fb.hidden = false;
-        btnNext.textContent = (hp <= 0 || turn + 1 >= queue.length) ? "Xem kết quả" : "Lượt tiếp →";
-        nextRow.hidden = false;
-      }
-
-      const advance = () => {
-        if (!locked || ended) return;
-        turn++;
-        if (hp <= 0 || turn >= queue.length) finishBattle();
-        else renderTurn();
-      };
-
-      btnNext.onclick = advance;
-      setKey(e => {
-        if (ended) return;
-        if (locked && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); advance(); return; }
-        if (locked) return;
-        const k = e.key.toUpperCase();
-        const pos = /^[1-6]$/.test(k) ? Number(k) - 1 : (/^[A-F]$/.test(k) ? k.charCodeAt(0) - 65 : -1);
-        if (pos >= 0 && pos < curOpts.length) { e.preventDefault(); choose(curOpts[pos], optsWrap.querySelectorAll("button")[pos]); }
       });
       renderTurn();
     }
@@ -191,7 +152,7 @@ const GameWeakTopicBoss = (() => {
       ctx.root.replaceChildren(card);
     }
 
-    return () => setKey(null);
+    return destroyMcq;
   }
 
   if (typeof GameEngine !== "undefined") GameEngine.register({ id: "weak-topic-boss", setup });

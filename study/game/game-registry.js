@@ -73,12 +73,15 @@ const GameRegistry = (() => {
       }
     },
     {
-      id: "swimlane-sort", no: 3, title: "Phân làn", phase: "07", file: null, source: "Swimlane",
+      id: "swimlane-sort", no: 3, title: "Phân làn", phase: "07",
+      file: "game-swimlane-sort.js", source: "Swimlane",
       desc: "Kéo từng bước công việc vào đúng làn chủ thể thực hiện.",
-      needs: d => hasSwimlane(d) ? true : "Môn chưa có sơ đồ Swimlane"
+      needs: d => (typeof GameSwimlaneActors !== "undefined" ? GameSwimlaneActors.hasEnoughCards(d) : hasSwimlane(d))
+        ? true : "Môn chưa đủ thẻ chủ thể (cần ≥ 8)"
     },
     {
-      id: "venn-three-baskets", no: 4, title: "Ba giỏ phân loại", phase: "07", file: null, source: "Venn",
+      id: "venn-three-baskets", no: 4, title: "Ba giỏ phân loại", phase: "07",
+      file: "game-venn-three-baskets.js", source: "Venn",
       desc: "Phân loại đặc điểm vào đúng giỏ Trái, Chung hoặc Phải.",
       needs: d => hasArr(d?.diagram?.venns) ? true : "Môn chưa có sơ đồ Venn"
     },
@@ -96,17 +99,19 @@ const GameRegistry = (() => {
     },
     {
       id: "weak-topic-boss", no: 6, title: "Hạ boss chủ đề yếu", phase: "06",
-      file: "game-weak-topic-boss.js", source: "Câu hay sai",
+      file: "game-weak-topic-boss.js", deps: ["game-mcq-card.js"], source: "Câu hay sai",
       desc: "Đánh bại boss tại chủ đề hay sai nhất bằng chuỗi câu trả lời đúng.",
       needs: d => hasArr(d?.bank) ? true : "Môn chưa có ngân hàng câu hỏi"
     },
     {
-      id: "knowledge-tower", no: 7, title: "Leo tháp", phase: "07", file: null, source: "Ngân hàng đề",
+      id: "knowledge-tower", no: 7, title: "Leo tháp", phase: "07",
+      file: "game-knowledge-tower.js", deps: ["game-mcq-card.js"], source: "Ngân hàng đề",
       desc: "Chinh phục 15 tầng câu hỏi tăng dần độ khó cùng 3 quyền trợ giúp.",
       needs: d => (d?.bank || []).length >= 15 ? true : "Ngân hàng đề cần ít nhất 15 câu hỏi"
     },
     {
-      id: "problem-type-recognize", no: 8, title: "Nhận dạng dạng bài", phase: "07", file: null, source: "Nhận dạng bài",
+      id: "problem-type-recognize", no: 8, title: "Nhận dạng dạng bài", phase: "07",
+      file: "game-problem-type-recognize.js", source: "Nhận dạng bài",
       desc: "Đọc dữ kiện đề cho và đề hỏi để chọn đúng dạng bài tập tính toán.",
       needs: d => (d?.recognize?.items || []).length >= 4 ? true : "Môn chưa đủ dạng bài tính toán (cần ≥ 4)"
     },

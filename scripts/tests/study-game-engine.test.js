@@ -21,6 +21,7 @@ function loadGameLibs(storageInitial = {}) {
   const sandbox = { window: {}, localStorage, Date, Math, Object, Array, Map, Set, Number, String, JSON, Promise, Error };
   const load = rel => vm.runInNewContext(fs.readFileSync(path.join(ROOT, rel), "utf8"), sandbox, { filename: rel });
   load("study/lib/study-progress-store.js");
+  load("study/game/game-swimlane-actors.js");
   load("study/game/game-registry.js");
   load("study/game/game-engine.js");
   const api = vm.runInNewContext("({ StudyProgress, GameRegistry, GameEngine })", sandbox);
