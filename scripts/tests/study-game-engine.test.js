@@ -96,6 +96,7 @@ describe("GameEngine & GameRegistry", () => {
     const { GameRegistry } = loadGameLibs();
     assert.equal(GameRegistry.EXAMS.length, 11);
     assert.equal(GameRegistry.GAMES.length, 12);
+    assert.equal(GameRegistry.GAMES.filter(g => !g.file).length, 0, "cả 12 game đều đã có file (hết Sắp có)");
 
     const dataSandbox = { window: {} };
     const rows = [];

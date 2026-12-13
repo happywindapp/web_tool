@@ -45,9 +45,28 @@ const GameRegistry = (() => {
     for (const s of starts) { vis.add(s); dfs(s, 1); vis.delete(s); if (found) return true; }
     return false;
   };
-  const countTerms = d => (d?.diagram?.trees || []).reduce((n, t) =>
-    n + (t?.branches || []).reduce((m, b) =>
-      m + (b?.items || []).filter(it => it && it.name && it.note && it.name.trim().split(/\s+/).length <= 5).length, 0), 0);
+  const normNumValue = v => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+  const countUniqueNumbers = d => new Set((d?.diagram?.numbers || []).map(x => normNumValue(x?.value)).filter(Boolean)).size;
+  const cleanTermName = name => {
+    const base = String(name ?? "").split("(")[0].trim();
+    if (!base || /[&/+]|\svs\s/i.test(base)) return "";
+    const words = base.split(/\s+/).filter(Boolean);
+    return words.length >= 1 && words.length <= 5 ? base : "";
+  };
+  const extractTerms = d => {
+    const out = [];
+    for (const t of (d?.diagram?.trees || [])) {
+      for (const b of (t?.branches || [])) {
+        for (const it of (b?.items || [])) {
+          if (!it || !it.name || !it.note) continue;
+          const answer = cleanTermName(it.name);
+          if (answer) out.push({ answer, fullName: String(it.name).trim(), note: String(it.note).trim(), topic: t.topic || t.label || "", branch: b.name || "" });
+        }
+      }
+    }
+    return out;
+  };
+  const countTerms = d => extractTerms(d).length;
 
   const GAMES = [
     {
@@ -116,25 +135,29 @@ const GameRegistry = (() => {
       needs: d => (d?.recognize?.items || []).length >= 4 ? true : "Môn chưa đủ dạng bài tính toán (cần ≥ 4)"
     },
     {
-      id: "quick-calc", no: 10, title: "Tính nhanh", phase: "08", file: null, source: "Máy tính bài tập",
+      id: "quick-calc", no: 10, title: "Tính nhanh", phase: "08",
+      file: "game-quick-calc.js", deps: ["../data/exam-calculator-engine.js", "game-quick-calc-logic.js"], source: "Máy tính bài tập",
       desc: "Giải nhanh bài tập số liệu sinh ngẫu nhiên và xem lời giải từng bước.",
       needs: d => (d?.recognize?.items || []).some(it => it && it.id)
         ? true : "Môn chưa có dạng bài tính toán liên kết Máy tính bài tập"
     },
     {
-      id: "matrix-grid", no: 11, title: "Ô ma trận", phase: "08", file: null, source: "Ma trận so sánh",
+      id: "matrix-grid", no: 11, title: "Ô ma trận", phase: "08",
+      file: "game-matrix-grid.js", deps: ["game-matrix-grid-logic.js"], source: "Ma trận so sánh",
       desc: "Kéo thả nội dung vào đúng ô trong bảng ma trận so sánh.",
       needs: d => hasArr(d?.diagram?.matrices) ? true : "Môn chưa có dữ liệu ma trận so sánh"
     },
     {
-      id: "number-flip-match", no: 12, title: "Lật thẻ con số", phase: "08", file: null, source: "Con số cần nhớ",
+      id: "number-flip-match", no: 12, title: "Lật thẻ con số", phase: "08",
+      file: "game-number-flip-match.js", deps: ["game-number-flip-match-logic.js"], source: "Con số cần nhớ",
       desc: "Lật thẻ ghép đúng các mốc tỷ lệ, thời hạn, tiền tệ với ý nghĩa.",
-      needs: d => (d?.diagram?.numbers || []).length >= 4 ? true : "Môn chưa đủ con số cần nhớ (cần ≥ 4)"
+      needs: d => countUniqueNumbers(d) >= 4 ? true : "Môn chưa đủ con số cần nhớ khác nhau (cần ≥ 4)"
     },
     {
-      id: "term-guess", no: 13, title: "Đoán thuật ngữ", phase: "08", file: null, source: "Cây kiến thức",
+      id: "term-guess", no: 13, title: "Đoán thuật ngữ", phase: "08",
+      file: "game-term-guess.js", deps: ["game-term-guess-logic.js"], source: "Cây kiến thức",
       desc: "Đọc mô tả để đoán thuật ngữ chuyên ngành ngắn và mở dần chữ cái.",
-      needs: d => countTerms(d) >= 3 ? true : "Môn chưa đủ thuật ngữ ngắn trong cây kiến thức (cần ≥ 3)"
+      needs: d => countTerms(d) >= 5 ? true : "Môn chưa đủ thuật ngữ ngắn trong cây kiến thức (cần ≥ 5)"
     }
   ];
 
@@ -154,5 +177,5 @@ const GameRegistry = (() => {
     return res === true ? { ok: true, reason: "" } : { ok: false, reason: String(res || "Thiếu dữ liệu") };
   }
 
-  return { EXAMS, GAMES, examMeta, gameById, checkGame, countTerms };
+  return { EXAMS, GAMES, examMeta, gameById, checkGame, countTerms, normNumValue, countUniqueNumbers, cleanTermName, extractTerms };
 })();
