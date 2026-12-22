@@ -69,5 +69,35 @@ const FinFormatCheck = (() => {
 
   const validTime = s => /^\d{6}$/.test(s) && +s.slice(0, 2) < 24 && +s.slice(2, 4) < 60 && +s.slice(4, 6) < 60;
 
-  return { check, badChar, validDate, validTime, valueFormat };
+  // ISO 6166: 2-letter country + 9 alnum + 1 check digit; Luhn over letters mapped A=10..Z=35.
+  function isinOk(code) {
+    if (typeof code !== "string" || !/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(code)) return false;
+    let digits = "";
+    for (let i = 0; i < code.length; i++) {
+      const c = code.charCodeAt(i);
+      digits += c >= 65 ? String(c - 55) : code[i];
+    }
+    let sum = 0;
+    for (let i = digits.length - 1, dbl = false; i >= 0; i--, dbl = !dbl) {
+      let d = digits.charCodeAt(i) - 48;
+      if (dbl) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    return sum % 10 === 0;
+  }
+
+  // ISO 17442: 18 alnum + 2 check digits (02..98); ISO 7064 Mod 97-10 over letters mapped A=10..Z=35.
+  function leiOk(code) {
+    if (typeof code !== "string" || !/^[A-Z0-9]{18}[0-9]{2}$/.test(code)) return false;
+    const cd = +code.slice(18);
+    if (cd < 2 || cd > 98) return false;
+    let rem = 0;
+    for (let i = 0; i < code.length; i++) {
+      const c = code.charCodeAt(i);
+      rem = c >= 65 ? (rem * 100 + (c - 55)) % 97 : (rem * 10 + (c - 48)) % 97;
+    }
+    return rem === 1;
+  }
+
+  return { check, badChar, validDate, validTime, valueFormat, isinOk, leiOk };
 })();

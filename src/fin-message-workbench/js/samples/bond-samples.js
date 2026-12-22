@@ -30,7 +30,7 @@ const BondSamples = (() => {
     "// O546-deliver-against-payment.fin", ...settle("546", "VSD0000000012", "REAG"),
   ].join("\n");
 
-  // Block 1 too short, 16R/16S mismatch, stray "?" telex, NAK with echo, a Carbon message pasted into the Bond tab.
+  // Block 1 too short, 16R/16S mismatch, stray "?" telex, NAK with echo, a Carbon message pasted into the Bond tab, and a MT518 with business-rule errors.
   const broken = () => [
     "// 1767320200000.fin",
     "{1:F01VSDDEMXX}{2:I598VSDSVN01XXXN}{4:", ":20:DEM0000000006", ":12:222", ":77E:TRADE", ":16R:GENL", ":23G:NEWM", ":16R:LINK",
@@ -41,6 +41,12 @@ const BondSamples = (() => {
     "// carbon-account.fin",
     "{1:F01VSDDEMXXASTP0001000205}{2:I598VSDSVN03XXXN}{4:", ":20:DEM0000000102", ":12:301", ":77E:NORMAL", ":16R:GENL", ":23G:NEWM",
     ":22H::ACCT//AOPN", ":16S:GENL", B5,
+    "// O518-business-rule-errors.fin",
+    inHead("518"), ":16R:GENL", ":20C::SEME//VSD0000000099", ":23G:NEWM", ":22F::TRTR//TRAD", ":16R:LINK", ":20C::PREV//", ":16S:LINK",
+    ":16R:LINK", ":20C::TRRF//DEMB2601-000099", ":16S:LINK", ":16S:GENL", ":16R:CONFDET", ":98C::TRAD//20260105093000.000000", ":98A::SETT//20260102",
+    ":90B::DEAL//VND100000", ":19A::SETT//VND999000000", ":22H::BUSE//BUYI", ":22H::PAYM//APMT", ":16R:CONFPRTY", ":95R::AFFM//VSDSVN01", ":16S:CONFPRTY",
+    ":16R:CONFPRTY", ":95R::BUYR//VSDDEMXX", ":16S:CONFPRTY", ":36B::CONF//UNIT/10000", ":35B:ISIN VN000DEMB269", ":16S:CONFDET", ":16R:SETDET",
+    ":22F::SETR//TRAD", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":20C::PROC//DEM0000000199", ":70D::REGI//DEM0000001", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
 
   return { chain, broken };

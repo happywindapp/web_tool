@@ -7,7 +7,8 @@ const FinValidate = (() => {
   // SWIFT network rule for references: no leading/trailing "/" and no "//".
   const REF_TAGS = new Set(["20", "20C", "21"]);
   const ROOT_CAUSE = new Set(["fin.qual-format", "fin.bad-tag-line"]);
-  const FOLLOW_ON = new Set(["fin.format", "fin.field-unexpected", "fin.field-seq", "fin.field-order", "fin.enum"]);
+  const FOLLOW_ON = new Set(["fin.format", "fin.field-unexpected", "fin.field-seq", "fin.field-order", "fin.enum",
+    "fin.x-settle-before-trade", "fin.x-amount", "fin.x-currency", "fin.x-party-side", "fin.isin-check", "fin.lei-check"]);
   // Own references must fit 16x (CCP renderer rejects longer); VSD ACKs longer copies of its own refs and longer narratives (corpus 2026-12).
   const HARD_LENGTH = new Set(["20", "20C::SEME"]);
   const NON_ASCII = /[^\x00-\x7f]/;
@@ -129,6 +130,7 @@ const FinValidate = (() => {
     if (!t && idr.head) issueAt(out, "warn", msg.b2 ? msg.b2.pos : msg.pos, "fin.type-unknown", "Không rõ loại điện {head}{sub} trong tab {profile}", { head: idr.head, sub: idr.sub ? "." + idr.sub : "", profile: profileId });
     if (t) { checkShape(msg, t, v, out); checkLayout(msg, t, v, out); }
     checkValues(msg, t, profile, v, out);
+    out.push(...FinCrossRules.check(msg));
     for (const h of FinDevRules.detect(msg, profile, t, v)) {
       const d = h.dev, pos = h.at.length ? h.at[0].f.pos : msg.b2 ? msg.b2.pos : msg.pos;
       const msgKey = d.id.includes(".bug.") ? "Lỗi hệ thống đã biết — dạng đang gửi: {code} · đúng spec: {spec} ({ref})" : "Lệch spec VSDC — dạng hệ thống: {code} · spec: {spec} ({ref})";

@@ -11,7 +11,7 @@ const CATALOG = fs.readdirSync(path.join(JS, "catalog")).filter(f => f.endsWith(
 const FILES = [
   ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
   ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
-  ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "fin-message-validator.js"].map(f => "model/" + f),
+  ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "cross-field-business-rules.js", "fin-message-validator.js"].map(f => "model/" + f),
 ].map(f => path.join(JS, f));
 const ctx = vm.createContext({});
 vm.runInContext(FILES.map(f => fs.readFileSync(f, "utf8")).join("\n;\n") + "\n;Object.assign(globalThis, { FinBlocks, FinCatalog, FinIdentify, FinValidate });", ctx);

@@ -31,7 +31,7 @@ const CarbonSamples = (() => {
     "// O544-receive-against-payment.fin", ...mt544,
   ].join("\n");
 
-  // Raw "@" and Unicode instead of telex, empty qualifier value, unclosed sequence, block 4 without "-}", a Bond message in the Carbon tab.
+  // Raw "@" and Unicode instead of telex, empty qualifier value, unclosed sequence, block 4 without "-}", a Bond message in the Carbon tab, and a MT544 with wrong party side / bad ISIN.
   const broken = () => [
     "// 1767320200000.fin",
     OUT, ":20:DEM0000000103", ":12:301", ":77E:NORMAL", ":16R:GENL", ":23G:NEWM", ":22H::ACCT//AOPN", ":98A::PREP//", ":16S:GENL", ":16R:REGDET",
@@ -41,6 +41,11 @@ const CarbonSamples = (() => {
     "{5:{MAC:00000000}{CHK:000000000000}{TNG:}}",
     "// bond-trade.fin",
     "{1:F01VSDDEMXXASTP0001000205}{2:I598VSDSVN01XXXN}{4:", ":20:DEM0000000008", ":12:222", ":77E:TRADE", ":16R:GENL", ":23G:NEWM", ":16S:GENL", B5,
+    "// O544-wrong-party-side.fin",
+    inHead("544"), ":16R:GENL", ":20C::SEME//VSD0000000199", ":23G:NEWM", ":98A::PREP//20260105", ":16R:LINK", ":13A::LINK//518",
+    ":20C::RELA//VSD0000000110", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::SETT//20260105", ":35B:ISIN VN000DEMC269", ":16S:TRADDET", ":16R:FIAC",
+    ":36B::SETT//UNIT/10", ":95P::ACOW//VSDDEMXX", ":97A::SAFE//DEM0000001", ":16S:FIAC", ":16R:SETDET", ":22F::SETR//TRAD", ":22F::STCO//NPAR",
+    ":16R:SETPRTY", ":95P::PSET//VSDSVN03", ":16S:SETPRTY", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":97A::SAFE//DEM0000002", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
 
   return { chain, broken };
