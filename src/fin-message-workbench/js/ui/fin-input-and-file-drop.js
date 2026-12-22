@@ -1,21 +1,30 @@
 // Paste box: coloured <pre> under a transparent <textarea> (messages, tags, "// file" dividers), selection mark/reveal, 📂 open + drag-drop of many files read as UTF-8 untouched.
 const FinInput = (() => {
   const LIMIT = 300000;
-  let ta = null, pre = null, box = null;
+  let ta = null, pre = null, box = null, showInv = false, lastMsgs = [], lastRaw = "", lastSel = -1;
   const esc = s => Dom.esc(s);
 
   const enabled = () => ta.value.length <= LIMIT;
   const sync = () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  const markInv = s => showInv ? s.replace(/ /g, '<span class="hl-sp"> </span>').replace(/\t/g, '<span class="hl-tab">\t</span>').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '<span class="hl-zw">$&</span>') : s;
+  const joinLines = parts => parts.join(showInv ? '<span class="hl-eol"></span>\n' : "\n");
+
   function plain() {
     box.classList.toggle("hl-on", enabled());
-    if (enabled()) { pre.textContent = ta.value + "\n"; sync(); }
+    if (!enabled()) return;
+    if (showInv) pre.innerHTML = joinLines(ta.value.split("\n").map(l => markInv(esc(l)))) + "\n";
+    else pre.textContent = ta.value + "\n";
+    sync();
   }
 
   const isDivider = line => line.startsWith("// ");
-  const outside = s => s.split("\n").map(l => isDivider(l) ? `<span class="hl-c">${esc(l)}</span>` : esc(l)).join("\n");
-  const inside = s => s.split("\n").map(l => esc(l)
-    .replace(/^(:\d\d[A-Za-z]?:)(:?[A-Z0-9]{4}\/[A-Z0-9]*\/)?/, (m, t, q) => `<span class="hl-t">${t}</span>${q ? `<span class="hl-q">${q}</span>` : ""}`)
-    .replace(/\{([1-5]):/g, '<span class="hl-b">{$1:</span>')).join("\n");
+  const outside = s => joinLines(s.split("\n").map(l => { const x = markInv(esc(l)); return isDivider(l) ? `<span class="hl-c">${x}</span>` : x; }));
+  function insideLine(l) {
+    const m = /^(:\d\d[A-Za-z]?:)(:?[A-Z0-9]{4}\/[A-Z0-9]*\/)?(.*)$/.exec(l);
+    const rest = s => esc(s).split(/(\{[1-5]:)/).map((p, i) => i % 2 ? `<span class="hl-b">${p}</span>` : markInv(p)).join("");
+    return m ? `<span class="hl-t">${esc(m[1])}</span>${m[2] ? `<span class="hl-q">${esc(m[2])}</span>` : ""}${rest(m[3])}` : rest(l);
+  }
+  const inside = s => joinLines(s.split("\n").map(insideLine));
 
   // Parser positions are on the original text (CRLF kept); the textarea turns CRLF and lone CR into LF, so view offset = raw offset − CRLFs before it.
   function mapper(raw) {
@@ -29,6 +38,7 @@ const FinInput = (() => {
 
   // raw: the text the parser saw (msgs positions refer to it).
   function paint(msgs, raw) {
+    lastMsgs = msgs; lastRaw = raw;
     view = mapper(raw);
     box.classList.toggle("hl-on", enabled());
     if (!enabled()) { pre.textContent = ""; return; }
@@ -44,9 +54,25 @@ const FinInput = (() => {
   }
 
   function mark(i) {
+    lastSel = i;
     pre.querySelectorAll(".hl-sel").forEach(e => e.classList.remove("hl-sel"));
     const hit = i >= 0 ? pre.querySelector(`.hl-m[data-m="${i}"]`) : null;
     if (hit) hit.classList.add("hl-sel");
+  }
+
+  function syncInvBtn() {
+    const b = $("invBtn");
+    if (!b) return;
+    b.classList.toggle("on", showInv);
+    b.setAttribute("aria-pressed", String(showInv));
+  }
+
+  function setInvisible(on) {
+    showInv = !!on;
+    FinStore.set("showInvisible", showInv);
+    syncInvBtn();
+    paint(lastMsgs, lastRaw);
+    mark(lastSel);
   }
 
   // Moves the caret to the message start and scrolls there without focusing (the phone carousel stays put).
@@ -102,6 +128,9 @@ const FinInput = (() => {
 
   function init(deps) {
     ta = $("src"); pre = $("srcHl"); box = ta.parentElement;
+    showInv = FinStore.get("showInvisible", false) === true;
+    syncInvBtn();
+    if ($("invBtn")) $("invBtn").onclick = () => setInvisible(!showInv);
     ta.addEventListener("scroll", sync);
     ta.addEventListener("input", plain);
     $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles); };
@@ -112,5 +141,5 @@ const FinInput = (() => {
     body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
   }
 
-  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers };
+  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, setInvisible, showInvisible: () => showInv };
 })();

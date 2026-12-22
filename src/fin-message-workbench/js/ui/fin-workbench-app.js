@@ -30,13 +30,14 @@ const FinApp = (() => {
     FinInput.mark(S.sel);
     FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain);
     if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
-    status();
+    FinStatus.render(S.a, S.vis);
+    FinQuickFixUi.sync(S.raw, S.a);
     showDetail();
   }
 
   function showDetail() {
     const i = S.sel, m = msgs()[i], k = FinFilter.chainOf(i);
-    FinDetail.render($("detail"), m ? { msg: m, chk: S.a.chks[i], row: S.a.rows[i], msgs: msgs(), chainSize: k >= 0 ? S.a.chains.chains[k].length : 0, mine: S.a.rows[i].mine, member: FinMember.get(S.tab) } : {});
+    FinDetail.render($("detail"), m ? { msg: m, chk: S.a.chks[i], row: S.a.rows[i], msgs: msgs(), raw: S.raw, chainSize: k >= 0 ? S.a.chains.chains[k].length : 0, mine: S.a.rows[i].mine, member: FinMember.get(S.tab) } : {});
   }
 
   // fromInput: picked by the caret, which then stays where the user put it.
@@ -68,16 +69,6 @@ const FinApp = (() => {
     if (FixHandoff.has(S.raw)) out.push(FixHandoff.html());
     $("banner").innerHTML = out.join("");
     FixHandoff.fill($("banner"), S.raw);
-  }
-
-  function status() {
-    const all = S.a.result.issues.concat(S.a.chks.flatMap(c => c.issues)), n = msgs().length, num = I18n.num;
-    const file = S.a.result.issues.slice(0, 3).map(x => ` · ${x.line}:${x.col} ${T(x.msg, x.params)}`).join("");
-    const shown = S.vis.length < n ? " · " + T("đang hiện {k}", { k: num(S.vis.length) }) : "";
-    $("inInfo").textContent = n ? T("{n} điện", { n: num(n) }) : "";
-    const e = FinRows.count(all, "error"), w = FinRows.count(all, "warn"), span = (text, cls) => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-    $("status").replaceChildren(T("{n} điện", { n: num(n) }) + " · ", span(T("{e} lỗi", { e: num(e) }), e ? "st-bad" : ""), " · ",
-      span(T("{w} cảnh báo", { w: num(w) }), w ? "st-warn" : ""), " · " + T("{u} không rõ loại", { u: num(S.a.rows.filter(r => r.unknown).length) }) + shown + file);
   }
 
   const syncUndo = () => { $("undo").hidden = !backup; };
@@ -190,6 +181,7 @@ const FinApp = (() => {
     } });
     FinFilter.init({ onChange: refresh });
     FinMember.init({ onChange: () => { parse(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
+    FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });
     FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse });

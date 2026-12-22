@@ -1,0 +1,25 @@
+// English UI strings for Phase 01 (quick-fix actions + invisible characters toggle).
+I18n.add({
+  "✎ Sửa tất cả (0)": "✎ Fix all (0)",
+  "✎ Sửa tất cả ({n})": "✎ Fix all ({n})",
+  "Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)": "Auto-fix unambiguous syntax issues in the input (Ctrl+Z to undo)",
+  "Sửa": "Fix",
+  "Sửa nhanh lỗi này": "Quick-fix this issue",
+  "✔ Đã sửa {n} lỗi: {list}": "✔ Fixed {n} issue(s): {list}",
+  "Ctrl+Z để hoàn tác": "Ctrl+Z to undo",
+  "không giữ được undo Ctrl+Z": "Ctrl+Z undo not preserved",
+  "¶ Ký tự ẩn": "¶ Invisibles",
+  "Hiện ký tự vô hình (khoảng trắng ·, tab →, xuống dòng ↵, zero-width ⍽) — không đổi văn bản": "Show invisible characters (space ·, tab →, newline ↵, zero-width ⍽) — does not alter the text",
+  // Whitelisted quick-fix action labels (from fin-quick-fix-edits.js)
+  "Xoá dấu } thừa": "Remove extra }",
+  "Xoá khoảng trắng cuối dòng": "Trim trailing space",
+  "Xoá tab cuối dòng": "Trim trailing tab",
+  "Đổi tab thành khoảng trắng": "Replace tab with space",
+  "Bỏ thụt đầu dòng trước tag": "Remove tag indentation",
+  "Xoá ký tự vô hình": "Remove zero-width character",
+  "Thêm {TNG:} cuối block 5": "Append {TNG:} to block 5",
+  "Xoá khoảng trắng giữa sub-field": "Remove whitespace between sub-fields",
+  "Xoá khoảng trắng giữa các block": "Remove whitespace between blocks",
+  "Chuẩn hoá NFC dòng": "Normalize line to NFC",
+  "Chuẩn hoá kiểu xuống dòng": "Normalize line endings",
+});

@@ -24,6 +24,7 @@ const FinAppEvents = (() => {
         const m = a.msgs()[a.S.sel];
         if (act.dataset.act === "go") a.select(+act.dataset.i);
         else if (act.dataset.act === "chain") FinFilter.followChain(a.S.sel);
+        else if (act.dataset.act === "fix") { const x = a.S.a.chks[a.S.sel]?.issues[+act.dataset.k]; if (x) FinQuickFixUi.fixOne(x); }
         else if (act.dataset.act === "copy" && m) Dom.copy(m.raw).then(ok => a.note(ok ? T("✔ Đã chép điện #{n}.", { n: a.S.sel + 1 }) : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
         return;
       }

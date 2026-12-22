@@ -53,6 +53,7 @@
   <button id="clear" data-pane-go="0" title="Xoá ô dữ liệu của tab đang mở">Xoá</button>
   <button id="typeBtn" data-pane-go="1" title="Chỉ hiện các loại điện được chọn (theo danh mục của tab)">Lọc loại ▾</button>
   <label class="chk" title="Chỉ hiện điện có lỗi ✖ (cảnh báo ⚠ không tính)"><input type="checkbox" id="onlyBad" data-pane-go="1">Chỉ điện lỗi</label>
+  <button id="fixAll" title="Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)" hidden>✎ Sửa tất cả (0)</button>
   </span>
   <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
   <span id="modeTools" class="mode-tools-slot"></span>
@@ -61,7 +62,7 @@
 <div class="seg pane-switch"><button>Dữ liệu</button><button>Danh sách điện</button><button>Chi tiết</button></div>
 <main class="work pane-scroller" id="readMode">
   <section class="pane input-pane">
-    <div class="bar"><b>Dữ liệu (.fin)</b><span id="inInfo" class="muted"></span></div>
+    <div class="bar"><b>Dữ liệu (.fin)</b><span id="inInfo" class="muted"></span><button id="invBtn" aria-pressed="false" title="Hiện ký tự vô hình (khoảng trắng ·, tab →, xuống dòng ↵, zero-width ⍽) — không đổi văn bản">¶ Ký tự ẩn</button></div>
     <div class="ed"><pre id="srcHl" class="code hl" aria-hidden="true"></pre><textarea id="src" class="code" spellcheck="false" placeholder="Dán nội dung file .fin (1 hay nhiều điện, kể cả ACK/NAK) hoặc kéo-thả file vào trang. Dòng bắt đầu bằng // là dòng chia tên file."></textarea></div>
   </section>
   <section class="pane list-pane">
@@ -83,6 +84,7 @@
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
 // @include js/i18n/en-fin-workbench-ui-strings.js
 // @include js/i18n/en-fin-parser-issue-strings.js
+// @include js/i18n/en-fin-quick-fix-strings.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/column-filter-popover-and-chips.js
@@ -116,6 +118,7 @@
 // @include js/model/message-explainer.js
 // @include js/model/message-chain-linker.js
 // @include js/model/sensitive-data-mask.js
+// @include js/model/fin-quick-fix-edits.js
 // @include js/samples/bond-samples.js
 // @include js/samples/carbon-samples.js
 // @include js/samples/ccp-samples.js
@@ -126,6 +129,8 @@
 // @include js/ui/message-list-table.js
 // @include js/ui/message-filters-and-chain.js
 // @include js/ui/message-detail-tree-pane.js
+// @include js/ui/read-status-footer.js
+// @include js/ui/quick-fix-buttons.js
 // @include js/ui/settings-member-bic-dialog.js
 // @include js/ui/share-link-demo-and-export.js
 // @include js/ui/fix-parser-handoff-link.js

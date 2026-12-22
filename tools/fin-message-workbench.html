@@ -110,6 +110,12 @@
   /* Colour only: weight/style changes in the layer under the textarea would shift glyphs away from the caret. */
   pre.hl .hl-c { color:var(--c); } pre.hl .hl-t { color:var(--tn); } pre.hl .hl-q { color:var(--an); } pre.hl .hl-b { color:var(--k); }
   pre.hl .hl-m.hl-sel { background:color-mix(in srgb, var(--acc) 18%, transparent); border-radius:2px; }
+  /* Invisible glyphs drawn via positioned pseudo-elements so space/tab/zero-width/EOL keep the exact layout width of the textarea. */
+  pre.hl .hl-sp, pre.hl .hl-tab, pre.hl .hl-zw, pre.hl .hl-eol { position:relative; }
+  pre.hl .hl-sp::before { content:"·"; position:absolute; left:0; top:0; color:var(--muted); opacity:.65; pointer-events:none; }
+  pre.hl .hl-tab::before { content:"→"; position:absolute; left:0; top:0; color:var(--tn); opacity:.85; pointer-events:none; }
+  pre.hl .hl-zw::before { content:"⍽"; position:absolute; left:0; top:0; color:var(--bad); background:color-mix(in srgb, var(--bad) 18%, transparent); pointer-events:none; }
+  pre.hl .hl-eol::after { content:"↵"; position:absolute; left:0; top:0; color:var(--muted); opacity:.65; pointer-events:none; }
   .scroll { overflow:auto; min-height:0; }
   table.grid { border-collapse:collapse; width:100%; font:calc(12px * var(--ui-k, 1))/1.35 Consolas, "Cascadia Mono", monospace; }
   table.grid th { position:sticky; top:0; z-index:1; background:var(--gut); text-align:left; font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
@@ -127,8 +133,10 @@
   .read-tools, .mode-tools-slot { display:contents; }
   body:not([data-mode="read"]) .read-tools { display:none; }
   .list-pane .bar .chips { flex:1 1 auto; min-width:0; }
-  .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
-  #typeBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .input-pane .bar button, .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
+  #typeBtn.on, #invBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
+  button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
   table.grid tr.mine td[data-col="n"]::after { content:" ★"; color:var(--acc); }
   table.grid tr.unsampled td.t::after { content:" ⚑"; color:var(--warn); }
@@ -313,6 +321,7 @@
   <button id="clear" data-pane-go="0" title="Xoá ô dữ liệu của tab đang mở">Xoá</button>
   <button id="typeBtn" data-pane-go="1" title="Chỉ hiện các loại điện được chọn (theo danh mục của tab)">Lọc loại ▾</button>
   <label class="chk" title="Chỉ hiện điện có lỗi ✖ (cảnh báo ⚠ không tính)"><input type="checkbox" id="onlyBad" data-pane-go="1">Chỉ điện lỗi</label>
+  <button id="fixAll" title="Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)" hidden>✎ Sửa tất cả (0)</button>
   </span>
   <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
   <span id="modeTools" class="mode-tools-slot"></span>
@@ -321,7 +330,7 @@
 <div class="seg pane-switch"><button>Dữ liệu</button><button>Danh sách điện</button><button>Chi tiết</button></div>
 <main class="work pane-scroller" id="readMode">
   <section class="pane input-pane">
-    <div class="bar"><b>Dữ liệu (.fin)</b><span id="inInfo" class="muted"></span></div>
+    <div class="bar"><b>Dữ liệu (.fin)</b><span id="inInfo" class="muted"></span><button id="invBtn" aria-pressed="false" title="Hiện ký tự vô hình (khoảng trắng ·, tab →, xuống dòng ↵, zero-width ⍽) — không đổi văn bản">¶ Ký tự ẩn</button></div>
     <div class="ed"><pre id="srcHl" class="code hl" aria-hidden="true"></pre><textarea id="src" class="code" spellcheck="false" placeholder="Dán nội dung file .fin (1 hay nhiều điện, kể cả ACK/NAK) hoặc kéo-thả file vào trang. Dòng bắt đầu bằng // là dòng chia tên file."></textarea></div>
   </section>
   <section class="pane list-pane">
@@ -629,6 +638,31 @@ I18n.add({
   "16S:{name} không có 16R mở tương ứng": "16S:{name} has no matching open 16R",
   "16S:{name} đóng khi 16R:{open} còn mở": "16S:{name} closes while 16R:{open} is still open",
   "Sequence {name} mở (16R) nhưng không đóng (16S)": "Sequence {name} opened (16R) but never closed (16S)",
+});
+// English UI strings for Phase 01 (quick-fix actions + invisible characters toggle).
+I18n.add({
+  "✎ Sửa tất cả (0)": "✎ Fix all (0)",
+  "✎ Sửa tất cả ({n})": "✎ Fix all ({n})",
+  "Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)": "Auto-fix unambiguous syntax issues in the input (Ctrl+Z to undo)",
+  "Sửa": "Fix",
+  "Sửa nhanh lỗi này": "Quick-fix this issue",
+  "✔ Đã sửa {n} lỗi: {list}": "✔ Fixed {n} issue(s): {list}",
+  "Ctrl+Z để hoàn tác": "Ctrl+Z to undo",
+  "không giữ được undo Ctrl+Z": "Ctrl+Z undo not preserved",
+  "¶ Ký tự ẩn": "¶ Invisibles",
+  "Hiện ký tự vô hình (khoảng trắng ·, tab →, xuống dòng ↵, zero-width ⍽) — không đổi văn bản": "Show invisible characters (space ·, tab →, newline ↵, zero-width ⍽) — does not alter the text",
+  // Whitelisted quick-fix action labels (from fin-quick-fix-edits.js)
+  "Xoá dấu } thừa": "Remove extra }",
+  "Xoá khoảng trắng cuối dòng": "Trim trailing space",
+  "Xoá tab cuối dòng": "Trim trailing tab",
+  "Đổi tab thành khoảng trắng": "Replace tab with space",
+  "Bỏ thụt đầu dòng trước tag": "Remove tag indentation",
+  "Xoá ký tự vô hình": "Remove zero-width character",
+  "Thêm {TNG:} cuối block 5": "Append {TNG:} to block 5",
+  "Xoá khoảng trắng giữa sub-field": "Remove whitespace between sub-fields",
+  "Xoá khoảng trắng giữa các block": "Remove whitespace between blocks",
+  "Chuẩn hoá NFC dòng": "Normalize line to NFC",
+  "Chuẩn hoá kiểu xuống dòng": "Normalize line endings",
 });
 // DOM lookup, HTML escape, clipboard (with fallback), download (revokes Blob URL), file reading, prefixed localStorage.
 const $ = id => document.getElementById(id);
@@ -4160,6 +4194,189 @@ const FinMask = (() => {
 
   return { mask, DEFAULTS };
 })();
+// Pure quick-fix edits for whitelisted .fin issues: issue + raw text ⇒ { from, to, insert, line, col, ruleId, msg } or null; never guesses outside the whitelist.
+const FinQuickFix = (() => {
+  const WS = new Set([" ", "\t", "\r", "\n"]);
+  const ZERO_WIDTH = new Set([0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF]);
+
+  // Whitelisted ruleId → Vietnamese action label (matched by i18n-coverage.test.js regex).
+  const MSG = new Map([
+    ["fin.brace-extra", "Xoá dấu } thừa"],
+    ["fin.trailing-space", "Xoá khoảng trắng cuối dòng"],
+    ["fin.trailing-tab", "Xoá tab cuối dòng"],
+    ["fin.tab-inside", "Đổi tab thành khoảng trắng"],
+    ["fin.tag-indent", "Bỏ thụt đầu dòng trước tag"],
+    ["fin.zero-width", "Xoá ký tự vô hình"],
+    ["fin.b5-no-tng", "Thêm {TNG:} cuối block 5"],
+    ["fin.subfield-gap", "Xoá khoảng trắng giữa sub-field"],
+    ["fin.block-gap", "Xoá khoảng trắng giữa các block"],
+    ["fin.nfd", "Chuẩn hoá NFC dòng"],
+    ["fin.mixed-eol", "Chuẩn hoá kiểu xuống dòng"],
+  ]);
+
+  const canFix = issue => !!(issue && MSG.has(issue.ruleId));
+
+  function lineSpan(text, line, idx) {
+    if (!Number.isInteger(line) || line < 1 || line > idx.starts.length) return null;
+    const start = idx.starts[line - 1];
+    const rawEnd = line < idx.starts.length ? idx.starts[line] - 1 : text.length;
+    const end = rawEnd > start && text[rawEnd - 1] === "\r" ? rawEnd - 1 : rawEnd;
+    return { start, end };
+  }
+
+  function offsetOf(text, pos, idx) {
+    if (!pos || !Number.isInteger(pos.line) || !Number.isInteger(pos.col) || pos.line < 1 || pos.line > idx.starts.length || pos.col < 1) return -1;
+    const off = idx.starts[pos.line - 1] + pos.col - 1;
+    return off >= 0 && off <= text.length ? off : -1;
+  }
+
+  function subfieldGapEdit(text, off) {
+    let runEnd = off;
+    while (runEnd < text.length && WS.has(text[runEnd])) runEnd++;
+    if (runEnd === off) return null;
+    // Strip every gap at block-body level until the closing "}", keeping sub-field values verbatim; fall back to this gap only if malformed.
+    let j = off, kept = "", valid = false;
+    while (j < text.length) {
+      if (WS.has(text[j])) {
+        while (j < text.length && WS.has(text[j])) j++;
+        continue;
+      }
+      if (text[j] === "}") { valid = true; break; }
+      if (text[j] !== "{") break;
+      const close = text.indexOf("}", j);
+      if (close < 0 || text.slice(j + 1, close).includes("{")) break;
+      kept += text.slice(j, close + 1);
+      j = close + 1;
+    }
+    if (valid) return { from: off, to: j, insert: kept };
+    return { from: off, to: runEnd, insert: "" };
+  }
+
+  function block5Close(text, off) {
+    if (text.slice(off, off + 3) !== "{5:") return -1;
+    let depth = 0;
+    for (let j = off; j < text.length; j++) {
+      if (text[j] === "{") depth++;
+      else if (text[j] === "}") {
+        depth--;
+        if (depth === 0) return text.slice(off, j).includes("{TNG:") ? -1 : j;
+      }
+    }
+    return -1;
+  }
+
+  function mixedEolEdit(text) {
+    let crlf = 0, lf = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text.charCodeAt(i) === 10) {
+        if (i > 0 && text.charCodeAt(i - 1) === 13) crlf++;
+        else lf++;
+      }
+    }
+    if (!crlf || !lf) return null;
+    const eol = crlf >= lf ? "\r\n" : "\n";
+    return { from: 0, to: text.length, insert: text.replace(/\r\n|\n/g, eol) };
+  }
+
+  // Returns { from, to, insert, line, col, ruleId, level, msg } or null when outside the whitelist or the source no longer matches.
+  function edit(text, issue, idx) {
+    if (!canFix(issue) || typeof text !== "string") return null;
+    const index = idx || FinSplit.lineIndex(text);
+    const id = issue.ruleId;
+    const wrap = r => r ? { from: r.from, to: r.to, insert: r.insert, line: issue.line, col: issue.col, ruleId: id, level: issue.level || "warn", msg: MSG.get(id) } : null;
+    if (id === "fin.mixed-eol") return wrap(mixedEolEdit(text));
+    const off = offsetOf(text, issue, index);
+    if (off < 0) return null;
+    const span = lineSpan(text, issue.line, index);
+    if (!span) return null;
+
+    if (id === "fin.brace-extra") return text[off] === "}" ? wrap({ from: off, to: off + 1, insert: "" }) : null;
+    if (id === "fin.zero-width") return off < text.length && ZERO_WIDTH.has(text.charCodeAt(off)) ? wrap({ from: off, to: off + 1, insert: "" }) : null;
+    if (id === "fin.tab-inside") return text[off] === "\t" ? wrap({ from: off, to: off + 1, insert: " " }) : null;
+    if (id === "fin.trailing-space") {
+      const tail = text.slice(off, span.end);
+      return tail.length && /^[ \t]+$/.test(tail) ? wrap({ from: off, to: span.end, insert: "" }) : null;
+    }
+    if (id === "fin.trailing-tab") {
+      if (text[off] !== "\t") return null;
+      let from = off;
+      if (off + 1 === span.end) while (from > span.start && (text[from - 1] === "\t" || text[from - 1] === " ")) from--;
+      return wrap({ from, to: off + 1, insert: "" });
+    }
+    if (id === "fin.tag-indent") {
+      let to = off;
+      while (to < span.end && (text[to] === " " || text[to] === "\t")) to++;
+      return to > off && text[to] === ":" ? wrap({ from: off, to, insert: "" }) : null;
+    }
+    if (id === "fin.b5-no-tng") {
+      const close = block5Close(text, off);
+      return close >= 0 ? wrap({ from: close, to: close, insert: "{TNG:}" }) : null;
+    }
+    if (id === "fin.subfield-gap") return wrap(subfieldGapEdit(text, off));
+    if (id === "fin.block-gap") {
+      let to = off;
+      while (to < text.length && WS.has(text[to])) to++;
+      return to > off && text[to] === "{" ? wrap({ from: off, to, insert: "" }) : null;
+    }
+    if (id === "fin.nfd") {
+      const rawLine = text.slice(span.start, span.end), nfc = rawLine.normalize("NFC");
+      return nfc !== rawLine ? wrap({ from: span.start, to: span.end, insert: nfc }) : null;
+    }
+    return null;
+  }
+
+  // Drops overlapping edits (error beats warn, wider span beats narrower at the same start) so one pass never corrupts offsets.
+  function resolve(edits) {
+    const prio = e => (e.level === "error" ? 0 : 1);
+    const ordered = edits.slice().sort((a, b) => a.from - b.from || prio(a) - prio(b) || (b.to - b.from) - (a.to - a.from));
+    const kept = [];
+    for (const e of ordered) {
+      const prev = kept[kept.length - 1];
+      if (!prev) { kept.push(e); continue; }
+      if (e.from < prev.to) continue;
+      if (e.from === prev.from && e.to === prev.to) continue;
+      kept.push(e);
+    }
+    return kept;
+  }
+
+  function collectEdits(text, issues) {
+    if (!issues || !issues.length) return [];
+    const idx = FinSplit.lineIndex(text);
+    const raw = [];
+    for (const x of issues) { const e = edit(text, x, idx); if (e) raw.push(e); }
+    return resolve(raw);
+  }
+
+  // Applies non-overlapping edits from end to start so earlier offsets stay valid.
+  function apply(text, edits) {
+    const list = resolve(edits);
+    let out = text;
+    for (const e of list.slice().sort((a, b) => b.from - a.from || b.to - a.to)) {
+      out = out.slice(0, e.from) + e.insert + out.slice(e.to);
+    }
+    const fixes = list.map(({ line, col, msg, ruleId, from, to, insert }) => ({ line, col, msg, ruleId, from, to, insert }));
+    return { text: out, fixes };
+  }
+
+  // Re-parses after each pass (capped at maxRounds) until no whitelisted issue remains.
+  function fixAll(text, collect, maxRounds = 5) {
+    let cur = text, rounds = 0;
+    const fixes = [];
+    for (let r = 0; r < maxRounds; r++) {
+      const edits = collectEdits(cur, collect(cur));
+      if (!edits.length) break;
+      const res = apply(cur, edits);
+      if (res.text === cur) break;
+      cur = res.text;
+      fixes.push(...res.fixes);
+      rounds++;
+    }
+    return { text: cur, fixes, rounds };
+  }
+
+  return { canFix, edit, collectEdits, apply, fixAll };
+})();
 // Bond (VSDSVN01) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, bond DEMB2601.
 const BondSamples = (() => {
   const B5 = "-}{5:{MAC:00000000}{CHK:000000000000}{TNG:}}";
@@ -4475,21 +4692,30 @@ const FinRows = (() => {
 // Paste box: coloured <pre> under a transparent <textarea> (messages, tags, "// file" dividers), selection mark/reveal, 📂 open + drag-drop of many files read as UTF-8 untouched.
 const FinInput = (() => {
   const LIMIT = 300000;
-  let ta = null, pre = null, box = null;
+  let ta = null, pre = null, box = null, showInv = false, lastMsgs = [], lastRaw = "", lastSel = -1;
   const esc = s => Dom.esc(s);
 
   const enabled = () => ta.value.length <= LIMIT;
   const sync = () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  const markInv = s => showInv ? s.replace(/ /g, '<span class="hl-sp"> </span>').replace(/\t/g, '<span class="hl-tab">\t</span>').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '<span class="hl-zw">$&</span>') : s;
+  const joinLines = parts => parts.join(showInv ? '<span class="hl-eol"></span>\n' : "\n");
+
   function plain() {
     box.classList.toggle("hl-on", enabled());
-    if (enabled()) { pre.textContent = ta.value + "\n"; sync(); }
+    if (!enabled()) return;
+    if (showInv) pre.innerHTML = joinLines(ta.value.split("\n").map(l => markInv(esc(l)))) + "\n";
+    else pre.textContent = ta.value + "\n";
+    sync();
   }
 
   const isDivider = line => line.startsWith("// ");
-  const outside = s => s.split("\n").map(l => isDivider(l) ? `<span class="hl-c">${esc(l)}</span>` : esc(l)).join("\n");
-  const inside = s => s.split("\n").map(l => esc(l)
-    .replace(/^(:\d\d[A-Za-z]?:)(:?[A-Z0-9]{4}\/[A-Z0-9]*\/)?/, (m, t, q) => `<span class="hl-t">${t}</span>${q ? `<span class="hl-q">${q}</span>` : ""}`)
-    .replace(/\{([1-5]):/g, '<span class="hl-b">{$1:</span>')).join("\n");
+  const outside = s => joinLines(s.split("\n").map(l => { const x = markInv(esc(l)); return isDivider(l) ? `<span class="hl-c">${x}</span>` : x; }));
+  function insideLine(l) {
+    const m = /^(:\d\d[A-Za-z]?:)(:?[A-Z0-9]{4}\/[A-Z0-9]*\/)?(.*)$/.exec(l);
+    const rest = s => esc(s).split(/(\{[1-5]:)/).map((p, i) => i % 2 ? `<span class="hl-b">${p}</span>` : markInv(p)).join("");
+    return m ? `<span class="hl-t">${esc(m[1])}</span>${m[2] ? `<span class="hl-q">${esc(m[2])}</span>` : ""}${rest(m[3])}` : rest(l);
+  }
+  const inside = s => joinLines(s.split("\n").map(insideLine));
 
   // Parser positions are on the original text (CRLF kept); the textarea turns CRLF and lone CR into LF, so view offset = raw offset − CRLFs before it.
   function mapper(raw) {
@@ -4503,6 +4729,7 @@ const FinInput = (() => {
 
   // raw: the text the parser saw (msgs positions refer to it).
   function paint(msgs, raw) {
+    lastMsgs = msgs; lastRaw = raw;
     view = mapper(raw);
     box.classList.toggle("hl-on", enabled());
     if (!enabled()) { pre.textContent = ""; return; }
@@ -4518,9 +4745,25 @@ const FinInput = (() => {
   }
 
   function mark(i) {
+    lastSel = i;
     pre.querySelectorAll(".hl-sel").forEach(e => e.classList.remove("hl-sel"));
     const hit = i >= 0 ? pre.querySelector(`.hl-m[data-m="${i}"]`) : null;
     if (hit) hit.classList.add("hl-sel");
+  }
+
+  function syncInvBtn() {
+    const b = $("invBtn");
+    if (!b) return;
+    b.classList.toggle("on", showInv);
+    b.setAttribute("aria-pressed", String(showInv));
+  }
+
+  function setInvisible(on) {
+    showInv = !!on;
+    FinStore.set("showInvisible", showInv);
+    syncInvBtn();
+    paint(lastMsgs, lastRaw);
+    mark(lastSel);
   }
 
   // Moves the caret to the message start and scrolls there without focusing (the phone carousel stays put).
@@ -4576,6 +4819,9 @@ const FinInput = (() => {
 
   function init(deps) {
     ta = $("src"); pre = $("srcHl"); box = ta.parentElement;
+    showInv = FinStore.get("showInvisible", false) === true;
+    syncInvBtn();
+    if ($("invBtn")) $("invBtn").onclick = () => setInvisible(!showInv);
     ta.addEventListener("scroll", sync);
     ta.addEventListener("input", plain);
     $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles); };
@@ -4586,7 +4832,7 @@ const FinInput = (() => {
     body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
   }
 
-  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers };
+  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, setInvisible, showInvisible: () => showInv };
 })();
 // "Danh sách điện" table: fixed columns from FinRows rows (only the filtered ones), 🔗 chain button, ★ mine / ⚑ not checked against real samples, scroll inside its own box (never scrollIntoView — the phone carousel would move).
 const FinList = (() => {
@@ -4804,7 +5050,11 @@ const FinDetail = (() => {
     const acts = [ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
       m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`].join("");
-    const list = issues.map(x => `<li class="${x.level}" data-line="${x.line}" data-col="${x.col}" title="${esc(x.ruleId)}">${ICON[x.level] || "ℹ"} <span class="muted">${x.line}:${x.col}</span> ${esc(T(x.msg, x.params))}</li>`).join("");
+    const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
+    const list = issues.map((x, k) => {
+      const fix = idx && FinQuickFix.edit(ctx.raw, x, idx) ? ` <button class="qfix" data-act="fix" data-k="${k}" title="${esc(T("Sửa nhanh lỗi này"))}">✎ ${esc(T("Sửa"))}</button>` : "";
+      return `<li class="${x.level}" data-line="${x.line}" data-col="${x.col}" title="${esc(x.ruleId)}">${ICON[x.level] || "ℹ"} <span class="muted">${x.line}:${x.col}</span> ${esc(T(x.msg, x.params))}${fix}</li>`;
+    }).join("");
     const byField = new Map(FinExplain.fields(m, idr.type).map(e => [e.f, e]));
     const tree = m.tree ? node(m.tree, byField, issueLines(issues)) : "";
     el.innerHTML =
@@ -4833,6 +5083,119 @@ const FinDetail = (() => {
   }
 
   return { render, revealAt };
+})();
+// Read-mode status bar and input message count: errors in red, warnings in bold amber, built with DOM/textContent.
+const FinStatus = (() => {
+  function render(a, vis) {
+    const msgs = a.msgs, all = a.result.issues.concat(a.chks.flatMap(c => c.issues)), n = msgs.length, num = I18n.num;
+    const file = a.result.issues.slice(0, 3).map(x => ` · ${x.line}:${x.col} ${T(x.msg, x.params)}`).join("");
+    const shown = vis.length < n ? " · " + T("đang hiện {k}", { k: num(vis.length) }) : "";
+    $("inInfo").textContent = n ? T("{n} điện", { n: num(n) }) : "";
+    const e = FinRows.count(all, "error"), w = FinRows.count(all, "warn");
+    const span = (text, cls) => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+    $("status").replaceChildren(T("{n} điện", { n: num(n) }) + " · ", span(T("{e} lỗi", { e: num(e) }), e ? "st-bad" : ""), " · ",
+      span(T("{w} cảnh báo", { w: num(w) }), w ? "st-warn" : ""), " · " + T("{u} không rõ loại", { u: num(a.rows.filter(r => r.unknown).length) }) + shown + file);
+  }
+
+  return { render };
+})();
+// Quick-fix UI: toolbar "Sửa tất cả (N)" + per-issue fix in detail pane; preserves textarea Ctrl+Z via execCommand, falls back to setRangeText with a note.
+const FinQuickFixUi = (() => {
+  let app = null, last = [];
+
+  const allIssues = a => a.result.issues.concat(a.chks.flatMap(c => c.issues));
+
+  function countFixable(raw, a) {
+    const issues = allIssues(a);
+    if (!issues.length) return 0;
+    const idx = FinSplit.lineIndex(raw);
+    let n = 0;
+    for (const x of issues) if (FinQuickFix.edit(raw, x, idx)) n++;
+    return n;
+  }
+
+  function sync(raw, a) {
+    const btn = $("fixAll");
+    if (!btn) return;
+    const n = countFixable(raw, a);
+    btn.hidden = n === 0;
+    btn.textContent = T("✎ Sửa tất cả ({n})", { n: I18n.num(n) });
+  }
+
+  // Minimal differing slice [from, to) → insert between two view strings so one execCommand makes one atomic Ctrl+Z step.
+  function diffSpan(oldStr, newStr) {
+    let head = 0;
+    const minLen = Math.min(oldStr.length, newStr.length);
+    while (head < minLen && oldStr.charCodeAt(head) === newStr.charCodeAt(head)) head++;
+    let tail = 0;
+    const maxTail = minLen - head;
+    while (tail < maxTail && oldStr.charCodeAt(oldStr.length - 1 - tail) === newStr.charCodeAt(newStr.length - 1 - tail)) tail++;
+    return { from: head, to: oldStr.length - tail, insert: newStr.slice(head, newStr.length - tail) };
+  }
+
+  // Applies nextRaw to the textarea keeping native Ctrl+Z undo when possible; returns { undoOk }.
+  function commit(nextRaw) {
+    const ta = $("src"), work = $("readMode"), oldView = ta.value, newView = nextRaw.replace(/\r\n?/g, "\n");
+    const st = ta.scrollTop, sl = ta.scrollLeft, wsl = work ? work.scrollLeft : 0;
+    let undoOk = true;
+    if (oldView !== newView) {
+      const d = diffSpan(oldView, newView);
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(d.from, d.to);
+      let ok = false;
+      try {
+        ok = d.insert === "" ? document.execCommand("delete") : document.execCommand("insertText", false, d.insert);
+      } catch { ok = false; }
+      if (!ok || ta.value !== newView) {
+        ta.value = oldView;
+        ta.setRangeText(d.insert, d.from, d.to, "end");
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+        undoOk = false;
+      }
+      ta.setSelectionRange(d.from + d.insert.length, d.from + d.insert.length);
+      ta.scrollTop = st; ta.scrollLeft = sl;
+      if (work && work.scrollLeft !== wsl) work.scrollLeft = wsl;
+    } else {
+      // Only CR characters changed (e.g. mixed-eol normalized to CRLF): textarea cannot hold \r, so native Ctrl+Z cannot revert it.
+      undoOk = false;
+    }
+    const saved = app.applyRaw(nextRaw);
+    return { undoOk, saved };
+  }
+
+  function report(fixes, undoOk, saved) {
+    last = fixes.map(({ line, col, msg, ruleId }) => ({ line, col, msg, ruleId }));
+    const list = fixes.slice(0, 4).map(f => `${f.line}:${f.col} ${T(f.msg)}`).join("; ") + (fixes.length > 4 ? ` (+${I18n.num(fixes.length - 4)})` : "");
+    const tail = (undoOk ? " (" + T("Ctrl+Z để hoàn tác") + ")" : " — " + T("không giữ được undo Ctrl+Z")) + (saved === false ? " " + T(app.tooBig) : "");
+    app.note(T("✔ Đã sửa {n} lỗi: {list}", { n: I18n.num(fixes.length), list }) + tail, saved === false ? "bad" : undoOk ? "good" : "warn");
+  }
+
+  function fixOne(issue) {
+    const raw = app.raw();
+    const e = FinQuickFix.edit(raw, issue);
+    if (!e) return false;
+    const res = FinQuickFix.apply(raw, [e]);
+    if (res.text === raw) return false;
+    const { undoOk, saved } = commit(res.text);
+    report(res.fixes, undoOk, saved);
+    return true;
+  }
+
+  function fixAll() {
+    const raw = app.raw();
+    const res = FinQuickFix.fixAll(raw, t => allIssues(app.analyse(t)));
+    if (!res.fixes.length || res.text === raw) return false;
+    const { undoOk, saved } = commit(res.text);
+    report(res.fixes, undoOk, saved);
+    return true;
+  }
+
+  function init(deps) {
+    app = deps;
+    $("fixAll").onclick = fixAll;
+  }
+
+  return { init, sync, fixOne, fixAll, lastFixes: () => last.slice() };
 })();
 // ⚙ "BIC thành viên": the user's own member BIC per tab, kept only in this browser's localStorage — never in share links, exports or samples.
 const FinMember = (() => {
@@ -5077,6 +5440,7 @@ const FinAppEvents = (() => {
         const m = a.msgs()[a.S.sel];
         if (act.dataset.act === "go") a.select(+act.dataset.i);
         else if (act.dataset.act === "chain") FinFilter.followChain(a.S.sel);
+        else if (act.dataset.act === "fix") { const x = a.S.a.chks[a.S.sel]?.issues[+act.dataset.k]; if (x) FinQuickFixUi.fixOne(x); }
         else if (act.dataset.act === "copy" && m) Dom.copy(m.raw).then(ok => a.note(ok ? T("✔ Đã chép điện #{n}.", { n: a.S.sel + 1 }) : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
         return;
       }
@@ -5137,13 +5501,14 @@ const FinApp = (() => {
     FinInput.mark(S.sel);
     FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain);
     if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
-    status();
+    FinStatus.render(S.a, S.vis);
+    FinQuickFixUi.sync(S.raw, S.a);
     showDetail();
   }
 
   function showDetail() {
     const i = S.sel, m = msgs()[i], k = FinFilter.chainOf(i);
-    FinDetail.render($("detail"), m ? { msg: m, chk: S.a.chks[i], row: S.a.rows[i], msgs: msgs(), chainSize: k >= 0 ? S.a.chains.chains[k].length : 0, mine: S.a.rows[i].mine, member: FinMember.get(S.tab) } : {});
+    FinDetail.render($("detail"), m ? { msg: m, chk: S.a.chks[i], row: S.a.rows[i], msgs: msgs(), raw: S.raw, chainSize: k >= 0 ? S.a.chains.chains[k].length : 0, mine: S.a.rows[i].mine, member: FinMember.get(S.tab) } : {});
   }
 
   // fromInput: picked by the caret, which then stays where the user put it.
@@ -5175,16 +5540,6 @@ const FinApp = (() => {
     if (FixHandoff.has(S.raw)) out.push(FixHandoff.html());
     $("banner").innerHTML = out.join("");
     FixHandoff.fill($("banner"), S.raw);
-  }
-
-  function status() {
-    const all = S.a.result.issues.concat(S.a.chks.flatMap(c => c.issues)), n = msgs().length, num = I18n.num;
-    const file = S.a.result.issues.slice(0, 3).map(x => ` · ${x.line}:${x.col} ${T(x.msg, x.params)}`).join("");
-    const shown = S.vis.length < n ? " · " + T("đang hiện {k}", { k: num(S.vis.length) }) : "";
-    $("inInfo").textContent = n ? T("{n} điện", { n: num(n) }) : "";
-    const e = FinRows.count(all, "error"), w = FinRows.count(all, "warn"), span = (text, cls) => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-    $("status").replaceChildren(T("{n} điện", { n: num(n) }) + " · ", span(T("{e} lỗi", { e: num(e) }), e ? "st-bad" : ""), " · ",
-      span(T("{w} cảnh báo", { w: num(w) }), w ? "st-warn" : ""), " · " + T("{u} không rõ loại", { u: num(S.a.rows.filter(r => r.unknown).length) }) + shown + file);
   }
 
   const syncUndo = () => { $("undo").hidden = !backup; };
@@ -5297,6 +5652,7 @@ const FinApp = (() => {
     } });
     FinFilter.init({ onChange: refresh });
     FinMember.init({ onChange: () => { parse(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
+    FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });
     FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse });

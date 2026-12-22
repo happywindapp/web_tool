@@ -14,6 +14,12 @@
   /* Colour only: weight/style changes in the layer under the textarea would shift glyphs away from the caret. */
   pre.hl .hl-c { color:var(--c); } pre.hl .hl-t { color:var(--tn); } pre.hl .hl-q { color:var(--an); } pre.hl .hl-b { color:var(--k); }
   pre.hl .hl-m.hl-sel { background:color-mix(in srgb, var(--acc) 18%, transparent); border-radius:2px; }
+  /* Invisible glyphs drawn via positioned pseudo-elements so space/tab/zero-width/EOL keep the exact layout width of the textarea. */
+  pre.hl .hl-sp, pre.hl .hl-tab, pre.hl .hl-zw, pre.hl .hl-eol { position:relative; }
+  pre.hl .hl-sp::before { content:"·"; position:absolute; left:0; top:0; color:var(--muted); opacity:.65; pointer-events:none; }
+  pre.hl .hl-tab::before { content:"→"; position:absolute; left:0; top:0; color:var(--tn); opacity:.85; pointer-events:none; }
+  pre.hl .hl-zw::before { content:"⍽"; position:absolute; left:0; top:0; color:var(--bad); background:color-mix(in srgb, var(--bad) 18%, transparent); pointer-events:none; }
+  pre.hl .hl-eol::after { content:"↵"; position:absolute; left:0; top:0; color:var(--muted); opacity:.65; pointer-events:none; }
   .scroll { overflow:auto; min-height:0; }
   table.grid { border-collapse:collapse; width:100%; font:calc(12px * var(--ui-k, 1))/1.35 Consolas, "Cascadia Mono", monospace; }
   table.grid th { position:sticky; top:0; z-index:1; background:var(--gut); text-align:left; font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
@@ -31,8 +37,10 @@
   .read-tools, .mode-tools-slot { display:contents; }
   body:not([data-mode="read"]) .read-tools { display:none; }
   .list-pane .bar .chips { flex:1 1 auto; min-width:0; }
-  .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
-  #typeBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .input-pane .bar button, .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
+  #typeBtn.on, #invBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
+  button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
   table.grid tr.mine td[data-col="n"]::after { content:" ★"; color:var(--acc); }
   table.grid tr.unsampled td.t::after { content:" ⚑"; color:var(--warn); }

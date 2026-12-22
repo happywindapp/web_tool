@@ -70,7 +70,11 @@ const FinDetail = (() => {
     const acts = [ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
       m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`].join("");
-    const list = issues.map(x => `<li class="${x.level}" data-line="${x.line}" data-col="${x.col}" title="${esc(x.ruleId)}">${ICON[x.level] || "ℹ"} <span class="muted">${x.line}:${x.col}</span> ${esc(T(x.msg, x.params))}</li>`).join("");
+    const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
+    const list = issues.map((x, k) => {
+      const fix = idx && FinQuickFix.edit(ctx.raw, x, idx) ? ` <button class="qfix" data-act="fix" data-k="${k}" title="${esc(T("Sửa nhanh lỗi này"))}">✎ ${esc(T("Sửa"))}</button>` : "";
+      return `<li class="${x.level}" data-line="${x.line}" data-col="${x.col}" title="${esc(x.ruleId)}">${ICON[x.level] || "ℹ"} <span class="muted">${x.line}:${x.col}</span> ${esc(T(x.msg, x.params))}${fix}</li>`;
+    }).join("");
     const byField = new Map(FinExplain.fields(m, idr.type).map(e => [e.f, e]));
     const tree = m.tree ? node(m.tree, byField, issueLines(issues)) : "";
     el.innerHTML =
