@@ -2,8 +2,8 @@
 const FinComposeMode = (() => {
   const esc = s => Dom.esc(s);
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
-  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0 };
-  let el = null, tools = null, pending = null, errNote = false;
+  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null };
+  let el = null, tools = null, pending = null, pendingHandoff = null, errNote = false;
 
   const GROUPS = [["out", "Gửi đi"], ["in", "Giả lập VSD/CCP gửi về"], ["ack", "ACK/NAK"]];
   const groupOf = t => (t.ack ? "ack" : t.dir);
@@ -68,7 +68,7 @@ const FinComposeMode = (() => {
     const t = type(), et = FinCatalog.type(FinComposeShare.echoType(cur.tab));
     $("cmFlag").hidden = t.sampled;
     $("cmDesc").textContent = L(t.desc);
-    FinComposeFields.render({ box: $("cmForm"), t, list: FinComposeForm.fields(t, cur.state.nak), state: cur.state, bic,
+    FinComposeFields.render({ box: $("cmForm"), t, list: FinComposeForm.fields(t, cur.state.nak), state: cur.state, bic, origin: cur.origin,
       lastLabel: et && et.profile === cur.tab ? code(et) : "", onChange });
   }
 
@@ -81,16 +81,37 @@ const FinComposeMode = (() => {
   }
 
   // Switch type: its form comes back from its draft (or the given state).
-  function pick(typeId, state) {
+  function pick(typeId, state, origin = null) {
     if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state);
     cur.type = typeId;
     cur.state = state || FinComposeShare.load(cur.tab, typeId);
+    cur.origin = origin || null;
     cur.stamp = Date.now();
     FinComposePreview.resetName();
     FinComposeShare.save(cur.tab, cur.type, cur.state);
     fillTypes();
     renderForm();
     refresh();
+  }
+
+  function applyHandoff(h) {
+    cur.tab = h.tab;
+    pick(h.type, h.state, h.origin);
+    const work = $("cmWork");
+    if (work) work.scrollLeft = 0;
+    const hit = h.origin && h.origin.nakHits && h.origin.nakHits[0];
+    const focusEl = hit ? $("cmForm").querySelector(`#cf${hit.index}`) : null;
+    if (focusEl) { focusEl.scrollIntoView({ block: "center" }); focusEl.focus(); }
+  }
+
+  function openHandoff(h) {
+    if (!h || !FinCatalog.type(h.type)) return;
+    if (!el || FinApp.state().mode !== "compose") {
+      pendingHandoff = h;
+      FinApp.setMode("compose");
+      return;
+    }
+    applyHandoff(h);
   }
 
   function toTab(tab) {
@@ -106,6 +127,7 @@ const FinComposeMode = (() => {
     $("cmType").onchange = e => pick(e.target.value);
     $("cmClone").onclick = () => {
       const before = cur.state;
+      cur.origin = null;
       cur.stamp = Date.now();
       FinComposePreview.resetName();
       onChange(FinComposeForm.clone(cur.state, FinComposeForm.fields(type(), cur.state.nak)), true);
@@ -116,6 +138,7 @@ const FinComposeMode = (() => {
     $("cmRead").onclick = () => { if (!FinComposeShare.toRead(FinComposePreview.text(), FinComposePreview.fileName())) note(T("⚠ Ô dữ liệu chế độ Đọc đã quá lớn, không thêm được điện."), "bad"); };
     $("cmReset").onclick = () => {
       if (!FinComposeShare.blank(cur.state) && !confirm(T("Trả form về giá trị mẫu? Mọi giá trị đã nhập của loại {type} sẽ mất.", { type: label(type()) }))) return;
+      cur.origin = null;
       onChange({ values: {}, off: [] }, true);
       note(T("Đã trả form về giá trị mẫu."));
     };
@@ -130,6 +153,7 @@ const FinComposeMode = (() => {
       I18n.onChange(() => { skeleton(); if (cur.type) { fillTypes(); renderForm(); refresh(); } });
     }
     toTab(ctx.tab);
+    if (pendingHandoff) { const h = pendingHandoff; pendingHandoff = null; applyHandoff(h); }
     if (pending) { const p = pending; pending = null; restore(p); }
   }
   const unmount = () => { if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state); };
@@ -154,5 +178,5 @@ const FinComposeMode = (() => {
   }
 
   FinApp.registerMode("compose", { label: "Tạo điện", mount, unmount, snapshot, restore });
-  return { snapshot, restore, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state }) };
+  return { snapshot, restore, openHandoff, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state, origin: cur.origin }) };
 })();

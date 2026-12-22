@@ -77,5 +77,38 @@ const FinComposeShare = (() => {
     return true;
   }
 
-  return { memberBic, lastType, echoType, load, save, blank, clean, payload, fromPayload, toRead };
+  // Read ⇒ Compose hand-off: reply to a message or edit-and-resend a NAK'd echo without writing any file.
+  function fromRead(req) {
+    if (!req || typeof FinComposeMode === "undefined") return false;
+    const tab = req.tab || FinApp.state().tab, bic = memberBic(tab);
+    const msgs = Array.isArray(req.msgs) ? req.msgs : [];
+    const usedRefs = new Set(msgs.map(m => FinChain.primaryOwnRef(m)).filter(Boolean));
+    const headOf = (m, idx) => {
+      if (!m) return `#${(idx ?? 0) + 1}`;
+      if (m.kind === "ack") return `${m.ack && m.ack.status ? m.ack.status : "F21"} #${(idx ?? 0) + 1}`;
+      const id = FinIdentify.identify(m, tab);
+      return `${id.head}${id.sub ? "." + id.sub : ""} #${(idx ?? 0) + 1}`;
+    };
+
+    if (req.kind === "nak") {
+      const built = FinReply.buildNakResend(req.nakMsg, req.echoMsg, { profileId: tab, memberBic: bic });
+      if (!built) { FinApp.note(T("✖ Không mở được bản echo của NAK trong Tạo điện (loại điện chưa có trong catalog)."), "bad"); return false; }
+      const origin = { kind: "nak", fromLabel: headOf(req.nakMsg, req.index), mapped: built.mapped, nakHits: built.nakHits, nakCode: built.nakCode, nakReason: built.nakReason };
+      FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin });
+      FinApp.note(built.nakHits.length
+        ? T("Đã mở bản echo bị NAK ({code}) trong Tạo điện — sửa field tô đỏ rồi tải .fin.", { code: built.nakCode || "NAK" })
+        : T("Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin."));
+      return true;
+    }
+
+    const built = FinReply.buildReply(req.msg, req.targetId, { profileId: tab, memberBic: bic, usedRefs });
+    if (!built) { FinApp.note(T("✖ Không tạo được điện trả lời từ điện đang chọn."), "bad"); return false; }
+    const fromLabel = headOf(req.msg, req.index);
+    const origin = { kind: "reply", fromLabel, mapped: built.mapped, nakHits: [], nakCode: "", nakReason: "" };
+    FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin });
+    FinApp.note(T("Đã điền sẵn {n} field từ {from} — kiểm tra rồi tải .fin.", { n: built.mapped.length, from: fromLabel }));
+    return true;
+  }
+
+  return { memberBic, lastType, echoType, load, save, blank, clean, payload, fromPayload, toRead, fromRead };
 })();

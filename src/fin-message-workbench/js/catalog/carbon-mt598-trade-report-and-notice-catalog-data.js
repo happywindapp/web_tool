@@ -95,6 +95,7 @@ ${body}
 1000000000
 :16S:GENL`,
       mean: { "70E::SPRO": ["Dòng: ngày GD, ngày TT, tổng số TK, tổng tiền, tổng giá trị", "Lines: trade date, settlement date, account count, total cash, total value"] },
+      reply: [{ to: "carbon.mt598.309", map: { "20C::RELA": "20" }, ref: "carbon spec v05 bảng 49; STP template.go:346" }],
       dev: [ALLOC_SUB],
     },
     {
@@ -149,6 +150,7 @@ TXDATE:20260102
       key: ["I598", ":12:005"], ref: "carbon spec v05 bảng 51",
       body: balance("DEM0000000110", "005", "NEWM", ""),
       opt: ["98A::PREP"], mean: BALANCE_MEAN,
+      reply: [{ to: "carbon.mt598.006", map: { "20C::PREV": "20", "77E": "77E", "20C::STAT": "20C::STAT" }, ref: "carbon spec v05 bảng 51" }],
     },
     {
       id: "carbon.mt598.006", mt: "598", sub: "006", dir: "out", sampled: false,

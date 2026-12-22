@@ -69,6 +69,7 @@ FinCatalog.add("bond", [
 DEMO NOTE
 :16S:GENL`,
     mean: { "70E::SPRO": ["Dòng: ngày GD, ngày TT, tổng số TK, tổng tiền, tổng giá trị, ghi chú", "Lines: trade date, settlement date, account count, total cash, total value, note"] },
+    reply: [{ to: "bond.mt598.011", map: { "20C::RELA": "20" }, ref: "spec 20.3 bảng 64; STP template.go:163" }],
     dev: [
       { id: "bond.bug.010-77e-literal", ref: "STP template.go:150", spec: ":77E:CASH", code: ":77E::CASH//abc", note: ["Template code ghi cứng chuỗi thử nghiệm; mặc định dùng dạng đúng spec.", "The code template hard-codes a test string; the default uses the spec form."] },
       { id: "bond.dev.010-spro-lines", ref: "spec 20.3 bảng 63; STP template.go:154", spec: "5 dòng: ngày GD, ngày TT, số TK, tổng tiền, ghi chú", code: "6 dòng: thêm tổng giá trị trước ghi chú", note: ["Code thêm dòng tổng giá trị nên ghi chú thành dòng 6.", "The code adds a total-value line, pushing the note to line 6."] },

@@ -18,11 +18,23 @@ const FinAppEvents = (() => {
       const tr = e.target.closest("tr[data-i]");
       if (tr) { a.select(+tr.dataset.i); PhoneLayout.show(2); }
     });
+    const closeReplyMenus = () => $("detail").querySelectorAll(".reply-menu:not([hidden])").forEach(m => { m.hidden = true; const b = m.previousElementSibling; if (b) b.setAttribute("aria-expanded", "false"); });
+    document.addEventListener("click", e => { if (!e.target.closest(".reply-grp")) closeReplyMenus(); });
     $("detail").addEventListener("click", e => {
       const act = e.target.closest("button[data-act]");
       if (act) {
         const m = a.msgs()[a.S.sel];
-        if (act.dataset.act === "go") a.select(+act.dataset.i);
+        if (act.dataset.act === "reply-menu") {
+          const menu = act.nextElementSibling, open = menu && menu.hidden;
+          closeReplyMenus();
+          if (menu && open) { menu.hidden = false; act.setAttribute("aria-expanded", "true"); }
+        } else if (act.dataset.act === "reply" && m && typeof FinComposeShare !== "undefined") {
+          closeReplyMenus();
+          FinComposeShare.fromRead({ kind: "reply", msg: m, targetId: act.dataset.to, msgs: a.msgs(), tab: a.S.tab, index: a.S.sel });
+        } else if (act.dataset.act === "nak-resend" && typeof FinComposeShare !== "undefined") {
+          const nakIdx = +act.dataset.nak, echoIdx = +act.dataset.echo;
+          FinComposeShare.fromRead({ kind: "nak", nakMsg: a.msgs()[nakIdx], echoMsg: a.msgs()[echoIdx], msgs: a.msgs(), tab: a.S.tab, index: nakIdx });
+        } else if (act.dataset.act === "go") a.select(+act.dataset.i);
         else if (act.dataset.act === "chain") FinFilter.followChain(a.S.sel);
         else if (act.dataset.act === "fix") { const x = a.S.a.chks[a.S.sel]?.issues[+act.dataset.k]; if (x) FinQuickFixUi.fixOne(x); }
         else if (act.dataset.act === "diff" && typeof FinDiffMode !== "undefined") FinDiffMode.openPicker(a.S.sel);
@@ -46,6 +58,7 @@ const FinAppEvents = (() => {
     $("clear").onclick = () => { a.load(a.S.tab, "", { keep: true }); a.note(""); };
     $("note").onclick = e => e.currentTarget.classList.toggle("open");
     document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeReplyMenus();
       if (a.S.mode !== "read") return;
       const inGrid = e.target === document.body || e.target.closest("#gridBox");
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (e.ctrlKey || inGrid)) { e.preventDefault(); a.move(e.key === "ArrowDown" ? 1 : -1); }

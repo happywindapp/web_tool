@@ -37,7 +37,7 @@ const FinApp = (() => {
 
   function showDetail() {
     const i = S.sel, m = msgs()[i], k = FinFilter.chainOf(i);
-    FinDetail.render($("detail"), m ? { msg: m, chk: S.a.chks[i], row: S.a.rows[i], msgs: msgs(), raw: S.raw, chainSize: k >= 0 ? S.a.chains.chains[k].length : 0, mine: S.a.rows[i].mine, member: FinMember.get(S.tab) } : {});
+    FinDetail.render($("detail"), m ? { msg: m, chk: S.a.chks[i], row: S.a.rows[i], msgs: msgs(), raw: S.raw, chainSize: k >= 0 ? S.a.chains.chains[k].length : 0, mine: S.a.rows[i].mine, member: FinMember.get(S.tab), tab: S.tab } : {});
   }
 
   // fromInput: picked by the caret, which then stays where the user put it.

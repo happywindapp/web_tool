@@ -19,7 +19,15 @@
   .req { color:var(--bad); }
   .cf-info { padding:2px 6px; border:0; background:none; color:var(--acc); cursor:help; }
   .cf-row > :is(input, textarea, select) { width:100%; min-width:0; box-sizing:border-box; }
-  .cf-row > :is(.cf-tip, .cf-meta) { grid-column:3; white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
+  .cf-row > :is(.cf-badges, .cf-tip, .cf-meta) { grid-column:3; white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
+  .cf-badges { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .cf-from { display:inline-block; padding:1px 7px; border-radius:10px; border:1px solid color-mix(in srgb, var(--tn) 55%, var(--line)); background:color-mix(in srgb, var(--tn) 12%, var(--panel)); color:var(--tn); font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; }
+  .cf-nak-tag { display:inline-block; padding:1px 7px; border-radius:10px; border:1px solid var(--bad); background:color-mix(in srgb, var(--bad) 14%, var(--panel)); color:var(--bad); font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; }
+  .cf-row.cf-mapped { background:color-mix(in srgb, var(--tn) 7%, transparent); border-radius:4px; padding-inline:4px; }
+  .cf-row.cf-nak { background:color-mix(in srgb, var(--bad) 11%, transparent); border-radius:4px; padding-inline:4px; }
+  .cf-row.cf-nak > :is(input, textarea, select) { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); }
+  .cm-origin { margin:0 0 8px; padding:6px 10px; border-radius:6px; border:1px solid color-mix(in srgb, var(--tn) 65%, var(--line)); background:color-mix(in srgb, var(--tn) 10%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .cm-origin-nak { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 10%, var(--panel)); }
   .cf-meta:empty { display:none; }
   .cf-meta > span + span { margin-left:8px; }
   .cf-tip { color:var(--muted); background:var(--gut); border-radius:4px; padding:4px 6px; }
@@ -46,7 +54,7 @@
     /* This file loads after the shared phone rules: give the carousel its single-column track back. */
     .cm-work { grid-template-columns:none; padding:0; gap:0; }
     .cf-row { grid-template-columns:minmax(0, 1fr) auto; }
-    .cf-row > :is(input, textarea, select, .cf-tip, .cf-meta) { grid-column:1 / -1; }
+    .cf-row > :is(input, textarea, select, .cf-badges, .cf-tip, .cf-meta) { grid-column:1 / -1; }
     /* iOS zooms into a focused field under 16px. */
     .cf-row > :is(input, textarea, select), .cf-h input, .cf-ack textarea, .cp-name input, #cmType { font-size:calc(16px * var(--ui-k, 1)); }
     .cf-row > :is(input, select) { max-width:none; }

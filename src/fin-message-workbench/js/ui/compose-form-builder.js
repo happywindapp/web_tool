@@ -23,13 +23,34 @@ const FinComposeFields = (() => {
     return `<input type="text" ${at}${mode} value="${esc(text)}">`;
   }
 
+  function originBanner() {
+    const o = ctx.origin;
+    if (!o) return "";
+    if (o.kind === "nak") {
+      const code = o.nakCode ? ` <code>${esc(o.nakCode)}</code>` : "";
+      const reason = o.nakReason ? ` — ${esc(o.nakReason)}` : "";
+      const note = !o.nakHits || !o.nakHits.length ? ` <span class="muted">(${esc(T("mã 405 không chỉ rõ field cụ thể"))})</span>` : "";
+      return `<div class="cm-origin cm-origin-nak">✎ ${esc(T("Đang sửa bản echo bị NAK từ {from}", { from: o.fromLabel }))}${code}${reason}${note}</div>`;
+    }
+    return `<div class="cm-origin cm-origin-reply">↪ ${esc(T("Đang tạo điện tiếp theo từ {from} ({n} field điền sẵn từ điện gốc).", { from: o.fromLabel, n: (o.mapped || []).length }))}</div>`;
+  }
+
   function row(f) {
     const off = (ctx.state.off || []).includes(f.i), raw = ctx.state.values?.[f.i] ?? f.def;
+    const o = ctx.origin;
+    const fromSrc = !!(o && o.kind === "reply" && (o.mapped || []).includes(f.i));
+    const nakHit = o && o.kind === "nak" ? (o.nakHits || []).find(h => h.index === f.i) : null;
+    const cls = ["cf-row", off ? "off" : "", fromSrc ? "cf-mapped" : "", nakHit ? "cf-nak" : ""].filter(Boolean).join(" ");
     const box = f.required ? "" : `<input type="checkbox" data-on="${f.i}"${off ? "" : " checked"} title="${esc(T("Bỏ chọn ⇒ không đưa field tuỳ chọn này vào điện"))}">`;
-    return `<div class="cf-row${off ? " off" : ""}" data-row="${f.i}">
+    const badges = [
+      fromSrc ? `<span class="cf-from" title="${esc(T("Field điền sẵn từ điện gốc — kiểm tra lại trước khi tải .fin"))}">↪ ${esc(T("từ điện gốc"))}</span>` : "",
+      nakHit ? `<span class="cf-nak-tag">⚠ ${esc(T("Bị NAK ({code})", { code: nakHit.code }))}${nakHit.lineNo ? ` · ${esc(T("dòng {n}", { n: nakHit.lineNo }))}` : ""}</span>` : "",
+    ].filter(Boolean).join(" ");
+    return `<div class="${cls}" data-row="${f.i}">
       <label class="cf-lab" for="cf${f.i}">${box}<code>:${esc(f.tag)}:${f.qual ? ":" + esc(f.qual) : ""}</code>${f.required ? '<b class="req" title="M">*</b>' : ""}</label>
       <button type="button" class="cf-info" data-tip="${f.i}" title="${esc(tipOf(f))}" aria-expanded="false">ⓘ</button>
       ${control(f, FinComposeForm.shown(f, raw, ctx.bic()), off)}
+      ${badges ? `<div class="cf-badges">${badges}</div>` : ""}
       <div class="cf-tip" hidden>${esc(tipOf(f))}</div>
       <div class="cf-meta"></div>
     </div>`;
@@ -131,10 +152,10 @@ const FinComposeFields = (() => {
     }
   }
 
-  // c: {box, t, list, state, bic() → member BIC now (⚙ may change while the form is open), lastLabel, onChange(state, rerender)}
+  // c: {box, t, list, state, bic() → member BIC now (⚙ may change while the form is open), origin?, lastLabel, onChange(state, rerender)}
   function render(c) {
     ctx = c;
-    c.box.innerHTML = head() + groups();
+    c.box.innerHTML = originBanner() + head() + groups();
     for (const f of c.list) meta(f, c.box.querySelector(`#cf${f.i}`).value);
     c.box.querySelectorAll("[data-head]").forEach(headMeta);
     if (!c.box.dataset.bound) {

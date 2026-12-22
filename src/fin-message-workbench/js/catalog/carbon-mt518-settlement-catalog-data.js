@@ -89,6 +89,13 @@
       body: mt518("VSD0000000110", "NEWM", "TRTP", "", "SETT", ""),
       opt: ["19A::SETT", "70E::TPRO"], empty: ["20C::PREV", "70E::TPRO"],
       mean: { "95R::BUYR": ["Thành viên bên mua (bên bán dùng 95R::SELL + 95P::DEAG)", "Buyer member (the seller side uses 95R::SELL + 95P::DEAG)"] },
+      reply: [
+        { to: "carbon.mt598.305", map: { "20C::PREV": "20C::SEME", "20C::RELA": "20C::TRRF" }, ref: "carbon spec v05 bảng 41; STP template.go:71; mẫu thật Carbon MT598.305" },
+        { to: "carbon.mt544.link518", when: { key: "22H::BUSE", value: "BUYI" }, map: { "20C::RELA": "20C::TRRF", "98A::SETT": "98A::SETT", "35B": "35B", "36B::SETT": "36B::SETT", "FIAC/97A::SAFE": "70D::REGI" }, ref: "carbon spec v05 bảng 42; mẫu thật Carbon MT544" },
+        { to: "carbon.mt546.link518", when: { key: "22H::BUSE", value: "SELL" }, map: { "20C::RELA": "20C::TRRF", "98A::SETT": "98A::SETT", "35B": "35B", "36B::SETT": "36B::SETT", "FIAC/97A::SAFE": "70D::REGI" }, ref: "carbon spec v05 bảng 43; mẫu thật Carbon MT546" },
+        { to: "carbon.mt518.corr", map: { "20C::PREV": "20C::SEME", "20C::TRRF": "20C::TRRF", "98C::TRAD": "98C::TRAD", "98A::SETT": "98A::SETT", "90B::DEAL": "90B::DEAL", "19A::SETT": "19A::SETT", "22H::BUSE": "22H::BUSE", "22H::PAYM": "22H::PAYM", "36B::CONF": "36B::SETT", "35B": "35B", "20C::PROC": "20C::PROC", "70D::REGI": "70D::REGI" }, ref: "carbon spec v05 bảng 46, 47; mẫu thật Carbon MT518" },
+        { to: "carbon.mt518.canc", map: { "20C::PREV": "20C::SEME", "20C::TRRF": "20C::TRRF", "98C::TRAD": "98C::TRAD", "98A::SETT": "98A::SETT", "90B::DEAL": "90B::DEAL", "19A::SETT": "19A::SETT", "22H::BUSE": "22H::BUSE", "22H::PAYM": "22H::PAYM", "36B::CONF": "36B::SETT", "35B": "35B", "20C::PROC": "20C::PROC", "70D::REGI": "70D::REGI" }, ref: "carbon spec v05 bảng 44, 45; mẫu thật Carbon MT518" },
+      ],
       dev: [FRACTION],
     },
     {
@@ -101,6 +108,7 @@
       opt: ["19A::SETT", "70E::TPRO"], empty: ["70E::TPRO"],
       links: LINK_PREV,
       flow: { after: "carbon.mt518.newm", by: "PREV", optional: true },
+      reply: [{ to: "carbon.mt598.305", map: { "20C::PREV": "20C::SEME", "20C::RELA": "20C::TRRF" }, ref: "carbon spec v05 bảng 41, 46–47; STP template.go:71" }],
       dev: [FRACTION],
     },
     {

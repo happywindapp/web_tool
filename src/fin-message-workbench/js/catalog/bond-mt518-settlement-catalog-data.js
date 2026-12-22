@@ -89,6 +89,11 @@ ${confdet("BUYI", `:16R:CONFPRTY
 :16S:SETPRTY
 :16S:SETDET`,
       opt: ["19A::SETT", "70E::TPRO"], empty: ["20C::PREV", "70E::TPRO"],
+      reply: [
+        { to: "bond.mt598.222", map: { "20C::PREV": "20C::SEME", "20C::RELA": "20C::TRRF" }, ref: "spec 20.3 bảng 58; STP template.go:55; mẫu thật Bond MT598.222" },
+        { to: "bond.mt544.link518", when: { key: "22H::BUSE", value: "BUYI" }, map: { "20C::RELA": "20C::TRRF", "98A::ESET": "98A::SETT", "35B": "35B", "36B::ESTT": "36B::CONF", "FIAC/97A::SAFE": "70D::REGI" }, ref: "spec 20.3 bảng 60; researcher-bond §3.3 & §6; mẫu thật Bond MT544" },
+        { to: "bond.mt546.link518", when: { key: "22H::BUSE", value: "SELL" }, map: { "20C::RELA": "20C::TRRF", "98A::ESET": "98A::SETT", "35B": "35B", "36B::ESTT": "36B::CONF", "FIAC/97A::SAFE": "70D::REGI" }, ref: "spec 20.3 bảng 59; researcher-bond §3.3 & §6; mẫu thật Bond MT546" },
+      ],
       dev: [
         AFFM,
         FRACTION,

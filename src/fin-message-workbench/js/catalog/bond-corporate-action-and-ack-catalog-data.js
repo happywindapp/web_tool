@@ -17,6 +17,7 @@ FinCatalog.add("bond", [
 :16S:GENL`,
     opt: ["98A::PREP"],
     mean: { "77E": ["Code ghi TRADE; spec ghi CAINFO kèm RPTID, TXNUM, TRANDATE", "The code writes TRADE; the spec writes CAINFO with RPTID, TXNUM, TRANDATE"], "20C::STAT": ["Tên tệp báo cáo được xác nhận", "Name of the confirmed report file"] },
+    reply: [{ to: "bond.mt598.006", map: { "20C::PREV": "20" }, ref: "spec 20.3 bảng 81; STP template.go:317" }],
     dev: [
       { id: "bond.dev.005-77e", ref: "spec 20.3 bảng 81; STP template.go:306, 320", spec: ":77E:CAINFO", code: ":77E:TRADE", note: ["Spec dùng CAINFO kèm tham số báo cáo; code ghi TRADE, không có tham số.", "The spec uses CAINFO with report parameters; the code writes TRADE without them."] },
       { id: "bond.bug.005-006-stray-16s-stat", ref: "STP template.go:313, 327", spec: "20C::STAT, 25D::STAT nằm trực tiếp trong GENL", code: ":16S:STAT không có :16R:STAT", note: ["Template code đóng khối STAT chưa từng mở, làm lệch cây sequence; mặc định dùng dạng đúng spec.", "The code template closes a STAT block it never opened, breaking the sequence tree; the default uses the spec form."] },

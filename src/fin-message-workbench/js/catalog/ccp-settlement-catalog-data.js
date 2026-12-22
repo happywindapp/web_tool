@@ -96,6 +96,7 @@ DEM0000001
 DEMO NOTE
 :16S:GENL`,
       mean: { "70E::SPRO": ["Dòng: ngày GD, ngày TT, mã CK, loại TK (CS/PS/FS), số tiền, cờ 1 đủ / 0 thiếu, TK khách (tuỳ chọn), ghi chú", "Lines: trade date, settlement date, security, account type (CS/PS/FS), amount, flag 1 full / 0 short, client account (optional), notes"] },
+      reply: [{ to: "ccp.mt598.908", map: { "20C::RELA": "20" }, ref: "BPM-CCP-BE render/templates/i598_cancel.tmpl; drafts_payment.go:103" }],
     },
     cancel("ccp.mt598.908", "908", "CASHHOLD", "2026010200016", "2026010200005", "ccp.mt598.907", "HUY XAC NHAN THANH TOAN", {
       name: ["Huỷ xác nhận thanh toán", "Cancel payment confirmation"],
@@ -125,6 +126,7 @@ DEMF2601
 1000000000
 :16S:GENL`,
       mean: { "70E::SPRO": ["Dòng: ngày GD, ngày TT, ngày phân bổ, giờ, mã CK, số TK, khối lượng, số tiền", "Lines: trade date, payment date, allocation date, time, security, account count, quantity, amount"] },
+      reply: [{ to: "ccp.mt598.910", map: { "20C::RELA": "20" }, ref: "BPM-CCP-BE render/templates/i598_cancel.tmpl; drafts_allocation.go:61" }],
     },
     cancel("ccp.mt598.910", "910", "SETL", "2026010200018", "2026010200017", "ccp.mt598.909", "HUY XAC NHAN KET QUA PHAN BO", {
       name: ["Huỷ xác nhận kết quả phân bổ", "Cancel allocation confirmation"],
@@ -145,6 +147,11 @@ DEMF2601
 :59:VSDDEMXX.PS
 :70:SETLTRNF
 :71A:BEN`,
+      reply: [
+        { to: "ccp.mt900.setltrnf", map: { "21": "20", "25": "50K", "32A": "32A" }, ref: "BPM-CCP-BE classify/extract.go:49; mẫu BRD + golden test" },
+        { to: "ccp.mt910.setltrnf", map: { "21": "20", "25": "59", "32A": "32A" }, ref: "BPM-CCP-BE classify/extract.go:49; mẫu BRD + golden test" },
+        { to: "ccp.mt198.rejt", map: { "20C::RELA": "20" }, ref: "BPM-CCP-BE classify/extract.go:64; mẫu BRD + golden test" },
+      ],
     },
   ]);
 })();

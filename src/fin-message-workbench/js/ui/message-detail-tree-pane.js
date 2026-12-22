@@ -60,14 +60,38 @@ const FinDetail = (() => {
       `${a.reason ? `<div>${esc(T("Lý do"))}: ${esc(a.reason)}</div>` : ""}${a.time ? `<div class="muted">${esc(a.time)}</div>` : ""}<div>${echo}</div></div>`;
   }
 
-  // ctx: { msg, chk, row, msgs, chainSize, member }
+  const mtCode = t => (t.ack ? "ACK/NAK" : `MT${t.mt}${t.sub ? "." + t.sub : ""}`);
+
+  function replyAction(m, ctx, idr) {
+    if (m.kind === "ack") {
+      if (m.ack && m.ack.status === "NAK" && m.ack.echoIndex >= 0 && FinReply.canResendNak(m, ctx.msgs[m.ack.echoIndex], ctx.tab)) {
+        return `<button data-act="nak-resend" data-nak="${m.index}" data-echo="${m.ack.echoIndex}" class="nak-btn" title="${esc(T("Mở bản điện gốc trong chế độ Tạo điện để sửa và tạo lại"))}">✎ ${esc(T("Sửa và gửi lại"))}</button>`;
+      }
+      return "";
+    }
+    const out = [];
+    if (m.ackIndex >= 0 && FinReply.canResendNak(ctx.msgs[m.ackIndex], m, ctx.tab)) {
+      out.push(`<button data-act="nak-resend" data-nak="${m.ackIndex}" data-echo="${m.index}" class="nak-btn" title="${esc(T("Mở bản điện gốc trong chế độ Tạo điện để sửa và tạo lại"))}">✎ ${esc(T("Sửa và gửi lại"))}</button>`);
+    }
+    const opts = FinReply.options(m, ctx.tab, idr.type);
+    if (opts.length === 1) {
+      out.push(`<button data-act="reply" data-to="${esc(opts[0].to)}" class="reply-btn" title="${esc(T("Mở chế độ Tạo điện với các field điền sẵn từ điện này"))}">↪ ${esc(T("Tạo điện tiếp theo"))}</button>`);
+    } else if (opts.length > 1) {
+      const items = opts.map(o => `<button type="button" role="menuitem" data-act="reply" data-to="${esc(o.to)}"><code>${esc(mtCode(o.target))}</code><span>${esc(pick(o.target.name))}</span></button>`).join("");
+      out.push(`<span class="reply-grp"><button type="button" data-act="reply-menu" class="reply-btn" aria-haspopup="menu" aria-expanded="false" title="${esc(T("Chọn loại điện tiếp theo để mở ở chế độ Tạo điện"))}">↪ ${esc(T("Tạo điện tiếp theo"))} ▾</button><div class="reply-menu" role="menu" hidden>${items}</div></span>`);
+    }
+    return out.join("");
+  }
+
+  // ctx: { msg, chk, row, msgs, chainSize, member, tab }
   function render(el, ctx) {
     const m = ctx.msg;
     if (!m) { el.innerHTML = `<div class="empty">${esc(T("Chọn 1 điện trong danh sách để xem chi tiết."))}</div>`; return; }
     const idr = ctx.chk.identity, r = ctx.row, issues = ctx.chk.issues;
     const flags = [!r.sampled ? `<span class="flag warn" title="${esc(T("Loại điện dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "",
       ctx.mine ? `<span class="flag">★ ${esc(T("điện của mình"))}</span>` : ""].join("");
-    const acts = [ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
+    const acts = [replyAction(m, ctx, idr),
+      ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
       m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
       ctx.msgs.length >= 2 ? `<button data-act="diff">⇄ ${esc(T("So sánh với…"))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`].join("");

@@ -107,6 +107,7 @@ VSDDEMXX.CM
 DA NOP DU KI QUY
 :16S:GENL`,
       mean: { "70E::SPRO": ["Dòng: ngày T+1, ngày lập, BIC.CM/PM, số tiền, cờ 1 đủ / 0 thiếu, nhãn", "Lines: T+1 date, preparation date, BIC.CM/PM, amount, flag 1 full / 0 short, label"] },
+      reply: [{ to: "ccp.mt598.912", map: { "20C::RELA": "20" }, ref: "BPM-CCP-BE render/templates/i598_cancel.tmpl; drafts_margin.go:44" }],
     },
     {
       id: "ccp.mt598.912", mt: "598", sub: "912", dir: "out", sampled: true,
@@ -144,6 +145,10 @@ DA NOP DU KI QUY
 :59:VSDDEMXX.R
 :70:MARGWITH
 :71A:BEN`,
+      reply: [
+        { to: "ccp.mt900.margwith", map: { "21": "20", "25": "50K", "32A": "32A" }, ref: "BPM-CCP-BE classify/extract.go:49; mẫu BRD + golden test" },
+        { to: "ccp.mt198.rejt", map: { "20C::RELA": "20" }, ref: "BPM-CCP-BE classify/extract.go:64; mẫu BRD + golden test" },
+      ],
     },
     {
       id: "ccp.ack", mt: "021", sub: "", dir: "in", ack: true, sampled: true,

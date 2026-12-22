@@ -150,6 +150,49 @@ test("flow declarations follow schema and point at same-profile types and real f
   assert.ok(count >= 15, `expected flow declarations across 3 profiles, got ${count}`);
 });
 
+test("reply declarations follow schema and map real fields within the same profile", () => {
+  const hasField = (fields, spec) => {
+    if (!spec.includes("/")) return fields.some(f => f.key === spec);
+    const k = spec.lastIndexOf("/"), seq = spec.slice(0, k), key = spec.slice(k + 1);
+    return fields.some(f => f.key === key && (f.path === seq || f.path.endsWith("/" + seq)));
+  };
+  let pairs = 0;
+  for (const t of types) {
+    if (!t.reply) continue;
+    assert.ok(Array.isArray(t.reply) && t.reply.length > 0, `${t.id}.reply must be a non-empty array`);
+    const srcFields = FinCatalog.fields(t), seenTo = new Set();
+    for (const r of t.reply) {
+      pairs++;
+      assert.ok(r && typeof r === "object" && !Array.isArray(r), `${t.id}.reply entry`);
+      assert.equal(typeof r.to, "string", `${t.id}.reply.to`);
+      assert.notEqual(r.to, t.id, `${t.id}.reply.to must not self-loop`);
+      assert.ok(!seenTo.has(r.to), `${t.id}.reply duplicate target ${r.to}`);
+      seenTo.add(r.to);
+      const target = FinCatalog.type(r.to);
+      assert.ok(target, `${t.id}.reply target ${r.to} not found`);
+      assert.equal(target.profile, t.profile, `${t.id}.reply target ${r.to} must stay in profile ${t.profile}`);
+      assert.ok(!target.ack, `${t.id}.reply target ${r.to} must not be ACK/NAK`);
+      assert.equal(typeof r.ref, "string", `${t.id} → ${r.to}: ref`);
+      assert.ok(r.ref.trim().length > 0, `${t.id} → ${r.to}: ref must be non-empty`);
+      assert.ok(r.map && typeof r.map === "object" && !Array.isArray(r.map), `${t.id} → ${r.to}: map`);
+      const entries = Object.entries(r.map);
+      assert.ok(entries.length > 0, `${t.id} → ${r.to}: map non-empty`);
+      const dstFields = FinCatalog.fields(target);
+      for (const [dst, src] of entries) {
+        assert.equal(typeof src, "string", `${t.id} → ${r.to}: map[${dst}]`);
+        assert.ok(hasField(dstFields, dst), `${t.id} → ${r.to}: target field ${dst} missing in ${r.to}`);
+        assert.ok(hasField(srcFields, src), `${t.id} → ${r.to}: source field ${src} missing in ${t.id}`);
+        assert.ok(dst !== "20" && dst !== "20C::SEME", `${t.id} → ${r.to}: target own ref ${dst} must be generated, not mapped`);
+      }
+      if ("when" in r) {
+        assert.ok(r.when && typeof r.when.key === "string" && typeof r.when.value === "string" && r.when.value, `${t.id} → ${r.to}: when`);
+        assert.ok(hasField(srcFields, r.when.key) || FinFormats.has(r.when.key), `${t.id} → ${r.to}: when key ${r.when.key}`);
+      }
+    }
+  }
+  assert.equal(pairs, 21, `expected 21 evidence-backed reply pairs across 3 profiles, got ${pairs}`);
+});
+
 test("default body follows code for .dev. rules and spec for .bug. rules", () => {
   const fragment = s => /^:\d\d[A-Z]?:\S*$/.test(s);
   for (const t of types) for (const d of t.dev || []) {
