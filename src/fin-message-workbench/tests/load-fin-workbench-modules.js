@@ -9,9 +9,9 @@ const ORDER = [
   ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
   ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
   ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "cross-field-business-rules.js", "fin-message-validator.js",
-    "message-explainer.js", "message-chain-linker.js", "sensitive-data-mask.js", "fin-message-composer.js", "fin-quick-fix-edits.js", "message-field-query.js"].map(f => "model/" + f),
+    "message-explainer.js", "message-chain-linker.js", "message-flow-reconciliation.js", "sensitive-data-mask.js", "fin-message-composer.js", "fin-quick-fix-edits.js", "message-field-query.js"].map(f => "model/" + f),
 ];
-const NAMES = ["VnTelex", "FinSplit", "FinBlocks", "FinFormats", "FinCatalog", "FinIdentify", "FinFormatCheck", "FinDevRules", "FinCrossRules", "FinValidate", "FinExplain", "FinChain", "FinMask", "FinCompose", "FinQuickFix", "FinQuery"];
+const NAMES = ["VnTelex", "FinSplit", "FinBlocks", "FinFormats", "FinCatalog", "FinIdentify", "FinFormatCheck", "FinDevRules", "FinCrossRules", "FinValidate", "FinExplain", "FinChain", "FinFlow", "FinMask", "FinCompose", "FinQuickFix", "FinQuery"];
 
 const ctx = vm.createContext({});
 vm.runInContext(ORDER.map(f => fs.readFileSync(path.join(JS, f), "utf8")).join("\n;\n") + `\n;globalThis.M = { ${NAMES.join(", ")} };`, ctx);

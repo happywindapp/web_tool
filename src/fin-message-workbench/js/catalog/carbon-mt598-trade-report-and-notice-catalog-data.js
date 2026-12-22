@@ -53,6 +53,7 @@ ${body}
 :16S:GENL`,
       opt: ["98A::PREP", "70D::REAS"],
       links: [["20C::PREV", "carbon.mt518.newm", "20C::SEME"], ["20C::RELA", "carbon.mt518.newm", "20C::TRRF"]],
+      flow: { after: "carbon.mt518.newm", by: "PREV|RELA" },
     },
     {
       id: "carbon.mt598.000", mt: "598", sub: "000", dir: "in", sampled: false,
@@ -73,6 +74,7 @@ ${body}
 :16S:GENL`,
       opt: ["77E::PROC", "70D::REAS"],
       links: [["20C::TRRF", "carbon.mt518.newm", "20C::TRRF"]],
+      flow: { after: "carbon.mt518.newm", by: "TRRF", optional: true, closes: true },
     },
     {
       id: "carbon.mt598.308", mt: "598", sub: "308", dir: "out", sampled: true,
@@ -117,6 +119,7 @@ ${body}
 :16S:STAT`,
       opt: ["98A::PREP", "70D::REAS"],
       links: [["20C::RELA", "carbon.mt598.308", "20"]],
+      flow: { after: "carbon.mt598.308", by: "RELA", optional: true, closes: true },
       dev: [ALLOC_SUB, { id: "carbon.bug.309-empty-reas", ref: "STP template.go:359", spec: ":70D::REAS//DEMO REASON", code: ":70D::REAS//", note: ["Template code không có chỗ điền lý do nên luôn gửi 70D::REAS rỗng; mặc định có lý do.", "The code template has no reason placeholder, so 70D::REAS is always empty; the default carries a reason."] }],
     },
     {
@@ -156,6 +159,7 @@ TXDATE:20260102
       body: balance("DEM0000000111", "006", "NEWM", ":16R:LINK\n:20C::PREV//DEM0000000110\n:16S:LINK\n"),
       opt: ["98A::PREP"], mean: BALANCE_MEAN,
       links: [["20C::PREV", "carbon.mt598.005", "20"]],
+      flow: { after: "carbon.mt598.005", by: "PREV", optional: true, closes: true },
     },
     instrument("carbon.mt598.007", "007", "ISIN", true, ["Thông báo mã hạn ngạch đăng ký mới", "New quota code notice"], ["VSD thông báo mã hạn ngạch phát thải mới: kỳ tuân thủ, ngày giao dịch đầu / cuối.", "VSD announces a new emission quota code: compliance period, first / last trading date."], "DEMQ26",
       ":70E:SPRO//ALOW\n2026\n20260102\n20271231",

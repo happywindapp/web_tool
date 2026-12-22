@@ -75,6 +75,7 @@
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "carbon.mt518.newm", "20C::SEME"]],
+    flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
   });
   const LINK_PREV = [["20C::PREV", "carbon.mt518.newm", "20C::SEME"]];
 
@@ -99,6 +100,7 @@
       body: mt518("VSD0000000113", "NEWM", "TRTR", "VSD0000000110", "CONF", ""),
       opt: ["19A::SETT", "70E::TPRO"], empty: ["70E::TPRO"],
       links: LINK_PREV,
+      flow: { after: "carbon.mt518.newm", by: "PREV", optional: true },
       dev: [FRACTION],
     },
     {
@@ -110,6 +112,7 @@
       body: mt518("VSD0000000114", "CANC", "TRTR", "VSD0000000110", "CONF", "DEMO CANCEL REASON"),
       opt: ["19A::SETT", "70E::TPRO"],
       links: LINK_PREV,
+      flow: { after: "carbon.mt518.newm", by: "PREV", optional: true, closes: true },
       dev: [FRACTION],
     },
     posting("carbon.mt544.link518", "544", "DEAG", "carbon spec v05 bảng 42; điện mẫu Carbon MT544"),

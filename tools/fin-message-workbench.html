@@ -180,6 +180,30 @@
   .st-bar { display:inline-block; width:52px; height:7px; border-radius:4px; background:var(--line); vertical-align:middle; overflow:hidden; }
   .st-bar > span { display:block; height:100%; background:var(--acc); }
   .st-desc { max-width:460px; white-space:normal; word-break:break-word; color:var(--muted); }
+  /* Reconcile mode */
+  .rc-root .st-kpi.rc-on { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
+  .rc-list { display:flex; flex-direction:column; gap:8px; }
+  .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; }
+  .rc-card.rc-missing { border-left:3px solid var(--warn); }
+  .rc-card.rc-error { border-left:3px solid var(--bad); }
+  .rc-card.rc-ok { border-left:3px solid var(--good); }
+  .rc-head { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
+  .rc-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; white-space:nowrap; }
+  .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-error { color:var(--bad); }
+  .rc-key { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }
+  .rc-name { font-size:calc(13px * var(--ui-k, 1)); }
+  .rc-cnt { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; }
+  .rc-steps { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  .rc-step { padding:2px 8px; font:calc(12px * var(--ui-k, 1))/1.3 Consolas, "Cascadia Mono", monospace; border-radius:5px; border:1px solid var(--line); background:var(--gut); color:var(--ink); cursor:pointer; }
+  .rc-step:hover { border-color:var(--acc); background:var(--hover); }
+  .rc-step.rc-s-ack { border-color:color-mix(in srgb, var(--good) 55%, var(--line)); color:var(--good); }
+  .rc-step.rc-s-err { border-color:color-mix(in srgb, var(--bad) 65%, var(--line)); color:var(--bad); background:color-mix(in srgb, var(--bad) 8%, var(--gut)); }
+  .rc-step.rc-s-echo { opacity:.75; }
+  .rc-arr { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }
+  .rc-notes { margin:0; padding-left:18px; font-size:calc(12.5px * var(--ui-k, 1)); display:flex; flex-direction:column; gap:2px; }
+  .rc-notes li.rc-miss { color:var(--warn); }
+  .rc-notes li.rc-err { color:var(--bad); }
+  .rc-clean { font-size:calc(12px * var(--ui-k, 1)); }
   #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
   button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
@@ -239,6 +263,8 @@
     .mode-select { display:inline-block; min-height:30px; padding:3px 6px; font-size:calc(14px * var(--ui-k, 1)); max-width:44vw; }
     .search-q { width:13em; max-width:56vw; }
     .st-root { padding:10px 12px; }
+    .rc-card { padding:8px 10px; }
+    .rc-cnt { margin-left:0; }
     table.st-tbl td:nth-child(2) { min-width:130px; }
     .banner { padding:0 12px; } .banner > div { margin-top:6px; flex-wrap:nowrap; padding:4px 8px; } .banner button { flex:none; }
     .mode-pane { flex:1 1 0; margin:0; border:0; border-radius:0; }
@@ -797,6 +823,37 @@ I18n.add({
   "cấp file": "file-level",
   "(không có ngày)": "(no date)",
 });
+// English UI strings for Phase 04 (Flow reconciliation mode, statuses, missing steps, NAK details, CSV export).
+I18n.add({
+  "🔁 Đối soát": "🔁 Reconcile",
+  "Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)": "Data from Read mode ({n} messages · {g} groups)",
+  "Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)": "Download reconciliation report as CSV (respects Mask data and ⚙ BIC)",
+  "Tổng nhóm": "Total groups",
+  "Đủ": "Complete",
+  "Chưa đủ": "Incomplete",
+  "Lỗi / NAK": "Error / NAK",
+  "chưa thấy trong dữ liệu đã nạp": "not seen in loaded data",
+  "Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc.": "Missing messages may be in another unloaded file or folder — shown as “not seen in loaded data”, not an error. Click any message to open it in Read mode.",
+  "Đầy đủ các bước đã biết trong dữ liệu đã nạp.": "All known steps present in loaded data.",
+  "Không có nhóm nào khớp bộ lọc.": "No groups match this filter.",
+  "Hiện thêm ({left} nhóm còn lại)": "Show more ({left} groups remaining)",
+  "bản sao": "echo",
+  "Bấm để xem điện #{n}: {name}": "Click to view message #{n}: {name}",
+  "Chưa thấy ACK/NAK cho #{n} ({mt}) trong dữ liệu đã nạp": "ACK/NAK for #{n} ({mt}) not seen in loaded data",
+  "ACK #{n} không có bản sao điện gốc (echo)": "ACK #{n} has no echoed original message",
+  "Chưa thấy {step} trong dữ liệu đã nạp": "{step} not seen in loaded data",
+  "NAK #{n} [{code}]: {detail}": "NAK #{n} [{code}]: {detail}",
+  "NAK #{n} [{code}]": "NAK #{n} [{code}]",
+  "NAK #{n}: {detail}": "NAK #{n}: {detail}",
+  "NAK #{n}": "NAK #{n}",
+  "Điện #{n} có {c} lỗi": "Message #{n} has {c} error(s)",
+  "Khoá nhóm": "Group key",
+  "Trạng thái": "Status",
+  "Các điện trong luồng": "Messages in flow",
+  "Chưa thấy trong dữ liệu đã nạp": "Not seen in loaded data",
+  "Không có nhóm nào khớp bộ lọc để xuất.": "No groups match the current filter to export.",
+  "Đã xuất {n} nhóm đối soát.": "Exported {n} reconciliation group(s).",
+});
 // DOM lookup, HTML escape, clipboard (with fallback), download (revokes Blob URL), file reading, prefixed localStorage.
 const $ = id => document.getElementById(id);
 
@@ -1191,7 +1248,7 @@ C05|Lỗi nghiệp vụ|Business error`;
     nakCodes: () => [...naks.keys()],
   };
 })();
-/** Profile {id, name:[vi,en], vsdBic, vsdBics[], memberBic, out/in/ack:{b1,b2?}, trailer, eol:{out,in}, tails[], fileName:{out,in}:[vi,en], dev[]} · Type {id, mt, sub, dir:"out"|"in", ack?, sampled, name/desc/step:[vi,en], key[cond], ref, b1?, b2?, b5?, body, nak?, opt?[], empty?[], fmt?{key:fmt}, mean?{key:[vi,en]}, enums?{key:"CODE=vi~en;…"}, links?[[field, typeId|typeId[], toField]], dev?[{id, ref, spec, code, note:[vi,en]}]} — cond: "I598" | "F21" | ":12:222|208" | ":13A::LINK//518" | ":20C::PREV//*" (non-empty); dev spec/code starting ":" or "{" is a FIN fragment, other text is description only. */
+/** Profile {id, name:[vi,en], vsdBic, vsdBics[], memberBic, out/in/ack:{b1,b2?}, trailer, eol:{out,in}, tails[], fileName:{out,in}:[vi,en], dev[]} · Type {id, mt, sub, dir:"out"|"in", ack?, sampled, name/desc/step:[vi,en], key[cond], ref, b1?, b2?, b5?, body, nak?, opt?[], empty?[], fmt?{key:fmt}, mean?{key:[vi,en]}, enums?{key:"CODE=vi~en;…"}, links?[[field, typeId|typeId[], toField]], flow?{after:typeId|typeId[], by:string, optional?:boolean, closes?:boolean, when?:{key:string, value:string}}, dev?[{id, ref, spec, code, note:[vi,en]}]} — cond: "I598" | "F21" | ":12:222|208" | ":13A::LINK//518" | ":20C::PREV//*" (non-empty); dev spec/code starting ":" or "{" is a FIN fragment, other text is description only. */
 const FinCatalog = (() => {
   const profiles = new Map(), types = new Map();
 
@@ -1363,6 +1420,7 @@ FinCatalog.add("bond", [
     opt: ["98A::PREP"],
     mean: { "77E": ["Code ghi TRADE; spec ghi CAINFO kèm RPTID, TXNUM, TRANDATE", "The code writes TRADE; the spec writes CAINFO with RPTID, TXNUM, TRANDATE"] },
     links: [["20C::PREV", "bond.mt598.005", "20"]],
+    flow: { after: "bond.mt598.005", by: "PREV", optional: true, closes: true },
     dev: [
       { id: "bond.dev.005-77e", ref: "spec 20.3 bảng 81; STP template.go:306, 320", spec: ":77E:CAINFO", code: ":77E:TRADE", note: ["Spec dùng CAINFO kèm tham số báo cáo; code ghi TRADE, không có tham số.", "The spec uses CAINFO with report parameters; the code writes TRADE without them."] },
       { id: "bond.dev.006-missing-stat", ref: "spec 20.3 bảng 81; STP template.go:317", spec: ":20C::STAT//CA069DEM0001", code: "Không có 20C::STAT", note: ["Code huỷ xác nhận không gửi tên tệp báo cáo.", "The code's cancellation omits the report file name."] },
@@ -1448,6 +1506,7 @@ FinCatalog.add("bond", [
 :16S:ADDINFO`,
     opt: ["98A::PREP", "13A::LINK", "95P::ACOW", "ADDINFO/"],
     links: [["20C::CORP", "bond.mt564", "20C::CORP"]],
+    flow: { after: "bond.mt564", by: "CORP", optional: true },
   },
   {
     id: "bond.ack", mt: "021", sub: "", dir: "in", ack: true, sampled: true,
@@ -1502,6 +1561,7 @@ FinCatalog.add("bond", [
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "bond.mt518.newm", "20C::SEME"]],
+    flow: { after: "bond.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
   });
   const confdet = (buse, extra) => `:16R:CONFDET
 :98C::TRAD//20260102093000.000000
@@ -1592,6 +1652,7 @@ ${confdet("BUYI", `:16R:CONFPRTY
 :16S:SETDET`,
       opt: ["19A::SETT", "70E::TPRO"],
       links: [["20C::PREV", "bond.mt518.newm", "20C::SEME"]],
+      flow: { after: "bond.mt518.newm", by: "PREV", optional: true, closes: true },
       dev: [AFFM, FRACTION, DEAL],
     },
     posting("bond.mt544.link518", "544", "DEAG", "spec 20.3 bảng 60; điện mẫu Bond MT544"),
@@ -1823,6 +1884,7 @@ FinCatalog.add("bond", [
 :16S:GENL`,
     opt: ["98A::PREP", "70D::REAS"],
     links: [["20C::PREV", "bond.mt518.newm", "20C::SEME"], ["20C::RELA", "bond.mt518.newm", "20C::TRRF"]],
+    flow: { after: "bond.mt518.newm", by: "PREV|RELA" },
     dev: [
       { id: "bond.dev.trade-confirm-subcode", ref: "spec 20.3 bảng 58; STP template.go:57", spec: ":12:208", code: ":12:222", note: ["Spec dùng mã con 208, code dùng 222; điện thật còn có 305 kèm :77E::PROC//TRADE. Parser nhận cả ba.", "Spec uses sub-code 208, the code 222; real messages also use 305 with :77E::PROC//TRADE. The parser accepts all three."] },
       { id: "bond.dev.stat-qualifier", ref: "spec 20.3 bảng 58; STP template.go:65", spec: ":20C::STAT//DEMB2601-000001", code: ":20C::RELA//DEMB2601-000001", note: ["Spec ghi mã giao dịch ở 20C::STAT, code dùng 20C::RELA.", "The spec puts the trade reference in 20C::STAT, the code uses 20C::RELA."] },
@@ -1848,6 +1910,7 @@ FinCatalog.add("bond", [
     opt: ["70D::REAS"],
     mean: { "70D::REAS": ["Mã lý do KQGD không hợp lệ (1–11, vd 1 = thiếu thông tin tài khoản lưu ký)", "Invalid trade reason code (1–11, e.g. 1 = missing custody account information)"] },
     links: [["20C::TRRF", "bond.mt518.newm", "20C::TRRF"]],
+    flow: { after: "bond.mt518.newm", by: "TRRF", optional: true, closes: true },
   },
   {
     id: "bond.mt598.010", mt: "598", sub: "010", dir: "out", sampled: false,
@@ -1896,6 +1959,7 @@ DEMO NOTE
 :16S:STAT`,
     opt: ["98A::PREP", "70D::REAS"],
     links: [["20C::RELA", "bond.mt598.010", "20"]],
+    flow: { after: "bond.mt598.010", by: "RELA", optional: true, closes: true },
   },
   {
     id: "bond.mt598.003", mt: "598", sub: "003", dir: "out", sampled: false,
@@ -2376,6 +2440,7 @@ ${setdet(":95C::PSET//VN", "REAG")}`,
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "carbon.mt518.newm", "20C::SEME"]],
+    flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
   });
   const LINK_PREV = [["20C::PREV", "carbon.mt518.newm", "20C::SEME"]];
 
@@ -2400,6 +2465,7 @@ ${setdet(":95C::PSET//VN", "REAG")}`,
       body: mt518("VSD0000000113", "NEWM", "TRTR", "VSD0000000110", "CONF", ""),
       opt: ["19A::SETT", "70E::TPRO"], empty: ["70E::TPRO"],
       links: LINK_PREV,
+      flow: { after: "carbon.mt518.newm", by: "PREV", optional: true },
       dev: [FRACTION],
     },
     {
@@ -2411,6 +2477,7 @@ ${setdet(":95C::PSET//VN", "REAG")}`,
       body: mt518("VSD0000000114", "CANC", "TRTR", "VSD0000000110", "CONF", "DEMO CANCEL REASON"),
       opt: ["19A::SETT", "70E::TPRO"],
       links: LINK_PREV,
+      flow: { after: "carbon.mt518.newm", by: "PREV", optional: true, closes: true },
       dev: [FRACTION],
     },
     posting("carbon.mt544.link518", "544", "DEAG", "carbon spec v05 bảng 42; điện mẫu Carbon MT544"),
@@ -2635,6 +2702,7 @@ ${body}
 :16S:GENL`,
       opt: ["98A::PREP", "70D::REAS"],
       links: [["20C::PREV", "carbon.mt518.newm", "20C::SEME"], ["20C::RELA", "carbon.mt518.newm", "20C::TRRF"]],
+      flow: { after: "carbon.mt518.newm", by: "PREV|RELA" },
     },
     {
       id: "carbon.mt598.000", mt: "598", sub: "000", dir: "in", sampled: false,
@@ -2655,6 +2723,7 @@ ${body}
 :16S:GENL`,
       opt: ["77E::PROC", "70D::REAS"],
       links: [["20C::TRRF", "carbon.mt518.newm", "20C::TRRF"]],
+      flow: { after: "carbon.mt518.newm", by: "TRRF", optional: true, closes: true },
     },
     {
       id: "carbon.mt598.308", mt: "598", sub: "308", dir: "out", sampled: true,
@@ -2699,6 +2768,7 @@ ${body}
 :16S:STAT`,
       opt: ["98A::PREP", "70D::REAS"],
       links: [["20C::RELA", "carbon.mt598.308", "20"]],
+      flow: { after: "carbon.mt598.308", by: "RELA", optional: true, closes: true },
       dev: [ALLOC_SUB, { id: "carbon.bug.309-empty-reas", ref: "STP template.go:359", spec: ":70D::REAS//DEMO REASON", code: ":70D::REAS//", note: ["Template code không có chỗ điền lý do nên luôn gửi 70D::REAS rỗng; mặc định có lý do.", "The code template has no reason placeholder, so 70D::REAS is always empty; the default carries a reason."] }],
     },
     {
@@ -2738,6 +2808,7 @@ TXDATE:20260102
       body: balance("DEM0000000111", "006", "NEWM", ":16R:LINK\n:20C::PREV//DEM0000000110\n:16S:LINK\n"),
       opt: ["98A::PREP"], mean: BALANCE_MEAN,
       links: [["20C::PREV", "carbon.mt598.005", "20"]],
+      flow: { after: "carbon.mt598.005", by: "PREV", optional: true, closes: true },
     },
     instrument("carbon.mt598.007", "007", "ISIN", true, ["Thông báo mã hạn ngạch đăng ký mới", "New quota code notice"], ["VSD thông báo mã hạn ngạch phát thải mới: kỳ tuân thủ, ngày giao dịch đầu / cuối.", "VSD announces a new emission quota code: compliance period, first / last trading date."], "DEMQ26",
       ":70E:SPRO//ALOW\n2026\n20260102\n20271231",
@@ -2815,6 +2886,7 @@ TXDATE:20260102
       desc: ["Ghi nợ tài khoản ký quỹ theo lệnh rút MT103 MARGWITH; 21 = số tham chiếu MT103.", "Debits the margin account for the MT103 MARGWITH order; 21 = MT103 reference."],
       step: ["Kết quả của MT103 MARGWITH (hoặc MT198 nếu bị từ chối).", "Result of MT103 MARGWITH (or MT198 if rejected)."],
       links: [["21", "ccp.mt103.margwith", "20"]],
+      flow: { after: "ccp.mt103.margwith", by: "21", closes: true },
     }),
     cash("ccp.mt900.margclos", "900", "MARGCLOS", "2026010200009", "PM", {
       name: ["Thông báo tất toán ký quỹ", "Margin closing notice"],
@@ -2840,6 +2912,7 @@ TXDATE:20260102
 :16S:GENL`,
       mean: { "12": ["Mã con trong mẫu BRD (913), chưa chốt", "Sub-code in the BRD sample (913), not final"], "70D::REAS": ["Lý do: BALANCE IS NOT ENOUGH, SETTLEMENT OBLIGATION NOT MET, OUT OF TIME, INVALID ACCOUNT, INVALID RELATIONSHIP, ACCOUNT IS FROZEN", "Reason: BALANCE IS NOT ENOUGH, SETTLEMENT OBLIGATION NOT MET, OUT OF TIME, INVALID ACCOUNT, INVALID RELATIONSHIP, ACCOUNT IS FROZEN"] },
       links: [["20C::RELA", ["ccp.mt103.margwith", "ccp.mt103.setltrnf"], "20"]],
+      flow: { after: ["ccp.mt103.margwith", "ccp.mt103.setltrnf"], by: "RELA", optional: true, closes: true },
     },
     {
       id: "ccp.mt598.911", mt: "598", sub: "911", dir: "out", sampled: true,
@@ -2883,6 +2956,7 @@ DA NOP DU KI QUY
 :70D::REAS//HUY XAC NHAN KY QUY
 :16S:STAT`,
       links: [["20C::RELA", "ccp.mt598.911", "20"]],
+      flow: { after: "ccp.mt598.911", by: "RELA", optional: true, closes: true },
     },
     {
       id: "ccp.mt103.margwith", mt: "103", sub: "", dir: "out", sampled: true,
@@ -2940,6 +3014,7 @@ DA NOP DU KI QUY
 :70D::REAS//${reason}
 :16S:STAT`,
     links: [["20C::RELA", target, "20"]],
+    flow: { after: target, by: "RELA", optional: true, closes: true },
   });
   const TRANSFER_LINK = [["21", "ccp.mt103.setltrnf", "20"]];
 
@@ -2975,12 +3050,14 @@ DA NOP DU KI QUY
       desc: ["Ghi có tài khoản nhận của lệnh điều chuyển MT103 SETLTRNF.", "Credits the receiving account of the MT103 SETLTRNF transfer."],
       step: ["Kết quả của MT103 SETLTRNF.", "Result of MT103 SETLTRNF."],
       links: TRANSFER_LINK,
+      flow: { after: "ccp.mt103.setltrnf", by: "21" },
     }),
     cash("ccp.mt900.setltrnf", "900", "SETLTRNF", "2026010200015", "CS", "2026010200006", {
       name: ["Hoàn tất điều chuyển thanh toán (ghi nợ)", "Settlement transfer completed (debit)"],
       desc: ["Ghi nợ tài khoản chuyển của lệnh điều chuyển MT103 SETLTRNF.", "Debits the sending account of the MT103 SETLTRNF transfer."],
       step: ["Kết quả của MT103 SETLTRNF.", "Result of MT103 SETLTRNF."],
       links: TRANSFER_LINK,
+      flow: { after: "ccp.mt103.setltrnf", by: "21" },
     }),
     {
       id: "ccp.mt598.907", mt: "598", sub: "907", dir: "out", sampled: true,
@@ -4406,10 +4483,39 @@ const FinExplain = (() => {
   return { fields, header, summary, dev, nak: code => FinFormats.nak(code) };
 })();
 // Groups messages of one parse into chains: shared reference values (:20:/:21:, 20C SEME/PREV/RELA/TRRF/CORP/PCTI) plus ACK/NAK ↔ echoed original.
-// → {chains: number[][] (message indexes, only groups of 2+), chainOf: number[] (−1 = alone), links: [{from, to, key, ref}]}.
+// → {chains: number[][] (groups of 2+), groups: number[][] (all groups incl. singletons), chainOf: number[] (−1 = alone), links: [{from, to, key, ref}]}.
 const FinChain = (() => {
   // own = the message's own reference; ptr = points at another message's reference.
   const REF_KEYS = { "20": "own", "20C::SEME": "own", "20C::CORP": "own", "21": "ptr", "20C::PREV": "ptr", "20C::RELA": "ptr", "20C::TRRF": "ptr", "20C::PCTI": "ptr" };
+  const KEY_PRIORITY = ["20C::TRRF", "20C::SEME", "20", "20C::CORP", "20C::RELA", "20C::PREV", "21", "20C::PCTI"];
+
+  function refsOf(m) {
+    if (!m || m.kind === "ack") return [];
+    const out = [];
+    for (const it of FinIdentify.view(m).items) {
+      const role = REF_KEYS[it.key], ref = it.value.trim();
+      if (!role || !ref || ref.toUpperCase() === "NONREF") continue;
+      out.push({ key: it.key, role, ref });
+    }
+    return out;
+  }
+
+  function primaryOwnRef(m) {
+    for (const r of refsOf(m)) if (r.role === "own") return r.ref;
+    return "";
+  }
+
+  // Pick a stable representative reference for a group (prefer trade/message own refs over pointers).
+  function groupKey(indexes, messages) {
+    const byKey = new Map();
+    for (const i of indexes) {
+      const m = messages[i];
+      if (!m || m.kind === "ack") continue;
+      for (const r of refsOf(m)) if (!byKey.has(r.key)) byKey.set(r.key, r.ref);
+    }
+    for (const k of KEY_PRIORITY) if (byKey.has(k)) return byKey.get(k);
+    return `#${(indexes[0] ?? 0) + 1}`;
+  }
 
   function link(messages) {
     const parent = messages.map((_, i) => i);
@@ -4421,11 +4527,9 @@ const FinChain = (() => {
         if (m.ack && m.ack.echoIndex >= 0) { union(i, m.ack.echoIndex); links.push({ from: i, to: m.ack.echoIndex, key: "ack", ref: "" }); }
         return;
       }
-      for (const it of FinIdentify.view(m).items) {
-        const role = REF_KEYS[it.key], ref = it.value.trim();
-        if (!role || !ref || ref.toUpperCase() === "NONREF") continue;
+      for (const { key, role, ref } of refsOf(m)) {
         if (!byRef.has(ref)) byRef.set(ref, []);
-        byRef.get(ref).push({ i, key: it.key, role });
+        byRef.get(ref).push({ i, key, role });
       }
     });
     for (const [ref, list] of byRef) {
@@ -4434,15 +4538,215 @@ const FinChain = (() => {
       const owner = list.find(x => x.role === "own") || list[0];
       for (const p of list) if (p.role === "ptr" && p.i !== owner.i) links.push({ from: p.i, to: owner.i, key: p.key, ref });
     }
-    const groups = new Map();
-    messages.forEach((_, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
-    const chains = [...groups.values()].filter(g => g.length > 1);
+    const map = new Map();
+    messages.forEach((_, i) => { const r = find(i); if (!map.has(r)) map.set(r, []); map.get(r).push(i); });
+    const groups = [...map.values()];
+    const chains = groups.filter(g => g.length > 1);
     const chainOf = messages.map(() => -1);
     chains.forEach((g, k) => g.forEach(i => { chainOf[i] = k; }));
-    return { chains, chainOf, links };
+    return { chains, groups, chainOf, links };
   }
 
-  return { link };
+  return { link, refsOf, primaryOwnRef, groupKey, REF_KEYS };
+})();
+// Flow reconciliation model (pure, no DOM): groups messages via FinChain and checks universal ACK/NAK/echo rules + catalog `flow` pairs.
+// FinFlow.build(messages, opts?) → [{ key, refs, profile, label, steps:[{index, role, ...}], missing:[{id, kind, forIndex, typeId, by}], issues:[{kind, index, ...}], status:"ok"|"missing"|"error" }].
+const FinFlow = (() => {
+  const followCache = new Map();
+
+  function followMap(profileId) {
+    if (followCache.has(profileId)) return followCache.get(profileId);
+    const map = new Map();
+    for (const t of FinCatalog.types(profileId)) {
+      if (!t.flow || !t.flow.after) continue;
+      for (const parentId of [].concat(t.flow.after)) {
+        if (!map.has(parentId)) map.set(parentId, []);
+        map.get(parentId).push(t);
+      }
+    }
+    followCache.set(profileId, map);
+    return map;
+  }
+
+  const mtLabel = (m, idr) => {
+    if (m.kind === "ack") return m.ack && m.ack.status ? m.ack.status : "F21";
+    const t = idr && idr.type;
+    if (t) return (t.dir === "out" ? "I" : "O") + t.mt + (t.sub ? "." + t.sub : "");
+    return (idr && idr.head ? idr.head + (idr.sub ? "." + idr.sub : "") : (m.b2 ? m.b2.io + m.b2.mt : "?"));
+  };
+
+  const normBody = m => (m && m.fields ? m.fields.map(f => `${f.tag}:${f.qual}:${f.value.trim()}`).join("|") : "");
+  const countErrors = issues => (issues || []).filter(x => x.level === "error").length;
+  const countWarns = issues => (issues || []).filter(x => x.level === "warn").length;
+
+  function guessProfile(group, messages, opts) {
+    if (opts && opts.profile) return opts.profile;
+    for (const i of group) {
+      const m = messages[i];
+      const src = m.kind === "ack" && m.ack && m.ack.echoIndex >= 0 ? messages[m.ack.echoIndex] : m;
+      const p = FinIdentify.profileByBic(src);
+      if (p) return p;
+    }
+    return "bond";
+  }
+
+  function roleOf(m, idr, isEcho, fMap) {
+    if (m.kind === "ack") return m.ack && m.ack.status === "NAK" ? "nak" : "ack";
+    if (isEcho) return "echo";
+    const t = idr && idr.type;
+    if (!t) return "unknown";
+    if (t.flow) {
+      if (t.flow.closes && t.flow.optional) return t.mt === "198" || t.mt === "548" || t.sub === "000" ? "reject" : "cancel";
+      if (t.flow.closes) return "result";
+      if (t.flow.optional) return "update";
+      return t.dir === "out" ? "confirm" : "step";
+    }
+    return fMap.has(t.id) ? "start" : "notice";
+  }
+
+  function whenMatches(m, when) {
+    if (!when) return true;
+    const raw = FinIdentify.view(m).get(when.key);
+    if (!raw || !raw.trim()) return true;
+    return FinIdentify.codeOf(raw) === when.value;
+  }
+
+  function reconcileGroup(group, messages, opts) {
+    const profile = guessProfile(group, messages, opts);
+    const fMap = followMap(profile);
+    const chks = opts && opts.chks;
+
+    const idByIdx = new Map(), errByIdx = new Map(), warnByIdx = new Map();
+    for (const i of group) {
+      const m = messages[i], c = chks && chks[i];
+      const idr = c && c.identity ? c.identity : FinIdentify.identify(m, profile);
+      const iss = c && c.issues ? c.issues : m.issues;
+      idByIdx.set(i, idr);
+      errByIdx.set(i, countErrors(iss));
+      warnByIdx.set(i, countWarns(iss));
+    }
+
+    // Match ACK/NAK to their echo and to any separately-loaded original outbound message with the same own ref or body.
+    const ackBySent = new Map(), isEcho = new Set(), pairedOrigOfEcho = new Map(), nakkedSent = new Set();
+    for (const i of group) {
+      const m = messages[i];
+      if (m.kind !== "ack" || !m.ack || m.ack.echoIndex < 0) continue;
+      const eIdx = m.ack.echoIndex, echo = messages[eIdx];
+      if (!echo) continue;
+      isEcho.add(eIdx);
+      ackBySent.set(eIdx, i);
+      if (m.ack.status === "NAK") nakkedSent.add(eIdx);
+      const eRef = FinChain.primaryOwnRef(echo), eMt = echo.b2 ? echo.b2.mt : "", eBody = eRef ? "" : normBody(echo);
+      for (const j of group) {
+        if (j === i || j === eIdx || ackBySent.has(j)) continue;
+        const cand = messages[j];
+        if (cand.kind !== "msg" || !cand.b2 || cand.b2.io !== "I" || cand.ackIndex >= 0) continue;
+        const cRef = FinChain.primaryOwnRef(cand);
+        const same = (eRef && cRef && eRef === cRef) || (!eRef && eMt && cand.b2.mt === eMt && normBody(cand) === eBody);
+        if (same) {
+          ackBySent.set(j, i);
+          pairedOrigOfEcho.set(eIdx, j);
+          if (m.ack.status === "NAK") nakkedSent.add(j);
+          break;
+        }
+      }
+    }
+
+    const missing = [], issues = [], seenMissing = new Set();
+    const pushMissing = item => {
+      const sig = `${item.kind}:${item.id}:${item.kind === "step" ? "" : item.forIndex}`;
+      if (seenMissing.has(sig)) return;
+      seenMissing.add(sig);
+      missing.push(item);
+    };
+
+    // Universal rules: (1) outbound I without ACK/NAK, (2) NAK with code + meaning, (3) ACK without echo, (4) validator/parser errors.
+    for (const i of group) {
+      const m = messages[i], errCount = errByIdx.get(i) || 0;
+      if (errCount > 0) issues.push({ kind: "msg-error", index: i, code: "", reason: "", meaning: null, count: errCount });
+      if (m.kind === "ack" && m.ack) {
+        if (m.ack.status === "NAK") {
+          issues.push({ kind: "nak", index: i, code: m.ack.code || "", reason: m.ack.reason || "", meaning: m.ack.code ? FinFormats.nak(m.ack.code) : null, count: 1 });
+        } else if (m.ack.status === "ACK" && m.ack.echoIndex < 0) {
+          pushMissing({ id: "ack-no-echo", kind: "echo", forIndex: i, typeId: null, by: "" });
+        }
+        continue;
+      }
+      // Outbound copy returned by VSD with MIR (fin.b2-input-mir) is a VSD copy, not an unacked outbound message.
+      if (m.kind === "msg" && m.b2 && m.b2.io === "I" && !m.b2.mir && !isEcho.has(i) && !ackBySent.has(i)) {
+        pushMissing({ id: "ack", kind: "ack", forIndex: i, typeId: null, by: "20" });
+      }
+    }
+
+    // Business flow pairs declared in catalog `flow: { after, by, optional?, closes?, when? }`.
+    const presentTypes = new Set(), rejectedTypes = new Set(), rejectedPrevs = new Set();
+    for (const i of group) {
+      const m = messages[i], idr = idByIdx.get(i);
+      if (m.kind === "ack" || !idr || !idr.type || nakkedSent.has(i)) continue;
+      presentTypes.add(idr.type.id);
+      const v = FinIdentify.view(m), stat = v.get("25D::STAT");
+      if (stat && FinIdentify.codeOf(stat) === "REJT") {
+        rejectedTypes.add(idr.type.id);
+        const prev = (v.get("20C::PREV") || "").trim();
+        if (prev) rejectedPrevs.add(prev);
+      }
+    }
+
+    const checkedParents = new Set();
+    for (const i of group) {
+      const m = messages[i], idr = idByIdx.get(i);
+      if (m.kind === "ack" || !idr || !idr.type || nakkedSent.has(i)) continue;
+      if (isEcho.has(i) && pairedOrigOfEcho.has(i)) continue;
+      const pid = idr.type.id, children = fMap.get(pid);
+      if (!children || !children.length) continue;
+      const v = FinIdentify.view(m), seme = (v.get("20C::SEME") || "").trim();
+      const parentKey = `${pid}:${v.get("22H::BUSE") || ""}:${seme}`;
+      if (checkedParents.has(parentKey)) continue;
+      checkedParents.add(parentKey);
+      const closed = children.some(c =>
+        (c.flow.closes && whenMatches(m, c.flow.when) && presentTypes.has(c.id))
+        || (rejectedTypes.has(c.id) && (!seme || !rejectedPrevs.size || rejectedPrevs.has(seme)))
+      );
+      if (closed) continue;
+      for (const c of children) {
+        if (c.flow.optional || !whenMatches(m, c.flow.when)) continue;
+        if (!presentTypes.has(c.id)) pushMissing({ id: c.id, kind: "step", forIndex: i, typeId: c.id, by: c.flow.by });
+      }
+    }
+
+    const refs = [...new Set(group.flatMap(i => FinChain.refsOf(messages[i]).map(r => r.ref)))];
+    const key = FinChain.groupKey(group, messages);
+    const steps = group.map(i => {
+      const m = messages[i], idr = idByIdx.get(i), t = idr && idr.type, a = m.kind === "ack" ? m.ack : null;
+      return {
+        index: i, role: roleOf(m, idr, isEcho.has(i), fMap), typeId: t ? t.id : null,
+        io: m.kind === "ack" ? "A" : (m.b2 ? m.b2.io : ""), mt: mtLabel(m, idr), ref: FinChain.primaryOwnRef(m),
+        ackStatus: a ? a.status : "", nakCode: a ? a.code : "", nakReason: a ? a.reason : "",
+        nakMeaning: a && a.code ? FinFormats.nak(a.code) : null,
+        errors: errByIdx.get(i) || 0, warns: warnByIdx.get(i) || 0,
+      };
+    });
+
+    const lead = steps.find(s => s.typeId && s.role !== "ack" && s.role !== "nak" && s.role !== "echo")
+      || steps.find(s => s.typeId) || steps[0];
+    const leadType = lead && lead.typeId ? FinCatalog.type(lead.typeId) : null;
+    const label = leadType ? leadType.name : lead && lead.role === "nak" ? ["NAK (không có bản sao)", "NAK (no echo)"] : lead && lead.role === "ack" ? ["ACK (không có bản sao)", "ACK (no echo)"] : ["Không rõ loại", "Unknown type"];
+    return { key, refs, profile, label, steps, missing, issues, status: issues.length ? "error" : missing.length ? "missing" : "ok" };
+  }
+
+  function build(messages, opts = {}) {
+    if (!Array.isArray(messages) || !messages.length) return [];
+    const linked = opts.chains && Array.isArray(opts.chains.groups) ? opts.chains : FinChain.link(messages);
+    return linked.groups.map(g => reconcileGroup(g, messages, opts));
+  }
+
+  function summary(groups) {
+    let ok = 0, missing = 0, error = 0;
+    for (const g of groups) { if (g.status === "ok") ok++; else if (g.status === "missing") missing++; else error++; }
+    return { total: groups.length, ok, missing, error };
+  }
+
+  return { build, summary, followMap };
 })();
 // Masks a .fin text for share links: accounts, names/contact/ID, member BICs, optional amounts; same original ⇒ same mask so chains still link.
 // Replacements are made at field positions of the original text, so blocks, tags and line structure stay intact.
@@ -7467,6 +7771,202 @@ const FinStatsMode = (() => {
   const unmount = () => { mounted = false; };
 
   FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount });
+  return { render };
+})();
+// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV respects "Che dữ liệu" + ⚙ member BIC.
+const FinReconcileMode = (() => {
+  const esc = s => Dom.esc(s);
+  const PAGE = 200;
+  let el = null, tools = null, mounted = false, statusFilter = "all", limit = PAGE, lastTab = "";
+
+  const langIdx = () => (I18n.lang === "en" ? 1 : 0);
+  const typeLabel = id => {
+    const t = id ? FinCatalog.type(id) : null;
+    if (!t) return id || "?";
+    const mt = (t.dir === "out" ? "I" : "O") + t.mt + (t.sub ? "." + t.sub : "");
+    return `${mt} — ${t.name[langIdx()]}`;
+  };
+
+  function statusText(s) {
+    if (s === "ok") return T("Đủ");
+    if (s === "missing") return T("Chưa đủ");
+    return T("Lỗi");
+  }
+
+  function missingText(m, msgs, chks) {
+    if (m.kind === "ack") {
+      const msg = msgs[m.forIndex], idr = chks[m.forIndex] && chks[m.forIndex].identity;
+      const mt = idr && idr.head ? idr.head + (idr.sub ? "." + idr.sub : "") : (msg && msg.b2 ? msg.b2.io + msg.b2.mt : "?");
+      return T("Chưa thấy ACK/NAK cho #{n} ({mt}) trong dữ liệu đã nạp", { n: m.forIndex + 1, mt });
+    }
+    if (m.kind === "echo") return T("ACK #{n} không có bản sao điện gốc (echo)", { n: m.forIndex + 1 });
+    return T("Chưa thấy {step} trong dữ liệu đã nạp", { step: typeLabel(m.typeId) });
+  }
+
+  function issueText(x) {
+    if (x.kind === "nak") {
+      const mean = x.meaning ? x.meaning[langIdx()] : "";
+      const detail = [mean, x.reason].filter(Boolean).join(" — ");
+      if (x.code && detail) return T("NAK #{n} [{code}]: {detail}", { n: x.index + 1, code: x.code, detail });
+      if (x.code) return T("NAK #{n} [{code}]", { n: x.index + 1, code: x.code });
+      return detail ? T("NAK #{n}: {detail}", { n: x.index + 1, detail }) : T("NAK #{n}", { n: x.index + 1 });
+    }
+    return T("Điện #{n} có {c} lỗi", { n: x.index + 1, c: I18n.num(x.count) });
+  }
+
+  function stepLabel(s) {
+    if (s.role === "nak") return s.nakCode ? `#${s.index + 1} NAK [${s.nakCode}]` : `#${s.index + 1} NAK`;
+    if (s.role === "ack") return `#${s.index + 1} ACK`;
+    if (s.role === "echo") return `#${s.index + 1} ${s.mt} (${T("bản sao")})`;
+    return `#${s.index + 1} ${s.mt}`;
+  }
+
+  function stepTitle(s) {
+    const t = s.typeId ? FinCatalog.type(s.typeId) : null;
+    const base = t ? t.name[langIdx()] : (s.role === "nak" ? "NAK" : s.role === "ack" ? "ACK" : T("Không rõ loại"));
+    return T("Bấm để xem điện #{n}: {name}", { n: s.index + 1, name: base });
+  }
+
+  function jumpToMessage(index) {
+    FinApp.setMode("read");
+    FinApp.select(index);
+    PhoneLayout.show(2);
+  }
+
+  function exportCsv() {
+    const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
+    if (!msgs.length) return FinApp.note(T("Không có điện nào để xuất."), "bad");
+    const isMasked = $("maskShare").checked;
+    let srcMsgs = msgs, srcChks = st.chks, srcChains = st.chains;
+    if (isMasked) {
+      const a = FinRows.analyse(FinLink.maskText(st.text), st.tab, { fix: FinInput.dropDividers, member: "", fmt: I18n.num, lang: I18n.lang, t: T });
+      if (a.msgs.length !== msgs.length) return FinApp.note(T("✖ Bản đã che có số điện khác bản gốc — không xuất."), "bad");
+      srcMsgs = a.msgs; srcChks = a.chks; srcChains = a.chains;
+    }
+    const all = FinFlow.build(srcMsgs, { profile: st.tab, chks: srcChks, chains: srcChains });
+    const list = statusFilter === "all" ? all : all.filter(g => g.status === statusFilter);
+    if (!list.length) return FinApp.note(T("Không có nhóm nào khớp bộ lọc để xuất."), "bad");
+    const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lỗi / NAK")];
+    const body = list.map((g, idx) => [
+      idx + 1,
+      FinLink.scrub(g.key),
+      statusText(g.status),
+      g.steps.length,
+      FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
+      FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
+      FinLink.scrub(g.issues.map(issueText).join("; ")),
+    ]);
+    const name = `fin-reconcile-${st.tab}${isMasked ? "-masked" : ""}.csv`;
+    Dom.download(FinRows.csv(head, body), name, "text/csv;charset=utf-8");
+    FinApp.note(T("Đã xuất {n} nhóm đối soát.", { n: I18n.num(list.length) }) + (isMasked ? " " + T("Dữ liệu đã che.") : ""), "good");
+  }
+
+  function kpiCard(filterKey, label, value, sub, cls) {
+    const on = statusFilter === filterKey ? " rc-on" : "";
+    return `<div class="st-kpi st-click ${cls || ""}${on}" data-f="${filterKey}" tabindex="0" role="button" aria-pressed="${statusFilter === filterKey}">`
+      + `<div class="st-kv">${esc(value)}</div><div class="st-kl">${esc(label)}</div>`
+      + (sub ? `<div class="st-ks muted">${esc(sub)}</div>` : "") + `</div>`;
+  }
+
+  function renderCard(g, msgs, chks) {
+    const badgeCls = g.status === "ok" ? "rc-ok" : g.status === "missing" ? "rc-missing" : "rc-error";
+    const badgeIcon = g.status === "ok" ? "✔" : g.status === "missing" ? "◔" : "✖";
+    const stepsHtml = g.steps.map(s => {
+      const cls = ["rc-step", s.role === "nak" || s.errors ? "rc-s-err" : s.role === "ack" ? "rc-s-ack" : s.role === "echo" ? "rc-s-echo" : ""].filter(Boolean).join(" ");
+      return `<button type="button" class="${cls}" data-i="${s.index}" title="${esc(stepTitle(s))}">${esc(stepLabel(s))}</button>`;
+    }).join(`<span class="rc-arr" aria-hidden="true">→</span>`);
+
+    const notes = [];
+    for (const x of g.issues) notes.push(`<li class="rc-err">✖ ${esc(issueText(x))}</li>`);
+    for (const m of g.missing) notes.push(`<li class="rc-miss">◔ ${esc(missingText(m, msgs, chks))}</li>`);
+    const notesHtml = notes.length
+      ? `<ul class="rc-notes">${notes.join("")}</ul>`
+      : `<div class="rc-clean muted">${esc(T("Đầy đủ các bước đã biết trong dữ liệu đã nạp."))}</div>`;
+
+    return `<article class="rc-card ${badgeCls}">`
+      + `<div class="rc-head">`
+      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span>`
+      + `<code class="rc-key">${esc(g.key)}</code>`
+      + `<span class="rc-name">${esc(g.label[langIdx()])}</span>`
+      + `<span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
+      + `</div>`
+      + `<div class="rc-steps">${stepsHtml}</div>`
+      + notesHtml
+      + `</article>`;
+  }
+
+  function render() {
+    if (!el || !tools) return;
+    const st = FinApp.state(), msgs = st.result ? st.result.messages : [], num = I18n.num;
+    const groups = FinFlow.build(msgs, { profile: st.tab, chks: st.chks, chains: st.chains });
+    const sum = FinFlow.summary(groups);
+
+    tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)", { n: num(msgs.length), g: num(sum.total) }))}</span>`
+      + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
+      + ` <button type="button" id="rcBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
+    const back = $("rcBack"), csvBtn = $("rcCsv");
+    if (back) back.onclick = () => FinApp.setMode("read");
+    if (csvBtn) csvBtn.onclick = exportCsv;
+
+    if (!msgs.length) {
+      el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
+      return;
+    }
+
+    const shown = statusFilter === "all" ? groups : groups.filter(g => g.status === statusFilter);
+    const slice = shown.slice(0, limit);
+    const kpis = [
+      kpiCard("all", T("Tổng nhóm"), num(sum.total), FinTabs.label(st.tab), ""),
+      kpiCard("ok", T("Đủ"), num(sum.ok), "", "st-ok"),
+      kpiCard("missing", T("Chưa đủ"), num(sum.missing), T("chưa thấy trong dữ liệu đã nạp"), sum.missing ? "st-warn" : ""),
+      kpiCard("error", T("Lỗi / NAK"), num(sum.error), "", sum.error ? "st-bad" : ""),
+    ];
+
+    const listHtml = slice.length
+      ? slice.map(g => renderCard(g, msgs, st.chks)).join("")
+      : `<div class="empty">${esc(T("Không có nhóm nào khớp bộ lọc."))}</div>`;
+    const moreHtml = shown.length > slice.length
+      ? `<div class="more"><button type="button" id="rcMore">${esc(T("Hiện thêm ({left} nhóm còn lại)", { left: num(shown.length - slice.length) }))}</button></div>`
+      : "";
+
+    el.innerHTML = `<div class="st-root rc-root">`
+      + `<div class="st-kpis">${kpis.join("")}</div>`
+      + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))}</p>`
+      + `<div class="rc-list">${listHtml}</div>${moreHtml}`
+      + `</div>`;
+  }
+
+  function handleActivate(target) {
+    const step = target.closest("button.rc-step[data-i]");
+    if (step) { jumpToMessage(Number(step.dataset.i)); return; }
+    const kpi = target.closest(".st-kpi[data-f]");
+    if (kpi) { statusFilter = kpi.dataset.f; limit = PAGE; render(); return; }
+    if (target.closest("#rcMore")) { limit += PAGE; render(); }
+  }
+
+  function mount(ctx) {
+    if (!el) {
+      el = ctx.el; tools = ctx.tools;
+      el.setAttribute("data-i18n-skip", "");
+      tools.setAttribute("data-i18n-skip", "");
+      el.addEventListener("click", e => handleActivate(e.target));
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          const hit = e.target.closest(".st-kpi[data-f]");
+          if (hit) { e.preventDefault(); handleActivate(hit); }
+        }
+      });
+      I18n.onChange(() => { if (mounted) render(); });
+    }
+    mounted = true;
+    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; }
+    limit = PAGE;
+    render();
+  }
+
+  const unmount = () => { mounted = false; };
+
+  FinApp.registerMode("reconcile", { label: "🔁 Đối soát", mount, unmount });
   return { render };
 })();
 </script>

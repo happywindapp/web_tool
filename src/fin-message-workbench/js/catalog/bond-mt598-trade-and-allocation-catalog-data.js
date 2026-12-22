@@ -21,6 +21,7 @@ FinCatalog.add("bond", [
 :16S:GENL`,
     opt: ["98A::PREP", "70D::REAS"],
     links: [["20C::PREV", "bond.mt518.newm", "20C::SEME"], ["20C::RELA", "bond.mt518.newm", "20C::TRRF"]],
+    flow: { after: "bond.mt518.newm", by: "PREV|RELA" },
     dev: [
       { id: "bond.dev.trade-confirm-subcode", ref: "spec 20.3 bảng 58; STP template.go:57", spec: ":12:208", code: ":12:222", note: ["Spec dùng mã con 208, code dùng 222; điện thật còn có 305 kèm :77E::PROC//TRADE. Parser nhận cả ba.", "Spec uses sub-code 208, the code 222; real messages also use 305 with :77E::PROC//TRADE. The parser accepts all three."] },
       { id: "bond.dev.stat-qualifier", ref: "spec 20.3 bảng 58; STP template.go:65", spec: ":20C::STAT//DEMB2601-000001", code: ":20C::RELA//DEMB2601-000001", note: ["Spec ghi mã giao dịch ở 20C::STAT, code dùng 20C::RELA.", "The spec puts the trade reference in 20C::STAT, the code uses 20C::RELA."] },
@@ -46,6 +47,7 @@ FinCatalog.add("bond", [
     opt: ["70D::REAS"],
     mean: { "70D::REAS": ["Mã lý do KQGD không hợp lệ (1–11, vd 1 = thiếu thông tin tài khoản lưu ký)", "Invalid trade reason code (1–11, e.g. 1 = missing custody account information)"] },
     links: [["20C::TRRF", "bond.mt518.newm", "20C::TRRF"]],
+    flow: { after: "bond.mt518.newm", by: "TRRF", optional: true, closes: true },
   },
   {
     id: "bond.mt598.010", mt: "598", sub: "010", dir: "out", sampled: false,
@@ -94,6 +96,7 @@ DEMO NOTE
 :16S:STAT`,
     opt: ["98A::PREP", "70D::REAS"],
     links: [["20C::RELA", "bond.mt598.010", "20"]],
+    flow: { after: "bond.mt598.010", by: "RELA", optional: true, closes: true },
   },
   {
     id: "bond.mt598.003", mt: "598", sub: "003", dir: "out", sampled: false,

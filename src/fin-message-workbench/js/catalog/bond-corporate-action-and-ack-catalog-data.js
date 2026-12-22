@@ -42,6 +42,7 @@ FinCatalog.add("bond", [
     opt: ["98A::PREP"],
     mean: { "77E": ["Code ghi TRADE; spec ghi CAINFO kèm RPTID, TXNUM, TRANDATE", "The code writes TRADE; the spec writes CAINFO with RPTID, TXNUM, TRANDATE"] },
     links: [["20C::PREV", "bond.mt598.005", "20"]],
+    flow: { after: "bond.mt598.005", by: "PREV", optional: true, closes: true },
     dev: [
       { id: "bond.dev.005-77e", ref: "spec 20.3 bảng 81; STP template.go:306, 320", spec: ":77E:CAINFO", code: ":77E:TRADE", note: ["Spec dùng CAINFO kèm tham số báo cáo; code ghi TRADE, không có tham số.", "The spec uses CAINFO with report parameters; the code writes TRADE without them."] },
       { id: "bond.dev.006-missing-stat", ref: "spec 20.3 bảng 81; STP template.go:317", spec: ":20C::STAT//CA069DEM0001", code: "Không có 20C::STAT", note: ["Code huỷ xác nhận không gửi tên tệp báo cáo.", "The code's cancellation omits the report file name."] },
@@ -127,6 +128,7 @@ FinCatalog.add("bond", [
 :16S:ADDINFO`,
     opt: ["98A::PREP", "13A::LINK", "95P::ACOW", "ADDINFO/"],
     links: [["20C::CORP", "bond.mt564", "20C::CORP"]],
+    flow: { after: "bond.mt564", by: "CORP", optional: true },
   },
   {
     id: "bond.ack", mt: "021", sub: "", dir: "in", ack: true, sampled: true,

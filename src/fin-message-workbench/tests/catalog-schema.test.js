@@ -117,6 +117,39 @@ test("links point at existing types and fields", () => {
   }
 });
 
+test("flow declarations follow schema and point at same-profile types and real fields", () => {
+  const BY_FIELD = { PREV: "20C::PREV", RELA: "20C::RELA", TRRF: "20C::TRRF", CORP: "20C::CORP", PCTI: "20C::PCTI", SEME: "20C::SEME", 21: "21", 20: "20" };
+  let count = 0;
+  for (const t of types) {
+    if (!t.flow) continue;
+    count++;
+    assert.ok(typeof t.flow === "object" && !Array.isArray(t.flow), `${t.id}.flow must be an object`);
+    const afters = [].concat(t.flow.after);
+    assert.ok(afters.length > 0 && afters.every(id => typeof id === "string" && id !== t.id), `${t.id}.flow.after`);
+    for (const id of afters) {
+      const target = FinCatalog.type(id);
+      assert.ok(target, `${t.id}.flow.after target ${id} not found`);
+      assert.equal(target.profile, t.profile, `${t.id}.flow.after target ${id} must stay in profile ${t.profile}`);
+    }
+    assert.equal(typeof t.flow.by, "string", `${t.id}.flow.by`);
+    const parts = t.flow.by.split("|").filter(Boolean);
+    assert.ok(parts.length > 0, `${t.id}.flow.by non-empty`);
+    const fieldKeys = new Set(FinCatalog.fields(t).map(f => f.key));
+    for (const p of parts) {
+      assert.ok(BY_FIELD[p], `${t.id}.flow.by unknown key ${p}`);
+      assert.ok(fieldKeys.has(BY_FIELD[p]), `${t.id}.flow.by field ${BY_FIELD[p]} missing in body`);
+    }
+    if ("optional" in t.flow) assert.equal(typeof t.flow.optional, "boolean", `${t.id}.flow.optional`);
+    if ("closes" in t.flow) assert.equal(typeof t.flow.closes, "boolean", `${t.id}.flow.closes`);
+    if ("when" in t.flow) {
+      assert.ok(t.flow.when && typeof t.flow.when.key === "string" && typeof t.flow.when.value === "string" && t.flow.when.value, `${t.id}.flow.when`);
+      const anyHas = afters.some(id => FinCatalog.fields(FinCatalog.type(id)).some(f => f.key === t.flow.when.key));
+      assert.ok(anyHas || FinFormats.has(t.flow.when.key), `${t.id}.flow.when key ${t.flow.when.key}`);
+    }
+  }
+  assert.ok(count >= 15, `expected flow declarations across 3 profiles, got ${count}`);
+});
+
 test("default body follows code for .dev. rules and spec for .bug. rules", () => {
   const fragment = s => /^:\d\d[A-Z]?:\S*$/.test(s);
   for (const t of types) for (const d of t.dev || []) {

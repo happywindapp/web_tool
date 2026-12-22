@@ -59,6 +59,7 @@
       desc: ["Ghi nợ tài khoản ký quỹ theo lệnh rút MT103 MARGWITH; 21 = số tham chiếu MT103.", "Debits the margin account for the MT103 MARGWITH order; 21 = MT103 reference."],
       step: ["Kết quả của MT103 MARGWITH (hoặc MT198 nếu bị từ chối).", "Result of MT103 MARGWITH (or MT198 if rejected)."],
       links: [["21", "ccp.mt103.margwith", "20"]],
+      flow: { after: "ccp.mt103.margwith", by: "21", closes: true },
     }),
     cash("ccp.mt900.margclos", "900", "MARGCLOS", "2026010200009", "PM", {
       name: ["Thông báo tất toán ký quỹ", "Margin closing notice"],
@@ -84,6 +85,7 @@
 :16S:GENL`,
       mean: { "12": ["Mã con trong mẫu BRD (913), chưa chốt", "Sub-code in the BRD sample (913), not final"], "70D::REAS": ["Lý do: BALANCE IS NOT ENOUGH, SETTLEMENT OBLIGATION NOT MET, OUT OF TIME, INVALID ACCOUNT, INVALID RELATIONSHIP, ACCOUNT IS FROZEN", "Reason: BALANCE IS NOT ENOUGH, SETTLEMENT OBLIGATION NOT MET, OUT OF TIME, INVALID ACCOUNT, INVALID RELATIONSHIP, ACCOUNT IS FROZEN"] },
       links: [["20C::RELA", ["ccp.mt103.margwith", "ccp.mt103.setltrnf"], "20"]],
+      flow: { after: ["ccp.mt103.margwith", "ccp.mt103.setltrnf"], by: "RELA", optional: true, closes: true },
     },
     {
       id: "ccp.mt598.911", mt: "598", sub: "911", dir: "out", sampled: true,
@@ -127,6 +129,7 @@ DA NOP DU KI QUY
 :70D::REAS//HUY XAC NHAN KY QUY
 :16S:STAT`,
       links: [["20C::RELA", "ccp.mt598.911", "20"]],
+      flow: { after: "ccp.mt598.911", by: "RELA", optional: true, closes: true },
     },
     {
       id: "ccp.mt103.margwith", mt: "103", sub: "", dir: "out", sampled: true,
