@@ -41,7 +41,6 @@ const FinAppEvents = (() => {
       const ok = a.load(b.dataset.move, a.S.raw, { keep: true });
       a.note(ok ? T("Đã chuyển dữ liệu sang tab {tab}.", { tab: FinTabs.label(b.dataset.move) }) : T(a.TOO_BIG), ok ? "muted" : "bad");
     });
-    $("modes").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) a.setMode(b.dataset.mode); });
     $("undo").onclick = a.restore;
     $("clear").onclick = () => { a.load(a.S.tab, "", { keep: true }); a.note(""); };
     $("note").onclick = e => e.currentTarget.classList.toggle("open");

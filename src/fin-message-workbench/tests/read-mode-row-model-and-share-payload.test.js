@@ -129,3 +129,17 @@ test("share payload: the SAMPLE tag of a mode extra never reaches the link", () 
   assert.equal(Object.getOwnPropertySymbols(p).length, 0);
   assert.equal(JSON.stringify(p).includes("sample"), false);
 });
+
+test("share payload: opts.q keeps search unmasked (with member BIC scrubbed) and masks PII/field terms when masked", () => {
+  const prevGet = ctx.FinFilter.get;
+  try {
+    ctx.FinFilter.get = () => ({ types: [], onlyBad: false, chain: null, q: `MT=544 SEME=${MEMBER}001 97A=001C999999` });
+    const plain = FinLink.payload({ tab: "bond", mode: "read", text: FinDemos.text("bond-chain"), sel: 0 }, false);
+    const masked = FinLink.payload({ tab: "bond", mode: "read", text: FinDemos.text("bond-chain"), sel: 0 }, true);
+    assert.equal(plain.opts.q, "MT=544 SEME=VSDDEMXX001 97A=001C999999");
+    assert.equal(masked.opts.q, "MT=544");
+    ctx.FinFilter.get = () => ({ types: [], onlyBad: false, chain: null, q: "SEME=VSD0000000010" });
+    const maskedAll = FinLink.payload({ tab: "bond", mode: "read", text: FinDemos.text("bond-chain"), sel: 0 }, true);
+    assert.equal("q" in maskedAll.opts, false);
+  } finally { ctx.FinFilter.get = prevGet; }
+});

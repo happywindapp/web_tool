@@ -39,6 +39,51 @@
   .list-pane .bar .chips { flex:1 1 auto; min-width:0; }
   .input-pane .bar button, .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
   #typeBtn.on, #invBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  /* Shared mode switcher: segmented buttons in header on desktop, dropdown on phone. */
+  .mode-switch { display:inline-flex; align-items:center; }
+  .mode-seg { gap:0; }
+  .mode-seg button { border-radius:0; margin-left:-1px; background:rgba(255,255,255,.08); color:var(--ink); border-color:var(--line); }
+  .mode-seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; }
+  .mode-seg button:last-child { border-radius:0 6px 6px 0; }
+  .mode-seg button:hover { background:var(--btn); }
+  .mode-seg button.on { background:#ecfeff; color:#0f172a; border-color:#ecfeff; font-weight:600; z-index:1; }
+  .mode-select { display:none; }
+  /* Folder group + recent popover + field search box. */
+  .folder-grp { display:inline-flex; align-items:center; gap:2px; }
+  .folder-rec { padding-inline:6px; }
+  .folder-pop { min-width:240px; max-width:340px; }
+  .folder-pop .fp-item { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .search-wrap { position:relative; display:inline-flex; align-items:center; }
+  .search-q { width:19em; padding-right:24px; }
+  .search-x { position:absolute; right:3px; top:50%; transform:translateY(-50%); border:0; background:transparent; padding:0 5px; min-height:0; line-height:1; color:var(--muted); font-weight:700; }
+  .search-x:hover { color:var(--ink); }
+  /* Stats mode */
+  .st-root { padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+  .st-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; }
+  .st-kpi { padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--gut); }
+  .st-kv { font-size:calc(20px * var(--ui-k, 1)); font-weight:700; line-height:1.2; }
+  .st-kl { font-size:calc(12.5px * var(--ui-k, 1)); margin-top:2px; }
+  .st-ks { font-size:calc(11.5px * var(--ui-k, 1)); margin-top:2px; }
+  .st-kpi.st-ok .st-kv { color:var(--good); }
+  .st-kpi.st-bad .st-kv { color:var(--bad); }
+  .st-kpi.st-warn .st-kv { color:var(--warn); }
+  .st-kpi.st-click { cursor:pointer; }
+  .st-kpi.st-click:hover { background:var(--hover); border-color:var(--bad); }
+  .st-hint { margin:0; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .st-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  .st-card { border:1px solid var(--line); border-radius:8px; background:var(--panel); overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+  .st-card.st-wide { grid-column:1 / -1; }
+  .st-card h3 { margin:0; padding:8px 10px; font-size:calc(13.5px * var(--ui-k, 1)); background:var(--gut); border-bottom:1px solid var(--line); }
+  table.st-tbl { border-collapse:collapse; width:100%; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.st-tbl th { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); background:var(--gut); font-weight:600; white-space:nowrap; }
+  table.st-tbl td { padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.st-tbl th.num, table.st-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  table.st-tbl tr.st-row { cursor:pointer; }
+  table.st-tbl tr.st-row:hover, table.st-tbl tr.st-row:focus-visible { background:var(--hover); outline:none; }
+  .st-pct { white-space:nowrap; min-width:96px; }
+  .st-bar { display:inline-block; width:52px; height:7px; border-radius:4px; background:var(--line); vertical-align:middle; overflow:hidden; }
+  .st-bar > span { display:block; height:100%; background:var(--acc); }
+  .st-desc { max-width:460px; white-space:normal; word-break:break-word; color:var(--muted); }
   #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
   button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
@@ -83,7 +128,7 @@
   #status .st-bad { color:var(--bad); font-weight:600; } #status .st-warn { color:var(--warn); font-weight:700; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (hover:hover) { table.grid tbody tr[data-i]:hover, .fr:hover, ul.issues li:hover { background:var(--hover); } }
-  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } }
+  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } .st-grid { grid-template-columns:minmax(0, 1fr); } }
   /* Phone landscape: the shared rule gives .work 2 columns, which would push the 3rd pane into a short implicit row. */
   @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) { .work.pane-scroller { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
@@ -91,6 +136,14 @@
     header.top > a.btn.fix-link { order:3; display:inline-block; font-size:inherit; }
     header.top > a.btn.fix-link::before { content:none; }
     body:not(.more-open) header.top > a.btn.fix-link { display:none; }
+    header.top::before { content:""; order:4; flex:0 0 100%; height:0; margin:-3px 0; }
+    header.top > .wb-nav { order:4; flex:1 1 auto; min-width:0; }
+    header.top > .mode-switch { order:5; flex:0 0 auto; align-self:center; margin-bottom:-4px; }
+    .mode-seg { display:none; }
+    .mode-select { display:inline-block; min-height:30px; padding:3px 6px; font-size:calc(14px * var(--ui-k, 1)); max-width:44vw; }
+    .search-q { width:13em; max-width:56vw; }
+    .st-root { padding:10px 12px; }
+    table.st-tbl td:nth-child(2) { min-width:130px; }
     .banner { padding:0 12px; } .banner > div { margin-top:6px; flex-wrap:nowrap; padding:4px 8px; } .banner button { flex:none; }
     .mode-pane { flex:1 1 0; margin:0; border:0; border-radius:0; }
     .fr { grid-template-columns:minmax(0, 1fr); }

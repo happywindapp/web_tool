@@ -16,7 +16,14 @@ const FinLink = (() => {
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => !/member/i.test(k)).map(([k, x]) => [k, scrub(x)]));
     return v;
   }
-  const cleanOpts = o => scrub({ ...FinFilter.get(), mask: o && o.mask === true });
+  function cleanOpts(o) {
+    const f = { ...FinFilter.get(), mask: o && o.mask === true };
+    if (typeof f.q === "string") {
+      const q = f.mask && typeof FinQuery !== "undefined" ? FinQuery.mask(f.q) : f.q.trim();
+      if (q) f.q = q; else delete f.q;
+    }
+    return scrub(f);
+  }
   // "Che dữ liệu": FinMask only edits fields of parsed messages, so text outside them (FIX lines, notes, "// file" dividers) is dropped
   // and counted in `dropped`; then any ⚙ BIC still left (e.g. inside :20: or free text) becomes VSDDEMXX.
   function maskText(text) {
@@ -52,7 +59,8 @@ const FinLink = (() => {
     const extra = s.extra && !s.extra[SAMPLE] && Object.keys(s.extra).length ? JSON.stringify(s.extra) : "";
     const text = s.text.trim() && !FinDemos.isSample(s.text) ? s.text : "";
     if (masked() || !(text || extra)) return true;
-    const own = hasMemberBic(text + extra);
+    const q = FinFilter.get().q || "";
+    const own = hasMemberBic(text + extra + q);
     if (asked && !own) return true;
     const ok = confirm(own ? T("Dữ liệu chưa che và có BIC thành viên của bạn. Vẫn tạo link? (Tick “Che dữ liệu” để che tài khoản, tên, BIC.)")
       : T("Dữ liệu chưa che — link sẽ mang nguyên tài khoản, tên, BIC trong điện. Vẫn tạo link? (Tick “Che dữ liệu” để che.)"));

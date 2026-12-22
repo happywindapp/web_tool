@@ -135,6 +135,51 @@
   .list-pane .bar .chips { flex:1 1 auto; min-width:0; }
   .input-pane .bar button, .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
   #typeBtn.on, #invBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  /* Shared mode switcher: segmented buttons in header on desktop, dropdown on phone. */
+  .mode-switch { display:inline-flex; align-items:center; }
+  .mode-seg { gap:0; }
+  .mode-seg button { border-radius:0; margin-left:-1px; background:rgba(255,255,255,.08); color:var(--ink); border-color:var(--line); }
+  .mode-seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; }
+  .mode-seg button:last-child { border-radius:0 6px 6px 0; }
+  .mode-seg button:hover { background:var(--btn); }
+  .mode-seg button.on { background:#ecfeff; color:#0f172a; border-color:#ecfeff; font-weight:600; z-index:1; }
+  .mode-select { display:none; }
+  /* Folder group + recent popover + field search box. */
+  .folder-grp { display:inline-flex; align-items:center; gap:2px; }
+  .folder-rec { padding-inline:6px; }
+  .folder-pop { min-width:240px; max-width:340px; }
+  .folder-pop .fp-item { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .search-wrap { position:relative; display:inline-flex; align-items:center; }
+  .search-q { width:19em; padding-right:24px; }
+  .search-x { position:absolute; right:3px; top:50%; transform:translateY(-50%); border:0; background:transparent; padding:0 5px; min-height:0; line-height:1; color:var(--muted); font-weight:700; }
+  .search-x:hover { color:var(--ink); }
+  /* Stats mode */
+  .st-root { padding:14px 16px; display:flex; flex-direction:column; gap:12px; }
+  .st-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; }
+  .st-kpi { padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--gut); }
+  .st-kv { font-size:calc(20px * var(--ui-k, 1)); font-weight:700; line-height:1.2; }
+  .st-kl { font-size:calc(12.5px * var(--ui-k, 1)); margin-top:2px; }
+  .st-ks { font-size:calc(11.5px * var(--ui-k, 1)); margin-top:2px; }
+  .st-kpi.st-ok .st-kv { color:var(--good); }
+  .st-kpi.st-bad .st-kv { color:var(--bad); }
+  .st-kpi.st-warn .st-kv { color:var(--warn); }
+  .st-kpi.st-click { cursor:pointer; }
+  .st-kpi.st-click:hover { background:var(--hover); border-color:var(--bad); }
+  .st-hint { margin:0; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .st-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  .st-card { border:1px solid var(--line); border-radius:8px; background:var(--panel); overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+  .st-card.st-wide { grid-column:1 / -1; }
+  .st-card h3 { margin:0; padding:8px 10px; font-size:calc(13.5px * var(--ui-k, 1)); background:var(--gut); border-bottom:1px solid var(--line); }
+  table.st-tbl { border-collapse:collapse; width:100%; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.st-tbl th { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); background:var(--gut); font-weight:600; white-space:nowrap; }
+  table.st-tbl td { padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.st-tbl th.num, table.st-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  table.st-tbl tr.st-row { cursor:pointer; }
+  table.st-tbl tr.st-row:hover, table.st-tbl tr.st-row:focus-visible { background:var(--hover); outline:none; }
+  .st-pct { white-space:nowrap; min-width:96px; }
+  .st-bar { display:inline-block; width:52px; height:7px; border-radius:4px; background:var(--line); vertical-align:middle; overflow:hidden; }
+  .st-bar > span { display:block; height:100%; background:var(--acc); }
+  .st-desc { max-width:460px; white-space:normal; word-break:break-word; color:var(--muted); }
   #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
   button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
@@ -179,7 +224,7 @@
   #status .st-bad { color:var(--bad); font-weight:600; } #status .st-warn { color:var(--warn); font-weight:700; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (hover:hover) { table.grid tbody tr[data-i]:hover, .fr:hover, ul.issues li:hover { background:var(--hover); } }
-  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } }
+  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } .st-grid { grid-template-columns:minmax(0, 1fr); } }
   /* Phone landscape: the shared rule gives .work 2 columns, which would push the 3rd pane into a short implicit row. */
   @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) { .work.pane-scroller { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
@@ -187,6 +232,14 @@
     header.top > a.btn.fix-link { order:3; display:inline-block; font-size:inherit; }
     header.top > a.btn.fix-link::before { content:none; }
     body:not(.more-open) header.top > a.btn.fix-link { display:none; }
+    header.top::before { content:""; order:4; flex:0 0 100%; height:0; margin:-3px 0; }
+    header.top > .wb-nav { order:4; flex:1 1 auto; min-width:0; }
+    header.top > .mode-switch { order:5; flex:0 0 auto; align-self:center; margin-bottom:-4px; }
+    .mode-seg { display:none; }
+    .mode-select { display:inline-block; min-height:30px; padding:3px 6px; font-size:calc(14px * var(--ui-k, 1)); max-width:44vw; }
+    .search-q { width:13em; max-width:56vw; }
+    .st-root { padding:10px 12px; }
+    table.st-tbl td:nth-child(2) { min-width:130px; }
     .banner { padding:0 12px; } .banner > div { margin-top:6px; flex-wrap:nowrap; padding:4px 8px; } .banner button { flex:none; }
     .mode-pane { flex:1 1 0; margin:0; border:0; border-radius:0; }
     .fr { grid-template-columns:minmax(0, 1fr); }
@@ -300,6 +353,10 @@
 <header class="top">
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>Điện MT (.fin)</h1>
+  <span class="mode-switch" id="modeSwitch" hidden>
+    <span class="seg mode-seg" id="modes" title="Chuyển chế độ làm việc"></span>
+    <select class="mode-select" id="modeSelect" title="Chuyển chế độ làm việc" aria-label="Chế độ"></select>
+  </span>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <a class="btn fix-link" href="fix-message-parser.html" title="Mở FIX Parser (log FIX 4.4 / Server Sàn)">↗ FIX Parser</a>
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
@@ -313,14 +370,22 @@
   <nav class="seg wb-nav" id="tabs" title="Mỗi tab theo 1 kết nối VSD: BIC, danh mục loại điện và nháp riêng"></nav>
 </header>
 <div class="toolbar">
-  <span class="seg" id="modes" title="Đọc điện có sẵn hoặc tạo điện mới"></span>
-  <span class="sep"></span>
   <span class="read-tools">
   <label class="btn" title="Mở 1 hay nhiều file .fin (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out"></label>
+  <span class="folder-grp">
+    <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
+    <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
+    <button type="button" id="folderRescanBtn" title="Quét lại thư mục đang mở — chỉ đọc file mới hoặc thay đổi" hidden>🔄 Quét lại</button>
+    <input type="file" id="folderInput" webkitdirectory multiple hidden>
+  </span>
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở rồi phân tích ngay"></select>
   <button id="clear" data-pane-go="0" title="Xoá ô dữ liệu của tab đang mở">Xoá</button>
   <button id="typeBtn" data-pane-go="1" title="Chỉ hiện các loại điện được chọn (theo danh mục của tab)">Lọc loại ▾</button>
   <label class="chk" title="Chỉ hiện điện có lỗi ✖ (cảnh báo ⚠ không tính)"><input type="checkbox" id="onlyBad" data-pane-go="1">Chỉ điện lỗi</label>
+  <span class="search-wrap" title="Tìm chữ tự do hoặc KEY=giá trị (vd SEME=VSD001, 35B=DEMB2601, MT=544, rule=fin.b5-value)">
+    <input type="text" id="searchQ" class="search-q" autocomplete="off" spellcheck="false" data-pane-go="1" placeholder="Tìm field (SEME=…, 35B=…, MT=…, rule=…)">
+    <button type="button" id="searchClear" class="search-x" title="Xoá ô tìm" aria-label="Xoá ô tìm" hidden>×</button>
+  </span>
   <button id="fixAll" title="Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)" hidden>✎ Sửa tất cả (0)</button>
   </span>
   <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
@@ -672,6 +737,65 @@ I18n.add({
   "MT{mt} phải có bên {want} trong sequence SETPRTY": "MT{mt} requires {want} in sequence SETPRTY",
   "Mã ISIN {code} trong :35B: sai chữ số kiểm tra (ISO 6166)": "ISIN {code} in :35B: has an invalid check digit (ISO 6166)",
   "Mã LEI {code} trong :{key}: sai mã kiểm tra mod-97 (ISO 17442)": "LEI {code} in :{key}: fails the mod-97 check (ISO 17442)",
+});
+// English UI strings for Phase 03 (field search, shared mode switcher, Stats mode, read-only folder open/rescan).
+I18n.add({
+  // Mode switcher
+  "Chuyển chế độ làm việc": "Switch working mode",
+  "Chế độ": "Mode",
+  "📊 Thống kê": "📊 Stats",
+  // Field search box & filter chip
+  "Tìm": "Search",
+  "Tìm field (SEME=…, 35B=…, MT=…, rule=…)": "Search fields (SEME=…, 35B=…, MT=…, rule=…)",
+  "Tìm chữ tự do hoặc KEY=giá trị (vd SEME=VSD001, 35B=DEMB2601, MT=544, rule=fin.b5-value)": "Free text or KEY=value (e.g. SEME=VSD001, 35B=DEMB2601, MT=544, rule=fin.b5-value)",
+  "Xoá ô tìm": "Clear search",
+  // Folder open & rescan
+  "📁 Mở thư mục…": "📁 Open folder…",
+  "Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)": "Open a folder of *.fin* files (including subfolders, read-only)",
+  "Thư mục gần đây": "Recent folders",
+  "Chưa có thư mục gần đây.": "No recent folders yet.",
+  "Quên thư mục gần đây": "Forget recent folders",
+  "Đã xoá danh sách thư mục gần đây.": "Cleared recent folders.",
+  "🔄 Quét lại": "🔄 Rescan",
+  "Quét lại thư mục đang mở — chỉ đọc file mới hoặc thay đổi": "Rescan the open folder — only reads new or changed files",
+  "Quét lại thư mục “{name}” — chỉ đọc file mới hoặc thay đổi": "Rescan folder “{name}” — only reads new or changed files",
+  "Đang quét thư mục “{name}”…": "Scanning folder “{name}”…",
+  "Đang đọc thư mục “{name}”… ({done}/{total} file)": "Reading folder “{name}”… ({done}/{total} files)",
+  "Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)": "Folder exceeds {files} files or {mb} MB — continue reading? (Cancel to keep what was read so far.)",
+  "Thư mục “{name}”: không có file mới hay thay đổi.": "Folder “{name}”: no new or changed files.",
+  "Không thấy file *.fin* nào trong thư mục “{name}”.": "No *.fin* files found in folder “{name}”.",
+  "Không thấy file *.fin* nào trong thư mục đã chọn.": "No *.fin* files found in the selected folder.",
+  "Quét lại “{name}”: +{a} mới · {c} đổi · {r} mất ({total} file)": "Rescanned “{name}”: +{a} new · {c} changed · {r} removed ({total} files)",
+  "Đã mở thư mục “{name}”: {n} file": "Opened folder “{name}”: {n} file(s)",
+  "thư mục": "folder",
+  "✖ Không mở được thư mục: {msg}": "✖ Could not open folder: {msg}",
+  "✖ Trình duyệt từ chối quyền đọc lại thư mục.": "✖ Browser denied read permission to rescan the folder.",
+  "✖ Chưa được cấp quyền đọc thư mục “{name}”.": "✖ Read permission was not granted for folder “{name}”.",
+  "✖ Không mở lại được thư mục “{name}”: {msg}": "✖ Could not reopen folder “{name}”: {msg}",
+  // Stats mode
+  "Dữ liệu từ chế độ Đọc ({n} điện)": "Data from Read mode ({n} messages)",
+  "Về chế độ Đọc": "Back to Read",
+  "Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples.": "No messages loaded in Read mode — switch to Read to paste data, open files or pick a sample.",
+  "Tổng số điện": "Total messages",
+  "Không lỗi / cảnh báo": "Clean (no issues)",
+  "Điện có lỗi": "With errors",
+  "Điện có cảnh báo": "With warnings",
+  "Không rõ loại": "Unknown type",
+  "Bấm để lọc chỉ điện lỗi ở chế độ Đọc": "Click to filter errors only in Read mode",
+  "Bấm 1 dòng bất kỳ để quay về chế độ Đọc với bộ lọc tương ứng.": "Click any row to return to Read mode with the matching filter.",
+  "Bấm để lọc ở chế độ Đọc: {q}": "Click to filter in Read mode: {q}",
+  "Đã lọc từ Thống kê: {q}": "Filtered from Stats: {q}",
+  "Theo MT / loại điện": "By MT / message type",
+  "Theo ngày": "By date",
+  "Theo mã lỗi / cảnh báo": "By error / warning rule",
+  "Số điện": "Messages",
+  "Tỷ lệ": "Share",
+  "Mức": "Level",
+  "Mã luật": "Rule ID",
+  "Số lần": "Count",
+  "Mô tả": "Description",
+  "cấp file": "file-level",
+  "(không có ngày)": "(no date)",
 });
 // DOM lookup, HTML escape, clipboard (with fallback), download (revokes Blob URL), file reading, prefixed localStorage.
 const $ = id => document.getElementById(id);
@@ -4592,6 +4716,256 @@ const FinQuickFix = (() => {
 
   return { canFix, edit, collectEdits, apply, fixAll };
 })();
+// Pure field search query parser/matcher (substring, case-insensitive, no user regex) + share-link query masking + statistics aggregation from FinRows data.
+const FinQuery = (() => {
+  const SAFE_MASK_KEYS = new Set(["mt", "type", "rule", "io", "level", "lv"]);
+  const SAFE_VAL = /^[A-Za-z0-9._-]+$/;
+  const DATE_PREF = [["98A", "SETT"], ["98A", "ESET"], ["98C", "TRAD"], ["98A", "PREP"], ["98A"], ["98C"]];
+  const cache = new WeakMap();
+
+  function tokenize(raw) {
+    const out = [];
+    let i = 0, n = raw.length;
+    while (i < n) {
+      while (i < n && raw[i] <= " ") i++;
+      if (i >= n) break;
+      let tok = "", q = false;
+      while (i < n) {
+        const c = raw[i];
+        if (c === '"') { q = !q; tok += c; i++; continue; }
+        if (!q && c <= " ") break;
+        tok += c; i++;
+      }
+      if (tok) out.push(tok);
+    }
+    return out;
+  }
+
+  const unquote = s => (s.length >= 2 && s[0] === '"' && s[s.length - 1] === '"' ? s.slice(1, -1) : s);
+
+  function parse(q) {
+    if (typeof q !== "string") return { raw: "", terms: [], free: [], empty: true };
+    const raw = q.trim();
+    if (!raw) return { raw: "", terms: [], free: [], empty: true };
+    const terms = [], free = [];
+    for (const tok of tokenize(raw)) {
+      const eq = tok.indexOf("=");
+      if (eq > 0 && !tok.slice(0, eq).includes('"')) {
+        const rawKey = tok.slice(0, eq).trim(), rawValue = unquote(tok.slice(eq + 1).trim());
+        if (rawKey && rawValue) terms.push({ key: rawKey.toLowerCase(), value: rawValue.toLowerCase(), rawKey, rawValue });
+      } else {
+        const v = unquote(tok).trim();
+        if (v) free.push(v.toLowerCase());
+      }
+    }
+    return { raw, terms, free, empty: !terms.length && !free.length };
+  }
+
+  const ymd = s => /^\d{8}/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`
+    : /^\d{6}/.test(s) ? `20${s.slice(0, 2)}-${s.slice(2, 4)}-${s.slice(4, 6)}` : "";
+
+  function b2DateOf(msg) {
+    const b2 = msg && msg.b2;
+    if (!b2) return "";
+    if (/^\d{6}$/.test(b2.outputDate || "")) return ymd(b2.outputDate);
+    if (b2.mir && /^\d{6}/.test(b2.mir)) return ymd(b2.mir.slice(0, 6));
+    return "";
+  }
+
+  // Canonical YYYY-MM-DD date of a message: row.date / 98A / 98C / 32A / ACK 177, falling back to block 2 date.
+  function dateOf(msg, row) {
+    if (row && typeof row.date === "string") {
+      const m = /^(\d{4}-\d{2}-\d{2})/.exec(row.date.trim());
+      if (m) return m[1];
+    }
+    if (msg) {
+      if (msg.kind === "ack" && msg.ack && /^\d{8}/.test(msg.ack.time || "")) return ymd(msg.ack.time);
+      const fs = msg.fields || [];
+      for (const [tag, qual] of DATE_PREF) {
+        const f = fs.find(x => x.tag === tag && (qual === undefined || x.qual === qual) && x.text && x.text.trim());
+        if (f) { const d = ymd(f.text.trim()); if (d) return d; }
+      }
+      const f32 = fs.find(x => x.tag === "32A" && x.subfields && x.subfields.length);
+      if (f32) { const d = ymd(f32.subfields[0]); if (d) return d; }
+      return b2DateOf(msg);
+    }
+    return "";
+  }
+
+  function addKey(map, k, v) {
+    let arr = map.get(k);
+    if (!arr) { arr = []; map.set(k, arr); }
+    arr.push(v);
+  }
+
+  function indexOf(msg) {
+    if (!msg || typeof msg !== "object") return { all: "", byKey: new Map(), mt: "", io: "", b1: "", b2: "", b3: "", b5: "", b2Date: "" };
+    const hit = cache.get(msg);
+    if (hit) return hit;
+    const byKey = new Map(), parts = [];
+    const b1 = (msg.b1 && msg.b1.raw || "").toLowerCase();
+    const b2 = (msg.b2 && msg.b2.raw || "").toLowerCase();
+    const subText = list => (list || []).map(s => {
+      const t = (s.tag || "").toLowerCase(), v = (s.value || "").toLowerCase();
+      if (t) addKey(byKey, t, v);
+      return t ? `${t}:${v}` : v;
+    }).join("\n");
+    const b3 = subText(msg.b3), b5 = subText(msg.b5), sys = subText(msg.system);
+    if (b1) parts.push(b1);
+    if (b2) parts.push(b2);
+    if (b3) parts.push(b3);
+    if (b5) parts.push(b5);
+    if (sys) parts.push(sys);
+    for (const f of msg.fields || []) {
+      const tag = (f.tag || "").toLowerCase(), qual = (f.qual || "").toLowerCase();
+      const val = (f.value || "").toLowerCase(), txt = (f.text || "").toLowerCase();
+      parts.push(tag, val);
+      if (qual) parts.push(qual);
+      if (txt && txt !== val) parts.push(txt);
+      if (tag) {
+        addKey(byKey, tag, val);
+        if (txt && txt !== val) addKey(byKey, tag, txt);
+      }
+      if (qual) {
+        addKey(byKey, qual, val);
+        addKey(byKey, `${tag}::${qual}`, val);
+        if (txt && txt !== val) { addKey(byKey, qual, txt); addKey(byKey, `${tag}::${qual}`, txt); }
+      } else if (/^[a-z0-9]{4}\/\//.test(val)) {
+        // Single-colon dialect (e.g. :22H:ACCT//AOPE or :98A:PREP//20260102): also expose qualifier lookup.
+        const qk = val.slice(0, 4), qv = val.slice(6);
+        addKey(byKey, qk, qv);
+        if (tag) addKey(byKey, `${tag}::${qk}`, qv);
+      }
+    }
+    const idx = {
+      all: parts.join("\n"), byKey,
+      mt: (msg.kind === "ack" ? "f21" : msg.b2 ? msg.b2.mt : "").toLowerCase(),
+      io: (msg.kind === "ack" ? "" : msg.b2 ? msg.b2.io : "").toLowerCase(),
+      b1, b2, b3, b5, b2Date: b2DateOf(msg),
+    };
+    cache.set(msg, idx);
+    return idx;
+  }
+
+  function matchTerm(t, msg, chk, row, idx, issues) {
+    const k = t.key, v = t.value;
+    if (k === "mt") {
+      const sub = (chk && chk.identity && chk.identity.sub || "").toLowerCase();
+      const full = sub ? `${idx.mt}.${sub}` : idx.mt;
+      const ack = msg && msg.kind === "ack" && msg.ack && msg.ack.status ? msg.ack.status.toLowerCase() : "";
+      return full.includes(v) || idx.mt.includes(v) || (idx.io + idx.mt).includes(v) || (ack && ack.includes(v));
+    }
+    if (k === "type") {
+      const tk = (row && row.typeKey || "").toLowerCase(), tl = (row && row.type || "").toLowerCase();
+      return tk.includes(v) || tl.includes(v);
+    }
+    if (k === "rule") return issues.some(x => x.ruleId && x.ruleId.toLowerCase().includes(v));
+    if (k === "level" || k === "lv") return issues.some(x => x.level && x.level.toLowerCase().includes(v));
+    if (k === "io") return idx.io === v || (row && (row.io || "").toLowerCase() === v);
+    if (k === "date") {
+      const d = dateOf(msg, row).toLowerCase();
+      if (v === "none" || v === "-") return !d;
+      if (!d) return false;
+      const vc = v.replace(/-/g, "");
+      return d.includes(v) || d.replace(/-/g, "").includes(vc);
+    }
+    if (k === "b1" || k === "b2" || k === "b3" || k === "b5") return idx[k].includes(v);
+    const vals = idx.byKey.get(k);
+    return !!(vals && vals.some(s => s.includes(v)));
+  }
+
+  function match(msg, chk, row, parsed) {
+    const q = typeof parsed === "string" ? parse(parsed) : parsed;
+    if (!q || q.empty) return true;
+    const idx = indexOf(msg);
+    const issues = chk && chk.issues ? chk.issues : (msg && msg.issues || []);
+    for (const t of q.terms) if (!matchTerm(t, msg, chk, row, idx, issues)) return false;
+    for (const v of q.free) {
+      if (idx.all.includes(v)) continue;
+      const rHit = row && [row.mt, row.type, row.typeKey, row.ref, row.date, row.sec, row.amt].some(x => x && String(x).toLowerCase().includes(v));
+      if (rHit || issues.some(x => x.ruleId && x.ruleId.toLowerCase().includes(v))) continue;
+      return false;
+    }
+    return true;
+  }
+
+  // Share-link "Che dữ liệu": keep only safe metadata/rule filters, drop free text & field values that could hold PII/accounts/refs.
+  function mask(q) {
+    const p = parse(q);
+    if (p.empty) return "";
+    return p.terms.filter(t => SAFE_MASK_KEYS.has(t.key) && SAFE_VAL.test(t.rawValue)).map(t => `${t.rawKey}=${t.rawValue}`).join(" ");
+  }
+
+  function summarize(rows, chks, msgs, result) {
+    const rs = rows || [], cs = chks || [], ms = msgs || [];
+    const typeMap = new Map(), ruleMap = new Map(), dateMap = new Map();
+    const summary = { total: rs.length, clean: 0, withErrors: 0, withWarns: 0, totalErrors: 0, totalWarns: 0, unknown: 0, ack: 0, nak: 0, fileIssues: (result && result.issues ? result.issues.length : 0) };
+    const addRule = (x, msgIdx) => {
+      const id = x.ruleId || "unknown";
+      let e = ruleMap.get(id);
+      if (!e) { e = { ruleId: id, level: x.level || "warn", occurrences: 0, msgSet: new Set(), sampleMsg: x.msg || "", sampleParams: x.params || {} }; ruleMap.set(id, e); }
+      if (x.level === "error") e.level = "error";
+      e.occurrences++;
+      if (msgIdx >= 0) e.msgSet.add(msgIdx);
+    };
+    for (const x of (result && result.issues) || []) addRule(x, -1);
+
+    rs.forEach((r, i) => {
+      const m = ms[i], chk = cs[i], idr = chk && chk.identity;
+      const sub = idr && idr.sub ? idr.sub : "";
+      if (r.e > 0) summary.withErrors++;
+      if (r.w > 0) summary.withWarns++;
+      if (!r.e && !r.w) summary.clean++;
+      summary.totalErrors += r.e || 0;
+      summary.totalWarns += r.w || 0;
+      if (r.unknown) summary.unknown++;
+      if (m && m.kind === "ack" && m.ack) { if (m.ack.status === "ACK") summary.ack++; else if (m.ack.status === "NAK") summary.nak++; }
+
+      let t = typeMap.get(r.typeKey);
+      if (!t) { t = { key: r.typeKey, mt: r.mt, sub, label: r.type, io: r.io, sampled: r.sampled, unknown: !!r.unknown, count: 0, errMsgs: 0, warnMsgs: 0 }; typeMap.set(r.typeKey, t); }
+      t.count++;
+      if (r.e > 0) t.errMsgs++;
+      if (r.w > 0) t.warnMsgs++;
+
+      for (const x of (chk ? chk.issues : (m && m.issues || []))) addRule(x, i);
+
+      const d = dateOf(m, r);
+      let de = dateMap.get(d);
+      if (!de) { de = { date: d, count: 0, errMsgs: 0, warnMsgs: 0, query: d ? `date=${d}` : "date=none" }; dateMap.set(d, de); }
+      de.count++;
+      if (r.e > 0) de.errMsgs++;
+      if (r.w > 0) de.warnMsgs++;
+    });
+
+    const mtSubCount = new Map();
+    for (const t of typeMap.values()) {
+      const k = t.sub ? `${t.mt}.${t.sub}` : t.mt;
+      mtSubCount.set(k, (mtSubCount.get(k) || 0) + 1);
+    }
+    const keys = [...typeMap.keys()];
+    const byType = [...typeMap.values()].map(t => {
+      const mtSub = t.sub ? `${t.mt}.${t.sub}` : t.mt;
+      let query;
+      if (!t.unknown && mtSub && mtSubCount.get(mtSub) === 1) query = `MT=${mtSub}`;
+      else {
+        const prefixClash = keys.some(k => k !== t.key && k.toLowerCase().includes(t.key.toLowerCase()));
+        query = prefixClash && t.io ? `io=${t.io} type=${t.key}` : `type=${t.key}`;
+      }
+      return { ...t, query };
+    }).sort((a, b) => b.count - a.count || a.mt.localeCompare(b.mt) || a.key.localeCompare(b.key));
+
+    const byRule = [...ruleMap.values()].map(e => ({
+      ruleId: e.ruleId, level: e.level, msgCount: e.msgSet.size, occurrences: e.occurrences,
+      fileOnly: e.msgSet.size === 0, sampleMsg: e.sampleMsg, sampleParams: e.sampleParams,
+      query: e.msgSet.size > 0 ? `rule=${e.ruleId}` : "",
+    })).sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1) || b.msgCount - a.msgCount || b.occurrences - a.occurrences || a.ruleId.localeCompare(b.ruleId));
+
+    const byDate = [...dateMap.values()].sort((a, b) => (!a.date ? 1 : !b.date ? -1 : b.date.localeCompare(a.date)));
+    return { summary, byType, byRule, byDate };
+  }
+
+  return { parse, match, mask, dateOf, summarize };
+})();
 // Bond (VSDSVN01) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, bond DEMB2601.
 const BondSamples = (() => {
   const B5 = "-}{5:{MAC:00000000}{CHK:000000000000}{TNG:}}";
@@ -5028,10 +5402,12 @@ const FinInput = (() => {
     return result;
   }
 
+  const decodeUtf8 = buf => new TextDecoder("utf-8", { ignoreBOM: true }).decode(buf);
+
   // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it.
   const readOne = f => new Promise(res => {
     const r = new FileReader();
-    r.onload = () => res({ name: f.name, text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(r.result) });
+    r.onload = () => res({ name: f.name, text: decodeUtf8(r.result) });
     r.onerror = () => res({ name: f.name, text: null });
     r.readAsArrayBuffer(f);
   });
@@ -5058,7 +5434,235 @@ const FinInput = (() => {
     body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
   }
 
-  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, setInvisible, showInvisible: () => showInv };
+  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, decodeUtf8, setInvisible, showInvisible: () => showInv };
+})();
+// Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; batched via setTimeout with soft limits.
+const FinFolder = (() => {
+  const DB_NAME = "web_tool.fin-message-workbench.folders", STORE = "recent", MAX_RECENT = 5;
+  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i;
+  const perTab = new Map();
+  let app = null, pop = null, busy = false, hasFsa = false, hasWebkit = false;
+  const esc = s => Dom.esc(s), tick = () => new Promise(r => setTimeout(r, 0));
+
+  function idbRun(fn, fallback) {
+    if (typeof indexedDB === "undefined") return Promise.resolve(fallback);
+    return new Promise(res => {
+      try {
+        const rq = indexedDB.open(DB_NAME, 1);
+        rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains(STORE)) rq.result.createObjectStore(STORE, { keyPath: "id" }); };
+        rq.onerror = () => res(fallback);
+        rq.onsuccess = () => { const db = rq.result; try { fn(db, v => { db.close(); res(v); }); } catch { db.close(); res(fallback); } };
+      } catch { res(fallback); }
+    });
+  }
+
+  const listRecent = () => idbRun((db, done) => {
+    const rq = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
+    rq.onsuccess = () => done((rq.result || []).sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0)).slice(0, MAX_RECENT));
+    rq.onerror = () => done([]);
+  }, []);
+
+  async function saveRecent(handle) {
+    if (!handle) return;
+    const prev = await listRecent(), kept = [];
+    for (const it of prev) {
+      let same = false;
+      try { same = it.handle && typeof handle.isSameEntry === "function" ? await handle.isSameEntry(it.handle) : it.name === handle.name; } catch { same = it.name === handle.name; }
+      if (!same) kept.push(it);
+    }
+    const next = [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: handle.name || "folder", handle, openedAt: Date.now() }, ...kept].slice(0, MAX_RECENT);
+    await idbRun((db, done) => {
+      const tx = db.transaction(STORE, "readwrite"), st = tx.objectStore(STORE);
+      st.clear(); next.forEach(it => st.put(it));
+      tx.oncomplete = tx.onerror = () => done();
+    });
+  }
+
+  const forgetRecent = () => idbRun((db, done) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = tx.onerror = () => done();
+  });
+
+  function syncUi() {
+    const st = perTab.get(app.tab()), btn = $("folderRescanBtn");
+    if (!btn) return;
+    btn.hidden = !(hasFsa && st && st.handle);
+    if (st && st.handle) btn.title = T("Quét lại thư mục “{name}” — chỉ đọc file mới hoặc thay đổi", { name: st.name });
+  }
+
+  const askSoft = g => {
+    if (g.asked) return !g.stopped;
+    g.asked = true;
+    const ok = confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", { files: I18n.num(g.maxFiles), mb: I18n.num(Math.round(g.maxBytes / 1048576)) }));
+    if (!ok) g.stopped = true;
+    return ok;
+  };
+
+  async function ensureReadPerm(handle) {
+    if (typeof handle.queryPermission !== "function") return true;
+    try {
+      let p = await handle.queryPermission({ mode: "read" });
+      if (p !== "granted" && typeof handle.requestPermission === "function") p = await handle.requestPermission({ mode: "read" });
+      return p === "granted";
+    } catch { return true; }
+  }
+
+  async function walkHandle(dir, prefix, out, guard) {
+    for await (const [name, entry] of dir.entries()) {
+      if (guard.stopped) return;
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard);
+      else if (entry.kind === "file" && IS_FIN.test(name)) {
+        out.push({ rel, getFile: () => entry.getFile() });
+        if (out.length >= guard.maxFiles && !askSoft(guard)) return;
+      }
+    }
+  }
+
+  // Batched reader shared by FSA handles and <input webkitdirectory>, keeping UI responsive via setTimeout.
+  async function readBatched(items, name, guard, prevCache) {
+    const nextCache = new Map(), files = [], failed = [];
+    let totalBytes = 0, added = 0, changed = 0;
+    for (let i = 0; i < items.length && !guard.stopped; i += BATCH) {
+      const slice = items.slice(i, i + BATCH);
+      for (const it of slice) {
+        if (!prevCache && files.length >= guard.maxFiles && !askSoft(guard)) break;
+        try {
+          const f = await it.getFile();
+          totalBytes += f.size || 0;
+          if (totalBytes > guard.maxBytes && !askSoft(guard)) break;
+          const hit = prevCache ? prevCache.get(it.rel) : null;
+          const same = hit && hit.lastModified === f.lastModified && hit.size === f.size;
+          const text = same ? hit.text : FinInput.decodeUtf8(await f.arrayBuffer());
+          if (prevCache && !same) { if (hit) changed++; else added++; }
+          nextCache.set(it.rel, { lastModified: f.lastModified, size: f.size, text });
+          files.push({ name: it.rel, text });
+        } catch { failed.push(it.rel); }
+      }
+      app.note(T("Đang đọc thư mục “{name}”… ({done}/{total} file)", { name, done: I18n.num(Math.min(i + slice.length, items.length)), total: I18n.num(items.length) }));
+      await tick();
+    }
+    const removed = prevCache ? [...prevCache.keys()].filter(k => !nextCache.has(k)).length : 0;
+    return { files, failed, nextCache, added, changed, removed };
+  }
+
+  function finishNote(name, res, isRescan, saved) {
+    let msg = isRescan
+      ? T("Quét lại “{name}”: +{a} mới · {c} đổi · {r} mất ({total} file)", { name, a: I18n.num(res.added), c: I18n.num(res.changed), r: I18n.num(res.removed), total: I18n.num(res.files.length) })
+      : T("Đã mở thư mục “{name}”: {n} file", { name, n: I18n.num(res.files.length) });
+    if (res.failed.length) msg += " · " + T("✖ Không đọc được: {names}", { names: res.failed.slice(0, 3).join(", ") });
+    app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : "good");
+  }
+
+  async function openHandle(dirHandle, opts = {}) {
+    if (busy || !dirHandle) return null;
+    busy = true;
+    const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan;
+    const prevCache = isRescan && perTab.get(tab) ? perTab.get(tab).cache : null;
+    const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    try {
+      app.note(T("Đang quét thư mục “{name}”…", { name }));
+      const list = [];
+      await walkHandle(dirHandle, "", list, guard);
+      list.sort((a, b) => a.rel.localeCompare(b.rel));
+      const res = await readBatched(list, name, guard, prevCache);
+      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache });
+      if (!opts.skipRecent) await saveRecent(dirHandle);
+      syncUi();
+      if (isRescan && !res.added && !res.changed && !res.removed && !res.failed.length) {
+        app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
+        return { added: 0, changed: 0, removed: 0, total: res.files.length };
+      }
+      if (!res.files.length && !isRescan) { app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn"); return { added: 0, changed: 0, removed: 0, total: 0 }; }
+      const saved = app.onFolder(FinInput.join(res.files), { isRescan, tab });
+      finishNote(name, res, isRescan, saved);
+      return { added: res.added, changed: res.changed, removed: res.removed, total: res.files.length };
+    } finally { busy = false; }
+  }
+
+  async function readWebkit(fileList, opts = {}) {
+    if (busy) return;
+    const all = [...fileList].filter(f => IS_FIN.test(f.name));
+    if (!all.length) return app.note(T("Không thấy file *.fin* nào trong thư mục đã chọn."), "warn");
+    busy = true;
+    const tab = app.tab(), firstRel = all[0].webkitRelativePath || "";
+    const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
+    const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
+    const items = all.map(f => ({ rel: relOf(f), getFile: () => Promise.resolve(f) })).sort((a, b) => a.rel.localeCompare(b.rel));
+    const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    try {
+      const res = await readBatched(items, name, guard, null);
+      finishNote(name, res, false, app.onFolder(FinInput.join(res.files), { isRescan: false, tab }));
+    } finally { busy = false; }
+  }
+
+  async function pickFolder() {
+    if (busy) return;
+    if (!hasFsa) { if (hasWebkit && $("folderInput")) $("folderInput").click(); return; }
+    try { await openHandle(await window.showDirectoryPicker({ mode: "read" })); }
+    catch (e) {
+      if (e && e.name === "AbortError") return;
+      if (e && e.name === "SecurityError" && hasWebkit && $("folderInput")) { $("folderInput").click(); return; }
+      app.note(T("✖ Không mở được thư mục: {msg}", { msg: e ? e.message : "" }), "bad");
+    }
+  }
+
+  async function rescan() {
+    const st = perTab.get(app.tab());
+    if (!st || !st.handle) return null;
+    if (!(await ensureReadPerm(st.handle))) { app.note(T("✖ Trình duyệt từ chối quyền đọc lại thư mục."), "bad"); return null; }
+    try { return await openHandle(st.handle, { rescan: true, skipRecent: true }); }
+    catch (e) { app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: st.name, msg: e ? e.message : "" }), "bad"); return null; }
+  }
+
+  const closePop = () => { if (pop) pop.hidden = true; };
+  async function toggleRecent() {
+    if (!pop) {
+      pop = Object.assign(document.body.appendChild(document.createElement("div")), { className: "pop folder-pop", hidden: true });
+      document.addEventListener("mousedown", e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== $("folderRecentBtn")) closePop(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+    }
+    if (!pop.hidden) return closePop();
+    const list = await listRecent();
+    pop.innerHTML = `<b>${esc(T("Thư mục gần đây"))}</b>`
+      + (list.length ? list.map((it, k) => `<button type="button" class="fp-item" data-k="${k}">📁 ${esc(it.name)}</button>`).join("") : `<div class="muted">${esc(T("Chưa có thư mục gần đây."))}</div>`)
+      + `<div class="row">${list.length ? `<button type="button" data-a="forget">${esc(T("Quên thư mục gần đây"))}</button>` : ""}<button type="button" data-a="x">${esc(T("Đóng"))}</button></div>`;
+    pop.onclick = async e => {
+      const item = e.target.closest("button[data-k]");
+      if (item) {
+        const rec = list[+item.dataset.k];
+        closePop();
+        if (!rec || !rec.handle) return;
+        try {
+          if (!(await ensureReadPerm(rec.handle))) return app.note(T("✖ Chưa được cấp quyền đọc thư mục “{name}”.", { name: rec.name }), "bad");
+          await openHandle(rec.handle);
+        } catch (err) { app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: rec.name, msg: err ? err.message : "" }), "bad"); }
+        return;
+      }
+      if (e.target.dataset.a === "forget") { await forgetRecent(); closePop(); app.note(T("Đã xoá danh sách thư mục gần đây.")); }
+      else if (e.target.dataset.a === "x") closePop();
+    };
+    pop.hidden = false;
+    const r = $("folderRecentBtn").getBoundingClientRect();
+    pop.style.left = Math.max(4, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
+    pop.style.top = Math.max(4, Math.min(r.bottom + 4, innerHeight - pop.offsetHeight - 8)) + "px";
+  }
+
+  function init(deps) {
+    app = deps;
+    hasFsa = typeof window.showDirectoryPicker === "function";
+    hasWebkit = "webkitdirectory" in document.createElement("input");
+    const btn = $("folderBtn"), recentBtn = $("folderRecentBtn"), rescanBtn = $("folderRescanBtn"), inp = $("folderInput");
+    if (!hasFsa && !hasWebkit) { [btn, recentBtn, rescanBtn].forEach(b => { if (b) b.hidden = true; }); return; }
+    if (btn) btn.onclick = pickFolder;
+    if (recentBtn) { recentBtn.hidden = !(hasFsa && typeof indexedDB !== "undefined"); recentBtn.onclick = toggleRecent; }
+    if (rescanBtn) rescanBtn.onclick = rescan;
+    if (inp) inp.onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readWebkit(fs); };
+    syncUi();
+  }
+
+  return { init, syncUi, openHandle, rescan, recent: listRecent, forgetRecent, readWebkit };
 })();
 // "Danh sách điện" table: fixed columns from FinRows rows (only the filtered ones), 🔗 chain button, ★ mine / ⚑ not checked against real samples, scroll inside its own box (never scrollIntoView — the phone carousel would move).
 const FinList = (() => {
@@ -5109,10 +5713,45 @@ const FinList = (() => {
 
   return { render, mark };
 })();
-// Message filters: "Lọc loại ▾" popover (types present, OR), "Chỉ điện lỗi", chain filter from 🔗; chips through the core ColFilter.chips; share-link form.
+// Field search box in the Read toolbar: free text or KEY=value (SEME=..., 35B=..., MT=..., rule=...), debounced live input + instant Enter/clear.
+const FinSearchBox = (() => {
+  let input = null, clearBtn = null, timer = null, onChange = () => {};
+
+  const syncClear = () => { if (clearBtn && input) clearBtn.hidden = !input.value; };
+
+  function fire(now) {
+    clearTimeout(timer);
+    if (now) { onChange(input ? input.value : ""); return; }
+    timer = setTimeout(() => onChange(input ? input.value : ""), 120);
+  }
+
+  function setValue(v) {
+    if (!input) return;
+    clearTimeout(timer);
+    input.value = v || "";
+    syncClear();
+  }
+
+  function init(deps) {
+    onChange = (deps && deps.onChange) || (() => {});
+    input = $("searchQ");
+    clearBtn = $("searchClear");
+    if (!input) return;
+    syncClear();
+    input.addEventListener("input", () => { syncClear(); fire(false); });
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); fire(true); }
+      else if (e.key === "Escape" && input.value) { e.preventDefault(); setValue(""); onChange(""); }
+    });
+    if (clearBtn) clearBtn.addEventListener("click", () => { setValue(""); onChange(""); if (innerWidth > 640) input.focus(); });
+  }
+
+  return { init, setValue, value: () => (input ? input.value : "") };
+})();
+// Message filters: "Lọc loại ▾" popover (types present, OR), "Chỉ điện lỗi", chain filter from 🔗, field search (FinQuery); chips through ColFilter.chips; share-link form.
 const FinFilter = (() => {
   // chain: index into ctx.chains.chains, re-found after every parse by chainKey (raw of its first message) so edits / tab switches never point at another chain.
-  let types = new Set(), onlyBad = false, chain = null, chainKey = null, linkChain = null, onChange = () => {}, ctx = { rows: [], chains: null, msgs: [] };
+  let types = new Set(), onlyBad = false, chain = null, chainKey = null, linkChain = null, query = "", parsed = FinQuery.parse(""), onChange = () => {}, ctx = { rows: [], chains: null, msgs: [], chks: [] };
   let pop = null;
   const esc = s => Dom.esc(s);
 
@@ -5132,16 +5771,20 @@ const FinFilter = (() => {
   // Indexes of the rows left after every active filter.
   function visible() {
     const set = members();
-    return ctx.rows.flatMap((r, i) => (types.size && !types.has(r.typeKey)) || (onlyBad && !r.e) || (set && !set.has(i)) ? [] : [i]);
+    return ctx.rows.flatMap((r, i) =>
+      (types.size && !types.has(r.typeKey)) || (onlyBad && !r.e) || (set && !set.has(i)) || (!parsed.empty && !FinQuery.match(ctx.msgs[i], ctx.chks && ctx.chks[i], r, parsed)) ? [] : [i]);
   }
 
   const labelOfType = k => { const r = ctx.rows.find(x => x.typeKey === k); return r ? r.type : k; };
   function chips() {
     const list = [...types].map(k => ({ col: "type", op: "eq", v: labelOfType(k), k }));
     if (chain !== null && ctx.chains) list.push({ col: "chain", op: "eq", v: T("{n} điện", { n: ctx.chains.chains[chain].length }) });
-    ColFilter.chips($("filterChips"), list, col => col === "type" ? T("Loại") : "🔗 " + T("Chuỗi"), k => {
+    if (!parsed.empty) list.push({ col: "q", op: "eq", v: query.trim() });
+    ColFilter.chips($("filterChips"), list, col => col === "type" ? T("Loại") : col === "q" ? T("Tìm") : "🔗 " + T("Chuỗi"), k => {
       const f = list[k];
-      if (f.col === "type") types.delete(f.k); else chain = chainKey = null;
+      if (f.col === "type") types.delete(f.k);
+      else if (f.col === "q") { query = ""; parsed = FinQuery.parse(""); if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(""); }
+      else chain = chainKey = null;
       changed();
     });
     $("typeBtn").classList.toggle("on", types.size > 0);
@@ -5186,14 +5829,28 @@ const FinFilter = (() => {
   }
 
   // Share-link form; payload values are untrusted (only known keys, checked types).
-  const get = () => ({ types: [...types], onlyBad, chain });
+  const get = () => {
+    const out = { types: [...types], onlyBad, chain };
+    if (query.trim()) out.q = query.trim();
+    return out;
+  };
+  function setQuery(q, silent = false) {
+    query = typeof q === "string" ? q.slice(0, 500) : "";
+    parsed = FinQuery.parse(query);
+    if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(query);
+    if (!silent) changed();
+  }
   function set(o = {}) {
     types = new Set(Array.isArray(o.types) ? o.types.filter(t => typeof t === "string").slice(0, 200) : []);
     onlyBad = o.onlyBad === true;
     chain = chainKey = null;
     linkChain = Number.isInteger(o.chain) && o.chain >= 0 ? o.chain : null;
+    query = typeof o.q === "string" ? o.q.slice(0, 500) : "";
+    parsed = FinQuery.parse(query);
     $("onlyBad").checked = onlyBad;
+    if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(query);
   }
+  const apply = (o = {}) => { set(o); changed(); };
   const clear = () => set({});
 
   function init(deps) {
@@ -5202,7 +5859,41 @@ const FinFilter = (() => {
     $("onlyBad").onchange = e => { onlyBad = e.target.checked; changed(); };
   }
 
-  return { init, bind, visible, followChain, get, set, clear, chainOf: i => (ctx.chains ? ctx.chains.chainOf[i] : -1), active: () => types.size > 0 || onlyBad || chain !== null };
+  return { init, bind, visible, followChain, setQuery, get, set, apply, clear, chainOf: i => (ctx.chains ? ctx.chains.chainOf[i] : -1), active: () => types.size > 0 || onlyBad || chain !== null || !parsed.empty };
+})();
+// Shared mode switcher in the header: segmented buttons on desktop (>640px), dropdown on phone (<=640px); shows only registered modes.
+const FinModeSwitcher = (() => {
+  let onSelect = () => {}, bound = false;
+
+  function init(deps) {
+    onSelect = (deps && deps.onSelect) || (() => {});
+    if (bound) return;
+    bound = true;
+    const seg = $("modes"), sel = $("modeSelect");
+    if (seg) seg.addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) onSelect(b.dataset.mode); });
+    if (sel) sel.addEventListener("change", e => { if (e.target.value) onSelect(e.target.value); });
+  }
+
+  function render(modes, activeId) {
+    const wrap = $("modeSwitch"), seg = $("modes"), sel = $("modeSelect");
+    const show = modes.size >= 2;
+    if (wrap) wrap.hidden = !show;
+    if (seg) {
+      seg.hidden = !show;
+      seg.innerHTML = [...modes].map(([id, d]) =>
+        `<button type="button" data-mode="${Dom.esc(id)}" class="${id === activeId ? "on" : ""}" aria-pressed="${id === activeId}">${Dom.esc(T(d.label))}</button>`
+      ).join("");
+    }
+    if (sel) {
+      sel.hidden = !show;
+      sel.innerHTML = [...modes].map(([id, d]) =>
+        `<option value="${Dom.esc(id)}"${id === activeId ? " selected" : ""}>${Dom.esc(T(d.label))}</option>`
+      ).join("");
+      sel.value = activeId;
+    }
+  }
+
+  return { init, render };
 })();
 // "Chi tiết" pane: business summary, flags, actions, ACK/NAK, issues (click ⇒ mark + scroll the input to {line, col}, no focus), block 1/2 meaning, 16R/16S tree with field meanings.
 const FinDetail = (() => {
@@ -5476,7 +6167,14 @@ const FinLink = (() => {
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k]) => !/member/i.test(k)).map(([k, x]) => [k, scrub(x)]));
     return v;
   }
-  const cleanOpts = o => scrub({ ...FinFilter.get(), mask: o && o.mask === true });
+  function cleanOpts(o) {
+    const f = { ...FinFilter.get(), mask: o && o.mask === true };
+    if (typeof f.q === "string") {
+      const q = f.mask && typeof FinQuery !== "undefined" ? FinQuery.mask(f.q) : f.q.trim();
+      if (q) f.q = q; else delete f.q;
+    }
+    return scrub(f);
+  }
   // "Che dữ liệu": FinMask only edits fields of parsed messages, so text outside them (FIX lines, notes, "// file" dividers) is dropped
   // and counted in `dropped`; then any ⚙ BIC still left (e.g. inside :20: or free text) becomes VSDDEMXX.
   function maskText(text) {
@@ -5512,7 +6210,8 @@ const FinLink = (() => {
     const extra = s.extra && !s.extra[SAMPLE] && Object.keys(s.extra).length ? JSON.stringify(s.extra) : "";
     const text = s.text.trim() && !FinDemos.isSample(s.text) ? s.text : "";
     if (masked() || !(text || extra)) return true;
-    const own = hasMemberBic(text + extra);
+    const q = FinFilter.get().q || "";
+    const own = hasMemberBic(text + extra + q);
     if (asked && !own) return true;
     const ok = confirm(own ? T("Dữ liệu chưa che và có BIC thành viên của bạn. Vẫn tạo link? (Tick “Che dữ liệu” để che tài khoản, tên, BIC.)")
       : T("Dữ liệu chưa che — link sẽ mang nguyên tài khoản, tên, BIC trong điện. Vẫn tạo link? (Tick “Che dữ liệu” để che.)"));
@@ -5683,7 +6382,6 @@ const FinAppEvents = (() => {
       const ok = a.load(b.dataset.move, a.S.raw, { keep: true });
       a.note(ok ? T("Đã chuyển dữ liệu sang tab {tab}.", { tab: FinTabs.label(b.dataset.move) }) : T(a.TOO_BIG), ok ? "muted" : "bad");
     });
-    $("modes").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) a.setMode(b.dataset.mode); });
     $("undo").onclick = a.restore;
     $("clear").onclick = () => { a.load(a.S.tab, "", { keep: true }); a.note(""); };
     $("note").onclick = e => e.currentTarget.classList.toggle("open");
@@ -5718,7 +6416,7 @@ const FinApp = (() => {
 
   // After a filter change: visible rows, selection kept when still visible, list + details + status.
   function refresh() {
-    FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs() });
+    FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs(), chks: S.a.chks });
     S.vis = FinFilter.visible();
     // No valid selection (new text, filtered out): the first message with an error, else the first one.
     const fresh = !S.vis.includes(S.sel), bad = S.vis.find(i => S.a.rows[i].e > 0);
@@ -5787,7 +6485,10 @@ const FinApp = (() => {
     const saved = text === undefined || FinTabs.saveDraft(tab, S.raw);
     $("src").value = S.raw;
     FinLink.fillDemos(tab);
+    FinFolder.syncUi();
     parse();
+    const dm = S.mode !== "read" && modes.get(S.mode);
+    if (dm && dm.mount) dm.mount({ el: dm.el, tools: dm.tools, tab: S.tab, app: FinApp });
     return saved;
   }
 
@@ -5838,8 +6539,7 @@ const FinApp = (() => {
     else if (S.mode === id) setMode(id);
   }
   function renderModes() {
-    $("modes").hidden = modes.size < 2;
-    $("modes").innerHTML = [...modes].map(([id, d]) => `<button data-mode="${id}" class="${id === S.mode ? "on" : ""}" aria-pressed="${id === S.mode}">${Dom.esc(T(d.label))}</button>`).join("");
+    FinModeSwitcher.render(modes, S.mode);
   }
   function setMode(id) {
     if (!modes.has(id)) return;
@@ -5869,14 +6569,21 @@ const FinApp = (() => {
     const q = new URLSearchParams(location.search).get("mode");
     I18n.init();
     ThemePicker.bind($("theme"), FinStore);
-    S.tab = FinTabs.init({ onChange: id => { load(id); const d = modes.get(S.mode); if (d && d.mount && S.mode !== "read") d.mount({ el: d.el, tools: d.tools, tab: id, app: FinApp }); } });
+    S.tab = FinTabs.init({ onChange: id => load(id) });
     FinInput.init({ onFiles: (text, ok, bad) => {
       const saved = !ok.length || load(S.tab, text, { keep: true });
       if (ok.length) PhoneLayout.show(1);
       const msg = bad.length ? T("✖ Không đọc được: {names}", { names: bad.join(", ") }) : T("Đã mở {n} file: {names}", { n: ok.length, names: ok.join(", ") });
       note(saved ? msg : msg + " " + T(TOO_BIG), bad.length || !saved ? "bad" : "muted");
     } });
+    FinModeSwitcher.init({ onSelect: setMode });
     FinFilter.init({ onChange: refresh });
+    FinSearchBox.init({ onChange: q => FinFilter.setQuery(q) });
+    FinFolder.init({
+      tab: () => S.tab,
+      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: !o.isRescan }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
+      note, tooBig: TOO_BIG,
+    });
     FinMember.init({ onChange: () => { parse(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
@@ -6645,6 +7352,122 @@ const FinComposeMode = (() => {
 
   FinApp.registerMode("compose", { label: "Tạo điện", mount, unmount, snapshot, restore });
   return { snapshot, restore, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state }) };
+})();
+</script>
+<script>
+"use strict";
+// Mode "📊 Thống kê" (registerMode("stats"), ?mode=stats): aggregates already-loaded Read messages by MT/type, ruleId, and date; clicking a row jumps to Read with the matching search filter.
+const FinStatsMode = (() => {
+  const esc = s => Dom.esc(s);
+  let el = null, tools = null, mounted = false;
+
+  const pct = (n, total) => (total ? Math.round((n / total) * 1000) / 10 : 0);
+  const bar = (n, total) => {
+    const p = pct(n, total);
+    return `<span class="st-bar"><span style="width:${Math.min(100, p)}%"></span></span> <span class="muted">${I18n.num(p)}%</span>`;
+  };
+
+  function jumpToRead(query, opts) {
+    FinApp.setMode("read");
+    if (opts) {
+      FinFilter.apply(opts);
+      FinApp.note(T("Đã lọc từ Thống kê: {q}", { q: T("Chỉ điện lỗi") }));
+    } else {
+      FinFilter.apply({ q: query });
+      FinApp.note(T("Đã lọc từ Thống kê: {q}", { q: query }));
+    }
+    PhoneLayout.show(1);
+  }
+
+  function kpiCard(label, value, sub, cls, attrs = "") {
+    return `<div class="st-kpi ${cls || ""}"${attrs}><div class="st-kv">${esc(value)}</div><div class="st-kl">${esc(label)}</div>${sub ? `<div class="st-ks muted">${esc(sub)}</div>` : ""}</div>`;
+  }
+
+  function render() {
+    if (!el || !tools) return;
+    const st = FinApp.state(), msgs = st.result ? st.result.messages : [], num = I18n.num;
+    tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện)", { n: num(st.rows.length) }))}</span>`
+      + ` <button type="button" id="stBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
+    const back = $("stBack");
+    if (back) back.onclick = () => FinApp.setMode("read");
+
+    if (!st.rows.length) {
+      el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
+      return;
+    }
+    const data = FinQuery.summarize(st.rows, st.chks, msgs, st.result), s = data.summary;
+    const kpis = [
+      kpiCard(T("Tổng số điện"), num(s.total), FinTabs.label(st.tab), ""),
+      kpiCard(T("Không lỗi / cảnh báo"), num(s.clean), `${num(pct(s.clean, s.total))}%`, "st-ok"),
+      kpiCard(T("Điện có lỗi"), num(s.withErrors), T("{e} lỗi", { e: num(s.totalErrors) }), s.withErrors ? "st-bad st-click" : "",
+        s.withErrors ? ` data-only-bad="1" tabindex="0" role="button" title="${esc(T("Bấm để lọc chỉ điện lỗi ở chế độ Đọc"))}"` : ""),
+      kpiCard(T("Điện có cảnh báo"), num(s.withWarns), T("{w} cảnh báo", { w: num(s.totalWarns) }), s.withWarns ? "st-warn" : ""),
+      kpiCard(T("Không rõ loại"), num(s.unknown), "", s.unknown ? "st-warn" : ""),
+    ];
+    if (s.ack || s.nak) kpis.push(kpiCard("ACK / NAK", `${num(s.ack)} / ${num(s.nak)}`, "", s.nak ? "st-bad" : ""));
+
+    const typeRows = data.byType.map(t => {
+      const mt = t.sub ? `${t.mt}.${t.sub}` : (t.mt || "?");
+      const flag = t.sampled ? "" : " ⚑";
+      return `<tr class="st-row" data-q="${esc(t.query)}" tabindex="0" title="${esc(T("Bấm để lọc ở chế độ Đọc: {q}", { q: t.query }))}">`
+        + `<td><code>${esc(mt)}</code></td><td>${esc(t.label + flag)}</td><td class="num">${num(t.count)}</td>`
+        + `<td class="num ${t.errMsgs ? "lv-error" : "muted"}">${num(t.errMsgs)}</td>`
+        + `<td class="num ${t.warnMsgs ? "lv-warn" : "muted"}">${num(t.warnMsgs)}</td>`
+        + `<td class="st-pct">${bar(t.count, s.total)}</td></tr>`;
+    }).join("");
+
+    const ruleRows = data.byRule.length ? data.byRule.map(r => {
+      const icon = r.level === "error" ? "✖" : "⚠";
+      const desc = r.sampleMsg ? T(r.sampleMsg, r.sampleParams) : "";
+      const click = r.query ? ` class="st-row" data-q="${esc(r.query)}" tabindex="0" title="${esc(T("Bấm để lọc ở chế độ Đọc: {q}", { q: r.query }))}"` : "";
+      return `<tr${click}><td class="${r.level === "error" ? "lv-error" : "lv-warn"}">${icon}</td>`
+        + `<td><code>${esc(r.ruleId)}</code>${r.fileOnly ? ` <span class="muted">(${esc(T("cấp file"))})</span>` : ""}</td>`
+        + `<td class="num">${num(r.msgCount)}</td><td class="num">${num(r.occurrences)}</td><td class="st-desc">${esc(desc)}</td></tr>`;
+    }).join("") : `<tr><td colspan="5" class="muted">${esc(T("Không có lỗi hay cảnh báo."))}</td></tr>`;
+
+    const dateRows = data.byDate.map(d => {
+      const label = d.date || T("(không có ngày)");
+      return `<tr class="st-row" data-q="${esc(d.query)}" tabindex="0" title="${esc(T("Bấm để lọc ở chế độ Đọc: {q}", { q: d.query }))}">`
+        + `<td><code>${esc(label)}</code></td><td class="num">${num(d.count)}</td>`
+        + `<td class="num ${d.errMsgs ? "lv-error" : "muted"}">${num(d.errMsgs)}</td>`
+        + `<td class="num ${d.warnMsgs ? "lv-warn" : "muted"}">${num(d.warnMsgs)}</td>`
+        + `<td class="st-pct">${bar(d.count, s.total)}</td></tr>`;
+    }).join("");
+
+    el.innerHTML = `<div class="st-root">`
+      + `<div class="st-kpis">${kpis.join("")}</div>`
+      + `<p class="st-hint muted">${esc(T("Bấm 1 dòng bất kỳ để quay về chế độ Đọc với bộ lọc tương ứng."))}</p>`
+      + `<div class="st-grid">`
+      + `<section class="st-card"><h3>${esc(T("Theo MT / loại điện"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>MT</th><th>${esc(T("Loại"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Lỗi"))}</th><th class="num">${esc(T("Cảnh báo"))}</th><th>${esc(T("Tỷ lệ"))}</th></tr></thead><tbody>${typeRows}</tbody></table></div></section>`
+      + `<section class="st-card"><h3>${esc(T("Theo ngày"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>${esc(T("Ngày"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Lỗi"))}</th><th class="num">${esc(T("Cảnh báo"))}</th><th>${esc(T("Tỷ lệ"))}</th></tr></thead><tbody>${dateRows}</tbody></table></div></section>`
+      + `<section class="st-card st-wide"><h3>${esc(T("Theo mã lỗi / cảnh báo"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>${esc(T("Mức"))}</th><th>${esc(T("Mã luật"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Số lần"))}</th><th>${esc(T("Mô tả"))}</th></tr></thead><tbody>${ruleRows}</tbody></table></div></section>`
+      + `</div></div>`;
+  }
+
+  function handleActivate(target) {
+    const row = target.closest("tr[data-q]");
+    if (row) { jumpToRead(row.dataset.q); return; }
+    const bad = target.closest("[data-only-bad]");
+    if (bad) jumpToRead("", { onlyBad: true });
+  }
+
+  function mount(ctx) {
+    if (!el) {
+      el = ctx.el; tools = ctx.tools;
+      el.setAttribute("data-i18n-skip", "");
+      tools.setAttribute("data-i18n-skip", "");
+      el.addEventListener("click", e => handleActivate(e.target));
+      el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const hit = e.target.closest("tr[data-q], [data-only-bad]"); if (hit) { e.preventDefault(); handleActivate(hit); } } });
+      I18n.onChange(() => { if (mounted) render(); });
+    }
+    mounted = true;
+    render();
+  }
+
+  const unmount = () => { mounted = false; };
+
+  FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount });
+  return { render };
 })();
 </script>
 </body>

@@ -21,7 +21,7 @@ const FinApp = (() => {
 
   // After a filter change: visible rows, selection kept when still visible, list + details + status.
   function refresh() {
-    FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs() });
+    FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs(), chks: S.a.chks });
     S.vis = FinFilter.visible();
     // No valid selection (new text, filtered out): the first message with an error, else the first one.
     const fresh = !S.vis.includes(S.sel), bad = S.vis.find(i => S.a.rows[i].e > 0);
@@ -90,7 +90,10 @@ const FinApp = (() => {
     const saved = text === undefined || FinTabs.saveDraft(tab, S.raw);
     $("src").value = S.raw;
     FinLink.fillDemos(tab);
+    FinFolder.syncUi();
     parse();
+    const dm = S.mode !== "read" && modes.get(S.mode);
+    if (dm && dm.mount) dm.mount({ el: dm.el, tools: dm.tools, tab: S.tab, app: FinApp });
     return saved;
   }
 
@@ -141,8 +144,7 @@ const FinApp = (() => {
     else if (S.mode === id) setMode(id);
   }
   function renderModes() {
-    $("modes").hidden = modes.size < 2;
-    $("modes").innerHTML = [...modes].map(([id, d]) => `<button data-mode="${id}" class="${id === S.mode ? "on" : ""}" aria-pressed="${id === S.mode}">${Dom.esc(T(d.label))}</button>`).join("");
+    FinModeSwitcher.render(modes, S.mode);
   }
   function setMode(id) {
     if (!modes.has(id)) return;
@@ -172,14 +174,21 @@ const FinApp = (() => {
     const q = new URLSearchParams(location.search).get("mode");
     I18n.init();
     ThemePicker.bind($("theme"), FinStore);
-    S.tab = FinTabs.init({ onChange: id => { load(id); const d = modes.get(S.mode); if (d && d.mount && S.mode !== "read") d.mount({ el: d.el, tools: d.tools, tab: id, app: FinApp }); } });
+    S.tab = FinTabs.init({ onChange: id => load(id) });
     FinInput.init({ onFiles: (text, ok, bad) => {
       const saved = !ok.length || load(S.tab, text, { keep: true });
       if (ok.length) PhoneLayout.show(1);
       const msg = bad.length ? T("✖ Không đọc được: {names}", { names: bad.join(", ") }) : T("Đã mở {n} file: {names}", { n: ok.length, names: ok.join(", ") });
       note(saved ? msg : msg + " " + T(TOO_BIG), bad.length || !saved ? "bad" : "muted");
     } });
+    FinModeSwitcher.init({ onSelect: setMode });
     FinFilter.init({ onChange: refresh });
+    FinSearchBox.init({ onChange: q => FinFilter.setQuery(q) });
+    FinFolder.init({
+      tab: () => S.tab,
+      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: !o.isRescan }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
+      note, tooBig: TOO_BIG,
+    });
     FinMember.init({ onChange: () => { parse(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });

@@ -1,7 +1,7 @@
-// Message filters: "Lọc loại ▾" popover (types present, OR), "Chỉ điện lỗi", chain filter from 🔗; chips through the core ColFilter.chips; share-link form.
+// Message filters: "Lọc loại ▾" popover (types present, OR), "Chỉ điện lỗi", chain filter from 🔗, field search (FinQuery); chips through ColFilter.chips; share-link form.
 const FinFilter = (() => {
   // chain: index into ctx.chains.chains, re-found after every parse by chainKey (raw of its first message) so edits / tab switches never point at another chain.
-  let types = new Set(), onlyBad = false, chain = null, chainKey = null, linkChain = null, onChange = () => {}, ctx = { rows: [], chains: null, msgs: [] };
+  let types = new Set(), onlyBad = false, chain = null, chainKey = null, linkChain = null, query = "", parsed = FinQuery.parse(""), onChange = () => {}, ctx = { rows: [], chains: null, msgs: [], chks: [] };
   let pop = null;
   const esc = s => Dom.esc(s);
 
@@ -21,16 +21,20 @@ const FinFilter = (() => {
   // Indexes of the rows left after every active filter.
   function visible() {
     const set = members();
-    return ctx.rows.flatMap((r, i) => (types.size && !types.has(r.typeKey)) || (onlyBad && !r.e) || (set && !set.has(i)) ? [] : [i]);
+    return ctx.rows.flatMap((r, i) =>
+      (types.size && !types.has(r.typeKey)) || (onlyBad && !r.e) || (set && !set.has(i)) || (!parsed.empty && !FinQuery.match(ctx.msgs[i], ctx.chks && ctx.chks[i], r, parsed)) ? [] : [i]);
   }
 
   const labelOfType = k => { const r = ctx.rows.find(x => x.typeKey === k); return r ? r.type : k; };
   function chips() {
     const list = [...types].map(k => ({ col: "type", op: "eq", v: labelOfType(k), k }));
     if (chain !== null && ctx.chains) list.push({ col: "chain", op: "eq", v: T("{n} điện", { n: ctx.chains.chains[chain].length }) });
-    ColFilter.chips($("filterChips"), list, col => col === "type" ? T("Loại") : "🔗 " + T("Chuỗi"), k => {
+    if (!parsed.empty) list.push({ col: "q", op: "eq", v: query.trim() });
+    ColFilter.chips($("filterChips"), list, col => col === "type" ? T("Loại") : col === "q" ? T("Tìm") : "🔗 " + T("Chuỗi"), k => {
       const f = list[k];
-      if (f.col === "type") types.delete(f.k); else chain = chainKey = null;
+      if (f.col === "type") types.delete(f.k);
+      else if (f.col === "q") { query = ""; parsed = FinQuery.parse(""); if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(""); }
+      else chain = chainKey = null;
       changed();
     });
     $("typeBtn").classList.toggle("on", types.size > 0);
@@ -75,14 +79,28 @@ const FinFilter = (() => {
   }
 
   // Share-link form; payload values are untrusted (only known keys, checked types).
-  const get = () => ({ types: [...types], onlyBad, chain });
+  const get = () => {
+    const out = { types: [...types], onlyBad, chain };
+    if (query.trim()) out.q = query.trim();
+    return out;
+  };
+  function setQuery(q, silent = false) {
+    query = typeof q === "string" ? q.slice(0, 500) : "";
+    parsed = FinQuery.parse(query);
+    if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(query);
+    if (!silent) changed();
+  }
   function set(o = {}) {
     types = new Set(Array.isArray(o.types) ? o.types.filter(t => typeof t === "string").slice(0, 200) : []);
     onlyBad = o.onlyBad === true;
     chain = chainKey = null;
     linkChain = Number.isInteger(o.chain) && o.chain >= 0 ? o.chain : null;
+    query = typeof o.q === "string" ? o.q.slice(0, 500) : "";
+    parsed = FinQuery.parse(query);
     $("onlyBad").checked = onlyBad;
+    if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(query);
   }
+  const apply = (o = {}) => { set(o); changed(); };
   const clear = () => set({});
 
   function init(deps) {
@@ -91,5 +109,5 @@ const FinFilter = (() => {
     $("onlyBad").onchange = e => { onlyBad = e.target.checked; changed(); };
   }
 
-  return { init, bind, visible, followChain, get, set, clear, chainOf: i => (ctx.chains ? ctx.chains.chainOf[i] : -1), active: () => types.size > 0 || onlyBad || chain !== null };
+  return { init, bind, visible, followChain, setQuery, get, set, apply, clear, chainOf: i => (ctx.chains ? ctx.chains.chainOf[i] : -1), active: () => types.size > 0 || onlyBad || chain !== null || !parsed.empty };
 })();

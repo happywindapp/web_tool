@@ -111,10 +111,12 @@ const FinInput = (() => {
     return result;
   }
 
+  const decodeUtf8 = buf => new TextDecoder("utf-8", { ignoreBOM: true }).decode(buf);
+
   // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it.
   const readOne = f => new Promise(res => {
     const r = new FileReader();
-    r.onload = () => res({ name: f.name, text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(r.result) });
+    r.onload = () => res({ name: f.name, text: decodeUtf8(r.result) });
     r.onerror = () => res({ name: f.name, text: null });
     r.readAsArrayBuffer(f);
   });
@@ -141,5 +143,5 @@ const FinInput = (() => {
     body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
   }
 
-  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, setInvisible, showInvisible: () => showInv };
+  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, decodeUtf8, setInvisible, showInvisible: () => showInv };
 })();

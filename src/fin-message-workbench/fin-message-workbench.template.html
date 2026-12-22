@@ -32,6 +32,10 @@
 <header class="top">
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>Điện MT (.fin)</h1>
+  <span class="mode-switch" id="modeSwitch" hidden>
+    <span class="seg mode-seg" id="modes" title="Chuyển chế độ làm việc"></span>
+    <select class="mode-select" id="modeSelect" title="Chuyển chế độ làm việc" aria-label="Chế độ"></select>
+  </span>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <a class="btn fix-link" href="fix-message-parser.html" title="Mở FIX Parser (log FIX 4.4 / Server Sàn)">↗ FIX Parser</a>
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
@@ -45,14 +49,22 @@
   <nav class="seg wb-nav" id="tabs" title="Mỗi tab theo 1 kết nối VSD: BIC, danh mục loại điện và nháp riêng"></nav>
 </header>
 <div class="toolbar">
-  <span class="seg" id="modes" title="Đọc điện có sẵn hoặc tạo điện mới"></span>
-  <span class="sep"></span>
   <span class="read-tools">
   <label class="btn" title="Mở 1 hay nhiều file .fin (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out"></label>
+  <span class="folder-grp">
+    <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
+    <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
+    <button type="button" id="folderRescanBtn" title="Quét lại thư mục đang mở — chỉ đọc file mới hoặc thay đổi" hidden>🔄 Quét lại</button>
+    <input type="file" id="folderInput" webkitdirectory multiple hidden>
+  </span>
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở rồi phân tích ngay"></select>
   <button id="clear" data-pane-go="0" title="Xoá ô dữ liệu của tab đang mở">Xoá</button>
   <button id="typeBtn" data-pane-go="1" title="Chỉ hiện các loại điện được chọn (theo danh mục của tab)">Lọc loại ▾</button>
   <label class="chk" title="Chỉ hiện điện có lỗi ✖ (cảnh báo ⚠ không tính)"><input type="checkbox" id="onlyBad" data-pane-go="1">Chỉ điện lỗi</label>
+  <span class="search-wrap" title="Tìm chữ tự do hoặc KEY=giá trị (vd SEME=VSD001, 35B=DEMB2601, MT=544, rule=fin.b5-value)">
+    <input type="text" id="searchQ" class="search-q" autocomplete="off" spellcheck="false" data-pane-go="1" placeholder="Tìm field (SEME=…, 35B=…, MT=…, rule=…)">
+    <button type="button" id="searchClear" class="search-x" title="Xoá ô tìm" aria-label="Xoá ô tìm" hidden>×</button>
+  </span>
   <button id="fixAll" title="Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)" hidden>✎ Sửa tất cả (0)</button>
   </span>
   <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
@@ -86,6 +98,7 @@
 // @include js/i18n/en-fin-parser-issue-strings.js
 // @include js/i18n/en-fin-quick-fix-strings.js
 // @include js/i18n/en-fin-cross-field-strings.js
+// @include js/i18n/en-fin-search-stats-strings.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/column-filter-popover-and-chips.js
@@ -121,6 +134,7 @@
 // @include js/model/message-chain-linker.js
 // @include js/model/sensitive-data-mask.js
 // @include js/model/fin-quick-fix-edits.js
+// @include js/model/message-field-query.js
 // @include js/samples/bond-samples.js
 // @include js/samples/carbon-samples.js
 // @include js/samples/ccp-samples.js
@@ -128,8 +142,11 @@
 // @include js/ui/project-tab-router.js
 // @include js/ui/message-row-model.js
 // @include js/ui/fin-input-and-file-drop.js
+// @include js/ui/folder-open-and-rescan.js
 // @include js/ui/message-list-table.js
+// @include js/ui/message-search-box.js
 // @include js/ui/message-filters-and-chain.js
+// @include js/ui/workbench-mode-switcher.js
 // @include js/ui/message-detail-tree-pane.js
 // @include js/ui/read-status-footer.js
 // @include js/ui/quick-fix-buttons.js
@@ -141,5 +158,9 @@
 FinApp.start();
 </script>
 <!-- @include partials/compose-mode-includes.html -->
+<script>
+"use strict";
+// @include js/ui/stats-mode-entry.js
+</script>
 </body>
 </html>
