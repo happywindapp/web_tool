@@ -130,7 +130,7 @@
   .more { padding:8px; text-align:center; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:normal; }
   .empty { padding:24px 12px; color:var(--muted); text-align:center; }
   .mode-pane { margin:10px 16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:auto; min-height:0; }
-  .read-tools, .mode-tools-slot { display:contents; }
+  .read-tools, .mode-tools-slot, .mode-tools:not([hidden]) { display:contents; }
   body:not([data-mode="read"]) .read-tools { display:none; }
   .list-pane .bar .chips { flex:1 1 auto; min-width:0; }
   .input-pane .bar button, .list-pane .bar button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
@@ -204,6 +204,50 @@
   .rc-notes li.rc-miss { color:var(--warn); }
   .rc-notes li.rc-err { color:var(--bad); }
   .rc-clean { font-size:calc(12px * var(--ui-k, 1)); }
+  /* Diff mode */
+  .df-root { padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+  .df-inputs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .df-box { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:8px; background:var(--panel); overflow:hidden; min-width:0; }
+  .df-box.df-drop { border-color:var(--acc); box-shadow:0 0 0 2px color-mix(in srgb, var(--acc) 30%, transparent); }
+  .df-box .bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:6px; padding:5px 8px; background:var(--gut); border-bottom:1px solid var(--line); }
+  .df-mt { font-size:calc(12px * var(--ui-k, 1)); color:var(--k); font-weight:600; }
+  .df-pick { max-width:220px; font-size:calc(12px * var(--ui-k, 1)); min-height:0; padding:2px 4px; }
+  .df-file { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; position:relative; overflow:hidden; cursor:pointer; }
+  .df-file input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .df-ta { min-height:132px; height:156px; resize:vertical; border:0; border-radius:0; width:100%; box-sizing:border-box; padding:8px; background:var(--panel); color:var(--ink); }
+  .df-sum { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+  .df-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .df-chip { padding:3px 10px; border-radius:12px; border:1px solid var(--line); background:var(--gut); color:var(--ink); font-size:calc(12.5px * var(--ui-k, 1)); cursor:pointer; }
+  .df-chip.df-on { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); font-weight:600; }
+  .df-chip.df-st-diff { color:var(--warn); } .df-chip.df-st-a { color:var(--bad); } .df-chip.df-st-b { color:var(--good); }
+  .df-notices { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .df-note { padding:2px 10px; border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; }
+  .df-note-ok { color:var(--good); background:color-mix(in srgb, var(--good) 10%, var(--panel)); }
+  .df-note-warn { color:var(--warn); background:color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+  .df-tech-note, .df-hint { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
+  .df-tbl-wrap { border:1px solid var(--line); border-radius:8px; overflow:auto; background:var(--panel); }
+  table.df-tbl { border-collapse:collapse; width:100%; font-size:calc(12.5px * var(--ui-k, 1)); table-layout:fixed; }
+  table.df-tbl th { position:sticky; top:0; z-index:1; text-align:left; padding:6px 8px; background:var(--gut); border-bottom:1px solid var(--line); font-weight:600; }
+  table.df-tbl th:nth-child(1) { width:26%; } table.df-tbl th:nth-child(2) { width:10%; } table.df-tbl th:nth-child(3), table.df-tbl th:nth-child(4) { width:32%; }
+  table.df-tbl td { padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; word-break:break-word; }
+  table.df-tbl tr.df-st-diff { background:color-mix(in srgb, var(--warn) 12%, transparent); }
+  table.df-tbl tr.df-st-a { background:color-mix(in srgb, var(--bad) 11%, transparent); }
+  table.df-tbl tr.df-st-b { background:color-mix(in srgb, var(--good) 11%, transparent); }
+  table.df-tbl tr.df-st-same td { opacity:.85; }
+  .df-fhead { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; }
+  .df-path { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(11.5px * var(--ui-k, 1)); color:var(--muted); }
+  .df-occ, .df-tech { font-size:calc(11px * var(--ui-k, 1)); padding:0 5px; border-radius:8px; border:1px solid var(--line); color:var(--muted); }
+  .df-mean { font-size:calc(11.5px * var(--ui-k, 1)); margin-top:1px; }
+  .df-badge, .df-badge-m { display:inline-block; padding:1px 7px; border-radius:10px; font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; white-space:nowrap; }
+  .df-badge.df-st-diff, .df-badge-m.df-st-diff { color:var(--warn); }
+  .df-badge.df-st-a, .df-badge-m.df-st-a { color:var(--bad); }
+  .df-badge.df-st-b, .df-badge-m.df-st-b { color:var(--good); }
+  .df-badge.df-st-same, .df-badge-m.df-st-same { color:var(--muted); }
+  .df-badge-m, .df-side { display:none; }
+  .df-val { font-family:Consolas, "Cascadia Mono", monospace; white-space:pre-wrap; word-break:break-all; }
+  .df-dlg-fields { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
+  .df-dlg-fields label { display:flex; flex-direction:column; gap:4px; font-weight:600; font-size:calc(13px * var(--ui-k, 1)); }
+  .df-dlg-fields select { width:100%; max-width:100%; }
   #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
   button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
@@ -269,6 +313,16 @@
     .banner { padding:0 12px; } .banner > div { margin-top:6px; flex-wrap:nowrap; padding:4px 8px; } .banner button { flex:none; }
     .mode-pane { flex:1 1 0; margin:0; border:0; border-radius:0; }
     .fr { grid-template-columns:minmax(0, 1fr); }
+    .df-root { padding:8px 10px; }
+    .df-inputs { grid-template-columns:minmax(0, 1fr); }
+    .df-ta { min-height:96px; height:112px; }
+    table.df-tbl, table.df-tbl tbody, table.df-tbl tr, table.df-tbl td { display:block; width:100%; box-sizing:border-box; }
+    table.df-tbl thead, table.df-tbl td.df-c-state { display:none; }
+    table.df-tbl tr.df-row { border-bottom:1px solid var(--line); padding:6px 8px; }
+    table.df-tbl tr.df-row td { border-bottom:0; padding:2px 0; }
+    .df-badge-m { display:inline-block; margin-left:auto; }
+    table.df-tbl td.df-c-a, table.df-tbl td.df-c-b { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:6px; align-items:start; }
+    .df-side { display:inline-flex; justify-content:center; align-items:center; width:20px; height:20px; border-radius:4px; background:var(--gut); border:1px solid var(--line); font-size:calc(11px * var(--ui-k, 1)); font-weight:700; color:var(--muted); }
   }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
@@ -853,6 +907,60 @@ I18n.add({
   "Chưa thấy trong dữ liệu đã nạp": "Not seen in loaded data",
   "Không có nhóm nào khớp bộ lọc để xuất.": "No groups match the current filter to export.",
   "Đã xuất {n} nhóm đối soát.": "Exported {n} reconciliation group(s).",
+});
+// English UI strings for Phase 05 (Field-level message diff mode, Read picker dialog, diff samples).
+I18n.add({
+  "⇄ So sánh": "⇄ Diff",
+  "So sánh với…": "Compare with…",
+  "So sánh 2 điện": "Compare 2 messages",
+  "So sánh": "Compare",
+  "Chọn 2 điện trong danh sách đã nạp ở chế độ Đọc để mở sang chế độ So sánh.": "Select 2 messages loaded in Read mode to open in Diff mode.",
+  "Cần ít nhất 2 điện ở chế độ Đọc để so sánh.": "Need at least 2 messages in Read mode to compare.",
+  "Đang so sánh điện #{a} và #{b}.": "Comparing message #{a} and #{b}.",
+  "Bỏ qua field kỹ thuật": "Ignore technical fields",
+  "Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME": "Ignore block 1 session/ISN, block 2 time/MIR, block 5 and :20:/SEME",
+  "Chỉ hiện dòng khác": "Differences only",
+  "Ẩn các field có giá trị giống nhau giữa A và B": "Hide fields with identical values between A and B",
+  "Đổi A ↔ B": "Swap A ↔ B",
+  "Đổi nội dung ô A và ô B": "Swap message A and message B",
+  "Mẫu so sánh": "Diff sample",
+  "Nạp cặp điện mẫu của tab đang mở": "Load the diff sample pair for the active tab",
+  "Chọn từ Đọc…": "Pick from Read…",
+  "Chọn 2 điện đã nạp ở chế độ Đọc để so sánh": "Pick 2 messages already loaded in Read mode",
+  "Xoá A/B": "Clear A/B",
+  "Xoá nội dung cả hai ô A và B": "Clear both A and B inputs",
+  "Điện A": "Message A",
+  "Điện B": "Message B",
+  "Mở file…": "Open file…",
+  "Mở file .fin vào ô này": "Open a .fin file into this box",
+  "Dán 1 điện .fin hoặc kéo-thả file vào đây…": "Paste a .fin message or drop a file here…",
+  "Đã nạp file {name} vào ô {side}.": "Loaded {name} into box {side}.",
+  "Dán hoặc mở 2 điện .fin vào ô A và B để so sánh theo từng field (hoặc bấm “Mẫu so sánh”).": "Paste or open 2 .fin messages in A and B to compare field by field (or click “Diff sample”).",
+  "Mới có 1 bên dữ liệu — dán hoặc mở điện vào ô còn lại để so sánh đối chiếu.": "Only one side has a message — paste or open a message on the other side to compare.",
+  "Không có dòng nào khớp bộ lọc.": "No rows match the current filter.",
+  "Đường dẫn / Field": "Path / Field",
+  "Tất cả": "All",
+  "≠ Khác": "≠ Diff",
+  "− Chỉ A": "− Only A",
+  "+ Chỉ B": "+ Only B",
+  "= Giống": "= Same",
+  "Khác": "Diff",
+  "Chỉ A": "Only A",
+  "Chỉ B": "Only B",
+  "Giống": "Same",
+  "(rỗng)": "(empty)",
+  "Kỹ thuật": "Tech",
+  "Field kỹ thuật (session/ISN, MIR, block 5, :20:/SEME)": "Technical field (session/ISN, MIR, block 5, :20:/SEME)",
+  "Khác loại điện: {a} ↔ {b}": "Different message types: {a} ↔ {b}",
+  "Hai điện giống nhau hoàn toàn.": "Both messages are identical.",
+  "Không có khác biệt nghiệp vụ (đã bỏ qua {n} field kỹ thuật).": "No business differences ({n} technical field(s) ignored).",
+  "Đã bỏ qua {n} field kỹ thuật.": "Ignored {n} technical field(s).",
+  "Chưa có dữ liệu ở ô A và B.": "Both A and B inputs are empty.",
+  "✖ Link so sánh không chứa dữ liệu A/B hợp lệ.": "✖ Diff link does not contain valid A/B data.",
+  "Bản đã che có số điện khác bản gốc — không tạo link.": "Masked text changed the message count — link not created.",
+  "Bond — so sánh điện gửi đi ↔ bản echo VSD (598.222)": "Bond — compare sent message ↔ VSD echo (598.222)",
+  "Carbon — so sánh 2 điện MT518 (gốc ↔ điều chỉnh giá)": "Carbon — compare 2 MT518 messages (original ↔ price amendment)",
+  "CCP — so sánh MT910 (nộp ký quỹ) ↔ MT900 (rút ký quỹ)": "CCP — compare MT910 (margin deposit) ↔ MT900 (margin withdrawal)",
 });
 // DOM lookup, HTML escape, clipboard (with fallback), download (revokes Blob URL), file reading, prefixed localStorage.
 const $ = id => document.getElementById(id);
@@ -5270,6 +5378,206 @@ const FinQuery = (() => {
 
   return { parse, match, mask, dateOf, summarize };
 })();
+// Pure field-level diff of two SWIFT MT messages: pairs Block 1/2/3/5 by parsed component and Block 4 by sequence path + tag + qualifier + nth occurrence (order-independent within a sequence).
+const FinDiff = (() => {
+  const B1_PARTS = [
+    ["appId", "Ứng dụng", "Application", false],
+    ["service", "Dịch vụ", "Service", false],
+    ["ltAddress", "Địa chỉ LT", "LT address", false],
+    ["session", "Phiên", "Session", true],
+    ["sequence", "Số thứ tự (ISN)", "Sequence (ISN)", true],
+  ];
+  const B2_PARTS = [
+    ["io", "Chiều (I/O)", "Direction (I/O)", false, true],
+    ["mt", "Loại MT", "MT type", false, true],
+    ["receiver", "Bên nhận", "Receiver", false, false],
+    ["sender", "Bên gửi (MIR)", "Sender (MIR)", false, false],
+    ["priority", "Ưu tiên", "Priority", false, true],
+    ["inputTime", "Giờ nhập", "Input time", true, false],
+    ["mir", "MIR", "MIR", true, false],
+    ["outputDate", "Ngày nhận", "Output date", true, false],
+    ["outputTime", "Giờ nhận", "Output time", true, false],
+  ];
+  const PART_LABELS = Object.fromEntries([
+    ...B1_PARTS.map(([k, vi, en]) => [`B1.${k}`, [vi, en]]),
+    ...B2_PARTS.map(([k, vi, en]) => [`B2.${k}`, [vi, en]]),
+  ]);
+
+  const toMsg = (input, index = 0) => {
+    if (!input) return null;
+    if (typeof input === "string") {
+      const list = FinBlocks.parse(input).messages;
+      return list[index] || list[0] || null;
+    }
+    return input;
+  };
+
+  // Sent "I" vs VSD echo dialect "I + MIR" (fin.b2-input-mir): receiver is omitted by the echo format and sender comes from MIR.
+  const isInputMir = b2 => !!(b2 && b2.io === "I" && b2.mir);
+  const isInputMirPair = (mA, mB) => !!(mA && mB && mA.b2 && mB.b2 && mA.b2.io === "I" && mB.b2.io === "I" && isInputMir(mA.b2) !== isInputMir(mB.b2));
+
+  function extractB1(m) {
+    if (!m || !m.b1) return [];
+    return B1_PARTS.map(([tag, , , tech]) => ({
+      section: "B1", path: "B1", tag, qual: "", occ: 1, key: `B1|${tag}`, value: m.b1[tag] ?? "", text: "", tech,
+    }));
+  }
+
+  function extractB2(m, mirPair) {
+    if (!m || !m.b2) return [];
+    const out = [];
+    for (const [tag, , , baseTech, always] of B2_PARTS) {
+      const val = m.b2[tag] ?? "";
+      if (!always && val === "") continue;
+      const tech = baseTech || (mirPair && (tag === "receiver" || tag === "sender"));
+      out.push({ section: "B2", path: "B2", tag, qual: "", occ: 1, key: `B2|${tag}`, value: val, text: "", tech });
+    }
+    return out;
+  }
+
+  function extractSubs(list, section, tech) {
+    if (!list || !list.length) return [];
+    const seen = new Map();
+    return list.map(s => {
+      const tag = s.tag || "(raw)";
+      const occ = (seen.get(tag) || 0) + 1;
+      seen.set(tag, occ);
+      return { section, path: section, tag, qual: "", occ, key: `${section}|${tag}|${occ}`, value: s.value ?? "", text: "", tech };
+    });
+  }
+
+  function walkTree(node, seqPath, emit) {
+    const items = [];
+    for (const f of node.fields || []) if (f.tag !== "16R" && f.tag !== "16S") items.push({ kind: "f", pos: f.pos || { line: 0, col: 0 }, f });
+    for (const c of node.children || []) items.push({ kind: "c", pos: c.pos || { line: 0, col: 0 }, c });
+    items.sort((x, y) => x.pos.line - y.pos.line || x.pos.col - y.pos.col);
+
+    const fieldCount = new Map(), childCount = new Map();
+    for (const it of items) {
+      if (it.kind === "f") {
+        const f = it.f, qual = f.qual || "", fk = `${f.tag}|${qual}`;
+        const occ = (fieldCount.get(fk) || 0) + 1;
+        fieldCount.set(fk, occ);
+        const value = f.issuer ? `${f.issuer}/${f.value}` : f.value;
+        const text = f.text && f.text !== f.value ? (f.issuer ? `${f.issuer}/${f.text}` : f.text) : "";
+        const tech = f.tag === "20" || (f.tag === "20C" && qual === "SEME");
+        emit({ section: "B4", path: seqPath, tag: f.tag, qual, occ, key: `B4|${seqPath}|${f.tag}|${qual}|${occ}`, value, text, tech });
+      } else {
+        const name = it.c.name || "?";
+        const n = (childCount.get(name) || 0) + 1;
+        childCount.set(name, n);
+        const seg = n > 1 ? `${name}[${n}]` : name;
+        walkTree(it.c, seqPath ? `${seqPath}/${seg}` : seg, emit);
+      }
+    }
+  }
+
+  function extractB4(m) {
+    if (!m) return [];
+    const out = [];
+    if (m.system && m.system.length) {
+      const seen = new Map();
+      for (const s of m.system) {
+        const tag = s.tag || "(raw)";
+        const occ = (seen.get(tag) || 0) + 1;
+        seen.set(tag, occ);
+        out.push({ section: "B4", path: "SYS", tag, qual: "", occ, key: `B4|SYS|${tag}|${occ}`, value: s.value ?? "", text: "", tech: tag === "177" });
+      }
+    }
+    if (m.tree && ((m.tree.fields && m.tree.fields.length) || (m.tree.children && m.tree.children.length))) {
+      walkTree(m.tree, "", item => out.push(item));
+    }
+    return out;
+  }
+
+  function makeRow(a, b) {
+    const ref = a || b;
+    const va = a !== null ? a.value : null;
+    const vb = b !== null ? b.value : null;
+    const state = a === null ? "onlyB" : b === null ? "onlyA" : va === vb ? "same" : "diff";
+    return {
+      section: ref.section,
+      path: ref.path,
+      tag: ref.tag,
+      qual: ref.qual,
+      occ: ref.occ,
+      a: va,
+      b: vb,
+      textA: a ? a.text : "",
+      textB: b ? b.text : "",
+      state,
+      tech: !!(a && a.tech) || !!(b && b.tech),
+    };
+  }
+
+  // Keeps A's order and places onlyB rows right after their nearest matched predecessor in B so sequence grouping stays intact.
+  function mergeSection(listA, listB) {
+    const byKeyA = new Map(listA.map(x => [x.key, x]));
+    const byKeyB = new Map(listB.map(x => [x.key, x]));
+    const after = new Map();
+    let anchor = "";
+    for (const b of listB) {
+      if (byKeyA.has(b.key)) { anchor = b.key; continue; }
+      if (!after.has(anchor)) after.set(anchor, []);
+      after.get(anchor).push(b);
+    }
+    const out = [];
+    for (const b of after.get("") || []) out.push(makeRow(null, b));
+    for (const a of listA) {
+      out.push(makeRow(a, byKeyB.get(a.key) || null));
+      for (const b of after.get(a.key) || []) out.push(makeRow(null, b));
+    }
+    return out;
+  }
+
+  function mtCode(m) {
+    if (!m) return "";
+    if (m.kind === "ack") return "F21";
+    if (!m.b2 || !m.b2.mt) return "";
+    const sub = m.b2.mt === "598" ? (m.fields.find(f => f.tag === "12")?.value || "").trim() : "";
+    return `${m.b2.io}${m.b2.mt}${sub ? "." + sub : ""}`;
+  }
+
+  function label(row, lang = "vi") {
+    const l = lang === "en" ? 1 : 0;
+    const part = PART_LABELS[`${row.section}.${row.tag}`];
+    if (part) return part[l];
+    if (row.section === "B4" && row.path !== "SYS" && typeof FinFormats !== "undefined") {
+      const key = row.qual ? `${row.tag}::${row.qual}` : row.tag;
+      const mean = FinFormats.mean(key);
+      if (mean) return mean[l] || mean[0];
+    }
+    return "";
+  }
+
+  function compare(inputA, inputB, opts = {}) {
+    const mA = toMsg(inputA, opts.indexA || 0);
+    const mB = toMsg(inputB, opts.indexB || 0);
+    const mirPair = isInputMirPair(mA, mB);
+    const rawRows = [
+      ...mergeSection(extractB1(mA), extractB1(mB)),
+      ...mergeSection(extractB2(mA, mirPair), extractB2(mB, mirPair)),
+      ...mergeSection(extractSubs(mA && mA.b3, "B3", false), extractSubs(mB && mB.b3, "B3", false)),
+      ...mergeSection(extractB4(mA), extractB4(mB)),
+      ...mergeSection(extractSubs(mA && mA.b5, "B5", true), extractSubs(mB && mB.b5, "B5", true)),
+    ];
+
+    const ignoreTech = !!opts.ignoreTech;
+    let ignoredTech = 0;
+    const active = ignoreTech ? rawRows.filter(r => (r.tech ? (ignoredTech++, false) : true)) : rawRows;
+    const summary = { total: active.length, same: 0, diff: 0, onlyA: 0, onlyB: 0, changed: 0, ignoredTech };
+    for (const r of active) {
+      summary[r.state]++;
+      if (r.state !== "same") summary.changed++;
+    }
+    const rows = opts.onlyDiff ? active.filter(r => r.state !== "same") : active;
+    const mtA = mtCode(mA), mtB = mtCode(mB);
+    const sameMt = !!(mA && mB && ((mA.kind === "ack" && mB.kind === "ack") || (mA.b2 && mB.b2 && mA.b2.mt === mB.b2.mt)));
+    return { rows, summary, meta: { mtA, mtB, sameMt, hasA: !!mA, hasB: !!mB } };
+  }
+
+  return { compare, label };
+})();
 // Bond (VSDSVN01) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, bond DEMB2601.
 const BondSamples = (() => {
   const B5 = "-}{5:{MAC:00000000}{CHK:000000000000}{TNG:}}";
@@ -5321,7 +5629,17 @@ const BondSamples = (() => {
     ":22F::SETR//TRAD", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":20C::PROC//DEM0000000199", ":70D::REGI//DEM0000001", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
 
-  return { chain, broken };
+  // Sent MT598.222 vs VSD echo (I + MIR dialect, different session/ISN and CHK) — turning on "Ignore technical fields" yields 0 diffs.
+  const diff = () => ({
+    a: mt598.join("\n"),
+    b: [
+      "{1:F01VSDDEMXXASTP0002000310}{2:I5981015260102VSDDEMXXASTP00010002052601021016N}{4:",
+      ...mt598.slice(1, -1),
+      "-}{5:{MAC:11111111}{CHK:ABCDEF123456}{TNG:}}",
+    ].join("\n"),
+  });
+
+  return { chain, broken, diff };
 })();
 // Carbon (VSDSVN03) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, credit DEMC2601.
 const CarbonSamples = (() => {
@@ -5373,7 +5691,20 @@ const CarbonSamples = (() => {
     ":16R:SETPRTY", ":95P::PSET//VSDSVN03", ":16S:SETPRTY", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":97A::SAFE//DEM0000002", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
 
-  return { chain, broken };
+  // Original MT518 vs corrected MT518 (swapped dates inside CONFDET, updated deal price / settlement amount, extra 20C::PREV value).
+  const diff = () => ({
+    a: mt518.join("\n"),
+    b: [
+      "{1:F01VSDSVN03AXXX0001000002}{2:O5181020260102VSDDEMXXAXXX00010000022601021021N}{4:",
+      ":16R:GENL", ":20C::SEME//VSD0000000119", ":23G:NEWM", ":22F::TRTP//TRAD", ":16R:LINK", ":20C::PREV//VSD0000000110", ":16S:LINK",
+      ":16R:LINK", ":20C::TRRF//DEMC2601-000001", ":16S:LINK", ":16S:GENL", ":16R:CONFDET", ":98A::SETT//20260105", ":98C::TRAD//20260102093000.000000",
+      ":90B::DEAL//ACTU/VND120000", ":19A::SETT//VND1200000", ":22H::BUSE//BUYI", ":22H::PAYM//APMT", ":16R:CONFPRTY", ":95R::AFFM//VSDSVN03", ":16S:CONFPRTY",
+      ":16R:CONFPRTY", ":95R::BUYR//VSDDEMXX", ":16S:CONFPRTY", ":36B::SETT//UNIT/10", ":35B:/VN/DEMC2601", ":16S:CONFDET", ":16R:SETDET", ":22F::SETR//TRAD",
+      ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":20C::PROC//DEM0000000201", ":70D::REGI//DEM0000001", ":16S:SETPRTY", ":16S:SETDET", B5,
+    ].join("\n"),
+  });
+
+  return { chain, broken, diff };
 })();
 // CCP (VSDCCP68) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, references 20260102000nn.
 const CcpSamples = (() => {
@@ -5406,23 +5737,47 @@ const CcpSamples = (() => {
     inHead("900"), ":20:2026010200013", ":21:2026010200012", ":25:VSDDEMXX.CM", ":32A:260102VND100000000,", ":72:MARGWITH", "-}{4:", ":20:2026010200014", B5,
   ].join("\n");
 
-  return { chain, broken };
+  // MT910 margin deposit vs MT900 margin withdrawal (different MT, references, amount, narrative).
+  const diff = () => ({
+    a: [inHead("910"), ":20:2026010200003", ":21:2026010200003", ":25:VSDDEMXX.CM", ":32A:260102VND500000000,", ":52A:VSDDEMXX", ":72:MARGDEPO//VSDDEMXX", B5].join("\n"),
+    b: [inHead("900"), ":20:2026010200008", ":21:2026010200007", ":25:VSDDEMXX.CM", ":32A:260102VND200000000,", ":52A:VSDDEMXX", ":72:MARGWITH", B5].join("\n"),
+  });
+
+  return { chain, broken, diff };
 })();
 // Sample picker + ?demo=<key>: each sample belongs to one project tab; names are translated, contents are fixed fake data in English.
 const FinDemos = (() => {
   const list = {
     "bond-chain": { tab: "bond", name: "Bond — xác nhận giao dịch → ACK → thanh toán (518 · 598.222 · 544 · 546)", make: () => BondSamples.chain() },
     "bond-broken": { tab: "bond", name: "Bond — điện lỗi (block 1, 16R/16S, telex, NAK, điện tab khác)", make: () => BondSamples.broken() },
+    "bond-diff": { tab: "bond", mode: "diff", name: "Bond — so sánh điện gửi đi ↔ bản echo VSD (598.222)", makePair: () => BondSamples.diff() },
     "carbon-chain": { tab: "carbon", name: "Carbon — mở tài khoản → ACK → xác nhận giao dịch → thanh toán (598.301 · 518 · 544)", make: () => CarbonSamples.chain() },
     "carbon-broken": { tab: "carbon", name: "Carbon — điện lỗi (Unicode thô, @, thiếu -}, điện tab khác)", make: () => CarbonSamples.broken() },
+    "carbon-diff": { tab: "carbon", mode: "diff", name: "Carbon — so sánh 2 điện MT518 (gốc ↔ điều chỉnh giá)", makePair: () => CarbonSamples.diff() },
     "ccp-chain": { tab: "ccp", name: "CCP — nghĩa vụ ký quỹ → nộp → rút → từ chối (903 · 910 · 900 · 198)", make: () => CcpSamples.chain() },
     "ccp-broken": { tab: "ccp", name: "CCP — điện lỗi (thiếu block 2, chữ trước tag, NAK, block lặp)", make: () => CcpSamples.broken() },
+    "ccp-diff": { tab: "ccp", mode: "diff", name: "CCP — so sánh MT910 (nộp ký quỹ) ↔ MT900 (rút ký quỹ)", makePair: () => CcpSamples.diff() },
   };
-  const cache = {};
+  const cache = {}, pairCache = {};
   const has = key => Object.hasOwn(list, key);
-  const text = key => has(key) ? cache[key] ??= list[key].make() : null;
+  const pair = key => (has(key) && list[key].makePair ? (pairCache[key] ??= list[key].makePair()) : null);
+  const text = key => {
+    if (!has(key)) return null;
+    if (cache[key] === undefined) {
+      const p = pair(key);
+      cache[key] = p ? `${p.a}\n${p.b}` : list[key].make();
+    }
+    return cache[key];
+  };
   const isSample = s => Object.keys(list).some(k => text(k) === s);
-  return { keys: Object.keys(list), has, text, isSample, name: k => list[k].name, tab: k => list[k].tab, forTab: tab => Object.keys(list).filter(k => list[k].tab === tab) };
+  const isDiffSample = (a, b) => Object.keys(list).some(k => { const p = pair(k); return p && p.a === a && p.b === b; });
+  return {
+    keys: Object.keys(list), has, text, pair, isSample, isDiffSample,
+    mode: k => (has(k) && list[k].mode) || "read",
+    name: k => list[k].name,
+    tab: k => list[k].tab,
+    forTab: tab => Object.keys(list).filter(k => list[k].tab === tab),
+  };
 })();
 // Tool-prefixed localStorage + project tabs Bond | Carbon | CCP (?tab=), each tab keeping its own draft.
 const FinStore = (() => {
@@ -6270,6 +6625,7 @@ const FinDetail = (() => {
       ctx.mine ? `<span class="flag">★ ${esc(T("điện của mình"))}</span>` : ""].join("");
     const acts = [ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
       m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
+      ctx.msgs.length >= 2 ? `<button data-act="diff">⇄ ${esc(T("So sánh với…"))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`].join("");
     const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
     const list = issues.map((x, k) => {
@@ -6480,23 +6836,38 @@ const FinLink = (() => {
     return scrub(f);
   }
   // "Che dữ liệu": FinMask only edits fields of parsed messages, so text outside them (FIX lines, notes, "// file" dividers) is dropped
-  // and counted in `dropped`; then any ⚙ BIC still left (e.g. inside :20: or free text) becomes VSDDEMXX.
-  function maskText(text) {
-    const starts = FinSplit.lineIndex(text).starts, out = [];
-    let at = 0;
-    dropped = 0;
+  // and counted; then any ⚙ BIC still left (e.g. inside :20: or free text) becomes VSDDEMXX.
+  function stripOutside(text) {
+    const src = text || "", starts = FinSplit.lineIndex(src).starts, msgs = FinBlocks.parse(src).messages, out = [];
+    let at = 0, cut = 0;
     const gap = (g, between) => {
       if (!g.trim()) return g;
-      dropped += g.split(/\r\n|\r|\n/).filter(l => l.trim()).length;
+      cut += g.split(/\r\n|\r|\n/).filter(l => l.trim()).length;
       return between ? (g.match(/\r\n|\r|\n/) || [""])[0] : "";
     };
-    for (const m of FinBlocks.parse(text).messages) {
+    for (const m of msgs) {
       const a = starts[m.pos.line - 1] + m.pos.col - 1;
-      out.push(gap(text.slice(at, a), out.length > 0), m.raw);
+      out.push(gap(src.slice(at, a), out.length > 0), m.raw);
       at = a + m.raw.length;
     }
-    out.push(gap(text.slice(at), false));
-    return scrub(FinMask.mask(out.join("")).text);
+    out.push(gap(src.slice(at), false));
+    return { clean: out.join(""), count: msgs.length, dropped: cut };
+  }
+  function maskText(text) {
+    const r = stripOutside(text);
+    dropped = r.dropped;
+    return scrub(FinMask.mask(r.clean).text);
+  }
+  // Masks two .fin texts in one FinMask pass so identical accounts/names/BICs across A and B map to identical tokens.
+  function maskPair(a, b) {
+    const ra = stripOutside(a), rb = stripOutside(b);
+    dropped = ra.dropped + rb.dropped;
+    if (!ra.count && !rb.count) return { a: "", b: "", dropped };
+    const joined = [ra.count ? ra.clean : "", rb.count ? rb.clean : ""].filter(Boolean).join("\n");
+    const masked = scrub(FinMask.mask(joined).text);
+    const msgs = FinBlocks.parse(masked).messages;
+    if (msgs.length !== ra.count + rb.count) throw new Error(T("Bản đã che có số điện khác bản gốc — không tạo link."));
+    return { a: msgs.slice(0, ra.count).map(m => m.raw).join("\n"), b: msgs.slice(ra.count).map(m => m.raw).join("\n"), dropped };
   }
 
   // s: app.snapshot(); the mode's own extra fields (phase 04 compose) ride along beside the reserved ones.
@@ -6525,18 +6896,22 @@ const FinLink = (() => {
 
   async function share() {
     let s, link;
+    dropped = 0;
     try { s = app.snapshot({ mask: masked() }); }
     catch (e) { console.error(e); return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
     if (!s.text.trim() && !s.extra) return note(T("Chưa có dữ liệu để chia sẻ."), "bad");
     if (!okToShare(s)) return note(T("Đã huỷ tạo link."));
+    const extraDropped = dropped;
+    dropped = 0;
     try {
       const u = new URL(location.href);
       u.search = ""; u.searchParams.set("tab", s.tab); u.hash = await ShareCodec.encode(payload(s, masked()));
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
+    const totalDropped = extraDropped + dropped;
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
     const long = link.length > LONG ? " " + T("⚠ Link dài — ứng dụng chat/email có thể cắt mất; nên gửi file .fin hoặc bớt điện.") : "";
-    const cut = masked() && dropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(dropped) }) : "";
+    const cut = masked() && totalDropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(totalDropped) }) : "";
     if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + cut + long + local, long || cut ? "warn" : "good");
     else { note(T("✖ Trình duyệt chặn sao chép."), "warn"); prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link); }
   }
@@ -6612,7 +6987,7 @@ const FinLink = (() => {
     if (raw || key) cleanUrl();
   }
 
-  return { init, fillDemos, payload, scrub, maskText, SAMPLE };
+  return { init, fillDemos, payload, scrub, maskText, maskPair, SAMPLE };
 })();
 // FIX lines in the .fin box ⇒ the banner link opens FIX Parser with only those lines in its #pako: payload {text}.
 const FixHandoff = (() => {
@@ -6670,6 +7045,7 @@ const FinAppEvents = (() => {
         if (act.dataset.act === "go") a.select(+act.dataset.i);
         else if (act.dataset.act === "chain") FinFilter.followChain(a.S.sel);
         else if (act.dataset.act === "fix") { const x = a.S.a.chks[a.S.sel]?.issues[+act.dataset.k]; if (x) FinQuickFixUi.fixOne(x); }
+        else if (act.dataset.act === "diff" && typeof FinDiffMode !== "undefined") FinDiffMode.openPicker(a.S.sel);
         else if (act.dataset.act === "copy" && m) Dom.copy(m.raw).then(ok => a.note(ok ? T("✔ Đã chép điện #{n}.", { n: a.S.sel + 1 }) : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
         return;
       }
@@ -6808,6 +7184,14 @@ const FinApp = (() => {
 
   function demo(key) {
     if (!FinDemos.has(key)) return note(T("✖ Không có mẫu “{key}”.", { key }), "bad");
+    const pair = FinDemos.pair(key);
+    if (pair) {
+      load(FinDemos.tab(key));
+      const extra = { a: pair.a, b: pair.b, ignoreTech: false };
+      if (modes.has("diff")) { setMode("diff"); restoreMode("diff", extra); } else S.pending = { mode: "diff", extra };
+      note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
+      return;
+    }
     load(FinDemos.tab(key), FinDemos.text(key), { keep: true });
     note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
     PhoneLayout.show(1);
@@ -7968,6 +8352,353 @@ const FinReconcileMode = (() => {
 
   FinApp.registerMode("reconcile", { label: "🔁 Đối soát", mount, unmount });
   return { render };
+})();
+// Renders the Diff mode summary strip (filter chips, MT mismatch / identical banners) and responsive field-level diff table (desktop 4 cols, phone 1 col with stacked A/B).
+const FinDiffTable = (() => {
+  const esc = s => Dom.esc(s);
+  const STATE_META = {
+    diff: ["≠", "Khác", "df-st-diff"],
+    onlyA: ["−", "Chỉ A", "df-st-a"],
+    onlyB: ["+", "Chỉ B", "df-st-b"],
+    same: ["=", "Giống", "df-st-same"],
+  };
+
+  function fieldTag(r) {
+    if (r.section === "B4" && r.path !== "SYS") {
+      return r.qual ? `:${r.tag}::${r.qual}` : `:${r.tag}:`;
+    }
+    return r.section === "B4" ? `{${r.tag}:}` : `${r.section} · ${r.tag}`;
+  }
+
+  function formatVal(val, decoded) {
+    if (val === null) return `<span class="df-none muted">—</span>`;
+    if (val === "") return `<span class="df-empty muted">${esc(T("(rỗng)"))}</span>`;
+    const dec = decoded ? `<div class="fd">→ ${esc(decoded)}</div>` : "";
+    return `<div class="df-val">${esc(val)}</div>${dec}`;
+  }
+
+  function chip(key, label, count, active, cls) {
+    const on = active === key ? " df-on" : "";
+    return `<button type="button" class="df-chip ${cls || ""}${on}" data-f="${key}" aria-pressed="${active === key}">${esc(label)} <b>${I18n.num(count)}</b></button>`;
+  }
+
+  function renderSummary(res, opts) {
+    const s = res.summary, m = res.meta, active = opts.filter || "all";
+    const chips = [
+      chip("all", T("Tất cả"), s.total, active, ""),
+      chip("diff", T("≠ Khác"), s.diff, active, s.diff ? "df-st-diff" : ""),
+      chip("onlyA", T("− Chỉ A"), s.onlyA, active, s.onlyA ? "df-st-a" : ""),
+      chip("onlyB", T("+ Chỉ B"), s.onlyB, active, s.onlyB ? "df-st-b" : ""),
+      chip("same", T("= Giống"), s.same, active, ""),
+    ].join("");
+
+    const notices = [];
+    if (m.hasA && m.hasB && !m.sameMt && m.mtA && m.mtB) {
+      notices.push(`<span class="df-note df-note-warn">⚠ ${esc(T("Khác loại điện: {a} ↔ {b}", { a: m.mtA, b: m.mtB }))}</span>`);
+    }
+    if (m.hasA && m.hasB && s.changed === 0) {
+      const msg = opts.ignoreTech && s.ignoredTech
+        ? T("Không có khác biệt nghiệp vụ (đã bỏ qua {n} field kỹ thuật).", { n: I18n.num(s.ignoredTech) })
+        : T("Hai điện giống nhau hoàn toàn.");
+      notices.push(`<span class="df-note df-note-ok">✔ ${esc(msg)}</span>`);
+    } else if (opts.ignoreTech && s.ignoredTech) {
+      notices.push(`<span class="muted df-tech-note">${esc(T("Đã bỏ qua {n} field kỹ thuật.", { n: I18n.num(s.ignoredTech) }))}</span>`);
+    }
+    return `<div class="df-sum"><div class="df-chips">${chips}</div>${notices.length ? `<div class="df-notices">${notices.join("")}</div>` : ""}</div>`;
+  }
+
+  function renderRow(r) {
+    const [icon, label, cls] = STATE_META[r.state];
+    const path = r.section === "B4" && r.path && r.path !== "SYS" ? `<span class="df-path">${esc(r.path)}</span> ` : "";
+    const occ = r.occ > 1 ? ` <span class="df-occ">#${r.occ}</span>` : "";
+    const tech = r.tech ? ` <span class="df-tech" title="${esc(T("Field kỹ thuật (session/ISN, MIR, block 5, :20:/SEME)"))}">${esc(T("Kỹ thuật"))}</span>` : "";
+    const mean = FinDiff.label(r, I18n.lang);
+    const meanHtml = mean ? `<div class="df-mean muted">${esc(mean)}</div>` : "";
+    return `<tr class="df-row ${cls}${r.tech ? " df-is-tech" : ""}">`
+      + `<td class="df-c-field"><div class="df-fhead">${path}<code class="ft">${esc(fieldTag(r))}</code>${occ}${tech}`
+      + `<span class="df-badge-m ${cls}">${icon} ${esc(T(label))}</span></div>${meanHtml}</td>`
+      + `<td class="df-c-state"><span class="df-badge ${cls}">${icon} ${esc(T(label))}</span></td>`
+      + `<td class="df-c-a"><span class="df-side">A</span><div class="df-cell">${formatVal(r.a, r.textA)}</div></td>`
+      + `<td class="df-c-b"><span class="df-side">B</span><div class="df-cell">${formatVal(r.b, r.textB)}</div></td>`
+      + `</tr>`;
+  }
+
+  function render(el, res, opts = {}) {
+    if (!res.meta.hasA && !res.meta.hasB) {
+      el.innerHTML = `<div class="empty">${esc(T("Dán hoặc mở 2 điện .fin vào ô A và B để so sánh theo từng field (hoặc bấm “Mẫu so sánh”)."))}</div>`;
+      return;
+    }
+    const filter = opts.filter || "all";
+    const shown = filter === "all" ? res.rows : res.rows.filter(r => r.state === filter);
+    const oneSide = res.meta.hasA !== res.meta.hasB
+      ? `<p class="df-hint muted">${esc(T("Mới có 1 bên dữ liệu — dán hoặc mở điện vào ô còn lại để so sánh đối chiếu."))}</p>` : "";
+    const body = shown.length
+      ? shown.map(renderRow).join("")
+      : `<tr><td colspan="4" class="more">${esc(T("Không có dòng nào khớp bộ lọc."))}</td></tr>`;
+
+    el.innerHTML = renderSummary(res, opts) + oneSide
+      + `<div class="df-tbl-wrap"><table class="df-tbl"><thead><tr>`
+      + `<th>${esc(T("Đường dẫn / Field"))}</th><th>${esc(T("Trạng thái"))}</th><th>${esc(T("Điện A"))}</th><th>${esc(T("Điện B"))}</th>`
+      + `</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  // Picks a sensible default partner B for message A (echo/ACK counterpart → same chain neighbor → next message).
+  function defaultPartner(msgs, chains, i) {
+    const m = msgs[i];
+    if (m && m.kind === "ack" && m.ack.echoIndex >= 0 && msgs[m.ack.echoIndex]) return m.ack.echoIndex;
+    if (m && m.ackIndex >= 0 && msgs[m.ackIndex]) return m.ackIndex;
+    const chain = chains && chains.chains ? chains.chains.find(c => c.includes(i) && c.length > 1) : null;
+    if (chain) {
+      const other = chain.find(k => k !== i && msgs[k] && msgs[k].kind === m.kind) ?? chain.find(k => k !== i);
+      if (other !== undefined) return other;
+    }
+    return (i + 1) % msgs.length;
+  }
+
+  // Modal picker to select 2 messages from Read mode and hand them off to onPick(aRaw, bRaw, aIdx, bIdx, tab).
+  function openPicker(fromIndex, onPick) {
+    const appSt = FinApp.state(), msgs = appSt.result ? appSt.result.messages : [], rows = appSt.rows || [];
+    if (msgs.length < 2) return FinApp.note(T("Cần ít nhất 2 điện ở chế độ Đọc để so sánh."), "bad");
+    const iA = fromIndex >= 0 && fromIndex < msgs.length ? fromIndex : 0;
+    const iB = defaultPartner(msgs, appSt.chains, iA);
+    const optHtml = sel => rows.map((r, i) => {
+      const ref = r.ref ? ` · ${r.ref}` : "";
+      return `<option value="${i}"${i === sel ? " selected" : ""}>${esc(`#${r.n} ${r.io}${r.mt} — ${r.type}${ref}`)}</option>`;
+    }).join("");
+    const d = $("dlg");
+    d.innerHTML = `<h3>⇄ ${esc(T("So sánh 2 điện"))}</h3>`
+      + `<p class="muted">${esc(T("Chọn 2 điện trong danh sách đã nạp ở chế độ Đọc để mở sang chế độ So sánh."))}</p>`
+      + `<div class="df-dlg-fields">`
+      + `<label>${esc(T("Điện A"))} <select id="dfDlgA">${optHtml(iA)}</select></label>`
+      + `<label>${esc(T("Điện B"))} <select id="dfDlgB">${optHtml(iB)}</select></label>`
+      + `</div>`
+      + `<div class="row"><button type="button" class="main" data-a="ok">⇄ ${esc(T("So sánh"))}</button><button type="button" data-a="close">${esc(T("Huỷ"))}</button></div>`;
+    d.querySelector("[data-a=close]").onclick = () => d.close();
+    d.querySelector("[data-a=ok]").onclick = () => {
+      const aIdx = +d.querySelector("#dfDlgA").value, bIdx = +d.querySelector("#dfDlgB").value;
+      d.close();
+      if (msgs[aIdx] && msgs[bIdx]) onPick(msgs[aIdx].raw, msgs[bIdx].raw, aIdx, bIdx, appSt.tab);
+    };
+    d.showModal();
+  }
+
+  return { render, openPicker };
+})();
+// Mode "⇄ So sánh" (registerMode("diff"), ?mode=diff): two independent A/B boxes (paste, file open, drop, or "So sánh với…" from Read), field-level diff via FinDiff, share payload {mode:"diff", a, b} respecting "Che dữ liệu" + ⚙ BIC.
+const FinDiffMode = (() => {
+  const esc = s => Dom.esc(s);
+  const byTab = new Map();
+  let el = null, tools = null, mounted = false, curTab = "bond", pending = null;
+
+  const stateOf = tab => {
+    if (!byTab.has(tab)) byTab.set(tab, { a: "", b: "", idxA: 0, idxB: 0, ignoreTech: false, onlyDiff: false, filter: "all" });
+    return byTab.get(tab);
+  };
+  const st = () => stateOf(curTab);
+
+  function parseBox(text) {
+    const msgs = text && text.trim() ? FinBlocks.parse(text).messages : [];
+    return msgs.map((m, i) => {
+      const id = FinIdentify.identify(m, curTab);
+      const mt = id.head + (id.sub ? "." + id.sub : "");
+      const name = id.type ? id.type.name[I18n.lang === "en" ? 1 : 0] : (m.kind === "ack" ? (m.ack.status || "ACK/NAK") : mt || "?");
+      return { i, m, mt: mt || "?", label: `#${i + 1} ${mt || "?"} — ${name}` };
+    });
+  }
+
+  function syncBoxMeta(side, list, idx) {
+    const badge = $(side === "a" ? "dfMtA" : "dfMtB");
+    const sel = $(side === "a" ? "dfPickA" : "dfPickB");
+    const cur = list[idx] || list[0];
+    if (badge) badge.textContent = cur ? cur.mt : "";
+    if (sel) {
+      sel.hidden = list.length <= 1;
+      if (list.length > 1) {
+        sel.innerHTML = list.map(x => `<option value="${x.i}"${x.i === (cur ? cur.i : 0) ? " selected" : ""}>${esc(x.label)}</option>`).join("");
+      }
+    }
+    return cur ? cur.m : null;
+  }
+
+  function renderResult() {
+    if (!el || !$("dfOut")) return;
+    const s = st();
+    const listA = parseBox(s.a), listB = parseBox(s.b);
+    if (s.idxA >= listA.length) s.idxA = 0;
+    if (s.idxB >= listB.length) s.idxB = 0;
+    const mA = syncBoxMeta("a", listA, s.idxA);
+    const mB = syncBoxMeta("b", listB, s.idxB);
+    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, onlyDiff: s.onlyDiff });
+    FinDiffTable.render($("dfOut"), res, { ignoreTech: s.ignoreTech, filter: s.filter });
+  }
+
+  function readFileInto(side, file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const text = FinInput.decodeUtf8(r.result), s = st();
+      s[side] = text;
+      s[side === "a" ? "idxA" : "idxB"] = 0;
+      const ta = $(side === "a" ? "dfA" : "dfB");
+      if (ta) ta.value = text;
+      renderResult();
+      FinApp.note(T("Đã nạp file {name} vào ô {side}.", { name: file.name, side: side.toUpperCase() }));
+    };
+    r.onerror = () => FinApp.note(T("✖ Không đọc được: {names}", { names: file.name }), "bad");
+    r.readAsArrayBuffer(file);
+  }
+
+  function syncToolbarState() {
+    const s = st();
+    if ($("dfIgnoreTech")) $("dfIgnoreTech").checked = s.ignoreTech;
+    if ($("dfOnlyDiff")) $("dfOnlyDiff").checked = s.onlyDiff;
+    const readMsgs = FinApp.state().rows ? FinApp.state().rows.length : 0;
+    if ($("dfPickRead")) $("dfPickRead").disabled = readMsgs < 2;
+  }
+
+  function skeleton() {
+    tools.innerHTML = `<label class="chk" title="${esc(T("Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME"))}"><input type="checkbox" id="dfIgnoreTech">${esc(T("Bỏ qua field kỹ thuật"))}</label>`
+      + `<label class="chk" title="${esc(T("Ẩn các field có giá trị giống nhau giữa A và B"))}"><input type="checkbox" id="dfOnlyDiff">${esc(T("Chỉ hiện dòng khác"))}</label>`
+      + `<button type="button" id="dfSwap" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
+      + `<button type="button" id="dfDemo" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
+      + `<button type="button" id="dfPickRead" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
+      + `<button type="button" id="dfClear" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
+
+    const boxHtml = (side, label) => `<section class="df-box" data-side="${side}">`
+      + `<div class="bar"><b>${esc(label)}</b><code class="df-mt" id="dfMt${side.toUpperCase()}"></code>`
+      + `<select class="df-pick" id="dfPick${side.toUpperCase()}" hidden aria-label="${esc(label)}"></select>`
+      + `<label class="btn df-file" title="${esc(T("Mở file .fin vào ô này"))}">📂 ${esc(T("Mở file…"))}<input type="file" id="dfFile${side.toUpperCase()}" accept=".fin,.txt,.ack,.nak,.out"></label>`
+      + `</div>`
+      + `<textarea id="df${side.toUpperCase()}" class="code df-ta" spellcheck="false" placeholder="${esc(T("Dán 1 điện .fin hoặc kéo-thả file vào đây…"))}"></textarea>`
+      + `</section>`;
+
+    el.innerHTML = `<div class="df-root">`
+      + `<div class="df-inputs">${boxHtml("a", T("Điện A"))}${boxHtml("b", T("Điện B"))}</div>`
+      + `<div class="df-out" id="dfOut"></div>`
+      + `</div>`;
+
+    const later = Dom.debounce(renderResult, 180);
+    for (const side of ["a", "b"]) {
+      const S = side.toUpperCase(), ta = $("df" + S), fi = $("dfFile" + S), pk = $("dfPick" + S);
+      const box = el.querySelector(`.df-box[data-side="${side}"]`);
+      ta.oninput = () => { st()[side] = ta.value; st()["idx" + S] = 0; later(); };
+      fi.onchange = e => { const f = e.target.files[0]; e.target.value = ""; readFileInto(side, f); };
+      pk.onchange = e => { st()["idx" + S] = +e.target.value || 0; renderResult(); };
+      box.ondragover = e => { if (e.dataTransfer && e.dataTransfer.types.includes("Files")) { e.preventDefault(); e.stopPropagation(); box.classList.add("df-drop"); } };
+      box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove("df-drop"); };
+      box.ondrop = e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); box.classList.remove("df-drop"); readFileInto(side, e.dataTransfer.files[0]); } };
+    }
+
+    $("dfIgnoreTech").onchange = e => { st().ignoreTech = e.target.checked; renderResult(); };
+    $("dfOnlyDiff").onchange = e => { st().onlyDiff = e.target.checked; renderResult(); };
+    $("dfSwap").onclick = () => {
+      const s = st();
+      [s.a, s.b] = [s.b, s.a];
+      [s.idxA, s.idxB] = [s.idxB, s.idxA];
+      $("dfA").value = s.a; $("dfB").value = s.b;
+      renderResult();
+    };
+    $("dfDemo").onclick = () => {
+      const key = `${curTab}-diff`, pair = FinDemos.pair(key);
+      if (!pair) return;
+      openPair(pair.a, pair.b, { ignoreTech: false });
+      FinApp.note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
+    };
+    $("dfPickRead").onclick = () => openPicker(FinApp.state().sel);
+    $("dfClear").onclick = () => {
+      const s = st();
+      s.a = ""; s.b = ""; s.idxA = 0; s.idxB = 0; s.filter = "all";
+      $("dfA").value = ""; $("dfB").value = "";
+      renderResult();
+      FinApp.note("");
+    };
+    $("dfOut").onclick = e => {
+      const btn = e.target.closest("button.df-chip[data-f]");
+      if (!btn) return;
+      st().filter = btn.dataset.f;
+      renderResult();
+    };
+  }
+
+  function openPair(a, b, opts = {}) {
+    const s = st();
+    s.a = typeof a === "string" ? a : "";
+    s.b = typeof b === "string" ? b : "";
+    s.idxA = 0; s.idxB = 0;
+    s.filter = "all";
+    if (typeof opts.ignoreTech === "boolean") s.ignoreTech = opts.ignoreTech;
+    if (typeof opts.onlyDiff === "boolean") s.onlyDiff = opts.onlyDiff;
+    if (FinApp.state().mode !== "diff") FinApp.setMode("diff");
+    else {
+      if ($("dfA")) $("dfA").value = s.a;
+      if ($("dfB")) $("dfB").value = s.b;
+      syncToolbarState();
+      renderResult();
+    }
+  }
+
+  function openPicker(fromIndex) {
+    FinDiffTable.openPicker(fromIndex, (aRaw, bRaw, aIdx, bIdx, tab) => {
+      curTab = tab;
+      openPair(aRaw, bRaw);
+      FinApp.note(T("Đang so sánh điện #{a} và #{b}.", { a: aIdx + 1, b: bIdx + 1 }));
+    });
+  }
+
+  function mount(ctx) {
+    curTab = ctx.tab;
+    if (!el) {
+      el = ctx.el; tools = ctx.tools;
+      el.setAttribute("data-i18n-skip", "");
+      tools.setAttribute("data-i18n-skip", "");
+      skeleton();
+      I18n.onChange(() => { if (!el) return; skeleton(); if (mounted) { $("dfA").value = st().a; $("dfB").value = st().b; syncToolbarState(); renderResult(); } });
+    }
+    mounted = true;
+    if (pending) { const p = pending; pending = null; applyExtra(p); }
+    $("dfA").value = st().a;
+    $("dfB").value = st().b;
+    syncToolbarState();
+    renderResult();
+  }
+
+  const unmount = () => { mounted = false; };
+
+  function applyExtra(extra) {
+    if (!extra || (typeof extra.a !== "string" && typeof extra.b !== "string")) {
+      FinApp.note(T("✖ Link so sánh không chứa dữ liệu A/B hợp lệ."), "bad");
+      return;
+    }
+    const s = st();
+    s.a = typeof extra.a === "string" ? extra.a : "";
+    s.b = typeof extra.b === "string" ? extra.b : "";
+    s.idxA = 0; s.idxB = 0; s.filter = "all";
+    s.ignoreTech = extra.ignoreTech === true;
+    if (mounted && $("dfA")) {
+      $("dfA").value = s.a;
+      $("dfB").value = s.b;
+      syncToolbarState();
+      renderResult();
+    }
+  }
+
+  function snapshot(o = {}) {
+    const s = st();
+    if (!s.a.trim() && !s.b.trim()) throw new Error(T("Chưa có dữ liệu ở ô A và B."));
+    const pair = o.mask ? FinLink.maskPair(s.a, s.b) : { a: s.a, b: s.b };
+    const out = { a: pair.a, b: pair.b };
+    if (s.ignoreTech) out.ignoreTech = true;
+    if (FinDemos.isDiffSample(s.a, s.b)) out[FinLink.SAMPLE] = true;
+    return out;
+  }
+
+  function restore(extra) {
+    if (!el) { pending = extra; return; }
+    applyExtra(extra);
+  }
+
+  FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, snapshot, restore });
+  return { openPair, openPicker, state: () => ({ tab: curTab, ...st() }) };
 })();
 </script>
 </body>

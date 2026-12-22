@@ -109,6 +109,14 @@ const FinApp = (() => {
 
   function demo(key) {
     if (!FinDemos.has(key)) return note(T("✖ Không có mẫu “{key}”.", { key }), "bad");
+    const pair = FinDemos.pair(key);
+    if (pair) {
+      load(FinDemos.tab(key));
+      const extra = { a: pair.a, b: pair.b, ignoreTech: false };
+      if (modes.has("diff")) { setMode("diff"); restoreMode("diff", extra); } else S.pending = { mode: "diff", extra };
+      note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
+      return;
+    }
     load(FinDemos.tab(key), FinDemos.text(key), { keep: true });
     note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
     PhoneLayout.show(1);

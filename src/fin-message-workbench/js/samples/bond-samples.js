@@ -49,5 +49,15 @@ const BondSamples = (() => {
     ":22F::SETR//TRAD", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":20C::PROC//DEM0000000199", ":70D::REGI//DEM0000001", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
 
-  return { chain, broken };
+  // Sent MT598.222 vs VSD echo (I + MIR dialect, different session/ISN and CHK) — turning on "Ignore technical fields" yields 0 diffs.
+  const diff = () => ({
+    a: mt598.join("\n"),
+    b: [
+      "{1:F01VSDDEMXXASTP0002000310}{2:I5981015260102VSDDEMXXASTP00010002052601021016N}{4:",
+      ...mt598.slice(1, -1),
+      "-}{5:{MAC:11111111}{CHK:ABCDEF123456}{TNG:}}",
+    ].join("\n"),
+  });
+
+  return { chain, broken, diff };
 })();

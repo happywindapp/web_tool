@@ -25,23 +25,38 @@ const FinLink = (() => {
     return scrub(f);
   }
   // "Che dữ liệu": FinMask only edits fields of parsed messages, so text outside them (FIX lines, notes, "// file" dividers) is dropped
-  // and counted in `dropped`; then any ⚙ BIC still left (e.g. inside :20: or free text) becomes VSDDEMXX.
-  function maskText(text) {
-    const starts = FinSplit.lineIndex(text).starts, out = [];
-    let at = 0;
-    dropped = 0;
+  // and counted; then any ⚙ BIC still left (e.g. inside :20: or free text) becomes VSDDEMXX.
+  function stripOutside(text) {
+    const src = text || "", starts = FinSplit.lineIndex(src).starts, msgs = FinBlocks.parse(src).messages, out = [];
+    let at = 0, cut = 0;
     const gap = (g, between) => {
       if (!g.trim()) return g;
-      dropped += g.split(/\r\n|\r|\n/).filter(l => l.trim()).length;
+      cut += g.split(/\r\n|\r|\n/).filter(l => l.trim()).length;
       return between ? (g.match(/\r\n|\r|\n/) || [""])[0] : "";
     };
-    for (const m of FinBlocks.parse(text).messages) {
+    for (const m of msgs) {
       const a = starts[m.pos.line - 1] + m.pos.col - 1;
-      out.push(gap(text.slice(at, a), out.length > 0), m.raw);
+      out.push(gap(src.slice(at, a), out.length > 0), m.raw);
       at = a + m.raw.length;
     }
-    out.push(gap(text.slice(at), false));
-    return scrub(FinMask.mask(out.join("")).text);
+    out.push(gap(src.slice(at), false));
+    return { clean: out.join(""), count: msgs.length, dropped: cut };
+  }
+  function maskText(text) {
+    const r = stripOutside(text);
+    dropped = r.dropped;
+    return scrub(FinMask.mask(r.clean).text);
+  }
+  // Masks two .fin texts in one FinMask pass so identical accounts/names/BICs across A and B map to identical tokens.
+  function maskPair(a, b) {
+    const ra = stripOutside(a), rb = stripOutside(b);
+    dropped = ra.dropped + rb.dropped;
+    if (!ra.count && !rb.count) return { a: "", b: "", dropped };
+    const joined = [ra.count ? ra.clean : "", rb.count ? rb.clean : ""].filter(Boolean).join("\n");
+    const masked = scrub(FinMask.mask(joined).text);
+    const msgs = FinBlocks.parse(masked).messages;
+    if (msgs.length !== ra.count + rb.count) throw new Error(T("Bản đã che có số điện khác bản gốc — không tạo link."));
+    return { a: msgs.slice(0, ra.count).map(m => m.raw).join("\n"), b: msgs.slice(ra.count).map(m => m.raw).join("\n"), dropped };
   }
 
   // s: app.snapshot(); the mode's own extra fields (phase 04 compose) ride along beside the reserved ones.
@@ -70,18 +85,22 @@ const FinLink = (() => {
 
   async function share() {
     let s, link;
+    dropped = 0;
     try { s = app.snapshot({ mask: masked() }); }
     catch (e) { console.error(e); return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
     if (!s.text.trim() && !s.extra) return note(T("Chưa có dữ liệu để chia sẻ."), "bad");
     if (!okToShare(s)) return note(T("Đã huỷ tạo link."));
+    const extraDropped = dropped;
+    dropped = 0;
     try {
       const u = new URL(location.href);
       u.search = ""; u.searchParams.set("tab", s.tab); u.hash = await ShareCodec.encode(payload(s, masked()));
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
+    const totalDropped = extraDropped + dropped;
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
     const long = link.length > LONG ? " " + T("⚠ Link dài — ứng dụng chat/email có thể cắt mất; nên gửi file .fin hoặc bớt điện.") : "";
-    const cut = masked() && dropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(dropped) }) : "";
+    const cut = masked() && totalDropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(totalDropped) }) : "";
     if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + cut + long + local, long || cut ? "warn" : "good");
     else { note(T("✖ Trình duyệt chặn sao chép."), "warn"); prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link); }
   }
@@ -157,5 +176,5 @@ const FinLink = (() => {
     if (raw || key) cleanUrl();
   }
 
-  return { init, fillDemos, payload, scrub, maskText, SAMPLE };
+  return { init, fillDemos, payload, scrub, maskText, maskPair, SAMPLE };
 })();

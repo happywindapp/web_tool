@@ -25,8 +25,8 @@ test("analyse: every sample gets a catalog type, unknown only in the broken ones
     assert.ok(a.rows.length > 0, key);
     assert.equal(a.rows.length, a.chks.length);
     const unknown = a.rows.filter(r => r.unknown).length;
-    if (key.endsWith("-chain")) assert.equal(unknown, 0, `${key}: ${a.rows.filter(r => r.unknown).map(r => r.type)}`);
-    else assert.equal(unknown, 1, key);
+    if (key.endsWith("-broken")) assert.equal(unknown, 1, key);
+    else assert.equal(unknown, 0, `${key}: ${a.rows.filter(r => r.unknown).map(r => r.type)}`);
     for (const r of a.rows) assert.ok(r.type && r.typeKey, `${key} #${r.n}`);
   }
 });
@@ -142,4 +142,30 @@ test("share payload: opts.q keeps search unmasked (with member BIC scrubbed) and
     const maskedAll = FinLink.payload({ tab: "bond", mode: "read", text: FinDemos.text("bond-chain"), sel: 0 }, true);
     assert.equal("q" in maskedAll.opts, false);
   } finally { ctx.FinFilter.get = prevGet; }
+});
+
+test("maskPair + diff share payload: consistent tokens across A/B, drops outside lines, scrubs ⚙ member BIC", () => {
+  const pair = FinDemos.pair("carbon-diff");
+  assert.ok(pair && pair.a && pair.b);
+  assert.equal(FinDemos.isDiffSample(pair.a, pair.b), true);
+  assert.equal(FinDemos.isDiffSample(pair.a, pair.a), false);
+
+  const rawA = `// file-a.fin\n${pair.a.replaceAll("VSDDEMXX", MEMBER)}\n8=FIX.4.4\x019=5\x0135=D\x01`;
+  const rawB = `// file-b.fin\n${pair.b.replaceAll("VSDDEMXX", MEMBER)}\nnote secret`;
+  const m = FinLink.maskPair(rawA, rawB);
+  assert.equal(m.dropped, 4);
+  assert.ok(!m.a.includes(MEMBER) && !m.b.includes(MEMBER));
+  assert.ok(!m.a.includes("// file") && !m.a.includes("8=FIX") && !m.b.includes("note secret"));
+  // Same account in A and B maps to the exact same masked token (so masked diff stays faithful).
+  const accA = m.a.match(/:70D::REGI\/\/(\S+)/)[1];
+  const accB = m.b.match(/:70D::REGI\/\/(\S+)/)[1];
+  assert.equal(accA, accB);
+  assert.notEqual(accA, "DEM0000001");
+
+  // Payload for mode:"diff" omits sample read text and keeps {mode:"diff", a, b} with ⚙ BIC scrubbed.
+  const p = FinLink.payload({ tab: "carbon", mode: "diff", text: FinDemos.text("carbon-chain"), sel: 0, extra: { a: rawA, b: rawB, ignoreTech: true } }, false);
+  assert.equal(p.mode, "diff");
+  assert.equal("text" in p, false);
+  assert.equal(p.ignoreTech, true);
+  assert.ok(!p.a.includes(MEMBER) && !p.b.includes(MEMBER));
 });

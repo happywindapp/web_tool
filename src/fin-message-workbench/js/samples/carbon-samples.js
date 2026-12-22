@@ -48,5 +48,18 @@ const CarbonSamples = (() => {
     ":16R:SETPRTY", ":95P::PSET//VSDSVN03", ":16S:SETPRTY", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":97A::SAFE//DEM0000002", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
 
-  return { chain, broken };
+  // Original MT518 vs corrected MT518 (swapped dates inside CONFDET, updated deal price / settlement amount, extra 20C::PREV value).
+  const diff = () => ({
+    a: mt518.join("\n"),
+    b: [
+      "{1:F01VSDSVN03AXXX0001000002}{2:O5181020260102VSDDEMXXAXXX00010000022601021021N}{4:",
+      ":16R:GENL", ":20C::SEME//VSD0000000119", ":23G:NEWM", ":22F::TRTP//TRAD", ":16R:LINK", ":20C::PREV//VSD0000000110", ":16S:LINK",
+      ":16R:LINK", ":20C::TRRF//DEMC2601-000001", ":16S:LINK", ":16S:GENL", ":16R:CONFDET", ":98A::SETT//20260105", ":98C::TRAD//20260102093000.000000",
+      ":90B::DEAL//ACTU/VND120000", ":19A::SETT//VND1200000", ":22H::BUSE//BUYI", ":22H::PAYM//APMT", ":16R:CONFPRTY", ":95R::AFFM//VSDSVN03", ":16S:CONFPRTY",
+      ":16R:CONFPRTY", ":95R::BUYR//VSDDEMXX", ":16S:CONFPRTY", ":36B::SETT//UNIT/10", ":35B:/VN/DEMC2601", ":16S:CONFDET", ":16R:SETDET", ":22F::SETR//TRAD",
+      ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":20C::PROC//DEM0000000201", ":70D::REGI//DEM0000001", ":16S:SETPRTY", ":16S:SETDET", B5,
+    ].join("\n"),
+  });
+
+  return { chain, broken, diff };
 })();

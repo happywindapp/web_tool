@@ -29,5 +29,11 @@ const CcpSamples = (() => {
     inHead("900"), ":20:2026010200013", ":21:2026010200012", ":25:VSDDEMXX.CM", ":32A:260102VND100000000,", ":72:MARGWITH", "-}{4:", ":20:2026010200014", B5,
   ].join("\n");
 
-  return { chain, broken };
+  // MT910 margin deposit vs MT900 margin withdrawal (different MT, references, amount, narrative).
+  const diff = () => ({
+    a: [inHead("910"), ":20:2026010200003", ":21:2026010200003", ":25:VSDDEMXX.CM", ":32A:260102VND500000000,", ":52A:VSDDEMXX", ":72:MARGDEPO//VSDDEMXX", B5].join("\n"),
+    b: [inHead("900"), ":20:2026010200008", ":21:2026010200007", ":25:VSDDEMXX.CM", ":32A:260102VND200000000,", ":52A:VSDDEMXX", ":72:MARGWITH", B5].join("\n"),
+  });
+
+  return { chain, broken, diff };
 })();
