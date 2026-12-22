@@ -183,11 +183,18 @@
   /* Reconcile mode */
   .rc-root .st-kpi.rc-on { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
   .rc-list { display:flex; flex-direction:column; gap:8px; }
-  .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; }
+  .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; cursor:pointer; }
   .rc-card.rc-missing { border-left:3px solid var(--warn); }
   .rc-card.rc-error { border-left:3px solid var(--bad); }
   .rc-card.rc-ok { border-left:3px solid var(--good); }
+  .rc-card.rc-sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); background:color-mix(in srgb, var(--acc) 5%, var(--panel)); }
   .rc-head { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
+  .rc-pick { padding:1px 6px; min-height:0; font-size:calc(12px * var(--ui-k, 1)); border-radius:5px; border:1px solid var(--line); background:var(--gut); color:var(--muted); cursor:pointer; }
+  .rc-pick[aria-pressed="true"] { border-color:var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:700; }
+  .rc-sel-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 6px 2px 8px; border-radius:12px; border:1px solid var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); font-size:calc(12px * var(--ui-k, 1)); max-width:220px; }
+  .rc-sel-chip > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rc-sel-chip > button { border:0; background:transparent; padding:0 3px; min-height:0; line-height:1; color:var(--ink); font-weight:700; cursor:pointer; }
+  a.btn.is-disabled, a.btn:not([href]) { opacity:.55; cursor:not-allowed; }
   .rc-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; white-space:nowrap; }
   .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-error { color:var(--bad); }
   .rc-key { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }
@@ -989,6 +996,26 @@ I18n.add({
   "Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin.": "Opened NAK'd echo in Compose — review then download .fin.",
   "✖ Không tạo được điện trả lời từ điện đang chọn.": "✖ Could not build a follow-up from the selected message.",
   "✖ Không mở được bản echo của NAK trong Tạo điện (loại điện chưa có trong catalog).": "✖ Could not open the NAK echo in Compose (message type not in catalog).",
+});
+// English UI strings for Phase 07 (Flow diagram Mermaid export + Diagram Editor handoff).
+I18n.add({
+  "Sơ đồ luồng": "Flow diagram",
+  "Chép Mermaid": "Copy Mermaid",
+  "Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)": "Open Mermaid flow diagram in Diagram Editor (new tab; respects Mask data and ⚙ BIC)",
+  "Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)": "Copy Mermaid sequenceDiagram code to clipboard (respects Mask data and ⚙ BIC)",
+  "Đang chọn 1 nhóm cho sơ đồ luồng": "1 group selected for flow diagram",
+  "Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc": "Clear group selection to export all filtered groups",
+  "Bỏ chọn nhóm": "Clear group selection",
+  "Chọn nhóm này cho sơ đồ luồng": "Select this group for flow diagram",
+  "Nhóm #{n}": "Group #{n}",
+  "Không có nhóm nào để tạo sơ đồ.": "No groups available to build a diagram.",
+  "✔ Đã chép mã Mermaid ({g} nhóm · {s} điện).": "✔ Copied Mermaid code ({g} group(s) · {s} message(s)).",
+  "Chỉ đưa {g}/{tg} nhóm đầu vào sơ đồ.": "Included only the first {g}/{tg} groups in the diagram.",
+  "Đang tạo link sơ đồ…": "Building diagram link…",
+  "Quá nhiều điện ({s} điện · {g} nhóm) để mở qua link — hãy chọn 1 nhóm hoặc bấm “Chép Mermaid”.": "Too many messages ({s} messages · {g} groups) for a link — select 1 group or click “Copy Mermaid”.",
+  "Không tạo được link sơ đồ ({msg}) — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.": "Could not build diagram link ({msg}) — click “Copy Mermaid” and paste into Diagram Editor.",
+  "Link sơ đồ vượt 2 MB — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.": "Diagram link exceeds 2 MB — click “Copy Mermaid” and paste into Diagram Editor.",
+  "Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng.": "Click a group card to select it for the flow diagram.",
 });
 // DOM lookup, HTML escape, clipboard (with fallback), download (revokes Blob URL), file reading, prefixed localStorage.
 const $ = id => document.getElementById(id);
@@ -5832,6 +5859,170 @@ const FinReply = (() => {
 
   return { readFields, options, buildReply, nakFields, canResendNak, buildNakResend };
 })();
+// Pure flow-to-Mermaid sequenceDiagram generator (no DOM): converts FinFlow reconciliation groups into Mermaid sequenceDiagram syntax.
+// FinFlowMermaid.render(groups, opts?) → { code, groupCount, stepCount, totalGroups, totalSteps, truncated, tooMany }.
+const FinFlowMermaid = (() => {
+  const LIMITS = { maxLinkGroups: 20, maxLinkSteps: 80, maxCopyGroups: 100, maxCopySteps: 400 };
+  const IS_BIC8 = /^[A-Z]{6}[A-Z0-9]{2}$/;
+  const SAFE_SUB = /^[A-Za-z0-9]{1,6}$/;
+
+  // Mermaid sequenceDiagram treats #, ;, : and angle brackets as syntax/entities; single-pass map avoids double-escaping.
+  const ESC_MAP = { "#": "#35;", ";": "#59;", ":": "#58;", "<": "#60;", ">": "#62;", '"': "#34;" };
+  function escapeLabel(s) {
+    return String(s == null ? "" : s)
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+      .replace(/[#;:<>"]/g, ch => ESC_MAP[ch]);
+  }
+
+  function vsdBicSet() {
+    return new Set(FinCatalog.profiles().flatMap(p => p.vsdBics).concat("VSDSVN18"));
+  }
+
+  function counterpartyLabel(profileId) {
+    const p = FinCatalog.profile(profileId);
+    const prefix = profileId === "ccp" ? "CCP" : "VSD";
+    return p && p.vsdBic ? `${prefix} (${p.vsdBic})` : prefix;
+  }
+
+  function memberBicFrom(groups, messages, scrub) {
+    if (!Array.isArray(messages) || !messages.length) return "";
+    const vsd = vsdBicSet(), found = new Set();
+    for (const g of groups) {
+      for (const s of g.steps) {
+        const m = messages[s.index];
+        if (!m) continue;
+        const cands = [m.b1 && m.b1.bic8, m.b2 && m.b2.receiver.slice(0, 8), m.b2 && m.b2.sender.slice(0, 8)];
+        for (const raw of cands) {
+          if (!raw) continue;
+          const b = scrub ? scrub(raw).slice(0, 8) : raw;
+          if (IS_BIC8.test(b) && !vsd.has(b)) found.add(b);
+        }
+      }
+    }
+    return found.size === 1 ? [...found][0] : "";
+  }
+
+  function subFromMsg(msg) {
+    if (!msg || !Array.isArray(msg.fields)) return "";
+    const f = msg.fields.find(x => x.tag === "12");
+    const v = f ? f.value.trim() : "";
+    return SAFE_SUB.test(v) ? v : "";
+  }
+
+  function stepArrow(step, msg, vId) {
+    if (step.role === "ack") return `${vId}-->>M`;
+    if (step.role === "nak") return `${vId}--xM`;
+    const isVsdCopy = step.role === "echo" || !!(msg && msg.b2 && msg.b2.io === "I" && msg.b2.mir);
+    if (isVsdCopy) return `${vId}-->>M`;
+    if (step.io === "I") return `M->>${vId}`;
+    return `${vId}->>M`;
+  }
+
+  function stepLabel(step, msg, li, mask, scrub) {
+    const n = step.index + 1;
+    const errTag = step.errors > 0 ? ` [✖ ${step.errors} ${li ? (step.errors === 1 ? "error" : "errors") : "lỗi"}]` : "";
+    if (step.role === "ack") return `#${n} ACK${errTag}`;
+    if (step.role === "nak") {
+      const code = step.nakCode ? ` [${step.nakCode}]` : "";
+      const mean = step.nakMeaning ? step.nakMeaning[li] : "";
+      const rawReason = !mask && step.nakReason ? (scrub ? scrub(step.nakReason) : step.nakReason).trim() : "";
+      const detail = [mean, rawReason].filter(Boolean).join(" — ");
+      return `#${n} NAK${code}${detail ? " — " + detail : ""}`;
+    }
+    const t = step.typeId ? FinCatalog.type(step.typeId) : null;
+    const mt = t ? `MT${t.mt}` : (msg && msg.b2 && msg.b2.mt ? `MT${msg.b2.mt}` : String(step.mt || "?").replace(/^[IO]/, "MT"));
+    const sub = t && t.sub ? t.sub : subFromMsg(msg);
+    const name = t ? t.name[li] : (li ? "Unknown type" : "Không rõ loại");
+    const echoTag = step.role === "echo" ? (li ? " (echo)" : " (bản sao)") : "";
+    return `#${n} ${mt}${sub ? ` :12:${sub}` : ""} — ${name}${echoTag}${errTag}`;
+  }
+
+  function missingLabel(m, li) {
+    if (m.kind === "ack") return li ? `✖ Missing: ACK/NAK for #${m.forIndex + 1}` : `✖ Thiếu: ACK/NAK cho #${m.forIndex + 1}`;
+    if (m.kind === "echo") return li ? `✖ Missing: echoed original for ACK #${m.forIndex + 1}` : `✖ Thiếu: bản sao điện gốc cho ACK #${m.forIndex + 1}`;
+    const t = m.typeId ? FinCatalog.type(m.typeId) : null;
+    const step = t ? `MT${t.mt}${t.sub ? ` :12:${t.sub}` : ""} — ${t.name[li]}` : (m.typeId || "?");
+    return li ? `✖ Missing: ${step}` : `✖ Thiếu: ${step}`;
+  }
+
+  function render(groups, opts = {}) {
+    const list = Array.isArray(groups) ? groups.filter(Boolean) : (groups ? [groups] : []);
+    if (!list.length) return { code: "", groupCount: 0, stepCount: 0, totalGroups: 0, totalSteps: 0, truncated: false, tooMany: false };
+
+    const li = opts.lang === "en" ? 1 : 0;
+    const mask = !!opts.mask;
+    const scrub = typeof opts.scrub === "function" ? opts.scrub : null;
+    const messages = Array.isArray(opts.messages) ? opts.messages : null;
+    const maxGroups = Number.isFinite(opts.maxGroups) ? opts.maxGroups : LIMITS.maxCopyGroups;
+    const maxSteps = Number.isFinite(opts.maxSteps) ? opts.maxSteps : LIMITS.maxCopySteps;
+
+    const totalGroups = list.length;
+    const totalSteps = list.reduce((sum, g) => sum + (g.steps ? g.steps.length : 0), 0);
+    const tooMany = totalGroups > LIMITS.maxLinkGroups || totalSteps > LIMITS.maxLinkSteps;
+
+    const picked = [];
+    let stepCount = 0;
+    for (const g of list) {
+      const len = g.steps ? g.steps.length : 0;
+      if (picked.length >= maxGroups || (picked.length > 0 && stepCount + len > maxSteps)) break;
+      picked.push(g);
+      stepCount += len;
+    }
+    const truncated = picked.length < totalGroups;
+
+    const profiles = [...new Set(picked.map(g => g.profile || opts.profile || "bond"))];
+    const singleProfile = profiles.length === 1;
+    const vIdOf = p => (singleProfile ? "V" : `V_${p}`);
+
+    const mBic = mask ? "" : memberBicFrom(picked, messages, scrub);
+    const memberLabel = li ? (mBic ? `Member (${mBic})` : "Member") : (mBic ? `Thành viên (${mBic})` : "Thành viên");
+
+    const lines = ["sequenceDiagram", `    participant M as ${escapeLabel(memberLabel)}`];
+    for (const p of profiles) lines.push(`    participant ${vIdOf(p)} as ${escapeLabel(counterpartyLabel(p))}`);
+
+    picked.forEach((g, gi) => {
+      const vId = vIdOf(g.profile || opts.profile || "bond");
+      const rawKey = scrub ? scrub(g.key || "") : (g.key || "");
+      const gLabel = Array.isArray(g.label) ? (g.label[li] || g.label[0] || "") : "";
+      const gTitle = mask
+        ? `${li ? "Group" : "Nhóm"} #${gi + 1}${gLabel ? " — " + gLabel : ""}`
+        : [rawKey, gLabel].filter(Boolean).join(" — ");
+      lines.push(`    Note over M,${vId}: ${escapeLabel(gTitle)}`);
+
+      for (const s of (Array.isArray(g.steps) ? g.steps : [])) {
+        const msg = messages ? messages[s.index] : null;
+        const arrow = stepArrow(s, msg, vId);
+        const label = escapeLabel(stepLabel(s, msg, li, mask, scrub));
+        if (s.role === "nak") {
+          lines.push("    rect rgb(254, 226, 226)");
+          lines.push(`        ${arrow}: ${label}`);
+          lines.push("    end");
+        } else {
+          lines.push(`    ${arrow}: ${label}`);
+        }
+      }
+
+      if (g.missing && g.missing.length) {
+        lines.push("    rect rgb(254, 226, 226)");
+        for (const m of g.missing) lines.push(`        Note over M,${vId}: ${escapeLabel(missingLabel(m, li))}`);
+        lines.push("    end");
+      }
+    });
+
+    if (truncated) {
+      const left = totalGroups - picked.length;
+      const lastV = vIdOf(picked[picked.length - 1].profile || opts.profile || "bond");
+      const tail = li ? `… ${left} more group(s) omitted` : `… còn ${left} nhóm chưa hiện`;
+      lines.push(`    Note over M,${lastV}: ${escapeLabel(tail)}`);
+    }
+
+    return { code: lines.join("\n"), groupCount: picked.length, stepCount, totalGroups, totalSteps, truncated, tooMany };
+  }
+
+  return { render, escapeLabel, LIMITS };
+})();
 // Bond (VSDSVN01) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, bond DEMB2601.
 const BondSamples = (() => {
   const B5 = "-}{5:{MAC:00000000}{CHK:000000000000}{TNG:}}";
@@ -8534,11 +8725,130 @@ const FinStatsMode = (() => {
   FinApp.registerMode("stats", { label: "📊 Thống kê", mount, unmount });
   return { render };
 })();
-// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV respects "Che dữ liệu" + ⚙ member BIC.
+// Opens a FinFlow Mermaid sequenceDiagram in Diagram Editor via its #pako: payload ({code, mermaid, autoSync, updateDiagram}), plus "Chép Mermaid".
+// Follows FixHandoff: <a> has no href until ShareCodec.encode resolves; > 2 MB or too many messages disables the link and guides to "Chép Mermaid".
+const DiagramHandoff = (() => {
+  const MAX_URL = 2e6;
+  const MERMAID_CFG = '{\n  "theme": "default"\n}';
+  let seq = 0, lastBlockedNote = "";
+
+  const payload = code => ({ code, mermaid: MERMAID_CFG, autoSync: true, updateDiagram: true });
+
+  async function href(code) {
+    if (!code) return null;
+    const u = new URL("diagram-editor.html", location.href);
+    u.hash = await ShareCodec.encode(payload(code));
+    return u.href.length > MAX_URL ? null : u.href;
+  }
+
+  function disableLink(a, reason) {
+    a.removeAttribute("href");
+    a.classList.add("is-disabled");
+    a.setAttribute("aria-disabled", "true");
+    if (reason) a.title = reason;
+  }
+
+  function enableLink(a, url, tip) {
+    a.href = url;
+    a.classList.remove("is-disabled");
+    a.removeAttribute("aria-disabled");
+    if (tip) a.title = tip;
+  }
+
+  function controlsHtml(opts) {
+    const esc = Dom.esc;
+    const hasGroups = !!opts.hasGroups;
+    const selChip = opts.selectedLabel
+      ? ` <span class="rc-sel-chip" title="${esc(T("Đang chọn 1 nhóm cho sơ đồ luồng"))}"><span>${esc(opts.selectedLabel)}</span><button type="button" id="rcClearSel" title="${esc(T("Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc"))}" aria-label="${esc(T("Bỏ chọn nhóm"))}">×</button></span>`
+      : "";
+    return ` <a class="btn${hasGroups ? "" : " is-disabled"}" id="rcDiagOpen" data-diagram-handoff target="_blank" rel="noopener"${hasGroups ? "" : ' aria-disabled="true"'} title="${esc(T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)"))}">🗺 ${esc(T("Sơ đồ luồng"))}</a>`
+      + ` <button type="button" id="rcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)"))}"${hasGroups ? "" : " disabled"}>${esc(T("Chép Mermaid"))}</button>`
+      + selChip;
+  }
+
+  function bind(tools, ctx) {
+    const a = tools.querySelector("a[data-diagram-handoff]");
+    const copyBtn = tools.querySelector("#rcDiagCopy");
+    const clearBtn = tools.querySelector("#rcClearSel");
+    if (clearBtn && ctx.onClearSel) clearBtn.onclick = ctx.onClearSel;
+
+    const groups = ctx.groups || [];
+    if (!a || !copyBtn || !groups.length) {
+      if (a) disableLink(a);
+      return null;
+    }
+
+    const res = FinFlowMermaid.render(groups, {
+      messages: ctx.msgs,
+      profile: ctx.tab,
+      mask: !!ctx.masked,
+      lang: I18n.lang,
+      scrub: FinLink.scrub,
+    });
+
+    const num = I18n.num;
+    const openTip = T("Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)");
+    let blockedReason = "";
+
+    copyBtn.onclick = async () => {
+      if (!res.code) return ctx.onNote(T("Không có nhóm nào để tạo sơ đồ."), "bad");
+      if (await Dom.copy(res.code)) {
+        const extra = (ctx.masked ? " " + T("Dữ liệu đã che.") : "")
+          + (res.truncated ? " " + T("Chỉ đưa {g}/{tg} nhóm đầu vào sơ đồ.", { g: num(res.groupCount), tg: num(res.totalGroups) }) : "");
+        ctx.onNote(T("✔ Đã chép mã Mermaid ({g} nhóm · {s} điện).", { g: num(res.groupCount), s: num(res.stepCount) }) + extra, res.truncated ? "warn" : "good");
+      } else {
+        ctx.onNote(T("✖ Trình duyệt chặn sao chép."), "bad");
+      }
+    };
+
+    a.onclick = e => {
+      if (!a.getAttribute("href")) {
+        e.preventDefault();
+        if (blockedReason) ctx.onNote(blockedReason, "warn");
+      }
+    };
+
+    const n = ++seq;
+    const clearOwnNote = () => {
+      if (lastBlockedNote && $("note") && $("note").textContent === lastBlockedNote) ctx.onNote("");
+      lastBlockedNote = "";
+    };
+    if (res.tooMany) {
+      blockedReason = T("Quá nhiều điện ({s} điện · {g} nhóm) để mở qua link — hãy chọn 1 nhóm hoặc bấm “Chép Mermaid”.", { s: num(res.totalSteps), g: num(res.totalGroups) });
+      disableLink(a, blockedReason);
+      lastBlockedNote = blockedReason;
+      ctx.onNote(blockedReason, "warn");
+      return res;
+    }
+
+    disableLink(a, T("Đang tạo link sơ đồ…"));
+    (async () => {
+      let url = null, err = null;
+      try { url = await href(res.code); } catch (e) { err = e; console.error(e); }
+      if (n !== seq || !a.isConnected) return;
+      if (url) {
+        enableLink(a, url, openTip);
+        clearOwnNote();
+      } else {
+        blockedReason = err
+          ? T("Không tạo được link sơ đồ ({msg}) — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.", { msg: err.message })
+          : T("Link sơ đồ vượt 2 MB — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.");
+        disableLink(a, blockedReason);
+        lastBlockedNote = blockedReason;
+        ctx.onNote(blockedReason, "warn");
+      }
+    })();
+
+    return res;
+  }
+
+  return { MAX_URL, MERMAID_CFG, payload, href, controlsHtml, bind };
+})();
+// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV & Mermaid flow diagram respect "Che dữ liệu" + ⚙ member BIC.
 const FinReconcileMode = (() => {
   const esc = s => Dom.esc(s);
   const PAGE = 200;
-  let el = null, tools = null, mounted = false, statusFilter = "all", limit = PAGE, lastTab = "";
+  let el = null, tools = null, mounted = false, statusFilter = "all", selectedKey = "", limit = PAGE, lastTab = "";
 
   const langIdx = () => (I18n.lang === "en" ? 1 : 0);
   const typeLabel = id => {
@@ -8548,11 +8858,7 @@ const FinReconcileMode = (() => {
     return `${mt} — ${t.name[langIdx()]}`;
   };
 
-  function statusText(s) {
-    if (s === "ok") return T("Đủ");
-    if (s === "missing") return T("Chưa đủ");
-    return T("Lỗi");
-  }
+  const statusText = s => (s === "ok" ? T("Đủ") : s === "missing" ? T("Chưa đủ") : T("Lỗi"));
 
   function missingText(m, msgs, chks) {
     if (m.kind === "ack") {
@@ -8588,11 +8894,7 @@ const FinReconcileMode = (() => {
     return T("Bấm để xem điện #{n}: {name}", { n: s.index + 1, name: base });
   }
 
-  function jumpToMessage(index) {
-    FinApp.setMode("read");
-    FinApp.select(index);
-    PhoneLayout.show(2);
-  }
+  function jumpToMessage(index) { FinApp.setMode("read"); FinApp.select(index); PhoneLayout.show(2); }
 
   function exportCsv() {
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
@@ -8609,10 +8911,7 @@ const FinReconcileMode = (() => {
     if (!list.length) return FinApp.note(T("Không có nhóm nào khớp bộ lọc để xuất."), "bad");
     const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lỗi / NAK")];
     const body = list.map((g, idx) => [
-      idx + 1,
-      FinLink.scrub(g.key),
-      statusText(g.status),
-      g.steps.length,
+      idx + 1, FinLink.scrub(g.key), statusText(g.status), g.steps.length,
       FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
       FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
       FinLink.scrub(g.issues.map(issueText).join("; ")),
@@ -8644,16 +8943,12 @@ const FinReconcileMode = (() => {
       ? `<ul class="rc-notes">${notes.join("")}</ul>`
       : `<div class="rc-clean muted">${esc(T("Đầy đủ các bước đã biết trong dữ liệu đã nạp."))}</div>`;
 
-    return `<article class="rc-card ${badgeCls}">`
-      + `<div class="rc-head">`
-      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span>`
-      + `<code class="rc-key">${esc(g.key)}</code>`
-      + `<span class="rc-name">${esc(g.label[langIdx()])}</span>`
-      + `<span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
-      + `</div>`
-      + `<div class="rc-steps">${stepsHtml}</div>`
-      + notesHtml
-      + `</article>`;
+    const isSel = g.key === selectedKey;
+    return `<article class="rc-card ${badgeCls}${isSel ? " rc-sel" : ""}" data-k="${esc(g.key)}"><div class="rc-head">`
+      + `<button type="button" class="rc-pick" data-pick="${esc(g.key)}" aria-pressed="${isSel}" title="${esc(T("Chọn nhóm này cho sơ đồ luồng"))}">${isSel ? "●" : "○"}</button>`
+      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span><code class="rc-key">${esc(g.key)}</code>`
+      + `<span class="rc-name">${esc(g.label[langIdx()])}</span><span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
+      + `</div><div class="rc-steps">${stepsHtml}</div>${notesHtml}</article>`;
   }
 
   function render() {
@@ -8662,19 +8957,30 @@ const FinReconcileMode = (() => {
     const groups = FinFlow.build(msgs, { profile: st.tab, chks: st.chks, chains: st.chains });
     const sum = FinFlow.summary(groups);
 
+    const shown = statusFilter === "all" ? groups : groups.filter(g => g.status === statusFilter);
+    const selIdx = selectedKey ? shown.findIndex(g => g.key === selectedKey) : -1;
+    if (selectedKey && selIdx < 0) selectedKey = "";
+    const targetGroups = selIdx >= 0 ? [shown[selIdx]] : shown;
+    const isMasked = $("maskShare").checked;
+    const selectedLabel = selIdx >= 0 ? (isMasked ? T("Nhóm #{n}", { n: selIdx + 1 }) : FinLink.scrub(selectedKey)) : "";
+
     tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)", { n: num(msgs.length), g: num(sum.total) }))}</span>`
+      + DiagramHandoff.controlsHtml({ hasGroups: targetGroups.length > 0, selectedLabel })
       + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
       + ` <button type="button" id="rcBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
     const back = $("rcBack"), csvBtn = $("rcCsv");
     if (back) back.onclick = () => FinApp.setMode("read");
     if (csvBtn) csvBtn.onclick = exportCsv;
+    DiagramHandoff.bind(tools, {
+      groups: targetGroups, msgs, tab: st.tab, masked: isMasked,
+      onClearSel: () => { selectedKey = ""; render(); }, onNote: FinApp.note,
+    });
 
     if (!msgs.length) {
       el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
       return;
     }
 
-    const shown = statusFilter === "all" ? groups : groups.filter(g => g.status === statusFilter);
     const slice = shown.slice(0, limit);
     const kpis = [
       kpiCard("all", T("Tổng nhóm"), num(sum.total), FinTabs.label(st.tab), ""),
@@ -8692,7 +8998,7 @@ const FinReconcileMode = (() => {
 
     el.innerHTML = `<div class="st-root rc-root">`
       + `<div class="st-kpis">${kpis.join("")}</div>`
-      + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))}</p>`
+      + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))} ${esc(T("Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng."))}</p>`
       + `<div class="rc-list">${listHtml}</div>${moreHtml}`
       + `</div>`;
   }
@@ -8702,7 +9008,11 @@ const FinReconcileMode = (() => {
     if (step) { jumpToMessage(Number(step.dataset.i)); return; }
     const kpi = target.closest(".st-kpi[data-f]");
     if (kpi) { statusFilter = kpi.dataset.f; limit = PAGE; render(); return; }
-    if (target.closest("#rcMore")) { limit += PAGE; render(); }
+    if (target.closest("#rcMore")) { limit += PAGE; render(); return; }
+    const pick = target.closest("button.rc-pick[data-pick]");
+    const card = !pick && !target.closest("button, a") ? target.closest(".rc-card[data-k]") : null;
+    const k = pick ? pick.dataset.pick : card ? card.dataset.k : "";
+    if (k) { selectedKey = selectedKey === k ? "" : k; render(); }
   }
 
   function mount(ctx) {
@@ -8718,9 +9028,11 @@ const FinReconcileMode = (() => {
         }
       });
       I18n.onChange(() => { if (mounted) render(); });
+      const maskEl = $("maskShare");
+      if (maskEl) maskEl.addEventListener("change", () => { if (mounted) render(); });
     }
     mounted = true;
-    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; }
+    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; selectedKey = ""; }
     limit = PAGE;
     render();
   }

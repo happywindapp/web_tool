@@ -87,11 +87,18 @@
   /* Reconcile mode */
   .rc-root .st-kpi.rc-on { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
   .rc-list { display:flex; flex-direction:column; gap:8px; }
-  .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; }
+  .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; cursor:pointer; }
   .rc-card.rc-missing { border-left:3px solid var(--warn); }
   .rc-card.rc-error { border-left:3px solid var(--bad); }
   .rc-card.rc-ok { border-left:3px solid var(--good); }
+  .rc-card.rc-sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); background:color-mix(in srgb, var(--acc) 5%, var(--panel)); }
   .rc-head { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
+  .rc-pick { padding:1px 6px; min-height:0; font-size:calc(12px * var(--ui-k, 1)); border-radius:5px; border:1px solid var(--line); background:var(--gut); color:var(--muted); cursor:pointer; }
+  .rc-pick[aria-pressed="true"] { border-color:var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:700; }
+  .rc-sel-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 6px 2px 8px; border-radius:12px; border:1px solid var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); font-size:calc(12px * var(--ui-k, 1)); max-width:220px; }
+  .rc-sel-chip > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rc-sel-chip > button { border:0; background:transparent; padding:0 3px; min-height:0; line-height:1; color:var(--ink); font-weight:700; cursor:pointer; }
+  a.btn.is-disabled, a.btn:not([href]) { opacity:.55; cursor:not-allowed; }
   .rc-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; white-space:nowrap; }
   .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-error { color:var(--bad); }
   .rc-key { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }

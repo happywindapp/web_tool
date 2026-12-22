@@ -1,8 +1,8 @@
-// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV respects "Che dữ liệu" + ⚙ member BIC.
+// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV & Mermaid flow diagram respect "Che dữ liệu" + ⚙ member BIC.
 const FinReconcileMode = (() => {
   const esc = s => Dom.esc(s);
   const PAGE = 200;
-  let el = null, tools = null, mounted = false, statusFilter = "all", limit = PAGE, lastTab = "";
+  let el = null, tools = null, mounted = false, statusFilter = "all", selectedKey = "", limit = PAGE, lastTab = "";
 
   const langIdx = () => (I18n.lang === "en" ? 1 : 0);
   const typeLabel = id => {
@@ -12,11 +12,7 @@ const FinReconcileMode = (() => {
     return `${mt} — ${t.name[langIdx()]}`;
   };
 
-  function statusText(s) {
-    if (s === "ok") return T("Đủ");
-    if (s === "missing") return T("Chưa đủ");
-    return T("Lỗi");
-  }
+  const statusText = s => (s === "ok" ? T("Đủ") : s === "missing" ? T("Chưa đủ") : T("Lỗi"));
 
   function missingText(m, msgs, chks) {
     if (m.kind === "ack") {
@@ -52,11 +48,7 @@ const FinReconcileMode = (() => {
     return T("Bấm để xem điện #{n}: {name}", { n: s.index + 1, name: base });
   }
 
-  function jumpToMessage(index) {
-    FinApp.setMode("read");
-    FinApp.select(index);
-    PhoneLayout.show(2);
-  }
+  function jumpToMessage(index) { FinApp.setMode("read"); FinApp.select(index); PhoneLayout.show(2); }
 
   function exportCsv() {
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
@@ -73,10 +65,7 @@ const FinReconcileMode = (() => {
     if (!list.length) return FinApp.note(T("Không có nhóm nào khớp bộ lọc để xuất."), "bad");
     const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lỗi / NAK")];
     const body = list.map((g, idx) => [
-      idx + 1,
-      FinLink.scrub(g.key),
-      statusText(g.status),
-      g.steps.length,
+      idx + 1, FinLink.scrub(g.key), statusText(g.status), g.steps.length,
       FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
       FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
       FinLink.scrub(g.issues.map(issueText).join("; ")),
@@ -108,16 +97,12 @@ const FinReconcileMode = (() => {
       ? `<ul class="rc-notes">${notes.join("")}</ul>`
       : `<div class="rc-clean muted">${esc(T("Đầy đủ các bước đã biết trong dữ liệu đã nạp."))}</div>`;
 
-    return `<article class="rc-card ${badgeCls}">`
-      + `<div class="rc-head">`
-      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span>`
-      + `<code class="rc-key">${esc(g.key)}</code>`
-      + `<span class="rc-name">${esc(g.label[langIdx()])}</span>`
-      + `<span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
-      + `</div>`
-      + `<div class="rc-steps">${stepsHtml}</div>`
-      + notesHtml
-      + `</article>`;
+    const isSel = g.key === selectedKey;
+    return `<article class="rc-card ${badgeCls}${isSel ? " rc-sel" : ""}" data-k="${esc(g.key)}"><div class="rc-head">`
+      + `<button type="button" class="rc-pick" data-pick="${esc(g.key)}" aria-pressed="${isSel}" title="${esc(T("Chọn nhóm này cho sơ đồ luồng"))}">${isSel ? "●" : "○"}</button>`
+      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span><code class="rc-key">${esc(g.key)}</code>`
+      + `<span class="rc-name">${esc(g.label[langIdx()])}</span><span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
+      + `</div><div class="rc-steps">${stepsHtml}</div>${notesHtml}</article>`;
   }
 
   function render() {
@@ -126,19 +111,30 @@ const FinReconcileMode = (() => {
     const groups = FinFlow.build(msgs, { profile: st.tab, chks: st.chks, chains: st.chains });
     const sum = FinFlow.summary(groups);
 
+    const shown = statusFilter === "all" ? groups : groups.filter(g => g.status === statusFilter);
+    const selIdx = selectedKey ? shown.findIndex(g => g.key === selectedKey) : -1;
+    if (selectedKey && selIdx < 0) selectedKey = "";
+    const targetGroups = selIdx >= 0 ? [shown[selIdx]] : shown;
+    const isMasked = $("maskShare").checked;
+    const selectedLabel = selIdx >= 0 ? (isMasked ? T("Nhóm #{n}", { n: selIdx + 1 }) : FinLink.scrub(selectedKey)) : "";
+
     tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)", { n: num(msgs.length), g: num(sum.total) }))}</span>`
+      + DiagramHandoff.controlsHtml({ hasGroups: targetGroups.length > 0, selectedLabel })
       + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
       + ` <button type="button" id="rcBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
     const back = $("rcBack"), csvBtn = $("rcCsv");
     if (back) back.onclick = () => FinApp.setMode("read");
     if (csvBtn) csvBtn.onclick = exportCsv;
+    DiagramHandoff.bind(tools, {
+      groups: targetGroups, msgs, tab: st.tab, masked: isMasked,
+      onClearSel: () => { selectedKey = ""; render(); }, onNote: FinApp.note,
+    });
 
     if (!msgs.length) {
       el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
       return;
     }
 
-    const shown = statusFilter === "all" ? groups : groups.filter(g => g.status === statusFilter);
     const slice = shown.slice(0, limit);
     const kpis = [
       kpiCard("all", T("Tổng nhóm"), num(sum.total), FinTabs.label(st.tab), ""),
@@ -156,7 +152,7 @@ const FinReconcileMode = (() => {
 
     el.innerHTML = `<div class="st-root rc-root">`
       + `<div class="st-kpis">${kpis.join("")}</div>`
-      + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))}</p>`
+      + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))} ${esc(T("Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng."))}</p>`
       + `<div class="rc-list">${listHtml}</div>${moreHtml}`
       + `</div>`;
   }
@@ -166,7 +162,11 @@ const FinReconcileMode = (() => {
     if (step) { jumpToMessage(Number(step.dataset.i)); return; }
     const kpi = target.closest(".st-kpi[data-f]");
     if (kpi) { statusFilter = kpi.dataset.f; limit = PAGE; render(); return; }
-    if (target.closest("#rcMore")) { limit += PAGE; render(); }
+    if (target.closest("#rcMore")) { limit += PAGE; render(); return; }
+    const pick = target.closest("button.rc-pick[data-pick]");
+    const card = !pick && !target.closest("button, a") ? target.closest(".rc-card[data-k]") : null;
+    const k = pick ? pick.dataset.pick : card ? card.dataset.k : "";
+    if (k) { selectedKey = selectedKey === k ? "" : k; render(); }
   }
 
   function mount(ctx) {
@@ -182,9 +182,11 @@ const FinReconcileMode = (() => {
         }
       });
       I18n.onChange(() => { if (mounted) render(); });
+      const maskEl = $("maskShare");
+      if (maskEl) maskEl.addEventListener("change", () => { if (mounted) render(); });
     }
     mounted = true;
-    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; }
+    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; selectedKey = ""; }
     limit = PAGE;
     render();
   }

@@ -1,0 +1,20 @@
+// English UI strings for Phase 07 (Flow diagram Mermaid export + Diagram Editor handoff).
+I18n.add({
+  "Sơ đồ luồng": "Flow diagram",
+  "Chép Mermaid": "Copy Mermaid",
+  "Mở sơ đồ luồng Mermaid ở Diagram Editor (tab mới; tôn trọng Che dữ liệu và BIC ⚙)": "Open Mermaid flow diagram in Diagram Editor (new tab; respects Mask data and ⚙ BIC)",
+  "Chép mã Mermaid sequenceDiagram vào clipboard (tôn trọng Che dữ liệu và BIC ⚙)": "Copy Mermaid sequenceDiagram code to clipboard (respects Mask data and ⚙ BIC)",
+  "Đang chọn 1 nhóm cho sơ đồ luồng": "1 group selected for flow diagram",
+  "Bỏ chọn nhóm để xuất toàn bộ nhóm đang lọc": "Clear group selection to export all filtered groups",
+  "Bỏ chọn nhóm": "Clear group selection",
+  "Chọn nhóm này cho sơ đồ luồng": "Select this group for flow diagram",
+  "Nhóm #{n}": "Group #{n}",
+  "Không có nhóm nào để tạo sơ đồ.": "No groups available to build a diagram.",
+  "✔ Đã chép mã Mermaid ({g} nhóm · {s} điện).": "✔ Copied Mermaid code ({g} group(s) · {s} message(s)).",
+  "Chỉ đưa {g}/{tg} nhóm đầu vào sơ đồ.": "Included only the first {g}/{tg} groups in the diagram.",
+  "Đang tạo link sơ đồ…": "Building diagram link…",
+  "Quá nhiều điện ({s} điện · {g} nhóm) để mở qua link — hãy chọn 1 nhóm hoặc bấm “Chép Mermaid”.": "Too many messages ({s} messages · {g} groups) for a link — select 1 group or click “Copy Mermaid”.",
+  "Không tạo được link sơ đồ ({msg}) — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.": "Could not build diagram link ({msg}) — click “Copy Mermaid” and paste into Diagram Editor.",
+  "Link sơ đồ vượt 2 MB — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.": "Diagram link exceeds 2 MB — click “Copy Mermaid” and paste into Diagram Editor.",
+  "Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng.": "Click a group card to select it for the flow diagram.",
+});
