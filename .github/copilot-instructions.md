@@ -14,6 +14,7 @@
 
 - **DB READ-ONLY:** chỉ `SELECT`/`SHOW`/`EXPLAIN`/metadata. Mọi INSERT/UPDATE/DELETE/DDL → viết SQL hoàn chỉnh, giải thích tác động, để user TỰ chạy. Mọi DB, mọi môi trường, kể cả khi user ra lệnh trực tiếp.
 - **Git:** KHÔNG tự `git commit`/`git push`/`gh pr create`. Chuẩn bị (stage/message/PR body) xong → đưa lệnh cho user tự chạy. "review/check/verify/build" KHÔNG phải là cho phép commit.
+- **Không nêu tên công ty:** tool, docs, `ai-context/`, memory, plan/report KHÔNG được ghi tên viết tắt 3 chữ cái của công ty (H-S-C, viết liền) — dùng "Công ty chứng khoán"; dữ liệu mẫu (BIC, tài khoản, mã CK) là dữ liệu giả hoàn toàn.
 - **Secrets:** không đọc/commit `server-config.md`, `.env*`, `*.local`; chỉ dùng `server-config.example.md` làm mẫu.
 - **File ops:** đọc/ghi/sửa file thường → làm trực tiếp. Hành động phá hủy/bất thường → xác nhận trước.
 - **Markdown mới:** chỉ trong `plans/` (plan, report), `docs/` (tài liệu kỹ thuật), `Documents/` (tài liệu cho người đọc), `ai-context/memory/` (bài học), `.agents/skills/` (skill), trừ khi user yêu cầu rõ.

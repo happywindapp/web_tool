@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://quan111.goatcounter.com">
+<title>Điện MT (.fin)</title>
+<style>
+/* @include ../data-workbench/styles/base.css */
+/* @include ../data-workbench/styles/app-bar-tabs-toolbar-surfaces.css */
+/* @include ../data-workbench/styles/theme-filter-popover-chips.css */
+/* @include styles/fin-message-workbench.css */
+/* @include ../data-workbench/styles/phone-portrait-layout.css */
+</style>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  if (!local) document.documentElement.classList.add("hosted");
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    // GoatCounter cache mỗi URL (kể cả 404) tới 4 giờ ⇒ đổi start mỗi 10 phút; mọi ngày trước khi ra mắt cho cùng tổng
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="btn" href="../index.html">← Trang chủ</a>
+  <h1>Điện MT (.fin)</h1>
+  <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
+  <a class="btn fix-link" href="fix-message-parser.html" title="Mở FIX Parser (log FIX 4.4 / Server Sàn)">↗ FIX Parser</a>
+  <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
+  <button id="settings" title="BIC thành viên của bạn ở từng tab — chỉ lưu trong trình duyệt này">⚙</button>
+  <button id="undo" title="Lấy lại nội dung đang soạn trước khi nạp mẫu / file / chuyển tab" hidden>↶ Khôi phục bản trước</button>
+  <label class="chk" title="Giao diện sáng / tối">Giao diện
+    <select id="theme"><option value="auto">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
+  <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
+  <span id="note" class="muted"></span>
+  <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+  <nav class="seg wb-nav" id="tabs" title="Mỗi tab theo 1 kết nối VSD: BIC, danh mục loại điện và nháp riêng"></nav>
+</header>
+<div class="toolbar">
+  <span class="seg" id="modes" title="Đọc điện có sẵn hoặc tạo điện mới"></span>
+  <span class="sep"></span>
+  <span class="read-tools">
+  <label class="btn" title="Mở 1 hay nhiều file .fin (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out"></label>
+  <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở rồi phân tích ngay"></select>
+  <button id="clear" data-pane-go="0" title="Xoá ô dữ liệu của tab đang mở">Xoá</button>
+  <button id="typeBtn" data-pane-go="1" title="Chỉ hiện các loại điện được chọn (theo danh mục của tab)">Lọc loại ▾</button>
+  <label class="chk" title="Chỉ hiện điện có lỗi ✖ (cảnh báo ⚠ không tính)"><input type="checkbox" id="onlyBad" data-pane-go="1">Chỉ điện lỗi</label>
+  </span>
+  <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
+  <span id="modeTools" class="mode-tools-slot"></span>
+</div>
+<div id="banner" class="banner" aria-live="polite"></div>
+<div class="seg pane-switch"><button>Dữ liệu</button><button>Danh sách điện</button><button>Chi tiết</button></div>
+<main class="work pane-scroller" id="readMode">
+  <section class="pane input-pane">
+    <div class="bar"><b>Dữ liệu (.fin)</b><span id="inInfo" class="muted"></span></div>
+    <div class="ed"><pre id="srcHl" class="code hl" aria-hidden="true"></pre><textarea id="src" class="code" spellcheck="false" placeholder="Dán nội dung file .fin (1 hay nhiều điện, kể cả ACK/NAK) hoặc kéo-thả file vào trang. Dòng bắt đầu bằng // là dòng chia tên file."></textarea></div>
+  </section>
+  <section class="pane list-pane">
+    <div class="bar"><b>Danh sách điện</b><span id="filterChips" class="chips" hidden></span><button id="csv" title="Tải danh sách điện đang lọc thành CSV (UTF-8, mở bằng Excel)">⬇ CSV</button><button id="json" title="Tải các điện đang lọc thành JSON (header, field, cây sequence, loại, lỗi)">⬇ JSON</button></div>
+    <div class="scroll" id="gridBox" tabindex="0" data-i18n-skip><table id="grid" class="grid"></table></div>
+  </section>
+  <section class="pane detail-pane">
+    <div class="bar"><b>Chi tiết</b></div>
+    <div class="scroll" id="detail" data-i18n-skip></div>
+  </section>
+</main>
+<footer class="status foot-row"><span id="status"></span>
+  <!-- @include ../data-workbench/partials/author-credit-in-footer.html -->
+</footer>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+// @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
+// @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
+// @include js/i18n/en-fin-workbench-ui-strings.js
+// @include js/i18n/en-fin-parser-issue-strings.js
+// @include ../data-workbench/js/core/dom-and-storage-helpers.js
+// @include ../data-workbench/js/core/share-link-codec.js
+// @include ../data-workbench/js/core/column-filter-popover-and-chips.js
+// @include ../data-workbench/js/core/theme-picker-auto-light-dark.js
+// @include ../data-workbench/js/core/ui-size-picker-small-medium-large.js
+// @include ../data-workbench/js/core/phone-pane-switcher.js
+// @include js/catalog/swift-field-formats-data.js
+// @include js/catalog/profile-registry.js
+// @include js/catalog/profile-dialects-data.js
+// @include js/catalog/bond-corporate-action-and-ack-catalog-data.js
+// @include js/catalog/bond-mt518-settlement-catalog-data.js
+// @include js/catalog/bond-mt598-account-catalog-data.js
+// @include js/catalog/bond-mt598-trade-and-allocation-catalog-data.js
+// @include js/catalog/bond-mt5xx-custody-catalog-data.js
+// @include js/catalog/carbon-custody-and-ack-catalog-data.js
+// @include js/catalog/carbon-mt518-settlement-catalog-data.js
+// @include js/catalog/carbon-mt598-account-catalog-data.js
+// @include js/catalog/carbon-mt598-trade-report-and-notice-catalog-data.js
+// @include js/catalog/ccp-margin-catalog-data.js
+// @include js/catalog/ccp-settlement-catalog-data.js
+// @include js/parser/vietnamese-telex-codec.js
+// @include js/parser/fin-file-splitter.js
+// @include js/parser/fin-field-tokenizer.js
+// @include js/parser/fin-sequence-tree.js
+// @include js/parser/fin-block-parser.js
+// @include js/model/message-type-identifier.js
+// @include js/model/swift-value-format-check.js
+// @include js/model/spec-deviation-detectors.js
+// @include js/model/fin-message-validator.js
+// @include js/model/message-explainer.js
+// @include js/model/message-chain-linker.js
+// @include js/model/sensitive-data-mask.js
+// @include js/samples/bond-samples.js
+// @include js/samples/carbon-samples.js
+// @include js/samples/ccp-samples.js
+// @include js/samples/demo-sample-registry.js
+// @include js/ui/project-tab-router.js
+// @include js/ui/message-row-model.js
+// @include js/ui/fin-input-and-file-drop.js
+// @include js/ui/message-list-table.js
+// @include js/ui/message-filters-and-chain.js
+// @include js/ui/message-detail-tree-pane.js
+// @include js/ui/settings-member-bic-dialog.js
+// @include js/ui/share-link-demo-and-export.js
+// @include js/ui/fix-parser-handoff-link.js
+// @include js/ui/fin-workbench-event-bindings.js
+// @include js/ui/fin-workbench-app.js
+FinApp.start();
+</script>
+<!-- @include partials/compose-mode-includes.html -->
+</body>
+</html>

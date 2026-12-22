@@ -1,0 +1,102 @@
+// "Chi tiết" pane: business summary, flags, actions, ACK/NAK, issues (click ⇒ mark + scroll the input to {line, col}, no focus), block 1/2 meaning, 16R/16S tree with field meanings.
+const FinDetail = (() => {
+  const ICON = { error: "✖", warn: "⚠" };
+  const esc = s => Dom.esc(s);
+  const L = () => (I18n.lang === "en" ? 1 : 0);
+  const pick = pair => (Array.isArray(pair) ? pair[L()] || pair[0] : pair || "");
+
+  // Notes for BICs in block 1/2: VSD/CCP of a tab, or the member BIC set in ⚙.
+  function bicNote(value, member) {
+    const b8 = String(value).slice(0, 8);
+    const p = FinCatalog.profiles().find(x => x.vsdBics.includes(b8));
+    if (p) return T("VSD — tab {tab}", { tab: FinTabs.label(p.id) });
+    return member && b8 === member.slice(0, 8) ? "★ " + T("BIC thành viên (của mình)") : "";
+  }
+
+  function header(m, member) {
+    const rows = FinExplain.header(m).map(h => {
+      const note = [pick(h.note), /^[A-Z0-9]{8,12}$/.test(h.value) ? bicNote(h.value, member) : ""].filter(Boolean).join(" · ");
+      return `<tr><th>${esc(pick(h.label))}</th><td><code>${esc(h.value)}</code></td><td class="muted">${esc(note)}</td></tr>`;
+    });
+    for (const [label, sub] of [["Block 3", m.b3], ["Block 5", m.b5]]) if (sub && sub.length)
+      rows.push(`<tr><th>${label}</th><td colspan="2"><code>${esc(sub.map(s => s.tag ? `{${s.tag}:${s.value}}` : s.value).join(""))}</code></td></tr>`);
+    return rows.length ? `<details class="hdr" open><summary>${esc(T("Header block 1/2"))}</summary><table class="kv">${rows.join("")}</table></details>` : "";
+  }
+
+  // Issues by first line of each field (a field spans f.lines.length lines).
+  function issueLines(issues) {
+    const by = new Map();
+    for (const x of issues) { if (!by.has(x.line)) by.set(x.line, []); by.get(x.line).push(x); }
+    return f => { const out = []; for (let k = 0; k < f.lines.length; k++) out.push(...(by.get(f.pos.line + k) || [])); return out; };
+  }
+
+  function fieldRow(e, issuesOf) {
+    const f = e.f, hits = issuesOf(f), lv = hits.some(x => x.level === "error") ? "lv-error" : hits.length ? "lv-warn" : "";
+    const tag = e.key.includes("::") ? `:${e.key}` : `:${e.key}:`;
+    const decoded = f.text !== f.value && f.text.trim() ? `<div class="fd">→ ${esc(f.text)}</div>` : "";
+    const code = e.code ? ` — <b>${esc(pick(e.code))}</b>` : "";
+    const tip = hits.map(x => `${x.line}:${x.col} ${T(x.msg, x.params)}`).join("\n");
+    return `<div class="fr ${lv}" data-line="${f.pos.line}" data-col="${f.pos.col}"${tip ? ` title="${esc(tip)}"` : ""}><span class="ft">${esc(tag)}</span>` +
+      `<div><div class="fv">${esc(f.value)}</div>${decoded}<div class="fm">${esc(pick(e.mean))}${code}${e.fmt ? ` <span class="muted">${esc(e.fmt)}</span>` : ""}</div></div></div>`;
+  }
+
+  // Fields and sub-sequences of a node in source order; 16R/16S become the <details> of their sequence.
+  function node(n, byField, issuesOf) {
+    const before = (a, b) => a.line - b.line || a.col - b.col;
+    const items = n.fields.filter(f => f.tag !== "16R" && f.tag !== "16S").map(f => ({ pos: f.pos, f })).concat(n.children.map(c => ({ pos: c.pos, c })));
+    const body = items.sort((a, b) => before(a.pos, b.pos)).map(it => it.f ? (byField.get(it.f) ? fieldRow(byField.get(it.f), issuesOf) : "") : seq(it.c, byField, issuesOf)).join("");
+    return body;
+  }
+  function seq(n, byField, issuesOf) {
+    const mean = FinFormats.seq(n.name);
+    return `<details class="seq" open><summary><code>16R ${esc(n.name)}</code> ${esc(pick(mean))}</summary><div class="seq-body">${node(n, byField, issuesOf)}</div></details>`;
+  }
+
+  function ackBox(m, msgs) {
+    const a = m.ack || {}, nak = a.code ? FinExplain.nak(a.code) : null;
+    const echo = a.echoIndex >= 0 && msgs[a.echoIndex] ? `<button data-act="go" data-i="${a.echoIndex}">→ ${esc(T("Điện gốc #{n}", { n: a.echoIndex + 1 }))}</button>` : `<span class="muted">${esc(T("Không có điện gốc đi kèm"))}</span>`;
+    const st = a.status === "ACK" ? "good" : "bad";
+    return `<div class="ackbox"><b class="${st}">${esc(a.status || "?")}</b>${a.code ? ` <code>${esc(a.code)}</code> ${esc(pick(nak))}` : ""}` +
+      `${a.reason ? `<div>${esc(T("Lý do"))}: ${esc(a.reason)}</div>` : ""}${a.time ? `<div class="muted">${esc(a.time)}</div>` : ""}<div>${echo}</div></div>`;
+  }
+
+  // ctx: { msg, chk, row, msgs, chainSize, member }
+  function render(el, ctx) {
+    const m = ctx.msg;
+    if (!m) { el.innerHTML = `<div class="empty">${esc(T("Chọn 1 điện trong danh sách để xem chi tiết."))}</div>`; return; }
+    const idr = ctx.chk.identity, r = ctx.row, issues = ctx.chk.issues;
+    const flags = [!r.sampled ? `<span class="flag warn" title="${esc(T("Loại điện dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "",
+      ctx.mine ? `<span class="flag">★ ${esc(T("điện của mình"))}</span>` : ""].join("");
+    const acts = [ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
+      m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
+      `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`].join("");
+    const list = issues.map(x => `<li class="${x.level}" data-line="${x.line}" data-col="${x.col}" title="${esc(x.ruleId)}">${ICON[x.level] || "ℹ"} <span class="muted">${x.line}:${x.col}</span> ${esc(T(x.msg, x.params))}</li>`).join("");
+    const byField = new Map(FinExplain.fields(m, idr.type).map(e => [e.f, e]));
+    const tree = m.tree ? node(m.tree, byField, issueLines(issues)) : "";
+    el.innerHTML =
+      `<div class="dhead"><b>${esc(r.type)}</b><code>${esc(idr.head + (idr.sub ? "." + idr.sub : ""))}</code><span class="muted">#${r.n} · ${esc(T("dòng {n}", { n: m.pos.line }))}</span>${flags}</div>` +
+      `<div class="purpose">${esc(FinExplain.summary(m, idr, I18n.lang))}</div>` +
+      `<div class="dacts">${acts}</div>` + (m.kind === "ack" ? ackBox(m, ctx.msgs) : "") +
+      (list ? `<ul class="issues">${list}</ul>` : `<div class="good">✔ ${esc(T("Không có lỗi hay cảnh báo."))}</div>`) +
+      header(m, ctx.member) + (tree ? `<div class="tree">${tree}</div>` : "");
+  }
+
+  // Marks the line of pos in the input and scrolls there; the caret moves but focus stays put (the phone carousel must not jump).
+  function revealAt(pos) {
+    const ta = $("src"), pre = $("srcHl"), at = FinInput.viewOffset(pos);
+    const end = ta.value.indexOf("\n", at), to = end < 0 ? ta.value.length : end;
+    ta.setSelectionRange(at, Math.max(at, to));
+    const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 19, padTop = parseFloat(cs.paddingTop) || 0;
+    const y = padTop + (ta.value.slice(0, at).split("\n").length - 1) * lh;
+    const x = (at - (ta.value.lastIndexOf("\n", at - 1) + 1)) * (parseFloat(cs.fontSize) || 12.5) * 0.55;
+    ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
+    ta.scrollLeft = x > ta.clientWidth * 0.7 ? x - ta.clientWidth / 3 : 0;
+    pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft;
+    pre.querySelectorAll(".hl-flag").forEach(e => e.remove());
+    const flag = pre.appendChild(document.createElement("div"));
+    flag.className = "hl-flag";
+    flag.style.top = y + "px"; flag.style.height = lh + "px";
+  }
+
+  return { render, revealAt };
+})();

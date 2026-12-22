@@ -6,7 +6,7 @@
 
 ## 1. Người dùng & mục đích
 
-Dev/QA/BA làm hệ thống giao dịch (HSC Bond/Carbon ↔ Server Sàn, broker ↔ sàn) cần **đọc nhanh message/log FIX**: tag nào nghĩa gì,
+Dev/QA/BA làm hệ thống giao dịch (Bond/Carbon của Công ty chứng khoán ↔ Server Sàn, broker ↔ sàn) cần **đọc nhanh message/log FIX**: tag nào nghĩa gì,
 lệnh đi qua những message nào, message nào sai checksum/thiếu tag — **mà không dán log UAT/prod lên web công cộng**.
 Tool giống fixparser.targetcompid.com nhưng chạy offline, có từ điển **Server Sàn FIX 4.4** (BCGD `35=s/t/u`, ĐTTTT `S/AI/AJ/Z`).
 
@@ -32,6 +32,7 @@ lọc theo cột + khoảng giờ, từ điển riêng (CSV), chuỗi lệnh + c
 | URL `?demo=<key>` | `bcgd` (vòng đời BCGD trong log theo quy trình CBTS 3.3.10–3.3.17: cùng công ty `s→8`, khác công ty `s→s echo→8`, đối ứng chấp nhận `s 549=3`, sửa `t 549=2`, huỷ `u→8 150=4`, Reject, h/f) · `bcgd-day` (14 báo cáo giao dịch trong ngày: cùng/khác công ty, chờ đối ứng, sửa, huỷ, reject `-31003`) · `ttdt` (ĐTTTT: S → AI → match, huỷ Z `298=4`, chấp nhận AJ) · `order` (FIX 4.4 cổ phiếu, SOH, nhóm Parties, 9/j) · `algo` (FIX 4.4: lệnh algo cha từ khách → 3 lệnh con có `583`, 1 con bị sửa, 1 con bị huỷ, 1 con có lệnh cha ngoài log) · `broken` (mỗi dòng phạm 1 luật, `^A`). Nạp xong xoá `demo` khỏi URL. Mở tool không tham số ⇒ nạp sẵn mẫu `bcgd` |
 | URL hash `#pako:<b64url>` | `base64url(zlib(JSON {text, opts, sel, chain, notes, filters, layout}))` — `opts` = giá trị các control `[data-opt]` (`dialect tz cols q type hideAdmin hideBc onlyBad onlyNotes order hideHdr`), `sel` = index message đang chọn, `chain` = số gốc chuỗi đang lọc, `"f:<gốc>"` / `"f:v:<id>"` khi lọc lệnh cha + con, hoặc `null`, `notes` = `{"<hash>.<n>": text}` (khoá theo nội dung message; link cũ dạng `{index: text}` vẫn đọc được), `filters` = `[{col, op: has|eq|neq|range, v, v2}]`, `layout` = thứ tự id cột. Đọc thêm `#base64:`. Mở xong xoá hash; nghe `hashchange` |
 | URL `?data=<text>` | Message/log thô (URL-encode); `pako:`/`base64:` giải như hash. **Đi qua query ⇒ lên server** — chỉ cho dữ liệu ngắn, không nhạy cảm |
+| Link sang Điện MT | Nút header `↗ Điện MT (.fin)` mở `fin-message-workbench.html`. Ô dữ liệu có `{1:F01` / `{1:F21` ⇒ banner "Đây là điện MT (.fin) — Mở tool Điện MT": `fin-message-workbench.html?tab=<tab>#pako:{tab, mode: "read", text}` (`FinHandoff`, `ShareCodec` chung; `text` bỏ các dòng `8=FIX`), tab theo BIC VSD xuất hiện nhiều nhất (bằng nhau ⇒ cái đầu tiên) (`VSDSVN01/02` ⇒ bond, `VSDSVN03` ⇒ carbon, `VSDCCP68` ⇒ ccp, không có ⇒ bond). Link > 2 MB ⇒ mở tool không kèm dữ liệu + lý do. Chiều ngược lại: Điện MT mở tool này bằng `#pako:{text}` chỉ gồm dòng `8=FIX` |
 | Input | Dán / `Mở file…` / kéo-thả (UTF-8). Mỗi dòng 0..n message; tiền tố log (giờ, IN/OUT…) giữ lại hiển thị; dòng không có FIX bị bỏ qua (đếm ở status) |
 | Output | `fix-messages.csv` (UTF-8 BOM, các cột đang hiển thị theo thứ tự + Ghi chú + Lỗi/cảnh báo + Raw, **chỉ message đang lọc**; số có 0 đầu / >15 chữ số / số lẻ có 0 cuối / giờ ghi dạng `="…"` để Excel giữ nguyên) · `fix-messages.json` · clipboard: message dạng `\|` / SOH / JSON / bản sửa 9/10 |
 | localStorage | Tiền tố `web_tool.fix-message-parser.`: `opts` `{dialect, tz, cols, hideAdmin, hideBc, order, hideHdr}` · `layout` (thứ tự cột) · `theme` · `customDict` (CSV) · `maskCats` / `maskExtra` · `analyses` (≤ 30 phân tích đã lưu `{id, name, t, payload}` — **chỉ khi người dùng bấm 💾 Lưu phân tích mới lưu dữ liệu FIX**) · `web_tool.lang` |
@@ -126,7 +127,7 @@ dict  { dialect, fields Map<tag,{name,type,enums,fix50?}>, msgs Map<type,{name,c
 
 `src/fix-message-parser/`: `js/dictionary/*-data.js` (sinh ra) → `fix-dictionary.js` + `tag-explanation-lookup.js` (`FixKnow`) · `js/parser/` (`fix-wire-codec`, `fix-log-extractor`, `fix-message-validator`) ·
 `js/model/` (`order-chain-linker`, `fix-timestamp-time-zone-format`, `sensitive-data-mask`) · `js/samples/` (mẫu Server Sàn, mẫu FIX 4.4/lỗi, registry) ·
-`js/ui/` (`message-timeline-table`, `tag-meaning-and-tooltip` (`TagInfo`), `message-detail-pane`, `share-link-demo-and-backup`, `fix-parser-app`) · `js/i18n/`. Module `I18n` + `ShareCodec` và
+`js/ui/` (`message-timeline-table`, `tag-meaning-and-tooltip` (`TagInfo`), `message-detail-pane`, `share-link-demo-and-backup`, `fin-message-handoff-banner` (`FinHandoff`), `fix-parser-app`) · `js/i18n/`. Module `I18n` + `ShareCodec` và
 `styles/base.css` + `styles/app-bar-tabs-toolbar-surfaces.css` được `@include` thẳng từ `src/data-workbench/` (nguồn chung, không chép).
 
 Luồng: input (debounce 250 ms) → `FixLog.extract` → chọn dialect → `FixCheck.analyse` từng message → `FixChain.link` → `Timeline.visible/render` + `Detail.render`.
@@ -143,7 +144,7 @@ node scripts/generate-fix-tag-notes-from-orchestra-and-cbts.js <OrchestraFIX44.x
 ```
 
 Nguồn: QuickFIX spec (quickfixgo v0.7.0, QuickFIX License 1.0 — `js/dictionary/quickfix-LICENSE.txt`; *This product includes software developed by quickfixengine.org*),
-QuickFIX fork của sàn `spec/FIX44.xml` (HSC), FIX Orchestra `FIX Standard/OrchestraFIX44.xml` ([FIXTradingCommunity/orchestrations](https://github.com/FIXTradingCommunity/orchestrations),
+QuickFIX fork của sàn `spec/FIX44.xml` (Công ty chứng khoán), FIX Orchestra `FIX Standard/OrchestraFIX44.xml` ([FIXTradingCommunity/orchestrations](https://github.com/FIXTradingCommunity/orchestrations),
 Apache-2.0 — `js/dictionary/fix-orchestra-LICENSE.txt`; nội dung FIX © FIX Protocol Ltd), spec CBTS v1.15 của sàn (PDF nội bộ `C:\_project_git\docs\`).
 Build: bỏ trống `-Tool` ⇒ build/kiểm **mọi** tool (tool dùng chung module `src/data-workbench/`). Test: `node --test src/fix-message-parser/tests/*.test.js`.
 

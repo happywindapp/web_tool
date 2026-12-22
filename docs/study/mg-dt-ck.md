@@ -75,5 +75,5 @@ File: [`study/MG-DT-CK.html`](../../study/MG-DT-CK.html) · sơ đồ ôn tập:
 - Gọi ký quỹ: tài liệu cộng tiền nộp vào tài sản thực có, giữ nguyên tổng tài sản (tương đương tiền nộp dùng trả nợ) ⇒ câu ghi rõ "theo cách tính trong tài liệu".
 - Lãi Repo: tài liệu chỉ ghi "ngày thực tế/ngày thực tế" ⇒ câu tính ghi rõ "năm 365 ngày".
 - Slide 2020 lệch quy định hiện hành ⇒ soạn theo hiện hành hoặc ghi "theo tài liệu": thanh toán T+3 → T+2; lô chẵn HOSE 10 → 100 CP; tỷ lệ ký quỹ 60%/40% (QĐ 637/2011) → 50%/30% (QĐ 87/2017); thuế 20% trên thu nhập chuyển nhượng → 0,1% giá bán; VSD → VSDC; ưu tiên lệnh 4 cấp → hệ thống chỉ xét giá, thời gian.
-- Bỏ phần nước ngoài: môi giới 2 đô la, specialist, Reg T/Fed (USD), sàn quyền chọn Chicago; bỏ sơ đồ tổ chức riêng SSI/VCBS/HSC, ngưỡng thỏa thuận, điều kiện CTCK cho vay ký quỹ theo QĐ 637.
+- Bỏ phần nước ngoài: môi giới 2 đô la, specialist, Reg T/Fed (USD), sàn quyền chọn Chicago; bỏ sơ đồ tổ chức riêng của từng công ty chứng khoán, ngưỡng thỏa thuận, điều kiện CTCK cho vay ký quỹ theo QĐ 637.
 - Không ra câu: phân loại tài khoản tùy nghi, "chứng chỉ quỹ chỉ số thuộc nhóm đầu cơ" (CĐ1 slide 90), vụ việc có tên thật (TVSI, Vạn Thịnh Phát), biên độ/lô/giờ giao dịch (tài liệu không nêu).

@@ -1,0 +1,248 @@
+# Tool: Điện MT (.fin) — MT .fin Message Workbench
+
+> File: [`tools/fin-message-workbench.html`](../../tools/fin-message-workbench.html) — **file sinh ra** từ
+> [`src/fin-message-workbench/`](../../src/fin-message-workbench/) bằng `pwsh scripts/build-single-file-tool.ps1 -Tool fin-message-workbench` (ADR #7) + `-Check`.
+> Test: `node --test src/fin-message-workbench/tests/*.test.js` · kiểm kho điện thật (chỉ đọc, chỉ thống kê): `node scripts/fin-corpus-smoke-check.js <thư mục>…`.
+> Quyết định: ADR #34 (`docs/decisions/README.md`). Luật chung mọi tool: `docs/architecture/`, `docs/security/`, `docs/decisions/`.
+
+## 1. Người dùng & mục đích
+
+- Người dùng: dev / vận hành STP của Công ty chứng khoán làm việc với 3 kết nối SWIFT MT `.fin`:
+  **Bond** (trái phiếu riêng lẻ, VSDC `VSDSVN01`), **Carbon** (hạn ngạch & tín chỉ các-bon, VSDC `VSDSVN03`), **CCP** (bù trừ trung tâm, `VSDCCP68`).
+- Việc cần làm: dán / mở file `.fin` ⇒ nhận dạng loại điện, xem cây sequence `16R/16S`, nghĩa từng field VI/EN, kiểm lỗi theo spec + theo hệ thống đang chạy, lần theo điện liên kết (SEME/RELA/PREV/LINK, `:20:`/`:21:`), tạo điện mẫu để test.
+- 100% client-side. BIC thành viên thật chỉ nhập ở ⚙, lưu `localStorage`, không vào link chia sẻ. Mọi mẫu dùng dữ liệu giả.
+
+## 2. Tham khảo
+
+| Nguồn | Dùng cho |
+|---|---|
+| Spec kết nối VSDC bản 20.3 (Bond) — bảng 3–114 | Cấu trúc điện Bond, bảng mã NAK (bảng 114), bộ ký tự |
+| Spec STP Carbon v05 | Cấu trúc điện Carbon, ký tự đặc biệt `?_92?` |
+| BRD CCP + golden test `BPM-CCP-BE/internal/fin/testdata/brd` | Cấu trúc điện CCP (chưa có điện thật vận hành) |
+| Code STP: `constant/template.go`, `model/stp_o598.go`, `model/stps_output.go`, model o567 | Dạng điện hệ thống đang gửi, enum 22F/23G/25D, mã lý do MT598 000 |
+| Code BPM-CCP-BE: `internal/fin/classify/catalog.go`, `render/templates/*.tmpl`, `render/render.go`, `vn_encoding.go` | 18 kind CCP, template gửi đi, header, mã hoá ký tự |
+| `plans/reports/researcher-261222-fin-catalog-{bond,carbon,ccp}.md` | Catalog từng loại điện, luồng, dialect |
+| Điện thật (chỉ đọc, ngoài repo, không chép giá trị) | Cờ "đã đối chiếu mẫu thật", biến thể thực tế |
+| Skill `financial-messaging` (`swift-mt-tags.md`, `vsdc-encoding-rules.md`) | Format field, telex `?OO?` |
+
+## 3. Contract (đổi là breaking)
+
+### 3.1 Catalog dùng chung (`src/fin-message-workbench/js/catalog/`)
+
+Thứ tự nạp: `swift-field-formats-data.js` → `profile-registry.js` → `profile-dialects-data.js` → `*-catalog-data.js`.
+
+- `FinFormats` — từ điển field chung: `fmt(key)`, `mean(key)` → `[vi, en]`, `enums(key)`, `seq(name)`, `nak(code)`, `nakCodes()`, `qualified` (tag có qualifier). Khoá field: `tag` hoặc `tag::QUAL`, tra không thấy thì lùi về `tag`.
+- `FinCatalog` — `defineProfile`, `add`, `profile(id)`, `profiles()`, `type(id)`, `types(profileId?)`, `fields(type)` (cây sequence phẳng + M/O + format + nghĩa), `find(profileId, probe)`, `matches`, `header(type, memberBic?)`, `parseLine`.
+- Schema (JSDoc 1 dòng đầu `profile-registry.js`):
+  - **Profile** `{id, name, vsdBic, vsdBics, memberBic, out/in/ack:{b1,b2}, trailer, eol:{out,in}, tails, fileName:{out,in}, dev}`.
+  - **Type** `{id, mt, sub, dir, ack?, sampled, name, desc, step, key, ref, b1?, b2?, body, nak?, opt?, empty?, fmt?, mean?, enums?, links?, dev?}` — `body` là block 4 mặc định (dữ liệu giả), `opt` liệt kê field / sequence tuỳ chọn (còn lại là M), `empty` field được phép rỗng.
+- `id` ổn định: `<profile>.mt<MT>[.<sub>][.<biến thể>]`, ACK/NAK là `<profile>.ack` (`mt` = `021`).
+- `ruleId` lệch: `<profile>.dev.<slug>` (spec ↔ hệ thống), `<profile>.bug.<slug>` (lỗi hệ thống đã xác nhận).
+- Khoá nhận dạng `key[]` (mọi điều kiện phải đúng, chọn loại khớp **nhiều điều kiện nhất**):
+  `"I598"` / `"O518"` / `"F21"` = chiều + MT ở block 2 (ACK lấy service id block 1);
+  `":12:222|208|305"` = giá trị đầu field là một trong các giá trị; `"…//*"` = khác rỗng; `"…//542|598|"` có phương án rỗng.
+  Dạng một dấu hai chấm (`:22H:ACCT//…`) được chuẩn hoá về cùng khoá `22H::ACCT`.
+
+### 3.2 Dialect từng profile
+
+| | Bond | Carbon | CCP |
+|---|---|---|---|
+| BIC VSD/CCP | `VSDSVN01` (MT540 → `VSDSVN02`) | `VSDSVN03` (MT540 → `VSDSVN02`, MT542 → `VSDSVN01` theo code) | `VSDCCP68` |
+| Block 1 gửi đi | `F01{MEMBER}ASTP0001000205` (session/ISN cố định) | như Bond | `F01{MEMBER}AXXX` + session/ISN 10 số |
+| Block 2 gửi đi | `I{MT}VSDSVN01XXXN` (11 ký tự; spec 12) | `I{MT}VSDSVN03XXXN` | `I{MT}VSDCCP68XXXXN` |
+| Block 1/2 nhận về | `F01VSDSVN01AXXX…` / `O{MT}<giờ+ngày><MIR 12 ký tự>…N` | như Bond với `VSDSVN03` | `F01VSDCCP68AXXX…` / `O{MT}{MEMBER}AXXXN` |
+| ACK/NAK | `{1:F21{MEMBER}ASTP…}{4:{177:YYYYMMDD HH:MM:SS}{451:0\|1}{405:[Tnn] …}}` + bản sao điện gốc | như Bond | như Bond, block 1 `AXXX` |
+| Block 5 | `{5:{MAC:00000000}{CHK:…}{TNG:}}` (CHK tĩnh trong code) | như Bond | như Bond |
+| Xuống dòng | gửi LF, không xuống dòng cuối; nhận CRLF | như Bond | LF cả hai chiều; chỉ ASCII 0x20–0x7E |
+| Đuôi sau block 5 | rỗng, `\r\n` hoặc `\n` | như Bond | rỗng hoặc `\n` |
+| Tên file | gửi `<unix ms 13 số>.fin`; nhận do VSD đặt | như Bond | gửi `I<MT>_<:20:>.fin`; nhận `O<MT>_<ref>.fin` |
+| Số tham chiếu mẫu | gửi `DEM0000000001…`, nhận `VSD0000000001…` | như Bond | `yyyyMMdd` + 5 số (`2026010200001`) |
+
+### 3.3 URL, tab, link chia sẻ, `localStorage`
+
+| Giao diện | Hợp đồng |
+|-----------|----------|
+| URL `?tab=bond\|carbon\|ccp` | Tab mở đầu (mặc định tab dùng lần trước, rồi `bond`); đổi tab cập nhật `?tab=`. Mỗi tab có nháp, BIC ⚙ và nháp Tạo điện riêng |
+| URL `?mode=compose` | Mở thẳng chế độ **Tạo điện** (`read` = mặc định, không ghi lên URL). Mode chưa đăng ký lúc đọc URL ⇒ chờ `registerMode` (đăng ký muộn); tới `window.load` vẫn chưa có ⇒ note đỏ + ở Đọc |
+| URL `?demo=<key>` | `bond-chain` (518 → 598.222 → ACK + echo → 544 → 546) · `bond-broken` · `carbon-chain` (598.301 → ACK → 518 → 544) · `carbon-broken` · `ccp-chain` (903 → 910 → 900 → 198) · `ccp-broken`. Mẫu tự chuyển về tab của nó; key sai ⇒ báo lỗi + nạp nháp tab. Nạp xong xoá `demo` khỏi URL. Chưa sửa tab bao giờ ⇒ ô dữ liệu hiện mẫu `*-chain` của tab |
+| URL hash `#pako:<b64url>` | `base64url(zlib(JSON {tab, mode, text, opts: {types, onlyBad, chain, mask}, sel, …extra}))` (`ShareCodec` chung). `mode = read` bắt buộc có `text`; mode khác mà ô Đọc trống / là mẫu ⇒ bỏ `text` (người mở giữ nháp của mình). `extra` của Tạo điện: `{type, values: {<index field>: giá trị}, off?: [index field tuỳ chọn bị bỏ], head?: {session, seq, date, time}, nak?, echo?}` — khoá gốc thắng khoá `extra` trùng tên. Đọc thêm `#base64:`; mở xong xoá hash; nghe `hashchange`. Dữ liệu link là untrusted: `text` phải string, `tab`/loại điện theo catalog, `opts` chỉ khoá biết, `values` chỉ index trong form |
+| URL `?data=<text>` | Điện thô (URL-encode); `pako:`/`base64:` giải như hash. **Đi qua query ⇒ lên server** — chỉ cho dữ liệu ngắn, không nhạy cảm |
+| Che dữ liệu | Ô tick "Che dữ liệu" áp cho link + CSV/JSON (ô dữ liệu giữ nguyên): `FinMask` che tài khoản, tên, BIC thành viên; dòng ngoài điện (FIX, ghi chú, dòng chia `// file`) bị bỏ khỏi bản che, note vàng báo số dòng; bản che đổi số điện ⇒ chặn xuất. Tạo điện: không che được giá trị đã nhập ⇒ báo lỗi, không tạo link. Link chưa che có dữ liệu thật ⇒ `confirm()` 1 lần/trang, hỏi lại khi dữ liệu chứa BIC ⚙. Link > 8.000 ký tự ⇒ note vàng |
+| BIC thành viên (⚙) | Người dùng tự nhập từng tab; **chỉ** ở `localStorage`, không có trong source/mẫu. Mọi đường ghi ra ngoài (link: `text` khi che, `opts`, `extra`; CSV/JSON; nháp Tạo điện; giá trị lưu) thay BIC ⚙ bằng `VSDDEMXX` và bỏ khoá tên `*member*`; chỉ điện xem trước / tải về (`.fin`) mới mang BIC thật |
+| Link sang FIX Parser | Ô dữ liệu có `8=FIX` ⇒ banner "Đây là FIX — Mở FIX Parser": `fix-message-parser.html#pako:` payload `{text}` chỉ gồm các dòng chứa `8=FIX` (hợp đồng của FIX Parser). Link > 2 MB ⇒ mở tool không kèm dữ liệu + lý do |
+| Link từ FIX Parser | FIX Parser thấy `{1:F01` / `{1:F21` ⇒ banner mở `fin-message-workbench.html?tab=<tab>#pako:{tab, mode: "read", text}` (bỏ dòng `8=FIX`); tab theo BIC VSD xuất hiện nhiều nhất (bằng nhau ⇒ cái đầu tiên): `VSDSVN01/02` ⇒ bond, `VSDSVN03` ⇒ carbon, `VSDCCP68` ⇒ ccp, không có ⇒ bond. Tab đoán sai ⇒ banner "điện thuộc tab khác — Chuyển?" của tool này |
+| Input | Dán / `📂 Mở file…` nhiều file / kéo-thả; đọc `TextDecoder` UTF-8 giữ BOM, CRLF, NFD để kiểm ký tự. Nhiều file ⇒ mỗi file 1 dòng chia `// <tên file>` |
+| Output | `fin-messages-<tab>[-masked].csv` (BOM, các điện đang lọc, giá trị số/ngày dạng `="…"`, chặn chèn công thức) · `fin-messages-<tab>[-masked].json` `{tool, tab, masked, messages:[{n, kind, type, b1, b2, b3, b5, ack, fields, tree, issues}]}` · Tạo điện: tải `.fin` theo quy ước tên của profile (`FinCompose.fileName`, sửa được), chép clipboard, nhãn cố định "Chỉ dùng UAT/simulator" |
+| localStorage | Tiền tố `web_tool.fin-message-workbench.`: `tab` · `theme` · `draft.<tab>` (ô dữ liệu Đọc; `null`/không có = chưa sửa ⇒ mẫu) · `memberBic.<tab>` (BIC ⚙) · `compose.<tab>` (loại gần nhất) · `compose.<tab>.echo` (loại không phải ACK gần nhất) · `compose.<tab>.<typeId>` `{values, off, head, nak, echo?, echoFrom?}` (chỉ field khác mặc định, BIC ⚙ đã thay bằng `VSDDEMXX`). Dùng chung: `web_tool.lang`, `web-tool.ui-size`. Đầy quota ⇒ note đỏ, không mất im lặng |
+| Ngôn ngữ UI | `VI \| EN` (ADR #8). Nghĩa field/mã từ catalog có cả VI/EN; nội dung mẫu English. Cột "Spec"/"Hệ thống" của lệch spec (dữ liệu catalog) còn tiếng Việt ở EN |
+| Mạng | Không request nào (ngoài GoatCounter chung); CSP `default-src 'none'` như FIX Parser |
+
+## 4. Luật xử lý
+
+- **Mặc định khi tạo điện** (quyết định 6): điện gửi đi theo template code hệ thống đang chạy; riêng chỗ code là **bug đã xác nhận** (`*.bug.*`) thì mặc định dùng dạng đúng spec. Điện nhận về theo mẫu thật nếu có, chưa có thì theo spec.
+- **Profile** = tab người dùng chọn (Bond / Carbon / CCP); không suy profile từ nội dung điện. Bond xác nhận KQGD mặc định `:12:222` (code), parser nhận cả 208 và 305.
+- **Kiểm lỗi**: chấp nhận cả biến thể spec lẫn biến thể hệ thống; biến thể lệch spec chỉ là **cảnh báo** mang `ruleId` (lọc được).
+- **Chưa có mẫu thật** (quyết định 7): `sampled:false` ⇒ nhãn "chưa đối chiếu mẫu thật" ở danh sách loại + chi tiết điện. CCP chưa vận hành nên "mẫu" là mẫu BRD + golden test.
+- **M/O**: field trong `body` là bắt buộc trừ khi có trong `opt`; `opt` chứa `"SEQ/"` = cả sequence tuỳ chọn. Field trong `empty` được phép rỗng (vd `:20C::PREV//` của MT518 mới).
+- **Dữ liệu giả**: BIC thành viên chỉ `VSDDEMXX`; BIC VSD/CCP giữ nguyên; tài khoản `DEM` + số; mã `DEMB2601` (trái phiếu), `DEMC2601` (tín chỉ), `DEMQ26` (hạn ngạch), `DEMF2601` (CCP); tên `DEMO …`; email `demo(at)example.com`. Test `catalog-schema.test.js` chặn BIC khác và tên công ty.
+- **Ký tự**: tiếng Việt viết telex `?OO?` (vd `G?UWR?I`); độ dài tính sau khi mã hoá. `?_92?` spec = `\`, cả 3 hệ thống = `"` ⇒ giải mã theo hệ thống, cảnh báo `*.dev.char-92`.
+- **NAK 405** — mã lỗi (spec 20.3 bảng 114): T00, T02, T31, T32, T33, T38, T44, T75, T83, T84, T98, C01–C05 (nghĩa VI/EN trong `FinFormats.nak`).
+
+### 4.1 Lệch đã biết (spec ↔ hệ thống, bug hệ thống)
+
+Không sửa hệ thống ở tool này; tool ghi nhận để người dùng hiểu vì sao điện do hệ thống sinh bị cảnh báo. Mặc định tạo điện theo cột "Hệ thống", trừ dòng `*.bug.*`.
+
+| ruleId | Loại điện | Spec | Hệ thống / điện thật | Ghi chú |
+|---|---|---|---|---|
+| `bond.dev.001-missing-94d-city` | mt598.001.open | `:94D::CITY//VN/DEMO CITY` | Không có trường 94D | Spec bắt buộc :94D::CITY trong REGDET; template code không gửi. |
+| `bond.dev.003-no-template` | mt598.003 | MT598 003 theo bảng 109 | Template rỗng | Code chưa có template cho yêu cầu báo cáo Bond; điện dựng theo spec. |
+| `bond.dev.005-77e` | mt598.005, mt598.006 | `:77E:CAINFO` | `:77E:TRADE` | Spec dùng CAINFO kèm tham số báo cáo; code ghi TRADE, không có tham số. |
+| `bond.dev.006-missing-stat` | mt598.006 | `:20C::STAT//CA069DEM0001` | Không có 20C::STAT | Code huỷ xác nhận không gửi tên tệp báo cáo. |
+| `bond.dev.010-spro-lines` | mt598.010 | 5 dòng: ngày GD, ngày TT, số TK, tổng tiền, ghi chú | 6 dòng: thêm tổng giá trị trước ghi chú | Code thêm dòng tổng giá trị nên ghi chú thành dòng 6. |
+| `bond.dev.201-itype-location` | mt598.201 | Không có 95R::ITYP | `:95R::ITYP trong REGDET` | Spec không có 95R::ITYP; code gửi thêm tiêu chí nhà đầu tư chuyên nghiệp. |
+| `bond.dev.203-genl-fields` | mt598.203 | `:94G::PTYP// :94G::JOBT// :94G::DAAS//` | `:97A::SAFE// :95Q::INVE// :70E::ADTX//` | Spec điều chỉnh qua 94G PTYP/JOBT/DAAS; code gửi tài khoản, tên và 70E ADTX. |
+| `bond.dev.22h-single-colon` | mt598.001.open, mt598.001.close | `:22H::ACCT//` | `:22H:ACCT//` | Code ghi 22H thiếu một dấu hai chấm trước qualifier (cả AOPE lẫn ACLS). |
+| `bond.dev.518-tpro` | mt518.newm | `:70E::SPRO//` | `:70E::TPRO//` | Spec ghi 70E::SPRO; điện thật dùng 70E::TPRO. |
+| `bond.dev.540-95s-single-slash` | mt540 | `:95S::ALTE//VISD/IDNO/VN/000000000001` | `:95S::ALTE/VISD/IDNO/VN/000000000001` | MT540 ghi 95S một gạch (đúng cú pháp SWIFT có DSS); điện MT598 ghi hai gạch. |
+| `bond.dev.542-prev-on-newm` | mt542 | Chỉ có 20C::PREV khi 23G=CANC | `:20C::PREV//<chính SEME> khi NEWM` | Code luôn gửi PREV bằng chính số SEME dù là điện mới. |
+| `bond.dev.567-link-598` | mt567 | `:13A::LINK//564` | `:13A::LINK//598` | Code chỉ xử lý MT567 trả lời MT598 005/006; MT567 cho đợt quyền (LINK 564/565) chưa được đọc. |
+| `bond.dev.70d-single-colon` | mt598.201, mt598.203 | `:70D::REGI//PINV` | `:70D:REGI//PINV` | Code ghi 70D thiếu một dấu hai chấm. |
+| `bond.dev.98c-fraction` | mt518.newm | `:98C::TRAD//20260102093000` | `:98C::TRAD//20260102093000.000000` | Spec 8!n6!n; điện thật thêm phần lẻ giây. |
+| `bond.dev.ack-a21` | (cả profile) | `{1:A21…}` | `{1:F21…}` | Ví dụ trong spec dùng A21; điện ACK/NAK thật và code chỉ dùng F21. |
+| `bond.dev.affm-bic` | mt518.newm, mt518.canc | `:95R::AFFM//VSDSVN18` | `:95R::AFFM//VSDSVN01` | Spec ghi bên xác nhận VSDSVN18; điện thật dùng BIC của kết nối (VSDSVN01). Chỉ để tham khảo. |
+| `bond.dev.b2-receiver-length` | (cả profile) | `{2:I598VSDSVN01AXXXN}` | `{2:I598VSDSVN01XXXN}` | Spec ghi địa chỉ nhận 12 ký tự; điện thật gửi đi phần lớn dùng 11 ký tự (template code 540/542, 598 001 mở/đóng tài khoản, Carbon 598 320 dùng 12). Parser nhận cả hai. |
+| `bond.dev.char-92` | (cả profile) | \ → ?_92? | " → ?_92? | Spec mã hoá dấu \ thành ?_92?; cả 3 hệ thống lại mã hoá dấu " thành ?_92?. Khi giải mã ưu tiên theo code. |
+| `bond.dev.fixed-isn-chk` | (cả profile) | Session/ISN tăng dần, CHK tính theo nội dung | Session/ISN và CHK là hằng số trong template | Code ghi cố định session/ISN ở block 1 và CHK ở block 5; VSD không kiểm hai giá trị này. |
+| `bond.dev.stat-qualifier` | mt598.222 | `:20C::STAT//DEMB2601-000001` | `:20C::RELA//DEMB2601-000001` | Spec ghi mã giao dịch ở 20C::STAT, code dùng 20C::RELA. |
+| `bond.dev.trade-confirm-subcode` | mt598.222 | `:12:208` | `:12:222` | Spec dùng mã con 208, code dùng 222; điện thật còn có 305 kèm :77E::PROC//TRADE. Parser nhận cả ba. |
+| `carbon.dev.007-spro-single-colon` | mt598.007 | `:70E::SPRO//ALOW` | `:70E:SPRO//ALOW` | Điện thật ghi 70E thiếu một dấu hai chấm. |
+| `carbon.dev.303-issu` | mt598.303 | `:98A::PREP//20260102` | `:98A::ISSU//20200101` | Spec chỉ có 98A::PREP (tuỳ chọn); code gửi 98A::ISSU. |
+| `carbon.dev.542-prev-on-newm` | mt542 | Chỉ có 20C::PREV khi 23G=CANC | `:20C::PREV//<chính SEME> khi NEWM` | Code luôn gửi PREV bằng chính số SEME dù là điện mới. |
+| `carbon.dev.546-empty-link` | mt546.withdraw | `:13A::LINK//598` | `:13A::LINK//` | Điện rút ký gửi thật để trống 13A::LINK; spec ghi 542 hoặc 598. |
+| `carbon.dev.98c-fraction` | mt518.newm, mt518.corr, mt518.canc | `:98C::TRAD//20260102093000` | `:98C::TRAD//20260102093000.000000` | Spec 8!n6!n; điện thật thêm phần lẻ giây. |
+| `carbon.dev.ack-a21` | (cả profile) | `{1:A21…}` | `{1:F21…}` | Ví dụ trong spec dùng A21; điện ACK/NAK thật và code chỉ dùng F21. |
+| `carbon.dev.allocation-subcode` | mt598.308, mt598.309 | `:12:010 / :12:011` | `:12:308 / :12:309` | Spec Carbon dùng 010/011 như Bond; code Carbon dùng 308/309. |
+| `carbon.dev.b2-receiver-length` | (cả profile) | `{2:I598VSDSVN03AXXXN}` | `{2:I598VSDSVN03XXXN}` | Spec ghi địa chỉ nhận 12 ký tự; điện thật gửi đi phần lớn dùng 11 ký tự (template code 540/542, 598 001 mở/đóng tài khoản, Carbon 598 320 dùng 12). Parser nhận cả hai. |
+| `carbon.dev.char-92` | (cả profile) | \ → ?_92? | " → ?_92? | Spec mã hoá dấu \ thành ?_92?; cả 3 hệ thống lại mã hoá dấu " thành ?_92?. Khi giải mã ưu tiên theo code. |
+| `carbon.dev.custody-receiver` | mt540, mt542 | `{2:I540VSDSVN03XXXXN} {2:I542VSDSVN03XXXXN}` | `{2:I540VSDSVN02XXXXN} {2:I542VSDSVN01XXXXN}` | Code dùng chung template Bond: MT540 gửi VSDSVN02, MT542 gửi VSDSVN01, không gửi VSDSVN03. |
+| `carbon.dev.fixed-isn-chk` | (cả profile) | Session/ISN tăng dần, CHK tính theo nội dung | Session/ISN và CHK là hằng số trong template | Code ghi cố định session/ISN ở block 1 và CHK ở block 5; VSD không kiểm hai giá trị này. |
+| `carbon.dev.report-subcode` | mt598.320 | `:12:003` | `:12:320` | Spec dùng mã con 003; code và điện thật dùng 320. |
+| `carbon.dev.transfer-close-subcode` | mt598.115 | `:12:001` | `:12:115` | Spec dùng mã con 001 kèm TBAC; code và điện thật dùng 115. |
+| `ccp.dev.98a-single-colon` | mt598.916 | `:98A::PREP//20260102` | `:98A:PREP//20260102` | Mẫu BRD ghi 98A một dấu hai chấm; parser chấp nhận cả hai dạng. |
+| `ccp.dev.ascii-only` | (cả profile) | Bộ ký tự SWIFT X | Chỉ ASCII 0x20–0x7E, không dòng trống cuối | Renderer từ chối ký tự ngoài ASCII in được và không thêm xuống dòng cuối file. |
+| `ccp.dev.char-92` | (cả profile) | \ → ?_92? | " → ?_92? | Giống VSDC: code mã hoá dấu " thành ?_92?. |
+| `bond.bug.005-006-stray-16s-stat` | mt598.005, mt598.006 | 20C::STAT, 25D::STAT nằm trực tiếp trong GENL | `:16S:STAT không có :16R:STAT` | Template code đóng khối STAT chưa từng mở, làm lệch cây sequence; mặc định dùng dạng đúng spec. |
+| `bond.bug.010-77e-literal` | mt598.010 | `:77E:CASH` | `:77E::CASH//abc` | Template code ghi cứng chuỗi thử nghiệm; mặc định dùng dạng đúng spec. |
+| `carbon.bug.309-empty-reas` | mt598.309 | `:70D::REAS//DEMO REASON` | `:70D::REAS//` | Template code không có chỗ điền lý do nên luôn gửi 70D::REAS rỗng; mặc định có lý do. |
+| `carbon.bug.close-account-bond-template` | mt598.001 | `{2:I598VSDSVN03XXXN}` | `{2:I598VSDSVN01XXXXN}` | Code dùng chung template Bond nên điện mở / đóng tài khoản gửi tới VSDSVN01 và thiếu 94D::CITY; mặc định dùng dạng đúng spec Carbon. |
+
+## 5. Catalog tóm tắt (để duyệt)
+
+78 loại: Bond 29, Carbon 30, CCP 19. "Mẫu thật" = đã đối chiếu điện thật (CCP: mẫu BRD + golden test). Cột cuối là `ruleId` bỏ tiền tố profile.
+
+### 5.1 Bond — VSDSVN01 (29 loại: 13 gửi, 16 nhận)
+
+| # | id | MT | Chiều | Tên | Khoá nhận dạng | Mẫu thật | Lệch / bug (ruleId) |
+|---|---|---|---|---|---|---|---|
+| 1 | `bond.mt524` | 524 | gửi | Yêu cầu phong toả / giải toả trái phiếu | `I524` | **chưa** | — |
+| 2 | `bond.mt540` | 540 | gửi | Yêu cầu ký gửi trái phiếu | `I540` | có | `dev.540-95s-single-slash` |
+| 3 | `bond.mt542` | 542 | gửi | Yêu cầu rút trái phiếu | `I542` | **chưa** | `dev.542-prev-on-newm` |
+| 4 | `bond.mt598.001.close` | 598 001 | gửi | Yêu cầu đóng tài khoản giao dịch | `I598` `:12:001` `:22H::ACCT//ACLS` | **chưa** | `dev.22h-single-colon` |
+| 5 | `bond.mt598.001.open` | 598 001 | gửi | Yêu cầu mở tài khoản giao dịch | `I598` `:12:001` `:22H::ACCT//AOPN\|AOPE` | có | `dev.22h-single-colon`, `dev.001-missing-94d-city` |
+| 6 | `bond.mt598.003` | 598 003 | gửi | Yêu cầu tra xuất báo cáo nghiệp vụ | `I598` `:12:003` | **chưa** | `dev.003-no-template` |
+| 7 | `bond.mt598.005` | 598 005 | gửi | Xác nhận danh sách phân bổ quyền | `I598` `:12:005` | **chưa** | `dev.005-77e`, `bug.005-006-stray-16s-stat` |
+| 8 | `bond.mt598.006` | 598 006 | gửi | Huỷ xác nhận danh sách phân bổ quyền | `I598` `:12:006` | **chưa** | `dev.005-77e`, `dev.006-missing-stat`, `bug.005-006-stray-16s-stat` |
+| 9 | `bond.mt598.010` | 598 010 | gửi | Thông báo kết quả phân bổ tiền, TPRL cho NĐT | `I598` `:12:010` | **chưa** | `bug.010-77e-literal`, `dev.010-spro-lines` |
+| 10 | `bond.mt598.011` | 598 011 | gửi | Huỷ thông báo kết quả phân bổ | `I598` `:12:011` | **chưa** | — |
+| 11 | `bond.mt598.201` | 598 201 | gửi | Đăng ký tài khoản lưu ký TPRL | `I598` `:12:201` | có | `dev.70d-single-colon`, `dev.201-itype-location` |
+| 12 | `bond.mt598.203` | 598 203 | gửi | Điều chỉnh thông tin nhà đầu tư | `I598` `:12:203` | có | `dev.70d-single-colon`, `dev.203-genl-fields` |
+| 13 | `bond.mt598.222` | 598 222 | gửi | Chấp thuận / từ chối KQGD TPRL | `I598` `:12:222\|208\|305` | có | `dev.trade-confirm-subcode`, `dev.stat-qualifier` |
+| 14 | `bond.mt508` | 508 | nhận | Xác nhận chuyển đổi số dư (phong toả / tạm giữ) | `O508` | **chưa** | — |
+| 15 | `bond.mt518.canc` | 518 | nhận | Thông báo loại bỏ thanh toán giao dịch TPRL | `O518` `:23G:CANC` | **chưa** | `dev.affm-bic` |
+| 16 | `bond.mt518.newm` | 518 | nhận | Thông báo KQGD và nghĩa vụ thanh toán TPRL | `O518` `:23G:NEWM` | có | `dev.affm-bic`, `dev.98c-fraction`, `dev.518-tpro` |
+| 17 | `bond.mt544.link518` | 544 | nhận | Ghi tăng TPRL cho bên mua | `O544` `:13A::LINK//518` | có | — |
+| 18 | `bond.mt544.link540` | 544 | nhận | Xác nhận ký gửi trái phiếu thành công | `O544` `:13A::LINK//540` | **chưa** | — |
+| 19 | `bond.mt546.link518` | 546 | nhận | Ghi giảm TPRL bên bán | `O546` `:13A::LINK//518` | có | — |
+| 20 | `bond.mt546.link542` | 546 | nhận | Xác nhận rút / chuyển khoản trái phiếu thành công | `O546` `:13A::LINK//542\|598` | **chưa** | — |
+| 21 | `bond.mt548` | 548 | nhận | Từ chối yêu cầu lưu ký / phong toả | `O548` | **chưa** | — |
+| 22 | `bond.mt564` | 564 | nhận | Thông báo đợt thực hiện quyền | `O564` | **chưa** | — |
+| 23 | `bond.mt567` | 567 | nhận | Trạng thái xử lý xác nhận quyền | `O567` | **chưa** | `dev.567-link-598` |
+| 24 | `bond.mt568` | 568 | nhận | Thông tin bổ sung đợt thực hiện quyền | `O568` | **chưa** | — |
+| 25 | `bond.mt598.000` | 598 000 | nhận | Thông báo KQGD TPRL không hợp lệ | `O598` `:12:000` | **chưa** | — |
+| 26 | `bond.mt598.002` | 598 002 | nhận | Kết quả mở / đóng tài khoản giao dịch | `O598` `:12:002` | **chưa** | — |
+| 27 | `bond.mt598.201.confirm` | 598 201 | nhận | Kết quả đăng ký tài khoản lưu ký TPRL | `O598` `:12:201` | **chưa** | — |
+| 28 | `bond.mt598.203.confirm` | 598 203 | nhận | Kết quả điều chỉnh thông tin nhà đầu tư | `O598` `:12:203` | **chưa** | — |
+| 29 | `bond.ack` | F21 | nhận | ACK / NAK của VSD (F21) | `F21` | có | — |
+
+### 5.2 Carbon — VSDSVN03 (30 loại: 13 gửi, 17 nhận)
+
+| # | id | MT | Chiều | Tên | Khoá nhận dạng | Mẫu thật | Lệch / bug (ruleId) |
+|---|---|---|---|---|---|---|---|
+| 1 | `carbon.mt540` | 540 | gửi | Yêu cầu ký gửi hạn ngạch / tín chỉ | `I540` | **chưa** | `dev.custody-receiver` |
+| 2 | `carbon.mt542` | 542 | gửi | Yêu cầu rút hạn ngạch / tín chỉ | `I542` | **chưa** | `dev.custody-receiver`, `dev.542-prev-on-newm` |
+| 3 | `carbon.mt598.001` | 598 001 | gửi | Yêu cầu mở / đóng tài khoản giao dịch | `I598` `:12:001` `:22H::ACCT//AOPN\|AOPE\|ACLS` | **chưa** | `bug.close-account-bond-template` |
+| 4 | `carbon.mt598.005` | 598 005 | gửi | Xác nhận số dư hạn ngạch / tín chỉ | `I598` `:12:005` | **chưa** | — |
+| 5 | `carbon.mt598.006` | 598 006 | gửi | Huỷ xác nhận số dư hạn ngạch / tín chỉ | `I598` `:12:006` | **chưa** | — |
+| 6 | `carbon.mt598.112` | 598 112 | gửi | Chuyển khoản để điều chỉnh loại hình tổ chức | `I598` `:12:112` | **chưa** | — |
+| 7 | `carbon.mt598.115` | 598 115 | gửi | Chuyển khoản toàn bộ và đóng tài khoản | `I598` `:12:115\|001` `:22H::ACCT//TBAC` | có | `dev.transfer-close-subcode` |
+| 8 | `carbon.mt598.301` | 598 301 | gửi | Đăng ký tài khoản lưu ký các-bon | `I598` `:12:301` | có | — |
+| 9 | `carbon.mt598.303` | 598 303 | gửi | Yêu cầu điều chỉnh loại tài khoản các-bon | `I598` `:12:303` | có | `dev.303-issu` |
+| 10 | `carbon.mt598.305` | 598 305 | gửi | Chấp thuận / từ chối nghĩa vụ thanh toán carbon | `I598` `:12:305` | có | — |
+| 11 | `carbon.mt598.308` | 598 308 | gửi | Thông báo kết quả phân bổ carbon cho nhà đầu tư | `I598` `:12:308\|010` | có | `dev.allocation-subcode` |
+| 12 | `carbon.mt598.309` | 598 309 | gửi | Huỷ thông báo phân bổ carbon | `I598` `:12:309\|011` | **chưa** | `dev.allocation-subcode`, `bug.309-empty-reas` |
+| 13 | `carbon.mt598.320` | 598 320 | gửi | Yêu cầu tra xuất báo cáo carbon | `I598` `:12:320\|003` | có | `dev.report-subcode` |
+| 14 | `carbon.mt508` | 508 | nhận | Xác nhận phong toả / giải toả hạn ngạch / tín chỉ | `O508` | **chưa** | — |
+| 15 | `carbon.mt518.canc` | 518 | nhận | Thông báo loại bỏ thanh toán giao dịch carbon | `O518` `:23G:CANC` | có | `dev.98c-fraction` |
+| 16 | `carbon.mt518.corr` | 518 | nhận | Điều chỉnh thông báo KQGD carbon | `O518` `:23G:NEWM` `:20C::PREV//*` | có | `dev.98c-fraction` |
+| 17 | `carbon.mt518.newm` | 518 | nhận | Thông báo KQGD và nghĩa vụ thanh toán carbon | `O518` `:23G:NEWM` | có | `dev.98c-fraction` |
+| 18 | `carbon.mt544.link518` | 544 | nhận | Ghi tăng hạn ngạch / tín chỉ cho bên mua | `O544` `:13A::LINK//518` | có | — |
+| 19 | `carbon.mt544.link540` | 544 | nhận | Xác nhận ký gửi hạn ngạch / tín chỉ | `O544` `:13A::LINK//540` | có | — |
+| 20 | `carbon.mt546.link518` | 546 | nhận | Ghi giảm hạn ngạch / tín chỉ bên bán | `O546` `:13A::LINK//518` | có | — |
+| 21 | `carbon.mt546.withdraw` | 546 | nhận | Ghi giảm do rút / chuyển khoản / huỷ mã | `O546` `:13A::LINK//542\|598\|` | có | `dev.546-empty-link` |
+| 22 | `carbon.mt548` | 548 | nhận | Từ chối yêu cầu chuyển khoản / lưu ký | `O548` | **chưa** | — |
+| 23 | `carbon.mt598.000` | 598 000 | nhận | Thông báo KQGD carbon không hợp lệ | `O598` `:12:000` | **chưa** | — |
+| 24 | `carbon.mt598.002` | 598 002 | nhận | Kết quả mở / đóng tài khoản giao dịch | `O598` `:12:002` | **chưa** | — |
+| 25 | `carbon.mt598.007` | 598 007 | nhận | Thông báo mã hạn ngạch đăng ký mới | `O598` `:12:007` | có | `dev.007-spro-single-colon` |
+| 26 | `carbon.mt598.008` | 598 008 | nhận | Thông báo mã tín chỉ đăng ký mới | `O598` `:12:008` | **chưa** | — |
+| 27 | `carbon.mt598.100` | 598 100 | nhận | Thông báo huỷ đăng ký mã tín chỉ | `O598` `:12:100` | có | — |
+| 28 | `carbon.mt598.116` | 598 116 | nhận | Kết quả điều chỉnh loại tài khoản các-bon | `O598` `:12:116` | **chưa** | — |
+| 29 | `carbon.mt598.301.confirm` | 598 301 | nhận | Kết quả đăng ký tài khoản lưu ký các-bon | `O598` `:12:301` | **chưa** | — |
+| 30 | `carbon.ack` | F21 | nhận | ACK / NAK của VSD (F21) | `F21` | có | — |
+
+### 5.3 CCP — VSDCCP68 (19 loại: 8 gửi, 11 nhận)
+
+| # | id | MT | Chiều | Tên | Khoá nhận dạng | Mẫu thật | Lệch / bug (ruleId) |
+|---|---|---|---|---|---|---|---|
+| 1 | `ccp.mt103.margwith` | 103 | gửi | Lệnh rút tiền ký quỹ | `I103` `:70:MARGWITH` | có | — |
+| 2 | `ccp.mt103.setltrnf` | 103 | gửi | Lệnh điều chuyển thanh toán | `I103` `:70:SETLTRNF` | có | — |
+| 3 | `ccp.mt598.907` | 598 907 | gửi | Xác nhận thanh toán | `I598` `:12:907` | có | — |
+| 4 | `ccp.mt598.908` | 598 908 | gửi | Huỷ xác nhận thanh toán | `I598` `:12:908` | có | — |
+| 5 | `ccp.mt598.909` | 598 909 | gửi | Xác nhận kết quả phân bổ | `I598` `:12:909` | có | — |
+| 6 | `ccp.mt598.910` | 598 910 | gửi | Huỷ xác nhận kết quả phân bổ | `I598` `:12:910` | có | — |
+| 7 | `ccp.mt598.911` | 598 911 | gửi | Xác nhận ký quỹ | `I598` `:12:911` | có | — |
+| 8 | `ccp.mt598.912` | 598 912 | gửi | Huỷ xác nhận ký quỹ | `I598` `:12:912` | có | — |
+| 9 | `ccp.mt198.rejt` | 198 | nhận | Từ chối rút ký quỹ / điều chuyển | `O198` `:23G:REJT` | có | — |
+| 10 | `ccp.mt598.903` | 598 903 | nhận | Thông báo nghĩa vụ ký quỹ | `O598` `:12:903` | có | — |
+| 11 | `ccp.mt598.913` | 598 913 | nhận | Số dư tài sản ký quỹ cuối ngày | `O598` `:12:913` `:77E:MARGBAL` | có | — |
+| 12 | `ccp.mt598.916` | 598 916 | nhận | Giá dịch vụ bù trừ | `O598` `:12:916` | có | `dev.98a-single-colon` |
+| 13 | `ccp.mt900.margclos` | 900 | nhận | Thông báo tất toán ký quỹ | `O900` `:72:MARGCLOS` | có | — |
+| 14 | `ccp.mt900.margwith` | 900 | nhận | Hoàn thành rút tiền ký quỹ | `O900` `:72:MARGWITH` | có | — |
+| 15 | `ccp.mt900.setltrnf` | 900 | nhận | Hoàn tất điều chuyển thanh toán (ghi nợ) | `O900` `:72:SETLTRNF` | có | — |
+| 16 | `ccp.mt910.margdepo` | 910 | nhận | Nộp tiền ký quỹ thành công | `O910` `:72:MARGDEPO` | có | — |
+| 17 | `ccp.mt910.setldepo` | 910 | nhận | Nộp tiền thanh toán thành công | `O910` `:72:SETLDEPO` | có | — |
+| 18 | `ccp.mt910.setltrnf` | 910 | nhận | Hoàn tất điều chuyển thanh toán (ghi có) | `O910` `:72:SETLTRNF` | có | — |
+| 19 | `ccp.ack` | F21 | nhận | ACK / NAK của CCP (F21) | `F21` | có | — |
+
+## Điện thoại
+
+- Dưới 640px, chế độ **Đọc**: 3 pane `Dữ liệu | Danh sách điện | Chi tiết` (ADR #12), mở vào Danh sách; chạm 1 hàng ⇒ sang Chi tiết; bấm 1 lỗi ⇒ về Dữ liệu, chọn đúng `{line, col}` (không focus, không bật bàn phím). `↗ FIX Parser`, `🔗 Chia sẻ link`, `⚙` vào nút `⋯`.
+- Chế độ **Tạo điện**: carousel 2 pane `Form | Xem trước` (switch riêng `cm-switch`), ô nhập 16px (iOS không tự zoom), ô form full width.
+- Phone ngang (cao ≤ 500px, màn cảm ứng): Đọc 3 cột, Tạo điện 2 cột. Desktop ≤ 900px: các pane xếp dọc, cuộn trang.
+- Chưa kiểm trên máy iOS/Android thật (chỉ headless `isMobile`).
+
+## Ngoài phạm vi
+
+- File QS004 `.par/.csv`, file API ngân hàng (VCB/BIDV/VietinBank), ISO 20022 MX — đợt sau.
+- Ký MAC/CHK thật: block 5 chỉ giữ chỗ như hệ thống đang làm (`{5:{MAC:00000000}{CHK:000000000000}{TNG:}}`), điện tạo ra **chỉ dùng UAT/simulator**.
+- Gửi/đặt file vào thư mục STP: tool chỉ tải file về máy, không ghi vào thư mục hệ thống.
+- Tạo hàng loạt từ CSV (1 điện/lần + Nhân bản, quyết định 4).

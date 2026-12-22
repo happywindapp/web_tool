@@ -1,4 +1,9 @@
-  body { grid-template-rows:auto auto 1fr auto; }
+  /* Rows: header · toolbar · banner (0 tall when empty) · work · footer. */
+  body { grid-template-rows:auto auto auto minmax(0, 1fr) auto; }
+  .banner { display:flex; flex-direction:column; padding:0 16px; }
+  .banner > div { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:8px; padding:6px 10px; border:1px solid var(--warn); border-radius:6px;
+                  background:color-mix(in srgb, var(--warn) 12%, var(--panel)); font-size:calc(13px * var(--ui-k, 1)); }
+  .banner a { color:var(--acc); font-weight:600; }
   #dialect { max-width:10em; text-overflow:ellipsis; }
   .work { grid-template-columns:minmax(0, 3fr) minmax(320px, 2fr); }
   .left { display:grid; grid-template-rows:minmax(110px, 1fr) minmax(0, 1fr); gap:10px; min-height:0; }
@@ -80,3 +85,10 @@
   .empty { padding:24px 12px; color:var(--muted); text-align:center; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(480px, 3fr) minmax(300px, 2fr); overflow-y:auto; } }
+  @media (max-width: 640px) {
+    /* The shared phone rule turns every header a.btn into the ← home arrow; this link joins the ⋯ actions instead. */
+    header.top > a.btn.fin-link { order:3; display:inline-block; font-size:inherit; }
+    header.top > a.btn.fin-link::before { content:none; }
+    body:not(.more-open) header.top > a.btn.fin-link { display:none; }
+    .banner { padding:0 12px; } .banner > div { margin-top:6px; }
+  }

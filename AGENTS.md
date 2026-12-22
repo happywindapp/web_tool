@@ -12,6 +12,7 @@ Bộ công cụ web tiện ích: mỗi tool là **1 file HTML tự chứa** tron
 |------|--------------|---------------|
 | Data Workbench (format/tự sửa JSON·XML·HTML, chuyển đổi, CSV, so sánh) | `tools/data-workbench.html` | `src/data-workbench/` · `pwsh scripts/build-data-workbench-single-file.ps1` (ADR #7) |
 | FIX Parser (FIX 4.4 + Server Sàn) | `tools/fix-message-parser.html` | `src/fix-message-parser/` |
+| Điện MT (.fin) (SWIFT MT của VSD: tab Bond · Carbon · CCP, đọc + tạo điện, ADR #34) | `tools/fin-message-workbench.html` | `src/fin-message-workbench/` (catalog `js/catalog/*-data.js`); kho điện thật: `node scripts/fin-corpus-smoke-check.js <thư mục>` (chỉ đọc, chỉ thống kê) |
 | Diagram Editor (Mermaid · PlantUML · draw.io · DBML · D2 · Structurizr) | `tools/diagram-editor.html` | `src/diagram-editor/`; vendor `scripts/vendor-diagram-renderers.ps1` (ADR #11) |
 | Bảng giá chứng khoán (API công khai VPS) | `tools/vn-stock-price-board.html` | `src/vn-stock-price-board/` |
 | Bảng giá Crypto & On-chain | `tools/crypto-market-board.html` | `src/crypto-market-board/` (ADR #16) |
@@ -22,7 +23,7 @@ Bộ công cụ web tiện ích: mỗi tool là **1 file HTML tự chứa** tron
 - Build chung: `pwsh scripts/build-single-file-tool.ps1 -Tool <tool>` (+ `-Check` báo STALE; bỏ `-Tool` = mọi tool). Test: `node --test src/<tool>/tests/*.test.js` (One Editor truyền danh sách file). Mở `tools/<tool>.html?demo=<key>` để thử nhanh.
 - Bài thi ôn tập: `study.html` + `study/<MA_DE>.html` + `study/<MA_DE>-flowchart.html` (nạp data từ `study/data/<MA_DE>-bank.js` / `-diagram.js` và lib `study/lib/study-progress-store.js`, ADR #33) — tài liệu nguồn ở `D:\Document\Chung chi Chung Khoan\<môn>\` (ngoài repo, không có trong git, là bản duy nhất — không xoá/sửa; docs cũ ghi `Documents/<môn>/` = thư mục này) — playbook `docs/study/README.md`, kiểm `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html` và `node --test scripts/tests/study-progress-store.test.js`. Trò chơi ôn tập `study/game.html` + `study/game/*.js` (12 game, nạp data đề theo `?exam=<MA_DE>`; test `node --test scripts/tests/*.test.js`); sửa spec calculator ⇒ chạy lại `node scripts/build-study-calculator-engine.js` (`--check`) cho game #10. Trang đề nhận theo mã viết hoa `study/[A-Z0-9-]+.html` — trang phụ trong `study/` đặt tên chữ thường. Đề mới ⇒ thêm môn vào filter môn học của Máy tính bài tập CK (`Calc.SUBJECTS`, spec `src` = `<MA_DE>`, xem `docs/tools/securities-exam-calculator.md`).
 - Stack: HTML5 + CSS + vanilla JS (ES2020), module IIFE (`const X = (() => {...})()`); không framework, không CDN. Thư viện lớn ở `tools/vendor/`.
-- ADR: `#N` = dòng trong bảng `docs/decisions/README.md` (#1–#33); file `docs/decisions/0001–0005` là ADR cấu trúc AI workspace của template.
+- ADR: `#N` = dòng trong bảng `docs/decisions/README.md` (#1–#34); file `docs/decisions/0001–0005` là ADR cấu trúc AI workspace của template.
 - Issue tracker: GitHub Issues `happywindapp/web_tool` (qua `gh`), xem `docs/agents/issue-tracker.md`.
 
 ## Context protocol (BẮT BUỘC trước khi viết/sửa code)
@@ -42,6 +43,7 @@ Bộ công cụ web tiện ích: mỗi tool là **1 file HTML tự chứa** tron
 
 - **DB READ-ONLY:** chỉ `SELECT`/`SHOW`/`EXPLAIN`/metadata. Mọi INSERT/UPDATE/DELETE/DDL → viết SQL hoàn chỉnh, giải thích tác động, để user TỰ chạy. Mọi DB, mọi môi trường, kể cả khi user ra lệnh trực tiếp.
 - **Git:** KHÔNG tự `git commit`/`git push`/`gh pr create`. Chuẩn bị (stage/message/PR body) xong → đưa lệnh cho user tự chạy. "review/check/verify/build" KHÔNG phải là cho phép commit.
+- **Không nêu tên công ty:** tool, docs, `ai-context/`, memory, plan/report KHÔNG được ghi tên viết tắt 3 chữ cái của công ty (H-S-C, viết liền) — dùng "Công ty chứng khoán"; dữ liệu mẫu (BIC, tài khoản, mã CK) là dữ liệu giả hoàn toàn.
 - **Secrets:** không đọc/commit `server-config.md`, `.env*`, `*.local`; chỉ dùng `server-config.example.md` làm mẫu.
 - **File ops:** đọc/ghi/sửa file thường → làm trực tiếp. Hành động phá hủy/bất thường → xác nhận trước.
 - **Markdown mới:** chỉ trong `plans/` (plan, report), `docs/` (tài liệu kỹ thuật), `Documents/` (tài liệu cho người đọc), `ai-context/memory/` (bài học), `.agents/skills/` (skill), trừ khi user yêu cầu rõ.
@@ -82,7 +84,7 @@ Máy Windows của hub cài tool per-user dưới `C:\_devtools\<tool>\`.
 
 - Nguồn thật: `.agents/skills/<skill>/SKILL.md`. Sau khi sửa skill, chạy `pwsh scripts/sync-claude-skills.ps1` (hoặc `python3 scripts/sync-claude-skills.py` trên môi trường không có `pwsh`) rồi đưa bản sinh `.claude/skills/` vào cùng thay đổi.
 - Workflow chuẩn là skill: `feature-workflow`, `debug-workflow`, `code-review-workflow`, `refactor-workflow`, `pr-description`, `code-quality-gates`.
-- Skill global hữu ích (`~/.claude/skills/`, tool khác đọc qua junction `~/.agents/skills`, `~/.copilot/skills`, `~/.gemini/skills`): `financial-messaging` (FIX 4.4 cho FIX Parser), `chrome-devtools` / `web-testing` (kiểm headless), `office-extract` (dựng đề/tool từ tài liệu) — sửa ở đó, không chép vào project.
+- Skill global hữu ích (`~/.claude/skills/`, tool khác đọc qua junction `~/.agents/skills`, `~/.copilot/skills`, `~/.gemini/skills`): `financial-messaging` (FIX 4.4 cho FIX Parser; SWIFT MT `.fin` VSDC/CCP cho Điện MT), `chrome-devtools` / `web-testing` (kiểm headless), `office-extract` (dựng đề/tool từ tài liệu) — sửa ở đó, không chép vào project.
 - Quy ước viết skill: `.agents/skills/README.md`.
 - Không dùng `.agents/rules/` hay `.agents/workflows/` (Antigravity): rule chung ở file này, workflow là skill.
 

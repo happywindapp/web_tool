@@ -1,0 +1,58 @@
+  /* Compose mode: toolbar row + Form | Preview panes; phone portrait turns the panes into the shared snap carousel. */
+  .mode-pane[data-mode="compose"]:not([hidden]) { display:flex; flex-direction:column; margin:0; border:0; border-radius:0; background:none; overflow:hidden; min-height:0; }
+  .mode-tools[data-mode="compose"]:not([hidden]) { display:contents; }
+  .cm-root { display:flex; flex-direction:column; flex:1 1 0; min-height:0; }
+  .cm-work { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr); gap:10px; padding:10px 16px; flex:1 1 0; min-height:0; }
+  #cmType { max-width:34em; text-overflow:ellipsis; }
+  .cm-flag { color:var(--warn); font-weight:600; white-space:nowrap; }
+  .cm-form { padding:8px 10px; }
+  .cf-row > :is(input, textarea, select), .cf-h input, .cf-ack textarea, .cp-name input { font:calc(13px * var(--ui-k, 1))/1.35 Consolas, "Cascadia Mono", monospace; }
+  .cf-row > textarea, .cf-ack textarea { padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); resize:vertical; }
+  .cf-group { border:1px solid var(--line); border-radius:6px; margin:0 0 10px; padding:4px 10px 8px; min-width:0; }
+  .cf-group legend { font-weight:600; padding:0 4px; }
+  .cf-group legend code { color:var(--k); }
+  .cf-row { display:grid; grid-template-columns:minmax(10.5em, auto) auto minmax(0, 1fr); gap:2px 6px; align-items:start; padding:4px 0; }
+  .cf-row + .cf-row { border-top:1px dashed var(--line); }
+  .cf-lab { display:flex; gap:4px; align-items:center; white-space:nowrap; padding-top:5px; }
+  .cf-lab code { color:var(--tn); }
+  .cf-lab input[type=checkbox] { margin:0; }
+  .req { color:var(--bad); }
+  .cf-info { padding:2px 6px; border:0; background:none; color:var(--acc); cursor:help; }
+  .cf-row > :is(input, textarea, select) { width:100%; min-width:0; box-sizing:border-box; }
+  .cf-row > :is(.cf-tip, .cf-meta) { grid-column:3; white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
+  .cf-meta:empty { display:none; }
+  .cf-meta > span + span { margin-left:8px; }
+  .cf-tip { color:var(--muted); background:var(--gut); border-radius:4px; padding:4px 6px; }
+  .cf-row.off code { text-decoration:line-through; color:var(--muted); }
+  .cf-row.off > :is(input, textarea, select) { opacity:.45; }
+  .cf-row.err > :is(input, textarea, select), .cf-h.err input { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); }
+  .cf-dir code { word-break:break-all; }
+  .cf-hrow { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; }
+  .cf-h { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .cf-h input { width:7em; }
+  .cf-ack { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:8px; }
+  .cf-ack textarea { width:100%; box-sizing:border-box; min-height:5em; }
+  .cm-preview { padding:8px 10px; display:flex; flex-direction:column; gap:8px; }
+  .cp-warn { padding:6px 10px; border:1px solid var(--warn); border-radius:6px; background:color-mix(in srgb, var(--warn) 12%, var(--panel)); font-weight:600; }
+  .cp-name { display:flex; gap:6px; align-items:center; white-space:nowrap; }
+  .cp-name input { flex:1 1 auto; min-width:0; }
+  .cp-text { margin:0; padding:8px; background:var(--gut); border-radius:6px; white-space:pre; overflow:auto; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, "Cascadia Mono", monospace; }
+  .cp-text .hl-t { color:var(--tn); } .cp-text .hl-q { color:var(--an); } .cp-text .hl-b { color:var(--k); }
+  .cp-issues { margin:0; padding-left:18px; font-size:calc(12px * var(--ui-k, 1)); }
+  .cp-issues li.lv-error { color:var(--bad); } .cp-issues li.lv-warn { color:var(--warn); }
+  .cp-issues code { margin-left:4px; }
+  @media (max-width: 900px) and (min-width: 641px) { .cm-work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(2, minmax(320px, auto)); overflow-y:auto; } }
+  @media (max-width: 640px) {
+    /* This file loads after the shared phone rules: give the carousel its single-column track back. */
+    .cm-work { grid-template-columns:none; padding:0; gap:0; }
+    .cf-row { grid-template-columns:minmax(0, 1fr) auto; }
+    .cf-row > :is(input, textarea, select, .cf-tip, .cf-meta) { grid-column:1 / -1; }
+    /* iOS zooms into a focused field under 16px. */
+    .cf-row > :is(input, textarea, select), .cf-h input, .cf-ack textarea, .cp-name input, #cmType { font-size:calc(16px * var(--ui-k, 1)); }
+    .cf-row > :is(input, select) { max-width:none; }
+    #cmType { max-width:70vw; }
+    .cf-info { min-height:0; padding:4px 10px; }
+  }
+  /* Phone landscape: the page scrolls like Read mode, so the compose pane takes its content height instead of clipping the 85dvh work area. */
+  @media (max-height: 500px) and (pointer: coarse) { .cm-work { flex:none; height:85dvh; } .cm-root { flex:none; } .mode-pane[data-mode="compose"]:not([hidden]) { flex:none; overflow:visible; } }
+  @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) { .cm-work { grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:minmax(0, 1fr); } }

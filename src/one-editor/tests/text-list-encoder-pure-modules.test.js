@@ -47,7 +47,7 @@ test("extract: URLs trim sentence punctuation, IPv4 checks octets, IPv6 rejects 
 });
 
 test("slug + HTML → text", () => {
-  assert.equal(Slug.make("Đặt lệnh mua — Cổ phiếu HSC (2026)!"), "dat-lenh-mua-co-phieu-hsc-2026");
+  assert.equal(Slug.make("Đặt lệnh mua — Cổ phiếu ABC (2026)!"), "dat-lenh-mua-co-phieu-abc-2026");
   assert.equal(Slug.make("Đường Ăn", true), "Duong-An");
   const node = (name, kids) => ({ nodeType: 1, nodeName: name, childNodes: kids, get textContent() { return kids.map(k => k.textContent ?? k.data).join(""); } });
   const txt = data => ({ nodeType: 3, data });

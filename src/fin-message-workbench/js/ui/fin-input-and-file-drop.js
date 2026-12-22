@@ -1,0 +1,116 @@
+// Paste box: coloured <pre> under a transparent <textarea> (messages, tags, "// file" dividers), selection mark/reveal, 📂 open + drag-drop of many files read as UTF-8 untouched.
+const FinInput = (() => {
+  const LIMIT = 300000;
+  let ta = null, pre = null, box = null;
+  const esc = s => Dom.esc(s);
+
+  const enabled = () => ta.value.length <= LIMIT;
+  const sync = () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  function plain() {
+    box.classList.toggle("hl-on", enabled());
+    if (enabled()) { pre.textContent = ta.value + "\n"; sync(); }
+  }
+
+  const isDivider = line => line.startsWith("// ");
+  const outside = s => s.split("\n").map(l => isDivider(l) ? `<span class="hl-c">${esc(l)}</span>` : esc(l)).join("\n");
+  const inside = s => s.split("\n").map(l => esc(l)
+    .replace(/^(:\d\d[A-Za-z]?:)(:?[A-Z0-9]{4}\/[A-Z0-9]*\/)?/, (m, t, q) => `<span class="hl-t">${t}</span>${q ? `<span class="hl-q">${q}</span>` : ""}`)
+    .replace(/\{([1-5]):/g, '<span class="hl-b">{$1:</span>')).join("\n");
+
+  // Parser positions are on the original text (CRLF kept); the textarea turns CRLF and lone CR into LF, so view offset = raw offset − CRLFs before it.
+  function mapper(raw) {
+    const starts = [0], crlf = [];
+    for (let k = raw.indexOf("\n"); k >= 0; k = raw.indexOf("\n", k + 1)) { starts.push(k + 1); if (raw[k - 1] === "\r") crlf.push(k - 1); }
+    const below = (arr, v) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; } return lo; };
+    return p => { const r = (p.line - 1 < starts.length ? starts[p.line - 1] : raw.length) + p.col - 1; return Math.max(0, Math.min(ta.value.length, r - below(crlf, r))); };
+  }
+  let view = () => 0;
+  const viewOffset = p => view(p);
+
+  // raw: the text the parser saw (msgs positions refer to it).
+  function paint(msgs, raw) {
+    view = mapper(raw);
+    box.classList.toggle("hl-on", enabled());
+    if (!enabled()) { pre.textContent = ""; return; }
+    const text = ta.value;
+    let html = "", at = 0;
+    msgs.forEach((m, i) => {
+      const a = Math.max(at, view(m.pos)), b = Math.max(a, view(m.endPos));
+      html += outside(text.slice(at, a)) + `<span class="hl-m" data-m="${i}">${inside(text.slice(a, b))}</span>`;
+      at = b;
+    });
+    pre.innerHTML = html + outside(text.slice(at)) + "\n";
+    sync();
+  }
+
+  function mark(i) {
+    pre.querySelectorAll(".hl-sel").forEach(e => e.classList.remove("hl-sel"));
+    const hit = i >= 0 ? pre.querySelector(`.hl-m[data-m="${i}"]`) : null;
+    if (hit) hit.classList.add("hl-sel");
+  }
+
+  // Moves the caret to the message start and scrolls there without focusing (the phone carousel stays put).
+  function reveal(i, pos) {
+    mark(i);
+    const at = view(pos);
+    ta.setSelectionRange(at, at);
+    const hit = pre.querySelector(`.hl-m[data-m="${i}"]`);
+    const y = hit ? hit.offsetTop : (ta.value.slice(0, at).split("\n").length - 1) * (parseFloat(getComputedStyle(ta).lineHeight) || 19);
+    ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
+    sync();
+  }
+
+  const caretOffset = () => ta.selectionStart;
+
+  // One "// <name>" line before each file, ending like the file itself; remembers whether every file kept one EOL style on its own.
+  let joined = null;
+  function join(files) {
+    const mixed = t => t.includes("\r\n") && /(^|[^\r])\n/.test(t);
+    const text = files.map(f => {
+      const eol = f.text.includes("\r\n") ? "\r\n" : "\n", tail = f.text === "" || f.text.endsWith("\n") ? "" : eol;
+      return `// ${f.name.replace(/[{}\r\n]/g, "_")}${eol}${f.text}${tail}`;
+    }).join("");
+    joined = { text, eolOk: files.length > 1 && !files.some(f => mixed(f.text)) };
+    return text;
+  }
+
+  // Divider lines are ours: text-hygiene issues on them, and the mixed-EOL warning of files that are each consistent, are dropped (the parser is not touched).
+  const HYGIENE = new Set(["fin.stray-text", "fin.raw-unicode", "fin.nfd", "fin.zero-width", "fin.trailing-tab", "fin.mojibake", "fin.lone-cr"]);
+  function dropDividers(result, text) {
+    const eolOk = joined && joined.text === text && joined.eolOk;
+    const lines = text.split("\n");
+    const keep = x => !(HYGIENE.has(x.ruleId) && isDivider(lines[x.line - 1] || "")) && !(eolOk && x.ruleId === "fin.mixed-eol");
+    result.issues = result.issues.filter(keep);
+    result.messages.forEach(m => { m.issues = m.issues.filter(keep); });
+    return result;
+  }
+
+  // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it.
+  const readOne = f => new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res({ name: f.name, text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(r.result) });
+    r.onerror = () => res({ name: f.name, text: null });
+    r.readAsArrayBuffer(f);
+  });
+
+  // onFiles(joinedText, okNames, failedNames)
+  async function readAll(list, onFiles) {
+    const got = await Promise.all([...list].map(readOne));
+    const ok = got.filter(f => f.text !== null);
+    onFiles(join(ok), ok.map(f => f.name), got.filter(f => f.text === null).map(f => f.name));
+  }
+
+  function init(deps) {
+    ta = $("src"); pre = $("srcHl"); box = ta.parentElement;
+    ta.addEventListener("scroll", sync);
+    ta.addEventListener("input", plain);
+    $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles); };
+    const body = document.body;
+    const files = e => e.dataTransfer && e.dataTransfer.types.includes("Files");
+    body.addEventListener("dragover", e => { if (!files(e)) return; e.preventDefault(); body.classList.add("drop"); });
+    body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
+    body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
+  }
+
+  return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers };
+})();

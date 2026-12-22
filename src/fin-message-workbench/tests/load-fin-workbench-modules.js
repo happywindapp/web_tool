@@ -1,0 +1,19 @@
+// Loads parser + catalog + model scripts into one vm context in build order and returns their globals (shared by the model tests).
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const JS = path.join(__dirname, "..", "js");
+const CATALOG = fs.readdirSync(path.join(JS, "catalog")).filter(f => f.endsWith("-catalog-data.js")).sort();
+const ORDER = [
+  ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-block-parser.js"].map(f => "parser/" + f),
+  ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
+  ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "fin-message-validator.js",
+    "message-explainer.js", "message-chain-linker.js", "sensitive-data-mask.js", "fin-message-composer.js"].map(f => "model/" + f),
+];
+const NAMES = ["VnTelex", "FinSplit", "FinBlocks", "FinFormats", "FinCatalog", "FinIdentify", "FinFormatCheck", "FinDevRules", "FinValidate", "FinExplain", "FinChain", "FinMask", "FinCompose"];
+
+const ctx = vm.createContext({});
+vm.runInContext(ORDER.map(f => fs.readFileSync(path.join(JS, f), "utf8")).join("\n;\n") + `\n;globalThis.M = { ${NAMES.join(", ")} };`, ctx);
+
+module.exports = { ...ctx.M, ORDER };

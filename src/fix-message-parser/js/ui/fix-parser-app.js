@@ -28,6 +28,7 @@ const FixApp = (() => {
     ChainPick.fill($("chains"));
     InputView.paint(S.msgs);
     refresh();
+    FinHandoff.render($("banner"), text);
   }
 
   function fillTypes() {
@@ -171,7 +172,7 @@ const FixApp = (() => {
   function start() {
     I18n.init();
     Dom.writeOpts(Store.get("opts", {}));
-    I18n.onChange(() => { LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh(); });
+    I18n.onChange(() => { LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh(); FinHandoff.render($("banner"), $("src").value); });
     ColView.init({ columns: () => Timeline.columns(ctx()), onChange: refresh, select: i => select(i),
       extras: () => [
         ...(ChainPick.chainSize(S.sel) > 1 ? [{ label: "⛓ " + T("Theo chuỗi lệnh"), run: () => act("chain") }] : []),

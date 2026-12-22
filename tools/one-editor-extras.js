@@ -2739,6 +2739,11 @@ I18n.add({
   "Đưa thứ tự cột về mặc định (kéo-thả tiêu đề cột để đổi thứ tự, bấm tiêu đề để lọc, chuột phải vào ô để chỉ hiện / loại trừ giá trị)": "Reset column order (drag a header to reorder, click a header to filter, right-click a cell to only show / exclude its value)",
   "{col} — bấm để lọc, kéo để đổi chỗ": "{col} — click to filter, drag to move",
   "Theo tên tag": "By tag name",
+  "↗ Điện MT (.fin)": "↗ MT messages (.fin)",
+  "Mở tool Điện MT (.fin) — điện SWIFT MT của VSD: Bond, Carbon, CCP": "Open the MT .fin Message Workbench — VSD SWIFT MT messages: Bond, Carbon, CCP",
+  "Đây là điện MT (.fin)": "This is an MT message (.fin)", "Mở tool Điện MT": "Open the MT message tool",
+  "(không mang được dữ liệu: {msg} — hãy dán lại trong tool)": "(could not carry the data: {msg} — paste it again in that tool)",
+  "(dữ liệu quá lớn để mang qua link — hãy mở file .fin trong tool)": "(too much data for a link — open the .fin file in that tool)",
 });
   I18n.add = add;
 }

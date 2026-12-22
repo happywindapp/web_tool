@@ -48,6 +48,8 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [scaffold-robocopy-copies-skill-junctions.md](scaffold-robocopy-copies-skill-junctions.md) — `all` · sự cố khi sao chép layout dùng junction cũ
 - [agent-discovery-stops-at-repo-root.md](agent-discovery-stops-at-repo-root.md) — `all` · phiên mở ở repo service cần bootstrap trong checkout
 - [claude-code-plugins-auto-routing.md](claude-code-plugins-auto-routing.md) — `claude` · plugin tự chọn theo ý định; đọc source plugin cộng đồng; hookify không global
+- [Dòng ADR mất trước khi commit](adr-rows-lost-before-commit-recover-from-template-backup.md) — `all` · #31/#32 chưa từng vào git, lấy lại nguyên văn từ `.template-backup/`, `git log --all -S` trước khi dựng lại
+- [Grep tên công ty bị cấm](company-name-grep-word-boundary-and-rule-line.md) — `all` · ranh giới từ `\b`, loại dữ liệu bên thứ ba, dòng luật `AGENTS.md` viết tách chữ, `plans/` cũng phải sạch
 
 ### Luật tool (đã tóm 1 dòng trong `AGENTS.md`, giữ bài học chi tiết)
 
@@ -78,6 +80,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 
 - [Chi phí parse JS + kiểm cú pháp](browser-js-parse-cost-and-syntax-check-cost-measured.md) — `workspace` · ~90 ms/MB ở CPU 4×; chi phí chính là tải mạng + RAM; Lezer 0 KB, tree-sitter cpp 4,5 MB
 - [iframe srcdoc kế thừa CSP cha](iframe-srcdoc-inherits-parent-csp-use-separate-sandbox-file.md) — `workspace` · engine cần eval chạy trong file HTML riêng + `sandbox="allow-scripts"`; `file://` sandbox không nạp script local
+- [Textarea đổi CR, readAsText bỏ BOM](textarea-normalizes-cr-and-readastext-drops-bom.md) — `workspace` · giữ văn bản gốc riêng, map offset trừ CRLF, đọc file bằng `TextDecoder(ignoreBOM)`, lớp phủ chỉ đổi màu
 - [iframe sandbox cùng process ⇒ vòng lặp vô hạn treo trang](sandboxed-iframe-same-process-endless-loop-freezes-page.md) — `workspace` · JS chạy Worker + `terminate()`, HTML cần loop guard
 - [Ô date theo locale trình duyệt](date-input-follows-browser-locale-use-dd-mm-yyyy-text.md) — `workspace` · en-US = mm/dd ⇒ ô chữ dd/mm/yyyy + 📅 chọn + dòng xem trước
 - [Grid `auto` row co về 0](css-grid-auto-row-collapses-overflow-hidden-pane.md) — `workspace` · pane `overflow:hidden` bị bóp khi container hết chỗ ⇒ `min-height`; test đo chiều cao thật
@@ -131,3 +134,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Dọn lỗi phase 16](one-editor-16-cleanup-i18n-untracked-clang-style-eml-charset.md) — `workspace` · quét i18n gồm file untracked, clang-format style sai, charset .eml, AltGr = Ctrl+Alt
 - [Tab ảnh + Quét text (OCR)](one-editor-image-tab-ocr-tesseract-worker-traps.md) — `workspace` · hàm stringify vào Worker mất closure, Tesseract WebIDL không có delete, OCR theo dải nền, Ctrl+Z `.fi`, toBlob trễ 1 s sau thao tác chuột
 - [Sửa 2 chiều: round-trip cả file](one-editor-two-way-edit-lossy-round-trip-traps.md) — `workspace` · Turndown cả DOM phá frontmatter/comment/list, JSON.parse+stringify làm tròn số lớn; chỉ thay vùng đã sửa
+- [Điện mẫu .fin lẫn Bond/Carbon](fin-sample-folders-mix-bond-and-carbon-messages.md) — `workspace` · phân profile theo block 1 `F01VSDSVN01/03`, không theo tên thư mục
+- [Validator .fin: VSD ACK field dài hơn spec](fin-validator-vsd-accepts-over-spec-fields.md) — `workspace` · length/charset chỉ warn điện gửi đi, error chỉ `:20:`/SEME; khoá field theo `FinCatalog.parseLine`
+- [Link qua lại FIX Parser ⇄ Điện MT](fin-fix-cross-tool-link-payload-and-async-href.md) — `workspace` · payload theo `openLink` của tool đích, chỉ mang phần dữ liệu đúng loại, `<a>` không `href` tới khi encode xong; headless `typeof I18n`, CRLF, `35=0` bị ẩn
+- [2 session song song: partial + mode muộn](parallel-phase-sessions-partial-include-and-late-mode-registration.md) — `workspace` · partial include sau script chính, `registerMode` nhận muộn, ma trận đủ dải cho từng mode (phone ngang pane bị cắt)

@@ -33,6 +33,7 @@
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>FIX Parser</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
+  <a class="btn fin-link" href="fin-message-workbench.html" title="Mở tool Điện MT (.fin) — điện SWIFT MT của VSD: Bond, Carbon, CCP">↗ Điện MT (.fin)</a>
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
   <button id="undo" title="Lấy lại nội dung đang soạn trước khi nạp mẫu / link / che dữ liệu" hidden>↶ Khôi phục bản trước</button>
   <button id="saveBtn" title="Lưu dữ liệu + bộ lọc + ghi chú + chuỗi lệnh + bố cục cột vào trình duyệt này">💾 Lưu phân tích</button>
@@ -60,6 +61,7 @@
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
   <button id="clear" data-pane-go="0">Xoá</button>
 </div>
+<div id="banner" class="banner" aria-live="polite"></div>
 <div class="seg pane-switch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
 <main class="work pane-scroller">
   <section class="left">
@@ -139,6 +141,7 @@
 // @include js/ui/settings-dialogs.js
 // @include js/ui/input-highlight-and-alt-hover.js
 // @include js/ui/order-chain-picker.js
+// @include js/ui/fin-message-handoff-banner.js
 // @include js/ui/fix-parser-app.js
 FixApp.start();
 </script>

@@ -94,7 +94,12 @@
          border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.18); }
   .pop .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   .pop input[type=text] { flex:1; min-width:120px; }
-  body { grid-template-rows:auto auto 1fr auto; }
+  /* Rows: header · toolbar · banner (0 tall when empty) · work · footer. */
+  body { grid-template-rows:auto auto auto minmax(0, 1fr) auto; }
+  .banner { display:flex; flex-direction:column; padding:0 16px; }
+  .banner > div { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:8px; padding:6px 10px; border:1px solid var(--warn); border-radius:6px;
+                  background:color-mix(in srgb, var(--warn) 12%, var(--panel)); font-size:calc(13px * var(--ui-k, 1)); }
+  .banner a { color:var(--acc); font-weight:600; }
   #dialect { max-width:10em; text-overflow:ellipsis; }
   .work { grid-template-columns:minmax(0, 3fr) minmax(320px, 2fr); }
   .left { display:grid; grid-template-rows:minmax(110px, 1fr) minmax(0, 1fr); gap:10px; min-height:0; }
@@ -176,6 +181,13 @@
   .empty { padding:24px 12px; color:var(--muted); text-align:center; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(480px, 3fr) minmax(300px, 2fr); overflow-y:auto; } }
+  @media (max-width: 640px) {
+    /* The shared phone rule turns every header a.btn into the ← home arrow; this link joins the ⋯ actions instead. */
+    header.top > a.btn.fin-link { order:3; display:inline-block; font-size:inherit; }
+    header.top > a.btn.fin-link::before { content:none; }
+    body:not(.more-open) header.top > a.btn.fin-link { display:none; }
+    .banner { padding:0 12px; } .banner > div { margin-top:6px; }
+  }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -286,6 +298,7 @@
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>FIX Parser</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
+  <a class="btn fin-link" href="fin-message-workbench.html" title="Mở tool Điện MT (.fin) — điện SWIFT MT của VSD: Bond, Carbon, CCP">↗ Điện MT (.fin)</a>
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
   <button id="undo" title="Lấy lại nội dung đang soạn trước khi nạp mẫu / link / che dữ liệu" hidden>↶ Khôi phục bản trước</button>
   <button id="saveBtn" title="Lưu dữ liệu + bộ lọc + ghi chú + chuỗi lệnh + bố cục cột vào trình duyệt này">💾 Lưu phân tích</button>
@@ -313,6 +326,7 @@
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
   <button id="clear" data-pane-go="0">Xoá</button>
 </div>
+<div id="banner" class="banner" aria-live="polite"></div>
 <div class="seg pane-switch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
 <main class="work pane-scroller">
   <section class="left">
@@ -599,6 +613,11 @@ I18n.add({
   "Đưa thứ tự cột về mặc định (kéo-thả tiêu đề cột để đổi thứ tự, bấm tiêu đề để lọc, chuột phải vào ô để chỉ hiện / loại trừ giá trị)": "Reset column order (drag a header to reorder, click a header to filter, right-click a cell to only show / exclude its value)",
   "{col} — bấm để lọc, kéo để đổi chỗ": "{col} — click to filter, drag to move",
   "Theo tên tag": "By tag name",
+  "↗ Điện MT (.fin)": "↗ MT messages (.fin)",
+  "Mở tool Điện MT (.fin) — điện SWIFT MT của VSD: Bond, Carbon, CCP": "Open the MT .fin Message Workbench — VSD SWIFT MT messages: Bond, Carbon, CCP",
+  "Đây là điện MT (.fin)": "This is an MT message (.fin)", "Mở tool Điện MT": "Open the MT message tool",
+  "(không mang được dữ liệu: {msg} — hãy dán lại trong tool)": "(could not carry the data: {msg} — paste it again in that tool)",
+  "(dữ liệu quá lớn để mang qua link — hãy mở file .fin trong tool)": "(too much data for a link — open the .fin file in that tool)",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -6705,6 +6724,47 @@ const ChainPick = (() => {
 
   return { bind, fill, choose, follow, members, chip, chainSize, familySize, save, load, clear: () => { pick = null; } };
 })();
+// SWIFT MT (.fin) pasted here ⇒ banner linking to the MT tool with the data in its #pako: payload {tab, mode, text}; tab guessed from the VSD BIC.
+const FinHandoff = (() => {
+  const MAX_URL = 2e6;
+  const TABS = [[/VSDSVN0[12]/g, "bond"], [/VSDSVN03/g, "carbon"], [/VSDCCP68/g, "ccp"]];
+  let seq = 0;
+
+  const isFin = text => /\{1:F[02]1/.test(text);
+  // Most frequent VSD BIC wins (Carbon 540/542 also go to VSDSVN01/02), tie ⇒ the earliest; none ⇒ bond.
+  function tabOf(text) {
+    let tab = "bond", best = 0, at = Infinity;
+    for (const [re, id] of TABS) {
+      const hits = [...text.matchAll(re)];
+      if (hits.length > best || (hits.length && hits.length === best && hits[0].index < at)) { best = hits.length; at = hits[0].index; tab = id; }
+    }
+    return tab;
+  }
+  // FIX lines stay in FIX Parser; the rest (EOLs kept) goes to the MT tool.
+  const finText = text => text.includes("8=FIX") ? text.split(/(?<=\n)/).filter(l => !l.includes("8=FIX")).join("") : text;
+
+  async function href(text) {
+    const fin = finText(text), tab = tabOf(fin), u = new URL("fin-message-workbench.html", location.href);
+    u.searchParams.set("tab", tab);
+    u.hash = await ShareCodec.encode({ tab, mode: "read", text: fin });
+    return u.href.length > MAX_URL ? null : u.href;
+  }
+
+  // The link gets its href once the payload is encoded (no href ⇒ not clickable meanwhile); a newer call wins.
+  async function render(el, text) {
+    const n = ++seq;
+    if (!isFin(text)) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div>${Dom.esc(T("Đây là điện MT (.fin)"))} — <a target="_blank" rel="noopener">${Dom.esc(T("Mở tool Điện MT"))}</a><span class="muted"></span></div>`;
+    let url = null, err = null;
+    try { url = await href(text); } catch (e) { err = e; console.error(e); }
+    if (n !== seq) return;
+    const a = el.querySelector("a"), why = el.querySelector("span");
+    a.href = url || "fin-message-workbench.html?tab=" + tabOf(finText(text));
+    if (!url) why.textContent = " " + (err ? T("(không mang được dữ liệu: {msg} — hãy dán lại trong tool)", { msg: err.message }) : T("(dữ liệu quá lớn để mang qua link — hãy mở file .fin trong tool)"));
+  }
+
+  return { render, isFin, tabOf, finText, href };
+})();
 // Wiring: input → extract → analyse (dialect) → chains → timeline + detail; notes, column filters/layout, saved analyses, dialogs, exports, VI/EN relang.
 const FixApp = (() => {
   const KEEP = ["dialect", "tz", "cols", "hideAdmin", "hideBc", "order", "hideHdr"];
@@ -6735,6 +6795,7 @@ const FixApp = (() => {
     ChainPick.fill($("chains"));
     InputView.paint(S.msgs);
     refresh();
+    FinHandoff.render($("banner"), text);
   }
 
   function fillTypes() {
@@ -6878,7 +6939,7 @@ const FixApp = (() => {
   function start() {
     I18n.init();
     Dom.writeOpts(Store.get("opts", {}));
-    I18n.onChange(() => { LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh(); });
+    I18n.onChange(() => { LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh(); FinHandoff.render($("banner"), $("src").value); });
     ColView.init({ columns: () => Timeline.columns(ctx()), onChange: refresh, select: i => select(i),
       extras: () => [
         ...(ChainPick.chainSize(S.sel) > 1 ? [{ label: "⛓ " + T("Theo chuỗi lệnh"), run: () => act("chain") }] : []),
