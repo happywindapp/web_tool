@@ -82,6 +82,22 @@ Thứ tự nạp: `swift-field-formats-data.js` → `profile-registry.js` → `p
 - **Mặc định khi tạo điện** (quyết định 6): điện gửi đi theo template code hệ thống đang chạy; riêng chỗ code là **bug đã xác nhận** (`*.bug.*`) thì mặc định dùng dạng đúng spec. Điện nhận về theo mẫu thật nếu có, chưa có thì theo spec.
 - **Profile** = tab người dùng chọn (Bond / Carbon / CCP); không suy profile từ nội dung điện. Bond xác nhận KQGD mặc định `:12:222` (code), parser nhận cả 208 và 305.
 - **Kiểm lỗi**: chấp nhận cả biến thể spec lẫn biến thể hệ thống; biến thể lệch spec chỉ là **cảnh báo** mang `ruleId` (lọc được).
+- **Hiển thị lỗi (chế độ Đọc)**: footer tô "N lỗi" đỏ khi > 0, "N cảnh báo" vàng đậm khi > 0; hàng điện có lỗi nền hồng (`tr.err`). Khi chưa có điện được chọn hợp lệ (nạp mẫu/file/link, đổi tab, dán đè cả ô hoặc dán vào ô trống, bộ lọc ẩn điện đang chọn) ⇒ tự chọn **điện lỗi đầu tiên** và cuộn tới nó; gõ hoặc dán một đoạn giữa chừng thì giữ nguyên điện đang chọn.
+- **Cú pháp dấu ngoặc / khung block** (parser, gắn vào điện đứng trước để hàng điện đỏ): `fin.brace-extra` (error, thừa `}` — vd `{451:0}}}`), `fin.subfield-unclosed` (error, `{177:…{451:0}`), `fin.b4-brace` (error, `{`/`}` trong field block 4), `fin.block-unclosed` (error), `fin.b4-no-newline` (warn, `{4:` không xuống dòng ngay), `fin.block-gap` (warn, khoảng trắng giữa block cùng điện). Chữ lạ khác ngoài block vẫn là `fin.stray-text` (warn).
+- **Cú pháp block 1 / block 2** (parser):
+  - `fin.b1-address` / `fin.b2-address` (error): địa chỉ LT 12 ký tự = bank 4 chữ + quốc gia 2 chữ + vị trí 2 chữ/số + mã LT 1 chữ + chi nhánh 3 chữ/số, chỉ ra ký tự sai đầu tiên.
+  - `fin.header-space` (error): khoảng trắng hoặc xuống dòng trong block 1/2; khi đã có lỗi này thì bỏ các kiểm tra theo vị trí của block đó.
+  - Block 2 input: `fin.b2-priority` (warn, ngoài N/U/S), `fin.b2-trailing` (warn, thừa sau priority; cho phép delivery monitoring 1–3 + obsolescence 3 số).
+  - Block 2 output: `fin.b2-datetime` (error, giờ nhập/ngày MIR/ngày-giờ nhận sai), `fin.b2-mir` (warn, session/ISN không phải 10 số).
+  - Dialect `fin.b2-input-mir` (warn): bản sao điện đã gửi do VSD trả về giữ `I` nhưng có giờ nhập + MIR như output (`I598HHMMYYMMDD<LT12><session><ISN>YYMMDDHHMMN`) ⇒ đọc theo bố cục output, không có địa chỉ nhận (không báo `fin.vsd-bic`). Kho thật: 20 điện.
+- **Cú pháp block 3 / block 5** (`js/parser/fin-user-header-trailer-check.js`):
+  - Block 3 theo chuẩn FIN (kho thật chưa có điện nào mang block 3) — error: `fin.b3-tag` (tag ngoài 103·113·108·119·423·106·424·111·121·115·165·433·434), `fin.b3-value` (sai định dạng, vd `108` 16x, `121` UUID v4 chữ thường), `fin.b3-dup`; warn: `fin.b3-order` (sai thứ tự chuẩn).
+  - Block 5 — warn vì VSD không kiểm MAC/CHK (kho thật: 6 điện `CHK` không phải hex vẫn được nhận): `fin.b5-tag` (ngoài MAC·PAC·CHK·TNG·PDE·PDM·DLM·MRF·SYS), `fin.b5-value` (MAC/PAC 8 hex, CHK 12 hex in hoa, TNG/DLM trống, PDE/PDM/SYS trống hoặc HHMM + MIR 28, MRF YYMMDDHHMM + MIR 28), `fin.b5-no-chk`; `fin.b5-dup` là error.
+  - Chung: `fin.block-empty` (warn, `{3:}`/`{5:}` — khi đó không báo thiếu TNG/CHK), `fin.subfield-gap` (warn, khoảng trắng/xuống dòng giữa các `{TAG:…}`), `fin.block-plain` của block 3/5 là error (block 4 hệ thống vẫn warn).
+- **Cú pháp field block 4**:
+  - Parser báo: `fin.tag-indent` (error, tag thụt đầu dòng — vẫn tách thành field), `fin.qual-format` (error, `::qual//` sai dạng; bỏ qua tag không có qualifier 16R/16S/23G/35B/77E), `fin.bad-tag-line` (error, kể cả dòng đầu block 4), `fin.trailing-space` / `fin.tab-inside` (warn, ký tự vô hình).
+  - Validator báo theo từng lần xuất hiện của sequence: `fin.field-repeat` (error, lặp quá số lần mẫu loại điện cho), `fin.field-order` (warn, sai thứ tự). Thêm `fin.time` (error, giờ `98C`/`98E` sai HHMMSS) và `fin.ref-slash` (error, `:20:`/`:20C:`/`:21:` bắt đầu/kết thúc bằng `/` hoặc chứa `//`).
+  - Dòng đã có lỗi gốc `qual-format`/`bad-tag-line` không báo thêm format/field lạ/thứ tự trên cùng dòng. Tên sequence lấy từ dòng đầu của 16R/16S.
 - **Chưa có mẫu thật** (quyết định 7): `sampled:false` ⇒ nhãn "chưa đối chiếu mẫu thật" ở danh sách loại + chi tiết điện. CCP chưa vận hành nên "mẫu" là mẫu BRD + golden test.
 - **M/O**: field trong `body` là bắt buộc trừ khi có trong `opt`; `opt` chứa `"SEQ/"` = cả sequence tuỳ chọn. Field trong `empty` được phép rỗng (vd `:20C::PREV//` của MT518 mới).
 - **Dữ liệu giả**: BIC thành viên chỉ `VSDDEMXX`; BIC VSD/CCP giữ nguyên; tài khoản `DEM` + số; mã `DEMB2601` (trái phiếu), `DEMC2601` (tín chỉ), `DEMQ26` (hạn ngạch), `DEMF2601` (CCP); tên `DEMO …`; email `demo(at)example.com`. Test `catalog-schema.test.js` chặn BIC khác và tên công ty.
@@ -238,6 +254,7 @@ Không sửa hệ thống ở tool này; tool ghi nhận để người dùng hi
 - Dưới 640px, chế độ **Đọc**: 3 pane `Dữ liệu | Danh sách điện | Chi tiết` (ADR #12), mở vào Danh sách; chạm 1 hàng ⇒ sang Chi tiết; bấm 1 lỗi ⇒ về Dữ liệu, chọn đúng `{line, col}` (không focus, không bật bàn phím). `↗ FIX Parser`, `🔗 Chia sẻ link`, `⚙` vào nút `⋯`.
 - Chế độ **Tạo điện**: carousel 2 pane `Form | Xem trước` (switch riêng `cm-switch`), ô nhập 16px (iOS không tự zoom), ô form full width.
 - Phone ngang (cao ≤ 500px, màn cảm ứng): Đọc 3 cột, Tạo điện 2 cột. Desktop ≤ 900px: các pane xếp dọc, cuộn trang.
+- Dòng thông báo (`#note`) luôn 1 dòng, cắt `…`: desktop dùng chung hàng với nút header, điện thoại 1 hàng riêng; rê chuột (title) hoặc chạm để xem hết. Banner "điện thuộc tab khác" trên điện thoại để nút cạnh chữ. Khung Đọc nhỏ nhất (mẫu lỗi, EN): 320×568 = 236 px, 1200×480 = 270 px.
 - Chưa kiểm trên máy iOS/Android thật (chỉ headless `isMobile`).
 
 ## Ngoài phạm vi

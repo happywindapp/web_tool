@@ -3,6 +3,11 @@
 const FinValidate = (() => {
   const CCP_ACCOUNT_TYPES = ["PM", "CM", "CS", "PS", "FS", "R"];
   const DATE_TAGS = { "98A": 8, "98C": 8, "32A": 6 };
+  const TIME_TAGS = new Set(["98C", "98E"]);
+  // SWIFT network rule for references: no leading/trailing "/" and no "//".
+  const REF_TAGS = new Set(["20", "20C", "21"]);
+  const ROOT_CAUSE = new Set(["fin.qual-format", "fin.bad-tag-line"]);
+  const FOLLOW_ON = new Set(["fin.format", "fin.field-unexpected", "fin.field-seq", "fin.field-order", "fin.enum"]);
   // Own references must fit 16x (CCP renderer rejects longer); VSD ACKs longer copies of its own refs and longer narratives (corpus 2026-12).
   const HARD_LENGTH = new Set(["20", "20C::SEME"]);
   const NON_ASCII = /[^\x00-\x7f]/;
@@ -53,6 +58,26 @@ const FinValidate = (() => {
     }
   }
 
+  // Per sequence instance (two LINK blocks are checked apart): a field repeated beyond the type's layout, then fields out of its order.
+  function checkLayout(msg, t, v, out) {
+    const { fields } = shapeOf(t), keyOf = new Map(v.items.map(it => [it.f, it.key]));
+    const walk = node => {
+      const want = fields.filter(f => f.path === node.path).map(f => f.key), seen = new Map();
+      let last = -1, prev = "";
+      for (const f of node.fields) {
+        const key = keyOf.get(f), slots = want.reduce((a, k, i) => (k === key ? a.concat(i) : a), []);
+        if (!slots.length) continue;
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        if (n > slots.length) { issueAt(out, "error", f.pos, "fin.field-repeat", "Field :{key}: lặp {n} lần trong {seq} — loại điện này chỉ cho {max}", { key, n, max: slots.length, seq: node.path || "—" }); continue; }
+        if (slots[n - 1] < last) issueAt(out, "warn", f.pos, "fin.field-order", "Field :{key}: phải đứng trước :{prev}: (thứ tự của loại điện)", { key, prev });
+        else { last = slots[n - 1]; prev = key; }
+      }
+      node.children.forEach(walk);
+    };
+    walk(msg.tree);
+  }
+
   function checkValues(msg, t, profile, v, out) {
     const info = t ? shapeOf(t).info : new Map();
     // Charset and length only bind the sender: VSD does not reject what VSD itself produced.
@@ -71,6 +96,8 @@ const FinValidate = (() => {
       else if (r) issueAt(out, "warn", it.f.valuePos, "fin.format", "Field :{key}: không đúng định dạng {fmt}", { key: it.key, fmt: r.fmt });
       const n = DATE_TAGS[it.f.tag], head = FinIdentify.codeOf(value);
       if (n && /^\d+/.test(value) && !FinFormatCheck.validDate(value.slice(0, n))) issueAt(out, "error", it.f.valuePos, "fin.date", "Ngày {value} không hợp lệ ({fmt})", { value: value.slice(0, n), fmt: n === 8 ? "YYYYMMDD" : "YYMMDD" });
+      else if (TIME_TAGS.has(it.f.tag) && /^\d{14}/.test(value) && !FinFormatCheck.validTime(value.slice(8, 14))) issueAt(out, "error", it.f.valuePos, "fin.time", "Giờ {value} không hợp lệ (HHMMSS)", { value: value.slice(8, 14) });
+      if (REF_TAGS.has(it.f.tag) && (value[0] === "/" || value.endsWith("/") || value.includes("//"))) issueAt(out, "error", it.f.valuePos, "fin.ref-slash", "Tham chiếu :{key}: không được bắt đầu/kết thúc bằng / hoặc chứa //", { key: it.key });
       const enums = ci ? ci.enums : FinFormats.enums(it.key);
       // Enum applies only when the type's own sample value is a code of it (77E "CACODE:…" is a parameter list).
       const coded = !ci || FinIdentify.codeOf(ci.value) in enums;
@@ -100,7 +127,7 @@ const FinValidate = (() => {
     checkHeader(msg, profile, idr, out);
     if (msg.kind === "ack") return out;
     if (!t && idr.head) issueAt(out, "warn", msg.b2 ? msg.b2.pos : msg.pos, "fin.type-unknown", "Không rõ loại điện {head}{sub} trong tab {profile}", { head: idr.head, sub: idr.sub ? "." + idr.sub : "", profile: profileId });
-    if (t) checkShape(msg, t, v, out);
+    if (t) { checkShape(msg, t, v, out); checkLayout(msg, t, v, out); }
     checkValues(msg, t, profile, v, out);
     for (const h of FinDevRules.detect(msg, profile, t, v)) {
       const d = h.dev, pos = h.at.length ? h.at[0].f.pos : msg.b2 ? msg.b2.pos : msg.pos;
@@ -118,7 +145,10 @@ const FinValidate = (() => {
     const empty = new Set(idr.type ? idr.type.empty || [] : []);
     const emptyLines = new Set(v.items.filter(it => empty.has(it.key)).map(it => it.f.pos.line));
     const covered = new Set(own.flatMap(x => (x.covers || []).flatMap(r => (x.coversLines.length ? x.coversLines : [x.line]).map(l => r + "@" + l))));
-    const keep = x => !covered.has(x.ruleId + "@" + x.line) && !(x.ruleId === "fin.empty-field" && emptyLines.has(x.line));
+    // A line the parser already flags as a broken tag/qualifier gets no follow-on shape/format noise.
+    const broken = new Set(msg.issues.filter(x => ROOT_CAUSE.has(x.ruleId)).map(x => x.line));
+    const keep = x => !covered.has(x.ruleId + "@" + x.line) && !(x.ruleId === "fin.empty-field" && emptyLines.has(x.line))
+      && !(FOLLOW_ON.has(x.ruleId) && broken.has(x.line));
     const issues = msg.issues.concat(own).filter(keep).sort(byPos);
     return { identity: idr, issues };
   }

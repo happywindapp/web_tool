@@ -24,7 +24,7 @@ const FinList = (() => {
     const esc = Dom.esc;
     const head = `<thead><tr>${COLS.map(c => `<th data-col="${c.id}"${TIPS[c.id] ? ` title="${esc(T(TIPS[c.id]))}"` : ""}>${esc(T(c.label))}</th>`).join("")}</tr></thead>`;
     const body = vis.slice(0, MAX_ROWS).map(i => {
-      const r = rows[i], cls = [i === sel ? "sel" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
+      const r = rows[i], cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
       return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain)).join("")}</tr>`;
     }).join("");
     const more = vis.length > MAX_ROWS ? `<tr><td class="more" colspan="${COLS.length}">${esc(T("Chỉ hiện {n} điện đầu.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";

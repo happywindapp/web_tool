@@ -12,6 +12,35 @@
 // @typedef {{messages:FinMessage[], issues:FinIssue[], eol:"LF"|"CRLF"|"mixed"|"none"}} FinParseResult — issues ngoài mọi điện (ký tự lạ giữa điện, EOL lẫn lộn).
 const FinBlocks = (() => {
   const digits = s => s !== "" && [...s].every(c => c >= "0" && c <= "9");
+  const isAlpha = c => c >= "A" && c <= "Z", isAlnum = c => isAlpha(c) || (c >= "0" && c <= "9");
+  const at = (pos, i) => ({ line: pos.line, col: pos.col + i });
+  // LT address = bank 4 letters · country 2 letters · location 2 · LT code 1 letter · branch 3 (A = letter, C = letter/digit).
+  const LT_SHAPE = "AAAAAACCACCC";
+  const LT_MSG = {
+    b1: "Địa chỉ LT block 1 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự",
+    to: "Địa chỉ nhận block 2 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự",
+    from: "Địa chỉ gửi block 2 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự",
+  };
+  function ltAddress(addr, offset, pos, add, ruleId, where) {
+    for (let i = 0; i < addr.length && i < 12; i++) {
+      if (LT_SHAPE[i] === "A" ? isAlpha(addr[i]) : isAlnum(addr[i])) continue;
+      add("error", at(pos, offset + i), ruleId, LT_MSG[where], { n: i + 1, c: addr[i] });
+      return;
+    }
+  }
+  const hhmm = s => /^\d{4}$/.test(s) && +s.slice(0, 2) < 24 && +s.slice(2) < 60;
+  const yymmdd = s => {
+    if (!/^\d{6}$/.test(s)) return false;
+    const y = 2000 + +s.slice(0, 2), mo = +s.slice(2, 4), d = +s.slice(4), dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  };
+  function headerSpace(raw, pos, add, id) {
+    const k = raw.search(/\s/);
+    if (k >= 0) add("error", at(pos, k), "fin.header-space", "Block {id} chứa khoảng trắng/xuống dòng — header phải viết liền", { id });
+    return k >= 0;
+  }
+  // Once a space shifts every position, position-based checks would only repeat it.
+  const quiet = () => {};
 
   function basic(raw, pos, add) {
     const h = { raw, appId: raw[0] || "", service: raw.slice(1, 3), ltAddress: raw.slice(3, 15), bic8: raw.slice(3, 11), lt: raw.slice(11, 12), branch: raw.slice(12, 15), session: raw.slice(15, 19), sequence: raw.slice(19, 25), pos };
@@ -19,7 +48,9 @@ const FinBlocks = (() => {
     else if (raw.length !== 25) add("warn", pos, "fin.b1-length", "Block 1 dài {n} ký tự (chuẩn 25)", { n: raw.length });
     if (h.appId === "A" && h.service === "21") add("warn", pos, "fin.ack-a21", "ACK/NAK dạng A21 (ví dụ trong spec) — gateway thật gửi F21");
     else if (!["01", "21"].includes(h.service) && raw.length >= 15) add("warn", pos, "fin.b1-service", "Service id {s} lạ (01 = điện, 21 = ACK/NAK)", { s: h.service });
-    if (raw.length >= 25 && !digits(raw.slice(15, 25))) add("warn", pos, "fin.b1-session", "Session/sequence block 1 phải là 10 chữ số");
+    const chk = headerSpace(raw, pos, add, "1") ? quiet : add;
+    if (raw.length >= 25 && !digits(raw.slice(15, 25))) chk("warn", pos, "fin.b1-session", "Session/sequence block 1 phải là 10 chữ số");
+    if (raw.length >= 15 && "FAL".includes(h.appId)) ltAddress(h.ltAddress, 3, pos, chk, "fin.b1-address", "b1");
     return h;
   }
 
@@ -30,19 +61,37 @@ const FinBlocks = (() => {
       add("error", pos, "fin.b2-format", "Block 2 phải bắt đầu bằng I/O + loại MT 3 số");
       return h;
     }
+    const chk = headerSpace(raw, pos, add, "2") ? quiet : add;
     const rest = raw.slice(4);
-    if (h.io === "I") {
+    let tail = "", tailAt = 0;
+    // Copies of sent messages returned by VSD keep "I" but carry input time + MIR like an output header (corpus 2026-12).
+    const mirLayout = rest.length >= 42 && (h.io === "O" || digits(rest.slice(0, 10)));
+    if (mirLayout && h.io === "I") add("warn", pos, "fin.b2-input-mir", "Block 2 dạng I + giờ nhập + MIR (bản sao điện đã gửi do VSD trả về) — dialect, không có địa chỉ nhận");
+    if (!mirLayout && h.io === "I") {
       if (rest.length === 12 && "NUS".includes(rest[11])) {
         Object.assign(h, { receiver: rest.slice(0, 11), priority: rest[11] });
         add("warn", pos, "fin.b2-receiver-11", "Địa chỉ nhận 11 ký tự (chuẩn 12: BIC8 + LT + chi nhánh) — dialect hệ thống đang gửi");
-      } else if (rest.length >= 12) Object.assign(h, { receiver: rest.slice(0, 12), priority: rest[12] || "" });
-      else add("warn", pos, "fin.b2-length", "Block 2 dài {n} ký tự — không tách được địa chỉ", { n: raw.length });
-    } else if (rest.length >= 42) {
+      } else if (rest.length >= 12) {
+        Object.assign(h, { receiver: rest.slice(0, 12), priority: rest[12] || "" });
+        // Optional after priority: delivery monitoring 1–3, then obsolescence period 3 digits.
+        if (!/^([123](\d{3})?)?$/.test(rest.slice(13))) { tail = rest.slice(13); tailAt = 17; }
+      } else add("warn", pos, "fin.b2-length", "Block 2 dài {n} ký tự — không tách được địa chỉ", { n: raw.length });
+      if (h.receiver) ltAddress(h.receiver, 4, pos, chk, "fin.b2-address", "to");
+    } else if (mirLayout) {
       Object.assign(h, { inputTime: rest.slice(0, 4), mir: rest.slice(4, 32), sender: rest.slice(10, 22), outputDate: rest.slice(32, 38), outputTime: rest.slice(38, 42), priority: rest[42] || "" });
+      ltAddress(h.sender, 14, pos, chk, "fin.b2-address", "from");
+      for (const [v, i, fmt] of [[h.inputTime, 4, "HHMM"], [h.mir.slice(0, 6), 8, "YYMMDD"], [h.outputDate, 36, "YYMMDD"], [h.outputTime, 42, "HHMM"]]) {
+        if (!(fmt === "HHMM" ? hhmm(v) : yymmdd(v))) chk("error", at(pos, i), "fin.b2-datetime", "Ngày/giờ block 2 \"{v}\" không hợp lệ ({fmt})", { v, fmt });
+      }
+      if (!digits(h.mir.slice(18))) chk("warn", at(pos, 26), "fin.b2-mir", "Session/ISN trong MIR block 2 phải là 10 chữ số");
+      if (rest.length > 43) { tail = rest.slice(43); tailAt = 47; }
     } else if (rest.length === 12 || rest.length === 13) {
       Object.assign(h, { sender: rest.slice(0, 12), priority: rest[12] || "" });
       add("warn", pos, "fin.b2-output-short", "Block 2 output rút gọn (O + MT + địa chỉ) — thiếu giờ nhập/MIR/giờ nhận");
+      ltAddress(h.sender, 4, pos, chk, "fin.b2-address", "from");
     } else add("warn", pos, "fin.b2-length", "Block 2 dài {n} ký tự — không tách được địa chỉ", { n: raw.length });
+    if (h.priority && !"NUS".includes(h.priority)) chk("warn", at(pos, h.mir ? 46 : 4 + h.receiver.length), "fin.b2-priority", "Priority \"{p}\" lạ (N thường · U khẩn · S hệ thống)", { p: h.priority });
+    if (tail) chk("warn", at(pos, tailAt), "fin.b2-trailing", "Ký tự thừa sau priority block 2: \"{s}\"", { s: tail });
     return h;
   }
 
@@ -67,7 +116,7 @@ const FinBlocks = (() => {
       if (!b) return [];
       if (b.subs) return b.subs.map(s => ({ tag: s.tag, value: text.slice(s.valueStart, s.valueEnd), pos: idx.pos(s.start) }));
       if (!body(b).trim()) return [];
-      add("warn", idx.pos(b.body), "fin.block-plain", "Block {id} không ở dạng {TAG:giá trị} — giữ nguyên văn bản (tag rỗng)", { id: b.id });
+      add(b.id === "3" || b.id === "5" ? "error" : "warn", idx.pos(b.body), "fin.block-plain", "Block {id} không ở dạng {TAG:giá trị} — giữ nguyên văn bản (tag rỗng)", { id: b.id });
       return [{ tag: "", value: body(b), pos: idx.pos(b.body) }];
     };
     const b1 = blk("1"), b2 = blk("2"), b4 = blk("4"), b5 = blk("5");
@@ -91,7 +140,8 @@ const FinBlocks = (() => {
       if (out.kind === "msg") add("warn", idx.pos(b4.start), "fin.b4-system", "Block 4 dạng {tag:…} ở điện thường");
     }
     if (out.kind === "ack") out.ack = ackOf(out.system, out.pos, add);
-    if (out.b5 && !out.b5.some(s => s.tag === "TNG")) add("warn", idx.pos(b5.start), "fin.b5-no-tng", "Block 5 thiếu {TNG:} (mẫu hệ thống đang gửi luôn có)");
+    for (const [b, list] of [[blk("3"), out.b3], [b5, out.b5]]) if (b && (b.subs || !body(b).trim())) FinHeaderTrailer.check(b.id, list, idx.pos(b.body), add);
+    if (out.b5 && out.b5.length && !out.b5.some(s => s.tag === "TNG")) add("warn", idx.pos(b5.start), "fin.b5-no-tng", "Block 5 thiếu {TNG:} (mẫu hệ thống đang gửi luôn có)");
     return out;
   }
 
@@ -113,7 +163,7 @@ const FinBlocks = (() => {
       return -1;
     };
     for (const x of sp.issues) {
-      const k = x.file ? -1 : owner(x.offset);
+      const k = x.file ? -1 : x.own >= 0 ? x.own : owner(x.offset);
       const issue = Object.assign({ level: x.level, ruleId: x.ruleId, msg: x.msg, params: x.params }, idx.pos(x.offset));
       (k >= 0 ? messages[k].issues : issues).push(issue);
     }

@@ -20,6 +20,8 @@
   table.grid td { padding:3px 6px; border-bottom:1px solid var(--line); white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
   table.grid tbody tr[data-i] { cursor:pointer; }
   table.grid tbody tr.sel { background:color-mix(in srgb, var(--acc) 22%, transparent); }
+  table.grid tbody tr.err { background:color-mix(in srgb, var(--bad) 12%, transparent); }
+  table.grid tbody tr.err.sel { background:color-mix(in srgb, var(--bad) 24%, transparent); box-shadow:inset 3px 0 var(--acc); }
   table.grid tr.ack td { color:var(--muted); }
   table.grid td.t { color:var(--k); font-weight:600; }
   td.lv-error { color:var(--bad); } td.lv-warn { color:var(--warn); } td.lv-ok { color:var(--good); }
@@ -70,6 +72,7 @@
   /* One line sharing a header row, so a long note no longer pushes the tabs and the Read panes down; tap / title shows it all. */
   #note { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #note.open { white-space:normal; }
+  #status .st-bad { color:var(--bad); font-weight:600; } #status .st-warn { color:var(--warn); font-weight:700; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (hover:hover) { table.grid tbody tr[data-i]:hover, .fr:hover, ul.issues li:hover { background:var(--hover); } }
   @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } }

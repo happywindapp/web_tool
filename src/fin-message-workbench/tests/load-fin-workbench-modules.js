@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const JS = path.join(__dirname, "..", "js");
 const CATALOG = fs.readdirSync(path.join(JS, "catalog")).filter(f => f.endsWith("-catalog-data.js")).sort();
 const ORDER = [
-  ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-block-parser.js"].map(f => "parser/" + f),
+  ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
   ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
   ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "fin-message-validator.js",
     "message-explainer.js", "message-chain-linker.js", "sensitive-data-mask.js", "fin-message-composer.js"].map(f => "model/" + f),

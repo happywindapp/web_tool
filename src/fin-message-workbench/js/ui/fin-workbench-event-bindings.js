@@ -3,6 +3,11 @@ const FinAppEvents = (() => {
   // a: the app internals FinApp.start passes in (state S, select, load, …).
   function bind(a) {
     const later = Dom.debounce(() => { a.flush(); a.parse(); }, 250);
+    // A paste/drop that replaces the whole box is new data: pick its first error once parsed (the caret must not pick first).
+    $("src").addEventListener("beforeinput", e => {
+      const s = e.target;
+      if (/^insertFrom(Paste|Drop)$/.test(e.inputType) && s.selectionStart === 0 && s.selectionEnd === s.value.length) { a.S.sel = -1; a.S.auto = true; }
+    });
     $("src").addEventListener("input", () => { a.S.raw = $("src").value; a.dirty(true); later(); });
     addEventListener("pagehide", a.flush);
     $("src").addEventListener("click", a.fromCaret);

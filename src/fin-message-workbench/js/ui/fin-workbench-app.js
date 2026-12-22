@@ -23,9 +23,13 @@ const FinApp = (() => {
   function refresh() {
     FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs() });
     S.vis = FinFilter.visible();
-    if (!S.vis.includes(S.sel)) S.sel = S.vis.length ? S.vis[0] : -1;
+    // No valid selection (new text, filtered out): the first message with an error, else the first one.
+    const fresh = !S.vis.includes(S.sel), bad = S.vis.find(i => S.a.rows[i].e > 0);
+    if (fresh) S.sel = bad !== undefined ? bad : S.vis.length ? S.vis[0] : -1;
+    S.auto = false;
     FinInput.mark(S.sel);
     FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain);
+    if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
     status();
     showDetail();
   }
@@ -47,6 +51,7 @@ const FinApp = (() => {
   }
 
   function fromCaret() {
+    if (S.auto) return;
     const c = FinInput.caretOffset();
     let i = -1;
     msgs().forEach((m, k) => { if (FinInput.viewOffset(m.pos) <= c) i = k; });
@@ -70,7 +75,9 @@ const FinApp = (() => {
     const file = S.a.result.issues.slice(0, 3).map(x => ` · ${x.line}:${x.col} ${T(x.msg, x.params)}`).join("");
     const shown = S.vis.length < n ? " · " + T("đang hiện {k}", { k: num(S.vis.length) }) : "";
     $("inInfo").textContent = n ? T("{n} điện", { n: num(n) }) : "";
-    $("status").textContent = T("{n} điện · {e} lỗi · {w} cảnh báo · {u} không rõ loại", { n: num(n), e: num(FinRows.count(all, "error")), w: num(FinRows.count(all, "warn")), u: num(S.a.rows.filter(r => r.unknown).length) }) + shown + file;
+    const e = FinRows.count(all, "error"), w = FinRows.count(all, "warn"), span = (text, cls) => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+    $("status").replaceChildren(T("{n} điện", { n: num(n) }) + " · ", span(T("{e} lỗi", { e: num(e) }), e ? "st-bad" : ""), " · ",
+      span(T("{w} cảnh báo", { w: num(w) }), w ? "st-warn" : ""), " · " + T("{u} không rõ loại", { u: num(S.a.rows.filter(r => r.unknown).length) }) + shown + file);
   }
 
   const syncUndo = () => { $("undo").hidden = !backup; };

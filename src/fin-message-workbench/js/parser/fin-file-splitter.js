@@ -76,6 +76,14 @@ const FinSplit = (() => {
     };
   }
 
+  // "{" / "}" are outside the SWIFT X set; inside block 4 a gateway may cut the message there.
+  function braces(text, from, to, add) {
+    for (let p = from; p < to; p++) {
+      const c = text[p];
+      if (c === "{" || c === "}") add("error", p, "fin.b4-brace", "Dấu {c} trong block 4 — ngoài bộ ký tự SWIFT, có thể làm cắt điện", { c });
+    }
+  }
+
   function readBlock(text, i, add, find) {
     const colon = i + 1 + text.slice(i + 1, i + 5).indexOf(":");
     const id = colon > i + 1 ? text.slice(i + 1, colon) : "";
@@ -88,7 +96,11 @@ const FinSplit = (() => {
     while (k < text.length && WS.has(text[k])) k++;
     if (id === "4" && text[k] !== "{") {
       const term = find.term(body), nextB1 = find.b1(body);
-      if (term >= 0 && (nextB1 < 0 || term < nextB1)) return { id, start: i, body, bodyEnd: term, end: term + 3, text: true };
+      if (term >= 0 && (nextB1 < 0 || term < nextB1)) {
+        if (text[body] !== "\n" && text.slice(body, body + 2) !== "\r\n") add("warn", body, "fin.b4-no-newline", "Block 4 phải xuống dòng ngay sau {4:");
+        braces(text, body, term, add);
+        return { id, start: i, body, bodyEnd: term, end: term + 3, text: true };
+      }
       add("error", i, "fin.b4-unterminated", "Block 4 không kết thúc bằng dòng \"-}\"");
       const stop = nextB1 >= 0 ? nextB1 : text.length;
       return { id, start: i, body, bodyEnd: stop, end: stop, text: true };
@@ -101,8 +113,11 @@ const FinSplit = (() => {
       return { id, start: i, body, bodyEnd: stop, end: stop, subs: null };
     }
     const subs = [];
+    let gapped = false;
+    const gap = p => { if (!gapped) add("warn", p, "fin.subfield-gap", "Khoảng trắng/xuống dòng giữa các sub-field của block {id}", { id }); gapped = true; };
+    if (k > body) gap(body);
     for (let j = k; j < text.length;) {
-      if (WS.has(text[j])) { j++; continue; }
+      if (WS.has(text[j])) { gap(j); j++; continue; }
       if (text[j] === "}") return { id, start: i, body, bodyEnd: j, end: j + 1, subs };
       if (text[j] === "{" && text[j + 1] === "{") { add("warn", j, "fin.double-brace", "Thừa dấu { trong block {id} (lỗi trailer của gateway)", { id }); j++; continue; }
       const close = text.indexOf("}", j), sc = close < 0 ? -1 : text.slice(j, close).indexOf(":") + j;
@@ -111,6 +126,8 @@ const FinSplit = (() => {
         const stop = close >= 0 ? close + 1 : text.length;
         return { id, start: i, body, bodyEnd: stop, end: Math.min(text.length, stop + 1), subs };
       }
+      const inner = text.slice(j + 1, close).indexOf("{");
+      if (inner >= 0) add("error", j + 1 + inner, "fin.subfield-unclosed", "Sub-field {tag} thiếu dấu } đóng trước dấu { này", { tag: text.slice(j + 1, sc) });
       subs.push({ tag: text.slice(j + 1, sc), start: j, valueStart: sc + 1, valueEnd: close });
       j = close + 1;
     }
@@ -121,7 +138,7 @@ const FinSplit = (() => {
   // Returns { messages: [{start, end, blocks}], issues (offset-based), eol }; block 1 opens a message, so an ACK/NAK is followed by its echo.
   function split(text) {
     const issues = [];
-    const add = (level, offset, ruleId, msg, params, file) => issues.push({ level, offset, ruleId, msg, params: params || {}, file: !!file });
+    const add = (level, offset, ruleId, msg, params, file, own) => issues.push({ level, offset, ruleId, msg, params: params || {}, file: !!file, own });
     const find = { term: finder(text, "\n-}"), b1: finder(text, "{1:") };
     const eol = scanText(text, add);
     const messages = [];
@@ -132,12 +149,16 @@ const FinSplit = (() => {
       if (c !== "{") {
         let j = i;
         while (j < text.length && text[j] !== "{" && text[j] !== "\n") j++;
-        add("warn", i, "fin.stray-text", "Ký tự lạ ngoài block ({n} ký tự) — đã bỏ qua", { n: j - i });
+        const close = text.slice(i, j).indexOf("}");
+        // A stray "}" belongs to the message before it, so its row turns red instead of a footer-only note.
+        if (close >= 0) add("error", i + close, "fin.brace-extra", "Thừa dấu } — không khớp dấu { nào", {}, false, messages.length - 1);
+        else add("warn", i, "fin.stray-text", "Ký tự lạ ngoài block ({n} ký tự) — đã bỏ qua", { n: j - i });
         i = j;
         continue;
       }
       const b = readBlock(text, i, add, find);
       if (!b) { i++; continue; }
+      if (cur && b.id !== "1" && i > cur.end && !text.slice(cur.end, i).trim()) add("warn", cur.end, "fin.block-gap", "Khoảng trắng/xuống dòng giữa các block của cùng điện");
       if (b.id === "1" || !cur) {
         if (b.id !== "1") add("error", i, "fin.block-before-b1", "Block {id} đứng trước block 1", { id: b.id });
         cur = { start: i, end: b.end, blocks: [] };

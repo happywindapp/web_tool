@@ -55,6 +55,21 @@ test("format, date, length, charset, enum", () => {
   assert.ok(!build("bond.mt518.newm", swap(":98A::SETT//20260105", ":98A::SETT//2026-01-05")).issues.some(x => x.level === "error" && x.ruleId !== "fin.date"));
 });
 
+test("layout per sequence instance, time, reference slashes", () => {
+  const get = (c, id) => c.issues.filter(x => x.ruleId === id);
+  const rep = build("bond.mt518.newm", swap(":23G:NEWM\n", ":23G:NEWM\n:23G:NEWM\n"));
+  same(get(rep, "fin.field-repeat").map(x => [x.level, x.params]), [["error", { key: "23G", n: 2, max: 1, seq: "GENL" }]]);
+  const ord = build("bond.mt518.newm", s => s.replace(/(:20C::SEME[^\n]*\n)(:23G:NEWM\n)/, "$2$1"));
+  same(get(ord, "fin.field-order").map(x => x.params), [{ key: "20C::SEME", prev: "23G" }]);
+  same(ids(build("bond.mt518.newm")).filter(x => /field-(repeat|order)|fin\.time|ref-slash/.test(x)), [], "two LINK blocks are separate instances");
+  same(get(build("bond.mt518.newm", swap("//20260102093000", "//20260102250000")), "fin.time").map(x => x.params), [{ value: "250000" }]);
+  const q = build("bond.mt518.newm", swap(":98A::SETT//", ":98A::sett//"));
+  same(q.issues.filter(x => x.line === get(q, "fin.qual-format")[0].line).map(x => x.ruleId), ["fin.qual-format"], "no follow-on noise on the broken line");
+  for (const ref of ["/DEM0000000005", "DEM0000000005/", "DEM00//0000005"]) {
+    same(get(build("bond.mt598.222", swap(":20:DEM0000000005", ":20:" + ref)), "fin.ref-slash").map(x => x.level), ["error"], ref);
+  }
+});
+
 test("SWIFT format notation", () => {
   const ok = (fmt, v) => FinFormatCheck.check(fmt, v);
   assert.equal(ok(":4!c//4!c/3!a15d", "ACTU/VND100000,"), null);

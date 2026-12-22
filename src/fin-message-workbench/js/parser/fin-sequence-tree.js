@@ -16,7 +16,8 @@ const FinTree = (() => {
     };
     const pop = () => { const n = stack.pop(); open.get(n.name).pop(); return n; };
     for (const f of fields) {
-      const name = f.value.trim();
+      // First line only: a broken tag line glued under 16R must not rename the sequence and cascade.
+      const name = f.value.split("\n")[0].trim();
       if (f.tag === "16R") {
         if (!name) add("error", f.pos, "fin.seq-noname", "16R thiếu tên sequence");
         const n = node(name, f, top());

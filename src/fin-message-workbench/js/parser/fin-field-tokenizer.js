@@ -4,6 +4,8 @@ const FinFields = (() => {
   const isUpper = c => c >= "A" && c <= "Z";
   const isQual = s => s.length === 4 && [...s].every(c => isUpper(c) || isDigit(c));
   const isIssuer = s => s.length <= 8 && [...s].every(c => isUpper(c) || isDigit(c));
+  // 3-char tags without a qualifier: a leading ":" there is a value format error (fin.format), not a broken qualifier.
+  const NO_QUAL = new Set(["16R", "16S", "23G", "35B", "77E"]);
 
   // ":NN:" or ":NNa:" at line start ⇒ { tag, rest }.
   function splitTag(line) {
@@ -44,6 +46,14 @@ const FinFields = (() => {
     return qual ? first.split("/") : [];
   }
 
+  // Invisible characters a reader cannot see on screen; a trailing tab is already reported file-wide (fin.trailing-tab).
+  function lineHygiene(line, addAt, start) {
+    const end = line.trimEnd().length;
+    if (end < line.length && line[line.length - 1] === " ") addAt(start + end)("warn", "fin.trailing-space", "Khoảng trắng ở cuối dòng (vô hình, làm lệch giá trị)");
+    const tab = line.indexOf("\t");
+    if (tab >= 0 && tab < end) addAt(start + tab)("warn", "fin.tab-inside", "Tab giữa dòng (ngoài bộ ký tự SWIFT)");
+  }
+
   // body = block-4 text between "{4:" and "\n-}"; offsets map back to the original file through idx.pos.
   function tokenize(text, from, to, idx) {
     const fields = [], issues = [];
@@ -54,7 +64,14 @@ const FinFields = (() => {
       if (end < 0 || end > to) end = to;
       let line = text.slice(start, end);
       if (line.endsWith("\r")) line = line.slice(0, -1);
-      const t = splitTag(line);
+      lineHygiene(line, addAt, start);
+      let t = splitTag(line);
+      const lead = t ? 0 : line.length - line.trimStart().length;
+      if (!t && lead && (t = splitTag(line.slice(lead)))) {
+        addAt(start)("error", "fin.tag-indent", "Tag :{tag}: bị thụt đầu dòng — tag phải bắt đầu ở cột 1", { tag: t.tag });
+        start += lead;
+        line = line.slice(lead);
+      }
       if (t) {
         const valueOffset = start + line.length - t.rest.length;
         cur = { tag: t.tag, qual: "", issuer: "", value: "", text: "", subfields: [], seq: "", pos: idx.pos(start), valuePos: idx.pos(valueOffset), lines: [{ raw: t.rest, offset: valueOffset }] };
@@ -62,12 +79,15 @@ const FinFields = (() => {
         if (q) {
           Object.assign(cur, { qual: q.qual, issuer: q.issuer, valuePos: idx.pos(valueOffset + q.head) });
           cur.lines[0] = { raw: t.rest.slice(q.head), offset: valueOffset + q.head };
+        } else if (t.tag.length === 3 && !NO_QUAL.has(t.tag) && t.rest[0] === ":") {
+          addAt(valueOffset)("error", "fin.qual-format", "Qualifier sai dạng — chuẩn :{tag}::QUAL//giá trị (QUAL 4 ký tự in hoa/số)", { tag: t.tag });
         }
         fields.push(cur);
       } else if (line.trim() === "") {
         if (cur && text[end] === "\n") addAt(start)("warn", "fin.blank-line", "Dòng trống giữa block 4 — đã bỏ qua");
       } else if (!cur) {
-        addAt(start)("error", "fin.text-before-tag", "Có chữ trước tag đầu tiên của block 4");
+        if (line[0] === ":") addAt(start)("error", "fin.bad-tag-line", "Dòng bắt đầu bằng \"{c}\" nhưng không phải tag hợp lệ", { c: ":" });
+        else addAt(start)("error", "fin.text-before-tag", "Có chữ trước tag đầu tiên của block 4");
       } else {
         if (":{}".includes(line[0])) addAt(start)("error", "fin.bad-tag-line", "Dòng bắt đầu bằng \"{c}\" nhưng không phải tag hợp lệ", { c: line[0] });
         cur.lines.push({ raw: line, offset: start });

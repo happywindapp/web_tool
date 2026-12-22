@@ -67,5 +67,7 @@ const FinFormatCheck = (() => {
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
   }
 
-  return { check, badChar, validDate, valueFormat };
+  const validTime = s => /^\d{6}$/.test(s) && +s.slice(0, 2) < 24 && +s.slice(2, 4) < 60 && +s.slice(4, 6) < 60;
+
+  return { check, badChar, validDate, validTime, valueFormat };
 })();

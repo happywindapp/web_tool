@@ -9,7 +9,7 @@ const vm = require("node:vm");
 const JS = path.join(__dirname, "..", "src", "fin-message-workbench", "js");
 const CATALOG = fs.readdirSync(path.join(JS, "catalog")).filter(f => f.endsWith("-catalog-data.js")).sort();
 const FILES = [
-  ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-block-parser.js"].map(f => "parser/" + f),
+  ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
   ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
   ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "fin-message-validator.js"].map(f => "model/" + f),
 ].map(f => path.join(JS, f));

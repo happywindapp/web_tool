@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const FILES = ["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-block-parser.js"];
+const FILES = ["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"];
 const ctx = vm.createContext({});
 vm.runInContext(FILES.map(f => fs.readFileSync(path.join(__dirname, "..", "js", "parser", f), "utf8")).join("\n;\n") + "\n;globalThis.M = { FinBlocks, FinSplit };", ctx);
 const { FinBlocks, FinSplit } = ctx.M;
@@ -150,6 +150,75 @@ test("block framing: missing TNG, gateway double brace, stray text, duplicate bl
   const plain = FinBlocks.parse("{1:F01VSDDEMXXASTP0001000205}{2:I598VSDSVN01XXXXN}{3:ABC}{4:\n:20:X\n\n-}{5:XYZ}");
   same([rules(plain), plain.messages[0].b3, plain.messages[0].b5.map(s => s.value)],
     [["fin.b5-no-tng", "fin.blank-line", "fin.block-plain", "fin.block-plain"], [{ tag: "", value: "ABC", pos: { line: 1, col: 54 } }], ["XYZ"]]);
+});
+
+test("brace syntax: extra } goes to the message before it, unclosed sub-field, braces in block 4, block 4 newline, gap between blocks", () => {
+  const ack = FinBlocks.parse("{1:F21VSDDEMXXASTP0001000205}{4:{177:20260102 10:20:30}{451:0}}}" + echo);
+  same([ack.issues, ack.messages[0].issues.map(x => [x.level, x.ruleId, x.line, x.col]), ack.messages[1].issues], [[], [["error", "fin.brace-extra", 1, 64]], []]);
+  same(rules(FinBlocks.parse(BOND_222 + "}")), ["fin.brace-extra"]);
+  same(rules(FinBlocks.parse(BOND_222.replace("\n-}", "\n-}\n-}"))), ["fin.brace-extra"]);
+  const sub = FinBlocks.parse("{1:F21VSDDEMXXASTP0001000205}{4:{177:20260102 10:20:30{451:0}}");
+  same(sub.messages[0].issues.find(x => x.ruleId === "fin.subfield-unclosed").params, { tag: "177" });
+  const b4 = FinBlocks.parse(BOND_222.replace(":12:222", ":12:2}2{2"));
+  same(b4.messages[0].issues.map(x => [x.ruleId, x.params.c, x.col]), [["fin.b4-brace", "}", 6], ["fin.b4-brace", "{", 8]]);
+  same(rules(FinBlocks.parse(BOND_222.replace("{4:\n", "{4:"))), ["fin.b4-no-newline"]);
+  same(rules(FinBlocks.parse(BOND_222.replace("}{4:", "}\n{4:"))), ["fin.block-gap"]);
+  same(rules(FinBlocks.parse(BOND_222 + "\n\n" + BOND_222)), []);
+});
+
+test("block-4 field syntax: indented tag, broken qualifier, broken tag under 16R, trailing space, tab inside", () => {
+  const ind = FinBlocks.parse(BOND_222.replace("\n:12:222", "\n  :12:222"));
+  same([rules(ind), field(ind.messages[0], "12").value, field(ind.messages[0], "12").pos], [["fin.tag-indent"], "222", { line: 3, col: 3 }]);
+  for (const bad of ["::prep//", "::PRE//", ":::PREP//", "::PREP20260102"]) same(rules(FinBlocks.parse(BOND_222.replace("::PREP//", bad))), ["fin.qual-format"]);
+  assert.ok(BOND_518.includes(":35B:ISIN"));
+  same(rules(FinBlocks.parse(BOND_518.replace(":35B:ISIN", ":35B::ISIN"))), []);
+  const glued = FinBlocks.parse(BOND_222.replace(":23G:NEWM", ":23g:NEWM"));
+  same([rules(glued), glued.messages[0].tree.children.map(n => n.name)], [["fin.bad-tag-line"], ["GENL", "CONF"]]);
+  same(rules(FinBlocks.parse(BOND_222.replace(":16R:CONF", ":16R:CONF "))), ["fin.trailing-space"]);
+  same(rules(FinBlocks.parse(BOND_222.replace(":77E:TRADE", ":77E:TR\tADE"))), ["fin.tab-inside"]);
+  same(rules(FinBlocks.parse(BOND_222.replace(":20:", ":2O:"))), ["fin.bad-tag-line"]);
+});
+
+test("block 1 / block 2 syntax: LT address shape, spaces, priority, trailing, output date/time/MIR, I + MIR dialect", () => {
+  const B4 = "{4:\n:20:DEM1\n-}" + B5;
+  const one = (b1, b2) => FinBlocks.parse(`{1:${b1}}{2:${b2}}` + B4).messages[0];
+  const ids = m => m.issues.map(x => x.ruleId);
+  const B1 = "F01VSDDEMXXASTP0001000205", IN = "I598VSDSVN01XXXXN", OUT = "O5981015260102VSDSVN01AXXX00010001232601021016N";
+  same([ids(one(B1, IN)), ids(one(B1, OUT)), ids(one(B1, "I598VSDSVN01XXXXU3003"))], [[], [], []]);
+  const lower = one("F01VSDdEMXXASTP0001000205", IN).issues[0];
+  same([lower.ruleId, lower.col, lower.params], ["fin.b1-address", 10, { n: 4, c: "d" }]);
+  same(ids(one("F01VSDDEMXX1STP0001000205", IN)), ["fin.b1-address"]);
+  same(ids(one("F01VSDDEMXX ASTP001000205", IN)), ["fin.header-space"]);
+  same(one(B1, "I598VSDS1N01XXXXN").issues.map(x => [x.ruleId, x.params.n]), [["fin.b2-address", 5]]);
+  same(ids(one(B1, "I598VSDSVN01XXXXZ")), ["fin.b2-priority"]);
+  same(ids(one(B1, "I598VSDSVN01XXXXNABC")).concat(one(B1, "I598VSDSVN01XXXXNABC").issues[0].col), ["fin.b2-trailing", 50]);
+  for (const [bad, v] of [[OUT.replace("1015", "2599"), "2599"], [OUT.replace("260102VSD", "261302VSD"), "261302"], [OUT.replace("26010210", "26013310"), "260133"], [OUT.replace("1016N", "2516N"), "2516"]]) {
+    same(one(B1, bad).issues.map(x => [x.ruleId, x.params.v]), [["fin.b2-datetime", v]]);
+  }
+  same(ids(one(B1, OUT.replace("0001000123", "000100012X"))), ["fin.b2-mir"]);
+  const echo = one("F01VSDSVN01AXXX0001000205", "I5981015260102VSDDEMXXAXXX00010001232601021016N");
+  same([ids(echo), echo.b2.receiver, echo.b2.sender, echo.b2.priority], [["fin.b2-input-mir"], "", "VSDDEMXXAXXX", "N"]);
+});
+
+test("block 3 / block 5 syntax: tag list, value formats, order, duplicates, empty block, gaps, plain text", () => {
+  const msg = (b3, b5) => FinBlocks.parse("{1:F01VSDDEMXXASTP0001000205}{2:I598VSDSVN01XXXXN}" + (b3 === null ? "" : `{3:${b3}}`) + "{4:\n:20:DEM1\n-}" + `{5:${b5}}`).messages[0];
+  const OK5 = "{MAC:00000000}{CHK:F1DBCA886BBF}{TNG:}";
+  const ids = m => m.issues.map(x => [x.level, x.ruleId]);
+  const good = msg("{103:TGT}{108:DEM-REF 001}{119:STP}{121:3f2504e0-4f89-41d3-9a0c-0305e82c3301}{433:/AOK/}", OK5 + "{PDE:}");
+  same(ids(good), []);
+  const b3 = msg("{108:ABCDEFGHIJKLMNOPQ}{103:ab}{999:X}{108:X}", OK5);
+  same(ids(b3), [["error", "fin.b3-value"], ["warn", "fin.b3-order"], ["error", "fin.b3-value"], ["error", "fin.b3-tag"], ["error", "fin.b3-dup"]]);
+  same([b3.issues[0].col, b3.issues[0].params.fmt, b3.issues[1].params], [59, "16x", { tag: "103", prev: "108" }]);
+  same(ids(msg("{121:3F2504E0-4F89-41D3-9A0C-0305E82C3301}", OK5)), [["error", "fin.b3-value"]]);
+  const b5 = msg(null, "{MAC:0000000g}{CHK:123}{TNG:X}{XYZ:}{MAC:00000000}");
+  same(ids(b5), [["warn", "fin.b5-value"], ["warn", "fin.b5-value"], ["warn", "fin.b5-value"], ["warn", "fin.b5-tag"], ["error", "fin.b5-dup"]]);
+  same(b5.issues.map(x => x.params.fmt).slice(0, 3), ["8!h", "12!h", undefined]);
+  same([ids(msg("", OK5)), ids(msg(null, "")).length, msg("", "").issues.map(x => x.params.id)], [[["warn", "fin.block-empty"]], 1, ["3", "5"]]);
+  same(ids(msg(null, "{MAC:00000000}{TNG:}")), [["warn", "fin.b5-no-chk"]]);
+  const gap = msg(null, " {MAC:00000000}\n{CHK:F1DBCA886BBF} {TNG:}");
+  same([ids(gap), gap.b5.map(s => s.tag)], [[["warn", "fin.subfield-gap"]], ["MAC", "CHK", "TNG"]]);
+  same(ids(msg("ABC", OK5)), [["error", "fin.block-plain"]]);
+  same(ids(msg(null, OK5 + "{:X}")), [["warn", "fin.b5-tag"]]);
 });
 
 test("lone bad telex code is reported once", () => {

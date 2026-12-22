@@ -116,6 +116,8 @@
   table.grid td { padding:3px 6px; border-bottom:1px solid var(--line); white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
   table.grid tbody tr[data-i] { cursor:pointer; }
   table.grid tbody tr.sel { background:color-mix(in srgb, var(--acc) 22%, transparent); }
+  table.grid tbody tr.err { background:color-mix(in srgb, var(--bad) 12%, transparent); }
+  table.grid tbody tr.err.sel { background:color-mix(in srgb, var(--bad) 24%, transparent); box-shadow:inset 3px 0 var(--acc); }
   table.grid tr.ack td { color:var(--muted); }
   table.grid td.t { color:var(--k); font-weight:600; }
   td.lv-error { color:var(--bad); } td.lv-warn { color:var(--warn); } td.lv-ok { color:var(--good); }
@@ -166,6 +168,7 @@
   /* One line sharing a header row, so a long note no longer pushes the tabs and the Read panes down; tap / title shows it all. */
   #note { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #note.open { white-space:normal; }
+  #status .st-bad { color:var(--bad); font-weight:600; } #status .st-warn { color:var(--warn); font-weight:700; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (hover:hover) { table.grid tbody tr[data-i]:hover, .fr:hover, ul.issues li:hover { background:var(--hover); } }
   @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } }
@@ -483,7 +486,9 @@ I18n.add({
   "CCP — điện lỗi (thiếu block 2, chữ trước tag, NAK, block lặp)": "CCP — broken messages (missing block 2, text before tag, NAK, repeated block)",
   // 03b — details, filters, share, export, ⚙
   "đang hiện {k}": "showing {k}",
-  "{n} điện · {e} lỗi · {w} cảnh báo · {u} không rõ loại": "{n} messages · {e} errors · {w} warnings · {u} unknown type",
+  "{e} lỗi": "{e} errors",
+  "{w} cảnh báo": "{w} warnings",
+  "{u} không rõ loại": "{u} unknown type",
   "Đã lưu BIC thành viên (chỉ trên trình duyệt này).": "Member BIC saved (this browser only).",
   "✔ Đã chép điện #{n}.": "✔ Message #{n} copied.", "✖ Trình duyệt chặn sao chép.": "✖ The browser blocked copying.",
   "BIC thành viên (của mình)": "member BIC (yours)", "VSD — tab {tab}": "VSD — {tab} tab",
@@ -536,6 +541,10 @@ I18n.add({
   "Field :{key}: có dòng dài hơn {fmt} cho phép, tổng vẫn trong giới hạn": "Field :{key}: has a line longer than {fmt} allows; the total is within the limit",
   "Field :{key}: không đúng định dạng {fmt}": "Field :{key}: does not match the format {fmt}",
   "Ngày {value} không hợp lệ ({fmt})": "Invalid date {value} ({fmt})",
+  "Giờ {value} không hợp lệ (HHMMSS)": "Invalid time {value} (HHMMSS)",
+  "Tham chiếu :{key}: không được bắt đầu/kết thúc bằng / hoặc chứa //": "Reference :{key}: must not start/end with / or contain //",
+  "Field :{key}: lặp {n} lần trong {seq} — loại điện này chỉ cho {max}": "Field :{key}: occurs {n} times in {seq} — this message type allows {max}",
+  "Field :{key}: phải đứng trước :{prev}: (thứ tự của loại điện)": "Field :{key}: must come before :{prev}: (message type order)",
   "Giá trị {value} của :{key}: không có trong danh sách mã": "Value {value} of :{key}: is not in the code list",
   "Loại tài khoản {type} lạ (CCP dùng {list})": "Unusual account type {type} (CCP uses {list})",
   "Điện có BIC VSD của tab {other} — kiểm theo tab đang chọn ({profile})": "The message carries the VSD BIC of the {other} tab — checked against the current tab ({profile})",
@@ -587,9 +596,35 @@ I18n.add({
   "Thừa dấu { trong block {id} (lỗi trailer của gateway)": "Extra '{' in block {id} (gateway trailer bug)",
   "Sub-field sai dạng {TAG:giá trị} trong block {id}": "Sub-field not in {TAG:value} form in block {id}",
   "Ký tự lạ ngoài block ({n} ký tự) — đã bỏ qua": "Stray text outside blocks ({n} characters) — skipped",
+  "Thừa dấu } — không khớp dấu { nào": "Extra '}' — no matching '{'",
+  "Địa chỉ LT block 1 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự": "Block 1 LT address wrong at character {n} \"{c}\" — expected BIC8 (6 upper-case letters + 2 letters/digits) + LT code (letter) + 3-character branch",
+  "Địa chỉ nhận block 2 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự": "Block 2 receiver address wrong at character {n} \"{c}\" — expected BIC8 (6 upper-case letters + 2 letters/digits) + LT code (letter) + 3-character branch",
+  "Địa chỉ gửi block 2 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự": "Block 2 sender address wrong at character {n} \"{c}\" — expected BIC8 (6 upper-case letters + 2 letters/digits) + LT code (letter) + 3-character branch",
+  "Block {id} chứa khoảng trắng/xuống dòng — header phải viết liền": "Block {id} contains spaces/line breaks — a header must be written without gaps",
+  "Ngày/giờ block 2 \"{v}\" không hợp lệ ({fmt})": "Block 2 date/time \"{v}\" is invalid ({fmt})",
+  "Session/ISN trong MIR block 2 phải là 10 chữ số": "Session/ISN in the block 2 MIR must be 10 digits",
+  "Priority \"{p}\" lạ (N thường · U khẩn · S hệ thống)": "Unknown priority \"{p}\" (N normal · U urgent · S system)",
+  "Ký tự thừa sau priority block 2: \"{s}\"": "Extra characters after the block 2 priority: \"{s}\"",
+  "Block 2 dạng I + giờ nhập + MIR (bản sao điện đã gửi do VSD trả về) — dialect, không có địa chỉ nhận": "Block 2 is I + input time + MIR (copy of a sent message returned by VSD) — dialect, no receiver address",
+  "Tag :{tag}: bị thụt đầu dòng — tag phải bắt đầu ở cột 1": "Tag :{tag}: is indented — a tag must start at column 1",
+  "Qualifier sai dạng — chuẩn :{tag}::QUAL//giá trị (QUAL 4 ký tự in hoa/số)": "Malformed qualifier — expected :{tag}::QUAL//value (QUAL = 4 upper-case letters/digits)",
+  "Khoảng trắng ở cuối dòng (vô hình, làm lệch giá trị)": "Trailing space at end of line (invisible, changes the value)",
+  "Tab giữa dòng (ngoài bộ ký tự SWIFT)": "Tab inside the line (outside the SWIFT character set)",
+  "Sub-field {tag} thiếu dấu } đóng trước dấu { này": "Sub-field {tag} is missing its closing '}' before this '{'",
+  "Dấu {c} trong block 4 — ngoài bộ ký tự SWIFT, có thể làm cắt điện": "'{c}' in block 4 — outside the SWIFT character set, may cut the message",
+  "Block 4 phải xuống dòng ngay sau {4:": "Block 4 must start a new line right after {4:",
+  "Khoảng trắng/xuống dòng giữa các block của cùng điện": "Spaces/line breaks between blocks of the same message",
   "Block {id} đứng trước block 1": "Block {id} comes before block 1",
   "Block {id} lặp lại trong cùng điện — bỏ bản sau": "Block {id} repeated in the same message — later copy ignored",
   "Block {id} sai thứ tự": "Block {id} is out of order",
+  "Block {id} rỗng — bỏ hẳn block hoặc thêm sub-field": "Block {id} is empty — drop the block or add a sub-field",
+  "Tag {tag} lặp lại trong block {id}": "Tag {tag} repeats in block {id}",
+  "Tag {tag} không có trong chuẩn block {id}": "Tag {tag} is not a standard block {id} tag",
+  "Tag {tag} block {id} sai định dạng \"{v}\" — chuẩn {fmt}": "Tag {tag} in block {id} has a bad format \"{v}\" — standard is {fmt}",
+  "Tag {tag} block {id} phải để trống": "Tag {tag} in block {id} must be empty",
+  "Tag {tag} đứng sau {prev} — block 3 phải theo thứ tự 103·113·108·119·423·106·424·111·121·115·165·433·434": "Tag {tag} comes after {prev} — block 3 must follow the order 103·113·108·119·423·106·424·111·121·115·165·433·434",
+  "Block 5 thiếu {CHK:} (checksum chuẩn SWIFT)": "Block 5 lacks {CHK:} (standard SWIFT checksum)",
+  "Khoảng trắng/xuống dòng giữa các sub-field của block {id}": "Space/line break between the sub-fields of block {id}",
   "16R thiếu tên sequence": "16R without a sequence name",
   "16S:{name} không có 16R mở tương ứng": "16S:{name} has no matching open 16R",
   "16S:{name} đóng khi 16R:{open} còn mở": "16S:{name} closes while 16R:{open} is still open",
@@ -3015,6 +3050,14 @@ const FinSplit = (() => {
     };
   }
 
+  // "{" / "}" are outside the SWIFT X set; inside block 4 a gateway may cut the message there.
+  function braces(text, from, to, add) {
+    for (let p = from; p < to; p++) {
+      const c = text[p];
+      if (c === "{" || c === "}") add("error", p, "fin.b4-brace", "Dấu {c} trong block 4 — ngoài bộ ký tự SWIFT, có thể làm cắt điện", { c });
+    }
+  }
+
   function readBlock(text, i, add, find) {
     const colon = i + 1 + text.slice(i + 1, i + 5).indexOf(":");
     const id = colon > i + 1 ? text.slice(i + 1, colon) : "";
@@ -3027,7 +3070,11 @@ const FinSplit = (() => {
     while (k < text.length && WS.has(text[k])) k++;
     if (id === "4" && text[k] !== "{") {
       const term = find.term(body), nextB1 = find.b1(body);
-      if (term >= 0 && (nextB1 < 0 || term < nextB1)) return { id, start: i, body, bodyEnd: term, end: term + 3, text: true };
+      if (term >= 0 && (nextB1 < 0 || term < nextB1)) {
+        if (text[body] !== "\n" && text.slice(body, body + 2) !== "\r\n") add("warn", body, "fin.b4-no-newline", "Block 4 phải xuống dòng ngay sau {4:");
+        braces(text, body, term, add);
+        return { id, start: i, body, bodyEnd: term, end: term + 3, text: true };
+      }
       add("error", i, "fin.b4-unterminated", "Block 4 không kết thúc bằng dòng \"-}\"");
       const stop = nextB1 >= 0 ? nextB1 : text.length;
       return { id, start: i, body, bodyEnd: stop, end: stop, text: true };
@@ -3040,8 +3087,11 @@ const FinSplit = (() => {
       return { id, start: i, body, bodyEnd: stop, end: stop, subs: null };
     }
     const subs = [];
+    let gapped = false;
+    const gap = p => { if (!gapped) add("warn", p, "fin.subfield-gap", "Khoảng trắng/xuống dòng giữa các sub-field của block {id}", { id }); gapped = true; };
+    if (k > body) gap(body);
     for (let j = k; j < text.length;) {
-      if (WS.has(text[j])) { j++; continue; }
+      if (WS.has(text[j])) { gap(j); j++; continue; }
       if (text[j] === "}") return { id, start: i, body, bodyEnd: j, end: j + 1, subs };
       if (text[j] === "{" && text[j + 1] === "{") { add("warn", j, "fin.double-brace", "Thừa dấu { trong block {id} (lỗi trailer của gateway)", { id }); j++; continue; }
       const close = text.indexOf("}", j), sc = close < 0 ? -1 : text.slice(j, close).indexOf(":") + j;
@@ -3050,6 +3100,8 @@ const FinSplit = (() => {
         const stop = close >= 0 ? close + 1 : text.length;
         return { id, start: i, body, bodyEnd: stop, end: Math.min(text.length, stop + 1), subs };
       }
+      const inner = text.slice(j + 1, close).indexOf("{");
+      if (inner >= 0) add("error", j + 1 + inner, "fin.subfield-unclosed", "Sub-field {tag} thiếu dấu } đóng trước dấu { này", { tag: text.slice(j + 1, sc) });
       subs.push({ tag: text.slice(j + 1, sc), start: j, valueStart: sc + 1, valueEnd: close });
       j = close + 1;
     }
@@ -3060,7 +3112,7 @@ const FinSplit = (() => {
   // Returns { messages: [{start, end, blocks}], issues (offset-based), eol }; block 1 opens a message, so an ACK/NAK is followed by its echo.
   function split(text) {
     const issues = [];
-    const add = (level, offset, ruleId, msg, params, file) => issues.push({ level, offset, ruleId, msg, params: params || {}, file: !!file });
+    const add = (level, offset, ruleId, msg, params, file, own) => issues.push({ level, offset, ruleId, msg, params: params || {}, file: !!file, own });
     const find = { term: finder(text, "\n-}"), b1: finder(text, "{1:") };
     const eol = scanText(text, add);
     const messages = [];
@@ -3071,12 +3123,16 @@ const FinSplit = (() => {
       if (c !== "{") {
         let j = i;
         while (j < text.length && text[j] !== "{" && text[j] !== "\n") j++;
-        add("warn", i, "fin.stray-text", "Ký tự lạ ngoài block ({n} ký tự) — đã bỏ qua", { n: j - i });
+        const close = text.slice(i, j).indexOf("}");
+        // A stray "}" belongs to the message before it, so its row turns red instead of a footer-only note.
+        if (close >= 0) add("error", i + close, "fin.brace-extra", "Thừa dấu } — không khớp dấu { nào", {}, false, messages.length - 1);
+        else add("warn", i, "fin.stray-text", "Ký tự lạ ngoài block ({n} ký tự) — đã bỏ qua", { n: j - i });
         i = j;
         continue;
       }
       const b = readBlock(text, i, add, find);
       if (!b) { i++; continue; }
+      if (cur && b.id !== "1" && i > cur.end && !text.slice(cur.end, i).trim()) add("warn", cur.end, "fin.block-gap", "Khoảng trắng/xuống dòng giữa các block của cùng điện");
       if (b.id === "1" || !cur) {
         if (b.id !== "1") add("error", i, "fin.block-before-b1", "Block {id} đứng trước block 1", { id: b.id });
         cur = { start: i, end: b.end, blocks: [] };
@@ -3104,6 +3160,8 @@ const FinFields = (() => {
   const isUpper = c => c >= "A" && c <= "Z";
   const isQual = s => s.length === 4 && [...s].every(c => isUpper(c) || isDigit(c));
   const isIssuer = s => s.length <= 8 && [...s].every(c => isUpper(c) || isDigit(c));
+  // 3-char tags without a qualifier: a leading ":" there is a value format error (fin.format), not a broken qualifier.
+  const NO_QUAL = new Set(["16R", "16S", "23G", "35B", "77E"]);
 
   // ":NN:" or ":NNa:" at line start ⇒ { tag, rest }.
   function splitTag(line) {
@@ -3144,6 +3202,14 @@ const FinFields = (() => {
     return qual ? first.split("/") : [];
   }
 
+  // Invisible characters a reader cannot see on screen; a trailing tab is already reported file-wide (fin.trailing-tab).
+  function lineHygiene(line, addAt, start) {
+    const end = line.trimEnd().length;
+    if (end < line.length && line[line.length - 1] === " ") addAt(start + end)("warn", "fin.trailing-space", "Khoảng trắng ở cuối dòng (vô hình, làm lệch giá trị)");
+    const tab = line.indexOf("\t");
+    if (tab >= 0 && tab < end) addAt(start + tab)("warn", "fin.tab-inside", "Tab giữa dòng (ngoài bộ ký tự SWIFT)");
+  }
+
   // body = block-4 text between "{4:" and "\n-}"; offsets map back to the original file through idx.pos.
   function tokenize(text, from, to, idx) {
     const fields = [], issues = [];
@@ -3154,7 +3220,14 @@ const FinFields = (() => {
       if (end < 0 || end > to) end = to;
       let line = text.slice(start, end);
       if (line.endsWith("\r")) line = line.slice(0, -1);
-      const t = splitTag(line);
+      lineHygiene(line, addAt, start);
+      let t = splitTag(line);
+      const lead = t ? 0 : line.length - line.trimStart().length;
+      if (!t && lead && (t = splitTag(line.slice(lead)))) {
+        addAt(start)("error", "fin.tag-indent", "Tag :{tag}: bị thụt đầu dòng — tag phải bắt đầu ở cột 1", { tag: t.tag });
+        start += lead;
+        line = line.slice(lead);
+      }
       if (t) {
         const valueOffset = start + line.length - t.rest.length;
         cur = { tag: t.tag, qual: "", issuer: "", value: "", text: "", subfields: [], seq: "", pos: idx.pos(start), valuePos: idx.pos(valueOffset), lines: [{ raw: t.rest, offset: valueOffset }] };
@@ -3162,12 +3235,15 @@ const FinFields = (() => {
         if (q) {
           Object.assign(cur, { qual: q.qual, issuer: q.issuer, valuePos: idx.pos(valueOffset + q.head) });
           cur.lines[0] = { raw: t.rest.slice(q.head), offset: valueOffset + q.head };
+        } else if (t.tag.length === 3 && !NO_QUAL.has(t.tag) && t.rest[0] === ":") {
+          addAt(valueOffset)("error", "fin.qual-format", "Qualifier sai dạng — chuẩn :{tag}::QUAL//giá trị (QUAL 4 ký tự in hoa/số)", { tag: t.tag });
         }
         fields.push(cur);
       } else if (line.trim() === "") {
         if (cur && text[end] === "\n") addAt(start)("warn", "fin.blank-line", "Dòng trống giữa block 4 — đã bỏ qua");
       } else if (!cur) {
-        addAt(start)("error", "fin.text-before-tag", "Có chữ trước tag đầu tiên của block 4");
+        if (line[0] === ":") addAt(start)("error", "fin.bad-tag-line", "Dòng bắt đầu bằng \"{c}\" nhưng không phải tag hợp lệ", { c: ":" });
+        else addAt(start)("error", "fin.text-before-tag", "Có chữ trước tag đầu tiên của block 4");
       } else {
         if (":{}".includes(line[0])) addAt(start)("error", "fin.bad-tag-line", "Dòng bắt đầu bằng \"{c}\" nhưng không phải tag hợp lệ", { c: line[0] });
         cur.lines.push({ raw: line, offset: start });
@@ -3208,7 +3284,8 @@ const FinTree = (() => {
     };
     const pop = () => { const n = stack.pop(); open.get(n.name).pop(); return n; };
     for (const f of fields) {
-      const name = f.value.trim();
+      // First line only: a broken tag line glued under 16R must not rename the sequence and cascade.
+      const name = f.value.split("\n")[0].trim();
       if (f.tag === "16R") {
         if (!name) add("error", f.pos, "fin.seq-noname", "16R thiếu tên sequence");
         const n = node(name, f, top());
@@ -3246,6 +3323,64 @@ const FinTree = (() => {
 
   return { build };
 })();
+// Block 3 (user header) and block 5 (trailer) sub-fields against the FIN tag list and value formats.
+const FinHeaderTrailer = (() => {
+  const X = "[A-Za-z0-9/\\-?:().,'+ ]";
+  const x = n => new RegExp(`^${X}{1,${n}}$`);
+  const MIR = "\\d{6}[A-Z0-9]{12}\\d{10}";
+  const slashCode = (c, n) => new RegExp(`^/${c}{3}/${X}{0,${n}}$`);
+  // Array order = the order the standard requires inside block 3.
+  const B3 = new Map([
+    ["103", [/^[A-Z]{3}$/, "3!a"]],
+    ["113", [new RegExp(`^${X}{4}$`), "4!x"]],
+    ["108", [x(16), "16x"]],
+    ["119", [/^[A-Z0-9]{1,8}$/, "8c"]],
+    ["423", [/^\d{12}(\d{2})?$/, "YYMMDDHHMMSS[ss]"]],
+    ["106", [new RegExp(`^${MIR}$`), "28!c MIR"]],
+    ["424", [x(16), "16x"]],
+    ["111", [/^\d{3}$/, "3!n"]],
+    ["121", [/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, "xxxxxxxx-xxxx-4xxx-[89ab]xxx-xxxxxxxxxxxx"]],
+    ["115", [x(32), "32x"]],
+    ["165", [slashCode("[A-Z0-9]", 34), "/3!c/[34x]"]],
+    ["433", [slashCode("[A-Z]", 20), "/3!a/[20x]"]],
+    ["434", [slashCode("[A-Z]", 20), "/3!a/[20x]"]],
+  ]);
+  const ORDER = [...B3.keys()];
+  const hex = n => new RegExp(`^[0-9A-F]{${n}}$`), timeMir = new RegExp(`^(\\d{4}${MIR})?$`);
+  // Empty format text = the trailer must carry no value.
+  const B5 = new Map([
+    ["MAC", [hex(8), "8!h"]], ["PAC", [hex(8), "8!h"]], ["CHK", [hex(12), "12!h"]], ["TNG", [/^$/, ""]], ["DLM", [/^$/, ""]],
+    ["PDE", [timeMir, "[HHMM + MIR 28]"]], ["PDM", [timeMir, "[HHMM + MOR 28]"]], ["SYS", [timeMir, "[HHMM + MIR 28]"]],
+    ["MRF", [new RegExp(`^\\d{10}${MIR}$`), "YYMMDDHHMM + MIR 28"]],
+  ]);
+  const shown = v => (v.length > 40 ? v.slice(0, 40) + "…" : v).replace(/\r?\n/g, "↵");
+
+  // Block 3 breaks the FIN format (error); VSD does not check block 5 values, so those stay warnings.
+  function check(id, subs, pos, add) {
+    if (!subs.length) { add("warn", pos, "fin.block-empty", "Block {id} rỗng — bỏ hẳn block hoặc thêm sub-field", { id }); return; }
+    const b3 = id === "3", table = b3 ? B3 : B5, level = b3 ? "error" : "warn", seen = new Set();
+    let last = -1, prev = "";
+    for (const s of subs) {
+      const tag = s.tag, valueAt = { line: s.pos.line, col: s.pos.col + tag.length + 2 };
+      if (seen.has(tag)) add("error", s.pos, `fin.b${id}-dup`, "Tag {tag} lặp lại trong block {id}", { tag, id });
+      seen.add(tag);
+      const spec = table.get(tag);
+      if (!spec) { add(level, s.pos, `fin.b${id}-tag`, "Tag {tag} không có trong chuẩn block {id}", { tag, id }); continue; }
+      const [re, fmt] = spec;
+      if (!re.test(s.value)) {
+        if (fmt) add(level, valueAt, `fin.b${id}-value`, "Tag {tag} block {id} sai định dạng \"{v}\" — chuẩn {fmt}", { tag, id, v: shown(s.value), fmt });
+        else add(level, valueAt, `fin.b${id}-value`, "Tag {tag} block {id} phải để trống", { tag, id });
+      }
+      if (!b3) continue;
+      const k = ORDER.indexOf(tag);
+      if (k < last) add("warn", s.pos, "fin.b3-order", "Tag {tag} đứng sau {prev} — block 3 phải theo thứ tự 103·113·108·119·423·106·424·111·121·115·165·433·434", { tag, prev });
+      else { last = k; prev = tag; }
+    }
+    if (!b3 && !seen.has("CHK")) add("warn", pos, "fin.b5-no-chk", "Block 5 thiếu {CHK:} (checksum chuẩn SWIFT)");
+  }
+
+  return { check };
+})();
 // .fin text ⇒ messages with headers, ACK/NAK, block-4 fields and 16R/16S tree; every part keeps {line, col} of the original text.
 // Hợp đồng đầu ra (phase 02b + 03 dùng đúng các kiểu này):
 // @typedef {{line:number, col:number}} FinPos — 1-based trên văn bản gốc (chưa bỏ CR, chưa NFC); col tính theo UTF-16.
@@ -3260,6 +3395,35 @@ const FinTree = (() => {
 // @typedef {{messages:FinMessage[], issues:FinIssue[], eol:"LF"|"CRLF"|"mixed"|"none"}} FinParseResult — issues ngoài mọi điện (ký tự lạ giữa điện, EOL lẫn lộn).
 const FinBlocks = (() => {
   const digits = s => s !== "" && [...s].every(c => c >= "0" && c <= "9");
+  const isAlpha = c => c >= "A" && c <= "Z", isAlnum = c => isAlpha(c) || (c >= "0" && c <= "9");
+  const at = (pos, i) => ({ line: pos.line, col: pos.col + i });
+  // LT address = bank 4 letters · country 2 letters · location 2 · LT code 1 letter · branch 3 (A = letter, C = letter/digit).
+  const LT_SHAPE = "AAAAAACCACCC";
+  const LT_MSG = {
+    b1: "Địa chỉ LT block 1 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự",
+    to: "Địa chỉ nhận block 2 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự",
+    from: "Địa chỉ gửi block 2 sai ở ký tự {n} \"{c}\" — chuẩn BIC8 (6 chữ in hoa + 2 chữ/số) + mã LT (chữ) + chi nhánh 3 ký tự",
+  };
+  function ltAddress(addr, offset, pos, add, ruleId, where) {
+    for (let i = 0; i < addr.length && i < 12; i++) {
+      if (LT_SHAPE[i] === "A" ? isAlpha(addr[i]) : isAlnum(addr[i])) continue;
+      add("error", at(pos, offset + i), ruleId, LT_MSG[where], { n: i + 1, c: addr[i] });
+      return;
+    }
+  }
+  const hhmm = s => /^\d{4}$/.test(s) && +s.slice(0, 2) < 24 && +s.slice(2) < 60;
+  const yymmdd = s => {
+    if (!/^\d{6}$/.test(s)) return false;
+    const y = 2000 + +s.slice(0, 2), mo = +s.slice(2, 4), d = +s.slice(4), dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  };
+  function headerSpace(raw, pos, add, id) {
+    const k = raw.search(/\s/);
+    if (k >= 0) add("error", at(pos, k), "fin.header-space", "Block {id} chứa khoảng trắng/xuống dòng — header phải viết liền", { id });
+    return k >= 0;
+  }
+  // Once a space shifts every position, position-based checks would only repeat it.
+  const quiet = () => {};
 
   function basic(raw, pos, add) {
     const h = { raw, appId: raw[0] || "", service: raw.slice(1, 3), ltAddress: raw.slice(3, 15), bic8: raw.slice(3, 11), lt: raw.slice(11, 12), branch: raw.slice(12, 15), session: raw.slice(15, 19), sequence: raw.slice(19, 25), pos };
@@ -3267,7 +3431,9 @@ const FinBlocks = (() => {
     else if (raw.length !== 25) add("warn", pos, "fin.b1-length", "Block 1 dài {n} ký tự (chuẩn 25)", { n: raw.length });
     if (h.appId === "A" && h.service === "21") add("warn", pos, "fin.ack-a21", "ACK/NAK dạng A21 (ví dụ trong spec) — gateway thật gửi F21");
     else if (!["01", "21"].includes(h.service) && raw.length >= 15) add("warn", pos, "fin.b1-service", "Service id {s} lạ (01 = điện, 21 = ACK/NAK)", { s: h.service });
-    if (raw.length >= 25 && !digits(raw.slice(15, 25))) add("warn", pos, "fin.b1-session", "Session/sequence block 1 phải là 10 chữ số");
+    const chk = headerSpace(raw, pos, add, "1") ? quiet : add;
+    if (raw.length >= 25 && !digits(raw.slice(15, 25))) chk("warn", pos, "fin.b1-session", "Session/sequence block 1 phải là 10 chữ số");
+    if (raw.length >= 15 && "FAL".includes(h.appId)) ltAddress(h.ltAddress, 3, pos, chk, "fin.b1-address", "b1");
     return h;
   }
 
@@ -3278,19 +3444,37 @@ const FinBlocks = (() => {
       add("error", pos, "fin.b2-format", "Block 2 phải bắt đầu bằng I/O + loại MT 3 số");
       return h;
     }
+    const chk = headerSpace(raw, pos, add, "2") ? quiet : add;
     const rest = raw.slice(4);
-    if (h.io === "I") {
+    let tail = "", tailAt = 0;
+    // Copies of sent messages returned by VSD keep "I" but carry input time + MIR like an output header (corpus 2026-12).
+    const mirLayout = rest.length >= 42 && (h.io === "O" || digits(rest.slice(0, 10)));
+    if (mirLayout && h.io === "I") add("warn", pos, "fin.b2-input-mir", "Block 2 dạng I + giờ nhập + MIR (bản sao điện đã gửi do VSD trả về) — dialect, không có địa chỉ nhận");
+    if (!mirLayout && h.io === "I") {
       if (rest.length === 12 && "NUS".includes(rest[11])) {
         Object.assign(h, { receiver: rest.slice(0, 11), priority: rest[11] });
         add("warn", pos, "fin.b2-receiver-11", "Địa chỉ nhận 11 ký tự (chuẩn 12: BIC8 + LT + chi nhánh) — dialect hệ thống đang gửi");
-      } else if (rest.length >= 12) Object.assign(h, { receiver: rest.slice(0, 12), priority: rest[12] || "" });
-      else add("warn", pos, "fin.b2-length", "Block 2 dài {n} ký tự — không tách được địa chỉ", { n: raw.length });
-    } else if (rest.length >= 42) {
+      } else if (rest.length >= 12) {
+        Object.assign(h, { receiver: rest.slice(0, 12), priority: rest[12] || "" });
+        // Optional after priority: delivery monitoring 1–3, then obsolescence period 3 digits.
+        if (!/^([123](\d{3})?)?$/.test(rest.slice(13))) { tail = rest.slice(13); tailAt = 17; }
+      } else add("warn", pos, "fin.b2-length", "Block 2 dài {n} ký tự — không tách được địa chỉ", { n: raw.length });
+      if (h.receiver) ltAddress(h.receiver, 4, pos, chk, "fin.b2-address", "to");
+    } else if (mirLayout) {
       Object.assign(h, { inputTime: rest.slice(0, 4), mir: rest.slice(4, 32), sender: rest.slice(10, 22), outputDate: rest.slice(32, 38), outputTime: rest.slice(38, 42), priority: rest[42] || "" });
+      ltAddress(h.sender, 14, pos, chk, "fin.b2-address", "from");
+      for (const [v, i, fmt] of [[h.inputTime, 4, "HHMM"], [h.mir.slice(0, 6), 8, "YYMMDD"], [h.outputDate, 36, "YYMMDD"], [h.outputTime, 42, "HHMM"]]) {
+        if (!(fmt === "HHMM" ? hhmm(v) : yymmdd(v))) chk("error", at(pos, i), "fin.b2-datetime", "Ngày/giờ block 2 \"{v}\" không hợp lệ ({fmt})", { v, fmt });
+      }
+      if (!digits(h.mir.slice(18))) chk("warn", at(pos, 26), "fin.b2-mir", "Session/ISN trong MIR block 2 phải là 10 chữ số");
+      if (rest.length > 43) { tail = rest.slice(43); tailAt = 47; }
     } else if (rest.length === 12 || rest.length === 13) {
       Object.assign(h, { sender: rest.slice(0, 12), priority: rest[12] || "" });
       add("warn", pos, "fin.b2-output-short", "Block 2 output rút gọn (O + MT + địa chỉ) — thiếu giờ nhập/MIR/giờ nhận");
+      ltAddress(h.sender, 4, pos, chk, "fin.b2-address", "from");
     } else add("warn", pos, "fin.b2-length", "Block 2 dài {n} ký tự — không tách được địa chỉ", { n: raw.length });
+    if (h.priority && !"NUS".includes(h.priority)) chk("warn", at(pos, h.mir ? 46 : 4 + h.receiver.length), "fin.b2-priority", "Priority \"{p}\" lạ (N thường · U khẩn · S hệ thống)", { p: h.priority });
+    if (tail) chk("warn", at(pos, tailAt), "fin.b2-trailing", "Ký tự thừa sau priority block 2: \"{s}\"", { s: tail });
     return h;
   }
 
@@ -3315,7 +3499,7 @@ const FinBlocks = (() => {
       if (!b) return [];
       if (b.subs) return b.subs.map(s => ({ tag: s.tag, value: text.slice(s.valueStart, s.valueEnd), pos: idx.pos(s.start) }));
       if (!body(b).trim()) return [];
-      add("warn", idx.pos(b.body), "fin.block-plain", "Block {id} không ở dạng {TAG:giá trị} — giữ nguyên văn bản (tag rỗng)", { id: b.id });
+      add(b.id === "3" || b.id === "5" ? "error" : "warn", idx.pos(b.body), "fin.block-plain", "Block {id} không ở dạng {TAG:giá trị} — giữ nguyên văn bản (tag rỗng)", { id: b.id });
       return [{ tag: "", value: body(b), pos: idx.pos(b.body) }];
     };
     const b1 = blk("1"), b2 = blk("2"), b4 = blk("4"), b5 = blk("5");
@@ -3339,7 +3523,8 @@ const FinBlocks = (() => {
       if (out.kind === "msg") add("warn", idx.pos(b4.start), "fin.b4-system", "Block 4 dạng {tag:…} ở điện thường");
     }
     if (out.kind === "ack") out.ack = ackOf(out.system, out.pos, add);
-    if (out.b5 && !out.b5.some(s => s.tag === "TNG")) add("warn", idx.pos(b5.start), "fin.b5-no-tng", "Block 5 thiếu {TNG:} (mẫu hệ thống đang gửi luôn có)");
+    for (const [b, list] of [[blk("3"), out.b3], [b5, out.b5]]) if (b && (b.subs || !body(b).trim())) FinHeaderTrailer.check(b.id, list, idx.pos(b.body), add);
+    if (out.b5 && out.b5.length && !out.b5.some(s => s.tag === "TNG")) add("warn", idx.pos(b5.start), "fin.b5-no-tng", "Block 5 thiếu {TNG:} (mẫu hệ thống đang gửi luôn có)");
     return out;
   }
 
@@ -3361,7 +3546,7 @@ const FinBlocks = (() => {
       return -1;
     };
     for (const x of sp.issues) {
-      const k = x.file ? -1 : owner(x.offset);
+      const k = x.file ? -1 : x.own >= 0 ? x.own : owner(x.offset);
       const issue = Object.assign({ level: x.level, ruleId: x.ruleId, msg: x.msg, params: x.params }, idx.pos(x.offset));
       (k >= 0 ? messages[k].issues : issues).push(issue);
     }
@@ -3515,7 +3700,9 @@ const FinFormatCheck = (() => {
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
   }
 
-  return { check, badChar, validDate, valueFormat };
+  const validTime = s => /^\d{6}$/.test(s) && +s.slice(0, 2) < 24 && +s.slice(2, 4) < 60 && +s.slice(4, 6) < 60;
+
+  return { check, badChar, validDate, validTime, valueFormat };
 })();
 // Catalog dev/bug entries ⇒ per-message detector: the message follows the system (code) variant instead of the VSDC spec ⇒ warn with the entry id (decision 6).
 // Detector(c) returns the FinItem(s) to point at, true (point at the message) or falsy. covers = parser/validator ruleIds on the same line that the warning explains.
@@ -3598,6 +3785,11 @@ const FinDevRules = (() => {
 const FinValidate = (() => {
   const CCP_ACCOUNT_TYPES = ["PM", "CM", "CS", "PS", "FS", "R"];
   const DATE_TAGS = { "98A": 8, "98C": 8, "32A": 6 };
+  const TIME_TAGS = new Set(["98C", "98E"]);
+  // SWIFT network rule for references: no leading/trailing "/" and no "//".
+  const REF_TAGS = new Set(["20", "20C", "21"]);
+  const ROOT_CAUSE = new Set(["fin.qual-format", "fin.bad-tag-line"]);
+  const FOLLOW_ON = new Set(["fin.format", "fin.field-unexpected", "fin.field-seq", "fin.field-order", "fin.enum"]);
   // Own references must fit 16x (CCP renderer rejects longer); VSD ACKs longer copies of its own refs and longer narratives (corpus 2026-12).
   const HARD_LENGTH = new Set(["20", "20C::SEME"]);
   const NON_ASCII = /[^\x00-\x7f]/;
@@ -3648,6 +3840,26 @@ const FinValidate = (() => {
     }
   }
 
+  // Per sequence instance (two LINK blocks are checked apart): a field repeated beyond the type's layout, then fields out of its order.
+  function checkLayout(msg, t, v, out) {
+    const { fields } = shapeOf(t), keyOf = new Map(v.items.map(it => [it.f, it.key]));
+    const walk = node => {
+      const want = fields.filter(f => f.path === node.path).map(f => f.key), seen = new Map();
+      let last = -1, prev = "";
+      for (const f of node.fields) {
+        const key = keyOf.get(f), slots = want.reduce((a, k, i) => (k === key ? a.concat(i) : a), []);
+        if (!slots.length) continue;
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        if (n > slots.length) { issueAt(out, "error", f.pos, "fin.field-repeat", "Field :{key}: lặp {n} lần trong {seq} — loại điện này chỉ cho {max}", { key, n, max: slots.length, seq: node.path || "—" }); continue; }
+        if (slots[n - 1] < last) issueAt(out, "warn", f.pos, "fin.field-order", "Field :{key}: phải đứng trước :{prev}: (thứ tự của loại điện)", { key, prev });
+        else { last = slots[n - 1]; prev = key; }
+      }
+      node.children.forEach(walk);
+    };
+    walk(msg.tree);
+  }
+
   function checkValues(msg, t, profile, v, out) {
     const info = t ? shapeOf(t).info : new Map();
     // Charset and length only bind the sender: VSD does not reject what VSD itself produced.
@@ -3666,6 +3878,8 @@ const FinValidate = (() => {
       else if (r) issueAt(out, "warn", it.f.valuePos, "fin.format", "Field :{key}: không đúng định dạng {fmt}", { key: it.key, fmt: r.fmt });
       const n = DATE_TAGS[it.f.tag], head = FinIdentify.codeOf(value);
       if (n && /^\d+/.test(value) && !FinFormatCheck.validDate(value.slice(0, n))) issueAt(out, "error", it.f.valuePos, "fin.date", "Ngày {value} không hợp lệ ({fmt})", { value: value.slice(0, n), fmt: n === 8 ? "YYYYMMDD" : "YYMMDD" });
+      else if (TIME_TAGS.has(it.f.tag) && /^\d{14}/.test(value) && !FinFormatCheck.validTime(value.slice(8, 14))) issueAt(out, "error", it.f.valuePos, "fin.time", "Giờ {value} không hợp lệ (HHMMSS)", { value: value.slice(8, 14) });
+      if (REF_TAGS.has(it.f.tag) && (value[0] === "/" || value.endsWith("/") || value.includes("//"))) issueAt(out, "error", it.f.valuePos, "fin.ref-slash", "Tham chiếu :{key}: không được bắt đầu/kết thúc bằng / hoặc chứa //", { key: it.key });
       const enums = ci ? ci.enums : FinFormats.enums(it.key);
       // Enum applies only when the type's own sample value is a code of it (77E "CACODE:…" is a parameter list).
       const coded = !ci || FinIdentify.codeOf(ci.value) in enums;
@@ -3695,7 +3909,7 @@ const FinValidate = (() => {
     checkHeader(msg, profile, idr, out);
     if (msg.kind === "ack") return out;
     if (!t && idr.head) issueAt(out, "warn", msg.b2 ? msg.b2.pos : msg.pos, "fin.type-unknown", "Không rõ loại điện {head}{sub} trong tab {profile}", { head: idr.head, sub: idr.sub ? "." + idr.sub : "", profile: profileId });
-    if (t) checkShape(msg, t, v, out);
+    if (t) { checkShape(msg, t, v, out); checkLayout(msg, t, v, out); }
     checkValues(msg, t, profile, v, out);
     for (const h of FinDevRules.detect(msg, profile, t, v)) {
       const d = h.dev, pos = h.at.length ? h.at[0].f.pos : msg.b2 ? msg.b2.pos : msg.pos;
@@ -3713,7 +3927,10 @@ const FinValidate = (() => {
     const empty = new Set(idr.type ? idr.type.empty || [] : []);
     const emptyLines = new Set(v.items.filter(it => empty.has(it.key)).map(it => it.f.pos.line));
     const covered = new Set(own.flatMap(x => (x.covers || []).flatMap(r => (x.coversLines.length ? x.coversLines : [x.line]).map(l => r + "@" + l))));
-    const keep = x => !covered.has(x.ruleId + "@" + x.line) && !(x.ruleId === "fin.empty-field" && emptyLines.has(x.line));
+    // A line the parser already flags as a broken tag/qualifier gets no follow-on shape/format noise.
+    const broken = new Set(msg.issues.filter(x => ROOT_CAUSE.has(x.ruleId)).map(x => x.line));
+    const keep = x => !covered.has(x.ruleId + "@" + x.line) && !(x.ruleId === "fin.empty-field" && emptyLines.has(x.line))
+      && !(FOLLOW_ON.has(x.ruleId) && broken.has(x.line));
     const issues = msg.issues.concat(own).filter(keep).sort(byPos);
     return { identity: idr, issues };
   }
@@ -4397,7 +4614,7 @@ const FinList = (() => {
     const esc = Dom.esc;
     const head = `<thead><tr>${COLS.map(c => `<th data-col="${c.id}"${TIPS[c.id] ? ` title="${esc(T(TIPS[c.id]))}"` : ""}>${esc(T(c.label))}</th>`).join("")}</tr></thead>`;
     const body = vis.slice(0, MAX_ROWS).map(i => {
-      const r = rows[i], cls = [i === sel ? "sel" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
+      const r = rows[i], cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
       return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain)).join("")}</tr>`;
     }).join("");
     const more = vis.length > MAX_ROWS ? `<tr><td class="more" colspan="${COLS.length}">${esc(T("Chỉ hiện {n} điện đầu.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
@@ -4839,6 +5056,11 @@ const FinAppEvents = (() => {
   // a: the app internals FinApp.start passes in (state S, select, load, …).
   function bind(a) {
     const later = Dom.debounce(() => { a.flush(); a.parse(); }, 250);
+    // A paste/drop that replaces the whole box is new data: pick its first error once parsed (the caret must not pick first).
+    $("src").addEventListener("beforeinput", e => {
+      const s = e.target;
+      if (/^insertFrom(Paste|Drop)$/.test(e.inputType) && s.selectionStart === 0 && s.selectionEnd === s.value.length) { a.S.sel = -1; a.S.auto = true; }
+    });
     $("src").addEventListener("input", () => { a.S.raw = $("src").value; a.dirty(true); later(); });
     addEventListener("pagehide", a.flush);
     $("src").addEventListener("click", a.fromCaret);
@@ -4908,9 +5130,13 @@ const FinApp = (() => {
   function refresh() {
     FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs() });
     S.vis = FinFilter.visible();
-    if (!S.vis.includes(S.sel)) S.sel = S.vis.length ? S.vis[0] : -1;
+    // No valid selection (new text, filtered out): the first message with an error, else the first one.
+    const fresh = !S.vis.includes(S.sel), bad = S.vis.find(i => S.a.rows[i].e > 0);
+    if (fresh) S.sel = bad !== undefined ? bad : S.vis.length ? S.vis[0] : -1;
+    S.auto = false;
     FinInput.mark(S.sel);
     FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain);
+    if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
     status();
     showDetail();
   }
@@ -4932,6 +5158,7 @@ const FinApp = (() => {
   }
 
   function fromCaret() {
+    if (S.auto) return;
     const c = FinInput.caretOffset();
     let i = -1;
     msgs().forEach((m, k) => { if (FinInput.viewOffset(m.pos) <= c) i = k; });
@@ -4955,7 +5182,9 @@ const FinApp = (() => {
     const file = S.a.result.issues.slice(0, 3).map(x => ` · ${x.line}:${x.col} ${T(x.msg, x.params)}`).join("");
     const shown = S.vis.length < n ? " · " + T("đang hiện {k}", { k: num(S.vis.length) }) : "";
     $("inInfo").textContent = n ? T("{n} điện", { n: num(n) }) : "";
-    $("status").textContent = T("{n} điện · {e} lỗi · {w} cảnh báo · {u} không rõ loại", { n: num(n), e: num(FinRows.count(all, "error")), w: num(FinRows.count(all, "warn")), u: num(S.a.rows.filter(r => r.unknown).length) }) + shown + file;
+    const e = FinRows.count(all, "error"), w = FinRows.count(all, "warn"), span = (text, cls) => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+    $("status").replaceChildren(T("{n} điện", { n: num(n) }) + " · ", span(T("{e} lỗi", { e: num(e) }), e ? "st-bad" : ""), " · ",
+      span(T("{w} cảnh báo", { w: num(w) }), w ? "st-warn" : ""), " · " + T("{u} không rõ loại", { u: num(S.a.rows.filter(r => r.unknown).length) }) + shown + file);
   }
 
   const syncUndo = () => { $("undo").hidden = !backup; };
