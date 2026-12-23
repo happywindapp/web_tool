@@ -2,11 +2,14 @@
 const PdfText = (() => {
   const { mk } = PowerUi, E = (label, run) => TabMenu.entry(label, "", run);
   const lab = (text, ...x) => { const l = mk("label", "sj-opt"); l.append(T(text), " ", ...x); return l; };
-  const MIN = 20, MP = 24e6;
+  const MIN = 20, MP = 24e6, LOW = 60;
   const stopped = () => Object.assign(new Error(T("Đã dừng.")), { stopped: true });
-  // Dialog ■ Dừng ⇒ stop the OCR and PDF workers too (their calls reject "Đã dừng."); → unwatch.
-  const watch = ui => { const id = setInterval(() => { if (ui.stopped) { ImageOcr.stop(); PdfBuild.stop(); } }, 200); return () => clearInterval(id); };
+  let mine = false;
+  // Dialog ■ Dừng ⇒ stop the PDF worker, and OCR only while this job holds it (an image tab may be reading); → unwatch.
+  const watch = ui => { const id = setInterval(() => { if (ui.stopped) { if (mine) ImageOcr.stop(); PdfBuild.stop(); } }, 200); return () => clearInterval(id); };
   const bad = (ui, text) => { ui.note.className = "sj-note bad"; ui.note.textContent = text; return false; };
+  // A warning in the tab's report (PdfEdit.report turns it "warn").
+  const warn = (t, text) => (t.notes ||= []).push(text);
 
   const items = async (pdf, i) => (await (await pdf.getPage(i + 1)).getTextContent()).items;
   // Page i of pdf drawn at ≤ 300 dpi (≤ 24 MP) and read by OCR → { text, conf, words (px), vp (pdf.js viewport of that picture) }.
@@ -15,8 +18,10 @@ const PdfText = (() => {
     try {
       await PdfEngine.raster(pdf, i, s, c);
       const blob = await new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(T("Không vẽ được trang {n}.", { n: i + 1 })))), "image/png"));
-      const r = await ImageOcr.scan(blob, label, langs);
-      if (!r) throw new Error(T("Đang nhận dạng chữ ở nơi khác — đợi xong rồi chạy lại."));
+      let r;
+      mine = true;
+      try { r = await ImageOcr.scan(blob, label, langs); } finally { mine = false; }
+      if (!r) throw Object.assign(new Error(T("Đang nhận dạng chữ ở nơi khác — đợi xong rồi chạy lại.")), { busy: true });
       return { ...r, vp: page.getViewport({ scale: s }) };
     } finally { c.width = c.height = 0; }
   }
@@ -43,7 +48,7 @@ const PdfText = (() => {
       if (r.err) return bad(ui, r.err);
       const o = { mode: mode.value, unwrap: un.checked };
       Prefs.set("pdfText", o);
-      const pages = r.idx.map(k => t.pages[k]), out = [], stat = { ocr: 0, conf: 0, empty: 0 }, off = watch(ui);
+      const pages = r.idx.map(k => t.pages[k]), out = [], stat = { ocr: 0, conf: 0, empty: 0, fail: [] }, off = watch(ui);
       try {
         const src = await PdfRender.source(t, pages);
         try {
@@ -53,11 +58,19 @@ const PdfText = (() => {
             ui.progress(k, pages.length, T("Đang đọc trang {k} / {n}…", { k: k + 1, n: pages.length }));
             let text = o.mode === "ocr" ? "" : PdfTextPure.pageText(await items(src.pdf, i)), how = "";
             if (o.mode !== "text" && (o.mode === "ocr" || PdfTextPure.visible(text) < MIN)) {
-              const x = await ocrPage(src.pdf, i, lang.value, t.doc.name + " · " + T("trang {n}", { n: no }));
-              text = OcrPlan.tidy(x.text);
-              how = " (OCR)";
-              stat.ocr++;
-              stat.conf += x.conf;
+              try {
+                const x = await ocrPage(src.pdf, i, lang.value, t.doc.name + " · " + T("trang {n}", { n: no }));
+                text = OcrPlan.tidy(x.text);
+                how = " (OCR)";
+                stat.ocr++;
+                stat.conf += x.conf;
+              } catch (e) {
+                if (ui.stopped || e.busy) throw e;
+                console.warn("One Editor PDF OCR:", e);
+                stat.fail.push(no);
+                out.push("--- " + T("Trang {n}", { n: no }) + " ---\n⚠ " + T("OCR lỗi: {msg}", { msg: e.message }));
+                continue;
+              }
             }
             if (!PdfTextPure.visible(text)) stat.empty++;
             out.push("--- " + T("Trang {n}", { n: no }) + how + " ---\n" + (!text ? T("(không có chữ)") : o.unwrap ? TextAdv.unwrapLines(text) : text));
@@ -69,7 +82,9 @@ const PdfText = (() => {
       PhoneLayout.show(gi + 1);
       const parts = [T("✔ Đã lấy text {n} trang vào “{name}”.", { n: pages.length, name })];
       if (stat.ocr) parts.push(T("{n} trang đọc bằng OCR, độ tin cậy {c}%.", { n: stat.ocr, c: Math.round(stat.conf / stat.ocr) }));
-      if (stat.empty) parts.push(o.mode === "text" ? T("{n} trang không có chữ — chọn cách lấy có OCR nếu là trang scan.", { n: stat.empty }) : T("{n} trang không có chữ.", { n: stat.empty }));
+      if (stat.empty) warn(t, o.mode === "text" ? T("{n} trang không có chữ — chọn cách lấy có OCR nếu là trang scan.", { n: stat.empty }) : T("{n} trang không có chữ.", { n: stat.empty }));
+      if (stat.fail.length) warn(t, T("OCR lỗi ở trang {list} (xem dòng ⚠ trong tab).", { list: stat.fail.join(", ") }));
+      if (stat.ocr && stat.conf / stat.ocr < LOW) warn(t, T("độ tin cậy OCR thấp — kiểm lại ngôn ngữ OCR hoặc chất lượng bản scan"));
       PdfEdit.report(t, parts.join(" "));
       return true;
     });
@@ -83,5 +98,5 @@ const PdfText = (() => {
       E(T("ℹ Thông tin PDF (Inspector)"), () => PdfInfo.show(t)), E(T("📎 Trích file đính kèm…"), () => PdfInfo.attachments(t))], r.left, r.bottom);
   }
 
-  return { menu, dialog, ocrPage, items, langBox, watch, stopped, bad, MIN };
+  return { menu, dialog, ocrPage, items, langBox, watch, stopped, bad, warn, MIN, LOW };
 })();

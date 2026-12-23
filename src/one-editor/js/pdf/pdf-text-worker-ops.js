@@ -24,9 +24,10 @@ const PdfTextParts = (() => {
     return n;
   }
 
-  const ACTIONS = new Set(["JavaScript", "Launch", "URI", "SubmitForm", "ImportData", "GoTo", "GoToR", "GoToE", "Named", "ResetForm", "Hide", "Movie", "Sound", "Rendition", "SetOCGState", "Thread", "Trans", "GoTo3DView", "RichMediaExecute"]);
   // Every object of the file (nested dicts too: link actions are rarely objects of their own) → fonts, pictures, actions, signature fields, attachments, annotations, layers, tagging.
   function inspectObjects(doc) {
+    // Inside: only this module's functions are copied into the worker.
+    const ACTIONS = new Set(["JavaScript", "Launch", "URI", "SubmitForm", "ImportData", "GoTo", "GoToR", "GoToE", "Named", "ResetForm", "Hide", "Movie", "Sound", "Rendition", "SetOCGState", "Thread", "Trans", "GoTo3DView", "RichMediaExecute"]);
     const P = self.pdfLib, ctx = doc.context, N = P.PDFName.of, look = x => (x instanceof P.PDFRef ? ctx.lookup(x) : x), name = x => { x = look(x); return x instanceof P.PDFName ? String(x).slice(1) : ""; };
     const r = { fonts: [], images: [], actions: {}, sig: { fields: 0, signed: 0 }, files: 0, annots: {}, layers: 0, tagged: false, open: "" };
     const seenFont = new Set(), imgPages = new Map(), masks = new Set(), add = (o, k) => { o[k] = (o[k] || 0) + 1; };

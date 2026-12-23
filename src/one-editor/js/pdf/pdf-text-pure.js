@@ -16,11 +16,11 @@ const PdfTextPure = (() => {
     return out;
   }
 
-  // pdf.js text items → { text, at (offset of each item), len } — an item with hasEOL ends its line.
+  // pdf.js text items → { text, at (offset of each item), len } — an item with hasEOL ends its line; NFC so "e" + combining marks finds "ệ".
   function index(items) {
     let text = "";
     const at = [], len = [];
-    for (const it of items) { at.push(text.length); len.push(it.str.length); text += it.str; if (it.hasEOL) text += "\n"; }
+    for (const it of items) { const s = it.str.normalize("NFC"); at.push(text.length); len.push(s.length); text += s; if (it.hasEOL) text += "\n"; }
     return { text, at, len };
   }
   // Readable page text: trailing spaces off, runs of blank lines → one.
@@ -29,7 +29,7 @@ const PdfTextPure = (() => {
 
   // Matches of query in a page index (line ends count as spaces) → [[{ j (item), from, to }]], at most max.
   function find(ix, query, marks, max = 5000) {
-    const q = fold(String(query).replace(/\s+/g, " ").trim(), marks);
+    const q = fold(String(query).normalize("NFC").replace(/\s+/g, " ").trim(), marks);
     if (!q) return [];
     const hay = fold(ix.text.replace(/\s/g, " "), marks), out = [];
     for (let a = hay.indexOf(q); a >= 0 && out.length < max; a = hay.indexOf(q, a + q.length)) {

@@ -25,7 +25,7 @@ const PdfOcrPdf = (() => {
           if (ui.stopped) throw PdfText.stopped();
           ui.progress(n, idx.length, T("OCR trang {k} / {n}…", { k: n + 1, n: idx.length }));
           if (only.checked && PdfTextPure.visible(PdfTextPure.pageText(await PdfText.items(src, k))) >= PdfText.MIN) { stat.has++; continue; }
-          const x = await PdfText.ocrPage(src, k, lang.value, t.doc.name + " · " + T("trang {n}", { n: k + 1 })), toPdf = (a, b) => x.vp.convertToPdfPoint(a, b);
+          const x = await PdfText.ocrPage(src, k, lang.value, t.doc.name + " · " + T("trang {n}", { n: k + 1 })).catch(e => { throw ui.stopped || e.busy ? e : new Error(T("Trang {n}: {msg}", { n: k + 1, msg: e.message })); }), toPdf = (a, b) => x.vp.convertToPdfPoint(a, b);
           const words = x.words.filter(w => w.text.trim() && w.w > 0 && w.h > 0).map(w => ({ s: w.text, ...PdfTextPure.place(w, toPdf) }));
           stat.read++;
           stat.conf += x.conf;
@@ -33,12 +33,17 @@ const PdfOcrPdf = (() => {
         }
         if (!layers.length) return PdfText.bad(ui, stat.read ? T("OCR không nhận ra chữ nào trên {n} trang đã đọc.", { n: stat.read }) : T("Mọi trang đã chọn đều đã có chữ — không cần OCR (bỏ tick “Bỏ qua trang đã có chữ” để làm lại)."));
         ui.progress(0, 1, T("Đang ghi lớp chữ…"));
+        PdfEngine.close(src);
+        src = null;
         res = await PdfBuild.layer(bytes, layers);
       } finally { off(); if (src) PdfEngine.close(src); }
       const name = PdfSplitPlan.base(t.doc.name) + "-ocr.pdf";
       await PdfEdit.toTab(t, res.bytes, name);
       const parts = [T("✔ Đã thêm chữ ẩn cho {n} trang ({w} từ, độ tin cậy {c}%) → “{name}” (chưa lưu).", { n: layers.length, w: I18n.num(res.words), c: Math.round(stat.conf / Math.max(1, stat.read)), name })];
       if (stat.has) parts.push(T("{n} trang đã có chữ giữ nguyên.", { n: stat.has }));
+      if (stat.read > layers.length) notes(T("{n} trang OCR không nhận ra chữ", { n: stat.read - layers.length }));
+      if (res.words < stat.words) notes(T("{n} từ bỏ qua vì font không có ký tự", { n: stat.words - res.words }));
+      if (stat.conf / stat.read < PdfText.LOW) notes(T("độ tin cậy OCR thấp — kiểm lại ngôn ngữ OCR hoặc chất lượng bản scan"));
       if (locked) notes(T("bản mới không đặt mật khẩu"));
       PdfEdit.report(t, parts.join(" "));
       return true;

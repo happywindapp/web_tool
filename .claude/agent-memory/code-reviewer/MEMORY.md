@@ -19,4 +19,5 @@
 - [Fin compose mode probes](fin-compose-mode-review-probes.md) — vm share-module stubs, scratch build when STALE, stale ⚙ BIC capture, link overwrites draft
 - [Fin modes/folder probes](fin-workbench-modes-folder-review-probes.md) — soft-limit cancel ⇒ 0 files, rescan/reply overwrite w/o undo, stale ⚙ scrub in Mermaid href
 - [PDF 18d probes](pdf-toolkit-18d-review-probes.md) — vm pdf-lib via OEWorkerLibs, undo restores undefined lazy outline, notes overwritten by success msg
+- [PDF 18f find/OCR probes](pdf-18f-text-find-ocr-review-probes.md) — Ctrl+Shift+F hijack, hits outside crop, uncapped raster, decomposed marks in fold
 - [Study exam/flowchart probes](study-exam-page-review-probes.md) — puppeteer path, #topic= coverage scan, skip=wrong floods SRS, select.add index lands in optgroup

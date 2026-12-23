@@ -74,7 +74,9 @@
   .bar a.study:hover { text-decoration:underline; }
   .empty { grid-column:1/-1; margin:8px 0; text-align:center; color:var(--muted); }
   .card[hidden] { display:none; }
-  .card-head h2 { flex:1; }
+  .head-text { flex:1; min-width:0; display:grid; gap:5px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; }
+  .card-head .pin { align-self:flex-start; }
   .net { flex:none; font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; border:1px solid; white-space:nowrap; }
   .net.off { color:#15803d; border-color:#86efac; background:#f0fdf4; }
   .net.on { color:#b45309; border-color:#fcd34d; background:#fffbeb; }
@@ -128,7 +130,7 @@
     <ul class="facts">
       <li><b>Không cần cài đặt</b>Mở trang là dùng được.</li>
       <li><b>Dữ liệu ở lại trên máy</b>Không gửi lên máy chủ nào, trừ tab draw.io (khi bạn bấm kết nối), 2 bảng giá chứng khoán / crypto (chỉ tải dữ liệu thị trường công khai) và thời tiết của Lịch vạn niên (chỉ gửi tọa độ tỉnh/thành). Có đếm lượt xem ẩn danh (GoatCounter: chỉ gửi tên trang, không cookie).</li>
-      <li><b>Dùng được offline</b>Tải file HTML về máy là chạy. <a href="https://github.com/happywindapp/web_tool/archive/refs/heads/main.zip">Tải toàn bộ (ZIP)</a></li>
+      <li><b>Dùng được offline</b>Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.</li>
     </ul>
   </div>
 </header>
@@ -346,7 +348,7 @@ I18n.add({
   "Dữ liệu ở lại trên máy": "Your data stays on your device",
   "Không gửi lên máy chủ nào, trừ tab draw.io (khi bạn bấm kết nối), 2 bảng giá chứng khoán / crypto (chỉ tải dữ liệu thị trường công khai) và thời tiết của Lịch vạn niên (chỉ gửi tọa độ tỉnh/thành). Có đếm lượt xem ẩn danh (GoatCounter: chỉ gửi tên trang, không cookie).": "Nothing is sent to any server, except the draw.io tab (after you click Connect), the stock / crypto boards (they only download public market data) and the Lunar Calendar weather (only province coordinates are sent). Page views are counted anonymously (GoatCounter: page name only, no cookies).",
   "Dùng được offline": "Works offline",
-  "Tải file HTML về máy là chạy.": "Download the HTML file and run it.",
+  "Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.": "Most tools keep working without internet — look for the Offline tag on each card.",
   "Mở công cụ": "Open tool",
   "Soạn sơ đồ": "Diagram editor",
   "Server Sàn": "Exchange server",
@@ -405,7 +407,7 @@ I18n.add({
   "Tìm công cụ… (nhấn / hoặc Ctrl+K)": "Search tools… (press / or Ctrl+K)", "Tìm công cụ": "Search tools", "Nhóm công cụ": "Tool groups",
   "Tất cả": "All", "★ Đã ghim": "★ Pinned", "Dữ liệu & Dev": "Data & Dev", "Tài chính": "Finance", "Tiện ích": "Utilities",
   "Ôn thi chứng chỉ →": "Exam study →",
-  "Mới": "New", "Thử mẫu": "Try sample", "Bỏ qua tới danh sách công cụ": "Skip to tools", "Đổi giao diện sáng/tối": "Toggle light/dark theme", "Tải toàn bộ (ZIP)": "Download all (ZIP)",
+  "Mới": "New", "Thử mẫu": "Try sample", "Bỏ qua tới danh sách công cụ": "Skip to tools", "Đổi giao diện sáng/tối": "Toggle light/dark theme",
   "Offline": "Offline", "Cần mạng": "Needs internet", "Một phần cần mạng": "Partly online",
   "Không có công cụ phù hợp.": "No matching tools.", "Ghim / bỏ ghim": "Pin / unpin",
 });
@@ -435,7 +437,12 @@ I18n.add({
     const [cat, net, kw, demo, since] = META[id] || ["util", "off", ""];
     const head = el.querySelector(".card-head");
     const fresh = since && Date.now() - Date.parse(since) < 30 * 864e5;
-    head.insertAdjacentHTML("beforeend", `${fresh ? '<span class="new">Mới</span>' : ""}<span class="net ${net}">${NET[net]}</span><button type="button" class="pin" title="Ghim / bỏ ghim" aria-pressed="false">★</button>`);
+    const h2 = head.querySelector("h2"), title = document.createElement("div");
+    title.className = "head-text";
+    h2.replaceWith(title);
+    title.append(h2);
+    title.insertAdjacentHTML("beforeend", `<div class="tags">${fresh ? '<span class="new">Mới</span>' : ""}<span class="net ${net}">${NET[net]}</span></div>`);
+    head.insertAdjacentHTML("beforeend", '<button type="button" class="pin" title="Ghim / bỏ ghim" aria-pressed="false">★</button>');
     if (demo) {
       const d = document.createElement("button");
       d.type = "button"; d.className = "demo"; d.textContent = "Thử mẫu";

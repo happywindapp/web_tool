@@ -179,6 +179,7 @@
 // @include js/extras/image-ocr-demos.js
 // PDF tab (phase 18b–e): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, compress / pictures, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
 // @include js/i18n/en-one-editor-pdf-strings.js
+// @include js/i18n/en-one-editor-pdf-text-strings.js
 // @include js/pdf/pdf-page-range-parse-pure.js
 // @include js/pdf/pdf-page-model-pure.js
 // @include js/pdf/pdf-page-geometry-pure.js
@@ -188,6 +189,8 @@
 // @include js/pdf/pdf-write-form-outline-marks-worker.js
 // @include js/pdf/pdf-image-pure.js
 // @include js/pdf/pdf-image-worker-ops.js
+// @include js/pdf/pdf-text-pure.js
+// @include js/pdf/pdf-text-worker-ops.js
 // @include js/pdf/pdfjs-loader-and-worker-port.js
 // @include js/pdf/pdf-build-from-page-model.js
 // @include js/pdf/pdf-doc-state-outline-form.js
@@ -201,6 +204,11 @@
 // @include js/pdf/pdf-compress-dialog.js
 // @include js/pdf/pdf-image-export-dialogs.js
 // @include js/pdf/images-to-pdf.js
+// @include js/pdf/pdf-text-extract-and-ocr.js
+// @include js/pdf/pdf-searchable-ocr-layer.js
+// @include js/pdf/pdf-search-find-bar.js
+// @include js/pdf/pdf-compare-text-and-visual.js
+// @include js/pdf/pdf-inspector-report.js
 // @include js/pdf/pdf-signature-pad.js
 // @include js/pdf/pdf-signature-place.js
 // @include js/pdf/pdf-stamp-dialog.js
@@ -208,6 +216,7 @@
 // @include js/pdf/pdf-side-pane-outline.js
 // @include js/pdf/pdf-tab-view.js
 // @include js/pdf/pdf-demos.js
+// @include js/pdf/pdf-demos-text.js
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
 // @include js/core/tar-gzip-archive-pure.js
 // Explorer find & compare (phase 11e): advanced file search, duplicate files, folder compare + one-way sync for FileTools / the 🔎 tab.

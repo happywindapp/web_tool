@@ -2894,6 +2894,8 @@ I18n.add({
   "Theo mã CK (Symbol 55)": "By symbol (tag 55)",
   "Theo mã lỗi Server Sàn (373)": "By exchange-server error code (373)",
   "Theo chiều Gửi → Nhận": "By direction (Sender → Target)",
+  "Đối chiếu thanh toán": "Check settlement",
+  "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });
   I18n.add = add;
 }
@@ -17608,6 +17610,150 @@ I18n.add({
   "Đang ghép ảnh {k} / {n}…": "Merging picture {k} / {n}…",
   "Đã ghép {n} ảnh thành “{name}” (chưa lưu).": "Merged {n} pictures into “{name}” (not saved).",
 });
+// English strings for PDF 18f (lazy bundle): find, text / OCR, searchable PDF, compare, Inspector, attachments — keyed by the Vietnamese source.
+I18n.add({
+  "Text: tìm (Ctrl+F), lấy text / OCR, PDF tìm kiếm được, so sánh, thông tin PDF…": "Text: find (Ctrl+F), get text / OCR, searchable PDF, compare, PDF info…",
+  "Text & phân tích": "Text & analysis",
+  "So sánh": "Compare", "Mục": "Item",
+  "OCR lỗi: {msg}": "OCR failed: {msg}",
+  "OCR lỗi ở trang {list} (xem dòng ⚠ trong tab).": "OCR failed on page {list} (see the ⚠ lines in the tab).",
+  "độ tin cậy OCR thấp — kiểm lại ngôn ngữ OCR hoặc chất lượng bản scan": "low OCR confidence — check the OCR language or the scan quality",
+  "{n} trang OCR không nhận ra chữ": "OCR found no words on {n} page(s)",
+  "{n} từ bỏ qua vì font không có ký tự": "{n} word(s) skipped: the font lacks their characters",
+  "Trang {n}: {msg}": "Page {n}: {msg}",
+  "Không đọc được text của {n} / {m} trang — kết quả tìm có thể thiếu.": "Could not read the text of {n} / {m} pages — results may be incomplete.",
+  "Chọn 1 file .pdf để so sánh.": "Pick a .pdf file to compare.",
+  "Cả 2 file không có lớp chữ (trang scan) — chọn Trực quan, hoặc 🔎 Tạo PDF tìm kiếm được (OCR) trước.": "Neither file has a text layer (scanned pages) — choose Visual, or 🔎 Make searchable PDF (OCR) first.",
+  "{tag}: {n} trang không có chữ": "{tag}: {n} page(s) without text",
+  "So sánh text bỏ sót phần scan ({list}) — chọn Trực quan để so cả hình.": "The text compare misses the scanned parts ({list}) — choose Visual to compare the pictures too.",
+  "danh sách file đính kèm": "the attachment list",
+  "chú thích trang {n}": "annotations of page {n}",
+  "Không đo được DPI: {msg}": "Could not measure DPI: {msg}",
+  "Không đọc được: {list} — có thể còn file đính kèm chưa liệt kê.": "Could not read: {list} — there may be attachments not listed.",
+  "Không đọc được: {list}.": "Could not read: {list}.",
+  "Đang đọc file đính kèm…": "Reading the attachments…",
+  "Không đọc được file đính kèm: {msg}": "Could not read the attachments: {msg}",
+  "“{name}”: không trích được file đính kèm nào.": "“{name}”: no attachment could be extracted.",
+  "🔍 Tìm trong PDF (Ctrl+F)": "🔍 Find in the PDF (Ctrl+F)",
+  "📝 Lấy text (OCR trang scan) → tab…": "📝 Get text (OCR for scanned pages) → tab…",
+  "🔎 Tạo PDF tìm kiếm được (OCR)…": "🔎 Make a searchable PDF (OCR)…",
+  "⚖ So sánh với file PDF khác…": "⚖ Compare with another PDF…",
+  "ℹ Thông tin PDF (Inspector)": "ℹ PDF info (Inspector)",
+  "📎 Trích file đính kèm…": "📎 Extract attachments…",
+  "Trang": "Page",
+  "trang {n}": "page {n}",
+  "trang {list}": "pages {list}",
+  // Find
+  "Tìm trong PDF…": "Find in the PDF…",
+  "Không phân biệt dấu (a khớp á, à, ă…)": "Ignore accents (a matches á, à, ă…)",
+  "Kết quả trước (Shift+Enter / Shift+F3)": "Previous match (Shift+Enter / Shift+F3)",
+  "Kết quả sau (Enter / F3)": "Next match (Enter / F3)",
+  "Không thấy": "No match",
+  "Đang đọc text {k} / {n} trang…": "Reading text {k} / {n} pages…",
+  "PDF này không có lớp chữ (trang scan) — dùng 🔤 ▾ → 🔎 Tạo PDF tìm kiếm được (OCR) trước.": "This PDF has no text layer (scanned pages) — use 🔤 ▾ → 🔎 Make a searchable PDF (OCR) first.",
+  // Get text / OCR
+  "📝 Lấy text từ “{name}”": "📝 Get text from “{name}”",
+  "Cách lấy:": "How:",
+  "Text có sẵn; trang không có chữ thì OCR": "Text in the file; OCR for pages without text",
+  "Chỉ text có sẵn (nhanh)": "Text in the file only (fast)",
+  "OCR mọi trang (bỏ text có sẵn)": "OCR every page (ignore the text in the file)",
+  "Ngôn ngữ OCR:": "OCR language:",
+  "Nối các dòng bị ngắt giữa câu": "Join lines broken mid-sentence",
+  "Kết quả mở thành tab text ở view bên cạnh, mỗi trang có dòng “--- Trang n ---”. OCR chạy trên máy, ~10 MB nạp lần đầu.": "The result opens as a text tab in the other view, each page under a “--- Page n ---” line. OCR runs on this computer (~10 MB loaded the first time).",
+  "Lấy text": "Get text",
+  "Đang nhận dạng chữ ở nơi khác — đợi xong rồi chạy lại.": "Text recognition is busy elsewhere — wait for it, then run again.",
+  "✔ Đã lấy text {n} trang vào “{name}”.": "✔ Text of {n} pages put into “{name}”.",
+  "{n} trang đọc bằng OCR, độ tin cậy {c}%.": "{n} pages read by OCR, confidence {c}%.",
+  "{n} trang không có chữ — chọn cách lấy có OCR nếu là trang scan.": "{n} pages have no text — pick a way with OCR if they are scans.",
+  "{n} trang không có chữ.": "{n} pages have no text.",
+  // Searchable PDF
+  "🔎 Tạo PDF tìm kiếm được — “{name}”": "🔎 Make a searchable PDF — “{name}”",
+  "OCR các trang:": "OCR pages:",
+  "Bỏ qua trang đã có chữ": "Skip pages that already have text",
+  "Trang scan giữ nguyên hình; chữ nhận dạng được đặt ẩn đúng chỗ để tìm / chọn / chép được. Kết quả là tab PDF mới.": "Scanned pages keep their picture; the recognised words are placed invisibly on top so they can be found / selected / copied. The result is a new PDF tab.",
+  "Bản mới không đặt mật khẩu.": "The new copy has no password.",
+  "bản mới không đặt mật khẩu": "the new copy has no password",
+  "Đang dựng PDF…": "Building the PDF…",
+  "OCR trang {k} / {n}…": "OCR page {k} / {n}…",
+  "OCR không nhận ra chữ nào trên {n} trang đã đọc.": "OCR found no words on the {n} pages it read.",
+  "Mọi trang đã chọn đều đã có chữ — không cần OCR (bỏ tick “Bỏ qua trang đã có chữ” để làm lại).": "Every chosen page already has text — no OCR needed (untick “Skip pages that already have text” to redo them).",
+  "Đang ghi lớp chữ…": "Writing the text layer…",
+  "✔ Đã thêm chữ ẩn cho {n} trang ({w} từ, độ tin cậy {c}%) → “{name}” (chưa lưu).": "✔ Invisible text added to {n} pages ({w} words, confidence {c}%) → “{name}” (not saved).",
+  "{n} trang đã có chữ giữ nguyên.": "{n} pages that already had text are unchanged.",
+  // Compare
+  "⚖ So sánh 2 PDF": "⚖ Compare 2 PDFs",
+  "Text — mở text 2 file ở View 1 / View 2 rồi bật So sánh (dòng thêm / bớt / sửa)": "Text — open both texts in View 1 / View 2 and turn Compare on (lines added / removed / changed)",
+  "Trực quan — vẽ từng cặp trang, tô đỏ phần chỉ có ở A, xanh phần chỉ có ở B ⇒ tab PDF mới": "Visual — draw each page pair, ink only in A red, only in B green ⇒ a new PDF tab",
+  "Đang đọc text {tag}: trang {k} / {n}…": "Reading the text of {tag}: page {k} / {n}…",
+  "Đang so trang {k} / {n}…": "Comparing page {k} / {n}…",
+  "{n} trang cuối chỉ có ở {tag}.": "The last {n} pages are only in {tag}.",
+  "Không thấy khác biệt khi vẽ {n} cặp trang ở {dpi} dpi.": "No difference found drawing {n} page pairs at {dpi} dpi.",
+  "Đang tạo PDF kết quả…": "Creating the result PDF…",
+  "⚖ Khác ở {n} / {m} trang: {list} → “{name}” (đỏ = chỉ có ở A, xanh = chỉ có ở B).": "⚖ {n} / {m} pages differ: {list} → “{name}” (red = only in A, green = only in B).",
+  // Inspector
+  "Đang đọc thông tin PDF…": "Reading the PDF info…",
+  "Không đọc được thông tin PDF: {msg}": "Could not read the PDF info: {msg}",
+  "ℹ Đã mở thông tin PDF “{name}”.": "ℹ PDF info opened in “{name}”.",
+  "Thông tin của file gốc — chưa tính thay đổi chưa lưu trong tab.": "Facts about the file itself — unsaved changes in the tab are not counted.",
+  "Phiên bản PDF": "PDF version",
+  "Tổng số trang": "Pages",
+  "Cỡ file": "File size",
+  "Tiêu đề (Title)": "Title",
+  "Tác giả": "Author",
+  "Chủ đề": "Subject",
+  "Từ khoá": "Keywords",
+  "Ứng dụng tạo": "Creator",
+  "Ngày tạo": "Created",
+  "Mã hoá (mật khẩu)": "Encryption",
+  "có mật khẩu mở": "open password",
+  "chỉ mật khẩu chủ (owner)": "owner password only",
+  "Quyền": "Permissions",
+  "in ấn": "print",
+  "sao chép": "copy",
+  "sửa nội dung": "edit content",
+  "thêm ghi chú": "annotate",
+  "điền form": "fill forms",
+  "sắp xếp trang": "assemble pages",
+  "Tối ưu xem web (linearized)": "Fast web view (linearized)",
+  "(không hỗ trợ điền)": "(cannot be filled here)",
+  "Chữ ký số": "Digital signatures",
+  "{n} ô, {k} đã ký (chỉ đếm, không kiểm chữ ký)": "{n} fields, {k} signed (counted only, not verified)",
+  "Tagged (cho trình đọc màn hình)": "Tagged (for screen readers)",
+  "Lớp (OCG)": "Layers (OCG)",
+  "có": "yes",
+  "không": "no",
+  "Khổ trang": "Page sizes",
+  "Không đọc được object của file: {msg}": "Could not read the file's objects: {msg}",
+  "Loại font": "Font type",
+  "Nhúng": "Embedded",
+  "không nhúng": "not embedded",
+  "Không có font (trang chỉ có hình — scan?).": "No fonts (pictures only — a scan?).",
+  "Ảnh ({n})": "Pictures ({n})",
+  "Cỡ (px)": "Size (px)",
+  "Bộ lọc": "Filter",
+  "Màu": "Colour",
+  "không nén": "uncompressed",
+  "lớp trong suốt": "soft mask",
+  "DPI đo ở 10 trang đầu (ảnh vẽ nhỏ nhất); trống = ảnh không vẽ ở đó / nằm trong form.": "DPI measured on the first 10 pages (where the picture is drawn smallest); empty = not drawn there / inside a form.",
+  "Hành động & script": "Actions & scripts",
+  "Số lượng": "Count",
+  "Mở chương trình (Launch)": "Launch a program (Launch)",
+  "Link web (URI)": "Web links (URI)",
+  "Gửi form (Submit)": "Submit form (Submit)",
+  "Khi mở file (OpenAction)": "On open (OpenAction)",
+  "One Editor không chạy JavaScript / hành động trong PDF.": "One Editor never runs JavaScript / actions in a PDF.",
+  "Chú thích (annotation)": "Annotations",
+  "Loại chú thích": "Annotation type",
+  "File đính kèm ({n})": "Attachments ({n})",
+  "Lưu ra ZIP / folder: 🔤 ▾ → 📎 Trích file đính kèm.": "Save them to a ZIP / folder: 🔤 ▾ → 📎 Extract attachments.",
+  "Không có.": "None.",
+  // Attachments
+  "“{name}” không có file đính kèm.": "“{name}” has no attachments.",
+  "📎 Trích {n} file đính kèm từ “{name}”": "📎 Extract {n} attachments from “{name}”",
+  "File đính kèm có thể chứa mã độc — chỉ mở file bạn tin.": "Attachments can carry malware — open only files you trust.",
+  "Trích file đính kèm": "Extract attachments",
+  "✔ Đã trích {n} file đính kèm vào {where}.": "✔ {n} attachments extracted to {where}.",
+});
 // Page range text ⇄ 0-based page indexes: "1-3, 5, 8-" · "-4" · "odd" / "even" / "last" / "all" (VI: lẻ / chẵn / cuối / tất cả); separators , ; or spaces.
 const PdfRange = (() => {
   const WORDS = { odd: "odd", "lẻ": "odd", even: "even", "chẵn": "even", last: "last", "cuối": "last", all: "all", "tất cả": "all", "tatca": "all" };
@@ -18252,6 +18398,176 @@ const PdfImageParts = (() => {
 
   return { imgSpace, imgInfo, imgSamples, imgBitmap, imgCount, imgObjects, squeeze, extractImages, imagesDoc };
 })();
+// 📕 PDF 18f pure helpers: page text from pdf.js items, accent-insensitive search with highlight boxes, boxes turned / cropped like the page view, OCR word → invisible-text placement, page picture diff.
+const PdfTextPure = (() => {
+  // Lower case and, with marks, accents off (đ → d) — one output char per UTF-16 unit so offsets stay valid.
+  function fold(s, marks) {
+    let out = "";
+    for (let k = 0; k < s.length; k++) {
+      let c = s[k];
+      const l = c.toLowerCase();
+      if (l.length === 1) c = l;
+      if (marks) {
+        if (c === "đ") c = "d";
+        else { const d = c.normalize("NFD"); if (d.length > 1 && /^\p{M}+$/u.test(d.slice(1))) c = d[0]; }
+      }
+      out += c;
+    }
+    return out;
+  }
+
+  // pdf.js text items → { text, at (offset of each item), len } — an item with hasEOL ends its line; NFC so "e" + combining marks finds "ệ".
+  function index(items) {
+    let text = "";
+    const at = [], len = [];
+    for (const it of items) { const s = it.str.normalize("NFC"); at.push(text.length); len.push(s.length); text += s; if (it.hasEOL) text += "\n"; }
+    return { text, at, len };
+  }
+  // Readable page text: trailing spaces off, runs of blank lines → one.
+  const pageText = items => index(items).text.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+  const visible = text => text.replace(/\s+/g, "").length;
+
+  // Matches of query in a page index (line ends count as spaces) → [[{ j (item), from, to }]], at most max.
+  function find(ix, query, marks, max = 5000) {
+    const q = fold(String(query).normalize("NFC").replace(/\s+/g, " ").trim(), marks);
+    if (!q) return [];
+    const hay = fold(ix.text.replace(/\s/g, " "), marks), out = [];
+    for (let a = hay.indexOf(q); a >= 0 && out.length < max; a = hay.indexOf(q, a + q.length)) {
+      const b = a + q.length, parts = [];
+      ix.at.forEach((s, j) => { const e = s + ix.len[j]; if (s < b && e > a && ix.len[j]) parts.push({ j, from: Math.max(a, s) - s, to: Math.min(b, e) - s }); });
+      if (parts.length) out.push(parts);
+    }
+    return out;
+  }
+
+  // Characters from..to of an item of n chars: m = item transform in viewport space (y down), width in viewport px → bounding box { x, y, w, h }.
+  function box(m, width, n, from, to) {
+    const h = Math.hypot(m[2], m[3]) || Math.hypot(m[0], m[1]), a = Math.atan2(m[1], m[0]), cos = Math.cos(a), sin = Math.sin(a);
+    const u0 = n ? (width * from) / n : 0, u1 = n ? (width * to) / n : width;
+    const pts = [[u0, -0.25 * h], [u1, -0.25 * h], [u0, 0.95 * h], [u1, 0.95 * h]].map(([u, v]) => [m[4] + u * cos + v * sin, m[5] + u * sin - v * cos]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+    return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+  // Box in page fractions (0–1, y down) turned by r more degrees clockwise.
+  function turn(b, r) {
+    const d = ((r % 360) + 360) % 360;
+    if (d === 90) return { x: 1 - b.y - b.h, y: b.x, w: b.h, h: b.w };
+    if (d === 180) return { x: 1 - b.x - b.w, y: 1 - b.y - b.h, w: b.w, h: b.h };
+    if (d === 270) return { x: b.y, y: 1 - b.x - b.w, w: b.h, h: b.w };
+    return b;
+  }
+  // Box in page fractions → fractions of the crop window vc = [x0, y0, x1, y1] (y up, like PdfGeom.turn).
+  function crop(b, vc) {
+    if (!vc) return b;
+    const W = vc[2] - vc[0], H = vc[3] - vc[1], top = 1 - vc[3];
+    return { x: (b.x - vc[0]) / W, y: (b.y - top) / H, w: b.w / W, h: b.h / H };
+  }
+
+  // OCR word box (px of a picture drawn with viewport vp) → where its invisible text goes: baseline start x, y, direction cos / sin, size and length in pt.
+  function place(w, toPdf) {
+    const p0 = toPdf(w.x, w.y + w.h), p1 = toPdf(w.x + w.w, w.y + w.h), p2 = toPdf(w.x, w.y);
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy) || 1, size = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]);
+    return { x: p0[0], y: p0[1], cos: dx / len, sin: dy / len, size: Math.max(1, size), len };
+  }
+
+  // Two RGBA pictures of the same size → { out (RGBA), changed (pixels) }: same ink faded gray, ink only in a red, only in b green.
+  function pixelDiff(a, b, tol = 64) {
+    const out = new Uint8ClampedArray(a.length);
+    let changed = 0;
+    for (let k = 0; k < a.length; k += 4) {
+      const la = (a[k] * 77 + a[k + 1] * 150 + a[k + 2] * 29) >> 8, lb = (b[k] * 77 + b[k + 1] * 150 + b[k + 2] * 29) >> 8;
+      if (Math.abs(la - lb) > tol) {
+        changed++;
+        const add = lb < la;
+        out[k] = add ? 22 : 220;
+        out[k + 1] = add ? 163 : 38;
+        out[k + 2] = add ? 74 : 38;
+      } else out[k] = out[k + 1] = out[k + 2] = 255 - (((255 - Math.min(la, lb)) * 0.35) | 0);
+      out[k + 3] = 255;
+    }
+    return { out, changed };
+  }
+
+  // Markdown table cell: pipes escaped, one line.
+  const cell = v => String(v ?? "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim() || "—";
+
+  return { fold, index, pageText, visible, find, box, turn, crop, place, pixelDiff, cell };
+})();
+// 📕 PDF 18f worker side (stringified into PdfBuild's worker): OCR words written as invisible text (render mode 3) so viewers can search / select a scan; object scan for the Inspector.
+const PdfTextParts = (() => {
+  // layers: [{ page (0-based), words: [{ s, x, y, cos, sin, size, len }] }] → words written; tell({ done, total }) per page.
+  function textLayer(doc, layers, font, tell = () => {}) {
+    const P = self.pdfLib, ctx = doc.context, pages = doc.getPages(), have = new Set(font.getCharacterSet());
+    let n = 0;
+    for (const [k, l] of layers.entries()) {
+      tell({ done: k, total: layers.length });
+      const pg = pages[l.page];
+      if (!pg || !l.words.length) continue;
+      // Page content that leaves the graphics state changed would move the words.
+      pg.node.wrapContentStreams(ctx.register(ctx.stream("q")), ctx.register(ctx.stream("Q")));
+      const key = pg.node.newFontDictionary(font.name, font.ref), ops = [P.pushGraphicsState(), P.beginText(), P.setTextRenderingMode(3)];
+      for (const w of l.words) {
+        const s = [...w.s].filter(c => have.has(c.codePointAt(0))).join("");
+        if (!s.trim()) continue;
+        const full = font.widthOfTextAtSize(s, w.size) || 1;
+        ops.push(P.setFontAndSize(key, w.size), P.setCharacterSqueeze(Math.min(1000, Math.max(5, (100 * w.len) / full))), P.setTextMatrix(w.cos, w.sin, -w.sin, w.cos, w.x, w.y), P.showText(font.encodeText(s + " ")));
+        n++;
+      }
+      ops.push(P.endText(), P.popGraphicsState());
+      pg.pushOperators(...ops);
+    }
+    return n;
+  }
+
+  // Every object of the file (nested dicts too: link actions are rarely objects of their own) → fonts, pictures, actions, signature fields, attachments, annotations, layers, tagging.
+  function inspectObjects(doc) {
+    // Inside: only this module's functions are copied into the worker.
+    const ACTIONS = new Set(["JavaScript", "Launch", "URI", "SubmitForm", "ImportData", "GoTo", "GoToR", "GoToE", "Named", "ResetForm", "Hide", "Movie", "Sound", "Rendition", "SetOCGState", "Thread", "Trans", "GoTo3DView", "RichMediaExecute"]);
+    const P = self.pdfLib, ctx = doc.context, N = P.PDFName.of, look = x => (x instanceof P.PDFRef ? ctx.lookup(x) : x), name = x => { x = look(x); return x instanceof P.PDFName ? String(x).slice(1) : ""; };
+    const r = { fonts: [], images: [], actions: {}, sig: { fields: 0, signed: 0 }, files: 0, annots: {}, layers: 0, tagged: false, open: "" };
+    const seenFont = new Set(), imgPages = new Map(), masks = new Set(), add = (o, k) => { o[k] = (o[k] || 0) + 1; };
+    doc.getPages().forEach((pg, k) => {
+      const xo = look(look(pg.node.Resources())?.get?.(N("XObject")));
+      if (xo instanceof P.PDFDict) for (const [, v] of xo.entries()) if (v instanceof P.PDFRef) { if (!imgPages.has(v.tag)) imgPages.set(v.tag, []); imgPages.get(v.tag).push(k + 1); }
+    });
+    function visit(d, depth) {
+      const type = name(d.get(N("Type"))), sub = name(d.get(N("Subtype"))), s = name(d.get(N("S")));
+      if ((!type || type === "Action") && ACTIONS.has(s)) add(r.actions, s);
+      if (name(d.get(N("FT"))) === "Sig") { r.sig.fields++; if (d.get(N("V"))) r.sig.signed++; }
+      if (type === "Filespec" && d.get(N("EF"))) r.files++;
+      if (sub && d.get(N("Rect")) && type !== "XObject") add(r.annots, sub);
+      if (depth < 6) for (const [, v] of d.entries()) {
+        if (v instanceof P.PDFDict) visit(v, depth + 1);
+        else if (v instanceof P.PDFArray) for (const x of v.asArray()) if (x instanceof P.PDFDict) visit(x, depth + 1);
+      }
+    }
+    for (const [ref, o] of ctx.enumerateIndirectObjects()) {
+      const d = o instanceof P.PDFDict ? o : o instanceof P.PDFRawStream ? o.dict : null;
+      if (!d) continue;
+      const type = name(d.get(N("Type"))), sub = name(d.get(N("Subtype")));
+      if (type === "Font" && sub !== "Type0") {
+        const base = name(d.get(N("BaseFont"))) || "?", fd = look(d.get(N("FontDescriptor"))), emb = sub === "Type3" || ["FontFile", "FontFile2", "FontFile3"].some(k => fd?.get?.(N(k)));
+        const key = base + "|" + sub;
+        if (!seenFont.has(key)) { seenFont.add(key); r.fonts.push({ name: base.replace(/^[A-Z]{6}\+/, ""), type: sub, embedded: !!emb, subset: /^[A-Z]{6}\+/.test(base) }); }
+      } else if (sub === "Image" && o instanceof P.PDFRawStream) {
+        const i = imgInfo(ctx, d);
+        for (const k of ["SMask", "Mask"]) { const m = d.get(N(k)); if (m instanceof P.PDFRef) masks.add(m.tag); }
+        r.images.push({ tag: ref.tag, w: i.w, h: i.h, filters: i.filters, n: i.cs.n, lut: !!i.cs.lut, bpc: i.bpc, mask: i.mask, bytes: o.contents.length, pages: imgPages.get(ref.tag) || [] });
+      }
+      if (!(o instanceof P.PDFRawStream)) visit(d, 0);
+    }
+    for (const im of r.images) { im.smask = masks.has(im.tag); delete im.tag; }
+    const cat = doc.catalog, oa = look(cat.get(N("OpenAction")));
+    r.open = oa instanceof P.PDFArray ? "GoTo" : oa instanceof P.PDFDict ? name(oa.get(N("S"))) || "?" : "";
+    r.aa = !!cat.get(N("AA"));
+    r.layers = look(look(cat.get(N("OCProperties")))?.get?.(N("OCGs")))?.size?.() || 0;
+    r.tagged = !!look(look(cat.get(N("MarkInfo")))?.get?.(N("Marked")))?.asBoolean?.();
+    r.jsNames = !!look(look(cat.get(N("Names")))?.get?.(N("JavaScript")));
+    return r;
+  }
+
+  return { textLayer, inspectObjects };
+})();
 // pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
 // useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
 const PdfEngine = (() => {
@@ -18408,6 +18724,12 @@ const PdfBuild = (() => {
         const bytes = await imagesDoc(items, progress);
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
+      // OCR words → invisible text on the pages of bytes (a fresh build, no password).
+      async layer({ bytes, layers }, progress) {
+        const doc = await self.pdfLib.PDFDocument.load(bytes), n = textLayer(doc, layers, await viFont(doc), progress), out = await doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+        return { $value: { bytes: out, words: n }, $transfer: [out.buffer] };
+      },
+      inspect: async ({ srcs }) => inspectObjects((await open(srcs, [{ s: 0 }])).get(0)),
       async parts({ srcs, parts, encrypt, extra }, progress) {
         const docs = await open(srcs, parts.flat()), outs = [];
         for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] }, note => progress({ note }))); progress(outs.length); }
@@ -18446,7 +18768,7 @@ const PdfBuild = (() => {
       },
     };
   }
-  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts), ...Object.entries(PdfImgPure), ...Object.entries(PdfImageParts)]
+  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts), ...Object.entries(PdfImgPure), ...Object.entries(PdfImageParts), ...Object.entries(PdfTextParts)]
     .map(([k, f]) => "const " + k + " = " + f + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();";
   // Text (stamps, form values) needs fontkit + the Vietnamese font: a second worker so plain saves skip ~560 KB of script.
   const worker = BlobWorker.create({ libs: ["pdfLib"], code }), rich = BlobWorker.create({ libs: ["pdfLib", "fontkit", "pdfFontVi"], code });
@@ -18502,7 +18824,14 @@ const PdfBuild = (() => {
     const p = await payload(srcs, pages);
     return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
   }
-  return { build, parts, layout, extract, images, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
+  // layers: [{ page, words }] (PdfTextParts.textLayer) → { bytes, words }; needs the Vietnamese font worker.
+  const layer = (bytes, layers, progress) => rich.call("layer", { bytes, layers }, { transfer: [bytes.buffer], progress });
+  // Fonts, pictures, actions… of source 0 (PdfTextParts.inspectObjects).
+  async function inspect(src) {
+    const p = await payload([src], [{ s: 0 }]);
+    return worker.call("inspect", { srcs: p.list }, { transfer: p.transfer });
+  }
+  return { build, parts, layout, extract, images, layer, inspect, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
 })();
 // 📕 PDF tab document-level edits beside the page list: bookmarks (read by pdf.js, edited in the ☰ pane, part of undo), form values (☰ pane), pictures of placed signatures;
 // what a write needs (PdfBuild extra) and their hot exit form. Bookmark node: { id, title, s, i (page of source s, -1 = none), k? (page key when added here), kids }.
@@ -18796,6 +19125,7 @@ const PdfPage = (() => {
   const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
   const at = t => Math.max(0, t.pages.findIndex(p => p.k === t.cur));
+  const layers = (t, p, sheet) => { PdfMarks.layer(t, p, sheet); PdfFind.layer(t, p, sheet); };
   function go(t, d) {
     const k = Math.min(t.pages.length - 1, Math.max(0, at(t) + d));
     t.cur = t.pages[k]?.k ?? null;
@@ -18829,7 +19159,7 @@ const PdfPage = (() => {
     if (!p) return;
     const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1)), key = [p.s, p.i, p.r, String(p.c), Math.round(width), t.formTick || 0].join("|");
     // Same picture as last time (only the marks / selection changed): reuse it instead of redrawing.
-    if (t.sheet?.key === key && t.sheet.done) { stage.append(t.sheet.el); PdfMarks.layer(t, p, t.sheet.el); return; }
+    if (t.sheet?.key === key && t.sheet.done) { stage.append(t.sheet.el); layers(t, p, t.sheet.el); return; }
     const sheet = el("div", "pdt-sheet");
     t.sheet = { key, el: sheet, done: false };
     stage.append(sheet);
@@ -18838,7 +19168,7 @@ const PdfPage = (() => {
       Object.assign(b.style, { width: width + "px", aspectRatio: sw + " / " + sh });
       sheet.append(b);
       t.sheet.done = true;
-      PdfMarks.layer(t, p, sheet);
+      layers(t, p, sheet);
       return;
     }
     const cv = el("canvas", "pdt-canvas"), job = t.pageJob = {};
@@ -18858,7 +19188,7 @@ const PdfPage = (() => {
         part.className = cv.className;
         part.style.width = width + "px";
       } else cv.style.width = width + "px";
-      if (t.sheet?.el === sheet) { t.sheet.done = true; PdfMarks.layer(t, p, sheet); }
+      if (t.sheet?.el === sheet) { t.sheet.done = true; layers(t, p, sheet); }
     } catch (e) {
       if (t.sheet?.el === sheet) t.sheet = null;
       if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));
@@ -19072,7 +19402,7 @@ const PdfEdit = (() => {
     const t = PdfView.active(), a = document.activeElement;
     if (!t || !(t.ui.root.contains(a) || !a || a === document.body) || t.ui.root.hidden || t.busy || !t.srcs.length || t.need) return;
     if (e.target.closest?.("input, textarea, select") || (!(e.ctrlKey || e.metaKey) && e.target.closest?.(".pdt-side"))) return;
-    if (t.mode === "page" && PdfPage.key(t, e)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (PdfFind.key(t, e) || (t.mode === "page" && PdfPage.key(t, e))) { e.preventDefault(); e.stopPropagation(); return; }
     const c =e.ctrlKey || e.metaKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key, grid = t.mode === "grid", sel = t.sel.size > 0;
     let run = null;
     if (c && !e.altKey) run = { a: grid && (() => { t.sel = new Set(t.pages.map(p => p.k)); PdfView.paint(t); }), z: () => step(t, !e.shiftKey), y: () => step(t, false), d: sel && (() => duplicate(t)) }[k];
@@ -19636,7 +19966,7 @@ const PdfImgOut = (() => {
       E(T("📷 Xuất trang thành ảnh PNG / JPEG…"), () => toImages(t))], r.left, r.bottom);
   }
 
-  return { menu, extract, toImages };
+  return { menu, extract, toImages, range };
 })();
 // 📕 Pictures → 1 PDF (Explorer "Ảnh ▸ Gộp thành PDF…", demo): order ▲ ▼ ✕, page = the picture's size / A4 / Letter (turned to the picture), margin → a new unsaved PDF tab.
 const ImagesToPdf = (() => {
@@ -19704,6 +20034,578 @@ const ImagesToPdf = (() => {
 
   const fromNodes = async nodes => open(await Promise.all(nodes.map(async n => ({ name: n.name, file: (await n.read()).file }))));
   return { open, fromNodes };
+})();
+// 📕 PDF 🔤 menu + 📝 text of the pages → a text tab in the other view (— Page n — marks, ☐ unwrap broken lines); pages without text read by OCR (Tesseract, eng / vie) on a 300 dpi picture.
+const PdfText = (() => {
+  const { mk } = PowerUi, E = (label, run) => TabMenu.entry(label, "", run);
+  const lab = (text, ...x) => { const l = mk("label", "sj-opt"); l.append(T(text), " ", ...x); return l; };
+  const MIN = 20, MP = 24e6, LOW = 60;
+  const stopped = () => Object.assign(new Error(T("Đã dừng.")), { stopped: true });
+  let mine = false;
+  // Dialog ■ Dừng ⇒ stop the PDF worker, and OCR only while this job holds it (an image tab may be reading); → unwatch.
+  const watch = ui => { const id = setInterval(() => { if (ui.stopped) { if (mine) ImageOcr.stop(); PdfBuild.stop(); } }, 200); return () => clearInterval(id); };
+  const bad = (ui, text) => { ui.note.className = "sj-note bad"; ui.note.textContent = text; return false; };
+  // A warning in the tab's report (PdfEdit.report turns it "warn").
+  const warn = (t, text) => (t.notes ||= []).push(text);
+
+  const items = async (pdf, i) => (await (await pdf.getPage(i + 1)).getTextContent()).items;
+  // Page i of pdf drawn at ≤ 300 dpi (≤ 24 MP) and read by OCR → { text, conf, words (px), vp (pdf.js viewport of that picture) }.
+  async function ocrPage(pdf, i, langs, label) {
+    const page = await pdf.getPage(i + 1), v = page.getViewport({ scale: 1 }), s = Math.min(300 / 72, Math.sqrt(MP / (v.width * v.height))), c = document.createElement("canvas");
+    try {
+      await PdfEngine.raster(pdf, i, s, c);
+      const blob = await new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(T("Không vẽ được trang {n}.", { n: i + 1 })))), "image/png"));
+      let r;
+      mine = true;
+      try { r = await ImageOcr.scan(blob, label, langs); } finally { mine = false; }
+      if (!r) throw Object.assign(new Error(T("Đang nhận dạng chữ ở nơi khác — đợi xong rồi chạy lại.")), { busy: true });
+      return { ...r, vp: page.getViewport({ scale: s }) };
+    } finally { c.width = c.height = 0; }
+  }
+  // Language picker for OCR (remembered with the image tab's).
+  function langBox() {
+    const s = mk("select");
+    for (const [v, label] of Object.entries(ImageKit.LANGS)) s.append(new Option(T(label), v));
+    s.value = ImageKit.lang(Prefs.get("ocrLang", ""));
+    s.onchange = () => Prefs.set("ocrLang", ImageKit.lang(s.value));
+    return s;
+  }
+
+  function dialog(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const p0 = Prefs.get("pdfText", {}), r0 = PdfImgOut.range(t), mode = mk("select"), lang = langBox(), un = mk("input", "", null, { type: "checkbox", checked: !!p0.unwrap });
+    mode.append(new Option(T("Text có sẵn; trang không có chữ thì OCR"), "auto"), new Option(T("Chỉ text có sẵn (nhanh)"), "text"), new Option(T("OCR mọi trang (bỏ text có sẵn)"), "ocr"));
+    mode.value = p0.mode || "auto";
+    const langRow = lab("Ngôn ngữ OCR:", lang), sync = () => { langRow.hidden = mode.value === "text"; };
+    mode.onchange = sync;
+    sync();
+    const ui = SplitJoin.dialog(T("📝 Lấy text từ “{name}”", { name: t.doc.name }), [lab("Trang:", r0.box), lab("Cách lấy:", mode), langRow, lab("", un, T("Nối các dòng bị ngắt giữa câu")),
+      mk("div", "sj-plan", T("Kết quả mở thành tab text ở view bên cạnh, mỗi trang có dòng “--- Trang n ---”. OCR chạy trên máy, ~10 MB nạp lần đầu."))], T("Lấy text"), async ui => {
+      const r = r0.read();
+      if (r.err) return bad(ui, r.err);
+      const o = { mode: mode.value, unwrap: un.checked };
+      Prefs.set("pdfText", o);
+      const pages = r.idx.map(k => t.pages[k]), out = [], stat = { ocr: 0, conf: 0, empty: 0, fail: [] }, off = watch(ui);
+      try {
+        const src = await PdfRender.source(t, pages);
+        try {
+          for (const [k, i] of src.at.entries()) {
+            if (ui.stopped) throw stopped();
+            const no = r.idx[k] + 1;
+            ui.progress(k, pages.length, T("Đang đọc trang {k} / {n}…", { k: k + 1, n: pages.length }));
+            let text = o.mode === "ocr" ? "" : PdfTextPure.pageText(await items(src.pdf, i)), how = "";
+            if (o.mode !== "text" && (o.mode === "ocr" || PdfTextPure.visible(text) < MIN)) {
+              try {
+                const x = await ocrPage(src.pdf, i, lang.value, t.doc.name + " · " + T("trang {n}", { n: no }));
+                text = OcrPlan.tidy(x.text);
+                how = " (OCR)";
+                stat.ocr++;
+                stat.conf += x.conf;
+              } catch (e) {
+                if (ui.stopped || e.busy) throw e;
+                console.warn("One Editor PDF OCR:", e);
+                stat.fail.push(no);
+                out.push("--- " + T("Trang {n}", { n: no }) + " ---\n⚠ " + T("OCR lỗi: {msg}", { msg: e.message }));
+                continue;
+              }
+            }
+            if (!PdfTextPure.visible(text)) stat.empty++;
+            out.push("--- " + T("Trang {n}", { n: no }) + how + " ---\n" + (!text ? T("(không có chữ)") : o.unwrap ? TextAdv.unwrapLines(text) : text));
+          }
+        } finally { await src.done(); }
+      } finally { off(); }
+      const name = PdfSplitPlan.base(t.doc.name) + " (text).txt", gi = Views.count > 1 ? Views.other(Math.max(0, Views.where(t.doc.id))) : Views.focused;
+      Views.open(Docs.create({ kind: "temp", name, text: out.join("\n\n") + "\n" }), gi);
+      PhoneLayout.show(gi + 1);
+      const parts = [T("✔ Đã lấy text {n} trang vào “{name}”.", { n: pages.length, name })];
+      if (stat.ocr) parts.push(T("{n} trang đọc bằng OCR, độ tin cậy {c}%.", { n: stat.ocr, c: Math.round(stat.conf / stat.ocr) }));
+      if (stat.empty) warn(t, o.mode === "text" ? T("{n} trang không có chữ — chọn cách lấy có OCR nếu là trang scan.", { n: stat.empty }) : T("{n} trang không có chữ.", { n: stat.empty }));
+      if (stat.fail.length) warn(t, T("OCR lỗi ở trang {list} (xem dòng ⚠ trong tab).", { list: stat.fail.join(", ") }));
+      if (stat.ocr && stat.conf / stat.ocr < LOW) warn(t, T("độ tin cậy OCR thấp — kiểm lại ngôn ngữ OCR hoặc chất lượng bản scan"));
+      PdfEdit.report(t, parts.join(" "));
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+  }
+
+  function menu(t, at) {
+    const r = at.getBoundingClientRect();
+    TabMenu.show([mk("div", "menu-head", T("Text & phân tích")), E(T("🔍 Tìm trong PDF (Ctrl+F)"), () => PdfFind.open(t)), E(T("📝 Lấy text (OCR trang scan) → tab…"), () => dialog(t)),
+      E(T("🔎 Tạo PDF tìm kiếm được (OCR)…"), () => PdfOcrPdf.dialog(t)), E(T("⚖ So sánh với file PDF khác…"), () => PdfCompare.pick(t)),
+      E(T("ℹ Thông tin PDF (Inspector)"), () => PdfInfo.show(t)), E(T("📎 Trích file đính kèm…"), () => PdfInfo.attachments(t))], r.left, r.bottom);
+  }
+
+  return { menu, dialog, ocrPage, items, langBox, watch, stopped, bad, warn, MIN, LOW };
+})();
+// 📕 PDF 🔎 searchable copy: pages without text are read by OCR and get the words back as invisible text (same place and width) ⇒ a new PDF tab where viewers can search / select / copy.
+const PdfOcrPdf = (() => {
+  const { mk } = PowerUi;
+  const lab = (text, ...x) => { const l = mk("label", "sj-opt"); l.append(T(text), " ", ...x); return l; };
+
+  function dialog(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const p0 = Prefs.get("pdfOcrPdf", {}), r0 = PdfImgOut.range(t), lang = PdfText.langBox(), only = mk("input", "", null, { type: "checkbox", checked: p0.only !== false });
+    const locked = t.srcs.some(s => s?.password != null);
+    const ui = SplitJoin.dialog(T("🔎 Tạo PDF tìm kiếm được — “{name}”", { name: t.doc.name }), [lab("OCR các trang:", r0.box), lab("Ngôn ngữ OCR:", lang), lab("", only, T("Bỏ qua trang đã có chữ")),
+      mk("div", "sj-plan", T("Trang scan giữ nguyên hình; chữ nhận dạng được đặt ẩn đúng chỗ để tìm / chọn / chép được. Kết quả là tab PDF mới.") + (locked ? " " + T("Bản mới không đặt mật khẩu.") : ""))], T("Tạo"), async ui => {
+      const r = r0.read();
+      if (r.err) return PdfText.bad(ui, r.err);
+      Prefs.set("pdfOcrPdf", { only: only.checked });
+      PdfBuild.check(PdfEdit.srcList(t), t.pages);
+      const notes = PdfEdit.noted(t), layers = [], stat = { has: 0, words: 0, conf: 0, read: 0 }, off = PdfText.watch(ui);
+      let src = null, res;
+      try {
+        ui.progress(0, 1, T("Đang dựng PDF…"));
+        await PdfDocState.ready(t);
+        const bytes = await PdfBuild.build(PdfEdit.srcList(t), t.pages, null, PdfDocState.extra(t, t.pages, { outline: true }), notes);
+        src = (await PdfEngine.open(new Blob([bytes], { type: "application/pdf" }))).doc;
+        const idx = r.idx.filter(k => t.pages[k].s >= 0);
+        for (const [n, k] of idx.entries()) {
+          if (ui.stopped) throw PdfText.stopped();
+          ui.progress(n, idx.length, T("OCR trang {k} / {n}…", { k: n + 1, n: idx.length }));
+          if (only.checked && PdfTextPure.visible(PdfTextPure.pageText(await PdfText.items(src, k))) >= PdfText.MIN) { stat.has++; continue; }
+          const x = await PdfText.ocrPage(src, k, lang.value, t.doc.name + " · " + T("trang {n}", { n: k + 1 })).catch(e => { throw ui.stopped || e.busy ? e : new Error(T("Trang {n}: {msg}", { n: k + 1, msg: e.message })); }), toPdf = (a, b) => x.vp.convertToPdfPoint(a, b);
+          const words = x.words.filter(w => w.text.trim() && w.w > 0 && w.h > 0).map(w => ({ s: w.text, ...PdfTextPure.place(w, toPdf) }));
+          stat.read++;
+          stat.conf += x.conf;
+          if (words.length) { layers.push({ page: k, words }); stat.words += words.length; }
+        }
+        if (!layers.length) return PdfText.bad(ui, stat.read ? T("OCR không nhận ra chữ nào trên {n} trang đã đọc.", { n: stat.read }) : T("Mọi trang đã chọn đều đã có chữ — không cần OCR (bỏ tick “Bỏ qua trang đã có chữ” để làm lại)."));
+        ui.progress(0, 1, T("Đang ghi lớp chữ…"));
+        PdfEngine.close(src);
+        src = null;
+        res = await PdfBuild.layer(bytes, layers);
+      } finally { off(); if (src) PdfEngine.close(src); }
+      const name = PdfSplitPlan.base(t.doc.name) + "-ocr.pdf";
+      await PdfEdit.toTab(t, res.bytes, name);
+      const parts = [T("✔ Đã thêm chữ ẩn cho {n} trang ({w} từ, độ tin cậy {c}%) → “{name}” (chưa lưu).", { n: layers.length, w: I18n.num(res.words), c: Math.round(stat.conf / Math.max(1, stat.read)), name })];
+      if (stat.has) parts.push(T("{n} trang đã có chữ giữ nguyên.", { n: stat.has }));
+      if (stat.read > layers.length) notes(T("{n} trang OCR không nhận ra chữ", { n: stat.read - layers.length }));
+      if (res.words < stat.words) notes(T("{n} từ bỏ qua vì font không có ký tự", { n: stat.words - res.words }));
+      if (stat.conf / stat.read < PdfText.LOW) notes(T("độ tin cậy OCR thấp — kiểm lại ngôn ngữ OCR hoặc chất lượng bản scan"));
+      if (locked) notes(T("bản mới không đặt mật khẩu"));
+      PdfEdit.report(t, parts.join(" "));
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+  }
+
+  return { dialog };
+})();
+// 📕 PDF 🔍 find (Ctrl+F): a bar under the toolbar; page text from pdf.js (read once per file page), hits highlighted on the one-page view (turned / cropped like the page),
+// Enter / F3 next, Shift+Enter / Shift+F3 previous, "ă≈a" ignores accents, Esc closes. Scanned pages have no text: 🔎 makes a searchable copy first.
+const PdfFind = (() => {
+  const { mk } = PowerUi;
+  const cache = new WeakMap();
+  const keyOf = p => p.s + ":" + p.i;
+  // Part of a hit on page p (turned / cropped like the view) → box in fractions of the shown sheet.
+  const rect = (pg, p, part) => {
+    const b = PdfTextPure.box(pg.mats[part.j], pg.widths[part.j], pg.ix.len[part.j], part.from, part.to);
+    return PdfTextPure.crop(PdfTextPure.turn({ x: b.x / pg.W, y: b.y / pg.H, w: b.w / pg.W, h: b.h / pg.H }, p.r), p.c ? PdfGeom.turn(p.c, p.r) : null);
+  };
+  const inside = b => b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0;
+  const btn = (text, tip, run) => { const b = mk("button", "fi-nav", text, { type: "button" }); b.dataset.tip = tip; b.onclick = run; return b; };
+
+  // Page i of an open pdf.js doc → { ix, mats (item transforms in viewport px), widths, W, H } (viewport at scale 1, own rotation).
+  function pageOf(pdf, i) {
+    let m = cache.get(pdf);
+    if (!m) cache.set(pdf, (m = new Map()));
+    if (!m.has(i)) m.set(i, (async () => {
+      const page = await pdf.getPage(i + 1), vp = page.getViewport({ scale: 1 }), list = (await page.getTextContent()).items.filter(x => typeof x.str === "string");
+      return { ix: PdfTextPure.index(list), mats: list.map(x => pdfjsLib.Util.transform(vp.transform, x.transform)), widths: list.map(x => x.width), W: vp.width, H: vp.height };
+    })().catch(e => { m.delete(i); throw e; }));
+    return m.get(i);
+  }
+
+  function bar(t) {
+    if (t.find) return t.find;
+    const f = (t.find = { open: false, hits: new Map(), data: new Map(), order: [], at: -1, gen: 0, marks: Prefs.get("pdfFindMarks", true), timer: 0 });
+    f.root = mk("div", "pdt-find");
+    f.inp = mk("input", "pdt-find-q", null, { type: "search", spellcheck: false });
+    f.cnt = mk("span", "fi-count");
+    f.acc = btn("ă≈a", "Không phân biệt dấu (a khớp á, à, ă…)", () => { f.marks = !f.marks; Prefs.set("pdfFindMarks", f.marks); labels(t); run(t); });
+    f.up = btn("▲", "Kết quả trước (Shift+Enter / Shift+F3)", () => go(t, -1));
+    f.down = btn("▼", "Kết quả sau (Enter / F3)", () => go(t, 1));
+    f.close = btn("✕", "Đóng (Esc)", () => close(t));
+    f.root.append(f.inp, f.cnt, f.acc, f.up, f.down, f.close);
+    f.inp.addEventListener("input", () => { clearTimeout(f.timer); f.timer = setTimeout(() => run(t), 250); });
+    f.inp.addEventListener("keydown", e => {
+      const k = e.key === "Enter" || e.key === "F3" ? (e.shiftKey ? -1 : 1) : 0;
+      if (k) { e.preventDefault(); clearTimeout(f.timer); if (f.q !== f.inp.value) run(t); else if (!f.busy) go(t, k); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(t); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); f.inp.select(); }
+    });
+    t.ui.bar.after(f.root);
+    return f;
+  }
+  function labels(t) {
+    const f = t.find;
+    f.inp.placeholder = T("Tìm trong PDF…");
+    for (const b of [f.acc, f.up, f.down, f.close]) b.title = T(b.dataset.tip);
+    f.acc.classList.toggle("on", f.marks);
+    f.acc.setAttribute("aria-pressed", f.marks);
+    f.up.disabled = f.down.disabled = !f.order.length;
+    f.cnt.textContent = f.busy || (!f.q?.trim() ? "" : f.order.length ? (f.at + 1) + " / " + f.order.length : T("Không thấy"));
+  }
+
+  function open(t) {
+    if (!t?.srcs.length || t.need) return;
+    const f = bar(t), was = f.open;
+    f.open = true;
+    f.root.hidden = false;
+    labels(t);
+    f.inp.focus();
+    f.inp.select();
+    if (!was && f.inp.value.trim()) run(t);
+  }
+  function close(t) {
+    const f = t.find;
+    if (!f) return;
+    clearTimeout(f.timer);
+    Object.assign(f, { open: false, gen: f.gen + 1, busy: "", hits: new Map(), order: [], at: -1 });
+    f.data.clear();
+    for (const s of t.srcs) if (s?.pdf) cache.delete(s.pdf);
+    f.root.hidden = true;
+    PdfView.paint(t);
+    t.ui.root.querySelector(".pdt-body")?.focus({ preventScroll: true });
+  }
+
+  // Hits in the tab's page order (a page shown twice is searched once, listed twice).
+  const order = t => { const f = t.find; f.order = t.pages.flatMap(p => (f.hits.get(keyOf(p)) || []).map((_, n) => ({ k: p.k, key: keyOf(p), n }))); };
+  async function run(t) {
+    const f = t.find, my = ++f.gen, q = (f.q = f.inp.value), seen = new Set();
+    if (!f.open) return;
+    Object.assign(f, { hits: new Map(), at: -1, order: [] });
+    let failed = 0;
+    if (!q.trim()) { f.busy = ""; labels(t); PdfView.paint(t); return; }
+    const list = t.pages.filter(p => p.s >= 0 && t.srcs[p.s] && !seen.has(keyOf(p)) && seen.add(keyOf(p)));
+    for (const [k, p] of list.entries()) {
+      if (my !== f.gen) return;
+      if (k % 8 === 0) { f.busy = T("Đang đọc text {k} / {n} trang…", { k: k + 1, n: list.length }); labels(t); }
+      try {
+        const pg = await pageOf(t.srcs[p.s].pdf, p.i), h = PdfTextPure.find(pg.ix, q, f.marks).filter(parts => !p.c || parts.some(part => inside(rect(pg, p, part))));
+        f.data.set(keyOf(p), pg);
+        if (h.length) f.hits.set(keyOf(p), h);
+      } catch (e) { console.warn("One Editor PDF find:", e); failed++; }
+    }
+    if (my !== f.gen) return;
+    f.busy = "";
+    order(t);
+    if (failed) StatusBar.msg(T("Không đọc được text của {n} / {m} trang — kết quả tìm có thể thiếu.", { n: failed, m: list.length }), failed === list.length ? "bad" : "warn");
+    if (f.order.length) go(t, 1);
+    else { labels(t); PdfView.paint(t); if (list.length > failed && ![...f.data.values()].some(pg => PdfTextPure.visible(pg.ix.text))) StatusBar.msg(T("PDF này không có lớp chữ (trang scan) — dùng 🔤 ▾ → 🔎 Tạo PDF tìm kiếm được (OCR) trước."), "warn"); }
+  }
+  // d: +1 / −1 from the current hit; shows its page large.
+  function go(t, d) {
+    const f = t.find;
+    order(t);
+    if (!f.order.length) return;
+    f.at = (((f.at < 0 && d < 0 ? 0 : f.at) + d) % f.order.length + f.order.length) % f.order.length;
+    const h = f.order[f.at];
+    labels(t);
+    t.sel = new Set([h.k]);
+    t.anchor = h.k;
+    PdfView.setMode(t, "page", h.k);
+  }
+
+  // Called after the one-page view drew page p into sheet: boxes for the hits of that page.
+  function layer(t, p, sheet) {
+    sheet.querySelectorAll(".pdt-hit").forEach(x => x.remove());
+    const f = t.find, hs = f?.open && p.s >= 0 ? f.hits.get(keyOf(p)) : null, pg = hs && f.data.get(keyOf(p));
+    if (!pg) return;
+    const cur = f.order[f.at];
+    hs.forEach((parts, n) => {
+      for (const part of parts) {
+        const b = rect(pg, p, part);
+        if (!inside(b)) continue;
+        const x = Math.max(0, b.x), y = Math.max(0, b.y), d = mk("div", "pdt-hit" + (cur?.k === p.k && cur.n === n ? " cur" : ""));
+        Object.assign(d.style, { left: x * 100 + "%", top: y * 100 + "%", width: (Math.min(1, b.x + b.w) - x) * 100 + "%", height: (Math.min(1, b.y + b.h) - y) * 100 + "%" });
+        sheet.append(d);
+      }
+    });
+    // Scroll the page area (not scrollIntoView: it would drag the phone carousel).
+    const c = sheet.querySelector(".pdt-hit.cur"), box = t.ui.body;
+    if (!c) return;
+    const r = c.getBoundingClientRect(), br = box.getBoundingClientRect();
+    if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - box.clientHeight / 3;
+    if (r.left < br.left || r.right > br.right) box.scrollLeft += r.left - br.left - box.clientWidth / 3;
+  }
+
+  // Keys from the PDF tab (Ctrl+F opens; F3 moves while the bar is open) → handled?
+  function key(t, e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") { open(t); return true; }
+    if (e.key === "F3" && t.find?.open) { if (!t.find.busy) go(t, e.shiftKey ? -1 : 1); return true; }
+    return false;
+  }
+  // The tab's pages now come from other files (after Save): search again.
+  const refresh = t => { if (t.find?.open && t.find.q?.trim()) run(t); };
+
+  return { open, close, layer, key, refresh, labels, pageOf };
+})();
+// 📕 PDF ⚖ compare 2 PDFs: text (page text with — Page n — marks into View 1 / View 2, then the Compare of two views) or visual (pages drawn at one dpi,
+// ink only in A red, only in B green, same ink faded ⇒ a new PDF tab with the pages that differ). From the tab (another file) or the Explorer (2 PDFs).
+const PdfCompare = (() => {
+  const { mk } = PowerUi;
+  const lab = (...x) => { const l = mk("label", "sj-opt"); l.append(...x); return l; };
+  // An open file as the stand-in of a tab (what PdfRender / PdfBuild read).
+  const standIn = (name, file, x) => ({ doc: { name }, srcs: [{ name, blob: file, pdf: x.pdf, n: x.n, password: x.password }], pages: PdfModel.init(x.n), form: {}, imgs: new Map(), flatten: false, sel: new Set() });
+  const pct = s => new Intl.NumberFormat(I18n.lang === "en" ? "en" : "vi", { maximumFractionDigits: s < 0.01 ? 2 : 1 }).format(s * 100) + "%";
+
+  async function pick(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    let list, f;
+    try { list = await LocalFs.pickFiles(); f = list.find(x => PdfTab.isPdf(x.file.name))?.file; } catch (e) { StatusBar.msg(e.message, "bad"); return; }
+    if (!f) { if (list?.length) StatusBar.msg(T("Chọn 1 file .pdf để so sánh."), "warn"); return; }
+    try {
+      const x = await PdfEdit.openFile(f);
+      if (x) dialog(t, standIn(f.name, f, x), () => PdfEngine.close(x.pdf));
+    } catch (e) { StatusBar.msg(T("Không đọc được PDF “{name}”: {msg}", { name: f.name, msg: e.message }), "bad"); }
+  }
+  // Explorer: 2 PDFs selected (tree order = A, B).
+  async function fromNodes(nodes) {
+    const open = [];
+    try {
+      for (const n of nodes.slice(0, 2)) {
+        let file, x;
+        try { ({ file } = await n.read()); x = await PdfEdit.openFile(file); } catch (e) { throw new Error(T("Không đọc được PDF “{name}”: {msg}", { name: n.name, msg: e.message })); }
+        if (!x) { open.forEach(o => PdfEngine.close(o.x.pdf)); return; }
+        open.push({ x, s: standIn(n.name, file, x) });
+      }
+    } catch (e) { open.forEach(o => PdfEngine.close(o.x.pdf)); StatusBar.msg(e.message, "bad"); return; }
+    dialog(open[0].s, open[1].s, () => open.forEach(o => PdfEngine.close(o.x.pdf)));
+  }
+
+  // Page texts of a tab / stand-in → { text: "--- Page n ---\n…", empty: pages without text }.
+  async function texts(x, ui, tag) {
+    const src = await PdfRender.source(x, x.pages), out = [];
+    let empty = 0;
+    try {
+      for (const [k, i] of src.at.entries()) {
+        if (ui.stopped) throw PdfText.stopped();
+        ui.progress(k, src.at.length, T("Đang đọc text {tag}: trang {k} / {n}…", { tag, k: k + 1, n: src.at.length }));
+        const s = PdfTextPure.pageText(await PdfText.items(src.pdf, i));
+        if (!PdfTextPure.visible(s)) empty++;
+        out.push("--- " + T("Trang {n}", { n: k + 1 }) + " ---\n" + (s || T("(không có chữ)")));
+      }
+    } finally { await src.done(); }
+    return { text: out.join("\n\n") + "\n", empty, n: src.at.length };
+  }
+  // ≤ 16 MP a page: about 6 copies of its pixels are alive at once (iOS canvases stop at 16.7 MP).
+  const scale = async (src, k, dpi) => { const v = (await src.pdf.getPage(src.at[k] + 1)).getViewport({ scale: 1 }); return Math.min(PdfImgPure.rasterScale(v.width, v.height, dpi), Math.sqrt(16e6 / (v.width * v.height))); };
+  const toBlob = c => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error("canvas"))), "image/jpeg", 0.85));
+  // Pages k of A and B at dpi (B stretched to A's picture) → { items (diff pages for PdfBuild.images), diffs: [{ page, share }], n, more: [extra pages of A, of B] }.
+  async function visual(a, b, dpi, ui) {
+    const sa = await PdfRender.source(a, a.pages), sb = await PdfRender.source(b, b.pages), ca = document.createElement("canvas"), cb = document.createElement("canvas"), mix = document.createElement("canvas");
+    try {
+      const n = Math.min(sa.at.length, sb.at.length), items = [], diffs = [];
+      for (let k = 0; k < n; k++) {
+        if (ui.stopped) throw PdfText.stopped();
+        ui.progress(k, n, T("Đang so trang {k} / {n}…", { k: k + 1, n }));
+        const size = await PdfEngine.raster(sa.pdf, sa.at[k], await scale(sa, k, dpi), ca);
+        await PdfEngine.raster(sb.pdf, sb.at[k], await scale(sb, k, dpi), cb);
+        const W = ca.width, H = ca.height, ga = ca.getContext("2d");
+        Object.assign(mix, { width: W, height: H });
+        const gm = mix.getContext("2d");
+        gm.fillStyle = "#fff";
+        gm.fillRect(0, 0, W, H);
+        gm.drawImage(cb, 0, 0, W, H);
+        const r = PdfTextPure.pixelDiff(ga.getImageData(0, 0, W, H).data, gm.getImageData(0, 0, W, H).data);
+        if (!r.changed) continue;
+        diffs.push({ page: k + 1, share: r.changed / (W * H) });
+        ga.putImageData(new ImageData(r.out, W, H), 0, 0);
+        items.push({ bytes: await (await toBlob(ca)).arrayBuffer(), png: false, W: size.w, H: size.h, x: 0, y: 0, w: size.w, h: size.h });
+      }
+      return { items, diffs, n, more: [sa.at.length - n, sb.at.length - n] };
+    } finally { await sa.done(); await sb.done(); for (const c of [ca, cb, mix]) c.width = c.height = 0; }
+  }
+
+  function dialog(a, b, done = () => {}) {
+    const p0 = Prefs.get("pdfCompare", {}), modes = ["text", "visual"].map(v => mk("input", "", null, { type: "radio", name: "pdf-cmp", value: v, checked: v === (p0.mode || "text") }));
+    const dpi = mk("select"), dpiRow = lab(T("DPI:"), " ", dpi), mode = () => modes.find(r => r.checked).value, sync = () => { dpiRow.hidden = mode() !== "visual"; };
+    for (const v of [72, 100, 150]) dpi.append(new Option(v + " dpi", v));
+    dpi.value = p0.dpi || 100;
+    modes.forEach(r => r.addEventListener("change", sync));
+    sync();
+    const who = (x, tag) => tag + ": " + x.doc.name + " · " + T("{n} trang", { n: x.pages.length });
+    const ui = SplitJoin.dialog(T("⚖ So sánh 2 PDF"), [mk("div", "sj-plan", who(a, "A")), mk("div", "sj-plan", who(b, "B")),
+      lab(modes[0], " " + T("Text — mở text 2 file ở View 1 / View 2 rồi bật So sánh (dòng thêm / bớt / sửa)")), lab(modes[1], " " + T("Trực quan — vẽ từng cặp trang, tô đỏ phần chỉ có ở A, xanh phần chỉ có ở B ⇒ tab PDF mới")), dpiRow], T("So sánh"), async ui => {
+      const o = { mode: mode(), dpi: +dpi.value };
+      Prefs.set("pdfCompare", o);
+      const off = PdfText.watch(ui);
+      try {
+        if (o.mode === "text") {
+          const ta = await texts(a, ui, "A"), tb = await texts(b, ui, "B");
+          if (ta.empty === ta.n && tb.empty === tb.n) return PdfText.bad(ui, T("Cả 2 file không có lớp chữ (trang scan) — chọn Trực quan, hoặc 🔎 Tạo PDF tìm kiếm được (OCR) trước."));
+          if (Views.count < 2) Views.setLayout("2c");
+          Views.open(Docs.create({ kind: "temp", name: PdfSplitPlan.base(a.doc.name) + " (A text).txt", text: ta.text }), 0);
+          Views.open(Docs.create({ kind: "temp", name: PdfSplitPlan.base(b.doc.name) + " (B text).txt", text: tb.text }), 1);
+          Compare.start(0, 1);
+          const gap = [[ta, "A"], [tb, "B"]].filter(([x]) => x.empty).map(([x, tag]) => T("{tag}: {n} trang không có chữ", { tag, n: x.empty }));
+          if (gap.length) StatusBar.msg(T("So sánh text bỏ sót phần scan ({list}) — chọn Trực quan để so cả hình.", { list: gap.join(", ") }), "warn");
+          return true;
+        }
+        return await visualRun(a, b, o, ui);
+      } finally { off(); }
+    });
+    ui.dlg.classList.add("pdt-dlg");
+    ui.dlg.addEventListener("close", done);
+  }
+
+  // Visual mode: diff pages ⇒ a new PDF tab; → true, or false (dialog stays) when nothing differs.
+  async function visualRun(a, b, o, ui) {
+    const r = await visual(a, b, o.dpi, ui), more = r.more.map((m, k) => (m > 0 ? T("{n} trang cuối chỉ có ở {tag}.", { n: m, tag: k ? "B" : "A" }) : "")).filter(Boolean).join(" ");
+    if (!r.items.length) return PdfText.bad(ui, T("Không thấy khác biệt khi vẽ {n} cặp trang ở {dpi} dpi.", { n: r.n, dpi: o.dpi }) + (more ? " " + more : ""));
+    ui.progress(0, 1, T("Đang tạo PDF kết quả…"));
+    const name = PdfSplitPlan.base(a.doc.name) + "-vs-" + PdfSplitPlan.base(b.doc.name) + ".pdf", list = r.diffs.slice(0, 12).map(d => d.page + " (" + pct(d.share) + ")").join(", ") + (r.diffs.length > 12 ? "…" : "");
+    const bytes = await PdfBuild.images(r.items);
+    if (ui.stopped) throw PdfText.stopped();
+    await PdfEdit.toTab(a.doc.id ? a : null, bytes, name);
+    PdfEdit.report(a, T("⚖ Khác ở {n} / {m} trang: {list} → “{name}” (đỏ = chỉ có ở A, xanh = chỉ có ở B).", { n: r.diffs.length, m: r.n, list, name }) + (more ? " " + more : ""));
+    return true;
+  }
+
+  return { pick, fromNodes, dialog, standIn };
+})();
+// 📕 PDF ℹ Inspector: facts about the tab's file → a Markdown tab (pdf.js: version, Info, encryption, permissions, page sizes, bookmarks, attachments, effective dpi on the first pages;
+// worker: fonts, pictures, actions / JavaScript, signature fields, annotations, layers). 📎 attachments → ZIP / folder.
+const PdfInfo = (() => {
+  const { mk } = PowerUi, C = PdfTextPure.cell;
+  const SIZES = [["A3", 842, 1191], ["A4", 595, 842], ["A5", 420, 595], ["Letter", 612, 792], ["Legal", 612, 1008]];
+  const mm = v => Math.round((v / 72) * 25.4);
+  const paper = (w, h) => { const s = Math.min(w, h), l = Math.max(w, h), hit = SIZES.find(([, a, b]) => Math.abs(a - s) < 3 && Math.abs(b - l) < 3); return (hit ? hit[0] + " · " : "") + Math.round(w) + " × " + Math.round(h) + " pt (" + mm(w) + " × " + mm(h) + " mm)"; };
+  const date = s => { try { const d = s && pdfjsLib.PDFDateString.toDateObject(s); return d ? d.toLocaleString(I18n.lang === "en" ? "en" : "vi") : s || ""; } catch { return s || ""; } };
+  const PERMS = [["PRINT", "in ấn"], ["COPY", "sao chép"], ["MODIFY_CONTENTS", "sửa nội dung"], ["MODIFY_ANNOTATIONS", "thêm ghi chú"], ["FILL_INTERACTIVE_FORMS", "điền form"], ["ASSEMBLE", "sắp xếp trang"]];
+  const SPACES = { 1: "Gray", 3: "RGB", 4: "CMYK" };
+  const yes = v => (v ? T("có") : T("không"));
+
+  // Effective dpi of pictures painted on the first pages (CTM at each paint) → Map("w×h" → lowest dpi).
+  async function dpiOf(pdf, max = 10) {
+    const O = pdfjsLib.OPS, M = pdfjsLib.Util.transform, out = new Map();
+    for (let i = 0; i < Math.min(max, pdf.numPages); i++) {
+      const page = await pdf.getPage(i + 1), ol = await page.getOperatorList(), stack = [];
+      let m = [1, 0, 0, 1, 0, 0];
+      ol.fnArray.forEach((fn, k) => {
+        const a = ol.argsArray[k];
+        if (fn === O.save || fn === O.paintFormXObjectBegin) { stack.push(m); if (fn !== O.save && Array.isArray(a?.[0])) m = M(m, a[0]); }
+        else if (fn === O.restore || fn === O.paintFormXObjectEnd) m = stack.pop() || m;
+        else if (fn === O.transform) m = M(m, a);
+        else if (fn === O.paintImageXObject && a?.[1] > 0) {
+          const shown = Math.hypot(m[0], m[1]), key = a[1] + "×" + a[2], d = shown > 0 ? Math.round((a[1] * 72) / shown) : 0;
+          if (d && (!out.has(key) || d < out.get(key))) out.set(key, d);
+        }
+      });
+      page.cleanup();
+    }
+    return out;
+  }
+  // Embedded files (document list + file-attachment annotations) → { files: [{ name, bytes, desc, page }], failed: what could not be read }; pdf.js 6 lists ids, the bytes come by id.
+  async function attachList(pdf) {
+    const files = [], failed = [], seen = new Set(), oops = (what, e) => { console.warn("One Editor PDF attachment:", what, e); failed.push(what); return null; };
+    const all = (await pdf.getAttachments().catch(e => oops(T("danh sách file đính kèm"), e))) || new Map();
+    const add = async (id, f, more) => {
+      if (id != null && seen.has(id)) return;
+      seen.add(id);
+      const name = f?.filename || "file", bytes = f?.content || (id != null ? await pdf.getAttachmentContent(id).catch(e => oops(name, e)) : null);
+      if (bytes) files.push({ name, bytes, desc: f?.description || "", ...more });
+      else if (id == null) failed.push(name);
+    };
+    for (const [id, f] of all) await add(id, f);
+    for (let i = 0; i < pdf.numPages; i++) {
+      const list = await (await pdf.getPage(i + 1)).getAnnotations().catch(e => oops(T("chú thích trang {n}", { n: i + 1 }), e) || []);
+      for (const a of list) if (a.annotationType === pdfjsLib.AnnotationType.FILEATTACHMENT) await add(a.fileId, a.file, { page: i + 1, desc: a.file?.description || a.contentsObj?.str || "" });
+    }
+    return { files, failed };
+  }
+  const count = tree => (tree || []).reduce((n, x) => n + 1 + count(x.items), 0);
+  const marks = (tree, depth = 0, out = []) => { for (const x of tree || []) { if (out.length >= 300) break; out.push("  ".repeat(depth) + "- " + (x.title || "").replace(/\s+/g, " ").trim()); marks(x.items, depth + 1, out); } return out; };
+
+  function md(t, d) {
+    const { info, perms, sizes, outline, files, failed, o, dpi, dpiErr } = d, s = t.srcs[0], L = [], row = (k, v) => L.push("| " + T(k) + " | " + C(v) + " |");
+    L.push("# ℹ " + t.doc.name, "");
+    if (t.doc.dirty) L.push("> " + T("Thông tin của file gốc — chưa tính thay đổi chưa lưu trong tab."), "");
+    L.push("| " + T("Mục") + " | " + T("Giá trị") + " |", "|---|---|");
+    row("Phiên bản PDF", info.PDFFormatVersion);
+    row("Tổng số trang", s.n);
+    row("Cỡ file", FolderFmt.size(s.blob.size));
+    for (const [k, label] of [["Title", "Tiêu đề (Title)"], ["Author", "Tác giả"], ["Subject", "Chủ đề"], ["Keywords", "Từ khoá"], ["Creator", "Ứng dụng tạo"], ["Producer", "Producer"]]) if (info[k]) row(label, info[k]);
+    if (info.CreationDate) row("Ngày tạo", date(info.CreationDate));
+    if (info.ModDate) row("Ngày sửa", date(info.ModDate));
+    row("Mã hoá (mật khẩu)", info.EncryptFilterName ? info.EncryptFilterName + (s.password ? " · " + T("có mật khẩu mở") : " · " + T("chỉ mật khẩu chủ (owner)")) : T("không"));
+    if (perms) row("Quyền", PERMS.map(([k, label]) => (perms.includes(pdfjsLib.PermissionFlag[k]) ? "✔ " : "✘ ") + T(label)).join(" · "));
+    row("Tối ưu xem web (linearized)", yes(info.IsLinearized));
+    row("Form", info.IsXFAPresent ? "XFA " + T("(không hỗ trợ điền)") : yes(info.IsAcroFormPresent));
+    if (!o.err) { row("Chữ ký số", o.sig.fields ? T("{n} ô, {k} đã ký (chỉ đếm, không kiểm chữ ký)", { n: o.sig.fields, k: o.sig.signed }) : T("không")); row("Tagged (cho trình đọc màn hình)", yes(o.tagged)); row("Lớp (OCG)", o.layers || T("không")); }
+    if (info.Language) row("Ngôn ngữ", info.Language);
+    L.push("", "## " + T("Khổ trang"), "");
+    for (const [k, idx] of sizes) L.push("- " + k + ": " + T("trang {list}", { list: PdfRange.format(idx) }));
+    if (o.err) L.push("", "> " + T("Không đọc được object của file: {msg}", { msg: o.err }));
+    else {
+      L.push("", "## " + T("Font ({n})", { n: o.fonts.length }), "");
+      if (o.fonts.length) { L.push("| Font | " + T("Loại font") + " | " + T("Nhúng") + " | Subset |", "|---|---|---|---|"); for (const f of o.fonts) L.push("| " + [f.name, f.type, f.embedded ? "✔" : "✘ " + T("không nhúng"), f.subset ? "✔" : ""].map(C).join(" | ") + " |"); }
+      else L.push(T("Không có font (trang chỉ có hình — scan?)."));
+      L.push("", "## " + T("Ảnh ({n})", { n: o.images.length }), "");
+      if (o.images.length) {
+        L.push("| # | " + [T("Cỡ (px)"), T("Bộ lọc"), T("Màu"), "Bit", T("Trang"), "DPI", T("Dung lượng")].join(" | ") + " |", "|---|---|---|---|---|---|---|---|");
+        o.images.forEach((im, k) => L.push("| " + [k + 1, im.w + " × " + im.h, im.filters.join(" + ") || T("không nén"), im.mask ? T("mặt nạ 1 bit") : im.smask ? T("lớp trong suốt") : im.lut ? T("bảng màu") : SPACES[im.n] || T("hệ màu khác"), im.bpc, PdfRange.format((im.pages || []).map(p => p - 1)), dpi.get(im.w + "×" + im.h) || "", FolderFmt.size(im.bytes)].map(C).join(" | ") + " |"));
+        L.push("", "_" + (dpiErr ? T("Không đo được DPI: {msg}", { msg: dpiErr }) : T("DPI đo ở 10 trang đầu (ảnh vẽ nhỏ nhất); trống = ảnh không vẽ ở đó / nằm trong form.")) + "_");
+      }
+      const act = o.actions, js = (act.JavaScript || 0) + (o.jsNames ? 1 : 0);
+      L.push("", "## " + T("Hành động & script"), "", "| " + T("Mục") + " | " + T("Số lượng") + " |", "|---|---|");
+      L.push("| JavaScript | " + js + " |", "| " + T("Mở chương trình (Launch)") + " | " + (act.Launch || 0) + " |", "| " + T("Link web (URI)") + " | " + (act.URI || 0) + " |", "| " + T("Gửi form (Submit)") + " | " + (act.SubmitForm || 0) + " |");
+      L.push("| " + T("Khi mở file (OpenAction)") + " | " + C(o.open || T("không")) + " |", "", "_" + T("One Editor không chạy JavaScript / hành động trong PDF.") + "_");
+      const an = Object.entries(o.annots).sort((x, y) => y[1] - x[1]);
+      if (an.length) { L.push("", "## " + T("Chú thích (annotation)"), "", "| " + T("Loại chú thích") + " | " + T("Số lượng") + " |", "|---|---|"); for (const [k, n] of an) L.push("| " + C(k) + " | " + n + " |"); }
+    }
+    L.push("", "## " + T("File đính kèm ({n})", { n: files.length }), "");
+    if (files.length) { L.push("| " + [T("Tên"), T("Cỡ"), T("Mô tả"), T("Trang")].join(" | ") + " |", "|---|---|---|---|"); for (const f of files) L.push("| " + [f.name, FolderFmt.size(f.bytes.length), f.desc, f.page || ""].map(C).join(" | ") + " |"); L.push("", "_" + T("Lưu ra ZIP / folder: 🔤 ▾ → 📎 Trích file đính kèm.") + "_"); }
+    else L.push(T("Không có."));
+    if (failed.length) L.push("", "> ⚠ " + T("Không đọc được: {list} — có thể còn file đính kèm chưa liệt kê.", { list: C(failed.join(", ")) }));
+    L.push("", "## " + T("Bookmark ({n})", { n: count(outline) }), "", ...(outline?.length ? marks(outline) : [T("Không có.")]));
+    return L.join("\n") + "\n";
+  }
+
+  async function show(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const pdf = t.srcs[0].pdf;
+    t.busy = T("Đang đọc thông tin PDF…");
+    PdfView.paint(t);
+    try {
+      const info = (await pdf.getMetadata().catch(() => null))?.info || {}, perms = await pdf.getPermissions().catch(() => null), outline = await pdf.getOutline().catch(() => null);
+      const by = new Map();
+      for (let i = 0; i < pdf.numPages; i++) { const v = (await pdf.getPage(i + 1)).view, k = paper(v[2] - v[0], v[3] - v[1]); if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+      let dpiErr = "";
+      const o = await PdfBuild.inspect(PdfEdit.srcList(t)[0]).catch(e => ({ err: e.message })), { files, failed } = await attachList(pdf), dpi = await dpiOf(pdf).catch(e => { console.warn("One Editor PDF dpi:", e); dpiErr = e.message; return new Map(); });
+      const name = PdfSplitPlan.base(t.doc.name) + " (info).md", gi = Views.count > 1 ? Views.other(Math.max(0, Views.where(t.doc.id))) : Views.focused;
+      Views.open(Docs.create({ kind: "temp", name, text: md(t, { info, perms, sizes: [...by], outline, files, failed, o, dpi, dpiErr }) }), gi);
+      PhoneLayout.show(gi + 1);
+      StatusBar.msg(T("ℹ Đã mở thông tin PDF “{name}”.", { name }), o.err || failed.length || dpiErr ? "warn" : "good");
+    } catch (e) { console.warn("One Editor PDF info:", e); StatusBar.msg(T("Không đọc được thông tin PDF: {msg}", { msg: e.message }), "bad"); }
+    finally { t.busy = ""; PdfView.paint(t); }
+  }
+
+  async function attachments(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    t.busy = T("Đang đọc file đính kèm…");
+    PdfView.paint(t);
+    let r;
+    try { r = await attachList(t.srcs[0].pdf); } catch (e) { StatusBar.msg(T("Không đọc được file đính kèm: {msg}", { msg: e.message }), "bad"); return; } finally { t.busy = ""; PdfView.paint(t); }
+    const { files, failed } = r, lost = failed.length ? " " + T("Không đọc được: {list}.", { list: failed.join(", ") }) : "";
+    if (!files.length) { StatusBar.msg((failed.length ? T("“{name}”: không trích được file đính kèm nào.", { name: t.doc.name }) : T("“{name}” không có file đính kèm.", { name: t.doc.name })) + lost, failed.length ? "bad" : "warn"); return; }
+    const seen = new Map(), names = files.map(f => { const b = PdfSplitPlan.clean(f.name.replace(/\p{Cf}/gu, "")) || "file", n = (seen.get(b.toLowerCase()) || 0) + 1; seen.set(b.toLowerCase(), n); return n > 1 ? b.replace(/(\.[^.]*)?$/, " (" + n + ")$1") : b; });
+    const outs = PdfOut.choices("pdf-att", null, Prefs.get("pdfAttOut", "zip"));
+    const ui = SplitJoin.dialog(T("📎 Trích {n} file đính kèm từ “{name}”", { n: files.length, name: t.doc.name }), [mk("div", "sj-plan", names.slice(0, 8).join(", ") + (names.length > 8 ? "…" : "")), mk("div", "sj-plan bad", T("File đính kèm có thể chứa mã độc — chỉ mở file bạn tin.")), mk("hr", "menu-sep"), ...outs.rows], T("Trích"), async () => {
+      const out = outs.value();
+      Prefs.set("pdfAttOut", out);
+      const to = await PdfOut.target(out, null, PdfSplitPlan.base(t.doc.name) + "-attachments.zip");
+      if (!to) return false;
+      const w = await PdfOut.write(to, names, files.map(f => f.bytes), T("Trích file đính kèm"));
+      StatusBar.msg(T("✔ Đã trích {n} file đính kèm vào {where}.", { n: names.length, where: w.where }) + (w.warn ? " " + w.warn : "") + lost, w.warn || lost ? "warn" : "good");
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+  }
+
+  return { show, attachments, md, paper };
 })();
 // ✍ Signature pad: draw with mouse / pen / finger (transparent background, trimmed to the ink) or pick a PNG / JPEG; ☐ remember it in this browser (IndexedDB, off by default). → { blob, w, h } | null.
 const PdfSignPad = (() => {
@@ -20287,6 +21189,7 @@ const PdfView = (() => {
       layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
       split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
       img: btn("🗜 ▾", "Nén PDF, trích ảnh gốc, xuất trang thành ảnh…", () => PdfImgOut.menu(t, ui.b.img)),
+      text: btn("🔤 ▾", "Text: tìm (Ctrl+F), lấy text / OCR, PDF tìm kiếm được, so sánh, thông tin PDF…", () => PdfText.menu(t, ui.b.text)),
       sign: btn("✍", "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…", () => PdfMarks.start(t)),
       stamp: btn("🏷", "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…", () => PdfStamp.dialog(t)),
       side: btn("☰", "Bookmark và form (khung bên phải)", () => PdfSide.toggle(t)),
@@ -20361,6 +21264,7 @@ const PdfView = (() => {
     t.rec.blob = blob;
     t.rec.state = null;
     await ensure(t, pw || undefined);
+    PdfFind.refresh(t);
   }
 
   function setMode(t, mode, key) {
@@ -20382,7 +21286,8 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "layout", "split", "img", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "img", "text", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    if (t.find) { t.find.root.hidden = !t.find.open || !ready; if (t.find.open) PdfFind.labels(t); }
     ui.b.side.classList.toggle("on", !!t.side);
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;
@@ -20555,6 +21460,62 @@ Object.assign(PowerDemos, (() => {
     "pdf-photos": { payload: () => ({ v: 1, views: [[], [t("pdf-photos-demo.md", PHOTOS, "Markdown")]] }), after: run(async () => PdfTab.open(file(await album(), "photo-album-demo.pdf"), { gi: 0 })) },
     "pdf-from-images": { payload: () => ({ v: 1, views: [[], [t("images-to-pdf-demo.md", IMAGES, "Markdown")]] }), after: run(async () => ImagesToPdf.open((await pics()).map(f => ({ name: f.name, file: f })))) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
+  };
+})());
+// PDF 18f demos (labels in core/demo-samples-pdf-18.js): a scanned page (picture only) + a text page with an attachment, a link and an inert script; two versions of a report to compare. All data fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const SCAN = "# Text · OCR · find · Inspector demo (fake)\n\n`scanned-notice-demo.pdf` in View 1: page 1 is a scanned picture (no text layer), page 2 has real text, a link, an attached `notes.txt` and a small script that never runs.\n- 🔤 ▾ → **Get text…**: real text is copied, the scanned page is read by OCR (English + Vietnamese, offline) into a text tab.\n- 🔤 ▾ → **Make searchable PDF (OCR)**: a new PDF where the scanned words are invisible text — Ctrl+F finds `settlement` on page 1.\n- Ctrl+F: find in the PDF (the accent toggle ignores diacritics), Enter / F3 next, Shift+Enter previous.\n- 🔤 ▾ → **PDF info (Inspector)**: version, fonts, pictures + DPI, attachment, script, link; **Extract attachments** saves `notes.txt`.\n";
+  const CMP = "# Compare 2 PDFs demo (fake)\n\n`report-v1.pdf` is open; the compare dialog has `report-v2.pdf` (one number changed, one line added).\n- **Text**: both texts open in View 1 / View 2 with the Compare marks (Alt+↑ / ↓ jumps between changes).\n- **Visual**: each page pair is drawn; ink only in v1 is red, only in v2 green ⇒ a new PDF with the pages that differ.\n- In the Explorer: select 2 PDFs → right-click → PDF → Compare 2 PDFs….\n";
+  const SCAN_LINES = ["SCANNED NOTICE (DEMO)", "Customer: Demo Trading Co.", "Settlement date: 15/01/2027", "Amount: 125,000,000 VND", "Thông báo thanh toán — dữ liệu giả lập.", "Please keep this notice for your records."];
+  const file = (bytes, name) => new File([bytes], name, { type: "application/pdf" });
+  const run = make => () => make().catch(e => StatusBar.msg(e.message, "bad"));
+  const lib = async () => { await VendorPaths.load("pdfLib"); return globalThis.OEWorkerLibs.pdfLib(); };
+
+  // A4 page at 200 dpi with printed-looking text and a little noise → JPEG bytes.
+  async function scanPicture() {
+    const c = new OffscreenCanvas(1654, 2339), g = c.getContext("2d");
+    g.fillStyle = "#fbfaf6"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#111"; g.textBaseline = "alphabetic";
+    SCAN_LINES.forEach((s, k) => { g.font = (k ? "" : "bold ") + (k ? 44 : 60) + "px sans-serif"; g.fillText(s, 150, 260 + k * 110); });
+    g.strokeStyle = "#333"; g.lineWidth = 3; g.strokeRect(120, 150, 1414, 760);
+    const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+    g.putImageData(img, 0, 0);
+    return (await c.convertToBlob({ type: "image/jpeg", quality: 0.85 })).arrayBuffer();
+  }
+  async function scanned() {
+    const P = await lib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica), jpg = await doc.embedJpg(await scanPicture());
+    doc.setTitle("Scanned notice (demo)");
+    doc.setAuthor("Demo Trading Co.");
+    const a = doc.addPage([595, 842]), b = doc.addPage([595, 842]);
+    a.drawImage(jpg, { x: 0, y: 0, width: 595, height: 842 });
+    ["Cover letter (demo)", "This page has real text: the invoice number is DEMO-2027-001.", "The attached notes.txt and the link below are made up.", "Link: https://example.com/demo"].forEach((s, k) => b.drawText(s, { x: 50, y: 780 - k * 26, size: k ? 12 : 20, font }));
+    const ctx = doc.context, link = ctx.obj({ Type: "Annot", Subtype: "Link", Rect: [50, 695, 250, 712], Border: [0, 0, 0], A: { S: "URI", URI: P.PDFString.of("https://example.com/demo") } });
+    b.node.set(P.PDFName.of("Annots"), ctx.obj([ctx.register(link)]));
+    await doc.attach(new TextEncoder().encode("Demo notes — nothing real here.\n"), "notes.txt", { mimeType: "text/plain", description: "Demo attachment" });
+    doc.addJavaScript("demo", "void 0; // demo only: One Editor never runs scripts in a PDF");
+    return doc.save();
+  }
+  // 3-page report; v2 changes one number and adds a line.
+  async function report(v2) {
+    const P = await lib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica), bold = await doc.embedFont(P.StandardFonts.HelveticaBold);
+    const pages = [["Monthly Report (demo)", "Prepared for the demo desk.", "All figures are made up."], ["Orders", "Orders filled: " + (v2 ? "18,240" : "18,420"), "Average size: 1,250 shares"], ["Notes", "Market risk: medium", ...(v2 ? ["Liquidity risk: low (added in v2)"] : [])]];
+    for (const [head, ...lines] of pages) {
+      const p = doc.addPage([595, 842]);
+      p.drawText(head, { x: 50, y: 780, size: 22, font: bold });
+      lines.forEach((s, k) => p.drawText(s, { x: 50, y: 740 - k * 24, size: 13, font }));
+    }
+    return doc.save();
+  }
+
+  return {
+    "pdf-scan": { payload: () => ({ v: 1, views: [[], [t("pdf-scan-demo.md", SCAN, "Markdown")]] }), after: run(async () => PdfTab.open(file(await scanned(), "scanned-notice-demo.pdf"), { gi: 0 })) },
+    "pdf-compare": { payload: () => ({ v: 1, views: [[], [t("pdf-compare-demo.md", CMP, "Markdown")]] }), after: run(async () => {
+      const doc = await PdfTab.open(file(await report(false), "report-v1.pdf"), { gi: 0 }), tab = await PdfView.ready(doc.id), f = file(await report(true), "report-v2.pdf"), x = await PdfEdit.openFile(f);
+      if (tab && x) PdfCompare.dialog(tab, PdfCompare.standIn(f.name, f, x), () => PdfEngine.close(x.pdf));
+      else if (x) PdfEngine.close(x.pdf);
+    }) },
   };
 })());
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.

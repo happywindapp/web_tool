@@ -4,6 +4,12 @@ const PdfFind = (() => {
   const { mk } = PowerUi;
   const cache = new WeakMap();
   const keyOf = p => p.s + ":" + p.i;
+  // Part of a hit on page p (turned / cropped like the view) → box in fractions of the shown sheet.
+  const rect = (pg, p, part) => {
+    const b = PdfTextPure.box(pg.mats[part.j], pg.widths[part.j], pg.ix.len[part.j], part.from, part.to);
+    return PdfTextPure.crop(PdfTextPure.turn({ x: b.x / pg.W, y: b.y / pg.H, w: b.w / pg.W, h: b.h / pg.H }, p.r), p.c ? PdfGeom.turn(p.c, p.r) : null);
+  };
+  const inside = b => b.x < 1 && b.y < 1 && b.x + b.w > 0 && b.y + b.h > 0;
   const btn = (text, tip, run) => { const b = mk("button", "fi-nav", text, { type: "button" }); b.dataset.tip = tip; b.onclick = run; return b; };
 
   // Page i of an open pdf.js doc → { ix, mats (item transforms in viewport px), widths, W, H } (viewport at scale 1, own rotation).
@@ -31,7 +37,7 @@ const PdfFind = (() => {
     f.inp.addEventListener("input", () => { clearTimeout(f.timer); f.timer = setTimeout(() => run(t), 250); });
     f.inp.addEventListener("keydown", e => {
       const k = e.key === "Enter" || e.key === "F3" ? (e.shiftKey ? -1 : 1) : 0;
-      if (k) { e.preventDefault(); clearTimeout(f.timer); if (f.q !== f.inp.value) run(t); else go(t, k); }
+      if (k) { e.preventDefault(); clearTimeout(f.timer); if (f.q !== f.inp.value) run(t); else if (!f.busy) go(t, k); }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(t); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); f.inp.select(); }
     });
@@ -50,17 +56,21 @@ const PdfFind = (() => {
 
   function open(t) {
     if (!t?.srcs.length || t.need) return;
-    const f = bar(t);
+    const f = bar(t), was = f.open;
     f.open = true;
     f.root.hidden = false;
     labels(t);
     f.inp.focus();
     f.inp.select();
+    if (!was && f.inp.value.trim()) run(t);
   }
   function close(t) {
     const f = t.find;
     if (!f) return;
-    Object.assign(f, { open: false, gen: f.gen + 1, busy: "" });
+    clearTimeout(f.timer);
+    Object.assign(f, { open: false, gen: f.gen + 1, busy: "", hits: new Map(), order: [], at: -1 });
+    f.data.clear();
+    for (const s of t.srcs) if (s?.pdf) cache.delete(s.pdf);
     f.root.hidden = true;
     PdfView.paint(t);
     t.ui.root.querySelector(".pdt-body")?.focus({ preventScroll: true });
@@ -70,23 +80,26 @@ const PdfFind = (() => {
   const order = t => { const f = t.find; f.order = t.pages.flatMap(p => (f.hits.get(keyOf(p)) || []).map((_, n) => ({ k: p.k, key: keyOf(p), n }))); };
   async function run(t) {
     const f = t.find, my = ++f.gen, q = (f.q = f.inp.value), seen = new Set();
+    if (!f.open) return;
     Object.assign(f, { hits: new Map(), at: -1, order: [] });
+    let failed = 0;
     if (!q.trim()) { f.busy = ""; labels(t); PdfView.paint(t); return; }
     const list = t.pages.filter(p => p.s >= 0 && t.srcs[p.s] && !seen.has(keyOf(p)) && seen.add(keyOf(p)));
     for (const [k, p] of list.entries()) {
       if (my !== f.gen) return;
       if (k % 8 === 0) { f.busy = T("Đang đọc text {k} / {n} trang…", { k: k + 1, n: list.length }); labels(t); }
       try {
-        const pg = await pageOf(t.srcs[p.s].pdf, p.i), h = PdfTextPure.find(pg.ix, q, f.marks);
+        const pg = await pageOf(t.srcs[p.s].pdf, p.i), h = PdfTextPure.find(pg.ix, q, f.marks).filter(parts => !p.c || parts.some(part => inside(rect(pg, p, part))));
         f.data.set(keyOf(p), pg);
         if (h.length) f.hits.set(keyOf(p), h);
-      } catch (e) { console.warn("One Editor PDF find:", e); }
+      } catch (e) { console.warn("One Editor PDF find:", e); failed++; }
     }
     if (my !== f.gen) return;
     f.busy = "";
     order(t);
+    if (failed) StatusBar.msg(T("Không đọc được text của {n} / {m} trang — kết quả tìm có thể thiếu.", { n: failed, m: list.length }), failed === list.length ? "bad" : "warn");
     if (f.order.length) go(t, 1);
-    else { labels(t); PdfView.paint(t); if (list.length && ![...f.data.values()].some(pg => PdfTextPure.visible(pg.ix.text))) StatusBar.msg(T("PDF này không có lớp chữ (trang scan) — dùng 🔤 ▾ → 🔎 Tạo PDF tìm kiếm được (OCR) trước."), "warn"); }
+    else { labels(t); PdfView.paint(t); if (list.length > failed && ![...f.data.values()].some(pg => PdfTextPure.visible(pg.ix.text))) StatusBar.msg(T("PDF này không có lớp chữ (trang scan) — dùng 🔤 ▾ → 🔎 Tạo PDF tìm kiếm được (OCR) trước."), "warn"); }
   }
   // d: +1 / −1 from the current hit; shows its page large.
   function go(t, d) {
@@ -106,12 +119,13 @@ const PdfFind = (() => {
     sheet.querySelectorAll(".pdt-hit").forEach(x => x.remove());
     const f = t.find, hs = f?.open && p.s >= 0 ? f.hits.get(keyOf(p)) : null, pg = hs && f.data.get(keyOf(p));
     if (!pg) return;
-    const vc = p.c ? PdfGeom.turn(p.c, p.r) : null, cur = f.order[f.at];
+    const cur = f.order[f.at];
     hs.forEach((parts, n) => {
       for (const part of parts) {
-        const b0 = PdfTextPure.box(pg.mats[part.j], pg.widths[part.j], pg.ix.len[part.j], part.from, part.to);
-        const b = PdfTextPure.crop(PdfTextPure.turn({ x: b0.x / pg.W, y: b0.y / pg.H, w: b0.w / pg.W, h: b0.h / pg.H }, p.r), vc), d = mk("div", "pdt-hit" + (cur?.k === p.k && cur.n === n ? " cur" : ""));
-        Object.assign(d.style, { left: b.x * 100 + "%", top: b.y * 100 + "%", width: b.w * 100 + "%", height: b.h * 100 + "%" });
+        const b = rect(pg, p, part);
+        if (!inside(b)) continue;
+        const x = Math.max(0, b.x), y = Math.max(0, b.y), d = mk("div", "pdt-hit" + (cur?.k === p.k && cur.n === n ? " cur" : ""));
+        Object.assign(d.style, { left: x * 100 + "%", top: y * 100 + "%", width: (Math.min(1, b.x + b.w) - x) * 100 + "%", height: (Math.min(1, b.y + b.h) - y) * 100 + "%" });
         sheet.append(d);
       }
     });
@@ -125,8 +139,8 @@ const PdfFind = (() => {
 
   // Keys from the PDF tab (Ctrl+F opens; F3 moves while the bar is open) → handled?
   function key(t, e) {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") { open(t); return true; }
-    if (e.key === "F3" && t.find?.open) { go(t, e.shiftKey ? -1 : 1); return true; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") { open(t); return true; }
+    if (e.key === "F3" && t.find?.open) { if (!t.find.busy) go(t, e.shiftKey ? -1 : 1); return true; }
     return false;
   }
   // The tab's pages now come from other files (after Save): search again.

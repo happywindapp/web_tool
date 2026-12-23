@@ -90,5 +90,12 @@
   .pdt-pos9 > .fi-nav { padding:0; }
   .pdt-pos9 > .fi-nav.on { background:var(--acc); color:#fff; }
   .pdt-stamp-cv { display:block; max-width:100%; max-height:40vh; margin:6px auto; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, 0.2); }
+  .pdt-find { display:flex; align-items:center; gap:4px; padding:4px 8px; border-bottom:1px solid var(--line); background:var(--code); flex:none; }
+  .pdt-find[hidden] { display:none; }
+  .pdt-find-q { flex:1 1 160px; min-width:0; max-width:360px; }
+  .pdt-find > .fi-nav.on { background:var(--acc); color:#fff; }
+  .pdt-hit { position:absolute; background:rgba(250, 204, 21, 0.42); mix-blend-mode:multiply; pointer-events:none; border-radius:2px; }
+  .pdt-hit.cur { background:rgba(249, 115, 22, 0.55); outline:2px solid #ea580c; }
+  @media (pointer:coarse) { .pdt-find > .fi-nav, .pdt-find-q { min-height:36px; } }
   @media (min-height:500px) { @container (max-width:480px) { .pdt-main { flex-direction:column; } .pdt-side { flex:0 0 45%; border-left:0; border-top:1px solid var(--line); } } }
   @media (max-width:520px) { .pdt-pg > img { max-width:100px; max-height:100px; } }

@@ -14,4 +14,7 @@ I18n.add({
   "PDF: gộp nhiều ảnh thành 1 PDF": "PDF: merge several pictures into 1 PDF",
   "Gộp thành PDF…": "Merge into PDF…",
   "Nén PDF…": "Compress PDF…",
+  "So sánh 2 PDF…": "Compare 2 PDFs…",
+  "PDF: trang scan → OCR, tìm, PDF tìm kiếm được, thông tin": "PDF: scanned page → OCR, find, searchable PDF, info",
+  "PDF: so sánh 2 bản (text / trực quan)": "PDF: compare 2 versions (text / visual)",
 });

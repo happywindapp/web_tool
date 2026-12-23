@@ -40,7 +40,8 @@ const FileOps = (() => {
     if (nodes.every(n => !n.dir && /\.pdf$/i.test(n.name))) {
       const pdf = run => () => PowerTools.use(run);
       const zip = disk && nodes.every(n => n.parent === nodes[0].parent) ? [E(T("Nén PDF…"), "", pdf(() => PdfSqueeze.fromNodes(nodes)))] : [];
-      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0]))), ...zip]));
+      const cmp = nodes.length === 2 ? [E(T("So sánh 2 PDF…"), "", pdf(() => PdfCompare.fromNodes(nodes)))] : [];
+      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0]))), ...zip, ...cmp]));
     }
     return out;
   }
