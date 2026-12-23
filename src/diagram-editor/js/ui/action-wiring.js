@@ -1,7 +1,39 @@
+function openEmbeddedMeta(meta, name) {
+  const id = Object.hasOwn(ENGINES, meta.tab) ? meta.tab : engine.id;
+  if (id !== engine.id) switchEngine(id, false);
+  setState({ code: meta.code, config: typeof meta.config === "string" ? meta.config : ENGINES[id].defaultConfig }, name);
+  flash(T("✔ Đã khôi phục mã nguồn nhúng từ ảnh “{name}”.", { name }), "good");
+}
+
 function readFile(f) {
+  if (/\.png$/i.test(f.name) || f.type === "image/png") {
+    const r = new FileReader();
+    r.onload = () => {
+      const meta = DiagramMeta.extractFromPng(new Uint8Array(r.result));
+      if (meta) openEmbeddedMeta(meta, f.name);
+      else flash(T("✖ Ảnh PNG này không chứa mã nguồn sơ đồ nhúng từ Diagram Editor."), true);
+    };
+    r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: f.name, msg: r.error?.message || T("lỗi không rõ") }), true);
+    r.readAsArrayBuffer(f);
+    return;
+  }
   const r = new FileReader();
   r.onload = () => {
-    const t = String(r.result), m = engine.fence && t.match(new RegExp("```" + engine.fence + "\\s*\\n([\\s\\S]*?)```"));
+    const t = String(r.result);
+    if (/\.svg$/i.test(f.name) || /^\s*(?:<\?xml[\s\S]*?)?<svg\b/i.test(t)) {
+      const meta = DiagramMeta.extractFromSvg(t);
+      if (meta) return openEmbeddedMeta(meta, f.name);
+    }
+    if (/\.md$/i.test(f.name) || /```[A-Za-z]/.test(t)) {
+      const blocks = MdBlocks.extract(t);
+      if (blocks.length > 1) return DiagramTools.pickMarkdownBlock(blocks, f.name);
+      if (blocks.length === 1) {
+        const b = blocks[0];
+        if (b.engine !== engine.id && Object.hasOwn(ENGINES, b.engine)) switchEngine(b.engine, false);
+        return setState({ code: b.code, config: $("cfg").value }, f.name);
+      }
+    }
+    const m = engine.fence && t.match(new RegExp("```" + engine.fence + "\\s*\\n([\\s\\S]*?)```"));
     setState({ code: m ? m[1].replace(/\n$/, "") : t, config: $("cfg").value }, f.name);
   };
   r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: f.name, msg: r.error?.message || T("lỗi không rõ") }), true);
@@ -17,16 +49,24 @@ function jumpToError() {
   ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight)); syncScroll();
 }
 
+function exportOpts() {
+  return {
+    transparent: $("chkTrans").checked,
+    meta: { tab: engine.id, code: $("src").value, config: $("cfg").value },
+  };
+}
+
 function bindExports() {
   $("btnDl").onclick = () => download(baseName() + engine.ext, new Blob([$("src").value], { type: "text/plain;charset=utf-8" }));
   $("btnMd").onclick = () => copy("```" + engine.fence + "\n" + $("src").value.replace(/\s+$/, "") + "\n```\n", T("Đã chép khối Markdown."));
-  $("btnSvg").onclick = () => { const s = needSvg(); s && download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg)], { type: "image/svg+xml" })); };
+  $("btnSvg").onclick = () => { const s = needSvg(); s && download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg, exportOpts())], { type: "image/svg+xml" })); };
+  $("btnCopySvg").onclick = () => { const s = needSvg(); s && copy(Exporter.svgText(s, lastBg, exportOpts()), T("Đã chép mã SVG vào clipboard.")); };
   $("btnPng").onclick = async () => {
     const s = needSvg(); if (!s) return;
-    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value)); }
+    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value, exportOpts())); }
     catch (e) { flash(T("✖ Không xuất được PNG: {msg}", { msg: e.message }), true); }
   };
-  $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value), T("Đã chép ảnh PNG vào clipboard.")); };
+  $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value, exportOpts()), T("Đã chép ảnh PNG vào clipboard.")); };
 }
 
 function bindSplitter() {
@@ -41,7 +81,6 @@ function bindSplitter() {
 function bindActions() {
   $("src").addEventListener("input", () => { paint(); edited(); });
   $("src").addEventListener("scroll", syncScroll);
-  $("src").addEventListener("keydown", e => { if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "    "); } });
   $("cfg").addEventListener("input", () => { syncControls(); edited(); });
   document.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey)) return;
@@ -57,6 +96,7 @@ function bindActions() {
   $("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
   $("demo").onchange = e => { const d = engine.samples[e.target.value]; if (d) setState({ code: d[1], config: $("cfg").value }, ""); e.target.value = ""; };
   $("btnShare").onclick = ShareLink.share;
+  $("btnShareEnc").onclick = ShareLink.shareEncrypted;
   $("btnOpenLink").onclick = ShareLink.askAndOpen;
   $("btnFull").hidden = !document.fullscreenEnabled;
   $("btnFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("pvPane").requestFullscreen();
@@ -66,5 +106,5 @@ function bindActions() {
   document.body.ondragover = e => { e.preventDefault(); document.body.classList.add("drop"); };
   document.body.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove("drop"); };
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab();
+  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind();
 }

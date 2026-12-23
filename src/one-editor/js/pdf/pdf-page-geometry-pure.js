@@ -14,6 +14,8 @@ const PdfGeom = (() => {
   const unturn = (c, r) => turn(c, 360 - norm(r));
   // inner given inside outer → absolute rect.
   const compose = (outer, inner) => { const [a, b, c, d] = outer || FULL, w = c - a, h = d - b; return [a + inner[0] * w, b + inner[1] * h, a + inner[2] * w, b + inner[3] * h]; };
+  // abs given inside outer → rect relative to outer (inverse of compose).
+  const relative = (outer, abs) => { const [a, b, c, d] = outer || FULL, w = c - a, h = d - b; return [(abs[0] - a) / w, (abs[1] - b) / h, (abs[2] - a) / w, (abs[3] - b) / h]; };
   const intersect = (a, b) => { const r = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]; return r[0] < r[2] && r[1] < r[3] ? r : null; };
   const round = c => c.map(v => Math.round(v * 1e4) / 1e4);
   const isFull = c => !c || c.every((v, i) => Math.abs(v - FULL[i]) < 1e-4);
@@ -61,5 +63,5 @@ const PdfGeom = (() => {
   // Box w × h fitted (up or down) and centred in cell → { x, y, s }.
   const fit = (w, h, cell) => { const s = Math.min(cell.w / w, cell.h / h); return { s, x: cell.x + (cell.w - w * s) / 2, y: cell.y + (cell.h - h * s) / 2 }; };
 
-  return { FULL, norm, turn, unturn, compose, intersect, isFull, halves, margins, seen, inkBox, inset, grid, fit };
+  return { FULL, norm, turn, unturn, compose, relative, intersect, isFull, halves, margins, seen, inkBox, inset, grid, fit };
 })();

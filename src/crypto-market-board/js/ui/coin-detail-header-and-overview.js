@@ -65,13 +65,14 @@ const DetailView = (() => {
       + `<label>${e(T("Số lượng"))}<input type="number" min="0" step="any" id="pQty" value="${e(v(h.qty))}" placeholder="0.5"></label>`
       + `<label>${e(T("Giá vốn TB (USD)"))}<input type="number" min="0" step="any" id="pCost" value="${e(v(h.cost))}" placeholder="${e(r.last ? String(+r.last.toPrecision(6)) : "")}"></label>`
       + `<label class="wide">${e(T("Ghi chú"))}<textarea id="pNote" rows="2" maxlength="2000">${e(h.note)}</textarea></label>`
-      + `<button id="pSave" class="main">${e(T("Lưu vị thế"))}</button></div><div id="dPosRes">${posResult(r)}</div>`;
+      + `<button id="pSave" class="main">${e(T("Lưu vị thế"))}</button><button id="pJournal" title="${e(T("Mở nhật ký mua/bán, lãi đã chốt và đường cong danh mục"))}">📒 ${e(T("Nhật ký GD"))}</button></div><div id="dPosRes">${posResult(r)}</div>`;
   }
 
   function render(r) {
     row = r;
     $("dHead").innerHTML = r ? head(r) : "";
-    $("dOverview").innerHTML = r ? `<div id="dStats">${stats(r)}</div>${posForm(r)}` : "";
+    $("dOverview").innerHTML = r ? `<div id="dStats">${stats(r)}</div>${posForm(r)}<div id="dSeason"></div>` : "";
+    if (r) SeasonView.render(r.sym);
   }
   function live(r) {
     if (!r || !row || r.sym !== row.sym) return;
@@ -95,6 +96,7 @@ const DetailView = (() => {
         $("dPosRes").innerHTML = posResult(row);
         Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
       }
+      if (ev.target.id === "pJournal") PortfolioDlg.open("journal", sym);
     });
   }
 

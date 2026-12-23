@@ -9,13 +9,17 @@ const TabHtml = (() => {
   const stat = (label, val, cls = "") => `<div><span>${e(label)}</span><b class="${cls}">${e(val)}</b></div>`;
   const empty = text => `<p class="muted pad">${e(text)}</p>`;
 
-  function ratios(r) {
+  function ratios(r, q) {
     if (!r || !Object.keys(r).length) return empty(T("Chưa có chỉ số định giá cho mã này."));
+    const avg10 = r.NMVOLUME_AVG_CR_10D || 0;
+    const volRatio = q && !q.fut && q.totVol > 0 && avg10 > 0 ? (q.totVol * 10) / avg10 : null;
     return `<div class="dsec"><b>${e(T("Chỉ số cơ bản"))}</b></div><div class="stats">`
       + stat(T("Vốn hoá (tỷ)"), num(r.MARKETCAP / 1e9, 0)) + stat(T("P/E"), num(r.PRICE_TO_EARNINGS)) + stat(T("P/B"), num(r.PRICE_TO_BOOK)) + stat(T("P/S"), num(r.PRICE_TO_SALES))
       + stat(T("EPS (đ)"), num(r.EPS_TR, 0)) + stat(T("BVPS (đ)"), num(r.BVPS_CR, 0)) + stat(T("ROE"), pct(r.ROAE_TR_AVG5Q)) + stat(T("ROA"), pct(r.ROAA_TR_AVG5Q))
       + stat(T("ROIC"), pct(r.ROIC_TR_AVG5Q)) + stat(T("Tỷ suất cổ tức"), pct(r.DIVIDEND_YIELD)) + stat(T("Beta"), num(r.BETA)) + stat(T("CP lưu hành"), Fmt.big(r.OUTSTANDING_SHARES || 0) || "—")
-      + stat(T("KL TB 10 phiên"), Fmt.big(r.NMVOLUME_AVG_CR_10D || 0) || "—") + stat(T("Cao nhất 52 tuần"), num(r.PRICE_HIGHEST_CR_52W / 1000)) + stat(T("Thấp nhất 52 tuần"), num(r.PRICE_LOWEST_CR_52W / 1000))
+      + stat(T("KL TB 10 phiên"), Fmt.big(avg10) || "—")
+      + (volRatio != null ? stat(T("KL / TB 10 phiên"), `${Fmt.en(volRatio, 2)}×`, volRatio >= 1.5 ? "up" : "") : "")
+      + stat(T("Cao nhất 52 tuần"), num(r.PRICE_HIGHEST_CR_52W / 1000)) + stat(T("Thấp nhất 52 tuần"), num(r.PRICE_LOWEST_CR_52W / 1000))
       + `</div>`;
   }
 

@@ -1,6 +1,6 @@
 // "Ví BTC & cá voi" tab: address lookup (mempool.space), personal address book with labels, realtime whale stream.
 const WalletView = (() => {
-  const e = Dom.esc, GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", FILE_MAX = 1e6;
+  const e = Dom.esc, GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", VITALIK = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", SOL_SAMPLE = "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg", FILE_MAX = 1e6;
   const TYPES = () => ({ P2PKH: T("P2PKH (Legacy)"), P2SH: T("P2SH (Script)"), P2WPKH: T("SegWit (P2WPKH)"), P2WSH: T("SegWit (P2WSH)"), P2TR: T("Taproot (P2TR)") });
   const builtin = a => a === GENESIS ? T("Genesis (Satoshi)") : "";
   let host = null, st = null, seq = 0, balTok = 0, refreshing = false, bmsg = null, edit = false;
@@ -11,10 +11,11 @@ const WalletView = (() => {
 
   function frame() {
     const keep = ["addr", "label", "baddr", "tag"].map(k => f(k) ? f(k).value : "");
-    v("top").innerHTML = `<div class="wl-sec"><b>${e(T("Tra cứu địa chỉ"))}</b></div>`
-      + `<div class="wl-form"><input type="text" data-f="addr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ Bitcoin (1…, 3…, bc1…)"))}">`
-      + `<button class="main" data-act="lookup">${e(T("Tra cứu"))}</button><span class="muted">${e(T("Samples:"))}</span><button data-lookup="${GENESIS}">${e(T("Genesis (Satoshi)"))}</button></div>`
-      + `<p class="sc-note">${e(T("Địa chỉ bạn tra cứu được gửi tới mempool.space (explorer công khai)."))}</p><div data-v="result"></div>`
+    v("top").innerHTML = `<div class="wl-sec"><b>${e(T("Tra cứu địa chỉ đa chuỗi (BTC · EVM · Solana)"))}</b></div>`
+      + `<div class="wl-form"><input type="text" data-f="addr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ BTC (1…, 3…, bc1…), EVM (0x…) hoặc Solana"))}">`
+      + `<button class="main" data-act="lookup">${e(T("Tra cứu"))}</button><span class="muted">${e(T("Samples:"))}</span>`
+      + `<button data-lookup="${GENESIS}">${e(T("Genesis (BTC)"))}</button><button data-lookup="${VITALIK}">Vitalik (ETH)</button><button data-lookup="${SOL_SAMPLE}">Solana</button></div>`
+      + `<p class="sc-note">${e(T("Địa chỉ bạn tra cứu được gửi tới explorer/RPC công khai tương ứng (mempool.space cho BTC; PublicNode, Ethplorer, Routescan cho EVM/Solana)."))}</p><div data-v="result"></div>`
       + `<div class="wl-sec"><b>${e(T("Sổ địa chỉ"))}</b><span class="muted">${e(T("Nhãn cá nhân, chỉ lưu trên trình duyệt này"))}</span></div>`
       + `<div class="wl-form"><input type="text" data-f="label" maxlength="40" placeholder="${e(T("Nhãn (vd: Ví lạnh)"))}"><input type="text" data-f="baddr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ Bitcoin"))}">`
       + `<select data-f="tag" aria-label="${e(T("Loại"))}">${BtcFlow.TAGS.map(t => `<option value="${t}">${e(WalletUi.tagName(t))}</option>`).join("")}</select>`
@@ -52,10 +53,40 @@ const WalletView = (() => {
       + `<td class="r ${Fmt.tone(net)}">${e(BtcFlow.btc(net, { sign: true }))}</td><td class="r muted">${e(BtcFlow.btc(+tx.fee || 0))}</td></tr>`;
   }
 
+  function paintEvm(s) {
+    const nativeCards = s.chains.map(c => {
+      const px = Coins.row(c.sym).last || 0, usd = c.bal != null && px ? ` <span class="muted">≈ ${e(Fmt.moneyBig(c.bal * px))}</span>` : "";
+      return stat(c.name, c.bal == null ? "—" : `${e(Fmt.qty(c.bal))} ${c.sym}${usd}`);
+    }).join("");
+    const tokRows = s.tokens.map(t => `<tr><td><b>${e(t.sym)}</b> <span class="muted">${e(t.name)}</span></td><td class="r">${e(Fmt.qty(t.bal))}</td><td class="r">${t.usd != null ? e(Fmt.moneyBig(t.usd)) : "—"}</td></tr>`).join("");
+    const txRows = s.txs.map(t => {
+      const dir = t.from.toLowerCase() === s.addr.toLowerCase() ? ["Gửi", "down"] : ["Nhận", "up"];
+      return `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://etherscan.io/tx/${encodeURIComponent(t.hash)}" ${WalletUi.LINK}><code>${e(t.hash.slice(0, 12))}…</code></a></td>`
+        + `<td class="${dir[1]}">${e(T(dir[0]))}</td><td class="r">${e(Fmt.qty(t.val))} ETH</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`;
+    }).join("");
+    return `<div class="wl-head"><span class="badge">EVM (ETH · Base · Arb · BSC)</span> <code class="wl-full">${e(s.addr)}</code>`
+      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://etherscan.io/address/${encodeURIComponent(s.addr)}" ${WalletUi.LINK}>Etherscan ↗</a></div>`
+      + `<div class="cards">${nativeCards}</div>`
+      + (tokRows ? `<div class="wl-sec"><b>${e(T("Token ERC-20 trên Ethereum (top {n})", { n: s.tokens.length }))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>Token</th><th class="r">${e(T("Số dư"))}</th><th class="r">${e(T("Giá trị"))}</th></tr></thead><tbody>${tokRows}</tbody></table></div>` : "")
+      + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Ethereum gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Tx</th><th>${e(T("Hướng"))}</th><th class="r">${e(T("Giá trị"))}</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>` : "");
+  }
+
+  function paintSol(s) {
+    const px = Coins.row("SOL").last || 0, usd = px ? ` <span class="muted">≈ ${e(Fmt.moneyBig(s.sol * px))}</span>` : "";
+    const txRows = s.txs.map(t => `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://solscan.io/tx/${encodeURIComponent(t.sig)}" ${WalletUi.LINK}><code>${e(t.sig.slice(0, 14))}…</code></a></td><td class="r">${e(Fmt.en(t.slot))}</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`).join("");
+    return `<div class="wl-head"><span class="badge">Solana</span> <code class="wl-full">${e(s.addr)}</code>`
+      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://solscan.io/account/${encodeURIComponent(s.addr)}" ${WalletUi.LINK}>Solscan ↗</a></div>`
+      + `<div class="cards">${stat(T("Số dư SOL"), `${e(Fmt.qty(s.sol))} SOL${usd}`)}${stat(T("Giao dịch gần nhất"), e(Fmt.en(s.txs.length)))}</div>`
+      + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Solana gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Signature</th><th class="r">Slot</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>`
+        : `<p class="muted wl-pad">${e(T("Địa chỉ chưa có giao dịch gần đây."))}</p>`);
+  }
+
   function paintResult() {
     const box = v("result"); if (!box || !st) return;
     if (st.loading) { box.innerHTML = `<p class="muted wl-pad">${e(T("Đang tải…"))}</p>`; return; }
     if (st.err) { box.innerHTML = err(st.err, st.retry); return; }
+    if (st.chain === "evm") { box.innerHTML = paintEvm(st); return; }
+    if (st.chain === "sol") { box.innerHTML = paintSol(st); return; }
     const a = st.addr, b = BtcFlow.balance(st.info), book = AddrBook.map(), hit = book.get(a), name = hit ? hit.label : builtin(a), type = TYPES()[BtcFlow.addrType(a)] || "";
     const shown = st.txs.filter(t => t.status && t.status.confirmed).length;
     box.innerHTML = `<div class="wl-head">${name ? `<b>${e(name)}</b> ` : ""}<span class="badge">${e(type)}</span> <code class="wl-full" title="${e(a)}">${e(a)}</code>`
@@ -69,19 +100,30 @@ const WalletView = (() => {
   }
 
   async function lookup(raw) {
-    const a = BtcFlow.normalize(raw), id = ++seq;
-    if (!a) { st = { err: T("Địa chỉ Bitcoin không hợp lệ (chỉ hỗ trợ mainnet: 1…, 3…, bc1…)."), retry: false }; paintResult(); return; }
+    const det = MultiWallet.detect(raw), id = ++seq;
+    if (!det) { st = { err: T("Địa chỉ không hợp lệ (hỗ trợ BTC: 1…/3…/bc1…, EVM: 0x…, Solana: Base58)."), retry: false }; paintResult(); return; }
+    const a = det.addr;
     f("addr").value = a; Prefs.set("wallet.last", a);
-    st = { addr: a, loading: true }; paintResult();
+    st = { addr: a, chain: det.chain, loading: true }; paintResult();
     try {
-      const [info, txs, tip] = await Promise.all([BtcChain.address(a), BtcChain.txs(a), BtcChain.tip().catch(() => 0)]);
-      if (!host || id !== seq) return;
-      st = { addr: a, info, txs: Array.isArray(txs) ? txs : [], tip };
-      bal.set(a, BtcFlow.balance(info).confirmed);
+      if (det.chain === "evm") {
+        const res = await MultiWallet.lookupEvm(a);
+        if (!host || id !== seq) return;
+        st = res;
+      } else if (det.chain === "sol") {
+        const res = await MultiWallet.lookupSol(a);
+        if (!host || id !== seq) return;
+        st = res;
+      } else {
+        const [info, txs, tip] = await Promise.all([BtcChain.address(a), BtcChain.txs(a), BtcChain.tip().catch(() => 0)]);
+        if (!host || id !== seq) return;
+        st = { chain: "btc", addr: a, info, txs: Array.isArray(txs) ? txs : [], tip };
+        bal.set(a, BtcFlow.balance(info).confirmed);
+      }
     } catch (x) {
       console.warn("WalletView.lookup - address fail", a, x.message);
       if (!host || id !== seq) return;
-      st = { addr: a, err: x.rateLimited ? T("mempool.space đang giới hạn tốc độ, thử lại sau {n}s.", { n: x.retryIn || 60 }) : T("Không tra cứu được địa chỉ này. Kiểm tra mạng rồi thử lại."), retry: true };
+      st = { addr: a, err: x.rateLimited ? T("Explorer đang giới hạn tốc độ, thử lại sau {n}s.", { n: x.retryIn || 60 }) : T("Không tra cứu được địa chỉ này. Kiểm tra mạng rồi thử lại."), retry: true };
     }
     paintResult(); paintBook();
   }
@@ -143,12 +185,12 @@ const WalletView = (() => {
     el.onchange = ev => { if (ev.target.dataset.f === "file") { importFile(ev.target.files[0]); ev.target.value = ""; } };
     frame(); WhalePanel.mount(v("whales"));
     const last = Prefs.get("wallet.last", "");
-    if (BtcFlow.normalize(last)) lookup(last);
+    if (MultiWallet.detect(last)) lookup(last);
   }
 
   function unmount() { WhalePanel.unmount(); seq++; balTok++; if (host) host.onclick = host.onkeydown = host.onchange = null; host = null; }
   function relabel() { if (host) { frame(); WhalePanel.relabel(); } }
 
   AddrBook.onChange(() => { if (host) { paintBook(); paintResult(); WhalePanel.refresh(); } });
-  return { id: "wallet", label: "Ví BTC & cá voi", wide: true, mount, unmount, relabel };
+  return { id: "wallet", label: "Ví & cá voi", wide: true, mount, unmount, relabel };
 })();

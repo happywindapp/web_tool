@@ -3,27 +3,50 @@ const StructurizrEngine = (() => {
 
   const message = i => `${i.line}: ${T(i.msg, i.args)}`;
 
-  async function render(code, cfg) {
+  function parseWorkspace(code) {
     const ws = StructurizrParser.parse(code);
     if (ws.errors.length) throw new DiagramError(ws.errors.map(message).join("\n"), { line: ws.errors[0].line, syntax: true });
     const views = StructurizrViews.list(ws);
     if (!views.length) throw new DiagramError(T("Workspace chưa có phần tử nào để vẽ."), { syntax: true });
-    const view = views.find(v => v.id === cfg.view) || views[0], out = StructurizrViews.dot(ws, view);
+    return { ws, views };
+  }
+
+  async function render(code, cfg) {
+    const { ws, views } = parseWorkspace(code);
+    const view = views.find(v => v.id === cfg.view) || views[0];
+    const drills = StructurizrViews.drillMap(ws, view, views);
+    const out = StructurizrViews.dot(ws, view, { rankdir: cfg.rankdir, legend: cfg.legend, drillMap: drills });
     if (!out.count) throw new DiagramError(T("View “{name}” không có phần tử nào.", { name: view.label }), { line: view.line || 0 });
     return {
       svg: Graphviz.svg(out.text), type: view.label, bg: "#ffffff",
       warnings: [...ws.warnings, ...out.warnings].map(message),
-      pick: { key: "view", value: view.id, options: views.map(v => [v.id, v.label]) },
+      pick: { key: "view", value: view.id, title: T("Chọn view cần vẽ"), options: views.map(v => [v.id, v.label]) },
+      drillMap: drills,
+      viewCount: views.length,
     };
+  }
+
+  async function renderAllViews(code, cfg) {
+    await Graphviz.ready();
+    const { ws, views } = parseWorkspace(code);
+    const items = [];
+    for (const v of views) {
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
+      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text) });
+    }
+    return items;
   }
 
   return {
     id: "structurizr", label: "Structurizr", lib: "Graphviz", ext: ".dsl", accept: ".dsl,.md,.txt", fence: "structurizr",
-    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords,
+    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords, renderAllViews,
     placeholder: "Gõ Structurizr DSL, ví dụ: workspace {\n  model {\n    user = person \"User\"\n  }\n}",
     get samples() { return STRUCTURIZR_SAMPLES; },
     firstSample: "banking",
-    controls: [],
+    controls: [
+      { key: "rankdir", title: "Hướng bố cục", dflt: "auto", options: [["auto", "Hướng: theo DSL"], ["TB", "Trên → dưới"], ["LR", "Trái → phải"]] },
+      { key: "legend", title: "Chú thích ký hiệu C4", dflt: "hide", options: [["hide", "Ẩn chú thích"], ["show", "Hiện chú thích"]] },
+    ],
     ready: () => Graphviz.ready(),
     render,
   };

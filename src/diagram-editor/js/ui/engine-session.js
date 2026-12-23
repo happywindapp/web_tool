@@ -47,10 +47,13 @@ function applyEngineUi() {
   if (!engine.configTab) showEditorTab("code");
   $("btnMd").hidden = !engine.fence;
   $("btnDl").textContent = $("dioDl").textContent = T("Tải {ext}", { ext: engine.ext });
-  $("file").accept = engine.accept;
+  $("file").accept = engine.accept + ",.svg,.png";
   $("src").placeholder = T(engine.placeholder);
   $("pickSel").hidden = true;
+  $("btnSqlTool").hidden = engine.id !== "dbml";
+  $("btnExportZip").hidden = true;
   fillDemo(); fillControls();
+  if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
 }
 
 function showEditorTab(tab) {
@@ -82,6 +85,7 @@ function switchEngine(id, run = true) {
   $("stage").replaceChildren(); $("stage").classList.remove("stale");
   $("view").style.backgroundColor = lastBg = "#ffffff";
   report("", "muted"); flash("");
+  if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
   saved?.forget();
   fitNext = true;

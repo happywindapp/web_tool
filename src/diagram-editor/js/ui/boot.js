@@ -34,7 +34,7 @@ I18n.onChange(() => {
 
   if (location.hash.length > 1 && await ShareLink.open(location.hash, "từ link chia sẻ")) cleanUrl();
   else if (data) {
-    if (!/^(pako|base64):/.test(data)) setState({ code: data, config: $("cfg").value }, "từ link chia sẻ");
+    if (!/^(pako|base64|enc):/.test(data)) setState({ code: data, config: $("cfg").value }, "từ link chia sẻ");
     else await ShareLink.open("#" + data, "từ link chia sẻ");
     cleanUrl();
   }

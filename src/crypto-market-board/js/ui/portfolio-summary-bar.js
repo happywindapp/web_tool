@@ -17,8 +17,11 @@ const PortfolioBar = (() => {
     el.innerHTML = `<span>${e(T("Vị thế của bạn"))}: <b>${e(Fmt.moneyBig(s.value))}</b></span>`
       + (s.pnl != null ? `<span>${e(T("Lãi/lỗ"))}: <b class="${Fmt.tone(s.pnl)}">${s.pnl >= 0 ? "+" : "-"}${e(Fmt.moneyBig(Math.abs(s.pnl)))} (${e(Fmt.pct(s.pnlPct))})</b></span>` : "")
       + `<span class="alloc">${bars}</span><span class="muted">${legend}</span>`
+      + `<button data-open-pf="equity" title="${e(T("Đường cong tài sản vs BTC, nhật ký giao dịch và cân bằng lại"))}">📊 ${e(T("Phân tích & Nhật ký"))}</button>`
       + `<span class="muted">${e(T("Chỉ lưu trong trình duyệt này"))}</span>`;
   }
+
+  $("pfBar").addEventListener("click", ev => { const b = ev.target.closest("[data-open-pf]"); if (b) PortfolioDlg.open(b.dataset.openPf, Board.state().sel); });
 
   return { render };
 })();

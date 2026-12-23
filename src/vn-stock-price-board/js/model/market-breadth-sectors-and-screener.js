@@ -77,5 +77,28 @@ const Mkt = (() => {
     return out;
   }
 
-  return { value, foreignNet, breadth, top, sectorPerf, row, screen, FIELDS, PRESETS, treemap };
+  // Estimate each HOSE stock's point contribution to VNINDEX using full market cap and % change.
+  function indexImpact(quotes, ratiosMap, indexRef, n = 10) {
+    if (!indexRef || !ratiosMap || !ratiosMap.size) return { up: [], down: [], net: 0 };
+    const items = [];
+    let totRef = 0;
+    for (const q of quotes || []) {
+      if (q.ex !== "HOSE" || !q.last || !q.ref) continue;
+      const mcap = ratiosMap.get(q.sym)?.mcap;
+      if (!Number.isFinite(mcap) || mcap <= 0) continue;
+      const denom = 1 + q.pct / 100;
+      if (denom <= 0) continue;
+      const mcapRef = mcap / denom, delta = mcap - mcapRef;
+      totRef += mcapRef;
+      items.push({ sym: q.sym, last: q.last, pct: q.pct, delta });
+    }
+    if (!totRef) return { up: [], down: [], net: 0 };
+    let net = 0;
+    for (const it of items) { it.pts = (it.delta / totRef) * indexRef; net += it.pts; }
+    const up = items.filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, n);
+    const down = items.filter(x => x.pts < 0).sort((a, b) => a.pts - b.pts).slice(0, n);
+    return { up, down, net };
+  }
+
+  return { value, foreignNet, breadth, top, sectorPerf, indexImpact, row, screen, FIELDS, PRESETS, treemap };
 })();

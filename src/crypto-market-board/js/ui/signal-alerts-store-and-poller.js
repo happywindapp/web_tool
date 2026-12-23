@@ -27,7 +27,15 @@ const SignalAlerts = (() => {
     if (own.length) { list = list.map(a => { const h = own.find(x => x.id === a.id); return h ? { ...a, fired: now, bar: h.bar || a.bar } : a; }); changed(); }
     return own;
   }
-  return { add, remove, rearm, claim, MAX, all: () => list.slice(), onChange: f => fns.push(f) };
+  function merge(raw) {
+    reload();
+    const have = new Set(list.map(a => `${a.sym}|${a.signal}|${a.interval}|${a.horizon}`));
+    const addable = clean((Array.isArray(raw) ? raw : []).map(a => ({ ...a, fired: 0, at: Date.now(), bar: 0 })))
+      .filter(a => !have.has(`${a.sym}|${a.signal}|${a.interval}|${a.horizon}`));
+    if (addable.length) { list = [...list, ...addable].slice(0, MAX); changed(); }
+    return addable.length;
+  }
+  return { add, remove, rearm, claim, merge, MAX, all: () => list.slice(), onChange: f => fns.push(f) };
 })();
 
 const SignalPoll = (() => {

@@ -16,6 +16,7 @@
 /* @include styles/market-heatmap-and-screener.css */
 /* @include styles/personal-alerts-notes-dialogs.css */
 /* @include styles/technical-outlook.css */
+/* @include styles/board-v2-features.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -39,9 +40,12 @@
   <h1>Bảng giá chứng khoán</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <button id="share" title="Chép link chứa tab + danh mục + tuỳ chọn (nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
+  <button id="posBtn" title="Theo dõi số cổ phiếu đang nắm giữ, giá vốn và lãi/lỗ realtime (chỉ lưu trong trình duyệt này)">💼 Vị thế</button>
   <button id="alertsBtn" title="Cảnh báo giá cho các mã (lưu trong trình duyệt này)">🔔 Cảnh báo</button>
   <button id="calBtn" title="Cổ tức, ĐHCĐ, phát hành sắp tới của các mã trong ★ Danh mục">📅 Lịch sự kiện</button>
-<button id="corrBtn" title="Tương quan giá giữa các mã trong ★ Danh mục và VNINDEX">🔗 Tương quan</button>
+  <button id="newsBtn" title="Tin tức mới nhất của các mã trong ★ Danh mục">📰 Tin DM</button>
+  <button id="cmpBtn" title="So sánh chỉ số định giá, sinh lời và hiệu suất của 2–4 mã song song">⚖ So sánh</button>
+  <button id="corrBtn" title="Tương quan giá giữa các mã trong ★ Danh mục và VNINDEX">🔗 Tương quan</button>
   <button id="undo" title="Lấy lại danh mục trước khi nạp mẫu / link chia sẻ" hidden>↶ Khôi phục danh mục trước</button>
   <label class="chk" title="Giao diện sáng / tối">Giao diện
     <select id="theme"><option value="auto">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
@@ -56,16 +60,18 @@
   <label class="btn" title="Nhập danh mục từ file JSON do tool xuất, hoặc TXT / CSV chứa mã (CSV lấy cột đầu)">⬆ Nhập<input type="file" id="importList" accept=".json,.txt,.csv,.tsv,text/plain,application/json"></label>
   <button id="exportList" title="Tải danh mục ★ kèm ghi chú, giá mục tiêu và cảnh báo của các mã thành file JSON">⬇ Xuất danh mục</button>
   <span class="sep"></span>
-  <input type="text" id="q" placeholder="Lọc / thêm mã: VNM, FPT…" title="Gõ để lọc bảng; Enter hoặc ★ Thêm để đưa vào danh mục" autocomplete="off" spellcheck="false">
+  <span class="q-wrap"><input type="text" id="q" placeholder="Tìm mã / tên (/)" title="Nhấn / hoặc Ctrl+K để tìm nhanh mã hoặc tên công ty; Enter hoặc ★ Thêm để đưa vào danh mục" autocomplete="off" spellcheck="false"><div id="qSuggest" class="q-sug" hidden data-i18n-skip></div></span>
   <button id="add" class="main" title="Thêm các mã đang gõ vào danh mục ★ (lưu trong trình duyệt này)">★ Thêm</button>
   <label class="chk" title="Chu kỳ lấy dữ liệu mới; ngoài giờ giao dịch tự giãn ra 60 giây, tab ẩn thì dừng">Cập nhật
     <select id="rate" data-opt><option value="3">3s</option><option value="5" selected>5s</option><option value="10">10s</option><option value="30">30s</option><option value="off">Tạm dừng</option></select></label>
+  <button id="refreshNow" title="Cập nhật dữ liệu ngay (kể cả khi đang tạm dừng hoặc ngoài giờ)">↻</button>
   <label class="chk" title="Đơn vị khối lượng: lô 10 cổ phiếu như bảng giá các công ty CK, hoặc số cổ phiếu thật">KL
     <select id="unit" data-opt><option value="x10">×10 CP</option><option value="share">Cổ phiếu</option></select></label>
   <label class="chk" title="Hiện cột giá Cao / Thấp / Trung bình"><input type="checkbox" id="hl" data-opt checked>Cao/Thấp</label>
   <label class="chk" title="Hiện cột nhà đầu tư nước ngoài: mua, bán, room"><input type="checkbox" id="fr" data-opt checked>ĐTNN</label>
   <label class="chk" title="Ẩn bước giá 2–3 và cột Trần/Sàn cho bảng gọn"><input type="checkbox" id="compact" data-opt>Gọn</label>
   <label class="chk" title="Hiện cột giá mục tiêu bạn tự đặt (tab Định giá) và % còn lại tới mục tiêu"><input type="checkbox" id="tg" data-opt>Mục tiêu</label>
+  <label class="chk" title="Hiện cột số lượng nắm giữ và % lãi/lỗ tạm tính của bạn"><input type="checkbox" id="pos" data-opt>Vị thế</label>
   <span class="sep"></span>
   <button id="csv" title="Tải bảng đang xem thành CSV (mở bằng Excel)">⬇ CSV</button>
 </div>
@@ -73,7 +79,9 @@
 <div class="seg pane-switch"><button>Bảng giá</button><button>Chi tiết mã</button></div>
 <main class="work pane-scroller">
   <section class="pane board-pane">
-    <div class="bar"><b id="boardTitle">★ Danh mục</b><span id="count" class="muted"></span><span id="phase" class="badge"></span></div>
+    <div class="bar"><b id="boardTitle">★ Danh mục</b><span id="count" class="muted"></span><span id="boardSummary" class="bsum" data-i18n-skip></span><span id="phase" class="badge"></span></div>
+    <div id="posBanner" class="pos-banner" hidden data-i18n-skip></div>
+    <div id="cwFilter" class="cbar cw-bar" hidden data-i18n-skip></div>
     <div class="scroll" id="boardBox"><table id="board" class="board"></table></div>
     <div class="scroll market" id="marketView" hidden data-i18n-skip></div>
   </section>
@@ -124,7 +132,11 @@
 // @include js/i18n/en-trade-plan-recommendation-strings.js
 // @include js/i18n/en-trade-plan-backtest-strings.js
 // @include js/i18n/en-signals-flows-futures-multichart-strings.js
+// @include js/i18n/en-stock-board-v2-features-strings.js
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
+// @include ../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js
+// @include ../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js
+// @include ../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -136,6 +148,9 @@
 // @include js/model/quote-price-model.js
 // @include js/model/board-columns-and-format.js
 // @include js/model/intraday-chart-svg.js
+// @include js/model/trade-volume-profile-and-whales.js
+// @include js/model/portfolio-positions-math.js
+// @include js/model/warrant-and-futures-metrics.js
 // @include js/model/index-intraday-card-svg.js
 // @include js/model/chart-ranges-and-resample.js
 // @include js/model/technical-indicators-trend-and-bands.js
@@ -158,6 +173,7 @@
 // @include js/model/financial-health-scores.js
 // @include js/model/valuation-charts-svg.js
 // @include js/model/market-breadth-sectors-and-screener.js
+// @include js/model/technical-screener-rules.js
 // @include js/model/alert-rules-and-target-math.js
 // @include js/model/watchlist-file-format.js
 // @include js/data/vps-datafeed-client.js
@@ -197,6 +213,8 @@
 // @include js/ui/foreign-proprietary-flows-view.js
 // @include js/ui/market-tabs-controller.js
 // @include js/ui/personal-tools-dialogs.js
+// @include js/ui/portfolio-positions-view.js
+// @include js/ui/symbol-compare-dialog.js
 // @include js/ui/watchlist-correlation-dialog.js
 // @include js/ui/watchlist-save-import-export.js
 // @include js/ui/detail-tabs-controller.js

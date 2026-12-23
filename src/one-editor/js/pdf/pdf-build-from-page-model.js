@@ -1,5 +1,5 @@
 // Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation + crop applied, blank pages w×h pt;
-// parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all).
+// parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all); extra = form values, bookmarks, stamps / placed images (PdfWriteParts).
 const PdfBuild = (() => {
   // Worker side (stringified, with norm / turn / grid / fit of PdfGeom).
   function handlers() {
@@ -31,9 +31,10 @@ const PdfBuild = (() => {
       }
       // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
       if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
-      return out.save({ useObjectStreams: true });
+      return out.save({ useObjectStreams: true, updateFieldAppearances: false });
     }
-    async function make(docs, pages, encrypt) {
+    // extra: { form: { values, flatten }, outline: [tree], marks: [per page], imgs }; say(text) reports what could not be kept.
+    async function make(docs, pages, encrypt, extra = {}, say = () => {}) {
       const P = self.pdfLib, lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), copies = new Map(), next = new Map();
       for (const [s, d] of docs) { const list = pages.filter(p => p.s === s).map(p => p.i); if (list.length) copies.set(s, await out.copyPages(d, list)); }
       for (const p of pages) {
@@ -43,16 +44,22 @@ const PdfBuild = (() => {
         if (p.c && p.s >= 0) { const b = box(pg, p.c); pg.setMediaBox(b.x, b.y, b.width, b.height); pg.setCropBox(b.x, b.y, b.width, b.height); }
         if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
       }
+      let fp = null;
+      const font = () => (fp ??= viFont(out));
+      try { keepForm(out, docs); } catch (e) { say("form: " + e.message); }
+      if (extra.form) (await fillForm(out, extra.form, font)).forEach(say);
+      if (extra.marks) await drawMarks(out, extra.marks, extra.imgs || [], font);
+      if (extra.outline?.length) writeOutline(out, extra.outline);
       return finish(out, docs, lock, encrypt);
     }
     return {
-      async build({ srcs, pages, encrypt }) {
-        const bytes = await make(await open(srcs, pages), pages, encrypt);
+      async build({ srcs, pages, encrypt, extra }, progress) {
+        const bytes = await make(await open(srcs, pages), pages, encrypt, extra, note => progress({ note }));
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
-      async parts({ srcs, parts, encrypt }, progress) {
+      async parts({ srcs, parts, encrypt, extra }, progress) {
         const docs = await open(srcs, parts.flat()), outs = [];
-        for (const part of parts) { outs.push(await make(docs, part, encrypt)); progress(outs.length); }
+        for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] })); progress(outs.length); }
         return { $value: outs, $transfer: outs.map(b => b.buffer) };
       },
       // mode "nup": n pages per sheet (grid order z / n); mode "fit": every page fitted and centred on sheet (null = the first page's size), keep = turn the sheet with the page.
@@ -88,7 +95,11 @@ const PdfBuild = (() => {
       },
     };
   }
-  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => ["norm", "turn", "grid", "fit"].map(k => "const " + k + " = " + PdfGeom[k] + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();" });
+  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts)]
+    .map(([k, f]) => "const " + k + " = " + f + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();";
+  // Text (stamps, form values) needs fontkit + the Vietnamese font: a second worker so plain saves skip ~560 KB of script.
+  const worker = BlobWorker.create({ libs: ["pdfLib"], code }), rich = BlobWorker.create({ libs: ["pdfLib", "fontkit", "pdfFontVi"], code });
+  const pick = extra => (extra?.form || extra?.marks?.flat(2).some(m => m?.t === "txt") ? rich : worker);
 
   // Write cap (PdfTab.WRITE_MAX) on the sources the pages use: pdf-lib holds them all in the worker's memory.
   function check(srcs, pages) {
@@ -109,20 +120,27 @@ const PdfBuild = (() => {
   }
   const bare = pages => pages.map(({ s, i, r, w, h, c }) => ({ s, i, r, w, h, c }));
 
-  // → Uint8Array
-  async function build(srcs, pages, encrypt = null) {
-    const { list, transfer } = await payload(srcs, pages);
-    return worker.call("build", { srcs: list, pages: bare(pages), encrypt }, { transfer });
+  // extra.imgs: [{ id, blob }] → bytes for the worker.
+  async function extraOf(extra, transfer) {
+    if (!extra) return undefined;
+    const imgs = [];
+    for (const x of extra.imgs || []) { const bytes = await x.blob.arrayBuffer(); transfer.push(bytes); imgs.push({ id: x.id, bytes, png: x.blob.type !== "image/jpeg" }); }
+    return { ...extra, imgs };
   }
-  // parts: [[pages]] → [Uint8Array]; progress(files done).
-  async function parts(srcs, list, encrypt = null, progress) {
-    const p = await payload(srcs, list.flat());
-    return worker.call("parts", { srcs: p.list, parts: list.map(bare), encrypt }, { transfer: p.transfer, progress });
+  // → Uint8Array; notes(text) hears what could not be kept (form fields).
+  async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}) {
+    const { list, transfer } = await payload(srcs, pages), ex = await extraOf(extra, transfer);
+    return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => p?.note && notes(p.note) });
+  }
+  // parts: [[pages]] → [Uint8Array]; progress(files done); extra.marks = one list per part.
+  async function parts(srcs, list, encrypt = null, progress, extra = null) {
+    const p = await payload(srcs, list.flat()), ex = await extraOf(extra, p.transfer);
+    return pick(extra).call("parts", { srcs: p.list, parts: list.map(bare), encrypt, extra: ex }, { transfer: p.transfer, progress });
   }
   // opts: { mode: "nup" | "fit", n, order, sheet: [w, h] | null, keep } → Uint8Array; progress(pages read).
   async function layout(srcs, pages, encrypt = null, opts = {}, progress) {
     const p = await payload(srcs, pages);
     return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
   }
-  return { build, parts, layout, check, handlers, stop: () => worker.stop() };
+  return { build, parts, layout, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
 })();

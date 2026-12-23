@@ -17,6 +17,7 @@ function dataUrlToBlob(url) {
 }
 
 function bindDrawioTab() {
+  let pendingExportMode = "download";
   DrawioEmbed.init({
     onReady: () => drawioReport(),
     onFail: () => { $("dioFrame").hidden = true; $("dioGate").hidden = false; $("dioFail").hidden = false; report(T("✖ Không kết nối được embed.diagrams.net — kiểm tra mạng / proxy. Sơ đồ vẫn còn trong trình duyệt."), "bad"); },
@@ -30,12 +31,23 @@ function bindDrawioTab() {
       $("src").value = xml; saveDraft();
       if (explicit) flash(T("Đã lưu vào trình duyệt này."));
     },
-    onExport: (data, format) => download(`${baseName()}.${format === "png" ? "png" : "svg"}`, dataUrlToBlob(data)),
+    onExport: (data, format) => {
+      const blob = dataUrlToBlob(data);
+      if (pendingExportMode === "copy" && format === "png") copy(blob, T("Đã chép ảnh PNG vào clipboard."));
+      else download(`${baseName()}${format === "png" ? `@${$("dioScale").value}x.png` : ".svg"}`, blob);
+      pendingExportMode = "download";
+    },
   });
   $("dioConnect").onclick = drawioConnect;
   $("dioDl").onclick = () => $("btnDl").click();
-  for (const [id, format] of [["dioSvg", "xmlsvg"], ["dioPng", "png"]]) $(id).onclick = () => {
+  $("dioFull").hidden = !document.fullscreenEnabled;
+  $("dioFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("drawioPane").requestFullscreen();
+  const reqExport = (format, mode) => {
     if (!DrawioEmbed.live) return flash(T("Hãy kết nối draw.io trước khi xuất ảnh."), true);
-    DrawioEmbed.exportAs(format);
+    pendingExportMode = mode;
+    DrawioEmbed.exportAs(format, { scale: +$("dioScale").value || 2, transparent: $("dioTrans").checked });
   };
+  $("dioSvg").onclick = () => reqExport("xmlsvg", "download");
+  $("dioPng").onclick = () => reqExport("png", "download");
+  $("dioCopyPng").onclick = () => reqExport("png", "copy");
 }

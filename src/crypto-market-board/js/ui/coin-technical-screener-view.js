@@ -37,11 +37,14 @@ const ScreenerView = (() => {
       + `<td class="l cs-chips">${it.events.filter(v => v.barsAgo <= show).map(chip).join("")}</td></tr>`;
   }
 
+  let lastSyms = [];
   function outHtml() {
     if (!res) return `<p class="pad muted">${e(err ? T("Không tải được danh sách coin (CoinGecko) hoặc nến ngày để lọc.") : prog ? T("Đang phân tích {d}/{n} coin…", { d: prog[0], n: prog[1] }) : T("Đang tải…"))}</p>`;
     const items = ScreenerRules.sort(res.items.map(it => ({ ...it, row: Coins.row(it.sym), within: Math.max(10, crit.within) })).filter(it => ScreenerRules.match(it, crit)), sort.col, sort.dir);
+    lastSyms = items.map(it => it.row.sym);
     const arrow = c => c === sort.col ? (sort.dir === "asc" ? " ▲" : " ▼") : "";
-    return `<div class="dsec"><b>${e(T("Kết quả: {n} / {t} coin", { n: items.length, t: res.items.length }))}</b></div>`
+    return `<div class="dsec"><b>${e(T("Kết quả: {n} / {t} coin", { n: items.length, t: res.items.length }))}</b>`
+      + (items.length ? `<button data-scr="multi" title="${e(T("Mở tối đa 4 mã đầu tiên trong kết quả lọc sang tab Đa biểu đồ"))}">📊 ${e(T("Mở 4 mã đầu ở Đa biểu đồ"))}</button>` : "") + `</div>`
       + (items.length ? `<div class="cs-wrap"><table class="dtable cs-t"><thead><tr>${COLS.map(([k, l]) => `<th data-s="${k}" class="${k === "coin" || k === "sig" ? "l" : "r"}">${e(T(l))}${arrow(k)}</th>`).join("")}</tr></thead><tbody>${items.map(rowHtml).join("")}</tbody></table></div>`
         : `<p class="pad muted">${e(T("Hiện không có coin nào đạt điều kiện."))}</p>`)
       + `<p class="sc-note">${e(T("Chỉ dùng nến ngày đã đóng (bỏ phiên đang chạy). Tín hiệu chọn nhiều ô = chỉ cần khớp 1 trong số đó. KL× = khối lượng phiên cuối / trung bình 20 phiên trước. Điểm = điểm kỹ thuật ngày (−100…+100). Chỉ là sàng lọc theo quy tắc, không phải lời khuyên đầu tư."))}</p>`;
@@ -91,6 +94,7 @@ const ScreenerView = (() => {
   }
 
   function onClick(ev) {
+    if (ev.target.closest("[data-scr=multi]") && lastSyms.length) { MultiChartView.openWith(lastSyms.slice(0, 4)); return; }
     const th = ev.target.closest("th[data-s]");
     if (!th) return;
     const c = th.dataset.s;

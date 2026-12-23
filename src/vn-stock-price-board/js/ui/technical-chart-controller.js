@@ -2,7 +2,26 @@
 const ChartCtl = (() => {
   const TYPES = ["candle", "ha", "bar", "line", "area", "baseline"], SCALES = ["normal", "log", "pct"];
   let st, sym = "", active = false, quote = null, data = { key: "", bars: [], cmp: null }, seq = 0, mini, full, dlgOpen = false, note = null, home = null;
-  const draw = ChartDraw.create();
+  const draw = ChartDraw.create(), DRAW_MAX_SYMS = 50;
+  let savedDraws = {};
+  function loadSavedDraws() {
+    const raw = Prefs.get("drawings", {});
+    const out = {};
+    if (raw && typeof raw === "object") for (const [k, v] of Object.entries(raw)) {
+      if (Object.keys(out).length >= DRAW_MAX_SYMS) break;
+      const items = ChartDraw.cleanItems(v);
+      if (items.length) out[k] = items;
+    }
+    return out;
+  }
+  function persistDraw() {
+    if (!sym) return;
+    const d = draw.dump();
+    if (d.length) savedDraws[sym] = d; else delete savedDraws[sym];
+    const keys = Object.keys(savedDraws);
+    if (keys.length > DRAW_MAX_SYMS) delete savedDraws[keys[0]];
+    Prefs.set("drawings", savedDraws);
+  }
 
   function clean(raw) {
     const r = raw && typeof raw === "object" ? raw : {};
@@ -75,7 +94,7 @@ const ChartCtl = (() => {
   function setSymbol(s) {
     $("miniChart").hidden = !s;
     if (s === sym) return;
-    sym = s; draw.clear(); note = null;
+    sym = s; draw.load(savedDraws[s] || []); note = null;
     if (dlgOpen) head();
     load();
   }
@@ -117,7 +136,8 @@ const ChartCtl = (() => {
     else if (c === "param") { const x = st.ind[+el.dataset.i]; if (!x) return; x.p = Indicators.params(x.id, { ...x.p, [el.dataset.k]: el.value }); }
     else if (c === "rm") st.ind.splice(+el.dataset.i, 1);
     else if (c === "tool") { draw.setTool(v); note = null; bars(); head(); return; }
-    else if (c === "clearDraw") { draw.clear(); note = null; head(); render(true); return; }
+    else if (c === "undoDraw") { if (draw.undo()) { persistDraw(); note = null; head(); render(true); } return; }
+    else if (c === "clearDraw") { draw.clear(); persistDraw(); note = null; head(); render(true); return; }
     else if (c === "fit") { full.fit(); return; }
     else if (c === "png") { png(); return; }
     else if (c === "open") { openDialog(); return; }
@@ -159,9 +179,10 @@ const ChartCtl = (() => {
     IndGuide.init();
     ChartGrid.init(save);
     // Every visit opens at 1 year × 1D; type / scale / indicators are remembered, share links still set their own range.
+    savedDraws = loadSavedDraws();
     st = clean({ ...Prefs.get("chart", {}), range: "1Y", interval: "1D" });
     mini = TechChart.create($("miniHost"), { legend: $("miniLegend"), compact: true });
-    full = TechChart.create($("fullHost"), { legend: $("fullLegend"), tip: $("fullTip"), onClick: pt => { const r = draw.click(pt, data.bars); if (!r) return; note = r; head(); if (r.redraw) render(true); } });
+    full = TechChart.create($("fullHost"), { legend: $("fullLegend"), tip: $("fullTip"), onClick: pt => { const r = draw.click(pt, data.bars); if (!r) return; if (r.redraw) persistDraw(); note = r; head(); if (r.redraw) render(true); } });
     [$("miniChart"), $("chartDlg")].forEach(wire);
     $("dlgClose").onclick = () => $("chartDlg").close();
     $("chartDlg").addEventListener("close", () => {
@@ -177,5 +198,16 @@ const ChartCtl = (() => {
 
   const setActive = v => { active = v; if (v) load(); };
 
-  return { init, setSymbol, setActive, onQuote, openDialog, get: () => st, set: raw => { st = clean(raw); save(); bars(); data.key = ""; load(); } };
+  function exportDrawings() { return JSON.parse(JSON.stringify(savedDraws)); }
+  function importDrawings(raw) {
+    if (!raw || typeof raw !== "object") return;
+    for (const [k, v] of Object.entries(raw)) {
+      const items = ChartDraw.cleanItems(v);
+      if (items.length) savedDraws[k] = items;
+    }
+    Prefs.set("drawings", savedDraws);
+    if (sym && savedDraws[sym]) { draw.load(savedDraws[sym]); if (dlgOpen) render(true); }
+  }
+
+  return { init, setSymbol, setActive, onQuote, openDialog, exportDrawings, importDrawings, get: () => st, set: raw => { st = clean(raw); save(); bars(); data.key = ""; load(); } };
 })();

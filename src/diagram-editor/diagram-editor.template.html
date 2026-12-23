@@ -34,8 +34,9 @@
   <h1>Soạn &amp; xem trước sơ đồ</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <button id="btnShare" title="Chép link chứa sơ đồ + cấu hình (dữ liệu nằm sau dấu #, không gửi lên máy chủ; tab Mermaid tương thích mermaid.live)">🔗 Chia sẻ link</button>
+  <button id="btnShareEnc" title="Tạo link chia sẻ mã hoá bằng mật khẩu (AES-GCM 256, #enc:)">🔒 Link mật khẩu</button>
   <button id="btnOpenLink" title="Mở link chia sẻ của tool này hoặc của mermaid.live">Mở link…</button>
-  <button id="btnHist" title="Lịch sử phiên bản của tab đang mở">Lịch sử</button>
+  <button id="btnHist" title="Lịch sử phiên bản, so sánh diff và sao lưu bản lưu">Lịch sử</button>
   <button id="btnSave" title="Lưu sơ đồ + cấu hình với một cái tên, trong trình duyệt này (tách khỏi lịch sử tự động)">💾 Lưu sơ đồ</button>
   <select id="savedSel" title="Mở lại một sơ đồ đã lưu trong trình duyệt này"></select>
   <button id="btnDelSaved" title="Xoá sơ đồ đang mở khỏi danh sách đã lưu" hidden>🗑</button>
@@ -49,14 +50,17 @@
     <button data-engine="dbml" title="Thiết kế ERD / schema database — chạy offline">DBML</button>
     <button data-engine="d2" title="Sơ đồ kiến trúc đẹp, bố cục tốt — chạy offline">D2</button>
     <button data-engine="structurizr" title="C4 model: 1 model sinh nhiều view — chạy offline">Structurizr</button>
+    <button data-engine="graphviz" title="Graphviz DOT (dot, neato, fdp, circo, twopi) — chạy offline">Graphviz</button>
   </nav>
 </header>
 <div class="toolbar">
-  <label class="btn" title="Mở file (hoặc kéo-thả file vào trang)">Mở file…<input id="file" type="file"></label>
+  <label class="btn" title="Mở file mã, Markdown nhiều sơ đồ, hoặc ảnh SVG/PNG đã xuất từ tool này">Mở file…<input id="file" type="file"></label>
   <select id="demo" class="demo-picker" title="Nạp sơ đồ mẫu rồi vẽ ngay"></select>
   <span class="sep"></span>
   <span id="engineOpts" class="opts"></span>
   <select id="pickSel" hidden></select>
+  <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
+  <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
   <button id="btnRender" class="main" title="Ctrl+Enter" data-pane-go="1">Vẽ</button>
@@ -65,30 +69,51 @@
 <main id="work" class="studio pane-scroller">
   <section class="pane">
     <div class="bar"><b class="seg"><button data-tab="code" class="on">Mã</button><button data-tab="cfg" id="btnCfgTab">Cấu hình</button></b>
-      <span class="muted fname" id="fname"></span><button id="btnMd" title="Chép khối mã để dán vào Markdown">Chép Markdown</button><button id="btnDl" title="Ctrl+S"></button></div>
+      <span class="muted fname" id="fname"></span>
+      <select id="snipSel" class="snip-picker" title="Chèn nhanh khối cú pháp mẫu tại vị trí con trỏ"></select>
+      <button id="btnFind" type="button" title="Tìm & thay thế trong mã (Ctrl+F / Ctrl+H)">🔎</button>
+      <button id="btnWrap" type="button" title="Bật / tắt xuống dòng tự động">↩</button>
+      <button id="btnMd" title="Chép khối mã để dán vào Markdown">Chép Markdown</button><button id="btnDl" title="Ctrl+S"></button></div>
     <div class="ed" id="edCode"><pre id="gut">1</pre><div class="code-wrap"><pre id="hl"></pre><textarea id="src" spellcheck="false"></textarea></div></div>
     <textarea id="cfg" spellcheck="false" hidden></textarea>
   </section>
   <div id="split" title="Kéo để đổi độ rộng"></div>
   <section class="pane" id="pvPane">
-    <div class="bar"><b>Xem trước</b><button id="lblEdit" class="pv-edit-btn" type="button"></button>
-      <span class="seg"><button id="zOut" title="Thu nhỏ">−</button><button id="zPct" title="Về 100%">100%</button><button id="zIn" title="Phóng to">+</button></span>
-      <button id="zFit">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
+    <div class="bar"><b>Xem trước</b>
+      <button id="btnCollapseCode" type="button" title="Ẩn ô Mã để xem rộng hơn">◧</button>
+      <button id="btnDrillBack" type="button" hidden title="Quay lại view trước khi khoan sâu">← View trước</button>
+      <button id="lblEdit" class="pv-edit-btn" type="button"></button>
+      <button id="btnPvSearch" type="button" title="Tìm node / bảng trên sơ đồ (Ctrl+Shift+F)">🔍</button>
+      <button id="btnFocus" type="button" title="Cô lập 1 node/bảng và các liên kết trực tiếp (hoặc Alt+Click vào node)">◎ Cô lập</button>
+      <button id="btnMinimap" type="button" title="Hiện / ẩn bản đồ thu nhỏ (Minimap)">🗺</button>
+      <span class="seg"><button id="zOut" title="Thu nhỏ (-)">−</button><button id="zPct" title="Về 100% (1)">100%</button><button id="zIn" title="Phóng to (+)">+</button></span>
+      <button id="zFit" title="Vừa khung (0)">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
       <span class="sep"></span>
       <select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
-      <button id="btnPng">Tải PNG</button><button id="btnSvg">Tải SVG</button><button id="btnCopyPng">Chép ảnh</button></div>
-    <div id="view"><div id="stage"></div></div>
+      <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
+      <button id="btnPng" title="Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải PNG</button>
+      <button id="btnSvg" title="Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải SVG</button>
+      <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
+      <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
+    <div id="view" tabindex="0"><div id="stage"></div></div>
   </section>
 </main>
 <section class="pane studio-full" id="drawioPane" hidden>
-  <div class="bar"><b>draw.io</b><button id="dioDl" title="Tải XML của sơ đồ"></button><button id="dioPng">Tải PNG</button><button id="dioSvg">Tải SVG</button></div>
+  <div class="bar"><b>draw.io</b>
+    <button id="dioDl" title="Tải XML của sơ đồ"></button>
+    <select id="dioScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
+    <label class="chk" title="Xuất PNG nền trong suốt"><input id="dioTrans" type="checkbox"> Trong suốt</label>
+    <button id="dioPng">Tải PNG</button>
+    <button id="dioCopyPng">Chép ảnh</button>
+    <button id="dioSvg">Tải SVG</button>
+    <button id="dioFull" title="Toàn màn hình">⛶</button></div>
   <div id="dioFrame" hidden></div>
   <div id="dioGate" class="gate">
     <h2>Tab này cần kết nối ra ngoài</h2>
     <p>Trình soạn kéo thả được tải từ <b>embed.diagrams.net</b>. Khi bấm kết nối, trình duyệt gọi máy chủ đó và sơ đồ đang mở được nạp vào khung của draw.io. Chưa bấm thì không có request nào.</p>
     <p class="bad" id="dioFail" hidden>Lần kết nối trước không thành công. Sơ đồ vẫn còn nguyên trong trình duyệt.</p>
     <button id="dioConnect" class="main">🌐 Kết nối draw.io</button>
-    <p class="muted">Đừng dùng tab này cho sơ đồ chứa thông tin nội bộ. Năm tab còn lại chạy hoàn toàn trên máy bạn.</p>
+    <p class="muted">Đừng dùng tab này cho sơ đồ chứa thông tin nội bộ. Các tab còn lại chạy hoàn toàn trên máy bạn.</p>
   </div>
 </section>
 <footer class="statusbar">
@@ -98,8 +123,55 @@
   <pre id="err" hidden title="Bấm để nhảy tới dòng lỗi"></pre>
 </footer>
 <dialog id="hist">
-  <div class="bar"><b>Lịch sử phiên bản (lưu trên trình duyệt này)</b><button id="hSave">Lưu bản hiện tại</button><button id="hClear">Xoá tất cả</button><button id="hClose">Đóng</button></div>
+  <div class="bar"><b>Lịch sử phiên bản (lưu trên trình duyệt này)</b>
+    <button id="hSave">Lưu bản hiện tại</button>
+    <button id="hExportSaved" title="Xuất toàn bộ sơ đồ đã lưu (mọi tab) ra file JSON">📤 Xuất bản lưu</button>
+    <label class="btn" title="Nhập file JSON sao lưu sơ đồ đã lưu">📥 Nhập bản lưu<input id="hImportSaved" type="file" accept=".json"></label>
+    <button id="hClear">Xoá tất cả</button>
+    <button id="hClose">Đóng</button></div>
+  <div id="hDiff" hidden></div>
   <ol id="hList"></ol>
+</dialog>
+<dialog id="pwDlg">
+  <form method="dialog" class="pw-form">
+    <div class="bar"><b id="pwTitle">Mật khẩu</b></div>
+    <div class="pw-body">
+      <input id="pwInput" type="password" placeholder="Nhập mật khẩu (ít nhất 8 ký tự)" autocomplete="off">
+      <input id="pwInput2" type="password" placeholder="Nhập lại mật khẩu để xác nhận" autocomplete="off" hidden>
+      <div id="pwMsg" class="bad"></div>
+    </div>
+    <div class="bar pw-foot"><span class="grow"></span><button value="cancel" formnovalidate>Huỷ</button><button value="ok" class="main">Xác nhận</button></div>
+  </form>
+</dialog>
+<dialog id="sqlDlg">
+  <div class="bar">
+    <b class="seg">
+      <button type="button" data-sqltab="to-sql" class="on">DBML → SQL</button>
+      <button type="button" data-sqltab="from-sql">SQL → DBML</button>
+      <button type="button" data-sqltab="to-mmd">DBML → Mermaid ER</button>
+    </b>
+    <label class="chk" id="sqlDialectWrap">Hệ CSDL <select id="sqlDialect"><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option><option value="mssql">SQL Server</option></select></label>
+    <button id="sqlClose" type="button">Đóng</button>
+  </div>
+  <div class="sql-body">
+    <pre id="sqlErr" class="bad" hidden></pre>
+    <div id="sqlToPane">
+      <textarea id="sqlOut" class="code sql-ta" readonly spellcheck="false"></textarea>
+      <div class="bar"><span class="grow"></span>
+        <button id="sqlCopy" type="button">Chép kết quả</button>
+        <button id="sqlDl" type="button" class="main">Tải .sql</button>
+        <button id="sqlOpenMmd" type="button" class="main" hidden>Mở ở tab Mermaid</button>
+      </div>
+    </div>
+    <div id="sqlFromPane" hidden>
+      <textarea id="sqlIn" class="code sql-ta" spellcheck="false" placeholder="Dán câu lệnh CREATE TABLE / ALTER TABLE ... FOREIGN KEY vào đây..."></textarea>
+      <div class="bar"><span class="grow"></span><button id="sqlConvert" type="button" class="main">Chuyển sang DBML &amp; Vẽ</button></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="mdDlg">
+  <div class="bar"><b id="mdTitle">Chọn sơ đồ</b><button id="mdClose" type="button">Đóng</button></div>
+  <ol id="mdList"></ol>
 </dialog>
 <script>
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
@@ -107,6 +179,10 @@ const $ = id => document.getElementById(id);
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
 // @include js/i18n/en-diagram-editor-strings.js
 // @include ../data-workbench/js/core/share-link-codec.js
+// @include ../one-editor/js/core/encrypted-share-codec.js
+// @include ../one-editor/js/core/zip-archive-deflate-raw.js
+// @include ../data-workbench/js/diff/myers-sequence-diff.js
+// @include ../data-workbench/js/core/editor-find-replace.js
 // @include ../data-workbench/js/core/theme-picker-auto-light-dark.js
 // @include ../data-workbench/js/core/ui-size-picker-small-medium-large.js
 // @include ../data-workbench/js/core/saved-sessions-local-storage.js
@@ -114,6 +190,9 @@ const $ = id => document.getElementById(id);
 // @include js/core/vendor-script-loader.js
 // @include js/core/engine-store.js
 // @include js/core/svg-output-sanitizer.js
+// @include js/core/diagram-image-meta.js
+// @include js/core/markdown-fence-extractor.js
+// @include js/core/dbml-sql-converter.js
 // @include js/core/svg-png-exporter.js
 // @include js/core/source-highlighter.js
 // @include js/core/pan-zoom-controller.js
@@ -133,6 +212,8 @@ const $ = id => document.getElementById(id);
 // @include js/samples/dbml-ddd-erd-samples.js
 // @include js/samples/d2-samples.js
 // @include js/samples/structurizr-samples.js
+// @include js/samples/graphviz-samples.js
+// @include js/samples/diagram-snippets.js
 // @include js/samples/c4/c4-model-digital-banking.js
 // @include js/samples/c4/c4-model-securities-trading.js
 // @include js/samples/c4/c4-model-online-shopping.js
@@ -166,6 +247,7 @@ const $ = id => document.getElementById(id);
 // @include js/engines/structurizr-dsl-parser.js
 // @include js/engines/structurizr-view-to-dot.js
 // @include js/engines/structurizr-engine.js
+// @include js/engines/graphviz-dot-engine.js
 // @include js/engines/drawio-embed-engine.js
 // @include js/engines/engine-registry.js
 // @include js/ui/editor-surface.js
@@ -174,6 +256,10 @@ const $ = id => document.getElementById(id);
 // @include js/ui/drawio-tab.js
 // @include js/ui/share-links.js
 // @include js/ui/history-dialog.js
+// @include js/ui/diagram-tools-dialogs.js
+// @include js/ui/preview-minimap.js
+// @include js/ui/preview-navigator.js
+// @include js/ui/code-editor-enhancements.js
 // @include js/ui/action-wiring.js
 // @include ../one-editor/js/core/two-way-edit-pure.js
 // @include ../one-editor/js/core/selection-sync-pure.js

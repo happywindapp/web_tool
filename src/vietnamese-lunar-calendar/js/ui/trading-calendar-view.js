@@ -105,13 +105,21 @@ const TradingView = (() => {
       const est = rangeHasEstimated(jd, t) ? "*" : "";
       return `<button type="button" class="trd-chip" data-jd="${t}"><b>T+${k}</b><span>${esc(dmy(t))}${est}</span><small>${esc(wdOf(t))}</small></button>`;
     }).join("");
+    const exp = TradingDays.isFuturesExpiry(jd);
+    const nextExp = !exp ? TradingDays.nextFuturesExpiry(jd) : null;
+    const expHtml = exp
+      ? `<p class="trd-exp"><span class="tag term">⏱ ${esc(T("Đáo hạn phái sinh {c}", { c: exp.contract }))}</span>`
+        + (exp.shifted ? ` <small class="muted">${esc(T("(lùi do trùng ngày nghỉ)"))}</small>` : "") + `</p>`
+      : nextExp
+        ? `<p class="trd-near"><span class="muted">${esc(T("Đáo hạn phái sinh kế tiếp:"))}</span> <button type="button" class="lnk" data-jd="${nextExp.jd}">${esc(nextExp.contract)} · ${esc(dmy(nextExp.jd))}</button></p>`
+        : "";
     const note = T("Lịch nghỉ chính thức: HOSE/HNX {from}–{to}. Năm khác tính dự kiến theo luật (*) — đối chiếu thông báo Sở.", {
       from: TradingDays.OFFICIAL_YEARS[0], to: TradingDays.LAST_OFFICIAL_YEAR,
     });
     const nBad = !!customError(), toBad = !!(toText.trim() && DateText.parse(toText).error);
     return `<section class="trd-sec${info.ok ? "" : " closed"}">`
-      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3>${badge}</div>`
-      + `<p class="trd-why">${esc(reasonText(info))}</p>${near}`
+      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3><span>${badge} <button type="button" class="wx-more" data-trd-calc title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp với ngày giao dịch này"))}">${esc(T("🧮 Máy tính CK"))}</button></span></div>`
+      + `<p class="trd-why">${esc(reasonText(info))}</p>${near}${expHtml}`
       + `<div class="trd-chips">${chips}</div>`
       + `<div class="trd-row"><label for="trdN">${esc(T("T ± n"))}</label>`
       + `<input type="number" id="trdN" class="trd-n${nBad ? " bad" : ""}" min="${MIN_N}" max="${MAX_N}" step="1" value="${esc(customN)}" title="${esc(T("Số ngày giao dịch cộng thêm (âm = lùi lại)"))}">`
@@ -121,6 +129,17 @@ const TradingView = (() => {
       + `<span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="trdToPick" min="${LunarCal.MIN_YEAR}-01-01" max="${LunarCal.MAX_YEAR}-12-31" title="${esc(T("Chọn ngày đích trên lịch"))}"></span></span>`
       + `<span id="trdToOut" class="trd-out">${renderToOut(jd)}</span></div>`
       + `<p class="muted trd-note">${esc(note)}</p></section>`;
+  }
+
+  async function openProCalc(jd) {
+    const tradeDate = dmy(jd);
+    const payload = { v: 1, tab: "equity", calc: "eq-trade-fee", inputs: { tradeDate } };
+    try {
+      const hash = await ShareCodec.encode(payload);
+      window.open("vn-securities-calculator.html?tab=equity#" + hash, "_blank", "noopener");
+    } catch {
+      window.open("vn-securities-calculator.html?tab=equity", "_blank", "noopener");
+    }
   }
 
   // opts: { store, sel: () => jd, onChange }
@@ -148,7 +167,8 @@ const TradingView = (() => {
       if (!r.error) e.target.value = TradingDays.toIso(r.jd);
     });
     box.addEventListener("click", e => {
-      if (e.target.id === "trdToPick") { try { e.target.showPicker(); } catch { /* native tap opens it */ } }
+      if (e.target.id === "trdToPick") { try { e.target.showPicker(); } catch { /* native tap opens it */ } return; }
+      if (e.target.closest("[data-trd-calc]")) openProCalc(o.sel());
     });
     box.addEventListener("change", e => {
       if (e.target.id !== "trdToPick") return;

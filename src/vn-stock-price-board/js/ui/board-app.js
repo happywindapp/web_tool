@@ -9,9 +9,13 @@ const Board = (() => {
   const validTab = t => TAB_IDS.has(t) || /^icb:\d{4}$/.test(t);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null };
-  // Futures tab adds its own columns (opt "fut"); the object is reused so the table only rebuilds when options change.
-  const viewOpts = () => S.tab !== "PS" ? opts : futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
+  // Futures / CW tabs add their own columns; the object is reused so the table only rebuilds when options change.
+  const viewOpts = () => {
+    if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
+    if (S.tab === "CW") return cwOpts.base === opts ? cwOpts.o : (cwOpts = { base: opts, o: { ...opts, cw: true } }).o;
+    return opts;
+  };
 
   async function symbolsFor(tab) {
     if (tab === "watch") return Watch.all();
@@ -23,8 +27,12 @@ const Board = (() => {
     if (tab === "ETF" || tab === "CW" || tab === "PS") {
       if (!Universe.ready()) await Universe.load();
       syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : "W");
-      // The directory keeps expired warrants → keep only those still trading.
-      if (tab === "CW") { const today = QuoteModel.vnDate(); syms = (await Feed.quotes(syms)).filter(q => q.cw && q.cw.lastTrade >= today).map(q => q.sym).sort(); }
+      // The directory keeps expired warrants → keep only those still trading, and record their underlyings for live CW metrics.
+      if (tab === "CW") {
+        const today = QuoteModel.vnDate(), qs = (await Feed.quotes(syms)).filter(q => q.cw && q.cw.lastTrade >= today);
+        cwUnderlyings = [...new Set(qs.map(q => q.cw.underlying).filter(WatchParse.isSymbol))];
+        syms = qs.map(q => q.sym).sort();
+      }
     } else syms = await Feed.list(tab);
     if (syms.length) lists.set(tab, syms);
     return syms;
@@ -59,13 +67,21 @@ const Board = (() => {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
       if (S.tab === "flows") S.syms = FlowsView.symbols();
       if (!S.syms.length && S.tab !== "watch") { const syms = await symbolsFor(S.tab); if (gen !== S.gen || seq !== S.seq) return; S.syms = syms; }
-      // Alert tickers outside the current tab ride along in the same poll (not shown in the table).
-      const want = [...new Set([...S.syms, ...Alerts.symbols()])];
+      // Alert / portfolio / CW-underlying tickers ride along in the same poll (not shown as rows unless in S.syms).
+      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : [])];
+      const want = [...new Set([...S.syms, ...extra])];
       const [qs, idx] = await Promise.all([want.length ? Feed.quotes(want) : [], Feed.indices()]);
       if (gen !== S.gen || seq !== S.seq) return;
+      const qMap = new Map(qs.map(q => [q.sym, q])), todayIso = QuoteModel.vnIso();
       const vn30 = idx.find(x => x.name === "VN30");
-      if (vn30 && vn30.value) for (const q of qs) if (q.fut) q.fut.basis = (q.last || q.ref) - vn30.value;
-      Object.assign(S, { quotes: new Map(qs.map(q => [q.sym, q])), at: new Date(), error: false, loading: false });
+      for (const q of qs) {
+        if (q.fut) {
+          if (vn30 && vn30.value) q.fut.basis = (q.last || q.ref) - vn30.value;
+          q.fut.tradeDays = DerivMath.daysLeft(q.fut.mature, todayIso).tradeDays;
+        }
+        if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, qMap.get(q.cw.underlying), todayIso);
+      }
+      Object.assign(S, { quotes: qMap, at: new Date(), error: false, loading: false });
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
       IndexStrip.render(idx, { tab: S.tab, quotes: S.quotes });
       checkAlerts(S.quotes);
@@ -108,20 +124,58 @@ const Board = (() => {
   }
 
   function visibleQuotes() {
-    const all = S.syms.map(s => S.quotes.get(s)).filter(Boolean);
+    let all = S.syms.map(s => S.quotes.get(s)).filter(Boolean);
+    if (S.tab === "CW") {
+      if (cwFilter.und) all = all.filter(q => q.cw?.underlying === cwFilter.und);
+      if (cwFilter.iss) all = all.filter(q => q.cw?.issuer === cwFilter.iss);
+    }
     const toks = filterText.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
     return toks.length ? all.filter(q => toks.some(t => q.sym.startsWith(t))) : all;
   }
 
+  function renderCwBar() {
+    const bar = $("cwFilter");
+    if (!bar) return;
+    const onCw = S.tab === "CW" && !MarketTabs.is(S.tab);
+    bar.hidden = !onCw;
+    if (!onCw) { bar.innerHTML = ""; return; }
+    const all = S.syms.map(s => S.quotes.get(s)).filter(q => q && q.cw);
+    const unds = [...new Set(all.map(q => q.cw.underlying).filter(Boolean))].sort();
+    const isss = [...new Set(all.map(q => q.cw.issuer).filter(Boolean))].sort();
+    const opt = (list, cur, any) => `<option value="">${Dom.esc(any)}</option>` + list.map(v => `<option value="${Dom.esc(v)}"${v === cur ? " selected" : ""}>${Dom.esc(v)}</option>`).join("");
+    bar.innerHTML = `<label class="chk">${Dom.esc(T("CK cơ sở"))} <select data-cwf="und">${opt(unds, cwFilter.und, T("Tất cả"))}</select></label>`
+      + `<label class="chk">${Dom.esc(T("Tổ chức PH"))} <select data-cwf="iss">${opt(isss, cwFilter.iss, T("Tất cả"))}</select></label>`
+      + ((cwFilter.und || cwFilter.iss) ? `<button data-cwf="reset">${Dom.esc(T("Xoá lọc"))}</button>` : "");
+  }
+
+  function renderSummary(list) {
+    const el = $("boardSummary");
+    if (!el) return;
+    if (!list.length || MarketTabs.is(S.tab)) { el.innerHTML = ""; return; }
+    let up = 0, down = 0, same = 0, val = 0, fNet = 0;
+    for (const q of list) {
+      if (q.last) { if (q.chg > 0) up++; else if (q.chg < 0) down++; else same++; }
+      val += q.val || 0;
+      if (!q.fut) fNet += Mkt.foreignNet(q) / 1e9;
+    }
+    el.innerHTML = `<span class="up">▲${up}</span> <span class="ref">■${same}</span> <span class="down">▼${down}</span>`
+      + (val > 0 ? ` · ${Dom.esc(T("GTGD {v} tỷ", { v: Fmt.en(val, val >= 100 ? 0 : 1) }))}` : "")
+      + (Math.abs(fNet) >= 0.05 ? ` · <span class="${fNet > 0 ? "up" : "down"}">${Dom.esc(T("NN {v} tỷ", { v: Fmt.signed(fNet, 1) }))}</span>` : "");
+  }
+
   function draw(force = false) {
-    if (MarketTabs.is(S.tab)) { const qs = S.syms.map(s => S.quotes.get(s)).filter(Boolean); MarketTabs.render(S.tab, qs); Controls.count(qs.length, S.syms.length); renderDetail(); return; }
+    Portfolio.renderBanner(S.quotes);
+    renderCwBar();
+    if (MarketTabs.is(S.tab)) { const qs = S.syms.map(s => S.quotes.get(s)).filter(Boolean); MarketTabs.render(S.tab, qs); Controls.count(qs.length, S.syms.length); renderSummary([]); renderDetail(); return; }
     const list = visibleQuotes();
     Notes.decorate(list);
-    if (list.length) BoardView.render(list, viewOpts(), force);
+    Portfolio.decorate(list);
+    if (list.length) BoardView.render(list, viewOpts(), force, S.tab === "watch");
     else if (!S.loading && S.tab === "watch" && !S.syms.length) BoardView.message(T("Danh mục trống — gõ mã vào ô “Lọc / thêm mã” rồi bấm ★ Thêm."));
     else if (!S.loading && S.quotes.size) BoardView.message(T("Không có mã khớp bộ lọc “{q}”.", { q: filterText }));
     else if (!S.loading && !S.error) BoardView.message(T("Không có mã nào."));
     Controls.count(list.length, S.syms.length);
+    renderSummary(list);
     renderDetail();
   }
 
@@ -203,5 +257,23 @@ const Board = (() => {
   Watch.onChange(onWatchChange);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && opts.rate !== "off" && !(S.loading && !S.syms.length)) tick(); else schedule(); });
 
-  return { TABS, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, payload, setBad: b => { S.bad = b; } };
+  // Open any listed ticker in the detail pane even if it is not in the current board tab.
+  async function selectAny(sym) {
+    if (!WatchParse.isSymbol(sym)) return;
+    if (!S.quotes.has(sym)) {
+      try {
+        const [q] = await Feed.quotes([sym]);
+        if (q) { S.quotes.set(q.sym, q); S.selQuote = q; }
+      } catch (e) { console.warn("Board.selectAny - fetch quote fail", sym, e); }
+    }
+    select(sym, true);
+  }
+
+  function setCwFilter(k, v) {
+    if (k === "reset") cwFilter = { und: "", iss: "" };
+    else if (k === "und" || k === "iss") cwFilter[k] = v;
+    draw(true);
+  }
+
+  return { TABS, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();

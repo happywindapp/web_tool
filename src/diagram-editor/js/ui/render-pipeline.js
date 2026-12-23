@@ -25,13 +25,14 @@ function mountSvg(res) {
   if (vb && vb.width) { node.setAttribute("width", vb.width); node.setAttribute("height", vb.height); }
   $("view").style.backgroundColor = lastBg = res.bg;
   if (fitNext) { fitNext = false; PanZoom.center(); }
+  if (typeof PreviewNav !== "undefined") PreviewNav.afterRender(res);
 }
 
 function fillPick(pick) {
   const sel = $("pickSel");
   sel.hidden = !pick;
   if (!pick) return;
-  sel.title = T("Chọn view cần vẽ");
+  sel.title = pick.title || T("Chọn view cần vẽ");
   sel.replaceChildren(...pick.options.map(([v, label]) => new Option(label, v)));
   sel.value = pick.value;
   sel.dataset.key = pick.key;
@@ -58,6 +59,7 @@ async function render() {
     if (res.external) return drawioReport();
     mountSvg(res);
     fillPick(res.pick);
+    $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
     flash(res.warnings?.length ? `⚠ ${res.warnings.slice(0, 4).join(" · ")}` : "", res.warnings?.length ? "warn" : "muted");
     VersionHistory.add(store, code, cfgText);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://api.alternative.me https://quan111.goatcounter.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
 <title>Bảng giá Crypto &amp; On-chain</title>
 <style>
 /* @include ../data-workbench/styles/base.css */
@@ -19,6 +19,7 @@
 /* @include styles/bitcoin-onchain.css */
 /* @include styles/btc-wallet-whale.css */
 /* @include styles/correlation-and-multi-chart.css */
+/* @include styles/crypto-pro-features.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -41,6 +42,7 @@
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>Bảng giá Crypto &amp; On-chain</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
+  <button id="cmdBtn" title="Tìm nhanh coin, tab hoặc công cụ (Ctrl+K hoặc /)">⌘ Tìm nhanh</button>
   <button id="share" title="Chép link chứa tab + danh mục + tuỳ chọn (nằm sau dấu #, không gửi lên máy chủ; không kèm vị thế của bạn)">🔗 Chia sẻ link</button>
   <button id="alertsBtn" title="Cảnh báo giá cho các coin (lưu trong trình duyệt này)">🔔 Cảnh báo</button>
   <button id="calcBtn" title="DCA backtest, quy đổi coin ↔ USD ↔ VND, tính giá thanh lý Futures, khối lượng theo rủi ro">🧮 Công cụ</button>
@@ -75,7 +77,7 @@
 <main class="work pane-scroller" id="work">
   <section class="pane board-pane">
     <div class="bar"><b id="boardTitle">★ Danh mục</b><span id="count" class="muted"></span><span id="liveBadge" class="badge"></span></div>
-    <div class="scroll" id="boardBox"><div id="subBar" class="subbar" hidden data-i18n-skip></div><div id="pfBar" data-i18n-skip hidden></div><table id="board" class="board"></table></div>
+    <div class="scroll" id="boardBox"><div id="subBar" class="subbar" hidden data-i18n-skip></div><div id="pfBar" data-i18n-skip hidden></div><div id="futExtra" hidden data-i18n-skip></div><table id="board" class="board"></table></div>
     <div class="scroll market" id="marketView" hidden data-i18n-skip></div>
   </section>
   <section class="pane detail-pane">
@@ -94,6 +96,7 @@
       <section class="dpanel" data-tab="advice" hidden><div id="dAdvice"></div></section>
       <section class="dpanel" data-tab="book" hidden><div id="dBook"></div></section>
       <section class="dpanel" data-tab="deriv" hidden><div id="dDeriv"></div></section>
+      <section class="dpanel" data-tab="news" hidden><div id="dNews"></div></section>
       <section class="dpanel" data-tab="profile" hidden><div id="dProfile"></div></section>
     </div>
   </section>
@@ -129,6 +132,7 @@
 // @include js/i18n/en-crypto-screener-and-signal-alert-strings.js
 // @include js/i18n/en-crypto-advice-backtest-strings.js
 // @include js/i18n/en-crypto-correlation-and-multi-chart-strings.js
+// @include js/i18n/en-crypto-pro-features-strings.js
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
@@ -141,6 +145,9 @@
 // @include js/model/coin-symbol-parser.js
 // @include js/model/crypto-alert-rules.js
 // @include js/model/portfolio-and-trade-calculators.js
+// @include js/model/portfolio-analytics-and-journal.js
+// @include js/model/seasonality-and-rotation-math.js
+// @include js/model/derivatives-arbitrage-and-oi-math.js
 // @include js/model/board-columns-crypto.js
 // @include js/model/watchlist-export-file-format.js
 // @include js/model/market-overview-math.js
@@ -169,6 +176,9 @@
 // @include js/data/binance-spot-client.js
 // @include js/data/binance-live-stream.js
 // @include js/data/binance-futures-client.js
+// @include js/data/binance-liquidation-stream.js
+// @include js/data/crypto-news-client.js
+// @include js/data/multichain-wallet-client.js
 // @include js/data/coingecko-client.js
 // @include js/data/coin-directory-and-row-merge.js
 // @include js/data/coin-daily-bars-cache-loader.js
@@ -186,6 +196,12 @@
 // @include js/ui/board-table-view.js
 // @include js/ui/global-stats-strip-view.js
 // @include js/ui/portfolio-summary-bar.js
+// @include js/ui/portfolio-journal-and-analytics-dialog.js
+// @include js/ui/futures-analytics-panel.js
+// @include js/ui/rrg-rotation-chart.js
+// @include js/ui/coin-seasonality-section.js
+// @include js/ui/coin-news-view.js
+// @include js/ui/command-palette-dialog.js
 // @include js/ui/coin-picks-view.js
 // @include js/ui/market-overview-view.js
 // @include js/ui/coin-technical-screener-view.js

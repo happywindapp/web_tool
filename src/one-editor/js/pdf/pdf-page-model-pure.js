@@ -1,5 +1,5 @@
 // PDF tab page list: [{ k, s, i, r, w?, h?, c? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270,
-// c crop [x0, y0, x1, y1] as fractions of the page as pdf.js shows it unrotated by r (y up).
+// c crop [x0, y0, x1, y1] as fractions of the page as pdf.js shows it unrotated by r (y up); o placed images [{ id, b: rect in that same frame, a: picture turned 0/90/180/270 clockwise }].
 // Every op returns a new array (old one kept for undo); keys = Set / array of selected k.
 const PdfModel = (() => {
   let seq = 0;
@@ -68,15 +68,18 @@ const PdfModel = (() => {
     idx.forEach((i, j) => { out[i] = mixed[j]; });
     return out;
   }
+  // Page k with its placed images replaced (empty list drops them).
+  const place = (pages, k, list) => pages.map(p => { if (p.k !== k) return p; const q = { ...p, o: list }; if (!list?.length) delete q.o; return q; });
   const pick = (pages, keys) => pages.filter(has(keys));
-  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r && String(p.c) === String(b[i].c));
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r && String(p.c) === String(b[i].c) && p.o === b[i].o);
   // Source indexes the pages still use (blank pages need none).
   const used = pages => [...new Set(pages.filter(p => p.s >= 0).map(p => p.s))].sort((a, b) => a - b);
   // Hot exit form without keys; restore gives fresh keys.
-  const plain = pages => pages.map(({ s, i, r, w, h, c }) => (s < 0 ? { s, i, r, w, h } : c ? { s, i, r, c } : { s, i, r }));
+  const plain = pages => pages.map(({ s, i, r, w, h, c, o }) => ({ s, i, r, ...(s < 0 ? { w, h } : c ? { c } : {}), ...(o?.length ? { o } : {}) }));
   const okCrop = c => Array.isArray(c) && c.length === 4 && c.every(v => typeof v === "number" && v >= 0 && v <= 1) && c[0] < c[2] && c[1] < c[3];
+  const okMark = m => m && typeof m.id === "string" && Array.isArray(m.b) && m.b.length === 4 && m.b.every(v => typeof v === "number" && Math.abs(v) < 10) && m.b[0] < m.b[2] && m.b[1] < m.b[3] && [0, 90, 180, 270].includes(m.a);
   const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r))
-    .map(p => { const q = { ...p, k: key() }; if (!okCrop(q.c)) delete q.c; return q; });
+    .map(p => { const q = { ...p, k: key() }; if (!okCrop(q.c)) delete q.c; if (Array.isArray(q.o)) q.o = q.o.filter(okMark); if (!q.o?.length) delete q.o; return q; });
 
   // Undo / redo of whole page lists (cheap: pages are small objects shared between states).
   function history(limit = 50) {
@@ -90,5 +93,5 @@ const PdfModel = (() => {
     };
   }
 
-  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, expand, alternate, interleave, pick, same, used, plain, revive, okCrop, history };
+  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, expand, alternate, interleave, place, pick, same, used, plain, revive, okCrop, history };
 })();

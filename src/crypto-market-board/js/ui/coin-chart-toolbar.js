@@ -5,6 +5,7 @@ const CoinBar = (() => {
   const RANGES = [["1D", 1, "1 ngày"], ["1W", 7, "1 tuần"], ["1M", 31, "1 tháng"], ["3M", 92, "3 tháng"], ["1Y", 366, "1 năm"], ["3Y", 1096, "3 năm"], ["5Y", 1827, "5 năm"], ["10Y", 3653, "10 năm"], ["ALL", 0, "Tất cả"]];
   const DEFAULT = { "1D": "5m", "1W": "1h", "1M": "4h", "3M": "1d", "1Y": "1d", "3Y": "1w", "5Y": "1w", "10Y": "1M", ALL: "1M" };
   const TYPES = [["candle", "Nến"], ["ha", "Heikin-Ashi"], ["bar", "OHLC"], ["line", "Đường"], ["area", "Vùng"], ["baseline", "Baseline"]];
+  const QUOTES = ["USDT", "BTC", "ETH", "SOL"];
   const SCALES = [["normal", "Thang giá"], ["log", "Thang log"], ["pct", "Thang % thay đổi"]];
   const TOOLS = [["h", "─", "Đường ngang: bấm 1 điểm"], ["t", "╱", "Đường xu hướng: bấm 2 điểm"], ["f", "Fib", "Fibonacci thoái lui: bấm đỉnh/đáy rồi điểm còn lại"], ["m", "📏", "Đo % thay đổi giữa 2 điểm"]];
   const MAX_BARS = 5000;
@@ -20,7 +21,8 @@ const CoinBar = (() => {
   const rangeOpts = s => RANGES.map(([k, , l]) => `<option value="${k}"${k === s.range ? " selected" : ""}>${e(T(l))}</option>`).join("");
   const ivOpts = s => INTERVALS.map(([k, l]) => `<option value="${k}"${k === s.interval ? " selected" : ""}${valid(s.range, k) ? "" : " disabled"}>${l}</option>`).join("");
   const timeSels = s => `<select data-c="range" title="${e(T("Khoảng thời gian"))}">${rangeOpts(s)}</select><select data-c="interval" title="${e(T("Khung nến"))}">${ivOpts(s)}</select>`;
-  const compact = s => timeSels(s)
+  const quoteSel = s => `<select data-c="quote" title="${e(T("Định giá theo (xem tỷ giá chéo vd ETH/BTC)"))}">${QUOTES.map(q => `<option value="${q}"${q === (s.quote || "USDT") ? " selected" : ""}>/${q}</option>`).join("")}</select>`;
+  const compact = s => timeSels(s) + quoteSel(s)
     + `<select data-c="type" title="${e(T("Kiểu biểu đồ"))}">${opts(TYPES, s.type)}</select>`
     + `<button data-c="open" class="chart-btn" title="${e(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📊 Full</button>`;
 
@@ -41,7 +43,7 @@ const CoinBar = (() => {
   }
 
   function full(s, tool, pickOpen) {
-    return picker(s, pickOpen) + timeSels(s)
+    return picker(s, pickOpen) + timeSels(s) + quoteSel(s)
       + `<select data-c="type" title="${e(T("Kiểu biểu đồ"))}">${opts(TYPES, s.type)}</select>`
       + `<select data-c="scale" title="${e(T("Thang giá"))}">${opts(SCALES, s.scale)}</select>`
       + `<label class="chk"><input type="checkbox" data-c="volume"${s.volume ? " checked" : ""}>${e(T("Khối lượng"))}</label>`
@@ -58,5 +60,5 @@ const CoinBar = (() => {
     }).join("");
   }
 
-  return { INTERVALS, RANGES, TYPES, SCALES, DEFAULT, compact, full, chips, need, valid, fix, days };
+  return { INTERVALS, RANGES, TYPES, SCALES, QUOTES, DEFAULT, compact, full, chips, need, valid, fix, days };
 })();

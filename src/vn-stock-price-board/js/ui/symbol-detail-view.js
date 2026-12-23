@@ -1,6 +1,6 @@
-// Detail pane for the selected symbol: price, stats, 3-level order book, intraday chart, active buy/sell and match history.
+// Detail pane for the selected symbol: price, stats, 3-level order book, intraday chart, Volume-by-Price, whale tape and match history.
 const DetailView = (() => {
-  let top, overview, bottom;
+  let top, overview, bottom, minBn = 0, lastState = null;
   const TRADE_ROWS = 150;
 
   const stat = (label, val, cls = "") => `<div><span>${Dom.esc(T(label))}</span><b class="${cls}">${Dom.esc(val)}</b></div>`;
@@ -12,10 +12,19 @@ const DetailView = (() => {
       stat("Mở cửa", p(q.open), tone(q.open)), stat("Cao", p(q.high), tone(q.high)), stat("Thấp", p(q.low), tone(q.low)),
       stat("Trung bình", p(q.avg), tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
       stat("NN mua", Fmt.vol(q.fBuy, unit) || "0"), stat("NN bán", Fmt.vol(q.fSell, unit) || "0"), stat("Room NN", Fmt.big(q.room) || "—")];
-    if (q.cw) out.push(stat("CK cơ sở", q.cw.underlying || "—"), stat("Giá thực hiện", q.cw.strike ? Fmt.en(q.cw.strike, 2) : "—"),
-      stat("Tỷ lệ chuyển đổi", q.cw.ratio || "—"), stat("Ngày GD cuối", ymd(q.cw.lastTrade) || "—"), stat("Ngày đáo hạn", ymd(q.cw.maturity) || "—"));
+    if (q.cw) {
+      out.push(stat("CK cơ sở", q.cw.underlying || "—"), stat("Giá thực hiện", q.cw.strike ? Fmt.en(q.cw.strike, 2) : "—"),
+        stat("Tỷ lệ chuyển đổi", q.cw.ratio || "—"), stat("Ngày GD cuối", ymd(q.cw.lastTrade) || "—"), stat("Ngày đáo hạn", ymd(q.cw.maturity) || "—"));
+      if (q.cwCalc) {
+        if (q.cwCalc.breakEven) out.push(stat("Điểm hoà vốn", Fmt.price(q.cwCalc.breakEven)));
+        if (Number.isFinite(q.cwCalc.premiumPct)) out.push(stat("Độ lệch (Premium)", Fmt.signed(q.cwCalc.premiumPct, 1) + "%", q.cwCalc.premiumPct <= 0 ? "up" : q.cwCalc.premiumPct > 15 ? "down" : ""));
+        if (q.cwCalc.moneyness) out.push(stat("Trạng thái", q.cwCalc.moneyness, q.cwCalc.moneyness === "ITM" ? "up" : q.cwCalc.moneyness === "OTM" ? "down" : "ref"));
+        if (Number.isFinite(q.cwCalc.gearing)) out.push(stat("Đòn bẩy", Fmt.en(q.cwCalc.gearing, 1) + "×"));
+        if (Number.isFinite(q.cwCalc.calDays)) out.push(stat("Còn lại", T("{n} ngày", { n: q.cwCalc.calDays }), q.cwCalc.calDays <= 14 ? "down" : ""));
+      }
+    }
     if (q.fut) out.push(stat("HĐ mở (OI)", Fmt.en(q.fut.oi)), stat("Basis so với VN30", Number.isFinite(q.fut.basis) ? Fmt.signed(q.fut.basis, 1) : "—", q.fut.basis > 0 ? "up" : q.fut.basis < 0 ? "down" : ""),
-      stat("Ngày đáo hạn", q.fut.mature || "—"));
+      stat("Ngày đáo hạn", q.fut.mature || "—"), ...(Number.isFinite(q.fut.tradeDays) ? [stat("Còn lại", T("{n} phiên", { n: q.fut.tradeDays }))] : []));
     return `<div class="stats">${out.join("")}</div>`;
   }
 
@@ -36,21 +45,67 @@ const DetailView = (() => {
       + `<span class="up">${Dom.esc(T("Mua chủ động {v}", { v: Fmt.vol(s.B, unit) || "0" }))}</span><span class="down">${Dom.esc(T("Bán chủ động {v}", { v: Fmt.vol(s.S, unit) || "0" }))}</span></div>`;
   }
 
+  function volumeProfile(trades, q, unit) {
+    const p = TradeAnalysis.profile(trades);
+    if (!p.levels.length) return "";
+    // Keep top 20 levels by volume, then display sorted high → low price for readability.
+    const shown = p.levels.length > 20 ? [...p.levels].sort((a, b) => b.total - a.total).slice(0, 20).sort((a, b) => b.price - a.price) : p.levels;
+    const max = Math.max(1, ...shown.map(lv => lv.total));
+    const rows = shown.map(lv => {
+      const tone = QuoteModel.tone(lv.price, q), poc = lv.price === p.poc;
+      const bw = (lv.buy / max * 100).toFixed(1), sw = (lv.sell / max * 100).toFixed(1), ow = (lv.other / max * 100).toFixed(1);
+      const pct = p.totVol ? (lv.total / p.totVol * 100).toFixed(1) : "0";
+      return `<tr${poc ? ' class="vp-poc"' : ""}><td class="${tone}">${Fmt.price(lv.price)}${poc ? ' <span class="badge">POC</span>' : ""}</td>`
+        + `<td class="vp-bar"><div><i class="up" style="width:${bw}%"></i><i class="down" style="width:${sw}%"></i><i class="ref" style="width:${ow}%"></i></div></td>`
+        + `<td>${Fmt.vol(lv.total, unit)} <span class="muted">(${pct}%)</span></td></tr>`;
+    }).join("");
+    return `<div class="dsec"><b>${Dom.esc(T("Phân bổ KL theo mức giá"))}</b><span class="muted">${Dom.esc(T("POC {p}", { p: Fmt.price(p.poc) }))}</span></div>`
+      + `<table class="dtable vp-tbl"><tbody>${rows}</tbody></table>`;
+  }
+
+  function whaleControls(trades, q, unit) {
+    if (q.fut) return { html: "", list: trades };
+    const w = TradeAnalysis.whales(trades, minBn, false);
+    const label = v => v === 0 ? T("Tất cả") : v < 1 ? `≥ ${Math.round(v * 1000)} ${T("tr")}` : `≥ ${v} ${T("tỷ")}`;
+    const opts = TradeAnalysis.THRESHOLDS.map(v => `<option value="${v}"${v === minBn ? " selected" : ""}>${Dom.esc(label(v))}</option>`).join("");
+    let cmp = "";
+    if (minBn > 0) {
+      const bar = (name, b) => {
+        const tot = b.B + b.S || 1, bp = (b.B / tot * 100).toFixed(0), sp = (b.S / tot * 100).toFixed(0);
+        return `<div class="wh-row"><span>${Dom.esc(name)} (${Fmt.en(b.count)} · ${Fmt.en(b.valBn, 1)} ${Dom.esc(T("tỷ"))})</span>`
+          + `<div class="sbar"><i class="up" style="width:${bp}%"></i><i class="down" style="width:${sp}%"></i></div>`
+          + `<span class="up">${Dom.esc(T("M"))} ${bp}%</span> <span class="down">${Dom.esc(T("B"))} ${sp}%</span></div>`;
+      };
+      cmp = `<div class="wh-box">${bar(T("Lệnh lớn"), w.big)}${bar(T("Lệnh nhỏ"), w.small)}</div>`;
+    }
+    const barHtml = `<div class="dsec"><b>${Dom.esc(T("Lịch sử khớp lệnh"))}</b>`
+      + `<label class="chk">${Dom.esc(T("Lọc lệnh lớn"))} <select id="dWhale">${opts}</select></label></div>${cmp}`;
+    return { html: barHtml, list: w.list };
+  }
+
   function tradeList(trades, q, unit) {
+    if (!trades.length) return `<p class="muted pad">${Dom.esc(T("Không có lệnh nào đạt ngưỡng lọc."))}</p>`;
     const rows = trades.slice(-TRADE_ROWS).reverse().map(t => {
       const tone = QuoteModel.tone(t.price, q), side = t.side === "B" ? T("M") : t.side === "S" ? T("B") : "";
-      return `<tr><td>${Dom.esc(t.time)}</td><td class="${tone}">${Fmt.price(t.price)}</td><td class="${tone}">${Fmt.signed((Math.round(t.price * 100) - Math.round(q.ref * 100)) / 100)}</td>`
-        + `<td>${Fmt.vol(t.vol, unit)}</td><td class="${t.side === "B" ? "up" : t.side === "S" ? "down" : ""}">${Dom.esc(side)}</td></tr>`;
+      const val = !q.fut ? TradeAnalysis.valBn(t, false) : 0;
+      const big = val >= 1 ? ' class="wh-hi"' : "";
+      return `<tr${big}><td>${Dom.esc(t.time)}</td><td class="${tone}">${Fmt.price(t.price)}</td><td class="${tone}">${Fmt.signed((Math.round(t.price * 100) - Math.round(q.ref * 100)) / 100)}</td>`
+        + `<td>${Fmt.vol(t.vol, unit)}</td>${!q.fut ? `<td class="muted">${val >= 0.01 ? Fmt.en(val, 2) : ""}</td>` : ""}`
+        + `<td class="${t.side === "B" ? "up" : t.side === "S" ? "down" : ""}">${Dom.esc(side)}</td></tr>`;
     }).join("");
-    return `<table class="trades"><thead><tr><th>${Dom.esc(T("Giờ"))}</th><th>${Dom.esc(T("Giá"))}</th><th>+/-</th><th>${Dom.esc(T("KL"))}</th><th>${Dom.esc(T("M/B"))}</th></tr></thead><tbody>${rows}</tbody></table>`
+    return `<table class="trades"><thead><tr><th>${Dom.esc(T("Giờ"))}</th><th>${Dom.esc(T("Giá"))}</th><th>+/-</th><th>${Dom.esc(T("KL"))}</th>`
+      + `${!q.fut ? `<th>${Dom.esc(T("Tỷ"))}</th>` : ""}<th>${Dom.esc(T("M/B"))}</th></tr></thead><tbody>${rows}</tbody></table>`
       + (trades.length > TRADE_ROWS ? `<p class="muted">${Dom.esc(T("Hiện {n} / {total} lệnh khớp gần nhất.", { n: TRADE_ROWS, total: Fmt.en(trades.length) }))}</p>` : "");
   }
 
   // s = { q, name, watched, unit, trades: array | null, tradeState: "loading" | "error" | "ok" }
   function render(s) {
+    lastState = s;
     if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; overview.innerHTML = ""; bottom.innerHTML = ""; return; }
     const q = s.q, tone = QuoteModel.tone(q.last || q.ref, q), tip = s.watched ? T("Bỏ khỏi danh mục") : T("Thêm vào danh mục");
+    const t2 = !q.fut ? QuoteModel.settlementDate() : null;
     const head = `<div class="dh"><div><b class="dsym ${tone}">${Dom.esc(q.sym)}</b> <span class="badge">${Dom.esc(q.ex)}</span>`
+      + (t2 ? ` <span class="badge" title="${Dom.esc(T("Ngày cổ phiếu / tiền về tài khoản (T+2) nếu giao dịch hôm nay"))}">T+2: ${Dom.esc(t2.dmy)}</span>` : "")
       + `<button id="dStar" class="star${s.watched ? " on" : ""}" title="${Dom.esc(tip)}">${s.watched ? "★" : "☆"}</button>`
       + `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`
       + `<button id="dAlert" class="bell" title="${Dom.esc(T("Đặt cảnh báo giá cho mã này"))}">🔔</button>`
@@ -61,12 +116,22 @@ const DetailView = (() => {
     if (s.tradeState === "loading") tail = `<p class="muted pad">${Dom.esc(T("Đang tải lịch sử khớp lệnh…"))}</p>`;
     else if (s.tradeState === "error") tail = `<p class="bad pad">${Dom.esc(T("Không tải được lịch sử khớp lệnh."))}</p>`;
     else if (!s.trades || !s.trades.length) tail = `<p class="muted pad">${Dom.esc(T("Chưa có lệnh khớp trong ngày."))}</p>`;
-    else tail = ChartSvg.intraday(s.trades, q) + sides(s.trades, s.unit) + tradeList(s.trades, q, s.unit);
+    else {
+      const wh = whaleControls(s.trades, q, s.unit);
+      tail = ChartSvg.intraday(s.trades, q) + sides(s.trades, s.unit) + volumeProfile(s.trades, q, s.unit) + wh.html + tradeList(wh.list, q, s.unit);
+    }
     top.innerHTML = head;
     ProCalcLink.attach(top.querySelector("#dCalc"), q);
-    overview.innerHTML = stats(q, s.unit) + book(q, s.unit);
+    overview.innerHTML = stats(q, s.unit) + book(q, s.unit) + (typeof Portfolio !== "undefined" ? Portfolio.inlineHtml(q.sym, q) : "");
     bottom.innerHTML = `<div class="dsec"><b>${Dom.esc(T("Diễn biến trong ngày"))}</b><button id="dReload" title="${Dom.esc(T("Tải lại lịch sử khớp lệnh"))}">↻</button></div>` + tail;
   }
 
-  return { init: (t, o, b) => { top = t; overview = o; bottom = b; }, render };
+  function setWhale(v) {
+    const n = +v;
+    if (!TradeAnalysis.THRESHOLDS.includes(n)) return;
+    minBn = n;
+    if (lastState) render(lastState);
+  }
+
+  return { init: (t, o, b) => { top = t; overview = o; bottom = b; }, render, setWhale };
 })();

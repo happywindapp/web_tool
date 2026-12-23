@@ -34,16 +34,17 @@ thanh chỉ số, tab sàn/rổ, danh mục ★, pane chi tiết (sổ lệnh, c
 - **Tab** (`?tab=`): `watch` (★ Danh mục) · `VN30` · `VN100` · `hose` · `hnx` · `HNX30` · `upcom` · `ETF` · `CW` · `PS` (Phái sinh) · `market` · `screener` · `flows` (Dòng tiền) + rổ khác `VNMID VNSML VNDIAMOND VNFINLEAD VNX50`.
 - **Ngoại lệ có chủ đích với checklist "Dữ liệu mẫu"**: tool **không** có dropdown `Samples` trên toolbar (user yêu cầu bỏ 2026-11-14, toolbar dành cho danh mục / lọc); dữ liệu mẫu chỉ còn qua `?demo=<key>` — đừng thêm lại dropdown.
 - **`?demo=`**: `banks` · `brokers` · `realestate` · `materials` · `energy` · `consumer` · `broken` (có token sai `12`, `VN-30` + mã không tồn tại `XYZ`, `NOTREAL1` ⇒ footer báo lỗi). Mẫu thay danh mục, giữ bản cũ cho `↶ Khôi phục danh mục trước`.
-- **Link chia sẻ** `#pako:` payload `{ tab, watch: [mã], opts: { rate, unit, hl, fr, compact }, sort: { key, dir }, sym, chart: { range, interval, type, scale, volume, compare, ind: [{ id, p }], layout: 1|2|4, cells: [{ sym, interval }] ×3 }, dtab, fin: { kind, period } }`; `?data=VNM,FPT` = danh mục thô (đi lên server, chỉ dùng cho dữ liệu ngắn).
+- **Link chia sẻ** `#pako:` payload `{ tab, watch: [mã], opts: { rate, unit, hl, fr, compact, tg, pos }, sort: { key, dir }, sym, chart: { range, interval, type, scale, volume, compare, ind: [{ id, p }], layout: 1|2|4, cells: [{ sym, interval }] ×3 }, dtab, fin: { kind, period } }` (**không** kèm dữ liệu vị thế/cảnh báo/nét vẽ); `?data=VNM,FPT` = danh mục thô (đi lên server, chỉ dùng cho dữ liệu ngắn).
   Payload không tin cậy: mã phải khớp `^[A-Z0-9]{3,10}$` (tối đa 300), tab/sort/option chỉ nhận giá trị đã biết. Link hỏng ⇒ báo lỗi, giữ danh mục.
-- **localStorage** (`web_tool.vn-stock-price-board.*`): `watch`, `watchBackup`, `lists`, `opts`, `tab`, `theme`, `universe`, `chart`, `dtab`, `fin`, `scr`, `alerts`, `notes`, `market.*`, `flowDays`, `flowFloor`, `corrPeriod`.- **CSV**: `bang-gia-<tab>-<yyyymmdd>.csv` (EN `price-board-…`), UTF-8 BOM, cột = cột đang hiện.
+- **localStorage** (`web_tool.vn-stock-price-board.*`): `watch`, `watchBackup`, `lists`, `opts`, `tab`, `theme`, `universe`, `chart`, `dtab`, `fin`, `scr`, `alerts`, `alertSound`, `notes`, `positions`, `posNetFee`, `posAlloc`, `drawings`, `market.*`, `flowDays`, `flowFloor`, `corrPeriod`. **CSV**: `bang-gia-<tab>-<yyyymmdd>.csv` (EN `price-board-…`), UTF-8 BOM, cột = cột đang hiện.
 
 ## 4. Luật xử lý
 
 - Giá đơn vị **nghìn đồng**; KL của feed là **lô 10 cổ phiếu** (cả HOSE/HNX/UPCOM, cả `fBVol`/`fSVolume`) — tuỳ chọn `KL: Cổ phiếu` nhân 10. `fRoom` hiển thị dạng rút gọn như feed.
 - `ot`/`changePc` của mã và `ot` của chỉ số là **không dấu** ⇒ tự tính `chg = last − ref` (so bằng cent, tránh lỗi float). Chỉ số: `oIndex` = đóng cửa hôm trước.
 - Màu (`QuoteModel.tone`): ≥ trần tím · ≤ sàn xanh lơ · = TC vàng · > TC xanh · < TC đỏ; giá `ATO/ATC` trong sổ lệnh giữ nhãn.
-- Phiên (`QuoteModel.phase`, theo giờ VN UTC+7, không biết ngày nghỉ lễ): `<9:00` chưa mở · ATO · liên tục · nghỉ trưa 11:30–13:00 · ATC 14:30–14:45 · PLO · đóng cửa ≥15:00.
+- Phiên (`QuoteModel.phase`, theo giờ VN UTC+7, dùng chung lịch nghỉ sàn 2025–2027 `TradingDays` từ Lịch vạn niên): ngày nghỉ lễ trả `"holiday"` (không poll live / không bắn nhầm cảnh báo); ngày thường `<9:00` chưa mở · ATO · liên tục · nghỉ trưa 11:30–13:00 · ATC 14:30–14:45 · PLO · đóng cửa ≥15:00. Header chi tiết hiện ngày thanh toán **T+2** (`QuoteModel.settlementDate`).
+- Cột bảng giá bổ sung: **GTGD (tỷ)** (`val`, sort được), **NN Ròng** (`fNet = fBuy − fSell`, nhóm ĐTNN, sort được), nhóm **Chứng quyền** (tự động ở tab CW: CK cơ sở +%Δ, Điểm hoà vốn, Độ lệch Premium %, Trạng thái ITM/ATM/OTM, Đòn bẩy, Ngày còn lại + thanh lọc theo CK cơ sở & tổ chức phát hành), cột **Còn (phiên)** ở tab Phái sinh, và nhóm **Vị thế** (`pos`: SL, Lãi/Lỗ %). Thanh tiêu đề bảng có dòng tóm tắt nhanh (số mã tăng/đứng/giảm, tổng GTGD, tổng NN ròng); nút `↻` làm mới tay ngay lập tức; tab `★ Danh mục` hỗ trợ kéo-thả sắp xếp thứ tự khi chưa bật sort cột.
 - Poll: chu kỳ 3/5/10/30s hoặc tạm dừng; ngoài phiên giãn 60s; tab trình duyệt ẩn thì dừng, hiện lại thì poll ngay. Đổi tab bảng huỷ kết quả poll cũ (`gen`).
 - Chứng quyền: `getlistallstock` còn mã đã hết hạn ⇒ lấy quote 1 lần, giữ mã có `CWLastTradingDate ≥ hôm nay`.
 - Lịch sử khớp: tải khi chọn mã; tự tải lại khi Tổng KL đổi và lần tải trước ≥ 20s; nút ↻ tải ngay. `side` B = mua chủ động, S = bán chủ động.
@@ -59,7 +60,7 @@ thanh chỉ số, tab sàn/rổ, danh mục ★, pane chi tiết (sổ lệnh, c
 - Kiểu: Nến · Heikin-Ashi · OHLC · Đường · Vùng · Baseline; thang Giá / Log / % thay đổi; Khối lượng; So với VNINDEX (ép thang %).
 - 18 chỉ báo, thêm nhiều lần với tham số riêng (tối đa 12): trên giá SMA · EMA · WMA · Bollinger · Donchian · Ichimoku · Parabolic SAR · VWAP (chỉ nến phút, reset mỗi phiên);
   khung riêng RSI · MACD · Stochastic · ADX (+DI/−DI) · ATR · CCI · Williams %R · MFI · OBV · ROC (có đường mức 30/70, 20/80…). Pane giá luôn ≥ 1/2 chiều cao.
-- Vẽ (chart lớn, theo mã, trong bộ nhớ): đường ngang · xu hướng · Fibonacci thoái lui (0–100%) · thước đo (Δ giá, %, số nến) · xoá. Legend OHLC + %, KL, giá trị chỉ báo theo crosshair; ⤢ xem toàn bộ; 📷 PNG.
+- Vẽ (chart lớn, lưu theo mã trong `localStorage` `drawings`, tối đa 50 mã × 30 nét, xuất/nhập cùng file JSON danh mục): đường ngang · xu hướng · **vùng giá hỗ trợ/kháng cự (▭)** · Fibonacci thoái lui (0–100%) · thước đo (Δ giá, %, số nến) · **↩ hoàn tác nét cuối** · xoá. Legend OHLC + %, KL, giá trị chỉ báo theo crosshair; ⤢ xem toàn bộ; 📷 PNG.
 - Nến ngày cuối cập nhật theo quote mỗi lần poll (khung 1D; Heikin-Ashi không cập nhật trực tiếp).
 - Tool tự bắt `click` gốc trên vùng chart (thư viện nuốt click thứ 2 nhanh ở điểm khác như double-click); kéo > 6px không tính là click.
 
@@ -194,6 +195,16 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 - Nội dung tiếng Việt ở `js/ui/indicator-guide-content.js`, English ở `js/i18n/en-indicator-guide-strings.js`; test `indicator-guide-and-illustration.test.js`
   bắt buộc mọi id trong `Indicators.DEFS` có đủ 5 mục (≥ 2 ví dụ, ≥ 2 cách phối hợp) và hình không có NaN — thêm chỉ báo mới phải viết hướng dẫn.
 
+### Đợt 5 — danh mục vị thế, khớp lệnh nâng cao, tác động VNINDEX, CW/Basis, bộ lọc kỹ thuật, so sánh & UX (2026-12)
+
+- **💼 Danh mục nắm giữ & Lãi/Lỗ realtime** (`PortfolioMath` pure + `Portfolio`): lưu số CP & giá vốn theo mã ở `localStorage` (`positions`, **không** vào `#pako:`, có trong Xuất/Nhập JSON), tính NAV, tổng vốn, Lãi/Lỗ tạm tính (tuỳ chọn trừ phí bán 0,15% + thuế bán 0,1%), Lãi/Lỗ hôm nay, thanh phân bổ theo mã / theo ngành ICB, nút "+ Mua thêm (TB giá)", form nhập nhanh ngay trong Tổng quan và banner tổng hợp trên đầu `★ Danh mục`; tự ước tính tiền cổ tức sắp nhận (sau thuế 5%) trong `📅 Lịch sự kiện`.
+- **Khớp lệnh nâng cao** (`TradeAnalysis` pure + `DetailView`): biểu đồ ngang **Phân bổ KL theo mức giá (Volume-by-Price)** tách Mua chủ động / Bán chủ động / ATO-ATC + điểm kiểm soát `POC`, và **Lọc lệnh lớn (Whale Tape)** (`≥ 200tr / 500tr / 1 tỷ / 2 tỷ / 5 tỷ`) so sánh tỷ lệ Mua/Bán chủ động giữa lệnh lớn và lệnh nhỏ.
+- **Tổng quan mở rộng**: thêm biểu đồ **Tự doanh CTCK 20/60 phiên** cho từng mã (`Finfo.proprietary`), hệ số **KL / TB 10 phiên**, và **Biểu đồ Basis trong ngày (VN30F − VN30)** (`DerivMath.basisSeries/basisSvg`) khi xem hợp đồng phái sinh.
+- **Tác động VNINDEX** (`Mkt.indexImpact` + `MarketView`): biểu đồ Top 10 kéo tăng / kéo giảm điểm VNINDEX trên tab `Thị trường` (ước lượng theo vốn hoá toàn phần HOSE).
+- **Bộ lọc Kỹ thuật + Cơ bản kết hợp** (`TechScreen` pure + `ScreenView`): mở rộng tab `Bộ lọc` thêm phạm vi quét nến ngày (kết quả lọc cơ bản ≤ 200 mã / VN30 / VN100 / HNX30 / ★ Danh mục), tiêu chí RSI, xu hướng MA20/50/200, KL ≥ × TB20, tín hiệu trong N phiên (Golden/Death Cross, vượt/thủng MA200, MACD, vượt đỉnh/thủng đáy 20 phiên, KL đột biến) và 5 mẫu kỹ thuật.
+- **⚖ So sánh 2–4 mã song song** (`CompareUI`): hộp thoại so sánh đối chiếu định giá, giá hợp lý, phân vị P/E, ROE/ROA/ROIC, cổ tức, điểm Snowflake, Piotroski, Altman Z, hiệu suất 1M–3Y kèm tô sáng chỉ tiêu tốt nhất từng hàng.
+- **Tiện ích UX**: tìm nhanh `/` hoặc `Ctrl+K` với autocomplete không dấu theo cả mã và tên công ty (`Universe.search`, mở thẳng pane chi tiết mã bất kỳ qua `Board.selectAny`), **📰 Tin DM** gom tin mới của tối đa 30 mã trong `★ Danh mục`, **cảnh báo âm thanh** Web Audio API (offline) + nút điền nhanh (`Giá TT / +3% / -3% / Trần / Sàn`).
+
 ### Lưu / nhập / xuất danh mục (`WatchIO`, `WatchFile`)
 
 - Toolbar: **💾 Lưu danh mục** (đặt tên, lưu ★ danh mục hiện tại; dùng chung module `SavedSessions`, localStorage `lists`, ≤ 30 bản) · **📂 Đã lưu** (mở lại → thay danh mục, có ↶ Khôi phục) · **🗑** xoá bản đang mở.
@@ -238,4 +249,4 @@ Test: `node --test src/vn-stock-price-board/tests/*.test.js` (model + phủ từ
 - Không gzip: HOSE ~390 KB/lần poll, UPCOM ~850 KB, lịch sử khớp 1 mã thanh khoản cao tới ~3,5 MB.
 - Sparkline chỉ số chỉ có điểm từ lúc mở trang (feed không có lịch sử chỉ số trong ngày); mở sau giờ ⇒ đường thẳng TC → đóng cửa.
 - Nến lịch sử: ngày từ 2013-01 ("Tất cả" = toàn bộ), phút từ ~2021-11 và thưa ngoài vài tháng; VNDirect chặn User-Agent `HeadlessChrome` (403).
-- Không biết ngày nghỉ lễ (phiên tính theo đồng hồ). Thanh chỉ số chỉ có 4 mã đã xác minh (`10` VNINDEX, `11` VN30, `02` HNX, `03` UPCOM); mã `12`, `20`–`26` chưa rõ là chỉ số nào nên chưa hiện.
+- Lịch nghỉ sàn chính thức phủ 2025–2027 qua `TradingDays` (năm khác ước tính theo ngày lễ luật định). Thanh chỉ số chỉ có 4 mã đã xác minh (`10` VNINDEX, `11` VN30, `02` HNX, `03` UPCOM); mã `12`, `20`–`26` chưa rõ là chỉ số nào nên chưa hiện.

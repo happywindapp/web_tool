@@ -99,5 +99,7 @@ const Me = (() => {
     $("detail").addEventListener("click", e => { if (e.target.closest("[data-me-edit]")) openDialog(); });
   }
 
-  return { init, mark, section, has: () => !!pf };
+  function reload() { set(valid(o.store.get("me", null))); }
+
+  return { init, mark, section, has: () => !!pf, profile: () => pf, reload };
 })();

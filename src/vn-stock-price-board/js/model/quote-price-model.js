@@ -11,15 +11,17 @@ const QuoteModel = (() => {
   }
 
   function quote(r) {
-    const ref = num(r.r), last = num(r.lastPrice);
+    const ref = num(r.r), last = num(r.lastPrice), totVol = num(r.lot), avg = num(r.avePrice);
     const chg = last ? (cents(last) - cents(ref)) / 100 : 0;
+    const fBuy = num(r.fBVol), fSell = num(r.fSVolume), isFut = r.sType === "D";
+    const px = avg || last || ref;
     return {
       sym: String(r.sym || ""), ex: EX[r.marketId] || String(r.marketId || ""), type: String(r.sType || "S"),
       ceil: num(r.c), floor: num(r.f), ref,
       bids: [level(r.g1), level(r.g2), level(r.g3)], asks: [level(r.g4), level(r.g5), level(r.g6)],
       last, lastVol: num(r.lastVolume), chg, pct: last && ref ? chg / ref * 100 : 0,
-      totVol: num(r.lot), open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg: num(r.avePrice),
-      fBuy: num(r.fBVol), fSell: num(r.fSVolume), room: num(r.fRoom),
+      totVol, val: isFut ? 0 : totVol * px / 1e5, open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
+      fBuy, fSell, fNet: fBuy - fSell, room: num(r.fRoom),
       cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || ""), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
         ratio: String(r.CWExerciseRatio || ""), maturity: String(r.CWMaturityDate || ""), lastTrade: String(r.CWLastTradingDate || "") } : null,
       // VN30 index futures (getpsalldatalsnapshot): open interest in contracts, maturity "dd/mm/yyyy"; basis is filled in by the poll.
@@ -55,10 +57,32 @@ const QuoteModel = (() => {
     return s;
   }
 
-  // Trading phase from the clock in Vietnam time (UTC+7), independent of the viewer's time zone. Holidays are not known.
+  const vnIso = (now = new Date()) => new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+  const vnDate = (now = new Date()) => vnIso(now).replace(/-/g, "");
+
+  // Exchange holiday label from shared TradingDays (if bundled), empty on trading days / weekends.
+  function holiday(now = new Date()) {
+    if (typeof TradingDays === "undefined") return "";
+    const r = TradingDays.isTradingDay(vnIso(now));
+    return r && !r.ok && r.reason !== "weekend" ? (r.label || "Nghỉ lễ") : "";
+  }
+
+  // Settlement date T+2 for a trade placed on the current/next trading session.
+  function settlementDate(now = new Date()) {
+    if (typeof TradingDays === "undefined") return null;
+    const t0 = TradingDays.adjust(vnIso(now), "following");
+    if (t0 == null) return null;
+    const t2 = TradingDays.addTradingDays(t0, 2);
+    if (t2 == null) return null;
+    const iso = TradingDays.toIso(t2);
+    return { iso, dmy: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`, full: `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` };
+  }
+
+  // Trading phase from the clock in Vietnam time (UTC+7), using TradingDays for official exchange holidays.
   function phase(now = new Date()) {
     const vn = new Date(now.getTime() + 7 * 3600e3), day = vn.getUTCDay(), m = vn.getUTCHours() * 60 + vn.getUTCMinutes();
     if (day === 0 || day === 6) return "closed";
+    if (holiday(now)) return "holiday";
     if (m < 540) return "pre";
     if (m < 555) return "ato";
     if (m < 690) return "open";
@@ -69,7 +93,6 @@ const QuoteModel = (() => {
     return "closed";
   }
   const isLive = p => p === "ato" || p === "open" || p === "atc" || p === "plo";
-  const vnDate = (now = new Date()) => new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
 
-  return { quote, level, tone, index, trade, tradeSides, phase, isLive, vnDate, INDEX_CODES };
+  return { quote, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
 })();

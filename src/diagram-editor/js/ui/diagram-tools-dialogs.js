@@ -1,0 +1,106 @@
+// Extra tool dialogs: SQL ⇄ DBML (+ Mermaid ER), Structurizr Export-All-Views ZIP, and multi-block Markdown picker.
+const DiagramTools = (() => {
+  // SQL ⇄ DBML dialog
+  let sqlTab = "to-sql";
+  const sqlDlg = $("sqlDlg");
+
+  async function refreshSqlOut() {
+    const out = $("sqlOut"), err = $("sqlErr");
+    err.hidden = true;
+    if (sqlTab === "from-sql") return;
+    try {
+      await DbmlEngine.ready();
+      const db = DbmlEngine.parse($("src").value);
+      out.value = sqlTab === "to-sql" ? DbmlSql.toSql(db, $("sqlDialect").value) : DbmlSql.toMermaidEr(db);
+    } catch (e) {
+      out.value = "";
+      err.textContent = String(e?.message || e);
+      err.hidden = false;
+    }
+  }
+
+  function showSqlTab(tab) {
+    sqlTab = tab;
+    sqlDlg.querySelectorAll("[data-sqltab]").forEach(b => b.classList.toggle("on", b.dataset.sqltab === tab));
+    $("sqlToPane").hidden = tab === "from-sql";
+    $("sqlFromPane").hidden = tab !== "from-sql";
+    $("sqlDialectWrap").hidden = tab !== "to-sql";
+    $("sqlDl").hidden = tab !== "to-sql";
+    $("sqlOpenMmd").hidden = tab !== "to-mmd";
+    $("sqlErr").hidden = true;
+    refreshSqlOut();
+  }
+
+  function openSqlDialog() {
+    if (!sqlDlg.open) sqlDlg.showModal();
+    showSqlTab(sqlTab);
+  }
+
+  function bindSqlDialog() {
+    $("btnSqlTool").onclick = openSqlDialog;
+    $("sqlClose").onclick = () => sqlDlg.close();
+    sqlDlg.querySelectorAll("[data-sqltab]").forEach(b => { b.onclick = () => showSqlTab(b.dataset.sqltab); });
+    $("sqlDialect").onchange = refreshSqlOut;
+    $("sqlCopy").onclick = () => $("sqlOut").value && copy($("sqlOut").value, T("Đã chép kết quả vào clipboard."));
+    $("sqlDl").onclick = () => $("sqlOut").value && download(`${baseName()}-${$("sqlDialect").value}.sql`, new Blob([$("sqlOut").value], { type: "text/sql;charset=utf-8" }));
+    $("sqlOpenMmd").onclick = () => {
+      const code = $("sqlOut").value;
+      if (!code) return;
+      sqlDlg.close();
+      switchEngine("mermaid", false);
+      setState({ code, config: ENGINES.mermaid.defaultConfig }, `${baseName()}-er.mmd`);
+    };
+    $("sqlConvert").onclick = () => {
+      const err = $("sqlErr"); err.hidden = true;
+      try {
+        const dbml = DbmlSql.fromSql($("sqlIn").value);
+        sqlDlg.close();
+        setState({ code: dbml, config: $("cfg").value }, "imported.dbml");
+        flash(T("✔ Đã chuyển SQL DDL sang DBML."), "good");
+      } catch (e) { err.textContent = String(e?.message || e); err.hidden = false; }
+    };
+  }
+
+  // Structurizr: export every view in the workspace as a single .zip of SVGs
+  async function exportAllStructurizrViews() {
+    if (engine.id !== "structurizr") return;
+    try {
+      const cfg = readConfig(), views = await StructurizrEngine.renderAllViews($("src").value, cfg);
+      if (!views.length) return flash(T("Không có view nào để xuất."), true);
+      const enc = new TextEncoder(), transparent = $("chkTrans").checked;
+      const entries = views.map((v, i) => {
+        const slug = v.id.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || `view-${i + 1}`;
+        const node = SvgSanitizer.clean(v.svg);
+        const text = Exporter.svgText(node, "#ffffff", { transparent });
+        return { name: `${String(i + 1).padStart(2, "0")}-${slug}.svg`, data: enc.encode(text) };
+      });
+      const blob = await Zip.create(entries);
+      download(`${baseName()}-views.zip`, blob);
+      flash(T("✔ Đã xuất {n} view vào file ZIP.", { n: views.length }), "good");
+    } catch (e) { flash(T("✖ Không xuất được gói ZIP: {msg}", { msg: e.message }), true); }
+  }
+
+  // Markdown multi-block picker
+  function pickMarkdownBlock(blocks, name) {
+    const dlg = $("mdDlg"), list = $("mdList"), esc = Highlight.esc;
+    $("mdTitle").textContent = T("Chọn sơ đồ trong “{name}” ({n} khối)", { name, n: blocks.length });
+    list.innerHTML = blocks.map((b, i) => `<li><button type="button" data-idx="${i}"><b>${esc(ENGINES[b.engine]?.label || b.lang)}</b> · ${T("dòng {line}", { line: b.line })} <code>${esc(b.preview || b.code.slice(0, 60))}</code></button></li>`).join("");
+    list.onclick = e => {
+      const btn = e.target.closest("button[data-idx]");
+      if (!btn) return;
+      const b = blocks[+btn.dataset.idx];
+      dlg.close();
+      if (b.engine !== engine.id && Object.hasOwn(ENGINES, b.engine)) switchEngine(b.engine, false);
+      setState({ code: b.code, config: $("cfg").value }, `${name}#L${b.line}`);
+    };
+    $("mdClose").onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function bind() {
+    bindSqlDialog();
+    $("btnExportZip").onclick = exportAllStructurizrViews;
+  }
+
+  return { bind, pickMarkdownBlock };
+})();

@@ -34,20 +34,38 @@ const BoardCols = (() => {
     { k: "pct", g: "Khớp lệnh", h: "%", sort: "pct", cls: "mt", f: q => ({ t: Fmt.pct(q, q.pct), c: tone(q.last, q) }) },
     ...book("a", 0, "Bên bán"), ...book("a", 1, "Bên bán"), ...book("a", 2, "Bên bán"),
     { k: "totVol", h: "Tổng KL", sort: "totVol", f: (q, o) => ({ t: Fmt.vol(q.totVol, un(q, o)), c: "" }) },
+    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : 1) : "", c: "" }) },
     { k: "high", g: "Giá", h: "Cao", opt: "hl", f: q => P(q, q.high) },
     { k: "low", g: "Giá", h: "Thấp", opt: "hl", f: q => P(q, q.low) },
     { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => P(q, q.avg) },
     { k: "fBuy", g: "ĐTNN", h: "Mua", sort: "fBuy", opt: "fr", f: (q, o) => ({ t: Fmt.vol(q.fBuy, un(q, o)), c: "" }) },
     { k: "fSell", g: "ĐTNN", h: "Bán", sort: "fSell", opt: "fr", f: (q, o) => ({ t: Fmt.vol(q.fSell, un(q, o)), c: "" }) },
+    { k: "fNet", g: "ĐTNN", h: "Ròng", sort: "fNet", opt: "fr", f: (q, o) => {
+      const n = q.fNet || 0;
+      if (!n) return { t: "", c: "" };
+      const v = un(q, o) === "share" ? n * 10 : n;
+      return { t: (v > 0 ? "+" : "-") + Fmt.en(Math.abs(v)), c: v > 0 ? "up" : "down" };
+    } },
     { k: "room", g: "ĐTNN", h: "Room", opt: "fr", f: q => ({ t: Fmt.big(q.room), c: "" }) },
-    // Futures tab only (opt "fut"): open interest, basis vs VN30 (set by the poll), maturity.
+    // Futures tab only (opt "fut"): open interest, basis vs VN30 (set by the poll), maturity, trading days left.
     { k: "oi", g: "Phái sinh", h: "OI", opt: "fut", f: q => ({ t: q.fut ? Fmt.en(q.fut.oi) : "", c: "" }) },
     { k: "basis", g: "Phái sinh", h: "Basis", opt: "fut", f: q => { const b = q.fut ? q.fut.basis : NaN; return { t: Number.isFinite(b) ? Fmt.signed(b, 1) : "", c: b > 0 ? "up" : b < 0 ? "down" : "" }; } },
     { k: "mature", g: "Phái sinh", h: "Đáo hạn", opt: "fut", f: q => ({ t: q.fut ? q.fut.mature : "", c: "" }) },
+    { k: "futDays", g: "Phái sinh", h: "Còn (phiên)", opt: "fut", f: q => ({ t: q.fut && Number.isFinite(q.fut.tradeDays) ? String(q.fut.tradeDays) : "", c: "" }) },
+    // Covered Warrant tab only (opt "cw"): underlying, break-even, premium/discount %, moneyness, gearing, calendar days left.
+    { k: "cwUnd", g: "Chứng quyền", h: "CK CS", sort: "cwUnd", opt: "cw", f: q => ({ t: q.cwCalc ? `${q.cwCalc.underlying}${q.cwCalc.uPct != null ? ` ${Fmt.signed(q.cwCalc.uPct, 1)}%` : ""}` : (q.cw?.underlying || ""), c: q.cwCalc?.uPct > 0 ? "up" : q.cwCalc?.uPct < 0 ? "down" : "" }) },
+    { k: "cwBe", g: "Chứng quyền", h: "Hoà vốn", sort: "cwBe", opt: "cw", f: q => ({ t: q.cwCalc?.breakEven ? Fmt.price(q.cwCalc.breakEven) : "", c: "" }) },
+    { k: "cwPrem", g: "Chứng quyền", h: "Độ lệch", sort: "cwPrem", opt: "cw", f: q => { const v = q.cwCalc?.premiumPct; return { t: Number.isFinite(v) ? Fmt.signed(v, 1) + "%" : "", c: v <= 0 ? "up" : v > 15 ? "down" : "" }; } },
+    { k: "cwState", g: "Chứng quyền", h: "Trạng thái", opt: "cw", f: q => { const m = q.cwCalc?.moneyness || ""; return { t: m, c: m === "ITM" ? "up" : m === "OTM" ? "down" : m === "ATM" ? "ref" : "" }; } },
+    { k: "cwGear", g: "Chứng quyền", h: "Đòn bẩy", sort: "cwGear", opt: "cw", f: q => ({ t: Number.isFinite(q.cwCalc?.gearing) ? Fmt.en(q.cwCalc.gearing, 1) + "×" : "", c: "" }) },
+    { k: "cwDays", g: "Chứng quyền", h: "Còn (ng)", sort: "cwDays", opt: "cw", f: q => ({ t: Number.isFinite(q.cwCalc?.calDays) ? String(q.cwCalc.calDays) : "", c: q.cwCalc?.calDays <= 14 ? "down" : "" }) },
     // Own target price (Notes.decorate sets q.target) and the distance to it from the current price.
     { k: "target", g: "Của bạn", h: "Mục tiêu", opt: "tg", f: q => ({ t: q.target ? Fmt.price(q.target) : "", c: "" }) },
     { k: "toTarget", g: "Của bạn", h: "Còn", opt: "tg", f: q => { const p = q.last || q.ref, u = q.target > 0 && p > 0 ? (q.target / p - 1) * 100 : null;
       return { t: u == null ? "" : Fmt.signed(u, 1) + "%", c: u > 0 ? "up" : u < 0 ? "down" : "" }; } },
+    // Held position (Portfolio.decorate sets q.pos): share quantity and unrealized P&L %.
+    { k: "posQty", g: "Vị thế", h: "SL", opt: "pos", f: q => ({ t: q.pos ? Fmt.en(q.pos.qty) : "", c: "" }) },
+    { k: "posPnl", g: "Vị thế", h: "Lãi/Lỗ", opt: "pos", f: q => ({ t: q.pos ? Fmt.signed(q.pos.pnlPct, 1) + "%" : "", c: q.pos ? (q.pos.pnlVnd > 0 ? "up" : q.pos.pnlVnd < 0 ? "down" : "ref") : "" }) },
   ];
 
   // compact drops price levels 2–3 and ceiling/floor (filtered here, not CSS, so group colspans stay right).
@@ -55,11 +73,24 @@ const BoardCols = (() => {
   const rowCells = (q, o) => visible(o).map(c => c.f(q, o));
 
   // dir 1 = ascending, -1 = descending; symbols tie-break so the order is stable between polls.
+  const sortVal = (q, key) => {
+    if (key === "cwUnd") return q.cw?.underlying || "";
+    if (key === "cwBe") return q.cwCalc?.breakEven ?? null;
+    if (key === "cwPrem") return q.cwCalc?.premiumPct ?? null;
+    if (key === "cwGear") return q.cwCalc?.gearing ?? null;
+    if (key === "cwDays") return q.cwCalc?.calDays ?? null;
+    return q[key];
+  };
   function sortQuotes(list, key, dir) {
     if (!key) return list;
     return [...list].sort((a, b) => {
-      const d = key === "sym" ? a.sym.localeCompare(b.sym) : (a[key] || 0) - (b[key] || 0);
-      return d * dir || a.sym.localeCompare(b.sym);
+      if (key === "sym" || key === "cwUnd") return String(sortVal(a, key)).localeCompare(String(sortVal(b, key))) * dir || a.sym.localeCompare(b.sym);
+      const va = sortVal(a, key), vb = sortVal(b, key);
+      const na = va == null || !Number.isFinite(va), nb = vb == null || !Number.isFinite(vb);
+      if (na && nb) return a.sym.localeCompare(b.sym);
+      if (na) return 1;
+      if (nb) return -1;
+      return (va - vb) * dir || a.sym.localeCompare(b.sym);
     });
   }
 

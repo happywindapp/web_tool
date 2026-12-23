@@ -1,6 +1,6 @@
 // Drawing ⇄ code: with ✎ on a click on a label (double-click always) renames it in the code (TwoWayEdit.replaceDiagramLabel, written with execCommand so Ctrl+Z in the code undoes it); selecting code highlights the matching label, clicking a label highlights it in the code.
 const DrawingSync = (() => {
-  const LANG = { mermaid: "Mermaid", plantuml: "PlantUML", dbml: "DBML", d2: "D2", structurizr: "Structurizr" };
+  const LANG = { mermaid: "Mermaid", plantuml: "PlantUML", dbml: "DBML", d2: "D2", structurizr: "Structurizr", graphviz: "Graphviz" };
   const CODE = { el: $("src"), hl: $("hl"), always: true };
   const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
   const pop = mk("div", "lbl-pop"), input = mk("input"), save = mk("button"), close = mk("button"), btn = $("lblEdit");

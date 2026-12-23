@@ -45,6 +45,7 @@ const Finfo = (() => {
     return out;
   }
   const foreigns = (sym, size = 120) => get(`foreigns?q=code:${q(sym)}&size=${size}&sort=tradingDate:desc&fields=tradingDate,netVal,netVol,buyVal,sellVal,currentRoom,totalRoom`).then(r => r.data);
+  const proprietary = (sym, size = 60) => get(`proprietary_trading?q=code:${q(sym)}&size=${size}&sort=date:desc&fields=date,netVal,buyingVal,sellingVal`).then(r => r.data);
   // Whole-market daily flows since a date (stocks only): foreign investors and securities firms' proprietary desks (published ~1 day later).
   const whole = (path, what) => get(path).then(r => { if (r.total > r.data.length) console.warn("Finfo.whole - result truncated", what, r.total, r.data.length); return r.data; });
   const foreignsSince = since => whole(`foreigns?q=tradingDate:gte:${since}~type:STOCK&size=40000&fields=code,floor,tradingDate,netVal,buyVal,sellVal`, "foreigns");
@@ -59,5 +60,5 @@ const Finfo = (() => {
   // Latest ratios of many tickers in one call (≤ ~100 codes keeps the URL short and the reply fast).
   const ratiosBulk = (codes, ratioCodes) => get(`ratios/latest?filter=ratioCode:${ratioCodes.join(",")}&where=code:${codes.map(q).join(",")}&order=reportDate&size=1000&fields=code,ratioCode,value`).then(r => r.data);
 
-  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, foreignsSince, proprietarySince, tradingDates, dividends, industries, ratiosBulk };
+  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, industries, ratiosBulk };
 })();

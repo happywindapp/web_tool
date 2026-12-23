@@ -1,0 +1,104 @@
+/* Menu tiện ích, hộp thoại tính năng mới (Tìm ngày tốt, Sự kiện lặp, Đổi ngày, So SIM, So tuổi, Xem cả năm, Sao lưu), Yêu thích Đọc mỗi ngày, Đáo hạn PS & In ấn */
+.tools-wrap { position:relative; display:inline-block; }
+.tools-menu { position:absolute; top:calc(100% + 4px); left:0; z-index:40; min-width:15.5em; display:grid; gap:2px; padding:6px;
+  border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:0 8px 24px rgba(15, 23, 42, .22); }
+.tools-menu[hidden] { display:none; }
+.tools-menu button { text-align:left; width:100%; border:0; border-radius:6px; background:transparent; color:var(--ink); padding:6px 10px; white-space:nowrap; }
+.tools-menu hr { width:100%; border:0; border-top:1px solid var(--line); margin:3px 0; }
+@media (hover: hover) { .tools-menu button:hover { background:var(--hover); } }
+
+/* Badge đáo hạn phái sinh VN30F trên ô lịch và khối giao dịch */
+.day .trd-fexp { font-style:normal; display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-left:3px; border-radius:4px;
+  background:var(--acc); color:#fff; font-size:calc(10px * var(--ui-k, 1)); font-weight:700; vertical-align:3px; }
+.day.sel .trd-fexp { background:#fff; color:var(--acc); }
+#detail .trd-exp { margin:4px 0; }
+
+/* Hộp thoại công cụ mở rộng */
+dialog.tool-dialog { width:min(760px, 96vw); max-height:92vh; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); }
+dialog.tool-dialog.wide { width:min(1060px, 96vw); }
+dialog.tool-dialog::backdrop { background:rgba(15, 23, 42, .55); }
+.td-body { padding:12px 14px 16px; display:grid; gap:10px; }
+.td-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.td-row input[type=text], .td-row input[type=number] { min-width:0; }
+.td-row .date-in { width:9.2em; }
+.td-row .num-sm { width:4.6em; }
+.td-row .num-yr { width:5.8em; }
+.td-card { padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--gut); display:grid; gap:8px; }
+.td-card h4 { margin:0; font-size:calc(13px * var(--ui-k, 1)); color:var(--acc-ink); text-transform:uppercase; letter-spacing:.03em; }
+.td-err { color:var(--bad); font-size:calc(13px * var(--ui-k, 1)); margin:0; }
+.td-err:empty { display:none; }
+
+/* Tìm ngày tốt */
+.af-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; max-height:48vh; overflow:auto; }
+.af-item { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); display:grid; gap:4px; }
+.af-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.af-tags { display:flex; flex-wrap:wrap; gap:4px; }
+
+/* Sự kiện lặp hằng năm */
+#detail .ae-sec { margin-top:10px; padding:8px 12px; border:1px solid var(--line); border-left:4px solid var(--first); border-radius:10px; background:color-mix(in srgb, var(--first) 6%, var(--panel)); }
+#detail .ae-sec h3 { margin:0; }
+.ae-day-list, .ae-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; }
+.ae-list { max-height:240px; overflow:auto; }
+.ae-list li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+.ae-info { flex:1 1 auto; min-width:0; }
+
+/* Đổi & tính ngày */
+.dc-res { padding:8px 10px; border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:8px; background:var(--panel); display:grid; gap:6px; justify-items:start; }
+.dc-res p { margin:0; }
+
+/* So sánh SIM & So tuổi 2 người */
+#scInput { width:100%; box-sizing:border-box; font:inherit; resize:vertical; }
+.cp-inputs { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
+.cp-pair { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; margin-bottom:10px; }
+.cp-card { padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--gut); display:grid; gap:2px; }
+.cp-score { display:grid; justify-items:center; padding:8px 14px; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }
+.cp-score b { font-size:calc(26px * var(--ui-k, 1)); color:var(--acc-ink); line-height:1.1; }
+#cpDlg input.bad { border-color:var(--bad); outline:1px solid var(--bad); }
+
+/* Xem cả năm 12 tháng thu gọn */
+.yo-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+.ym-card { padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+.ym-card h4 { margin:0 0 6px; font-size:calc(13px * var(--ui-k, 1)); color:var(--acc-ink); text-align:center; }
+.ym-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; }
+.ym-wd { font-style:normal; text-align:center; font-size:calc(10px * var(--ui-k, 1)); font-weight:600; color:var(--muted); }
+.ym-wd.sun { color:var(--sunday); }
+.ym-d { border:0; border-radius:4px; padding:2px 0; text-align:center; font-size:calc(11.5px * var(--ui-k, 1)); background:transparent; color:var(--ink); cursor:pointer; }
+.ym-d.sun { color:var(--sunday); }
+.ym-d.off { background:var(--offbg); color:var(--hol); font-weight:700; }
+.ym-d.first { box-shadow:inset 0 -2px 0 var(--first); font-weight:700; }
+.ym-d.has-ae { outline:1px dashed var(--first); }
+.ym-d.ntrd { opacity:.55; text-decoration:line-through; }
+.ym-d.fexp { box-shadow:inset 0 0 0 1.5px var(--acc); font-weight:700; }
+.ym-d.today { outline:2px solid var(--acc); font-weight:700; }
+.ym-d.sel { background:var(--acc); color:#fff !important; font-weight:700; }
+@media (hover: hover) { .ym-d:not(.sel):hover { background:var(--hover); } }
+
+/* Yêu thích Đọc mỗi ngày */
+#detail .dr-act button.starred { color:#d97706; border-color:#d97706; }
+#detail .dr-act button[aria-expanded="true"] { color:#fff; }
+.dr-fav-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; max-height:260px; overflow:auto; }
+.dr-fav-item { display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+.dr-fav-body { flex:1 1 auto; min-width:0; }
+.dr-fav-item > button { border:0; background:none; cursor:pointer; flex:none; }
+
+@media (max-width: 640px) {
+  dialog.tool-dialog { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; }
+  .cp-pair { grid-template-columns:1fr; }
+  .tools-menu { right:0; left:auto; }
+}
+
+/* Chế độ In / Lưu PDF gọn cho lịch tháng hoặc hộp thoại Xem cả năm */
+@media print {
+  header.top, .toolbar, .pane-switch, footer.status, .below, #history, #calWork .day-pane, dialog:not([open]) { display:none !important; }
+  body, html { height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
+  #calWork { display:block !important; overflow:visible !important; }
+  #calWork .month-pane { display:block !important; border:0 !important; }
+  #calWork .scroll { overflow:visible !important; padding:0 !important; }
+  .bar.monthnav button { display:none !important; }
+  .day { min-height:68px; break-inside:avoid; border-color:#bbb !important; }
+  body.print-year #calWork { display:none !important; }
+  body.print-year #yoDlg { position:static !important; width:100% !important; max-width:none !important; max-height:none !important; border:0 !important; box-shadow:none !important; }
+  body.print-year #yoDlg .wxc-head button, body.print-year #yoDlg .wxc-bar button { display:none !important; }
+  body.print-year .yo-grid { grid-template-columns:repeat(3, 1fr) !important; gap:6px !important; }
+  body.print-year .ym-card { break-inside:avoid; padding:4px !important; }
+}

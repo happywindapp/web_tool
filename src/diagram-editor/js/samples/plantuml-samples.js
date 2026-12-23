@@ -137,6 +137,40 @@ Project starts 2026-11-02
 Alice -> Bob : Request
 Bob --> Alice : Response
 @enduml`],
+  json: ["JSON — cây dữ liệu JSON", `@startjson
+{
+  "orderId": "ORD-2026-001",
+  "status": "FILLED",
+  "items": [
+    { "sku": "BOOK-01", "qty": 2 },
+    { "sku": "PEN-05", "qty": 1 }
+  ]
+}
+@endjson`],
+  wbs: ["WBS — phân rã công việc", `@startwbs
+* Release 2.0
+** Backend
+*** Auth service
+*** Billing API
+** Frontend
+*** Dashboard
+*** Mobile layout
+** QA & Rollout
+*** Regression tests
+*** Production deploy
+@endwbs`],
+  salt: ["Salt — khung wireframe UI", `@startsalt
+{
+  Just plain text
+  [This is my button]
+  ()  Unchecked radio
+  (X) Checked radio
+  []  Unchecked box
+  [X] Checked box
+  "Enter text here   "
+  ^This is a droplist^
+}
+@endsalt`],
   broken: ["Mã lỗi — thử báo lỗi", `@startuml
 Alice -> Bob : Request
 this line is not valid (((

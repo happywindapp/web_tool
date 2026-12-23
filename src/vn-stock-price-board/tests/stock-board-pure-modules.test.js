@@ -78,13 +78,16 @@ test("Fmt + BoardCols: units, option columns, compact mode, CSV row cells", () =
   assert.equal(Fmt.vol(6850, "share"), "68,500");
   assert.equal(Fmt.big(105138158.3), "105.14M");
   const all = BoardCols.visible({ hl: true, fr: true }).length, bare = BoardCols.visible({}).length, compact = BoardCols.visible({ compact: true }).length;
-  assert.equal(all - bare, 6);
+  assert.equal(all - bare, 7);
   assert.equal(bare - compact, 10);
-  const cells = BoardCols.rowCells(q, { unit: "x10" }), keys = BoardCols.visible({}).map(c => c.k);
+  const cells = BoardCols.rowCells(q, { unit: "x10", fr: true }), keys = BoardCols.visible({ fr: true }).map(c => c.k);
   assert.deepEqual(plain(cells[keys.indexOf("sym")]), { t: "ABC", c: "down" });
   assert.deepEqual(plain(cells[keys.indexOf("pct")]), { t: "-0.55%", c: "down" });
   assert.deepEqual(plain(cells[keys.indexOf("a3p")]), { t: "58.30", c: "ceil" });
   assert.equal(cells[keys.indexOf("b3p")].t, "ATO");
+  assert.ok(q.val > 70 && q.val < 75);
+  assert.equal(q.fNet, 29610 - 64034);
+  assert.equal(cells[keys.indexOf("fNet")].c, "down");
 });
 
 test("BoardCols.sortQuotes: numeric with stable symbol tie-break, no key keeps feed order", () => {

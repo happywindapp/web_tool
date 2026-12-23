@@ -7,10 +7,9 @@
 <style>
   :root { color-scheme:light dark; --bg:#f1f5f9; --panel:#fff; --line:#d5e0e7; --ink:#0f172a; --muted:#64748b; --acc:#0e7490;
           --title:#164e63; --body:#475569; --link:#0e7490; --mark:#164e63; --chip-ink:#155e75; --shadow:rgb(22 78 99 / .10); --shadow-hover:rgb(22 78 99 / .20); }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#0b1220; --panel:#111827; --line:#2a3a4d; --ink:#e2e8f0; --muted:#94a3b8;
+  :root[data-theme=light] { color-scheme:light; }
+  :root[data-theme=dark] { color-scheme:dark; --bg:#0b1220; --panel:#111827; --line:#2a3a4d; --ink:#e2e8f0; --muted:#94a3b8;
             --title:#a5e8f5; --body:#cbd5e1; --link:#67d5ea; --mark:#1f6b85; --chip-ink:#a5e8f5; --shadow:rgb(0 0 0 / .35); --shadow-hover:rgb(0 0 0 / .5); }
-  }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--ink);
          font:15px/1.55 "Segoe UI", Arial, sans-serif; }
@@ -55,7 +54,35 @@
   .lang-switch button:hover { background:#fde68a; }
   .lang-switch button.on { background:#c2410c; color:#fff; border-color:#c2410c; }
   .gc-views { align-self:center; margin-right:4px; font-size:13px; font-weight:600; opacity:.85; white-space:nowrap; }
-  @media (prefers-color-scheme: dark) { .lang-switch button { background:#422006; color:#fcd34d; border-color:#92400e; } .lang-switch button:hover { background:#713f12; } .lang-switch button.on { background:#ea580c; color:#fff; border-color:#ea580c; } }
+  :root[data-theme=dark] .lang-switch button { background:#422006; color:#fcd34d; border-color:#92400e; } :root[data-theme=dark] .lang-switch button:hover { background:#713f12; } :root[data-theme=dark] .lang-switch button.on { background:#ea580c; color:#fff; border-color:#ea580c; }
+  .lang-switch button:focus-visible, .cats button:focus-visible, .demo:focus-visible { outline:3px solid var(--link); outline-offset:2px; }
+  .facts a { color:#a5e8f5; }
+  .skip { position:absolute; left:-999px; top:8px; z-index:10; padding:6px 12px; background:#fff; color:#164e63; border-radius:6px; }
+  .skip:focus { left:8px; }
+  .new { flex:none; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; background:#c2410c; color:#fff; }
+  .card-body { position:relative; }
+  .demo { position:absolute; right:20px; bottom:16px; font:inherit; font-size:12px; font-weight:600; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--link); cursor:pointer; }
+  .demo:hover { border-color:var(--acc); }
+  .bar { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 24px -8px var(--shadow); }
+  .bar input { flex:1 1 220px; min-width:0; font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+  .bar input:focus-visible { outline:2px solid var(--link); outline-offset:1px; }
+  .cats { display:flex; flex-wrap:wrap; gap:6px; }
+  .cats button { font:inherit; font-size:13px; font-weight:600; padding:5px 12px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--body); cursor:pointer; }
+  .cats button:hover { border-color:var(--acc); }
+  .cats button.on { background:var(--mark); border-color:var(--mark); color:#ecfeff; }
+  .bar a.study { font-size:13px; font-weight:600; color:var(--link); white-space:nowrap; text-decoration:none; }
+  .bar a.study:hover { text-decoration:underline; }
+  .empty { grid-column:1/-1; margin:8px 0; text-align:center; color:var(--muted); }
+  .card[hidden] { display:none; }
+  .card-head h2 { flex:1; }
+  .net { flex:none; font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; border:1px solid; white-space:nowrap; }
+  .net.off { color:#15803d; border-color:#86efac; background:#f0fdf4; }
+  .net.on { color:#b45309; border-color:#fcd34d; background:#fffbeb; }
+  .net.part { color:#0369a1; border-color:#7dd3fc; background:#f0f9ff; }
+  :root[data-theme=dark] .net.off { color:#86efac; background:#052e16; border-color:#166534; } :root[data-theme=dark] .net.on { color:#fcd34d; background:#422006; border-color:#92400e; } :root[data-theme=dark] .net.part { color:#7dd3fc; background:#082f49; border-color:#075985; }
+  .pin { flex:none; font:inherit; font-size:18px; line-height:1; padding:2px 4px; border:0; background:none; color:var(--muted); cursor:pointer; }
+  .pin:hover, .pin[aria-pressed="true"] { color:#d97706; }
+  .pin:focus-visible { outline:2px solid var(--link); border-radius:4px; }
   @media (max-width:640px) {
     .wrap { padding:0 16px; }
     .hero { padding-top:56px; }
@@ -70,6 +97,12 @@
     a.card:hover, a.card:active, a.card:hover .open i { transform:none; }
   }
 </style>
+<script>
+// Theme: saved choice → system preference; set before first paint to avoid a flash.
+{ const mq = matchMedia("(prefers-color-scheme: dark)"), get = () => { try { return localStorage.getItem("web_tool.theme"); } catch { return null; } };
+  const set = () => document.documentElement.dataset.theme = get() || (mq.matches ? "dark" : "light");
+  set(); mq.addEventListener?.("change", set); }
+</script>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
 <script>
 { const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -86,19 +119,25 @@
 </script>
 </head>
 <body>
+<a class="skip" href="#tools">Bỏ qua tới danh sách công cụ</a>
 <header>
   <div class="wrap hero">
-    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
     <h1>Web Tools</h1>
     <p class="lead">Bộ công cụ xử lý dữ liệu ngay trong trình duyệt.</p>
     <ul class="facts">
       <li><b>Không cần cài đặt</b>Mở trang là dùng được.</li>
       <li><b>Dữ liệu ở lại trên máy</b>Không gửi lên máy chủ nào, trừ tab draw.io (khi bạn bấm kết nối), 2 bảng giá chứng khoán / crypto (chỉ tải dữ liệu thị trường công khai) và thời tiết của Lịch vạn niên (chỉ gửi tọa độ tỉnh/thành). Có đếm lượt xem ẩn danh (GoatCounter: chỉ gửi tên trang, không cookie).</li>
-      <li><b>Dùng được offline</b>Tải file HTML về máy là chạy.</li>
+      <li><b>Dùng được offline</b>Tải file HTML về máy là chạy. <a href="https://github.com/happywindapp/web_tool/archive/refs/heads/main.zip">Tải toàn bộ (ZIP)</a></li>
     </ul>
   </div>
 </header>
-<main class="wrap tools">
+<main class="wrap tools" id="tools">
+  <div class="bar">
+    <input type="search" id="q" placeholder="Tìm công cụ… (nhấn / hoặc Ctrl+K)" title="Tìm công cụ" autocomplete="off">
+    <div class="cats" role="group" title="Nhóm công cụ"><button type="button" data-cat="all" class="on">Tất cả</button><button type="button" data-cat="pin">★ Đã ghim</button><button type="button" data-cat="dev">Dữ liệu &amp; Dev</button><button type="button" data-cat="fin">Tài chính</button><button type="button" data-cat="util">Tiện ích</button></div>
+    <a class="study" href="study.html">Ôn thi chứng chỉ →</a>
+  </div>
   <a class="card" href="tools/vn-stock-price-board.html">
     <div class="card-head"><span class="mark" aria-hidden="true">▲▼</span><h2>Bảng giá chứng khoán</h2></div>
     <div class="card-body">
@@ -227,7 +266,7 @@
         <li>Tải ảnh về</li>
         <li>Gửi link cho người khác</li>
       </ul>
-      <div class="chips"><span>Mermaid</span><span>PlantUML</span><span>draw.io</span><span>DBML</span><span>D2</span><span>Structurizr</span></div>
+      <div class="chips"><span>Mermaid</span><span>PlantUML</span><span>draw.io</span><span>DBML</span><span>D2</span><span>Structurizr</span><span>Graphviz</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -362,6 +401,100 @@ I18n.add({
   "Gửi link cho người khác": "Share a link",
   "Tác giả:": "Author:",
 });
+I18n.add({
+  "Tìm công cụ… (nhấn / hoặc Ctrl+K)": "Search tools… (press / or Ctrl+K)", "Tìm công cụ": "Search tools", "Nhóm công cụ": "Tool groups",
+  "Tất cả": "All", "★ Đã ghim": "★ Pinned", "Dữ liệu & Dev": "Data & Dev", "Tài chính": "Finance", "Tiện ích": "Utilities",
+  "Ôn thi chứng chỉ →": "Exam study →",
+  "Mới": "New", "Thử mẫu": "Try sample", "Bỏ qua tới danh sách công cụ": "Skip to tools", "Đổi giao diện sáng/tối": "Toggle light/dark theme", "Tải toàn bộ (ZIP)": "Download all (ZIP)",
+  "Offline": "Offline", "Cần mạng": "Needs internet", "Một phần cần mạng": "Partly online",
+  "Không có công cụ phù hợp.": "No matching tools.", "Ghim / bỏ ghim": "Pin / unpin",
+});
+// Search / group filter / pin / recent: state in localStorage only; pinned first, then most recently opened.
+{
+  const KEY = "web_tool.home";
+  const META = {
+    "vn-stock-price-board": ["fin", "on", "vn30 hose hnx upcom etf co phieu stock chung quyen phai sinh gia", "banks"],
+    "crypto-market-board": ["fin", "on", "bitcoin btc eth defi whale futures coin", "majors"],
+    "vietnamese-lunar-calendar": ["util", "part", "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", "tet"],
+    "one-editor": ["dev", "part", "code text notepad editor soan thao preview diff translate", "markdown"],
+    "securities-exam-calculator": ["fin", "off", "thi chung chi hanh nghe ato atc ky quy trai phieu dinh gia", "ato-hose"],
+    "vn-securities-calculator": ["fin", "off", "tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", "bond-tpcp-price", "2026-12-23"],
+    "fix-message-parser": ["dev", "off", "fix 4.4 35=d 35=8 quickfix hnx tag message", "bcgd"],
+    "fin-message-workbench": ["dev", "off", "swift mt vsd mt543 mt545 mt598 fin iso15022 uat", "bond-chain", "2026-12-22"],
+    "data-workbench": ["dev", "off", "json xml html csv format validate convert diff", "json"],
+    "diagram-editor": ["dev", "part", "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", "flowchart"],
+  };
+  const NET = { off: "Offline", on: "Cần mạng", part: "Một phần cần mạng" };
+  let st = { pins: [], seen: {} };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* storage blocked */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* storage blocked */ } };
+  const fold = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();
+  const main = document.querySelector("main"), q = document.getElementById("q");
+  const cards = [...main.querySelectorAll("a.card")].map((el, i) => {
+    const id = el.getAttribute("href").split("/").pop().replace(".html", "");
+    const [cat, net, kw, demo, since] = META[id] || ["util", "off", ""];
+    const head = el.querySelector(".card-head");
+    const fresh = since && Date.now() - Date.parse(since) < 30 * 864e5;
+    head.insertAdjacentHTML("beforeend", `${fresh ? '<span class="new">Mới</span>' : ""}<span class="net ${net}">${NET[net]}</span><button type="button" class="pin" title="Ghim / bỏ ghim" aria-pressed="false">★</button>`);
+    if (demo) {
+      const d = document.createElement("button");
+      d.type = "button"; d.className = "demo"; d.textContent = "Thử mẫu";
+      d.onclick = e => { e.preventDefault(); e.stopPropagation(); st.seen[id] = Date.now(); save(); location.href = el.getAttribute("href") + "?demo=" + demo; };
+      el.querySelector(".card-body").append(d);
+    }
+    const pin = head.querySelector(".pin");
+    pin.onclick = e => { e.preventDefault(); e.stopPropagation(); st.pins = st.pins.includes(id) ? st.pins.filter(x => x !== id) : [...st.pins, id]; save(); render(); };
+    el.addEventListener("click", () => { st.seen[id] = Date.now(); save(); });
+    return { el, id, cat, kw, pin, i, text: fold(el.textContent) + " " + kw };
+  });
+  main.insertAdjacentHTML("beforeend", '<p class="empty" hidden>Không có công cụ phù hợp.</p>');
+  const empty = main.querySelector(".empty");
+  let cat = "all";
+  function render() {
+    const words = fold(q.value).split(/\s+/).filter(Boolean);
+    const rank = c => (st.pins.includes(c.id) ? 0 : 1);
+    let shown = 0;
+    [...cards].sort((a, b) => rank(a) - rank(b) || (st.seen[b.id] || 0) - (st.seen[a.id] || 0) || a.i - b.i).forEach(c => {
+      const pinned = st.pins.includes(c.id);
+      c.pin.setAttribute("aria-pressed", pinned);
+      const ok = (cat === "all" || (cat === "pin" ? pinned : c.cat === cat)) && words.every(w => c.text.includes(w));
+      c.el.hidden = !ok;
+      if (ok) shown++;
+      main.insertBefore(c.el, empty);
+    });
+    empty.hidden = shown > 0;
+  }
+  document.querySelectorAll(".cats button").forEach(b => b.onclick = () => {
+    cat = b.dataset.cat;
+    document.querySelectorAll(".cats button").forEach(x => x.classList.toggle("on", x === b));
+    render();
+  });
+  q.addEventListener("input", render);
+  q.addEventListener("keydown", e => {
+    if (e.key === "Escape") { q.value = ""; render(); }
+    else if (e.key === "Enter") cards.find(c => !c.el.hidden && c.el.offsetParent)?.el.click();
+  });
+  addEventListener("keydown", e => {
+    const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || "");
+    if ((e.key === "/" && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); q.focus(); q.select(); }
+  });
+  I18n.onChange(() => { cards.forEach(c => { c.text += " " + fold(c.el.textContent); }); labels(); });
+  const theme = document.getElementById("theme");
+  function labels() {
+    q.setAttribute("aria-label", T("Tìm công cụ"));
+    theme.setAttribute("aria-label", T("Đổi giao diện sáng/tối"));
+    cards.forEach(c => c.pin.setAttribute("aria-label", T("Ghim / bỏ ghim") + ": " + c.el.querySelector("h2").textContent));
+  }
+  const paintTheme = () => { theme.textContent = document.documentElement.dataset.theme === "dark" ? "☀" : "☾"; };
+  theme.onclick = () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("web_tool.theme", next); } catch { /* storage blocked */ }
+    paintTheme();
+  };
+  paintTheme(); labels(); empty.setAttribute("role", "status");
+  render();
+}
 I18n.init();
 </script>
 </body>

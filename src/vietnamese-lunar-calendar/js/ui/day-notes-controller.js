@@ -59,5 +59,5 @@ const DayNotes = (() => {
     $("detail").addEventListener("input", e => { if (editing && e.target.matches(".dn-text")) editing.text = e.target.value; });
   }
 
-  return { init, section, days: () => new Set(notes.map(n => n.jd)) };
+  return { init, section, days: () => new Set(notes.map(n => n.jd)), reload: load };
 })();

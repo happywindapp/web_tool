@@ -35,6 +35,14 @@ const PdfGrid = (() => {
     for (let k = queue.length - 1; k >= 0; k--) if (queue[k].t === t) { queue[k].ok(""); queue.splice(k, 1); }
   }
 
+  // A source page drawn again (form values changed): its thumbnail is redrawn on the next paint.
+  function forget(t, s, i) {
+    const c = t.thumbs.get(s + ":" + i);
+    if (c?.url) URL.revokeObjectURL(c.url);
+    t.thumbs.delete(s + ":" + i);
+    t.drawn = null;
+  }
+
   function cell(t, p, n) {
     const c = el("div", "pdt-cell"), box = el("div", "pdt-thumb"), num = el("span", "pdt-num", String(n));
     c.dataset.k = p.k;
@@ -52,6 +60,7 @@ const PdfGrid = (() => {
       // object-view-box: the crop becomes the picture's own size (Chromium); elsewhere clip-path hides the rest.
       if (p.c) img.style[VIEWBOX ? "objectViewBox" : "clipPath"] = PdfGeom.inset(p.c);
       box.append(img);
+      if (p.o?.length) PdfMarks.thumb(t, p, img);
       const show = url => { if (url) img.src = url; else box.classList.add("bad"); };
       c.load = () => { c.load = null; const th = thumb(t, p.s, p.i); if (th.url) show(th.url); else th.wait.then(show); };
       if (t.srcs.length > 1 && p.s > 0) c.append(el("span", "pdt-src", "＋" + p.s));
@@ -146,5 +155,5 @@ const PdfGrid = (() => {
     body.addEventListener("dblclick", e => { const c = e.target.closest(".pdt-cell"); if (c && t.mode === "grid") PdfView.setMode(t, "page", c.dataset.k); });
   }
 
-  return { render, wire, clear, thumb };
+  return { render, wire, clear, thumb, forget };
 })();

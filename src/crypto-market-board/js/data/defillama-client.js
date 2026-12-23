@@ -34,10 +34,32 @@ const Llama = (() => {
   const revenue = () => dim("fees", "dailyRevenue");
   const dexs = () => dim("dexs");
 
-  const stables = () => load("stables", `${STABLE}/stablecoins?includePrices=false`, j => (j.peggedAssets || []).map(s => ({ name: s.name, symbol: s.symbol, peg: s.pegType || "", mech: s.pegMechanism || "",
-    cur: n(s.circulating?.peggedUSD), d1: n(s.circulatingPrevDay?.peggedUSD), d7: n(s.circulatingPrevWeek?.peggedUSD), d30: n(s.circulatingPrevMonth?.peggedUSD), chains: (s.chains || []).length }))
-    .filter(s => s.cur > 0));
+  const YIELDS = "https://yields.llama.fi";
+  const stables = () => load("stables", `${STABLE}/stablecoins?includePrices=false`, j => (j.peggedAssets || []).map(s => {
+    const ch = [];
+    if (s.chainCirculating && typeof s.chainCirculating === "object") {
+      for (const [cn, v] of Object.entries(s.chainCirculating)) {
+        const cur = n(v?.current?.peggedUSD);
+        if (cur >= 1e5) ch.push({ chain: cn, cur, d1: n(v?.circulatingPrevDay?.peggedUSD), d7: n(v?.circulatingPrevWeek?.peggedUSD), d30: n(v?.circulatingPrevMonth?.peggedUSD) });
+      }
+    }
+    return { name: s.name, symbol: s.symbol, peg: s.pegType || "", mech: s.pegMechanism || "",
+      cur: n(s.circulating?.peggedUSD), d1: n(s.circulatingPrevDay?.peggedUSD), d7: n(s.circulatingPrevWeek?.peggedUSD), d30: n(s.circulatingPrevMonth?.peggedUSD), chains: (s.chains || []).length, chainFlows: ch };
+  }).filter(s => s.cur > 0));
   const stableHistory = () => load("stableChart", `${STABLE}/stablecoincharts/all`, j => j.map(p => ({ time: +p.date, value: n(p.totalCirculatingUSD?.peggedUSD) })).filter(p => p.value > 0));
 
-  return { tvlHistory, chains, protocols, fees, revenue, dexs, stables, stableHistory, clear: () => memo.clear() };
+  const hacks = () => load("hacks", `${API}/hacks`, j => (Array.isArray(j) ? j : []).map(h => ({
+    date: n(h.date), name: String(h.name || ""), amount: n(h.amount), chain: Array.isArray(h.chain) ? h.chain.join(", ") : "",
+    technique: h.technique || h.classification || "", targetType: h.targetType || (h.bridgeHack ? "Bridge" : ""), defillamaId: h.defillamaId ? String(h.defillamaId) : ""
+  })).filter(h => h.name));
+
+  // Slim yields immediately: keep TVL >= $100k so memory stays tiny (~few thousand pools).
+  const yields = () => load("yields", `${YIELDS}/pools`, j => (j && Array.isArray(j.data) ? j.data : []).filter(p => n(p.tvlUsd) >= 1e5 && Number.isFinite(+p.apy))
+    .map(p => ({ name: String(p.symbol || ""), project: String(p.project || ""), chain: String(p.chain || ""), tvl: n(p.tvlUsd),
+      apy: +p.apy, apyBase: p.apyBase != null && Number.isFinite(+p.apyBase) ? +p.apyBase : null,
+      apyReward: p.apyReward != null && Number.isFinite(+p.apyReward) ? +p.apyReward : null,
+      apy7d: p.apyPct7D != null && Number.isFinite(+p.apyPct7D) ? +p.apyPct7D : null,
+      stablecoin: !!p.stablecoin, ilRisk: p.ilRisk === "yes", single: p.exposure === "single", outlier: !!p.outlier })), 60000);
+
+  return { tvlHistory, chains, protocols, fees, revenue, dexs, stables, stableHistory, hacks, yields, clear: () => memo.clear() };
 })();

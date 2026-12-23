@@ -35,6 +35,15 @@ const DerivView = (() => {
     charts = [a, b];
   }
 
+  function liqSummary(s) {
+    if (typeof LiqStream === "undefined") return "";
+    const t = LiqStream.totals(s), list = LiqStream.recent(s).slice(0, 6);
+    if (!t.count) return "";
+    const fmtT = ts => new Date(ts).toLocaleTimeString(I18n.lang, { hour12: false });
+    return `<div class="dsec"><b>🔥 ${e(T("Thanh lý {s} trong phiên", { s }))}</b><span class="muted">${e(T("Long {l} · Short {sh}", { l: Fmt.moneyBig(t.longUsd), sh: Fmt.moneyBig(t.shortUsd) }))}</span></div>`
+      + `<table class="dtable"><tbody>${list.map(x => `<tr><td class="muted">${e(fmtT(x.t))}</td><td class="${x.side === "LONG" ? "down" : "up"}"><b>${x.side}</b></td><td>${e(Fmt.money(x.price))}</td><td>${e(Fmt.moneyBig(x.usd))}</td></tr>`).join("")}</tbody></table>`;
+  }
+
   async function open(s) {
     sym = s;
     const my = ++seq, el = $("dDeriv");
@@ -55,6 +64,7 @@ const DerivView = (() => {
         + reads(f, ls, tk, oi)
         + `<div class="dsec"><b>${e(T("OI & funding ({l})", { l: T(label) }))}</b></div>${chartBox("dvA")}`
         + `<div class="dsec"><b>${e(T("Tỷ lệ Long/Short & taker"))}</b></div>${chartBox("dvB")}`
+        + liqSummary(s)
         + `<p class="sc-note">${e(T("Long/Short tài khoản: số tài khoản Long ÷ Short. Top trader: theo vị thế của 20% tài khoản lớn nhất. Taker mua/bán > 1: lệnh thị trường mua nhiều hơn bán. Nguồn: Binance Futures."))}</p>`;
       draw(oi, fr, ls, top, tk);
     } catch (err) {

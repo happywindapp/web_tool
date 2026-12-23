@@ -38,5 +38,31 @@ const Futures = (() => {
   // → [{ t, rate (%) }] oldest first
   const funding = async (pair, limit = 90) => (await get(`/fapi/v1/fundingRate?symbol=${pair}&limit=${limit}`, 60e3)).map(x => ({ t: +x.fundingTime, rate: +x.fundingRate * 100 }));
 
-  return { board, base, openInterest, longShort, topTraders, taker, funding };
+  // Snapshot current OI + 24h % change for a list of pairs (pooled concurrency 6, cached 5 min).
+  const oiMemo = new Map();
+  async function oiBatch(pairs, limit = 20) {
+    const list = (pairs || []).slice(0, limit), out = new Map(), jobs = [];
+    const now = Date.now();
+    for (const p of list) {
+      const hit = oiMemo.get(p);
+      if (hit && now - hit.at < 300e3) out.set(p, hit.data);
+      else jobs.push(p);
+    }
+    await Promise.all(Array.from({ length: Math.min(6, jobs.length) }, async () => {
+      while (jobs.length) {
+        const p = jobs.shift();
+        try {
+          const h = await openInterest(p, "1d", 2);
+          if (h && h.length) {
+            const cur = h.at(-1), prev = h.length > 1 ? h[0] : null;
+            const d = { oiv: cur.oiv, oi: cur.oi, oiPct24h: prev && prev.oiv > 0 ? (cur.oiv / prev.oiv - 1) * 100 : null };
+            oiMemo.set(p, { at: Date.now(), data: d }); out.set(p, d);
+          }
+        } catch { /* skip single pair failure */ }
+      }
+    }));
+    return out;
+  }
+
+  return { board, base, openInterest, longShort, topTraders, taker, funding, oiBatch };
 })();

@@ -60,5 +60,21 @@ const Universe = (() => {
   const has = sym => map.has(sym);
   const ready = () => map.size > 0;
 
-  return { load, name, ofType, has, ready };
+  const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
+  function search(query, lang, limit = 12) {
+    const q = fold(query).trim();
+    if (!q || !map.size) return [];
+    const exact = [], pre = [], symIn = [], nameIn = [];
+    for (const [sym, e] of map) {
+      const sl = sym.toLowerCase(), nm = lang === "en" && e.en ? e.en : e.vi;
+      const item = { sym, name: nm, ex: e.ex, type: e.type };
+      if (sl === q) exact.push(item);
+      else if (sl.startsWith(q)) pre.push(item);
+      else if (sl.includes(q)) symIn.push(item);
+      else if (fold(e.vi).includes(q) || fold(e.en).includes(q)) nameIn.push(item);
+    }
+    return [...exact, ...pre, ...symIn, ...nameIn].slice(0, limit);
+  }
+
+  return { load, name, ofType, has, ready, search };
 })();

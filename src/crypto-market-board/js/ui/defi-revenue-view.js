@@ -1,10 +1,10 @@
 // "DeFi & Doanh thu" tab: DeFiLlama overview, chains, protocols, fees / revenue with P/F + P/S, DEX volume and stablecoins; every sub-tab loads lazily.
 const DefiView = (() => {
   const e = Dom.esc, L = Llama, D = DefiMetrics, TTL = 10 * 60 * 1000;
-  const TABS = [["overview", () => T("Tổng quan")], ["chains", () => "Chains"], ["protocols", () => T("Giao thức")], ["revenue", () => T("Doanh thu")], ["dex", () => "DEX"], ["stable", () => "Stablecoin"]];
+  const TABS = [["overview", () => T("Tổng quan")], ["chains", () => "Chains"], ["protocols", () => T("Giao thức")], ["revenue", () => T("Doanh thu")], ["dex", () => "DEX"], ["stable", () => "Stablecoin"], ["yields", () => T("Yields / Lãi suất")], ["hacks", () => T("Sự cố Hack")]];
   const RANGE = { "1y": 365, "3y": 1095, all: 0 }, PAL = ["#0e7490", "#0f766e", "#4338ca", "#7c3aed", "#be185d", "#b45309", "#15803d", "#1d4ed8"];
   let host = null, root = null, body = null, tab = "overview", run = 0, cache = {}, charts = [], drawers = [], cur = null;
-  const flt = { q: "", cat: "", cex: false };
+  const flt = { q: "", cat: "", cex: false, yChain: "", yStable: true, ySingle: false, yNoOut: true, yTvl: 1e6 };
   const pref = (k, d) => Prefs.get("defi." + k, d), save = (k, v) => Prefs.set("defi." + k, v);
   const alive = id => id === run && !!body;
   const mcapOf = sym => typeof Coins !== "undefined" ? Coins.gecko(sym)?.mcap || null : null;
@@ -19,10 +19,16 @@ const DefiView = (() => {
   }
   const data = {
     chains: () => get("chains", async () => D.chainRows(await L.chains())),
-    proto: () => get("proto", async () => D.protocolGroups(await L.protocols(), { cex: true }).map(g => ({ ...g, nch: g.chains.length }))),
+    proto: () => get("proto", async () => {
+      const [prots, hks] = await Promise.all([L.protocols(), L.hacks().catch(() => [])]);
+      const findHack = D.indexHacks(hks);
+      return D.protocolGroups(prots, { cex: true }).map(g => ({ ...g, nch: g.chains.length, hack: findHack(g) }));
+    }),
     rev: () => get("rev", async () => { const [f, r, p] = await Promise.all([L.fees(), L.revenue(), L.protocols()]); return D.revenueRows(f.rows, r.rows, p, mcapOf); }),
     dex: () => get("dex", async () => D.dexRows((await L.dexs()).rows)),
-    stable: () => get("stable", async () => D.stableRows(await L.stables())),
+    stable: () => get("stable", async () => { const raw = await L.stables(); return { rows: D.stableRows(raw), chains: D.stableChainFlows(raw) }; }),
+    yields: () => get("yields", () => L.yields()),
+    hacks: () => get("hacks", () => L.hacks()),
   };
 
   const errHtml = err => `<div class="errbox">${e(err && err.rateLimited ? T("Bị giới hạn tần suất, thử lại sau {s}s.", { s: err.retryIn || 60 }) : T("Không tải được dữ liệu DeFiLlama."))}<button data-act="retry">${e(T("Thử lại"))}</button></div>`;
@@ -104,13 +110,47 @@ const DefiView = (() => {
     },
     async dex(id) { const r = await data.dex(); if (alive(id)) listTab("dex", r, { sort: { k: "d1", dir: -1 }, note: T("Khối lượng giao dịch trên các sàn phi tập trung (DEX); các phiên bản của cùng một giao thức được gộp lại.") }); },
     async stable(id) {
-      const [r, hist] = await Promise.all([data.stable(), get("stableH", () => L.stableHistory()).catch(() => null)]);
+      const [pack, hist] = await Promise.all([data.stable(), get("stableH", () => L.stableHistory()).catch(() => null)]);
       if (!alive(id)) return;
-      const t = D.stableTotals(r);
+      const r = pack.rows, t = D.stableTotals(r);
       listTab("stable", r, { sort: { k: "cur", dir: -1 }, note: T("Nguồn cung stablecoin theo DeFiLlama; % thay đổi so với 1 ngày, 7 ngày và 30 ngày trước.") });
       body.insertAdjacentHTML("afterbegin", `<div class="cards">${card("sup", T("Tổng nguồn cung"))}${card("w", T("Thay đổi 7 ngày"))}${card("m", T("Thay đổi 30 ngày"))}</div><div data-s="sh"></div>`);
       setCard("sup", Fmt.moneyBig(t.cur), ""); setCard("w", Fmt.pct(t.c7, 2), ""); setCard("m", Fmt.pct(t.c30, 2), "");
       if (hist && hist.length) chartSection(body.querySelector('[data-s="sh"]'), T("Tổng vốn hóa stablecoin"), [{ title: "Stablecoin", data: hist, color: "#15803d", type: "area" }], v => Fmt.moneyBig(v));
+      if (pack.chains && pack.chains.length) {
+        body.insertAdjacentHTML("beforeend", `<div class="dsec"><b>💧 ${e(T("Dòng tiền Stablecoin theo Chain (7d / 30d)"))}</b></div>`
+          + DefiTables.table(DefiTables.COLS.stableChains(), pack.chains.slice(0, 35), { k: "cur", dir: -1 })
+          + note(T("Dòng tiền ròng dương = stablecoin mới được phát hành / cầu nối chảy vào chain đó (dấu hiệu thanh khoản tăng).")));
+      }
+    },
+    async yields(id) {
+      const pools = await data.yields();
+      if (!alive(id)) return;
+      const st = pref("sort.yields", { k: "apy", dir: -1 }), chains = [...new Set(pools.map(p => p.chain))].sort();
+      body.innerHTML = `<div class="df-ctl"><input type="search" data-f="q" value="${e(flt.q)}" placeholder="${e(T("Tìm pool, giao thức, chain…"))}">`
+        + `<select data-f="yChain"><option value="">${e(T("Tất cả chain"))}</option>${chains.map(c => `<option${c === flt.yChain ? " selected" : ""}>${e(c)}</option>`).join("")}</select>`
+        + `<select data-f="yTvl">${[[1e5, "TVL ≥ $100K"], [1e6, "TVL ≥ $1M"], [1e7, "TVL ≥ $10M"], [1e8, "TVL ≥ $100M"]].map(([v, l]) => `<option value="${v}"${+flt.yTvl === v ? " selected" : ""}>${l}</option>`).join("")}</select>`
+        + `<label><input type="checkbox" data-f="yStable"${flt.yStable ? " checked" : ""}> ${e(T("Chỉ Stablecoin"))}</label>`
+        + `<label><input type="checkbox" data-f="ySingle"${flt.ySingle ? " checked" : ""}> ${e(T("Không IL (Single)"))}</label>`
+        + `<label><input type="checkbox" data-f="yNoOut"${flt.yNoOut ? " checked" : ""}> ${e(T("Ẩn APY bất thường"))}</label><span class="muted" data-n></span></div><div data-tbl></div>`
+        + note(T("Nguồn: DeFiLlama Yields (chỉ nạp pool TVL ≥ $100K). APY gốc = lãi thật từ phí/cho vay; APY thưởng = token lạm phát trả thêm. APY cao luôn đi kèm rủi ro hợp đồng thông minh / mất neo."));
+      const draw = () => {
+        const list = D.filterYields(pools, { q: flt.q, chain: flt.yChain, stableOnly: flt.yStable, singleOnly: flt.ySingle, noOutlier: flt.yNoOut, minTvl: +flt.yTvl || 1e6 });
+        const rows = D.sortRows(list, st.k, st.dir).slice(0, 150);
+        body.querySelector("[data-tbl]").innerHTML = DefiTables.table(DefiTables.COLS.yields(), rows, st);
+        body.querySelector("[data-n]").textContent = T("Hiển thị {n} / {m}", { n: rows.length, m: list.length });
+      };
+      cur = { draw, st, key: "yields", cols: () => DefiTables.COLS.yields() };
+      draw();
+    },
+    async hacks(id) {
+      const list = await data.hacks();
+      if (!alive(id)) return;
+      const tot = list.reduce((t, h) => t + (h.amount || 0), 0);
+      listTab("hacks", list, { sort: { k: "date", dir: -1 }, limit: 200,
+        top: `<div class="cards">${card("hc", T("Tổng số sự cố"))}${card("ha", T("Tổng thiệt hại ghi nhận"))}</div>`,
+        note: T("Nguồn: DeFiLlama Hacks. Các giao thức từng bị hack cũng được gắn dấu ⚠ ở bảng Giao thức.") });
+      setCard("hc", Fmt.en(list.length), ""); setCard("ha", Fmt.moneyBig(tot), "");
     },
   };
 
@@ -143,7 +183,7 @@ const DefiView = (() => {
   const onInput = Dom.debounce(ev => {
     const f = ev.target.dataset.f;
     if (!f || !cur) return;
-    flt[f] = f === "cex" ? ev.target.checked : ev.target.value;
+    flt[f] = ev.target.type === "checkbox" ? ev.target.checked : f === "yTvl" ? +ev.target.value : ev.target.value;
     if (f === "cat" || f === "cex") save(f, flt[f]);
     cur.draw();
   }, 150);

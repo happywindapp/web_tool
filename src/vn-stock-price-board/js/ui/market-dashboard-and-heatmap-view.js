@@ -73,10 +73,24 @@ const MarketView = (() => {
       + topTable(T("NN bán ròng (tỷ)"), Mkt.top(quotes, Mkt.foreignNet, 10, true), fn) + `</div>`;
   }
 
+  function impactHtml(quotes) {
+    const r = Market.ratios(), ix = IndexStrip.find("VNINDEX");
+    if (!r || !ix || !ix.ref) return "";
+    const imp = Mkt.indexImpact(quotes, r, ix.ref, 10);
+    if (!imp.up.length && !imp.down.length) return "";
+    const max = Math.max(0.05, ...[...imp.up, ...imp.down].map(x => Math.abs(x.pts)));
+    const side = (list, cls) => `<table class="dtable flow"><tbody>` + list.map(x =>
+      `<tr data-sym="${e(x.sym)}"><td><b>${e(x.sym)}</b></td><td class="${cls}">${Fmt.signed(x.pct, 1)}%</td>`
+      + `<td class="${cls}"><b>${Fmt.signed(x.pts, 2)}</b></td><td class="flow-bar"><i class="${cls}b" style="width:${Math.max(3, Math.abs(x.pts) / max * 100).toFixed(0)}%"></i></td></tr>`).join("") + `</tbody></table>`;
+    return `<div class="dsec"><b>${e(T("Tác động tới VNINDEX (ước lượng điểm)"))}</b><span class="muted">${e(T("theo vốn hoá toàn phần HOSE"))}</span></div>`
+      + `<div class="mk-tops"><div class="mk-top"><b class="up">${e(T("Top kéo tăng VNINDEX"))}</b>${side(imp.up, "up")}</div>`
+      + `<div class="mk-top"><b class="down">${e(T("Top kéo giảm VNINDEX"))}</b>${side(imp.down, "down")}</div></div>`;
+  }
+
   function html(quotes, lang) {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;
     return (p ? `<p class="mk-progress">${e(T("Đang tải vốn hoá toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
-      + breadthHtml(quotes) + PicksView.html()
+      + breadthHtml(quotes) + impactHtml(quotes) + PicksView.html()
       + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...EX.map(x => [x, x]), ["ALL", T("Tất cả")]], heatEx)}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
       + heatmapSvg(quotes, lang) + `<p class="muted pad">${e(T("Ô = vốn hoá (khi chưa có vốn hoá: giá trị giao dịch), màu = % thay đổi; bấm ô để xem chi tiết mã."))}</p>`
       + sectorsHtml(quotes, lang) + topsHtml(quotes);

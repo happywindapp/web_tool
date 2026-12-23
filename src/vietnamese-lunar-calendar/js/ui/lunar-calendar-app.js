@@ -33,7 +33,9 @@
   }
 
   function renderMonth(focus) {
-    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, trd: TradingView.on(), wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), me: Me.has() ? Me.mark : null });
+    const aeMap = new Map();
+    for (const yr of new Set([st.y - 1, st.y, st.y + 1])) for (const [k, v] of AnnualEventsView.yearMap(yr)) aeMap.set(k, v);
+    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, trd: TradingView.on(), wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), annual: aeMap, me: Me.has() ? Me.mark : null });
     $("grid").innerHTML = r.html;
     $("month").value = st.m; $("year").value = st.y;
     const lf = r.lunarFrom, lt = r.lunarTo, lab = l => l.d + "/" + l.m + (l.leap ? T("n") : "");
@@ -47,7 +49,7 @@
     if (focus) $("grid").querySelector(".sel")?.focus({ preventScroll: true });
   }
 
-  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { trading: TradingView.section(st.sel), me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
+  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { trading: TradingView.section(st.sel), annual: AnnualEventsView.section(st.sel), me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
 
   function select(jd, { focus = false } = {}) {
     st.sel = Math.min(MAX_JD, Math.max(MIN_JD, jd));
@@ -157,7 +159,9 @@
   SimApp.init({ today, status: (fn, cls) => status(fn, cls, "sim"), note, tab: setTab });
   I18n.onChange(() => {
     const saved = statusBy.cal;
-    fillSelects(); WeatherApp.relabel(); NoteBoard.render(); select(st.sel); statusBy.cal = saved; HoroApp.relabel(); SimApp.relabel(); paint(); note(lastNote.fn, lastNote.cls);
+    fillSelects(); WeatherApp.relabel(); NoteBoard.render(); select(st.sel); statusBy.cal = saved; HoroApp.relabel(); SimApp.relabel();
+    AuspiciousFinderView.relabel(); AnnualEventsView.relabel(); SimCompare.relabel(); CompatView.relabel(); YearOverview.relabel();
+    paint(); note(lastNote.fn, lastNote.cls);
   });
 
   const fromHash = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
@@ -167,6 +171,51 @@
   Me.init({ store, onChange: () => { renderMonth(); renderDay(); } });
   DayNotes.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
   TradingView.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
+  const jumpDay = jd => { setTab("cal"); select(jd, { focus: true }); PhoneLayout.show(1); };
+  AuspiciousFinderView.init({ sel: () => st.sel, onJump: jumpDay });
+  AnnualEventsView.init({ store, today, sel: () => st.sel, note, onJump: jumpDay, onChange: () => { renderMonth(); renderDay(); } });
+  DateCalcDialog.init({ today, sel: () => st.sel, onJump: jumpDay });
+  YearOverview.init({ today, sel: () => st.sel, onJump: jumpDay });
+  SimCompare.init({ today, snapshot: SimApp.snapshot, onPick: sim => SimApp.open({ ...SimApp.snapshot(), sim }) });
+  CompatView.init({ today, snapshot: HoroApp.snapshot });
+  BackupData.init({
+    store, note,
+    onRestore: () => {
+      st.cc = !!store.get("cc", false); $("cc").checked = st.cc;
+      st.moon = !!store.get("moon", false); $("moon").checked = st.moon;
+      TradingView.set(!!store.get("trading", false), false);
+      Me.reload(); NoteBoard.reload(); DayNotes.reload(); AnnualEventsView.reload(); Alarms.reload(); DailyReads.reload();
+      renderMonth(); renderDay();
+    },
+  });
+  const closeToolsMenu = () => { $("toolsMenu").hidden = true; $("toolsMenuBtn").setAttribute("aria-expanded", "false"); };
+  $("toolsMenuBtn").onclick = e => {
+    e.stopPropagation();
+    const open = $("toolsMenu").hidden;
+    $("toolsMenu").hidden = !open;
+    $("toolsMenuBtn").setAttribute("aria-expanded", String(open));
+  };
+  document.addEventListener("click", e => { if (!$("toolsMenu").hidden && !e.target.closest(".tools-wrap")) closeToolsMenu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("toolsMenu").hidden) closeToolsMenu(); });
+  $("toolsMenu").onclick = e => {
+    const b = e.target.closest("[data-tool]");
+    if (!b) return;
+    closeToolsMenu();
+    const act = b.dataset.tool;
+    if (act === "find") AuspiciousFinderView.open();
+    else if (act === "annual") AnnualEventsView.open();
+    else if (act === "conv") DateCalcDialog.open("conv");
+    else if (act === "calc") DateCalcDialog.open("calc");
+    else if (act === "year") YearOverview.open();
+    else if (act === "print") YearOverview.printCurrent(false);
+    else if (act === "backup") BackupData.open();
+  };
+  $("hCompat").onclick = () => CompatView.open();
+  $("sCompare").onclick = () => SimCompare.open();
+  $("sScore").addEventListener("click", e => {
+    const b = e.target.closest("[data-sim-pin]");
+    if (b && SimCompare.pinCurrent(b.dataset.simPin)) note(() => T("✔ Đã thêm {sim} vào danh sách so sánh SIM.", { sim: SimNumber.pretty(b.dataset.simPin) }), "good");
+  });
   const tick = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); const al = Alarms.tick(), c = $("clock");
     c.textContent = al ? al.text : "🕐 " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
     c.title = al ? T("Báo thức gần nhất: {at}", { at: al.title }) : T("Giờ hiện tại trên máy bạn"); c.classList.toggle("alarm", !!al);

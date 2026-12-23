@@ -63,7 +63,68 @@ const Calc = (() => {
     return { risk, qty, notional, lev: notional / balance, stopPct: (stop / entry - 1) * 100 };
   }
 
+  // Fear & Greed weighted DCA: buys fearMult× when F&G <= fearMax, greedMult× when F&G >= greedMin, else 1×.
+  function smartDca(bars, { amount, every = "week", from = 0, fgMap, fearMult = 2, greedMult = 0.5, fearMax = 25, greedMin = 75 }) {
+    const list = bars.filter(b => b.time >= from && b.close > 0);
+    if (!list.length || !(amount > 0)) return null;
+    let qty = 0, invested = 0, buys = 0, fearBuys = 0, greedBuys = 0, prev = null;
+    const curve = [];
+    for (const b of list) {
+      if (prev === null || !sameBucket(prev, b.time, every)) {
+        const dk = new Date(b.time * 1000).toISOString().slice(0, 10);
+        const fg = fgMap ? fgMap.get(dk) : null;
+        let mult = 1;
+        if (fg != null && fg <= fearMax) { mult = fearMult; fearBuys++; }
+        else if (fg != null && fg >= greedMin) { mult = greedMult; greedBuys++; }
+        const spend = amount * mult;
+        if (spend > 0) { qty += spend / b.close; invested += spend; buys++; }
+        prev = b.time;
+      }
+      curve.push({ time: b.time, invested, value: qty * b.close });
+    }
+    if (!(invested > 0) || !(qty > 0)) return null;
+    const last = list[list.length - 1].close, value = qty * last;
+    return { buys, fearBuys, greedBuys, invested, qty, value, avgCost: invested / qty, roi: (value / invested - 1) * 100, last, curve };
+  }
+
+  // MarketCapOf: projected price of coin A if its mcap (or FDV) reached coin B's mcap (or FDV).
+  function marketCapTarget({ priceA, mcapA, fdvA, mcapB, fdvB, mode = "mcap" }) {
+    const a = mode === "fdv" ? fdvA : mcapA, b = mode === "fdv" ? fdvB : mcapB;
+    if (!(priceA > 0) || !(a > 0) || !(b > 0)) return null;
+    const mult = b / a, targetPrice = priceA * mult;
+    return { mult, targetPrice, pct: (mult - 1) * 100, baseA: a, baseB: b };
+  }
+
+  // Average-down / break-even calculator:
+  // mode "add": compute new average cost after buying addQty at addPrice;
+  // mode "target": compute extra qty & USD needed at priceNow to bring average cost down to targetCost.
+  function avgDown({ curQty, curCost, addQty, addPrice, targetCost, priceNow }) {
+    if (!(curQty > 0) || !(curCost > 0)) return null;
+    const res = {};
+    if (addQty > 0 && addPrice > 0) {
+      const totalQty = curQty + addQty, totalCost = curQty * curCost + addQty * addPrice, newAvg = totalCost / totalQty;
+      res.add = { totalQty, totalCost, newAvg, addedUsd: addQty * addPrice, needPct: (newAvg / addPrice - 1) * 100 };
+    }
+    if (targetCost > 0 && priceNow > 0 && ((targetCost > priceNow && targetCost < curCost) || (targetCost < priceNow && targetCost > curCost))) {
+      const needQty = curQty * (curCost - targetCost) / (targetCost - priceNow);
+      if (needQty > 0) res.target = { needQty, needUsd: needQty * priceNow, totalQty: curQty + needQty, totalCost: curQty * curCost + needQty * priceNow };
+    }
+    return res.add || res.target ? res : null;
+  }
+
+  // Constant-product AMM (50/50 Uniswap v2) Impermanent Loss for price ratio k = (curA/entryA) / (curB/entryB).
+  function impermanentLoss({ entryA, curA, entryB = 1, curB = 1, deposit = 1000, feeApr = 0, days = 0 }) {
+    if (!(entryA > 0) || !(curA > 0) || !(entryB > 0) || !(curB > 0) || !(deposit > 0)) return null;
+    const rA = curA / entryA, rB = curB / entryB, k = rA / rB;
+    const ilRatio = 2 * Math.sqrt(k) / (1 + k) - 1;
+    const holdVal = deposit * 0.5 * (rA + rB);
+    const lpVal = holdVal * (1 + ilRatio);
+    const feeUsd = feeApr > 0 && days > 0 ? lpVal * (feeApr / 100) * (days / 365) : 0;
+    const lpWithFee = lpVal + feeUsd;
+    return { ratio: k, ilPct: ilRatio * 100, holdVal, lpVal, lpLossUsd: lpVal - holdVal, feeUsd, lpWithFee, netDiffUsd: lpWithFee - holdVal };
+  }
+
   const convert = (amount, fromUsd, toUsd) => amount > 0 && fromUsd > 0 && toUsd > 0 ? amount * fromUsd / toUsd : null;
 
-  return { dca, futures, size, convert };
+  return { dca, smartDca, futures, size, convert, marketCapTarget, avgDown, impermanentLoss };
 })();

@@ -1,7 +1,7 @@
 // DOM wiring: tabs, toolbar options, add / filter box, share / undo, CSV, keyboard, status footer, language switch, start-up.
 const Controls = (() => {
-  let msg = null, msgTimer = 0;
-  const PHASE = { pre: "Chưa mở cửa", ato: "Phiên ATO", open: "Khớp lệnh liên tục", break: "Nghỉ trưa", atc: "Phiên ATC", plo: "Sau giờ (PLO)", closed: "Đóng cửa" };
+  let msg = null, msgTimer = 0, sugItems = [], sugIdx = -1;
+  const PHASE = { pre: "Chưa mở cửa", ato: "Phiên ATO", open: "Khớp lệnh liên tục", break: "Nghỉ trưa", atc: "Phiên ATC", plo: "Sau giờ (PLO)", closed: "Đóng cửa", holiday: "Nghỉ lễ" };
   const tabLabel = id => { if (id.startsWith("icb:")) return Market.sectorName(id.slice(4), I18n.lang); const t = Board.TABS.find(x => x.id === id); return t && t.label ? T(t.label) : id; };
 
   function say(cls, key, params) {
@@ -13,8 +13,8 @@ const Controls = (() => {
 
   function status() {
     const S = Board.state(), o = Board.getOpts(), out = [];
-    const ph = QuoteModel.phase();
-    $("phase").textContent = T(PHASE[ph]);
+    const ph = QuoteModel.phase(), hol = ph === "holiday" ? QuoteModel.holiday() : "";
+    $("phase").textContent = hol ? `${T("Nghỉ lễ")}: ${hol}` : T(PHASE[ph]);
     $("phase").className = "badge " + (QuoteModel.isLive(ph) ? "live" : "");
     if (S.error) out.push(`<span class="bad">${Dom.esc(T("Mất kết nối tới VPS — đang thử lại…"))}</span>`);
     else if (S.at) out.push(`<span>${Dom.esc(T("Cập nhật lúc {t}", { t: S.at.toLocaleTimeString("vi-VN", { hour12: false }) }))}</span>`);
@@ -85,18 +85,77 @@ const Controls = (() => {
     if (next) Board.select(next, false);
   }
 
+  function hideSuggest() {
+    sugItems = []; sugIdx = -1;
+    const box = $("qSuggest");
+    if (box) { box.hidden = true; box.innerHTML = ""; }
+  }
+
+  function renderSuggest(val) {
+    const box = $("qSuggest");
+    if (!box) return;
+    const raw = String(val || "").trim();
+    // Only autocomplete single query phrases (multi-ticker paste like "VNM, FPT" stays for ★ Add).
+    if (!raw || /[,;|]/.test(raw) || !Universe.ready()) { hideSuggest(); return; }
+    sugItems = Universe.search(raw, I18n.lang, 10);
+    sugIdx = -1;
+    if (!sugItems.length) { hideSuggest(); return; }
+    box.innerHTML = sugItems.map((it, i) => `<div class="q-item" data-idx="${i}" data-sym="${Dom.esc(it.sym)}">`
+      + `<b>${Dom.esc(it.sym)}</b> <span class="badge">${Dom.esc(it.ex)}</span> <span class="q-nm">${Dom.esc(it.name)}</span>`
+      + `<button type="button" class="star${Watch.has(it.sym) ? " on" : ""}" data-qstar="${Dom.esc(it.sym)}" title="${Dom.esc(T("Thêm / bỏ khỏi danh mục"))}">${Watch.has(it.sym) ? "★" : "☆"}</button></div>`).join("");
+    box.hidden = false;
+    const r = $("q").getBoundingClientRect();
+    box.style.top = `${r.bottom + 4}px`;
+    box.style.left = `${Math.max(8, Math.min(r.left, innerWidth - Math.min(360, innerWidth - 16) - 8))}px`;
+  }
+
+  function highlightSuggest(next) {
+    if (!sugItems.length) return;
+    sugIdx = (next + sugItems.length) % sugItems.length;
+    $("qSuggest")?.querySelectorAll(".q-item").forEach((el, i) => el.classList.toggle("on", i === sugIdx));
+  }
+
+  function pickSuggest(sym) {
+    hideSuggest();
+    $("q").value = "";
+    Board.setFilter("");
+    Board.selectAny(sym);
+  }
+
   function wire() {
     $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) { Board.setBad([]); Board.setTab(b.dataset.tab); } });
     $("tabs").addEventListener("change", e => { if ((e.target.id === "moreTabs" || e.target.id === "sectorTabs") && e.target.value) { Board.setBad([]); Board.setTab(e.target.value); } });
-    $("q").oninput = e => Board.setFilter(e.target.value);
-    $("q").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addFromBox(); } };
-    $("add").onclick = addFromBox;
+    $("q").oninput = e => { Board.setFilter(e.target.value); renderSuggest(e.target.value); };
+    $("q").onkeydown = e => {
+      if (e.key === "ArrowDown" && sugItems.length) { e.preventDefault(); highlightSuggest(sugIdx + 1); return; }
+      if (e.key === "ArrowUp" && sugItems.length) { e.preventDefault(); highlightSuggest(sugIdx <= 0 ? sugItems.length - 1 : sugIdx - 1); return; }
+      if (e.key === "Escape") { hideSuggest(); return; }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (sugIdx >= 0 && sugItems[sugIdx]) pickSuggest(sugItems[sugIdx].sym);
+        else { hideSuggest(); addFromBox(); }
+      }
+    };
+    $("qSuggest")?.addEventListener("mousedown", e => {
+      const st = e.target.closest("[data-qstar]");
+      if (st) { e.preventDefault(); Watch.toggle(st.dataset.qstar); renderSuggest($("q").value); return; }
+      const item = e.target.closest(".q-item[data-sym]");
+      if (item) { e.preventDefault(); pickSuggest(item.dataset.sym); }
+    });
+    document.addEventListener("click", e => { if (!e.target.closest(".q-wrap")) hideSuggest(); });
+    $("add").onclick = () => { hideSuggest(); addFromBox(); };
+    $("refreshNow")?.addEventListener("click", () => { Board.tick(); say("muted", "Đang cập nhật dữ liệu…"); });
+    $("cwFilter")?.addEventListener("change", e => { if (e.target.dataset.cwf) Board.setCwFilter(e.target.dataset.cwf, e.target.value); });
+    $("cwFilter")?.addEventListener("click", e => { const b = e.target.closest("[data-cwf='reset']"); if (b) Board.setCwFilter("reset", ""); });
     $("share").onclick = () => ShareDemo.copyLink(Board.payload(), say);
     $("undo").onclick = () => { Watch.undo(); Board.setBad([]); Board.setTab("watch"); };
     $("csv").onclick = exportCsv;
     document.addEventListener("change", e => { if (e.target.matches("[data-opt]")) Board.setOpts(readOpts()); });
     $("board").addEventListener("dblclick", e => { const tr = e.target.closest("tr[data-sym]"); if (tr && !e.target.closest("button")) { Board.select(tr.dataset.sym, false); ChartCtl.openDialog(); } });
     $("status").addEventListener("click", e => { if (e.target.id === "dropMissing") Watch.remove(Board.state().missing); });
+    $("detail").addEventListener("change", e => {
+      if (e.target.id === "dWhale") DetailView.setWhale(e.target.value);
+    });
     $("detail").addEventListener("click", e => {
       const S = Board.state();
       if (e.target.id === "dStar" && S.sel) Watch.toggle(S.sel);
@@ -105,7 +164,9 @@ const Controls = (() => {
       if (e.target.id === "dAlert" && S.sel) PersonalUI.openAlerts(S.sel);
     });
     document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
       if (e.target.closest("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "/") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); moveSelection(e.key === "ArrowDown" ? 1 : -1); }
     });
     addEventListener("hashchange", async () => { if (location.hash) Board.applyIncoming(await ShareDemo.readIncoming(Board.TAB_IDS)); });
@@ -116,7 +177,7 @@ const Controls = (() => {
     I18n.init();
     // Price boards are read on dark backgrounds → dark unless the viewer already picked a theme.
     ThemePicker.bind($("theme"), { get: (k, d) => Prefs.get(k, k === "theme" ? "dark" : d), set: Prefs.set });
-    BoardView.init($("board"), { name: s => Universe.name(s, I18n.lang), onSelect: Board.select, onStar: s => Watch.toggle(s), onSort: () => Board.draw(true) });
+    BoardView.init($("board"), { name: s => Universe.name(s, I18n.lang), onSelect: Board.select, onStar: s => Watch.toggle(s), onMove: (a, b) => Watch.move(a, b), onSort: () => Board.draw(true) });
     IndexStrip.init($("indices"));
     DetailView.init($("dHead"), $("dOverview"), $("dBottom"));
     ChartCtl.init();
@@ -128,6 +189,8 @@ const Controls = (() => {
     wire();
     MarketTabs.init();
     PersonalUI.init();
+    Portfolio.init();
+    CompareUI.init();
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));

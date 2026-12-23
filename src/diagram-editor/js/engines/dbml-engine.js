@@ -1,5 +1,6 @@
 const DbmlEngine = (() => {
   const keywords = new Set("Table table Ref ref Enum enum Project project TableGroup tablegroup TablePartial Note note indexes as pk primary key unique increment null not default delete update cascade headercolor".split(" "));
+  let lastParsed = null;
 
   async function ready() {
     await VendorScripts.load("dbml");
@@ -9,7 +10,7 @@ const DbmlEngine = (() => {
   // Compiler positions are 0-based; EOF errors carry the end of the file.
   const lineOf = e => (e.nodeOrToken?.startPos?.line ?? -1) + 1;
 
-  async function render(code, cfg) {
+  function parse(code) {
     const file = DbmlParse.DEFAULT_ENTRY, layout = new DbmlParse.MemoryProjectLayout();
     layout.setSource(file, code);
     const report = new DbmlParse.Compiler(layout).interpretFile(file), errors = report.getErrors();
@@ -19,18 +20,39 @@ const DbmlEngine = (() => {
     }
     const db = report.getValue();
     if (!db?.tables?.length) throw new DiagramError(T("Chưa có bảng nào (cần ít nhất 1 khối Table)."), { syntax: true, what: T("Chưa có bảng nào") });
-    return { svg: Graphviz.svg(DbmlToDot.build(db, cfg)), type: T("{n} bảng", { n: db.tables.length }), bg: "#ffffff" };
+    return db;
+  }
+
+  async function render(code, cfg) {
+    const db = parse(code);
+    lastParsed = db;
+    const groups = db.tableGroups || [];
+    const opts = groups.length ? [
+      ["all", T("Mọi nhóm ({n} bảng)", { n: db.tables.length })],
+      ...groups.flatMap(g => [
+        [`rel:${g.name}`, T("Nhóm: {name} (+ liên kết)", { name: g.name })],
+        [`only:${g.name}`, T("Chỉ nhóm: {name}", { name: g.name })],
+      ]),
+    ] : null;
+    const valid = opts && opts.some(o => o[0] === cfg.group) ? cfg.group : "all";
+    return {
+      svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid })),
+      type: T("{n} bảng", { n: db.tables.length }),
+      bg: "#ffffff",
+      pick: opts ? { key: "group", value: valid, title: T("Lọc theo TableGroup"), options: opts } : null,
+    };
   }
 
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",
     controls: [
       { key: "rankdir", title: "Hướng bố trí bảng", dflt: "LR", options: [["LR", "Trái → phải"], ["TB", "Trên → dưới"]] },
       { key: "fields", title: "Cột hiển thị trong mỗi bảng", dflt: "all", options: [["all", "Mọi cột"], ["keys", "Chỉ cột khoá"]] },
+      { key: "enums", title: "Hiển thị bảng Enum", dflt: "show", options: [["show", "Hiện Enum"], ["hide", "Ẩn Enum"]] },
     ],
     ready, render,
   };

@@ -100,24 +100,30 @@
   .toolbar .opts { display:inline-flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .toolbar .opts:empty { display:none; }
   .toolbar .sep:has(+ .opts:empty + select[hidden]) { display:none; }
-  .toolbar .grow { flex:1; }
+  .toolbar .grow, .bar .grow { flex:1; }
   .bar .sep { width:1px; align-self:stretch; background:var(--line); margin:0 2px; }
   .bar .seg { gap:0; }
   .bar .seg button { border-radius:0; margin-left:-1px; }
   .bar .seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; }
   .bar .seg button:last-child { border-radius:0 6px 6px 0; }
   .bar .seg button:only-of-type, .bar .seg button:has(+ [hidden]) { border-radius:6px; }
-  .bar .fname { margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:30ch; }
+  .bar .fname { margin-right:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:24ch; }
   .bar b.seg { margin-right:auto; }
   .bar b.seg + .fname { margin-left:-2px; }
+  select.snip-picker { max-width:10.5em; }
 
   .studio { display:grid; grid-template-columns:var(--split, 40%) 8px minmax(0, 1fr); padding:10px 16px; min-height:0; }
+  .studio.code-hidden { grid-template-columns:minmax(0, 1fr); }
+  .studio.code-hidden > section:first-child, .studio.code-hidden > #split { display:none; }
   .studio-full { margin:10px 16px; min-height:0; grid-template-rows:auto minmax(0, 1fr); }
   .pane { min-width:0; box-shadow:0 1px 2px rgba(15, 23, 42, .06); }
   #split { cursor:col-resize; margin:0 2px; border-radius:3px; touch-action:none; }
   #split:hover { background:var(--line); }
 
   .ed { display:grid; grid-template-columns:auto 1fr; min-height:0; }
+  .ed.wrap { grid-template-columns:1fr; }
+  .ed.wrap #gut { display:none; }
+  .ed.wrap .code-wrap > * { white-space:pre-wrap; overflow-wrap:break-word; }
   #gut { margin:0; padding:8px 6px 40px 10px; text-align:right; color:var(--c); background:var(--gut); overflow:hidden; user-select:none;
          font:12.5px/1.5 Consolas, "Cascadia Mono", monospace; white-space:pre; }
   #gut b { color:#fff; background:var(--bad); border-radius:3px; padding:0 3px; }
@@ -133,13 +139,30 @@
   .k { font-weight:600; }
 
   /* The canvas stays light: renderers draw dark lines and text unless a dark theme sets its own background. */
-  #view { position:relative; overflow:hidden; cursor:grab; user-select:none; touch-action:none; background-color:#fff;
+  #view { position:relative; overflow:hidden; cursor:grab; user-select:none; touch-action:none; background-color:#fff; outline:0;
           background-image:radial-gradient(rgba(100, 116, 139, .22) 1px, transparent 1px); background-size:18px 18px; }
   #view.grab { cursor:grabbing; }
   #stage { position:absolute; left:0; top:0; transform-origin:0 0; }
   #stage.stale { opacity:.35; }
   #stage svg { display:block; }
   #zPct { min-width:58px; }
+
+  /* Preview navigation: search bar, focus mode isolation, minimap, Structurizr drill-down */
+  .pv-search { position:absolute; top:8px; right:8px; z-index:6; display:flex; gap:4px; align-items:center; padding:6px 8px;
+               background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(15, 23, 42, .18); max-width:calc(100% - 16px); }
+  .pv-search input { width:180px; min-width:0; }
+  .pv-minimap { position:absolute; right:10px; bottom:10px; z-index:5; width:168px; height:114px; padding:4px;
+                background:color-mix(in srgb, var(--panel) 92%, transparent); border:1px solid var(--line); border-radius:8px;
+                box-shadow:0 4px 14px rgba(15, 23, 42, .16); overflow:hidden; cursor:crosshair; }
+  .pv-mm-svg { width:100%; height:100%; opacity:.85; pointer-events:none; }
+  .pv-mm-vp { position:absolute; border:2px solid var(--acc); background:rgba(14, 116, 144, .18); border-radius:2px; pointer-events:none; }
+  #stage .nav-hit { outline:3px solid #ea580c; outline-offset:3px; filter:drop-shadow(0 0 6px rgba(234, 88, 12, .55)); }
+  #stage svg.pv-focus-active g.node, #stage svg.pv-focus-active g.edge, #stage svg.pv-focus-active g.cluster,
+  #stage svg.pv-focus-active .edgePath, #stage svg.pv-focus-active .edgeLabel, #stage svg.pv-focus-active path.flowchart-link { opacity:.13; transition:opacity .15s; }
+  #stage svg.pv-focus-active .pv-focus-on { opacity:1 !important; }
+  #stage g.sz-drillable { cursor:pointer; }
+  #stage g.sz-drillable:hover { filter:brightness(1.06) drop-shadow(0 0 4px rgba(14, 116, 144, .5)); }
+  #lblEdit.on, #btnFocus.on, #btnMinimap.on, #btnWrap.on { background:var(--acc); border-color:var(--acc); color:#fff; }
 
   #dioFrame { min-height:0; }
   #dioFrame iframe { display:block; width:100%; height:100%; border:0; background:#fff; }
@@ -153,12 +176,32 @@
   #status { font-weight:600; }
   #err { margin:4px 0; padding:6px 8px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); border-radius:6px; color:var(--bad); font:calc(12px * var(--ui-k, 1))/1.4 Consolas, monospace; white-space:pre-wrap; cursor:pointer; }
 
-  dialog { width:min(720px, 92vw); max-height:80vh; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
-  #hList { margin:0; padding:8px 16px 12px 36px; overflow:auto; max-height:60vh; }
-  #hList li { padding:4px 0; border-bottom:1px solid var(--gut); }
-  #hList code { display:block; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  @media (max-width: 900px) { .studio { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(2, minmax(280px, 1fr)); gap:10px; overflow-y:auto; } #split { display:none; } }
-  #lblEdit.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  dialog { width:min(760px, 94vw); max-height:84vh; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); }
+  #pwDlg { width:min(420px, 92vw); }
+  .pw-body { display:flex; flex-direction:column; gap:8px; padding:12px 14px; }
+  .pw-body input[type=password] { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--code); color:var(--ink); }
+  .pw-foot { border-top:1px solid var(--line); border-bottom:0; }
+  #hList, #mdList { margin:0; padding:8px 16px 12px 36px; overflow:auto; max-height:52vh; }
+  #hList li, #mdList li { padding:4px 0; border-bottom:1px solid var(--gut); }
+  #hList code, #mdList code { display:block; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mdList button { width:100%; text-align:left; background:var(--code); }
+  #mdList button:hover { background:var(--hover); }
+  #hDiff { border-bottom:1px solid var(--line); background:var(--code); }
+  .hdiff-head { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .hdiff-body { margin:0; padding:6px 10px; max-height:28vh; overflow:auto; font:12px/1.4 Consolas, monospace; }
+  .hdiff-body .d-ins { background:var(--add); }
+  .hdiff-body .d-del { background:var(--del); }
+  .hdiff-body .d-eq { color:var(--muted); }
+  .sql-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .sql-ta { min-height:280px; max-height:52vh; border:1px solid var(--line); border-radius:6px; }
+  #sqlErr { margin:0; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--bad) 10%, var(--panel)); white-space:pre-wrap; font-size:calc(12px * var(--ui-k, 1)); }
+
+  .fr-bar { position:fixed; top:56px; right:18px; z-index:40; display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px;
+            background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.18); max-width:min(94vw, 640px); }
+  .fr-bar input[type=text] { width:140px; }
+
+  @media (max-width: 900px) { .studio { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(2, minmax(280px, 1fr)); gap:10px; overflow-y:auto; } #split, #btnCollapseCode { display:none; } }
+  @media (max-width: 640px) { .pv-minimap { width:120px; height:84px; } }
   .lbl-pop { position:absolute; z-index:5; display:flex; gap:4px; padding:6px; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(15, 23, 42, .18); cursor:default; user-select:text; max-width:calc(100% - 8px); box-sizing:border-box; }
   .lbl-pop[hidden] { display:none; }
   .lbl-pop input { width:200px; min-width:0; flex:1 1 auto; }
@@ -275,8 +318,9 @@
   <h1>Soạn &amp; xem trước sơ đồ</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <button id="btnShare" title="Chép link chứa sơ đồ + cấu hình (dữ liệu nằm sau dấu #, không gửi lên máy chủ; tab Mermaid tương thích mermaid.live)">🔗 Chia sẻ link</button>
+  <button id="btnShareEnc" title="Tạo link chia sẻ mã hoá bằng mật khẩu (AES-GCM 256, #enc:)">🔒 Link mật khẩu</button>
   <button id="btnOpenLink" title="Mở link chia sẻ của tool này hoặc của mermaid.live">Mở link…</button>
-  <button id="btnHist" title="Lịch sử phiên bản của tab đang mở">Lịch sử</button>
+  <button id="btnHist" title="Lịch sử phiên bản, so sánh diff và sao lưu bản lưu">Lịch sử</button>
   <button id="btnSave" title="Lưu sơ đồ + cấu hình với một cái tên, trong trình duyệt này (tách khỏi lịch sử tự động)">💾 Lưu sơ đồ</button>
   <select id="savedSel" title="Mở lại một sơ đồ đã lưu trong trình duyệt này"></select>
   <button id="btnDelSaved" title="Xoá sơ đồ đang mở khỏi danh sách đã lưu" hidden>🗑</button>
@@ -290,14 +334,17 @@
     <button data-engine="dbml" title="Thiết kế ERD / schema database — chạy offline">DBML</button>
     <button data-engine="d2" title="Sơ đồ kiến trúc đẹp, bố cục tốt — chạy offline">D2</button>
     <button data-engine="structurizr" title="C4 model: 1 model sinh nhiều view — chạy offline">Structurizr</button>
+    <button data-engine="graphviz" title="Graphviz DOT (dot, neato, fdp, circo, twopi) — chạy offline">Graphviz</button>
   </nav>
 </header>
 <div class="toolbar">
-  <label class="btn" title="Mở file (hoặc kéo-thả file vào trang)">Mở file…<input id="file" type="file"></label>
+  <label class="btn" title="Mở file mã, Markdown nhiều sơ đồ, hoặc ảnh SVG/PNG đã xuất từ tool này">Mở file…<input id="file" type="file"></label>
   <select id="demo" class="demo-picker" title="Nạp sơ đồ mẫu rồi vẽ ngay"></select>
   <span class="sep"></span>
   <span id="engineOpts" class="opts"></span>
   <select id="pickSel" hidden></select>
+  <button id="btnSqlTool" hidden title="Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER">⇄ SQL / Mermaid</button>
+  <button id="btnExportZip" hidden title="Xuất toàn bộ các view của workspace ra 1 file ZIP">📦 Tải tất cả view</button>
   <span class="grow"></span>
   <label class="chk" id="autoWrap" title="Tự vẽ lại khi gõ"><input id="auto" type="checkbox" checked> Tự vẽ</label>
   <button id="btnRender" class="main" title="Ctrl+Enter" data-pane-go="1">Vẽ</button>
@@ -306,30 +353,51 @@
 <main id="work" class="studio pane-scroller">
   <section class="pane">
     <div class="bar"><b class="seg"><button data-tab="code" class="on">Mã</button><button data-tab="cfg" id="btnCfgTab">Cấu hình</button></b>
-      <span class="muted fname" id="fname"></span><button id="btnMd" title="Chép khối mã để dán vào Markdown">Chép Markdown</button><button id="btnDl" title="Ctrl+S"></button></div>
+      <span class="muted fname" id="fname"></span>
+      <select id="snipSel" class="snip-picker" title="Chèn nhanh khối cú pháp mẫu tại vị trí con trỏ"></select>
+      <button id="btnFind" type="button" title="Tìm & thay thế trong mã (Ctrl+F / Ctrl+H)">🔎</button>
+      <button id="btnWrap" type="button" title="Bật / tắt xuống dòng tự động">↩</button>
+      <button id="btnMd" title="Chép khối mã để dán vào Markdown">Chép Markdown</button><button id="btnDl" title="Ctrl+S"></button></div>
     <div class="ed" id="edCode"><pre id="gut">1</pre><div class="code-wrap"><pre id="hl"></pre><textarea id="src" spellcheck="false"></textarea></div></div>
     <textarea id="cfg" spellcheck="false" hidden></textarea>
   </section>
   <div id="split" title="Kéo để đổi độ rộng"></div>
   <section class="pane" id="pvPane">
-    <div class="bar"><b>Xem trước</b><button id="lblEdit" class="pv-edit-btn" type="button"></button>
-      <span class="seg"><button id="zOut" title="Thu nhỏ">−</button><button id="zPct" title="Về 100%">100%</button><button id="zIn" title="Phóng to">+</button></span>
-      <button id="zFit">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
+    <div class="bar"><b>Xem trước</b>
+      <button id="btnCollapseCode" type="button" title="Ẩn ô Mã để xem rộng hơn">◧</button>
+      <button id="btnDrillBack" type="button" hidden title="Quay lại view trước khi khoan sâu">← View trước</button>
+      <button id="lblEdit" class="pv-edit-btn" type="button"></button>
+      <button id="btnPvSearch" type="button" title="Tìm node / bảng trên sơ đồ (Ctrl+Shift+F)">🔍</button>
+      <button id="btnFocus" type="button" title="Cô lập 1 node/bảng và các liên kết trực tiếp (hoặc Alt+Click vào node)">◎ Cô lập</button>
+      <button id="btnMinimap" type="button" title="Hiện / ẩn bản đồ thu nhỏ (Minimap)">🗺</button>
+      <span class="seg"><button id="zOut" title="Thu nhỏ (-)">−</button><button id="zPct" title="Về 100% (1)">100%</button><button id="zIn" title="Phóng to (+)">+</button></span>
+      <button id="zFit" title="Vừa khung (0)">Vừa khung</button><button id="btnFull" title="Toàn màn hình">⛶</button>
       <span class="sep"></span>
       <select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
-      <button id="btnPng">Tải PNG</button><button id="btnSvg">Tải SVG</button><button id="btnCopyPng">Chép ảnh</button></div>
-    <div id="view"><div id="stage"></div></div>
+      <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
+      <button id="btnPng" title="Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải PNG</button>
+      <button id="btnSvg" title="Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải SVG</button>
+      <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
+      <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
+    <div id="view" tabindex="0"><div id="stage"></div></div>
   </section>
 </main>
 <section class="pane studio-full" id="drawioPane" hidden>
-  <div class="bar"><b>draw.io</b><button id="dioDl" title="Tải XML của sơ đồ"></button><button id="dioPng">Tải PNG</button><button id="dioSvg">Tải SVG</button></div>
+  <div class="bar"><b>draw.io</b>
+    <button id="dioDl" title="Tải XML của sơ đồ"></button>
+    <select id="dioScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
+    <label class="chk" title="Xuất PNG nền trong suốt"><input id="dioTrans" type="checkbox"> Trong suốt</label>
+    <button id="dioPng">Tải PNG</button>
+    <button id="dioCopyPng">Chép ảnh</button>
+    <button id="dioSvg">Tải SVG</button>
+    <button id="dioFull" title="Toàn màn hình">⛶</button></div>
   <div id="dioFrame" hidden></div>
   <div id="dioGate" class="gate">
     <h2>Tab này cần kết nối ra ngoài</h2>
     <p>Trình soạn kéo thả được tải từ <b>embed.diagrams.net</b>. Khi bấm kết nối, trình duyệt gọi máy chủ đó và sơ đồ đang mở được nạp vào khung của draw.io. Chưa bấm thì không có request nào.</p>
     <p class="bad" id="dioFail" hidden>Lần kết nối trước không thành công. Sơ đồ vẫn còn nguyên trong trình duyệt.</p>
     <button id="dioConnect" class="main">🌐 Kết nối draw.io</button>
-    <p class="muted">Đừng dùng tab này cho sơ đồ chứa thông tin nội bộ. Năm tab còn lại chạy hoàn toàn trên máy bạn.</p>
+    <p class="muted">Đừng dùng tab này cho sơ đồ chứa thông tin nội bộ. Các tab còn lại chạy hoàn toàn trên máy bạn.</p>
   </div>
 </section>
 <footer class="statusbar">
@@ -342,8 +410,55 @@
   <pre id="err" hidden title="Bấm để nhảy tới dòng lỗi"></pre>
 </footer>
 <dialog id="hist">
-  <div class="bar"><b>Lịch sử phiên bản (lưu trên trình duyệt này)</b><button id="hSave">Lưu bản hiện tại</button><button id="hClear">Xoá tất cả</button><button id="hClose">Đóng</button></div>
+  <div class="bar"><b>Lịch sử phiên bản (lưu trên trình duyệt này)</b>
+    <button id="hSave">Lưu bản hiện tại</button>
+    <button id="hExportSaved" title="Xuất toàn bộ sơ đồ đã lưu (mọi tab) ra file JSON">📤 Xuất bản lưu</button>
+    <label class="btn" title="Nhập file JSON sao lưu sơ đồ đã lưu">📥 Nhập bản lưu<input id="hImportSaved" type="file" accept=".json"></label>
+    <button id="hClear">Xoá tất cả</button>
+    <button id="hClose">Đóng</button></div>
+  <div id="hDiff" hidden></div>
   <ol id="hList"></ol>
+</dialog>
+<dialog id="pwDlg">
+  <form method="dialog" class="pw-form">
+    <div class="bar"><b id="pwTitle">Mật khẩu</b></div>
+    <div class="pw-body">
+      <input id="pwInput" type="password" placeholder="Nhập mật khẩu (ít nhất 8 ký tự)" autocomplete="off">
+      <input id="pwInput2" type="password" placeholder="Nhập lại mật khẩu để xác nhận" autocomplete="off" hidden>
+      <div id="pwMsg" class="bad"></div>
+    </div>
+    <div class="bar pw-foot"><span class="grow"></span><button value="cancel" formnovalidate>Huỷ</button><button value="ok" class="main">Xác nhận</button></div>
+  </form>
+</dialog>
+<dialog id="sqlDlg">
+  <div class="bar">
+    <b class="seg">
+      <button type="button" data-sqltab="to-sql" class="on">DBML → SQL</button>
+      <button type="button" data-sqltab="from-sql">SQL → DBML</button>
+      <button type="button" data-sqltab="to-mmd">DBML → Mermaid ER</button>
+    </b>
+    <label class="chk" id="sqlDialectWrap">Hệ CSDL <select id="sqlDialect"><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option><option value="mssql">SQL Server</option></select></label>
+    <button id="sqlClose" type="button">Đóng</button>
+  </div>
+  <div class="sql-body">
+    <pre id="sqlErr" class="bad" hidden></pre>
+    <div id="sqlToPane">
+      <textarea id="sqlOut" class="code sql-ta" readonly spellcheck="false"></textarea>
+      <div class="bar"><span class="grow"></span>
+        <button id="sqlCopy" type="button">Chép kết quả</button>
+        <button id="sqlDl" type="button" class="main">Tải .sql</button>
+        <button id="sqlOpenMmd" type="button" class="main" hidden>Mở ở tab Mermaid</button>
+      </div>
+    </div>
+    <div id="sqlFromPane" hidden>
+      <textarea id="sqlIn" class="code sql-ta" spellcheck="false" placeholder="Dán câu lệnh CREATE TABLE / ALTER TABLE ... FOREIGN KEY vào đây..."></textarea>
+      <div class="bar"><span class="grow"></span><button id="sqlConvert" type="button" class="main">Chuyển sang DBML &amp; Vẽ</button></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="mdDlg">
+  <div class="bar"><b id="mdTitle">Chọn sơ đồ</b><button id="mdClose" type="button">Đóng</button></div>
+  <ol id="mdList"></ol>
 </dialog>
 <script>
 // UI language VI/EN: saved choice (shared by every tool) → browser language; English dictionary is keyed by the Vietnamese text.
@@ -657,6 +772,141 @@ I18n.add({
   "✔ Lưu": "✔ Save",
   "Ghi nhãn mới vào mã (Enter)": "Write the new label into the code (Enter)",
   "Đóng (Esc)": "Close (Esc)",
+  "Tạo link chia sẻ mã hoá bằng mật khẩu (AES-GCM 256, #enc:)": "Create a password-protected share link (AES-GCM 256, #enc:)",
+  "🔒 Link mật khẩu": "🔒 Password link",
+  "Lịch sử phiên bản, so sánh diff và sao lưu bản lưu": "Version history, diff compare, and saved diagram backup",
+  "Graphviz DOT (dot, neato, fdp, circo, twopi) — chạy offline": "Graphviz DOT (dot, neato, fdp, circo, twopi) — runs offline",
+  "Mở file mã, Markdown nhiều sơ đồ, hoặc ảnh SVG/PNG đã xuất từ tool này": "Open a source file, multi-diagram Markdown, or an SVG/PNG exported from this tool",
+  "Chuyển đổi DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) hoặc Mermaid ER": "Convert DBML ⇄ SQL DDL (PostgreSQL / MySQL / SQL Server) or Mermaid ER",
+  "Xuất toàn bộ các view của workspace ra 1 file ZIP": "Export all workspace views into a single ZIP file",
+  "📦 Tải tất cả view": "📦 Export all views",
+  "Chèn nhanh khối cú pháp mẫu tại vị trí con trỏ": "Quickly insert a syntax snippet at the cursor",
+  "Tìm & thay thế trong mã (Ctrl+F / Ctrl+H)": "Find & replace in code (Ctrl+F / Ctrl+H)",
+  "Bật / tắt xuống dòng tự động": "Toggle word wrap",
+  "Ẩn ô Mã để xem rộng hơn": "Hide Code pane for a wider preview",
+  "Hiện lại ô Mã": "Show Code pane again",
+  "Quay lại view trước khi khoan sâu": "Go back to the previous view",
+  "← View trước": "← Previous view",
+  "Tìm node / bảng trên sơ đồ (Ctrl+Shift+F)": "Search nodes / tables on the diagram (Ctrl+Shift+F)",
+  "Cô lập 1 node/bảng và các liên kết trực tiếp (hoặc Alt+Click vào node)": "Isolate one node/table and its direct links (or Alt+Click a node)",
+  "◎ Cô lập": "◎ Focus",
+  "◎ Đang cô lập": "◎ Focusing",
+  "Hiện / ẩn bản đồ thu nhỏ (Minimap)": "Show / hide minimap",
+  "Thu nhỏ (-)": "Zoom out (-)",
+  "Về 100% (1)": "Reset to 100% (1)",
+  "Phóng to (+)": "Zoom in (+)",
+  "Vừa khung (0)": "Fit to view (0)",
+  "Xuất ảnh nền trong suốt (SVG & PNG)": "Export with transparent background (SVG & PNG)",
+  "Trong suốt": "Transparent",
+  "Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)": "Download PNG (embeds source so dropping it back reopens it)",
+  "Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)": "Download SVG (embeds source so dropping it back reopens it)",
+  "Chép mã SVG vào clipboard": "Copy SVG markup to clipboard",
+  "Chép SVG": "Copy SVG",
+  "Chép ảnh PNG vào clipboard": "Copy PNG image to clipboard",
+  "Xuất PNG nền trong suốt": "Export PNG with transparent background",
+  "Đừng dùng tab này cho sơ đồ chứa thông tin nội bộ. Các tab còn lại chạy hoàn toàn trên máy bạn.": "Do not use this tab for diagrams with internal information. All other tabs run entirely on your machine.",
+  "Xuất toàn bộ sơ đồ đã lưu (mọi tab) ra file JSON": "Export all saved diagrams (every tab) to a JSON file",
+  "📤 Xuất bản lưu": "📤 Export saves",
+  "Nhập file JSON sao lưu sơ đồ đã lưu": "Import a JSON backup of saved diagrams",
+  "📥 Nhập bản lưu": "📥 Import saves",
+  "Mật khẩu": "Password",
+  "Nhập mật khẩu (ít nhất 8 ký tự)": "Enter password (at least 8 characters)",
+  "Nhập lại mật khẩu để xác nhận": "Re-enter password to confirm",
+  "Huỷ": "Cancel",
+  "Xác nhận": "Confirm",
+  "Hệ CSDL": "SQL dialect",
+  "Chép kết quả": "Copy result",
+  "Tải .sql": "Download .sql",
+  "Mở ở tab Mermaid": "Open in Mermaid tab",
+  "Dán câu lệnh CREATE TABLE / ALTER TABLE ... FOREIGN KEY vào đây...": "Paste CREATE TABLE / ALTER TABLE ... FOREIGN KEY statements here...",
+  "Chuyển sang DBML & Vẽ": "Convert to DBML & Render",
+  "Chọn sơ đồ": "Pick a diagram",
+  "Không tìm thấy câu lệnh CREATE TABLE hợp lệ trong SQL.": "No valid CREATE TABLE statement found in the SQL.",
+  "Mọi nhóm ({n} bảng)": "All groups ({n} tables)",
+  "Nhóm: {name} (+ liên kết)": "Group: {name} (+ linked)",
+  "Chỉ nhóm: {name}": "Only group: {name}",
+  "Lọc theo TableGroup": "Filter by TableGroup",
+  "Hiển thị bảng Enum": "Show Enum tables",
+  "Hiện Enum": "Show Enums",
+  "Ẩn Enum": "Hide Enums",
+  "Hướng bố cục": "Layout direction",
+  "Hướng: theo DSL": "Direction: from DSL",
+  "Chú thích ký hiệu C4": "C4 notation legend",
+  "Ẩn chú thích": "Hide legend",
+  "Hiện chú thích": "Show legend",
+  "Theme PlantUML": "PlantUML theme",
+  "Theme: mặc định": "Theme: default",
+  "JSON — cây dữ liệu JSON": "JSON — JSON data tree",
+  "WBS — phân rã công việc": "WBS — work breakdown structure",
+  "Salt — khung wireframe UI": "Salt — UI wireframe",
+  "D2 xử lý quá {s} giây — đã khởi động lại worker, hãy thử lại hoặc rút gọn sơ đồ.": "D2 timed out after {s} seconds — worker was restarted, retry or simplify the diagram.",
+  "Flow — đồ thị có hướng": "Flow — directed graph",
+  "State — máy trạng thái": "State — state machine",
+  "Cluster — cụm dịch vụ": "Cluster — service clusters",
+  "Network — đồ thị vô hướng (neato)": "Network — undirected graph (neato)",
+  "Gõ mã Graphviz DOT, ví dụ: digraph G {\n  A -> B\n}": "Type Graphviz DOT code, e.g. digraph G {\n  A -> B\n}",
+  "Tìm node / bảng trên sơ đồ…": "Search nodes / tables on the diagram…",
+  "Kết quả trước (Shift+Enter)": "Previous match (Shift+Enter)",
+  "Kết quả tiếp (Enter)": "Next match (Enter)",
+  "0 khớp": "0 matches",
+  "{n} khớp": "{n} matches",
+  "Đã mở view con “{view}”.": "Opened child view “{view}”.",
+  "Bấm vào 1 node/bảng trên sơ đồ (hoặc Alt+Click) để cô lập các liên kết của nó.": "Click a node/table on the diagram (or Alt+Click) to isolate its connections.",
+  "Cô lập hỗ trợ sơ đồ có cấu trúc node/cạnh (DBML, Structurizr, Graphviz, Mermaid flowchart).": "Focus mode supports node/edge graphs (DBML, Structurizr, Graphviz, Mermaid flowchart).",
+  "+ Chèn khối": "+ Insert snippet",
+  "Subgraph (nhóm)": "Subgraph (group)",
+  "Nhánh điều kiện (Decision)": "Decision branch",
+  "ClassDef (tô màu node)": "ClassDef (style nodes)",
+  "ER: 1-nhiều": "ER: one-to-many",
+  "Khung @startuml": "@startuml skeleton",
+  "Note bên phải": "Note on the right",
+  "Package / Nhóm": "Package / Group",
+  "Table mới": "New table",
+  "Quan hệ (Ref)": "Relationship (Ref)",
+  "Container / Nhóm": "Container / Group",
+  "Bảng SQL (sql_table)": "SQL table (sql_table)",
+  "Style khối": "Node style",
+  "Mũi tên nét đứt": "Dashed arrow",
+  "Node hình trụ (DB)": "Cylinder node (DB)",
+  "Node hình thoi (Decision)": "Diamond node (Decision)",
+  "Cạnh nét đứt": "Dashed edge",
+  "Same rank (cùng hàng)": "Same rank (align row)",
+  "Hai bản khác nhau quá nhiều để hiển thị diff chi tiết.": "The two versions differ too much for a detailed diff.",
+  "Giống hệt bản đang mở.": "Identical to the open version.",
+  "So với bản đang mở ({at}): +{ins} / −{del} dòng": "Compared to open version ({at}): +{ins} / −{del} lines",
+  "So sánh": "Diff",
+  "Chưa có sơ đồ nào được lưu để sao lưu.": "No saved diagrams to back up yet.",
+  "✔ Đã xuất {n} sơ đồ đã lưu ra file JSON.": "✔ Exported {n} saved diagrams to JSON.",
+  "không phải file sao lưu của Diagram Editor": "not a Diagram Editor backup file",
+  "✔ Đã nhập {n} sơ đồ mới vào danh sách đã lưu.": "✔ Imported {n} new diagrams into saved list.",
+  "✖ Không nhập được bản lưu: {msg}": "✖ Could not import backup: {msg}",
+  "trình duyệt chặn WebCrypto (cần HTTPS hoặc localhost)": "browser blocked WebCrypto (requires HTTPS or localhost)",
+  "Nhập mật khẩu để mở link chia sẻ": "Enter password to open share link",
+  "🔒 Đã chép link mật khẩu ({n} ký tự).": "🔒 Password-protected link copied ({n} characters).",
+  "✖ Không mã hoá được: trình duyệt chặn WebCrypto (cần HTTPS hoặc localhost).": "✖ Cannot encrypt: browser blocked WebCrypto (requires HTTPS or localhost).",
+  "Đặt mật khẩu cho link chia sẻ": "Set a password for the share link",
+  "Dán link chia sẻ (của tool này hoặc mermaid.live, dạng …#pako:… hoặc …#enc:…):": "Paste a share link (from this tool or mermaid.live, like …#pako:… or …#enc:…):",
+  "✖ Không thấy dữ liệu #pako: / #base64: / #enc: trong link.": "✖ No #pako: / #base64: / #enc: data found in the link.",
+  "Đã chép kết quả vào clipboard.": "Result copied to clipboard.",
+  "✔ Đã chuyển SQL DDL sang DBML.": "✔ Converted SQL DDL to DBML.",
+  "Không có view nào để xuất.": "No views to export.",
+  "✔ Đã xuất {n} view vào file ZIP.": "✔ Exported {n} views into a ZIP file.",
+  "✖ Không xuất được gói ZIP: {msg}": "✖ Could not export ZIP bundle: {msg}",
+  "Chọn sơ đồ trong “{name}” ({n} khối)": "Choose a diagram in “{name}” ({n} blocks)",
+  "dòng {line}": "line {line}",
+  "✔ Đã khôi phục mã nguồn nhúng từ ảnh “{name}”.": "✔ Restored embedded source from “{name}”.",
+  "✖ Ảnh PNG này không chứa mã nguồn sơ đồ nhúng từ Diagram Editor.": "✖ This PNG does not contain embedded Diagram Editor source.",
+  "Đã chép mã SVG vào clipboard.": "SVG markup copied to clipboard.",
+  "Tìm trong ô đang chọn…": "Find in active editor…",
+  "Thay bằng…": "Replace with…",
+  "Thay": "Replace",
+  "Thay hết": "Replace all",
+  "Regex lỗi": "Invalid regex",
+  "Sai mật khẩu hoặc dữ liệu đã hỏng.": "Wrong password or corrupted data.",
+  "Mật khẩu cần ít nhất 8 ký tự.": "Password must be at least 8 characters.",
+  "Hai lần nhập không khớp.": "The two passwords do not match.",
+  "“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.": "“{name}” is larger than 4 GB — not supported by this ZIP writer.",
+  "ZIP lớn hơn 4 GB — chưa hỗ trợ.": "ZIP larger than 4 GB is not supported.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -682,6 +932,317 @@ const ShareCodec = (() => {
   }
 
   return { encode, decode };
+})();
+// Password protection (WebCrypto): PBKDF2-SHA-256 600 000 rounds → AES-GCM 256. Share link "#enc:" = base64url(version 1 | salt 16 | iv 12 | ciphertext of the "pako:…" payload); the password is never in the link or stored.
+const Crypt = (() => {
+  const ITER = 600000, te = new TextEncoder(), td = new TextDecoder();
+  const b64u = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const bad = () => new Error(T("Sai mật khẩu hoặc dữ liệu đã hỏng."));
+
+  async function key(pw, salt, iterations = ITER) {
+    const base = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  const salt = () => crypto.getRandomValues(new Uint8Array(16));
+
+  // Text ⇄ { iv, ct } with an already derived key (locked notes keep the key in memory while unlocked).
+  async function seal(text, k) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, te.encode(text)));
+    return { iv: b64u(iv), ct: b64u(ct) };
+  }
+  async function unseal(rec, k) {
+    try { return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(rec.iv) }, k, unb64u(rec.ct))); } catch { throw bad(); }
+  }
+
+  async function encodeLink(obj, pw) {
+    const s = salt(), iv = crypto.getRandomValues(new Uint8Array(12)), plain = te.encode(await ShareCodec.encode(obj));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(pw, s), plain)), all = new Uint8Array(29 + ct.length);
+    all[0] = 1; all.set(s, 1); all.set(iv, 17); all.set(ct, 29);
+    return "enc:" + b64u(all);
+  }
+  // Any failure (wrong password, cut link, tampering) is the same message: nothing about the content leaks.
+  async function decodeLink(hash, pw) {
+    let obj;
+    try {
+      const all = unb64u(hash.replace(/^enc:/, ""));
+      if (all[0] !== 1) throw bad();
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(17, 29) }, await key(pw, all.subarray(1, 17)), all.subarray(29));
+      obj = await ShareCodec.decode(td.decode(plain));
+    } catch { throw bad(); }
+    if (!obj) throw bad();
+    return obj;
+  }
+
+  // Password dialog → the password, or null when cancelled; confirm asks twice; at least 8 characters.
+  function ask({ title, confirm = false }) {
+    const dlg = $("pwDlg"), a = $("pwInput"), b = $("pwInput2"), msg = $("pwMsg");
+    $("pwTitle").textContent = title;
+    a.value = b.value = ""; msg.textContent = "";
+    b.hidden = !confirm;
+    return new Promise(done => {
+      dlg.querySelector("form").onsubmit = e => {
+        if (e.submitter && e.submitter.value === "cancel") return;
+        const err = a.value.length < 8 ? T("Mật khẩu cần ít nhất 8 ký tự.") : confirm && a.value !== b.value ? T("Hai lần nhập không khớp.") : "";
+        if (err) { e.preventDefault(); msg.textContent = err; }
+      };
+      dlg.onclose = () => { const pw = dlg.returnValue === "ok" ? a.value : null; a.value = b.value = ""; done(pw); };
+      dlg.returnValue = "";
+      dlg.showModal();
+      a.focus();
+    });
+  }
+
+  return { key, salt, seal, unseal, encodeLink, decodeLink, ask, b64u, unb64u, bad, ITER };
+})();
+// ZIP write / read with the browser's own deflate-raw streams (no library): UTF-8 names, stored or deflate; ZIP64 and encrypted entries are refused.
+const Zip = (() => {
+  const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = bytes => { let c = ~0; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  const LIMIT = 0xFFFFFFFF;
+
+  function dosTime(d) {
+    const y = Math.max(1980, d.getFullYear());
+    return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+  }
+  const fromDos = (date, time) => new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2);
+
+  // entries: [{ name ("a/b.txt", folders end with "/"), data?: Uint8Array, date?: Date }] → Blob.
+  async function create(entries) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let offset = 0;
+    for (const e of entries) {
+      const name = enc.encode(e.name), raw = e.data || new Uint8Array(0), dir = e.name.endsWith("/");
+      if (raw.length >= LIMIT) throw new Error(T("“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.", { name: e.name }));
+      const deflated = dir || !raw.length ? raw : await pipe(raw, new CompressionStream("deflate-raw")), packed = deflated.length < raw.length ? deflated : raw;
+      const method = packed === raw ? 0 : 8, { time, date } = dosTime(e.date || new Date()), crc = dir ? 0 : crc32(raw);
+      const head = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [8, method, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, packed.length, 4], [22, raw.length, 4], [26, name.length, 2]]
+        .forEach(([at, v, n]) => n === 4 ? head.setUint32(at, v, true) : head.setUint16(at, v, true));
+      const cd = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [10, method, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, packed.length, 4], [24, raw.length, 4], [28, name.length, 2], [38, dir ? 16 : 0, 4], [42, offset, 4]]
+        .forEach(([at, v, n]) => n === 4 ? cd.setUint32(at, v, true) : cd.setUint16(at, v, true));
+      parts.push(head, name, packed);
+      central.push(cd, name);
+      offset += 30 + name.length + packed.length;
+      if (offset >= LIMIT) throw new Error(T("ZIP lớn hơn 4 GB — chưa hỗ trợ."));
+    }
+    const size = central.reduce((s, p) => s + p.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [8, entries.length, 2], [10, entries.length, 2], [12, size, 4], [16, offset, 4]]
+      .forEach(([at, v, n]) => n === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true));
+    return new Blob([...parts, ...central, end], { type: "application/zip" });
+  }
+
+  // Blob → [{ name, dir, date, size, bytes: () => Promise<Uint8Array> }] from the central directory.
+  async function read(blob) {
+    const buf = new Uint8Array(await blob.arrayBuffer()), v = new DataView(buf.buffer), bad = () => new Error(T("Không phải file ZIP hợp lệ."));
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw bad();
+    const count = v.getUint16(eocd + 10, true), start = v.getUint32(eocd + 16, true);
+    if (count === 0xFFFF || start === LIMIT) throw new Error(T("ZIP64 chưa hỗ trợ."));
+    const dec = new TextDecoder(), out = [];
+    for (let k = 0, p = start; k < count; k++) {
+      if (p + 46 > buf.length || v.getUint32(p, true) !== 0x02014b50) throw bad();
+      const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), csize = v.getUint32(p + 20, true), size = v.getUint32(p + 24, true);
+      const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), local = v.getUint32(p + 42, true);
+      const name = dec.decode(buf.subarray(p + 46, p + 46 + nlen)), date = fromDos(v.getUint16(p + 14, true), v.getUint16(p + 12, true));
+      p += 46 + nlen + xlen + clen;
+      if (flags & 1) throw new Error(T("“{name}” được mã hoá bằng mật khẩu — chưa hỗ trợ.", { name }));
+      if (csize === LIMIT || size === LIMIT) throw new Error(T("ZIP64 chưa hỗ trợ."));
+      const bytes = async () => {
+        if (v.getUint32(local, true) !== 0x04034b50) throw bad();
+        const at = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true), packed = buf.subarray(at, at + csize);
+        const raw = method === 0 ? packed.slice() : method === 8 ? await pipe(packed, new DecompressionStream("deflate-raw")).catch(() => { throw new Error(T("“{name}” bị hỏng.", { name })); }) : null;
+        if (!raw) throw new Error(T("“{name}” dùng kiểu nén chưa hỗ trợ.", { name }));
+        if (crc32(raw) !== crc) throw new Error(T("“{name}” bị hỏng (sai CRC).", { name }));
+        return raw;
+      };
+      out.push({ name, dir: name.endsWith("/"), date, size, bytes });
+    }
+    return out;
+  }
+
+  return { create, read, crc32 };
+})();
+// Myers O(ND) diff over two arrays (=== compare) → ops [{op:"eq"|"del"|"ins", a?, b?}]; null when edit distance > limit.
+const SeqDiff = (() => {
+  function myers(a, b, limit) {
+    const n = a.length, m = b.length, max = n + m;
+    if (!n) return b.map((_, j) => ({ op: "ins", b: j }));
+    if (!m) return a.map((_, i) => ({ op: "del", a: i }));
+    const off = max + 1, v = new Int32Array(2 * max + 3), trace = [];
+    let done = false;
+    for (let d = 0; d <= max && !done; d++) {
+      if (d > limit) return null;
+      // Snapshot only the k range backtracking needs ([-d-1, d+1]) → memory O(D²) instead of O(D·N).
+      trace.push(v.slice(off - d - 1, off + d + 2));
+      for (let k = -d; k <= d; k += 2) {
+        let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1, y = x - k;
+        while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+        v[off + k] = x;
+        if (x >= n && y >= m) { done = true; break; }
+      }
+    }
+    const ops = [];
+    let x = n, y = m;
+    for (let d = trace.length - 1; d >= 0; d--) {
+      const snap = trace[d], at = k => snap[k + d + 1], k = x - y;
+      const prevK = k === -d || (k !== d && at(k - 1) < at(k + 1)) ? k + 1 : k - 1;
+      const prevX = at(prevK), prevY = prevX - prevK;
+      while (x > prevX && y > prevY) { x--; y--; ops.push({ op: "eq", a: x, b: y }); }
+      if (d > 0) ops.push(x === prevX ? { op: "ins", b: prevY } : { op: "del", a: prevX });
+      x = prevX; y = prevY;
+    }
+    return ops.reverse();
+  }
+
+  function diff(a, b, limit = 3000) {
+    let s = 0, ea = a.length, eb = b.length;
+    while (s < ea && s < eb && a[s] === b[s]) s++;
+    while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+    const core = myers(a.slice(s, ea), b.slice(s, eb), limit);
+    if (!core) return null;
+    const ops = [];
+    for (let i = 0; i < s; i++) ops.push({ op: "eq", a: i, b: i });
+    for (const o of core) ops.push({ op: o.op, a: o.a === undefined ? undefined : o.a + s, b: o.b === undefined ? undefined : o.b + s });
+    for (let i = 0; i < a.length - ea; i++) ops.push({ op: "eq", a: ea + i, b: eb + i });
+    return ops;
+  }
+
+  return { diff };
+})();
+// Floating Ctrl+F / Ctrl+H find-and-replace bar for any LineEditor textarea in Data Workbench.
+const FindReplace = (() => {
+  let bar = null, activeEd = null, matches = [], cur = -1;
+
+  function ensure() {
+    if (bar) return bar;
+    bar = document.createElement("div");
+    bar.className = "fr-bar";
+    bar.hidden = true;
+    bar.innerHTML = `<input type="text" data-fr="q" placeholder=""><input type="text" data-fr="r" placeholder="">`
+      + `<label class="chk"><input type="checkbox" data-fr="re">Regex</label><label class="chk"><input type="checkbox" data-fr="cs">Aa</label>`
+      + `<span class="muted" data-fr="cnt"></span>`
+      + `<button data-fr="prev" title="">↑</button><button data-fr="next" title="">↓</button>`
+      + `<button data-fr="one"></button><button data-fr="all"></button><button data-fr="close">✕</button>`;
+    document.body.appendChild(bar);
+    const q = bar.querySelector('[data-fr="q"]'), r = bar.querySelector('[data-fr="r"]');
+    const re = bar.querySelector('[data-fr="re"]'), cs = bar.querySelector('[data-fr="cs"]');
+    const run = () => { recompute(); if (matches.length) go(0); };
+    q.oninput = run; re.onchange = run; cs.onchange = run;
+    bar.querySelector('[data-fr="next"]').onclick = () => go(1);
+    bar.querySelector('[data-fr="prev"]').onclick = () => go(-1);
+    bar.querySelector('[data-fr="one"]').onclick = replaceOne;
+    bar.querySelector('[data-fr="all"]').onclick = replaceAll;
+    bar.querySelector('[data-fr="close"]').onclick = close;
+    bar.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === "Enter") { e.preventDefault(); go(e.shiftKey ? -1 : 1); }
+    });
+    labels();
+    return bar;
+  }
+
+  function labels() {
+    if (!bar) return;
+    bar.querySelector('[data-fr="q"]').placeholder = T("Tìm trong ô đang chọn…");
+    bar.querySelector('[data-fr="r"]').placeholder = T("Thay bằng…");
+    bar.querySelector('[data-fr="prev"]').title = T("Kết quả trước (Shift+Enter)");
+    bar.querySelector('[data-fr="next"]').title = T("Kết quả tiếp (Enter)");
+    bar.querySelector('[data-fr="one"]').textContent = T("Thay");
+    bar.querySelector('[data-fr="all"]').textContent = T("Thay hết");
+  }
+
+  function buildRe() {
+    const pat = bar.querySelector('[data-fr="q"]').value;
+    if (!pat) return null;
+    const flags = bar.querySelector('[data-fr="cs"]').checked ? "g" : "gi";
+    const src = bar.querySelector('[data-fr="re"]').checked ? pat : pat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(src, flags);
+  }
+
+  function recompute() {
+    matches = []; cur = -1;
+    const cnt = bar.querySelector('[data-fr="cnt"]');
+    if (!activeEd) return;
+    let rx;
+    try { rx = buildRe(); } catch { cnt.textContent = T("Regex lỗi"); return; }
+    if (!rx) { cnt.textContent = ""; return; }
+    const text = activeEd.value;
+    let m;
+    while ((m = rx.exec(text)) && matches.length < 10000) {
+      if (!m[0].length) { rx.lastIndex++; continue; }
+      matches.push([m.index, m.index + m[0].length]);
+    }
+    cnt.textContent = matches.length ? T("{n} khớp", { n: matches.length }) : T("0 khớp");
+  }
+
+  function selectMatch(idx) {
+    if (!activeEd || !matches.length) return;
+    cur = ((idx % matches.length) + matches.length) % matches.length;
+    const [a, b] = matches[cur];
+    const ta = activeEd.el;
+    ta.setSelectionRange(a, b);
+    const line = ta.value.slice(0, a).split("\n").length;
+    ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight));
+    bar.querySelector('[data-fr="cnt"]').textContent = `${cur + 1}/${matches.length}`;
+  }
+
+  function go(step) {
+    if (!matches.length) recompute();
+    if (!matches.length) return;
+    selectMatch(cur < 0 ? 0 : cur + step);
+  }
+
+  function replaceOne() {
+    if (!activeEd || !matches.length || cur < 0) return;
+    const [a, b] = matches[cur], rep = bar.querySelector('[data-fr="r"]').value;
+    const v = activeEd.value;
+    activeEd.set(v.slice(0, a) + rep + v.slice(b));
+    activeEd.el.dispatchEvent(new Event("input", { bubbles: true }));
+    recompute();
+    if (matches.length) selectMatch(Math.min(cur, matches.length - 1));
+  }
+
+  function replaceAll() {
+    if (!activeEd) return;
+    let rx;
+    try { rx = buildRe(); } catch { return; }
+    if (!rx) return;
+    const rep = bar.querySelector('[data-fr="r"]').value;
+    activeEd.set(activeEd.value.replace(rx, rep));
+    activeEd.el.dispatchEvent(new Event("input", { bubbles: true }));
+    recompute();
+  }
+
+  function open(ed, showReplace = false) {
+    activeEd = ed;
+    ensure();
+    labels();
+    bar.hidden = false;
+    const sel = ed.el.value.slice(ed.el.selectionStart, ed.el.selectionEnd);
+    const q = bar.querySelector('[data-fr="q"]'), r = bar.querySelector('[data-fr="r"]');
+    if (sel && !sel.includes("\n") && sel.length <= 120) q.value = sel;
+    r.hidden = !showReplace;
+    bar.querySelector('[data-fr="one"]').hidden = !showReplace;
+    bar.querySelector('[data-fr="all"]').hidden = !showReplace;
+    recompute();
+    (showReplace && q.value ? r : q).focus();
+    (showReplace && q.value ? r : q).select();
+  }
+
+  function close() { if (bar) bar.hidden = true; if (activeEd) activeEd.el.focus(); }
+
+  function bind(ed) {
+    ed.el.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "f" || e.key === "F")) { e.preventDefault(); open(ed, false); }
+      else if ((e.ctrlKey || e.metaKey) && (e.key === "h" || e.key === "H")) { e.preventDefault(); open(ed, true); }
+    });
+  }
+
+  return { bind, open, close, labels };
 })();
 // UI theme: auto (follows the OS) / light / dark, remembered per tool; colours come from the :root[data-theme] overrides in the tool's CSS.
 const ThemePicker = (() => {
@@ -859,25 +1420,352 @@ const SvgSanitizer = (() => {
 
   return { clean };
 })();
+// Embed & extract diagram source ({ tab, code, config }) inside exported SVG (<metadata>) and PNG (tEXt chunk) so images can be dropped back into the editor.
+const DiagramMeta = (() => {
+  const KEY = "diagram-editor-src", SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+  const te = new TextEncoder(), td = new TextDecoder();
+  const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+
+  const b64 = s => {
+    const u8 = te.encode(s); let bin = "";
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  const unb64 = s => td.decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+
+  function embedInSvg(svgText, meta) {
+    if (!meta || !meta.tab) return svgText;
+    const tag = `<metadata data-diagram-src="${b64(JSON.stringify(meta))}"></metadata>`;
+    return svgText.replace(/(<svg\b[^>]*>)/i, `$1${tag}`);
+  }
+
+  function extractFromSvg(svgText) {
+    const m = /data-diagram-src="([A-Za-z0-9+/=]+)"/.exec(String(svgText || ""));
+    if (!m) return null;
+    try {
+      const obj = JSON.parse(unb64(m[1]));
+      return obj && typeof obj.tab === "string" && typeof obj.code === "string" ? obj : null;
+    } catch { return null; }
+  }
+
+  const isPng = u8 => u8.length > 16 && SIG.every((v, i) => u8[i] === v);
+
+  // Inserts a standard PNG tEXt chunk right after IHDR so every image viewer ignores it while our editor reads it back.
+  function embedInPng(pngBytes, meta) {
+    if (!meta || !meta.tab || !isPng(pngBytes)) return pngBytes;
+    const v = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+    const ihdrEnd = 8 + 12 + v.getUint32(8, false);
+    if (ihdrEnd > pngBytes.length) return pngBytes;
+    const payload = te.encode(`${KEY}\0${b64(JSON.stringify(meta))}`);
+    const type = te.encode("tEXt");
+    const chunk = new Uint8Array(12 + payload.length), cv = new DataView(chunk.buffer);
+    cv.setUint32(0, payload.length, false);
+    chunk.set(type, 4);
+    chunk.set(payload, 8);
+    cv.setUint32(8 + payload.length, crc32(chunk.subarray(4, 8 + payload.length)), false);
+    const out = new Uint8Array(pngBytes.length + chunk.length);
+    out.set(pngBytes.subarray(0, ihdrEnd), 0);
+    out.set(chunk, ihdrEnd);
+    out.set(pngBytes.subarray(ihdrEnd), ihdrEnd + chunk.length);
+    return out;
+  }
+
+  function extractFromPng(pngBytes) {
+    if (!isPng(pngBytes)) return null;
+    const v = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+    let p = 8;
+    while (p + 12 <= pngBytes.length) {
+      const len = v.getUint32(p, false);
+      const type = String.fromCharCode(pngBytes[p + 4], pngBytes[p + 5], pngBytes[p + 6], pngBytes[p + 7]);
+      if (p + 12 + len > pngBytes.length) break;
+      if (type === "tEXt") {
+        const body = pngBytes.subarray(p + 8, p + 8 + len);
+        const nul = body.indexOf(0);
+        if (nul > 0 && td.decode(body.subarray(0, nul)) === KEY) {
+          try {
+            const obj = JSON.parse(unb64(td.decode(body.subarray(nul + 1))));
+            if (obj && typeof obj.tab === "string" && typeof obj.code === "string") return obj;
+          } catch { return null; }
+        }
+      }
+      if (type === "IEND") break;
+      p += 12 + len;
+    }
+    return null;
+  }
+
+  return { embedInSvg, extractFromSvg, embedInPng, extractFromPng };
+})();
+if (typeof module !== "undefined") module.exports = { DiagramMeta };
+// Extracts all fenced diagram blocks from Markdown across every supported engine.
+const MdBlocks = (() => {
+  const ALIAS = {
+    mermaid: "mermaid", mmd: "mermaid",
+    plantuml: "plantuml", puml: "plantuml",
+    dbml: "dbml",
+    d2: "d2",
+    structurizr: "structurizr", dsl: "structurizr",
+    dot: "graphviz", graphviz: "graphviz", gv: "graphviz",
+    drawio: "drawio",
+  };
+
+  function extract(markdown) {
+    const out = [], lines = String(markdown || "").split(/\r?\n/);
+    let cur = null;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!cur) {
+        const m = /^(`{3,}|~{3,})\s*([A-Za-z0-9_-]+)/.exec(line.trim());
+        const eng = m && ALIAS[m[2].toLowerCase()];
+        if (eng) cur = { fence: m[1][0], len: m[1].length, lang: m[2].toLowerCase(), engine: eng, line: i + 1, body: [] };
+      } else {
+        const close = new RegExp(`^\\s*${cur.fence}{${cur.len},}\\s*$`);
+        if (close.test(line)) {
+          const code = cur.body.join("\n").replace(/\n+$/, "");
+          const preview = cur.body.find(l => l.trim() && !/^(---|%%|\/\/|'|--|#)/.test(l.trim())) || "";
+          if (code.trim()) out.push({ engine: cur.engine, lang: cur.lang, line: cur.line, code, preview: preview.trim().slice(0, 80) });
+          cur = null;
+        } else cur.body.push(line);
+      }
+    }
+    return out;
+  }
+
+  return { extract, ALIAS };
+})();
+if (typeof module !== "undefined") module.exports = { MdBlocks };
+// Pure DBML AST ↔ SQL DDL (PostgreSQL / MySQL / SQL Server) and DBML AST → Mermaid erDiagram.
+const DbmlSql = (() => {
+  const qId = (s, d) => d === "mysql" ? `\`${s}\`` : d === "mssql" ? `[${s}]` : `"${s}"`;
+  const fullName = (t, d) => t.schemaName && t.schemaName !== "public" ? `${qId(t.schemaName, d)}.${qId(t.name, d)}` : qId(t.name, d);
+  const fullRef = (ep, d) => ep.schemaName && ep.schemaName !== "public" ? `${qId(ep.schemaName, d)}.${qId(ep.tableName, d)}` : qId(ep.tableName, d);
+
+  function mapType(raw, d, inc) {
+    const t = String(raw || "varchar").trim(), lo = t.toLowerCase();
+    if (inc) {
+      if (d === "postgres") return /bigint/i.test(lo) ? "BIGSERIAL" : "SERIAL";
+      if (d === "mssql") return (/bigint/i.test(lo) ? "BIGINT" : "INT") + " IDENTITY(1,1)";
+      return (/bigint/i.test(lo) ? "BIGINT" : "INT") + " AUTO_INCREMENT";
+    }
+    if (d === "mssql") {
+      if (lo === "boolean" || lo === "bool") return "BIT";
+      if (lo === "text") return "NVARCHAR(MAX)";
+      if (/^varchar(\(\d+\))?$/i.test(lo)) return t.replace(/^varchar/i, "NVARCHAR");
+      if (lo === "timestamp" || lo === "timestamptz") return "DATETIME2";
+      if (lo === "uuid") return "UNIQUEIDENTIFIER";
+      if (lo === "json" || lo === "jsonb") return "NVARCHAR(MAX)";
+    } else if (d === "mysql") {
+      if (lo === "timestamptz") return "TIMESTAMP";
+      if (lo === "uuid") return "CHAR(36)";
+      if (lo === "jsonb") return "JSON";
+    } else if (d === "postgres") {
+      if (lo === "datetime") return "TIMESTAMP";
+    }
+    return t;
+  }
+
+  function defVal(v) {
+    if (!v) return "";
+    if (v.type === "string") return `'${String(v.value).replace(/'/g, "''")}'`;
+    if (v.type === "expression") return `(${v.value})`;
+    return String(v.value);
+  }
+
+  function toSql(db, dialect = "postgres") {
+    const d = ["postgres", "mysql", "mssql"].includes(dialect) ? dialect : "postgres";
+    const out = [], enums = new Map();
+    for (const e of db.enums || []) {
+      enums.set(e.name, e.values.map(v => v.name));
+      if (d === "postgres") out.push(`CREATE TYPE ${qId(e.name, d)} AS ENUM (${e.values.map(v => `'${v.name.replace(/'/g, "''")}'`).join(", ")});`);
+    }
+    if (out.length) out.push("");
+
+    for (const t of db.tables || []) {
+      const pks = t.fields.filter(f => f.pk).map(f => f.name), multiPk = pks.length > 1;
+      const lines = t.fields.map(f => {
+        const tn = f.type?.type_name || "varchar", ev = enums.get(tn);
+        let typeSql = ev ? (d === "mysql" ? `ENUM(${ev.map(v => `'${v.replace(/'/g, "''")}'`).join(", ")})` : d === "mssql" ? "NVARCHAR(64)" : qId(tn, d))
+          : mapType(tn, d, f.increment);
+        const parts = [`  ${qId(f.name, d)} ${typeSql}`];
+        if (f.pk && !multiPk) parts.push("PRIMARY KEY");
+        if (f.not_null && !f.pk) parts.push("NOT NULL");
+        if (f.unique && !f.pk) parts.push("UNIQUE");
+        if (f.dbdefault) parts.push(`DEFAULT ${defVal(f.dbdefault)}`);
+        if (ev && d === "mssql") parts.push(`CHECK (${qId(f.name, d)} IN (${ev.map(v => `'${v.replace(/'/g, "''")}'`).join(", ")}))`);
+        return parts.join(" ");
+      });
+      if (multiPk) lines.push(`  PRIMARY KEY (${pks.map(c => qId(c, d)).join(", ")})`);
+      out.push(`CREATE TABLE ${fullName(t, d)} (\n${lines.join(",\n")}\n);`);
+      for (const idx of t.indexes || []) {
+        const cols = (idx.columns || []).map(c => c.type === "expression" ? `(${c.value})` : qId(c.value, d)).join(", ");
+        if (!cols || idx.pk) continue;
+        const name = idx.name || `idx_${t.name}_${(idx.columns || []).map(c => c.value).join("_").replace(/\W+/g, "")}`;
+        out.push(`CREATE ${idx.unique ? "UNIQUE " : ""}INDEX ${qId(name, d)} ON ${fullName(t, d)} (${cols});`);
+      }
+      out.push("");
+    }
+
+    for (const r of db.refs || []) {
+      const fromIdx = r.endpoints[0].relation === "*" || r.endpoints[1].relation !== "*" ? 0 : 1;
+      const a = r.endpoints[fromIdx], b = r.endpoints[1 - fromIdx];
+      const onDel = r.onDelete ? ` ON DELETE ${r.onDelete.toUpperCase()}` : "";
+      const onUpd = r.onUpdate ? ` ON UPDATE ${r.onUpdate.toUpperCase()}` : "";
+      const fkName = `fk_${a.tableName}_${a.fieldNames.join("_")}`;
+      out.push(`ALTER TABLE ${fullRef(a, d)} ADD CONSTRAINT ${qId(fkName, d)} FOREIGN KEY (${a.fieldNames.map(c => qId(c, d)).join(", ")}) REFERENCES ${fullRef(b, d)} (${b.fieldNames.map(c => qId(c, d)).join(", ")})${onDel}${onUpd};`);
+    }
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
+
+  function toMermaidEr(db) {
+    const safe = s => String(s || "").replace(/[^A-Za-z0-9_]/g, "_");
+    const fks = new Map();
+    for (const r of db.refs || []) {
+      const fi = r.endpoints[0].relation === "*" || r.endpoints[1].relation !== "*" ? 0 : 1, ep = r.endpoints[fi];
+      const k = ep.tableName; if (!fks.has(k)) fks.set(k, new Set());
+      ep.fieldNames.forEach(c => fks.get(k).add(c));
+    }
+    const out = ["erDiagram"];
+    for (const t of db.tables || []) {
+      const tf = fks.get(t.name) || new Set();
+      out.push(`    ${safe(t.name)} {`);
+      for (const f of t.fields || []) {
+        const typ = String(f.type?.type_name || "string").replace(/\s+/g, "_").replace(/[()]/g, "");
+        const keys = [f.pk && "PK", tf.has(f.name) && "FK", f.unique && !f.pk && "UK"].filter(Boolean).join(",");
+        const note = f.note?.value ? ` "${String(f.note.value).replace(/"/g, "'")}"` : "";
+        out.push(`        ${typ} ${safe(f.name)}${keys ? " " + keys : ""}${note}`);
+      }
+      out.push("    }");
+    }
+    const card = (rel, left) => rel === "*" ? (left ? "}o" : "o{") : (left ? "||" : "||");
+    for (const r of db.refs || []) {
+      const a = r.endpoints[0], b = r.endpoints[1];
+      const label = `${a.fieldNames[0] || "id"} -> ${b.fieldNames[0] || "id"}`;
+      out.push(`    ${safe(a.tableName)} ${card(a.relation, true)}--${card(b.relation, false)} ${safe(b.tableName)} : "${label}"`);
+    }
+    return out.join("\n") + "\n";
+  }
+
+  const unq = s => s.trim().replace(/^[`"\[]|[`"\]]$/g, "").replace(/^.*\./, "").replace(/^[`"\[]|[`"\]]$/g, "");
+  function splitTop(body) {
+    const out = []; let cur = "", depth = 0, q = "";
+    for (let i = 0; i < body.length; i++) {
+      const c = body[i];
+      if (q) { cur += c; if (c === q && body[i - 1] !== "\\") q = ""; continue; }
+      if (c === "'" || c === '"' || c === "`") { q = c; cur += c; }
+      else if (c === "(") { depth++; cur += c; }
+      else if (c === ")") { depth = Math.max(0, depth - 1); cur += c; }
+      else if (c === "," && depth === 0) { if (cur.trim()) out.push(cur.trim()); cur = ""; }
+      else cur += c;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  function fromSql(sql) {
+    const clean = String(sql || "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--[^\n]*/g, "");
+    const tables = [], refs = [], idx = new Map();
+    const ctRe = /CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"[\w.\]]+)\s*\(/gi;
+    let m;
+    while ((m = ctRe.exec(clean))) {
+      const tName = unq(m[1]);
+      let pos = ctRe.lastIndex, depth = 1, q = "";
+      while (pos < clean.length && depth > 0) {
+        const c = clean[pos++];
+        if (q) { if (c === q && clean[pos - 2] !== "\\") q = ""; continue; }
+        if (c === "'" || c === '"' || c === "`") q = c;
+        else if (c === "(") depth++;
+        else if (c === ")") depth--;
+      }
+      const body = clean.slice(ctRe.lastIndex, pos - 1);
+      const cols = [], pkCols = new Set();
+      for (const item of splitTop(body)) {
+        const pkM = /^(?:CONSTRAINT\s+\S+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)/i.exec(item);
+        if (pkM) { pkM[1].split(",").forEach(c => pkCols.add(unq(c))); continue; }
+        const fkM = /^(?:CONSTRAINT\s+\S+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([`"[\w.\]]+)\s*\(([^)]+)\)/i.exec(item);
+        if (fkM) {
+          const fc = fkM[1].split(",").map(unq), tc = fkM[3].split(",").map(unq), rt = unq(fkM[2]);
+          fc.forEach((c, i) => refs.push(`Ref: ${tName}.${c} > ${rt}.${tc[i] || tc[0]}`));
+          continue;
+        }
+        if (/^(?:CONSTRAINT|UNIQUE|CHECK|INDEX|KEY|FULLTEXT|SPATIAL)\b/i.test(item)) continue;
+        const colM = /^([`"[\w\]]+)\s+([A-Za-z_]\w*(?:\s*\([^)]*\))?)(.*)$/is.exec(item);
+        if (!colM) continue;
+        const name = unq(colM[1]), type = colM[2].replace(/\s+/g, ""), rest = colM[3] || "";
+        const attrs = [];
+        if (/\bPRIMARY\s+KEY\b/i.test(rest)) attrs.push("pk");
+        if (/\b(?:AUTO_INCREMENT|IDENTITY|SERIAL|BIGSERIAL)\b/i.test(rest) || /^(?:BIG)?SERIAL$/i.test(type)) attrs.push("increment");
+        if (/\bNOT\s+NULL\b/i.test(rest) && !attrs.includes("pk")) attrs.push("not null");
+        if (/\bUNIQUE\b/i.test(rest) && !attrs.includes("pk")) attrs.push("unique");
+        const defM = /\bDEFAULT\s+('(?:''|[^'])*'|\([^)]+\)|[^\s,]+)/i.exec(rest);
+        if (defM) attrs.push(`default: ${/^'/.test(defM[1]) ? defM[1] : /^\(/.test(defM[1]) ? "`" + defM[1].slice(1, -1) + "`" : defM[1]}`);
+        const refM = /\bREFERENCES\s+([`"[\w.\]]+)\s*\(([^)]+)\)/i.exec(rest);
+        if (refM) refs.push(`Ref: ${tName}.${name} > ${unq(refM[1])}.${unq(refM[2])}`);
+        cols.push({ name, type: /^(?:BIG)?SERIAL$/i.test(type) ? (/^BIG/i.test(type) ? "bigint" : "int") : type.toLowerCase(), attrs });
+      }
+      for (const col of cols) if (pkCols.has(col.name) && !col.attrs.includes("pk")) col.attrs.unshift("pk");
+      if (cols.length) { tables.push({ name: tName, cols }); idx.set(tName, true); }
+      ctRe.lastIndex = pos;
+    }
+    const altRe = /ALTER\s+TABLE\s+([`"[\w.\]]+)\s+ADD\s+(?:CONSTRAINT\s+\S+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([`"[\w.\]]+)\s*\(([^)]+)\)/gi;
+    while ((m = altRe.exec(clean))) {
+      const at = unq(m[1]), fc = m[2].split(",").map(unq), rt = unq(m[3]), tc = m[4].split(",").map(unq);
+      fc.forEach((c, i) => refs.push(`Ref: ${at}.${c} > ${rt}.${tc[i] || tc[0]}`));
+    }
+    if (!tables.length) throw new Error(T("Không tìm thấy câu lệnh CREATE TABLE hợp lệ trong SQL."));
+    const out = tables.map(t => `Table ${t.name} {\n` + t.cols.map(c => `  ${c.name} ${c.type}${c.attrs.length ? ` [${c.attrs.join(", ")}]` : ""}`).join("\n") + "\n}");
+    const uniqRefs = [...new Set(refs)];
+    if (uniqRefs.length) out.push(uniqRefs.join("\n"));
+    return out.join("\n\n") + "\n";
+  }
+
+  return { toSql, fromSql, toMermaidEr };
+})();
+if (typeof module !== "undefined") module.exports = { DbmlSql };
 // PNG goes through a data: URL (not blob:) so the canvas stays untainted even with <foreignObject> labels.
 const Exporter = (() => {
   const size = svg => { const vb = svg.viewBox.baseVal; return vb && vb.width ? [vb.width, vb.height] : [svg.clientWidth, svg.clientHeight]; };
-  function svgText(svg, bg) {
+
+  function stripCanvasBg(clone, w, h) {
+    clone.style.removeProperty("background-color");
+    clone.style.removeProperty("background");
+    // Graphviz draws an opaque white backdrop polygon as the first polygon inside g.graph.
+    const gvBg = clone.querySelector("g.graph > polygon");
+    if (gvBg && /^(?:white|#fff(?:fff)?|transparent)$/i.test(gvBg.getAttribute("fill") || "") && gvBg.getAttribute("stroke") === "none") {
+      gvBg.setAttribute("fill", "none");
+    }
+    // D2 / PlantUML sometimes draw a full-canvas backdrop <rect>.
+    for (const r of clone.querySelectorAll(":scope > rect, :scope > g > rect:first-child")) {
+      const rw = parseFloat(r.getAttribute("width")), rh = parseFloat(r.getAttribute("height"));
+      const full = r.getAttribute("width") === "100%" || (Number.isFinite(rw) && Number.isFinite(rh) && rw >= w - 2 && rh >= h - 2);
+      if (full && /^(?:white|#fff(?:fff)?|#1e1e1e|#1e1e2e|#333333)$/i.test(r.getAttribute("fill") || "")) r.setAttribute("fill", "none");
+    }
+  }
+
+  function svgText(svg, bg, { transparent = false, meta = null } = {}) {
     const c = svg.cloneNode(true), [w, h] = size(svg);
     c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h);
-    c.style.backgroundColor = bg;
-    return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);
+    if (transparent) stripCanvasBg(c, w, h); else c.style.backgroundColor = bg;
+    let text = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);
+    if (meta && typeof DiagramMeta !== "undefined") text = DiagramMeta.embedInSvg(text, meta);
+    return text;
   }
-  async function png(svg, bg, scale) {
+
+  async function png(svg, bg, scale, { transparent = false, meta = null } = {}) {
     const [w, h] = size(svg), img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText(svg, bg));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText(svg, bg, { transparent }));
     await img.decode();
     const cv = document.createElement("canvas");
     cv.width = Math.ceil(w * scale); cv.height = Math.ceil(h * scale);
     const g = cv.getContext("2d");
-    g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
-    return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error(T("ảnh quá lớn, hãy giảm độ phân giải"))), "image/png"));
+    if (!transparent) { g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); }
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error(T("ảnh quá lớn, hãy giảm độ phân giải"))), "image/png"));
+    if (!meta || typeof DiagramMeta === "undefined") return blob;
+    const raw = new Uint8Array(await blob.arrayBuffer());
+    return new Blob([DiagramMeta.embedInPng(raw, meta)], { type: "image/png" });
   }
+
   return { svgText, png };
 })();
 // Approximate colouring for the overlay <pre> (no grammar): comments, strings, arrows, keywords of the active engine.
@@ -906,9 +1794,13 @@ const Highlight = (() => {
 // Pan (drag) + zoom (wheel around cursor, two-finger pinch) of one stage inside its view; the transform lives on the stage only, never on body/html.
 const PanZoomCtl = {
   attach(view, stage, onScale = () => {}) {
-    const touches = new Map();
+    const touches = new Map(), listeners = [];
     let s = 1, x = 0, y = 0, drag = null, pinch = null;
-    const apply = () => { stage.style.transform = `translate(${x}px,${y}px) scale(${s})`; onScale(s); };
+    const apply = () => {
+      stage.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+      onScale(s);
+      for (const fn of listeners) fn({ x, y, s });
+    };
     function zoomAt(f, cx, cy) { const n = Math.min(20, Math.max(0.05, s * f)); x = cx - (cx - x) * n / s; y = cy - (cy - y) * n / s; s = n; apply(); }
     // false while the view or the stage has no size yet (hidden tab, nothing drawn).
     function center(scale) {
@@ -917,6 +1809,14 @@ const PanZoomCtl = {
       s = scale ?? Math.min((r.width - 32) / w, (r.height - 32) / h);
       x = (r.width - w * s) / 2; y = Math.max(16, (r.height - h * s) / 2); apply();
       return true;
+    }
+    function setPos(nx, ny, ns = s) { s = Math.min(20, Math.max(0.05, ns)); x = nx; y = ny; apply(); }
+    function focusBox(bx, by, bw, bh) {
+      const r = view.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const fitS = Math.min((r.width * 0.65) / Math.max(bw, 40), (r.height * 0.65) / Math.max(bh, 40));
+      const ns = Math.min(2.5, Math.max(0.6, fitS));
+      setPos(r.width / 2 - (bx + bw / 2) * ns, r.height / 2 - (by + bh / 2) * ns, ns);
     }
     const mid = f => { const r = view.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); };
     view.addEventListener("wheel", e => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -931,15 +1831,24 @@ const PanZoomCtl = {
     });
     const stop = e => { touches.delete(e.pointerId); seat(); if (!touches.size) view.classList.remove("grab"); };
     view.addEventListener("pointerup", stop); view.addEventListener("pointercancel", stop);
-    return { center, zoom: mid, get scale() { return s; } };
+    const onChange = fn => { listeners.push(fn); };
+    const getState = () => ({ x, y, s });
+    return { center, zoom: mid, setPos, focusBox, onChange, getState, get scale() { return s; } };
   },
 };
-// Diagram Editor's single preview: PanZoomCtl on #view/#stage plus the zoom buttons.
+// Diagram Editor's single preview: PanZoomCtl on #view/#stage plus the zoom buttons and preview keyboard shortcuts.
 const PanZoom = (() => {
   const pz = PanZoomCtl.attach($("view"), $("stage"), s => { $("zPct").textContent = Math.round(s * 100) + "%"; });
   $("zIn").onclick = () => pz.zoom(1.25); $("zOut").onclick = () => pz.zoom(0.8);
   $("zPct").onclick = () => pz.center(1); $("zFit").onclick = () => pz.center();
-  return { center: pz.center };
+  $("view").addEventListener("keydown", e => {
+    if (e.target.closest("input,textarea,select") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") { e.preventDefault(); pz.zoom(1.25); }
+    else if (e.key === "-") { e.preventDefault(); pz.zoom(0.8); }
+    else if (e.key === "0") { e.preventDefault(); pz.center(); }
+    else if (e.key === "1") { e.preventDefault(); pz.center(1); }
+  });
+  return { center: pz.center, zoom: pz.zoom, setPos: pz.setPos, focusBox: pz.focusBox, onChange: pz.onChange, getState: pz.getState, get scale() { return pz.scale; } };
 })();
 // Version history per engine: auto snapshot at most once a minute on a successful render; newest first, capped.
 const VersionHistory = (() => {
@@ -1317,6 +2226,40 @@ Project starts 2026-11-02
 Alice -> Bob : Request
 Bob --> Alice : Response
 @enduml`],
+  json: ["JSON — cây dữ liệu JSON", `@startjson
+{
+  "orderId": "ORD-2026-001",
+  "status": "FILLED",
+  "items": [
+    { "sku": "BOOK-01", "qty": 2 },
+    { "sku": "PEN-05", "qty": 1 }
+  ]
+}
+@endjson`],
+  wbs: ["WBS — phân rã công việc", `@startwbs
+* Release 2.0
+** Backend
+*** Auth service
+*** Billing API
+** Frontend
+*** Dashboard
+*** Mobile layout
+** QA & Rollout
+*** Regression tests
+*** Production deploy
+@endwbs`],
+  salt: ["Salt — khung wireframe UI", `@startsalt
+{
+  Just plain text
+  [This is my button]
+  ()  Unchecked radio
+  (X) Checked radio
+  []  Unchecked box
+  [X] Checked box
+  "Enter text here   "
+  ^This is a droplist^
+}
+@endsalt`],
   broken: ["Mã lỗi — thử báo lỗi", `@startuml
 Alice -> Bob : Request
 this line is not valid (((
@@ -6651,6 +7594,121 @@ const STRUCTURIZR_SAMPLES = {
     }
 `],
 };
+const GRAPHVIZ_SAMPLES = {
+  flow: ["Flow — đồ thị có hướng", `digraph G {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#f8fafc", color="#0e7490", fontname="Arial"];
+  edge [color="#475569", fontname="Arial", fontsize=10];
+
+  Client -> Gateway [label="HTTPS"];
+  Gateway -> Auth [label="verify"];
+  Gateway -> Orders [label="route"];
+  Orders -> DB [label="SQL"];
+  Orders -> Queue [label="event"];
+  Queue -> Notify [style=dashed];
+}`],
+  state: ["State — máy trạng thái", `digraph OrderState {
+  rankdir=LR;
+  node [shape=circle, fontname="Arial", fontsize=10];
+  start [shape=point, width=0.2];
+  Filled [shape=doublecircle, style=filled, fillcolor="#dcfce7"];
+  Cancelled [shape=doublecircle, style=filled, fillcolor="#fee2e2"];
+
+  start -> New;
+  New -> Pending [label="submit"];
+  Pending -> Partial [label="partial fill"];
+  Partial -> Filled [label="fill"];
+  Pending -> Filled [label="fill"];
+  Pending -> Cancelled [label="cancel"];
+  Partial -> Cancelled [label="cancel"];
+}`],
+  cluster: ["Cluster — cụm dịch vụ", `digraph Architecture {
+  rankdir=TB;
+  compound=true;
+  node [shape=box, style="rounded,filled", fillcolor="#ffffff", fontname="Arial"];
+
+  subgraph cluster_fe {
+    label="Frontend"; color="#0e7490"; style="rounded,dashed";
+    Web [label="Web App"];
+    Mobile [label="Mobile App"];
+  }
+  subgraph cluster_be {
+    label="Backend Services"; color="#7c3aed"; style="rounded,dashed";
+    API [label="API Gateway"];
+    Core [label="Core Service"];
+    Worker [label="Async Worker"];
+  }
+  DB [shape=cylinder, label="PostgreSQL", fillcolor="#fef3c7"];
+
+  Web -> API;
+  Mobile -> API;
+  API -> Core;
+  Core -> DB;
+  Core -> Worker [style=dashed, label="queue"];
+  Worker -> DB;
+}`],
+  network: ["Network — đồ thị vô hướng (neato)", `graph Network {
+  layout=neato;
+  overlap=false;
+  node [shape=ellipse, style=filled, fillcolor="#e0f2fe", color="#0284c7", fontname="Arial"];
+  Core -- EdgeA -- Client1;
+  Core -- EdgeA -- Client2;
+  Core -- EdgeB -- Client3;
+  Core -- EdgeB -- Client4;
+  EdgeA -- EdgeB [style=dashed, label="sync"];
+}`],
+  broken: ["Mã lỗi — thử báo lỗi", `digraph Broken {
+  A -> B
+  C -> [invalid syntax
+}`],
+};
+// Quick-insert snippets per engine (inserted at cursor via execCommand so Ctrl+Z undoes them).
+const DIAGRAM_SNIPPETS = {
+  mermaid: [
+    ["Subgraph (nhóm)", "subgraph GroupName [Group Label]\n    A --> B\nend\n"],
+    ["Nhánh điều kiện (Decision)", "D{Condition?}\nD -->|Yes| YesNode[Approve]\nD -->|No| NoNode[Reject]\n"],
+    ["Sequence: alt / else", "alt Success\n    Api-->>Web: 200 OK\nelse Failure\n    Api-->>Web: 400 Error\nend\n"],
+    ["Sequence: loop", "loop Every 30s\n    Client->>Server: Heartbeat\nend\n"],
+    ["Sequence: note", "Note over A,B: Important step\n"],
+    ["ClassDef (tô màu node)", "classDef highlight fill:#e0f2fe,stroke:#0284c7,stroke-width:2px;\nclass A,B highlight\n"],
+    ["ER: 1-nhiều", "PARENT ||--o{ CHILD : has\n"],
+  ],
+  plantuml: [
+    ["Khung @startuml", "@startuml\nAlice -> Bob : Hello\n@enduml\n"],
+    ["alt / else", "alt Valid\n  A -> B : OK\nelse Invalid\n  A -> B : Reject\nend\n"],
+    ["Note bên phải", "note right of Alice\n  Additional detail\nend note\n"],
+    ["Package / Nhóm", "package \"Service\" {\n  [Component A]\n  [Component B]\n}\n"],
+    ["C4 Context header", "!include <C4/C4_Context>\nPerson(user, \"User\", \"Description\")\nSystem(sys, \"System\", \"Description\")\nRel(user, sys, \"Uses\", \"HTTPS\")\n"],
+    ["Theme cerulean", "!theme cerulean\n"],
+  ],
+  dbml: [
+    ["Table mới", "Table items {\n  id bigint [pk, increment]\n  name varchar(120) [not null]\n  status varchar(20) [not null, default: 'active']\n  created_at timestamp [default: `now()`]\n}\n"],
+    ["Quan hệ (Ref)", "Ref: child_table.parent_id > parent_table.id [delete: cascade]\n"],
+    ["Enum", "Enum order_status {\n  pending\n  paid\n  cancelled\n}\n"],
+    ["TableGroup", "TableGroup core_domain [color: #0e7490] {\n  users\n  orders\n}\n"],
+    ["Indexes", "indexes {\n  (user_id, created_at) [name: 'idx_user_created']\n  email [unique]\n}\n"],
+  ],
+  d2: [
+    ["Container / Nhóm", "cluster: Service Cluster {\n  api: API Server\n  db: Database {\n    shape: cylinder\n  }\n  api -> db: SQL\n}\n"],
+    ["Bảng SQL (sql_table)", "users: {\n  shape: sql_table\n  id: bigint {constraint: primary_key}\n  email: varchar {constraint: unique}\n}\n"],
+    ["Sequence diagram", "shape: sequence_diagram\nalice -> bob: Request\nbob -> alice: Response\n"],
+    ["Style khối", "node.style: {\n  fill: \"#e0f2fe\"\n  stroke: \"#0284c7\"\n  border-radius: 8\n}\n"],
+    ["Mũi tên nét đứt", "a -> b: async event {\n  style.stroke-dash: 4\n}\n"],
+  ],
+  structurizr: [
+    ["SoftwareSystem + Container", "sys = softwareSystem \"My System\" \"Description\" {\n  web = container \"Web App\" \"UI\" \"React\"\n  api = container \"API\" \"Backend\" \"Go\"\n  db = container \"Database\" \"Stores data\" \"PostgreSQL\" {\n    tags \"Database\"\n  }\n  web -> api \"Calls\" \"HTTPS\"\n  api -> db \"Reads/writes\" \"SQL\"\n}\n"],
+    ["Container View", "container sys \"containers\" \"Container view\" {\n  include *\n  autoLayout lr\n}\n"],
+    ["Component View", "component api \"components\" \"Component view\" {\n  include *\n  autoLayout tb\n}\n"],
+    ["Style Database", "element \"Database\" {\n  shape Cylinder\n  background #2563eb\n  color #ffffff\n}\n"],
+  ],
+  graphviz: [
+    ["Subgraph cluster", "subgraph cluster_group {\n  label=\"Group\";\n  color=\"#0e7490\";\n  style=\"rounded,dashed\";\n  A -> B;\n}\n"],
+    ["Node hình trụ (DB)", "db [shape=cylinder, style=filled, fillcolor=\"#fef3c7\", label=\"PostgreSQL\"];\n"],
+    ["Node hình thoi (Decision)", "check [shape=diamond, label=\"Valid?\"];\n"],
+    ["Cạnh nét đứt", "A -> B [style=dashed, label=\"async\"];\n"],
+    ["Same rank (cùng hàng)", "{ rank=same; A; B; }\n"],
+  ],
+};
 const C4_MODEL_BANKING = {
   key: "bank", group: "C4 — Ngân hàng", systemId: "bankingPlatform",
   name: "Digital Banking Platform", description: "Lets customers manage accounts and move money online",
@@ -8304,6 +9362,7 @@ const PlantumlEngine = (() => {
     "actor participant boundary control entity database collections queue class interface abstract enum annotation object package namespace node folder frame cloud " +
     "component usecase rectangle state start stop if then else elseif endif while endwhile repeat fork end note left right top bottom of over as title header footer " +
     "legend caption skinparam autonumber activate deactivate alt opt loop par break group return hide show !include !theme !define").split(" "));
+  const THEMES = ["", "plain", "cerulean", "sketchy", "blueprint", "amiga", "mars", "spacelab", "vibrant"];
 
   const decode = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
@@ -8316,6 +9375,14 @@ const PlantumlEngine = (() => {
     return { line: +texts[at].match(/\(line (\d+)\)/)[1], message: texts.slice(at).join("\n") };
   }
 
+  function applyTheme(code, theme) {
+    if (!theme || !THEMES.includes(theme) || /^\s*!theme\b/m.test(code)) return { lines: code.split("\n"), offset: 0 };
+    const lines = code.split("\n"), start = lines.findIndex(l => /^\s*@start(?:uml|mindmap|gantt|wbs)\b/i.test(l));
+    if (start < 0) return { lines, offset: 0 };
+    const next = [...lines.slice(0, start + 1), `!theme ${theme}`, ...lines.slice(start + 1)];
+    return { lines: next, offset: 1 };
+  }
+
   async function ready() {
     globalThis.PLANTUML_STDLIB_BASE = VendorScripts.PLANTUML_DIR;
     await VendorScripts.load("graphviz");
@@ -8323,21 +9390,24 @@ const PlantumlEngine = (() => {
   }
 
   async function render(code, cfg) {
-    const dark = cfg.dark === true;
-    const svg = await new Promise((ok, no) => PlantUML.renderToString(code.split("\n"), ok, no, { dark }))
+    const dark = cfg.dark === true, { lines, offset } = applyTheme(code, cfg.theme || "");
+    const svg = await new Promise((ok, no) => PlantUML.renderToString(lines, ok, no, { dark }))
       .catch(e => { throw new DiagramError(String(e?.message || e)); });
     const bad = errorOf(svg);
-    if (bad) throw new DiagramError(bad.message, { line: bad.line, syntax: true });
+    if (bad) throw new DiagramError(bad.message, { line: Math.max(1, bad.line - offset), syntax: true });
     return { svg, type: "PlantUML", bg: dark ? "#1e1e1e" : "#ffffff" };
   }
 
   return {
     id: "plantuml", label: "PlantUML", lib: "PlantUML", ext: ".puml", accept: ".puml,.plantuml,.pu,.iuml,.md,.txt", fence: "plantuml",
-    defaultConfig: "{}", comment: "^\\s*'.*$", keywords, errorOf,
+    defaultConfig: "{}", comment: "^\\s*'.*$", keywords, errorOf, applyTheme,
     placeholder: "Gõ mã PlantUML, ví dụ: @startuml\nAlice -> Bob : Hello\n@enduml",
     get samples() { return PLANTUML_SAMPLES; },
     firstSample: "sequence",
-    controls: [{ key: "dark", title: "Nền sơ đồ", dflt: false, options: [[false, "Nền sáng"], [true, "Nền tối"]] }],
+    controls: [
+      { key: "dark", title: "Nền sơ đồ", dflt: false, options: [[false, "Nền sáng"], [true, "Nền tối"]] },
+      { key: "theme", title: "Theme PlantUML", dflt: "", options: THEMES.map(t => [t, t ? `Theme: ${t}` : "Theme: mặc định"]) },
+    ],
     ready, render,
   };
 })();
@@ -8349,8 +9419,8 @@ const Graphviz = (() => {
     await VendorScripts.load("graphviz");
     viz ??= await Viz.instance();
   }
-  function svg(dot) {
-    const r = viz.render(dot, { format: "svg" });
+  function svg(dot, engine = "dot") {
+    const r = viz.render(dot, { format: "svg", engine });
     if (r.status !== "success") throw new DiagramError(r.errors.map(e => e.message).join("\n"));
     return r.output;
   }
@@ -8362,13 +9432,15 @@ const DbmlToDot = (() => {
   const color = (c, d) => /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : d;
   const keyOf = (schema, name) => `${schema || "public"}.${name}`;
   const titleOf = t => t.schemaName && t.schemaName !== "public" ? `${t.schemaName}.${t.name}` : t.name;
+  const noteOf = x => { const v = x?.note?.value ?? (typeof x?.note === "string" ? x.note : ""); return String(v || "").replace(/\s+/g, " ").trim(); };
 
   function fieldRow(f, i, flags) {
     const tags = [f.pk && "PK", flags.has(f.name) && "FK", f.unique && !f.pk && "UQ"].filter(Boolean).join(" ");
     const name = f.pk ? `<B>${esc(f.name)}</B>` : esc(f.name);
     const type = esc(f.type?.type_name ?? "") + (f.not_null ? " NN" : "");
-    return `<TR><TD PORT="l${i}" ALIGN="LEFT"><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
-      `<TD ALIGN="LEFT">${name}</TD><TD PORT="r${i}" ALIGN="LEFT"><FONT COLOR="#64748b">${type}</FONT></TD></TR>`;
+    const note = noteOf(f), tip = note ? ` TOOLTIP="${esc(note)}"` : "";
+    return `<TR><TD PORT="l${i}" ALIGN="LEFT"${tip}><FONT COLOR="#b45309" POINT-SIZE="9">${tags || " "}</FONT></TD>` +
+      `<TD ALIGN="LEFT"${tip}>${name}</TD><TD PORT="r${i}" ALIGN="LEFT"${tip}><FONT COLOR="#64748b">${type}</FONT></TD></TR>`;
   }
 
   function tableNode(t, id, opts, fks) {
@@ -8376,7 +9448,8 @@ const DbmlToDot = (() => {
     const shown = t.fields.map((f, i) => [f, i]).filter(([f]) => opts.fields !== "keys" || f.pk || f.unique || flags.has(f.name));
     const rows = shown.map(([f, i]) => fieldRow(f, i, flags)).join("") || `<TR><TD COLSPAN="3"> </TD></TR>`;
     const head = `<TR><TD COLSPAN="3" BGCOLOR="${color(t.headerColor, "#0e7490")}"><FONT COLOR="#ffffff"><B>${esc(titleOf(t))}</B></FONT></TD></TR>`;
-    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${rows}</TABLE>>];`;
+    const note = noteOf(t), tip = note ? `, tooltip="${esc(note)}"` : "";
+    return `  ${id} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#94a3b8" BGCOLOR="#ffffff">${head}${rows}</TABLE>>${tip}];`;
   }
 
   function enumNode(e, id) {
@@ -8397,9 +9470,30 @@ const DbmlToDot = (() => {
     return fks;
   }
 
-  function build(db, { rankdir = "LR", fields = "all" } = {}) {
-    const ids = new Map(), fks = foreignKeys(db), opts = { fields };
-    db.tables.forEach((t, i) => ids.set(keyOf(t.schemaName, t.name), { id: `t${i}`, t }));
+  function visibleTables(db, group) {
+    if (!group || group === "all") return null;
+    const only = group.startsWith("only:"), name = group.replace(/^(?:only|rel):/, "");
+    const g = (db.tableGroups || []).find(x => x.name === name);
+    if (!g) return null;
+    const set = new Set(g.tables.map(t => keyOf(t.schemaName, t.name)));
+    if (!only) {
+      const base = new Set(set);
+      for (const r of db.refs || []) {
+        const ka = keyOf(r.endpoints[0].schemaName, r.endpoints[0].tableName);
+        const kb = keyOf(r.endpoints[1].schemaName, r.endpoints[1].tableName);
+        if (base.has(ka)) set.add(kb);
+        if (base.has(kb)) set.add(ka);
+      }
+    }
+    return set;
+  }
+
+  function build(db, { rankdir = "LR", fields = "all", enums = "show", group = "all" } = {}) {
+    const allowed = visibleTables(db, group), ids = new Map(), fks = foreignKeys(db), opts = { fields };
+    db.tables.forEach((t, i) => {
+      const k = keyOf(t.schemaName, t.name);
+      if (!allowed || allowed.has(k)) ids.set(k, { id: `t${i}`, t });
+    });
     const nodes = new Set(), lines = [];
     const tableLine = key => { const x = ids.get(key); nodes.add(key); return tableNode(x.t, x.id, opts, fks); };
 
@@ -8412,7 +9506,13 @@ const DbmlToDot = (() => {
     for (const k of ids.keys()) if (!nodes.has(k)) lines.push(tableLine(k));
 
     const enumIds = new Map();
-    (db.enums || []).forEach((e, i) => { enumIds.set(e.name, `e${i}`); lines.push(enumNode(e, `e${i}`)); });
+    if (enums !== "hide") {
+      const used = allowed ? new Set([...ids.values()].flatMap(x => x.t.fields.map(f => f.type?.type_name))) : null;
+      (db.enums || []).forEach((e, i) => {
+        if (used && !used.has(e.name)) return;
+        enumIds.set(e.name, `e${i}`); lines.push(enumNode(e, `e${i}`));
+      });
+    }
 
     const port = (x, name, side) => {
       const i = x.t.fields.findIndex(f => f.name === name);
@@ -8438,6 +9538,7 @@ const DbmlToDot = (() => {
 if (typeof module !== "undefined") module.exports = { DbmlToDot };
 const DbmlEngine = (() => {
   const keywords = new Set("Table table Ref ref Enum enum Project project TableGroup tablegroup TablePartial Note note indexes as pk primary key unique increment null not default delete update cascade headercolor".split(" "));
+  let lastParsed = null;
 
   async function ready() {
     await VendorScripts.load("dbml");
@@ -8447,7 +9548,7 @@ const DbmlEngine = (() => {
   // Compiler positions are 0-based; EOF errors carry the end of the file.
   const lineOf = e => (e.nodeOrToken?.startPos?.line ?? -1) + 1;
 
-  async function render(code, cfg) {
+  function parse(code) {
     const file = DbmlParse.DEFAULT_ENTRY, layout = new DbmlParse.MemoryProjectLayout();
     layout.setSource(file, code);
     const report = new DbmlParse.Compiler(layout).interpretFile(file), errors = report.getErrors();
@@ -8457,31 +9558,57 @@ const DbmlEngine = (() => {
     }
     const db = report.getValue();
     if (!db?.tables?.length) throw new DiagramError(T("Chưa có bảng nào (cần ít nhất 1 khối Table)."), { syntax: true, what: T("Chưa có bảng nào") });
-    return { svg: Graphviz.svg(DbmlToDot.build(db, cfg)), type: T("{n} bảng", { n: db.tables.length }), bg: "#ffffff" };
+    return db;
+  }
+
+  async function render(code, cfg) {
+    const db = parse(code);
+    lastParsed = db;
+    const groups = db.tableGroups || [];
+    const opts = groups.length ? [
+      ["all", T("Mọi nhóm ({n} bảng)", { n: db.tables.length })],
+      ...groups.flatMap(g => [
+        [`rel:${g.name}`, T("Nhóm: {name} (+ liên kết)", { name: g.name })],
+        [`only:${g.name}`, T("Chỉ nhóm: {name}", { name: g.name })],
+      ]),
+    ] : null;
+    const valid = opts && opts.some(o => o[0] === cfg.group) ? cfg.group : "all";
+    return {
+      svg: Graphviz.svg(DbmlToDot.build(db, { ...cfg, group: valid })),
+      type: T("{n} bảng", { n: db.tables.length }),
+      bg: "#ffffff",
+      pick: opts ? { key: "group", value: valid, title: T("Lọc theo TableGroup"), options: opts } : null,
+    };
   }
 
   return {
     id: "dbml", label: "DBML", lib: "DBML", ext: ".dbml", accept: ".dbml,.md,.txt", fence: "dbml",
-    defaultConfig: "{}", comment: "//.*$", keywords,
+    defaultConfig: "{}", comment: "//.*$", keywords, parse, lastDb: () => lastParsed,
     placeholder: "Gõ mã DBML, ví dụ: Table users {\n  id int [pk]\n}",
     get samples() { return DBML_SAMPLES; },
     firstSample: "shop",
     controls: [
       { key: "rankdir", title: "Hướng bố trí bảng", dflt: "LR", options: [["LR", "Trái → phải"], ["TB", "Trên → dưới"]] },
       { key: "fields", title: "Cột hiển thị trong mỗi bảng", dflt: "all", options: [["all", "Mọi cột"], ["keys", "Chỉ cột khoá"]] },
+      { key: "enums", title: "Hiển thị bảng Enum", dflt: "show", options: [["show", "Hiện Enum"], ["hide", "Ẩn Enum"]] },
     ],
     ready, render,
   };
 })();
 const D2Engine = (() => {
   const keywords = new Set("direction shape label style near icon vars classes class layers scenarios steps constraint tooltip link width height grid-rows grid-columns grid-gap sql_table sequence_diagram".split(" "));
-  const DARK = { 200: "#1e1e2e" };
+  const DARK = { 200: "#1e1e2e" }, TIMEOUT_MS = 15000;
   let d2 = null, queue = Promise.resolve();
 
   async function ready() {
     await VendorScripts.load("d2");
     d2 ??= new D2();
     await d2.ready;
+  }
+
+  function resetWorker() {
+    try { d2?.worker?.terminate?.(); } catch { /* ignore */ }
+    d2 = null;
   }
 
   // Compile errors arrive as a JSON array whose entries read "index:<line>:<col>: message".
@@ -8493,15 +9620,33 @@ const D2Engine = (() => {
     return new DiagramError(text || message, { line: +(/^(\d+):/.exec(text) || [])[1] || 0, syntax: true });
   }
 
+  function withTimeout(promise, ms) {
+    let tid;
+    return Promise.race([
+      promise.finally(() => clearTimeout(tid)),
+      new Promise((_, reject) => {
+        tid = setTimeout(() => {
+          resetWorker();
+          reject(new DiagramError(T("D2 xử lý quá {s} giây — đã khởi động lại worker, hãy thử lại hoặc rút gọn sơ đồ.", { s: Math.round(ms / 1000) })));
+        }, ms);
+      }),
+    ]);
+  }
+
   // The worker keeps a single pending promise, so overlapping calls must wait their turn.
   function render(code, cfg) {
     const job = queue.then(async () => {
+      if (!d2) { d2 = new D2(); await d2.ready; }
       const themeID = Number(cfg.themeID) || 0;
       const opts = { layout: cfg.layout === "elk" ? "elk" : "dagre", sketch: cfg.sketch === true, themeID, noXMLTag: true };
       try {
-        const res = await d2.compile(code, opts);
-        return { svg: await d2.render(res.diagram, res.renderOptions), type: opts.layout, bg: DARK[themeID] || "#ffffff" };
-      } catch (e) { throw errorOf(String(e?.message || e)); }
+        const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
+        const svg = await withTimeout(d2.render(res.diagram, res.renderOptions), TIMEOUT_MS);
+        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff" };
+      } catch (e) {
+        if (e instanceof DiagramError) throw e;
+        throw errorOf(String(e?.message || e));
+      }
     });
     queue = job.catch(() => {});
     return job;
@@ -8509,7 +9654,7 @@ const D2Engine = (() => {
 
   return {
     id: "d2", label: "D2", lib: "D2", ext: ".d2", accept: ".d2,.md,.txt", fence: "d2",
-    defaultConfig: "{}", comment: "#.*$", keywords, errorOf,
+    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, resetWorker,
     placeholder: "Gõ mã D2, ví dụ: web -> api: HTTPS",
     get samples() { return D2_SAMPLES; },
     firstSample: "architecture",
@@ -8801,16 +9946,17 @@ const StructurizrViews = (() => {
     return out;
   }
 
-  function nodeLine(el, ws) {
+  function nodeLine(el, ws, drillTarget) {
     const st = styleOf(el.tags, ws.styles.element), [bg, fg] = DEFAULTS[el.kind];
     const fill = color(st.background, bg), ink = color(st.color, fg);
     const kind = `[${KIND_LABEL[el.kind]}${el.technology ? `: ${esc(el.technology)}` : ""}]`;
     const font = t => `<FONT COLOR="${ink}" POINT-SIZE="${t}">`;
     const rows = [`<TR><TD>${font(13)}<B>${esc(el.name)}</B></FONT></TD></TR>`, `<TR><TD>${font(9)}${kind}</FONT></TD></TR>`,
       ...wrap(el.description).map(l => `<TR><TD>${font(10)}${esc(l)}</FONT></TD></TR>`)];
+    const tip = drillTarget ? `, tooltip="${esc(drillTarget.label)}"` : "";
     const shape = SHAPES[(st.shape || "").toLowerCase()] || "box";
     const rounded = shape === "box" ? "rounded,filled" : "filled";
-    return `${el.uid} [shape=${shape}, style="${rounded}", fillcolor="${fill}", color="${fill}", margin="0.18,0.12", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">${rows.join("")}</TABLE>>];`;
+    return `${el.uid} [id="sz_${el.uid}", shape=${shape}, style="${rounded}", fillcolor="${fill}", color="${fill}", margin="0.18,0.12", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">${rows.join("")}</TABLE>>${tip}];`;
   }
 
   function edgeLine(r, ws) {
@@ -8820,19 +9966,40 @@ const StructurizrViews = (() => {
     return `${r.from.uid} -> ${r.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}];`;
   }
 
-  function dot(ws, view) {
+  function drillMap(ws, view, views) {
+    const map = {};
+    const targetKind = { softwareSystem: "container", container: "component" };
+    for (const el of ws.elements) {
+      const want = targetKind[el.kind];
+      if (!want) continue;
+      const target = views.find(v => v.id !== view.id && v.kind === want && v.scope === el);
+      if (target) map[el.uid] = { id: target.id, label: target.label };
+    }
+    return map;
+  }
+
+  function legendBlock() {
+    const cells = Object.entries(DEFAULTS).map(([k, [bg, fg]]) =>
+      `<TD BGCOLOR="${bg}" CELLPADDING="4"><FONT COLOR="${fg}" POINT-SIZE="9"><B>${KIND_LABEL[k]}</B></FONT></TD>`).join("");
+    return `  subgraph cluster_legend { label=""; color="#cbd5e1"; style="rounded"; margin=8; sz_legend [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="4"><TR><TD><FONT COLOR="#475569" POINT-SIZE="9"><B>Legend:</B></FONT></TD>${cells}</TR></TABLE>>]; }`;
+  }
+
+  function dot(ws, view, opts = {}) {
     const warnings = [], shown = resolve(ws, view, warnings), scope = view.kind === "systemContext" ? null : view.scope;
+    const drills = opts.drillMap || {};
     const inside = scope ? [...shown].filter(e => e.parent === scope) : [], rest = [...shown].filter(e => !inside.includes(e));
     const cluster = inside.length ? [`  subgraph cluster_scope {`, `    label=<<B>${esc(scope.name)}</B> [${esc(KIND_LABEL[scope.kind])}]>; color="#9a9a9a"; fontcolor="#707070"; style="rounded,dashed"; margin=22;`,
-      ...inside.map(e => "    " + nodeLine(e, ws)), "  }"] : [];
-    const body = [...cluster, ...rest.map(e => "  " + nodeLine(e, ws)), ...edgesFor(ws, shown).map(r => "  " + edgeLine(r, ws))];
+      ...inside.map(e => "    " + nodeLine(e, ws, drills[e.uid])), "  }"] : [];
+    const body = [...cluster, ...rest.map(e => "  " + nodeLine(e, ws, drills[e.uid])), ...edgesFor(ws, shown).map(r => "  " + edgeLine(r, ws))];
+    if (opts.legend === "show") body.push(legendBlock());
+    const dir = opts.rankdir === "TB" || opts.rankdir === "LR" ? opts.rankdir : (RANK[view.direction] || "TB");
     return {
       warnings, count: shown.size,
-      text: `digraph view {\n  graph [rankdir=${RANK[view.direction] || "TB"}, nodesep=0.7, ranksep=1, fontname="Arial", fontsize=12, labelloc=b, labeljust=l, label=<${esc(view.label)}>];\n  node [fontname="Arial"];\n  edge [fontname="Arial", fontsize=9, arrowsize=0.8];\n${body.join("\n")}\n}\n`,
+      text: `digraph view {\n  graph [rankdir=${dir}, nodesep=0.7, ranksep=1, fontname="Arial", fontsize=12, labelloc=b, labeljust=l, label=<${esc(view.label)}>];\n  node [fontname="Arial"];\n  edge [fontname="Arial", fontsize=9, arrowsize=0.8];\n${body.join("\n")}\n}\n`,
     };
   }
 
-  return { list, dot, wrap };
+  return { list, dot, wrap, drillMap };
 })();
 if (typeof module !== "undefined") module.exports = { StructurizrViews };
 const StructurizrEngine = (() => {
@@ -8840,31 +10007,86 @@ const StructurizrEngine = (() => {
 
   const message = i => `${i.line}: ${T(i.msg, i.args)}`;
 
-  async function render(code, cfg) {
+  function parseWorkspace(code) {
     const ws = StructurizrParser.parse(code);
     if (ws.errors.length) throw new DiagramError(ws.errors.map(message).join("\n"), { line: ws.errors[0].line, syntax: true });
     const views = StructurizrViews.list(ws);
     if (!views.length) throw new DiagramError(T("Workspace chưa có phần tử nào để vẽ."), { syntax: true });
-    const view = views.find(v => v.id === cfg.view) || views[0], out = StructurizrViews.dot(ws, view);
+    return { ws, views };
+  }
+
+  async function render(code, cfg) {
+    const { ws, views } = parseWorkspace(code);
+    const view = views.find(v => v.id === cfg.view) || views[0];
+    const drills = StructurizrViews.drillMap(ws, view, views);
+    const out = StructurizrViews.dot(ws, view, { rankdir: cfg.rankdir, legend: cfg.legend, drillMap: drills });
     if (!out.count) throw new DiagramError(T("View “{name}” không có phần tử nào.", { name: view.label }), { line: view.line || 0 });
     return {
       svg: Graphviz.svg(out.text), type: view.label, bg: "#ffffff",
       warnings: [...ws.warnings, ...out.warnings].map(message),
-      pick: { key: "view", value: view.id, options: views.map(v => [v.id, v.label]) },
+      pick: { key: "view", value: view.id, title: T("Chọn view cần vẽ"), options: views.map(v => [v.id, v.label]) },
+      drillMap: drills,
+      viewCount: views.length,
     };
+  }
+
+  async function renderAllViews(code, cfg) {
+    await Graphviz.ready();
+    const { ws, views } = parseWorkspace(code);
+    const items = [];
+    for (const v of views) {
+      const out = StructurizrViews.dot(ws, v, { rankdir: cfg.rankdir, legend: cfg.legend });
+      if (out.count) items.push({ id: v.id, label: v.label, svg: Graphviz.svg(out.text) });
+    }
+    return items;
   }
 
   return {
     id: "structurizr", label: "Structurizr", lib: "Graphviz", ext: ".dsl", accept: ".dsl,.md,.txt", fence: "structurizr",
-    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords,
+    defaultConfig: "{}", comment: "(?://|^\\s*#).*$|/\\*[\\s\\S]*?\\*/", keywords, renderAllViews,
     placeholder: "Gõ Structurizr DSL, ví dụ: workspace {\n  model {\n    user = person \"User\"\n  }\n}",
     get samples() { return STRUCTURIZR_SAMPLES; },
     firstSample: "banking",
-    controls: [],
+    controls: [
+      { key: "rankdir", title: "Hướng bố cục", dflt: "auto", options: [["auto", "Hướng: theo DSL"], ["TB", "Trên → dưới"], ["LR", "Trái → phải"]] },
+      { key: "legend", title: "Chú thích ký hiệu C4", dflt: "hide", options: [["hide", "Ẩn chú thích"], ["show", "Hiện chú thích"]] },
+    ],
     ready: () => Graphviz.ready(),
     render,
   };
 })();
+const GraphvizDotEngine = (() => {
+  const keywords = new Set("digraph graph subgraph strict node edge rankdir shape style fillcolor color fontname fontsize label labelloc compound layout overlap splines nodesep ranksep dir arrowhead arrowtail penwidth weight constraint same min max".split(" "));
+  const LAYOUTS = ["dot", "neato", "fdp", "circo", "twopi"];
+
+  function errorOf(msg) {
+    const m = /line\s+(\d+)/i.exec(msg);
+    return new DiagramError(msg, { line: m ? +m[1] : 0, syntax: /syntax error/i.test(msg) });
+  }
+
+  async function render(code, cfg) {
+    const engine = LAYOUTS.includes(cfg.engine) ? cfg.engine : "dot";
+    try {
+      return { svg: Graphviz.svg(code, engine), type: `Graphviz (${engine})`, bg: "#ffffff" };
+    } catch (e) {
+      throw errorOf(String(e?.message || e));
+    }
+  }
+
+  return {
+    id: "graphviz", label: "Graphviz", lib: "Graphviz", ext: ".dot", accept: ".dot,.gv,.md,.txt", fence: "dot",
+    defaultConfig: "{}", comment: "//.*$|/\\*[\\s\\S]*?\\*/|^\\s*#.*$", keywords, errorOf,
+    placeholder: "Gõ mã Graphviz DOT, ví dụ: digraph G {\n  A -> B\n}",
+    get samples() { return GRAPHVIZ_SAMPLES; },
+    firstSample: "flow",
+    controls: [
+      { key: "engine", title: "Thuật toán bố cục", dflt: "dot", options: LAYOUTS.map(l => [l, `Layout: ${l}`]) },
+    ],
+    ready: () => Graphviz.ready(),
+    render,
+  };
+})();
+if (typeof module !== "undefined") module.exports = { GraphvizDotEngine };
 // The only tab that talks to the network: embed.diagrams.net loads in an iframe after the user clicks Connect, so opening a share link never sends a diagram out by itself.
 const DrawioEmbed = (() => {
   const ORIGIN = "https://embed.diagrams.net", CONNECT_TIMEOUT = 30000;
@@ -8899,7 +10121,10 @@ const DrawioEmbed = (() => {
 
   // Reloading identical XML would wipe the editor's undo stack.
   function load(xml) { if (!live) pending = xml; else if (xml !== shown) send(xml); }
-  const exportAs = format => post({ action: "export", format, spinKey: "export", ...(format === "png" ? { scale: 2 } : {}) });
+  const exportAs = (format, { scale = 2, transparent = false } = {}) => post({
+    action: "export", format, spinKey: "export",
+    ...(format === "png" ? { scale, ...(transparent ? { background: "none" } : {}) } : {}),
+  });
 
   function validate(xml) {
     const doc = new DOMParser().parseFromString(xml, "application/xml"), bad = doc.querySelector("parsererror");
@@ -8928,7 +10153,7 @@ const DrawioEngine = {
   },
 };
 // Tab order. Each engine: { id, label, lib, ext, accept, fence?, configTab?, external?, defaultConfig, comment, keywords, placeholder, samples, firstSample, controls, ready(), render(code, cfg, seq) }.
-const ENGINES = { mermaid: MermaidEngine, plantuml: PlantumlEngine, drawio: DrawioEngine, dbml: DbmlEngine, d2: D2Engine, structurizr: StructurizrEngine };
+const ENGINES = { mermaid: MermaidEngine, plantuml: PlantumlEngine, drawio: DrawioEngine, dbml: DbmlEngine, d2: D2Engine, structurizr: StructurizrEngine, graphviz: GraphvizDotEngine };
 // Active engine + editor surface: status line, gutter, overlay colouring.
 let engine = ENGINES.mermaid, store = EngineStore.of("mermaid"), saved = null;
 let renderSeq = 0, errLine = 0, fitNext = true, fileName = "", lastBg = "#ffffff", timer;
@@ -9015,10 +10240,13 @@ function applyEngineUi() {
   if (!engine.configTab) showEditorTab("code");
   $("btnMd").hidden = !engine.fence;
   $("btnDl").textContent = $("dioDl").textContent = T("Tải {ext}", { ext: engine.ext });
-  $("file").accept = engine.accept;
+  $("file").accept = engine.accept + ",.svg,.png";
   $("src").placeholder = T(engine.placeholder);
   $("pickSel").hidden = true;
+  $("btnSqlTool").hidden = engine.id !== "dbml";
+  $("btnExportZip").hidden = true;
   fillDemo(); fillControls();
+  if (typeof CodeEditor !== "undefined") CodeEditor.refreshSnippets();
 }
 
 function showEditorTab(tab) {
@@ -9050,6 +10278,7 @@ function switchEngine(id, run = true) {
   $("stage").replaceChildren(); $("stage").classList.remove("stale");
   $("view").style.backgroundColor = lastBg = "#ffffff";
   report("", "muted"); flash("");
+  if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
   saved?.forget();
   fitNext = true;
@@ -9101,13 +10330,14 @@ function mountSvg(res) {
   if (vb && vb.width) { node.setAttribute("width", vb.width); node.setAttribute("height", vb.height); }
   $("view").style.backgroundColor = lastBg = res.bg;
   if (fitNext) { fitNext = false; PanZoom.center(); }
+  if (typeof PreviewNav !== "undefined") PreviewNav.afterRender(res);
 }
 
 function fillPick(pick) {
   const sel = $("pickSel");
   sel.hidden = !pick;
   if (!pick) return;
-  sel.title = T("Chọn view cần vẽ");
+  sel.title = pick.title || T("Chọn view cần vẽ");
   sel.replaceChildren(...pick.options.map(([v, label]) => new Option(label, v)));
   sel.value = pick.value;
   sel.dataset.key = pick.key;
@@ -9134,6 +10364,7 @@ async function render() {
     if (res.external) return drawioReport();
     mountSvg(res);
     fillPick(res.pick);
+    $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
     flash(res.warnings?.length ? `⚠ ${res.warnings.slice(0, 4).join(" · ")}` : "", res.warnings?.length ? "warn" : "muted");
     VersionHistory.add(store, code, cfgText);
@@ -9160,6 +10391,7 @@ function dataUrlToBlob(url) {
 }
 
 function bindDrawioTab() {
+  let pendingExportMode = "download";
   DrawioEmbed.init({
     onReady: () => drawioReport(),
     onFail: () => { $("dioFrame").hidden = true; $("dioGate").hidden = false; $("dioFail").hidden = false; report(T("✖ Không kết nối được embed.diagrams.net — kiểm tra mạng / proxy. Sơ đồ vẫn còn trong trình duyệt."), "bad"); },
@@ -9173,16 +10405,27 @@ function bindDrawioTab() {
       $("src").value = xml; saveDraft();
       if (explicit) flash(T("Đã lưu vào trình duyệt này."));
     },
-    onExport: (data, format) => download(`${baseName()}.${format === "png" ? "png" : "svg"}`, dataUrlToBlob(data)),
+    onExport: (data, format) => {
+      const blob = dataUrlToBlob(data);
+      if (pendingExportMode === "copy" && format === "png") copy(blob, T("Đã chép ảnh PNG vào clipboard."));
+      else download(`${baseName()}${format === "png" ? `@${$("dioScale").value}x.png` : ".svg"}`, blob);
+      pendingExportMode = "download";
+    },
   });
   $("dioConnect").onclick = drawioConnect;
   $("dioDl").onclick = () => $("btnDl").click();
-  for (const [id, format] of [["dioSvg", "xmlsvg"], ["dioPng", "png"]]) $(id).onclick = () => {
+  $("dioFull").hidden = !document.fullscreenEnabled;
+  $("dioFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("drawioPane").requestFullscreen();
+  const reqExport = (format, mode) => {
     if (!DrawioEmbed.live) return flash(T("Hãy kết nối draw.io trước khi xuất ảnh."), true);
-    DrawioEmbed.exportAs(format);
+    pendingExportMode = mode;
+    DrawioEmbed.exportAs(format, { scale: +$("dioScale").value || 2, transparent: $("dioTrans").checked });
   };
+  $("dioSvg").onclick = () => reqExport("xmlsvg", "download");
+  $("dioPng").onclick = () => reqExport("png", "download");
+  $("dioCopyPng").onclick = () => reqExport("png", "copy");
 }
-// Mermaid payload stays mermaid.live compatible ({code, mermaid, …}, no tab); the other engines add `tab`. A payload without a known tab is Mermaid.
+// Share links: #pako: (mermaid.live compatible for Mermaid, {tab, code, config} for others) and #enc: (AES-GCM 256 password-protected, ADR #9).
 const ShareLink = (() => {
   const payload = () => engine.id === "mermaid"
     ? { code: $("src").value, mermaid: $("cfg").value, autoSync: true, updateDiagram: true }
@@ -9190,46 +10433,132 @@ const ShareLink = (() => {
 
   const config = p => typeof p.config === "string" ? p.config : typeof p.mermaid === "string" ? p.mermaid : p.mermaid ? JSON.stringify(p.mermaid, null, 2) : "";
 
+  function applyPayload(p, from) {
+    if (typeof p !== "object" || p === null) throw new Error(T("thiếu dữ liệu"));
+    const id = Object.hasOwn(ENGINES, p.tab) ? p.tab : "mermaid";
+    if (id !== engine.id) switchEngine(id, false);
+    setState({ code: String(p.code ?? ""), config: config(p) }, from);
+  }
+
   async function open(hash, from) {
     try {
-      const raw = decodeURIComponent(hash.replace(/^#/, "")), p = await ShareCodec.decode(raw);
+      const raw = decodeURIComponent(hash.replace(/^#/, ""));
+      if (raw.startsWith("enc:")) {
+        if (!crypto?.subtle) throw new Error(T("trình duyệt chặn WebCrypto (cần HTTPS hoặc localhost)"));
+        const pw = await Crypt.ask({ title: T("Nhập mật khẩu để mở link chia sẻ") });
+        if (pw === null) return false;
+        const p = await Crypt.decodeLink(raw, pw);
+        applyPayload(p, from);
+        return true;
+      }
+      const p = await ShareCodec.decode(raw);
       if (p === null) return false;
-      if (typeof p !== "object" || p === null) throw new Error(T("thiếu dữ liệu"));
-      const id = Object.hasOwn(ENGINES, p.tab) ? p.tab : "mermaid";
-      if (id !== engine.id) switchEngine(id, false);
-      setState({ code: String(p.code ?? ""), config: config(p) }, from);
+      applyPayload(p, from);
       return true;
     } catch (e) { flash(T("✖ Link chia sẻ bị hỏng hoặc không đúng định dạng: {msg}", { msg: e.message }), true); return false; }
   }
 
+  function copyLink(hashStr, encrypted = false) {
+    const u = new URL(location.href);
+    u.search = engine.id === "mermaid" ? "" : `?tab=${engine.id}`;
+    u.hash = hashStr;
+    const link = u.href, local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
+    const msg = (encrypted ? T("🔒 Đã chép link mật khẩu ({n} ký tự).", { n: I18n.num(link.length) }) : T("Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) })) + local;
+    Promise.resolve().then(() => navigator.clipboard.writeText(link))
+      .then(() => flash(msg), () => prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link));
+  }
+
   async function share() {
+    try { copyLink(await ShareCodec.encode(payload()), false); }
+    catch (e) { flash(T("✖ Không tạo được link: {msg}", { msg: e.message }), true); }
+  }
+
+  async function shareEncrypted() {
+    if (!crypto?.subtle) return flash(T("✖ Không mã hoá được: trình duyệt chặn WebCrypto (cần HTTPS hoặc localhost)."), true);
     try {
-      const u = new URL(location.href);
-      u.search = engine.id === "mermaid" ? "" : `?tab=${engine.id}`;
-      u.hash = await ShareCodec.encode(payload());
-      const link = u.href, local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
-      const msg = T("Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + local;
-      Promise.resolve().then(() => navigator.clipboard.writeText(link))
-        .then(() => flash(msg), () => prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link));
+      const pw = await Crypt.ask({ title: T("Đặt mật khẩu cho link chia sẻ"), confirm: true });
+      if (pw === null) return;
+      copyLink(await Crypt.encodeLink(payload(), pw), true);
     } catch (e) { flash(T("✖ Không tạo được link: {msg}", { msg: e.message }), true); }
   }
 
   function askAndOpen() {
-    const s = prompt(T("Dán link chia sẻ (của tool này hoặc mermaid.live, dạng …#pako:…):"));
+    const s = prompt(T("Dán link chia sẻ (của tool này hoặc mermaid.live, dạng …#pako:… hoặc …#enc:…):"));
     if (!s) return;
     const hash = s.slice(s.indexOf("#"));
-    if (s.includes("#") && /^#(pako|base64):/.test(hash)) open(hash, "từ link");
-    else flash(T("✖ Không thấy dữ liệu #pako: / #base64: trong link."), true);
+    if (s.includes("#") && /^#(pako|base64|enc):/.test(hash)) open(hash, "từ link");
+    else flash(T("✖ Không thấy dữ liệu #pako: / #base64: / #enc: trong link."), true);
   }
 
-  return { open, share, askAndOpen };
+  return { open, share, shareEncrypted, askAndOpen };
 })();
+// Version history dialog with inline Myers line diff + full JSON backup/restore of saved diagrams across all engines.
+function renderHistoryDiff(oldCode, curCode, atLabel) {
+  const box = $("hDiff"), esc = Highlight.esc;
+  const a = oldCode.split("\n"), b = curCode.split("\n"), ops = SeqDiff.diff(a, b);
+  if (!ops) {
+    box.innerHTML = `<div class="muted">${esc(T("Hai bản khác nhau quá nhiều để hiển thị diff chi tiết."))}</div>`;
+    box.hidden = false; return;
+  }
+  let ins = 0, del = 0;
+  const lines = ops.map(o => {
+    if (o.op === "ins") { ins++; return `<div class="d-ins">+ ${esc(b[o.b])}</div>`; }
+    if (o.op === "del") { del++; return `<div class="d-del">- ${esc(a[o.a])}</div>`; }
+    return `<div class="d-eq">  ${esc(a[o.a])}</div>`;
+  }).join("");
+  const summary = !ins && !del ? T("Giống hệt bản đang mở.") : T("So với bản đang mở ({at}): +{ins} / −{del} dòng", { at: atLabel, ins, del });
+  box.innerHTML = `<div class="hdiff-head"><span>${esc(summary)}</span><button type="button" data-act="close-diff">✕</button></div><pre class="hdiff-body">${lines}</pre>`;
+  box.hidden = false;
+}
+
 function showHistory() {
-  const h = VersionHistory.list(store), label = { restore: T("Khôi phục"), del: T("Xoá") }, esc = Highlight.esc;
+  const h = VersionHistory.list(store), esc = Highlight.esc;
+  const lblRestore = T("Khôi phục"), lblDiff = T("So sánh"), lblDel = T("Xoá");
+  $("hDiff").hidden = true; $("hDiff").innerHTML = "";
   $("hList").innerHTML = h.length ? h.map(v => `<li data-t="${v.t}"><b>${esc(new Date(v.t).toLocaleString(I18n.lang))}</b> · ${T("{n} dòng", { n: v.code.split("\n").length })}
-      <button data-act="restore">${label.restore}</button> <button data-act="del">${label.del}</button><code>${esc(v.code.split("\n").find(l => l.trim() && !/^(---|%%)/.test(l.trim())) || "")}</code></li>`).join("")
+      <button data-act="restore">${lblRestore}</button> <button data-act="diff">${lblDiff}</button> <button data-act="del">${lblDel}</button><code>${esc(v.code.split("\n").find(l => l.trim() && !/^(---|%%)/.test(l.trim())) || "")}</code></li>`).join("")
     : `<li class="muted">${T("Chưa có phiên bản nào (hoặc trình duyệt chặn lưu trữ).")}</li>`;
   if (!$("hist").open) $("hist").showModal();
+}
+
+function exportAllSaved() {
+  const data = {};
+  let total = 0;
+  for (const id of Object.keys(ENGINES)) {
+    const items = EngineStore.of(id).get("saved", []);
+    if (Array.isArray(items) && items.length) { data[id] = items; total += items.length; }
+  }
+  if (!total) return flash(T("Chưa có sơ đồ nào được lưu để sao lưu."), true);
+  const payload = { app: "diagram-editor", version: 1, exportedAt: new Date().toISOString(), saved: data };
+  download(`diagram-editor-backup-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+  flash(T("✔ Đã xuất {n} sơ đồ đã lưu ra file JSON.", { n: total }), "good");
+}
+
+function importAllSaved(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(String(r.result));
+      if (!parsed || parsed.app !== "diagram-editor" || typeof parsed.saved !== "object") throw new Error(T("không phải file sao lưu của Diagram Editor"));
+      let added = 0;
+      for (const [id, items] of Object.entries(parsed.saved)) {
+        if (!Object.hasOwn(ENGINES, id) || !Array.isArray(items)) continue;
+        const st = EngineStore.of(id), cur = st.get("saved", []);
+        const byId = new Map(cur.map(x => [x.id, x]));
+        for (const it of items) {
+          if (it && typeof it.id === "string" && typeof it.name === "string" && it.payload && typeof it.payload === "object") {
+            if (!byId.has(it.id)) added++;
+            byId.set(it.id, it);
+          }
+        }
+        st.set("saved", [...byId.values()].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 30));
+      }
+      saved?.fill();
+      flash(T("✔ Đã nhập {n} sơ đồ mới vào danh sách đã lưu.", { n: added }), "good");
+    } catch (e) { flash(T("✖ Không nhập được bản lưu: {msg}", { msg: e.message }), true); }
+  };
+  r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: file.name, msg: r.error?.message || T("lỗi không rõ") }), true);
+  r.readAsText(file, "utf-8");
 }
 
 function bindHistoryDialog() {
@@ -9237,18 +10566,579 @@ function bindHistoryDialog() {
   $("hClose").onclick = () => $("hist").close();
   $("hSave").onclick = () => { flash(VersionHistory.add(store, $("src").value, $("cfg").value, true) ? T("Đã lưu phiên bản.") : T("Không lưu: bản này trùng bản mới nhất, rỗng hoặc trình duyệt chặn lưu trữ.")); showHistory(); };
   $("hClear").onclick = () => { if (confirm(T("Xoá toàn bộ lịch sử phiên bản?"))) { VersionHistory.clear(store); showHistory(); } };
+  $("hExportSaved").onclick = exportAllSaved;
+  $("hImportSaved").onchange = e => { if (e.target.files[0]) importAllSaved(e.target.files[0]); e.target.value = ""; };
+  $("hDiff").onclick = e => { if (e.target.dataset.act === "close-diff") $("hDiff").hidden = true; };
   $("hList").onclick = e => {
     const b = e.target.closest("button"), t = +e.target.closest("li")?.dataset.t, v = VersionHistory.list(store).find(x => x.t === t);
     if (!b || !v) return;
     if (b.dataset.act === "del") { VersionHistory.remove(store, t); return showHistory(); }
+    if (b.dataset.act === "diff") { renderHistoryDiff(v.code, $("src").value, new Date(v.t).toLocaleString(I18n.lang)); return; }
     setState({ code: v.code, config: v.config }, "");
     $("hist").close(); flash(T("Đã khôi phục bản {at} (bản đang sửa trước đó đã được lưu vào lịch sử).", { at: new Date(v.t).toLocaleString(I18n.lang) }));
   };
 }
+// Extra tool dialogs: SQL ⇄ DBML (+ Mermaid ER), Structurizr Export-All-Views ZIP, and multi-block Markdown picker.
+const DiagramTools = (() => {
+  // SQL ⇄ DBML dialog
+  let sqlTab = "to-sql";
+  const sqlDlg = $("sqlDlg");
+
+  async function refreshSqlOut() {
+    const out = $("sqlOut"), err = $("sqlErr");
+    err.hidden = true;
+    if (sqlTab === "from-sql") return;
+    try {
+      await DbmlEngine.ready();
+      const db = DbmlEngine.parse($("src").value);
+      out.value = sqlTab === "to-sql" ? DbmlSql.toSql(db, $("sqlDialect").value) : DbmlSql.toMermaidEr(db);
+    } catch (e) {
+      out.value = "";
+      err.textContent = String(e?.message || e);
+      err.hidden = false;
+    }
+  }
+
+  function showSqlTab(tab) {
+    sqlTab = tab;
+    sqlDlg.querySelectorAll("[data-sqltab]").forEach(b => b.classList.toggle("on", b.dataset.sqltab === tab));
+    $("sqlToPane").hidden = tab === "from-sql";
+    $("sqlFromPane").hidden = tab !== "from-sql";
+    $("sqlDialectWrap").hidden = tab !== "to-sql";
+    $("sqlDl").hidden = tab !== "to-sql";
+    $("sqlOpenMmd").hidden = tab !== "to-mmd";
+    $("sqlErr").hidden = true;
+    refreshSqlOut();
+  }
+
+  function openSqlDialog() {
+    if (!sqlDlg.open) sqlDlg.showModal();
+    showSqlTab(sqlTab);
+  }
+
+  function bindSqlDialog() {
+    $("btnSqlTool").onclick = openSqlDialog;
+    $("sqlClose").onclick = () => sqlDlg.close();
+    sqlDlg.querySelectorAll("[data-sqltab]").forEach(b => { b.onclick = () => showSqlTab(b.dataset.sqltab); });
+    $("sqlDialect").onchange = refreshSqlOut;
+    $("sqlCopy").onclick = () => $("sqlOut").value && copy($("sqlOut").value, T("Đã chép kết quả vào clipboard."));
+    $("sqlDl").onclick = () => $("sqlOut").value && download(`${baseName()}-${$("sqlDialect").value}.sql`, new Blob([$("sqlOut").value], { type: "text/sql;charset=utf-8" }));
+    $("sqlOpenMmd").onclick = () => {
+      const code = $("sqlOut").value;
+      if (!code) return;
+      sqlDlg.close();
+      switchEngine("mermaid", false);
+      setState({ code, config: ENGINES.mermaid.defaultConfig }, `${baseName()}-er.mmd`);
+    };
+    $("sqlConvert").onclick = () => {
+      const err = $("sqlErr"); err.hidden = true;
+      try {
+        const dbml = DbmlSql.fromSql($("sqlIn").value);
+        sqlDlg.close();
+        setState({ code: dbml, config: $("cfg").value }, "imported.dbml");
+        flash(T("✔ Đã chuyển SQL DDL sang DBML."), "good");
+      } catch (e) { err.textContent = String(e?.message || e); err.hidden = false; }
+    };
+  }
+
+  // Structurizr: export every view in the workspace as a single .zip of SVGs
+  async function exportAllStructurizrViews() {
+    if (engine.id !== "structurizr") return;
+    try {
+      const cfg = readConfig(), views = await StructurizrEngine.renderAllViews($("src").value, cfg);
+      if (!views.length) return flash(T("Không có view nào để xuất."), true);
+      const enc = new TextEncoder(), transparent = $("chkTrans").checked;
+      const entries = views.map((v, i) => {
+        const slug = v.id.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || `view-${i + 1}`;
+        const node = SvgSanitizer.clean(v.svg);
+        const text = Exporter.svgText(node, "#ffffff", { transparent });
+        return { name: `${String(i + 1).padStart(2, "0")}-${slug}.svg`, data: enc.encode(text) };
+      });
+      const blob = await Zip.create(entries);
+      download(`${baseName()}-views.zip`, blob);
+      flash(T("✔ Đã xuất {n} view vào file ZIP.", { n: views.length }), "good");
+    } catch (e) { flash(T("✖ Không xuất được gói ZIP: {msg}", { msg: e.message }), true); }
+  }
+
+  // Markdown multi-block picker
+  function pickMarkdownBlock(blocks, name) {
+    const dlg = $("mdDlg"), list = $("mdList"), esc = Highlight.esc;
+    $("mdTitle").textContent = T("Chọn sơ đồ trong “{name}” ({n} khối)", { name, n: blocks.length });
+    list.innerHTML = blocks.map((b, i) => `<li><button type="button" data-idx="${i}"><b>${esc(ENGINES[b.engine]?.label || b.lang)}</b> · ${T("dòng {line}", { line: b.line })} <code>${esc(b.preview || b.code.slice(0, 60))}</code></button></li>`).join("");
+    list.onclick = e => {
+      const btn = e.target.closest("button[data-idx]");
+      if (!btn) return;
+      const b = blocks[+btn.dataset.idx];
+      dlg.close();
+      if (b.engine !== engine.id && Object.hasOwn(ENGINES, b.engine)) switchEngine(b.engine, false);
+      setState({ code: b.code, config: $("cfg").value }, `${name}#L${b.line}`);
+    };
+    $("mdClose").onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function bind() {
+    bindSqlDialog();
+    $("btnExportZip").onclick = exportAllStructurizrViews;
+  }
+
+  return { bind, pickMarkdownBlock };
+})();
+// Draggable minimap overlay inside #view, kept in sync with PanZoom.
+const PreviewMinimap = (() => {
+  const view = $("view"), stage = $("stage");
+  let on = false, dragging = false;
+
+  const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
+  const mm = mk("div", "pv-minimap"); mm.hidden = true;
+  const svgBox = mk("div", "pv-mm-svg"), vp = mk("div", "pv-mm-vp");
+  mm.append(svgBox, vp);
+  view.append(mm);
+  for (const ev of ["wheel", "click", "dblclick"]) mm.addEventListener(ev, e => e.stopPropagation());
+
+  function updateViewport() {
+    if (!on) return;
+    const svg = currentSvg();
+    if (!svg || !stage.offsetWidth || !stage.offsetHeight) { vp.hidden = true; return; }
+    const mr = mm.getBoundingClientRect(), vr = view.getBoundingClientRect();
+    const sw = stage.offsetWidth, sh = stage.offsetHeight;
+    const fit = Math.min((mr.width - 8) / sw, (mr.height - 8) / sh);
+    const ox = (mr.width - sw * fit) / 2, oy = (mr.height - sh * fit) / 2;
+    const { x, y, s } = PanZoom.getState();
+    const vx = (-x / s) * fit + ox, vy = (-y / s) * fit + oy;
+    const vw = (vr.width / s) * fit, vh = (vr.height / s) * fit;
+    vp.hidden = false;
+    vp.style.left = Math.max(0, Math.min(mr.width - 6, vx)) + "px";
+    vp.style.top = Math.max(0, Math.min(mr.height - 6, vy)) + "px";
+    vp.style.width = Math.max(8, Math.min(mr.width, vw)) + "px";
+    vp.style.height = Math.max(8, Math.min(mr.height, vh)) + "px";
+  }
+
+  function refresh() {
+    if (!on) return;
+    const svg = currentSvg();
+    svgBox.replaceChildren();
+    if (!svg) { vp.hidden = true; return; }
+    const clone = svg.cloneNode(true);
+    clone.removeAttribute("width"); clone.removeAttribute("height");
+    clone.style.cssText = "width:100%;height:100%;display:block;pointer-events:none;";
+    svgBox.append(clone);
+    updateViewport();
+  }
+
+  function panTo(e) {
+    const sw = stage.offsetWidth, sh = stage.offsetHeight;
+    if (!sw || !sh) return;
+    const mr = mm.getBoundingClientRect(), vr = view.getBoundingClientRect();
+    const fit = Math.min((mr.width - 8) / sw, (mr.height - 8) / sh);
+    const ox = (mr.width - sw * fit) / 2, oy = (mr.height - sh * fit) / 2;
+    const sx = (e.clientX - mr.left - ox) / fit, sy = (e.clientY - mr.top - oy) / fit;
+    const { s } = PanZoom.getState();
+    PanZoom.setPos(vr.width / 2 - sx * s, vr.height / 2 - sy * s, s);
+  }
+
+  mm.addEventListener("pointerdown", e => { e.stopPropagation(); dragging = true; mm.setPointerCapture(e.pointerId); panTo(e); });
+  mm.addEventListener("pointermove", e => { if (dragging) { e.stopPropagation(); panTo(e); } });
+  mm.addEventListener("pointerup", e => { if (dragging) { e.stopPropagation(); dragging = false; } });
+
+  function syncBtn() {
+    const btn = $("btnMinimap");
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  }
+
+  $("btnMinimap").onclick = () => { on = !on; mm.hidden = !on; syncBtn(); if (on) refresh(); };
+  PanZoom.onChange(updateViewport);
+  syncBtn();
+
+  return {
+    refresh,
+    clear() { svgBox.replaceChildren(); vp.hidden = true; },
+    contains: el => mm.contains(el),
+  };
+})();
+// Preview navigation: node search (pan & zoom to match), focus mode (isolate 1-hop neighbors), Structurizr drill-down, and editor collapse.
+const PreviewNav = (() => {
+  const view = $("view"), stage = $("stage");
+  let focusMode = false, drillMap = {}, drillStack = [];
+  let searchItems = [], searchHits = [], hitIdx = -1, downPos = null;
+
+  const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
+  const sBar = mk("div", "pv-search"); sBar.hidden = true;
+  const sIn = mk("input"), sCnt = mk("span", "muted"), sPrev = mk("button"), sNext = mk("button"), sClose = mk("button");
+  sIn.type = "text"; sPrev.type = sNext.type = sClose.type = "button";
+  sPrev.textContent = "↑"; sNext.textContent = "↓"; sClose.textContent = "✕";
+  sBar.append(sIn, sCnt, sPrev, sNext, sClose);
+  view.append(sBar);
+  for (const ev of ["pointerdown", "wheel", "click", "dblclick"]) sBar.addEventListener(ev, e => e.stopPropagation());
+
+  function labels() {
+    sIn.placeholder = T("Tìm node / bảng trên sơ đồ…");
+    sPrev.title = T("Kết quả trước (Shift+Enter)");
+    sNext.title = T("Kết quả tiếp (Enter)");
+    sClose.title = T("Đóng (Esc)");
+    const btnFocus = $("btnFocus");
+    btnFocus.textContent = focusMode ? T("◎ Đang cô lập") : T("◎ Cô lập");
+    btnFocus.classList.toggle("on", focusMode);
+    btnFocus.setAttribute("aria-pressed", String(focusMode));
+    const btnCol = $("btnCollapseCode"), hidden = $("work").classList.contains("code-hidden");
+    btnCol.textContent = hidden ? "◨" : "◧";
+    btnCol.title = hidden ? T("Hiện lại ô Mã") : T("Ẩn ô Mã để xem rộng hơn");
+  }
+
+  function stageBoxOf(el) {
+    const sr = stage.getBoundingClientRect(), er = el.getBoundingClientRect(), sc = PanZoom.scale || 1;
+    return { x: (er.left - sr.left) / sc, y: (er.top - sr.top) / sc, w: er.width / sc, h: er.height / sc };
+  }
+
+  function indexSearchables() {
+    const svg = currentSvg(); searchItems = [];
+    if (!svg) return;
+    const seen = new Set();
+    const add = (el, txt) => {
+      const label = String(txt || "").replace(/\s+/g, " ").trim();
+      if (!label || seen.has(el)) return;
+      seen.add(el); searchItems.push({ el, label, lo: label.toLowerCase() });
+    };
+    const gvNodes = svg.querySelectorAll("g.node");
+    if (gvNodes.length) {
+      gvNodes.forEach(g => add(g, g.textContent));
+      svg.querySelectorAll("g.cluster").forEach(g => { const t = g.querySelector(":scope > text"); if (t) add(g, t.textContent); });
+      return;
+    }
+    const mmdNodes = svg.querySelectorAll("g.node, g.cluster, g.actor, g[id^='entity-'], g.classGroup");
+    if (mmdNodes.length) { mmdNodes.forEach(g => add(g, g.textContent)); return; }
+    svg.querySelectorAll("text, foreignObject").forEach(el => {
+      if (el.localName === "text" && el.closest("foreignObject")) return;
+      add(el.closest("g") || el, el.textContent);
+    });
+  }
+
+  const clearSearchHit = () => currentSvg()?.querySelectorAll(".nav-hit").forEach(e => e.classList.remove("nav-hit"));
+
+  function jumpHit(idx) {
+    clearSearchHit();
+    if (!searchHits.length) { sCnt.textContent = sIn.value.trim() ? T("0 khớp") : ""; return; }
+    hitIdx = ((idx % searchHits.length) + searchHits.length) % searchHits.length;
+    const item = searchHits[hitIdx];
+    item.el.classList.add("nav-hit");
+    const b = stageBoxOf(item.el);
+    PanZoom.focusBox(b.x, b.y, b.w, b.h);
+    sCnt.textContent = `${hitIdx + 1}/${searchHits.length}`;
+  }
+
+  function runSearch() {
+    const q = sIn.value.trim().toLowerCase();
+    if (!searchItems.length) indexSearchables();
+    searchHits = q ? searchItems.filter(it => it.lo.includes(q)) : [];
+    hitIdx = -1;
+    if (searchHits.length) jumpHit(0);
+    else { clearSearchHit(); sCnt.textContent = q ? T("0 khớp") : ""; }
+  }
+
+  function openSearch() { if (engine.external) return; sBar.hidden = false; indexSearchables(); sIn.focus(); sIn.select(); runSearch(); }
+  function closeSearch() { sBar.hidden = true; clearSearchHit(); }
+
+  function clearFocus() {
+    const svg = currentSvg();
+    if (!svg) return;
+    svg.classList.remove("pv-focus-active");
+    svg.querySelectorAll(".pv-focus-on").forEach(n => n.classList.remove("pv-focus-on"));
+  }
+
+  const gvTitle = g => (g.querySelector(":scope > title")?.textContent || "").trim();
+  const gvKey = s => s.split(":")[0].trim();
+
+  function isolateGraphviz(svg, nodeG) {
+    const id = gvTitle(nodeG);
+    if (!id) return false;
+    const keepNodes = new Set([id]), keepEdges = [];
+    svg.querySelectorAll("g.edge").forEach(eg => {
+      const m = /^(.+?)\s*(?:->|--)\s*(.+)$/.exec(gvTitle(eg));
+      if (!m) return;
+      const a = gvKey(m[1]), b = gvKey(m[2]);
+      if (a === id || b === id) { keepNodes.add(a); keepNodes.add(b); keepEdges.push(eg); }
+    });
+    svg.classList.add("pv-focus-active");
+    svg.querySelectorAll("g.node").forEach(g => { if (keepNodes.has(gvTitle(g))) g.classList.add("pv-focus-on"); });
+    keepEdges.forEach(eg => eg.classList.add("pv-focus-on"));
+    return true;
+  }
+
+  function isolateMermaid(svg, nodeG) {
+    const core = (nodeG.getAttribute("data-id") || nodeG.id || "").replace(/^flowchart-/, "").replace(/-\d+$/, "");
+    if (!core) return false;
+    const keepIds = new Set([core]), keepEdges = [];
+    svg.querySelectorAll("path.flowchart-link, g.edgePath").forEach(el => {
+      const cid = (el.getAttribute("data-id") || el.id || "") + " " + (el.getAttribute("class") || "");
+      const m = /L[_-]([A-Za-z0-9_]+)[_-]([A-Za-z0-9_]+)(?:[_-]\d+)?/.exec(cid);
+      if (m && (m[1] === core || m[2] === core)) { keepIds.add(m[1]); keepIds.add(m[2]); keepEdges.push(el); }
+    });
+    svg.classList.add("pv-focus-active");
+    nodeG.classList.add("pv-focus-on");
+    svg.querySelectorAll("g.node").forEach(g => {
+      const c = (g.getAttribute("data-id") || g.id || "").replace(/^flowchart-/, "").replace(/-\d+$/, "");
+      if (keepIds.has(c)) g.classList.add("pv-focus-on");
+    });
+    keepEdges.forEach(el => el.classList.add("pv-focus-on"));
+    return true;
+  }
+
+  function isolateAt(target) {
+    const svg = currentSvg(), gv = target.closest?.("g.node");
+    if (!svg || !gv) return false;
+    clearFocus();
+    return gvTitle(gv) ? isolateGraphviz(svg, gv) : isolateMermaid(svg, gv);
+  }
+
+  const updateDrillBack = () => { $("btnDrillBack").hidden = engine.id !== "structurizr" || !drillStack.length; };
+
+  function drillInto(uid) {
+    const target = drillMap[uid];
+    if (!target || engine.id !== "structurizr") return false;
+    const curView = $("pickSel").value;
+    if (curView && curView !== target.id) drillStack.push(curView);
+    updateDrillBack();
+    patchConfig({ key: "view" }, target.id);
+    flash(T("Đã mở view con “{view}”.", { view: target.label }));
+    return true;
+  }
+
+  function afterRender(res) {
+    searchItems = []; searchHits = []; hitIdx = -1;
+    clearFocus();
+    drillMap = res.drillMap || {};
+    const svg = currentSvg();
+    if (svg) for (const uid of Object.keys(drillMap)) svg.querySelector(`#sz_${CSS.escape(uid)}`)?.classList.add("sz-drillable");
+    updateDrillBack();
+    if (!sBar.hidden) runSearch();
+    PreviewMinimap.refresh();
+  }
+
+  function resetOnEngineSwitch() {
+    drillMap = {}; drillStack = [];
+    closeSearch(); clearFocus(); updateDrillBack(); PreviewMinimap.clear();
+  }
+
+  $("btnPvSearch").onclick = () => sBar.hidden ? openSearch() : closeSearch();
+  sIn.oninput = runSearch; sNext.onclick = () => jumpHit(hitIdx + 1); sPrev.onclick = () => jumpHit(hitIdx - 1); sClose.onclick = closeSearch;
+  sIn.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeSearch(); } else if (e.key === "Enter") { e.preventDefault(); jumpHit(hitIdx + (e.shiftKey ? -1 : 1)); } });
+
+  $("btnFocus").onclick = () => {
+    focusMode = !focusMode;
+    if (!focusMode) clearFocus();
+    else flash(T("Bấm vào 1 node/bảng trên sơ đồ (hoặc Alt+Click) để cô lập các liên kết của nó."));
+    labels();
+  };
+  $("btnDrillBack").onclick = () => { if (drillStack.length && engine.id === "structurizr") { const prev = drillStack.pop(); updateDrillBack(); patchConfig({ key: "view" }, prev); } };
+  $("btnCollapseCode").onclick = () => { $("work").classList.toggle("code-hidden"); labels(); setTimeout(() => PanZoom.center(), 40); };
+
+  view.addEventListener("pointerdown", e => { downPos = { x: e.clientX, y: e.clientY }; }, true);
+  view.addEventListener("click", e => {
+    if (sBar.contains(e.target) || PreviewMinimap.contains(e.target)) return;
+    if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+    const nodeG = document.elementsFromPoint(e.clientX, e.clientY).map(n => stage.contains(n) && n.closest?.("g.node")).find(Boolean);
+    if (e.ctrlKey && nodeG && /^sz_/.test(nodeG.id) && drillInto(nodeG.id.slice(3))) { e.stopImmediatePropagation(); return; }
+    if (focusMode || e.altKey) {
+      if (nodeG && isolateAt(nodeG)) { e.stopImmediatePropagation(); e.preventDefault(); }
+      else {
+        clearFocus();
+        if (focusMode && !currentSvg()?.querySelector("g.node")) flash(T("Cô lập hỗ trợ sơ đồ có cấu trúc node/cạnh (DBML, Structurizr, Graphviz, Mermaid flowchart)."), "warn");
+      }
+    }
+  }, true);
+  view.addEventListener("dblclick", e => {
+    if (sBar.contains(e.target) || PreviewMinimap.contains(e.target)) return;
+    const sz = document.elementsFromPoint(e.clientX, e.clientY).map(n => stage.contains(n) && n.closest?.("g.sz-drillable")).find(Boolean);
+    if (sz && drillInto(sz.id.slice(3))) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { if (!sBar.hidden) closeSearch(); else clearFocus(); }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f" && !engine.external) { e.preventDefault(); openSearch(); }
+  });
+
+  I18n.onChange(labels);
+  labels();
+  return { afterRender, resetOnEngineSwitch, openSearch, clearFocus, labels };
+})();
+// Editor ergonomics for #src: Tab/Shift+Tab multi-line indent, Enter auto-indent, Ctrl+/ toggle comment, auto-close pairs, word wrap, Find/Replace, and snippet insertion.
+const CodeEditor = (() => {
+  const ta = $("src");
+  const COMMENT = { mermaid: "%% ", plantuml: "' ", dbml: "// ", d2: "# ", structurizr: "// ", graphviz: "// " };
+  const PAIRS = { "(": ")", "[": "]", "{": "}", '"': '"' };
+  const CLOSERS = new Set(Object.values(PAIRS));
+
+  function replaceRange(from, to, text, selStart, selEnd) {
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(from, to);
+    const ok = text ? document.execCommand("insertText", false, text) : document.execCommand("delete");
+    if (!ok) { ta.setRangeText(text, from, to, "end"); ta.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (selStart !== undefined) ta.setSelectionRange(selStart, selEnd ?? selStart);
+  }
+
+  function lineBounds(v, s, e) {
+    const ls = v.lastIndexOf("\n", Math.max(0, s - 1)) + 1;
+    const endAt = e > s && v[e - 1] === "\n" ? e - 1 : e;
+    const nl = v.indexOf("\n", endAt);
+    return [ls, nl < 0 ? v.length : nl];
+  }
+
+  function handleTab(shift) {
+    const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+    if (!shift && s === e) { replaceRange(s, e, "    "); return; }
+    const [ls, le] = lineBounds(v, s, e), block = v.slice(ls, le), lines = block.split("\n");
+    let firstDelta = 0, totalDelta = 0;
+    const next = lines.map((line, i) => {
+      if (!shift) {
+        if (i === 0) firstDelta = 4;
+        totalDelta += 4;
+        return "    " + line;
+      }
+      const m = /^(?: {1,4}|\t)/.exec(line);
+      if (!m) return line;
+      if (i === 0) firstDelta = -m[0].length;
+      totalDelta -= m[0].length;
+      return line.slice(m[0].length);
+    }).join("\n");
+    if (next !== block) replaceRange(ls, le, next, Math.max(ls, s + firstDelta), Math.max(ls, e + totalDelta));
+  }
+
+  function handleEnter() {
+    const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+    const ls = v.lastIndexOf("\n", Math.max(0, s - 1)) + 1;
+    const before = v.slice(ls, s), indent = /^[ \t]*/.exec(before)[0];
+    const openBrace = /\{\s*$/.test(before), nextChar = v[e] || "";
+    if (openBrace && nextChar === "}") {
+      const ins = "\n" + indent + "  \n" + indent;
+      replaceRange(s, e, ins, s + indent.length + 3);
+      return;
+    }
+    const extra = openBrace ? "  " : "";
+    replaceRange(s, e, "\n" + indent + extra);
+  }
+
+  function toggleComment() {
+    const prefix = COMMENT[engine.id];
+    if (!prefix) return;
+    const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+    const [ls, le] = lineBounds(v, s, e), lines = v.slice(ls, le).split("\n");
+    const nonEmpty = lines.filter(l => l.trim());
+    const esc = prefix.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`^([ \\t]*)${esc} ?`);
+    const allCommented = nonEmpty.length > 0 && nonEmpty.every(l => re.test(l));
+    const next = lines.map(l => !l.trim() ? l : allCommented ? l.replace(re, "$1") : l.replace(/^([ \t]*)/, `$1${prefix}`)).join("\n");
+    replaceRange(ls, le, next, ls, ls + next.length);
+  }
+
+  function handlePair(key) {
+    const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd, close = PAIRS[key];
+    if (s !== e) { replaceRange(s, e, key + v.slice(s, e) + close, s + 1, e + 1); return true; }
+    if (key === '"' && v[s] === '"') { ta.setSelectionRange(s + 1, s + 1); return true; }
+    const after = v[s] || "";
+    if (after && !/[\s)\]}"',;:]/.test(after)) return false;
+    replaceRange(s, e, key + close, s + 1);
+    return true;
+  }
+
+  ta.addEventListener("keydown", e => {
+    if (ta.readOnly) return;
+    if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); handleTab(e.shiftKey); return; }
+    if (e.key === "Enter" && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); handleEnter(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === "/") { e.preventDefault(); toggleComment(); return; }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (Object.hasOwn(PAIRS, e.key) && handlePair(e.key)) { e.preventDefault(); return; }
+      if (CLOSERS.has(e.key) && ta.selectionStart === ta.selectionEnd && ta.value[ta.selectionStart] === e.key) {
+        e.preventDefault(); ta.setSelectionRange(ta.selectionStart + 1, ta.selectionStart + 1);
+      }
+    }
+  });
+
+  // Paste share link directly into an empty or fully-selected editor → offer to decode it.
+  ta.addEventListener("paste", e => {
+    const raw = (e.clipboardData?.getData("text/plain") || "").trim();
+    if (!raw || !/#(?:pako|base64|enc):/.test(raw)) return;
+    const allSelected = ta.selectionStart === 0 && ta.selectionEnd === ta.value.length;
+    if (!ta.value.trim() || allSelected) {
+      e.preventDefault();
+      ShareLink.open(raw.slice(raw.indexOf("#")), "từ link");
+    }
+  });
+
+  // Word wrap toggle
+  const btnWrap = $("btnWrap");
+  function applyWrap(on) {
+    $("edCode").classList.toggle("wrap", on);
+    btnWrap.classList.toggle("on", on);
+    btnWrap.setAttribute("aria-pressed", String(on));
+    EngineStore.ui.set("wrap", on);
+    syncScroll();
+  }
+  btnWrap.onclick = () => applyWrap(!$("edCode").classList.contains("wrap"));
+  applyWrap(EngineStore.ui.get("wrap", false));
+
+  // Find & Replace via shared data-workbench FindReplace module
+  const edAdapter = { el: ta, get value() { return ta.value; }, set(v) { ta.value = v; paint(); } };
+  FindReplace.bind(edAdapter);
+  $("btnFind").onclick = () => FindReplace.open(edAdapter, false);
+
+  // Snippet quick-insert dropdown
+  const snipSel = $("snipSel");
+  function refreshSnippets() {
+    const list = DIAGRAM_SNIPPETS[engine.id] || [];
+    snipSel.hidden = !list.length || !!engine.external;
+    snipSel.innerHTML = `<option value="">${T("+ Chèn khối")}</option>` +
+      list.map(([label], i) => `<option value="${i}">${Highlight.esc(T(label))}</option>`).join("");
+  }
+  snipSel.onchange = () => {
+    const list = DIAGRAM_SNIPPETS[engine.id] || [], item = list[+snipSel.value];
+    snipSel.value = "";
+    if (!item || ta.readOnly) return;
+    showEditorTab("code");
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    const prefix = s > 0 && ta.value[s - 1] !== "\n" ? "\n" : "";
+    replaceRange(s, e, prefix + item[1]);
+  };
+
+  I18n.onChange(() => { refreshSnippets(); FindReplace.labels(); });
+  return { refreshSnippets };
+})();
+function openEmbeddedMeta(meta, name) {
+  const id = Object.hasOwn(ENGINES, meta.tab) ? meta.tab : engine.id;
+  if (id !== engine.id) switchEngine(id, false);
+  setState({ code: meta.code, config: typeof meta.config === "string" ? meta.config : ENGINES[id].defaultConfig }, name);
+  flash(T("✔ Đã khôi phục mã nguồn nhúng từ ảnh “{name}”.", { name }), "good");
+}
+
 function readFile(f) {
+  if (/\.png$/i.test(f.name) || f.type === "image/png") {
+    const r = new FileReader();
+    r.onload = () => {
+      const meta = DiagramMeta.extractFromPng(new Uint8Array(r.result));
+      if (meta) openEmbeddedMeta(meta, f.name);
+      else flash(T("✖ Ảnh PNG này không chứa mã nguồn sơ đồ nhúng từ Diagram Editor."), true);
+    };
+    r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: f.name, msg: r.error?.message || T("lỗi không rõ") }), true);
+    r.readAsArrayBuffer(f);
+    return;
+  }
   const r = new FileReader();
   r.onload = () => {
-    const t = String(r.result), m = engine.fence && t.match(new RegExp("```" + engine.fence + "\\s*\\n([\\s\\S]*?)```"));
+    const t = String(r.result);
+    if (/\.svg$/i.test(f.name) || /^\s*(?:<\?xml[\s\S]*?)?<svg\b/i.test(t)) {
+      const meta = DiagramMeta.extractFromSvg(t);
+      if (meta) return openEmbeddedMeta(meta, f.name);
+    }
+    if (/\.md$/i.test(f.name) || /```[A-Za-z]/.test(t)) {
+      const blocks = MdBlocks.extract(t);
+      if (blocks.length > 1) return DiagramTools.pickMarkdownBlock(blocks, f.name);
+      if (blocks.length === 1) {
+        const b = blocks[0];
+        if (b.engine !== engine.id && Object.hasOwn(ENGINES, b.engine)) switchEngine(b.engine, false);
+        return setState({ code: b.code, config: $("cfg").value }, f.name);
+      }
+    }
+    const m = engine.fence && t.match(new RegExp("```" + engine.fence + "\\s*\\n([\\s\\S]*?)```"));
     setState({ code: m ? m[1].replace(/\n$/, "") : t, config: $("cfg").value }, f.name);
   };
   r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: f.name, msg: r.error?.message || T("lỗi không rõ") }), true);
@@ -9264,16 +11154,24 @@ function jumpToError() {
   ta.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(ta).lineHeight)); syncScroll();
 }
 
+function exportOpts() {
+  return {
+    transparent: $("chkTrans").checked,
+    meta: { tab: engine.id, code: $("src").value, config: $("cfg").value },
+  };
+}
+
 function bindExports() {
   $("btnDl").onclick = () => download(baseName() + engine.ext, new Blob([$("src").value], { type: "text/plain;charset=utf-8" }));
   $("btnMd").onclick = () => copy("```" + engine.fence + "\n" + $("src").value.replace(/\s+$/, "") + "\n```\n", T("Đã chép khối Markdown."));
-  $("btnSvg").onclick = () => { const s = needSvg(); s && download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg)], { type: "image/svg+xml" })); };
+  $("btnSvg").onclick = () => { const s = needSvg(); s && download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg, exportOpts())], { type: "image/svg+xml" })); };
+  $("btnCopySvg").onclick = () => { const s = needSvg(); s && copy(Exporter.svgText(s, lastBg, exportOpts()), T("Đã chép mã SVG vào clipboard.")); };
   $("btnPng").onclick = async () => {
     const s = needSvg(); if (!s) return;
-    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value)); }
+    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value, exportOpts())); }
     catch (e) { flash(T("✖ Không xuất được PNG: {msg}", { msg: e.message }), true); }
   };
-  $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value), T("Đã chép ảnh PNG vào clipboard.")); };
+  $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value, exportOpts()), T("Đã chép ảnh PNG vào clipboard.")); };
 }
 
 function bindSplitter() {
@@ -9288,7 +11186,6 @@ function bindSplitter() {
 function bindActions() {
   $("src").addEventListener("input", () => { paint(); edited(); });
   $("src").addEventListener("scroll", syncScroll);
-  $("src").addEventListener("keydown", e => { if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); document.execCommand("insertText", false, "    "); } });
   $("cfg").addEventListener("input", () => { syncControls(); edited(); });
   document.addEventListener("keydown", e => {
     if (!(e.ctrlKey || e.metaKey)) return;
@@ -9304,6 +11201,7 @@ function bindActions() {
   $("file").onchange = e => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ""; };
   $("demo").onchange = e => { const d = engine.samples[e.target.value]; if (d) setState({ code: d[1], config: $("cfg").value }, ""); e.target.value = ""; };
   $("btnShare").onclick = ShareLink.share;
+  $("btnShareEnc").onclick = ShareLink.shareEncrypted;
   $("btnOpenLink").onclick = ShareLink.askAndOpen;
   $("btnFull").hidden = !document.fullscreenEnabled;
   $("btnFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("pvPane").requestFullscreen();
@@ -9313,7 +11211,7 @@ function bindActions() {
   document.body.ondragover = e => { e.preventDefault(); document.body.classList.add("drop"); };
   document.body.ondragleave = e => { if (!e.relatedTarget) document.body.classList.remove("drop"); };
   document.body.ondrop = e => { e.preventDefault(); document.body.classList.remove("drop"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab();
+  bindExports(); bindSplitter(); bindHistoryDialog(); bindDrawioTab(); DiagramTools.bind();
 }
 // Pure helpers for editing in View 2 and syncing back to View 1: minimal diff range, reverse op map, Markmap branch edits, diagram label edits, and JSON/XML tree edits.
 const TwoWayEdit = (() => {
@@ -9688,7 +11586,7 @@ const TextSelSync = (() => {
 })();
 // Drawing ⇄ code: with ✎ on a click on a label (double-click always) renames it in the code (TwoWayEdit.replaceDiagramLabel, written with execCommand so Ctrl+Z in the code undoes it); selecting code highlights the matching label, clicking a label highlights it in the code.
 const DrawingSync = (() => {
-  const LANG = { mermaid: "Mermaid", plantuml: "PlantUML", dbml: "DBML", d2: "D2", structurizr: "Structurizr" };
+  const LANG = { mermaid: "Mermaid", plantuml: "PlantUML", dbml: "DBML", d2: "D2", structurizr: "Structurizr", graphviz: "Graphviz" };
   const CODE = { el: $("src"), hl: $("hl"), always: true };
   const mk = (tag, cls) => Object.assign(document.createElement(tag), cls ? { className: cls } : {});
   const pop = mk("div", "lbl-pop"), input = mk("input"), save = mk("button"), close = mk("button"), btn = $("lblEdit");
@@ -9857,7 +11755,7 @@ I18n.onChange(() => {
 
   if (location.hash.length > 1 && await ShareLink.open(location.hash, "từ link chia sẻ")) cleanUrl();
   else if (data) {
-    if (!/^(pako|base64):/.test(data)) setState({ code: data, config: $("cfg").value }, "từ link chia sẻ");
+    if (!/^(pako|base64|enc):/.test(data)) setState({ code: data, config: $("cfg").value }, "từ link chia sẻ");
     else await ShareLink.open("#" + data, "từ link chia sẻ");
     cleanUrl();
   }

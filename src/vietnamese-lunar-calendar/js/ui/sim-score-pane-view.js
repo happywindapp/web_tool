@@ -50,7 +50,7 @@ const SimScoreView = (() => {
       cc: HoroView.ui.cc(chart.pillars.year), menh: T(chart.napAm) }) : T("Chưa nhập ngày sinh: chỉ chấm các tiêu chí của riêng dãy số, quy về thang 10.");
     box.innerHTML = `<div class="horo-hero sim-hero"><div><b class="sim-no">${esc(SimNumber.pretty(n.text))}</b>`
       + `<span>${esc(carrier || T("Không rõ nhà mạng"))} · ${esc(T("tổng {sum} · {nut} nút", { sum: r.sum, nut: r.nut }))}</span><small class="muted">${esc(owner)}</small></div>`
-      + `<div class="sim-total"><b>${esc(I18n.num(r.score))}</b><span>/10</span>${tag(T(r.verdict), verdictCls(r.verdict))}${r.capped ? tag(T("Quẻ chủ Hung"), "bad") : ""}</div></div>`
+      + `<div class="sim-total"><b>${esc(I18n.num(r.score))}</b><span>/10</span>${tag(T(r.verdict), verdictCls(r.verdict))}${r.capped ? tag(T("Quẻ chủ Hung"), "bad") : ""}<button type="button" class="wx-more" data-sim-pin="${esc(n.text)}" title="${esc(T("Thêm số này vào danh sách so sánh SIM"))}">${esc(T("📌 So sánh"))}</button></div></div>`
       + digitsStrip(n.digits) + summaryBlock(r)
       + `<section><h3>${esc(T("Chấm điểm 8 tiêu chí"))}</h3>${r.criteria.map(c => criterion(c, r, chart)).join("")}`
       + `<p class="muted">${esc(T("Tổng {total}/{max} điểm → {score}/10.", { total: num(r.total), max: num(r.max), score: I18n.num(r.raw) }))}</p>`

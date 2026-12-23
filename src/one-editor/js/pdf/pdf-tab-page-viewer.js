@@ -36,18 +36,24 @@ const PdfPage = (() => {
     body.replaceChildren(nav, stage);
     t.drawn = null;
     if (!p) return;
-    const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1));
+    const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1)), key = [p.s, p.i, p.r, String(p.c), Math.round(width), t.formTick || 0].join("|");
+    // Same picture as last time (only the marks / selection changed): reuse it instead of redrawing.
+    if (t.sheet?.key === key && t.sheet.done) { stage.append(t.sheet.el); PdfMarks.layer(t, p, t.sheet.el); return; }
+    const sheet = el("div", "pdt-sheet");
+    t.sheet = { key, el: sheet, done: false };
+    stage.append(sheet);
     if (p.s < 0) {
-      const b = el("div", "pdt-blank big");
-      Object.assign(b.style, { width: width + "px", aspectRatio: p.w + " / " + p.h });
-      if (p.r) b.style.transform = "rotate(" + p.r + "deg)";
-      stage.append(b);
+      const b = el("div", "pdt-blank big"), sw = p.r % 180 ? p.h : p.w, sh = p.r % 180 ? p.w : p.h;
+      Object.assign(b.style, { width: width + "px", aspectRatio: sw + " / " + sh });
+      sheet.append(b);
+      t.sheet.done = true;
+      PdfMarks.layer(t, p, sheet);
       return;
     }
     const cv = el("canvas", "pdt-canvas"), job = t.pageJob = {};
     t.pageTask?.render?.cancel();
     t.pageTask = job;
-    stage.append(cv);
+    sheet.append(cv);
     // A cropped page is drawn whole at a larger width, then cut to the seen crop.
     const vc = p.c ? PdfGeom.turn(p.c, p.r) : null;
     try {
@@ -61,7 +67,9 @@ const PdfPage = (() => {
         part.className = cv.className;
         part.style.width = width + "px";
       } else cv.style.width = width + "px";
+      if (t.sheet?.el === sheet) { t.sheet.done = true; PdfMarks.layer(t, p, sheet); }
     } catch (e) {
+      if (t.sheet?.el === sheet) t.sheet = null;
       if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));
     }
   }
@@ -74,6 +82,7 @@ const PdfPage = (() => {
     else if (e.key === "+" || e.key === "=") zoom(t, 1);
     else if (e.key === "-") zoom(t, -1);
     else if (e.key === "0") zoom(t, 0);
+    else if (e.key === "Delete" && t.mkSel) PdfMarks.remove(t);
     else if (e.key === "Escape") PdfView.setMode(t, "grid");
     else return false;
     return true;

@@ -1,7 +1,7 @@
 // Coin chart: Binance klines, range (1 day → all) × interval (1m → 1M), in the detail tab "Kỹ thuật" + full-screen dialog, live candle via
 // kline WebSocket, 6 chart types, log / % scale, 17 indicators (checkbox picker), compare coins, drawing tools, PNG. One shared state (Prefs "chart").
 const CoinChart = (() => {
-  const TYPES = CoinBar.TYPES.map(t => t[0]), SCALES = CoinBar.SCALES.map(t => t[0]), IV = CoinBar.INTERVALS.map(t => t[0]), RK = CoinBar.RANGES.map(r => r[0]);
+  const TYPES = CoinBar.TYPES.map(t => t[0]), SCALES = CoinBar.SCALES.map(t => t[0]), IV = CoinBar.INTERVALS.map(t => t[0]), RK = CoinBar.RANGES.map(r => r[0]), QTS = CoinBar.QUOTES;
   const WARM = 250;
   let st, sym = "", active = false, dlgOpen = false, data = { key: "", bars: [], cmp: [] }, seq = 0, mini, full, unsub = null, note = null, pickOpen = false;
   const draw = ChartDraw.create();
@@ -9,7 +9,7 @@ const CoinChart = (() => {
   function clean(raw) {
     const r = raw && typeof raw === "object" ? raw : {};
     const range = RK.includes(r.range) ? r.range : "1Y", v2 = r.v === 2; // v2: saved after peaks default → off, crosses → on
-    return { range, interval: CoinBar.fix(range, IV.includes(r.interval) ? r.interval : "1d"), type: TYPES.includes(r.type) ? r.type : "candle", scale: SCALES.includes(r.scale) ? r.scale : "normal",
+    return { range, interval: CoinBar.fix(range, IV.includes(r.interval) ? r.interval : "1d"), quote: QTS.includes(r.quote) ? r.quote : "USDT", type: TYPES.includes(r.type) ? r.type : "candle", scale: SCALES.includes(r.scale) ? r.scale : "normal",
       volume: r.volume !== false, peaks: v2 && r.peaks === true, crosses: !v2 || r.crosses !== false, v: 2, ind: Indicators.clean(r.ind), cmp: CoinParse.clean(Array.isArray(r.cmp) ? r.cmp : [], 3) };
   }
   const save = () => Prefs.set("chart", st);
@@ -24,8 +24,8 @@ const CoinChart = (() => {
     p.style.left = right ? "auto" : "0"; p.style.right = right ? "0" : "auto";
   }
   function head() {
-    const r = Coins.row(sym), tone = Fmt.tone(r.pct);
-    $("dlgTitle").innerHTML = `<b class="${tone}">${Dom.esc(sym)}</b> <span class="muted">${Dom.esc(r.name || "")}</span>` + (r.last ? ` <b class="${tone}">${Dom.esc(Fmt.money(r.last))}</b> <span class="${tone}">${Dom.esc(Fmt.pct(r.pct))}</span>` : "");
+    const r = Coins.row(sym), tone = Fmt.tone(r.pct), qt = st.quote && st.quote !== "USDT" && st.quote !== sym ? ` / ${st.quote}` : "";
+    $("dlgTitle").innerHTML = `<b class="${tone}">${Dom.esc(sym + qt)}</b> <span class="muted">${Dom.esc(r.name || "")}</span>` + (!qt && r.last ? ` <b class="${tone}">${Dom.esc(Fmt.money(r.last))}</b> <span class="${tone}">${Dom.esc(Fmt.pct(r.pct))}</span>` : "");
     $("dlgClose").title = T("Đóng (Esc)");
     $("fullStatus").textContent = note ? T(note.key, note.p) : draw.tool() ? T(draw.needsTwo() ? "Bấm 2 điểm trên biểu đồ." : "Bấm 1 điểm trên biểu đồ.") : T("Kéo để cuộn, lăn chuột / chụm 2 ngón để phóng to, bấm đúp trục giá để tự co giãn.");
   }
@@ -34,14 +34,16 @@ const CoinChart = (() => {
     if (!sym || (!active && !dlgOpen)) return;
     const pair = Coins.pair(sym);
     if (!pair) { data = { key: "", bars: [], cmp: [] }; [mini, full].forEach(v => v.destroy()); msg(Coins.ready() ? "Coin này không có cặp USDT trên Binance nên không có biểu đồ nến." : "Đang tải dữ liệu biểu đồ…"); return; }
-    const my = ++seq, key = `${pair}|${st.range}|${st.interval}|${st.cmp.join()}`;
+    const qt = st.quote && st.quote !== "USDT" && st.quote !== sym && Coins.pair(st.quote) ? st.quote : "USDT";
+    const my = ++seq, key = `${pair}|${qt}|${st.range}|${st.interval}|${st.cmp.join()}`;
     if (data.key !== key) {
       msg("Đang tải dữ liệu biểu đồ…");
       try {
         const others = st.cmp.filter(c => c !== sym && Coins.pair(c)), n = Math.min(5000, CoinBar.need(st.range, st.interval) + WARM);
-        const [raw, ...cmp] = await Promise.all([Spot.klines(pair, st.interval, n), ...others.map(c => Spot.klines(Coins.pair(c), st.interval, n).catch(() => []))]);
+        const [raw, qRaw, ...cmp] = await Promise.all([Spot.klines(pair, st.interval, n), qt !== "USDT" ? Spot.klines(Coins.pair(qt), st.interval, n) : Promise.resolve(null), ...others.map(c => Spot.klines(Coins.pair(c), st.interval, n).catch(() => []))]);
         if (my !== seq) return;
-        data = { key, bars: raw, cmp: others.map((name, i) => ({ name, bars: cmp[i] })).filter(c => c.bars.length) };
+        const bars = qRaw ? SeasonRrg.ratioBars(raw, qRaw) : raw;
+        data = { key, bars, cmp: others.map((name, i) => ({ name, bars: cmp[i] })).filter(c => c.bars.length) };
       } catch (e) {
         if (my !== seq) return;
         console.warn("CoinChart.load - get klines fail", pair, e.message);
@@ -51,7 +53,7 @@ const CoinChart = (() => {
       }
     }
     render(false);
-    stream(pair);
+    if (qt === "USDT") stream(pair); else if (unsub) { unsub(); unsub = null; }
   }
 
   // Live candle: the kline stream of the shown interval updates (or appends) the last bar of both charts.
@@ -92,6 +94,7 @@ const CoinChart = (() => {
     if (c === "clearDraw") { draw.clear(); note = null; head(); render(true); return; }
     if (c === "range" && RK.includes(v)) { st.range = v; st.interval = CoinBar.fix(v, st.interval); }
     else if (c === "interval" && IV.includes(v) && CoinBar.valid(st.range, v)) st.interval = v;
+    else if (c === "quote" && QTS.includes(v)) st.quote = v;
     else if (c === "type" && TYPES.includes(v)) st.type = v;
     else if (c === "scale" && SCALES.includes(v)) st.scale = v;
     else if (c === "volume") st.volume = el.checked;
@@ -101,8 +104,8 @@ const CoinChart = (() => {
     else if (c === "rm") st.ind = st.ind.filter((_, i) => i !== +el.dataset.i);
     else if (c === "param") { const x = st.ind[+el.dataset.i]; if (!x) return; x.p = Indicators.params(x.id, { ...x.p, [el.dataset.k]: el.value }); }
     else return;
-    save(); bars();
-    if (["range", "interval", "cmp"].includes(c)) load(); else render(true);
+    save(); bars(); if (dlgOpen) head();
+    if (["range", "interval", "quote", "cmp"].includes(c)) load(); else render(true);
   }
 
   function openDialog() {

@@ -95,6 +95,48 @@ const DefiMetrics = (() => {
     return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y);
   });
 
+  // Aggregate stablecoin supply + 7d / 30d net flow by chain from stablecoins[].chainFlows.
+  function stableChainFlows(stablesList) {
+    const m = new Map();
+    for (const s of (stablesList || [])) {
+      for (const cf of (s.chainFlows || [])) {
+        const cur = m.get(cf.chain) || { name: cf.chain, cur: 0, d1: 0, d7: 0, d30: 0 };
+        cur.cur += num(cf.cur); cur.d1 += num(cf.d1) || num(cf.cur); cur.d7 += num(cf.d7) || num(cf.cur); cur.d30 += num(cf.d30) || num(cf.cur);
+        m.set(cf.chain, cur);
+      }
+    }
+    return [...m.values()].filter(x => x.cur > 0).map(x => ({
+      ...x, net7: x.cur - x.d7, net30: x.cur - x.d30, c1: pctOf(x.cur, x.d1), c7: pctOf(x.cur, x.d7), c30: pctOf(x.cur, x.d30)
+    })).sort((a, b) => b.cur - a.cur);
+  }
+
+  // Index protocol hacks by defillamaId and lowercased base name so protocols table can flag past exploits.
+  function indexHacks(hacksList) {
+    const byId = new Map(), byName = new Map();
+    const put = (map, k, h) => {
+      if (!k) return;
+      const e = map.get(k) || { count: 0, totalUsd: 0, lastDate: 0, lastTech: "" };
+      e.count++; e.totalUsd += num(h.amount);
+      if (h.date >= e.lastDate) { e.lastDate = h.date; e.lastTech = h.technique || ""; }
+      map.set(k, e);
+    };
+    for (const h of (hacksList || [])) {
+      if (h.defillamaId) put(byId, String(h.defillamaId), h);
+      put(byName, String(h.name || "").toLowerCase().replace(/\s+v\d+$/, "").trim(), h);
+    }
+    return proto => byId.get(String(proto.id)) || byName.get(String(proto.name || "").toLowerCase().trim()) || null;
+  }
+
+  function filterYields(pools, { q = "", chain = "", stableOnly = false, singleOnly = false, noOutlier = true, minTvl = 1e6 } = {}) {
+    const qq = String(q || "").trim().toLowerCase();
+    return (pools || []).filter(p => p.tvl >= minTvl
+      && (!chain || p.chain === chain)
+      && (!stableOnly || p.stablecoin)
+      && (!singleOnly || (p.single && !p.ilRisk))
+      && (!noOutlier || !p.outlier)
+      && (!qq || p.name.toLowerCase().includes(qq) || p.project.toLowerCase().includes(qq) || p.chain.toLowerCase().includes(qq)));
+  }
+
   // Last point of a [{ time, value }] series versus the point ~days earlier.
   function seriesChange(series, days) {
     if (!series.length) return null;
@@ -102,5 +144,5 @@ const DefiMetrics = (() => {
     return from ? pctOf(last.value, from.value) : null;
   }
 
-  return { pctOf, ratio, annual, parentName, protocolGroups, revenueRows, dexRows, chainRows, categoryRows, stableRows, stableTotals, sortRows, seriesChange };
+  return { pctOf, ratio, annual, parentName, protocolGroups, revenueRows, dexRows, chainRows, categoryRows, stableRows, stableTotals, stableChainFlows, indexHacks, filterYields, sortRows, seriesChange };
 })();

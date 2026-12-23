@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://api.alternative.me https://quan111.goatcounter.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.binance.com https://data-api.binance.vision wss://stream.binance.com:9443 wss://data-stream.binance.vision https://fapi.binance.com wss://fstream.binance.com https://api.coingecko.com https://api.llama.fi https://stablecoins.llama.fi https://yields.llama.fi https://mempool.space https://api.blockchain.info wss://ws.blockchain.info https://api.alternative.me https://news.treeofalpha.com https://www.binance.com https://api.ethplorer.io https://api.routescan.io https://ethereum-rpc.publicnode.com https://base-rpc.publicnode.com https://arbitrum-one-rpc.publicnode.com https://bsc-rpc.publicnode.com https://solana-rpc.publicnode.com https://quan111.goatcounter.com">
 <title>Bảng giá Crypto &amp; On-chain</title>
 <style>
   :root { --bg:#f8fafc; --panel:#fff; --line:#cbd5e1; --ink:#0f172a; --muted:#64748b; --acc:#0e7490;
@@ -599,6 +599,52 @@
     .mc-box, .mc-1x2 .mc-box { height:260px; }
     .mc-head { flex-wrap:wrap; }
   }
+/* Styles for pro features: depth chart, whale wall, seasonality table, RRG chart, futures panels, news feed, hack badge, command palette. */
+.depth-svg { width:100%; height:96px; display:block; background:var(--panel); border:1px solid var(--line); border-radius:6px; margin-bottom:8px; }
+.depth-svg .d-lbl { font-size:10px; fill:var(--muted); font-family:var(--mono); }
+tr.wall { background:color-mix(in srgb, var(--acc) 14%, transparent); font-weight:600; }
+
+.ss-tbl { font-size:calc(11px * var(--ui-k, 1)); text-align:right; }
+.ss-tbl th, .ss-tbl td { padding:4px 5px; white-space:nowrap; }
+.ss-tbl td:first-child, .ss-tbl th:first-child { text-align:left; position:sticky; left:0; background:var(--panel); z-index:1; }
+.ss-tbl tr.ss-sum td { border-top:1px solid var(--line); font-weight:600; }
+
+.rrg-wrap { display:grid; grid-template-columns:minmax(280px, 1.3fr) minmax(220px, 1fr); gap:12px; align-items:start; margin-top:8px; }
+.rrg-svg { width:100%; height:auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; display:block; }
+.rrg-svg .rrg-q { font-size:11px; font-weight:700; opacity:.9; }
+.rrg-svg .rrg-ax { font-size:10px; fill:var(--muted); }
+.rrg-svg .rrg-lbl { font-size:10px; fill:var(--ink); font-weight:600; pointer-events:none; }
+.rrg-pt { cursor:pointer; }
+.rrg-groups { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.rrg-g { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px; display:flex; flex-direction:column; gap:6px; font-size:calc(12px * var(--ui-k, 1)); }
+.rrg-g > div { display:flex; flex-wrap:wrap; gap:4px; }
+
+.fut-sub { display:flex; flex-direction:column; gap:8px; width:100%; }
+.fut-cards { margin:0; }
+#futExtra { padding:8px 12px 16px; }
+
+.hack-b { background:color-mix(in srgb, var(--down,#ef4444) 18%, var(--panel)); color:var(--down,#ef4444); border-color:color-mix(in srgb, var(--down,#ef4444) 45%, transparent); font-size:calc(10px * var(--ui-k, 1)); padding:0 4px; }
+
+.nw-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.nw-item { padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); display:flex; flex-direction:column; gap:5px; }
+.nw-t a { color:var(--ink); text-decoration:none; font-weight:600; font-size:calc(13px * var(--ui-k, 1)); line-height:1.35; }
+.nw-t a:hover { color:var(--acc); text-decoration:underline; }
+.nw-m { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:calc(11px * var(--ui-k, 1)); }
+
+.rb-w { width:72px; padding:3px 6px; font-size:calc(12px * var(--ui-k, 1)); }
+
+.cmd-in { width:100%; padding:9px 12px; font-size:calc(14px * var(--ui-k, 1)); margin-bottom:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); box-sizing:border-box; }
+.cmd-list { display:flex; flex-direction:column; gap:4px; max-height:55vh; overflow-y:auto; }
+.cmd-it { display:flex; align-items:center; gap:8px; text-align:left; padding:8px 10px; border:1px solid transparent; border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }
+.cmd-it:hover, .cmd-it.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); }
+.cmd-it .muted { margin-left:auto; font-size:calc(11px * var(--ui-k, 1)); }
+
+@media (max-width: 760px) {
+  .rrg-wrap, .rrg-groups { grid-template-columns:1fr; }
+}
+@media (max-width: 640px) {
+  .cmd-in, .rb-w { font-size:16px; }
+}
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -708,6 +754,7 @@
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>Bảng giá Crypto &amp; On-chain</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
+  <button id="cmdBtn" title="Tìm nhanh coin, tab hoặc công cụ (Ctrl+K hoặc /)">⌘ Tìm nhanh</button>
   <button id="share" title="Chép link chứa tab + danh mục + tuỳ chọn (nằm sau dấu #, không gửi lên máy chủ; không kèm vị thế của bạn)">🔗 Chia sẻ link</button>
   <button id="alertsBtn" title="Cảnh báo giá cho các coin (lưu trong trình duyệt này)">🔔 Cảnh báo</button>
   <button id="calcBtn" title="DCA backtest, quy đổi coin ↔ USD ↔ VND, tính giá thanh lý Futures, khối lượng theo rủi ro">🧮 Công cụ</button>
@@ -742,7 +789,7 @@
 <main class="work pane-scroller" id="work">
   <section class="pane board-pane">
     <div class="bar"><b id="boardTitle">★ Danh mục</b><span id="count" class="muted"></span><span id="liveBadge" class="badge"></span></div>
-    <div class="scroll" id="boardBox"><div id="subBar" class="subbar" hidden data-i18n-skip></div><div id="pfBar" data-i18n-skip hidden></div><table id="board" class="board"></table></div>
+    <div class="scroll" id="boardBox"><div id="subBar" class="subbar" hidden data-i18n-skip></div><div id="pfBar" data-i18n-skip hidden></div><div id="futExtra" hidden data-i18n-skip></div><table id="board" class="board"></table></div>
     <div class="scroll market" id="marketView" hidden data-i18n-skip></div>
   </section>
   <section class="pane detail-pane">
@@ -761,6 +808,7 @@
       <section class="dpanel" data-tab="advice" hidden><div id="dAdvice"></div></section>
       <section class="dpanel" data-tab="book" hidden><div id="dBook"></div></section>
       <section class="dpanel" data-tab="deriv" hidden><div id="dDeriv"></div></section>
+      <section class="dpanel" data-tab="news" hidden><div id="dNews"></div></section>
       <section class="dpanel" data-tab="profile" hidden><div id="dProfile"></div></section>
     </div>
   </section>
@@ -1735,6 +1783,256 @@ I18n.add({
   "Gõ mã coin vào ô để đổi; bấm giá để xem chi tiết coin.": "Type a coin ticker in a box to change it; click the price to open the coin.",
   "Mã coin, ví dụ BTC": "Coin ticker, e.g. BTC", "Mở biểu đồ đầy đủ (chỉ báo, công cụ vẽ)": "Open the full chart (indicators, drawing tools)", "Xem chi tiết coin": "Open coin details",
 });
+// English translations for pro features (Portfolio Journal & Analytics, Smart DCA / MarketCapOf / Avg Down / IL, Order Book Depth & CVD,
+// Seasonality, Pair Ratio, RRG, Futures Arbitrage & Liquidations, DeFi Yields / Stablecoin Chain Flows / Hacks, News, Multi-chain Wallet, Command Palette).
+I18n.add({
+  "⌘ Tìm nhanh": "⌘ Quick Jump",
+  "Tìm nhanh coin, tab hoặc công cụ (Ctrl+K hoặc /)": "Quick jump to any coin, tab, or tool (Ctrl+K or /)",
+  "Tìm nhanh (Ctrl+K)": "Quick Jump (Ctrl+K)",
+  "Gõ mã coin, tên tab hoặc công cụ…": "Type a coin symbol, tab name, or tool…",
+  "Không tìm thấy kết quả.": "No matching results.",
+  "Chuyển tab": "Switch tab",
+  "Danh mục": "Portfolio",
+  "Công cụ": "Tools",
+  "Nhật ký giao dịch & Lãi/lỗ đã chốt": "Trade Journal & Realized P&L",
+  "Đường cong tài sản vs BTC & Beta": "Equity Curve vs BTC & Beta",
+  "Cân bằng lại danh mục (Rebalance)": "Portfolio Rebalance Planner",
+  "DCA & Smart DCA theo Fear & Greed": "DCA & Fear & Greed Smart DCA",
+  "Vốn hoá mục tiêu (MarketCapOf)": "Target Market Cap (MarketCapOf)",
+  "Tính trung bình giá (Avg Down)": "Average Down Calculator",
+  "Tính Impermanent Loss (LP DEX)": "Impermanent Loss Calculator (DEX LP)",
+  "Cảnh báo giá, Funding & Tín hiệu": "Price, Funding & Signal Alerts",
+
+  "Phân tích & Nhật ký": "Analytics & Journal",
+  "Đường cong tài sản vs BTC, nhật ký giao dịch và cân bằng lại": "Equity curve vs BTC, trade journal, and rebalance planner",
+  "Nhật ký GD": "Trade Log",
+  "Mở nhật ký mua/bán, lãi đã chốt và đường cong danh mục": "Open buy/sell trade log, realized P&L, and equity curve",
+  "Phân tích danh mục & Nhật ký": "Portfolio Analytics & Journal",
+  "Nhật ký giao dịch": "Trade Journal",
+  "Đường cong & Rủi ro": "Equity & Risk",
+  "Cân bằng lại": "Rebalance",
+  "Loại": "Type",
+  "Mua": "Buy",
+  "Bán": "Sell",
+  "Giá (USD)": "Price (USD)",
+  "Phí (USD)": "Fee (USD)",
+  "Ngày": "Date",
+  "VD: DCA tuần 1": "e.g. Weekly DCA #1",
+  "Ghi giao dịch": "Log trade",
+  "Cập nhật số lượng và giá vốn WAC từ nhật ký sang vị thế ★": "Sync WAC quantity and average cost from journal to ★ holdings",
+  "Đồng bộ sang vị thế ★": "Sync to ★ holdings",
+  "Lãi/lỗ đã chốt": "Realized P&L",
+  "Lãi/lỗ chưa chốt": "Unrealized P&L",
+  "Tổng phí": "Total fees",
+  "Tổng hợp theo coin (WAC)": "Per-coin summary (WAC)",
+  "Còn giữ": "Holding",
+  "Giá vốn WAC": "WAC Cost",
+  "Đã chốt": "Realized",
+  "Chưa chốt": "Unrealized",
+  "Phí": "Fees",
+  "Lịch sử giao dịch": "Trade history",
+  "Chưa có giao dịch nào. Ghi lệnh mua/bán ở trên để theo dõi giá vốn WAC và lãi đã chốt.": "No trades logged yet. Add buys/sells above to track WAC cost and realized P&L.",
+  "Giao dịch không hợp lệ: cần mã coin và số lượng > 0.": "Invalid trade: need a valid coin symbol and quantity > 0.",
+  "✔ Đã đồng bộ {n} coin từ nhật ký sang vị thế ★.": "✔ Synced {n} coins from trade journal to ★ holdings.",
+  "Đường cong tài sản vs BTC": "Equity Curve vs BTC",
+  "Chưa có vị thế coin có cặp USDT Binance để vẽ đường cong tài sản.": "No held coins with Binance USDT pairs to build an equity curve.",
+  "Đang tải nến ngày cho {n} coin…": "Loading daily candles for {n} coins…",
+  "Không đủ lịch sử chung giữa các coin trong kỳ này.": "Not enough overlapping history across coins for this period.",
+  "Lợi suất danh mục ({d}d)": "Portfolio return ({d}d)",
+  "So với giữ 100% BTC": "vs 100% BTC (Alpha)",
+  "Sụt giảm tối đa": "Max drawdown",
+  "Beta với BTC": "Beta vs BTC",
+  "Danh mục (gốc 100)": "Portfolio (base 100)",
+  "Giữ 100% BTC": "100% BTC (base 100)",
+  "Ước tính lùi từ vị thế hiện tại (chỉ số gốc = 100, gồm {list}). Không phản ánh các giao dịch mua/bán giữa kỳ.": "Backcast from current holdings (indexed to 100, covering {list}). Does not reflect mid-period trades.",
+  "Không tải được dữ liệu lịch sử từ Binance.": "Could not load historical data from Binance.",
+  "Thêm vị thế (số lượng > 0) trong ★ Danh mục trước khi dùng Cân bằng lại.": "Add holdings (quantity > 0) in ★ Watchlist before using Rebalance.",
+  "Vốn nạp thêm (USD, có thể âm nếu rút)": "Extra cash to add (USD, negative to withdraw)",
+  "Chia đều %": "Equal weight",
+  "Hiện tại": "Current",
+  "% hiện tại": "Current %",
+  "% mục tiêu": "Target %",
+  "Cần thao tác": "Action",
+  "Giữ nguyên": "Hold",
+  "Tổng % nhập: {w}% (tự chuẩn hoá về 100%). Tổng danh mục sau cân bằng: {v}.": "Entered total: {w}% (auto-normalized to 100%). Total value after rebalance: {v}.",
+
+  "Vốn hoá mục tiêu": "Target Market Cap",
+  "Trung bình giá": "Average Down",
+  "So sánh Smart DCA (F&G ≤ 25 mua 2×, ≥ 75 mua 0,5×)": "Compare Smart DCA (F&G ≤ 25 buy 2×, ≥ 75 buy 0.5×)",
+  "Coin cần định giá": "Coin to project",
+  "Đạt vốn hoá của coin": "At market cap of",
+  "So theo": "Compare by",
+  "Vốn hoá lưu hành (MCap)": "Circulating Market Cap",
+  "Cần 2 coin thuộc top 250 CoinGecko có đủ giá và vốn hoá.": "Need 2 CoinGecko top-250 coins with price and market cap data.",
+  "Giá mục tiêu của {s}": "Projected {s} price",
+  "Hệ số nhân": "Multiplier",
+  "Thay đổi": "Change",
+  "Chỉ là phép chia vốn hoá tham khảo — không tính thay đổi nguồn cung mở khoá trong tương lai.": "Simple market-cap ratio for reference only — does not account for future supply unlocks.",
+  "Số lượng đang giữ": "Current quantity",
+  "Giá vốn hiện tại (USD)": "Current avg cost (USD)",
+  "Mua thêm (số lượng)": "Buy more (quantity)",
+  "Tại giá mua thêm (USD)": "At buy price (USD)",
+  "Hoặc muốn hạ giá vốn về (USD)": "Or target avg cost (USD)",
+  "Nhập số lượng & giá vốn hiện tại > 0 và giá mua thêm.": "Enter current quantity & average cost > 0 and buy price.",
+  "Sau khi mua thêm": "After buying more",
+  "Giá vốn TB mới": "New avg cost",
+  "Tổng số lượng": "Total quantity",
+  "Cần bỏ thêm": "Additional cost",
+  "Cần tăng để hoà vốn": "Gain to break even",
+  "Để hạ giá vốn về mức mục tiêu": "To reach target avg cost",
+  "Cần mua thêm": "Quantity needed",
+  "Số tiền cần thêm": "Additional USD needed",
+  "Tổng vốn mới": "New total cost",
+  "Giá vào Token A": "Token A entry price",
+  "Giá hiện tại Token A": "Token A current price",
+  "Giá vào Token B (1 = USDT)": "Token B entry price (1 = USDT)",
+  "Giá hiện tại Token B": "Token B current price",
+  "Vốn nạp LP (USD)": "LP deposit (USD)",
+  "Phí LP ước tính (APR %)": "Estimated LP fee APR (%)",
+  "Số ngày gửi": "Days staked",
+  "Nhập giá vào, giá hiện tại và vốn nạp > 0.": "Enter entry prices, current prices, and deposit > 0.",
+  "Nếu chỉ giữ 50/50 (Hold)": "If simply held 50/50",
+  "Giá trị LP (chưa phí)": "LP value (before fees)",
+  "Phí LP ước tính": "Estimated LP fees",
+  "LP + Phí so với Hold": "LP + Fees vs Hold",
+  "Công thức AMM 50/50 chuẩn (Uniswap v2). Thanh khoản tập trung (v3) có thể chịu IL lớn hơn nhiều.": "Standard 50/50 constant-product AMM (Uniswap v2). Concentrated liquidity (v3) can suffer higher IL.",
+  "Smart DCA (F&G)": "Smart DCA (F&G)",
+  "Smart vs DCA đều": "Smart vs Regular DCA",
+  "Giá trị DCA đều": "Regular DCA value",
+
+  "Biểu đồ độ sâu sổ lệnh (20 mức)": "Order book depth chart (20 levels)",
+  "Tường lệnh lớn (≥ 3× trung bình)": "Whale wall (≥ 3× average level size)",
+  "Đặt lại CVD phiên": "Reset session CVD",
+  "Chưa có lệnh khớp nào đạt ngưỡng này.": "No recent trades match this size filter.",
+
+  "Định giá theo (xem tỷ giá chéo vd ETH/BTC)": "Quote currency (view pair ratio e.g. ETH/BTC)",
+  "Lợi suất theo tháng / quý": "Monthly & Quarterly Returns",
+  "Thu gọn": "Hide",
+  "Xem bảng mùa vụ": "Show seasonality table",
+  "Năm": "Year",
+  "T1": "Jan", "T2": "Feb", "T3": "Mar", "T4": "Apr", "T5": "May", "T6": "Jun",
+  "T7": "Jul", "T8": "Aug", "T9": "Sep", "T10": "Oct", "T11": "Nov", "T12": "Dec",
+  "Cả năm": "Annual",
+  "Trung bình": "Average",
+  "Trung vị": "Median",
+  "Đang tải lịch sử nến ngày…": "Loading daily candle history…",
+  "Không đủ dữ liệu lịch sử.": "Not enough historical data.",
+  "Không tải được dữ liệu từ Binance.": "Could not load data from Binance.",
+  "Tính theo nến ngày Binance (UTC, tối đa ~8 năm). Quá khứ không bảo đảm tương lai.": "Computed from Binance daily candles (UTC, up to ~8 years). Past performance does not guarantee future results.",
+
+  "Dẫn dắt (Leading)": "Leading",
+  "Suy yếu (Weakening)": "Weakening",
+  "Cải thiện (Improving)": "Improving",
+  "Tụt hậu (Lagging)": "Lagging",
+  "Dẫn dắt": "Leading",
+  "Suy yếu": "Weakening",
+  "Cải thiện": "Improving",
+  "Tụt hậu": "Lagging",
+  "Mạnh hơn BTC & động lượng tăng": "Outperforming BTC with rising momentum",
+  "Mạnh hơn BTC nhưng động lượng giảm": "Outperforming BTC with fading momentum",
+  "Yếu hơn BTC nhưng động lượng đang tăng": "Underperforming BTC with rising momentum",
+  "Yếu hơn BTC & động lượng giảm": "Underperforming BTC with falling momentum",
+  "Sức mạnh tương đối so với BTC (RS-Ratio) →": "Relative Strength vs BTC (RS-Ratio) →",
+  "Xoay tua dòng tiền so với BTC (RRG)": "Capital Rotation vs BTC (RRG)",
+  "Vòng xoay điển hình theo chiều kim đồng hồ: Cải thiện → Dẫn dắt → Suy yếu → Tụt hậu. Mỗi đuôi gồm 5 mốc gần nhất (cách nhau 5 ngày); bấm mã coin để mở chi tiết.": "Typical clockwise rotation: Improving → Leading → Weakening → Lagging. Each tail shows 5 recent snapshots (5-day step); click a coin to open details.",
+
+  "Tất cả hợp đồng": "All Contracts",
+  "💰 Funding Arbitrage": "💰 Funding Arbitrage",
+  "🔥 Thanh lý & OI": "🔥 Liquidations & OI",
+  "{n} hợp đồng": "{n} contracts",
+  "Funding TB (theo OI)": "OI-Weighted Funding",
+  "Funding TB (theo KL)": "Vol-Weighted Funding",
+  "OI top 20 hợp đồng": "Top 20 Contracts OI",
+  "Funding nóng / âm": "Hot / Negative Funding",
+  "> 0,03% / < 0%": "> 0.03% / < 0%",
+  "Thanh lý phiên (L / S)": "Session Liqs (L / S)",
+  "{n} lệnh": "{n} orders",
+  "Giá Spot": "Spot Price",
+  "Chênh Basis": "Basis",
+  "APR ước tính": "Est. APR",
+  "Hoà phí": "Fee Break-even",
+  "{n} kỳ (~{d}d)": "{n}× (~{d}d)",
+  "Chưa có cặp đủ điều kiện (cần cùng niêm yết Spot & Futures Binance, KL ≥ $1M).": "No qualifying pairs (require both Binance Spot & Futures listings, vol ≥ $1M).",
+  "Quét Funding Rate Arbitrage (Long Spot + Short Perp)": "Funding Rate Arbitrage Scanner (Long Spot + Short Perp)",
+  "Chỉ hiện Funding dương": "Positive funding only",
+  "Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding 8h/lần. Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư.": "Delta-neutral carry: buy Spot and short equal Perpetual size to collect 8h funding. Break-even assumes ~0.28% round-trip fees; funding can flip anytime. Not investment advice.",
+  "Thanh lý phái sinh realtime (Binance Futures)": "Realtime Futures Liquidations (Binance)",
+  "● Đang nhận": "● Live",
+  "Xoá bộ đếm phiên": "Reset session counters",
+  "Cháy Long {v}": "Long Liqs {v}",
+  "Cháy Short {v}": "Short Liqs {v}",
+  "{n} lệnh trong phiên": "{n} orders this session",
+  "Vị thế bị cháy": "Liquidated Side",
+  "Đang lắng nghe luồng thanh lý từ Binance Futures… (lệnh sẽ hiện ngay khi có vị thế bị thanh lý)": "Listening to Binance Futures liquidation stream… (orders appear as positions get liquidated)",
+  "Phân kỳ Giá & Hợp đồng mở (OI) 24h — Top 20": "24h Price vs Open Interest Divergence — Top 20",
+  "Giá 24h": "24h Price",
+  "OI 24h": "24h OI",
+  "Diễn giải": "Interpretation",
+  "Đang tải dữ liệu OI 24h…": "Loading 24h OI data…",
+  "Tiền mới vào Long": "Fresh Long buildup",
+  "Short squeeze (đóng Short)": "Short squeeze (shorts closing)",
+  "Bán khống mở mạnh": "Aggressive Short buildup",
+  "Long bị chốt / thanh lý": "Long unwinding / flush",
+  "Đi ngang / cân bằng": "Sideways / balanced",
+  "Thanh lý {s} trong phiên": "Session {s} liquidations",
+  "Long {l} · Short {sh}": "Long {l} · Short {sh}",
+
+  "Yields / Lãi suất": "Yields / APY",
+  "Sự cố Hack": "Hacks",
+  "Từng bị hack {n} lần · thiệt hại {v} ({y})": "Hacked {n}× · total loss {v} ({y})",
+  "Dòng ròng 7d": "7d Net Flow",
+  "Dòng ròng 30d": "30d Net Flow",
+  "Tổng APY": "Total APY",
+  "APY gốc": "Base APY",
+  "APY thưởng": "Reward APY",
+  "Có": "Yes",
+  "Không": "No",
+  "Thiệt hại": "Amount Lost",
+  "Kỹ thuật": "Technique",
+  "Dòng tiền Stablecoin theo Chain (7d / 30d)": "Stablecoin Flows by Chain (7d / 30d)",
+  "Dòng tiền ròng dương = stablecoin mới được phát hành / cầu nối chảy vào chain đó (dấu hiệu thanh khoản tăng).": "Positive net flow = new stablecoin mints / bridge inflows into that chain (rising liquidity).",
+  "Tìm pool, giao thức, chain…": "Search pool, protocol, chain…",
+  "Tất cả chain": "All chains",
+  "Chỉ Stablecoin": "Stablecoins only",
+  "Không IL (Single)": "No IL (Single-sided)",
+  "Ẩn APY bất thường": "Hide outlier APY",
+  "Nguồn: DeFiLlama Yields (chỉ nạp pool TVL ≥ $100K). APY gốc = lãi thật từ phí/cho vay; APY thưởng = token lạm phát trả thêm. APY cao luôn đi kèm rủi ro hợp đồng thông minh / mất neo.": "Source: DeFiLlama Yields (pools with TVL ≥ $100K). Base APY = organic yield; Reward APY = incentive emissions. High APY carries smart-contract / depeg risks.",
+  "Tổng số sự cố": "Total Incidents",
+  "Tổng thiệt hại ghi nhận": "Total Recorded Losses",
+  "Nguồn: DeFiLlama Hacks. Các giao thức từng bị hack cũng được gắn dấu ⚠ ở bảng Giao thức.": "Source: DeFiLlama Hacks. Previously exploited protocols are also flagged with ⚠ in the Protocols table.",
+
+  "Tin tức": "News",
+  "{n}s trước": "{n}s ago",
+  "{n}p trước": "{n}m ago",
+  "{n}h trước": "{n}h ago",
+  "Đang tải tin tức…": "Loading news…",
+  "Chưa có tin gần đây nhắc tới {s}. Thử chuyển sang mục Thị trường.": "No recent news mentioning {s}. Try switching to Market.",
+  "Nguồn: Tree News & Thông báo Binance (chỉ đọc, mở liên kết ngoài ở tab mới).": "Source: Tree News & Binance Announcements (read-only, external links open in a new tab).",
+  "Không tải được tin tức lúc này.": "Could not load news right now.",
+
+  "Ví & cá voi": "Wallets & Whales",
+  "Tra cứu địa chỉ đa chuỗi (BTC · EVM · Solana)": "Multi-chain Address Lookup (BTC · EVM · Solana)",
+  "Địa chỉ BTC (1…, 3…, bc1…), EVM (0x…) hoặc Solana": "BTC (1…, 3…, bc1…), EVM (0x…) or Solana address",
+  "Genesis (BTC)": "Genesis (BTC)",
+  "Địa chỉ bạn tra cứu được gửi tới explorer/RPC công khai tương ứng (mempool.space cho BTC; PublicNode, Ethplorer, Routescan cho EVM/Solana).": "Looked-up addresses are queried via public explorers/RPCs (mempool.space for BTC; PublicNode, Ethplorer, Routescan for EVM/Solana).",
+  "Token ERC-20 trên Ethereum (top {n})": "Ethereum ERC-20 Tokens (top {n})",
+  "Giao dịch Ethereum gần nhất": "Recent Ethereum Transactions",
+  "Số dư SOL": "SOL Balance",
+  "Tài khoản SPL token": "SPL Token Accounts",
+  "Giao dịch gần nhất": "Recent Transactions",
+  "SPL Token có số dư": "SPL Tokens Held",
+  "Giao dịch Solana gần nhất": "Recent Solana Transactions",
+  "Địa chỉ không hợp lệ (hỗ trợ BTC: 1…/3…/bc1…, EVM: 0x…, Solana: Base58).": "Invalid address (supports BTC: 1…/3…/bc1…, EVM: 0x…, Solana: Base58).",
+  "Explorer đang giới hạn tốc độ, thử lại sau {n}s.": "Explorer rate limit reached, retry in {n}s.",
+
+  "Mở tối đa 4 mã đầu tiên trong kết quả lọc sang tab Đa biểu đồ": "Open up to the first 4 filtered coins in Multi-Chart",
+  "Mở 4 mã đầu ở Đa biểu đồ": "Open Top 4 in Multi-Chart",
+  "Funding 8h ≥ %": "8h Funding ≥ %",
+  "Funding 8h ≤ %": "8h Funding ≤ %",
+  "🔔 {r} — funding hiện tại {f}/8h": "🔔 {r} — current funding {f}/8h",
+  "Phát âm thanh khi cảnh báo": "Play alert sound",
+  "Cảnh báo không hợp lệ: cần mã coin và ngưỡng hợp lệ.": "Invalid alert: need a valid coin symbol and threshold.",
+});
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
   "Thêm thao tác": "More actions",
@@ -2037,32 +2335,40 @@ const CoinParse = (() => {
 
   return { parse, clean, isSymbol, norm };
 })();
-// Pure price-alert rules: price ≥ / ≤ a level, 24h change ≥ +x % / ≤ −x %. An alert fires once, then waits until re-armed.
+// Pure price & funding alert rules: price ≥ / ≤ a level, 24h change ≥ +x % / ≤ −x %, funding 8h ≥ / ≤ x %. An alert fires once, then waits until re-armed.
 const AlertRule = (() => {
-  const TYPES = { above: "Giá ≥", below: "Giá ≤", pctUp: "24h tăng ≥ %", pctDown: "24h giảm ≥ %" };
-  const valid = a => !!a && Object.hasOwn(TYPES, a.type) && Number.isFinite(+a.value) && +a.value > 0 && (a.type.startsWith("pct") ? +a.value <= 1000 : true);
+  const TYPES = { above: "Giá ≥", below: "Giá ≤", pctUp: "24h tăng ≥ %", pctDown: "24h giảm ≥ %", fundingAbove: "Funding 8h ≥ %", fundingBelow: "Funding 8h ≤ %" };
+  const isFunding = t => t === "fundingAbove" || t === "fundingBelow";
+  const valid = a => !!a && Object.hasOwn(TYPES, a.type) && Number.isFinite(+a.value)
+    && (isFunding(a.type) ? Math.abs(+a.value) <= 10 : +a.value > 0 && (a.type.startsWith("pct") ? +a.value <= 1000 : true));
 
   function hit(a, r) {
-    if (!r || !(r.last > 0)) return false;
+    if (!r) return false;
+    if (isFunding(a.type)) {
+      if (!Number.isFinite(r.funding)) return false;
+      return a.type === "fundingAbove" ? r.funding >= a.value : r.funding <= a.value;
+    }
+    if (!(r.last > 0)) return false;
     if (a.type === "above") return r.last >= a.value;
     if (a.type === "below") return r.last <= a.value;
     if (!Number.isFinite(r.pct)) return false;
     return a.type === "pctUp" ? r.pct >= a.value : r.pct <= -a.value;
   }
 
-  // rows: Map sym → { last, pct } → { list (fired ones stamped), hits }
+  // rows: Map sym → { last, pct, funding? } → { list (fired ones stamped), hits }
   function check(list, rows, now = Date.now()) {
     const hits = [];
     const out = list.map(a => {
       if (a.fired || !hit(a, rows.get(a.sym))) return a;
+      const r = rows.get(a.sym);
       const f = { ...a, fired: now };
-      hits.push({ ...f, price: rows.get(a.sym).last, pct: rows.get(a.sym).pct });
+      hits.push({ ...f, price: r.last, pct: r.pct, funding: r.funding });
       return f;
     });
     return { list: out, hits };
   }
 
-  return { TYPES, valid, hit, check };
+  return { TYPES, isFunding, valid, hit, check };
 })();
 // Pure money math: holdings P&L + allocation, DCA backtest on daily bars, futures liquidation / P&L, risk-based position size, conversion.
 const Pnl = (() => {
@@ -2129,9 +2435,330 @@ const Calc = (() => {
     return { risk, qty, notional, lev: notional / balance, stopPct: (stop / entry - 1) * 100 };
   }
 
+  // Fear & Greed weighted DCA: buys fearMult× when F&G <= fearMax, greedMult× when F&G >= greedMin, else 1×.
+  function smartDca(bars, { amount, every = "week", from = 0, fgMap, fearMult = 2, greedMult = 0.5, fearMax = 25, greedMin = 75 }) {
+    const list = bars.filter(b => b.time >= from && b.close > 0);
+    if (!list.length || !(amount > 0)) return null;
+    let qty = 0, invested = 0, buys = 0, fearBuys = 0, greedBuys = 0, prev = null;
+    const curve = [];
+    for (const b of list) {
+      if (prev === null || !sameBucket(prev, b.time, every)) {
+        const dk = new Date(b.time * 1000).toISOString().slice(0, 10);
+        const fg = fgMap ? fgMap.get(dk) : null;
+        let mult = 1;
+        if (fg != null && fg <= fearMax) { mult = fearMult; fearBuys++; }
+        else if (fg != null && fg >= greedMin) { mult = greedMult; greedBuys++; }
+        const spend = amount * mult;
+        if (spend > 0) { qty += spend / b.close; invested += spend; buys++; }
+        prev = b.time;
+      }
+      curve.push({ time: b.time, invested, value: qty * b.close });
+    }
+    if (!(invested > 0) || !(qty > 0)) return null;
+    const last = list[list.length - 1].close, value = qty * last;
+    return { buys, fearBuys, greedBuys, invested, qty, value, avgCost: invested / qty, roi: (value / invested - 1) * 100, last, curve };
+  }
+
+  // MarketCapOf: projected price of coin A if its mcap (or FDV) reached coin B's mcap (or FDV).
+  function marketCapTarget({ priceA, mcapA, fdvA, mcapB, fdvB, mode = "mcap" }) {
+    const a = mode === "fdv" ? fdvA : mcapA, b = mode === "fdv" ? fdvB : mcapB;
+    if (!(priceA > 0) || !(a > 0) || !(b > 0)) return null;
+    const mult = b / a, targetPrice = priceA * mult;
+    return { mult, targetPrice, pct: (mult - 1) * 100, baseA: a, baseB: b };
+  }
+
+  // Average-down / break-even calculator:
+  // mode "add": compute new average cost after buying addQty at addPrice;
+  // mode "target": compute extra qty & USD needed at priceNow to bring average cost down to targetCost.
+  function avgDown({ curQty, curCost, addQty, addPrice, targetCost, priceNow }) {
+    if (!(curQty > 0) || !(curCost > 0)) return null;
+    const res = {};
+    if (addQty > 0 && addPrice > 0) {
+      const totalQty = curQty + addQty, totalCost = curQty * curCost + addQty * addPrice, newAvg = totalCost / totalQty;
+      res.add = { totalQty, totalCost, newAvg, addedUsd: addQty * addPrice, needPct: (newAvg / addPrice - 1) * 100 };
+    }
+    if (targetCost > 0 && priceNow > 0 && ((targetCost > priceNow && targetCost < curCost) || (targetCost < priceNow && targetCost > curCost))) {
+      const needQty = curQty * (curCost - targetCost) / (targetCost - priceNow);
+      if (needQty > 0) res.target = { needQty, needUsd: needQty * priceNow, totalQty: curQty + needQty, totalCost: curQty * curCost + needQty * priceNow };
+    }
+    return res.add || res.target ? res : null;
+  }
+
+  // Constant-product AMM (50/50 Uniswap v2) Impermanent Loss for price ratio k = (curA/entryA) / (curB/entryB).
+  function impermanentLoss({ entryA, curA, entryB = 1, curB = 1, deposit = 1000, feeApr = 0, days = 0 }) {
+    if (!(entryA > 0) || !(curA > 0) || !(entryB > 0) || !(curB > 0) || !(deposit > 0)) return null;
+    const rA = curA / entryA, rB = curB / entryB, k = rA / rB;
+    const ilRatio = 2 * Math.sqrt(k) / (1 + k) - 1;
+    const holdVal = deposit * 0.5 * (rA + rB);
+    const lpVal = holdVal * (1 + ilRatio);
+    const feeUsd = feeApr > 0 && days > 0 ? lpVal * (feeApr / 100) * (days / 365) : 0;
+    const lpWithFee = lpVal + feeUsd;
+    return { ratio: k, ilPct: ilRatio * 100, holdVal, lpVal, lpLossUsd: lpVal - holdVal, feeUsd, lpWithFee, netDiffUsd: lpWithFee - holdVal };
+  }
+
   const convert = (amount, fromUsd, toUsd) => amount > 0 && fromUsd > 0 && toUsd > 0 ? amount * fromUsd / toUsd : null;
 
-  return { dca, futures, size, convert };
+  return { dca, smartDca, futures, size, convert, marketCapTarget, avgDown, impermanentLoss };
+})();
+// Pure portfolio math: transaction-log WAC replay (realized / unrealized P&L), equity curve vs BTC (max drawdown, beta, vol), rebalance planner.
+const PortfolioMath = (() => {
+  const DAY = 86400, EPS = 1e-12;
+
+  // Replay buys/sells chronologically using Weighted Average Cost (WAC) per coin.
+  function replayTxs(txs) {
+    const list = (Array.isArray(txs) ? txs : []).filter(t => t && t.sym && (t.side === "buy" || t.side === "sell") && t.qty > 0 && t.price >= 0)
+      .slice().sort((a, b) => (a.time || 0) - (b.time || 0));
+    const map = new Map();
+    for (const tx of list) {
+      const s = tx.sym, fee = tx.fee > 0 ? tx.fee : 0;
+      const st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0 };
+      st.fees += fee;
+      if (tx.side === "buy") {
+        const nextQty = st.qty + tx.qty, nextCost = (st.qty * st.cost + tx.qty * tx.price + fee) / nextQty;
+        st.qty = nextQty; st.cost = nextCost; st.buys++; st.totalBought += tx.qty * tx.price;
+      } else {
+        const sold = Math.min(tx.qty, st.qty > 0 ? st.qty : tx.qty);
+        const proceeds = tx.qty * tx.price - fee;
+        st.realized += proceeds - sold * st.cost;
+        st.qty = Math.max(0, st.qty - tx.qty);
+        if (st.qty <= EPS) { st.qty = 0; st.cost = 0; }
+        st.sells++; st.totalSold += tx.qty * tx.price;
+      }
+      map.set(s, st);
+    }
+    return map;
+  }
+
+  // Backcast current holdings over common daily closes and compare normalized (base 100) vs BTC.
+  // holdings: [{ sym, qty }], barsBySym: Map<sym, [{ time (s), close }]>, btcBars: [{ time (s), close }]
+  function equityCurve(holdings, barsBySym, btcBars, days = 90) {
+    const held = (holdings || []).filter(h => h && h.qty > 0 && barsBySym.get(h.sym)?.length);
+    if (!held.length || !btcBars || btcBars.length < 3) return null;
+    const dayKey = t => Math.floor(t / DAY) * DAY;
+    const toMap = bars => new Map(bars.filter(b => b.close > 0).map(b => [dayKey(b.time), b.close]));
+    const maps = held.map(h => ({ sym: h.sym, qty: h.qty, m: toMap(barsBySym.get(h.sym)) }));
+    const btcMap = toMap(btcBars);
+    let common = [...btcMap.keys()].filter(d => maps.every(x => x.m.has(d))).sort((a, b) => a - b);
+    if (days > 0 && common.length > days + 1) common = common.slice(-(days + 1));
+    if (common.length < 3) return null;
+
+    const vals = common.map(d => maps.reduce((t, x) => t + x.qty * x.m.get(d), 0));
+    const btcs = common.map(d => btcMap.get(d));
+    const v0 = vals[0], b0 = btcs[0];
+    if (!(v0 > 0) || !(b0 > 0)) return null;
+
+    let peak = vals[0], maxDd = 0;
+    const curve = common.map((d, i) => {
+      if (vals[i] > peak) peak = vals[i];
+      const dd = peak > 0 ? (vals[i] / peak - 1) * 100 : 0;
+      if (dd < maxDd) maxDd = dd;
+      return { time: d, value: vals[i], idx: vals[i] / v0 * 100, btcIdx: btcs[i] / b0 * 100, dd };
+    });
+
+    const rp = [], rb = [];
+    for (let i = 1; i < common.length; i++) {
+      if (common[i] - common[i - 1] !== DAY) continue;
+      rp.push(Math.log(vals[i] / vals[i - 1]));
+      rb.push(Math.log(btcs[i] / btcs[i - 1]));
+    }
+    let beta = null, annualVol = null;
+    if (rp.length >= 3) {
+      const mp = rp.reduce((a, b) => a + b, 0) / rp.length, mb = rb.reduce((a, b) => a + b, 0) / rb.length;
+      let cov = 0, vb = 0, vp = 0;
+      for (let i = 0; i < rp.length; i++) { const dp = rp[i] - mp, db = rb[i] - mb; cov += dp * db; vb += db * db; vp += dp * dp; }
+      if (vb > 0) beta = cov / vb;
+      annualVol = Math.sqrt(vp / (rp.length - 1)) * Math.sqrt(365) * 100;
+    }
+
+    const totalReturnPct = (vals.at(-1) / v0 - 1) * 100, btcReturnPct = (btcs.at(-1) / b0 - 1) * 100;
+    return { curve, days: common.length - 1, startVal: v0, endVal: vals.at(-1), totalReturnPct, btcReturnPct,
+      alphaPct: totalReturnPct - btcReturnPct, maxDdPct: maxDd, beta, annualVol, covered: held.map(h => h.sym) };
+  }
+
+  // Rebalance planner: rows = [{ sym, qty, price }], targets = { SYM: weightPct }, extraUsd >= 0.
+  function rebalance(rows, targets, extraUsd = 0) {
+    const clean = (rows || []).filter(r => r && r.sym && r.price > 0);
+    const totalNow = clean.reduce((t, r) => t + (r.qty > 0 ? r.qty * r.price : 0), 0);
+    const add = Number.isFinite(+extraUsd) ? +extraUsd : 0;
+    const totalTarget = totalNow + add;
+    const wSum = clean.reduce((t, r) => t + (targets && targets[r.sym] > 0 ? +targets[r.sym] : 0), 0);
+    if (!(totalTarget > 0) || !(wSum > 0)) return null;
+    const items = clean.map(r => {
+      const curVal = r.qty > 0 ? r.qty * r.price : 0;
+      const curPct = totalNow > 0 ? curVal / totalNow * 100 : 0;
+      const rawW = targets && targets[r.sym] > 0 ? +targets[r.sym] : 0;
+      const targetPct = rawW / wSum * 100;
+      const targetVal = totalTarget * targetPct / 100;
+      const diffUsd = targetVal - curVal;
+      const diffQty = diffUsd / r.price;
+      const action = Math.abs(diffUsd) < 1 ? "hold" : diffUsd > 0 ? "buy" : "sell";
+      return { sym: r.sym, price: r.price, curVal, curPct, targetPct, targetVal, diffUsd, diffQty, action };
+    });
+    return { totalNow, extraUsd: add, totalTarget, weightSum: wSum, items };
+  }
+
+  return { replayTxs, equityCurve, rebalance };
+})();
+// Pure seasonality, pair-ratio OHLC, and Relative Rotation Graph (RRG vs BTC) calculations.
+const SeasonRrg = (() => {
+  const mean = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+  const median = arr => {
+    if (!arr.length) return null;
+    const s = arr.slice().sort((a, b) => a - b), m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  };
+  const std = (arr, m) => {
+    if (arr.length < 2) return 0;
+    const v = arr.reduce((t, x) => t + (x - m) * (x - m), 0) / arr.length;
+    return Math.sqrt(v);
+  };
+
+  // Daily bars [{ time (s), open, close }] oldest first → monthly & quarterly % returns table.
+  function monthlyReturns(bars) {
+    const list = (bars || []).filter(b => b && b.time > 0 && b.close > 0).slice().sort((a, b) => a.time - b.time);
+    if (list.length < 2) return null;
+    const buckets = new Map();
+    for (const b of list) {
+      const d = new Date(b.time * 1000), y = d.getUTCFullYear(), m = d.getUTCMonth(), k = `${y}-${m}`;
+      const cur = buckets.get(k);
+      if (!cur) buckets.set(k, { y, m, open: b.open > 0 ? b.open : b.close, close: b.close });
+      else cur.close = b.close;
+    }
+    const years = [...new Set([...buckets.values()].map(x => x.y))].sort((a, b) => b - a);
+    const cells = new Map(), quarters = new Map(), yearTotal = new Map();
+    const byMonth = Array.from({ length: 12 }, () => []);
+    for (const [k, b] of buckets) {
+      const pct = (b.close / b.open - 1) * 100;
+      cells.set(k, pct);
+      byMonth[b.m].push(pct);
+    }
+    for (const y of years) {
+      let yProd = 1, yHas = false;
+      for (let q = 0; q < 4; q++) {
+        let qProd = 1, qHas = false;
+        for (let m = q * 3; m < q * 3 + 3; m++) {
+          const v = cells.get(`${y}-${m}`);
+          if (v != null) { qProd *= 1 + v / 100; qHas = true; yProd *= 1 + v / 100; yHas = true; }
+        }
+        if (qHas) quarters.set(`${y}-Q${q + 1}`, (qProd - 1) * 100);
+      }
+      if (yHas) yearTotal.set(y, (yProd - 1) * 100);
+    }
+    return { years, cells, quarters, yearTotal, monthAvg: byMonth.map(mean), monthMed: byMonth.map(median) };
+  }
+
+  // Build synthetic OHLC bars for pair A / B on matching timestamps (no look-ahead distortion on high/low).
+  function ratioBars(barsA, barsB) {
+    if (!Array.isArray(barsA) || !Array.isArray(barsB)) return [];
+    const mapB = new Map(barsB.filter(b => b && b.close > 0).map(b => [b.time, b]));
+    const out = [];
+    for (const a of barsA) {
+      const b = mapB.get(a.time);
+      if (!b || !(a.close > 0) || !(b.open > 0) || !(b.high > 0) || !(b.low > 0)) continue;
+      const o = a.open / b.open, c = a.close / b.close, h = Math.max(o, c, a.high / b.high), l = Math.min(o, c, a.low / b.low);
+      out.push({ time: a.time, open: o, high: h, low: l, close: c, volume: a.volume || 0 });
+    }
+    return out;
+  }
+
+  // Relative Rotation Graph (JdK-style normalized RS-Ratio & RS-Momentum) vs benchmark (default BTC).
+  // seriesMap: { SYM: [{ time, close }] }, syms: list to plot.
+  function computeRrg(seriesMap, syms, bench = "BTC", tail = 5, step = 5) {
+    const bBars = seriesMap && seriesMap[bench];
+    if (!bBars || bBars.length < 30) return null;
+    const bMap = new Map(bBars.filter(b => b.close > 0).map(b => [b.time, b.close]));
+    const win = 14, momWin = 10, items = [];
+
+    for (const sym of syms) {
+      if (sym === bench || !seriesMap[sym]) continue;
+      const rs = [];
+      for (const bar of seriesMap[sym]) {
+        const bc = bMap.get(bar.time);
+        if (bc > 0 && bar.close > 0) rs.push({ time: bar.time, v: bar.close / bc });
+      }
+      if (rs.length < win + momWin + step) continue;
+      const rawRatio = [];
+      for (let i = win - 1; i < rs.length; i++) {
+        const slice = rs.slice(i - win + 1, i + 1).map(x => x.v), m = mean(slice), sd = std(slice, m);
+        rawRatio.push({ time: rs[i].time, v: sd > 0 ? 100 + (rs[i].v - m) / sd * 2.5 : 100 });
+      }
+      const pts = [];
+      for (let i = momWin - 1; i < rawRatio.length; i++) {
+        const cur = rawRatio[i].v, prev = rawRatio[i - momWin + 1].v;
+        const slice = rawRatio.slice(i - momWin + 1, i + 1).map(x => x.v), m = mean(slice), sd = std(slice, m);
+        const mom = sd > 0 ? 100 + ((cur - prev) / (sd || 1)) * 1.5 : 100;
+        pts.push({ time: rawRatio[i].time, x: Math.max(92, Math.min(108, cur)), y: Math.max(92, Math.min(108, mom)) });
+      }
+      if (!pts.length) continue;
+      const trail = [];
+      for (let k = tail - 1; k >= 0; k--) {
+        const idx = pts.length - 1 - k * step;
+        if (idx >= 0) trail.push(pts[idx]);
+      }
+      const head = trail.at(-1);
+      const quad = head.x >= 100 ? (head.y >= 100 ? "leading" : "weakening") : (head.y >= 100 ? "improving" : "lagging");
+      items.push({ sym, x: head.x, y: head.y, quad, trail });
+    }
+    return items.length ? { bench, items } : null;
+  }
+
+  return { monthlyReturns, ratioBars, computeRrg };
+})();
+// Pure derivatives math: market-wide OI/volume-weighted funding, Spot–Perp Cash & Carry arbitrage scanner, Price vs OI divergence.
+const DerivMath = (() => {
+  const FEE_ROUNDTRIP = 0.28; // ~0.1% spot ×2 + ~0.04% futures ×2 (taker rough estimate, %)
+
+  // futRows: from Futures.board; oiMap: optional Map<pair, { oiv, oiPct24h }>
+  function marketOverview(futRows, oiMap = null) {
+    const list = Array.isArray(futRows) ? futRows : [];
+    if (!list.length) return null;
+    let totalVol = 0, totalOi = 0, wSum = 0, wDen = 0, oiUsed = false, hotLong = 0, negShort = 0;
+    for (const f of list) {
+      totalVol += f.qvol || 0;
+      if (f.funding > 0.03) hotLong++;
+      else if (f.funding < 0) negShort++;
+      const oi = oiMap && oiMap.get(f.pair);
+      if (oi && oi.oiv > 0) {
+        totalOi += oi.oiv;
+        if (Number.isFinite(f.funding)) { wSum += f.funding * oi.oiv; wDen += oi.oiv; oiUsed = true; }
+      }
+    }
+    if (!oiUsed) {
+      for (const f of list) if (Number.isFinite(f.funding) && f.qvol > 0) { wSum += f.funding * f.qvol; wDen += f.qvol; }
+    }
+    const weightedFunding = wDen > 0 ? wSum / wDen : 0;
+    return { count: list.length, totalVol, totalOi, weightedFunding, weightedBy: oiUsed ? "oi" : "vol", hotLong, negShort };
+  }
+
+  // Cash & Carry: Long Spot + Short Perpetual when funding > 0 (or display negative funding pairs when posOnly=false).
+  function cashAndCarry(futRows, spotPriceOf, { posOnly = false, minVol = 1e6 } = {}) {
+    const out = [];
+    for (const f of (futRows || [])) {
+      if (!(f.qvol >= minVol) || !Number.isFinite(f.funding)) continue;
+      if (posOnly && !(f.funding > 0)) continue;
+      const spot = spotPriceOf ? spotPriceOf(f.sym) : null;
+      if (!(spot > 0)) continue;
+      const perpUnit = f.mark / (f.mult || 1);
+      const basisPct = (perpUnit / spot - 1) * 100;
+      const apr = f.funding * 3 * 365;
+      const breakEvenPeriods = f.funding > 0 ? Math.ceil(FEE_ROUNDTRIP / f.funding - 1e-9) : null;
+      out.push({ pair: f.pair, sym: f.sym, mult: f.mult || 1, spot, mark: f.mark, qvol: f.qvol, funding: f.funding, apr, basisPct,
+        breakEvenPeriods, breakEvenDays: breakEvenPeriods != null ? +(breakEvenPeriods / 3).toFixed(1) : null,
+        strategy: f.funding > 0 ? "cashCarry" : "negFunding" });
+    }
+    return out.sort((a, b) => posOnly ? b.funding - a.funding : Math.abs(b.funding) - Math.abs(a.funding));
+  }
+
+  function oiDivergence(pricePct, oiPct) {
+    if (!Number.isFinite(pricePct) || !Number.isFinite(oiPct)) return { code: "flat", tone: "muted", label: "Đi ngang / cân bằng" };
+    if (pricePct > 1 && oiPct > 2) return { code: "longBuild", tone: "up", label: "Tiền mới vào Long" };
+    if (pricePct > 1 && oiPct < -2) return { code: "shortSqueeze", tone: "ref", label: "Short squeeze (đóng Short)" };
+    if (pricePct < -1 && oiPct > 2) return { code: "shortBuild", tone: "down", label: "Bán khống mở mạnh" };
+    if (pricePct < -1 && oiPct < -2) return { code: "longFlush", tone: "down", label: "Long bị chốt / thanh lý" };
+    return { code: "flat", tone: "muted", label: "Đi ngang / cân bằng" };
+  }
+
+  return { marketOverview, cashAndCarry, oiDivergence, FEE_ROUNDTRIP };
 })();
 // Column sets of the four price tables (★ watchlist, top by market cap, Binance spot, perpetual futures) + sort + 7-day sparkline SVG.
 // Column = { k, h (Vietnamese header), v(row) → sort value, f(row, ctx) → { t, c } }; rowCells() feeds both the table and the CSV export.
@@ -2201,15 +2828,21 @@ const BoardCols = (() => {
 
   return { C, SETS, visible, rowCells, sort, spark, countdown, supplyPct };
 })();
-// Pure watchlist file format: export JSON (tickers + their holdings / notes / alerts) and import from that JSON, plain text or CSV.
+// Pure watchlist / full backup file format: export JSON (v1: watch + holdings + alerts; v2 adds sigAlerts, txLog, addrBook, multi) and import JSON / TXT / CSV.
 const WatchFile = (() => {
-  const APP = "crypto-market-board", VERSION = 1, MAX = 200;
+  const APP = "crypto-market-board", MAX = 200;
 
-  function build({ watch, holdings = {}, alerts = [], now = new Date() }) {
+  function build({ watch, holdings = {}, alerts = [], sigAlerts, txLog, addrBook, multi, now = new Date() }) {
     const set = new Set(watch);
-    return JSON.stringify({ app: APP, version: VERSION, exported: now.toISOString(), watch,
+    const hasExtra = sigAlerts !== undefined || txLog !== undefined || addrBook !== undefined || multi !== undefined;
+    const payload = { app: APP, version: hasExtra ? 2 : 1, exported: now.toISOString(), watch,
       holdings: Object.fromEntries(Object.entries(holdings).filter(([s]) => set.has(s))),
-      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) }, null, 2);
+      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
+    if (Array.isArray(sigAlerts)) payload.sigAlerts = sigAlerts.map(({ sym, signal, interval, horizon }) => ({ sym, signal, interval, horizon }));
+    if (Array.isArray(txLog)) payload.txLog = txLog;
+    if (Array.isArray(addrBook)) payload.addrBook = addrBook;
+    if (multi && typeof multi === "object") payload.multi = multi;
+    return JSON.stringify(payload, null, 2);
   }
 
   // CSV / TSV on several lines → first cell of each line; otherwise every token.
@@ -2219,7 +2852,7 @@ const WatchFile = (() => {
     return tabular ? lines.map(l => l.split(/[,;\t]/)[0].replace(/^"|"$/g, "").trim()) : [text];
   }
 
-  // → { symbols, bad, holdings, alerts, json }; throws only when the text is empty.
+  // → { symbols, bad, holdings, alerts, sigAlerts, txLog, addrBook, multi, json }; throws only when the text is empty.
   function parse(text) {
     const src = String(text ?? "").replace(/^﻿/, "").trim();
     if (!src) throw new Error("empty");
@@ -2230,10 +2863,14 @@ const WatchFile = (() => {
       const r = CoinParse.parse(list.filter(s => typeof s === "string").join(" "));
       const holdings = obj.holdings && typeof obj.holdings === "object" && !Array.isArray(obj.holdings) ? obj.holdings : {};
       const alerts = Array.isArray(obj.alerts) ? obj.alerts.filter(a => a && typeof a === "object") : [];
-      return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), holdings, alerts, json: true };
+      const sigAlerts = Array.isArray(obj.sigAlerts) ? obj.sigAlerts.filter(a => a && typeof a === "object") : [];
+      const txLog = Array.isArray(obj.txLog) ? obj.txLog.filter(a => a && typeof a === "object") : [];
+      const addrBook = Array.isArray(obj.addrBook) ? obj.addrBook.filter(a => a && typeof a === "object") : [];
+      const multi = obj.multi && typeof obj.multi === "object" && !Array.isArray(obj.multi) ? obj.multi : null;
+      return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), holdings, alerts, sigAlerts, txLog, addrBook, multi, json: true };
     }
     const r = CoinParse.parse(textTokens(src).join(" "));
-    return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), holdings: {}, alerts: [], json: false };
+    return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), holdings: {}, alerts: [], sigAlerts: [], txLog: [], addrBook: [], multi: null, json: false };
   }
 
   return { build, parse, APP };
@@ -3419,7 +4056,30 @@ const Mkt = (() => {
     return out;
   }
 
-  return { value, foreignNet, breadth, top, sectorPerf, row, screen, FIELDS, PRESETS, treemap };
+  // Estimate each HOSE stock's point contribution to VNINDEX using full market cap and % change.
+  function indexImpact(quotes, ratiosMap, indexRef, n = 10) {
+    if (!indexRef || !ratiosMap || !ratiosMap.size) return { up: [], down: [], net: 0 };
+    const items = [];
+    let totRef = 0;
+    for (const q of quotes || []) {
+      if (q.ex !== "HOSE" || !q.last || !q.ref) continue;
+      const mcap = ratiosMap.get(q.sym)?.mcap;
+      if (!Number.isFinite(mcap) || mcap <= 0) continue;
+      const denom = 1 + q.pct / 100;
+      if (denom <= 0) continue;
+      const mcapRef = mcap / denom, delta = mcap - mcapRef;
+      totRef += mcapRef;
+      items.push({ sym: q.sym, last: q.last, pct: q.pct, delta });
+    }
+    if (!totRef) return { up: [], down: [], net: 0 };
+    let net = 0;
+    for (const it of items) { it.pts = (it.delta / totRef) * indexRef; net += it.pts; }
+    const up = items.filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, n);
+    const down = items.filter(x => x.pts < 0).sort((a, b) => a.pts - b.pts).slice(0, n);
+    return { up, down, net };
+  }
+
+  return { value, foreignNet, breadth, top, sectorPerf, indexImpact, row, screen, FIELDS, PRESETS, treemap };
 })();
 // Pure DeFi maths: parent grouping, fees + revenue + market-cap joins, P/F and P/S, category / chain aggregates, stablecoin changes.
 const DefiMetrics = (() => {
@@ -3518,6 +4178,48 @@ const DefiMetrics = (() => {
     return typeof x === "string" ? dir * x.localeCompare(y) : dir * (x - y);
   });
 
+  // Aggregate stablecoin supply + 7d / 30d net flow by chain from stablecoins[].chainFlows.
+  function stableChainFlows(stablesList) {
+    const m = new Map();
+    for (const s of (stablesList || [])) {
+      for (const cf of (s.chainFlows || [])) {
+        const cur = m.get(cf.chain) || { name: cf.chain, cur: 0, d1: 0, d7: 0, d30: 0 };
+        cur.cur += num(cf.cur); cur.d1 += num(cf.d1) || num(cf.cur); cur.d7 += num(cf.d7) || num(cf.cur); cur.d30 += num(cf.d30) || num(cf.cur);
+        m.set(cf.chain, cur);
+      }
+    }
+    return [...m.values()].filter(x => x.cur > 0).map(x => ({
+      ...x, net7: x.cur - x.d7, net30: x.cur - x.d30, c1: pctOf(x.cur, x.d1), c7: pctOf(x.cur, x.d7), c30: pctOf(x.cur, x.d30)
+    })).sort((a, b) => b.cur - a.cur);
+  }
+
+  // Index protocol hacks by defillamaId and lowercased base name so protocols table can flag past exploits.
+  function indexHacks(hacksList) {
+    const byId = new Map(), byName = new Map();
+    const put = (map, k, h) => {
+      if (!k) return;
+      const e = map.get(k) || { count: 0, totalUsd: 0, lastDate: 0, lastTech: "" };
+      e.count++; e.totalUsd += num(h.amount);
+      if (h.date >= e.lastDate) { e.lastDate = h.date; e.lastTech = h.technique || ""; }
+      map.set(k, e);
+    };
+    for (const h of (hacksList || [])) {
+      if (h.defillamaId) put(byId, String(h.defillamaId), h);
+      put(byName, String(h.name || "").toLowerCase().replace(/\s+v\d+$/, "").trim(), h);
+    }
+    return proto => byId.get(String(proto.id)) || byName.get(String(proto.name || "").toLowerCase().trim()) || null;
+  }
+
+  function filterYields(pools, { q = "", chain = "", stableOnly = false, singleOnly = false, noOutlier = true, minTvl = 1e6 } = {}) {
+    const qq = String(q || "").trim().toLowerCase();
+    return (pools || []).filter(p => p.tvl >= minTvl
+      && (!chain || p.chain === chain)
+      && (!stableOnly || p.stablecoin)
+      && (!singleOnly || (p.single && !p.ilRisk))
+      && (!noOutlier || !p.outlier)
+      && (!qq || p.name.toLowerCase().includes(qq) || p.project.toLowerCase().includes(qq) || p.chain.toLowerCase().includes(qq)));
+  }
+
   // Last point of a [{ time, value }] series versus the point ~days earlier.
   function seriesChange(series, days) {
     if (!series.length) return null;
@@ -3525,7 +4227,7 @@ const DefiMetrics = (() => {
     return from ? pctOf(last.value, from.value) : null;
   }
 
-  return { pctOf, ratio, annual, parentName, protocolGroups, revenueRows, dexRows, chainRows, categoryRows, stableRows, stableTotals, sortRows, seriesChange };
+  return { pctOf, ratio, annual, parentName, protocolGroups, revenueRows, dexRows, chainRows, categoryRows, stableRows, stableTotals, stableChainFlows, indexHacks, filterYields, sortRows, seriesChange };
 })();
 // Pure Bitcoin cycle maths on daily series (no DOM / network): moving averages, Mayer, Pi Cycle, Rainbow, Puell, S2F, halvings, hash ribbons, thermometer.
 const BtcCycle = (() => {
@@ -4118,7 +4820,226 @@ const Futures = (() => {
   // → [{ t, rate (%) }] oldest first
   const funding = async (pair, limit = 90) => (await get(`/fapi/v1/fundingRate?symbol=${pair}&limit=${limit}`, 60e3)).map(x => ({ t: +x.fundingTime, rate: +x.fundingRate * 100 }));
 
-  return { board, base, openInterest, longShort, topTraders, taker, funding };
+  // Snapshot current OI + 24h % change for a list of pairs (pooled concurrency 6, cached 5 min).
+  const oiMemo = new Map();
+  async function oiBatch(pairs, limit = 20) {
+    const list = (pairs || []).slice(0, limit), out = new Map(), jobs = [];
+    const now = Date.now();
+    for (const p of list) {
+      const hit = oiMemo.get(p);
+      if (hit && now - hit.at < 300e3) out.set(p, hit.data);
+      else jobs.push(p);
+    }
+    await Promise.all(Array.from({ length: Math.min(6, jobs.length) }, async () => {
+      while (jobs.length) {
+        const p = jobs.shift();
+        try {
+          const h = await openInterest(p, "1d", 2);
+          if (h && h.length) {
+            const cur = h.at(-1), prev = h.length > 1 ? h[0] : null;
+            const d = { oiv: cur.oiv, oi: cur.oi, oiPct24h: prev && prev.oiv > 0 ? (cur.oiv / prev.oiv - 1) * 100 : null };
+            oiMemo.set(p, { at: Date.now(), data: d }); out.set(p, d);
+          }
+        } catch { /* skip single pair failure */ }
+      }
+    }));
+    return out;
+  }
+
+  return { board, base, openInterest, longShort, topTraders, taker, funding, oiBatch };
+})();
+// Lazy Binance Futures realtime liquidation stream (wss://fstream.binance.com/ws/!forceOrder@arr). Connects only while subscribed.
+const LiqStream = (() => {
+  const URL = "wss://fstream.binance.com/ws/!forceOrder@arr", KEEP = 200;
+  let ws = null, mode = "off", retry = 0, idleTimer = 0, longUsd = 0, shortUsd = 0, count = 0;
+  const items = [], subs = new Set();
+
+  function emit() { subs.forEach(fn => { try { fn(); } catch { /* ignore */ } }); }
+
+  function connect() {
+    if (ws || !subs.size) return;
+    mode = "connecting"; emit();
+    try {
+      ws = new WebSocket(URL);
+      ws.onopen = () => { mode = "live"; emit(); };
+      ws.onmessage = ev => {
+        try {
+          const msg = JSON.parse(ev.data), o = msg && msg.o;
+          if (!o || !o.s || !o.s.endsWith("USDT")) return;
+          const price = +(o.ap || o.p), qty = +(o.z || o.q), usd = price * qty;
+          if (!(usd > 0)) return;
+          // SELL forceOrder = Long liquidated; BUY forceOrder = Short liquidated.
+          const liqSide = o.S === "SELL" ? "LONG" : "SHORT";
+          const b = Futures.base(o.s, Coins.hasSpot);
+          const rec = { t: +o.T || Date.now(), pair: o.s, sym: b.sym, side: liqSide, price, qty, usd };
+          items.unshift(rec);
+          if (items.length > KEEP) items.length = KEEP;
+          if (liqSide === "LONG") longUsd += usd; else shortUsd += usd;
+          count++;
+          emit();
+        } catch { /* ignore malformed frame */ }
+      };
+      ws.onerror = () => { mode = "err"; };
+      ws.onclose = () => {
+        ws = null;
+        if (subs.size) { mode = "reconnecting"; emit(); clearTimeout(retry); retry = setTimeout(connect, 4000); }
+        else { mode = "off"; }
+      };
+    } catch { ws = null; mode = "err"; emit(); }
+  }
+
+  function disconnect() {
+    clearTimeout(retry); retry = 0;
+    if (ws) { const s = ws; ws = null; try { s.close(); } catch { /* ignore */ } }
+    mode = "off";
+  }
+
+  function sub(fn) {
+    clearTimeout(idleTimer);
+    subs.add(fn);
+    connect();
+    return () => {
+      subs.delete(fn);
+      if (!subs.size) { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!subs.size) disconnect(); }, 30000); }
+    };
+  }
+
+  const recent = sym => sym ? items.filter(x => x.sym === sym) : items.slice();
+  const totals = sym => {
+    if (!sym) return { longUsd, shortUsd, count };
+    let l = 0, s = 0, c = 0;
+    for (const x of items) if (x.sym === sym) { if (x.side === "LONG") l += x.usd; else s += x.usd; c++; }
+    return { longUsd: l, shortUsd: s, count: c };
+  };
+  const reset = () => { items.length = 0; longUsd = shortUsd = count = 0; emit(); };
+
+  return { sub, recent, totals, reset, status: () => mode };
+})();
+// Crypto news & Binance announcements client: Tree News (public, CORS *) + Binance CMS announcements (public, CORS *).
+const NewsClient = (() => {
+  const TREE = "https://news.treeofalpha.com/api/news?limit=200";
+  const BINANCE = "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query?type=1&pageNo=1&pageSize=20";
+  const safeUrl = u => /^https:\/\/[^\s"<>]+$/i.test(u || "") ? u : "";
+
+  function extractCoins(item) {
+    const out = new Set();
+    if (Array.isArray(item.symbols)) for (const s of item.symbols) { const c = String(s).split("_")[0].replace(/USDT$/, "").toUpperCase(); if (/^[A-Z0-9]{2,10}$/.test(c)) out.add(c); }
+    if (Array.isArray(item.suggestions)) for (const g of item.suggestions) { if (g && g.coin && /^[A-Z0-9]{2,10}$/.test(String(g.coin).toUpperCase())) out.add(String(g.coin).toUpperCase()); }
+    return [...out].slice(0, 6);
+  }
+
+  async function market() {
+    const j = await Http.json(TREE, { ttl: 300e3, timeout: 15000 });
+    return (Array.isArray(j) ? j : []).map(x => ({
+      id: String(x._id || x.time || ""), title: String(x.title || x.en || "").trim(),
+      url: safeUrl(x.url || x.link), time: +x.time || 0,
+      source: String(x.sourceName || x.source || "").trim(), coins: extractCoins(x)
+    })).filter(x => x.title);
+  }
+
+  async function binance() {
+    const j = await Http.json(BINANCE, { ttl: 600e3, timeout: 15000 });
+    const cats = (j && j.data && Array.isArray(j.data.catalogs)) ? j.data.catalogs : [];
+    const out = [];
+    for (const c of cats) {
+      for (const a of (c.articles || [])) {
+        if (!a || !a.title) continue;
+        out.push({ id: String(a.id || a.code || ""), title: String(a.title).trim(),
+          url: a.code ? `https://www.binance.com/en/support/announcement/${encodeURIComponent(a.code)}` : "",
+          time: +a.releaseDate || 0, source: c.catalogName || "Binance", coins: [] });
+      }
+    }
+    return out.sort((a, b) => b.time - a.time).slice(0, 40);
+  }
+
+  function filterCoin(list, sym, name = "") {
+    if (!sym) return list || [];
+    const s = sym.toUpperCase(), n = String(name || "").trim().toLowerCase();
+    const rx = new RegExp(`\\b${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+    return (list || []).filter(x => (x.coins && x.coins.includes(s)) || rx.test(x.title) || (n.length >= 4 && x.title.toLowerCase().includes(n)));
+  }
+
+  return { market, binance, filterCoin };
+})();
+// Multi-chain wallet lookup (EVM across Ethereum / Base / Arbitrum / BSC + Solana) via CORS-open public RPCs & explorers.
+const MultiWallet = (() => {
+  const EVM_RX = /^0x[0-9a-fA-F]{40}$/;
+  const SOL_RX = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  const EVM_CHAINS = [
+    { id: "eth", name: "Ethereum", sym: "ETH", rpc: "https://ethereum-rpc.publicnode.com", exp: "https://etherscan.io/address/" },
+    { id: "base", name: "Base", sym: "ETH", rpc: "https://base-rpc.publicnode.com", exp: "https://basescan.org/address/" },
+    { id: "arb", name: "Arbitrum", sym: "ETH", rpc: "https://arbitrum-one-rpc.publicnode.com", exp: "https://arbiscan.io/address/" },
+    { id: "bsc", name: "BNB Chain", sym: "BNB", rpc: "https://bsc-rpc.publicnode.com", exp: "https://bscscan.com/address/" },
+  ];
+  const SOL_RPC = "https://solana-rpc.publicnode.com";
+  const ETHPLORER = a => `https://api.ethplorer.io/getAddressInfo/${a}?apiKey=freekey`;
+  const ROUTESCAN = a => `https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=account&action=txlist&address=${a}&page=1&offset=20&sort=desc`;
+
+  function detect(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return null;
+    if (EVM_RX.test(s)) return { chain: "evm", addr: s };
+    const btc = typeof BtcFlow !== "undefined" ? BtcFlow.normalize(s) : "";
+    if (btc) return { chain: "btc", addr: btc };
+    if (SOL_RX.test(s) && s.length >= 32) return { chain: "sol", addr: s };
+    return null;
+  }
+
+  async function rpc(url, method, params) {
+    const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: ctrl.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message || "RPC error");
+      return j.result;
+    } finally { clearTimeout(tm); }
+  }
+
+  const hexToNum = (hex, dec = 18) => {
+    try { return Number(BigInt(hex || "0x0")) / 10 ** dec; } catch { return 0; }
+  };
+
+  async function lookupEvm(addr) {
+    const [bals, ethp, txs] = await Promise.all([
+      Promise.all(EVM_CHAINS.map(c => rpc(c.rpc, "eth_getBalance", [addr, "latest"]).then(h => ({ ...c, bal: hexToNum(h, 18) })).catch(() => ({ ...c, bal: null })))),
+      Http.json(ETHPLORER(addr), { ttl: 60e3, timeout: 12000 }).catch(() => null),
+      Http.json(ROUTESCAN(addr), { ttl: 60e3, timeout: 12000 }).catch(() => null),
+    ]);
+    const tokens = [];
+    if (ethp && Array.isArray(ethp.tokens)) {
+      for (const t of ethp.tokens) {
+        const info = t.tokenInfo || {}, dec = +info.decimals || 0, bal = +(t.balance || 0) / 10 ** dec;
+        const rate = info.price && info.price.rate > 0 ? +info.price.rate : null;
+        if (bal > 0) tokens.push({ sym: String(info.symbol || "?").slice(0, 16), name: String(info.name || ""), bal, rate, usd: rate ? bal * rate : null });
+      }
+      tokens.sort((a, b) => (b.usd || 0) - (a.usd || 0));
+    }
+    const txList = txs && txs.status === "1" && Array.isArray(txs.result) ? txs.result.map(x => ({
+      hash: x.hash, time: +x.timeStamp * 1000, from: x.from, to: x.to, val: +(x.value || 0) / 1e18, ok: x.isError !== "1"
+    })) : [];
+    return { chain: "evm", addr, chains: bals, tokens: tokens.slice(0, 30), txCount: ethp && ethp.countTxs || txList.length, txs: txList };
+  }
+
+  async function lookupSol(addr) {
+    const [bal, sigs, toks] = await Promise.all([
+      rpc(SOL_RPC, "getBalance", [addr]),
+      rpc(SOL_RPC, "getSignaturesForAddress", [addr, { limit: 20 }]).catch(() => []),
+      rpc(SOL_RPC, "getTokenAccountsByOwner", [addr, { programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }, { encoding: "jsonParsed" }]).catch(() => null),
+    ]);
+    const sol = (bal && bal.value ? +bal.value : 0) / 1e9;
+    const spl = [];
+    if (toks && Array.isArray(toks.value)) {
+      for (const acc of toks.value) {
+        const info = acc?.account?.data?.parsed?.info, amt = info?.tokenAmount?.uiAmount;
+        if (amt > 0) spl.push({ mint: info.mint || "", bal: +amt });
+      }
+    }
+    const txs = (Array.isArray(sigs) ? sigs : []).map(s => ({ sig: s.signature, time: (s.blockTime || 0) * 1000, slot: s.slot, ok: !s.err }));
+    return { chain: "sol", addr, sol, spl: spl.slice(0, 25), splTotal: spl.length, txs };
+  }
+
+  return { detect, lookupEvm, lookupSol, EVM_CHAINS };
 })();
 // CoinGecko public API (low rate limit → every call cached; callers poll ≥ 2 min): top coins by market cap, global stats,
 // sector categories, trending, coin profile, USDT→VND rate. Rows are normalised to { sym, id, name, rank, price, mcap, … }.
@@ -4329,12 +5250,34 @@ const Llama = (() => {
   const revenue = () => dim("fees", "dailyRevenue");
   const dexs = () => dim("dexs");
 
-  const stables = () => load("stables", `${STABLE}/stablecoins?includePrices=false`, j => (j.peggedAssets || []).map(s => ({ name: s.name, symbol: s.symbol, peg: s.pegType || "", mech: s.pegMechanism || "",
-    cur: n(s.circulating?.peggedUSD), d1: n(s.circulatingPrevDay?.peggedUSD), d7: n(s.circulatingPrevWeek?.peggedUSD), d30: n(s.circulatingPrevMonth?.peggedUSD), chains: (s.chains || []).length }))
-    .filter(s => s.cur > 0));
+  const YIELDS = "https://yields.llama.fi";
+  const stables = () => load("stables", `${STABLE}/stablecoins?includePrices=false`, j => (j.peggedAssets || []).map(s => {
+    const ch = [];
+    if (s.chainCirculating && typeof s.chainCirculating === "object") {
+      for (const [cn, v] of Object.entries(s.chainCirculating)) {
+        const cur = n(v?.current?.peggedUSD);
+        if (cur >= 1e5) ch.push({ chain: cn, cur, d1: n(v?.circulatingPrevDay?.peggedUSD), d7: n(v?.circulatingPrevWeek?.peggedUSD), d30: n(v?.circulatingPrevMonth?.peggedUSD) });
+      }
+    }
+    return { name: s.name, symbol: s.symbol, peg: s.pegType || "", mech: s.pegMechanism || "",
+      cur: n(s.circulating?.peggedUSD), d1: n(s.circulatingPrevDay?.peggedUSD), d7: n(s.circulatingPrevWeek?.peggedUSD), d30: n(s.circulatingPrevMonth?.peggedUSD), chains: (s.chains || []).length, chainFlows: ch };
+  }).filter(s => s.cur > 0));
   const stableHistory = () => load("stableChart", `${STABLE}/stablecoincharts/all`, j => j.map(p => ({ time: +p.date, value: n(p.totalCirculatingUSD?.peggedUSD) })).filter(p => p.value > 0));
 
-  return { tvlHistory, chains, protocols, fees, revenue, dexs, stables, stableHistory, clear: () => memo.clear() };
+  const hacks = () => load("hacks", `${API}/hacks`, j => (Array.isArray(j) ? j : []).map(h => ({
+    date: n(h.date), name: String(h.name || ""), amount: n(h.amount), chain: Array.isArray(h.chain) ? h.chain.join(", ") : "",
+    technique: h.technique || h.classification || "", targetType: h.targetType || (h.bridgeHack ? "Bridge" : ""), defillamaId: h.defillamaId ? String(h.defillamaId) : ""
+  })).filter(h => h.name));
+
+  // Slim yields immediately: keep TVL >= $100k so memory stays tiny (~few thousand pools).
+  const yields = () => load("yields", `${YIELDS}/pools`, j => (j && Array.isArray(j.data) ? j.data : []).filter(p => n(p.tvlUsd) >= 1e5 && Number.isFinite(+p.apy))
+    .map(p => ({ name: String(p.symbol || ""), project: String(p.project || ""), chain: String(p.chain || ""), tvl: n(p.tvlUsd),
+      apy: +p.apy, apyBase: p.apyBase != null && Number.isFinite(+p.apyBase) ? +p.apyBase : null,
+      apyReward: p.apyReward != null && Number.isFinite(+p.apyReward) ? +p.apyReward : null,
+      apy7d: p.apyPct7D != null && Number.isFinite(+p.apyPct7D) ? +p.apyPct7D : null,
+      stablecoin: !!p.stablecoin, ilRisk: p.ilRisk === "yes", single: p.exposure === "single", outlier: !!p.outlier })), 60000);
+
+  return { tvlHistory, chains, protocols, fees, revenue, dexs, stables, stableHistory, hacks, yields, clear: () => memo.clear() };
 })();
 // Bitcoin network + long-history data: blockchain.info daily charts (price, miner revenue, supply), mempool.space status, Fear & Greed history.
 const BtcData = (() => {
@@ -4928,10 +5871,24 @@ const TechChart = (() => {
   // setPriceFormat: a tool whose prices need other decimals (crypto < $1) swaps the page-wide formatter before the first render.
   return { create, fmtPrice: p => fmtPrice(p), setPriceFormat: f => { fmtPrice = f; } };
 })();
-// Drawing tools on the full chart: horizontal line, trend line, Fibonacci retracement, measure. Kept per symbol in memory, redrawn after every render.
+// Drawing tools on the full chart: horizontal line, trend line, support/resistance zone, Fibonacci retracement, measure. Supports undo & serialization.
 const ChartDraw = (() => {
   const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-  const TWO_CLICK = new Set(["t", "f", "m"]);
+  const TWO_CLICK = new Set(["t", "f", "m", "z"]);
+  const MAX_ITEMS = 30;
+
+  const validPt = p => p && Number.isFinite(+p.time) && Number.isFinite(+p.price);
+  function cleanItems(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const d of raw) {
+      if (out.length >= MAX_ITEMS || !d || typeof d !== "object") continue;
+      if (d.type === "h" && Number.isFinite(+d.price)) out.push({ type: "h", price: +d.price });
+      else if (TWO_CLICK.has(d.type) && validPt(d.a) && validPt(d.b))
+        out.push({ type: d.type, a: { time: +d.a.time, price: +d.a.price }, b: { time: +d.b.time, price: +d.b.price } });
+    }
+    return out;
+  }
 
   function create() {
     let tool = "", pending = null, items = [];
@@ -4949,17 +5906,29 @@ const ChartDraw = (() => {
             priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, 0);
           s.setData([{ time: a.time, value: a.price }, { time: b.time, value: b.price }]);
         }
+        if (d.type === "z") {
+          const [a, b] = [d.a, d.b].sort((x, y) => x.time - y.time);
+          const lo = Math.min(a.price, b.price), hi = Math.max(a.price, b.price);
+          main.createPriceLine({ price: hi, color: "rgba(14,165,233,0.7)", lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: "" });
+          main.createPriceLine({ price: lo, color: "rgba(14,165,233,0.7)", lineWidth: 1, lineStyle: LW.LineStyle.Dashed, axisLabelVisible: true, title: "" });
+          if (a.time !== b.time && hi > lo) {
+            const s = chart.addSeries(LW.BaselineSeries, { baseValue: { type: "price", price: lo }, topLineColor: "rgba(14,165,233,0.85)", topFillColor1: "rgba(14,165,233,0.22)", topFillColor2: "rgba(14,165,233,0.14)",
+              bottomLineColor: "transparent", bottomFillColor1: "transparent", bottomFillColor2: "transparent", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, 0);
+            s.setData([{ time: a.time, value: hi }, { time: b.time, value: hi }]);
+          }
+        }
       }
     }
 
     // Returns a status message key + params for the chart footer, or null.
     function click(pt, bars) {
       if (!tool || !Number.isFinite(pt.price)) return null;
-      if (tool === "h") { items.push({ type: "h", price: pt.price }); return { key: "Đã thêm đường ngang tại {p}.", p: { p: TechChart.fmtPrice(pt.price) }, redraw: true }; }
+      if (tool === "h") { items.push({ type: "h", price: pt.price }); if (items.length > MAX_ITEMS) items.shift(); return { key: "Đã thêm đường ngang tại {p}.", p: { p: TechChart.fmtPrice(pt.price) }, redraw: true }; }
       if (!pending) { pending = pt; return { key: "Chọn điểm thứ 2." }; }
       const a = pending, b = pt;
       pending = null;
       items.push({ type: tool, a, b });
+      if (items.length > MAX_ITEMS) items.shift();
       if (tool !== "m") return { key: "Đã vẽ.", redraw: true };
       const i = bars.findIndex(x => x.time === a.time), j = bars.findIndex(x => x.time === b.time), pct = (b.price - a.price) / a.price * 100;
       return { key: "Đo: {d} ({pct}%) qua {n} nến.", p: { d: Fmt.signed(b.price - a.price), pct: Fmt.signed(pct), n: Math.abs(j - i) }, redraw: true };
@@ -4969,12 +5938,15 @@ const ChartDraw = (() => {
       apply, click,
       setTool: t => { tool = tool === t ? "" : t; pending = null; return tool; },
       tool: () => tool, needsTwo: () => TWO_CLICK.has(tool),
+      undo: () => { pending = null; return !!items.pop(); },
       clear: () => { items = []; pending = null; },
+      load: raw => { items = cleanItems(raw); pending = null; },
+      dump: () => items.map(d => d.type === "h" ? { ...d } : { type: d.type, a: { ...d.a }, b: { ...d.b } }),
       count: () => items.length,
     };
   }
 
-  return { create };
+  return { create, cleanItems };
 })();
 // Price table: rows keyed by ticker, per-cell updates that flash only the cells whose text changed, header sort cycle, ★ toggle.
 const BoardView = (() => {
@@ -5119,10 +6091,566 @@ const PortfolioBar = (() => {
     el.innerHTML = `<span>${e(T("Vị thế của bạn"))}: <b>${e(Fmt.moneyBig(s.value))}</b></span>`
       + (s.pnl != null ? `<span>${e(T("Lãi/lỗ"))}: <b class="${Fmt.tone(s.pnl)}">${s.pnl >= 0 ? "+" : "-"}${e(Fmt.moneyBig(Math.abs(s.pnl)))} (${e(Fmt.pct(s.pnlPct))})</b></span>` : "")
       + `<span class="alloc">${bars}</span><span class="muted">${legend}</span>`
+      + `<button data-open-pf="equity" title="${e(T("Đường cong tài sản vs BTC, nhật ký giao dịch và cân bằng lại"))}">📊 ${e(T("Phân tích & Nhật ký"))}</button>`
       + `<span class="muted">${e(T("Chỉ lưu trong trình duyệt này"))}</span>`;
   }
 
+  $("pfBar").addEventListener("click", ev => { const b = ev.target.closest("[data-open-pf]"); if (b) PortfolioDlg.open(b.dataset.openPf, Board.state().sel); });
+
   return { render };
+})();
+// Portfolio Analytics & Trade Journal dialog: transaction log (WAC realized/unrealized P&L), equity curve vs BTC, and rebalance planner.
+const TxLog = (() => {
+  const MAX = 500;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const clean = arr => Array.isArray(arr) ? arr.filter(x => x && CoinParse.isSymbol(x.sym) && (x.side === "buy" || x.side === "sell") && +x.qty > 0 && +x.price >= 0).slice(0, MAX)
+    .map(x => ({ id: /^[a-z0-9]{4,20}$/.test(x.id || "") ? x.id : uid(), sym: x.sym, side: x.side, qty: +x.qty, price: +x.price, fee: +x.fee > 0 ? +x.fee : 0, time: +x.time > 0 ? +x.time : Date.now(), note: typeof x.note === "string" ? x.note.slice(0, 200) : "" })) : [];
+  let list = clean(Prefs.get("txLog", []));
+  const fns = [];
+  const changed = () => { Prefs.set("txLog", list); fns.forEach(f => f()); };
+  const reload = () => { list = clean(Prefs.get("txLog", [])); };
+  addEventListener("storage", e => { if (e.key === Prefs.P + "txLog") { reload(); fns.forEach(f => f()); } });
+
+  function add(tx) {
+    reload();
+    const item = clean([tx])[0];
+    if (!item || list.length >= MAX) return false;
+    list = [item, ...list]; changed(); return true;
+  }
+  function remove(id) { reload(); list = list.filter(x => x.id !== id); changed(); }
+  function merge(raw) {
+    reload();
+    const have = new Set(list.map(x => `${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`));
+    list = [...list, ...clean(raw).filter(x => !have.has(`${x.sym}|${x.side}|${x.qty}|${x.price}|${x.time}`))].slice(0, MAX);
+    changed();
+  }
+  return { all: () => list.slice(), add, remove, merge, onChange: f => fns.push(f) };
+})();
+
+const PortfolioDlg = (() => {
+  const TABS = [["journal", "Nhật ký giao dịch"], ["equity", "Đường cong & Rủi ro"], ["rebal", "Cân bằng lại"]];
+  const DAYS = [30, 90, 180, 365];
+  let tab = "journal", sym = "BTC", days = 90, chart = null, seq = 0, extraUsd = 0, targets = {};
+  const e = s => Dom.esc(s ?? "");
+  const card = (l, v, cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b></div>`;
+
+  function heldRows() {
+    const entries = Holdings.entries();
+    return Object.entries(entries).filter(([, h]) => h.qty > 0).map(([s, h]) => ({ sym: s, qty: h.qty, cost: h.cost, price: Coins.row(s).last || 0 }));
+  }
+
+  function journalHtml() {
+    const txs = TxLog.all(), summary = [...PortfolioMath.replayTxs(txs).values()];
+    let totReal = 0, totUnreal = 0, totFees = 0;
+    const sumRows = summary.map(st => {
+      const last = Coins.row(st.sym).last || 0, val = st.qty * last, unreal = st.qty > 0 && st.cost > 0 && last > 0 ? val - st.qty * st.cost : 0;
+      totReal += st.realized; totUnreal += unreal; totFees += st.fees;
+      return `<tr><td><button class="rchip" data-coin="${e(st.sym)}">${e(st.sym)}</button></td><td>${e(Fmt.qty(st.qty))}</td><td>${st.cost ? e(Fmt.money(st.cost)) : "—"}</td>`
+        + `<td class="${Fmt.tone(st.realized)}">${(st.realized >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(st.realized)))}</td>`
+        + `<td class="${Fmt.tone(unreal)}">${st.qty > 0 ? (unreal >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(unreal))) : "—"}</td><td class="muted">${e(Fmt.money(st.fees))}</td></tr>`;
+    }).join("");
+    const lp = Coins.row(sym).last;
+    return `<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
+      + `<label>${e(T("Loại"))}<select id="txSide"><option value="buy">${e(T("Mua"))}</option><option value="sell">${e(T("Bán"))}</option></select></label>`
+      + `<label>${e(T("Số lượng"))}<input type="number" id="txQty" min="0" step="any" placeholder="0.1"></label>`
+      + `<label>${e(T("Giá (USD)"))}<input type="number" id="txPrice" min="0" step="any" value="${lp ? e(String(+lp.toPrecision(6))) : ""}"></label>`
+      + `<label>${e(T("Phí (USD)"))}<input type="number" id="txFee" min="0" step="any" value="0"></label>`
+      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toISOString().slice(0, 10)}"></label>`
+      + `<label class="wide">${e(T("Ghi chú"))}<input type="text" id="txNote" maxlength="200" placeholder="${e(T("VD: DCA tuần 1"))}"></label>`
+      + `<button class="main" data-pf="addTx">${e(T("Ghi giao dịch"))}</button>`
+      + (summary.length ? `<button data-pf="syncHold" title="${e(T("Cập nhật số lượng và giá vốn WAC từ nhật ký sang vị thế ★"))}">${e(T("Đồng bộ sang vị thế ★"))}</button>` : "") + `</div>`
+      + (summary.length ? `<div class="cards">${card(T("Lãi/lỗ đã chốt"), (totReal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totReal)), Fmt.tone(totReal))}`
+        + `${card(T("Lãi/lỗ chưa chốt"), (totUnreal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totUnreal)), Fmt.tone(totUnreal))}${card(T("Tổng phí"), Fmt.money(totFees))}</div>`
+        + `<div class="dsec"><b>${e(T("Tổng hợp theo coin (WAC)"))}</b></div>`
+        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>` : "")
+      + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${txs.length})</b></div>`
+      + (txs.length ? `<table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
+        + txs.slice(0, 100).map(t => `<tr><td class="muted">${e(Fmt.date(t.time))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted">${e(T("Chưa có giao dịch nào. Ghi lệnh mua/bán ở trên để theo dõi giá vốn WAC và lãi đã chốt."))}</p>`);
+  }
+
+  async function loadEquity() {
+    const box = $("pfEqBox"); if (!box) return;
+    const held = heldRows().filter(h => Coins.pair(h.sym));
+    if (!held.length) { box.innerHTML = `<p class="muted">${e(T("Chưa có vị thế coin có cặp USDT Binance để vẽ đường cong tài sản."))}</p>`; return; }
+    const my = ++seq;
+    box.innerHTML = `<p class="muted">${e(T("Đang tải nến ngày cho {n} coin…", { n: held.length }))}</p>`;
+    try {
+      const syms = [...new Set(["BTC", ...held.map(h => h.sym)])];
+      const map = new Map();
+      await Promise.all(syms.map(async s => { const b = await DailyBars.get(Coins.pair(s), days + 20); if (b && b.length) map.set(s, b); }));
+      if (my !== seq) return;
+      const res = PortfolioMath.equityCurve(held, map, map.get("BTC"), days);
+      if (!res) { box.innerHTML = `<p class="muted">${e(T("Không đủ lịch sử chung giữa các coin trong kỳ này."))}</p>`; return; }
+      box.innerHTML = `<div class="cards">${card(T("Lợi suất danh mục ({d}d)", { d: res.days }), Fmt.pct(res.totalReturnPct, 1), Fmt.tone(res.totalReturnPct))}`
+        + `${card(T("So với giữ 100% BTC"), Fmt.pct(res.alphaPct, 1), Fmt.tone(res.alphaPct))}`
+        + `${card(T("Sụt giảm tối đa"), Fmt.pct(res.maxDdPct, 1), "down")}`
+        + `${card(T("Beta với BTC"), res.beta == null ? "—" : Fmt.en(res.beta, 2))}`
+        + `${card(T("Biến động năm"), res.annualVol == null ? "—" : Fmt.en(res.annualVol, 1) + "%")}</div>`
+        + `<div class="cbox sc-box tall"><div class="clegend" id="pfEqL"></div><div class="chost" id="pfEqH"></div></div>`
+        + `<p class="sc-note">${e(T("Ước tính lùi từ vị thế hiện tại (chỉ số gốc = 100, gồm {list}). Không phản ánh các giao dịch mua/bán giữa kỳ.", { list: res.covered.join(", ") }))}</p>`;
+      if (chart) chart.destroy();
+      chart = SeriesChart.create($("pfEqH"), { legend: $("pfEqL"), fmt: v => Fmt.en(v, 1) });
+      chart.set([{ title: T("Danh mục (gốc 100)"), type: "area", color: "#14b8a6", data: res.curve.map(c => ({ time: c.time, value: c.idx })) },
+        { title: T("Giữ 100% BTC"), color: "#f59e0b", data: res.curve.map(c => ({ time: c.time, value: c.btcIdx })) }]);
+    } catch (err) {
+      if (my === seq) { console.warn("PortfolioDlg.loadEquity - fail", err.message); box.innerHTML = `<div class="errbox">${e(T("Không tải được dữ liệu lịch sử từ Binance."))}</div>`; }
+    }
+  }
+
+  function rebalHtml() {
+    const held = heldRows().filter(r => r.price > 0);
+    if (!held.length) return `<p class="muted">${e(T("Thêm vị thế (số lượng > 0) trong ★ Danh mục trước khi dùng Cân bằng lại."))}</p>`;
+    const total = held.reduce((t, r) => t + r.qty * r.price, 0);
+    for (const r of held) if (!(targets[r.sym] >= 0)) targets[r.sym] = +(r.qty * r.price / total * 100).toFixed(1);
+    const plan = PortfolioMath.rebalance(held, targets, extraUsd);
+    return `<div class="posform"><label>${e(T("Vốn nạp thêm (USD, có thể âm nếu rút)"))}<input type="number" id="rbExtra" step="any" value="${e(extraUsd)}"></label>`
+      + `<button data-pf="eqWeight">${e(T("Chia đều %"))}</button></div>`
+      + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Hiện tại"))}</th><th>${e(T("% hiện tại"))}</th><th>${e(T("% mục tiêu"))}</th><th>${e(T("Cần thao tác"))}</th><th>${e(T("Số lượng"))}</th></tr></thead><tbody>`
+      + held.map(r => {
+        const it = plan && plan.items.find(x => x.sym === r.sym);
+        const act = !it || it.action === "hold" ? `<span class="muted">${e(T("Giữ nguyên"))}</span>`
+          : `<b class="${it.action === "buy" ? "up" : "down"}">${e(it.action === "buy" ? T("Mua") : T("Bán"))} ${e(Fmt.moneyBig(Math.abs(it.diffUsd)))}</b>`;
+        return `<tr><td><b>${e(r.sym)}</b></td><td>${e(Fmt.moneyBig(r.qty * r.price))}</td><td>${e(Fmt.en(it ? it.curPct : 0, 1))}%</td>`
+          + `<td><input type="number" class="rb-w" data-rb="${e(r.sym)}" min="0" max="100" step="0.5" value="${e(targets[r.sym])}"></td>`
+          + `<td>${act}</td><td class="muted">${it && it.action !== "hold" ? (it.diffQty > 0 ? "+" : "") + e(Fmt.qty(it.diffQty)) + " " + e(r.sym) : "—"}</td></tr>`;
+      }).join("") + `</tbody></table>`
+      + (plan ? `<p class="sc-note">${e(T("Tổng % nhập: {w}% (tự chuẩn hoá về 100%). Tổng danh mục sau cân bằng: {v}.", { w: Fmt.en(plan.weightSum, 1), v: Fmt.moneyBig(plan.totalTarget) }))}</p>` : "");
+  }
+
+  function render() {
+    const dlg = $("toolDlg");
+    dlg.dataset.kind = "portfolio";
+    if (chart) { chart.destroy(); chart = null; }
+    const body = tab === "journal" ? journalHtml() : tab === "rebal" ? rebalHtml()
+      : `<div class="dsec"><b>${e(T("Đường cong tài sản vs BTC"))}</b><span class="seg">${DAYS.map(d => `<button data-pf="days" data-v="${d}"${d === days ? ' class="on"' : ""}>${d}d</button>`).join("")}</span></div><div id="pfEqBox"></div>`;
+    dlg.innerHTML = `<div class="dlg-head"><b>📊 ${e(T("Phân tích danh mục & Nhật ký"))}</b><button data-pf="close">✕</button></div>`
+      + `<nav class="dtabs">${TABS.map(([k, l]) => `<button data-pf="tab" data-v="${k}"${k === tab ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</nav>`
+      + `<div class="dlg-body">${body}</div>`;
+    if (tab === "equity") loadEquity();
+  }
+
+  function open(t = "journal", s = "") {
+    if (TABS.some(x => x[0] === t)) tab = t;
+    if (CoinParse.isSymbol(s)) sym = s;
+    render();
+    if (!$("toolDlg").open) $("toolDlg").showModal();
+  }
+
+  function init() {
+    const dlg = $("toolDlg");
+    dlg.addEventListener("click", ev => {
+      if (dlg.dataset.kind !== "portfolio") return;
+      const b = ev.target.closest("[data-pf]");
+      if (!b) return;
+      const a = b.dataset.pf;
+      if (a === "close") dlg.close();
+      if (a === "tab") { tab = b.dataset.v; render(); }
+      if (a === "days") { days = +b.dataset.v; render(); }
+      if (a === "addTx") {
+        const s = CoinParse.norm($("txSym").value), ok = CoinParse.isSymbol(s) && TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value) || Date.now(), note: $("txNote").value });
+        if (!ok) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
+        sym = s; render();
+      }
+      if (a === "delTx") { TxLog.remove(b.dataset.id); render(); }
+      if (a === "syncHold") {
+        const rep = PortfolioMath.replayTxs(TxLog.all());
+        for (const [s, st] of rep) { Holdings.set(s, { qty: st.qty > 0 ? +st.qty.toPrecision(8) : null, cost: st.cost > 0 ? +st.cost.toPrecision(6) : null }); if (st.qty > 0 && !Watch.has(s)) Watch.add([s]); }
+        Controls.say("good", "✔ Đã đồng bộ {n} coin từ nhật ký sang vị thế ★.", { n: rep.size });
+      }
+      if (a === "eqWeight") {
+        const held = heldRows().filter(r => r.price > 0), w = +(100 / Math.max(1, held.length)).toFixed(1);
+        held.forEach(r => { targets[r.sym] = w; }); render();
+      }
+    });
+    dlg.addEventListener("input", ev => {
+      if (dlg.dataset.kind !== "portfolio" || tab !== "rebal") return;
+      if (ev.target.id === "rbExtra") { extraUsd = +ev.target.value || 0; render(); const el = $("rbExtra"); if (el) el.focus(); }
+      if (ev.target.dataset.rb) { targets[ev.target.dataset.rb] = +ev.target.value || 0; render(); const el = dlg.querySelector(`[data-rb="${ev.target.dataset.rb}"]`); if (el) el.focus(); }
+    });
+    dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } });
+  }
+
+  return { init, open };
+})();
+// Futures tab sub-bar & specialized panels: All Perpetuals summary bar, Cash & Carry Funding Arbitrage scanner, Realtime Liquidations & OI Divergence.
+const FuturesPanel = (() => {
+  const MODES = [["all", "Tất cả hợp đồng"], ["arb", "💰 Funding Arbitrage"], ["liq", "🔥 Thanh lý & OI"]];
+  let mode = "all", posOnly = true, minLiq = 0, oiMap = new Map(), oiLoading = false, unsubLiq = null, liqTimer = 0;
+  const e = s => Dom.esc(s ?? "");
+  const card = (l, v, sub = "", cls = "") => `<div class="card"><span>${e(l)}</span><b class="${cls}">${e(v)}</b>${sub ? `<em class="muted">${e(sub)}</em>` : ""}</div>`;
+
+  function ensureOi(futRows) {
+    if (oiLoading || !futRows.length || oiMap.size >= 15) return;
+    oiLoading = true;
+    const topPairs = futRows.slice().sort((a, b) => b.qvol - a.qvol).slice(0, 20).map(f => f.pair);
+    Futures.oiBatch(topPairs, 20).then(m => { oiMap = m; oiLoading = false; if (Board.state().tab === "futures") Board.draw(true); }).catch(() => { oiLoading = false; });
+  }
+
+  function ensureLiq(active) {
+    if (active && !unsubLiq) {
+      unsubLiq = LiqStream.sub(() => {
+        if (!liqTimer) liqTimer = setTimeout(() => { liqTimer = 0; if (Board.state().tab === "futures") renderPanel(); }, 400);
+      });
+    } else if (!active && unsubLiq) { unsubLiq(); unsubLiq = null; clearTimeout(liqTimer); liqTimer = 0; }
+  }
+
+  function overviewCards(futRows) {
+    const ov = DerivMath.marketOverview(futRows, oiMap), lt = LiqStream.totals();
+    if (!ov) return "";
+    return `<div class="cards fut-cards">`
+      + card(T("KL futures 24h"), Fmt.moneyBig(ov.totalVol), T("{n} hợp đồng", { n: ov.count }))
+      + card(ov.weightedBy === "oi" ? T("Funding TB (theo OI)") : T("Funding TB (theo KL)"), Fmt.pct(ov.weightedFunding, 4), `≈ ${Fmt.pct(ov.weightedFunding * 3 * 365, 1)}/y`, BoardCols.C.funding.f({ funding: ov.weightedFunding }).c)
+      + (ov.totalOi > 0 ? card(T("OI top 20 hợp đồng"), Fmt.moneyBig(ov.totalOi)) : "")
+      + card(T("Funding nóng / âm"), `${ov.hotLong} / ${ov.negShort}`, T("> 0,03% / < 0%"))
+      + (lt.count > 0 ? card(T("Thanh lý phiên (L / S)"), `${Fmt.moneyBig(lt.longUsd)} / ${Fmt.moneyBig(lt.shortUsd)}`, T("{n} lệnh", { n: lt.count })) : "")
+      + `</div>`;
+  }
+
+  function arbHtml(futRows) {
+    const list = DerivMath.cashAndCarry(futRows, s => Coins.row(s).src === "binance" ? Coins.row(s).last : null, { posOnly }).slice(0, 60);
+    const body = list.length ? `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Giá Spot"))}</th><th>${e(T("Giá mark"))}</th><th>${e(T("Chênh Basis"))}</th><th>Funding 8h</th><th>${e(T("APR ước tính"))}</th><th>${e(T("Hoà phí"))}</th><th>${e(T("KL 24h"))}</th></tr></thead><tbody>`
+      + list.map(r => `<tr data-coin="${e(r.sym)}"><td><b>${e(r.sym)}</b>${r.mult > 1 ? ` <span class="muted">×${r.mult}</span>` : ""}</td><td>${e(Fmt.money(r.spot))}</td><td>${e(Fmt.money(r.mark))}</td>`
+        + `<td class="${Fmt.tone(r.basisPct)}">${e(Fmt.pct(r.basisPct, 3))}</td><td class="${BoardCols.C.funding.f(r).c}">${e(Fmt.pct(r.funding, 4))}</td>`
+        + `<td class="${Fmt.tone(r.apr)}"><b>${e(Fmt.pct(r.apr, 1))}</b></td><td class="muted">${r.breakEvenPeriods != null ? e(T("{n} kỳ (~{d}d)", { n: r.breakEvenPeriods, d: r.breakEvenDays })) : "—"}</td><td>${e(Fmt.moneyBig(r.qvol))}</td></tr>`).join("")
+      + `</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cặp đủ điều kiện (cần cùng niêm yết Spot & Futures Binance, KL ≥ $1M)."))}</p>`;
+    return `<div class="dsec"><b>💰 ${e(T("Quét Funding Rate Arbitrage (Long Spot + Short Perp)"))}</b>`
+      + `<label class="chk"><input type="checkbox" data-fm="posOnly"${posOnly ? " checked" : ""}> ${e(T("Chỉ hiện Funding dương"))}</label></div>${body}`
+      + `<p class="sc-note">${e(T("Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding 8h/lần. Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư."))}</p>`;
+  }
+
+  function liqOiHtml(futRows) {
+    const tot = LiqStream.totals(), all = LiqStream.recent(), shown = minLiq ? all.filter(x => x.usd >= minLiq) : all;
+    const totUsd = tot.longUsd + tot.shortUsd, lPct = totUsd > 0 ? tot.longUsd / totUsd * 100 : 50;
+    const st = LiqStream.status();
+    const divRows = futRows.filter(f => oiMap.has(f.pair)).sort((a, b) => (oiMap.get(b.pair).oiv || 0) - (oiMap.get(a.pair).oiv || 0)).map(f => {
+      const o = oiMap.get(f.pair), d = DerivMath.oiDivergence(f.pct, o.oiPct24h);
+      return `<tr data-coin="${e(f.sym)}"><td><b>${e(f.sym)}</b></td><td class="${Fmt.tone(f.pct)}">${e(Fmt.pct(f.pct, 1))}</td><td>${e(Fmt.moneyBig(o.oiv))}</td><td class="${Fmt.tone(o.oiPct24h)}">${o.oiPct24h == null ? "—" : e(Fmt.pct(o.oiPct24h, 1))}</td><td class="${d.tone}">${e(T(d.label))}</td></tr>`;
+    }).join("");
+    const fmtT = t => new Date(t).toLocaleTimeString(I18n.lang, { hour12: false });
+    return `<div class="dsec"><b>🔥 ${e(T("Thanh lý phái sinh realtime (Binance Futures)"))}</b>`
+      + `<span class="badge ${st === "live" ? "live" : ""}">${e(st === "live" ? T("● Đang nhận") : T("Đang kết nối…"))}</span>`
+      + `<span class="seg">${[0, 10e3, 50e3, 100e3].map(v => `<button data-fm="minLiq" data-v="${v}"${v === minLiq ? ' class="on"' : ""}>${v ? "≥$" + Fmt.big(v) : e(T("Tất cả"))}</button>`).join("")}</span>`
+      + `<button data-fm="resetLiq" title="${e(T("Xoá bộ đếm phiên"))}">↺</button></div>`
+      + `<div class="sides"><span class="down">${e(T("Cháy Long {v}", { v: Fmt.moneyBig(tot.longUsd) }))}</span><span class="muted">${e(T("{n} lệnh trong phiên", { n: tot.count }))}</span><span class="up">${e(T("Cháy Short {v}", { v: Fmt.moneyBig(tot.shortUsd) }))}</span>`
+      + `<div class="sbar"><i class="down" style="width:${lPct.toFixed(1)}%"></i><i class="up" style="flex:1"></i></div></div>`
+      + (shown.length ? `<table class="dtable"><thead><tr><th>${e(T("Giờ"))}</th><th>Coin</th><th>${e(T("Vị thế bị cháy"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th></tr></thead><tbody>`
+        + shown.slice(0, 40).map(x => `<tr data-coin="${e(x.sym)}"${x.usd >= 50e3 ? ' class="wall"' : ""}><td class="muted">${e(fmtT(x.t))}</td><td><b>${e(x.sym)}</b></td><td class="${x.side === "LONG" ? "down" : "up"}"><b>${x.side}</b></td><td>${e(Fmt.money(x.price))}</td><td><b>${e(Fmt.moneyBig(x.usd))}</b></td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted pad">${e(T("Đang lắng nghe luồng thanh lý từ Binance Futures… (lệnh sẽ hiện ngay khi có vị thế bị thanh lý)"))}</p>`)
+      + `<div class="dsec"><b>📊 ${e(T("Phân kỳ Giá & Hợp đồng mở (OI) 24h — Top 20"))}</b></div>`
+      + (divRows ? `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Giá 24h"))}</th><th>OI (USD)</th><th>${e(T("OI 24h"))}</th><th>${e(T("Diễn giải"))}</th></tr></thead><tbody>${divRows}</tbody></table>`
+        : `<p class="muted pad">${e(T("Đang tải dữ liệu OI 24h…"))}</p>`);
+  }
+
+  function renderPanel() {
+    const box = $("futExtra"), futRows = Board.state().fut || [];
+    if (!box) return;
+    if (mode === "all") { box.hidden = true; box.innerHTML = ""; $("board").hidden = false; return; }
+    $("board").hidden = true;
+    box.hidden = false;
+    box.innerHTML = mode === "arb" ? arbHtml(futRows) : liqOiHtml(futRows);
+  }
+
+  function barHtml() {
+    const futRows = Board.state().fut || [];
+    ensureOi(futRows);
+    ensureLiq(true);
+    return `<div class="fut-sub"><div class="seg">${MODES.map(([k, l]) => `<button data-fm="mode" data-v="${k}"${k === mode ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</div>${overviewCards(futRows)}</div>`;
+  }
+
+  function act(el) {
+    const b = el.closest("[data-fm]");
+    if (!b) return false;
+    const f = b.dataset.fm;
+    if (f === "mode") { mode = b.dataset.v; renderPanel(); return true; }
+    if (f === "posOnly") { posOnly = b.checked; renderPanel(); return false; }
+    if (f === "minLiq") { minLiq = +b.dataset.v || 0; renderPanel(); return false; }
+    if (f === "resetLiq") { LiqStream.reset(); renderPanel(); return false; }
+    return false;
+  }
+
+  function onLeave() { ensureLiq(false); const box = $("futExtra"); if (box) { box.hidden = true; box.innerHTML = ""; } $("board").hidden = false; }
+
+  return { barHtml, renderPanel, act, onLeave, isCustomMode: () => mode !== "all" };
+})();
+// Relative Rotation Graph (RRG) SVG & quadrant breakdown vs BTC, mounted inside the Correlation tab (reuses loaded daily bars).
+const RrgView = (() => {
+  const e = s => Dom.esc(s ?? "");
+  const QUADS = [
+    ["leading", "Dẫn dắt (Leading)", "#22c55e", "Mạnh hơn BTC & động lượng tăng"],
+    ["weakening", "Suy yếu (Weakening)", "#eab308", "Mạnh hơn BTC nhưng động lượng giảm"],
+    ["improving", "Cải thiện (Improving)", "#3b82f6", "Yếu hơn BTC nhưng động lượng đang tăng"],
+    ["lagging", "Tụt hậu (Lagging)", "#ef4444", "Yếu hơn BTC & động lượng giảm"],
+  ];
+  const COLOR = Object.fromEntries(QUADS.map(q => [q[0], q[2]]));
+
+  function html(seriesMap, syms) {
+    const rrg = SeasonRrg.computeRrg(seriesMap, syms, "BTC");
+    if (!rrg) return "";
+    const W = 520, H = 360, P = 30, min = 92, max = 108;
+    const sx = v => (P + (v - min) / (max - min) * (W - P * 2)).toFixed(1);
+    const sy = v => (H - P - (v - min) / (max - min) * (H - P * 2)).toFixed(1);
+    const cx = sx(100), cy = sy(100);
+    const trails = rrg.items.map(it => {
+      const c = COLOR[it.quad], pts = it.trail.map(p => `${sx(p.x)},${sy(p.y)}`).join(" ");
+      const hx = sx(it.x), hy = sy(it.y);
+      const dots = it.trail.slice(0, -1).map((p, i) => `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${2 + i * 0.4}" fill="${c}" fill-opacity=".45"/>`).join("");
+      return `<g data-coin="${e(it.sym)}" class="rrg-pt"><title>${e(it.sym)} · RS-Ratio ${Fmt.en(it.x, 2)} · RS-Mom ${Fmt.en(it.y, 2)}</title>`
+        + `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="1.5" stroke-opacity=".75"/>${dots}`
+        + `<circle cx="${hx}" cy="${hy}" r="4.5" fill="${c}" stroke="var(--panel)" stroke-width="1.2"/>`
+        + `<text x="${(+hx + 6).toFixed(1)}" y="${(+hy + 3).toFixed(1)}" class="rrg-lbl">${e(it.sym)}</text></g>`;
+    }).join("");
+
+    const svg = `<svg viewBox="0 0 ${W} ${H}" class="rrg-svg" role="img">`
+      + `<rect x="${P}" y="${P}" width="${cx - P}" height="${cy - P}" fill="#3b82f6" fill-opacity=".07"/>`
+      + `<rect x="${cx}" y="${P}" width="${W - P - cx}" height="${cy - P}" fill="#22c55e" fill-opacity=".08"/>`
+      + `<rect x="${P}" y="${cy}" width="${cx - P}" height="${H - P - cy}" fill="#ef4444" fill-opacity=".07"/>`
+      + `<rect x="${cx}" y="${cy}" width="${W - P - cx}" height="${H - P - cy}" fill="#eab308" fill-opacity=".08"/>`
+      + `<line x1="${P}" y1="${cy}" x2="${W - P}" y2="${cy}" stroke="var(--line)" stroke-dasharray="4 3"/>`
+      + `<line x1="${cx}" y1="${P}" x2="${cx}" y2="${H - P}" stroke="var(--line)" stroke-dasharray="4 3"/>`
+      + `<text x="${W - P - 4}" y="${P + 13}" text-anchor="end" class="rrg-q" fill="#22c55e">${e(T("Dẫn dắt"))}</text>`
+      + `<text x="${P + 4}" y="${P + 13}" class="rrg-q" fill="#3b82f6">${e(T("Cải thiện"))}</text>`
+      + `<text x="${W - P - 4}" y="${H - P - 5}" text-anchor="end" class="rrg-q" fill="#eab308">${e(T("Suy yếu"))}</text>`
+      + `<text x="${P + 4}" y="${H - P - 5}" class="rrg-q" fill="#ef4444">${e(T("Tụt hậu"))}</text>`
+      + `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" class="rrg-ax">${e(T("Sức mạnh tương đối so với BTC (RS-Ratio) →"))}</text>`
+      + `${trails}</svg>`;
+
+    const groups = QUADS.map(([q, label, color, tip]) => {
+      const list = rrg.items.filter(x => x.quad === q);
+      return `<div class="rrg-g" title="${e(T(tip))}"><b style="color:${color}">● ${e(T(label))} (${list.length})</b><div>`
+        + (list.length ? list.map(x => `<button class="rchip" data-coin="${e(x.sym)}">${e(x.sym)}</button>`).join("") : `<span class="muted">—</span>`)
+        + `</div></div>`;
+    }).join("");
+
+    return `<div class="dsec"><b>🔄 ${e(T("Xoay tua dòng tiền so với BTC (RRG)"))}</b></div>`
+      + `<div class="rrg-wrap">${svg}<div class="rrg-groups">${groups}</div></div>`
+      + `<p class="sc-note">${e(T("Vòng xoay điển hình theo chiều kim đồng hồ: Cải thiện → Dẫn dắt → Suy yếu → Tụt hậu. Mỗi đuôi gồm 5 mốc gần nhất (cách nhau 5 ngày); bấm mã coin để mở chi tiết."))}</p>`;
+  }
+
+  return { html };
+})();
+// Monthly & Quarterly Returns Heatmap (Seasonality) inside the coin detail "Tổng quan" tab, lazy-loaded on click.
+const SeasonView = (() => {
+  const MONTHS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"];
+  const cache = new Map();
+  let curSym = "", openSym = "", seq = 0, wired = false;
+  const e = s => Dom.esc(s ?? "");
+
+  function cell(v) {
+    if (v == null) return `<td class="muted">–</td>`;
+    const p = Math.min(100, Math.round(Math.abs(v) * 2.5));
+    return `<td style="background:color-mix(in srgb, var(${v >= 0 ? "--cr-pos" : "--cr-neg"}) ${p}%, var(--panel))" class="${Fmt.tone(v)}">${e(Fmt.pct(v, 1))}</td>`;
+  }
+
+  function tableHtml(res) {
+    const head = `<tr><th>${e(T("Năm"))}</th>${MONTHS.map(m => `<th>${e(T(m))}</th>`).join("")}<th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>${e(T("Cả năm"))}</th></tr>`;
+    const body = res.years.map(y => `<tr><td><b>${y}</b></td>`
+      + Array.from({ length: 12 }, (_, m) => cell(res.cells.get(`${y}-${m}`))).join("")
+      + [1, 2, 3, 4].map(q => cell(res.quarters.get(`${y}-Q${q}`))).join("")
+      + cell(res.yearTotal.get(y)) + `</tr>`).join("");
+    const avg = `<tr class="ss-sum"><td>${e(T("Trung bình"))}</td>${res.monthAvg.map(cell).join("")}<td colspan="5"></td></tr>`;
+    const med = `<tr class="ss-sum"><td>${e(T("Trung vị"))}</td>${res.monthMed.map(cell).join("")}<td colspan="5"></td></tr>`;
+    return `<div class="wl-scroll"><table class="dtable ss-tbl"><thead>${head}</thead><tbody>${body}${avg}${med}</tbody></table></div>`
+      + `<p class="sc-note">${e(T("Tính theo nến ngày Binance (UTC, tối đa ~8 năm). Quá khứ không bảo đảm tương lai."))}</p>`;
+  }
+
+  async function load(sym) {
+    const box = $("dSeasonBody"); if (!box) return;
+    const pair = Coins.pair(sym);
+    if (!pair) { box.innerHTML = `<p class="muted">${e(T("{s} không có cặp USDT trên Binance.", { s: sym }))}</p>`; return; }
+    const hit = cache.get(pair);
+    if (hit && Date.now() - hit.at < 15 * 60e3) { box.innerHTML = tableHtml(hit.res); return; }
+    const my = ++seq;
+    box.innerHTML = `<p class="muted">${e(T("Đang tải lịch sử nến ngày…"))}</p>`;
+    try {
+      const bars = await Spot.klines(pair, "1d", 3000);
+      if (my !== seq || curSym !== sym) return;
+      const res = SeasonRrg.monthlyReturns(bars);
+      if (!res) { box.innerHTML = `<p class="muted">${e(T("Không đủ dữ liệu lịch sử."))}</p>`; return; }
+      cache.set(pair, { at: Date.now(), res });
+      const b = $("dSeasonBody"); if (b) b.innerHTML = tableHtml(res);
+    } catch (err) {
+      if (my === seq) { console.warn("SeasonView.load - fail", pair, err.message); const b = $("dSeasonBody"); if (b) b.innerHTML = `<div class="errbox">${e(T("Không tải được dữ liệu từ Binance."))}</div>`; }
+    }
+  }
+
+  function wire() {
+    if (wired) return; wired = true;
+    $("detail").addEventListener("click", ev => {
+      if (!ev.target.closest("#dSeasonBtn")) return;
+      openSym = openSym === curSym ? "" : curSym;
+      render(curSym);
+    });
+  }
+
+  function html(sym) {
+    curSym = sym;
+    const pair = Coins.pair(sym);
+    if (!pair) return "";
+    const isOpen = openSym === sym;
+    return `<div class="dsec"><b>📅 ${e(T("Lợi suất theo tháng / quý"))}</b><button id="dSeasonBtn">${e(isOpen ? T("Thu gọn") : T("Xem bảng mùa vụ"))}</button></div><div id="dSeasonBody">${isOpen ? "" : ""}</div>`;
+  }
+
+  function render(sym) {
+    wire();
+    const wrap = $("dSeason");
+    if (!wrap) return;
+    wrap.innerHTML = html(sym);
+    if (openSym === sym) load(sym);
+  }
+
+  return { render };
+})();
+// "Tin tức" detail tab: per-coin filtered news + full market crypto feed (Tree News) + Binance announcements.
+const NewsView = (() => {
+  let sym = "", mode = "coin", seq = 0, wired = false;
+  const e = s => Dom.esc(s ?? "");
+
+  function ago(ms) {
+    if (!(ms > 0)) return "";
+    const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    if (diff < 60) return T("{n}s trước", { n: diff });
+    if (diff < 3600) return T("{n}p trước", { n: Math.floor(diff / 60) });
+    if (diff < 86400) return T("{n}h trước", { n: Math.floor(diff / 3600) });
+    return Fmt.date(ms);
+  }
+
+  function itemHtml(x) {
+    const title = x.url ? `<a href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.title)} ↗</a>` : `<span>${e(x.title)}</span>`;
+    const tags = (x.coins || []).map(c => `<button class="rchip" data-coin="${e(c)}">${e(c)}</button>`).join("");
+    return `<li class="nw-item"><div class="nw-t">${title}</div><div class="nw-m"><span class="badge">${e(x.source || "News")}</span><span class="muted">${e(ago(x.time))}</span>${tags}</div></li>`;
+  }
+
+  async function render() {
+    const el = $("dNews"); if (!el) return;
+    const my = ++seq, name = Coins.name(sym);
+    const seg = `<div class="dsec"><b>📰 ${e(T("Tin tức"))}</b><span class="seg">`
+      + `<button data-nm="coin"${mode === "coin" ? ' class="on"' : ""}>${e(sym)}</button>`
+      + `<button data-nm="all"${mode === "all" ? ' class="on"' : ""}>${e(T("Thị trường"))}</button>`
+      + `<button data-nm="binance"${mode === "binance" ? ' class="on"' : ""}>Binance</button></span></div>`;
+    el.innerHTML = seg + `<p class="pad muted">${e(T("Đang tải tin tức…"))}</p>`;
+    try {
+      const list = mode === "binance" ? await NewsClient.binance() : await NewsClient.market();
+      if (my !== seq) return;
+      const shown = mode === "coin" ? NewsClient.filterCoin(list, sym, name) : list;
+      el.innerHTML = seg + (shown.length ? `<ul class="nw-list">${shown.slice(0, 40).map(itemHtml).join("")}</ul>`
+        : `<p class="pad muted">${e(T("Chưa có tin gần đây nhắc tới {s}. Thử chuyển sang mục Thị trường.", { s: sym }))}</p>`)
+        + `<p class="sc-note">${e(T("Nguồn: Tree News & Thông báo Binance (chỉ đọc, mở liên kết ngoài ở tab mới)."))}</p>`;
+    } catch (err) {
+      if (my !== seq) return;
+      console.warn("NewsView.render - fail", mode, err.message);
+      el.innerHTML = seg + `<div class="errbox">${e(T("Không tải được tin tức lúc này."))} <button data-nm="${e(mode)}">${e(T("Thử lại"))}</button></div>`;
+    }
+  }
+
+  function wire() {
+    if (wired) return; wired = true;
+    $("dNews").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-nm]");
+      if (b) { mode = b.dataset.nm; render(); }
+    });
+  }
+
+  function open(s) { wire(); sym = s; render(); }
+  function close() { seq++; }
+
+  return { open, close };
+})();
+// Command Palette (Ctrl+K or /): quick jump to any coin, tab, or calculator / portfolio tool.
+const CmdPalette = (() => {
+  const e = s => Dom.esc(s ?? "");
+  let q = "", idx = 0, items = [];
+
+  function actions() {
+    const out = [];
+    for (const t of Board.TABS) out.push({ kind: "tab", id: t.id, label: T(t.label), sub: T("Chuyển tab"), key: t.id + " " + T(t.label) });
+    out.push({ kind: "tool", id: "pf:journal", label: T("Nhật ký giao dịch & Lãi/lỗ đã chốt"), sub: T("Danh mục"), key: "journal portfolio pnl nhat ky" });
+    out.push({ kind: "tool", id: "pf:equity", label: T("Đường cong tài sản vs BTC & Beta"), sub: T("Danh mục"), key: "equity curve beta drawdown duong cong" });
+    out.push({ kind: "tool", id: "pf:rebal", label: T("Cân bằng lại danh mục (Rebalance)"), sub: T("Danh mục"), key: "rebalance can bang" });
+    out.push({ kind: "tool", id: "calc:dca", label: T("DCA & Smart DCA theo Fear & Greed"), sub: T("Công cụ"), key: "dca smart fear greed backtest" });
+    out.push({ kind: "tool", id: "calc:mcap", label: T("Vốn hoá mục tiêu (MarketCapOf)"), sub: T("Công cụ"), key: "mcap fdv marketcapof von hoa" });
+    out.push({ kind: "tool", id: "calc:avg", label: T("Tính trung bình giá (Avg Down)"), sub: T("Công cụ"), key: "avg down trung binh gia" });
+    out.push({ kind: "tool", id: "calc:il", label: T("Tính Impermanent Loss (LP DEX)"), sub: T("Công cụ"), key: "il impermanent loss lp" });
+    out.push({ kind: "tool", id: "alerts", label: T("Cảnh báo giá, Funding & Tín hiệu"), sub: T("Công cụ"), key: "alert canh bao funding" });
+    return out;
+  }
+
+  function search(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    const res = [];
+    const seen = new Set();
+    const addCoin = (sym, name) => {
+      if (!sym || seen.has(sym)) return;
+      seen.add(sym);
+      if (!s || sym.toLowerCase().includes(s) || (name || "").toLowerCase().includes(s)) {
+        res.push({ kind: "coin", id: sym, label: sym, sub: name || "Binance", exact: sym.toLowerCase() === s ? 1 : 0 });
+      }
+    };
+    Watch.all().forEach(c => addCoin(c, Coins.name(c)));
+    Coins.list().forEach(g => addCoin(g.sym, g.name));
+    Coins.spotBases().forEach(c => addCoin(c, Coins.name(c)));
+    res.sort((a, b) => (b.exact || 0) - (a.exact || 0));
+    const coins = res.slice(0, s ? 12 : 8);
+    const acts = actions().filter(a => !s || a.label.toLowerCase().includes(s) || a.key.toLowerCase().includes(s)).slice(0, 10);
+    return s ? [...coins, ...acts] : [...acts.slice(0, 6), ...coins];
+  }
+
+  function run(it) {
+    if (!it) return;
+    $("toolDlg").close();
+    if (it.kind === "coin") { Board.select(it.id, true); return; }
+    if (it.kind === "tab") { Board.setTab(it.id); return; }
+    if (it.id === "alerts") { PersonalUI.openAlerts(Board.state().sel); return; }
+    if (it.id.startsWith("pf:")) { PortfolioDlg.open(it.id.slice(3), Board.state().sel); return; }
+    if (it.id.startsWith("calc:")) { CalcUI.open(Board.state().sel, it.id.slice(5)); return; }
+  }
+
+  function paintList() {
+    items = search(q);
+    idx = Math.max(0, Math.min(idx, Math.max(0, items.length - 1)));
+    const box = $("cmdList"); if (!box) return;
+    box.innerHTML = items.length ? items.map((it, i) => `<button class="cmd-it${i === idx ? " on" : ""}" data-cmd-i="${i}">`
+      + `<span class="badge">${e(it.kind === "coin" ? "Coin" : it.kind === "tab" ? "Tab" : "Tool")}</span>`
+      + `<b>${e(it.label)}</b><span class="muted">${e(it.sub)}</span></button>`).join("")
+      : `<p class="muted pad">${e(T("Không tìm thấy kết quả."))}</p>`;
+  }
+
+  function open() {
+    const dlg = $("toolDlg");
+    q = ""; idx = 0;
+    dlg.dataset.kind = "cmd";
+    dlg.innerHTML = `<div class="dlg-head"><b>⌘ ${e(T("Tìm nhanh (Ctrl+K)"))}</b><button data-cmd="close">✕</button></div>`
+      + `<div class="dlg-body"><input type="search" id="cmdIn" class="cmd-in" placeholder="${e(T("Gõ mã coin, tên tab hoặc công cụ…"))}" autocomplete="off" spellcheck="false">`
+      + `<div id="cmdList" class="cmd-list"></div></div>`;
+    paintList();
+    if (!dlg.open) dlg.showModal();
+    $("cmdIn").focus();
+  }
+
+  function init() {
+    const btn = $("cmdBtn");
+    if (btn) btn.onclick = open;
+    const dlg = $("toolDlg");
+    dlg.addEventListener("input", ev => { if (dlg.dataset.kind === "cmd" && ev.target.id === "cmdIn") { q = ev.target.value; idx = 0; paintList(); } });
+    dlg.addEventListener("click", ev => {
+      if (dlg.dataset.kind !== "cmd") return;
+      if (ev.target.closest("[data-cmd=close]")) { dlg.close(); return; }
+      const b = ev.target.closest("[data-cmd-i]");
+      if (b) run(items[+b.dataset.cmdI]);
+    });
+    dlg.addEventListener("keydown", ev => {
+      if (dlg.dataset.kind !== "cmd") return;
+      if (ev.key === "ArrowDown") { ev.preventDefault(); idx = Math.min(items.length - 1, idx + 1); paintList(); }
+      else if (ev.key === "ArrowUp") { ev.preventDefault(); idx = Math.max(0, idx - 1); paintList(); }
+      else if (ev.key === "Enter") { ev.preventDefault(); run(items[idx]); }
+    });
+    document.addEventListener("keydown", ev => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); open(); }
+      else if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.target.closest("input, select, textarea, dialog")) { ev.preventDefault(); open(); }
+    });
+  }
+
+  return { init, open };
 })();
 // "Gợi ý mua / bán" section of the Market tab: per horizon, buy ideas (good price / likely to rise) and sell ideas (price high / likely to fall).
 const PicksView = (() => {
@@ -5302,11 +6830,14 @@ const ScreenerView = (() => {
       + `<td class="l cs-chips">${it.events.filter(v => v.barsAgo <= show).map(chip).join("")}</td></tr>`;
   }
 
+  let lastSyms = [];
   function outHtml() {
     if (!res) return `<p class="pad muted">${e(err ? T("Không tải được danh sách coin (CoinGecko) hoặc nến ngày để lọc.") : prog ? T("Đang phân tích {d}/{n} coin…", { d: prog[0], n: prog[1] }) : T("Đang tải…"))}</p>`;
     const items = ScreenerRules.sort(res.items.map(it => ({ ...it, row: Coins.row(it.sym), within: Math.max(10, crit.within) })).filter(it => ScreenerRules.match(it, crit)), sort.col, sort.dir);
+    lastSyms = items.map(it => it.row.sym);
     const arrow = c => c === sort.col ? (sort.dir === "asc" ? " ▲" : " ▼") : "";
-    return `<div class="dsec"><b>${e(T("Kết quả: {n} / {t} coin", { n: items.length, t: res.items.length }))}</b></div>`
+    return `<div class="dsec"><b>${e(T("Kết quả: {n} / {t} coin", { n: items.length, t: res.items.length }))}</b>`
+      + (items.length ? `<button data-scr="multi" title="${e(T("Mở tối đa 4 mã đầu tiên trong kết quả lọc sang tab Đa biểu đồ"))}">📊 ${e(T("Mở 4 mã đầu ở Đa biểu đồ"))}</button>` : "") + `</div>`
       + (items.length ? `<div class="cs-wrap"><table class="dtable cs-t"><thead><tr>${COLS.map(([k, l]) => `<th data-s="${k}" class="${k === "coin" || k === "sig" ? "l" : "r"}">${e(T(l))}${arrow(k)}</th>`).join("")}</tr></thead><tbody>${items.map(rowHtml).join("")}</tbody></table></div>`
         : `<p class="pad muted">${e(T("Hiện không có coin nào đạt điều kiện."))}</p>`)
       + `<p class="sc-note">${e(T("Chỉ dùng nến ngày đã đóng (bỏ phiên đang chạy). Tín hiệu chọn nhiều ô = chỉ cần khớp 1 trong số đó. KL× = khối lượng phiên cuối / trung bình 20 phiên trước. Điểm = điểm kỹ thuật ngày (−100…+100). Chỉ là sàng lọc theo quy tắc, không phải lời khuyên đầu tư."))}</p>`;
@@ -5356,6 +6887,7 @@ const ScreenerView = (() => {
   }
 
   function onClick(ev) {
+    if (ev.target.closest("[data-scr=multi]") && lastSyms.length) { MultiChartView.openWith(lastSyms.slice(0, 4)); return; }
     const th = ev.target.closest("th[data-s]");
     if (!th) return;
     const c = th.dataset.s;
@@ -5482,7 +7014,17 @@ const MultiChartView = (() => {
   }
   function relabel() { if (!host) return; bar(); titles(); cells.forEach((c, i) => { head(i); msg(i, c.msgKey); }); }
 
-  return { id: "multi", label: "Đa biểu đồ", wide: true, mount, unmount, relabel, onTicks: () => { if (host) cells.forEach((_, i) => head(i)); } };
+  function openWith(syms) {
+    const list = CoinParse.clean(syms, N);
+    if (!list.length) return;
+    const base = clean(Prefs.get("multi"));
+    base.layout = list.length <= 2 ? "1x2" : "2x2";
+    for (let i = 0; i < list.length; i++) base.cells[i].sym = list[i];
+    Prefs.set("multi", base);
+    Board.setTab("multi");
+  }
+
+  return { id: "multi", label: "Đa biểu đồ", wide: true, mount, unmount, relabel, openWith, onTicks: () => { if (host) cells.forEach((_, i) => head(i)); } };
 })();
 // "Tương quan" tab: heatmap of daily-return correlation between coins (★ watchlist or top N by market cap) + per-coin correlation with BTC, beta, annualised volatility.
 const CorrView = (() => {
@@ -5531,7 +7073,7 @@ const CorrView = (() => {
     prog = null;
     const min = Math.max(20, st.d * 0.5), short = u.syms.filter(s => series[s] && series[s].length < min), ok = u.syms.filter(s => series[s] && !short.includes(s));
     const use = Object.fromEntries(Object.entries(series).filter(([s]) => !short.includes(s)));
-    data = { u, failed: failed.filter(s => u.syms.includes(s)), short, at: Date.now(), res: ok.length >= 2 ? ReturnCorr.analyze(use, ok) : null };
+    data = { u, failed: failed.filter(s => u.syms.includes(s)), short, at: Date.now(), series: use, res: ok.length >= 2 ? ReturnCorr.analyze(use, ok) : null };
     paint();
   }
 
@@ -5572,6 +7114,7 @@ const CorrView = (() => {
     if (data.short.length) notes.push(T("Bỏ qua (lịch sử ngắn hơn kỳ đã chọn): {l}.", { l: data.short.join(", ") }));
     if (data.failed.length) notes.push(T("Không tải được: {l}.", { l: data.failed.join(", ") }));
     return (lv ? `<p class="cr-insight ${lv}">${e(T(INSIGHT[lv], { v: num(r.avg) }))}</p>` : "") + `<div class="cr-wrap"><div class="cr-mxbox">${matrix(r)}</div><div class="cr-listbox">${list(r)}</div></div>`
+      + (typeof RrgView !== "undefined" && data.series ? RrgView.html(data.series, r.syms) : "")
       + `<p class="sc-note">${e(T("{n} ngày chung · {m} coin · cập nhật {t}", { n: r.n, m: r.syms.length, t: new Date(data.at).toLocaleTimeString("en-GB") }))}${notes.length ? " · " + e(notes.join(" ")) : ""}</p>`
       + `<p class="sc-note">${e(T("Tương quan (−1…+1) đo hai coin có cùng chiều biến động theo ngày hay không: +1 đi cùng, 0 không liên quan, −1 ngược chiều. Beta so với BTC: BTC đổi 1% thì coin này thường đổi bao nhiêu % (beta 1.5 = mạnh hơn BTC 1.5 lần). Biến động năm = độ lệch chuẩn lợi suất log theo ngày × √365. Tính trên giá đóng cửa ngày (00:00 UTC), chỉ các ngày có dữ liệu của mọi coin; quá khứ không đảm bảo tương lai."))}</p>`;
   }
@@ -5745,7 +7288,9 @@ const DefiTables = (() => {
   const plain = (v, d = 1) => v == null ? dash : e(Fmt.en(v, d));
   const mult = v => v == null ? dash : e(Fmt.en(v, v < 100 ? 1 : 0));
   const txt = v => v ? e(v) : dash;
-  const name = (r, i) => `<span class="df-rk">${i + 1}</span>` + (r.symbol ? `<span class="df-name" data-coin="${e(r.symbol)}">${e(r.name)}</span> <small class="muted">${e(r.symbol)}</small>` : `<span class="df-nm">${e(r.name)}</span>`);
+  const flow = v => v == null ? dash : `<span class="${Fmt.tone(v)}">${v >= 0 ? "+" : "-"}${e(Fmt.moneyBig(Math.abs(v)))}</span>`;
+  const hackBadge = h => h ? ` <span class="badge hack-b" title="${e(T("Từng bị hack {n} lần · thiệt hại {v} ({y})", { n: h.count, v: Fmt.moneyBig(h.totalUsd), y: h.lastDate ? new Date(h.lastDate * 1000).getUTCFullYear() : "–" }))}">⚠</span>` : "";
+  const name = (r, i) => `<span class="df-rk">${i + 1}</span>` + (r.symbol ? `<span class="df-name" data-coin="${e(r.symbol)}">${e(r.name)}</span> <small class="muted">${e(r.symbol)}</small>` : `<span class="df-nm">${e(r.name)}</span>`) + hackBadge(r.hack);
   const col = (k, label, html, o = {}) => ({ k, label, html, ...o });
   const nameCol = label => col("name", label, name, { left: 1 });
   const cat = col("category", "", r => txt(r.category), { tx: 1 });
@@ -5761,6 +7306,17 @@ const DefiTables = (() => {
       col("c1", "1d", r => pc(r.c1)), col("share", T("Thị phần"), r => plain(r.share, 1) + (r.share == null ? "" : "%"))],
     stable: () => [nameCol("Stablecoin"), col("peg", T("Neo giá"), r => txt(r.peg.replace(/^pegged/, "")), { tx: 1 }), col("mech", T("Cơ chế"), r => txt(r.mech), { tx: 1 }),
       col("cur", T("Nguồn cung"), r => usd(r.cur)), col("c1", "1d", r => pc(r.c1)), col("c7", "7d", r => pc(r.c7)), col("c30", "30d", r => pc(r.c30)), col("chains", "Chains", r => e(Fmt.en(r.chains)))],
+    stableChains: () => [nameCol("Chain"), col("cur", T("Nguồn cung"), r => usd(r.cur)), col("net7", T("Dòng ròng 7d"), r => flow(r.net7)), col("c7", "7d", r => pc(r.c7)),
+      col("net30", T("Dòng ròng 30d"), r => flow(r.net30)), col("c30", "30d", r => pc(r.c30))],
+    yields: () => [nameCol("Pool"), col("project", T("Giao thức"), r => txt(r.project), { tx: 1 }), col("chain", "Chain", r => txt(r.chain), { tx: 1 }),
+      col("tvl", "TVL", r => usd(r.tvl)), col("apy", T("Tổng APY"), r => `<b class="${r.outlier ? "warn" : "up"}">${e(Fmt.en(r.apy, 2))}%</b>`),
+      col("apyBase", T("APY gốc"), r => r.apyBase == null ? dash : e(Fmt.en(r.apyBase, 2)) + "%"),
+      col("apyReward", T("APY thưởng"), r => r.apyReward == null ? dash : `<span class="muted">${e(Fmt.en(r.apyReward, 2))}%</span>`),
+      col("apy7d", "7d", r => pc(r.apy7d)), col("ilRisk", "IL", r => r.ilRisk ? `<span class="warn">${e(T("Có"))}</span>` : `<span class="up">${e(T("Không"))}</span>`)],
+    hacks: () => [nameCol(T("Giao thức")), col("date", T("Ngày"), r => r.date ? e(Fmt.date(r.date * 1000)) : dash),
+      col("amount", T("Thiệt hại"), r => r.amount > 0 ? `<b class="down">${e(Fmt.moneyBig(r.amount))}</b>` : dash),
+      col("chain", "Chain", r => txt(r.chain), { tx: 1 }), col("technique", T("Kỹ thuật"), r => txt(r.technique), { tx: 1 }),
+      col("targetType", T("Loại"), r => txt(r.targetType), { tx: 1 })],
   };
 
   const cls = c => c.left ? ' class="df-l"' : c.tx ? ' class="df-tx"' : "";
@@ -5775,10 +7331,10 @@ const DefiTables = (() => {
 // "DeFi & Doanh thu" tab: DeFiLlama overview, chains, protocols, fees / revenue with P/F + P/S, DEX volume and stablecoins; every sub-tab loads lazily.
 const DefiView = (() => {
   const e = Dom.esc, L = Llama, D = DefiMetrics, TTL = 10 * 60 * 1000;
-  const TABS = [["overview", () => T("Tổng quan")], ["chains", () => "Chains"], ["protocols", () => T("Giao thức")], ["revenue", () => T("Doanh thu")], ["dex", () => "DEX"], ["stable", () => "Stablecoin"]];
+  const TABS = [["overview", () => T("Tổng quan")], ["chains", () => "Chains"], ["protocols", () => T("Giao thức")], ["revenue", () => T("Doanh thu")], ["dex", () => "DEX"], ["stable", () => "Stablecoin"], ["yields", () => T("Yields / Lãi suất")], ["hacks", () => T("Sự cố Hack")]];
   const RANGE = { "1y": 365, "3y": 1095, all: 0 }, PAL = ["#0e7490", "#0f766e", "#4338ca", "#7c3aed", "#be185d", "#b45309", "#15803d", "#1d4ed8"];
   let host = null, root = null, body = null, tab = "overview", run = 0, cache = {}, charts = [], drawers = [], cur = null;
-  const flt = { q: "", cat: "", cex: false };
+  const flt = { q: "", cat: "", cex: false, yChain: "", yStable: true, ySingle: false, yNoOut: true, yTvl: 1e6 };
   const pref = (k, d) => Prefs.get("defi." + k, d), save = (k, v) => Prefs.set("defi." + k, v);
   const alive = id => id === run && !!body;
   const mcapOf = sym => typeof Coins !== "undefined" ? Coins.gecko(sym)?.mcap || null : null;
@@ -5793,10 +7349,16 @@ const DefiView = (() => {
   }
   const data = {
     chains: () => get("chains", async () => D.chainRows(await L.chains())),
-    proto: () => get("proto", async () => D.protocolGroups(await L.protocols(), { cex: true }).map(g => ({ ...g, nch: g.chains.length }))),
+    proto: () => get("proto", async () => {
+      const [prots, hks] = await Promise.all([L.protocols(), L.hacks().catch(() => [])]);
+      const findHack = D.indexHacks(hks);
+      return D.protocolGroups(prots, { cex: true }).map(g => ({ ...g, nch: g.chains.length, hack: findHack(g) }));
+    }),
     rev: () => get("rev", async () => { const [f, r, p] = await Promise.all([L.fees(), L.revenue(), L.protocols()]); return D.revenueRows(f.rows, r.rows, p, mcapOf); }),
     dex: () => get("dex", async () => D.dexRows((await L.dexs()).rows)),
-    stable: () => get("stable", async () => D.stableRows(await L.stables())),
+    stable: () => get("stable", async () => { const raw = await L.stables(); return { rows: D.stableRows(raw), chains: D.stableChainFlows(raw) }; }),
+    yields: () => get("yields", () => L.yields()),
+    hacks: () => get("hacks", () => L.hacks()),
   };
 
   const errHtml = err => `<div class="errbox">${e(err && err.rateLimited ? T("Bị giới hạn tần suất, thử lại sau {s}s.", { s: err.retryIn || 60 }) : T("Không tải được dữ liệu DeFiLlama."))}<button data-act="retry">${e(T("Thử lại"))}</button></div>`;
@@ -5878,13 +7440,47 @@ const DefiView = (() => {
     },
     async dex(id) { const r = await data.dex(); if (alive(id)) listTab("dex", r, { sort: { k: "d1", dir: -1 }, note: T("Khối lượng giao dịch trên các sàn phi tập trung (DEX); các phiên bản của cùng một giao thức được gộp lại.") }); },
     async stable(id) {
-      const [r, hist] = await Promise.all([data.stable(), get("stableH", () => L.stableHistory()).catch(() => null)]);
+      const [pack, hist] = await Promise.all([data.stable(), get("stableH", () => L.stableHistory()).catch(() => null)]);
       if (!alive(id)) return;
-      const t = D.stableTotals(r);
+      const r = pack.rows, t = D.stableTotals(r);
       listTab("stable", r, { sort: { k: "cur", dir: -1 }, note: T("Nguồn cung stablecoin theo DeFiLlama; % thay đổi so với 1 ngày, 7 ngày và 30 ngày trước.") });
       body.insertAdjacentHTML("afterbegin", `<div class="cards">${card("sup", T("Tổng nguồn cung"))}${card("w", T("Thay đổi 7 ngày"))}${card("m", T("Thay đổi 30 ngày"))}</div><div data-s="sh"></div>`);
       setCard("sup", Fmt.moneyBig(t.cur), ""); setCard("w", Fmt.pct(t.c7, 2), ""); setCard("m", Fmt.pct(t.c30, 2), "");
       if (hist && hist.length) chartSection(body.querySelector('[data-s="sh"]'), T("Tổng vốn hóa stablecoin"), [{ title: "Stablecoin", data: hist, color: "#15803d", type: "area" }], v => Fmt.moneyBig(v));
+      if (pack.chains && pack.chains.length) {
+        body.insertAdjacentHTML("beforeend", `<div class="dsec"><b>💧 ${e(T("Dòng tiền Stablecoin theo Chain (7d / 30d)"))}</b></div>`
+          + DefiTables.table(DefiTables.COLS.stableChains(), pack.chains.slice(0, 35), { k: "cur", dir: -1 })
+          + note(T("Dòng tiền ròng dương = stablecoin mới được phát hành / cầu nối chảy vào chain đó (dấu hiệu thanh khoản tăng).")));
+      }
+    },
+    async yields(id) {
+      const pools = await data.yields();
+      if (!alive(id)) return;
+      const st = pref("sort.yields", { k: "apy", dir: -1 }), chains = [...new Set(pools.map(p => p.chain))].sort();
+      body.innerHTML = `<div class="df-ctl"><input type="search" data-f="q" value="${e(flt.q)}" placeholder="${e(T("Tìm pool, giao thức, chain…"))}">`
+        + `<select data-f="yChain"><option value="">${e(T("Tất cả chain"))}</option>${chains.map(c => `<option${c === flt.yChain ? " selected" : ""}>${e(c)}</option>`).join("")}</select>`
+        + `<select data-f="yTvl">${[[1e5, "TVL ≥ $100K"], [1e6, "TVL ≥ $1M"], [1e7, "TVL ≥ $10M"], [1e8, "TVL ≥ $100M"]].map(([v, l]) => `<option value="${v}"${+flt.yTvl === v ? " selected" : ""}>${l}</option>`).join("")}</select>`
+        + `<label><input type="checkbox" data-f="yStable"${flt.yStable ? " checked" : ""}> ${e(T("Chỉ Stablecoin"))}</label>`
+        + `<label><input type="checkbox" data-f="ySingle"${flt.ySingle ? " checked" : ""}> ${e(T("Không IL (Single)"))}</label>`
+        + `<label><input type="checkbox" data-f="yNoOut"${flt.yNoOut ? " checked" : ""}> ${e(T("Ẩn APY bất thường"))}</label><span class="muted" data-n></span></div><div data-tbl></div>`
+        + note(T("Nguồn: DeFiLlama Yields (chỉ nạp pool TVL ≥ $100K). APY gốc = lãi thật từ phí/cho vay; APY thưởng = token lạm phát trả thêm. APY cao luôn đi kèm rủi ro hợp đồng thông minh / mất neo."));
+      const draw = () => {
+        const list = D.filterYields(pools, { q: flt.q, chain: flt.yChain, stableOnly: flt.yStable, singleOnly: flt.ySingle, noOutlier: flt.yNoOut, minTvl: +flt.yTvl || 1e6 });
+        const rows = D.sortRows(list, st.k, st.dir).slice(0, 150);
+        body.querySelector("[data-tbl]").innerHTML = DefiTables.table(DefiTables.COLS.yields(), rows, st);
+        body.querySelector("[data-n]").textContent = T("Hiển thị {n} / {m}", { n: rows.length, m: list.length });
+      };
+      cur = { draw, st, key: "yields", cols: () => DefiTables.COLS.yields() };
+      draw();
+    },
+    async hacks(id) {
+      const list = await data.hacks();
+      if (!alive(id)) return;
+      const tot = list.reduce((t, h) => t + (h.amount || 0), 0);
+      listTab("hacks", list, { sort: { k: "date", dir: -1 }, limit: 200,
+        top: `<div class="cards">${card("hc", T("Tổng số sự cố"))}${card("ha", T("Tổng thiệt hại ghi nhận"))}</div>`,
+        note: T("Nguồn: DeFiLlama Hacks. Các giao thức từng bị hack cũng được gắn dấu ⚠ ở bảng Giao thức.") });
+      setCard("hc", Fmt.en(list.length), ""); setCard("ha", Fmt.moneyBig(tot), "");
     },
   };
 
@@ -5917,7 +7513,7 @@ const DefiView = (() => {
   const onInput = Dom.debounce(ev => {
     const f = ev.target.dataset.f;
     if (!f || !cur) return;
-    flt[f] = f === "cex" ? ev.target.checked : ev.target.value;
+    flt[f] = ev.target.type === "checkbox" ? ev.target.checked : f === "yTvl" ? +ev.target.value : ev.target.value;
     if (f === "cat" || f === "cex") save(f, flt[f]);
     cur.draw();
   }, 150);
@@ -6259,7 +7855,7 @@ const WhalePanel = (() => {
 })();
 // "Ví BTC & cá voi" tab: address lookup (mempool.space), personal address book with labels, realtime whale stream.
 const WalletView = (() => {
-  const e = Dom.esc, GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", FILE_MAX = 1e6;
+  const e = Dom.esc, GENESIS = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", VITALIK = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", SOL_SAMPLE = "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg", FILE_MAX = 1e6;
   const TYPES = () => ({ P2PKH: T("P2PKH (Legacy)"), P2SH: T("P2SH (Script)"), P2WPKH: T("SegWit (P2WPKH)"), P2WSH: T("SegWit (P2WSH)"), P2TR: T("Taproot (P2TR)") });
   const builtin = a => a === GENESIS ? T("Genesis (Satoshi)") : "";
   let host = null, st = null, seq = 0, balTok = 0, refreshing = false, bmsg = null, edit = false;
@@ -6270,10 +7866,11 @@ const WalletView = (() => {
 
   function frame() {
     const keep = ["addr", "label", "baddr", "tag"].map(k => f(k) ? f(k).value : "");
-    v("top").innerHTML = `<div class="wl-sec"><b>${e(T("Tra cứu địa chỉ"))}</b></div>`
-      + `<div class="wl-form"><input type="text" data-f="addr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ Bitcoin (1…, 3…, bc1…)"))}">`
-      + `<button class="main" data-act="lookup">${e(T("Tra cứu"))}</button><span class="muted">${e(T("Samples:"))}</span><button data-lookup="${GENESIS}">${e(T("Genesis (Satoshi)"))}</button></div>`
-      + `<p class="sc-note">${e(T("Địa chỉ bạn tra cứu được gửi tới mempool.space (explorer công khai)."))}</p><div data-v="result"></div>`
+    v("top").innerHTML = `<div class="wl-sec"><b>${e(T("Tra cứu địa chỉ đa chuỗi (BTC · EVM · Solana)"))}</b></div>`
+      + `<div class="wl-form"><input type="text" data-f="addr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ BTC (1…, 3…, bc1…), EVM (0x…) hoặc Solana"))}">`
+      + `<button class="main" data-act="lookup">${e(T("Tra cứu"))}</button><span class="muted">${e(T("Samples:"))}</span>`
+      + `<button data-lookup="${GENESIS}">${e(T("Genesis (BTC)"))}</button><button data-lookup="${VITALIK}">Vitalik (ETH)</button><button data-lookup="${SOL_SAMPLE}">Solana</button></div>`
+      + `<p class="sc-note">${e(T("Địa chỉ bạn tra cứu được gửi tới explorer/RPC công khai tương ứng (mempool.space cho BTC; PublicNode, Ethplorer, Routescan cho EVM/Solana)."))}</p><div data-v="result"></div>`
       + `<div class="wl-sec"><b>${e(T("Sổ địa chỉ"))}</b><span class="muted">${e(T("Nhãn cá nhân, chỉ lưu trên trình duyệt này"))}</span></div>`
       + `<div class="wl-form"><input type="text" data-f="label" maxlength="40" placeholder="${e(T("Nhãn (vd: Ví lạnh)"))}"><input type="text" data-f="baddr" maxlength="100" spellcheck="false" autocomplete="off" placeholder="${e(T("Địa chỉ Bitcoin"))}">`
       + `<select data-f="tag" aria-label="${e(T("Loại"))}">${BtcFlow.TAGS.map(t => `<option value="${t}">${e(WalletUi.tagName(t))}</option>`).join("")}</select>`
@@ -6311,10 +7908,41 @@ const WalletView = (() => {
       + `<td class="r ${Fmt.tone(net)}">${e(BtcFlow.btc(net, { sign: true }))}</td><td class="r muted">${e(BtcFlow.btc(+tx.fee || 0))}</td></tr>`;
   }
 
+  function paintEvm(s) {
+    const nativeCards = s.chains.map(c => {
+      const px = Coins.row(c.sym).last || 0, usd = c.bal != null && px ? ` <span class="muted">≈ ${e(Fmt.moneyBig(c.bal * px))}</span>` : "";
+      return stat(c.name, c.bal == null ? "—" : `${e(Fmt.qty(c.bal))} ${c.sym}${usd}`);
+    }).join("");
+    const tokRows = s.tokens.map(t => `<tr><td><b>${e(t.sym)}</b> <span class="muted">${e(t.name)}</span></td><td class="r">${e(Fmt.qty(t.bal))}</td><td class="r">${t.usd != null ? e(Fmt.moneyBig(t.usd)) : "—"}</td></tr>`).join("");
+    const txRows = s.txs.map(t => {
+      const dir = t.from.toLowerCase() === s.addr.toLowerCase() ? ["Gửi", "down"] : ["Nhận", "up"];
+      return `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://etherscan.io/tx/${e(t.hash)}" ${WalletUi.LINK}><code>${e(t.hash.slice(0, 12))}…</code></a></td>`
+        + `<td class="${dir[1]}">${e(T(dir[0]))}</td><td class="r">${e(Fmt.qty(t.val))} ETH</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`;
+    }).join("");
+    return `<div class="wl-head"><span class="badge">EVM (ETH · Base · Arb · BSC)</span> <code class="wl-full">${e(s.addr)}</code>`
+      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://etherscan.io/address/${e(s.addr)}" ${WalletUi.LINK}>Etherscan ↗</a></div>`
+      + `<div class="cards">${nativeCards}</div>`
+      + (tokRows ? `<div class="wl-sec"><b>${e(T("Token ERC-20 trên Ethereum (top {n})", { n: s.tokens.length }))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>Token</th><th class="r">${e(T("Số dư"))}</th><th class="r">${e(T("Giá trị"))}</th></tr></thead><tbody>${tokRows}</tbody></table></div>` : "")
+      + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Ethereum gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Tx</th><th>${e(T("Hướng"))}</th><th class="r">${e(T("Giá trị"))}</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>` : "");
+  }
+
+  function paintSol(s) {
+    const px = Coins.row("SOL").last || 0, usd = px ? ` <span class="muted">≈ ${e(Fmt.moneyBig(s.sol * px))}</span>` : "";
+    const txRows = s.txs.map(t => `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://solscan.io/tx/${e(t.sig)}" ${WalletUi.LINK}><code>${e(t.sig.slice(0, 14))}…</code></a></td><td class="r">${e(Fmt.en(t.slot))}</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`).join("");
+    const splRows = s.spl.map(t => `<tr><td><code>${e(t.mint.slice(0, 10))}…${e(t.mint.slice(-6))}</code></td><td class="r">${e(Fmt.qty(t.bal))}</td></tr>`).join("");
+    return `<div class="wl-head"><span class="badge">Solana</span> <code class="wl-full">${e(s.addr)}</code>`
+      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://solscan.io/account/${e(s.addr)}" ${WalletUi.LINK}>Solscan ↗</a></div>`
+      + `<div class="cards">${stat(T("Số dư SOL"), `${e(Fmt.qty(s.sol))} SOL${usd}`)}${stat(T("Tài khoản SPL token"), e(Fmt.en(s.splTotal)))}${stat(T("Giao dịch gần nhất"), e(Fmt.en(s.txs.length)))}</div>`
+      + (splRows ? `<div class="wl-sec"><b>${e(T("SPL Token có số dư"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>Mint</th><th class="r">${e(T("Số dư"))}</th></tr></thead><tbody>${splRows}</tbody></table></div>` : "")
+      + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Solana gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Signature</th><th class="r">Slot</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>` : "");
+  }
+
   function paintResult() {
     const box = v("result"); if (!box || !st) return;
     if (st.loading) { box.innerHTML = `<p class="muted wl-pad">${e(T("Đang tải…"))}</p>`; return; }
     if (st.err) { box.innerHTML = err(st.err, st.retry); return; }
+    if (st.chain === "evm") { box.innerHTML = paintEvm(st); return; }
+    if (st.chain === "sol") { box.innerHTML = paintSol(st); return; }
     const a = st.addr, b = BtcFlow.balance(st.info), book = AddrBook.map(), hit = book.get(a), name = hit ? hit.label : builtin(a), type = TYPES()[BtcFlow.addrType(a)] || "";
     const shown = st.txs.filter(t => t.status && t.status.confirmed).length;
     box.innerHTML = `<div class="wl-head">${name ? `<b>${e(name)}</b> ` : ""}<span class="badge">${e(type)}</span> <code class="wl-full" title="${e(a)}">${e(a)}</code>`
@@ -6328,19 +7956,30 @@ const WalletView = (() => {
   }
 
   async function lookup(raw) {
-    const a = BtcFlow.normalize(raw), id = ++seq;
-    if (!a) { st = { err: T("Địa chỉ Bitcoin không hợp lệ (chỉ hỗ trợ mainnet: 1…, 3…, bc1…)."), retry: false }; paintResult(); return; }
+    const det = MultiWallet.detect(raw), id = ++seq;
+    if (!det) { st = { err: T("Địa chỉ không hợp lệ (hỗ trợ BTC: 1…/3…/bc1…, EVM: 0x…, Solana: Base58)."), retry: false }; paintResult(); return; }
+    const a = det.addr;
     f("addr").value = a; Prefs.set("wallet.last", a);
-    st = { addr: a, loading: true }; paintResult();
+    st = { addr: a, chain: det.chain, loading: true }; paintResult();
     try {
-      const [info, txs, tip] = await Promise.all([BtcChain.address(a), BtcChain.txs(a), BtcChain.tip().catch(() => 0)]);
-      if (!host || id !== seq) return;
-      st = { addr: a, info, txs: Array.isArray(txs) ? txs : [], tip };
-      bal.set(a, BtcFlow.balance(info).confirmed);
+      if (det.chain === "evm") {
+        const res = await MultiWallet.lookupEvm(a);
+        if (!host || id !== seq) return;
+        st = res;
+      } else if (det.chain === "sol") {
+        const res = await MultiWallet.lookupSol(a);
+        if (!host || id !== seq) return;
+        st = res;
+      } else {
+        const [info, txs, tip] = await Promise.all([BtcChain.address(a), BtcChain.txs(a), BtcChain.tip().catch(() => 0)]);
+        if (!host || id !== seq) return;
+        st = { chain: "btc", addr: a, info, txs: Array.isArray(txs) ? txs : [], tip };
+        bal.set(a, BtcFlow.balance(info).confirmed);
+      }
     } catch (x) {
       console.warn("WalletView.lookup - address fail", a, x.message);
       if (!host || id !== seq) return;
-      st = { addr: a, err: x.rateLimited ? T("mempool.space đang giới hạn tốc độ, thử lại sau {n}s.", { n: x.retryIn || 60 }) : T("Không tra cứu được địa chỉ này. Kiểm tra mạng rồi thử lại."), retry: true };
+      st = { addr: a, err: x.rateLimited ? T("Explorer đang giới hạn tốc độ, thử lại sau {n}s.", { n: x.retryIn || 60 }) : T("Không tra cứu được địa chỉ này. Kiểm tra mạng rồi thử lại."), retry: true };
     }
     paintResult(); paintBook();
   }
@@ -6402,14 +8041,14 @@ const WalletView = (() => {
     el.onchange = ev => { if (ev.target.dataset.f === "file") { importFile(ev.target.files[0]); ev.target.value = ""; } };
     frame(); WhalePanel.mount(v("whales"));
     const last = Prefs.get("wallet.last", "");
-    if (BtcFlow.normalize(last)) lookup(last);
+    if (MultiWallet.detect(last)) lookup(last);
   }
 
   function unmount() { WhalePanel.unmount(); seq++; balTok++; if (host) host.onclick = host.onkeydown = host.onchange = null; host = null; }
   function relabel() { if (host) { frame(); WhalePanel.relabel(); } }
 
   AddrBook.onChange(() => { if (host) { paintBook(); paintResult(); WhalePanel.refresh(); } });
-  return { id: "wallet", label: "Ví BTC & cá voi", wide: true, mount, unmount, relabel };
+  return { id: "wallet", label: "Ví & cá voi", wide: true, mount, unmount, relabel };
 })();
 // Detail pane head (price, rank, ★ / 🔔 / 📊) + "Tổng quan": 24h range, market cap, tokenomics (supply, FDV), ATH / ATL, performance,
 // quick Messari-style notes, and your position form (quantity, average cost, note — browser only). live() refreshes numbers, never the form.
@@ -6478,13 +8117,14 @@ const DetailView = (() => {
       + `<label>${e(T("Số lượng"))}<input type="number" min="0" step="any" id="pQty" value="${e(v(h.qty))}" placeholder="0.5"></label>`
       + `<label>${e(T("Giá vốn TB (USD)"))}<input type="number" min="0" step="any" id="pCost" value="${e(v(h.cost))}" placeholder="${e(r.last ? String(+r.last.toPrecision(6)) : "")}"></label>`
       + `<label class="wide">${e(T("Ghi chú"))}<textarea id="pNote" rows="2" maxlength="2000">${e(h.note)}</textarea></label>`
-      + `<button id="pSave" class="main">${e(T("Lưu vị thế"))}</button></div><div id="dPosRes">${posResult(r)}</div>`;
+      + `<button id="pSave" class="main">${e(T("Lưu vị thế"))}</button><button id="pJournal" title="${e(T("Mở nhật ký mua/bán, lãi đã chốt và đường cong danh mục"))}">📒 ${e(T("Nhật ký GD"))}</button></div><div id="dPosRes">${posResult(r)}</div>`;
   }
 
   function render(r) {
     row = r;
     $("dHead").innerHTML = r ? head(r) : "";
-    $("dOverview").innerHTML = r ? `<div id="dStats">${stats(r)}</div>${posForm(r)}` : "";
+    $("dOverview").innerHTML = r ? `<div id="dStats">${stats(r)}</div>${posForm(r)}<div id="dSeason"></div>` : "";
+    if (r) SeasonView.render(r.sym);
   }
   function live(r) {
     if (!r || !row || r.sym !== row.sym) return;
@@ -6508,6 +8148,7 @@ const DetailView = (() => {
         $("dPosRes").innerHTML = posResult(row);
         Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
       }
+      if (ev.target.id === "pJournal") PortfolioDlg.open("journal", sym);
     });
   }
 
@@ -6520,6 +8161,7 @@ const CoinBar = (() => {
   const RANGES = [["1D", 1, "1 ngày"], ["1W", 7, "1 tuần"], ["1M", 31, "1 tháng"], ["3M", 92, "3 tháng"], ["1Y", 366, "1 năm"], ["3Y", 1096, "3 năm"], ["5Y", 1827, "5 năm"], ["10Y", 3653, "10 năm"], ["ALL", 0, "Tất cả"]];
   const DEFAULT = { "1D": "5m", "1W": "1h", "1M": "4h", "3M": "1d", "1Y": "1d", "3Y": "1w", "5Y": "1w", "10Y": "1M", ALL: "1M" };
   const TYPES = [["candle", "Nến"], ["ha", "Heikin-Ashi"], ["bar", "OHLC"], ["line", "Đường"], ["area", "Vùng"], ["baseline", "Baseline"]];
+  const QUOTES = ["USDT", "BTC", "ETH", "SOL"];
   const SCALES = [["normal", "Thang giá"], ["log", "Thang log"], ["pct", "Thang % thay đổi"]];
   const TOOLS = [["h", "─", "Đường ngang: bấm 1 điểm"], ["t", "╱", "Đường xu hướng: bấm 2 điểm"], ["f", "Fib", "Fibonacci thoái lui: bấm đỉnh/đáy rồi điểm còn lại"], ["m", "📏", "Đo % thay đổi giữa 2 điểm"]];
   const MAX_BARS = 5000;
@@ -6535,7 +8177,8 @@ const CoinBar = (() => {
   const rangeOpts = s => RANGES.map(([k, , l]) => `<option value="${k}"${k === s.range ? " selected" : ""}>${e(T(l))}</option>`).join("");
   const ivOpts = s => INTERVALS.map(([k, l]) => `<option value="${k}"${k === s.interval ? " selected" : ""}${valid(s.range, k) ? "" : " disabled"}>${l}</option>`).join("");
   const timeSels = s => `<select data-c="range" title="${e(T("Khoảng thời gian"))}">${rangeOpts(s)}</select><select data-c="interval" title="${e(T("Khung nến"))}">${ivOpts(s)}</select>`;
-  const compact = s => timeSels(s)
+  const quoteSel = s => `<select data-c="quote" title="${e(T("Định giá theo (xem tỷ giá chéo vd ETH/BTC)"))}">${QUOTES.map(q => `<option value="${q}"${q === (s.quote || "USDT") ? " selected" : ""}>/${q}</option>`).join("")}</select>`;
+  const compact = s => timeSels(s) + quoteSel(s)
     + `<select data-c="type" title="${e(T("Kiểu biểu đồ"))}">${opts(TYPES, s.type)}</select>`
     + `<button data-c="open" class="chart-btn" title="${e(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📊 Full</button>`;
 
@@ -6556,7 +8199,7 @@ const CoinBar = (() => {
   }
 
   function full(s, tool, pickOpen) {
-    return picker(s, pickOpen) + timeSels(s)
+    return picker(s, pickOpen) + timeSels(s) + quoteSel(s)
       + `<select data-c="type" title="${e(T("Kiểu biểu đồ"))}">${opts(TYPES, s.type)}</select>`
       + `<select data-c="scale" title="${e(T("Thang giá"))}">${opts(SCALES, s.scale)}</select>`
       + `<label class="chk"><input type="checkbox" data-c="volume"${s.volume ? " checked" : ""}>${e(T("Khối lượng"))}</label>`
@@ -6573,7 +8216,7 @@ const CoinBar = (() => {
     }).join("");
   }
 
-  return { INTERVALS, RANGES, TYPES, SCALES, DEFAULT, compact, full, chips, need, valid, fix, days };
+  return { INTERVALS, RANGES, TYPES, SCALES, QUOTES, DEFAULT, compact, full, chips, need, valid, fix, days };
 })();
 // Guide illustration: a fixed made-up price path (down → base → rally → top → drop) run through the real Indicators code,
 // drawn as candles + the indicator (overlay or own pane) with numbered signal points. Deterministic, no network.
@@ -6727,7 +8370,7 @@ const IndGuide = (() => {
 // Coin chart: Binance klines, range (1 day → all) × interval (1m → 1M), in the detail tab "Kỹ thuật" + full-screen dialog, live candle via
 // kline WebSocket, 6 chart types, log / % scale, 17 indicators (checkbox picker), compare coins, drawing tools, PNG. One shared state (Prefs "chart").
 const CoinChart = (() => {
-  const TYPES = CoinBar.TYPES.map(t => t[0]), SCALES = CoinBar.SCALES.map(t => t[0]), IV = CoinBar.INTERVALS.map(t => t[0]), RK = CoinBar.RANGES.map(r => r[0]);
+  const TYPES = CoinBar.TYPES.map(t => t[0]), SCALES = CoinBar.SCALES.map(t => t[0]), IV = CoinBar.INTERVALS.map(t => t[0]), RK = CoinBar.RANGES.map(r => r[0]), QTS = CoinBar.QUOTES;
   const WARM = 250;
   let st, sym = "", active = false, dlgOpen = false, data = { key: "", bars: [], cmp: [] }, seq = 0, mini, full, unsub = null, note = null, pickOpen = false;
   const draw = ChartDraw.create();
@@ -6735,7 +8378,7 @@ const CoinChart = (() => {
   function clean(raw) {
     const r = raw && typeof raw === "object" ? raw : {};
     const range = RK.includes(r.range) ? r.range : "1Y", v2 = r.v === 2; // v2: saved after peaks default → off, crosses → on
-    return { range, interval: CoinBar.fix(range, IV.includes(r.interval) ? r.interval : "1d"), type: TYPES.includes(r.type) ? r.type : "candle", scale: SCALES.includes(r.scale) ? r.scale : "normal",
+    return { range, interval: CoinBar.fix(range, IV.includes(r.interval) ? r.interval : "1d"), quote: QTS.includes(r.quote) ? r.quote : "USDT", type: TYPES.includes(r.type) ? r.type : "candle", scale: SCALES.includes(r.scale) ? r.scale : "normal",
       volume: r.volume !== false, peaks: v2 && r.peaks === true, crosses: !v2 || r.crosses !== false, v: 2, ind: Indicators.clean(r.ind), cmp: CoinParse.clean(Array.isArray(r.cmp) ? r.cmp : [], 3) };
   }
   const save = () => Prefs.set("chart", st);
@@ -6750,8 +8393,8 @@ const CoinChart = (() => {
     p.style.left = right ? "auto" : "0"; p.style.right = right ? "0" : "auto";
   }
   function head() {
-    const r = Coins.row(sym), tone = Fmt.tone(r.pct);
-    $("dlgTitle").innerHTML = `<b class="${tone}">${Dom.esc(sym)}</b> <span class="muted">${Dom.esc(r.name || "")}</span>` + (r.last ? ` <b class="${tone}">${Dom.esc(Fmt.money(r.last))}</b> <span class="${tone}">${Dom.esc(Fmt.pct(r.pct))}</span>` : "");
+    const r = Coins.row(sym), tone = Fmt.tone(r.pct), qt = st.quote && st.quote !== "USDT" && st.quote !== sym ? ` / ${st.quote}` : "";
+    $("dlgTitle").innerHTML = `<b class="${tone}">${Dom.esc(sym + qt)}</b> <span class="muted">${Dom.esc(r.name || "")}</span>` + (!qt && r.last ? ` <b class="${tone}">${Dom.esc(Fmt.money(r.last))}</b> <span class="${tone}">${Dom.esc(Fmt.pct(r.pct))}</span>` : "");
     $("dlgClose").title = T("Đóng (Esc)");
     $("fullStatus").textContent = note ? T(note.key, note.p) : draw.tool() ? T(draw.needsTwo() ? "Bấm 2 điểm trên biểu đồ." : "Bấm 1 điểm trên biểu đồ.") : T("Kéo để cuộn, lăn chuột / chụm 2 ngón để phóng to, bấm đúp trục giá để tự co giãn.");
   }
@@ -6760,14 +8403,16 @@ const CoinChart = (() => {
     if (!sym || (!active && !dlgOpen)) return;
     const pair = Coins.pair(sym);
     if (!pair) { data = { key: "", bars: [], cmp: [] }; [mini, full].forEach(v => v.destroy()); msg(Coins.ready() ? "Coin này không có cặp USDT trên Binance nên không có biểu đồ nến." : "Đang tải dữ liệu biểu đồ…"); return; }
-    const my = ++seq, key = `${pair}|${st.range}|${st.interval}|${st.cmp.join()}`;
+    const qt = st.quote && st.quote !== "USDT" && st.quote !== sym && Coins.pair(st.quote) ? st.quote : "USDT";
+    const my = ++seq, key = `${pair}|${qt}|${st.range}|${st.interval}|${st.cmp.join()}`;
     if (data.key !== key) {
       msg("Đang tải dữ liệu biểu đồ…");
       try {
         const others = st.cmp.filter(c => c !== sym && Coins.pair(c)), n = Math.min(5000, CoinBar.need(st.range, st.interval) + WARM);
-        const [raw, ...cmp] = await Promise.all([Spot.klines(pair, st.interval, n), ...others.map(c => Spot.klines(Coins.pair(c), st.interval, n).catch(() => []))]);
+        const [raw, qRaw, ...cmp] = await Promise.all([Spot.klines(pair, st.interval, n), qt !== "USDT" ? Spot.klines(Coins.pair(qt), st.interval, n) : Promise.resolve(null), ...others.map(c => Spot.klines(Coins.pair(c), st.interval, n).catch(() => []))]);
         if (my !== seq) return;
-        data = { key, bars: raw, cmp: others.map((name, i) => ({ name, bars: cmp[i] })).filter(c => c.bars.length) };
+        const bars = qRaw ? SeasonRrg.ratioBars(raw, qRaw) : raw;
+        data = { key, bars, cmp: others.map((name, i) => ({ name, bars: cmp[i] })).filter(c => c.bars.length) };
       } catch (e) {
         if (my !== seq) return;
         console.warn("CoinChart.load - get klines fail", pair, e.message);
@@ -6777,7 +8422,7 @@ const CoinChart = (() => {
       }
     }
     render(false);
-    stream(pair);
+    if (qt === "USDT") stream(pair); else if (unsub) { unsub(); unsub = null; }
   }
 
   // Live candle: the kline stream of the shown interval updates (or appends) the last bar of both charts.
@@ -6818,6 +8463,7 @@ const CoinChart = (() => {
     if (c === "clearDraw") { draw.clear(); note = null; head(); render(true); return; }
     if (c === "range" && RK.includes(v)) { st.range = v; st.interval = CoinBar.fix(v, st.interval); }
     else if (c === "interval" && IV.includes(v) && CoinBar.valid(st.range, v)) st.interval = v;
+    else if (c === "quote" && QTS.includes(v)) st.quote = v;
     else if (c === "type" && TYPES.includes(v)) st.type = v;
     else if (c === "scale" && SCALES.includes(v)) st.scale = v;
     else if (c === "volume") st.volume = el.checked;
@@ -6827,8 +8473,8 @@ const CoinChart = (() => {
     else if (c === "rm") st.ind = st.ind.filter((_, i) => i !== +el.dataset.i);
     else if (c === "param") { const x = st.ind[+el.dataset.i]; if (!x) return; x.p = Indicators.params(x.id, { ...x.p, [el.dataset.k]: el.value }); }
     else return;
-    save(); bars();
-    if (["range", "interval", "cmp"].includes(c)) load(); else render(true);
+    save(); bars(); if (dlgOpen) head();
+    if (["range", "interval", "quote", "cmp"].includes(c)) load(); else render(true);
   }
 
   function openDialog() {
@@ -7059,22 +8705,43 @@ const AdviceBacktestView = (() => {
 
   return { mount, cancel: () => { seq++; } };
 })();
-// "Sổ lệnh" tab: Binance order book (top 15 per side, depth bars, spread, bid/ask imbalance) + realtime aggregated trades with taker buy/sell split.
+// "Sổ lệnh" tab: Binance depth chart SVG + top 15 order book (whale wall highlights, spread, imbalance) + realtime trades with size filter & session CVD.
 const BookView = (() => {
-  const LV = 15, KEEP = 50;
-  let sym = "", pair = "", book = null, trades = [], unsubs = [], timer = 0, seq = 0;
+  const LV = 15, KEEP = 200, FILTERS = [0, 10e3, 50e3, 100e3];
+  let sym = "", pair = "", book = null, trades = [], unsubs = [], timer = 0, seq = 0, minUsd = 0, cvdBuy = 0, cvdSell = 0, wired = false;
   const e = s => Dom.esc(s ?? "");
+
+  function depthSvg(bids, asks) {
+    if (!bids.length || !asks.length) return "";
+    const W = 400, H = 96, pad = 4;
+    let cb = 0, ca = 0;
+    const bp = bids.map(([p, q]) => [p, cb += p * q]).reverse();
+    const ap = asks.map(([p, q]) => [p, ca += p * q]);
+    const minP = bp[0][0], maxP = ap.at(-1)[0], maxV = Math.max(cb, ca, 1), span = maxP - minP || 1;
+    const x = p => (pad + (p - minP) / span * (W - pad * 2)).toFixed(1);
+    const y = v => (H - pad - v / maxV * (H - pad * 2)).toFixed(1);
+    const bPts = `${x(bp[0][0])},${H - pad} ` + bp.map(([p, v]) => `${x(p)},${y(v)}`).join(" ") + ` ${x(bp.at(-1)[0])},${H - pad}`;
+    const aPts = `${x(ap[0][0])},${H - pad} ` + ap.map(([p, v]) => `${x(p)},${y(v)}`).join(" ") + ` ${x(ap.at(-1)[0])},${H - pad}`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="depth-svg" role="img"><title>${e(T("Biểu đồ độ sâu sổ lệnh (20 mức)"))}</title>`
+      + `<polygon points="${bPts}" fill="var(--up,#22c55e)" fill-opacity=".22" stroke="var(--up,#22c55e)" stroke-width="1.5"/>`
+      + `<polygon points="${aPts}" fill="var(--down,#ef4444)" fill-opacity=".22" stroke="var(--down,#ef4444)" stroke-width="1.5"/>`
+      + `<text x="6" y="13" class="d-lbl">${e(Fmt.price(minP))}</text><text x="${W - 6}" y="13" text-anchor="end" class="d-lbl">${e(Fmt.price(maxP))}</text>`
+      + `<text x="${W / 2}" y="13" text-anchor="middle" class="d-lbl">${e(Fmt.moneyBig(maxV))}</text></svg>`;
+  }
 
   function bookHtml() {
     if (!book || !book.bids.length || !book.asks.length) return `<p class="pad muted">${e(T("Đang tải sổ lệnh…"))}</p>`;
     const asks = book.asks.slice(0, LV), bids = book.bids.slice(0, LV);
-    const cum = list => { let t = 0; return list.map(([p, q]) => (t += q, [p, q, t])); };
+    const avgVal = [...asks, ...bids].reduce((t, [p, q]) => t + p * q, 0) / Math.max(1, asks.length + bids.length);
+    const wallCut = avgVal * 3;
+    const cum = list => { let t = 0; return list.map(([p, q]) => (t += q, [p, q, t, p * q >= wallCut])); };
     const ca = cum(asks), cb = cum(bids), max = Math.max(ca.at(-1)[2], cb.at(-1)[2]);
-    const row = (side, [p, q, c]) => `<tr class="${side}"><td class="${side === "a" ? "down" : "up"}">${e(Fmt.price(p))}</td><td>${e(Fmt.qty(q))}</td><td>${e(Fmt.moneyBig(p * q))}</td>`
+    const row = (side, [p, q, c, wall]) => `<tr class="${side}${wall ? " wall" : ""}"${wall ? ` title="${e(T("Tường lệnh lớn (≥ 3× trung bình)"))} "` : ""}><td class="${side === "a" ? "down" : "up"}">${e(Fmt.price(p))}${wall ? " 🧱" : ""}</td><td>${e(Fmt.qty(q))}</td><td>${e(Fmt.moneyBig(p * q))}</td>`
       + `<td class="bk-bar"><i class="${side}" style="width:${(c / max * 100).toFixed(1)}%"></i></td></tr>`;
     const bidV = bids.reduce((t, [p, q]) => t + p * q, 0), askV = asks.reduce((t, [p, q]) => t + p * q, 0), imb = bidV + askV ? (bidV - askV) / (bidV + askV) * 100 : 0;
     const spread = asks[0][0] - bids[0][0], mid = (asks[0][0] + bids[0][0]) / 2;
-    return `<table class="dtable book"><thead><tr><th>${e(T("Giá"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Luỹ kế"))}</th></tr></thead><tbody>`
+    return depthSvg(book.bids.slice(0, 20), book.asks.slice(0, 20))
+      + `<table class="dtable book"><thead><tr><th>${e(T("Giá"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Luỹ kế"))}</th></tr></thead><tbody>`
       + ca.slice().reverse().map(r => row("a", r)).join("")
       + `<tr class="spread"><td colspan="4">${e(T("Chênh lệch {s} ({p}%)", { s: Fmt.price(spread), p: Fmt.en(spread / mid * 100, 4) }))}</td></tr>`
       + cb.map(r => row("b", r)).join("") + `</tbody></table>`
@@ -7084,31 +8751,50 @@ const BookView = (() => {
 
   function tradesHtml() {
     if (!trades.length) return "";
+    const shown = minUsd ? trades.filter(t => t.p * t.q >= minUsd) : trades;
     const buy = trades.filter(t => t.buy).reduce((s, t) => s + t.p * t.q, 0), all = trades.reduce((s, t) => s + t.p * t.q, 0);
-    const fmtT = t => new Date(t).toLocaleTimeString(I18n.lang, { hour12: false });
-    return `<div class="dsec"><b>${e(T("Khớp lệnh gần nhất"))}</b><span class="muted">${e(T("Mua chủ động {p}% giá trị", { p: Fmt.en(all ? buy / all * 100 : 0, 0) }))}</span></div>`
-      + `<table class="dtable trades"><thead><tr><th>${e(T("Giờ"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá trị"))}</th></tr></thead><tbody>`
-      + trades.slice(0, 40).map(t => `<tr><td class="muted">${e(fmtT(t.t))}</td><td class="${t.buy ? "up" : "down"}">${e(Fmt.price(t.p))}</td><td>${e(Fmt.qty(t.q))}</td><td>${e(Fmt.moneyBig(t.p * t.q))}</td></tr>`).join("")
-      + `</tbody></table>`;
+    const cvd = cvdBuy - cvdSell, fmtT = t => new Date(t).toLocaleTimeString(I18n.lang, { hour12: false });
+    const fltBtns = FILTERS.map(f => `<button data-bf="${f}"${f === minUsd ? ' class="on"' : ""}>${f ? "≥$" + Fmt.big(f) : e(T("Tất cả"))}</button>`).join("");
+    return `<div class="dsec"><b>${e(T("Khớp lệnh gần nhất"))}</b><span class="seg">${fltBtns}</span></div>`
+      + `<div class="sides"><span class="muted">${e(T("Mua chủ động {p}% giá trị", { p: Fmt.en(all ? buy / all * 100 : 0, 0) }))}</span>`
+      + `<span>CVD: <b class="${Fmt.tone(cvd)}">${(cvd >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(cvd)))}</b> <button data-bf="resetCvd" title="${e(T("Đặt lại CVD phiên"))}">↺</button></span></div>`
+      + (shown.length ? `<table class="dtable trades"><thead><tr><th>${e(T("Giờ"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá trị"))}</th></tr></thead><tbody>`
+        + shown.slice(0, 40).map(t => `<tr${t.p * t.q >= 50e3 ? ' class="wall"' : ""}><td class="muted">${e(fmtT(t.t))}</td><td class="${t.buy ? "up" : "down"}">${e(Fmt.price(t.p))}</td><td>${e(Fmt.qty(t.q))}</td><td>${e(Fmt.moneyBig(t.p * t.q))}</td></tr>`).join("") + `</tbody></table>`
+        : `<p class="muted pad">${e(T("Chưa có lệnh khớp nào đạt ngưỡng này."))}</p>`);
   }
 
   function paint() { timer = 0; const el = $("dBook"); if (el && pair) el.innerHTML = bookHtml() + tradesHtml() + `<p class="src muted">${e(T("Nguồn: Binance {p}, cập nhật mỗi giây", { p: pair }))}</p>`; }
   const later = () => { if (!timer) timer = setTimeout(paint, 500); };
 
+  function wire() {
+    if (wired) return; wired = true;
+    $("dBook").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-bf]");
+      if (!b) return;
+      if (b.dataset.bf === "resetCvd") { cvdBuy = cvdSell = 0; paint(); return; }
+      minUsd = +b.dataset.bf || 0; paint();
+    });
+  }
+
   async function open(s) {
-    close();
-    sym = s; pair = Coins.pair(s) || ""; book = null; trades = [];
+    wire(); close();
+    sym = s; pair = Coins.pair(s) || ""; book = null; trades = []; cvdBuy = cvdSell = 0;
     const my = ++seq;
     if (!pair) { $("dBook").innerHTML = `<p class="pad muted">${e(T("Coin này không có cặp USDT trên Binance nên không có sổ lệnh."))}</p>`; return; }
     paint();
     const lp = pair.toLowerCase();
     unsubs = [Live.sub(`${lp}@depth20@1000ms`, d => { if (d && d.bids) { book = { bids: d.bids.map(([p, q]) => [+p, +q]), asks: d.asks.map(([p, q]) => [+p, +q]) }; later(); } }),
-      Live.sub(`${lp}@aggTrade`, d => { if (d && d.p) { trades.unshift(Spot.trade(d)); if (trades.length > KEEP) trades.length = KEEP; later(); } })];
+      Live.sub(`${lp}@aggTrade`, d => {
+        if (!d || !d.p) return;
+        const tr = Spot.trade(d), v = tr.p * tr.q;
+        if (tr.buy) cvdBuy += v; else cvdSell += v;
+        trades.unshift(tr); if (trades.length > KEEP) trades.length = KEEP; later();
+      })];
     try {
-      const [b, t] = await Promise.all([Spot.depth(pair, 20), Spot.trades(pair, KEEP)]);
+      const [b, t] = await Promise.all([Spot.depth(pair, 20), Spot.trades(pair, 50)]);
       if (my !== seq) return;
       if (!book) book = b;
-      if (!trades.length) trades = t;
+      if (!trades.length) { trades = t; for (const tr of t) { if (tr.buy) cvdBuy += tr.p * tr.q; else cvdSell += tr.p * tr.q; } }
       paint();
     } catch (err) {
       if (my !== seq) return;
@@ -7158,6 +8844,15 @@ const DerivView = (() => {
     charts = [a, b];
   }
 
+  function liqSummary(s) {
+    if (typeof LiqStream === "undefined") return "";
+    const t = LiqStream.totals(s), list = LiqStream.recent(s).slice(0, 6);
+    if (!t.count) return "";
+    const fmtT = ts => new Date(ts).toLocaleTimeString(I18n.lang, { hour12: false });
+    return `<div class="dsec"><b>🔥 ${e(T("Thanh lý {s} trong phiên", { s }))}</b><span class="muted">${e(T("Long {l} · Short {sh}", { l: Fmt.moneyBig(t.longUsd), sh: Fmt.moneyBig(t.shortUsd) }))}</span></div>`
+      + `<table class="dtable"><tbody>${list.map(x => `<tr><td class="muted">${e(fmtT(x.t))}</td><td class="${x.side === "LONG" ? "down" : "up"}"><b>${x.side}</b></td><td>${e(Fmt.money(x.price))}</td><td>${e(Fmt.moneyBig(x.usd))}</td></tr>`).join("")}</tbody></table>`;
+  }
+
   async function open(s) {
     sym = s;
     const my = ++seq, el = $("dDeriv");
@@ -7178,6 +8873,7 @@ const DerivView = (() => {
         + reads(f, ls, tk, oi)
         + `<div class="dsec"><b>${e(T("OI & funding ({l})", { l: T(label) }))}</b></div>${chartBox("dvA")}`
         + `<div class="dsec"><b>${e(T("Tỷ lệ Long/Short & taker"))}</b></div>${chartBox("dvB")}`
+        + liqSummary(s)
         + `<p class="sc-note">${e(T("Long/Short tài khoản: số tài khoản Long ÷ Short. Top trader: theo vị thế của 20% tài khoản lớn nhất. Taker mua/bán > 1: lệnh thị trường mua nhiều hơn bán. Nguồn: Binance Futures."))}</p>`;
       draw(oi, fr, ls, top, tk);
     } catch (err) {
@@ -7244,7 +8940,7 @@ const ProfileView = (() => {
 })();
 // Detail pane tabs: Tổng quan · Kỹ thuật · Khuyến nghị · Sổ lệnh · Phái sinh · Hồ sơ. Only the open tab loads / streams; switching coin reloads it.
 const DetailTabs = (() => {
-  const TABS = [["overview", "Tổng quan"], ["chart", "Kỹ thuật"], ["advice", "Khuyến nghị"], ["book", "Sổ lệnh"], ["deriv", "Phái sinh"], ["profile", "Hồ sơ"]];
+  const TABS = [["overview", "Tổng quan"], ["chart", "Kỹ thuật"], ["advice", "Khuyến nghị"], ["book", "Sổ lệnh"], ["deriv", "Phái sinh"], ["news", "Tin tức"], ["profile", "Hồ sơ"]];
   const IDS = new Set(TABS.map(t => t[0]));
   let cur = IDS.has(Prefs.get("dtab")) ? Prefs.get("dtab") : "overview", sym = "";
 
@@ -7256,6 +8952,7 @@ const DetailTabs = (() => {
     if (cur === "advice") AdviceView.open(sym); else AdviceView.close();
     if (cur === "book") BookView.open(sym); else BookView.close();
     if (cur === "deriv") DerivView.open(sym); else DerivView.close();
+    if (cur === "news") NewsView.open(sym); else NewsView.close();
     if (cur === "profile") ProfileView.open(sym);
   }
 
@@ -7309,7 +9006,15 @@ const SignalAlerts = (() => {
     if (own.length) { list = list.map(a => { const h = own.find(x => x.id === a.id); return h ? { ...a, fired: now, bar: h.bar || a.bar } : a; }); changed(); }
     return own;
   }
-  return { add, remove, rearm, claim, MAX, all: () => list.slice(), onChange: f => fns.push(f) };
+  function merge(raw) {
+    reload();
+    const have = new Set(list.map(a => `${a.sym}|${a.signal}|${a.interval}|${a.horizon}`));
+    const addable = clean((Array.isArray(raw) ? raw : []).map(a => ({ ...a, fired: 0, at: Date.now(), bar: 0 })))
+      .filter(a => !have.has(`${a.sym}|${a.signal}|${a.interval}|${a.horizon}`));
+    if (addable.length) { list = [...list, ...addable].slice(0, MAX); changed(); }
+    return addable.length;
+  }
+  return { add, remove, rearm, claim, merge, MAX, all: () => list.slice(), onChange: f => fns.push(f) };
 })();
 
 const SignalPoll = (() => {
@@ -7409,16 +9114,39 @@ const PersonalUI = (() => {
     el.onclick = () => el.remove();
   }
 
-  const ruleText = a => `${a.sym} ${T(AlertRule.TYPES[a.type])} ${a.type.startsWith("pct") ? Fmt.en(a.value, 2) + "%" : Fmt.money(a.value)}`;
+  const ruleText = a => `${a.sym} ${T(AlertRule.TYPES[a.type])} ${AlertRule.isFunding(a.type) ? Fmt.en(a.value, 4) + "%" : a.type.startsWith("pct") ? Fmt.en(a.value, 2) + "%" : Fmt.money(a.value)}`;
+
+  function beep() {
+    if (!Prefs.get("alertSound", true)) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC(), t = ctx.currentTime;
+      for (const [f, d] of [[880, 0], [1174, 0.12]]) {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(f, t + d);
+        g.gain.setValueAtTime(0.08, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.16);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t + d); osc.stop(t + d + 0.17);
+      }
+      setTimeout(() => ctx.close().catch(() => {}), 500);
+    } catch { /* audio blocked before gesture */ }
+  }
 
   function notify(text, cls, title) {
     toast(text, cls);
+    beep();
     try { if ("Notification" in window && Notification.permission === "granted") new Notification(T(title), { body: text }); } catch { /* not allowed here */ }
   }
   const refresh = () => { if ($("toolDlg").open && $("toolDlg").dataset.kind === "alerts") render(); };
 
   function onHits(hits) {
-    for (const h of hits) notify(T("🔔 {r} — giá hiện tại {p} ({c})", { r: ruleText(h), p: Fmt.money(h.price), c: Fmt.pct(h.pct) }), h.type === "below" || h.type === "pctDown" ? "down" : "up", "Cảnh báo giá crypto");
+    for (const h of hits) {
+      const msg = AlertRule.isFunding(h.type)
+        ? T("🔔 {r} — funding hiện tại {f}/8h", { r: ruleText(h), f: Fmt.pct(h.funding, 4) })
+        : T("🔔 {r} — giá hiện tại {p} ({c})", { r: ruleText(h), p: Fmt.money(h.price), c: Fmt.pct(h.pct) });
+      notify(msg, h.type === "below" || h.type === "pctDown" || h.type === "fundingAbove" ? "down" : "up", "Cảnh báo giá crypto");
+    }
     refresh();
   }
 
@@ -7434,8 +9162,9 @@ const PersonalUI = (() => {
     dlg.innerHTML = `<div class="dlg-head"><b>🔔 ${e(T("Cảnh báo giá"))}</b><button data-a="close">✕</button></div><div class="dlg-body">`
       + `<div class="posform"><label>${e(T("Coin"))}<input type="text" id="alSym" value="${e(forSym)}" placeholder="BTC" spellcheck="false" autocomplete="off"></label>`
       + `<label>${e(T("Điều kiện"))}<select id="alType">${Object.entries(AlertRule.TYPES).map(([k, l]) => `<option value="${k}">${e(T(l))}</option>`).join("")}</select></label>`
-      + `<label>${e(T("Ngưỡng (USD hoặc %)"))}<input type="number" id="alVal" min="0" step="any" placeholder="${e(r && r.last ? String(+r.last.toPrecision(5)) : "")}"></label>`
+      + `<label>${e(T("Ngưỡng (USD hoặc %)"))}<input type="number" id="alVal" step="any" placeholder="${e(r && r.last ? String(+r.last.toPrecision(5)) : "")}"></label>`
       + `<button class="main" data-a="add">${e(T("Thêm cảnh báo"))}</button></div>`
+      + `<p><label class="chk"><input type="checkbox" id="alSound"${Prefs.get("alertSound", true) ? " checked" : ""}> 🔊 ${e(T("Phát âm thanh khi cảnh báo"))}</label></p>`
       + (r && r.last ? `<p class="muted">${e(T("Giá {s} hiện tại: {p} ({c} trong 24h)", { s: r.sym, p: Fmt.money(r.last), c: Fmt.pct(r.pct) }))}</p>` : "")
       + (canNotify && perm === "default" ? `<p><button data-a="perm">${e(T("Cho phép thông báo của trình duyệt"))}</button></p>` : "")
       + (list.length ? `<table class="dtable"><tbody>${list.map(a => `<tr><td>${e(ruleText(a))}</td><td class="${a.fired ? "muted" : "good"}">${e(a.fired ? T("Đã kích hoạt {t}", { t: new Date(a.fired).toLocaleString(I18n.lang) }) : T("Đang theo dõi"))}</td>`
@@ -7462,26 +9191,41 @@ const PersonalUI = (() => {
     if (a === "del") { Alerts.remove(b.dataset.id); render(); }
     if (a === "add") {
       const sym = CoinParse.norm($("alSym").value), ok = CoinParse.isSymbol(sym) && Alerts.add(sym, $("alType").value, $("alVal").value);
-      if (!ok) { toast(T("Cảnh báo không hợp lệ: cần mã coin và ngưỡng > 0."), "down"); return; }
+      if (!ok) { toast(T("Cảnh báo không hợp lệ: cần mã coin và ngưỡng hợp lệ."), "down"); return; }
       forSym = sym; render();
     }
+  }
+
+  async function pollFundingAlerts() {
+    const armed = Alerts.all().filter(a => !a.fired && AlertRule.isFunding(a.type));
+    if (!armed.length) return;
+    try {
+      const board = await Futures.board(Coins.hasSpot, 30e3);
+      const map = new Map(board.map(f => [f.sym, { last: f.last, pct: f.pct, funding: f.funding }]));
+      const hits = Alerts.check(map);
+      if (hits.length) onHits(hits);
+    } catch { /* retry next tick */ }
   }
 
   function init() {
     $("alertsBtn").onclick = () => openAlerts(Board.state().sel);
     $("toolDlg").addEventListener("click", onClick);
-    $("toolDlg").addEventListener("change", ev => { if (ev.target.id === "saSig") SignalAlertsUI.syncSelects(); });
+    $("toolDlg").addEventListener("change", ev => {
+      if (ev.target.id === "saSig") SignalAlertsUI.syncSelects();
+      if (ev.target.id === "alSound") Prefs.set("alertSound", ev.target.checked);
+    });
     SignalPoll.start();
+    setInterval(pollFundingAlerts, 60e3); setTimeout(pollFundingAlerts, 12e3);
     SignalAlerts.onChange(() => { if ($("toolDlg").open && $("toolDlg").dataset.kind === "alerts") render(); });
     $("toolDlg").addEventListener("click", ev => { if (ev.target === $("toolDlg")) $("toolDlg").close(); });
   }
 
   return { init, onHits, onSignalHits, openAlerts, toast };
 })();
-// 🧮 calculators: DCA backtest on Binance daily candles, coin ↔ USD ↔ VND converter, futures liquidation / P&L, risk-based position size.
+// 🧮 calculators: DCA + Fear & Greed Smart DCA backtest, MarketCapOf, avg-down / break-even, Impermanent Loss, converter, futures liq, risk sizing.
 const CalcUI = (() => {
-  const TABS = [["dca", "DCA backtest"], ["conv", "Quy đổi"], ["fut", "Futures"], ["size", "Khối lượng theo rủi ro"]];
-  let tab = "dca", sym = "BTC", chart = null, seq = 0;
+  const TABS = [["dca", "DCA backtest"], ["mcap", "Vốn hoá mục tiêu"], ["avg", "Trung bình giá"], ["il", "Impermanent Loss"], ["conv", "Quy đổi"], ["fut", "Futures"], ["size", "Khối lượng theo rủi ro"]];
+  let tab = "dca", sym = "BTC", chart = null, seq = 0, fgCache = null;
   const e = s => Dom.esc(s ?? "");
   const v = id => +($(id) && $(id).value);
   const field = (id, label, val, type = "number", extra = "") => `<label>${e(T(label))}<input type="${type}" id="${id}" value="${e(val)}" ${type === "number" ? 'min="0" step="any"' : 'spellcheck="false" autocomplete="off"'} ${extra}></label>`;
@@ -7493,7 +9237,22 @@ const CalcUI = (() => {
     const last = Coins.row(sym).last, lp = last ? String(+last.toPrecision(6)) : "";
     if (tab === "dca") return field("cSym", "Coin", sym, "text") + field("cAmt", "Mỗi lần mua (USD)", 100)
       + `<label>${e(T("Tần suất"))}<select id="cEvery"><option value="day">${e(T("Hằng ngày"))}</option><option value="week" selected>${e(T("Hằng tuần"))}</option><option value="month">${e(T("Hằng tháng"))}</option></select></label>`
-      + field("cFrom", "Bắt đầu từ", yearAgo(), "date") + `<button class="main" data-c="run">${e(T("Chạy backtest"))}</button>`;
+      + field("cFrom", "Bắt đầu từ", yearAgo(), "date")
+      + `<label class="chk"><input type="checkbox" id="cSmart" checked> ${e(T("So sánh Smart DCA (F&G ≤ 25 mua 2×, ≥ 75 mua 0,5×)"))}</label>`
+      + `<button class="main" data-c="run">${e(T("Chạy backtest"))}</button>`;
+    if (tab === "mcap") return field("cCoinA", "Coin cần định giá", sym === "BTC" ? "ETH" : sym, "text")
+      + field("cCoinB", "Đạt vốn hoá của coin", "BTC", "text")
+      + `<label>${e(T("So theo"))}<select id="cMcMode"><option value="mcap">${e(T("Vốn hoá lưu hành (MCap)"))}</option><option value="fdv">FDV</option></select></label>`
+      + `<div class="seg"><button data-c="pickB" data-v="BTC">BTC</button><button data-c="pickB" data-v="ETH">ETH</button><button data-c="pickB" data-v="SOL">SOL</button><button data-c="pickB" data-v="BNB">BNB</button></div>`;
+    if (tab === "avg") {
+      const h = Holdings.get(sym);
+      return field("cCurQ", "Số lượng đang giữ", h.qty || 10) + field("cCurC", "Giá vốn hiện tại (USD)", h.cost || (last ? +(last * 1.3).toPrecision(5) : 100))
+        + field("cAddQ", "Mua thêm (số lượng)", 10) + field("cAddP", "Tại giá mua thêm (USD)", lp || 80)
+        + field("cTgtC", "Hoặc muốn hạ giá vốn về (USD)", last ? +(last * 1.1).toPrecision(5) : "");
+    }
+    if (tab === "il") return field("cIlEnA", "Giá vào Token A", lp || 100) + field("cIlCurA", "Giá hiện tại Token A", last ? String(+(last * 2).toPrecision(5)) : 200)
+      + field("cIlEnB", "Giá vào Token B (1 = USDT)", 1) + field("cIlCurB", "Giá hiện tại Token B", 1)
+      + field("cIlDep", "Vốn nạp LP (USD)", 1000) + field("cIlApr", "Phí LP ước tính (APR %)", 20) + field("cIlDays", "Số ngày gửi", 90);
     if (tab === "conv") return field("cAmt", "Số lượng", 1) + field("cFromC", "Từ (coin / USD / VND)", sym, "text") + field("cTo", "Sang", "VND", "text");
     if (tab === "fut") return `<label>${e(T("Chiều"))}<select id="cSide"><option value="long">Long</option><option value="short">Short</option></select></label>`
       + field("cEntry", "Giá vào lệnh", lp) + field("cLev", "Đòn bẩy (x)", 10) + field("cMargin", "Ký quỹ (USD)", 100) + field("cExit", "Giá chốt dự kiến", "") + field("cMmr", "Tỷ lệ ký quỹ duy trì (%)", 0.5);
@@ -7503,6 +9262,30 @@ const CalcUI = (() => {
   function compute() {
     const box = $("cOut");
     if (!box) return;
+    if (tab === "mcap") {
+      const a = Coins.row(CoinParse.norm($("cCoinA").value)), b = Coins.row(CoinParse.norm($("cCoinB").value)), mode = $("cMcMode").value;
+      const r = Calc.marketCapTarget({ priceA: a.last, mcapA: a.mcap, fdvA: a.fdv, mcapB: b.mcap, fdvB: b.fdv, mode });
+      box.innerHTML = !r ? `<p class="muted">${e(T("Cần 2 coin thuộc top 250 CoinGecko có đủ giá và vốn hoá."))}</p>`
+        : `<div class="cards">${out(T("Giá mục tiêu của {s}", { s: a.sym }), Fmt.money(r.targetPrice), Fmt.tone(r.pct))}`
+        + `${out(T("Hệ số nhân"), Fmt.en(r.mult, 2) + "×", Fmt.tone(r.pct))}${out(T("Thay đổi"), Fmt.pct(r.pct, 1), Fmt.tone(r.pct))}`
+        + `${out(`${a.sym} ${mode.toUpperCase()}`, Fmt.moneyBig(r.baseA))}${out(`${b.sym} ${mode.toUpperCase()}`, Fmt.moneyBig(r.baseB))}</div>`
+        + `<p class="muted">${e(T("Chỉ là phép chia vốn hoá tham khảo — không tính thay đổi nguồn cung mở khoá trong tương lai."))}</p>`;
+    }
+    if (tab === "avg") {
+      const r = Calc.avgDown({ curQty: v("cCurQ"), curCost: v("cCurC"), addQty: v("cAddQ"), addPrice: v("cAddP"), targetCost: v("cTgtC"), priceNow: v("cAddP") });
+      box.innerHTML = !r ? `<p class="muted">${e(T("Nhập số lượng & giá vốn hiện tại > 0 và giá mua thêm."))}</p>`
+        : (r.add ? `<div class="dsec"><b>${e(T("Sau khi mua thêm"))}</b></div><div class="cards">${out(T("Giá vốn TB mới"), "$" + Fmt.price(r.add.newAvg))}${out(T("Tổng số lượng"), Fmt.qty(r.add.totalQty))}`
+          + `${out(T("Cần bỏ thêm"), "$" + Fmt.big(r.add.addedUsd))}${out(T("Tổng vốn"), "$" + Fmt.big(r.add.totalCost))}${out(T("Cần tăng để hoà vốn"), Fmt.pct(r.add.needPct, 1), Fmt.tone(-r.add.needPct))}</div>` : "")
+        + (r.target ? `<div class="dsec"><b>${e(T("Để hạ giá vốn về mức mục tiêu"))}</b></div><div class="cards">${out(T("Cần mua thêm"), Fmt.qty(r.target.needQty))}${out(T("Số tiền cần thêm"), "$" + Fmt.big(r.target.needUsd))}${out(T("Tổng vốn mới"), "$" + Fmt.big(r.target.totalCost))}</div>` : "");
+    }
+    if (tab === "il") {
+      const r = Calc.impermanentLoss({ entryA: v("cIlEnA"), curA: v("cIlCurA"), entryB: v("cIlEnB"), curB: v("cIlCurB"), deposit: v("cIlDep"), feeApr: v("cIlApr"), days: v("cIlDays") });
+      box.innerHTML = !r ? `<p class="muted">${e(T("Nhập giá vào, giá hiện tại và vốn nạp > 0."))}</p>`
+        : `<div class="cards">${out("Impermanent Loss", Fmt.pct(r.ilPct, 2), "down")}${out(T("Nếu chỉ giữ 50/50 (Hold)"), "$" + Fmt.big(r.holdVal))}`
+        + `${out(T("Giá trị LP (chưa phí)"), "$" + Fmt.big(r.lpVal))}${out(T("Phí LP ước tính"), "+$" + Fmt.big(r.feeUsd), "up")}`
+        + `${out(T("LP + Phí so với Hold"), (r.netDiffUsd >= 0 ? "+$" : "-$") + Fmt.big(Math.abs(r.netDiffUsd)), Fmt.tone(r.netDiffUsd))}</div>`
+        + `<p class="muted">${e(T("Công thức AMM 50/50 chuẩn (Uniswap v2). Thanh khoản tập trung (v3) có thể chịu IL lớn hơn nhiều."))}</p>`;
+    }
     if (tab === "conv") {
       const a = v("cAmt"), pf = price($("cFromC").value || ""), pt = price($("cTo").value || ""), r = Calc.convert(a, pf, pt);
       box.innerHTML = r == null ? `<p class="muted">${e(T("Nhập số lượng và mã hợp lệ (coin có giá, USD, VND — VND cần tỷ giá USDT/VND đã tải)."))}</p>`
@@ -7522,22 +9305,34 @@ const CalcUI = (() => {
     }
   }
 
+  async function loadFgMap() {
+    if (fgCache) return fgCache;
+    try { const list = await FearGreed.history(0); fgCache = new Map(list.map(x => [new Date(x.t).toISOString().slice(0, 10), x.v])); }
+    catch { fgCache = new Map(); }
+    return fgCache;
+  }
+
   async function runDca() {
-    const s = CoinParse.norm($("cSym").value), pair = Coins.pair(s), box = $("cOut"), my = ++seq;
+    const s = CoinParse.norm($("cSym").value), pair = Coins.pair(s), box = $("cOut"), my = ++seq, smartOn = $("cSmart")?.checked;
     if (!pair) { box.innerHTML = `<p class="muted">${e(T("{s} không có cặp USDT trên Binance.", { s }))}</p>`; return; }
     box.innerHTML = `<p class="muted">${e(T("Đang tải nến ngày…"))}</p>`;
     try {
-      const bars = await Spot.klines(pair, "1d", 3000), from = Date.parse($("cFrom").value) / 1000 || 0;
+      const [bars, fgMap] = await Promise.all([Spot.klines(pair, "1d", 3000), smartOn ? loadFgMap() : Promise.resolve(null)]);
       if (my !== seq) return;
-      const r = Calc.dca(bars, { amount: v("cAmt"), every: $("cEvery").value, from });
+      const from = Date.parse($("cFrom").value) / 1000 || 0, cfg = { amount: v("cAmt"), every: $("cEvery").value, from };
+      const r = Calc.dca(bars, cfg), sm = smartOn && fgMap && fgMap.size ? Calc.smartDca(bars, { ...cfg, fgMap }) : null;
       if (!r) { box.innerHTML = `<p class="muted">${e(T("Không có dữ liệu trong khoảng này."))}</p>`; return; }
       box.innerHTML = `<div class="cards">${out(T("Số lần mua"), Fmt.en(r.buys))}${out(T("Tổng vốn"), "$" + Fmt.big(r.invested))}${out(T("Giá trị hiện tại"), "$" + Fmt.big(r.value), Fmt.tone(r.roi))}`
-        + out(T("Lợi nhuận DCA"), Fmt.pct(r.roi, 1), Fmt.tone(r.roi)) + out(T("Giá vốn TB"), "$" + Fmt.price(r.avgCost)) + out(T("Nếu mua 1 lần từ đầu"), Fmt.pct(r.lumpRoi, 1), Fmt.tone(r.lumpRoi)) + `</div>`
+        + out(T("Lợi nhuận DCA"), Fmt.pct(r.roi, 1), Fmt.tone(r.roi)) + out(T("Giá vốn TB"), "$" + Fmt.price(r.avgCost)) + out(T("Nếu mua 1 lần từ đầu"), Fmt.pct(r.lumpRoi, 1), Fmt.tone(r.lumpRoi))
+        + (sm ? out(T("Smart DCA (F&G)"), `${Fmt.pct(sm.roi, 1)} ($${Fmt.big(sm.invested)})`, Fmt.tone(sm.roi)) + out(T("Smart vs DCA đều"), Fmt.pct(sm.roi - r.roi, 1), Fmt.tone(sm.roi - r.roi)) : "") + `</div>`
         + `<div class="cbox sc-box"><div class="clegend" id="cChartL"></div><div class="chost" id="cChartH"></div></div>`
         + `<p class="muted">${e(T("Mua tại giá đóng cửa ngày đầu mỗi kỳ (Binance {p}), chưa tính phí. Kết quả quá khứ không bảo đảm tương lai.", { p: pair }))}</p>`;
       if (chart) chart.destroy();
       chart = SeriesChart.create($("cChartH"), { legend: $("cChartL"), fmt: x => "$" + Fmt.big(x) });
-      chart.set([{ title: T("Giá trị"), type: "area", color: "#22c55e", data: r.curve.map(c => ({ time: c.time, value: c.value })) }, { title: T("Vốn đã bỏ"), color: "#94a3b8", data: r.curve.map(c => ({ time: c.time, value: c.invested })) }]);
+      const series = [{ title: T("Giá trị DCA đều"), type: "area", color: "#22c55e", data: r.curve.map(c => ({ time: c.time, value: c.value })) },
+        { title: T("Vốn đã bỏ"), color: "#94a3b8", data: r.curve.map(c => ({ time: c.time, value: c.invested })) }];
+      if (sm) series.push({ title: T("Smart DCA (F&G)"), color: "#f59e0b", data: sm.curve.map(c => ({ time: c.time, value: c.value })) });
+      chart.set(series);
     } catch (err) { if (my === seq) { console.warn("CalcUI.runDca - load klines fail", pair, err.message); box.innerHTML = `<div class="errbox">${e(T("Không tải được nến từ Binance."))}</div>`; } }
   }
 
@@ -7551,7 +9346,7 @@ const CalcUI = (() => {
     compute();
   }
 
-  function open(s) { if (CoinParse.isSymbol(s)) sym = s; render(); if (!$("toolDlg").open) $("toolDlg").showModal(); }
+  function open(s, t = null) { if (CoinParse.isSymbol(s)) sym = s; if (t && TABS.some(x => x[0] === t)) tab = t; render(); if (!$("toolDlg").open) $("toolDlg").showModal(); }
 
   function init() {
     $("calcBtn").onclick = () => open(Board.state().sel);
@@ -7562,9 +9357,11 @@ const CalcUI = (() => {
       if (!b) return;
       if (b.dataset.c === "close") dlg.close();
       if (b.dataset.c === "tab") { tab = b.dataset.v; render(); }
+      if (b.dataset.c === "pickB" && $("cCoinB")) { $("cCoinB").value = b.dataset.v; compute(); }
       if (b.dataset.c === "run") runDca();
     });
     dlg.addEventListener("input", () => { if (dlg.dataset.kind === "calc" && tab !== "dca") compute(); });
+    dlg.addEventListener("change", () => { if (dlg.dataset.kind === "calc" && tab !== "dca") compute(); });
     dlg.addEventListener("close", () => { if (chart) { chart.destroy(); chart = null; } });
   }
 
@@ -7577,10 +9374,16 @@ const WatchIO = (() => {
   function exportFile() {
     const watch = Watch.all();
     if (!watch.length) { Controls.say("warn", "Danh mục trống."); return; }
-    Dom.download(WatchFile.build({ watch, holdings: Holdings.entries(), alerts: Alerts.all() }), `${T("danh-muc-crypto")}-${new Date().toISOString().slice(0, 10)}.json`, "application/json;charset=utf-8");
+    Dom.download(WatchFile.build({
+      watch, holdings: Holdings.entries(), alerts: Alerts.all(),
+      sigAlerts: typeof SignalAlerts !== "undefined" ? SignalAlerts.all() : undefined,
+      txLog: typeof TxLog !== "undefined" ? TxLog.all() : undefined,
+      addrBook: typeof AddrBook !== "undefined" ? AddrBook.list() : undefined,
+      multi: Prefs.get("multi", null) || undefined,
+    }), `${T("danh-muc-crypto")}-${new Date().toISOString().slice(0, 10)}.json`, "application/json;charset=utf-8");
   }
 
-  // Imported holdings / alerts are untrusted: Holdings.merge and Alerts.merge re-validate every field.
+  // Imported holdings / alerts / full backup are untrusted: every store re-validates every field.
   function importText(name, text) {
     if (text == null) { Controls.say("bad", "Không đọc được file."); return; }
     let r;
@@ -7590,6 +9393,10 @@ const WatchIO = (() => {
     Holdings.merge(hold);
     const before = Alerts.all().length;
     Alerts.merge(r.alerts.filter(a => r.symbols.includes(a.sym)));
+    if (r.sigAlerts && r.sigAlerts.length && typeof SignalAlerts !== "undefined") SignalAlerts.merge(r.sigAlerts);
+    if (r.txLog && r.txLog.length && typeof TxLog !== "undefined") TxLog.merge(r.txLog);
+    if (r.addrBook && r.addrBook.length && typeof AddrBook !== "undefined") AddrBook.merge(r.addrBook);
+    if (r.multi) Prefs.set("multi", r.multi);
     Watch.replace(r.symbols);
     Board.setBad(r.bad);
     Board.setTab("watch");
@@ -7695,6 +9502,7 @@ const Board = (() => {
 
   function draw(force = false) {
     if (S.view) { Controls.count(); return; }
+    if (S.tab === "futures") { subBar(); FuturesPanel.renderPanel(); if (FuturesPanel.isCustomMode()) { Controls.count(); return; } }
     const all = rows(), list = filtered(all), cols = BoardCols.visible(S.tab, { ...opts, pos: opts.pos && Holdings.any() });
     S.missing = S.tab === "watch" && Coins.ready() && !S.loading ? Watch.all().filter(s => !Coins.known(s)) : [];
     PortfolioBar.render(S.tab === "watch" && opts.pos ? all : null);
@@ -7725,7 +9533,9 @@ const Board = (() => {
   }
 
   function setTab(tab) {
+    const prev = S.tab;
     S.tab = TAB_IDS.has(tab) ? tab : "watch";
+    if (prev === "futures" && S.tab !== "futures") FuturesPanel.onLeave();
     Prefs.set("tab", S.tab);
     if (S.view) { S.view.unmount(); S.view = null; }
     const v = view(S.tab);
@@ -7741,8 +9551,17 @@ const Board = (() => {
     Controls.status();
   }
 
-  function subBar() { const html = TabSources.bar(S.tab); $("subBar").innerHTML = html; $("subBar").hidden = !html; }
-  function onSubBar(e) { if ((e.type === "change") === (e.target.tagName === "SELECT") && TabSources.act(e.target)) setTab(S.tab); }
+  function subBar() {
+    const html = S.tab === "futures" ? FuturesPanel.barHtml() : TabSources.bar(S.tab);
+    $("subBar").innerHTML = html; $("subBar").hidden = !html;
+  }
+  function onSubBar(e) {
+    if (S.tab === "futures" && e.target.closest("[data-fm]")) {
+      if ((e.type === "change") === (e.target.type === "checkbox")) { if (FuturesPanel.act(e.target)) subBar(); }
+      return;
+    }
+    if ((e.type === "change") === (e.target.tagName === "SELECT") && TabSources.act(e.target)) setTab(S.tab);
+  }
 
   function select(sym, fromUser) {
     if (!CoinParse.isSymbol(sym)) return;
@@ -7813,6 +9632,7 @@ const Board = (() => {
   const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, dtab: DetailTabs.get(), chart: CoinChart.get() });
 
   $("subBar").addEventListener("click", onSubBar); $("subBar").addEventListener("change", onSubBar);
+  $("futExtra").addEventListener("click", onSubBar); $("futExtra").addEventListener("change", onSubBar);
   Watch.onChange(onWatchChange);
   Holdings.onChange(() => { if (S.tab === "watch") draw(); });
   Alerts.onChange(syncLive);
@@ -7931,6 +9751,8 @@ const Controls = (() => {
     DetailTabs.init();
     PersonalUI.init();
     CalcUI.init();
+    PortfolioDlg.init();
+    CmdPalette.init();
     WatchIO.init();
     Board.setOpts(writeOpts(Prefs.get("opts", {})), false);
     const tab = Prefs.get("tab", "watch"), sel = Prefs.get("sel", "BTC");

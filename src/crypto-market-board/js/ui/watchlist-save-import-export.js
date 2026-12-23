@@ -5,10 +5,16 @@ const WatchIO = (() => {
   function exportFile() {
     const watch = Watch.all();
     if (!watch.length) { Controls.say("warn", "Danh mục trống."); return; }
-    Dom.download(WatchFile.build({ watch, holdings: Holdings.entries(), alerts: Alerts.all() }), `${T("danh-muc-crypto")}-${new Date().toISOString().slice(0, 10)}.json`, "application/json;charset=utf-8");
+    Dom.download(WatchFile.build({
+      watch, holdings: Holdings.entries(), alerts: Alerts.all(),
+      sigAlerts: typeof SignalAlerts !== "undefined" ? SignalAlerts.all() : undefined,
+      txLog: typeof TxLog !== "undefined" ? TxLog.all() : undefined,
+      addrBook: typeof AddrBook !== "undefined" ? AddrBook.list() : undefined,
+      multi: Prefs.get("multi", null) || undefined,
+    }), `${T("danh-muc-crypto")}-${new Date().toISOString().slice(0, 10)}.json`, "application/json;charset=utf-8");
   }
 
-  // Imported holdings / alerts are untrusted: Holdings.merge and Alerts.merge re-validate every field.
+  // Imported holdings / alerts / full backup are untrusted: every store re-validates every field.
   function importText(name, text) {
     if (text == null) { Controls.say("bad", "Không đọc được file."); return; }
     let r;
@@ -18,6 +24,10 @@ const WatchIO = (() => {
     Holdings.merge(hold);
     const before = Alerts.all().length;
     Alerts.merge(r.alerts.filter(a => r.symbols.includes(a.sym)));
+    if (r.sigAlerts && r.sigAlerts.length && typeof SignalAlerts !== "undefined") SignalAlerts.merge(r.sigAlerts);
+    if (r.txLog && r.txLog.length && typeof TxLog !== "undefined") TxLog.merge(r.txLog);
+    if (r.addrBook && r.addrBook.length && typeof AddrBook !== "undefined") AddrBook.merge(r.addrBook);
+    if (r.multi) Prefs.set("multi", r.multi);
     Watch.replace(r.symbols);
     Board.setBad(r.bad);
     Board.setTab("watch");

@@ -5,8 +5,8 @@ const Graphviz = (() => {
     await VendorScripts.load("graphviz");
     viz ??= await Viz.instance();
   }
-  function svg(dot) {
-    const r = viz.render(dot, { format: "svg" });
+  function svg(dot, engine = "dot") {
+    const r = viz.render(dot, { format: "svg", engine });
     if (r.status !== "success") throw new DiagramError(r.errors.map(e => e.message).join("\n"));
     return r.output;
   }

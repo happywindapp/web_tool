@@ -108,6 +108,8 @@ const Controls = (() => {
     DetailTabs.init();
     PersonalUI.init();
     CalcUI.init();
+    PortfolioDlg.init();
+    CmdPalette.init();
     WatchIO.init();
     Board.setOpts(writeOpts(Prefs.get("opts", {})), false);
     const tab = Prefs.get("tab", "watch"), sel = Prefs.get("sel", "BTC");

@@ -30,5 +30,15 @@ const Watch = (() => {
   }
   function undo() { if (!backup) return; list = WatchParse.clean(backup); backup = null; Prefs.set("watchBackup", null); changed(); }
 
-  return { all, has, add, remove, toggle, replace, undo, hasBackup: () => !!backup, onChange: f => listeners.push(f) };
+  function move(fromSym, toSym) {
+    const i = list.indexOf(fromSym), j = list.indexOf(toSym);
+    if (i < 0 || j < 0 || i === j) return false;
+    const next = list.slice();
+    const [item] = next.splice(i, 1);
+    next.splice(j, 0, item);
+    list = next; changed();
+    return true;
+  }
+
+  return { all, has, add, remove, toggle, move, replace, undo, hasBackup: () => !!backup, onChange: f => listeners.push(f) };
 })();

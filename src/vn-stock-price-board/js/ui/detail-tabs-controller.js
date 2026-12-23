@@ -19,7 +19,7 @@ const DetailTabs = (() => {
     else if (d === null && k === "valuation") el.innerHTML = PersonalUI.notesHtml(sym, last) + TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (d === null) el.innerHTML = k === "finance" ? FinView.html(null, lang, T("Không tải được dữ liệu từ VNDirect. Thử lại sau.")) : TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (k === "chart") el.innerHTML = OutlookView.html(d);
-    else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r) + OverviewExtra.html(d.x);
+    else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
     else if (k === "valuation") { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + ValTab.html(d, last); PersonalUI.restoreDraft(keep); }
     else if (k === "news") el.innerHTML = TabHtml.news(d.list, d.list.length < d.total);
     else if (k === "finance") el.innerHTML = FinView.html(d, lang);

@@ -2,12 +2,17 @@
 const WatchFile = (() => {
   const APP = "vn-stock-price-board", VERSION = 1, MAX = 300;
 
-  // { watch, notes: { sym: { text, target } }, alerts: [...] } → pretty JSON; notes / alerts limited to the exported tickers.
-  function build({ watch, notes = {}, alerts = [], now = new Date() }) {
+  // { watch, notes, alerts, positions, drawings } → pretty JSON; scoped to the exported tickers.
+  function build({ watch, notes = {}, alerts = [], positions = {}, drawings = {}, now = new Date() }) {
     const set = new Set(watch);
-    return JSON.stringify({ app: APP, version: VERSION, exported: now.toISOString(), watch,
+    const out = { app: APP, version: VERSION, exported: now.toISOString(), watch,
       notes: Object.fromEntries(Object.entries(notes).filter(([s]) => set.has(s))),
-      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) }, null, 2);
+      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
+    const pos = Object.fromEntries(Object.entries(positions).filter(([s]) => set.has(s)));
+    if (Object.keys(pos).length) out.positions = pos;
+    const drw = Object.fromEntries(Object.entries(drawings).filter(([s]) => set.has(s)));
+    if (Object.keys(drw).length) out.drawings = drw;
+    return JSON.stringify(out, null, 2);
   }
 
   // CSV / TSV (comma, semicolon or tab on several lines) → first cell of each line; otherwise every token.
@@ -28,10 +33,12 @@ const WatchFile = (() => {
       const r = WatchParse.parse(list.filter(s => typeof s === "string").join(" "));
       const notes = obj.notes && typeof obj.notes === "object" && !Array.isArray(obj.notes) ? obj.notes : {};
       const alerts = Array.isArray(obj.alerts) ? obj.alerts.filter(a => a && typeof a === "object") : [];
-      return { symbols: r.symbols.slice(0, MAX), bad: r.bad, notes, alerts, json: true };
+      const positions = obj.positions && typeof obj.positions === "object" && !Array.isArray(obj.positions) ? obj.positions : {};
+      const drawings = obj.drawings && typeof obj.drawings === "object" && !Array.isArray(obj.drawings) ? obj.drawings : {};
+      return { symbols: r.symbols.slice(0, MAX), bad: r.bad, notes, alerts, positions, drawings, json: true };
     }
     const tokens = textTokens(src), r = WatchParse.parse(tokens.join(" "));
-    return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), notes: {}, alerts: [], json: false };
+    return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), notes: {}, alerts: [], positions: {}, drawings: {}, json: false };
   }
 
   return { build, parse, APP };

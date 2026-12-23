@@ -6,10 +6,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
-const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, atob, btoa, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
+const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
 ctx.globalThis = ctx;
 ctx.self = ctx;
-for (const [f, name] of [["js/pdf/pdf-page-range-parse-pure.js", "PdfRange"], ["js/pdf/pdf-page-model-pure.js", "PdfModel"], ["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-split-plan-pure.js", "PdfSplitPlan"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+for (const [f, name] of [["js/pdf/pdf-page-range-parse-pure.js", "PdfRange"], ["js/pdf/pdf-page-model-pure.js", "PdfModel"], ["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-split-plan-pure.js", "PdfSplitPlan"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const { PdfRange, PdfModel, PdfGeom, PdfSplitPlan, PdfBuild } = ctx;
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -150,7 +150,7 @@ test("PdfSplitPlan: ranges per file, every N, bookmarks, clean unique names", ()
 const libFile = path.join(root, "../../tools/vendor/pdf-lib-cantoo-2.11.1/pdf-lib.min.js");
 test("PdfBuild handler: pages from 2 sources, rotation, blank, duplicate, metadata, password kept", { skip: !fs.existsSync(libFile) && "vendor pdf-lib missing" }, async () => {
   vm.runInContext(fs.readFileSync(libFile, "utf8") + "\n;globalThis.pdfLib = OEWorkerLibs.pdfLib();", ctx);
-  const P = ctx.pdfLib, H = vm.runInContext(["norm", "turn", "grid", "fit"].map(k => "var " + k + " = " + PdfGeom[k] + ";").join("\n") + "(" + PdfBuild.handlers + ")()", ctx);
+  const P = ctx.pdfLib, H = vm.runInContext("(() => {" + PdfBuild.code() + "\nreturn HANDLERS; })()", ctx);
   // Built inside the vm realm: pdf-lib type-checks arrays / objects by realm.
   const make = vm.runInContext(`async (widths, title, password) => {
     const d = await pdfLib.PDFDocument.create();
@@ -182,7 +182,7 @@ test("PdfBuild handler: pages from 2 sources, rotation, blank, duplicate, metada
 
 test("PdfBuild handlers 18c: crop on save, parts from one load, N-up and fit-to-sheet with rotation", { skip: !fs.existsSync(libFile) && "vendor pdf-lib missing" }, async () => {
   if (!ctx.pdfLib) vm.runInContext(fs.readFileSync(libFile, "utf8") + "\n;globalThis.pdfLib = OEWorkerLibs.pdfLib();", ctx);
-  const P = ctx.pdfLib, H = vm.runInContext(["norm", "turn", "grid", "fit"].map(k => "var " + k + " = " + PdfGeom[k] + ";").join("\n") + "(" + PdfBuild.handlers + ")()", ctx);
+  const P = ctx.pdfLib, H = vm.runInContext("(() => {" + PdfBuild.code() + "\nreturn HANDLERS; })()", ctx);
   const make = vm.runInContext(`async () => {
     const d = await pdfLib.PDFDocument.create();
     const ink = p => { p.drawRectangle({ x: 10, y: 10, width: 50, height: 50 }); return p; };

@@ -45,7 +45,7 @@ const CorrView = (() => {
     prog = null;
     const min = Math.max(20, st.d * 0.5), short = u.syms.filter(s => series[s] && series[s].length < min), ok = u.syms.filter(s => series[s] && !short.includes(s));
     const use = Object.fromEntries(Object.entries(series).filter(([s]) => !short.includes(s)));
-    data = { u, failed: failed.filter(s => u.syms.includes(s)), short, at: Date.now(), res: ok.length >= 2 ? ReturnCorr.analyze(use, ok) : null };
+    data = { u, failed: failed.filter(s => u.syms.includes(s)), short, at: Date.now(), series: use, res: ok.length >= 2 ? ReturnCorr.analyze(use, ok) : null };
     paint();
   }
 
@@ -86,6 +86,7 @@ const CorrView = (() => {
     if (data.short.length) notes.push(T("Bỏ qua (lịch sử ngắn hơn kỳ đã chọn): {l}.", { l: data.short.join(", ") }));
     if (data.failed.length) notes.push(T("Không tải được: {l}.", { l: data.failed.join(", ") }));
     return (lv ? `<p class="cr-insight ${lv}">${e(T(INSIGHT[lv], { v: num(r.avg) }))}</p>` : "") + `<div class="cr-wrap"><div class="cr-mxbox">${matrix(r)}</div><div class="cr-listbox">${list(r)}</div></div>`
+      + (typeof RrgView !== "undefined" && data.series ? RrgView.html(data.series, r.syms) : "")
       + `<p class="sc-note">${e(T("{n} ngày chung · {m} coin · cập nhật {t}", { n: r.n, m: r.syms.length, t: new Date(data.at).toLocaleTimeString("en-GB") }))}${notes.length ? " · " + e(notes.join(" ")) : ""}</p>`
       + `<p class="sc-note">${e(T("Tương quan (−1…+1) đo hai coin có cùng chiều biến động theo ngày hay không: +1 đi cùng, 0 không liên quan, −1 ngược chiều. Beta so với BTC: BTC đổi 1% thì coin này thường đổi bao nhiêu % (beta 1.5 = mạnh hơn BTC 1.5 lần). Biến động năm = độ lệch chuẩn lợi suất log theo ngày × √365. Tính trên giá đóng cửa ngày (00:00 UTC), chỉ các ngày có dữ liệu của mọi coin; quá khứ không đảm bảo tương lai."))}</p>`;
   }

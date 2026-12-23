@@ -113,5 +113,15 @@ const MultiChartView = (() => {
   }
   function relabel() { if (!host) return; bar(); titles(); cells.forEach((c, i) => { head(i); msg(i, c.msgKey); }); }
 
-  return { id: "multi", label: "Đa biểu đồ", wide: true, mount, unmount, relabel, onTicks: () => { if (host) cells.forEach((_, i) => head(i)); } };
+  function openWith(syms) {
+    const list = CoinParse.clean(syms, N);
+    if (!list.length) return;
+    const base = clean(Prefs.get("multi"));
+    base.layout = list.length <= 2 ? "1x2" : "2x2";
+    for (let i = 0; i < list.length; i++) base.cells[i].sym = list[i];
+    Prefs.set("multi", base);
+    Board.setTab("multi");
+  }
+
+  return { id: "multi", label: "Đa biểu đồ", wide: true, mount, unmount, relabel, openWith, onTicks: () => { if (host) cells.forEach((_, i) => head(i)); } };
 })();

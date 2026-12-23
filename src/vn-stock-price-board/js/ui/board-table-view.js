@@ -1,6 +1,6 @@
-// Price table: grouped 2-row header, rows keyed by symbol, per-cell updates that flash only the cells whose text changed.
+// Price table: grouped 2-row header, rows keyed by symbol, per-cell updates that flash only the cells whose text changed, drag-and-drop reorder on ★ Watchlist.
 const BoardView = (() => {
-  let table, h = {}, cols = [], opts = {}, members = "", rows = new Map(), sel = "", sort = { key: "", dir: 0 };
+  let table, h = {}, cols = [], opts = {}, members = "", rows = new Map(), sel = "", sort = { key: "", dir: 0 }, canDrag = false, dragSym = "";
 
   const cellCls = (i, c) => [cols[i].cls, c.c].filter(Boolean).join(" ");
   const arrow = c => sort.key === c.sort && c.sort ? (sort.dir > 0 ? " ▲" : " ▼") : "";
@@ -26,11 +26,11 @@ const BoardView = (() => {
 
   function rowHtml(q) {
     const cells = BoardCols.rowCells(q, opts).map((c, i) => `<td class="${cellCls(i, c)}"${i ? "" : ` title="${Dom.esc(h.name(q.sym))}"`}>${Dom.esc(c.t)}</td>`);
-    return `<tr data-sym="${Dom.esc(q.sym)}"${q.sym === sel ? ' class="sel"' : ""}><td class="st">${star(q.sym)}</td>${cells.join("")}</tr>`;
+    return `<tr data-sym="${Dom.esc(q.sym)}"${canDrag ? ' draggable="true"' : ""}${q.sym === sel ? ' class="sel"' : ""}><td class="st">${star(q.sym)}</td>${cells.join("")}</tr>`;
   }
 
   function rebuild(list) {
-    table.innerHTML = head() + `<tbody>${list.map(rowHtml).join("")}</tbody>`;
+    table.innerHTML = head() + `<tbody${canDrag ? ' class="dnd"' : ""}>${list.map(rowHtml).join("")}</tbody>`;
     rows = new Map([...table.tBodies[0].rows].map(tr => [tr.dataset.sym, tr]));
   }
 
@@ -50,9 +50,10 @@ const BoardView = (() => {
   }
 
   // force: columns / language / sort changed → new header and rows.
-  function render(quotes, o, force = false) {
+  function render(quotes, o, force = false, draggable = false) {
+    const dnd = !!(draggable && !sort.key);
     const list = BoardCols.sortQuotes(quotes, sort.key, sort.dir), m = quotes.map(q => q.sym).sort().join();
-    if (force || m !== members || o !== opts) { opts = o; cols = BoardCols.visible(o); members = m; rebuild(list); }
+    if (force || m !== members || o !== opts || dnd !== canDrag) { opts = o; cols = BoardCols.visible(o); members = m; canDrag = dnd; rebuild(list); }
     else update(list);
   }
 
@@ -86,6 +87,30 @@ const BoardView = (() => {
       if (!tr) return;
       if (e.target.closest("button.star")) h.onStar(tr.dataset.sym);
       else h.onSelect(tr.dataset.sym, true);
+    });
+    table.addEventListener("dragstart", e => {
+      const tr = e.target.closest("tr[data-sym][draggable='true']");
+      if (!tr) return;
+      dragSym = tr.dataset.sym;
+      tr.classList.add("dragging");
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragSym); }
+    });
+    table.addEventListener("dragover", e => {
+      if (!dragSym) return;
+      const tr = e.target.closest("tr[data-sym]");
+      if (!tr || tr.dataset.sym === dragSym) return;
+      e.preventDefault();
+      table.querySelectorAll("tr.drag-over").forEach(x => x.classList.remove("drag-over"));
+      tr.classList.add("drag-over");
+    });
+    table.addEventListener("drop", e => {
+      if (!dragSym) return;
+      const tr = e.target.closest("tr[data-sym]");
+      if (tr && tr.dataset.sym !== dragSym && h.onMove) { e.preventDefault(); h.onMove(dragSym, tr.dataset.sym); }
+    });
+    table.addEventListener("dragend", () => {
+      dragSym = "";
+      table.querySelectorAll("tr.dragging, tr.drag-over").forEach(x => x.classList.remove("dragging", "drag-over"));
     });
   }
 

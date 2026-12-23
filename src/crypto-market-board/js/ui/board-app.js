@@ -33,8 +33,13 @@ const Board = (() => {
     return toks.length ? list.filter(r => toks.some(t => r.sym.startsWith(t) || (t.length > 2 && (r.name || "").toUpperCase().includes(t)))) : list;
   }
 
+  let futPaintAt = 0;
   function draw(force = false) {
     if (S.view) { Controls.count(); return; }
+    if (S.tab === "futures") {
+      if (force || Date.now() - futPaintAt > 5000) { futPaintAt = Date.now(); subBar(); FuturesPanel.renderPanel(); }
+      if (FuturesPanel.isCustomMode()) { Controls.count(); return; }
+    }
     const all = rows(), list = filtered(all), cols = BoardCols.visible(S.tab, { ...opts, pos: opts.pos && Holdings.any() });
     S.missing = S.tab === "watch" && Coins.ready() && !S.loading ? Watch.all().filter(s => !Coins.known(s)) : [];
     PortfolioBar.render(S.tab === "watch" && opts.pos ? all : null);
@@ -65,7 +70,9 @@ const Board = (() => {
   }
 
   function setTab(tab) {
+    const prev = S.tab;
     S.tab = TAB_IDS.has(tab) ? tab : "watch";
+    if (prev === "futures" && S.tab !== "futures") FuturesPanel.onLeave();
     Prefs.set("tab", S.tab);
     if (S.view) { S.view.unmount(); S.view = null; }
     const v = view(S.tab);
@@ -81,8 +88,17 @@ const Board = (() => {
     Controls.status();
   }
 
-  function subBar() { const html = TabSources.bar(S.tab); $("subBar").innerHTML = html; $("subBar").hidden = !html; }
-  function onSubBar(e) { if ((e.type === "change") === (e.target.tagName === "SELECT") && TabSources.act(e.target)) setTab(S.tab); }
+  function subBar() {
+    const html = S.tab === "futures" ? FuturesPanel.barHtml() : TabSources.bar(S.tab);
+    $("subBar").innerHTML = html; $("subBar").hidden = !html;
+  }
+  function onSubBar(e) {
+    if (S.tab === "futures" && e.target.closest("[data-fm]")) {
+      if ((e.type === "change") === (e.target.type === "checkbox")) { if (FuturesPanel.act(e.target)) subBar(); }
+      return;
+    }
+    if ((e.type === "change") === (e.target.tagName === "SELECT") && TabSources.act(e.target)) setTab(S.tab);
+  }
 
   function select(sym, fromUser) {
     if (!CoinParse.isSymbol(sym)) return;
@@ -153,6 +169,7 @@ const Board = (() => {
   const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, dtab: DetailTabs.get(), chart: CoinChart.get() });
 
   $("subBar").addEventListener("click", onSubBar); $("subBar").addEventListener("change", onSubBar);
+  $("futExtra").addEventListener("click", onSubBar); $("futExtra").addEventListener("change", onSubBar);
   Watch.onChange(onWatchChange);
   Holdings.onChange(() => { if (S.tab === "watch") draw(); });
   Alerts.onChange(syncLive);

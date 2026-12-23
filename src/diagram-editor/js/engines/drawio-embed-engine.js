@@ -32,7 +32,10 @@ const DrawioEmbed = (() => {
 
   // Reloading identical XML would wipe the editor's undo stack.
   function load(xml) { if (!live) pending = xml; else if (xml !== shown) send(xml); }
-  const exportAs = format => post({ action: "export", format, spinKey: "export", ...(format === "png" ? { scale: 2 } : {}) });
+  const exportAs = (format, { scale = 2, transparent = false } = {}) => post({
+    action: "export", format, spinKey: "export",
+    ...(format === "png" ? { scale, ...(transparent ? { background: "none" } : {}) } : {}),
+  });
 
   function validate(xml) {
     const doc = new DOMParser().parseFromString(xml, "application/xml"), bad = doc.querySelector("parsererror");

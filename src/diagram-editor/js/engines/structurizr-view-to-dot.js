@@ -80,16 +80,17 @@ const StructurizrViews = (() => {
     return out;
   }
 
-  function nodeLine(el, ws) {
+  function nodeLine(el, ws, drillTarget) {
     const st = styleOf(el.tags, ws.styles.element), [bg, fg] = DEFAULTS[el.kind];
     const fill = color(st.background, bg), ink = color(st.color, fg);
     const kind = `[${KIND_LABEL[el.kind]}${el.technology ? `: ${esc(el.technology)}` : ""}]`;
     const font = t => `<FONT COLOR="${ink}" POINT-SIZE="${t}">`;
     const rows = [`<TR><TD>${font(13)}<B>${esc(el.name)}</B></FONT></TD></TR>`, `<TR><TD>${font(9)}${kind}</FONT></TD></TR>`,
       ...wrap(el.description).map(l => `<TR><TD>${font(10)}${esc(l)}</FONT></TD></TR>`)];
+    const tip = drillTarget ? `, tooltip="${esc(drillTarget.label)}"` : "";
     const shape = SHAPES[(st.shape || "").toLowerCase()] || "box";
     const rounded = shape === "box" ? "rounded,filled" : "filled";
-    return `${el.uid} [shape=${shape}, style="${rounded}", fillcolor="${fill}", color="${fill}", margin="0.18,0.12", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">${rows.join("")}</TABLE>>];`;
+    return `${el.uid} [id="sz_${el.uid}", shape=${shape}, style="${rounded}", fillcolor="${fill}", color="${fill}", margin="0.18,0.12", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">${rows.join("")}</TABLE>>${tip}];`;
   }
 
   function edgeLine(r, ws) {
@@ -99,18 +100,39 @@ const StructurizrViews = (() => {
     return `${r.from.uid} -> ${r.to.uid} [color="${c}", fontcolor="${c}", style=${dashed ? "dashed" : "solid"}${label ? `, label=<${label}>` : ""}];`;
   }
 
-  function dot(ws, view) {
+  function drillMap(ws, view, views) {
+    const map = {};
+    const targetKind = { softwareSystem: "container", container: "component" };
+    for (const el of ws.elements) {
+      const want = targetKind[el.kind];
+      if (!want) continue;
+      const target = views.find(v => v.id !== view.id && v.kind === want && v.scope === el);
+      if (target) map[el.uid] = { id: target.id, label: target.label };
+    }
+    return map;
+  }
+
+  function legendBlock() {
+    const cells = Object.entries(DEFAULTS).map(([k, [bg, fg]]) =>
+      `<TD BGCOLOR="${bg}" CELLPADDING="4"><FONT COLOR="${fg}" POINT-SIZE="9"><B>${KIND_LABEL[k]}</B></FONT></TD>`).join("");
+    return `  subgraph cluster_legend { label=""; color="#cbd5e1"; style="rounded"; margin=8; sz_legend [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="4"><TR><TD><FONT COLOR="#475569" POINT-SIZE="9"><B>Legend:</B></FONT></TD>${cells}</TR></TABLE>>]; }`;
+  }
+
+  function dot(ws, view, opts = {}) {
     const warnings = [], shown = resolve(ws, view, warnings), scope = view.kind === "systemContext" ? null : view.scope;
+    const drills = opts.drillMap || {};
     const inside = scope ? [...shown].filter(e => e.parent === scope) : [], rest = [...shown].filter(e => !inside.includes(e));
     const cluster = inside.length ? [`  subgraph cluster_scope {`, `    label=<<B>${esc(scope.name)}</B> [${esc(KIND_LABEL[scope.kind])}]>; color="#9a9a9a"; fontcolor="#707070"; style="rounded,dashed"; margin=22;`,
-      ...inside.map(e => "    " + nodeLine(e, ws)), "  }"] : [];
-    const body = [...cluster, ...rest.map(e => "  " + nodeLine(e, ws)), ...edgesFor(ws, shown).map(r => "  " + edgeLine(r, ws))];
+      ...inside.map(e => "    " + nodeLine(e, ws, drills[e.uid])), "  }"] : [];
+    const body = [...cluster, ...rest.map(e => "  " + nodeLine(e, ws, drills[e.uid])), ...edgesFor(ws, shown).map(r => "  " + edgeLine(r, ws))];
+    if (opts.legend === "show") body.push(legendBlock());
+    const dir = opts.rankdir === "TB" || opts.rankdir === "LR" ? opts.rankdir : (RANK[view.direction] || "TB");
     return {
       warnings, count: shown.size,
-      text: `digraph view {\n  graph [rankdir=${RANK[view.direction] || "TB"}, nodesep=0.7, ranksep=1, fontname="Arial", fontsize=12, labelloc=b, labeljust=l, label=<${esc(view.label)}>];\n  node [fontname="Arial"];\n  edge [fontname="Arial", fontsize=9, arrowsize=0.8];\n${body.join("\n")}\n}\n`,
+      text: `digraph view {\n  graph [rankdir=${dir}, nodesep=0.7, ranksep=1, fontname="Arial", fontsize=12, labelloc=b, labeljust=l, label=<${esc(view.label)}>];\n  node [fontname="Arial"];\n  edge [fontname="Arial", fontsize=9, arrowsize=0.8];\n${body.join("\n")}\n}\n`,
     };
   }
 
-  return { list, dot, wrap };
+  return { list, dot, wrap, drillMap };
 })();
 if (typeof module !== "undefined") module.exports = { StructurizrViews };
