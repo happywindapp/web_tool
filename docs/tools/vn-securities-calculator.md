@@ -158,7 +158,7 @@
 |---|---|---|---|---|
 | **2025** | `2025-01-01` | Tư | Tết Dương lịch 2025 | Thông báo lịch nghỉ GD 2025 của HOSE/HNX (`hnx.vn`); GD lại `2025-01-02` |
 | **2025** | `2025-01-27` .. `2025-01-31` (5 ngày) | Hai–Sáu | Tết Nguyên đán Ất Tỵ (28 Chạp – Mùng 3 Tết) | Thông báo HOSE/HNX (`hnx.vn`, `thuvienphapluat.vn`); nghỉ liền 9 ngày gồm cuối tuần; GD lại `2025-02-03` |
-| **2025** | `2025-04-07` | Hai | Giỗ Tổ Hùng Vương 10/3 ÂL (nghỉ bù CN 06/04) | Thông báo HOSE/HNX; GD lại `2025-04-08` |
+| **2025** | `2025-04-07` | Hai | Giỗ Tổ Hùng Vương 10/3 ÂL (đúng ngày lễ) | Thông báo HOSE/HNX; GD lại `2025-04-08` |
 | **2025** | `2025-04-30`, `2025-05-01`, `2025-05-02` (3 ngày) | Tư–Sáu | 30/4 & 1/5 + hoán đổi ngày `02/05` | Thông báo HOSE/HNX (`hnx.vn`); làm bù T7 `2025-04-26` **không GD**; GD lại `2025-05-05` |
 | **2025** | `2025-09-01`, `2025-09-02` (2 ngày) | Hai–Ba | Lễ Quốc khánh 2/9 | Thông báo HOSE/HNX (`nhandan.vn`); GD lại `2025-09-03` |
 | **2026** | `2026-01-01`, `2026-01-02` (2 ngày) | Năm–Sáu | Tết Dương lịch 2026 + hoán đổi ngày `02/01` | Thông báo điều chỉnh HOSE/HNX (`hnx.vn`, `vietstock.vn`, `cafef.vn`); làm bù T7 `2026-01-10` **không GD**; GD lại `2026-01-05` |
