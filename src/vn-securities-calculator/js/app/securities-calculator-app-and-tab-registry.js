@@ -2,7 +2,7 @@
 const SecApp = (() => {
   const tabs = new Map(), calcById = new Map(), demoByKey = new Map();
   const state = { tab: null, calc: {}, vals: {} };
-  let started = false, mountedTab = null, lastRes = null, lastTitle = "";
+  let started = false, mountedTab = null, lastRes = null, lastTitle = "", loadedFromUrl = false;
 
   const say = (cls, vi, params) => { const el = $("status"); if (!el) return; el.className = cls || ""; el.textContent = vi ? T(vi, params) : ""; };
   const tabList = () => [...tabs.values()];
@@ -69,19 +69,34 @@ const SecApp = (() => {
 
   function pick(spec) { state.tab = spec.tab; state.calc[spec.tab] = spec.id; if ($("find")) $("find").value = ""; render(); }
 
-  function solveNow() {
+  const setOutBtnsHidden = hide => {
+    for (const id of ["copySol", "pinCmp", "copyTsv", "printBtn"]) {
+      const b = $(id);
+      if (b) b.hidden = hide;
+    }
+  };
+
+  function solveNow({ saveDraft = false } = {}) {
     const tab = activeTab(), spec = activeSpec(tab);
-    if (!tab || !spec) { lastRes = null; lastTitle = ""; if ($("copySol")) $("copySol").hidden = true; return; }
+    if (!tab || !spec) { lastRes = null; lastTitle = ""; setOutBtnsHidden(true); return; }
     const ctx = ctxFor(tab);
     try {
       const res = typeof spec.run === "function"
         ? spec.run(valsFor(spec), ctx)
         : Calc.run({ ...spec, solve: (v, S) => spec.solve(v, S, ctx) }, valsFor(spec));
       SecView.solution($("outBody"), res, spec, ctx);
-      lastRes = res; lastTitle = spec.title; $("copySol").hidden = false;
+      if (typeof SecTools !== "undefined" && SecTools.getPin()) {
+        SecTools.renderCompare(
+          $("outBody"), snapshot(), spec.title, res,
+          pinSnap => { if (applyShare(pinSnap)) { render(); say("good", "✔ Đã nạp lại kịch bản A."); } },
+          () => solveNow()
+        );
+      }
+      lastRes = res; lastTitle = spec.title; setOutBtnsHidden(false);
+      if (saveDraft && typeof SecTools !== "undefined") SecTools.saveDraft(snapshot());
       say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại dữ liệu đầu vào." : "✔ Đã tính — {n} bước.", { n: (res.steps || []).length });
     } catch (e) {
-      console.error(e); $("outBody").textContent = ""; lastRes = null; $("copySol").hidden = true;
+      console.error(e); $("outBody").textContent = ""; lastRes = null; setOutBtnsHidden(true);
       say("bad", "Lỗi khi tính: {m}", { m: e.message });
     }
   }
@@ -106,14 +121,14 @@ const SecApp = (() => {
     const spec = activeSpec(tab), ctx = ctxFor(tab);
     if (!spec) {
       SecView.emptyTab(inBox, outBox, tab);
-      $("copySol").hidden = true; lastRes = null; lastTitle = "";
+      setOutBtnsHidden(true); lastRes = null; lastTitle = "";
       if (tab.mount && mountedTab !== tab.id) { tab.mount(ctx); mountedTab = tab.id; }
       say("muted", "Tab {tab} — chưa có phép tính.", { tab: T(tab.label) });
       return;
     }
     inBox.innerHTML = `<div class="calc-list"></div><div class="calc-form"></div>`;
     SecView.chips(inBox.firstChild, tab.calcs, spec.id, pick);
-    SecView.form(inBox.lastChild, spec, valsFor(spec), Dom.debounce(solveNow, 120), ctx);
+    SecView.form(inBox.lastChild, spec, valsFor(spec), Dom.debounce(() => solveNow({ saveDraft: true }), 120), ctx);
     if (typeof spec.toolbar === "function" && $("tabTools")) spec.toolbar($("tabTools"), ctx);
     if (tab.mount && mountedTab !== tab.id) { tab.mount(ctx); mountedTab = tab.id; }
     solveNow();
@@ -183,9 +198,46 @@ const SecApp = (() => {
     $("calcBtn").onclick = () => solveNow();
     $("resetBtn").onclick = () => {
       const tab = activeTab(), spec = activeSpec(tab);
-      if (spec) { delete state.vals[spec.id]; SecProfile.clearOverride(); render(); say("good", "✔ Đã trả về số liệu mặc định."); }
-      else say("muted", "Tab {tab} — chưa có phép tính.", { tab: tab ? T(tab.label) : "" });
+      if (spec) {
+        delete state.vals[spec.id]; SecProfile.clearOverride();
+        if (typeof SecTools !== "undefined") SecTools.clearDraft();
+        render(); say("good", "✔ Đã trả về số liệu mặc định.");
+      } else say("muted", "Tab {tab} — chưa có phép tính.", { tab: tab ? T(tab.label) : "" });
     };
+    if ($("calBtn") && typeof SecUtil !== "undefined") $("calBtn").onclick = () => SecUtil.openCalendarDialog();
+    if ($("batchBtn") && typeof SecUtil !== "undefined") $("batchBtn").onclick = () => SecUtil.openBatchDialog(SecProfile.get(), say);
+    if ($("savedBtn") && typeof SecTools !== "undefined") {
+      $("savedBtn").onclick = () => SecTools.openSavedDialog({
+        getSnapshot: snapshot,
+        getTitle: () => lastTitle,
+        onLoad: (snap, name) => { if (applyShare(snap)) { render(); PhoneLayout.showLast(); say("good", "✔ Đã mở kịch bản “{name}”.", { name }); } },
+        say,
+      });
+    }
+    if ($("pinCmp") && typeof SecTools !== "undefined") {
+      $("pinCmp").onclick = () => {
+        if (!lastRes) return;
+        SecTools.pin(snapshot(), lastTitle, lastRes);
+        solveNow();
+        say("good", "✔ Đã ghim kịch bản A — sửa thông số để xem chênh lệch A vs B.");
+      };
+    }
+    if ($("copyTsv") && typeof SecUtil !== "undefined") {
+      $("copyTsv").onclick = async () => {
+        if (!lastRes) return;
+        const ok = await Dom.copy(SecUtil.buildTsv(lastTitle, lastRes, $("outBody")));
+        say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+      };
+    }
+    if ($("printBtn") && typeof SecUtil !== "undefined") $("printBtn").onclick = () => SecUtil.printSheet();
+    document.addEventListener("keydown", e => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+        e.preventDefault(); $("find")?.focus();
+      } else if (e.key === "Escape" && document.activeElement === $("find") && $("find").value) {
+        $("find").value = ""; render();
+      }
+    });
     $("find").addEventListener("input", Dom.debounce(render, 150));
     $("copySol").onclick = async () => {
       if (!lastRes) return;
@@ -202,12 +254,23 @@ const SecApp = (() => {
     I18n.onChange(() => render());
     started = true;
     const intake = () => SecLink.readIncoming(linkApi).then(status => {
-      if (SecLink.wasResolved()) return;
+      if (SecLink.wasResolved()) { loadedFromUrl = true; return; }
+      if (status) loadedFromUrl = true;
+      if (!loadedFromUrl && typeof SecTools !== "undefined") {
+        const draft = SecTools.readDraft();
+        if (draft) applyShare(draft, { defer: true });
+      }
       render();
       if (status) { say(status.cls, status.vi, status.params); if (status.showLast) PhoneLayout.showLast(); }
     });
     addEventListener("hashchange", intake);
-    addEventListener("load", () => SecLink.flushMissing(say));
+    addEventListener("load", () => {
+      SecLink.flushMissing(say);
+      if (!loadedFromUrl && typeof SecTools !== "undefined") {
+        const draft = SecTools.readDraft();
+        if (draft && applyShare(draft) === true) render();
+      }
+    });
     intake();
   }
 

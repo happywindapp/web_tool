@@ -96,6 +96,7 @@ const BondCalcsRiskFlow = (() => {
       { k: "adjusted", label: "Điều chỉnh lãi theo ngày trả", type: "sel", options: ADJ_INT_OPTS, def: "no" },
       { k: "recordDaysBefore", label: "Số phiên trước ngày ĐKCC", type: "num", unit: "phiên", def: 5 },
       { k: "yieldRate", label: "Lợi suất chiết khấu PV (tuỳ chọn)", type: "pct", opt: true, def: 5.5 },
+      { k: "amortPcts", label: "Lịch hoàn gốc từng kỳ % (tuỳ chọn — Amortizing)", type: "text", opt: true, def: "", placeholder: "Vd: 0, 25, 25, 25, 25 (tổng = 100%; trống = trả gốc cuối kỳ)" },
     ],
     renderInput: (box, vals, onChange) => BondForm.renderForm(box, cashflowSpec, vals, onChange),
     sanitize: raw => BondForm.sanitize(cashflowSpec, raw),
@@ -118,7 +119,17 @@ const BondCalcsRiskFlow = (() => {
       });
       if (ci.error) return BondCalcsPricing.failResult(["maturity"], { maturity: "✖ " + ci.error }, ["✖ " + ci.error], c.warnings);
       const info = ci.value;
-      const cfs = BondPricing.cashflows(info, c.params.rate, c.params.par, c.params.redemption, c.params.frequency);
+      const amortStr = String(vals.amortPcts || "").trim();
+      let cfs, wal = null;
+      if (amortStr) {
+        const pcts = amortStr.split(/[;\n,\s]+/).filter(Boolean).map(x => Num.read(x).value);
+        const am = BondPricing.amortizingCashflows(info, c.params.rate, c.params.par, pcts, c.params.frequency);
+        if (am.error) return BondCalcsPricing.failResult(["amortPcts"], { amortPcts: "✖ " + am.error }, ["✖ " + am.error], c.warnings);
+        cfs = am.value.rows;
+        wal = am.value.wal;
+      } else {
+        cfs = BondPricing.cashflows(info, c.params.rate, c.params.par, c.params.redemption, c.params.frequency);
+      }
       const y = hasYield ? vals.yieldRate : NaN, rPer = y / c.params.frequency;
       const rows = [];
       let totDays = 0, totC = 0, totP = 0, totCf = 0, totPv = 0, rolledCount = 0;
@@ -143,12 +154,17 @@ const BondCalcsRiskFlow = (() => {
         steps.push(T("Kỳ đầu lẻ ({kind}): hệ số kỳ chuẩn ICMA = {f}.", { kind: info.oddFirst.isLong ? T("kỳ dài") : T("kỳ ngắn"), f: Num.fmt(info.oddFirst.stubPeriods, 6) }));
         formula.push(false);
       }
+      if (wal != null) {
+        steps.push(T("Trái phiếu trả gốc từng phần (Amortizing): kỳ hạn bình quân gia quyền gốc (WAL) = {w} năm.", { w: Num.fmt(wal, 4) }));
+        formula.push(false);
+      }
       if (hasYield) steps.push(T("Tổng hiện giá {n} dòng tiền tại y = {y}: PV = {pv}.", { n: rows.length, y: Num.pct(y, 4), pv: Num.fmt(totPv, 2) })), formula.push(false);
       const isVnd = c.params.par >= 1000, dec = isVnd ? 2 : 6, u = isVnd ? "đ" : "";
       const results = [
         hasYield ? R("Tổng hiện giá (Dirty Price / PV)", totPv, dec, u) : R("Tổng dòng tiền nhận", totCf, dec, u),
         R("Tổng tiền lãi coupon", totC, dec, u),
-        R("Tiền gốc đáo hạn", totP, dec, u),
+        R("Tiền gốc hoàn trả", totP, dec, u),
+        ...(wal != null ? [R("Kỳ hạn bình quân gốc (WAL)", wal, 4, "năm")] : []),
         ...(hasYield ? [R("Tổng dòng tiền chưa chiết khấu", totCf, dec, u)] : []),
         RT("Số kỳ còn lại · kỳ dời ngày nghỉ", `${rows.length} · ${rolledCount}`),
       ];

@@ -58,13 +58,41 @@
   table.grid th { background:var(--gut); font-weight:600; text-align:center; }
   table.grid td.l { text-align:left; }
 
-  dialog#cfgDlg { max-width:520px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:14px 16px; }
-  dialog#cfgDlg::backdrop { background:rgba(15,23,42,.45); }
-  dialog#cfgDlg h3 { margin:0 0 4px; font-size:calc(16px * var(--ui-k, 1)); }
-  dialog#cfgDlg .dlg-sub { margin:0 0 10px; font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); }
-  dialog#cfgDlg .dlg-acts { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
-  dialog#cfgDlg .dlg-acts .push { margin-left:auto; }
+  dialog#cfgDlg, dialog#toolDlg { max-width:560px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:14px 16px; }
+  dialog#toolDlg { max-width:860px; }
+  dialog#cfgDlg::backdrop, dialog#toolDlg::backdrop { background:rgba(15,23,42,.45); }
+  dialog#cfgDlg h3, dialog#toolDlg h3 { margin:0 0 4px; font-size:calc(16px * var(--ui-k, 1)); }
+  dialog#cfgDlg .dlg-sub, dialog#toolDlg .dlg-sub { margin:0 0 10px; font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); }
+  dialog#cfgDlg .dlg-acts, dialog#toolDlg .dlg-acts { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+  dialog#cfgDlg .dlg-acts .push, dialog#toolDlg .dlg-acts .push { margin-left:auto; }
   dialog#cfgDlg .dlg-chk { margin-top:10px; font-size:calc(13px * var(--ui-k, 1)); }
+  .dlg-prof-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 10px; }
+  .dlg-prof-row select, .dlg-prof-row input { flex:1 1 12em; font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .saved-list { display:grid; gap:6px; max-height:46vh; overflow:auto; margin:8px 0; }
+  .saved-row { display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:6px 10px; background:var(--code); }
+  .saved-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .saved-meta span { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
+  .cal-out, .batch-out { margin-top:10px; max-height:52vh; overflow:auto; }
+  .batch-ta { width:100%; font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); margin-top:8px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  dialog#toolDlg > select { font:inherit; width:100%; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+
+  .cmp-card { border:1px solid var(--acc); border-radius:8px; padding:10px 12px; margin-bottom:14px; background:color-mix(in srgb, var(--acc) 7%, var(--panel)); }
+  .cmp-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .cmp-head h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); }
+  .cmp-acts { display:flex; gap:6px; }
+  .cmp-sub, .cmp-diff { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); margin-bottom:6px; overflow-wrap:anywhere; }
+
+  .chart-box { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:12px; background:var(--code); }
+  .chart-box h3 { margin:0 0 6px; font-size:calc(13.5px * var(--ui-k, 1)); }
+  .chart-box svg { width:100%; height:auto; display:block; }
+
+  @media print {
+    header.top, .toolbar, .pane-switch, footer.status, .pane:first-child, .pane > .bar button, .cmp-acts, dialog { display:none !important; }
+    body, main.app, main.app > .work, .pane, .pane > .scroll { display:block !important; position:static !important; overflow:visible !important; height:auto !important; max-height:none !important; }
+    .pane { border:0 !important; }
+    .res.main { break-inside:avoid; }
+    table.grid { font-size:11px; }
+  }
 
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
 

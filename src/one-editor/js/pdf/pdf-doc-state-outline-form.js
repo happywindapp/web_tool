@@ -99,12 +99,12 @@ const PdfDocState = (() => {
     return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs, notes };
   }
 
-  // Hot exit: bookmarks only when edited (k saved as the page's index: keys change on restore), form values, placed pictures while they fit.
+  // Hot exit: bookmarks only when edited (k saved as the page's index: keys change on restore), form values, pictures of signatures the user chose to remember (≤ KEEP).
   const strip = (tree, pages) => (tree || []).map(({ title, s, i, k, kids }) => ({ title, s, i, at: k == null ? undefined : pages.findIndex(p => p.k === k), kids: strip(kids, pages) }));
   const revive = (tree, pages) => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string")
     .map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, ...(Number.isInteger(x.at) && pages[x.at] ? { k: pages[x.at].k } : {}), kids: revive(x.kids, pages) }));
   function save(t) {
-    const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
+    const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => t.imgs.get(id)?.kept && { id, blob: t.imgs.get(id).blob }).filter(x => x?.blob);
     return { outline: outlineEdited(t) ? strip(t.outline, t.pages) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
       imgs: imgs.reduce((a, x) => a + x.blob.size, 0) <= PdfTab.KEEP ? imgs : [] };
   }
@@ -113,7 +113,7 @@ const PdfDocState = (() => {
     if (Array.isArray(st?.outline)) t.outline = revive(st.outline, t.pages);
     t.form = st?.form && typeof st.form === "object" ? { ...st.form } : {};
     t.flatten = !!st?.flatten;
-    for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob });
+    for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob, kept: true });
     let lost = 0;
     t.pages = t.pages.map(p => {
       const o = (p.o || []).filter(x => t.imgs.has(x.id));

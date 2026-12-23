@@ -77,7 +77,7 @@ const PdfView = (() => {
       const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
       t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
       const lost = PdfDocState.restore(t, st);
-      if (lost) StatusBar.msg(T("{n} chữ ký chưa lưu không khôi phục được (ảnh quá lớn để giữ khi mở lại).", { n: lost }), "warn");
+      if (lost) StatusBar.msg(T("{n} chữ ký chưa lưu không khôi phục được (chỉ giữ chữ ký đã tick “Nhớ”, tổng ≤ 20 MB).", { n: lost }), "warn");
       if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
     } catch (e) {
       console.warn("One Editor PDF open:", e);

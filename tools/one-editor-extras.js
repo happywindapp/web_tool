@@ -17457,7 +17457,8 @@ I18n.add({
   "Lưu ý: {msg}": "Note: {msg}",
   "không đọc được bookmark của file gốc ({msg})": "the original file's bookmarks could not be read ({msg})",
   "{n} bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua": "{n} bookmark(s) point at no page (web link / action) — left out",
-  "{n} chữ ký chưa lưu không khôi phục được (ảnh quá lớn để giữ khi mở lại).": "{n} unsaved signature(s) could not be restored (pictures too large to keep across a reopen).",
+  "{n} chữ ký chưa lưu không khôi phục được (chỉ giữ chữ ký đã tick “Nhớ”, tổng ≤ 20 MB).": "{n} unsaved signature(s) could not be restored (only signatures ticked “Remember” are kept, up to 20 MB in total).",
+  "Chữ ký chưa tick “Nhớ” không được giữ nếu tải lại trang trước khi Lưu.": "A signature not ticked “Remember” is not kept if the page reloads before you Save.",
   "Không đọc được ảnh “{name}”.": "Could not read the picture “{name}”.",
   "Không đọc được form: {msg}": "Could not read the form: {msg}",
   "Số trang": "Page numbers",
@@ -18283,12 +18284,12 @@ const PdfDocState = (() => {
     return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs, notes };
   }
 
-  // Hot exit: bookmarks only when edited (k saved as the page's index: keys change on restore), form values, placed pictures while they fit.
+  // Hot exit: bookmarks only when edited (k saved as the page's index: keys change on restore), form values, pictures of signatures the user chose to remember (≤ KEEP).
   const strip = (tree, pages) => (tree || []).map(({ title, s, i, k, kids }) => ({ title, s, i, at: k == null ? undefined : pages.findIndex(p => p.k === k), kids: strip(kids, pages) }));
   const revive = (tree, pages) => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string")
     .map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, ...(Number.isInteger(x.at) && pages[x.at] ? { k: pages[x.at].k } : {}), kids: revive(x.kids, pages) }));
   function save(t) {
-    const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
+    const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => t.imgs.get(id)?.kept && { id, blob: t.imgs.get(id).blob }).filter(x => x?.blob);
     return { outline: outlineEdited(t) ? strip(t.outline, t.pages) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
       imgs: imgs.reduce((a, x) => a + x.blob.size, 0) <= PdfTab.KEEP ? imgs : [] };
   }
@@ -18297,7 +18298,7 @@ const PdfDocState = (() => {
     if (Array.isArray(st?.outline)) t.outline = revive(st.outline, t.pages);
     t.form = st?.form && typeof st.form === "object" ? { ...st.form } : {};
     t.flatten = !!st?.flatten;
-    for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob });
+    for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob, kept: true });
     let lost = 0;
     t.pages = t.pages.map(p => {
       const o = (p.o || []).filter(x => t.imgs.has(x.id));
@@ -19058,7 +19059,7 @@ const PdfSignPad = (() => {
       const cv = mk("canvas", "pdt-pad"), g = cv.getContext("2d", { willReadFrequently: true }), color = mk("select"), keep = mk("input", "", null, { type: "checkbox" });
       const file = mk("input", "", null, { type: "file", accept: "image/png,image/jpeg", hidden: true }), row = mk("div", "pdt-pad-row"), keepL = mk("label", "sj-opt"), hint = mk("div", "sj-plan");
       for (const [v, l] of COLORS) color.append(new Option(T(l), v));
-      let picked = null, last = null, inked = false;
+      let picked = null, last = null, inked = false, saved = null;
       const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
       const clear = () => { g.clearRect(0, 0, cv.width, cv.height); picked = null; inked = false; hint.textContent = T("Ký trong khung bằng chuột, bút hoặc ngón tay."); };
       async function show(x) {
@@ -19099,8 +19100,10 @@ const PdfSignPad = (() => {
       const ui = SplitJoin.dialog(T("✍ Chữ ký"), [cv, row, keepL, hint], T("Đặt lên trang"), async () => {
         const r = picked || (inked ? await trimmed(cv) : null);
         if (!r) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Chưa có chữ ký — ký trong khung hoặc chọn ảnh."); return false; }
-        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) r.unkept = true;
-        done(r);
+        // kept: already in this browser by the user's choice ⇒ hot exit may keep it too.
+        const sig = { blob: r.blob, w: r.w, h: r.h, kept: !!saved && r === saved };
+        if (keep.checked) { if (await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false)) sig.kept = true; else sig.unkept = true; }
+        done(sig);
         return true;
       });
       ui.dlg.classList.add("pdt-dlg");
@@ -19110,9 +19113,11 @@ const PdfSignPad = (() => {
       clear();
       NotesDb.getMeta(KEY).then(s => {
         if (!(s?.blob instanceof Blob) || !ui.dlg.open) return;
+        saved = s;
         const bad = e => { hint.textContent = T("Không đọc được chữ ký đã nhớ: {msg}", { msg: e.message }); };
         const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); }, bad)), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
           if (!(await NotesDb.delMeta(KEY).catch(() => false))) { hint.textContent = T("Không xoá được chữ ký đã nhớ — thử lại."); return; }
+          saved = null;
           use.remove();
           forget.remove();
           if (picked === s) clear();
@@ -19242,7 +19247,7 @@ const PdfMarks = (() => {
     t.mkSel = { k: p.k, n: (p.o || []).length };
     PdfEdit.apply(t, PdfModel.place(t.pages, p.k, [...(p.o || []), { id, b: back(p, [0.94 - w, 0.06, 0.94, 0.06 + h]), a: (360 - p.r) % 360 }]), [p.k]);
     PdfView.setMode(t, "page", p.k);
-    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.") + (sig.unkept ? " " + T("(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)") : ""), sig.unkept ? "warn" : "good");
+    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.") + " " + (sig.unkept ? T("(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)") : sig.kept ? "" : T("Chữ ký chưa tick “Nhớ” không được giữ nếu tải lại trang trước khi Lưu.")), sig.unkept ? "warn" : "good");
   }
   return { start, layer, thumb, remove };
 })();
@@ -19665,7 +19670,7 @@ const PdfView = (() => {
       const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
       t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
       const lost = PdfDocState.restore(t, st);
-      if (lost) StatusBar.msg(T("{n} chữ ký chưa lưu không khôi phục được (ảnh quá lớn để giữ khi mở lại).", { n: lost }), "warn");
+      if (lost) StatusBar.msg(T("{n} chữ ký chưa lưu không khôi phục được (chỉ giữ chữ ký đã tick “Nhớ”, tổng ≤ 20 MB).", { n: lost }), "warn");
       if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
     } catch (e) {
       console.warn("One Editor PDF open:", e);

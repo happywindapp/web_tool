@@ -70,11 +70,11 @@ test("PdfDocState.mapOutline: bookmarks follow moved pages, a gone page points a
 test("PdfDocState: a bookmark pointing at no page becomes a note; blank-page bookmarks and kept signatures survive hot exit", () => {
   const sig = id => ({ id, b: [0, 0, 1, 1], a: 0 });
   const pages = [{ k: "k0", s: 0, i: 0, r: 0 }, { k: "kb", s: -1, i: -1, w: 10, h: 10, r: 0, o: [sig("s1"), sig("s2")] }];
-  const t = { pages, form: {}, imgs: new Map([["s1", { blob: new Blob(["x"]) }]]), outline0: [], outline: [{ title: "Web", s: 0, i: -1, kids: [] }, { title: "Blank", s: -1, i: -1, k: "kb", kids: [] }] };
+  const t = { pages, form: {}, imgs: new Map([["s1", { blob: new Blob(["x"]), kept: true }], ["s2", { blob: new Blob(["y"]) }]]), outline0: [], outline: [{ title: "Web", s: 0, i: -1, kids: [] }, { title: "Blank", s: -1, i: -1, k: "kb", kids: [] }] };
   const ex = PdfDocState.extra(t, pages, { outline: true });
   assert.deepEqual(plain(ex.outline), [{ title: "Blank", at: 1, kids: [] }]);
   assert.deepEqual(plain(ex.notes), ["1 bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua"]);
-  // After F5 the page keys change; the picture of s2 was not kept ⇒ its mark goes, counted.
+  // After F5 the page keys change; s2 was not ticked “remember” ⇒ its picture is not kept, its mark goes, counted.
   const u = { pages: [{ k: "n0", s: 0, i: 0, r: 0 }, { k: "nb", s: -1, i: -1, w: 10, h: 10, r: 0, o: [sig("s1"), sig("s2")] }], form: {}, imgs: new Map() };
   assert.equal(PdfDocState.restore(u, PdfDocState.save(t)), 1);
   assert.deepEqual(u.pages[1].o.map(x => x.id), ["s1"]);

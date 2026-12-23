@@ -164,6 +164,9 @@ const BondCalcsPricing = (() => {
       ...coreBondFields({ rate: 8, freq: "2", issue: "15/03/2025", maturity: "15/03/2028", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1", basis: "1" }),
       { k: "priceType", label: "Loại giá nhập", type: "sel", options: [["clean", "Giá sạch (Clean Price)"], ["dirty", "Giá gộp lãi (Dirty Price)"]], def: "clean" },
       { k: "price", label: "Giá trái phiếu", type: "num", unit: "đ", def: 101500 },
+      { k: "couponTaxRate", label: "Thuế lãi coupon (so sánh sau thuế)", type: "sel", options: [["0", "0% — TPCP (miễn thuế lãi)"], ["0.05", "5% — TPDN / TPRL (thuế đầu tư vốn)"]], def: "0.05" },
+      { k: "callDate", label: "Ngày mua lại trước hạn Call/Put (tuỳ chọn)", type: "date", opt: true, def: "" },
+      { k: "callPrice", label: "Giá mua lại trước hạn (tuỳ chọn, trống = Mệnh giá)", type: "num", unit: "đ", opt: true, def: "", showWhen: v => String(v.callDate ?? "").trim() !== "" },
     ],
     renderInput: (box, vals, onChange) => BondForm.renderForm(box, yieldSpec, vals, onChange),
     sanitize: raw => BondForm.sanitize(yieldSpec, raw),
@@ -174,8 +177,14 @@ const BondCalcsPricing = (() => {
         const msg = T("✖ Giá trái phiếu phải lớn hơn 0.");
         c.badFields.push("price"); c.fieldErrors.price = msg; c.errors.push(msg); c.ok = false;
       }
+      const callP = BondForm.parseDate(vals.callDate);
+      if (!callP.empty && !Number.isInteger(callP.jd)) {
+        const msg = T("✖ Ngày mua lại trước hạn chưa đúng định dạng dd/mm/yyyy.");
+        c.badFields.push("callDate"); c.fieldErrors.callDate = msg; c.errors.push(msg); c.ok = false;
+      }
       if (!c.ok) return failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
-      const yr = BondPricing.yieldFromPrice({ ...c.params, price: p, priceType: vals.priceType === "dirty" ? "dirty" : "clean" });
+      const pType = vals.priceType === "dirty" ? "dirty" : "clean";
+      const yr = BondPricing.yieldFromPrice({ ...c.params, price: p, priceType: pType });
       if (yr.error) return failResult(["price"], { price: "✖ " + yr.error }, ["✖ " + yr.error], c.warnings);
       const { value: ytm, clean, dirty, accrued, info } = yr;
       const isVnd = c.params.par >= 1000, dec = isVnd ? 2 : 6, u = isVnd ? "đ" : "";
@@ -189,8 +198,39 @@ const BondCalcsPricing = (() => {
         }));
         formula.push(false);
       }
+      const cTax = Number(vals.couponTaxRate);
+      let afterTax = null;
+      if (Number.isFinite(cTax) && cTax > 0) {
+        const at = BondPricing.afterTaxYield({ ...c.params, price: p, priceType: pType, couponTaxRate: cTax });
+        if (!at.error && Number.isFinite(at.value)) {
+          afterTax = at.value;
+          steps.push(T("YTM sau thuế lãi coupon {t} (coupon ròng {r}): {y} (chênh {d} bps so với trước thuế).", {
+            t: Num.pct(cTax, 0), r: Num.pct(at.netRate, 4), y: Num.pct(afterTax, 4), d: Num.fmt((afterTax - ytm) * 10000, 1),
+          }));
+          formula.push(false);
+        }
+      }
+      let ytc = null, ytw = null;
+      if (Number.isInteger(callP.jd)) {
+        if (callP.jd <= c.params.settlement || callP.jd >= c.params.maturity) {
+          c.warnings.push(T("Ngày mua lại trước hạn cần nằm giữa ngày thanh toán và ngày đáo hạn để tính YTC."));
+        } else {
+          const callRed = typeof vals.callPrice === "number" && vals.callPrice > 0 ? vals.callPrice : c.params.par;
+          const cr = BondPricing.yieldFromPrice({ ...c.params, maturity: callP.jd, redemption: callRed, price: p, priceType: pType });
+          if (!cr.error && Number.isFinite(cr.value)) {
+            ytc = cr.value;
+            ytw = Math.min(ytm, ytc);
+            steps.push(T("Lợi suất đến ngày mua lại {d} (giá hoàn trả {r}): YTC = {ytc}; Yield-to-Worst (YTW) = {ytw}.", {
+              d: DayCount.toVn(callP.jd), r: Num.fmt(callRed, dec), ytc: Num.pct(ytc, 4), ytw: Num.pct(ytw, 4),
+            }));
+            formula.push(false);
+          }
+        }
+      }
       const results = [
         RP("Lợi suất đáo hạn (YTM)", ytm, 4),
+        ...(afterTax != null ? [RP("YTM sau thuế coupon", afterTax, 4)] : []),
+        ...(ytc != null ? [RP("Lợi suất mua lại trước hạn (YTC/YTP)", ytc, 4), RP("Lợi suất thấp nhất (YTW)", ytw, 4)] : []),
         Number.isFinite(currentYield) ? RP("Lợi suất hiện hành (Current Yield)", currentYield, 4) : RT("Lợi suất hiện hành (Current Yield)", "—"),
         R("Giá sạch (Clean Price)", clean, dec, u),
         R("Giá gộp lãi (Dirty Price)", dirty, dec, u),
@@ -216,9 +256,10 @@ const BondCalcsPricing = (() => {
       { k: "bondType", label: "Loại trái phiếu", type: "sel", options: BOND_TYPE_OPTS, def: "tprl" },
       { k: "side", label: "Chiều giao dịch", type: "sel", options: [["buy", "Mua (bên mua trả)"], ["sell", "Bán (bên bán nhận)"]], def: "sell" },
       { k: "quantity", label: "Khối lượng trái phiếu", type: "num", unit: "TP", def: 10 },
-      { k: "priceMode", label: "Cách xác định đơn giá", type: "sel", options: [["clean", "Giá sạch + tự tính lãi dồn tích"], ["dirty", "Nhập thẳng giá gộp lãi"], ["yield", "Tính đơn giá từ lợi suất YTM"]], def: "clean" },
-      { k: "price", label: "Đơn giá giao dịch", type: "num", unit: "đ", def: 100500000, showWhen: v => v.priceMode !== "yield" },
+      { k: "priceMode", label: "Cách xác định đơn giá", type: "sel", options: [["clean", "Giá sạch + tự tính lãi dồn tích"], ["dirty", "Nhập thẳng giá gộp lãi"], ["yield", "Tính đơn giá từ lợi suất YTM"], ["target-net", "Tính ngược từ tổng tiền thanh toán mục tiêu"]], def: "clean" },
+      { k: "price", label: "Đơn giá giao dịch", type: "num", unit: "đ", def: 100500000, showWhen: v => v.priceMode !== "yield" && v.priceMode !== "target-net" },
       { k: "yieldRate", label: "Lợi suất đáo hạn (YTM)", type: "pct", def: 5.5, showWhen: v => v.priceMode === "yield" },
+      { k: "targetNet", label: "Tổng tiền thanh toán ròng mục tiêu", type: "num", unit: "đ", def: 1030000000, showWhen: v => v.priceMode === "target-net" },
       { k: "brokerFeeRate", label: "Phí môi giới CTCK (tham số)", type: "pct", def: 0.02 },
       { k: "includeExchangeInBroker", label: "Gộp phí Sở vào phí môi giới", type: "sel", options: [["no", "Cộng thêm phí Sở riêng"], ["yes", "Phí môi giới đã gồm phí Sở"]], def: "no" },
       ...coreBondFields({
@@ -235,7 +276,7 @@ const BondCalcsPricing = (() => {
     renderInput: (box, vals, onChange) => BondForm.renderForm(box, settlementSpec, vals, onChange),
     sanitize: raw => BondForm.sanitize(settlementSpec, raw),
     run(vals) {
-      const mode = vals.priceMode === "dirty" ? "dirty" : vals.priceMode === "yield" ? "yield" : "clean";
+      const mode = ["dirty", "yield", "target-net"].includes(vals.priceMode) ? vals.priceMode : "clean";
       const c = parseBondCore(vals, { needSchedule: mode !== "dirty" });
       if (typeof vals.quantity !== "number" || !Number.isFinite(vals.quantity) || vals.quantity <= 0) {
         const msg = T("✖ Khối lượng trái phiếu phải lớn hơn 0.");
@@ -245,7 +286,7 @@ const BondCalcsPricing = (() => {
         const msg = T("✖ Phí môi giới phải lớn hơn hoặc bằng 0.");
         c.badFields.push("brokerFeeRate"); c.fieldErrors.brokerFeeRate = msg; c.errors.push(msg); c.ok = false;
       }
-      if (mode !== "yield" && (typeof vals.price !== "number" || !Number.isFinite(vals.price) || vals.price <= 0)) {
+      if ((mode === "clean" || mode === "dirty") && (typeof vals.price !== "number" || !Number.isFinite(vals.price) || vals.price <= 0)) {
         const msg = T("✖ Đơn giá giao dịch phải lớn hơn 0.");
         c.badFields.push("price"); c.fieldErrors.price = msg; c.errors.push(msg); c.ok = false;
       }
@@ -253,10 +294,36 @@ const BondCalcsPricing = (() => {
         const msg = T("✖ Lợi suất không hợp lệ (phải lớn hơn -f).");
         c.badFields.push("yieldRate"); c.fieldErrors.yieldRate = msg; c.errors.push(msg); c.ok = false;
       }
+      if (mode === "target-net" && (typeof vals.targetNet !== "number" || !Number.isFinite(vals.targetNet) || vals.targetNet <= 0)) {
+        const msg = T("✖ Tổng tiền thanh toán mục tiêu phải lớn hơn 0.");
+        c.badFields.push("targetNet"); c.fieldErrors.targetNet = msg; c.errors.push(msg); c.ok = false;
+      }
       if (!c.ok) return failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
 
       const steps = [], formula = [];
       prependTradeStep(steps, formula, c.settle);
+      if (mode === "target-net") {
+        const rev = BondPricing.solveFromTargetNet({
+          ...c.params, targetNet: vals.targetNet, quantity: vals.quantity,
+          side: vals.side === "sell" ? "sell" : "buy", bondType: vals.bondType,
+          brokerFeeRate: vals.brokerFeeRate, includeExchangeInBroker: vals.includeExchangeInBroker === "yes",
+        });
+        if (rev.error) return failResult(["targetNet"], { targetNet: "✖ " + rev.error }, ["✖ " + rev.error], c.warnings);
+        steps.push(...rev.steps); formula.push(...rev.formula);
+        if (rev.value.exInterest) c.warnings.push(T("Ngày thanh toán sau ngày ĐKCC — vùng không hưởng lãi (lãi dồn tích âm)."));
+        const { dirtyPerBond, cleanPerBond, accruedRounded, ytm, settlement: stVal } = rev.value;
+        const results = [
+          R("Đơn giá sạch suy ngược (Clean / TP)", cleanPerBond, 0, "đ"),
+          R("Đơn giá thanh toán (Dirty / TP)", dirtyPerBond, 0, "đ"),
+          ...(ytm != null ? [RP("Lợi suất đáo hạn tương ứng (YTM)", ytm, 4)] : []),
+          R("Lãi dồn tích làm tròn / TP", accruedRounded, 0, "đ"),
+          R(vals.side === "sell" ? "Tiền thực nhận kiểm chứng" : "Tiền phải trả kiểm chứng", stVal.net, 0, "đ"),
+          R("Tổng giá trị giao dịch gộp", stVal.gross, 0, "đ"),
+          R("Tổng phí giao dịch", stVal.totalFee, 0, "đ"),
+          R("Thuế TNCN bán (0,1%)", stVal.tax, 0, "đ"),
+        ];
+        return { results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {}, meta: T("✔ {d}", { d: DayCount.toVn(c.settle.jd) }) };
+      }
       let dirtyPerBond = vals.price, aiShown = null;
       if (mode === "yield") {
         const pr = BondPricing.priceFromYield({ ...c.params, yieldRate: vals.yieldRate });

@@ -47,6 +47,9 @@
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở"></select>
   <input type="search" id="find" placeholder="Tìm phép tính: YTM, GDKHQ, VN30F…" title="Tìm trong mọi nhóm chứng khoán" autocomplete="off">
   <span class="sep"></span>
+  <button id="calBtn" title="Tra nhanh lịch giao dịch T+n, đếm phiên và lịch đáo hạn HĐTL 2025–2027">📅 Lịch T+n</button>
+  <button id="batchBtn" title="Dán danh sách CSV nhiều lệnh cổ phiếu hoặc trái phiếu để đối chiếu phí, thuế, lãi dồn tích">📑 Đối chiếu CSV</button>
+  <button id="savedBtn" title="Lưu và mở lại các kịch bản cá nhân trong trình duyệt này">⭐ Đã lưu</button>
   <button id="resetBtn" data-pane-go="0" title="Trả phép tính đang mở về số liệu mặc định">↺ Mặc định</button>
   <span id="tabTools" class="tab-tools-slot"></span>
 </div>
@@ -59,7 +62,7 @@
       <div class="scroll" id="inBody"></div>
     </section>
     <section class="pane">
-      <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button></div>
+      <div class="bar"><b>Kết quả</b><span id="outActions" class="bar-acts"></span><button id="pinCmp" title="Ghim kết quả hiện tại làm kịch bản A để so sánh với kịch bản B" hidden>📌 So sánh</button><button id="copyTsv" title="Chép kết quả và bảng dưới dạng TSV để dán thẳng vào Excel" hidden>📊 Excel</button><button id="printBtn" title="In hoặc lưu PDF phiếu tính hiện tại" hidden>🖨 In</button><button id="copySol" title="Chép kết quả + lời giải từng bước dạng văn bản" hidden>📋 Chép kết quả</button></div>
       <div class="scroll" id="outBody" data-i18n-skip></div>
     </section>
   </div>
@@ -68,6 +71,7 @@
   <!-- @include ../data-workbench/partials/author-credit-in-footer.html -->
 </footer>
 <dialog id="cfgDlg"></dialog>
+<dialog id="toolDlg"></dialog>
 <script>
 "use strict";
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
@@ -92,6 +96,8 @@
 // @include js/bond/accrued-interest-and-price-yield.js
 // @include js/bond/duration-convexity-and-floating.js
 // @include js/app/broker-profile-storage-and-dialog.js
+// @include js/app/scenario-compare-and-saved-presets.js
+// @include js/app/trading-calendar-and-export-tools.js
 // @include js/app/calculator-form-and-solution-view.js
 // @include js/app/share-link-and-url-intake.js
 // @include js/app/securities-calculator-app-and-tab-registry.js

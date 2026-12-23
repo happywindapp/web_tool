@@ -1,7 +1,8 @@
-// Brokerage fee & margin parameters (example defaults stored locally in vn-securities-calculator.profile) + modal dialog.
+// Brokerage fee & margin parameters (example defaults + multi-profile presets stored locally) + modal dialog.
 const SecProfile = (() => {
   const PREFIX = "vn-securities-calculator.";
   const PROFILE_KEY = PREFIX + "profile";
+  const PROFILES_KEY = PREFIX + "profiles";
   const FIELDS = [
     { k: "brokerFeeRate", label: "Phí môi giới cổ phiếu / ETF / CW", type: "pct", def: 0.0015, min: 0, max: 0.1 },
     { k: "bondBrokerFeeRate", label: "Phí môi giới trái phiếu", type: "pct", def: 0.0002, min: 0, max: 0.1 },
@@ -10,6 +11,12 @@ const SecProfile = (() => {
     { k: "marginForceSell", label: "Ngưỡng xử lý tài sản (Force sell)", type: "pct", def: 0.25, min: 0.01, max: 1 },
     { k: "derivBrokerFee", label: "Phí môi giới phái sinh (đ/HĐ)", type: "num", unit: "đ/HĐ", def: 1000, min: 0, max: 1e6 },
     { k: "derivImRate", label: "Tỷ lệ ký quỹ ban đầu HĐTL chỉ số", type: "pct", def: 0.17, min: 0.01, max: 1 },
+  ];
+
+  const BUILTIN_PRESETS = [
+    { id: "retail", name: "Khách lẻ mặc định (0,15%)", builtin: true, cfg: { brokerFeeRate: 0.0015, bondBrokerFeeRate: 0.0002, marginImr: 0.5, marginMmr: 0.3, marginForceSell: 0.25, derivBrokerFee: 1000, derivImRate: 0.17 } },
+    { id: "vip", name: "VIP / Tổ chức (0,05%)", builtin: true, cfg: { brokerFeeRate: 0.0005, bondBrokerFeeRate: 0.0001, marginImr: 0.5, marginMmr: 0.3, marginForceSell: 0.25, derivBrokerFee: 500, derivImRate: 0.17 } },
+    { id: "zero", name: "Tự doanh / Miễn phí môi giới (0%)", builtin: true, cfg: { brokerFeeRate: 0, bondBrokerFeeRate: 0, marginImr: 0.5, marginMmr: 0.3, marginForceSell: 0.25, derivBrokerFee: 0, derivImRate: 0.17 } },
   ];
 
   const defaults = () => Object.fromEntries(FIELDS.map(f => [f.k, f.def]));
@@ -32,10 +39,22 @@ const SecProfile = (() => {
     } catch { return { ...defaults(), shareIncludeCfg: true }; }
   }
 
+  function readCustomProfiles() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(PROFILES_KEY) || "[]");
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(x => x && typeof x.id === "string" && typeof x.name === "string" && sanitize(x.cfg))
+        .slice(0, 20)
+        .map(x => ({ id: x.id, name: x.name.slice(0, 60), builtin: false, cfg: { ...defaults(), ...sanitize(x.cfg) } }));
+    } catch { return []; }
+  }
+
   let saved = readSaved();
+  let customProfiles = readCustomProfiles();
   let override = null;
 
   const persist = () => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(saved)); return true; } catch { return false; } };
+  const persistCustom = () => { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(customProfiles)); return true; } catch { return false; } };
   const get = () => ({ ...defaults(), ...saved, ...(override || {}) });
   const exportCfg = () => {
     if (!saved.shareIncludeCfg) return undefined;
@@ -59,6 +78,28 @@ const SecProfile = (() => {
     return get();
   };
 
+  const listProfiles = () => [...BUILTIN_PRESETS, ...customProfiles];
+  function saveNamedProfile(name, rawCfg) {
+    const cleanName = String(name || "").trim().slice(0, 60);
+    const cleanCfg = sanitize(rawCfg);
+    if (!cleanName || !cleanCfg) return null;
+    const item = { id: "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6), name: cleanName, builtin: false, cfg: { ...defaults(), ...cleanCfg } };
+    customProfiles = [item, ...customProfiles.filter(x => x.name !== cleanName)].slice(0, 20);
+    persistCustom();
+    return item;
+  }
+  function deleteNamedProfile(id) {
+    const prevLen = customProfiles.length;
+    customProfiles = customProfiles.filter(x => x.id !== id);
+    if (customProfiles.length !== prevLen) { persistCustom(); return true; }
+    return false;
+  }
+  function applyProfile(id) {
+    const found = listProfiles().find(x => x.id === id);
+    if (!found) return null;
+    return set(found.cfg);
+  }
+
   // Prefixed localStorage adapter for ThemePicker ("vn-securities-calculator.theme").
   const themeStore = {
     get: (k, d) => { try { const v = localStorage.getItem(PREFIX + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -72,8 +113,39 @@ const SecProfile = (() => {
     dlg.innerHTML = "";
     const h3 = document.createElement("h3"); h3.textContent = T("Tham số Công ty chứng khoán (ví dụ)");
     const sub = document.createElement("p"); sub.className = "dlg-sub"; sub.textContent = T("Giá trị mặc định chỉ là ví dụ tham khảo, lưu riêng trong trình duyệt này (localStorage).");
-    const grid = document.createElement("div"); grid.className = "form";
+
+    const profRow = document.createElement("div"); profRow.className = "dlg-prof-row";
+    const profSel = document.createElement("select"); profSel.title = T("Chọn bộ tham số có sẵn hoặc đã lưu");
+    const delProfBtn = document.createElement("button"); delProfBtn.type = "button"; delProfBtn.textContent = T("Xoá gói"); delProfBtn.hidden = true;
+    const saveAsBtn = document.createElement("button"); saveAsBtn.type = "button"; saveAsBtn.textContent = T("+ Lưu thành gói mới");
     const inputs = new Map();
+
+    const fillInputs = cfg => {
+      for (const f of FIELDS) {
+        const el = inputs.get(f.k);
+        if (el) el.value = Num.fmt(f.type === "pct" ? cfg[f.k] * 100 : cfg[f.k], 6);
+      }
+    };
+    const renderProfileOptions = selectId => {
+      profSel.innerHTML = "";
+      profSel.add(new Option(T("— Chọn nhanh gói biểu phí —"), ""));
+      for (const p of listProfiles()) profSel.add(new Option(p.builtin ? T(p.name) : "★ " + p.name, p.id));
+      if (selectId) profSel.value = selectId;
+      const picked = listProfiles().find(x => x.id === profSel.value);
+      delProfBtn.hidden = !picked || picked.builtin;
+    };
+    profSel.onchange = () => {
+      const picked = listProfiles().find(x => x.id === profSel.value);
+      delProfBtn.hidden = !picked || picked.builtin;
+      if (picked) fillInputs(picked.cfg);
+    };
+    delProfBtn.onclick = () => {
+      if (!profSel.value) return;
+      if (deleteNamedProfile(profSel.value)) renderProfileOptions("");
+    };
+    profRow.append(profSel, delProfBtn, saveAsBtn);
+
+    const grid = document.createElement("div"); grid.className = "form";
     for (const f of FIELDS) {
       const id = "cfg_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");
       lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
@@ -85,22 +157,8 @@ const SecProfile = (() => {
       w.className = "unit-wrap"; u.className = "unit"; u.textContent = f.type === "pct" ? "%" : T(f.unit || "");
       w.append(el, u); fld.append(w); grid.append(lab, fld);
     }
-    const chkLab = document.createElement("label"); chkLab.className = "chk dlg-chk";
-    const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = saved.shareIncludeCfg;
-    chkLab.append(chk, document.createTextNode(" " + T("Kèm tham số phí Công ty chứng khoán trong link chia sẻ")));
-    const err = document.createElement("div"); err.className = "errs"; err.hidden = true;
-    const acts = document.createElement("div"); acts.className = "dlg-acts";
-    const resetBtn = document.createElement("button"); resetBtn.type = "button"; resetBtn.textContent = T("↺ Đặt lại mặc định ví dụ");
-    const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push"; closeBtn.textContent = T("Đóng");
-    const saveBtn = document.createElement("button"); saveBtn.type = "button"; saveBtn.className = "main"; saveBtn.textContent = T("Lưu tham số");
-    resetBtn.onclick = () => {
-      reset();
-      dlg.close();
-      if (onChange) onChange("reset");
-    };
-    closeBtn.onclick = () => dlg.close();
-    saveBtn.onclick = () => {
-      const next = { shareIncludeCfg: chk.checked };
+    const readForm = () => {
+      const next = {};
       let bad = false;
       for (const f of FIELDS) {
         const el = inputs.get(f.k), r = Num.read(el.value);
@@ -109,15 +167,40 @@ const SecProfile = (() => {
         el.classList.toggle("bad", !ok);
         if (!ok) bad = true; else next[f.k] = val;
       }
-      if (bad) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
-      set(next);
+      return bad ? null : next;
+    };
+    const err = document.createElement("div"); err.className = "errs"; err.hidden = true;
+    saveAsBtn.onclick = () => {
+      const next = readForm();
+      if (!next) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
+      err.hidden = true;
+      const name = prompt(T("Đặt tên cho gói tham số này:"), T("Gói biểu phí mới"));
+      if (!name || !name.trim()) return;
+      const item = saveNamedProfile(name, next);
+      if (item) renderProfileOptions(item.id);
+    };
+    renderProfileOptions("");
+
+    const chkLab = document.createElement("label"); chkLab.className = "chk dlg-chk";
+    const chk = document.createElement("input"); chk.type = "checkbox"; chk.checked = saved.shareIncludeCfg;
+    chkLab.append(chk, document.createTextNode(" " + T("Kèm tham số phí Công ty chứng khoán trong link chia sẻ")));
+    const acts = document.createElement("div"); acts.className = "dlg-acts";
+    const resetBtn = document.createElement("button"); resetBtn.type = "button"; resetBtn.textContent = T("↺ Đặt lại mặc định ví dụ");
+    const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push"; closeBtn.textContent = T("Đóng");
+    const saveBtn = document.createElement("button"); saveBtn.type = "button"; saveBtn.className = "main"; saveBtn.textContent = T("Lưu tham số");
+    resetBtn.onclick = () => { reset(); dlg.close(); if (onChange) onChange("reset"); };
+    closeBtn.onclick = () => dlg.close();
+    saveBtn.onclick = () => {
+      const next = readForm();
+      if (!next) { err.textContent = T("✖ Vui lòng nhập số hợp lệ cho mọi tham số."); err.hidden = false; return; }
+      set({ ...next, shareIncludeCfg: chk.checked });
       dlg.close();
       if (onChange) onChange("save");
     };
     acts.append(resetBtn, closeBtn, saveBtn);
-    dlg.append(h3, sub, grid, chkLab, err, acts);
+    dlg.append(h3, sub, profRow, grid, chkLab, err, acts);
     dlg.showModal();
   }
 
-  return { FIELDS, defaults, sanitize, get, exportCfg, set, reset, setOverride, clearOverride, openDialog, themeStore };
+  return { FIELDS, BUILTIN_PRESETS, defaults, sanitize, get, exportCfg, set, reset, setOverride, clearOverride, listProfiles, saveNamedProfile, deleteNamedProfile, applyProfile, openDialog, themeStore };
 })();

@@ -116,7 +116,7 @@ const PdfMarks = (() => {
     t.mkSel = { k: p.k, n: (p.o || []).length };
     PdfEdit.apply(t, PdfModel.place(t.pages, p.k, [...(p.o || []), { id, b: back(p, [0.94 - w, 0.06, 0.94, 0.06 + h]), a: (360 - p.r) % 360 }]), [p.k]);
     PdfView.setMode(t, "page", p.k);
-    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.") + (sig.unkept ? " " + T("(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)") : ""), sig.unkept ? "warn" : "good");
+    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.") + " " + (sig.unkept ? T("(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)") : sig.kept ? "" : T("Chữ ký chưa tick “Nhớ” không được giữ nếu tải lại trang trước khi Lưu.")), sig.unkept ? "warn" : "good");
   }
   return { start, layer, thumb, remove };
 })();

@@ -198,5 +198,78 @@ const BondPricing = (() => {
     };
   }
 
-  return { EXCH_FEE, PIT_SELL, roundHalfUp, floorVnd, cashflows, accruedInterest, priceFromYield, yieldFromPrice, settlementAmount };
+  // Solve after-tax YTM (coupon taxed at couponTaxRate, e.g. 5% for TPDN/TPRL, 0% for TPCP).
+  function afterTaxYield(params) {
+    const { rate = 0, couponTaxRate = 0.05 } = params || {};
+    if (!Number.isFinite(couponTaxRate) || couponTaxRate < 0 || couponTaxRate >= 1) {
+      return { value: null, error: T("Thuế suất lãi coupon phải nằm trong [0%; 100%)."), steps: [], formula: [] };
+    }
+    const netRate = rate * (1 - couponTaxRate);
+    const base = yieldFromPrice({ ...params, rate: netRate });
+    if (base.error) return base;
+    return { ...base, netRate, couponTaxRate };
+  }
+
+  // Reverse solve: from target net settlement amount -> gross -> dirty/clean per bond -> YTM.
+  function solveFromTargetNet(params) {
+    const s = DayCount.makeSteps();
+    const { targetNet, quantity, side = "buy", bondType = "tpcp", brokerFeeRate = 0, includeExchangeInBroker = false, ...bondParams } = params || {};
+    if (!Number.isFinite(targetNet) || targetNet <= 0) return { value: null, error: T("Tổng tiền thanh toán mục tiêu phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!Number.isFinite(quantity) || quantity <= 0) return { value: null, error: T("Khối lượng trái phiếu phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!(bondType in EXCH_FEE)) return { value: null, error: T("Loại trái phiếu không hợp lệ (chỉ nhận tpcp, tpdn, tprl, tprl-otc)."), steps: s.steps, formula: s.formula };
+    const exRate = EXCH_FEE[bondType];
+    const effFeeRate = includeExchangeInBroker ? Math.max(Math.max(0, brokerFeeRate), exRate) : exRate + Math.max(0, brokerFeeRate);
+    const effTaxRate = side === "sell" ? PIT_SELL : 0;
+    const mult = side === "sell" ? (1 - effFeeRate - effTaxRate) : (1 + effFeeRate);
+    if (mult <= 0) return { value: null, error: T("Tổng tỷ lệ phí và thuế không hợp lệ."), steps: s.steps, formula: s.formula };
+    const grossEst = targetNet / mult;
+    const dirtyPerBond = roundHalfUp(grossEst / quantity);
+    if (dirtyPerBond <= 0) return { value: null, error: T("Đơn giá suy ngược phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    const aiRes = accruedInterest(bondParams);
+    if (aiRes.error) return aiRes;
+    const cleanPerBond = dirtyPerBond - aiRes.rounded;
+    const st = settlementAmount({ dirtyPerBond, quantity, side, bondType, brokerFeeRate, includeExchangeInBroker });
+    if (st.error) return st;
+    const yr = cleanPerBond > 0 ? yieldFromPrice({ ...bondParams, price: dirtyPerBond, priceType: "dirty" }) : { value: null };
+    s.step("Từ tổng tiền mục tiêu {t} đ (hệ số phí/thuế {m}) ⇒ GTGD gộp ≈ {g} đ ⇒ Giá gộp/TP = {d} đ.", {
+      t: Num.fmt(targetNet, 0), m: Num.fmt(mult, 6), g: Num.fmt(grossEst, 0), d: Num.fmt(dirtyPerBond, 0),
+    });
+    s.steps.push(...aiRes.steps, ...st.steps);
+    s.formula.push(...aiRes.formula, ...st.formula);
+    return {
+      value: { dirtyPerBond, cleanPerBond, accruedRounded: aiRes.rounded, exInterest: aiRes.exInterest, ytm: yr.value, settlement: st.value },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  // Amortizing bond cashflows: principalPcts = array of % principal repaid per remaining period (must sum to 100).
+  function amortizingCashflows(info, rate, par, principalPcts, frequency) {
+    const n = info.remaining.length;
+    if (!Array.isArray(principalPcts) || principalPcts.length !== n) {
+      return { value: null, error: T("Số kỳ trong lịch hoàn gốc ({a}) phải bằng số kỳ còn lại ({b}).", { a: Array.isArray(principalPcts) ? principalPcts.length : 0, b: n }) };
+    }
+    let sumPct = 0;
+    for (const p of principalPcts) {
+      if (!Number.isFinite(p) || p < 0) return { value: null, error: T("Tỷ lệ hoàn gốc từng kỳ phải là số không âm.") };
+      sumPct += p;
+    }
+    if (Math.abs(sumPct - 100) > 1e-4) {
+      return { value: null, error: T("Tổng tỷ lệ hoàn gốc các kỳ phải bằng 100% (hiện tại: {s}%).", { s: Num.fmt(sumPct, 2) }) };
+    }
+    let remPar = par, weightedYears = 0;
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const k = i + 1, p = info.remaining[i];
+      const baseC = (remPar * rate) / frequency;
+      const coupon = k === 1 ? (info.exInterest ? 0 : baseC * p.stubPeriods) : baseC;
+      const principal = par * (principalPcts[i] / 100);
+      const exp = i + info.dscFrac;
+      weightedYears += (exp / frequency) * principal;
+      rows.push({ k, exp, remParBefore: remPar, principalPct: principalPcts[i], coupon, principal, cf: coupon + principal, payDate: p.payDate, accrualEnd: p.accrualEnd });
+      remPar = Math.max(0, remPar - principal);
+    }
+    return { value: { rows, wal: weightedYears / par }, error: null };
+  }
+
+  return { EXCH_FEE, PIT_SELL, roundHalfUp, floorVnd, cashflows, accruedInterest, priceFromYield, yieldFromPrice, afterTaxYield, solveFromTargetNet, amortizingCashflows, settlementAmount };
 })();

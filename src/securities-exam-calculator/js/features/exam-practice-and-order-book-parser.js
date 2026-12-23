@@ -1,4 +1,4 @@
-// Pure helpers for practice mode (vary/grade), order-book text paste, chip sub-groups, and conditional field visibility.
+// Pure helpers for practice mode (vary/grade + mistake diagnosis), order-book paste & random generator, chip sub-groups, conditional field visibility and dynamic labels.
 const ExamHelper = (() => {
   const TYPES = new Set(["LO", "ATO", "ATC", "MP", "MTL", "MOK", "MAK"]);
 
@@ -41,13 +41,57 @@ const ExamHelper = (() => {
     return { vals: defs, res: Calc.run(spec, defs), varied: false };
   }
 
-  function primaryNumericResult(res) {
-    return (res && res.results || []).find(r => r && r.text == null && Number.isFinite(r.v)) || null;
+  function numericResults(res) {
+    return (res && res.results || []).map((r, idx) => ({ r, idx })).filter(x => x.r && x.r.text == null && Number.isFinite(x.r.v));
   }
 
-  // Grade user's typed answer against the primary numeric result.
-  function gradeAnswer(rawText, res) {
-    const target = primaryNumericResult(res);
+  function primaryNumericResult(res) {
+    const first = numericResults(res)[0];
+    return first ? first.r : null;
+  }
+
+  // Detect classic exam mistakes (percent/decimal 100x, opposite sign, forgot (1+g), forgot compounding m, early rounding).
+  function diagnoseMistake(got, expected, target, tol, spec, vals) {
+    const near = (a, b) => Number.isFinite(b) && Math.abs(a - b) <= Math.max(tol * 2, Math.abs(b) * 0.015, 0.02);
+    if (Math.abs(expected) > 1e-6 && near(got, -expected)) {
+      return T("Gợi ý lỗi: bạn bị ngược dấu (+ / −) so với đáp án.");
+    }
+    if (!target.pct && Math.abs(expected) > 1e-6 && (near(got * 100, expected) || near(got / 100, expected))) {
+      return T("Gợi ý lỗi: lệch đúng hệ số 100 — kiểm tra đơn vị % hoặc nghìn đồng / đồng.");
+    }
+    if (target.pct && Math.abs(expected) > 1e-6 && (near(got * 100, expected) || near(got / 100, expected))) {
+      return T("Gợi ý lỗi: lệch hệ số 100 — kiểm tra lại cách đổi giữa % và số thập phân.");
+    }
+    if (spec && vals && (spec.id === "eq-gordon" || spec.id === "eq-fcfe-value") && (vals.basis === "d0" || vals.basis === "cf0") && Number.isFinite(vals.g)) {
+      if (near(got, expected / (1 + vals.g))) {
+        return T("Gợi ý lỗi: đề cho năm vừa qua (D0 / CF0) — có vẻ bạn quên nhân thêm (1 + g) để ra D1 / CF1.");
+      }
+    }
+    if (spec && vals && vals.m && Number(vals.m) > 1 && Number.isFinite(expected)) {
+      const m = Number(vals.m);
+      if (near(got, expected / m) || near(got, expected * m)) {
+        return T("Gợi ý lỗi: kiểm tra lại bước quy đổi theo số kỳ trả lãi/ghép lãi m = {m} lần/năm.", { m });
+      }
+      try {
+        const alt = Calc.run(spec, { ...vals, m: "1" });
+        const altR = alt.results && alt.results[0];
+        if (altR && altR.text == null) {
+          const altExp = altR.pct ? altR.v * 100 : altR.v;
+          if (near(got, altExp)) return T("Gợi ý lỗi: có vẻ bạn tính theo kỳ năm (m = 1) thay vì chia theo m = {m} kỳ/năm.", { m });
+        }
+      } catch { /* ignore */ }
+    }
+    if (Math.abs(expected) > 1e-6 && Math.abs(got - expected) <= Math.abs(expected) * 0.025) {
+      return T("Khá sát đáp án (lệch < 2,5%) — kiểm tra xem bạn có làm tròn quá sớm ở bước trung gian không.");
+    }
+    return "";
+  }
+
+  // Grade user's typed answer against result[targetIdx] (defaults to first numeric result).
+  function gradeAnswer(rawText, res, targetIdx = null, spec = null, vals = null) {
+    const nums = numericResults(res);
+    const chosen = targetIdx != null ? nums.find(x => x.idx === targetIdx) : nums[0];
+    const target = chosen ? chosen.r : null;
     if (!target) return { ok: false, reason: "no-target" };
     const parsed = Num.read(rawText);
     if (Number.isNaN(parsed.value)) return { ok: false, reason: "invalid" };
@@ -57,7 +101,52 @@ const ExamHelper = (() => {
       ? parsed.value * 100 : parsed.value;
     const tol = Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
     const diff = Math.abs(got - expected);
-    return { ok: diff <= tol, diff, expected, got, target, pct: !!target.pct, d };
+    const ok = diff <= tol;
+    const hint = ok ? "" : diagnoseMistake(got, expected, target, tol, spec, vals);
+    return { ok, diff, expected, got, target, pct: !!target.pct, d, hint };
+  }
+
+  // Generate a valid random order book (ATO/ATC or continuous) obeying PriceRule ticks, limits, and lot-100.
+  function generateOrderBook(mode = "call", exch = "HOSE", rng = Math.random) {
+    const pick = arr => arr[Math.floor(rng() * arr.length)];
+    const refPool = exch === "HOSE" ? [15, 22.5, 28, 33, 42, 54, 68] : [18, 25, 32, 40];
+    const ref = pick(refPool), unit = 1000;
+    const lim = PriceRule.limits(ref * unit, exch);
+    const tick = PriceRule.tick(ref * unit, exch);
+    const levels = [];
+    for (let p = lim.floor; p <= lim.ceil + 1e-6; p += tick) levels.push(Math.round(p) / unit);
+    const mid = Math.floor(levels.length / 2);
+    const slice = levels.slice(Math.max(0, mid - 4), Math.min(levels.length, mid + 5));
+    const lot = () => (1 + Math.floor(rng() * 6)) * 500;
+    const rows = [];
+    if (mode === "call") {
+      const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
+      if (exch === "HOSE" || mkt === "ATC") {
+        rows.push({ t: "09:01", name: "M1", side: "B", type: mkt, price: "", qty: lot() });
+        rows.push({ t: "09:02", name: "B1", side: "S", type: mkt, price: "", qty: lot() });
+      }
+      for (let i = 0; i < 4; i++) {
+        const bp = slice[Math.min(slice.length - 1, Math.max(0, Math.floor(slice.length / 2) + (i - 1)))];
+        const sp = slice[Math.min(slice.length - 1, Math.max(0, Math.floor(slice.length / 2) + (1 - i)))];
+        rows.push({ t: `09:0${i + 3}`, name: `M${i + 2}`, side: "B", type: "LO", price: bp, qty: lot() });
+        rows.push({ t: `09:0${i + 3}`, name: `B${i + 2}`, side: "S", type: "LO", price: sp, qty: lot() });
+      }
+      return { mode: "call", exch, unit, ref, last: ref, minImb: false, rows };
+    }
+    // Continuous book: seed resting bids/asks then incoming crossing LO & market order.
+    const low = slice[Math.max(0, Math.floor(slice.length / 2) - 2)];
+    const midP = slice[Math.floor(slice.length / 2)];
+    const hi = slice[Math.min(slice.length - 1, Math.floor(slice.length / 2) + 2)];
+    const hi2 = slice[Math.min(slice.length - 1, Math.floor(slice.length / 2) + 3)];
+    rows.push({ t: "09:31", name: "A", side: "B", type: "LO", price: low, qty: lot() });
+    rows.push({ t: "09:32", name: "B", side: "B", type: "LO", price: midP, qty: lot() });
+    rows.push({ t: "09:33", name: "C", side: "S", type: "LO", price: hi, qty: lot() });
+    rows.push({ t: "09:34", name: "D", side: "S", type: "LO", price: hi2, qty: lot() });
+    const crossSide = rng() < 0.5 ? "B" : "S";
+    const mktType = exch === "HOSE" ? "MP" : pick(["MTL", "MAK", "MOK"]);
+    rows.push({ t: "09:35", name: "E", side: crossSide, type: "LO", price: crossSide === "B" ? hi : midP, qty: lot() });
+    rows.push({ t: "09:36", name: "F", side: crossSide === "B" ? "S" : "B", type: mktType, price: "", qty: lot() + 1500 });
+    return { mode: "cont", exch, unit, ref, last: "", minImb: false, rows };
   }
 
   // Parse pasted order-book text (tab/CSV/space lines: [time] [name] side [type] [price] qty).
@@ -149,6 +238,8 @@ const ExamHelper = (() => {
     "bond-zero": { p: v => v.mode === "y", y: v => v.mode === "p" },
     "bond-price-change": { y: v => v.kind === "mac", m: v => v.kind === "mac" },
     "dv-repo": { a2: v => v.find === "rate", r: v => v.find !== "rate", hc: v => v.find === "leg1" },
+    "eq-fcfe-value": { debt: v => v.kind === "fcff" },
+    "law-ctck-capital-staff": { bl: v => v.mkt === "base", cur: v => v.mkt === "base" },
     "ps-option-strategy": {
       s0: v => v.kind === "covered" || v.kind === "protective",
       k2: v => v.kind === "bull" || v.kind === "bear" || v.kind === "strangle",
@@ -171,6 +262,22 @@ const ExamHelper = (() => {
     "adv-syndicate-spread": { mgmt: v => v.role === "lead" },
   };
 
+  // Dynamic field labels that adapt to select mode (returns VI key for T()).
+  const DYNAMIC_LABELS = {
+    "tvm-annuity": { amt: v => v.find === "pmt" ? "Khoản vay / giá trị hiện tại PV" : "Dòng tiền đều mỗi kỳ CF" },
+    "capm": { mv: v => v.mk === "mrp" ? "Phần bù rủi ro thị trường (Rm − Rf)" : "Lợi suất thị trường Rm" },
+    "eq-gordon-capm": { mv: v => v.mk === "mrp" ? "Phần bù rủi ro thị trường (Rm − Rf)" : "Lợi suất thị trường Rm" },
+    "eq-gordon": { d: v => v.basis === "d0" ? "Cổ tức năm vừa qua D0" : "Cổ tức năm tới D1" },
+    "eq-fcfe-value": {
+      cf: v => v.basis === "cf0" ? "Dòng tiền năm vừa qua CF0 (tỷ đồng)" : "Dòng tiền năm tới CF1 (tỷ đồng)",
+      k: v => v.kind === "fcff" ? "Chi phí vốn bình quân WACC" : "Chi phí vốn CSH kE",
+    },
+    "px-settle-dates": { d: v => v.mode === "trade" ? "Ngày giao dịch (T)" : "Ngày đăng ký cuối cùng (ĐKCC)" },
+    "fsa-leverage-identity": { x: v => v.basis === "da" ? "Hệ số Nợ / Tổng tài sản (D/A)" : v.basis === "de" ? "Hệ số Nợ / VCSH (D/E)" : "Đòn bẩy Tổng tài sản / VCSH (EM)" },
+    "tvm-prepaid-rate": { r: v => v.mode === "pre" ? "Lãi suất trả trước / kỳ" : "Lãi suất trả sau / kỳ" },
+    "dv-repo": { a1: v => v.find === "leg1" ? "Giá trị trái phiếu thế chấp" : "Giá trị giao dịch lần 1 (V1)" },
+  };
+
   function fieldVisible(spec, field, vals) {
     if (typeof field.showWhen === "function") return !!field.showWhen(vals);
     const rules = spec && SHOW_RULES[spec.id];
@@ -178,5 +285,11 @@ const ExamHelper = (() => {
     return fn ? !!fn(vals) : true;
   }
 
-  return { generatePractice, primaryNumericResult, gradeAnswer, parseOrderBookText, subGroups, fieldVisible };
+  function fieldLabel(spec, field, vals) {
+    const map = spec && DYNAMIC_LABELS[spec.id];
+    const fn = map && map[field.k];
+    return fn ? fn(vals) : field.label;
+  }
+
+  return { generatePractice, numericResults, primaryNumericResult, gradeAnswer, generateOrderBook, parseOrderBookText, subGroups, fieldVisible, fieldLabel };
 })();

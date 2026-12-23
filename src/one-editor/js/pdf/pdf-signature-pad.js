@@ -19,7 +19,7 @@ const PdfSignPad = (() => {
       const cv = mk("canvas", "pdt-pad"), g = cv.getContext("2d", { willReadFrequently: true }), color = mk("select"), keep = mk("input", "", null, { type: "checkbox" });
       const file = mk("input", "", null, { type: "file", accept: "image/png,image/jpeg", hidden: true }), row = mk("div", "pdt-pad-row"), keepL = mk("label", "sj-opt"), hint = mk("div", "sj-plan");
       for (const [v, l] of COLORS) color.append(new Option(T(l), v));
-      let picked = null, last = null, inked = false;
+      let picked = null, last = null, inked = false, saved = null;
       const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
       const clear = () => { g.clearRect(0, 0, cv.width, cv.height); picked = null; inked = false; hint.textContent = T("Ký trong khung bằng chuột, bút hoặc ngón tay."); };
       async function show(x) {
@@ -60,8 +60,10 @@ const PdfSignPad = (() => {
       const ui = SplitJoin.dialog(T("✍ Chữ ký"), [cv, row, keepL, hint], T("Đặt lên trang"), async () => {
         const r = picked || (inked ? await trimmed(cv) : null);
         if (!r) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Chưa có chữ ký — ký trong khung hoặc chọn ảnh."); return false; }
-        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) r.unkept = true;
-        done(r);
+        // kept: already in this browser by the user's choice ⇒ hot exit may keep it too.
+        const sig = { blob: r.blob, w: r.w, h: r.h, kept: !!saved && r === saved };
+        if (keep.checked) { if (await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false)) sig.kept = true; else sig.unkept = true; }
+        done(sig);
         return true;
       });
       ui.dlg.classList.add("pdt-dlg");
@@ -71,9 +73,11 @@ const PdfSignPad = (() => {
       clear();
       NotesDb.getMeta(KEY).then(s => {
         if (!(s?.blob instanceof Blob) || !ui.dlg.open) return;
+        saved = s;
         const bad = e => { hint.textContent = T("Không đọc được chữ ký đã nhớ: {msg}", { msg: e.message }); };
         const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); }, bad)), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
           if (!(await NotesDb.delMeta(KEY).catch(() => false))) { hint.textContent = T("Không xoá được chữ ký đã nhớ — thử lại."); return; }
+          saved = null;
           use.remove();
           forget.remove();
           if (picked === s) clear();
