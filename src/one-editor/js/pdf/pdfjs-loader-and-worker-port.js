@@ -1,0 +1,65 @@
+// pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
+// useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
+const PdfEngine = (() => {
+  let ready = null;
+  const wasm = new Map();
+  const b64 = s => (Uint8Array.fromBase64 ? Uint8Array.fromBase64(s) : Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+  class MemFactory {
+    constructor() {}
+    async fetch({ kind, filename }) {
+      if (kind === "wasmUrl") {
+        if (!wasm.has(filename)) {
+          await VendorPaths.load("pdfjsWasm");
+          const s = globalThis.OEWorkerLibs?.pdfjsWasm?.()[filename];
+          if (!s) throw new Error(filename);
+          wasm.set(filename, b64(s));
+        }
+        return wasm.get(filename).slice();
+      }
+      throw new Error(kind + " " + filename);
+    }
+  }
+  const missing = file => new Error(T("Không nạp được thư viện ({file}) — cần thư mục vendor nằm cạnh one-editor.html.", { file }));
+
+  function load() {
+    return ready ??= (async () => {
+      for (const n of ["pdfjs", "pdfjsWorker"]) await VendorPaths.load(n).catch(e => { throw missing(e.message); });
+      const url = URL.createObjectURL(new Blob(["(" + globalThis.OEWorkerLibs.pdfjsWorker + ")();"], { type: "text/javascript" }));
+      pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
+    })().catch(e => { ready = null; throw e; });
+  }
+
+  // → { doc, encrypted } or { need: true, wrong } when a password is missing / wrong; throws on a broken file.
+  async function open(blob, password) {
+    await load();
+    const data = new Uint8Array(await blob.arrayBuffer());
+    const task = pdfjsLib.getDocument({ data, password: password || undefined, useWorkerFetch: false, BinaryDataFactory: MemFactory, wasmUrl: "mem:/", enableScripting: false, isEvalSupported: false });
+    try {
+      const doc = await task.promise, info = (await doc.getMetadata().catch(() => null))?.info || {};
+      return { doc, encrypted: !!info.EncryptFilterName };
+    } catch (e) {
+      task.destroy();
+      if (e?.name === "PasswordException") return { need: true, wrong: e.code === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD };
+      throw e;
+    }
+  }
+  const close = doc => doc?.loadingTask?.destroy().catch(() => {});
+
+  // Page i drawn into canvas c: width in CSS px (height follows), extra rotation r on top of the page's own.
+  async function draw(doc, i, c, cssWidth, r = 0, task = {}) {
+    const page = await doc.getPage(i + 1), rot = (page.rotate + r) % 360, base = page.getViewport({ scale: 1, rotation: rot });
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), vp = page.getViewport({ scale: (cssWidth / base.width) * dpr, rotation: rot });
+    c.width = Math.max(1, Math.floor(vp.width));
+    c.height = Math.max(1, Math.floor(vp.height));
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    task.render = page.render({ canvas: c, canvasContext: g, viewport: vp });
+    try { await task.render.promise; } finally { task.render = null; page.cleanup(); }
+    return { w: base.width, h: base.height };
+  }
+  // Size in pt (own rotation applied) — blank pages copy their neighbour's.
+  async function size(doc, i) { const v = (await doc.getPage(i + 1)).getViewport({ scale: 1 }); return { w: Math.round(v.width), h: Math.round(v.height) }; }
+
+  return { load, open, close, draw, size };
+})();

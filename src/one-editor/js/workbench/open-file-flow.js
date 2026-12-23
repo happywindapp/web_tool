@@ -32,6 +32,7 @@ const FileOpen = (() => {
     // Binary (NUL in the first 8 KB): read-only hex of the first 1 MB, so the 50 MB text limit does not apply.
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), bin = binKind(file.name, head);
     if (ImageKit.mimeOf(file.name, head)) return ImageTab.open(file, { handle, gi, show });
+    if (PdfTab.isPdf(file.name, head)) return PdfTab.open(file, { handle, gi, show });
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
     if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {

@@ -45,7 +45,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); PdfTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -118,7 +118,7 @@ const Views = (() => {
   function close(id, force = false) {
     const doc = Docs.get(id);
     if (!doc || where(id) < 0) return false;
-    const unsaved = doc.kind === "file" && doc.dirty;
+    const unsaved = (doc.kind === "file" || doc.kind === "pdf") && doc.dirty;
     if (!force && unsaved && !confirm(T("“{name}” chưa lưu. Đóng và bỏ thay đổi?", { name: doc.name }))) return false;
     if (!force && !unsaved && doc.pinned && !confirm(T("Tab “{name}” đang ghim. Vẫn đóng?", { name: doc.name }))) return false;
     if (doc.kind !== "clone") {

@@ -95,7 +95,7 @@ const FolderPreview = (() => {
       facts(t, node, base, [btn("ex-open", T("⬇ Tải để xem"), "", () => show(t, true))]);
       return;
     }
-    if (PDF.test(node.name)) { facts(t, node, base, [btn("ex-open", T("Mở ở tab trình duyệt mới"), "", () => BrowserTab.open(node))]); return; }
+    if (PDF.test(node.name)) { facts(t, node, base, [btn("ex-open", T("📕 Mở tab PDF"), "", () => t.pv.src.open(node)), btn("ex-open", T("Mở ở tab trình duyệt mới"), "", () => BrowserTab.open(node))]); return; }
     note(t, T("Đang đọc…"), node);
     try {
       const { file: f } = await node.read();

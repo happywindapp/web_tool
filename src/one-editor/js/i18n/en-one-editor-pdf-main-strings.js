@@ -1,0 +1,9 @@
+// English strings for the PDF tab (main page): routing, loading panel, Explorer button, demo labels — keyed by the Vietnamese source.
+I18n.add({
+  "📕 Mở tab PDF": "📕 Open PDF tab",
+  "“{name}” lớn hơn {mb} MB — tab PDF không mở file cỡ này.": "“{name}” is larger than {mb} MB — the PDF tab does not open files this big.",
+  "Đang nạp bộ công cụ PDF…": "Loading the PDF tools…",
+  "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu": "PDF tab: page grid, rotate / delete / drag to reorder, save",
+  "Tab PDF: file hỏng (bị cắt dở)": "PDF tab: broken file (cut off)",
+  "Tab PDF: file có mật khẩu (demo)": "PDF tab: password-protected file (demo)",
+});

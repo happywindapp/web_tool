@@ -777,6 +777,43 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .imt-note > .bad { color:var(--bad); }
   .imt-ask { padding:8px 14px; }
   @media (pointer:coarse) { .fi.imt .fi-bar > .fi-nav, .imt-lang { min-height:36px; } }
+  /* 📕 PDF tab (.fi.pdt): page grid (wraps, square cells so rotated pages fit) or one large page; the bar wraps on narrow views */
+  .fi.pdt-ph { align-items:center; justify-content:center; color:var(--muted); }
+  .fi.pdt > .fi-bar { flex-wrap:wrap; row-gap:4px; }
+  .fi.pdt .tr-title { min-width:6em; max-width:22em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .fi.pdt .fi-count { flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted); }
+  .pdt-range { flex:0 1 11em; min-width:6em; font:inherit; padding:2px 6px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
+  .pdt-range.bad { border-color:var(--bad); }
+  .pdt-note { padding:12px; text-align:center; }
+  .pdt-note[hidden] { display:none; }
+  .pdt-note .bad { color:var(--bad); }
+  .pdt-pw { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
+  .pdt-pw > p { flex-basis:100%; margin:0 0 4px; }
+  .pdt-pw > input { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
+  .pdt-body { flex:1 1 0; min-height:0; overflow:auto; outline:none; position:relative; padding:10px; box-sizing:border-box; display:flex; flex-wrap:wrap; align-content:flex-start; gap:10px; user-select:none; -webkit-user-select:none; }
+  .pdt-body[hidden] { display:none; }
+  .pdt-cell { position:relative; width:150px; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px; border-radius:6px; border:2px solid transparent; cursor:pointer; outline:none; }
+  .pdt-cell:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); }
+  .pdt-cell.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 16%, transparent); }
+  .pdt-thumb { width:134px; height:134px; display:flex; align-items:center; justify-content:center; transition:transform .15s; }
+  .pdt-thumb > img, .pdt-thumb > .pdt-blank { max-width:100%; max-height:100%; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, 0.2); background:#fff; }
+  .pdt-thumb > img:not([src]) { width:96px; height:134px; }
+  .pdt-thumb.bad > img { background:repeating-linear-gradient(45deg, #fff, #fff 6px, #fde2e2 6px, #fde2e2 12px); }
+  .pdt-blank { width:96px; }
+  .pdt-num { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); font-variant-numeric:tabular-nums; }
+  .pdt-src { position:absolute; top:4px; right:4px; font-size:calc(11px * var(--ui-k, 1)); padding:0 4px; border-radius:3px; background:var(--acc); color:#fff; }
+  .pdt-body.drag, .pdt-body.drag .pdt-cell { cursor:grabbing; }
+  .pdt-mark { position:absolute; width:4px; border-radius:2px; background:var(--acc); pointer-events:none; }
+  /* One page: nav row + the page centred, larger than the view ⇒ scrolls */
+  .pdt-body.page { flex-direction:column; flex-wrap:nowrap; align-items:stretch; user-select:text; -webkit-user-select:text; }
+  .pdt-pnav { display:flex; align-items:center; justify-content:center; gap:4px; flex:none; }
+  .pdt-pnav > .fi-nav { padding:2px 8px; }
+  .pdt-pos { min-width:7em; text-align:center; font-variant-numeric:tabular-nums; }
+  .pdt-stage { flex:none; display:flex; justify-content:center; padding:8px 0; }
+  .pdt-canvas, .pdt-blank.big { display:block; flex:none; background:#fff; box-shadow:0 0 0 1px var(--line), 0 2px 6px rgba(0, 0, 0, 0.25); }
+  @media (prefers-reduced-motion:reduce) { .pdt-thumb { transition:none; } }
+  @media (pointer:coarse) { .fi.pdt .fi-bar > .fi-nav, .pdt-pnav > .fi-nav, .pdt-range { min-height:36px; } .pdt-cell { touch-action:pan-y; } }
+  @media (max-width:520px) { .pdt-cell { width:116px; } .pdt-thumb { width:100px; height:100px; } .pdt-body { gap:6px; padding:6px; } }
   /* Find in files (phase 6): replace row, scope options, status + Stop, results grouped per file */
   .sx-form input#sxReplace { flex:1 1 100%; min-width:0; padding:3px 8px; }
   .sx-form #sxReplaceAll { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); }
@@ -4202,6 +4239,15 @@ I18n.add({
   "Ngôn ngữ chữ trong ảnh khi Quét text / Lấy text": "Language of the text in pictures for Scan text / Get text",
   "Tô vùng trên ảnh: ngưỡng chữ (%)": "Box on a picture: text threshold (%)",
   "Chữ chiếm ≥ ngưỡng diện tích vùng ⇒ chọn text, ít hơn ⇒ cắt hình sang view bên cạnh (10–90)": "Text covering ≥ this share of the box ⇒ selects the text, less ⇒ cuts the picture into the other view (10–90)",
+});
+// English strings for the PDF tab (main page): routing, loading panel, Explorer button, demo labels — keyed by the Vietnamese source.
+I18n.add({
+  "📕 Mở tab PDF": "📕 Open PDF tab",
+  "“{name}” lớn hơn {mb} MB — tab PDF không mở file cỡ này.": "“{name}” is larger than {mb} MB — the PDF tab does not open files this big.",
+  "Đang nạp bộ công cụ PDF…": "Loading the PDF tools…",
+  "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu": "PDF tab: page grid, rotate / delete / drag to reorder, save",
+  "Tab PDF: file hỏng (bị cắt dở)": "PDF tab: broken file (cut off)",
+  "Tab PDF: file có mật khẩu (demo)": "PDF tab: password-protected file (demo)",
 });
 // English strings for the phase 16 cleanup (main page): format result for a changed tab, language pack load failure, conflict without an editor tab — keyed by the Vietnamese source.
 I18n.add({
@@ -7917,6 +7963,11 @@ ${body(40)}
     },
   });
 })();
+// Phase 18 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/pdf/pdf-demos.js).
+(() => {
+  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)" };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
 const GitConflict = (() => {
   const START = /^<{7}(?: |$)/, BASE = /^\|{7}(?: |$)/, MID = /^={7}$/, END = /^>{7}(?: |$)/;
@@ -9344,10 +9395,10 @@ const LangLoader = (() => {
 
   return { apply, support };
 })();
-// Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text) | image (ImageTab picture, no text).
+// Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text) | image (ImageTab picture, no text) | pdf (PdfTab document, no text).
 const Docs = (() => {
   const all = new Map(), listeners = [];
-  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image"];
+  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf"];
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const emit = (type, doc) => listeners.forEach(f => f(type, doc));
 
@@ -9451,13 +9502,13 @@ const Docs = (() => {
 
   // Folder / recycle bin tabs: an item list, no text.
   // Tabs without text, drawn by their own module (lists and the settings page).
-  const isList = d => ["folder", "trash", "results", "settings", "image"].includes(d?.kind);
+  const isList = d => ["folder", "trash", "results", "settings", "image", "pdf"].includes(d?.kind);
   return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => listeners.push(f) };
 })();
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
 const StatusBar = (() => {
   let raf = 0, storageNote = "";
-  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh" };
+  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh", pdf: "PDF" };
   const set = (id, text) => { $(id).textContent = text; };
   const svgIcon = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "ic ic-sm"); s.setAttribute("aria-hidden", "true"); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
   const words = s => (s.match(/[\p{L}\p{N}_]+/gu) || []).length;
@@ -9514,7 +9565,7 @@ const StatusBar = (() => {
 const TabStrip = (() => {
   let editing = null;
   const TAB_TYPE = "application/x-one-editor-tab";
-  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼" };
+  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕" };
   const SOURCE = {
     note: "Ghi chú — tự lưu trong trình duyệt",
     file: "File trên máy",
@@ -9794,7 +9845,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); PdfTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -9867,7 +9918,7 @@ const Views = (() => {
   function close(id, force = false) {
     const doc = Docs.get(id);
     if (!doc || where(id) < 0) return false;
-    const unsaved = doc.kind === "file" && doc.dirty;
+    const unsaved = (doc.kind === "file" || doc.kind === "pdf") && doc.dirty;
     if (!force && unsaved && !confirm(T("“{name}” chưa lưu. Đóng và bỏ thay đổi?", { name: doc.name }))) return false;
     if (!force && !unsaved && doc.pinned && !confirm(T("Tab “{name}” đang ghim. Vẫn đóng?", { name: doc.name }))) return false;
     if (doc.kind !== "clone") {
@@ -9997,7 +10048,7 @@ const CloneSync = (() => {
     const r = Docs.root(doc);
     if (r.stale) { StatusBar.msg(T("Đọc lại file từ đĩa trước khi mở thêm ở view khác."), "warn"); return; }
     if (r.kind === "folder") { FolderItems.duplicate(r, gi); return; }
-    if (["trash", "results", "settings", "image"].includes(r.kind)) return;
+    if (["trash", "results", "settings", "image", "pdf"].includes(r.kind)) return;
     if (PreviewPane.isPreview(r)) { StatusBar.msg(T("Tab preview không mở thêm ở view khác được — mở preview từ tab nguồn."), "warn"); return; }
     const there = Views.tabsOf(gi).map(Docs.get).find(d => d && Docs.root(d) === r);
     if (there) { Views.activate(gi, there.id); return; }
@@ -16636,6 +16687,7 @@ const FileOpen = (() => {
     // Binary (NUL in the first 8 KB): read-only hex of the first 1 MB, so the 50 MB text limit does not apply.
     const head = new Uint8Array(await file.slice(0, 8192).arrayBuffer()), bin = binKind(file.name, head);
     if (ImageKit.mimeOf(file.name, head)) return ImageTab.open(file, { handle, gi, show });
+    if (PdfTab.isPdf(file.name, head)) return PdfTab.open(file, { handle, gi, show });
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
     if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {
@@ -18555,7 +18607,7 @@ const FolderPreview = (() => {
       facts(t, node, base, [btn("ex-open", T("⬇ Tải để xem"), "", () => show(t, true))]);
       return;
     }
-    if (PDF.test(node.name)) { facts(t, node, base, [btn("ex-open", T("Mở ở tab trình duyệt mới"), "", () => BrowserTab.open(node))]); return; }
+    if (PDF.test(node.name)) { facts(t, node, base, [btn("ex-open", T("📕 Mở tab PDF"), "", () => t.pv.src.open(node)), btn("ex-open", T("Mở ở tab trình duyệt mới"), "", () => BrowserTab.open(node))]); return; }
     note(t, T("Đang đọc…"), node);
     try {
       const { file: f } = await node.read();
@@ -21754,6 +21806,43 @@ const ImageTab = (() => {
   Settings.onChange(Dom.debounce(repaint, 50));
   return { open, mount, saved, adopt, active, ocr: () => { const t = active(); if (t) ocr(t); }, scan: () => { const t = active(); if (t && !t.mode) ImageText.toggle(t); } };
 })();
+// PDF tab (kind "pdf", 📕) entry in the main page: routing, hot exit, mount; the view, pdf.js and pdf-lib live in one-editor-extras.js (PdfView), loaded on the first PDF.
+const PdfTab = (() => {
+  const recs = new Map(), KEEP = 20 << 20, VIEW_MAX = 500 << 20;
+  const isPdf = (name, head) => /\.pdf$/i.test(name || "") || (!!head && String.fromCharCode(...head.subarray(0, 1024)).includes("%PDF-"));
+  const loaded = () => typeof PdfView !== "undefined";
+
+  // blob: File / Blob; o: { name, handle, gi, show }. The same handle already open ⇒ that tab.
+  async function open(blob, o = {}) {
+    const gi = o.gi ?? Views.focused;
+    if (blob.size > VIEW_MAX) throw new Error(T("“{name}” lớn hơn {mb} MB — tab PDF không mở file cỡ này.", { name: o.name || blob.name, mb: VIEW_MAX >> 20 }));
+    if (o.handle) for (const r of recs.values()) if (r.doc.handle && await r.doc.handle.isSameEntry(o.handle).catch(() => false)) { if (o.show === false) Views.add(r.doc, gi); else Views.open(r.doc, Views.where(r.doc.id) >= 0 ? Views.where(r.doc.id) : gi); return r.doc; }
+    const doc = Docs.create({ kind: "pdf", name: o.name || blob.name || "document.pdf", handle: o.handle || null, readOnly: true });
+    recs.set(doc.id, { doc, blob, state: o.state || null });
+    if (o.show === false) Views.add(doc, gi); else Views.open(doc, gi);
+    return doc;
+  }
+
+  // Views.refresh: the active PDF tab replaces the editor; until the extras arrive a "loading" panel stands in.
+  function mount(g) {
+    if (loaded()) { PdfView.mount(g); return; }
+    const r = recs.get(g.active);
+    g.pdfPh ??= Object.assign(document.createElement("div"), { className: "fi pdt-ph" });
+    if (!r) { g.pdfPh.hidden = true; return; }
+    g.el.classList.add("is-folder");
+    if (g.pdfPh.parentNode !== g.el) g.el.append(g.pdfPh);
+    g.pdfPh.hidden = false;
+    g.pdfPh.textContent = T("Đang nạp bộ công cụ PDF…");
+    PowerTools.use(() => Views.groups.slice(0, Views.count).forEach(x => PdfView.mount(x)));
+  }
+
+  const save = (doc, asNew) => PowerTools.use(() => PdfView.save(doc, asNew));
+  // Hot exit: a file tab keeps its handle; bytes without a handle up to 20 MB; unsaved page edits (+ inserted files) while they fit.
+  const saved = doc => { const r = recs.get(doc.id); return r ? { blob: !doc.handle && r.blob && r.blob.size <= KEEP ? r.blob : undefined, state: r.state || undefined } : {}; };
+  const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, state: s?.state && typeof s.state === "object" ? s.state : null }); };
+  Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
+  return { open, mount, save, saved, adopt, isPdf, rec: id => recs.get(id), recs: () => [...recs.values()], KEEP, WRITE_MAX: 300 << 20 };
+})();
 // Ctrl+V of a picture (Win+Shift+S, "Copy image") anywhere but a text field ⇒ a new image tab in the focused view; a clipboard that also has text pastes the text as usual.
 const ImagePaste = (() => {
   const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/bmp": "bmp" };
@@ -24793,6 +24882,7 @@ const HotExit = (() => {
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,
     settings: d.kind === "settings" ? SettingsTab.saved(d) : undefined,
     image: d.kind === "image" ? ImageTab.saved(d) : undefined,
+    pdf: d.kind === "pdf" ? PdfTab.saved(d) : undefined,
   });
 
   async function flush() {
@@ -24827,6 +24917,7 @@ const HotExit = (() => {
       if (r.kind === "results") ResultsTab.adopt(d, r.results);
       if (r.kind === "settings") SettingsTab.adopt(d, r.settings);
       if (r.kind === "image") ImageTab.adopt(d, r.image);
+      if (r.kind === "pdf") PdfTab.adopt(d, r.pdf);
       const s = r.sealed;
       if (r.kind === "note" && s && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string") Object.assign(d, { sealed: { salt: s.salt, iv: s.iv, ct: s.ct, it: Number.isInteger(s.it) ? s.it : 310000 }, readOnly: true, text: T("🔒 Ghi chú đã khoá — Command Palette → “Ghi chú: mở khoá…” để nhập mật khẩu.") });
     }
@@ -24964,6 +25055,7 @@ const Actions = (() => {
     const active = activeOrWarn();
     if (!active) return;
     const doc = Docs.root(active);
+    if (doc.kind === "pdf") { PdfTab.save(doc, asNew); return; }
     if (doc.stale) { FileOpen.reload(doc, true); return; }
     if (doc.readOnly) { StatusBar.msg(T("Tab chỉ đọc — không lưu."), "warn"); return; }
     const fmtError = await FormatActions.beforeSave(doc);

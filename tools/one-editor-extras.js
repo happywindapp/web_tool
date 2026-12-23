@@ -17035,6 +17035,904 @@ Object.assign(PowerDemos, (() => {
     "image-broken": { payload: () => ({ v: 1, views: [[], [t("broken-image-demo.md", BROKEN, "Markdown")]] }), after: () => ImageTab.open(broken(), { gi: 0 }) },
   };
 })());
+// PDF tab (phase 18b): pdf.js view + page edits, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
+// English strings for the PDF tab (lazy bundle): page grid, one-page view, edits, save, password, demos — keyed by the Vietnamese source.
+I18n.add({
+  "Xoay trái 90° các trang đã chọn ([)": "Rotate the selected pages 90° left ([)",
+  "Xoay phải 90° các trang đã chọn (])": "Rotate the selected pages 90° right (])",
+  "Xoá các trang đã chọn (Delete)": "Delete the selected pages (Delete)",
+  "Nhân bản các trang đã chọn (Ctrl+D)": "Duplicate the selected pages (Ctrl+D)",
+  "Chèn trang trắng sau trang đã chọn": "Insert a blank page after the selection",
+  "Đảo ngược thứ tự (các trang đã chọn, hoặc cả file)": "Reverse the order (of the selected pages, or the whole file)",
+  "Dời các trang đã chọn lên trước (Alt+←)": "Move the selected pages earlier (Alt+←)",
+  "Dời các trang đã chọn ra sau (Alt+→)": "Move the selected pages later (Alt+→)",
+  "Trích các trang đã chọn ra file PDF mới (tab ở view bên cạnh)": "Extract the selected pages to a new PDF (tab in the other view)",
+  "Chèn trang từ file PDF khác sau trang đã chọn…": "Insert the pages of another PDF after the selection…",
+  "Làm lại (Ctrl+Y)": "Redo (Ctrl+Y)",
+  "Lưu (Ctrl+S)": "Save (Ctrl+S)",
+  "Lưu thành file khác / tải xuống… (Ctrl+Shift+S)": "Save as another file / download… (Ctrl+Shift+S)",
+  "{n} trang": "{n} pages",
+  "Xem trang": "Page view",
+  "Lưới trang": "Page grid",
+  "Xem từng trang cỡ lớn (Enter / nhấp đúp vào trang)": "View one page at a time, large (Enter / double-click a page)",
+  "Về lưới trang (Esc)": "Back to the page grid (Esc)",
+  "Chọn trang: 1-3, 5, odd…": "Pick pages: 1-3, 5, odd…",
+  "Gõ khoảng trang rồi Enter để chọn: 1-3, 5, 8- · -4 · odd / even (lẻ / chẵn) · last (cuối) · all": "Type page ranges then Enter to select: 1-3, 5, 8- · -4 · odd / even · last · all",
+  "File này không còn sau khi tải lại trang (lớn hơn 20 MB) — mở lại file.": "This file is gone after the page reload (larger than 20 MB) — open the file again.",
+  "Không đọc được PDF “{name}”: {msg}": "Could not read the PDF “{name}”: {msg}",
+  "Không khôi phục được thay đổi chưa lưu của “{name}”.": "Could not restore the unsaved changes of “{name}”.",
+  "Bấm để đọc lại “{name}” từ đĩa (trình duyệt cần bạn cho phép).": "Click to read “{name}” again from disk (the browser needs your permission).",
+  "Đang mở PDF…": "Opening the PDF…",
+  "Trang {i} / {n}": "Page {i} / {n}",
+  "Trang trước (PageUp / ←)": "Previous page (PageUp / ←)",
+  "Trang sau (PageDown / →)": "Next page (PageDown / →)",
+  "Thu nhỏ (−)": "Zoom out (−)",
+  "Phóng to (+)": "Zoom in (+)",
+  "Vừa bề ngang (0)": "Fit width (0)",
+  "Không vẽ được trang này: {msg}": "Could not draw this page: {msg}",
+  "Khoảng trang không hiểu được: “{part}”": "Page range not understood: “{part}”",
+  "Đang tạo file PDF…": "Making the PDF…",
+  "Đã trích {n} trang ra “{name}” (chưa lưu).": "Extracted {n} pages to “{name}” (not saved yet).",
+  "Sai mật khẩu — nhập lại mật khẩu của “{name}”:": "Wrong password — type the password of “{name}” again:",
+  "“{name}” có mật khẩu — nhập mật khẩu:": "“{name}” is password-protected — type the password:",
+  "Không ghi được PDF: {msg}": "Could not write the PDF: {msg}",
+  "Không còn trang nào để lưu.": "There are no pages left to save.",
+  "Các file nguồn cộng lại lớn hơn {mb} MB — chưa ghi được cỡ này.": "The source files add up to more than {mb} MB — files this big cannot be written yet.",
+  "Ghi file lớn ({size}) có thể mất vài chục giây và tốn nhiều RAM. Tiếp tục?": "Writing a large file ({size}) can take tens of seconds and a lot of memory. Continue?",
+  "Ghi đè “{name}” bằng bản đã sửa ({n} trang)?": "Overwrite “{name}” with the edited version ({n} pages)?",
+  "Bookmark (mục lục) của file gốc chưa được giữ khi lưu.": "The original file's bookmarks (outline) are not kept when saving yet.",
+  "Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác.": "Right after saving you can click the status line to undo.",
+  "Đang ghi PDF…": "Writing the PDF…",
+  "(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)": "(the original was locked with an empty password — the saved copy is not locked)",
+  "✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).": "✔ Saved “{name}” — click here to undo (write the old version back).",
+  "Ghi lại bản trước khi lưu": "Write back the version before saving",
+  "↶ Đã ghi lại bản cũ của “{name}”.": "↶ Wrote the old version of “{name}” back.",
+  "Không hoàn tác được: {msg}": "Could not undo: {msg}",
+  "Sai mật khẩu — thử lại.": "Wrong password — try again.",
+  "🔒 “{name}” có mật khẩu — nhập để mở.": "🔒 “{name}” is password-protected — type it to open.",
+});
+// Page range text ⇄ 0-based page indexes: "1-3, 5, 8-" · "-4" · "odd" / "even" / "last" / "all" (VI: lẻ / chẵn / cuối / tất cả); separators , ; or spaces.
+const PdfRange = (() => {
+  const WORDS = { odd: "odd", "lẻ": "odd", even: "even", "chẵn": "even", last: "last", "cuối": "last", all: "all", "tất cả": "all", "tatca": "all" };
+
+  // → { pages: [indexes in typed order, no repeats], err: "" | message key with {part} }
+  function parse(text, n) {
+    const src = String(text || "").trim().toLowerCase().replace(/tất cả/g, "all");
+    if (!src) return { pages: [], err: "" };
+    const out = [], seen = new Set();
+    const add = i => { if (!seen.has(i)) { seen.add(i); out.push(i); } };
+    for (const part of src.split(/[,;\s]+/).filter(Boolean)) {
+      const w = WORDS[part];
+      if (w === "all") { for (let i = 0; i < n; i++) add(i); continue; }
+      if (w === "odd" || w === "even") { for (let i = w === "odd" ? 0 : 1; i < n; i += 2) add(i); continue; }
+      const m = /^(last|cuối|\d+)?(?:(-)(last|cuối|\d+)?)?$/.exec(part);
+      if (!m || (!m[1] && !m[3] && m[2]) || (!m[1] && !m[2])) return { pages: [], err: part };
+      const num = s => (s === "last" || s === "cuối" ? n : +s);
+      const a = m[1] ? num(m[1]) : 1, b = m[2] ? (m[3] ? num(m[3]) : n) : a;
+      if (a < 1 || b < 1 || a > n || b > n) return { pages: [], err: part, out: true };
+      const step = a <= b ? 1 : -1;
+      for (let p = a; p !== b + step; p += step) add(p - 1);
+    }
+    return { pages: out, err: "" };
+  }
+
+  // [0, 1, 2, 4, 7] → "1-3, 5, 8"
+  function format(indexes) {
+    const s = [...new Set(indexes)].sort((x, y) => x - y), parts = [];
+    for (let k = 0; k < s.length; k++) {
+      let e = k;
+      while (e + 1 < s.length && s[e + 1] === s[e] + 1) e++;
+      parts.push(e > k ? s[k] + 1 + "-" + (s[e] + 1) : String(s[k] + 1));
+      k = e;
+    }
+    return parts.join(", ");
+  }
+
+  return { parse, format };
+})();
+// PDF tab page list: [{ k, s, i, r, w?, h? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270.
+// Every op returns a new array (old one kept for undo); keys = Set / array of selected k.
+const PdfModel = (() => {
+  let seq = 0;
+  const key = () => "p" + (++seq).toString(36);
+  const has = keys => { const s = keys instanceof Set ? keys : new Set(keys); return p => s.has(p.k); };
+
+  const init = (n, s = 0) => Array.from({ length: n }, (_, i) => ({ k: key(), s, i, r: 0 }));
+  const rotate = (pages, keys, d) => { const sel = has(keys); return pages.map(p => (sel(p) ? { ...p, r: (((p.r + d) % 360) + 360) % 360 } : p)); };
+  const remove = (pages, keys) => { const sel = has(keys); return pages.filter(p => !sel(p)); };
+  // Each selected page gets its copy right after it; → { pages, added: [new keys] }.
+  function duplicate(pages, keys) {
+    const sel = has(keys), out = [], added = [];
+    for (const p of pages) { out.push(p); if (sel(p)) { const c = { ...p, k: key() }; out.push(c); added.push(c.k); } }
+    return { pages: out, added };
+  }
+  // Blank page after the last selected one (none ⇒ at the end), sized like its neighbour.
+  function blank(pages, keys, size) {
+    const sel = has(keys), at = pages.reduce((a, p, i) => (sel(p) ? i + 1 : a), pages.length);
+    const b = { k: key(), s: -1, i: -1, r: 0, w: size.w, h: size.h };
+    return { pages: [...pages.slice(0, at), b, ...pages.slice(at)], added: [b.k] };
+  }
+  // Reverse the selected pages among their own positions (nothing / one selected ⇒ the whole document).
+  function reverse(pages, keys) {
+    const sel = has(keys), at = pages.map((p, i) => (sel(p) ? i : -1)).filter(i => i >= 0);
+    if (at.length < 2) return pages.slice().reverse();
+    const out = pages.slice(), rev = at.map(i => pages[i]).reverse();
+    at.forEach((i, j) => { out[i] = rev[j]; });
+    return out;
+  }
+  // Selected pages as one block before the page now at index `to` (0..length), keeping their order.
+  function move(pages, keys, to) {
+    const sel = has(keys), block = pages.filter(sel);
+    if (!block.length) return pages;
+    const before = pages.slice(0, to).filter(p => !sel(p)).length, rest = pages.filter(p => !sel(p));
+    return [...rest.slice(0, before), ...block, ...rest.slice(before)];
+  }
+  // ◀ / ▶: the selected block one step left / right (stops at the edges).
+  function shift(pages, keys, dir) {
+    const sel = has(keys), idx = pages.map((p, i) => (sel(p) ? i : -1)).filter(i => i >= 0);
+    if (!idx.length) return pages;
+    if (dir < 0) return idx[0] === 0 ? pages : move(pages, keys, idx[0] - 1);
+    const last = idx[idx.length - 1];
+    return last >= pages.length - 1 ? pages : move(pages, keys, last + 2);
+  }
+  // New pages of source s (n pages) after the selection (none ⇒ end); → { pages, added }.
+  function insertSource(pages, keys, s, n) {
+    const sel = has(keys), at = pages.reduce((a, p, i) => (sel(p) ? i + 1 : a), pages.length), add = init(n, s);
+    return { pages: [...pages.slice(0, at), ...add, ...pages.slice(at)], added: add.map(p => p.k) };
+  }
+  const pick = (pages, keys) => pages.filter(has(keys));
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r);
+  // Source indexes the pages still use (blank pages need none).
+  const used = pages => [...new Set(pages.filter(p => p.s >= 0).map(p => p.s))].sort((a, b) => a - b);
+  // Hot exit form without keys; restore gives fresh keys.
+  const plain = pages => pages.map(({ s, i, r, w, h }) => (s < 0 ? { s, i, r, w, h } : { s, i, r }));
+  const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r)).map(p => ({ ...p, k: key() }));
+
+  // Undo / redo of whole page lists (cheap: pages are small objects shared between states).
+  function history(limit = 50) {
+    const back = [], fwd = [];
+    return {
+      push(prev) { back.push(prev); if (back.length > limit) back.shift(); fwd.length = 0; },
+      undo(cur) { if (!back.length) return null; fwd.push(cur); return back.pop(); },
+      redo(cur) { if (!fwd.length) return null; back.push(cur); return fwd.pop(); },
+      get canUndo() { return back.length > 0; },
+      get canRedo() { return fwd.length > 0; },
+    };
+  }
+
+  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, pick, same, used, plain, revive, history };
+})();
+// pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
+// useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
+const PdfEngine = (() => {
+  let ready = null;
+  const wasm = new Map();
+  const b64 = s => (Uint8Array.fromBase64 ? Uint8Array.fromBase64(s) : Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+  class MemFactory {
+    constructor() {}
+    async fetch({ kind, filename }) {
+      if (kind === "wasmUrl") {
+        if (!wasm.has(filename)) {
+          await VendorPaths.load("pdfjsWasm");
+          const s = globalThis.OEWorkerLibs?.pdfjsWasm?.()[filename];
+          if (!s) throw new Error(filename);
+          wasm.set(filename, b64(s));
+        }
+        return wasm.get(filename).slice();
+      }
+      throw new Error(kind + " " + filename);
+    }
+  }
+  const missing = file => new Error(T("Không nạp được thư viện ({file}) — cần thư mục vendor nằm cạnh one-editor.html.", { file }));
+
+  function load() {
+    return ready ??= (async () => {
+      for (const n of ["pdfjs", "pdfjsWorker"]) await VendorPaths.load(n).catch(e => { throw missing(e.message); });
+      const url = URL.createObjectURL(new Blob(["(" + globalThis.OEWorkerLibs.pdfjsWorker + ")();"], { type: "text/javascript" }));
+      pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
+    })().catch(e => { ready = null; throw e; });
+  }
+
+  // → { doc, encrypted } or { need: true, wrong } when a password is missing / wrong; throws on a broken file.
+  async function open(blob, password) {
+    await load();
+    const data = new Uint8Array(await blob.arrayBuffer());
+    const task = pdfjsLib.getDocument({ data, password: password || undefined, useWorkerFetch: false, BinaryDataFactory: MemFactory, wasmUrl: "mem:/", enableScripting: false, isEvalSupported: false });
+    try {
+      const doc = await task.promise, info = (await doc.getMetadata().catch(() => null))?.info || {};
+      return { doc, encrypted: !!info.EncryptFilterName };
+    } catch (e) {
+      task.destroy();
+      if (e?.name === "PasswordException") return { need: true, wrong: e.code === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD };
+      throw e;
+    }
+  }
+  const close = doc => doc?.loadingTask?.destroy().catch(() => {});
+
+  // Page i drawn into canvas c: width in CSS px (height follows), extra rotation r on top of the page's own.
+  async function draw(doc, i, c, cssWidth, r = 0, task = {}) {
+    const page = await doc.getPage(i + 1), rot = (page.rotate + r) % 360, base = page.getViewport({ scale: 1, rotation: rot });
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), vp = page.getViewport({ scale: (cssWidth / base.width) * dpr, rotation: rot });
+    c.width = Math.max(1, Math.floor(vp.width));
+    c.height = Math.max(1, Math.floor(vp.height));
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    task.render = page.render({ canvas: c, canvasContext: g, viewport: vp });
+    try { await task.render.promise; } finally { task.render = null; page.cleanup(); }
+    return { w: base.width, h: base.height };
+  }
+  // Size in pt (own rotation applied) — blank pages copy their neighbour's.
+  async function size(doc, i) { const v = (await doc.getPage(i + 1)).getViewport({ scale: 1 }); return { w: Math.round(v.width), h: Math.round(v.height) }; }
+
+  return { load, open, close, draw, size };
+})();
+// Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation added, blank pages w×h pt.
+const PdfBuild = (() => {
+  // Worker side (stringified).
+  function handlers() {
+    const ALL = { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true };
+    return {
+      async build({ srcs, pages, encrypt }) {
+        // cantoo AES-256 writes /Info strings that decrypt to garbage ⇒ a protected file gets no Info at all.
+        const lock = !!encrypt?.password, P = self.pdfLib, out = await P.PDFDocument.create({ updateMetadata: !lock }), docs = new Map(), copies = new Map(), next = new Map();
+        for (const s of new Set(pages.filter(p => p.s >= 0).map(p => p.s))) {
+          const x = srcs[s];
+          if (!x) throw new Error("source " + s);
+          docs.set(s, await P.PDFDocument.load(x.bytes, x.password == null ? {} : { password: x.password }));
+        }
+        for (const [s, d] of docs) copies.set(s, await out.copyPages(d, pages.filter(p => p.s === s).map(p => p.i)));
+        for (const p of pages) {
+          let pg;
+          if (p.s < 0) pg = out.addPage([p.w, p.h]);
+          else { const k = (next.get(p.s) ?? -1) + 1; next.set(p.s, k); pg = out.addPage(copies.get(p.s)[k]); }
+          if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
+        }
+        const main = docs.get(0);
+        if (main && !lock) {
+          for (const [get, set] of [["getTitle", "setTitle"], ["getAuthor", "setAuthor"], ["getSubject", "setSubject"], ["getCreator", "setCreator"]]) { const v = main[get](); if (v) out[set](v); }
+          const kw = main.getKeywords(), made = main.getCreationDate();
+          if (kw) out.setKeywords([kw]);
+          if (made) out.setCreationDate(made);
+        }
+        // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
+        if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
+        const bytes = await out.save({ useObjectStreams: true });
+        return { $value: bytes, $transfer: [bytes.buffer] };
+      },
+    };
+  }
+  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => "const HANDLERS = (" + handlers + ")();" });
+
+  // srcs: [{ blob, password } | null] by source index; → Uint8Array.
+  async function build(srcs, pages, encrypt = null) {
+    const used = new Set(pages.filter(p => p.s >= 0).map(p => p.s)), list = [], transfer = [];
+    for (let s = 0; s < srcs.length; s++) {
+      if (!used.has(s) || !srcs[s]) { list.push(null); continue; }
+      const bytes = await srcs[s].blob.arrayBuffer();
+      transfer.push(bytes);
+      list.push({ bytes, password: srcs[s].password ?? null });
+    }
+    return worker.call("build", { srcs: list, pages: pages.map(({ s, i, r, w, h }) => ({ s, i, r, w, h })), encrypt }, { transfer });
+  }
+  return { build, handlers, stop: () => worker.stop() };
+})();
+// 📕 PDF tab page grid: thumbnails drawn lazily (on screen, 2 at a time) and cached as webp per source page; click / Shift / Ctrl select, pointer drag reorders (touch: long-press first).
+const PdfGrid = (() => {
+  const W = 150, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let running = 0;
+  const queue = [];
+
+  // Thumbnail of source page → blob URL (cached per tab; the extra rotation is a CSS transform).
+  function thumb(t, s, i) {
+    const id = s + ":" + i;
+    let c = t.thumbs.get(id);
+    if (!c) {
+      c = { url: "", wait: new Promise(ok => queue.push({ t, s, i, ok })) };
+      t.thumbs.set(id, c);
+      pump();
+    }
+    return c;
+  }
+  function pump() {
+    while (running < 2 && queue.length) {
+      const job = queue.shift(), src = job.t.srcs[job.s];
+      if (!src) { job.ok(""); continue; }
+      running++;
+      const cv = document.createElement("canvas");
+      PdfEngine.draw(src.pdf, job.i, cv, W)
+        .then(() => new Promise(ok => cv.toBlob(b => ok(b ? URL.createObjectURL(b) : ""), "image/webp", 0.8)))
+        .catch(e => { console.warn("One Editor PDF thumbnail:", e); return ""; })
+        .then(url => { const c = job.t.thumbs.get(job.s + ":" + job.i); if (c) c.url = url; else if (url) URL.revokeObjectURL(url); job.ok(url); })
+        .finally(() => { running--; pump(); });
+    }
+  }
+  function clear(t) {
+    for (const c of t.thumbs.values()) if (c.url) URL.revokeObjectURL(c.url);
+    t.thumbs.clear();
+    for (let k = queue.length - 1; k >= 0; k--) if (queue[k].t === t) { queue[k].ok(""); queue.splice(k, 1); }
+  }
+
+  function cell(t, p, n) {
+    const c = el("div", "pdt-cell"), box = el("div", "pdt-thumb"), num = el("span", "pdt-num", String(n));
+    c.dataset.k = p.k;
+    c.tabIndex = -1;
+    c.classList.toggle("on", t.sel.has(p.k));
+    c.setAttribute("aria-selected", String(t.sel.has(p.k)));
+    if (p.s < 0) {
+      const b = el("div", "pdt-blank");
+      b.style.aspectRatio = p.w + " / " + p.h;
+      box.append(b);
+    } else {
+      const img = el("img");
+      img.alt = "";
+      img.draggable = false;
+      box.append(img);
+      const show = url => { if (url) img.src = url; else box.classList.add("bad"); };
+      c.load = () => { c.load = null; const th = thumb(t, p.s, p.i); if (th.url) show(th.url); else th.wait.then(show); };
+      if (t.srcs.length > 1 && p.s > 0) c.append(el("span", "pdt-src", "＋" + p.s));
+    }
+    if (p.r) box.style.transform = "rotate(" + p.r + "deg)";
+    c.append(box, num);
+    return c;
+  }
+
+  function render(t) {
+    const body = t.ui.body, keep = body.scrollTop;
+    // Only the selection changed: restyle the cells instead of rebuilding (1000-page files).
+    if (t.drawn === t.pages && body.children.length === t.pages.length) {
+      for (const c of body.children) { const on = t.sel.has(c.dataset.k); c.classList.toggle("on", on); c.setAttribute("aria-selected", String(on)); }
+      return;
+    }
+    t.drawn = t.pages;
+    const had = body.contains(document.activeElement);
+    t.io?.disconnect();
+    t.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target.load) e.target.load(); }), { root: body, rootMargin: "300px" });
+    const cells = t.pages.map((p, k) => cell(t, p, k + 1));
+    body.replaceChildren(...cells);
+    cells.forEach(c => { if (c.load) t.io.observe(c); });
+    body.scrollTop = keep;
+    if (had) body.focus({ preventScroll: true });
+  }
+
+  function choose(t, k, e) {
+    const keys = t.pages.map(p => p.k);
+    if (e.shiftKey && t.anchor && keys.includes(t.anchor)) {
+      const [a, b] = [keys.indexOf(t.anchor), keys.indexOf(k)].sort((x, y) => x - y);
+      if (!(e.ctrlKey || e.metaKey)) t.sel.clear();
+      keys.slice(a, b + 1).forEach(x => t.sel.add(x));
+    } else if (e.ctrlKey || e.metaKey) { if (!t.sel.delete(k)) t.sel.add(k); t.anchor = k; }
+    else { t.sel = new Set([k]); t.anchor = k; }
+    t.cur = k;
+    PdfView.paint(t);
+  }
+
+  // Index the drop lands before, from the pointer position among the cells.
+  function dropAt(t, x, y) {
+    const cells = [...t.ui.body.children];
+    for (let k = 0; k < cells.length; k++) {
+      const r = cells[k].getBoundingClientRect();
+      if (y < r.top) return k;
+      if (y <= r.bottom && x < r.left + r.width / 2) return k;
+    }
+    return cells.length;
+  }
+
+  function wire(t) {
+    const body = t.ui.body;
+    body.tabIndex = 0;
+    let press = null, drag = null;
+    const mark = el("div", "pdt-mark");
+    const stop = () => { clearTimeout(press?.timer); press = null; if (drag) { drag = null; mark.remove(); body.classList.remove("drag"); } };
+    body.addEventListener("pointerdown", e => {
+      if (t.mode !== "grid" || e.button || e.offsetX > body.clientWidth || e.offsetY > body.clientHeight) return;
+      const c = e.target.closest(".pdt-cell");
+      if (!c) { if (!e.shiftKey && !e.ctrlKey && !e.metaKey && t.sel.size) { t.sel.clear(); PdfView.paint(t); } return; }
+      press = { c, k: c.dataset.k, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== "mouse", long: false };
+      if (press.touch) press.timer = setTimeout(() => { if (press) { press.long = true; navigator.vibrate?.(20); } }, 350);
+    });
+    body.addEventListener("pointermove", e => {
+      if (!press || e.pointerId !== press.id) return;
+      if (!drag) {
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+        if (press.touch && !press.long) { clearTimeout(press.timer); press = null; return; }
+        if (!t.sel.has(press.k)) { t.sel = new Set([press.k]); t.anchor = press.k; PdfView.paint(t); }
+        drag = { to: -1 };
+        body.setPointerCapture(e.pointerId);
+        body.classList.add("drag");
+      }
+      e.preventDefault();
+      const to = dropAt(t, e.clientX, e.clientY), cells = body.children;
+      if (to === drag.to) return;
+      drag.to = to;
+      const ref = cells[Math.min(to, cells.length - 1)], r = ref.getBoundingClientRect(), br = body.getBoundingClientRect();
+      Object.assign(mark.style, { left: (to < cells.length ? r.left : r.right) - br.left + body.scrollLeft - 3 + "px", top: r.top - br.top + body.scrollTop + "px", height: r.height + "px" });
+      if (mark.parentNode !== body) body.append(mark);
+    });
+    body.addEventListener("pointerup", e => {
+      if (!press || e.pointerId !== press.id) return;
+      const p = press, d = drag;
+      stop();
+      if (d && d.to >= 0) PdfEdit.apply(t, PdfModel.move(t.pages, t.sel, d.to));
+      else if (!d) choose(t, p.k, e);
+    });
+    body.addEventListener("pointercancel", stop);
+    body.addEventListener("touchmove", e => { if (drag || press?.long) e.preventDefault(); }, { passive: false });
+    body.addEventListener("contextmenu", e => { if (press?.long || drag) e.preventDefault(); });
+    body.addEventListener("dblclick", e => { const c = e.target.closest(".pdt-cell"); if (c && t.mode === "grid") PdfView.setMode(t, "page", c.dataset.k); });
+  }
+
+  return { render, wire, clear, thumb };
+})();
+// 📕 PDF tab "one page" mode: the current page fit to width × zoom, ◀ ▶ / PageUp PageDown to move, Esc back to the grid.
+const PdfPage = (() => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (text, run) => { const b = el("button", "fi-nav", text); b.type = "button"; b.onclick = run; return b; };
+  const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+
+  const at = t => Math.max(0, t.pages.findIndex(p => p.k === t.cur));
+  function go(t, d) {
+    const k = Math.min(t.pages.length - 1, Math.max(0, at(t) + d));
+    t.cur = t.pages[k]?.k ?? null;
+    if (t.cur) { t.sel = new Set([t.cur]); t.anchor = t.cur; }
+    PdfView.paint(t);
+  }
+  function zoom(t, d) {
+    const z = t.zoom || 1, k = ZOOMS.findIndex(x => x >= z - 1e-6);
+    t.zoom = d ? ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, k + d))] : 1;
+    PdfView.paint(t);
+  }
+
+  async function render(t) {
+    const body = t.ui.body;
+    if (!t.pages.some(p => p.k === t.cur)) t.cur = t.pages[0]?.k ?? null;
+    const p = t.pages[at(t)], n = t.pages.length;
+    const nav = el("div", "pdt-pnav");
+    const prev = btn("◀", () => go(t, -1)), next = btn("▶", () => go(t, 1)), pos = el("span", "pdt-pos", T("Trang {i} / {n}", { i: at(t) + 1, n }));
+    const zOut = btn("−", () => zoom(t, -1)), zFit = btn(Math.round((t.zoom || 1) * 100) + "%", () => zoom(t, 0)), zIn = btn("+", () => zoom(t, 1));
+    prev.title = T("Trang trước (PageUp / ←)");
+    next.title = T("Trang sau (PageDown / →)");
+    zOut.title = T("Thu nhỏ (−)");
+    zIn.title = T("Phóng to (+)");
+    zFit.title = T("Vừa bề ngang (0)");
+    prev.disabled = !p || at(t) === 0;
+    next.disabled = !p || at(t) >= n - 1;
+    nav.append(prev, pos, next, zOut, zFit, zIn);
+    const stage = el("div", "pdt-stage");
+    body.replaceChildren(nav, stage);
+    t.drawn = null;
+    if (!p) return;
+    const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1));
+    if (p.s < 0) {
+      const b = el("div", "pdt-blank big");
+      Object.assign(b.style, { width: width + "px", aspectRatio: p.w + " / " + p.h });
+      if (p.r) b.style.transform = "rotate(" + p.r + "deg)";
+      stage.append(b);
+      return;
+    }
+    const cv = el("canvas", "pdt-canvas"), job = t.pageJob = {};
+    t.pageTask?.render?.cancel();
+    t.pageTask = job;
+    stage.append(cv);
+    try {
+      await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, width, p.r, job);
+      cv.style.width = width + "px";
+    } catch (e) {
+      if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));
+    }
+  }
+
+  // Keys of the one-page mode (called by PdfEdit's key listener) → handled?
+  function key(t, e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    const k = { PageUp: -1, ArrowLeft: -1, ArrowUp: -1, PageDown: 1, ArrowRight: 1, ArrowDown: 1, Home: -1e9, End: 1e9 }[e.key];
+    if (k) go(t, k);
+    else if (e.key === "+" || e.key === "=") zoom(t, 1);
+    else if (e.key === "-") zoom(t, -1);
+    else if (e.key === "0") zoom(t, 0);
+    else if (e.key === "Escape") PdfView.setMode(t, "grid");
+    else return false;
+    return true;
+  }
+
+  function wire(t) {
+    let last = 0;
+    new ResizeObserver(() => { const w = t.ui.body.clientWidth; if (t.mode === "page" && Math.abs(w - last) > 24) { last = w; PdfView.paint(t); } }).observe(t.ui.body);
+  }
+
+  return { render, wire, key };
+})();
+// 📕 PDF tab actions: page-list edits with undo, range select, keys, password form, extract / insert, Save (overwrite keeps the old bytes for one-click undo).
+const PdfEdit = (() => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const WARN = 100 << 20;
+  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r);
+
+  // Hot exit form of the edits: page list + inserted files while they fit.
+  function remember(t) {
+    const clean = pristine(t), extra = t.srcs.slice(1).map(s => (s ? { name: s.name, blob: s.blob } : null));
+    const fits = extra.reduce((a, x) => a + (x?.blob.size || 0), 0) <= PdfTab.KEEP;
+    t.rec.state = clean ? null : { pages: PdfModel.plain(t.pages), extra: fits ? extra : [] };
+    if (t.doc.dirty !== !clean) Docs.update(t.doc, { dirty: !clean });
+    else Docs.update(t.doc, {});
+  }
+
+  // pages: new page list (old one goes to undo); sel: keys to select (default: what is left of the selection).
+  function apply(t, pages, sel) {
+    if (pages === t.pages || PdfModel.same(pages, t.pages)) return;
+    t.hist.push(t.pages);
+    t.pages = pages;
+    const keys = new Set(pages.map(p => p.k));
+    t.sel = new Set(sel || [...t.sel].filter(k => keys.has(k)));
+    remember(t);
+    PdfView.paint(t);
+  }
+  const step = (t, back) => {
+    const p = back ? t.hist.undo(t.pages) : t.hist.redo(t.pages);
+    if (!p) return;
+    t.pages = p;
+    const keys = new Set(p.map(x => x.k));
+    t.sel = new Set([...t.sel].filter(k => keys.has(k)));
+    remember(t);
+    PdfView.paint(t);
+  };
+
+  const neighbour = t => { const k = t.pages.findLastIndex(p => t.sel.has(p.k)); return t.pages[k >= 0 ? k : t.pages.length - 1]; };
+  async function blank(t) {
+    const p = neighbour(t);
+    let size = { w: 595, h: 842 };
+    if (p?.s < 0) size = { w: p.w, h: p.h };
+    else if (p) size = await PdfEngine.size(t.srcs[p.s].pdf, p.i).catch(() => size);
+    const r = PdfModel.blank(t.pages, t.sel, size);
+    apply(t, r.pages, r.added);
+  }
+
+  function selectRange(t) {
+    const inp = t.ui.range, r = PdfRange.parse(inp.value, t.pages.length);
+    inp.classList.toggle("bad", !!r.err);
+    if (r.err) { StatusBar.msg(T("Khoảng trang không hiểu được: “{part}”", { part: r.err }), "bad"); return; }
+    t.sel = new Set(r.pages.map(k => t.pages[k].k));
+    t.anchor = t.cur = t.pages[r.pages[0]]?.k ?? null;
+    PdfView.paint(t);
+  }
+
+  // A tab of the other view gets the selected pages as a new, unsaved PDF.
+  async function extract(t) {
+    const picked = PdfModel.pick(t.pages, t.sel);
+    if (!picked.length) return;
+    const idx = t.pages.map((p, k) => (t.sel.has(p.k) ? k : -1)).filter(k => k >= 0);
+    const name = t.doc.name.replace(/\.pdf$/i, "") + "-p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_") + ".pdf";
+    const bytes = await busy(t, T("Đang tạo file PDF…"), () => PdfBuild.build(srcList(t), picked, encryptOf(t)));
+    if (!bytes) return;
+    const at = Views.where(t.doc.id), gi = Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
+    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi });
+    Docs.update(doc, { dirty: true });
+    StatusBar.msg(T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }), "good");
+  }
+
+  // ＋📄: pages of other PDFs after the selection (each file once; a protected one asks for its password).
+  async function insertFile(t) {
+    let picked;
+    try { picked = (await LocalFs.pickFiles()).filter(x => PdfTab.isPdf(x.file.name)); } catch (e) { StatusBar.msg(e.message, "bad"); return; }
+    for (const { file } of picked) {
+      try {
+        let o = await PdfEngine.open(file), pw;
+        while (o.need) {
+          pw = prompt(o.wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name: file.name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name: file.name }));
+          if (pw == null) break;
+          o = await PdfEngine.open(file, pw);
+        }
+        if (o.need) continue;
+        t.srcs.push({ name: file.name, blob: file, pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null });
+        const r = PdfModel.insertSource(t.pages, t.sel, t.srcs.length - 1, o.doc.numPages);
+        apply(t, r.pages, r.added);
+      } catch (e) { StatusBar.msg(T("Không đọc được PDF “{name}”: {msg}", { name: file.name, msg: e.message }), "bad"); }
+    }
+  }
+
+  const srcList = t => t.srcs.map(s => (s ? { blob: s.blob, password: s.password } : null));
+  // Opened with a user password ⇒ written with the same one; an empty user password cannot be kept (cantoo needs one) ⇒ written open, with a note.
+  const encryptOf = t => (t.srcs[0]?.password ? { password: t.srcs[0].password } : null);
+  async function busy(t, text, run) {
+    t.busy = text;
+    PdfView.paint(t);
+    try { return await run(); } catch (e) { console.warn("One Editor PDF:", e); StatusBar.msg(T("Không ghi được PDF: {msg}", { msg: e.message }), "bad"); return null; }
+    finally { t.busy = ""; PdfView.paint(t); }
+  }
+
+  async function save(t, asNew) {
+    if (t.busy || !t.srcs.length || t.need) return;
+    const { doc } = t;
+    if (!t.pages.length) { StatusBar.msg(T("Không còn trang nào để lưu."), "warn"); return; }
+    const total = PdfModel.used(t.pages).reduce((a, s) => a + t.srcs[s].blob.size, 0);
+    if (total > PdfTab.WRITE_MAX) { StatusBar.msg(T("Các file nguồn cộng lại lớn hơn {mb} MB — chưa ghi được cỡ này.", { mb: PdfTab.WRITE_MAX >> 20 }), "bad"); return; }
+    if (total > WARN && !confirm(T("Ghi file lớn ({size}) có thể mất vài chục giây và tốn nhiều RAM. Tiếp tục?", { size: FolderFmt.size(total) }))) return;
+    const outline = await t.srcs[0].pdf.getOutline().catch(() => null);
+    const overwrite = !asNew && !!doc.handle;
+    if (overwrite && !confirm(T("Ghi đè “{name}” bằng bản đã sửa ({n} trang)?", { name: doc.name, n: t.pages.length }) + (outline?.length ? "\n\n" + T("Bookmark (mục lục) của file gốc chưa được giữ khi lưu.") : "") + "\n\n" + T("Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác."))) return;
+    const bytes = await busy(t, T("Đang ghi PDF…"), () => PdfBuild.build(srcList(t), t.pages, encryptOf(t)));
+    if (!bytes) return;
+    const out = new File([bytes], doc.name, { type: "application/pdf" }), note = t.srcs[0].password === "" ? " " + T("(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)") : "";
+    try {
+      if (overwrite) {
+        // A File read from disk turns unreadable once the file changes: keep the old bytes in memory for undo.
+        const old = new Blob([await t.rec.blob.arrayBuffer()], { type: "application/pdf" });
+        await LocalFs.writeHandle(doc.handle, out);
+        await done(t, out);
+        StatusBar.msg(T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, "good", () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
+        return;
+      }
+      const r = await LocalFs.saveAs(doc.name, out);
+      if (!r) return;
+      if (r.handle) { Docs.update(doc, { handle: r.handle }); Docs.rename(doc, r.name); RecentFiles.add(r.handle); }
+      await done(t, out);
+      StatusBar.msg((r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note, "good");
+    } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); }
+  }
+  async function done(t, blob) {
+    Docs.update(t.doc, { dirty: false });
+    await PdfView.reset(t, blob);
+  }
+  async function undoOverwrite(t, old) {
+    if (!t.doc.handle || !old) return;
+    try {
+      await LocalFs.writeHandle(t.doc.handle, old);
+      await done(t, old);
+      StatusBar.msg(T("↶ Đã ghi lại bản cũ của “{name}”.", { name: t.doc.name }), "good");
+    } catch (e) { StatusBar.msg(T("Không hoàn tác được: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  function passwordForm(t, open) {
+    const f = el("form", "pdt-pw"), inp = el("input"), go = el("button", "fi-nav", T("Mở"));
+    inp.type = "password";
+    inp.autocomplete = "off";
+    inp.placeholder = T("Mật khẩu");
+    go.type = "submit";
+    f.append(el("p", t.need.wrong ? "bad" : "", t.need.wrong ? T("Sai mật khẩu — thử lại.") : T("🔒 “{name}” có mật khẩu — nhập để mở.", { name: t.doc.name })), inp, go);
+    f.onsubmit = e => { e.preventDefault(); if (inp.value) open(inp.value); };
+    requestAnimationFrame(() => inp.focus());
+    return f;
+  }
+
+  // Keys while focus is inside a PDF tab (window capture: before the editor's own shortcuts).
+  function cols(t) { const c = [...t.ui.body.children]; const top = c[0]?.offsetTop; const k = c.findIndex(x => x.offsetTop !== top); return k > 0 ? k : Math.max(1, c.length); }
+  function moveCur(t, d, extend) {
+    const n = t.pages.length, at = Math.max(0, t.pages.findIndex(p => p.k === t.cur)), k = Math.min(n - 1, Math.max(0, at + d)), key = t.pages[k]?.k;
+    if (!key) return;
+    t.cur = key;
+    if (extend && t.anchor) { const a = t.pages.findIndex(p => p.k === t.anchor); t.sel = new Set(t.pages.slice(Math.min(a, k), Math.max(a, k) + 1).map(p => p.k)); }
+    else { t.sel = new Set([key]); t.anchor = key; }
+    PdfView.paint(t);
+    t.ui.body.querySelector(`[data-k="${key}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  window.addEventListener("keydown", e => {
+    // Focus on <body> (a rebuilt grid / a button that turned disabled) still counts when the focused view shows this PDF.
+    const t = PdfView.active(), a = document.activeElement;
+    if (!t || !(t.ui.root.contains(a) || !a || a === document.body) || t.ui.root.hidden || t.busy || !t.srcs.length || t.need) return;
+    if (e.target.closest?.("input, textarea, select")) return;
+    if (t.mode === "page" && PdfPage.key(t, e)) { e.preventDefault(); e.stopPropagation(); return; }
+    const c =e.ctrlKey || e.metaKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key, grid = t.mode === "grid", sel = t.sel.size > 0;
+    let run = null;
+    if (c && !e.altKey) run = { a: grid && (() => { t.sel = new Set(t.pages.map(p => p.k)); PdfView.paint(t); }), z: () => step(t, !e.shiftKey), y: () => step(t, false), d: sel && (() => duplicate(t)) }[k];
+    else if (e.altKey && grid && sel) run = { ArrowLeft: () => shift(t, -1), ArrowRight: () => shift(t, 1) }[k];
+    else if (!e.altKey) run = { Delete: sel && (() => remove(t)), "[": sel && (() => rotate(t, -90)), "]": sel && (() => rotate(t, 90)) }[k]
+      || (grid && { ArrowLeft: () => moveCur(t, -1, e.shiftKey), ArrowRight: () => moveCur(t, 1, e.shiftKey), ArrowUp: () => moveCur(t, -cols(t), e.shiftKey), ArrowDown: () => moveCur(t, cols(t), e.shiftKey),
+        Home: () => moveCur(t, -1e9, e.shiftKey), End: () => moveCur(t, 1e9, e.shiftKey), Enter: t.cur && (() => PdfView.setMode(t, "page")), Escape: sel && (() => { t.sel.clear(); PdfView.paint(t); }) }[k]);
+    if (!run) return;
+    e.preventDefault();
+    e.stopPropagation();
+    run();
+  }, true);
+
+  const rotate = (t, d) => apply(t, PdfModel.rotate(t.pages, t.sel, d));
+  const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
+  const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
+  const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
+  return { apply, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm };
+})();
+// 📕 PDF tab view (phase 18b): page grid (PdfGrid) or one page (PdfPage); edits are page-list ops (PdfModel) with undo, the file is only rebuilt on Save (PdfEdit → PdfBuild).
+// t.srcs[0] = the tab's file, later ones = PDFs inserted with ＋; pages refer to them by index.
+const PdfView = (() => {
+  const tabs = new Map();
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (text, tip, run, cls = "fi-nav") => { const b = el("button", cls, text); b.type = "button"; b.dataset.tip = tip; b.onclick = run; return b; };
+
+  function build(rec) {
+    const t = { rec, doc: rec.doc, srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, mode: "grid", cur: null, busy: "", err: null, need: null, ask: false, loading: null, thumbs: new Map() };
+    const ui = t.ui = { root: el("div", "fi pdt"), bar: el("div", "fi-bar"), title: el("b", "tr-title"), info: el("span", "fi-count"), range: el("input", "pdt-range"), body: el("div", "pdt-body"), note: el("div", "pdt-note") };
+    const E = PdfEdit;
+    ui.range.type = "text";
+    ui.range.spellcheck = false;
+    ui.range.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); E.selectRange(t); } else if (e.key === "Escape") { ui.range.value = ""; ui.range.classList.remove("bad"); } };
+    ui.mode = btn("", "", () => setMode(t, t.mode === "grid" ? "page" : "grid"));
+    ui.b = {
+      rotL: btn("⟲", "Xoay trái 90° các trang đã chọn ([)", () => E.rotate(t, -90)),
+      rotR: btn("⟳", "Xoay phải 90° các trang đã chọn (])", () => E.rotate(t, 90)),
+      del: btn("🗑", "Xoá các trang đã chọn (Delete)", () => E.remove(t)),
+      dup: btn("⧉", "Nhân bản các trang đã chọn (Ctrl+D)", () => E.duplicate(t)),
+      blank: btn("＋▢", "Chèn trang trắng sau trang đã chọn", () => E.blank(t)),
+      rev: btn("⇅", "Đảo ngược thứ tự (các trang đã chọn, hoặc cả file)", () => E.reverse(t)),
+      left: btn("◀", "Dời các trang đã chọn lên trước (Alt+←)", () => E.shift(t, -1)),
+      right: btn("▶", "Dời các trang đã chọn ra sau (Alt+→)", () => E.shift(t, 1)),
+      extract: btn("⇥", "Trích các trang đã chọn ra file PDF mới (tab ở view bên cạnh)", () => E.extract(t)),
+      insert: btn("＋📄", "Chèn trang từ file PDF khác sau trang đã chọn…", () => E.insertFile(t)),
+      undo: btn("↶", "Hoàn tác (Ctrl+Z)", () => E.undo(t)),
+      redo: btn("↷", "Làm lại (Ctrl+Y)", () => E.redo(t)),
+      save: btn("💾", "Lưu (Ctrl+S)", () => E.save(t, false)),
+      saveAs: btn("⬇", "Lưu thành file khác / tải xuống… (Ctrl+Shift+S)", () => E.save(t, true)),
+    };
+    ui.bar.append(ui.title, ui.info, ui.mode, ui.range, ...Object.values(ui.b));
+    ui.root.dataset.i18nSkip = "";
+    ui.root.hidden = true;
+    ui.root.append(ui.bar, ui.note, ui.body);
+    PdfGrid.wire(t);
+    PdfPage.wire(t);
+    tabs.set(t.doc.id, t);
+    return t;
+  }
+
+  const visible = t => Views.groups.some(g => g.i < Views.count && g.active === t.doc.id);
+  const get = id => tabs.get(id) || (PdfTab.rec(id) ? build(PdfTab.rec(id)) : null);
+
+  // Read the tab's file (handle needs permission after F5), open it with pdf.js, restore unsaved page edits.
+  async function load(t, password) {
+    const { rec, doc } = t;
+    t.err = null;
+    try {
+      if (!rec.blob && doc.handle) {
+        let perm = doc.handle.queryPermission ? await doc.handle.queryPermission({ mode: "read" }) : "granted";
+        if (perm !== "granted" && t.ask === "go" && doc.handle.requestPermission) perm = await doc.handle.requestPermission({ mode: "read" });
+        if (perm !== "granted") { t.ask = true; return; }
+        rec.blob = await doc.handle.getFile();
+      }
+      if (!rec.blob) { t.err = T("File này không còn sau khi tải lại trang (lớn hơn 20 MB) — mở lại file."); return; }
+      const o = await PdfEngine.open(rec.blob, password);
+      if (o.need) { t.need = { wrong: o.wrong }; return; }
+      t.need = null;
+      t.srcs = [{ name: doc.name, blob: rec.blob, pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? password || "" : null }];
+      const st = rec.state;
+      for (const x of st?.extra || []) {
+        const e = await PdfEngine.open(x.blob).catch(() => null);
+        t.srcs.push(e?.doc ? { name: x.name, blob: x.blob, pdf: e.doc, n: e.doc.numPages, password: e.encrypted ? "" : null } : null);
+      }
+      const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
+      t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
+      if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
+    } catch (e) {
+      console.warn("One Editor PDF open:", e);
+      t.err = T("Không đọc được PDF “{name}”: {msg}", { name: doc.name, msg: e.message });
+    }
+  }
+  async function ensure(t, password) {
+    if (t.srcs.length && !t.need) return;
+    t.loading ??= load(t, password).finally(() => { t.loading = null; if (visible(t)) paint(t); });
+    paint(t);
+    return t.loading;
+  }
+  // After Save: the tab now shows the written file (history reset, thumbnails redrawn).
+  async function reset(t, blob) {
+    for (const s of t.srcs) if (s) PdfEngine.close(s.pdf);
+    PdfGrid.clear(t);
+    const pw = t.srcs[0]?.password ?? null;
+    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null });
+    t.rec.blob = blob;
+    t.rec.state = null;
+    await ensure(t, pw || undefined);
+  }
+
+  function setMode(t, mode, key) {
+    t.mode = mode;
+    if (key) t.cur = key;
+    paint(t);
+  }
+
+  function paint(t) {
+    const { ui, doc } = t, n = t.pages.length, ready = !!t.srcs.length && !t.need && !t.err;
+    ui.title.textContent = "📕 " + doc.name;
+    ui.title.title = doc.name;
+    ui.info.textContent = ready ? [T("{n} trang", { n }), FolderFmt.size(t.srcs[0].blob.size), t.sel.size ? T("{n} đã chọn", { n: t.sel.size }) : ""].filter(Boolean).join(" · ") : "";
+    ui.mode.textContent = t.mode === "grid" ? "📄 " + T("Xem trang") : "▦ " + T("Lưới trang");
+    ui.mode.title = t.mode === "grid" ? T("Xem từng trang cỡ lớn (Enter / nhấp đúp vào trang)") : T("Về lưới trang (Esc)");
+    ui.range.placeholder = T("Chọn trang: 1-3, 5, odd…");
+    ui.range.title = T("Gõ khoảng trang rồi Enter để chọn: 1-3, 5, 8- · -4 · odd / even (lẻ / chẵn) · last (cuối) · all");
+    for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
+    const sel = t.sel.size > 0, idle = ready && !t.busy;
+    for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
+    for (const k of ["blank", "rev", "insert", "saveAs"]) ui.b[k].disabled = !idle;
+    ui.b.undo.disabled = !idle || !t.hist.canUndo;
+    ui.b.redo.disabled = !idle || !t.hist.canRedo;
+    ui.b.save.disabled = !idle;
+    ui.mode.disabled = ui.range.disabled = !ready;
+    ui.note.replaceChildren();
+    if (t.busy) ui.note.append(el("p", "", t.busy));
+    else if (t.err) ui.note.append(el("p", "bad", t.err));
+    else if (t.ask) ui.note.append(btn(T("Bấm để đọc lại “{name}” từ đĩa (trình duyệt cần bạn cho phép).", { name: doc.name }), "", () => { t.ask = "go"; ensure(t); }, "imt-ask"));
+    else if (t.need) ui.note.append(PdfEdit.passwordForm(t, pw => ensure(t, pw)));
+    else if (t.loading) ui.note.append(el("p", "", T("Đang mở PDF…")));
+    ui.note.hidden = !ui.note.childNodes.length;
+    ui.body.hidden = !ready;
+    if (ready) (t.mode === "grid" ? PdfGrid : PdfPage).render(t);
+    ui.body.classList.toggle("page", t.mode === "page");
+  }
+
+  // Views.refresh: the active PDF tab replaces the editor of that view.
+  function mount(g) {
+    if (g.pdfPh) g.pdfPh.hidden = true;
+    const t = PdfTab.rec(g.active) ? get(g.active) : null;
+    for (const x of tabs.values()) if (x !== t && x.ui.root.parentNode === g.el) x.ui.root.hidden = true;
+    if (!t) return;
+    g.el.classList.add("is-folder");
+    if (t.ui.root.parentNode !== g.el) g.el.append(t.ui.root);
+    t.ui.root.hidden = false;
+    paint(t);
+    if (!t.srcs.length && !t.ask && !t.need && !t.err) ensure(t);
+  }
+
+  Docs.on((type, doc) => {
+    const t = tabs.get(doc.id);
+    if (!t) return;
+    if (type === "remove") { for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
+    else if (type === "rename" && visible(t)) paint(t);
+  });
+  const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t); });
+  I18n.onChange(repaint);
+  return { mount, paint, setMode, reset, ensure, save: (doc, asNew) => { const t = get(doc.id); if (t) PdfEdit.save(t, asNew); }, tab: id => tabs.get(id), active: () => tabs.get(Views.activeDoc()?.id) || null };
+})();
+// PDF tab demos (labels in core/demo-samples-pdf-18.js): a 6-page sample made with pdf-lib on the spot (text, a picture, bookmarks); a cut-off copy; a copy locked with "demo". All data fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 insert another PDF.\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
+  const BROKEN = "# Broken PDF demo (fake)\n\n`cut-off-report.pdf` in View 1 is the sample cut at 70 %: the PDF tab says it cannot read the file.\n";
+  const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
+  const PAGES = [
+    ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
+    ["1. Summary", "Revenue grew 12% quarter on quarter; costs stayed flat."],
+    ["2. Orders", "Orders filled: 18,420 · average size 1,250 shares."],
+    ["3. Chart", "Daily value traded, week 1 to week 5 (picture below)."],
+    ["4. Risks", "Market risk: medium · Liquidity risk: low · Operational risk: low."],
+    ["5. Appendix", "Contact: desk@demo-trading.example · this file is a sample."],
+  ];
+
+  function chart() {
+    const c = Object.assign(document.createElement("canvas"), { width: 480, height: 240 }), g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 480, 240);
+    [90, 140, 120, 190, 165].forEach((v, i) => { g.fillStyle = i % 2 ? "#0e7490" : "#f59e0b"; g.fillRect(40 + i * 85, 220 - v, 60, v); });
+    g.fillStyle = "#64748b"; g.fillRect(30, 220, 430, 2);
+    return new Promise((ok, no) => c.toBlob(b => (b ? b.arrayBuffer().then(ok) : no(new Error("canvas"))), "image/png"));
+  }
+
+  async function sample(password) {
+    await VendorPaths.load("pdfLib");
+    const P = globalThis.OEWorkerLibs.pdfLib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica), bold = await doc.embedFont(P.StandardFonts.HelveticaBold);
+    const png = await doc.embedPng(await chart()), pages = [];
+    doc.setTitle("Quarterly Report (demo)");
+    doc.setAuthor("Demo Trading Co.");
+    PAGES.forEach(([head, line], k) => {
+      const p = doc.addPage([595, 842]);
+      p.drawRectangle({ x: 0, y: 782, width: 595, height: 60, color: P.rgb(0.086, 0.306, 0.388) });
+      p.drawText(head, { x: 40, y: 804, size: 22, font: bold, color: P.rgb(1, 1, 1) });
+      p.drawText(line, { x: 40, y: 730, size: 13, font });
+      if (k === 3) p.drawImage(png, { x: 57, y: 400, width: 480, height: 240 });
+      p.drawText("Page " + (k + 1) + " of " + PAGES.length, { x: 270, y: 30, size: 10, font, color: P.rgb(0.4, 0.45, 0.5) });
+      pages.push(p);
+    });
+    // Bookmarks: one per page (pdf-lib has no outline API — plain objects).
+    const ctx = doc.context, root = ctx.nextRef(), items = pages.map(() => ctx.nextRef());
+    items.forEach((ref, k) => ctx.assign(ref, ctx.obj({ Title: P.PDFHexString.fromText(PAGES[k][0]), Parent: root, Dest: [pages[k].ref, "Fit"], ...(k ? { Prev: items[k - 1] } : {}), ...(k < items.length - 1 ? { Next: items[k + 1] } : {}) })));
+    ctx.assign(root, ctx.obj({ Type: "Outlines", First: items[0], Last: items[items.length - 1], Count: items.length }));
+    doc.catalog.set(P.PDFName.of("Outlines"), root);
+    if (password) doc.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
+    return doc.save();
+  }
+  const file = (bytes, name) => new File([bytes], name, { type: "application/pdf" });
+  const run = make => () => make().catch(e => StatusBar.msg(e.message, "bad"));
+
+  return {
+    pdf: { payload: () => ({ v: 1, views: [[], [t("pdf-demo.md", README, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample(), "quarterly-report-demo.pdf"), { gi: 0 })) },
+    "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
+    "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
+  };
+})());
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
 // tar (ustar + PAX for long / non-ASCII names) write / read and gzip through the browser's own streams (no library); links and special entries are listed as skip.
 const Tar = (() => {

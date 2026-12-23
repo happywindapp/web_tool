@@ -177,6 +177,17 @@
 // @include js/extras/image-ocr-plan-pure.js
 // @include js/extras/image-ocr-worker-and-text-tab.js
 // @include js/extras/image-ocr-demos.js
+// PDF tab (phase 18b): pdf.js view + page edits, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
+// @include js/i18n/en-one-editor-pdf-strings.js
+// @include js/pdf/pdf-page-range-parse-pure.js
+// @include js/pdf/pdf-page-model-pure.js
+// @include js/pdf/pdfjs-loader-and-worker-port.js
+// @include js/pdf/pdf-build-from-page-model.js
+// @include js/pdf/pdf-tab-thumbnail-grid.js
+// @include js/pdf/pdf-tab-page-viewer.js
+// @include js/pdf/pdf-tab-toolbar-and-menus.js
+// @include js/pdf/pdf-tab-view.js
+// @include js/pdf/pdf-demos.js
 // Explorer tar / gzip (phase 11d): Tar for ExplorerArchive.
 // @include js/core/tar-gzip-archive-pure.js
 // Explorer find & compare (phase 11e): advanced file search, duplicate files, folder compare + one-way sync for FileTools / the 🔎 tab.

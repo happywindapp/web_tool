@@ -55,6 +55,7 @@ const Actions = (() => {
     const active = activeOrWarn();
     if (!active) return;
     const doc = Docs.root(active);
+    if (doc.kind === "pdf") { PdfTab.save(doc, asNew); return; }
     if (doc.stale) { FileOpen.reload(doc, true); return; }
     if (doc.readOnly) { StatusBar.msg(T("Tab chỉ đọc — không lưu."), "warn"); return; }
     const fmtError = await FormatActions.beforeSave(doc);
