@@ -33,12 +33,13 @@
   }
 
   function renderMonth(focus) {
-    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), me: Me.has() ? Me.mark : null });
+    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, trd: TradingView.on(), wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), me: Me.has() ? Me.mark : null });
     $("grid").innerHTML = r.html;
     $("month").value = st.m; $("year").value = st.y;
     const lf = r.lunarFrom, lt = r.lunarTo, lab = l => l.d + "/" + l.m + (l.leap ? T("n") : "");
     $("lunarRange").textContent = T("Âm {a} – {b}", { a: lab(lf), b: lab(lt) + "/" + lt.y });
     $("events").innerHTML = r.events.map(e => `<li><button type="button" data-jd="${e.jd}" data-pane-go="1" class="${e.term ? "term" : e.off ? "off" : ""}"><b>${e.d}</b> ${Dom.esc(T(e.name))}${e.lunar ? ` <small>${Dom.esc(T("(âm)"))}</small>` : ""}</button></li>`).join("");
+    $("trdLegend").hidden = !TradingView.on();
     $("meLegend").hidden = !Me.has();
     $("history").innerHTML = HistoryView.render({ y: st.y, m: st.m, day: LunarCal.jdToDate(st.sel).d });
     $("prev").disabled = st.y === LunarCal.MIN_YEAR && st.m === 1;
@@ -46,7 +47,7 @@
     if (focus) $("grid").querySelector(".sel")?.focus({ preventScroll: true });
   }
 
-  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
+  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { trading: TradingView.section(st.sel), me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
 
   function select(jd, { focus = false } = {}) {
     st.sel = Math.min(MAX_JD, Math.max(MIN_JD, jd));
@@ -80,6 +81,8 @@
     const text = DEMOS.text(key);
     if (text === null) return note(() => T("✖ Không có mẫu “{key}”.", { key }), "bad");
     setTab("cal");
+    const opts = DEMOS.opts(key);
+    if (opts && typeof opts.trd === "boolean") TradingView.set(opts.trd, false);
     goText(text);
     note(() => T("Đã nạp mẫu: {name}", { name: T(DEMOS.name(key)) }));
     PhoneLayout.show(1);
@@ -97,12 +100,13 @@
     if (typeof p.cc === "boolean") { st.cc = p.cc; $("cc").checked = p.cc; renderMonth(); }
     if (typeof p.moon === "boolean") { st.moon = p.moon; $("moon").checked = p.moon; renderMonth(); }
     if (typeof p.wx === "boolean" && p.wx !== WeatherApp.on()) WeatherApp.set(p.wx);
+    if (typeof p.trd === "boolean") TradingView.set(p.trd, false);
     if (goText(p.date)) note(() => T("Đã mở ngày từ link."));
     PhoneLayout.show(1);
   }
 
   async function share() {
-    const payload = tab === "horo" ? HoroApp.snapshot() : tab === "sim" ? SimApp.snapshot() : { date: DateText.iso(st.sel), cc: st.cc, moon: st.moon, wx: WeatherApp.on() };
+    const payload = tab === "horo" ? HoroApp.snapshot() : tab === "sim" ? SimApp.snapshot() : { date: DateText.iso(st.sel), cc: st.cc, moon: st.moon, wx: WeatherApp.on(), trd: TradingView.on() };
     if (tab === "horo" && !payload.birth) return note(() => T("Chưa có ngày sinh để chia sẻ."), "bad");
     if (tab === "sim" && !payload.sim) return note(() => T("Chưa có số SIM để chia sẻ."), "bad");
     let link;
@@ -162,6 +166,7 @@
   Alarms.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
   Me.init({ store, onChange: () => { renderMonth(); renderDay(); } });
   DayNotes.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
+  TradingView.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
   const tick = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); const al = Alarms.tick(), c = $("clock");
     c.textContent = al ? al.text : "🕐 " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
     c.title = al ? T("Báo thức gần nhất: {at}", { at: al.title }) : T("Giờ hiện tại trên máy bạn"); c.classList.toggle("alarm", !!al);

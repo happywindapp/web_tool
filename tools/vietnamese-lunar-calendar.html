@@ -358,6 +358,38 @@
   .crit p.crit-why { margin:2px 0 4px; font-size:calc(13px * var(--ui-k, 1)); }
   .sim-summary { margin:10px 0 4px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb, var(--acc) 6%, var(--panel)); }
   .sim-summary h3 { margin-top:0 !important; }
+/* Lớp bật/tắt "📈 Lịch giao dịch" trên lưới tháng và khối Giao dịch trong Chi tiết ngày */
+#trdBtn.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+.day.ntrd { background-image:repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--muted) 13%, transparent) 6px 7px); }
+.day.ntrd .sd { text-decoration:line-through; opacity:.58; }
+.day.ntrd .ld, .day.ntrd .ev { opacity:.74; }
+.day.ntrd.sel .sd, .day.ntrd.sel .ld, .day.ntrd.sel .ev { opacity:1; }
+.day .trd-est { font-style:normal; font-size:calc(11px * var(--ui-k, 1)); font-weight:700; color:var(--first); margin-left:2px; vertical-align:3px; text-decoration:none; display:inline-block; }
+.day.sel .trd-est { color:#fff; }
+.legend .sw.ntrd { background-image:repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--muted) 35%, transparent) 3px 4px); }
+#detail .trd-sec { margin-top:10px; padding:8px 12px; border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:10px; background:color-mix(in srgb, var(--acc) 4%, var(--panel)); }
+#detail .trd-sec.closed { border-left-color:var(--bad); background:color-mix(in srgb, var(--bad) 4%, var(--panel)); }
+#detail .trd-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+#detail .trd-head h3 { margin:0; }
+#detail .trd-why, #detail .trd-near { margin:4px 0; font-size:calc(13.5px * var(--ui-k, 1)); }
+#detail .trd-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+#detail .trd-chip { display:inline-flex; align-items:baseline; gap:5px; padding:4px 9px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer; font-size:calc(13px * var(--ui-k, 1)); }
+#detail .trd-chip b { color:var(--acc-ink); }
+#detail .trd-chip small { color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); }
+@media (hover: hover) { #detail .trd-chip:hover { background:var(--hover); } }
+#detail .trd-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0; font-size:calc(13.5px * var(--ui-k, 1)); }
+#detail .trd-row label { color:var(--muted); min-width:5.2em; }
+#detail .trd-n { width:5.5em; }
+#detail .trd-date { display:inline-flex; align-items:center; gap:4px; }
+#detail .trd-date input[type=text] { width:9.2em; }
+#detail .trd-n.bad, #detail .trd-date input.bad { border-color:var(--bad); outline:1px solid var(--bad); }
+#detail .trd-out { min-width:0; }
+#detail .trd-out .bad { color:var(--bad); }
+#detail .trd-note { margin:6px 0 0; font-size:calc(11.5px * var(--ui-k, 1)); }
+@media (max-width: 640px) {
+  #detail .trd-row label { min-width:4.5em; }
+  #detail .trd-n, #detail .trd-date input[type=text] { font-size:16px; }
+}
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -483,6 +515,7 @@
     <label class="chk" title="Hiện tuần trăng (trăng non, lưỡi liềm, bán nguyệt, trăng tròn…) trong từng ô ngày"><input type="checkbox" id="moon">Mặt trăng</label>
     <label class="chk" title="Hiện thời tiết (icon, mô tả, nhiệt độ, độ ẩm) trong ô lịch và Chi tiết ngày — tải từ Open-Meteo, chỉ gửi tọa độ tỉnh/thành"><input type="checkbox" id="wx">Thời tiết</label>
     <span class="wx-opts" id="wxOpts"><select id="wxPlace" title="Tỉnh/thành lấy thời tiết (tọa độ trung tâm hành chính)"></select><button id="wxHere" title="Dùng vị trí hiện tại của trình duyệt (làm tròn ~1 km, chỉ lưu trên máy này; tên địa danh tra qua BigDataCloud)">📍</button></span>
+    <button id="trdBtn" type="button" aria-pressed="false" title="Bật/tắt lớp lịch giao dịch chứng khoán Việt Nam (HOSE/HNX): đánh dấu ngày nghỉ sàn, tính T+n và đếm số phiên">📈 Lịch giao dịch</button>
     <button id="meBtn" title="Nhập ngày giờ sinh của bạn để lịch hiện ngày hợp/xung và lời khuyên riêng (chỉ lưu trên máy này)">👤 Tôi</button>
     <button id="toHoro" title="Mở tab Tử vi với ngày sinh là ngày đang chọn trên lịch">🔮 Tử Vi</button>
     <button type="button" id="nbTicker" class="nb-ticker" hidden></button>
@@ -527,7 +560,7 @@
     </div>
     <div class="scroll">
       <div id="grid" class="month"></div>
-      <div class="legend muted"><span><i class="dot"></i> Ngày hoàng đạo</span><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1/10</b> Mùng 1 âm</span><span id="meLegend" hidden>★ Hợp với bạn · ⚠ Cẩn trọng · 🎂 Sinh nhật</span></div>
+      <div class="legend muted"><span><i class="dot"></i> Ngày hoàng đạo</span><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1/10</b> Mùng 1 âm</span><span id="trdLegend" hidden><span class="sw ntrd"></span> Nghỉ giao dịch · * Dự kiến</span><span id="meLegend" hidden>★ Hợp với bạn · ⚠ Cẩn trọng · 🎂 Sinh nhật</span></div>
       <div class="below">
         <ul id="events" class="events" data-i18n-skip></ul>
         <section class="noteboard">
@@ -907,6 +940,37 @@ I18n.add({
   "= Âm {d}/{m}/{y} · tuổi {cc} · mệnh {na}": "= Lunar {d}/{m}/{y} · {cc} year · {na} destiny",
   "Chọn ngày sinh trên lịch": "Pick the birth date on a calendar",
   "🔮 Tử Vi": "🔮 Horoscope",
+});
+// English UI strings for the Trading Calendar (T+n) layer in Lịch vạn niên.
+I18n.add({
+  "📈 Lịch giao dịch": "📈 Trading calendar",
+  "Bật/tắt lớp lịch giao dịch chứng khoán Việt Nam (HOSE/HNX): đánh dấu ngày nghỉ sàn, tính T+n và đếm số phiên": "Toggle Vietnam stock trading calendar (HOSE/HNX): highlight closed days, calculate T+n and count trading days",
+  "Nghỉ giao dịch": "Market closed",
+  "Nghỉ giao dịch · * Dự kiến": "Market closed · * Estimated",
+  "Lịch giao dịch T+2 qua Tết 2026": "T+2 trading calendar across Tet 2026",
+  "Giao dịch": "Trading day",
+  "Phiên giao dịch bình thường": "Regular trading session",
+  "Phiên giao dịch dự kiến*": "Estimated trading session*",
+  "Cuối tuần ({wd})": "Weekend ({wd})",
+  "{name} (hoán đổi)": "{name} (swap)",
+  "{name} (nghỉ bù)": "{name} (in lieu)",
+  "Nghỉ sàn · {name}": "Exchange holiday · {name}",
+  "Nghỉ lễ dự kiến* · {name}": "Estimated holiday* · {name}",
+  "Hoán đổi nghỉ sàn": "Exchange swap holiday",
+  "Nghỉ bù sàn": "Exchange holiday in lieu",
+  "Phiên gần nhất:": "Nearest trading day:",
+  "T ± n": "T ± n",
+  "Số ngày giao dịch cộng thêm (âm = lùi lại)": "Number of trading days to add (negative = step back)",
+  "Đến ngày": "To date",
+  "Ngày đích (dd/mm/yyyy) để đếm số ngày giao dịch": "Target date (dd/mm/yyyy) to count trading days",
+  "Chọn ngày đích trên lịch": "Pick target date on calendar",
+  "Nhập số nguyên.": "Enter a whole number.",
+  "n trong khoảng {min}…{max}.": "n must be between {min} and {max}.",
+  "Vượt phạm vi năm hỗ trợ.": "Outside the supported year range.",
+  "{n} ngày lịch": "{n} calendar days",
+  "Nhập ngày đích để đếm số phiên.": "Enter a target date to count sessions.",
+  "{s}{n} phiên": "{s}{n} trading days",
+  "Lịch nghỉ chính thức: HOSE/HNX {from}–{to}. Năm khác tính dự kiến theo luật (*) — đối chiếu thông báo Sở.": "Official closures: HOSE/HNX {from}–{to}. Other years are estimated from statutory holidays (*) — verify with exchange notices.",
 });
 // English for almanac terms (can chi, nạp âm, tiết khí, thần, trực, 28 tú, hướng, ngày lễ) — keyed by the Vietnamese name.
 I18n.add({
@@ -4561,6 +4625,176 @@ const Holidays = (() => {
 
   return { of };
 })();
+// Ngày giao dịch chứng khoán Việt Nam (HOSE/HNX): bảng nghỉ sàn chính thức 2025–2027, suy dự kiến theo Holidays cho năm khác, T+n, đếm phiên, adjust.
+const TradingDays = (() => {
+  const CLOSED_ROWS = {
+    2025: [
+      ["2025-01-01", "Tết Dương lịch"],
+      ["2025-01-27", "Tết Nguyên Đán"], ["2025-01-28", "Tết Nguyên Đán"], ["2025-01-29", "Tết Nguyên Đán"], ["2025-01-30", "Tết Nguyên Đán"], ["2025-01-31", "Tết Nguyên Đán"],
+      ["2025-04-07", "Giỗ Tổ Hùng Vương", "comp"],
+      ["2025-04-30", "Giải phóng miền Nam"], ["2025-05-01", "Quốc tế Lao động"], ["2025-05-02", "Quốc tế Lao động", "swap"],
+      ["2025-09-01", "Quốc khánh"], ["2025-09-02", "Quốc khánh"],
+    ],
+    2026: [
+      ["2026-01-01", "Tết Dương lịch"], ["2026-01-02", "Tết Dương lịch", "swap"],
+      ["2026-02-16", "Tết Nguyên Đán"], ["2026-02-17", "Tết Nguyên Đán"], ["2026-02-18", "Tết Nguyên Đán"], ["2026-02-19", "Tết Nguyên Đán"], ["2026-02-20", "Tết Nguyên Đán"],
+      ["2026-04-27", "Giỗ Tổ Hùng Vương", "comp"],
+      ["2026-04-30", "Giải phóng miền Nam"], ["2026-05-01", "Quốc tế Lao động"],
+      ["2026-08-31", "Quốc khánh", "swap"], ["2026-09-01", "Quốc khánh"], ["2026-09-02", "Quốc khánh"],
+      ["2026-11-24", "Ngày Văn hóa Việt Nam"],
+    ],
+    2027: [
+      ["2027-01-01", "Tết Dương lịch"],
+      ["2027-02-04", "Tết Nguyên Đán"], ["2027-02-05", "Tết Nguyên Đán"], ["2027-02-08", "Tết Nguyên Đán"], ["2027-02-09", "Tết Nguyên Đán"], ["2027-02-10", "Tết Nguyên Đán"],
+      ["2027-04-16", "Giỗ Tổ Hùng Vương"],
+      ["2027-04-30", "Giải phóng miền Nam"], ["2027-05-03", "Quốc tế Lao động", "comp"],
+      ["2027-07-27", "Thương binh Liệt sĩ"],
+      ["2027-09-02", "Quốc khánh"], ["2027-09-03", "Quốc khánh"],
+      ["2027-11-24", "Ngày Văn hóa Việt Nam"],
+    ],
+  };
+
+  const TET_NAMES = new Set(["Giao thừa", "Tết Nguyên Đán", "Mùng 2 Tết", "Mùng 3 Tết"]);
+  const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
+  const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
+  const pad = n => String(n).padStart(2, "0");
+  const isWeekend = jd => { const wd = LunarCal.weekday(jd); return wd === 0 || wd === 6; };
+
+  function fromIso(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || "").trim());
+    if (!m) return NaN;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || !LunarCal.validSolar(d, mo, y)) return NaN;
+    return LunarCal.jdFromDate(d, mo, y);
+  }
+
+  function toIso(jd) {
+    const s = LunarCal.jdToDate(jd);
+    return `${s.y}-${pad(s.m)}-${pad(s.d)}`;
+  }
+
+  const toJd = x => (Number.isInteger(x) ? x : typeof x === "string" ? fromIso(x) : NaN);
+
+  const CLOSED = {};
+  const CLOSED_MAP = {};
+  for (const [ys, rows] of Object.entries(CLOSED_ROWS)) {
+    const y = +ys, map = new Map();
+    CLOSED[y] = Object.freeze(rows.map(r => r[0]));
+    for (const [iso, label, kind] of rows) map.set(fromIso(iso), { label, comp: kind === "comp", swap: kind === "swap" });
+    CLOSED_MAP[y] = map;
+  }
+  Object.freeze(CLOSED);
+  const OFFICIAL_YEARS = Object.freeze(Object.keys(CLOSED).map(Number).sort((a, b) => a - b));
+  const LAST_OFFICIAL_YEAR = OFFICIAL_YEARS[OFFICIAL_YEARS.length - 1];
+
+  const estCache = new Map();
+  // Estimate exchange closures outside OFFICIAL_YEARS from statutory holidays + weekday compensation.
+  function estimatedYear(y) {
+    if (estCache.has(y)) return estCache.get(y);
+    const map = new Map();
+    const tet1 = LunarCal.toJd(1, 1, y, false);
+    if (tet1 !== null) {
+      let d = tet1 - 1, left = 5;
+      while (left > 0 && d <= MAX_JD) {
+        if (!isWeekend(d)) { map.set(d, { label: "Tết Nguyên Đán", comp: false, swap: false }); left--; }
+        d++;
+      }
+    }
+    const base = [];
+    const from = LunarCal.jdFromDate(1, 1, y), to = LunarCal.jdFromDate(31, 12, y);
+    for (let jd = from; jd <= to; jd++) {
+      const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd);
+      for (const h of Holidays.of(s.d, s.m, l, y)) {
+        if (!h.off || TET_NAMES.has(h.name)) continue;
+        base.push([jd, h.name]);
+        if (h.name === "Quốc khánh" && y >= 2021) base.push([jd + 1, h.name]);
+      }
+    }
+    // Keep holidays that already land on Mon–Fri first so weekend rollovers shift past them cleanly.
+    const deferred = [];
+    for (const item of base) {
+      const [jd, label] = item;
+      if (!isWeekend(jd) && !map.has(jd)) map.set(jd, { label, comp: false, swap: false });
+      else deferred.push(item);
+    }
+    for (const [jd, label] of deferred) {
+      let d = jd;
+      while ((isWeekend(d) || map.has(d)) && d <= MAX_JD) d++;
+      if (d <= MAX_JD) map.set(d, { label, comp: d !== jd, swap: false });
+    }
+    estCache.set(y, map);
+    return map;
+  }
+
+  function isOfficialYear(y) {
+    return Object.prototype.hasOwnProperty.call(CLOSED_MAP, y);
+  }
+
+  // → { ok, reason: null | 'weekend' | 'exchange' | 'holiday-estimated', label, comp, swap, estimated }
+  function isTradingDay(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const wd = LunarCal.weekday(jd);
+    if (wd === 0 || wd === 6) return { ok: false, reason: "weekend", label: wd === 0 ? "Chủ Nhật" : "Thứ Bảy", comp: false, swap: false, estimated: false };
+    const y = LunarCal.jdToDate(jd).y;
+    if (isOfficialYear(y)) {
+      const h = CLOSED_MAP[y].get(jd);
+      return h
+        ? { ok: false, reason: "exchange", label: h.label, comp: h.comp, swap: h.swap, estimated: false }
+        : { ok: true, reason: null, label: null, comp: false, swap: false, estimated: false };
+    }
+    const h = estimatedYear(y).get(jd);
+    return h
+      ? { ok: false, reason: "holiday-estimated", label: h.label, comp: h.comp, swap: false, estimated: true }
+      : { ok: true, reason: null, label: null, comp: false, swap: false, estimated: true };
+  }
+
+  // Step n trading days forward (n > 0) or backward (n < 0); n = 0 returns jd unchanged.
+  function addTradingDays(input, n) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD || !Number.isFinite(n)) return null;
+    let rem = Math.trunc(n), cur = jd;
+    if (rem === 0) return cur;
+    const step = rem > 0 ? 1 : -1;
+    rem = Math.abs(rem);
+    while (rem > 0) {
+      cur += step;
+      if (cur < MIN_JD || cur > MAX_JD) return null;
+      if (isTradingDay(cur).ok) rem--;
+    }
+    return cur;
+  }
+
+  // Signed count of trading days stepped across moving from jdFrom to jdTo: (a, b] when a < b, -[b, a) when a > b.
+  function countTradingDays(fromInput, toInput) {
+    const a = toJd(fromInput), b = toJd(toInput);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < MIN_JD || a > MAX_JD || b < MIN_JD || b > MAX_JD) return null;
+    if (a === b) return 0;
+    let count = 0;
+    if (a < b) {
+      for (let d = a + 1; d <= b; d++) if (isTradingDay(d).ok) count++;
+      return count;
+    }
+    for (let d = b; d < a; d++) if (isTradingDay(d).ok) count++;
+    return -count;
+  }
+
+  // Adjust a non-trading day per ISDA / VSDC convention: 'following' | 'modified-following' | 'preceding' | 'unadjusted'.
+  function adjust(input, rule = "following") {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    if (rule === "unadjusted" || rule === "none" || isTradingDay(jd).ok) return jd;
+    if (rule === "preceding") return addTradingDays(jd, -1);
+    const next = addTradingDays(jd, 1);
+    if (rule === "modified-following") {
+      if (next === null) return addTradingDays(jd, -1);
+      if (LunarCal.jdToDate(next).m !== LunarCal.jdToDate(jd).m) return addTradingDays(jd, -1);
+    }
+    return next;
+  }
+
+  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso };
+})();
 // Tuần trăng của 1 ngày: tuổi trăng lúc 20h giờ VN (khi trăng hiện rõ) tính từ điểm sóc gần nhất → 8 pha 🌑…🌘.
 const MoonPhase = (() => {
   const SYNODIC = 29.530588853;
@@ -4749,9 +4983,10 @@ const DEMOS = (() => {
     ["leap", "Tháng nhuận (6 nhuận 2025)", "lunar 1/6n/2025"],
     ["solar", "Đổi dương → âm (12/11/2026)", "12/11/2026"],
     ["term", "Ngày giao tiết Lập đông 2026", "2026-11-07"],
+    ["t2", "Lịch giao dịch T+2 qua Tết 2026", "2026-02-13", { trd: true }],
   ];
   const find = k => LIST.find(x => x[0] === k);
-  return { keys: LIST.map(x => x[0]), name: k => find(k)?.[1] ?? k, text: k => find(k)?.[2] ?? null };
+  return { keys: LIST.map(x => x[0]), name: k => find(k)?.[1] ?? k, text: k => find(k)?.[2] ?? null, opts: k => find(k)?.[3] ?? null };
 })();
 // "Samples" of the Tử vi tab / ?demo=horo-*: sample births (11/01/1986 falls before Tết ⇒ lunar year Ất Sửu).
 const HORO_DEMOS = (() => {
@@ -5258,13 +5493,14 @@ const MonthGrid = (() => {
 
   function cell(info, o) {
     const { jd, s, l, god, hol, term } = info, wd = LunarCal.weekday(jd), w = o.wx && o.wx[jd];
+    const tr = o.trd ? TradingDays.isTradingDay(jd) : null;
     const cls = ["day", s.m !== o.m && "out", wd === 0 && "sun", wd === 6 && "sat", jd === o.today && "today", jd === o.sel && "sel",
-      hol.some(h => h.off) && "off", l.d === 1 && "first", l.d === 15 && "full", god.good && "hd"].filter(Boolean).join(" ");
-    const ev = hol.length ? T(hol[0].name) : term ? T(term.name) : o.cc ? T(CanChi.CAN[info.p.can]) + " " + T(CanChi.CHI[info.p.chi]) : "";
+      hol.some(h => h.off) && "off", l.d === 1 && "first", l.d === 15 && "full", god.good && "hd", tr && !tr.ok && "ntrd"].filter(Boolean).join(" ");
+    const ev = hol.length ? T(hol[0].name) : term ? T(term.name) : tr && !tr.ok && tr.reason !== "weekend" ? TradingView.shortReason(tr) : o.cc ? T(CanChi.CAN[info.p.can]) + " " + T(CanChi.CHI[info.p.chi]) : "";
     const title = T("Âm {d}/{m}/{y}", { d: l.d, m: l.m + (l.leap ? T("n") : ""), y: l.y }) + " · " + T(CanChi.CAN[info.p.can]) + " " + T(CanChi.CHI[info.p.chi])
-      + " · " + T(god.name) + " (" + T(god.good ? "hoàng đạo" : "hắc đạo") + ")" + hol.map(h => " · " + T(h.name)).join("") + (o.notes && o.notes.has(jd) ? " · " + T("📝 Có ghi chú") : "") + (w ? " · " + WeatherView.line(w) : "");
+      + " · " + T(god.name) + " (" + T(god.good ? "hoàng đạo" : "hắc đạo") + ")" + hol.map(h => " · " + T(h.name)).join("") + (tr ? " · " + TradingView.reasonText(tr) : "") + (o.notes && o.notes.has(jd) ? " · " + T("📝 Có ghi chú") : "") + (w ? " · " + WeatherView.line(w) : "");
     return `<button type="button" class="${cls}" data-jd="${jd}" data-pane-go="1" tabindex="${jd === o.sel ? 0 : -1}" title="${esc(title)}" aria-pressed="${jd === o.sel}">`
-      + `<span class="sd">${s.d}${o.notes && o.notes.has(jd) ? '<i class="nmark" aria-hidden="true">📝</i>' : ""}${o.alarms && o.alarms.has(jd) ? '<i class="nmark" aria-hidden="true">⏰</i>' : ""}${o.me ? o.me(jd) : ""}</span><span class="ld">${o.moon ? moon(jd) : ""}${esc(lunarLabel(l))}</span>${god.good ? '<i class="dot" aria-hidden="true"></i>' : ""}${WeatherView.cell(w)}`
+      + `<span class="sd">${s.d}${tr && tr.reason === "holiday-estimated" ? '<i class="trd-est" aria-hidden="true">*</i>' : ""}${o.notes && o.notes.has(jd) ? '<i class="nmark" aria-hidden="true">📝</i>' : ""}${o.alarms && o.alarms.has(jd) ? '<i class="nmark" aria-hidden="true">⏰</i>' : ""}${o.me ? o.me(jd) : ""}</span><span class="ld">${o.moon ? moon(jd) : ""}${esc(lunarLabel(l))}</span>${god.good ? '<i class="dot" aria-hidden="true"></i>' : ""}${WeatherView.cell(w)}`
       + `<span class="ev${hol.length ? " hol" : term ? " term" : ""}">${esc(ev)}</span></button>`;
   }
 
@@ -5557,7 +5793,7 @@ const DayDetail = (() => {
     const tet = nextTet(jd, l);
     const hoang = [...Array(12).keys()].filter(h => Almanac.hourGod(p.chi, h).good).map(h => `${esc(T(CanChi.CHI[h]))} <small>(${HOURS[h]}h)</small>`).join(", ");
 
-    box.innerHTML = hero(jd, s, l, add.sun) + `<div class="tags">${tags.join("")}</div>` + (add.notes || "") + DailyReads.html(jd) + (add.weather || "") + (add.me || "")
+    box.innerHTML = hero(jd, s, l, add.sun) + `<div class="tags">${tags.join("")}</div>` + (add.trading || "") + (add.notes || "") + DailyReads.html(jd) + (add.weather || "") + (add.me || "")
       + `<section><h3>${esc(T("Can chi & ngũ hành"))}</h3><dl>`
       + row("Năm", na(yp)) + row("Tháng", na(mp)) + row("Ngày", na(p)) + row("Giờ đầu ngày", esc(cc(CanChi.hour(jd, 0))))
       + row("Ngũ hành ngày", esc(T(rel.rule) + " (" + T(rel.canEl) + " – " + T(rel.chiEl) + "): " + T(rel.label)))
@@ -6946,6 +7182,171 @@ const DayNotes = (() => {
 
   return { init, section, days: () => new Set(notes.map(n => n.jd)) };
 })();
+// Lớp "📈 Lịch giao dịch" (bật/tắt, localStorage …trading): hiển thị trạng thái phiên, T+1/T+2/T+3, T±n tuỳ ý và đếm số ngày giao dịch đến ngày đích.
+const TradingView = (() => {
+  const esc = s => Dom.esc(s);
+  const pad = n => String(n).padStart(2, "0");
+  const WD_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  const MIN_N = -365, MAX_N = 365;
+  let o, active = false, customN = "5", toText = "";
+
+  const dmy = jd => { const s = LunarCal.jdToDate(jd); return `${pad(s.d)}/${pad(s.m)}/${s.y}`; };
+  const wdOf = jd => T(WD_SHORT[LunarCal.weekday(jd)]);
+
+  function rangeHasEstimated(a, b) {
+    const lo = LunarCal.jdToDate(Math.min(a, b)).y, hi = LunarCal.jdToDate(Math.max(a, b)).y;
+    for (let y = lo; y <= hi; y++) if (!TradingDays.isOfficialYear(y)) return true;
+    return false;
+  }
+
+  function holidayLabel(info) {
+    const base = T(info.label);
+    if (info.swap) return T("{name} (hoán đổi)", { name: base });
+    if (info.comp) return T("{name} (nghỉ bù)", { name: base });
+    return base;
+  }
+
+  function reasonText(info) {
+    if (info.ok) return info.estimated ? T("Phiên giao dịch dự kiến*") : T("Phiên giao dịch bình thường");
+    if (info.reason === "weekend") return T("Cuối tuần ({wd})", { wd: T(info.label) });
+    const name = holidayLabel(info);
+    return info.reason === "holiday-estimated" ? T("Nghỉ lễ dự kiến* · {name}", { name }) : T("Nghỉ sàn · {name}", { name });
+  }
+
+  function shortReason(info) {
+    if (!info || info.ok || info.reason === "weekend") return "";
+    return info.swap ? T("Hoán đổi nghỉ sàn") : info.comp ? T("Nghỉ bù sàn") : T(info.label);
+  }
+
+  function syncBtn() {
+    const b = $("trdBtn");
+    if (!b) return;
+    b.classList.toggle("on", active);
+    b.setAttribute("aria-pressed", String(active));
+  }
+
+  function set(val, persist = true) {
+    active = !!val;
+    if (persist && o) o.store.set("trading", active);
+    syncBtn();
+    if (o) o.onChange();
+  }
+
+  function customError() {
+    const raw = String(customN).trim();
+    if (!raw) return null;
+    if (!/^[+-]?\d+$/.test(raw)) return T("Nhập số nguyên.");
+    const n = parseInt(raw, 10);
+    if (n < MIN_N || n > MAX_N) return T("n trong khoảng {min}…{max}.", { min: MIN_N, max: MAX_N });
+    return null;
+  }
+
+  function renderCustomOut(jd) {
+    const raw = String(customN).trim();
+    if (!raw) return "";
+    const err = customError();
+    if (err) return `<span class="bad">${esc(err)}</span>`;
+    const n = parseInt(raw, 10);
+    const target = TradingDays.addTradingDays(jd, n);
+    if (target === null) return `<span class="bad">${esc(T("Vượt phạm vi năm hỗ trợ."))}</span>`;
+    const est = rangeHasEstimated(jd, target) ? "*" : "";
+    const tag = n >= 0 ? `T+${n}` : `T−${Math.abs(n)}`;
+    const calDiff = target - jd;
+    const calNote = calDiff === 0 ? "" : ` · ${T("{n} ngày lịch", { n: I18n.num(Math.abs(calDiff)) })}`;
+    return `${esc(tag)} = <button type="button" class="lnk" data-jd="${target}">${esc(dmy(target))}${est}</button> <small class="muted">(${esc(wdOf(target))}${esc(calNote)})</small>`;
+  }
+
+  function renderToOut(jd) {
+    const raw = String(toText).trim();
+    if (!raw) return `<span class="muted">${esc(T("Nhập ngày đích để đếm số phiên."))}</span>`;
+    const parsed = DateText.parse(raw);
+    if (parsed.error) return `<span class="bad">${esc(T(parsed.error, parsed.params))}</span>`;
+    const n = TradingDays.countTradingDays(jd, parsed.jd);
+    if (n === null) return `<span class="bad">${esc(T("Vượt phạm vi năm hỗ trợ."))}</span>`;
+    const est = rangeHasEstimated(jd, parsed.jd) ? "*" : "";
+    const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+    const calDiff = Math.abs(parsed.jd - jd);
+    return `<b>${esc(T("{s}{n} phiên", { s: sign, n: I18n.num(Math.abs(n)) }))}${est}</b> <small class="muted">(${esc(T("{n} ngày lịch", { n: I18n.num(calDiff) }))})</small>`;
+  }
+
+  function section(jd) {
+    if (!active) return "";
+    const info = TradingDays.isTradingDay(jd);
+    if (!info) return "";
+    const badge = info.ok
+      ? `<span class="tag good">${esc(T("Giao dịch"))}${info.estimated ? "*" : ""}</span>`
+      : `<span class="tag bad">${esc(T("Nghỉ giao dịch"))}${info.estimated ? "*" : ""}</span>`;
+    let near = "";
+    if (!info.ok) {
+      const prev = TradingDays.adjust(jd, "preceding"), next = TradingDays.adjust(jd, "following");
+      const pBtn = prev !== null ? `<button type="button" class="lnk" data-jd="${prev}">← ${esc(dmy(prev))} (${esc(wdOf(prev))})</button>` : "";
+      const nBtn = next !== null ? `<button type="button" class="lnk" data-jd="${next}">${esc(dmy(next))} (${esc(wdOf(next))}) →</button>` : "";
+      near = `<p class="trd-near"><span class="muted">${esc(T("Phiên gần nhất:"))}</span> ${pBtn}${pBtn && nBtn ? " · " : ""}${nBtn}</p>`;
+    }
+    const chips = [1, 2, 3].map(k => {
+      const t = TradingDays.addTradingDays(jd, k);
+      if (t === null) return "";
+      const est = rangeHasEstimated(jd, t) ? "*" : "";
+      return `<button type="button" class="trd-chip" data-jd="${t}"><b>T+${k}</b><span>${esc(dmy(t))}${est}</span><small>${esc(wdOf(t))}</small></button>`;
+    }).join("");
+    const note = T("Lịch nghỉ chính thức: HOSE/HNX {from}–{to}. Năm khác tính dự kiến theo luật (*) — đối chiếu thông báo Sở.", {
+      from: TradingDays.OFFICIAL_YEARS[0], to: TradingDays.LAST_OFFICIAL_YEAR,
+    });
+    const nBad = !!customError(), toBad = !!(toText.trim() && DateText.parse(toText).error);
+    return `<section class="trd-sec${info.ok ? "" : " closed"}">`
+      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3>${badge}</div>`
+      + `<p class="trd-why">${esc(reasonText(info))}</p>${near}`
+      + `<div class="trd-chips">${chips}</div>`
+      + `<div class="trd-row"><label for="trdN">${esc(T("T ± n"))}</label>`
+      + `<input type="number" id="trdN" class="trd-n${nBad ? " bad" : ""}" min="${MIN_N}" max="${MAX_N}" step="1" value="${esc(customN)}" title="${esc(T("Số ngày giao dịch cộng thêm (âm = lùi lại)"))}">`
+      + `<span id="trdNOut" class="trd-out">${renderCustomOut(jd)}</span></div>`
+      + `<div class="trd-row"><label for="trdTo">${esc(T("Đến ngày"))}</label>`
+      + `<span class="trd-date"><input type="text" id="trdTo" class="${toBad ? "bad" : ""}" autocomplete="off" placeholder="dd/mm/yyyy" value="${esc(toText)}" title="${esc(T("Ngày đích (dd/mm/yyyy) để đếm số ngày giao dịch"))}">`
+      + `<span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="trdToPick" min="${LunarCal.MIN_YEAR}-01-01" max="${LunarCal.MAX_YEAR}-12-31" title="${esc(T("Chọn ngày đích trên lịch"))}"></span></span>`
+      + `<span id="trdToOut" class="trd-out">${renderToOut(jd)}</span></div>`
+      + `<p class="muted trd-note">${esc(note)}</p></section>`;
+  }
+
+  // opts: { store, sel: () => jd, onChange }
+  function init(opts) {
+    o = opts;
+    active = !!o.store.get("trading", false);
+    syncBtn();
+    $("trdBtn").onclick = () => set(!active, true);
+    const box = $("detail");
+    box.addEventListener("input", e => {
+      if (e.target.id === "trdN") {
+        customN = e.target.value;
+        e.target.classList.toggle("bad", !!customError());
+        const out = $("trdNOut"); if (out) out.innerHTML = renderCustomOut(o.sel());
+      } else if (e.target.id === "trdTo") {
+        toText = e.target.value;
+        const parsed = toText.trim() ? DateText.parse(toText) : null;
+        e.target.classList.toggle("bad", !!(parsed && parsed.error));
+        const out = $("trdToOut"); if (out) out.innerHTML = renderToOut(o.sel());
+      }
+    });
+    box.addEventListener("pointerdown", e => {
+      if (e.target.id !== "trdToPick") return;
+      const r = DateText.parse($("trdTo")?.value);
+      if (!r.error) e.target.value = TradingDays.toIso(r.jd);
+    });
+    box.addEventListener("click", e => {
+      if (e.target.id === "trdToPick") { try { e.target.showPicker(); } catch { /* native tap opens it */ } }
+    });
+    box.addEventListener("change", e => {
+      if (e.target.id !== "trdToPick") return;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.target.value);
+      if (!m) return;
+      toText = `${m[3]}/${m[2]}/${m[1]}`;
+      const inp = $("trdTo");
+      if (inp) { inp.value = toText; inp.classList.remove("bad"); }
+      const out = $("trdToOut"); if (out) out.innerHTML = renderToOut(o.sel());
+    });
+  }
+
+  return { init, set, on: () => active, section, reasonText, shortReason };
+})();
 // App wiring: tabs Lịch | Tử vi | SIM phong thủy, month navigation, date box (dương/âm), keyboard, share link #pako: / ?data= / ?demo=, theme, VI|EN.
 (() => {
   const P = "web_tool.vietnamese-lunar-calendar.";
@@ -6981,12 +7382,13 @@ const DayNotes = (() => {
   }
 
   function renderMonth(focus) {
-    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), me: Me.has() ? Me.mark : null });
+    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, trd: TradingView.on(), wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), me: Me.has() ? Me.mark : null });
     $("grid").innerHTML = r.html;
     $("month").value = st.m; $("year").value = st.y;
     const lf = r.lunarFrom, lt = r.lunarTo, lab = l => l.d + "/" + l.m + (l.leap ? T("n") : "");
     $("lunarRange").textContent = T("Âm {a} – {b}", { a: lab(lf), b: lab(lt) + "/" + lt.y });
     $("events").innerHTML = r.events.map(e => `<li><button type="button" data-jd="${e.jd}" data-pane-go="1" class="${e.term ? "term" : e.off ? "off" : ""}"><b>${e.d}</b> ${Dom.esc(T(e.name))}${e.lunar ? ` <small>${Dom.esc(T("(âm)"))}</small>` : ""}</button></li>`).join("");
+    $("trdLegend").hidden = !TradingView.on();
     $("meLegend").hidden = !Me.has();
     $("history").innerHTML = HistoryView.render({ y: st.y, m: st.m, day: LunarCal.jdToDate(st.sel).d });
     $("prev").disabled = st.y === LunarCal.MIN_YEAR && st.m === 1;
@@ -6994,7 +7396,7 @@ const DayNotes = (() => {
     if (focus) $("grid").querySelector(".sel")?.focus({ preventScroll: true });
   }
 
-  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
+  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { trading: TradingView.section(st.sel), me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
 
   function select(jd, { focus = false } = {}) {
     st.sel = Math.min(MAX_JD, Math.max(MIN_JD, jd));
@@ -7028,6 +7430,8 @@ const DayNotes = (() => {
     const text = DEMOS.text(key);
     if (text === null) return note(() => T("✖ Không có mẫu “{key}”.", { key }), "bad");
     setTab("cal");
+    const opts = DEMOS.opts(key);
+    if (opts && typeof opts.trd === "boolean") TradingView.set(opts.trd, false);
     goText(text);
     note(() => T("Đã nạp mẫu: {name}", { name: T(DEMOS.name(key)) }));
     PhoneLayout.show(1);
@@ -7045,12 +7449,13 @@ const DayNotes = (() => {
     if (typeof p.cc === "boolean") { st.cc = p.cc; $("cc").checked = p.cc; renderMonth(); }
     if (typeof p.moon === "boolean") { st.moon = p.moon; $("moon").checked = p.moon; renderMonth(); }
     if (typeof p.wx === "boolean" && p.wx !== WeatherApp.on()) WeatherApp.set(p.wx);
+    if (typeof p.trd === "boolean") TradingView.set(p.trd, false);
     if (goText(p.date)) note(() => T("Đã mở ngày từ link."));
     PhoneLayout.show(1);
   }
 
   async function share() {
-    const payload = tab === "horo" ? HoroApp.snapshot() : tab === "sim" ? SimApp.snapshot() : { date: DateText.iso(st.sel), cc: st.cc, moon: st.moon, wx: WeatherApp.on() };
+    const payload = tab === "horo" ? HoroApp.snapshot() : tab === "sim" ? SimApp.snapshot() : { date: DateText.iso(st.sel), cc: st.cc, moon: st.moon, wx: WeatherApp.on(), trd: TradingView.on() };
     if (tab === "horo" && !payload.birth) return note(() => T("Chưa có ngày sinh để chia sẻ."), "bad");
     if (tab === "sim" && !payload.sim) return note(() => T("Chưa có số SIM để chia sẻ."), "bad");
     let link;
@@ -7110,6 +7515,7 @@ const DayNotes = (() => {
   Alarms.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
   Me.init({ store, onChange: () => { renderMonth(); renderDay(); } });
   DayNotes.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
+  TradingView.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
   const tick = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); const al = Alarms.tick(), c = $("clock");
     c.textContent = al ? al.text : "🕐 " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
     c.title = al ? T("Báo thức gần nhất: {at}", { at: al.title }) : T("Giờ hiện tại trên máy bạn"); c.classList.toggle("alarm", !!al);

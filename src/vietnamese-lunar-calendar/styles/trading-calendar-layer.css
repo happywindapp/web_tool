@@ -1,0 +1,32 @@
+/* Lớp bật/tắt "📈 Lịch giao dịch" trên lưới tháng và khối Giao dịch trong Chi tiết ngày */
+#trdBtn.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+.day.ntrd { background-image:repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--muted) 13%, transparent) 6px 7px); }
+.day.ntrd .sd { text-decoration:line-through; opacity:.58; }
+.day.ntrd .ld, .day.ntrd .ev { opacity:.74; }
+.day.ntrd.sel .sd, .day.ntrd.sel .ld, .day.ntrd.sel .ev { opacity:1; }
+.day .trd-est { font-style:normal; font-size:calc(11px * var(--ui-k, 1)); font-weight:700; color:var(--first); margin-left:2px; vertical-align:3px; text-decoration:none; display:inline-block; }
+.day.sel .trd-est { color:#fff; }
+.legend .sw.ntrd { background-image:repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--muted) 35%, transparent) 3px 4px); }
+#detail .trd-sec { margin-top:10px; padding:8px 12px; border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:10px; background:color-mix(in srgb, var(--acc) 4%, var(--panel)); }
+#detail .trd-sec.closed { border-left-color:var(--bad); background:color-mix(in srgb, var(--bad) 4%, var(--panel)); }
+#detail .trd-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+#detail .trd-head h3 { margin:0; }
+#detail .trd-why, #detail .trd-near { margin:4px 0; font-size:calc(13.5px * var(--ui-k, 1)); }
+#detail .trd-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+#detail .trd-chip { display:inline-flex; align-items:baseline; gap:5px; padding:4px 9px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer; font-size:calc(13px * var(--ui-k, 1)); }
+#detail .trd-chip b { color:var(--acc-ink); }
+#detail .trd-chip small { color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); }
+@media (hover: hover) { #detail .trd-chip:hover { background:var(--hover); } }
+#detail .trd-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:6px 0; font-size:calc(13.5px * var(--ui-k, 1)); }
+#detail .trd-row label { color:var(--muted); min-width:5.2em; }
+#detail .trd-n { width:5.5em; }
+#detail .trd-date { display:inline-flex; align-items:center; gap:4px; }
+#detail .trd-date input[type=text] { width:9.2em; }
+#detail .trd-n.bad, #detail .trd-date input.bad { border-color:var(--bad); outline:1px solid var(--bad); }
+#detail .trd-out { min-width:0; }
+#detail .trd-out .bad { color:var(--bad); }
+#detail .trd-note { margin:6px 0 0; font-size:calc(11.5px * var(--ui-k, 1)); }
+@media (max-width: 640px) {
+  #detail .trd-row label { min-width:4.5em; }
+  #detail .trd-n, #detail .trd-date input[type=text] { font-size:16px; }
+}

@@ -6,6 +6,7 @@
 
 - [Project Context](../ai-context/project-context.md) — mục tiêu + kiến trúc high-level (đọc đầu tiên)
 - [Tools](tools/README.md) — mỗi tool 1 file doc (luật, contract, data model, module, giới hạn); mới nhất: [Điện MT (.fin)](tools/fin-message-workbench.md) (ADR #34)
+  - Spec đang triển khai (Phase 01): [Máy tính chứng khoán chuyên nghiệp](tools/vn-securities-calculator.md) — luật nghiệp vụ có trích nguồn (TPCP/TPDN/TPRL, cổ phiếu, phái sinh/CW, quỹ/ETF/repo, lịch nghỉ sàn 2025–2027) & bộ ca đối chiếu độc lập
 - [Study](study/README.md) — bài thi trắc nghiệm ôn tập (`study.html` + `study/*.html`): playbook dựng đề mới từ tài liệu, schema ngân hàng đề, UI đã chốt, kiểm thử
 - [Glossary](glossary.md) — thuật ngữ domain, viết tắt, tên riêng
 - [Dev toolchain](deployment/dev-toolchain-build-tool-from-url-or-document.md) — build tool mới từ URL/tài liệu (REA, Chrome CDP, office-extract)
