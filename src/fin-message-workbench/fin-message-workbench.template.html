@@ -50,7 +50,7 @@
 </header>
 <div class="toolbar">
   <span class="read-tools">
-  <label class="btn" title="Mở 1 hay nhiều file .fin (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out"></label>
+  <label class="btn" title="Mở 1 hay nhiều file .fin hoặc .zip (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out,.zip"></label>
   <span class="folder-grp">
     <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
     <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
@@ -60,10 +60,17 @@
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở rồi phân tích ngay"></select>
   <button id="clear" data-pane-go="0" title="Xoá ô dữ liệu của tab đang mở">Xoá</button>
   <button id="typeBtn" data-pane-go="1" title="Chỉ hiện các loại điện được chọn (theo danh mục của tab)">Lọc loại ▾</button>
+  <select id="ioFilter" class="io-filter" data-pane-go="1" title="Lọc theo chiều điện (I = gửi đi, O = nhận về)" aria-label="Chiều điện">
+    <option value="">I/O</option>
+    <option value="I">I (Gửi)</option>
+    <option value="O">O (Nhận)</option>
+  </select>
   <label class="chk" title="Chỉ hiện điện có lỗi ✖ (cảnh báo ⚠ không tính)"><input type="checkbox" id="onlyBad" data-pane-go="1">Chỉ điện lỗi</label>
+  <label class="chk" id="onlyMineWrap" hidden title="Chỉ hiện điện có BIC thành viên của bạn (đã cài trong ⚙)"><input type="checkbox" id="onlyMine" data-pane-go="1">★ Của mình</label>
   <span class="search-wrap" title="Tìm chữ tự do hoặc KEY=giá trị (vd SEME=VSD001, 35B=DEMB2601, MT=544, rule=fin.b5-value)">
     <input type="text" id="searchQ" class="search-q" autocomplete="off" spellcheck="false" data-pane-go="1" placeholder="Tìm field (SEME=…, 35B=…, MT=…, rule=…)">
     <button type="button" id="searchClear" class="search-x" title="Xoá ô tìm" aria-label="Xoá ô tìm" hidden>×</button>
+    <button type="button" id="searchHelp" class="search-h" title="Gợi ý cú pháp tìm nhanh" aria-label="Gợi ý cú pháp tìm nhanh">?</button>
   </span>
   <button id="fixAll" title="Sửa tự động các lỗi cú pháp rõ ràng trong ô dữ liệu (Ctrl+Z để hoàn tác)" hidden>✎ Sửa tất cả (0)</button>
   </span>
@@ -80,6 +87,7 @@
   <section class="pane list-pane">
     <div class="bar"><b>Danh sách điện</b><span id="filterChips" class="chips" hidden></span><button id="csv" title="Tải danh sách điện đang lọc thành CSV (UTF-8, mở bằng Excel)">⬇ CSV</button><button id="json" title="Tải các điện đang lọc thành JSON (header, field, cây sequence, loại, lỗi)">⬇ JSON</button></div>
     <div class="scroll" id="gridBox" tabindex="0" data-i18n-skip><table id="grid" class="grid"></table></div>
+    <div id="listTotals" class="list-totals" hidden data-i18n-skip></div>
   </section>
   <section class="pane detail-pane">
     <div class="bar"><b>Chi tiết</b></div>
@@ -103,6 +111,7 @@
 // @include js/i18n/en-fin-diff-strings.js
 // @include js/i18n/en-fin-reply-strings.js
 // @include js/i18n/en-fin-diagram-strings.js
+// @include js/i18n/en-fin-enhancements-strings.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/column-filter-popover-and-chips.js
@@ -124,6 +133,7 @@
 // @include js/catalog/ccp-margin-catalog-data.js
 // @include js/catalog/ccp-settlement-catalog-data.js
 // @include js/parser/vietnamese-telex-codec.js
+// @include js/parser/zip-fin-reader.js
 // @include js/parser/fin-file-splitter.js
 // @include js/parser/fin-field-tokenizer.js
 // @include js/parser/fin-sequence-tree.js
@@ -143,6 +153,9 @@
 // @include js/model/message-field-diff.js
 // @include js/model/reply-field-mapping.js
 // @include js/model/flow-to-mermaid.js
+// @include js/model/log-message-extractor.js
+// @include js/model/batch-message-checks.js
+// @include js/model/message-totals.js
 // @include js/samples/bond-samples.js
 // @include js/samples/carbon-samples.js
 // @include js/samples/ccp-samples.js
@@ -169,10 +182,12 @@ FinApp.start();
 <script>
 "use strict";
 // @include js/ui/stats-mode-entry.js
-// @include js/ui/diagram-editor-handoff-link.js
-// @include js/ui/reconcile-mode-entry.js
 // @include js/ui/diff-result-table.js
 // @include js/ui/diff-mode-entry.js
+// @include js/ui/diagram-editor-handoff-link.js
+// @include js/ui/reconcile-mode-entry.js
+// @include js/ui/reference-telex-lab.js
+// @include js/ui/reference-mode-entry.js
 </script>
 </body>
 </html>

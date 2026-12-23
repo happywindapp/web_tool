@@ -32,6 +32,9 @@ const FinComposeFields = (() => {
       const note = !o.nakHits || !o.nakHits.length ? ` <span class="muted">(${esc(T("mã 405 không chỉ rõ field cụ thể"))})</span>` : "";
       return `<div class="cm-origin cm-origin-nak">✎ ${esc(T("Đang sửa bản echo bị NAK từ {from}", { from: o.fromLabel }))}${code}${reason}${note}</div>`;
     }
+    if (o.kind === "edit") {
+      return `<div class="cm-origin cm-origin-reply">✎ ${esc(T("Đang chỉnh sửa bản sao của {from} ({n} field giữ từ điện gốc).", { from: o.fromLabel, n: (o.mapped || []).length }))}</div>`;
+    }
     return `<div class="cm-origin cm-origin-reply">↪ ${esc(T("Đang tạo điện tiếp theo từ {from} ({n} field điền sẵn từ điện gốc).", { from: o.fromLabel, n: (o.mapped || []).length }))}</div>`;
   }
 

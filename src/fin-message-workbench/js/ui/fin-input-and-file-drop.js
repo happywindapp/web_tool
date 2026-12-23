@@ -113,10 +113,21 @@ const FinInput = (() => {
 
   const decodeUtf8 = buf => new TextDecoder("utf-8", { ignoreBOM: true }).decode(buf);
 
-  // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it.
+  // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it; .zip archives are unpacked read-only in memory.
   const readOne = f => new Promise(res => {
     const r = new FileReader();
-    r.onload = () => res({ name: f.name, text: decodeUtf8(r.result) });
+    r.onload = async () => {
+      if (typeof FinZip !== "undefined" && (/\.zip$/i.test(f.name) || FinZip.isZip(r.result))) {
+        try {
+          const z = await FinZip.extract(r.result);
+          const items = z.files.map(e => ({ name: `${f.name}/${e.name}`, text: decodeUtf8(e.bytes) }));
+          return res({ zip: f.name, items, errors: z.errors, truncated: z.truncated });
+        } catch {
+          return res({ name: f.name, text: null });
+        }
+      }
+      res({ name: f.name, text: decodeUtf8(r.result) });
+    };
     r.onerror = () => res({ name: f.name, text: null });
     r.readAsArrayBuffer(f);
   });
@@ -124,8 +135,16 @@ const FinInput = (() => {
   // onFiles(joinedText, okNames, failedNames)
   async function readAll(list, onFiles) {
     const got = await Promise.all([...list].map(readOne));
-    const ok = got.filter(f => f.text !== null);
-    onFiles(join(ok), ok.map(f => f.name), got.filter(f => f.text === null).map(f => f.name));
+    const ok = [], bad = [];
+    for (const g of got) {
+      if (g.items) {
+        ok.push(...g.items);
+        if (!g.items.length && !g.errors.length) bad.push(g.zip);
+        bad.push(...g.errors.map(e => `${g.zip}/${e}`));
+      } else if (g.text !== null) ok.push(g);
+      else bad.push(g.name);
+    }
+    onFiles(join(ok), ok.map(f => f.name), bad);
   }
 
   function init(deps) {

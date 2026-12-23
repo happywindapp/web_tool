@@ -30,14 +30,27 @@ const FinDetail = (() => {
     return f => { const out = []; for (let k = 0; k < f.lines.length; k++) out.push(...(by.get(f.pos.line + k) || [])); return out; };
   }
 
+  const FILTER_TAGS = new Set(["12", "20", "20C", "21", "22F", "22H", "25", "25D", "35B", "50K", "59", "70", "70D", "72", "95P", "95R", "97A"]);
+  function fieldQueryOf(e) {
+    const f = e.f;
+    if (!FILTER_TAGS.has(f.tag)) return "";
+    const first = (f.value || "").split("\n")[0].trim();
+    if (!first || first.length > 60) return "";
+    const val = f.tag === "35B" ? (first.split(/[/ ]/).filter(Boolean).pop() || first) : first;
+    const key = f.qual ? `${f.tag}::${f.qual}` : f.tag;
+    return /\s/.test(val) ? `${key}="${val.replace(/"/g, "")}"` : `${key}=${val}`;
+  }
+
   function fieldRow(e, issuesOf) {
     const f = e.f, hits = issuesOf(f), lv = hits.some(x => x.level === "error") ? "lv-error" : hits.length ? "lv-warn" : "";
     const tag = e.key.includes("::") ? `:${e.key}` : `:${e.key}:`;
     const decoded = f.text !== f.value && f.text.trim() ? `<div class="fd">→ ${esc(f.text)}</div>` : "";
     const code = e.code ? ` — <b>${esc(pick(e.code))}</b>` : "";
     const tip = hits.map(x => `${x.line}:${x.col} ${T(x.msg, x.params)}`).join("\n");
+    const fq = fieldQueryOf(e);
+    const fBtn = fq ? `<button type="button" class="fr-q" data-act="filter-q" data-q="${esc(fq)}" title="${esc(T("Lọc các điện có {q}", { q: fq }))}">🔍</button>` : "";
     return `<div class="fr ${lv}" data-line="${f.pos.line}" data-col="${f.pos.col}"${tip ? ` title="${esc(tip)}"` : ""}><span class="ft">${esc(tag)}</span>` +
-      `<div><div class="fv">${esc(f.value)}</div>${decoded}<div class="fm">${esc(pick(e.mean))}${code}${e.fmt ? ` <span class="muted">${esc(e.fmt)}</span>` : ""}</div></div></div>`;
+      `<div class="fr-main"><div class="fv">${esc(f.value)}${fBtn}</div>${decoded}<div class="fm">${esc(pick(e.mean))}${code}${e.fmt ? ` <span class="muted">${esc(e.fmt)}</span>` : ""}</div></div></div>`;
   }
 
   // Fields and sub-sequences of a node in source order; 16R/16S become the <details> of their sequence.
@@ -91,10 +104,14 @@ const FinDetail = (() => {
     const flags = [!r.sampled ? `<span class="flag warn" title="${esc(T("Loại điện dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "",
       ctx.mine ? `<span class="flag">★ ${esc(T("điện của mình"))}</span>` : ""].join("");
     const acts = [replyAction(m, ctx, idr),
+      idr.type && !idr.type.ack ? `<button data-act="edit-compose" title="${esc(T("Mở điện này trong chế độ Tạo điện để chỉnh sửa"))}">✎ ${esc(T("Mở trong Tạo điện"))}</button>` : "",
       ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
       m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
       ctx.msgs.length >= 2 ? `<button data-act="diff">⇄ ${esc(T("So sánh với…"))}</button>` : "",
-      `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`].join("");
+      idr.type ? `<button data-act="diff-sample" title="${esc(T("So sánh điện này với mẫu chuẩn trong catalog"))}">⇄ ${esc(T("So với mẫu"))}</button>` : "",
+      `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`,
+      `<button data-act="copy-masked" title="${esc(T("Chép bản đã che tài khoản, tên, BIC thành viên để dán vào chat / ticket"))}">🔒 ${esc(T("Chép đã che"))}</button>`,
+      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)"))}">⬇ .fin</button>`].join("");
     const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
     const list = issues.map((x, k) => {
       const fix = idx && FinQuickFix.edit(ctx.raw, x, idx) ? ` <button class="qfix" data-act="fix" data-k="${k}" title="${esc(T("Sửa nhanh lỗi này"))}">✎ ${esc(T("Sửa"))}</button>` : "";
@@ -102,12 +119,14 @@ const FinDetail = (() => {
     }).join("");
     const byField = new Map(FinExplain.fields(m, idr.type).map(e => [e.f, e]));
     const tree = m.tree ? node(m.tree, byField, issueLines(issues)) : "";
+    const seqCount = (tree.match(/<details class="seq"/g) || []).length;
+    const seqCtrl = seqCount >= 2 ? `<div class="seq-ctrl"><button type="button" data-act="toggle-seqs" data-open="1">⊟ ${esc(T("Thu gọn tất cả sequence"))}</button></div>` : "";
     el.innerHTML =
       `<div class="dhead"><b>${esc(r.type)}</b><code>${esc(idr.head + (idr.sub ? "." + idr.sub : ""))}</code><span class="muted">#${r.n} · ${esc(T("dòng {n}", { n: m.pos.line }))}</span>${flags}</div>` +
       `<div class="purpose">${esc(FinExplain.summary(m, idr, I18n.lang))}</div>` +
       `<div class="dacts">${acts}</div>` + (m.kind === "ack" ? ackBox(m, ctx.msgs) : "") +
       (list ? `<ul class="issues">${list}</ul>` : `<div class="good">✔ ${esc(T("Không có lỗi hay cảnh báo."))}</div>`) +
-      header(m, ctx.member) + (tree ? `<div class="tree">${tree}</div>` : "");
+      header(m, ctx.member) + (tree ? `${seqCtrl}<div class="tree">${tree}</div>` : "");
   }
 
   // Marks the line of pos in the input and scrolls there; the caret moves but focus stays put (the phone carousel must not jump).

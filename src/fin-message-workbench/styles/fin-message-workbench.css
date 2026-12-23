@@ -197,6 +197,52 @@
   table.kv td { padding:2px 8px 2px 0; vertical-align:top; word-break:break-all; }
   .seq-body { margin-left:10px; padding-left:8px; border-left:2px solid var(--line); }
   .fr { display:grid; grid-template-columns:minmax(7em, max-content) minmax(0, 1fr); gap:2px 8px; padding:3px 4px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .fr-main { min-width:0; }
+  .fr-q { margin-left:6px; padding:0 5px; font-size:calc(11px * var(--ui-k, 1)); opacity:0; transition:opacity .12s; vertical-align:middle; }
+  .fr:hover .fr-q, .fr:focus-within .fr-q { opacity:1; }
+  .seq-ctrl { display:flex; justify-content:flex-end; margin:4px 0 2px; }
+  .seq-ctrl button { font-size:calc(11.5px * var(--ui-k, 1)); padding:2px 7px; }
+  .io-filter { max-width:7.2em; }
+  .search-h { width:22px; min-width:22px; height:22px; padding:0; border-radius:50%; font-weight:700; font-size:calc(12px * var(--ui-k, 1)); margin-left:3px; }
+  .search-pop { width:340px; max-width:calc(100vw - 16px); padding:10px 12px; }
+  .search-pop p { margin:4px 0 8px; font-size:calc(12px * var(--ui-k, 1)); }
+  .sh-list { display:flex; flex-direction:column; gap:4px; }
+  .sh-item { display:grid; grid-template-columns:minmax(8.5em, max-content) 1fr; gap:8px; text-align:left; padding:4px 6px; font-size:calc(12px * var(--ui-k, 1)); }
+  .sh-item code { color:var(--tn); font-weight:600; }
+  th.sortable { cursor:pointer; user-select:none; }
+  th.sortable:hover, th.sorted { color:var(--ac); }
+  .list-totals { padding:5px 10px; border-top:1px solid var(--line); background:var(--gut); font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rc-q { width:16em; max-width:45vw; }
+  .rc-lat { font-size:calc(11.5px * var(--ui-k, 1)); font-family:Consolas, "Cascadia Mono", monospace; }
+  .rc-diff-btn { font-size:calc(11.5px * var(--ui-k, 1)); padding:1px 6px; }
+  .cm-fault { max-width:15em; }
+  .ref-root { display:flex; flex-direction:column; height:100%; padding:10px 14px; gap:10px; overflow:auto; box-sizing:border-box; }
+  .ref-cat-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .ref-cat-bar .search-q { flex:1 1 18em; min-width:12em; }
+  .ref-split { display:grid; grid-template-columns:minmax(220px, 310px) minmax(0, 1fr); gap:12px; flex:1 1 0; min-height:360px; }
+  .ref-list { border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:4px; display:flex; flex-direction:column; gap:2px; }
+  .ref-item { display:grid; grid-template-columns:minmax(5.5em, max-content) 1.5em minmax(0, 1fr); gap:6px; align-items:center; text-align:left; padding:5px 7px; border:0; background:transparent; border-radius:6px; }
+  .ref-item:hover { background:var(--hover); }
+  .ref-item.on { background:color-mix(in srgb, var(--ac) 16%, transparent); font-weight:600; }
+  .ref-io { text-align:center; font-size:calc(11px * var(--ui-k, 1)); padding:1px 3px; border-radius:4px; background:var(--gut); color:var(--muted); }
+  .ref-nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ref-detail { border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .ref-dhead { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+  .ref-desc { margin:0; }
+  .ref-devs { background:color-mix(in srgb, var(--warn) 10%, transparent); border:1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius:6px; padding:6px 10px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .ref-devs ul { margin:4px 0 0; padding-left:18px; }
+  .ref-mo { display:inline-block; padding:0 5px; border-radius:4px; font-weight:700; font-size:calc(11px * var(--ui-k, 1)); }
+  .ref-mo.m { background:color-mix(in srgb, var(--bad) 14%, transparent); color:var(--bad); }
+  .ref-mo.o { background:var(--gut); color:var(--muted); }
+  .ref-en { font-size:calc(11.5px * var(--ui-k, 1)); margin-top:2px; }
+  .ref-dict-grid { display:grid; grid-template-columns:minmax(240px, 1fr) minmax(0, 2fr); gap:12px; }
+  .ref-tlink { padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); margin:1px; }
+  .ref-telex { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  .ref-tx-card { border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .ref-tx-head, .ref-tx-out-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; }
+  .ref-tx-ta { width:100%; box-sizing:border-box; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); resize:vertical; }
+  .ref-tx-pre { margin:0; padding:8px; min-height:60px; border:1px solid var(--line); border-radius:6px; background:var(--gut); white-space:pre-wrap; word-break:break-all; }
+  .ref-tx-meta { font-size:calc(12px * var(--ui-k, 1)); }
   .ft { font-family:Consolas, "Cascadia Mono", monospace; color:var(--tn); white-space:nowrap; }
   .fv, .fd { font-family:Consolas, "Cascadia Mono", monospace; white-space:pre-wrap; word-break:break-all; }
   .fd { color:var(--good); }
@@ -212,7 +258,7 @@
   #status .st-bad { color:var(--bad); font-weight:600; } #status .st-warn { color:var(--warn); font-weight:700; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
   @media (hover:hover) { table.grid tbody tr[data-i]:hover, .fr:hover, ul.issues li:hover { background:var(--hover); } }
-  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } .st-grid { grid-template-columns:minmax(0, 1fr); } }
+  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:repeat(3, minmax(280px, 1fr)); overflow-y:auto; } .st-grid, .ref-split, .ref-dict-grid, .ref-telex { grid-template-columns:minmax(0, 1fr); } }
   /* Phone landscape: the shared rule gives .work 2 columns, which would push the 3rd pane into a short implicit row. */
   @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) { .work.pane-scroller { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
@@ -233,6 +279,8 @@
     .banner { padding:0 12px; } .banner > div { margin-top:6px; flex-wrap:nowrap; padding:4px 8px; } .banner button { flex:none; }
     .mode-pane { flex:1 1 0; margin:0; border:0; border-radius:0; }
     .fr { grid-template-columns:minmax(0, 1fr); }
+    .fr-q { opacity:1; }
+    .ref-root { padding:8px 10px; }
     .df-root { padding:8px 10px; }
     .df-inputs { grid-template-columns:minmax(0, 1fr); }
     .df-ta { min-height:96px; height:112px; }

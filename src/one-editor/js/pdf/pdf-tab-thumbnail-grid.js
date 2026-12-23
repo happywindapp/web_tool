@@ -1,6 +1,7 @@
 // 📕 PDF tab page grid: thumbnails drawn lazily (on screen, 2 at a time) and cached as webp per source page; click / Shift / Ctrl select, pointer drag reorders (touch: long-press first).
 const PdfGrid = (() => {
   const W = 150, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const VIEWBOX = typeof CSS !== "undefined" && CSS.supports?.("object-view-box", "inset(1%)");
   let running = 0;
   const queue = [];
 
@@ -48,6 +49,8 @@ const PdfGrid = (() => {
       const img = el("img");
       img.alt = "";
       img.draggable = false;
+      // object-view-box: the crop becomes the picture's own size (Chromium); elsewhere clip-path hides the rest.
+      if (p.c) img.style[VIEWBOX ? "objectViewBox" : "clipPath"] = PdfGeom.inset(p.c);
       box.append(img);
       const show = url => { if (url) img.src = url; else box.classList.add("bad"); };
       c.load = () => { c.load = null; const th = thumb(t, p.s, p.i); if (th.url) show(th.url); else th.wait.then(show); };

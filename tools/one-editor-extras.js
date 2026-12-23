@@ -17035,7 +17035,7 @@ Object.assign(PowerDemos, (() => {
     "image-broken": { payload: () => ({ v: 1, views: [[], [t("broken-image-demo.md", BROKEN, "Markdown")]] }), after: () => ImageTab.open(broken(), { gi: 0 }) },
   };
 })());
-// PDF tab (phase 18b): pdf.js view + page edits, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
+// PDF tab (phase 18b–c): pdf.js view + page edits, crop / halves / N-up, split / merge, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
 // English strings for the PDF tab (lazy bundle): page grid, one-page view, edits, save, password, demos — keyed by the Vietnamese source.
 I18n.add({
   "Xoay trái 90° các trang đã chọn ([)": "Rotate the selected pages 90° left ([)",
@@ -17090,6 +17090,77 @@ I18n.add({
   "Không hoàn tác được: {msg}": "Could not undo: {msg}",
   "Sai mật khẩu — thử lại.": "Wrong password — try again.",
   "🔒 “{name}” có mật khẩu — nhập để mở.": "🔒 “{name}” is password-protected — type it to open.",
+  "Trên": "Top",
+  "Phải": "Right",
+  "Dưới": "Bottom",
+  "Trái": "Left",
+  "Áp cho {n} trang (đang chọn, hoặc cả file khi chưa chọn) — cắt thêm trên phần đang thấy; ↶ để hoàn tác.": "Applies to {n} pages (the selection, or the whole file when nothing is selected) — cuts from what is shown now; ↶ to undo.",
+  "Cắt lề trang": "Crop page margins",
+  "{n} trang nhỏ hơn lề đã nhập — giữ nguyên.": "{n} pages are smaller than these margins — left as they were.",
+  "Đang dò viền trắng…": "Looking for white margins…",
+  "Đang dò viền trắng {k} / {n}…": "Looking for white margins {k} / {n}…",
+  "Không tìm thấy viền trắng để cắt.": "No white margins found to crop.",
+  "Đã cắt viền trắng {n} trang (↶ để hoàn tác).": "Cropped the white margins of {n} pages (↶ to undo).",
+  "2 trang / tờ": "2 pages per sheet",
+  "4 trang / tờ": "4 pages per sheet",
+  "6 trang / tờ": "6 pages per sheet",
+  "9 trang / tờ": "9 pages per sheet",
+  "Theo hàng (Z)": "By rows (Z)",
+  "Theo cột (N)": "By columns (N)",
+  "Như trang đầu": "Like the first page",
+  "Xoay khổ giấy theo hướng từng trang (dọc / ngang)": "Turn the sheet with each page (portrait / landscape)",
+  "Số trang:": "Pages:",
+  "Thứ tự:": "Order:",
+  "Khổ giấy:": "Paper size:",
+  "{n} trang (đang chọn, hoặc cả file) → file PDF mới ở view bên cạnh; file này giữ nguyên.": "{n} pages (the selection, or the whole file) → a new PDF in the other view; this file stays as it is.",
+  "Ghép nhiều trang vào 1 tờ (N-up)": "Several pages per sheet (N-up)",
+  "Đưa mọi trang về cùng 1 khổ giấy": "Put every page on one paper size",
+  "Tạo file": "Create file",
+  "Đang đọc trang {k} / {n}…": "Reading page {k} / {n}…",
+  "Đã tạo “{name}” (chưa lưu).": "Created “{name}” (not saved yet).",
+  "Bố cục trang": "Page layout",
+  "◫ Chia đôi dọc (trái | phải)": "◫ Split in half vertically (left | right)",
+  "⊟ Chia đôi ngang (trên / dưới)": "⊟ Split in half horizontally (top / bottom)",
+  "✂ Cắt lề (mm)…": "✂ Crop margins (mm)…",
+  "⬚ Tự cắt viền trắng": "⬚ Crop white margins",
+  "↺ Bỏ cắt": "↺ Remove crop",
+  "⇄ Xen kẽ mặt trước / mặt sau (scan 2 mặt)": "⇄ Interleave fronts / backs (duplex scan)",
+  "▦ Ghép nhiều trang / tờ (N-up)…": "▦ Several pages per sheet (N-up)…",
+  "⬜ Đưa về cùng 1 khổ giấy…": "⬜ One paper size for all…",
+  "Đã có {n} file cùng tên trong folder ({names}) — đổi tên / xoá trước rồi chạy lại.": "{n} files with the same names are already in the folder ({names}) — rename / delete them first, then run again.",
+  "Không có trang nào để tách.": "No pages to split.",
+  "1 file ZIP (tải xuống / chọn nơi lưu)": "1 ZIP file (download / choose where to save)",
+  "Ghi vào folder của file (Ctrl+Z trong Explorer để bỏ)": "Write into the file's folder (Ctrl+Z in the Explorer removes them)",
+  "Ghi vào folder khác…": "Write into another folder…",
+  "Theo khoảng (mỗi phần cách nhau dấu phẩy = 1 file):": "By ranges (each comma-separated part = 1 file):",
+  "Mỗi": "Every",
+  "trang": "pages",
+  "Mỗi trang 1 file": "One file per page",
+  "Theo bookmark cấp 1 ({n})": "By level-1 bookmarks ({n})",
+  "Theo bookmark cấp 1 + 2 ({n})": "By level 1 + 2 bookmarks ({n})",
+  "Tách “{name}” ({n} trang)": "Split “{name}” ({n} pages)",
+  "Tách": "Split",
+  "Đang tạo {k} / {n}…": "Creating {k} / {n}…",
+  "✔ Đã tách thành {n} file trong “{name}”.": "✔ Split into {n} files in “{name}”.",
+  "Tách “{name}” thành {n} file": "Split “{name}” into {n} files",
+  "✔ Đã tách thành {n} file trong folder “{name}”.": "✔ Split into {n} files in the folder “{name}”.",
+  "Xen kẽ trang 2 file (scan 2 mặt: file 2 là mặt sau)": "Interleave the 2 files (duplex scan: file 2 holds the backs)",
+  "Mặt sau theo thứ tự ngược (trang cuối scan trước)": "Backs in reverse order (last page scanned first)",
+  "Bỏ file này": "Drop this file",
+  "→ {n} trang, tab PDF mới chưa lưu.": "→ {n} pages, a new unsaved PDF tab.",
+  "Bản gộp không đặt mật khẩu.": "The merged file gets no password.",
+  "“{name}”: khoảng trang không hiểu được “{part}”": "“{name}”: page range not understood “{part}”",
+  "Gộp PDF ({n} file)": "Merge PDFs ({n} files)",
+  "Đang gộp…": "Merging…",
+  "Đã gộp {n} file thành “{name}” (chưa lưu).": "Merged {n} files into “{name}” (not saved yet).",
+  "Mở được tab PDF rồi mới tách được (cần mật khẩu / quyền đọc?).": "The PDF tab must open before splitting (password / read permission needed?).",
+  "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…": "Insert the pages of another PDF (after / before the selection)…",
+  "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy": "Layout: split in half, crop, interleave, N-up, one paper size",
+  "Tách thành nhiều file PDF (ZIP / folder)…": "Split into several PDFs (ZIP / folder)…",
+  "Chèn file PDF sau trang đã chọn…": "Insert a PDF after the selection…",
+  "Chèn file PDF trước trang đã chọn…": "Insert a PDF before the selection…",
+  "tất cả": "all",
+  "Cắt lề": "Crop",
 });
 // Page range text ⇄ 0-based page indexes: "1-3, 5, 8-" · "-4" · "odd" / "even" / "last" / "all" (VI: lẻ / chẵn / cuối / tất cả); separators , ; or spaces.
 const PdfRange = (() => {
@@ -17130,7 +17201,8 @@ const PdfRange = (() => {
 
   return { parse, format };
 })();
-// PDF tab page list: [{ k, s, i, r, w?, h? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270.
+// PDF tab page list: [{ k, s, i, r, w?, h?, c? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270,
+// c crop [x0, y0, x1, y1] as fractions of the page as pdf.js shows it unrotated by r (y up).
 // Every op returns a new array (old one kept for undo); keys = Set / array of selected k.
 const PdfModel = (() => {
   let seq = 0;
@@ -17175,18 +17247,39 @@ const PdfModel = (() => {
     const last = idx[idx.length - 1];
     return last >= pages.length - 1 ? pages : move(pages, keys, last + 2);
   }
-  // New pages of source s (n pages) after the selection (none ⇒ end); → { pages, added }.
-  function insertSource(pages, keys, s, n) {
-    const sel = has(keys), at = pages.reduce((a, p, i) => (sel(p) ? i + 1 : a), pages.length), add = init(n, s);
+  // New pages of source s (n pages) after the selection (none ⇒ end), or before its first page; → { pages, added }.
+  function insertSource(pages, keys, s, n, before = false) {
+    const sel = has(keys), first = pages.findIndex(sel), add = init(n, s);
+    const at = before ? Math.max(0, first) : pages.reduce((a, p, i) => (sel(p) ? i + 1 : a), pages.length);
     return { pages: [...pages.slice(0, at), ...add, ...pages.slice(at)], added: add.map(p => p.k) };
   }
+  // Each selected page → the pages fn(p) returns (overrides; c: null drops the crop); the first keeps its key. → { pages, added }.
+  function expand(pages, keys, fn) {
+    const sel = has(keys), out = [], added = [];
+    for (const p of pages) {
+      if (!sel(p)) { out.push(p); continue; }
+      fn(p).forEach((x, j) => { const q = { ...p, ...x, k: j ? key() : p.k }; if (!q.c) delete q.c; out.push(q); if (j) added.push(q.k); });
+    }
+    return { pages: out, added };
+  }
+  // a1 b1 a2 b2 …, the longer list's rest at the end.
+  const alternate = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, k) => [a[k], b[k]]).flat().filter(x => x !== undefined);
+  // Duplex scan in one file: first half fronts, second half backs in reverse ⇒ reading order (the selection, or every page when < 2 are selected).
+  function interleave(pages, keys) {
+    const sel = has(keys), at = pages.map((p, i) => (sel(p) ? i : -1)).filter(i => i >= 0), idx = at.length < 2 ? pages.map((_, i) => i) : at;
+    const list = idx.map(i => pages[i]), half = Math.ceil(list.length / 2), mixed = alternate(list.slice(0, half), list.slice(half).reverse()), out = pages.slice();
+    idx.forEach((i, j) => { out[i] = mixed[j]; });
+    return out;
+  }
   const pick = (pages, keys) => pages.filter(has(keys));
-  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r);
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r && String(p.c) === String(b[i].c));
   // Source indexes the pages still use (blank pages need none).
   const used = pages => [...new Set(pages.filter(p => p.s >= 0).map(p => p.s))].sort((a, b) => a - b);
   // Hot exit form without keys; restore gives fresh keys.
-  const plain = pages => pages.map(({ s, i, r, w, h }) => (s < 0 ? { s, i, r, w, h } : { s, i, r }));
-  const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r)).map(p => ({ ...p, k: key() }));
+  const plain = pages => pages.map(({ s, i, r, w, h, c }) => (s < 0 ? { s, i, r, w, h } : c ? { s, i, r, c } : { s, i, r }));
+  const okCrop = c => Array.isArray(c) && c.length === 4 && c.every(v => typeof v === "number" && v >= 0 && v <= 1) && c[0] < c[2] && c[1] < c[3];
+  const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r))
+    .map(p => { const q = { ...p, k: key() }; if (!okCrop(q.c)) delete q.c; return q; });
 
   // Undo / redo of whole page lists (cheap: pages are small objects shared between states).
   function history(limit = 50) {
@@ -17200,7 +17293,110 @@ const PdfModel = (() => {
     };
   }
 
-  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, pick, same, used, plain, revive, history };
+  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, expand, alternate, interleave, pick, same, used, plain, revive, okCrop, history };
+})();
+// Page geometry for crop / halves / N-up: rects are [x0, y0, x1, y1] fractions (y up) of a frame; turn(rect, r) = the same area once the frame is rotated r° clockwise.
+const PdfGeom = (() => {
+  const FULL = [0, 0, 1, 1];
+  const norm = r => (((r % 360) + 360) % 360);
+  function turn(c, r) {
+    const [x0, y0, x1, y1] = c;
+    switch (norm(r)) {
+      case 90: return [y0, 1 - x1, y1, 1 - x0];
+      case 180: return [1 - x1, 1 - y1, 1 - x0, 1 - y0];
+      case 270: return [1 - y1, x0, 1 - y0, x1];
+      default: return [x0, y0, x1, y1];
+    }
+  }
+  const unturn = (c, r) => turn(c, 360 - norm(r));
+  // inner given inside outer → absolute rect.
+  const compose = (outer, inner) => { const [a, b, c, d] = outer || FULL, w = c - a, h = d - b; return [a + inner[0] * w, b + inner[1] * h, a + inner[2] * w, b + inner[3] * h]; };
+  const intersect = (a, b) => { const r = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]; return r[0] < r[2] && r[1] < r[3] ? r : null; };
+  const round = c => c.map(v => Math.round(v * 1e4) / 1e4);
+  const isFull = c => !c || c.every((v, i) => Math.abs(v - FULL[i]) < 1e-4);
+
+  // Halves of the page as seen (crop c, extra rotation r): "v" = left | right, "h" = top / bottom → crops in reading order.
+  function halves(c, r, dir) {
+    const parts = dir === "v" ? [[0, 0, 0.5, 1], [0.5, 0, 1, 1]] : [[0, 0.5, 1, 1], [0, 0, 1, 0.5]];
+    return parts.map(v => round(compose(c, unturn(v, r))));
+  }
+  // Margins in mm on the page as seen ({ t, r, b, l }), its size in pt as seen (w × h) → new crop, or null when nothing is left.
+  function margins(c, r, size, mm) {
+    const pt = v => (Math.max(0, +v || 0) * 72) / 25.4, v = [pt(mm.l) / size.w, pt(mm.b) / size.h, 1 - pt(mm.r) / size.w, 1 - pt(mm.t) / size.h];
+    return v[0] < v[2] - 0.01 && v[1] < v[3] - 0.01 ? round(compose(c, unturn(v, r))) : null;
+  }
+  // Seen size (pt) of a page whose unrotated-by-r size is w × h, with crop c and extra rotation r.
+  function seen(w, h, c, r) {
+    const [x0, y0, x1, y1] = c || FULL, cw = w * (x1 - x0), ch = h * (y1 - y0);
+    return norm(r) % 180 ? { w: ch, h: cw } : { w: cw, h: ch };
+  }
+  // RGBA pixels (canvas, y down) → content box as a crop (y up) with pad fraction, or null on a blank page.
+  function inkBox(data, w, h, pad = 0.01, limit = 240) {
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4;
+      if (data[k + 3] > 16 && (data[k] < limit || data[k + 1] < limit || data[k + 2] < limit)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return null;
+    const c = [x0 / w - pad, 1 - (y1 + 1) / h - pad, (x1 + 1) / w + pad, 1 - y0 / h + pad].map(v => Math.min(1, Math.max(0, v)));
+    return round(c);
+  }
+  // CSS inset() of a crop (y up → top / right / bottom / left %).
+  const inset = c => { const [x0, y0, x1, y1] = c; return `inset(${((1 - y1) * 100).toFixed(2)}% ${((1 - x1) * 100).toFixed(2)}% ${(y0 * 100).toFixed(2)}% ${(x0 * 100).toFixed(2)}%)`; };
+
+  // N-up sheet: 2 → 2×1 landscape, 4 → 2×2, 6 → 2×3, 9 → 3×3; order "z" (rows) or "n" (columns) → cells { x, y, w, h } in pt, y up, first cell top-left.
+  function grid(n, order, sheet, margin = 18, gap = 6) {
+    const [cols, rows] = { 2: [2, 1], 4: [2, 2], 6: [2, 3], 9: [3, 3] }[n] || [2, 2];
+    const [W, H] = n === 2 ? [Math.max(...sheet), Math.min(...sheet)] : [Math.min(...sheet), Math.max(...sheet)];
+    const cw = (W - 2 * margin - gap * (cols - 1)) / cols, ch = (H - 2 * margin - gap * (rows - 1)) / rows, cells = [];
+    for (let k = 0; k < cols * rows; k++) {
+      const col = order === "n" ? Math.floor(k / rows) : k % cols, row = order === "n" ? k % rows : Math.floor(k / cols);
+      cells.push({ x: margin + col * (cw + gap), y: H - margin - (row + 1) * ch - row * gap, w: cw, h: ch });
+    }
+    return { W, H, cells };
+  }
+  // Box w × h fitted (up or down) and centred in cell → { x, y, s }.
+  const fit = (w, h, cell) => { const s = Math.min(cell.w / w, cell.h / h); return { s, x: cell.x + (cell.w - w * s) / 2, y: cell.y + (cell.h - h * s) / 2 }; };
+
+  return { FULL, norm, turn, unturn, compose, intersect, isFull, halves, margins, seen, inkBox, inset, grid, fit };
+})();
+// Split a page list into files: by ranges ("1-3, 4-9, 10-": one file per comma part), every N pages, every page, or bookmark starts; safe unique file names.
+const PdfSplitPlan = (() => {
+  // → { parts: [[indexes]], err } — a part may use any PdfRange syntax ("odd", "-4").
+  function ranges(text, n) {
+    const parts = [];
+    for (const bit of String(text || "").split(",").map(x => x.trim()).filter(Boolean)) {
+      const r = PdfRange.parse(bit, n);
+      if (r.err) return { parts: [], err: r.err };
+      if (r.pages.length) parts.push(r.pages);
+    }
+    return { parts, err: "" };
+  }
+  const every = (n, k) => { const out = [], step = Math.max(1, Math.floor(k) || 1); for (let i = 0; i < n; i += step) out.push(Array.from({ length: Math.min(step, n - i) }, (_, j) => i + j)); return out; };
+  // marks: [{ title, at (page position) }] → parts from each start to the next; pages before the first mark make an untitled part.
+  function byMarks(marks, n) {
+    const starts = marks.filter(m => m.at >= 0 && m.at < n).sort((a, b) => a.at - b.at).filter((m, k, all) => !k || all[k - 1].at !== m.at);
+    if (!starts.length) return [];
+    const out = starts[0].at > 0 ? [{ title: "", pages: every(starts[0].at, starts[0].at)[0] }] : [];
+    starts.forEach((m, k) => { const end = k + 1 < starts.length ? starts[k + 1].at : n; out.push({ title: m.title, pages: Array.from({ length: end - m.at }, (_, j) => m.at + j) }); });
+    return out;
+  }
+  // Characters Windows / macOS refuse in names, control characters, trailing dots / spaces.
+  const clean = s => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80);
+  const base = name => clean(String(name || "document").replace(/\.pdf$/i, "")) || "document";
+  const pagesTag = idx => "p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_");
+  // parts: [{ pages, title? }] → names: "<base>-p1-3.pdf", titled "01-<title>.pdf"; repeats get " (2)".
+  function names(name, parts) {
+    const b = base(name), seen = new Map(), pad = String(parts.length).length < 2 ? 2 : String(parts.length).length;
+    return parts.map((p, k) => {
+      let n = p.title != null && clean(p.title) ? String(k + 1).padStart(pad, "0") + "-" + clean(p.title) : b + "-" + pagesTag(p.pages);
+      const low = n.toLowerCase(), c = (seen.get(low) || 0) + 1;
+      seen.set(low, c);
+      if (c > 1) n += " (" + c + ")";
+      return n + ".pdf";
+    });
+  }
+  return { ranges, every, byMarks, clean, base, pagesTag, names };
 })();
 // pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
 // useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
@@ -17233,21 +17429,28 @@ const PdfEngine = (() => {
     })().catch(e => { ready = null; throw e; });
   }
 
+  // All docs share one PDFWorker per port: a destroy() overlapping a getDocument() throws "the worker is being destroyed" ⇒ opens and closes take turns.
+  let queue = Promise.resolve();
+  const turn = fn => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
+
   // → { doc, encrypted } or { need: true, wrong } when a password is missing / wrong; throws on a broken file.
   async function open(blob, password) {
     await load();
     const data = new Uint8Array(await blob.arrayBuffer());
-    const task = pdfjsLib.getDocument({ data, password: password || undefined, useWorkerFetch: false, BinaryDataFactory: MemFactory, wasmUrl: "mem:/", enableScripting: false, isEvalSupported: false });
-    try {
-      const doc = await task.promise, info = (await doc.getMetadata().catch(() => null))?.info || {};
-      return { doc, encrypted: !!info.EncryptFilterName };
-    } catch (e) {
-      task.destroy();
-      if (e?.name === "PasswordException") return { need: true, wrong: e.code === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD };
-      throw e;
-    }
+    const doc = await turn(async () => {
+      const task = pdfjsLib.getDocument({ data, password: password || undefined, useWorkerFetch: false, BinaryDataFactory: MemFactory, wasmUrl: "mem:/", enableScripting: false, isEvalSupported: false });
+      try { return await task.promise; }
+      catch (e) {
+        await task.destroy().catch(() => {});
+        if (e?.name === "PasswordException") return { need: true, wrong: e.code === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD };
+        throw e;
+      }
+    });
+    if (doc.need) return doc;
+    const info = (await doc.getMetadata().catch(() => null))?.info || {};
+    return { doc, encrypted: !!info.EncryptFilterName };
   }
-  const close = doc => doc?.loadingTask?.destroy().catch(() => {});
+  const close = doc => (doc?.loadingTask ? turn(() => doc.loadingTask.destroy()).catch(() => {}) : Promise.resolve());
 
   // Page i drawn into canvas c: width in CSS px (height follows), extra rotation r on top of the page's own.
   async function draw(doc, i, c, cssWidth, r = 0, task = {}) {
@@ -17267,45 +17470,100 @@ const PdfEngine = (() => {
 
   return { load, open, close, draw, size };
 })();
-// Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation added, blank pages w×h pt.
+// Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation + crop applied, blank pages w×h pt;
+// parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all).
 const PdfBuild = (() => {
-  // Worker side (stringified).
+  // Worker side (stringified, with norm / turn / grid / fit of PdfGeom).
   function handlers() {
     const ALL = { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true };
+    async function open(srcs, pages) {
+      const docs = new Map();
+      for (const s of new Set(pages.filter(p => p.s >= 0).map(p => p.s))) {
+        const x = srcs[s];
+        if (!x) throw new Error("source " + s);
+        docs.set(s, await self.pdfLib.PDFDocument.load(x.bytes, x.password == null ? {} : { password: x.password }));
+      }
+      return docs;
+    }
+    // Visible box (pt, page space) of a page shown with crop c (c is in the page's own-rotation view).
+    function box(pg, c) {
+      const b = pg.getCropBox();
+      if (!c) return b;
+      const k = turn(c, 360 - norm(pg.getRotation().angle));
+      return { x: b.x + k[0] * b.width, y: b.y + k[1] * b.height, width: (k[2] - k[0]) * b.width, height: (k[3] - k[1]) * b.height };
+    }
+    // cantoo AES-256 writes /Info strings that decrypt to garbage ⇒ a protected file gets no Info at all.
+    async function finish(out, docs, lock, encrypt) {
+      const main = docs.get(0);
+      if (main && !lock) {
+        for (const [get, set] of [["getTitle", "setTitle"], ["getAuthor", "setAuthor"], ["getSubject", "setSubject"], ["getCreator", "setCreator"]]) { const v = main[get](); if (v) out[set](v); }
+        const kw = main.getKeywords(), made = main.getCreationDate();
+        if (kw) out.setKeywords([kw]);
+        if (made) out.setCreationDate(made);
+      }
+      // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
+      if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
+      return out.save({ useObjectStreams: true });
+    }
+    async function make(docs, pages, encrypt) {
+      const P = self.pdfLib, lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), copies = new Map(), next = new Map();
+      for (const [s, d] of docs) { const list = pages.filter(p => p.s === s).map(p => p.i); if (list.length) copies.set(s, await out.copyPages(d, list)); }
+      for (const p of pages) {
+        let pg;
+        if (p.s < 0) pg = out.addPage([p.w, p.h]);
+        else { const k = (next.get(p.s) ?? -1) + 1; next.set(p.s, k); pg = out.addPage(copies.get(p.s)[k]); }
+        if (p.c && p.s >= 0) { const b = box(pg, p.c); pg.setMediaBox(b.x, b.y, b.width, b.height); pg.setCropBox(b.x, b.y, b.width, b.height); }
+        if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
+      }
+      return finish(out, docs, lock, encrypt);
+    }
     return {
       async build({ srcs, pages, encrypt }) {
-        // cantoo AES-256 writes /Info strings that decrypt to garbage ⇒ a protected file gets no Info at all.
-        const lock = !!encrypt?.password, P = self.pdfLib, out = await P.PDFDocument.create({ updateMetadata: !lock }), docs = new Map(), copies = new Map(), next = new Map();
-        for (const s of new Set(pages.filter(p => p.s >= 0).map(p => p.s))) {
-          const x = srcs[s];
-          if (!x) throw new Error("source " + s);
-          docs.set(s, await P.PDFDocument.load(x.bytes, x.password == null ? {} : { password: x.password }));
-        }
-        for (const [s, d] of docs) copies.set(s, await out.copyPages(d, pages.filter(p => p.s === s).map(p => p.i)));
+        const bytes = await make(await open(srcs, pages), pages, encrypt);
+        return { $value: bytes, $transfer: [bytes.buffer] };
+      },
+      async parts({ srcs, parts, encrypt }, progress) {
+        const docs = await open(srcs, parts.flat()), outs = [];
+        for (const part of parts) { outs.push(await make(docs, part, encrypt)); progress(outs.length); }
+        return { $value: outs, $transfer: outs.map(b => b.buffer) };
+      },
+      // mode "nup": n pages per sheet (grid order z / n); mode "fit": every page fitted and centred on sheet (null = the first page's size), keep = turn the sheet with the page.
+      async layout({ srcs, pages, encrypt, mode, n, order, sheet, keep }, progress) {
+        const P = self.pdfLib, docs = await open(srcs, pages), lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), items = [];
         for (const p of pages) {
-          let pg;
-          if (p.s < 0) pg = out.addPage([p.w, p.h]);
-          else { const k = (next.get(p.s) ?? -1) + 1; next.set(p.s, k); pg = out.addPage(copies.get(p.s)[k]); }
-          if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
+          if (p.s < 0) { items.push({ w: p.r % 180 ? p.h : p.w, h: p.r % 180 ? p.w : p.h }); continue; }
+          const pg = docs.get(p.s).getPage(p.i), b = box(pg, p.c), rot = norm(pg.getRotation().angle + p.r), w = rot % 180 ? b.height : b.width, h = rot % 180 ? b.width : b.height;
+          // A page without /Contents cannot be embedded: it is blank anyway.
+          if (!pg.node.Contents()) { items.push({ w, h }); progress(items.length); continue; }
+          const emb = await out.embedPage(pg, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height });
+          items.push({ emb, rot, cw: b.width, ch: b.height, w, h });
+          progress(items.length);
         }
-        const main = docs.get(0);
-        if (main && !lock) {
-          for (const [get, set] of [["getTitle", "setTitle"], ["getAuthor", "setAuthor"], ["getSubject", "setSubject"], ["getCreator", "setCreator"]]) { const v = main[get](); if (v) out[set](v); }
-          const kw = main.getKeywords(), made = main.getCreationDate();
-          if (kw) out.setKeywords([kw]);
-          if (made) out.setCreationDate(made);
+        // drawPage turns counter-clockwise around (x, y): shift so the turned page lands in its box.
+        const draw = (page, e, cell) => {
+          if (!e.emb) return;
+          const f = fit(e.w, e.h, cell), s = f.s, off = { 0: [0, 0], 90: [0, e.cw * s], 180: [e.cw * s, e.ch * s], 270: [e.ch * s, 0] }[e.rot];
+          page.drawPage(e.emb, { x: f.x + off[0], y: f.y + off[1], xScale: s, yScale: s, rotate: P.degrees(-e.rot) });
+        };
+        if (mode === "nup") {
+          const g = grid(n, order, sheet);
+          for (let k = 0; k < items.length; k += g.cells.length) { const page = out.addPage([g.W, g.H]); g.cells.forEach((cell, j) => { if (items[k + j]) draw(page, items[k + j], cell); }); }
+        } else {
+          for (const e of items) {
+            let [W, H] = sheet || [items[0].w, items[0].h];
+            if (keep && (e.w > e.h) !== (W > H)) [W, H] = [H, W];
+            draw(out.addPage([W, H]), e, { x: 0, y: 0, w: W, h: H });
+          }
         }
-        // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
-        if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
-        const bytes = await out.save({ useObjectStreams: true });
+        const bytes = await finish(out, docs, lock, encrypt);
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
     };
   }
-  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => "const HANDLERS = (" + handlers + ")();" });
+  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => ["norm", "turn", "grid", "fit"].map(k => "const " + k + " = " + PdfGeom[k] + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();" });
 
-  // srcs: [{ blob, password } | null] by source index; → Uint8Array.
-  async function build(srcs, pages, encrypt = null) {
+  // srcs: [{ blob, password } | null] by source index; only the sources the pages use are read.
+  async function payload(srcs, pages) {
     const used = new Set(pages.filter(p => p.s >= 0).map(p => p.s)), list = [], transfer = [];
     for (let s = 0; s < srcs.length; s++) {
       if (!used.has(s) || !srcs[s]) { list.push(null); continue; }
@@ -17313,13 +17571,31 @@ const PdfBuild = (() => {
       transfer.push(bytes);
       list.push({ bytes, password: srcs[s].password ?? null });
     }
-    return worker.call("build", { srcs: list, pages: pages.map(({ s, i, r, w, h }) => ({ s, i, r, w, h })), encrypt }, { transfer });
+    return { list, transfer };
   }
-  return { build, handlers, stop: () => worker.stop() };
+  const bare = pages => pages.map(({ s, i, r, w, h, c }) => ({ s, i, r, w, h, c }));
+
+  // → Uint8Array
+  async function build(srcs, pages, encrypt = null) {
+    const { list, transfer } = await payload(srcs, pages);
+    return worker.call("build", { srcs: list, pages: bare(pages), encrypt }, { transfer });
+  }
+  // parts: [[pages]] → [Uint8Array]; progress(files done).
+  async function parts(srcs, list, encrypt = null, progress) {
+    const p = await payload(srcs, list.flat());
+    return worker.call("parts", { srcs: p.list, parts: list.map(bare), encrypt }, { transfer: p.transfer, progress });
+  }
+  // opts: { mode: "nup" | "fit", n, order, sheet: [w, h] | null, keep } → Uint8Array; progress(pages read).
+  async function layout(srcs, pages, encrypt = null, opts = {}, progress) {
+    const p = await payload(srcs, pages);
+    return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
+  }
+  return { build, parts, layout, handlers, stop: () => worker.stop() };
 })();
 // 📕 PDF tab page grid: thumbnails drawn lazily (on screen, 2 at a time) and cached as webp per source page; click / Shift / Ctrl select, pointer drag reorders (touch: long-press first).
 const PdfGrid = (() => {
   const W = 150, el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const VIEWBOX = typeof CSS !== "undefined" && CSS.supports?.("object-view-box", "inset(1%)");
   let running = 0;
   const queue = [];
 
@@ -17367,6 +17643,8 @@ const PdfGrid = (() => {
       const img = el("img");
       img.alt = "";
       img.draggable = false;
+      // object-view-box: the crop becomes the picture's own size (Chromium); elsewhere clip-path hides the rest.
+      if (p.c) img.style[VIEWBOX ? "objectViewBox" : "clipPath"] = PdfGeom.inset(p.c);
       box.append(img);
       const show = url => { if (url) img.src = url; else box.classList.add("bad"); };
       c.load = () => { c.load = null; const th = thumb(t, p.s, p.i); if (th.url) show(th.url); else th.wait.then(show); };
@@ -17514,9 +17792,19 @@ const PdfPage = (() => {
     t.pageTask?.render?.cancel();
     t.pageTask = job;
     stage.append(cv);
+    // A cropped page is drawn whole at a larger width, then cut to the seen crop.
+    const vc = p.c ? PdfGeom.turn(p.c, p.r) : null;
     try {
-      await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, width, p.r, job);
-      cv.style.width = width + "px";
+      await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, Math.min(width / (vc ? vc[2] - vc[0] : 1), 6000), p.r, job);
+      if (vc) {
+        const W = cv.width, H = cv.height, part = document.createElement("canvas");
+        part.width = Math.max(1, Math.round((vc[2] - vc[0]) * W));
+        part.height = Math.max(1, Math.round((vc[3] - vc[1]) * H));
+        part.getContext("2d").drawImage(cv, vc[0] * W, (1 - vc[3]) * H, part.width, part.height, 0, 0, part.width, part.height);
+        cv.replaceWith(part);
+        part.className = cv.className;
+        part.style.width = width + "px";
+      } else cv.style.width = width + "px";
     } catch (e) {
       if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));
     }
@@ -17546,7 +17834,7 @@ const PdfPage = (() => {
 const PdfEdit = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const WARN = 100 << 20;
-  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r);
+  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r && !p.c);
 
   // Hot exit form of the edits: page list + inserted files while they fit.
   function remember(t) {
@@ -17604,27 +17892,38 @@ const PdfEdit = (() => {
     const name = t.doc.name.replace(/\.pdf$/i, "") + "-p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_") + ".pdf";
     const bytes = await busy(t, T("Đang tạo file PDF…"), () => PdfBuild.build(srcList(t), picked, encryptOf(t)));
     if (!bytes) return;
-    const at = Views.where(t.doc.id), gi = Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
-    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi });
-    Docs.update(doc, { dirty: true });
+    await toTab(t, bytes, name);
     StatusBar.msg(T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }), "good");
   }
+  // New, unsaved PDF tab in the view beside t (or the focused view when t is null).
+  async function toTab(t, bytes, name) {
+    const at = t ? Views.where(t.doc.id) : -1, gi = t && Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
+    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi });
+    Docs.update(doc, { dirty: true });
+    return doc;
+  }
 
-  // ＋📄: pages of other PDFs after the selection (each file once; a protected one asks for its password).
-  async function insertFile(t) {
+  // → { pdf, n, password } or null when the user gives up on the password; throws on a broken file.
+  async function openFile(file) {
+    let o = await PdfEngine.open(file), pw;
+    while (o.need) {
+      pw = prompt(o.wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name: file.name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name: file.name }));
+      if (pw == null) return null;
+      o = await PdfEngine.open(file, pw);
+    }
+    return { pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null };
+  }
+
+  // ＋📄: pages of other PDFs after (or before) the selection (each file once; a protected one asks for its password).
+  async function insertFile(t, before = false) {
     let picked;
     try { picked = (await LocalFs.pickFiles()).filter(x => PdfTab.isPdf(x.file.name)); } catch (e) { StatusBar.msg(e.message, "bad"); return; }
     for (const { file } of picked) {
       try {
-        let o = await PdfEngine.open(file), pw;
-        while (o.need) {
-          pw = prompt(o.wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name: file.name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name: file.name }));
-          if (pw == null) break;
-          o = await PdfEngine.open(file, pw);
-        }
-        if (o.need) continue;
-        t.srcs.push({ name: file.name, blob: file, pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null });
-        const r = PdfModel.insertSource(t.pages, t.sel, t.srcs.length - 1, o.doc.numPages);
+        const o = await openFile(file);
+        if (!o) continue;
+        t.srcs.push({ name: file.name, blob: file, pdf: o.pdf, n: o.n, password: o.password });
+        const r = PdfModel.insertSource(t.pages, t.sel, t.srcs.length - 1, o.n, before);
         apply(t, r.pages, r.added);
       } catch (e) { StatusBar.msg(T("Không đọc được PDF “{name}”: {msg}", { name: file.name, msg: e.message }), "bad"); }
     }
@@ -17650,6 +17949,8 @@ const PdfEdit = (() => {
     const outline = await t.srcs[0].pdf.getOutline().catch(() => null);
     const overwrite = !asNew && !!doc.handle;
     if (overwrite && !confirm(T("Ghi đè “{name}” bằng bản đã sửa ({n} trang)?", { name: doc.name, n: t.pages.length }) + (outline?.length ? "\n\n" + T("Bookmark (mục lục) của file gốc chưa được giữ khi lưu.") : "") + "\n\n" + T("Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác."))) return;
+    let target = null;
+    try { if (!overwrite && !(target = await LocalFs.saveTarget(doc.name))) return; } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); return; }
     const bytes = await busy(t, T("Đang ghi PDF…"), () => PdfBuild.build(srcList(t), t.pages, encryptOf(t)));
     if (!bytes) return;
     const out = new File([bytes], doc.name, { type: "application/pdf" }), note = t.srcs[0].password === "" ? " " + T("(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)") : "";
@@ -17662,8 +17963,7 @@ const PdfEdit = (() => {
         StatusBar.msg(T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, "good", () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
         return;
       }
-      const r = await LocalFs.saveAs(doc.name, out);
-      if (!r) return;
+      const r = await LocalFs.writeTarget(target, out);
       if (r.handle) { Docs.update(doc, { handle: r.handle }); Docs.rename(doc, r.name); RecentFiles.add(r.handle); }
       await done(t, out);
       StatusBar.msg((r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note, "good");
@@ -17728,7 +18028,271 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm };
+  return { apply, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf };
+})();
+// 📕 PDF tab "▦ Bố cục" menu: halves / crop (mm, auto white margins) / uncrop / duplex interleave are page-list edits (undo); N-up and one page size write a new PDF tab.
+const PdfLayout = (() => {
+  const { mk } = PowerUi, E = (label, run) => TabMenu.entry(label, "", run);
+  const SHEETS = { a4: [595.28, 841.89], letter: [612, 792] };
+  // The selection, or every page when nothing is selected.
+  const targets = t => (t.sel.size ? new Set(t.sel) : new Set(t.pages.map(p => p.k)));
+  const base = t => PdfSplitPlan.base(t.doc.name);
+  // Dialog ■ Dừng while a worker job runs ⇒ stop the worker (the call rejects "Đã dừng."); → unwatch.
+  const watch = ui => { const id = setInterval(() => { if (ui.stopped) PdfBuild.stop(); }, 200); return () => clearInterval(id); };
+
+  function expand(t, fn) {
+    const keys = targets(t), r = PdfModel.expand(t.pages, keys, p => (p.s < 0 ? [{}] : fn(p)));
+    PdfEdit.apply(t, r.pages, [...keys, ...r.added]);
+  }
+  const halves = (t, dir) => expand(t, p => PdfGeom.halves(p.c, p.r, dir).map(c => ({ c })));
+
+  // Seen size (pt) of each target page, read through pdf.js (own rotation applied) → Map key → { w, h }.
+  async function sizes(t, keys) {
+    const out = new Map();
+    for (const p of t.pages) if (keys.has(p.k) && p.s >= 0) { const s = await PdfEngine.size(t.srcs[p.s].pdf, p.i); out.set(p.k, PdfGeom.seen(s.w, s.h, p.c, p.r)); }
+    return out;
+  }
+
+  function margins(t) {
+    const keys = targets(t), mm = { t: 10, r: 10, b: 10, l: 10, ...Prefs.get("pdfCropMm", {}) }, inputs = {};
+    const row = mk("div", "pdt-mm");
+    for (const [k, label] of [["t", "Trên"], ["r", "Phải"], ["b", "Dưới"], ["l", "Trái"]]) {
+      inputs[k] = mk("input", "sj-num", null, { type: "number", min: 0, max: 500, step: 0.5, value: mm[k] });
+      const l = mk("label", "sj-opt");
+      l.append(T(label) + " ", inputs[k], " mm");
+      row.append(l);
+    }
+    const scope = mk("div", "sj-plan", T("Áp cho {n} trang (đang chọn, hoặc cả file khi chưa chọn) — cắt thêm trên phần đang thấy; ↶ để hoàn tác.", { n: keys.size }));
+    SplitJoin.dialog(T("Cắt lề trang"), [row, scope], T("Cắt lề"), async ui => {
+      const v = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Math.max(0, +i.value || 0)]));
+      Prefs.set("pdfCropMm", v);
+      const sz = await sizes(t, keys);
+      let skipped = 0;
+      const r = PdfModel.expand(t.pages, keys, p => { if (p.s < 0) return [{}]; const c = PdfGeom.margins(p.c, p.r, sz.get(p.k), v); if (!c) skipped++; return [{ c: c || p.c || null }]; });
+      PdfEdit.apply(t, r.pages, [...keys]);
+      if (skipped) StatusBar.msg(T("{n} trang nhỏ hơn lề đã nhập — giữ nguyên.", { n: skipped }), "warn");
+      return true;
+    });
+    inputs.t.focus();
+  }
+
+  // White margins found on a small render of each page (pdf.js, no extra rotation) → crop kept inside any crop already there.
+  async function autoCrop(t) {
+    const keys = targets(t), list = t.pages.filter(p => keys.has(p.k) && p.s >= 0), found = new Map(), cv = document.createElement("canvas");
+    await PdfEdit.busy(t, T("Đang dò viền trắng…"), async () => {
+      for (const [k, p] of list.entries()) {
+        t.busy = T("Đang dò viền trắng {k} / {n}…", { k: k + 1, n: list.length });
+        PdfView.paint(t);
+        await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, 200);
+        const box = PdfGeom.inkBox(cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+        const c = box && (p.c ? PdfGeom.intersect(p.c, box) : box);
+        if (c && !PdfGeom.isFull(c)) found.set(p.k, c);
+      }
+    });
+    if (!found.size) { StatusBar.msg(T("Không tìm thấy viền trắng để cắt."), "warn"); return; }
+    const r = PdfModel.expand(t.pages, new Set(found.keys()), p => [{ c: found.get(p.k) }]);
+    PdfEdit.apply(t, r.pages, [...keys]);
+    StatusBar.msg(T("Đã cắt viền trắng {n} trang (↶ để hoàn tác).", { n: found.size }), "good");
+  }
+
+  // N-up / one size → a new PDF tab beside this one.
+  function sheetDialog(t, mode) {
+    const keys = targets(t), p = Prefs.get("pdfSheet", {}), sel = (opts, v) => { const s = mk("select"); for (const [k, l] of opts) s.append(new Option(T(l), k)); s.value = v; return s; };
+    const n = sel([["2", "2 trang / tờ"], ["4", "4 trang / tờ"], ["6", "6 trang / tờ"], ["9", "9 trang / tờ"]], String(p.n || 4));
+    const order = sel([["z", "Theo hàng (Z)"], ["n", "Theo cột (N)"]], p.order || "z");
+    const sheet = sel([["a4", "A4"], ["letter", "Letter"], ...(mode === "fit" ? [["first", "Như trang đầu"]] : [])], p.sheet || "a4");
+    const keep = mk("input", "", null, { type: "checkbox", checked: p.keep !== false });
+    const lab = (text, ...x) => { const l = mk("label", "sj-opt"); l.append(T(text) + " ", ...x); return l; }, keepL = mk("label", "sj-opt");
+    keepL.append(keep, " " + T("Xoay khổ giấy theo hướng từng trang (dọc / ngang)"));
+    const body = mode === "nup" ? [lab("Số trang:", n), lab("Thứ tự:", order), lab("Khổ giấy:", sheet)] : [lab("Khổ giấy:", sheet), keepL];
+    body.push(mk("div", "sj-plan", T("{n} trang (đang chọn, hoặc cả file) → file PDF mới ở view bên cạnh; file này giữ nguyên.", { n: keys.size })));
+    SplitJoin.dialog(mode === "nup" ? T("Ghép nhiều trang vào 1 tờ (N-up)") : T("Đưa mọi trang về cùng 1 khổ giấy"), body, T("Tạo file"), async ui => {
+      const o = { n: +n.value, order: order.value, sheet: sheet.value, keep: keep.checked };
+      Prefs.set("pdfSheet", o);
+      const pages = PdfModel.pick(t.pages, keys), opts = mode === "nup" ? { mode, n: o.n, order: o.order, sheet: SHEETS[o.sheet] || SHEETS.a4 } : { mode, sheet: SHEETS[o.sheet] || null, keep: o.keep };
+      const off = watch(ui);
+      const bytes = await PdfBuild.layout(PdfEdit.srcList(t), pages, PdfEdit.encryptOf(t), opts, k => ui.progress(k, pages.length, T("Đang đọc trang {k} / {n}…", { k, n: pages.length }))).finally(off);
+      const name = base(t) + (mode === "nup" ? "-" + o.n + "up" : "-" + (o.sheet === "first" ? "same-size" : o.sheet)) + ".pdf";
+      await PdfEdit.toTab(t, bytes, name);
+      StatusBar.msg(T("Đã tạo “{name}” (chưa lưu).", { name }), "good");
+      return true;
+    });
+  }
+
+  function menu(t, at) {
+    const r = at.getBoundingClientRect(), sep = () => mk("hr", "menu-sep");
+    TabMenu.show([mk("div", "menu-head", T("Bố cục trang")),
+      E(T("◫ Chia đôi dọc (trái | phải)"), () => halves(t, "v")), E(T("⊟ Chia đôi ngang (trên / dưới)"), () => halves(t, "h")),
+      E(T("✂ Cắt lề (mm)…"), () => margins(t)), E(T("⬚ Tự cắt viền trắng"), () => autoCrop(t)), E(T("↺ Bỏ cắt"), () => expand(t, () => [{ c: null }])),
+      E(T("⇄ Xen kẽ mặt trước / mặt sau (scan 2 mặt)"), () => PdfEdit.apply(t, PdfModel.interleave(t.pages, t.sel))), sep(),
+      E(T("▦ Ghép nhiều trang / tờ (N-up)…"), () => sheetDialog(t, "nup")), E(T("⬜ Đưa về cùng 1 khổ giấy…"), () => sheetDialog(t, "fit"))], r.left, r.bottom);
+  }
+
+  return { menu, halves, margins, autoCrop, sheetDialog, watch };
+})();
+// 📕 PDF split (✂ in the tab, Explorer "PDF ▸ Tách…") → ZIP or files in a folder; merge (Explorer "PDF ▸ Gộp…", demo) → a new unsaved PDF tab.
+const PdfSplitMerge = (() => {
+  const { mk, button } = PowerUi;
+  const radio = (name, v, on) => mk("input", "", null, { type: "radio", name, value: v, checked: on });
+  const lab = (...x) => { const l = mk("label", "sj-opt"); l.append(...x); return l; };
+
+  // Bookmarks to depth 2 → [{ title, at (position in the tab's page list), depth }]; a destination that does not resolve is left out.
+  async function marks(t) {
+    const pdf = t.srcs[0].pdf, pos = new Map(), out = [];
+    t.pages.forEach((p, k) => { if (p.s === 0 && !pos.has(p.i)) pos.set(p.i, k); });
+    async function walk(items, depth) {
+      for (const it of items || []) {
+        let at = -1;
+        try {
+          const d = typeof it.dest === "string" ? await pdf.getDestination(it.dest) : it.dest;
+          if (Array.isArray(d)) at = pos.get(typeof d[0] === "number" ? d[0] : await pdf.getPageIndex(d[0])) ?? -1;
+        } catch (e) { console.warn("One Editor PDF bookmark:", e); }
+        if (at >= 0) out.push({ title: it.title, at, depth });
+        if (depth < 2) await walk(it.items, depth + 1);
+      }
+    }
+    await walk(await pdf.getOutline().catch(() => null), 1);
+    return out;
+  }
+
+  // Files into dir (a folder node with a handle); none may exist already; a failure removes what was written. → handles.
+  async function writeAll(dir, names, outs) {
+    await LocalFs.writable(dir.handle);
+    const taken = [];
+    for (const n of names) if (await LocalFs.exists(dir.handle, n)) taken.push(n);
+    if (taken.length) throw new Error(T("Đã có {n} file cùng tên trong folder ({names}) — đổi tên / xoá trước rồi chạy lại.", { n: taken.length, names: taken.slice(0, 3).join(", ") }));
+    const made = [];
+    try { for (const [k, n] of names.entries()) { const h = await dir.handle.getFileHandle(n, { create: true }); made.push(h); await LocalFs.writeHandle(h, outs[k]); } }
+    catch (e) { for (const h of made) await dir.handle.removeEntry(h.name).catch(() => {}); throw e; }
+    return made;
+  }
+
+  // o.dir: the file's folder node in the Explorer (writable) ⇒ "write next to the file" with one Ctrl+Z.
+  async function split(t, o = {}) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const n = t.pages.length, p = Prefs.get("pdfSplit", {}), bm = await marks(t), half = Math.ceil(n / 2);
+    const mode = [radio("pdf-sm", "ranges", true), radio("pdf-sm", "every", false), radio("pdf-sm", "each", false), radio("pdf-sm", "m1", false), radio("pdf-sm", "m2", false)];
+    if (p.mode) mode.forEach(r => { r.checked = r.value === p.mode; });
+    const ranges = mk("input", "pdt-range", null, { type: "text", value: p.ranges || (n > 1 ? "1-" + half + ", " + (half + 1) + "-" : "1"), spellcheck: false });
+    const every = mk("input", "sj-num", null, { type: "number", min: 1, max: Math.max(1, n), step: 1, value: p.every || 2 });
+    const m1 = bm.filter(m => m.depth === 1).length;
+    mode[3].disabled = !m1;
+    mode[4].disabled = bm.length === m1;
+    const outs = [radio("pdf-so", "zip", true), ...(o.dir ? [radio("pdf-so", "here", false)] : []), ...(LocalFs.canDir ? [radio("pdf-so", "pick", false)] : [])];
+    if (p.out) outs.forEach(r => { r.checked = r.value === p.out; });
+    if (!outs.some(r => r.checked)) outs[0].checked = true;
+    const plan = mk("div", "sj-plan"), val = list => list.find(r => r.checked)?.value;
+    function parts() {
+      const m = val(mode);
+      if (m === "ranges") { const r = PdfSplitPlan.ranges(ranges.value, n); return r.err ? { err: T("Khoảng trang không hiểu được: “{part}”", { part: r.err }) } : { list: r.parts.map(pages => ({ pages })) }; }
+      if (m === "every" || m === "each") return { list: PdfSplitPlan.every(n, m === "each" ? 1 : +every.value).map(pages => ({ pages })) };
+      return { list: PdfSplitPlan.byMarks(bm.filter(x => x.depth <= (m === "m1" ? 1 : 2)), n) };
+    }
+    function preview() {
+      const r = parts();
+      plan.className = "sj-plan" + (r.err || !r.list?.length ? " bad" : "");
+      if (r.err || !r.list.length) { plan.textContent = r.err || T("Không có trang nào để tách."); return; }
+      const names = PdfSplitPlan.names(t.doc.name, r.list);
+      plan.textContent = T("→ {n} file: {names}", { n: names.length, names: names.slice(0, 4).join(", ") + (names.length > 4 ? ", …" : "") });
+    }
+    for (const x of [...mode, ranges, every]) x.addEventListener("input", preview);
+    const outLabels = { zip: T("1 file ZIP (tải xuống / chọn nơi lưu)"), here: T("Ghi vào folder của file (Ctrl+Z trong Explorer để bỏ)"), pick: T("Ghi vào folder khác…") };
+    const body = [lab(mode[0], " " + T("Theo khoảng (mỗi phần cách nhau dấu phẩy = 1 file):") + " ", ranges), lab(mode[1], " " + T("Mỗi") + " ", every, " " + T("trang")), lab(mode[2], " " + T("Mỗi trang 1 file")),
+      lab(mode[3], " " + T("Theo bookmark cấp 1 ({n})", { n: m1 })), lab(mode[4], " " + T("Theo bookmark cấp 1 + 2 ({n})", { n: bm.length })), mk("hr", "menu-sep"), ...outs.map(r => lab(r, " " + outLabels[r.value])), plan];
+    const ui = SplitJoin.dialog(T("Tách “{name}” ({n} trang)", { name: t.doc.name, n }), body, T("Tách"), async ui => {
+      const r = parts();
+      if (r.err || !r.list?.length) { ui.note.className = "sj-note bad"; ui.note.textContent = r.err || T("Không có trang nào để tách."); return false; }
+      const out = val(outs);
+      Prefs.set("pdfSplit", { mode: val(mode), ranges: ranges.value, every: +every.value || 2, out });
+      // Pickers first: they need the click's user activation, which is gone after a long build.
+      const names = PdfSplitPlan.names(t.doc.name, r.list), dir = out === "here" ? o.dir : out === "pick" ? await LocalFs.pickDirectory() : null;
+      const zip = out === "zip" ? await LocalFs.saveTarget(PdfSplitPlan.base(t.doc.name) + "-split.zip") : null;
+      if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
+      const off = PdfLayout.watch(ui);
+      const files = await PdfBuild.parts(PdfEdit.srcList(t), r.list.map(x => x.pages.map(k => t.pages[k])), PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length }))).finally(off);
+      if (!dir) {
+        await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
+        StatusBar.msg(T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }), "good");
+        return true;
+      }
+      const made = await writeAll(dir, names, files);
+      if (out === "here") {
+        try { ExplorerDisk.reload(dir); ExplorerUndo.created(T("Tách “{name}” thành {n} file", { name: t.doc.name, n: made.length }), made.map(h => ({ handle: h, parent: dir.handle, path: dir.path }))); }
+        catch (e) { StatusBar.msg(T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }), "warn"); return true; }
+      }
+      StatusBar.msg(T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }), "good");
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+    preview();
+  }
+
+  // items: [{ name, file }] in order; o: { interleave, reverse } preset (demo).
+  async function merge(items, o = {}) {
+    const rows = [];
+    for (const it of items) {
+      try { const x = await PdfEdit.openFile(it.file); if (x) rows.push({ ...it, ...x, range: mk("input", "pdt-range", null, { type: "text", placeholder: T("tất cả"), spellcheck: false }) }); }
+      catch (e) { StatusBar.msg(T("Không đọc được PDF “{name}”: {msg}", { name: it.name, msg: e.message }), "bad"); }
+    }
+    if (!rows.length) return;
+    const list = mk("div", "pdt-mlist"), mix = mk("input", "", null, { type: "checkbox", checked: !!o.interleave }), rev = mk("input", "", null, { type: "checkbox", checked: o.reverse !== false });
+    const mixRow = lab(mix, " " + T("Xen kẽ trang 2 file (scan 2 mặt: file 2 là mặt sau)")), revRow = lab(rev, " " + T("Mặt sau theo thứ tự ngược (trang cuối scan trước)"));
+    const plan = mk("div", "sj-plan");
+    function paint() {
+      list.replaceChildren(...rows.map((r, k) => {
+        const row = mk("div", "pdt-mrow"), up = button("▲", () => { [rows[k - 1], rows[k]] = [rows[k], rows[k - 1]]; paint(); }, T("Lên")), down = button("▼", () => { [rows[k + 1], rows[k]] = [rows[k], rows[k + 1]]; paint(); }, T("Xuống"));
+        const drop = button("✕", () => { PdfEngine.close(rows.splice(k, 1)[0].pdf); paint(); }, T("Bỏ file này"));
+        up.disabled = !k;
+        down.disabled = k === rows.length - 1;
+        drop.disabled = rows.length < 2;
+        row.append(mk("b", "", (k + 1) + ". " + r.name), mk("span", "pdt-mn", T("{n} trang", { n: r.n }) + (r.password != null ? " 🔒" : "")), r.range, up, down, drop);
+        return row;
+      }));
+      mixRow.hidden = revRow.hidden = rows.length !== 2;
+      update();
+    }
+    // Plan line only (typing in a range box must not rebuild the rows).
+    function update() {
+      revRow.classList.toggle("off", !mix.checked);
+      const r = pages();
+      plan.className = "sj-plan" + (r.err ? " bad" : "");
+      plan.textContent = r.err || T("→ {n} trang, tab PDF mới chưa lưu.", { n: r.list.length }) + (rows.some(x => x.password != null) ? " " + T("Bản gộp không đặt mật khẩu.") : "");
+    }
+    function pages() {
+      const per = [];
+      for (const [s, r] of rows.entries()) {
+        const x = PdfRange.parse(r.range.value.trim() || "all", r.n);
+        if (x.err) return { err: T("“{name}”: khoảng trang không hiểu được “{part}”", { name: r.name, part: x.err }), list: [] };
+        per.push(x.pages.map(i => ({ s, i, r: 0 })));
+      }
+      return { list: rows.length === 2 && mix.checked ? PdfModel.alternate(per[0], rev.checked ? per[1].slice().reverse() : per[1]) : per.flat() };
+    }
+    for (const x of [list, mix, rev]) x.addEventListener("input", update);
+    const ui = SplitJoin.dialog(T("Gộp PDF ({n} file)", { n: rows.length }), [list, mixRow, revRow, plan], T("Gộp"), async ui => {
+      const r = pages();
+      if (r.err || !r.list.length) return false;
+      const off = PdfLayout.watch(ui);
+      ui.progress(0, 1, T("Đang gộp…"));
+      const bytes = await PdfBuild.build(rows.map(x => ({ blob: x.file, password: x.password })), r.list).finally(off);
+      const name = PdfSplitPlan.base(rows[0].name) + "-merged.pdf";
+      await PdfEdit.toTab(null, bytes, name);
+      StatusBar.msg(T("Đã gộp {n} file thành “{name}” (chưa lưu).", { n: rows.length, name }), "good");
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+    ui.dlg.addEventListener("close", () => rows.forEach(r => PdfEngine.close(r.pdf)));
+    paint();
+  }
+
+  const fromNodes = async nodes => merge(await Promise.all(nodes.map(async n => ({ name: n.name, file: (await n.read()).file }))));
+  // Explorer "Tách…": the file opens in a PDF tab first (the split works on what the tab shows).
+  async function splitNode(node) {
+    const { file, handle } = await node.read(), doc = await PdfTab.open(file, { name: node.name, handle });
+    const t = await PdfView.ready(doc.id);
+    if (t) split(t, { dir: ExplorerOps.writableNode(node) && node.parent?.handle ? node.parent : null });
+    else StatusBar.msg(T("Mở được tab PDF rồi mới tách được (cần mật khẩu / quyền đọc?)."), "warn");
+  }
+  return { split, merge, fromNodes, splitNode, marks };
 })();
 // 📕 PDF tab view (phase 18b): page grid (PdfGrid) or one page (PdfPage); edits are page-list ops (PdfModel) with undo, the file is only rebuilt on Save (PdfEdit → PdfBuild).
 // t.srcs[0] = the tab's file, later ones = PDFs inserted with ＋; pages refer to them by index.
@@ -17755,7 +18319,9 @@ const PdfView = (() => {
       left: btn("◀", "Dời các trang đã chọn lên trước (Alt+←)", () => E.shift(t, -1)),
       right: btn("▶", "Dời các trang đã chọn ra sau (Alt+→)", () => E.shift(t, 1)),
       extract: btn("⇥", "Trích các trang đã chọn ra file PDF mới (tab ở view bên cạnh)", () => E.extract(t)),
-      insert: btn("＋📄", "Chèn trang từ file PDF khác sau trang đã chọn…", () => E.insertFile(t)),
+      insert: btn("＋📄 ▾", "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…", () => insertMenu(t)),
+      layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
+      split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
       undo: btn("↶", "Hoàn tác (Ctrl+Z)", () => E.undo(t)),
       redo: btn("↷", "Làm lại (Ctrl+Y)", () => E.redo(t)),
       save: btn("💾", "Lưu (Ctrl+S)", () => E.save(t, false)),
@@ -17771,6 +18337,10 @@ const PdfView = (() => {
     return t;
   }
 
+  function insertMenu(t) {
+    const r = t.ui.b.insert.getBoundingClientRect();
+    TabMenu.show([TabMenu.entry(T("Chèn file PDF sau trang đã chọn…"), "", () => PdfEdit.insertFile(t, false)), TabMenu.entry(T("Chèn file PDF trước trang đã chọn…"), "", () => PdfEdit.insertFile(t, true))], r.left, r.bottom);
+  }
   const visible = t => Views.groups.some(g => g.i < Views.count && g.active === t.doc.id);
   const get = id => tabs.get(id) || (PdfTab.rec(id) ? build(PdfTab.rec(id)) : null);
 
@@ -17838,7 +18408,7 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "saveAs"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs"]) ui.b[k].disabled = !idle;
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;
     ui.b.save.disabled = !idle;
@@ -17876,13 +18446,16 @@ const PdfView = (() => {
   });
   const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t); });
   I18n.onChange(repaint);
-  return { mount, paint, setMode, reset, ensure, save: (doc, asNew) => { const t = get(doc.id); if (t) PdfEdit.save(t, asNew); }, tab: id => tabs.get(id), active: () => tabs.get(Views.activeDoc()?.id) || null };
+  // Tab built and its file open (no password / permission pending) → t, else null.
+  async function ready(id) { const t = get(id); if (!t) return null; await ensure(t); return t.srcs.length && !t.need && !t.err ? t : null; }
+  return { mount, paint, setMode, reset, ensure, ready, save: (doc, asNew) => { const t = get(doc.id); if (t) PdfEdit.save(t, asNew); }, tab: id => tabs.get(id), active: () => tabs.get(Views.activeDoc()?.id) || null };
 })();
 // PDF tab demos (labels in core/demo-samples-pdf-18.js): a 6-page sample made with pdf-lib on the spot (text, a picture, bookmarks); a cut-off copy; a copy locked with "demo". All data fake.
 Object.assign(PowerDemos, (() => {
   const t = (n, text, l = "") => ({ n, l, t: text });
-  const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 insert another PDF.\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
+  const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 ▾ insert another PDF after / before.\n- ▦ ▾ layout: split pages in half, crop margins (mm) or white edges, interleave a duplex scan, N-up, one paper size · ✂ split into files by ranges / every N pages / bookmarks (ZIP or a folder).\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
   const BROKEN = "# Broken PDF demo (fake)\n\n`cut-off-report.pdf` in View 1 is the sample cut at 70 %: the PDF tab says it cannot read the file.\n";
+  const MERGE = "# Merge / duplex demo (fake)\n\nThe merge dialog has `scan-fronts.pdf` (pages 1, 3, 5) and `scan-backs.pdf` (pages 6, 4, 2 — backs scanned last page first).\n- Interleave + reversed backs is on: Merge ⇒ a new PDF tab with pages 1–6 in order.\n- ▲ ▼ reorder, a range box per file (`1-2`, `odd`…), ✕ drops a file. In the Explorer: select PDFs ▸ right-click ▸ PDF ▸ Merge… / Split PDF….\n";
   const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
   const PAGES = [
     ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
@@ -17924,12 +18497,18 @@ Object.assign(PowerDemos, (() => {
     if (password) doc.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
     return doc.save();
   }
+  // The sample cut into fronts (1 3 5) and backs scanned in reverse (6 4 2).
+  async function duplex() {
+    const bytes = await sample(), P = globalThis.OEWorkerLibs.pdfLib(), all = await P.PDFDocument.load(bytes), part = async idx => { const d = await P.PDFDocument.create(); (await d.copyPages(all, idx)).forEach(p => d.addPage(p)); return d.save(); };
+    return [file(await part([0, 2, 4]), "scan-fronts.pdf"), file(await part([5, 3, 1]), "scan-backs.pdf")];
+  }
   const file = (bytes, name) => new File([bytes], name, { type: "application/pdf" });
   const run = make => () => make().catch(e => StatusBar.msg(e.message, "bad"));
 
   return {
     pdf: { payload: () => ({ v: 1, views: [[], [t("pdf-demo.md", README, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample(), "quarterly-report-demo.pdf"), { gi: 0 })) },
     "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
+    "pdf-merge": { payload: () => ({ v: 1, views: [[], [t("pdf-merge-demo.md", MERGE, "Markdown")]] }), after: run(async () => PdfSplitMerge.merge((await duplex()).map(f => ({ name: f.name, file: f })), { interleave: true, reverse: true })) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
   };
 })());

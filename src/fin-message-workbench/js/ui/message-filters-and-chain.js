@@ -1,7 +1,7 @@
 // Message filters: "Lọc loại ▾" popover (types present, OR), "Chỉ điện lỗi", chain filter from 🔗, field search (FinQuery); chips through ColFilter.chips; share-link form.
 const FinFilter = (() => {
   // chain: index into ctx.chains.chains, re-found after every parse by chainKey (raw of its first message) so edits / tab switches never point at another chain.
-  let types = new Set(), onlyBad = false, chain = null, chainKey = null, linkChain = null, query = "", parsed = FinQuery.parse(""), onChange = () => {}, ctx = { rows: [], chains: null, msgs: [], chks: [] };
+  let types = new Set(), onlyBad = false, io = "", onlyMine = false, chain = null, chainKey = null, linkChain = null, query = "", parsed = FinQuery.parse(""), onChange = () => {}, ctx = { rows: [], chains: null, msgs: [], chks: [] };
   let pop = null;
   const esc = s => Dom.esc(s);
 
@@ -22,7 +22,7 @@ const FinFilter = (() => {
   function visible() {
     const set = members();
     return ctx.rows.flatMap((r, i) =>
-      (types.size && !types.has(r.typeKey)) || (onlyBad && !r.e) || (set && !set.has(i)) || (!parsed.empty && !FinQuery.match(ctx.msgs[i], ctx.chks && ctx.chks[i], r, parsed)) ? [] : [i]);
+      (types.size && !types.has(r.typeKey)) || (onlyBad && !r.e) || (io && r.io !== io) || (onlyMine && !r.mine) || (set && !set.has(i)) || (!parsed.empty && !FinQuery.match(ctx.msgs[i], ctx.chks && ctx.chks[i], r, parsed)) ? [] : [i]);
   }
 
   const labelOfType = k => { const r = ctx.rows.find(x => x.typeKey === k); return r ? r.type : k; };
@@ -81,6 +81,8 @@ const FinFilter = (() => {
   // Share-link form; payload values are untrusted (only known keys, checked types).
   const get = () => {
     const out = { types: [...types], onlyBad, chain };
+    if (io) out.io = io;
+    if (onlyMine) out.onlyMine = true;
     if (query.trim()) out.q = query.trim();
     return out;
   };
@@ -93,11 +95,15 @@ const FinFilter = (() => {
   function set(o = {}) {
     types = new Set(Array.isArray(o.types) ? o.types.filter(t => typeof t === "string").slice(0, 200) : []);
     onlyBad = o.onlyBad === true;
+    io = o.io === "I" || o.io === "O" ? o.io : "";
+    onlyMine = o.onlyMine === true;
     chain = chainKey = null;
     linkChain = Number.isInteger(o.chain) && o.chain >= 0 ? o.chain : null;
     query = typeof o.q === "string" ? o.q.slice(0, 500) : "";
     parsed = FinQuery.parse(query);
     $("onlyBad").checked = onlyBad;
+    if ($("ioFilter")) $("ioFilter").value = io;
+    if ($("onlyMine")) $("onlyMine").checked = onlyMine;
     if (typeof FinSearchBox !== "undefined") FinSearchBox.setValue(query);
   }
   const apply = (o = {}) => { set(o); changed(); };
@@ -107,7 +113,9 @@ const FinFilter = (() => {
     onChange = deps.onChange;
     $("typeBtn").onclick = openTypes;
     $("onlyBad").onchange = e => { onlyBad = e.target.checked; changed(); };
+    if ($("ioFilter")) $("ioFilter").onchange = e => { io = e.target.value; changed(); };
+    if ($("onlyMine")) $("onlyMine").onchange = e => { onlyMine = e.target.checked; changed(); };
   }
 
-  return { init, bind, visible, followChain, setQuery, get, set, apply, clear, chainOf: i => (ctx.chains ? ctx.chains.chainOf[i] : -1), active: () => types.size > 0 || onlyBad || chain !== null || !parsed.empty };
+  return { init, bind, visible, followChain, setQuery, get, set, apply, clear, chainOf: i => (ctx.chains ? ctx.chains.chainOf[i] : -1), active: () => types.size > 0 || onlyBad || !!io || onlyMine || chain !== null || !parsed.empty };
 })();

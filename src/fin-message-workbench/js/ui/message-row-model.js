@@ -75,10 +75,12 @@ const FinRows = (() => {
     }
   }
 
-  // Parse + validate + chains + rows of a text for one tab; o: { fix(result, raw) (UI divider filter), member, fmt, lang, t }.
+  // Parse + validate + batch checks + chains + rows of a text for one tab; o: { fix(result, raw) (UI divider filter), member, fmt, lang, t }.
   function analyse(raw, tab, o = {}) {
     const result = (o.fix || (r => r))(FinBlocks.parse(raw), raw), msgs = result.messages;
-    const chks = msgs.map(m => checkSafe(m, tab)), chains = FinChain.link(msgs);
+    const chks = msgs.map(m => checkSafe(m, tab));
+    if (typeof FinBatchCheck !== "undefined") FinBatchCheck.apply(msgs, chks);
+    const chains = FinChain.link(msgs);
     const rows = msgs.map((m, i) => Object.assign(row(m, chks[i], o), { mine: mine(m, o.member, msgs), chain: chains.chainOf[i] }));
     return { result, msgs, chks, chains, rows };
   }

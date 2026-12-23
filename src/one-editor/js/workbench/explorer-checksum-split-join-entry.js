@@ -1,4 +1,4 @@
-// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv, ImageOcr).
+// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures, "PDF ▸ Gộp / Tách" on PDFs — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv, ImageOcr).
 const FileOps = (() => {
   const E = (label, key, run) => TabMenu.entry(label, key, run);
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -36,6 +36,10 @@ const FileOps = (() => {
       const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode)), conv = nodes.every(n => IMG.test(n.name));
       out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Lấy text (OCR)"), "", () => PowerTools.use(() => ImageOcr.fromNodes(nodes))),
         ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))] : [])]));
+    }
+    if (nodes.every(n => !n.dir && /\.pdf$/i.test(n.name))) {
+      const pdf = run => () => PowerTools.use(run);
+      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0])))]));
     }
     return out;
   }

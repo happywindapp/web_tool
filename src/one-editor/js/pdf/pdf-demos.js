@@ -1,8 +1,9 @@
 // PDF tab demos (labels in core/demo-samples-pdf-18.js): a 6-page sample made with pdf-lib on the spot (text, a picture, bookmarks); a cut-off copy; a copy locked with "demo". All data fake.
 Object.assign(PowerDemos, (() => {
   const t = (n, text, l = "") => ({ n, l, t: text });
-  const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 insert another PDF.\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
+  const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 ▾ insert another PDF after / before.\n- ▦ ▾ layout: split pages in half, crop margins (mm) or white edges, interleave a duplex scan, N-up, one paper size · ✂ split into files by ranges / every N pages / bookmarks (ZIP or a folder).\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
   const BROKEN = "# Broken PDF demo (fake)\n\n`cut-off-report.pdf` in View 1 is the sample cut at 70 %: the PDF tab says it cannot read the file.\n";
+  const MERGE = "# Merge / duplex demo (fake)\n\nThe merge dialog has `scan-fronts.pdf` (pages 1, 3, 5) and `scan-backs.pdf` (pages 6, 4, 2 — backs scanned last page first).\n- Interleave + reversed backs is on: Merge ⇒ a new PDF tab with pages 1–6 in order.\n- ▲ ▼ reorder, a range box per file (`1-2`, `odd`…), ✕ drops a file. In the Explorer: select PDFs ▸ right-click ▸ PDF ▸ Merge… / Split PDF….\n";
   const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
   const PAGES = [
     ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
@@ -44,12 +45,18 @@ Object.assign(PowerDemos, (() => {
     if (password) doc.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
     return doc.save();
   }
+  // The sample cut into fronts (1 3 5) and backs scanned in reverse (6 4 2).
+  async function duplex() {
+    const bytes = await sample(), P = globalThis.OEWorkerLibs.pdfLib(), all = await P.PDFDocument.load(bytes), part = async idx => { const d = await P.PDFDocument.create(); (await d.copyPages(all, idx)).forEach(p => d.addPage(p)); return d.save(); };
+    return [file(await part([0, 2, 4]), "scan-fronts.pdf"), file(await part([5, 3, 1]), "scan-backs.pdf")];
+  }
   const file = (bytes, name) => new File([bytes], name, { type: "application/pdf" });
   const run = make => () => make().catch(e => StatusBar.msg(e.message, "bad"));
 
   return {
     pdf: { payload: () => ({ v: 1, views: [[], [t("pdf-demo.md", README, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample(), "quarterly-report-demo.pdf"), { gi: 0 })) },
     "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
+    "pdf-merge": { payload: () => ({ v: 1, views: [[], [t("pdf-merge-demo.md", MERGE, "Markdown")]] }), after: run(async () => PdfSplitMerge.merge((await duplex()).map(f => ({ name: f.name, file: f })), { interleave: true, reverse: true })) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
   };
 })());

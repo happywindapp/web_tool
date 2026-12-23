@@ -70,12 +70,44 @@ const FinDiffMode = (() => {
     if ($("dfPickRead")) $("dfPickRead").disabled = readMsgs < 2;
   }
 
+  function exportDiff(kind) {
+    const s = st(), isMasked = $("maskShare").checked;
+    let rawA = s.a, rawB = s.b;
+    if (isMasked) {
+      try { const p = FinLink.maskPair(rawA, rawB); rawA = p.a; rawB = p.b; }
+      catch (e) { return FinApp.note(T("✖ Không xuất được bản đã che: {msg}", { msg: e.message }), "bad"); }
+    }
+    const listA = parseBox(rawA), listB = parseBox(rawB);
+    const mA = (listA[s.idxA] || listA[0] || {}).m || null, mB = (listB[s.idxB] || listB[0] || {}).m || null;
+    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, onlyDiff: s.onlyDiff });
+    const rows = s.filter === "all" ? res.rows : res.rows.filter(r => r.state === s.filter);
+    if (!rows.length) return FinApp.note(T("Không có dòng nào để xuất."), "bad");
+    const sc = v => FinLink.scrub(v === null ? "" : String(v));
+    const fKey = r => (r.section === "B4" && r.path && r.path !== "SYS" ? `${r.path}/` : `${r.section}:`) + (r.qual ? `${r.tag}::${r.qual}` : r.tag) + (r.occ > 1 ? ` #${r.occ}` : "");
+    if (kind === "csv") {
+      const head = [T("Đường dẫn / Field"), T("Trạng thái"), T("Điện A"), T("Điện B"), T("Ý nghĩa")];
+      const body = rows.map(r => [fKey(r), r.state, sc(r.a), sc(r.b), FinDiff.label(r, I18n.lang)]);
+      Dom.download(FinRows.csv(head, body), `fin-diff-${curTab}${isMasked ? "-masked" : ""}.csv`, "text/csv;charset=utf-8");
+      FinApp.note(T("Đã xuất {n} dòng so sánh (.csv).", { n: I18n.num(rows.length) }) + (isMasked ? " " + T("Dữ liệu đã che.") : ""), "good");
+      return;
+    }
+    const clean = v => sc(v).replace(/\r?\n/g, " ↵ ").replace(/\|/g, "\\|");
+    const md = [
+      `| ${T("Đường dẫn / Field")} | ${T("Trạng thái")} | ${T("Điện A")} | ${T("Điện B")} |`,
+      `|---|---|---|---|`,
+      ...rows.map(r => `| \`${fKey(r)}\` | ${r.state} | ${clean(r.a) || "—"} | ${clean(r.b) || "—"} |`),
+    ].join("\n");
+    Dom.copy(md).then(ok => FinApp.note(ok ? T("✔ Đã chép bảng so sánh (Markdown).") + (isMasked ? " " + T("Dữ liệu đã che.") : "") : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
+  }
+
   function skeleton() {
     tools.innerHTML = `<label class="chk" title="${esc(T("Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME"))}"><input type="checkbox" id="dfIgnoreTech">${esc(T("Bỏ qua field kỹ thuật"))}</label>`
       + `<label class="chk" title="${esc(T("Ẩn các field có giá trị giống nhau giữa A và B"))}"><input type="checkbox" id="dfOnlyDiff">${esc(T("Chỉ hiện dòng khác"))}</label>`
       + `<button type="button" id="dfSwap" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
       + `<button type="button" id="dfDemo" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
       + `<button type="button" id="dfPickRead" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
+      + `<button type="button" id="dfMd" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
+      + `<button type="button" id="dfCsv" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
       + `<button type="button" id="dfClear" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
 
     const boxHtml = (side, label) => `<section class="df-box" data-side="${side}">`
@@ -119,6 +151,8 @@ const FinDiffMode = (() => {
       FinApp.note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
     };
     $("dfPickRead").onclick = () => openPicker(FinApp.state().sel);
+    $("dfMd").onclick = () => exportDiff("md");
+    $("dfCsv").onclick = () => exportDiff("csv");
     $("dfClear").onclick = () => {
       const s = st();
       s.a = ""; s.b = ""; s.idxA = 0; s.idxB = 0; s.filter = "all";

@@ -1,6 +1,7 @@
-// Mode "📊 Thống kê" (registerMode("stats"), ?mode=stats): aggregates already-loaded Read messages by MT/type, ruleId, and date; clicking a row jumps to Read with the matching search filter.
+// Mode "📊 Thống kê" (registerMode("stats"), ?mode=stats): aggregates already-loaded Read messages by MT/type, date, security, NAK 405, and ruleId; exports CSV / Markdown.
 const FinStatsMode = (() => {
   const esc = s => Dom.esc(s);
+  const L = pair => (Array.isArray(pair) ? pair[I18n.lang === "en" ? 1 : 0] || pair[0] : pair || "");
   let el = null, tools = null, mounted = false;
 
   const pct = (n, total) => (total ? Math.round((n / total) * 1000) / 10 : 0);
@@ -25,13 +26,54 @@ const FinStatsMode = (() => {
     return `<div class="st-kpi ${cls || ""}"${attrs}><div class="st-kv">${esc(value)}</div><div class="st-kl">${esc(label)}</div>${sub ? `<div class="st-ks muted">${esc(sub)}</div>` : ""}</div>`;
   }
 
+  function exportReport(kind) {
+    const st = FinApp.state(), msgs = st.result ? st.result.messages : [];
+    if (!st.rows.length) return FinApp.note(T("Không có điện nào để xuất."), "bad");
+    const isMasked = $("maskShare").checked;
+    const data = FinQuery.summarize(st.rows, st.chks, msgs, st.result), s = data.summary;
+    const sc = v => FinLink.scrub(String(v ?? ""));
+    if (kind === "csv") {
+      const head = [T("Nhóm"), T("Khoá"), T("Mô tả"), T("Số điện"), T("Lỗi"), T("Cảnh báo")];
+      const body = [
+        ...data.byType.map(t => [T("Loại điện"), t.sub ? `${t.mt}.${t.sub}` : t.mt, sc(t.label), t.count, t.errMsgs, t.warnMsgs]),
+        ...data.byDate.map(d => [T("Ngày"), d.date || "(none)", "", d.count, d.errMsgs, d.warnMsgs]),
+        ...(!isMasked ? data.bySecurity.map(x => [T("Mã CK"), sc(x.sec), "", x.count, x.errMsgs, x.warnMsgs]) : []),
+        ...data.byNak.map(n => ["NAK 405", n.code, L(n.meaning), n.count, n.count, 0]),
+        ...data.byRule.map(r => [T("Mã luật"), r.ruleId, isMasked ? "" : sc(r.sampleMsg ? T(r.sampleMsg, r.sampleParams) : ""), r.msgCount, r.level === "error" ? r.occurrences : 0, r.level === "warn" ? r.occurrences : 0]),
+      ];
+      Dom.download(FinRows.csv(head, body), `fin-stats-${st.tab}${isMasked ? "-masked" : ""}.csv`, "text/csv;charset=utf-8");
+      FinApp.note(T("Đã xuất báo cáo Thống kê (.csv).") + (isMasked ? " " + T("Dữ liệu đã che.") : ""), "good");
+      return;
+    }
+    const md = [
+      `### ${T("Thống kê điện MT")} — ${FinTabs.label(st.tab)}`,
+      `- ${T("Tổng số điện")}: **${s.total}** · ${T("Không lỗi / cảnh báo")}: **${s.clean}** · ${T("Điện có lỗi")}: **${s.withErrors}** (${s.totalErrors}) · ${T("Điện có cảnh báo")}: **${s.withWarns}** (${s.totalWarns})`,
+      "",
+      `| MT | ${T("Loại")} | ${T("Số điện")} | ${T("Lỗi")} | ${T("Cảnh báo")} |`,
+      `|---|---|---:|---:|---:|`,
+      ...data.byType.map(t => `| \`${t.sub ? `${t.mt}.${t.sub}` : (t.mt || "?")}\` | ${sc(t.label).replace(/\|/g, "\\|")} | ${t.count} | ${t.errMsgs} | ${t.warnMsgs} |`),
+    ];
+    if (data.byNak.length) {
+      md.push("", `| NAK 405 | ${T("Ý nghĩa")} | ${T("Số điện")} |`, "|---|---|---:|",
+        ...data.byNak.map(n => `| \`${n.code}\` | ${sc(L(n.meaning)).replace(/\|/g, "\\|")} | ${n.count} |`));
+    }
+    if (data.byRule.length) {
+      md.push("", `| ${T("Mức")} | ${T("Mã luật")} | ${T("Số điện")} | ${T("Số lần")} |`, "|---|---|---:|---:|",
+        ...data.byRule.map(r => `| ${r.level} | \`${r.ruleId}\` | ${r.msgCount} | ${r.occurrences} |`));
+    }
+    Dom.copy(md.join("\n")).then(ok => FinApp.note(ok ? T("✔ Đã chép báo cáo Thống kê (Markdown).") : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
+  }
+
   function render() {
     if (!el || !tools) return;
     const st = FinApp.state(), msgs = st.result ? st.result.messages : [], num = I18n.num;
     tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện)", { n: num(st.rows.length) }))}</span>`
+      + ` <button type="button" id="stMd"${st.rows.length ? "" : " disabled"}>📋 ${esc(T("Chép Markdown"))}</button>`
+      + ` <button type="button" id="stCsv"${st.rows.length ? "" : " disabled"}>⬇ CSV</button>`
       + ` <button type="button" id="stBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
-    const back = $("stBack");
-    if (back) back.onclick = () => FinApp.setMode("read");
+    if ($("stBack")) $("stBack").onclick = () => FinApp.setMode("read");
+    if ($("stMd")) $("stMd").onclick = () => exportReport("md");
+    if ($("stCsv")) $("stCsv").onclick = () => exportReport("csv");
 
     if (!st.rows.length) {
       el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
@@ -76,12 +118,21 @@ const FinStatsMode = (() => {
         + `<td class="st-pct">${bar(d.count, s.total)}</td></tr>`;
     }).join("");
 
+    const secCard = data.bySecurity.length ? `<section class="st-card"><h3>${esc(T("Theo mã chứng khoán (:35B:)"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>${esc(T("Mã CK"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Lỗi"))}</th><th class="num">${esc(T("Cảnh báo"))}</th></tr></thead><tbody>`
+      + data.bySecurity.map(x => `<tr class="st-row" data-q="${esc(x.query)}" tabindex="0" title="${esc(T("Bấm để lọc ở chế độ Đọc: {q}", { q: x.query }))}"><td><code>${esc(x.sec)}</code></td><td class="num">${num(x.count)}</td><td class="num ${x.errMsgs ? "lv-error" : "muted"}">${num(x.errMsgs)}</td><td class="num ${x.warnMsgs ? "lv-warn" : "muted"}">${num(x.warnMsgs)}</td></tr>`).join("")
+      + `</tbody></table></div></section>` : "";
+
+    const nakCard = data.byNak.length ? `<section class="st-card"><h3>${esc(T("Theo mã lỗi NAK (405)"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>${esc(T("Mã"))}</th><th>${esc(T("Ý nghĩa"))}</th><th class="num">${esc(T("Số điện"))}</th></tr></thead><tbody>`
+      + data.byNak.map(n => `<tr class="st-row" data-q="${esc(n.query)}" tabindex="0" title="${esc(T("Bấm để lọc ở chế độ Đọc: {q}", { q: n.query }))}"><td class="lv-error"><code>${esc(n.code)}</code></td><td>${esc(L(n.meaning))}</td><td class="num">${num(n.count)}</td></tr>`).join("")
+      + `</tbody></table></div></section>` : "";
+
     el.innerHTML = `<div class="st-root">`
       + `<div class="st-kpis">${kpis.join("")}</div>`
       + `<p class="st-hint muted">${esc(T("Bấm 1 dòng bất kỳ để quay về chế độ Đọc với bộ lọc tương ứng."))}</p>`
       + `<div class="st-grid">`
       + `<section class="st-card"><h3>${esc(T("Theo MT / loại điện"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>MT</th><th>${esc(T("Loại"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Lỗi"))}</th><th class="num">${esc(T("Cảnh báo"))}</th><th>${esc(T("Tỷ lệ"))}</th></tr></thead><tbody>${typeRows}</tbody></table></div></section>`
       + `<section class="st-card"><h3>${esc(T("Theo ngày"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>${esc(T("Ngày"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Lỗi"))}</th><th class="num">${esc(T("Cảnh báo"))}</th><th>${esc(T("Tỷ lệ"))}</th></tr></thead><tbody>${dateRows}</tbody></table></div></section>`
+      + secCard + nakCard
       + `<section class="st-card st-wide"><h3>${esc(T("Theo mã lỗi / cảnh báo"))}</h3><div class="scroll"><table class="st-tbl"><thead><tr><th>${esc(T("Mức"))}</th><th>${esc(T("Mã luật"))}</th><th class="num">${esc(T("Số điện"))}</th><th class="num">${esc(T("Số lần"))}</th><th>${esc(T("Mô tả"))}</th></tr></thead><tbody>${ruleRows}</tbody></table></div></section>`
       + `</div></div>`;
   }

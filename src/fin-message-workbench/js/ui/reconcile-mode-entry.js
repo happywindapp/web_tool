@@ -2,7 +2,20 @@
 const FinReconcileMode = (() => {
   const esc = s => Dom.esc(s);
   const PAGE = 200;
-  let el = null, tools = null, mounted = false, statusFilter = "all", selectedKey = "", limit = PAGE, lastTab = "";
+  let el = null, tools = null, mounted = false, statusFilter = "all", q = "", selectedKey = "", limit = PAGE, lastTab = "";
+
+  const matchesQuery = g => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return true;
+    const hay = [g.key, ...(g.refs || []), g.label[0], g.label[1], ...g.steps.map(s => `${s.mt} ${s.nakCode} ${s.ref}`)].join(" ").toLowerCase();
+    return hay.includes(needle);
+  };
+
+  const diffPairOf = g => {
+    const nonAck = g.steps.filter(s => s.role !== "ack" && s.role !== "nak");
+    if (nonAck.length < 2) return null;
+    return [nonAck[0].index, nonAck[1].index];
+  };
 
   const langIdx = () => (I18n.lang === "en" ? 1 : 0);
   const typeLabel = id => {
@@ -62,11 +75,12 @@ const FinReconcileMode = (() => {
       srcMsgs = a.msgs; srcChks = a.chks; srcChains = a.chains;
     }
     const all = FinFlow.build(srcMsgs, { profile: st.tab, chks: srcChks, chains: srcChains });
-    const list = statusFilter === "all" ? all : all.filter(g => g.status === statusFilter);
+    const list = all.filter(g => (statusFilter === "all" || g.status === statusFilter) && matchesQuery(g));
     if (!list.length) return FinApp.note(T("Không có nhóm nào khớp bộ lọc để xuất."), "bad");
-    const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lỗi / NAK")];
+    const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Thời gian phản hồi"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lỗi / NAK")];
     const body = list.map((g, idx) => [
       idx + 1, FinLink.scrub(g.key), statusText(g.status), g.steps.length,
+      FinFlow.formatDuration(g.ackLatencySec !== null ? g.ackLatencySec : g.spanSec),
       FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
       FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
       FinLink.scrub(g.issues.map(x => issueText(x, isMasked)).join("; ")),
@@ -99,10 +113,15 @@ const FinReconcileMode = (() => {
       : `<div class="rc-clean muted">${esc(T("Đầy đủ các bước đã biết trong dữ liệu đã nạp."))}</div>`;
 
     const isSel = g.key === selectedKey;
+    const latSec = g.ackLatencySec !== null ? g.ackLatencySec : g.spanSec;
+    const latTxt = FinFlow.formatDuration(latSec);
+    const latHtml = latTxt ? `<span class="rc-lat${latSec > 60 ? " lv-warn" : " muted"}" title="${esc(g.ackLatencySec !== null ? T("Thời gian Gửi → ACK/NAK") : T("Khoảng thời gian giữa bước đầu và bước cuối"))}">⏱ ${esc(latTxt)}</span>` : "";
+    const pair = diffPairOf(g);
+    const diffBtn = pair ? `<button type="button" class="rc-diff-btn" data-diff="${pair[0]},${pair[1]}" title="${esc(T("So sánh 2 điện đầu tiên trong nhóm này"))}">⇄ ${esc(T("So sánh"))}</button>` : "";
     return `<article class="rc-card ${badgeCls}${isSel ? " rc-sel" : ""}" data-k="${esc(g.key)}"><div class="rc-head">`
       + `<button type="button" class="rc-pick" data-pick="${esc(g.key)}" aria-pressed="${isSel}" title="${esc(T("Chọn nhóm này cho sơ đồ luồng"))}">${isSel ? "●" : "○"}</button>`
       + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span><code class="rc-key">${esc(g.key)}</code>`
-      + `<span class="rc-name">${esc(g.label[langIdx()])}</span><span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
+      + `<span class="rc-name">${esc(g.label[langIdx()])}</span>${latHtml}${diffBtn}<span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
       + `</div><div class="rc-steps">${stepsHtml}</div>${notesHtml}</article>`;
   }
 
@@ -112,7 +131,7 @@ const FinReconcileMode = (() => {
     const groups = FinFlow.build(msgs, { profile: st.tab, chks: st.chks, chains: st.chains });
     const sum = FinFlow.summary(groups);
 
-    const shown = statusFilter === "all" ? groups : groups.filter(g => g.status === statusFilter);
+    const shown = groups.filter(g => (statusFilter === "all" || g.status === statusFilter) && matchesQuery(g));
     const selIdx = selectedKey ? shown.findIndex(g => g.key === selectedKey) : -1;
     if (selectedKey && selIdx < 0) selectedKey = "";
     const targetGroups = selIdx >= 0 ? [shown[selIdx]] : shown;
@@ -120,12 +139,14 @@ const FinReconcileMode = (() => {
     const selectedLabel = selIdx >= 0 ? (isMasked ? T("Nhóm #{n}", { n: selIdx + 1 }) : FinLink.scrub(selectedKey)) : "";
 
     tools.innerHTML = `<span class="muted">${esc(T("Dữ liệu từ chế độ Đọc ({n} điện · {g} nhóm)", { n: num(msgs.length), g: num(sum.total) }))}</span>`
+      + ` <input type="text" id="rcSearch" class="search-q rc-q" value="${esc(q)}" placeholder="${esc(T("Lọc nhóm (khoá, MT, mã NAK…)"))}" autocomplete="off" spellcheck="false">`
       + DiagramHandoff.controlsHtml({ hasGroups: targetGroups.length > 0, selectedLabel })
       + ` <button type="button" id="rcCsv" title="${esc(T("Tải báo cáo đối soát thành CSV (tôn trọng Che dữ liệu và BIC ⚙)"))}"${sum.total ? "" : " disabled"}>⬇ CSV</button>`
       + ` <button type="button" id="rcBack">← ${esc(T("Về chế độ Đọc"))}</button>`;
-    const back = $("rcBack"), csvBtn = $("rcCsv");
+    const back = $("rcBack"), csvBtn = $("rcCsv"), sr = $("rcSearch");
     if (back) back.onclick = () => FinApp.setMode("read");
     if (csvBtn) csvBtn.onclick = exportCsv;
+    if (sr) sr.oninput = () => { q = sr.value; limit = PAGE; const p = sr.selectionStart; render(); const nx = $("rcSearch"); if (nx) { nx.focus(); nx.setSelectionRange(p, p); } };
     DiagramHandoff.bind(tools, {
       groups: targetGroups, msgs, tab: st.tab, masked: isMasked,
       onClearSel: () => { selectedKey = ""; render(); }, onNote: FinApp.note,
@@ -159,6 +180,16 @@ const FinReconcileMode = (() => {
   }
 
   function handleActivate(target) {
+    const df = target.closest("button.rc-diff-btn[data-diff]");
+    if (df && typeof FinDiffMode !== "undefined") {
+      const [ia, ib] = df.dataset.diff.split(",").map(Number);
+      const msgs = FinApp.state().result ? FinApp.state().result.messages : [];
+      if (msgs[ia] && msgs[ib]) {
+        FinDiffMode.openPair(msgs[ia].raw, msgs[ib].raw, { ignoreTech: true });
+        FinApp.note(T("Đang so sánh điện #{a} và #{b}.", { a: ia + 1, b: ib + 1 }));
+      }
+      return;
+    }
     const step = target.closest("button.rc-step[data-i]");
     if (step) { jumpToMessage(Number(step.dataset.i)); return; }
     const kpi = target.closest(".st-kpi[data-f]");
@@ -187,7 +218,7 @@ const FinReconcileMode = (() => {
       if (maskEl) maskEl.addEventListener("change", () => { if (mounted) render(); });
     }
     mounted = true;
-    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; selectedKey = ""; }
+    if (ctx && ctx.tab && ctx.tab !== lastTab) { lastTab = ctx.tab; statusFilter = "all"; q = ""; selectedKey = ""; }
     limit = PAGE;
     render();
   }

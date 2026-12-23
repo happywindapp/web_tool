@@ -23,7 +23,9 @@ const PdfView = (() => {
       left: btn("◀", "Dời các trang đã chọn lên trước (Alt+←)", () => E.shift(t, -1)),
       right: btn("▶", "Dời các trang đã chọn ra sau (Alt+→)", () => E.shift(t, 1)),
       extract: btn("⇥", "Trích các trang đã chọn ra file PDF mới (tab ở view bên cạnh)", () => E.extract(t)),
-      insert: btn("＋📄", "Chèn trang từ file PDF khác sau trang đã chọn…", () => E.insertFile(t)),
+      insert: btn("＋📄 ▾", "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…", () => insertMenu(t)),
+      layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
+      split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
       undo: btn("↶", "Hoàn tác (Ctrl+Z)", () => E.undo(t)),
       redo: btn("↷", "Làm lại (Ctrl+Y)", () => E.redo(t)),
       save: btn("💾", "Lưu (Ctrl+S)", () => E.save(t, false)),
@@ -39,6 +41,10 @@ const PdfView = (() => {
     return t;
   }
 
+  function insertMenu(t) {
+    const r = t.ui.b.insert.getBoundingClientRect();
+    TabMenu.show([TabMenu.entry(T("Chèn file PDF sau trang đã chọn…"), "", () => PdfEdit.insertFile(t, false)), TabMenu.entry(T("Chèn file PDF trước trang đã chọn…"), "", () => PdfEdit.insertFile(t, true))], r.left, r.bottom);
+  }
   const visible = t => Views.groups.some(g => g.i < Views.count && g.active === t.doc.id);
   const get = id => tabs.get(id) || (PdfTab.rec(id) ? build(PdfTab.rec(id)) : null);
 
@@ -106,7 +112,7 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "saveAs"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs"]) ui.b[k].disabled = !idle;
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;
     ui.b.save.disabled = !idle;
@@ -144,5 +150,7 @@ const PdfView = (() => {
   });
   const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t); });
   I18n.onChange(repaint);
-  return { mount, paint, setMode, reset, ensure, save: (doc, asNew) => { const t = get(doc.id); if (t) PdfEdit.save(t, asNew); }, tab: id => tabs.get(id), active: () => tabs.get(Views.activeDoc()?.id) || null };
+  // Tab built and its file open (no password / permission pending) → t, else null.
+  async function ready(id) { const t = get(id); if (!t) return null; await ensure(t); return t.srcs.length && !t.need && !t.err ? t : null; }
+  return { mount, paint, setMode, reset, ensure, ready, save: (doc, asNew) => { const t = get(doc.id); if (t) PdfEdit.save(t, asNew); }, tab: id => tabs.get(id), active: () => tabs.get(Views.activeDoc()?.id) || null };
 })();

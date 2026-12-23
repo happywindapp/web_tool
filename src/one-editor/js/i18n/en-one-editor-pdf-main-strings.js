@@ -6,4 +6,7 @@ I18n.add({
   "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu": "PDF tab: page grid, rotate / delete / drag to reorder, save",
   "Tab PDF: file hỏng (bị cắt dở)": "PDF tab: broken file (cut off)",
   "Tab PDF: file có mật khẩu (demo)": "PDF tab: password-protected file (demo)",
+  "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)": "PDF: merge 2 scans, fronts / backs (interleaved)",
+  "Gộp {n} file thành 1 PDF…": "Merge {n} files into 1 PDF…",
+  "Tách PDF…": "Split PDF…",
 });

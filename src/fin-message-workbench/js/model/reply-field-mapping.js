@@ -156,15 +156,16 @@ const FinReply = (() => {
     return !!(t && !t.ack);
   }
 
-  function buildNakResend(nakMsg, echoMsg, opts = {}) {
-    if (!nakMsg || nakMsg.kind !== "ack" || !nakMsg.ack || nakMsg.ack.status !== "NAK" || !echoMsg || echoMsg.kind === "ack") return null;
-    const profileId = opts.profileId || FinIdentify.profileByBic(echoMsg) || "bond";
-    const t = FinIdentify.identify(echoMsg, profileId).type;
+  // Extracts any catalog-known non-ACK message into a Compose state (protecting member BIC and tracking dropped/defaulted fields).
+  function buildEdit(msg, opts = {}) {
+    if (!msg || msg.kind === "ack") return null;
+    const profileId = opts.profileId || FinIdentify.profileByBic(msg) || "bond";
+    const t = opts.type || FinIdentify.identify(msg, profileId).type;
     if (!t || t.ack) return null;
 
     const profile = FinCatalog.profile(t.profile);
-    const srcItems = readFields(echoMsg), dstFields = FinCatalog.fields(t);
-    const srcBic = sourceMemberBic(echoMsg, profile);
+    const srcItems = readFields(msg), dstFields = FinCatalog.fields(t);
+    const srcBic = sourceMemberBic(msg, profile);
     const used = new Set(), values = {}, off = [], mapped = [], skippedBic = [];
     const countDst = key => dstFields.filter(f => f.key === key).length;
 
@@ -182,7 +183,6 @@ const FinReply = (() => {
       mapped.push(i);
     });
 
-    // The form only has the catalog's fields: echo fields left over are lost, mandatory fields not found keep sample values.
     const dropped = srcItems.filter((it, k) => !used.has(k)).map(it => it.key);
     const defaulted = dstFields.map((df, i) => i).filter(i => dstFields[i].mo !== "O" && !mapped.includes(i) && !skippedBic.includes(i));
     return {
@@ -192,11 +192,21 @@ const FinReply = (() => {
       skippedBic,
       dropped,
       defaulted,
+    };
+  }
+
+  function buildNakResend(nakMsg, echoMsg, opts = {}) {
+    if (!nakMsg || nakMsg.kind !== "ack" || !nakMsg.ack || nakMsg.ack.status !== "NAK" || !echoMsg || echoMsg.kind === "ack") return null;
+    const built = buildEdit(echoMsg, opts);
+    if (!built) return null;
+    const t = FinCatalog.type(built.type);
+    return {
+      ...built,
       nakHits: nakFields(nakMsg, t),
       nakCode: nakMsg.ack.code || "",
       nakReason: nakMsg.ack.reason || "",
     };
   }
 
-  return { readFields, options, buildReply, nakFields, canResendNak, buildNakResend };
+  return { readFields, options, buildReply, nakFields, canResendNak, buildEdit, buildNakResend };
 })();

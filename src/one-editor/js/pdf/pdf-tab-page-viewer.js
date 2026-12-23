@@ -48,9 +48,19 @@ const PdfPage = (() => {
     t.pageTask?.render?.cancel();
     t.pageTask = job;
     stage.append(cv);
+    // A cropped page is drawn whole at a larger width, then cut to the seen crop.
+    const vc = p.c ? PdfGeom.turn(p.c, p.r) : null;
     try {
-      await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, width, p.r, job);
-      cv.style.width = width + "px";
+      await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, Math.min(width / (vc ? vc[2] - vc[0] : 1), 6000), p.r, job);
+      if (vc) {
+        const W = cv.width, H = cv.height, part = document.createElement("canvas");
+        part.width = Math.max(1, Math.round((vc[2] - vc[0]) * W));
+        part.height = Math.max(1, Math.round((vc[3] - vc[1]) * H));
+        part.getContext("2d").drawImage(cv, vc[0] * W, (1 - vc[3]) * H, part.width, part.height, 0, 0, part.width, part.height);
+        cv.replaceWith(part);
+        part.className = cv.className;
+        part.style.width = width + "px";
+      } else cv.style.width = width + "px";
     } catch (e) {
       if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));
     }

@@ -814,6 +814,16 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   @media (prefers-reduced-motion:reduce) { .pdt-thumb { transition:none; } }
   @media (pointer:coarse) { .fi.pdt .fi-bar > .fi-nav, .pdt-pnav > .fi-nav, .pdt-range { min-height:36px; } .pdt-cell { touch-action:pan-y; } }
   @media (max-width:520px) { .pdt-cell { width:116px; } .pdt-thumb { width:100px; height:100px; } .pdt-body { gap:6px; padding:6px; } }
+  /* Split / merge / crop dialogs (SplitJoin.dialog frame) */
+  .pdt-dlg { max-width:min(40em, 94vw); }
+  .pdt-dlg .pdt-range { flex:1 1 8em; }
+  .pdt-mm { display:flex; flex-wrap:wrap; gap:4px 12px; }
+  .pdt-mlist { display:flex; flex-direction:column; gap:4px; max-height:40vh; overflow:auto; margin:4px 0; }
+  .pdt-mrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .pdt-mrow > b { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .pdt-mrow > .pdt-range { flex:0 1 9em; }
+  .pdt-mn { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .sj-opt.off { opacity:.55; }
   /* Find in files (phase 6): replace row, scope options, status + Stop, results grouped per file */
   .sx-form input#sxReplace { flex:1 1 100%; min-width:0; padding:3px 8px; }
   .sx-form #sxReplaceAll { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); }
@@ -4248,6 +4258,9 @@ I18n.add({
   "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu": "PDF tab: page grid, rotate / delete / drag to reorder, save",
   "Tab PDF: file hỏng (bị cắt dở)": "PDF tab: broken file (cut off)",
   "Tab PDF: file có mật khẩu (demo)": "PDF tab: password-protected file (demo)",
+  "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)": "PDF: merge 2 scans, fronts / backs (interleaved)",
+  "Gộp {n} file thành 1 PDF…": "Merge {n} files into 1 PDF…",
+  "Tách PDF…": "Split PDF…",
 });
 // English strings for the phase 16 cleanup (main page): format result for a changed tab, language pack load failure, conflict without an editor tab — keyed by the Vietnamese source.
 I18n.add({
@@ -7965,7 +7978,7 @@ ${body(40)}
 })();
 // Phase 18 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/pdf/pdf-demos.js).
 (() => {
-  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)" };
+  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
@@ -8452,14 +8465,16 @@ const LocalFs = (() => {
     await w.close();
   }
 
-  // → { handle, name, downloaded } or null when the user cancels the picker.
-  async function saveAs(name, data) {
-    if (!canSave) { Dom.download(data, name); return { handle: null, name, downloaded: true }; }
-    try { const h = await showSaveFilePicker({ suggestedName: name }); await writeHandle(h, data); return { handle: h, name: h.name, downloaded: false }; }
+  // Picker first (it needs the click's user activation), bytes later: → { handle, name, downloaded } or null when cancelled.
+  async function saveTarget(name) {
+    if (!canSave) return { handle: null, name, downloaded: true };
+    try { const h = await showSaveFilePicker({ suggestedName: name }); return { handle: h, name: h.name, downloaded: false }; }
     catch (e) { if (aborted(e)) return null; throw e; }
   }
+  async function writeTarget(target, data) { if (target.handle) await writeHandle(target.handle, data); else Dom.download(data, target.name); return target; }
+  const saveAs = async (name, data) => { const t = await saveTarget(name); return t && writeTarget(t, data); };
 
-  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, readable, writable, exists, create, remove, rename, renameDetached, canPick, canDir, canSave, MAX_ENTRIES };
+  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, saveTarget, writeTarget, readable, writable, exists, create, remove, rename, renameDetached, canPick, canDir, canSave, MAX_ENTRIES };
 })();
 // Public Google Drive / personal OneDrive folders in the Explorer (ADR #23): Drive API v3 with the user's API key (read-only); OneDrive through its anonymous "badger" token (read, save, create).
 const CloudDrive = (() => {
@@ -21088,7 +21103,7 @@ const FileTools = (() => {
 
   return { entries, pairEntry, button, label, hotkey, search: () => search(shown()), dups: () => dups(shown()), panels };
 })();
-// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv, ImageOcr).
+// Explorer "Checksum ▸ SHA-256 / SHA-1 / SHA-512" (file, folder, selection) → the 🔎 tab; "Cắt file…" / "Gộp file…" in writable folders; "Ảnh ▸" on pictures, "PDF ▸ Gộp / Tách" on PDFs — the work lives in the lazy bundle (FileSum, SplitJoin, ImgConv, ImageOcr).
 const FileOps = (() => {
   const E = (label, key, run) => TabMenu.entry(label, key, run);
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -21126,6 +21141,10 @@ const FileOps = (() => {
       const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode)), conv = nodes.every(n => IMG.test(n.name));
       out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Lấy text (OCR)"), "", () => PowerTools.use(() => ImageOcr.fromNodes(nodes))),
         ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))] : [])]));
+    }
+    if (nodes.every(n => !n.dir && /\.pdf$/i.test(n.name))) {
+      const pdf = run => () => PowerTools.use(run);
+      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0])))]));
     }
     return out;
   }

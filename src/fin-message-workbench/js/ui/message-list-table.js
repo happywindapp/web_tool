@@ -1,15 +1,38 @@
-// "Danh sách điện" table: fixed columns from FinRows rows (only the filtered ones), 🔗 chain button, ★ mine / ⚑ not checked against real samples, scroll inside its own box (never scrollIntoView — the phone carousel would move).
+// "Danh sách điện" table: fixed columns from FinRows rows (sortable by clicking headers), 🔗 chain button, ★ mine / ⚑ unsampled, scroll inside its own box.
 const FinList = (() => {
   const MAX_ROWS = 3000;
   const COLS = [
-    { id: "n", label: "#" }, { id: "io", label: "I/O" }, { id: "mt", label: "MT" }, { id: "type", label: "Loại" },
-    { id: "ref", label: "Tham chiếu" }, { id: "date", label: "Ngày" }, { id: "sec", label: "Mã CK" }, { id: "amt", label: "SL/Tiền" }, { id: "lv", label: "Lỗi" }, { id: "chain", label: "🔗" },
+    { id: "n", label: "#", sort: true }, { id: "io", label: "I/O", sort: true }, { id: "mt", label: "MT", sort: true }, { id: "type", label: "Loại", sort: true },
+    { id: "ref", label: "Tham chiếu", sort: true }, { id: "date", label: "Ngày", sort: true }, { id: "sec", label: "Mã CK", sort: true }, { id: "amt", label: "SL/Tiền" },
+    { id: "lv", label: "Lỗi", sort: true }, { id: "chain", label: "🔗" },
   ];
   const TIPS = { io: "I = gửi đi (input), O = nhận về (output)", ref: ":20C::SEME hoặc :20:", amt: "Số lượng (:36B:) · tiền (:19A: / :32A:)", chain: "Lọc các điện cùng chuỗi (tham chiếu chung, ACK ↔ điện gốc)" };
+
+  let sortState = { col: "n", dir: 1 };
 
   const lv = r => r.e ? `✖ ${r.e}${r.w ? ` · ⚠ ${r.w}` : ""}` : r.w ? `⚠ ${r.w}` : "✔";
   const lvClass = r => r.e ? "lv-error" : r.w ? "lv-warn" : "lv-ok";
   const issueTip = issues => issues.map(x => `${x.line}:${x.col} ${T(x.msg, x.params)}`).join("\n");
+
+  function sortVis(vis, rows) {
+    const { col, dir } = sortState;
+    if (col === "n" && dir === 1) return vis;
+    return vis.slice().sort((ia, ib) => {
+      const a = rows[ia], b = rows[ib];
+      let d = 0;
+      if (col === "n") d = a.n - b.n;
+      else if (col === "lv") d = (a.e - b.e) || (a.w - b.w);
+      else d = String(a[col] || "").localeCompare(String(b[col] || ""), undefined, { numeric: true });
+      return (d || (a.n - b.n)) * dir;
+    });
+  }
+
+  function toggleSort(col) {
+    if (!COLS.some(c => c.id === col && c.sort)) return false;
+    if (sortState.col === col) sortState.dir = -sortState.dir;
+    else sortState = { col, dir: col === "lv" || col === "date" ? -1 : 1 };
+    return true;
+  }
 
   function cell(c, r, issues, chainOn) {
     const esc = Dom.esc;
@@ -22,14 +45,20 @@ const FinList = (() => {
   // vis: indexes of the rows to show (filters applied); chks[i].issues for tooltips; chain: chain index being filtered (null = none).
   function render(table, rows, chks, vis, sel, chain) {
     const esc = Dom.esc;
-    const head = `<thead><tr>${COLS.map(c => `<th data-col="${c.id}"${TIPS[c.id] ? ` title="${esc(T(TIPS[c.id]))}"` : ""}>${esc(T(c.label))}</th>`).join("")}</tr></thead>`;
-    const body = vis.slice(0, MAX_ROWS).map(i => {
+    const ordered = sortVis(vis, rows);
+    const head = `<thead><tr>${COLS.map(c => {
+      const arrow = c.sort && sortState.col === c.id ? (sortState.dir > 0 ? " ▲" : " ▼") : "";
+      const tip = TIPS[c.id] ? T(TIPS[c.id]) + (c.sort ? " · " + T("Bấm để sắp xếp") : "") : (c.sort ? T("Bấm để sắp xếp") : "");
+      return `<th data-col="${c.id}"${c.sort ? ` data-sort="${c.id}" class="sortable${sortState.col === c.id ? " sorted" : ""}"` : ""}${tip ? ` title="${esc(tip)}"` : ""}>${esc(T(c.label))}${arrow}</th>`;
+    }).join("")}</tr></thead>`;
+    const body = ordered.slice(0, MAX_ROWS).map(i => {
       const r = rows[i], cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
       return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain)).join("")}</tr>`;
     }).join("");
-    const more = vis.length > MAX_ROWS ? `<tr><td class="more" colspan="${COLS.length}">${esc(T("Chỉ hiện {n} điện đầu.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
-    const empty = vis.length ? "" : `<tr><td class="more" colspan="${COLS.length}">${esc(rows.length ? T("Không có điện nào khớp bộ lọc.") : T("Chưa có điện nào — dán nội dung .fin, mở file hoặc chọn Samples."))}</td></tr>`;
+    const more = ordered.length > MAX_ROWS ? `<tr><td class="more" colspan="${COLS.length}">${esc(T("Chỉ hiện {n} điện đầu.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
+    const empty = ordered.length ? "" : `<tr><td class="more" colspan="${COLS.length}">${esc(rows.length ? T("Không có điện nào khớp bộ lọc.") : T("Chưa có điện nào — dán nội dung .fin, mở file hoặc chọn Samples."))}</td></tr>`;
     table.innerHTML = head + `<tbody>${body}${more}${empty}</tbody>`;
+    return ordered;
   }
 
   // Marks row i and scrolls the table box just enough to show it below the sticky header.
@@ -45,5 +74,5 @@ const FinList = (() => {
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   }
 
-  return { render, mark };
+  return { render, mark, toggleSort, sortVis, state: () => ({ ...sortState }) };
 })();

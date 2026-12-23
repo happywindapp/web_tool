@@ -2,7 +2,7 @@
 const PdfEdit = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const WARN = 100 << 20;
-  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r);
+  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r && !p.c);
 
   // Hot exit form of the edits: page list + inserted files while they fit.
   function remember(t) {
@@ -60,27 +60,38 @@ const PdfEdit = (() => {
     const name = t.doc.name.replace(/\.pdf$/i, "") + "-p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_") + ".pdf";
     const bytes = await busy(t, T("Đang tạo file PDF…"), () => PdfBuild.build(srcList(t), picked, encryptOf(t)));
     if (!bytes) return;
-    const at = Views.where(t.doc.id), gi = Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
-    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi });
-    Docs.update(doc, { dirty: true });
+    await toTab(t, bytes, name);
     StatusBar.msg(T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }), "good");
   }
+  // New, unsaved PDF tab in the view beside t (or the focused view when t is null).
+  async function toTab(t, bytes, name) {
+    const at = t ? Views.where(t.doc.id) : -1, gi = t && Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
+    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi });
+    Docs.update(doc, { dirty: true });
+    return doc;
+  }
 
-  // ＋📄: pages of other PDFs after the selection (each file once; a protected one asks for its password).
-  async function insertFile(t) {
+  // → { pdf, n, password } or null when the user gives up on the password; throws on a broken file.
+  async function openFile(file) {
+    let o = await PdfEngine.open(file), pw;
+    while (o.need) {
+      pw = prompt(o.wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name: file.name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name: file.name }));
+      if (pw == null) return null;
+      o = await PdfEngine.open(file, pw);
+    }
+    return { pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null };
+  }
+
+  // ＋📄: pages of other PDFs after (or before) the selection (each file once; a protected one asks for its password).
+  async function insertFile(t, before = false) {
     let picked;
     try { picked = (await LocalFs.pickFiles()).filter(x => PdfTab.isPdf(x.file.name)); } catch (e) { StatusBar.msg(e.message, "bad"); return; }
     for (const { file } of picked) {
       try {
-        let o = await PdfEngine.open(file), pw;
-        while (o.need) {
-          pw = prompt(o.wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name: file.name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name: file.name }));
-          if (pw == null) break;
-          o = await PdfEngine.open(file, pw);
-        }
-        if (o.need) continue;
-        t.srcs.push({ name: file.name, blob: file, pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null });
-        const r = PdfModel.insertSource(t.pages, t.sel, t.srcs.length - 1, o.doc.numPages);
+        const o = await openFile(file);
+        if (!o) continue;
+        t.srcs.push({ name: file.name, blob: file, pdf: o.pdf, n: o.n, password: o.password });
+        const r = PdfModel.insertSource(t.pages, t.sel, t.srcs.length - 1, o.n, before);
         apply(t, r.pages, r.added);
       } catch (e) { StatusBar.msg(T("Không đọc được PDF “{name}”: {msg}", { name: file.name, msg: e.message }), "bad"); }
     }
@@ -106,6 +117,8 @@ const PdfEdit = (() => {
     const outline = await t.srcs[0].pdf.getOutline().catch(() => null);
     const overwrite = !asNew && !!doc.handle;
     if (overwrite && !confirm(T("Ghi đè “{name}” bằng bản đã sửa ({n} trang)?", { name: doc.name, n: t.pages.length }) + (outline?.length ? "\n\n" + T("Bookmark (mục lục) của file gốc chưa được giữ khi lưu.") : "") + "\n\n" + T("Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác."))) return;
+    let target = null;
+    try { if (!overwrite && !(target = await LocalFs.saveTarget(doc.name))) return; } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); return; }
     const bytes = await busy(t, T("Đang ghi PDF…"), () => PdfBuild.build(srcList(t), t.pages, encryptOf(t)));
     if (!bytes) return;
     const out = new File([bytes], doc.name, { type: "application/pdf" }), note = t.srcs[0].password === "" ? " " + T("(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)") : "";
@@ -118,8 +131,7 @@ const PdfEdit = (() => {
         StatusBar.msg(T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, "good", () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
         return;
       }
-      const r = await LocalFs.saveAs(doc.name, out);
-      if (!r) return;
+      const r = await LocalFs.writeTarget(target, out);
       if (r.handle) { Docs.update(doc, { handle: r.handle }); Docs.rename(doc, r.name); RecentFiles.add(r.handle); }
       await done(t, out);
       StatusBar.msg((r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note, "good");
@@ -184,5 +196,5 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm };
+  return { apply, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf };
 })();

@@ -173,12 +173,14 @@ const LocalFs = (() => {
     await w.close();
   }
 
-  // → { handle, name, downloaded } or null when the user cancels the picker.
-  async function saveAs(name, data) {
-    if (!canSave) { Dom.download(data, name); return { handle: null, name, downloaded: true }; }
-    try { const h = await showSaveFilePicker({ suggestedName: name }); await writeHandle(h, data); return { handle: h, name: h.name, downloaded: false }; }
+  // Picker first (it needs the click's user activation), bytes later: → { handle, name, downloaded } or null when cancelled.
+  async function saveTarget(name) {
+    if (!canSave) return { handle: null, name, downloaded: true };
+    try { const h = await showSaveFilePicker({ suggestedName: name }); return { handle: h, name: h.name, downloaded: false }; }
     catch (e) { if (aborted(e)) return null; throw e; }
   }
+  async function writeTarget(target, data) { if (target.handle) await writeHandle(target.handle, data); else Dom.download(data, target.name); return target; }
+  const saveAs = async (name, data) => { const t = await saveTarget(name); return t && writeTarget(t, data); };
 
-  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, readable, writable, exists, create, remove, rename, renameDetached, canPick, canDir, canSave, MAX_ENTRIES };
+  return { pickFiles, pickDirectory, fromHandle, fromEntry, fromFileList, readText, encode, writeHandle, saveAs, saveTarget, writeTarget, readable, writable, exists, create, remove, rename, renameDetached, canPick, canDir, canSave, MAX_ENTRIES };
 })();

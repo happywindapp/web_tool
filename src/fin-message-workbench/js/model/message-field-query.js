@@ -185,7 +185,7 @@ const FinQuery = (() => {
 
   function summarize(rows, chks, msgs, result) {
     const rs = rows || [], cs = chks || [], ms = msgs || [];
-    const typeMap = new Map(), ruleMap = new Map(), dateMap = new Map();
+    const typeMap = new Map(), ruleMap = new Map(), dateMap = new Map(), secMap = new Map(), nakMap = new Map();
     const summary = { total: rs.length, clean: 0, withErrors: 0, withWarns: 0, totalErrors: 0, totalWarns: 0, unknown: 0, ack: 0, nak: 0, fileIssues: (result && result.issues ? result.issues.length : 0) };
     const addRule = (x, msgIdx) => {
       const id = x.ruleId || "unknown";
@@ -206,7 +206,23 @@ const FinQuery = (() => {
       summary.totalErrors += r.e || 0;
       summary.totalWarns += r.w || 0;
       if (r.unknown) summary.unknown++;
-      if (m && m.kind === "ack" && m.ack) { if (m.ack.status === "ACK") summary.ack++; else if (m.ack.status === "NAK") summary.nak++; }
+      if (m && m.kind === "ack" && m.ack) {
+        if (m.ack.status === "ACK") summary.ack++;
+        else if (m.ack.status === "NAK") {
+          summary.nak++;
+          const code = (m.ack.code || "").trim() || "(?)";
+          let nk = nakMap.get(code);
+          if (!nk) { nk = { code, count: 0, meaning: m.ack.code && typeof FinFormats !== "undefined" ? FinFormats.nak(m.ack.code) : null, query: m.ack.code ? `405=${m.ack.code}` : "MT=NAK" }; nakMap.set(code, nk); }
+          nk.count++;
+        }
+      }
+      if (r.sec && !(m && m.ackIndex >= 0)) {
+        let se = secMap.get(r.sec);
+        if (!se) { se = { sec: r.sec, count: 0, errMsgs: 0, warnMsgs: 0, query: `35B=${r.sec}` }; secMap.set(r.sec, se); }
+        se.count++;
+        if (r.e > 0) se.errMsgs++;
+        if (r.w > 0) se.warnMsgs++;
+      }
 
       let t = typeMap.get(r.typeKey);
       if (!t) { t = { key: r.typeKey, mt: r.mt, sub, label: r.type, io: r.io, sampled: r.sampled, unknown: !!r.unknown, count: 0, errMsgs: 0, warnMsgs: 0 }; typeMap.set(r.typeKey, t); }
@@ -248,7 +264,9 @@ const FinQuery = (() => {
     })).sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1) || b.msgCount - a.msgCount || b.occurrences - a.occurrences || a.ruleId.localeCompare(b.ruleId));
 
     const byDate = [...dateMap.values()].sort((a, b) => (!a.date ? 1 : !b.date ? -1 : b.date.localeCompare(a.date)));
-    return { summary, byType, byRule, byDate };
+    const bySecurity = [...secMap.values()].sort((a, b) => b.count - a.count || a.sec.localeCompare(b.sec));
+    const byNak = [...nakMap.values()].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+    return { summary, byType, byRule, byDate, bySecurity, byNak };
   }
 
   return { parse, match, mask, dateOf, summarize };

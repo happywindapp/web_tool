@@ -1,42 +1,97 @@
-// Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation added, blank pages w×h pt.
+// Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation + crop applied, blank pages w×h pt;
+// parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all).
 const PdfBuild = (() => {
-  // Worker side (stringified).
+  // Worker side (stringified, with norm / turn / grid / fit of PdfGeom).
   function handlers() {
     const ALL = { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true };
+    async function open(srcs, pages) {
+      const docs = new Map();
+      for (const s of new Set(pages.filter(p => p.s >= 0).map(p => p.s))) {
+        const x = srcs[s];
+        if (!x) throw new Error("source " + s);
+        docs.set(s, await self.pdfLib.PDFDocument.load(x.bytes, x.password == null ? {} : { password: x.password }));
+      }
+      return docs;
+    }
+    // Visible box (pt, page space) of a page shown with crop c (c is in the page's own-rotation view).
+    function box(pg, c) {
+      const b = pg.getCropBox();
+      if (!c) return b;
+      const k = turn(c, 360 - norm(pg.getRotation().angle));
+      return { x: b.x + k[0] * b.width, y: b.y + k[1] * b.height, width: (k[2] - k[0]) * b.width, height: (k[3] - k[1]) * b.height };
+    }
+    // cantoo AES-256 writes /Info strings that decrypt to garbage ⇒ a protected file gets no Info at all.
+    async function finish(out, docs, lock, encrypt) {
+      const main = docs.get(0);
+      if (main && !lock) {
+        for (const [get, set] of [["getTitle", "setTitle"], ["getAuthor", "setAuthor"], ["getSubject", "setSubject"], ["getCreator", "setCreator"]]) { const v = main[get](); if (v) out[set](v); }
+        const kw = main.getKeywords(), made = main.getCreationDate();
+        if (kw) out.setKeywords([kw]);
+        if (made) out.setCreationDate(made);
+      }
+      // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
+      if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
+      return out.save({ useObjectStreams: true });
+    }
+    async function make(docs, pages, encrypt) {
+      const P = self.pdfLib, lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), copies = new Map(), next = new Map();
+      for (const [s, d] of docs) { const list = pages.filter(p => p.s === s).map(p => p.i); if (list.length) copies.set(s, await out.copyPages(d, list)); }
+      for (const p of pages) {
+        let pg;
+        if (p.s < 0) pg = out.addPage([p.w, p.h]);
+        else { const k = (next.get(p.s) ?? -1) + 1; next.set(p.s, k); pg = out.addPage(copies.get(p.s)[k]); }
+        if (p.c && p.s >= 0) { const b = box(pg, p.c); pg.setMediaBox(b.x, b.y, b.width, b.height); pg.setCropBox(b.x, b.y, b.width, b.height); }
+        if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
+      }
+      return finish(out, docs, lock, encrypt);
+    }
     return {
       async build({ srcs, pages, encrypt }) {
-        // cantoo AES-256 writes /Info strings that decrypt to garbage ⇒ a protected file gets no Info at all.
-        const lock = !!encrypt?.password, P = self.pdfLib, out = await P.PDFDocument.create({ updateMetadata: !lock }), docs = new Map(), copies = new Map(), next = new Map();
-        for (const s of new Set(pages.filter(p => p.s >= 0).map(p => p.s))) {
-          const x = srcs[s];
-          if (!x) throw new Error("source " + s);
-          docs.set(s, await P.PDFDocument.load(x.bytes, x.password == null ? {} : { password: x.password }));
-        }
-        for (const [s, d] of docs) copies.set(s, await out.copyPages(d, pages.filter(p => p.s === s).map(p => p.i)));
+        const bytes = await make(await open(srcs, pages), pages, encrypt);
+        return { $value: bytes, $transfer: [bytes.buffer] };
+      },
+      async parts({ srcs, parts, encrypt }, progress) {
+        const docs = await open(srcs, parts.flat()), outs = [];
+        for (const part of parts) { outs.push(await make(docs, part, encrypt)); progress(outs.length); }
+        return { $value: outs, $transfer: outs.map(b => b.buffer) };
+      },
+      // mode "nup": n pages per sheet (grid order z / n); mode "fit": every page fitted and centred on sheet (null = the first page's size), keep = turn the sheet with the page.
+      async layout({ srcs, pages, encrypt, mode, n, order, sheet, keep }, progress) {
+        const P = self.pdfLib, docs = await open(srcs, pages), lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), items = [];
         for (const p of pages) {
-          let pg;
-          if (p.s < 0) pg = out.addPage([p.w, p.h]);
-          else { const k = (next.get(p.s) ?? -1) + 1; next.set(p.s, k); pg = out.addPage(copies.get(p.s)[k]); }
-          if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
+          if (p.s < 0) { items.push({ w: p.r % 180 ? p.h : p.w, h: p.r % 180 ? p.w : p.h }); continue; }
+          const pg = docs.get(p.s).getPage(p.i), b = box(pg, p.c), rot = norm(pg.getRotation().angle + p.r), w = rot % 180 ? b.height : b.width, h = rot % 180 ? b.width : b.height;
+          // A page without /Contents cannot be embedded: it is blank anyway.
+          if (!pg.node.Contents()) { items.push({ w, h }); progress(items.length); continue; }
+          const emb = await out.embedPage(pg, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height });
+          items.push({ emb, rot, cw: b.width, ch: b.height, w, h });
+          progress(items.length);
         }
-        const main = docs.get(0);
-        if (main && !lock) {
-          for (const [get, set] of [["getTitle", "setTitle"], ["getAuthor", "setAuthor"], ["getSubject", "setSubject"], ["getCreator", "setCreator"]]) { const v = main[get](); if (v) out[set](v); }
-          const kw = main.getKeywords(), made = main.getCreationDate();
-          if (kw) out.setKeywords([kw]);
-          if (made) out.setCreationDate(made);
+        // drawPage turns counter-clockwise around (x, y): shift so the turned page lands in its box.
+        const draw = (page, e, cell) => {
+          if (!e.emb) return;
+          const f = fit(e.w, e.h, cell), s = f.s, off = { 0: [0, 0], 90: [0, e.cw * s], 180: [e.cw * s, e.ch * s], 270: [e.ch * s, 0] }[e.rot];
+          page.drawPage(e.emb, { x: f.x + off[0], y: f.y + off[1], xScale: s, yScale: s, rotate: P.degrees(-e.rot) });
+        };
+        if (mode === "nup") {
+          const g = grid(n, order, sheet);
+          for (let k = 0; k < items.length; k += g.cells.length) { const page = out.addPage([g.W, g.H]); g.cells.forEach((cell, j) => { if (items[k + j]) draw(page, items[k + j], cell); }); }
+        } else {
+          for (const e of items) {
+            let [W, H] = sheet || [items[0].w, items[0].h];
+            if (keep && (e.w > e.h) !== (W > H)) [W, H] = [H, W];
+            draw(out.addPage([W, H]), e, { x: 0, y: 0, w: W, h: H });
+          }
         }
-        // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
-        if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
-        const bytes = await out.save({ useObjectStreams: true });
+        const bytes = await finish(out, docs, lock, encrypt);
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
     };
   }
-  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => "const HANDLERS = (" + handlers + ")();" });
+  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => ["norm", "turn", "grid", "fit"].map(k => "const " + k + " = " + PdfGeom[k] + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();" });
 
-  // srcs: [{ blob, password } | null] by source index; → Uint8Array.
-  async function build(srcs, pages, encrypt = null) {
+  // srcs: [{ blob, password } | null] by source index; only the sources the pages use are read.
+  async function payload(srcs, pages) {
     const used = new Set(pages.filter(p => p.s >= 0).map(p => p.s)), list = [], transfer = [];
     for (let s = 0; s < srcs.length; s++) {
       if (!used.has(s) || !srcs[s]) { list.push(null); continue; }
@@ -44,7 +99,24 @@ const PdfBuild = (() => {
       transfer.push(bytes);
       list.push({ bytes, password: srcs[s].password ?? null });
     }
-    return worker.call("build", { srcs: list, pages: pages.map(({ s, i, r, w, h }) => ({ s, i, r, w, h })), encrypt }, { transfer });
+    return { list, transfer };
   }
-  return { build, handlers, stop: () => worker.stop() };
+  const bare = pages => pages.map(({ s, i, r, w, h, c }) => ({ s, i, r, w, h, c }));
+
+  // → Uint8Array
+  async function build(srcs, pages, encrypt = null) {
+    const { list, transfer } = await payload(srcs, pages);
+    return worker.call("build", { srcs: list, pages: bare(pages), encrypt }, { transfer });
+  }
+  // parts: [[pages]] → [Uint8Array]; progress(files done).
+  async function parts(srcs, list, encrypt = null, progress) {
+    const p = await payload(srcs, list.flat());
+    return worker.call("parts", { srcs: p.list, parts: list.map(bare), encrypt }, { transfer: p.transfer, progress });
+  }
+  // opts: { mode: "nup" | "fit", n, order, sheet: [w, h] | null, keep } → Uint8Array; progress(pages read).
+  async function layout(srcs, pages, encrypt = null, opts = {}, progress) {
+    const p = await payload(srcs, pages);
+    return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
+  }
+  return { build, parts, layout, handlers, stop: () => worker.stop() };
 })();

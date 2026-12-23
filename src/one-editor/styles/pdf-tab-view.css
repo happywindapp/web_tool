@@ -35,3 +35,13 @@
   @media (prefers-reduced-motion:reduce) { .pdt-thumb { transition:none; } }
   @media (pointer:coarse) { .fi.pdt .fi-bar > .fi-nav, .pdt-pnav > .fi-nav, .pdt-range { min-height:36px; } .pdt-cell { touch-action:pan-y; } }
   @media (max-width:520px) { .pdt-cell { width:116px; } .pdt-thumb { width:100px; height:100px; } .pdt-body { gap:6px; padding:6px; } }
+  /* Split / merge / crop dialogs (SplitJoin.dialog frame) */
+  .pdt-dlg { max-width:min(40em, 94vw); }
+  .pdt-dlg .pdt-range { flex:1 1 8em; }
+  .pdt-mm { display:flex; flex-wrap:wrap; gap:4px 12px; }
+  .pdt-mlist { display:flex; flex-direction:column; gap:4px; max-height:40vh; overflow:auto; margin:4px 0; }
+  .pdt-mrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .pdt-mrow > b { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .pdt-mrow > .pdt-range { flex:0 1 9em; }
+  .pdt-mn { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .sj-opt.off { opacity:.55; }

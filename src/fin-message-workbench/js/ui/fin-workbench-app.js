@@ -22,7 +22,8 @@ const FinApp = (() => {
   // After a filter change: visible rows, selection kept when still visible, list + details + status.
   function refresh() {
     FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs(), chks: S.a.chks });
-    S.vis = FinFilter.visible();
+    const rawVis = FinFilter.visible();
+    S.vis = FinList.sortVis(rawVis, S.a.rows);
     // No valid selection (new text, filtered out): the first message with an error, else the first one.
     const fresh = !S.vis.includes(S.sel), bad = S.vis.find(i => S.a.rows[i].e > 0);
     if (fresh) S.sel = bad !== undefined ? bad : S.vis.length ? S.vis[0] : -1;
@@ -32,6 +33,8 @@ const FinApp = (() => {
     if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
     FinStatus.render(S.a, S.vis);
     FinQuickFixUi.sync(S.raw, S.a);
+    const mineWrap = $("onlyMineWrap");
+    if (mineWrap) mineWrap.hidden = !FinMember.get(S.tab);
     showDetail();
   }
 
@@ -66,6 +69,10 @@ const FinApp = (() => {
     S.a.chks.forEach(c => { const t = c.identity.other; if (t) other.set(t, (other.get(t) || 0) + 1); });
     const out = [...other].map(([tab, n]) => `<div>${Dom.esc(n === 1 ? T("Điện này thuộc tab {tab} — Chuyển?", { tab: FinTabs.label(tab) }) : T("{n} điện thuộc tab {tab} — Chuyển?", { n, tab: FinTabs.label(tab) }))}`
       + ` <button data-move="${tab}">${Dom.esc(T("Chuyển sang {tab}", { tab: FinTabs.label(tab) }))}</button></div>`);
+    if (typeof FinLogExtract !== "undefined") {
+      const hit = FinLogExtract.detect(S.raw);
+      if (hit) out.push(`<div>${Dom.esc(T("Phát hiện {n} điện bị escape / bọc trong log — Rút & giải mã?", { n: I18n.num(hit.count) }))} <button data-extract="1">${Dom.esc(T("Rút điện từ log"))}</button></div>`);
+    }
     if (FixHandoff.has(S.raw)) out.push(FixHandoff.html());
     $("banner").innerHTML = out.join("");
     FixHandoff.fill($("banner"), S.raw);
@@ -206,7 +213,7 @@ const FinApp = (() => {
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });
-    FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse });
+    FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse, refresh });
     if (q && q !== "read") S.pending = { mode: q, extra: null };
     FinLink.init({ snapshot, open, demo, note, analyse, tooBig: TOO_BIG, state: () => ({ tab: S.tab, text: S.raw, a: S.a, vis: S.vis }), loadDefault: () => load(S.tab) });
     addEventListener("load", missingMode);

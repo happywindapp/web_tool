@@ -2,7 +2,7 @@
 const FinComposeMode = (() => {
   const esc = s => Dom.esc(s);
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
-  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null };
+  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null, specMode: false };
   let el = null, tools = null, pending = null, pendingHandoff = null, handoffOk = true, errNote = false;
 
   const GROUPS = [["out", "Gửi đi"], ["in", "Giả lập VSD/CCP gửi về"], ["ack", "ACK/NAK"]];
@@ -16,6 +16,8 @@ const FinComposeMode = (() => {
   function skeleton() {
     tools.innerHTML = `<label class="cm-type">${esc(T("Loại điện"))} <select id="cmType"></select></label>
       <span id="cmFlag" class="cm-flag" hidden title="${esc(T("Loại này dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>
+      <label class="chk" id="cmSpecWrap" hidden title="${esc(T("Chuyển điện tạo ra từ dạng hệ thống sang dạng đúng spec VSD (chỉ áp cho loại có lệch spec)"))}"><input type="checkbox" id="cmSpec">${esc(T("Chuẩn Spec"))}</label>
+      <select id="cmFault" class="cm-fault" hidden title="${esc(T("Chèn nhanh lỗi có chủ đích để test kịch bản negative (UAT)"))}"></select>
       <button id="cmClone" title="${esc(T("Giữ form, tăng số tham chiếu (SEME / :20:) để tạo điện kế tiếp"))}">⧉ ${esc(T("Nhân bản"))}</button>
       <button id="cmSave" class="main" title="${esc(T("Tải điện về máy (không gửi đi đâu)"))}">⬇ ${esc(T("Tải .fin"))}</button>
       <button id="cmCopy">📋 ${esc(T("Chép"))}</button>
@@ -55,8 +57,25 @@ const FinComposeMode = (() => {
     return et && et.profile === cur.tab ? FinCompose.compose(et.id, FinComposeForm.composeOpts(FinComposeShare.load(cur.tab, et.id), bic())) : "";
   }
 
+  function syncQaControls() {
+    const t = type(), specWrap = $("cmSpecWrap"), specCb = $("cmSpec"), faultSel = $("cmFault");
+    if (typeof FinComposeQa === "undefined" || !t) return;
+    const canSpec = FinComposeQa.hasSpecMode(t);
+    if (specWrap) specWrap.hidden = !canSpec;
+    if (!canSpec) cur.specMode = false;
+    if (specCb) specCb.checked = cur.specMode;
+    if (faultSel) {
+      const list = FinComposeQa.faults(t, FinComposeForm.fields(t, cur.state.nak));
+      faultSel.hidden = !list.length;
+      faultSel.innerHTML = `<option value="">🧪 ${esc(T("Chèn lỗi test…"))}</option>`
+        + list.map(f => `<option value="${esc(f.id)}">${esc(T(f.label))}</option>`).join("");
+    }
+  }
+
   function refresh() {
-    const t = type(), text = FinCompose.compose(t.id, { ...FinComposeForm.composeOpts(cur.state, bic()), echo: echoOf(t, cur.state) });
+    const t = type();
+    let text = FinCompose.compose(t.id, { ...FinComposeForm.composeOpts(cur.state, bic()), echo: echoOf(t, cur.state) });
+    if (cur.specMode && typeof FinComposeQa !== "undefined") text = FinComposeQa.toSpec(text, t);
     FinComposePreview.update({ text, tab: cur.tab, name: FinCompose.fileName(t.id, text, cur.stamp) });
     const bad = FinComposeFields.errorCount();
     if (bad) note(T("✖ {n} ô có lỗi — xem dòng đỏ trong form.", { n: bad }), "bad");
@@ -68,6 +87,7 @@ const FinComposeMode = (() => {
     const t = type(), et = FinCatalog.type(FinComposeShare.echoType(cur.tab));
     $("cmFlag").hidden = t.sampled;
     $("cmDesc").textContent = L(t.desc);
+    syncQaControls();
     FinComposeFields.render({ box: $("cmForm"), t, list: FinComposeForm.fields(t, cur.state.nak), state: cur.state, bic, origin: cur.origin,
       lastLabel: et && et.profile === cur.tab ? code(et) : "", onChange });
   }
@@ -86,6 +106,7 @@ const FinComposeMode = (() => {
     cur.type = typeId;
     cur.state = state || FinComposeShare.load(cur.tab, typeId);
     cur.origin = origin || null;
+    cur.specMode = false;
     cur.stamp = Date.now();
     FinComposePreview.resetName();
     FinComposeShare.save(cur.tab, cur.type, cur.state);
@@ -132,6 +153,22 @@ const FinComposeMode = (() => {
 
   function bindToolbar() {
     $("cmType").onchange = e => pick(e.target.value);
+    if ($("cmSpec")) $("cmSpec").onchange = e => {
+      cur.specMode = e.target.checked;
+      refresh();
+      note(cur.specMode ? T("Đang xem trước dạng đúng Spec VSD (bỏ tick để quay về dạng hệ thống).") : T("Đã quay về dạng hệ thống."));
+    };
+    if ($("cmFault")) $("cmFault").onchange = e => {
+      const id = e.target.value;
+      e.target.value = "";
+      if (!id || typeof FinComposeQa === "undefined") return;
+      const t = type(), list = FinComposeForm.fields(t, cur.state.nak);
+      const res = FinComposeQa.applyFault(id, t, list, cur.state, FinComposePreview.text());
+      if (!res) return;
+      if (res.switchType) pick(res.switchType, res.state);
+      else onChange(res.state, true);
+      note(T(res.msg, res.params), "warn");
+    };
     $("cmClone").onclick = () => {
       const before = cur.state;
       cur.origin = null;

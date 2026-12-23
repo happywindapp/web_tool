@@ -28,6 +28,47 @@ const FinFlow = (() => {
   const countErrors = issues => (issues || []).filter(x => x.level === "error").length;
   const countWarns = issues => (issues || []).filter(x => x.level === "warn").length;
 
+  function toUtcMs(y, mo, d, h, mi, s) {
+    const dt = Date.UTC(y, mo - 1, d, h, mi, s || 0);
+    return Number.isFinite(dt) ? dt : null;
+  }
+
+  // Best-effort message timestamp in UTC ms (ACK 177 → 98C::TRAD → Block 2 outputDate+outputTime / MIR date+inputTime).
+  function timestampMs(m) {
+    if (!m) return null;
+    if (m.kind === "ack" && m.ack && m.ack.time) {
+      const t = m.ack.time.trim();
+      const a = /^(\d{4})(\d{2})(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/.exec(t);
+      if (a) return toUtcMs(+a[1], +a[2], +a[3], +a[4], +a[5], +a[6]);
+      const b = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(t);
+      if (b) return toUtcMs(2000 + +b[1], +b[2], +b[3], +b[4], +b[5], 0);
+    }
+    const f98c = (m.fields || []).find(f => f.tag === "98C" && /^\d{14}/.test(f.value.trim()));
+    if (f98c) {
+      const s = f98c.value.trim();
+      return toUtcMs(+s.slice(0, 4), +s.slice(4, 6), +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12), +s.slice(12, 14));
+    }
+    const b2 = m.b2;
+    if (b2 && /^\d{6}$/.test(b2.outputDate || "") && /^\d{4}$/.test(b2.outputTime || "")) {
+      const d = b2.outputDate, tm = b2.outputTime;
+      return toUtcMs(2000 + +d.slice(0, 2), +d.slice(2, 4), +d.slice(4, 6), +tm.slice(0, 2), +tm.slice(2, 4), 0);
+    }
+    if (b2 && b2.mir && /^\d{6}/.test(b2.mir) && /^\d{4}$/.test(b2.inputTime || "")) {
+      const d = b2.mir.slice(0, 6), tm = b2.inputTime;
+      return toUtcMs(2000 + +d.slice(0, 2), +d.slice(2, 4), +d.slice(4, 6), +tm.slice(0, 2), +tm.slice(2, 4), 0);
+    }
+    return null;
+  }
+
+  function formatDuration(sec) {
+    if (sec === null || sec === undefined || sec < 0 || !Number.isFinite(sec)) return "";
+    const s = Math.round(sec);
+    if (s < 60) return `${s}s`;
+    if (s < 3600) return `${Math.floor(s / 60)}m${s % 60 ? `${s % 60}s` : ""}`;
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return `${h}h${m ? `${m}m` : ""}`;
+  }
+
   function guessProfile(group, messages, opts) {
     if (opts && opts.profile) return opts.profile;
     for (const i of group) {
@@ -180,7 +221,18 @@ const FinFlow = (() => {
       || steps.find(s => s.typeId) || steps[0];
     const leadType = lead && lead.typeId ? FinCatalog.type(lead.typeId) : null;
     const label = leadType ? leadType.name : lead && lead.role === "nak" ? ["NAK (không có bản sao)", "NAK (no echo)"] : lead && lead.role === "ack" ? ["ACK (không có bản sao)", "ACK (no echo)"] : ["Không rõ loại", "Unknown type"];
-    return { key, refs, profile, label, steps, missing, issues, status: issues.length ? "error" : missing.length ? "missing" : "ok" };
+
+    let ackLatencySec = null;
+    for (const [sentIdx, ackIdx] of ackBySent) {
+      const t0 = timestampMs(messages[sentIdx]), t1 = timestampMs(messages[ackIdx]);
+      if (t0 !== null && t1 !== null && t1 >= t0) {
+        const diff = (t1 - t0) / 1000;
+        if (ackLatencySec === null || diff > ackLatencySec) ackLatencySec = diff;
+      }
+    }
+    const times = group.map(i => timestampMs(messages[i])).filter(t => t !== null);
+    const spanSec = times.length >= 2 ? (Math.max(...times) - Math.min(...times)) / 1000 : null;
+    return { key, refs, profile, label, steps, missing, issues, ackLatencySec, spanSec, status: issues.length ? "error" : missing.length ? "missing" : "ok" };
   }
 
   function build(messages, opts = {}) {
@@ -195,5 +247,5 @@ const FinFlow = (() => {
     return { total: groups.length, ok, missing, error };
   }
 
-  return { build, summary, followMap };
+  return { build, summary, followMap, timestampMs, formatDuration };
 })();

@@ -1,4 +1,5 @@
-// PDF tab page list: [{ k, s, i, r, w?, h? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270.
+// PDF tab page list: [{ k, s, i, r, w?, h?, c? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270,
+// c crop [x0, y0, x1, y1] as fractions of the page as pdf.js shows it unrotated by r (y up).
 // Every op returns a new array (old one kept for undo); keys = Set / array of selected k.
 const PdfModel = (() => {
   let seq = 0;
@@ -43,18 +44,39 @@ const PdfModel = (() => {
     const last = idx[idx.length - 1];
     return last >= pages.length - 1 ? pages : move(pages, keys, last + 2);
   }
-  // New pages of source s (n pages) after the selection (none ⇒ end); → { pages, added }.
-  function insertSource(pages, keys, s, n) {
-    const sel = has(keys), at = pages.reduce((a, p, i) => (sel(p) ? i + 1 : a), pages.length), add = init(n, s);
+  // New pages of source s (n pages) after the selection (none ⇒ end), or before its first page; → { pages, added }.
+  function insertSource(pages, keys, s, n, before = false) {
+    const sel = has(keys), first = pages.findIndex(sel), add = init(n, s);
+    const at = before ? Math.max(0, first) : pages.reduce((a, p, i) => (sel(p) ? i + 1 : a), pages.length);
     return { pages: [...pages.slice(0, at), ...add, ...pages.slice(at)], added: add.map(p => p.k) };
   }
+  // Each selected page → the pages fn(p) returns (overrides; c: null drops the crop); the first keeps its key. → { pages, added }.
+  function expand(pages, keys, fn) {
+    const sel = has(keys), out = [], added = [];
+    for (const p of pages) {
+      if (!sel(p)) { out.push(p); continue; }
+      fn(p).forEach((x, j) => { const q = { ...p, ...x, k: j ? key() : p.k }; if (!q.c) delete q.c; out.push(q); if (j) added.push(q.k); });
+    }
+    return { pages: out, added };
+  }
+  // a1 b1 a2 b2 …, the longer list's rest at the end.
+  const alternate = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, k) => [a[k], b[k]]).flat().filter(x => x !== undefined);
+  // Duplex scan in one file: first half fronts, second half backs in reverse ⇒ reading order (the selection, or every page when < 2 are selected).
+  function interleave(pages, keys) {
+    const sel = has(keys), at = pages.map((p, i) => (sel(p) ? i : -1)).filter(i => i >= 0), idx = at.length < 2 ? pages.map((_, i) => i) : at;
+    const list = idx.map(i => pages[i]), half = Math.ceil(list.length / 2), mixed = alternate(list.slice(0, half), list.slice(half).reverse()), out = pages.slice();
+    idx.forEach((i, j) => { out[i] = mixed[j]; });
+    return out;
+  }
   const pick = (pages, keys) => pages.filter(has(keys));
-  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r);
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r && String(p.c) === String(b[i].c));
   // Source indexes the pages still use (blank pages need none).
   const used = pages => [...new Set(pages.filter(p => p.s >= 0).map(p => p.s))].sort((a, b) => a - b);
   // Hot exit form without keys; restore gives fresh keys.
-  const plain = pages => pages.map(({ s, i, r, w, h }) => (s < 0 ? { s, i, r, w, h } : { s, i, r }));
-  const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r)).map(p => ({ ...p, k: key() }));
+  const plain = pages => pages.map(({ s, i, r, w, h, c }) => (s < 0 ? { s, i, r, w, h } : c ? { s, i, r, c } : { s, i, r }));
+  const okCrop = c => Array.isArray(c) && c.length === 4 && c.every(v => typeof v === "number" && v >= 0 && v <= 1) && c[0] < c[2] && c[1] < c[3];
+  const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r))
+    .map(p => { const q = { ...p, k: key() }; if (!okCrop(q.c)) delete q.c; return q; });
 
   // Undo / redo of whole page lists (cheap: pages are small objects shared between states).
   function history(limit = 50) {
@@ -68,5 +90,5 @@ const PdfModel = (() => {
     };
   }
 
-  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, pick, same, used, plain, revive, history };
+  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, expand, alternate, interleave, pick, same, used, plain, revive, okCrop, history };
 })();

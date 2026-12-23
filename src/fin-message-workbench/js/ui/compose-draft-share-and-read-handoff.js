@@ -104,6 +104,19 @@ const FinComposeShare = (() => {
       return true;
     }
 
+    if (req.kind === "edit") {
+      const built = FinReply.buildEdit(req.msg, { profileId: tab, memberBic: bic });
+      if (!built) { FinApp.note(T("✖ Không mở được điện này trong Tạo điện (loại điện chưa có trong catalog)."), "bad"); return false; }
+      const fromLabel = headOf(req.msg, req.index);
+      const origin = { kind: "edit", fromLabel, mapped: built.mapped, nakHits: [], nakCode: "", nakReason: "" };
+      if (!FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin })) return false;
+      const lost = [];
+      if (built.dropped.length) lost.push(T("⚠ {n} field của điện gốc không có trong form ({keys})", { n: built.dropped.length, keys: [...new Set(built.dropped)].slice(0, 3).join(", ") }));
+      if (built.defaulted.length) lost.push(T("⚠ {n} field bắt buộc đang giữ giá trị mẫu", { n: built.defaulted.length }));
+      FinApp.note(T("Đã mở {from} trong Tạo điện — kiểm tra rồi tải .fin.", { from: fromLabel }) + (lost.length ? " " + lost.join(" · ") : ""), lost.length ? "warn" : undefined);
+      return true;
+    }
+
     const built = FinReply.buildReply(req.msg, req.targetId, { profileId: tab, memberBic: bic, usedRefs });
     if (!built) { FinApp.note(T("✖ Không tạo được điện trả lời từ điện đang chọn."), "bad"); return false; }
     const fromLabel = headOf(req.msg, req.index);
