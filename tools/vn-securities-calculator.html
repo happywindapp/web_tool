@@ -2494,6 +2494,1570 @@ const SecApp = (() => {
 SecApp.start();
 </script>
 <!-- Phase 04 (Trái phiếu) owns this partial: CSS/JS/i18n includes calling SecApp.registerTab({ id: "bond", ... }). -->
+<style>
+  /* Bond tab UI: dd/mm/yyyy + calendar picker, settlement preview, holiday warnings, cashflow tables & CSV bar. */
+  .date-wrap { display:flex; align-items:center; gap:4px; }
+  .date-wrap input[type="text"] { flex:1 1 auto; min-width:0; }
+  .pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.3em; height:2.15em;
+               border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; flex:none; }
+  .pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+  .pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+  @media (hover: hover) { .pick-wrap:hover { background:var(--hover); } }
+
+  .form .echo.ok { color:var(--good); }
+  .form .echo.warn { color:var(--warn); }
+  .form .settle-box { grid-column:1 / -1; padding:6px 10px; border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1));
+                      background:color-mix(in srgb, var(--acc) 8%, var(--panel));
+                      border:1px solid color-mix(in srgb, var(--acc) 30%, var(--panel)); line-height:1.45; }
+  .form .settle-box.warn { background:color-mix(in srgb, var(--warn) 12%, var(--panel));
+                           border-color:color-mix(in srgb, var(--warn) 45%, var(--panel)); }
+  .form .settle-box.bad { background:color-mix(in srgb, var(--bad) 10%, var(--panel));
+                          border-color:var(--bad); color:var(--bad); }
+  .form .fld-row-hidden { display:none !important; }
+
+  .bond-warn { border:1px solid color-mix(in srgb, var(--warn) 55%, var(--panel));
+               background:color-mix(in srgb, var(--warn) 12%, var(--panel)); color:var(--ink);
+               border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .bond-warn ul { margin:4px 0 0; padding-left:1.3em; }
+
+  .bond-tbl-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 6px; }
+  .bond-tbl-bar h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); font-weight:650; }
+  .bond-tbl-bar button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 10px; }
+
+  table.grid td.l { color:var(--ink); }
+  table.grid tr.tot-row td { font-weight:650; background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }
+  table.grid tr.hl-row td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); font-weight:600; }
+  .bond-tag { display:inline-block; font-size:calc(11px * var(--ui-k, 1)); padding:1px 5px; border-radius:4px;
+              margin-left:4px; border:1px solid var(--line); background:var(--panel); color:var(--muted); vertical-align:middle; }
+  .bond-tag.rolled { border-color:color-mix(in srgb, var(--warn) 55%, var(--panel)); color:var(--warn); }
+  .bond-tag.fixed { border-color:color-mix(in srgb, var(--good) 50%, var(--panel)); color:var(--good); }
+  .bond-tag.ex { border-color:var(--bad); color:var(--bad); }
+
+  .bond-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
+                   font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  .bond-src-foot a { color:var(--acc); text-decoration:underline; }
+  :root[data-theme="dark"] .bond-src-foot a { color:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bond-src-foot a { color:#67e8f9; } }
+  #inMeta.bad { color:var(--bad); font-weight:600; }
+  #inMeta.good { color:var(--good); }
+
+  @media (max-width: 640px) {
+    .pick-wrap { width:2.6em; height:2.5em; }
+    .form .settle-box { margin-top:4px; }
+  }
+</style>
+<script>
+"use strict";
+// English UI dictionary for the Bonds tab (date pickers, T+n settlement, 7 calculators, tables, CSV, and samples).
+I18n.add({
+  "Chủ Nhật": "Sunday",
+  "Thứ Hai": "Monday",
+  "Thứ Ba": "Tuesday",
+  "Thứ Tư": "Wednesday",
+  "Thứ Năm": "Thursday",
+  "Thứ Sáu": "Friday",
+  "Thứ Bảy": "Saturday",
+  "Ngày nghỉ": "Holiday",
+  "Tết Dương lịch": "New Year's Day",
+  "Tết Nguyên Đán": "Lunar New Year (Tet)",
+  "Giỗ Tổ Hùng Vương": "Hung Kings Commemoration Day",
+  "Giải phóng miền Nam": "Reunification Day",
+  "Quốc tế Lao động": "International Workers' Day",
+  "Thương binh Liệt sĩ": "War Invalids & Martyrs Day",
+  "Quốc khánh": "National Day",
+  "Ngày Văn hóa Việt Nam": "Vietnam Cultural Day",
+  "{wd}, {d}": "{wd}, {d}",
+  "{wd}, {d} · Ngày giao dịch": "{wd}, {d} · Trading day",
+  "{wd}, {d} · Ngày giao dịch (dự kiến*)": "{wd}, {d} · Trading day (estimated*)",
+  "⚠ {wd}, {d} · Nghỉ ({reason}) — GD kế tiếp: {next}": "⚠ {wd}, {d} · Closed ({reason}) — next trading day: {next}",
+  "Chọn ngày trên lịch": "Pick date from calendar",
+  "→ Ngày thanh toán (T+{n}): {info}": "→ Settlement date (T+{n}): {info}",
+  "✖ Ngày thanh toán chưa đúng định dạng dd/mm/yyyy.": "✖ Settlement date must be in dd/mm/yyyy format.",
+  "✖ Ngày giao dịch chưa đúng định dạng dd/mm/yyyy.": "✖ Trade date must be in dd/mm/yyyy format.",
+  "✖ Chu kỳ thanh toán T+n phải là số nguyên từ 0 đến 10.": "✖ Settlement cycle T+n must be an integer from 0 to 10.",
+  "✖ Không tính được ngày thanh toán từ ngày giao dịch đã nhập.": "✖ Unable to compute settlement date from the entered trade date.",
+  "Ngày thanh toán {d} rơi vào ngày nghỉ ({reason}).": "Settlement date {d} falls on a non-trading day ({reason}).",
+  "Ngày giao dịch {d} rơi vào ngày nghỉ ({reason}).": "Trade date {d} falls on a non-trading day ({reason}).",
+  "Ngày thanh toán {d} (T+{n}) rơi vào ngày nghỉ ({reason}).": "Settlement date {d} (T+{n}) falls on a non-trading day ({reason}).",
+  "✖ Chưa nhập ngày (dd/mm/yyyy)": "✖ Date required (dd/mm/yyyy)",
+  "✖ Ngày không hợp lệ (dd/mm/yyyy)": "✖ Invalid date (dd/mm/yyyy)",
+  "✖ Chưa đọc được số": "✖ Cannot read number",
+  "✖ {n} lỗi cần sửa": "✖ {n} errors to fix",
+  "✔ Đã tải tệp CSV: {name}": "✔ Downloaded CSV: {name}",
+  "⚠ Lưu ý lịch giao dịch / điều khoản:": "⚠ Trading calendar / bond terms notices:",
+  "Nguồn luật: {law} — xem {doc}": "Legal source: {law} — see {doc}",
+
+  "1 lần/năm (hằng năm)": "1×/year (annual)",
+  "2 lần/năm (bán niên)": "2×/year (semi-annual)",
+  "4 lần/năm (hằng quý)": "4×/year (quarterly)",
+  "12 lần/năm (hằng tháng)": "12×/year (monthly)",
+  "Actual/Actual (ICMA) — TPCP ≥ 1 năm": "Actual/Actual (ICMA) — G-bonds ≥ 1Y",
+  "Actual/365 Fixed — TPDN / TPRL / < 1 năm": "Actual/365 Fixed — Corporate / Private / < 1Y",
+  "US (NASD) 30/360 — Excel basis 0": "US (NASD) 30/360 — Excel basis 0",
+  "Actual/360 — Excel basis 2": "Actual/360 — Excel basis 2",
+  "European 30/360 — Excel basis 4": "European 30/360 — Excel basis 4",
+  "Nhập thẳng ngày thanh toán": "Enter settlement date directly",
+  "Ngày giao dịch + T+n": "Trade date + T+n",
+  "T+0 (TPRL)": "T+0 (Private corporate bond)",
+  "T+1 (TPCP / TPDN)": "T+1 (G-bond / Listed corporate)",
+  "TPCP / công cụ nợ (phí Sở 0,0042%)": "G-bond / debt instrument (exchange fee 0.0042%)",
+  "TPDN niêm yết (phí Sở 0,0054%)": "Listed corporate bond (exchange fee 0.0054%)",
+  "TPRL trên HNX (phí Sở 0,0054%)": "Private-placement bond on HNX (exchange fee 0.0054%)",
+  "TPRL chuyển quyền ngoài sàn (0,0050%)": "Private-placement off-exchange transfer (0.0050%)",
+  "Cách nhập ngày thanh toán": "Settlement date input mode",
+  "Ngày thanh toán": "Settlement date",
+  "Ngày giao dịch": "Trade date",
+  "Chu kỳ thanh toán (T+n)": "Settlement cycle (T+n)",
+  "Mệnh giá": "Par value",
+  "Giá trị hoàn trả (tuỳ chọn)": "Redemption value (optional)",
+  "Để trống = Mệnh giá": "Leave blank = Par value",
+  "Lãi suất coupon (/năm)": "Coupon rate (/year)",
+  "Tần suất trả lãi": "Coupon frequency",
+  "Ngày phát hành (tuỳ chọn)": "Issue date (optional)",
+  "Ngày phát hành": "Issue date",
+  "Ngày trả lãi đầu (kỳ lẻ, tuỳ chọn)": "First coupon date (odd stub, optional)",
+  "Ngày đáo hạn": "Maturity date",
+  "Quy ước đếm ngày (basis)": "Day count convention (basis)",
+  "Ngày ĐKCC (tuỳ chọn)": "Record date (optional)",
+  "Lợi suất đáo hạn (YTM)": "Yield to maturity (YTM)",
+
+  "✖ Mệnh giá phải lớn hơn 0.": "✖ Par value must be greater than 0.",
+  "✖ Giá trị hoàn trả phải lớn hơn 0.": "✖ Redemption value must be greater than 0.",
+  "✖ Lãi suất coupon phải lớn hơn hoặc bằng 0.": "✖ Coupon rate must be ≥ 0.",
+  "✖ Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy.": "✖ Maturity date must be in dd/mm/yyyy format.",
+  "✖ Ngày phát hành chưa đúng định dạng dd/mm/yyyy.": "✖ Issue date must be in dd/mm/yyyy format.",
+  "✖ Ngày trả lãi đầu chưa đúng định dạng dd/mm/yyyy.": "✖ First coupon date must be in dd/mm/yyyy format.",
+  "✖ Ngày ĐKCC chưa đúng định dạng dd/mm/yyyy.": "✖ Record date must be in dd/mm/yyyy format.",
+  "✖ Ngày thanh toán phải nhỏ hơn ngày đáo hạn.": "✖ Settlement date must be before maturity date.",
+  "✖ Ngày phát hành phải nhỏ hơn ngày đáo hạn.": "✖ Issue date must be before maturity date.",
+  "✖ Ngày thanh toán nằm trước ngày phát hành.": "✖ Settlement date is before the issue date.",
+  "✖ Ngày trả lãi đầu tiên phải nằm giữa ngày phát hành và ngày đáo hạn.": "✖ First coupon date must be between issue and maturity dates.",
+  "Ngày thanh toán từ ngày GD {t} + T+{n} phiên = {s}.": "Settlement date from trade date {t} + T+{n} trading days = {s}.",
+
+  "Giá từ lợi suất": "Price from Yield",
+  "TT 107/2020/TT-BTC Điều 13 · TT 30/2019/TT-BTC · Excel PRICE": "Circular 107/2020/TT-BTC Art. 13 · Circular 30/2019/TT-BTC · Excel PRICE",
+  "✖ Lợi suất không hợp lệ (phải lớn hơn -f).": "✖ Invalid yield (must be greater than -f).",
+  "Ngày thanh toán sau ngày ĐKCC — vùng không hưởng lãi (lãi dồn tích âm).": "Settlement is after the record date — ex-interest window (negative accrued interest).",
+  "Giá gộp lãi TPCP làm tròn xuống đơn vị đồng (GG, TT 107/2020): {g} đ.": "G-bond dirty price floored to 1 VND (GG, Circular 107/2020): {g} VND.",
+  "Giá gộp lãi (Dirty Price)": "Dirty Price",
+  "Giá sạch (Clean Price)": "Clean Price",
+  "Giá gộp TPCP làm tròn xuống (GG)": "G-bond Floored Dirty Price (GG)",
+  "Lãi dồn tích (AI)": "Accrued Interest (AI)",
+  "Lãi dồn tích làm tròn (VSDC)": "Rounded Accrued Interest (VSDC)",
+  "Kỳ coupon (PCD → NCD)": "Coupon Period (PCD → NCD)",
+  "Số ngày (A / E / DSC) · N kỳ": "Days (A / E / DSC) · N periods",
+  "✔ Còn {n} kỳ": "✔ {n} periods left",
+
+  "Lợi suất từ giá": "Yield from Price",
+  "Excel YIELD · TT 107/2020/TT-BTC Điều 13": "Excel YIELD · Circular 107/2020/TT-BTC Art. 13",
+  "Loại giá nhập": "Input price type",
+  "Giá trái phiếu": "Bond price",
+  "✖ Giá trái phiếu phải lớn hơn 0.": "✖ Bond price must be greater than 0.",
+  "Lợi suất hiện hành = Coupon năm / Giá sạch = {c} / {p} = {cy}.": "Current yield = Annual coupon / Clean price = {c} / {p} = {cy}.",
+  "Lợi suất hiện hành (Current Yield)": "Current Yield",
+  "✔ YTM {y}": "✔ YTM {y}",
+
+  "Tiền thanh toán giao dịch": "Trade Settlement Amount",
+  "QĐ 1541/QĐ-BTC · TT 83/2024/TT-BTC · NĐ 253/2026/NĐ-CP Điều 54": "Decision 1541/QD-BTC · Circular 83/2024/TT-BTC · Decree 253/2026/ND-CP Art. 54",
+  "Loại trái phiếu": "Bond type",
+  "Chiều giao dịch": "Trade side",
+  "Mua (bên mua trả)": "Buy (buyer pays)",
+  "Bán (bên bán nhận)": "Sell (seller receives)",
+  "Khối lượng trái phiếu": "Bond quantity",
+  "TP": "bonds",
+  "Cách xác định đơn giá": "Unit price source",
+  "Giá sạch + tự tính lãi dồn tích": "Clean price + auto accrued interest",
+  "Nhập thẳng giá gộp lãi": "Enter dirty price directly",
+  "Tính đơn giá từ lợi suất YTM": "Compute unit price from YTM",
+  "Đơn giá giao dịch": "Trade unit price",
+  "Phí môi giới CTCK (tham số)": "Brokerage fee (parameter)",
+  "Gộp phí Sở vào phí môi giới": "Exchange fee included in brokerage",
+  "Cộng thêm phí Sở riêng": "Add exchange fee separately",
+  "Phí môi giới đã gồm phí Sở": "Brokerage fee already includes exchange fee",
+  "✖ Khối lượng trái phiếu phải lớn hơn 0.": "✖ Bond quantity must be greater than 0.",
+  "✖ Phí môi giới phải lớn hơn hoặc bằng 0.": "✖ Brokerage fee must be ≥ 0.",
+  "✖ Đơn giá giao dịch phải lớn hơn 0.": "✖ Trade unit price must be greater than 0.",
+  "Đơn giá thanh toán = Giá sạch {c} + Lãi dồn tích làm tròn {a} = {d} đ.": "Settlement price = Clean {c} + Rounded AI {a} = {d} VND.",
+  "Tiền bên bán thực nhận": "Seller Net Proceeds",
+  "Tiền bên mua phải trả": "Buyer Total Payable",
+  "Tổng giá trị giao dịch gộp": "Gross Trade Value",
+  "Đơn giá thanh toán (Dirty / TP)": "Settlement Price (Dirty / Bond)",
+  "Lãi dồn tích làm tròn / TP": "Rounded Accrued Interest / Bond",
+  "Phí giao dịch Sở": "Exchange Trading Fee",
+  "Phí môi giới CTCK": "Brokerage Fee",
+  "Tổng phí giao dịch": "Total Trading Fees",
+  "Thuế TNCN bán (0,1%)": "Sell Personal Income Tax (0.1%)",
+  "✔ {d}": "✔ {d}",
+
+  "Following — dời sang ngày GD kế tiếp (VSDC)": "Following — roll to next trading day (VSDC)",
+  "Modified Following — dời kế tiếp trong cùng tháng": "Modified Following — next trading day in same month",
+  "Preceding — lùi về ngày GD liền trước": "Preceding — roll to previous trading day",
+  "Unadjusted — giữ nguyên ngày lịch": "Unadjusted — keep calendar date",
+  "Unadjusted — không điều chỉnh tiền lãi (VSDC)": "Unadjusted — do not adjust coupon interest (VSDC)",
+  "Adjusted — tính lãi theo ngày chi trả thực tế": "Adjusted — accrue interest up to actual pay date",
+  "Bảng lịch dòng tiền ({n} kỳ còn lại)": "Cashflow Schedule ({n} remaining periods)",
+  "⬇ Tải CSV": "⬇ Download CSV",
+  "Kỳ": "Period",
+  "Từ ngày": "Start Date",
+  "Đến ngày": "End Date",
+  "Ngày trả thực tế": "Actual Pay Date",
+  "Ngày trả": "Pay Date",
+  "Ngày ĐKCC": "Record Date",
+  "ĐKCC": "Record",
+  "Số ngày": "Days",
+  "Gốc": "Principal",
+  "Tổng dòng tiền": "Total Cashflow",
+  "Tổng CF": "Total CF",
+  "Hiện giá (PV)": "Present Value (PV)",
+  "Kỳ lẻ": "Stub",
+  "Dời ngày nghỉ từ {d}": "Rolled from holiday/weekend {d}",
+  "Tổng cộng": "Total",
+  "Lịch dòng tiền": "Cashflow Schedule",
+  "TT 107/2020/TT-BTC Điều 13 · Thông lệ chi trả lãi VSDC · Excel COUPDAYS": "Circular 107/2020/TT-BTC Art. 13 · VSDC Coupon Practice · Excel COUPDAYS",
+  "Quy tắc ngày nghỉ trả lãi": "Holiday adjustment rule",
+  "Điều chỉnh lãi theo ngày trả": "Interest accrual adjustment",
+  "Số phiên trước ngày ĐKCC": "Trading days before record date",
+  "phiên": "days",
+  "Lợi suất chiết khấu PV (tuỳ chọn)": "Discount yield for PV (optional)",
+  "✖ Số phiên trước ĐKCC phải là số nguyên từ 0 đến 30.": "✖ Trading days before record date must be an integer from 0 to 30.",
+  "✖ Lợi suất chiết khấu phải lớn hơn -f.": "✖ Discount yield must be greater than -f.",
+  "Ngày thanh toán sau ngày ĐKCC — kỳ sắp tới không hưởng coupon (ex-interest).": "Settlement is after the record date — next period receives no coupon (ex-interest).",
+  "Có {n} kỳ trả lãi rơi vào cuối tuần / ngày nghỉ và đã dời ngày chi trả theo quy tắc {r}.": "{n} coupon payment date(s) fall on a weekend/holiday and rolled under {r}.",
+  "Kỳ đầu lẻ ({kind}): hệ số kỳ chuẩn ICMA = {f}.": "Odd first period ({kind}): ICMA stub fraction = {f}.",
+  "kỳ dài": "long stub",
+  "kỳ ngắn": "short stub",
+  "Tổng hiện giá {n} dòng tiền tại y = {y}: PV = {pv}.": "Total present value of {n} cash flows at y = {y}: PV = {pv}.",
+  "Tổng hiện giá (Dirty Price / PV)": "Total Present Value (Dirty Price)",
+  "Tổng dòng tiền nhận": "Total Cashflows",
+  "Tổng tiền lãi coupon": "Total Coupon Interest",
+  "Tiền gốc đáo hạn": "Principal at Maturity",
+  "Tổng dòng tiền chưa chiết khấu": "Undiscounted Total Cashflows",
+  "Số kỳ còn lại · kỳ dời ngày nghỉ": "Remaining Periods · Rolled Dates",
+  "✔ {n} kỳ": "✔ {n} periods",
+
+  "Độ nhạy giá khi lợi suất thay đổi (±Δy)": "Price Sensitivity to Yield Shifts (±Δy)",
+  "Biến động Δy": "Yield Shift Δy",
+  "Lợi suất mới": "New Yield",
+  "Giá gộp chính xác": "Exact Dirty Price",
+  "Đổi giá thực tế": "Exact ΔPrice",
+  "Xấp xỉ Dur + Conv": "Dur + Conv Approx",
+  "Chênh lệch": "Approx Diff",
+  "Duration & rủi ro lãi suất": "Duration & Rate Risk",
+  "Excel DURATION / MDURATION · Chuẩn Fixed Income": "Excel DURATION / MDURATION · Fixed Income Standard",
+  "Mức biến động lợi suất (±Δy)": "Yield shock (±Δy)",
+  "✖ Mức biến động ±Δy phải nằm trong (0; 5.000] bps.": "✖ Yield shock ±Δy must be within (0, 5,000] bps.",
+  "Với Δy = ±{b} bps: giá gộp tăng lên {dn} (−Δy) và giảm xuống {up} (+Δy).": "For Δy = ±{b} bps: dirty price rises to {dn} (−Δy) and falls to {up} (+Δy).",
+  "năm": "yrs",
+  "năm²": "yrs²",
+  "Giá gộp hiện tại (Dirty)": "Current Dirty Price",
+  "Giá sạch hiện tại (Clean)": "Current Clean Price",
+  "✔ MD {m}": "✔ MD {m}",
+
+  "Lịch trả lãi thả nổi ({n} kỳ)": "Floating Coupon Schedule ({n} periods)",
+  "Lãi suất (%)": "Rate (%)",
+  "Nguồn lãi suất": "Rate Source",
+  "Coupon làm tròn": "Rounded Coupon",
+  "Giả định": "Assumed",
+  "Đã chốt": "Fixed",
+  "Lãi suất": "Rate",
+  "Trái phiếu thả nổi": "Floating-Rate Bond",
+  "Phương án phát hành TPDN/TPRL · Thông lệ chi trả lãi VSDC": "Corporate/Private Bond Terms · VSDC Interest Payment Practice",
+  "Lãi suất tham chiếu (giả định)": "Reference rate (assumed)",
+  "Biên độ (Spread)": "Spread",
+  "Lãi suất các kỳ đã chốt (%, tuỳ chọn)": "Fixed past/current period rates (%, optional)",
+  "Vd: 9,2  8,8 (để trống = dùng tham chiếu + biên độ)": "e.g. 9.2  8.8 (blank = use reference + spread)",
+  "Lợi suất chiết khấu ước tính giá (tuỳ chọn)": "Discount yield for price estimate (optional)",
+  "✖ Lãi suất tham chiếu phải là số hợp lệ.": "✖ Reference rate must be a valid number.",
+  "✖ Biên độ phải là số hợp lệ.": "✖ Spread must be a valid number.",
+  "✖ Danh sách lãi suất đã chốt phải là các số ≥ 0 (%).": "✖ Fixed period rates must be numbers ≥ 0 (%).",
+  "✖ Lãi suất thả nổi giả định không được âm.": "✖ Assumed floating coupon rate cannot be negative.",
+  "Ước tính giá tại {d} với lợi suất chiết khấu {y}: Dirty = {dt}, AI = {ai}, Clean = {cl}.": "Estimated price on {d} at discount yield {y}: Dirty = {dt}, AI = {ai}, Clean = {cl}.",
+  "Coupon kỳ đầu (làm tròn)": "First Period Coupon (Rounded)",
+  "Lãi suất giả định (tham chiếu + spread)": "Assumed Coupon Rate (Ref + Spread)",
+  "Giá gộp ước tính (Dirty)": "Estimated Dirty Price",
+  "Giá sạch ước tính (Clean)": "Estimated Clean Price",
+  "Tổng tiền lãi mọi kỳ": "Total Interest Across Periods",
+  "Tổng dòng tiền (gốc + lãi)": "Total Cashflow (Principal + Interest)",
+
+  "✖ Dòng {n}: nhập theo dạng dd/mm/yyyy số_tiền.": "✖ Line {n}: enter as dd/mm/yyyy amount.",
+  "✖ Dòng {n}: ngày “{d}” không hợp lệ.": "✖ Line {n}: invalid date “{d}”.",
+  "✖ Dòng {n}: số tiền coupon không hợp lệ.": "✖ Line {n}: invalid coupon amount.",
+  "Chi tiết tái đầu tư coupon ({n} đợt)": "Coupon Reinvestment Breakdown ({n} cashflows)",
+  "Ngày nhận": "Receive Date",
+  "Thời gian tái ĐT (năm)": "Reinvest Horizon (yrs)",
+  "Giá trị cuối kỳ (FV)": "Ending Value (FV)",
+  "Ghi chú": "Note",
+  "Tính vào kỳ nắm giữ": "Included in holding span",
+  "Ngoài khoảng mua–bán": "Outside buy–sell window",
+  "Lợi suất nắm giữ (Horizon)": "Horizon Return",
+  "Chuẩn Fixed Income (Horizon Return theo ngày thực tế)": "Fixed Income Standard (Actual-Date Horizon Return)",
+  "Ngày mua (thanh toán)": "Purchase date (settlement)",
+  "Giá mua gộp lãi (Dirty)": "Purchase dirty price",
+  "Ngày bán (thanh toán)": "Sale date (settlement)",
+  "Giá bán gộp lãi (Dirty)": "Sale dirty price",
+  "Lãi suất tái đầu tư coupon (/năm)": "Coupon reinvestment rate (/year)",
+  "Coupon nhận trong kỳ (tuỳ chọn)": "Coupons received (optional)",
+  "Mỗi dòng: dd/mm/yyyy  số_tiền (vd: 01/07/2026  3000)": "One per line: dd/mm/yyyy  amount (e.g. 01/07/2026  3000)",
+  "✖ Ngày mua chưa đúng định dạng dd/mm/yyyy.": "✖ Purchase date must be in dd/mm/yyyy format.",
+  "✖ Ngày bán chưa đúng định dạng dd/mm/yyyy.": "✖ Sale date must be in dd/mm/yyyy format.",
+  "✖ Giá mua gộp lãi phải lớn hơn 0.": "✖ Purchase dirty price must be greater than 0.",
+  "✖ Giá bán gộp lãi không được âm.": "✖ Sale dirty price cannot be negative.",
+  "✖ Lãi suất tái đầu tư phải lớn hơn -100%.": "✖ Reinvestment rate must be greater than -100%.",
+  "✖ Ngày bán phải lớn hơn ngày mua.": "✖ Sale date must be after purchase date.",
+  "Ngày mua {d} rơi vào ngày nghỉ ({reason}).": "Purchase date {d} falls on a non-trading day ({reason}).",
+  "Ngày bán {d} rơi vào ngày nghỉ ({reason}).": "Sale date {d} falls on a non-trading day ({reason}).",
+  "Một số dòng coupon nằm ngoài khoảng (ngày mua, ngày bán] nên không tính vào lợi suất nắm giữ.": "Some coupon rows fall outside (purchase date, sale date] and are excluded from horizon return.",
+  "Lợi suất nắm giữ năm hoá": "Annualized Horizon Return",
+  "Tổng lợi suất kỳ nắm giữ": "Total Holding Period Return",
+  "Tổng giá trị cuối kỳ (FV)": "Total Ending Value (FV)",
+  "Giá trị coupon tái đầu tư": "Reinvested Coupons Value",
+  "Thời gian nắm giữ": "Holding Period",
+  "{y} năm ({d} ngày lịch)": "{y} years ({d} calendar days)",
+  "✔ {r}/năm": "✔ {r}/yr",
+
+  "TPCP chuẩn trả lãi năm (TT 107)": "Annual G-Bond Pricing (Circular 107)",
+  "TPDN bán niên — tính YTM (GD + T+1)": "Semi-Annual Corporate Bond YTM (Trade + T+1)",
+  "TPRL thanh toán T+0 — phí Sở & thuế bán": "Private Bond T+0 Settlement — Fee & Sell Tax",
+  "TPRL lãi thả nổi + kỳ trả rơi cuối tuần": "Floating Private Bond + Weekend Coupon Roll",
+  "Kỳ đầu lẻ (short stub) — lịch dòng tiền & CSV": "Odd First Coupon (Short Stub) — Cashflow & CSV",
+  "Lỗi: ngày đáo hạn trước ngày thanh toán": "Error: Maturity Before Settlement Date",
+  "Lỗi: giá trái phiếu âm": "Error: Negative Bond Price",
+});
+// Bond tab form renderer (dd/mm/yyyy text + calendar picker + trading-day preview + T+n settlement), field error sync, and locale-aware CSV export.
+const BondForm = (() => {
+  const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+  const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
+  const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
+
+  function parseDate(raw) {
+    const s = String(raw ?? "").trim();
+    if (!s) return { empty: true, jd: NaN };
+    const jd = DayCount.toJd(s);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return { empty: false, jd: NaN };
+    return { empty: false, jd };
+  }
+
+  function dateStatus(jd) {
+    if (!Number.isInteger(jd)) return null;
+    const wd = WEEKDAYS[LunarCal.weekday(jd)];
+    const td = TradingDays.isTradingDay(jd);
+    const vn = DayCount.toVn(jd);
+    if (!td) return { ok: true, warn: false, text: T("{wd}, {d}", { wd: T(wd), d: vn }), td: null };
+    if (td.ok) {
+      const key = td.estimated ? "{wd}, {d} · Ngày giao dịch (dự kiến*)" : "{wd}, {d} · Ngày giao dịch";
+      return { ok: true, warn: false, text: T(key, { wd: T(wd), d: vn }), td };
+    }
+    const nextJd = TradingDays.adjust(jd, "following");
+    const reason = td.label ? T(td.label) : T("Ngày nghỉ");
+    return {
+      ok: false, warn: true, td, nextJd,
+      text: T("⚠ {wd}, {d} · Nghỉ ({reason}) — GD kế tiếp: {next}", {
+        wd: T(wd), d: vn, reason, next: nextJd ? DayCount.toVn(nextJd) : "—",
+      }),
+    };
+  }
+
+  // Resolve settlement JD from either direct settlement date or tradeDate + T+n trading days.
+  function resolveSettlement(vals) {
+    const mode = vals.settleMode === "trade" ? "trade" : "direct";
+    const warnings = [];
+    if (mode === "direct") {
+      const p = parseDate(vals.settlement);
+      if (p.empty || !Number.isInteger(p.jd)) {
+        return { jd: NaN, mode, badFields: ["settlement"], error: T("✖ Ngày thanh toán chưa đúng định dạng dd/mm/yyyy."), warnings };
+      }
+      const st = dateStatus(p.jd);
+      if (st && st.warn) warnings.push(T("Ngày thanh toán {d} rơi vào ngày nghỉ ({reason}).", { d: DayCount.toVn(p.jd), reason: T(st.td.label || "Ngày nghỉ") }));
+      return { jd: p.jd, mode, badFields: [], error: null, warnings, status: st };
+    }
+    const tp = parseDate(vals.tradeDate);
+    if (tp.empty || !Number.isInteger(tp.jd)) {
+      return { jd: NaN, mode, badFields: ["tradeDate"], error: T("✖ Ngày giao dịch chưa đúng định dạng dd/mm/yyyy."), warnings };
+    }
+    const n = Number(vals.tPlus);
+    if (!Number.isInteger(n) || n < 0 || n > 10) {
+      return { jd: NaN, mode, badFields: ["tPlus"], error: T("✖ Chu kỳ thanh toán T+n phải là số nguyên từ 0 đến 10."), warnings };
+    }
+    const tst = dateStatus(tp.jd);
+    if (tst && tst.warn) warnings.push(T("Ngày giao dịch {d} rơi vào ngày nghỉ ({reason}).", { d: DayCount.toVn(tp.jd), reason: T(tst.td.label || "Ngày nghỉ") }));
+    const settleJd = TradingDays.addTradingDays(tp.jd, n);
+    if (!Number.isInteger(settleJd)) {
+      return { jd: NaN, mode, badFields: ["tradeDate"], error: T("✖ Không tính được ngày thanh toán từ ngày giao dịch đã nhập."), warnings };
+    }
+    const sst = dateStatus(settleJd);
+    if (sst && sst.warn) warnings.push(T("Ngày thanh toán {d} (T+{n}) rơi vào ngày nghỉ ({reason}).", { d: DayCount.toVn(settleJd), n, reason: T(sst.td.label || "Ngày nghỉ") }));
+    return { jd: settleJd, tradeJd: tp.jd, tPlus: n, mode, badFields: [], error: null, warnings, status: sst };
+  }
+
+  function shownVal(f, x) {
+    if (f.type === "list") return Array.isArray(x) ? x.map(Num.plain).join("  ") : String(x ?? "");
+    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "lines" || typeof x !== "number") return String(x ?? "");
+    return Num.fmt(f.type === "pct" ? x * 100 : x, 10);
+  }
+
+  function storedVal(f, text) {
+    if (f.type === "list") { if (f.opt && !String(text).trim()) return ""; const a = Num.list(text); return a.length && !a.some(Number.isNaN) ? a : text; }
+    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "lines") return text;
+    if (!String(text).trim()) return f.opt ? "" : text;
+    const r = Num.read(text);
+    return Number.isNaN(r.value) ? text : f.type === "pct" ? r.value / 100 : r.value;
+  }
+
+  function buildDateControl(f, id, vals, onSync) {
+    const wrap = document.createElement("div"); wrap.className = "date-wrap";
+    const el = document.createElement("input");
+    el.id = id; el.type = "text"; el.inputMode = "numeric"; el.autocomplete = "off"; el.placeholder = "dd/mm/yyyy";
+    el.value = shownVal(f, vals[f.k]);
+    const pickLab = document.createElement("label"); pickLab.className = "pick-wrap"; pickLab.title = T("Chọn ngày trên lịch");
+    const ico = document.createElement("span"); ico.setAttribute("aria-hidden", "true"); ico.textContent = "📅";
+    const picker = document.createElement("input");
+    picker.type = "date"; picker.setAttribute("aria-label", T("Chọn ngày trên lịch"));
+    picker.min = `${LunarCal.MIN_YEAR}-01-01`; picker.max = `${LunarCal.MAX_YEAR}-12-31`;
+    const syncPicker = () => { const p = parseDate(el.value); picker.value = Number.isInteger(p.jd) ? DayCount.toIso(p.jd) : ""; };
+    picker.addEventListener("pointerdown", syncPicker);
+    picker.addEventListener("click", () => { try { picker.showPicker(); } catch { /* native tap opens */ } });
+    picker.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { syncPicker(); try { picker.showPicker(); } catch { /* unsupported */ } } });
+    picker.addEventListener("change", () => {
+      if (!picker.value) return;
+      const jd = DayCount.toJd(picker.value);
+      if (!Number.isInteger(jd)) return;
+      el.value = DayCount.toVn(jd);
+      vals[f.k] = el.value;
+      onSync(true);
+    });
+    pickLab.append(ico, picker);
+    wrap.append(el, pickLab);
+    return { wrap, el };
+  }
+
+  function renderForm(box, spec, vals, onChange) {
+    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="form"></div>`;
+    box.querySelector(".calc-title").textContent = T(spec.title);
+    box.querySelector(".calc-src").textContent = spec.source ? T("Nguồn: {s}", { s: T(spec.source) }) : "";
+    const grid = box.querySelector(".form");
+    const rows = [], settleBox = spec.hasSettlement ? document.createElement("div") : null;
+    if (settleBox) settleBox.className = "settle-box";
+
+    const updateVisibility = () => {
+      for (const r of rows) {
+        const hide = typeof r.f.showWhen === "function" && !r.f.showWhen(vals);
+        r.nodes.forEach(n => n.classList.toggle("fld-row-hidden", hide));
+      }
+      if (settleBox) {
+        const rs = resolveSettlement(vals);
+        if (rs.mode !== "trade") { settleBox.classList.add("fld-row-hidden"); return; }
+        settleBox.classList.remove("fld-row-hidden", "warn", "bad");
+        if (rs.error) { settleBox.classList.add("bad"); settleBox.textContent = rs.error; }
+        else {
+          if (rs.warnings.length) settleBox.classList.add("warn");
+          settleBox.textContent = T("→ Ngày thanh toán (T+{n}): {info}", { n: rs.tPlus, info: rs.status ? rs.status.text : DayCount.toVn(rs.jd) });
+        }
+      }
+    };
+
+    for (const f of spec.fields || []) {
+      const id = "f_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");
+      lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
+      const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k;
+      let el;
+
+      const syncField = () => {
+        const x = vals[f.k];
+        el.classList.remove("bad"); echo.className = "echo";
+        if (f.type === "date") {
+          const p = parseDate(x);
+          if (p.empty) {
+            if (f.opt) { echo.textContent = ""; return; }
+            el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = T("✖ Chưa nhập ngày (dd/mm/yyyy)"); return;
+          }
+          if (!Number.isInteger(p.jd)) {
+            el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = T("✖ Ngày không hợp lệ (dd/mm/yyyy)"); return;
+          }
+          const st = dateStatus(p.jd);
+          echo.className = st && st.warn ? "echo warn" : "echo ok";
+          echo.textContent = st ? st.text : DayCount.toVn(p.jd);
+          return;
+        }
+        if (f.type === "sel" || f.type === "text" || f.type === "lines") { echo.textContent = ""; return; }
+        const bad = f.type === "list" ? (!Array.isArray(x) && !(f.opt && x === "")) : (typeof x !== "number" && !(f.opt && x === ""));
+        el.classList.toggle("bad", bad);
+        if (bad) { echo.className = "echo bad"; echo.textContent = T("✖ Chưa đọc được số"); }
+        else if (f.type === "pct" && typeof x === "number") echo.textContent = T("đọc là {x}", { x: Num.pct(x, 6) });
+        else if (typeof x === "number" && Num.fmt(x, 10) !== el.value.trim()) echo.textContent = T("đọc là {x}", { x: Num.fmt(x, 10) });
+        else echo.textContent = "";
+      };
+
+      const fire = trigger => { syncField(); updateVisibility(); if (trigger) onChange(); };
+      if (f.type === "date") {
+        const ctrl = buildDateControl(f, id, vals, fire);
+        el = ctrl.el;
+        el.addEventListener("input", () => { vals[f.k] = el.value; fire(true); });
+        fld.append(ctrl.wrap, echo);
+      } else {
+        if (f.type === "sel") {
+          el = document.createElement("select");
+          for (const [val, text] of f.options) el.add(new Option(T(text), val));
+        } else if (f.type === "list" || f.type === "lines") {
+          el = document.createElement("textarea"); el.rows = f.rows || 2;
+          el.placeholder = T(f.placeholder || "Cách nhau bằng dấu cách hoặc xuống dòng");
+        } else {
+          el = document.createElement("input"); el.type = "text"; el.autocomplete = "off";
+          el.inputMode = f.type === "text" ? "text" : "decimal";
+          if (f.placeholder) el.placeholder = T(f.placeholder);
+        }
+        el.id = id; el.value = shownVal(f, vals[f.k]);
+        el.addEventListener(f.type === "sel" ? "change" : "input", () => { vals[f.k] = storedVal(f, el.value); fire(true); });
+        if (f.type === "pct" || f.unit) {
+          const w = document.createElement("div"), u = document.createElement("span");
+          w.className = "unit-wrap"; u.className = "unit"; u.textContent = f.type === "pct" ? "%" : T(f.unit);
+          w.append(el, u); fld.append(w, echo);
+        } else fld.append(el, echo);
+      }
+
+      const nodes = [lab, fld];
+      grid.append(lab, fld);
+      if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
+      if (f.k === "tPlus" && settleBox) grid.append(settleBox);
+      rows.push({ f, nodes });
+      syncField();
+    }
+    updateVisibility();
+  }
+
+  function syncBadFields(spec, badFields, fieldErrors, summaryText) {
+    const badSet = new Set(badFields || []);
+    for (const f of spec.fields || []) {
+      const el = $("f_" + f.k), echo = $("e_" + f.k);
+      if (!el) continue;
+      if (badSet.has(f.k)) {
+        el.classList.add("bad");
+        if (echo && fieldErrors && fieldErrors[f.k]) { echo.className = "echo bad"; echo.textContent = fieldErrors[f.k]; }
+      } else if (el.dataset.crossBad === "1") {
+        el.classList.remove("bad");
+        if (echo) {
+          if (f.type === "date") {
+            const p = parseDate(el.value);
+            const st = Number.isInteger(p.jd) ? dateStatus(p.jd) : null;
+            echo.className = st && st.warn ? "echo warn" : st ? "echo ok" : "echo";
+            echo.textContent = st ? st.text : "";
+          } else { echo.className = "echo"; echo.textContent = ""; }
+        }
+      }
+      el.dataset.crossBad = badSet.has(f.k) ? "1" : "";
+    }
+    const meta = $("inMeta");
+    if (!meta) return;
+    if (badSet.size > 0) { meta.className = "bad"; meta.textContent = T("✖ {n} lỗi cần sửa", { n: badSet.size }); }
+    else if (summaryText) { meta.className = "good"; meta.textContent = summaryText; }
+    else { meta.className = "muted"; meta.textContent = ""; }
+  }
+
+  function buildCsv(headers, rows) {
+    const sep = I18n.lang === "vi" ? ";" : ",";
+    const escCell = v => {
+      if (typeof v === "number") return Number.isFinite(v) ? Num.plain(v).replace(/−/g, "-") : "";
+      let s = v == null ? "" : String(v);
+      if (/^[=+@]/.test(s) || /^-(?![\d.])/.test(s)) s = "'" + s;
+      return s.includes(sep) || s.includes('"') || /[\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [headers.map(escCell).join(sep), ...rows.map(r => r.map(escCell).join(sep))];
+    return "\uFEFF" + lines.join("\r\n");
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    Dom.download(buildCsv(headers, rows), filename, "text/csv;charset=utf-8");
+    SecApp.say("good", "✔ Đã tải tệp CSV: {name}", { name: filename });
+  }
+
+  function renderWarningsAndSource(box, res, spec) {
+    if (res.warnings && res.warnings.length) {
+      const w = document.createElement("div"); w.className = "bond-warn";
+      w.innerHTML = `<strong></strong><ul></ul>`;
+      w.firstChild.textContent = T("⚠ Lưu ý lịch giao dịch / điều khoản:");
+      const ul = w.lastChild;
+      for (const msg of res.warnings) { const li = document.createElement("li"); li.textContent = msg; ul.append(li); }
+      box.append(w);
+    }
+    if (spec && spec.docRef) {
+      const foot = document.createElement("div"); foot.className = "bond-src-foot";
+      foot.textContent = T("Nguồn luật: {law} — xem {doc}", { law: T(spec.source || ""), doc: spec.docRef });
+      box.append(foot);
+    }
+  }
+
+  function sanitize(spec, raw) {
+    const out = typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : Calc.defaults(spec);
+    if (!raw || typeof raw !== "object") return out;
+    for (const f of spec.fields || []) {
+      const x = raw[f.k];
+      const cap = f.type === "lines" || f.type === "list" ? 4000 : 120;
+      if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
+      else if (f.type === "date" || f.type === "text" || f.type === "lines") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
+      else if (f.type === "list") {
+        if (Array.isArray(x) && x.length <= 200 && x.every(n => typeof n === "number" && Number.isFinite(n))) out[f.k] = x;
+        else if (typeof x === "string") out[f.k] = x.slice(0, cap);
+      } else if (typeof x === "number" && Number.isFinite(x)) out[f.k] = x;
+      else if (typeof x === "string") out[f.k] = x.slice(0, cap);
+    }
+    return out;
+  }
+
+  return { WEEKDAYS, parseDate, dateStatus, resolveSettlement, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize };
+})();
+// Bond tab calculators (1–3): Price from Yield, Yield from Price, and VN Bond Trade Settlement Amount.
+const BondCalcsPricing = (() => {
+  const FREQ_OPTS = [["1", "1 lần/năm (hằng năm)"], ["2", "2 lần/năm (bán niên)"], ["4", "4 lần/năm (hằng quý)"], ["12", "12 lần/năm (hằng tháng)"]];
+  const BASIS_OPTS = [
+    ["1", "Actual/Actual (ICMA) — TPCP ≥ 1 năm"],
+    ["3", "Actual/365 Fixed — TPDN / TPRL / < 1 năm"],
+    ["0", "US (NASD) 30/360 — Excel basis 0"],
+    ["2", "Actual/360 — Excel basis 2"],
+    ["4", "European 30/360 — Excel basis 4"],
+  ];
+  const SETTLE_MODE_OPTS = [["direct", "Nhập thẳng ngày thanh toán"], ["trade", "Ngày giao dịch + T+n"]];
+  const TPLUS_OPTS = [["0", "T+0 (TPRL)"], ["1", "T+1 (TPCP / TPDN)"], ["2", "T+2"], ["3", "T+3"]];
+  const BOND_TYPE_OPTS = [
+    ["tpcp", "TPCP / công cụ nợ (phí Sở 0,0042%)"],
+    ["tpdn", "TPDN niêm yết (phí Sở 0,0054%)"],
+    ["tprl", "TPRL trên HNX (phí Sở 0,0054%)"],
+    ["tprl-otc", "TPRL chuyển quyền ngoài sàn (0,0050%)"],
+  ];
+
+  const settlementFields = (defSettle = "15/09/2026", defTrade = "14/09/2026", defTPlus = "1") => [
+    { k: "settleMode", label: "Cách nhập ngày thanh toán", type: "sel", options: SETTLE_MODE_OPTS, def: "direct" },
+    { k: "settlement", label: "Ngày thanh toán", type: "date", def: defSettle, showWhen: v => v.settleMode !== "trade" },
+    { k: "tradeDate", label: "Ngày giao dịch", type: "date", def: defTrade, showWhen: v => v.settleMode === "trade" },
+    { k: "tPlus", label: "Chu kỳ thanh toán (T+n)", type: "sel", options: TPLUS_OPTS, def: defTPlus, showWhen: v => v.settleMode === "trade" },
+  ];
+
+  const coreBondFields = (opts = {}) => {
+    const show = opts.showWhen;
+    const tag = f => (show ? { ...f, showWhen: show } : f);
+    return [
+      tag({ k: "par", label: "Mệnh giá", type: "num", unit: "đ", def: opts.par ?? 100000 }),
+      ...(opts.noRedemption ? [] : [tag({ k: "redemption", label: "Giá trị hoàn trả (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "", placeholder: "Để trống = Mệnh giá" })]),
+      tag({ k: "rate", label: "Lãi suất coupon (/năm)", type: "pct", def: opts.rate ?? 6 }),
+      tag({ k: "frequency", label: "Tần suất trả lãi", type: "sel", options: FREQ_OPTS, def: opts.freq ?? "1" }),
+      tag({ k: "issue", label: "Ngày phát hành (tuỳ chọn)", type: "date", opt: true, def: opts.issue ?? "15/06/2024" }),
+      tag({ k: "firstCoupon", label: "Ngày trả lãi đầu (kỳ lẻ, tuỳ chọn)", type: "date", opt: true, def: opts.firstCoupon ?? "" }),
+      tag({ k: "maturity", label: "Ngày đáo hạn", type: "date", def: opts.maturity ?? "15/06/2029" }),
+      ...settlementFields(opts.settlement ?? "15/09/2026", opts.tradeDate ?? "14/09/2026", opts.tPlus ?? "1"),
+      tag({ k: "basis", label: "Quy ước đếm ngày (basis)", type: "sel", options: BASIS_OPTS, def: opts.basis ?? "1" }),
+      tag({ k: "recordDate", label: "Ngày ĐKCC (tuỳ chọn)", type: "date", opt: true, def: "" }),
+    ];
+  };
+
+  function failResult(badFields, fieldErrors, errors, warnings = []) {
+    return { results: [], steps: [], formula: [], errors, warnings, badFields, fieldErrors };
+  }
+
+  function parseBondCore(vals, { needSchedule = true } = {}) {
+    const errors = [], badFields = [], fieldErrors = {}, warnings = [];
+    const addErr = (k, msg) => { if (k && !badFields.includes(k)) badFields.push(k); if (k && !fieldErrors[k]) fieldErrors[k] = msg; errors.push(msg); };
+    const rs = BondForm.resolveSettlement(vals);
+    warnings.push(...rs.warnings);
+    if (rs.error) { rs.badFields.forEach(k => addErr(k, rs.error)); }
+    if (!needSchedule) return { ok: !errors.length, settle: rs, errors, badFields, fieldErrors, warnings };
+
+    const par = vals.par, rate = vals.rate;
+    const redRaw = vals.redemption;
+    const redemption = redRaw === "" || redRaw == null ? par : redRaw;
+    const frequency = Number(vals.frequency), basis = Number(vals.basis);
+    if (typeof par !== "number" || !Number.isFinite(par) || par <= 0) addErr("par", T("✖ Mệnh giá phải lớn hơn 0."));
+    if (typeof redemption !== "number" || !Number.isFinite(redemption) || redemption <= 0) addErr("redemption", T("✖ Giá trị hoàn trả phải lớn hơn 0."));
+    if (typeof rate !== "number" || !Number.isFinite(rate) || rate < 0) addErr("rate", T("✖ Lãi suất coupon phải lớn hơn hoặc bằng 0."));
+
+    const matP = BondForm.parseDate(vals.maturity);
+    if (matP.empty || !Number.isInteger(matP.jd)) addErr("maturity", T("✖ Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy."));
+    const issP = BondForm.parseDate(vals.issue);
+    if (!issP.empty && !Number.isInteger(issP.jd)) addErr("issue", T("✖ Ngày phát hành chưa đúng định dạng dd/mm/yyyy."));
+    const fcP = BondForm.parseDate(vals.firstCoupon);
+    if (!fcP.empty && !Number.isInteger(fcP.jd)) addErr("firstCoupon", T("✖ Ngày trả lãi đầu chưa đúng định dạng dd/mm/yyyy."));
+    const recP = BondForm.parseDate(vals.recordDate);
+    if (!recP.empty && !Number.isInteger(recP.jd)) addErr("recordDate", T("✖ Ngày ĐKCC chưa đúng định dạng dd/mm/yyyy."));
+
+    if (!errors.length && rs.jd >= matP.jd) {
+      const sk = rs.mode === "trade" ? "tradeDate" : "settlement";
+      const m = T("✖ Ngày thanh toán phải nhỏ hơn ngày đáo hạn.");
+      addErr(sk, m); if (!badFields.includes("maturity")) badFields.push("maturity"); fieldErrors.maturity = m;
+    }
+    if (!errors.length && Number.isInteger(issP.jd) && issP.jd >= matP.jd) addErr("issue", T("✖ Ngày phát hành phải nhỏ hơn ngày đáo hạn."));
+    if (!errors.length && Number.isInteger(issP.jd) && rs.jd < issP.jd) {
+      const sk = rs.mode === "trade" ? "tradeDate" : "settlement";
+      addErr(sk, T("✖ Ngày thanh toán nằm trước ngày phát hành."));
+    }
+    if (!errors.length && Number.isInteger(fcP.jd) && (fcP.jd > matP.jd || (Number.isInteger(issP.jd) && fcP.jd <= issP.jd))) {
+      addErr("firstCoupon", T("✖ Ngày trả lãi đầu tiên phải nằm giữa ngày phát hành và ngày đáo hạn."));
+    }
+
+    return {
+      ok: !errors.length,
+      settle: rs,
+      params: {
+        par, redemption, rate, frequency, basis,
+        settlement: rs.jd,
+        maturity: matP.jd,
+        issue: Number.isInteger(issP.jd) ? issP.jd : undefined,
+        firstCoupon: Number.isInteger(fcP.jd) ? fcP.jd : undefined,
+        recordDate: Number.isInteger(recP.jd) ? recP.jd : undefined,
+      },
+      errors, badFields, fieldErrors, warnings,
+    };
+  }
+
+  function prependTradeStep(steps, formula, settle) {
+    if (settle.mode !== "trade") return;
+    steps.unshift(T("Ngày thanh toán từ ngày GD {t} + T+{n} phiên = {s}.", {
+      t: DayCount.toVn(settle.tradeJd), n: settle.tPlus, s: DayCount.toVn(settle.jd),
+    }));
+    formula.unshift(false);
+  }
+
+  const priceSpec = {
+    id: "bond-price-from-yield",
+    title: "Giá từ lợi suất",
+    kw: "price yield dirty clean accrued tpcp gg tt107 gia trai phieu loi suat",
+    source: "TT 107/2020/TT-BTC Điều 13 · TT 30/2019/TT-BTC · Excel PRICE",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    hasSettlement: true,
+    fields: [
+      ...coreBondFields(),
+      { k: "yieldRate", label: "Lợi suất đáo hạn (YTM)", type: "pct", def: 5.5 },
+    ],
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, priceSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(priceSpec, raw),
+    run(vals) {
+      const c = parseBondCore(vals);
+      const y = vals.yieldRate;
+      if (typeof y !== "number" || !Number.isFinite(y) || y <= -Number(vals.frequency || 1)) {
+        const msg = T("✖ Lợi suất không hợp lệ (phải lớn hơn -f).");
+        c.badFields.push("yieldRate"); c.fieldErrors.yieldRate = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (!c.ok) return failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
+      const pr = BondPricing.priceFromYield({ ...c.params, yieldRate: y });
+      if (pr.error) return failResult(["yieldRate"], { yieldRate: "✖ " + pr.error }, ["✖ " + pr.error], c.warnings);
+      const { clean, dirty, accrued, accruedRounded, ggFloor, exInterest, info } = pr.value;
+      const isVnd = c.params.par >= 1000, dec = isVnd ? 2 : 6, u = isVnd ? "đ" : "";
+      if (exInterest) c.warnings.push(T("Ngày thanh toán sau ngày ĐKCC — vùng không hưởng lãi (lãi dồn tích âm)."));
+      const steps = [...pr.steps], formula = [...pr.formula];
+      prependTradeStep(steps, formula, c.settle);
+      if (isVnd) steps.push(T("Giá gộp lãi TPCP làm tròn xuống đơn vị đồng (GG, TT 107/2020): {g} đ.", { g: Num.fmt(ggFloor, 0) })), formula.push(false);
+      const results = [
+        R("Giá gộp lãi (Dirty Price)", dirty, dec, u),
+        R("Giá sạch (Clean Price)", clean, dec, u),
+        ...(isVnd ? [R("Giá gộp TPCP làm tròn xuống (GG)", ggFloor, 0, "đ")] : []),
+        R("Lãi dồn tích (AI)", accrued, dec, u),
+        ...(isVnd ? [R("Lãi dồn tích làm tròn (VSDC)", accruedRounded, 0, "đ")] : []),
+        RT("Kỳ coupon (PCD → NCD)", `${DayCount.toVn(info.pcd)} → ${DayCount.toVn(info.ncd)}`),
+        RT("Số ngày (A / E / DSC) · N kỳ", `${Num.fmt(info.coupDayBs, 0)} / ${Num.fmt(info.coupDays, 2)} / ${Num.fmt(info.coupDaysNc, 2)} · ${info.coupNum}`),
+      ];
+      return { results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {}, meta: T("✔ Còn {n} kỳ", { n: info.coupNum }) };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(priceSpec, res.badFields, res.fieldErrors, res.meta);
+      BondForm.renderWarningsAndSource(box, res, priceSpec);
+    },
+  };
+
+  const yieldSpec = {
+    id: "bond-yield-from-price",
+    title: "Lợi suất từ giá",
+    kw: "ytm yield current price clean dirty loi suat dao han hien hanh",
+    source: "Excel YIELD · TT 107/2020/TT-BTC Điều 13",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    hasSettlement: true,
+    fields: [
+      ...coreBondFields({ rate: 8, freq: "2", issue: "15/03/2025", maturity: "15/03/2028", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1", basis: "1" }),
+      { k: "priceType", label: "Loại giá nhập", type: "sel", options: [["clean", "Giá sạch (Clean Price)"], ["dirty", "Giá gộp lãi (Dirty Price)"]], def: "clean" },
+      { k: "price", label: "Giá trái phiếu", type: "num", unit: "đ", def: 101500 },
+    ],
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, yieldSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(yieldSpec, raw),
+    run(vals) {
+      const c = parseBondCore(vals);
+      const p = vals.price;
+      if (typeof p !== "number" || !Number.isFinite(p) || p <= 0) {
+        const msg = T("✖ Giá trái phiếu phải lớn hơn 0.");
+        c.badFields.push("price"); c.fieldErrors.price = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (!c.ok) return failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
+      const yr = BondPricing.yieldFromPrice({ ...c.params, price: p, priceType: vals.priceType === "dirty" ? "dirty" : "clean" });
+      if (yr.error) return failResult(["price"], { price: "✖ " + yr.error }, ["✖ " + yr.error], c.warnings);
+      const { value: ytm, clean, dirty, accrued, info } = yr;
+      const isVnd = c.params.par >= 1000, dec = isVnd ? 2 : 6, u = isVnd ? "đ" : "";
+      const currentYield = clean > 0 ? (c.params.par * c.params.rate) / clean : NaN;
+      if (info.exInterest) c.warnings.push(T("Ngày thanh toán sau ngày ĐKCC — vùng không hưởng lãi (lãi dồn tích âm)."));
+      const steps = [...yr.steps], formula = [...yr.formula];
+      prependTradeStep(steps, formula, c.settle);
+      if (Number.isFinite(currentYield)) {
+        steps.push(T("Lợi suất hiện hành = Coupon năm / Giá sạch = {c} / {p} = {cy}.", {
+          c: Num.fmt(c.params.par * c.params.rate, 2), p: Num.fmt(clean, dec), cy: Num.pct(currentYield, 4),
+        }));
+        formula.push(false);
+      }
+      const results = [
+        RP("Lợi suất đáo hạn (YTM)", ytm, 4),
+        Number.isFinite(currentYield) ? RP("Lợi suất hiện hành (Current Yield)", currentYield, 4) : RT("Lợi suất hiện hành (Current Yield)", "—"),
+        R("Giá sạch (Clean Price)", clean, dec, u),
+        R("Giá gộp lãi (Dirty Price)", dirty, dec, u),
+        R("Lãi dồn tích (AI)", accrued, dec, u),
+        RT("Số ngày (A / E / DSC) · N kỳ", `${Num.fmt(info.coupDayBs, 0)} / ${Num.fmt(info.coupDays, 2)} / ${Num.fmt(info.coupDaysNc, 2)} · ${info.coupNum}`),
+      ];
+      return { results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {}, meta: T("✔ YTM {y}", { y: Num.pct(ytm, 4) }) };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(yieldSpec, res.badFields, res.fieldErrors, res.meta);
+      BondForm.renderWarningsAndSource(box, res, yieldSpec);
+    },
+  };
+
+  const settlementSpec = {
+    id: "bond-settlement",
+    title: "Tiền thanh toán giao dịch",
+    kw: "settlement fee tax qd1541 nd253 tprl tpcp tpdn phi so thue tien thanh toan",
+    source: "QĐ 1541/QĐ-BTC · TT 83/2024/TT-BTC · NĐ 253/2026/NĐ-CP Điều 54",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    hasSettlement: true,
+    fields: [
+      { k: "bondType", label: "Loại trái phiếu", type: "sel", options: BOND_TYPE_OPTS, def: "tprl" },
+      { k: "side", label: "Chiều giao dịch", type: "sel", options: [["buy", "Mua (bên mua trả)"], ["sell", "Bán (bên bán nhận)"]], def: "sell" },
+      { k: "quantity", label: "Khối lượng trái phiếu", type: "num", unit: "TP", def: 10 },
+      { k: "priceMode", label: "Cách xác định đơn giá", type: "sel", options: [["clean", "Giá sạch + tự tính lãi dồn tích"], ["dirty", "Nhập thẳng giá gộp lãi"], ["yield", "Tính đơn giá từ lợi suất YTM"]], def: "clean" },
+      { k: "price", label: "Đơn giá giao dịch", type: "num", unit: "đ", def: 100500000, showWhen: v => v.priceMode !== "yield" },
+      { k: "yieldRate", label: "Lợi suất đáo hạn (YTM)", type: "pct", def: 5.5, showWhen: v => v.priceMode === "yield" },
+      { k: "brokerFeeRate", label: "Phí môi giới CTCK (tham số)", type: "pct", def: 0.02 },
+      { k: "includeExchangeInBroker", label: "Gộp phí Sở vào phí môi giới", type: "sel", options: [["no", "Cộng thêm phí Sở riêng"], ["yes", "Phí môi giới đã gồm phí Sở"]], def: "no" },
+      ...coreBondFields({
+        noRedemption: true, par: 100000000, rate: 9.5, freq: "2",
+        issue: "15/03/2025", maturity: "15/09/2028", settlement: "19/06/2026", tradeDate: "19/06/2026", tPlus: "0", basis: "3",
+        showWhen: v => v.priceMode !== "dirty",
+      }),
+    ],
+    defaults(ctx) {
+      const d = Calc.defaults(settlementSpec);
+      if (ctx && ctx.profile && Number.isFinite(ctx.profile.bondBrokerFeeRate)) d.brokerFeeRate = ctx.profile.bondBrokerFeeRate;
+      return d;
+    },
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, settlementSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(settlementSpec, raw),
+    run(vals) {
+      const mode = vals.priceMode === "dirty" ? "dirty" : vals.priceMode === "yield" ? "yield" : "clean";
+      const c = parseBondCore(vals, { needSchedule: mode !== "dirty" });
+      if (typeof vals.quantity !== "number" || !Number.isFinite(vals.quantity) || vals.quantity <= 0) {
+        const msg = T("✖ Khối lượng trái phiếu phải lớn hơn 0.");
+        c.badFields.push("quantity"); c.fieldErrors.quantity = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (typeof vals.brokerFeeRate !== "number" || !Number.isFinite(vals.brokerFeeRate) || vals.brokerFeeRate < 0) {
+        const msg = T("✖ Phí môi giới phải lớn hơn hoặc bằng 0.");
+        c.badFields.push("brokerFeeRate"); c.fieldErrors.brokerFeeRate = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (mode !== "yield" && (typeof vals.price !== "number" || !Number.isFinite(vals.price) || vals.price <= 0)) {
+        const msg = T("✖ Đơn giá giao dịch phải lớn hơn 0.");
+        c.badFields.push("price"); c.fieldErrors.price = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (mode === "yield" && (typeof vals.yieldRate !== "number" || !Number.isFinite(vals.yieldRate) || vals.yieldRate <= -Number(vals.frequency || 1))) {
+        const msg = T("✖ Lợi suất không hợp lệ (phải lớn hơn -f).");
+        c.badFields.push("yieldRate"); c.fieldErrors.yieldRate = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (!c.ok) return failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
+
+      const steps = [], formula = [];
+      prependTradeStep(steps, formula, c.settle);
+      let dirtyPerBond = vals.price, aiShown = null;
+      if (mode === "yield") {
+        const pr = BondPricing.priceFromYield({ ...c.params, yieldRate: vals.yieldRate });
+        if (pr.error) return failResult(["yieldRate"], { yieldRate: "✖ " + pr.error }, ["✖ " + pr.error], c.warnings);
+        steps.push(...pr.steps); formula.push(...pr.formula);
+        aiShown = pr.value.accruedRounded;
+        dirtyPerBond = vals.bondType === "tpcp" ? pr.value.ggFloor : BondPricing.roundHalfUp(pr.value.dirty);
+        if (pr.value.exInterest) c.warnings.push(T("Ngày thanh toán sau ngày ĐKCC — vùng không hưởng lãi (lãi dồn tích âm)."));
+      } else if (mode === "clean") {
+        const aiRes = BondPricing.accruedInterest(c.params);
+        if (aiRes.error) { const sk = c.settle.mode === "trade" ? "tradeDate" : "settlement"; return failResult([sk], { [sk]: "✖ " + aiRes.error }, ["✖ " + aiRes.error], c.warnings); }
+        steps.push(...aiRes.steps); formula.push(...aiRes.formula);
+        aiShown = aiRes.rounded;
+        dirtyPerBond = vals.price + aiRes.rounded;
+        steps.push(T("Đơn giá thanh toán = Giá sạch {c} + Lãi dồn tích làm tròn {a} = {d} đ.", {
+          c: Num.fmt(vals.price, 0), a: Num.fmt(aiRes.rounded, 0), d: Num.fmt(dirtyPerBond, 0),
+        }));
+        formula.push(false);
+        if (aiRes.exInterest) c.warnings.push(T("Ngày thanh toán sau ngày ĐKCC — vùng không hưởng lãi (lãi dồn tích âm)."));
+      }
+
+      const st = BondPricing.settlementAmount({
+        dirtyPerBond, quantity: vals.quantity, side: vals.side === "sell" ? "sell" : "buy",
+        bondType: vals.bondType, brokerFeeRate: vals.brokerFeeRate, includeExchangeInBroker: vals.includeExchangeInBroker === "yes",
+      });
+      if (st.error) return failResult(["price"], { price: "✖ " + st.error }, ["✖ " + st.error], c.warnings);
+      steps.push(...st.steps); formula.push(...st.formula);
+      const { gross, exchangeFee, brokerFee, totalFee, tax, net } = st.value;
+      const results = [
+        R(vals.side === "sell" ? "Tiền bên bán thực nhận" : "Tiền bên mua phải trả", net, 0, "đ"),
+        R("Tổng giá trị giao dịch gộp", gross, 0, "đ"),
+        R("Đơn giá thanh toán (Dirty / TP)", dirtyPerBond, 0, "đ"),
+        ...(aiShown != null ? [R("Lãi dồn tích làm tròn / TP", aiShown, 0, "đ")] : []),
+        R("Phí giao dịch Sở", exchangeFee, 0, "đ"),
+        R("Phí môi giới CTCK", brokerFee, 0, "đ"),
+        R("Tổng phí giao dịch", totalFee, 0, "đ"),
+        R("Thuế TNCN bán (0,1%)", tax, 0, "đ"),
+      ];
+      return { results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {}, meta: T("✔ {d}", { d: DayCount.toVn(c.settle.jd) }) };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(settlementSpec, res.badFields, res.fieldErrors, res.meta);
+      BondForm.renderWarningsAndSource(box, res, settlementSpec);
+    },
+  };
+
+  return { FREQ_OPTS, BASIS_OPTS, SETTLE_MODE_OPTS, TPLUS_OPTS, settlementFields, coreBondFields, parseBondCore, failResult, prependTradeStep, specs: [priceSpec, yieldSpec, settlementSpec] };
+})();
+// Bond tab calculators (4–5): Cashflow Schedule (+ CSV export) and Duration / Convexity / DV01 + yield shock sensitivity table.
+const BondCalcsRiskFlow = (() => {
+  const ADJUST_OPTS = [
+    ["following", "Following — dời sang ngày GD kế tiếp (VSDC)"],
+    ["modified-following", "Modified Following — dời kế tiếp trong cùng tháng"],
+    ["preceding", "Preceding — lùi về ngày GD liền trước"],
+    ["unadjusted", "Unadjusted — giữ nguyên ngày lịch"],
+  ];
+  const ADJ_INT_OPTS = [
+    ["no", "Unadjusted — không điều chỉnh tiền lãi (VSDC)"],
+    ["yes", "Adjusted — tính lãi theo ngày chi trả thực tế"],
+  ];
+
+  function renderCashflowTable(box, extra) {
+    if (!extra || !extra.rows || !extra.rows.length) return;
+    const { rows, totals, hasPv, hasRec, dec } = extra;
+    const bar = document.createElement("div"); bar.className = "bond-tbl-bar";
+    const h = document.createElement("h3"); h.textContent = T("Bảng lịch dòng tiền ({n} kỳ còn lại)", { n: rows.length });
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = T("⬇ Tải CSV");
+    btn.onclick = () => {
+      const headers = [
+        T("Kỳ"), T("Từ ngày"), T("Đến ngày"), T("Ngày trả thực tế"),
+        ...(hasRec ? [T("Ngày ĐKCC")] : []),
+        T("Số ngày"), T("Coupon"), T("Gốc"), T("Tổng dòng tiền"),
+        ...(hasPv ? [T("Hiện giá (PV)")] : []),
+      ];
+      const csvRows = rows.map(r => [
+        r.k, DayCount.toVn(r.accrualStart), DayCount.toVn(r.accrualEnd), DayCount.toVn(r.payDate),
+        ...(hasRec ? [r.recordDate ? DayCount.toVn(r.recordDate) : ""] : []),
+        r.days, Number(r.coupon.toFixed(dec)), Number(r.principal.toFixed(dec)), Number(r.cf.toFixed(dec)),
+        ...(hasPv ? [Number(r.pv.toFixed(dec))] : []),
+      ]);
+      BondForm.downloadCsv("bond-cashflow.csv", headers, csvRows);
+    };
+    bar.append(h, btn);
+
+    const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid";
+    const headCols = [
+      T("Kỳ"), T("Từ ngày"), T("Đến ngày"), T("Ngày trả"),
+      ...(hasRec ? [T("ĐKCC")] : []),
+      T("Số ngày"), T("Coupon"), T("Gốc"), T("Tổng CF"),
+      ...(hasPv ? [T("Hiện giá (PV)")] : []),
+    ];
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const c of headCols) { const th = document.createElement("th"); th.textContent = c; hr.append(th); }
+    thead.append(hr);
+
+    const tbody = document.createElement("tbody");
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      const addCell = (text, cls, badge) => {
+        const td = document.createElement("td"); if (cls) td.className = cls;
+        td.textContent = text;
+        if (badge) {
+          const sp = document.createElement("span"); sp.className = "bond-tag " + badge.cls;
+          sp.textContent = badge.text; if (badge.title) sp.title = badge.title;
+          td.append(sp);
+        }
+        tr.append(td);
+      };
+      addCell(String(r.k), "l", r.oddFirst ? { cls: "rolled", text: T("Kỳ lẻ") } : r.ex ? { cls: "ex", text: "Ex" } : null);
+      addCell(DayCount.toVn(r.accrualStart), "l");
+      addCell(DayCount.toVn(r.accrualEnd), "l");
+      addCell(DayCount.toVn(r.payDate), "l", r.rolled ? { cls: "rolled", text: "↻", title: T("Dời ngày nghỉ từ {d}", { d: DayCount.toVn(r.unadjustedEnd) }) } : null);
+      if (hasRec) addCell(r.recordDate ? DayCount.toVn(r.recordDate) : "—", "l");
+      addCell(Num.fmt(r.days, 0));
+      addCell(Num.fmt(r.coupon, dec));
+      addCell(Num.fmt(r.principal, dec));
+      addCell(Num.fmt(r.cf, dec));
+      if (hasPv) addCell(Num.fmt(r.pv, dec));
+      tbody.append(tr);
+    }
+    const totTr = document.createElement("tr"); totTr.className = "tot-row";
+    const spanCols = hasRec ? 5 : 4;
+    const totTd = document.createElement("td"); totTd.colSpan = spanCols; totTd.className = "l"; totTd.textContent = T("Tổng cộng");
+    totTr.append(totTd);
+    for (const val of [Num.fmt(totals.days, 0), Num.fmt(totals.coupon, dec), Num.fmt(totals.principal, dec), Num.fmt(totals.cf, dec), ...(hasPv ? [Num.fmt(totals.pv, dec)] : [])]) {
+      const td = document.createElement("td"); td.textContent = val; totTr.append(td);
+    }
+    tbody.append(totTr);
+    tbl.append(thead, tbody); wrap.append(tbl); box.append(bar, wrap);
+  }
+
+  const cashflowSpec = {
+    id: "bond-cashflow",
+    title: "Lịch dòng tiền",
+    kw: "cashflow schedule coupon pv csv dong tien lich tra lai ky le odd first",
+    source: "TT 107/2020/TT-BTC Điều 13 · Thông lệ chi trả lãi VSDC · Excel COUPDAYS",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    hasSettlement: true,
+    fields: [
+      ...BondCalcsPricing.coreBondFields({ rate: 6, freq: "2", issue: "01/04/2026", firstCoupon: "15/06/2026", maturity: "15/06/2028", settlement: "15/05/2026", tradeDate: "14/05/2026", tPlus: "1", basis: "1" }),
+      { k: "adjustRule", label: "Quy tắc ngày nghỉ trả lãi", type: "sel", options: ADJUST_OPTS, def: "following" },
+      { k: "adjusted", label: "Điều chỉnh lãi theo ngày trả", type: "sel", options: ADJ_INT_OPTS, def: "no" },
+      { k: "recordDaysBefore", label: "Số phiên trước ngày ĐKCC", type: "num", unit: "phiên", def: 5 },
+      { k: "yieldRate", label: "Lợi suất chiết khấu PV (tuỳ chọn)", type: "pct", opt: true, def: 5.5 },
+    ],
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, cashflowSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(cashflowSpec, raw),
+    run(vals) {
+      const c = BondCalcsPricing.parseBondCore(vals);
+      const recDays = vals.recordDaysBefore === "" || vals.recordDaysBefore == null ? 0 : vals.recordDaysBefore;
+      if (typeof recDays !== "number" || !Number.isInteger(recDays) || recDays < 0 || recDays > 30) {
+        const msg = T("✖ Số phiên trước ĐKCC phải là số nguyên từ 0 đến 30.");
+        c.badFields.push("recordDaysBefore"); c.fieldErrors.recordDaysBefore = msg; c.errors.push(msg); c.ok = false;
+      }
+      const hasYield = vals.yieldRate !== "" && vals.yieldRate != null;
+      if (hasYield && (typeof vals.yieldRate !== "number" || !Number.isFinite(vals.yieldRate) || vals.yieldRate <= -Number(vals.frequency || 1))) {
+        const msg = T("✖ Lợi suất chiết khấu phải lớn hơn -f.");
+        c.badFields.push("yieldRate"); c.fieldErrors.yieldRate = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (!c.ok) return BondCalcsPricing.failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
+
+      const ci = CouponSchedule.coupInfo({
+        ...c.params, adjustRule: vals.adjustRule || "following", adjusted: vals.adjusted === "yes", recordDaysBefore: recDays,
+      });
+      if (ci.error) return BondCalcsPricing.failResult(["maturity"], { maturity: "✖ " + ci.error }, ["✖ " + ci.error], c.warnings);
+      const info = ci.value;
+      const cfs = BondPricing.cashflows(info, c.params.rate, c.params.par, c.params.redemption, c.params.frequency);
+      const y = hasYield ? vals.yieldRate : NaN, rPer = y / c.params.frequency;
+      const rows = [];
+      let totDays = 0, totC = 0, totP = 0, totCf = 0, totPv = 0, rolledCount = 0;
+      for (let i = 0; i < cfs.length; i++) {
+        const cf = cfs[i], p = info.remaining[i];
+        const pv = hasYield ? (cfs.length === 1 ? cf.cf / (1 + rPer * info.dscFrac) : cf.cf / (1 + rPer) ** cf.exp) : NaN;
+        totDays += p.days; totC += cf.coupon; totP += cf.principal; totCf += cf.cf;
+        if (hasYield) totPv += pv;
+        if (p.rolled) rolledCount++;
+        rows.push({
+          k: cf.k, accrualStart: p.accrualStart, accrualEnd: p.accrualEnd, unadjustedEnd: p.unadjustedEnd,
+          payDate: p.payDate, rolled: p.rolled, recordDate: p.recordDate, days: p.days,
+          coupon: cf.coupon, principal: cf.principal, cf: cf.cf, pv,
+          oddFirst: Boolean(p.oddFirst), ex: i === 0 && info.exInterest,
+        });
+      }
+      if (info.exInterest) c.warnings.push(T("Ngày thanh toán sau ngày ĐKCC — kỳ sắp tới không hưởng coupon (ex-interest)."));
+      if (rolledCount > 0) c.warnings.push(T("Có {n} kỳ trả lãi rơi vào cuối tuần / ngày nghỉ và đã dời ngày chi trả theo quy tắc {r}.", { n: rolledCount, r: vals.adjustRule || "following" }));
+      const steps = [...ci.steps], formula = [...ci.formula];
+      BondCalcsPricing.prependTradeStep(steps, formula, c.settle);
+      if (info.oddFirst) {
+        steps.push(T("Kỳ đầu lẻ ({kind}): hệ số kỳ chuẩn ICMA = {f}.", { kind: info.oddFirst.isLong ? T("kỳ dài") : T("kỳ ngắn"), f: Num.fmt(info.oddFirst.stubPeriods, 6) }));
+        formula.push(false);
+      }
+      if (hasYield) steps.push(T("Tổng hiện giá {n} dòng tiền tại y = {y}: PV = {pv}.", { n: rows.length, y: Num.pct(y, 4), pv: Num.fmt(totPv, 2) })), formula.push(false);
+      const isVnd = c.params.par >= 1000, dec = isVnd ? 2 : 6, u = isVnd ? "đ" : "";
+      const results = [
+        hasYield ? R("Tổng hiện giá (Dirty Price / PV)", totPv, dec, u) : R("Tổng dòng tiền nhận", totCf, dec, u),
+        R("Tổng tiền lãi coupon", totC, dec, u),
+        R("Tiền gốc đáo hạn", totP, dec, u),
+        ...(hasYield ? [R("Tổng dòng tiền chưa chiết khấu", totCf, dec, u)] : []),
+        RT("Số kỳ còn lại · kỳ dời ngày nghỉ", `${rows.length} · ${rolledCount}`),
+      ];
+      return {
+        results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {},
+        meta: T("✔ {n} kỳ", { n: rows.length }),
+        extra: { rows, totals: { days: totDays, coupon: totC, principal: totP, cf: totCf, pv: totPv }, hasPv: hasYield, hasRec: recDays > 0, dec },
+      };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(cashflowSpec, res.badFields, res.fieldErrors, res.meta);
+      renderCashflowTable(box, res.extra);
+      BondForm.renderWarningsAndSource(box, res, cashflowSpec);
+    },
+  };
+
+  function renderShockTable(box, extra) {
+    if (!extra || !extra.shocks || !extra.shocks.length) return;
+    const { shocks, dec } = extra;
+    const bar = document.createElement("div"); bar.className = "bond-tbl-bar";
+    const h = document.createElement("h3"); h.textContent = T("Độ nhạy giá khi lợi suất thay đổi (±Δy)");
+    bar.append(h);
+    const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const c of [T("Biến động Δy"), T("Lợi suất mới"), T("Giá gộp chính xác"), T("Đổi giá thực tế"), T("Xấp xỉ Dur + Conv"), T("Chênh lệch")]) {
+      const th = document.createElement("th"); th.textContent = c; hr.append(th);
+    }
+    thead.append(hr);
+    const tbody = document.createElement("tbody");
+    for (const s of shocks) {
+      const tr = document.createElement("tr"); if (s.bps === 0) tr.className = "hl-row";
+      const cells = [
+        (s.bps > 0 ? "+" : "") + Num.fmt(s.bps, 0) + " bps",
+        Num.pct(s.yNew, 4),
+        Num.fmt(s.exactDirty, dec),
+        `${s.exactDiff >= 0 ? "+" : ""}${Num.fmt(s.exactDiff, dec)} (${Num.pct(s.exactPct, 3)})`,
+        `${s.approxDiff >= 0 ? "+" : ""}${Num.fmt(s.approxDiff, dec)} (${Num.pct(s.approxPct, 3)})`,
+        Num.fmt(s.approxDiff - s.exactDiff, dec),
+      ];
+      cells.forEach((txt, idx) => { const td = document.createElement("td"); if (idx === 0) td.className = "l"; td.textContent = txt; tr.append(td); });
+      tbody.append(tr);
+    }
+    tbl.append(thead, tbody); wrap.append(tbl); box.append(bar, wrap);
+  }
+
+  const durationSpec = {
+    id: "bond-duration",
+    title: "Duration & rủi ro lãi suất",
+    kw: "duration macaulay modified convexity dv01 pvbp shock sensitivity rui ro lai suat",
+    source: "Excel DURATION / MDURATION · Chuẩn Fixed Income",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    hasSettlement: true,
+    fields: [
+      ...BondCalcsPricing.coreBondFields({ rate: 8, freq: "2", issue: "01/01/2024", maturity: "01/01/2032", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1", basis: "1" }),
+      { k: "yieldRate", label: "Lợi suất đáo hạn (YTM)", type: "pct", def: 9 },
+      { k: "shockBps", label: "Mức biến động lợi suất (±Δy)", type: "num", unit: "bps", def: 50 },
+    ],
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, durationSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(durationSpec, raw),
+    run(vals) {
+      const c = BondCalcsPricing.parseBondCore(vals);
+      const y = vals.yieldRate, shock = vals.shockBps;
+      if (typeof y !== "number" || !Number.isFinite(y) || y <= -Number(vals.frequency || 1)) {
+        const msg = T("✖ Lợi suất không hợp lệ (phải lớn hơn -f).");
+        c.badFields.push("yieldRate"); c.fieldErrors.yieldRate = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (typeof shock !== "number" || !Number.isFinite(shock) || shock <= 0 || shock > 5000) {
+        const msg = T("✖ Mức biến động ±Δy phải nằm trong (0; 5.000] bps.");
+        c.badFields.push("shockBps"); c.fieldErrors.shockBps = msg; c.errors.push(msg); c.ok = false;
+      }
+      if (!c.ok) return BondCalcsPricing.failResult(c.badFields, c.fieldErrors, c.errors, c.warnings);
+
+      const dr = BondRisk.durationAndConvexity({ ...c.params, yieldRate: y });
+      if (dr.error) return BondCalcsPricing.failResult(["yieldRate"], { yieldRate: "✖ " + dr.error }, ["✖ " + dr.error], c.warnings);
+      const { dirty, clean, macaulay, modified, convexity, dv01, approxDeltaPct } = dr.value;
+      const isVnd = c.params.par >= 1000, dec = isVnd ? 2 : 6, u = isVnd ? "đ" : "";
+      const shocks = [];
+      for (const bps of [-2 * shock, -shock, 0, shock, 2 * shock]) {
+        const dy = bps / 10000, yNew = y + dy;
+        if (yNew <= -c.params.frequency) continue;
+        const pNew = bps === 0 ? dirty : BondPricing.priceFromYield({ ...c.params, yieldRate: yNew }).value?.dirty;
+        if (!Number.isFinite(pNew)) continue;
+        const approxPct = approxDeltaPct(dy);
+        shocks.push({ bps, yNew, exactDirty: pNew, exactDiff: pNew - dirty, exactPct: (pNew - dirty) / dirty, approxPct, approxDiff: dirty * approxPct });
+      }
+      const upRow = shocks.find(s => s.bps === shock), dnRow = shocks.find(s => s.bps === -shock);
+      const steps = [...dr.steps], formula = [...dr.formula];
+      BondCalcsPricing.prependTradeStep(steps, formula, c.settle);
+      if (upRow && dnRow) {
+        steps.push(T("Với Δy = ±{b} bps: giá gộp tăng lên {dn} (−Δy) và giảm xuống {up} (+Δy).", {
+          b: Num.fmt(shock, 0), dn: Num.fmt(dnRow.exactDirty, dec), up: Num.fmt(upRow.exactDirty, dec),
+        }));
+        formula.push(false);
+      }
+      const results = [
+        R("Modified Duration", modified, 6, "năm"),
+        R("Macaulay Duration", macaulay, 6, "năm"),
+        R("Convexity", convexity, 4, "năm²"),
+        R("DV01 / PVBP (1 bp)", dv01, isVnd ? 2 : 6, u),
+        R("Giá gộp hiện tại (Dirty)", dirty, dec, u),
+        R("Giá sạch hiện tại (Clean)", clean, dec, u),
+      ];
+      return { results, steps, formula, errors: [], warnings: c.warnings, badFields: [], fieldErrors: {}, meta: T("✔ MD {m}", { m: Num.fmt(modified, 3) }), extra: { shocks, dec } };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(durationSpec, res.badFields, res.fieldErrors, res.meta);
+      renderShockTable(box, res.extra);
+      BondForm.renderWarningsAndSource(box, res, durationSpec);
+    },
+  };
+
+  return { ADJUST_OPTS, ADJ_INT_OPTS, specs: [cashflowSpec, durationSpec] };
+})();
+// Bond tab calculators (6–7): Floating-Rate Note schedule & estimated price (+ CSV) and Horizon Return with coupon reinvestment.
+const BondCalcsFloatHorizon = (() => {
+  function renderFloatingTable(box, extra) {
+    if (!extra || !extra.rows || !extra.rows.length) return;
+    const { rows, totals, hasPv } = extra;
+    const bar = document.createElement("div"); bar.className = "bond-tbl-bar";
+    const h = document.createElement("h3"); h.textContent = T("Lịch trả lãi thả nổi ({n} kỳ)", { n: rows.length });
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = T("⬇ Tải CSV");
+    btn.onclick = () => {
+      const headers = [
+        T("Kỳ"), T("Từ ngày"), T("Đến ngày"), T("Ngày trả thực tế"), T("Số ngày"),
+        T("Lãi suất (%)"), T("Nguồn lãi suất"), T("Coupon làm tròn"), T("Gốc"), T("Tổng dòng tiền"),
+        ...(hasPv ? [T("Hiện giá (PV)")] : []),
+      ];
+      const csvRows = rows.map(r => [
+        r.index, DayCount.toVn(r.accrualStart), DayCount.toVn(r.accrualEnd), DayCount.toVn(r.payDate), r.days,
+        Number((r.rate * 100).toFixed(4)), r.assumed ? T("Giả định") : T("Đã chốt"),
+        r.couponRounded, r.principal, r.totalCashflow,
+        ...(hasPv ? [Number.isFinite(r.pv) ? Number(r.pv.toFixed(2)) : ""] : []),
+      ]);
+      BondForm.downloadCsv("bond-floating-schedule.csv", headers, csvRows);
+    };
+    bar.append(h, btn);
+
+    const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const c of [T("Kỳ"), T("Từ ngày"), T("Đến ngày"), T("Ngày trả"), T("Số ngày"), T("Lãi suất"), T("Coupon"), T("Gốc"), T("Tổng CF"), ...(hasPv ? [T("PV")] : [])]) {
+      const th = document.createElement("th"); th.textContent = c; hr.append(th);
+    }
+    thead.append(hr);
+    const tbody = document.createElement("tbody");
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      const addCell = (txt, cls, badge) => {
+        const td = document.createElement("td"); if (cls) td.className = cls;
+        td.textContent = txt;
+        if (badge) {
+          const sp = document.createElement("span"); sp.className = "bond-tag " + badge.cls;
+          sp.textContent = badge.text; if (badge.title) sp.title = badge.title;
+          td.append(sp);
+        }
+        tr.append(td);
+      };
+      addCell(String(r.index), "l");
+      addCell(DayCount.toVn(r.accrualStart), "l");
+      addCell(DayCount.toVn(r.accrualEnd), "l");
+      addCell(DayCount.toVn(r.payDate), "l", r.rolled ? { cls: "rolled", text: "↻", title: T("Dời ngày nghỉ từ {d}", { d: DayCount.toVn(r.unadjustedEnd) }) } : null);
+      addCell(Num.fmt(r.days, 0));
+      addCell(Num.pct(r.rate, 3), null, r.assumed ? { cls: "", text: T("Giả định") } : { cls: "fixed", text: T("Đã chốt") });
+      addCell(Num.fmt(r.couponRounded, 0));
+      addCell(Num.fmt(r.principal, 0));
+      addCell(Num.fmt(r.totalCashflow, 0));
+      if (hasPv) addCell(Number.isFinite(r.pv) ? Num.fmt(r.pv, 0) : "—");
+      tbody.append(tr);
+    }
+    const totTr = document.createElement("tr"); totTr.className = "tot-row";
+    const td0 = document.createElement("td"); td0.colSpan = 4; td0.className = "l"; td0.textContent = T("Tổng cộng");
+    totTr.append(td0);
+    for (const val of [Num.fmt(totals.days, 0), "", Num.fmt(totals.coupon, 0), Num.fmt(totals.principal, 0), Num.fmt(totals.cf, 0), ...(hasPv ? [Num.fmt(totals.pv, 0)] : [])]) {
+      const td = document.createElement("td"); td.textContent = val; totTr.append(td);
+    }
+    tbody.append(totTr);
+    tbl.append(thead, tbody); wrap.append(tbl); box.append(bar, wrap);
+  }
+
+  const floatingSpec = {
+    id: "bond-floating",
+    title: "Trái phiếu thả nổi",
+    kw: "floating frn ref spread tprl tha noi lai tham chieu bien do",
+    source: "Phương án phát hành TPDN/TPRL · Thông lệ chi trả lãi VSDC",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    hasSettlement: true,
+    fields: [
+      { k: "par", label: "Mệnh giá", type: "num", unit: "đ", def: 100000000 },
+      { k: "issue", label: "Ngày phát hành", type: "date", def: "15/02/2026" },
+      { k: "firstCoupon", label: "Ngày trả lãi đầu (kỳ lẻ, tuỳ chọn)", type: "date", opt: true, def: "" },
+      { k: "maturity", label: "Ngày đáo hạn", type: "date", def: "15/02/2027" },
+      { k: "frequency", label: "Tần suất trả lãi", type: "sel", options: BondCalcsPricing.FREQ_OPTS, def: "2" },
+      { k: "basis", label: "Quy ước đếm ngày (basis)", type: "sel", options: BondCalcsPricing.BASIS_OPTS, def: "3" },
+      { k: "refRate", label: "Lãi suất tham chiếu (giả định)", type: "pct", def: 6.5 },
+      { k: "spread", label: "Biên độ (Spread)", type: "pct", def: 2.5 },
+      { k: "periodRates", label: "Lãi suất các kỳ đã chốt (%, tuỳ chọn)", type: "list", opt: true, def: "", placeholder: "Vd: 9,2  8,8 (để trống = dùng tham chiếu + biên độ)" },
+      { k: "adjustRule", label: "Quy tắc ngày nghỉ trả lãi", type: "sel", options: BondCalcsRiskFlow.ADJUST_OPTS, def: "following" },
+      { k: "adjusted", label: "Điều chỉnh lãi theo ngày trả", type: "sel", options: BondCalcsRiskFlow.ADJ_INT_OPTS, def: "no" },
+      ...BondCalcsPricing.settlementFields("15/02/2026", "13/02/2026", "0"),
+      { k: "discountYield", label: "Lợi suất chiết khấu ước tính giá (tuỳ chọn)", type: "pct", opt: true, def: 9 },
+    ],
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, floatingSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(floatingSpec, raw),
+    run(vals) {
+      const errors = [], badFields = [], fieldErrors = {}, warnings = [];
+      const addErr = (k, m) => { if (!badFields.includes(k)) badFields.push(k); if (!fieldErrors[k]) fieldErrors[k] = m; errors.push(m); };
+      const par = vals.par, refRate = vals.refRate, spread = vals.spread;
+      const frequency = Number(vals.frequency), basis = Number(vals.basis);
+      if (typeof par !== "number" || !Number.isFinite(par) || par <= 0) addErr("par", T("✖ Mệnh giá phải lớn hơn 0."));
+      if (typeof refRate !== "number" || !Number.isFinite(refRate)) addErr("refRate", T("✖ Lãi suất tham chiếu phải là số hợp lệ."));
+      if (typeof spread !== "number" || !Number.isFinite(spread)) addErr("spread", T("✖ Biên độ phải là số hợp lệ."));
+      const issP = BondForm.parseDate(vals.issue), matP = BondForm.parseDate(vals.maturity), fcP = BondForm.parseDate(vals.firstCoupon);
+      if (issP.empty || !Number.isInteger(issP.jd)) addErr("issue", T("✖ Ngày phát hành chưa đúng định dạng dd/mm/yyyy."));
+      if (matP.empty || !Number.isInteger(matP.jd)) addErr("maturity", T("✖ Ngày đáo hạn chưa đúng định dạng dd/mm/yyyy."));
+      if (!fcP.empty && !Number.isInteger(fcP.jd)) addErr("firstCoupon", T("✖ Ngày trả lãi đầu chưa đúng định dạng dd/mm/yyyy."));
+      if (!errors.length && issP.jd >= matP.jd) { const m = T("✖ Ngày phát hành phải nhỏ hơn ngày đáo hạn."); addErr("issue", m); if (!badFields.includes("maturity")) badFields.push("maturity"); fieldErrors.maturity = m; }
+      if (!errors.length && Number.isInteger(fcP.jd) && (fcP.jd > matP.jd || fcP.jd <= issP.jd)) addErr("firstCoupon", T("✖ Ngày trả lãi đầu tiên phải nằm giữa ngày phát hành và ngày đáo hạn."));
+      if (!errors.length && refRate + spread < 0) { const m = T("✖ Lãi suất thả nổi giả định không được âm."); addErr("refRate", m); if (!badFields.includes("spread")) badFields.push("spread"); fieldErrors.spread = m; }
+      let periodRates = [];
+      if (vals.periodRates !== "" && vals.periodRates != null) {
+        if (!Array.isArray(vals.periodRates) || vals.periodRates.some(x => !Number.isFinite(x) || x < 0)) addErr("periodRates", T("✖ Danh sách lãi suất đã chốt phải là các số ≥ 0 (%)."));
+        else periodRates = vals.periodRates.map(x => x / 100);
+      }
+      const hasDisc = vals.discountYield !== "" && vals.discountYield != null;
+      let rs = null;
+      if (hasDisc) {
+        if (typeof vals.discountYield !== "number" || !Number.isFinite(vals.discountYield) || vals.discountYield <= -frequency) addErr("discountYield", T("✖ Lợi suất chiết khấu phải lớn hơn -f."));
+        rs = BondForm.resolveSettlement(vals);
+        warnings.push(...rs.warnings);
+        if (rs.error) rs.badFields.forEach(k => addErr(k, rs.error));
+        else if (Number.isInteger(matP.jd) && rs.jd >= matP.jd) addErr(rs.mode === "trade" ? "tradeDate" : "settlement", T("✖ Ngày thanh toán phải nhỏ hơn ngày đáo hạn."));
+      }
+      if (errors.length) return BondCalcsPricing.failResult(badFields, fieldErrors, errors, warnings);
+
+      const fr = BondRisk.floatingSchedule({
+        par, issue: issP.jd, maturity: matP.jd, firstCoupon: Number.isInteger(fcP.jd) ? fcP.jd : undefined,
+        frequency, basis, refRate, spread, periodRates, adjustRule: vals.adjustRule || "following", adjusted: vals.adjusted === "yes",
+      });
+      if (fr.error) return BondCalcsPricing.failResult(["refRate"], { refRate: "✖ " + fr.error }, ["✖ " + fr.error], warnings);
+
+      const steps = [...fr.steps], formula = [...fr.formula];
+      if (rs) BondCalcsPricing.prependTradeStep(steps, formula, rs);
+      let dirtyEst = NaN, aiEst = 0, cleanEst = NaN, rolledCount = 0;
+      const rows = fr.value.rows.map(r => ({ ...r, pv: NaN }));
+      for (const r of rows) if (r.rolled) rolledCount++;
+      if (rolledCount > 0) warnings.push(T("Có {n} kỳ trả lãi rơi vào cuối tuần / ngày nghỉ và đã dời ngày chi trả theo quy tắc {r}.", { n: rolledCount, r: vals.adjustRule || "following" }));
+
+      if (hasDisc && rs && Number.isInteger(rs.jd)) {
+        const y = vals.discountYield;
+        dirtyEst = 0;
+        for (const r of rows) {
+          if (r.accrualEnd <= rs.jd) continue;
+          if (rs.jd >= r.accrualStart && rs.jd < r.accrualEnd) {
+            const elapsed = DayCount.dayDiff(r.accrualStart, rs.jd, basis);
+            aiEst = r.coupon * (elapsed / Math.max(1, r.days));
+          }
+          const yf = DayCount.yearFrac(rs.jd, r.accrualEnd, basis).value;
+          const pv = (r.coupon + r.principal) / (1 + y / frequency) ** (Math.max(0, yf) * frequency);
+          r.pv = pv; dirtyEst += pv;
+        }
+        cleanEst = dirtyEst - aiEst;
+        steps.push(T("Ước tính giá tại {d} với lợi suất chiết khấu {y}: Dirty = {dt}, AI = {ai}, Clean = {cl}.", {
+          d: DayCount.toVn(rs.jd), y: Num.pct(y, 4), dt: Num.fmt(dirtyEst, 0), ai: Num.fmt(aiEst, 0), cl: Num.fmt(cleanEst, 0),
+        }));
+        formula.push(false);
+      }
+
+      const first = fr.value.firstPeriod;
+      const totDays = rows.reduce((a, r) => a + r.days, 0);
+      const results = [
+        first ? R("Coupon kỳ đầu (làm tròn)", first.couponRounded, 0, "đ") : RT("Coupon kỳ đầu (làm tròn)", "—"),
+        RP("Lãi suất giả định (tham chiếu + spread)", refRate + spread, 3),
+        ...(Number.isFinite(dirtyEst) ? [R("Giá gộp ước tính (Dirty)", dirtyEst, 0, "đ"), R("Giá sạch ước tính (Clean)", cleanEst, 0, "đ")] : []),
+        R("Tổng tiền lãi mọi kỳ", fr.value.totalInterestRounded, 0, "đ"),
+        R("Tổng dòng tiền (gốc + lãi)", fr.value.totalCashflow, 0, "đ"),
+      ];
+      return {
+        results, steps, formula, errors: [], warnings, badFields: [], fieldErrors: {},
+        meta: T("✔ {n} kỳ", { n: rows.length }),
+        extra: { rows, totals: { days: totDays, coupon: fr.value.totalInterestRounded, principal: par, cf: fr.value.totalCashflow, pv: dirtyEst }, hasPv: Number.isFinite(dirtyEst) },
+      };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(floatingSpec, res.badFields, res.fieldErrors, res.meta);
+      renderFloatingTable(box, res.extra);
+      BondForm.renderWarningsAndSource(box, res, floatingSpec);
+    },
+  };
+
+  function parseCouponLines(text) {
+    const out = [], errors = [];
+    const lines = String(text ?? "").split(/\r?\n/);
+    lines.forEach((raw, idx) => {
+      const line = raw.trim();
+      if (!line) return;
+      const m = /^(\S+?)(?:\s*[:;|\t]\s*|\s+)(.+)$/.exec(line);
+      if (!m) { errors.push(T("✖ Dòng {n}: nhập theo dạng dd/mm/yyyy số_tiền.", { n: idx + 1 })); return; }
+      const p = BondForm.parseDate(m[1]);
+      const amt = Num.read(m[2]).value;
+      if (p.empty || !Number.isInteger(p.jd)) { errors.push(T("✖ Dòng {n}: ngày “{d}” không hợp lệ.", { n: idx + 1, d: m[1] })); return; }
+      if (!Number.isFinite(amt) || amt < 0) { errors.push(T("✖ Dòng {n}: số tiền coupon không hợp lệ.", { n: idx + 1 })); return; }
+      out.push({ jd: p.jd, date: DayCount.toIso(p.jd), amount: amt });
+    });
+    return { coupons: out, errors };
+  }
+
+  function renderHorizonTable(box, extra) {
+    if (!extra || !extra.rows || !extra.rows.length) return;
+    const bar = document.createElement("div"); bar.className = "bond-tbl-bar";
+    const h = document.createElement("h3"); h.textContent = T("Chi tiết tái đầu tư coupon ({n} đợt)", { n: extra.rows.length });
+    bar.append(h);
+    const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+    const tbl = document.createElement("table"); tbl.className = "grid";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const c of [T("Ngày nhận"), T("Coupon"), T("Thời gian tái ĐT (năm)"), T("Giá trị cuối kỳ (FV)"), T("Ghi chú")]) {
+      const th = document.createElement("th"); th.textContent = c; hr.append(th);
+    }
+    thead.append(hr);
+    const tbody = document.createElement("tbody");
+    for (const r of extra.rows) {
+      const tr = document.createElement("tr");
+      [DayCount.toVn(r.jd), Num.fmt(r.amount, 2), r.inSpan ? Num.fmt(r.remYears, 4) : "—", r.inSpan ? Num.fmt(r.fv, 2) : "0", r.inSpan ? T("Tính vào kỳ nắm giữ") : T("Ngoài khoảng mua–bán")]
+        .forEach((txt, i) => { const td = document.createElement("td"); if (i === 0 || i === 4) td.className = "l"; td.textContent = txt; tr.append(td); });
+      tbody.append(tr);
+    }
+    tbl.append(thead, tbody); wrap.append(tbl); box.append(bar, wrap);
+  }
+
+  const horizonSpec = {
+    id: "bond-horizon",
+    title: "Lợi suất nắm giữ (Horizon)",
+    kw: "horizon holding return reinvest coupon loi suat nam giu tai dau tu",
+    source: "Chuẩn Fixed Income (Horizon Return theo ngày thực tế)",
+    docRef: "docs/tools/vn-securities-calculator.md#3.1.2",
+    fields: [
+      { k: "buyDate", label: "Ngày mua (thanh toán)", type: "date", def: "01/01/2026" },
+      { k: "buyDirty", label: "Giá mua gộp lãi (Dirty)", type: "num", unit: "đ", def: 100000 },
+      { k: "sellDate", label: "Ngày bán (thanh toán)", type: "date", def: "01/01/2027" },
+      { k: "sellDirty", label: "Giá bán gộp lãi (Dirty)", type: "num", unit: "đ", def: 102000 },
+      { k: "reinvestRate", label: "Lãi suất tái đầu tư coupon (/năm)", type: "pct", def: 5 },
+      { k: "basis", label: "Quy ước đếm ngày (basis)", type: "sel", options: BondCalcsPricing.BASIS_OPTS, def: "3" },
+      { k: "couponsText", label: "Coupon nhận trong kỳ (tuỳ chọn)", type: "lines", rows: 3, opt: true, def: "01/07/2026  3000", placeholder: "Mỗi dòng: dd/mm/yyyy  số_tiền (vd: 01/07/2026  3000)" },
+    ],
+    renderInput: (box, vals, onChange) => BondForm.renderForm(box, horizonSpec, vals, onChange),
+    sanitize: raw => BondForm.sanitize(horizonSpec, raw),
+    run(vals) {
+      const errors = [], badFields = [], fieldErrors = {}, warnings = [];
+      const addErr = (k, m) => { if (!badFields.includes(k)) badFields.push(k); if (!fieldErrors[k]) fieldErrors[k] = m; errors.push(m); };
+      const bp = BondForm.parseDate(vals.buyDate), sp = BondForm.parseDate(vals.sellDate);
+      if (bp.empty || !Number.isInteger(bp.jd)) addErr("buyDate", T("✖ Ngày mua chưa đúng định dạng dd/mm/yyyy."));
+      if (sp.empty || !Number.isInteger(sp.jd)) addErr("sellDate", T("✖ Ngày bán chưa đúng định dạng dd/mm/yyyy."));
+      if (typeof vals.buyDirty !== "number" || !Number.isFinite(vals.buyDirty) || vals.buyDirty <= 0) addErr("buyDirty", T("✖ Giá mua gộp lãi phải lớn hơn 0."));
+      if (typeof vals.sellDirty !== "number" || !Number.isFinite(vals.sellDirty) || vals.sellDirty < 0) addErr("sellDirty", T("✖ Giá bán gộp lãi không được âm."));
+      if (typeof vals.reinvestRate !== "number" || !Number.isFinite(vals.reinvestRate) || vals.reinvestRate <= -1) addErr("reinvestRate", T("✖ Lãi suất tái đầu tư phải lớn hơn -100%."));
+      if (!errors.length && sp.jd <= bp.jd) { const m = T("✖ Ngày bán phải lớn hơn ngày mua."); addErr("sellDate", m); if (!badFields.includes("buyDate")) badFields.push("buyDate"); fieldErrors.buyDate = m; }
+      const parsedC = parseCouponLines(vals.couponsText);
+      if (parsedC.errors.length) parsedC.errors.forEach(m => addErr("couponsText", m));
+      if (errors.length) return BondCalcsPricing.failResult(badFields, fieldErrors, errors, warnings);
+
+      const basis = Number(vals.basis);
+      const bSt = BondForm.dateStatus(bp.jd), sSt = BondForm.dateStatus(sp.jd);
+      if (bSt && bSt.warn) warnings.push(T("Ngày mua {d} rơi vào ngày nghỉ ({reason}).", { d: DayCount.toVn(bp.jd), reason: T(bSt.td.label || "Ngày nghỉ") }));
+      if (sSt && sSt.warn) warnings.push(T("Ngày bán {d} rơi vào ngày nghỉ ({reason}).", { d: DayCount.toVn(sp.jd), reason: T(sSt.td.label || "Ngày nghỉ") }));
+
+      const hr = BondRisk.horizonReturn({ buyDirty: vals.buyDirty, sellDirty: vals.sellDirty, buyDate: bp.jd, sellDate: sp.jd, coupons: parsedC.coupons, reinvestRate: vals.reinvestRate, basis });
+      if (hr.error) return BondCalcsPricing.failResult(["sellDate"], { sellDate: "✖ " + hr.error }, ["✖ " + hr.error], warnings);
+      const { fvCoupons, fvTotal, totalReturn, annualizedReturn, holdingYears } = hr.value;
+      const rows = parsedC.coupons.map(c => {
+        const inSpan = c.jd > bp.jd && c.jd <= sp.jd;
+        const remYears = inSpan ? DayCount.yearFrac(c.jd, sp.jd, basis).value : 0;
+        return { ...c, inSpan, remYears, fv: inSpan ? c.amount * (1 + vals.reinvestRate) ** remYears : 0 };
+      });
+      if (rows.some(r => !r.inSpan)) warnings.push(T("Một số dòng coupon nằm ngoài khoảng (ngày mua, ngày bán] nên không tính vào lợi suất nắm giữ."));
+      const dec = vals.buyDirty >= 1000 ? 2 : 6, u = vals.buyDirty >= 1000 ? "đ" : "";
+      const results = [
+        RP("Lợi suất nắm giữ năm hoá", annualizedReturn, 4),
+        RP("Tổng lợi suất kỳ nắm giữ", totalReturn, 4),
+        R("Tổng giá trị cuối kỳ (FV)", fvTotal, dec, u),
+        R("Giá trị coupon tái đầu tư", fvCoupons, dec, u),
+        RT("Thời gian nắm giữ", T("{y} năm ({d} ngày lịch)", { y: Num.fmt(holdingYears, 4), d: Num.fmt(sp.jd - bp.jd, 0) })),
+      ];
+      return { results, steps: hr.steps, formula: hr.formula, errors: [], warnings, badFields: [], fieldErrors: {}, meta: T("✔ {r}/năm", { r: Num.pct(annualizedReturn, 2) }), extra: { rows } };
+    },
+    renderExtra(box, res) {
+      BondForm.syncBadFields(horizonSpec, res.badFields, res.fieldErrors, res.meta);
+      renderHorizonTable(box, res.extra);
+      BondForm.renderWarningsAndSource(box, res, horizonSpec);
+    },
+  };
+
+  return { parseCouponLines, specs: [floatingSpec, horizonSpec] };
+})();
+// Registers the Bonds (Trái phiếu) tab with 7 calculators and 7 synthetic samples (5 valid + 2 error).
+(() => {
+  const DEMOS = [
+    {
+      key: "bond-tpcp-price",
+      label: "TPCP chuẩn trả lãi năm (TT 107)",
+      calc: "bond-price-from-yield",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.06, frequency: "1",
+        issue: "15/06/2024", firstCoupon: "", maturity: "15/06/2029",
+        settleMode: "direct", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
+        basis: "1", recordDate: "", yieldRate: 0.055,
+      },
+    },
+    {
+      key: "bond-tpdn-yield",
+      label: "TPDN bán niên — tính YTM (GD + T+1)",
+      calc: "bond-yield-from-price",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.08, frequency: "2",
+        issue: "15/03/2025", firstCoupon: "", maturity: "15/03/2028",
+        settleMode: "trade", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
+        basis: "1", recordDate: "", priceType: "clean", price: 101500,
+      },
+    },
+    {
+      key: "bond-tprl-settle",
+      label: "TPRL thanh toán T+0 — phí Sở & thuế bán",
+      calc: "bond-settlement",
+      inputs: {
+        bondType: "tprl", side: "sell", quantity: 10, priceMode: "clean", price: 100500000,
+        yieldRate: 0.09, brokerFeeRate: 0, includeExchangeInBroker: "no",
+        par: 100000000, rate: 0.095, frequency: "2",
+        issue: "15/03/2025", firstCoupon: "", maturity: "15/09/2028",
+        settleMode: "trade", settlement: "19/06/2026", tradeDate: "19/06/2026", tPlus: "0",
+        basis: "3", recordDate: "",
+      },
+    },
+    {
+      key: "bond-tprl-float",
+      label: "TPRL lãi thả nổi + kỳ trả rơi cuối tuần",
+      calc: "bond-floating",
+      inputs: {
+        par: 100000000, issue: "15/02/2026", firstCoupon: "", maturity: "15/02/2027",
+        frequency: "2", basis: "3", refRate: 0.065, spread: 0.025, periodRates: "",
+        adjustRule: "following", adjusted: "no",
+        settleMode: "direct", settlement: "15/02/2026", tradeDate: "13/02/2026", tPlus: "0",
+        discountYield: 0.09,
+      },
+    },
+    {
+      key: "bond-odd-first",
+      label: "Kỳ đầu lẻ (short stub) — lịch dòng tiền & CSV",
+      calc: "bond-cashflow",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.06, frequency: "2",
+        issue: "01/04/2026", firstCoupon: "15/06/2026", maturity: "15/06/2028",
+        settleMode: "direct", settlement: "15/05/2026", tradeDate: "14/05/2026", tPlus: "1",
+        basis: "1", recordDate: "", adjustRule: "following", adjusted: "no",
+        recordDaysBefore: 5, yieldRate: 0.058,
+      },
+    },
+    {
+      key: "bond-bad-dates",
+      label: "Lỗi: ngày đáo hạn trước ngày thanh toán",
+      calc: "bond-price-from-yield",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.06, frequency: "1",
+        issue: "15/06/2024", firstCoupon: "", maturity: "15/06/2029",
+        settleMode: "direct", settlement: "15/09/2029", tradeDate: "14/09/2029", tPlus: "1",
+        basis: "1", recordDate: "", yieldRate: 0.055,
+      },
+    },
+    {
+      key: "bond-bad-price",
+      label: "Lỗi: giá trái phiếu âm",
+      calc: "bond-yield-from-price",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.08, frequency: "2",
+        issue: "15/03/2025", firstCoupon: "", maturity: "15/03/2028",
+        settleMode: "direct", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
+        basis: "1", recordDate: "", priceType: "clean", price: -95000,
+      },
+    },
+  ];
+
+  SecApp.registerTab({
+    id: "bond",
+    icon: "🧾",
+    label: "Trái phiếu",
+    summary: "TPCP, TPDN niêm yết, TPRL — ngày giao dịch, lịch coupon, lãi dồn tích, giá ↔ lợi suất, tiền thanh toán, dòng tiền, Duration/Convexity/DV01, thả nổi, lợi suất nắm giữ.",
+    calcs: [
+      ...BondCalcsPricing.specs,
+      ...BondCalcsRiskFlow.specs,
+      ...BondCalcsFloatHorizon.specs,
+    ],
+    demos: DEMOS,
+  });
+})();
+</script>
 <!-- Phase 05 (Cổ phiếu) owns this partial: CSS/JS/i18n includes calling SecApp.registerTab({ id: "equity", ... }). -->
 <!-- Phase 06 (Phái sinh & CW) owns this partial: CSS/JS/i18n includes calling SecApp.registerTab({ id: "deriv", ... }). -->
 <!-- Phase 07 (Quỹ / ETF / Repo) owns this partial: CSS/JS/i18n includes calling SecApp.registerTab({ id: "fund", ... }). -->

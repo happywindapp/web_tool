@@ -1,0 +1,50 @@
+  /* Bond tab UI: dd/mm/yyyy + calendar picker, settlement preview, holiday warnings, cashflow tables & CSV bar. */
+  .date-wrap { display:flex; align-items:center; gap:4px; }
+  .date-wrap input[type="text"] { flex:1 1 auto; min-width:0; }
+  .pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.3em; height:2.15em;
+               border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; flex:none; }
+  .pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+  .pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+  @media (hover: hover) { .pick-wrap:hover { background:var(--hover); } }
+
+  .form .echo.ok { color:var(--good); }
+  .form .echo.warn { color:var(--warn); }
+  .form .settle-box { grid-column:1 / -1; padding:6px 10px; border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1));
+                      background:color-mix(in srgb, var(--acc) 8%, var(--panel));
+                      border:1px solid color-mix(in srgb, var(--acc) 30%, var(--panel)); line-height:1.45; }
+  .form .settle-box.warn { background:color-mix(in srgb, var(--warn) 12%, var(--panel));
+                           border-color:color-mix(in srgb, var(--warn) 45%, var(--panel)); }
+  .form .settle-box.bad { background:color-mix(in srgb, var(--bad) 10%, var(--panel));
+                          border-color:var(--bad); color:var(--bad); }
+  .form .fld-row-hidden { display:none !important; }
+
+  .bond-warn { border:1px solid color-mix(in srgb, var(--warn) 55%, var(--panel));
+               background:color-mix(in srgb, var(--warn) 12%, var(--panel)); color:var(--ink);
+               border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .bond-warn ul { margin:4px 0 0; padding-left:1.3em; }
+
+  .bond-tbl-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 6px; }
+  .bond-tbl-bar h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); font-weight:650; }
+  .bond-tbl-bar button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 10px; }
+
+  table.grid td.l { color:var(--ink); }
+  table.grid tr.tot-row td { font-weight:650; background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }
+  table.grid tr.hl-row td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); font-weight:600; }
+  .bond-tag { display:inline-block; font-size:calc(11px * var(--ui-k, 1)); padding:1px 5px; border-radius:4px;
+              margin-left:4px; border:1px solid var(--line); background:var(--panel); color:var(--muted); vertical-align:middle; }
+  .bond-tag.rolled { border-color:color-mix(in srgb, var(--warn) 55%, var(--panel)); color:var(--warn); }
+  .bond-tag.fixed { border-color:color-mix(in srgb, var(--good) 50%, var(--panel)); color:var(--good); }
+  .bond-tag.ex { border-color:var(--bad); color:var(--bad); }
+
+  .bond-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
+                   font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  .bond-src-foot a { color:var(--acc); text-decoration:underline; }
+  :root[data-theme="dark"] .bond-src-foot a { color:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bond-src-foot a { color:#67e8f9; } }
+  #inMeta.bad { color:var(--bad); font-weight:600; }
+  #inMeta.good { color:var(--good); }
+
+  @media (max-width: 640px) {
+    .pick-wrap { width:2.6em; height:2.5em; }
+    .form .settle-box { margin-top:4px; }
+  }

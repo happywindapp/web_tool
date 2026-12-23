@@ -1,0 +1,99 @@
+// Registers the Bonds (Trái phiếu) tab with 7 calculators and 7 synthetic samples (5 valid + 2 error).
+(() => {
+  const DEMOS = [
+    {
+      key: "bond-tpcp-price",
+      label: "TPCP chuẩn trả lãi năm (TT 107)",
+      calc: "bond-price-from-yield",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.06, frequency: "1",
+        issue: "15/06/2024", firstCoupon: "", maturity: "15/06/2029",
+        settleMode: "direct", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
+        basis: "1", recordDate: "", yieldRate: 0.055,
+      },
+    },
+    {
+      key: "bond-tpdn-yield",
+      label: "TPDN bán niên — tính YTM (GD + T+1)",
+      calc: "bond-yield-from-price",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.08, frequency: "2",
+        issue: "15/03/2025", firstCoupon: "", maturity: "15/03/2028",
+        settleMode: "trade", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
+        basis: "1", recordDate: "", priceType: "clean", price: 101500,
+      },
+    },
+    {
+      key: "bond-tprl-settle",
+      label: "TPRL thanh toán T+0 — phí Sở & thuế bán",
+      calc: "bond-settlement",
+      inputs: {
+        bondType: "tprl", side: "sell", quantity: 10, priceMode: "clean", price: 100500000,
+        yieldRate: 0.09, brokerFeeRate: 0, includeExchangeInBroker: "no",
+        par: 100000000, rate: 0.095, frequency: "2",
+        issue: "15/03/2025", firstCoupon: "", maturity: "15/09/2028",
+        settleMode: "trade", settlement: "19/06/2026", tradeDate: "19/06/2026", tPlus: "0",
+        basis: "3", recordDate: "",
+      },
+    },
+    {
+      key: "bond-tprl-float",
+      label: "TPRL lãi thả nổi + kỳ trả rơi cuối tuần",
+      calc: "bond-floating",
+      inputs: {
+        par: 100000000, issue: "15/02/2026", firstCoupon: "", maturity: "15/02/2027",
+        frequency: "2", basis: "3", refRate: 0.065, spread: 0.025, periodRates: "",
+        adjustRule: "following", adjusted: "no",
+        settleMode: "direct", settlement: "15/02/2026", tradeDate: "13/02/2026", tPlus: "0",
+        discountYield: 0.09,
+      },
+    },
+    {
+      key: "bond-odd-first",
+      label: "Kỳ đầu lẻ (short stub) — lịch dòng tiền & CSV",
+      calc: "bond-cashflow",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.06, frequency: "2",
+        issue: "01/04/2026", firstCoupon: "15/06/2026", maturity: "15/06/2028",
+        settleMode: "direct", settlement: "15/05/2026", tradeDate: "14/05/2026", tPlus: "1",
+        basis: "1", recordDate: "", adjustRule: "following", adjusted: "no",
+        recordDaysBefore: 5, yieldRate: 0.058,
+      },
+    },
+    {
+      key: "bond-bad-dates",
+      label: "Lỗi: ngày đáo hạn trước ngày thanh toán",
+      calc: "bond-price-from-yield",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.06, frequency: "1",
+        issue: "15/06/2024", firstCoupon: "", maturity: "15/06/2029",
+        settleMode: "direct", settlement: "15/09/2029", tradeDate: "14/09/2029", tPlus: "1",
+        basis: "1", recordDate: "", yieldRate: 0.055,
+      },
+    },
+    {
+      key: "bond-bad-price",
+      label: "Lỗi: giá trái phiếu âm",
+      calc: "bond-yield-from-price",
+      inputs: {
+        par: 100000, redemption: "", rate: 0.08, frequency: "2",
+        issue: "15/03/2025", firstCoupon: "", maturity: "15/03/2028",
+        settleMode: "direct", settlement: "15/09/2026", tradeDate: "14/09/2026", tPlus: "1",
+        basis: "1", recordDate: "", priceType: "clean", price: -95000,
+      },
+    },
+  ];
+
+  SecApp.registerTab({
+    id: "bond",
+    icon: "🧾",
+    label: "Trái phiếu",
+    summary: "TPCP, TPDN niêm yết, TPRL — ngày giao dịch, lịch coupon, lãi dồn tích, giá ↔ lợi suất, tiền thanh toán, dòng tiền, Duration/Convexity/DV01, thả nổi, lợi suất nắm giữ.",
+    calcs: [
+      ...BondCalcsPricing.specs,
+      ...BondCalcsRiskFlow.specs,
+      ...BondCalcsFloatHorizon.specs,
+    ],
+    demos: DEMOS,
+  });
+})();
