@@ -182,11 +182,16 @@ const FinReply = (() => {
       mapped.push(i);
     });
 
+    // The form only has the catalog's fields: echo fields left over are lost, mandatory fields not found keep sample values.
+    const dropped = srcItems.filter((it, k) => !used.has(k)).map(it => it.key);
+    const defaulted = dstFields.map((df, i) => i).filter(i => dstFields[i].mo !== "O" && !mapped.includes(i) && !skippedBic.includes(i));
     return {
       type: t.id,
       state: { values, off, head: {}, nak: false },
       mapped,
       skippedBic,
+      dropped,
+      defaulted,
       nakHits: nakFields(nakMsg, t),
       nakCode: nakMsg.ack.code || "",
       nakReason: nakMsg.ack.reason || "",

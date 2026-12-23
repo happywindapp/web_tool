@@ -3,7 +3,7 @@ const FinComposeMode = (() => {
   const esc = s => Dom.esc(s);
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
   const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null };
-  let el = null, tools = null, pending = null, pendingHandoff = null, errNote = false;
+  let el = null, tools = null, pending = null, pendingHandoff = null, handoffOk = true, errNote = false;
 
   const GROUPS = [["out", "Gửi đi"], ["in", "Giả lập VSD/CCP gửi về"], ["ack", "ACK/NAK"]];
   const groupOf = t => (t.ack ? "ack" : t.dir);
@@ -96,22 +96,29 @@ const FinComposeMode = (() => {
 
   function applyHandoff(h) {
     cur.tab = h.tab;
+    const draft = h.type === cur.type ? cur.state : FinComposeShare.load(cur.tab, h.type);
+    if (!FinComposeShare.blank(draft) && JSON.stringify(draft) !== JSON.stringify(h.state)
+      && !confirm(T("Điền sẵn từ điện gốc sẽ thay nháp đang có của loại {type}. Thay?", { type: label(FinCatalog.type(h.type)) })))
+      return pick(h.type), note(T("Đã giữ nháp, bỏ qua dữ liệu từ điện gốc.")), handoffOk = false;
     pick(h.type, h.state, h.origin);
     const work = $("cmWork");
     if (work) work.scrollLeft = 0;
     const hit = h.origin && h.origin.nakHits && h.origin.nakHits[0];
     const focusEl = hit ? $("cmForm").querySelector(`#cf${hit.index}`) : null;
     if (focusEl) { focusEl.scrollIntoView({ block: "center" }); focusEl.focus(); }
+    return handoffOk = true;
   }
 
+  // false ⇒ the user kept their draft, so the caller must not announce a pre-fill.
   function openHandoff(h) {
-    if (!h || !FinCatalog.type(h.type)) return;
+    if (!h || !FinCatalog.type(h.type)) return false;
     if (!el || FinApp.state().mode !== "compose") {
       pendingHandoff = h;
+      handoffOk = true;
       FinApp.setMode("compose");
-      return;
+      return handoffOk;
     }
-    applyHandoff(h);
+    return applyHandoff(h);
   }
 
   function toTab(tab) {

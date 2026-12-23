@@ -71,6 +71,8 @@ const FinQuickFixUi = (() => {
 
   function fixOne(issue) {
     const raw = app.raw();
+    // The button may come from the analysis before the last keystrokes (debounced), so re-check the issue on the current text.
+    if (!allIssues(app.analyse(raw)).some(x => x.ruleId === issue.ruleId && x.line === issue.line && x.col === issue.col)) return false;
     const e = FinQuickFix.edit(raw, issue);
     if (!e) return false;
     const res = FinQuickFix.apply(raw, [e]);

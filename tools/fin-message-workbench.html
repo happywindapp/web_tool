@@ -994,6 +994,10 @@ I18n.add({
   "Đã điền sẵn {n} field từ {from} — kiểm tra rồi tải .fin.": "Pre-filled {n} field(s) from {from} — review then download .fin.",
   "Đã mở bản echo bị NAK ({code}) trong Tạo điện — sửa field tô đỏ rồi tải .fin.": "Opened NAK'd echo ({code}) in Compose — fix the highlighted field(s) then download .fin.",
   "Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin.": "Opened NAK'd echo in Compose — review then download .fin.",
+  "⚠ {n} field của điện gốc không có trong form ({keys})": "⚠ {n} source field(s) have no place in the form ({keys})",
+  "⚠ {n} field bắt buộc đang giữ giá trị mẫu": "⚠ {n} mandatory field(s) still hold sample values",
+  "Điền sẵn từ điện gốc sẽ thay nháp đang có của loại {type}. Thay?": "Pre-filling from the source message will replace your current {type} draft. Replace it?",
+  "Đã giữ nháp, bỏ qua dữ liệu từ điện gốc.": "Kept your draft; the source message data was not applied.",
   "✖ Không tạo được điện trả lời từ điện đang chọn.": "✖ Could not build a follow-up from the selected message.",
   "✖ Không mở được bản echo của NAK trong Tạo điện (loại điện chưa có trong catalog).": "✖ Could not open the NAK echo in Compose (message type not in catalog).",
 });
@@ -1699,7 +1703,7 @@ FinCatalog.add("bond", [
 :98A::PREP//20260105
 :16R:LINK
 :13A::LINK//518
-:20C::RELA//VSD0000000010
+:20C::RELA//DEMB2601-000001
 :16S:LINK
 :16S:GENL
 :16R:TRADDET
@@ -1724,7 +1728,7 @@ FinCatalog.add("bond", [
 :16S:SETPRTY
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
-    links: [["20C::RELA", "bond.mt518.newm", "20C::SEME"]],
+    links: [["20C::RELA", "bond.mt518.newm", "20C::TRRF"]],
     flow: { after: "bond.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
   });
   const confdet = (buse, extra) => `:16R:CONFDET
@@ -2584,7 +2588,7 @@ ${setdet(":95C::PSET//VN", "REAG")}`,
 :98A::PREP//20260105
 :16R:LINK
 :13A::LINK//518
-:20C::RELA//VSD0000000110
+:20C::RELA//DEMC2601-000001
 :16S:LINK
 :16S:GENL
 :16R:TRADDET
@@ -2609,7 +2613,7 @@ ${setdet(":95C::PSET//VN", "REAG")}`,
 :16S:SETPRTY
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
-    links: [["20C::RELA", "carbon.mt518.newm", "20C::SEME"]],
+    links: [["20C::RELA", "carbon.mt518.newm", "20C::TRRF"]],
     flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
   });
   const LINK_PREV = [["20C::PREV", "carbon.mt518.newm", "20C::SEME"]];
@@ -5275,7 +5279,10 @@ const FinQuery = (() => {
       if (m) return m[1];
     }
     if (msg) {
-      if (msg.kind === "ack" && msg.ack && /^\d{8}/.test(msg.ack.time || "")) return ymd(msg.ack.time);
+      // 177 is "YYYYMMDD HH:MM:SS" (gateway) or SWIFT "YYMMDDHHMM".
+      const t177 = msg.kind === "ack" && msg.ack ? msg.ack.time || "" : "";
+      if (/^\d{10}$/.test(t177)) return ymd(t177.slice(0, 6));
+      if (/^\d{8}/.test(t177)) return ymd(t177);
       const fs = msg.fields || [];
       for (const [tag, qual] of DATE_PREF) {
         const f = fs.find(x => x.tag === tag && (qual === undefined || x.qual === qual) && x.text && x.text.trim());
@@ -5355,7 +5362,9 @@ const FinQuery = (() => {
       const tk = (row && row.typeKey || "").toLowerCase(), tl = (row && row.type || "").toLowerCase();
       return tk.includes(v) || tl.includes(v);
     }
-    if (k === "rule") return issues.some(x => x.ruleId && x.ruleId.toLowerCase().includes(v));
+    // "rule==id" matches the exact ruleId (Stats drill-down); "rule=part" stays a substring search.
+    if (k === "rule") return v.startsWith("=") ? issues.some(x => x.ruleId && x.ruleId.toLowerCase() === v.slice(1))
+      : issues.some(x => x.ruleId && x.ruleId.toLowerCase().includes(v));
     if (k === "level" || k === "lv") return issues.some(x => x.level && x.level.toLowerCase().includes(v));
     if (k === "io") return idx.io === v || (row && (row.io || "").toLowerCase() === v);
     if (k === "date") {
@@ -5453,7 +5462,7 @@ const FinQuery = (() => {
     const byRule = [...ruleMap.values()].map(e => ({
       ruleId: e.ruleId, level: e.level, msgCount: e.msgSet.size, occurrences: e.occurrences,
       fileOnly: e.msgSet.size === 0, sampleMsg: e.sampleMsg, sampleParams: e.sampleParams,
-      query: e.msgSet.size > 0 ? `rule=${e.ruleId}` : "",
+      query: e.msgSet.size > 0 ? `rule==${e.ruleId}` : "",
     })).sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1) || b.msgCount - a.msgCount || b.occurrences - a.occurrences || a.ruleId.localeCompare(b.ruleId));
 
     const byDate = [...dateMap.values()].sort((a, b) => (!a.date ? 1 : !b.date ? -1 : b.date.localeCompare(a.date)));
@@ -5846,11 +5855,16 @@ const FinReply = (() => {
       mapped.push(i);
     });
 
+    // The form only has the catalog's fields: echo fields left over are lost, mandatory fields not found keep sample values.
+    const dropped = srcItems.filter((it, k) => !used.has(k)).map(it => it.key);
+    const defaulted = dstFields.map((df, i) => i).filter(i => dstFields[i].mo !== "O" && !mapped.includes(i) && !skippedBic.includes(i));
     return {
       type: t.id,
       state: { values, off, head: {}, nak: false },
       mapped,
       skippedBic,
+      dropped,
+      defaulted,
       nakHits: nakFields(nakMsg, t),
       nakCode: nakMsg.ack.code || "",
       nakReason: nakMsg.ack.reason || "",
@@ -6040,7 +6054,7 @@ const BondSamples = (() => {
     ":16R:STAT", ":20C::RELA//DEMB2601-000001", ":25D::STAT//CONF", ":16S:STAT", ":16S:GENL", B5];
 
   const settle = (mt, seme, party) => [inHead(mt), ":16R:GENL", `:20C::SEME//${seme}`, ":23G:NEWM", ":98A::PREP//20260105", ":16R:LINK", ":13A::LINK//518",
-    ":20C::RELA//VSD0000000010", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::ESET//20260105", ":35B:/VN/DEMB2601", ":16S:TRADDET", ":16R:FIAC",
+    ":20C::RELA//DEMB2601-000001", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::ESET//20260105", ":35B:/VN/DEMB2601", ":16S:TRADDET", ":16R:FIAC",
     ":36B::ESTT//UNIT/10000", ":95P::ACOW//VSDDEMXX", ":97A::SAFE//DEM0000001", ":16S:FIAC", ":16R:SETDET", ":22F::SETR//TRAD", ":22F::STCO//NPAR",
     ":16R:SETPRTY", ":95P::PSET//VSDSVN01", ":16S:SETPRTY", ":16R:SETPRTY", `:95P::${party}//VSDDEMXX`, ":97A::SAFE//DEM0000002", ":16S:SETPRTY", ":16S:SETDET", B5];
 
@@ -6105,7 +6119,7 @@ const CarbonSamples = (() => {
     ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":20C::PROC//DEM0000000201", ":70D::REGI//DEM0000001", ":16S:SETPRTY", ":16S:SETDET", B5];
 
   const mt544 = [inHead("544"), ":16R:GENL", ":20C::SEME//VSD0000000111", ":23G:NEWM", ":98A::PREP//20260105", ":16R:LINK", ":13A::LINK//518",
-    ":20C::RELA//VSD0000000110", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::SETT//20260105", ":35B:/VN/DEMC2601", ":16S:TRADDET", ":16R:FIAC",
+    ":20C::RELA//DEMC2601-000001", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::SETT//20260105", ":35B:/VN/DEMC2601", ":16S:TRADDET", ":16R:FIAC",
     ":36B::SETT//UNIT/10", ":95P::ACOW//VSDDEMXX", ":97A::SAFE//DEM0000001", ":16S:FIAC", ":16R:SETDET", ":22F::SETR//TRAD", ":22F::STCO//NPAR",
     ":16R:SETPRTY", ":95P::PSET//VSDSVN03", ":16S:SETPRTY", ":16R:SETPRTY", ":95P::DEAG//VSDDEMXX", ":97A::SAFE//DEM0000002", ":16S:SETPRTY", ":16S:SETDET", B5];
 
@@ -6131,7 +6145,7 @@ const CarbonSamples = (() => {
     "{1:F01VSDDEMXXASTP0001000205}{2:I598VSDSVN01XXXN}{4:", ":20:DEM0000000008", ":12:222", ":77E:TRADE", ":16R:GENL", ":23G:NEWM", ":16S:GENL", B5,
     "// O544-wrong-party-side.fin",
     inHead("544"), ":16R:GENL", ":20C::SEME//VSD0000000199", ":23G:NEWM", ":98A::PREP//20260105", ":16R:LINK", ":13A::LINK//518",
-    ":20C::RELA//VSD0000000110", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::SETT//20260105", ":35B:ISIN VN000DEMC269", ":16S:TRADDET", ":16R:FIAC",
+    ":20C::RELA//DEMC2601-000001", ":16S:LINK", ":16S:GENL", ":16R:TRADDET", ":98A::SETT//20260105", ":35B:ISIN VN000DEMC269", ":16S:TRADDET", ":16R:FIAC",
     ":36B::SETT//UNIT/10", ":95P::ACOW//VSDDEMXX", ":97A::SAFE//DEM0000001", ":16S:FIAC", ":16R:SETDET", ":22F::SETR//TRAD", ":22F::STCO//NPAR",
     ":16R:SETPRTY", ":95P::PSET//VSDSVN03", ":16S:SETPRTY", ":16R:SETPRTY", ":95P::REAG//VSDDEMXX", ":97A::SAFE//DEM0000002", ":16S:SETPRTY", ":16S:SETDET", B5,
   ].join("\n");
@@ -6669,6 +6683,8 @@ const FinFolder = (() => {
       app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
       await walkHandle(dirHandle, "", list, guard);
+      // "Huỷ" at the soft cap means "use what was found", so the capped list is still read.
+      guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
       const res = await readBatched(list, name, guard, prevCache);
       perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache });
@@ -7218,6 +7234,8 @@ const FinQuickFixUi = (() => {
 
   function fixOne(issue) {
     const raw = app.raw();
+    // The button may come from the analysis before the last keystrokes (debounced), so re-check the issue on the current text.
+    if (!allIssues(app.analyse(raw)).some(x => x.ruleId === issue.ruleId && x.line === issue.line && x.col === issue.col)) return false;
     const e = FinQuickFix.edit(raw, issue);
     if (!e) return false;
     const res = FinQuickFix.apply(raw, [e]);
@@ -7649,9 +7667,14 @@ const FinApp = (() => {
     FinLink.fillDemos(tab);
     FinFolder.syncUi();
     parse();
+    remount();
+    return saved;
+  }
+
+  // Modes other than Đọc render from the loaded data, so they redraw when it (or the member BIC) changes.
+  function remount() {
     const dm = S.mode !== "read" && modes.get(S.mode);
     if (dm && dm.mount) dm.mount({ el: dm.el, tools: dm.tools, tab: S.tab, app: FinApp });
-    return saved;
   }
 
   function restore() {
@@ -7751,10 +7774,10 @@ const FinApp = (() => {
     FinSearchBox.init({ onChange: q => FinFilter.setQuery(q) });
     FinFolder.init({
       tab: () => S.tab,
-      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: !o.isRescan }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
+      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: true }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
       note, tooBig: TOO_BIG,
     });
-    FinMember.init({ onChange: () => { parse(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
+    FinMember.init({ onChange: () => { parse(); remount(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });
@@ -8409,10 +8432,13 @@ const FinComposeShare = (() => {
       const built = FinReply.buildNakResend(req.nakMsg, req.echoMsg, { profileId: tab, memberBic: bic });
       if (!built) { FinApp.note(T("✖ Không mở được bản echo của NAK trong Tạo điện (loại điện chưa có trong catalog)."), "bad"); return false; }
       const origin = { kind: "nak", fromLabel: headOf(req.nakMsg, req.index), mapped: built.mapped, nakHits: built.nakHits, nakCode: built.nakCode, nakReason: built.nakReason };
-      FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin });
-      FinApp.note(built.nakHits.length
+      if (!FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin })) return false;
+      const lost = [];
+      if (built.dropped.length) lost.push(T("⚠ {n} field của điện gốc không có trong form ({keys})", { n: built.dropped.length, keys: [...new Set(built.dropped)].slice(0, 3).join(", ") }));
+      if (built.defaulted.length) lost.push(T("⚠ {n} field bắt buộc đang giữ giá trị mẫu", { n: built.defaulted.length }));
+      FinApp.note((built.nakHits.length
         ? T("Đã mở bản echo bị NAK ({code}) trong Tạo điện — sửa field tô đỏ rồi tải .fin.", { code: built.nakCode || "NAK" })
-        : T("Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin."));
+        : T("Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin.")) + (lost.length ? " " + lost.join(" · ") : ""), lost.length ? "warn" : undefined);
       return true;
     }
 
@@ -8420,7 +8446,7 @@ const FinComposeShare = (() => {
     if (!built) { FinApp.note(T("✖ Không tạo được điện trả lời từ điện đang chọn."), "bad"); return false; }
     const fromLabel = headOf(req.msg, req.index);
     const origin = { kind: "reply", fromLabel, mapped: built.mapped, nakHits: [], nakCode: "", nakReason: "" };
-    FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin });
+    if (!FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin })) return false;
     FinApp.note(T("Đã điền sẵn {n} field từ {from} — kiểm tra rồi tải .fin.", { n: built.mapped.length, from: fromLabel }));
     return true;
   }
@@ -8432,7 +8458,7 @@ const FinComposeMode = (() => {
   const esc = s => Dom.esc(s);
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
   const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null };
-  let el = null, tools = null, pending = null, pendingHandoff = null, errNote = false;
+  let el = null, tools = null, pending = null, pendingHandoff = null, handoffOk = true, errNote = false;
 
   const GROUPS = [["out", "Gửi đi"], ["in", "Giả lập VSD/CCP gửi về"], ["ack", "ACK/NAK"]];
   const groupOf = t => (t.ack ? "ack" : t.dir);
@@ -8525,22 +8551,29 @@ const FinComposeMode = (() => {
 
   function applyHandoff(h) {
     cur.tab = h.tab;
+    const draft = h.type === cur.type ? cur.state : FinComposeShare.load(cur.tab, h.type);
+    if (!FinComposeShare.blank(draft) && JSON.stringify(draft) !== JSON.stringify(h.state)
+      && !confirm(T("Điền sẵn từ điện gốc sẽ thay nháp đang có của loại {type}. Thay?", { type: label(FinCatalog.type(h.type)) })))
+      return pick(h.type), note(T("Đã giữ nháp, bỏ qua dữ liệu từ điện gốc.")), handoffOk = false;
     pick(h.type, h.state, h.origin);
     const work = $("cmWork");
     if (work) work.scrollLeft = 0;
     const hit = h.origin && h.origin.nakHits && h.origin.nakHits[0];
     const focusEl = hit ? $("cmForm").querySelector(`#cf${hit.index}`) : null;
     if (focusEl) { focusEl.scrollIntoView({ block: "center" }); focusEl.focus(); }
+    return handoffOk = true;
   }
 
+  // false ⇒ the user kept their draft, so the caller must not announce a pre-fill.
   function openHandoff(h) {
-    if (!h || !FinCatalog.type(h.type)) return;
+    if (!h || !FinCatalog.type(h.type)) return false;
     if (!el || FinApp.state().mode !== "compose") {
       pendingHandoff = h;
+      handoffOk = true;
       FinApp.setMode("compose");
-      return;
+      return handoffOk;
     }
-    applyHandoff(h);
+    return applyHandoff(h);
   }
 
   function toTab(tab) {
@@ -8870,10 +8903,11 @@ const FinReconcileMode = (() => {
     return T("Chưa thấy {step} trong dữ liệu đã nạp", { step: typeLabel(m.typeId) });
   }
 
-  function issueText(x) {
+  // masked ⇒ drop the free-text 405 reason (gateway text may quote values), like the Mermaid export does.
+  function issueText(x, masked) {
     if (x.kind === "nak") {
       const mean = x.meaning ? x.meaning[langIdx()] : "";
-      const detail = [mean, x.reason].filter(Boolean).join(" — ");
+      const detail = [mean, masked ? "" : x.reason].filter(Boolean).join(" — ");
       if (x.code && detail) return T("NAK #{n} [{code}]: {detail}", { n: x.index + 1, code: x.code, detail });
       if (x.code) return T("NAK #{n} [{code}]", { n: x.index + 1, code: x.code });
       return detail ? T("NAK #{n}: {detail}", { n: x.index + 1, detail }) : T("NAK #{n}", { n: x.index + 1 });
@@ -8914,7 +8948,7 @@ const FinReconcileMode = (() => {
       idx + 1, FinLink.scrub(g.key), statusText(g.status), g.steps.length,
       FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
       FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
-      FinLink.scrub(g.issues.map(issueText).join("; ")),
+      FinLink.scrub(g.issues.map(x => issueText(x, isMasked)).join("; ")),
     ]);
     const name = `fin-reconcile-${st.tab}${isMasked ? "-masked" : ""}.csv`;
     Dom.download(FinRows.csv(head, body), name, "text/csv;charset=utf-8");
@@ -8937,7 +8971,7 @@ const FinReconcileMode = (() => {
     }).join(`<span class="rc-arr" aria-hidden="true">→</span>`);
 
     const notes = [];
-    for (const x of g.issues) notes.push(`<li class="rc-err">✖ ${esc(issueText(x))}</li>`);
+    for (const x of g.issues) notes.push(`<li class="rc-err">✖ ${esc(issueText(x, false))}</li>`);
     for (const m of g.missing) notes.push(`<li class="rc-miss">◔ ${esc(missingText(m, msgs, chks))}</li>`);
     const notesHtml = notes.length
       ? `<ul class="rc-notes">${notes.join("")}</ul>`

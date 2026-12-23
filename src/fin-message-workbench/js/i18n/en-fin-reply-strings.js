@@ -14,6 +14,10 @@ I18n.add({
   "Đã điền sẵn {n} field từ {from} — kiểm tra rồi tải .fin.": "Pre-filled {n} field(s) from {from} — review then download .fin.",
   "Đã mở bản echo bị NAK ({code}) trong Tạo điện — sửa field tô đỏ rồi tải .fin.": "Opened NAK'd echo ({code}) in Compose — fix the highlighted field(s) then download .fin.",
   "Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin.": "Opened NAK'd echo in Compose — review then download .fin.",
+  "⚠ {n} field của điện gốc không có trong form ({keys})": "⚠ {n} source field(s) have no place in the form ({keys})",
+  "⚠ {n} field bắt buộc đang giữ giá trị mẫu": "⚠ {n} mandatory field(s) still hold sample values",
+  "Điền sẵn từ điện gốc sẽ thay nháp đang có của loại {type}. Thay?": "Pre-filling from the source message will replace your current {type} draft. Replace it?",
+  "Đã giữ nháp, bỏ qua dữ liệu từ điện gốc.": "Kept your draft; the source message data was not applied.",
   "✖ Không tạo được điện trả lời từ điện đang chọn.": "✖ Could not build a follow-up from the selected message.",
   "✖ Không mở được bản echo của NAK trong Tạo điện (loại điện chưa có trong catalog).": "✖ Could not open the NAK echo in Compose (message type not in catalog).",
 });

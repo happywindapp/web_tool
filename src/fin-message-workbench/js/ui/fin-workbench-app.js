@@ -92,9 +92,14 @@ const FinApp = (() => {
     FinLink.fillDemos(tab);
     FinFolder.syncUi();
     parse();
+    remount();
+    return saved;
+  }
+
+  // Modes other than Đọc render from the loaded data, so they redraw when it (or the member BIC) changes.
+  function remount() {
     const dm = S.mode !== "read" && modes.get(S.mode);
     if (dm && dm.mount) dm.mount({ el: dm.el, tools: dm.tools, tab: S.tab, app: FinApp });
-    return saved;
   }
 
   function restore() {
@@ -194,10 +199,10 @@ const FinApp = (() => {
     FinSearchBox.init({ onChange: q => FinFilter.setQuery(q) });
     FinFolder.init({
       tab: () => S.tab,
-      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: !o.isRescan }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
+      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: true }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
       note, tooBig: TOO_BIG,
     });
-    FinMember.init({ onChange: () => { parse(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
+    FinMember.init({ onChange: () => { parse(); remount(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });

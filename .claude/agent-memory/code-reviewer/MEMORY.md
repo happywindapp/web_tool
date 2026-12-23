@@ -17,4 +17,5 @@
 - [Paste-box overlay raw-text probes](paste-box-overlay-raw-text-review-probes.md) — lone CR shifts textarea lines, readAsText drops BOM, synthetic drop, quota
 - [Fin workbench probes](fin-workbench-review-probes.md) — mask sweep breaks dates/headers, mask O(n²), qualifier typo silences field-missing
 - [Fin compose mode probes](fin-compose-mode-review-probes.md) — vm share-module stubs, scratch build when STALE, stale ⚙ BIC capture, link overwrites draft
+- [Fin modes/folder probes](fin-workbench-modes-folder-review-probes.md) — soft-limit cancel ⇒ 0 files, rescan/reply overwrite w/o undo, stale ⚙ scrub in Mermaid href
 - [Study exam/flowchart probes](study-exam-page-review-probes.md) — puppeteer path, #topic= coverage scan, skip=wrong floods SRS, select.add index lands in optgroup

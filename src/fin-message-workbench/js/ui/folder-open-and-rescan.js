@@ -127,6 +127,8 @@ const FinFolder = (() => {
       app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
       await walkHandle(dirHandle, "", list, guard);
+      // "Huỷ" at the soft cap means "use what was found", so the capped list is still read.
+      guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
       const res = await readBatched(list, name, guard, prevCache);
       perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache });

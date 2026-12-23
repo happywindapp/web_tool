@@ -118,9 +118,10 @@ test("applyShare rejects untrusted or malformed payloads and accepts valid v=1 p
   assert.equal(SecApp.profile().derivImRate, 0.19);
 });
 
-test("template does not include trading-days-vn.js and has no duplicate top-level const declarations", () => {
+test("template includes trading-days-vn.js + bond engine and has no duplicate top-level const declarations", () => {
   const tpl = read("vn-securities-calculator.template.html");
-  assert.ok(!tpl.includes("trading-days-vn.js"), "3a must not include trading-days-vn.js");
+  assert.ok(tpl.includes("../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js"), "template must include trading-days-vn.js");
+  assert.ok(tpl.includes("js/bond/duration-convexity-and-floating.js"), "template must include bond engine");
   const includes = [...tpl.matchAll(/\/\/\s*@include\s+(\S+\.js)/g)].map(m => m[1]);
   const seen = new Map();
   for (const rel of includes) {

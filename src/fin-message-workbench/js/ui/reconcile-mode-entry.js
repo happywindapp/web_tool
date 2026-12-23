@@ -24,10 +24,11 @@ const FinReconcileMode = (() => {
     return T("Chưa thấy {step} trong dữ liệu đã nạp", { step: typeLabel(m.typeId) });
   }
 
-  function issueText(x) {
+  // masked ⇒ drop the free-text 405 reason (gateway text may quote values), like the Mermaid export does.
+  function issueText(x, masked) {
     if (x.kind === "nak") {
       const mean = x.meaning ? x.meaning[langIdx()] : "";
-      const detail = [mean, x.reason].filter(Boolean).join(" — ");
+      const detail = [mean, masked ? "" : x.reason].filter(Boolean).join(" — ");
       if (x.code && detail) return T("NAK #{n} [{code}]: {detail}", { n: x.index + 1, code: x.code, detail });
       if (x.code) return T("NAK #{n} [{code}]", { n: x.index + 1, code: x.code });
       return detail ? T("NAK #{n}: {detail}", { n: x.index + 1, detail }) : T("NAK #{n}", { n: x.index + 1 });
@@ -68,7 +69,7 @@ const FinReconcileMode = (() => {
       idx + 1, FinLink.scrub(g.key), statusText(g.status), g.steps.length,
       FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
       FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
-      FinLink.scrub(g.issues.map(issueText).join("; ")),
+      FinLink.scrub(g.issues.map(x => issueText(x, isMasked)).join("; ")),
     ]);
     const name = `fin-reconcile-${st.tab}${isMasked ? "-masked" : ""}.csv`;
     Dom.download(FinRows.csv(head, body), name, "text/csv;charset=utf-8");
@@ -91,7 +92,7 @@ const FinReconcileMode = (() => {
     }).join(`<span class="rc-arr" aria-hidden="true">→</span>`);
 
     const notes = [];
-    for (const x of g.issues) notes.push(`<li class="rc-err">✖ ${esc(issueText(x))}</li>`);
+    for (const x of g.issues) notes.push(`<li class="rc-err">✖ ${esc(issueText(x, false))}</li>`);
     for (const m of g.missing) notes.push(`<li class="rc-miss">◔ ${esc(missingText(m, msgs, chks))}</li>`);
     const notesHtml = notes.length
       ? `<ul class="rc-notes">${notes.join("")}</ul>`

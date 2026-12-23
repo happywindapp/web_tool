@@ -503,6 +503,55 @@ I18n.add({
   "đ/HĐ": "VND/ct",
   "đ": "VND",
 });
+// English strings for the bond date engine (DayCount, CouponSchedule, BondPricing, BondRisk).
+I18n.add({
+  "Ngày kỳ coupon không hợp lệ.": "Invalid coupon period dates.",
+  "Tần suất trả lãi phải là 1, 2, 4 hoặc 12 lần/năm.": "Coupon frequency must be 1, 2, 4, or 12 times per year.",
+  "Quy ước đếm ngày không hợp lệ (chỉ nhận basis 0–4).": "Invalid day count convention (only basis 0–4 supported).",
+  "Số ngày kỳ coupon ({name}, f = {f}): kỳ {a} → {b}.": "Coupon period days ({name}, f = {f}): period {a} → {b}.",
+  "Ngày đầu vào không hợp lệ.": "Invalid input date.",
+  "Đếm ngày {name} từ {a} đến {b}: tử = {n}, mẫu = {d}.": "Day count ({name}) from {a} to {b}: numerator = {n}, denominator = {d}.",
+  "Ngày đáo hạn không hợp lệ.": "Invalid maturity date.",
+  "Ngày thanh toán phải nhỏ hơn ngày đáo hạn.": "Settlement date must be before maturity date.",
+  "Ngày phát hành phải nhỏ hơn ngày đáo hạn.": "Issue date must be before maturity date.",
+  "Ngày trả lãi đầu tiên phải nằm giữa ngày phát hành và ngày đáo hạn.": "First coupon date must be between issue date and maturity date.",
+  "Cần cung cấp ngày phát hành hoặc ngày thanh toán.": "Issue date or settlement date is required.",
+  "Sinh lịch coupon lùi từ đáo hạn {m} (f = {f}, quy ước ngày nghỉ: {r}, {adj}): {n} kỳ.": "Generated coupon schedule backward from maturity {m} (f = {f}, holiday rule: {r}, {adj}): {n} periods.",
+  "Ngày thanh toán nằm ngoài khoảng phát hành – đáo hạn.": "Settlement date is outside the issue-to-maturity span.",
+  "Kỳ coupon hiện tại: PCD = {pcd}, NCD = {ncd}, còn N = {n} kỳ.": "Current coupon period: PCD = {pcd}, NCD = {ncd}, remaining N = {n} periods.",
+  "Cảnh báo: ngày thanh toán sau ngày ĐKCC ({r}) — vùng không hưởng lãi (ex-interest).": "Warning: settlement is after the record date ({r}) — ex-interest window.",
+  "Mệnh giá phải lớn hơn 0.": "Par value must be greater than 0.",
+  "Lãi suất coupon phải lớn hơn hoặc bằng 0.": "Coupon rate must be greater than or equal to 0.",
+  "Giao dịch vùng không hưởng lãi (ex-interest) ⇒ lãi dồn tích âm theo phần kỳ còn lại DSC/E.": "Ex-interest trade ⇒ negative accrued interest based on remaining period fraction DSC/E.",
+  "Lãi dồn tích = (Mệnh giá × c / f) × (A / E).": "Accrued interest = (Par × c / f) × (A / E).",
+  "Ngày bắt đầu tính lãi và ngày thanh toán không hợp lệ.": "Invalid accrual start date or settlement date.",
+  "Quy ước Act/Act cần ngày kết thúc kỳ coupon (NCD / ngày trả lãi đầu).": "Act/Act convention requires the coupon period end date (NCD / first coupon).",
+  "Tính lãi dồn tích ({name}) từ {a} đến {b}: A = {days}, E = {e}.": "Accrued interest ({name}) from {a} to {b}: A = {days}, E = {e}.",
+  "Mệnh giá và giá trị hoàn trả phải lớn hơn 0.": "Par value and redemption value must be greater than 0.",
+  "Lợi suất không hợp lệ (phải lớn hơn -f).": "Invalid yield (must be greater than -f).",
+  "Không tính được giá trái phiếu với lợi suất đã nhập.": "Cannot compute bond price for the entered yield.",
+  "Chiết khấu {n} dòng tiền theo lợi suất y = {y} (f = {f}) để ra giá gộp lãi (Dirty Price).": "Discount {n} cash flows at yield y = {y} (f = {f}) to obtain the dirty price.",
+  "Giá trái phiếu phải lớn hơn 0.": "Bond price must be greater than 0.",
+  "Giá gộp lãi mục tiêu phải lớn hơn 0.": "Target dirty price must be greater than 0.",
+  "Kỳ coupon cuối (N = 1): áp dụng công thức nghiệm đóng lãi đơn.": "Final coupon period (N = 1): using closed-form simple interest formula.",
+  "Tìm nghiệm lợi suất YTM sao cho P_dirty(y) = {p} (Newton-Raphson / chia đôi).": "Solve YTM such that P_dirty(y) = {p} (Newton-Raphson / bisection).",
+  "Lợi suất không hội tụ — kiểm tra lại giá hoặc kỳ hạn.": "Yield did not converge — check the price or maturity.",
+  "Đơn giá thanh toán phải lớn hơn 0.": "Settlement price per bond must be greater than 0.",
+  "Khối lượng trái phiếu phải lớn hơn 0.": "Bond quantity must be greater than 0.",
+  "Loại trái phiếu không hợp lệ (chỉ nhận tpcp, tpdn, tprl, tprl-otc).": "Invalid bond type (must be tpcp, tpdn, tprl, or tprl-otc).",
+  "Tổng giá trị giao dịch = {p} × {q} = {g} đ.": "Gross trade value = {p} × {q} = {g} VND.",
+  "Phí Sở ({r}): {f} đ; thuế TNCN bán (0,1%): {t} đ.": "Exchange fee ({r}): {f} VND; sell PIT (0.1%): {t} VND.",
+  "Giá gộp lãi phải lớn hơn 0 để tính Duration.": "Dirty price must be greater than 0 to compute duration.",
+  "Tính hiện giá từng dòng tiền PV(CF_k) tại y = {y} (f = {f}), tổng P_dirty = {p}.": "Present value of each cash flow PV(CF_k) at y = {y} (f = {f}), total P_dirty = {p}.",
+  "Lãi suất tham chiếu và biên độ phải là số hợp lệ.": "Reference rate and spread must be valid numbers.",
+  "Lãi suất thả nổi giả định không được âm.": "Assumed floating coupon rate cannot be negative.",
+  "Lãi suất kỳ thả nổi mặc định = tham chiếu {r} + biên độ {sp} = {c} (quy ước {b}).": "Default floating rate = reference {r} + spread {sp} = {c} ({b}).",
+  "Giá mua gộp lãi phải lớn hơn 0 và giá bán không được âm.": "Purchase dirty price must be > 0 and sale price must be >= 0.",
+  "Lãi suất tái đầu tư phải lớn hơn -100%.": "Reinvestment rate must be greater than -100%.",
+  "Ngày bán phải lớn hơn ngày mua.": "Sale date must be after purchase date.",
+  "Dòng tiền coupon trong kỳ nắm giữ không hợp lệ.": "Invalid coupon cash flow during holding period.",
+  "Tổng giá trị cuối kỳ nắm giữ = giá bán gộp {p} + coupon tái đầu tư {c} = {fv}.": "Total horizon value = sale dirty price {p} + reinvested coupons {c} = {fv}.",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -858,6 +907,967 @@ const PriceRule = (() => {
   }
 
   return { BAND, FIRST_DAY, tick, limits, onTick, down, up };
+})();
+// Solar ↔ Vietnamese lunar date (Hồ Ngọc Đức's algorithm, UTC+7); jd = Julian day number of the civil date.
+const LunarCal = (() => {
+  const TZ = 7, INT = Math.floor, PI = Math.PI, dr = PI / 180;
+  const MIN_YEAR = 1800, MAX_YEAR = 2199;
+
+  function jdFromDate(d, m, y) {
+    const a = INT((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+    const jd = d + INT((153 * mm + 2) / 5) + 365 * yy + INT(yy / 4) - INT(yy / 100) + INT(yy / 400) - 32045;
+    return jd < 2299161 ? d + INT((153 * mm + 2) / 5) + 365 * yy + INT(yy / 4) - 32083 : jd;
+  }
+
+  function jdToDate(jd) {
+    let b = 0, c;
+    if (jd > 2299160) { const a = jd + 32044; b = INT((4 * a + 3) / 146097); c = a - INT((b * 146097) / 4); } else c = jd + 32082;
+    const d = INT((4 * c + 3) / 1461), e = c - INT((1461 * d) / 4), m = INT((5 * e + 2) / 153);
+    return { d: e - INT((153 * m + 2) / 5) + 1, m: m + 3 - 12 * INT(m / 10), y: b * 100 + d - 4800 + INT(m / 10) };
+  }
+
+  function newMoon(k) {
+    const T = k / 1236.85, T2 = T * T, T3 = T2 * T;
+    let jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    let c1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+    c1 = c1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr);
+    c1 = c1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr));
+    c1 = c1 + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+    c1 = c1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    const deltaT = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return jd1 + c1 - deltaT;
+  }
+
+  // Low-precision longitude kept as-is: published Vietnamese calendars place leap months with exactly this formula.
+  function sunLongitude(jdn) {
+    const T = (jdn - 2451545.0) / 36525, T2 = T * T;
+    const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    const DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    const L = (L0 + DL) * dr;
+    return L - PI * 2 * INT(L / (PI * 2));
+  }
+
+  const sunSector = jd => INT(sunLongitude(jd - 0.5 - TZ / 24) / PI * 6);
+  const newMoonDay = k => INT(newMoon(k) + 0.5 + TZ / 24);
+  const kOf = jd => INT((jd - 2415021.076998695) / 29.530588853);
+
+  const m11Cache = new Map();
+  function lunarMonth11(y) {
+    if (m11Cache.has(y)) return m11Cache.get(y);
+    const k = INT((jdFromDate(31, 12, y) - 2415021) / 29.530588853);
+    let nm = newMoonDay(k);
+    if (sunSector(nm) >= 9) nm = newMoonDay(k - 1);
+    m11Cache.set(y, nm);
+    return nm;
+  }
+
+  function leapMonthOffset(a11) {
+    const k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+    let last, i = 1, arc = sunSector(newMoonDay(k + i));
+    do { last = arc; i++; arc = sunSector(newMoonDay(k + i)); } while (arc !== last && i < 14);
+    return i - 1;
+  }
+
+  // → { d, m, y, leap, monthStart, monthLen }
+  function fromJd(jd) {
+    let k = kOf(jd) + 1;
+    while (newMoonDay(k) > jd) k--;
+    while (newMoonDay(k + 1) <= jd) k++;
+    const monthStart = newMoonDay(k), next = newMoonDay(k + 1);
+    const y = jdToDate(jd).y;
+    let a11 = lunarMonth11(y), b11 = a11, year;
+    if (a11 >= monthStart) { year = y; a11 = lunarMonth11(y - 1); } else { year = y + 1; b11 = lunarMonth11(y + 1); }
+    const diff = INT((monthStart - a11) / 29);
+    let month = diff + 11, leap = false;
+    if (b11 - a11 > 365) {
+      const leapDiff = leapMonthOffset(a11);
+      if (diff >= leapDiff) { month = diff + 10; leap = diff === leapDiff; }
+    }
+    if (month > 12) month -= 12;
+    if (month >= 11 && diff < 4) year -= 1;
+    return { d: jd - monthStart + 1, m: month, y: year, leap, monthStart, monthLen: next - monthStart };
+  }
+
+  // Leap month after month 11 of solar year y-1 … before month 11 of y (offset counts from month 11).
+  const leapBetween = y => { const a11 = lunarMonth11(y); return lunarMonth11(y + 1) - a11 > 365 ? (leapMonthOffset(a11) + 10) % 12 || 12 : 0; };
+
+  // Leap month number of a lunar year, 0 when the year has none (leap 11/12 belong to the year they follow).
+  function leapMonthOf(y) {
+    const early = leapBetween(y - 1), late = leapBetween(y);
+    if (early && early <= 10) return early;
+    return late >= 11 ? late : 0;
+  }
+
+  // → jd, or null when the lunar date does not exist (leap month absent, day 30 in a 29-day month).
+  function toJd(d, m, y, leap) {
+    let a11, b11;
+    if (m < 11) { a11 = lunarMonth11(y - 1); b11 = lunarMonth11(y); } else { a11 = lunarMonth11(y); b11 = lunarMonth11(y + 1); }
+    const k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853);
+    let off = (m - 11 + 12) % 12;
+    if (b11 - a11 > 365) {
+      const leapOff = leapMonthOffset(a11);
+      if (leap && m !== ((leapOff + 10) % 12 || 12)) return null;
+      if (leap || off >= leapOff) off += 1;
+    } else if (leap) return null;
+    const start = newMoonDay(k + off);
+    if (d < 1 || d > newMoonDay(k + off + 1) - start) return null;
+    return start + d - 1;
+  }
+
+  const validSolar = (d, m, y) => { const r = jdToDate(jdFromDate(d, m, y)); return r.d === d && r.m === m && r.y === y; };
+  const weekday = jd => (jd + 1) % 7;
+
+  return { TZ, MIN_YEAR, MAX_YEAR, jdFromDate, jdToDate, fromJd, toJd, leapMonthOf, validSolar, weekday, newMoon };
+})();
+// Ngày lễ / kỷ niệm Việt Nam theo dương lịch và âm lịch; off = 1 (luôn nghỉ) hoặc năm bắt đầu nghỉ, since = năm bắt đầu có ngày đó.
+const Holidays = (() => {
+  const SOLAR = [
+    [1, 1, "Tết Dương lịch", 1], [3, 2, "Thành lập Đảng Cộng sản Việt Nam"], [14, 2, "Lễ Tình nhân"], [27, 2, "Thầy thuốc Việt Nam"],
+    [8, 3, "Quốc tế Phụ nữ"], [26, 3, "Thành lập Đoàn TNCS Hồ Chí Minh"], [30, 4, "Giải phóng miền Nam", 1], [1, 5, "Quốc tế Lao động", 1],
+    [19, 5, "Ngày sinh Chủ tịch Hồ Chí Minh"], [1, 6, "Quốc tế Thiếu nhi"], [28, 6, "Gia đình Việt Nam"], [27, 7, "Thương binh Liệt sĩ", 2027],
+    [19, 8, "Cách mạng Tháng Tám"], [2, 9, "Quốc khánh", 1], [10, 10, "Giải phóng Thủ đô"], [13, 10, "Doanh nhân Việt Nam"],
+    [20, 10, "Phụ nữ Việt Nam"], [20, 11, "Nhà giáo Việt Nam"], [24, 11, "Ngày Văn hóa Việt Nam", 2026, 2026], [22, 12, "Quân đội Nhân dân Việt Nam"], [24, 12, "Lễ Giáng sinh"],
+  ];
+  const LUNAR = [
+    [1, 1, "Tết Nguyên Đán", 1], [2, 1, "Mùng 2 Tết", 1], [3, 1, "Mùng 3 Tết", 1], [15, 1, "Tết Nguyên Tiêu"], [3, 3, "Tết Hàn thực"],
+    [10, 3, "Giỗ Tổ Hùng Vương", 1], [15, 4, "Lễ Phật Đản"], [5, 5, "Tết Đoan Ngọ"], [15, 7, "Lễ Vu Lan"], [15, 8, "Tết Trung Thu"],
+    [9, 9, "Tết Trùng Cửu"], [10, 10, "Tết Thường Tân"], [15, 10, "Tết Hạ Nguyên"], [23, 12, "Ông Công Ông Táo"],
+  ];
+
+  // lunar = LunarCal.fromJd(jd) result; leap months carry no festival.
+  function of(sd, sm, lunar, sy) {
+    const out = [];
+    for (const [d, m, name, off, since] of SOLAR) if (d === sd && m === sm && !(since > sy)) out.push({ name, off: !!off && !(off > sy), lunar: false });
+    if (!lunar.leap) {
+      for (const [d, m, name, off] of LUNAR) if (d === lunar.d && m === lunar.m) out.push({ name, off: !!off, lunar: true });
+      if (lunar.m === 12 && lunar.d === lunar.monthLen) out.push({ name: "Giao thừa", off: true, lunar: true });
+    }
+    return out;
+  }
+
+  return { of };
+})();
+// Ngày giao dịch chứng khoán Việt Nam (HOSE/HNX): bảng nghỉ sàn chính thức 2025–2027, suy dự kiến theo Holidays cho năm khác, T+n, đếm phiên, adjust.
+const TradingDays = (() => {
+  const CLOSED_ROWS = {
+    2025: [
+      ["2025-01-01", "Tết Dương lịch"],
+      ["2025-01-27", "Tết Nguyên Đán"], ["2025-01-28", "Tết Nguyên Đán"], ["2025-01-29", "Tết Nguyên Đán"], ["2025-01-30", "Tết Nguyên Đán"], ["2025-01-31", "Tết Nguyên Đán"],
+      ["2025-04-07", "Giỗ Tổ Hùng Vương", "comp"],
+      ["2025-04-30", "Giải phóng miền Nam"], ["2025-05-01", "Quốc tế Lao động"], ["2025-05-02", "Quốc tế Lao động", "swap"],
+      ["2025-09-01", "Quốc khánh"], ["2025-09-02", "Quốc khánh"],
+    ],
+    2026: [
+      ["2026-01-01", "Tết Dương lịch"], ["2026-01-02", "Tết Dương lịch", "swap"],
+      ["2026-02-16", "Tết Nguyên Đán"], ["2026-02-17", "Tết Nguyên Đán"], ["2026-02-18", "Tết Nguyên Đán"], ["2026-02-19", "Tết Nguyên Đán"], ["2026-02-20", "Tết Nguyên Đán"],
+      ["2026-04-27", "Giỗ Tổ Hùng Vương", "comp"],
+      ["2026-04-30", "Giải phóng miền Nam"], ["2026-05-01", "Quốc tế Lao động"],
+      ["2026-08-31", "Quốc khánh", "swap"], ["2026-09-01", "Quốc khánh"], ["2026-09-02", "Quốc khánh"],
+      ["2026-11-24", "Ngày Văn hóa Việt Nam"],
+    ],
+    2027: [
+      ["2027-01-01", "Tết Dương lịch"],
+      ["2027-02-04", "Tết Nguyên Đán"], ["2027-02-05", "Tết Nguyên Đán"], ["2027-02-08", "Tết Nguyên Đán"], ["2027-02-09", "Tết Nguyên Đán"], ["2027-02-10", "Tết Nguyên Đán"],
+      ["2027-04-16", "Giỗ Tổ Hùng Vương"],
+      ["2027-04-30", "Giải phóng miền Nam"], ["2027-05-03", "Quốc tế Lao động", "comp"],
+      ["2027-07-27", "Thương binh Liệt sĩ"],
+      ["2027-09-02", "Quốc khánh"], ["2027-09-03", "Quốc khánh"],
+      ["2027-11-24", "Ngày Văn hóa Việt Nam"],
+    ],
+  };
+
+  const TET_NAMES = new Set(["Giao thừa", "Tết Nguyên Đán", "Mùng 2 Tết", "Mùng 3 Tết"]);
+  const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
+  const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
+  const pad = n => String(n).padStart(2, "0");
+  const isWeekend = jd => { const wd = LunarCal.weekday(jd); return wd === 0 || wd === 6; };
+
+  function fromIso(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || "").trim());
+    if (!m) return NaN;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || !LunarCal.validSolar(d, mo, y)) return NaN;
+    return LunarCal.jdFromDate(d, mo, y);
+  }
+
+  function toIso(jd) {
+    const s = LunarCal.jdToDate(jd);
+    return `${s.y}-${pad(s.m)}-${pad(s.d)}`;
+  }
+
+  const toJd = x => (Number.isInteger(x) ? x : typeof x === "string" ? fromIso(x) : NaN);
+
+  const CLOSED = {};
+  const CLOSED_MAP = {};
+  for (const [ys, rows] of Object.entries(CLOSED_ROWS)) {
+    const y = +ys, map = new Map();
+    CLOSED[y] = Object.freeze(rows.map(r => r[0]));
+    for (const [iso, label, kind] of rows) map.set(fromIso(iso), { label, comp: kind === "comp", swap: kind === "swap" });
+    CLOSED_MAP[y] = map;
+  }
+  Object.freeze(CLOSED);
+  const OFFICIAL_YEARS = Object.freeze(Object.keys(CLOSED).map(Number).sort((a, b) => a - b));
+  const LAST_OFFICIAL_YEAR = OFFICIAL_YEARS[OFFICIAL_YEARS.length - 1];
+
+  const estCache = new Map();
+  // Estimate exchange closures outside OFFICIAL_YEARS from statutory holidays + weekday compensation.
+  function estimatedYear(y) {
+    if (estCache.has(y)) return estCache.get(y);
+    const map = new Map();
+    const tet1 = LunarCal.toJd(1, 1, y, false);
+    if (tet1 !== null) {
+      let d = tet1 - 1, left = 5;
+      while (left > 0 && d <= MAX_JD) {
+        if (!isWeekend(d)) { map.set(d, { label: "Tết Nguyên Đán", comp: false, swap: false }); left--; }
+        d++;
+      }
+    }
+    const base = [];
+    const from = LunarCal.jdFromDate(1, 1, y), to = LunarCal.jdFromDate(31, 12, y);
+    for (let jd = from; jd <= to; jd++) {
+      const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd);
+      for (const h of Holidays.of(s.d, s.m, l, y)) {
+        if (!h.off || TET_NAMES.has(h.name)) continue;
+        base.push([jd, h.name]);
+        if (h.name === "Quốc khánh" && y >= 2021) base.push([jd + 1, h.name]);
+      }
+    }
+    // Keep holidays that already land on Mon–Fri first so weekend rollovers shift past them cleanly.
+    const deferred = [];
+    for (const item of base) {
+      const [jd, label] = item;
+      if (!isWeekend(jd) && !map.has(jd)) map.set(jd, { label, comp: false, swap: false });
+      else deferred.push(item);
+    }
+    for (const [jd, label] of deferred) {
+      let d = jd;
+      while ((isWeekend(d) || map.has(d)) && d <= MAX_JD) d++;
+      if (d <= MAX_JD) map.set(d, { label, comp: d !== jd, swap: false });
+    }
+    estCache.set(y, map);
+    return map;
+  }
+
+  function isOfficialYear(y) {
+    return Object.prototype.hasOwnProperty.call(CLOSED_MAP, y);
+  }
+
+  // → { ok, reason: null | 'weekend' | 'exchange' | 'holiday-estimated', label, comp, swap, estimated }
+  function isTradingDay(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const wd = LunarCal.weekday(jd);
+    if (wd === 0 || wd === 6) return { ok: false, reason: "weekend", label: wd === 0 ? "Chủ Nhật" : "Thứ Bảy", comp: false, swap: false, estimated: false };
+    const y = LunarCal.jdToDate(jd).y;
+    if (isOfficialYear(y)) {
+      const h = CLOSED_MAP[y].get(jd);
+      return h
+        ? { ok: false, reason: "exchange", label: h.label, comp: h.comp, swap: h.swap, estimated: false }
+        : { ok: true, reason: null, label: null, comp: false, swap: false, estimated: false };
+    }
+    const h = estimatedYear(y).get(jd);
+    return h
+      ? { ok: false, reason: "holiday-estimated", label: h.label, comp: h.comp, swap: false, estimated: true }
+      : { ok: true, reason: null, label: null, comp: false, swap: false, estimated: true };
+  }
+
+  // Step n trading days forward (n > 0) or backward (n < 0); n = 0 returns jd unchanged.
+  function addTradingDays(input, n) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD || !Number.isFinite(n)) return null;
+    let rem = Math.trunc(n), cur = jd;
+    if (rem === 0) return cur;
+    const step = rem > 0 ? 1 : -1;
+    rem = Math.abs(rem);
+    while (rem > 0) {
+      cur += step;
+      if (cur < MIN_JD || cur > MAX_JD) return null;
+      if (isTradingDay(cur).ok) rem--;
+    }
+    return cur;
+  }
+
+  // Signed count of trading days stepped across moving from jdFrom to jdTo: (a, b] when a < b, -[b, a) when a > b.
+  function countTradingDays(fromInput, toInput) {
+    const a = toJd(fromInput), b = toJd(toInput);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < MIN_JD || a > MAX_JD || b < MIN_JD || b > MAX_JD) return null;
+    if (a === b) return 0;
+    let count = 0;
+    if (a < b) {
+      for (let d = a + 1; d <= b; d++) if (isTradingDay(d).ok) count++;
+      return count;
+    }
+    for (let d = b; d < a; d++) if (isTradingDay(d).ok) count++;
+    return -count;
+  }
+
+  // Adjust a non-trading day per ISDA / VSDC convention: 'following' | 'modified-following' | 'preceding' | 'unadjusted'.
+  function adjust(input, rule = "following") {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    if (rule === "unadjusted" || rule === "none" || isTradingDay(jd).ok) return jd;
+    if (rule === "preceding") return addTradingDays(jd, -1);
+    const next = addTradingDays(jd, 1);
+    if (rule === "modified-following") {
+      if (next === null) return addTradingDays(jd, -1);
+      if (LunarCal.jdToDate(next).m !== LunarCal.jdToDate(jd).m) return addTradingDays(jd, -1);
+    }
+    return next;
+  }
+
+  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso };
+})();
+// Bond day count conventions (Excel basis 0–4: US 30/360, Act/Act ICMA, Act/360, Act/365F, 30E/360) and calendar date helpers.
+const DayCount = (() => {
+  const NAMES = {
+    0: "US (NASD) 30/360",
+    1: "Actual/Actual (ICMA)",
+    2: "Actual/360",
+    3: "Actual/365 Fixed",
+    4: "European 30/360",
+  };
+  const pad = n => String(n).padStart(2, "0");
+  const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const daysInMonth = (y, m) => (m === 2 ? (isLeap(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);
+
+  function fromParts(y, m, d) {
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return NaN;
+    if (m < 1 || m > 12 || d < 1 || d > daysInMonth(y, m)) return NaN;
+    return LunarCal.jdFromDate(d, m, y);
+  }
+
+  const toParts = jd => LunarCal.jdToDate(jd);
+  const toIso = jd => { const p = toParts(jd); return `${p.y}-${pad(p.m)}-${pad(p.d)}`; };
+  const toVn = jd => { const p = toParts(jd); return `${pad(p.d)}/${pad(p.m)}/${p.y}`; };
+
+  // Accepts JD integer, "YYYY-MM-DD", "dd/mm/yyyy" (or - / .), or { y, m, d }.
+  function toJd(input) {
+    if (Number.isInteger(input)) return input;
+    if (input && typeof input === "object" && Number.isInteger(input.y)) return fromParts(input.y, input.m, input.d);
+    const s = String(input ?? "").trim();
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (iso) return fromParts(+iso[1], +iso[2], +iso[3]);
+    const vn = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
+    if (vn) return fromParts(+vn[3], +vn[2], +vn[1]);
+    return NaN;
+  }
+
+  const isEndOfMonth = jd => { const p = toParts(jd); return p.d === daysInMonth(p.y, p.m); };
+
+  function addMonths(jd, deltaMonths, keepEom = false) {
+    const p = toParts(jd);
+    const total = p.y * 12 + (p.m - 1) + deltaMonths;
+    const y = Math.floor(total / 12), m = total - y * 12 + 1;
+    const dim = daysInMonth(y, m);
+    return fromParts(y, m, keepEom ? dim : Math.min(p.d, dim));
+  }
+
+  function makeSteps() {
+    const steps = [], formula = [];
+    return {
+      steps, formula,
+      step: (vi, params) => { steps.push(T(vi, params)); formula.push(false); },
+      raw: s => { steps.push(s); formula.push(true); },
+    };
+  }
+
+  // Exact Excel US (NASD) 30/360 (basis=0) including February end-of-month rule.
+  function days360US(jd1, jd2) {
+    const a = toParts(jd1), b = toParts(jd2);
+    let d1 = a.d, d2 = b.d;
+    const feb1 = a.m === 2 && d1 === daysInMonth(a.y, 2);
+    const feb2 = b.m === 2 && d2 === daysInMonth(b.y, 2);
+    if (feb1) { if (feb2) d2 = 30; d1 = 30; }
+    else if (d1 === 31) d1 = 30;
+    if (d2 === 31 && d1 >= 30) d2 = 30;
+    return (b.y - a.y) * 360 + (b.m - a.m) * 30 + (d2 - d1);
+  }
+
+  function days360EU(jd1, jd2) {
+    const a = toParts(jd1), b = toParts(jd2);
+    return (b.y - a.y) * 360 + (b.m - a.m) * 30 + Math.min(b.d, 30) - Math.min(a.d, 30);
+  }
+
+  function dayDiff(start, end, basis = 1) {
+    const a = toJd(start), b = toJd(end);
+    if (!Number.isInteger(a) || !Number.isInteger(b)) return NaN;
+    if (basis === 0) return days360US(a, b);
+    if (basis === 4) return days360EU(a, b);
+    return b - a;
+  }
+
+  // Excel YEARFRAC basis=1 denominator: actual average year length across the span.
+  function actActDenom(jd1, jd2) {
+    const a = toParts(jd1), b = toParts(jd2);
+    const spansMoreThanYear = b.y > a.y + 1 || (b.y === a.y + 1 && (b.m > a.m || (b.m === a.m && b.d > a.d)));
+    if (spansMoreThanYear) {
+      let total = 0;
+      for (let y = a.y; y <= b.y; y++) total += isLeap(y) ? 366 : 365;
+      return total / (b.y - a.y + 1);
+    }
+    if (a.y === b.y) return isLeap(a.y) ? 366 : 365;
+    // <= 1 year spanning two calendar years: 366 iff Feb 29 lies within [jd1, jd2].
+    const feb29 = isLeap(a.y) ? fromParts(a.y, 2, 29) : isLeap(b.y) ? fromParts(b.y, 2, 29) : NaN;
+    return Number.isInteger(feb29) && feb29 >= jd1 && feb29 <= jd2 ? 366 : 365;
+  }
+
+  // Matches Excel COUPDAYS(settlement, maturity, frequency, basis) for a period [pcd, ncd].
+  function couponDays(pcd, ncd, frequency = 1, basis = 1) {
+    const s = makeSteps();
+    const a = toJd(pcd), b = toJd(ncd);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || b <= a) return { value: null, error: T("Ngày kỳ coupon không hợp lệ."), steps: s.steps, formula: s.formula };
+    if (![1, 2, 4, 12].includes(frequency)) return { value: null, error: T("Tần suất trả lãi phải là 1, 2, 4 hoặc 12 lần/năm."), steps: s.steps, formula: s.formula };
+    if (!(basis in NAMES)) return { value: null, error: T("Quy ước đếm ngày không hợp lệ (chỉ nhận basis 0–4)."), steps: s.steps, formula: s.formula };
+    let val;
+    if (basis === 0 || basis === 2 || basis === 4) val = 360 / frequency;
+    else if (basis === 3) val = 365 / frequency;
+    else val = b - a;
+    s.step("Số ngày kỳ coupon ({name}, f = {f}): kỳ {a} → {b}.", { name: NAMES[basis], f: frequency, a: toVn(a), b: toVn(b) });
+    s.raw(`E = ${Num.fmt(val, 4)}`);
+    return { value: val, error: null, steps: s.steps, formula: s.formula };
+  }
+
+  // Year fraction between start and end under Excel basis 0–4 (for Act/Act ICMA inside a coupon period, pass pcd, ncd, frequency).
+  function yearFrac(start, end, basis = 1, opts = {}) {
+    const s = makeSteps();
+    const a = toJd(start), b = toJd(end);
+    if (!Number.isInteger(a) || !Number.isInteger(b)) return { value: null, error: T("Ngày đầu vào không hợp lệ."), steps: s.steps, formula: s.formula };
+    if (!(basis in NAMES)) return { value: null, error: T("Quy ước đếm ngày không hợp lệ (chỉ nhận basis 0–4)."), steps: s.steps, formula: s.formula };
+    const sign = b < a ? -1 : 1;
+    const d1 = sign > 0 ? a : b, d2 = sign > 0 ? b : a;
+    const num = dayDiff(d1, d2, basis);
+    let denom;
+    if (basis === 0 || basis === 2 || basis === 4) denom = 360;
+    else if (basis === 3) denom = 365;
+    else if (opts.pcd != null && opts.ncd != null && opts.frequency) {
+      const p1 = toJd(opts.pcd), p2 = toJd(opts.ncd);
+      if (!Number.isInteger(p1) || !Number.isInteger(p2) || p2 <= p1) return { value: null, error: T("Ngày kỳ coupon không hợp lệ."), steps: s.steps, formula: s.formula };
+      denom = (p2 - p1) * opts.frequency;
+    } else denom = actActDenom(d1, d2);
+    const val = (sign * num) / denom;
+    s.step("Đếm ngày {name} từ {a} đến {b}: tử = {n}, mẫu = {d}.", { name: NAMES[basis], a: toVn(a), b: toVn(b), n: Num.fmt(sign * num, 0), d: Num.fmt(denom, 4) });
+    s.raw(`YearFrac = ${Num.fmt(sign * num, 0)} / ${Num.fmt(denom, 4)} = ${Num.fmt(val, 8)}`);
+    return { value: val, days: sign * num, denom, error: null, steps: s.steps, formula: s.formula };
+  }
+
+  return { NAMES, isLeap, daysInMonth, fromParts, toParts, toIso, toVn, toJd, isEndOfMonth, addMonths, makeSteps, days360US, days360EU, dayDiff, couponDays, yearFrac };
+})();
+// Coupon schedule generator (backward from maturity, odd first coupon ICMA, holiday adjustment via TradingDays, record/ex-interest).
+const CouponSchedule = (() => {
+  const FREQS = new Set([1, 2, 4, 12]);
+
+  // Quasi-coupon periods before firstCoupon (ICMA Act/Act) for short or long odd first coupon.
+  function oddFirstStub(issueJd, firstJd, frequency, basis, eom) {
+    const stepM = 12 / frequency;
+    const qDates = [firstJd];
+    let cur = firstJd;
+    for (let i = 0; i < 40 && cur > issueJd; i++) {
+      cur = DayCount.addMonths(cur, -stepM, eom);
+      qDates.unshift(cur);
+    }
+    const periods = [];
+    for (let i = 0; i < qDates.length - 1; i++) {
+      const qs = qDates[i], qe = qDates[i + 1];
+      const e = DayCount.couponDays(qs, qe, frequency, basis).value;
+      const effStart = Math.max(qs, issueJd);
+      const a = DayCount.dayDiff(effStart, qe, basis);
+      periods.push({ start: qs, end: qe, effStart, days: a, denom: e, frac: a / e });
+    }
+    const stubPeriods = periods.reduce((acc, p) => acc + p.frac, 0);
+    return { periods, stubPeriods, isLong: periods.length > 1, isShort: periods.length === 1 && issueJd > qDates[0] };
+  }
+
+  // Generate full coupon schedule from issue (optional) or settlement to maturity.
+  function generate(params) {
+    const s = DayCount.makeSteps();
+    const { settlement, maturity, issue, firstCoupon, frequency = 1, basis = 1, adjustRule = "following", adjusted = false, recordDaysBefore = 0, recordDate } = params || {};
+    const matJd = DayCount.toJd(maturity);
+    const setJd = settlement != null ? DayCount.toJd(settlement) : NaN;
+    const issJd = issue != null ? DayCount.toJd(issue) : NaN;
+    const fcJd = firstCoupon != null ? DayCount.toJd(firstCoupon) : NaN;
+
+    if (!Number.isInteger(matJd)) return { value: null, error: T("Ngày đáo hạn không hợp lệ."), steps: s.steps, formula: s.formula };
+    if (!FREQS.has(frequency)) return { value: null, error: T("Tần suất trả lãi phải là 1, 2, 4 hoặc 12 lần/năm."), steps: s.steps, formula: s.formula };
+    if (!(basis in DayCount.NAMES)) return { value: null, error: T("Quy ước đếm ngày không hợp lệ (chỉ nhận basis 0–4)."), steps: s.steps, formula: s.formula };
+    if (settlement != null && (!Number.isInteger(setJd) || setJd >= matJd)) {
+      return { value: null, error: T("Ngày thanh toán phải nhỏ hơn ngày đáo hạn."), steps: s.steps, formula: s.formula };
+    }
+    if (issue != null && (!Number.isInteger(issJd) || issJd >= matJd)) {
+      return { value: null, error: T("Ngày phát hành phải nhỏ hơn ngày đáo hạn."), steps: s.steps, formula: s.formula };
+    }
+    if (firstCoupon != null && (!Number.isInteger(fcJd) || fcJd > matJd || (Number.isInteger(issJd) && fcJd <= issJd))) {
+      return { value: null, error: T("Ngày trả lãi đầu tiên phải nằm giữa ngày phát hành và ngày đáo hạn."), steps: s.steps, formula: s.formula };
+    }
+
+    const stepM = 12 / frequency;
+    const eom = DayCount.isEndOfMonth(matJd);
+    const anchorMin = Number.isInteger(issJd) ? issJd : setJd;
+    if (!Number.isInteger(anchorMin)) return { value: null, error: T("Cần cung cấp ngày phát hành hoặc ngày thanh toán."), steps: s.steps, formula: s.formula };
+
+    // Roll coupon dates backward from maturity.
+    const regular = [matJd];
+    let k = 1;
+    while (k < 1200) {
+      const prev = DayCount.addMonths(matJd, -k * stepM, eom);
+      if (Number.isInteger(fcJd) && prev < fcJd) break;
+      regular.unshift(prev);
+      if (!Number.isInteger(fcJd) && prev <= anchorMin) break;
+      k++;
+    }
+
+    const dates = [];
+    let oddFirst = null;
+    if (Number.isInteger(issJd)) {
+      const firstPay = Number.isInteger(fcJd) ? fcJd : regular.find(d => d > issJd);
+      const tail = regular.filter(d => d >= firstPay);
+      if (!tail.length || tail[0] !== firstPay) tail.unshift(firstPay);
+      const expectedPrev = DayCount.addMonths(firstPay, -stepM, DayCount.isEndOfMonth(firstPay));
+      if (issJd !== expectedPrev) oddFirst = oddFirstStub(issJd, firstPay, frequency, basis, DayCount.isEndOfMonth(firstPay));
+      dates.push(issJd, ...tail);
+    } else {
+      dates.push(...regular);
+    }
+
+    const periods = [];
+    for (let i = 0; i < dates.length - 1; i++) {
+      const rawStart = dates[i], rawEnd = dates[i + 1];
+      const payJd = TradingDays.adjust(rawEnd, adjustRule) ?? rawEnd;
+      const effStart = adjusted && i > 0 ? periods[i - 1].accrualEnd : rawStart;
+      const effEnd = adjusted ? payJd : rawEnd;
+      const recJd = recordDate != null && i === 0 ? DayCount.toJd(recordDate)
+        : recordDaysBefore > 0 ? TradingDays.addTradingDays(payJd, -recordDaysBefore) : null;
+      const isOdd = i === 0 && oddFirst !== null;
+      const periodE = isOdd ? null : DayCount.couponDays(effStart, effEnd, frequency, basis).value;
+      const days = DayCount.dayDiff(effStart, effEnd, basis);
+      periods.push({
+        index: i + 1,
+        accrualStart: effStart,
+        accrualEnd: effEnd,
+        unadjustedEnd: rawEnd,
+        payDate: payJd,
+        rolled: payJd !== rawEnd,
+        recordDate: recJd,
+        days,
+        couponDays: periodE,
+        stubPeriods: isOdd ? oddFirst.stubPeriods : 1,
+        oddFirst: isOdd ? oddFirst : null,
+      });
+    }
+
+    s.step("Sinh lịch coupon lùi từ đáo hạn {m} (f = {f}, quy ước ngày nghỉ: {r}, {adj}): {n} kỳ.", {
+      m: DayCount.toVn(matJd), f: frequency, r: adjustRule, adj: adjusted ? "Adjusted" : "Unadjusted", n: periods.length,
+    });
+    return { value: { periods, oddFirst, eom, frequency, basis }, error: null, steps: s.steps, formula: s.formula };
+  }
+
+  // Excel COUPPCD / COUPNCD / COUPDAYS / COUPDAYBS / COUPDAYSNC / COUPNUM + ex-interest check.
+  function coupInfo(params) {
+    const s = DayCount.makeSteps();
+    const { settlement, maturity, frequency = 1, basis = 1, issue, firstCoupon, recordDate, recordDaysBefore = 0, adjustRule = "following", adjusted = false } = params || {};
+    const setJd = DayCount.toJd(settlement), matJd = DayCount.toJd(maturity);
+    if (!Number.isInteger(setJd) || !Number.isInteger(matJd) || setJd >= matJd) {
+      return { value: null, error: T("Ngày thanh toán phải nhỏ hơn ngày đáo hạn."), steps: s.steps, formula: s.formula };
+    }
+    const sched = generate({ settlement: setJd, maturity: matJd, issue, firstCoupon, frequency, basis, adjustRule, adjusted, recordDaysBefore });
+    if (sched.error) return sched;
+
+    const { periods } = sched.value;
+    const idx = periods.findIndex(p => setJd >= p.accrualStart && setJd < p.accrualEnd);
+    if (idx < 0) return { value: null, error: T("Ngày thanh toán nằm ngoài khoảng phát hành – đáo hạn."), steps: s.steps, formula: s.formula };
+
+    const cur = periods[idx];
+    const remaining = periods.slice(idx);
+    const pcd = cur.accrualStart, ncd = cur.accrualEnd;
+    let e, a, dsc, accruedFrac, dscFrac;
+    if (cur.oddFirst) {
+      // ICMA quasi-coupon fractions for settlement inside an odd first coupon period.
+      const qs = cur.oddFirst.periods;
+      accruedFrac = 0; dscFrac = 0;
+      for (const q of qs) {
+        if (setJd >= q.end) accruedFrac += q.frac;
+        else if (setJd > q.effStart) {
+          accruedFrac += DayCount.dayDiff(q.effStart, setJd, basis) / q.denom;
+          dscFrac += DayCount.dayDiff(setJd, q.end, basis) / q.denom;
+        } else dscFrac += q.frac;
+      }
+      e = qs[qs.length - 1].denom;
+      a = DayCount.dayDiff(pcd, setJd, basis);
+      dsc = DayCount.dayDiff(setJd, ncd, basis);
+    } else {
+      e = DayCount.couponDays(pcd, ncd, frequency, basis).value;
+      a = DayCount.dayDiff(pcd, setJd, basis);
+      dsc = basis === 0 || basis === 4 ? e - a : DayCount.dayDiff(setJd, ncd, basis);
+      accruedFrac = a / e;
+      dscFrac = dsc / e;
+    }
+
+    const recJd = recordDate != null ? DayCount.toJd(recordDate) : cur.recordDate;
+    const exInterest = Number.isInteger(recJd) && setJd > recJd && setJd < ncd;
+
+    s.step("Kỳ coupon hiện tại: PCD = {pcd}, NCD = {ncd}, còn N = {n} kỳ.", {
+      pcd: DayCount.toVn(pcd), ncd: DayCount.toVn(ncd), n: remaining.length,
+    });
+    s.raw(`A = ${Num.fmt(a, 0)}, E = ${Num.fmt(e, 4)}, DSC = ${Num.fmt(dsc, 4)}, N = ${remaining.length}`);
+    if (exInterest) s.step("Cảnh báo: ngày thanh toán sau ngày ĐKCC ({r}) — vùng không hưởng lãi (ex-interest).", { r: DayCount.toVn(recJd) });
+
+    return {
+      value: {
+        pcd, ncd, coupDays: e, coupDayBs: a, coupDaysNc: dsc, coupNum: remaining.length,
+        accruedFrac, dscFrac, exInterest, recordDate: recJd,
+        currentPeriod: cur, remaining, allPeriods: periods, oddFirst: cur.oddFirst,
+      },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  return { generate, coupInfo, oddFirstStub };
+})();
+// Bond accrued interest, clean/dirty price from yield (Excel PRICE + VN TT 107/2020 GG), yield from price (Newton + bisection), and VN settlement fees/tax.
+const BondPricing = (() => {
+  const EXCH_FEE = { tpcp: 0.000042, tpdn: 0.000054, tprl: 0.000054, "tprl-otc": 0.00005 };
+  const PIT_SELL = 0.001;
+
+  const roundHalfUp = x => { const r = Math.sign(x) * Math.floor(Math.abs(x) + 0.5 + 1e-12); return r === 0 ? 0 : r; };
+  const floorVnd = x => Math.floor(x + 1e-9);
+
+  // Build cash-flow list from CouponSchedule.coupInfo: [{ k, exp, cf, coupon, principal, payDate }].
+  function cashflows(info, rate, par, redemption, frequency) {
+    const c = (par * rate) / frequency;
+    const out = [];
+    for (let i = 0; i < info.remaining.length; i++) {
+      const k = i + 1, p = info.remaining[i];
+      const coupon = k === 1 ? (info.exInterest ? 0 : c * p.stubPeriods) : c;
+      const principal = k === info.remaining.length ? redemption : 0;
+      out.push({ k, exp: i + info.dscFrac, cf: coupon + principal, coupon, principal, payDate: p.payDate, accrualEnd: p.accrualEnd });
+    }
+    return out;
+  }
+
+  function dirtyFromInfo(info, rate, y, par, redemption, frequency) {
+    const r = y / frequency;
+    if (!Number.isFinite(r) || 1 + r <= 0) return NaN;
+    const cfs = cashflows(info, rate, par, redemption, frequency);
+    if (cfs.length === 1) {
+      const denom = 1 + r * info.dscFrac;
+      return denom > 0 ? cfs[0].cf / denom : NaN;
+    }
+    let pv = 0;
+    for (const row of cfs) pv += row.cf / (1 + r) ** row.exp;
+    return pv;
+  }
+
+  function dDirtyDy(info, rate, y, par, redemption, frequency) {
+    const r = y / frequency;
+    if (1 + r <= 0) return NaN;
+    const cfs = cashflows(info, rate, par, redemption, frequency);
+    if (cfs.length === 1) {
+      const d = 1 + r * info.dscFrac;
+      return (-cfs[0].cf * (info.dscFrac / frequency)) / (d * d);
+    }
+    let dp = 0;
+    for (const row of cfs) dp -= (row.exp / frequency) * row.cf / (1 + r) ** (row.exp + 1);
+    return dp;
+  }
+
+  // Accrued interest: supports maturity-based schedule OR issue/pcd + settlement (Excel ACCRINT / VSDC Act/365F).
+  function accruedInterest(params) {
+    const s = DayCount.makeSteps();
+    const { par = 100, rate, settlement, maturity, issue, firstCoupon, pcd, ncd, frequency = 1, basis = 1, recordDate } = params || {};
+    if (!Number.isFinite(par) || par <= 0) return { value: null, error: T("Mệnh giá phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!Number.isFinite(rate) || rate < 0) return { value: null, error: T("Lãi suất coupon phải lớn hơn hoặc bằng 0."), steps: s.steps, formula: s.formula };
+
+    if (maturity != null) {
+      const ci = CouponSchedule.coupInfo({ settlement, maturity, issue, firstCoupon, frequency, basis, recordDate });
+      if (ci.error) return ci;
+      const info = ci.value;
+      const c = (par * rate) / frequency;
+      const ai = info.exInterest ? -c * info.dscFrac : c * info.accruedFrac;
+      s.steps.push(...ci.steps); s.formula.push(...ci.formula);
+      if (info.exInterest) {
+        s.step("Giao dịch vùng không hưởng lãi (ex-interest) ⇒ lãi dồn tích âm theo phần kỳ còn lại DSC/E.");
+        s.raw(`AI = -${Num.fmt(c, 4)} × ${Num.fmt(info.dscFrac, 6)} = ${Num.fmt(ai, 6)}`);
+      } else {
+        s.step("Lãi dồn tích = (Mệnh giá × c / f) × (A / E).");
+        s.raw(`AI = ${Num.fmt(c, 4)} × ${Num.fmt(info.accruedFrac, 6)} = ${Num.fmt(ai, 6)}`);
+      }
+      return { value: ai, rounded: roundHalfUp(ai), exInterest: info.exInterest, info, error: null, steps: s.steps, formula: s.formula };
+    }
+
+    const startJd = DayCount.toJd(pcd ?? issue), setJd = DayCount.toJd(settlement), endJd = ncd != null || firstCoupon != null ? DayCount.toJd(ncd ?? firstCoupon) : NaN;
+    if (![1, 2, 4, 12].includes(frequency)) return { value: null, error: T("Tần suất trả lãi phải là 1, 2, 4 hoặc 12 lần/năm."), steps: s.steps, formula: s.formula };
+    if (!(basis in DayCount.NAMES)) return { value: null, error: T("Quy ước đếm ngày không hợp lệ (chỉ nhận basis 0–4)."), steps: s.steps, formula: s.formula };
+    if (!Number.isInteger(startJd) || !Number.isInteger(setJd) || setJd < startJd) {
+      return { value: null, error: T("Ngày bắt đầu tính lãi và ngày thanh toán không hợp lệ."), steps: s.steps, formula: s.formula };
+    }
+    let e;
+    if (basis === 0 || basis === 2 || basis === 4) e = 360 / frequency;
+    else if (basis === 3) e = 365 / frequency;
+    else if (Number.isInteger(endJd) && endJd > startJd) e = endJd - startJd;
+    else return { value: null, error: T("Quy ước Act/Act cần ngày kết thúc kỳ coupon (NCD / ngày trả lãi đầu)."), steps: s.steps, formula: s.formula };
+
+    const a = DayCount.dayDiff(startJd, setJd, basis);
+    const ai = ((par * rate) / frequency) * (a / e);
+    s.step("Tính lãi dồn tích ({name}) từ {a} đến {b}: A = {days}, E = {e}.", {
+      name: DayCount.NAMES[basis], a: DayCount.toVn(startJd), b: DayCount.toVn(setJd), days: Num.fmt(a, 0), e: Num.fmt(e, 4),
+    });
+    s.raw(`AI = (${Num.fmt(par, 2)} × ${Num.pct(rate, 4)} / ${frequency}) × (${Num.fmt(a, 0)} / ${Num.fmt(e, 4)}) = ${Num.fmt(ai, 6)}`);
+    return { value: ai, rounded: roundHalfUp(ai), days: a, couponDays: e, exInterest: false, error: null, steps: s.steps, formula: s.formula };
+  }
+
+  // Clean price, dirty price, accrued interest, and TPCP GG (floored to 1 VND per TT 107/2020).
+  function priceFromYield(params) {
+    const s = DayCount.makeSteps();
+    const { settlement, maturity, rate, yieldRate, par = 100, redemption = par, frequency = 1, basis = 1, issue, firstCoupon, recordDate } = params || {};
+    if (!Number.isFinite(par) || par <= 0 || !Number.isFinite(redemption) || redemption <= 0) {
+      return { value: null, error: T("Mệnh giá và giá trị hoàn trả phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    }
+    if (!Number.isFinite(rate) || rate < 0) return { value: null, error: T("Lãi suất coupon phải lớn hơn hoặc bằng 0."), steps: s.steps, formula: s.formula };
+    if (!Number.isFinite(yieldRate) || yieldRate <= -frequency) {
+      return { value: null, error: T("Lợi suất không hợp lệ (phải lớn hơn -f)."), steps: s.steps, formula: s.formula };
+    }
+    const aiRes = accruedInterest({ par, rate, settlement, maturity, issue, firstCoupon, frequency, basis, recordDate });
+    if (aiRes.error) return aiRes;
+    const info = aiRes.info, ai = aiRes.value;
+    const dirty = dirtyFromInfo(info, rate, yieldRate, par, redemption, frequency);
+    if (!Number.isFinite(dirty)) return { value: null, error: T("Không tính được giá trái phiếu với lợi suất đã nhập."), steps: s.steps, formula: s.formula };
+    const clean = dirty - ai;
+    const ggFloor = floorVnd(dirty);
+
+    s.steps.push(...aiRes.steps); s.formula.push(...aiRes.formula);
+    s.step("Chiết khấu {n} dòng tiền theo lợi suất y = {y} (f = {f}) để ra giá gộp lãi (Dirty Price).", { n: info.coupNum, y: Num.pct(yieldRate, 4), f: frequency });
+    s.raw(`P_dirty = ${Num.fmt(dirty, 6)};  P_clean = ${Num.fmt(dirty, 6)} − ${Num.fmt(ai, 6)} = ${Num.fmt(clean, 6)}`);
+    return {
+      value: { clean, dirty, accrued: ai, accruedRounded: roundHalfUp(ai), ggFloor, exInterest: info.exInterest, info },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  // Solve YTM from clean or dirty price via Newton-Raphson with Fin.solve bisection fallback; never returns NaN.
+  function yieldFromPrice(params) {
+    const s = DayCount.makeSteps();
+    const { settlement, maturity, rate, price, priceType = "clean", par = 100, redemption = par, frequency = 1, basis = 1, issue, firstCoupon, recordDate } = params || {};
+    if (!Number.isFinite(price) || price <= 0) return { value: null, error: T("Giá trái phiếu phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!Number.isFinite(par) || par <= 0 || !Number.isFinite(redemption) || redemption <= 0) {
+      return { value: null, error: T("Mệnh giá và giá trị hoàn trả phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    }
+    if (!Number.isFinite(rate) || rate < 0) return { value: null, error: T("Lãi suất coupon phải lớn hơn hoặc bằng 0."), steps: s.steps, formula: s.formula };
+    const aiRes = accruedInterest({ par, rate, settlement, maturity, issue, firstCoupon, frequency, basis, recordDate });
+    if (aiRes.error) return aiRes;
+    const info = aiRes.info, ai = aiRes.value;
+    const targetDirty = priceType === "dirty" ? price : price + ai;
+    if (!Number.isFinite(targetDirty) || targetDirty <= 0) {
+      return { value: null, error: T("Giá gộp lãi mục tiêu phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    }
+
+    s.steps.push(...aiRes.steps); s.formula.push(...aiRes.formula);
+    let y = null;
+    if (info.coupNum === 1) {
+      const cfs = cashflows(info, rate, par, redemption, frequency);
+      y = ((cfs[0].cf / targetDirty) - 1) * (frequency / info.dscFrac);
+      s.step("Kỳ coupon cuối (N = 1): áp dụng công thức nghiệm đóng lãi đơn.");
+    } else {
+      const years = Math.max((info.coupNum - 1 + info.dscFrac) / frequency, 0.05);
+      const cleanEst = targetDirty - ai;
+      let guess = ((par * rate + (redemption - cleanEst) / years) / ((redemption + cleanEst) / 2));
+      if (!Number.isFinite(guess) || guess <= -frequency * 0.9 || guess > 5) guess = Math.max(rate, 0.05);
+      for (let i = 0; i < 60; i++) {
+        const fx = dirtyFromInfo(info, rate, guess, par, redemption, frequency) - targetDirty;
+        if (!Number.isFinite(fx)) { y = null; break; }
+        if (Math.abs(fx) < 1e-11 * Math.max(1, targetDirty)) { y = guess; break; }
+        const df = dDirtyDy(info, rate, guess, par, redemption, frequency);
+        if (!Number.isFinite(df) || Math.abs(df) < 1e-15) { y = null; break; }
+        const next = guess - fx / df;
+        if (!Number.isFinite(next) || next <= -frequency * 0.99 || next > 50) { y = null; break; }
+        guess = next;
+      }
+      if (y === null) {
+        y = Fin.solve(x => dirtyFromInfo(info, rate, x, par, redemption, frequency) - targetDirty, -frequency * 0.95, 2);
+      }
+      s.step("Tìm nghiệm lợi suất YTM sao cho P_dirty(y) = {p} (Newton-Raphson / chia đôi).", { p: Num.fmt(targetDirty, 6) });
+    }
+
+    if (y === null || !Number.isFinite(y) || y <= -frequency) {
+      return { value: null, error: T("Lợi suất không hội tụ — kiểm tra lại giá hoặc kỳ hạn."), steps: s.steps, formula: s.formula };
+    }
+    const checkP = dirtyFromInfo(info, rate, y, par, redemption, frequency);
+    if (!Number.isFinite(checkP) || Math.abs(checkP - targetDirty) > 1e-5 * Math.max(1, targetDirty)) {
+      return { value: null, error: T("Lợi suất không hội tụ — kiểm tra lại giá hoặc kỳ hạn."), steps: s.steps, formula: s.formula };
+    }
+    s.raw(`YTM = ${Num.pct(y, 6)}`);
+    return { value: y, dirty: targetDirty, clean: targetDirty - ai, accrued: ai, info, error: null, steps: s.steps, formula: s.formula };
+  }
+
+  // VN bond trade settlement: gross value, exchange fee (QD 1541/QD-BTC), broker fee, and 0.1% sell PIT (ND 253/2026).
+  function settlementAmount(params) {
+    const s = DayCount.makeSteps();
+    const { dirtyPerBond, quantity, side = "buy", bondType = "tpcp", brokerFeeRate = 0, includeExchangeInBroker = false } = params || {};
+    if (!Number.isFinite(dirtyPerBond) || dirtyPerBond <= 0) return { value: null, error: T("Đơn giá thanh toán phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!Number.isFinite(quantity) || quantity <= 0) return { value: null, error: T("Khối lượng trái phiếu phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!(bondType in EXCH_FEE)) return { value: null, error: T("Loại trái phiếu không hợp lệ (chỉ nhận tpcp, tpdn, tprl, tprl-otc)."), steps: s.steps, formula: s.formula };
+
+    const gross = dirtyPerBond * quantity;
+    const exRate = EXCH_FEE[bondType];
+    const exchangeFee = roundHalfUp(gross * exRate);
+    const brokerFee = roundHalfUp(gross * Math.max(0, brokerFeeRate));
+    const totalFee = includeExchangeInBroker ? Math.max(brokerFee, exchangeFee) : exchangeFee + brokerFee;
+    const tax = side === "sell" ? roundHalfUp(gross * PIT_SELL) : 0;
+    const net = side === "sell" ? gross - totalFee - tax : gross + totalFee;
+
+    s.step("Tổng giá trị giao dịch = {p} × {q} = {g} đ.", { p: Num.fmt(dirtyPerBond, 0), q: Num.fmt(quantity, 0), g: Num.fmt(gross, 0) });
+    s.step("Phí Sở ({r}): {f} đ; thuế TNCN bán (0,1%): {t} đ.", { r: Num.pct(exRate, 4), f: Num.fmt(exchangeFee, 0), t: Num.fmt(tax, 0) });
+    s.raw(`Net = ${Num.fmt(net, 0)} VND`);
+    return {
+      value: { gross, exchangeFee, brokerFee, totalFee, tax, net, exchangeFeeRate: exRate },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  return { EXCH_FEE, PIT_SELL, roundHalfUp, floorVnd, cashflows, accruedInterest, priceFromYield, yieldFromPrice, settlementAmount };
+})();
+// Bond risk & floating/horizon calculators: Macaulay/Modified duration, convexity, DV01, floating-rate schedule, and horizon return.
+const BondRisk = (() => {
+  // Macaulay Duration, Modified Duration, Convexity (years²), and DV01/PVBP — matches Excel DURATION / MDURATION.
+  function durationAndConvexity(params) {
+    const s = DayCount.makeSteps();
+    const { settlement, maturity, rate, yieldRate, par = 100, redemption = par, frequency = 1, basis = 1, issue, firstCoupon, recordDate } = params || {};
+    const pr = BondPricing.priceFromYield({ settlement, maturity, rate, yieldRate, par, redemption, frequency, basis, issue, firstCoupon, recordDate });
+    if (pr.error) return pr;
+
+    const { dirty, clean, accrued, info } = pr.value;
+    if (!Number.isFinite(dirty) || dirty <= 0) {
+      return { value: null, error: T("Giá gộp lãi phải lớn hơn 0 để tính Duration."), steps: s.steps, formula: s.formula };
+    }
+    const r = yieldRate / frequency;
+    const cfs = BondPricing.cashflows(info, rate, par, redemption, frequency);
+    let weighted = 0, convSum = 0;
+    const rows = [];
+    for (const row of cfs) {
+      const tYears = row.exp / frequency;
+      const pv = cfs.length === 1 ? row.cf / (1 + r * info.dscFrac) : row.cf / (1 + r) ** row.exp;
+      weighted += tYears * pv;
+      convSum += tYears * (tYears + 1 / frequency) * pv;
+      rows.push({ ...row, tYears, pv, weight: pv / dirty });
+    }
+    const macaulay = weighted / dirty;
+    const modified = macaulay / (1 + r);
+    const convexity = convSum / (dirty * (1 + r) ** 2);
+    const dv01 = dirty * modified * 0.0001;
+    const approxDeltaPct = dy => -modified * dy + 0.5 * convexity * dy * dy;
+
+    s.step("Tính hiện giá từng dòng tiền PV(CF_k) tại y = {y} (f = {f}), tổng P_dirty = {p}.", {
+      y: Num.pct(yieldRate, 4), f: frequency, p: Num.fmt(dirty, 6),
+    });
+    s.raw(`D_Mac = ${Num.fmt(macaulay, 6)};  D_Mod = ${Num.fmt(macaulay, 6)} / (1 + ${Num.fmt(r, 6)}) = ${Num.fmt(modified, 6)}`);
+    s.raw(`Convexity = ${Num.fmt(convexity, 6)};  DV01 = ${Num.fmt(dv01, 6)}`);
+    return {
+      value: { dirty, clean, accrued, macaulay, modified, convexity, dv01, rows, approxDeltaPct },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  // Floating-rate bond schedule: c_k = refRate + spread (or periodRates[k-1] when fixed); future unknown periods use assumed refRate + spread.
+  function floatingSchedule(params) {
+    const s = DayCount.makeSteps();
+    const {
+      par = 100000000, issue, maturity, firstCoupon, frequency = 2, basis = 3,
+      refRate, spread = 0, periodRates = [], adjustRule = "following", adjusted = false, recordDaysBefore = 0,
+    } = params || {};
+    if (!Number.isFinite(par) || par <= 0) return { value: null, error: T("Mệnh giá phải lớn hơn 0."), steps: s.steps, formula: s.formula };
+    if (!Number.isFinite(refRate) || !Number.isFinite(spread)) return { value: null, error: T("Lãi suất tham chiếu và biên độ phải là số hợp lệ."), steps: s.steps, formula: s.formula };
+    const sched = CouponSchedule.generate({ issue, maturity, firstCoupon, frequency, basis, adjustRule, adjusted, recordDaysBefore });
+    if (sched.error) return sched;
+
+    const assumedRate = refRate + spread;
+    if (assumedRate < 0) return { value: null, error: T("Lãi suất thả nổi giả định không được âm."), steps: s.steps, formula: s.formula };
+
+    const rows = [];
+    let totalInterest = 0, totalInterestRounded = 0;
+    const { periods } = sched.value;
+    for (let i = 0; i < periods.length; i++) {
+      const p = periods[i];
+      const known = periodRates[i];
+      const hasKnown = typeof known === "number" && Number.isFinite(known) && known >= 0;
+      const rate = hasKnown ? known : assumedRate;
+      const frac = basis === 1 ? p.stubPeriods / frequency : p.days / (basis === 3 ? 365 : 360);
+      const coupon = par * rate * frac;
+      const couponRounded = BondPricing.roundHalfUp(coupon);
+      const principal = i === periods.length - 1 ? par : 0;
+      totalInterest += coupon;
+      totalInterestRounded += couponRounded;
+      rows.push({
+        index: p.index,
+        accrualStart: p.accrualStart,
+        accrualEnd: p.accrualEnd,
+        unadjustedEnd: p.unadjustedEnd,
+        payDate: p.payDate,
+        rolled: p.rolled,
+        recordDate: p.recordDate,
+        days: p.days,
+        rate,
+        assumed: !hasKnown,
+        coupon,
+        couponRounded,
+        principal,
+        totalCashflow: couponRounded + principal,
+      });
+    }
+
+    s.steps.push(...sched.steps); s.formula.push(...sched.formula);
+    s.step("Lãi suất kỳ thả nổi mặc định = tham chiếu {r} + biên độ {sp} = {c} (quy ước {b}).", {
+      r: Num.pct(refRate, 4), sp: Num.pct(spread, 4), c: Num.pct(assumedRate, 4), b: DayCount.NAMES[basis],
+    });
+    if (rows.length) {
+      s.raw(`Period 1: ${DayCount.toIso(rows[0].accrualStart)} -> ${DayCount.toIso(rows[0].accrualEnd)} (pay ${DayCount.toIso(rows[0].payDate)}, ${rows[0].days}d) = ${Num.fmt(rows[0].couponRounded, 0)}`);
+    }
+    return {
+      value: { rows, firstPeriod: rows[0] || null, totalInterest, totalInterestRounded, totalCashflow: totalInterestRounded + par },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  // Horizon return (annualized) with coupon reinvestment at reinvestRate over exact day-count span.
+  function horizonReturn(params) {
+    const s = DayCount.makeSteps();
+    const { buyDirty, sellDirty, buyDate, sellDate, coupons = [], reinvestRate = 0, basis = 3 } = params || {};
+    if (!Number.isFinite(buyDirty) || buyDirty <= 0 || !Number.isFinite(sellDirty) || sellDirty < 0) {
+      return { value: null, error: T("Giá mua gộp lãi phải lớn hơn 0 và giá bán không được âm."), steps: s.steps, formula: s.formula };
+    }
+    if (!Number.isFinite(reinvestRate) || reinvestRate <= -1) {
+      return { value: null, error: T("Lãi suất tái đầu tư phải lớn hơn -100%."), steps: s.steps, formula: s.formula };
+    }
+    const dtRes = DayCount.yearFrac(buyDate, sellDate, basis);
+    if (dtRes.error || dtRes.value <= 0) {
+      return { value: null, error: T("Ngày bán phải lớn hơn ngày mua."), steps: s.steps, formula: s.formula };
+    }
+    const buyJd = DayCount.toJd(buyDate), sellJd = DayCount.toJd(sellDate);
+    let fvCoupons = 0;
+    for (const c of coupons) {
+      const cJd = DayCount.toJd(c.date);
+      if (!Number.isInteger(cJd) || !Number.isFinite(c.amount)) return { value: null, error: T("Dòng tiền coupon trong kỳ nắm giữ không hợp lệ."), steps: s.steps, formula: s.formula };
+      if (cJd <= buyJd || cJd > sellJd) continue;
+      const rem = DayCount.yearFrac(cJd, sellJd, basis).value;
+      fvCoupons += c.amount * (1 + reinvestRate) ** rem;
+    }
+    const fvTotal = sellDirty + fvCoupons;
+    const totalReturn = fvTotal / buyDirty - 1;
+    const annualizedReturn = (fvTotal / buyDirty) ** (1 / dtRes.value) - 1;
+
+    s.step("Tổng giá trị cuối kỳ nắm giữ = giá bán gộp {p} + coupon tái đầu tư {c} = {fv}.", {
+      p: Num.fmt(sellDirty, 2), c: Num.fmt(fvCoupons, 2), fv: Num.fmt(fvTotal, 2),
+    });
+    s.raw(`R_ann = (${Num.fmt(fvTotal, 2)} / ${Num.fmt(buyDirty, 2)})^(1 / ${Num.fmt(dtRes.value, 6)}) − 1 = ${Num.pct(annualizedReturn, 4)}`);
+    return {
+      value: { fvCoupons, fvTotal, totalReturn, annualizedReturn, holdingYears: dtRes.value },
+      error: null, steps: s.steps, formula: s.formula,
+    };
+  }
+
+  return { durationAndConvexity, floatingSchedule, horizonReturn };
 })();
 // Brokerage fee & margin parameters (example defaults stored locally in vn-securities-calculator.profile) + modal dialog.
 const SecProfile = (() => {

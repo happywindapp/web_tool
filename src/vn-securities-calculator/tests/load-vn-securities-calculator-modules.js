@@ -1,0 +1,83 @@
+// Loads all non-DOM modules of vn-securities-calculator (exact template include order) into a Node vm context for unit tests.
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..");
+const read = f => fs.readFileSync(path.join(root, f), "utf8");
+
+function loadModules(opts = {}) {
+  const store = new Map();
+  if (opts.lang) store.set("web_tool.lang", opts.lang);
+  const localStorage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k),
+  };
+  const body = { querySelectorAll: () => [], matches: () => true, childNodes: [], hasAttribute: () => false };
+  const document = {
+    documentElement: {},
+    title: "",
+    body,
+    readyState: opts.readyState || "complete",
+    getElementById: () => null,
+    querySelectorAll: () => [],
+  };
+  const ctx = vm.createContext({
+    localStorage,
+    console,
+    structuredClone,
+    TextEncoder,
+    TextDecoder,
+    CompressionStream,
+    DecompressionStream,
+    Response,
+    Blob,
+    btoa,
+    atob,
+    URLSearchParams,
+    document,
+    $: () => null,
+    PhoneLayout: { show: () => {}, showLast: () => {} },
+    history: { replaceState: () => {} },
+    location: {
+      href: "https://example.test/tools/vn-securities-calculator.html",
+      pathname: "/tools/vn-securities-calculator.html",
+      search: opts.search || "",
+      hash: opts.hash || "",
+      protocol: "https:",
+    },
+  });
+  const files = [
+    "../data-workbench/js/core/i18n-ui-language-vi-en.js",
+    "../data-workbench/js/i18n/en-shared-theme-sessions-filters.js",
+    "js/i18n/en-vn-securities-calculator-shell-strings.js",
+    "js/i18n/en-bond-engine-strings.js",
+    "../data-workbench/js/core/share-link-codec.js",
+    "../data-workbench/js/core/text-utils.js",
+    "../securities-exam-calculator/js/core/number-input-parse-and-format.js",
+    "../securities-exam-calculator/js/core/calculator-registry-and-steps.js",
+    "../securities-exam-calculator/js/model/time-value-and-rate-solver.js",
+    "../securities-exam-calculator/js/model/exchange-price-rules-tick-and-limits.js",
+    "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
+    "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
+    "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/bond/day-count-conventions.js",
+    "js/bond/coupon-schedule.js",
+    "js/bond/accrued-interest-and-price-yield.js",
+    "js/bond/duration-convexity-and-floating.js",
+    "js/app/broker-profile-storage-and-dialog.js",
+    "js/app/calculator-form-and-solution-view.js",
+    "js/app/share-link-and-url-intake.js",
+    "js/app/securities-calculator-app-and-tab-registry.js",
+    "js/app/placeholder-tabs.js",
+  ];
+  vm.runInContext(
+    files.map(read).join("\n;\n") +
+      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecView, SecLink, SecApp };",
+    ctx
+  );
+  return { ...ctx.__M, store };
+}
+
+module.exports = { loadModules, root, read };

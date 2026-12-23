@@ -49,7 +49,7 @@
 :98A::PREP//20260105
 :16R:LINK
 :13A::LINK//518
-:20C::RELA//VSD0000000110
+:20C::RELA//DEMC2601-000001
 :16S:LINK
 :16S:GENL
 :16R:TRADDET
@@ -74,7 +74,7 @@
 :16S:SETPRTY
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
-    links: [["20C::RELA", "carbon.mt518.newm", "20C::SEME"]],
+    links: [["20C::RELA", "carbon.mt518.newm", "20C::TRRF"]],
     flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
   });
   const LINK_PREV = [["20C::PREV", "carbon.mt518.newm", "20C::SEME"]];

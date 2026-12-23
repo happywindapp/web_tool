@@ -61,7 +61,10 @@ const FinQuery = (() => {
       if (m) return m[1];
     }
     if (msg) {
-      if (msg.kind === "ack" && msg.ack && /^\d{8}/.test(msg.ack.time || "")) return ymd(msg.ack.time);
+      // 177 is "YYYYMMDD HH:MM:SS" (gateway) or SWIFT "YYMMDDHHMM".
+      const t177 = msg.kind === "ack" && msg.ack ? msg.ack.time || "" : "";
+      if (/^\d{10}$/.test(t177)) return ymd(t177.slice(0, 6));
+      if (/^\d{8}/.test(t177)) return ymd(t177);
       const fs = msg.fields || [];
       for (const [tag, qual] of DATE_PREF) {
         const f = fs.find(x => x.tag === tag && (qual === undefined || x.qual === qual) && x.text && x.text.trim());
@@ -141,7 +144,9 @@ const FinQuery = (() => {
       const tk = (row && row.typeKey || "").toLowerCase(), tl = (row && row.type || "").toLowerCase();
       return tk.includes(v) || tl.includes(v);
     }
-    if (k === "rule") return issues.some(x => x.ruleId && x.ruleId.toLowerCase().includes(v));
+    // "rule==id" matches the exact ruleId (Stats drill-down); "rule=part" stays a substring search.
+    if (k === "rule") return v.startsWith("=") ? issues.some(x => x.ruleId && x.ruleId.toLowerCase() === v.slice(1))
+      : issues.some(x => x.ruleId && x.ruleId.toLowerCase().includes(v));
     if (k === "level" || k === "lv") return issues.some(x => x.level && x.level.toLowerCase().includes(v));
     if (k === "io") return idx.io === v || (row && (row.io || "").toLowerCase() === v);
     if (k === "date") {
@@ -239,7 +244,7 @@ const FinQuery = (() => {
     const byRule = [...ruleMap.values()].map(e => ({
       ruleId: e.ruleId, level: e.level, msgCount: e.msgSet.size, occurrences: e.occurrences,
       fileOnly: e.msgSet.size === 0, sampleMsg: e.sampleMsg, sampleParams: e.sampleParams,
-      query: e.msgSet.size > 0 ? `rule=${e.ruleId}` : "",
+      query: e.msgSet.size > 0 ? `rule==${e.ruleId}` : "",
     })).sort((a, b) => (a.level === b.level ? 0 : a.level === "error" ? -1 : 1) || b.msgCount - a.msgCount || b.occurrences - a.occurrences || a.ruleId.localeCompare(b.ruleId));
 
     const byDate = [...dateMap.values()].sort((a, b) => (!a.date ? 1 : !b.date ? -1 : b.date.localeCompare(a.date)));

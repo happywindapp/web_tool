@@ -94,10 +94,13 @@ const FinComposeShare = (() => {
       const built = FinReply.buildNakResend(req.nakMsg, req.echoMsg, { profileId: tab, memberBic: bic });
       if (!built) { FinApp.note(T("✖ Không mở được bản echo của NAK trong Tạo điện (loại điện chưa có trong catalog)."), "bad"); return false; }
       const origin = { kind: "nak", fromLabel: headOf(req.nakMsg, req.index), mapped: built.mapped, nakHits: built.nakHits, nakCode: built.nakCode, nakReason: built.nakReason };
-      FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin });
-      FinApp.note(built.nakHits.length
+      if (!FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin })) return false;
+      const lost = [];
+      if (built.dropped.length) lost.push(T("⚠ {n} field của điện gốc không có trong form ({keys})", { n: built.dropped.length, keys: [...new Set(built.dropped)].slice(0, 3).join(", ") }));
+      if (built.defaulted.length) lost.push(T("⚠ {n} field bắt buộc đang giữ giá trị mẫu", { n: built.defaulted.length }));
+      FinApp.note((built.nakHits.length
         ? T("Đã mở bản echo bị NAK ({code}) trong Tạo điện — sửa field tô đỏ rồi tải .fin.", { code: built.nakCode || "NAK" })
-        : T("Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin."));
+        : T("Đã mở bản echo bị NAK trong Tạo điện — kiểm tra rồi tải .fin.")) + (lost.length ? " " + lost.join(" · ") : ""), lost.length ? "warn" : undefined);
       return true;
     }
 
@@ -105,7 +108,7 @@ const FinComposeShare = (() => {
     if (!built) { FinApp.note(T("✖ Không tạo được điện trả lời từ điện đang chọn."), "bad"); return false; }
     const fromLabel = headOf(req.msg, req.index);
     const origin = { kind: "reply", fromLabel, mapped: built.mapped, nakHits: [], nakCode: "", nakReason: "" };
-    FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin });
+    if (!FinComposeMode.openHandoff({ tab, type: built.type, state: built.state, origin })) return false;
     FinApp.note(T("Đã điền sẵn {n} field từ {from} — kiểm tra rồi tải .fin.", { n: built.mapped.length, from: fromLabel }));
     return true;
   }
