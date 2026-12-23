@@ -29,21 +29,28 @@ const PdfEngine = (() => {
     })().catch(e => { ready = null; throw e; });
   }
 
+  // All docs share one PDFWorker per port: a destroy() overlapping a getDocument() throws "the worker is being destroyed" ⇒ opens and closes take turns.
+  let queue = Promise.resolve();
+  const turn = fn => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
+
   // → { doc, encrypted } or { need: true, wrong } when a password is missing / wrong; throws on a broken file.
   async function open(blob, password) {
     await load();
     const data = new Uint8Array(await blob.arrayBuffer());
-    const task = pdfjsLib.getDocument({ data, password: password || undefined, useWorkerFetch: false, BinaryDataFactory: MemFactory, wasmUrl: "mem:/", enableScripting: false, isEvalSupported: false });
-    try {
-      const doc = await task.promise, info = (await doc.getMetadata().catch(() => null))?.info || {};
-      return { doc, encrypted: !!info.EncryptFilterName };
-    } catch (e) {
-      task.destroy();
-      if (e?.name === "PasswordException") return { need: true, wrong: e.code === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD };
-      throw e;
-    }
+    const doc = await turn(async () => {
+      const task = pdfjsLib.getDocument({ data, password: password || undefined, useWorkerFetch: false, BinaryDataFactory: MemFactory, wasmUrl: "mem:/", enableScripting: false, isEvalSupported: false });
+      try { return await task.promise; }
+      catch (e) {
+        await task.destroy().catch(() => {});
+        if (e?.name === "PasswordException") return { need: true, wrong: e.code === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD };
+        throw e;
+      }
+    });
+    if (doc.need) return doc;
+    const info = (await doc.getMetadata().catch(() => null))?.info || {};
+    return { doc, encrypted: !!info.EncryptFilterName };
   }
-  const close = doc => doc?.loadingTask?.destroy().catch(() => {});
+  const close = doc => (doc?.loadingTask ? turn(() => doc.loadingTask.destroy()).catch(() => {}) : Promise.resolve());
 
   // Page i drawn into canvas c: width in CSS px (height follows), extra rotation r on top of the page's own.
   async function draw(doc, i, c, cssWidth, r = 0, task = {}) {

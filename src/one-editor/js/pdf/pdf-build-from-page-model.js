@@ -90,8 +90,14 @@ const PdfBuild = (() => {
   }
   const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => ["norm", "turn", "grid", "fit"].map(k => "const " + k + " = " + PdfGeom[k] + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();" });
 
+  // Write cap (PdfTab.WRITE_MAX) on the sources the pages use: pdf-lib holds them all in the worker's memory.
+  function check(srcs, pages) {
+    const total = [...new Set(pages.filter(p => p.s >= 0).map(p => p.s))].reduce((a, s) => a + (srcs[s]?.blob.size || 0), 0);
+    if (total > PdfTab.WRITE_MAX) throw new Error(T("Các file nguồn cộng lại lớn hơn {mb} MB — chưa ghi được cỡ này.", { mb: PdfTab.WRITE_MAX >> 20 }));
+  }
   // srcs: [{ blob, password } | null] by source index; only the sources the pages use are read.
   async function payload(srcs, pages) {
+    check(srcs, pages);
     const used = new Set(pages.filter(p => p.s >= 0).map(p => p.s)), list = [], transfer = [];
     for (let s = 0; s < srcs.length; s++) {
       if (!used.has(s) || !srcs[s]) { list.push(null); continue; }
@@ -118,5 +124,5 @@ const PdfBuild = (() => {
     const p = await payload(srcs, pages);
     return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
   }
-  return { build, parts, layout, handlers, stop: () => worker.stop() };
+  return { build, parts, layout, check, handlers, stop: () => worker.stop() };
 })();

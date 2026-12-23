@@ -72,6 +72,7 @@ const PdfSplitMerge = (() => {
       if (r.err || !r.list?.length) { ui.note.className = "sj-note bad"; ui.note.textContent = r.err || T("Không có trang nào để tách."); return false; }
       const out = val(outs);
       Prefs.set("pdfSplit", { mode: val(mode), ranges: ranges.value, every: +every.value || 2, out });
+      PdfBuild.check(PdfEdit.srcList(t), t.pages);
       // Pickers first: they need the click's user activation, which is gone after a long build.
       const names = PdfSplitPlan.names(t.doc.name, r.list), dir = out === "here" ? o.dir : out === "pick" ? await LocalFs.pickDirectory() : null;
       const zip = out === "zip" ? await LocalFs.saveTarget(PdfSplitPlan.base(t.doc.name) + "-split.zip") : null;
