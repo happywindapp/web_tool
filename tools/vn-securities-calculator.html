@@ -7879,5 +7879,1988 @@ const DerivCalcsCw = (() => {
 })();
 </script>
 <!-- Phase 07 (Quỹ / ETF / Repo) owns this partial: CSS/JS/i18n includes calling SecApp.registerTab({ id: "fund", ... }). -->
+<style>
+  /* Fund / ETF / Repo tab UI: dd/mm/yyyy picker, editable tables + CSV paste, broker profile chip, badges, and tables. */
+  .fn-date-wrap { display:flex; align-items:center; gap:4px; }
+  .fn-date-wrap input[type="text"] { flex:1 1 auto; min-width:0; }
+  .fn-pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.3em; height:2.15em;
+                  border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; flex:none; }
+  .fn-pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+  .fn-pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+  @media (hover: hover) { .fn-pick-wrap:hover { background:var(--hover); } }
+
+  .form .echo.ok { color:var(--good); }
+  .form .echo.warn { color:var(--warn); }
+  .form .fn-hidden { display:none !important; }
+  .fn-series { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); min-height:3.2em; }
+
+  .fn-prof-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px; padding:6px 10px;
+                 border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1));
+                 background:color-mix(in srgb, var(--acc) 8%, var(--panel));
+                 border:1px solid color-mix(in srgb, var(--acc) 28%, var(--panel)); }
+  .fn-prof-bar .fn-prof-txt { flex:1 1 auto; min-width:12em; }
+  .fn-prof-bar button { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }
+
+  .fn-tbl-box { grid-column:1 / -1; display:flex; flex-direction:column; gap:6px; }
+  .fn-tbl-scroll { overflow-x:auto; border:1px solid var(--line); border-radius:6px; }
+  .fn-tbl-scroll.bad { border-color:var(--bad); box-shadow:0 0 0 1px var(--bad); }
+  table.fn-ed-tbl { border-collapse:collapse; width:100%; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.fn-ed-tbl th, table.fn-ed-tbl td { border-bottom:1px solid var(--line); padding:4px; vertical-align:middle; }
+  table.fn-ed-tbl th { background:var(--gut); font-weight:600; text-align:left; white-space:nowrap; }
+  table.fn-ed-tbl input { font:inherit; padding:3px 5px; width:100%; min-width:5.2em; }
+  table.fn-ed-tbl td.fn-col-act { width:2.2em; text-align:center; }
+  table.fn-ed-tbl button.fn-del { padding:2px 6px; font-size:calc(12px * var(--ui-k, 1)); }
+  .fn-tbl-acts { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .fn-tbl-acts button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 9px; }
+  .fn-csv-raw { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); min-height:5.2em; }
+
+  .fn-warn { border:1px solid color-mix(in srgb, var(--warn) 55%, var(--panel));
+             background:color-mix(in srgb, var(--warn) 12%, var(--panel)); color:var(--ink);
+             border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .fn-warn ul { margin:4px 0 0; padding-left:1.3em; }
+
+  .fn-tbl-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 6px; }
+  .fn-tbl-bar h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); font-weight:650; }
+  .fn-tbl-bar button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 10px; }
+
+  table.grid td.l { color:var(--ink); }
+  table.grid tr.fn-cur td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); font-weight:600; }
+  .fn-badge { display:inline-block; font-size:calc(11.5px * var(--ui-k, 1)); padding:1px 6px; border-radius:4px;
+              border:1px solid var(--line); font-weight:600; vertical-align:middle; }
+  .fn-badge.good { border-color:color-mix(in srgb, var(--good) 55%, var(--panel)); color:var(--good); }
+  .fn-badge.warn { border-color:color-mix(in srgb, var(--warn) 65%, var(--panel)); color:var(--warn); }
+
+  .fn-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
+                 font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  #inMeta.bad { color:var(--bad); font-weight:600; }
+  #inMeta.warn { color:var(--warn); font-weight:600; }
+  #inMeta.good { color:var(--good); }
+
+  @media (max-width: 640px) {
+    .fn-pick-wrap { width:2.6em; height:2.5em; }
+    table.fn-ed-tbl input { font-size:15px; min-width:5.5em; }
+  }
+</style>
+<script>
+"use strict";
+// English UI strings for the Fund / ETF / Repo tab (self-contained so the tab runs standalone in EN with 0 VI leaks).
+I18n.add({
+  // Shared form / calendar / status strings used by FundForm
+  "Chủ Nhật": "Sunday",
+  "Thứ Hai": "Monday",
+  "Thứ Ba": "Tuesday",
+  "Thứ Tư": "Wednesday",
+  "Thứ Năm": "Thursday",
+  "Thứ Sáu": "Friday",
+  "Thứ Bảy": "Saturday",
+  "Ngày nghỉ": "Holiday",
+  "Cuối tuần": "Weekend",
+  "Tết Dương lịch": "New Year's Day",
+  "Tết Nguyên đán": "Lunar New Year (Tet)",
+  "Giỗ Tổ Hùng Vương": "Hung Kings' Commemoration Day",
+  "Ngày Giải phóng miền Nam 30/4": "Reunification Day (30/4)",
+  "Ngày Quốc tế Lao động 1/5": "International Workers' Day (1/5)",
+  "Ngày Quốc khánh 2/9": "National Day (2/9)",
+  "Ngày Văn hóa Việt Nam": "Vietnam Culture Day",
+  "Ngày Tổ quốc tri ân": "National Gratitude Day",
+  "{wd}, {d}": "{wd}, {d}",
+  "{wd}, {d} · Ngày giao dịch": "{wd}, {d} · Trading day",
+  "{wd}, {d} · Ngày giao dịch (dự kiến*)": "{wd}, {d} · Trading day (estimated*)",
+  "⚠ {wd}, {d} · Nghỉ ({reason}) — GD kế tiếp: {next}": "⚠ {wd}, {d} · Closed ({reason}) — Next trading day: {next}",
+  "Chọn ngày trên lịch": "Pick date on calendar",
+  "Kèm link chia sẻ": "Included in share link",
+  "Không kèm link chia sẻ": "Excluded from share link",
+  "⚙ Tham số CTCK (ví dụ): {s} · {n}": "⚙ Brokerage parameters (example): {s} · {n}",
+  "Sửa / Đặt lại": "Edit / Reset",
+  "📋 Dán / Sửa CSV": "📋 Paste / Edit CSV",
+  "+ Thêm dòng": "+ Add row",
+  "Xoá dòng này": "Delete this row",
+  "✖ Chưa nhập ngày (dd/mm/yyyy)": "✖ Please enter a date (dd/mm/yyyy)",
+  "✖ Ngày không hợp lệ (dd/mm/yyyy)": "✖ Invalid date (dd/mm/yyyy)",
+  "✖ Chưa nhập chuỗi lợi suất": "✖ Please enter sub-period returns",
+  "Đã đọc {n} tiểu kỳ": "Parsed {n} sub-periods",
+  "Đang dùng ⚙ Tham số: {v}": "Using ⚙ Parameters: {v}",
+  "✖ Chưa đọc được số": "✖ Cannot parse number",
+  "✖ {n} lỗi cần sửa": "✖ {n} error(s) to fix",
+  "✔ Đã tải tệp CSV: {name}": "✔ Downloaded CSV: {name}",
+  "⬇ Tải CSV": "⬇ Download CSV",
+  "⚠ Lưu ý nghiệp vụ:": "⚠ Operational notes:",
+  "Nguồn luật: {law} — xem {doc}": "Legal basis: {law} — see {doc}",
+
+  // Common units & short labels
+  "CCQ": "units",
+  "đ/CCQ": "VND/unit",
+  "TP": "bonds",
+  "ngày": "days",
+  "kỳ": "periods",
+  "Phí": "Fee",
+  "Giá PH": "IssuePrice",
+  "GT bán": "GrossProceeds",
+  "Thực nhận": "NetProceeds",
+  "Ngày": "Date",
+  "Kỳ": "Period",
+  "Từ ngày": "From",
+  "Đến ngày": "To",
+  "Áp dụng": "Status",
+  "Thời gian nắm giữ": "Holding period",
+  "Tỷ suất lãi ròng": "Net return rate",
+
+  // Engine: FundNav (NAV, subscription, redemption, ETF iNAV)
+  "Chưa nhập biểu bậc phí mua lại.": "Please enter the redemption fee schedule.",
+  "Dòng {n} của bậc phí cần đủ 2 cột: số ngày tối đa, phí (%).": "Row {n} of the fee schedule requires 2 columns: max days, fee (%).",
+  "Dòng {n}: ngưỡng ngày phải > 0 hoặc ký hiệu \"+\" cho bậc cao nhất.": "Row {n}: day threshold must be > 0 or \"+\" for the top tier.",
+  "Dòng {n}: tỷ lệ phí mua lại phải từ 0% đến 100%.": "Row {n}: redemption fee rate must be between 0% and 100%.",
+  "Biểu bậc phí có ngưỡng ngày bị trùng nhau.": "Redemption fee schedule contains duplicate day thresholds.",
+  "Chưa nhập rổ chứng khoán thành phần.": "Please enter the ETF component basket.",
+  "Dòng {n} của rổ ETF cần đủ 3 cột: Mã CK, Số lượng, Giá (đ).": "Row {n} of the ETF basket requires 3 columns: Ticker, Quantity, Price (VND).",
+  "Dòng {n}: chưa có mã chứng khoán.": "Row {n}: missing ticker symbol.",
+  "Dòng {n} ({tk}): số lượng phải > 0.": "Row {n} ({tk}): quantity must be > 0.",
+  "Dòng {n} ({tk}): giá phải ≥ 0.": "Row {n} ({tk}): price must be ≥ 0.",
+  "Tổng tài sản quỹ phải ≥ 0.": "Total fund assets must be ≥ 0.",
+  "Tổng nợ phải trả phải ≥ 0.": "Total liabilities must be ≥ 0.",
+  "Tổng số CCQ lưu hành phải > 0.": "Total outstanding units must be > 0.",
+  "NAV = Tổng tài sản − Tổng nợ phải > 0.": "NAV = Total assets − Total liabilities must be > 0.",
+  "Tính giá trị tài sản ròng (NAV) và NAV/CCQ theo TT 98/2020/TT-BTC Điều 2:": "Compute Net Asset Value (NAV) and NAV/unit per Circular 98/2020/TT-BTC Art. 2:",
+  "NAV/CCQ phải > 0.": "NAV/unit must be > 0.",
+  "Dùng NAV/CCQ nhập trực tiếp: {v} đ/CCQ.": "Using direct NAV/unit input: {v} VND/unit.",
+  "Giá thị trường CCQ phải > 0.": "Market price per unit must be > 0.",
+  "Chênh lệch giá thị trường so với NAV/CCQ (quỹ đóng / ETF):": "Market price premium / discount vs. NAV/unit (closed-end fund / ETF):",
+  "Số tiền đăng ký mua phải > 0.": "Subscription amount must be > 0.",
+  "Phí phát hành phải từ 0% đến dưới 100%.": "Subscription fee must be from 0% to below 100%.",
+  "Cách 1 — Trừ phí phát hành trực tiếp trên số tiền nộp (phí {f}):": "Method 1 — Deduct subscription fee directly from payment (fee {f}):",
+  "Cách 2 — Cộng phí phát hành vào giá phát hành theo TT 98/2020/TT-BTC:": "Method 2 — Add subscription fee to issue price per Circular 98/2020/TT-BTC:",
+  "Đối chiếu cách còn lại: {u} CCQ (chênh {d} CCQ).": "Cross-check alternate method: {u} units (diff {d} units).",
+  "Số lượng CCQ bán phải > 0.": "Redemption units must be > 0.",
+  "NAV/CCQ tại ngày bán phải > 0.": "NAV/unit on redemption date must be > 0.",
+  "Thuế suất TNCN phải từ 0% đến 50%.": "PIT rate must be between 0% and 50%.",
+  "Ngày mua CCQ không hợp lệ (dd/mm/yyyy).": "Invalid purchase date (dd/mm/yyyy).",
+  "Ngày bán CCQ không hợp lệ (dd/mm/yyyy).": "Invalid redemption date (dd/mm/yyyy).",
+  "Ngày bán phải lớn hơn hoặc bằng ngày mua.": "Redemption date must be on or after purchase date.",
+  "Ngày bán {d} rơi vào ngày nghỉ ({r}); phiên kế tiếp: {n}.": "Redemption date {d} is a non-trading day ({r}); next trading day: {n}.",
+  "Thời gian nắm giữ từ {a} đến {b}: {d} ngày lịch (mốc đủ 2 năm: {t}).": "Holding period from {a} to {b}: {d} calendar days (2-year threshold: {t}).",
+  "Số ngày nắm giữ phải ≥ 0.": "Holding days must be ≥ 0.",
+  "Số ngày nắm giữ nhập trực tiếp: {d} ngày (mốc miễn thuế 2 năm = 730 ngày).": "Direct holding days input: {d} days (2-year tax-exempt threshold = 730 days).",
+  "Ngày bán trước 01/07/2026 — miễn thuế TNCN nắm giữ ≥ 2 năm theo NĐ 253/2026/NĐ-CP chỉ áp dụng từ 01/07/2026.": "Redemption date is before 01/07/2026 — the ≥ 2-year PIT exemption under Decree 253/2026/ND-CP takes effect on 01/07/2026.",
+  "Giá trị bán lại trước phí & thuế:": "Gross redemption value before fee & tax:",
+  "< {d} ngày": "< {d} days",
+  "≥ {d} ngày": "≥ {d} days",
+  "Áp bậc phí mua lại ({tier}): {r} ⇒ Phí = {fee} đ.": "Matched redemption tier ({tier}): {r} ⇒ Fee = {fee} VND.",
+  "Thuế TNCN: 0 đ (miễn thuế do nắm giữ ≥ 2 năm theo NĐ 253/2026/NĐ-CP Điều 43; nhiều đợt mua tính theo FIFO).": "PIT: 0 VND (exempt for holding ≥ 2 years per Decree 253/2026/ND-CP Art. 43; multiple lots follow FIFO).",
+  "Thuế TNCN chuyển nhượng ({r}): {t} đ.": "Transfer PIT ({r}): {t} VND.",
+  "Giá vốn NAV/CCQ lúc mua phải > 0.": "Purchase cost NAV/unit must be > 0.",
+  "Lãi / lỗ ròng so với giá vốn ({c} đ): {p} đ ({pct}).": "Net P&L vs. cost basis ({c} VND): {p} VND ({pct}).",
+  "< {hi} ngày": "< {hi} days",
+  "{lo} – < {hi} ngày": "{lo} – < {hi} days",
+  "≥ {lo} ngày": "≥ {lo} days",
+  "Tiền mặt trong lô phải là số hợp lệ.": "Cash component in lot must be a valid number.",
+  "Nợ phải trả của lô phải ≥ 0.": "Lot liabilities must be ≥ 0.",
+  "Số CCQ trong 1 lô ETF phải > 0.": "Units per ETF creation lot must be > 0.",
+  "NAV 1 lô ETF phải > 0 (kiểm tra lại rổ CK và nợ phải trả).": "ETF lot NAV must be > 0 (check component basket and liabilities).",
+  "Tổng giá trị rổ {n} mã chứng khoán thành phần trong 1 lô:": "Total value of {n} component securities in 1 lot:",
+  "Tính NAV 1 lô ETF và iNAV trên 1 CCQ (TT 98/2020/TT-BTC Khoản 5 Điều 2):": "Compute ETF lot NAV and iNAV per unit (Circular 98/2020/TT-BTC Art. 2.5):",
+  "Giá thị trường ETF phải > 0.": "ETF market price must be > 0.",
+  "Ngang giá iNAV": "At par with iNAV",
+  "Thặng dư (Premium)": "Premium",
+  "Chiết khấu (Discount)": "Discount",
+  "So sánh giá thị trường ({mp} đ) với iNAV ({inav} đ): {st}.": "Compare market price ({mp} VND) vs. iNAV ({inav} VND): {st}.",
+  "Phí môi giới ETF phải từ 0% đến 10%.": "ETF brokerage fee must be between 0% and 10%.",
+  "iNAV là giá trị tham khảo trong phiên (tối thiểu 15 giây/lần), không dùng làm giá hoán đổi chính thức cuối ngày.": "iNAV is an intraday indicative value (updated at least every 15s), not the official end-of-day creation/redemption NAV.",
+
+  // Engine: FundPerfRepo (TWR, XIRR, Repo)
+  "Chưa nhập chuỗi lợi suất các tiểu kỳ.": "Please enter sub-period returns.",
+  "Không đọc được lợi suất tại mục thứ {n}: \"{tok}\".": "Cannot parse return at item #{n}: \"{tok}\".",
+  "Lợi suất tiểu kỳ thứ {n} phải lớn hơn −100%.": "Sub-period return #{n} must be greater than −100%.",
+  "Chưa nhập danh sách dòng tiền theo ngày.": "Please enter dated cash flows.",
+  "Dòng {n}: cần đủ 2 cột Ngày (dd/mm/yyyy) và Dòng tiền.": "Row {n}: requires 2 columns — Date (dd/mm/yyyy) and Cash Flow.",
+  "Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy hoặc YYYY-MM-DD).": "Row {n}: invalid date \"{d}\" (dd/mm/yyyy or YYYY-MM-DD).",
+  "Dòng {n}: dòng tiền không phải số hợp lệ.": "Row {n}: cash flow is not a valid number.",
+  "XIRR cần tối thiểu 2 dòng tiền theo ngày.": "XIRR requires at least 2 dated cash flows.",
+  "Chưa nhập chuỗi định giá NAV theo ngày.": "Please enter dated NAV valuations.",
+  "Dòng {n}: cần tối thiểu 2 cột Ngày và Giá trị NAV.": "Row {n}: requires at least 2 columns — Date and NAV Value.",
+  "Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy).": "Row {n}: invalid date \"{d}\" (dd/mm/yyyy).",
+  "Dòng {n}: giá trị NAV phải > 0.": "Row {n}: NAV value must be > 0.",
+  "Dòng {n}: dòng tiền nạp/rút không hợp lệ.": "Row {n}: invalid deposit/withdrawal cash flow.",
+  "Cần tối thiểu 2 mốc ngày định giá để tính TWR.": "At least 2 valuation dates are required for TWR.",
+  "XIRR yêu cầu ít nhất 1 dòng tiền âm (nạp/chi) và 1 dòng tiền dương (rút/giá trị cuối).": "XIRR requires at least one negative cash flow (outflow) and one positive cash flow (inflow/ending value).",
+  "Không tìm được nghiệm XIRR hội tụ cho chuỗi dòng tiền này.": "Could not find a converging XIRR solution for this cash flow series.",
+  "Các dòng tiền phải trải trên ít nhất 2 ngày khác nhau.": "Cash flows must span at least 2 distinct dates.",
+  "Giải phương trình XIRR (khớp chuẩn Excel XIRR, cơ sở 365 ngày) trên {n} dòng tiền ({a} → {b}, {d} ngày):": "Solve Excel-standard XIRR (365-day basis) across {n} cash flows ({a} → {b}, {d} days):",
+  "Tổng tiền nạp: {o} · Tổng tiền thu/cuối kỳ: {i} · Lãi/lỗ ròng: {p}.": "Total outflows: {o} · Total inflows/ending: {i} · Net profit: {p}.",
+  "Tổng số ngày đầu tư phải > 0.": "Total investment days must be > 0.",
+  "Ghép lãi kép lợi suất {n} tiểu kỳ theo chuẩn TWR (GIPS / CFA):": "Geometrically link {n} sub-period returns per TWR (GIPS / CFA):",
+  "Quy năm hoá TWR trên {d} ngày lịch (cơ sở 365 ngày):": "Annualize TWR over {d} calendar days (365-day basis):",
+  "Kỳ {k} ({d}): giá trị đầu kỳ sau nạp/rút phải > 0.": "Period {k} ({d}): starting value after cash flow must be > 0.",
+  "Tính TWR từ {n} mốc định giá NAV ({a} → {b}, {d} ngày):": "Compute TWR across {n} NAV valuation dates ({a} → {b}, {d} days):",
+  "Giá gộp trái phiếu (GG) phải > 0.": "Bond dirty price (GG) must be > 0.",
+  "Khối lượng trái phiếu phải > 0.": "Bond quantity must be > 0.",
+  "Tỷ lệ phòng vệ rủi ro (haircut) phải từ 0% đến dưới 100%.": "Haircut rate must be from 0% to below 100%.",
+  "Giá trị giao dịch lần 1 (V1) có tỷ lệ phòng vệ rủi ro (TT 107/2020/TT-BTC Điều 12):": "First-leg transaction value (V1) with haircut (Circular 107/2020/TT-BTC Art. 12):",
+  "Giá trị giao dịch lần 1 (V1) phải > 0.": "First-leg transaction value (V1) must be > 0.",
+  "Giá trị giao dịch lần 1 (V1) nhập trực tiếp: {v} đ.": "Direct first-leg transaction value (V1): {v} VND.",
+  "Ngày thanh toán lần 1 không hợp lệ (dd/mm/yyyy).": "Invalid 1st-leg settlement date (dd/mm/yyyy).",
+  "Ngày thanh toán lần 2 không hợp lệ (dd/mm/yyyy).": "Invalid 2nd-leg settlement date (dd/mm/yyyy).",
+  "Ngày thanh toán lần 2 phải sau ngày thanh toán lần 1.": "2nd-leg settlement date must be after 1st-leg settlement date.",
+  "Ngày thanh toán lần 1": "1st-leg settlement date",
+  "Ngày thanh toán lần 2": "2nd-leg settlement date",
+  "{lbl} ({d}) rơi vào ngày nghỉ ({r}); phiên kế tiếp: {n}.": "{lbl} ({d}) falls on a non-trading day ({r}); next trading day: {n}.",
+  "Kỳ hạn repo từ {a} đến {b}: {d} ngày ({name}, mẫu {den}).": "Repo term from {a} to {b}: {d} days ({name}, denominator {den}).",
+  "Số ngày kỳ hạn repo phải > 0.": "Repo term days must be > 0.",
+  "Nhập số ngày trực tiếp với Act/Act: dùng mẫu quy ước 365 ngày; chọn chế độ nhập 2 ngày để tính đúng năm nhuận.": "Direct days with Act/Act uses a 365-day denominator; switch to 2-date mode for exact leap-year counting.",
+  "Kỳ hạn repo: {d} ngày ({name}, cơ sở {den} ngày/năm).": "Repo term: {d} days ({name}, {den}-day year basis).",
+  "Coupon phát sinh trong kỳ phải ≥ 0.": "Coupon paid during repo term must be ≥ 0.",
+  "Theo TT 107/2020/TT-BTC, coupon phát sinh trong kỳ repo thuộc bên bán (không trừ vào V2 trừ khi hai bên thoả thuận).": "Per Circular 107/2020/TT-BTC, coupons during a repo term belong to the seller (not deducted from V2 unless agreed).",
+  "Lãi suất repo phải ≥ 0%.": "Repo rate must be ≥ 0%.",
+  "Tính tiền lãi repo và giá trị mua lại lần 2 (V2):": "Compute repo interest and 2nd-leg repurchase value (V2):",
+  "Giá trị mua lại lần 2 (V2) phải > 0.": "2nd-leg repurchase value (V2) must be > 0.",
+  "Tính ngược lãi suất repo ngầm định từ V1 và V2:": "Solve implied repo rate from V1 and V2:",
+
+  // UI Specs: Calc 1–3
+  "NAV/CCQ & mua CCQ quỹ mở": "Fund NAV/Unit & Subscription",
+  "TT 98/2020/TT-BTC Điều 2 & Điều 20": "Circular 98/2020/TT-BTC Art. 2 & 20",
+  "Cách xác định NAV/CCQ": "NAV/unit input mode",
+  "Nhập trực tiếp NAV/CCQ": "Enter NAV/unit directly",
+  "Tính từ tổng tài sản, nợ & số CCQ lưu hành": "Compute from total assets, liabilities & outstanding units",
+  "Tổng tài sản quỹ": "Total fund assets",
+  "Tổng nợ phải trả": "Total liabilities",
+  "Tổng số CCQ lưu hành": "Total outstanding units",
+  "NAV/CCQ tại ngày giao dịch": "NAV/unit on dealing date",
+  "Giá thị trường CCQ (quỹ đóng / ETF, tuỳ chọn)": "Unit market price (closed-end / ETF, optional)",
+  "Số tiền đăng ký mua CCQ (tuỳ chọn)": "Subscription amount (optional)",
+  "Tỷ lệ phí phát hành (mua)": "Subscription fee rate",
+  "Phương pháp tính phí phát hành (theo Bản cáo bạch)": "Subscription fee method (per Prospectus)",
+  "Cách 1: Trừ phí trực tiếp từ tiền nộp": "Method 1: Deduct fee directly from payment",
+  "Cách 2: Cộng phí vào giá phát hành (NAV × (1+f))": "Method 2: Add fee to issue price (NAV × (1+f))",
+  "Số CCQ nhận được": "Units received",
+  "Phí phát hành": "Subscription fee",
+  "Tiền thực đầu tư vào quỹ": "Net invested amount",
+  "Giá phát hành / 1 CCQ": "Issue price / unit",
+  "Đối chiếu cách tính còn lại": "Alternate method check",
+  "Tổng giá trị tài sản ròng (NAV)": "Total Net Asset Value (NAV)",
+  "Thặng dư (+) / Chiết khấu (−)": "Premium (+) / Discount (−)",
+
+  "Phí mua lại CCQ & thuế 2 năm": "Redemption Fee & 2-Year PIT",
+  "TT 98/2020/TT-BTC · Luật Thuế TNCN 109/2025/QH15 · NĐ 253/2026/NĐ-CP Điều 43": "Circular 98/2020/TT-BTC · PIT Law 109/2025/QH15 · Decree 253/2026/ND-CP Art. 43",
+  "Số lượng CCQ bán lại": "Units to redeem",
+  "NAV/CCQ tại ngày giao dịch bán": "NAV/unit on redemption date",
+  "Cách tính thời gian nắm giữ": "Holding period mode",
+  "Từ ngày mua & ngày bán (dd/mm/yyyy)": "From purchase & redemption dates (dd/mm/yyyy)",
+  "Nhập trực tiếp số ngày nắm giữ": "Enter holding days directly",
+  "Ngày mua CCQ (FIFO)": "Purchase date (FIFO)",
+  "Ngày giao dịch bán CCQ": "Redemption dealing date",
+  "Số ngày nắm giữ": "Holding days",
+  "Biểu bậc phí mua lại theo ngày nắm giữ (tham số Bản cáo bạch)": "Tiered redemption fee schedule (Prospectus parameters)",
+  "+ Thêm bậc phí": "+ Add fee tier",
+  "Mỗi dòng: ngưỡng ngày (<) hoặc +, tỷ lệ phí (%)": "Each line: max days (<) or +, fee rate (%)",
+  "Mỗi dòng ghi ngưỡng ngày trên (< số ngày) và phí (%). Dùng dấu \"+\" ở dòng cuối cho thời gian nắm giữ dài nhất.": "Each row sets an upper day bound (< days) and fee (%). Use \"+\" on the last row for the longest holding tier.",
+  "Ngưỡng ngày (< hoặc +)": "Day cap (< or +)",
+  "Phí mua lại (%)": "Redemption fee (%)",
+  "Quy tắc thuế TNCN chuyển nhượng CCQ": "Fund unit transfer PIT rule",
+  "Tự động: ≥ 2 năm từ 01/07/2026 miễn thuế (NĐ 253)": "Auto: ≥ 2 years from 01/07/2026 exempt (Decree 253)",
+  "Luôn áp thuế chuyển nhượng": "Always apply transfer PIT",
+  "Miễn thuế (0%)": "Tax exempt (0%)",
+  "Thuế suất TNCN chuẩn": "Standard PIT rate",
+  "NAV/CCQ lúc mua (tính lãi/lỗ ròng, tuỳ chọn)": "Purchase NAV/unit (for net P&L, optional)",
+  "Tiền thực nhận sau phí & thuế": "Net redemption proceeds",
+  "Giá trị bán lại trước phí": "Gross redemption value",
+  "Phí mua lại CCQ": "Redemption fee",
+  "Bậc phí áp dụng": "Applied fee tier",
+  "Thuế TNCN phải nộp": "PIT payable",
+  "Trạng thái thuế TNCN": "PIT status",
+  "Miễn thuế (nắm giữ ≥ 2 năm)": "Tax exempt (held ≥ 2 years)",
+  "Chịu thuế {r}": "Taxable at {r}",
+  "Lãi / lỗ ròng so với giá vốn": "Net P&L vs. cost basis",
+  "✔ Giữ {d} ngày · Miễn thuế": "✔ Held {d} days · Tax exempt",
+  "✔ Giữ {d} ngày": "✔ Held {d} days",
+  "Đối chiếu biểu bậc phí mua lại": "Redemption fee tier comparison",
+  "Bậc": "Tier",
+  "Tỷ lệ phí": "Fee rate",
+  "Phí ước tính (đ)": "Est. fee (VND)",
+  "Đang áp dụng": "Applied",
+
+  "iNAV ETF & thặng dư / chiết khấu": "ETF iNAV & Premium / Discount",
+  "TT 98/2020/TT-BTC Khoản 5 Điều 2 · QĐ 1541/QĐ-BTC (phí Sở ETF 0,018%)": "Circular 98/2020/TT-BTC Art. 2.5 · Decision 1541/QD-BTC (HOSE ETF fee 0.018%)",
+  "Phí môi giới ETF = {f}": "ETF brokerage fee = {f}",
+  "Rổ chứng khoán thành phần của 1 lô ETF (bảng hoặc dán CSV)": "ETF creation unit basket (table or paste CSV)",
+  "+ Thêm mã CK": "+ Add ticker",
+  "Mỗi dòng: Mã CK, Số lượng CP, Giá thị trường (đ)": "Each line: Ticker, Share quantity, Market price (VND)",
+  "Nhập trực tiếp trên bảng hoặc bấm \"Dán / Sửa CSV\" để dán danh mục rổ ETF (dữ liệu mẫu giả lập).": "Edit directly in the table or click \"Paste / Edit CSV\" to paste an ETF basket (synthetic sample data).",
+  "Mã CK": "Ticker",
+  "Số lượng (CP)": "Quantity (shares)",
+  "Giá thị trường (đ)": "Market price (VND)",
+  "Tiền mặt trong 1 lô ETF": "Cash component per lot",
+  "Nợ phải trả / chi phí dự trích 1 lô": "Liabilities / accruals per lot",
+  "Số CCQ ETF trong 1 lô hoán đổi": "ETF units per creation lot",
+  "Giá thị trường ETF hiện tại (tuỳ chọn)": "Current ETF market price (optional)",
+  "Phí môi giới giao dịch ETF (trống = ⚙ Tham số)": "ETF brokerage fee (blank = ⚙ Parameters)",
+  "Giá trị tài sản ròng tham khảo (iNAV)": "Indicative NAV (iNAV)",
+  "Chênh lệch (Giá TT − iNAV)": "Spread (Market − iNAV)",
+  "NAV 1 lô ETF": "Creation lot NAV",
+  "Tổng giá trị rổ chứng khoán": "Total basket market value",
+  "Tỷ trọng tiền mặt ròng trong lô": "Net cash weight in lot",
+  "Phí Sở HOSE tham khảo (0,018% / 1 lô)": "Ref. HOSE exchange fee (0.018% / lot)",
+  "Phí môi giới tham khảo / 1 lô": "Ref. brokerage fee / lot",
+  "✔ {n} mã trong rổ": "✔ {n} basket holdings",
+  "Cơ cấu rổ chứng khoán thành phần": "ETF component basket breakdown",
+  "Số lượng": "Quantity",
+  "Giá (đ)": "Price (VND)",
+  "Giá trị (đ)": "Value (VND)",
+  "Tỷ trọng rổ (%)": "Basket weight (%)",
+  "Tỷ trọng NAV lô (%)": "Lot NAV weight (%)",
+  "Tỷ trọng rổ": "Basket weight",
+  "Tỷ trọng NAV": "NAV weight",
+
+  // UI Specs: Calc 4–5
+  "Hiệu suất TWR & MWR (XIRR)": "TWR & MWR (XIRR) Performance",
+  "Chuẩn GIPS / CFA · Hàm Excel XIRR (cơ sở 365 ngày)": "GIPS / CFA Standard · Excel XIRR (365-day basis)",
+  "Phương pháp đo hiệu suất": "Performance method",
+  "MWR / XIRR — Dòng tiền theo ngày (khớp Excel XIRR)": "MWR / XIRR — Dated cash flows (matches Excel XIRR)",
+  "TWR — Từ chuỗi lợi suất các tiểu kỳ (%)": "TWR — From sub-period return series (%)",
+  "TWR — Từ chuỗi NAV & nạp/rút theo ngày": "TWR — From dated NAV & cash flow series",
+  "Danh sách dòng tiền theo ngày (nạp/chi ghi âm −, rút/cuối kỳ ghi dương +)": "Dated cash flows (outflows/deposits negative −, inflows/ending value positive +)",
+  "+ Thêm dòng tiền": "+ Add cash flow",
+  "Mỗi dòng: dd/mm/yyyy, số tiền (âm = nạp, dương = rút/giá trị cuối)": "Each line: dd/mm/yyyy, amount (negative = deposit, positive = withdrawal/ending value)",
+  "Quy ước Excel XIRR: dòng tiền chi ra (nạp vốn) mang dấu âm (−), dòng tiền thu về hoặc giá trị danh mục cuối kỳ mang dấu dương (+).": "Excel XIRR convention: outflows/deposits are negative (−); inflows or ending portfolio value are positive (+).",
+  "Ngày (dd/mm/yyyy)": "Date (dd/mm/yyyy)",
+  "Dòng tiền (− nạp / + thu)": "Cash flow (− out / + in)",
+  "Chuỗi lợi suất từng tiểu kỳ (%)": "Sub-period return series (%)",
+  "Ví dụ: 5, -2, 8 (tương ứng +5%, -2%, +8%)": "Example: 5, -2, 8 (for +5%, -2%, +8%)",
+  "Nhập theo phần trăm (%), cách nhau bằng dấu phẩy, chấm phẩy, khoảng trắng hoặc xuống dòng.": "Enter percentages (%) separated by commas, semicolons, spaces, or newlines.",
+  "Tổng số ngày lịch (quy năm hoá TWR, tuỳ chọn)": "Total calendar days (for annualized TWR, optional)",
+  "Chuỗi định giá NAV theo ngày (giá trị trước nạp/rút và dòng tiền tại mốc đó)": "Dated NAV valuation series (pre-flow value and cash flow on each date)",
+  "+ Thêm mốc ngày": "+ Add valuation date",
+  "Mỗi dòng: dd/mm/yyyy, NAV trước nạp/rút, nạp(+)/rút(−)": "Each line: dd/mm/yyyy, pre-flow NAV, deposit(+)/withdrawal(−)",
+  "Mỗi dòng gồm giá trị danh mục (hoặc NAV/CCQ) ngay trước khi nạp/rút, và dòng tiền nạp (+)/rút (−) tại ngày đó (nếu chỉ có chuỗi NAV/CCQ thì để dòng tiền = 0).": "Each row holds portfolio value (or NAV/unit) right before cash flow, plus deposit (+)/withdrawal (−) on that date (set cash flow = 0 for a pure NAV/unit series).",
+  "NAV trước nạp/rút": "Pre-flow NAV",
+  "Nạp (+) / Rút (−)": "Deposit (+) / Out (−)",
+  "Hiệu suất tích luỹ TWR": "Cumulative TWR",
+  "Hệ số tăng trưởng tích luỹ": "Cumulative growth factor",
+  "Số tiểu kỳ": "Sub-periods",
+  "TWR quy năm hoá (365 ngày)": "Annualized TWR (365-day)",
+  "✔ {n} tiểu kỳ": "✔ {n} sub-periods",
+  "Tổng số ngày lịch": "Total calendar days",
+  "Lợi suất theo dòng tiền (XIRR / năm)": "Money-weighted return (XIRR / yr)",
+  "Lãi / lỗ tuyệt đối": "Absolute profit / loss",
+  "Tỷ suất lợi nhuận đơn trên vốn nạp": "Simple return on capital invested",
+  "Tổng tiền chi / nạp vốn": "Total capital outflows",
+  "Tổng tiền thu / giá trị cuối kỳ": "Total inflows / ending value",
+  "Thời gian đầu tư": "Investment span",
+  "✔ {n} dòng tiền": "✔ {n} cash flows",
+  "Chi tiết dòng tiền chiết khấu kiểm chứng XIRR": "Discounted cash flow verification for XIRR",
+  "Số ngày từ mốc 0": "Days from start",
+  "Dòng tiền": "Cash flow",
+  "PV tại XIRR": "PV at XIRR",
+  "Ngày từ d₀": "Days from d₀",
+  "Chi tiết ghép lãi kép TWR theo tiểu kỳ": "Sub-period TWR compounding schedule",
+  "Tiểu kỳ": "Sub-period",
+  "Lợi suất kỳ (%)": "Period return (%)",
+  "Hệ số luỹ kế": "Cumulative factor",
+  "TWR luỹ kế (%)": "Cumulative TWR (%)",
+  "Lợi suất kỳ": "Period return",
+  "TWR luỹ kế": "Cumulative TWR",
+  "Chi tiết từng tiểu kỳ TWR theo NAV": "Sub-period TWR breakdown from NAV",
+  "Vốn đầu kỳ": "Start base",
+  "NAV cuối kỳ": "Ending NAV",
+
+  "Giao dịch Repo trái phiếu": "Bond Repo Transaction",
+  "TT 30/2019/TT-BTC Điều 19–20 · TT 107/2020/TT-BTC Điều 12–13 (sửa bởi TT 12/2023/TT-BTC)": "Circular 30/2019/TT-BTC Art. 19–20 · Circular 107/2020/TT-BTC Art. 12–13 (amended by Circular 12/2023/TT-BTC)",
+  "Chiều tính toán": "Calculation mode",
+  "Tính giá mua lại lần 2 (V2) từ lãi suất repo": "Forward: compute 2nd-leg value (V2) from repo rate",
+  "Tính ngược lãi suất repo ngầm định từ V1 & V2": "Reverse: solve implied repo rate from V1 & V2",
+  "Cách xác định giá trị lần 1 (V1)": "1st-leg value (V1) input mode",
+  "Từ giá gộp trái phiếu (GG), haircut & khối lượng": "From bond dirty price (GG), haircut & quantity",
+  "Nhập trực tiếp giá trị giao dịch lần 1 (V1)": "Enter 1st-leg value (V1) directly",
+  "Giá gộp lãi trái phiếu (GG / 1 TP)": "Bond dirty price (GG / bond)",
+  "Tỷ lệ phòng vệ rủi ro (Haircut)": "Haircut rate",
+  "Tham khảo TT 107/2020 đối với TPCP: kỳ hạn còn lại < 5 năm = 5%, ≥ 5 năm = 10%.": "Circular 107/2020 reference for G-bonds: remaining tenor < 5Y = 5%, ≥ 5Y = 10%.",
+  "Giá trị giao dịch lần 1 (V1)": "1st-leg value (V1)",
+  "Lãi suất repo (%/năm)": "Repo rate (%/yr)",
+  "Giá trị mua lại lần 2 (V2)": "2nd-leg repurchase value (V2)",
+  "Cách nhập kỳ hạn repo": "Repo term input mode",
+  "Nhập trực tiếp số ngày kỳ hạn": "Enter repo term days directly",
+  "Theo ngày thanh toán lần 1 & lần 2": "From 1st-leg & 2nd-leg settlement dates",
+  "Số ngày kỳ hạn repo": "Repo term (days)",
+  "Quy ước đếm ngày (Day Count)": "Day count convention",
+  "Actual/365 Fixed (phổ biến)": "Actual/365 Fixed (standard)",
+  "Actual/Actual (TT 30/2019 Điều 19)": "Actual/Actual (Circular 30/2019 Art. 19)",
+  "Tổng coupon phát sinh trong kỳ (tuỳ chọn)": "Total coupon paid during term (optional)",
+  "Khấu trừ coupon vào V2 (nếu hai bên thoả thuận)": "Deduct coupon from V2 (if bilaterally agreed)",
+  "Không trừ — coupon thuộc bên bán (TT 107/2020)": "Do not deduct — coupon belongs to seller (Circular 107/2020)",
+  "Có trừ vào giá mua lại V2": "Deduct from 2nd-leg repurchase value V2",
+  "Lãi suất repo ngầm định (%/năm)": "Implied repo rate (%/yr)",
+  "Tiền lãi repo (V2 − V1)": "Repo interest (V2 − V1)",
+  "Lãi suất hiệu dụng ghép năm": "Effective annualized yield",
+  "Kỳ hạn repo": "Repo term",
+  "Tiền lãi repo": "Repo interest",
+  "Giá trị trái phiếu trước haircut": "Gross bond value before haircut",
+  "Giá trị phòng vệ rủi ro (Haircut)": "Haircut collateral buffer",
+  "Đơn giá lần 1 / 1 TP": "1st-leg price / bond",
+  "Đơn giá lần 2 / 1 TP": "2nd-leg price / bond",
+  "✔ {d} ngày": "✔ {d} days",
+
+  // Tab demos & summary
+  "Mua CCQ quỹ mở 100 triệu, phí phát hành 1% (F-01)": "Open-end fund subscription 100M VND, 1% fee (F-01)",
+  "Bán CCQ quỹ mở nắm giữ ≥ 2 năm miễn thuế (F-02)": "Open-end fund redemption ≥ 2Y tax-exempt (F-02)",
+  "Rổ ETF tính iNAV & thặng dư thị trường (F-03)": "ETF basket iNAV & market premium (F-03)",
+  "Hiệu suất MWR / XIRR nhiều dòng tiền theo ngày (F-05)": "MWR / XIRR multi-date cash flows (F-05)",
+  "Repo TPCP có haircut 5%, 14 ngày Act/365F (F-06)": "G-bond repo 5% haircut, 14d Act/365F (F-06)",
+  "Lỗi: XIRR toàn dòng tiền cùng dấu": "Error: XIRR with same-sign cash flows",
+  "NAV/CCQ và phí phát hành quỹ mở, phí mua lại theo bậc nắm giữ & miễn thuế 2 năm (NĐ 253), iNAV ETF, hiệu suất TWR & MWR/XIRR theo ngày, giao dịch Repo trái phiếu.": "Open-end fund NAV/unit & subscription fees, tiered redemption fees & 2-year PIT exemption (Decree 253), ETF iNAV, dated TWR & MWR/XIRR performance, and bond repo.",
+});
+// Fund NAV/CCQ subscription, tiered redemption fee + 2-year PIT exemption (ND 253/2026), and ETF iNAV engine.
+const FundNav = (() => {
+  const { toJd, toVn, toIso, addMonths, makeSteps } = DayCount;
+  const roundVnd = x => Math.sign(x) * Math.floor(Math.abs(x) + 0.5 + 1e-12);
+  const ND253_EFFECTIVE_JD = toJd("2026-07-01");
+  const ETF_EXCHANGE_FEE_RATE = 0.00018;
+
+  const fail = (badField, msg) => ({ value: null, error: msg, badField, steps: [], formula: [], warnings: [] });
+
+  function parseNumberToken(raw) {
+    const s = String(raw ?? "").trim();
+    if (!s) return NaN;
+    const cleaned = s.replace(/%$/, "").trim();
+    const r = Num.read(cleaned);
+    return Number.isFinite(r.value) ? r.value : NaN;
+  }
+
+  // Parses tiered redemption fees: each line "maxDays, feePct%" (use "+" or blank maxDays for open top tier).
+  function parseFeeTiers(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { tiers: [], error: T("Chưa nhập biểu bậc phí mua lại."), badField: "feeTiersText" };
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const tiers = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && /ngày|days|bậc|tier/i.test(line) && !/\d/.test(line)) continue;
+      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+      if (parts.length < 2) {
+        return { tiers: [], error: T("Dòng {n} của bậc phí cần đủ 2 cột: số ngày tối đa, phí (%).", { n: i + 1 }), badField: "feeTiersText" };
+      }
+      const dStr = parts[0].trim();
+      const openTop = dStr === "+" || dStr === "*" || /^>=|≥|∞|inf/i.test(dStr) || dStr === "";
+      const maxDays = openTop ? Infinity : parseNumberToken(dStr);
+      const feePct = parseNumberToken(parts[1]);
+      if (!openTop && (!Number.isFinite(maxDays) || maxDays <= 0)) {
+        return { tiers: [], error: T("Dòng {n}: ngưỡng ngày phải > 0 hoặc ký hiệu \"+\" cho bậc cao nhất.", { n: i + 1 }), badField: "feeTiersText" };
+      }
+      if (!Number.isFinite(feePct) || feePct < 0 || feePct > 100) {
+        return { tiers: [], error: T("Dòng {n}: tỷ lệ phí mua lại phải từ 0% đến 100%.", { n: i + 1 }), badField: "feeTiersText" };
+      }
+      tiers.push({ maxDays, feeRate: feePct / 100, rawMax: openTop ? "+" : String(maxDays) });
+    }
+    if (!tiers.length) return { tiers: [], error: T("Chưa nhập biểu bậc phí mua lại."), badField: "feeTiersText" };
+    tiers.sort((a, b) => a.maxDays - b.maxDays);
+    for (let i = 1; i < tiers.length; i++) {
+      if (tiers[i].maxDays === tiers[i - 1].maxDays) {
+        return { tiers: [], error: T("Biểu bậc phí có ngưỡng ngày bị trùng nhau."), badField: "feeTiersText" };
+      }
+    }
+    return { tiers, error: null, badField: null };
+  }
+
+  // Parses ETF creation basket lines: "ticker, qty, price" (comma, semicolon, or tab separated).
+  function parseBasketText(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { items: [], error: T("Chưa nhập rổ chứng khoán thành phần."), badField: "basketText" };
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const items = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && /mã|ticker|symbol|code/i.test(line) && !/\d/.test(line)) continue;
+      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+      if (parts.length < 3) {
+        return { items: [], error: T("Dòng {n} của rổ ETF cần đủ 3 cột: Mã CK, Số lượng, Giá (đ).", { n: i + 1 }), badField: "basketText" };
+      }
+      const ticker = parts[0].trim().toUpperCase();
+      const qty = parseNumberToken(parts[1]);
+      const price = parseNumberToken(parts[2]);
+      if (!ticker) return { items: [], error: T("Dòng {n}: chưa có mã chứng khoán.", { n: i + 1 }), badField: "basketText" };
+      if (!Number.isFinite(qty) || qty <= 0) return { items: [], error: T("Dòng {n} ({tk}): số lượng phải > 0.", { n: i + 1, tk: ticker }), badField: "basketText" };
+      if (!Number.isFinite(price) || price < 0) return { items: [], error: T("Dòng {n} ({tk}): giá phải ≥ 0.", { n: i + 1, tk: ticker }), badField: "basketText" };
+      items.push({ idx: items.length + 1, ticker, qty, price, value: qty * price });
+    }
+    if (!items.length) return { items: [], error: T("Chưa nhập rổ chứng khoán thành phần."), badField: "basketText" };
+    return { items, error: null, badField: null };
+  }
+
+  // Calc 1: NAV/CCQ & open-end fund unit subscription (TT 98/2020/TT-BTC Art. 2 & 20).
+  function navAndSubscription(p) {
+    const s = makeSteps(), warnings = [];
+    const mode = p.mode === "from-assets" ? "from-assets" : "direct-nav";
+    let nav = null, navPerUnit = null, discPrem = null;
+
+    if (mode === "from-assets") {
+      if (!Number.isFinite(p.totalAssets) || p.totalAssets < 0) return fail("totalAssets", T("Tổng tài sản quỹ phải ≥ 0."));
+      if (!Number.isFinite(p.totalLiabilities) || p.totalLiabilities < 0) return fail("totalLiabilities", T("Tổng nợ phải trả phải ≥ 0."));
+      if (!Number.isFinite(p.totalUnits) || p.totalUnits <= 0) return fail("totalUnits", T("Tổng số CCQ lưu hành phải > 0."));
+      nav = p.totalAssets - p.totalLiabilities;
+      if (nav <= 0) return fail("totalLiabilities", T("NAV = Tổng tài sản − Tổng nợ phải > 0."));
+      navPerUnit = nav / p.totalUnits;
+      s.step("Tính giá trị tài sản ròng (NAV) và NAV/CCQ theo TT 98/2020/TT-BTC Điều 2:");
+      s.raw(`NAV = ${Num.fmt(p.totalAssets, 0)} − ${Num.fmt(p.totalLiabilities, 0)} = ${Num.fmt(nav, 0)} ${T("đ")}`);
+      s.raw(`NAV/CCQ = ${Num.fmt(nav, 0)} / ${Num.fmt(p.totalUnits, 0)} = ${Num.fmt(navPerUnit, 4)} ${T("đ")}`);
+    } else {
+      if (!Number.isFinite(p.navPerUnit) || p.navPerUnit <= 0) return fail("navPerUnit", T("NAV/CCQ phải > 0."));
+      navPerUnit = p.navPerUnit;
+      s.step("Dùng NAV/CCQ nhập trực tiếp: {v} đ/CCQ.", { v: Num.fmt(navPerUnit, 2) });
+    }
+
+    if (p.marketPrice !== "" && p.marketPrice != null) {
+      if (!Number.isFinite(p.marketPrice) || p.marketPrice <= 0) return fail("marketPrice", T("Giá thị trường CCQ phải > 0."));
+      discPrem = (p.marketPrice - navPerUnit) / navPerUnit;
+      s.step("Chênh lệch giá thị trường so với NAV/CCQ (quỹ đóng / ETF):");
+      s.raw(`(${Num.fmt(p.marketPrice, 2)} − ${Num.fmt(navPerUnit, 2)}) / ${Num.fmt(navPerUnit, 2)} = ${Num.pct(discPrem, 4)}`);
+    }
+
+    let sub = null;
+    const hasBuy = p.buyAmount !== "" && p.buyAmount != null && p.buyAmount !== 0;
+    if (hasBuy) {
+      if (!Number.isFinite(p.buyAmount) || p.buyAmount <= 0) return fail("buyAmount", T("Số tiền đăng ký mua phải > 0."));
+      const feeRate = p.subFeeRate === "" || p.subFeeRate == null ? 0 : p.subFeeRate;
+      if (!Number.isFinite(feeRate) || feeRate < 0 || feeRate >= 1) return fail("subFeeRate", T("Phí phát hành phải từ 0% đến dưới 100%."));
+      const method = p.feeMethod === "add-to-price" ? "add-to-price" : "deduct";
+
+      const feeDeduct = p.buyAmount * feeRate;
+      const netInvestDeduct = p.buyAmount - feeDeduct;
+      const unitsDeduct = netInvestDeduct / navPerUnit;
+
+      const issuePriceAdd = navPerUnit * (1 + feeRate);
+      const unitsAdd = p.buyAmount / issuePriceAdd;
+      const feeAdd = p.buyAmount - unitsAdd * navPerUnit;
+
+      const selected = method === "add-to-price"
+        ? { method, fee: feeAdd, netInvest: p.buyAmount - feeAdd, units: unitsAdd, issuePrice: issuePriceAdd }
+        : { method, fee: feeDeduct, netInvest: netInvestDeduct, units: unitsDeduct, issuePrice: navPerUnit };
+      const alt = method === "add-to-price"
+        ? { method: "deduct", fee: feeDeduct, units: unitsDeduct }
+        : { method: "add-to-price", fee: feeAdd, units: unitsAdd };
+      sub = { buyAmount: p.buyAmount, feeRate, selected, alt, feeDeduct, unitsDeduct, issuePriceAdd, unitsAdd, feeAdd };
+
+      if (method === "deduct") {
+        s.step("Cách 1 — Trừ phí phát hành trực tiếp trên số tiền nộp (phí {f}):", { f: Num.pct(feeRate, 2) });
+        s.raw(`${T("Phí")} = ${Num.fmt(p.buyAmount, 0)} × ${Num.pct(feeRate, 4)} = ${Num.fmt(feeDeduct, 0)} ${T("đ")}`);
+        s.raw(`N = (${Num.fmt(p.buyAmount, 0)} − ${Num.fmt(feeDeduct, 0)}) / ${Num.fmt(navPerUnit, 2)} = ${Num.fmt(unitsDeduct, 4)} ${T("CCQ")}`);
+      } else {
+        s.step("Cách 2 — Cộng phí phát hành vào giá phát hành theo TT 98/2020/TT-BTC:");
+        s.raw(`${T("Giá PH")} = ${Num.fmt(navPerUnit, 2)} × (1 + ${Num.pct(feeRate, 4)}) = ${Num.fmt(issuePriceAdd, 4)} ${T("đ")}`);
+        s.raw(`N = ${Num.fmt(p.buyAmount, 0)} / ${Num.fmt(issuePriceAdd, 4)} = ${Num.fmt(unitsAdd, 4)} ${T("CCQ")}`);
+      }
+      if (feeRate > 0) {
+        s.step("Đối chiếu cách còn lại: {u} CCQ (chênh {d} CCQ).", {
+          u: Num.fmt(alt.units, 4),
+          d: Num.fmt(Math.abs(unitsAdd - unitsDeduct), 4),
+        });
+      }
+    }
+
+    return { value: { mode, nav, navPerUnit, discPrem, sub }, error: null, badField: null, steps: s.steps, formula: s.formula, warnings };
+  }
+
+  // Calc 2: Redemption fee by holding-period tiers + PIT exemption >= 2 years from 01/07/2026 (ND 253/2026 Art. 43).
+  function redemption(p) {
+    const s = makeSteps(), warnings = [];
+    if (!Number.isFinite(p.units) || p.units <= 0) return fail("units", T("Số lượng CCQ bán phải > 0."));
+    if (!Number.isFinite(p.navPerUnit) || p.navPerUnit <= 0) return fail("navPerUnit", T("NAV/CCQ tại ngày bán phải > 0."));
+    const taxRate = p.taxRate === "" || p.taxRate == null ? 0.001 : p.taxRate;
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 0.5) return fail("taxRate", T("Thuế suất TNCN phải từ 0% đến 50%."));
+
+    let holdDays = null, buyJd = null, sellJd = null, meetsTwoYears = false, afterEffective = true;
+    const holdMode = p.holdMode === "days" ? "days" : "dates";
+    if (holdMode === "dates") {
+      buyJd = toJd(p.buyDate);
+      sellJd = toJd(p.sellDate);
+      if (!Number.isInteger(buyJd)) return fail("buyDate", T("Ngày mua CCQ không hợp lệ (dd/mm/yyyy)."));
+      if (!Number.isInteger(sellJd)) return fail("sellDate", T("Ngày bán CCQ không hợp lệ (dd/mm/yyyy)."));
+      if (sellJd < buyJd) return fail("sellDate", T("Ngày bán phải lớn hơn hoặc bằng ngày mua."));
+      holdDays = sellJd - buyJd;
+      const twoYearJd = addMonths(buyJd, 24);
+      meetsTwoYears = sellJd >= twoYearJd;
+      afterEffective = sellJd >= ND253_EFFECTIVE_JD;
+      const tdSell = TradingDays.isTradingDay(sellJd);
+      if (tdSell && !tdSell.ok) {
+        const nextJd = TradingDays.adjust(sellJd, "following");
+        warnings.push(T("Ngày bán {d} rơi vào ngày nghỉ ({r}); phiên kế tiếp: {n}.", {
+          d: toVn(sellJd), r: tdSell.label ? T(tdSell.label) : T("Ngày nghỉ"), n: nextJd ? toVn(nextJd) : "—",
+        }));
+      }
+      s.step("Thời gian nắm giữ từ {a} đến {b}: {d} ngày lịch (mốc đủ 2 năm: {t}).", {
+        a: toVn(buyJd), b: toVn(sellJd), d: Num.fmt(holdDays, 0), t: toVn(twoYearJd),
+      });
+    } else {
+      if (!Number.isFinite(p.holdDays) || p.holdDays < 0) return fail("holdDays", T("Số ngày nắm giữ phải ≥ 0."));
+      holdDays = Math.floor(p.holdDays);
+      if (p.sellDate && String(p.sellDate).trim()) {
+        sellJd = toJd(p.sellDate);
+        if (!Number.isInteger(sellJd)) return fail("sellDate", T("Ngày bán CCQ không hợp lệ (dd/mm/yyyy)."));
+        afterEffective = sellJd >= ND253_EFFECTIVE_JD;
+      }
+      meetsTwoYears = holdDays >= 730;
+      s.step("Số ngày nắm giữ nhập trực tiếp: {d} ngày (mốc miễn thuế 2 năm = 730 ngày).", { d: Num.fmt(holdDays, 0) });
+    }
+
+    const parsedTiers = parseFeeTiers(p.feeTiersText);
+    if (parsedTiers.error) return fail(parsedTiers.badField, parsedTiers.error);
+    const tiers = parsedTiers.tiers;
+    let matchedIdx = tiers.findIndex(t => holdDays < t.maxDays);
+    if (matchedIdx < 0) matchedIdx = tiers.length - 1;
+    const matchedTier = tiers[matchedIdx];
+
+    const grossValue = p.units * p.navPerUnit;
+    const redemptionFee = roundVnd(grossValue * matchedTier.feeRate);
+
+    const taxRule = p.taxRule || "auto2y";
+    let taxExempt = false, appliedTaxRate = taxRate;
+    if (taxRule === "exempt") { taxExempt = true; appliedTaxRate = 0; }
+    else if (taxRule === "auto2y") {
+      if (meetsTwoYears && afterEffective) { taxExempt = true; appliedTaxRate = 0; }
+      else if (meetsTwoYears && !afterEffective) {
+        warnings.push(T("Ngày bán trước 01/07/2026 — miễn thuế TNCN nắm giữ ≥ 2 năm theo NĐ 253/2026/NĐ-CP chỉ áp dụng từ 01/07/2026."));
+      }
+    }
+    const tax = roundVnd(grossValue * appliedTaxRate);
+    const netProceeds = roundVnd(grossValue) - redemptionFee - tax;
+
+    s.step("Giá trị bán lại trước phí & thuế:");
+    s.raw(`${T("GT bán")} = ${Num.fmt(p.units, 4)} × ${Num.fmt(p.navPerUnit, 2)} = ${Num.fmt(grossValue, 0)} ${T("đ")}`);
+    const tierLabel = Number.isFinite(matchedTier.maxDays)
+      ? T("< {d} ngày", { d: Num.fmt(matchedTier.maxDays, 0) })
+      : T("≥ {d} ngày", { d: matchedIdx > 0 ? Num.fmt(tiers[matchedIdx - 1].maxDays, 0) : "0" });
+    s.step("Áp bậc phí mua lại ({tier}): {r} ⇒ Phí = {fee} đ.", {
+      tier: tierLabel, r: Num.pct(matchedTier.feeRate, 2), fee: Num.fmt(redemptionFee, 0),
+    });
+    if (taxExempt) {
+      s.step("Thuế TNCN: 0 đ (miễn thuế do nắm giữ ≥ 2 năm theo NĐ 253/2026/NĐ-CP Điều 43; nhiều đợt mua tính theo FIFO).");
+    } else {
+      s.step("Thuế TNCN chuyển nhượng ({r}): {t} đ.", { r: Num.pct(appliedTaxRate, 2), t: Num.fmt(tax, 0) });
+    }
+    s.raw(`${T("Thực nhận")} = ${Num.fmt(roundVnd(grossValue), 0)} − ${Num.fmt(redemptionFee, 0)} − ${Num.fmt(tax, 0)} = ${Num.fmt(netProceeds, 0)} ${T("đ")}`);
+
+    let costValue = null, netProfit = null, returnPct = null;
+    if (p.buyNav !== "" && p.buyNav != null) {
+      if (!Number.isFinite(p.buyNav) || p.buyNav <= 0) return fail("buyNav", T("Giá vốn NAV/CCQ lúc mua phải > 0."));
+      costValue = roundVnd(p.units * p.buyNav);
+      netProfit = netProceeds - costValue;
+      returnPct = netProfit / costValue;
+      s.step("Lãi / lỗ ròng so với giá vốn ({c} đ): {p} đ ({pct}).", {
+        c: Num.fmt(costValue, 0), p: Num.fmt(netProfit, 0), pct: Num.pct(returnPct, 2),
+      });
+    }
+
+    const tierRows = tiers.map((t, idx) => {
+      const lo = idx === 0 ? 0 : tiers[idx - 1].maxDays;
+      const rangeText = Number.isFinite(t.maxDays)
+        ? (idx === 0 ? T("< {hi} ngày", { hi: Num.fmt(t.maxDays, 0) }) : T("{lo} – < {hi} ngày", { lo: Num.fmt(lo, 0), hi: Num.fmt(t.maxDays, 0) }))
+        : T("≥ {lo} ngày", { lo: Num.fmt(lo, 0) });
+      return {
+        idx: idx + 1, rangeText, feeRate: t.feeRate,
+        estFee: roundVnd(grossValue * t.feeRate), active: idx === matchedIdx,
+      };
+    });
+
+    return {
+      value: {
+        holdDays, buyJd, sellJd, meetsTwoYears, afterEffective,
+        grossValue: roundVnd(grossValue), feeRate: matchedTier.feeRate, tierLabel,
+        redemptionFee, taxExempt, appliedTaxRate, tax, netProceeds,
+        costValue, netProfit, returnPct, tierRows,
+      },
+      error: null, badField: null, steps: s.steps, formula: s.formula, warnings,
+    };
+  }
+
+  // Calc 3: ETF iNAV & market premium/discount (TT 98/2020/TT-BTC Art. 2.5, QD 1541/QD-BTC).
+  function etfInav(p) {
+    const s = makeSteps(), warnings = [];
+    const parsed = parseBasketText(p.basketText);
+    if (parsed.error) return fail(parsed.badField, parsed.error);
+    const cash = p.cash === "" || p.cash == null ? 0 : p.cash;
+    const liabilities = p.liabilities === "" || p.liabilities == null ? 0 : p.liabilities;
+    if (!Number.isFinite(cash)) return fail("cash", T("Tiền mặt trong lô phải là số hợp lệ."));
+    if (!Number.isFinite(liabilities) || liabilities < 0) return fail("liabilities", T("Nợ phải trả của lô phải ≥ 0."));
+    if (!Number.isFinite(p.unitsPerLot) || p.unitsPerLot <= 0) return fail("unitsPerLot", T("Số CCQ trong 1 lô ETF phải > 0."));
+
+    const basketValue = parsed.items.reduce((sum, x) => sum + x.value, 0);
+    const lotNav = basketValue + cash - liabilities;
+    if (lotNav <= 0) return fail("liabilities", T("NAV 1 lô ETF phải > 0 (kiểm tra lại rổ CK và nợ phải trả)."));
+    const inav = lotNav / p.unitsPerLot;
+    const netCashShare = (cash - liabilities) / lotNav;
+
+    const rows = parsed.items.map(x => ({
+      ...x,
+      basketWeight: basketValue > 0 ? x.value / basketValue : 0,
+      navWeight: x.value / lotNav,
+    }));
+
+    s.step("Tổng giá trị rổ {n} mã chứng khoán thành phần trong 1 lô:", { n: rows.length });
+    s.raw(`Σ(q_i × P_i) = ${Num.fmt(basketValue, 0)} ${T("đ")}`);
+    s.step("Tính NAV 1 lô ETF và iNAV trên 1 CCQ (TT 98/2020/TT-BTC Khoản 5 Điều 2):");
+    s.raw(`NAV = ${Num.fmt(basketValue, 0)} + ${Num.fmt(cash, 0)} − ${Num.fmt(liabilities, 0)} = ${Num.fmt(lotNav, 0)} ${T("đ")}`);
+    s.raw(`iNAV = ${Num.fmt(lotNav, 0)} / ${Num.fmt(p.unitsPerLot, 0)} = ${Num.fmt(inav, 2)} ${T("đ/CCQ")}`);
+
+    let diffVnd = null, premiumPct = null, statusLabel = "";
+    if (p.marketPrice !== "" && p.marketPrice != null) {
+      if (!Number.isFinite(p.marketPrice) || p.marketPrice <= 0) return fail("marketPrice", T("Giá thị trường ETF phải > 0."));
+      diffVnd = p.marketPrice - inav;
+      premiumPct = diffVnd / inav;
+      statusLabel = Math.abs(premiumPct) < 1e-6 ? T("Ngang giá iNAV")
+        : premiumPct > 0 ? T("Thặng dư (Premium)") : T("Chiết khấu (Discount)");
+      s.step("So sánh giá thị trường ({mp} đ) với iNAV ({inav} đ): {st}.", {
+        mp: Num.fmt(p.marketPrice, 2), inav: Num.fmt(inav, 2), st: statusLabel,
+      });
+      s.raw(`Premium / Discount = (${Num.fmt(p.marketPrice, 2)} − ${Num.fmt(inav, 2)}) / ${Num.fmt(inav, 2)} = ${Num.pct(premiumPct, 4)}`);
+    }
+
+    const brokerFeeRate = p.brokerFeeRate === "" || p.brokerFeeRate == null ? 0.0015 : p.brokerFeeRate;
+    if (!Number.isFinite(brokerFeeRate) || brokerFeeRate < 0 || brokerFeeRate > 0.1) {
+      return fail("brokerFeeRate", T("Phí môi giới ETF phải từ 0% đến 10%."));
+    }
+    const refTradeVal = (p.marketPrice && p.marketPrice > 0 ? p.marketPrice : inav) * p.unitsPerLot;
+    const exchangeFeePerLot = roundVnd(refTradeVal * ETF_EXCHANGE_FEE_RATE);
+    const brokerFeePerLot = roundVnd(refTradeVal * brokerFeeRate);
+
+    warnings.push(T("iNAV là giá trị tham khảo trong phiên (tối thiểu 15 giây/lần), không dùng làm giá hoán đổi chính thức cuối ngày."));
+
+    return {
+      value: {
+        basketValue, cash, liabilities, lotNav, unitsPerLot: p.unitsPerLot, inav, netCashShare,
+        diffVnd, premiumPct, statusLabel, exchangeFeePerLot, brokerFeePerLot, brokerFeeRate, rows,
+      },
+      error: null, badField: null, steps: s.steps, formula: s.formula, warnings,
+    };
+  }
+
+  return {
+    ETF_EXCHANGE_FEE_RATE, toJd, toVn, toIso, roundVnd, parseNumberToken,
+    parseFeeTiers, parseBasketText, navAndSubscription, redemption, etfInav,
+  };
+})();
+// Fund performance (TWR & MWR/XIRR matching Excel XIRR) and Bond Repo (forward V2 & implied repo rate) engine.
+const FundPerfRepo = (() => {
+  const { toJd, toVn, toIso, yearFrac, makeSteps } = DayCount;
+  const { roundVnd, parseNumberToken } = FundNav;
+  const fail = (badField, msg) => ({ value: null, error: msg, badField, steps: [], formula: [], warnings: [] });
+
+  // Parses sub-period return percentages separated by comma, semicolon, newline, or space.
+  function parseReturnSeries(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { values: [], error: T("Chưa nhập chuỗi lợi suất các tiểu kỳ."), badField: "subReturnsText" };
+    const tokens = raw.split(/[\r\n;]+/).flatMap(seg => {
+      const t = seg.trim();
+      if (!t) return [];
+      const commaParts = t.split(",");
+      if (commaParts.length > 1) {
+        const singleVn = commaParts.length === 2 && /^[+-]?\d{1,3}(?:\.\d{3})*$/.test(commaParts[0].trim()) && /^\d+%?$/.test(commaParts[1].trim());
+        if (!singleVn) return commaParts;
+      }
+      return [t];
+    }).flatMap(t => t.trim().split(/\s+/)).filter(Boolean);
+    const values = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const v = parseNumberToken(tokens[i]);
+      if (!Number.isFinite(v)) {
+        return { values: [], error: T("Không đọc được lợi suất tại mục thứ {n}: \"{tok}\".", { n: i + 1, tok: tokens[i] }), badField: "subReturnsText" };
+      }
+      if (v <= -100) {
+        return { values: [], error: T("Lợi suất tiểu kỳ thứ {n} phải lớn hơn −100%.", { n: i + 1 }), badField: "subReturnsText" };
+      }
+      values.push(v / 100);
+    }
+    if (!values.length) return { values: [], error: T("Chưa nhập chuỗi lợi suất các tiểu kỳ."), badField: "subReturnsText" };
+    return { values, error: null, badField: null };
+  }
+
+  // Parses dated cash flows for XIRR: "date, amount" (negative = outflow/deposit, positive = inflow/ending value).
+  function parseCashflowsText(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { items: [], error: T("Chưa nhập danh sách dòng tiền theo ngày."), badField: "cashflowsText" };
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const items = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && /ngày|date/i.test(line) && !/\d/.test(line)) continue;
+      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+      if (parts.length < 2) {
+        return { items: [], error: T("Dòng {n}: cần đủ 2 cột Ngày (dd/mm/yyyy) và Dòng tiền.", { n: i + 1 }), badField: "cashflowsText" };
+      }
+      const jd = toJd(parts[0].trim());
+      if (!Number.isInteger(jd)) {
+        return { items: [], error: T("Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy hoặc YYYY-MM-DD).", { n: i + 1, d: parts[0].trim() }), badField: "cashflowsText" };
+      }
+      const amount = parseNumberToken(parts[1]);
+      if (!Number.isFinite(amount)) {
+        return { items: [], error: T("Dòng {n}: dòng tiền không phải số hợp lệ.", { n: i + 1 }), badField: "cashflowsText" };
+      }
+      items.push({ idx: items.length + 1, jd, date: toVn(jd), amount, note: parts[2] ? parts[2].trim() : "" });
+    }
+    if (items.length < 2) return { items: [], error: T("XIRR cần tối thiểu 2 dòng tiền theo ngày."), badField: "cashflowsText" };
+    return { items, error: null, badField: null };
+  }
+
+  // Parses NAV valuation series for TWR: "date, valueBeforeCF[, cashflow]".
+  function parseNavSeriesText(text) {
+    const raw = String(text ?? "").trim();
+    if (!raw) return { items: [], error: T("Chưa nhập chuỗi định giá NAV theo ngày."), badField: "navSeriesText" };
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const items = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && /ngày|date/i.test(line) && !/\d/.test(line)) continue;
+      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+      if (parts.length < 2) {
+        return { items: [], error: T("Dòng {n}: cần tối thiểu 2 cột Ngày và Giá trị NAV.", { n: i + 1 }), badField: "navSeriesText" };
+      }
+      const jd = toJd(parts[0].trim());
+      if (!Number.isInteger(jd)) {
+        return { items: [], error: T("Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy).", { n: i + 1, d: parts[0].trim() }), badField: "navSeriesText" };
+      }
+      const navVal = parseNumberToken(parts[1]);
+      if (!Number.isFinite(navVal) || navVal <= 0) {
+        return { items: [], error: T("Dòng {n}: giá trị NAV phải > 0.", { n: i + 1 }), badField: "navSeriesText" };
+      }
+      const cf = parts.length >= 3 && parts[2].trim() !== "" ? parseNumberToken(parts[2]) : 0;
+      if (!Number.isFinite(cf)) return { items: [], error: T("Dòng {n}: dòng tiền nạp/rút không hợp lệ.", { n: i + 1 }), badField: "navSeriesText" };
+      items.push({ idx: items.length + 1, jd, date: toVn(jd), navVal, cf });
+    }
+    if (items.length < 2) return { items: [], error: T("Cần tối thiểu 2 mốc ngày định giá để tính TWR."), badField: "navSeriesText" };
+    items.sort((a, b) => a.jd - b.jd);
+    return { items, error: null, badField: null };
+  }
+
+  // Excel-exact XIRR solver: sum(CF_i / (1 + r)^((d_i - d_0)/365)) = 0 using Newton-Raphson + Fin.solve fallback.
+  function solveXirrRate(items) {
+    const sorted = [...items].sort((a, b) => a.jd - b.jd);
+    const d0 = sorted[0].jd;
+    const yrs = sorted.map(x => (x.jd - d0) / 365);
+    const xnpv = r => sorted.reduce((acc, x, i) => acc + x.amount / Math.pow(1 + r, yrs[i]), 0);
+    const dxnpv = r => sorted.reduce((acc, x, i) => acc - (yrs[i] * x.amount) / Math.pow(1 + r, yrs[i] + 1), 0);
+
+    for (const guess of [0.1, 0.0, 0.3, -0.3, 0.8]) {
+      let r = guess;
+      for (let iter = 0; iter < 100; iter++) {
+        if (r <= -0.999999 || !Number.isFinite(r)) break;
+        const f = xnpv(r), df = dxnpv(r);
+        if (!Number.isFinite(f)) break;
+        if (Math.abs(f) < 1e-11) return { r, sorted, d0, yrs };
+        if (!Number.isFinite(df) || Math.abs(df) < 1e-14) break;
+        const next = r - f / df;
+        if (!Number.isFinite(next) || next <= -0.999999) break;
+        if (Math.abs(next - r) < 1e-12 && Math.abs(xnpv(next)) < 1e-7) return { r: next, sorted, d0, yrs };
+        r = next;
+      }
+    }
+    const bracket = Fin.solve(xnpv, -0.9999, 2);
+    if (bracket != null && Number.isFinite(bracket) && Math.abs(xnpv(bracket)) < 1e-5) {
+      return { r: bracket, sorted, d0, yrs };
+    }
+    return { r: null, sorted, d0, yrs };
+  }
+
+  function calcXirr(p) {
+    const s = makeSteps(), warnings = [];
+    const parsed = parseCashflowsText(p.cashflowsText);
+    if (parsed.error) return fail(parsed.badField, parsed.error);
+    const hasNeg = parsed.items.some(x => x.amount < 0);
+    const hasPos = parsed.items.some(x => x.amount > 0);
+    if (!hasNeg || !hasPos) {
+      return fail("cashflowsText", T("XIRR yêu cầu ít nhất 1 dòng tiền âm (nạp/chi) và 1 dòng tiền dương (rút/giá trị cuối)."));
+    }
+    const minJd = Math.min(...parsed.items.map(x => x.jd));
+    const maxJd = Math.max(...parsed.items.map(x => x.jd));
+    if (maxJd - minJd <= 0) return fail("cashflowsText", T("Các dòng tiền phải trải trên ít nhất 2 ngày khác nhau."));
+    const solved = solveXirrRate(parsed.items);
+    if (solved.r == null) {
+      return fail("cashflowsText", T("Không tìm được nghiệm XIRR hội tụ cho chuỗi dòng tiền này."));
+    }
+    const { r, sorted, d0, yrs } = solved;
+    const totalDays = sorted[sorted.length - 1].jd - d0;
+
+    const totalOutflow = sorted.filter(x => x.amount < 0).reduce((a, x) => a + Math.abs(x.amount), 0);
+    const totalInflow = sorted.filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0);
+    const netProfit = totalInflow - totalOutflow;
+    const simpleReturn = totalOutflow > 0 ? netProfit / totalOutflow : 0;
+
+    const rows = sorted.map((x, i) => ({
+      idx: i + 1, date: x.date, daysFromStart: x.jd - d0, years: yrs[i],
+      amount: x.amount, pv: x.amount / Math.pow(1 + r, yrs[i]), note: x.note,
+    }));
+    const residual = rows.reduce((a, x) => a + x.pv, 0);
+
+    s.step("Giải phương trình XIRR (khớp chuẩn Excel XIRR, cơ sở 365 ngày) trên {n} dòng tiền ({a} → {b}, {d} ngày):", {
+      n: rows.length, a: toVn(d0), b: toVn(sorted[sorted.length - 1].jd), d: Num.fmt(totalDays, 0),
+    });
+    s.raw(`Σ [CF_i / (1 + XIRR)^((d_i − d_0) / 365)] = 0`);
+    s.raw(`XIRR = ${Num.pct(r, 6)}  (ΣPV = ${Num.fmt(residual, 6)})`);
+    s.step("Tổng tiền nạp: {o} · Tổng tiền thu/cuối kỳ: {i} · Lãi/lỗ ròng: {p}.", {
+      o: Num.fmt(totalOutflow, 2), i: Num.fmt(totalInflow, 2), p: Num.fmt(netProfit, 2),
+    });
+
+    return {
+      value: { xirr: r, totalDays, totalOutflow, totalInflow, netProfit, simpleReturn, residual, rows },
+      error: null, badField: null, steps: s.steps, formula: s.formula, warnings,
+    };
+  }
+
+  function calcTwrReturns(p) {
+    const s = makeSteps(), warnings = [];
+    const parsed = parseReturnSeries(p.subReturnsText);
+    if (parsed.error) return fail(parsed.badField, parsed.error);
+    let growth = 1;
+    const rows = parsed.values.map((r, i) => {
+      growth *= 1 + r;
+      return { idx: i + 1, subReturn: r, cumFactor: growth, cumReturn: growth - 1 };
+    });
+    const twr = growth - 1;
+    let annualized = null, totalDays = null;
+    if (p.totalDays !== "" && p.totalDays != null) {
+      if (!Number.isFinite(p.totalDays) || p.totalDays <= 0) return fail("totalDays", T("Tổng số ngày đầu tư phải > 0."));
+      totalDays = p.totalDays;
+      annualized = Math.pow(growth, 365 / totalDays) - 1;
+    }
+
+    s.step("Ghép lãi kép lợi suất {n} tiểu kỳ theo chuẩn TWR (GIPS / CFA):", { n: rows.length });
+    s.raw(`TWR = ${parsed.values.map(r => `(1 ${r >= 0 ? "+" : "−"} ${Num.fmt(Math.abs(r), 4)})`).join(" × ")} − 1 = ${Num.pct(twr, 4)}`);
+    if (annualized != null) {
+      s.step("Quy năm hoá TWR trên {d} ngày lịch (cơ sở 365 ngày):", { d: Num.fmt(totalDays, 0) });
+      s.raw(`TWR_ann = (1 + ${Num.fmt(twr, 6)})^(365 / ${Num.fmt(totalDays, 0)}) − 1 = ${Num.pct(annualized, 4)}`);
+    }
+
+    return {
+      value: { twr, growth, annualized, totalDays, rows },
+      error: null, badField: null, steps: s.steps, formula: s.formula, warnings,
+    };
+  }
+
+  function calcTwrNavSeries(p) {
+    const s = makeSteps(), warnings = [];
+    const parsed = parseNavSeriesText(p.navSeriesText);
+    if (parsed.error) return fail(parsed.badField, parsed.error);
+    const items = parsed.items;
+    let growth = 1;
+    const rows = [];
+    for (let i = 1; i < items.length; i++) {
+      const prev = items[i - 1], cur = items[i];
+      const startBase = prev.navVal + prev.cf;
+      if (startBase <= 0) {
+        return fail("navSeriesText", T("Kỳ {k} ({d}): giá trị đầu kỳ sau nạp/rút phải > 0.", { k: i, d: prev.date }));
+      }
+      const subR = cur.navVal / startBase - 1;
+      growth *= 1 + subR;
+      rows.push({
+        idx: i, fromDate: prev.date, toDate: cur.date, days: cur.jd - prev.jd,
+        startBase, endVal: cur.navVal, cfAtStart: prev.cf, subReturn: subR, cumReturn: growth - 1,
+      });
+    }
+    const twr = growth - 1;
+    const totalDays = items[items.length - 1].jd - items[0].jd;
+    const annualized = totalDays > 0 ? Math.pow(growth, 365 / totalDays) - 1 : null;
+
+    s.step("Tính TWR từ {n} mốc định giá NAV ({a} → {b}, {d} ngày):", {
+      n: items.length, a: items[0].date, b: items[items.length - 1].date, d: Num.fmt(totalDays, 0),
+    });
+    s.raw(`TWR = ∏(V_end / (V_start + CF_start)) − 1 = ${Num.pct(twr, 4)}`);
+    if (annualized != null) {
+      s.raw(`TWR_ann = (${Num.fmt(growth, 6)})^(365 / ${Num.fmt(totalDays, 0)}) − 1 = ${Num.pct(annualized, 4)}`);
+    }
+
+    return {
+      value: { twr, growth, totalDays, annualized, rows },
+      error: null, badField: null, steps: s.steps, formula: s.formula, warnings,
+    };
+  }
+
+  // Calc 5: Bond Repo (forward V2 from repo rate OR implied repo rate from V1 & V2) per TT 30/2019 & TT 107/2020.
+  function repoCalc(p) {
+    const s = makeSteps(), warnings = [];
+    const solveMode = p.solveMode === "implied" ? "implied" : "forward";
+    const v1Mode = p.v1Mode === "direct" ? "direct" : "bond";
+    const termMode = p.termMode === "dates" ? "dates" : "days";
+    const basis = [1, 2, 3].includes(Number(p.dayBasis)) ? Number(p.dayBasis) : 3;
+
+    let v1 = null, grossBondValue = null, haircutAmount = null, unitPrice1 = null;
+    if (v1Mode === "bond") {
+      if (!Number.isFinite(p.dirtyPrice) || p.dirtyPrice <= 0) return fail("dirtyPrice", T("Giá gộp trái phiếu (GG) phải > 0."));
+      if (!Number.isFinite(p.quantity) || p.quantity <= 0) return fail("quantity", T("Khối lượng trái phiếu phải > 0."));
+      const haircut = p.haircut === "" || p.haircut == null ? 0 : p.haircut;
+      if (!Number.isFinite(haircut) || haircut < 0 || haircut >= 1) return fail("haircut", T("Tỷ lệ phòng vệ rủi ro (haircut) phải từ 0% đến dưới 100%."));
+      grossBondValue = p.dirtyPrice * p.quantity;
+      unitPrice1 = p.dirtyPrice * (1 - haircut);
+      v1 = roundVnd(unitPrice1 * p.quantity);
+      haircutAmount = roundVnd(grossBondValue) - v1;
+      s.step("Giá trị giao dịch lần 1 (V1) có tỷ lệ phòng vệ rủi ro (TT 107/2020/TT-BTC Điều 12):");
+      s.raw(`V1 = ${Num.fmt(p.dirtyPrice, 0)} × (1 − ${Num.pct(haircut, 2)}) × ${Num.fmt(p.quantity, 0)} = ${Num.fmt(v1, 0)} ${T("đ")}`);
+    } else {
+      if (!Number.isFinite(p.v1Direct) || p.v1Direct <= 0) return fail("v1Direct", T("Giá trị giao dịch lần 1 (V1) phải > 0."));
+      v1 = p.v1Direct;
+      s.step("Giá trị giao dịch lần 1 (V1) nhập trực tiếp: {v} đ.", { v: Num.fmt(v1, 0) });
+    }
+
+    let days = null, startJd = null, endJd = null, yf = null, denom = 365;
+    if (termMode === "dates") {
+      startJd = toJd(p.startDate);
+      endJd = toJd(p.endDate);
+      if (!Number.isInteger(startJd)) return fail("startDate", T("Ngày thanh toán lần 1 không hợp lệ (dd/mm/yyyy)."));
+      if (!Number.isInteger(endJd)) return fail("endDate", T("Ngày thanh toán lần 2 không hợp lệ (dd/mm/yyyy)."));
+      if (endJd <= startJd) return fail("endDate", T("Ngày thanh toán lần 2 phải sau ngày thanh toán lần 1."));
+      days = endJd - startJd;
+      const yfRes = yearFrac(startJd, endJd, basis);
+      if (yfRes.error) return fail("endDate", yfRes.error);
+      yf = yfRes.value;
+      denom = yfRes.denom;
+      for (const [jd, label] of [[startJd, T("Ngày thanh toán lần 1")], [endJd, T("Ngày thanh toán lần 2")]]) {
+        const td = TradingDays.isTradingDay(jd);
+        if (td && !td.ok) {
+          const nextJd = TradingDays.adjust(jd, "following");
+          warnings.push(T("{lbl} ({d}) rơi vào ngày nghỉ ({r}); phiên kế tiếp: {n}.", {
+            lbl: label, d: toVn(jd), r: td.label ? T(td.label) : T("Ngày nghỉ"), n: nextJd ? toVn(nextJd) : "—",
+          }));
+        }
+      }
+      s.step("Kỳ hạn repo từ {a} đến {b}: {d} ngày ({name}, mẫu {den}).", {
+        a: toVn(startJd), b: toVn(endJd), d: Num.fmt(days, 0), name: DayCount.NAMES[basis], den: Num.fmt(denom, 2),
+      });
+    } else {
+      if (!Number.isFinite(p.days) || p.days <= 0) return fail("days", T("Số ngày kỳ hạn repo phải > 0."));
+      days = p.days;
+      denom = basis === 2 ? 360 : 365;
+      yf = days / denom;
+      if (basis === 1) warnings.push(T("Nhập số ngày trực tiếp với Act/Act: dùng mẫu quy ước 365 ngày; chọn chế độ nhập 2 ngày để tính đúng năm nhuận."));
+      s.step("Kỳ hạn repo: {d} ngày ({name}, cơ sở {den} ngày/năm).", {
+        d: Num.fmt(days, 0), name: DayCount.NAMES[basis], den: Num.fmt(denom, 0),
+      });
+    }
+
+    const couponInTerm = p.couponInTerm === "" || p.couponInTerm == null ? 0 : p.couponInTerm;
+    if (!Number.isFinite(couponInTerm) || couponInTerm < 0) return fail("couponInTerm", T("Coupon phát sinh trong kỳ phải ≥ 0."));
+    const deductCoupon = p.deductCoupon === "yes" && couponInTerm > 0;
+    if (couponInTerm > 0 && !deductCoupon) {
+      warnings.push(T("Theo TT 107/2020/TT-BTC, coupon phát sinh trong kỳ repo thuộc bên bán (không trừ vào V2 trừ khi hai bên thoả thuận)."));
+    }
+
+    let repoRate = null, interest = null, v2 = null, effectiveAnnualRate = null, unitPrice2 = null;
+    if (solveMode === "forward") {
+      if (!Number.isFinite(p.repoRate) || p.repoRate < 0) return fail("repoRate", T("Lãi suất repo phải ≥ 0%."));
+      repoRate = p.repoRate;
+      const rawInterest = v1 * repoRate * yf;
+      interest = roundVnd(rawInterest);
+      v2 = roundVnd(v1) + interest - (deductCoupon ? roundVnd(couponInTerm) : 0);
+      effectiveAnnualRate = v1 > 0 && yf > 0 ? Math.pow((v1 + rawInterest) / v1, 1 / yf) - 1 : 0;
+      s.step("Tính tiền lãi repo và giá trị mua lại lần 2 (V2):");
+      s.raw(`L = ${Num.fmt(v1, 0)} × ${Num.pct(repoRate, 4)} × ${Num.fmt(days, 0)} / ${Num.fmt(denom, 2)} = ${Num.fmt(rawInterest, 2)} ${T("đ")} → ${Num.fmt(interest, 0)} ${T("đ")}`);
+      s.raw(deductCoupon
+        ? `V2 = ${Num.fmt(roundVnd(v1), 0)} + ${Num.fmt(interest, 0)} − ${Num.fmt(roundVnd(couponInTerm), 0)} = ${Num.fmt(v2, 0)} ${T("đ")}`
+        : `V2 = ${Num.fmt(roundVnd(v1), 0)} + ${Num.fmt(interest, 0)} = ${Num.fmt(v2, 0)} ${T("đ")}`);
+    } else {
+      if (!Number.isFinite(p.v2Direct) || p.v2Direct <= 0) return fail("v2Direct", T("Giá trị mua lại lần 2 (V2) phải > 0."));
+      v2 = p.v2Direct;
+      const effectiveV2 = v2 + (deductCoupon ? couponInTerm : 0);
+      interest = roundVnd(effectiveV2 - v1);
+      repoRate = ((effectiveV2 - v1) / v1) / yf;
+      effectiveAnnualRate = effectiveV2 > 0 ? Math.pow(effectiveV2 / v1, 1 / yf) - 1 : null;
+      s.step("Tính ngược lãi suất repo ngầm định từ V1 và V2:");
+      s.raw(`L = ${Num.fmt(effectiveV2, 0)} − ${Num.fmt(v1, 0)} = ${Num.fmt(interest, 0)} ${T("đ")}`);
+      s.raw(`r_repo = (${Num.fmt(effectiveV2 - v1, 0)} / ${Num.fmt(v1, 0)}) × (${Num.fmt(denom, 2)} / ${Num.fmt(days, 0)}) = ${Num.pct(repoRate, 4)}`);
+    }
+
+    if (v1Mode === "bond" && p.quantity > 0) unitPrice2 = v2 / p.quantity;
+
+    return {
+      value: {
+        solveMode, v1Mode, v1: roundVnd(v1), v2: roundVnd(v2), interest, repoRate, effectiveAnnualRate,
+        days, denom, yf, startJd, endJd, grossBondValue, haircutAmount, unitPrice1, unitPrice2,
+        couponInTerm, deductCoupon,
+      },
+      error: null, badField: null, steps: s.steps, formula: s.formula, warnings,
+    };
+  }
+
+  return {
+    parseReturnSeries, parseCashflowsText, parseNavSeriesText,
+    calcXirr, calcTwrReturns, calcTwrNavSeries, repoCalc,
+  };
+})();
+// Fund / ETF / Repo tab form renderer: dd/mm/yyyy + calendar picker + TradingDays preview, editable CSV tables, broker profile bar, CSV export, and validation sync.
+const FundForm = (() => {
+  const WEEKDAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+  const { toJd, toVn, toIso } = FundNav;
+
+  function dateStatus(jd) {
+    if (!Number.isInteger(jd)) return null;
+    const wd = WEEKDAYS[LunarCal.weekday(jd)], td = TradingDays.isTradingDay(jd), vn = toVn(jd);
+    if (!td) return { ok: true, warn: false, text: T("{wd}, {d}", { wd: T(wd), d: vn }), td: null };
+    if (td.ok) {
+      const key = td.estimated ? "{wd}, {d} · Ngày giao dịch (dự kiến*)" : "{wd}, {d} · Ngày giao dịch";
+      return { ok: true, warn: false, text: T(key, { wd: T(wd), d: vn }), td };
+    }
+    const nextJd = TradingDays.adjust(jd, "following"), reason = td.label ? T(td.label) : T("Ngày nghỉ");
+    return {
+      ok: false, warn: true, td, nextJd,
+      text: T("⚠ {wd}, {d} · Nghỉ ({reason}) — GD kế tiếp: {next}", {
+        wd: T(wd), d: vn, reason, next: nextJd ? toVn(nextJd) : "—",
+      }),
+    };
+  }
+
+  function shownVal(f, x) {
+    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "series" || f.type === "table" || typeof x !== "number") return String(x ?? "");
+    return Num.fmt(f.type === "pct" ? x * 100 : x, 10);
+  }
+
+  function storedVal(f, text) {
+    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "series" || f.type === "table") return text;
+    if (!String(text).trim()) return f.opt ? "" : text;
+    const r = Num.read(text);
+    return Number.isNaN(r.value) ? text : f.type === "pct" ? r.value / 100 : r.value;
+  }
+
+  function buildDateControl(f, id, vals, onSync) {
+    const wrap = document.createElement("div"); wrap.className = "fn-date-wrap";
+    const el = document.createElement("input");
+    el.id = id; el.type = "text"; el.inputMode = "numeric"; el.autocomplete = "off"; el.placeholder = "dd/mm/yyyy";
+    el.value = shownVal(f, vals[f.k]);
+    const pickLab = document.createElement("label"); pickLab.className = "fn-pick-wrap"; pickLab.title = T("Chọn ngày trên lịch");
+    const ico = document.createElement("span"); ico.setAttribute("aria-hidden", "true"); ico.textContent = "📅";
+    const picker = document.createElement("input");
+    picker.type = "date"; picker.setAttribute("aria-label", T("Chọn ngày trên lịch"));
+    picker.min = `${LunarCal.MIN_YEAR}-01-01`; picker.max = `${LunarCal.MAX_YEAR}-12-31`;
+    const syncPicker = () => { const jd = toJd(el.value); picker.value = Number.isInteger(jd) ? toIso(jd) : ""; };
+    picker.addEventListener("pointerdown", syncPicker);
+    picker.addEventListener("click", () => { try { picker.showPicker(); } catch { /* native tap opens */ } });
+    picker.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { syncPicker(); try { picker.showPicker(); } catch { /* unsupported */ } } });
+    picker.addEventListener("change", () => {
+      if (!picker.value) return;
+      const jd = toJd(picker.value);
+      if (!Number.isInteger(jd)) return;
+      el.value = toVn(jd); vals[f.k] = el.value; onSync(true);
+    });
+    pickLab.append(ico, picker); wrap.append(el, pickLab);
+    return { wrap, el };
+  }
+
+  function splitCsvLine(line) {
+    const sep = line.includes("\t") ? "\t" : line.includes(";") ? ";" : ",";
+    return line.split(sep).map(c => c.trim());
+  }
+
+  function parseEditableRows(text, colCount) {
+    const lines = String(text ?? "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return [];
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const cells = splitCsvLine(lines[i]);
+      if (i === 0 && !/\d/.test(lines[i]) && /ngày|date|mã|ticker|bậc|tier/i.test(lines[i])) continue;
+      if (cells.length < Math.min(2, colCount)) return null;
+      const row = [];
+      for (let c = 0; c < colCount; c++) row.push(cells[c] ?? "");
+      out.push(row);
+    }
+    return out;
+  }
+
+  function serializeEditableRows(rows) {
+    return rows.map(r => r.map(c => String(c ?? "").trim()).join(", ")).join("\n");
+  }
+
+  function buildTableEditor(f, id, vals, onChange) {
+    const cols = f.columns || [];
+    const box = document.createElement("div"); box.className = "fn-tbl-box";
+    const scroll = document.createElement("div"); scroll.className = "fn-tbl-scroll";
+    const tbl = document.createElement("table"); tbl.className = "fn-ed-tbl";
+    const thead = document.createElement("thead"), hr = document.createElement("tr");
+    for (const col of cols) { const th = document.createElement("th"); th.textContent = T(col.label); hr.append(th); }
+    const thAct = document.createElement("th"); hr.append(thAct);
+    thead.append(hr);
+    const tbody = document.createElement("tbody");
+    tbl.append(thead, tbody); scroll.append(tbl);
+
+    const acts = document.createElement("div"); acts.className = "fn-tbl-acts";
+    const addBtn = document.createElement("button"); addBtn.type = "button"; addBtn.textContent = T(f.addLabel || "+ Thêm dòng");
+    const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("📋 Dán / Sửa CSV");
+    acts.append(addBtn, csvBtn);
+
+    const ta = document.createElement("textarea");
+    ta.id = id; ta.className = "fn-csv-raw"; ta.rows = f.rows || 5;
+    if (f.placeholder) ta.placeholder = T(f.placeholder);
+    ta.value = String(vals[f.k] ?? "");
+    const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k;
+
+    let rows = parseEditableRows(ta.value, cols.length);
+    ta.hidden = rows !== null;
+
+    const syncFromRows = () => { const txt = serializeEditableRows(rows); vals[f.k] = txt; ta.value = txt; onChange(); };
+
+    function drawRows() {
+      tbody.innerHTML = "";
+      if (!rows) return;
+      rows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        cols.forEach((col, ci) => {
+          const td = document.createElement("td"), inp = document.createElement("input");
+          inp.type = "text"; inp.autocomplete = "off"; inp.value = r[ci] ?? "";
+          if (col.ph) inp.placeholder = T(col.ph);
+          if (col.mode) inp.inputMode = col.mode;
+          inp.addEventListener("input", () => { r[ci] = inp.value; syncFromRows(); });
+          td.append(inp); tr.append(td);
+        });
+        const tdDel = document.createElement("td"); tdDel.className = "fn-col-act";
+        const del = document.createElement("button"); del.type = "button"; del.className = "fn-del"; del.textContent = "✕";
+        del.title = T("Xoá dòng này");
+        del.disabled = rows.length <= 1;
+        del.onclick = () => { rows.splice(idx, 1); drawRows(); syncFromRows(); };
+        tdDel.append(del); tr.append(tdDel);
+        tbody.append(tr);
+      });
+    }
+
+    addBtn.onclick = () => {
+      if (!rows) rows = [];
+      const blank = typeof f.newRow === "function" ? f.newRow(rows) : cols.map(() => "");
+      rows.push(blank);
+      drawRows(); syncFromRows();
+    };
+    csvBtn.onclick = () => { ta.hidden = !ta.hidden; if (!ta.hidden) ta.focus(); };
+    ta.addEventListener("input", () => {
+      vals[f.k] = ta.value;
+      const parsed = parseEditableRows(ta.value, cols.length);
+      if (parsed) { rows = parsed; drawRows(); }
+      onChange();
+    });
+
+    drawRows();
+    box.append(scroll, acts, ta, echo);
+    return { box, ta };
+  }
+
+  function renderProfileBanner(box, spec, profile) {
+    if (!spec.profileSummary || !profile) return;
+    const bar = document.createElement("div"); bar.className = "fn-prof-bar";
+    const txt = document.createElement("span"); txt.className = "fn-prof-txt";
+    const shareNote = profile.shareIncludeCfg ? T("Kèm link chia sẻ") : T("Không kèm link chia sẻ");
+    txt.textContent = T("⚙ Tham số CTCK (ví dụ): {s} · {n}", { s: spec.profileSummary(profile), n: shareNote });
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = T("Sửa / Đặt lại");
+    btn.onclick = () => { const c = $("cfgBtn"); if (c) c.click(); };
+    bar.append(txt, btn);
+    box.append(bar);
+  }
+
+  function renderForm(box, spec, vals, onChange, ctx) {
+    const profile = (ctx && ctx.profile) || SecApp.profile();
+    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p>`;
+    box.querySelector(".calc-title").textContent = T(spec.title);
+    box.querySelector(".calc-src").textContent = spec.source ? T("Nguồn: {s}", { s: T(spec.source) }) : "";
+    renderProfileBanner(box, spec, profile);
+    const grid = document.createElement("div"); grid.className = "form";
+    box.append(grid);
+    const rows = [];
+
+    const syncAll = () => {
+      for (const r of rows) {
+        const hide = typeof r.f.showWhen === "function" && !r.f.showWhen(vals);
+        r.nodes.forEach(n => n.classList.toggle("fn-hidden", hide));
+        if (r.syncField) r.syncField();
+      }
+    };
+
+    for (const f of spec.fields || []) {
+      const id = "f_" + f.k;
+      if (f.type === "table") {
+        const lab = document.createElement("label"); lab.htmlFor = id; lab.style.gridColumn = "1 / -1"; lab.textContent = T(f.label);
+        const ed = buildTableEditor(f, id, vals, onChange);
+        grid.append(lab, ed.box);
+        const nodes = [lab, ed.box];
+        if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
+        rows.push({ f, nodes });
+        continue;
+      }
+
+      const lab = document.createElement("label"), fld = document.createElement("div");
+      lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
+      const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k;
+      let el;
+
+      const syncField = () => {
+        const x = vals[f.k];
+        el.classList.remove("bad"); echo.className = "echo";
+        if (f.type === "date") {
+          const s = String(x ?? "").trim();
+          if (!s) {
+            if (f.opt) { echo.textContent = ""; return; }
+            el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = T("✖ Chưa nhập ngày (dd/mm/yyyy)"); return;
+          }
+          const jd = toJd(s);
+          if (!Number.isInteger(jd)) { el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = T("✖ Ngày không hợp lệ (dd/mm/yyyy)"); return; }
+          const st = dateStatus(jd);
+          echo.className = st && st.warn ? "echo warn" : "echo ok";
+          echo.textContent = st ? st.text : toVn(jd);
+          return;
+        }
+        if (f.type === "series") {
+          const s = String(x ?? "").trim();
+          if (!s) { el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = T("✖ Chưa nhập chuỗi lợi suất"); return; }
+          const parsed = FundPerfRepo.parseReturnSeries(s);
+          if (parsed.error) { el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = "✖ " + parsed.error; return; }
+          echo.className = "echo ok"; echo.textContent = T("Đã đọc {n} tiểu kỳ", { n: parsed.values.length });
+          return;
+        }
+        if (f.type === "sel" || f.type === "text") { echo.textContent = ""; return; }
+        if (f.profileKey && (x === "" || x == null) && Number.isFinite(profile[f.profileKey])) {
+          const pv = profile[f.profileKey];
+          echo.textContent = T("Đang dùng ⚙ Tham số: {v}", { v: f.type === "pct" ? Num.pct(pv, 2) : Num.fmt(pv, 2) });
+          return;
+        }
+        const bad = typeof x !== "number" && !(f.opt && x === "");
+        el.classList.toggle("bad", bad);
+        if (bad) { echo.className = "echo bad"; echo.textContent = T("✖ Chưa đọc được số"); }
+        else if (f.type === "pct" && typeof x === "number") echo.textContent = T("đọc là {x}", { x: Num.pct(x, 6) });
+        else if (typeof x === "number" && Num.fmt(x, 10) !== el.value.trim()) echo.textContent = T("đọc là {x}", { x: Num.fmt(x, 10) });
+        else echo.textContent = "";
+      };
+
+      const fire = trigger => { syncAll(); if (trigger) onChange(); };
+      if (f.type === "date") {
+        const ctrl = buildDateControl(f, id, vals, fire);
+        el = ctrl.el; el.addEventListener("input", () => { vals[f.k] = el.value; fire(true); });
+        fld.append(ctrl.wrap, echo);
+      } else {
+        if (f.type === "sel") {
+          el = document.createElement("select");
+          for (const [val, text] of f.options) el.add(new Option(T(text), val));
+        } else if (f.type === "series") {
+          el = document.createElement("textarea"); el.rows = f.rows || 2; el.className = "fn-series";
+          if (f.placeholder) el.placeholder = T(f.placeholder);
+        } else {
+          el = document.createElement("input"); el.type = "text"; el.autocomplete = "off";
+          el.inputMode = f.type === "text" ? "text" : "decimal";
+          if (f.profileKey && Number.isFinite(profile[f.profileKey])) {
+            el.placeholder = Num.fmt(f.type === "pct" ? profile[f.profileKey] * 100 : profile[f.profileKey], 4);
+          } else if (f.placeholder) el.placeholder = T(f.placeholder);
+        }
+        el.id = id; el.value = shownVal(f, vals[f.k]);
+        el.addEventListener(f.type === "sel" ? "change" : "input", () => { vals[f.k] = storedVal(f, el.value); fire(true); });
+        if (f.type === "pct" || f.unit) {
+          const w = document.createElement("div"), u = document.createElement("span");
+          w.className = "unit-wrap"; u.className = "unit"; u.textContent = f.type === "pct" ? "%" : T(f.unit);
+          w.append(el, u); fld.append(w, echo);
+        } else fld.append(el, echo);
+      }
+      const nodes = [lab, fld];
+      grid.append(lab, fld);
+      if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); nodes.push(h); }
+      rows.push({ f, nodes, syncField });
+    }
+    syncAll();
+  }
+
+  function syncBadFields(spec, badFields, fieldErrors, summaryText) {
+    const badSet = new Set(badFields || []);
+    const profile = SecApp.profile();
+    for (const f of spec.fields || []) {
+      const el = $("f_" + f.k), echo = $("e_" + f.k);
+      if (!el) continue;
+      if (badSet.has(f.k)) {
+        el.classList.add("bad");
+        const tblScr = f.type === "table" ? el.closest(".fn-tbl-box")?.querySelector(".fn-tbl-scroll") : null;
+        if (tblScr) tblScr.classList.add("bad");
+        if (echo && fieldErrors && fieldErrors[f.k]) { echo.className = "echo bad"; echo.textContent = fieldErrors[f.k]; }
+      } else if (el.dataset.crossBad === "1") {
+        el.classList.remove("bad");
+        const tblScr = f.type === "table" ? el.closest(".fn-tbl-box")?.querySelector(".fn-tbl-scroll") : null;
+        if (tblScr) tblScr.classList.remove("bad");
+        if (echo) {
+          if (f.type === "date") {
+            const jd = toJd(el.value), st = Number.isInteger(jd) ? dateStatus(jd) : null;
+            echo.className = st && st.warn ? "echo warn" : st ? "echo ok" : "echo";
+            echo.textContent = st ? st.text : "";
+          } else if (f.type === "series" && el.value.trim()) {
+            const parsed = FundPerfRepo.parseReturnSeries(el.value);
+            echo.className = parsed.error ? "echo bad" : "echo ok";
+            echo.textContent = parsed.error ? "✖ " + parsed.error : T("Đã đọc {n} tiểu kỳ", { n: parsed.values.length });
+          } else if (f.profileKey && !el.value.trim() && Number.isFinite(profile[f.profileKey])) {
+            echo.className = "echo";
+            echo.textContent = T("Đang dùng ⚙ Tham số: {v}", { v: f.type === "pct" ? Num.pct(profile[f.profileKey], 2) : Num.fmt(profile[f.profileKey], 2) });
+          } else { echo.className = "echo"; echo.textContent = ""; }
+        }
+      }
+      el.dataset.crossBad = badSet.has(f.k) ? "1" : "";
+    }
+    const meta = $("inMeta");
+    if (!meta) return;
+    if (badSet.size > 0) { meta.className = "bad"; meta.textContent = T("✖ {n} lỗi cần sửa", { n: badSet.size }); }
+    else if (summaryText) {
+      meta.className = summaryText.startsWith("✖") ? "bad" : summaryText.startsWith("⚠") ? "warn" : "good";
+      meta.textContent = summaryText;
+    } else { meta.className = "muted"; meta.textContent = ""; }
+  }
+
+  function buildCsv(headers, rows) {
+    const sep = I18n.lang === "vi" ? ";" : ",";
+    const esc = v => {
+      if (typeof v === "number") return Number.isFinite(v) ? Num.plain(v).replace(/−/g, "-") : "";
+      let s = v == null ? "" : String(v);
+      if (/^[=+@]/.test(s) || /^-(?![\d.])/.test(s)) s = "'" + s;
+      return s.includes(sep) || s.includes('"') || /[\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return "\uFEFF" + [headers.map(esc).join(sep), ...rows.map(r => r.map(esc).join(sep))].join("\r\n");
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    Dom.download(buildCsv(headers, rows), filename, "text/csv;charset=utf-8");
+    SecApp.say("good", "✔ Đã tải tệp CSV: {name}", { name: filename });
+  }
+
+  function renderWarningsAndSource(box, res, spec) {
+    if (res.warnings && res.warnings.length) {
+      const w = document.createElement("div"); w.className = "fn-warn";
+      w.innerHTML = `<strong></strong><ul></ul>`;
+      w.firstChild.textContent = T("⚠ Lưu ý nghiệp vụ:");
+      for (const msg of res.warnings) { const li = document.createElement("li"); li.textContent = msg; w.lastChild.append(li); }
+      box.append(w);
+    }
+    if (spec && spec.docRef) {
+      const foot = document.createElement("div"); foot.className = "fn-src-foot";
+      foot.textContent = T("Nguồn luật: {law} — xem {doc}", { law: T(spec.source || ""), doc: spec.docRef });
+      box.append(foot);
+    }
+  }
+
+  const defaults = spec => Object.fromEntries((spec.fields || []).map(f => [f.k, f.type === "pct" && typeof f.def === "number" ? f.def / 100 : f.def]));
+
+  function sanitize(spec, raw) {
+    const out = typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : defaults(spec);
+    if (!raw || typeof raw !== "object") return out;
+    for (const f of spec.fields || []) {
+      const x = raw[f.k], cap = f.type === "table" ? 8000 : f.type === "series" ? 4000 : 120;
+      if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
+      else if (f.type === "date" || f.type === "text" || f.type === "series" || f.type === "table") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
+      else if (typeof x === "number" && Number.isFinite(x)) out[f.k] = x;
+      else if (typeof x === "string") out[f.k] = x.slice(0, cap);
+    }
+    return out;
+  }
+
+  const resolveOptProfile = (raw, profile, key, fallback) => (raw === "" || raw == null ? (profile && Number.isFinite(profile[key]) ? profile[key] : fallback) : raw);
+  const failRes = (badField, msg) => ({ results: [], steps: [], formula: [], errors: ["✖ " + msg], warnings: [], badFields: badField ? [badField] : [], fieldErrors: badField ? { [badField]: "✖ " + msg } : {} });
+
+  return { defaults, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes };
+})();
+// Fund tab calculators (1–3): NAV/CCQ & Subscription, Tiered Redemption Fee + 2-Year PIT Exemption, and ETF iNAV.
+const FundCalcsCore = (() => {
+  const { defaults, renderForm, syncBadFields, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes } = FundForm;
+
+  const navBuySpec = {
+    id: "fn-nav-buy",
+    title: "NAV/CCQ & mua CCQ quỹ mở",
+    kw: "nav ccq quy mo quy dong phi phat hanh so ccq nhan gia phat hanh tt98",
+    source: "TT 98/2020/TT-BTC Điều 2 & Điều 20",
+    docRef: "docs/tools/vn-securities-calculator.md#3.4",
+    fields: [
+      { k: "mode", label: "Cách xác định NAV/CCQ", type: "sel", options: [["direct-nav", "Nhập trực tiếp NAV/CCQ"], ["from-assets", "Tính từ tổng tài sản, nợ & số CCQ lưu hành"]], def: "direct-nav" },
+      { k: "totalAssets", label: "Tổng tài sản quỹ", type: "num", unit: "đ", def: 1500000000, showWhen: v => v.mode === "from-assets" },
+      { k: "totalLiabilities", label: "Tổng nợ phải trả", type: "num", unit: "đ", def: 500000000, showWhen: v => v.mode === "from-assets" },
+      { k: "totalUnits", label: "Tổng số CCQ lưu hành", type: "num", unit: "CCQ", def: 2000000, showWhen: v => v.mode === "from-assets" },
+      { k: "navPerUnit", label: "NAV/CCQ tại ngày giao dịch", type: "num", unit: "đ", def: 25000, showWhen: v => v.mode !== "from-assets" },
+      { k: "marketPrice", label: "Giá thị trường CCQ (quỹ đóng / ETF, tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "" },
+      { k: "buyAmount", label: "Số tiền đăng ký mua CCQ (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 100000000 },
+      { k: "subFeeRate", label: "Tỷ lệ phí phát hành (mua)", type: "pct", opt: true, def: 1, showWhen: v => v.buyAmount !== "" && v.buyAmount !== 0 },
+      { k: "feeMethod", label: "Phương pháp tính phí phát hành (theo Bản cáo bạch)", type: "sel", options: [["deduct", "Cách 1: Trừ phí trực tiếp từ tiền nộp"], ["add-to-price", "Cách 2: Cộng phí vào giá phát hành (NAV × (1+f))"]], def: "deduct", showWhen: v => v.buyAmount !== "" && v.buyAmount !== 0 },
+    ],
+    defaults: () => defaults(navBuySpec),
+    renderInput: (box, vals, onChange, ctx) => renderForm(box, navBuySpec, vals, onChange, ctx),
+    sanitize: raw => sanitize(navBuySpec, raw),
+    run(vals) {
+      const r = FundNav.navAndSubscription(vals);
+      if (r.error) return failRes(r.badField, r.error);
+      const v = r.value, results = [];
+      if (v.sub) {
+        results.push(
+          R("Số CCQ nhận được", v.sub.selected.units, 2, "CCQ"),
+          R("NAV/CCQ", v.navPerUnit, 2, "đ"),
+          R("Phí phát hành", v.sub.selected.fee, 0, "đ"),
+          R("Tiền thực đầu tư vào quỹ", v.sub.selected.netInvest, 0, "đ"),
+          R("Giá phát hành / 1 CCQ", v.sub.selected.issuePrice, 2, "đ"),
+          R("Đối chiếu cách tính còn lại", v.sub.alt.units, 2, "CCQ"),
+        );
+      } else {
+        results.push(R("NAV/CCQ", v.navPerUnit, 2, "đ"));
+      }
+      if (v.nav != null) results.push(R("Tổng giá trị tài sản ròng (NAV)", v.nav, 0, "đ"));
+      if (v.discPrem != null) results.push(RP("Thặng dư (+) / Chiết khấu (−)", v.discPrem, 4));
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {} };
+    },
+    renderExtra(box, res) {
+      syncBadFields(navBuySpec, res.badFields, res.fieldErrors, "");
+      renderWarningsAndSource(box, res, navBuySpec);
+    },
+  };
+
+  const redemptionSpec = {
+    id: "fn-redemption",
+    title: "Phí mua lại CCQ & thuế 2 năm",
+    kw: "phi mua lai ban ccq quy mo bac phi nam giu thue tncn mien thue 2 nam nd253 fifo",
+    source: "TT 98/2020/TT-BTC · Luật Thuế TNCN 109/2025/QH15 · NĐ 253/2026/NĐ-CP Điều 43",
+    docRef: "docs/tools/vn-securities-calculator.md#3.4",
+    fields: [
+      { k: "units", label: "Số lượng CCQ bán lại", type: "num", unit: "CCQ", def: 4000 },
+      { k: "navPerUnit", label: "NAV/CCQ tại ngày giao dịch bán", type: "num", unit: "đ", def: 28000 },
+      { k: "holdMode", label: "Cách tính thời gian nắm giữ", type: "sel", options: [["dates", "Từ ngày mua & ngày bán (dd/mm/yyyy)"], ["days", "Nhập trực tiếp số ngày nắm giữ"]], def: "dates" },
+      { k: "buyDate", label: "Ngày mua CCQ (FIFO)", type: "date", def: "15/01/2026", showWhen: v => v.holdMode !== "days" },
+      { k: "sellDate", label: "Ngày giao dịch bán CCQ", type: "date", opt: true, def: "03/08/2026" },
+      { k: "holdDays", label: "Số ngày nắm giữ", type: "num", unit: "ngày", def: 200, showWhen: v => v.holdMode === "days" },
+      {
+        k: "feeTiersText", label: "Biểu bậc phí mua lại theo ngày nắm giữ (tham số Bản cáo bạch)", type: "table",
+        def: "180, 2.0\n365, 1.5\n730, 0.5\n+, 0",
+        addLabel: "+ Thêm bậc phí",
+        placeholder: "Mỗi dòng: ngưỡng ngày (<) hoặc +, tỷ lệ phí (%)",
+        hint: "Mỗi dòng ghi ngưỡng ngày trên (< số ngày) và phí (%). Dùng dấu \"+\" ở dòng cuối cho thời gian nắm giữ dài nhất.",
+        columns: [
+          { label: "Ngưỡng ngày (< hoặc +)", ph: "365", mode: "text" },
+          { label: "Phí mua lại (%)", ph: "1.5", mode: "decimal" },
+        ],
+        newRow: () => ["+", "0"],
+      },
+      { k: "taxRule", label: "Quy tắc thuế TNCN chuyển nhượng CCQ", type: "sel", options: [["auto2y", "Tự động: ≥ 2 năm từ 01/07/2026 miễn thuế (NĐ 253)"], ["always", "Luôn áp thuế chuyển nhượng"], ["exempt", "Miễn thuế (0%)"]], def: "auto2y" },
+      { k: "taxRate", label: "Thuế suất TNCN chuẩn", type: "pct", def: 0.1 },
+      { k: "buyNav", label: "NAV/CCQ lúc mua (tính lãi/lỗ ròng, tuỳ chọn)", type: "num", unit: "đ", opt: true, def: "" },
+    ],
+    defaults: () => defaults(redemptionSpec),
+    renderInput: (box, vals, onChange, ctx) => renderForm(box, redemptionSpec, vals, onChange, ctx),
+    sanitize: raw => sanitize(redemptionSpec, raw),
+    run(vals) {
+      const r = FundNav.redemption(vals);
+      if (r.error) return failRes(r.badField, r.error);
+      const v = r.value;
+      const results = [
+        R("Tiền thực nhận sau phí & thuế", v.netProceeds, 0, "đ"),
+        R("Giá trị bán lại trước phí", v.grossValue, 0, "đ"),
+        R("Phí mua lại CCQ", v.redemptionFee, 0, "đ"),
+        RP("Bậc phí áp dụng", v.feeRate, 2),
+        R("Thuế TNCN phải nộp", v.tax, 0, "đ"),
+        RT("Trạng thái thuế TNCN", v.taxExempt ? T("Miễn thuế (nắm giữ ≥ 2 năm)") : T("Chịu thuế {r}", { r: Num.pct(v.appliedTaxRate, 2) })),
+        R("Thời gian nắm giữ", v.holdDays, 0, "ngày"),
+      ];
+      if (v.netProfit != null) {
+        results.push(R("Lãi / lỗ ròng so với giá vốn", v.netProfit, 0, "đ"), RP("Tỷ suất lãi ròng", v.returnPct, 2));
+      }
+      const meta = v.taxExempt ? T("✔ Giữ {d} ngày · Miễn thuế", { d: v.holdDays }) : T("✔ Giữ {d} ngày", { d: v.holdDays });
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: v, meta };
+    },
+    renderExtra(box, res) {
+      syncBadFields(redemptionSpec, res.badFields, res.fieldErrors, res.meta);
+      if (res.extra && res.extra.tierRows && res.extra.tierRows.length) {
+        const bar = document.createElement("div"); bar.className = "fn-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Đối chiếu biểu bậc phí mua lại");
+        bar.append(h3);
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        for (const h of ["Bậc", "Thời gian nắm giữ", "Tỷ lệ phí", "Phí ước tính (đ)", "Áp dụng"]) {
+          const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+        }
+        for (const row of res.extra.tierRows) {
+          const tr = document.createElement("tr");
+          if (row.active) tr.className = "fn-cur";
+          for (const [txt, cls] of [[row.idx, ""], [row.rangeText, "l"], [Num.pct(row.feeRate, 2), ""], [Num.fmt(row.estFee, 0), ""]]) {
+            const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td);
+          }
+          const tdB = document.createElement("td"); tdB.className = "l";
+          if (row.active) {
+            const sp = document.createElement("span"); sp.className = "fn-badge good"; sp.textContent = T("Đang áp dụng");
+            tdB.append(sp);
+          } else tdB.textContent = "—";
+          tr.append(tdB); tbl.tBodies[0].append(tr);
+        }
+        wrap.append(tbl); box.append(bar, wrap);
+      }
+      renderWarningsAndSource(box, res, redemptionSpec);
+    },
+  };
+
+  const etfInavSpec = {
+    id: "fn-etf-inav",
+    title: "iNAV ETF & thặng dư / chiết khấu",
+    kw: "inav etf ro chung khoan lo hoan doi thang du chiet khau premium discount tt98 qd1541",
+    source: "TT 98/2020/TT-BTC Khoản 5 Điều 2 · QĐ 1541/QĐ-BTC (phí Sở ETF 0,018%)",
+    docRef: "docs/tools/vn-securities-calculator.md#3.4",
+    profileSummary: p => T("Phí môi giới ETF = {f}", { f: Num.pct(p.brokerFeeRate, 2) }),
+    fields: [
+      {
+        k: "basketText", label: "Rổ chứng khoán thành phần của 1 lô ETF (bảng hoặc dán CSV)", type: "table",
+        def: "AAA, 20000, 30000\nBBB, 30000, 40000\nCCC, 10000, 50000",
+        addLabel: "+ Thêm mã CK",
+        placeholder: "Mỗi dòng: Mã CK, Số lượng CP, Giá thị trường (đ)",
+        hint: "Nhập trực tiếp trên bảng hoặc bấm \"Dán / Sửa CSV\" để dán danh mục rổ ETF (dữ liệu mẫu giả lập).",
+        columns: [
+          { label: "Mã CK", ph: "AAA", mode: "text" },
+          { label: "Số lượng (CP)", ph: "10000", mode: "decimal" },
+          { label: "Giá thị trường (đ)", ph: "30000", mode: "decimal" },
+        ],
+        newRow: () => ["DDD", "10000", "25000"],
+      },
+      { k: "cash", label: "Tiền mặt trong 1 lô ETF", type: "num", unit: "đ", opt: true, def: 200000000 },
+      { k: "liabilities", label: "Nợ phải trả / chi phí dự trích 1 lô", type: "num", unit: "đ", opt: true, def: 50000000 },
+      { k: "unitsPerLot", label: "Số CCQ ETF trong 1 lô hoán đổi", type: "num", unit: "CCQ", def: 100000 },
+      { k: "marketPrice", label: "Giá thị trường ETF hiện tại (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 24800 },
+      { k: "brokerFeeRate", label: "Phí môi giới giao dịch ETF (trống = ⚙ Tham số)", type: "pct", opt: true, def: "", profileKey: "brokerFeeRate" },
+    ],
+    defaults: () => defaults(etfInavSpec),
+    renderInput: (box, vals, onChange, ctx) => renderForm(box, etfInavSpec, vals, onChange, ctx),
+    sanitize: raw => sanitize(etfInavSpec, raw),
+    run(vals, ctx) {
+      const profile = (ctx && ctx.profile) || SecApp.profile();
+      const brokerFeeRate = resolveOptProfile(vals.brokerFeeRate, profile, "brokerFeeRate", 0.0015);
+      const r = FundNav.etfInav({ ...vals, brokerFeeRate });
+      if (r.error) return failRes(r.badField, r.error);
+      const v = r.value;
+      const results = [
+        R("Giá trị tài sản ròng tham khảo (iNAV)", v.inav, 2, "đ/CCQ"),
+        ...(v.premiumPct != null ? [RP("Thặng dư (+) / Chiết khấu (−)", v.premiumPct, 4), R("Chênh lệch (Giá TT − iNAV)", v.diffVnd, 2, "đ")] : []),
+        R("NAV 1 lô ETF", v.lotNav, 0, "đ"),
+        R("Tổng giá trị rổ chứng khoán", v.basketValue, 0, "đ"),
+        RP("Tỷ trọng tiền mặt ròng trong lô", v.netCashShare, 2),
+        R("Phí Sở HOSE tham khảo (0,018% / 1 lô)", v.exchangeFeePerLot, 0, "đ"),
+        R("Phí môi giới tham khảo / 1 lô", v.brokerFeePerLot, 0, "đ"),
+      ];
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: v, meta: T("✔ {n} mã trong rổ", { n: v.rows.length }) };
+    },
+    renderExtra(box, res) {
+      syncBadFields(etfInavSpec, res.badFields, res.fieldErrors, res.meta);
+      if (res.extra && res.extra.rows && res.extra.rows.length) {
+        const bar = document.createElement("div"); bar.className = "fn-tbl-bar";
+        const h3 = document.createElement("h3"); h3.textContent = T("Cơ cấu rổ chứng khoán thành phần");
+        const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
+        csvBtn.onclick = () => downloadCsv(
+          "etf-inav-basket.csv",
+          [T("#"), T("Mã CK"), T("Số lượng"), T("Giá (đ)"), T("Giá trị (đ)"), T("Tỷ trọng rổ (%)"), T("Tỷ trọng NAV lô (%)")],
+          res.extra.rows.map(x => [x.idx, x.ticker, x.qty, x.price, x.value, +(x.basketWeight * 100).toFixed(4), +(x.navWeight * 100).toFixed(4)])
+        );
+        bar.append(h3, csvBtn);
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        for (const h of ["#", "Mã CK", "Số lượng", "Giá (đ)", "Giá trị (đ)", "Tỷ trọng rổ", "Tỷ trọng NAV"]) {
+          const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+        }
+        for (const x of res.extra.rows) {
+          const tr = document.createElement("tr");
+          for (const [txt, cls] of [[x.idx, ""], [x.ticker, "l"], [Num.fmt(x.qty, 0), ""], [Num.fmt(x.price, 0), ""], [Num.fmt(x.value, 0), ""], [Num.pct(x.basketWeight, 2), ""], [Num.pct(x.navWeight, 2), ""]]) {
+            const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td);
+          }
+          tbl.tBodies[0].append(tr);
+        }
+        wrap.append(tbl); box.append(bar, wrap);
+      }
+      renderWarningsAndSource(box, res, etfInavSpec);
+    },
+  };
+
+  return { specs: [navBuySpec, redemptionSpec, etfInavSpec] };
+})();
+// Fund tab calculators (4–5): Performance (TWR & MWR/XIRR by dates) and Bond Repo (forward V2 & implied repo rate).
+const FundCalcsPerfRepo = (() => {
+  const { defaults, renderForm, syncBadFields, downloadCsv, renderWarningsAndSource, sanitize, failRes } = FundForm;
+
+  const perfSpec = {
+    id: "fn-performance",
+    title: "Hiệu suất TWR & MWR (XIRR)",
+    kw: "hieu suat twr mwr xirr dong tien theo ngay nav gips excel",
+    source: "Chuẩn GIPS / CFA · Hàm Excel XIRR (cơ sở 365 ngày)",
+    docRef: "docs/tools/vn-securities-calculator.md#3.4",
+    fields: [
+      {
+        k: "perfMode", label: "Phương pháp đo hiệu suất", type: "sel",
+        options: [
+          ["xirr", "MWR / XIRR — Dòng tiền theo ngày (khớp Excel XIRR)"],
+          ["twr-returns", "TWR — Từ chuỗi lợi suất các tiểu kỳ (%)"],
+          ["twr-nav", "TWR — Từ chuỗi NAV & nạp/rút theo ngày"],
+        ],
+        def: "xirr",
+      },
+      {
+        k: "cashflowsText", label: "Danh sách dòng tiền theo ngày (nạp/chi ghi âm −, rút/cuối kỳ ghi dương +)", type: "table",
+        def: "01/01/2008, -10000\n01/03/2008, 2750\n30/10/2008, 4250\n15/02/2009, 3250\n01/04/2009, 2750",
+        addLabel: "+ Thêm dòng tiền",
+        placeholder: "Mỗi dòng: dd/mm/yyyy, số tiền (âm = nạp, dương = rút/giá trị cuối)",
+        hint: "Quy ước Excel XIRR: dòng tiền chi ra (nạp vốn) mang dấu âm (−), dòng tiền thu về hoặc giá trị danh mục cuối kỳ mang dấu dương (+).",
+        columns: [
+          { label: "Ngày (dd/mm/yyyy)", ph: "01/01/2026", mode: "numeric" },
+          { label: "Dòng tiền (− nạp / + thu)", ph: "-10000000", mode: "decimal" },
+        ],
+        newRow: () => ["", "0"],
+        showWhen: v => v.perfMode === "xirr",
+      },
+      {
+        k: "subReturnsText", label: "Chuỗi lợi suất từng tiểu kỳ (%)", type: "series",
+        def: "5, -2, 8",
+        placeholder: "Ví dụ: 5, -2, 8 (tương ứng +5%, -2%, +8%)",
+        hint: "Nhập theo phần trăm (%), cách nhau bằng dấu phẩy, chấm phẩy, khoảng trắng hoặc xuống dòng.",
+        showWhen: v => v.perfMode === "twr-returns",
+      },
+      {
+        k: "totalDays", label: "Tổng số ngày lịch (quy năm hoá TWR, tuỳ chọn)", type: "num", unit: "ngày", opt: true, def: "",
+        showWhen: v => v.perfMode === "twr-returns",
+      },
+      {
+        k: "navSeriesText", label: "Chuỗi định giá NAV theo ngày (giá trị trước nạp/rút và dòng tiền tại mốc đó)", type: "table",
+        def: "01/01/2026, 100000000, 0\n01/04/2026, 105000000, 20000000\n01/07/2026, 122500000, -10000000\n01/10/2026, 121500000, 0",
+        addLabel: "+ Thêm mốc ngày",
+        placeholder: "Mỗi dòng: dd/mm/yyyy, NAV trước nạp/rút, nạp(+)/rút(−)",
+        hint: "Mỗi dòng gồm giá trị danh mục (hoặc NAV/CCQ) ngay trước khi nạp/rút, và dòng tiền nạp (+)/rút (−) tại ngày đó (nếu chỉ có chuỗi NAV/CCQ thì để dòng tiền = 0).",
+        columns: [
+          { label: "Ngày (dd/mm/yyyy)", ph: "01/01/2026", mode: "numeric" },
+          { label: "NAV trước nạp/rút", ph: "100000000", mode: "decimal" },
+          { label: "Nạp (+) / Rút (−)", ph: "0", mode: "decimal" },
+        ],
+        newRow: () => ["", "100000000", "0"],
+        showWhen: v => v.perfMode === "twr-nav",
+      },
+    ],
+    defaults: () => defaults(perfSpec),
+    renderInput: (box, vals, onChange, ctx) => renderForm(box, perfSpec, vals, onChange, ctx),
+    sanitize: raw => sanitize(perfSpec, raw),
+    run(vals) {
+      if (vals.perfMode === "twr-returns") {
+        const r = FundPerfRepo.calcTwrReturns(vals);
+        if (r.error) return failRes(r.badField, r.error);
+        const v = r.value;
+        const results = [
+          RP("Hiệu suất tích luỹ TWR", v.twr, 4),
+          R("Hệ số tăng trưởng tích luỹ", v.growth, 6, "×"),
+          R("Số tiểu kỳ", v.rows.length, 0, "kỳ"),
+        ];
+        if (v.annualized != null) results.push(RP("TWR quy năm hoá (365 ngày)", v.annualized, 4));
+        return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: { kind: "twr-returns", v }, meta: T("✔ {n} tiểu kỳ", { n: v.rows.length }) };
+      }
+      if (vals.perfMode === "twr-nav") {
+        const r = FundPerfRepo.calcTwrNavSeries(vals);
+        if (r.error) return failRes(r.badField, r.error);
+        const v = r.value;
+        const results = [
+          RP("Hiệu suất tích luỹ TWR", v.twr, 4),
+          ...(v.annualized != null ? [RP("TWR quy năm hoá (365 ngày)", v.annualized, 4)] : []),
+          R("Hệ số tăng trưởng tích luỹ", v.growth, 6, "×"),
+          R("Tổng số ngày lịch", v.totalDays, 0, "ngày"),
+        ];
+        return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: { kind: "twr-nav", v }, meta: T("✔ {n} tiểu kỳ", { n: v.rows.length }) };
+      }
+      const r = FundPerfRepo.calcXirr(vals);
+      if (r.error) return failRes(r.badField, r.error);
+      const v = r.value;
+      const results = [
+        RP("Lợi suất theo dòng tiền (XIRR / năm)", v.xirr, 6),
+        R("Lãi / lỗ tuyệt đối", v.netProfit, 2, ""),
+        RP("Tỷ suất lợi nhuận đơn trên vốn nạp", v.simpleReturn, 2),
+        R("Tổng tiền chi / nạp vốn", v.totalOutflow, 2, ""),
+        R("Tổng tiền thu / giá trị cuối kỳ", v.totalInflow, 2, ""),
+        R("Thời gian đầu tư", v.totalDays, 0, "ngày"),
+      ];
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: { kind: "xirr", v }, meta: T("✔ {n} dòng tiền", { n: v.rows.length }) };
+    },
+    renderExtra(box, res) {
+      syncBadFields(perfSpec, res.badFields, res.fieldErrors, res.meta);
+      if (res.extra && res.extra.v && res.extra.v.rows && res.extra.v.rows.length) {
+        const { kind, v } = res.extra;
+        const bar = document.createElement("div"); bar.className = "fn-tbl-bar";
+        const h3 = document.createElement("h3");
+        const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
+        const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+        const tbl = document.createElement("table"); tbl.className = "grid";
+        tbl.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+
+        if (kind === "xirr") {
+          h3.textContent = T("Chi tiết dòng tiền chiết khấu kiểm chứng XIRR");
+          csvBtn.onclick = () => downloadCsv(
+            "fund-xirr-cashflows.csv",
+            [T("#"), T("Ngày"), T("Số ngày từ mốc 0"), T("Dòng tiền"), T("PV tại XIRR")],
+            v.rows.map(x => [x.idx, x.date, x.daysFromStart, x.amount, +x.pv.toFixed(4)])
+          );
+          for (const h of ["#", "Ngày", "Ngày từ d₀", "Dòng tiền", "PV tại XIRR"]) {
+            const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+          }
+          for (const x of v.rows) {
+            const tr = document.createElement("tr");
+            for (const [txt, cls] of [[x.idx, ""], [x.date, "l"], [Num.fmt(x.daysFromStart, 0), ""], [Num.fmt(x.amount, 2), ""], [Num.fmt(x.pv, 2), ""]]) {
+              const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td);
+            }
+            tbl.tBodies[0].append(tr);
+          }
+        } else if (kind === "twr-returns") {
+          h3.textContent = T("Chi tiết ghép lãi kép TWR theo tiểu kỳ");
+          csvBtn.onclick = () => downloadCsv(
+            "fund-twr-subperiods.csv",
+            [T("Tiểu kỳ"), T("Lợi suất kỳ (%)"), T("Hệ số luỹ kế"), T("TWR luỹ kế (%)")],
+            v.rows.map(x => [x.idx, +(x.subReturn * 100).toFixed(4), +x.cumFactor.toFixed(6), +(x.cumReturn * 100).toFixed(4)])
+          );
+          for (const h of ["Tiểu kỳ", "Lợi suất kỳ", "Hệ số luỹ kế", "TWR luỹ kế"]) {
+            const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+          }
+          for (const x of v.rows) {
+            const tr = document.createElement("tr");
+            for (const txt of [x.idx, Num.pct(x.subReturn, 4), Num.fmt(x.cumFactor, 6), Num.pct(x.cumReturn, 4)]) {
+              const td = document.createElement("td"); td.textContent = txt; tr.append(td);
+            }
+            tbl.tBodies[0].append(tr);
+          }
+        } else {
+          h3.textContent = T("Chi tiết từng tiểu kỳ TWR theo NAV");
+          csvBtn.onclick = () => downloadCsv(
+            "fund-twr-nav.csv",
+            [T("Kỳ"), T("Từ ngày"), T("Đến ngày"), T("Ngày"), T("Vốn đầu kỳ"), T("NAV cuối kỳ"), T("Lợi suất kỳ (%)"), T("TWR luỹ kế (%)")],
+            v.rows.map(x => [x.idx, x.fromDate, x.toDate, x.days, x.startBase, x.endVal, +(x.subReturn * 100).toFixed(4), +(x.cumReturn * 100).toFixed(4)])
+          );
+          for (const h of ["Kỳ", "Từ ngày", "Đến ngày", "Vốn đầu kỳ", "NAV cuối kỳ", "Lợi suất kỳ", "TWR luỹ kế"]) {
+            const th = document.createElement("th"); th.textContent = T(h); tbl.tHead.rows[0].append(th);
+          }
+          for (const x of v.rows) {
+            const tr = document.createElement("tr");
+            for (const [txt, cls] of [[x.idx, ""], [x.fromDate, "l"], [x.toDate, "l"], [Num.fmt(x.startBase, 0), ""], [Num.fmt(x.endVal, 0), ""], [Num.pct(x.subReturn, 4), ""], [Num.pct(x.cumReturn, 4), ""]]) {
+              const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td);
+            }
+            tbl.tBodies[0].append(tr);
+          }
+        }
+        bar.append(h3, csvBtn); wrap.append(tbl); box.append(bar, wrap);
+      }
+      renderWarningsAndSource(box, res, perfSpec);
+    },
+  };
+
+  const repoSpec = {
+    id: "fn-repo",
+    title: "Giao dịch Repo trái phiếu",
+    kw: "repo trai phieu tpcp haircut gia mua lai lan 1 lan 2 lai suat ngam dinh tt107 tt30",
+    source: "TT 30/2019/TT-BTC Điều 19–20 · TT 107/2020/TT-BTC Điều 12–13 (sửa bởi TT 12/2023/TT-BTC)",
+    docRef: "docs/tools/vn-securities-calculator.md#3.4",
+    fields: [
+      { k: "solveMode", label: "Chiều tính toán", type: "sel", options: [["forward", "Tính giá mua lại lần 2 (V2) từ lãi suất repo"], ["implied", "Tính ngược lãi suất repo ngầm định từ V1 & V2"]], def: "forward" },
+      { k: "v1Mode", label: "Cách xác định giá trị lần 1 (V1)", type: "sel", options: [["bond", "Từ giá gộp trái phiếu (GG), haircut & khối lượng"], ["direct", "Nhập trực tiếp giá trị giao dịch lần 1 (V1)"]], def: "bond" },
+      { k: "dirtyPrice", label: "Giá gộp lãi trái phiếu (GG / 1 TP)", type: "num", unit: "đ", def: 102500, showWhen: v => v.v1Mode !== "direct" },
+      { k: "haircut", label: "Tỷ lệ phòng vệ rủi ro (Haircut)", type: "pct", def: 5, hint: "Tham khảo TT 107/2020 đối với TPCP: kỳ hạn còn lại < 5 năm = 5%, ≥ 5 năm = 10%.", showWhen: v => v.v1Mode !== "direct" },
+      { k: "quantity", label: "Khối lượng trái phiếu", type: "num", unit: "TP", def: 10000, showWhen: v => v.v1Mode !== "direct" },
+      { k: "v1Direct", label: "Giá trị giao dịch lần 1 (V1)", type: "num", unit: "đ", def: 10000000000, showWhen: v => v.v1Mode === "direct" },
+      { k: "repoRate", label: "Lãi suất repo (%/năm)", type: "pct", def: 4.5, showWhen: v => v.solveMode !== "implied" },
+      { k: "v2Direct", label: "Giá trị mua lại lần 2 (V2)", type: "num", unit: "đ", def: 10100000000, showWhen: v => v.solveMode === "implied" },
+      { k: "termMode", label: "Cách nhập kỳ hạn repo", type: "sel", options: [["days", "Nhập trực tiếp số ngày kỳ hạn"], ["dates", "Theo ngày thanh toán lần 1 & lần 2"]], def: "days" },
+      { k: "days", label: "Số ngày kỳ hạn repo", type: "num", unit: "ngày", def: 14, showWhen: v => v.termMode !== "dates" },
+      { k: "startDate", label: "Ngày thanh toán lần 1", type: "date", def: "15/06/2026", showWhen: v => v.termMode === "dates" },
+      { k: "endDate", label: "Ngày thanh toán lần 2", type: "date", def: "29/06/2026", showWhen: v => v.termMode === "dates" },
+      { k: "dayBasis", label: "Quy ước đếm ngày (Day Count)", type: "sel", options: [["3", "Actual/365 Fixed (phổ biến)"], ["1", "Actual/Actual (TT 30/2019 Điều 19)"], ["2", "Actual/360"]], def: "3" },
+      { k: "couponInTerm", label: "Tổng coupon phát sinh trong kỳ (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 0 },
+      { k: "deductCoupon", label: "Khấu trừ coupon vào V2 (nếu hai bên thoả thuận)", type: "sel", options: [["no", "Không trừ — coupon thuộc bên bán (TT 107/2020)"], ["yes", "Có trừ vào giá mua lại V2"]], def: "no", showWhen: v => v.couponInTerm > 0 },
+    ],
+    defaults: () => defaults(repoSpec),
+    renderInput: (box, vals, onChange, ctx) => renderForm(box, repoSpec, vals, onChange, ctx),
+    sanitize: raw => sanitize(repoSpec, raw),
+    run(vals) {
+      const r = FundPerfRepo.repoCalc(vals);
+      if (r.error) return failRes(r.badField, r.error);
+      const v = r.value;
+      const results = v.solveMode === "implied"
+        ? [
+            RP("Lãi suất repo ngầm định (%/năm)", v.repoRate, 4),
+            R("Tiền lãi repo (V2 − V1)", v.interest, 0, "đ"),
+            R("Giá trị giao dịch lần 1 (V1)", v.v1, 0, "đ"),
+            R("Giá trị mua lại lần 2 (V2)", v.v2, 0, "đ"),
+            ...(v.effectiveAnnualRate != null ? [RP("Lãi suất hiệu dụng ghép năm", v.effectiveAnnualRate, 4)] : []),
+            R("Kỳ hạn repo", v.days, 0, "ngày"),
+          ]
+        : [
+            R("Giá trị mua lại lần 2 (V2)", v.v2, 0, "đ"),
+            R("Tiền lãi repo", v.interest, 0, "đ"),
+            R("Giá trị giao dịch lần 1 (V1)", v.v1, 0, "đ"),
+            RP("Lãi suất repo (%/năm)", v.repoRate, 4),
+            RP("Lãi suất hiệu dụng ghép năm", v.effectiveAnnualRate, 4),
+            R("Kỳ hạn repo", v.days, 0, "ngày"),
+          ];
+      if (v.v1Mode === "bond") {
+        results.push(
+          R("Giá trị trái phiếu trước haircut", v.grossBondValue, 0, "đ"),
+          R("Giá trị phòng vệ rủi ro (Haircut)", v.haircutAmount, 0, "đ"),
+          R("Đơn giá lần 1 / 1 TP", v.unitPrice1, 2, "đ"),
+          R("Đơn giá lần 2 / 1 TP", v.unitPrice2, 2, "đ"),
+        );
+      }
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, meta: T("✔ {d} ngày", { d: v.days }) };
+    },
+    renderExtra(box, res) {
+      syncBadFields(repoSpec, res.badFields, res.fieldErrors, res.meta);
+      renderWarningsAndSource(box, res, repoSpec);
+    },
+  };
+
+  return { specs: [perfSpec, repoSpec] };
+})();
+// Registers the Fund / ETF / Repo (Quỹ/ETF/Repo) tab with 5 calculators and 6 synthetic samples (5 valid + 1 error).
+(() => {
+  const DEMOS = [
+    {
+      key: "fn-nav-open-fund",
+      label: "Mua CCQ quỹ mở 100 triệu, phí phát hành 1% (F-01)",
+      calc: "fn-nav-buy",
+      inputs: {
+        mode: "direct-nav", navPerUnit: 25000, marketPrice: "",
+        buyAmount: 100000000, subFeeRate: 0.01, feeMethod: "deduct",
+      },
+    },
+    {
+      key: "fn-open-fund-2y",
+      label: "Bán CCQ quỹ mở nắm giữ ≥ 2 năm miễn thuế (F-02)",
+      calc: "fn-redemption",
+      inputs: {
+        units: 4000, navPerUnit: 28000, holdMode: "dates",
+        buyDate: "14/07/2024", sellDate: "03/08/2026", holdDays: 750,
+        feeTiersText: "180, 2.0\n365, 1.5\n730, 0.5\n+, 0",
+        taxRule: "auto2y", taxRate: 0.001, buyNav: 22000,
+      },
+    },
+    {
+      key: "fn-etf-inav",
+      label: "Rổ ETF tính iNAV & thặng dư thị trường (F-03)",
+      calc: "fn-etf-inav",
+      inputs: {
+        basketText: "AAA, 20000, 30000\nBBB, 30000, 40000\nCCC, 10000, 50000",
+        cash: 200000000, liabilities: 50000000, unitsPerLot: 100000,
+        marketPrice: 24800, brokerFeeRate: "",
+      },
+      cfg: { brokerFeeRate: 0.0015 },
+    },
+    {
+      key: "fn-xirr",
+      label: "Hiệu suất MWR / XIRR nhiều dòng tiền theo ngày (F-05)",
+      calc: "fn-performance",
+      inputs: {
+        perfMode: "xirr",
+        cashflowsText: "01/01/2008, -10000\n01/03/2008, 2750\n30/10/2008, 4250\n15/02/2009, 3250\n01/04/2009, 2750",
+      },
+    },
+    {
+      key: "fn-repo-tpcp",
+      label: "Repo TPCP có haircut 5%, 14 ngày Act/365F (F-06)",
+      calc: "fn-repo",
+      inputs: {
+        solveMode: "forward", v1Mode: "bond", dirtyPrice: 102500, haircut: 0.05,
+        quantity: 10000, repoRate: 0.045, termMode: "days", days: 14,
+        dayBasis: "3", couponInTerm: 0, deductCoupon: "no",
+      },
+    },
+    {
+      key: "fn-bad-cf",
+      label: "Lỗi: XIRR toàn dòng tiền cùng dấu",
+      calc: "fn-performance",
+      inputs: {
+        perfMode: "xirr",
+        cashflowsText: "01/01/2026, -10000000\n01/04/2026, -5000000\n01/07/2026, -2000000",
+      },
+    },
+  ];
+
+  SecApp.registerTab({
+    id: "fund",
+    icon: "🏦",
+    label: "Quỹ / ETF / Repo",
+    summary: "NAV/CCQ và phí phát hành quỹ mở, phí mua lại theo bậc nắm giữ & miễn thuế 2 năm (NĐ 253), iNAV ETF, hiệu suất TWR & MWR/XIRR theo ngày, giao dịch Repo trái phiếu.",
+    calcs: [...FundCalcsCore.specs, ...FundCalcsPerfRepo.specs],
+    demos: DEMOS,
+  });
+})();
+</script>
 </body>
 </html>
