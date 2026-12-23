@@ -60,7 +60,7 @@ const PdfSignPad = (() => {
       const ui = SplitJoin.dialog(T("✍ Chữ ký"), [cv, row, keepL, hint], T("Đặt lên trang"), async () => {
         const r = picked || (inked ? await trimmed(cv) : null);
         if (!r) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Chưa có chữ ký — ký trong khung hoặc chọn ảnh."); return false; }
-        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) StatusBar.msg(T("Không nhớ được chữ ký (bộ nhớ trình duyệt bị chặn?)."), "warn");
+        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) r.unkept = true;
         done(r);
         return true;
       });
@@ -71,14 +71,15 @@ const PdfSignPad = (() => {
       clear();
       NotesDb.getMeta(KEY).then(s => {
         if (!(s?.blob instanceof Blob) || !ui.dlg.open) return;
-        const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); })), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
-          await NotesDb.putMeta(KEY, null).catch(() => {});
+        const bad = e => { hint.textContent = T("Không đọc được chữ ký đã nhớ: {msg}", { msg: e.message }); };
+        const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); }, bad)), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
+          if (!(await NotesDb.delMeta(KEY).catch(() => false))) { hint.textContent = T("Không xoá được chữ ký đã nhớ — thử lại."); return; }
           use.remove();
           forget.remove();
           if (picked === s) clear();
         });
         row.append(use, forget);
-        show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ — ký lại trong khung để thay."); });
+        show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ — ký lại trong khung để thay."); }, bad);
       });
     });
   }

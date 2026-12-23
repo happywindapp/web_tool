@@ -82,7 +82,7 @@ const PdfPage = (() => {
     else if (e.key === "+" || e.key === "=") zoom(t, 1);
     else if (e.key === "-") zoom(t, -1);
     else if (e.key === "0") zoom(t, 0);
-    else if (e.key === "Delete" && t.mkSel) PdfMarks.remove(t);
+    else if (e.key === "Delete" && t.mkSel?.k === t.cur) PdfMarks.remove(t);
     else if (e.key === "Escape") PdfView.setMode(t, "grid");
     else return false;
     return true;

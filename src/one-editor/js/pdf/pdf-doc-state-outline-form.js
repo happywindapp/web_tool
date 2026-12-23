@@ -17,12 +17,16 @@ const PdfDocState = (() => {
       }
       return out;
     }
-    return walk(await pdf.getOutline().catch(() => null), 1);
+    let err = "";
+    const tree = await walk(await pdf.getOutline().catch(e => { console.warn("One Editor PDF bookmark:", e); err = e.message; return null; }), 1);
+    return Object.assign(tree, { err });
   }
 
   // pdf.js field objects → [{ name, type, value, options: [[export, label]], multiline, readOnly, page, ids, on }] (one entry per field; radio = one entry, its widgets' export values as options).
   async function readFields(pdf) {
-    const all = await pdf.getFieldObjects().catch(e => { console.warn("One Editor PDF form:", e); return null; }), out = [];
+    let all = null, err = "";
+    try { all = await pdf.getFieldObjects(); } catch (e) { console.warn("One Editor PDF form:", e); err = e.message; }
+    const out = [];
     // pdf.js 6 hands a Map over (older builds a plain object).
     for (const [name, list] of all instanceof Map ? all : Object.entries(all || {})) {
       const ws = (list || []).filter(w => w.type && w.page >= 0);
@@ -36,18 +40,19 @@ const PdfDocState = (() => {
       else f.value = String(w.value ?? "");
       out.push(f);
     }
-    return out;
+    return Object.assign(out, { err });
   }
 
   // Loaded once per opened file (bookmarks + form of source 0).
   function ready(t) {
     return (t.docP ??= (async () => {
-      const pdf = t.srcs[0].pdf;
-      if (t.outline === undefined) t.outline0 = t.outline = await readOutline(pdf);
-      else t.outline0 ??= await readOutline(pdf);
+      const pdf = t.srcs[0].pdf, tree = await readOutline(pdf);
+      t.outlineErr = tree.err;
+      t.outline0 ??= tree;
+      if (t.outline === undefined) t.outline = t.outline0;
       t.fields = await readFields(pdf);
       for (const f of t.fields) if (f.name in t.form) preview(t, f, t.form[f.name]);
-    })());
+    })().catch(e => { t.docP = null; throw e; }));
   }
 
   // Edited value shown by pdf.js (rendered with annotationMode ENABLE_STORAGE).
@@ -77,31 +82,45 @@ const PdfDocState = (() => {
     return walk(tree);
   }
 
+  // Bookmarks that point at no page (web link, action) ⇒ dropped on write.
+  const dead = tree => (tree || []).reduce((a, it) => a + dead(it.kids) + (it.k == null && it.i < 0 && !it.kids?.length ? 1 : 0), 0);
   // Placed pictures of a page → sig marks on the page as written (crop + extra rotation applied).
   const marksOf = p => (p.o || []).map(o => ({ t: "sig", id: o.id, b: PdfGeom.turn(PdfGeom.relative(p.c, o.b), p.r), rot: (o.a + p.r) % 360 }));
   // o: { outline: write bookmarks, parts: [[pages]] for split } → extra for PdfBuild, or null when there is nothing beyond the pages.
   function extra(t, pages, o = {}) {
-    const form = Object.keys(t.form).length || (t.flatten && t.fields?.length) ? { values: { ...t.form }, flatten: !!t.flatten } : null;
+    const at = Object.fromEntries((t.fields || []).filter(f => f.name in t.form).map(f => [f.name, f.page]));
+    const form = Object.keys(t.form).length || (t.flatten && t.fields?.length) ? { values: { ...t.form }, flatten: !!t.flatten, at } : null;
     const lists = o.parts || [pages], marks = lists.map(ps => ps.map(marksOf)), any = marks.some(m => m.some(x => x.length));
     const ids = new Set(lists.flat().flatMap(p => (p.o || []).map(x => x.id))), imgs = [...ids].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
-    const outline = o.outline && t.outline?.length ? mapOutline(t.outline, pages) : null;
-    if (!form && !any && !outline?.length) return null;
-    return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs };
+    const outline = o.outline && t.outline?.length ? mapOutline(t.outline, pages) : null, notes = [], lost = o.outline ? dead(t.outline) : 0;
+    if (o.outline && t.outlineErr) notes.push(T("không đọc được bookmark của file gốc ({msg})", { msg: t.outlineErr }));
+    if (lost) notes.push(T("{n} bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua", { n: lost }));
+    if (!form && !any && !outline?.length) return notes.length ? { notes } : null;
+    return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs, notes };
   }
 
-  // Hot exit: bookmarks only when edited (k dropped: keys change on restore), form values, placed pictures while they fit.
-  const strip = tree => (tree || []).map(({ title, s, i, kids }) => ({ title, s, i, kids: strip(kids) }));
-  const revive = tree => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string").map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, kids: revive(x.kids) }));
+  // Hot exit: bookmarks only when edited (k saved as the page's index: keys change on restore), form values, placed pictures while they fit.
+  const strip = (tree, pages) => (tree || []).map(({ title, s, i, k, kids }) => ({ title, s, i, at: k == null ? undefined : pages.findIndex(p => p.k === k), kids: strip(kids, pages) }));
+  const revive = (tree, pages) => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string")
+    .map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, ...(Number.isInteger(x.at) && pages[x.at] ? { k: pages[x.at].k } : {}), kids: revive(x.kids, pages) }));
   function save(t) {
     const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
-    return { outline: outlineEdited(t) ? strip(t.outline) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
+    return { outline: outlineEdited(t) ? strip(t.outline, t.pages) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
       imgs: imgs.reduce((a, x) => a + x.blob.size, 0) <= PdfTab.KEEP ? imgs : [] };
   }
+  // → number of placed signatures dropped because their picture was not kept.
   function restore(t, st) {
-    if (Array.isArray(st?.outline)) t.outline = revive(st.outline);
+    if (Array.isArray(st?.outline)) t.outline = revive(st.outline, t.pages);
     t.form = st?.form && typeof st.form === "object" ? { ...st.form } : {};
     t.flatten = !!st?.flatten;
     for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob });
+    let lost = 0;
+    t.pages = t.pages.map(p => {
+      const o = (p.o || []).filter(x => t.imgs.has(x.id));
+      lost += (p.o?.length || 0) - o.length;
+      return o.length === (p.o?.length || 0) ? p : { ...p, o };
+    });
+    return lost;
   }
   return { ready, readOutline, readFields, setField, edited, outlineEdited, mapOutline, extra, save, restore, nid };
 })();

@@ -133,7 +133,9 @@ const PdfStamp = (() => {
       if (!f) return;
       if (!/^image\/(png|jpeg)$/.test(f.type)) { plan.textContent = T("Chỉ nhận ảnh PNG hoặc JPEG."); return; }
       pic = f;
+      bmp?.close();
       bmp = await createImageBitmap(f).catch(() => null);
+      if (!bmp) { pic = null; picName.textContent = ""; plan.className = "sj-plan bad"; plan.textContent = T("Không đọc được ảnh “{name}”.", { name: f.name }); return; }
       picName.textContent = f.name;
       draw();
     };
@@ -156,7 +158,7 @@ const PdfStamp = (() => {
       const bytes = await PdfBuild.build(PdfEdit.srcList(t), t.pages, PdfEdit.encryptOf(t), ex, PdfEdit.noted(t)).finally(off);
       const name = PdfSplitPlan.base(t.doc.name) + "-" + { num: "numbered", bates: "bates", hf: "stamped", wm: "watermark", wmi: "watermark" }[o.kind] + ".pdf";
       await PdfEdit.toTab(t, bytes, name);
-      StatusBar.msg(T("Đã tạo “{name}” (chưa lưu).", { name }), "good");
+      PdfEdit.report(t, T("Đã tạo “{name}” (chưa lưu).", { name }));
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");

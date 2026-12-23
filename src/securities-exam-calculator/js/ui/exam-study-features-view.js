@@ -1,0 +1,267 @@
+// Study & power-user features: favorites, solve history, scenario compare (pin A vs B), practice mode (hide/grade), and printable formula cheat sheet.
+const StudyTools = (() => {
+  const FAV_KEY = "securities-exam-calculator.favs";
+  const HIST_KEY = "securities-exam-calculator.history";
+  const MAX_HIST = 20;
+
+  let favs = [], hist = [], pinned = null;
+  const practice = { active: false, revealed: 0, showAll: false, grade: null, userInput: "" };
+
+  function loadStorage() {
+    try { const a = JSON.parse(Store.get(FAV_KEY, "[]")); if (Array.isArray(a)) favs = a.filter(id => Calc.get(id)); } catch { favs = []; }
+    try { const b = JSON.parse(Store.get(HIST_KEY, "[]")); if (Array.isArray(b)) hist = b.slice(0, MAX_HIST); } catch { hist = []; }
+  }
+  const saveFavs = () => Store.set(FAV_KEY, JSON.stringify(favs));
+  const saveHist = () => Store.set(HIST_KEY, JSON.stringify(hist));
+
+  const isFav = id => favs.includes(id);
+  function toggleFav(id) {
+    if (!Calc.get(id)) return false;
+    favs = isFav(id) ? favs.filter(x => x !== id) : [id, ...favs].slice(0, 30);
+    saveFavs();
+    return isFav(id);
+  }
+  const favSpecs = subj => favs.map(id => Calc.get(id)).filter(s => s && Calc.inSubject(s, subj));
+
+  function pushHistory(spec, vals, res) {
+    if (!spec || !res || res.errors.length || !res.results || !res.results.length) return;
+    const r0 = res.results[0];
+    const summary = r0.text != null ? r0.text : r0.pct ? Num.pct(r0.v, r0.d) : Num.fmt(r0.v, r0.d) + (r0.unit ? " " + T(r0.unit) : "");
+    const snap = JSON.stringify(vals);
+    if (hist[0] && hist[0].id === spec.id && hist[0].snap === snap) return;
+    hist = [{ id: spec.id, title: spec.title, vals: JSON.parse(snap), snap, summary, ts: Date.now() }, ...hist.filter(h => !(h.id === spec.id && h.snap === snap))].slice(0, MAX_HIST);
+    saveHist();
+  }
+  const historyList = () => hist;
+  function clearHistory() { hist = []; saveHist(); }
+
+  // Scenario comparison (Pin result A vs live result B).
+  function pin(spec, vals, res) {
+    if (!spec || !res || res.errors.length) return false;
+    pinned = { id: spec.id, title: spec.title, vals: JSON.parse(JSON.stringify(vals)), results: res.results.map(r => ({ ...r })) };
+    return true;
+  }
+  const unpin = () => { pinned = null; };
+  const getPin = () => pinned;
+
+  function renderCompare(box, spec, res, onSwap, onClear) {
+    if (!pinned || !spec || pinned.id !== spec.id || !res || res.errors.length) return;
+    const wrap = document.createElement("div");
+    wrap.className = "compare-box";
+    const head = document.createElement("div");
+    head.className = "compare-head";
+    const ttl = document.createElement("b");
+    ttl.textContent = T("📌 So sánh kịch bản (A đã ghim vs B hiện tại)");
+    const btns = document.createElement("span");
+    btns.className = "compare-acts";
+    const sw = document.createElement("button"); sw.type = "button"; sw.textContent = T("⇄ Khôi phục A"); sw.onclick = () => onSwap(pinned.vals);
+    const cl = document.createElement("button"); cl.type = "button"; cl.textContent = "✕"; cl.title = T("Bỏ ghim so sánh"); cl.onclick = onClear;
+    btns.append(sw, cl); head.append(ttl, btns); wrap.append(head);
+
+    const t = document.createElement("table"); t.className = "grid";
+    t.innerHTML = "<thead><tr><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody>";
+    ["Chỉ tiêu", "Kịch bản A", "Hiện tại B", "Chênh lệch (B − A)"].forEach((h, i) => { t.tHead.rows[0].cells[i].textContent = T(h); });
+    const fmtVal = r => !r ? "—" : r.text != null ? r.text : r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d) + (r.unit ? " " + T(r.unit) : "");
+    res.results.forEach((b, i) => {
+      const a = pinned.results[i];
+      const tr = t.tBodies[0].insertRow();
+      const c0 = tr.insertCell(); c0.className = "l"; c0.textContent = T(b.label);
+      tr.insertCell().textContent = fmtVal(a);
+      tr.insertCell().textContent = fmtVal(b);
+      const cd = tr.insertCell();
+      if (a && a.text == null && b.text == null && Number.isFinite(a.v) && Number.isFinite(b.v)) {
+        const d = b.v - a.v;
+        cd.textContent = (d > 0 ? "+" : "") + (b.pct ? Num.pct(d, b.d) : Num.fmt(d, b.d));
+        cd.className = d > 1e-12 ? "buy" : d < -1e-12 ? "sell" : "";
+      } else cd.textContent = "—";
+    });
+    const tw = document.createElement("div"); tw.className = "tbl-wrap"; tw.append(t);
+    wrap.append(tw);
+    box.prepend(wrap);
+  }
+
+  // Practice mode: hide solution, let user enter answer, check accuracy, reveal hints step by step.
+  function resetPractice(keepActive = true) {
+    if (!keepActive) practice.active = false;
+    practice.revealed = 0; practice.showAll = false; practice.grade = null; practice.userInput = "";
+  }
+  function togglePractice() {
+    practice.active = !practice.active;
+    resetPractice(true);
+    return practice.active;
+  }
+
+  function renderPracticeGate(box, spec, res, onRerender) {
+    if (!practice.active || practice.showAll || !res || res.errors.length) return false;
+    const target = ExamHelper.primaryNumericResult(res);
+    box.innerHTML = "";
+    const card = document.createElement("div"); card.className = "practice-box";
+    const h = document.createElement("h3"); h.textContent = T("👁 Chế độ tự giải — Lời giải đang ẩn");
+    const p = document.createElement("p"); p.className = "calc-src";
+    p.textContent = target
+      ? T("Tự bấm máy tính cầm tay rồi nhập kết quả cho \"{lbl}\" để kiểm tra.", { lbl: T(target.label) })
+      : T("Dạng bài kết luận chữ — bấm Gợi ý từng bước hoặc Hiện toàn bộ lời giải để đối chiếu.");
+    card.append(h, p);
+
+    if (target) {
+      const row = document.createElement("div"); row.className = "practice-row";
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.inputMode = "decimal"; inp.value = practice.userInput;
+      inp.placeholder = target.pct ? T("Nhập đáp số (%)…") : T("Nhập đáp số của bạn…");
+      inp.oninput = () => { practice.userInput = inp.value; };
+      const chk = document.createElement("button"); chk.type = "button"; chk.className = "main"; chk.textContent = T("✔ Kiểm tra");
+      const doCheck = () => { practice.grade = ExamHelper.gradeAnswer(inp.value, res); onRerender(); };
+      chk.onclick = doCheck;
+      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); doCheck(); } };
+      row.append(inp, chk); card.append(row);
+    }
+
+    if (practice.grade) {
+      const msg = document.createElement("div");
+      if (practice.grade.reason === "invalid") {
+        msg.className = "errs"; msg.textContent = T("Chưa đọc được số — kiểm tra lại đáp số bạn nhập.");
+      } else if (practice.grade.ok) {
+        msg.className = "practice-ok";
+        const expStr = practice.grade.pct ? Num.pct(practice.grade.target.v, practice.grade.d) : Num.fmt(practice.grade.expected, practice.grade.d);
+        msg.textContent = T("✔ Chính xác! Đáp số chuẩn là {a}.", { a: expStr });
+      } else {
+        msg.className = "errs";
+        msg.textContent = T("✖ Chưa khớp (sai lệch {d}). Thử lại hoặc mở gợi ý từng bước.", { d: Num.fmt(practice.grade.diff, 4) });
+      }
+      card.append(msg);
+    }
+
+    const acts = document.createElement("div"); acts.className = "row-acts";
+    if (res.steps.length && practice.revealed < res.steps.length) {
+      const hintBtn = document.createElement("button"); hintBtn.type = "button";
+      hintBtn.textContent = T("💡 Gợi ý bước {n}/{m}", { n: practice.revealed + 1, m: res.steps.length });
+      hintBtn.onclick = () => { practice.revealed++; onRerender(); };
+      acts.append(hintBtn);
+    }
+    const showBtn = document.createElement("button"); showBtn.type = "button";
+    showBtn.textContent = T("👁 Hiện toàn bộ lời giải");
+    showBtn.onclick = () => { practice.showAll = true; onRerender(); };
+    acts.append(showBtn);
+    card.append(acts);
+    box.append(card);
+
+    if (practice.revealed > 0) {
+      const sh = document.createElement("div"); sh.className = "sol-h"; sh.textContent = T("Các bước gợi ý đã mở");
+      const ol = document.createElement("ol"); ol.className = "steps";
+      for (let i = 0; i < Math.min(practice.revealed, res.steps.length); i++) {
+        const li = document.createElement("li"); li.textContent = res.steps[i];
+        if (res.formula && res.formula[i]) li.className = "f";
+        ol.append(li);
+      }
+      box.append(sh, ol);
+    }
+    return true;
+  }
+
+  // Printable Formula Cheat Sheet modal (auto-extracts formula lines from specs of the active subject).
+  function openCheatSheet(subject, onPick) {
+    const existing = document.getElementById("studyModal");
+    if (existing) existing.remove();
+    const subjInfo = Calc.SUBJECTS.find(x => x[0] === subject);
+    const titleText = subjInfo ? T("Bảng công thức — {s}", { s: T(subjInfo[1]) }) : T("Bảng công thức — Tất cả môn");
+
+    const dlg = document.createElement("dialog");
+    dlg.id = "studyModal"; dlg.className = "study-modal";
+    dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><input type="search" class="modal-find" autocomplete="off"><button type="button" class="btn-print"></button><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
+    dlg.querySelector("h2").textContent = titleText;
+    const findInp = dlg.querySelector(".modal-find");
+    findInp.placeholder = T("Lọc nhanh công thức…");
+    const printBtn = dlg.querySelector(".btn-print");
+    printBtn.textContent = T("🖨 In / Lưu PDF");
+    printBtn.onclick = () => {
+      document.body.classList.add("printing-sheet");
+      window.addEventListener("afterprint", () => document.body.classList.remove("printing-sheet"), { once: true });
+      window.print();
+    };
+    dlg.querySelector(".btn-close").onclick = () => dlg.close();
+    dlg.addEventListener("close", () => { document.body.classList.remove("printing-sheet"); dlg.remove(); });
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+    const body = dlg.querySelector(".modal-body");
+    const fold = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+
+    function fillSheet(q) {
+      body.innerHTML = "";
+      const kws = fold(q || "").trim().split(/\s+/).filter(Boolean);
+      let total = 0;
+      for (const [tabId, tabLabel] of Calc.TABS) {
+        const specs = Calc.inTab(tabId, subject).filter(s => !kws.length || kws.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w)));
+        if (!specs.length) continue;
+        total += specs.length;
+        const sec = document.createElement("section"); sec.className = "sheet-sec";
+        const h3 = document.createElement("h3"); h3.textContent = `${T(tabLabel)} (${specs.length})`;
+        sec.append(h3);
+        const tbl = document.createElement("table"); tbl.className = "grid sheet-tbl";
+        tbl.innerHTML = "<thead><tr><th></th><th></th><th></th></tr></thead><tbody></tbody>";
+        ["Dạng bài", "Công thức / Bước chính", "Ví dụ kết quả"].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = T(h); });
+        for (const s of specs) {
+          const r = Calc.run(s, Calc.defaults(s));
+          const rawLine = r.steps.find((_, i) => r.formula && r.formula[i]) || r.steps[0] || "";
+          const r0 = r.results && r.results[0];
+          const resStr = r0 ? `${T(r0.label)}: ${r0.text != null ? r0.text : r0.pct ? Num.pct(r0.v, r0.d) : Num.fmt(r0.v, r0.d)}` : "—";
+          const tr = tbl.tBodies[0].insertRow();
+          const c0 = tr.insertCell(); c0.className = "l";
+          const a = document.createElement("button"); a.type = "button"; a.className = "sheet-link"; a.textContent = T(s.title);
+          a.onclick = () => { dlg.close(); onPick(s); };
+          c0.append(a);
+          const c1 = tr.insertCell(); c1.className = "l mono-cell"; c1.textContent = rawLine.slice(0, 180);
+          const c2 = tr.insertCell(); c2.className = "l"; c2.textContent = resStr;
+        }
+        sec.append(tbl); body.append(sec);
+      }
+      if (!total) {
+        const empty = document.createElement("p"); empty.className = "calc-src"; empty.textContent = T("Không có công thức nào khớp từ khoá.");
+        body.append(empty);
+      }
+    }
+
+    findInp.oninput = Dom.debounce(() => fillSheet(findInp.value), 120);
+    fillSheet("");
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  function openHistoryModal(onLoad, onCleared) {
+    const existing = document.getElementById("studyModal");
+    if (existing) existing.remove();
+    const dlg = document.createElement("dialog");
+    dlg.id = "studyModal"; dlg.className = "study-modal";
+    dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-clear"></button><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
+    dlg.querySelector("h2").textContent = T("🕘 Lịch sử bài đã giải ({n})", { n: hist.length });
+    const clr = dlg.querySelector(".btn-clear"); clr.textContent = T("🗑 Xoá lịch sử");
+    clr.onclick = () => { clearHistory(); dlg.close(); if (onCleared) onCleared(); };
+    dlg.querySelector(".btn-close").onclick = () => dlg.close();
+    dlg.addEventListener("close", () => dlg.remove());
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+    const body = dlg.querySelector(".modal-body");
+    if (!hist.length) {
+      const p = document.createElement("p"); p.className = "calc-src"; p.textContent = T("Chưa có bài nào trong lịch sử — hãy sửa số liệu ở bất kỳ dạng bài nào để tự lưu.");
+      body.append(p);
+    } else {
+      const list = document.createElement("div"); list.className = "hist-list";
+      for (const item of hist) {
+        const spec = Calc.get(item.id);
+        if (!spec) continue;
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "hist-item";
+        const dt = new Date(item.ts);
+        const hm = String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0");
+        btn.innerHTML = `<span class="hist-t"></span><span class="hist-s"></span>`;
+        btn.firstChild.textContent = T(spec.title);
+        btn.lastChild.textContent = `${item.summary} · ${hm}`;
+        btn.onclick = () => { dlg.close(); onLoad(spec, item.vals); };
+        list.append(btn);
+      }
+      body.append(list);
+    }
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  return { loadStorage, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openCheatSheet, openHistoryModal };
+})();

@@ -31,11 +31,12 @@ const PdfWriteParts = (() => {
   }
 
   // values: { field name: string | boolean }; flatten ⇒ every field redrawn with the Vietnamese font, then turned into page content. → problems [text].
-  async function fillForm(out, f, font) {
+  async function fillForm(out, f, font, pages) {
     const P = self.pdfLib, form = out.getForm(), bad = [];
     for (const [name, v] of Object.entries(f.values || {})) {
       const x = form.getFieldMaybe(name);
-      if (!x) continue;
+      // Missing because its page was not written ⇒ fine; missing on a written page ⇒ say so.
+      if (!x) { if (pages.some(p => p.s === 0 && p.i === f.at?.[name])) bad.push(name + ": field not found"); continue; }
       try {
         if (x instanceof P.PDFTextField) x.setText(String(v ?? ""));
         else if (x instanceof P.PDFCheckBox) { if (v) x.check(); else x.uncheck(); }

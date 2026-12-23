@@ -35,11 +35,16 @@ const BookSolve = (() => {
     const warn = [], S = { steps: [], formula: [] }, step = (vi, p) => { S.steps.push(T(vi, p)); S.formula.push(false); };
     const { list, lim } = orders(st, warn);
     if (lim) step("Biên độ {ex}: trần {c}, sàn {f} (làm tròn về phía giá tham chiếu).", { ex: st.exch, c: px(st, lim.ceil), f: px(st, lim.floor) });
-    let results = [], extra = [];
+    let results = [], extra = [], tables = [];
     if (st.mode === "call") {
       const anchor = (typeof st.last === "number" ? st.last : typeof st.ref === "number" ? st.ref : NaN) * st.unit, r = Book.callAuction(list, { anchor, minImbalance: st.minImb });
       step("1) Lập bảng cộng dồn: KL mua cộng dồn từ giá cao xuống (cộng cả ATO/ATC), KL bán cộng dồn từ giá thấp lên; KL khớp = min(mua, bán).");
-      extra.push(tbl(["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"], r.table.map(x => [px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), Num.fmt(x.imb)]), i => r.table[i].p === r.price));
+      const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"];
+      const cumRows = r.table.map(x => [px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), Num.fmt(x.imb)]);
+      const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(r.table, r.price, st.unit) : null;
+      if (chart) extra.push(chart);
+      extra.push(tbl(cumHead, cumRows, i => r.table[i].p === r.price));
+      tables.push({ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: cumRows });
       if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
       else {
         step("2) Chọn mức giá có KL khớp lớn nhất = {v}.", { v: Num.fmt(r.volume) });
@@ -48,7 +53,9 @@ const BookSolve = (() => {
         if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
         step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
         results = [RT("Giá khớp", px(st, r.price)), R("Khối lượng khớp", r.volume, 0)];
-        extra.push(alloc(st, list, r.fills, "Kết quả theo lệnh"));
+        const al = allocData(st, list, r.fills);
+        extra.push(tbl(al.head, al.rows, al.pick));
+        tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
       }
     } else {
       const r = Book.continuous(list, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0 });
@@ -64,19 +71,25 @@ const BookSolve = (() => {
       });
       const vol = r.trades.reduce((s, t) => s + t.qty, 0);
       results = [R("Tổng khối lượng khớp", vol, 0), RT("Giá khớp cuối", r.last == null ? "—" : px(st, r.last)), R("Số giao dịch", r.trades.length, 0)];
-      extra.push(tbl(["Bên mua", "Bên bán", "KL", "Giá"], r.trades.map(t => [t.buy, t.sell, Num.fmt(t.qty), px(st, t.price)])));
-      extra.push(tbl(["Sổ lệnh còn lại", "Giá", "KL"], [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])]));
+      const trHead = ["Bên mua", "Bên bán", "KL", "Giá"], trRows = r.trades.map(t => [t.buy, t.sell, Num.fmt(t.qty), px(st, t.price)]);
+      const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
+      extra.push(tbl(trHead, trRows), tbl(bkHead, bkRows));
+      tables.push({ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows });
     }
-    const res = { results, steps: S.steps, formula: S.formula, errors: warn };
+    const res = { results, steps: S.steps, formula: S.formula, errors: warn, tables };
     CalcView.solution(box, res);
     extra.forEach(x => box.append(x));
     App.say(warn.length ? "warn" : "good", warn.length ? "Có {n} cảnh báo về sổ lệnh." : "✔ Đã khớp lệnh.", { n: warn.length });
     return res;
   }
 
-  function alloc(st, list, fills, head) {
+  function allocData(st, list, fills) {
     const got = id => fills.filter(f => f.buy === id || f.sell === id).reduce((s, f) => s + f.qty, 0);
-    return tbl(["Lệnh", "Bên", "Loại", "Giá", "Đặt", "Khớp", "Còn"], list.map(o => [o.id, T(o.side === "B" ? "Mua" : "Bán"), o.type, o.type === "LO" ? px(st, o.price) : o.type, Num.fmt(o.qty), Num.fmt(got(o.id)), Num.fmt(o.qty - got(o.id))]), i => got(list[i].id) > 0);
+    return {
+      head: ["Lệnh", "Bên", "Loại", "Giá", "Đặt", "Khớp", "Còn"],
+      rows: list.map(o => [o.id, T(o.side === "B" ? "Mua" : "Bán"), o.type, o.type === "LO" ? px(st, o.price) : o.type, Num.fmt(o.qty), Num.fmt(got(o.id)), Num.fmt(o.qty - got(o.id))]),
+      pick: i => got(list[i].id) > 0,
+    };
   }
 
   return { run };

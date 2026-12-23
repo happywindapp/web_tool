@@ -26,7 +26,8 @@ const PdfSide = (() => {
   }
   const set = (t, tree, sel = t.bmSel) => { t.bmSel = sel; PdfEdit.apply(t, t.pages, null, tree); PdfView.paint(t); };
 
-  function add(t) {
+  async function add(t) {
+    await PdfDocState.ready(t);
     const p = t.pages.find(x => x.k === t.cur) || t.pages.find(x => t.sel.has(x.k)) || t.pages[0];
     if (!p) return;
     const node = { id: PdfDocState.nid(), title: T("Trang {n}", { n: t.pages.indexOf(p) + 1 }), s: p.s, i: p.i, k: p.k, kids: [] };
@@ -57,7 +58,7 @@ const PdfSide = (() => {
   function outline(t, box) {
     const at = where(t), rows = T2.rows(t.outline || []), tools = mk("div", "pdt-side-tools"), list = mk("div", "pdt-bms");
     const b = (text, tip, run, needSel = true) => { const x = button(text, run, T(tip)); x.className = "fi-nav"; x.disabled = needSel && !t.bmSel; return x; };
-    tools.append(b("＋", "Thêm bookmark cho trang đang chọn", () => add(t), false), b("✎", "Đổi tên (F2)", () => rename(t)), b("🗑", "Xoá bookmark (Delete)", () => remove(t)),
+    tools.append(b("＋", "Thêm bookmark cho trang đang chọn", () => add(t).catch(e => StatusBar.msg(e.message, "bad")), false), b("✎", "Đổi tên (F2)", () => rename(t)), b("🗑", "Xoá bookmark (Delete)", () => remove(t)),
       b("↑", "Lên trên", () => op(t, (x, id) => T2.move(x, id, -1))), b("↓", "Xuống dưới", () => op(t, (x, id) => T2.move(x, id, 1))),
       b("←", "Ra 1 cấp", () => op(t, T2.outdent)), b("→", "Vào 1 cấp (thành mục con của mục trên)", () => op(t, T2.indent)));
     if (!rows.length) list.append(mk("p", "pdt-side-empty", t.outline === undefined ? T("Đang đọc bookmark…") : T("Chưa có bookmark — bấm ＋ để thêm cho trang đang chọn.")));

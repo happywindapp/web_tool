@@ -94,6 +94,7 @@ const GlobalSearch = (() => {
     toggle.type = "button";
     toggle.setAttribute("aria-expanded", "false");
     act.append(toggle);
+    if (typeof StudyBookmarks !== "undefined") act.append(StudyBookmarks.button(item.codes[0].toLowerCase(), { q: item.q }));
 
     const ans = el("div", "gs-ans");
     ans.hidden = true;

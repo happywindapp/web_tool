@@ -41,8 +41,59 @@ const StudyProgress = (() => {
     return {};
   }
 
+  // Củng cố sau khi khắc phục: câu rời khỏi danh sách sai được hẹn ôn lại sau 3 rồi 7 ngày (key *.srs).
+  const REINFORCE_DAYS = [3, 7];
+  const addDays = (ts, n) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d.getTime(); };
+  const srsKey = wkey => wkey.replace(/\.wrong$/, ".srs");
+
+  function readSrs(wkey) {
+    try {
+      const o = JSON.parse(localStorage.getItem(srsKey(wkey)));
+      return o && typeof o === "object" && !Array.isArray(o) ? o : {};
+    } catch { return {}; }
+  }
+
+  function writeSrs(wkey, map) {
+    try {
+      if (Object.keys(map).length) localStorage.setItem(srsKey(wkey), JSON.stringify(map));
+      else localStorage.removeItem(srsKey(wkey));
+      return true;
+    } catch { return false; }
+  }
+
+  function enrollReinforce(wkey, keys, ts = Date.now()) {
+    if (!keys.length) return;
+    const map = readSrs(wkey);
+    for (const k of keys) map[k] = { step: 0, dueAt: addDays(ts, REINFORCE_DAYS[0]) };
+    writeSrs(wkey, map);
+  }
+
+  // Trả về "done" (xong vòng củng cố), "next" (hẹn lần sau), "dropped" (làm sai, quay lại danh sách sai), null (chưa đến hạn / không có).
+  function answerReinforce(wkey, k, ok, ts = Date.now()) {
+    const map = readSrs(wkey), v = map[k];
+    if (!v) return null;
+    let res;
+    if (!ok) { delete map[k]; res = "dropped"; }
+    else if ((v.dueAt || 0) > ts) return null;
+    else if (++v.step >= REINFORCE_DAYS.length) { delete map[k]; res = "done"; }
+    else { v.dueAt = addDays(ts, REINFORCE_DAYS[v.step]); res = "next"; }
+    writeSrs(wkey, map);
+    return res;
+  }
+
+  // Bỏ qua câu đang nằm trong danh sách sai (đã do luồng câu sai xử lý).
+  function countReinforce(wkey, now = Date.now()) {
+    const srs = readSrs(wkey), wrong = readWrongMap(wkey) || {};
+    const keys = Object.keys(srs).filter(k => !wrong[k]);
+    return { n: keys.length, due: keys.filter(k => (srs[k].dueAt || 0) <= now).length, keys };
+  }
+
   function saveWrongMap(wkey, map) {
-    if (writeRaw(wkey, map)) return true;
+    const prev = /\.wrong$/.test(wkey) ? readWrongMap(wkey) : null;
+    if (writeRaw(wkey, map)) {
+      if (prev) enrollReinforce(wkey, Object.keys(prev).filter(k => !(k in map) && prev[k] && prev[k].miss > 0));
+      return true;
+    }
     const entries = Object.entries(map)
       .sort((a, b) => (b[1].miss - a[1].miss) || (b[1].lastAt - a[1].lastAt))
       .slice(0, MAX_ENTRIES);
@@ -56,5 +107,21 @@ const StudyProgress = (() => {
     return cleared;
   }
 
-  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, recordAnswer };
+  function deriveWrongMap(histArr, now = Date.now()) {
+    const map = {};
+    if (!Array.isArray(histArr)) return map;
+    for (let i = histArr.length - 1; i >= 0; i--) {
+      const rec = histArr[i];
+      if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
+      const ts = rec.endedAt || rec.startAt || now;
+      for (let j = 0; j < rec.qs.length; j++) {
+        const q = rec.qs[j];
+        if (!q || !q.q) continue;
+        bump(map, qHash(q), rec.answers[j] != null && rec.answers[j] === q.answer, ts);
+      }
+    }
+    return map;
+  }
+
+  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, recordAnswer, deriveWrongMap, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, countReinforce };
 })();

@@ -344,6 +344,7 @@
     .card:hover, .btn.main:hover i { transform: none; }
   }
 </style>
+<link rel="stylesheet" href="study/lib/study-hub.css">
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
 <script>
 { const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -393,6 +394,7 @@
         <button type="button" class="chip-btn" data-filter="cchn" aria-pressed="false">Sát hạch CCHN (3)</button>
         <button type="button" class="chip-btn" data-filter="active" id="filter-active" aria-pressed="false">Đang học dở</button>
       </div>
+      <label class="sort-box">Sắp xếp<select id="sort" aria-label="Sắp xếp thẻ môn học"><option value="default">Mặc định</option><option value="low">Điểm thấp nhất trước</option><option value="recent">Học gần nhất</option><option value="wrong">Nhiều câu cần ôn</option></select></label>
       <div class="search-box">
         <input type="search" id="search" placeholder="Tìm môn hoặc chủ đề (không dấu)…" aria-label="Tìm nhanh môn học hoặc chủ đề">
       </div>
@@ -449,6 +451,7 @@
   </div>
 </section>
 
+<section class="wrap dash" id="dash" aria-label="Tổng quan học tập"></section>
 <div class="wrap"><div id="toast" class="toast" role="status" aria-live="polite" hidden></div></div>
 
 <main class="wrap">
@@ -784,6 +787,10 @@
 </footer>
 
 <script src="study/lib/study-progress-store.js"></script>
+<script src="study/lib/study-bookmarks.js"></script>
+<script src="study/lib/study-hub-stats.js"></script>
+<script src="study/lib/study-hub-nav.js"></script>
+<script src="study/lib/study-hub-view.js"></script>
 <script src="study/lib/study-global-search.js"></script>
 <script src="study/game/game-rewards-profile.js"></script>
 <script>
@@ -825,20 +832,7 @@ const StudyHub = (() => {
     }
   }
 
-  function scoreOf(rec) {
-    if (!rec || typeof rec !== "object") return null;
-    if (Array.isArray(rec.qs) && rec.qs.length > 0 && Array.isArray(rec.answers)) {
-      let ok = 0;
-      for (let i = 0; i < rec.qs.length; i++) {
-        if (rec.qs[i] && rec.answers[i] === rec.qs[i].answer) ok++;
-      }
-      return Math.round((ok / rec.qs.length) * 100) / 10;
-    }
-    if (typeof rec.score === "number" && Number.isFinite(rec.score)) {
-      return Math.round(rec.score * 10) / 10;
-    }
-    return null;
-  }
+  const { scoreOf, summarizeHistory } = StudyHubStats;
 
   function fmtScore(n) {
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
@@ -848,64 +842,14 @@ const StudyHub = (() => {
     return el("span", "sc " + (val >= PASS ? "pass" : "fail"), fmtScore(val));
   }
 
-  function summarizeHistory(arr) {
-    const scores = arr.filter(r => r && r.mode !== "drill" && r.mode !== "practice").map(scoreOf).filter(s => s !== null);
-    if (!scores.length) return null;
-    return {
-      count: scores.length,
-      best: Math.max(...scores),
-      latest: scores[0]
-    };
-  }
-
-  function qHash(q) {
-    const s = String(q && q.q || "").toLowerCase().replace(/\s+/g, " ").trim();
-    let h1 = 0x811c9dc5, h2 = 5381;
-    for (let i = 0; i < s.length; i++) {
-      const c = s.charCodeAt(i);
-      h1 = Math.imul(h1 ^ c, 0x01000193);
-      h2 = Math.imul(h2, 33) ^ c;
-    }
-    return (h1 >>> 0).toString(36) + "-" + (h2 >>> 0).toString(36) + "-" + s.length.toString(36);
-  }
-
-  // Cùng luật lịch ôn với trang đề (bump): đúng chỉ tính khi đến hạn, đúng lần 1 hẹn 0h hôm sau, lần 2 gỡ khỏi danh sách.
   function countWrong(slug, histArr) {
-    let hasWrongKey = false;
-    try { hasWrongKey = localStorage.getItem(`study.${slug}.wrong`) !== null; } catch { hasWrongKey = false; }
-    const now = Date.now();
-    const tally = list => ({ n: list.length, due: list.filter(v => (v.dueAt || 0) <= now).length });
-    if (hasWrongKey) {
-      const w = readJson(`study.${slug}.wrong`);
-      if (w && typeof w === "object" && !Array.isArray(w)) {
-        return tally(Object.values(w).filter(v => v && typeof v === "object" && Number(v.miss) > 0));
-      }
-      return { n: 0, due: 0 };
-    }
-    const map = {};
-    for (let i = histArr.length - 1; i >= 0; i--) {
-      const rec = histArr[i];
-      if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
-      const ts = rec.endedAt || rec.startAt || now;
-      for (let j = 0; j < rec.qs.length; j++) {
-        const q = rec.qs[j];
-        if (!q || !q.q) continue;
-        const k = qHash(q), v = map[k];
-        if (!(rec.answers[j] != null && rec.answers[j] === q.answer)) {
-          map[k] = { miss: (v?.miss || 0) + 1, streak: 0, dueAt: 0 };
-        } else if (v && (v.dueAt || 0) <= ts) {
-          v.streak++;
-          if (v.streak >= 2) delete map[k];
-          else { const d = new Date(ts); d.setHours(24, 0, 0, 0); v.dueAt = d.getTime(); }
-        }
-      }
-    }
-    return tally(Object.values(map));
+    return StudyHubStats.countWrong(StudyProgress.readWrongMap(`study.${slug}.wrong`), histArr, StudyProgress.qHash);
   }
 
   function renderProgress() {
     const cards = document.querySelectorAll(".card[data-slug]");
     let activeCount = 0;
+    const items = [];
 
     cards.forEach(card => {
       const slug = card.dataset.slug;
@@ -925,13 +869,20 @@ const StudyHub = (() => {
         : 0;
 
       const wrong = countWrong(slug, histArr), wrongCount = wrong.n;
+      const reinforce = StudyProgress.countReinforce(`study.${slug}.wrong`);
+      items.push({
+        code: card.dataset.code, slug, name: card.querySelector("h2")?.textContent.trim() || card.dataset.code, hist: histArr,
+        attempts: overall ? overall.count : 0, avg3: overall ? overall.avg3 : 0, lastAt: StudyHubStats.lastAt(histArr, exam),
+        hasExam, answered: hasExam && Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0, total: hasExam ? exam.ids.length : 0,
+        mastered, wrong, reinforce, bookmarks: StudyBookmarks.count(slug)
+      });
       const chips = card.querySelector(".chips");
       if (chips) {
         chips.querySelectorAll(".chip-wrong").forEach(n => n.remove());
         if (wrongCount > 0) chips.append(el("span", "chip-wrong", `${wrongCount} câu cần ôn lại` + (wrong.due < wrongCount ? ` · ${wrong.due} đến hạn` : "")));
       }
 
-      const isActive = hasExam || Boolean(overall) || mastered > 0 || wrongCount > 0;
+      const isActive = hasExam || Boolean(overall) || mastered > 0 || wrongCount > 0 || reinforce.n > 0;
       card.dataset.active = isActive ? "1" : "0";
       if (isActive) activeCount++;
 
@@ -1007,6 +958,7 @@ const StudyHub = (() => {
 
     const activeBtn = $("filter-active");
     if (activeBtn) activeBtn.textContent = `Đang học dở (${activeCount})`;
+    StudyHubNav.update(items, StudyHubView.render(items));
     renderGameProfile();
   }
 
@@ -1125,6 +1077,8 @@ const StudyHub = (() => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast(`Đã xuất sao lưu ${keys.length} mục tiến độ (${a.download}).`);
+    StudyHubView.markBackedUp();
+    renderProgress();
   }
 
   function parseBackup(text) {
@@ -1185,6 +1139,8 @@ const StudyHub = (() => {
   }
 
   function init() {
+    StudyHubNav.init(renderProgress);
+    StudyHubView.mount($("dash"), { paths: StudyHubNav.readPaths(), onExport: exportProgress, onChange: renderProgress });
     indexCards();
     renderProgress();
     applyFilters();
@@ -1210,6 +1166,7 @@ const StudyHub = (() => {
       handleImportFile(f);
     });
 
+    window.addEventListener("study-bookmark-change", renderProgress);
     window.addEventListener("storage", e => {
       if (!e.key || e.key.startsWith("study.")) {
         renderProgress();

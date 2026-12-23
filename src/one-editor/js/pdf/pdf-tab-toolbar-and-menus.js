@@ -28,7 +28,9 @@ const PdfEdit = (() => {
     const s = back ? t.hist.undo({ pages: t.pages, outline: t.outline }) : t.hist.redo({ pages: t.pages, outline: t.outline });
     if (!s) return;
     t.pages = s.pages;
-    t.outline = s.outline;
+    // undefined = taken before the bookmarks were read ⇒ the file's own.
+    t.outline = s.outline === undefined ? t.outline0 : s.outline;
+    t.mkSel = null;
     const keys = new Set(s.pages.map(x => x.k));
     t.sel = new Set([...t.sel].filter(k => keys.has(k)));
     remember(t);
@@ -63,7 +65,7 @@ const PdfEdit = (() => {
     const bytes = await busy(t, T("Đang tạo file PDF…"), async () => { await PdfDocState.ready(t); return PdfBuild.build(srcList(t), picked, encryptOf(t), PdfDocState.extra(t, picked, { outline: true }), noted(t)); });
     if (!bytes) return;
     await toTab(t, bytes, name);
-    StatusBar.msg(T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }), "good");
+    report(t, T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }));
   }
   // New, unsaved PDF tab in the view beside t (or the focused view when t is null).
   async function toTab(t, bytes, name) {
@@ -102,8 +104,9 @@ const PdfEdit = (() => {
   const srcList = t => t.srcs.map(s => (s ? { blob: s.blob, password: s.password } : null));
   // Opened with a user password ⇒ written with the same one; an empty user password cannot be kept (cantoo needs one) ⇒ written open, with a note.
   const encryptOf = t => (t.srcs[0]?.password ? { password: t.srcs[0].password } : null);
-  // Things the writer could not keep (a form field…) → one warning after the write.
-  const noted = t => note => { console.warn("One Editor PDF write:", note); StatusBar.msg(T("Đã ghi PDF, nhưng: {msg}", { msg: note }), "warn"); };
+  // Things the writer could not keep (a form field…) → gathered and added to the final message (a status shown on its own would be replaced by it).
+  const noted = t => { const list = (t.notes = []); return note => { console.warn("One Editor PDF write:", note); list.push(note); }; };
+  const report = (t, text, ...rest) => StatusBar.msg(t.notes?.length ? text + " " + T("Lưu ý: {msg}", { msg: t.notes.join(" · ") }) : text, t.notes?.length ? "warn" : "good", ...rest);
   async function busy(t, text, run) {
     t.busy = text;
     PdfView.paint(t);
@@ -131,13 +134,13 @@ const PdfEdit = (() => {
         const old = new Blob([await t.rec.blob.arrayBuffer()], { type: "application/pdf" });
         await LocalFs.writeHandle(doc.handle, out);
         await done(t, out);
-        StatusBar.msg(T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, "good", () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
+        report(t, T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
         return;
       }
       const r = await LocalFs.writeTarget(target, out);
       if (r.handle) { Docs.update(doc, { handle: r.handle }); Docs.rename(doc, r.name); RecentFiles.add(r.handle); }
       await done(t, out);
-      StatusBar.msg((r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note, "good");
+      report(t, (r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note);
     } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); }
   }
   async function done(t, blob) {
@@ -199,5 +202,5 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted };
+  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted, report };
 })();

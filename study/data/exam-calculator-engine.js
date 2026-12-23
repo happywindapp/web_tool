@@ -103,9 +103,8 @@ const RT = (label, text) => ({ label, text });
 const Num = (() => {
   const lang = () => (typeof I18n === "undefined" ? "vi" : I18n.lang);
 
-  // → { value, pct } ; value NaN when the text is not a number. "12%" marks pct so percent fields don't divide twice.
-  function read(raw) {
-    let s = String(raw ?? "").trim().replace(/[\s _]/g, "").replace(/[−–]/g, "-");
+  function parsePlain(raw) {
+    let s = String(raw ?? "").trim().replace(/[\s\u00a0_]/g, "").replace(/[−–]/g, "-");
     let pct = false;
     if (s.endsWith("%")) { pct = true; s = s.slice(0, -1); }
     if (!s) return { value: NaN, pct };
@@ -116,8 +115,70 @@ const Num = (() => {
     } else if (c) {
       s = lang() === "en" && /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : /^-?\d{1,3}(,\d{3}){2,}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
     } else if (d && lang() !== "en" && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
-    if (!/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s)) return { value: NaN, pct };
+    if (!/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return { value: NaN, pct };
     return { value: Number(s), pct };
+  }
+
+  // Safe recursive-descent arithmetic parser for simple expressions (+ - * / ()), no eval.
+  function evalExpr(raw) {
+    const s = String(raw ?? "").trim().replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷:]/g, "/");
+    if (!s || !/^[0-9.,%\s+\-*/()eE]+$/.test(s)) return NaN;
+    const tokens = [];
+    for (let i = 0; i < s.length;) {
+      if (/\s/.test(s[i])) { i++; continue; }
+      if ("+-*/()".includes(s[i])) { tokens.push(s[i++]); continue; }
+      let j = i;
+      while (j < s.length && /[0-9.,%eE]/.test(s[j])) {
+        if ((s[j] === "e" || s[j] === "E") && (s[j + 1] === "+" || s[j + 1] === "-")) j += 2;
+        else j++;
+      }
+      const p = parsePlain(s.slice(i, j));
+      if (Number.isNaN(p.value)) return NaN;
+      tokens.push(p.pct ? p.value / 100 : p.value);
+      i = j;
+    }
+    if (!tokens.length) return NaN;
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const parseAdd = () => {
+      let v = parseMul();
+      while (peek() === "+" || peek() === "-") v = tokens[pos++] === "+" ? v + parseMul() : v - parseMul();
+      return v;
+    };
+    const parseMul = () => {
+      let v = parseUnary();
+      while (peek() === "*" || peek() === "/") {
+        const op = tokens[pos++], r = parseUnary();
+        v = op === "*" ? v * r : r === 0 ? NaN : v / r;
+      }
+      return v;
+    };
+    const parseUnary = () => {
+      if (peek() === "+") { pos++; return parseUnary(); }
+      if (peek() === "-") { pos++; return -parseUnary(); }
+      if (peek() === "(") {
+        pos++;
+        const v = parseAdd();
+        if (tokens[pos++] !== ")") return NaN;
+        return v;
+      }
+      const t = tokens[pos++];
+      return typeof t === "number" ? t : NaN;
+    };
+    const res = parseAdd();
+    return pos === tokens.length && Number.isFinite(res) ? res : NaN;
+  }
+
+  // → { value, pct, expr? } ; value NaN when the text is not a number or valid arithmetic expression.
+  function read(raw) {
+    const plain = parsePlain(raw);
+    if (!Number.isNaN(plain.value)) return plain;
+    const str = String(raw ?? "").trim();
+    if (/[+\-*/×÷:()]/.test(str)) {
+      const val = evalExpr(str);
+      if (!Number.isNaN(val)) return { value: val, pct: false, expr: true };
+    }
+    return plain;
   }
 
   // Whitespace / semicolon / newline separated list (comma stays a decimal mark in VI).

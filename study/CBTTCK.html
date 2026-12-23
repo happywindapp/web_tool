@@ -317,6 +317,7 @@
 </div>
 <script src="data/CBTTCK-bank.js"></script>
 <script src="lib/study-progress-store.js"></script>
+<script src="lib/study-bookmarks.js"></script>
 <script>
 const BANK = STUDY_DATA["CBTTCK"].bank;
 
@@ -575,6 +576,7 @@ const Exam = (() => {
       head.append(el("span", "q-no", `Câu ${i + 1}`), el("span", "chip", q.topic),
         el("span", "tag " + (st === "right" ? "pass" : st === "wrong" ? "fail" : "muted"), st === "right" ? "✓ Đúng" : st === "wrong" ? "✗ Sai" : "— Bỏ trống"));
       head.append(fcLink(q.topic));
+      if (typeof StudyBookmarks !== "undefined") head.append(StudyBookmarks.button(WKEY.slice(6, -6), q));
       const opts = el("div", "opts");
       r.order[i].forEach((o, k) => {
         const d = el("div", "opt" + (o === q.answer ? " correct" : "") + (o === r.answers[i] ? " picked" : ""));
@@ -607,6 +609,7 @@ const Exam = (() => {
     card.dataset.i = i;
     head.append(el("span", "q-no", `Câu ${i + 1}`), el("span", "chip", q.topic));
     if (wEntry && wEntry.miss > 0) head.append(el("span", "wrong-chip", `Sai ${wEntry.miss}×` + (wEntry.streak ? ` · ${wEntry.streak}/2` : "") + (isDue(wEntry) ? "" : ` · ôn lại từ ${fmtDay(wEntry.dueAt)}`)));
+    if (typeof StudyBookmarks !== "undefined") head.append(StudyBookmarks.button(WKEY.slice(6, -6), q));
     if (got != null) head.append(el("span", "tag " + (got === q.answer ? "pass" : "fail"), got === q.answer ? "✓ Đúng" : "✗ Sai"));
     q.options.forEach((text, o) => {
       const d = el(open ? "div" : "button", "opt" + (open && o === q.answer ? " correct" : "") + (o === got ? " picked" : ""));

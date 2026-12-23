@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn câu sai &amp; câu đã đánh dấu</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f1f5f9; --panel: #fff; --line: #d5e0e7; --ink: #0f172a; --muted: #64748b; --acc: #0e7490;
+    --acc-soft: #e6f4f8; --acc-line: #b6dbe6; --title: #164e63; --ok: #15803d; --ok-bg: #dcfce7; --ok-line: #86efac;
+    --bad: #b91c1c; --bad-bg: #fee2e2; --bad-line: #fca5a5; --warn: #b45309; --warn-bg: #fef3c7; --warn-line: #fcd34d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220; --panel: #111827; --line: #2a3a4d; --ink: #e2e8f0; --muted: #94a3b8; --acc: #22b8cf;
+      --acc-soft: #12303a; --acc-line: #1f5668; --title: #a5e8f5; --ok: #4ade80; --ok-bg: rgb(21 128 61 / .24); --ok-line: rgb(74 222 128 / .4);
+      --bad: #f87171; --bad-bg: rgb(185 28 28 / .24); --bad-line: rgb(248 113 113 / .4); --warn: #fbbf24; --warn-bg: rgb(180 83 9 / .26); --warn-line: rgb(251 191 36 / .42);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
+  header { background: #164e63; color: #ecfeff; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  .hero { padding: 20px 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 26px; }
+  header a { color: #ecfeff; font-weight: 600; text-decoration: none; }
+  .tabs { background: var(--acc-soft); border-bottom: 1px solid var(--acc-line); padding: 10px 0; }
+  .tabs .wrap { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--acc-line); background: var(--acc-soft); color: var(--title); font-weight: 650; text-decoration: none; }
+  .tab.is-active { background: #164e63; border-color: #164e63; color: #ecfeff; }
+  main { padding: 18px 20px 40px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .q-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .q-no { font-weight: 700; color: var(--title); }
+  .chip, .tag { padding: 1px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: var(--acc-soft); border: 1px solid var(--acc-line); color: var(--title); }
+  .chip:empty { display: none; }
+  .tag.fail { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+  .tag.muted { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+  .q-text { margin: 0 0 12px; font-weight: 600; white-space: pre-wrap; }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: flex; gap: 10px; text-align: left; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+  button.opt { cursor: pointer; }
+  @media (hover:hover) { button.opt:hover:not(:disabled) { border-color: var(--acc); background: var(--acc-soft); } }
+  .opt.correct { background: var(--ok-bg); border-color: var(--ok-line); }
+  .opt.picked-wrong { background: var(--bad-bg); border-color: var(--bad-line); }
+  .feedback { margin-top: 12px; padding: 9px 12px; border-radius: 9px; font-weight: 650; }
+  .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); border: 1px solid var(--bad-line); color: var(--bad); }
+  .explain { margin-top: 10px; padding: 9px 12px; border-left: 3px solid var(--acc); background: var(--acc-soft); border-radius: 0 8px 8px 0; font-size: 14px; }
+  button, .btn { font: 600 14px/1.2 "Segoe UI", Arial, sans-serif; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--acc-soft); color: var(--title); cursor: pointer; text-decoration: none; display: inline-block; }
+  @media (hover:hover) { button:hover, .btn:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 18%, var(--panel)); } button.main:hover { background: #0e7490; border-color: #0e7490; } }
+  button.main { background: #164e63; border-color: #164e63; color: #ecfeff; }
+  button.sm { padding: 4px 10px; font-size: 13px; }
+  button.lg, .btn.lg { padding: 10px 18px; font-size: 15px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .muted { color: var(--muted); }
+  .bm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .bm-bar select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: inherit; }
+  .bm-note { width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 14px/1.4 "Segoe UI", Arial, sans-serif; resize: vertical; }
+  .bm-ans { margin: 4px 0 8px; }
+  button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+  @media print {
+    header, .tabs, .no-print, .bm-btn { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { break-inside: avoid; box-shadow: none; }
+    .bm-note { border: 0; padding: 0; resize: none; }
+    .bm-note:placeholder-shown { display: none; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap hero"><h1 id="title">Ôn tập</h1><a href="../study.html">← Trang Ôn tập</a></div></header>
+<nav class="tabs" aria-label="Chế độ"><div class="wrap">
+  <a class="tab" id="tab-wrong" href="?mode=wrong">🔁 Ôn câu sai toàn bộ</a>
+  <a class="tab" id="tab-bookmark" href="?mode=bookmark">★ Câu đã đánh dấu</a>
+</div></nav>
+<main class="wrap" id="root"></main>
+<script src="lib/study-progress-store.js"></script>
+<script src="lib/study-bookmarks.js"></script>
+<script src="lib/study-review.js"></script>
+<script src="lib/study-review-wrong.js"></script>
+<script src="lib/study-review-bookmarks.js"></script>
+<script>
+{
+  const qs = new URLSearchParams(location.search);
+  const mode = qs.get("mode") === "bookmark" ? "bookmark" : "wrong";
+  const code = qs.get("code") || "";
+  document.getElementById("tab-" + mode).classList.add("is-active");
+  document.getElementById("title").textContent = mode === "wrong" ? "Ôn câu sai toàn bộ" : "Câu đã đánh dấu";
+  const root = document.getElementById("root");
+  if (mode === "wrong") ReviewWrong.start(root, { code, all: qs.get("all") === "1", n: Math.min(100, Math.max(5, Number(qs.get("n")) || 30)) });
+  else ReviewBookmarks.start(root, { code });
+}
+</script>
+</body>
+</html>

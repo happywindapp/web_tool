@@ -9,8 +9,10 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 const libDir = path.join(root, "..", "..", "tools", "vendor", "pdf-lib-cantoo-2.11.1");
 const hasLibs = ["pdf-lib.min.js", "fontkit.min.js", "be-vietnam-pro-regular.js"].every(f => fs.existsSync(path.join(libDir, f)));
-const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
+const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, Blob, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
 ctx.globalThis = ctx;
+ctx.T = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o?.[k] ?? m);
+ctx.PdfTab = { KEEP: 20 << 20 };
 ctx.self = ctx;
 for (const [f, name] of [["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-outline-tree-pure.js", "PdfOutlineTree"],
   ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"], ["js/pdf/pdf-doc-state-outline-form.js", "PdfDocState"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
@@ -65,6 +67,20 @@ test("PdfDocState.mapOutline: bookmarks follow moved pages, a gone page points a
   assert.deepEqual(plain(PdfDocState.mapOutline(tree, pages)), [{ title: "A", at: 1, kids: [] }, { title: "B", at: 0, kids: [{ title: "B1", at: 0, kids: [] }] }, { title: "N", at: 2, kids: [] }]);
 });
 
+test("PdfDocState: a bookmark pointing at no page becomes a note; blank-page bookmarks and kept signatures survive hot exit", () => {
+  const sig = id => ({ id, b: [0, 0, 1, 1], a: 0 });
+  const pages = [{ k: "k0", s: 0, i: 0, r: 0 }, { k: "kb", s: -1, i: -1, w: 10, h: 10, r: 0, o: [sig("s1"), sig("s2")] }];
+  const t = { pages, form: {}, imgs: new Map([["s1", { blob: new Blob(["x"]) }]]), outline0: [], outline: [{ title: "Web", s: 0, i: -1, kids: [] }, { title: "Blank", s: -1, i: -1, k: "kb", kids: [] }] };
+  const ex = PdfDocState.extra(t, pages, { outline: true });
+  assert.deepEqual(plain(ex.outline), [{ title: "Blank", at: 1, kids: [] }]);
+  assert.deepEqual(plain(ex.notes), ["1 bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua"]);
+  // After F5 the page keys change; the picture of s2 was not kept ⇒ its mark goes, counted.
+  const u = { pages: [{ k: "n0", s: 0, i: 0, r: 0 }, { k: "nb", s: -1, i: -1, w: 10, h: 10, r: 0, o: [sig("s1"), sig("s2")] }], form: {}, imgs: new Map() };
+  assert.equal(PdfDocState.restore(u, PdfDocState.save(t)), 1);
+  assert.deepEqual(u.pages[1].o.map(x => x.id), ["s1"]);
+  assert.deepEqual(plain(PdfDocState.mapOutline(u.outline, u.pages)), [{ title: "Blank", at: 1, kids: [] }]);
+});
+
 test("PdfBuild 18d: form kept after reorder, filled in Vietnamese, flatten; bookmarks; stamps + signature", { skip: !hasLibs && "vendor pdf-lib / fontkit missing" }, async () => {
   for (const [f, n] of [["pdf-lib.min.js", "pdfLib"], ["fontkit.min.js", "fontkit"], ["be-vietnam-pro-regular.js", "pdfFontVi"]]) if (!ctx[n]) vm.runInContext(fs.readFileSync(path.join(libDir, f), "utf8") + `\n;globalThis.${n} = OEWorkerLibs.${n}();`, ctx);
   const H = vm.runInContext("(() => {" + ctx.PdfBuild.code() + "\nreturn HANDLERS; })()", ctx);
@@ -99,6 +115,9 @@ test("PdfBuild 18d: form kept after reorder, filled in Vietnamese, flatten; book
   assert.deepEqual(notes, []);
   // Dropping page 2 keeps only page 1's fields; a plain save (no extra) still keeps the form.
   assert.equal(plain(await reread(await call([{ s: 0, i: 0, r: 0 }]))).fields, "agree,name");
+  // A value for a field on a dropped page is skipped quietly; a field missing from a written page is reported.
+  await call([{ s: 0, i: 0, r: 0 }], { form: { values: { city: "HN", ghost: "x" }, flatten: false, at: { city: 1, ghost: 0 } } });
+  assert.deepEqual(plain(notes), ["ghost: field not found"]);
   // Flatten: no fields left.
   assert.equal(plain(await reread(await call([{ s: 0, i: 0, r: 0 }, { s: 0, i: 1, r: 0 }], { form: { values: { name: "Đã ký" }, flatten: true } }))).fields, "");
   // Stamps (text, Vietnamese) + a placed signature on a rotated page: drawn as extra content streams wrapped in q … Q.

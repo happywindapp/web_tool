@@ -18,25 +18,89 @@ const CalcView = (() => {
   }
   const isBad = (f, x) => f.type === "list" ? !Array.isArray(x) && !(f.opt && x === "") : f.type === "date" ? Number.isNaN(Num.day(x)) : f.type !== "sel" && typeof x !== "number" && !(f.opt && x === "");
 
-  function chips(box, specs, current, onPick, withTab) {
+  function chips(box, specs, current, onPick, opts = {}) {
     box.innerHTML = "";
-    for (const s of specs) {
+    const withTab = typeof opts === "boolean" ? opts : !!opts.withTab;
+    const focusIdx = typeof opts === "object" && Number.isInteger(opts.focusIdx) ? opts.focusIdx : -1;
+    const addChip = (parent, s, idx) => {
       const b = document.createElement("button");
-      b.textContent = T(s.title);
+      b.type = "button";
+      b.textContent = (StudyTools.isFav(s.id) ? "★ " : "") + T(s.title);
       if (withTab) { const t = document.createElement("span"); t.className = "tag"; t.textContent = T(Calc.TABS.find(x => x[0] === s.tab)[1]); b.append(t); }
       b.classList.toggle("on", s.id === current);
+      if (idx === focusIdx) b.classList.add("kb-focus");
       b.onclick = () => onPick(s);
-      box.append(b);
+      parent.append(b);
+    };
+
+    const groups = !withTab && opts.tab ? ExamHelper.subGroups(opts.tab, specs) : null;
+    const favList = !withTab && opts.favs && opts.favs.length ? opts.favs : null;
+    if (favList) {
+      const g = document.createElement("div"); g.className = "chip-grp";
+      const h = document.createElement("div"); h.className = "chip-grp-h"; h.textContent = T("★ Yêu thích");
+      const r = document.createElement("div"); r.className = "calc-list";
+      favList.forEach(s => addChip(r, s, -1));
+      g.append(h, r); box.append(g);
     }
+    if (groups) {
+      const activeGroup = groups.find(g => g.specs.some(s => s.id === current)) || groups[0];
+      const bar = document.createElement("div"); bar.className = "subgrp-bar";
+      const selected = opts.subGroup || activeGroup.id;
+      const shownGroups = selected === "__all" ? groups : groups.filter(g => g.id === selected);
+      const mkTab = (id, label, cnt) => {
+        const b = document.createElement("button"); b.type = "button";
+        b.textContent = `${T(label)} (${cnt})`;
+        b.classList.toggle("on", selected === id);
+        b.onclick = () => { if (opts.onSubGroup) opts.onSubGroup(id); };
+        bar.append(b);
+      };
+      for (const g of groups) mkTab(g.id, g.label, g.specs.length);
+      mkTab("__all", "Tất cả", specs.length);
+      box.append(bar);
+      const list = document.createElement("div"); list.className = "calc-list";
+      for (const g of shownGroups) g.specs.forEach(s => addChip(list, s, -1));
+      box.append(list);
+      return;
+    }
+    const list = document.createElement("div"); list.className = "calc-list";
+    specs.forEach((s, i) => addChip(list, s, i));
+    box.append(list);
   }
 
-  const search = (q, subj) => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w))); };
+  const search = (q, subj) => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw + " " + s.id).includes(w))); };
 
-  function form(box, spec, vals, onChange) {
-    box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="pro-handoff" id="proHandoff"></div><div class="form"></div>`;
+  function form(box, spec, vals, onChange, opts = {}) {
+    box.innerHTML = `<div class="calc-head-row"><h2 class="calc-title"></h2><button type="button" class="fav-btn" id="favBtn"></button></div><p class="calc-src"></p><div class="pro-handoff" id="proHandoff"></div><div class="form"></div>`;
     box.querySelector(".calc-title").textContent = T(spec.title);
-    box.querySelector(".calc-src").textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
+    const favBtn = box.querySelector("#favBtn");
+    const syncFav = () => {
+      const on = StudyTools.isFav(spec.id);
+      favBtn.textContent = on ? "★" : "☆";
+      favBtn.classList.toggle("on", on);
+      favBtn.title = on ? T("Bỏ ghim khỏi Yêu thích") : T("Ghim vào danh sách Yêu thích");
+    };
+    syncFav();
+    favBtn.onclick = () => { StudyTools.toggleFav(spec.id); syncFav(); if (opts.onFavChange) opts.onFavChange(); };
+
+    const srcP = box.querySelector(".calc-src");
+    srcP.textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số (hoặc gõ biểu thức như 2/5, 15000*12) để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
+    if (opts.subject && opts.subject !== "all") {
+      const links = document.createElement("span"); links.className = "study-quick";
+      const mk = (href, txt) => { const a = document.createElement("a"); a.href = href; a.textContent = T(txt); a.target = "_blank"; a.rel = "noopener"; return a; };
+      links.append(" · ", mk(`../study/${opts.subject}-flowchart.html`, "Sơ đồ môn"), " · ", mk(`../study/game.html?exam=${opts.subject}`, "Chơi ôn tập"));
+      srcP.append(links);
+    }
+
     const grid = box.querySelector(".form");
+    const rows = [];
+    const syncVisibility = () => {
+      for (const r of rows) {
+        const show = ExamHelper.fieldVisible(spec, r.f, vals);
+        r.lab.hidden = !show; r.fld.hidden = !show;
+        if (r.hint) r.hint.hidden = !show;
+      }
+    };
+
     for (const f of spec.fields) {
       const id = "f_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");
       lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
@@ -45,7 +109,7 @@ const CalcView = (() => {
         el = document.createElement("select");
         for (const [val, text] of f.options) el.add(new Option(T(text), val));
       } else if (f.type === "list") { el = document.createElement("textarea"); el.rows = 2; el.placeholder = T("Cách nhau bằng dấu cách hoặc xuống dòng"); }
-      else { el = document.createElement("input"); el.type = "text"; el.inputMode = f.type === "date" ? "numeric" : "decimal"; el.autocomplete = "off"; if (f.type === "date") el.placeholder = "dd/mm/yyyy"; }
+      else { el = document.createElement("input"); el.type = "text"; el.inputMode = f.type === "date" ? "numeric" : "text"; el.autocomplete = "off"; if (f.type === "date") el.placeholder = "dd/mm/yyyy"; }
       el.id = id; el.value = shown(f, vals[f.k]);
       const echo = document.createElement("span"); echo.className = "echo";
       const sync = () => {
@@ -54,16 +118,24 @@ const CalcView = (() => {
         echo.textContent = bad ? T("Chưa đọc được số") : f.type === "pct" && typeof x === "number" ? T("đọc là {x}", { x: Num.pct(x, 6) }) :
           typeof x === "number" && Num.fmt(x, 10) !== el.value.trim() ? T("đọc là {x}", { x: Num.fmt(x, 10) }) : "";
       };
-      el.addEventListener(f.type === "sel" ? "change" : "input", () => { vals[f.k] = stored(f, el.value); sync(); onChange(); });
+      el.addEventListener(f.type === "sel" ? "change" : "input", () => {
+        vals[f.k] = stored(f, el.value);
+        sync();
+        if (f.type === "sel") syncVisibility();
+        onChange();
+      });
       if (f.type === "pct" || f.unit) {
         const w = document.createElement("div"), u = document.createElement("span");
         w.className = "unit-wrap"; u.className = "unit"; u.textContent = f.type === "pct" ? "%" : T(f.unit);
         w.append(el, u); fld.append(w);
       } else fld.append(el);
       fld.append(echo); grid.append(lab, fld);
-      if (f.hint) { const h = document.createElement("div"); h.className = "hint"; h.textContent = T(f.hint); grid.append(h); }
+      let hintEl = null;
+      if (f.hint) { hintEl = document.createElement("div"); hintEl.className = "hint"; hintEl.textContent = T(f.hint); grid.append(hintEl); }
+      rows.push({ f, lab, fld, hint: hintEl });
       sync();
     }
+    syncVisibility();
   }
 
   // Shared by the order-book view: result cards + numbered steps (formula-looking lines in monospace).
@@ -89,8 +161,22 @@ const CalcView = (() => {
     }
   }
 
-  // Plain-text copy of a solution for pasting into notes / chat.
-  const asText = (title, res) => [T(title), ...(res.results || []).map(r => `${T(r.label)}: ${r.text != null ? r.text : r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d)}`), "", ...res.steps.map((s, i) => `${i + 1}. ${s}`), ...res.errors].join("\n");
+  // Plain-text / Markdown copy of a solution (including order-book tables when present).
+  function asText(title, res) {
+    const out = [T(title), ...(res.results || []).map(r => `${T(r.label)}: ${r.text != null ? r.text : r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d) + (r.unit ? " " + T(r.unit) : "")}`)];
+    if (res.steps && res.steps.length) out.push("", ...res.steps.map((s, i) => `${i + 1}. ${s}`));
+    if (res.tables && res.tables.length) {
+      for (const tb of res.tables) {
+        if (!tb.rows.length) continue;
+        out.push("", ...(tb.title ? [T(tb.title)] : []));
+        out.push("| " + tb.head.map(T).join(" | ") + " |");
+        out.push("| " + tb.head.map(() => "---").join(" | ") + " |");
+        for (const r of tb.rows) out.push("| " + r.join(" | ") + " |");
+      }
+    }
+    if (res.errors && res.errors.length) out.push("", ...res.errors);
+    return out.join("\n");
+  }
 
   return { chips, search, form, solution, asText };
 })();

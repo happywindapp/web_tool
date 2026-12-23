@@ -74,6 +74,7 @@ const PdfLayout = (() => {
     keepL.append(keep, " " + T("Xoay khổ giấy theo hướng từng trang (dọc / ngang)"));
     const body = mode === "nup" ? [lab("Số trang:", n), lab("Thứ tự:", order), lab("Khổ giấy:", sheet)] : [lab("Khổ giấy:", sheet), keepL];
     body.push(mk("div", "sj-plan", T("{n} trang (đang chọn, hoặc cả file) → file PDF mới ở view bên cạnh; file này giữ nguyên.", { n: keys.size })));
+    if (t.pages.some(p => keys.has(p.k) && p.o?.length) || Object.keys(t.form).length) body.push(mk("div", "sj-plan bad", T("Chữ ký đã đặt và giá trị form chưa lưu không đi vào file này — 💾 Lưu trước nếu cần.")));
     SplitJoin.dialog(mode === "nup" ? T("Ghép nhiều trang vào 1 tờ (N-up)") : T("Đưa mọi trang về cùng 1 khổ giấy"), body, T("Tạo file"), async ui => {
       const o = { n: +n.value, order: order.value, sheet: sheet.value, keep: keep.checked };
       Prefs.set("pdfSheet", o);

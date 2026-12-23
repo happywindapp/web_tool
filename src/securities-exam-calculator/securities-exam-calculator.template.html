@@ -44,15 +44,19 @@
 <div class="toolbar">
   <button class="main" id="solve" data-pane-go="1" title="Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)">▶ Giải</button>
   <select id="demo" class="demo-picker" title="Nạp một bài mẫu"></select>
-  <input type="search" id="find" placeholder="Tìm dạng bài: YTM, ATO, ký quỹ…" title="Tìm trong mọi nhóm dạng bài" autocomplete="off">
+  <input type="search" id="find" placeholder="Tìm dạng bài (Ctrl+K): YTM, ATO…" title="Tìm trong mọi nhóm dạng bài — nhấn / hoặc Ctrl+K, chọn bằng ↑↓ Enter" autocomplete="off">
   <span class="sep"></span>
-  <button id="reset" title="Trả bài đang mở về số liệu ví dụ mặc định">↺ Số liệu mặc định</button>
+  <button id="randomVals" title="Tự sinh bộ số liệu luyện tập mới (±20%) cho dạng bài đang mở">🎲 Số mới</button>
+  <button id="practiceMode" title="Bật/tắt chế độ Tự giải: ẩn lời giải để tự bấm máy rồi nhập đáp số kiểm tra">👁 Tự giải</button>
+  <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có thể in / lưu PDF)">📄 Công thức</button>
+  <button id="historyBtn" title="Xem và mở lại tối đa 20 bài đã giải gần đây">🕘 Lịch sử</button>
+  <button id="reset" title="Trả bài đang mở về số liệu ví dụ mặc định">↺ Mặc định</button>
 </div>
 <main class="app">
   <div class="seg pane-switch"><button>Đề bài</button><button>Lời giải</button></div>
   <div class="work pane-scroller">
     <section class="pane"><div class="bar"><b>Đề bài</b></div><div class="scroll" id="inBody"></div></section>
-    <section class="pane"><div class="bar"><b>Lời giải</b><button id="copySol" title="Chép kết quả + các bước dạng văn bản">📋 Chép lời giải</button></div><div class="scroll" id="outBody" data-i18n-skip></div></section>
+    <section class="pane"><div class="bar"><b>Lời giải</b><span class="bar-acts"><button id="pinCompare" title="Ghim kết quả hiện tại làm kịch bản A, rồi sửa số liệu để so sánh chênh lệch">📌 So sánh</button><button id="printSol" title="In hoặc lưu PDF bài giải đang mở">🖨 In</button><button id="copySol" title="Chép kết quả + các bước (kèm bảng) dạng văn bản">📋 Chép lời giải</button></span></div><div class="scroll" id="outBody" data-i18n-skip></div></section>
   </div>
 </main>
 <footer class="status foot-row"><span id="status" data-i18n-skip></span>
@@ -69,6 +73,7 @@
 // @include js/i18n/en-financial-advisory-and-underwriting-calculator-strings.js
 // @include js/i18n/en-securities-law-calculator-strings.js
 // @include js/i18n/en-investment-analysis-calculator-strings.js
+// @include js/i18n/en-calculator-pro-features-strings.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -109,6 +114,9 @@
 // @include js/calcs/underwriting-commitment-and-syndicate-calculators.js
 // @include js/calcs/securities-law-capital-staff-and-limit-calculators.js
 // @include js/samples/demo-exercises.js
+// @include js/features/exam-practice-and-order-book-parser.js
+// @include js/ui/solution-svg-charts.js
+// @include js/ui/exam-study-features-view.js
 // @include js/ui/calculator-form-and-solution-view.js
 // @include js/ui/order-book-editor-view.js
 // @include js/ui/order-book-solution-view.js

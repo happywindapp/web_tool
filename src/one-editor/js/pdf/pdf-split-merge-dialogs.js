@@ -79,10 +79,10 @@ const PdfSplitMerge = (() => {
       if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
       const off = PdfLayout.watch(ui);
       const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
-      const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists })).finally(off);
+      const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists }), PdfEdit.noted(t)).finally(off);
       if (!dir) {
         await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
-        StatusBar.msg(T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }), "good");
+        PdfEdit.report(t, T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }));
         return true;
       }
       const made = await writeAll(dir, names, files);
@@ -90,7 +90,7 @@ const PdfSplitMerge = (() => {
         try { ExplorerDisk.reload(dir); ExplorerUndo.created(T("Tách “{name}” thành {n} file", { name: t.doc.name, n: made.length }), made.map(h => ({ handle: h, parent: dir.handle, path: dir.path }))); }
         catch (e) { StatusBar.msg(T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }), "warn"); return true; }
       }
-      StatusBar.msg(T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }), "good");
+      PdfEdit.report(t, T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }));
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");

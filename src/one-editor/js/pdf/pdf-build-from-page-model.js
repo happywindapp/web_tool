@@ -46,8 +46,9 @@ const PdfBuild = (() => {
       }
       let fp = null;
       const font = () => (fp ??= viFont(out));
-      try { keepForm(out, docs); } catch (e) { say("form: " + e.message); }
-      if (extra.form) (await fillForm(out, extra.form, font)).forEach(say);
+      let formOk = true;
+      try { keepForm(out, docs); } catch (e) { formOk = false; say("form: " + e.message); }
+      if (extra.form && formOk) (await fillForm(out, extra.form, font, pages)).forEach(say);
       if (extra.marks) await drawMarks(out, extra.marks, extra.imgs || [], font);
       if (extra.outline?.length) writeOutline(out, extra.outline);
       return finish(out, docs, lock, encrypt);
@@ -59,7 +60,7 @@ const PdfBuild = (() => {
       },
       async parts({ srcs, parts, encrypt, extra }, progress) {
         const docs = await open(srcs, parts.flat()), outs = [];
-        for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] })); progress(outs.length); }
+        for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] }, note => progress({ note }))); progress(outs.length); }
         return { $value: outs, $transfer: outs.map(b => b.buffer) };
       },
       // mode "nup": n pages per sheet (grid order z / n); mode "fit": every page fitted and centred on sheet (null = the first page's size), keep = turn the sheet with the page.
@@ -130,12 +131,14 @@ const PdfBuild = (() => {
   // → Uint8Array; notes(text) hears what could not be kept (form fields).
   async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}) {
     const { list, transfer } = await payload(srcs, pages), ex = await extraOf(extra, transfer);
+    for (const n of extra?.notes || []) notes(n);
     return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => p?.note && notes(p.note) });
   }
   // parts: [[pages]] → [Uint8Array]; progress(files done); extra.marks = one list per part.
-  async function parts(srcs, list, encrypt = null, progress, extra = null) {
+  async function parts(srcs, list, encrypt = null, progress, extra = null, notes = () => {}) {
     const p = await payload(srcs, list.flat()), ex = await extraOf(extra, p.transfer);
-    return pick(extra).call("parts", { srcs: p.list, parts: list.map(bare), encrypt, extra: ex }, { transfer: p.transfer, progress });
+    for (const n of extra?.notes || []) notes(n);
+    return pick(extra).call("parts", { srcs: p.list, parts: list.map(bare), encrypt, extra: ex }, { transfer: p.transfer, progress: x => (x?.note ? notes(x.note) : progress?.(x)) });
   }
   // opts: { mode: "nup" | "fit", n, order, sheet: [w, h] | null, keep } → Uint8Array; progress(pages read).
   async function layout(srcs, pages, encrypt = null, opts = {}, progress) {

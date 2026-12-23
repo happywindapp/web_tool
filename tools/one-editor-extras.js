@@ -17454,12 +17454,20 @@ I18n.add({
   "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…": "Sign: draw or pick a signature picture, then place it on the selected page…",
   "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…": "Stamp: page numbers, Bates, header / footer, text / picture watermark → a new PDF…",
   "Bookmark và form (khung bên phải)": "Bookmarks and form (right pane)",
-  "Đã ghi PDF, nhưng: {msg}": "PDF written, but: {msg}",
+  "Lưu ý: {msg}": "Note: {msg}",
+  "không đọc được bookmark của file gốc ({msg})": "the original file's bookmarks could not be read ({msg})",
+  "{n} bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua": "{n} bookmark(s) point at no page (web link / action) — left out",
+  "{n} chữ ký chưa lưu không khôi phục được (ảnh quá lớn để giữ khi mở lại).": "{n} unsaved signature(s) could not be restored (pictures too large to keep across a reopen).",
+  "Không đọc được ảnh “{name}”.": "Could not read the picture “{name}”.",
+  "Không đọc được form: {msg}": "Could not read the form: {msg}",
   "Số trang": "Page numbers",
   "Bates (số hồ sơ)": "Bates numbers",
   "Watermark chữ": "Text watermark",
   "Watermark ảnh": "Picture watermark",
   "Trang {n}/{total}": "Page {n} of {total}",
+  "Trang {n}": "Page {n}",
+  "Trang:": "Pages:",
+  "Chữ ký đã đặt và giá trị form chưa lưu không đi vào file này — 💾 Lưu trước nếu cần.": "Placed signatures and unsaved form values do not go into this file — 💾 Save first if needed.",
   "BẢN SAO": "COPY",
   "Loại:": "Kind:",
   "Nội dung:": "Text:",
@@ -17493,7 +17501,10 @@ I18n.add({
   "✍ Chữ ký": "✍ Signature",
   "Đặt lên trang": "Place on the page",
   "Chưa có chữ ký — ký trong khung hoặc chọn ảnh.": "No signature yet — sign in the box or pick a picture.",
-  "Không nhớ được chữ ký (bộ nhớ trình duyệt bị chặn?).": "Could not remember the signature (browser storage blocked?).",
+  "(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)": "(Could not remember the signature — browser storage blocked?)",
+  "Không đọc được chữ ký đã nhớ: {msg}": "Could not read the remembered signature: {msg}",
+  "Không xoá được chữ ký đã nhớ — thử lại.": "Could not forget the remembered signature — try again.",
+  "Không đặt được chữ ký: {msg}": "Could not place the signature: {msg}",
   "Dùng chữ ký đã nhớ": "Use the remembered signature",
   "Chữ ký đã nhớ.": "Remembered signature.",
   "🗑 Quên chữ ký đã nhớ": "🗑 Forget the remembered signature",
@@ -17880,11 +17891,12 @@ const PdfWriteParts = (() => {
   }
 
   // values: { field name: string | boolean }; flatten ⇒ every field redrawn with the Vietnamese font, then turned into page content. → problems [text].
-  async function fillForm(out, f, font) {
+  async function fillForm(out, f, font, pages) {
     const P = self.pdfLib, form = out.getForm(), bad = [];
     for (const [name, v] of Object.entries(f.values || {})) {
       const x = form.getFieldMaybe(name);
-      if (!x) continue;
+      // Missing because its page was not written ⇒ fine; missing on a written page ⇒ say so.
+      if (!x) { if (pages.some(p => p.s === 0 && p.i === f.at?.[name])) bad.push(name + ": field not found"); continue; }
       try {
         if (x instanceof P.PDFTextField) x.setText(String(v ?? ""));
         else if (x instanceof P.PDFCheckBox) { if (v) x.check(); else x.uncheck(); }
@@ -18069,8 +18081,9 @@ const PdfBuild = (() => {
       }
       let fp = null;
       const font = () => (fp ??= viFont(out));
-      try { keepForm(out, docs); } catch (e) { say("form: " + e.message); }
-      if (extra.form) (await fillForm(out, extra.form, font)).forEach(say);
+      let formOk = true;
+      try { keepForm(out, docs); } catch (e) { formOk = false; say("form: " + e.message); }
+      if (extra.form && formOk) (await fillForm(out, extra.form, font, pages)).forEach(say);
       if (extra.marks) await drawMarks(out, extra.marks, extra.imgs || [], font);
       if (extra.outline?.length) writeOutline(out, extra.outline);
       return finish(out, docs, lock, encrypt);
@@ -18082,7 +18095,7 @@ const PdfBuild = (() => {
       },
       async parts({ srcs, parts, encrypt, extra }, progress) {
         const docs = await open(srcs, parts.flat()), outs = [];
-        for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] })); progress(outs.length); }
+        for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] }, note => progress({ note }))); progress(outs.length); }
         return { $value: outs, $transfer: outs.map(b => b.buffer) };
       },
       // mode "nup": n pages per sheet (grid order z / n); mode "fit": every page fitted and centred on sheet (null = the first page's size), keep = turn the sheet with the page.
@@ -18153,12 +18166,14 @@ const PdfBuild = (() => {
   // → Uint8Array; notes(text) hears what could not be kept (form fields).
   async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}) {
     const { list, transfer } = await payload(srcs, pages), ex = await extraOf(extra, transfer);
+    for (const n of extra?.notes || []) notes(n);
     return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => p?.note && notes(p.note) });
   }
   // parts: [[pages]] → [Uint8Array]; progress(files done); extra.marks = one list per part.
-  async function parts(srcs, list, encrypt = null, progress, extra = null) {
+  async function parts(srcs, list, encrypt = null, progress, extra = null, notes = () => {}) {
     const p = await payload(srcs, list.flat()), ex = await extraOf(extra, p.transfer);
-    return pick(extra).call("parts", { srcs: p.list, parts: list.map(bare), encrypt, extra: ex }, { transfer: p.transfer, progress });
+    for (const n of extra?.notes || []) notes(n);
+    return pick(extra).call("parts", { srcs: p.list, parts: list.map(bare), encrypt, extra: ex }, { transfer: p.transfer, progress: x => (x?.note ? notes(x.note) : progress?.(x)) });
   }
   // opts: { mode: "nup" | "fit", n, order, sheet: [w, h] | null, keep } → Uint8Array; progress(pages read).
   async function layout(srcs, pages, encrypt = null, opts = {}, progress) {
@@ -18186,12 +18201,16 @@ const PdfDocState = (() => {
       }
       return out;
     }
-    return walk(await pdf.getOutline().catch(() => null), 1);
+    let err = "";
+    const tree = await walk(await pdf.getOutline().catch(e => { console.warn("One Editor PDF bookmark:", e); err = e.message; return null; }), 1);
+    return Object.assign(tree, { err });
   }
 
   // pdf.js field objects → [{ name, type, value, options: [[export, label]], multiline, readOnly, page, ids, on }] (one entry per field; radio = one entry, its widgets' export values as options).
   async function readFields(pdf) {
-    const all = await pdf.getFieldObjects().catch(e => { console.warn("One Editor PDF form:", e); return null; }), out = [];
+    let all = null, err = "";
+    try { all = await pdf.getFieldObjects(); } catch (e) { console.warn("One Editor PDF form:", e); err = e.message; }
+    const out = [];
     // pdf.js 6 hands a Map over (older builds a plain object).
     for (const [name, list] of all instanceof Map ? all : Object.entries(all || {})) {
       const ws = (list || []).filter(w => w.type && w.page >= 0);
@@ -18205,18 +18224,19 @@ const PdfDocState = (() => {
       else f.value = String(w.value ?? "");
       out.push(f);
     }
-    return out;
+    return Object.assign(out, { err });
   }
 
   // Loaded once per opened file (bookmarks + form of source 0).
   function ready(t) {
     return (t.docP ??= (async () => {
-      const pdf = t.srcs[0].pdf;
-      if (t.outline === undefined) t.outline0 = t.outline = await readOutline(pdf);
-      else t.outline0 ??= await readOutline(pdf);
+      const pdf = t.srcs[0].pdf, tree = await readOutline(pdf);
+      t.outlineErr = tree.err;
+      t.outline0 ??= tree;
+      if (t.outline === undefined) t.outline = t.outline0;
       t.fields = await readFields(pdf);
       for (const f of t.fields) if (f.name in t.form) preview(t, f, t.form[f.name]);
-    })());
+    })().catch(e => { t.docP = null; throw e; }));
   }
 
   // Edited value shown by pdf.js (rendered with annotationMode ENABLE_STORAGE).
@@ -18246,31 +18266,45 @@ const PdfDocState = (() => {
     return walk(tree);
   }
 
+  // Bookmarks that point at no page (web link, action) ⇒ dropped on write.
+  const dead = tree => (tree || []).reduce((a, it) => a + dead(it.kids) + (it.k == null && it.i < 0 && !it.kids?.length ? 1 : 0), 0);
   // Placed pictures of a page → sig marks on the page as written (crop + extra rotation applied).
   const marksOf = p => (p.o || []).map(o => ({ t: "sig", id: o.id, b: PdfGeom.turn(PdfGeom.relative(p.c, o.b), p.r), rot: (o.a + p.r) % 360 }));
   // o: { outline: write bookmarks, parts: [[pages]] for split } → extra for PdfBuild, or null when there is nothing beyond the pages.
   function extra(t, pages, o = {}) {
-    const form = Object.keys(t.form).length || (t.flatten && t.fields?.length) ? { values: { ...t.form }, flatten: !!t.flatten } : null;
+    const at = Object.fromEntries((t.fields || []).filter(f => f.name in t.form).map(f => [f.name, f.page]));
+    const form = Object.keys(t.form).length || (t.flatten && t.fields?.length) ? { values: { ...t.form }, flatten: !!t.flatten, at } : null;
     const lists = o.parts || [pages], marks = lists.map(ps => ps.map(marksOf)), any = marks.some(m => m.some(x => x.length));
     const ids = new Set(lists.flat().flatMap(p => (p.o || []).map(x => x.id))), imgs = [...ids].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
-    const outline = o.outline && t.outline?.length ? mapOutline(t.outline, pages) : null;
-    if (!form && !any && !outline?.length) return null;
-    return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs };
+    const outline = o.outline && t.outline?.length ? mapOutline(t.outline, pages) : null, notes = [], lost = o.outline ? dead(t.outline) : 0;
+    if (o.outline && t.outlineErr) notes.push(T("không đọc được bookmark của file gốc ({msg})", { msg: t.outlineErr }));
+    if (lost) notes.push(T("{n} bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua", { n: lost }));
+    if (!form && !any && !outline?.length) return notes.length ? { notes } : null;
+    return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs, notes };
   }
 
-  // Hot exit: bookmarks only when edited (k dropped: keys change on restore), form values, placed pictures while they fit.
-  const strip = tree => (tree || []).map(({ title, s, i, kids }) => ({ title, s, i, kids: strip(kids) }));
-  const revive = tree => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string").map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, kids: revive(x.kids) }));
+  // Hot exit: bookmarks only when edited (k saved as the page's index: keys change on restore), form values, placed pictures while they fit.
+  const strip = (tree, pages) => (tree || []).map(({ title, s, i, k, kids }) => ({ title, s, i, at: k == null ? undefined : pages.findIndex(p => p.k === k), kids: strip(kids, pages) }));
+  const revive = (tree, pages) => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string")
+    .map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, ...(Number.isInteger(x.at) && pages[x.at] ? { k: pages[x.at].k } : {}), kids: revive(x.kids, pages) }));
   function save(t) {
     const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
-    return { outline: outlineEdited(t) ? strip(t.outline) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
+    return { outline: outlineEdited(t) ? strip(t.outline, t.pages) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
       imgs: imgs.reduce((a, x) => a + x.blob.size, 0) <= PdfTab.KEEP ? imgs : [] };
   }
+  // → number of placed signatures dropped because their picture was not kept.
   function restore(t, st) {
-    if (Array.isArray(st?.outline)) t.outline = revive(st.outline);
+    if (Array.isArray(st?.outline)) t.outline = revive(st.outline, t.pages);
     t.form = st?.form && typeof st.form === "object" ? { ...st.form } : {};
     t.flatten = !!st?.flatten;
     for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob });
+    let lost = 0;
+    t.pages = t.pages.map(p => {
+      const o = (p.o || []).filter(x => t.imgs.has(x.id));
+      lost += (p.o?.length || 0) - o.length;
+      return o.length === (p.o?.length || 0) ? p : { ...p, o };
+    });
+    return lost;
   }
   return { ready, readOutline, readFields, setField, edited, outlineEdited, mapOutline, extra, save, restore, nid };
 })();
@@ -18517,7 +18551,7 @@ const PdfPage = (() => {
     else if (e.key === "+" || e.key === "=") zoom(t, 1);
     else if (e.key === "-") zoom(t, -1);
     else if (e.key === "0") zoom(t, 0);
-    else if (e.key === "Delete" && t.mkSel) PdfMarks.remove(t);
+    else if (e.key === "Delete" && t.mkSel?.k === t.cur) PdfMarks.remove(t);
     else if (e.key === "Escape") PdfView.setMode(t, "grid");
     else return false;
     return true;
@@ -18560,7 +18594,9 @@ const PdfEdit = (() => {
     const s = back ? t.hist.undo({ pages: t.pages, outline: t.outline }) : t.hist.redo({ pages: t.pages, outline: t.outline });
     if (!s) return;
     t.pages = s.pages;
-    t.outline = s.outline;
+    // undefined = taken before the bookmarks were read ⇒ the file's own.
+    t.outline = s.outline === undefined ? t.outline0 : s.outline;
+    t.mkSel = null;
     const keys = new Set(s.pages.map(x => x.k));
     t.sel = new Set([...t.sel].filter(k => keys.has(k)));
     remember(t);
@@ -18595,7 +18631,7 @@ const PdfEdit = (() => {
     const bytes = await busy(t, T("Đang tạo file PDF…"), async () => { await PdfDocState.ready(t); return PdfBuild.build(srcList(t), picked, encryptOf(t), PdfDocState.extra(t, picked, { outline: true }), noted(t)); });
     if (!bytes) return;
     await toTab(t, bytes, name);
-    StatusBar.msg(T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }), "good");
+    report(t, T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }));
   }
   // New, unsaved PDF tab in the view beside t (or the focused view when t is null).
   async function toTab(t, bytes, name) {
@@ -18634,8 +18670,9 @@ const PdfEdit = (() => {
   const srcList = t => t.srcs.map(s => (s ? { blob: s.blob, password: s.password } : null));
   // Opened with a user password ⇒ written with the same one; an empty user password cannot be kept (cantoo needs one) ⇒ written open, with a note.
   const encryptOf = t => (t.srcs[0]?.password ? { password: t.srcs[0].password } : null);
-  // Things the writer could not keep (a form field…) → one warning after the write.
-  const noted = t => note => { console.warn("One Editor PDF write:", note); StatusBar.msg(T("Đã ghi PDF, nhưng: {msg}", { msg: note }), "warn"); };
+  // Things the writer could not keep (a form field…) → gathered and added to the final message (a status shown on its own would be replaced by it).
+  const noted = t => { const list = (t.notes = []); return note => { console.warn("One Editor PDF write:", note); list.push(note); }; };
+  const report = (t, text, ...rest) => StatusBar.msg(t.notes?.length ? text + " " + T("Lưu ý: {msg}", { msg: t.notes.join(" · ") }) : text, t.notes?.length ? "warn" : "good", ...rest);
   async function busy(t, text, run) {
     t.busy = text;
     PdfView.paint(t);
@@ -18663,13 +18700,13 @@ const PdfEdit = (() => {
         const old = new Blob([await t.rec.blob.arrayBuffer()], { type: "application/pdf" });
         await LocalFs.writeHandle(doc.handle, out);
         await done(t, out);
-        StatusBar.msg(T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, "good", () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
+        report(t, T("✔ Đã lưu “{name}” — bấm đây để hoàn tác (ghi lại bản cũ).", { name: doc.name }) + note, () => undoOverwrite(t, old), T("Ghi lại bản trước khi lưu"));
         return;
       }
       const r = await LocalFs.writeTarget(target, out);
       if (r.handle) { Docs.update(doc, { handle: r.handle }); Docs.rename(doc, r.name); RecentFiles.add(r.handle); }
       await done(t, out);
-      StatusBar.msg((r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note, "good");
+      report(t, (r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note);
     } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); }
   }
   async function done(t, blob) {
@@ -18731,7 +18768,7 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted };
+  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted, report };
 })();
 // 📕 PDF tab "▦ Bố cục" menu: halves / crop (mm, auto white margins) / uncrop / duplex interleave are page-list edits (undo); N-up and one page size write a new PDF tab.
 const PdfLayout = (() => {
@@ -18809,6 +18846,7 @@ const PdfLayout = (() => {
     keepL.append(keep, " " + T("Xoay khổ giấy theo hướng từng trang (dọc / ngang)"));
     const body = mode === "nup" ? [lab("Số trang:", n), lab("Thứ tự:", order), lab("Khổ giấy:", sheet)] : [lab("Khổ giấy:", sheet), keepL];
     body.push(mk("div", "sj-plan", T("{n} trang (đang chọn, hoặc cả file) → file PDF mới ở view bên cạnh; file này giữ nguyên.", { n: keys.size })));
+    if (t.pages.some(p => keys.has(p.k) && p.o?.length) || Object.keys(t.form).length) body.push(mk("div", "sj-plan bad", T("Chữ ký đã đặt và giá trị form chưa lưu không đi vào file này — 💾 Lưu trước nếu cần.")));
     SplitJoin.dialog(mode === "nup" ? T("Ghép nhiều trang vào 1 tờ (N-up)") : T("Đưa mọi trang về cùng 1 khổ giấy"), body, T("Tạo file"), async ui => {
       const o = { n: +n.value, order: order.value, sheet: sheet.value, keep: keep.checked };
       Prefs.set("pdfSheet", o);
@@ -18914,10 +18952,10 @@ const PdfSplitMerge = (() => {
       if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
       const off = PdfLayout.watch(ui);
       const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
-      const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists })).finally(off);
+      const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists }), PdfEdit.noted(t)).finally(off);
       if (!dir) {
         await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
-        StatusBar.msg(T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }), "good");
+        PdfEdit.report(t, T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }));
         return true;
       }
       const made = await writeAll(dir, names, files);
@@ -18925,7 +18963,7 @@ const PdfSplitMerge = (() => {
         try { ExplorerDisk.reload(dir); ExplorerUndo.created(T("Tách “{name}” thành {n} file", { name: t.doc.name, n: made.length }), made.map(h => ({ handle: h, parent: dir.handle, path: dir.path }))); }
         catch (e) { StatusBar.msg(T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }), "warn"); return true; }
       }
-      StatusBar.msg(T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }), "good");
+      PdfEdit.report(t, T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }));
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");
@@ -19061,7 +19099,7 @@ const PdfSignPad = (() => {
       const ui = SplitJoin.dialog(T("✍ Chữ ký"), [cv, row, keepL, hint], T("Đặt lên trang"), async () => {
         const r = picked || (inked ? await trimmed(cv) : null);
         if (!r) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Chưa có chữ ký — ký trong khung hoặc chọn ảnh."); return false; }
-        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) StatusBar.msg(T("Không nhớ được chữ ký (bộ nhớ trình duyệt bị chặn?)."), "warn");
+        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) r.unkept = true;
         done(r);
         return true;
       });
@@ -19072,14 +19110,15 @@ const PdfSignPad = (() => {
       clear();
       NotesDb.getMeta(KEY).then(s => {
         if (!(s?.blob instanceof Blob) || !ui.dlg.open) return;
-        const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); })), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
-          await NotesDb.putMeta(KEY, null).catch(() => {});
+        const bad = e => { hint.textContent = T("Không đọc được chữ ký đã nhớ: {msg}", { msg: e.message }); };
+        const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); }, bad)), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
+          if (!(await NotesDb.delMeta(KEY).catch(() => false))) { hint.textContent = T("Không xoá được chữ ký đã nhớ — thử lại."); return; }
           use.remove();
           forget.remove();
           if (picked === s) clear();
         });
         row.append(use, forget);
-        show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ — ký lại trong khung để thay."); });
+        show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ — ký lại trong khung để thay."); }, bad);
       });
     });
   }
@@ -19194,14 +19233,16 @@ const PdfMarks = (() => {
     const sig = await PdfSignPad.ask();
     const p = sig && t.pages.find(x => x.k === first.k);
     if (!p) return;
-    const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), size = await seenSize(t, p);
+    let size;
+    try { size = await seenSize(t, p); } catch (e) { StatusBar.msg(T("Không đặt được chữ ký: {msg}", { msg: e.message }), "bad"); return; }
+    const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     t.imgs.set(id, sig);
     let w = 0.3, h = (w * size.w * sig.h) / sig.w / size.h;
     if (h > 0.25) { w *= 0.25 / h; h = 0.25; }
     t.mkSel = { k: p.k, n: (p.o || []).length };
     PdfEdit.apply(t, PdfModel.place(t.pages, p.k, [...(p.o || []), { id, b: back(p, [0.94 - w, 0.06, 0.94, 0.06 + h]), a: (360 - p.r) % 360 }]), [p.k]);
     PdfView.setMode(t, "page", p.k);
-    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file."), "good");
+    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.") + (sig.unkept ? " " + T("(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)") : ""), sig.unkept ? "warn" : "good");
   }
   return { start, layer, thumb, remove };
 })();
@@ -19340,7 +19381,9 @@ const PdfStamp = (() => {
       if (!f) return;
       if (!/^image\/(png|jpeg)$/.test(f.type)) { plan.textContent = T("Chỉ nhận ảnh PNG hoặc JPEG."); return; }
       pic = f;
+      bmp?.close();
       bmp = await createImageBitmap(f).catch(() => null);
+      if (!bmp) { pic = null; picName.textContent = ""; plan.className = "sj-plan bad"; plan.textContent = T("Không đọc được ảnh “{name}”.", { name: f.name }); return; }
       picName.textContent = f.name;
       draw();
     };
@@ -19363,7 +19406,7 @@ const PdfStamp = (() => {
       const bytes = await PdfBuild.build(PdfEdit.srcList(t), t.pages, PdfEdit.encryptOf(t), ex, PdfEdit.noted(t)).finally(off);
       const name = PdfSplitPlan.base(t.doc.name) + "-" + { num: "numbered", bates: "bates", hf: "stamped", wm: "watermark", wmi: "watermark" }[o.kind] + ".pdf";
       await PdfEdit.toTab(t, bytes, name);
-      StatusBar.msg(T("Đã tạo “{name}” (chưa lưu).", { name }), "good");
+      PdfEdit.report(t, T("Đã tạo “{name}” (chưa lưu).", { name }));
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");
@@ -19406,7 +19449,7 @@ const PdfFormPane = (() => {
 
   function render(t, box) {
     if (!t.fields) { box.append(mk("p", "pdt-side-empty", T("Đang đọc form…"))); return; }
-    if (!t.fields.length) { box.append(mk("p", "pdt-side-empty", T("File này không có form (AcroForm) để điền."))); return; }
+    if (!t.fields.length) { box.append(mk("p", "pdt-side-empty", t.fields.err ? T("Không đọc được form: {msg}", { msg: t.fields.err }) : T("File này không có form (AcroForm) để điền."))); return; }
     const list = mk("div", "pdt-flds");
     for (const f of t.fields) {
       const row = mk("div", "pdt-fld" + (f.name in t.form ? " on" : "")), at = t.pages.findIndex(p => p.s === 0 && p.i === f.page);
@@ -19460,7 +19503,8 @@ const PdfSide = (() => {
   }
   const set = (t, tree, sel = t.bmSel) => { t.bmSel = sel; PdfEdit.apply(t, t.pages, null, tree); PdfView.paint(t); };
 
-  function add(t) {
+  async function add(t) {
+    await PdfDocState.ready(t);
     const p = t.pages.find(x => x.k === t.cur) || t.pages.find(x => t.sel.has(x.k)) || t.pages[0];
     if (!p) return;
     const node = { id: PdfDocState.nid(), title: T("Trang {n}", { n: t.pages.indexOf(p) + 1 }), s: p.s, i: p.i, k: p.k, kids: [] };
@@ -19491,7 +19535,7 @@ const PdfSide = (() => {
   function outline(t, box) {
     const at = where(t), rows = T2.rows(t.outline || []), tools = mk("div", "pdt-side-tools"), list = mk("div", "pdt-bms");
     const b = (text, tip, run, needSel = true) => { const x = button(text, run, T(tip)); x.className = "fi-nav"; x.disabled = needSel && !t.bmSel; return x; };
-    tools.append(b("＋", "Thêm bookmark cho trang đang chọn", () => add(t), false), b("✎", "Đổi tên (F2)", () => rename(t)), b("🗑", "Xoá bookmark (Delete)", () => remove(t)),
+    tools.append(b("＋", "Thêm bookmark cho trang đang chọn", () => add(t).catch(e => StatusBar.msg(e.message, "bad")), false), b("✎", "Đổi tên (F2)", () => rename(t)), b("🗑", "Xoá bookmark (Delete)", () => remove(t)),
       b("↑", "Lên trên", () => op(t, (x, id) => T2.move(x, id, -1))), b("↓", "Xuống dưới", () => op(t, (x, id) => T2.move(x, id, 1))),
       b("←", "Ra 1 cấp", () => op(t, T2.outdent)), b("→", "Vào 1 cấp (thành mục con của mục trên)", () => op(t, T2.indent)));
     if (!rows.length) list.append(mk("p", "pdt-side-empty", t.outline === undefined ? T("Đang đọc bookmark…") : T("Chưa có bookmark — bấm ＋ để thêm cho trang đang chọn.")));
@@ -19620,7 +19664,8 @@ const PdfView = (() => {
       }
       const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
       t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
-      PdfDocState.restore(t, st);
+      const lost = PdfDocState.restore(t, st);
+      if (lost) StatusBar.msg(T("{n} chữ ký chưa lưu không khôi phục được (ảnh quá lớn để giữ khi mở lại).", { n: lost }), "warn");
       if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
     } catch (e) {
       console.warn("One Editor PDF open:", e);

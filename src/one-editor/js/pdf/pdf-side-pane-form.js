@@ -33,7 +33,7 @@ const PdfFormPane = (() => {
 
   function render(t, box) {
     if (!t.fields) { box.append(mk("p", "pdt-side-empty", T("Đang đọc form…"))); return; }
-    if (!t.fields.length) { box.append(mk("p", "pdt-side-empty", T("File này không có form (AcroForm) để điền."))); return; }
+    if (!t.fields.length) { box.append(mk("p", "pdt-side-empty", t.fields.err ? T("Không đọc được form: {msg}", { msg: t.fields.err }) : T("File này không có form (AcroForm) để điền."))); return; }
     const list = mk("div", "pdt-flds");
     for (const f of t.fields) {
       const row = mk("div", "pdt-fld" + (f.name in t.form ? " on" : "")), at = t.pages.findIndex(p => p.s === 0 && p.i === f.page);

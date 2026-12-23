@@ -2,6 +2,8 @@
 const ProHandoff = (() => {
   const MAX_URL = 2e6;
   const DERIV_IDS = new Set(["dv-futures", "ps-mtm-margin", "ps-margin-usage", "ps-futures-carry", "ps-futures-bond", "dv-cw", "ps-bsm", "dv-repo"]);
+  const EQUITY_IDS = new Set(["px-limits", "px-ex-rights", "px-entitlements", "mg-ratio", "mg-call", "mg-sell-restore"]);
+  const FUND_IDS = new Set(["is-nav", "perf-twr-dietz"]);
   let seq = 0;
 
   const num = x => typeof x === "number" && Number.isFinite(x);
@@ -19,7 +21,7 @@ const ProHandoff = (() => {
     return { issue: today, settlement: today, maturity: `${pad(d)}/${pad(mm)}/${my}` };
   }
 
-  const supports = spec => Boolean(spec && (spec.tab === "bond" || DERIV_IDS.has(spec.id)));
+  const supports = spec => Boolean(spec && (spec.tab === "bond" || DERIV_IDS.has(spec.id) || EQUITY_IDS.has(spec.id) || FUND_IDS.has(spec.id)));
 
   function payload(spec, vals, now = new Date()) {
     if (!supports(spec)) return null;
@@ -142,6 +144,66 @@ const ProHandoff = (() => {
       if (num(v.r)) inp.repoRate = v.r;
       if (pos(v.days)) inp.days = v.days;
       return { v: 1, tab: "fund", calc: "fn-repo", inputs: inp };
+    }
+    if (spec.id === "px-limits") {
+      const inp = { exch: ["HOSE", "HNX", "UPCOM"].includes(v.exch) ? v.exch : "HOSE", session: v.day === "first" ? "first" : "normal", kind: "stock", orderMethod: "match" };
+      if (pos(v.ref)) inp.ref = v.ref;
+      return { v: 1, tab: "equity", calc: "eq-price-limits", inputs: inp };
+    }
+    if (spec.id === "px-ex-rights") {
+      const inp = { mode: "rights", exch: "HOSE", roundToTick: "yes" };
+      if (pos(v.p)) inp.prevClose = v.p;
+      if (num(v.cash) && v.cash >= 0) inp.cashDiv = v.cash;
+      if (num(v.s) && v.s >= 0) inp.bonusRatio = v.s;
+      if (num(v.r) && v.r >= 0) inp.rightsRatio = v.r;
+      if (pos(v.pr)) inp.issuePrice = v.pr;
+      return { v: 1, tab: "equity", calc: "eq-ex-rights", inputs: inp };
+    }
+    if (spec.id === "px-entitlements") {
+      const inp = { cashMode: "pct" };
+      if (pos(v.q)) inp.quantity = v.q;
+      if (pos(v.par)) inp.par = v.par;
+      if (num(v.cash) && v.cash >= 0) inp.cashRate = v.cash;
+      if (num(v.tax) && v.tax >= 0) inp.taxRate = v.tax;
+      if (pos(v.sa) && num(v.sb) && v.sb >= 0) inp.stockRatio = v.sb / v.sa;
+      return { v: 1, tab: "equity", calc: "eq-dividend", inputs: inp };
+    }
+    if (spec.id === "mg-ratio") {
+      const inp = { debtMode: "auto" };
+      if (pos(v.q)) inp.quantity = v.q;
+      if (pos(v.p0)) inp.buyPrice = v.p0;
+      if (pos(v.p1)) inp.currentPrice = v.p1;
+      if (pos(v.im)) inp.imr = v.im;
+      if (pos(v.mm)) inp.mmr = v.mm;
+      return { v: 1, tab: "equity", calc: "eq-margin", inputs: inp };
+    }
+    if (spec.id === "mg-call" || spec.id === "mg-sell-restore") {
+      const inp = { debtMode: "manual" };
+      if (spec.id === "mg-sell-restore") {
+        if (pos(v.q)) inp.quantity = v.q;
+        if (pos(v.p)) inp.currentPrice = v.p;
+        if (num(v.debt) && v.debt >= 0) inp.debt = v.debt;
+        if (num(v.c) && v.c >= 0) inp.cashBalance = v.c;
+      } else {
+        inp.quantity = 1;
+        if (pos(v.mv)) inp.currentPrice = v.mv;
+        if (num(v.debt) && v.debt >= 0) inp.debt = v.debt;
+      }
+      if (pos(v.mm)) inp.mmr = v.mm;
+      return { v: 1, tab: "equity", calc: "eq-margin", inputs: inp };
+    }
+    if (spec.id === "is-nav") {
+      const inp = { mode: "from-assets", buyAmount: "" };
+      if (pos(v.assets)) inp.totalAssets = v.assets;
+      if (num(v.liab) && v.liab >= 0) inp.totalLiabilities = v.liab;
+      if (pos(v.units)) inp.totalUnits = v.units;
+      if (pos(v.mp)) inp.marketPrice = v.mp;
+      return { v: 1, tab: "fund", calc: "fn-nav-buy", inputs: inp };
+    }
+    if (spec.id === "perf-twr-dietz") {
+      const inp = { perfMode: "twr-returns" };
+      if (Array.isArray(v.r) && v.r.length) inp.subReturnsText = v.r.join(", ");
+      return { v: 1, tab: "fund", calc: "fn-performance", inputs: inp };
     }
     return null;
   }

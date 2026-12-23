@@ -107,14 +107,16 @@ const PdfMarks = (() => {
     const sig = await PdfSignPad.ask();
     const p = sig && t.pages.find(x => x.k === first.k);
     if (!p) return;
-    const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), size = await seenSize(t, p);
+    let size;
+    try { size = await seenSize(t, p); } catch (e) { StatusBar.msg(T("Không đặt được chữ ký: {msg}", { msg: e.message }), "bad"); return; }
+    const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     t.imgs.set(id, sig);
     let w = 0.3, h = (w * size.w * sig.h) / sig.w / size.h;
     if (h > 0.25) { w *= 0.25 / h; h = 0.25; }
     t.mkSel = { k: p.k, n: (p.o || []).length };
     PdfEdit.apply(t, PdfModel.place(t.pages, p.k, [...(p.o || []), { id, b: back(p, [0.94 - w, 0.06, 0.94, 0.06 + h]), a: (360 - p.r) % 360 }]), [p.k]);
     PdfView.setMode(t, "page", p.k);
-    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file."), "good");
+    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.") + (sig.unkept ? " " + T("(Không nhớ được chữ ký — bộ nhớ trình duyệt bị chặn?)") : ""), sig.unkept ? "warn" : "good");
   }
   return { start, layer, thumb, remove };
 })();

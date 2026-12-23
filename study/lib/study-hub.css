@@ -1,0 +1,51 @@
+/* Dashboard, mục tiêu, sắp xếp, roadmap trạng thái của trang Ôn tập (dùng biến màu của study.html). */
+.dash { padding-top: 18px; }
+.dash-grid { display: grid; gap: 14px; grid-template-columns: minmax(240px, 1fr) 2fr; align-items: stretch; }
+.suggest, .chart-box, .goal, .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px var(--shadow); }
+.suggest { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.suggest h3 { margin: 0; font-size: 15px; color: var(--title); }
+.suggest-main { align-self: flex-start; }
+.suggest-more { display: flex; flex-wrap: wrap; gap: 6px; }
+.tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.tile { padding: 10px 12px; }
+.tile-ico { font-size: 18px; line-height: 1; }
+.tile-val { font-size: 22px; font-weight: 700; color: var(--title); line-height: 1.25; }
+.tile-lbl { font-size: 12.5px; font-weight: 650; color: var(--body); }
+.tile-sub { font-size: 12px; color: var(--muted); }
+.dash-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.btn.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+@media (hover:hover) { .btn.warn:hover { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); border-color: var(--warn); } }
+.btn.sm { padding: 5px 10px; font-size: 13px; }
+.dash-muted { font-size: 13px; color: var(--muted); margin: 4px 0; }
+.dash-warn { font-size: 13px; color: var(--warn); font-weight: 600; margin: 4px 0; }
+.dash-ok { font-size: 13px; color: var(--ok); font-weight: 600; margin: 4px 0; }
+.dash-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn); font-size: 13.5px; font-weight: 600; }
+.dash-banner > span { flex: 1 1 260px; }
+.chart-box { padding: 12px 16px 8px; }
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 102px; margin-top: 8px; }
+.chart-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; min-width: 0; }
+.chart-sc { font-size: 10.5px; font-weight: 700; line-height: 1.1; min-height: 12px; color: var(--muted); }
+.chart-sc.is-pass { color: var(--ok); }
+.chart-sc.is-fail { color: var(--bad); }
+.chart-bar { width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: var(--acc); }
+.chart-bar.is-pass { background: var(--ok); }
+.chart-bar.is-fail { background: var(--bad); }
+.chart-bar.is-empty { background: var(--line); }
+.chart-day { font-size: 11px; color: var(--muted); }
+.goal { margin-top: 12px; padding: 10px 16px; }
+.goal summary { cursor: pointer; font-weight: 700; color: var(--title); }
+.goal-row { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 10px; }
+.goal-field { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 650; color: var(--body); }
+.goal-field input, .goal-field select { padding: 6px 9px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: 14px/1.3 "Segoe UI", Arial, sans-serif; max-width: 190px; }
+.goal-out { margin-top: 8px; }
+.sort-box { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: var(--title); }
+.sort-box select { padding: 6px 9px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: 13.5px/1.3 "Segoe UI", Arial, sans-serif; }
+.rm-prog { font-size: 12px; font-weight: 600; color: var(--muted); }
+.rm-step[data-status="done"] { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+.rm-step[data-status="done"]::before { content: "✓ "; }
+.rm-step[data-status="wip"] { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+.chips .chip-extra { background: var(--acc-soft); border-color: var(--acc-line); color: var(--acc-text); }
+.chips a.chip-extra { display: inline-block; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--acc-line); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+.chips a.chip-due { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+@media (hover:hover) { .chips a.chip-extra:hover { border-color: var(--acc); } .chips a.chip-due:hover { border-color: var(--warn); } }
+@media (max-width: 760px) { .dash-grid { grid-template-columns: 1fr; } }
