@@ -1,0 +1,59 @@
+  /* Equity tab UI: dd/mm/yyyy picker, trades table + CSV paste, broker profile chip, status badges, and tables. */
+  .eq-date-wrap { display:flex; align-items:center; gap:4px; }
+  .eq-date-wrap input[type="text"] { flex:1 1 auto; min-width:0; }
+  .eq-pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.3em; height:2.15em;
+                  border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; flex:none; }
+  .eq-pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+  .eq-pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+  @media (hover: hover) { .eq-pick-wrap:hover { background:var(--hover); } }
+
+  .form .echo.ok { color:var(--good); }
+  .form .echo.warn { color:var(--warn); }
+  .form .eq-hidden { display:none !important; }
+
+  .eq-prof-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px; padding:6px 10px;
+                 border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1));
+                 background:color-mix(in srgb, var(--acc) 8%, var(--panel));
+                 border:1px solid color-mix(in srgb, var(--acc) 28%, var(--panel)); }
+  .eq-prof-bar .eq-prof-txt { flex:1 1 auto; min-width:12em; }
+  .eq-prof-bar button { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }
+
+  .eq-trades-box { grid-column:1 / -1; display:flex; flex-direction:column; gap:6px; }
+  .eq-trades-scroll { overflow-x:auto; border:1px solid var(--line); border-radius:6px; }
+  table.eq-tr-tbl { border-collapse:collapse; width:100%; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.eq-tr-tbl th, table.eq-tr-tbl td { border-bottom:1px solid var(--line); padding:4px; vertical-align:middle; }
+  table.eq-tr-tbl th { background:var(--gut); font-weight:600; text-align:left; white-space:nowrap; }
+  table.eq-tr-tbl input, table.eq-tr-tbl select { font:inherit; padding:3px 5px; width:100%; min-width:4.8em; }
+  table.eq-tr-tbl td.eq-col-act { width:2.2em; text-align:center; }
+  table.eq-tr-tbl button.eq-del { padding:2px 6px; font-size:calc(12px * var(--ui-k, 1)); }
+  .eq-tr-acts { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .eq-tr-acts button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 9px; }
+  .eq-csv-raw { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); min-height:5.5em; }
+
+  .eq-warn { border:1px solid color-mix(in srgb, var(--warn) 55%, var(--panel));
+             background:color-mix(in srgb, var(--warn) 12%, var(--panel)); color:var(--ink);
+             border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .eq-warn ul { margin:4px 0 0; padding-left:1.3em; }
+
+  .eq-tbl-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
+  .eq-tbl-bar h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); font-weight:650; }
+  .eq-tbl-bar button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 10px; }
+
+  table.grid td.l { color:var(--ink); }
+  table.grid tr.eq-cur td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); font-weight:600; }
+  .eq-badge { display:inline-block; font-size:calc(11.5px * var(--ui-k, 1)); padding:1px 6px; border-radius:4px;
+              border:1px solid var(--line); font-weight:600; vertical-align:middle; }
+  .eq-badge.safe { border-color:color-mix(in srgb, var(--good) 55%, var(--panel)); color:var(--good); }
+  .eq-badge.call { border-color:color-mix(in srgb, var(--warn) 65%, var(--panel)); color:var(--warn); }
+  .eq-badge.force { border-color:var(--bad); color:var(--bad); }
+
+  .eq-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
+                 font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  #inMeta.bad { color:var(--bad); font-weight:600; }
+  #inMeta.warn { color:var(--warn); font-weight:600; }
+  #inMeta.good { color:var(--good); }
+
+  @media (max-width: 640px) {
+    .eq-pick-wrap { width:2.6em; height:2.5em; }
+    table.eq-tr-tbl input, table.eq-tr-tbl select { font-size:15px; min-width:5.5em; }
+  }

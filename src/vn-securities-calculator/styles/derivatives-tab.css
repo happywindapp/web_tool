@@ -1,0 +1,48 @@
+  /* Derivatives & CW tab UI: dd/mm/yyyy picker, series textarea, broker profile bar, status badges, and tables. */
+  .dv-date-wrap { display:flex; align-items:center; gap:4px; }
+  .dv-date-wrap input[type="text"] { flex:1 1 auto; min-width:0; }
+  .dv-pick-wrap { position:relative; display:inline-grid; place-items:center; width:2.3em; height:2.15em;
+                  border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; flex:none; }
+  .dv-pick-wrap input[type="date"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; padding:0; border:0; }
+  .dv-pick-wrap:focus-within { outline:2px solid var(--acc); outline-offset:1px; }
+  @media (hover: hover) { .dv-pick-wrap:hover { background:var(--hover); } }
+
+  .form .echo.ok { color:var(--good); }
+  .form .echo.warn { color:var(--warn); }
+  .form .dv-hidden { display:none !important; }
+  .dv-series { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12.5px * var(--ui-k, 1)); min-height:3.6em; }
+
+  .dv-prof-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 10px; padding:6px 10px;
+                 border-radius:6px; font-size:calc(12.5px * var(--ui-k, 1));
+                 background:color-mix(in srgb, var(--acc) 8%, var(--panel));
+                 border:1px solid color-mix(in srgb, var(--acc) 28%, var(--panel)); }
+  .dv-prof-bar .dv-prof-txt { flex:1 1 auto; min-width:12em; }
+  .dv-prof-bar button { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }
+
+  .dv-warn { border:1px solid color-mix(in srgb, var(--warn) 55%, var(--panel));
+             background:color-mix(in srgb, var(--warn) 12%, var(--panel)); color:var(--ink);
+             border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .dv-warn ul { margin:4px 0 0; padding-left:1.3em; }
+
+  .dv-tbl-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 6px; }
+  .dv-tbl-bar h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); font-weight:650; }
+  .dv-tbl-bar button { font-size:calc(12.5px * var(--ui-k, 1)); padding:4px 10px; }
+
+  table.grid td.l { color:var(--ink); }
+  table.grid tr.dv-cur td { background:color-mix(in srgb, var(--acc) 10%, var(--panel)); font-weight:600; }
+  table.grid tr.dv-shift td { background:color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+  .dv-badge { display:inline-block; font-size:calc(11.5px * var(--ui-k, 1)); padding:1px 6px; border-radius:4px;
+              border:1px solid var(--line); font-weight:600; vertical-align:middle; }
+  .dv-badge.safe { border-color:color-mix(in srgb, var(--good) 55%, var(--panel)); color:var(--good); }
+  .dv-badge.warn1, .dv-badge.warn2 { border-color:color-mix(in srgb, var(--warn) 65%, var(--panel)); color:var(--warn); }
+  .dv-badge.stop { border-color:var(--bad); color:var(--bad); }
+
+  .dv-src-foot { margin:8px 0 10px; padding-top:8px; border-top:1px dashed var(--line);
+                 font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); line-height:1.45; }
+  #inMeta.bad { color:var(--bad); font-weight:600; }
+  #inMeta.warn { color:var(--warn); font-weight:600; }
+  #inMeta.good { color:var(--good); }
+
+  @media (max-width: 640px) {
+    .dv-pick-wrap { width:2.6em; height:2.5em; }
+  }
