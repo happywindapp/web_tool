@@ -23,7 +23,8 @@ const PdfDocState = (() => {
   // pdf.js field objects → [{ name, type, value, options: [[export, label]], multiline, readOnly, page, ids, on }] (one entry per field; radio = one entry, its widgets' export values as options).
   async function readFields(pdf) {
     const all = await pdf.getFieldObjects().catch(e => { console.warn("One Editor PDF form:", e); return null; }), out = [];
-    for (const [name, list] of Object.entries(all || {})) {
+    // pdf.js 6 hands a Map over (older builds a plain object).
+    for (const [name, list] of all instanceof Map ? all : Object.entries(all || {})) {
       const ws = (list || []).filter(w => w.type && w.page >= 0);
       if (!ws.length) continue;
       const w = ws[0], type = { text: "text", checkbox: "checkbox", radiobutton: "radio", combobox: "choice", listbox: "choice", signature: "signature" }[w.type];

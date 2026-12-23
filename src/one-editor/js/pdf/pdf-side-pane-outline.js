@@ -2,12 +2,13 @@
 const PdfSide = (() => {
   const { mk, button } = PowerUi, T2 = PdfOutlineTree;
 
+  // tab: switch to it; none (☰ / ✕): open the last one or close.
   function toggle(t, tab) {
-    t.side = t.side && (!tab || t.side === tab) ? null : tab || t.lastSide || "bm";
+    t.side = tab || (t.side ? null : t.lastSide || "bm");
     if (t.side) t.lastSide = t.side;
     PdfView.paint(t);
-    if (t.side) PdfDocState.ready(t).then(() => PdfView.paint(t), e => StatusBar.msg(T("Không đọc được bookmark / form: {msg}", { msg: e.message }), "bad"));
   }
+  const load = t => PdfDocState.ready(t).then(() => PdfView.paint(t, true), e => StatusBar.msg(T("Không đọc được bookmark / form: {msg}", { msg: e.message }), "bad"));
 
   // Page position of a bookmark in the tab now (-1 = its page is gone).
   function where(t) {
@@ -71,12 +72,7 @@ const PdfSide = (() => {
       row.ondblclick = () => rename(t, node.id);
       list.append(row);
     }
-    list.onkeydown = e => {
-      if (e.key === "F2") rename(t);
-      else if (e.key === "Delete") remove(t);
-      else return;
-      e.preventDefault();
-    };
+    list.tabIndex = -1;
     box.append(tools, list);
   }
 
@@ -85,6 +81,7 @@ const PdfSide = (() => {
     const pane = t.ui.side;
     pane.hidden = !t.side;
     if (!t.side) return;
+    if (!t.docP) load(t);
     const key = [t.side, I18n.lang, t.outline === undefined ? "?" : "", t.fields?.length ?? "?", t.bmSel].join("|");
     if (!force && pane.dataset.key === key && t.sideOutline === t.outline && t.sidePages === t.pages) return;
     Object.assign(t, { sideOutline: t.outline, sidePages: t.pages });
@@ -95,7 +92,19 @@ const PdfSide = (() => {
     close.className = "fi-nav";
     head.append(tab("bm", "🔖 " + T("Bookmark")), tab("form", "📝 " + T("Form") + (t.fields?.length ? " (" + t.fields.length + ")" : "")), close);
     if (t.side === "bm") outline(t, body); else PdfFormPane.render(t, body);
+    const had = pane.contains(document.activeElement);
     pane.replaceChildren(head, body);
+    if (had) (body.querySelector(".pdt-bm.on") || body.querySelector(".pdt-bms"))?.focus({ preventScroll: true });
   }
+  // F2 / Delete on the bookmark list (window capture: the editor's own shortcuts listen on document capture).
+  window.addEventListener("keydown", e => {
+    const t = PdfView.active(), a = document.activeElement;
+    if (!t || t.side !== "bm" || !a?.closest?.(".pdt-bms") || !t.ui.side.contains(a) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "F2") rename(t);
+    else if (e.key === "Delete") remove(t);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   return { toggle, render, rename, go, where };
 })();

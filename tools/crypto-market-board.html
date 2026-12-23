@@ -2018,10 +2018,9 @@ I18n.add({
   "Token ERC-20 trên Ethereum (top {n})": "Ethereum ERC-20 Tokens (top {n})",
   "Giao dịch Ethereum gần nhất": "Recent Ethereum Transactions",
   "Số dư SOL": "SOL Balance",
-  "Tài khoản SPL token": "SPL Token Accounts",
   "Giao dịch gần nhất": "Recent Transactions",
-  "SPL Token có số dư": "SPL Tokens Held",
   "Giao dịch Solana gần nhất": "Recent Solana Transactions",
+  "Địa chỉ chưa có giao dịch gần đây.": "No recent transactions for this address.",
   "Địa chỉ không hợp lệ (hỗ trợ BTC: 1…/3…/bc1…, EVM: 0x…, Solana: Base58).": "Invalid address (supports BTC: 1…/3…/bc1…, EVM: 0x…, Solana: Base58).",
   "Explorer đang giới hạn tốc độ, thử lại sau {n}s.": "Explorer rate limit reached, retry in {n}s.",
 
@@ -5022,21 +5021,13 @@ const MultiWallet = (() => {
   }
 
   async function lookupSol(addr) {
-    const [bal, sigs, toks] = await Promise.all([
+    const [bal, sigs] = await Promise.all([
       rpc(SOL_RPC, "getBalance", [addr]),
       rpc(SOL_RPC, "getSignaturesForAddress", [addr, { limit: 20 }]).catch(() => []),
-      rpc(SOL_RPC, "getTokenAccountsByOwner", [addr, { programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }, { encoding: "jsonParsed" }]).catch(() => null),
     ]);
     const sol = (bal && bal.value ? +bal.value : 0) / 1e9;
-    const spl = [];
-    if (toks && Array.isArray(toks.value)) {
-      for (const acc of toks.value) {
-        const info = acc?.account?.data?.parsed?.info, amt = info?.tokenAmount?.uiAmount;
-        if (amt > 0) spl.push({ mint: info.mint || "", bal: +amt });
-      }
-    }
     const txs = (Array.isArray(sigs) ? sigs : []).map(s => ({ sig: s.signature, time: (s.blockTime || 0) * 1000, slot: s.slot, ok: !s.err }));
-    return { chain: "sol", addr, sol, spl: spl.slice(0, 25), splTotal: spl.length, txs };
+    return { chain: "sol", addr, sol, txs };
   }
 
   return { detect, lookupEvm, lookupSol, EVM_CHAINS };
@@ -6178,7 +6169,7 @@ const PortfolioDlg = (() => {
     try {
       const syms = [...new Set(["BTC", ...held.map(h => h.sym)])];
       const map = new Map();
-      await Promise.all(syms.map(async s => { const b = await DailyBars.get(Coins.pair(s), days + 20); if (b && b.length) map.set(s, b); }));
+      await Promise.all(syms.map(async s => { const b = await DailyBars.get(Coins.pair(s)); if (b && b.length > 2) map.set(s, b.slice(0, -1)); }));
       if (my !== seq) return;
       const res = PortfolioMath.equityCurve(held, map, map.get("BTC"), days);
       if (!res) { box.innerHTML = `<p class="muted">${e(T("Không đủ lịch sử chung giữa các coin trong kỳ này."))}</p>`; return; }
@@ -6198,6 +6189,18 @@ const PortfolioDlg = (() => {
     }
   }
 
+  function rebalSummaryHtml(held) {
+    const plan = PortfolioMath.rebalance(held, targets, extraUsd);
+    if (!plan) return "";
+    return plan.items.map(it => {
+      const act = it.action === "hold" ? `<span class="muted">${e(T("Giữ nguyên"))}</span>`
+        : `<b class="${it.action === "buy" ? "up" : "down"}">${e(it.action === "buy" ? T("Mua") : T("Bán"))} ${e(Fmt.moneyBig(Math.abs(it.diffUsd)))}</b>`;
+      const qty = it.action !== "hold" ? (it.diffQty > 0 ? "+" : "") + e(Fmt.qty(it.diffQty)) + " " + e(it.sym) : "—";
+      const tr = $("toolDlg").querySelector(`tr[data-rbrow="${it.sym}"]`);
+      if (tr) { tr.querySelector("[data-rbact]").innerHTML = act; tr.querySelector("[data-rbqty]").textContent = qty; }
+    }), `<p class="sc-note">${e(T("Tổng % nhập: {w}% (tự chuẩn hoá về 100%). Tổng danh mục sau cân bằng: {v}.", { w: Fmt.en(plan.weightSum, 1), v: Fmt.moneyBig(plan.totalTarget) }))}</p>`;
+  }
+
   function rebalHtml() {
     const held = heldRows().filter(r => r.price > 0);
     if (!held.length) return `<p class="muted">${e(T("Thêm vị thế (số lượng > 0) trong ★ Danh mục trước khi dùng Cân bằng lại."))}</p>`;
@@ -6211,11 +6214,11 @@ const PortfolioDlg = (() => {
         const it = plan && plan.items.find(x => x.sym === r.sym);
         const act = !it || it.action === "hold" ? `<span class="muted">${e(T("Giữ nguyên"))}</span>`
           : `<b class="${it.action === "buy" ? "up" : "down"}">${e(it.action === "buy" ? T("Mua") : T("Bán"))} ${e(Fmt.moneyBig(Math.abs(it.diffUsd)))}</b>`;
-        return `<tr><td><b>${e(r.sym)}</b></td><td>${e(Fmt.moneyBig(r.qty * r.price))}</td><td>${e(Fmt.en(it ? it.curPct : 0, 1))}%</td>`
+        return `<tr data-rbrow="${e(r.sym)}"><td><b>${e(r.sym)}</b></td><td>${e(Fmt.moneyBig(r.qty * r.price))}</td><td>${e(Fmt.en(it ? it.curPct : 0, 1))}%</td>`
           + `<td><input type="number" class="rb-w" data-rb="${e(r.sym)}" min="0" max="100" step="0.5" value="${e(targets[r.sym])}"></td>`
-          + `<td>${act}</td><td class="muted">${it && it.action !== "hold" ? (it.diffQty > 0 ? "+" : "") + e(Fmt.qty(it.diffQty)) + " " + e(r.sym) : "—"}</td></tr>`;
+          + `<td data-rbact>${act}</td><td class="muted" data-rbqty>${it && it.action !== "hold" ? (it.diffQty > 0 ? "+" : "") + e(Fmt.qty(it.diffQty)) + " " + e(r.sym) : "—"}</td></tr>`;
       }).join("") + `</tbody></table>`
-      + (plan ? `<p class="sc-note">${e(T("Tổng % nhập: {w}% (tự chuẩn hoá về 100%). Tổng danh mục sau cân bằng: {v}.", { w: Fmt.en(plan.weightSum, 1), v: Fmt.moneyBig(plan.totalTarget) }))}</p>` : "");
+      + `<div id="rbNote">${plan ? `<p class="sc-note">${e(T("Tổng % nhập: {w}% (tự chuẩn hoá về 100%). Tổng danh mục sau cân bằng: {v}.", { w: Fmt.en(plan.weightSum, 1), v: Fmt.moneyBig(plan.totalTarget) }))}</p>` : ""}</div>`;
   }
 
   function render() {
@@ -6265,8 +6268,11 @@ const PortfolioDlg = (() => {
     });
     dlg.addEventListener("input", ev => {
       if (dlg.dataset.kind !== "portfolio" || tab !== "rebal") return;
-      if (ev.target.id === "rbExtra") { extraUsd = +ev.target.value || 0; render(); const el = $("rbExtra"); if (el) el.focus(); }
-      if (ev.target.dataset.rb) { targets[ev.target.dataset.rb] = +ev.target.value || 0; render(); const el = dlg.querySelector(`[data-rb="${ev.target.dataset.rb}"]`); if (el) el.focus(); }
+      if (ev.target.id === "rbExtra") extraUsd = +ev.target.value || 0;
+      else if (ev.target.dataset.rb) targets[ev.target.dataset.rb] = +ev.target.value || 0;
+      else return;
+      const note = $("rbNote");
+      if (note) note.innerHTML = rebalSummaryHtml(heldRows().filter(r => r.price > 0));
     });
     dlg.addEventListener("close", () => { seq++; if (chart) { chart.destroy(); chart = null; } });
   }
@@ -7916,11 +7922,11 @@ const WalletView = (() => {
     const tokRows = s.tokens.map(t => `<tr><td><b>${e(t.sym)}</b> <span class="muted">${e(t.name)}</span></td><td class="r">${e(Fmt.qty(t.bal))}</td><td class="r">${t.usd != null ? e(Fmt.moneyBig(t.usd)) : "—"}</td></tr>`).join("");
     const txRows = s.txs.map(t => {
       const dir = t.from.toLowerCase() === s.addr.toLowerCase() ? ["Gửi", "down"] : ["Nhận", "up"];
-      return `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://etherscan.io/tx/${e(t.hash)}" ${WalletUi.LINK}><code>${e(t.hash.slice(0, 12))}…</code></a></td>`
+      return `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://etherscan.io/tx/${encodeURIComponent(t.hash)}" ${WalletUi.LINK}><code>${e(t.hash.slice(0, 12))}…</code></a></td>`
         + `<td class="${dir[1]}">${e(T(dir[0]))}</td><td class="r">${e(Fmt.qty(t.val))} ETH</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`;
     }).join("");
     return `<div class="wl-head"><span class="badge">EVM (ETH · Base · Arb · BSC)</span> <code class="wl-full">${e(s.addr)}</code>`
-      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://etherscan.io/address/${e(s.addr)}" ${WalletUi.LINK}>Etherscan ↗</a></div>`
+      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://etherscan.io/address/${encodeURIComponent(s.addr)}" ${WalletUi.LINK}>Etherscan ↗</a></div>`
       + `<div class="cards">${nativeCards}</div>`
       + (tokRows ? `<div class="wl-sec"><b>${e(T("Token ERC-20 trên Ethereum (top {n})", { n: s.tokens.length }))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>Token</th><th class="r">${e(T("Số dư"))}</th><th class="r">${e(T("Giá trị"))}</th></tr></thead><tbody>${tokRows}</tbody></table></div>` : "")
       + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Ethereum gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Tx</th><th>${e(T("Hướng"))}</th><th class="r">${e(T("Giá trị"))}</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>` : "");
@@ -7928,13 +7934,12 @@ const WalletView = (() => {
 
   function paintSol(s) {
     const px = Coins.row("SOL").last || 0, usd = px ? ` <span class="muted">≈ ${e(Fmt.moneyBig(s.sol * px))}</span>` : "";
-    const txRows = s.txs.map(t => `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://solscan.io/tx/${e(t.sig)}" ${WalletUi.LINK}><code>${e(t.sig.slice(0, 14))}…</code></a></td><td class="r">${e(Fmt.en(t.slot))}</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`).join("");
-    const splRows = s.spl.map(t => `<tr><td><code>${e(t.mint.slice(0, 10))}…${e(t.mint.slice(-6))}</code></td><td class="r">${e(Fmt.qty(t.bal))}</td></tr>`).join("");
+    const txRows = s.txs.map(t => `<tr><td class="muted">${t.time ? e(Fmt.date(t.time)) : "—"}</td><td><a href="https://solscan.io/tx/${encodeURIComponent(t.sig)}" ${WalletUi.LINK}><code>${e(t.sig.slice(0, 14))}…</code></a></td><td class="r">${e(Fmt.en(t.slot))}</td><td class="${t.ok ? "up" : "down"}">${t.ok ? "✔" : "✖"}</td></tr>`).join("");
     return `<div class="wl-head"><span class="badge">Solana</span> <code class="wl-full">${e(s.addr)}</code>`
-      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://solscan.io/account/${e(s.addr)}" ${WalletUi.LINK}>Solscan ↗</a></div>`
-      + `<div class="cards">${stat(T("Số dư SOL"), `${e(Fmt.qty(s.sol))} SOL${usd}`)}${stat(T("Tài khoản SPL token"), e(Fmt.en(s.splTotal)))}${stat(T("Giao dịch gần nhất"), e(Fmt.en(s.txs.length)))}</div>`
-      + (splRows ? `<div class="wl-sec"><b>${e(T("SPL Token có số dư"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>Mint</th><th class="r">${e(T("Số dư"))}</th></tr></thead><tbody>${splRows}</tbody></table></div>` : "")
-      + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Solana gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Signature</th><th class="r">Slot</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>` : "");
+      + `<button class="wl-cp" data-copy="${e(s.addr)}" title="${e(T("Chép"))}">⧉</button> <a href="https://solscan.io/account/${encodeURIComponent(s.addr)}" ${WalletUi.LINK}>Solscan ↗</a></div>`
+      + `<div class="cards">${stat(T("Số dư SOL"), `${e(Fmt.qty(s.sol))} SOL${usd}`)}${stat(T("Giao dịch gần nhất"), e(Fmt.en(s.txs.length)))}</div>`
+      + (txRows ? `<div class="wl-sec"><b>${e(T("Giao dịch Solana gần nhất"))}</b></div><div class="wl-scroll"><table class="wl-tbl"><thead><tr><th>${e(T("Thời gian"))}</th><th>Signature</th><th class="r">Slot</th><th></th></tr></thead><tbody>${txRows}</tbody></table></div>`
+        : `<p class="muted wl-pad">${e(T("Địa chỉ chưa có giao dịch gần đây."))}</p>`);
   }
 
   function paintResult() {
@@ -9500,9 +9505,13 @@ const Board = (() => {
     return toks.length ? list.filter(r => toks.some(t => r.sym.startsWith(t) || (t.length > 2 && (r.name || "").toUpperCase().includes(t)))) : list;
   }
 
+  let futPaintAt = 0;
   function draw(force = false) {
     if (S.view) { Controls.count(); return; }
-    if (S.tab === "futures") { subBar(); FuturesPanel.renderPanel(); if (FuturesPanel.isCustomMode()) { Controls.count(); return; } }
+    if (S.tab === "futures") {
+      if (force || Date.now() - futPaintAt > 5000) { futPaintAt = Date.now(); subBar(); FuturesPanel.renderPanel(); }
+      if (FuturesPanel.isCustomMode()) { Controls.count(); return; }
+    }
     const all = rows(), list = filtered(all), cols = BoardCols.visible(S.tab, { ...opts, pos: opts.pos && Holdings.any() });
     S.missing = S.tab === "watch" && Coins.ready() && !S.loading ? Watch.all().filter(s => !Coins.known(s)) : [];
     PortfolioBar.render(S.tab === "watch" && opts.pos ? all : null);

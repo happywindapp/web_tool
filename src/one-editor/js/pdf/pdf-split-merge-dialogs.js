@@ -78,7 +78,8 @@ const PdfSplitMerge = (() => {
       const zip = out === "zip" ? await LocalFs.saveTarget(PdfSplitPlan.base(t.doc.name) + "-split.zip") : null;
       if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
       const off = PdfLayout.watch(ui);
-      const files = await PdfBuild.parts(PdfEdit.srcList(t), r.list.map(x => x.pages.map(k => t.pages[k])), PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length }))).finally(off);
+      const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
+      const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists })).finally(off);
       if (!dir) {
         await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
         StatusBar.msg(T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }), "good");

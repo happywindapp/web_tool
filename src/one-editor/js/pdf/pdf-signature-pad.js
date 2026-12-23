@@ -55,7 +55,7 @@ const PdfSignPad = (() => {
         if (!/^image\/(png|jpeg)$/.test(f.type)) { hint.textContent = T("Chỉ nhận ảnh PNG hoặc JPEG."); return; }
         try { await show({ blob: f, ...(await dims(f)) }); hint.textContent = T("Ảnh “{name}” — PNG nền trong suốt sẽ đẹp nhất.", { name: f.name }); } catch (e) { hint.textContent = e.message; }
       };
-      row.append(button(T("Xoá"), clear), button(T("🖼 Chọn ảnh…"), () => file.click()), color, file);
+      row.append(button(T("↺ Ký lại"), clear), button(T("🖼 Chọn ảnh…"), () => file.click()), color, file);
       keepL.append(keep, " " + T("Nhớ chữ ký này trong trình duyệt này"));
       const ui = SplitJoin.dialog(T("✍ Chữ ký"), [cv, row, keepL, hint], T("Đặt lên trang"), async () => {
         const r = picked || (inked ? await trimmed(cv) : null);

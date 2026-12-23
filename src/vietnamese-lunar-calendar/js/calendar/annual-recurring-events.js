@@ -79,8 +79,9 @@ const AnnualEvents = (() => {
     return out;
   }
 
-  // RFC 5545 escaping + 75-octet folding.
+  // RFC 5545 escaping + 75-char line folding.
   const icsEsc = s => String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+  const foldLine = line => line.length <= 75 ? line : line.replace(/(.{74})(?=.)/g, "$1\r\n ");
   const ymd = jd => { const s = LunarCal.jdToDate(jd); return `${s.y}${pad(s.m)}${pad(s.d)}`; };
 
   function toIcs(list, startYear, years = 3, opts = {}) {
@@ -95,8 +96,8 @@ const AnnualEvents = (() => {
     ];
     const addEvent = (uid, jd, summary, desc) => {
       lines.push("BEGIN:VEVENT", `UID:${uid}@web-tool-lunar`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(jd)}`,
-        `DTEND;VALUE=DATE:${ymd(jd + 1)}`, `SUMMARY:${icsEsc(summary)}`);
-      if (desc) lines.push(`DESCRIPTION:${icsEsc(desc)}`);
+        `DTEND;VALUE=DATE:${ymd(jd + 1)}`, foldLine(`SUMMARY:${icsEsc(summary)}`));
+      if (desc) lines.push(foldLine(`DESCRIPTION:${icsEsc(desc)}`));
       lines.push("END:VEVENT");
     };
     const count = Math.max(1, Math.min(10, Number(years) || 3));

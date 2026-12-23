@@ -6,8 +6,8 @@ const PdfView = (() => {
   const btn = (text, tip, run, cls = "fi-nav") => { const b = el("button", cls, text); b.type = "button"; b.dataset.tip = tip; b.onclick = run; return b; };
 
   function build(rec) {
-    const t = { rec, doc: rec.doc, srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, mode: "grid", cur: null, busy: "", err: null, need: null, ask: false, loading: null, thumbs: new Map() };
-    const ui = t.ui = { root: el("div", "fi pdt"), bar: el("div", "fi-bar"), title: el("b", "tr-title"), info: el("span", "fi-count"), range: el("input", "pdt-range"), body: el("div", "pdt-body"), note: el("div", "pdt-note") };
+    const t = { rec, doc: rec.doc, srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, mode: "grid", cur: null, busy: "", err: null, need: null, ask: false, loading: null, thumbs: new Map(), form: {}, imgs: new Map(), side: null };
+    const ui = t.ui = { root: el("div", "fi pdt"), bar: el("div", "fi-bar"), title: el("b", "tr-title"), info: el("span", "fi-count"), range: el("input", "pdt-range"), main: el("div", "pdt-main"), body: el("div", "pdt-body"), side: el("div", "pdt-side"), note: el("div", "pdt-note") };
     const E = PdfEdit;
     ui.range.type = "text";
     ui.range.spellcheck = false;
@@ -26,6 +26,9 @@ const PdfView = (() => {
       insert: btn("＋📄 ▾", "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…", () => insertMenu(t)),
       layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
       split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
+      sign: btn("✍", "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…", () => PdfMarks.start(t)),
+      stamp: btn("🏷", "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…", () => PdfStamp.dialog(t)),
+      side: btn("☰", "Bookmark và form (khung bên phải)", () => PdfSide.toggle(t)),
       undo: btn("↶", "Hoàn tác (Ctrl+Z)", () => E.undo(t)),
       redo: btn("↷", "Làm lại (Ctrl+Y)", () => E.redo(t)),
       save: btn("💾", "Lưu (Ctrl+S)", () => E.save(t, false)),
@@ -34,7 +37,9 @@ const PdfView = (() => {
     ui.bar.append(ui.title, ui.info, ui.mode, ui.range, ...Object.values(ui.b));
     ui.root.dataset.i18nSkip = "";
     ui.root.hidden = true;
-    ui.root.append(ui.bar, ui.note, ui.body);
+    ui.side.hidden = true;
+    ui.main.append(ui.body, ui.side);
+    ui.root.append(ui.bar, ui.note, ui.main);
     PdfGrid.wire(t);
     PdfPage.wire(t);
     tabs.set(t.doc.id, t);
@@ -71,6 +76,7 @@ const PdfView = (() => {
       }
       const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
       t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
+      PdfDocState.restore(t, st);
       if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
     } catch (e) {
       console.warn("One Editor PDF open:", e);
@@ -88,7 +94,8 @@ const PdfView = (() => {
     for (const s of t.srcs) if (s) PdfEngine.close(s.pdf);
     PdfGrid.clear(t);
     const pw = t.srcs[0]?.password ?? null;
-    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null });
+    for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url);
+    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null, docP: null, outline: undefined, outline0: undefined, fields: undefined, form: {}, flatten: false, imgs: new Map(), mkSel: null, bmSel: null, sheet: null });
     t.rec.blob = blob;
     t.rec.state = null;
     await ensure(t, pw || undefined);
@@ -100,7 +107,8 @@ const PdfView = (() => {
     paint(t);
   }
 
-  function paint(t) {
+  // force: rebuild the ☰ pane too.
+  function paint(t, force) {
     const { ui, doc } = t, n = t.pages.length, ready = !!t.srcs.length && !t.need && !t.err;
     ui.title.textContent = "📕 " + doc.name;
     ui.title.title = doc.name;
@@ -112,7 +120,8 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    ui.b.side.classList.toggle("on", !!t.side);
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;
     ui.b.save.disabled = !idle;
@@ -124,9 +133,10 @@ const PdfView = (() => {
     else if (t.need) ui.note.append(PdfEdit.passwordForm(t, pw => ensure(t, pw)));
     else if (t.loading) ui.note.append(el("p", "", T("Đang mở PDF…")));
     ui.note.hidden = !ui.note.childNodes.length;
-    ui.body.hidden = !ready;
+    ui.body.hidden = ui.main.hidden = !ready;
     if (ready) (t.mode === "grid" ? PdfGrid : PdfPage).render(t);
     ui.body.classList.toggle("page", t.mode === "page");
+    if (ready) PdfSide.render(t, force); else ui.side.hidden = true;
   }
 
   // Views.refresh: the active PDF tab replaces the editor of that view.
@@ -145,10 +155,10 @@ const PdfView = (() => {
   Docs.on((type, doc) => {
     const t = tabs.get(doc.id);
     if (!t) return;
-    if (type === "remove") { for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
+    if (type === "remove") { for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
     else if (type === "rename" && visible(t)) paint(t);
   });
-  const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t); });
+  const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t, true); });
   I18n.onChange(repaint);
   // Tab built and its file open (no password / permission pending) → t, else null.
   async function ready(id) { const t = get(id); if (!t) return null; await ensure(t); return t.srcs.length && !t.need && !t.err ? t : null; }

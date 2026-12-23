@@ -2744,6 +2744,156 @@ I18n.add({
   "Đây là điện MT (.fin)": "This is an MT message (.fin)", "Mở tool Điện MT": "Open the MT message tool",
   "(không mang được dữ liệu: {msg} — hãy dán lại trong tool)": "(could not carry the data: {msg} — paste it again in that tool)",
   "(dữ liệu quá lớn để mang qua link — hãy mở file .fin trong tool)": "(too much data for a link — open the .fin file in that tool)",
+
+  "📄 Đọc": "📄 Read",
+  "⇄ So sánh": "⇄ Diff",
+  "🔧 Soạn / Sửa": "🔧 Compose / Edit",
+  "📊 Thống kê": "📊 Stats",
+  "📖 Tra cứu": "📖 Reference",
+  "Chuyển chế độ làm việc": "Switch working mode",
+  "Mở 1 hay nhiều file log / .zip / .gz (hoặc kéo-thả nhiều file vào trang)": "Open one or more log / .zip / .gz files (or drag & drop multiple files onto the page)",
+  "⇅ Gộp giờ": "⇅ Merge by time",
+  "Gộp & sắp xếp lại toàn bộ message theo thứ tự thời gian SendingTime (tag 52) — hữu ích sau khi mở nhiều file IN/OUT": "Merge and sort all messages chronologically by SendingTime (tag 52) — useful after opening multiple IN/OUT logs",
+  "🔧 Sửa 9/10": "🔧 Fix 9/10",
+  "Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu": "Recompute BodyLength (9) and CheckSum (10) for every message with wrong 9/10 in the input box",
+  "Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)": "Name your firm's custom tags, value meanings, sensitive tags, parent/child link tags (CSV or QuickFIX XML, stored in the browser)",
+  "Tìm: 35=8 !35=0 38>1000 has:373": "Search: 35=8 !35=0 38>1000 has:373",
+  "Hỗ trợ: chữ tự do, tag=giá trị, phủ định (!35=0 / -55=ABC), so sánh số (38>1000, 44<=99000), tồn tại tag (has:373, !has:58), chuỗi có dấu cách trong ngoặc kép": "Supports: free text, tag=value, negation (!35=0 / -55=ABC), numeric comparison (38>1000, 44<=99000), tag presence (has:373, !has:58), and quoted phrases",
+
+  "Nhảy cóc SeqNum (34): phiên {session} thiếu từ {from} đến {to}": "SeqNum (34) gap: session {session} missing {from} to {to}",
+  "Trùng SeqNum (34)={seq} trong phiên {session} (không có 43=Y)": "Duplicate SeqNum (34)={seq} in session {session} (without 43=Y)",
+  "SeqNum (34)={seq} lùi sau {expected} trong phiên {session}": "SeqNum (34)={seq} went backward after {expected} in session {session}",
+  "Trùng ClOrdID (11)={id} với message #{prev} nhưng nội dung khác": "Duplicate ClOrdID (11)={id} with message #{prev} but different payload",
+  "Khối lượng không khớp: CumQty(14)={cum} + LeavesQty(151)={leaves} ≠ OrderQty(38)={qty}": "Quantity mismatch: CumQty(14)={cum} + LeavesQty(151)={leaves} ≠ OrderQty(38)={qty}",
+  "ExecType(150)={exec} là khớp lệnh nhưng LastQty(32)={val} ≤ 0": "ExecType(150)={exec} is a fill but LastQty(32)={val} ≤ 0",
+  "Lệnh giới hạn (40=2 Limit) nhưng thiếu Price (44)": "Limit order (40=2) is missing Price (44)",
+  "TimeInForce(59)=6 (GTD) nhưng thiếu ExpireDate (432) hoặc ExpireTime (126)": "TimeInForce(59)=6 (GTD) is missing ExpireDate (432) or ExpireTime (126)",
+  "SettlDate(64)={settl} nhỏ hơn TradeDate(75)={trade}": "SettlDate(64)={settl} precedes TradeDate(75)={trade}",
+  "SettlValue(6464)={sv} lệch với SL × Giá ({expected})": "SettlValue(6464)={sv} differs from Qty × Price ({expected})",
+
+  "Kiểm tra: {e} lỗi · {w} cảnh báo": "Check: {e} errors · {w} warnings",
+  "Hợp lệ (9 BodyLength & 10 CheckSum tự tính đúng).": "Valid (9 BodyLength & 10 CheckSum auto-computed).",
+  "Nạp khung mẫu": "Load template",
+  "Giờ UTC": "UTC now",
+  "Cập nhật 52/60 về giờ UTC hiện tại": "Update tags 52/60 to current UTC time",
+  "Tăng tag 34 MsgSeqNum thêm 1": "Increment tag 34 MsgSeqNum by 1",
+  "Sinh mã ClOrdID (11) mới": "Generate a new ClOrdID (11)",
+  "Chèn lỗi test QA vào bản xem trước": "Inject a QA test fault into the preview",
+  "Không chèn lỗi": "No fault injection",
+  "Sai CheckSum (10)": "Wrong CheckSum (10)",
+  "Sai BodyLength (9)": "Wrong BodyLength (9)",
+  "Cắt mất tag 10": "Truncate tag 10",
+  "Thêm Side=9 sai enum": "Append invalid Side=9",
+  "Danh sách tag": "Tag list",
+  "Đang sửa bản sao của message #{n}": "Editing a copy of message #{n}",
+  "Thêm tag": "Add tag",
+  "Kiểu": "Type",
+  "Lên": "Move up",
+  "Xuống": "Move down",
+  "Xoá tag": "Remove tag",
+  "Bản xem trước (tự tính 9/10)": "Preview (auto 9/10)",
+  "Thêm vào ô Dữ liệu FIX": "Append to FIX data",
+  "Thay thế message #{n}": "Replace message #{n}",
+
+  "Chọn từ dữ liệu đang mở…": "Pick from loaded data…",
+  "Dán hoặc chọn 2 message FIX ở trên để so sánh theo từng tag.": "Paste or pick 2 FIX messages above to compare tag by tag.",
+  "Dán message FIX A…": "Paste FIX message A…",
+  "Dán message FIX B…": "Paste FIX message B…",
+  "Khác: {n}": "Diff: {n}",
+  "Chỉ A: {n}": "Only A: {n}",
+  "Chỉ B: {n}": "Only B: {n}",
+  "Giống: {n}": "Same: {n}",
+  "Đã bỏ qua {n} tag kỹ thuật": "Skipped {n} technical tags",
+  "Hai message giống nhau hoàn toàn theo tiêu chí đang chọn.": "Both messages are identical under the current criteria.",
+  "Bỏ qua tag kỹ thuật (8/9/10/34/52/60/122/369/11/17)": "Ignore technical tags (8/9/10/34/52/60/122/369/11/17)",
+  "Chỉ xem khác biệt": "Show differences only",
+  "Đổi A ⇄ B": "Swap A ⇄ B",
+  "Chép Markdown": "Copy Markdown",
+
+  "Không có message lỗi/cảnh báo trong bảng đang lọc.": "No error or warning messages in the filtered table.",
+  "✔ Đã rút gọn {n} dòng log JSON.": "✔ Unwrapped {n} JSON log lines.",
+  "Các message đã đúng thứ tự thời gian SendingTime (52).": "Messages are already in SendingTime (52) order.",
+  "✔ Đã gộp & sắp xếp message theo SendingTime (52).": "✔ Merged & sorted messages by SendingTime (52).",
+  "Không có message nào sai BodyLength (9) hoặc CheckSum (10).": "No messages have wrong BodyLength (9) or CheckSum (10).",
+  "✔ Đã tính lại 9/10 cho {n} message.": "✔ Recomputed 9/10 for {n} messages.",
+  "✖ Không tìm thấy file log FIX hợp lệ nào.": "✖ No valid FIX log files found.",
+  "(đã dừng ở giới hạn dung lượng)": "(stopped at size limit)",
+  "✔ Đã mở {n} file — bấm “⇅ Gộp giờ” nếu cần sắp xếp theo SendingTime (52).": "✔ Opened {n} files — click “⇅ Merge by time” to sort by SendingTime (52).",
+  "✖ Không đọc được file: {msg}": "✖ Could not read file: {msg}",
+  "So sánh với…": "Compare with…",
+  "Sửa / Clone": "Edit / Clone",
+  "Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10": "Open a copy of this message in Compose / Edit mode to edit tags and recompute 9/10",
+  "So sánh message này với message khác trong chế độ So sánh": "Compare this message against another in Diff mode",
+  "Lọc bảng theo {tag}={val}": "Filter table by {tag}={val}",
+  "Sắp xếp cột {col}": "Sort column {col}",
+  "✔ Đã thêm message vào cuối ô Dữ liệu FIX.": "✔ Appended message to the end of FIX data.",
+  "✔ Đã thay thế message #{n}.": "✔ Replaced message #{n}.",
+
+  "còn {n}": "leaves {n}",
+  "Từ chối ({n}): {msg}": "Rejected ({n}): {msg}",
+  "Chưa thấy phản hồi (ER/ACK) cho yêu cầu cuối": "No response (ER/ACK) seen yet for the last request",
+  "Tóm tắt chuỗi lệnh": "Order chain summary",
+  "Sửa: {n}": "Amends: {n}",
+  "Sơ đồ luồng": "Flow diagram",
+  "Mở sơ đồ luồng Mermaid ở Diagram Editor": "Open Mermaid sequence diagram in Diagram Editor",
+  "Chép Mermaid": "Copy Mermaid",
+  "Chép mã Mermaid sequenceDiagram": "Copy Mermaid sequenceDiagram code",
+  "✔ Đã chép mã Mermaid ({n} bước).": "✔ Copied Mermaid code ({n} steps).",
+  "Quá {n} message — hãy bấm “Chép Mermaid”.": "More than {n} messages — click “Copy Mermaid”.",
+  "Khớp lệnh": "Fills",
+  "Đặt lệnh": "Orders",
+  "Mua": "Buy",
+  "Bán": "Sell",
+  "{n} cảnh báo phiên (Seq/ClOrdID)": "{n} session alerts (Seq/ClOrdID)",
+  "Phát hiện log FIX bọc trong JSON / chuỗi escape (\\u0001) — rút gọn để đọc sạch hơn?": "Detected JSON-wrapped / escaped (\\u0001) FIX logs — unwrap for cleaner parsing?",
+  "Rút gọn log JSON": "Unwrap JSON logs",
+  "Đang hiện {shown}/{total} message.": "Showing {shown}/{total} messages.",
+  "Hiện thêm +1.000": "Show +1,000 more",
+  "Hiện tất cả": "Show all",
+
+  "Chọn 1 tag bên trái để xem chi tiết.": "Select a tag on the left to see its details.",
+  "Mô tả": "Description",
+  "Ghi chú spec {venue} v1.15 ({n} bảng message)": "{venue} spec v1.15 notes ({n} message tables)",
+  "Bắt buộc": "Required",
+  "Tuỳ chọn": "Optional",
+  "Chọn 1 loại message bên trái để xem chi tiết.": "Select a message type on the left to see its details.",
+  "Tạo mẫu message này": "Compose this message",
+  "Tag bắt buộc ({n})": "Required tags ({n})",
+  "Không có tag body bắt buộc.": "No required body tags.",
+  "Hiện {n}/{total} kết quả — gõ thêm để thu hẹp.": "Showing {n}/{total} results — type more to narrow down.",
+  "Nhóm": "Category",
+  "Mã lỗi 373": "Error code 373",
+  "Mô tả (spec {venue} v1.15)": "Description ({venue} spec v1.15)",
+  "Bảng mã lỗi Phụ lục 01 ({n} mã) — dùng ở tag 373 (SessionRejectReason) trên kết nối Server Sàn.": "Appendix 01 error codes ({n} codes) — used in tag 373 (SessionRejectReason) on the exchange-server connection.",
+  "Tag & Enum": "Tags & Enums",
+  "Loại message (35=)": "Message types (35=)",
+  "Mã lỗi 373 (CBTS)": "Error codes 373 (CBTS)",
+  "Tìm theo số tag, tên, mã lỗi (-34056) hoặc từ khoá…": "Search by tag number, name, error code (-34056) or keyword…",
+
+  "Từ điển riêng (CSV / QuickFIX XML)": "Custom dictionary (CSV / QuickFIX XML)",
+  "Mỗi dòng: tag,name,type,value,meaning,flags — dòng có value thêm ý nghĩa cho giá trị; flags: sensitive (che khi ẩn danh), link (nối chuỗi lệnh cha–con). Hỗ trợ mở trực tiếp file QuickFIX XML (FIX44.xml / FIX50.xml). Lưu trong trình duyệt này, áp lên mọi từ điển.": "One row per line: tag,name,type,value,meaning,flags — a row with value adds that value's meaning; flags: sensitive (masked when anonymizing), link (joins parent/child order chains). Also supports opening QuickFIX XML (FIX44.xml / FIX50.xml) directly. Stored in this browser, applied on top of every dictionary.",
+  "Mở file CSV / XML…": "Open CSV / XML file…",
+  "✔ Đã đọc QuickFIX XML: {f} tag · {e} giá trị enum.": "✔ Imported QuickFIX XML: {f} tags · {e} enum values.",
+  "✖ Không đọc được QuickFIX XML: {msg}": "✖ Could not parse QuickFIX XML: {msg}",
+
+  "Chưa có dữ liệu FIX để thống kê — hãy dán hoặc mở file ở chế độ Đọc.": "No FIX data to summarize yet — paste or open a file in Read mode.",
+  "Mục": "Item",
+  "Số lượng": "Count",
+  "Lỗi": "Errors",
+  "Cảnh báo": "Warnings",
+  "Không có dữ liệu.": "No data.",
+  "Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11).": "No SeqNum (34) gaps/duplicates or duplicate ClOrdID (11) detected.",
+  "Tổng message": "Total messages",
+  "Lỗi / Cảnh báo": "Errors / Warnings",
+  "Cảnh báo phiên (Seq/ClOrdID)": "Session alerts (Seq/ClOrdID)",
+  "Độ trễ RTT (min / avg / p95 / max)": "RTT latency (min / avg / p95 / max)",
+  "Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)": "FIX session health (SeqNum 34 & session events)",
+  "Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc": "Click an alert row to jump to that message in Read mode",
+  "Phiên": "Session",
+  "Theo loại message (MsgType)": "By message type (MsgType)",
+  "Theo mã CK (Symbol 55)": "By symbol (tag 55)",
+  "Theo mã lỗi Server Sàn (373)": "By exchange-server error code (373)",
+  "Theo chiều Gửi → Nhận": "By direction (Sender → Target)",
 });
   I18n.add = add;
 }
@@ -5346,8 +5496,16 @@ const FixKnow = (() => {
   const codeDoc = (tag, value) => load().code.get(`${tag}|${value}`) || "";
   const msgDoc = type => load().msg.get(type) || "";
   const firstSentence = s => { const m = /^(.{20,}?[.!?])(\s|$)/.exec(s); return m ? m[1] : s; };
+  const allErrors = () => [...load().hErr.entries()].map(([code, desc]) => ({ code, desc: fill(desc) }));
+  function allNotesForTag(tag) {
+    const out = [];
+    for (const [k, note] of load().hNote.entries()) {
+      if (k.endsWith("|" + tag)) out.push({ ...note, title: msgTitle(note.key), lines: note.lines.map(fill) });
+    }
+    return out;
+  }
 
-  return { setVenue: name => { venue = name; }, venue: () => venue, venueNote, venueValue, venueError, venuePurpose, fieldDoc, codeDoc, msgDoc, msgTitle, firstSentence };
+  return { setVenue: name => { venue = name; }, venue: () => venue, venueNote, venueValue, venueError, venuePurpose, fieldDoc, codeDoc, msgDoc, msgTitle, firstSentence, allErrors, allNotesForTag };
 })();
 // FIX wire codec: split tag=value by any delimiter, BodyLength/CheckSum computed on the SOH form (UTF-8 bytes), rebuild with correct 9/10.
 const FixCodec = (() => {
@@ -5393,7 +5551,27 @@ const FixCodec = (() => {
   const build = (pairs, { begin = "FIX.4.4", bodyLength } = {}) =>
     toWire(rebuild([{ tag: "8", value: begin }, ...pairs.map(([tag, value]) => ({ tag: String(tag), value: String(value) }))], bodyLength));
 
-  return { SOH, split, verify, rebuild, toWire, build, checksum };
+  // Recomputes 9 (BodyLength) and 10 (CheckSum) for every message in text that has wrong 9/10; keeps delimiter and non-FIX lines intact.
+  function rebuildAll(text, items) {
+    const lines = String(text || "").split("\n");
+    let count = 0;
+    for (const it of items) {
+      if (!it.delim) continue;
+      const fields = split(it.raw, it.delim);
+      if (!fields.length || fields[0].tag !== "8") continue;
+      const v = verify(fields);
+      if (v.checkSum.declared === null) continue;
+      if (v.checkSum.declared === v.checkSum.actual && Number(v.bodyLength.declared) === Number(v.bodyLength.actual)) continue;
+      const clean = fields.filter(f => f.tag !== null);
+      let raw = toWire(rebuild(clean), it.delim);
+      if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
+      lines[it.line - 1] = lines[it.line - 1].replace(it.raw, () => raw);
+      count++;
+    }
+    return { text: lines.join("\n"), count };
+  }
+
+  return { SOH, split, verify, rebuild, rebuildAll, toWire, build, checksum };
 })();
 // Finds FIX messages in pasted text / log files: any delimiter (SOH, |, ^A, <SOH>…), log prefix kept, several messages per line, other lines skipped.
 const FixLog = (() => {
@@ -5424,7 +5602,44 @@ const FixLog = (() => {
       const end = m.index + m[0].length;
       return seg.slice(0, seg.startsWith(delim, end) ? end + delim.length : end);
     }
-    return before.replace(/\s+$/, "");
+    return before.replace(/["}\],;\s]+$/, "");
+  }
+
+  // Detects JSON-wrapped or double-escaped FIX logs (e.g. Kibana/Splunk {"msg":"8=FIX.4.4\\u0001..."}) and unwraps them cleanly on user action.
+  const JSON_WRAP = /"(?:[^"\\\n]|\\.)*8=FIXT?\.\d\.\d(?:SP\d)?(?:[^"\\\n]|\\.)*"/g;
+  function hasJsonWrapped(text) {
+    return /"(?:[^"\\\n]|\\.)*8=FIXT?\.\d\.\d(?:SP\d)?(?:\\u0001|\\x01|\x01|\||\^A)/.test(String(text || ""));
+  }
+
+  function unwrapJsonLogs(text) {
+    const out = [];
+    let unwrapped = 0;
+    for (const rawLine of String(text || "").split("\n")) {
+      const line = rawLine.replace(/\r$/, "");
+      const hits = [...line.matchAll(JSON_WRAP)];
+      if (!hits.length) { out.push(line); continue; }
+      let ts = "";
+      try {
+        const obj = JSON.parse(line);
+        const t = obj.timestamp || obj.time || obj["@timestamp"] || obj.ts || "";
+        const dir = obj.direction || obj.dir || obj.level || "";
+        ts = [t, dir].filter(Boolean).join(" ");
+      } catch { /* partial JSON line: extract string literals only */ }
+      let pushed = false;
+      for (const h of hits) {
+        try {
+          const s = JSON.parse(h[0]);
+          const normalized = s.replace(/\\x01|\\u0001|\\001/gi, "\x01");
+          if (/8=FIXT?\.\d\.\d/.test(normalized)) {
+            out.push((ts ? ts + " " : "") + normalized.replace(/\r?\n/g, " ").trim());
+            unwrapped++;
+            pushed = true;
+          }
+        } catch { /* keep raw line below */ }
+      }
+      if (!pushed) out.push(line);
+    }
+    return { text: out.join("\n"), count: unwrapped };
   }
 
   function extract(text) {
@@ -5451,7 +5666,7 @@ const FixLog = (() => {
     return { items, skipped };
   }
 
-  return { extract, delimOf, label };
+  return { extract, delimOf, label, hasJsonWrapped, unwrapJsonLogs };
 })();
 // One extracted message × dictionary → fields tagged with section/group depth + issues {level, key, params, tag}; key is the Vietnamese text for T().
 const FixCheck = (() => {
@@ -5536,6 +5751,10 @@ const FixCheck = (() => {
     for (const t of dict.headerReq) if (fields.length && !fragment && !present.has(t)) add("error", "Thiếu tag header bắt buộc {tag} ({name})", { tag: t, name: FixDict.name(dict, t) }, t);
     if (msgDef) for (const t of msgDef.req) if (!present.has(t)) add("warn", "Thiếu tag bắt buộc {tag} ({name}) của {msg}", { tag: t, name: FixDict.name(dict, t), msg: msgDef.name }, t);
 
+    if (typeof FixCrossCheck !== "undefined" && fields.length) {
+      for (const x of FixCrossCheck.check(fields, type, dict)) issues.push(x);
+    }
+
     const worst = (tag) => issues.filter(x => x.tag === tag).reduce((a, x) => RANK[x.level] > RANK[a] ? x.level : a, "ok");
     fields.forEach(f => { f.level = f.tag === null ? "error" : worst(f.tag); });
     const level = issues.reduce((a, x) => RANK[x.level] > RANK[a] ? x.level : a, "ok");
@@ -5585,7 +5804,35 @@ const FixTime = (() => {
   // "YYYY-MM-DD HH:MM:SS.fff" in the chosen zone, for date-aware time-window filters.
   const stamp = (value, tz) => { const c = convert(value, tz); return c ? `${c.date} ${c.time}` : ""; };
 
-  return { convert, short, full, stamp };
+  // Epoch milliseconds (UTC) for latency calculation and chronological sorting; null if invalid.
+  function ms(value) {
+    const m = RE.exec(value || "");
+    if (!m) return null;
+    const [, y, mo, d, h, mi, s, frac = ""] = m;
+    const base = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
+    if (isNaN(base)) return null;
+    const sub = frac ? Math.round(Number("0" + frac) * 1000) : 0;
+    return base + sub;
+  }
+
+  // Formats a millisecond delta cleanly: "+42 ms", "+1.25 s", "+2m 05s".
+  function delta(d) {
+    if (d === null || d === undefined || !isFinite(d)) return "";
+    const sign = d < 0 ? "-" : "+";
+    const abs = Math.abs(d);
+    if (abs < 1000) return `${sign}${Math.round(abs)} ms`;
+    if (abs < 60000) return `${sign}${(abs / 1000).toFixed(abs < 10000 ? 2 : 1)} s`;
+    const mins = Math.floor(abs / 60000), secs = Math.floor((abs % 60000) / 1000);
+    return `${sign}${mins}m ${pad(secs)}s`;
+  }
+
+  // Current UTC time in FIX UTCTimestamp format "YYYYMMDD-HH:MM:SS.fff".
+  function now(date = new Date()) {
+    return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}-` +
+      `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${String(date.getUTCMilliseconds()).padStart(3, "0")}`;
+  }
+
+  return { convert, short, full, stamp, ms, delta, now };
 })();
 // Meaning cell + hover tooltip of one tag: value meaning (venue error code / FIX enum / venue value list), short description, full FIX + venue notes.
 const TagInfo = (() => {
@@ -5685,8 +5932,9 @@ const Detail = (() => {
       const indent = flat ? 0 : f.depth * 14;
       const gi = !flat && f.first ? `<span class="gi">#${f.entry}</span>` : "";
       const cls = [f.section === "header" || f.section === "trailer" ? "sec" : "", f.level !== "ok" && f.level !== "info" ? `lv-${f.level}` : ""].join(" ").trim();
+      const qBtn = f.value ? `<button type="button" class="tag-q" data-q="${esc(f.tag + "=" + f.value)}" title="${esc(T("Lọc bảng theo {tag}={val}", { tag: f.tag, val: f.value }))}">🔍</button>` : "";
       return `<tr class="${cls}" data-tag="${f.tag}" data-i="${f.i}"><td class="tg">${f.tag}</td>` +
-        `<td style="padding-left:${6 + indent}px">${gi}${name}</td><td class="v">${esc(f.value)}</td><td class="mn">${TagInfo.cell(d, m, f, ctx.tz)}</td></tr>`;
+        `<td style="padding-left:${6 + indent}px">${gi}${name}</td><td class="v">${esc(f.value)}${qBtn}</td><td class="mn">${TagInfo.cell(d, m, f, ctx.tz)}</td></tr>`;
     }).join("");
   }
 
@@ -5702,7 +5950,8 @@ const Detail = (() => {
     const purpose = (hp && hp.purpose ? `<div>${esc(hp.purpose)}</div>` : "") + (fp ? `<div class="muted">${esc(FixKnow.firstSentence(fp))}</div>` : "");
     const v = m.delim ? FixCodec.verify(m.fields) : null;
     const resign = v && v.checkSum.declared !== null && (v.checkSum.declared !== v.checkSum.actual || v.bodyLength.declared !== v.bodyLength.actual);
-    const issues = m.issues.map((x, k) => `<li class="${x.level}" data-k="${k}" ${x.tag ? `data-tag="${x.tag}"` : ""}>${ICON[x.level]} ${esc(T(x.key, x.params))}</li>`).join("");
+    const allIssues = [...m.issues, ...(ctx.sessionIssues || []).map(x => ({ ...x, session: true }))];
+    const issues = allIssues.map((x, k) => `<li class="${x.level}" data-k="${k}" ${x.tag ? `data-tag="${x.tag}"` : ""}>${x.session ? "🩺" : ICON[x.level]} ${esc(T(x.key, x.params))}</li>`).join("");
     el.innerHTML =
       `<div class="dhead"><b>${esc(name)}</b><code>35=${esc(m.type)}</code><span class="muted">#${ctx.index + 1} · ${esc(T("dòng {n}", { n: m.line }))} · ${esc(T("dấu phân cách {d}", { d: FixLog.label(m.delim) || "?" }))}</span>` +
       `<span class="muted">${esc(FixTime.full(m.get("52"), ctx.tz))}</span></div>` +
@@ -5711,6 +5960,8 @@ const Detail = (() => {
       `<div class="dacts">` +
         (ctx.chainSize > 1 ? `<button data-act="chain">⛓ ${esc(T("Theo chuỗi lệnh ({n} message)", { n: ctx.chainSize }))}</button>` : "") +
         (ctx.familySize > ctx.chainSize ? `<button data-act="family">🌳 ${esc(T("Theo lệnh cha + con ({n} message)", { n: ctx.familySize }))}</button>` : "") +
+        `<button data-act="edit" title="${esc(T("Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10"))}">✎ ${esc(T("Sửa / Clone"))}</button>` +
+        `<button data-act="diff" title="${esc(T("So sánh message này với message khác trong chế độ So sánh"))}">⇄ ${esc(T("So sánh với…"))}</button>` +
         `<button data-act="pipe">${esc(T("Chép (|)"))}</button><button data-act="soh">${esc(T("Chép (SOH)"))}</button><button data-act="json">${esc(T("Chép JSON"))}</button>` +
         (resign ? `<button data-act="fix" title="${esc(T("Tính lại BodyLength (9) và CheckSum (10) rồi chép"))}">${esc(T("Chép bản sửa 9/10"))}</button>` : "") +
       `</div>` +
@@ -6002,17 +6253,18 @@ const ChainPick = (() => {
 
   return { bind, fill, choose, follow, members, chip, chainSize, familySize, save, load, clear: () => { pick = null; } };
 })();
-// Message timeline: filters (text / tag=value terms, MsgType, session & broadcast, errors, notes, picked chain/family, column filters), ordered columns, rows, CSV export.
+// Message timeline: enhanced query filtering (FixQuery), column sort, chunked pagination for large logs, Δt latency column, session issue indicators, CSV export.
 const Timeline = (() => {
-  const MAX_ROWS = 3000;
+  const PAGE_SIZE = 500;
   const ADMIN = new Set(["0", "1", "2", "4", "5", "A"]), BROADCAST = new Set(["h", "f"]), REJECT = new Set(["3", "j", "9"]);
   const ICON = { error: "✖", warn: "⚠", info: "ℹ", ok: "✔" };
   const COLS = [
-    { id: "n", label: "#" }, { id: "time", label: "Giờ gửi" }, { id: "dir", label: "Gửi → Nhận" }, { id: "type", label: "Loại message" },
-    { id: "55", label: "Symbol" }, { id: "54", label: "Side" }, { id: "11", label: "ClOrdID" }, { id: "41", label: "OrigClOrdID" },
-    { id: "37", label: "OrderID" }, { id: "st", label: "Trạng thái" }, { id: "qty", label: "SL" }, { id: "px", label: "Giá" },
-    { id: "58", label: "Text" }, { id: "lv", label: "Kiểm tra" },
+    { id: "n", label: "#" }, { id: "time", label: "Giờ gửi" }, { id: "dt", label: "Δt" }, { id: "dir", label: "Gửi → Nhận" },
+    { id: "type", label: "Loại message" }, { id: "55", label: "Symbol" }, { id: "54", label: "Side" }, { id: "11", label: "ClOrdID" },
+    { id: "41", label: "OrigClOrdID" }, { id: "37", label: "OrderID" }, { id: "st", label: "Trạng thái" },
+    { id: "qty", label: "SL" }, { id: "px", label: "Giá" }, { id: "58", label: "Text" }, { id: "lv", label: "Kiểm tra" },
   ];
+  const NUM_COLS = new Set(["n", "qty", "px", "dt", "34", "38", "32", "14", "151", "44", "31", "640", "6464"]);
   const first = (m, tags) => { for (const t of tags) { const v = m.get(t); if (v) return v; } return ""; };
   const mean = (d, m, t) => TagInfo.text(d, m, t);
 
@@ -6025,26 +6277,46 @@ const Timeline = (() => {
     return mean(d, m, "537") || mean(d, m, "340");
   }
 
-  // Plain value of one column (used by the table, column filters and the CSV export).
+  function msgLevel(m, i, ctx) {
+    const sess = ctx.sessionByMsg && ctx.sessionByMsg.get(i);
+    if (m.level === "error") return "error";
+    if (m.level === "warn" || (sess && sess.length)) return "warn";
+    return m.level;
+  }
+
   function cell(id, m, i, ctx) {
     const d = ctx.dict;
     switch (id) {
       case "n": return String(i + 1);
       case "time": return FixTime.short(m.get("52"), ctx.tz);
+      case "dt": return ctx.deltas && ctx.deltas[i] !== null && ctx.deltas[i] !== undefined ? FixTime.delta(ctx.deltas[i]) : "";
       case "dir": return m.get("49") || m.get("56") ? `${m.get("49")} → ${m.get("56")}` : "";
       case "type": return `${FixDict.msgName(d, m.type) || "?"} (${m.type})`;
       case "54": return TagInfo.text(d, m, "54", true);
       case "st": return status(d, m);
       case "qty": return first(m, ["38", "32"]);
       case "px": return first(m, ["44", "640", "31"]);
-      case "lv": return m.level === "ok" ? ICON.ok : `${ICON[m.level]} ${m.issues.filter(x => x.level === m.level).length}`;
+      case "lv": {
+        const lv = msgLevel(m, i, ctx);
+        const sessN = ctx.sessionByMsg && ctx.sessionByMsg.get(i) ? ctx.sessionByMsg.get(i).length : 0;
+        const cnt = m.issues.filter(x => x.level === lv).length + (lv === "warn" ? sessN : 0);
+        return lv === "ok" ? ICON.ok : `${ICON[lv]} ${cnt}`;
+      }
       default: return m.get(id);
     }
   }
 
+  function sortKey(id, m, i, ctx) {
+    if (id === "n") return i;
+    if (id === "time") return FixTime.ms(m.get("52")) ?? -1;
+    if (id === "dt") return ctx.deltas && ctx.deltas[i] !== null && ctx.deltas[i] !== undefined ? ctx.deltas[i] : -1e15;
+    const raw = cell(id, m, i, ctx);
+    if (NUM_COLS.has(id) || /^-?\d+(\.\d+)?$/.test(raw)) return raw === "" ? -1e15 : Number(raw);
+    return raw.toLowerCase();
+  }
+
   const purpose = (d, m) => [d.dialect === "venue" ? (FixKnow.venuePurpose(m) || {}).purpose : "", FixKnow.msgDoc(m.type)].filter(Boolean).join("\n\n");
 
-  // Built-in + extra (custom) columns, in the user's dragged order when there is one.
   function columns(ctx) {
     const list = [...COLS.slice(0, -1), ...ctx.cols.map(t => ({ id: t, label: `${FixDict.name(ctx.dict, t) || t} (${t})`, extra: true })), COLS[COLS.length - 1]];
     if (!ctx.layout) return list;
@@ -6052,9 +6324,8 @@ const Timeline = (() => {
     return list.sort((a, b) => at(a.id) - at(b.id));
   }
 
-  // Space-separated terms, all must match; "tag=value" compares that tag (contains, case-insensitive), other terms search the raw line.
   function visible(msgs, f, ctx) {
-    const terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(t => { const m = /^(\d+)=(.*)$/.exec(t); return m ? { tag: m[1], v: m[2] } : { v: t }; });
+    const terms = FixQuery.parse(f.q);
     const cols = ColView.active();
     const out = [];
     msgs.forEach((m, i) => {
@@ -6062,12 +6333,20 @@ const Timeline = (() => {
       if (f.type && m.type !== f.type) return;
       if (f.hideAdmin && ADMIN.has(m.type) && f.type !== m.type) return;
       if (f.hideBc && BROADCAST.has(m.type) && f.type !== m.type) return;
-      if (f.onlyBad && m.level !== "error" && m.level !== "warn") return;
+      const lv = msgLevel(m, i, ctx);
+      if (f.onlyBad && lv !== "error" && lv !== "warn") return;
       if (f.onlyNotes && !Notes.get(i)) return;
       if (cols && !ColView.match(id => cell(id, m, i, ctx), () => FixTime.stamp(m.get("52"), ctx.tz))) return;
-      const hay = (m.prefix + " " + m.raw).toLowerCase();
-      if (terms.every(t => t.tag ? m.all(t.tag).some(v => v.toLowerCase().includes(t.v)) : hay.includes(t.v))) out.push(i);
+      if (FixQuery.match(m, terms)) out.push(i);
     });
+    if (ctx.sort && ctx.sort.col && ctx.sort.dir) {
+      const mul = ctx.sort.dir === "asc" ? 1 : -1, col = ctx.sort.col;
+      out.sort((a, b) => {
+        const va = sortKey(col, msgs[a], a, ctx), vb = sortKey(col, msgs[b], b, ctx);
+        if (typeof va === "number" && typeof vb === "number") return (va - vb) * mul || (a - b);
+        return String(va).localeCompare(String(vb)) * mul || (a - b);
+      });
+    }
     return out;
   }
 
@@ -6075,38 +6354,47 @@ const Timeline = (() => {
   const head = c => c.extra ? c.label : T(c.label);
 
   function render(table, msgs, vis, sel, ctx) {
-    const cols = columns(ctx), esc = Dom.esc;
-    const thead = `<thead><tr>${cols.map(c => `<th draggable="true" data-col="${esc(c.id)}" title="${esc(T("{col} — bấm để lọc, kéo để đổi chỗ", { col: head(c) }))}">${esc(head(c))}</th>`).join("")}</tr></thead>`;
-    const rows = vis.slice(0, MAX_ROWS).map(i => {
-      const m = msgs[i];
+    const cols = columns(ctx), esc = Dom.esc, sort = ctx.sort || {};
+    const limit = Math.max(PAGE_SIZE, ctx.limit || PAGE_SIZE);
+    const thead = `<thead><tr>${cols.map(c => {
+      const sIcon = sort.col === c.id ? (sort.dir === "asc" ? "▲" : "▼") : "⇅";
+      const sCls = sort.col === c.id ? "th-sort on" : "th-sort";
+      return `<th draggable="true" data-col="${esc(c.id)}" title="${esc(T("{col} — bấm để lọc, kéo để đổi chỗ", { col: head(c) }))}">${esc(head(c))}<button type="button" class="${sCls}" data-sort="${esc(c.id)}" title="${esc(T("Sắp xếp cột {col}", { col: head(c) }))}">${sIcon}</button></th>`;
+    }).join("")}</tr></thead>`;
+    const slice = vis.slice(0, limit);
+    const rows = slice.map(i => {
+      const m = msgs[i], lv = msgLevel(m, i, ctx);
       const cls = [i === sel ? "sel" : "", ADMIN.has(m.type) || BROADCAST.has(m.type) ? "admin" : "", ctx.inbound(m) ? "in" : "", Notes.get(i) ? "noted" : ""].join(" ").trim();
       const tcls = REJECT.has(m.type) ? "t-rej" : m.type === "8" ? "t-er" : "t-app";
       return `<tr data-i="${i}" class="${cls}">${cols.map(c => {
         const v = cell(c.id, m, i, ctx);
-        const k = c.id === "lv" ? `lv-${m.level}` : c.id === "type" ? tcls : c.id === "dir" ? "dir" : "";
+        const k = c.id === "lv" ? `lv-${lv}` : c.id === "type" ? tcls : c.id === "dir" ? "dir" : c.id === "dt" ? "dt-col" : "";
         const tip = c.id === "time" ? FixTime.full(m.get("52"), ctx.tz) || v : c.id === "type" ? purpose(ctx.dict, m) || v : v;
         return `<td class="${k}" data-col="${esc(c.id)}" title="${esc(tip)}">${c.id === "n" ? numCell(i) : esc(v)}</td>`;
       }).join("")}</tr>`;
     }).join("");
-    const more = vis.length > MAX_ROWS ? `<tr><td class="more" colspan="${cols.length}">${esc(T("Chỉ hiện {n} message đầu — lọc để thu hẹp.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
+    const rem = vis.length - slice.length;
+    const more = rem > 0
+      ? `<tr><td class="more" colspan="${cols.length}">${esc(T("Đang hiện {shown}/{total} message.", { shown: I18n.num(slice.length), total: I18n.num(vis.length) }))} ` +
+        `<button type="button" data-more="1000">${esc(T("Hiện thêm +1.000"))}</button> <button type="button" data-more="all">${esc(T("Hiện tất cả"))}</button></td></tr>`
+      : "";
     table.innerHTML = thead + `<tbody>${rows}${more}</tbody>`;
   }
 
-  // Excel keeps values exactly as on the wire: leading zeros, long ids, trailing decimals and times are written as ="…" text.
   function csv(msgs, vis, ctx) {
     const cols = [...columns(ctx).filter(c => c.id !== "lv"), { id: "note", label: "Ghi chú" }, { id: "issues", label: "Lỗi/cảnh báo" }, { id: "raw", label: "Raw" }];
-    // Values from untrusted logs starting with = + - @ would run as Excel formulas.
     const q = v => {
       if (TextUtil.excelExact(v)) return `"=""${v}"""`;
       const s = /^[=+\-@\t\r]/.test(v) && !/^-?\d/.test(v) ? "'" + v : v;
       return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const val = (c, m, i) => c.id === "raw" ? m.raw : c.id === "note" ? Notes.get(i)
-      : c.id === "issues" ? m.issues.filter(x => x.level !== "info").map(x => T(x.key, x.params)).join("; ") : cell(c.id, m, i, ctx);
+      : c.id === "issues" ? [...m.issues.filter(x => x.level !== "info"), ...((ctx.sessionByMsg && ctx.sessionByMsg.get(i)) || [])].map(x => T(x.key, x.params)).join("; ")
+      : cell(c.id, m, i, ctx);
     return "﻿" + [cols.map(c => q(head(c))).join(","), ...vis.map(i => cols.map(c => q(val(c, msgs[i], i))).join(","))].join("\r\n");
   }
 
-  return { visible, render, csv, columns, numCell, ADMIN };
+  return { visible, render, csv, columns, numCell, msgLevel, ADMIN, PAGE_SIZE };
 })();
 // Timeline column filters (header click: contains / equals / not equals, time window; cell right-click: only / exclude this value) via ColFilter, and drag-to-reorder columns.
 const ColView = (() => {
@@ -6137,6 +6425,8 @@ const ColView = (() => {
       deps.onChange();
     });
     table.addEventListener("click", e => {
+      const sb = e.target.closest("button.th-sort");
+      if (sb) { e.stopPropagation(); if (deps.onSort) deps.onSort(sb.dataset.sort); return; }
       const th = e.target.closest("th[data-col]");
       if (!th) return;
       e.stopPropagation();
@@ -17035,7 +17325,7 @@ Object.assign(PowerDemos, (() => {
     "image-broken": { payload: () => ({ v: 1, views: [[], [t("broken-image-demo.md", BROKEN, "Markdown")]] }), after: () => ImageTab.open(broken(), { gi: 0 }) },
   };
 })());
-// PDF tab (phase 18b–c): pdf.js view + page edits, crop / halves / N-up, split / merge, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
+// PDF tab (phase 18b–d): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
 // English strings for the PDF tab (lazy bundle): page grid, one-page view, edits, save, password, demos — keyed by the Vietnamese source.
 I18n.add({
   "Xoay trái 90° các trang đã chọn ([)": "Rotate the selected pages 90° left ([)",
@@ -17080,7 +17370,6 @@ I18n.add({
   "Các file nguồn cộng lại lớn hơn {mb} MB — chưa ghi được cỡ này.": "The source files add up to more than {mb} MB — files this big cannot be written yet.",
   "Ghi file lớn ({size}) có thể mất vài chục giây và tốn nhiều RAM. Tiếp tục?": "Writing a large file ({size}) can take tens of seconds and a lot of memory. Continue?",
   "Ghi đè “{name}” bằng bản đã sửa ({n} trang)?": "Overwrite “{name}” with the edited version ({n} pages)?",
-  "Bookmark (mục lục) của file gốc chưa được giữ khi lưu.": "The original file's bookmarks (outline) are not kept when saving yet.",
   "Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác.": "Right after saving you can click the status line to undo.",
   "Đang ghi PDF…": "Writing the PDF…",
   "(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)": "(the original was locked with an empty password — the saved copy is not locked)",
@@ -17161,6 +17450,80 @@ I18n.add({
   "Chèn file PDF trước trang đã chọn…": "Insert a PDF before the selection…",
   "tất cả": "all",
   "Cắt lề": "Crop",
+  // 18d: stamps, signatures, form, bookmarks
+  "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…": "Sign: draw or pick a signature picture, then place it on the selected page…",
+  "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…": "Stamp: page numbers, Bates, header / footer, text / picture watermark → a new PDF…",
+  "Bookmark và form (khung bên phải)": "Bookmarks and form (right pane)",
+  "Đã ghi PDF, nhưng: {msg}": "PDF written, but: {msg}",
+  "Số trang": "Page numbers",
+  "Bates (số hồ sơ)": "Bates numbers",
+  "Watermark chữ": "Text watermark",
+  "Watermark ảnh": "Picture watermark",
+  "Trang {n}/{total}": "Page {n} of {total}",
+  "BẢN SAO": "COPY",
+  "Loại:": "Kind:",
+  "Nội dung:": "Text:",
+  "Tiền tố:": "Prefix:",
+  "Số chữ số:": "Digits:",
+  "Cỡ (pt):": "Size (pt):",
+  "Độ đậm (%):": "Opacity (%):",
+  "Góc (°):": "Angle (°):",
+  "Ảnh:": "Picture:",
+  "Rộng (% trang):": "Width (% of page):",
+  "Bắt đầu từ số:": "Start at:",
+  "Vị trí:": "Position:",
+  "Lề (mm):": "Margin (mm):",
+  "Bỏ qua": "Skip the first",
+  "trang đầu": "pages",
+  "Biến: {n} số trang · {total} tổng · {date} ngày hôm nay · {file} tên file": "Variables: {n} page number · {total} total · {date} today · {file} file name",
+  "→ {n} trang được đóng dấu, ra file PDF mới ở view bên cạnh.": "→ {n} pages stamped, into a new PDF in the view beside.",
+  "Không có trang nào để đóng dấu.": "No page to stamp.",
+  "Chưa chọn ảnh.": "No picture chosen.",
+  "Nội dung trống.": "The text is empty.",
+  "🏷 Đóng dấu lên trang": "🏷 Stamp the pages",
+  "Đang đóng dấu {n} trang…": "Stamping {n} pages…",
+  "🖼 Chọn ảnh…": "🖼 Pick a picture…",
+  "Chỉ nhận ảnh PNG hoặc JPEG.": "PNG or JPEG pictures only.",
+  "Mực đen": "Black ink",
+  "Mực xanh": "Blue ink",
+  "↺ Ký lại": "↺ Clear",
+  "Ký trong khung bằng chuột, bút hoặc ngón tay.": "Sign in the box with a mouse, pen or finger.",
+  "Ảnh “{name}” — PNG nền trong suốt sẽ đẹp nhất.": "Picture “{name}” — a PNG with a transparent background looks best.",
+  "Nhớ chữ ký này trong trình duyệt này": "Remember this signature in this browser",
+  "✍ Chữ ký": "✍ Signature",
+  "Đặt lên trang": "Place on the page",
+  "Chưa có chữ ký — ký trong khung hoặc chọn ảnh.": "No signature yet — sign in the box or pick a picture.",
+  "Không nhớ được chữ ký (bộ nhớ trình duyệt bị chặn?).": "Could not remember the signature (browser storage blocked?).",
+  "Dùng chữ ký đã nhớ": "Use the remembered signature",
+  "Chữ ký đã nhớ.": "Remembered signature.",
+  "🗑 Quên chữ ký đã nhớ": "🗑 Forget the remembered signature",
+  "Chữ ký đã nhớ — ký lại trong khung để thay.": "Remembered signature — sign in the box to replace it.",
+  "Chép chữ ký sang trang khác": "Copy the signature to other pages",
+  "Khoảng trang: 1-3, 5, odd / even, all — cùng vị trí như đang thấy (ký nháy).": "Pages: 1-3, 5, odd / even, all — same place as seen (initials on every page).",
+  "Đã chép chữ ký sang {n} trang (↶ để hoàn tác).": "Copied the signature to {n} pages (↶ to undo).",
+  "Xoá chữ ký này (Delete)": "Remove this signature (Delete)",
+  "Chép sang trang khác (ký nháy)…": "Copy to other pages (initials)…",
+  "Kéo để đổi cỡ": "Drag to resize",
+  "Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file.": "Drag the signature into place, drag the ◢ corner to resize — 💾 Save writes it into the file.",
+  "Không đọc được bookmark / form: {msg}": "Could not read the bookmarks / form: {msg}",
+  "Thêm bookmark cho trang đang chọn": "Add a bookmark for the selected page",
+  "Đổi tên (F2)": "Rename (F2)",
+  "Xoá bookmark (Delete)": "Delete the bookmark (Delete)",
+  "Lên trên": "Move up",
+  "Xuống dưới": "Move down",
+  "Ra 1 cấp": "Up one level",
+  "Vào 1 cấp (thành mục con của mục trên)": "Down one level (child of the item above)",
+  "Đang đọc bookmark…": "Reading the bookmarks…",
+  "Chưa có bookmark — bấm ＋ để thêm cho trang đang chọn.": "No bookmarks — press ＋ to add one for the selected page.",
+  "Trang của bookmark này đã bị xoá — khi lưu sẽ bỏ (hoặc trỏ tới mục con).": "This bookmark's page was deleted — saving drops it (or points it at its first child).",
+  "Đóng khung": "Close the pane",
+  "Chữ ký số — chưa hỗ trợ (dùng ✍ để đặt ảnh chữ ký)": "Digital signature — not supported (use ✍ to place a signature picture)",
+  "Đang đọc form…": "Reading the form…",
+  "File này không có form (AcroForm) để điền.": "This file has no form (AcroForm) to fill.",
+  "Trang của ô này đã bị xoá — khi lưu ô này không còn.": "This field's page was deleted — saving leaves the field out.",
+  "Trang {n} — bấm để tới trang": "Page {n} — click to go there",
+  "Flatten khi lưu (gộp form vào trang — không sửa được nữa)": "Flatten on save (form becomes page content — no longer editable)",
+  "↺ Bỏ thay đổi form": "↺ Undo form changes",
 });
 // Page range text ⇄ 0-based page indexes: "1-3, 5, 8-" · "-4" · "odd" / "even" / "last" / "all" (VI: lẻ / chẵn / cuối / tất cả); separators , ; or spaces.
 const PdfRange = (() => {
@@ -17202,7 +17565,7 @@ const PdfRange = (() => {
   return { parse, format };
 })();
 // PDF tab page list: [{ k, s, i, r, w?, h?, c? }] — k unique key, s source index, i page index in that source (-1 = blank page w×h pt), r extra rotation 0/90/180/270,
-// c crop [x0, y0, x1, y1] as fractions of the page as pdf.js shows it unrotated by r (y up).
+// c crop [x0, y0, x1, y1] as fractions of the page as pdf.js shows it unrotated by r (y up); o placed images [{ id, b: rect in that same frame, a: picture turned 0/90/180/270 clockwise }].
 // Every op returns a new array (old one kept for undo); keys = Set / array of selected k.
 const PdfModel = (() => {
   let seq = 0;
@@ -17271,15 +17634,18 @@ const PdfModel = (() => {
     idx.forEach((i, j) => { out[i] = mixed[j]; });
     return out;
   }
+  // Page k with its placed images replaced (empty list drops them).
+  const place = (pages, k, list) => pages.map(p => { if (p.k !== k) return p; const q = { ...p, o: list }; if (!list?.length) delete q.o; return q; });
   const pick = (pages, keys) => pages.filter(has(keys));
-  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r && String(p.c) === String(b[i].c));
+  const same = (a, b) => a.length === b.length && a.every((p, i) => p.k === b[i].k && p.r === b[i].r && String(p.c) === String(b[i].c) && p.o === b[i].o);
   // Source indexes the pages still use (blank pages need none).
   const used = pages => [...new Set(pages.filter(p => p.s >= 0).map(p => p.s))].sort((a, b) => a - b);
   // Hot exit form without keys; restore gives fresh keys.
-  const plain = pages => pages.map(({ s, i, r, w, h, c }) => (s < 0 ? { s, i, r, w, h } : c ? { s, i, r, c } : { s, i, r }));
+  const plain = pages => pages.map(({ s, i, r, w, h, c, o }) => ({ s, i, r, ...(s < 0 ? { w, h } : c ? { c } : {}), ...(o?.length ? { o } : {}) }));
   const okCrop = c => Array.isArray(c) && c.length === 4 && c.every(v => typeof v === "number" && v >= 0 && v <= 1) && c[0] < c[2] && c[1] < c[3];
+  const okMark = m => m && typeof m.id === "string" && Array.isArray(m.b) && m.b.length === 4 && m.b.every(v => typeof v === "number" && Math.abs(v) < 10) && m.b[0] < m.b[2] && m.b[1] < m.b[3] && [0, 90, 180, 270].includes(m.a);
   const revive = list => (Array.isArray(list) ? list : []).filter(p => p && Number.isInteger(p.s) && Number.isInteger(p.i) && [0, 90, 180, 270].includes(p.r))
-    .map(p => { const q = { ...p, k: key() }; if (!okCrop(q.c)) delete q.c; return q; });
+    .map(p => { const q = { ...p, k: key() }; if (!okCrop(q.c)) delete q.c; if (Array.isArray(q.o)) q.o = q.o.filter(okMark); if (!q.o?.length) delete q.o; return q; });
 
   // Undo / redo of whole page lists (cheap: pages are small objects shared between states).
   function history(limit = 50) {
@@ -17293,7 +17659,7 @@ const PdfModel = (() => {
     };
   }
 
-  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, expand, alternate, interleave, pick, same, used, plain, revive, okCrop, history };
+  return { init, rotate, remove, duplicate, blank, reverse, move, shift, insertSource, expand, alternate, interleave, place, pick, same, used, plain, revive, okCrop, history };
 })();
 // Page geometry for crop / halves / N-up: rects are [x0, y0, x1, y1] fractions (y up) of a frame; turn(rect, r) = the same area once the frame is rotated r° clockwise.
 const PdfGeom = (() => {
@@ -17311,6 +17677,8 @@ const PdfGeom = (() => {
   const unturn = (c, r) => turn(c, 360 - norm(r));
   // inner given inside outer → absolute rect.
   const compose = (outer, inner) => { const [a, b, c, d] = outer || FULL, w = c - a, h = d - b; return [a + inner[0] * w, b + inner[1] * h, a + inner[2] * w, b + inner[3] * h]; };
+  // abs given inside outer → rect relative to outer (inverse of compose).
+  const relative = (outer, abs) => { const [a, b, c, d] = outer || FULL, w = c - a, h = d - b; return [(abs[0] - a) / w, (abs[1] - b) / h, (abs[2] - a) / w, (abs[3] - b) / h]; };
   const intersect = (a, b) => { const r = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]; return r[0] < r[2] && r[1] < r[3] ? r : null; };
   const round = c => c.map(v => Math.round(v * 1e4) / 1e4);
   const isFull = c => !c || c.every((v, i) => Math.abs(v - FULL[i]) < 1e-4);
@@ -17358,7 +17726,7 @@ const PdfGeom = (() => {
   // Box w × h fitted (up or down) and centred in cell → { x, y, s }.
   const fit = (w, h, cell) => { const s = Math.min(cell.w / w, cell.h / h); return { s, x: cell.x + (cell.w - w * s) / 2, y: cell.y + (cell.h - h * s) / 2 }; };
 
-  return { FULL, norm, turn, unturn, compose, intersect, isFull, halves, margins, seen, inkBox, inset, grid, fit };
+  return { FULL, norm, turn, unturn, compose, relative, intersect, isFull, halves, margins, seen, inkBox, inset, grid, fit };
 })();
 // Split a page list into files: by ranges ("1-3, 4-9, 10-": one file per comma part), every N pages, every page, or bookmark starts; safe unique file names.
 const PdfSplitPlan = (() => {
@@ -17397,6 +17765,188 @@ const PdfSplitPlan = (() => {
     });
   }
   return { ranges, every, byMarks, clean, base, pagesTag, names };
+})();
+// Stamps and placed images on a page as seen (crop + every rotation applied, W × H pt, y up): text variables, Bates numbers, which pages get a stamp,
+// where a box goes (positions "tl" … "br", "mc" = centre; margin; angle° counter-clockwise) and the seen → content mapping (crop box b, /Rotate R clockwise).
+// Functions are also injected one by one into the PDF Blob Worker, so they only call each other by bare name.
+const PdfStampPure = (() => {
+  const POS = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"];
+  const stampFill = (tpl, v) => String(tpl ?? "").replace(/\{(n|total|date|file)\}/g, (_, k) => String(v[k] ?? ""));
+  const stampBates = (prefix, n, digits) => String(prefix ?? "") + String(n).padStart(Math.min(12, Math.max(1, digits | 0)), "0");
+  // Page positions to stamp (sorted, 0-based) minus the document's first `skip` → [{ at, n, total }] counted from start.
+  function stampNumbers(idx, skip, start) {
+    const list = idx.filter(k => k >= skip), total = start + list.length - 1;
+    return list.map((at, j) => ({ at, n: start + j, total }));
+  }
+  const rotPt = (x, y, deg) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+  function boxCentre(pos, W, H, w, h, m) {
+    const v = pos[0], u = pos[1];
+    return [u === "l" ? m + w / 2 : u === "r" ? W - m - w / 2 : W / 2, v === "t" ? H - m - h / 2 : v === "b" ? m + h / 2 : H / 2];
+  }
+  // Lower-left origin of a w × h box centred on (cx, cy) and turned angle° (pdf-lib turns around that origin).
+  const boxOrigin = (cx, cy, w, h, angle) => { const d = rotPt(-w / 2, -h / 2, angle); return [cx + d[0], cy + d[1]]; };
+  // Text of width tw at size → baseline start (≈ 0.35 em under the middle of the line).
+  function textAt(pos, W, H, tw, size, m, angle) {
+    const c = boxCentre(pos, W, H, tw, size, m), d = rotPt(-tw / 2, -size * 0.35, angle);
+    return { x: c[0] + d[0], y: c[1] + d[1], angle };
+  }
+  // Image watermark: width = scale × page width, aspect kept.
+  function imageAt(pos, W, H, iw, ih, scale, m, angle) {
+    const w = Math.max(1, W * scale), h = (w * ih) / iw, c = boxCentre(pos, W, H, w, h, m), o = boxOrigin(c[0], c[1], w, h, angle);
+    return { x: o[0], y: o[1], w, h, angle };
+  }
+  // Placed image (signature): rect b as fractions of the seen page, the picture turned rot° clockwise inside it.
+  function sigAt(b, rot, W, H) {
+    const q = ((rot % 360) + 360) % 360, rw = (b[2] - b[0]) * W, rh = (b[3] - b[1]) * H, w = q % 180 ? rh : rw, h = q % 180 ? rw : rh;
+    const o = boxOrigin(((b[0] + b[2]) / 2) * W, ((b[1] + b[3]) / 2) * H, w, h, -q);
+    return { x: o[0], y: o[1], w, h, angle: -q };
+  }
+  // Seen point → PDF content point: the page shows crop box b turned R° clockwise.
+  function toContent(b, R, x, y) {
+    switch (((R % 360) + 360) % 360) {
+      case 90: return [b.x + b.width - y, b.y + x];
+      case 180: return [b.x + b.width - x, b.y + b.height - y];
+      case 270: return [b.x + y, b.y + b.height - x];
+      default: return [b.x + x, b.y + y];
+    }
+  }
+  return { POS, stampFill, stampBates, stampNumbers, rotPt, boxCentre, boxOrigin, textAt, imageAt, sigAt, toContent };
+})();
+// Bookmark tree edits for the ☰ pane: every op returns a new tree (nodes { id, title, …, kids }; the old tree stays for undo) or the same tree when nothing moves.
+const PdfOutlineTree = (() => {
+  const clone = tree => tree.map(n => ({ ...n, kids: clone(n.kids || []) }));
+  // → { list, at, parent } of node id in tree (null when absent).
+  function find(tree, id, parent = null) {
+    for (let at = 0; at < tree.length; at++) {
+      if (tree[at].id === id) return { list: tree, at, parent };
+      const r = find(tree[at].kids || [], id, tree[at]);
+      if (r) return r;
+    }
+    return null;
+  }
+  // Runs fn on a copy (fn → false = no change).
+  function edit(tree, id, fn) {
+    const copy = clone(tree), f = id == null ? null : find(copy, id);
+    if (id != null && !f) return tree;
+    return fn(copy, f) === false ? tree : copy;
+  }
+  // node after id on the same level (id absent ⇒ at the end).
+  const add = (tree, id, node) => edit(tree, null, c => { const f = id == null ? null : find(c, id); if (f) f.list.splice(f.at + 1, 0, node); else c.push(node); });
+  const rename = (tree, id, title) => edit(tree, id, (c, f) => { if (f.list[f.at].title === title) return false; f.list[f.at].title = title; });
+  const remove = (tree, id) => edit(tree, id, (c, f) => { f.list.splice(f.at, 1); });
+  const move = (tree, id, d) => edit(tree, id, (c, f) => { const to = f.at + d; if (to < 0 || to >= f.list.length) return false; [f.list[f.at], f.list[to]] = [f.list[to], f.list[f.at]]; });
+  // → last kid of the node above it.
+  const indent = (tree, id) => edit(tree, id, (c, f) => { if (!f.at) return false; const [n] = f.list.splice(f.at, 1); f.list[f.at - 1].kids.push(n); });
+  // → next sibling of its parent.
+  const outdent = (tree, id) => edit(tree, id, (c, f) => {
+    if (!f.parent) return false;
+    const up = find(c, f.parent.id), [n] = f.list.splice(f.at, 1);
+    up.list.splice(up.at + 1, 0, n);
+  });
+  // Depth-first rows [{ node, depth }].
+  const rows = (tree, depth = 0, out = []) => { for (const n of tree || []) { out.push({ node: n, depth }); rows(n.kids, depth + 1, out); } return out; };
+  return { find, add, rename, remove, move, indent, outdent, rows };
+})();
+// Worker side of PDF writes beyond copying pages (injected one by one into the PdfBuild Blob Worker): keep form fields after copyPages, fill / flatten them,
+// write bookmarks, draw stamps and placed images. Uses self.pdfLib (+ self.fontkit / self.pdfFontVi for text), norm (PdfGeom) and PdfStampPure's functions.
+const PdfWriteParts = (() => {
+  async function viFont(out) {
+    if (!self.fontkit || !self.pdfFontVi) throw new Error("Vietnamese font not loaded");
+    self.viFontBytes ??= Uint8Array.from(atob(self.pdfFontVi), c => c.charCodeAt(0));
+    out.registerFontkit(self.fontkit);
+    return out.embedFont(self.viFontBytes, { subset: true });
+  }
+
+  // copyPages brings the widgets (and their field dicts) but not the document's /AcroForm ⇒ rebuild it from the widgets on the pages. → fields kept.
+  function keepForm(out, docs) {
+    const P = self.pdfLib, N = P.PDFName.of, ctx = out.context, roots = [], seen = new Set();
+    for (const pg of out.getPages()) {
+      const annots = pg.node.Annots();
+      for (let k = 0; annots && k < annots.size(); k++) {
+        let ref = annots.get(k), o = ctx.lookup(ref);
+        if (!(o instanceof P.PDFDict) || o.get(N("Subtype")) !== N("Widget")) continue;
+        for (let up = 0; o.get(N("Parent")) && up < 32; up++) { ref = o.get(N("Parent")); o = ctx.lookup(ref); }
+        if (ref instanceof P.PDFRef && !seen.has(ref.tag)) { seen.add(ref.tag); roots.push(ref); }
+      }
+    }
+    if (!roots.length) return 0;
+    const af = ctx.obj({ Fields: roots }), src = [...docs.values()].find(d => d.catalog.lookupMaybe(N("AcroForm"), P.PDFDict));
+    if (src) {
+      const from = src.catalog.lookup(N("AcroForm"), P.PDFDict), cp = P.PDFObjectCopier.for(src.context, ctx);
+      for (const k of ["DA", "Q", "DR", "NeedAppearances"]) { const v = from.get(N(k)); if (v) af.set(N(k), cp.copy(v)); }
+    }
+    out.catalog.set(N("AcroForm"), ctx.register(af));
+    return roots.length;
+  }
+
+  // values: { field name: string | boolean }; flatten ⇒ every field redrawn with the Vietnamese font, then turned into page content. → problems [text].
+  async function fillForm(out, f, font) {
+    const P = self.pdfLib, form = out.getForm(), bad = [];
+    for (const [name, v] of Object.entries(f.values || {})) {
+      const x = form.getFieldMaybe(name);
+      if (!x) continue;
+      try {
+        if (x instanceof P.PDFTextField) x.setText(String(v ?? ""));
+        else if (x instanceof P.PDFCheckBox) { if (v) x.check(); else x.uncheck(); }
+        else if (x instanceof P.PDFRadioGroup || x instanceof P.PDFDropdown || x instanceof P.PDFOptionList) { if (v) x.select(String(v)); else x.clear(); }
+      } catch (e) { bad.push(name + ": " + e.message); }
+    }
+    if (f.flatten) for (const x of form.getFields()) form.markFieldAsDirty(x.ref);
+    form.updateFieldAppearances(await font());
+    if (f.flatten) form.flatten({ updateFieldAppearances: false });
+    return bad;
+  }
+
+  // tree: [{ title, at (output page index), kids }] → /Outlines (items closed).
+  function writeOutline(out, tree) {
+    const P = self.pdfLib, ctx = out.context, pages = out.getPages(), top = ctx.nextRef();
+    function level(items, parent) {
+      const refs = items.map(() => ctx.nextRef());
+      items.forEach((it, k) => {
+        const d = { Title: P.PDFHexString.fromText(String(it.title)), Parent: parent, Dest: [pages[it.at].ref, "XYZ", null, null, null] };
+        if (k) d.Prev = refs[k - 1];
+        if (k < refs.length - 1) d.Next = refs[k + 1];
+        const kids = it.kids || [];
+        if (kids.length) { const sub = level(kids, refs[k]); d.First = sub[0]; d.Last = sub[sub.length - 1]; d.Count = -kids.length; }
+        ctx.assign(refs[k], ctx.obj(d));
+      });
+      return refs;
+    }
+    const refs = level(tree, top);
+    ctx.assign(top, ctx.obj({ Type: "Outlines", First: refs[0], Last: refs[refs.length - 1], Count: tree.length }));
+    out.catalog.set(P.PDFName.of("Outlines"), top);
+  }
+
+  // marks[k]: list for output page k — { t: "txt", s, size, rgb, op, pos, m, a } | { t: "img", id, pos, m, scale, a, op } | { t: "sig", id, b, rot }; imgs: [{ id, bytes, png }].
+  async function drawMarks(out, marks, imgs, font) {
+    const P = self.pdfLib, ctx = out.context, pages = out.getPages(), pics = new Map();
+    async function pic(id) {
+      if (!pics.has(id)) {
+        const x = imgs.find(i => i.id === id);
+        if (!x) throw new Error("image " + id + " missing");
+        pics.set(id, await (x.png ? out.embedPng(x.bytes) : out.embedJpg(x.bytes)));
+      }
+      return pics.get(id);
+    }
+    for (let k = 0; k < marks.length; k++) {
+      const list = marks[k], pg = pages[k];
+      if (!list?.length || !pg) continue;
+      const b = pg.getCropBox(), R = norm(pg.getRotation().angle), W = R % 180 ? b.height : b.width, H = R % 180 ? b.width : b.height;
+      // Page content that leaves the graphics state changed (no q … Q) would move what is drawn after it.
+      pg.node.wrapContentStreams(ctx.register(ctx.stream("q")), ctx.register(ctx.stream("Q")));
+      for (const m of list) {
+        if (m.t === "txt") {
+          const f = await font(), s = String(m.s).replace(/[\r\n]+/g, " "), o = textAt(m.pos, W, H, f.widthOfTextAtSize(s, m.size), m.size, m.m, m.a), c = toContent(b, R, o.x, o.y);
+          pg.drawText(s, { x: c[0], y: c[1], size: m.size, font: f, color: P.rgb(m.rgb[0], m.rgb[1], m.rgb[2]), opacity: m.op, rotate: P.degrees(o.angle + R) });
+        } else {
+          const img = await pic(m.id), o = m.t === "sig" ? sigAt(m.b, m.rot, W, H) : imageAt(m.pos, W, H, img.width, img.height, m.scale, m.m, m.a), c = toContent(b, R, o.x, o.y);
+          pg.drawImage(img, { x: c[0], y: c[1], width: o.w, height: o.h, rotate: P.degrees(o.angle + R), opacity: m.op ?? 1 });
+        }
+      }
+    }
+  }
+
+  return { viFont, keepForm, fillForm, writeOutline, drawMarks };
 })();
 // pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
 // useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
@@ -17461,7 +18011,8 @@ const PdfEngine = (() => {
     const g = c.getContext("2d");
     g.fillStyle = "#fff";
     g.fillRect(0, 0, c.width, c.height);
-    task.render = page.render({ canvas: c, canvasContext: g, viewport: vp });
+    // Form fields painted with their values (edited ones come from doc.annotationStorage).
+    task.render = page.render({ canvas: c, canvasContext: g, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE_STORAGE });
     try { await task.render.promise; } finally { task.render = null; page.cleanup(); }
     return { w: base.width, h: base.height };
   }
@@ -17471,7 +18022,7 @@ const PdfEngine = (() => {
   return { load, open, close, draw, size };
 })();
 // Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation + crop applied, blank pages w×h pt;
-// parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all).
+// parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all); extra = form values, bookmarks, stamps / placed images (PdfWriteParts).
 const PdfBuild = (() => {
   // Worker side (stringified, with norm / turn / grid / fit of PdfGeom).
   function handlers() {
@@ -17503,9 +18054,10 @@ const PdfBuild = (() => {
       }
       // A user password means the file was protected: keep it protected with the same password (AES-256, every permission).
       if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
-      return out.save({ useObjectStreams: true });
+      return out.save({ useObjectStreams: true, updateFieldAppearances: false });
     }
-    async function make(docs, pages, encrypt) {
+    // extra: { form: { values, flatten }, outline: [tree], marks: [per page], imgs }; say(text) reports what could not be kept.
+    async function make(docs, pages, encrypt, extra = {}, say = () => {}) {
       const P = self.pdfLib, lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), copies = new Map(), next = new Map();
       for (const [s, d] of docs) { const list = pages.filter(p => p.s === s).map(p => p.i); if (list.length) copies.set(s, await out.copyPages(d, list)); }
       for (const p of pages) {
@@ -17515,16 +18067,22 @@ const PdfBuild = (() => {
         if (p.c && p.s >= 0) { const b = box(pg, p.c); pg.setMediaBox(b.x, b.y, b.width, b.height); pg.setCropBox(b.x, b.y, b.width, b.height); }
         if (p.r) pg.setRotation(P.degrees((pg.getRotation().angle + p.r) % 360));
       }
+      let fp = null;
+      const font = () => (fp ??= viFont(out));
+      try { keepForm(out, docs); } catch (e) { say("form: " + e.message); }
+      if (extra.form) (await fillForm(out, extra.form, font)).forEach(say);
+      if (extra.marks) await drawMarks(out, extra.marks, extra.imgs || [], font);
+      if (extra.outline?.length) writeOutline(out, extra.outline);
       return finish(out, docs, lock, encrypt);
     }
     return {
-      async build({ srcs, pages, encrypt }) {
-        const bytes = await make(await open(srcs, pages), pages, encrypt);
+      async build({ srcs, pages, encrypt, extra }, progress) {
+        const bytes = await make(await open(srcs, pages), pages, encrypt, extra, note => progress({ note }));
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
-      async parts({ srcs, parts, encrypt }, progress) {
+      async parts({ srcs, parts, encrypt, extra }, progress) {
         const docs = await open(srcs, parts.flat()), outs = [];
-        for (const part of parts) { outs.push(await make(docs, part, encrypt)); progress(outs.length); }
+        for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] })); progress(outs.length); }
         return { $value: outs, $transfer: outs.map(b => b.buffer) };
       },
       // mode "nup": n pages per sheet (grid order z / n); mode "fit": every page fitted and centred on sheet (null = the first page's size), keep = turn the sheet with the page.
@@ -17560,7 +18118,11 @@ const PdfBuild = (() => {
       },
     };
   }
-  const worker = BlobWorker.create({ libs: ["pdfLib"], code: () => ["norm", "turn", "grid", "fit"].map(k => "const " + k + " = " + PdfGeom[k] + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();" });
+  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts)]
+    .map(([k, f]) => "const " + k + " = " + f + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();";
+  // Text (stamps, form values) needs fontkit + the Vietnamese font: a second worker so plain saves skip ~560 KB of script.
+  const worker = BlobWorker.create({ libs: ["pdfLib"], code }), rich = BlobWorker.create({ libs: ["pdfLib", "fontkit", "pdfFontVi"], code });
+  const pick = extra => (extra?.form || extra?.marks?.flat(2).some(m => m?.t === "txt") ? rich : worker);
 
   // Write cap (PdfTab.WRITE_MAX) on the sources the pages use: pdf-lib holds them all in the worker's memory.
   function check(srcs, pages) {
@@ -17581,22 +18143,136 @@ const PdfBuild = (() => {
   }
   const bare = pages => pages.map(({ s, i, r, w, h, c }) => ({ s, i, r, w, h, c }));
 
-  // → Uint8Array
-  async function build(srcs, pages, encrypt = null) {
-    const { list, transfer } = await payload(srcs, pages);
-    return worker.call("build", { srcs: list, pages: bare(pages), encrypt }, { transfer });
+  // extra.imgs: [{ id, blob }] → bytes for the worker.
+  async function extraOf(extra, transfer) {
+    if (!extra) return undefined;
+    const imgs = [];
+    for (const x of extra.imgs || []) { const bytes = await x.blob.arrayBuffer(); transfer.push(bytes); imgs.push({ id: x.id, bytes, png: x.blob.type !== "image/jpeg" }); }
+    return { ...extra, imgs };
   }
-  // parts: [[pages]] → [Uint8Array]; progress(files done).
-  async function parts(srcs, list, encrypt = null, progress) {
-    const p = await payload(srcs, list.flat());
-    return worker.call("parts", { srcs: p.list, parts: list.map(bare), encrypt }, { transfer: p.transfer, progress });
+  // → Uint8Array; notes(text) hears what could not be kept (form fields).
+  async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}) {
+    const { list, transfer } = await payload(srcs, pages), ex = await extraOf(extra, transfer);
+    return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => p?.note && notes(p.note) });
+  }
+  // parts: [[pages]] → [Uint8Array]; progress(files done); extra.marks = one list per part.
+  async function parts(srcs, list, encrypt = null, progress, extra = null) {
+    const p = await payload(srcs, list.flat()), ex = await extraOf(extra, p.transfer);
+    return pick(extra).call("parts", { srcs: p.list, parts: list.map(bare), encrypt, extra: ex }, { transfer: p.transfer, progress });
   }
   // opts: { mode: "nup" | "fit", n, order, sheet: [w, h] | null, keep } → Uint8Array; progress(pages read).
   async function layout(srcs, pages, encrypt = null, opts = {}, progress) {
     const p = await payload(srcs, pages);
     return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
   }
-  return { build, parts, layout, check, handlers, stop: () => worker.stop() };
+  return { build, parts, layout, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
+})();
+// 📕 PDF tab document-level edits beside the page list: bookmarks (read by pdf.js, edited in the ☰ pane, part of undo), form values (☰ pane), pictures of placed signatures;
+// what a write needs (PdfBuild extra) and their hot exit form. Bookmark node: { id, title, s, i (page of source s, -1 = none), k? (page key when added here), kids }.
+const PdfDocState = (() => {
+  let seq = 0;
+  const nid = () => "b" + (++seq).toString(36);
+
+  async function readOutline(pdf, s = 0) {
+    async function walk(items, depth) {
+      const out = [];
+      for (const it of items || []) {
+        let i = -1;
+        try {
+          const d = typeof it.dest === "string" ? await pdf.getDestination(it.dest) : it.dest;
+          if (Array.isArray(d)) i = typeof d[0] === "number" ? d[0] : await pdf.getPageIndex(d[0]);
+        } catch (e) { console.warn("One Editor PDF bookmark:", e); }
+        out.push({ id: nid(), title: String(it.title ?? ""), s, i, kids: depth < 32 ? await walk(it.items, depth + 1) : [] });
+      }
+      return out;
+    }
+    return walk(await pdf.getOutline().catch(() => null), 1);
+  }
+
+  // pdf.js field objects → [{ name, type, value, options: [[export, label]], multiline, readOnly, page, ids, on }] (one entry per field; radio = one entry, its widgets' export values as options).
+  async function readFields(pdf) {
+    const all = await pdf.getFieldObjects().catch(e => { console.warn("One Editor PDF form:", e); return null; }), out = [];
+    // pdf.js 6 hands a Map over (older builds a plain object).
+    for (const [name, list] of all instanceof Map ? all : Object.entries(all || {})) {
+      const ws = (list || []).filter(w => w.type && w.page >= 0);
+      if (!ws.length) continue;
+      const w = ws[0], type = { text: "text", checkbox: "checkbox", radiobutton: "radio", combobox: "choice", listbox: "choice", signature: "signature" }[w.type];
+      if (!type) continue;
+      const f = { name, type, page: w.page, ids: ws.map(x => x.id), readOnly: ws.every(x => x.editable === false), multiline: !!w.multiline };
+      if (type === "checkbox") { f.on = String(w.exportValues || "Yes"); f.value = ws.some(x => x.value && x.value !== "Off"); }
+      else if (type === "radio") { f.options = ws.map(x => [String(x.exportValues), String(x.exportValues)]); f.value = ws.find(x => x.value && x.value !== "Off" && x.value === x.exportValues)?.exportValues ?? ""; }
+      else if (type === "choice") { f.options = (w.items || []).map(x => [String(x.exportValue), String(x.displayValue ?? x.exportValue)]); f.value = String((Array.isArray(w.value) ? w.value[0] : w.value) ?? ""); }
+      else f.value = String(w.value ?? "");
+      out.push(f);
+    }
+    return out;
+  }
+
+  // Loaded once per opened file (bookmarks + form of source 0).
+  function ready(t) {
+    return (t.docP ??= (async () => {
+      const pdf = t.srcs[0].pdf;
+      if (t.outline === undefined) t.outline0 = t.outline = await readOutline(pdf);
+      else t.outline0 ??= await readOutline(pdf);
+      t.fields = await readFields(pdf);
+      for (const f of t.fields) if (f.name in t.form) preview(t, f, t.form[f.name]);
+    })());
+  }
+
+  // Edited value shown by pdf.js (rendered with annotationMode ENABLE_STORAGE).
+  function preview(t, f, v) {
+    const st = t.srcs[0].pdf.annotationStorage;
+    if (f.type === "radio") f.ids.forEach((id, k) => st.setValue(id, { value: f.options[k][0] === v }));
+    else for (const id of f.ids) st.setValue(id, { value: f.type === "checkbox" ? !!v : f.type === "choice" ? [String(v)] : String(v) });
+  }
+  function setField(t, f, v) {
+    if (v === f.value) delete t.form[f.name]; else t.form[f.name] = v;
+    preview(t, f, v);
+    t.formTick = (t.formTick || 0) + 1;
+    PdfGrid.forget(t, 0, f.page);
+  }
+
+  const outlineEdited = t => t.outline !== undefined && t.outline !== t.outline0;
+  const edited = t => outlineEdited(t) || Object.keys(t.form).length > 0 || (t.flatten && t.fields?.length > 0);
+
+  // Bookmark tree → [{ title, at, kids }] for the written pages (target gone ⇒ node points at its first kid, or is dropped).
+  function mapOutline(tree, pages) {
+    const pos = new Map(), keys = new Map();
+    pages.forEach((p, k) => { keys.set(p.k, k); const id = p.s + ":" + p.i; if (p.s >= 0 && !pos.has(id)) pos.set(id, k); });
+    const walk = items => (items || []).flatMap(it => {
+      const kids = walk(it.kids), at = keys.get(it.k) ?? pos.get(it.s + ":" + it.i);
+      return at != null ? [{ title: it.title, at, kids }] : kids.length ? [{ title: it.title, at: kids[0].at, kids }] : [];
+    });
+    return walk(tree);
+  }
+
+  // Placed pictures of a page → sig marks on the page as written (crop + extra rotation applied).
+  const marksOf = p => (p.o || []).map(o => ({ t: "sig", id: o.id, b: PdfGeom.turn(PdfGeom.relative(p.c, o.b), p.r), rot: (o.a + p.r) % 360 }));
+  // o: { outline: write bookmarks, parts: [[pages]] for split } → extra for PdfBuild, or null when there is nothing beyond the pages.
+  function extra(t, pages, o = {}) {
+    const form = Object.keys(t.form).length || (t.flatten && t.fields?.length) ? { values: { ...t.form }, flatten: !!t.flatten } : null;
+    const lists = o.parts || [pages], marks = lists.map(ps => ps.map(marksOf)), any = marks.some(m => m.some(x => x.length));
+    const ids = new Set(lists.flat().flatMap(p => (p.o || []).map(x => x.id))), imgs = [...ids].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
+    const outline = o.outline && t.outline?.length ? mapOutline(t.outline, pages) : null;
+    if (!form && !any && !outline?.length) return null;
+    return { form, outline, marks: any ? (o.parts ? marks : marks[0]) : null, imgs };
+  }
+
+  // Hot exit: bookmarks only when edited (k dropped: keys change on restore), form values, placed pictures while they fit.
+  const strip = tree => (tree || []).map(({ title, s, i, kids }) => ({ title, s, i, kids: strip(kids) }));
+  const revive = tree => (Array.isArray(tree) ? tree : []).filter(x => x && typeof x.title === "string").map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, kids: revive(x.kids) }));
+  function save(t) {
+    const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
+    return { outline: outlineEdited(t) ? strip(t.outline) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
+      imgs: imgs.reduce((a, x) => a + x.blob.size, 0) <= PdfTab.KEEP ? imgs : [] };
+  }
+  function restore(t, st) {
+    if (Array.isArray(st?.outline)) t.outline = revive(st.outline);
+    t.form = st?.form && typeof st.form === "object" ? { ...st.form } : {};
+    t.flatten = !!st?.flatten;
+    for (const x of st?.imgs || []) if (x?.blob instanceof Blob && typeof x.id === "string") t.imgs.set(x.id, { blob: x.blob });
+  }
+  return { ready, readOutline, readFields, setField, edited, outlineEdited, mapOutline, extra, save, restore, nid };
 })();
 // 📕 PDF tab page grid: thumbnails drawn lazily (on screen, 2 at a time) and cached as webp per source page; click / Shift / Ctrl select, pointer drag reorders (touch: long-press first).
 const PdfGrid = (() => {
@@ -17635,6 +18311,14 @@ const PdfGrid = (() => {
     for (let k = queue.length - 1; k >= 0; k--) if (queue[k].t === t) { queue[k].ok(""); queue.splice(k, 1); }
   }
 
+  // A source page drawn again (form values changed): its thumbnail is redrawn on the next paint.
+  function forget(t, s, i) {
+    const c = t.thumbs.get(s + ":" + i);
+    if (c?.url) URL.revokeObjectURL(c.url);
+    t.thumbs.delete(s + ":" + i);
+    t.drawn = null;
+  }
+
   function cell(t, p, n) {
     const c = el("div", "pdt-cell"), box = el("div", "pdt-thumb"), num = el("span", "pdt-num", String(n));
     c.dataset.k = p.k;
@@ -17652,6 +18336,7 @@ const PdfGrid = (() => {
       // object-view-box: the crop becomes the picture's own size (Chromium); elsewhere clip-path hides the rest.
       if (p.c) img.style[VIEWBOX ? "objectViewBox" : "clipPath"] = PdfGeom.inset(p.c);
       box.append(img);
+      if (p.o?.length) PdfMarks.thumb(t, p, img);
       const show = url => { if (url) img.src = url; else box.classList.add("bad"); };
       c.load = () => { c.load = null; const th = thumb(t, p.s, p.i); if (th.url) show(th.url); else th.wait.then(show); };
       if (t.srcs.length > 1 && p.s > 0) c.append(el("span", "pdt-src", "＋" + p.s));
@@ -17746,7 +18431,7 @@ const PdfGrid = (() => {
     body.addEventListener("dblclick", e => { const c = e.target.closest(".pdt-cell"); if (c && t.mode === "grid") PdfView.setMode(t, "page", c.dataset.k); });
   }
 
-  return { render, wire, clear, thumb };
+  return { render, wire, clear, thumb, forget };
 })();
 // 📕 PDF tab "one page" mode: the current page fit to width × zoom, ◀ ▶ / PageUp PageDown to move, Esc back to the grid.
 const PdfPage = (() => {
@@ -17786,18 +18471,24 @@ const PdfPage = (() => {
     body.replaceChildren(nav, stage);
     t.drawn = null;
     if (!p) return;
-    const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1));
+    const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1)), key = [p.s, p.i, p.r, String(p.c), Math.round(width), t.formTick || 0].join("|");
+    // Same picture as last time (only the marks / selection changed): reuse it instead of redrawing.
+    if (t.sheet?.key === key && t.sheet.done) { stage.append(t.sheet.el); PdfMarks.layer(t, p, t.sheet.el); return; }
+    const sheet = el("div", "pdt-sheet");
+    t.sheet = { key, el: sheet, done: false };
+    stage.append(sheet);
     if (p.s < 0) {
-      const b = el("div", "pdt-blank big");
-      Object.assign(b.style, { width: width + "px", aspectRatio: p.w + " / " + p.h });
-      if (p.r) b.style.transform = "rotate(" + p.r + "deg)";
-      stage.append(b);
+      const b = el("div", "pdt-blank big"), sw = p.r % 180 ? p.h : p.w, sh = p.r % 180 ? p.w : p.h;
+      Object.assign(b.style, { width: width + "px", aspectRatio: sw + " / " + sh });
+      sheet.append(b);
+      t.sheet.done = true;
+      PdfMarks.layer(t, p, sheet);
       return;
     }
     const cv = el("canvas", "pdt-canvas"), job = t.pageJob = {};
     t.pageTask?.render?.cancel();
     t.pageTask = job;
-    stage.append(cv);
+    sheet.append(cv);
     // A cropped page is drawn whole at a larger width, then cut to the seen crop.
     const vc = p.c ? PdfGeom.turn(p.c, p.r) : null;
     try {
@@ -17811,7 +18502,9 @@ const PdfPage = (() => {
         part.className = cv.className;
         part.style.width = width + "px";
       } else cv.style.width = width + "px";
+      if (t.sheet?.el === sheet) { t.sheet.done = true; PdfMarks.layer(t, p, sheet); }
     } catch (e) {
+      if (t.sheet?.el === sheet) t.sheet = null;
       if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));
     }
   }
@@ -17824,6 +18517,7 @@ const PdfPage = (() => {
     else if (e.key === "+" || e.key === "=") zoom(t, 1);
     else if (e.key === "-") zoom(t, -1);
     else if (e.key === "0") zoom(t, 0);
+    else if (e.key === "Delete" && t.mkSel) PdfMarks.remove(t);
     else if (e.key === "Escape") PdfView.setMode(t, "grid");
     else return false;
     return true;
@@ -17840,32 +18534,34 @@ const PdfPage = (() => {
 const PdfEdit = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const WARN = 100 << 20;
-  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r && !p.c);
+  const pristine = t => t.srcs.length === 1 && t.pages.length === t.srcs[0].n && t.pages.every((p, k) => p.s === 0 && p.i === k && !p.r && !p.c && !p.o) && !PdfDocState.edited(t);
 
-  // Hot exit form of the edits: page list + inserted files while they fit.
+  // Hot exit form of the edits: page list + inserted files while they fit + bookmarks / form / signatures.
   function remember(t) {
     const clean = pristine(t), extra = t.srcs.slice(1).map(s => (s ? { name: s.name, blob: s.blob } : null));
     const fits = extra.reduce((a, x) => a + (x?.blob.size || 0), 0) <= PdfTab.KEEP;
-    t.rec.state = clean ? null : { pages: PdfModel.plain(t.pages), extra: fits ? extra : [] };
+    t.rec.state = clean ? null : { pages: PdfModel.plain(t.pages), extra: fits ? extra : [], ...PdfDocState.save(t) };
     if (t.doc.dirty !== !clean) Docs.update(t.doc, { dirty: !clean });
     else Docs.update(t.doc, {});
   }
 
-  // pages: new page list (old one goes to undo); sel: keys to select (default: what is left of the selection).
-  function apply(t, pages, sel) {
-    if (pages === t.pages || PdfModel.same(pages, t.pages)) return;
-    t.hist.push(t.pages);
+  // pages: new page list (old one goes to undo with the bookmarks); sel: keys to select (default: what is left of the selection).
+  function apply(t, pages, sel, outline = t.outline) {
+    if (outline === t.outline && (pages === t.pages || PdfModel.same(pages, t.pages))) return;
+    t.hist.push({ pages: t.pages, outline: t.outline });
     t.pages = pages;
+    t.outline = outline;
     const keys = new Set(pages.map(p => p.k));
     t.sel = new Set(sel || [...t.sel].filter(k => keys.has(k)));
     remember(t);
     PdfView.paint(t);
   }
   const step = (t, back) => {
-    const p = back ? t.hist.undo(t.pages) : t.hist.redo(t.pages);
-    if (!p) return;
-    t.pages = p;
-    const keys = new Set(p.map(x => x.k));
+    const s = back ? t.hist.undo({ pages: t.pages, outline: t.outline }) : t.hist.redo({ pages: t.pages, outline: t.outline });
+    if (!s) return;
+    t.pages = s.pages;
+    t.outline = s.outline;
+    const keys = new Set(s.pages.map(x => x.k));
     t.sel = new Set([...t.sel].filter(k => keys.has(k)));
     remember(t);
     PdfView.paint(t);
@@ -17896,7 +18592,7 @@ const PdfEdit = (() => {
     if (!picked.length) return;
     const idx = t.pages.map((p, k) => (t.sel.has(p.k) ? k : -1)).filter(k => k >= 0);
     const name = t.doc.name.replace(/\.pdf$/i, "") + "-p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_") + ".pdf";
-    const bytes = await busy(t, T("Đang tạo file PDF…"), () => PdfBuild.build(srcList(t), picked, encryptOf(t)));
+    const bytes = await busy(t, T("Đang tạo file PDF…"), async () => { await PdfDocState.ready(t); return PdfBuild.build(srcList(t), picked, encryptOf(t), PdfDocState.extra(t, picked, { outline: true }), noted(t)); });
     if (!bytes) return;
     await toTab(t, bytes, name);
     StatusBar.msg(T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }), "good");
@@ -17938,6 +18634,8 @@ const PdfEdit = (() => {
   const srcList = t => t.srcs.map(s => (s ? { blob: s.blob, password: s.password } : null));
   // Opened with a user password ⇒ written with the same one; an empty user password cannot be kept (cantoo needs one) ⇒ written open, with a note.
   const encryptOf = t => (t.srcs[0]?.password ? { password: t.srcs[0].password } : null);
+  // Things the writer could not keep (a form field…) → one warning after the write.
+  const noted = t => note => { console.warn("One Editor PDF write:", note); StatusBar.msg(T("Đã ghi PDF, nhưng: {msg}", { msg: note }), "warn"); };
   async function busy(t, text, run) {
     t.busy = text;
     PdfView.paint(t);
@@ -17952,12 +18650,11 @@ const PdfEdit = (() => {
     const total = PdfModel.used(t.pages).reduce((a, s) => a + t.srcs[s].blob.size, 0);
     if (total > PdfTab.WRITE_MAX) { StatusBar.msg(T("Các file nguồn cộng lại lớn hơn {mb} MB — chưa ghi được cỡ này.", { mb: PdfTab.WRITE_MAX >> 20 }), "bad"); return; }
     if (total > WARN && !confirm(T("Ghi file lớn ({size}) có thể mất vài chục giây và tốn nhiều RAM. Tiếp tục?", { size: FolderFmt.size(total) }))) return;
-    const outline = await t.srcs[0].pdf.getOutline().catch(() => null);
     const overwrite = !asNew && !!doc.handle;
-    if (overwrite && !confirm(T("Ghi đè “{name}” bằng bản đã sửa ({n} trang)?", { name: doc.name, n: t.pages.length }) + (outline?.length ? "\n\n" + T("Bookmark (mục lục) của file gốc chưa được giữ khi lưu.") : "") + "\n\n" + T("Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác."))) return;
+    if (overwrite && !confirm(T("Ghi đè “{name}” bằng bản đã sửa ({n} trang)?", { name: doc.name, n: t.pages.length }) + "\n\n" + T("Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác."))) return;
     let target = null;
     try { if (!overwrite && !(target = await LocalFs.saveTarget(doc.name))) return; } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); return; }
-    const bytes = await busy(t, T("Đang ghi PDF…"), () => PdfBuild.build(srcList(t), t.pages, encryptOf(t)));
+    const bytes = await busy(t, T("Đang ghi PDF…"), async () => { await PdfDocState.ready(t); return PdfBuild.build(srcList(t), t.pages, encryptOf(t), PdfDocState.extra(t, t.pages, { outline: true }), noted(t)); });
     if (!bytes) return;
     const out = new File([bytes], doc.name, { type: "application/pdf" }), note = t.srcs[0].password === "" ? " " + T("(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)") : "";
     try {
@@ -18015,7 +18712,7 @@ const PdfEdit = (() => {
     // Focus on <body> (a rebuilt grid / a button that turned disabled) still counts when the focused view shows this PDF.
     const t = PdfView.active(), a = document.activeElement;
     if (!t || !(t.ui.root.contains(a) || !a || a === document.body) || t.ui.root.hidden || t.busy || !t.srcs.length || t.need) return;
-    if (e.target.closest?.("input, textarea, select")) return;
+    if (e.target.closest?.("input, textarea, select") || (!(e.ctrlKey || e.metaKey) && e.target.closest?.(".pdt-side"))) return;
     if (t.mode === "page" && PdfPage.key(t, e)) { e.preventDefault(); e.stopPropagation(); return; }
     const c =e.ctrlKey || e.metaKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key, grid = t.mode === "grid", sel = t.sel.size > 0;
     let run = null;
@@ -18034,7 +18731,7 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf };
+  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted };
 })();
 // 📕 PDF tab "▦ Bố cục" menu: halves / crop (mm, auto white margins) / uncrop / duplex interleave are page-list edits (undo); N-up and one page size write a new PDF tab.
 const PdfLayout = (() => {
@@ -18216,7 +18913,8 @@ const PdfSplitMerge = (() => {
       const zip = out === "zip" ? await LocalFs.saveTarget(PdfSplitPlan.base(t.doc.name) + "-split.zip") : null;
       if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
       const off = PdfLayout.watch(ui);
-      const files = await PdfBuild.parts(PdfEdit.srcList(t), r.list.map(x => x.pages.map(k => t.pages[k])), PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length }))).finally(off);
+      const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
+      const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists })).finally(off);
       if (!dir) {
         await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
         StatusBar.msg(T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }), "good");
@@ -18301,6 +18999,549 @@ const PdfSplitMerge = (() => {
   }
   return { split, merge, fromNodes, splitNode, marks };
 })();
+// ✍ Signature pad: draw with mouse / pen / finger (transparent background, trimmed to the ink) or pick a PNG / JPEG; ☐ remember it in this browser (IndexedDB, off by default). → { blob, w, h } | null.
+const PdfSignPad = (() => {
+  const { mk, button } = PowerUi, KEY = "pdfSignature", COLORS = [["#111827", "Mực đen"], ["#1d4ed8", "Mực xanh"]];
+
+  async function dims(blob) { const b = await createImageBitmap(blob); const r = { w: b.width, h: b.height }; b.close(); return r; }
+  // Ink area of the pad (+ a small edge) as a PNG.
+  function trimmed(cv) {
+    const g = cv.getContext("2d"), { data } = g.getImageData(0, 0, cv.width, cv.height);
+    let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (data[(y * cv.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const pad = 6, w = Math.min(cv.width, x1 + pad) - Math.max(0, x0 - pad), h = Math.min(cv.height, y1 + pad) - Math.max(0, y0 - pad), out = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    out.getContext("2d").drawImage(cv, Math.max(0, x0 - pad), Math.max(0, y0 - pad), w, h, 0, 0, w, h);
+    return new Promise(ok => out.toBlob(b => ok(b ? { blob: b, w, h } : null), "image/png"));
+  }
+
+  function ask() {
+    return new Promise(done => {
+      const cv = mk("canvas", "pdt-pad"), g = cv.getContext("2d", { willReadFrequently: true }), color = mk("select"), keep = mk("input", "", null, { type: "checkbox" });
+      const file = mk("input", "", null, { type: "file", accept: "image/png,image/jpeg", hidden: true }), row = mk("div", "pdt-pad-row"), keepL = mk("label", "sj-opt"), hint = mk("div", "sj-plan");
+      for (const [v, l] of COLORS) color.append(new Option(T(l), v));
+      let picked = null, last = null, inked = false;
+      const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
+      const clear = () => { g.clearRect(0, 0, cv.width, cv.height); picked = null; inked = false; hint.textContent = T("Ký trong khung bằng chuột, bút hoặc ngón tay."); };
+      async function show(x) {
+        const bmp = await createImageBitmap(x.blob), s = Math.min(cv.width / bmp.width, cv.height / bmp.height, 1);
+        g.clearRect(0, 0, cv.width, cv.height);
+        g.drawImage(bmp, (cv.width - bmp.width * s) / 2, (cv.height - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+        bmp.close();
+        picked = x;
+        inked = false;
+      }
+      const pt = e => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * cv.width) / r.width, y: ((e.clientY - r.top) * cv.height) / r.height }; };
+      cv.onpointerdown = e => { if (picked) clear(); cv.setPointerCapture(e.pointerId); last = pt(e); };
+      cv.onpointermove = e => {
+        if (!last) return;
+        for (const ev of e.getCoalescedEvents?.() || [e]) {
+          const p = pt(ev);
+          g.strokeStyle = color.value;
+          g.lineCap = g.lineJoin = "round";
+          g.lineWidth = 2.6 * dpr() * (ev.pointerType === "pen" && ev.pressure ? 0.5 + ev.pressure : 1);
+          g.beginPath();
+          g.moveTo(last.x, last.y);
+          g.lineTo(p.x, p.y);
+          g.stroke();
+          last = p;
+          inked = true;
+        }
+      };
+      cv.onpointerup = cv.onpointercancel = () => { last = null; };
+      file.onchange = async () => {
+        const f = file.files[0];
+        file.value = "";
+        if (!f) return;
+        if (!/^image\/(png|jpeg)$/.test(f.type)) { hint.textContent = T("Chỉ nhận ảnh PNG hoặc JPEG."); return; }
+        try { await show({ blob: f, ...(await dims(f)) }); hint.textContent = T("Ảnh “{name}” — PNG nền trong suốt sẽ đẹp nhất.", { name: f.name }); } catch (e) { hint.textContent = e.message; }
+      };
+      row.append(button(T("↺ Ký lại"), clear), button(T("🖼 Chọn ảnh…"), () => file.click()), color, file);
+      keepL.append(keep, " " + T("Nhớ chữ ký này trong trình duyệt này"));
+      const ui = SplitJoin.dialog(T("✍ Chữ ký"), [cv, row, keepL, hint], T("Đặt lên trang"), async () => {
+        const r = picked || (inked ? await trimmed(cv) : null);
+        if (!r) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Chưa có chữ ký — ký trong khung hoặc chọn ảnh."); return false; }
+        if (keep.checked && !(await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false))) StatusBar.msg(T("Không nhớ được chữ ký (bộ nhớ trình duyệt bị chặn?)."), "warn");
+        done(r);
+        return true;
+      });
+      ui.dlg.classList.add("pdt-dlg");
+      ui.dlg.addEventListener("close", () => done(null));
+      cv.width = Math.round((cv.clientWidth || 480) * dpr());
+      cv.height = Math.round((cv.clientHeight || 180) * dpr());
+      clear();
+      NotesDb.getMeta(KEY).then(s => {
+        if (!(s?.blob instanceof Blob) || !ui.dlg.open) return;
+        const use = button(T("Dùng chữ ký đã nhớ"), () => show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ."); })), forget = button(T("🗑 Quên chữ ký đã nhớ"), async () => {
+          await NotesDb.putMeta(KEY, null).catch(() => {});
+          use.remove();
+          forget.remove();
+          if (picked === s) clear();
+        });
+        row.append(use, forget);
+        show(s).then(() => { hint.textContent = T("Chữ ký đã nhớ — ký lại trong khung để thay."); });
+      });
+    });
+  }
+  return { ask };
+})();
+// ✍ Placed signatures on the pages: drawn over the one-page view (drag to move, ◢ to resize, ✕ / Delete to remove, ⧉ copy to other pages — each one undo step) and on the thumbnails.
+// A mark { id, b, a } lives in the page's frame before crop / extra rotation (PdfModel), so it follows later rotate / crop edits.
+const PdfMarks = (() => {
+  const { mk, button } = PowerUi, G = PdfGeom;
+  const round = c => c.map(v => Math.round(v * 1e4) / 1e4);
+  // Shown rect (fractions, y up) + picture rotation (clockwise): page view = crop + extra rotation, thumbnail = crop only (the cell turns by CSS).
+  const shown = (p, o, withR) => ({ b: withR ? G.turn(G.relative(p.c, o.b), p.r) : G.relative(p.c, o.b), rot: ((o.a + (withR ? p.r : 0)) % 360) });
+  const back = (p, b) => round(G.compose(p.c, G.unturn(b, p.r)));
+  function place(box, b, rot, W, H) {
+    Object.assign(box.style, { left: b[0] * 100 + "%", top: (1 - b[3]) * 100 + "%", width: (b[2] - b[0]) * 100 + "%", height: (b[3] - b[1]) * 100 + "%" });
+    const img = box.firstChild, w = (b[2] - b[0]) * W, h = (b[3] - b[1]) * H;
+    Object.assign(img.style, rot % 180 ? { width: h + "px", height: w + "px" } : { width: w + "px", height: h + "px" });
+    img.style.transform = "translate(-50%, -50%) rotate(" + rot + "deg)";
+  }
+  function mark(t, o) {
+    const box = mk("div", "pdt-mk"), img = mk("img");
+    img.alt = "";
+    img.draggable = false;
+    const x = t.imgs.get(o.id);
+    if (x) img.src = x.url ??= URL.createObjectURL(x.blob);
+    box.append(img);
+    return box;
+  }
+
+  // Thumbnail: marks over the page picture once its size is known.
+  function thumb(t, p, img) {
+    const wrap = mk("span", "pdt-pg");
+    const lay = () => { for (const o of p.o) { const s = shown(p, o, false), m = mark(t, o); wrap.append(m); place(m, s.b, s.rot, img.clientWidth, img.clientHeight); } };
+    img.addEventListener("load", lay, { once: true });
+    img.replaceWith(wrap);
+    wrap.append(img);
+    return wrap;
+  }
+
+  const sel = (t, p) => (t.mkSel?.k === p.k ? t.mkSel.n : -1);
+  const commit = (t, p, list) => PdfEdit.apply(t, PdfModel.place(t.pages, p.k, list), [p.k]);
+  function remove(t) {
+    const p = t.pages.find(x => x.k === t.mkSel?.k);
+    if (!p?.o?.[t.mkSel.n]) return false;
+    const n = t.mkSel.n;
+    t.mkSel = null;
+    commit(t, p, p.o.filter((_, j) => j !== n));
+    return true;
+  }
+  // ⧉ The selected mark, at the same place as seen, onto the pages typed (1-3, odd, all…).
+  function copyTo(t, p, n) {
+    const inp = mk("input", "pdt-range", null, { type: "text", value: "all", spellcheck: false }), o = p.o[n], s = shown(p, o, true);
+    SplitJoin.dialog(T("Chép chữ ký sang trang khác"), [inp, mk("div", "sj-plan", T("Khoảng trang: 1-3, 5, odd / even, all — cùng vị trí như đang thấy (ký nháy)."))], T("Chép"), async ui => {
+      const r = PdfRange.parse(inp.value, t.pages.length);
+      if (r.err || !r.pages.length) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Khoảng trang không hiểu được: “{part}”", { part: r.err || inp.value }); return false; }
+      const want = new Set(r.pages.map(k => t.pages[k].k).filter(k => k !== p.k));
+      PdfEdit.apply(t, t.pages.map(q => (want.has(q.k) ? { ...q, o: [...(q.o || []), { id: o.id, b: back(q, s.b), a: (((s.rot - q.r) % 360) + 360) % 360 }] } : q)));
+      StatusBar.msg(T("Đã chép chữ ký sang {n} trang (↶ để hoàn tác).", { n: want.size }), "good");
+      return true;
+    });
+    inp.select();
+  }
+
+  // One-page view: sheet = the page box (position: relative) the marks go over.
+  function layer(t, p, sheet) {
+    sheet.querySelectorAll(".pdt-mk").forEach(x => x.remove());
+    const W = sheet.clientWidth, H = sheet.clientHeight;
+    (p.o || []).forEach((o, n) => {
+      const s = shown(p, o, true), box = mark(t, o), on = sel(t, p) === n;
+      box.classList.toggle("on", on);
+      place(box, s.b, s.rot, W, H);
+      if (on) {
+        const h = mk("span", "pdt-mk-h", "◢"), x = button("✕", () => remove(t), T("Xoá chữ ký này (Delete)")), c = button("⧉", () => copyTo(t, p, n), T("Chép sang trang khác (ký nháy)…"));
+        x.className = c.className = "pdt-mk-b";
+        h.title = T("Kéo để đổi cỡ");
+        box.append(h, x, c);
+      }
+      box.onpointerdown = e => drag(t, p, n, box, s, e, W, H);
+      sheet.append(box);
+    });
+    sheet.onpointerdown = e => { if (e.target === sheet || e.target.tagName === "CANVAS") { if (t.mkSel) { t.mkSel = null; layer(t, p, sheet); } } };
+  }
+  function drag(t, p, n, box, s, e, W, H) {
+    if (e.button || e.target.closest(".pdt-mk-b")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (sel(t, p) !== n) { t.mkSel = { k: p.k, n }; layer(t, p, box.parentNode); return; }
+    const size = e.target.classList.contains("pdt-mk-h"), x0 = e.clientX, y0 = e.clientY, b0 = s.b.slice(), ratio = ((b0[3] - b0[1]) * H) / ((b0[2] - b0[0]) * W);
+    let b = b0;
+    box.setPointerCapture(e.pointerId);
+    box.onpointermove = ev => {
+      const dx = (ev.clientX - x0) / W, dy = -(ev.clientY - y0) / H;
+      if (size) { const w = Math.max(0.03, b0[2] - b0[0] + dx), h = (w * W * ratio) / H; b = [b0[0], b0[3] - h, b0[0] + w, b0[3]]; }
+      else b = [b0[0] + dx, b0[1] + dy, b0[2] + dx, b0[3] + dy];
+      place(box, b, s.rot, W, H);
+    };
+    box.onpointerup = box.onpointercancel = () => {
+      box.onpointermove = box.onpointerup = box.onpointercancel = null;
+      if (b === b0) return;
+      commit(t, p, p.o.map((o, j) => (j === n ? { ...o, b: back(p, b) } : o)));
+    };
+  }
+
+  async function seenSize(t, p) {
+    const s = p.s < 0 ? { w: p.w, h: p.h } : await PdfEngine.size(t.srcs[p.s].pdf, p.i);
+    return G.seen(s.w, s.h, p.c, p.r);
+  }
+  // ✍: pad → the signature on the current page (lower right), then the one-page view to move it.
+  async function start(t) {
+    const first = t.pages.find(x => x.k === t.cur) || t.pages.find(x => t.sel.has(x.k)) || t.pages[0];
+    if (!first || t.busy) return;
+    const sig = await PdfSignPad.ask();
+    const p = sig && t.pages.find(x => x.k === first.k);
+    if (!p) return;
+    const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), size = await seenSize(t, p);
+    t.imgs.set(id, sig);
+    let w = 0.3, h = (w * size.w * sig.h) / sig.w / size.h;
+    if (h > 0.25) { w *= 0.25 / h; h = 0.25; }
+    t.mkSel = { k: p.k, n: (p.o || []).length };
+    PdfEdit.apply(t, PdfModel.place(t.pages, p.k, [...(p.o || []), { id, b: back(p, [0.94 - w, 0.06, 0.94, 0.06 + h]), a: (360 - p.r) % 360 }]), [p.k]);
+    PdfView.setMode(t, "page", p.k);
+    StatusBar.msg(T("Kéo chữ ký tới chỗ cần ký, kéo góc ◢ để đổi cỡ — 💾 Lưu để ghi vào file."), "good");
+  }
+  return { start, layer, thumb, remove };
+})();
+// 🏷 Stamp dialog: page numbers · Bates · header / footer · text watermark · picture watermark on the pages chosen → a new PDF tab (this one unchanged); live preview of the first stamped page.
+const PdfStamp = (() => {
+  const { mk, button } = PowerUi, S = PdfStampPure, MM = 72 / 25.4, FONT = "OE PDF Vi";
+  const KINDS = [["num", "Số trang"], ["bates", "Bates (số hồ sơ)"], ["hf", "Header / footer"], ["wm", "Watermark chữ"], ["wmi", "Watermark ảnh"]];
+  const ARROWS = { tl: "↖", tc: "↑", tr: "↗", ml: "←", mc: "•", mr: "→", bl: "↙", bc: "↓", br: "↘" };
+  const defs = () => ({
+    num: { text: T("Trang {n}/{total}"), pos: "bc", size: 10, color: "#334155", op: 100, angle: 0 },
+    bates: { prefix: "ABC-", digits: 6, pos: "br", size: 10, color: "#111827", op: 100, angle: 0 },
+    hf: { text: "{file} · {date}", pos: "tc", size: 9, color: "#475569", op: 100, angle: 0 },
+    wm: { text: T("BẢN SAO"), pos: "mc", size: 64, color: "#dc2626", op: 25, angle: 45 },
+    wmi: { pos: "mc", scale: 50, op: 30, angle: 0 },
+  });
+  let fontP = null;
+  // Be Vietnam Pro (the font the PDF gets) for the preview canvas.
+  const font = () => (fontP ??= VendorPaths.load("pdfFontVi").then(() => {
+    const f = new FontFace(FONT, Uint8Array.from(atob(globalThis.OEWorkerLibs.pdfFontVi()), c => c.charCodeAt(0)));
+    return f.load().then(x => document.fonts.add(x));
+  }).catch(e => { console.warn("One Editor PDF preview font:", e); }));
+  const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return I18n.lang === "vi" ? p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() : d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
+
+  // The seen page (crop + extra rotation) on a canvas cssW wide → { cv, W, H } (W × H in pt).
+  async function snap(t, p, cssW) {
+    const raw = p.s < 0 ? { w: p.w, h: p.h } : await PdfEngine.size(t.srcs[p.s].pdf, p.i), sz = PdfGeom.seen(raw.w, raw.h, p.c, p.r), cv = document.createElement("canvas");
+    if (p.s < 0) { cv.width = cssW; cv.height = Math.round((cssW * sz.h) / sz.w); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); return { cv, W: sz.w, H: sz.h }; }
+    const vc = p.c ? PdfGeom.turn(p.c, p.r) : [0, 0, 1, 1];
+    await PdfEngine.draw(t.srcs[p.s].pdf, p.i, cv, cssW / (vc[2] - vc[0]), p.r);
+    const part = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round((vc[2] - vc[0]) * cv.width)), height: Math.max(1, Math.round((vc[3] - vc[1]) * cv.height)) });
+    part.getContext("2d").drawImage(cv, vc[0] * cv.width, (1 - vc[3]) * cv.height, part.width, part.height, 0, 0, part.width, part.height);
+    return { cv: part, W: sz.w, H: sz.h };
+  }
+  // One stamp item drawn the way the PDF writer places it (y up → canvas y down).
+  function paintItem(g, m, W, H, k, bmp) {
+    g.save();
+    g.globalAlpha = m.op ?? 1;
+    if (m.t === "txt") {
+      g.font = m.size * k + 'px "' + FONT + '", sans-serif';
+      const o = S.textAt(m.pos, W, H, g.measureText(m.s).width / k, m.size, m.m, m.a);
+      g.translate(o.x * k, (H - o.y) * k);
+      g.rotate((-o.angle * Math.PI) / 180);
+      g.fillStyle = "rgb(" + m.rgb.map(v => Math.round(v * 255)).join(",") + ")";
+      g.fillText(m.s, 0, 0);
+    } else if (bmp) {
+      const o = S.imageAt(m.pos, W, H, bmp.width, bmp.height, m.scale, m.m, m.a);
+      g.translate(o.x * k, (H - o.y) * k);
+      g.rotate((-o.angle * Math.PI) / 180);
+      g.drawImage(bmp, 0, -o.h * k, o.w * k, o.h * k);
+    }
+    g.restore();
+  }
+
+  function dialog(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const pref = Prefs.get("pdfStamp", {}), d = defs(), o = { kind: pref.kind || "num", range: pref.range || "", skip: pref.skip || 0, start: pref.start || 1, margin: pref.margin ?? 12 };
+    for (const k of Object.keys(d)) o[k] = { ...d[k], ...(pref[k] || {}) };
+    let pic = null, bmp = null, base = null, timer = 0;
+    const inp = (type, attrs) => mk("input", type === "number" ? "sj-num" : "pdt-range", null, { type, ...attrs }), lab = (text, ...x) => { const l = mk("label", "sj-opt"); l.append(T(text) + " ", ...x); return l; };
+    const kind = mk("select");
+    for (const [k, l] of KINDS) kind.append(new Option(T(l), k));
+    kind.value = o.kind;
+    const text = inp("text", { spellcheck: false }), prefix = inp("text", { spellcheck: false }), digits = inp("number", { min: 1, max: 12 }), size = inp("number", { min: 4, max: 300, step: 1 });
+    const color = inp("color", {}), op = inp("number", { min: 5, max: 100, step: 5 }), angle = inp("number", { min: -180, max: 180, step: 5 }), scale = inp("number", { min: 5, max: 100, step: 5 });
+    const margin = inp("number", { min: 0, max: 100, step: 1, value: o.margin }), range = inp("text", { value: o.range, spellcheck: false, placeholder: T("tất cả") }), skip = inp("number", { min: 0, max: 9999, value: o.skip }), start = inp("number", { min: 0, max: 999999, value: o.start });
+    const posBox = mk("div", "pdt-pos9"), file = mk("input", "", null, { type: "file", accept: "image/png,image/jpeg", hidden: true }), picName = mk("span", "pdt-mn");
+    const cv = mk("canvas", "pdt-stamp-cv"), plan = mk("div", "sj-plan");
+    for (const p of S.POS) { const b = button(ARROWS[p], () => { o[kind.value].pos = p; sync(); }); b.dataset.pos = p; b.className = "fi-nav"; posBox.append(b); }
+    const rows = { text: lab("Nội dung:", text), bates: lab("Tiền tố:", prefix, " " + T("Số chữ số:") + " ", digits), look: lab("Cỡ (pt):", size, " ", color), op: lab("Độ đậm (%):", op, " " + T("Góc (°):") + " ", angle),
+      img: lab("Ảnh:", button(T("🖼 Chọn ảnh…"), () => file.click()), picName, " " + T("Rộng (% trang):") + " ", scale), start: lab("Bắt đầu từ số:", start) };
+    rows.text.title = T("Biến: {n} số trang · {total} tổng · {date} ngày hôm nay · {file} tên file");
+    const body = [lab("Loại:", kind), rows.text, rows.bates, rows.img, rows.look, rows.op, lab("Vị trí:", posBox, " " + T("Lề (mm):") + " ", margin), lab("Trang:", range, " " + T("Bỏ qua") + " ", skip, " " + T("trang đầu")), rows.start, cv, plan, file];
+    // Form → settings of kind k (the one the boxes show).
+    let shown = kind.value;
+    function read(k = shown) {
+      const c = o[k];
+      if ("text" in c) c.text = text.value;
+      if (k === "bates") Object.assign(c, { prefix: prefix.value, digits: +digits.value || 6 });
+      if ("size" in c) Object.assign(c, { size: Math.max(4, +size.value || 10), color: color.value });
+      if (k === "wmi") c.scale = Math.min(100, Math.max(5, +scale.value || 50));
+      Object.assign(c, { op: Math.min(100, Math.max(5, +op.value || 100)), angle: +angle.value || 0 });
+      Object.assign(o, { kind: kind.value, range: range.value, skip: Math.max(0, +skip.value || 0), start: +start.value || 0, margin: Math.max(0, +margin.value || 0) });
+    }
+    // Pages and their marks → { idx, list: [{ at, items }] } or { err }.
+    function plan0() {
+      read();
+      const r = range.value.trim() ? PdfRange.parse(range.value, t.pages.length) : { pages: t.pages.map((_, k) => k) };
+      if (r.err) return { err: T("Khoảng trang không hiểu được: “{part}”", { part: r.err }) };
+      const c = o[o.kind], nums = S.stampNumbers([...new Set(r.pages)].sort((a, b) => a - b), o.skip, o.start), m = o.margin * MM, date = today();
+      const item = x => (o.kind === "wmi" ? { t: "img", id: "wm", pos: c.pos, m, scale: c.scale / 100, a: c.angle, op: c.op / 100 }
+        : { t: "txt", s: o.kind === "bates" ? S.stampBates(c.prefix, x.n, c.digits) : S.stampFill(c.text, { n: x.n, total: x.total, date, file: t.doc.name }), size: c.size, rgb: rgb(c.color), op: c.op / 100, pos: c.pos, m, a: c.angle });
+      return { list: nums.map(x => ({ at: x.at, items: [item(x)] })) };
+    }
+    function sync() {
+      const c = o[kind.value], k = shown = kind.value;
+      if ("text" in c) text.value = c.text;
+      prefix.value = c.prefix ?? "";
+      digits.value = c.digits ?? 6;
+      size.value = c.size ?? 10;
+      color.value = c.color ?? "#000000";
+      op.value = c.op;
+      angle.value = c.angle;
+      scale.value = c.scale ?? 50;
+      rows.text.hidden = !("text" in c);
+      rows.bates.hidden = k !== "bates";
+      rows.img.hidden = k !== "wmi";
+      rows.look.hidden = k === "wmi";
+      rows.start.hidden = !(k === "num" || k === "bates");
+      for (const b of posBox.children) b.classList.toggle("on", b.dataset.pos === c.pos);
+      draw();
+    }
+    // Preview: the first stamped page, redrawn a moment after the last change.
+    function draw() {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const r = plan0();
+        plan.className = "sj-plan" + (r.err || !r.list.length ? " bad" : "");
+        plan.textContent = r.err || (r.list.length ? T("→ {n} trang được đóng dấu, ra file PDF mới ở view bên cạnh.", { n: r.list.length }) : T("Không có trang nào để đóng dấu."));
+        const first = r.list?.[0], p = first && t.pages[first.at];
+        if (!p) return;
+        try {
+          await font();
+          if (base?.k !== p.k) base = { k: p.k, ...(await snap(t, p, 300)) };
+          cv.width = base.cv.width;
+          cv.height = base.cv.height;
+          const g = cv.getContext("2d");
+          g.drawImage(base.cv, 0, 0);
+          for (const m of first.items) paintItem(g, m, base.W, base.H, cv.width / base.W, bmp);
+        } catch (e) { console.warn("One Editor PDF stamp preview:", e); }
+      }, 120);
+    }
+    file.onchange = async () => {
+      const f = file.files[0];
+      file.value = "";
+      if (!f) return;
+      if (!/^image\/(png|jpeg)$/.test(f.type)) { plan.textContent = T("Chỉ nhận ảnh PNG hoặc JPEG."); return; }
+      pic = f;
+      bmp = await createImageBitmap(f).catch(() => null);
+      picName.textContent = f.name;
+      draw();
+    };
+    for (const x of [text, prefix, digits, size, color, op, angle, scale, margin, range, skip, start]) x.addEventListener("input", draw);
+    kind.onchange = () => { read(); sync(); };
+    const ui = SplitJoin.dialog(T("🏷 Đóng dấu lên trang"), body, T("Tạo file"), async ui => {
+      const r = plan0();
+      if (r.err || !r.list.length || (o.kind === "wmi" && !pic) || (o.kind !== "wmi" && !r.list[0].items[0].s.trim())) {
+        ui.note.className = "sj-note bad";
+        ui.note.textContent = r.err || (!r.list.length ? T("Không có trang nào để đóng dấu.") : o.kind === "wmi" ? T("Chưa chọn ảnh.") : T("Nội dung trống."));
+        return false;
+      }
+      Prefs.set("pdfStamp", o);
+      await PdfDocState.ready(t);
+      const ex = PdfDocState.extra(t, t.pages, { outline: true }) || {}, at = new Map(r.list.map(x => [x.at, x.items]));
+      ex.marks = t.pages.map((_, k) => [...(ex.marks?.[k] || []), ...(at.get(k) || [])]);
+      ex.imgs = [...(ex.imgs || []), ...(pic ? [{ id: "wm", blob: pic }] : [])];
+      ui.progress(0, 1, T("Đang đóng dấu {n} trang…", { n: r.list.length }));
+      const off = PdfLayout.watch(ui);
+      const bytes = await PdfBuild.build(PdfEdit.srcList(t), t.pages, PdfEdit.encryptOf(t), ex, PdfEdit.noted(t)).finally(off);
+      const name = PdfSplitPlan.base(t.doc.name) + "-" + { num: "numbered", bates: "bates", hf: "stamped", wm: "watermark", wmi: "watermark" }[o.kind] + ".pdf";
+      await PdfEdit.toTab(t, bytes, name);
+      StatusBar.msg(T("Đã tạo “{name}” (chưa lưu).", { name }), "good");
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+    sync();
+  }
+  return { dialog };
+})();
+// 📕 PDF tab ☰ 📝 Form: the file's fields (text, checkbox, radio, list) filled in place — shown on the pages (pdf.js storage) and written on Save; ☐ flatten turns them into page content.
+const PdfFormPane = (() => {
+  const { mk, button } = PowerUi;
+  const val = (t, f) => (f.name in t.form ? t.form[f.name] : f.value);
+  let timer = 0;
+  // Pages redraw a moment after the last key, not on every key.
+  function change(t, f, v) {
+    PdfDocState.setField(t, f, v);
+    PdfEdit.remember(t);
+    clearTimeout(timer);
+    timer = setTimeout(() => PdfView.paint(t), 400);
+  }
+
+  function control(t, f) {
+    let c;
+    if (f.type === "checkbox") { c = mk("input", "", null, { type: "checkbox", checked: !!val(t, f) }); c.onchange = () => change(t, f, c.checked); }
+    else if (f.type === "radio" || f.type === "choice") {
+      c = mk("select", "pdt-fld-in");
+      if (!f.options.some(o => o[0] === "")) c.append(new Option("—", ""));
+      for (const [v, l] of f.options) c.append(new Option(l, v));
+      c.value = val(t, f);
+      c.onchange = () => change(t, f, c.value);
+    } else if (f.type === "signature") return mk("span", "pdt-mn", T("Chữ ký số — chưa hỗ trợ (dùng ✍ để đặt ảnh chữ ký)"));
+    else {
+      c = mk(f.multiline ? "textarea" : "input", "pdt-fld-in", null, f.multiline ? { rows: 3 } : { type: "text" });
+      c.value = val(t, f);
+      c.spellcheck = false;
+      c.oninput = () => change(t, f, c.value);
+    }
+    c.disabled = f.readOnly;
+    return c;
+  }
+
+  function render(t, box) {
+    if (!t.fields) { box.append(mk("p", "pdt-side-empty", T("Đang đọc form…"))); return; }
+    if (!t.fields.length) { box.append(mk("p", "pdt-side-empty", T("File này không có form (AcroForm) để điền."))); return; }
+    const list = mk("div", "pdt-flds");
+    for (const f of t.fields) {
+      const row = mk("div", "pdt-fld" + (f.name in t.form ? " on" : "")), at = t.pages.findIndex(p => p.s === 0 && p.i === f.page);
+      const name = mk("button", "pdt-fld-name", f.name, { type: "button" });
+      name.title = at < 0 ? T("Trang của ô này đã bị xoá — khi lưu ô này không còn.") : T("Trang {n} — bấm để tới trang", { n: at + 1 });
+      name.onclick = () => { if (at >= 0) PdfSide.go(t, at); };
+      row.append(name, control(t, f), ...(f.readOnly ? [mk("i", "pdt-mn", T("(chỉ đọc)"))] : []));
+      list.append(row);
+    }
+    const flat = mk("input", "", null, { type: "checkbox", checked: !!t.flatten }), flatL = mk("label", "sj-opt");
+    flat.onchange = () => { t.flatten = flat.checked; PdfEdit.remember(t); };
+    flatL.append(flat, " " + T("Flatten khi lưu (gộp form vào trang — không sửa được nữa)"));
+    const reset = button(T("↺ Bỏ thay đổi form"), () => {
+      for (const f of t.fields) if (f.name in t.form) PdfDocState.setField(t, f, f.value);
+      PdfEdit.remember(t);
+      PdfView.paint(t, true);
+    });
+    reset.className = "fi-nav";
+    reset.disabled = !Object.keys(t.form).length;
+    const foot = mk("div", "pdt-side-foot");
+    foot.append(flatL, reset);
+    box.append(list, foot);
+  }
+  return { render };
+})();
+// 📕 PDF tab ☰ side pane: 🔖 bookmarks (click = go to the page; ＋ ✎ 🗑 ↑ ↓ ← → edit with undo, written on Save) and 📝 form (PdfFormPane).
+const PdfSide = (() => {
+  const { mk, button } = PowerUi, T2 = PdfOutlineTree;
+
+  // tab: switch to it; none (☰ / ✕): open the last one or close.
+  function toggle(t, tab) {
+    t.side = tab || (t.side ? null : t.lastSide || "bm");
+    if (t.side) t.lastSide = t.side;
+    PdfView.paint(t);
+  }
+  const load = t => PdfDocState.ready(t).then(() => PdfView.paint(t, true), e => StatusBar.msg(T("Không đọc được bookmark / form: {msg}", { msg: e.message }), "bad"));
+
+  // Page position of a bookmark in the tab now (-1 = its page is gone).
+  function where(t) {
+    const keys = new Map(), pos = new Map();
+    t.pages.forEach((p, k) => { keys.set(p.k, k); const id = p.s + ":" + p.i; if (p.s >= 0 && !pos.has(id)) pos.set(id, k); });
+    return n => keys.get(n.k) ?? pos.get(n.s + ":" + n.i) ?? -1;
+  }
+  function go(t, at) {
+    const key = t.pages[at]?.k;
+    if (!key) return;
+    t.sel = new Set([key]);
+    t.anchor = key;
+    PdfView.setMode(t, t.mode, key);
+    if (t.mode === "grid") t.ui.body.querySelector(`[data-k="${key}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  const set = (t, tree, sel = t.bmSel) => { t.bmSel = sel; PdfEdit.apply(t, t.pages, null, tree); PdfView.paint(t); };
+
+  function add(t) {
+    const p = t.pages.find(x => x.k === t.cur) || t.pages.find(x => t.sel.has(x.k)) || t.pages[0];
+    if (!p) return;
+    const node = { id: PdfDocState.nid(), title: T("Trang {n}", { n: t.pages.indexOf(p) + 1 }), s: p.s, i: p.i, k: p.k, kids: [] };
+    set(t, T2.add(t.outline || [], t.bmSel, node), node.id);
+    rename(t, node.id);
+  }
+  // Inline title editor on the selected row: Enter / blur keeps, Esc drops.
+  function rename(t, id = t.bmSel) {
+    const row = t.ui.side.querySelector(`.pdt-bm[data-id="${id}"] > span`), f = id && T2.find(t.outline || [], id);
+    if (!row || !f) return;
+    const inp = mk("input", "pdt-bm-in", null, { type: "text", value: f.list[f.at].title, spellcheck: false });
+    let done = false;
+    const end = keep => { if (done) return; done = true; const v = inp.value.trim(); if (keep && v) set(t, T2.rename(t.outline, id, v)); else PdfView.paint(t, true); };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") end(true); else if (e.key === "Escape") end(false); };
+    inp.onblur = () => end(true);
+    row.replaceWith(inp);
+    inp.select();
+    inp.focus();
+  }
+  const op = (t, fn) => { if (!t.bmSel) return; const tree = fn(t.outline || [], t.bmSel); if (tree !== t.outline) set(t, tree); };
+  function remove(t) {
+    const rows = T2.rows(t.outline || []), k = rows.findIndex(r => r.node.id === t.bmSel);
+    if (k < 0) return;
+    const tree = T2.remove(t.outline, t.bmSel), left = T2.rows(tree);
+    set(t, tree, left[Math.min(k, left.length - 1)]?.node.id ?? null);
+  }
+
+  function outline(t, box) {
+    const at = where(t), rows = T2.rows(t.outline || []), tools = mk("div", "pdt-side-tools"), list = mk("div", "pdt-bms");
+    const b = (text, tip, run, needSel = true) => { const x = button(text, run, T(tip)); x.className = "fi-nav"; x.disabled = needSel && !t.bmSel; return x; };
+    tools.append(b("＋", "Thêm bookmark cho trang đang chọn", () => add(t), false), b("✎", "Đổi tên (F2)", () => rename(t)), b("🗑", "Xoá bookmark (Delete)", () => remove(t)),
+      b("↑", "Lên trên", () => op(t, (x, id) => T2.move(x, id, -1))), b("↓", "Xuống dưới", () => op(t, (x, id) => T2.move(x, id, 1))),
+      b("←", "Ra 1 cấp", () => op(t, T2.outdent)), b("→", "Vào 1 cấp (thành mục con của mục trên)", () => op(t, T2.indent)));
+    if (!rows.length) list.append(mk("p", "pdt-side-empty", t.outline === undefined ? T("Đang đọc bookmark…") : T("Chưa có bookmark — bấm ＋ để thêm cho trang đang chọn.")));
+    for (const { node, depth } of rows) {
+      const k = at(node), row = mk("div", "pdt-bm" + (node.id === t.bmSel ? " on" : "") + (k < 0 ? " gone" : ""));
+      row.dataset.id = node.id;
+      row.style.paddingLeft = 4 + depth * 14 + "px";
+      row.tabIndex = -1;
+      row.append(mk("span", "", node.title), mk("i", "pdt-mn", k < 0 ? "—" : String(k + 1)));
+      row.title = k < 0 ? T("Trang của bookmark này đã bị xoá — khi lưu sẽ bỏ (hoặc trỏ tới mục con).") : T("Trang {n}", { n: k + 1 });
+      row.onclick = () => { t.bmSel = node.id; if (k >= 0) go(t, k); else PdfView.paint(t, true); };
+      row.ondblclick = () => rename(t, node.id);
+      list.append(row);
+    }
+    list.tabIndex = -1;
+    box.append(tools, list);
+  }
+
+  // Called by PdfView.paint; rebuilt only when what it shows changed (keeps focus while typing in the form).
+  function render(t, force) {
+    const pane = t.ui.side;
+    pane.hidden = !t.side;
+    if (!t.side) return;
+    if (!t.docP) load(t);
+    const key = [t.side, I18n.lang, t.outline === undefined ? "?" : "", t.fields?.length ?? "?", t.bmSel].join("|");
+    if (!force && pane.dataset.key === key && t.sideOutline === t.outline && t.sidePages === t.pages) return;
+    Object.assign(t, { sideOutline: t.outline, sidePages: t.pages });
+    pane.dataset.key = key;
+    const head = mk("div", "pdt-side-head"), body = mk("div", "pdt-side-body");
+    const tab = (id, text) => { const x = button(text, () => toggle(t, id)); x.className = "fi-nav" + (t.side === id ? " on" : ""); x.setAttribute("aria-pressed", String(t.side === id)); return x; };
+    const close = button("✕", () => toggle(t), T("Đóng khung"));
+    close.className = "fi-nav";
+    head.append(tab("bm", "🔖 " + T("Bookmark")), tab("form", "📝 " + T("Form") + (t.fields?.length ? " (" + t.fields.length + ")" : "")), close);
+    if (t.side === "bm") outline(t, body); else PdfFormPane.render(t, body);
+    const had = pane.contains(document.activeElement);
+    pane.replaceChildren(head, body);
+    if (had) (body.querySelector(".pdt-bm.on") || body.querySelector(".pdt-bms"))?.focus({ preventScroll: true });
+  }
+  // F2 / Delete on the bookmark list (window capture: the editor's own shortcuts listen on document capture).
+  window.addEventListener("keydown", e => {
+    const t = PdfView.active(), a = document.activeElement;
+    if (!t || t.side !== "bm" || !a?.closest?.(".pdt-bms") || !t.ui.side.contains(a) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "F2") rename(t);
+    else if (e.key === "Delete") remove(t);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  return { toggle, render, rename, go, where };
+})();
 // 📕 PDF tab view (phase 18b): page grid (PdfGrid) or one page (PdfPage); edits are page-list ops (PdfModel) with undo, the file is only rebuilt on Save (PdfEdit → PdfBuild).
 // t.srcs[0] = the tab's file, later ones = PDFs inserted with ＋; pages refer to them by index.
 const PdfView = (() => {
@@ -18309,8 +19550,8 @@ const PdfView = (() => {
   const btn = (text, tip, run, cls = "fi-nav") => { const b = el("button", cls, text); b.type = "button"; b.dataset.tip = tip; b.onclick = run; return b; };
 
   function build(rec) {
-    const t = { rec, doc: rec.doc, srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, mode: "grid", cur: null, busy: "", err: null, need: null, ask: false, loading: null, thumbs: new Map() };
-    const ui = t.ui = { root: el("div", "fi pdt"), bar: el("div", "fi-bar"), title: el("b", "tr-title"), info: el("span", "fi-count"), range: el("input", "pdt-range"), body: el("div", "pdt-body"), note: el("div", "pdt-note") };
+    const t = { rec, doc: rec.doc, srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, mode: "grid", cur: null, busy: "", err: null, need: null, ask: false, loading: null, thumbs: new Map(), form: {}, imgs: new Map(), side: null };
+    const ui = t.ui = { root: el("div", "fi pdt"), bar: el("div", "fi-bar"), title: el("b", "tr-title"), info: el("span", "fi-count"), range: el("input", "pdt-range"), main: el("div", "pdt-main"), body: el("div", "pdt-body"), side: el("div", "pdt-side"), note: el("div", "pdt-note") };
     const E = PdfEdit;
     ui.range.type = "text";
     ui.range.spellcheck = false;
@@ -18329,6 +19570,9 @@ const PdfView = (() => {
       insert: btn("＋📄 ▾", "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…", () => insertMenu(t)),
       layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
       split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
+      sign: btn("✍", "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…", () => PdfMarks.start(t)),
+      stamp: btn("🏷", "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…", () => PdfStamp.dialog(t)),
+      side: btn("☰", "Bookmark và form (khung bên phải)", () => PdfSide.toggle(t)),
       undo: btn("↶", "Hoàn tác (Ctrl+Z)", () => E.undo(t)),
       redo: btn("↷", "Làm lại (Ctrl+Y)", () => E.redo(t)),
       save: btn("💾", "Lưu (Ctrl+S)", () => E.save(t, false)),
@@ -18337,7 +19581,9 @@ const PdfView = (() => {
     ui.bar.append(ui.title, ui.info, ui.mode, ui.range, ...Object.values(ui.b));
     ui.root.dataset.i18nSkip = "";
     ui.root.hidden = true;
-    ui.root.append(ui.bar, ui.note, ui.body);
+    ui.side.hidden = true;
+    ui.main.append(ui.body, ui.side);
+    ui.root.append(ui.bar, ui.note, ui.main);
     PdfGrid.wire(t);
     PdfPage.wire(t);
     tabs.set(t.doc.id, t);
@@ -18374,6 +19620,7 @@ const PdfView = (() => {
       }
       const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
       t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
+      PdfDocState.restore(t, st);
       if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
     } catch (e) {
       console.warn("One Editor PDF open:", e);
@@ -18391,7 +19638,8 @@ const PdfView = (() => {
     for (const s of t.srcs) if (s) PdfEngine.close(s.pdf);
     PdfGrid.clear(t);
     const pw = t.srcs[0]?.password ?? null;
-    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null });
+    for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url);
+    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null, docP: null, outline: undefined, outline0: undefined, fields: undefined, form: {}, flatten: false, imgs: new Map(), mkSel: null, bmSel: null, sheet: null });
     t.rec.blob = blob;
     t.rec.state = null;
     await ensure(t, pw || undefined);
@@ -18403,7 +19651,8 @@ const PdfView = (() => {
     paint(t);
   }
 
-  function paint(t) {
+  // force: rebuild the ☰ pane too.
+  function paint(t, force) {
     const { ui, doc } = t, n = t.pages.length, ready = !!t.srcs.length && !t.need && !t.err;
     ui.title.textContent = "📕 " + doc.name;
     ui.title.title = doc.name;
@@ -18415,7 +19664,8 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    ui.b.side.classList.toggle("on", !!t.side);
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;
     ui.b.save.disabled = !idle;
@@ -18427,9 +19677,10 @@ const PdfView = (() => {
     else if (t.need) ui.note.append(PdfEdit.passwordForm(t, pw => ensure(t, pw)));
     else if (t.loading) ui.note.append(el("p", "", T("Đang mở PDF…")));
     ui.note.hidden = !ui.note.childNodes.length;
-    ui.body.hidden = !ready;
+    ui.body.hidden = ui.main.hidden = !ready;
     if (ready) (t.mode === "grid" ? PdfGrid : PdfPage).render(t);
     ui.body.classList.toggle("page", t.mode === "page");
+    if (ready) PdfSide.render(t, force); else ui.side.hidden = true;
   }
 
   // Views.refresh: the active PDF tab replaces the editor of that view.
@@ -18448,10 +19699,10 @@ const PdfView = (() => {
   Docs.on((type, doc) => {
     const t = tabs.get(doc.id);
     if (!t) return;
-    if (type === "remove") { for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
+    if (type === "remove") { for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
     else if (type === "rename" && visible(t)) paint(t);
   });
-  const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t); });
+  const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t, true); });
   I18n.onChange(repaint);
   // Tab built and its file open (no password / permission pending) → t, else null.
   async function ready(id) { const t = get(id); if (!t) return null; await ensure(t); return t.srcs.length && !t.need && !t.err ? t : null; }
@@ -18463,6 +19714,7 @@ Object.assign(PowerDemos, (() => {
   const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 ▾ insert another PDF after / before.\n- ▦ ▾ layout: split pages in half, crop margins (mm) or white edges, interleave a duplex scan, N-up, one paper size · ✂ split into files by ranges / every N pages / bookmarks (ZIP or a folder).\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
   const BROKEN = "# Broken PDF demo (fake)\n\n`cut-off-report.pdf` in View 1 is the sample cut at 70 %: the PDF tab says it cannot read the file.\n";
   const MERGE = "# Merge / duplex demo (fake)\n\nThe merge dialog has `scan-fronts.pdf` (pages 1, 3, 5) and `scan-backs.pdf` (pages 6, 4, 2 — backs scanned last page first).\n- Interleave + reversed backs is on: Merge ⇒ a new PDF tab with pages 1–6 in order.\n- ▲ ▼ reorder, a range box per file (`1-2`, `odd`…), ✕ drops a file. In the Explorer: select PDFs ▸ right-click ▸ PDF ▸ Merge… / Split PDF….\n";
+  const SIGN = "# Sign · stamp · form · bookmarks demo (fake)\n\n`service-agreement-demo.pdf` in View 1 has a form and 2 bookmarks.\n- ☰ opens the right pane: 🔖 Bookmarks (click = go to the page; ＋ adds one for the selected page, ✎ / F2 renames, ↑ ↓ ← → reorder / nest) and 📝 Form (type values — they show on the page; ☐ Flatten on save).\n- ✍ draws (mouse, pen, finger) or picks a PNG / JPEG signature and places it on the page: drag it, ◢ resizes, ⧉ copies it to other pages, ✕ removes it. Ctrl+Z undoes.\n- 🏷 stamps page numbers, Bates numbers, a header / footer or a text / picture watermark into a new PDF tab (live preview in the dialog).\n- 💾 / ⬇ writes the signatures, form values and bookmarks into the PDF (nothing is sent anywhere).\n";
   const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
   const PAGES = [
     ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
@@ -18504,6 +19756,40 @@ Object.assign(PowerDemos, (() => {
     if (password) doc.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
     return doc.save();
   }
+  // 2-page agreement with a form (text, list, radio, checkbox, notes) and 2 bookmarks.
+  async function agreement() {
+    await VendorPaths.load("pdfLib");
+    const P = globalThis.OEWorkerLibs.pdfLib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica), bold = await doc.embedFont(P.StandardFonts.HelveticaBold);
+    const form = doc.getForm(), a = doc.addPage([595, 842]), b = doc.addPage([595, 842]), text = (p, s, x, y, size = 12, f = font) => p.drawText(s, { x, y, size, font: f });
+    for (const [p, head] of [[a, "Service Agreement (demo)"], [b, "Terms (demo)"]]) { p.drawRectangle({ x: 0, y: 782, width: 595, height: 60, color: P.rgb(0.086, 0.306, 0.388) }); p.drawText(head, { x: 40, y: 804, size: 22, font: bold, color: P.rgb(1, 1, 1) }); }
+    text(a, "Customer name:", 40, 720);
+    form.createTextField("customer").addToPage(a, { x: 160, y: 712, width: 300, height: 22, font });
+    text(a, "City:", 40, 680);
+    const city = form.createDropdown("city");
+    city.addOptions(["Hanoi", "Ho Chi Minh City", "Da Nang"]);
+    city.addToPage(a, { x: 160, y: 672, width: 200, height: 22, font });
+    text(a, "Plan:", 40, 640);
+    const plan = form.createRadioGroup("plan");
+    plan.addOptionToPage("basic", a, { x: 160, y: 636, width: 14, height: 14 });
+    plan.addOptionToPage("pro", a, { x: 260, y: 636, width: 14, height: 14 });
+    text(a, "Basic", 180, 638, 11);
+    text(a, "Pro", 280, 638, 11);
+    form.createCheckBox("agree").addToPage(a, { x: 40, y: 596, width: 14, height: 14 });
+    text(a, "I agree to the terms on page 2.", 62, 598, 11);
+    text(a, "Notes:", 40, 560);
+    const notes = form.createTextField("notes");
+    notes.enableMultiline();
+    notes.addToPage(a, { x: 160, y: 480, width: 380, height: 90, font });
+    text(a, "Signature:", 330, 150);
+    a.drawLine({ start: { x: 330, y: 100 }, end: { x: 550, y: 100 }, thickness: 1, color: P.rgb(0.4, 0.45, 0.5) });
+    ["1. Fees are made up for this demo.", "2. Either side may end the agreement with 30 days' notice.", "3. Nothing in this file is real."].forEach((s, k) => text(b, s, 40, 720 - k * 24));
+    const ctx = doc.context, root = ctx.nextRef(), r1 = ctx.nextRef(), r2 = ctx.nextRef();
+    ctx.assign(r1, ctx.obj({ Title: P.PDFHexString.fromText("1. Agreement"), Parent: root, Next: r2, Dest: [a.ref, "Fit"] }));
+    ctx.assign(r2, ctx.obj({ Title: P.PDFHexString.fromText("2. Terms"), Parent: root, Prev: r1, Dest: [b.ref, "Fit"] }));
+    ctx.assign(root, ctx.obj({ Type: "Outlines", First: r1, Last: r2, Count: 2 }));
+    doc.catalog.set(P.PDFName.of("Outlines"), root);
+    return doc.save();
+  }
   // The sample cut into fronts (1 3 5) and backs scanned in reverse (6 4 2).
   async function duplex() {
     const bytes = await sample(), P = globalThis.OEWorkerLibs.pdfLib(), all = await P.PDFDocument.load(bytes), part = async idx => { const d = await P.PDFDocument.create(); (await d.copyPages(all, idx)).forEach(p => d.addPage(p)); return d.save(); };
@@ -18516,6 +19802,7 @@ Object.assign(PowerDemos, (() => {
     pdf: { payload: () => ({ v: 1, views: [[], [t("pdf-demo.md", README, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample(), "quarterly-report-demo.pdf"), { gi: 0 })) },
     "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
     "pdf-merge": { payload: () => ({ v: 1, views: [[], [t("pdf-merge-demo.md", MERGE, "Markdown")]] }), after: run(async () => PdfSplitMerge.merge((await duplex()).map(f => ({ name: f.name, file: f })), { interleave: true, reverse: true })) },
+    "pdf-sign": { payload: () => ({ v: 1, views: [[], [t("pdf-sign-demo.md", SIGN, "Markdown")]] }), after: run(async () => PdfTab.open(file(await agreement(), "service-agreement-demo.pdf"), { gi: 0 })) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
   };
 })());

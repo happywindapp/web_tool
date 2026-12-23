@@ -390,6 +390,110 @@
   #detail .trd-row label { min-width:4.5em; }
   #detail .trd-n, #detail .trd-date input[type=text] { font-size:16px; }
 }
+/* Menu tiện ích, hộp thoại tính năng mới (Tìm ngày tốt, Sự kiện lặp, Đổi ngày, So SIM, So tuổi, Xem cả năm, Sao lưu), Yêu thích Đọc mỗi ngày, Đáo hạn PS & In ấn */
+.tools-wrap { position:relative; display:inline-block; }
+.tools-menu { position:absolute; top:calc(100% + 4px); left:0; z-index:40; min-width:15.5em; display:grid; gap:2px; padding:6px;
+  border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:0 8px 24px rgba(15, 23, 42, .22); }
+.tools-menu[hidden] { display:none; }
+.tools-menu button { text-align:left; width:100%; border:0; border-radius:6px; background:transparent; color:var(--ink); padding:6px 10px; white-space:nowrap; }
+.tools-menu hr { width:100%; border:0; border-top:1px solid var(--line); margin:3px 0; }
+@media (hover: hover) { .tools-menu button:hover { background:var(--hover); } }
+
+/* Badge đáo hạn phái sinh VN30F trên ô lịch và khối giao dịch */
+.day .trd-fexp { font-style:normal; display:inline-grid; place-items:center; width:1.35em; height:1.35em; margin-left:3px; border-radius:4px;
+  background:var(--acc); color:#fff; font-size:calc(10px * var(--ui-k, 1)); font-weight:700; vertical-align:3px; }
+.day.sel .trd-fexp { background:#fff; color:var(--acc); }
+#detail .trd-exp { margin:4px 0; }
+
+/* Hộp thoại công cụ mở rộng */
+dialog.tool-dialog { width:min(760px, 96vw); max-height:92vh; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); }
+dialog.tool-dialog.wide { width:min(1060px, 96vw); }
+dialog.tool-dialog::backdrop { background:rgba(15, 23, 42, .55); }
+.td-body { padding:12px 14px 16px; display:grid; gap:10px; }
+.td-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.td-row input[type=text], .td-row input[type=number] { min-width:0; }
+.td-row .date-in { width:9.2em; }
+.td-row .num-sm { width:4.6em; }
+.td-row .num-yr { width:5.8em; }
+.td-card { padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--gut); display:grid; gap:8px; }
+.td-card h4 { margin:0; font-size:calc(13px * var(--ui-k, 1)); color:var(--acc-ink); text-transform:uppercase; letter-spacing:.03em; }
+.td-err { color:var(--bad); font-size:calc(13px * var(--ui-k, 1)); margin:0; }
+.td-err:empty { display:none; }
+
+/* Tìm ngày tốt */
+.af-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; max-height:48vh; overflow:auto; }
+.af-item { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); display:grid; gap:4px; }
+.af-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.af-tags { display:flex; flex-wrap:wrap; gap:4px; }
+
+/* Sự kiện lặp hằng năm */
+#detail .ae-sec { margin-top:10px; padding:8px 12px; border:1px solid var(--line); border-left:4px solid var(--first); border-radius:10px; background:color-mix(in srgb, var(--first) 6%, var(--panel)); }
+#detail .ae-sec h3 { margin:0; }
+.ae-day-list, .ae-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; }
+.ae-list { max-height:240px; overflow:auto; }
+.ae-list li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+.ae-info { flex:1 1 auto; min-width:0; }
+
+/* Đổi & tính ngày */
+.dc-res { padding:8px 10px; border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:8px; background:var(--panel); display:grid; gap:6px; justify-items:start; }
+.dc-res p { margin:0; }
+
+/* So sánh SIM & So tuổi 2 người */
+#scInput { width:100%; box-sizing:border-box; font:inherit; resize:vertical; }
+.cp-inputs { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
+.cp-pair { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; margin-bottom:10px; }
+.cp-card { padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--gut); display:grid; gap:2px; }
+.cp-score { display:grid; justify-items:center; padding:8px 14px; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }
+.cp-score b { font-size:calc(26px * var(--ui-k, 1)); color:var(--acc-ink); line-height:1.1; }
+#cpDlg input.bad { border-color:var(--bad); outline:1px solid var(--bad); }
+
+/* Xem cả năm 12 tháng thu gọn */
+.yo-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+.ym-card { padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+.ym-card h4 { margin:0 0 6px; font-size:calc(13px * var(--ui-k, 1)); color:var(--acc-ink); text-align:center; }
+.ym-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; }
+.ym-wd { font-style:normal; text-align:center; font-size:calc(10px * var(--ui-k, 1)); font-weight:600; color:var(--muted); }
+.ym-wd.sun { color:var(--sunday); }
+.ym-d { border:0; border-radius:4px; padding:2px 0; text-align:center; font-size:calc(11.5px * var(--ui-k, 1)); background:transparent; color:var(--ink); cursor:pointer; }
+.ym-d.sun { color:var(--sunday); }
+.ym-d.off { background:var(--offbg); color:var(--hol); font-weight:700; }
+.ym-d.first { box-shadow:inset 0 -2px 0 var(--first); font-weight:700; }
+.ym-d.has-ae { outline:1px dashed var(--first); }
+.ym-d.ntrd { opacity:.55; text-decoration:line-through; }
+.ym-d.fexp { box-shadow:inset 0 0 0 1.5px var(--acc); font-weight:700; }
+.ym-d.today { outline:2px solid var(--acc); font-weight:700; }
+.ym-d.sel { background:var(--acc); color:#fff !important; font-weight:700; }
+@media (hover: hover) { .ym-d:not(.sel):hover { background:var(--hover); } }
+
+/* Yêu thích Đọc mỗi ngày */
+#detail .dr-act button.starred { color:#d97706; border-color:#d97706; }
+#detail .dr-act button[aria-expanded="true"] { color:#fff; }
+.dr-fav-list { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; max-height:260px; overflow:auto; }
+.dr-fav-item { display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); }
+.dr-fav-body { flex:1 1 auto; min-width:0; }
+.dr-fav-item > button { border:0; background:none; cursor:pointer; flex:none; }
+
+@media (max-width: 640px) {
+  dialog.tool-dialog { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; }
+  .cp-pair { grid-template-columns:1fr; }
+  .tools-menu { right:0; left:auto; }
+}
+
+/* Chế độ In / Lưu PDF gọn cho lịch tháng hoặc hộp thoại Xem cả năm */
+@media print {
+  header.top, .toolbar, .pane-switch, footer.status, .below, #history, #calWork .day-pane, dialog:not([open]) { display:none !important; }
+  body, html { height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
+  #calWork { display:block !important; overflow:visible !important; }
+  #calWork .month-pane { display:block !important; border:0 !important; }
+  #calWork .scroll { overflow:visible !important; padding:0 !important; }
+  .bar.monthnav button { display:none !important; }
+  .day { min-height:68px; break-inside:avoid; border-color:#bbb !important; }
+  body.print-year #calWork { display:none !important; }
+  body.print-year #yoDlg { position:static !important; width:100% !important; max-width:none !important; max-height:none !important; border:0 !important; box-shadow:none !important; }
+  body.print-year #yoDlg .wxc-head button, body.print-year #yoDlg .wxc-bar button { display:none !important; }
+  body.print-year .yo-grid { grid-template-columns:repeat(3, 1fr) !important; gap:6px !important; }
+  body.print-year .ym-card { break-inside:avoid; padding:4px !important; }
+}
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -517,6 +621,20 @@
     <span class="wx-opts" id="wxOpts"><select id="wxPlace" title="Tỉnh/thành lấy thời tiết (tọa độ trung tâm hành chính)"></select><button id="wxHere" title="Dùng vị trí hiện tại của trình duyệt (làm tròn ~1 km, chỉ lưu trên máy này; tên địa danh tra qua BigDataCloud)">📍</button></span>
     <button id="trdBtn" type="button" aria-pressed="false" title="Bật/tắt lớp lịch giao dịch chứng khoán Việt Nam (HOSE/HNX): đánh dấu ngày nghỉ sàn, tính T+n và đếm số phiên">📈 Lịch giao dịch</button>
     <button id="meBtn" title="Nhập ngày giờ sinh của bạn để lịch hiện ngày hợp/xung và lời khuyên riêng (chỉ lưu trên máy này)">👤 Tôi</button>
+    <span class="tools-wrap">
+      <button id="toolsMenuBtn" type="button" aria-expanded="false" aria-haspopup="menu" title="Tìm ngày tốt, ngày giỗ lặp âm lịch, đổi/tính ngày, xem cả năm, in lịch và sao lưu">🧰 Tiện ích ▾</button>
+      <div id="toolsMenu" class="tools-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-tool="find">🔍 Tìm ngày tốt theo việc</button>
+        <button type="button" role="menuitem" data-tool="annual">🕯️ Ngày giỗ &amp; Kỷ niệm (.ics)</button>
+        <button type="button" role="menuitem" data-tool="conv">⇄ Đổi ngày Âm ↔ Dương</button>
+        <button type="button" role="menuitem" data-tool="calc">🧮 Tính khoảng cách / ± ngày</button>
+        <hr>
+        <button type="button" role="menuitem" data-tool="year">📅 Xem lịch cả năm</button>
+        <button type="button" role="menuitem" data-tool="print">🖨️ In lịch tháng / Lưu PDF</button>
+        <hr>
+        <button type="button" role="menuitem" data-tool="backup">💾 Sao lưu / Khôi phục JSON</button>
+      </div>
+    </span>
     <button id="toHoro" title="Mở tab Tử vi với ngày sinh là ngày đang chọn trên lịch">🔮 Tử Vi</button>
     <button type="button" id="nbTicker" class="nb-ticker" hidden></button>
   </span>
@@ -531,6 +649,7 @@
   <span class="cal-kind" title="Ngày sinh nhập theo dương lịch hay âm lịch"><label class="chk"><input type="radio" name="hCal" id="hSolar" checked>Dương lịch</label><label class="chk"><input type="radio" name="hCal" id="hLunar">Âm lịch</label></span>
   <label class="chk" title="Năm âm lịch cần xem vận hạn (năm sau = năm này + 1)">Năm xem <select id="hYear"></select></label>
   <button id="hGo" class="main" title="Xem bản mệnh và vận hạn (Enter)">Xem tử vi</button>
+  <button id="hCompat" type="button" title="So hợp tuổi 2 người theo ngũ hành, can chi, bát trạch và thần số học">💑 So tuổi</button>
   <button id="hToSim" title="Mở tab SIM phong thủy với ngày giờ sinh, giới tính đang nhập ở đây">📱 Xem SIM</button>
   <span class="muted hint">Nhập ngày sinh (thêm giờ sinh, họ tên nếu có) → xem tứ trụ, mệnh, hướng hợp, thần số học và vận hạn từng năm</span>
 </div>
@@ -543,6 +662,7 @@
   <input type="text" id="sTime" class="time" list="birthHours" autocomplete="off" placeholder="Giờ 07:30" title="Giờ sinh: gõ (07:30, 7h30) hoặc chọn trong danh sách sổ xuống; để trống nếu không rõ">
   <span class="cal-kind" title="Ngày sinh nhập theo dương lịch hay âm lịch"><label class="chk"><input type="radio" name="sCal" id="sSolar" checked>Dương lịch</label><label class="chk"><input type="radio" name="sCal" id="sLunar">Âm lịch</label></span>
   <button id="sGo" class="main" title="Chấm điểm và luận giải SIM (Enter)">Chấm điểm SIM</button>
+  <button id="sCompare" type="button" title="So sánh nhiều số SIM song song và xếp hạng theo điểm">⚖️ So sánh SIM</button>
   <button id="sToHoro" title="Mở tab Tử vi với ngày giờ sinh, giới tính của chủ SIM">🔮 Xem tử vi</button>
   <span class="muted hint">Âm dương · ngũ hành · tứ trụ · quẻ Kinh Dịch · cửu tinh · dân gian — tham khảo, giải trí</span>
 </div>
@@ -560,7 +680,7 @@
     </div>
     <div class="scroll">
       <div id="grid" class="month"></div>
-      <div class="legend muted"><span><i class="dot"></i> Ngày hoàng đạo</span><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1/10</b> Mùng 1 âm</span><span id="trdLegend" hidden><span class="sw ntrd"></span> Nghỉ giao dịch · * Dự kiến</span><span id="meLegend" hidden>★ Hợp với bạn · ⚠ Cẩn trọng · 🎂 Sinh nhật</span></div>
+      <div class="legend muted"><span><i class="dot"></i> Ngày hoàng đạo</span><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1/10</b> Mùng 1 âm</span><span id="trdLegend" hidden><span class="sw ntrd"></span> Nghỉ giao dịch · * Dự kiến · <b>F</b> Đáo hạn phái sinh</span><span id="meLegend" hidden>★ Hợp với bạn · ⚠ Cẩn trọng · 🎂 Sinh nhật</span></div>
       <div class="below">
         <ul id="events" class="events" data-i18n-skip></ul>
         <section class="noteboard">
@@ -606,6 +726,11 @@
     <div id="alAlarmBox" class="al-row"><b id="alDay"></b><select id="alH" title="Giờ"></select>:<select id="alM" title="Phút"></select><select id="alAmPm" title="Sáng (AM) / chiều tối (PM)"><option>AM</option><option>PM</option></select></div>
     <div id="alCdBox" class="al-row" hidden><label><input type="number" id="alCdH" min="0" max="99" value="0">giờ</label><label><input type="number" id="alCdM" min="0" max="59" value="25">phút</label><label><input type="number" id="alCdS" min="0" max="59" value="0">giây</label></div>
     <input type="text" id="alNote" maxlength="200" placeholder="Ghi chú (vd: Họp nhóm, uống thuốc…)">
+    <div class="al-row">
+      <label class="chk">Âm báo <select id="alTone" title="Kiểu âm báo thức"><option value="standard">Chuông chuẩn</option><option value="gentle">Dịu nhẹ</option><option value="urgent">Nhịp nhanh</option></select></label>
+      <button type="button" id="alToneTest" title="Nghe thử âm báo">🔊 Thử</button>
+      <label class="chk" id="alNotifyWrap" title="Hiện thông báo hệ thống của trình duyệt khi tới giờ (hoàn toàn offline)"><input type="checkbox" id="alNotify">Thông báo hệ thống</label>
+    </div>
     <p id="alErr" class="bad"></p>
     <div class="nb-row"><button id="alAdd" class="main">+ Thêm báo thức</button></div>
     <b>Báo thức đang có</b><ul id="alList" class="al-list" data-i18n-skip></ul>
@@ -614,7 +739,196 @@
 </dialog>
 <dialog id="alFire" class="me-dialog al-fire">
   <div class="wxc-head"><b>⏰ Tới giờ!</b></div>
-  <div class="me-form"><div id="alFireText" data-i18n-skip></div><div class="nb-row"><button id="alStop" class="main">Tắt báo thức</button></div></div>
+  <div class="me-form"><div id="alFireText" data-i18n-skip></div><div class="nb-row"><button type="button" data-al-snooze="5">+5 phút</button><button type="button" data-al-snooze="10">+10 phút</button><button id="alStop" class="main">Tắt báo thức</button></div></div>
+</dialog>
+<dialog id="afDlg" class="tool-dialog">
+  <div class="wxc-head"><b>🔍 Tìm ngày tốt theo việc</b><button id="afClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="td-row">
+      <label class="chk">Mục đích <select id="afPurpose"></select></label>
+      <label class="chk">Ngày trong tuần <select id="afDayFilter"></select></label>
+    </div>
+    <div class="td-row">
+      <label class="chk">Từ <input type="text" id="afFrom" class="date-in" placeholder="dd/mm/yyyy"></label>
+      <label class="chk">Đến <input type="text" id="afTo" class="date-in" placeholder="dd/mm/yyyy"></label>
+      <button type="button" data-af-span="30">30 ngày</button>
+      <button type="button" data-af-span="90">3 tháng</button>
+      <button type="button" data-af-span="180">6 tháng</button>
+    </div>
+    <div class="td-row">
+      <label class="chk"><input type="checkbox" id="afAvoidTaboo" checked>Tránh ngày kỵ (Nguyệt kỵ, Tam nương, Dương công)</label>
+      <label class="chk"><input type="checkbox" id="afUseMe">Lọc hợp tuổi 👤 Tôi</label>
+      <small id="afMeHint" class="muted" hidden>(nhập ngày sinh ở nút 👤 Tôi để bật)</small>
+      <button type="button" id="afSearch" class="main">Tìm ngày tốt</button>
+    </div>
+    <p id="afErr" class="td-err"></p>
+    <div id="afResults" data-i18n-skip></div>
+  </div>
+</dialog>
+<dialog id="aeDlg" class="tool-dialog">
+  <div class="wxc-head"><b>🕯️ Ngày giỗ &amp; Kỷ niệm lặp hằng năm</b><button id="aeClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="td-card">
+      <h4>Thêm / Sửa sự kiện</h4>
+      <div class="td-row">
+        <select id="aeKind" title="Loại sự kiện"></select>
+        <input type="text" id="aeTitle" maxlength="80" placeholder="Tên sự kiện (vd: Giỗ ông nội, Sinh nhật mẹ…)" style="flex:1 1 14em">
+      </div>
+      <div class="td-row">
+        <label class="chk">Ngày <input type="number" id="aeDay" class="num-sm" min="1" max="31"></label>
+        <label class="chk">Tháng <input type="number" id="aeMonth" class="num-sm" min="1" max="12"></label>
+        <span class="cal-kind"><label class="chk"><input type="radio" name="aeCal" id="aeLunar" checked>Âm lịch</label><label class="chk"><input type="radio" name="aeCal" id="aeSolar">Dương lịch</label></span>
+      </div>
+      <div class="td-row">
+        <input type="text" id="aeNote" maxlength="200" placeholder="Ghi chú thêm (tùy chọn)" style="flex:1 1 14em">
+        <button type="button" id="aeCancelEdit" hidden>Hủy sửa</button>
+        <button type="button" id="aeSaveBtn" class="main">+ Thêm sự kiện</button>
+      </div>
+      <p id="aeErr" class="td-err"></p>
+    </div>
+    <div class="td-card">
+      <h4>Sắp tới trong 60 ngày</h4>
+      <ul id="aeUpcoming" class="ae-day-list" data-i18n-skip></ul>
+    </div>
+    <div class="td-card">
+      <h4>Danh sách sự kiện</h4>
+      <ul id="aeList" class="ae-list" data-i18n-skip></ul>
+      <div class="td-row">
+        <label class="chk">Xuất .ics <select id="aeIcsYears"><option value="1">1 năm</option><option value="3" selected>3 năm</option><option value="5">5 năm</option></select></label>
+        <label class="chk"><input type="checkbox" id="aeIcsHol">Kèm ngày lễ âm lịch Việt Nam</label>
+        <button type="button" id="aeExportIcs">📥 Xuất file .ics</button>
+      </div>
+      <small class="muted">File .ics nhập được vào Google Calendar, Apple Calendar, Outlook. Lưu trên trình duyệt này.</small>
+    </div>
+  </div>
+</dialog>
+<dialog id="dcDlg" class="tool-dialog">
+  <div class="wxc-head"><b>⇄ Đổi ngày Âm ↔ Dương &amp; Tính ngày</b><button id="dcClose" title="Đóng (Esc)">✕</button></div>
+  <div class="wxc-bar"><span class="seg" id="dcTabs"><button type="button" data-dc-tab="conv" class="on">⇄ Đổi Âm ↔ Dương</button><button type="button" data-dc-tab="calc">🧮 Khoảng cách &amp; ± ngày</button></span></div>
+  <div class="td-body">
+    <div id="dcConvBox" class="td-body" style="padding:0">
+      <div class="td-card">
+        <h4>Dương lịch → Âm lịch</h4>
+        <div class="td-row">
+          <input type="text" id="dcSolarIn" class="date-in" placeholder="dd/mm/yyyy">
+          <button type="button" id="dcS2LBtn" class="main">Đổi sang Âm lịch</button>
+        </div>
+      </div>
+      <div class="td-card">
+        <h4>Âm lịch → Dương lịch</h4>
+        <div class="td-row">
+          <label class="chk">Ngày <input type="number" id="dcLD" class="num-sm" min="1" max="30"></label>
+          <label class="chk">Tháng <input type="number" id="dcLM" class="num-sm" min="1" max="12"></label>
+          <label class="chk">Năm <input type="number" id="dcLY" class="num-yr" min="1800" max="2199"></label>
+          <label class="chk"><input type="checkbox" id="dcLLeap">Tháng nhuận</label>
+          <button type="button" id="dcL2SBtn" class="main">Đổi sang Dương lịch</button>
+        </div>
+        <small id="dcLeapHint" class="muted" data-i18n-skip></small>
+      </div>
+      <div id="dcConvOut" data-i18n-skip></div>
+    </div>
+    <div id="dcCalcBox" class="td-body" style="padding:0" hidden>
+      <div class="td-card">
+        <h4>Đếm số ngày giữa 2 mốc</h4>
+        <div class="td-row">
+          <label class="chk">Từ ngày <input type="text" id="dcFrom" class="date-in" placeholder="dd/mm/yyyy"></label>
+          <label class="chk">Đến ngày <input type="text" id="dcTo" class="date-in" placeholder="dd/mm/yyyy"></label>
+          <button type="button" id="dcDiffBtn" class="main">Tính khoảng cách</button>
+        </div>
+        <div id="dcDiffOut" data-i18n-skip></div>
+      </div>
+      <div class="td-card">
+        <h4>Cộng / trừ ngày từ 1 mốc</h4>
+        <div class="td-row">
+          <label class="chk">Ngày gốc <input type="text" id="dcBase" class="date-in" placeholder="dd/mm/yyyy"></label>
+          <label class="chk">± Ngày <input type="number" id="dcDelta" class="num-yr" value="49"></label>
+          <button type="button" id="dcOffBtn" class="main">Tính ngày đích</button>
+        </div>
+        <div class="td-row">
+          <button type="button" data-dc-pre="7">+7 ngày</button>
+          <button type="button" data-dc-pre="30">+30 ngày</button>
+          <button type="button" data-dc-pre="49">+49 ngày (Chung thất)</button>
+          <button type="button" data-dc-pre="100">+100 ngày (Tốt khốc)</button>
+          <button type="button" data-dc-pre="1" data-dc-kind="ly">+1 năm âm (Giỗ đầu)</button>
+          <button type="button" data-dc-pre="2" data-dc-kind="ly">+2 năm âm (Giỗ hết)</button>
+        </div>
+        <div id="dcOffOut" data-i18n-skip></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<dialog id="scDlg" class="tool-dialog wide">
+  <div class="wxc-head"><b>⚖️ So sánh nhiều số SIM</b><button id="scClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <p id="scOwner" class="muted" style="margin:0" data-i18n-skip></p>
+    <textarea id="scInput" rows="3" placeholder="Dán nhiều số SIM (mỗi dòng 1 số hoặc cách nhau bằng dấu phẩy), tối đa 50 số…"></textarea>
+    <div class="td-row">
+      <button type="button" id="scAdd" class="main">+ Thêm &amp; So sánh</button>
+      <button type="button" id="scCsv">📥 Xuất CSV</button>
+      <button type="button" id="scClear">Xóa danh sách</button>
+    </div>
+    <p id="scErr" class="td-err"></p>
+    <div id="scTable" data-i18n-skip></div>
+  </div>
+</dialog>
+<dialog id="cpDlg" class="tool-dialog wide">
+  <div class="wxc-head"><b>💑 So hợp tuổi 2 người</b><button id="cpClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="cp-inputs">
+      <div class="td-card">
+        <h4>Người 1</h4>
+        <div class="td-row"><input type="text" id="cpName1" maxlength="60" placeholder="Họ tên (tùy chọn)" style="flex:1 1 8em"><select id="cpSex1"></select></div>
+        <div class="td-row">
+          <input type="text" id="cpBirth1" class="date-in" placeholder="dd/mm/yyyy">
+          <span class="cal-kind"><label class="chk"><input type="radio" name="cpCal1" id="cpSolar1" checked>Dương lịch</label><label class="chk"><input type="radio" name="cpCal1" id="cpLunar1">Âm lịch</label></span>
+        </div>
+      </div>
+      <div class="td-card">
+        <h4>Người 2</h4>
+        <div class="td-row"><input type="text" id="cpName2" maxlength="60" placeholder="Họ tên (tùy chọn)" style="flex:1 1 8em"><select id="cpSex2"></select></div>
+        <div class="td-row">
+          <input type="text" id="cpBirth2" class="date-in" placeholder="dd/mm/yyyy">
+          <span class="cal-kind"><label class="chk"><input type="radio" name="cpCal2" id="cpSolar2" checked>Dương lịch</label><label class="chk"><input type="radio" name="cpCal2" id="cpLunar2">Âm lịch</label></span>
+        </div>
+      </div>
+    </div>
+    <div class="td-row"><button type="button" id="cpGo" class="main">So hợp tuổi</button><p id="cpErr" class="td-err"></p></div>
+    <div id="cpResult" data-i18n-skip></div>
+  </div>
+</dialog>
+<dialog id="yoDlg" class="tool-dialog wide">
+  <div class="wxc-head"><b id="yoTitle" data-i18n-skip>📅 Lịch cả năm</b><button id="yoClose" title="Đóng (Esc)">✕</button></div>
+  <div class="wxc-bar">
+    <button type="button" id="yoPrev" title="Năm trước">◀</button>
+    <button type="button" id="yoNext" title="Năm sau">▶</button>
+    <span id="yoSummary" class="muted" style="flex:1 1 auto" data-i18n-skip></span>
+    <button type="button" id="yoPrint">🖨️ In năm này</button>
+  </div>
+  <div class="td-body">
+    <div class="legend muted" style="margin:0"><span><span class="sw off"></span> Nghỉ lễ</span><span><b class="first-mark">1</b> Mùng 1 âm</span><span><span class="sw" style="border-style:dashed;border-color:var(--first)"></span> Sự kiện hằng năm</span><span><span class="sw" style="border-color:var(--acc)"></span> Đáo hạn phái sinh</span></div>
+    <div id="yoGrid" class="yo-grid" data-i18n-skip></div>
+  </div>
+</dialog>
+<dialog id="bkDlg" class="tool-dialog">
+  <div class="wxc-head"><b>💾 Sao lưu &amp; Khôi phục dữ liệu cá nhân</b><button id="bkClose" title="Đóng (Esc)">✕</button></div>
+  <div class="td-body">
+    <div class="td-card">
+      <h4>Dữ liệu đang lưu trên trình duyệt này</h4>
+      <div id="bkCurrent" class="tags" data-i18n-skip></div>
+      <div class="td-row"><button type="button" id="bkExport" class="main">📥 Tải bản sao lưu (.json)</button></div>
+    </div>
+    <div class="td-card">
+      <h4>Khôi phục từ file sao lưu</h4>
+      <input type="file" id="bkFile" accept=".json,application/json">
+      <p id="bkErr" class="td-err"></p>
+      <div id="bkPreview" data-i18n-skip></div>
+      <div class="td-row" id="bkApplyRow" hidden>
+        <button type="button" id="bkMerge" class="main">Gộp với dữ liệu hiện có</button>
+        <button type="button" id="bkReplace">Thay thế toàn bộ</button>
+      </div>
+      <small class="muted">Mọi thao tác xử lý hoàn toàn trên máy bạn — dữ liệu không gửi đi đâu.</small>
+    </div>
+  </div>
 </dialog>
 <dialog id="meDlg" class="me-dialog">
   <div class="wxc-head"><b>👤 Ngày giờ sinh của tôi</b></div>
@@ -971,6 +1285,262 @@ I18n.add({
   "Nhập ngày đích để đếm số phiên.": "Enter a target date to count sessions.",
   "{s}{n} phiên": "{s}{n} trading days",
   "Lịch nghỉ chính thức: HOSE/HNX {from}–{to}. Năm khác tính dự kiến theo luật (*) — đối chiếu thông báo Sở.": "Official closures: HOSE/HNX {from}–{to}. Other years are estimated from statutory holidays (*) — verify with exchange notices.",
+});
+// English UI strings for calendar utilities (Auspicious Finder, Annual Events/.ics, Date Converter/Calculator, SIM Compare, Compatibility, Year Overview, Backup, Favorites, Alarm upgrades, VN30F expiry).
+I18n.add({
+  "🧰 Tiện ích ▾": "🧰 Utilities ▾",
+  "Tìm ngày tốt, ngày giỗ lặp âm lịch, đổi/tính ngày, xem cả năm, in lịch và sao lưu": "Find auspicious days, recurring lunar events, date converter/calculator, year overview, print and backup",
+  "🔍 Tìm ngày tốt theo việc": "🔍 Find auspicious days",
+  "🕯️ Ngày giỗ & Kỷ niệm (.ics)": "🕯️ Annual events & memorials (.ics)",
+  "⇄ Đổi ngày Âm ↔ Dương": "⇄ Lunar ↔ Solar converter",
+  "🧮 Tính khoảng cách / ± ngày": "🧮 Date diff & offset",
+  "📅 Xem lịch cả năm": "📅 Year overview (12 months)",
+  "🖨️ In lịch tháng / Lưu PDF": "🖨️ Print month / Save PDF",
+  "💾 Sao lưu / Khôi phục JSON": "💾 Backup / Restore JSON",
+  "💑 So tuổi": "💑 Compatibility",
+  "So hợp tuổi 2 người theo ngũ hành, can chi, bát trạch và thần số học": "Compare two people's compatibility by Five Elements, Can Chi, Kua and Numerology",
+  "⚖️ So sánh SIM": "⚖️ Compare SIMs",
+  "So sánh nhiều số SIM song song và xếp hạng theo điểm": "Compare multiple SIM numbers side-by-side and rank by score",
+  "Nghỉ giao dịch · * Dự kiến ·": "Market closed · * Estimated ·",
+  "Đáo hạn phái sinh": "Futures expiry",
+  "Âm báo": "Tone",
+  "Kiểu âm báo thức": "Alarm tone style",
+  "Chuông chuẩn": "Standard beep",
+  "Dịu nhẹ": "Gentle chime",
+  "Nhịp nhanh": "Urgent pulse",
+  "Nghe thử âm báo": "Preview alarm tone",
+  "🔊 Thử": "🔊 Test",
+  "Hiện thông báo hệ thống của trình duyệt khi tới giờ (hoàn toàn offline)": "Show browser desktop notification when alarm fires (fully offline)",
+  "Thông báo hệ thống": "Desktop notifications",
+  "+5 phút": "+5 min",
+  "+10 phút": "+10 min",
+  "⏰ Lịch vạn niên — Tới giờ!": "⏰ Lunar Calendar — Time's up!",
+  "Báo lại ({n} phút)": "Snoozed ({n} min)",
+  "Trình duyệt chưa cấp quyền thông báo.": "Browser notification permission was not granted.",
+
+  // Auspicious Finder
+  "Mọi việc (tổng hợp)": "General (all-purpose)",
+  "Cưới hỏi · Đính hôn": "Wedding · Engagement",
+  "Khai trương · Ký kết": "Grand opening · Signing",
+  "Xuất hành · Đi xa": "Travel · Departure",
+  "Động thổ · Xây dựng · Sửa nhà": "Groundbreaking · Renovation",
+  "Nhập trạch · Chuyển nhà": "Housewarming · Moving in",
+  "Mua xe · Mua tài sản lớn": "Major purchase · Vehicle",
+  "Hoàng đạo ({name})": "Auspicious ({name})",
+  "Hắc đạo ({name})": "Inauspicious ({name})",
+  "Trực {name} hợp việc": "Officer {name} favorable",
+  "Trực {name} kỵ việc": "Officer {name} unfavorable",
+  "Phạm {list}": "Taboo: {list}",
+  "Xung tuổi của bạn": "Clashes with your birth year",
+  "Rất hợp tuổi của bạn": "Highly compatible with you",
+  "Hợp tuổi của bạn": "Compatible with you",
+  "Mục đích": "Purpose",
+  "Ngày trong tuần": "Days of week",
+  "Mọi ngày trong tuần": "All days of week",
+  "Chỉ Thứ 7 · Chủ Nhật": "Weekends only (Sat–Sun)",
+  "Chỉ Thứ 2 – Thứ 6": "Weekdays only (Mon–Fri)",
+  "Từ": "From",
+  "Đến": "To",
+  "30 ngày": "30 days",
+  "3 tháng": "3 months",
+  "6 tháng": "6 months",
+  "Tránh ngày kỵ (Nguyệt kỵ, Tam nương, Dương công)": "Avoid taboo days (Nguyệt kỵ, Tam nương, Dương công)",
+  "Lọc hợp tuổi 👤 Tôi": "Filter by my age 👤 Me",
+  "(nhập ngày sinh ở nút 👤 Tôi để bật)": "(set birth date in 👤 Me to enable)",
+  "Tìm ngày tốt": "Find days",
+  "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.": "End date must be on or after start date.",
+  "(giới hạn tối đa {n} ngày)": "(capped at {n} days)",
+  "Không tìm thấy ngày tốt phù hợp trong khoảng này — thử mở rộng ngày hoặc bỏ bớt bộ lọc.": "No matching auspicious days found — try widening the range or relaxing filters.",
+  "Tìm thấy {total} ngày phù hợp (hiện top {shown}):": "Found {total} matching days (showing top {shown}):",
+  "Âm {d}/{m}": "Lunar {d}/{m}",
+  "Giờ tốt:": "Good hours:",
+
+  // Annual Events & .ics
+  "🕯️ Ngày giỗ & Kỷ niệm lặp hằng năm": "🕯️ Annual Events & Memorials",
+  "Ngày giỗ": "Memorial day",
+  "Sinh nhật": "Birthday",
+  "Kỷ niệm": "Anniversary",
+  "Khác": "Other",
+  "Thêm / Sửa sự kiện": "Add / Edit event",
+  "Loại sự kiện": "Event type",
+  "Tên sự kiện (vd: Giỗ ông nội, Sinh nhật mẹ…)": "Event name (e.g. Ancestor memorial, Mom's birthday…)",
+  "Ghi chú thêm (tùy chọn)": "Optional note",
+  "Hủy sửa": "Cancel edit",
+  "+ Thêm sự kiện": "+ Add event",
+  "Lưu thay đổi": "Save changes",
+  "Nhập tên sự kiện.": "Enter an event title.",
+  "Ngày/tháng không hợp lệ.": "Invalid day/month.",
+  "Sắp tới trong 60 ngày": "Upcoming in 60 days",
+  "Còn {n} ngày": "In {n} days",
+  "Không có sự kiện nào trong 60 ngày tới.": "No events in the next 60 days.",
+  "Danh sách sự kiện": "All recurring events",
+  "Chưa có sự kiện lặp hằng năm nào.": "No recurring events yet.",
+  "{d}/{m} âm lịch": "{d}/{m} Lunar",
+  "{d}/{m} dương lịch": "{d}/{m} Solar",
+  "Sửa": "Edit",
+  "Xóa": "Delete",
+  "Xóa sự kiện này?": "Delete this event?",
+  "Xuất .ics": "Export .ics",
+  "1 năm": "1 year",
+  "3 năm": "3 years",
+  "5 năm": "5 years",
+  "Kèm ngày lễ âm lịch Việt Nam": "Include Vietnamese lunar holidays",
+  "📥 Xuất file .ics": "📥 Export .ics",
+  "File .ics nhập được vào Google Calendar, Apple Calendar, Outlook. Lưu trên trình duyệt này.": "Compatible with Google Calendar, Apple Calendar and Outlook. Stored locally in your browser.",
+  "Chưa có sự kiện nào để xuất (hãy thêm sự kiện hoặc chọn kèm ngày lễ âm lịch).": "Nothing to export (add an event or include Vietnamese lunar holidays).",
+  "✔ Đã xuất file lịch .ics ({n} năm).": "✔ Exported .ics calendar ({n} years).",
+  "🕯️ Sự kiện hằng năm": "🕯️ Annual events",
+  "⚙ Quản lý": "⚙ Manage",
+  "điều chỉnh tháng thiếu": "adjusted for 29-day month",
+
+  // Date Converter & Calculator
+  "⇄ Đổi ngày Âm ↔ Dương & Tính ngày": "⇄ Lunar ↔ Solar & Date Calculator",
+  "⇄ Đổi Âm ↔ Dương": "⇄ Lunar ↔ Solar",
+  "🧮 Khoảng cách & ± ngày": "🧮 Diff & ± Days",
+  "Dương lịch → Âm lịch": "Solar → Lunar",
+  "Đổi sang Âm lịch": "Convert to Lunar",
+  "Âm lịch → Dương lịch": "Lunar → Solar",
+  "Tháng nhuận": "Leap month",
+  "tháng nhuận": "leap month",
+  "Đổi sang Dương lịch": "Convert to Solar",
+  "Âm lịch {d}/{m}/{y}": "Lunar {d}/{m}/{y}",
+  "Ngày {day} · năm {year}": "Day {day} · Year {year}",
+  "→ Xem ngày này trên lịch": "→ View on calendar",
+  "Năm {y} nhuận tháng {m}.": "Lunar year {y} has leap month {m}.",
+  "Năm {y} không có tháng nhuận.": "Lunar year {y} has no leap month.",
+  "Đếm số ngày giữa 2 mốc": "Count days between two dates",
+  "Từ ngày": "From date",
+  "Tính khoảng cách": "Calculate difference",
+  "{n} năm": "{n}y",
+  "{n} tháng": "{n}m",
+  "{n} ngày": "{n} days",
+  "{w} tuần {r} ngày": "{w} weeks {r} days",
+  "{n} ngày trong tuần (T2–T6)": "{n} weekdays (Mon–Fri)",
+  "{n} phiên giao dịch": "{n} trading sessions",
+  "Cộng / trừ ngày từ 1 mốc": "Add / subtract days from a date",
+  "Ngày gốc": "Base date",
+  "± Ngày": "± Days",
+  "Tính ngày đích": "Calculate date",
+  "+7 ngày": "+7 days",
+  "+30 ngày": "+30 days",
+  "+49 ngày (Chung thất)": "+49 days (49th day)",
+  "+100 ngày (Tốt khốc)": "+100 days (100th day)",
+  "+1 năm âm (Giỗ đầu)": "+1 lunar yr (1st anniv.)",
+  "+2 năm âm (Giỗ hết)": "+2 lunar yrs (2nd anniv.)",
+  "Sau {n} ngày": "After {n} days",
+  "Trước {n} ngày": "Before {n} days",
+  "Chung thất (+49 ngày)": "49th day (+49 days)",
+  "Tốt khốc (+100 ngày)": "100th day (+100 days)",
+  "Giỗ đầu (+1 năm âm)": "1st lunar anniversary (+1 lunar yr)",
+  "Giỗ hết (+2 năm âm)": "2nd lunar anniversary (+2 lunar yrs)",
+
+  // SIM Compare
+  "⚖️ So sánh nhiều số SIM": "⚖️ Compare SIM Numbers",
+  "Dán nhiều số SIM (mỗi dòng 1 số hoặc cách nhau bằng dấu phẩy), tối đa 50 số…": "Paste SIM numbers (one per line or comma-separated), up to 50…",
+  "+ Thêm & So sánh": "+ Add & Compare",
+  "📥 Xuất CSV": "📥 Export CSV",
+  "Xóa danh sách": "Clear list",
+  "Chưa nhập ngày sinh — so sánh riêng dãy số": "No birth date — comparing numbers alone",
+  "Ngày sinh ở tab SIM chưa hợp lệ — so sánh riêng dãy số": "Birth date in SIM tab is invalid — comparing numbers alone",
+  "Chủ SIM: {sex} · {date} · tuổi {cc} · mệnh {na}": "Owner: {sex} · {date} · {cc} · {na}",
+  "Dán danh sách số SIM (mỗi dòng 1 số) rồi bấm “Thêm & So sánh”.": "Paste SIM numbers (one per line) and click “Add & Compare”.",
+  "Số SIM": "SIM Number",
+  "Điểm": "Score",
+  "Quẻ chủ": "Main Hexagram",
+  "Ngũ hành": "Element",
+  "Âm:Dương": "Yin:Yang",
+  "Nút · Cát": "Sum · Good",
+  "Quẻ Hung": "Hung hex",
+  "Bỏ qua {n} số không hợp lệ: {list}": "Skipped {n} invalid numbers: {list}",
+  "Thêm số này vào danh sách so sánh SIM": "Add this number to SIM comparison list",
+  "📌 So sánh": "📌 Compare",
+  "✔ Đã thêm {sim} vào danh sách so sánh SIM.": "✔ Added {sim} to SIM comparison list.",
+
+  // Compatibility
+  "💑 So hợp tuổi 2 người": "💑 Two-Person Compatibility",
+  "Người 1": "Person 1",
+  "Người 2": "Person 2",
+  "Người 1:": "Person 1:",
+  "Người 2:": "Person 2:",
+  "Họ tên (tùy chọn)": "Name (optional)",
+  "So hợp tuổi": "Compare",
+  "Tương sinh": "Generating",
+  "Bình hòa (cùng hành)": "Harmonious (same element)",
+  "Tương khắc": "Clashing",
+  "Đồng chi": "Same branch",
+  "Lục xung (đối xung)": "Direct clash",
+  "Lục hại": "Six harms",
+  "Bình thường": "Neutral",
+  "Thiên can hợp hóa": "Stem harmony",
+  "Đồng can": "Same stem",
+  "Thiên can xung": "Stem clash",
+  "Bình hòa": "Balanced",
+  "Rất hợp": "Highly compatible",
+  "Cần dung hòa": "Needs balance",
+  "Tuổi {cc} · mệnh {na} · cung {kua}": "Year {cc} · {na} · Kua {kua}",
+  "Tiêu chí": "Criterion",
+  "Chi tiết": "Details",
+  "Ngũ hành nạp âm": "Nap Am Element",
+  "Địa chi (Con giáp)": "Earthly Branch (Zodiac)",
+  "Thiên can năm": "Heavenly Stem",
+  "Cung phi Bát trạch": "Eight Mansions Kua",
+  "Thần số học & Hoàng đạo": "Numerology & Western Zodiac",
+  "{a} ({ea}) ↔ {b} ({eb})": "{a} ({ea}) ↔ {b} ({eb})",
+  "{a} ↔ {b}": "{a} ↔ {b}",
+  "Cung {a} ({ga}) ↔ Cung {b} ({gb})": "Kua {a} ({ga}) ↔ Kua {b} ({gb})",
+  "Số {la} ↔ {lb} · {za} ↔ {zb}": "Life Path {la} ↔ {lb} · {za} ↔ {zb}",
+  "Đánh giá hợp tuổi dựa trên ngũ hành nạp âm, can chi, bát trạch và thần số học — chỉ mang tính tham khảo, giải trí.": "Compatibility score based on Five Elements, Can Chi, Kua and Numerology — for reference and entertainment only.",
+
+  // Year Overview
+  "📅 Lịch cả năm": "📅 Year Overview",
+  "📅 Lịch năm {y}": "📅 Year {y} Calendar",
+  "Năm trước": "Previous year",
+  "Năm sau": "Next year",
+  "🖨️ In năm này": "🖨️ Print year",
+  "Năm âm {cc}": "Lunar year {cc}",
+  "Nhuận tháng {m}": "Leap month {m}",
+  "Không nhuận": "No leap month",
+  "{n} ngày lễ chính thức": "{n} public holidays",
+  "Sự kiện hằng năm": "Annual events",
+  "Đáo hạn {c}": "{c} expiry",
+
+  // Trading futures expiry & Pro Calc link
+  "Đáo hạn phái sinh {c}": "Futures expiry {c}",
+  "(lùi do trùng ngày nghỉ)": "(shifted earlier due to holiday)",
+  "Đáo hạn phái sinh kế tiếp:": "Next futures expiry:",
+  "Mở Máy tính chứng khoán chuyên nghiệp với ngày giao dịch này": "Open VN Securities Calculator with this trade date",
+  "🧮 Máy tính CK": "🧮 Pro Calc",
+
+  // Daily Reads Favorites
+  "Lưu vào yêu thích": "Save to favorites",
+  "Bỏ khỏi yêu thích": "Remove from favorites",
+  "Xem danh sách đã lưu": "View saved favorites",
+  "Chưa lưu mục yêu thích nào ở tab này — bấm ☆ để lưu.": "No saved items in this tab yet — click ☆ to bookmark.",
+  "★ Đã lưu ({n})": "★ Saved ({n})",
+  "Đóng": "Close",
+
+  // Backup / Restore
+  "💾 Sao lưu & Khôi phục dữ liệu cá nhân": "💾 Backup & Restore Personal Data",
+  "Dữ liệu đang lưu trên trình duyệt này": "Currently stored in this browser",
+  "📥 Tải bản sao lưu (.json)": "📥 Download backup (.json)",
+  "Khôi phục từ file sao lưu": "Restore from backup file",
+  "Gộp với dữ liệu hiện có": "Merge with current data",
+  "Thay thế toàn bộ": "Replace all",
+  "Mọi thao tác xử lý hoàn toàn trên máy bạn — dữ liệu không gửi đi đâu.": "Everything is processed locally on your device — nothing is sent anywhere.",
+  "Hồ sơ Tôi: có": "My profile: saved",
+  "Hồ sơ Tôi: chưa có": "My profile: none",
+  "{n} ghi chú chung": "{n} general notes",
+  "{n} ghi chú theo ngày": "{n} day notes",
+  "{n} sự kiện hằng năm": "{n} annual events",
+  "{n} báo thức": "{n} alarms",
+  "{n} mục yêu thích": "{n} favorites",
+  "File JSON không đúng cú pháp.": "Invalid JSON syntax.",
+  "File không phải bản sao lưu của Lịch vạn niên.": "This file is not a Lunar Calendar backup.",
+  "File sao lưu quá lớn (tối đa 2 MB).": "Backup file is too large (max 2 MB).",
+  "Nội dung trong file:": "Backup contents:",
+  "Thay thế toàn bộ dữ liệu cá nhân hiện tại bằng file này?": "Replace all current personal data with this backup file?",
+  "✔ Đã khôi phục dữ liệu cá nhân.": "✔ Personal data restored.",
+  "✔ Đã xuất bản sao lưu JSON.": "✔ Backup JSON exported.",
 });
 // English for almanac terms (can chi, nạp âm, tiết khí, thần, trực, 28 tú, hướng, ngày lễ) — keyed by the Vietnamese name.
 I18n.add({
@@ -4793,7 +5363,41 @@ const TradingDays = (() => {
     return next;
   }
 
-  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso };
+  // VN30F / VN100F expiry (HNX): 3rd Thursday of the month, shifted to preceding trading day if market is closed.
+  const expiryCache = new Map();
+  function futuresExpiry(y, m) {
+    if (!Number.isInteger(y) || !Number.isInteger(m) || y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || m < 1 || m > 12) return null;
+    const k = y * 100 + m;
+    if (expiryCache.has(k)) return expiryCache.get(k);
+    const first = LunarCal.jdFromDate(1, m, y);
+    const wd1 = LunarCal.weekday(first); // 0=Sun..4=Thu..6=Sat
+    const firstThu = first + ((4 - wd1 + 7) % 7);
+    const thirdThu = firstThu + 14;
+    const jd = adjust(thirdThu, "preceding");
+    const res = jd !== null ? { jd, year: y, month: m, contract: "VN30F" + String(y).slice(-2) + pad(m), shifted: jd !== thirdThu } : null;
+    expiryCache.set(k, res);
+    return res;
+  }
+
+  function isFuturesExpiry(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const s = LunarCal.jdToDate(jd);
+    const exp = futuresExpiry(s.y, s.m);
+    return exp && exp.jd === jd ? exp : null;
+  }
+
+  function nextFuturesExpiry(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const s = LunarCal.jdToDate(jd);
+    const cur = futuresExpiry(s.y, s.m);
+    if (cur && cur.jd >= jd) return cur;
+    const nm = s.m === 12 ? 1 : s.m + 1, ny = s.m === 12 ? s.y + 1 : s.y;
+    return futuresExpiry(ny, nm);
+  }
+
+  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso, futuresExpiry, isFuturesExpiry, nextFuturesExpiry };
 })();
 // Tuần trăng của 1 ngày: tuổi trăng lúc 20h giờ VN (khi trăng hiện rõ) tính từ điểm sóc gần nhất → 8 pha 🌑…🌘.
 const MoonPhase = (() => {
@@ -4856,6 +5460,284 @@ const DateText = (() => {
   const iso = jd => { const s = LunarCal.jdToDate(jd); return `${s.y}-${String(s.m).padStart(2, "0")}-${String(s.d).padStart(2, "0")}`; };
 
   return { parse, iso };
+})();
+// Tìm ngày tốt theo mục đích (cưới hỏi, khai trương, xuất hành, động thổ, nhập trạch, mua xe, mọi việc) và tùy chọn theo tuổi 👤 Tôi.
+const AuspiciousFinder = (() => {
+  const MAX_SPAN = 366;
+  // Trực index: 0 Kiến, 1 Trừ, 2 Mãn, 3 Bình, 4 Định, 5 Chấp, 6 Phá, 7 Nguy, 8 Thành, 9 Thu, 10 Khai, 11 Bế.
+  const PURPOSES = [
+    { id: "general", label: "Mọi việc (tổng hợp)", goodTruc: [2, 3, 4, 8, 10], badTruc: [6, 7, 11] },
+    { id: "wedding", label: "Cưới hỏi · Đính hôn", goodTruc: [0, 4, 8, 10], badTruc: [1, 6, 7, 11] },
+    { id: "opening", label: "Khai trương · Ký kết", goodTruc: [0, 2, 4, 8, 10], badTruc: [6, 7, 11] },
+    { id: "travel", label: "Xuất hành · Đi xa", goodTruc: [0, 3, 8, 10], badTruc: [1, 4, 5, 6, 7] },
+    { id: "build", label: "Động thổ · Xây dựng · Sửa nhà", goodTruc: [3, 4, 5, 8], badTruc: [0, 6, 7, 10, 11] },
+    { id: "move", label: "Nhập trạch · Chuyển nhà", goodTruc: [2, 3, 4, 8, 10], badTruc: [5, 6, 7, 11] },
+    { id: "buy", label: "Mua xe · Mua tài sản lớn", goodTruc: [2, 4, 8, 9, 10], badTruc: [6, 7, 11] },
+  ];
+  const HOURS = ["23–1", "1–3", "3–5", "5–7", "7–9", "9–11", "11–13", "13–15", "15–17", "17–19", "19–21", "21–23"];
+  const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
+  const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
+
+  function evaluateDay(jd, purposeId, pf) {
+    const pur = PURPOSES.find(x => x.id === purposeId) || PURPOSES[0];
+    const l = LunarCal.fromJd(jd), p = CanChi.day(jd), term = CanChi.solarTerm(jd);
+    const god = Almanac.dayGod(l.m, p.chi), truc = Almanac.truc(p.chi, term.idx);
+    const star = Almanac.mansion(jd), km = Almanac.khongMinh(l.m, l.d);
+    const rel = Almanac.dayRelation(p), taboo = Almanac.taboos(l.d, l.m);
+    let score = 0;
+    const notes = [];
+    if (god.good) { score += 2; notes.push({ good: true, text: T("Hoàng đạo ({name})", { name: T(god.name) }) }); }
+    else { score -= 1.5; notes.push({ good: false, text: T("Hắc đạo ({name})", { name: T(god.name) }) }); }
+    if (pur.goodTruc.includes(truc.i)) { score += 2; notes.push({ good: true, text: T("Trực {name} hợp việc", { name: T(truc.name) }) }); }
+    else if (pur.badTruc.includes(truc.i)) { score -= 2.5; notes.push({ good: false, text: T("Trực {name} kỵ việc", { name: T(truc.name) }) }); }
+    else score += 0.5;
+    if (star.good) score += 1; else score -= 0.5;
+    if (km.good) score += 1; else score -= 0.5;
+    if (rel.good) score += 0.5; else score -= 1;
+    if (taboo.length) {
+      score -= 2.5 * taboo.length;
+      notes.push({ good: false, text: T("Phạm {list}", { list: taboo.map(t => T(t)).join(", ") }) });
+    }
+    let personal = null, hours = [];
+    if (pf) {
+      personal = PersonalDay.day(pf, jd);
+      score += personal.score;
+      const cl = Almanac.clashes(p).some(q => q.idx === pf.chart.pillars.year.idx);
+      if (cl) notes.push({ good: false, text: T("Xung tuổi của bạn") });
+      else if (personal.verdict === "great") notes.push({ good: true, text: T("Rất hợp tuổi của bạn") });
+      else if (personal.verdict === "good") notes.push({ good: true, text: T("Hợp tuổi của bạn") });
+      hours = personal.hours.map(h => ({ chi: h.chi, range: HOURS[h.chi], star: h.star }));
+    } else {
+      for (let h = 0; h < 12; h++) if (Almanac.hourGod(p.chi, h).good) hours.push({ chi: h, range: HOURS[h], star: false });
+    }
+    score = Math.round(score * 10) / 10;
+    const tier = score >= (pf ? 7 : 5) ? "great" : score >= (pf ? 4 : 3) ? "good" : "fair";
+    return { jd, lunar: l, pair: p, god, truc, star, km, taboo, personal, score, tier, notes, hours };
+  }
+
+  // opts: { fromJd, toJd, purpose, dayFilter: 'all'|'weekend'|'weekday', avoidTaboo: bool, avoidClash: bool, profile: pf|null, limit: 30 }
+  function search(opts) {
+    const fromJd = Math.max(MIN_JD, Math.min(MAX_JD, opts.fromJd));
+    const toJd = Math.max(fromJd, Math.min(MAX_JD, opts.toJd, fromJd + MAX_SPAN));
+    const dayFilter = opts.dayFilter || "all", avoidTaboo = opts.avoidTaboo !== false, avoidClash = opts.avoidClash !== false;
+    const pf = opts.profile || null, limit = opts.limit || 30, out = [];
+    for (let jd = fromJd; jd <= toJd; jd++) {
+      const wd = LunarCal.weekday(jd), isWe = wd === 0 || wd === 6;
+      if (dayFilter === "weekend" && !isWe) continue;
+      if (dayFilter === "weekday" && isWe) continue;
+      const ev = evaluateDay(jd, opts.purpose, pf);
+      if (avoidTaboo && ev.taboo.length) continue;
+      if (pf && avoidClash && Almanac.clashes(ev.pair).some(q => q.idx === pf.chart.pillars.year.idx)) continue;
+      if (ev.score < 2) continue;
+      out.push(ev);
+    }
+    out.sort((a, b) => b.score - a.score || a.jd - b.jd);
+    return { items: out.slice(0, limit), total: out.length, fromJd, toJd };
+  }
+
+  return { PURPOSES, evaluateDay, search, MAX_SPAN };
+})();
+// Sự kiện lặp hằng năm theo Âm / Dương lịch (ngày giỗ, sinh nhật người thân, kỷ niệm) và xuất lịch .ics (RFC 5545).
+const AnnualEvents = (() => {
+  const KINDS = [
+    { id: "memorial", icon: "🕯️", label: "Ngày giỗ" },
+    { id: "birthday", icon: "🎂", label: "Sinh nhật" },
+    { id: "anniversary", icon: "💐", label: "Kỷ niệm" },
+    { id: "other", icon: "📌", label: "Khác" },
+  ];
+  const MAX_TITLE = 80, MAX_NOTE = 200;
+  const pad = n => String(n).padStart(2, "0");
+  const kindInfo = id => KINDS.find(k => k.id === id) || KINDS[3];
+
+  function sanitize(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const x of raw) {
+      if (!x || typeof x.id !== "string" || typeof x.title !== "string") continue;
+      const title = x.title.trim().slice(0, MAX_TITLE);
+      const calendar = x.calendar === "solar" ? "solar" : "lunar";
+      const d = Number(x.d), m = Number(x.m);
+      if (!title || !Number.isInteger(d) || !Number.isInteger(m) || m < 1 || m > 12) continue;
+      const maxD = calendar === "lunar" ? 30 : 31;
+      if (d < 1 || d > maxD) continue;
+      const kind = KINDS.some(k => k.id === x.kind) ? x.kind : "other";
+      out.push({ id: x.id, title, kind, calendar, d, m, note: String(x.note || "").trim().slice(0, MAX_NOTE) });
+    }
+    return out;
+  }
+
+  // Resolve all Julian Days an annual event falls on within a given solar year.
+  function resolveInSolarYear(ev, solarYear) {
+    if (solarYear < LunarCal.MIN_YEAR || solarYear > LunarCal.MAX_YEAR) return [];
+    if (ev.calendar === "solar") {
+      let d = ev.d, adjusted = false;
+      while (d > 28 && !LunarCal.validSolar(d, ev.m, solarYear)) { d--; adjusted = true; }
+      if (!LunarCal.validSolar(d, ev.m, solarYear)) return [];
+      return [{ jd: LunarCal.jdFromDate(d, ev.m, solarYear), adjusted, ev }];
+    }
+    const res = [];
+    for (const ly of [solarYear - 1, solarYear, solarYear + 1]) {
+      if (ly < LunarCal.MIN_YEAR || ly > LunarCal.MAX_YEAR) continue;
+      let jd = LunarCal.toJd(ev.d, ev.m, ly, false), adjusted = false;
+      if (jd === null && ev.d === 30) { jd = LunarCal.toJd(29, ev.m, ly, false); adjusted = true; }
+      if (jd === null) continue;
+      if (LunarCal.jdToDate(jd).y === solarYear) res.push({ jd, adjusted, ev });
+    }
+    return res;
+  }
+
+  // Fast map jd → Array<{ jd, adjusted, ev }> for one solar year.
+  function mapForYear(list, solarYear) {
+    const map = new Map();
+    for (const ev of list) {
+      for (const hit of resolveInSolarYear(ev, solarYear)) {
+        if (!map.has(hit.jd)) map.set(hit.jd, []);
+        map.get(hit.jd).push(hit);
+      }
+    }
+    return map;
+  }
+
+  function onJd(list, jd) {
+    const y = LunarCal.jdToDate(jd).y;
+    return mapForYear(list, y).get(jd) || [];
+  }
+
+  function upcoming(list, fromJd, withinDays = 60) {
+    const y0 = LunarCal.jdToDate(fromJd).y, y1 = LunarCal.jdToDate(fromJd + withinDays).y;
+    const out = [];
+    for (let y = y0; y <= y1; y++) {
+      for (const ev of list) {
+        for (const hit of resolveInSolarYear(ev, y)) {
+          const left = hit.jd - fromJd;
+          if (left >= 0 && left <= withinDays) out.push({ ...hit, daysLeft: left });
+        }
+      }
+    }
+    out.sort((a, b) => a.daysLeft - b.daysLeft || a.ev.title.localeCompare(b.ev.title));
+    return out;
+  }
+
+  // RFC 5545 escaping + 75-char line folding.
+  const icsEsc = s => String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+  const foldLine = line => line.length <= 75 ? line : line.replace(/(.{74})(?=.)/g, "$1\r\n ");
+  const ymd = jd => { const s = LunarCal.jdToDate(jd); return `${s.y}${pad(s.m)}${pad(s.d)}`; };
+
+  function toIcs(list, startYear, years = 3, opts = {}) {
+    const includeHolidays = !!opts.includeHolidays;
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//web_tool//Vietnamese Lunar Calendar//VI",
+      "CALSCALE:GREGORIAN",
+      "X-WR-CALNAME:Lich Van Nien",
+    ];
+    const addEvent = (uid, jd, summary, desc) => {
+      lines.push("BEGIN:VEVENT", `UID:${uid}@web-tool-lunar`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(jd)}`,
+        `DTEND;VALUE=DATE:${ymd(jd + 1)}`, foldLine(`SUMMARY:${icsEsc(summary)}`));
+      if (desc) lines.push(foldLine(`DESCRIPTION:${icsEsc(desc)}`));
+      lines.push("END:VEVENT");
+    };
+    const count = Math.max(1, Math.min(10, Number(years) || 3));
+    for (let y = startYear; y < startYear + count; y++) {
+      for (const ev of list) {
+        for (const hit of resolveInSolarYear(ev, y)) {
+          const calTag = ev.calendar === "lunar" ? `${ev.d}/${ev.m} AL` : `${ev.d}/${ev.m} DL`;
+          const desc = [calTag, hit.adjusted ? "Dieu chinh thang thieu" : "", ev.note].filter(Boolean).join(" - ");
+          addEvent(`${ev.id}-${hit.jd}`, hit.jd, `${kindInfo(ev.kind).icon} ${ev.title}`, desc);
+        }
+      }
+      if (includeHolidays) {
+        const from = LunarCal.jdFromDate(1, 1, y), to = LunarCal.jdFromDate(31, 12, y);
+        for (let jd = from; jd <= to; jd++) {
+          const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd);
+          for (const h of Holidays.of(s.d, s.m, l, y)) {
+            if (!h.lunar) continue;
+            addEvent(`hol-${jd}-${l.m}-${l.d}`, jd, h.name, `${l.d}/${l.m} AL`);
+          }
+        }
+      }
+    }
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  return { KINDS, kindInfo, sanitize, resolveInSolarYear, mapForYear, onJd, upcoming, toIcs };
+})();
+// Đổi ngày Âm ↔ Dương nhanh, tính khoảng cách giữa 2 mốc ngày và cộng/trừ ngày (kèm mốc 49 ngày, 100 ngày, 1 năm âm).
+const DateCalc = (() => {
+  const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
+  const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
+  const inRange = jd => jd >= MIN_JD && jd <= MAX_JD;
+
+  function solarToLunar(d, m, y) {
+    if (y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR) return { error: "Chỉ hỗ trợ năm {min}–{max}.", params: { min: LunarCal.MIN_YEAR, max: LunarCal.MAX_YEAR } };
+    if (!LunarCal.validSolar(d, m, y)) return { error: "Ngày dương {d}/{m}/{y} không tồn tại.", params: { d, m, y } };
+    const jd = LunarCal.jdFromDate(d, m, y);
+    return { jd, solar: { d, m, y }, lunar: LunarCal.fromJd(jd), pair: CanChi.day(jd), weekday: LunarCal.weekday(jd) };
+  }
+
+  function lunarToSolar(d, m, y, leap = false) {
+    if (y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR) return { error: "Chỉ hỗ trợ năm {min}–{max}.", params: { min: LunarCal.MIN_YEAR, max: LunarCal.MAX_YEAR } };
+    if (m < 1 || m > 12 || d < 1 || d > 30) return { error: "Ngày/tháng không hợp lệ: {d}/{m}/{y}.", params: { d, m, y } };
+    if (leap && LunarCal.leapMonthOf(y) !== m) {
+      const lm = LunarCal.leapMonthOf(y);
+      return lm
+        ? { error: "Năm âm {y} nhuận tháng {lm}, không có tháng {m} nhuận.", params: { y, lm, m } }
+        : { error: "Năm âm {y} không có tháng nhuận.", params: { y } };
+    }
+    const jd = LunarCal.toJd(d, m, y, !!leap);
+    if (jd === null) {
+      const n = LunarCal.fromJd(LunarCal.toJd(1, m, y, !!leap)).monthLen;
+      return { error: "Ngày âm {d}/{m}/{y} không tồn tại (tháng này chỉ có {n} ngày).", params: { d, m, y, n } };
+    }
+    if (!inRange(jd)) return { error: "Chỉ hỗ trợ năm {min}–{max}.", params: { min: LunarCal.MIN_YEAR, max: LunarCal.MAX_YEAR } };
+    return { jd, solar: LunarCal.jdToDate(jd), lunar: LunarCal.fromJd(jd), pair: CanChi.day(jd), weekday: LunarCal.weekday(jd) };
+  }
+
+  // Exact Y/M/D difference between two solar dates (lo <= hi).
+  function ymdSpan(loJd, hiJd) {
+    const a = LunarCal.jdToDate(loJd), b = LunarCal.jdToDate(hiJd);
+    let y = b.y - a.y, m = b.m - a.m, d = b.d - a.d;
+    if (d < 0) {
+      m--;
+      const pm = b.m === 1 ? 12 : b.m - 1, py = b.m === 1 ? b.y - 1 : b.y;
+      const daysInPrev = LunarCal.jdFromDate(1, b.m, b.y) - LunarCal.jdFromDate(1, pm, py);
+      d += daysInPrev;
+    }
+    if (m < 0) { y--; m += 12; }
+    return { y, m, d };
+  }
+
+  function diff(jdA, jdB) {
+    if (!Number.isInteger(jdA) || !Number.isInteger(jdB) || !inRange(jdA) || !inRange(jdB)) return null;
+    const days = jdB - jdA, abs = Math.abs(days), lo = Math.min(jdA, jdB), hi = Math.max(jdA, jdB);
+    let weekdays = 0;
+    for (let jd = lo + 1; jd <= hi; jd++) { const wd = LunarCal.weekday(jd); if (wd !== 0 && wd !== 6) weekdays++; }
+    const trading = typeof TradingDays !== "undefined" ? TradingDays.countTradingDays(jdA, jdB) : null;
+    return { days, abs, weeks: Math.floor(abs / 7), remDays: abs % 7, span: ymdSpan(lo, hi), weekdays: days < 0 ? -weekdays : weekdays, trading };
+  }
+
+  function offsetDays(jd, delta) {
+    if (!Number.isInteger(jd) || !Number.isFinite(delta)) return null;
+    const target = jd + Math.trunc(delta);
+    if (!inRange(target)) return null;
+    return { jd: target, solar: LunarCal.jdToDate(target), lunar: LunarCal.fromJd(target), weekday: LunarCal.weekday(target) };
+  }
+
+  // Same lunar day/month after N lunar years (clamps day 30 → 29 if target month is 29 days).
+  function offsetLunarYears(jd, years) {
+    if (!Number.isInteger(jd) || !Number.isInteger(years)) return null;
+    const l = LunarCal.fromJd(jd), ty = l.y + years;
+    if (ty < LunarCal.MIN_YEAR || ty > LunarCal.MAX_YEAR) return null;
+    let target = LunarCal.toJd(l.d, l.m, ty, false), adjusted = false;
+    if (target === null && l.d === 30) { target = LunarCal.toJd(29, l.m, ty, false); adjusted = true; }
+    if (target === null || !inRange(target)) return null;
+    return { jd: target, solar: LunarCal.jdToDate(target), lunar: LunarCal.fromJd(target), weekday: LunarCal.weekday(target), adjusted };
+  }
+
+  return { solarToLunar, lunarToSolar, diff, offsetDays, offsetLunarYears };
 })();
 // Open-Meteo (chỉ GET, gửi tọa độ làm tròn 0,01°): thời tiết theo ngày ~92 ngày qua + 16 ngày tới và hiện tại; cache sessionStorage 30 phút.
 const Weather = (() => {
@@ -5258,6 +6140,89 @@ const NatalExtra = (() => {
 
   return { zodiac, elementBalance, birthGrid };
 })();
+// So hợp tuổi 2 người (vợ chồng / đối tác / gia đình): Ngũ hành nạp âm, Địa chi, Thiên can, Cung phi Bát trạch, Thần số học & Cung hoàng đạo.
+const CompatCalc = (() => {
+  const mod = (a, n) => ((a % n) + n) % n;
+  const TAM_HOP = [[8, 0, 4], [2, 6, 10], [11, 3, 7], [5, 9, 1]];
+  const LUC_HOP = [1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+  const LUC_HAI = [7, 6, 5, 4, 3, 2, 1, 0, 11, 10, 9, 8];
+  // Bát du niên giữa 2 cung phi (khóa: nhỏ-lớn trên số cung 1,2,3,4,6,7,8,9).
+  // 0 Sinh Khí, 1 Thiên Y, 2 Diên Niên, 3 Phục Vị (tốt) | 4 Họa Hại, 5 Lục Sát, 6 Ngũ Quỷ, 7 Tuyệt Mệnh (xấu).
+  const KUA_PAIR = {
+    "1-1": 3, "1-2": 7, "1-3": 1, "1-4": 0, "1-6": 5, "1-7": 4, "1-8": 6, "1-9": 2,
+    "2-2": 3, "2-3": 4, "2-4": 6, "2-6": 2, "2-7": 1, "2-8": 0, "2-9": 5,
+    "3-3": 3, "3-4": 2, "3-6": 6, "3-7": 7, "3-8": 5, "3-9": 0,
+    "4-4": 3, "4-6": 4, "4-7": 5, "4-8": 7, "4-9": 1,
+    "6-6": 3, "6-7": 0, "6-8": 1, "6-9": 7,
+    "7-7": 3, "7-8": 2, "7-9": 6,
+    "8-8": 3, "8-9": 4,
+    "9-9": 3,
+  };
+  const DU_NIEN = [
+    ["Sinh Khí", 2.0, true], ["Thiên Y", 1.8, true], ["Diên Niên", 1.8, true], ["Phục Vị", 1.5, true],
+    ["Họa Hại", 0.7, false], ["Lục Sát", 0.6, false], ["Ngũ Quỷ", 0.4, false], ["Tuyệt Mệnh", 0.2, false],
+  ];
+  // Nhóm số chủ đạo có xu hướng đồng điệu cao trong thần số học.
+  const NUM_GROUPS = [[1, 5, 7], [2, 4, 8, 22], [3, 6, 9, 33], [11, 2, 6]];
+
+  function elementScore(elA, elB) {
+    if (CanChi.generates(elA, elB) || CanChi.generates(elB, elA)) return { pts: 2.5, max: 2.5, good: true, key: "Tương sinh" };
+    if (elA === elB) return { pts: 2.0, max: 2.5, good: true, key: "Bình hòa (cùng hành)" };
+    return { pts: 0.5, max: 2.5, good: false, key: "Tương khắc" };
+  }
+
+  function chiScore(cA, cB) {
+    if (cA === cB) return { pts: 1.7, max: 2.5, good: true, key: "Đồng chi" };
+    if (LUC_HOP[cA] === cB) return { pts: 2.5, max: 2.5, good: true, key: "Lục hợp" };
+    if (TAM_HOP.find(g => g.includes(cA)).includes(cB)) return { pts: 2.4, max: 2.5, good: true, key: "Tam hợp" };
+    if (mod(cA + 6, 12) === cB) return { pts: 0.3, max: 2.5, good: false, key: "Lục xung (đối xung)" };
+    if (LUC_HAI[cA] === cB) return { pts: 0.7, max: 2.5, good: false, key: "Lục hại" };
+    return { pts: 1.5, max: 2.5, good: null, key: "Bình thường" };
+  }
+
+  function canScore(a, b) {
+    if (Math.abs(a - b) === 5) return { pts: 1.5, max: 1.5, good: true, key: "Thiên can hợp hóa" };
+    if (a === b) return { pts: 1.1, max: 1.5, good: true, key: "Đồng can" };
+    if (Math.abs(a - b) === 6 && Math.min(a, b) < 4) return { pts: 0.4, max: 1.5, good: false, key: "Thiên can xung" };
+    return { pts: 1.0, max: 1.5, good: null, key: "Bình hòa" };
+  }
+
+  function kuaScore(kA, kB) {
+    const lo = Math.min(kA, kB), hi = Math.max(kA, kB);
+    const [name, pts, good] = DU_NIEN[KUA_PAIR[`${lo}-${hi}`]];
+    return { pts, max: 2.0, good, key: name };
+  }
+
+  function modernScore(a, b) {
+    const zA = NatalExtra.zodiac(a.birth.d, a.birth.m), zB = NatalExtra.zodiac(b.birth.d, b.birth.m);
+    const eA = zA % 4, eB = zB % 4;
+    const zGood = eA === eB || (eA + eB === 2) || (eA + eB === 4);
+    const lpA = a.num.lifePath, lpB = b.num.lifePath;
+    const nGood = lpA === lpB || NUM_GROUPS.some(g => g.includes(lpA) && g.includes(lpB));
+    const pts = (zGood ? 0.75 : 0.35) + (nGood ? 0.75 : 0.35);
+    return { pts: Math.round(pts * 10) / 10, max: 1.5, good: pts >= 1.1, zA, zB, zGood, lpA, lpB, nGood };
+  }
+
+  // person: { name, male, d, m, y } (solar) → full comparison object.
+  function compare(p1, p2) {
+    const build = p => ({
+      name: p.name || "", male: !!p.male, birth: { d: p.d, m: p.m, y: p.y },
+      chart: BirthChart.compute({ name: p.name || "", male: !!p.male, d: p.d, m: p.m, y: p.y }),
+      num: Numerology.compute(p.name || "", { d: p.d, m: p.m, y: p.y }),
+    });
+    const a = build(p1), b = build(p2);
+    const el = elementScore(a.chart.el, b.chart.el);
+    const chi = chiScore(a.chart.pillars.year.chi, b.chart.pillars.year.chi);
+    const can = canScore(a.chart.pillars.year.can, b.chart.pillars.year.can);
+    const kua = kuaScore(a.chart.kua.n, b.chart.kua.n);
+    const modn = modernScore(a, b);
+    const score = Math.round((el.pts + chi.pts + can.pts + kua.pts + modn.pts) * 10) / 10;
+    const verdict = score >= 8 ? "Rất hợp" : score >= 6.5 ? "Hợp" : score >= 5 ? "Trung bình" : "Cần dung hòa";
+    return { a, b, score, verdict, criteria: { el, chi, can, kua, modern: modn } };
+  }
+
+  return { compare };
+})();
 // Thời tiết trong ô lịch (icon, mô tả, nhiệt độ, độ ẩm) và mục "Thời tiết" của Chi tiết ngày (ngày chọn, hiện tại, hôm nay + 5 ngày tới, bảng 16 ngày).
 const WeatherView = (() => {
   const esc = s => Dom.esc(s);
@@ -5378,7 +6343,7 @@ const DailyPick = (() => {
 
   return { of, TOPICS, GROUPS, LISTS };
 })();
-// Khung tab Danh ngôn · Sách · Phim · English · Kiến thức trong Chi tiết ngày: 🔄 đổi mục khác, ⚙ chọn chủ đề được hiện (lưu localStorage, bỏ chọn hết = tất cả).
+// Khung tab Danh ngôn · Sách · Phim · English · Kiến thức trong Chi tiết ngày: 🔄 đổi mục khác, ☆ lưu yêu thích, ⚙ chọn chủ đề (localStorage).
 const DailyReads = (() => {
   const esc = s => Dom.esc(s);
   const KINDS = ["quote", "book", "movie", "english", "link"];
@@ -5388,9 +6353,23 @@ const DailyReads = (() => {
   const canSpeak = typeof speechSynthesis !== "undefined";
   const say = text => canSpeak ? `<button type="button" class="say" data-say="${esc(text)}" title="${esc(T("Nghe phát âm"))}">🔊</button>` : "";
   const extra = { jd: null, quote: 0, book: 0, movie: 0, english: 0, link: 0 };
-  let o, tab = "quote", open = false, allowed = { quote: [], book: [], movie: [], english: [], link: [] };
+  let o, tab = "quote", open = false, showFavs = false;
+  let allowed = { quote: [], book: [], movie: [], english: [], link: [] };
+  let favs = { quote: [], book: [], movie: [], english: [], link: [] };
 
   const topicName = (kind, id) => { const t = DailyPick.TOPICS[kind].find(x => x[0] === id); return t ? T(t[1]) : id; };
+  const itemKey = (kind, x) => kind === "quote" ? x.text : kind === "english" ? x.word : kind === "link" ? x.url : x.title;
+  const findItem = (kind, key) => DailyPick.LISTS[kind].find(x => itemKey(kind, x) === key) || null;
+  const isFav = (kind, x) => !!x && favs[kind].includes(itemKey(kind, x));
+
+  function loadStorage() {
+    const raw = o.store.get("topics", {});
+    for (const k of KINDS) { const ids = DailyPick.TOPICS[k].map(t => t[0]); allowed[k] = Array.isArray(raw && raw[k]) ? raw[k].filter(id => ids.includes(id)) : []; }
+    const rawF = o.store.get("favorites", {});
+    for (const k of KINDS) favs[k] = Array.isArray(rawF && rawF[k]) ? rawF[k].filter(s => typeof s === "string").slice(0, 200) : [];
+    const t0 = o.store.get("readsTab", "quote");
+    if (KINDS.includes(t0)) tab = t0;
+  }
 
   function panel() {
     if (!open) return "";
@@ -5405,17 +6384,15 @@ const DailyReads = (() => {
       + `<button type="button" class="main" data-dr-close>${esc(T("Xong"))}</button></div></div>`;
   }
 
-  function body(jd) {
-    const x = DailyPick.of(tab, jd, extra[tab], allowed[tab]);
-    if (!x) return `<p class="muted">${esc(T("Đang cập nhật dữ liệu."))}</p>`;
-    const topic = `<span class="tag">${esc(topicName(tab, x.topic))}</span>`;
-    if (tab === "quote") return `<blockquote class="quote">${esc(T(x.text))}<cite>— ${esc(T(x.by))} ${topic}</cite></blockquote>`;
-    if (tab === "book") {
+  function renderItem(kind, x) {
+    const topic = `<span class="tag">${esc(topicName(kind, x.topic))}</span>`;
+    if (kind === "quote") return `<blockquote class="quote">${esc(T(x.text))}<cite>— ${esc(T(x.by))} ${topic}</cite></blockquote>`;
+    if (kind === "book") {
       const year = x.year < 0 ? T("{y} TCN", { y: -x.year }) : String(x.year);
       return `<p><b>${esc(T(x.title))}</b> — ${esc(x.author)} (${esc(year)}) ${topic}</p><p>${esc(T(x.about))}</p>`;
     }
-    if (tab === "movie") return `<p><b>${esc(T(x.title))}</b> — ${esc(x.director)} (${x.year}) · ${esc(T(x.country))} ${topic}</p><p>${esc(T(x.about))}</p>`;
-    if (tab === "english") {
+    if (kind === "movie") return `<p><b>${esc(T(x.title))}</b> — ${esc(x.director)} (${x.year}) · ${esc(T(x.country))} ${topic}</p><p>${esc(T(x.about))}</p>`;
+    if (kind === "english") {
       const trans = T(x.trans);
       return `<p class="en-word"><b lang="en">${esc(x.word)}</b>${say(x.word)} <span class="muted">${esc(x.ipa)}</span> <small class="muted">${esc(x.pos)} · ${esc(x.level)}</small> ${topic}</p>`
         + `<p>${esc(T(x.meaning))}</p><p lang="en"><i>${esc(x.example)}</i>${say(x.example)}</p>` + (trans !== x.example ? `<p class="muted">${esc(trans)}</p>` : "");
@@ -5425,12 +6402,31 @@ const DailyReads = (() => {
     return `<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.name)}</b></a> <small class="muted">${esc(host)} · ${x.lang === "vi" ? "VI" : "EN"}</small> ${topic}</p><p>${esc(T(x.about))}</p>`;
   }
 
+  function favsPanel() {
+    if (!showFavs) return "";
+    const keys = favs[tab];
+    if (!keys.length) return `<div class="dr-set"><p class="muted">${esc(T("Chưa lưu mục yêu thích nào ở tab này — bấm ☆ để lưu."))}</p></div>`;
+    const rows = keys.map(k => {
+      const it = findItem(tab, k);
+      if (!it) return "";
+      return `<li class="dr-fav-item"><div class="dr-fav-body">${renderItem(tab, it)}</div>`
+        + `<button type="button" data-dr-unfav="${esc(k)}" title="${esc(T("Bỏ khỏi yêu thích"))}">✕</button></li>`;
+    }).filter(Boolean).join("");
+    return `<div class="dr-set"><div class="wx-head"><b>${esc(T("★ Đã lưu ({n})", { n: keys.length }))}</b>`
+      + `<button type="button" data-dr-fav-close>${esc(T("Đóng"))}</button></div><ul class="dr-fav-list">${rows}</ul></div>`;
+  }
+
   function html(jd) {
     if (extra.jd !== jd) Object.assign(extra, { jd, quote: 0, book: 0, movie: 0, english: 0, link: 0 });
+    const cur = DailyPick.of(tab, jd, extra[tab], allowed[tab]);
+    const starred = isFav(tab, cur), cnt = favs[tab].length;
+    const starTip = starred ? T("Bỏ khỏi yêu thích") : T("Lưu vào yêu thích");
     const tabs = KINDS.map(k => `<button type="button" role="tab" data-dr-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}">${esc(T(TAB[k]))}</button>`).join("");
     return `<section class="reads"><div class="reads-bar"><div class="seg reads-tabs" role="tablist">${tabs}<a class="btn study-link" href="../study.html" target="_blank" rel="noopener" title="${esc(T("Mở trang bài thi trắc nghiệm ôn tập"))}">🎓 Study</a></div><span class="dr-act">`
+      + `<button type="button" data-dr-star="${cur ? esc(itemKey(tab, cur)) : ""}" class="${starred ? "starred" : ""}" title="${esc(starTip)}">${starred ? "★" : "☆"}</button>`
+      + `<button type="button" data-dr-favs aria-expanded="${showFavs}" title="${esc(T("Xem danh sách đã lưu"))}">📑${cnt ? ` <small>${cnt}</small>` : ""}</button>`
       + `<button type="button" data-dr-set title="${esc(T(SET[tab]))}" aria-expanded="${open}">⚙</button><button type="button" data-dr-next title="${esc(T(NEXT[tab]))}">🔄</button></span></div>`
-      + panel() + `<div class="reads-body">${body(jd)}</div></section>`;
+      + panel() + favsPanel() + `<div class="reads-body">${cur ? renderItem(tab, cur) : `<p class="muted">${esc(T("Đang cập nhật dữ liệu."))}</p>`}</div></section>`;
   }
 
   // Browser text-to-speech (offline, no network): English voice if the system has one.
@@ -5443,23 +6439,31 @@ const DailyReads = (() => {
   }
 
   function save() { o.store.set("topics", allowed); extra[tab] = 0; o.onChange(); }
+  function saveFavs() { o.store.set("favorites", favs); o.onChange(); }
 
   // opts: { store, onChange: re-render the day pane }
   function init(opts) {
     o = opts;
-    const raw = o.store.get("topics", {});
-    for (const k of KINDS) { const ids = DailyPick.TOPICS[k].map(t => t[0]); allowed[k] = Array.isArray(raw && raw[k]) ? raw[k].filter(id => ids.includes(id)) : []; }
-    const t0 = o.store.get("readsTab", "quote");
-    if (KINDS.includes(t0)) tab = t0;
+    loadStorage();
     $("detail").addEventListener("click", e => {
       const sp = e.target.closest("[data-say]");
       if (sp) return speak(sp.dataset.say);
-      const t = e.target.closest("[data-dr-tab],[data-dr-next],[data-dr-set],[data-dr-all],[data-dr-close]");
+      const t = e.target.closest("[data-dr-tab],[data-dr-next],[data-dr-set],[data-dr-all],[data-dr-close],[data-dr-star],[data-dr-favs],[data-dr-fav-close],[data-dr-unfav]");
       if (!t) return;
-      if (t.dataset.drTab) { tab = t.dataset.drTab; open = false; o.store.set("readsTab", tab); }
+      if (t.dataset.drTab) { tab = t.dataset.drTab; open = false; showFavs = false; o.store.set("readsTab", tab); }
       else if (t.hasAttribute("data-dr-next")) extra[tab]++;
-      else if (t.hasAttribute("data-dr-set")) open = !open;
-      else if (t.hasAttribute("data-dr-all")) { allowed[tab] = []; return save(); }
+      else if (t.hasAttribute("data-dr-set")) { open = !open; if (open) showFavs = false; }
+      else if (t.hasAttribute("data-dr-favs")) { showFavs = !showFavs; if (showFavs) open = false; }
+      else if (t.hasAttribute("data-dr-fav-close")) showFavs = false;
+      else if (t.hasAttribute("data-dr-star")) {
+        const k = t.dataset.drStar;
+        if (!k) return;
+        favs[tab] = favs[tab].includes(k) ? favs[tab].filter(x => x !== k) : [k, ...favs[tab]].slice(0, 200);
+        return saveFavs();
+      } else if (t.hasAttribute("data-dr-unfav")) {
+        favs[tab] = favs[tab].filter(x => x !== t.dataset.drUnfav);
+        return saveFavs();
+      } else if (t.hasAttribute("data-dr-all")) { allowed[tab] = []; return save(); }
       else open = false;
       o.onChange();
       if (t.dataset.drTab) $("detail").querySelector(".reads-tabs .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -5475,7 +6479,7 @@ const DailyReads = (() => {
     });
   }
 
-  return { init, html };
+  return { init, html, reload: loadStorage };
 })();
 // Month grid (Monday first): solar day big, lunar day small ("1/10" on mùng 1), weather, holiday / tiết khí / can chi line, hoàng đạo dot.
 const MonthGrid = (() => {
@@ -5494,14 +6498,20 @@ const MonthGrid = (() => {
   function cell(info, o) {
     const { jd, s, l, god, hol, term } = info, wd = LunarCal.weekday(jd), w = o.wx && o.wx[jd];
     const tr = o.trd ? TradingDays.isTradingDay(jd) : null;
+    const fexp = o.trd ? TradingDays.isFuturesExpiry(jd) : null;
+    const ae = o.annual ? o.annual.get(jd) : null;
+    const aeIcon = ae && ae.length ? AnnualEvents.kindInfo(ae[0].ev.kind).icon : "";
     const cls = ["day", s.m !== o.m && "out", wd === 0 && "sun", wd === 6 && "sat", jd === o.today && "today", jd === o.sel && "sel",
-      hol.some(h => h.off) && "off", l.d === 1 && "first", l.d === 15 && "full", god.good && "hd", tr && !tr.ok && "ntrd"].filter(Boolean).join(" ");
-    const ev = hol.length ? T(hol[0].name) : term ? T(term.name) : tr && !tr.ok && tr.reason !== "weekend" ? TradingView.shortReason(tr) : o.cc ? T(CanChi.CAN[info.p.can]) + " " + T(CanChi.CHI[info.p.chi]) : "";
+      hol.some(h => h.off) && "off", l.d === 1 && "first", l.d === 15 && "full", god.good && "hd", tr && !tr.ok && "ntrd", fexp && "fexp"].filter(Boolean).join(" ");
+    const ev = hol.length ? T(hol[0].name) : ae && ae.length ? ae[0].ev.title : term ? T(term.name) : fexp ? fexp.contract : tr && !tr.ok && tr.reason !== "weekend" ? TradingView.shortReason(tr) : o.cc ? T(CanChi.CAN[info.p.can]) + " " + T(CanChi.CHI[info.p.chi]) : "";
     const title = T("Âm {d}/{m}/{y}", { d: l.d, m: l.m + (l.leap ? T("n") : ""), y: l.y }) + " · " + T(CanChi.CAN[info.p.can]) + " " + T(CanChi.CHI[info.p.chi])
-      + " · " + T(god.name) + " (" + T(god.good ? "hoàng đạo" : "hắc đạo") + ")" + hol.map(h => " · " + T(h.name)).join("") + (tr ? " · " + TradingView.reasonText(tr) : "") + (o.notes && o.notes.has(jd) ? " · " + T("📝 Có ghi chú") : "") + (w ? " · " + WeatherView.line(w) : "");
+      + " · " + T(god.name) + " (" + T(god.good ? "hoàng đạo" : "hắc đạo") + ")" + hol.map(h => " · " + T(h.name)).join("")
+      + (ae && ae.length ? ae.map(x => " · " + AnnualEvents.kindInfo(x.ev.kind).icon + " " + x.ev.title).join("") : "")
+      + (tr ? " · " + TradingView.reasonText(tr) : "") + (fexp ? " · " + T("Đáo hạn {c}", { c: fexp.contract }) : "")
+      + (o.notes && o.notes.has(jd) ? " · " + T("📝 Có ghi chú") : "") + (w ? " · " + WeatherView.line(w) : "");
     return `<button type="button" class="${cls}" data-jd="${jd}" data-pane-go="1" tabindex="${jd === o.sel ? 0 : -1}" title="${esc(title)}" aria-pressed="${jd === o.sel}">`
-      + `<span class="sd">${s.d}${tr && tr.reason === "holiday-estimated" ? '<i class="trd-est" aria-hidden="true">*</i>' : ""}${o.notes && o.notes.has(jd) ? '<i class="nmark" aria-hidden="true">📝</i>' : ""}${o.alarms && o.alarms.has(jd) ? '<i class="nmark" aria-hidden="true">⏰</i>' : ""}${o.me ? o.me(jd) : ""}</span><span class="ld">${o.moon ? moon(jd) : ""}${esc(lunarLabel(l))}</span>${god.good ? '<i class="dot" aria-hidden="true"></i>' : ""}${WeatherView.cell(w)}`
-      + `<span class="ev${hol.length ? " hol" : term ? " term" : ""}">${esc(ev)}</span></button>`;
+      + `<span class="sd">${s.d}${tr && tr.reason === "holiday-estimated" ? '<i class="trd-est" aria-hidden="true">*</i>' : ""}${fexp ? '<i class="trd-fexp" aria-hidden="true">F</i>' : ""}${aeIcon ? `<i class="nmark" aria-hidden="true">${aeIcon}</i>` : ""}${o.notes && o.notes.has(jd) ? '<i class="nmark" aria-hidden="true">📝</i>' : ""}${o.alarms && o.alarms.has(jd) ? '<i class="nmark" aria-hidden="true">⏰</i>' : ""}${o.me ? o.me(jd) : ""}</span><span class="ld">${o.moon ? moon(jd) : ""}${esc(lunarLabel(l))}</span>${god.good ? '<i class="dot" aria-hidden="true"></i>' : ""}${WeatherView.cell(w)}`
+      + `<span class="ev${hol.length ? " hol" : term || fexp ? " term" : ""}">${esc(ev)}</span></button>`;
   }
 
   // o: { y, m, sel, today, cc, moon, wx: { [jd]: day weather } | null, notes: Set of jd having day notes, alarms: Set of jd, me: jd → personal mark HTML } → { html, events, lunarFrom, lunarTo }
@@ -5646,15 +6656,29 @@ const HeroFacts = (() => {
 
   return { solar, lunar, strip, isoWeek };
 })();
-// Báo thức / đếm ngược: bấm đồng hồ kim để đặt (báo thức theo ngày đang chọn + giờ AM/PM, hoặc đếm ngược), tới giờ thì hộp cảnh báo + bíp; lưu localStorage.
+// Báo thức / đếm ngược: đặt theo ngày + giờ AM/PM hoặc đếm ngược, chọn kiểu chuông, Snooze +5/+10p, opt-in Notification API; lưu localStorage.
 const Alarms = (() => {
   const MAX_NOTE = 200;
-  let o, list = [], ringTimer = 0;
+  const TONES = {
+    standard: { type: "sine", notes: [[880, 0, 0.18], [880, 0.3, 0.18], [880, 0.6, 0.18]], vol: 0.2 },
+    gentle: { type: "triangle", notes: [[523.25, 0, 0.28], [659.25, 0.25, 0.28], [783.99, 0.5, 0.36]], vol: 0.16 },
+    urgent: { type: "square", notes: [[1046, 0, 0.12], [880, 0.16, 0.12], [1046, 0.32, 0.12], [880, 0.48, 0.12]], vol: 0.12 },
+  };
+  let o, list = [], ringTimer = 0, lastFired = [], opts = { tone: "standard", notify: false };
   const esc = s => Dom.esc(s);
   const pad = n => String(n).padStart(2, "0");
   const jdOf = ms => { const d = new Date(ms); return LunarCal.jdFromDate(d.getDate(), d.getMonth() + 1, d.getFullYear()); };
   const when = ms => { const d = new Date(ms), h = d.getHours(); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(h % 12 || 12) + ":" + pad(d.getMinutes()) + " " + (h < 12 ? "AM" : "PM"); };
   const save = () => { list.sort((a, b) => a.at - b.at); o.store.set("alarms", list); o.onChange(); renderList(); };
+  const saveOpts = () => o.store.set("alarmOpts", opts);
+
+  function loadStorage() {
+    const raw = o.store.get("alarms", []);
+    list = Array.isArray(raw) ? raw.filter(a => a && typeof a.id === "string" && Number.isFinite(a.at)).map(a => ({ id: a.id, at: a.at, note: String(a.note || "").slice(0, MAX_NOTE) })) : [];
+    list.sort((a, b) => a.at - b.at);
+    const ro = o.store.get("alarmOpts", null);
+    opts = { tone: ro && TONES[ro.tone] ? ro.tone : "standard", notify: !!(ro && ro.notify) };
+  }
 
   // Countdown text: "1n 02:03:04" when a day or more is left.
   function left(ms) {
@@ -5667,10 +6691,19 @@ const Alarms = (() => {
       : `<li class="muted">${esc(T("Chưa có báo thức nào."))}</li>`;
   }
 
+  function syncOptControls() {
+    const tSel = $("alTone"), nChk = $("alNotify"), nWrap = $("alNotifyWrap");
+    if (tSel) tSel.value = opts.tone;
+    const canNotif = typeof Notification !== "undefined";
+    if (nWrap) nWrap.hidden = !canNotif;
+    if (nChk) nChk.checked = canNotif && opts.notify && Notification.permission === "granted";
+  }
+
   function open() {
     const s = LunarCal.jdToDate(o.sel());
     $("alDay").textContent = T("Ngày {d}", { d: pad(s.d) + "/" + pad(s.m) + "/" + s.y });
     $("alNote").value = ""; $("alErr").textContent = "";
+    syncOptControls();
     renderList();
     $("alDlg").showModal();
   }
@@ -5692,20 +6725,44 @@ const Alarms = (() => {
     save();
   }
 
-  function beep() {
+  function beep(toneName) {
     try {
       const ac = new (window.AudioContext || window.webkitAudioContext)();
-      [0, 0.3, 0.6].forEach(t => { const g = ac.createGain(), x = ac.createOscillator(); x.frequency.value = 880; g.gain.value = 0.2; x.connect(g); g.connect(ac.destination); x.start(ac.currentTime + t); x.stop(ac.currentTime + t + 0.18); });
+      const cfg = TONES[toneName || opts.tone] || TONES.standard;
+      cfg.notes.forEach(([freq, t, dur]) => {
+        const g = ac.createGain(), x = ac.createOscillator();
+        x.type = cfg.type; x.frequency.value = freq; g.gain.value = cfg.vol;
+        x.connect(g); g.connect(ac.destination); x.start(ac.currentTime + t); x.stop(ac.currentTime + t + dur);
+      });
     } catch { /* audio blocked */ }
   }
 
+  function notifyDesktop(due) {
+    if (!opts.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    try {
+      const body = due.map(a => a.note || when(a.at)).join(" · ");
+      new Notification(T("⏰ Lịch vạn niên — Tới giờ!"), { body });
+    } catch { /* blocked */ }
+  }
+
   function ring(due) {
+    lastFired = due;
     $("alFireText").innerHTML = due.map(a => `<p><b>⏰ ${esc(when(a.at))}</b><br>${esc(a.note || T("(không ghi chú)"))}</p>`).join("");
     if (!$("alFire").open) $("alFire").showModal();
+    notifyDesktop(due);
     clearInterval(ringTimer);
     let n = 0;
     beep();
     ringTimer = setInterval(() => { if (++n >= 40 || !$("alFire").open) clearInterval(ringTimer); else beep(); }, 1500);
+  }
+
+  function snooze(mins) {
+    clearInterval(ringTimer);
+    const now = Date.now(), target = now + mins * 60000;
+    const note = lastFired.map(a => a.note).filter(Boolean).join(" · ") || T("Báo lại ({n} phút)", { n: mins });
+    list.push({ id: now.toString(36) + Math.random().toString(36).slice(2, 5), at: target, note: note.slice(0, MAX_NOTE) });
+    $("alFire").close();
+    save();
   }
 
   // Called every second: fires due alarms; returns the clock label (countdown to the nearest alarm) or null.
@@ -5716,11 +6773,9 @@ const Alarms = (() => {
   }
 
   // opts: { store, sel: () => selected jd, onChange: re-render the month (⏰ marks) }
-  function init(opts) {
-    o = opts;
-    const raw = o.store.get("alarms", []);
-    list = Array.isArray(raw) ? raw.filter(a => a && typeof a.id === "string" && Number.isFinite(a.at)).map(a => ({ id: a.id, at: a.at, note: String(a.note || "").slice(0, MAX_NOTE) })) : [];
-    list.sort((a, b) => a.at - b.at);
+  function init(config) {
+    o = config;
+    loadStorage();
     const h = $("alH"), m = $("alM");
     h.innerHTML = Array.from({ length: 12 }, (_, i) => `<option>${i + 1}</option>`).join("");
     m.innerHTML = Array.from({ length: 60 }, (_, i) => `<option value="${i}">${pad(i)}</option>`).join("");
@@ -5730,10 +6785,22 @@ const Alarms = (() => {
     $("alClose").onclick = () => $("alDlg").close();
     $("alList").addEventListener("click", e => { const b = e.target.closest("[data-al-del]"); if (b) { list = list.filter(a => a.id !== b.dataset.alDel); save(); } });
     document.querySelectorAll("[name=alMode]").forEach(r => { r.onchange = () => { $("alAlarmBox").hidden = $("alModeCd").checked; $("alCdBox").hidden = !$("alModeCd").checked; }; });
+    $("alTone").onchange = () => { opts.tone = $("alTone").value; saveOpts(); };
+    $("alToneTest").onclick = () => beep($("alTone").value);
+    $("alNotify").onchange = async () => {
+      if (!$("alNotify").checked) { opts.notify = false; saveOpts(); return; }
+      if (typeof Notification === "undefined") { $("alNotify").checked = false; return; }
+      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      opts.notify = perm === "granted";
+      $("alNotify").checked = opts.notify;
+      if (!opts.notify) $("alErr").textContent = T("Trình duyệt chưa cấp quyền thông báo.");
+      saveOpts();
+    };
     $("alStop").onclick = () => { clearInterval(ringTimer); $("alFire").close(); };
+    $("alFire").addEventListener("click", e => { const s = e.target.closest("[data-al-snooze]"); if (s) snooze(+s.dataset.alSnooze); });
   }
 
-  return { init, tick, days: () => new Set(list.map(a => jdOf(a.at))) };
+  return { init, tick, days: () => new Set(list.map(a => jdOf(a.at))), reload: loadStorage };
 })();
 // Day detail pane: solar/lunar hero, can chi + nạp âm, ngày tốt xấu, 12 giờ (thần + Lý Thuần Phong), xuất hành, tuổi xung, đếm ngày.
 const DayDetail = (() => {
@@ -5793,7 +6860,7 @@ const DayDetail = (() => {
     const tet = nextTet(jd, l);
     const hoang = [...Array(12).keys()].filter(h => Almanac.hourGod(p.chi, h).good).map(h => `${esc(T(CanChi.CHI[h]))} <small>(${HOURS[h]}h)</small>`).join(", ");
 
-    box.innerHTML = hero(jd, s, l, add.sun) + `<div class="tags">${tags.join("")}</div>` + (add.trading || "") + (add.notes || "") + DailyReads.html(jd) + (add.weather || "") + (add.me || "")
+    box.innerHTML = hero(jd, s, l, add.sun) + `<div class="tags">${tags.join("")}</div>` + (add.trading || "") + (add.annual || "") + (add.notes || "") + DailyReads.html(jd) + (add.weather || "") + (add.me || "")
       + `<section><h3>${esc(T("Can chi & ngũ hành"))}</h3><dl>`
       + row("Năm", na(yp)) + row("Tháng", na(mp)) + row("Ngày", na(p)) + row("Giờ đầu ngày", esc(cc(CanChi.hour(jd, 0))))
       + row("Ngũ hành ngày", esc(T(rel.rule) + " (" + T(rel.canEl) + " – " + T(rel.chiEl) + "): " + T(rel.label)))
@@ -6417,7 +7484,7 @@ const SimScoreView = (() => {
       cc: HoroView.ui.cc(chart.pillars.year), menh: T(chart.napAm) }) : T("Chưa nhập ngày sinh: chỉ chấm các tiêu chí của riêng dãy số, quy về thang 10.");
     box.innerHTML = `<div class="horo-hero sim-hero"><div><b class="sim-no">${esc(SimNumber.pretty(n.text))}</b>`
       + `<span>${esc(carrier || T("Không rõ nhà mạng"))} · ${esc(T("tổng {sum} · {nut} nút", { sum: r.sum, nut: r.nut }))}</span><small class="muted">${esc(owner)}</small></div>`
-      + `<div class="sim-total"><b>${esc(I18n.num(r.score))}</b><span>/10</span>${tag(T(r.verdict), verdictCls(r.verdict))}${r.capped ? tag(T("Quẻ chủ Hung"), "bad") : ""}</div></div>`
+      + `<div class="sim-total"><b>${esc(I18n.num(r.score))}</b><span>/10</span>${tag(T(r.verdict), verdictCls(r.verdict))}${r.capped ? tag(T("Quẻ chủ Hung"), "bad") : ""}<button type="button" class="wx-more" data-sim-pin="${esc(n.text)}" title="${esc(T("Thêm số này vào danh sách so sánh SIM"))}">${esc(T("📌 So sánh"))}</button></div></div>`
       + digitsStrip(n.digits) + summaryBlock(r)
       + `<section><h3>${esc(T("Chấm điểm 8 tiêu chí"))}</h3>${r.criteria.map(c => criterion(c, r, chart)).join("")}`
       + `<p class="muted">${esc(T("Tổng {total}/{max} điểm → {score}/10.", { total: num(r.total), max: num(r.max), score: I18n.num(r.raw) }))}</p>`
@@ -7042,7 +8109,9 @@ const Me = (() => {
     $("detail").addEventListener("click", e => { if (e.target.closest("[data-me-edit]")) openDialog(); });
   }
 
-  return { init, mark, section, has: () => !!pf };
+  function reload() { set(valid(o.store.get("me", null))); }
+
+  return { init, mark, section, has: () => !!pf, profile: () => pf, reload };
 })();
 // Bảng ghi chú chung dưới lịch tháng (không theo ngày): thêm / sửa / xóa, lưu localStorage, không vào link chia sẻ.
 const NoteBoard = (() => {
@@ -7117,7 +8186,7 @@ const NoteBoard = (() => {
     render();
   }
 
-  return { init, render };
+  return { init, render, reload: () => { load(); render(); } };
 })();
 // Ghi chú theo ngày: nút 📝 ở thanh Chi tiết ngày + mục ghi chú trên Danh ngôn (thêm / sửa / xóa), dấu 📝 trên ô lịch; lưu localStorage.
 const DayNotes = (() => {
@@ -7180,7 +8249,7 @@ const DayNotes = (() => {
     $("detail").addEventListener("input", e => { if (editing && e.target.matches(".dn-text")) editing.text = e.target.value; });
   }
 
-  return { init, section, days: () => new Set(notes.map(n => n.jd)) };
+  return { init, section, days: () => new Set(notes.map(n => n.jd)), reload: load };
 })();
 // Lớp "📈 Lịch giao dịch" (bật/tắt, localStorage …trading): hiển thị trạng thái phiên, T+1/T+2/T+3, T±n tuỳ ý và đếm số ngày giao dịch đến ngày đích.
 const TradingView = (() => {
@@ -7289,13 +8358,21 @@ const TradingView = (() => {
       const est = rangeHasEstimated(jd, t) ? "*" : "";
       return `<button type="button" class="trd-chip" data-jd="${t}"><b>T+${k}</b><span>${esc(dmy(t))}${est}</span><small>${esc(wdOf(t))}</small></button>`;
     }).join("");
+    const exp = TradingDays.isFuturesExpiry(jd);
+    const nextExp = !exp ? TradingDays.nextFuturesExpiry(jd) : null;
+    const expHtml = exp
+      ? `<p class="trd-exp"><span class="tag term">⏱ ${esc(T("Đáo hạn phái sinh {c}", { c: exp.contract }))}</span>`
+        + (exp.shifted ? ` <small class="muted">${esc(T("(lùi do trùng ngày nghỉ)"))}</small>` : "") + `</p>`
+      : nextExp
+        ? `<p class="trd-near"><span class="muted">${esc(T("Đáo hạn phái sinh kế tiếp:"))}</span> <button type="button" class="lnk" data-jd="${nextExp.jd}">${esc(nextExp.contract)} · ${esc(dmy(nextExp.jd))}</button></p>`
+        : "";
     const note = T("Lịch nghỉ chính thức: HOSE/HNX {from}–{to}. Năm khác tính dự kiến theo luật (*) — đối chiếu thông báo Sở.", {
       from: TradingDays.OFFICIAL_YEARS[0], to: TradingDays.LAST_OFFICIAL_YEAR,
     });
     const nBad = !!customError(), toBad = !!(toText.trim() && DateText.parse(toText).error);
     return `<section class="trd-sec${info.ok ? "" : " closed"}">`
-      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3>${badge}</div>`
-      + `<p class="trd-why">${esc(reasonText(info))}</p>${near}`
+      + `<div class="trd-head"><h3>${esc(T("📈 Lịch giao dịch"))}</h3><span>${badge} <button type="button" class="wx-more" data-trd-calc title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp với ngày giao dịch này"))}">${esc(T("🧮 Máy tính CK"))}</button></span></div>`
+      + `<p class="trd-why">${esc(reasonText(info))}</p>${near}${expHtml}`
       + `<div class="trd-chips">${chips}</div>`
       + `<div class="trd-row"><label for="trdN">${esc(T("T ± n"))}</label>`
       + `<input type="number" id="trdN" class="trd-n${nBad ? " bad" : ""}" min="${MIN_N}" max="${MAX_N}" step="1" value="${esc(customN)}" title="${esc(T("Số ngày giao dịch cộng thêm (âm = lùi lại)"))}">`
@@ -7305,6 +8382,17 @@ const TradingView = (() => {
       + `<span class="pick-wrap"><span aria-hidden="true">📅</span><input type="date" id="trdToPick" min="${LunarCal.MIN_YEAR}-01-01" max="${LunarCal.MAX_YEAR}-12-31" title="${esc(T("Chọn ngày đích trên lịch"))}"></span></span>`
       + `<span id="trdToOut" class="trd-out">${renderToOut(jd)}</span></div>`
       + `<p class="muted trd-note">${esc(note)}</p></section>`;
+  }
+
+  async function openProCalc(jd) {
+    const tradeDate = dmy(jd);
+    const payload = { v: 1, tab: "equity", calc: "eq-trade-fee", inputs: { tradeDate } };
+    try {
+      const hash = await ShareCodec.encode(payload);
+      window.open("vn-securities-calculator.html?tab=equity#" + hash, "_blank", "noopener");
+    } catch {
+      window.open("vn-securities-calculator.html?tab=equity", "_blank", "noopener");
+    }
   }
 
   // opts: { store, sel: () => jd, onChange }
@@ -7332,7 +8420,8 @@ const TradingView = (() => {
       if (!r.error) e.target.value = TradingDays.toIso(r.jd);
     });
     box.addEventListener("click", e => {
-      if (e.target.id === "trdToPick") { try { e.target.showPicker(); } catch { /* native tap opens it */ } }
+      if (e.target.id === "trdToPick") { try { e.target.showPicker(); } catch { /* native tap opens it */ } return; }
+      if (e.target.closest("[data-trd-calc]")) openProCalc(o.sel());
     });
     box.addEventListener("change", e => {
       if (e.target.id !== "trdToPick") return;
@@ -7347,11 +8436,807 @@ const TradingView = (() => {
 
   return { init, set, on: () => active, section, reasonText, shortReason };
 })();
+// Hộp thoại "🔍 Tìm ngày tốt" theo mục đích, khoảng thời gian, lọc cuối tuần/ngày thường và tuổi 👤 Tôi.
+const AuspiciousFinderView = (() => {
+  const esc = s => Dom.esc(s);
+  const pad = n => String(n).padStart(2, "0");
+  const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  const dmy = jd => { const s = LunarCal.jdToDate(jd); return `${pad(s.d)}/${pad(s.m)}/${s.y}`; };
+  const cc = p => T(CanChi.CAN[p.can]) + " " + T(CanChi.CHI[p.chi]);
+  let o;
+
+  function fillSelects() {
+    const pSel = $("afPurpose"), cur = pSel.value || "general";
+    pSel.innerHTML = AuspiciousFinder.PURPOSES.map(p => `<option value="${p.id}">${esc(T(p.label))}</option>`).join("");
+    pSel.value = cur;
+    const dSel = $("afDayFilter"), curD = dSel.value || "all";
+    dSel.innerHTML = `<option value="all">${esc(T("Mọi ngày trong tuần"))}</option>`
+      + `<option value="weekend">${esc(T("Chỉ Thứ 7 · Chủ Nhật"))}</option>`
+      + `<option value="weekday">${esc(T("Chỉ Thứ 2 – Thứ 6"))}</option>`;
+    dSel.value = curD;
+  }
+
+  function applyRangePreset(days) {
+    const base = o.sel();
+    $("afFrom").value = dmy(base);
+    $("afTo").value = dmy(base + days);
+    run();
+  }
+
+  function run() {
+    const a = DateText.parse($("afFrom").value), b = DateText.parse($("afTo").value);
+    const out = $("afResults"), err = $("afErr");
+    err.textContent = "";
+    if (a.error) { err.textContent = "✖ " + T(a.error, a.params); out.innerHTML = ""; return; }
+    if (b.error) { err.textContent = "✖ " + T(b.error, b.params); out.innerHTML = ""; return; }
+    if (b.jd < a.jd) { err.textContent = "✖ " + T("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu."); out.innerHTML = ""; return; }
+    const useMe = $("afUseMe").checked && Me.has();
+    const res = AuspiciousFinder.search({
+      fromJd: a.jd, toJd: b.jd, purpose: $("afPurpose").value, dayFilter: $("afDayFilter").value,
+      avoidTaboo: $("afAvoidTaboo").checked, avoidClash: useMe, profile: useMe ? Me.profile() : null, limit: 30,
+    });
+    const capped = b.jd - a.jd > AuspiciousFinder.MAX_SPAN
+      ? ` <small class="muted">${esc(T("(giới hạn tối đa {n} ngày)", { n: AuspiciousFinder.MAX_SPAN }))}</small>` : "";
+    if (!res.items.length) {
+      out.innerHTML = `<p class="muted">${esc(T("Không tìm thấy ngày tốt phù hợp trong khoảng này — thử mở rộng ngày hoặc bỏ bớt bộ lọc."))}</p>`;
+      return;
+    }
+    const head = `<p class="muted">${esc(T("Tìm thấy {total} ngày phù hợp (hiện top {shown}):", { total: res.total, shown: res.items.length }))}${capped}</p>`;
+    const rows = res.items.map(it => {
+      const s = LunarCal.jdToDate(it.jd), l = it.lunar;
+      const tierLbl = it.tier === "great" ? T("Rất tốt") : it.tier === "good" ? T("Tốt") : T("Khá");
+      const tierCls = it.tier === "great" || it.tier === "good" ? "good" : "";
+      const notes = it.notes.map(n => `<span class="tag ${n.good ? "good" : "bad"}">${esc(n.text)}</span>`).join(" ");
+      const hrs = it.hours.slice(0, 4).map(h => `${h.star ? "★" : ""}${T(CanChi.CHI[h.chi])} (${h.range}h)`).join(", ");
+      return `<li class="af-item"><div class="af-top"><button type="button" class="lnk af-go" data-af-jd="${it.jd}"><b>${esc(T(WD[LunarCal.weekday(it.jd)]))} ${esc(dmy(it.jd))}</b></button>`
+        + ` <span class="muted">${esc(T("Âm {d}/{m}", { d: l.d, m: l.m + (l.leap ? T("n") : "") }))} · ${esc(cc(it.pair))}</span>`
+        + ` <span class="tag ${tierCls}">${esc(tierLbl)} (${esc(I18n.num(it.score))})</span></div>`
+        + `<div class="af-tags">${notes}</div>`
+        + `<small class="muted">${esc(T("Giờ tốt:"))} ${esc(hrs || T("Không"))}</small></li>`;
+    }).join("");
+    out.innerHTML = head + `<ul class="af-list">${rows}</ul>`;
+  }
+
+  function open() {
+    fillSelects();
+    const hasMe = Me.has();
+    $("afUseMe").disabled = !hasMe;
+    $("afUseMe").checked = hasMe;
+    $("afMeHint").hidden = hasMe;
+    if (!$("afFrom").value.trim()) {
+      $("afFrom").value = dmy(o.sel());
+      $("afTo").value = dmy(o.sel() + 60);
+    }
+    $("afDlg").showModal();
+    run();
+  }
+
+  // opts: { sel: () => jd, onJump: jd => void }
+  function init(opts) {
+    o = opts;
+    $("afClose").onclick = () => $("afDlg").close();
+    $("afSearch").onclick = run;
+    for (const id of ["afPurpose", "afDayFilter", "afAvoidTaboo", "afUseMe"]) $(id).onchange = run;
+    for (const id of ["afFrom", "afTo"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };
+    $("afDlg").addEventListener("click", e => {
+      const p = e.target.closest("[data-af-span]");
+      if (p) return applyRangePreset(+p.dataset.afSpan);
+      const g = e.target.closest("[data-af-jd]");
+      if (g) { $("afDlg").close(); o.onJump(+g.dataset.afJd); }
+    });
+  }
+
+  function relabel() { if ($("afDlg").open) { fillSelects(); run(); } }
+
+  return { init, open, relabel };
+})();
+// Quản lý sự kiện lặp hằng năm (ngày giỗ âm lịch, sinh nhật, kỷ niệm), hiển thị trên lịch + Chi tiết ngày và xuất file .ics.
+const AnnualEventsView = (() => {
+  const esc = s => Dom.esc(s);
+  const pad = n => String(n).padStart(2, "0");
+  const dmy = jd => { const s = LunarCal.jdToDate(jd); return `${pad(s.d)}/${pad(s.m)}/${s.y}`; };
+  let o, list = [], editId = null;
+
+  function load() { list = AnnualEvents.sanitize(o.store.get("annualEvents", [])); }
+  function save() { o.store.set("annualEvents", list); o.onChange(); renderDialog(); }
+
+  function fillKindSelect() {
+    const sel = $("aeKind"), cur = sel.value || "memorial";
+    sel.innerHTML = AnnualEvents.KINDS.map(k => `<option value="${k.id}">${k.icon} ${esc(T(k.label))}</option>`).join("");
+    sel.value = cur;
+  }
+
+  function resetForm() {
+    editId = null;
+    $("aeTitle").value = ""; $("aeNote").value = "";
+    const cur = LunarCal.fromJd(o.sel());
+    $("aeDay").value = String(cur.d); $("aeMonth").value = String(cur.m);
+    $("aeLunar").checked = true;
+    $("aeSaveBtn").textContent = T("+ Thêm sự kiện");
+    $("aeCancelEdit").hidden = true;
+    $("aeErr").textContent = "";
+  }
+
+  function submit() {
+    const title = $("aeTitle").value.trim().slice(0, 80);
+    const d = parseInt($("aeDay").value, 10), m = parseInt($("aeMonth").value, 10);
+    const calendar = $("aeLunar").checked ? "lunar" : "solar";
+    const maxD = calendar === "lunar" ? 30 : 31;
+    if (!title) { $("aeErr").textContent = "✖ " + T("Nhập tên sự kiện."); $("aeTitle").focus(); return; }
+    if (!Number.isInteger(d) || !Number.isInteger(m) || m < 1 || m > 12 || d < 1 || d > maxD) {
+      $("aeErr").textContent = "✖ " + T("Ngày/tháng không hợp lệ."); return;
+    }
+    const item = { id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), title, kind: $("aeKind").value, calendar, d, m, note: $("aeNote").value.trim().slice(0, 200) };
+    if (editId) list = list.map(x => x.id === editId ? item : x);
+    else list.push(item);
+    resetForm();
+    save();
+  }
+
+  function renderDialog() {
+    if (!$("aeDlg").open) return;
+    const up = AnnualEvents.upcoming(list, o.today, 60);
+    $("aeUpcoming").innerHTML = up.length ? up.map(u => {
+      const k = AnnualEvents.kindInfo(u.ev.kind);
+      const when = u.daysLeft === 0 ? T("Hôm nay") : T("Còn {n} ngày", { n: u.daysLeft });
+      return `<li><button type="button" class="lnk" data-ae-jd="${u.jd}">${k.icon} <b>${esc(u.ev.title)}</b></button> `
+        + `<span class="muted">${esc(dmy(u.jd))} · ${esc(when)}</span></li>`;
+    }).join("") : `<li class="muted">${esc(T("Không có sự kiện nào trong 60 ngày tới."))}</li>`;
+
+    $("aeList").innerHTML = list.length ? list.map(ev => {
+      const k = AnnualEvents.kindInfo(ev.kind);
+      const tag = ev.calendar === "lunar" ? T("{d}/{m} âm lịch", { d: ev.d, m: ev.m }) : T("{d}/{m} dương lịch", { d: ev.d, m: ev.m });
+      return `<li data-id="${esc(ev.id)}"><div class="ae-info"><b>${k.icon} ${esc(ev.title)}</b> <span class="tag">${esc(tag)}</span>`
+        + (ev.note ? `<small class="muted"> · ${esc(ev.note)}</small>` : "") + `</div>`
+        + `<span class="nb-act"><button type="button" data-ae-edit title="${esc(T("Sửa"))}">✎</button>`
+        + `<button type="button" data-ae-del title="${esc(T("Xóa"))}">🗑</button></span></li>`;
+    }).join("") : `<li class="muted">${esc(T("Chưa có sự kiện lặp hằng năm nào."))}</li>`;
+  }
+
+  function exportIcs() {
+    const years = parseInt($("aeIcsYears").value, 10) || 3;
+    const includeHolidays = $("aeIcsHol").checked;
+    if (!list.length && !includeHolidays) {
+      $("aeErr").textContent = "✖ " + T("Chưa có sự kiện nào để xuất (hãy thêm sự kiện hoặc chọn kèm ngày lễ âm lịch).");
+      return;
+    }
+    const y0 = LunarCal.jdToDate(o.today).y;
+    const content = AnnualEvents.toIcs(list, y0, years, { includeHolidays });
+    const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `lich-van-nien-${y0}-${y0 + years - 1}.ics`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $("aeErr").textContent = "";
+    o.note(() => T("✔ Đã xuất file lịch .ics ({n} năm).", { n: years }), "good");
+  }
+
+  function open() {
+    fillKindSelect();
+    resetForm();
+    $("aeDlg").showModal();
+    renderDialog();
+  }
+
+  // Month grid icons for one solar year (cached per render call via MonthGrid).
+  function yearMap(solarYear) { return AnnualEvents.mapForYear(list, solarYear); }
+
+  // Section in DayDetail when the selected day has recurring events.
+  function section(jd) {
+    const hits = AnnualEvents.onJd(list, jd);
+    if (!hits.length) return "";
+    const rows = hits.map(h => {
+      const k = AnnualEvents.kindInfo(h.ev.kind);
+      const tag = h.ev.calendar === "lunar" ? T("{d}/{m} âm lịch", { d: h.ev.d, m: h.ev.m }) : T("{d}/{m} dương lịch", { d: h.ev.d, m: h.ev.m });
+      const adj = h.adjusted ? ` <small class="muted">(${esc(T("điều chỉnh tháng thiếu"))})</small>` : "";
+      return `<li><b>${k.icon} ${esc(h.ev.title)}</b> <span class="tag">${esc(tag)}</span>${adj}`
+        + (h.ev.note ? `<div class="muted">${esc(h.ev.note)}</div>` : "") + `</li>`;
+    }).join("");
+    return `<section class="ae-sec"><div class="wx-head"><h3>${esc(T("🕯️ Sự kiện hằng năm"))}</h3>`
+      + `<button type="button" class="wx-more" data-ae-manage>${esc(T("⚙ Quản lý"))}</button></div><ul class="ae-day-list">${rows}</ul></section>`;
+  }
+
+  function init(opts) {
+    o = opts;
+    load();
+    $("aeClose").onclick = () => $("aeDlg").close();
+    $("aeSaveBtn").onclick = submit;
+    $("aeCancelEdit").onclick = resetForm;
+    $("aeExportIcs").onclick = exportIcs;
+    $("aeTitle").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); submit(); } };
+    $("aeDlg").addEventListener("click", e => {
+      const go = e.target.closest("[data-ae-jd]");
+      if (go) { $("aeDlg").close(); o.onJump(+go.dataset.aeJd); return; }
+      const li = e.target.closest("#aeList li[data-id]"), ev = li && list.find(x => x.id === li.dataset.id);
+      if (!ev) return;
+      if (e.target.closest("[data-ae-edit]")) {
+        editId = ev.id;
+        $("aeKind").value = ev.kind; $("aeTitle").value = ev.title; $("aeNote").value = ev.note || "";
+        $("aeDay").value = String(ev.d); $("aeMonth").value = String(ev.m);
+        $(ev.calendar === "lunar" ? "aeLunar" : "aeSolar").checked = true;
+        $("aeSaveBtn").textContent = T("Lưu thay đổi");
+        $("aeCancelEdit").hidden = false;
+        $("aeTitle").focus();
+      } else if (e.target.closest("[data-ae-del]")) {
+        if (confirm(T("Xóa sự kiện này?"))) { list = list.filter(x => x.id !== ev.id); if (editId === ev.id) resetForm(); save(); }
+      }
+    });
+    $("detail").addEventListener("click", e => { if (e.target.closest("[data-ae-manage]")) open(); });
+  }
+
+  function reload() { load(); renderDialog(); }
+  function relabel() { if ($("aeDlg").open) { fillKindSelect(); renderDialog(); } }
+
+  return { init, open, section, yearMap, reload, relabel, all: () => list };
+})();
+// Hộp thoại "⇄ Đổi & Tính ngày": đổi nhanh Dương ↔ Âm (có tháng nhuận) + tính khoảng cách giữa 2 ngày + cộng/trừ ngày (49, 100 ngày, 1 năm âm).
+const DateCalcDialog = (() => {
+  const esc = s => Dom.esc(s);
+  const pad = n => String(n).padStart(2, "0");
+  const WD = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+  const dmy = s => `${pad(s.d)}/${pad(s.m)}/${s.y}`;
+  const cc = p => T(CanChi.CAN[p.can]) + " " + T(CanChi.CHI[p.chi]);
+  let o, mode = "conv";
+
+  function setMode(m) {
+    mode = m;
+    $("dcTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.dcTab === m));
+    $("dcConvBox").hidden = m !== "conv";
+    $("dcCalcBox").hidden = m !== "calc";
+  }
+
+  function runSolarToLunar() {
+    const r = DateText.parse($("dcSolarIn").value);
+    const out = $("dcConvOut");
+    if (r.error) { out.innerHTML = `<p class="bad">✖ ${esc(T(r.error, r.params))}</p>`; return; }
+    const s = LunarCal.jdToDate(r.jd), res = DateCalc.solarToLunar(s.d, s.m, s.y);
+    if (res.error) { out.innerHTML = `<p class="bad">✖ ${esc(T(res.error, res.params))}</p>`; return; }
+    const l = res.lunar;
+    const leapTxt = l.leap ? " (" + T("tháng nhuận") + ")" : "";
+    out.innerHTML = `<div class="dc-res"><p><b>${esc(T(WD[res.weekday]))}, ${esc(dmy(res.solar))}</b> → `
+      + `<b>${esc(T("Âm lịch {d}/{m}/{y}", { d: l.d, m: l.m + (l.leap ? T("n") : ""), y: l.y }))}</b>${esc(leapTxt)}</p>`
+      + `<p class="muted">${esc(T("Ngày {day} · năm {year}", { day: cc(res.pair), year: cc(CanChi.year(l.y)) }))}</p>`
+      + `<button type="button" class="main" data-dc-jd="${res.jd}">${esc(T("→ Xem ngày này trên lịch"))}</button></div>`;
+  }
+
+  function runLunarToSolar() {
+    const d = parseInt($("dcLD").value, 10), m = parseInt($("dcLM").value, 10), y = parseInt($("dcLY").value, 10);
+    const leap = $("dcLLeap").checked;
+    const out = $("dcConvOut");
+    const res = DateCalc.lunarToSolar(d, m, y, leap);
+    if (res.error) { out.innerHTML = `<p class="bad">✖ ${esc(T(res.error, res.params))}</p>`; return; }
+    const l = res.lunar;
+    out.innerHTML = `<div class="dc-res"><p><b>${esc(T("Âm lịch {d}/{m}/{y}", { d: l.d, m: l.m + (l.leap ? T("n") : ""), y: l.y }))}</b> → `
+      + `<b>${esc(T(WD[res.weekday]))}, ${esc(dmy(res.solar))}</b></p>`
+      + `<p class="muted">${esc(T("Ngày {day} · năm {year}", { day: cc(res.pair), year: cc(CanChi.year(l.y)) }))}</p>`
+      + `<button type="button" class="main" data-dc-jd="${res.jd}">${esc(T("→ Xem ngày này trên lịch"))}</button></div>`;
+  }
+
+  function syncLeapHint() {
+    const y = parseInt($("dcLY").value, 10);
+    const lm = y >= LunarCal.MIN_YEAR && y <= LunarCal.MAX_YEAR ? LunarCal.leapMonthOf(y) : 0;
+    $("dcLeapHint").textContent = lm ? T("Năm {y} nhuận tháng {m}.", { y, m: lm }) : T("Năm {y} không có tháng nhuận.", { y: isNaN(y) ? "—" : y });
+  }
+
+  function runDiff() {
+    const a = DateText.parse($("dcFrom").value), b = DateText.parse($("dcTo").value), out = $("dcDiffOut");
+    if (a.error) { out.innerHTML = `<p class="bad">✖ ${esc(T(a.error, a.params))}</p>`; return; }
+    if (b.error) { out.innerHTML = `<p class="bad">✖ ${esc(T(b.error, b.params))}</p>`; return; }
+    const d = DateCalc.diff(a.jd, b.jd);
+    if (!d) return;
+    const sign = d.days > 0 ? "+" : d.days < 0 ? "−" : "";
+    const parts = [];
+    if (d.span.y) parts.push(T("{n} năm", { n: d.span.y }));
+    if (d.span.m) parts.push(T("{n} tháng", { n: d.span.m }));
+    parts.push(T("{n} ngày", { n: d.span.d }));
+    const trd = d.trading !== null ? ` · ${esc(T("{n} phiên giao dịch", { n: I18n.num(Math.abs(d.trading)) }))}` : "";
+    out.innerHTML = `<div class="dc-res"><p><b>${esc(sign)}${esc(T("{n} ngày", { n: I18n.num(d.abs) }))}</b> `
+      + `(${esc(parts.join(" "))} · ${esc(T("{w} tuần {r} ngày", { w: I18n.num(d.weeks), r: d.remDays }))})</p>`
+      + `<p class="muted">${esc(T("{n} ngày trong tuần (T2–T6)", { n: I18n.num(Math.abs(d.weekdays)) }))}${trd}</p></div>`;
+  }
+
+  function renderOffsetResult(res, label) {
+    const out = $("dcOffOut");
+    if (!res) { out.innerHTML = `<p class="bad">✖ ${esc(T("Vượt phạm vi năm hỗ trợ."))}</p>`; return; }
+    const l = res.lunar;
+    const adj = res.adjusted ? ` <small class="muted">(${esc(T("điều chỉnh tháng thiếu"))})</small>` : "";
+    out.innerHTML = `<div class="dc-res"><p><span class="muted">${esc(label)}:</span> <b>${esc(T(WD[res.weekday]))}, ${esc(dmy(res.solar))}</b> `
+      + `(${esc(T("Âm {d}/{m}/{y}", { d: l.d, m: l.m + (l.leap ? T("n") : ""), y: l.y }))})${adj}</p>`
+      + `<button type="button" class="lnk" data-dc-jd="${res.jd}">${esc(T("→ Xem ngày này trên lịch"))}</button></div>`;
+  }
+
+  function runOffset() {
+    const base = DateText.parse($("dcBase").value);
+    if (base.error) { $("dcOffOut").innerHTML = `<p class="bad">✖ ${esc(T(base.error, base.params))}</p>`; return; }
+    const n = parseInt($("dcDelta").value, 10);
+    if (!Number.isInteger(n)) { $("dcOffOut").innerHTML = `<p class="bad">✖ ${esc(T("Nhập số nguyên."))}</p>`; return; }
+    renderOffsetResult(DateCalc.offsetDays(base.jd, n), n >= 0 ? T("Sau {n} ngày", { n }) : T("Trước {n} ngày", { n: -n }));
+  }
+
+  function runPreset(kind, val) {
+    const base = DateText.parse($("dcBase").value);
+    if (base.error) { $("dcOffOut").innerHTML = `<p class="bad">✖ ${esc(T(base.error, base.params))}</p>`; return; }
+    if (kind === "ly") {
+      const lbl = val === 1 ? T("Giỗ đầu (+1 năm âm)") : T("Giỗ hết (+2 năm âm)");
+      renderOffsetResult(DateCalc.offsetLunarYears(base.jd, val), lbl);
+    } else {
+      $("dcDelta").value = String(val);
+      const lbl = val === 49 ? T("Chung thất (+49 ngày)") : val === 100 ? T("Tốt khốc (+100 ngày)") : T("Sau {n} ngày", { n: val });
+      renderOffsetResult(DateCalc.offsetDays(base.jd, val), lbl);
+    }
+  }
+
+  function open(initialMode = "conv") {
+    const s = LunarCal.jdToDate(o.sel()), l = LunarCal.fromJd(o.sel());
+    $("dcSolarIn").value = dmy(s);
+    $("dcLD").value = String(l.d); $("dcLM").value = String(l.m); $("dcLY").value = String(l.y);
+    $("dcLLeap").checked = !!l.leap;
+    syncLeapHint();
+    $("dcFrom").value = dmy(LunarCal.jdToDate(o.today));
+    $("dcTo").value = dmy(s);
+    $("dcBase").value = dmy(s);
+    setMode(initialMode);
+    $("dcDlg").showModal();
+    runSolarToLunar();
+    runDiff();
+    runOffset();
+  }
+
+  function init(opts) {
+    o = opts;
+    $("dcClose").onclick = () => $("dcDlg").close();
+    $("dcTabs").onclick = e => { const b = e.target.closest("[data-dc-tab]"); if (b) setMode(b.dataset.dcTab); };
+    $("dcS2LBtn").onclick = runSolarToLunar;
+    $("dcL2SBtn").onclick = runLunarToSolar;
+    $("dcLY").oninput = syncLeapHint;
+    $("dcDiffBtn").onclick = runDiff;
+    $("dcOffBtn").onclick = runOffset;
+    $("dcSolarIn").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runSolarToLunar(); } };
+    for (const id of ["dcLD", "dcLM", "dcLY"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runLunarToSolar(); } };
+    for (const id of ["dcFrom", "dcTo"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runDiff(); } };
+    for (const id of ["dcBase", "dcDelta"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runOffset(); } };
+    $("dcDlg").addEventListener("click", e => {
+      const go = e.target.closest("[data-dc-jd]");
+      if (go) { $("dcDlg").close(); o.onJump(+go.dataset.dcJd); return; }
+      const pre = e.target.closest("[data-dc-pre]");
+      if (pre) runPreset(pre.dataset.dcKind || "d", +pre.dataset.dcPre);
+    });
+  }
+
+  function relabel() { if ($("dcDlg").open) { syncLeapHint(); runSolarToLunar(); runDiff(); runOffset(); } }
+
+  return { init, open, relabel };
+})();
+// So sánh nhiều số SIM song song (dán nhiều số hoặc thêm từ số đang chấm), xếp hạng theo điểm/10 và xuất CSV.
+const SimCompare = (() => {
+  const esc = s => Dom.esc(s);
+  const MAX_ITEMS = 50;
+  let o, items = [], lastOwner = null;
+
+  const parseMany = text => {
+    const seen = new Set(items), added = [], bad = [];
+    for (const raw of String(text || "").split(/[\r\n,;]+/)) {
+      const s = raw.trim();
+      if (!s) continue;
+      const p = SimNumber.parse(s);
+      if (p.error) { bad.push(s); continue; }
+      if (!seen.has(p.text) && items.length + added.length < MAX_ITEMS) { seen.add(p.text); added.push(p.text); }
+    }
+    return { added, bad };
+  };
+
+  function ownerContext() {
+    const snap = o.snapshot();
+    if (!snap.birth) return { male: snap.male, chart: null, pillars: null, label: T("Chưa nhập ngày sinh — so sánh riêng dãy số") };
+    const b = DateText.parse(snap.birth, { lunar: snap.lunar });
+    if (b.error || b.jd > o.today) return { male: snap.male, chart: null, pillars: null, label: T("Ngày sinh ở tab SIM chưa hợp lệ — so sánh riêng dãy số") };
+    const t = HoroApp.parseTime(snap.time);
+    const s = LunarCal.jdToDate(b.jd);
+    const chart = BirthChart.compute({ male: snap.male, d: s.d, m: s.m, y: s.y, hour: t && !t.error ? t.hour : undefined, minute: t && !t.error ? t.minute : undefined });
+    const pillars = BaziUseful.solarPillars(chart, t && !t.error ? t : null);
+    const cc = T(CanChi.CAN[chart.pillars.year.can]) + " " + T(CanChi.CHI[chart.pillars.year.chi]);
+    return { male: snap.male, chart, pillars, label: T("Chủ SIM: {sex} · {date} · tuổi {cc} · mệnh {na}", { sex: T(snap.male ? "Nam giới" : "Nữ giới"), date: snap.birth, cc, na: T(chart.napAm) }) };
+  }
+
+  function ranked() {
+    const own = ownerContext(), year = LunarCal.jdToDate(o.today).y;
+    lastOwner = own;
+    const rows = items.map(sim => {
+      const num = SimNumber.parse(sim);
+      const res = SimScore.evaluate({ ...num, chart: own.chart, pillars: own.pillars, year });
+      return { sim, pretty: SimNumber.pretty(sim), carrier: SimNumber.carrier(sim) || "—", res };
+    });
+    rows.sort((a, b) => b.res.score - a.res.score || b.res.raw - a.res.raw);
+    return { own, rows };
+  }
+
+  function render() {
+    if (!$("scDlg").open) return;
+    const { own, rows } = ranked();
+    $("scOwner").textContent = own.label;
+    const box = $("scTable");
+    if (!rows.length) {
+      box.innerHTML = `<p class="muted">${esc(T("Dán danh sách số SIM (mỗi dòng 1 số) rồi bấm “Thêm & So sánh”."))}</p>`;
+      return;
+    }
+    const el = i => T(CanChi.ELEMENTS[i]);
+    const vCls = v => v === "Rất tốt" || v === "Tốt" ? "good" : v === "Chưa hợp" ? "bad" : "";
+    const trs = rows.map((r, idx) => {
+      const yy = r.res.criteria.find(c => c.id === "yinyang").yy;
+      const role = r.res.bazi ? " · " + T(r.res.bazi.role[r.res.el]) : "";
+      const hex = SimScoreView.hexName(r.res.hex.main) + " (" + T(r.res.hex.main.rating) + ")";
+      return `<tr><td>${idx + 1}</td><td><button type="button" class="lnk" data-sc-pick="${esc(r.sim)}"><b>${esc(r.pretty)}</b></button><br><small class="muted">${esc(r.carrier)}</small></td>`
+        + `<td><b>${esc(I18n.num(r.res.score))}</b>/10 <span class="tag ${vCls(r.res.verdict)}">${esc(T(r.res.verdict))}</span>${r.res.capped ? ` <span class="tag bad">${esc(T("Quẻ Hung"))}</span>` : ""}</td>`
+        + `<td>${esc(hex)}</td><td>${esc(el(r.res.el) + role)}</td>`
+        + `<td>${yy.even}:${yy.odd}</td><td>${r.res.nut} · ${r.res.goodPairs}/${r.res.pairs.length}</td>`
+        + `<td><button type="button" data-sc-del="${esc(r.sim)}" title="${esc(T("Xóa"))}">✕</button></td></tr>`;
+    }).join("");
+    box.innerHTML = `<div class="wx-table"><table class="hours"><thead><tr><th>#</th><th>${esc(T("Số SIM"))}</th><th>${esc(T("Điểm"))}</th><th>${esc(T("Quẻ chủ"))}</th><th>${esc(T("Ngũ hành"))}</th><th>${esc(T("Âm:Dương"))}</th><th>${esc(T("Nút · Cát"))}</th><th></th></tr></thead><tbody>${trs}</tbody></table></div>`;
+  }
+
+  function addText() {
+    const { added, bad } = parseMany($("scInput").value);
+    items = [...items, ...added];
+    $("scInput").value = "";
+    $("scErr").textContent = bad.length ? "✖ " + T("Bỏ qua {n} số không hợp lệ: {list}", { n: bad.length, list: bad.slice(0, 5).join(", ") }) : "";
+    render();
+  }
+
+  function exportCsv() {
+    const { rows } = ranked();
+    if (!rows.length) return;
+    const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Rank", "SIM", "Carrier", "Score", "Verdict", "MainHexagram", "Element", "Nut", "GoodPairs"];
+    const body = rows.map((r, i) => [i + 1, r.sim, r.carrier, r.res.score, r.res.verdict, r.res.hex.main.name, CanChi.ELEMENTS[r.res.el], r.res.nut, `${r.res.goodPairs}/${r.res.pairs.length}`]);
+    const csv = "\uFEFF" + [head, ...body].map(r => r.map(csvCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "so-sanh-sim.csv"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function pinCurrent(sim) {
+    const p = SimNumber.parse(sim);
+    if (p.error) return false;
+    if (!items.includes(p.text) && items.length < MAX_ITEMS) items.push(p.text);
+    return true;
+  }
+
+  function open() {
+    const cur = o.snapshot().sim;
+    if (cur) pinCurrent(cur);
+    $("scErr").textContent = "";
+    $("scDlg").showModal();
+    render();
+  }
+
+  // opts: { today, snapshot, onPick: sim => void }
+  function init(opts) {
+    o = opts;
+    $("scClose").onclick = () => $("scDlg").close();
+    $("scAdd").onclick = addText;
+    $("scClear").onclick = () => { items = []; $("scErr").textContent = ""; render(); };
+    $("scCsv").onclick = exportCsv;
+    $("scDlg").addEventListener("click", e => {
+      const del = e.target.closest("[data-sc-del]");
+      if (del) { items = items.filter(x => x !== del.dataset.scDel); return render(); }
+      const pick = e.target.closest("[data-sc-pick]");
+      if (pick) { $("scDlg").close(); o.onPick(pick.dataset.scPick); }
+    });
+  }
+
+  function relabel() { if ($("scDlg").open) render(); }
+
+  return { init, open, pinCurrent, relabel };
+})();
+// Hộp thoại "💑 So tuổi 2 người" trong tab Tử vi: nhập 2 hồ sơ (dương hoặc âm lịch) → chấm điểm hợp tuổi & diễn giải.
+const CompatView = (() => {
+  const esc = s => Dom.esc(s);
+  const pad = n => String(n).padStart(2, "0");
+  const cc = p => T(CanChi.CAN[p.can]) + " " + T(CanChi.CHI[p.chi]);
+  let o;
+
+  function fillSex() {
+    for (const id of ["cpSex1", "cpSex2"]) {
+      const cur = $(id).value || (id === "cpSex1" ? "m" : "f");
+      $(id).innerHTML = `<option value="m">${esc(T("Nam giới"))}</option><option value="f">${esc(T("Nữ giới"))}</option>`;
+      $(id).value = cur;
+    }
+  }
+
+  function readPerson(idx) {
+    const birthRaw = $("cpBirth" + idx).value, lunar = $("cpLunar" + idx).checked;
+    const b = DateText.parse(birthRaw, { lunar });
+    if (b.error) return { error: b.error, params: b.params, field: "cpBirth" + idx };
+    if (b.jd > o.today) return { error: "Ngày sinh không được sau hôm nay.", field: "cpBirth" + idx };
+    const s = LunarCal.jdToDate(b.jd);
+    return { name: $("cpName" + idx).value.trim().slice(0, 60), male: $("cpSex" + idx).value !== "f", d: s.d, m: s.m, y: s.y };
+  }
+
+  function run() {
+    ["cpBirth1", "cpBirth2"].forEach(id => $(id).classList.remove("bad"));
+    const p1 = readPerson(1), p2 = readPerson(2);
+    const out = $("cpResult"), err = $("cpErr");
+    err.textContent = "";
+    if (p1.error) { $(p1.field).classList.add("bad"); err.textContent = "✖ " + T("Người 1:") + " " + T(p1.error, p1.params); out.innerHTML = ""; return; }
+    if (p2.error) { $(p2.field).classList.add("bad"); err.textContent = "✖ " + T("Người 2:") + " " + T(p2.error, p2.params); out.innerHTML = ""; return; }
+    const r = CompatCalc.compare(p1, p2);
+    const { a, b, criteria: c } = r;
+    const vCls = r.score >= 6.5 ? "good" : r.score < 5 ? "bad" : "";
+    const tag = (t, good) => `<span class="tag ${good === true ? "good" : good === false ? "bad" : ""}">${esc(t)}</span>`;
+    const personCard = (x, defLbl) => {
+      const sex = x.male ? T("Nam giới") : T("Nữ giới");
+      return `<div class="cp-card"><b>${esc(x.name || T(defLbl))}</b>`
+        + `<span>${esc(sex)} · ${pad(x.birth.d)}/${pad(x.birth.m)}/${x.birth.y}</span>`
+        + `<small class="muted">${esc(T("Tuổi {cc} · mệnh {na} · cung {kua}", { cc: cc(x.chart.pillars.year), na: T(x.chart.napAm), kua: T(x.chart.kua.name) }))}</small></div>`;
+    };
+    const zA = HoroDetail.ZODIAC[c.modern.zA], zB = HoroDetail.ZODIAC[c.modern.zB];
+    const row = (label, crit, detail) => {
+      const key = crit.key ? T(crit.key) : crit.good ? T("Hợp") : T("Trung bình");
+      return `<tr><td><b>${esc(T(label))}</b></td><td>${tag(key, crit.good)}</td>`
+        + `<td>${esc(detail)}</td><td><b>${esc(I18n.num(crit.pts))}</b>/${esc(I18n.num(crit.max))}</td></tr>`;
+    };
+
+    const c1 = personCard(a, "Người 1"), c2 = personCard(b, "Người 2");
+    out.innerHTML = `<div class="cp-pair">${c1}<div class="cp-score"><b>${esc(I18n.num(r.score))}</b><span>/10</span>${tag(T(r.verdict), r.score >= 6.5 ? true : r.score < 5 ? false : null)}</div>${c2}</div>`
+      + `<table class="hours"><thead><tr><th>${esc(T("Tiêu chí"))}</th><th>${esc(T("Đánh giá"))}</th><th>${esc(T("Chi tiết"))}</th><th>${esc(T("Điểm"))}</th></tr></thead><tbody>`
+      + row("Ngũ hành nạp âm", c.el, T("{a} ({ea}) ↔ {b} ({eb})", { a: T(a.chart.napAm), ea: T(a.chart.elName), b: T(b.chart.napAm), eb: T(b.chart.elName) }))
+      + row("Địa chi (Con giáp)", c.chi, T("{a} ↔ {b}", { a: T(CanChi.CHI[a.chart.pillars.year.chi]), b: T(CanChi.CHI[b.chart.pillars.year.chi]) }))
+      + row("Thiên can năm", c.can, T("{a} ↔ {b}", { a: T(CanChi.CAN[a.chart.pillars.year.can]), b: T(CanChi.CAN[b.chart.pillars.year.can]) }))
+      + row("Cung phi Bát trạch", c.kua, T("Cung {a} ({ga}) ↔ Cung {b} ({gb})", { a: T(a.chart.kua.name), ga: T(a.chart.kua.group), b: T(b.chart.kua.name), gb: T(b.chart.kua.group) }))
+      + row("Thần số học & Hoàng đạo", c.modern, T("Số {la} ↔ {lb} · {za} ↔ {zb}", { la: c.modern.lpA, lb: c.modern.lpB, za: zA.sym + " " + T(zA.name), zb: zB.sym + " " + T(zB.name) }))
+      + `</tbody></table>`
+      + `<p class="muted disclaimer">${esc(T("Đánh giá hợp tuổi dựa trên ngũ hành nạp âm, can chi, bát trạch và thần số học — chỉ mang tính tham khảo, giải trí."))}</p>`;
+  }
+
+  function open() {
+    fillSex();
+    const s = o.snapshot();
+    if (s.birth && !$("cpBirth1").value.trim()) {
+      $("cpName1").value = s.name || "";
+      $("cpSex1").value = s.male ? "m" : "f";
+      $("cpBirth1").value = s.birth;
+      $(s.lunar ? "cpLunar1" : "cpSolar1").checked = true;
+    } else if (!$("cpBirth1").value.trim() && Me.has()) {
+      const m = Me.profile().me;
+      $("cpSex1").value = m.male ? "m" : "f";
+      $("cpBirth1").value = `${pad(m.d)}/${pad(m.m)}/${m.y}`;
+      $("cpSolar1").checked = true;
+    }
+    $("cpErr").textContent = "";
+    $("cpDlg").showModal();
+    if ($("cpBirth1").value.trim() && $("cpBirth2").value.trim()) run();
+    else $("cpBirth2").focus();
+  }
+
+  // opts: { today, snapshot }
+  function init(opts) {
+    o = opts;
+    fillSex();
+    $("cpClose").onclick = () => $("cpDlg").close();
+    $("cpGo").onclick = run;
+    for (const id of ["cpName1", "cpBirth1", "cpName2", "cpBirth2"]) $(id).onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); run(); } };
+  }
+
+  function relabel() { if ($("cpDlg").open) { fillSex(); if ($("cpBirth1").value.trim() && $("cpBirth2").value.trim()) run(); } }
+
+  return { init, open, relabel };
+})();
+// Chế độ "📅 Xem cả năm" (12 tháng thu gọn 3×4): tô nghỉ lễ, mùng 1 âm, sự kiện cá nhân, ngày hợp/xung và lịch giao dịch/đáo hạn phái sinh + nút In.
+const YearOverview = (() => {
+  const esc = s => Dom.esc(s);
+  const WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  let o, viewYear = 0;
+
+  function buildMonth(y, m, ctx) {
+    const first = LunarCal.jdFromDate(1, m, y), nextFirst = LunarCal.jdFromDate(1, m % 12 + 1, y + (m === 12 ? 1 : 0));
+    const days = nextFirst - first, lead = (LunarCal.weekday(first) + 6) % 7;
+    const title = I18n.lang === "en" ? new Date(2000, m - 1, 1).toLocaleString("en", { month: "long" }) : T("Tháng {m}", { m });
+    let cells = WEEK.map((w, i) => `<i class="ym-wd${i === 6 ? " sun" : ""}">${esc(T(w))}</i>`).join("");
+    for (let i = 0; i < lead; i++) cells += `<i class="ym-pad"></i>`;
+    for (let d = 1; d <= days; d++) {
+      const jd = first + d - 1, wd = LunarCal.weekday(jd), l = LunarCal.fromJd(jd);
+      const hol = Holidays.of(d, m, l, y), isOff = hol.some(h => h.off);
+      const tr = ctx.trd ? TradingDays.isTradingDay(jd) : null;
+      const exp = ctx.trd ? TradingDays.isFuturesExpiry(jd) : null;
+      const ae = ctx.aeMap.get(jd);
+      const cls = ["ym-d", wd === 0 && "sun", isOff && "off", l.d === 1 && "first", jd === ctx.today && "today", jd === ctx.sel && "sel",
+        tr && !tr.ok && "ntrd", exp && "fexp", ae && ae.length && "has-ae"].filter(Boolean).join(" ");
+      const tip = [
+        `${d}/${m}/${y} · ${T("Âm {d}/{m}", { d: l.d, m: l.m + (l.leap ? T("n") : "") })}`,
+        ...hol.map(h => T(h.name)),
+        ...(ae || []).map(x => x.ev.title),
+        exp ? T("Đáo hạn {c}", { c: exp.contract }) : "",
+      ].filter(Boolean).join(" · ");
+      cells += `<button type="button" class="${cls}" data-yo-jd="${jd}" title="${esc(tip)}">${d}</button>`;
+    }
+    return `<section class="ym-card"><h4>${esc(title)}</h4><div class="ym-grid">${cells}</div></section>`;
+  }
+
+  function render() {
+    if (!$("yoDlg").open) return;
+    const y = viewYear, trd = TradingView.on(), aeMap = AnnualEventsView.yearMap(y);
+    const ctx = { today: o.today, sel: o.sel(), trd, aeMap };
+    $("yoTitle").textContent = T("📅 Lịch năm {y}", { y });
+    $("yoPrev").disabled = y <= LunarCal.MIN_YEAR;
+    $("yoNext").disabled = y >= LunarCal.MAX_YEAR;
+    const lm = LunarCal.leapMonthOf(y);
+    let offCount = 0, trdCount = 0;
+    const from = LunarCal.jdFromDate(1, 1, y), to = LunarCal.jdFromDate(31, 12, y);
+    for (let jd = from; jd <= to; jd++) {
+      const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd);
+      if (Holidays.of(s.d, s.m, l, y).some(h => h.off)) offCount++;
+      if (trd && TradingDays.isTradingDay(jd).ok) trdCount++;
+    }
+    const cc = T(CanChi.CAN[CanChi.year(y).can]) + " " + T(CanChi.CHI[CanChi.year(y).chi]);
+    const parts = [T("Năm âm {cc}", { cc }), lm ? T("Nhuận tháng {m}", { m: lm }) : T("Không nhuận"), T("{n} ngày lễ chính thức", { n: offCount })];
+    if (trd) parts.push(T("{n} phiên giao dịch", { n: trdCount }));
+    $("yoSummary").textContent = parts.join(" · ");
+    $("yoGrid").innerHTML = Array.from({ length: 12 }, (_, i) => buildMonth(y, i + 1, ctx)).join("");
+  }
+
+  function open(year) {
+    viewYear = year || LunarCal.jdToDate(o.sel()).y;
+    $("yoDlg").showModal();
+    render();
+  }
+
+  function printCurrent(isYear) {
+    document.body.classList.toggle("print-year", !!isYear);
+    const cleanup = () => document.body.classList.remove("print-year");
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+  }
+
+  // opts: { today, sel, onJump }
+  function init(opts) {
+    o = opts;
+    $("yoClose").onclick = () => $("yoDlg").close();
+    $("yoPrev").onclick = () => { if (viewYear > LunarCal.MIN_YEAR) { viewYear--; render(); } };
+    $("yoNext").onclick = () => { if (viewYear < LunarCal.MAX_YEAR) { viewYear++; render(); } };
+    $("yoPrint").onclick = () => printCurrent(true);
+    $("yoGrid").addEventListener("click", e => {
+      const b = e.target.closest("[data-yo-jd]");
+      if (b) { $("yoDlg").close(); o.onJump(+b.dataset.yoJd); }
+    });
+  }
+
+  function relabel() { if ($("yoDlg").open) render(); }
+
+  return { init, open, printCurrent, relabel };
+})();
+// Sao lưu & khôi phục dữ liệu cá nhân (hồ sơ Tôi, ghi chú, sự kiện hằng năm, báo thức, yêu thích, cấu hình) dưới dạng file JSON offline.
+const BackupData = (() => {
+  const esc = s => Dom.esc(s);
+  const KEYS = ["me", "notes", "dayNotes", "annualEvents", "alarms", "alarmOpts", "topics", "favorites", "wxPlace", "wxHere", "cc", "moon", "wx", "trading", "readsTab"];
+  let o, pending = null;
+
+  function collect() {
+    const data = {};
+    for (const k of KEYS) {
+      const v = o.store.get(k, undefined);
+      if (v !== undefined) data[k] = v;
+    }
+    return { app: "vietnamese-lunar-calendar", version: 1, exportedAt: new Date().toISOString(), data };
+  }
+
+  function countSummary(d) {
+    const arr = k => Array.isArray(d[k]) ? d[k].length : 0;
+    const favCount = d.favorites && typeof d.favorites === "object"
+      ? Object.values(d.favorites).reduce((sum, x) => sum + (Array.isArray(x) ? x.length : 0), 0) : 0;
+    return [
+      d.me ? T("Hồ sơ Tôi: có") : T("Hồ sơ Tôi: chưa có"),
+      T("{n} ghi chú chung", { n: arr("notes") }),
+      T("{n} ghi chú theo ngày", { n: arr("dayNotes") }),
+      T("{n} sự kiện hằng năm", { n: arr("annualEvents") }),
+      T("{n} báo thức", { n: arr("alarms") }),
+      T("{n} mục yêu thích", { n: favCount }),
+    ];
+  }
+
+  // Validate imported JSON strictly: only known keys are kept, array fields sanitized on reload by each module.
+  function parseBackup(text) {
+    let raw;
+    try { raw = JSON.parse(String(text || "")); } catch { return { error: "File JSON không đúng cú pháp." }; }
+    if (!raw || typeof raw !== "object" || raw.app !== "vietnamese-lunar-calendar" || !raw.data || typeof raw.data !== "object" || Array.isArray(raw.data)) {
+      return { error: "File không phải bản sao lưu của Lịch vạn niên." };
+    }
+    const clean = {};
+    for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(raw.data, k)) clean[k] = raw.data[k];
+    return { data: clean, exportedAt: typeof raw.exportedAt === "string" ? raw.exportedAt : "" };
+  }
+
+  function mergeArraysById(cur, inc) {
+    const a = Array.isArray(cur) ? cur : [], b = Array.isArray(inc) ? inc : [];
+    const map = new Map();
+    for (const x of a) if (x && typeof x.id === "string") map.set(x.id, x);
+    for (const x of b) if (x && typeof x.id === "string") map.set(x.id, x);
+    return [...map.values()];
+  }
+
+  function applyImport(mode) {
+    if (!pending) return;
+    const d = pending.data;
+    if (mode === "replace") {
+      for (const k of KEYS) {
+        if (Object.prototype.hasOwnProperty.call(d, k)) o.store.set(k, d[k]);
+        else if (o.store.remove) o.store.remove(k);
+      }
+    } else {
+      for (const k of ["notes", "dayNotes", "annualEvents", "alarms"]) {
+        if (Array.isArray(d[k])) o.store.set(k, mergeArraysById(o.store.get(k, []), d[k]));
+      }
+      if (d.favorites && typeof d.favorites === "object") {
+        const cur = o.store.get("favorites", {}) || {}, next = { ...cur };
+        for (const [kind, vals] of Object.entries(d.favorites)) {
+          if (Array.isArray(vals)) next[kind] = [...new Set([...(Array.isArray(cur[kind]) ? cur[kind] : []), ...vals])];
+        }
+        o.store.set("favorites", next);
+      }
+      for (const k of ["me", "alarmOpts", "topics", "wxPlace", "wxHere", "cc", "moon", "wx", "trading", "readsTab"]) {
+        if (d[k] !== undefined && d[k] !== null) o.store.set(k, d[k]);
+      }
+    }
+    pending = null;
+    $("bkPreview").innerHTML = "";
+    $("bkApplyRow").hidden = true;
+    o.onRestore();
+    $("bkDlg").close();
+    o.note(() => T("✔ Đã khôi phục dữ liệu cá nhân."), "good");
+  }
+
+  function downloadExport() {
+    const snap = collect();
+    const d = new Date(), pad = n => String(n).padStart(2, "0");
+    const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snap, null, 2)], { type: "application/json;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `lich-van-nien-backup-${stamp}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    o.note(() => T("✔ Đã xuất bản sao lưu JSON."), "good");
+  }
+
+  function open() {
+    pending = null;
+    $("bkFile").value = "";
+    $("bkErr").textContent = "";
+    $("bkPreview").innerHTML = "";
+    $("bkApplyRow").hidden = true;
+    const cur = collect().data;
+    $("bkCurrent").innerHTML = countSummary(cur).map(x => `<span class="tag">${esc(x)}</span>`).join(" ");
+    $("bkDlg").showModal();
+  }
+
+  // opts: { store, note, onRestore }
+  function init(opts) {
+    o = opts;
+    $("bkClose").onclick = () => $("bkDlg").close();
+    $("bkExport").onclick = downloadExport;
+    $("bkMerge").onclick = () => applyImport("merge");
+    $("bkReplace").onclick = () => { if (confirm(T("Thay thế toàn bộ dữ liệu cá nhân hiện tại bằng file này?"))) applyImport("replace"); };
+    $("bkFile").onchange = async e => {
+      const f = e.target.files && e.target.files[0];
+      $("bkErr").textContent = ""; $("bkPreview").innerHTML = ""; $("bkApplyRow").hidden = true; pending = null;
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { $("bkErr").textContent = "✖ " + T("File sao lưu quá lớn (tối đa 2 MB)."); return; }
+      const parsed = parseBackup(await f.text());
+      if (parsed.error) { $("bkErr").textContent = "✖ " + T(parsed.error); return; }
+      pending = parsed;
+      $("bkPreview").innerHTML = `<p><b>${esc(T("Nội dung trong file:"))}</b></p><div class="tags">${countSummary(parsed.data).map(x => `<span class="tag good">${esc(x)}</span>`).join(" ")}</div>`;
+      $("bkApplyRow").hidden = false;
+    };
+  }
+
+  return { init, open, collect, parseBackup };
+})();
 // App wiring: tabs Lịch | Tử vi | SIM phong thủy, month navigation, date box (dương/âm), keyboard, share link #pako: / ?data= / ?demo=, theme, VI|EN.
 (() => {
   const P = "web_tool.vietnamese-lunar-calendar.";
   const store = { get: (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch { /* storage blocked */ } } };
+    set: (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch { /* storage blocked */ } },
+    remove: k => { try { localStorage.removeItem(P + k); } catch { /* storage blocked */ } } };
   const now = new Date(), today = LunarCal.jdFromDate(now.getDate(), now.getMonth() + 1, now.getFullYear());
   const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR), MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
   const st = { sel: today, y: 0, m: 0, cc: store.get("cc", false), moon: store.get("moon", false) };
@@ -7382,7 +9267,9 @@ const TradingView = (() => {
   }
 
   function renderMonth(focus) {
-    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, trd: TradingView.on(), wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), me: Me.has() ? Me.mark : null });
+    const aeMap = new Map();
+    for (const yr of new Set([st.y - 1, st.y, st.y + 1])) for (const [k, v] of AnnualEventsView.yearMap(yr)) aeMap.set(k, v);
+    const r = MonthGrid.build({ y: st.y, m: st.m, sel: st.sel, today, cc: st.cc, moon: st.moon, trd: TradingView.on(), wx: WeatherApp.days(), notes: DayNotes.days(), alarms: Alarms.days(), annual: aeMap, me: Me.has() ? Me.mark : null });
     $("grid").innerHTML = r.html;
     $("month").value = st.m; $("year").value = st.y;
     const lf = r.lunarFrom, lt = r.lunarTo, lab = l => l.d + "/" + l.m + (l.leap ? T("n") : "");
@@ -7396,7 +9283,7 @@ const TradingView = (() => {
     if (focus) $("grid").querySelector(".sel")?.focus({ preventScroll: true });
   }
 
-  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { trading: TradingView.section(st.sel), me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
+  const renderDay = () => DayDetail.render($("detail"), st.sel, today, { trading: TradingView.section(st.sel), annual: AnnualEventsView.section(st.sel), me: Me.section(st.sel), notes: DayNotes.section(st.sel), weather: WeatherApp.section(st.sel, today), sun: WeatherApp.sun(today) });
 
   function select(jd, { focus = false } = {}) {
     st.sel = Math.min(MAX_JD, Math.max(MIN_JD, jd));
@@ -7506,7 +9393,9 @@ const TradingView = (() => {
   SimApp.init({ today, status: (fn, cls) => status(fn, cls, "sim"), note, tab: setTab });
   I18n.onChange(() => {
     const saved = statusBy.cal;
-    fillSelects(); WeatherApp.relabel(); NoteBoard.render(); select(st.sel); statusBy.cal = saved; HoroApp.relabel(); SimApp.relabel(); paint(); note(lastNote.fn, lastNote.cls);
+    fillSelects(); WeatherApp.relabel(); NoteBoard.render(); select(st.sel); statusBy.cal = saved; HoroApp.relabel(); SimApp.relabel();
+    AuspiciousFinderView.relabel(); AnnualEventsView.relabel(); DateCalcDialog.relabel(); SimCompare.relabel(); CompatView.relabel(); YearOverview.relabel();
+    paint(); note(lastNote.fn, lastNote.cls);
   });
 
   const fromHash = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
@@ -7516,6 +9405,51 @@ const TradingView = (() => {
   Me.init({ store, onChange: () => { renderMonth(); renderDay(); } });
   DayNotes.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
   TradingView.init({ store, sel: () => st.sel, onChange: () => { renderMonth(); renderDay(); } });
+  const jumpDay = jd => { setTab("cal"); select(jd, { focus: true }); PhoneLayout.show(1); };
+  AuspiciousFinderView.init({ sel: () => st.sel, onJump: jumpDay });
+  AnnualEventsView.init({ store, today, sel: () => st.sel, note, onJump: jumpDay, onChange: () => { renderMonth(); renderDay(); } });
+  DateCalcDialog.init({ today, sel: () => st.sel, onJump: jumpDay });
+  YearOverview.init({ today, sel: () => st.sel, onJump: jumpDay });
+  SimCompare.init({ today, snapshot: SimApp.snapshot, onPick: sim => SimApp.open({ ...SimApp.snapshot(), sim }) });
+  CompatView.init({ today, snapshot: HoroApp.snapshot });
+  BackupData.init({
+    store, note,
+    onRestore: () => {
+      st.cc = !!store.get("cc", false); $("cc").checked = st.cc;
+      st.moon = !!store.get("moon", false); $("moon").checked = st.moon;
+      TradingView.set(!!store.get("trading", false), false);
+      Me.reload(); NoteBoard.reload(); DayNotes.reload(); AnnualEventsView.reload(); Alarms.reload(); DailyReads.reload();
+      renderMonth(); renderDay();
+    },
+  });
+  const closeToolsMenu = () => { $("toolsMenu").hidden = true; $("toolsMenuBtn").setAttribute("aria-expanded", "false"); };
+  $("toolsMenuBtn").onclick = e => {
+    e.stopPropagation();
+    const open = $("toolsMenu").hidden;
+    $("toolsMenu").hidden = !open;
+    $("toolsMenuBtn").setAttribute("aria-expanded", String(open));
+  };
+  document.addEventListener("click", e => { if (!$("toolsMenu").hidden && !e.target.closest(".tools-wrap")) closeToolsMenu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("toolsMenu").hidden) closeToolsMenu(); });
+  $("toolsMenu").onclick = e => {
+    const b = e.target.closest("[data-tool]");
+    if (!b) return;
+    closeToolsMenu();
+    const act = b.dataset.tool;
+    if (act === "find") AuspiciousFinderView.open();
+    else if (act === "annual") AnnualEventsView.open();
+    else if (act === "conv") DateCalcDialog.open("conv");
+    else if (act === "calc") DateCalcDialog.open("calc");
+    else if (act === "year") YearOverview.open();
+    else if (act === "print") YearOverview.printCurrent(false);
+    else if (act === "backup") BackupData.open();
+  };
+  $("hCompat").onclick = () => CompatView.open();
+  $("sCompare").onclick = () => SimCompare.open();
+  $("sScore").addEventListener("click", e => {
+    const b = e.target.closest("[data-sim-pin]");
+    if (b && SimCompare.pinCurrent(b.dataset.simPin)) note(() => T("✔ Đã thêm {sim} vào danh sách so sánh SIM.", { sim: SimNumber.pretty(b.dataset.simPin) }), "good");
+  });
   const tick = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); const al = Alarms.tick(), c = $("clock");
     c.textContent = al ? al.text : "🕐 " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
     c.title = al ? T("Báo thức gần nhất: {at}", { at: al.title }) : T("Giờ hiện tại trên máy bạn"); c.classList.toggle("alarm", !!al);

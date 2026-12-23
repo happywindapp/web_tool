@@ -53,7 +53,7 @@ const BackupData = (() => {
     if (mode === "replace") {
       for (const k of KEYS) {
         if (Object.prototype.hasOwnProperty.call(d, k)) o.store.set(k, d[k]);
-        else o.store.set(k, null);
+        else if (o.store.remove) o.store.remove(k);
       }
     } else {
       for (const k of ["notes", "dayNotes", "annualEvents", "alarms"]) {

@@ -35,7 +35,7 @@ const PdfWriteParts = (() => {
     const P = self.pdfLib, form = out.getForm(), bad = [];
     for (const [name, v] of Object.entries(f.values || {})) {
       const x = form.getFieldMaybe(name);
-      if (!x) { bad.push(name + ": not on the kept pages"); continue; }
+      if (!x) continue;
       try {
         if (x instanceof P.PDFTextField) x.setText(String(v ?? ""));
         else if (x instanceof P.PDFCheckBox) { if (v) x.check(); else x.uncheck(); }

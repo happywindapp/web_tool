@@ -132,5 +132,7 @@ const DateCalcDialog = (() => {
     });
   }
 
-  return { init, open };
+  function relabel() { if ($("dcDlg").open) { syncLeapHint(); runSolarToLunar(); runDiff(); runOffset(); } }
+
+  return { init, open, relabel };
 })();

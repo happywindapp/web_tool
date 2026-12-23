@@ -4,6 +4,7 @@ Object.assign(PowerDemos, (() => {
   const README = "# PDF tab demo (fake)\n\n- View 1 shows `quarterly-report-demo.pdf` (made by the demo, 6 pages) as a page grid.\n- Click a page, Shift / Ctrl+click or Ctrl+A to select; type `1-3, 5`, `odd`, `last` in the range box + Enter.\n- ⟲ ⟳ rotate · 🗑 delete · ⧉ duplicate · ＋▢ blank page · ⇅ reverse · ◀ ▶ move (or drag pages; on a phone press and hold first) · ⇥ selected pages to a new PDF in View 2 · ＋📄 ▾ insert another PDF after / before.\n- ▦ ▾ layout: split pages in half, crop margins (mm) or white edges, interleave a duplex scan, N-up, one paper size · ✂ split into files by ranges / every N pages / bookmarks (ZIP or a folder).\n- Ctrl+Z / Ctrl+Y undo / redo; 📄 or Enter / double-click opens one page large (← → PageUp PageDown, + − 0, Esc back).\n- 💾 / ⬇ writes the new PDF (nothing is sent anywhere). Unsaved edits survive F5.\n";
   const BROKEN = "# Broken PDF demo (fake)\n\n`cut-off-report.pdf` in View 1 is the sample cut at 70 %: the PDF tab says it cannot read the file.\n";
   const MERGE = "# Merge / duplex demo (fake)\n\nThe merge dialog has `scan-fronts.pdf` (pages 1, 3, 5) and `scan-backs.pdf` (pages 6, 4, 2 — backs scanned last page first).\n- Interleave + reversed backs is on: Merge ⇒ a new PDF tab with pages 1–6 in order.\n- ▲ ▼ reorder, a range box per file (`1-2`, `odd`…), ✕ drops a file. In the Explorer: select PDFs ▸ right-click ▸ PDF ▸ Merge… / Split PDF….\n";
+  const SIGN = "# Sign · stamp · form · bookmarks demo (fake)\n\n`service-agreement-demo.pdf` in View 1 has a form and 2 bookmarks.\n- ☰ opens the right pane: 🔖 Bookmarks (click = go to the page; ＋ adds one for the selected page, ✎ / F2 renames, ↑ ↓ ← → reorder / nest) and 📝 Form (type values — they show on the page; ☐ Flatten on save).\n- ✍ draws (mouse, pen, finger) or picks a PNG / JPEG signature and places it on the page: drag it, ◢ resizes, ⧉ copies it to other pages, ✕ removes it. Ctrl+Z undoes.\n- 🏷 stamps page numbers, Bates numbers, a header / footer or a text / picture watermark into a new PDF tab (live preview in the dialog).\n- 💾 / ⬇ writes the signatures, form values and bookmarks into the PDF (nothing is sent anywhere).\n";
   const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
   const PAGES = [
     ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
@@ -45,6 +46,40 @@ Object.assign(PowerDemos, (() => {
     if (password) doc.encrypt({ userPassword: password, ownerPassword: password, permissions: { printing: "highResolution", modifying: true, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: true } });
     return doc.save();
   }
+  // 2-page agreement with a form (text, list, radio, checkbox, notes) and 2 bookmarks.
+  async function agreement() {
+    await VendorPaths.load("pdfLib");
+    const P = globalThis.OEWorkerLibs.pdfLib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica), bold = await doc.embedFont(P.StandardFonts.HelveticaBold);
+    const form = doc.getForm(), a = doc.addPage([595, 842]), b = doc.addPage([595, 842]), text = (p, s, x, y, size = 12, f = font) => p.drawText(s, { x, y, size, font: f });
+    for (const [p, head] of [[a, "Service Agreement (demo)"], [b, "Terms (demo)"]]) { p.drawRectangle({ x: 0, y: 782, width: 595, height: 60, color: P.rgb(0.086, 0.306, 0.388) }); p.drawText(head, { x: 40, y: 804, size: 22, font: bold, color: P.rgb(1, 1, 1) }); }
+    text(a, "Customer name:", 40, 720);
+    form.createTextField("customer").addToPage(a, { x: 160, y: 712, width: 300, height: 22, font });
+    text(a, "City:", 40, 680);
+    const city = form.createDropdown("city");
+    city.addOptions(["Hanoi", "Ho Chi Minh City", "Da Nang"]);
+    city.addToPage(a, { x: 160, y: 672, width: 200, height: 22, font });
+    text(a, "Plan:", 40, 640);
+    const plan = form.createRadioGroup("plan");
+    plan.addOptionToPage("basic", a, { x: 160, y: 636, width: 14, height: 14 });
+    plan.addOptionToPage("pro", a, { x: 260, y: 636, width: 14, height: 14 });
+    text(a, "Basic", 180, 638, 11);
+    text(a, "Pro", 280, 638, 11);
+    form.createCheckBox("agree").addToPage(a, { x: 40, y: 596, width: 14, height: 14 });
+    text(a, "I agree to the terms on page 2.", 62, 598, 11);
+    text(a, "Notes:", 40, 560);
+    const notes = form.createTextField("notes");
+    notes.enableMultiline();
+    notes.addToPage(a, { x: 160, y: 480, width: 380, height: 90, font });
+    text(a, "Signature:", 330, 150);
+    a.drawLine({ start: { x: 330, y: 100 }, end: { x: 550, y: 100 }, thickness: 1, color: P.rgb(0.4, 0.45, 0.5) });
+    ["1. Fees are made up for this demo.", "2. Either side may end the agreement with 30 days' notice.", "3. Nothing in this file is real."].forEach((s, k) => text(b, s, 40, 720 - k * 24));
+    const ctx = doc.context, root = ctx.nextRef(), r1 = ctx.nextRef(), r2 = ctx.nextRef();
+    ctx.assign(r1, ctx.obj({ Title: P.PDFHexString.fromText("1. Agreement"), Parent: root, Next: r2, Dest: [a.ref, "Fit"] }));
+    ctx.assign(r2, ctx.obj({ Title: P.PDFHexString.fromText("2. Terms"), Parent: root, Prev: r1, Dest: [b.ref, "Fit"] }));
+    ctx.assign(root, ctx.obj({ Type: "Outlines", First: r1, Last: r2, Count: 2 }));
+    doc.catalog.set(P.PDFName.of("Outlines"), root);
+    return doc.save();
+  }
   // The sample cut into fronts (1 3 5) and backs scanned in reverse (6 4 2).
   async function duplex() {
     const bytes = await sample(), P = globalThis.OEWorkerLibs.pdfLib(), all = await P.PDFDocument.load(bytes), part = async idx => { const d = await P.PDFDocument.create(); (await d.copyPages(all, idx)).forEach(p => d.addPage(p)); return d.save(); };
@@ -57,6 +92,7 @@ Object.assign(PowerDemos, (() => {
     pdf: { payload: () => ({ v: 1, views: [[], [t("pdf-demo.md", README, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample(), "quarterly-report-demo.pdf"), { gi: 0 })) },
     "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
     "pdf-merge": { payload: () => ({ v: 1, views: [[], [t("pdf-merge-demo.md", MERGE, "Markdown")]] }), after: run(async () => PdfSplitMerge.merge((await duplex()).map(f => ({ name: f.name, file: f })), { interleave: true, reverse: true })) },
+    "pdf-sign": { payload: () => ({ v: 1, views: [[], [t("pdf-sign-demo.md", SIGN, "Markdown")]] }), after: run(async () => PdfTab.open(file(await agreement(), "service-agreement-demo.pdf"), { gi: 0 })) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
   };
 })());

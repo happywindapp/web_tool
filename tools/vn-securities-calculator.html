@@ -1220,7 +1220,41 @@ const TradingDays = (() => {
     return next;
   }
 
-  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso };
+  // VN30F / VN100F expiry (HNX): 3rd Thursday of the month, shifted to preceding trading day if market is closed.
+  const expiryCache = new Map();
+  function futuresExpiry(y, m) {
+    if (!Number.isInteger(y) || !Number.isInteger(m) || y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || m < 1 || m > 12) return null;
+    const k = y * 100 + m;
+    if (expiryCache.has(k)) return expiryCache.get(k);
+    const first = LunarCal.jdFromDate(1, m, y);
+    const wd1 = LunarCal.weekday(first); // 0=Sun..4=Thu..6=Sat
+    const firstThu = first + ((4 - wd1 + 7) % 7);
+    const thirdThu = firstThu + 14;
+    const jd = adjust(thirdThu, "preceding");
+    const res = jd !== null ? { jd, year: y, month: m, contract: "VN30F" + String(y).slice(-2) + pad(m), shifted: jd !== thirdThu } : null;
+    expiryCache.set(k, res);
+    return res;
+  }
+
+  function isFuturesExpiry(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const s = LunarCal.jdToDate(jd);
+    const exp = futuresExpiry(s.y, s.m);
+    return exp && exp.jd === jd ? exp : null;
+  }
+
+  function nextFuturesExpiry(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const s = LunarCal.jdToDate(jd);
+    const cur = futuresExpiry(s.y, s.m);
+    if (cur && cur.jd >= jd) return cur;
+    const nm = s.m === 12 ? 1 : s.m + 1, ny = s.m === 12 ? s.y + 1 : s.y;
+    return futuresExpiry(ny, nm);
+  }
+
+  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso, futuresExpiry, isFuturesExpiry, nextFuturesExpiry };
 })();
 // Bond day count conventions (Excel basis 0–4: US 30/360, Act/Act ICMA, Act/360, Act/365F, 30E/360) and calendar date helpers.
 const DayCount = (() => {

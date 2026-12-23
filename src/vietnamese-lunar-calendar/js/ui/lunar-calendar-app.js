@@ -2,7 +2,8 @@
 (() => {
   const P = "web_tool.vietnamese-lunar-calendar.";
   const store = { get: (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch { /* storage blocked */ } } };
+    set: (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch { /* storage blocked */ } },
+    remove: k => { try { localStorage.removeItem(P + k); } catch { /* storage blocked */ } } };
   const now = new Date(), today = LunarCal.jdFromDate(now.getDate(), now.getMonth() + 1, now.getFullYear());
   const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR), MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
   const st = { sel: today, y: 0, m: 0, cc: store.get("cc", false), moon: store.get("moon", false) };
@@ -160,7 +161,7 @@
   I18n.onChange(() => {
     const saved = statusBy.cal;
     fillSelects(); WeatherApp.relabel(); NoteBoard.render(); select(st.sel); statusBy.cal = saved; HoroApp.relabel(); SimApp.relabel();
-    AuspiciousFinderView.relabel(); AnnualEventsView.relabel(); SimCompare.relabel(); CompatView.relabel(); YearOverview.relabel();
+    AuspiciousFinderView.relabel(); AnnualEventsView.relabel(); DateCalcDialog.relabel(); SimCompare.relabel(); CompatView.relabel(); YearOverview.relabel();
     paint(); note(lastNote.fn, lastNote.cls);
   });
 

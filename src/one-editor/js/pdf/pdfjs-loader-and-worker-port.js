@@ -61,7 +61,8 @@ const PdfEngine = (() => {
     const g = c.getContext("2d");
     g.fillStyle = "#fff";
     g.fillRect(0, 0, c.width, c.height);
-    task.render = page.render({ canvas: c, canvasContext: g, viewport: vp });
+    // Form fields painted with their values (edited ones come from doc.annotationStorage).
+    task.render = page.render({ canvas: c, canvasContext: g, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE_STORAGE });
     try { await task.render.promise; } finally { task.render = null; page.cleanup(); }
     return { w: base.width, h: base.height };
   }

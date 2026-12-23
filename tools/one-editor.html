@@ -824,6 +824,48 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pdt-mrow > .pdt-range { flex:0 1 9em; }
   .pdt-mn { color:var(--muted); font-variant-numeric:tabular-nums; }
   .sj-opt.off { opacity:.55; }
+  /* 18d: ☰ side pane (bookmarks / form), placed signatures, signature pad, stamp preview */
+  .pdt-main { flex:1 1 0; min-height:0; display:flex; }
+  .pdt-main[hidden] { display:none; }
+  .pdt-main > .pdt-body { min-width:0; }
+  .pdt-side { flex:0 0 clamp(220px, 28%, 340px); display:flex; flex-direction:column; min-height:0; border-left:1px solid var(--line); background:var(--code); }
+  .pdt-side[hidden] { display:none; }
+  .pdt-side-head, .pdt-side-tools { display:flex; flex-wrap:wrap; gap:4px; padding:4px; border-bottom:1px solid var(--line); }
+  .pdt-side-head > :last-child { margin-left:auto; }
+  .pdt-side .fi-nav.on, .fi.pdt .fi-bar > .fi-nav.on { background:color-mix(in srgb, var(--acc) 18%, transparent); }
+  .pdt-side-body { flex:1 1 0; min-height:0; overflow:auto; display:flex; flex-direction:column; }
+  .pdt-side-empty { margin:12px; color:var(--muted); }
+  .pdt-bms { flex:1 1 auto; overflow:auto; padding:4px 0; outline:none; }
+  .pdt-bm { display:flex; gap:6px; align-items:baseline; padding:3px 6px; cursor:pointer; border-radius:4px; }
+  .pdt-bm > span { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pdt-bm:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); }
+  .pdt-bm.on { background:color-mix(in srgb, var(--acc) 18%, transparent); }
+  .pdt-bm.gone > span { text-decoration:line-through; color:var(--muted); }
+  .pdt-bm-in { flex:1 1 auto; min-width:0; font:inherit; padding:1px 4px; }
+  .pdt-flds { display:flex; flex-direction:column; gap:8px; padding:8px; }
+  .pdt-fld { display:flex; flex-direction:column; gap:2px; }
+  .pdt-fld.on > .pdt-fld-name { font-weight:600; }
+  .pdt-fld-name { align-self:flex-start; background:none; border:0; padding:0; color:var(--acc); cursor:pointer; font:inherit; text-align:left; overflow-wrap:anywhere; }
+  .pdt-fld-in { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
+  .pdt-side-foot { display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid var(--line); margin-top:auto; }
+  .pdt-sheet { position:relative; flex:none; }
+  .pdt-mk { position:absolute; box-sizing:border-box; touch-action:none; cursor:move; }
+  .pdt-mk > img { position:absolute; left:50%; top:50%; pointer-events:none; }
+  .pdt-mk.on { outline:2px dashed var(--acc); outline-offset:2px; }
+  .pdt-mk-h { position:absolute; right:-10px; bottom:-10px; width:20px; height:20px; line-height:20px; text-align:center; font-size:14px; color:var(--acc); cursor:nwse-resize; }
+  .pdt-mk-b { position:absolute; top:-26px; right:0; padding:0 6px; font:inherit; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; cursor:pointer; }
+  .pdt-mk-b + .pdt-mk-b { right:32px; }
+  .pdt-pg { position:relative; display:inline-flex; max-width:100%; max-height:100%; }
+  .pdt-pg > img { max-width:134px; max-height:134px; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, 0.2); background:#fff; }
+  .pdt-pg > .pdt-mk { pointer-events:none; }
+  .pdt-pad { display:block; width:100%; height:180px; background:#fff; border:1px solid var(--line); border-radius:6px; touch-action:none; cursor:crosshair; }
+  .pdt-pad-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; }
+  .pdt-pos9 { display:inline-grid; grid-template-columns:repeat(3, 2em); gap:2px; vertical-align:middle; }
+  .pdt-pos9 > .fi-nav { padding:0; }
+  .pdt-pos9 > .fi-nav.on { background:var(--acc); color:#fff; }
+  .pdt-stamp-cv { display:block; max-width:100%; max-height:40vh; margin:6px auto; box-shadow:0 0 0 1px var(--line), 0 1px 3px rgba(0, 0, 0, 0.2); }
+  @media (min-height:500px) { @container (max-width:480px) { .pdt-main { flex-direction:column; } .pdt-side { flex:0 0 45%; border-left:0; border-top:1px solid var(--line); } } }
+  @media (max-width:520px) { .pdt-pg > img { max-width:100px; max-height:100px; } }
   /* Find in files (phase 6): replace row, scope options, status + Stop, results grouped per file */
   .sx-form input#sxReplace { flex:1 1 100%; min-width:0; padding:3px 8px; }
   .sx-form #sxReplaceAll { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); }
@@ -4259,6 +4301,7 @@ I18n.add({
   "Tab PDF: file hỏng (bị cắt dở)": "PDF tab: broken file (cut off)",
   "Tab PDF: file có mật khẩu (demo)": "PDF tab: password-protected file (demo)",
   "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)": "PDF: merge 2 scans, fronts / backs (interleaved)",
+  "PDF: ký, đóng dấu, điền form, bookmark": "PDF: sign, stamp, fill a form, bookmarks",
   "Gộp {n} file thành 1 PDF…": "Merge {n} files into 1 PDF…",
   "Tách PDF…": "Split PDF…",
 });
@@ -4787,11 +4830,14 @@ const Detect = (() => {
     xml: "xml cdm pdm ldm oom bpm svg xsd xsl xslt wsdl config csproj vbproj props targets plist kml gpx rss atom xaml resx pom nuspec dtsx",
     html: "html htm xhtml shtml",
     csv: "csv", tsv: "tsv tab", yaml: "yaml yml",
-    css: "css scss less", js: "js mjs cjs jsx ts tsx",
+    toml: "toml", env: "env", jsonl: "jsonl ndjson", query: "qs",
+    css: "css scss less", js: "js mjs cjs jsx ts tsx", sql: "sql ddl",
   };
 
   function byExt(name, allowed) {
-    if (!name || !name.includes(".")) return "";
+    if (!name) return "";
+    if (/(^|[\\/])\.env(\.[\w-]+)*$/i.test(name) && allowed.includes("env")) return "env";
+    if (!name.includes(".")) return "";
     const ext = name.split(".").pop().toLowerCase();
     return allowed.find(k => EXT[k].split(" ").includes(ext)) || "";
   }
@@ -4808,21 +4854,29 @@ const Detect = (() => {
   }
 
   function data(text, name = "") {
-    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml"]);
+    const k = byExt(name, ["json", "xml", "csv", "tsv", "yaml", "toml", "env", "jsonl", "query"]);
     if (k) return k;
     const t = head(text);
+    const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (lines.length >= 2 && /^[\[{]/.test(lines[0]) && /^[\[{]/.test(lines[1])) {
+      try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
+    }
     if (/^[\[{]/.test(t)) return "json";
     if (/^</.test(t)) return "xml";
-    const first = t.split(/\r?\n/, 1)[0] || "";
+    const first = lines[0] || "";
+    if (/^(\?|https?:\/\/[^?\s]+\?)/.test(first) || (!lines[1] && /^[^=\s,&]+=[^&]*(&[^=\s,&]+=[^&]*)+$/.test(first))) return "query";
+    if (/^\[{1,2}[A-Za-z0-9_."'-]+\]{1,2}$/.test(first) || lines.slice(0, 5).some(l => /^[A-Za-z0-9_-]+\s*=\s*(?:["'\[\{]|true$|false$|-?\d)/.test(l) && !/^[A-Z0-9_]+=/.test(l))) return "toml";
+    if (lines.slice(0, 5).every(l => l.startsWith("#") || /^(?:export\s+)?[A-Z_][A-Z0-9_]*=/.test(l)) && lines.some(l => /^(?:export\s+)?[A-Z_][A-Z0-9_]*=/.test(l))) return "env";
     if (first.includes("\t")) return "tsv";
     if (/^(---|- |#)/.test(t) || /^[^,;|"]+:(\s|$)/.test(first)) return "yaml";
     return "csv";
   }
 
   function code(text, name = "") {
-    const k = byExt(name, ["css", "js"]);
+    const k = byExt(name, ["css", "js", "sql"]);
     if (k) return k;
     const t = head(text).slice(0, 5000);
+    if (/^(--[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*(SELECT|WITH|INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM|CREATE\s+(?:TABLE|VIEW|INDEX)|ALTER\s+TABLE|DROP\s+TABLE)\b/i.test(t)) return "sql";
     // CSS also contains var(--x) and @import, so those only count as JS in their keyword form.
     if (/^(\/\*[\s\S]*?\*\/\s*)*@(import|media|charset|font-face|keyframes|supports|layer)\b/.test(t)) return "css";
     if (/\b(function|const|let|return|export)\b|(?<!@)\bimport\b|\bvar\s+[A-Za-z_$]|\bclass\s+[A-Za-z_$][\w$]*\s*(extends\b|\{)|=>|console\.|\bif\s*\(/.test(t)) return "js";
@@ -5611,14 +5665,22 @@ const Writers = (() => {
 
   return { json, js, yaml, csv, markdown, html, sql };
 })();
-// Convert pipeline: parse input (tolerant where possible) → value model → writer. Returns text + fixes (with lines) + notes.
+// Convert pipeline: parse input (tolerant where possible) → value model → writer. Returns text + fixes (with lines) + notes + table columns.
 const Convert = (() => {
-  const EXT = { json: "json", js: "js", yaml: "yaml", xml: "xml", csv: "csv", tsv: "tsv", sql: "sql", markdown: "md", html: "html" };
-  const DEFAULTS = { delimiter: "auto", header: true, infer: true, flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@", table: "my_table", sqlDialect: "postgresql" };
+  const EXT = { json: "json", js: "js", yaml: "yaml", xml: "xml", csv: "csv", tsv: "tsv", sql: "sql", sqlddl: "sql", sqlupd: "sql", markdown: "md", html: "html",
+    toml: "toml", env: "env", jsonl: "jsonl", query: "txt", jsonschema: "schema.json", go: "go", ts: "ts", cs: "cs", java: "java", cpp: "hpp" };
+  const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
+  const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
+  const DEFAULTS = { delimiter: "auto", header: true, infer: true, flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
+    table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
 
   function read(text, from, o, notes) {
     if (from === "json") { const r = JsonTool.parse(text); return { value: Val.fromAst(r.ast, notes), fixes: r.fixes }; }
     if (from === "xml") { const r = XmlMap.fromXml(text, o); notes.push(...r.notes); return r; }
+    if (from === "toml") { const r = ExtraFormats.tomlParse(text); notes.push(...r.notes); return r; }
+    if (from === "env") { const r = ExtraFormats.envParse(text, o.infer); notes.push(...r.notes); return r; }
+    if (from === "jsonl") { const r = ExtraFormats.jsonlParse(text); notes.push(...r.notes); return r; }
+    if (from === "query") { const r = ExtraFormats.queryParse(text, o.infer); notes.push(...r.notes); return r; }
     if (from === "yaml") {
       let docs;
       try { docs = jsyaml.loadAll(TextUtil.stripBom(text), null, { schema: jsyaml.CORE_SCHEMA }); }
@@ -5633,28 +5695,46 @@ const Convert = (() => {
     return { value: t.value, fixes: p.fixes };
   }
 
+  function filterCols(t, pickCols) {
+    if (!Array.isArray(pickCols) || !pickCols.length || !t.header) return t;
+    const idx = t.header.map((h, i) => pickCols.includes(h) ? i : -1).filter(i => i >= 0);
+    if (!idx.length) return t;
+    return { header: idx.map(i => t.header[i]), rows: t.rows.map(r => idx.map(i => r[i])), notes: t.notes };
+  }
+
   function write(value, to, o, notes) {
-    if (to === "json") return Writers.json(value, o.indent);
-    if (to === "js") return Writers.js(value, o.indent);
-    if (to === "yaml") return Writers.yaml(value, o.indent, notes);
-    if (to === "xml") { const r = XmlMap.toXml(value, { ...o, indent: o.indent || "  " }); notes.push(...r.notes); return r.text; }
-    const t = TableShape.toTable(value, { flatten: o.flatten });
-    notes.push(...t.notes);
-    if (to === "csv") return Writers.csv(t, o.delimiter === "auto" ? "," : o.delimiter);
-    if (to === "tsv") return Writers.csv(t, "\t");
-    if (to === "markdown") return Writers.markdown(t);
-    if (to === "html") return Writers.html(t, o.indent);
-    return Writers.sql(t, o.table || "my_table", o.sqlDialect);
+    if (to === "json") return { out: Writers.json(value, o.indent) };
+    if (to === "js") return { out: Writers.js(value, o.indent) };
+    if (to === "yaml") return { out: Writers.yaml(value, o.indent, notes) };
+    if (to === "toml") return { out: ExtraFormats.tomlStringify(value, notes) };
+    if (to === "env") return { out: ExtraFormats.envStringify(value, notes) };
+    if (to === "jsonl") return { out: ExtraFormats.jsonlStringify(value, notes) };
+    if (to === "query") return { out: ExtraFormats.queryStringify(value, notes) };
+    if (to === "xml") { const r = XmlMap.toXml(value, { ...o, indent: o.indent || "  " }); notes.push(...r.notes); return { out: r.text }; }
+    if (to === "jsonschema") return { out: JsonSchemaGen.generate(Writers.json(value, ""), o.typeName === "Root" ? "" : o.typeName).text.trimEnd() };
+    if (TYPE_LANGS.includes(to)) return { out: TypeGen.generate(Val.toAst(value), to, o.typeName || "Root").trimEnd() };
+    const rawT = TableShape.toTable(value, { flatten: o.flatten });
+    notes.push(...rawT.notes);
+    const cols = rawT.header ? rawT.header.slice() : null;
+    const t = filterCols(rawT, o.pickCols);
+    if (to === "csv") return { out: Writers.csv(t, o.delimiter === "auto" ? "," : o.delimiter), cols };
+    if (to === "tsv") return { out: Writers.csv(t, "\t"), cols };
+    if (to === "markdown") return { out: Writers.markdown(t), cols };
+    if (to === "html") return { out: Writers.html(t, o.indent), cols };
+    if (to === "sqlddl") return { out: SqlExtra.ddl(t, o.table || "my_table", o.sqlDialect), cols };
+    if (to === "sqlupd") return { out: SqlExtra.update(t, o.table || "my_table", o.sqlDialect, o.sqlKey), cols };
+    return { out: Writers.sql(t, o.table || "my_table", o.sqlDialect), cols };
   }
 
   function run(text, from, to, opts = {}) {
     const o = { ...DEFAULTS, ...opts }, notes = [];
     const kind = from === "auto" ? Detect.data(text, o.fileName || "") : from;
     const { value, fixes } = read(text, kind, o, notes);
-    return { out: write(value, to, o, notes), from: kind, fixes, notes };
+    const w = write(value, to, o, notes);
+    return { out: w.out, cols: w.cols || null, from: kind, fixes, notes };
   }
 
-  return { run, EXT, FROM: ["json", "csv", "tsv", "xml", "yaml"] };
+  return { run, EXT, TABULAR, TYPE_LANGS, FROM: ["json", "csv", "tsv", "xml", "yaml", "toml", "env", "jsonl", "query"] };
 })();
 // JSON (tolerant AST) → Go struct / TypeScript interface / C# class / Java class / C++ struct: types inferred from the sample, array items merged, keys missing in some items optional.
 const TypeGen = (() => {
@@ -7978,7 +8058,7 @@ ${body(40)}
 })();
 // Phase 18 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/pdf/pdf-demos.js).
 (() => {
-  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)" };
+  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)", "pdf-sign": "PDF: ký, đóng dấu, điền form, bookmark" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
@@ -10370,30 +10450,59 @@ const SvgSanitizer = (() => {
 // PNG goes through a data: URL (not blob:) so the canvas stays untainted even with <foreignObject> labels.
 const Exporter = (() => {
   const size = svg => { const vb = svg.viewBox.baseVal; return vb && vb.width ? [vb.width, vb.height] : [svg.clientWidth, svg.clientHeight]; };
-  function svgText(svg, bg) {
+
+  function stripCanvasBg(clone, w, h) {
+    clone.style.removeProperty("background-color");
+    clone.style.removeProperty("background");
+    // Graphviz draws an opaque white backdrop polygon as the first polygon inside g.graph.
+    const gvBg = clone.querySelector("g.graph > polygon");
+    if (gvBg && /^(?:white|#fff(?:fff)?|transparent)$/i.test(gvBg.getAttribute("fill") || "") && gvBg.getAttribute("stroke") === "none") {
+      gvBg.setAttribute("fill", "none");
+    }
+    // D2 / PlantUML sometimes draw a full-canvas backdrop <rect>.
+    for (const r of clone.querySelectorAll(":scope > rect, :scope > g > rect:first-child")) {
+      const rw = parseFloat(r.getAttribute("width")), rh = parseFloat(r.getAttribute("height"));
+      const full = r.getAttribute("width") === "100%" || (Number.isFinite(rw) && Number.isFinite(rh) && rw >= w - 2 && rh >= h - 2);
+      if (full && /^(?:white|#fff(?:fff)?|#1e1e1e|#1e1e2e|#333333)$/i.test(r.getAttribute("fill") || "")) r.setAttribute("fill", "none");
+    }
+  }
+
+  function svgText(svg, bg, { transparent = false, meta = null } = {}) {
     const c = svg.cloneNode(true), [w, h] = size(svg);
     c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h);
-    c.style.backgroundColor = bg;
-    return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);
+    if (transparent) stripCanvasBg(c, w, h); else c.style.backgroundColor = bg;
+    let text = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);
+    if (meta && typeof DiagramMeta !== "undefined") text = DiagramMeta.embedInSvg(text, meta);
+    return text;
   }
-  async function png(svg, bg, scale) {
+
+  async function png(svg, bg, scale, { transparent = false, meta = null } = {}) {
     const [w, h] = size(svg), img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText(svg, bg));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText(svg, bg, { transparent }));
     await img.decode();
     const cv = document.createElement("canvas");
     cv.width = Math.ceil(w * scale); cv.height = Math.ceil(h * scale);
     const g = cv.getContext("2d");
-    g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
-    return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error(T("ảnh quá lớn, hãy giảm độ phân giải"))), "image/png"));
+    if (!transparent) { g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height); }
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error(T("ảnh quá lớn, hãy giảm độ phân giải"))), "image/png"));
+    if (!meta || typeof DiagramMeta === "undefined") return blob;
+    const raw = new Uint8Array(await blob.arrayBuffer());
+    return new Blob([DiagramMeta.embedInPng(raw, meta)], { type: "image/png" });
   }
+
   return { svgText, png };
 })();
 // Pan (drag) + zoom (wheel around cursor, two-finger pinch) of one stage inside its view; the transform lives on the stage only, never on body/html.
 const PanZoomCtl = {
   attach(view, stage, onScale = () => {}) {
-    const touches = new Map();
+    const touches = new Map(), listeners = [];
     let s = 1, x = 0, y = 0, drag = null, pinch = null;
-    const apply = () => { stage.style.transform = `translate(${x}px,${y}px) scale(${s})`; onScale(s); };
+    const apply = () => {
+      stage.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+      onScale(s);
+      for (const fn of listeners) fn({ x, y, s });
+    };
     function zoomAt(f, cx, cy) { const n = Math.min(20, Math.max(0.05, s * f)); x = cx - (cx - x) * n / s; y = cy - (cy - y) * n / s; s = n; apply(); }
     // false while the view or the stage has no size yet (hidden tab, nothing drawn).
     function center(scale) {
@@ -10402,6 +10511,14 @@ const PanZoomCtl = {
       s = scale ?? Math.min((r.width - 32) / w, (r.height - 32) / h);
       x = (r.width - w * s) / 2; y = Math.max(16, (r.height - h * s) / 2); apply();
       return true;
+    }
+    function setPos(nx, ny, ns = s) { s = Math.min(20, Math.max(0.05, ns)); x = nx; y = ny; apply(); }
+    function focusBox(bx, by, bw, bh) {
+      const r = view.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const fitS = Math.min((r.width * 0.65) / Math.max(bw, 40), (r.height * 0.65) / Math.max(bh, 40));
+      const ns = Math.min(2.5, Math.max(0.6, fitS));
+      setPos(r.width / 2 - (bx + bw / 2) * ns, r.height / 2 - (by + bh / 2) * ns, ns);
     }
     const mid = f => { const r = view.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); };
     view.addEventListener("wheel", e => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
@@ -10416,7 +10533,9 @@ const PanZoomCtl = {
     });
     const stop = e => { touches.delete(e.pointerId); seat(); if (!touches.size) view.classList.remove("grab"); };
     view.addEventListener("pointerup", stop); view.addEventListener("pointercancel", stop);
-    return { center, zoom: mid, get scale() { return s; } };
+    const onChange = fn => { listeners.push(fn); };
+    const getState = () => ({ x, y, s });
+    return { center, zoom: mid, setPos, focusBox, onChange, getState, get scale() { return s; } };
   },
 };
 // Which preview a tab gets: diagram engines render in the sandbox page (tools/one-editor-preview-sandbox.html), the rest in this page; null = no preview.
@@ -10560,7 +10679,10 @@ const DrawioEmbed = (() => {
 
   // Reloading identical XML would wipe the editor's undo stack.
   function load(xml) { if (!live) pending = xml; else if (xml !== shown) send(xml); }
-  const exportAs = format => post({ action: "export", format, spinKey: "export", ...(format === "png" ? { scale: 2 } : {}) });
+  const exportAs = (format, { scale = 2, transparent = false } = {}) => post({
+    action: "export", format, spinKey: "export",
+    ...(format === "png" ? { scale, ...(transparent ? { background: "none" } : {}) } : {}),
+  });
 
   function validate(xml) {
     const doc = new DOMParser().parseFromString(xml, "application/xml"), bad = doc.querySelector("parsererror");

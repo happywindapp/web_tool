@@ -213,6 +213,7 @@ I18n.add({
   "Nhuận tháng {m}": "Leap month {m}",
   "Không nhuận": "No leap month",
   "{n} ngày lễ chính thức": "{n} public holidays",
+  "Sự kiện hằng năm": "Annual events",
   "Đáo hạn {c}": "{c} expiry",
 
   // Trading futures expiry & Pro Calc link
