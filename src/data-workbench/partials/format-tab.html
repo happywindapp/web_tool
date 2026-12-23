@@ -5,14 +5,42 @@
     <select id="fmt-indent" title="Thụt lề"><option value="2">Thụt 2 dấu cách</option><option value="3">Thụt 3 dấu cách</option><option value="4">Thụt 4 dấu cách</option><option value="8">Thụt 8 dấu cách</option><option value="tab">Thụt bằng Tab</option></select>
     <label class="chk" title="Chỉ áp dụng cho JSON"><input id="fmt-sort" type="checkbox">Sắp xếp khóa A→Z</label>
     <label class="chk" title="JSON bị stringify trong chuỗi (thường gặp trong log/Kafka) → mở ra thành object. Chỉ giải chuỗi đã là JSON hợp lệ."><input id="fmt-nested" type="checkbox">Giải chuỗi JSON lồng</label>
+    <label class="chk" title="Chỉ áp dụng cho JSON: bỏ các khóa có giá trị null hoặc chuỗi rỗng"><input id="fmt-strip" type="checkbox">Bỏ null/rỗng</label>
     <span class="sep"></span>
     <button id="fmt-check">Kiểm tra</button>
     <button id="fmt-run" class="main" title="Ctrl+Enter" data-pane-go="1">Format &amp; sửa lỗi</button>
     <button id="fmt-min" data-pane-go="1">Thu gọn 1 dòng</button>
     <button id="fmt-escape" data-pane-go="1" title="Thu gọn rồi bọc thành 1 chuỗi JSON (thoát &quot; và xuống dòng) để nhúng vào JSON/code khác">Thành chuỗi JSON</button>
+    <button id="fmt-unescape" data-pane-go="1" title="Giải thoát chuỗi JSON bị escape (vd từ log) thành văn bản gốc">Giải thoát</button>
+    <button id="fmt-query-toggle" title="Lọc nhánh bằng JSONPath (JSON) hoặc XPath (XML/HTML)">Truy vấn</button>
+    <button id="fmt-redact-toggle" title="Che giá trị các trường nhạy cảm (mật khẩu, token, SĐT, email…) trước khi chia sẻ">Che nhạy cảm</button>
+    <button id="fmt-schema-toggle" title="Kiểm tra JSON theo một JSON Schema">Kiểm Schema</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
     <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option></select>
     <span class="muted" id="fmt-kind-now"></span>
+  </div>
+  <div id="fmt-subbars" class="subbars">
+    <div id="fmt-query-bar" class="subbar" hidden>
+      <b id="fmt-q-lbl">JSONPath / XPath</b>
+      <input id="fmt-q-expr" type="text" class="grow" placeholder="vd: $.items[?(@.qty>1)].sku hoặc //book[@id='1']/title">
+      <button id="fmt-q-run" class="main" data-pane-go="1">Lọc</button>
+      <button id="fmt-q-close">✕</button>
+    </div>
+    <div id="fmt-redact-bar" class="subbar" hidden>
+      <b>Khóa cần che</b>
+      <input id="fmt-red-keys" type="text" class="grow" placeholder="password, token, secret, phone, email…">
+      <button id="fmt-red-run" class="main" data-pane-go="1">Che ngay</button>
+      <button id="fmt-red-close">✕</button>
+    </div>
+    <div id="fmt-schema-bar" class="subbar subbar-col" hidden>
+      <div class="subbar-row">
+        <b>JSON Schema</b>
+        <button id="fmt-sc-gen" title="Sinh JSON Schema mẫu từ dữ liệu nguồn hiện tại">Sinh từ nguồn</button>
+        <button id="fmt-sc-run" class="main">Kiểm tra Schema</button>
+        <button id="fmt-sc-close">✕</button>
+      </div>
+      <textarea id="fmt-sc-text" class="code sc-in" spellcheck="false" placeholder="Dán JSON Schema vào đây hoặc bấm “Sinh từ nguồn”…"></textarea>
+    </div>
   </div>
   <div class="seg pane-switch"><button>Nội dung gốc</button><button>Kết quả</button></div>
   <div class="work pane-scroller">
@@ -24,7 +52,18 @@
       <div class="bar" id="fmt-out-bar"><b>Kết quả</b><span class="seg" id="fmt-view"><button data-view="out" class="on">Văn bản</button><button data-view="tree">Cây dữ liệu</button></span>
         <button id="fmt-copy">Sao chép</button><button id="fmt-save">Tải về</button><button id="fmt-use" data-pane-go="0" title="Đưa kết quả sang ô bên trái để sửa tiếp">← Dùng kết quả</button>
         <select id="fmt-send"></select></div>
-      <div class="out-wrap"><div class="ed" id="fmt-out-ed"><textarea id="fmt-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái"></textarea></div><div id="fmt-tree" class="tree" data-i18n-skip hidden></div></div>
+      <div class="out-wrap">
+        <div class="ed" id="fmt-out-ed"><textarea id="fmt-out" class="code" spellcheck="false" placeholder="Kết quả hiện ở đây — sửa trực tiếp được, tự đồng bộ về ô bên trái"></textarea></div>
+        <div id="fmt-tree-wrap" class="tree-wrap" hidden>
+          <div class="tree-bar">
+            <input id="fmt-tree-q" type="text" placeholder="Tìm khóa / giá trị trên cây…">
+            <button id="fmt-tree-exp">Mở hết</button>
+            <button id="fmt-tree-col">Thu gọn</button>
+            <span class="muted hint" id="fmt-tree-hint">Bấm # để chép đường dẫn · Shift+# chép nhánh</span>
+          </div>
+          <div id="fmt-tree" class="tree" data-i18n-skip></div>
+        </div>
+      </div>
     </section>
   </div>
   <footer class="report">
@@ -34,6 +73,6 @@
     </div>
     <div class="muted" id="fmt-info"></div>
     <ol id="fmt-msgs" class="msgs"></ol>
-    <div class="muted hint">Bấm vào một dòng lỗi để nhảy tới vị trí đó. Tự sửa lỗi là “đoán” ý định ban đầu, nên luôn đọc lại danh sách thay đổi.</div>
+    <div class="muted hint">Bấm vào một dòng lỗi để nhảy tới vị trí đó. Tự sửa lỗi là “đoán” ý định ban đầu, nên luôn đọc lại danh sách thay đổi. Ctrl+F tìm · Ctrl+H thay thế.</div>
   </footer>
 </section>

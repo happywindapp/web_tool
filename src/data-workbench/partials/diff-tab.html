@@ -1,15 +1,22 @@
 <section class="panel" data-wb-panel="diff" hidden>
   <div class="toolbar">
-    <select id="df-mode" title="Cách so sánh"><option value="auto">Tự nhận diện</option><option value="text">Văn bản theo dòng</option><option value="json">JSON theo cấu trúc (bỏ qua thứ tự khóa)</option><option value="markup">XML / HTML: format rồi so</option></select>
-    <label class="chk"><input id="df-ws" type="checkbox">Bỏ qua khoảng trắng</label>
-    <label class="chk"><input id="df-case" type="checkbox">Không phân biệt hoa/thường</label>
-    <label class="chk"><input id="df-ctx" type="checkbox" checked>Chỉ hiện vùng khác (±3 dòng)</label>
+    <select id="df-mode" title="Cách so sánh"><option value="auto">Tự nhận diện</option><option value="text">Văn bản theo dòng</option><option value="json">JSON theo cấu trúc (bỏ qua thứ tự khóa)</option><option value="markup">XML / HTML: format rồi so</option><option value="table">Bảng theo khóa (CSV / JSON mảng)</option></select>
+    <label class="chk" data-df-line><input id="df-ws" type="checkbox">Bỏ qua khoảng trắng</label>
+    <label class="chk" data-df-line><input id="df-case" type="checkbox">Không phân biệt hoa/thường</label>
+    <label class="chk" data-df-line><input id="df-ctx" type="checkbox" checked>Chỉ hiện vùng khác (±3 dòng)</label>
+    <label data-df-json title="Danh sách khóa cần bỏ qua ở mọi cấp (ngăn bằng dấu phẩy)">Bỏ khóa <input id="df-ignore" type="text" class="short" placeholder="ts, reqId"></label>
+    <label class="chk" data-df-json title="Sắp xếp phần tử mảng trước khi so"><input id="df-arr-order" type="checkbox">Bỏ thứ tự mảng</label>
+    <label data-df-json title="Ghép phần tử mảng object theo khóa (vd id, code)">Ghép mảng theo <input id="df-arr-key" type="text" class="short" placeholder="id"></label>
+    <label data-df-tbl title="Cột khóa để ghép 2 bảng (để trống để tự đoán, nhiều cột ngăn bằng dấu phẩy)">Cột khóa <input id="df-tbl-key" type="text" class="short" placeholder="id"></label>
+    <select id="df-tbl-show" data-df-tbl title="Lọc hàng đối chiếu"><option value="all">Tất cả hàng</option><option value="diff">Chỉ hàng khác</option><option value="left">Chỉ có bên trái</option><option value="right">Chỉ có bên phải</option><option value="same">Hàng giống nhau</option><option value="dup">Khóa bị trùng</option></select>
     <span class="sep"></span>
     <button id="df-run" class="main" title="Ctrl+Enter" data-pane-go="2">So sánh</button>
     <button id="df-swap">⇄ Đổi bên</button>
-    <button id="df-next">↓ Chỗ khác tiếp theo</button>
+    <button id="df-prev" title="Chỗ khác trước">↑ Trước</button>
+    <button id="df-next" title="Chỗ khác tiếp theo">↓ Tiếp</button>
+    <select id="df-export" title="Sao chép / tải kết quả so sánh"><option value="">Xuất Diff…</option><option value="unified">Chép Unified (.patch)</option><option value="jsonpatch">Chép JSON Patch (RFC 6902)</option><option value="csv">Tải CSV đối chiếu</option></select>
     <button id="df-clear" data-pane-go="0">Xoá</button>
-    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option></select>
+    <select id="df-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON 2 phiên bản</option><option value="text">File cấu hình</option><option value="table">Đối chiếu bảng CSV</option></select>
   </div>
   <div class="seg pane-switch"><button>Bên trái (cũ)</button><button>Bên phải (mới)</button><button>Kết quả</button></div>
   <div class="diff-body pane-scroller">
@@ -31,6 +38,6 @@
       <!-- @include partials/author-credit-in-footer.html -->
     </div>
     <ol id="df-msgs" class="msgs"></ol>
-    <div class="muted hint">JSON: so theo cấu trúc nên đổi thứ tự khóa không tính là khác; danh sách bên trên liệt kê từng đường dẫn thay đổi. Kéo thả file: vào bên trái nếu đang trống, ngược lại vào bên phải.</div>
+    <div class="muted hint">JSON: so theo cấu trúc (có thể bỏ khóa, bỏ thứ tự mảng hoặc ghép mảng theo id); bấm đường dẫn khác biệt để cuộn tới đúng dòng. Kéo thả file: vào bên trái nếu trống, ngược lại vào bên phải.</div>
   </footer>
 </section>

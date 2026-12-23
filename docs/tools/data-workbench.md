@@ -1,4 +1,4 @@
-# Tool: Data Workbench (Format · Chuyển đổi · Bảng CSV · So sánh · Format CSS·JS)
+# Tool: Data Workbench (Format · Chuyển đổi · Bảng CSV · So sánh · Format CSS·JS·SQL)
 
 > File chạy: [`tools/data-workbench.html`](../../tools/data-workbench.html) — **FILE SINH RA** từ
 > [`src/data-workbench/`](../../src/data-workbench/) bằng `pwsh scripts/build-data-workbench-single-file.ps1` (ADR #7).
@@ -93,10 +93,15 @@ HTML: tên thẻ/thuộc tính hạ chữ thường; `script style textarea titl
 ## 7. Đầu ra
 
 - Format: thụt 2 / 3 / 4 / 8 dấu cách / Tab. Minify: 1 dòng, markup bỏ comment.
-- **Sắp xếp khóa A→Z** (JSON, đệ quy, sort ổn định nên khoá trùng giữ thứ tự).
+- **Sắp xếp khóa A→Z** (JSON, đệ quy, sort ổn định nên khoá trùng giữ thứ tự) · **Bỏ null/rỗng** (bỏ đệ quy khóa có giá trị `null` hoặc `""`).
 - **Giải chuỗi JSON lồng**: chuỗi mà bản thân đã là JSON **hợp lệ strict** (`"{\"a\":1}"`) → object/mảng, đệ quy;
   không đoán trong chuỗi lỗi. Ghi 1 dòng thông tin vào danh sách (không tính là lỗi).
-- **Thành chuỗi JSON**: kết quả thu gọn bọc `JSON.stringify` — để nhúng payload vào JSON/code khác.
+- **Thành chuỗi JSON** / **Giải thoát (Unescape)**: bọc kết quả thành 1 chuỗi JSON hoặc giải thoát ngược chuỗi JSON escape từ log (`"{\"a\":1}"` hoặc `{\"a\":1}`).
+- **Truy vấn JSONPath / XPath** (`JsonPath`, `XPathQuery`): lọc nhanh nhánh JSON hoặc node XML/HTML, xem kết quả và gửi sang tab khác.
+- **Che nhạy cảm (Redact PII)** (`FormatExtras`): che giá trị của các khóa nhạy cảm (`password`, `token`, `secret`, `phone`, `email`, `accountNo`… tuỳ chỉnh được) trên JSON/XML/HTML trước khi chia sẻ.
+- **Kiểm Schema** (`FormatExtras.validateSchema` + `JsonSchemaGen`): sinh JSON Schema mẫu từ nguồn hoặc dán schema để kiểm tra kiểu, `required`, `properties`, `additionalProperties`, `enum`, `const`, `minimum/maximum`, `minLength/maxLength`, `pattern`, `format`, `$ref` cục bộ.
+- **Cây dữ liệu**: tìm kiếm key/value trực tiếp, nút **Mở hết / Thu gọn**, nút `#` để chép JSONPath/XPath (giữ `Shift+#` để chép cả nhánh JSON/XML con).
+- **Tìm & Thay thế (`Ctrl+F` / `Ctrl+H`)**: áp dụng cho mọi ô nhập `LineEditor` (hỗ trợ Regex, phân biệt hoa/thường, đếm kết quả khớp).
 - Thống kê: số nút + độ sâu (JSON) / số thẻ + độ sâu (XML/HTML), dung lượng kết quả so với gốc.
 - Tải về: `<tên-gốc>.formatted.<đuôi-gốc>`; dán tay thì `ket-qua.formatted.<json|xml|html>`.
 - **Tự sửa là đoán ý định** — UI nhắc người dùng luôn đọc lại danh sách thay đổi.
@@ -134,11 +139,16 @@ số tiền không mất chính xác; khoá gán bằng `Object.defineProperty` 
 
 ```text
 nguồn ──read──► value model ──write──► đích
- JSON  : JsonTool.parse (chịu lỗi, có fixes)        JSON / JS object (khoá hợp lệ không nháy, chuỗi nháy đơn)
- YAML  : js-yaml loadAll, CORE_SCHEMA (không Date)   YAML : js-yaml dump; số không khứ hồi được qua Number → chuỗi + ghi chú
- XML   : MarkupTool.build (chịu lỗi) → XmlMap        XML  : thuộc tính "@x", "#text", mảng → lặp thẻ, tên sai → "_" + ghi chú
- CSV/TSV: CsvTool.parse → TableShape.fromTable       CSV/TSV/SQL/Markdown/HTML: TableShape.toTable → Writers
+ JSON   : JsonTool.parse (chịu lỗi, có fixes)        JSON / JS object / JSONL / Query String
+ YAML   : js-yaml loadAll, CORE_SCHEMA (không Date)  YAML / TOML / .env
+ TOML/.env/JSONL/Query: ExtraFormats (thuần JS)      XML : thuộc tính "@x", "#text", mảng → lặp thẻ
+ XML    : MarkupTool.build (chịu lỗi) → XmlMap       CSV/TSV/Markdown/HTML/SQL (INSERT · CREATE TABLE · UPDATE): TableShape → Writers/SqlExtra
+ CSV/TSV: CsvTool.parse → TableShape.fromTable       JSON Schema (JsonSchemaGen) · Go/TS/C#/Java/C++ (TypeGen)
 ```
+
+- **Chọn cột xuất**: với các đích dạng bảng (`CSV/TSV/SQL/Markdown/HTML`), nút **Chọn cột** cho tick chọn/ẩn bớt cột trước khi xuất.
+- **SQL CREATE TABLE (DDL)** & **SQL UPDATE**: `SqlExtra` tự suy kiểu cột (`BIGINT`, `NUMERIC/DECIMAL`, `BOOLEAN/BIT`, `DATE`, `TIMESTAMP`, `VARCHAR/NVARCHAR/TEXT`) + `NOT NULL` cho cả 4 hệ CSDL; `SQL UPDATE` nhận cột khóa (mặc định `id` hoặc cột đầu).
+- **Sinh kiểu & Schema**: nối `TypeGen` (`Go struct`, `TypeScript`, `C# class`, `Java class`, `C++ struct`) và `JsonSchemaGen` (Draft 2020-12) với ô **Tên kiểu**.
 
 | Luật | Chi tiết |
 |------|----------|
@@ -158,7 +168,11 @@ nguồn ──read──► value model ──write──► đích
   Ghi `fixes`: ô mở nháy không đóng (tự đóng cuối file), ký tự sau nháy đóng (nối vào ô), bỏ dòng trống, hàng lệch số cột (thiếu → để trống, thừa → thêm cột).
 - Bảng mã: UTF-8, UTF-16 LE, Windows-1258, Windows-1252 (`FileReader.readAsText`) — đổi bảng mã/dấu phân cách là đọc lại (mất chỗ đã sửa).
 - Sắp xếp: số thập phân so theo số, còn lại `Intl.Collator("vi", {numeric})`; lọc = chứa chuỗi (không phân biệt hoa thường).
-- **Lọc theo cột** (`ColFilter`): nút ⏷ ở tiêu đề ⇒ `chứa / bằng / khác`; chuột phải vào ô ⇒ `Chỉ hiện` / `Loại trừ` giá trị; mỗi bộ lọc là 1 chip ✕, cộng dồn với ô lọc chữ. Xoá cột ⇒ bỏ bộ lọc của cột đó; nạp dữ liệu mới ⇒ xoá hết bộ lọc.
+- **Lọc theo cột** (`CsvPopovers` + `CsvExtras`): nút ⏷ ở tiêu đề ⇒ `chứa / bằng / khác / khoảng (Từ…Đến) / rỗng / không rỗng / Regex`; chuột phải vào ô ⇒ `Chỉ hiện` / `Loại trừ` giá trị; mỗi bộ lọc là 1 chip ✕, cộng dồn với ô lọc chữ.
+- **Thống kê cột (`Σ`)**: bấm nút `Σ` trên tiêu đề cột xem tổng hàng, số ô có dữ liệu, rỗng, số giá trị duy nhất, và `Sum / Avg / Min / Max` (tính trên tập hàng đang lọc).
+- **Hoàn tác / Làm lại (`Ctrl+Z` / `Ctrl+Y`)** (≤ 30 bước) + cảnh báo `beforeunload` khi có sửa tay chưa tải.
+- **Công cụ bảng**: **Xoá dòng trùng (Deduplicate)** theo 1 cột hoặc toàn hàng, **Cắt khoảng trắng**, **Chuyển vị (Transpose)**, **Tìm & Thay thế** (hỗ trợ Regex, theo 1 cột hoặc toàn bảng).
+- **Chỉ tải hàng đang lọc**: checkbox cạnh nút **Tải CSV** (cũng áp dụng cho *Gửi kết quả sang…*) để chỉ xuất tập hàng khớp bộ lọc hiện tại.
 - **Đổi chỗ cột**: kéo tay nắm ⠿ của tiêu đề thả lên cột khác ⇒ di chuyển cột **trong dữ liệu** (file tải về theo thứ tự mới), sắp xếp/bộ lọc đi theo cột.
 - **Giữ số cho Excel** (checkbox khi tải): ô có 0 ở đầu, > 15 chữ số, số lẻ có 0 cuối, giờ `HH:MM(:SS(.fff))` ghi thành `="…"` (`TextUtil.excelExact`) để Excel không làm tròn/cắt.
 - Sửa ô/tên cột: `contenteditable`, Enter xác nhận, Esc huỷ. Phân trang 500 hàng. Cột toàn số căn phải.
@@ -169,20 +183,21 @@ nguồn ──read──► value model ──write──► đích
 | Kiểu | Cách làm |
 |------|----------|
 | Theo dòng | Myers O(ND) (`SeqDiff`), cắt phần đầu/cuối giống nhau trước; tuỳ chọn bỏ khoảng trắng / hoa-thường |
-| JSON theo cấu trúc | Parse chịu lỗi 2 bên → sort khoá → pretty → diff dòng; kèm danh sách đường dẫn `+ − ~ $.a.b[0]` (`JsonDiff`, mảng so theo chỉ số) |
+| JSON theo cấu trúc | Parse chịu lỗi 2 bên → chuẩn hoá (`DiffExtras.normalizeAst`: bỏ danh sách khóa `ignoreKeys`, sắp xếp mảng hoặc ghép mảng object theo khóa `arrayKey`) → pretty → diff dòng; kèm danh sách đường dẫn `+ − ~ $.a.b[0]` (**bấm để cuộn tới đúng dòng trên bảng diff**) |
 | XML/HTML | `MarkupTool` format 2 bên rồi diff dòng |
+| Bảng theo khóa (CSV / JSON mảng) | `DiffTableView` + `TableCmp`: ghép 2 bảng theo cột khóa (tự đoán `id`/`code` hoặc nhập tay), lọc `all / diff / left / right / same / dup`, tô ô thay đổi, tải CSV đối chiếu |
 | Tự nhận diện | Cả 2 bắt đầu `{`/`[` → JSON; cả 2 bắt đầu `<` → XML/HTML; còn lại theo dòng |
+
+- Điều hướng `↑ Trước` / `↓ Tiếp` và dropdown **Xuất Diff…**: chép **Unified diff (`.patch`)**, **JSON Patch (RFC 6902)**, hoặc **Tải CSV đối chiếu**.
 
 Hiển thị song song; cặp dòng xoá/thêm ghép thành "sửa" có tô ký tự khác (diff ký tự khi tổng ≤ 4.000 ký tự).
 Vùng giống nhau > ±3 dòng thu gọn, bấm để mở. Giới hạn: > 3.000 chỗ khác ⇒ dừng, báo so từng phần.
 
-## 12. Tab Format CSS · JS
+## 12. Tab Format CSS · JS · SQL
 
-- `js_beautify` / `css_beautify` (js-beautify 1.15.1, MIT, nhúng trong file). Tuỳ chọn: thụt, vị trí `{`, số dòng trống giữ lại
-  (`max_preserve_newlines` = N lần xuống dòng ⇒ N−1 dòng trống), ngắt dòng 80/120, `.method()` mỗi dòng, giải `\xNN \uNNNN`, JSX.
+- `js_beautify` / `css_beautify` (js-beautify 1.15.1, MIT, nhúng trong file) cho CSS/JS; **SQL** dùng `SqlFormat` thuần offline (ngắt dòng theo mệnh đề `SELECT/FROM/JOIN/WHERE/GROUP BY/ORDER BY…`, thụt truy vấn con, tuỳ chọn **Từ khóa IN HOA**, thu gọn 1 dòng).
 - Sau format JS: kiểm tra cú pháp bằng `new Function(code)` — **chỉ biên dịch, không chạy**; bỏ qua với JSX, TypeScript, ES module.
-- Thu gọn CSS (`CssMin`): bỏ chú thích, gộp khoảng trắng ngoài chuỗi; **giữ** khoảng trắng có nghĩa (`calc(a - b)`, `a :hover`, `and (`).
-  Thu gọn JS chưa hỗ trợ (cần bộ nén chuyên dụng).
+- Thu gọn CSS (`CssMin`) & SQL (`SqlFormat.minify`): bỏ chú thích, gộp khoảng trắng ngoài chuỗi; CSS giữ khoảng trắng có nghĩa (`calc(a - b)`, `a :hover`, `and (`). Thu gọn JS chưa hỗ trợ.
 
 ## 13. Module & build
 

@@ -62,41 +62,76 @@ const ViewRender = (() => {
     }).join("\n");
   }
 
-  const highlight = (code, kind) => code.length > 1500000 ? esc(code)
-    : kind === "json" ? json(code) : kind === "xml" || kind === "html" ? markup(code)
-    : kind === "js" ? script(code) : kind === "css" ? css(code)
-    : kind === "csv" || kind === "tsv" ? csv(code, kind) : kind === "yaml" ? yaml(code) : esc(code);
+  function sql(code) {
+    return code.replace(/(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_][A-Za-z0-9_]*\b)|([^\w'"`/-]+|[\s\S])/g,
+      (m, com, str, num, word) => com ? span("c", com) : str ? span("s", str) : num ? span("n", num)
+        : word ? (typeof SqlFormat !== "undefined" && SqlFormat.KW.has(word.toUpperCase()) ? span("k", word) : esc(word)) : esc(m));
+  }
 
-  // leaves (optional array) collects editable leaf nodes; their value span gets data-lf=<index>.
-  function tree(model, kind, limit = 4000, leaves = null) {
+  function toml(code) {
+    return code.split("\n").map(line => {
+      if (/^\s*#/.test(line)) return span("c", line);
+      if (/^\s*\[/.test(line)) return span("tn", line);
+      const eq = line.indexOf("=");
+      if (eq > 0) return span("k", line.slice(0, eq)) + span("p", "=") + yamlValue(line.slice(eq + 1));
+      return esc(line);
+    }).join("\n");
+  }
+
+  const highlight = (code, kind) => code.length > 1500000 ? esc(code)
+    : kind === "json" || kind === "jsonl" || kind === "jsonschema" ? json(code)
+    : kind === "xml" || kind === "html" ? markup(code)
+    : kind === "js" || kind === "ts" || kind === "go" || kind === "cs" || kind === "java" || kind === "cpp" ? script(code)
+    : kind === "css" ? css(code) : kind === "sql" || kind === "sqlddl" || kind === "sqlupd" ? sql(code)
+    : kind === "csv" || kind === "tsv" ? csv(code, kind) : kind === "yaml" ? yaml(code)
+    : kind === "toml" || kind === "env" ? toml(code) : esc(code);
+
+  // leaves (optional array) collects editable leaf nodes; paths (optional array) stores { path, node } for Copy Path / Copy Subtree.
+  function tree(model, kind, limit = 4000, leaves = null, paths = null) {
     let count = 0;
     const more = () => `<div class="muted">${T("… còn nữa (cây chỉ hiển thị {n} nút đầu tiên)", { n: limit })}</div>`;
-    const leaf = (k, v, cls, node) => {
-      if (!leaves || !node) return `<div class="leaf">${k}${span(cls, v)}</div>`;
-      leaves.push(node);
-      return `<div class="leaf">${k}<span class="${cls} tv-edit" data-lf="${leaves.length - 1}">${esc(v)}</span></div>`;
+    const pBtn = (path, node) => {
+      if (!paths) return "";
+      paths.push({ path, node });
+      const i = paths.length - 1, tip = esc(T("Chép đường dẫn: {p}", { p: path }));
+      return ` <button type="button" class="tv-act" data-cp="${i}" title="${tip}">#</button>`;
     };
-    function jnode(n, key) {
+    const leaf = (k, v, cls, node, path = "") => {
+      const act = path ? pBtn(path, node) : "";
+      if (!leaves || !node) return `<div class="leaf" data-path="${esc(path)}">${k}${span(cls, v)}${act}</div>`;
+      leaves.push(node);
+      return `<div class="leaf" data-path="${esc(path)}">${k}<span class="${cls} tv-edit" data-lf="${leaves.length - 1}">${esc(v)}</span>${act}</div>`;
+    };
+    const jSeg = (p, k) => typeof k === "number" ? `${p}[${k}]` : /^[A-Za-z_$][\w$]*$/.test(k) ? `${p}.${k}` : `${p}[${JSON.stringify(k)}]`;
+    function jnode(n, key, path = "$") {
       if (++count > limit) return count === limit + 1 ? more() : "";
       const k = key === undefined ? "" : `${span("k", key)}: `;
-      if (n.t === "str") return leaf(k, JSON.stringify(n.v), "s", n);
-      if (n.t === "num") return leaf(k, n.raw, "n", n);
-      if (n.t === "lit") return leaf(k, n.v, "l", n);
+      if (n.t === "str") return leaf(k, JSON.stringify(n.v), "s", n, path);
+      if (n.t === "num") return leaf(k, n.raw, "n", n, path);
+      if (n.t === "lit") return leaf(k, n.v, "l", n, path);
       const sum = n.t === "obj" ? `{ ${T("{n} khóa", { n: n.items.length })} }` : `[ ${T("{n} phần tử", { n: n.items.length })} ]`;
-      const inner = n.items.map((it, i) => n.t === "obj" ? jnode(it.v, JSON.stringify(it.k)) : jnode(it, String(i))).join("");
-      return `<details ${count < 60 ? "open" : ""}><summary>${k}<span class="muted">${sum}</span></summary>${inner}</details>`;
+      const inner = n.items.map((it, i) => n.t === "obj" ? jnode(it.v, JSON.stringify(it.k), jSeg(path, it.k)) : jnode(it, String(i), jSeg(path, i))).join("");
+      return `<details ${count < 60 ? "open" : ""} data-path="${esc(path)}"><summary>${k}<span class="muted">${sum}</span>${pBtn(path, n)}</summary>${inner}</details>`;
     }
-    function mnode(n) {
+    function mnode(n, parentPath = "", idx = 0) {
       if (++count > limit) return count === limit + 1 ? more() : "";
-      if (n.text !== undefined) return n.text.trim() ? leaf("", n.text.trim().slice(0, 300), "s", n) : "";
+      if (n.text !== undefined) return n.text.trim() ? leaf("", n.text.trim().slice(0, 300), "s", n, parentPath + "/text()") : "";
       if (n.comment) return leaf("", n.comment.slice(0, 200), "c");
       if (n.cdata || n.pi || n.doctype) return leaf("", (n.cdata || n.pi || n.doctype).slice(0, 200), "d");
+      const curPath = `${parentPath}/${n.name}${idx ? `[${idx}]` : ""}`;
       const at = n.attrs.map(a => ` ${span("an", a.n)}${a.v === null ? "" : "=" + span("av", '"' + a.v + '"')}`).join("");
-      const kids = n.raw !== undefined ? (n.raw.trim() ? leaf("", n.raw.trim().slice(0, 300), "s") : "") : n.children.map(mnode).join("");
+      const counts = new Map(), seen = new Map();
+      if (n.children) n.children.forEach(c => { if (c.name) counts.set(c.name, (counts.get(c.name) || 0) + 1); });
+      const kids = n.raw !== undefined ? (n.raw.trim() ? leaf("", n.raw.trim().slice(0, 300), "s") : "")
+        : n.children.map(c => {
+          if (!c.name) return mnode(c, curPath, 0);
+          const k = (seen.get(c.name) || 0) + 1; seen.set(c.name, k);
+          return mnode(c, curPath, counts.get(c.name) > 1 ? k : 0);
+        }).join("");
       const head = `${span("t", "<")}${span("tn", n.name)}${at}${span("t", ">")}`;
-      return kids ? `<details ${count < 80 ? "open" : ""}><summary>${head}</summary>${kids}</details>` : `<div class="leaf">${head}</div>`;
+      return kids ? `<details ${count < 80 ? "open" : ""} data-path="${esc(curPath)}"><summary>${head}${pBtn(curPath, n)}</summary>${kids}</details>` : `<div class="leaf" data-path="${esc(curPath)}">${head}${pBtn(curPath, n)}</div>`;
     }
-    return kind === "json" ? jnode(model) : model.children.map(mnode).join("");
+    return kind === "json" ? jnode(model) : model.children.map(c => mnode(c, "", 0)).join("");
   }
 
   return { highlight, tree, esc };

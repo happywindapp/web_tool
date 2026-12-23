@@ -180,8 +180,66 @@
   pre.raw .d { color:var(--muted); }
   .empty { padding:24px 12px; color:var(--muted); text-align:center; }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
-  @media (max-width: 900px) { .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(480px, 3fr) minmax(300px, 2fr); overflow-y:auto; } }
+  /* Mode switcher + alternate mode views (Diff, Compose, Stats, Ref) */
+  .mode-seg { margin-left:4px; } .mode-seg button { padding:3px 9px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .mode-seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; }
+  .mode-sel { display:none; max-width:9.5em; }
+  body.alt-mode .pane-switch { display:none !important; }
+  .mode-view { display:flex; flex-direction:column; gap:10px; padding:10px 16px; min-height:0; overflow:auto; }
+  .mode-view[hidden] { display:none !important; }
+  .mode-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 10px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  .mode-bar input[type=text] { min-width:200px; flex:1 1 220px; }
+  .th-sort { margin-left:4px; padding:0 3px; border:0; background:transparent; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); cursor:pointer; }
+  .th-sort.on, .th-sort:hover { color:var(--acc); }
+  td.dt-col { color:var(--muted); text-align:right; }
+  button.tag-q { margin-left:6px; padding:0 4px; border:0; background:transparent; opacity:.45; cursor:pointer; font-size:calc(11px * var(--ui-k, 1)); }
+  table.fields tr:hover button.tag-q, button.tag-q:focus { opacity:1; }
+  .lc-card { padding:6px 10px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--acc) 7%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .lc-row { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
+  .lc-pill { padding:1px 7px; border-radius:10px; background:var(--gut); font-weight:600; }
+  .lc-acts { margin-left:auto; display:flex; gap:6px; align-items:center; }
+  .lc-acts a.is-disabled { opacity:.5; pointer-events:none; }
+  .totals-bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:4px 10px; border-top:1px solid var(--line); background:var(--gut); font-size:calc(12px * var(--ui-k, 1)); }
+  .tot-buy { color:var(--good); } .tot-sell { color:var(--bad); } .tot-sep { color:var(--muted); }
+  .tot-sess { margin-left:auto; padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); color:var(--warn); }
+  .df-inputs { display:grid; grid-template-columns:1fr 1fr; gap:10px; min-height:130px; }
+  .df-inputs textarea { min-height:92px; width:100%; border:0; resize:vertical; }
+  .df-result { flex:1 1 260px; min-height:220px; }
+  .df-sum { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; }
+  .df-badge { padding:1px 7px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; }
+  .df-badge.df-diff { background:color-mix(in srgb, var(--warn) 22%, transparent); color:var(--warn); }
+  .df-badge.df-a { background:var(--del); color:var(--bad); }
+  .df-badge.df-b { background:color-mix(in srgb, var(--good) 20%, transparent); color:var(--good); }
+  .df-badge.df-same { background:var(--gut); color:var(--muted); }
+  tr.df-diff td { background:color-mix(in srgb, var(--warn) 14%, transparent); }
+  tr.df-onlyA td { background:var(--del); }
+  tr.df-onlyB td { background:color-mix(in srgb, var(--good) 14%, transparent); }
+  td.df-st { font-weight:700; text-align:center; width:36px; }
+  .cp-grid, .rf-grid { display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(300px, 1fr); gap:10px; flex:1 1 320px; min-height:0; }
+  .cp-table input, .cp-table select { width:100%; font:inherit; padding:2px 5px; }
+  .cp-table input.cp-t { width:72px; }
+  .cp-ops { white-space:nowrap; } .cp-ops button { padding:1px 5px; margin-left:2px; }
+  .cp-prev-box { padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .st-kpis { display:flex; flex-wrap:wrap; gap:10px; flex:1 1 auto; }
+  .kpi { display:flex; flex-direction:column; gap:2px; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:var(--code); }
+  .kpi span { font-size:calc(11.5px * var(--ui-k, 1)); color:var(--muted); }
+  .kpi b { font-size:calc(14px * var(--ui-k, 1)); }
+  .st-body { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1 1 auto; }
+  .st-card { min-height:200px; max-height:360px; }
+  .st-wide { grid-column:1 / -1; max-height:340px; }
+  .st-click { cursor:pointer; } .st-click:hover { background:var(--hover); }
+  .st-events { padding:6px 10px 8px 26px; }
+  .rf-det { padding:10px 12px; } .rf-det h4 { margin:10px 0 4px; font-size:calc(13px * var(--ui-k, 1)); }
+  .rf-note { padding:6px 8px; margin:6px 0; border:1px solid var(--line); border-radius:6px; background:var(--code); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .rf-tbl tr { cursor:pointer; } .rf-tbl tr.sel td { background:color-mix(in srgb, var(--acc) 22%, transparent); }
+  @media (max-width: 900px) {
+    .work { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(480px, 3fr) minmax(300px, 2fr); overflow-y:auto; }
+    .df-inputs, .cp-grid, .rf-grid, .st-body { grid-template-columns:1fr; }
+  }
   @media (max-width: 640px) {
+    .mode-seg { display:none; }
+    body:not(.more-open) header.top > select#modeSel, header.top > select#modeSel { display:inline-block; order:1; }
+    body > section.mode-view { flex:1 1 0; min-width:0; min-height:0; padding:8px 10px; }
     /* The shared phone rule turns every header a.btn into the ← home arrow; this link joins the ⋯ actions instead. */
     header.top > a.btn.fin-link { order:3; display:inline-block; font-size:inherit; }
     header.top > a.btn.fin-link::before { content:none; }
@@ -297,6 +355,20 @@
 <header class="top">
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>FIX Parser</h1>
+  <span class="seg mode-seg" id="modeSeg" title="Chuyển chế độ làm việc">
+    <button data-mode="read" class="on">📄 Đọc</button>
+    <button data-mode="diff">⇄ So sánh</button>
+    <button data-mode="compose">🔧 Soạn / Sửa</button>
+    <button data-mode="stats">📊 Thống kê</button>
+    <button data-mode="ref">📖 Tra cứu</button>
+  </span>
+  <select id="modeSel" class="mode-sel" title="Chuyển chế độ làm việc">
+    <option value="read">📄 Đọc</option>
+    <option value="diff">⇄ So sánh</option>
+    <option value="compose">🔧 Soạn / Sửa</option>
+    <option value="stats">📊 Thống kê</option>
+    <option value="ref">📖 Tra cứu</option>
+  </select>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <a class="btn fin-link" href="fin-message-workbench.html" title="Mở tool Điện MT (.fin) — điện SWIFT MT của VSD: Bond, Carbon, CCP">↗ Điện MT (.fin)</a>
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
@@ -311,7 +383,7 @@
   <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
 </header>
 <div class="toolbar">
-  <label class="btn" title="Mở file log / message FIX (hoặc kéo-thả file vào trang)">Mở file…<input type="file" id="file" data-pane-go="1" accept=".log,.txt,.fix,.out,.messages,.csv"></label>
+  <label class="btn" title="Mở 1 hay nhiều file log / .zip / .gz (hoặc kéo-thả nhiều file vào trang)">Mở file…<input type="file" id="file" data-pane-go="1" multiple accept=".log,.txt,.fix,.out,.messages,.csv,.zip,.gz"></label>
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu rồi phân tích ngay"></select>
   <label class="chk" title="Tự nhận: dùng từ điển Server Sàn khi message có tag 369/4488/6363/6464; tên sàn lấy từ CompID trong dữ liệu">Từ điển
     <select id="dialect" data-opt><option value="auto">Tự nhận</option><option value="fix44">FIX 4.4 chuẩn</option><option value="venue">Server Sàn (FIX 4.4 + tag riêng)</option></select></label>
@@ -322,13 +394,15 @@
   <label class="chk c3-opt" title="Xếp 3 panel thành 3 cột cạnh nhau: Dữ liệu FIX · Bảng message · Chi tiết message (màn hình rộng hơn 900px)"><input type="checkbox" id="cols3">▥ 3 cột</label>
   <label class="chk" title="Cho dòng dài xuống dòng vừa khung: ô Dữ liệu FIX và các ô trong Bảng message"><input type="checkbox" id="wrap">↵ Xuống dòng</label>
   <span class="sep"></span>
-  <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
+  <button id="mergeTime" title="Gộp & sắp xếp lại toàn bộ message theo thứ tự thời gian SendingTime (tag 52) — hữu ích sau khi mở nhiều file IN/OUT">⇅ Gộp giờ</button>
+  <button id="fixAll910" title="Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu">🔧 Sửa 9/10</button>
+  <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
   <button id="clear" data-pane-go="0">Xoá</button>
 </div>
 <div id="banner" class="banner" aria-live="polite"></div>
-<div class="seg pane-switch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
-<main class="work pane-scroller">
+<div class="seg pane-switch" id="readSwitch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
+<main class="work pane-scroller" id="modeRead">
   <section class="left">
     <div class="pane input-pane">
       <div class="bar"><b>Dữ liệu FIX</b><span id="inInfo" class="muted"></span><button id="toggleIn" title="Thu gọn / mở ô nhập">▴</button></div>
@@ -336,7 +410,7 @@
     </div>
     <div class="pane timeline-pane">
       <div class="bar filters">
-        <input type="text" id="q" data-opt placeholder="Tìm: chữ bất kỳ hoặc tag=giá trị (35=8 55=ABC)">
+        <input type="text" id="q" data-opt placeholder="Tìm: 35=8 !35=0 38>1000 has:373" title="Hỗ trợ: chữ tự do, tag=giá trị, phủ định (!35=0 / -55=ABC), so sánh số (38>1000, 44<=99000), tồn tại tag (has:373, !has:58), chuỗi có dấu cách trong ngoặc kép">
         <select id="type" data-opt></select>
         <label class="chk" title="Heartbeat, TestRequest, ResendRequest, SequenceReset, Logout, Logon"><input type="checkbox" id="hideAdmin" data-opt checked>Ẩn session</label>
         <label class="chk" title="TradingSessionStatus (h) và SecurityStatus (f) — Server Sàn gửi hàng nghìn bản mỗi ngày"><input type="checkbox" id="hideBc" data-opt>Ẩn broadcast h/f</label>
@@ -350,7 +424,9 @@
         <button id="csv" title="Tải bảng đang lọc thành CSV (mở bằng Excel)">⬇ CSV</button>
         <button id="json" title="Tải các message đang lọc thành JSON (tag, tên, giá trị, ý nghĩa)">⬇ JSON</button>
       </div>
+      <div id="lcCard" class="lc-card" hidden></div>
       <div class="scroll" id="gridBox" data-i18n-skip><table id="grid" class="grid"></table></div>
+      <div id="totalsBar" class="totals-bar" hidden></div>
     </div>
   </section>
   <section class="pane detail-pane">
@@ -362,6 +438,10 @@
     <div class="scroll" id="detail" data-i18n-skip></div>
   </section>
 </main>
+<section id="modeDiff" class="mode-view" hidden></section>
+<section id="modeCompose" class="mode-view" hidden></section>
+<section id="modeStats" class="mode-view" hidden></section>
+<section id="modeRef" class="mode-view" hidden></section>
 <footer class="status foot-row"><span id="status"></span>
 <div class="author">
   <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
@@ -618,6 +698,156 @@ I18n.add({
   "Đây là điện MT (.fin)": "This is an MT message (.fin)", "Mở tool Điện MT": "Open the MT message tool",
   "(không mang được dữ liệu: {msg} — hãy dán lại trong tool)": "(could not carry the data: {msg} — paste it again in that tool)",
   "(dữ liệu quá lớn để mang qua link — hãy mở file .fin trong tool)": "(too much data for a link — open the .fin file in that tool)",
+
+  "📄 Đọc": "📄 Read",
+  "⇄ So sánh": "⇄ Diff",
+  "🔧 Soạn / Sửa": "🔧 Compose / Edit",
+  "📊 Thống kê": "📊 Stats",
+  "📖 Tra cứu": "📖 Reference",
+  "Chuyển chế độ làm việc": "Switch working mode",
+  "Mở 1 hay nhiều file log / .zip / .gz (hoặc kéo-thả nhiều file vào trang)": "Open one or more log / .zip / .gz files (or drag & drop multiple files onto the page)",
+  "⇅ Gộp giờ": "⇅ Merge by time",
+  "Gộp & sắp xếp lại toàn bộ message theo thứ tự thời gian SendingTime (tag 52) — hữu ích sau khi mở nhiều file IN/OUT": "Merge and sort all messages chronologically by SendingTime (tag 52) — useful after opening multiple IN/OUT logs",
+  "🔧 Sửa 9/10": "🔧 Fix 9/10",
+  "Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu": "Recompute BodyLength (9) and CheckSum (10) for every message with wrong 9/10 in the input box",
+  "Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)": "Name your firm's custom tags, value meanings, sensitive tags, parent/child link tags (CSV or QuickFIX XML, stored in the browser)",
+  "Tìm: 35=8 !35=0 38>1000 has:373": "Search: 35=8 !35=0 38>1000 has:373",
+  "Hỗ trợ: chữ tự do, tag=giá trị, phủ định (!35=0 / -55=ABC), so sánh số (38>1000, 44<=99000), tồn tại tag (has:373, !has:58), chuỗi có dấu cách trong ngoặc kép": "Supports: free text, tag=value, negation (!35=0 / -55=ABC), numeric comparison (38>1000, 44<=99000), tag presence (has:373, !has:58), and quoted phrases",
+
+  "Nhảy cóc SeqNum (34): phiên {session} thiếu từ {from} đến {to}": "SeqNum (34) gap: session {session} missing {from} to {to}",
+  "Trùng SeqNum (34)={seq} trong phiên {session} (không có 43=Y)": "Duplicate SeqNum (34)={seq} in session {session} (without 43=Y)",
+  "SeqNum (34)={seq} lùi sau {expected} trong phiên {session}": "SeqNum (34)={seq} went backward after {expected} in session {session}",
+  "Trùng ClOrdID (11)={id} với message #{prev} nhưng nội dung khác": "Duplicate ClOrdID (11)={id} with message #{prev} but different payload",
+  "Khối lượng không khớp: CumQty(14)={cum} + LeavesQty(151)={leaves} ≠ OrderQty(38)={qty}": "Quantity mismatch: CumQty(14)={cum} + LeavesQty(151)={leaves} ≠ OrderQty(38)={qty}",
+  "ExecType(150)={exec} là khớp lệnh nhưng LastQty(32)={val} ≤ 0": "ExecType(150)={exec} is a fill but LastQty(32)={val} ≤ 0",
+  "Lệnh giới hạn (40=2 Limit) nhưng thiếu Price (44)": "Limit order (40=2) is missing Price (44)",
+  "TimeInForce(59)=6 (GTD) nhưng thiếu ExpireDate (432) hoặc ExpireTime (126)": "TimeInForce(59)=6 (GTD) is missing ExpireDate (432) or ExpireTime (126)",
+  "SettlDate(64)={settl} nhỏ hơn TradeDate(75)={trade}": "SettlDate(64)={settl} precedes TradeDate(75)={trade}",
+  "SettlValue(6464)={sv} lệch với SL × Giá ({expected})": "SettlValue(6464)={sv} differs from Qty × Price ({expected})",
+
+  "Kiểm tra: {e} lỗi · {w} cảnh báo": "Check: {e} errors · {w} warnings",
+  "Hợp lệ (9 BodyLength & 10 CheckSum tự tính đúng).": "Valid (9 BodyLength & 10 CheckSum auto-computed).",
+  "Nạp khung mẫu": "Load template",
+  "Giờ UTC": "UTC now",
+  "Cập nhật 52/60 về giờ UTC hiện tại": "Update tags 52/60 to current UTC time",
+  "Tăng tag 34 MsgSeqNum thêm 1": "Increment tag 34 MsgSeqNum by 1",
+  "Sinh mã ClOrdID (11) mới": "Generate a new ClOrdID (11)",
+  "Chèn lỗi test QA vào bản xem trước": "Inject a QA test fault into the preview",
+  "Không chèn lỗi": "No fault injection",
+  "Sai CheckSum (10)": "Wrong CheckSum (10)",
+  "Sai BodyLength (9)": "Wrong BodyLength (9)",
+  "Cắt mất tag 10": "Truncate tag 10",
+  "Thêm Side=9 sai enum": "Append invalid Side=9",
+  "Danh sách tag": "Tag list",
+  "Đang sửa bản sao của message #{n}": "Editing a copy of message #{n}",
+  "Thêm tag": "Add tag",
+  "Kiểu": "Type",
+  "Lên": "Move up",
+  "Xuống": "Move down",
+  "Xoá tag": "Remove tag",
+  "Bản xem trước (tự tính 9/10)": "Preview (auto 9/10)",
+  "Thêm vào ô Dữ liệu FIX": "Append to FIX data",
+  "Thay thế message #{n}": "Replace message #{n}",
+
+  "Chọn từ dữ liệu đang mở…": "Pick from loaded data…",
+  "Dán hoặc chọn 2 message FIX ở trên để so sánh theo từng tag.": "Paste or pick 2 FIX messages above to compare tag by tag.",
+  "Dán message FIX A…": "Paste FIX message A…",
+  "Dán message FIX B…": "Paste FIX message B…",
+  "Khác: {n}": "Diff: {n}",
+  "Chỉ A: {n}": "Only A: {n}",
+  "Chỉ B: {n}": "Only B: {n}",
+  "Giống: {n}": "Same: {n}",
+  "Đã bỏ qua {n} tag kỹ thuật": "Skipped {n} technical tags",
+  "Hai message giống nhau hoàn toàn theo tiêu chí đang chọn.": "Both messages are identical under the current criteria.",
+  "Bỏ qua tag kỹ thuật (8/9/10/34/52/60/122/369/11/17)": "Ignore technical tags (8/9/10/34/52/60/122/369/11/17)",
+  "Chỉ xem khác biệt": "Show differences only",
+  "Đổi A ⇄ B": "Swap A ⇄ B",
+  "Chép Markdown": "Copy Markdown",
+
+  "Không có message lỗi/cảnh báo trong bảng đang lọc.": "No error or warning messages in the filtered table.",
+  "✔ Đã rút gọn {n} dòng log JSON.": "✔ Unwrapped {n} JSON log lines.",
+  "Các message đã đúng thứ tự thời gian SendingTime (52).": "Messages are already in SendingTime (52) order.",
+  "✔ Đã gộp & sắp xếp message theo SendingTime (52).": "✔ Merged & sorted messages by SendingTime (52).",
+  "Không có message nào sai BodyLength (9) hoặc CheckSum (10).": "No messages have wrong BodyLength (9) or CheckSum (10).",
+  "✔ Đã tính lại 9/10 cho {n} message.": "✔ Recomputed 9/10 for {n} messages.",
+  "✖ Không tìm thấy file log FIX hợp lệ nào.": "✖ No valid FIX log files found.",
+  "(đã dừng ở giới hạn dung lượng)": "(stopped at size limit)",
+  "✔ Đã mở {n} file — bấm “⇅ Gộp giờ” nếu cần sắp xếp theo SendingTime (52).": "✔ Opened {n} files — click “⇅ Merge by time” to sort by SendingTime (52).",
+  "✖ Không đọc được file: {msg}": "✖ Could not read file: {msg}",
+  "So sánh với…": "Compare with…",
+  "Sửa / Clone": "Edit / Clone",
+  "Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10": "Open a copy of this message in Compose / Edit mode to edit tags and recompute 9/10",
+  "So sánh message này với message khác trong chế độ So sánh": "Compare this message against another in Diff mode",
+  "Lọc bảng theo {tag}={val}": "Filter table by {tag}={val}",
+  "Sắp xếp cột {col}": "Sort column {col}",
+  "✔ Đã thêm message vào cuối ô Dữ liệu FIX.": "✔ Appended message to the end of FIX data.",
+  "✔ Đã thay thế message #{n}.": "✔ Replaced message #{n}.",
+
+  "còn {n}": "leaves {n}",
+  "Từ chối ({n}): {msg}": "Rejected ({n}): {msg}",
+  "Chưa thấy phản hồi (ER/ACK) cho yêu cầu cuối": "No response (ER/ACK) seen yet for the last request",
+  "Tóm tắt chuỗi lệnh": "Order chain summary",
+  "Sửa: {n}": "Amends: {n}",
+  "Sơ đồ luồng": "Flow diagram",
+  "Mở sơ đồ luồng Mermaid ở Diagram Editor": "Open Mermaid sequence diagram in Diagram Editor",
+  "Chép Mermaid": "Copy Mermaid",
+  "Chép mã Mermaid sequenceDiagram": "Copy Mermaid sequenceDiagram code",
+  "✔ Đã chép mã Mermaid ({n} bước).": "✔ Copied Mermaid code ({n} steps).",
+  "Quá {n} message — hãy bấm “Chép Mermaid”.": "More than {n} messages — click “Copy Mermaid”.",
+  "Khớp lệnh": "Fills",
+  "Đặt lệnh": "Orders",
+  "Mua": "Buy",
+  "Bán": "Sell",
+  "{n} cảnh báo phiên (Seq/ClOrdID)": "{n} session alerts (Seq/ClOrdID)",
+  "Phát hiện log FIX bọc trong JSON / chuỗi escape (\\u0001) — rút gọn để đọc sạch hơn?": "Detected JSON-wrapped / escaped (\\u0001) FIX logs — unwrap for cleaner parsing?",
+  "Rút gọn log JSON": "Unwrap JSON logs",
+  "Đang hiện {shown}/{total} message.": "Showing {shown}/{total} messages.",
+  "Hiện thêm +1.000": "Show +1,000 more",
+  "Hiện tất cả": "Show all",
+
+  "Chọn 1 tag bên trái để xem chi tiết.": "Select a tag on the left to see its details.",
+  "Mô tả": "Description",
+  "Ghi chú spec {venue} v1.15 ({n} bảng message)": "{venue} spec v1.15 notes ({n} message tables)",
+  "Bắt buộc": "Required",
+  "Tuỳ chọn": "Optional",
+  "Chọn 1 loại message bên trái để xem chi tiết.": "Select a message type on the left to see its details.",
+  "Tạo mẫu message này": "Compose this message",
+  "Tag bắt buộc ({n})": "Required tags ({n})",
+  "Không có tag body bắt buộc.": "No required body tags.",
+  "Hiện {n}/{total} kết quả — gõ thêm để thu hẹp.": "Showing {n}/{total} results — type more to narrow down.",
+  "Nhóm": "Category",
+  "Mã lỗi 373": "Error code 373",
+  "Mô tả (spec {venue} v1.15)": "Description ({venue} spec v1.15)",
+  "Bảng mã lỗi Phụ lục 01 ({n} mã) — dùng ở tag 373 (SessionRejectReason) trên kết nối Server Sàn.": "Appendix 01 error codes ({n} codes) — used in tag 373 (SessionRejectReason) on the exchange-server connection.",
+  "Tag & Enum": "Tags & Enums",
+  "Loại message (35=)": "Message types (35=)",
+  "Mã lỗi 373 (CBTS)": "Error codes 373 (CBTS)",
+  "Tìm theo số tag, tên, mã lỗi (-34056) hoặc từ khoá…": "Search by tag number, name, error code (-34056) or keyword…",
+
+  "Từ điển riêng (CSV / QuickFIX XML)": "Custom dictionary (CSV / QuickFIX XML)",
+  "Mỗi dòng: tag,name,type,value,meaning,flags — dòng có value thêm ý nghĩa cho giá trị; flags: sensitive (che khi ẩn danh), link (nối chuỗi lệnh cha–con). Hỗ trợ mở trực tiếp file QuickFIX XML (FIX44.xml / FIX50.xml). Lưu trong trình duyệt này, áp lên mọi từ điển.": "One row per line: tag,name,type,value,meaning,flags — a row with value adds that value's meaning; flags: sensitive (masked when anonymizing), link (joins parent/child order chains). Also supports opening QuickFIX XML (FIX44.xml / FIX50.xml) directly. Stored in this browser, applied on top of every dictionary.",
+  "Mở file CSV / XML…": "Open CSV / XML file…",
+  "✔ Đã đọc QuickFIX XML: {f} tag · {e} giá trị enum.": "✔ Imported QuickFIX XML: {f} tags · {e} enum values.",
+  "✖ Không đọc được QuickFIX XML: {msg}": "✖ Could not parse QuickFIX XML: {msg}",
+
+  "Chưa có dữ liệu FIX để thống kê — hãy dán hoặc mở file ở chế độ Đọc.": "No FIX data to summarize yet — paste or open a file in Read mode.",
+  "Mục": "Item",
+  "Số lượng": "Count",
+  "Lỗi": "Errors",
+  "Cảnh báo": "Warnings",
+  "Không có dữ liệu.": "No data.",
+  "Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11).": "No SeqNum (34) gaps/duplicates or duplicate ClOrdID (11) detected.",
+  "Tổng message": "Total messages",
+  "Lỗi / Cảnh báo": "Errors / Warnings",
+  "Cảnh báo phiên (Seq/ClOrdID)": "Session alerts (Seq/ClOrdID)",
+  "Độ trễ RTT (min / avg / p95 / max)": "RTT latency (min / avg / p95 / max)",
+  "Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)": "FIX session health (SeqNum 34 & session events)",
+  "Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc": "Click an alert row to jump to that message in Read mode",
+  "Phiên": "Session",
+  "Theo loại message (MsgType)": "By message type (MsgType)",
+  "Theo mã CK (Symbol 55)": "By symbol (tag 55)",
+  "Theo mã lỗi Server Sàn (373)": "By exchange-server error code (373)",
+  "Theo chiều Gửi → Nhận": "By direction (Sender → Target)",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -5367,8 +5597,16 @@ const FixKnow = (() => {
   const codeDoc = (tag, value) => load().code.get(`${tag}|${value}`) || "";
   const msgDoc = type => load().msg.get(type) || "";
   const firstSentence = s => { const m = /^(.{20,}?[.!?])(\s|$)/.exec(s); return m ? m[1] : s; };
+  const allErrors = () => [...load().hErr.entries()].map(([code, desc]) => ({ code, desc: fill(desc) }));
+  function allNotesForTag(tag) {
+    const out = [];
+    for (const [k, note] of load().hNote.entries()) {
+      if (k.endsWith("|" + tag)) out.push({ ...note, title: msgTitle(note.key), lines: note.lines.map(fill) });
+    }
+    return out;
+  }
 
-  return { setVenue: name => { venue = name; }, venue: () => venue, venueNote, venueValue, venueError, venuePurpose, fieldDoc, codeDoc, msgDoc, msgTitle, firstSentence };
+  return { setVenue: name => { venue = name; }, venue: () => venue, venueNote, venueValue, venueError, venuePurpose, fieldDoc, codeDoc, msgDoc, msgTitle, firstSentence, allErrors, allNotesForTag };
 })();
 // FIX wire codec: split tag=value by any delimiter, BodyLength/CheckSum computed on the SOH form (UTF-8 bytes), rebuild with correct 9/10.
 const FixCodec = (() => {
@@ -5414,7 +5652,27 @@ const FixCodec = (() => {
   const build = (pairs, { begin = "FIX.4.4", bodyLength } = {}) =>
     toWire(rebuild([{ tag: "8", value: begin }, ...pairs.map(([tag, value]) => ({ tag: String(tag), value: String(value) }))], bodyLength));
 
-  return { SOH, split, verify, rebuild, toWire, build, checksum };
+  // Recomputes 9 (BodyLength) and 10 (CheckSum) for every message in text that has wrong 9/10; keeps delimiter and non-FIX lines intact.
+  function rebuildAll(text, items) {
+    const lines = String(text || "").split("\n");
+    let count = 0;
+    for (const it of items) {
+      if (!it.delim) continue;
+      const fields = split(it.raw, it.delim);
+      if (!fields.length || fields[0].tag !== "8") continue;
+      const v = verify(fields);
+      if (v.checkSum.declared === null) continue;
+      if (v.checkSum.declared === v.checkSum.actual && Number(v.bodyLength.declared) === Number(v.bodyLength.actual)) continue;
+      const clean = fields.filter(f => f.tag !== null);
+      let raw = toWire(rebuild(clean), it.delim);
+      if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
+      lines[it.line - 1] = lines[it.line - 1].replace(it.raw, () => raw);
+      count++;
+    }
+    return { text: lines.join("\n"), count };
+  }
+
+  return { SOH, split, verify, rebuild, rebuildAll, toWire, build, checksum };
 })();
 // Finds FIX messages in pasted text / log files: any delimiter (SOH, |, ^A, <SOH>…), log prefix kept, several messages per line, other lines skipped.
 const FixLog = (() => {
@@ -5445,7 +5703,44 @@ const FixLog = (() => {
       const end = m.index + m[0].length;
       return seg.slice(0, seg.startsWith(delim, end) ? end + delim.length : end);
     }
-    return before.replace(/\s+$/, "");
+    return before.replace(/["}\],;\s]+$/, "");
+  }
+
+  // Detects JSON-wrapped or double-escaped FIX logs (e.g. Kibana/Splunk {"msg":"8=FIX.4.4\\u0001..."}) and unwraps them cleanly on user action.
+  const JSON_WRAP = /"(?:[^"\\\n]|\\.)*8=FIXT?\.\d\.\d(?:SP\d)?(?:[^"\\\n]|\\.)*"/g;
+  function hasJsonWrapped(text) {
+    return /"(?:[^"\\\n]|\\.)*8=FIXT?\.\d\.\d(?:SP\d)?(?:\\u0001|\\x01|\x01|\||\^A)/.test(String(text || ""));
+  }
+
+  function unwrapJsonLogs(text) {
+    const out = [];
+    let unwrapped = 0;
+    for (const rawLine of String(text || "").split("\n")) {
+      const line = rawLine.replace(/\r$/, "");
+      const hits = [...line.matchAll(JSON_WRAP)];
+      if (!hits.length) { out.push(line); continue; }
+      let ts = "";
+      try {
+        const obj = JSON.parse(line);
+        const t = obj.timestamp || obj.time || obj["@timestamp"] || obj.ts || "";
+        const dir = obj.direction || obj.dir || obj.level || "";
+        ts = [t, dir].filter(Boolean).join(" ");
+      } catch { /* partial JSON line: extract string literals only */ }
+      let pushed = false;
+      for (const h of hits) {
+        try {
+          const s = JSON.parse(h[0]);
+          const normalized = s.replace(/\\x01|\\u0001|\\001/gi, "\x01");
+          if (/8=FIXT?\.\d\.\d/.test(normalized)) {
+            out.push((ts ? ts + " " : "") + normalized.replace(/\r?\n/g, " ").trim());
+            unwrapped++;
+            pushed = true;
+          }
+        } catch { /* keep raw line below */ }
+      }
+      if (!pushed) out.push(line);
+    }
+    return { text: out.join("\n"), count: unwrapped };
   }
 
   function extract(text) {
@@ -5472,7 +5767,67 @@ const FixLog = (() => {
     return { items, skipped };
   }
 
-  return { extract, delimOf, label };
+  return { extract, delimOf, label, hasJsonWrapped, unwrapJsonLogs };
+})();
+// Cross-field & conditional validation rules for FIX 4.4 and exchange-server (venue) dialect.
+// Kept deliberately conservative (low false-positive) so real UAT/prod logs stay clean unless a genuine inconsistency exists.
+const FixCrossCheck = (() => {
+  const NUM = /^-?(\d+\.?\d*|\.\d+)$/, DATE = /^\d{8}$/;
+  const TERMINAL_ORD = new Set(["4", "8", "C"]); // Canceled, Rejected, Expired
+  const FILL_EXEC = new Set(["1", "2", "F"]);    // PartialFill, Fill, Trade
+  const ORDER_TYPES = new Set(["D", "G", "s", "t"]);
+
+  const numOf = (map, tag) => {
+    const v = map.get(tag);
+    return v !== undefined && NUM.test(v) ? Number(v) : null;
+  };
+
+  function check(fields, type, dict) {
+    const issues = [];
+    const add = (level, key, params = {}, tag = null) => issues.push({ level, key, params, tag });
+    const first = new Map();
+    for (const f of fields) if (f.tag !== null && !first.has(f.tag)) first.set(f.tag, f.value);
+
+    // 1. ExecutionReport (35=8) quantity invariant: LeavesQty(151) + CumQty(14) == OrderQty(38) on non-terminal orders.
+    if (type === "8") {
+      const qty = numOf(first, "38"), cum = numOf(first, "14"), leaves = numOf(first, "151");
+      const ordStatus = first.get("39") || "", execType = first.get("150") || "";
+      if (qty !== null && cum !== null && leaves !== null && !TERMINAL_ORD.has(ordStatus) && Math.abs((cum + leaves) - qty) > 1e-6)
+        add("warn", "Khối lượng không khớp: CumQty(14)={cum} + LeavesQty(151)={leaves} ≠ OrderQty(38)={qty}", { cum, leaves, qty }, "151");
+      if (FILL_EXEC.has(execType) && first.has("32")) {
+        const lastQty = numOf(first, "32");
+        if (lastQty !== null && lastQty <= 0)
+          add("warn", "ExecType(150)={exec} là khớp lệnh nhưng LastQty(32)={val} ≤ 0", { exec: execType, val: first.get("32") }, "32");
+      }
+    }
+
+    // 2. Conditional required: Limit order (40=2) needs Price (44); GTD (59=6) needs ExpireDate (432) or ExpireTime (126).
+    if (ORDER_TYPES.has(type) && first.get("40") === "2" && !first.get("44"))
+      add("warn", "Lệnh giới hạn (40=2 Limit) nhưng thiếu Price (44)", {}, "44");
+    if (first.get("59") === "6" && !first.get("432") && !first.get("126"))
+      add("warn", "TimeInForce(59)=6 (GTD) nhưng thiếu ExpireDate (432) hoặc ExpireTime (126)", {}, "59");
+
+    // 3. Date order: SettlDate (64) must not precede TradeDate (75).
+    const settlDate = first.get("64") || "", tradeDate = first.get("75") || "";
+    if (DATE.test(settlDate) && DATE.test(tradeDate) && settlDate < tradeDate)
+      add("warn", "SettlDate(64)={settl} nhỏ hơn TradeDate(75)={trade}", { settl: settlDate, trade: tradeDate }, "64");
+
+    // 4. Venue SettlValue (6464): members send 0 on NewOrderCross(s); when > 0, check against Qty * Price.
+    if (dict && dict.dialect === "venue") {
+      const sv = numOf(first, "6464");
+      const qty = numOf(first, "38") ?? numOf(first, "32");
+      const px = numOf(first, "640") ?? numOf(first, "31") ?? numOf(first, "44");
+      if (sv !== null && sv > 0 && qty !== null && qty > 0 && px !== null && px > 0) {
+        const expected = qty * px;
+        if (Math.abs(sv - expected) > 1 && Math.abs(sv - expected) / expected > 0.001)
+          add("warn", "SettlValue(6464)={sv} lệch với SL × Giá ({expected})", { sv, expected }, "6464");
+      }
+    }
+
+    return issues;
+  }
+
+  return { check };
 })();
 // One extracted message × dictionary → fields tagged with section/group depth + issues {level, key, params, tag}; key is the Vietnamese text for T().
 const FixCheck = (() => {
@@ -5556,6 +5911,10 @@ const FixCheck = (() => {
     const present = new Set(tags);
     for (const t of dict.headerReq) if (fields.length && !fragment && !present.has(t)) add("error", "Thiếu tag header bắt buộc {tag} ({name})", { tag: t, name: FixDict.name(dict, t) }, t);
     if (msgDef) for (const t of msgDef.req) if (!present.has(t)) add("warn", "Thiếu tag bắt buộc {tag} ({name}) của {msg}", { tag: t, name: FixDict.name(dict, t), msg: msgDef.name }, t);
+
+    if (typeof FixCrossCheck !== "undefined" && fields.length) {
+      for (const x of FixCrossCheck.check(fields, type, dict)) issues.push(x);
+    }
 
     const worst = (tag) => issues.filter(x => x.tag === tag).reduce((a, x) => RANK[x.level] > RANK[a] ? x.level : a, "ok");
     fields.forEach(f => { f.level = f.tag === null ? "error" : worst(f.tag); });
@@ -5669,7 +6028,35 @@ const FixTime = (() => {
   // "YYYY-MM-DD HH:MM:SS.fff" in the chosen zone, for date-aware time-window filters.
   const stamp = (value, tz) => { const c = convert(value, tz); return c ? `${c.date} ${c.time}` : ""; };
 
-  return { convert, short, full, stamp };
+  // Epoch milliseconds (UTC) for latency calculation and chronological sorting; null if invalid.
+  function ms(value) {
+    const m = RE.exec(value || "");
+    if (!m) return null;
+    const [, y, mo, d, h, mi, s, frac = ""] = m;
+    const base = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
+    if (isNaN(base)) return null;
+    const sub = frac ? Math.round(Number("0" + frac) * 1000) : 0;
+    return base + sub;
+  }
+
+  // Formats a millisecond delta cleanly: "+42 ms", "+1.25 s", "+2m 05s".
+  function delta(d) {
+    if (d === null || d === undefined || !isFinite(d)) return "";
+    const sign = d < 0 ? "-" : "+";
+    const abs = Math.abs(d);
+    if (abs < 1000) return `${sign}${Math.round(abs)} ms`;
+    if (abs < 60000) return `${sign}${(abs / 1000).toFixed(abs < 10000 ? 2 : 1)} s`;
+    const mins = Math.floor(abs / 60000), secs = Math.floor((abs % 60000) / 1000);
+    return `${sign}${mins}m ${pad(secs)}s`;
+  }
+
+  // Current UTC time in FIX UTCTimestamp format "YYYYMMDD-HH:MM:SS.fff".
+  function now(date = new Date()) {
+    return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}-` +
+      `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${String(date.getUTCMilliseconds()).padStart(3, "0")}`;
+  }
+
+  return { convert, short, full, stamp, ms, delta, now };
 })();
 // Anonymizes chosen categories in the pasted text: same length, one pseudonym per original value (order chains stay linked), 9/10 re-signed for valid messages.
 const FixMask = (() => {
@@ -5778,6 +6165,585 @@ const FixCustom = (() => {
   const tags = (custom, flag) => custom ? [...custom.fields.values()].filter(f => f[flag]).map(f => f.tag) : [];
 
   return { parse, tags, SAMPLE };
+})();
+// Converts a QuickFIX XML data dictionary (<fields><field number="…" name="…" type="…"><value enum="…" description="…"/>) into FixCustom CSV rows.
+// Uses DOMParser in browsers, with a regex fallback so pure Node unit tests run without a DOM.
+const FixXmlDict = (() => {
+  const escCsv = s => /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  const isXml = text => /^\s*(?:<\?xml[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*)*<fix\b/i.test(String(text || ""));
+
+  function parseWithDom(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    if (doc.querySelector("parsererror")) throw new Error("Invalid XML");
+    const fieldsEl = doc.querySelector("fields") || doc;
+    const out = [];
+    for (const el of fieldsEl.querySelectorAll("field[number]")) {
+      const tag = (el.getAttribute("number") || "").trim();
+      const name = (el.getAttribute("name") || "").trim();
+      const type = (el.getAttribute("type") || "STRING").trim().toUpperCase();
+      if (!/^\d{1,6}$/.test(tag) || !name) continue;
+      const values = [...el.querySelectorAll("value[enum]")].map(v => ({
+        enum: (v.getAttribute("enum") || "").trim(),
+        desc: (v.getAttribute("description") || "").trim(),
+      })).filter(v => v.enum !== "");
+      out.push({ tag, name, type, values });
+    }
+    return out;
+  }
+
+  // Fallback for Node unit tests where DOMParser is not defined.
+  function parseWithRegex(xmlText) {
+    const block = /<fields\b[^>]*>([\s\S]*?)<\/fields>/i.exec(xmlText);
+    const body = block ? block[1] : xmlText;
+    const attr = (s, k) => { const m = new RegExp(`\\b${k}\\s*=\\s*["']([^"']*)["']`, "i").exec(s); return m ? m[1].trim() : ""; };
+    const out = [];
+    const re = /<field\b([^>]*?)(?:\/>|>([\s\S]*?)<\/field>)/gi;
+    let m;
+    while ((m = re.exec(body))) {
+      const tag = attr(m[1], "number"), name = attr(m[1], "name"), type = (attr(m[1], "type") || "STRING").toUpperCase();
+      if (!/^\d{1,6}$/.test(tag) || !name) continue;
+      const values = [], inner = m[2] || "";
+      const vre = /<value\b([^>]*?)\/?>/gi;
+      let vm;
+      while ((vm = vre.exec(inner))) {
+        const en = attr(vm[1], "enum"), desc = attr(vm[1], "description");
+        if (en !== "") values.push({ enum: en, desc });
+      }
+      out.push({ tag, name, type, values });
+    }
+    return out;
+  }
+
+  // Returns { csv, fieldCount, enumCount }.
+  function toCsv(xmlText) {
+    const list = typeof DOMParser !== "undefined" ? parseWithDom(xmlText) : parseWithRegex(xmlText);
+    const rows = ["tag,name,type,value,meaning,flags"];
+    let enumCount = 0;
+    for (const f of list) {
+      if (!f.values.length) rows.push([f.tag, escCsv(f.name), f.type, "", "", ""].join(","));
+      else {
+        rows.push([f.tag, escCsv(f.name), f.type, escCsv(f.values[0].enum), escCsv(f.values[0].desc), ""].join(","));
+        enumCount++;
+        for (const v of f.values.slice(1)) {
+          rows.push([f.tag, "", "", escCsv(v.enum), escCsv(v.desc), ""].join(","));
+          enumCount++;
+        }
+      }
+    }
+    return { csv: rows.join("\n"), fieldCount: list.length, enumCount };
+  }
+
+  return { isXml, toCsv };
+})();
+// Multi-file, ZIP (Store + Deflate) & GZIP reader (zero dependencies, ZIP-bomb guards) + chronological log merger by tag 52 (SendingTime).
+const FixArchive = (() => {
+  const MAX_FILES = 5000;
+  const MAX_BYTES = 50 * 1024 * 1024;
+  const LOG_ENTRY = /\.(?:log|txt|fix|out|messages|csv)(\.|$)/i;
+  const u16 = (v, o) => v.getUint16(o, true);
+  const u32 = (v, o) => v.getUint32(o, true);
+
+  function isZip(buf) {
+    const b = new Uint8Array(buf);
+    return b.length >= 22 && b[0] === 0x50 && b[1] === 0x4B && (b[2] === 0x03 || b[2] === 0x05);
+  }
+  function isGzip(buf) {
+    const b = new Uint8Array(buf);
+    return b.length >= 10 && b[0] === 0x1F && b[1] === 0x8B;
+  }
+
+  async function decompress(data, format) {
+    if (typeof DecompressionStream === "undefined") throw new Error("DecompressionStream unavailable");
+    const ds = new DecompressionStream(format);
+    const w = ds.writable.getWriter();
+    const wp = w.write(data).then(() => w.close());
+    const r = ds.readable.getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const { value, done } = await r.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BYTES) throw new Error("Archive exceeds size limit");
+      chunks.push(value);
+    }
+    await wp;
+    const out = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.byteLength; }
+    return out;
+  }
+
+  function findEocd(bytes) {
+    const min = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= min; i--) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4B && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) return i;
+    }
+    return -1;
+  }
+
+  async function extractZip(buf, opts = {}) {
+    const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const eocd = findEocd(bytes);
+    if (eocd < 0) throw new Error("Invalid ZIP archive");
+    const totalEntries = u16(view, eocd + 10), cdOffset = u32(view, eocd + 16), cdSize = u32(view, eocd + 12);
+    if (cdOffset + cdSize > bytes.length) throw new Error("Truncated ZIP central directory");
+
+    const decodeName = new TextDecoder("utf-8", { fatal: false });
+    const inflate = opts.inflate || (d => decompress(d, "deflate-raw"));
+    const files = [], errors = [];
+    let skipped = 0, truncated = false, totalBytes = 0, pos = cdOffset;
+
+    for (let k = 0; k < totalEntries && pos + 46 <= cdOffset + cdSize; k++) {
+      if (u32(view, pos) !== 0x02014B50) break;
+      const method = u16(view, pos + 10), compSize = u32(view, pos + 20), uncompSize = u32(view, pos + 24);
+      const nameLen = u16(view, pos + 28), extraLen = u16(view, pos + 30), commentLen = u16(view, pos + 32);
+      const localOff = u32(view, pos + 42);
+      const name = decodeName.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      pos += 46 + nameLen + extraLen + commentLen;
+      if (!name || name.endsWith("/") || name.includes("__MACOSX/")) { skipped++; continue; }
+      if (!LOG_ENTRY.test(name)) { skipped++; continue; }
+      if (files.length >= MAX_FILES || totalBytes + uncompSize > MAX_BYTES) { truncated = true; break; }
+      if (localOff + 30 > bytes.length || u32(view, localOff) !== 0x04034B50) { errors.push(name); continue; }
+      const dataStart = localOff + 30 + u16(view, localOff + 26) + u16(view, localOff + 28);
+      if (dataStart + compSize > bytes.length) { errors.push(name); continue; }
+      const comp = bytes.subarray(dataStart, dataStart + compSize);
+      try {
+        const raw = method === 0 ? comp : method === 8 ? await inflate(comp) : null;
+        if (!raw) { errors.push(name); continue; }
+        totalBytes += raw.byteLength;
+        if (totalBytes > MAX_BYTES) { truncated = true; break; }
+        files.push({ name, bytes: raw });
+      } catch { errors.push(name); }
+    }
+    return { files, skipped, truncated, errors };
+  }
+
+  // Reads an array of File/Blob objects (plain logs, .zip, .gz) → { text, fileCount, skipped, truncated, errors }.
+  async function readFiles(fileList) {
+    const dec = new TextDecoder("utf-8", { fatal: false });
+    const parts = [], errors = [];
+    let fileCount = 0, skipped = 0, truncated = false;
+    for (const f of [...fileList]) {
+      const buf = await f.arrayBuffer();
+      if (isZip(buf) || /\.zip$/i.test(f.name)) {
+        const z = await extractZip(buf);
+        skipped += z.skipped; truncated = truncated || z.truncated; errors.push(...z.errors);
+        for (const entry of z.files) {
+          parts.push({ name: `${f.name}/${entry.name}`, text: dec.decode(entry.bytes).replace(/^﻿/, "") });
+          fileCount++;
+        }
+      } else if (isGzip(buf) || /\.gz$/i.test(f.name)) {
+        try {
+          const raw = await decompress(new Uint8Array(buf), "gzip");
+          parts.push({ name: f.name.replace(/\.gz$/i, ""), text: dec.decode(raw).replace(/^﻿/, "") });
+          fileCount++;
+        } catch { errors.push(f.name); }
+      } else {
+        parts.push({ name: f.name, text: dec.decode(buf).replace(/^﻿/, "") });
+        fileCount++;
+      }
+    }
+    const text = parts.length === 1 ? parts[0].text : parts.map(p => `// ${p.name}\n${p.text.replace(/\s+$/, "")}`).join("\n");
+    return { text, fileCount, skipped, truncated, errors };
+  }
+
+  // Sorts extracted FIX messages chronologically by SendingTime (52), keeping non-FIX comments dropped or preserved cleanly.
+  function sortBySendingTime(text) {
+    const ex = FixLog.extract(text);
+    if (ex.items.length < 2) return { text, moved: false };
+    const decorated = ex.items.map((it, idx) => {
+      const fields = it.delim ? FixCodec.split(it.raw, it.delim) : [];
+      const f52 = fields.find(f => f.tag === "52");
+      const ms = f52 ? FixTime.ms(f52.value) : null;
+      return { it, idx, ms };
+    });
+    const sorted = [...decorated].sort((a, b) => {
+      if (a.ms !== null && b.ms !== null && a.ms !== b.ms) return a.ms - b.ms;
+      if (a.ms !== null && b.ms === null) return -1;
+      if (a.ms === null && b.ms !== null) return 1;
+      return a.idx - b.idx;
+    });
+    const moved = sorted.some((x, i) => x.idx !== i);
+    const out = sorted.map(x => (x.it.prefix ? x.it.prefix + " " : "") + x.it.raw).join("\n");
+    return { text: out, moved };
+  }
+
+  return { isZip, isGzip, extractZip, readFiles, sortBySendingTime, MAX_FILES, MAX_BYTES };
+})();
+// Session diagnostics (SeqNum gaps/dups, duplicate ClOrdID, admin/reject counts), chain RTT latencies, order lifecycle summary, and Buy/Sell totals.
+const FixSession = (() => {
+  const REQ_TYPES = new Set(["D", "G", "F", "s", "t", "u", "S", "Z", "AJ"]);
+  const RESP_TYPES = new Set(["8", "9", "3", "j", "AI"]);
+  const ORDER_PLACE = new Set(["D", "s", "S", "AJ"]);
+  const AMEND_TYPES = new Set(["G", "t"]);
+  const REJ_TYPES = new Set(["3", "j", "9"]);
+  const NUM = /^-?(\d+\.?\d*|\.\d+)$/;
+  const num = v => v && NUM.test(v) ? Number(v) : null;
+  const isRej = m => REJ_TYPES.has(m.type) || (m.type === "8" && (m.get("150") === "8" || m.get("39") === "8"));
+
+  // Per-(Sender→Target, day) SeqNum continuity + duplicate ClOrdID + session counters.
+  function diagnose(msgs) {
+    const sessions = new Map(), byMsg = new Map(), events = [];
+    const pushIssue = (i, level, key, params = {}, tag = "34") => {
+      const it = { level, key, params, tag, i };
+      events.push(it);
+      if (!byMsg.has(i)) byMsg.set(i, []);
+      byMsg.get(i).push(it);
+    };
+    const seenClOrd = new Map(); // "sender|type|clOrdId" → { i, sig }
+
+    msgs.forEach((m, i) => {
+      const s49 = m.get("49"), s56 = m.get("56"), seqStr = m.get("34");
+      const day = (m.get("52") || "").slice(0, 8) || "—";
+      const sKey = `${s49 || "?"} → ${s56 || "?"}`;
+      let st = sessions.get(sKey);
+      if (!st) {
+        st = { key: sKey, sender: s49, target: s56, count: 0, minSeq: null, maxSeq: null, gaps: 0, dups: 0, possDup: 0, logons: 0, logouts: 0, resends: 0, rejects: 0, byDay: new Map() };
+        sessions.set(sKey, st);
+      }
+      st.count++;
+      if (m.type === "A") st.logons++;
+      else if (m.type === "5") st.logouts++;
+      else if (m.type === "2") st.resends++;
+      if (isRej(m)) st.rejects++;
+
+      if (/^\d+$/.test(seqStr)) {
+        const seq = Number(seqStr), possDup = m.get("43") === "Y";
+        if (possDup) st.possDup++;
+        if (st.minSeq === null || seq < st.minSeq) st.minSeq = seq;
+        if (st.maxSeq === null || seq > st.maxSeq) st.maxSeq = seq;
+        let ds = st.byDay.get(day);
+        if (!ds) { ds = { expected: null, seen: new Set() }; st.byDay.set(day, ds); }
+
+        if (m.type === "4") {
+          const newSeq = num(m.get("36"));
+          if (newSeq !== null && newSeq > 0) ds.expected = newSeq;
+        } else {
+          if (ds.expected !== null) {
+            if (seq > ds.expected && !possDup) {
+              st.gaps++;
+              pushIssue(i, "warn", "Nhảy cóc SeqNum (34): phiên {session} thiếu từ {from} đến {to}", { session: sKey, from: ds.expected, to: seq - 1 }, "34");
+            } else if (seq < ds.expected && !possDup) {
+              if (ds.seen.has(seq)) {
+                st.dups++;
+                pushIssue(i, "warn", "Trùng SeqNum (34)={seq} trong phiên {session} (không có 43=Y)", { seq, session: sKey }, "34");
+              } else {
+                st.gaps++;
+                pushIssue(i, "warn", "SeqNum (34)={seq} lùi sau {expected} trong phiên {session}", { seq, expected: ds.expected, session: sKey }, "34");
+              }
+            }
+          }
+          ds.seen.add(seq);
+          if (!possDup && (ds.expected === null || seq >= ds.expected)) ds.expected = seq + 1;
+        }
+      }
+
+      // Duplicate ClOrdID across distinct new/amend/cancel requests from the same sender.
+      const cl = m.get("11");
+      if (cl && REQ_TYPES.has(m.type) && m.get("43") !== "Y") {
+        const ck = `${s49}|${m.type}|${cl}`;
+        const sig = [m.get("55"), m.get("54"), m.get("38"), m.get("44") || m.get("640"), m.get("1")].join("|");
+        const prev = seenClOrd.get(ck);
+        if (prev && prev.sig !== sig) {
+          pushIssue(i, "warn", "Trùng ClOrdID (11)={id} với message #{prev} nhưng nội dung khác", { id: cl, prev: prev.i + 1 }, "11");
+        } else if (!prev) seenClOrd.set(ck, { i, sig });
+      }
+    });
+
+    return { sessions: [...sessions.values()], events, byMsg };
+  }
+
+  // Per-message delta (ms) from the previous message in the same order chain, plus aggregate RTT stats.
+  function latencies(msgs, chain) {
+    const deltas = new Array(msgs.length).fill(null);
+    const lastByRoot = new Map();
+    const rttSamples = [];
+    msgs.forEach((m, i) => {
+      const r = chain.root[i], t = FixTime.ms(m.get("52"));
+      const prev = lastByRoot.get(r);
+      if (prev && t !== null && prev.t !== null) {
+        const d = t - prev.t;
+        deltas[i] = d;
+        // Count request → response transitions (non-negative, ≤ 5 min) for RTT percentiles.
+        if (d >= 0 && d <= 300000 && REQ_TYPES.has(prev.type) && RESP_TYPES.has(m.type)) rttSamples.push(d);
+      }
+      if (t !== null) lastByRoot.set(r, { t, type: m.type, i });
+    });
+    rttSamples.sort((a, b) => a - b);
+    const n = rttSamples.length;
+    const stats = n ? {
+      count: n,
+      min: rttSamples[0],
+      avg: rttSamples.reduce((a, b) => a + b, 0) / n,
+      p95: rttSamples[Math.min(n - 1, Math.floor(n * 0.95))],
+      max: rttSamples[n - 1],
+    } : { count: 0, min: null, avg: null, p95: null, max: null };
+    return { deltas, stats };
+  }
+
+  // Summarizes one order chain / family (array of message indices in chronological order).
+  function lifecycle(msgs, indices, dict) {
+    const list = [...indices].sort((a, b) => a - b).map(i => ({ i, m: msgs[i] })).filter(x => x.m);
+    if (!list.length) return null;
+    let symbol = "", side = "", orderQty = null, cumQty = null, leavesQty = null, avgPx = null, lastStatus = "", amends = 0, fills = 0;
+    const rejects = [];
+    let firstT = null, lastT = null, lastReqIdx = -1, lastRespIdx = -1;
+
+    for (const { i, m } of list) {
+      const t = FixTime.ms(m.get("52"));
+      if (t !== null) { if (firstT === null) firstT = t; lastT = t; }
+      if (!symbol && m.get("55")) symbol = m.get("55");
+      if (!side && m.get("54")) side = FixDict.meaning(dict, "54", m.get("54")) || m.get("54");
+      const q = num(m.get("38")); if (q !== null) orderQty = q;
+      const c = num(m.get("14")); if (c !== null) cumQty = c;
+      const l = num(m.get("151")); if (l !== null) leavesQty = l;
+      const px = num(m.get("6")) ?? num(m.get("31")) ?? num(m.get("640")) ?? num(m.get("44"));
+      if (px !== null && px > 0) avgPx = px;
+      if (AMEND_TYPES.has(m.type)) amends++;
+      if (m.type === "8") {
+        const lq = num(m.get("32"));
+        if (lq !== null && lq > 0 && (m.get("150") === "1" || m.get("150") === "2" || m.get("150") === "3" || m.get("150") === "F")) fills++;
+        const s39 = m.get("39"), s150 = m.get("150");
+        const txt = [s150 ? (FixDict.meaning(dict, "150", s150) || s150) : "", s39 ? (FixDict.meaning(dict, "39", s39) || s39) : ""].filter(Boolean).join(" / ");
+        if (txt) lastStatus = txt;
+      } else if (m.type === "AI" && m.get("537")) {
+        lastStatus = FixDict.meaning(dict, "537", m.get("537")) || `QuoteType=${m.get("537")}`;
+      }
+      if (isRej(m)) {
+        const code = m.get("373") || m.get("103") || m.get("102") || "";
+        const reason = m.get("58") || (code && dict.dialect === "venue" ? FixKnow.venueError(code) : "") || code;
+        rejects.push({ i, code, reason });
+        lastStatus = "Rejected";
+      }
+      if (REQ_TYPES.has(m.type)) lastReqIdx = i;
+      if (RESP_TYPES.has(m.type)) lastRespIdx = i;
+    }
+
+    const pending = lastReqIdx >= 0 && lastRespIdx < lastReqIdx;
+    const spanMs = firstT !== null && lastT !== null ? lastT - firstT : null;
+    return { count: list.length, symbol, side, orderQty, cumQty, leavesQty, avgPx, lastStatus, amends, fills, rejects, pending, spanMs };
+  }
+
+  // Buy/Sell quantity & notional totals across visible messages (prefers fills 35=8 when any exist; otherwise order submissions).
+  function totals(msgs, vis) {
+    const fillRows = [], orderRows = [];
+    for (const i of vis) {
+      const m = msgs[i];
+      if (!m) continue;
+      if (m.type === "8" && num(m.get("32")) > 0) fillRows.push(m);
+      else if (ORDER_PLACE.has(m.type) && num(m.get("38")) > 0) orderRows.push(m);
+    }
+    const useFills = fillRows.length > 0;
+    const src = useFills ? fillRows : orderRows;
+    const out = { mode: useFills ? "fills" : "orders", count: src.length, buyQty: 0, buyVal: 0, sellQty: 0, sellVal: 0 };
+    for (const m of src) {
+      const side = m.get("54");
+      const qty = useFills ? num(m.get("32")) : num(m.get("38"));
+      const px = num(m.get("31")) ?? num(m.get("640")) ?? num(m.get("44")) ?? 0;
+      const sv = num(m.get("6464"));
+      const val = sv && sv > 0 ? sv : (qty || 0) * (px || 0);
+      if (side === "1") { out.buyQty += qty || 0; out.buyVal += val; }
+      else if (side === "2" || side === "5") { out.sellQty += qty || 0; out.sellVal += val; }
+    }
+    return out;
+  }
+
+  return { diagnose, latencies, lifecycle, totals, isRej, REQ_TYPES, RESP_TYPES };
+})();
+// Generates a Mermaid sequenceDiagram from FIX messages (chain/family or visible slice) and builds a Diagram Editor #pako: handoff link.
+const FixMermaid = (() => {
+  const MAX_STEPS = 80;
+  const MAX_URL = 2e6;
+  const MERMAID_CFG = '{\n  "theme": "default"\n}';
+  const ADMIN = new Set(["0", "1", "2", "4", "5", "A"]);
+
+  // Single-pass escape for Mermaid message labels (prevents syntax breakage on #, ;, :, <, >, ").
+  const escLabel = s => String(s || "").replace(/[#;:<>"\r\n]/g, c => ({
+    "#": "#35;", ";": "#59;", ":": "#58;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": " ", "\n": " ",
+  }[c])).trim();
+  const safeId = (s, idx) => "P" + idx + "_" + String(s || "NODE").replace(/[^A-Za-z0-9_]/g, "_").slice(0, 20);
+
+  function render(msgs, indices, opts = {}) {
+    const dict = opts.dict, deltas = opts.deltas || [];
+    const chosen = [...indices].sort((a, b) => a - b);
+    const total = chosen.length;
+    const truncated = total > MAX_STEPS;
+    const list = chosen.slice(0, MAX_STEPS);
+    if (!list.length) return { code: "", stepCount: 0, total, truncated: false, tooMany: false };
+
+    const participants = new Map();
+    const pid = name => {
+      const k = name || "UNKNOWN";
+      if (!participants.has(k)) participants.set(k, safeId(k, participants.size + 1));
+      return participants.get(k);
+    };
+    list.forEach(i => { const m = msgs[i]; if (m) { pid(m.get("49") || "SENDER"); pid(m.get("56") || "TARGET"); } });
+
+    const lines = ["sequenceDiagram", "  autonumber"];
+    for (const [label, id] of participants) lines.push(`  participant ${id} as ${escLabel(label)}`);
+
+    for (const i of list) {
+      const m = msgs[i];
+      if (!m) continue;
+      const from = pid(m.get("49") || "SENDER"), to = pid(m.get("56") || "TARGET");
+      const name = FixDict.msgName(dict, m.type) || m.type;
+      const id = m.get("11") || m.get("37") || m.get("171") || m.get("548") || "";
+      const sym = m.get("55"), qty = m.get("32") || m.get("38"), px = m.get("31") || m.get("640") || m.get("44");
+      const st = m.type === "8" ? (FixDict.meaning(dict, "150", m.get("150")) || m.get("150")) : m.get("373") ? `err ${m.get("373")}` : "";
+      const dt = deltas[i] !== null && deltas[i] !== undefined ? FixTime.delta(deltas[i]) : "";
+      const parts = [`35=${m.type} ${name}`, sym, qty && px ? `${qty}@${px}` : qty, st, id, dt].filter(Boolean);
+      const arrow = ADMIN.has(m.type) ? "-->>" : "->>";
+      const bad = FixSession.isRej(m) || m.level === "error";
+      if (bad) lines.push("  rect rgb(254, 226, 226)");
+      lines.push(`  ${from}${arrow}${to}: ${escLabel(parts.join(" · "))}`);
+      if (bad) lines.push("  end");
+    }
+
+    if (opts.pending) {
+      const last = msgs[list[list.length - 1]];
+      if (last) lines.push(`  Note over ${pid(last.get("49") || "SENDER")},${pid(last.get("56") || "TARGET")}: ${escLabel("Pending response (no ER/ACK in log)")}`);
+    }
+
+    return { code: lines.join("\n"), stepCount: list.length, total, truncated, tooMany: total > MAX_STEPS };
+  }
+
+  const payload = code => ({ code, mermaid: MERMAID_CFG, autoSync: true, updateDiagram: true });
+  async function href(code) {
+    if (!code) return null;
+    const u = new URL("diagram-editor.html", location.href);
+    u.hash = await ShareCodec.encode(payload(code));
+    return u.href.length > MAX_URL ? null : u.href;
+  }
+
+  return { render, payload, href, MAX_STEPS, MAX_URL };
+})();
+// Query parser for the #q search box: supports negation (!35=0, -55=ABC), numeric comparisons (38>1000, 44<=99000),
+// tag presence (has:373, !has:58), tag=value (quoted or unquoted), and free-text terms. Zero user-supplied RegExp (ReDoS-safe).
+const FixQuery = (() => {
+  const NUM = /^-?(\d+\.?\d*|\.\d+)$/;
+
+  function tokenize(raw) {
+    const s = String(raw || "").trim(), out = [];
+    let cur = "", q = "";
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) { if (c === q) q = ""; else cur += c; }
+      else if (c === '"' || c === "'") q = c;
+      else if (/\s/.test(c)) { if (cur) { out.push(cur); cur = ""; } }
+      else cur += c;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function parse(raw) {
+    return tokenize(raw).map(tok => {
+      let neg = false, t = tok;
+      if ((t.startsWith("!") || t.startsWith("-")) && t.length > 1) { neg = true; t = t.slice(1); }
+      const hasM = /^has:(\d+)$/i.exec(t);
+      if (hasM) return { kind: "has", tag: hasM[1], neg };
+      const cmpM = /^(\d+)(>=|<=|>|<)(.+)$/.exec(t);
+      if (cmpM && NUM.test(cmpM[3])) return { kind: "cmp", tag: cmpM[1], op: cmpM[2], n: Number(cmpM[3]), neg };
+      const eqM = /^(\d+)=(.*)$/.exec(t);
+      if (eqM) return { kind: "eq", tag: eqM[1], v: eqM[2].toLowerCase(), neg };
+      return { kind: "text", v: t.toLowerCase(), neg };
+    });
+  }
+
+  function testOne(m, hay, term) {
+    let ok = false;
+    if (term.kind === "has") ok = m.all(term.tag).length > 0;
+    else if (term.kind === "cmp") {
+      ok = m.all(term.tag).some(v => {
+        if (!NUM.test(v)) return false;
+        const x = Number(v);
+        if (term.op === ">") return x > term.n;
+        if (term.op === ">=") return x >= term.n;
+        if (term.op === "<") return x < term.n;
+        return x <= term.n;
+      });
+    } else if (term.kind === "eq") ok = m.all(term.tag).some(v => v.toLowerCase().includes(term.v));
+    else ok = hay.includes(term.v);
+    return term.neg ? !ok : ok;
+  }
+
+  function match(m, terms) {
+    if (!terms.length) return true;
+    const hay = (m.prefix + " " + m.raw).toLowerCase();
+    return terms.every(t => testOne(m, hay, t));
+  }
+
+  return { parse, match };
+})();
+// Semantic FIX message diff: matches fields by (repeating-group path + tag + occurrence) rather than raw position,
+// with optional "ignore technical tags" (8/9/10/34/52/60/122/369/11/17) and CSV / Markdown export.
+const FixDiff = (() => {
+  const TECH_TAGS = new Set(["8", "9", "10", "34", "52", "60", "122", "369", "11", "17"]);
+
+  // Assigns a stable semantic key per field using repeating-group depth/entry + tag + occurrence count.
+  function indexFields(msg, dict) {
+    const stack = [], occ = new Map(), list = [];
+    for (const f of msg.fields) {
+      if (f.tag === null) continue;
+      while (stack.length > f.depth) stack.pop();
+      if (f.depth > 0 && f.first) {
+        if (stack.length === f.depth) stack[stack.length - 1] = `#${f.entry}`;
+        else stack.push(`#${f.entry}`);
+      }
+      const prefix = stack.length ? stack.join("/") + "/" : "";
+      const base = prefix + f.tag;
+      const n = (occ.get(base) || 0) + 1;
+      occ.set(base, n);
+      const key = n > 1 ? `${base}[${n}]` : base;
+      list.push({ key, tag: f.tag, groupPath: prefix.slice(0, -1), value: f.value, name: FixDict.name(dict, f.tag) || "", tech: TECH_TAGS.has(f.tag) });
+    }
+    return list;
+  }
+
+  // Accepts analysed msg objects (or raw FIX strings) + dict + { ignoreTech }.
+  function compare(msgA, msgB, dict, opts = {}) {
+    const aList = msgA ? indexFields(msgA, dict) : [];
+    const bList = msgB ? indexFields(msgB, dict) : [];
+    const mapA = new Map(aList.map(x => [x.key, x]));
+    const mapB = new Map(bList.map(x => [x.key, x]));
+    const order = [...aList.map(x => x.key), ...bList.map(x => x.key).filter(k => !mapA.has(k))];
+    const rows = [];
+    const counts = { same: 0, diff: 0, onlyA: 0, onlyB: 0, skippedTech: 0 };
+
+    for (const key of order) {
+      const fa = mapA.get(key) || null, fb = mapB.get(key) || null;
+      const ref = fa || fb;
+      if (opts.ignoreTech && ref.tech) { counts.skippedTech++; continue; }
+      let status = "same";
+      if (fa && !fb) status = "onlyA";
+      else if (!fa && fb) status = "onlyB";
+      else if (fa.value !== fb.value) status = "diff";
+      counts[status]++;
+      rows.push({ key, tag: ref.tag, name: ref.name, groupPath: ref.groupPath, a: fa ? fa.value : "", b: fb ? fb.value : "", status, tech: ref.tech });
+    }
+    return { rows, counts };
+  }
+
+  function toCsv(res) {
+    const q = v => {
+      const s = String(v ?? "");
+      const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? "'" + s : s;
+      return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
+    const head = ["Status", "Group", "Tag", "Name", "A", "B"].map(q).join(",");
+    return "﻿" + [head, ...res.rows.map(r => [r.status, r.groupPath, r.tag, r.name, r.a, r.b].map(q).join(","))].join("\r\n");
+  }
+
+  function toMarkdown(res, onlyDiff = false) {
+    const esc = s => String(s ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+    const rows = onlyDiff ? res.rows.filter(r => r.status !== "same") : res.rows;
+    const head = "| Status | Tag | Name | A | B |\n|---|---|---|---|---|";
+    return [head, ...rows.map(r => `| ${r.status} | ${esc(r.groupPath ? r.groupPath + "/" + r.tag : r.tag)} | ${esc(r.name)} | \`${esc(r.a)}\` | \`${esc(r.b)}\` |`)].join("\n");
+  }
+
+  return { compare, toCsv, toMarkdown, TECH_TAGS };
 })();
 // Fake exchange-server bond logs following CBTS v1.15 flows: BCGD trade reports 35=s/t/u + ER/Reject, and ĐTTTT quotes S/AI/AJ/Z. Firms, accounts, bonds are made up.
 const VenueSamples = (() => {
@@ -6061,17 +7027,18 @@ const Store = (() => {
   const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } };
   return { get, set };
 })();
-// Message timeline: filters (text / tag=value terms, MsgType, session & broadcast, errors, notes, picked chain/family, column filters), ordered columns, rows, CSV export.
+// Message timeline: enhanced query filtering (FixQuery), column sort, chunked pagination for large logs, Δt latency column, session issue indicators, CSV export.
 const Timeline = (() => {
-  const MAX_ROWS = 3000;
+  const PAGE_SIZE = 500;
   const ADMIN = new Set(["0", "1", "2", "4", "5", "A"]), BROADCAST = new Set(["h", "f"]), REJECT = new Set(["3", "j", "9"]);
   const ICON = { error: "✖", warn: "⚠", info: "ℹ", ok: "✔" };
   const COLS = [
-    { id: "n", label: "#" }, { id: "time", label: "Giờ gửi" }, { id: "dir", label: "Gửi → Nhận" }, { id: "type", label: "Loại message" },
-    { id: "55", label: "Symbol" }, { id: "54", label: "Side" }, { id: "11", label: "ClOrdID" }, { id: "41", label: "OrigClOrdID" },
-    { id: "37", label: "OrderID" }, { id: "st", label: "Trạng thái" }, { id: "qty", label: "SL" }, { id: "px", label: "Giá" },
-    { id: "58", label: "Text" }, { id: "lv", label: "Kiểm tra" },
+    { id: "n", label: "#" }, { id: "time", label: "Giờ gửi" }, { id: "dt", label: "Δt" }, { id: "dir", label: "Gửi → Nhận" },
+    { id: "type", label: "Loại message" }, { id: "55", label: "Symbol" }, { id: "54", label: "Side" }, { id: "11", label: "ClOrdID" },
+    { id: "41", label: "OrigClOrdID" }, { id: "37", label: "OrderID" }, { id: "st", label: "Trạng thái" },
+    { id: "qty", label: "SL" }, { id: "px", label: "Giá" }, { id: "58", label: "Text" }, { id: "lv", label: "Kiểm tra" },
   ];
+  const NUM_COLS = new Set(["n", "qty", "px", "dt", "34", "38", "32", "14", "151", "44", "31", "640", "6464"]);
   const first = (m, tags) => { for (const t of tags) { const v = m.get(t); if (v) return v; } return ""; };
   const mean = (d, m, t) => TagInfo.text(d, m, t);
 
@@ -6084,26 +7051,46 @@ const Timeline = (() => {
     return mean(d, m, "537") || mean(d, m, "340");
   }
 
-  // Plain value of one column (used by the table, column filters and the CSV export).
+  function msgLevel(m, i, ctx) {
+    const sess = ctx.sessionByMsg && ctx.sessionByMsg.get(i);
+    if (m.level === "error") return "error";
+    if (m.level === "warn" || (sess && sess.length)) return "warn";
+    return m.level;
+  }
+
   function cell(id, m, i, ctx) {
     const d = ctx.dict;
     switch (id) {
       case "n": return String(i + 1);
       case "time": return FixTime.short(m.get("52"), ctx.tz);
+      case "dt": return ctx.deltas && ctx.deltas[i] !== null && ctx.deltas[i] !== undefined ? FixTime.delta(ctx.deltas[i]) : "";
       case "dir": return m.get("49") || m.get("56") ? `${m.get("49")} → ${m.get("56")}` : "";
       case "type": return `${FixDict.msgName(d, m.type) || "?"} (${m.type})`;
       case "54": return TagInfo.text(d, m, "54", true);
       case "st": return status(d, m);
       case "qty": return first(m, ["38", "32"]);
       case "px": return first(m, ["44", "640", "31"]);
-      case "lv": return m.level === "ok" ? ICON.ok : `${ICON[m.level]} ${m.issues.filter(x => x.level === m.level).length}`;
+      case "lv": {
+        const lv = msgLevel(m, i, ctx);
+        const sessN = ctx.sessionByMsg && ctx.sessionByMsg.get(i) ? ctx.sessionByMsg.get(i).length : 0;
+        const cnt = m.issues.filter(x => x.level === lv).length + (lv === "warn" ? sessN : 0);
+        return lv === "ok" ? ICON.ok : `${ICON[lv]} ${cnt}`;
+      }
       default: return m.get(id);
     }
   }
 
+  function sortKey(id, m, i, ctx) {
+    if (id === "n") return i;
+    if (id === "time") return FixTime.ms(m.get("52")) ?? -1;
+    if (id === "dt") return ctx.deltas && ctx.deltas[i] !== null && ctx.deltas[i] !== undefined ? ctx.deltas[i] : -1e15;
+    const raw = cell(id, m, i, ctx);
+    if (NUM_COLS.has(id) || /^-?\d+(\.\d+)?$/.test(raw)) return raw === "" ? -1e15 : Number(raw);
+    return raw.toLowerCase();
+  }
+
   const purpose = (d, m) => [d.dialect === "venue" ? (FixKnow.venuePurpose(m) || {}).purpose : "", FixKnow.msgDoc(m.type)].filter(Boolean).join("\n\n");
 
-  // Built-in + extra (custom) columns, in the user's dragged order when there is one.
   function columns(ctx) {
     const list = [...COLS.slice(0, -1), ...ctx.cols.map(t => ({ id: t, label: `${FixDict.name(ctx.dict, t) || t} (${t})`, extra: true })), COLS[COLS.length - 1]];
     if (!ctx.layout) return list;
@@ -6111,9 +7098,8 @@ const Timeline = (() => {
     return list.sort((a, b) => at(a.id) - at(b.id));
   }
 
-  // Space-separated terms, all must match; "tag=value" compares that tag (contains, case-insensitive), other terms search the raw line.
   function visible(msgs, f, ctx) {
-    const terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(t => { const m = /^(\d+)=(.*)$/.exec(t); return m ? { tag: m[1], v: m[2] } : { v: t }; });
+    const terms = FixQuery.parse(f.q);
     const cols = ColView.active();
     const out = [];
     msgs.forEach((m, i) => {
@@ -6121,12 +7107,20 @@ const Timeline = (() => {
       if (f.type && m.type !== f.type) return;
       if (f.hideAdmin && ADMIN.has(m.type) && f.type !== m.type) return;
       if (f.hideBc && BROADCAST.has(m.type) && f.type !== m.type) return;
-      if (f.onlyBad && m.level !== "error" && m.level !== "warn") return;
+      const lv = msgLevel(m, i, ctx);
+      if (f.onlyBad && lv !== "error" && lv !== "warn") return;
       if (f.onlyNotes && !Notes.get(i)) return;
       if (cols && !ColView.match(id => cell(id, m, i, ctx), () => FixTime.stamp(m.get("52"), ctx.tz))) return;
-      const hay = (m.prefix + " " + m.raw).toLowerCase();
-      if (terms.every(t => t.tag ? m.all(t.tag).some(v => v.toLowerCase().includes(t.v)) : hay.includes(t.v))) out.push(i);
+      if (FixQuery.match(m, terms)) out.push(i);
     });
+    if (ctx.sort && ctx.sort.col && ctx.sort.dir) {
+      const mul = ctx.sort.dir === "asc" ? 1 : -1, col = ctx.sort.col;
+      out.sort((a, b) => {
+        const va = sortKey(col, msgs[a], a, ctx), vb = sortKey(col, msgs[b], b, ctx);
+        if (typeof va === "number" && typeof vb === "number") return (va - vb) * mul || (a - b);
+        return String(va).localeCompare(String(vb)) * mul || (a - b);
+      });
+    }
     return out;
   }
 
@@ -6134,38 +7128,47 @@ const Timeline = (() => {
   const head = c => c.extra ? c.label : T(c.label);
 
   function render(table, msgs, vis, sel, ctx) {
-    const cols = columns(ctx), esc = Dom.esc;
-    const thead = `<thead><tr>${cols.map(c => `<th draggable="true" data-col="${esc(c.id)}" title="${esc(T("{col} — bấm để lọc, kéo để đổi chỗ", { col: head(c) }))}">${esc(head(c))}</th>`).join("")}</tr></thead>`;
-    const rows = vis.slice(0, MAX_ROWS).map(i => {
-      const m = msgs[i];
+    const cols = columns(ctx), esc = Dom.esc, sort = ctx.sort || {};
+    const limit = Math.max(PAGE_SIZE, ctx.limit || PAGE_SIZE);
+    const thead = `<thead><tr>${cols.map(c => {
+      const sIcon = sort.col === c.id ? (sort.dir === "asc" ? "▲" : "▼") : "⇅";
+      const sCls = sort.col === c.id ? "th-sort on" : "th-sort";
+      return `<th draggable="true" data-col="${esc(c.id)}" title="${esc(T("{col} — bấm để lọc, kéo để đổi chỗ", { col: head(c) }))}">${esc(head(c))}<button type="button" class="${sCls}" data-sort="${esc(c.id)}" title="${esc(T("Sắp xếp cột {col}", { col: head(c) }))}">${sIcon}</button></th>`;
+    }).join("")}</tr></thead>`;
+    const slice = vis.slice(0, limit);
+    const rows = slice.map(i => {
+      const m = msgs[i], lv = msgLevel(m, i, ctx);
       const cls = [i === sel ? "sel" : "", ADMIN.has(m.type) || BROADCAST.has(m.type) ? "admin" : "", ctx.inbound(m) ? "in" : "", Notes.get(i) ? "noted" : ""].join(" ").trim();
       const tcls = REJECT.has(m.type) ? "t-rej" : m.type === "8" ? "t-er" : "t-app";
       return `<tr data-i="${i}" class="${cls}">${cols.map(c => {
         const v = cell(c.id, m, i, ctx);
-        const k = c.id === "lv" ? `lv-${m.level}` : c.id === "type" ? tcls : c.id === "dir" ? "dir" : "";
+        const k = c.id === "lv" ? `lv-${lv}` : c.id === "type" ? tcls : c.id === "dir" ? "dir" : c.id === "dt" ? "dt-col" : "";
         const tip = c.id === "time" ? FixTime.full(m.get("52"), ctx.tz) || v : c.id === "type" ? purpose(ctx.dict, m) || v : v;
         return `<td class="${k}" data-col="${esc(c.id)}" title="${esc(tip)}">${c.id === "n" ? numCell(i) : esc(v)}</td>`;
       }).join("")}</tr>`;
     }).join("");
-    const more = vis.length > MAX_ROWS ? `<tr><td class="more" colspan="${cols.length}">${esc(T("Chỉ hiện {n} message đầu — lọc để thu hẹp.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
+    const rem = vis.length - slice.length;
+    const more = rem > 0
+      ? `<tr><td class="more" colspan="${cols.length}">${esc(T("Đang hiện {shown}/{total} message.", { shown: I18n.num(slice.length), total: I18n.num(vis.length) }))} ` +
+        `<button type="button" data-more="1000">${esc(T("Hiện thêm +1.000"))}</button> <button type="button" data-more="all">${esc(T("Hiện tất cả"))}</button></td></tr>`
+      : "";
     table.innerHTML = thead + `<tbody>${rows}${more}</tbody>`;
   }
 
-  // Excel keeps values exactly as on the wire: leading zeros, long ids, trailing decimals and times are written as ="…" text.
   function csv(msgs, vis, ctx) {
     const cols = [...columns(ctx).filter(c => c.id !== "lv"), { id: "note", label: "Ghi chú" }, { id: "issues", label: "Lỗi/cảnh báo" }, { id: "raw", label: "Raw" }];
-    // Values from untrusted logs starting with = + - @ would run as Excel formulas.
     const q = v => {
       if (TextUtil.excelExact(v)) return `"=""${v}"""`;
       const s = /^[=+\-@\t\r]/.test(v) && !/^-?\d/.test(v) ? "'" + v : v;
       return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const val = (c, m, i) => c.id === "raw" ? m.raw : c.id === "note" ? Notes.get(i)
-      : c.id === "issues" ? m.issues.filter(x => x.level !== "info").map(x => T(x.key, x.params)).join("; ") : cell(c.id, m, i, ctx);
+      : c.id === "issues" ? [...m.issues.filter(x => x.level !== "info"), ...((ctx.sessionByMsg && ctx.sessionByMsg.get(i)) || [])].map(x => T(x.key, x.params)).join("; ")
+      : cell(c.id, m, i, ctx);
     return "﻿" + [cols.map(c => q(head(c))).join(","), ...vis.map(i => cols.map(c => q(val(c, msgs[i], i))).join(","))].join("\r\n");
   }
 
-  return { visible, render, csv, columns, numCell, ADMIN };
+  return { visible, render, csv, columns, numCell, msgLevel, ADMIN, PAGE_SIZE };
 })();
 // Meaning cell + hover tooltip of one tag: value meaning (venue error code / FIX enum / venue value list), short description, full FIX + venue notes.
 const TagInfo = (() => {
@@ -6265,8 +7268,9 @@ const Detail = (() => {
       const indent = flat ? 0 : f.depth * 14;
       const gi = !flat && f.first ? `<span class="gi">#${f.entry}</span>` : "";
       const cls = [f.section === "header" || f.section === "trailer" ? "sec" : "", f.level !== "ok" && f.level !== "info" ? `lv-${f.level}` : ""].join(" ").trim();
+      const qBtn = f.value ? `<button type="button" class="tag-q" data-q="${esc(f.tag + "=" + f.value)}" title="${esc(T("Lọc bảng theo {tag}={val}", { tag: f.tag, val: f.value }))}">🔍</button>` : "";
       return `<tr class="${cls}" data-tag="${f.tag}" data-i="${f.i}"><td class="tg">${f.tag}</td>` +
-        `<td style="padding-left:${6 + indent}px">${gi}${name}</td><td class="v">${esc(f.value)}</td><td class="mn">${TagInfo.cell(d, m, f, ctx.tz)}</td></tr>`;
+        `<td style="padding-left:${6 + indent}px">${gi}${name}</td><td class="v">${esc(f.value)}${qBtn}</td><td class="mn">${TagInfo.cell(d, m, f, ctx.tz)}</td></tr>`;
     }).join("");
   }
 
@@ -6282,7 +7286,8 @@ const Detail = (() => {
     const purpose = (hp && hp.purpose ? `<div>${esc(hp.purpose)}</div>` : "") + (fp ? `<div class="muted">${esc(FixKnow.firstSentence(fp))}</div>` : "");
     const v = m.delim ? FixCodec.verify(m.fields) : null;
     const resign = v && v.checkSum.declared !== null && (v.checkSum.declared !== v.checkSum.actual || v.bodyLength.declared !== v.bodyLength.actual);
-    const issues = m.issues.map((x, k) => `<li class="${x.level}" data-k="${k}" ${x.tag ? `data-tag="${x.tag}"` : ""}>${ICON[x.level]} ${esc(T(x.key, x.params))}</li>`).join("");
+    const allIssues = [...m.issues, ...(ctx.sessionIssues || []).map(x => ({ ...x, session: true }))];
+    const issues = allIssues.map((x, k) => `<li class="${x.level}" data-k="${k}" ${x.tag ? `data-tag="${x.tag}"` : ""}>${x.session ? "🩺" : ICON[x.level]} ${esc(T(x.key, x.params))}</li>`).join("");
     el.innerHTML =
       `<div class="dhead"><b>${esc(name)}</b><code>35=${esc(m.type)}</code><span class="muted">#${ctx.index + 1} · ${esc(T("dòng {n}", { n: m.line }))} · ${esc(T("dấu phân cách {d}", { d: FixLog.label(m.delim) || "?" }))}</span>` +
       `<span class="muted">${esc(FixTime.full(m.get("52"), ctx.tz))}</span></div>` +
@@ -6291,6 +7296,8 @@ const Detail = (() => {
       `<div class="dacts">` +
         (ctx.chainSize > 1 ? `<button data-act="chain">⛓ ${esc(T("Theo chuỗi lệnh ({n} message)", { n: ctx.chainSize }))}</button>` : "") +
         (ctx.familySize > ctx.chainSize ? `<button data-act="family">🌳 ${esc(T("Theo lệnh cha + con ({n} message)", { n: ctx.familySize }))}</button>` : "") +
+        `<button data-act="edit" title="${esc(T("Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10"))}">✎ ${esc(T("Sửa / Clone"))}</button>` +
+        `<button data-act="diff" title="${esc(T("So sánh message này với message khác trong chế độ So sánh"))}">⇄ ${esc(T("So sánh với…"))}</button>` +
         `<button data-act="pipe">${esc(T("Chép (|)"))}</button><button data-act="soh">${esc(T("Chép (SOH)"))}</button><button data-act="json">${esc(T("Chép JSON"))}</button>` +
         (resign ? `<button data-act="fix" title="${esc(T("Tính lại BodyLength (9) và CheckSum (10) rồi chép"))}">${esc(T("Chép bản sửa 9/10"))}</button>` : "") +
       `</div>` +
@@ -6444,6 +7451,8 @@ const ColView = (() => {
       deps.onChange();
     });
     table.addEventListener("click", e => {
+      const sb = e.target.closest("button.th-sort");
+      if (sb) { e.stopPropagation(); if (deps.onSort) deps.onSort(sb.dataset.sort); return; }
       const th = e.target.closest("th[data-col]");
       if (!th) return;
       e.stopPropagation();
@@ -6546,19 +7555,35 @@ const Settings = (() => {
   }
 
   function dictionary() {
-    open(`<h3>${esc(T("Từ điển riêng (CSV)"))}</h3><p class="muted">${esc(T("Mỗi dòng: tag,name,type,value,meaning,flags — dòng có value thêm ý nghĩa cho giá trị; flags: sensitive (che khi ẩn danh), link (nối chuỗi lệnh cha–con). Lưu trong trình duyệt này, áp lên mọi từ điển."))}</p>` +
+    open(`<h3>${esc(T("Từ điển riêng (CSV / QuickFIX XML)"))}</h3><p class="muted">${esc(T("Mỗi dòng: tag,name,type,value,meaning,flags — dòng có value thêm ý nghĩa cho giá trị; flags: sensitive (che khi ẩn danh), link (nối chuỗi lệnh cha–con). Hỗ trợ mở trực tiếp file QuickFIX XML (FIX44.xml / FIX50.xml). Lưu trong trình duyệt này, áp lên mọi từ điển."))}</p>` +
       `<textarea id="dictText" class="code" rows="10" spellcheck="false" data-i18n-skip></textarea><div id="dictErr" class="bad"></div>` +
-      `<div class="row"><label class="btn">${esc(T("Mở file CSV…"))}<input type="file" id="dictFile" accept=".csv,.txt"></label><button data-a="sample">${esc(T("Chèn ví dụ"))}</button>` +
+      `<div class="row"><label class="btn">${esc(T("Mở file CSV / XML…"))}<input type="file" id="dictFile" accept=".csv,.txt,.xml"></label><button data-a="sample">${esc(T("Chèn ví dụ"))}</button>` +
       `<span class="grow"></span><button class="main" data-a="ok">${esc(T("Lưu & áp dụng"))}</button><button data-a="clear">${esc(T("Xoá từ điển"))}</button><button data-a="close">${esc(T("Đóng"))}</button></div>`, d => {
       const ta = d.querySelector("#dictText");
       ta.value = Store.get("customDict", "");
       d.querySelector("[data-a=sample]").onclick = () => { ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + FixCustom.SAMPLE; };
-      d.querySelector("#dictFile").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => { ta.value = t.replace(/^﻿/, ""); }); };
+      const convertIfXml = raw => {
+        if (!FixXmlDict.isXml(raw)) return raw;
+        const r = FixXmlDict.toCsv(raw);
+        LinkIO.note(T("✔ Đã đọc QuickFIX XML: {f} tag · {e} giá trị enum.", { f: I18n.num(r.fieldCount), e: I18n.num(r.enumCount) }), "good");
+        return r.csv;
+      };
+      d.querySelector("#dictFile").onchange = e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        f.text().then(t => {
+          try { ta.value = convertIfXml(t.replace(/^﻿/, "")); d.querySelector("#dictErr").textContent = ""; }
+          catch (err) { d.querySelector("#dictErr").textContent = T("✖ Không đọc được QuickFIX XML: {msg}", { msg: err.message }); }
+        });
+      };
       const apply = text => {
-        const c = FixCustom.parse(text);
+        let src = text;
+        try { src = convertIfXml(text); ta.value = src; }
+        catch (err) { d.querySelector("#dictErr").textContent = T("✖ Không đọc được QuickFIX XML: {msg}", { msg: err.message }); return; }
+        const c = FixCustom.parse(src);
         d.querySelector("#dictErr").textContent = c.errors.length ? T("Bỏ qua {n} dòng không hợp lệ (dòng {lines}).", { n: c.errors.length, lines: c.errors.map(x => x.line).join(", ") }) : "";
-        if (!Store.set("customDict", text)) return LinkIO.note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
-        load(text);
+        if (!Store.set("customDict", src)) return LinkIO.note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
+        load(src);
         if (!c.errors.length) d.close();
         LinkIO.note(T("✔ Từ điển riêng: {n} tag.", { n: c.fields.size }), "good");
       };
@@ -6765,19 +7790,677 @@ const FinHandoff = (() => {
 
   return { render, isFin, tabOf, finText, href };
 })();
-// Wiring: input → extract → analyse (dialect) → chains → timeline + detail; notes, column filters/layout, saved analyses, dialogs, exports, VI/EN relang.
+// Read-mode auxiliary bars: Order Lifecycle summary card + Mermaid Diagram Editor handoff, Buy/Sell Totals bar, and JSON-wrapped log unwrap banner.
+const FixPanels = (() => {
+  const esc = s => Dom.esc(s);
+  let diagSeq = 0;
+
+  function renderLifecycle(el, msgs, members, ctx) {
+    if (!el) return;
+    const indices = members ? [...members] : [];
+    if (indices.length < 2) { el.hidden = true; el.innerHTML = ""; return; }
+    const lc = FixSession.lifecycle(msgs, indices, ctx.dict);
+    if (!lc) { el.hidden = true; el.innerHTML = ""; return; }
+    const num = I18n.num;
+    const qtyText = lc.orderQty !== null
+      ? `${lc.cumQty !== null ? num(lc.cumQty) + " / " : ""}${num(lc.orderQty)}${lc.leavesQty !== null ? ` (${T("còn {n}", { n: num(lc.leavesQty) })})` : ""}`
+      : "—";
+    const pxText = lc.avgPx !== null ? num(lc.avgPx) : "—";
+    const spanText = lc.spanMs !== null ? FixTime.delta(lc.spanMs) : "";
+    const rejText = lc.rejects.length ? `<span class="lv-error">✖ ${esc(T("Từ chối ({n}): {msg}", { n: lc.rejects.length, msg: lc.rejects[0].reason || lc.rejects[0].code }))}</span>` : "";
+    const pendText = lc.pending ? `<span class="lv-warn">⏳ ${esc(T("Chưa thấy phản hồi (ER/ACK) cho yêu cầu cuối"))}</span>` : "";
+
+    el.hidden = false;
+    el.innerHTML =
+      `<div class="lc-row">` +
+        `<b>${esc([lc.symbol, lc.side].filter(Boolean).join(" · ") || T("Tóm tắt chuỗi lệnh"))}</b>` +
+        (lc.lastStatus ? `<span class="lc-pill">${esc(lc.lastStatus)}</span>` : "") +
+        `<span>${esc(T("SL"))}: <b>${esc(qtyText)}</b></span>` +
+        `<span>${esc(T("Giá"))}: <b>${esc(pxText)}</b></span>` +
+        (lc.amends ? `<span>${esc(T("Sửa: {n}", { n: lc.amends }))}</span>` : "") +
+        (spanText ? `<span class="muted">⏱ ${esc(spanText)}</span>` : "") +
+        rejText + pendText +
+        `<span class="lc-acts"><a class="btn is-disabled" id="lcDiagOpen" target="_blank" rel="noopener" aria-disabled="true" title="${esc(T("Mở sơ đồ luồng Mermaid ở Diagram Editor"))}">🗺 ${esc(T("Sơ đồ luồng"))}</a>` +
+        `<button type="button" id="lcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram"))}">${esc(T("Chép Mermaid"))}</button></span>` +
+      `</div>`;
+
+    const res = FixMermaid.render(msgs, indices, { dict: ctx.dict, deltas: ctx.deltas, pending: lc.pending });
+    const a = el.querySelector("#lcDiagOpen"), cp = el.querySelector("#lcDiagCopy");
+    cp.onclick = async () => {
+      const ok = await Dom.copy(res.code);
+      LinkIO.note(ok ? T("✔ Đã chép mã Mermaid ({n} bước).", { n: res.stepCount }) : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad");
+    };
+    const token = ++diagSeq;
+    if (res.tooMany) {
+      a.title = T("Quá {n} message — hãy bấm “Chép Mermaid”.", { n: FixMermaid.MAX_STEPS });
+      return;
+    }
+    FixMermaid.href(res.code).then(url => {
+      if (token !== diagSeq || !a.isConnected || !url) return;
+      a.href = url; a.classList.remove("is-disabled"); a.removeAttribute("aria-disabled");
+    }).catch(() => {});
+  }
+
+  function renderTotals(el, msgs, vis, sess, onOpenStats) {
+    if (!el) return;
+    if (!vis.length) { el.hidden = true; el.innerHTML = ""; return; }
+    const t = FixSession.totals(msgs, vis), num = I18n.num;
+    const modeLbl = t.mode === "fills" ? T("Khớp lệnh") : T("Đặt lệnh");
+    const sessCount = sess ? sess.events.length : 0;
+    const parts = [];
+    if (t.count) {
+      parts.push(`<span class="muted">${esc(modeLbl)} (${num(t.count)}):</span>`);
+      if (t.buyQty) parts.push(`<span class="tot-buy">${esc(T("Mua"))} <b>${num(t.buyQty)}</b>${t.buyVal ? ` · ${num(Math.round(t.buyVal))}` : ""}</span>`);
+      if (t.sellQty) parts.push(`<span class="tot-sell">${esc(T("Bán"))} <b>${num(t.sellQty)}</b>${t.sellVal ? ` · ${num(Math.round(t.sellVal))}` : ""}</span>`);
+    }
+    if (sessCount) parts.push(`<button type="button" class="tot-sess" id="totSessBtn">🩺 ${esc(T("{n} cảnh báo phiên (Seq/ClOrdID)", { n: num(sessCount) }))}</button>`);
+    if (!parts.length) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = parts.join(`<span class="tot-sep">·</span>`);
+    const btn = el.querySelector("#totSessBtn");
+    if (btn && onOpenStats) btn.onclick = onOpenStats;
+  }
+
+  function renderJsonBanner(banner, text, onUnwrap) {
+    const old = banner.querySelector(".json-log-note");
+    if (old) old.remove();
+    if (!FixLog.hasJsonWrapped(text)) return;
+    const div = document.createElement("div");
+    div.className = "json-log-note";
+    div.innerHTML = `<span>${esc(T("Phát hiện log FIX bọc trong JSON / chuỗi escape (\\u0001) — rút gọn để đọc sạch hơn?"))}</span>` +
+      `<button type="button" class="main">${esc(T("Rút gọn log JSON"))}</button>`;
+    div.querySelector("button").onclick = onUnwrap;
+    banner.appendChild(div);
+  }
+
+  return { renderLifecycle, renderTotals, renderJsonBanner };
+})();
+// Diff mode UI: compare two FIX messages semantically (by group path + tag), pick from parsed log or paste raw, export CSV/Markdown.
+const FixDiffView = (() => {
+  const esc = s => Dom.esc(s);
+  let root = null, deps = null;
+  const st = { a: "", b: "", ignoreTech: true, onlyDiff: false, last: null };
+
+  const parseOne = (raw, dict) => {
+    const ex = FixLog.extract(raw || "");
+    return ex.items.length ? FixCheck.analyse(ex.items[0], dict) : null;
+  };
+
+  function msgOptions() {
+    const msgs = deps.msgs(), dict = deps.dict();
+    return `<option value="">${esc(T("Chọn từ dữ liệu đang mở…"))}</option>` + msgs.slice(0, 300).map((m, i) => {
+      const label = `#${i + 1} · 35=${m.type} ${FixDict.msgName(dict, m.type) || ""}${m.get("11") ? " · " + m.get("11") : ""}${m.get("55") ? " · " + m.get("55") : ""}`;
+      return `<option value="${i}">${esc(label)}</option>`;
+    }).join("");
+  }
+
+  function renderTable() {
+    if (!root) return;
+    const dict = deps.dict(), mA = parseOne(st.a, dict), mB = parseOne(st.b, dict);
+    const box = root.querySelector("#dfOut"), sum = root.querySelector("#dfSum");
+    if (!mA && !mB) {
+      st.last = null;
+      sum.innerHTML = "";
+      box.innerHTML = `<div class="empty">${esc(T("Dán hoặc chọn 2 message FIX ở trên để so sánh theo từng tag."))}</div>`;
+      return;
+    }
+    const res = FixDiff.compare(mA, mB, dict, { ignoreTech: st.ignoreTech });
+    st.last = res;
+    const c = res.counts;
+    sum.innerHTML = `<span class="df-badge df-diff">${esc(T("Khác: {n}", { n: c.diff }))}</span>` +
+      `<span class="df-badge df-a">${esc(T("Chỉ A: {n}", { n: c.onlyA }))}</span>` +
+      `<span class="df-badge df-b">${esc(T("Chỉ B: {n}", { n: c.onlyB }))}</span>` +
+      `<span class="df-badge df-same">${esc(T("Giống: {n}", { n: c.same }))}</span>` +
+      (c.skippedTech ? `<span class="muted">${esc(T("Đã bỏ qua {n} tag kỹ thuật", { n: c.skippedTech }))}</span>` : "");
+
+    const rows = st.onlyDiff ? res.rows.filter(r => r.status !== "same") : res.rows;
+    if (!rows.length) {
+      box.innerHTML = `<div class="empty">${esc(T("Hai message giống nhau hoàn toàn theo tiêu chí đang chọn."))}</div>`;
+      return;
+    }
+    const BADGE = { same: "=", diff: "≠", onlyA: "A", onlyB: "B" };
+    const mean = (m, tag, val) => {
+      if (!m || val === "") return "";
+      const v = TagInfo.value(dict, m, { tag, value: val }, deps.tz());
+      return v ? ` <span class="muted">(${esc(v.main)})</span>` : "";
+    };
+    box.innerHTML = `<table class="fields df-table"><thead><tr><th>${esc(T("Trạng thái"))}</th><th>Tag</th><th>${esc(T("Tên"))}</th><th>Message A</th><th>Message B</th></tr></thead><tbody>` +
+      rows.map(r => `<tr class="df-${r.status}"><td class="df-st">${BADGE[r.status]}</td>` +
+        `<td class="tg">${esc(r.groupPath ? r.groupPath + "/" + r.tag : r.tag)}</td>` +
+        `<td>${esc(r.name || T("(không rõ)"))}</td>` +
+        `<td class="v">${esc(r.a)}${mean(mA, r.tag, r.a)}</td>` +
+        `<td class="v">${esc(r.b)}${mean(mB, r.tag, r.b)}</td></tr>`).join("") + `</tbody></table>`;
+  }
+
+  function render() {
+    if (!root) return;
+    const opts = msgOptions();
+    root.innerHTML =
+      `<div class="mode-bar">` +
+        `<label class="chk"><input type="checkbox" id="dfTech" ${st.ignoreTech ? "checked" : ""}>${esc(T("Bỏ qua tag kỹ thuật (8/9/10/34/52/60/122/369/11/17)"))}</label>` +
+        `<label class="chk"><input type="checkbox" id="dfOnly" ${st.onlyDiff ? "checked" : ""}>${esc(T("Chỉ xem khác biệt"))}</label>` +
+        `<button id="dfSwap">⇄ ${esc(T("Đổi A ⇄ B"))}</button>` +
+        `<button id="dfCsv">⬇ CSV</button>` +
+        `<button id="dfMd">📋 ${esc(T("Chép Markdown"))}</button>` +
+        `<span id="dfSum" class="df-sum"></span>` +
+      `</div>` +
+      `<div class="df-inputs">` +
+        `<div class="pane"><div class="bar"><b>Message A</b><select id="dfPickA">${opts}</select></div><textarea id="dfA" class="code" spellcheck="false" placeholder="${esc(T("Dán message FIX A…"))}">${esc(st.a)}</textarea></div>` +
+        `<div class="pane"><div class="bar"><b>Message B</b><select id="dfPickB">${opts}</select></div><textarea id="dfB" class="code" spellcheck="false" placeholder="${esc(T("Dán message FIX B…"))}">${esc(st.b)}</textarea></div>` +
+      `</div>` +
+      `<div class="pane df-result"><div class="scroll" id="dfOut" data-i18n-skip></div></div>`;
+
+    const bindInput = (id, key) => {
+      root.querySelector(id).addEventListener("input", Dom.debounce(e => { st[key] = e.target.value; renderTable(); }, 180));
+    };
+    bindInput("#dfA", "a");
+    bindInput("#dfB", "b");
+    const bindPick = (id, taId, key) => {
+      root.querySelector(id).onchange = e => {
+        const i = e.target.value; e.target.value = "";
+        if (i === "") return;
+        const m = deps.msgs()[+i];
+        if (!m) return;
+        st[key] = FixCodec.toWire(m.fields, "|");
+        root.querySelector(taId).value = st[key];
+        renderTable();
+      };
+    };
+    bindPick("#dfPickA", "#dfA", "a");
+    bindPick("#dfPickB", "#dfB", "b");
+    root.querySelector("#dfTech").onchange = e => { st.ignoreTech = e.target.checked; renderTable(); };
+    root.querySelector("#dfOnly").onchange = e => { st.onlyDiff = e.target.checked; renderTable(); };
+    root.querySelector("#dfSwap").onclick = () => { [st.a, st.b] = [st.b, st.a]; render(); };
+    root.querySelector("#dfCsv").onclick = () => {
+      if (!st.last) return;
+      Dom.download(FixDiff.toCsv(st.last), "fix-diff.csv", "text/csv;charset=utf-8");
+    };
+    root.querySelector("#dfMd").onclick = async () => {
+      if (!st.last) return;
+      const ok = await Dom.copy(FixDiff.toMarkdown(st.last, st.onlyDiff));
+      LinkIO.note(ok ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad");
+    };
+    renderTable();
+  }
+
+  function openPair(rawA, rawB = "") {
+    st.a = rawA || "";
+    if (rawB) st.b = rawB;
+    render();
+  }
+
+  function init(container, d) { root = container; deps = d; }
+  return { init, render, openPair, state: () => ({ a: st.a, b: st.b, ignoreTech: st.ignoreTech, onlyDiff: st.onlyDiff }) };
+})();
+// Compose & Quick-Edit mode: build a FIX message from dictionary template or clone/edit an existing message,
+// auto-compute BodyLength(9) & CheckSum(10), inject QA test faults, copy or push back into the Read input.
+const FixComposeView = (() => {
+  const esc = s => Dom.esc(s);
+  let root = null, deps = null;
+  const st = { begin: "FIX.4.4", msgType: "D", rows: [], sourceIdx: -1, fault: "", delim: "|" };
+  const SAMPLE_DEFAULTS = {
+    "34": "1", "49": "FIRM001", "56": "EXCH", "52": () => FixTime.now(), "60": () => FixTime.now(),
+    "11": () => "ORD-" + Date.now().toString().slice(-6), "55": "ABC12401", "54": "1", "38": "1000", "40": "2",
+    "44": "100000", "59": "0", "1": "001C000101", "2": "001C000102", "369": "0", "448": "001", "449": "001",
+    "549": "1", "640": "100000", "6363": "1", "6464": "0", "98": "0", "108": "30",
+  };
+  const defVal = tag => { const d = SAMPLE_DEFAULTS[tag]; return typeof d === "function" ? d() : (d ?? ""); };
+
+  function loadTemplate(msgType) {
+    const dict = deps.dict(), m = dict.msgs.get(msgType);
+    st.msgType = msgType; st.sourceIdx = -1; st.fault = "";
+    const seen = new Set(["8", "9", "10", "35"]);
+    const rows = [{ tag: "35", value: msgType }];
+    const push = tag => { if (!seen.has(tag)) { seen.add(tag); rows.push({ tag, value: defVal(tag) }); } };
+    for (const t of dict.headerReq) push(t);
+    if (m) for (const t of m.req) push(t);
+    st.rows = rows;
+  }
+
+  function loadFromMessage(msg, idx) {
+    st.sourceIdx = idx; st.fault = "";
+    const f8 = msg.fields.find(f => f.tag === "8");
+    st.begin = f8 ? f8.value : "FIX.4.4";
+    st.msgType = msg.type || "D";
+    st.delim = msg.delim || "|";
+    st.rows = msg.fields.filter(f => f.tag !== null && f.tag !== "8" && f.tag !== "9" && f.tag !== "10")
+      .map(f => ({ tag: f.tag, value: f.value }));
+  }
+
+  function buildWire(delim) {
+    const clean = st.rows.filter(r => /^\d+$/.test(r.tag.trim())).map(r => ({ tag: r.tag.trim(), value: r.value }));
+    let fields = FixCodec.rebuild([{ tag: "8", value: st.begin }, ...clean]);
+    if (st.fault === "bad-cs") fields[fields.length - 1] = { tag: "10", value: "999" };
+    else if (st.fault === "bad-len") fields[1] = { tag: "9", value: String(Number(fields[1].value) + 7) };
+    else if (st.fault === "no-10") fields = fields.slice(0, -1);
+    else if (st.fault === "bad-enum") fields.push({ tag: "54", value: "9" });
+    return FixCodec.toWire(fields, delim);
+  }
+
+  function updatePreview() {
+    if (!root) return;
+    const dict = deps.dict(), wirePipe = buildWire("|");
+    const analysed = FixCheck.analyse({ line: 1, prefix: "", raw: wirePipe, delim: "|" }, dict);
+    const prev = root.querySelector("#cpWire"), status = root.querySelector("#cpStatus");
+    prev.textContent = wirePipe;
+    const errs = analysed.issues.filter(x => x.level === "error").length;
+    const warns = analysed.issues.filter(x => x.level === "warn").length;
+    status.innerHTML = errs || warns
+      ? `<span class="${errs ? "lv-error" : "lv-warn"}">${esc(T("Kiểm tra: {e} lỗi · {w} cảnh báo", { e: errs, w: warns }))}</span>` +
+        `<ul class="issues">${analysed.issues.filter(x => x.level !== "info").map(x => `<li class="${x.level}">${esc(T(x.key, x.params))}</li>`).join("")}</ul>`
+      : `<span class="good">✔ ${esc(T("Hợp lệ (9 BodyLength & 10 CheckSum tự tính đúng)."))}</span>`;
+  }
+
+  function render() {
+    if (!root) return;
+    const dict = deps.dict();
+    if (!st.rows.length) loadTemplate(st.msgType);
+    const msgOpts = [...dict.msgs.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([k, v]) => `<option value="${esc(k)}" ${k === st.msgType ? "selected" : ""}>${esc(`${k} · ${v.name}`)}</option>`).join("");
+    const rowsHtml = st.rows.map((r, k) => {
+      const def = FixDict.field(dict, r.tag), en = def && def.enums;
+      const valCtrl = en && en.size && en.size <= 40
+        ? `<select class="cp-v" data-k="${k}">${!en.has(r.value) ? `<option value="${esc(r.value)}" selected>${esc(r.value)}</option>` : ""}` +
+          [...en.entries()].map(([ev, em]) => `<option value="${esc(ev)}" ${ev === r.value ? "selected" : ""}>${esc(`${ev} = ${em}`)}</option>`).join("") + `</select>`
+        : `<input type="text" class="cp-v" data-k="${k}" value="${esc(r.value)}">`;
+      return `<tr data-k="${k}">` +
+        `<td><input type="text" class="cp-t" data-k="${k}" value="${esc(r.tag)}" placeholder="tag"></td>` +
+        `<td>${esc(def ? def.name : T("(không rõ)"))}</td>` +
+        `<td>${valCtrl}</td>` +
+        `<td class="muted">${esc(def ? def.type : "")}</td>` +
+        `<td class="cp-ops"><button data-mv="-1" data-k="${k}" title="${esc(T("Lên"))}">↑</button><button data-mv="1" data-k="${k}" title="${esc(T("Xuống"))}">↓</button><button data-del="${k}" title="${esc(T("Xoá tag"))}">✕</button></td></tr>`;
+    }).join("");
+
+    root.innerHTML =
+      `<div class="mode-bar">` +
+        `<label class="chk">BeginString <input type="text" id="cpBegin" class="short" value="${esc(st.begin)}"></label>` +
+        `<label class="chk">MsgType <select id="cpType">${msgOpts}</select></label>` +
+        `<button id="cpNew">${esc(T("Nạp khung mẫu"))}</button>` +
+        `<span class="sep"></span>` +
+        `<button id="cpNow" title="${esc(T("Cập nhật 52/60 về giờ UTC hiện tại"))}">↻ ${esc(T("Giờ UTC"))}</button>` +
+        `<button id="cpSeq" title="${esc(T("Tăng tag 34 MsgSeqNum thêm 1"))}">↻ +1 Seq</button>` +
+        `<button id="cpId" title="${esc(T("Sinh mã ClOrdID (11) mới"))}">↻ ClOrdID</button>` +
+        `<label class="chk">🧪 <select id="cpFault" title="${esc(T("Chèn lỗi test QA vào bản xem trước"))}">` +
+          `<option value="" ${!st.fault ? "selected" : ""}>${esc(T("Không chèn lỗi"))}</option>` +
+          `<option value="bad-cs" ${st.fault === "bad-cs" ? "selected" : ""}>${esc(T("Sai CheckSum (10)"))}</option>` +
+          `<option value="bad-len" ${st.fault === "bad-len" ? "selected" : ""}>${esc(T("Sai BodyLength (9)"))}</option>` +
+          `<option value="no-10" ${st.fault === "no-10" ? "selected" : ""}>${esc(T("Cắt mất tag 10"))}</option>` +
+          `<option value="bad-enum" ${st.fault === "bad-enum" ? "selected" : ""}>${esc(T("Thêm Side=9 sai enum"))}</option>` +
+        `</select></label>` +
+      `</div>` +
+      `<div class="cp-grid">` +
+        `<div class="pane"><div class="bar"><b>${esc(T("Danh sách tag"))}</b>` +
+          (st.sourceIdx >= 0 ? `<span class="muted">${esc(T("Đang sửa bản sao của message #{n}", { n: st.sourceIdx + 1 }))}</span>` : "") +
+          `<button id="cpAdd">+ ${esc(T("Thêm tag"))}</button></div>` +
+          `<div class="scroll"><table class="fields cp-table"><thead><tr><th>Tag</th><th>${esc(T("Tên"))}</th><th>${esc(T("Giá trị"))}</th><th>${esc(T("Kiểu"))}</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>` +
+        `<div class="pane"><div class="bar"><b>${esc(T("Bản xem trước (tự tính 9/10)"))}</b>` +
+          `<button id="cpCopyPipe">${esc(T("Chép (|)"))}</button><button id="cpCopySoh">${esc(T("Chép (SOH)"))}</button>` +
+          `<button id="cpAppend" class="main">➕ ${esc(T("Thêm vào ô Dữ liệu FIX"))}</button>` +
+          (st.sourceIdx >= 0 ? `<button id="cpReplace">🔄 ${esc(T("Thay thế message #{n}", { n: st.sourceIdx + 1 }))}</button>` : "") +
+        `</div><div class="scroll cp-prev-box"><pre id="cpWire" class="raw" data-i18n-skip></pre><div id="cpStatus"></div></div></div>` +
+      `</div>`;
+
+    root.querySelector("#cpBegin").oninput = e => { st.begin = e.target.value.trim() || "FIX.4.4"; updatePreview(); };
+    root.querySelector("#cpType").onchange = e => { st.msgType = e.target.value; };
+    root.querySelector("#cpNew").onclick = () => { loadTemplate(root.querySelector("#cpType").value); render(); };
+    root.querySelector("#cpFault").onchange = e => { st.fault = e.target.value; updatePreview(); };
+    root.querySelector("#cpNow").onclick = () => {
+      const now = FixTime.now();
+      for (const r of st.rows) if (r.tag === "52" || r.tag === "60") r.value = now;
+      render();
+    };
+    root.querySelector("#cpSeq").onclick = () => {
+      const r = st.rows.find(x => x.tag === "34");
+      if (r) r.value = String((Number(r.value) || 0) + 1);
+      else st.rows.push({ tag: "34", value: "1" });
+      render();
+    };
+    root.querySelector("#cpId").onclick = () => {
+      const r = st.rows.find(x => x.tag === "11");
+      const id = "ORD-" + Date.now().toString().slice(-6);
+      if (r) r.value = id; else st.rows.push({ tag: "11", value: id });
+      render();
+    };
+    root.querySelector("#cpAdd").onclick = () => { st.rows.push({ tag: "", value: "" }); render(); const inputs = root.querySelectorAll(".cp-t"); if (inputs.length) inputs[inputs.length - 1].focus(); };
+    root.querySelector(".cp-table").addEventListener("input", e => {
+      const k = +e.target.dataset.k;
+      if (e.target.classList.contains("cp-t")) { st.rows[k].tag = e.target.value; updatePreview(); }
+      else if (e.target.classList.contains("cp-v")) { st.rows[k].value = e.target.value; updatePreview(); }
+    });
+    root.querySelector(".cp-table").addEventListener("change", e => {
+      if (e.target.classList.contains("cp-t")) render();
+      else if (e.target.classList.contains("cp-v")) { st.rows[+e.target.dataset.k].value = e.target.value; updatePreview(); }
+    });
+    root.querySelector(".cp-table").addEventListener("click", e => {
+      const del = e.target.closest("[data-del]"), mv = e.target.closest("[data-mv]");
+      if (del) { st.rows.splice(+del.dataset.del, 1); render(); }
+      else if (mv) {
+        const k = +mv.dataset.k, d = +mv.dataset.mv, to = k + d;
+        if (to >= 0 && to < st.rows.length) { [st.rows[k], st.rows[to]] = [st.rows[to], st.rows[k]]; render(); }
+      }
+    });
+    const copyAs = async delim => {
+      const ok = await Dom.copy(buildWire(delim));
+      LinkIO.note(ok ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad");
+    };
+    root.querySelector("#cpCopyPipe").onclick = () => copyAs("|");
+    root.querySelector("#cpCopySoh").onclick = () => copyAs(FixCodec.SOH);
+    root.querySelector("#cpAppend").onclick = () => deps.appendMessage(buildWire("|"));
+    const rep = root.querySelector("#cpReplace");
+    if (rep) rep.onclick = () => deps.replaceMessage(st.sourceIdx, buildWire(st.delim));
+    updatePreview();
+  }
+
+  function openMessage(msg, idx) { loadFromMessage(msg, idx); render(); }
+  function openTemplate(msgType) { loadTemplate(msgType); render(); }
+  function init(container, d) { root = container; deps = d; }
+  return { init, render, openMessage, openTemplate };
+})();
+// Stats & Session Health mode: KPI summary, per-session SeqNum health, clickable gap/dup events,
+// RTT latency percentiles, and clickable breakdowns by MsgType / Symbol / Error code 373 / CompID.
+const FixStatsView = (() => {
+  const esc = s => Dom.esc(s);
+  let root = null, deps = null;
+
+  function tally(msgs, fn) {
+    const map = new Map();
+    msgs.forEach((m, i) => {
+      const k = fn(m, i);
+      if (!k) return;
+      const cur = map.get(k) || { key: k, count: 0, errors: 0, warns: 0 };
+      cur.count++;
+      if (m.level === "error") cur.errors++;
+      else if (m.level === "warn") cur.warns++;
+      map.set(k, cur);
+    });
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }
+
+  function buildReport() {
+    const msgs = deps.msgs(), dict = deps.dict(), sess = deps.session(), lat = deps.latency();
+    const byType = tally(msgs, m => m.type).map(r => ({ ...r, label: `${r.key} · ${FixDict.msgName(dict, r.key) || "?"}`, filter: { type: r.key } }));
+    const bySym = tally(msgs, m => m.get("55")).map(r => ({ ...r, label: r.key, filter: { q: `55=${r.key}` } }));
+    const byErr = tally(msgs, m => m.get("373")).map(r => ({ ...r, label: `${r.key} ${dict.dialect === "venue" ? FixKnow.venueError(r.key) : ""}`.trim(), filter: { q: `373=${r.key}` } }));
+    const byDir = tally(msgs, m => m.get("49") || m.get("56") ? `${m.get("49")} → ${m.get("56")}` : "").map(r => ({ ...r, label: r.key, filter: { col: "dir", v: r.key } }));
+    return { msgs, dict, sess, lat, byType, bySym, byErr, byDir };
+  }
+
+  function exportCsv(rep) {
+    const q = v => /[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const lines = [["Section", "Key", "Count", "Errors", "Warnings"].join(",")];
+    const add = (sec, list) => list.forEach(r => lines.push([sec, r.label, r.count, r.errors, r.warns].map(q).join(",")));
+    add("MsgType", rep.byType); add("Symbol", rep.bySym); add("Error373", rep.byErr); add("Direction", rep.byDir);
+    return "﻿" + lines.join("\r\n");
+  }
+
+  function exportMd(rep) {
+    const num = I18n.num, e = rep.msgs.filter(m => m.level === "error").length, w = rep.msgs.filter(m => m.level === "warn").length;
+    const out = [`### FIX Stats (${num(rep.msgs.length)} messages · ${e} errors · ${w} warnings · ${rep.sess.events.length} session issues)`];
+    if (rep.lat.stats.count) {
+      const s = rep.lat.stats;
+      out.push(`- RTT (${s.count} pairs): min ${FixTime.delta(s.min)} · avg ${FixTime.delta(s.avg)} · p95 ${FixTime.delta(s.p95)} · max ${FixTime.delta(s.max)}`);
+    }
+    const sec = (title, list) => {
+      if (!list.length) return;
+      out.push("", `#### ${title}`, "| Item | Count | Errors | Warnings |", "|---|---:|---:|---:|");
+      list.slice(0, 30).forEach(r => out.push(`| ${r.label.replace(/\|/g, "\\|")} | ${r.count} | ${r.errors} | ${r.warns} |`));
+    };
+    sec("MsgType", rep.byType); sec("Symbol (55)", rep.bySym); sec("Error 373", rep.byErr);
+    return out.join("\n");
+  }
+
+  function render() {
+    if (!root) return;
+    const rep = buildReport(), num = I18n.num;
+    if (!rep.msgs.length) {
+      root.innerHTML = `<div class="empty">${esc(T("Chưa có dữ liệu FIX để thống kê — hãy dán hoặc mở file ở chế độ Đọc."))}</div>`;
+      return;
+    }
+    const errs = rep.msgs.filter(m => m.level === "error").length;
+    const warns = rep.msgs.filter(m => m.level === "warn").length;
+    const ls = rep.lat.stats;
+    const rttText = ls.count ? `${FixTime.delta(ls.min)} / ${FixTime.delta(ls.avg)} / ${FixTime.delta(ls.p95)} / ${FixTime.delta(ls.max)}` : "—";
+
+    const tableHtml = (title, list, kind) => `<div class="pane st-card"><div class="bar"><b>${esc(title)}</b><span class="muted">${num(list.length)}</span></div>` +
+      `<div class="scroll">${list.length ? `<table class="fields st-tbl"><thead><tr><th>${esc(T("Mục"))}</th><th>${esc(T("Số lượng"))}</th><th>${esc(T("Lỗi"))}</th><th>${esc(T("Cảnh báo"))}</th></tr></thead><tbody>` +
+        list.map((r, k) => `<tr class="st-click" data-kind="${kind}" data-k="${k}"><td>${esc(r.label)}</td><td>${num(r.count)}</td><td class="${r.errors ? "lv-error" : "muted"}">${r.errors || ""}</td><td class="${r.warns ? "lv-warn" : "muted"}">${r.warns || ""}</td></tr>`).join("") +
+        `</tbody></table>` : `<div class="empty">${esc(T("Không có dữ liệu."))}</div>`}</div></div>`;
+
+    const sessRows = rep.sess.sessions.map(s =>
+      `<tr><td>${esc(s.key)}</td><td>${num(s.count)}</td><td>${s.minSeq !== null ? `${s.minSeq}..${s.maxSeq}` : "—"}</td>` +
+      `<td class="${s.gaps ? "lv-warn" : "muted"}">${s.gaps}</td><td class="${s.dups ? "lv-warn" : "muted"}">${s.dups}</td><td>${s.possDup}</td>` +
+      `<td>${s.logons}/${s.logouts}</td><td>${s.resends}</td><td class="${s.rejects ? "lv-error" : "muted"}">${s.rejects}</td></tr>`).join("");
+
+    const evRows = rep.sess.events.length
+      ? `<ul class="issues st-events">${rep.sess.events.slice(0, 100).map(ev =>
+          `<li class="${ev.level}" data-jump="${ev.i}">#${ev.i + 1} · ${esc(T(ev.key, ev.params))}</li>`).join("")}</ul>`
+      : `<div class="good" style="padding:8px 10px">✔ ${esc(T("Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11)."))}</div>`;
+
+    root.innerHTML =
+      `<div class="mode-bar">` +
+        `<div class="st-kpis">` +
+          `<div class="kpi"><span>${esc(T("Tổng message"))}</span><b>${num(rep.msgs.length)}</b></div>` +
+          `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Cảnh báo phiên (Seq/ClOrdID)"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b></div>` +
+        `</div>` +
+        `<span class="sep"></span>` +
+        `<button id="stCsv">⬇ CSV</button><button id="stMd">📋 ${esc(T("Chép Markdown"))}</button>` +
+      `</div>` +
+      `<div class="st-body">` +
+        `<div class="pane st-card st-wide"><div class="bar"><b>🩺 ${esc(T("Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)"))}</b><span class="muted">${esc(T("Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc"))}</span></div>` +
+          `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
+        tableHtml(T("Theo loại message (MsgType)"), rep.byType, "type") +
+        tableHtml(T("Theo mã CK (Symbol 55)"), rep.bySym, "sym") +
+        tableHtml(T("Theo mã lỗi Server Sàn (373)"), rep.byErr, "err") +
+        tableHtml(T("Theo chiều Gửi → Nhận"), rep.byDir, "dir") +
+      `</div>`;
+
+    const lists = { type: rep.byType, sym: rep.bySym, err: rep.byErr, dir: rep.byDir };
+    root.querySelectorAll("tr[data-kind]").forEach(tr => {
+      tr.onclick = () => { const item = lists[tr.dataset.kind][+tr.dataset.k]; if (item) deps.jumpFilter(item.filter); };
+    });
+    const badKpi = root.querySelector("[data-bad]");
+    if (badKpi) badKpi.onclick = () => deps.jumpFilter({ onlyBad: true });
+    root.querySelectorAll("[data-jump]").forEach(li => { li.onclick = () => deps.jumpMsg(+li.dataset.jump); });
+    root.querySelector("#stCsv").onclick = () => Dom.download(exportCsv(rep), "fix-stats.csv", "text/csv;charset=utf-8");
+    root.querySelector("#stMd").onclick = async () => {
+      const ok = await Dom.copy(exportMd(rep));
+      LinkIO.note(ok ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad");
+    };
+  }
+
+  function init(container, d) { root = container; deps = d; }
+  return { init, render };
+})();
+// Reference Lookup mode: standalone offline browser for FIX 4.4 / Server Sàn / FIX 5.0SP2 / custom tags, MsgTypes, and CBTS error codes (373).
+const FixRefView = (() => {
+  const esc = s => Dom.esc(s);
+  let root = null, deps = null;
+  const st = { tab: "tags", q: "", sel: "35" };
+
+  function renderTagDetail(el, dict, tag) {
+    const def = FixDict.field(dict, tag);
+    if (!def) { el.innerHTML = `<div class="empty">${esc(T("Chọn 1 tag bên trái để xem chi tiết."))}</div>`; return; }
+    const doc = FixKnow.fieldDoc(tag), notes = FixKnow.allNotesForTag(tag);
+    const enumsHtml = def.enums && def.enums.size
+      ? `<table class="fields"><thead><tr><th>${esc(T("Giá trị"))}</th><th>Enum</th><th>${esc(T("Mô tả"))}</th></tr></thead><tbody>` +
+        [...def.enums.entries()].map(([v, name]) => `<tr><td class="v">${esc(v)}</td><td>${esc(name)}</td><td class="muted">${esc(FixKnow.codeDoc(tag, v))}</td></tr>`).join("") + `</tbody></table>`
+      : "";
+    const notesHtml = notes.length
+      ? `<h4>${esc(T("Ghi chú spec {venue} v1.15 ({n} bảng message)", { venue: FixKnow.venue(), n: notes.length }))}</h4>` +
+        notes.map(n => `<div class="rf-note"><b>${esc(n.title)}</b> <span class="muted">(${n.req === "Y" ? esc(T("Bắt buộc")) : esc(T("Tuỳ chọn"))})</span><div>${n.lines.map(esc).join("<br>")}</div></div>`).join("")
+      : "";
+    el.innerHTML = `<div class="dhead"><b>Tag ${esc(tag)} · ${esc(def.name)}</b><span class="muted">${esc(def.type)}${def.fix50 ? " · FIX 5.0" : ""}${def.custom ? " · " + esc(T("từ điển riêng")) : ""}</span></div>` +
+      (doc ? `<p>${esc(doc)}</p>` : "") + enumsHtml + notesHtml;
+  }
+
+  function renderMsgDetail(el, dict, type) {
+    const m = dict.msgs.get(type);
+    if (!m) { el.innerHTML = `<div class="empty">${esc(T("Chọn 1 loại message bên trái để xem chi tiết."))}</div>`; return; }
+    const doc = FixKnow.msgDoc(type), vp = FixKnow.venuePurpose({ type, get: () => "" });
+    const reqRows = m.req.map(t => `<tr><td class="tg">${esc(t)}</td><td>${esc(FixDict.name(dict, t) || "?")}</td><td class="muted">${esc((FixDict.field(dict, t) || {}).type || "")}</td></tr>`).join("");
+    el.innerHTML = `<div class="dhead"><b>35=${esc(type)} · ${esc(m.name)}</b><span class="muted">${esc(m.cat)}</span>` +
+      `<button class="main" id="rfCompose" data-mt="${esc(type)}">🔧 ${esc(T("Tạo mẫu message này"))}</button></div>` +
+      (vp && vp.purpose ? `<p>${esc(vp.purpose)}</p>` : "") +
+      (doc ? `<p class="muted">${esc(doc)}</p>` : "") +
+      `<h4>${esc(T("Tag bắt buộc ({n})", { n: m.req.length }))}</h4>` +
+      (m.req.length ? `<table class="fields"><thead><tr><th>Tag</th><th>${esc(T("Tên"))}</th><th>${esc(T("Kiểu"))}</th></tr></thead><tbody>${reqRows}</tbody></table>` : `<div class="muted">${esc(T("Không có tag body bắt buộc."))}</div>`);
+    const btn = el.querySelector("#rfCompose");
+    if (btn) btn.onclick = () => deps.composeType(type);
+  }
+
+  function paintList() {
+    if (!root) return;
+    const dict = deps.dict(), q = st.q.trim().toLowerCase();
+    const listEl = root.querySelector("#rfList"), detEl = root.querySelector("#rfDet");
+    if (st.tab === "tags") {
+      const items = [...dict.fields.values()].filter(f => !q || f.tag === q || f.tag.includes(q) || f.name.toLowerCase().includes(q) || FixKnow.fieldDoc(f.tag).toLowerCase().includes(q))
+        .sort((a, b) => (+a.tag || 0) - (+b.tag || 0));
+      const shown = items.slice(0, 400);
+      listEl.innerHTML = `<table class="fields rf-tbl"><thead><tr><th>Tag</th><th>${esc(T("Tên"))}</th><th>${esc(T("Kiểu"))}</th></tr></thead><tbody>` +
+        shown.map(f => `<tr data-id="${esc(f.tag)}" class="${f.tag === st.sel ? "sel" : ""}"><td class="tg">${esc(f.tag)}</td><td>${esc(f.name)}${f.fix50 ? ' <span class="x50">5.0</span>' : ""}</td><td class="muted">${esc(f.type)}</td></tr>`).join("") +
+        (items.length > 400 ? `<tr><td colspan="3" class="more">${esc(T("Hiện {n}/{total} kết quả — gõ thêm để thu hẹp.", { n: 400, total: items.length }))}</td></tr>` : "") + `</tbody></table>`;
+      renderTagDetail(detEl, dict, dict.fields.has(st.sel) ? st.sel : (shown[0] && shown[0].tag));
+    } else if (st.tab === "msgs") {
+      const items = [...dict.msgs.entries()].filter(([k, v]) => !q || k.toLowerCase().includes(q) || v.name.toLowerCase().includes(q) || FixKnow.msgDoc(k).toLowerCase().includes(q))
+        .sort((a, b) => a[0].localeCompare(b[0]));
+      listEl.innerHTML = `<table class="fields rf-tbl"><thead><tr><th>35=</th><th>${esc(T("Tên"))}</th><th>${esc(T("Nhóm"))}</th></tr></thead><tbody>` +
+        items.map(([k, v]) => `<tr data-id="${esc(k)}" class="${k === st.sel ? "sel" : ""}"><td class="tg">${esc(k)}</td><td>${esc(v.name)}</td><td class="muted">${esc(v.cat)}</td></tr>`).join("") + `</tbody></table>`;
+      renderMsgDetail(detEl, dict, dict.msgs.has(st.sel) ? st.sel : (items[0] && items[0][0]));
+    } else {
+      const items = FixKnow.allErrors().filter(e => !q || e.code.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q));
+      listEl.innerHTML = `<table class="fields"><thead><tr><th>${esc(T("Mã lỗi 373"))}</th><th>${esc(T("Mô tả (spec {venue} v1.15)", { venue: FixKnow.venue() }))}</th></tr></thead><tbody>` +
+        items.map(e => `<tr><td class="tg">${esc(e.code)}</td><td>${esc(e.desc)}</td></tr>`).join("") + `</tbody></table>`;
+      detEl.innerHTML = `<div class="empty">${esc(T("Bảng mã lỗi Phụ lục 01 ({n} mã) — dùng ở tag 373 (SessionRejectReason) trên kết nối Server Sàn.", { n: items.length }))}</div>`;
+    }
+    listEl.querySelectorAll("tr[data-id]").forEach(tr => {
+      tr.onclick = () => {
+        st.sel = tr.dataset.id;
+        listEl.querySelectorAll("tr.sel").forEach(r => r.classList.remove("sel"));
+        tr.classList.add("sel");
+        if (st.tab === "tags") renderTagDetail(detEl, dict, st.sel);
+        else if (st.tab === "msgs") renderMsgDetail(detEl, dict, st.sel);
+      };
+    });
+  }
+
+  function render() {
+    if (!root) return;
+    const tabBtn = (id, label) => `<button class="${st.tab === id ? "on" : ""}" data-tab="${id}">${esc(label)}</button>`;
+    root.innerHTML =
+      `<div class="mode-bar">` +
+        `<span class="seg">${tabBtn("tags", T("Tag & Enum"))}${tabBtn("msgs", T("Loại message (35=)"))}${tabBtn("errs", T("Mã lỗi 373 (CBTS)"))}</span>` +
+        `<input type="text" id="rfQ" value="${esc(st.q)}" placeholder="${esc(T("Tìm theo số tag, tên, mã lỗi (-34056) hoặc từ khoá…"))}">` +
+      `</div>` +
+      `<div class="rf-grid">` +
+        `<div class="pane"><div class="scroll" id="rfList" data-i18n-skip></div></div>` +
+        `<div class="pane"><div class="scroll rf-det" id="rfDet" data-i18n-skip></div></div>` +
+      `</div>`;
+    root.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => { st.tab = b.dataset.tab; render(); }; });
+    root.querySelector("#rfQ").addEventListener("input", Dom.debounce(e => { st.q = e.target.value; paintList(); }, 150));
+    paintList();
+  }
+
+  function init(container, d) { root = container; deps = d; }
+  return { init, render };
+})();
+// Mode router for Read / Diff / Compose / Stats / Reference views and their callbacks back into Read mode.
+const FixModes = (() => {
+  const MODES = ["read", "diff", "compose", "stats", "ref"];
+  let current = "read", app = null;
+
+  function set(m) {
+    if (!MODES.includes(m)) m = "read";
+    current = m;
+    document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+    $("modeSel").value = m;
+    const isRead = m === "read";
+    $("modeRead").hidden = !isRead;
+    $("readSwitch").hidden = !isRead;
+    $("modeDiff").hidden = m !== "diff";
+    $("modeCompose").hidden = m !== "compose";
+    $("modeStats").hidden = m !== "stats";
+    $("modeRef").hidden = m !== "ref";
+    document.body.classList.toggle("alt-mode", !isRead);
+    if (m === "diff") FixDiffView.render();
+    else if (m === "compose") FixComposeView.render();
+    else if (m === "stats") FixStatsView.render();
+    else if (m === "ref") FixRefView.render();
+  }
+
+  function init(deps) {
+    app = deps;
+    $("modeSeg").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) set(b.dataset.mode); });
+    $("modeSel").onchange = e => set(e.target.value);
+
+    FixDiffView.init($("modeDiff"), { msgs: app.msgs, dict: app.dict, tz: app.tz });
+    FixComposeView.init($("modeCompose"), {
+      dict: app.dict,
+      appendMessage: wire => {
+        LinkIO.keep();
+        const cur = $("src").value.replace(/\s+$/, "");
+        $("src").value = cur ? cur + "\n" + wire : wire;
+        app.parse(false);
+        set("read");
+        if (app.msgs().length) app.select(app.msgs().length - 1, true);
+        LinkIO.note(T("✔ Đã thêm message vào cuối ô Dữ liệu FIX."), "good");
+      },
+      replaceMessage: (idx, wire) => {
+        const m = app.msgs()[idx];
+        if (!m) return;
+        LinkIO.keep();
+        const lines = $("src").value.split("\n");
+        let rep = wire;
+        if (!m.raw.endsWith(m.delim) && rep.endsWith(m.delim)) rep = rep.slice(0, -m.delim.length);
+        lines[m.line - 1] = lines[m.line - 1].replace(m.raw, () => rep);
+        $("src").value = lines.join("\n");
+        app.parse(true);
+        set("read");
+        if (idx < app.msgs().length) app.select(idx, true);
+        LinkIO.note(T("✔ Đã thay thế message #{n}.", { n: idx + 1 }), "good");
+      },
+    });
+    FixStatsView.init($("modeStats"), {
+      msgs: app.msgs, dict: app.dict, session: app.session, latency: app.latency,
+      jumpFilter: f => {
+        ChainPick.clear();
+        Dom.writeOpts({ q: f.q || "", type: f.type || "", onlyBad: !!f.onlyBad, hideAdmin: f.type ? false : app.opts().hideAdmin });
+        if (f.col && f.v) ColView.set({ filters: [{ col: f.col, op: "eq", v: f.v, v2: "" }], layout: ColView.layout() });
+        else ColView.set({ filters: [], layout: ColView.layout() });
+        set("read");
+        app.refresh();
+      },
+      jumpMsg: i => {
+        Dom.writeOpts({ q: "", type: "", onlyBad: false, hideAdmin: false, hideBc: false });
+        ChainPick.clear();
+        ColView.set({ filters: [], layout: ColView.layout() });
+        set("read");
+        app.refresh();
+        app.revealIndex(i);
+      },
+    });
+    FixRefView.init($("modeRef"), { dict: app.dict, composeType: mt => { FixComposeView.openTemplate(mt); set("compose"); } });
+  }
+
+  return { init, set, current: () => current, MODES };
+})();
+// Wiring: input → extract → analyse (dialect + cross-field + session + latency) → chains → timeline + detail + mode controller.
 const FixApp = (() => {
   const KEEP = ["dialect", "tz", "cols", "hideAdmin", "hideBc", "order", "hideHdr"];
   let saved = null;
-  const S = { msgs: [], dict: null, dialect: "fix44", chain: null, vis: [], sel: -1, skipped: 0, us: "", venueId: "" };
+  const S = { msgs: [], dict: null, dialect: "fix44", chain: null, session: null, latency: null, vis: [], sel: -1, skipped: 0, us: "", venueId: "", sort: { col: "", dir: "" }, limit: Timeline.PAGE_SIZE };
 
   const opts = () => Dom.readOpts();
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
-  const ctx = () => ({ dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), inbound: m => !!S.us && m.get("49") !== S.us });
+  const ctx = () => ({
+    dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), sort: S.sort, limit: S.limit,
+    deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.session ? S.session.byMsg : null,
+    inbound: m => !!S.us && m.get("49") !== S.us,
+  });
   const venueName = () => S.venueId || T("Server Sàn");
   const dictLabel = () => S.dialect === "venue" ? `${venueName()} FIX 4.4` : "FIX 4.4";
 
-  // keepChain: only open() keeps the chain / family pick, and only if it still exists after re-parsing.
   function parse(keepChain = false) {
     const text = $("src").value, ex = FixLog.extract(text), want = opts().dialect;
     S.dialect = want === "auto" ? (ex.items.some(FixVenue.isVenue) ? "venue" : "fix44") : want;
@@ -6785,6 +8468,9 @@ const FixApp = (() => {
     S.msgs = ex.items.map(it => FixCheck.analyse(it, S.dict));
     S.skipped = ex.skipped;
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
+    S.session = FixSession.diagnose(S.msgs);
+    S.latency = FixSession.latencies(S.msgs, S.chain);
+    S.limit = Timeline.PAGE_SIZE;
     Notes.bind(S.msgs);
     const out = S.msgs.find(m => /\b(OUT|outgoing|sent)\b|->|>>/i.test(m.prefix));
     S.us = (out || S.msgs[0] || { get: () => "" }).get("49");
@@ -6796,6 +8482,8 @@ const FixApp = (() => {
     InputView.paint(S.msgs);
     refresh();
     FinHandoff.render($("banner"), text);
+    FixPanels.renderJsonBanner($("banner"), text, unwrapJson);
+    if (FixModes.current() === "stats") FixStatsView.render();
   }
 
   function fillTypes() {
@@ -6807,11 +8495,13 @@ const FixApp = (() => {
   }
 
   function refresh() {
-    const o = opts();
+    const o = opts(), c = ctx(), members = ChainPick.members();
     FixKnow.setVenue(venueName());
-    S.vis = Timeline.visible(S.msgs, { ...o, only: ChainPick.members() }, ctx());
+    S.vis = Timeline.visible(S.msgs, { ...o, only: members }, c);
     if (!S.vis.includes(S.sel)) S.sel = S.vis.length ? S.vis[0] : -1;
-    Timeline.render($("grid"), S.msgs, S.vis, S.sel, ctx());
+    Timeline.render($("grid"), S.msgs, S.vis, S.sel, c);
+    FixPanels.renderLifecycle($("lcCard"), S.msgs, members, c);
+    FixPanels.renderTotals($("totalsBar"), S.msgs, S.vis, S.session, () => FixModes.set("stats"));
     InputView.mark(S.sel);
     $("count").textContent = T("{shown}/{total} message", { shown: I18n.num(S.vis.length), total: I18n.num(S.msgs.length) });
     const chip = $("chainChip"), text = ChainPick.chip();
@@ -6823,18 +8513,21 @@ const FixApp = (() => {
 
   function showDetail() {
     const m = S.msgs[S.sel], o = opts();
-    Detail.render($("detail"), m, { ...ctx(), index: S.sel, order: o.order, hideHdr: o.hideHdr, dictLabel: dictLabel(), note: Notes.get(S.sel), chainSize: ChainPick.chainSize(S.sel), familySize: ChainPick.familySize(S.sel) });
+    Detail.render($("detail"), m, {
+      ...ctx(), index: S.sel, order: o.order, hideHdr: o.hideHdr, dictLabel: dictLabel(), note: Notes.get(S.sel),
+      chainSize: ChainPick.chainSize(S.sel), familySize: ChainPick.familySize(S.sel),
+      sessionIssues: S.session && S.sel >= 0 ? (S.session.byMsg.get(S.sel) || []) : [],
+    });
   }
 
   function status() {
-    const n = lv => S.msgs.filter(m => m.level === lv).length;
+    const c = ctx(), n = lv => S.msgs.filter((m, i) => Timeline.msgLevel(m, i, c) === lv).length;
     const delims = [...new Set(S.msgs.map(m => FixLog.label(m.delim) || "?"))].join(", ") || "—";
     $("inInfo").textContent = S.msgs.length ? T("{n} message", { n: I18n.num(S.msgs.length) }) : "";
     $("status").textContent = T("{n} message · lỗi: {e} · cảnh báo: {w} · từ điển {dict}{auto} · dấu phân cách {delims} · bỏ qua {s} dòng không phải FIX", {
       n: I18n.num(S.msgs.length), e: n("error"), w: n("warn"), dict: dictLabel(), auto: opts().dialect === "auto" ? " " + T("(tự nhận)") : "", delims, s: I18n.num(S.skipped) });
   }
 
-  // fromInput: picked by the caret in the paste box, which then stays where the user put it.
   function select(i, scroll, fromInput = false) {
     S.sel = i;
     document.querySelectorAll("#grid tr.sel").forEach(r => r.classList.remove("sel"));
@@ -6844,7 +8537,12 @@ const FixApp = (() => {
     showDetail();
   }
 
-  // Click / tap / arrow keys in the paste box: the message starting at or before the caret line.
+  function revealIndex(i) {
+    const pos = S.vis.indexOf(i);
+    if (pos >= S.limit) { S.limit = pos + Timeline.PAGE_SIZE; refresh(); }
+    select(i, true);
+  }
+
   function fromCaret() {
     const line = InputView.caretLine();
     let i = -1;
@@ -6852,48 +8550,80 @@ const FixApp = (() => {
     if (i >= 0 && i !== S.sel) select(i, true, true);
   }
 
-  const move = d => { const k = S.vis.indexOf(S.sel) + d; if (k >= 0 && k < S.vis.length) select(S.vis[k], true); };
+  const move = d => { const k = S.vis.indexOf(S.sel) + d; if (k >= 0 && k < S.vis.length) revealIndex(S.vis[k]); };
+  function jumpBad(dir) {
+    const c = ctx(), bad = S.vis.filter(i => { const lv = Timeline.msgLevel(S.msgs[i], i, c); return lv === "error" || lv === "warn"; });
+    if (!bad.length) return LinkIO.note(T("Không có message lỗi/cảnh báo trong bảng đang lọc."));
+    const cur = bad.indexOf(S.sel);
+    revealIndex(cur < 0 ? (dir > 0 ? bad[0] : bad[bad.length - 1]) : bad[(cur + dir + bad.length) % bad.length]);
+  }
 
   async function act(name) {
     const m = S.msgs[S.sel];
     if (!m) return;
     if (name === "chain" || name === "family") { ChainPick.follow(name, S.sel); return refresh(); }
+    if (name === "edit") { FixComposeView.openMessage(m, S.sel); return FixModes.set("compose"); }
+    if (name === "diff") {
+      const k = S.vis.indexOf(S.sel), other = S.msgs[S.vis[k + 1]] || S.msgs[S.vis[k - 1]];
+      FixDiffView.openPair(FixCodec.toWire(m.fields, "|"), other ? FixCodec.toWire(other.fields, "|") : "");
+      return FixModes.set("diff");
+    }
     const wire = fields => FixCodec.toWire(fields, name === "soh" ? FixCodec.SOH : "|");
     const text = name === "json" ? JSON.stringify(Detail.json(m, S.dict, opts().tz, Notes.get(S.sel)), null, 2) : name === "fix" ? wire(FixCodec.rebuild(m.fields.filter(f => f.tag !== null))) : wire(m.fields);
     LinkIO.note(await Dom.copy(text) ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), "good");
   }
 
-  // Payload for share links / saved analyses / ↶ restore; open() is its inverse.
+  function transform(fn, emptyMsg, okMsg) {
+    const r = fn($("src").value);
+    if (!r.count && !r.moved) return LinkIO.note(emptyMsg);
+    LinkIO.keep();
+    open({ ...snapshot(), text: r.text });
+    LinkIO.note(typeof okMsg === "function" ? okMsg(r) : okMsg, "good");
+  }
+  const unwrapJson = () => transform(t => FixLog.unwrapJsonLogs(t), "", r => T("✔ Đã rút gọn {n} dòng log JSON.", { n: I18n.num(r.count) }));
+  const mergeByTime = () => transform(t => FixArchive.sortBySendingTime(t), T("Các message đã đúng thứ tự thời gian SendingTime (52)."), T("✔ Đã gộp & sắp xếp message theo SendingTime (52)."));
+  const fixAll910 = () => transform(t => FixCodec.rebuildAll(t, FixLog.extract(t).items), T("Không có message nào sai BodyLength (9) hoặc CheckSum (10)."), r => T("✔ Đã tính lại 9/10 cho {n} message.", { n: I18n.num(r.count) }));
+
   const snapshot = () => ({ text: $("src").value, opts: opts(), sel: S.sel, chain: ChainPick.save(), notes: Notes.all(), ...ColView.get() });
   function open(p) {
-    Dom.writeOpts(p.opts);
-    Notes.load(p.notes);
-    ColView.set(p);
-    $("src").value = p.text;
-    ChainPick.load(p.chain);
-    parse(true);
-    if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) select(p.sel, true);
+    Dom.writeOpts(p.opts); Notes.load(p.notes); ColView.set(p);
+    $("src").value = p.text; ChainPick.load(p.chain); parse(true);
+    if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) revealIndex(p.sel);
   }
 
-  function readFile(f) {
-    const r = new FileReader();
-    r.onload = () => { LinkIO.keep(); open({ text: String(r.result).replace(/^﻿/, ""), opts: {}, chain: null }); LinkIO.note(T("Đã mở {name}", { name: f.name })); };
-    r.onerror = () => LinkIO.note(T("✖ Không đọc được file {name}", { name: f.name }), "bad");
-    r.readAsText(f);
+  async function readFiles(files) {
+    if (!files || !files.length) return;
+    try {
+      const r = await FixArchive.readFiles(files);
+      if (!r.fileCount) return LinkIO.note(T("✖ Không tìm thấy file log FIX hợp lệ nào."), "bad");
+      LinkIO.keep(); open({ text: r.text, opts: {}, chain: null });
+      const extra = r.truncated ? " " + T("(đã dừng ở giới hạn dung lượng)") : "";
+      LinkIO.note(r.fileCount === 1 ? T("Đã mở {name}", { name: files[0].name }) + extra
+        : T("✔ Đã mở {n} file — bấm “⇅ Gộp giờ” nếu cần sắp xếp theo SendingTime (52).", { n: I18n.num(r.fileCount) }) + extra, "good");
+    } catch (e) { LinkIO.note(T("✖ Không đọc được file: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  function toggleSort(col) {
+    S.sort = S.sort.col !== col ? { col, dir: "asc" } : S.sort.dir === "asc" ? { col, dir: "desc" } : { col: "", dir: "" };
+    refresh();
   }
 
   function bind() {
     $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
-    $("src").addEventListener("click", fromCaret);
-    $("src").addEventListener("keyup", fromCaret);
+    $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
     $("dialect").addEventListener("change", () => parse());
-    for (const id of ["tz", "type", "hideAdmin", "hideBc", "onlyBad", "onlyNotes", "order", "hideHdr"]) $(id).addEventListener("change", refresh);
-    for (const id of ["q", "cols"]) $(id).addEventListener("input", Dom.debounce(refresh, 200));
+    for (const id of ["tz", "type", "hideAdmin", "hideBc", "onlyBad", "onlyNotes", "order", "hideHdr"]) $(id).addEventListener("change", () => { S.limit = Timeline.PAGE_SIZE; refresh(); });
+    for (const id of ["q", "cols"]) $(id).addEventListener("input", Dom.debounce(() => { S.limit = Timeline.PAGE_SIZE; refresh(); }, 200));
     document.addEventListener("change", e => { if (KEEP.includes(e.target.id)) Store.set("opts", Object.fromEntries(KEEP.map(k => [k, opts()[k]]))); });
-    $("grid").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (tr) { select(+tr.dataset.i); PhoneLayout.show(2); } });
+    $("grid").addEventListener("click", e => {
+      const more = e.target.closest("button[data-more]");
+      if (more) { S.limit = more.dataset.more === "all" ? S.vis.length : S.limit + 1000; return refresh(); }
+      const tr = e.target.closest("tr[data-i]");
+      if (tr) { select(+tr.dataset.i); PhoneLayout.show(2); }
+    });
     $("chainChip").addEventListener("click", e => { if (e.target.closest("button")) { ChainPick.clear(); refresh(); } });
     $("chains").onchange = e => { const v = e.target.value; e.target.value = ""; if (v) { ChainPick.choose(v); refresh(); } };
-    $("resetCols").onclick = () => ColView.resetLayout();
+    $("resetCols").onclick = () => { S.sort = { col: "", dir: "" }; ColView.resetLayout(); };
     $("detail").addEventListener("input", e => {
       if (!e.target.matches("textarea.anno") || S.sel < 0) return;
       Notes.set(S.sel, e.target.value);
@@ -6902,56 +8632,64 @@ const FixApp = (() => {
     });
     TagInfo.bind($("detail"), tr => Detail.tip(tr));
     $("detail").addEventListener("click", e => {
+      const qb = e.target.closest("button.tag-q");
+      if (qb) { const cur = $("q").value.trim(), tok = /\s/.test(qb.dataset.q) ? `"${qb.dataset.q}"` : qb.dataset.q; $("q").value = cur ? `${cur} ${tok}` : tok; return refresh(); }
       const b = e.target.closest("button[data-act]"), li = e.target.closest("li[data-tag]");
       if (b) act(b.dataset.act); else if (li) Detail.flash($("detail"), li.dataset.tag);
     });
     document.addEventListener("keydown", e => {
+      if (FixModes.current() !== "read") return;
+      if (e.key === "F8") { e.preventDefault(); return jumpBad(e.shiftKey ? -1 : 1); }
       const inGrid = e.target === document.body || e.target.closest("#gridBox, #detail");
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (e.ctrlKey || inGrid)) { e.preventDefault(); move(e.key === "ArrowDown" ? 1 : -1); }
     });
     $("toggleIn").onclick = () => { const c = document.querySelector(".left").classList.toggle("collapsed"); $("toggleIn").textContent = c ? "▾" : "▴"; };
     const viewPref = (id, el, cls, def = false) => { const f = () => { el.classList.toggle(cls, $(id).checked); Store.set(id, $(id).checked); }; $(id).checked = Store.get(id, def) === true; f(); $(id).onchange = f; };
-    viewPref("cols3", document.querySelector(".work"), "c3");
-    viewPref("wrap", document.body, "wrap", true);
-    $("file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) readFile(f); };
+    viewPref("cols3", document.querySelector(".work"), "c3"); viewPref("wrap", document.body, "wrap", true);
+    $("mergeTime").onclick = mergeByTime; $("fixAll910").onclick = fixAll910;
+    $("file").onchange = e => { if (e.target.files?.length) readFiles(e.target.files); e.target.value = ""; };
     $("clear").onclick = () => { LinkIO.keep(); saved.forget(); open({ text: "", opts: { q: "" }, chain: null }); };
     $("csv").onclick = () => Dom.download(Timeline.csv(S.msgs, S.vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
     $("json").onclick = () => Dom.download(JSON.stringify(S.vis.map(i => Detail.json(S.msgs[i], S.dict, opts().tz, Notes.get(i))), null, 2), "fix-messages.json", "application/json");
     const body = document.body;
     body.addEventListener("dragover", e => { e.preventDefault(); body.classList.add("drop"); });
     body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
-    body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("drop"); const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+    body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
   }
 
   function mask(cats, extra) {
     const r = FixMask.apply($("src").value, FixLog.extract($("src").value).items, S.dialect, cats, extra);
     if (!r.count) return LinkIO.note(T("Không có giá trị nhạy cảm nào để che."));
-    LinkIO.keep();
-    const notes = Notes.byIndex();
-    open({ ...snapshot(), text: r.text });
-    Notes.setByIndex(notes);
-    refresh();
+    LinkIO.keep(); const notes = Notes.byIndex(); open({ ...snapshot(), text: r.text }); Notes.setByIndex(notes); refresh();
     LinkIO.note(T("✔ Đã che {n} giá trị (tính lại 9/10 cho message hợp lệ).", { n: r.count }), "good");
   }
 
   const suggestName = () => { const m = S.msgs.find(x => x.get("55")) || S.msgs[0]; return [m && m.get("55"), m && (m.get("52") || "").slice(0, 8), dictLabel()].filter(Boolean).join(" · "); };
 
   function start() {
-    I18n.init();
-    Dom.writeOpts(Store.get("opts", {}));
-    I18n.onChange(() => { LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh(); FinHandoff.render($("banner"), $("src").value); });
-    ColView.init({ columns: () => Timeline.columns(ctx()), onChange: refresh, select: i => select(i),
+    I18n.init(); Dom.writeOpts(Store.get("opts", {}));
+    I18n.onChange(() => {
+      LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh();
+      FinHandoff.render($("banner"), $("src").value); FixPanels.renderJsonBanner($("banner"), $("src").value, unwrapJson);
+      if (FixModes.current() !== "read") FixModes.set(FixModes.current());
+    });
+    ColView.init({
+      columns: () => Timeline.columns(ctx()), onChange: refresh, select: i => select(i), onSort: toggleSort,
       extras: () => [
         ...(ChainPick.chainSize(S.sel) > 1 ? [{ label: "⛓ " + T("Theo chuỗi lệnh"), run: () => act("chain") }] : []),
         ...(ChainPick.familySize(S.sel) > ChainPick.chainSize(S.sel) ? [{ label: "🌳 " + T("Theo lệnh cha + con"), run: () => act("family") }] : []),
-      ] });
+        { label: "⇄ " + T("So sánh với…"), run: () => act("diff") },
+        { label: "✎ " + T("Sửa / Clone"), run: () => act("edit") },
+      ],
+    });
     ColView.bindTable($("grid"));
-    Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); } });
+    Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
     InputView.init((mi, fi) => { const m = S.msgs[mi], f = m && m.fields[fi]; return f && f.tag !== null ? TagInfo.tooltip(S.dict, m, f, opts().tz) : ""; });
-    saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses",
-      snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
-    bind();
-    LinkIO.init({ snapshot, open });
+    FixModes.init({ msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
+    saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
+    bind(); LinkIO.init({ snapshot, open });
+    const reqMode = new URLSearchParams(location.search).get("mode");
+    if (reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
   }
 
   return { start };

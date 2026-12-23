@@ -1,6 +1,6 @@
-// Tab "Format CSS · JS": js-beautify (embedded) with common options, conservative CSS minify, browser syntax check for JS; the result is editable and syncs back (format: on, minify: off).
+// Tab "Format CSS · JS · SQL": js-beautify for CSS/JS, built-in offline SQL formatter, conservative CSS/SQL minify, browser syntax check for JS; editable result syncs back.
 (() => {
-  const LABEL = { css: "CSS", js: "JavaScript" };
+  const LABEL = { css: "CSS", js: "JavaScript", sql: "SQL" };
   const AUTO = 200 * 1024;
   let ed, report, out, fileName = "", lastLang = "", redo = null;
 
@@ -17,11 +17,12 @@
 
   function syncLangUi(l) {
     $("cf-lang-now").textContent = ed.value.trim() ? T("Ngôn ngữ: {l}", { l: LABEL[l] }) : "";
-    $("cf-min").disabled = l !== "css";
+    $("cf-min").disabled = l === "js";
     document.querySelectorAll('[data-wb-panel="code"] [data-js]').forEach(el => { el.hidden = l !== "js"; });
+    document.querySelectorAll('[data-wb-panel="code"] [data-sql]').forEach(el => { el.hidden = l !== "sql"; });
+    document.querySelectorAll('[data-wb-panel="code"] [data-code-opt]').forEach(el => { el.hidden = l === "sql"; });
   }
 
-  // new Function only compiles the code (never calls it); modules, JSX and TypeScript are not plain scripts, so skip them.
   function jsSyntax(code) {
     if ($("cf-jsx").checked) return { skip: "JSX" };
     if (/\.tsx?$/i.test(fileName)) return { skip: "TypeScript" };
@@ -36,7 +37,6 @@
     report.show(status, cls, items);
   }
 
-  // explicit: true = button (asks before replacing a hand-edited result), false = live re-run, "force" = new content loaded.
   function run(explicit = true) {
     const text = ed.value, l = lang();
     syncLangUi(l);
@@ -44,8 +44,11 @@
     if (explicit !== "force" && !out.mayReplace(explicit)) return;
     redo = () => run(false);
     let res;
-    try { res = l === "css" ? css_beautify(text, options(l)) : js_beautify(text, options(l)); }
-    catch (e) { return report.show(T("✖ Không format được: {msg}", { msg: e.message }), "bad"); }
+    try {
+      if (l === "sql") res = SqlFormat.format(text, TextUtil.indentUnit($("cf-indent").value), $("cf-sql-upper").checked);
+      else res = l === "css" ? css_beautify(text, options(l)) : js_beautify(text, options(l));
+    } catch (e) { return report.show(T("✖ Không format được: {msg}", { msg: e.message }), "bad"); }
+    if (l === "sql") return show(res, l, T("✔ Đã format SQL."), "good");
     if (l === "css") return show(res, l, T("✔ Đã format CSS."), "good");
     const s = jsSyntax(text);
     if (!s) return show(res, l, T("✔ Đã format JavaScript. Trình duyệt không thấy lỗi cú pháp."), "good");
@@ -54,20 +57,20 @@
   }
 
   function minify(explicit = true) {
-    const text = ed.value;
+    const text = ed.value, l = lang();
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
+    if (l === "js") return;
     if (explicit !== "force" && !out.mayReplace(explicit)) return;
     redo = () => minify(false);
+    if (l === "sql") return show(SqlFormat.minify(text), "sql", T("✔ Đã thu gọn SQL."), "good", [], true);
     const r = CssMin.minify(text);
     show(r.text, "css", r.comments ? T("✔ Đã thu gọn CSS, bỏ {n} chú thích.", { n: r.comments }) : T("✔ Đã thu gọn CSS."), "good", [], true);
   }
 
   const showName = () => { $("cf-fname").textContent = fileName || T("dán mã hoặc kéo thả file vào đây"); };
 
-  // New content drops the old result, so a write-back can never put the previous file over it.
   function load(name, text) {
-    fileName = name;
-    redo = null;
+    fileName = name; redo = null;
     out.show("", { key: "", reversible: false, lossy: true });
     $("cf-info").textContent = "";
     ed.set(text);
@@ -77,12 +80,7 @@
 
   const onFile = f => Dom.readFile(f, (name, text) => text === null ? report.show(T("✖ Không đọc được file {name}", { name }), "bad") : load(name, text));
 
-  function demo(name) {
-    const d = DEMOS.code[name];
-    if (!d) return;
-    load(d.name, d.text);
-    run("force");
-  }
+  function demo(name) { const d = DEMOS.code[name]; if (d) { load(d.name, d.text); run("force"); } }
 
   function init() {
     ed = LineEditor($("cf-src"), { draftKey: "code", highlight: () => lang(), onChange: () => { syncLangUi(lang()); if (redo && ed.value.length <= AUTO) redo(); } });
@@ -93,6 +91,7 @@
     $("cf-min").onclick = () => minify();
     $("cf-clear").onclick = () => { load("", ""); report.show(T("Chưa có nội dung."), "muted"); };
     $("cf-lang").onchange = () => { syncLangUi(lang()); ed.refresh(); };
+    $("cf-sql-upper").onchange = () => { if (redo && lang() === "sql") redo(); };
     $("cf-copy").onclick = () => out.value && Dom.copy(out.value).then(ok => {
       $("cf-info").textContent = ok ? T("Đã sao chép kết quả.") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C.");
     });
@@ -108,7 +107,7 @@
   }
 
   Workbench.register("code", {
-    label: "Format CSS · JS", init, onFile, demo, primary: run, receive: text => { load("", text); run("force"); },
+    label: "Format CSS · JS · SQL", init, onFile, demo, primary: run, receive: text => { load("", text); run("force"); },
     relang: () => { showName(); syncLangUi(lang()); out.labels(); if (redo) redo(); },
     snapshot: () => ({ text: ed.value }),
     open: p => { load("", p.text); run("force"); },

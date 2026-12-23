@@ -1,9 +1,9 @@
-// Tab "So sánh": line diff (Myers), JSON structural diff (key order ignored + changed paths), or XML/HTML formatted-then-diff.
+// Tab "So sánh": line diff (Myers), JSON structural diff (ignore keys, array order/key, RFC 6902 patch, click path → jump), XML/HTML formatted diff, and Key-based Table Diff (CSV/JSON).
 (() => {
-  const LABEL = { text: "theo dòng", json: "JSON theo cấu trúc", markup: "XML/HTML đã format" };
+  const LABEL = { text: "theo dòng", json: "JSON theo cấu trúc", markup: "XML/HTML đã format", table: "bảng theo khóa" };
   const EMPTY = "Chưa có nội dung để so sánh.";
   const AUTO_LIMIT = 200 * 1024, JSON_LIST_MAX = 500;
-  let edA, edB, report, hidden = [], cursor = -1;
+  let edA, edB, report, hidden = [], cursor = -1, lastState = null;
 
   function mode(a, b) {
     const m = $("df-mode").value;
@@ -12,11 +12,18 @@
     return both(/^\s*[\[{]/) ? "json" : both(/^\s*</) ? "markup" : "text";
   }
 
+  function syncModeUi(m) {
+    document.querySelectorAll("[data-df-line]").forEach(el => { el.hidden = m === "table"; });
+    document.querySelectorAll("[data-df-json]").forEach(el => { el.hidden = m !== "json"; });
+    document.querySelectorAll("[data-df-tbl]").forEach(el => { el.hidden = m !== "table"; });
+  }
+
   function prepare(text, m, side, notes) {
     if (m === "json") {
       const r = JsonTool.parse(text);
       if (r.fixes.length) notes.push({ line: 0, msg: T("Bên {side}: tự sửa {n} lỗi cú pháp JSON trước khi so (xem ở tab Format)", { side: T(side), n: r.fixes.length }) });
-      return { lines: JsonTool.stringify(JsonAst.sortKeys(r.ast), "  ").split("\n"), value: Val.fromAst(r.ast) };
+      const norm = DiffExtras.normalizeAst(r.ast, { ignoreKeys: $("df-ignore").value, ignoreArrayOrder: $("df-arr-order").checked, arrayKey: $("df-arr-key").value });
+      return { lines: JsonTool.stringify(norm, "  ").split("\n"), value: Val.fromAst(norm) };
     }
     if (m === "markup") {
       const html = Detect.markup(text) === "html", r = MarkupTool.build(text, html);
@@ -33,50 +40,113 @@
     return k;
   }
 
+  function jumpToRow(tr) {
+    if (!tr) return false;
+    $("df-result").querySelectorAll("tr.cur").forEach(x => x.classList.remove("cur"));
+    tr.classList.add("cur");
+    tr.scrollIntoView({ block: "center" });
+    return true;
+  }
+
+  function expandAllSkips() {
+    $("df-result").querySelectorAll("tr.skip").forEach(tr => { tr.outerHTML = hidden[+tr.dataset.skip]; });
+  }
+
+  function jumpByItem(item) {
+    if (!item.jump) return false;
+    const find = () => {
+      const box = $("df-result");
+      if (item.jump.lb) { const hit = box.querySelector(`tr[data-lb="${item.jump.lb}"]`); if (hit) return hit; }
+      if (item.jump.la) { const hit = box.querySelector(`tr[data-la="${item.jump.la}"]`); if (hit) return hit; }
+      return null;
+    };
+    let tr = find();
+    if (!tr) { expandAllSkips(); tr = find(); }
+    return jumpToRow(tr);
+  }
+
   function run() {
     const a = edA.value, b = edB.value;
-    if (!a.trim() && !b.trim()) return report.show(T(EMPTY), "muted");
-    const m = mode(a, b), notes = [];
+    const m = mode(a, b);
+    syncModeUi(m);
+    if (!a.trim() && !b.trim()) { lastState = null; return report.show(T(EMPTY), "muted"); }
+    if (m === "table") {
+      try {
+        const t = DiffTableView.run(a, b, $("df-tbl-key").value, $("df-tbl-show").value);
+        $("df-result").innerHTML = t.html; hidden = []; cursor = -1;
+        lastState = { mode: "table", csv: t.csv };
+        const s = t.stats, changed = s.diff + s.left + s.right;
+        const items = t.dups.map(d => ({ line: 0, msg: T("Khóa trùng ({side}): {key} ({n} lần)", d) }));
+        return report.show(changed
+          ? T("≠ So bảng theo khóa ({keys}): {diff} khác, {left} chỉ có trái, {right} chỉ có phải, {same} giống.", { keys: t.keys.join(", "), diff: s.diff, left: s.left, right: s.right, same: s.same })
+          : T("✔ Hai bảng giống nhau theo khóa ({keys}) · {same} hàng.", { keys: t.keys.join(", "), same: s.same }),
+          changed ? "warn" : "good", items);
+      } catch (e) { lastState = null; return report.show(T("✖ Không so được bảng: {msg}", { msg: e.message }), "bad"); }
+    }
+    const notes = [];
     let A, B;
     try { A = prepare(a, m, "trái", notes); B = prepare(b, m, "phải", notes); }
-    catch (e) { return report.show(T("✖ Không đọc được nội dung ({msg}) — thử kiểu “Văn bản theo dòng”.", { msg: e.message }), "bad"); }
+    catch (e) { lastState = null; return report.show(T("✖ Không đọc được nội dung ({msg}) — thử kiểu “Văn bản theo dòng”.", { msg: e.message }), "bad"); }
     const ops = SeqDiff.diff(A.lines.map(key), B.lines.map(key));
-    if (!ops) return report.show(T("✖ Hai bên khác nhau quá nhiều (hơn 3.000 chỗ) — hãy so từng phần nhỏ hơn."), "bad");
+    if (!ops) { lastState = null; return report.show(T("✖ Hai bên khác nhau quá nhiều (hơn 3.000 chỗ) — hãy so từng phần nhỏ hơn."), "bad"); }
     const r = DiffRender.render(A.lines, B.lines, ops, $("df-ctx").checked);
     hidden = r.hidden; cursor = -1;
     $("df-result").innerHTML = r.html;
     const items = [...notes];
+    let diffs = [];
     if (m === "json") {
-      const diffs = JsonDiff.compare(A.value, B.value, JSON_LIST_MAX);
-      items.push(...diffs.map(d => ({ line: 0, msg: JsonDiff.describe(d) })));
+      diffs = JsonDiff.compare(A.value, B.value, JSON_LIST_MAX);
+      const mapA = DiffExtras.indexJsonLines(A.lines), mapB = DiffExtras.indexJsonLines(B.lines);
+      items.push(...diffs.map(d => ({ line: 0, msg: JsonDiff.describe(d), jump: { la: mapA.get(d.path), lb: mapB.get(d.path) } })));
       if (diffs.length === JSON_LIST_MAX) items.push({ line: 0, msg: T("Chỉ liệt kê {n} đường dẫn khác đầu tiên", { n: JSON_LIST_MAX }) });
     }
+    lastState = { mode: m, aLines: A.lines, bLines: B.lines, ops, diffs };
     const { del, ins, mod } = r.stats;
     report.show(del + ins + mod
       ? T("≠ Có khác biệt (so {how}): {mod} dòng bị sửa, {del} dòng chỉ có bên trái, {ins} dòng chỉ có bên phải.", { how: T(LABEL[m]), mod, del, ins })
       : T("✔ Hai bên giống nhau (so {how}).", { how: T(LABEL[m]) }), del + ins + mod ? "warn" : "good", items);
   }
 
-  function nextChange() {
+  function stepChange(dir) {
     const starts = [...$("df-result").querySelectorAll("tr.del, tr.ins, tr.mod")]
       .filter(tr => !/\b(del|ins|mod)\b/.test(tr.previousElementSibling ? tr.previousElementSibling.className : ""));
     if (!starts.length) return;
-    starts.forEach(tr => tr.classList.remove("cur"));
-    cursor = (cursor + 1) % starts.length;
-    starts[cursor].classList.add("cur");
-    starts[cursor].scrollIntoView({ block: "center" });
+    cursor = cursor < 0 ? (dir > 0 ? 0 : starts.length - 1) : (cursor + dir + starts.length) % starts.length;
+    jumpToRow(starts[cursor]);
   }
 
-  const autoRun = () => { if (edA.value && edB.value && edA.value.length + edB.value.length < AUTO_LIMIT) run(); };
+  function exportDiff(what) {
+    if (!lastState) return report.show(T("Chưa có kết quả so sánh để xuất."), "muted");
+    if (what === "csv") {
+      if (lastState.mode === "table") return Dom.download("\uFEFF" + lastState.csv(), "table-diff.csv", "text/csv;charset=utf-8");
+      if (lastState.mode === "json" && lastState.diffs.length) {
+        const rows = [["type", "path", "left", "right"], ...lastState.diffs.map(d => [d.type, d.path, d.a === undefined ? "" : Val.text(d.a), d.b === undefined ? "" : Val.text(d.b)])];
+        return Dom.download("\uFEFF" + CsvTool.stringify(rows, ","), "json-diff.csv", "text/csv;charset=utf-8");
+      }
+      return report.show(T("Xuất CSV chỉ áp dụng cho so sánh JSON hoặc Bảng theo khóa."), "warn");
+    }
+    if (what === "jsonpatch") {
+      if (lastState.mode !== "json") return report.show(T("JSON Patch chỉ áp dụng cho chế độ so sánh JSON."), "warn");
+      const text = JSON.stringify(DiffExtras.toJsonPatch(lastState.diffs), null, 2);
+      return Dom.copy(text).then(ok => report.show(ok ? T("✔ Đã sao chép JSON Patch ({n} phép toán).", { n: lastState.diffs.length }) : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C."), ok ? "good" : "warn"));
+    }
+    if (what === "unified") {
+      if (lastState.mode === "table") return report.show(T("Chế độ Bảng hãy chọn “Tải CSV đối chiếu”."), "warn");
+      const text = DiffExtras.toUnified(lastState.aLines, lastState.bLines, lastState.ops);
+      return Dom.copy(text).then(ok => report.show(ok ? T("✔ Đã sao chép Unified diff (.patch).") : T("Trình duyệt chặn sao chép — hãy bôi đen kết quả rồi nhấn Ctrl+C."), ok ? "good" : "warn"));
+    }
+  }
+
+  const autoRun = () => { if (edA.value && edB.value && edA.value.length + edB.value.length < AUTO_LIMIT) run(); else syncModeUi(mode(edA.value, edB.value)); };
   const readInto = (ed, f) => Dom.readFile(f, (name, text) => { if (text === null) report.show(T("✖ Không đọc được file {name}", { name }), "bad"); else { ed.set(text); autoRun(); } });
-  const clear = () => { edA.set(""); edB.set(""); $("df-result").innerHTML = ""; report.show(T(EMPTY), "muted"); };
-  // Incoming data replaces the starter sample instead of being diffed against half of it.
-  const isSample = () => edA.value === DEMOS.diff.json.left && edB.value === DEMOS.diff.json.right;
-  const intoFreeSide = (fill) => { if (isSample()) clear(); fill(edA.value.trim() ? edB : edA); };
+  const clear = () => { edA.set(""); edB.set(""); $("df-result").innerHTML = ""; lastState = null; report.show(T(EMPTY), "muted"); };
+  const isSample = () => Object.values(DEMOS.diff).some(d => edA.value === d.left && edB.value === d.right);
+  const intoFreeSide = fill => { if (isSample()) clear(); fill(edA.value.trim() ? edB : edA); };
 
   function demo(name) {
     const d = DEMOS.diff[name];
     if (!d) return;
+    $("df-mode").value = name === "table" ? "table" : "auto";
     edA.set(d.left); edB.set(d.right);
     run();
   }
@@ -84,14 +154,17 @@
   function init() {
     edA = LineEditor($("df-a"), { draftKey: "diff-a", onChange: autoRun });
     edB = LineEditor($("df-b"), { draftKey: "diff-b", onChange: autoRun });
-    report = ReportPanel($("df-status"), $("df-msgs"));
+    report = ReportPanel($("df-status"), $("df-msgs"), null, jumpByItem);
     $("df-file-a").onchange = e => { if (e.target.files[0]) readInto(edA, e.target.files[0]); e.target.value = ""; };
     $("df-file-b").onchange = e => { if (e.target.files[0]) readInto(edB, e.target.files[0]); e.target.value = ""; };
     $("df-run").onclick = run;
-    $("df-next").onclick = nextChange;
+    $("df-prev").onclick = () => stepChange(-1);
+    $("df-next").onclick = () => stepChange(1);
     $("df-swap").onclick = () => { const t = edA.value; edA.set(edB.value); edB.set(t); autoRun(); };
     $("df-clear").onclick = clear;
-    document.querySelectorAll("#df-mode, #df-ws, #df-case, #df-ctx").forEach(el => el.addEventListener("change", autoRun));
+    $("df-export").onchange = e => { if (e.target.value) exportDiff(e.target.value); e.target.value = ""; };
+    document.querySelectorAll("#df-mode, #df-ws, #df-case, #df-ctx, #df-ignore, #df-arr-order, #df-arr-key, #df-tbl-key, #df-tbl-show")
+      .forEach(el => el.addEventListener("change", autoRun));
     $("df-result").onclick = e => { const tr = e.target.closest("tr.skip"); if (tr) tr.outerHTML = hidden[+tr.dataset.skip]; };
     $("df-demo").onchange = e => { Workbench.demo("diff", e.target.value); e.target.value = ""; };
     if (edA.value.trim() || edB.value.trim()) autoRun(); else demo("json");

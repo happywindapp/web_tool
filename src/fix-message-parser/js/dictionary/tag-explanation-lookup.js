@@ -52,6 +52,14 @@ const FixKnow = (() => {
   const codeDoc = (tag, value) => load().code.get(`${tag}|${value}`) || "";
   const msgDoc = type => load().msg.get(type) || "";
   const firstSentence = s => { const m = /^(.{20,}?[.!?])(\s|$)/.exec(s); return m ? m[1] : s; };
+  const allErrors = () => [...load().hErr.entries()].map(([code, desc]) => ({ code, desc: fill(desc) }));
+  function allNotesForTag(tag) {
+    const out = [];
+    for (const [k, note] of load().hNote.entries()) {
+      if (k.endsWith("|" + tag)) out.push({ ...note, title: msgTitle(note.key), lines: note.lines.map(fill) });
+    }
+    return out;
+  }
 
-  return { setVenue: name => { venue = name; }, venue: () => venue, venueNote, venueValue, venueError, venuePurpose, fieldDoc, codeDoc, msgDoc, msgTitle, firstSentence };
+  return { setVenue: name => { venue = name; }, venue: () => venue, venueNote, venueValue, venueError, venuePurpose, fieldDoc, codeDoc, msgDoc, msgTitle, firstSentence, allErrors, allNotesForTag };
 })();

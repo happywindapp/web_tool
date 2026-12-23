@@ -35,5 +35,24 @@ const JsonAst = (() => {
     return { nodes, depth };
   }
 
-  return { sortKeys, decodeNested, stats };
+  // Drops object entries whose value is null or empty string "" (recursively).
+  function stripEmpty(root) {
+    let removed = 0;
+    const isEmpty = n => (n.t === "lit" && n.v === "null") || (n.t === "str" && n.v === "");
+    const walk = n => {
+      if (n.t === "obj") {
+        const items = [];
+        for (const it of n.items) {
+          if (isEmpty(it.v)) { removed++; continue; }
+          items.push({ k: it.k, v: walk(it.v) });
+        }
+        return { t: "obj", items };
+      }
+      if (n.t === "arr") return { t: "arr", items: n.items.map(walk) };
+      return n;
+    };
+    return { ast: walk(root), removed };
+  }
+
+  return { sortKeys, decodeNested, stripEmpty, stats };
 })();

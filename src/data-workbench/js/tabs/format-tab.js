@@ -3,7 +3,7 @@
   const KIND_LABEL = { json: "JSON", xml: "XML", html: "HTML" };
   const HINT = "Bấm “Format & sửa lỗi” để tự sửa.";
   const AUTO = 500 * 1024;
-  let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], treeText = "", redo = () => check();
+  let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], paths = [], treeText = "", redo = () => check();
 
   const kind = () => $("fmt-kind").value === "auto" ? Detect.markup(ed.value, fileName) : $("fmt-kind").value;
   const showKind = () => { $("fmt-kind-now").textContent = ed.value.trim() ? T("Định dạng: {k}", { k: KIND_LABEL[kind()] }) : ""; };
@@ -27,7 +27,11 @@
   }
 
   // treeText = the result text the tree was drawn from.
-  const paintTree = (text = treeText) => { treeText = text; leaves = []; $("fmt-tree").innerHTML = model && last ? ViewRender.tree(model, last.k, 4000, leaves) : ""; };
+  const paintTree = (text = treeText) => {
+    treeText = text; leaves = []; paths = [];
+    $("fmt-tree").innerHTML = model && last ? ViewRender.tree(model, last.k, 4000, leaves, paths) : "";
+    if ($("fmt-tree-q").value) FmtTools.filterTree($("fmt-tree"), $("fmt-tree-q").value);
+  };
   // A hand edit not yet in the tree (⇄ off) ⇒ redraw the tree from the result; false while the result does not parse.
   function treeFollow() {
     if (!last || out.value === treeText) return true;
@@ -51,6 +55,11 @@
           m = d.ast;
           if (d.count) notes.push({ line: 0, msg: T("Đã giải {n} chuỗi JSON lồng thành object/mảng (theo tuỳ chọn)", { n: d.count }) });
         }
+        if ($("fmt-strip").checked) {
+          const d = JsonAst.stripEmpty(m);
+          m = d.ast;
+          if (d.removed) notes.push({ line: 0, msg: T("Đã bỏ {n} khóa null/rỗng", { n: d.removed }) });
+        }
         if ($("fmt-sort").checked) m = JsonAst.sortKeys(m);
         const s = JsonAst.stats(m);
         stat = T("{nodes} nút · sâu {depth}", { nodes: I18n.num(s.nodes), depth: s.depth });
@@ -62,10 +71,10 @@
       }
       res = FmtTwoWay.serialize(m, k, mode, indent());
     } catch (e) { return report.show(T("✖ Không xử lý được: {msg}", { msg: e.message }), "bad"); }
-    const sort = $("fmt-sort").checked, nested = $("fmt-nested").checked;
+    const sort = $("fmt-sort").checked, nested = $("fmt-nested").checked, strip = $("fmt-strip").checked;
     lastKind = mode === "escape" ? "json" : k; last = { mode, k }; model = m;
     // Auto-repairs are guesses: writing them into the source waits for "⇄" / "←" instead of the first keystroke.
-    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${fixes.length > 0}`, reversible: true, lossy: sort || nested || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
+    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${strip}|${fixes.length > 0}`, reversible: true, lossy: sort || nested || strip || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
     paintTree(res);
     $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(text) });
     report.show(fixes.length ? T("✔ Đã xử lý. Tự sửa {n} lỗi cú pháp, xem danh sách bên dưới và kiểm tra lại kết quả.", { n: fixes.length })
@@ -146,9 +155,20 @@
     document.querySelectorAll("#fmt-view [data-view]").forEach(b => {
       b.onclick = () => {
         document.querySelectorAll("#fmt-view [data-view]").forEach(x => x.classList.toggle("on", x === b));
-        $("fmt-out-ed").hidden = b.dataset.view !== "out"; $("fmt-tree").hidden = b.dataset.view !== "tree";
+        $("fmt-out-ed").hidden = b.dataset.view !== "out"; $("fmt-tree-wrap").hidden = b.dataset.view !== "tree";
         if (b.dataset.view === "tree") treeFollow();
       };
+    });
+    FmtTools.bind({
+      src: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
+      showResult(res, k, status, cls, items = []) {
+        lastKind = k; last = { mode: "pretty", k };
+        try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }
+        out.show(res, { key: `${k}|tool`, reversible: false, lossy: true });
+        paintTree(res);
+        $("fmt-info").textContent = `${KIND_LABEL[k] || k.toUpperCase()} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
+        report.show(status, cls, items);
+      },
     });
     $("fmt-demo").onchange = e => { Workbench.demo("format", e.target.value); e.target.value = ""; };
     Workbench.bindSendTo($("fmt-send"), "format", () => out.value ? { text: out.value, kind: lastKind } : null);

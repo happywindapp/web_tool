@@ -1,20 +1,30 @@
-// Tab "Chuyển đổi": JSON / CSV / TSV / XML / YAML → JSON, CSV, TSV, XML, YAML, JS object, SQL INSERT, Markdown / HTML table; a readable result converts back by hand (← Áp về nguồn) or with ⇄ on.
+// Tab "Chuyển đổi": JSON / CSV / TSV / XML / YAML / TOML / .env / JSONL / Query String → formats, SQL (INSERT / CREATE TABLE / UPDATE), Markdown/HTML table, JSON Schema, and Type definitions (TS/Go/C#/Java/C++).
 (() => {
-  const LABEL = { json: "JSON", csv: "CSV", tsv: "TSV", xml: "XML", yaml: "YAML", js: "JS object", sql: "SQL", markdown: "Markdown", html: "bảng HTML" };
-  const label = k => T(LABEL[k]);
+  const LABEL = { json: "JSON", csv: "CSV", tsv: "TSV", xml: "XML", yaml: "YAML", toml: "TOML", env: ".env", jsonl: "JSONL", query: "Query String",
+    js: "JS object", sql: "SQL INSERT", sqlddl: "SQL CREATE TABLE", sqlupd: "SQL UPDATE", markdown: "Markdown", html: "bảng HTML",
+    jsonschema: "JSON Schema", ts: "TypeScript", go: "Go struct", cs: "C# class", java: "Java class", cpp: "C++ struct" };
+  const label = k => T(LABEL[k] || k);
   const FROM = Convert.FROM;
-  const DEMO_TO = { json: "csv", csv: "json", xml: "json", yaml: "json" };
+  const DEMO_TO = { json: "csv", csv: "json", xml: "json", yaml: "json", toml: "json", env: "json", jsonl: "csv", query: "json" };
   const AUTO_LIMIT = 500 * 1024;
-  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "";
+  let ed, report, out, fileName = "", lastTo = "", lastFrom = "", detected = "", allCols = [], pickCols = null, colPop = null;
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
     delimiter: delim(), header: $("cv-header").checked, infer: $("cv-infer").checked, flatten: $("cv-flatten").checked,
     indent: TextUtil.indentUnit($("cv-indent").value), root: $("cv-root").value.trim() || "root", item: $("cv-item").value.trim() || "item",
-    attrPrefix: $("cv-attr").value, table: $("cv-table").value.trim() || "my_table", sqlDialect: $("cv-sql").value, fileName,
+    attrPrefix: $("cv-attr").value, table: $("cv-table").value.trim() || "my_table", sqlDialect: $("cv-sql").value,
+    sqlKey: $("cv-sql-key").value.trim(), typeName: $("cv-typename").value.trim() || "Root", pickCols, fileName,
   });
 
-  // data-show="from:csv,tsv|to:sql" → visible when the source or target kind matches one rule.
+  function updateColsBtn() {
+    const b = $("cv-cols-btn");
+    b.textContent = pickCols && allCols.length && pickCols.length < allCols.length
+      ? T("Chọn cột ({a}/{b})", { a: pickCols.length, b: allCols.length }) : T("Chọn cột");
+    const ogs = { data: T("Dữ liệu & Cấu hình"), sql: T("SQL & Bảng"), types: T("Schema & Sinh kiểu") };
+    document.querySelectorAll("#cv-to optgroup[data-og]").forEach(g => { g.label = ogs[g.dataset.og] || g.label; });
+  }
+
   function refreshOptions() {
     const from = $("cv-from").value === "auto" ? detected : $("cv-from").value, to = $("cv-to").value;
     document.querySelectorAll('[data-wb-panel="convert"] [data-show]').forEach(el => {
@@ -23,9 +33,33 @@
         return list.split(",").includes(side === "from" ? from : to);
       });
     });
+    updateColsBtn();
   }
 
-  // explicit: true = button / option change (asks before replacing a hand-edited result), false = live, "force" = new content loaded.
+  function openColPicker(btn) {
+    if (!allCols.length) return report.show(T("Chưa có cột bảng nào để chọn — hãy chuyển đổi sang định dạng bảng trước."), "muted");
+    if (!colPop) {
+      colPop = Object.assign(document.body.appendChild(document.createElement("div")), { className: "pop col-pop", hidden: true });
+      document.addEventListener("mousedown", e => { if (!colPop.hidden && !colPop.contains(e.target) && e.target !== btn) colPop.hidden = true; });
+    }
+    const sel = new Set(pickCols && pickCols.length ? pickCols : allCols);
+    colPop.innerHTML = `<b>${Dom.esc(T("Chọn cột xuất"))}</b><div class="col-list">`
+      + allCols.map(c => `<label class="chk"><input type="checkbox" value="${Dom.esc(c)}"${sel.has(c) ? " checked" : ""}>${Dom.esc(c)}</label>`).join("")
+      + `</div><div class="row"><button data-a="all">${Dom.esc(T("Chọn hết"))}</button><button class="main" data-a="ok">${Dom.esc(T("Áp dụng"))}</button></div>`;
+    colPop.hidden = false;
+    const r = btn.getBoundingClientRect();
+    colPop.style.left = Math.max(4, Math.min(r.left, innerWidth - colPop.offsetWidth - 8)) + "px";
+    colPop.style.top = Math.max(4, Math.min(r.bottom + 4, innerHeight - colPop.offsetHeight - 8)) + "px";
+    colPop.querySelector('[data-a="all"]').onclick = () => colPop.querySelectorAll("input").forEach(i => { i.checked = true; });
+    colPop.querySelector('[data-a="ok"]').onclick = () => {
+      const chosen = [...colPop.querySelectorAll("input:checked")].map(i => i.value);
+      pickCols = chosen.length && chosen.length < allCols.length ? chosen : null;
+      colPop.hidden = true;
+      updateColsBtn();
+      run(true);
+    };
+  }
+
   function run(explicit = true) {
     const text = ed.value, to = $("cv-to").value;
     detected = text.trim() ? Detect.data(text, fileName) : "";
@@ -36,6 +70,11 @@
     try { r = Convert.run(text, $("cv-from").value, to, opts()); }
     catch (e) { return report.show(T("✖ Không đọc được dữ liệu: {msg}", { msg: e.message }), "bad", e.line ? [{ line: e.line, col: e.col, msg: e.message }] : []); }
     lastTo = to; lastFrom = r.from;
+    if (r.cols) {
+      allCols = r.cols;
+      if (pickCols && !pickCols.some(c => allCols.includes(c))) pickCols = null;
+      updateColsBtn();
+    }
     out.show(r.out, { key: `${r.from}|${to}`, reversible: FROM.includes(to), lossy: true });
     const title = `${label(r.from)} → ${label(to)}`;
     $("cv-info").textContent = `${title} · ` + T("{lines} dòng · {kb} KB", { lines: I18n.num(TextUtil.countLines(r.out)), kb: TextUtil.sizeKb(r.out) });
@@ -43,11 +82,9 @@
       r.fixes.length ? "warn" : "good", [...r.fixes, ...r.notes.map(msg => ({ line: 0, msg }))]);
   }
 
-  // Result → source format; keeps the source's trailing newline.
   function reverse(text) {
     if (!FROM.includes(lastTo) || !lastFrom) return null;
     const src = ed.value, o = opts();
-    // Auto delimiter would write ","; keep the one the source uses.
     if (lastFrom === "csv" && o.delimiter === "auto") o.delimiter = CsvTool.sniff(src);
     const back = Convert.run(text, lastTo, lastFrom, o).out;
     return /\n$/.test(src) && !/\n$/.test(back) ? back + "\n" : back;
@@ -56,7 +93,7 @@
   const showName = () => { $("cv-fname").textContent = fileName || T("dán nội dung hoặc kéo thả file vào đây"); };
 
   function load(name, text, from = "auto") {
-    fileName = name;
+    fileName = name; pickCols = null; allCols = [];
     $("cv-from").value = from;
     ed.set(text);
     showName();
@@ -75,7 +112,7 @@
   function demo(name) {
     const d = DEMOS.convert[name];
     if (!d) return;
-    $("cv-to").value = DEMO_TO[name];
+    $("cv-to").value = DEMO_TO[name] || "json";
     load(d.name, d.text);
   }
 
@@ -86,6 +123,7 @@
     $("cv-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
     $("cv-run").onclick = () => run();
     $("cv-swap").onclick = swap;
+    $("cv-cols-btn").onclick = () => openColPicker($("cv-cols-btn"));
     $("cv-clear").onclick = () => { out.show("", { key: "", reversible: false, lossy: true }); $("cv-info").textContent = ""; load("", ""); };
     document.querySelectorAll('[data-wb-panel="convert"] .toolbar select:not(#cv-demo), [data-wb-panel="convert"] .toolbar input:not([type=file])')
       .forEach(el => el.addEventListener("change", () => { if (ed.value.length < AUTO_LIMIT) run(); else refreshOptions(); }));
@@ -94,18 +132,18 @@
     });
     $("cv-save").onclick = () => {
       if (!out.value) return;
-      const bom = lastTo === "csv" || lastTo === "tsv" ? "﻿" : "";
-      Dom.download(bom + out.value, `${Dom.baseName(fileName)}.${Convert.EXT[lastTo]}`);
+      const bom = lastTo === "csv" || lastTo === "tsv" ? "\uFEFF" : "";
+      Dom.download(bom + out.value, `${Dom.baseName(fileName)}.${Convert.EXT[lastTo] || "txt"}`);
     };
     $("cv-demo").onchange = e => { Workbench.demo("convert", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("cv-send"), "convert", () => out.value ? { text: out.value, kind: lastTo } : null);
+    Workbench.bindSendTo($("cv-send"), "convert", () => out.value ? { text: out.value, kind: lastTo === "jsonschema" ? "json" : lastTo } : null);
     if (ed.value.trim()) run(); else demo("json");
   }
 
   Workbench.register("convert", {
     label: "Chuyển đổi", init, onFile, demo, primary: run,
     receive: (text, meta) => load("", text, FROM.includes(meta.kind) ? meta.kind : "auto"),
-    relang: () => { showName(); out.labels(); run(false); },
+    relang: () => { showName(); out.labels(); updateColsBtn(); run(false); },
     snapshot: () => ({ text: ed.value }),
     open: p => load("", p.text, $("cv-from").value),
   });

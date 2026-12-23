@@ -1,17 +1,25 @@
-// Tab "Bảng CSV": view/edit CSV-TSV in a grid — encoding, delimiter sniffing, sort, filter (text + per-column chips), edit cells, add/remove/reorder rows & columns, export.
+// Tab "Bảng CSV": view/edit CSV-TSV in a grid — encoding, delimiter sniffing, sort, extended column filters, column stats, undo/redo, dedupe/trim/transpose/find-replace, export (all or filtered).
 (() => {
   const PAGE = 500, DECIMAL = /^-?\d+(\.\d+)?$/, NUMERIC_CELL = /^-?\d+(?:[.,]\d+)*$/;
   const collator = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
-  let report, head = [], rows = [], sort = { col: -1, dir: 1 }, page = 0, editBefore = "", colFilters = [], dragCol = -1;
+  const hist = CsvExtras.History(30);
+  let report, head = [], rows = [], sort = { col: -1, dir: 1 }, page = 0, editBefore = "", colFilters = [], dragCol = -1, dirty = false;
   let lastFile = null, lastText = "", fileName = "", delimUsed = ",", lastShow = () => {};
 
   const delimSel = () => ({ auto: "", tab: "\t" }[$("csv-delim").value] ?? $("csv-delim").value);
   const genHead = n => Array.from({ length: n }, (_, i) => T("Cột {n}", { n: i + 1 }));
   const cmp = (a = "", b = "") => DECIMAL.test(a.trim()) && DECIMAL.test(b.trim()) ? a - b : collator.compare(a, b);
+  const syncUndoBtns = () => { $("csv-undo").disabled = !hist.canUndo; $("csv-redo").disabled = !hist.canRedo; };
+  const snap = () => { hist.push({ head, rows }); dirty = true; syncUndoBtns(); };
 
-  // On a language switch lastShow re-parses the source only to re-word the report; grid edits are kept.
+  function syncToolCols() {
+    const sel = $("csv-tool-col"), cur = sel.value;
+    sel.innerHTML = `<option value="-1">${Dom.esc(T("Tất cả cột"))}</option>` + head.map((h, i) => `<option value="${i}">${Dom.esc(h || T("Cột {n}", { n: i + 1 }))}</option>`).join("");
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+
   function loadText(text, name = "", extra = () => []) {
-    fileName = name; lastText = text;
+    fileName = name; lastText = text; dirty = false; hist.clear(); syncUndoBtns();
     const p = CsvTool.parse(text, delimSel());
     delimUsed = p.delimiter;
     const all = p.rows.map(r => r.length < p.width ? [...r, ...new Array(p.width - r.length).fill("")] : r);
@@ -31,7 +39,7 @@
     const f = $("csv-filter").value.trim().toLowerCase();
     let idx = rows.map((_, i) => i);
     if (f) idx = idx.filter(i => rows[i].some(v => v.toLowerCase().includes(f)));
-    if (colFilters.length) idx = idx.filter(i => ColFilter.match(colFilters, c => rows[i][c]));
+    if (colFilters.length) idx = idx.filter(i => CsvExtras.matchAll(colFilters, c => rows[i][c]));
     if (sort.col >= 0) idx.sort((a, b) => sort.dir * cmp(rows[a][sort.col], rows[b][sort.col]));
     return idx;
   }
@@ -43,9 +51,9 @@
     const shown = idx.slice(page * PAGE, (page + 1) * PAGE);
     const numCol = head.map((_, c) => shown.some(r => rows[r][c]) && shown.every(r => !rows[r][c] || NUMERIC_CELL.test(rows[r][c].trim())));
     const arrow = c => sort.col !== c ? "⇅" : sort.dir > 0 ? "▲" : "▼";
-    const tip = { sort: T("Sắp xếp"), delCol: T("Xoá cột"), delRow: T("Xoá hàng"), filter: T("Lọc cột"), grip: T("Kéo để đổi chỗ cột") };
+    const tip = { sort: T("Sắp xếp"), delCol: T("Xoá cột"), delRow: T("Xoá hàng"), filter: T("Lọc cột"), stat: T("Thống kê cột"), grip: T("Kéo để đổi chỗ cột") };
     const th = (h, c) => `<th data-col="${c}"><div class="th"><span class="grip" draggable="true" data-grip="${c}" title="${tip.grip}">⠿</span><span class="hname" contenteditable="true" data-h="${c}">${Dom.esc(h)}</span>`
-      + `<button class="mini" data-filt="${c}" title="${tip.filter}">⏷</button><button class="mini" data-sort="${c}" title="${tip.sort}">${arrow(c)}</button><button class="mini del" data-delc="${c}" title="${tip.delCol}">×</button></div></th>`;
+      + `<button class="mini" data-stat="${c}" title="${tip.stat}">Σ</button><button class="mini" data-filt="${c}" title="${tip.filter}">⏷</button><button class="mini" data-sort="${c}" title="${tip.sort}">${arrow(c)}</button><button class="mini del" data-delc="${c}" title="${tip.delCol}">×</button></div></th>`;
     const tr = r => `<tr><td class="rn"><button class="mini del" data-delr="${r}" title="${tip.delRow}">×</button>${r + 1}</td>`
       + head.map((_, c) => `<td contenteditable="true" data-r="${r}" data-c="${c}"${numCol[c] ? ' class="num"' : ""}>${Dom.esc(rows[r][c] ?? "")}</td>`).join("") + "</tr>";
     $("csv-table").innerHTML = head.length ? `<thead><tr><th class="rn">#</th>${head.map(th).join("")}</tr></thead><tbody>${shown.map(tr).join("")}</tbody>` : "";
@@ -54,18 +62,18 @@
     $("csv-next").disabled = page >= pages - 1;
     $("csv-info").textContent = head.length ? T("{n} hàng × {cols} cột", { n: I18n.num(rows.length), cols: head.length })
       + (idx.length !== rows.length ? " · " + T("lọc còn {n}", { n: I18n.num(idx.length) }) : "") : "";
-    ColFilter.chips($("csv-chips"), colFilters, c => head[c] || T("Cột {n}", { n: c + 1 }), k => { colFilters.splice(k, 1); page = 0; render(); });
+    CsvPopovers.chips($("csv-chips"), colFilters, c => head[c] || T("Cột {n}", { n: c + 1 }), k => { colFilters.splice(k, 1); page = 0; render(); });
+    syncToolCols();
   }
 
   function addFilter(c, f) {
     colFilters = colFilters.filter(x => !(x.col === c && x.op === f.op));
-    colFilters.push({ col: c, op: f.op, v: f.v, v2: "" });
-    page = 0;
-    render();
+    colFilters.push({ col: c, op: f.op, v: f.v || "", v2: f.v2 || "" });
+    page = 0; render();
   }
 
-  // Moves column `from` before column `to` in the data itself (export follows); sort and filters follow their column.
   function moveCol(from, to) {
+    snap();
     const order = head.map((_, i) => i).filter(i => i !== from);
     order.splice(order.indexOf(to), 0, from);
     const at = old => order.indexOf(old);
@@ -77,10 +85,14 @@
   }
 
   const outDelim = () => delimSel() || delimUsed;
-  const csvText = (eol = "\n", exact = false) => {
-    const body = exact ? rows.map(r => r.map(v => TextUtil.excelExact(v) ? `="${v}"` : v)) : rows;
+  const csvText = (eol = "\n", exact = false, onlyFiltered = false) => {
+    const srcRows = onlyFiltered ? viewIdx().map(i => rows[i]) : rows;
+    const body = exact ? srcRows.map(r => r.map(v => TextUtil.excelExact(v) ? `="${v}"` : v)) : srcRows;
     return CsvTool.stringify($("csv-header").checked ? [head, ...body] : body, outDelim(), eol);
   };
+
+  function doUndo() { const s = hist.undo({ head, rows }); if (!s) return; head = s.head; rows = s.rows; syncUndoBtns(); render(); }
+  function doRedo() { const s = hist.redo({ head, rows }); if (!s) return; head = s.head; rows = s.rows; syncUndoBtns(); render(); }
 
   function readCurrentFile() {
     if (!lastFile) return;
@@ -88,7 +100,6 @@
   }
   const onFile = f => { lastFile = f; readCurrentFile(); };
 
-  // JSON / XML / YAML sent from another tab goes through the converter first; code or markup output is refused.
   function receive(text, meta) {
     if (meta.kind === "csv" || meta.kind === "tsv") return loadText(text);
     if (!Convert.FROM.includes(meta.kind)) return report.show(T("✖ Bảng CSV chỉ nhận JSON, XML, YAML, CSV hoặc TSV (đang gửi: {kind}).", { kind: meta.kind || T("không rõ") }), "bad");
@@ -103,12 +114,6 @@
     } catch (e) { report.show(T("✖ Không chuyển được sang bảng: {msg}", { msg: e.message }), "bad"); }
   }
 
-  function toggleHeader() {
-    if ($("csv-header").checked) { head = rows.shift() || []; }
-    else { rows.unshift(head); head = genHead(head.length); }
-    render();
-  }
-
   function bindTable() {
     const table = $("csv-table");
     table.addEventListener("focusin", e => { editBefore = e.target.textContent; });
@@ -119,8 +124,8 @@
     });
     table.addEventListener("focusout", e => {
       const el = e.target;
-      if (el.dataset.r !== undefined) rows[+el.dataset.r][+el.dataset.c] = el.textContent;
-      else if (el.dataset.h !== undefined) head[+el.dataset.h] = el.textContent;
+      if (el.dataset.r !== undefined && rows[+el.dataset.r][+el.dataset.c] !== el.textContent) { snap(); rows[+el.dataset.r][+el.dataset.c] = el.textContent; }
+      else if (el.dataset.h !== undefined && head[+el.dataset.h] !== el.textContent) { snap(); head[+el.dataset.h] = el.textContent; syncToolCols(); }
     });
     table.addEventListener("click", e => {
       const b = e.target.closest("button");
@@ -130,19 +135,61 @@
         sort = sort.col !== c ? { col: c, dir: 1 } : sort.dir > 0 ? { col: c, dir: -1 } : { col: -1, dir: 1 };
       } else if (b.dataset.filt !== undefined) {
         const c = +b.dataset.filt, r = b.getBoundingClientRect();
-        return ColFilter.editor(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), false, f => addFilter(c, f));
+        return CsvPopovers.filterEditor(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), f => addFilter(c, f));
+      } else if (b.dataset.stat !== undefined) {
+        const c = +b.dataset.stat, r = b.getBoundingClientRect(), activeRows = viewIdx().map(i => rows[i]);
+        return CsvPopovers.stats(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), CsvExtras.colStats(activeRows, c));
       } else if (b.dataset.delc !== undefined) {
+        snap();
         const c = +b.dataset.delc;
         head.splice(c, 1); rows.forEach(r => r.splice(c, 1));
         sort = sort.col === c ? { col: -1, dir: 1 } : { col: sort.col > c ? sort.col - 1 : sort.col, dir: sort.dir };
         colFilters = colFilters.filter(f => f.col !== c).map(f => ({ ...f, col: f.col > c ? f.col - 1 : f.col }));
-      } else if (b.dataset.delr !== undefined) rows.splice(+b.dataset.delr, 1);
+      } else if (b.dataset.delr !== undefined) { snap(); rows.splice(+b.dataset.delr, 1); }
       render();
     });
   }
 
-  // Right-click a cell → only show / exclude its value; drag the ⠿ grip of a header onto another header to move the column.
-  function bindFilterAndDrag() {
+  function bindTools() {
+    $("csv-clean-toggle").onclick = () => { $("csv-tools-bar").hidden = !$("csv-tools-bar").hidden; };
+    $("csv-tools-close").onclick = () => { $("csv-tools-bar").hidden = true; };
+    $("csv-undo").onclick = doUndo;
+    $("csv-redo").onclick = doRedo;
+    $("csv-dedupe").onclick = () => {
+      const c = +$("csv-tool-col").value, r = CsvExtras.dedupe(rows, c);
+      if (!r.dropped) return report.show(T("Không có dòng trùng nào."), "muted");
+      snap(); rows = r.rows; render();
+      report.show(T("✔ Đã xoá {n} dòng trùng.", { n: r.dropped }), "good");
+    };
+    $("csv-trim").onclick = () => {
+      const r = CsvExtras.trimAll(head, rows);
+      if (!r.changed) return report.show(T("Không có khoảng trắng thừa nào."), "muted");
+      snap(); head = r.head; rows = r.rows; render();
+      report.show(T("✔ Đã cắt khoảng trắng ở {n} ô.", { n: r.changed }), "good");
+    };
+    $("csv-transpose").onclick = () => {
+      if (!head.length) return;
+      snap();
+      const r = CsvExtras.transpose(head, rows);
+      head = r.head; rows = r.rows; colFilters = []; sort = { col: -1, dir: 1 }; page = 0; render();
+      report.show(T("✔ Đã chuyển vị bảng thành {r} hàng × {c} cột.", { r: rows.length, c: head.length }), "good");
+    };
+    $("csv-fr-go").onclick = () => {
+      const find = $("csv-fr-find").value, rep = $("csv-fr-rep").value, c = +$("csv-tool-col").value;
+      if (!find) return;
+      try {
+        const r = CsvExtras.findReplace(rows, c, find, rep, $("csv-fr-re").checked);
+        if (!r.count) return report.show(T("Không tìm thấy giá trị cần thay."), "muted");
+        snap(); rows = r.rows; render();
+        report.show(T("✔ Đã thay {n} vị trí.", { n: r.count }), "good");
+      } catch (e) { report.show(T("✖ Regex lỗi: {msg}", { msg: e.message }), "bad"); }
+    };
+  }
+
+  function init() {
+    report = ReportPanel($("csv-status"), $("csv-msgs"));
+    bindTable();
+    bindTools();
     const table = $("csv-table");
     table.addEventListener("contextmenu", e => {
       const td = e.target.closest("td[data-c]");
@@ -162,25 +209,27 @@
       if (to !== from) moveCol(from, to);
     });
     table.addEventListener("dragend", () => { dragCol = -1; });
-  }
-
-  function init() {
-    report = ReportPanel($("csv-status"), $("csv-msgs"));
-    bindTable();
-    bindFilterAndDrag();
+    document.addEventListener("keydown", e => {
+      const panel = document.querySelector('[data-wb-panel="csv"]');
+      if (!panel || panel.hidden) return;
+      if (document.activeElement?.isContentEditable || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); doRedo(); }
+    });
+    window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
     $("csv-file").onchange = e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ""; };
     $("csv-enc").onchange = readCurrentFile;
     $("csv-delim").onchange = () => { if (lastText) loadText(lastText, fileName); };
-    $("csv-header").onchange = toggleHeader;
+    $("csv-header").onchange = () => { snap(); if ($("csv-header").checked) head = rows.shift() || []; else { rows.unshift(head); head = genHead(head.length); } render(); };
     $("csv-filter").oninput = Dom.debounce(() => { page = 0; render(); }, 200);
     $("csv-prev").onclick = () => { page--; render(); };
     $("csv-next").onclick = () => { page++; render(); };
-    $("csv-add-col").onclick = () => { head.push(T("Cột {n}", { n: head.length + 1 })); rows.forEach(r => r.push("")); render(); };
+    $("csv-add-col").onclick = () => { snap(); head.push(T("Cột {n}", { n: head.length + 1 })); rows.forEach(r => r.push("")); render(); };
     $("csv-add-row").onclick = () => {
+      snap();
       if (!head.length) head = genHead(1);
       rows.push(head.map(() => ""));
-      $("csv-filter").value = ""; sort = { col: -1, dir: 1 }; page = Infinity;
-      render();
+      $("csv-filter").value = ""; sort = { col: -1, dir: 1 }; page = Infinity; render();
       const cell = document.querySelector(`#csv-table td[data-r="${rows.length - 1}"]`);
       if (cell) cell.focus();
     };
@@ -188,20 +237,18 @@
     $("csv-paste-load").onclick = () => { lastFile = null; loadText($("csv-paste-text").value); $("csv-paste").hidden = true; };
     $("csv-save").onclick = () => {
       if (!head.length) return;
-      const d = outDelim();
-      Dom.download(($("csv-bom").checked ? "﻿" : "") + csvText($("csv-eol").value === "crlf" ? "\r\n" : "\n", $("csv-exact").checked),
+      const d = outDelim(), only = $("csv-filtered-only").checked;
+      dirty = false;
+      Dom.download(($("csv-bom").checked ? "\uFEFF" : "") + csvText($("csv-eol").value === "crlf" ? "\r\n" : "\n", $("csv-exact").checked, only),
         `${Dom.baseName(fileName)}.edited.${d === "\t" ? "tsv" : "csv"}`, "text/csv;charset=utf-8");
     };
     $("csv-clear").onclick = () => { lastFile = null; head = []; rows = []; loadText(""); };
     $("csv-demo").onchange = e => { Workbench.demo("csv", e.target.value); e.target.value = ""; };
-    Workbench.bindSendTo($("csv-send"), "csv", () => head.length ? { text: csvText(), kind: outDelim() === "\t" ? "tsv" : "csv" } : null);
+    Workbench.bindSendTo($("csv-send"), "csv", () => head.length ? { text: csvText("\n", false, $("csv-filtered-only").checked), kind: outDelim() === "\t" ? "tsv" : "csv" } : null);
     demo("csv");
   }
 
-  function demo(name) {
-    const d = DEMOS.csv[name];
-    if (d) { lastFile = null; loadText(d.text, d.name); }
-  }
+  function demo(name) { const d = DEMOS.csv[name]; if (d) { lastFile = null; loadText(d.text, d.name); } }
 
   Workbench.register("csv", {
     label: "Bảng CSV", init, onFile, receive, demo, relang: () => { render(); lastShow(); },

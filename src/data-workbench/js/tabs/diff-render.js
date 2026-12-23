@@ -35,7 +35,7 @@ const DiffRender = (() => {
   // hidden[i] keeps the HTML of a collapsed equal run so a click can expand it in place.
   function render(aLines, bLines, ops, onlyChanges) {
     const rows = toRows(aLines, bLines, ops);
-    const tr = x => `<tr class="${x.t}"><td class="ln">${x.a === null ? "" : x.a + 1}</td><td class="cl">${x.l}</td><td class="ln">${x.b === null ? "" : x.b + 1}</td><td class="cr">${x.r}</td></tr>`;
+    const tr = x => `<tr class="${x.t}"${x.a !== null ? ` data-la="${x.a + 1}"` : ""}${x.b !== null ? ` data-lb="${x.b + 1}"` : ""}><td class="ln">${x.a === null ? "" : x.a + 1}</td><td class="cl">${x.l}</td><td class="ln">${x.b === null ? "" : x.b + 1}</td><td class="cr">${x.r}</td></tr>`;
     const near = new Uint8Array(rows.length);
     rows.forEach((x, i) => { if (x.t !== "eq") for (let k = Math.max(0, i - CONTEXT); k <= Math.min(rows.length - 1, i + CONTEXT); k++) near[k] = 1; });
     const hidden = [], stats = { del: 0, ins: 0, mod: 0 };

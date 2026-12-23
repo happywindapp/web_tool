@@ -27,6 +27,8 @@ const ColView = (() => {
       deps.onChange();
     });
     table.addEventListener("click", e => {
+      const sb = e.target.closest("button.th-sort");
+      if (sb) { e.stopPropagation(); if (deps.onSort) deps.onSort(sb.dataset.sort); return; }
       const th = e.target.closest("th[data-col]");
       if (!th) return;
       e.stopPropagation();

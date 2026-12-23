@@ -32,6 +32,20 @@
 <header class="top">
   <a class="btn" href="../index.html">← Trang chủ</a>
   <h1>FIX Parser</h1>
+  <span class="seg mode-seg" id="modeSeg" title="Chuyển chế độ làm việc">
+    <button data-mode="read" class="on">📄 Đọc</button>
+    <button data-mode="diff">⇄ So sánh</button>
+    <button data-mode="compose">🔧 Soạn / Sửa</button>
+    <button data-mode="stats">📊 Thống kê</button>
+    <button data-mode="ref">📖 Tra cứu</button>
+  </span>
+  <select id="modeSel" class="mode-sel" title="Chuyển chế độ làm việc">
+    <option value="read">📄 Đọc</option>
+    <option value="diff">⇄ So sánh</option>
+    <option value="compose">🔧 Soạn / Sửa</option>
+    <option value="stats">📊 Thống kê</option>
+    <option value="ref">📖 Tra cứu</option>
+  </select>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <a class="btn fin-link" href="fin-message-workbench.html" title="Mở tool Điện MT (.fin) — điện SWIFT MT của VSD: Bond, Carbon, CCP">↗ Điện MT (.fin)</a>
   <button id="share" title="Chép link chứa dữ liệu + tuỳ chọn (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
@@ -46,7 +60,7 @@
   <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
 </header>
 <div class="toolbar">
-  <label class="btn" title="Mở file log / message FIX (hoặc kéo-thả file vào trang)">Mở file…<input type="file" id="file" data-pane-go="1" accept=".log,.txt,.fix,.out,.messages,.csv"></label>
+  <label class="btn" title="Mở 1 hay nhiều file log / .zip / .gz (hoặc kéo-thả nhiều file vào trang)">Mở file…<input type="file" id="file" data-pane-go="1" multiple accept=".log,.txt,.fix,.out,.messages,.csv,.zip,.gz"></label>
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu rồi phân tích ngay"></select>
   <label class="chk" title="Tự nhận: dùng từ điển Server Sàn khi message có tag 369/4488/6363/6464; tên sàn lấy từ CompID trong dữ liệu">Từ điển
     <select id="dialect" data-opt><option value="auto">Tự nhận</option><option value="fix44">FIX 4.4 chuẩn</option><option value="venue">Server Sàn (FIX 4.4 + tag riêng)</option></select></label>
@@ -57,13 +71,15 @@
   <label class="chk c3-opt" title="Xếp 3 panel thành 3 cột cạnh nhau: Dữ liệu FIX · Bảng message · Chi tiết message (màn hình rộng hơn 900px)"><input type="checkbox" id="cols3">▥ 3 cột</label>
   <label class="chk" title="Cho dòng dài xuống dòng vừa khung: ô Dữ liệu FIX và các ô trong Bảng message"><input type="checkbox" id="wrap">↵ Xuống dòng</label>
   <span class="sep"></span>
-  <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
+  <button id="mergeTime" title="Gộp & sắp xếp lại toàn bộ message theo thứ tự thời gian SendingTime (tag 52) — hữu ích sau khi mở nhiều file IN/OUT">⇅ Gộp giờ</button>
+  <button id="fixAll910" title="Tính lại BodyLength (9) và CheckSum (10) cho mọi message đang sai 9/10 trong ô dữ liệu">🔧 Sửa 9/10</button>
+  <button id="dictBtn" title="Đặt tên cho tag riêng của công ty, ý nghĩa giá trị, tag nhạy cảm, tag nối lệnh cha–con (CSV hoặc QuickFIX XML, lưu trong trình duyệt)">📖 Từ điển riêng…</button>
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
   <button id="clear" data-pane-go="0">Xoá</button>
 </div>
 <div id="banner" class="banner" aria-live="polite"></div>
-<div class="seg pane-switch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
-<main class="work pane-scroller">
+<div class="seg pane-switch" id="readSwitch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
+<main class="work pane-scroller" id="modeRead">
   <section class="left">
     <div class="pane input-pane">
       <div class="bar"><b>Dữ liệu FIX</b><span id="inInfo" class="muted"></span><button id="toggleIn" title="Thu gọn / mở ô nhập">▴</button></div>
@@ -71,7 +87,7 @@
     </div>
     <div class="pane timeline-pane">
       <div class="bar filters">
-        <input type="text" id="q" data-opt placeholder="Tìm: chữ bất kỳ hoặc tag=giá trị (35=8 55=ABC)">
+        <input type="text" id="q" data-opt placeholder="Tìm: 35=8 !35=0 38>1000 has:373" title="Hỗ trợ: chữ tự do, tag=giá trị, phủ định (!35=0 / -55=ABC), so sánh số (38>1000, 44<=99000), tồn tại tag (has:373, !has:58), chuỗi có dấu cách trong ngoặc kép">
         <select id="type" data-opt></select>
         <label class="chk" title="Heartbeat, TestRequest, ResendRequest, SequenceReset, Logout, Logon"><input type="checkbox" id="hideAdmin" data-opt checked>Ẩn session</label>
         <label class="chk" title="TradingSessionStatus (h) và SecurityStatus (f) — Server Sàn gửi hàng nghìn bản mỗi ngày"><input type="checkbox" id="hideBc" data-opt>Ẩn broadcast h/f</label>
@@ -85,7 +101,9 @@
         <button id="csv" title="Tải bảng đang lọc thành CSV (mở bằng Excel)">⬇ CSV</button>
         <button id="json" title="Tải các message đang lọc thành JSON (tag, tên, giá trị, ý nghĩa)">⬇ JSON</button>
       </div>
+      <div id="lcCard" class="lc-card" hidden></div>
       <div class="scroll" id="gridBox" data-i18n-skip><table id="grid" class="grid"></table></div>
+      <div id="totalsBar" class="totals-bar" hidden></div>
     </div>
   </section>
   <section class="pane detail-pane">
@@ -97,6 +115,10 @@
     <div class="scroll" id="detail" data-i18n-skip></div>
   </section>
 </main>
+<section id="modeDiff" class="mode-view" hidden></section>
+<section id="modeCompose" class="mode-view" hidden></section>
+<section id="modeStats" class="mode-view" hidden></section>
+<section id="modeRef" class="mode-view" hidden></section>
 <footer class="status foot-row"><span id="status"></span>
   <!-- @include ../data-workbench/partials/author-credit-in-footer.html -->
 </footer>
@@ -122,12 +144,19 @@
 // @include js/dictionary/tag-explanation-lookup.js
 // @include js/parser/fix-wire-codec.js
 // @include js/parser/fix-log-extractor.js
+// @include js/parser/fix-cross-field-validator.js
 // @include js/parser/fix-message-validator.js
 // @include js/model/venue-dialect-detection.js
 // @include js/model/order-chain-linker.js
 // @include js/model/fix-timestamp-time-zone-format.js
 // @include js/model/sensitive-data-mask.js
 // @include js/model/custom-dictionary-csv.js
+// @include js/model/fix-quickfix-xml-dict.js
+// @include js/model/fix-archive-and-merge.js
+// @include js/model/fix-session-and-lifecycle.js
+// @include js/model/fix-flow-to-mermaid.js
+// @include js/model/fix-query-filter.js
+// @include js/model/fix-message-diff.js
 // @include js/samples/venue-trade-report-and-quote-samples.js
 // @include js/samples/fix44-order-and-broken-message-samples.js
 // @include js/samples/demo-sample-registry.js
@@ -142,6 +171,12 @@
 // @include js/ui/input-highlight-and-alt-hover.js
 // @include js/ui/order-chain-picker.js
 // @include js/ui/fin-message-handoff-banner.js
+// @include js/ui/lifecycle-and-totals-bar.js
+// @include js/ui/diff-mode-view.js
+// @include js/ui/compose-mode-view.js
+// @include js/ui/stats-mode-view.js
+// @include js/ui/reference-mode-view.js
+// @include js/ui/mode-controller.js
 // @include js/ui/fix-parser-app.js
 FixApp.start();
 </script>

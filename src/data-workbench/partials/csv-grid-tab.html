@@ -7,15 +7,32 @@
     <input id="csv-filter" type="text" placeholder="Lọc hàng (chứa chữ)…">
     <span id="csv-chips" class="chips" hidden></span>
     <button id="csv-add-row">+ Hàng</button><button id="csv-add-col">+ Cột</button>
+    <button id="csv-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
+    <button id="csv-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
+    <button id="csv-clean-toggle" title="Xoá dòng trùng, cắt khoảng trắng, chuyển vị, tìm &amp; thay thế">Công cụ bảng</button>
     <button id="csv-paste-toggle">Dán dữ liệu…</button>
     <span class="sep"></span>
     <button id="csv-save" class="main">Tải CSV</button>
+    <label class="chk" title="Khi đang lọc, chỉ tải các hàng khớp bộ lọc hiện tại"><input id="csv-filtered-only" type="checkbox">Chỉ tải hàng đang lọc</label>
     <label class="chk" title="Thêm BOM để Excel nhận đúng UTF-8 (tiếng Việt)"><input id="csv-bom" type="checkbox" checked>BOM cho Excel</label>
     <label class="chk" title="Ghi số có 0 ở đầu, ID dài, số lẻ có 0 cuối, giờ dạng =&quot;…&quot; để Excel giữ nguyên giá trị"><input id="csv-exact" type="checkbox">Giữ số cho Excel</label>
     <select id="csv-eol" title="Kiểu xuống dòng khi tải về"><option value="crlf">CRLF (Windows/Excel)</option><option value="lf">LF (Linux/Mac)</option></select>
     <select id="csv-send"></select>
     <button id="csv-clear">Xoá</button>
     <select id="csv-demo" class="demo-picker"><option value="">Samples</option><option value="csv">CSV có lỗi</option></select>
+  </div>
+  <div id="csv-tools-bar" class="subbar" hidden>
+    <b>Công cụ bảng</b>
+    <select id="csv-tool-col" title="Áp dụng cho cột nào"></select>
+    <button id="csv-dedupe" title="Giữ hàng đầu tiên, xoá các hàng có giá trị trùng">Xoá dòng trùng</button>
+    <button id="csv-trim" title="Bỏ khoảng trắng thừa đầu/cuối mọi ô và tên cột">Cắt khoảng trắng</button>
+    <button id="csv-transpose" title="Đổi hàng thành cột, cột thành hàng">Chuyển vị (Transpose)</button>
+    <span class="sep"></span>
+    <input id="csv-fr-find" type="text" class="short" placeholder="Tìm…">
+    <input id="csv-fr-rep" type="text" class="short" placeholder="Thay bằng…">
+    <label class="chk"><input id="csv-fr-re" type="checkbox">Regex</label>
+    <button id="csv-fr-go">Thay thế</button>
+    <button id="csv-tools-close">✕</button>
   </div>
   <div class="grid-area">
     <div id="csv-paste" class="paste" hidden>
@@ -31,6 +48,6 @@
       <!-- @include partials/author-credit-in-footer.html -->
     </div>
     <ol id="csv-msgs" class="msgs"></ol>
-    <div class="muted hint">Bấm vào ô hoặc tên cột để sửa · Enter xác nhận · Esc huỷ · ⇅ sắp xếp · ⏷ lọc cột · chuột phải vào ô: chỉ hiện / loại trừ giá trị · kéo ⠿ để đổi chỗ cột · × xoá hàng/cột. Mỗi trang 500 hàng, dùng ô lọc để thu hẹp. Bảng không lưu nháp — nhớ “Tải CSV” trước khi đóng tab.</div>
+    <div class="muted hint">Bấm vào ô hoặc tên cột để sửa · Enter xác nhận · Esc huỷ · ⇅ sắp xếp · ⏷ lọc cột (chứa/bằng/khác/khoảng/rỗng/regex) · Σ thống kê cột · chuột phải vào ô: chỉ hiện / loại trừ · kéo ⠿ đổi chỗ cột · × xoá · Ctrl+Z hoàn tác.</div>
   </footer>
 </section>

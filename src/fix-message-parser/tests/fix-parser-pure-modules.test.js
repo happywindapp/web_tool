@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..");
 const FILES = [
   "js/dictionary/fix44-standard-dictionary-data.js", "js/dictionary/venue-fix44-dialect-overlay-data.js", "js/dictionary/fix50sp2-extra-field-names-data.js",
   "js/dictionary/fix44-orchestra-descriptions-data.js", "js/dictionary/venue-fix-spec-notes-data.js",
-  "js/dictionary/fix-dictionary.js", "js/dictionary/tag-explanation-lookup.js", "js/parser/fix-wire-codec.js", "js/parser/fix-log-extractor.js", "js/parser/fix-message-validator.js",
+  "js/dictionary/fix-dictionary.js", "js/dictionary/tag-explanation-lookup.js", "js/parser/fix-wire-codec.js", "js/parser/fix-log-extractor.js", "js/parser/fix-cross-field-validator.js", "js/parser/fix-message-validator.js",
   "js/model/order-chain-linker.js", "js/model/fix-timestamp-time-zone-format.js", "js/model/sensitive-data-mask.js", "js/model/custom-dictionary-csv.js", "js/model/message-annotations-by-content.js", "../data-workbench/js/core/column-filter-popover-and-chips.js",
   "js/samples/venue-trade-report-and-quote-samples.js", "js/samples/fix44-order-and-broken-message-samples.js",
 ];

@@ -29,5 +29,33 @@ const FixTime = (() => {
   // "YYYY-MM-DD HH:MM:SS.fff" in the chosen zone, for date-aware time-window filters.
   const stamp = (value, tz) => { const c = convert(value, tz); return c ? `${c.date} ${c.time}` : ""; };
 
-  return { convert, short, full, stamp };
+  // Epoch milliseconds (UTC) for latency calculation and chronological sorting; null if invalid.
+  function ms(value) {
+    const m = RE.exec(value || "");
+    if (!m) return null;
+    const [, y, mo, d, h, mi, s, frac = ""] = m;
+    const base = Date.UTC(+y, +mo - 1, +d, +h, +mi, +s);
+    if (isNaN(base)) return null;
+    const sub = frac ? Math.round(Number("0" + frac) * 1000) : 0;
+    return base + sub;
+  }
+
+  // Formats a millisecond delta cleanly: "+42 ms", "+1.25 s", "+2m 05s".
+  function delta(d) {
+    if (d === null || d === undefined || !isFinite(d)) return "";
+    const sign = d < 0 ? "-" : "+";
+    const abs = Math.abs(d);
+    if (abs < 1000) return `${sign}${Math.round(abs)} ms`;
+    if (abs < 60000) return `${sign}${(abs / 1000).toFixed(abs < 10000 ? 2 : 1)} s`;
+    const mins = Math.floor(abs / 60000), secs = Math.floor((abs % 60000) / 1000);
+    return `${sign}${mins}m ${pad(secs)}s`;
+  }
+
+  // Current UTC time in FIX UTCTimestamp format "YYYYMMDD-HH:MM:SS.fff".
+  function now(date = new Date()) {
+    return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}-` +
+      `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${String(date.getUTCMilliseconds()).padStart(3, "0")}`;
+  }
+
+  return { convert, short, full, stamp, ms, delta, now };
 })();

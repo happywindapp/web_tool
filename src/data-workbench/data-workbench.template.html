@@ -11,6 +11,7 @@
 /* @include styles/csv-grid-tab.css */
 /* @include styles/diff-tab.css */
 /* @include styles/theme-filter-popover-chips.css */
+/* @include styles/workbench-extras.css */
 /* @include styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -48,7 +49,7 @@
     <button data-wb-tab="convert">Chuyển đổi</button>
     <button data-wb-tab="csv">Bảng CSV</button>
     <button data-wb-tab="diff">So sánh</button>
-    <button data-wb-tab="code">Format CSS · JS</button>
+    <button data-wb-tab="code">Format CSS · JS · SQL</button>
   </nav>
 </header>
 <!-- @include partials/format-tab.html -->
@@ -72,9 +73,11 @@
 // @include js/i18n/en-tab-status-messages.js
 // @include js/i18n/en-parser-converter-messages.js
 // @include js/i18n/en-shared-theme-sessions-filters.js
+// @include js/i18n/en-workbench-extras.js
 // @include js/core/text-utils.js
 // @include js/core/share-link-codec.js
 // @include js/core/dom-and-storage-helpers.js
+// @include js/core/editor-find-replace.js
 // @include js/core/line-numbered-editor.js
 // @include ../one-editor/js/core/json-span-edit-pure.js
 // @include ../one-editor/js/core/selection-sync-pure.js
@@ -90,23 +93,38 @@
 // @include js/parsers/format-detect.js
 // @include js/parsers/json-tolerant-parser.js
 // @include js/parsers/json-ast-transforms.js
+// @include js/parsers/format-extras.js
+// @include ../one-editor/js/data/jsonpath-filter-expression.js
+// @include ../one-editor/js/data/jsonpath-subset-query.js
+// @include ../one-editor/js/data/xpath-query.js
 // @include js/parsers/markup-tolerant-parser.js
 // @include js/parsers/csv-parser.js
 // @include js/parsers/css-minifier.js
+// @include js/parsers/sql-formatter.js
 // @include js/render/syntax-highlight-and-tree.js
 // @include js/converters/value-model.js
 // @include js/converters/table-shape.js
 // @include js/converters/xml-value-mapper.js
 // @include js/converters/output-writers.js
+// @include js/converters/extra-formats.js
+// @include js/converters/sql-ddl-writer.js
+// @include js/converters/json-to-type-definitions.js
+// @include ../one-editor/js/extras/json-to-json-schema.js
 // @include js/converters/convert-engine.js
 // @include js/diff/myers-sequence-diff.js
 // @include js/diff/json-structural-diff.js
+// @include js/diff/diff-extras.js
+// @include ../one-editor/js/extras/table-compare-by-key-pure.js
 // @include js/tabs/demo-samples.js
 // @include js/tabs/format-tab-two-way.js
+// @include js/tabs/format-tab-tools.js
 // @include js/tabs/format-tab.js
 // @include js/tabs/convert-tab.js
+// @include js/tabs/csv-grid-extras.js
+// @include js/tabs/csv-grid-popovers.js
 // @include js/tabs/csv-grid-tab.js
 // @include js/tabs/diff-render.js
+// @include js/tabs/diff-table-view.js
 // @include js/tabs/diff-tab.js
 // @include js/tabs/code-format-tab.js
 Workbench.start();

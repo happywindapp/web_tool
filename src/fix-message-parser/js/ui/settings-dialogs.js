@@ -30,19 +30,35 @@ const Settings = (() => {
   }
 
   function dictionary() {
-    open(`<h3>${esc(T("Từ điển riêng (CSV)"))}</h3><p class="muted">${esc(T("Mỗi dòng: tag,name,type,value,meaning,flags — dòng có value thêm ý nghĩa cho giá trị; flags: sensitive (che khi ẩn danh), link (nối chuỗi lệnh cha–con). Lưu trong trình duyệt này, áp lên mọi từ điển."))}</p>` +
+    open(`<h3>${esc(T("Từ điển riêng (CSV / QuickFIX XML)"))}</h3><p class="muted">${esc(T("Mỗi dòng: tag,name,type,value,meaning,flags — dòng có value thêm ý nghĩa cho giá trị; flags: sensitive (che khi ẩn danh), link (nối chuỗi lệnh cha–con). Hỗ trợ mở trực tiếp file QuickFIX XML (FIX44.xml / FIX50.xml). Lưu trong trình duyệt này, áp lên mọi từ điển."))}</p>` +
       `<textarea id="dictText" class="code" rows="10" spellcheck="false" data-i18n-skip></textarea><div id="dictErr" class="bad"></div>` +
-      `<div class="row"><label class="btn">${esc(T("Mở file CSV…"))}<input type="file" id="dictFile" accept=".csv,.txt"></label><button data-a="sample">${esc(T("Chèn ví dụ"))}</button>` +
+      `<div class="row"><label class="btn">${esc(T("Mở file CSV / XML…"))}<input type="file" id="dictFile" accept=".csv,.txt,.xml"></label><button data-a="sample">${esc(T("Chèn ví dụ"))}</button>` +
       `<span class="grow"></span><button class="main" data-a="ok">${esc(T("Lưu & áp dụng"))}</button><button data-a="clear">${esc(T("Xoá từ điển"))}</button><button data-a="close">${esc(T("Đóng"))}</button></div>`, d => {
       const ta = d.querySelector("#dictText");
       ta.value = Store.get("customDict", "");
       d.querySelector("[data-a=sample]").onclick = () => { ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + FixCustom.SAMPLE; };
-      d.querySelector("#dictFile").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => { ta.value = t.replace(/^﻿/, ""); }); };
+      const convertIfXml = raw => {
+        if (!FixXmlDict.isXml(raw)) return raw;
+        const r = FixXmlDict.toCsv(raw);
+        LinkIO.note(T("✔ Đã đọc QuickFIX XML: {f} tag · {e} giá trị enum.", { f: I18n.num(r.fieldCount), e: I18n.num(r.enumCount) }), "good");
+        return r.csv;
+      };
+      d.querySelector("#dictFile").onchange = e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        f.text().then(t => {
+          try { ta.value = convertIfXml(t.replace(/^﻿/, "")); d.querySelector("#dictErr").textContent = ""; }
+          catch (err) { d.querySelector("#dictErr").textContent = T("✖ Không đọc được QuickFIX XML: {msg}", { msg: err.message }); }
+        });
+      };
       const apply = text => {
-        const c = FixCustom.parse(text);
+        let src = text;
+        try { src = convertIfXml(text); ta.value = src; }
+        catch (err) { d.querySelector("#dictErr").textContent = T("✖ Không đọc được QuickFIX XML: {msg}", { msg: err.message }); return; }
+        const c = FixCustom.parse(src);
         d.querySelector("#dictErr").textContent = c.errors.length ? T("Bỏ qua {n} dòng không hợp lệ (dòng {lines}).", { n: c.errors.length, lines: c.errors.map(x => x.line).join(", ") }) : "";
-        if (!Store.set("customDict", text)) return LinkIO.note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
-        load(text);
+        if (!Store.set("customDict", src)) return LinkIO.note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
+        load(src);
         if (!c.errors.length) d.close();
         LinkIO.note(T("✔ Từ điển riêng: {n} tag.", { n: c.fields.size }), "good");
       };

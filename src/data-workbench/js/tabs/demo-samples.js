@@ -11,6 +11,10 @@ const DEMOS = {
     csv: { name: "trades.csv", text: `date;symbol;quantity;price;note\n2026-10-27;HPG;1000;27500;"buy; batch 1"\n2026-10-28;VNM;200;61200;"sell ""take profit"""` },
     xml: { name: "config.xml", text: `<config env="test">\n  <db host="localhost" port="5432">shop_db</db>\n  <feature name="export" enabled="true"/>\n  <feature name="beta" enabled="false"/>\n</config>` },
     yaml: { name: "docker-compose.yml", text: `services:\n  api:\n    image: shop-api:1.4.2\n    ports: ["8080:8080"]\n    environment:\n      DB_HOST: db\n      RETRY: 3\n  db:\n    image: postgres:16` },
+    toml: { name: "app.toml", text: `title = "Order Service"\nport = 8080\ndebug = false\n\n[database]\nhost = "127.0.0.1"\nports = [5432, 5433]\n\n[[workers]]\nname = "sync"\nthreads = 4` },
+    env: { name: ".env.sample", text: `# App config\nAPP_ENV=staging\nPORT=8080\nENABLE_CACHE=true\nDB_URL="postgres://user:pass@localhost:5432/demo"` },
+    jsonl: { name: "events.jsonl", text: `{"id":1,"event":"login","user":"alice","ok":true}\n{"id":2,"event":"order","user":"bob","amount":250000}\n{"id":3,"event":"logout","user":"alice","ok":true}` },
+    query: { name: "webhook.qs", text: `?symbol=VNM&side=BUY&qty=1000&price=61200&tags[]=vip&tags[]=margin` },
   },
   csv: {
     csv: { name: "customers.csv", text: `No,Full name,Customer ID,Balance,Note\n1,Alice Nguyen,C000123,15000000,"VIP customer, priority"\n2,Bob Tran,C000002,250000\n3,Carol "Le",C000003,1200000,ok\n4,Dave Pham,C000004,98000000,"unclosed quote` },
@@ -24,9 +28,14 @@ const DEMOS = {
       left: `server:\n  port: 8080\n  timeout: 30s\nlog:\n  level: info\n  file: /var/log/app.log`,
       right: `server:\n  port: 9090\n  timeout: 30s\nlog:\n  level: debug\n  file: /var/log/app.log\n  rotate: daily`,
     },
+    table: {
+      left: `id,symbol,qty,price,status\nORD01,HPG,1000,27500,FILLED\nORD02,VNM,200,61200,PENDING\nORD03,FPT,500,128000,FILLED`,
+      right: `id,symbol,qty,price,status\nORD01,HPG,1000,27500,FILLED\nORD02,VNM,250,61500,FILLED\nORD04,VCB,300,91000,NEW`,
+    },
   },
   code: {
     css: { name: "style.min.css", text: `/* banner */.btn{color:#fff;background:#0e7490;padding:4px 8px}.btn:hover,.btn:focus{background:#155e75}@media (max-width:600px){.btn{width:100%}}` },
     js: { name: "app.min.js", text: `function sum(a,b){return a+b}const items=[1,2,3].map(x=>x*2).filter(x=>x>2);if(items.length){console.log("ok",sum(1,2))}else{console.warn("empty")}` },
+    sql: { name: "orders.sql", text: `select o.id,c.name,sum(i.qty*i.price) as total from orders o inner join customers c on c.id=o.customer_id left join order_items i on i.order_id=o.id where o.status='FILLED' and o.created_at>='2026-10-01' group by o.id,c.name having sum(i.qty*i.price)>100000 order by total desc limit 50;` },
   },
 };

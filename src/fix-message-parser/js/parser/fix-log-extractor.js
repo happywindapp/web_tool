@@ -27,7 +27,44 @@ const FixLog = (() => {
       const end = m.index + m[0].length;
       return seg.slice(0, seg.startsWith(delim, end) ? end + delim.length : end);
     }
-    return before.replace(/\s+$/, "");
+    return before.replace(/["}\],;\s]+$/, "");
+  }
+
+  // Detects JSON-wrapped or double-escaped FIX logs (e.g. Kibana/Splunk {"msg":"8=FIX.4.4\\u0001..."}) and unwraps them cleanly on user action.
+  const JSON_WRAP = /"(?:[^"\\\n]|\\.)*8=FIXT?\.\d\.\d(?:SP\d)?(?:[^"\\\n]|\\.)*"/g;
+  function hasJsonWrapped(text) {
+    return /"(?:[^"\\\n]|\\.)*8=FIXT?\.\d\.\d(?:SP\d)?(?:\\u0001|\\x01|\x01|\||\^A)/.test(String(text || ""));
+  }
+
+  function unwrapJsonLogs(text) {
+    const out = [];
+    let unwrapped = 0;
+    for (const rawLine of String(text || "").split("\n")) {
+      const line = rawLine.replace(/\r$/, "");
+      const hits = [...line.matchAll(JSON_WRAP)];
+      if (!hits.length) { out.push(line); continue; }
+      let ts = "";
+      try {
+        const obj = JSON.parse(line);
+        const t = obj.timestamp || obj.time || obj["@timestamp"] || obj.ts || "";
+        const dir = obj.direction || obj.dir || obj.level || "";
+        ts = [t, dir].filter(Boolean).join(" ");
+      } catch { /* partial JSON line: extract string literals only */ }
+      let pushed = false;
+      for (const h of hits) {
+        try {
+          const s = JSON.parse(h[0]);
+          const normalized = s.replace(/\\x01|\\u0001|\\001/gi, "\x01");
+          if (/8=FIXT?\.\d\.\d/.test(normalized)) {
+            out.push((ts ? ts + " " : "") + normalized.replace(/\r?\n/g, " ").trim());
+            unwrapped++;
+            pushed = true;
+          }
+        } catch { /* keep raw line below */ }
+      }
+      if (!pushed) out.push(line);
+    }
+    return { text: out.join("\n"), count: unwrapped };
   }
 
   function extract(text) {
@@ -54,5 +91,5 @@ const FixLog = (() => {
     return { items, skipped };
   }
 
-  return { extract, delimOf, label };
+  return { extract, delimOf, label, hasJsonWrapped, unwrapJsonLogs };
 })();

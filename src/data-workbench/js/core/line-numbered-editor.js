@@ -66,7 +66,7 @@ function LineEditor(textarea, { draftKey = "", onChange = null, highlight = null
     textarea.scrollTop = Math.max(0, (line - 5) * parseFloat(getComputedStyle(textarea).lineHeight));
   }
 
-  return {
+  const api = {
     el: textarea,
     hl,
     get value() { return textarea.value; },
@@ -75,4 +75,6 @@ function LineEditor(textarea, { draftKey = "", onChange = null, highlight = null
     refresh: queueColors,
     jump,
   };
+  if (typeof FindReplace !== "undefined") FindReplace.bind(api);
+  return api;
 }

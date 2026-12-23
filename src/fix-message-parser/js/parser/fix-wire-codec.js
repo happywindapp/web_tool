@@ -42,5 +42,25 @@ const FixCodec = (() => {
   const build = (pairs, { begin = "FIX.4.4", bodyLength } = {}) =>
     toWire(rebuild([{ tag: "8", value: begin }, ...pairs.map(([tag, value]) => ({ tag: String(tag), value: String(value) }))], bodyLength));
 
-  return { SOH, split, verify, rebuild, toWire, build, checksum };
+  // Recomputes 9 (BodyLength) and 10 (CheckSum) for every message in text that has wrong 9/10; keeps delimiter and non-FIX lines intact.
+  function rebuildAll(text, items) {
+    const lines = String(text || "").split("\n");
+    let count = 0;
+    for (const it of items) {
+      if (!it.delim) continue;
+      const fields = split(it.raw, it.delim);
+      if (!fields.length || fields[0].tag !== "8") continue;
+      const v = verify(fields);
+      if (v.checkSum.declared === null) continue;
+      if (v.checkSum.declared === v.checkSum.actual && Number(v.bodyLength.declared) === Number(v.bodyLength.actual)) continue;
+      const clean = fields.filter(f => f.tag !== null);
+      let raw = toWire(rebuild(clean), it.delim);
+      if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
+      lines[it.line - 1] = lines[it.line - 1].replace(it.raw, () => raw);
+      count++;
+    }
+    return { text: lines.join("\n"), count };
+  }
+
+  return { SOH, split, verify, rebuild, rebuildAll, toWire, build, checksum };
 })();

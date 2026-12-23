@@ -81,6 +81,10 @@ const FixCheck = (() => {
     for (const t of dict.headerReq) if (fields.length && !fragment && !present.has(t)) add("error", "Thiếu tag header bắt buộc {tag} ({name})", { tag: t, name: FixDict.name(dict, t) }, t);
     if (msgDef) for (const t of msgDef.req) if (!present.has(t)) add("warn", "Thiếu tag bắt buộc {tag} ({name}) của {msg}", { tag: t, name: FixDict.name(dict, t), msg: msgDef.name }, t);
 
+    if (typeof FixCrossCheck !== "undefined" && fields.length) {
+      for (const x of FixCrossCheck.check(fields, type, dict)) issues.push(x);
+    }
+
     const worst = (tag) => issues.filter(x => x.tag === tag).reduce((a, x) => RANK[x.level] > RANK[a] ? x.level : a, "ok");
     fields.forEach(f => { f.level = f.tag === null ? "error" : worst(f.tag); });
     const level = issues.reduce((a, x) => RANK[x.level] > RANK[a] ? x.level : a, "ok");

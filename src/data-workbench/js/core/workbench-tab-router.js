@@ -127,6 +127,7 @@ const Workbench = (() => {
     I18n.init();
     I18n.onChange(() => {
       note("");
+      if (typeof FindReplace !== "undefined") FindReplace.labels();
       sendSelects.forEach(([select, from]) => fillSendTo(select, from));
       Object.values(tabs).forEach(t => { if (t.ready && t.relang) t.relang(); });
     });
