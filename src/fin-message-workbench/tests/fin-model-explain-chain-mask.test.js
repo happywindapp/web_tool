@@ -51,6 +51,17 @@ test("chain: MT518 → 598 222 → MT544 / MT546 with ACK echo; unrelated messag
   assert.ok(r.links.some(l => l.from === 2 && l.to === 0 && l.key === "20C::PREV"));
 });
 
+test("chain: MT544/546 :20C::RELA carries the MT518 :20C::TRRF (as real messages do), not its SEME", () => {
+  for (const p of ["bond", "carbon"]) {
+    const msgs = FinBlocks.parse([`${p}.mt518.newm`, `${p}.mt544.link518`, `${p}.mt546.link518`].map(id => FinCompose.compose(id)).join("\n")).messages;
+    const trrf = FinChain.refsOf(msgs[0]).find(x => x.key === "20C::TRRF").ref;
+    const r = FinChain.link(msgs);
+    for (const i of [1, 2]) assert.ok(r.links.some(l => l.from === i && l.key === "20C::RELA" && l.ref === trrf), `${p} #${i} RELA → 518 TRRF`);
+    const type = FinCatalog.type(`${p}.mt544.link518`);
+    assert.ok((type.links || []).some(l => l[0] === "20C::RELA" && l[2] === "20C::TRRF"), `${p} catalog link RELA → TRRF`);
+  }
+});
+
 test("chain: CCP MT103 → MT900 by :21:, MT198 rejection by RELA", () => {
   const msgs = FinBlocks.parse(["ccp.mt103.margwith", "ccp.mt900.margwith", "ccp.mt198.rejt", "ccp.mt598.903"].map(id => FinCompose.compose(id)).join("\n")).messages;
   const r = FinChain.link(msgs);

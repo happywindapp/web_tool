@@ -10,10 +10,10 @@ const JS = path.join(__dirname, "..", "js");
 const ctx = vm.createContext({ T: (k, p = {}) => k.replace(/\{(\w+)\}/g, (_, x) => p[x]) });
 vm.runInContext(
   ORDER.concat(["samples/bond-samples.js", "samples/carbon-samples.js", "samples/ccp-samples.js", "samples/demo-sample-registry.js", "ui/message-row-model.js"])
-    .map(f => fs.readFileSync(path.join(JS, f), "utf8")).join("\n;\n") + "\n;globalThis.M = { FinQuery, FinRows, FinDemos };",
+    .map(f => fs.readFileSync(path.join(JS, f), "utf8")).join("\n;\n") + "\n;globalThis.M = { FinQuery, FinRows, FinDemos, FinBlocks };",
   ctx
 );
-const { FinQuery, FinRows, FinDemos } = ctx.M;
+const { FinQuery, FinRows, FinDemos, FinBlocks } = ctx.M;
 const plain = v => JSON.parse(JSON.stringify(v));
 
 test("parse: free terms, KEY=value, quoted values, incomplete key=, empty input", () => {
@@ -59,6 +59,26 @@ test("match: rule= matches parser and validator issues on broken sample", () => 
     const want = a.chks.flatMap((c, i) => c.issues.some(x => x.ruleId === r) ? [i] : []);
     assert.deepEqual(hits, want, `rule=${r}`);
   }
+});
+
+test("match: rule==id is exact (Stats drill-down), rule=part stays a substring", () => {
+  const a = FinRows.analyse(FinDemos.text("bond-broken"), "bond");
+  const id = a.chks.flatMap(c => c.issues.map(x => x.ruleId)).find(r => r.includes("-"));
+  assert.ok(id, "bond-broken should have a hyphenated ruleId");
+  const prefix = id.slice(0, id.lastIndexOf("-"));
+  const run = q => { const p = FinQuery.parse(q); return a.rows.flatMap((row, i) => FinQuery.match(a.msgs[i], a.chks[i], row, p) ? [i] : []); };
+  const exact = p => a.chks.flatMap((c, i) => c.issues.some(x => x.ruleId === p) ? [i] : []);
+  assert.deepEqual(run("rule==" + id), exact(id));
+  assert.deepEqual(run("rule==" + prefix), exact(prefix), "prefix of a ruleId is not an exact hit");
+  assert.ok(run("rule=" + prefix).length >= exact(id).length, "substring form still finds the longer id");
+  assert.equal(FinQuery.mask("rule==" + id + " 35B=X"), "rule==" + id);
+});
+
+test("match: date= reads ACK 177 in SWIFT YYMMDDHHMM and gateway YYYYMMDD forms", () => {
+  const ack = t => FinBlocks.parse(`{1:F21VSDDEMXXASTP0001000205}{4:{177:${t}}{451:0}}`).messages[0];
+  const p = FinQuery.parse("date=2026-01-02");
+  for (const t of ["2601021015", "20260102 10:15:00"]) assert.ok(FinQuery.match(ack(t), { issues: [] }, {}, p), t);
+  assert.equal(FinQuery.match(ack("2601021015"), { issues: [] }, {}, FinQuery.parse("date=2601-02-10")), false, "not misread as YYYYMMDD");
 });
 
 test("match: decoded Vietnamese telex text is searchable in free and field terms", () => {

@@ -5219,7 +5219,7 @@ const FinQuickFix = (() => {
 // Pure field search query parser/matcher (substring, case-insensitive, no user regex) + share-link query masking + statistics aggregation from FinRows data.
 const FinQuery = (() => {
   const SAFE_MASK_KEYS = new Set(["mt", "type", "rule", "io", "level", "lv"]);
-  const SAFE_VAL = /^[A-Za-z0-9._-]+$/;
+  const SAFE_VAL = /^=?[A-Za-z0-9._-]+$/;
   const DATE_PREF = [["98A", "SETT"], ["98A", "ESET"], ["98C", "TRAD"], ["98A", "PREP"], ["98A"], ["98C"]];
   const cache = new WeakMap();
 

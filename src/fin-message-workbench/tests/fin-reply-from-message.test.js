@@ -177,6 +177,22 @@ test("NAK 405 field hints: T98/REQUESTID ⇒ :20:, [ADTXL<n>] ⇒ 70E::ADTX, gen
   assert.equal(FinReply.buildNakResend(nakOnly, null, { profileId: "bond" }), null);
 });
 
+test("NAK resend reports echo fields the form cannot hold (dropped) and mandatory fields left at sample values (defaulted)", () => {
+  const echo = FinCompose.compose("bond.mt598.222");
+  const nak = body => FinBlocks.parse("{1:F21VSDDEMXXASTP0001000205}{4:{177:20260102 10:16:00}{451:1}{405:[T32] DEMO}}" + body).messages;
+  const [n0, e0] = nak(echo);
+  const full = FinReply.buildNakResend(n0, e0, { profileId: "bond" });
+  assert.deepEqual([...full.dropped, ...full.defaulted], [], "a complete echo loses nothing");
+
+  const [n1, e1] = nak(echo.replace(/\n-\}/, "\n:72:DEMO EXTRA\n-}"));
+  assert.deepEqual([...FinReply.buildNakResend(n1, e1, { profileId: "bond" }).dropped], ["72"]);
+
+  const rela = FinCatalog.fields(FinCatalog.type("bond.mt598.222")).findIndex(f => f.key === "20C::RELA");
+  assert.ok(rela >= 0 && /:20C::RELA\/\/[^\n]*\n/.test(echo));
+  const [n2, e2] = nak(echo.replace(/:20C::RELA\/\/[^\n]*\n/, ""));
+  assert.ok(FinReply.buildNakResend(n2, e2, { profileId: "bond" }).defaulted.includes(rela), "missing mandatory RELA keeps the sample value");
+});
+
 test("single-colon dialect fields are read via FinCatalog.parseLine and optional omissions preserved in NAK echo", () => {
   const singleColon518 = FinCompose.compose("bond.mt518.newm").replace(":20C::TRRF//DEMB2601-000001", ":20C:TRRF//SINGLE-COLON-1");
   const built = FinReply.buildReply(parseOne(singleColon518), "bond.mt598.222", { profileId: "bond" });
