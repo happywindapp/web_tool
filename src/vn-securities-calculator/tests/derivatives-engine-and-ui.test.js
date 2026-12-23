@@ -91,10 +91,10 @@ test("D-01: VN30F initial margin and multi-day cumulative variation margin (Long
   assert.equal(r.value.rows[1].vm, -5100000);
   assert.equal(r.value.cumVm, -2000000);
 
-  // Short side flips VM sign exactly
+  // Short side flips VM sign exactly + comma without space between EN decimals parses cleanly
   const sh = M.DerivFutures.dailyMtm({
     contract: "VN100F", side: "short", contracts: 2, entryPrice: 1200,
-    settlePrices: "1215.5, 1190", imRate: 0.17,
+    settlePrices: "1215.5,1190", imRate: 0.17,
   });
   assert.equal(sh.error, null);
   assert.equal(sh.value.rows[0].vm, -3100000);
@@ -118,6 +118,10 @@ test("D-02: VN30F collateral usage ratio, VSDC alert level 1, PIT tax, and QĐ 1
   assert.equal(r.value.maxAtTarget, 4);
   assert.equal(r.value.maxAtStop, 5);
   assert.equal(r.value.topUpToTarget, 13125000);
+
+  // Invalid taxRate / brokerFee returns explicit badField instead of NaN
+  const badTax = M.DerivFutures.marginUsage({ contract: "VN30F", price: 1300, contracts: 5, imRate: 0.17, collateral: 125000000, taxRate: -0.01 });
+  assert.ok(badTax.error && badTax.badField === "taxRate");
 });
 
 test("D-03: VN30F 2026–2027 expiry schedule (including Tet 02/2026 shift) + VGB5/10 + index FSP", () => {

@@ -67,8 +67,8 @@ const DerivFutures = (() => {
     const tokens = text.split(/[;\n\r\t]+/).flatMap(seg => {
       const t = seg.trim();
       if (!t) return [];
-      // Treat comma followed by space (or multiple commas) as list separator; single "1215,5" stays VN decimal.
-      const parts = /,\s+/.test(t) || (t.match(/,/g) || []).length > 1 ? t.split(",") : t.split(/\s+/);
+      const singleVn = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(t);
+      const parts = t.includes(",") && (!singleVn || /,\s+/.test(t) || (t.match(/,/g) || []).length > 1) ? t.split(",") : t.split(/\s+/);
       return parts.map(x => x.trim()).filter(Boolean);
     });
     const values = [];
@@ -194,6 +194,9 @@ const DerivFutures = (() => {
     }
     if (!Number.isFinite(targetUsage) || targetUsage <= 0 || targetUsage > 1) return { error: T("Tỷ lệ sử dụng mục tiêu phải trong (0%; 100%]."), badField: "targetUsage" };
     if (forceLevel != null && (!Number.isFinite(forceLevel) || forceLevel <= 0 || forceLevel > 2)) return { error: T("Ngưỡng xử lý của CTCK không hợp lệ."), badField: "forceLevel" };
+    if (!Number.isFinite(brokerFee) || brokerFee < 0) return { error: T("Phí môi giới phải lớn hơn hoặc bằng 0."), badField: "brokerFee" };
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 0.1) return { error: T("Thuế suất TNCN phải từ 0% đến 10%."), badField: "taxRate" };
+    if (!Number.isFinite(taxImFactor) || taxImFactor < 0 || taxImFactor > 2) return { error: T("Hệ số quy đổi thuế theo IM phải từ 0 đến 2."), badField: "taxImFactor" };
 
     const S = makeStepBuf(), warnings = [];
     const imPerContract = price * sp.mult * imRate;

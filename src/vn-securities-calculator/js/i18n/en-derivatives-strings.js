@@ -288,7 +288,7 @@ I18n.add({
   "CKCS HOSE tham chiếu {rs} đ ⇒ trần {uc} đ, sàn {uf} đ.": "HOSE underlying ref {rs} VND ⇒ ceiling {uc} VND, floor {uf} VND.",
   "Trần CW": "CW ceiling",
   "Sàn CW": "CW floor",
-  "05 phiên liền trước đáo hạn {m}: {list}.": "5 trading sessions prior to maturity {m}: {list}.",
+  "{n} phiên liền trước đáo hạn {m}: {list}.": "{n} trading sessions prior to maturity {m}: {list}.",
   "Thanh toán / CW": "Payout / CW",
   "Tiền trước thuế": "Gross payout",
   "Thuế TNCN": "PIT tax",

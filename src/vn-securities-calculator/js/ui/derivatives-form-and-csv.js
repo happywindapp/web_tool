@@ -191,9 +191,14 @@ const DerivForm = (() => {
             const jd = toJd(el.value), st = Number.isInteger(jd) ? dateStatus(jd) : null;
             echo.className = st && st.warn ? "echo warn" : st ? "echo ok" : "echo";
             echo.textContent = st ? st.text : "";
-          } else if (f.profileKey && !el.value.trim() && Number.isFinite(profile[f.profileKey])) {
+          } else if (f.type === "series" && el.value.trim()) {
+            const parsed = parseNumberSeries(el.value);
+            echo.className = parsed.error ? "echo bad" : "echo ok";
+            echo.textContent = parsed.error ? "✖ " + parsed.error : T("Đã đọc {n} giá trị", { n: parsed.values.length });
+          } else if ((f.profileKey || typeof f.dynamicDefault === "function") && !el.value.trim()) {
+            const dv = f.profileKey && Number.isFinite(profile[f.profileKey]) ? profile[f.profileKey] : null;
             echo.className = "echo";
-            echo.textContent = T("Mặc định: {v}", { v: f.type === "pct" ? Num.pct(profile[f.profileKey], 2) : Num.fmt(profile[f.profileKey], 2) });
+            echo.textContent = dv != null ? T("Mặc định: {v}", { v: f.type === "pct" ? Num.pct(dv, 2) : Num.fmt(dv, 2) }) : el.placeholder ? T("Mặc định: {v}", { v: el.placeholder + (f.type === "pct" ? "%" : "") }) : "";
           } else { echo.className = "echo"; echo.textContent = ""; }
         }
       }

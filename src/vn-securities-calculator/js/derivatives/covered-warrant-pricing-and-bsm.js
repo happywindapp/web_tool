@@ -91,7 +91,7 @@ const DerivCw = (() => {
       const matJd = toJd(p.maturityDate);
       if (!Number.isInteger(matJd)) return { error: T("Ngày đáo hạn không hợp lệ (dd/mm/yyyy)."), badField: "maturityDate" };
       for (let i = closes.length; i >= 1; i--) windowDates.push(toVn(TradingDays.addTradingDays(matJd, -i)));
-      S.step("05 phiên liền trước đáo hạn {m}: {list}.", { m: toVn(matJd), list: windowDates.join(", ") });
+      S.step("{n} phiên liền trước đáo hạn {m}: {list}.", { n: closes.length, m: toVn(matJd), list: windowDates.join(", ") });
     }
 
     const settlePrice = closes.reduce((a, x) => a + x, 0) / closes.length;
