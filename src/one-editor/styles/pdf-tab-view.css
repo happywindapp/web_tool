@@ -68,6 +68,9 @@
   .pdt-fld.on > .pdt-fld-name { font-weight:600; }
   .pdt-fld-name { align-self:flex-start; background:none; border:0; padding:0; color:var(--acc); cursor:pointer; font:inherit; text-align:left; overflow-wrap:anywhere; }
   .pdt-fld > input[type=checkbox] { align-self:flex-start; }
+  .pdt-ztable { width:100%; border-collapse:collapse; margin:6px 0; font-size:.92em; }
+  .pdt-ztable th, .pdt-ztable td { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .pdt-ztable td.bad { color:var(--bad, #b91c1c); }
   .pdt-side-foot > .sj-opt { flex-wrap:nowrap; align-items:flex-start; margin:0; }
   .pdt-fld-in { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
   .pdt-side-foot { display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid var(--line); margin-top:auto; }

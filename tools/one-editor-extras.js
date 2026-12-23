@@ -5961,6 +5961,7 @@ const Detail = (() => {
         (ctx.chainSize > 1 ? `<button data-act="chain">⛓ ${esc(T("Theo chuỗi lệnh ({n} message)", { n: ctx.chainSize }))}</button>` : "") +
         (ctx.familySize > ctx.chainSize ? `<button data-act="family">🌳 ${esc(T("Theo lệnh cha + con ({n} message)", { n: ctx.familySize }))}</button>` : "") +
         `<button data-act="edit" title="${esc(T("Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10"))}">✎ ${esc(T("Sửa / Clone"))}</button>` +
+        (typeof FixBondCalcLink !== "undefined" && FixBondCalcLink.canHandle(m) ? `<button data-act="calc-bond" title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán"))}">🧮 ${esc(T("Đối chiếu thanh toán"))}</button>` : "") +
         `<button data-act="diff" title="${esc(T("So sánh message này với message khác trong chế độ So sánh"))}">⇄ ${esc(T("So sánh với…"))}</button>` +
         `<button data-act="pipe">${esc(T("Chép (|)"))}</button><button data-act="soh">${esc(T("Chép (SOH)"))}</button><button data-act="json">${esc(T("Chép JSON"))}</button>` +
         (resign ? `<button data-act="fix" title="${esc(T("Tính lại BodyLength (9) và CheckSum (10) rồi chép"))}">${esc(T("Chép bản sửa 9/10"))}</button>` : "") +
@@ -17325,7 +17326,7 @@ Object.assign(PowerDemos, (() => {
     "image-broken": { payload: () => ({ v: 1, views: [[], [t("broken-image-demo.md", BROKEN, "Markdown")]] }), after: () => ImageTab.open(broken(), { gi: 0 }) },
   };
 })());
-// PDF tab (phase 18b–d): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
+// PDF tab (phase 18b–e): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, compress / pictures, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
 // English strings for the PDF tab (lazy bundle): page grid, one-page view, edits, save, password, demos — keyed by the Vietnamese source.
 I18n.add({
   "Xoay trái 90° các trang đã chọn ([)": "Rotate the selected pages 90° left ([)",
@@ -17418,6 +17419,8 @@ I18n.add({
   "⬜ Đưa về cùng 1 khổ giấy…": "⬜ One paper size for all…",
   "Đã có {n} file cùng tên trong folder ({names}) — đổi tên / xoá trước rồi chạy lại.": "{n} files with the same names are already in the folder ({names}) — rename / delete them first, then run again.",
   "Không có trang nào để tách.": "No pages to split.",
+  "✔ Đã tách thành {n} file trong {where}.": "✔ Split into {n} files in {where}.",
+  "folder “{name}”": "folder “{name}”",
   "1 file ZIP (tải xuống / chọn nơi lưu)": "1 ZIP file (download / choose where to save)",
   "Ghi vào folder của file (Ctrl+Z trong Explorer để bỏ)": "Write into the file's folder (Ctrl+Z in the Explorer removes them)",
   "Ghi vào folder khác…": "Write into another folder…",
@@ -17430,9 +17433,7 @@ I18n.add({
   "Tách “{name}” ({n} trang)": "Split “{name}” ({n} pages)",
   "Tách": "Split",
   "Đang tạo {k} / {n}…": "Creating {k} / {n}…",
-  "✔ Đã tách thành {n} file trong “{name}”.": "✔ Split into {n} files in “{name}”.",
   "Tách “{name}” thành {n} file": "Split “{name}” into {n} files",
-  "✔ Đã tách thành {n} file trong folder “{name}”.": "✔ Split into {n} files in the folder “{name}”.",
   "Xen kẽ trang 2 file (scan 2 mặt: file 2 là mặt sau)": "Interleave the 2 files (duplex scan: file 2 holds the backs)",
   "Mặt sau theo thứ tự ngược (trang cuối scan trước)": "Backs in reverse order (last page scanned first)",
   "Bỏ file này": "Drop this file",
@@ -17536,6 +17537,76 @@ I18n.add({
   "Trang {n} — bấm để tới trang": "Page {n} — click to go there",
   "Flatten khi lưu (gộp form vào trang — không sửa được nữa)": "Flatten on save (form becomes page content — no longer editable)",
   "↺ Bỏ thay đổi form": "↺ Undo form changes",
+  "Nén & ảnh": "Compress & pictures",
+  "Nén PDF, trích ảnh gốc, xuất trang thành ảnh…": "Compress PDF, extract pictures, export pages as images…",
+  "🗜 Nén PDF…": "🗜 Compress PDF…",
+  "🖼 Trích ảnh gốc (ZIP / folder)…": "🖼 Extract original pictures (ZIP / folder)…",
+  "📷 Xuất trang thành ảnh PNG / JPEG…": "📷 Export pages as PNG / JPEG images…",
+  "mặt nạ 1 bit": "1-bit mask",
+  "bộ lọc khác": "other filter",
+  "hệ màu khác": "other colour space",
+  "không phải 8 bit": "not 8-bit",
+  "có /Decode": "has /Decode",
+  "màu trong suốt": "colour-key transparency",
+  "predictor TIFF": "TIFF predictor",
+  "bảng màu": "indexed colours",
+  "đã nhỏ": "already small",
+  "nén không nhỏ hơn": "not smaller when compressed",
+  "không đọc được": "unreadable",
+  "trùng": "duplicate",
+  "JPEG xoay theo EXIF": "EXIF-rotated JPEG",
+  "mất lớp trong suốt": "transparency lost",
+  "màu có thể khác (giữ byte JPEG gốc)": "colours may differ (original JPEG bytes kept)",
+  "bỏ qua (đã có “{name}”)": "skipped (“{name}” already exists)",
+  "bỏ qua (bản raster không giữ được mật khẩu)": "skipped (a raster copy cannot keep the password)",
+  "Không xoá được file ghi dở: {names}": "Could not remove the partly written files: {names}",
+  "{n} ảnh nén lại": "{n} pictures compressed",
+  "bỏ qua {list}": "skipped {list}",
+  "Giữ chữ — nén lại ảnh nhúng (chữ, link, form, bookmark giữ nguyên)": "Keep text — recompress embedded pictures (text, links, form, bookmarks kept)",
+  "Raster — vẽ mỗi trang thành ảnh JPEG (nhỏ nhất với file scan)": "Raster — draw every page as a JPEG (smallest for scans)",
+  "Raster: mỗi trang thành 1 ảnh — mất chữ chọn / tìm được, link, form, bookmark.": "Raster: every page becomes a picture — selectable / searchable text, links, form and bookmarks are lost.",
+  "Độ phân giải tối đa:": "Max resolution:",
+  "Chất lượng JPEG:": "JPEG quality:",
+  "Xám (bỏ màu)": "Grayscale (drop colour)",
+  "Bản raster không đặt mật khẩu.": "The raster copy has no password.",
+  "Đang nén ảnh {k} / {n}…": "Compressing picture {k} / {n}…",
+  "Đang vẽ trang {k} / {n}…": "Drawing page {k} / {n}…",
+  "Không vẽ được trang {n}.": "Could not draw page {n}.",
+  "🗜 Nén “{name}” ({size})": "🗜 Compress “{name}” ({size})",
+  "Nén": "Compress",
+  "Bản nén không nhỏ hơn ({line}) — giữ nguyên file gốc.": "The compressed copy is not smaller ({line}) — keeping the original.",
+  "🗜 “{name}”: {line} (chưa lưu).": "🗜 “{name}”: {line} (not saved).",
+  "🗜 Nén {n} file PDF": "🗜 Compress {n} PDF files",
+  "Nén {n} file PDF": "Compress {n} PDF files",
+  "bỏ qua (cần mật khẩu)": "skipped (needs a password)",
+  "không nhỏ hơn — giữ file gốc ({line})": "not smaller — original kept ({line})",
+  "Xong: ghi {n} file nhỏ hơn cạnh file gốc (Ctrl+Z trong Explorer để bỏ).": "Done: wrote {n} smaller files next to the originals (Ctrl+Z in the Explorer removes them).",
+  "🖼 Trích ảnh gốc từ “{name}”": "🖼 Extract original pictures from “{name}”",
+  "Ảnh JPEG giữ nguyên byte gốc, ảnh khác ra PNG; ảnh dùng nhiều lần chỉ lấy 1 lần.": "JPEG pictures keep their original bytes, others become PNG; a picture used many times is taken once.",
+  "Trích": "Extract",
+  "Không có trang nào để đọc.": "No pages to read.",
+  "Đang đọc ảnh {k} / {n}…": "Reading picture {k} / {n}…",
+  "Bỏ qua: {list}.": "Skipped: {list}.",
+  "Không có ảnh nào trích được.": "No pictures could be extracted.",
+  "Trích {n} ảnh từ “{name}”": "Extract {n} pictures from “{name}”",
+  "✔ Đã trích {n} ảnh vào {where}.": "✔ Extracted {n} pictures into {where}.",
+  "📷 Xuất trang thành ảnh — “{name}”": "📷 Export pages as images — “{name}”",
+  "1 trang → mở ảnh trong tab 🖼 ở view bên cạnh.": "1 page → opens the image in a 🖼 tab in the other view.",
+  "→ {n} ảnh.": "→ {n} images.",
+  "Xuất {n} trang của “{name}” thành ảnh": "Export {n} pages of “{name}” as images",
+  "Đã mở trang {n} thành ảnh “{name}” (chưa lưu).": "Opened page {n} as image “{name}” (not saved).",
+  "✔ Đã xuất {n} trang thành ảnh vào {where}.": "✔ Exported {n} pages as images into {where}.",
+  "Không đọc được ảnh “{name}”: {msg}": "Cannot read picture “{name}”: {msg}",
+  "Xoay khổ giấy theo hướng từng ảnh (dọc / ngang)": "Turn each sheet to the picture (portrait / landscape)",
+  "Theo cỡ ảnh": "Picture size",
+  "Lên": "Move up",
+  "Xuống": "Move down",
+  "Bỏ ảnh này": "Drop this picture",
+  "Gộp {n} ảnh thành PDF": "Merge {n} pictures into a PDF",
+  "Khổ trang:": "Page size:",
+  "Tạo PDF": "Create PDF",
+  "Đang ghép ảnh {k} / {n}…": "Merging picture {k} / {n}…",
+  "Đã ghép {n} ảnh thành “{name}” (chưa lưu).": "Merged {n} pictures into “{name}” (not saved).",
 });
 // Page range text ⇄ 0-based page indexes: "1-3, 5, 8-" · "-4" · "odd" / "even" / "last" / "all" (VI: lẻ / chẵn / cuối / tất cả); separators , ; or spaces.
 const PdfRange = (() => {
@@ -17961,6 +18032,226 @@ const PdfWriteParts = (() => {
 
   return { viFont, keepForm, fillForm, writeOutline, drawMarks };
 })();
+// 📕 PDF 18e pure helpers (page + worker): which embedded pictures can be re-encoded / extracted, PNG predictors undone, samples → RGBA, size caps, a picture placed on a sheet.
+const PdfImgPure = (() => {
+  // i: { filters: [names], bpc, cs: { n (0 = unknown), lut? }, mask, decode, colorKey, predictor } → { use: "dct" | "pixels" | "other", n, indexed, reason ("" = can be decoded) }.
+  function imgKind(i) {
+    const f = i.filters.length > 1 ? "chain" : i.filters[0] || "none";
+    const use = { DCTDecode: "dct", FlateDecode: "pixels", none: "pixels" }[f] || "other";
+    const reason = i.mask ? "mask"
+      : use === "other" ? { JPXDecode: "jpx", JBIG2Decode: "jbig2", CCITTFaxDecode: "ccitt" }[f] || "filter"
+      : i.cs.n === 4 ? "cmyk" : !i.cs.n ? "colorspace" : (i.bpc ?? 8) !== 8 ? "bits" : i.decode ? "decode" : i.colorKey ? "colorkey"
+      : use === "pixels" && i.predictor > 1 && i.predictor < 10 ? "predictor" : "";
+    return { use, n: i.cs.n || 0, indexed: !!i.cs.lut, reason };
+  }
+
+  // PNG predictors (Predictor 10–15): every row starts with its filter byte (0 none, 1 sub, 2 up, 3 average, 4 Paeth).
+  function unpredict(data, cols, colors, bpc, rows) {
+    const bpp = Math.max(1, (colors * bpc) >> 3), row = (cols * colors * bpc + 7) >> 3, out = new Uint8Array(row * rows);
+    let prev = new Uint8Array(row);
+    for (let y = 0; y < rows; y++) {
+      const at = y * (row + 1), type = data[at], cur = out.subarray(y * row, (y + 1) * row);
+      for (let x = 0; x < row; x++) {
+        const raw = data[at + 1 + x] ?? 0, a = x >= bpp ? cur[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+        let v = raw;
+        if (type === 1) v = raw + a;
+        else if (type === 2) v = raw + b;
+        else if (type === 3) v = raw + ((a + b) >> 1);
+        else if (type === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v = raw + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c); }
+        cur[x] = v & 255;
+      }
+      prev = cur;
+    }
+    return out;
+  }
+
+  // 8-bit samples (n = 1 | 3, or palette indexes with lut { n, bytes }) + optional 8-bit alpha → RGBA.
+  function toRgba(px, w, h, n, lut, alpha) {
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let k = 0; k < w * h; k++) {
+      let r, g, b;
+      if (lut) { const j = px[k] * lut.n; r = lut.bytes[j]; g = lut.n === 3 ? lut.bytes[j + 1] : r; b = lut.n === 3 ? lut.bytes[j + 2] : r; }
+      else if (n === 3) { r = px[k * 3]; g = px[k * 3 + 1]; b = px[k * 3 + 2]; }
+      else r = g = b = px[k];
+      out[k * 4] = r;
+      out[k * 4 + 1] = g;
+      out[k * 4 + 2] = b;
+      out[k * 4 + 3] = alpha ? alpha[k] : 255;
+    }
+    return out;
+  }
+
+  // Re-encode scale (≤ 1): a picture never needs more pixels than the largest page (long × short side, pt) at dpi.
+  const imgCap = (w, h, long, short, dpi) => Math.min(1, ((long / 72) * dpi) / Math.max(w, h), ((short / 72) * dpi) / Math.min(w, h));
+  // Render scale for a page w × h pt at dpi, kept under maxPx a side and 40 MP (canvas limits).
+  const rasterScale = (w, h, dpi, maxPx = 10000) => Math.min(dpi / 72, maxPx / Math.max(w, h), Math.sqrt(40e6 / (w * h)));
+
+  // A picture iw × ih px on a sheet: null = the picture's own size (96 dpi), else [w, h] pt (auto: turned to the picture's orientation); margin pt.
+  function imgPlace(iw, ih, sheet, margin = 0, auto = true) {
+    let W, H;
+    if (!sheet) [W, H] = [iw * 0.75 + 2 * margin, ih * 0.75 + 2 * margin];
+    else {
+      [W, H] = sheet;
+      if (auto && iw !== ih && iw > ih !== W > H) [W, H] = [H, W];
+    }
+    const s = Math.max(0, Math.min((W - 2 * margin) / iw, (H - 2 * margin) / ih)), w = iw * s, h = ih * s;
+    return { W, H, x: (W - w) / 2, y: (H - h) / 2, w, h };
+  }
+
+  // JPEG bytes → EXIF orientation (1–8; 1 when absent): pdf-lib draws the stored pixels, browsers turn them.
+  function jpegOrientation(b) {
+    if (b[0] !== 0xff || b[1] !== 0xd8) return 1;
+    for (let at = 2; at + 4 < b.length; ) {
+      if (b[at] !== 0xff) return 1;
+      const m = b[at + 1], len = (b[at + 2] << 8) | b[at + 3];
+      if (m === 0xda || m === 0xd9) return 1;
+      if (m === 0xe1 && String.fromCharCode(...b.subarray(at + 4, at + 8)) === "Exif") {
+        const t = at + 10, le = b[t] === 0x49, u16 = o => (le ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]);
+        const u32 = o => (le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)) + b[o + 3] * 2 ** 24 : b[o] * 2 ** 24 + ((b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]));
+        const ifd = t + u32(t + 4), n = u16(ifd);
+        for (let k = 0; k < n; k++) { const e = ifd + 2 + k * 12; if (e + 10 > b.length) return 1; if (u16(e) === 0x0112) return u16(e + 8) || 1; }
+        return 1;
+      }
+      at += 2 + len;
+    }
+    return 1;
+  }
+
+  return { imgKind, unpredict, toRgba, imgCap, rasterScale, imgPlace, jpegOrientation };
+})();
+// 📕 PDF 18e worker side (stringified into PdfBuild's worker, next to PdfImgPure): embedded pictures re-encoded as smaller JPEG ("keep text" compression),
+// pictures pulled out (DCT bytes as they are, the rest as PNG), pictures placed one per page (raster compression, images → PDF). Needs OffscreenCanvas for anything but DCT bytes.
+const PdfImageParts = (() => {
+  // ColorSpace → { n (components; 0 = not handled), icc, lut: { n, bytes } for Indexed }.
+  function imgSpace(ctx, cs) {
+    const P = self.pdfLib, look = x => (x instanceof P.PDFRef ? ctx.lookup(x) : x);
+    cs = look(cs);
+    if (cs instanceof P.PDFName) return { n: { "/DeviceRGB": 3, "/DeviceGray": 1, "/DeviceCMYK": 4, "/CalRGB": 3, "/CalGray": 1 }[String(cs)] || 0 };
+    if (!(cs instanceof P.PDFArray)) return { n: 0 };
+    const head = String(look(cs.get(0)));
+    if (head === "/ICCBased") return { n: look(cs.get(1))?.dict?.get(P.PDFName.of("N"))?.asNumber?.() || 0, icc: true };
+    if (head === "/CalRGB" || head === "/CalGray") return { n: head === "/CalRGB" ? 3 : 1 };
+    if (head !== "/Indexed") return { n: 0 };
+    const base = imgSpace(ctx, cs.get(1)), lk = look(cs.get(3));
+    if (base.n !== 1 && base.n !== 3) return { n: base.n === 4 ? 4 : 0 };
+    const bytes = lk instanceof P.PDFRawStream ? P.decodePDFRawStream(lk).decode() : lk?.asBytes?.();
+    return bytes ? { n: 1, lut: { n: base.n, bytes } } : { n: 0 };
+  }
+  // Image stream dict → facts for imgKind + what decoding needs.
+  function imgInfo(ctx, dict) {
+    const P = self.pdfLib, N = P.PDFName.of, look = x => (x instanceof P.PDFRef ? ctx.lookup(x) : x), get = k => look(dict.get(N(k)));
+    const num = (d, k) => { const v = look(d?.get?.(N(k))); return v instanceof P.PDFNumber ? v.asNumber() : undefined; };
+    const fl = get("Filter"), dp = get("DecodeParms"), im = get("ImageMask"), bpc = num(dict, "BitsPerComponent"), cs = imgSpace(ctx, get("ColorSpace")), dec = get("Decode");
+    // Producers often write the identity Decode ([0 1 …], palette [0 2^bpc−1]): nothing to undo.
+    const hi = cs.lut ? 2 ** (bpc ?? 8) - 1 : 1, decode = !!dec && !(dec instanceof P.PDFArray && dec.asArray().every((v, k) => look(v)?.asNumber?.() === (k % 2 ? hi : 0)));
+    return { filters: fl instanceof P.PDFArray ? fl.asArray().map(x => String(look(x)).slice(1)) : fl ? [String(fl).slice(1)] : [], bpc, cs,
+      mask: im instanceof P.PDFBool && im.asBoolean(), decode, colorKey: get("Mask") instanceof P.PDFArray,
+      predictor: num(dp instanceof P.PDFArray ? look(dp.get(0)) : dp, "Predictor"), w: num(dict, "Width"), h: num(dict, "Height") };
+  }
+  // 8-bit samples of a Flate / unfiltered picture (PNG predictors undone).
+  function imgSamples(obj, i, n) {
+    const raw = i.filters.length ? self.pdfLib.decodePDFRawStream(obj).decode() : obj.contents;
+    const px = i.predictor >= 10 ? unpredict(raw, i.w, n, 8, i.h) : raw;
+    if (px.length < i.w * i.h * n) throw new Error("short image data");
+    return px;
+  }
+  // PDF viewers ignore a JPEG's own ICC profile: decode the stored values as they are.
+  const imgBitmap = (obj, i, k) => (k.use === "dct" ? createImageBitmap(new Blob([obj.contents], { type: "image/jpeg" }), { colorSpaceConversion: "none" }) :createImageBitmap(new ImageData(toRgba(imgSamples(obj, i, k.n), i.w, i.h, k.n, i.cs.lut), i.w, i.h)));
+  const imgCount = (o, k) => { o[k] = (o[k] || 0) + 1; };
+  const imgObjects = (P, ctx) => ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof P.PDFRawStream && String(o.dict.get(P.PDFName.of("Subtype"))) === "/Image");
+
+  // o: { dpi, q } → { done, before, after, skip: { reason: n } }; tell({ done, total }) while working.
+  async function squeeze(out, o, tell) {
+    const P = self.pdfLib, ctx = out.context, N = P.PDFName.of, all = imgObjects(P, ctx), r = { done: 0, before: 0, after: 0, skip: {} };
+    // Soft masks / stencil masks belong to their picture and must stay gray / 1-bit: never re-encoded on their own.
+    const masks = new Set(all.flatMap(([, o]) => ["SMask", "Mask"].map(k => o.dict.get(N(k))).filter(v => v instanceof P.PDFRef)));
+    const list = all.filter(([ref]) => !masks.has(ref));
+    const sides = out.getPages().map(p => { const b = p.getCropBox(); return [Math.max(b.width, b.height), Math.min(b.width, b.height)]; });
+    const long = Math.max(...sides.map(s => s[0]), 1), short = Math.max(...sides.map(s => s[1]), 1);
+    for (const [k, [ref, obj]] of list.entries()) {
+      tell({ done: k, total: list.length });
+      const i = imgInfo(ctx, obj.dict), kd = imgKind(i);
+      // The browser would turn an EXIF-rotated JPEG; the PDF draws its stored pixels.
+      const why = kd.reason || (kd.indexed ? "indexed" : obj.contents.length < 8192 ? "small" : kd.use === "dct" && jpegOrientation(obj.contents) !== 1 ? "exif" : "");
+      if (why) { imgCount(r.skip, why); continue; }
+      let bmp = null;
+      try {
+        bmp = await imgBitmap(obj, i, kd);
+        const s = imgCap(bmp.width, bmp.height, long, short, o.dpi), w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+        const c = new OffscreenCanvas(w, h), g = c.getContext("2d");
+        g.imageSmoothingQuality = "high";
+        g.drawImage(bmp, 0, 0, w, h);
+        const bytes = new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: o.q / 100 })).arrayBuffer());
+        if (bytes.length >= obj.contents.length) { imgCount(r.skip, "bigger"); continue; }
+        const d = { Type: "XObject", Subtype: "Image", Width: w, Height: h, BitsPerComponent: 8, Filter: "DCTDecode", ColorSpace: i.cs.icc && kd.n === 3 ? obj.dict.get(N("ColorSpace")) : "DeviceRGB" };
+        for (const key of ["SMask", "Mask", "Intent", "Interpolate", "OC", "Metadata", "StructParent"]) { const v = obj.dict.get(N(key)); if (v) d[key] = v; }
+        ctx.assign(ref, ctx.stream(bytes, d));
+        Object.assign(r, { done: r.done + 1, before: r.before + obj.contents.length, after: r.after + bytes.length });
+      } catch (e) { console.warn("One Editor PDF compress image:", e); imgCount(r.skip, "error"); }
+      finally { bmp?.close(); }
+    }
+    return r;
+  }
+
+  // Pictures the pages use (through Form XObjects too) → { files: [{ page, ext, bytes, w, h }], skip, warn (extracted, but not as the page shows it) }; same bytes twice ⇒ once.
+  async function extractImages(out, tell) {
+    const P = self.pdfLib, ctx = out.context, N = P.PDFName.of, look = x => (x instanceof P.PDFRef ? ctx.lookup(x) : x), seen = new Set(), found = [], hashes = new Set(), files = [], skip = {}, warn = {};
+    function walk(res, page, depth) {
+      const xo = look(look(res)?.get?.(N("XObject")));
+      if (!(xo instanceof P.PDFDict) || depth > 8) return;
+      for (const [, v] of xo.entries()) {
+        const s = look(v);
+        if (!(s instanceof P.PDFRawStream) || seen.has(v)) continue;
+        seen.add(v);
+        const sub = String(s.dict.get(N("Subtype")));
+        if (sub === "/Image") found.push([s, page]);
+        else if (sub === "/Form") walk(s.dict.get(N("Resources")), page, depth + 1);
+      }
+    }
+    out.getPages().forEach((p, k) => walk(p.node.Resources(), k + 1, 0));
+    for (const [k, [s, page]] of found.entries()) {
+      tell({ done: k, total: found.length });
+      const i = imgInfo(ctx, s.dict), kd = imgKind(i), sm = look(s.dict.get(N("SMask"))), masked = sm instanceof P.PDFRawStream || i.colorKey || look(s.dict.get(N("Mask"))) instanceof P.PDFRawStream, notes = [];
+      let bytes, ext = "jpg";
+      try {
+        if (kd.use === "dct" && !i.mask) {
+          bytes = s.contents.slice();
+          if (kd.reason === "decode" || kd.reason === "colorspace") notes.push("rawcolor");
+          if (masked) notes.push("nomask");
+        } else if (kd.reason) { imgCount(skip, kd.reason); continue; }
+        else {
+          const a = sm instanceof P.PDFRawStream ? imgInfo(ctx, sm.dict) : null;
+          if (a) a.cs = { n: 1 };
+          const alpha = a && a.w === i.w && a.h === i.h && !imgKind(a).reason && imgKind(a).use === "pixels" ? imgSamples(sm, a, 1) : null;
+          if (masked && !alpha) notes.push("nomask");
+          const c = new OffscreenCanvas(i.w, i.h);
+          c.getContext("2d").putImageData(new ImageData(toRgba(imgSamples(s, i, kd.n), i.w, i.h, kd.n, i.cs.lut, alpha), i.w, i.h), 0, 0);
+          bytes = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
+          ext = "png";
+        }
+      } catch (e) { console.warn("One Editor PDF extract image:", e); imgCount(skip, "error"); continue; }
+      const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(x => x.toString(16).padStart(2, "0")).join("");
+      if (hashes.has(h)) { imgCount(skip, "same"); continue; }
+      hashes.add(h);
+      notes.forEach(n => imgCount(warn, n));
+      files.push({ page, ext, bytes, w: i.w, h: i.h });
+    }
+    return { files, skip, warn };
+  }
+
+  // items: [{ bytes, png, W, H, x, y, w, h }] (pt) → a PDF with one picture per page.
+  async function imagesDoc(items, tell) {
+    const P = self.pdfLib, out = await P.PDFDocument.create();
+    for (const [k, it] of items.entries()) {
+      const img = it.png ? await out.embedPng(it.bytes) : await out.embedJpg(it.bytes);
+      out.addPage([it.W, it.H]).drawImage(img, { x: it.x, y: it.y, width: it.w, height: it.h });
+      tell({ done: k + 1, total: items.length });
+    }
+    return out.save({ useObjectStreams: true });
+  }
+
+  return { imgSpace, imgInfo, imgSamples, imgBitmap, imgCount, imgObjects, squeeze, extractImages, imagesDoc };
+})();
 // pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
 // useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
 const PdfEngine = (() => {
@@ -18018,7 +18309,17 @@ const PdfEngine = (() => {
   // Page i drawn into canvas c: width in CSS px (height follows), extra rotation r on top of the page's own.
   async function draw(doc, i, c, cssWidth, r = 0, task = {}) {
     const page = await doc.getPage(i + 1), rot = (page.rotate + r) % 360, base = page.getViewport({ scale: 1, rotation: rot });
-    const dpr = Math.min(window.devicePixelRatio || 1, 3), vp = page.getViewport({ scale: (cssWidth / base.width) * dpr, rotation: rot });
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    await paint(page, page.getViewport({ scale: (cssWidth / base.width) * dpr, rotation: rot }), c, task);
+    return { w: base.width, h: base.height };
+  }
+  // Page i at scale (1 = 72 dpi) into canvas c, own rotation only → its size in pt.
+  async function raster(doc, i, scale, c) {
+    const page = await doc.getPage(i + 1), base = page.getViewport({ scale: 1 });
+    await paint(page, page.getViewport({ scale }), c, {});
+    return { w: base.width, h: base.height };
+  }
+  async function paint(page, vp, c, task) {
     c.width = Math.max(1, Math.floor(vp.width));
     c.height = Math.max(1, Math.floor(vp.height));
     const g = c.getContext("2d");
@@ -18027,12 +18328,11 @@ const PdfEngine = (() => {
     // Form fields painted with their values (edited ones come from doc.annotationStorage).
     task.render = page.render({ canvas: c, canvasContext: g, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE_STORAGE });
     try { await task.render.promise; } finally { task.render = null; page.cleanup(); }
-    return { w: base.width, h: base.height };
   }
   // Size in pt (own rotation applied) — blank pages copy their neighbour's.
   async function size(doc, i) { const v = (await doc.getPage(i + 1)).getViewport({ scale: 1 }); return { w: Math.round(v.width), h: Math.round(v.height) }; }
 
-  return { load, open, close, draw, size };
+  return { load, open, close, draw, raster, size };
 })();
 // Page list → PDF bytes with @cantoo/pdf-lib in a Blob Worker: each source loaded once, copyPages once per source (shared fonts / images copied once), extra rotation + crop applied, blank pages w×h pt;
 // parts = several files from one load (split); layout = pages drawn onto new sheets (N-up, one size for all); extra = form values, bookmarks, stamps / placed images (PdfWriteParts).
@@ -18069,8 +18369,13 @@ const PdfBuild = (() => {
       if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
       return out.save({ useObjectStreams: true, updateFieldAppearances: false });
     }
-    // extra: { form: { values, flatten }, outline: [tree], marks: [per page], imgs }; say(text) reports what could not be kept.
-    async function make(docs, pages, encrypt, extra = {}, say = () => {}) {
+    // extra: { form: { values, flatten }, outline: [tree], marks: [per page], imgs, squeeze: { dpi, q } }; say(text) reports what could not be kept, tell(object) progress.
+    async function make(docs, pages, encrypt, extra = {}, say = () => {}, tell = () => {}) {
+      const out = await assemble(docs, pages, encrypt, extra, say);
+      if (extra.squeeze) tell({ squeeze: await squeeze(out, extra.squeeze, tell) });
+      return finish(out, docs, !!encrypt?.password, encrypt);
+    }
+    async function assemble(docs, pages, encrypt, extra = {}, say = () => {}) {
       const P = self.pdfLib, lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), copies = new Map(), next = new Map();
       for (const [s, d] of docs) { const list = pages.filter(p => p.s === s).map(p => p.i); if (list.length) copies.set(s, await out.copyPages(d, list)); }
       for (const p of pages) {
@@ -18087,11 +18392,20 @@ const PdfBuild = (() => {
       if (extra.form && formOk) (await fillForm(out, extra.form, font, pages)).forEach(say);
       if (extra.marks) await drawMarks(out, extra.marks, extra.imgs || [], font);
       if (extra.outline?.length) writeOutline(out, extra.outline);
-      return finish(out, docs, lock, encrypt);
+      return out;
     }
     return {
       async build({ srcs, pages, encrypt, extra }, progress) {
-        const bytes = await make(await open(srcs, pages), pages, encrypt, extra, note => progress({ note }));
+        const bytes = await make(await open(srcs, pages), pages, encrypt, extra, note => progress({ note }), progress);
+        return { $value: bytes, $transfer: [bytes.buffer] };
+      },
+      // Pictures of the pages (as they are in the sources) → { files, skip }.
+      async extract({ srcs, pages }, progress) {
+        const r = await extractImages(await assemble(await open(srcs, pages), pages, null), progress);
+        return { $value: r, $transfer: r.files.map(f => f.bytes.buffer) };
+      },
+      async images({ items }, progress) {
+        const bytes = await imagesDoc(items, progress);
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
       async parts({ srcs, parts, encrypt, extra }, progress) {
@@ -18132,7 +18446,7 @@ const PdfBuild = (() => {
       },
     };
   }
-  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts)]
+  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts), ...Object.entries(PdfImgPure), ...Object.entries(PdfImageParts)]
     .map(([k, f]) => "const " + k + " = " + f + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();";
   // Text (stamps, form values) needs fontkit + the Vietnamese font: a second worker so plain saves skip ~560 KB of script.
   const worker = BlobWorker.create({ libs: ["pdfLib"], code }), rich = BlobWorker.create({ libs: ["pdfLib", "fontkit", "pdfFontVi"], code });
@@ -18164,12 +18478,19 @@ const PdfBuild = (() => {
     for (const x of extra.imgs || []) { const bytes = await x.blob.arrayBuffer(); transfer.push(bytes); imgs.push({ id: x.id, bytes, png: x.blob.type !== "image/jpeg" }); }
     return { ...extra, imgs };
   }
-  // → Uint8Array; notes(text) hears what could not be kept (form fields).
-  async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}) {
+  // → Uint8Array; notes(text) hears what could not be kept (form fields), tell(object) the rest ({ done, total } / { squeeze } while compressing).
+  async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}, tell = () => {}) {
     const { list, transfer } = await payload(srcs, pages), ex = await extraOf(extra, transfer);
     for (const n of extra?.notes || []) notes(n);
-    return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => p?.note && notes(p.note) });
+    return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => (p?.note ? notes(p.note) : tell(p)) });
   }
+  // → { files: [{ page, ext, bytes, w, h }], skip: { reason: n } }; progress({ done, total }).
+  async function extract(srcs, pages, progress) {
+    const p = await payload(srcs, pages);
+    return worker.call("extract", { srcs: p.list, pages: bare(pages) }, { transfer: p.transfer, progress });
+  }
+  // items: [{ bytes (ArrayBuffer), png, W, H, x, y, w, h }] → Uint8Array (one picture per page).
+  const images = (items, progress) => worker.call("images", { items }, { transfer: items.map(x => x.bytes), progress });
   // parts: [[pages]] → [Uint8Array]; progress(files done); extra.marks = one list per part.
   async function parts(srcs, list, encrypt = null, progress, extra = null, notes = () => {}) {
     const p = await payload(srcs, list.flat()), ex = await extraOf(extra, p.transfer);
@@ -18181,7 +18502,7 @@ const PdfBuild = (() => {
     const p = await payload(srcs, pages);
     return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
   }
-  return { build, parts, layout, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
+  return { build, parts, layout, extract, images, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
 })();
 // 📕 PDF tab document-level edits beside the page list: bookmarks (read by pdf.js, edited in the ☰ pane, part of undo), form values (☰ pane), pictures of placed signatures;
 // what a write needs (PdfBuild extra) and their hot exit form. Bookmark node: { id, title, s, i (page of source s, -1 = none), k? (page key when added here), kids }.
@@ -18769,7 +19090,7 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted, report };
+  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted, report, pristine };
 })();
 // 📕 PDF tab "▦ Bố cục" menu: halves / crop (mm, auto white margins) / uncrop / duplex interleave are page-list edits (undo); N-up and one page size write a new PDF tab.
 const PdfLayout = (() => {
@@ -18872,6 +19193,60 @@ const PdfLayout = (() => {
 
   return { menu, halves, margins, autoCrop, sheetDialog, watch };
 })();
+// 📕 PDF many-files output (split, extracted pictures, pages as pictures): 1 ZIP · the file's folder (one Ctrl+Z in the Explorer) · another folder.
+const PdfOut = (() => {
+  const { mk } = PowerUi;
+  const LABELS = { zip: "1 file ZIP (tải xuống / chọn nơi lưu)", here: "Ghi vào folder của file (Ctrl+Z trong Explorer để bỏ)", pick: "Ghi vào folder khác…" };
+
+  // Radios for the choices that work here (dir: the file's writable folder node, or null) → { rows, value() }.
+  function choices(group, dir, saved) {
+    const list = ["zip", ...(dir ? ["here"] : []), ...(LocalFs.canDir ? ["pick"] : [])].map(v => mk("input", "", null, { type: "radio", name: group, value: v, checked: v === saved }));
+    if (!list.some(r => r.checked)) list[0].checked = true;
+    const rows = list.map(r => { const l = mk("label", "sj-opt"); l.append(r, " " + T(LABELS[r.value])); return l; });
+    return { rows, value: () => list.find(r => r.checked).value };
+  }
+
+  // Pickers first: they need the click's user activation, which is gone after a long job. → { out, dir, zip } or null (cancelled).
+  async function target(out, dir, zipName) {
+    const to = { out, dir: out === "here" ? dir : out === "pick" ? await LocalFs.pickDirectory() : null, zip: out === "zip" ? await LocalFs.saveTarget(zipName) : null };
+    return to.dir || to.zip ? to : null;
+  }
+
+  // Files into dir (a folder node with a handle); none may exist already; a failure removes what was written. → handles.
+  async function writeAll(dir, names, outs) {
+    await LocalFs.writable(dir.handle);
+    const taken = [];
+    for (const n of names) if (await LocalFs.exists(dir.handle, n)) taken.push(n);
+    if (taken.length) throw new Error(T("Đã có {n} file cùng tên trong folder ({names}) — đổi tên / xoá trước rồi chạy lại.", { n: taken.length, names: taken.slice(0, 3).join(", ") }));
+    const made = [];
+    try { for (const [k, n] of names.entries()) { const h = await dir.handle.getFileHandle(n, { create: true }); made.push(h); await LocalFs.writeHandle(h, outs[k]); } }
+    catch (e) {
+      const left = [];
+      for (const h of made) await dir.handle.removeEntry(h.name).catch(() => left.push(h.name));
+      if (left.length) e.message += " " + T("Không xoá được file ghi dở: {names}", { names: left.join(", ") });
+      throw e;
+    }
+    return made;
+  }
+
+  // One Explorer Ctrl+Z step for the file handles just made in dir. → "" or a warning sentence.
+  function undoStep(dir, made, undo) {
+    try { ExplorerDisk.reload(dir); ExplorerUndo.created(undo, made.map(h => ({ handle: h, parent: dir.handle, path: dir.path }))); return ""; }
+    catch (e) { console.warn("One Editor PDF undo step:", e); return T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }); }
+  }
+
+  // Writes names[k] ← datas[k] to the target; undo: Explorer step label for "here". → { where (for the status line), warn ("" or a sentence to add) }.
+  async function write(to, names, datas, undo) {
+    if (to.zip) {
+      await LocalFs.writeTarget(to.zip, await Zip.create(names.map((name, k) => ({ name, data: datas[k] }))));
+      return { where: to.zip.name, warn: "" };
+    }
+    const made = await writeAll(to.dir, names, datas);
+    return { where: T("folder “{name}”", { name: to.dir.name }), warn: to.out === "here" ? undoStep(to.dir, made, undo) : "" };
+  }
+
+  return { choices, target, write, writeAll, undoStep };
+})();
 // 📕 PDF split (✂ in the tab, Explorer "PDF ▸ Tách…") → ZIP or files in a folder; merge (Explorer "PDF ▸ Gộp…", demo) → a new unsaved PDF tab.
 const PdfSplitMerge = (() => {
   const { mk, button } = PowerUi;
@@ -18897,18 +19272,6 @@ const PdfSplitMerge = (() => {
     return out;
   }
 
-  // Files into dir (a folder node with a handle); none may exist already; a failure removes what was written. → handles.
-  async function writeAll(dir, names, outs) {
-    await LocalFs.writable(dir.handle);
-    const taken = [];
-    for (const n of names) if (await LocalFs.exists(dir.handle, n)) taken.push(n);
-    if (taken.length) throw new Error(T("Đã có {n} file cùng tên trong folder ({names}) — đổi tên / xoá trước rồi chạy lại.", { n: taken.length, names: taken.slice(0, 3).join(", ") }));
-    const made = [];
-    try { for (const [k, n] of names.entries()) { const h = await dir.handle.getFileHandle(n, { create: true }); made.push(h); await LocalFs.writeHandle(h, outs[k]); } }
-    catch (e) { for (const h of made) await dir.handle.removeEntry(h.name).catch(() => {}); throw e; }
-    return made;
-  }
-
   // o.dir: the file's folder node in the Explorer (writable) ⇒ "write next to the file" with one Ctrl+Z.
   async function split(t, o = {}) {
     if (!t?.srcs.length || t.busy || t.need) return;
@@ -18920,9 +19283,7 @@ const PdfSplitMerge = (() => {
     const m1 = bm.filter(m => m.depth === 1).length;
     mode[3].disabled = !m1;
     mode[4].disabled = bm.length === m1;
-    const outs = [radio("pdf-so", "zip", true), ...(o.dir ? [radio("pdf-so", "here", false)] : []), ...(LocalFs.canDir ? [radio("pdf-so", "pick", false)] : [])];
-    if (p.out) outs.forEach(r => { r.checked = r.value === p.out; });
-    if (!outs.some(r => r.checked)) outs[0].checked = true;
+    const outs = PdfOut.choices("pdf-so", o.dir, p.out);
     const plan = mk("div", "sj-plan"), val = list => list.find(r => r.checked)?.value;
     function parts() {
       const m = val(mode);
@@ -18938,33 +19299,22 @@ const PdfSplitMerge = (() => {
       plan.textContent = T("→ {n} file: {names}", { n: names.length, names: names.slice(0, 4).join(", ") + (names.length > 4 ? ", …" : "") });
     }
     for (const x of [...mode, ranges, every]) x.addEventListener("input", preview);
-    const outLabels = { zip: T("1 file ZIP (tải xuống / chọn nơi lưu)"), here: T("Ghi vào folder của file (Ctrl+Z trong Explorer để bỏ)"), pick: T("Ghi vào folder khác…") };
     const body = [lab(mode[0], " " + T("Theo khoảng (mỗi phần cách nhau dấu phẩy = 1 file):") + " ", ranges), lab(mode[1], " " + T("Mỗi") + " ", every, " " + T("trang")), lab(mode[2], " " + T("Mỗi trang 1 file")),
-      lab(mode[3], " " + T("Theo bookmark cấp 1 ({n})", { n: m1 })), lab(mode[4], " " + T("Theo bookmark cấp 1 + 2 ({n})", { n: bm.length })), mk("hr", "menu-sep"), ...outs.map(r => lab(r, " " + outLabels[r.value])), plan];
+      lab(mode[3], " " + T("Theo bookmark cấp 1 ({n})", { n: m1 })), lab(mode[4], " " + T("Theo bookmark cấp 1 + 2 ({n})", { n: bm.length })), mk("hr", "menu-sep"), ...outs.rows, plan];
     const ui = SplitJoin.dialog(T("Tách “{name}” ({n} trang)", { name: t.doc.name, n }), body, T("Tách"), async ui => {
       const r = parts();
       if (r.err || !r.list?.length) { ui.note.className = "sj-note bad"; ui.note.textContent = r.err || T("Không có trang nào để tách."); return false; }
-      const out = val(outs);
+      const out = outs.value();
       Prefs.set("pdfSplit", { mode: val(mode), ranges: ranges.value, every: +every.value || 2, out });
       PdfBuild.check(PdfEdit.srcList(t), t.pages);
-      // Pickers first: they need the click's user activation, which is gone after a long build.
-      const names = PdfSplitPlan.names(t.doc.name, r.list), dir = out === "here" ? o.dir : out === "pick" ? await LocalFs.pickDirectory() : null;
-      const zip = out === "zip" ? await LocalFs.saveTarget(PdfSplitPlan.base(t.doc.name) + "-split.zip") : null;
-      if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
+      const names = PdfSplitPlan.names(t.doc.name, r.list), to = await PdfOut.target(out, o.dir, PdfSplitPlan.base(t.doc.name) + "-split.zip");
+      if (!to) return false;
       const off = PdfLayout.watch(ui);
       const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
       const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists }), PdfEdit.noted(t)).finally(off);
-      if (!dir) {
-        await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
-        PdfEdit.report(t, T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }));
-        return true;
-      }
-      const made = await writeAll(dir, names, files);
-      if (out === "here") {
-        try { ExplorerDisk.reload(dir); ExplorerUndo.created(T("Tách “{name}” thành {n} file", { name: t.doc.name, n: made.length }), made.map(h => ({ handle: h, parent: dir.handle, path: dir.path }))); }
-        catch (e) { StatusBar.msg(T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }), "warn"); return true; }
-      }
-      PdfEdit.report(t, T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }));
+      const w = await PdfOut.write(to, names, files, T("Tách “{name}” thành {n} file", { name: t.doc.name, n: names.length }));
+      if (w.warn) t.notes.push(w.warn);
+      PdfEdit.report(t, T("✔ Đã tách thành {n} file trong {where}.", { n: names.length, where: w.where }));
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");
@@ -19037,6 +19387,323 @@ const PdfSplitMerge = (() => {
     else StatusBar.msg(T("Mở được tab PDF rồi mới tách được (cần mật khẩu / quyền đọc?)."), "warn");
   }
   return { split, merge, fromNodes, splitNode, marks };
+})();
+// 📕 PDF pages as the tab shows them (page edits, crop, signatures, form values) → pictures, drawn by pdf.js: raster compression, pages → PNG / JPEG.
+const PdfRender = (() => {
+  // Pages of t → { pdf, at: [page index], done() }: the open file when nothing changed, else a fresh build (no password). Starts t.notes afresh.
+  async function source(t, pages) {
+    const notes = PdfEdit.noted(t);
+    if (PdfEdit.pristine(t)) return { pdf: t.srcs[0].pdf, at: pages.map(p => p.i), done: () => {} };
+    await PdfDocState.ready(t);
+    const bytes = await PdfBuild.build(PdfEdit.srcList(t), pages, null, PdfDocState.extra(t, pages, {}), notes);
+    const o = await PdfEngine.open(new Blob([bytes], { type: "application/pdf" }));
+    return { pdf: o.doc, at: pages.map((_, k) => k), done: () => PdfEngine.close(o.doc) };
+  }
+
+  const stopped = () => Object.assign(new Error(T("Đã dừng.")), { stopped: true });
+  const gray = c => {
+    const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+    for (let k = 0; k < px.length; k += 4) px[k] = px[k + 1] = px[k + 2] = (px[k] * 77 + px[k + 1] * 150 + px[k + 2] * 29) >> 8;
+    g.putImageData(d, 0, 0);
+  };
+  // o: { dpi, type: "image/png" | "image/jpeg", q (0–1), gray }; onPage(k, blob, { w, h } pt) per page; ui.stopped ⇒ stops with "Đã dừng.".
+  async function each(src, o, onPage, ui = {}) {
+    const c = document.createElement("canvas");
+    try {
+      for (const [k, i] of src.at.entries()) {
+        if (ui.stopped) throw stopped();
+        const v = (await src.pdf.getPage(i + 1)).getViewport({ scale: 1 }), size = await PdfEngine.raster(src.pdf, i, PdfImgPure.rasterScale(v.width, v.height, o.dpi), c);
+        if (o.gray) gray(c);
+        const blob = await new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(T("Không vẽ được trang {n}.", { n: k + 1 })))), o.type, o.q));
+        await onPage(k, blob, size);
+      }
+    } finally { c.width = c.height = 0; }
+  }
+
+  // Raster compression: every page a JPEG at dpi (☐ gray) → PDF bytes.
+  async function rasterPdf(t, o, ui) {
+    const src = await source(t, t.pages), items = [];
+    try {
+      await each(src, { dpi: o.dpi, type: "image/jpeg", q: o.q / 100, gray: o.gray }, async (k, blob, s) => {
+        items.push({ bytes: await blob.arrayBuffer(), png: false, W: s.w, H: s.h, x: 0, y: 0, w: s.w, h: s.h });
+        ui.progress(k + 1, src.at.length, T("Đang vẽ trang {k} / {n}…", { k: k + 1, n: src.at.length }));
+      }, ui);
+    } finally { await src.done(); }
+    return PdfBuild.images(items);
+  }
+
+  return { source, each, rasterPdf };
+})();
+// 📕 PDF 🗜 compress: "keep text" (embedded pictures re-encoded as JPEG at a target dpi, in the worker) or "raster" (every page a JPEG: text no longer selectable).
+// From the tab ⇒ a new PDF tab; from the Explorer (one or more files of a folder) ⇒ <name>-compressed.pdf next to each, one Ctrl+Z. Not smaller than the original ⇒ not kept.
+const PdfSqueeze = (() => {
+  const { mk } = PowerUi;
+  const DPI = { keep: [150, 110, 72], raster: [200, 150, 100, 72] };
+  const REASONS = { mask: "mặt nạ 1 bit", jpx: "JPEG 2000", jbig2: "JBIG2", ccitt: "CCITT (fax)", filter: "bộ lọc khác", cmyk: "CMYK", colorspace: "hệ màu khác", bits: "không phải 8 bit",
+    decode: "có /Decode", colorkey: "màu trong suốt", predictor: "predictor TIFF", indexed: "bảng màu", small: "đã nhỏ", bigger: "nén không nhỏ hơn", error: "không đọc được", same: "trùng",
+    exif: "JPEG xoay theo EXIF", nomask: "mất lớp trong suốt", rawcolor: "màu có thể khác (giữ byte JPEG gốc)" };
+  // { reason: n } → "2 JBIG2, 1 CMYK".
+  const reasons = skip => Object.entries(skip || {}).map(([k, n]) => n + " " + T(REASONS[k] || k)).join(", ");
+  const sizes = (a, b) => FolderFmt.size(a) + " → " + FolderFmt.size(b) + " (" + (b < a ? "−" : "+") + Math.round(Math.abs(1 - b / a) * 100) + "%)";
+  const statLine = s => T("{n} ảnh nén lại", { n: s.done }) + (Object.keys(s.skip).length ? ", " + T("bỏ qua {list}", { list: reasons(s.skip) }) : "");
+  const lab = (...x) => { const l = mk("label", "sj-opt"); l.append(...x); return l; };
+
+  // Options (saved in Prefs "pdfSqueeze") → { rows, read() }.
+  function form(saved, locked) {
+    const mode = ["keep", "raster"].map(v => mk("input", "", null, { type: "radio", name: "pdf-zm", value: v, checked: v === (saved.mode || "keep") }));
+    const dpi = mk("select"), q = mk("input", "", null, { type: "range", min: 40, max: 90, step: 5, value: saved.q || 70 }), qv = mk("b"), gray = mk("input", "", null, { type: "checkbox", checked: !!saved.gray });
+    const grayRow = lab(gray, " " + T("Xám (bỏ màu)")), warn = mk("div", "sj-plan bad", T("Raster: mỗi trang thành 1 ảnh — mất chữ chọn / tìm được, link, form, bookmark.") + (locked ? " " + T("Bản raster không đặt mật khẩu.") : ""));
+    const now = () => mode.find(r => r.checked).value;
+    function sync() {
+      const m = now(), keep = +dpi.value || saved.dpi;
+      dpi.replaceChildren(...DPI[m].map(v => new Option(v + " dpi", v)));
+      dpi.value = DPI[m].includes(keep) ? keep : DPI[m][m === "keep" ? 0 : 1];
+      grayRow.hidden = warn.hidden = m !== "raster";
+      qv.textContent = q.value;
+    }
+    for (const x of mode) x.addEventListener("change", sync);
+    q.addEventListener("input", () => { qv.textContent = q.value; });
+    sync();
+    const rows = [lab(mode[0], " " + T("Giữ chữ — nén lại ảnh nhúng (chữ, link, form, bookmark giữ nguyên)")), lab(mode[1], " " + T("Raster — vẽ mỗi trang thành ảnh JPEG (nhỏ nhất với file scan)")),
+      lab(T("Độ phân giải tối đa:"), " ", dpi), lab(T("Chất lượng JPEG:"), " ", q, " ", qv), grayRow, warn];
+    return { rows, read: () => ({ mode: now(), dpi: +dpi.value, q: +q.value, gray: gray.checked }) };
+  }
+
+  // → { bytes, stat } (stat: keep-text summary); t: a PDF tab, or a stand-in with the same fields.
+  async function run(t, o, ui) {
+    if (o.mode === "raster") return { bytes: await PdfRender.rasterPdf(t, o, ui), stat: null };
+    await PdfDocState.ready(t);
+    let stat = null;
+    const ex = { ...(PdfDocState.extra(t, t.pages, { outline: true }) || {}), squeeze: { dpi: o.dpi, q: o.q } };
+    const bytes = await PdfBuild.build(PdfEdit.srcList(t), t.pages, PdfEdit.encryptOf(t), ex, PdfEdit.noted(t), p => {
+      if (p?.squeeze) stat = p.squeeze;
+      else if (p?.total) ui.progress(p.done, p.total, T("Đang nén ảnh {k} / {n}…", { k: p.done + 1, n: p.total }));
+    });
+    return { bytes, stat };
+  }
+  const before = t => PdfModel.used(t.pages).reduce((a, s) => a + t.srcs[s].blob.size, 0);
+
+  function dialog(t) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const f = form(Prefs.get("pdfSqueeze", {}), t.srcs[0].password != null), size0 = before(t);
+    const ui = SplitJoin.dialog(T("🗜 Nén “{name}” ({size})", { name: t.doc.name, size: FolderFmt.size(size0) }), f.rows, T("Nén"), async ui => {
+      const o = f.read();
+      Prefs.set("pdfSqueeze", o);
+      PdfBuild.check(PdfEdit.srcList(t), t.pages);
+      const off = PdfLayout.watch(ui), r = await run(t, o, ui).finally(off), line = sizes(size0, r.bytes.length) + (r.stat ? " · " + statLine(r.stat) : "");
+      if (r.bytes.length >= size0) { ui.note.className = "sj-note warn"; ui.note.textContent = T("Bản nén không nhỏ hơn ({line}) — giữ nguyên file gốc.", { line }); return false; }
+      const name = PdfSplitPlan.base(t.doc.name) + "-compressed.pdf";
+      await PdfEdit.toTab(t, r.bytes, name);
+      PdfEdit.report(t, T("🗜 “{name}”: {line} (chưa lưu).", { name, line }));
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+  }
+
+  // Explorer: PDF files of one writable folder, one after another; the result table stays in the dialog.
+  function fromNodes(nodes) {
+    const f = form(Prefs.get("pdfSqueeze", {}), false), table = mk("table", "pdt-ztable"), dir = nodes[0].parent;
+    const ui = SplitJoin.dialog(T("🗜 Nén {n} file PDF", { n: nodes.length }), [...f.rows, table], T("Nén"), async ui => {
+      const o = f.read(), made = [];
+      Prefs.set("pdfSqueeze", o);
+      const head = mk("tr");
+      head.append(mk("th", "", T("File")), mk("th", "", T("Kết quả")));
+      table.replaceChildren(head);
+      const off = PdfLayout.watch(ui);
+      let halted = false;
+      try {
+        for (const node of nodes) {
+          if ((halted = ui.stopped)) break;
+          const cell = mk("td", "", "…"), tr = mk("tr"), name = PdfSplitPlan.base(node.name) + "-compressed.pdf";
+          tr.append(mk("td", "", node.name), cell);
+          table.append(tr);
+          let x = null;
+          try {
+            if (await LocalFs.exists(dir.handle, name)) { cell.textContent = T("bỏ qua (đã có “{name}”)", { name }); continue; }
+            const { file } = await node.read();
+            if (!(x = await PdfEdit.openFile(file))) { cell.textContent = T("bỏ qua (cần mật khẩu)"); continue; }
+            if (o.mode === "raster" && x.password != null) { cell.textContent = T("bỏ qua (bản raster không giữ được mật khẩu)"); continue; }
+            const t = { doc: { name: node.name }, srcs: [{ name: node.name, blob: file, pdf: x.pdf, n: x.n, password: x.password }], pages: PdfModel.init(x.n), form: {}, imgs: new Map(), flatten: false };
+            PdfBuild.check(PdfEdit.srcList(t), t.pages);
+            const r = await run(t, o, ui), line = sizes(file.size, r.bytes.length) + (r.stat ? " · " + statLine(r.stat) : "") + (t.notes?.length ? " · " + T("Lưu ý: {msg}", { msg: t.notes.join(" · ") }) : "");
+            if (r.bytes.length >= file.size) { cell.textContent = T("không nhỏ hơn — giữ file gốc ({line})", { line }); continue; }
+            made.push(...await PdfOut.writeAll(dir, [name], [r.bytes]));
+            cell.textContent = line;
+          } catch (e) { cell.textContent = e.message; cell.className = "bad"; if ((halted = !!e.stopped)) break; }
+          finally { if (x) PdfEngine.close(x.pdf); }
+        }
+      } finally { off(); }
+      const warn = made.length ? PdfOut.undoStep(dir, made, T("Nén {n} file PDF", { n: made.length })) : "";
+      ui.note.className = "sj-note" + (halted || warn ? " warn" : "");
+      ui.note.textContent = (halted ? T("Đã dừng.") + " " : "") + T("Xong: ghi {n} file nhỏ hơn cạnh file gốc (Ctrl+Z trong Explorer để bỏ).", { n: made.length }) + (warn ? " " + warn : "");
+      return false;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+  }
+
+  return { dialog, fromNodes, reasons };
+})();
+// 📕 PDF 🖼 menu: 🗜 compress · pictures pulled out of the file (JPEG as stored, the rest as PNG, same picture once) · pages → PNG / JPEG (1 page ⇒ a 🖼 image tab) — ZIP or folder.
+const PdfImgOut = (() => {
+  const { mk } = PowerUi, E = (label, run) => TabMenu.entry(label, "", run);
+  const lab = (text, ...x) => { const l = mk("label", "sj-opt"); l.append(T(text), " ", ...x); return l; };
+  const pad = n => String(n).padStart(3, "0");
+  // Range box prefilled with the selection (empty = every page) → { box, read() → { idx } | { err } }.
+  function range(t) {
+    const sel = t.pages.map((p, k) => (t.sel.has(p.k) ? k : -1)).filter(k => k >= 0);
+    const box = mk("input", "pdt-range", null, { type: "text", value: sel.length && sel.length < t.pages.length ? PdfRange.format(sel) : "", placeholder: T("tất cả"), spellcheck: false });
+    const read = () => {
+      const r = box.value.trim() ? PdfRange.parse(box.value, t.pages.length) : { pages: t.pages.map((_, k) => k) };
+      return r.err ? { err: T("Khoảng trang không hiểu được: “{part}”", { part: r.err }) } : { idx: [...new Set(r.pages)].sort((a, b) => a - b) };
+    };
+    return { box, read };
+  }
+  const bad = (ui, text) => { ui.note.className = "sj-note bad"; ui.note.textContent = text; return false; };
+
+  function extract(t, o = {}) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const r0 = range(t), outs = PdfOut.choices("pdf-io", o.dir, Prefs.get("pdfImgOut", "zip")), base = PdfSplitPlan.base(t.doc.name);
+    const ui = SplitJoin.dialog(T("🖼 Trích ảnh gốc từ “{name}”", { name: t.doc.name }), [lab("Trang:", r0.box), mk("div", "sj-plan", T("Ảnh JPEG giữ nguyên byte gốc, ảnh khác ra PNG; ảnh dùng nhiều lần chỉ lấy 1 lần.")), mk("hr", "menu-sep"), ...outs.rows], T("Trích"), async ui => {
+      const r = r0.read();
+      if (r.err) return bad(ui, r.err);
+      const idx = r.idx.filter(k => t.pages[k].s >= 0), pages = idx.map(k => t.pages[k]), out = outs.value();
+      if (!pages.length) return bad(ui, T("Không có trang nào để đọc."));
+      Prefs.set("pdfImgOut", out);
+      PdfBuild.check(PdfEdit.srcList(t), pages);
+      const to = await PdfOut.target(out, o.dir, base + "-images.zip");
+      if (!to) return false;
+      const off = PdfLayout.watch(ui);
+      const res = await PdfBuild.extract(PdfEdit.srcList(t), pages, p => ui.progress(p.done, p.total, T("Đang đọc ảnh {k} / {n}…", { k: p.done + 1, n: p.total }))).finally(off);
+      const skip = Object.keys(res.skip).length ? " " + T("Bỏ qua: {list}.", { list: PdfSqueeze.reasons(res.skip) }) : "";
+      if (!res.files.length) return bad(ui, T("Không có ảnh nào trích được.") + skip);
+      const per = new Map(), names = res.files.map(f => { const no = idx[f.page - 1] + 1, n = (per.get(no) || 0) + 1; per.set(no, n); return base + "-p" + pad(no) + "-" + n + "." + f.ext; });
+      const w = await PdfOut.write(to, names, res.files.map(f => f.bytes), T("Trích {n} ảnh từ “{name}”", { n: names.length, name: t.doc.name }));
+      const notes = PdfEdit.noted(t);
+      if (Object.keys(res.warn).length) notes(PdfSqueeze.reasons(res.warn));
+      if (w.warn) notes(w.warn);
+      PdfEdit.report(t, T("✔ Đã trích {n} ảnh vào {where}.", { n: names.length, where: w.where }) + skip);
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+  }
+
+  function toImages(t, o = {}) {
+    if (!t?.srcs.length || t.busy || t.need) return;
+    const p0 = Prefs.get("pdfToImg", {}), r0 = range(t), outs = PdfOut.choices("pdf-io", o.dir, p0.out), base = PdfSplitPlan.base(t.doc.name);
+    const fmt = mk("select"), dpi = mk("input", "sj-num", null, { type: "number", min: 72, max: 300, step: 1, value: p0.dpi || 150 }), q = mk("input", "sj-num", null, { type: "number", min: 50, max: 100, step: 5, value: p0.q || 90 });
+    fmt.append(new Option("PNG", "png"), new Option("JPEG", "jpg"));
+    fmt.value = p0.fmt || "png";
+    const qRow = lab("Chất lượng JPEG:", q), plan = mk("div", "sj-plan");
+    const update = () => {
+      qRow.hidden = fmt.value !== "jpg";
+      const r = r0.read();
+      plan.className = "sj-plan" + (r.err ? " bad" : "");
+      plan.textContent = r.err || (r.idx.length === 1 ? T("1 trang → mở ảnh trong tab 🖼 ở view bên cạnh.") : T("→ {n} ảnh.", { n: r.idx.length }));
+    };
+    for (const x of [fmt, r0.box]) x.addEventListener("input", update);
+    const ui = SplitJoin.dialog(T("📷 Xuất trang thành ảnh — “{name}”", { name: t.doc.name }), [lab("Trang:", r0.box), lab("Định dạng:", fmt, " ", T("DPI:"), " ", dpi), qRow, plan, mk("hr", "menu-sep"), ...outs.rows], T("Xuất"), async ui => {
+      const r = r0.read();
+      if (r.err) return bad(ui, r.err);
+      const o2 = { fmt: fmt.value, dpi: Math.min(300, Math.max(72, +dpi.value || 150)), q: Math.min(100, Math.max(50, +q.value || 90)), out: outs.value() }, one = r.idx.length === 1;
+      Prefs.set("pdfToImg", o2);
+      const to = one ? null : await PdfOut.target(o2.out, o.dir, base + "-pages.zip");
+      if (!one && !to) return false;
+      const pages = r.idx.map(k => t.pages[k]), type = o2.fmt === "png" ? "image/png" : "image/jpeg", datas = [];
+      const off = PdfLayout.watch(ui);
+      try {
+        const src = await PdfRender.source(t, pages);
+        try { await PdfRender.each(src, { dpi: o2.dpi, type, q: o2.q / 100 }, async (k, blob) => { datas.push(new Uint8Array(await blob.arrayBuffer())); ui.progress(k + 1, pages.length, T("Đang vẽ trang {k} / {n}…", { k: k + 1, n: pages.length })); }, ui); }
+        finally { await src.done(); }
+      } finally { off(); }
+      const names = r.idx.map(k => base + "-p" + pad(k + 1) + "." + o2.fmt);
+      if (one) {
+        await ImageTab.open(new File([datas[0]], names[0], { type }), { name: names[0], gi: Views.count > 1 ? Views.other(Math.max(0, Views.where(t.doc.id))) : Views.focused });
+        PdfEdit.report(t, T("Đã mở trang {n} thành ảnh “{name}” (chưa lưu).", { n: r.idx[0] + 1, name: names[0] }));
+        return true;
+      }
+      const w = await PdfOut.write(to, names, datas, T("Xuất {n} trang của “{name}” thành ảnh", { n: names.length, name: t.doc.name }));
+      if (w.warn) t.notes.push(w.warn);
+      PdfEdit.report(t, T("✔ Đã xuất {n} trang thành ảnh vào {where}.", { n: names.length, where: w.where }));
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+    update();
+  }
+
+  function menu(t, at) {
+    const r = at.getBoundingClientRect();
+    TabMenu.show([mk("div", "menu-head", T("Nén & ảnh")), E(T("🗜 Nén PDF…"), () => PdfSqueeze.dialog(t)), E(T("🖼 Trích ảnh gốc (ZIP / folder)…"), () => extract(t)),
+      E(T("📷 Xuất trang thành ảnh PNG / JPEG…"), () => toImages(t))], r.left, r.bottom);
+  }
+
+  return { menu, extract, toImages };
+})();
+// 📕 Pictures → 1 PDF (Explorer "Ảnh ▸ Gộp thành PDF…", demo): order ▲ ▼ ✕, page = the picture's size / A4 / Letter (turned to the picture), margin → a new unsaved PDF tab.
+const ImagesToPdf = (() => {
+  const { mk, button } = PowerUi, MM = 72 / 25.4;
+  const SHEETS = { image: null, a4: [595.28, 841.89], letter: [612, 792] };
+  const lab = (...x) => { const l = mk("label", "sj-opt"); l.append(...x); return l; };
+
+  // File → { bytes, png, w, h }: JPEG / PNG kept as they are (an EXIF-turned JPEG is redrawn upright), other formats redrawn as PNG.
+  async function prep(file) {
+    const head = new Uint8Array(await file.slice(0, 65536).arrayBuffer()), jpg = head[0] === 0xff && head[1] === 0xd8, png = head[0] === 0x89 && head[1] === 0x50;
+    const bmp = await createImageBitmap(file);
+    try {
+      if (png || (jpg && PdfImgPure.jpegOrientation(head) === 1)) return { bytes: await file.arrayBuffer(), png, w: bmp.width, h: bmp.height };
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      c.getContext("2d").drawImage(bmp, 0, 0);
+      const blob = await c.convertToBlob(jpg ? { type: "image/jpeg", quality: 0.92 } : { type: "image/png" });
+      return { bytes: await blob.arrayBuffer(), png: !jpg, w: bmp.width, h: bmp.height };
+    } finally { bmp.close(); }
+  }
+
+  // items: [{ name, file }] in order.
+  async function open(items) {
+    const rows = [], bad = [];
+    for (const it of items) {
+      try { rows.push({ name: it.name, ...(await prep(it.file)) }); }
+      catch (e) { console.warn("One Editor images → PDF:", e); bad.push(T("Không đọc được ảnh “{name}”: {msg}", { name: it.name, msg: e.message })); }
+    }
+    if (!rows.length) return void StatusBar.msg(bad.join(" · "), "bad");
+    const p0 = Prefs.get("imagesToPdf", {}), list = mk("div", "pdt-mlist"), sheet = mk("select"), margin = mk("input", "sj-num", null, { type: "number", min: 0, max: 50, step: 1, value: p0.margin ?? 0 });
+    const auto = mk("input", "", null, { type: "checkbox", checked: p0.auto !== false }), autoRow = lab(auto, " " + T("Xoay khổ giấy theo hướng từng ảnh (dọc / ngang)")), plan = mk("div", "sj-plan");
+    sheet.append(new Option(T("Theo cỡ ảnh"), "image"), new Option("A4", "a4"), new Option("Letter", "letter"));
+    sheet.value = p0.sheet || "image";
+    function paint() {
+      list.replaceChildren(...rows.map((r, k) => {
+        const row = mk("div", "pdt-mrow"), up = button("▲", () => { [rows[k - 1], rows[k]] = [rows[k], rows[k - 1]]; paint(); }, T("Lên")), down = button("▼", () => { [rows[k + 1], rows[k]] = [rows[k], rows[k + 1]]; paint(); }, T("Xuống"));
+        const drop = button("✕", () => { rows.splice(k, 1); paint(); }, T("Bỏ ảnh này"));
+        up.disabled = !k;
+        down.disabled = k === rows.length - 1;
+        drop.disabled = rows.length < 2;
+        row.append(mk("b", "", (k + 1) + ". " + r.name), mk("span", "pdt-mn", r.w + " × " + r.h), up, down, drop);
+        return row;
+      }));
+      update();
+    }
+    function update() {
+      autoRow.hidden = sheet.value === "image";
+      plan.textContent = T("→ {n} trang, tab PDF mới chưa lưu.", { n: rows.length });
+    }
+    sheet.addEventListener("input", update);
+    const ui = SplitJoin.dialog(T("Gộp {n} ảnh thành PDF", { n: rows.length }), [list, lab(T("Khổ trang:"), " ", sheet, " " + T("Lề (mm):") + " ", margin), autoRow, plan], T("Tạo PDF"), async ui => {
+      const o = { sheet: sheet.value, margin: Math.min(50, Math.max(0, +margin.value || 0)), auto: auto.checked };
+      Prefs.set("imagesToPdf", o);
+      const items = rows.map(r => ({ bytes: r.bytes.slice(0), png: r.png, ...PdfImgPure.imgPlace(r.w, r.h, SHEETS[o.sheet], o.margin * MM, o.auto) }));
+      const off = PdfLayout.watch(ui);
+      const bytes = await PdfBuild.images(items, p => ui.progress(p.done, p.total, T("Đang ghép ảnh {k} / {n}…", { k: p.done, n: p.total }))).finally(off);
+      const name = rows[0].name.replace(/\.[^.]+$/, "") + (rows.length > 1 ? "-merged" : "") + ".pdf";
+      await PdfEdit.toTab(null, bytes, name);
+      StatusBar.msg(T("Đã ghép {n} ảnh thành “{name}” (chưa lưu).", { n: rows.length, name }), "good");
+      return true;
+    });
+    ui.dlg.classList.add("pdt-dlg");
+    if (bad.length) { ui.note.className = "sj-note warn"; ui.note.textContent = bad.join(" · "); }
+    paint();
+  }
+
+  const fromNodes = async nodes => open(await Promise.all(nodes.map(async n => ({ name: n.name, file: (await n.read()).file }))));
+  return { open, fromNodes };
 })();
 // ✍ Signature pad: draw with mouse / pen / finger (transparent background, trimmed to the ink) or pick a PNG / JPEG; ☐ remember it in this browser (IndexedDB, off by default). → { blob, w, h } | null.
 const PdfSignPad = (() => {
@@ -19619,6 +20286,7 @@ const PdfView = (() => {
       insert: btn("＋📄 ▾", "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…", () => insertMenu(t)),
       layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
       split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
+      img: btn("🗜 ▾", "Nén PDF, trích ảnh gốc, xuất trang thành ảnh…", () => PdfImgOut.menu(t, ui.b.img)),
       sign: btn("✍", "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…", () => PdfMarks.start(t)),
       stamp: btn("🏷", "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…", () => PdfStamp.dialog(t)),
       side: btn("☰", "Bookmark và form (khung bên phải)", () => PdfSide.toggle(t)),
@@ -19714,7 +20382,7 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "img", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
     ui.b.side.classList.toggle("on", !!t.side);
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;
@@ -19766,6 +20434,8 @@ Object.assign(PowerDemos, (() => {
   const MERGE = "# Merge / duplex demo (fake)\n\nThe merge dialog has `scan-fronts.pdf` (pages 1, 3, 5) and `scan-backs.pdf` (pages 6, 4, 2 — backs scanned last page first).\n- Interleave + reversed backs is on: Merge ⇒ a new PDF tab with pages 1–6 in order.\n- ▲ ▼ reorder, a range box per file (`1-2`, `odd`…), ✕ drops a file. In the Explorer: select PDFs ▸ right-click ▸ PDF ▸ Merge… / Split PDF….\n";
   const SIGN = "# Sign · stamp · form · bookmarks demo (fake)\n\n`service-agreement-demo.pdf` in View 1 has a form and 2 bookmarks.\n- ☰ opens the right pane: 🔖 Bookmarks (click = go to the page; ＋ adds one for the selected page, ✎ / F2 renames, ↑ ↓ ← → reorder / nest) and 📝 Form (type values — they show on the page; ☐ Flatten on save).\n- ✍ draws (mouse, pen, finger) or picks a PNG / JPEG signature and places it on the page: drag it, ◢ resizes, ⧉ copies it to other pages, ✕ removes it. Ctrl+Z undoes.\n- 🏷 stamps page numbers, Bates numbers, a header / footer or a text / picture watermark into a new PDF tab (live preview in the dialog).\n- 💾 / ⬇ writes the signatures, form values and bookmarks into the PDF (nothing is sent anywhere).\n";
   const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
+  const PHOTOS = "# Compress · pictures demo (fake)\n\n`photo-album-demo.pdf` in View 1 has 3 pages: a large noisy photo (JPEG 2400 × 1600), a logo with a transparent background (PNG) and a text page.\n- 🗜 ▾ → **Compress PDF…**: *Keep text* scales the photo down to the chosen DPI and saves it again as JPEG; text stays selectable. *Raster* turns every page into a picture (good for scans, text is lost). A result that is not smaller keeps the original.\n- 🗜 ▾ → **Extract original pictures**: the JPEG comes out byte for byte, the PNG with its transparency, into a ZIP or a folder.\n- 🗜 ▾ → **Export pages as images**: PNG / JPEG at 72–300 DPI; 1 page ⇒ an image tab, more ⇒ ZIP / folder.\n- Explorer (opened folder): select several PDFs → right-click → PDF → **Compress PDF…** (a result table, smaller copies saved next to them); select pictures → Image → **Merge into PDF…**.\n";
+  const IMAGES = "# Pictures → PDF demo (fake)\n\nThe dialog lists 3 made-up pictures (JPEG landscape, PNG portrait, WebP square).\n- ▲ ▼ reorder, ✕ drops one.\n- Page size: the picture's own size, A4 or Letter (each sheet turned to the picture), margin in mm.\n- Create PDF ⇒ a new unsaved PDF tab; save it with Ctrl+S.\n";
   const PAGES = [
     ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
     ["1. Summary", "Revenue grew 12% quarter on quarter; costs stayed flat."],
@@ -19845,6 +20515,35 @@ Object.assign(PowerDemos, (() => {
     const bytes = await sample(), P = globalThis.OEWorkerLibs.pdfLib(), all = await P.PDFDocument.load(bytes), part = async idx => { const d = await P.PDFDocument.create(); (await d.copyPages(all, idx)).forEach(p => d.addPage(p)); return d.save(); };
     return [file(await part([0, 2, 4]), "scan-fronts.pdf"), file(await part([5, 3, 1]), "scan-backs.pdf")];
   }
+  // Canvas picture: a noisy sunset (hard to compress), or a logo on a transparent background.
+  function picture(w, h, type, logo) {
+    const c = new OffscreenCanvas(w, h), g = c.getContext("2d");
+    if (logo) {
+      g.fillStyle = "#0e7490"; g.beginPath(); g.arc(w / 2, h / 2, h * 0.42, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = "bold " + Math.round(h * 0.3) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DT", w / 2, h / 2);
+    } else {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#1e3a8a"); sky.addColorStop(0.6, "#f97316"); sky.addColorStop(1, "#0f172a");
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      const img = g.getImageData(0, 0, w, h), d = img.data;
+      for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 60; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+      g.putImageData(img, 0, 0);
+    }
+    return c.convertToBlob(type === "image/png" ? { type } : { type, quality: 0.95 });
+  }
+  async function album() {
+    await VendorPaths.load("pdfLib");
+    const P = globalThis.OEWorkerLibs.pdfLib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica);
+    const jpg = await doc.embedJpg(await (await picture(2400, 1600, "image/jpeg")).arrayBuffer()), png = await doc.embedPng(await (await picture(600, 600, "image/png", true)).arrayBuffer());
+    const a = doc.addPage([842, 595]), b = doc.addPage([595, 842]), c = doc.addPage([595, 842]);
+    a.drawImage(jpg, { x: 0, y: 0, width: 842, height: 595 });
+    b.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: P.rgb(0.94, 0.97, 0.98) });
+    b.drawImage(png, { x: 148, y: 300, width: 300, height: 300 });
+    b.drawText("Demo Trading Co. logo (transparent PNG)", { x: 148, y: 270, size: 12, font });
+    ["Photo album (demo)", "Page 1: a 2400 x 1600 photo with noise, saved as JPEG at 95 %.", "Page 2: a logo with a transparent background (PNG + soft mask).", "Page 3: this text stays selectable after Compress - Keep text."].forEach((s, k) => c.drawText(s, { x: 40, y: 780 - k * 24, size: k ? 12 : 20, font }));
+    return doc.save();
+  }
+  const pics = async () => [new File([await picture(1600, 1000, "image/jpeg")], "sunset-landscape.jpg", { type: "image/jpeg" }), new File([await picture(500, 800, "image/png", true)], "logo-portrait.png", { type: "image/png" }), new File([await picture(900, 900, "image/webp")], "square-sketch.webp", { type: "image/webp" })];
   const file = (bytes, name) => new File([bytes], name, { type: "application/pdf" });
   const run = make => () => make().catch(e => StatusBar.msg(e.message, "bad"));
 
@@ -19853,6 +20552,8 @@ Object.assign(PowerDemos, (() => {
     "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
     "pdf-merge": { payload: () => ({ v: 1, views: [[], [t("pdf-merge-demo.md", MERGE, "Markdown")]] }), after: run(async () => PdfSplitMerge.merge((await duplex()).map(f => ({ name: f.name, file: f })), { interleave: true, reverse: true })) },
     "pdf-sign": { payload: () => ({ v: 1, views: [[], [t("pdf-sign-demo.md", SIGN, "Markdown")]] }), after: run(async () => PdfTab.open(file(await agreement(), "service-agreement-demo.pdf"), { gi: 0 })) },
+    "pdf-photos": { payload: () => ({ v: 1, views: [[], [t("pdf-photos-demo.md", PHOTOS, "Markdown")]] }), after: run(async () => PdfTab.open(file(await album(), "photo-album-demo.pdf"), { gi: 0 })) },
+    "pdf-from-images": { payload: () => ({ v: 1, views: [[], [t("images-to-pdf-demo.md", IMAGES, "Markdown")]] }), after: run(async () => ImagesToPdf.open((await pics()).map(f => ({ name: f.name, file: f })))) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
   };
 })());

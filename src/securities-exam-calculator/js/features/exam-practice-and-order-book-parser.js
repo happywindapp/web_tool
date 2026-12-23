@@ -120,8 +120,8 @@ const ExamHelper = (() => {
     const lot = () => (1 + Math.floor(rng() * 6)) * 500;
     const rows = [];
     if (mode === "call") {
-      const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
-      if (exch === "HOSE" || mkt === "ATC") {
+      if (exch === "HOSE" || exch === "HNX") {
+        const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
         rows.push({ t: "09:01", name: "M1", side: "B", type: mkt, price: "", qty: lot() });
         rows.push({ t: "09:02", name: "B1", side: "S", type: mkt, price: "", qty: lot() });
       }

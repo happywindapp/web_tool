@@ -177,7 +177,7 @@
 // @include js/extras/image-ocr-plan-pure.js
 // @include js/extras/image-ocr-worker-and-text-tab.js
 // @include js/extras/image-ocr-demos.js
-// PDF tab (phase 18b–d): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
+// PDF tab (phase 18b–e): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, compress / pictures, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
 // @include js/i18n/en-one-editor-pdf-strings.js
 // @include js/pdf/pdf-page-range-parse-pure.js
 // @include js/pdf/pdf-page-model-pure.js
@@ -186,6 +186,8 @@
 // @include js/pdf/pdf-stamp-layout-pure.js
 // @include js/pdf/pdf-outline-tree-pure.js
 // @include js/pdf/pdf-write-form-outline-marks-worker.js
+// @include js/pdf/pdf-image-pure.js
+// @include js/pdf/pdf-image-worker-ops.js
 // @include js/pdf/pdfjs-loader-and-worker-port.js
 // @include js/pdf/pdf-build-from-page-model.js
 // @include js/pdf/pdf-doc-state-outline-form.js
@@ -193,7 +195,12 @@
 // @include js/pdf/pdf-tab-page-viewer.js
 // @include js/pdf/pdf-tab-toolbar-and-menus.js
 // @include js/pdf/pdf-page-layout-actions.js
+// @include js/pdf/pdf-output-zip-or-folder.js
 // @include js/pdf/pdf-split-merge-dialogs.js
+// @include js/pdf/pdf-render-pages-to-images.js
+// @include js/pdf/pdf-compress-dialog.js
+// @include js/pdf/pdf-image-export-dialogs.js
+// @include js/pdf/images-to-pdf.js
 // @include js/pdf/pdf-signature-pad.js
 // @include js/pdf/pdf-signature-place.js
 // @include js/pdf/pdf-stamp-dialog.js

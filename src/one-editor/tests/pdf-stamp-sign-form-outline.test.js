@@ -15,7 +15,7 @@ ctx.T = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o?.[k] ?? m);
 ctx.PdfTab = { KEEP: 20 << 20 };
 ctx.self = ctx;
 for (const [f, name] of [["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-outline-tree-pure.js", "PdfOutlineTree"],
-  ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"], ["js/pdf/pdf-doc-state-outline-form.js", "PdfDocState"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+  ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"], ["js/pdf/pdf-doc-state-outline-form.js", "PdfDocState"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const { PdfStampPure: S, PdfOutlineTree: O, PdfDocState, PdfGeom } = ctx;
 const plain = x => JSON.parse(JSON.stringify(x));
 const near = (a, b) => a.forEach((v, k) => assert.ok(Math.abs(v - b[k]) < 1e-6, `${a} ≈ ${b}`));

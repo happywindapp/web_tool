@@ -847,6 +847,9 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pdt-fld.on > .pdt-fld-name { font-weight:600; }
   .pdt-fld-name { align-self:flex-start; background:none; border:0; padding:0; color:var(--acc); cursor:pointer; font:inherit; text-align:left; overflow-wrap:anywhere; }
   .pdt-fld > input[type=checkbox] { align-self:flex-start; }
+  .pdt-ztable { width:100%; border-collapse:collapse; margin:6px 0; font-size:.92em; }
+  .pdt-ztable th, .pdt-ztable td { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .pdt-ztable td.bad { color:var(--bad, #b91c1c); }
   .pdt-side-foot > .sj-opt { flex-wrap:nowrap; align-items:flex-start; margin:0; }
   .pdt-fld-in { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
   .pdt-side-foot { display:flex; flex-direction:column; gap:6px; padding:8px; border-top:1px solid var(--line); margin-top:auto; }
@@ -4306,6 +4309,10 @@ I18n.add({
   "PDF: ký, đóng dấu, điền form, bookmark": "PDF: sign, stamp, fill a form, bookmarks",
   "Gộp {n} file thành 1 PDF…": "Merge {n} files into 1 PDF…",
   "Tách PDF…": "Split PDF…",
+  "PDF: nén, trích ảnh gốc, xuất trang thành ảnh": "PDF: compress, extract pictures, export pages as images",
+  "PDF: gộp nhiều ảnh thành 1 PDF": "PDF: merge several pictures into 1 PDF",
+  "Gộp thành PDF…": "Merge into PDF…",
+  "Nén PDF…": "Compress PDF…",
 });
 // English strings for the phase 16 cleanup (main page): format result for a changed tab, language pack load failure, conflict without an editor tab — keyed by the Vietnamese source.
 I18n.add({
@@ -8060,7 +8067,7 @@ ${body(40)}
 })();
 // Phase 18 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/pdf/pdf-demos.js).
 (() => {
-  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)", "pdf-sign": "PDF: ký, đóng dấu, điền form, bookmark" };
+  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)", "pdf-sign": "PDF: ký, đóng dấu, điền form, bookmark", "pdf-photos": "PDF: nén, trích ảnh gốc, xuất trang thành ảnh", "pdf-from-images": "PDF: gộp nhiều ảnh thành 1 PDF" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
@@ -21264,11 +21271,12 @@ const FileOps = (() => {
     if (nodes.every(n => !n.dir && ImageKit.isName(n.name))) {
       const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode)), conv = nodes.every(n => IMG.test(n.name));
       out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Lấy text (OCR)"), "", () => PowerTools.use(() => ImageOcr.fromNodes(nodes))),
-        ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))] : [])]));
+        ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize")), E(T("Gộp thành PDF…"), "", () => PowerTools.use(() => ImagesToPdf.fromNodes(nodes)))] : [])]));
     }
     if (nodes.every(n => !n.dir && /\.pdf$/i.test(n.name))) {
       const pdf = run => () => PowerTools.use(run);
-      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0])))]));
+      const zip = disk && nodes.every(n => n.parent === nodes[0].parent) ? [E(T("Nén PDF…"), "", pdf(() => PdfSqueeze.fromNodes(nodes)))] : [];
+      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0]))), ...zip]));
     }
     return out;
   }

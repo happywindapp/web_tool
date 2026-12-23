@@ -35,8 +35,11 @@
 
   .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(13em, 1fr)); gap:8px; margin-bottom:14px; }
   .res { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--code); }
+  .res-top { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; }
   .res .lbl { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
   .res .val { font-size:calc(18px * var(--ui-k, 1)); font-weight:650; word-break:break-word; }
+  .copy-num { padding:0 5px; font-size:calc(12px * var(--ui-k, 1)); border:1px solid transparent; background:transparent; color:var(--muted); border-radius:4px; opacity:.7; cursor:pointer; }
+  .copy-num:hover { opacity:1; border-color:var(--line); background:var(--btn); color:var(--ink); }
   .res.main { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); grid-column:1 / -1; }
   .res.main .val { font-size:calc(24px * var(--ui-k, 1)); color:var(--acc); }
   :root[data-theme="dark"] .res.main .val { color:#67e8f9; }
@@ -106,10 +109,47 @@
   .sol-chart .bar-pos { fill:var(--good); opacity:.8; }
   .sol-chart .bar-neg { fill:var(--bad); opacity:.8; }
   .sol-chart .dot { fill:var(--acc); stroke:var(--panel); stroke-width:2; }
+  .sol-chart .dot-alt { fill:#f59e0b; stroke:var(--panel); stroke-width:1.8; }
+  .sol-chart .dot-good { fill:var(--good); stroke:var(--panel); stroke-width:1.8; }
+  .sol-chart .dot-bad { fill:var(--bad); stroke:var(--panel); stroke-width:1.8; }
   .sol-chart .tree-box { fill:var(--code); stroke:var(--acc); stroke-width:1.3; }
   .sol-chart .tree-edge { stroke:var(--muted); stroke-width:1.3; }
   .sol-chart .lbl { fill:var(--ink); font-size:10.5px; font-family:system-ui, -apple-system, sans-serif; }
   .sol-chart .lbl.strong { font-weight:700; fill:var(--acc); }
+
+  /* Goal Seek, Sensitivity, Reverse Finder, Casio Tips, Order-book Replay & Exam Drill */
+  .tool-panel, .casio-tip { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:10px 0; background:var(--code); }
+  .tool-panel summary, .casio-tip summary { cursor:pointer; font-weight:650; font-size:calc(13.5px * var(--ui-k, 1)); color:var(--acc); list-style-position:inside; }
+  .casio-tip ul { margin:8px 0 2px; padding-left:1.4em; display:grid; gap:4px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .panel-body { margin-top:10px; }
+  .gs-row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-bottom:8px; }
+  .gs-lbl { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); flex:1 1 10em; min-width:8em; }
+  .gs-lbl select, .gs-lbl input { font:inherit; font-size:calc(13px * var(--ui-k, 1)); padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .gs-res { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+  table.grid td.pick-cell { background:color-mix(in srgb, var(--acc) 22%, var(--panel)); font-weight:700; }
+
+  .finder-box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--code); }
+  .finder-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(12em, 1fr)); gap:8px; margin:6px 0 8px; }
+  .finder-row input { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .finder-pills { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+  .finder-pills button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; border-radius:999px; }
+  .finder-hit { flex-direction:column; align-items:flex-start; gap:3px; }
+  .finder-hit .hist-s { white-space:normal; }
+
+  .replay-box { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:10px 0; background:var(--code); }
+  .replay-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .replay-nav { display:inline-flex; gap:4px; align-items:center; }
+  .replay-nav button { padding:2px 8px; }
+  .replay-pos { font-size:calc(12.5px * var(--ui-k, 1)); font-weight:650; padding:0 6px; }
+  .replay-desc { font-size:calc(13px * var(--ui-k, 1)); margin-bottom:8px; line-height:1.45; }
+
+  .practice-pick { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0; font-size:calc(13px * var(--ui-k, 1)); }
+  .practice-pick select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .drill-opts { display:grid; gap:8px; margin:10px 0 14px; }
+  .drill-opts label { display:inline-flex; align-items:center; gap:6px; }
+  .drill-opts select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .drill-timer { font-family:Consolas, monospace; font-weight:700; color:var(--acc); padding:2px 8px; border:1px solid var(--acc); border-radius:999px; }
+  .sheet-fav-chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(13px * var(--ui-k, 1)); cursor:pointer; }
 
   dialog.study-modal { width:min(960px, 94vw); max-height:86vh; border:1px solid var(--line); border-radius:10px; padding:0; background:var(--panel); color:var(--ink); box-shadow:0 12px 36px rgba(0,0,0,.35); }
   dialog.study-modal::backdrop { background:rgba(0,0,0,.5); }
@@ -130,11 +170,11 @@
   .hist-t { font-weight:600; }
   .hist-s { font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); white-space:nowrap; }
 
-  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong { color:#67e8f9; fill:#67e8f9; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong { color:#67e8f9; fill:#67e8f9; } }
+  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong, :root[data-theme="dark"] .tool-panel summary, :root[data-theme="dark"] .casio-tip summary, :root[data-theme="dark"] .drill-timer { color:#67e8f9; fill:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong, :root:not([data-theme="light"]) .tool-panel summary, :root:not([data-theme="light"]) .casio-tip summary, :root:not([data-theme="light"]) .drill-timer { color:#67e8f9; fill:#67e8f9; } }
 
   @media print {
-    header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box { display:none !important; }
+    header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box, .copy-num, .tool-panel:not([open]), .casio-tip:not([open]), .replay-bar { display:none !important; }
     body, main.app, .work, .pane, .pane > .scroll { display:block !important; height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
     body.printing-sheet main.app { display:none !important; }
     dialog.study-modal { position:static !important; width:100% !important; max-height:none !important; border:none !important; box-shadow:none !important; }

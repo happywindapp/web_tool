@@ -6,6 +6,8 @@ Object.assign(PowerDemos, (() => {
   const MERGE = "# Merge / duplex demo (fake)\n\nThe merge dialog has `scan-fronts.pdf` (pages 1, 3, 5) and `scan-backs.pdf` (pages 6, 4, 2 — backs scanned last page first).\n- Interleave + reversed backs is on: Merge ⇒ a new PDF tab with pages 1–6 in order.\n- ▲ ▼ reorder, a range box per file (`1-2`, `odd`…), ✕ drops a file. In the Explorer: select PDFs ▸ right-click ▸ PDF ▸ Merge… / Split PDF….\n";
   const SIGN = "# Sign · stamp · form · bookmarks demo (fake)\n\n`service-agreement-demo.pdf` in View 1 has a form and 2 bookmarks.\n- ☰ opens the right pane: 🔖 Bookmarks (click = go to the page; ＋ adds one for the selected page, ✎ / F2 renames, ↑ ↓ ← → reorder / nest) and 📝 Form (type values — they show on the page; ☐ Flatten on save).\n- ✍ draws (mouse, pen, finger) or picks a PNG / JPEG signature and places it on the page: drag it, ◢ resizes, ⧉ copies it to other pages, ✕ removes it. Ctrl+Z undoes.\n- 🏷 stamps page numbers, Bates numbers, a header / footer or a text / picture watermark into a new PDF tab (live preview in the dialog).\n- 💾 / ⬇ writes the signatures, form values and bookmarks into the PDF (nothing is sent anywhere).\n";
   const LOCKED = "# Password-protected PDF demo (fake)\n\n`locked-report.pdf` in View 1 asks for its password inside the tab: type `demo` and press Enter (a wrong one says so). Saving keeps the same password.\n";
+  const PHOTOS = "# Compress · pictures demo (fake)\n\n`photo-album-demo.pdf` in View 1 has 3 pages: a large noisy photo (JPEG 2400 × 1600), a logo with a transparent background (PNG) and a text page.\n- 🗜 ▾ → **Compress PDF…**: *Keep text* scales the photo down to the chosen DPI and saves it again as JPEG; text stays selectable. *Raster* turns every page into a picture (good for scans, text is lost). A result that is not smaller keeps the original.\n- 🗜 ▾ → **Extract original pictures**: the JPEG comes out byte for byte, the PNG with its transparency, into a ZIP or a folder.\n- 🗜 ▾ → **Export pages as images**: PNG / JPEG at 72–300 DPI; 1 page ⇒ an image tab, more ⇒ ZIP / folder.\n- Explorer (opened folder): select several PDFs → right-click → PDF → **Compress PDF…** (a result table, smaller copies saved next to them); select pictures → Image → **Merge into PDF…**.\n";
+  const IMAGES = "# Pictures → PDF demo (fake)\n\nThe dialog lists 3 made-up pictures (JPEG landscape, PNG portrait, WebP square).\n- ▲ ▼ reorder, ✕ drops one.\n- Page size: the picture's own size, A4 or Letter (each sheet turned to the picture), margin in mm.\n- Create PDF ⇒ a new unsaved PDF tab; save it with Ctrl+S.\n";
   const PAGES = [
     ["Quarterly Report (demo)", "Demo Trading Co. — all numbers are made up."],
     ["1. Summary", "Revenue grew 12% quarter on quarter; costs stayed flat."],
@@ -85,6 +87,35 @@ Object.assign(PowerDemos, (() => {
     const bytes = await sample(), P = globalThis.OEWorkerLibs.pdfLib(), all = await P.PDFDocument.load(bytes), part = async idx => { const d = await P.PDFDocument.create(); (await d.copyPages(all, idx)).forEach(p => d.addPage(p)); return d.save(); };
     return [file(await part([0, 2, 4]), "scan-fronts.pdf"), file(await part([5, 3, 1]), "scan-backs.pdf")];
   }
+  // Canvas picture: a noisy sunset (hard to compress), or a logo on a transparent background.
+  function picture(w, h, type, logo) {
+    const c = new OffscreenCanvas(w, h), g = c.getContext("2d");
+    if (logo) {
+      g.fillStyle = "#0e7490"; g.beginPath(); g.arc(w / 2, h / 2, h * 0.42, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = "bold " + Math.round(h * 0.3) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DT", w / 2, h / 2);
+    } else {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#1e3a8a"); sky.addColorStop(0.6, "#f97316"); sky.addColorStop(1, "#0f172a");
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      const img = g.getImageData(0, 0, w, h), d = img.data;
+      for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 60; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+      g.putImageData(img, 0, 0);
+    }
+    return c.convertToBlob(type === "image/png" ? { type } : { type, quality: 0.95 });
+  }
+  async function album() {
+    await VendorPaths.load("pdfLib");
+    const P = globalThis.OEWorkerLibs.pdfLib(), doc = await P.PDFDocument.create(), font = await doc.embedFont(P.StandardFonts.Helvetica);
+    const jpg = await doc.embedJpg(await (await picture(2400, 1600, "image/jpeg")).arrayBuffer()), png = await doc.embedPng(await (await picture(600, 600, "image/png", true)).arrayBuffer());
+    const a = doc.addPage([842, 595]), b = doc.addPage([595, 842]), c = doc.addPage([595, 842]);
+    a.drawImage(jpg, { x: 0, y: 0, width: 842, height: 595 });
+    b.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: P.rgb(0.94, 0.97, 0.98) });
+    b.drawImage(png, { x: 148, y: 300, width: 300, height: 300 });
+    b.drawText("Demo Trading Co. logo (transparent PNG)", { x: 148, y: 270, size: 12, font });
+    ["Photo album (demo)", "Page 1: a 2400 x 1600 photo with noise, saved as JPEG at 95 %.", "Page 2: a logo with a transparent background (PNG + soft mask).", "Page 3: this text stays selectable after Compress - Keep text."].forEach((s, k) => c.drawText(s, { x: 40, y: 780 - k * 24, size: k ? 12 : 20, font }));
+    return doc.save();
+  }
+  const pics = async () => [new File([await picture(1600, 1000, "image/jpeg")], "sunset-landscape.jpg", { type: "image/jpeg" }), new File([await picture(500, 800, "image/png", true)], "logo-portrait.png", { type: "image/png" }), new File([await picture(900, 900, "image/webp")], "square-sketch.webp", { type: "image/webp" })];
   const file = (bytes, name) => new File([bytes], name, { type: "application/pdf" });
   const run = make => () => make().catch(e => StatusBar.msg(e.message, "bad"));
 
@@ -93,6 +124,8 @@ Object.assign(PowerDemos, (() => {
     "pdf-broken": { payload: () => ({ v: 1, views: [[], [t("broken-pdf-demo.md", BROKEN, "Markdown")]] }), after: run(async () => { const b = await sample(); return PdfTab.open(file(b.subarray(0, Math.floor(b.length * 0.7)), "cut-off-report.pdf"), { gi: 0 }); }) },
     "pdf-merge": { payload: () => ({ v: 1, views: [[], [t("pdf-merge-demo.md", MERGE, "Markdown")]] }), after: run(async () => PdfSplitMerge.merge((await duplex()).map(f => ({ name: f.name, file: f })), { interleave: true, reverse: true })) },
     "pdf-sign": { payload: () => ({ v: 1, views: [[], [t("pdf-sign-demo.md", SIGN, "Markdown")]] }), after: run(async () => PdfTab.open(file(await agreement(), "service-agreement-demo.pdf"), { gi: 0 })) },
+    "pdf-photos": { payload: () => ({ v: 1, views: [[], [t("pdf-photos-demo.md", PHOTOS, "Markdown")]] }), after: run(async () => PdfTab.open(file(await album(), "photo-album-demo.pdf"), { gi: 0 })) },
+    "pdf-from-images": { payload: () => ({ v: 1, views: [[], [t("images-to-pdf-demo.md", IMAGES, "Markdown")]] }), after: run(async () => ImagesToPdf.open((await pics()).map(f => ({ name: f.name, file: f })))) },
     "pdf-locked": { payload: () => ({ v: 1, views: [[], [t("locked-pdf-demo.md", LOCKED, "Markdown")]] }), after: run(async () => PdfTab.open(file(await sample("demo"), "locked-report.pdf"), { gi: 0 })) },
   };
 })());

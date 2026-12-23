@@ -45,6 +45,7 @@ const Detail = (() => {
         (ctx.chainSize > 1 ? `<button data-act="chain">⛓ ${esc(T("Theo chuỗi lệnh ({n} message)", { n: ctx.chainSize }))}</button>` : "") +
         (ctx.familySize > ctx.chainSize ? `<button data-act="family">🌳 ${esc(T("Theo lệnh cha + con ({n} message)", { n: ctx.familySize }))}</button>` : "") +
         `<button data-act="edit" title="${esc(T("Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10"))}">✎ ${esc(T("Sửa / Clone"))}</button>` +
+        (typeof FixBondCalcLink !== "undefined" && FixBondCalcLink.canHandle(m) ? `<button data-act="calc-bond" title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán"))}">🧮 ${esc(T("Đối chiếu thanh toán"))}</button>` : "") +
         `<button data-act="diff" title="${esc(T("So sánh message này với message khác trong chế độ So sánh"))}">⇄ ${esc(T("So sánh với…"))}</button>` +
         `<button data-act="pipe">${esc(T("Chép (|)"))}</button><button data-act="soh">${esc(T("Chép (SOH)"))}</button><button data-act="json">${esc(T("Chép JSON"))}</button>` +
         (resign ? `<button data-act="fix" title="${esc(T("Tính lại BodyLength (9) và CheckSum (10) rồi chép"))}">${esc(T("Chép bản sửa 9/10"))}</button>` : "") +

@@ -8,12 +8,15 @@ const { root, read } = require("./load-vn-securities-calculator-modules.js");
 
 const DERIV_FILES = [
   "js/i18n/en-derivatives-strings.js",
+  "js/i18n/en-enhancements-strings.js",
   "js/derivatives/futures-contracts-mtm-and-margin.js",
   "js/derivatives/futures-basis-expiry-and-fsp.js",
   "js/derivatives/covered-warrant-pricing-and-bsm.js",
+  "js/derivatives/futures-cf-and-beta-hedge.js",
   "js/ui/derivatives-form-and-csv.js",
   "js/ui/derivatives-calc-specs-futures.js",
   "js/ui/derivatives-calc-specs-cw.js",
+  "js/ui/derivatives-calc-specs-advanced.js",
   "js/ui/derivatives-tab-register.js",
 ];
 
@@ -57,7 +60,7 @@ function loadWithDerivTab(opts = {}) {
   ];
   vm.runInContext(
     baseFiles.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, Num, Calc, PriceRule, LunarCal, TradingDays, SecApp, SecProfile, DerivFutures, DerivBasis, DerivCw, DerivForm, DerivCalcsFutures, DerivCalcsCw };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, Num, Calc, PriceRule, LunarCal, TradingDays, SecApp, SecProfile, DerivFutures, DerivBasis, DerivCw, DerivAdvanced, DerivForm, DerivCalcsFutures, DerivCalcsCw, DerivCalcsAdvanced };",
     ctx
   );
   return { ...ctx.__M, store };
@@ -71,10 +74,10 @@ test("deriv tab registers all 6 calcs and 7 demos standalone while preserving 4-
   const dv = M.SecApp.tabs()[2];
   assert.deepEqual(
     [...dv.calcs.map(c => c.id)],
-    ["dv-futures-mtm", "dv-futures-margin", "dv-futures-basis-expiry", "dv-cw-metrics", "dv-cw-settlement", "dv-cw-bsm"]
+    ["dv-futures-mtm", "dv-futures-margin", "dv-futures-basis-expiry", "dv-vgb-cf-ctd", "dv-beta-hedge", "dv-cw-metrics", "dv-cw-settlement", "dv-cw-bsm"]
   );
-  assert.equal(dv.demos.length, 7);
-  for (const k of ["dv-vn30f-mtm", "dv-vn30f-margin", "dv-vn30f-basis", "dv-vgb-invoice", "dv-cw-settle", "dv-cw-bsm", "dv-bad-ratio"]) {
+  assert.equal(dv.demos.length, 9);
+  for (const k of ["dv-vn30f-mtm", "dv-vn30f-margin", "dv-vn30f-basis", "dv-vgb-invoice", "dv-cw-settle", "dv-cw-bsm", "dv-bad-ratio", "dv-vgb-ctd", "dv-beta-hedge"]) {
     assert.ok(dv.demos.some(d => d.key === k), `missing demo ${k}`);
   }
 });

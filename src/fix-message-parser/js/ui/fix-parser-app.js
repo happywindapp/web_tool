@@ -116,6 +116,7 @@ const FixApp = (() => {
     if (!m) return;
     if (name === "chain" || name === "family") { ChainPick.follow(name, S.sel); return refresh(); }
     if (name === "edit") { FixComposeView.openMessage(m, S.sel); return FixModes.set("compose"); }
+    if (name === "calc-bond" && typeof FixBondCalcLink !== "undefined") { return FixBondCalcLink.open(m); }
     if (name === "diff") {
       const k = S.vis.indexOf(S.sel), other = S.msgs[S.vis[k + 1]] || S.msgs[S.vis[k - 1]];
       FixDiffView.openPair(FixCodec.toWire(m.fields, "|"), other ? FixCodec.toWire(other.fields, "|") : "");

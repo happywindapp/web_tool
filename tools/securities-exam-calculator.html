@@ -131,8 +131,11 @@
 
   .results { display:grid; grid-template-columns:repeat(auto-fill, minmax(13em, 1fr)); gap:8px; margin-bottom:14px; }
   .res { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--code); }
+  .res-top { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; }
   .res .lbl { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }
   .res .val { font-size:calc(18px * var(--ui-k, 1)); font-weight:650; word-break:break-word; }
+  .copy-num { padding:0 5px; font-size:calc(12px * var(--ui-k, 1)); border:1px solid transparent; background:transparent; color:var(--muted); border-radius:4px; opacity:.7; cursor:pointer; }
+  .copy-num:hover { opacity:1; border-color:var(--line); background:var(--btn); color:var(--ink); }
   .res.main { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); grid-column:1 / -1; }
   .res.main .val { font-size:calc(24px * var(--ui-k, 1)); color:var(--acc); }
   :root[data-theme="dark"] .res.main .val { color:#67e8f9; }
@@ -202,10 +205,47 @@
   .sol-chart .bar-pos { fill:var(--good); opacity:.8; }
   .sol-chart .bar-neg { fill:var(--bad); opacity:.8; }
   .sol-chart .dot { fill:var(--acc); stroke:var(--panel); stroke-width:2; }
+  .sol-chart .dot-alt { fill:#f59e0b; stroke:var(--panel); stroke-width:1.8; }
+  .sol-chart .dot-good { fill:var(--good); stroke:var(--panel); stroke-width:1.8; }
+  .sol-chart .dot-bad { fill:var(--bad); stroke:var(--panel); stroke-width:1.8; }
   .sol-chart .tree-box { fill:var(--code); stroke:var(--acc); stroke-width:1.3; }
   .sol-chart .tree-edge { stroke:var(--muted); stroke-width:1.3; }
   .sol-chart .lbl { fill:var(--ink); font-size:10.5px; font-family:system-ui, -apple-system, sans-serif; }
   .sol-chart .lbl.strong { font-weight:700; fill:var(--acc); }
+
+  /* Goal Seek, Sensitivity, Reverse Finder, Casio Tips, Order-book Replay & Exam Drill */
+  .tool-panel, .casio-tip { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:10px 0; background:var(--code); }
+  .tool-panel summary, .casio-tip summary { cursor:pointer; font-weight:650; font-size:calc(13.5px * var(--ui-k, 1)); color:var(--acc); list-style-position:inside; }
+  .casio-tip ul { margin:8px 0 2px; padding-left:1.4em; display:grid; gap:4px; font-size:calc(13px * var(--ui-k, 1)); line-height:1.45; }
+  .panel-body { margin-top:10px; }
+  .gs-row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-bottom:8px; }
+  .gs-lbl { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); flex:1 1 10em; min-width:8em; }
+  .gs-lbl select, .gs-lbl input { font:inherit; font-size:calc(13px * var(--ui-k, 1)); padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .gs-res { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+  table.grid td.pick-cell { background:color-mix(in srgb, var(--acc) 22%, var(--panel)); font-weight:700; }
+
+  .finder-box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--code); }
+  .finder-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(12em, 1fr)); gap:8px; margin:6px 0 8px; }
+  .finder-row input { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .finder-pills { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+  .finder-pills button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; border-radius:999px; }
+  .finder-hit { flex-direction:column; align-items:flex-start; gap:3px; }
+  .finder-hit .hist-s { white-space:normal; }
+
+  .replay-box { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:10px 0; background:var(--code); }
+  .replay-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .replay-nav { display:inline-flex; gap:4px; align-items:center; }
+  .replay-nav button { padding:2px 8px; }
+  .replay-pos { font-size:calc(12.5px * var(--ui-k, 1)); font-weight:650; padding:0 6px; }
+  .replay-desc { font-size:calc(13px * var(--ui-k, 1)); margin-bottom:8px; line-height:1.45; }
+
+  .practice-pick { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0; font-size:calc(13px * var(--ui-k, 1)); }
+  .practice-pick select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .drill-opts { display:grid; gap:8px; margin:10px 0 14px; }
+  .drill-opts label { display:inline-flex; align-items:center; gap:6px; }
+  .drill-opts select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); }
+  .drill-timer { font-family:Consolas, monospace; font-weight:700; color:var(--acc); padding:2px 8px; border:1px solid var(--acc); border-radius:999px; }
+  .sheet-fav-chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(13px * var(--ui-k, 1)); cursor:pointer; }
 
   dialog.study-modal { width:min(960px, 94vw); max-height:86vh; border:1px solid var(--line); border-radius:10px; padding:0; background:var(--panel); color:var(--ink); box-shadow:0 12px 36px rgba(0,0,0,.35); }
   dialog.study-modal::backdrop { background:rgba(0,0,0,.5); }
@@ -226,11 +266,11 @@
   .hist-t { font-weight:600; }
   .hist-s { font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); white-space:nowrap; }
 
-  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong { color:#67e8f9; fill:#67e8f9; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong { color:#67e8f9; fill:#67e8f9; } }
+  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong, :root[data-theme="dark"] .tool-panel summary, :root[data-theme="dark"] .casio-tip summary, :root[data-theme="dark"] .drill-timer { color:#67e8f9; fill:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong, :root:not([data-theme="light"]) .tool-panel summary, :root:not([data-theme="light"]) .casio-tip summary, :root:not([data-theme="light"]) .drill-timer { color:#67e8f9; fill:#67e8f9; } }
 
   @media print {
-    header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box { display:none !important; }
+    header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box, .copy-num, .tool-panel:not([open]), .casio-tip:not([open]), .replay-bar { display:none !important; }
     body, main.app, .work, .pane, .pane > .scroll { display:block !important; height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
     body.printing-sheet main.app { display:none !important; }
     dialog.study-modal { position:static !important; width:100% !important; max-height:none !important; border:none !important; box-shadow:none !important; }
@@ -368,11 +408,13 @@
 <div class="toolbar">
   <button class="main" id="solve" data-pane-go="1" title="Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)">▶ Giải</button>
   <select id="demo" class="demo-picker" title="Nạp một bài mẫu"></select>
-  <input type="search" id="find" placeholder="Tìm dạng bài (Ctrl+K): YTM, ATO…" title="Tìm trong mọi nhóm dạng bài — nhấn / hoặc Ctrl+K, chọn bằng ↑↓ Enter" autocomplete="off">
+  <input type="search" id="find" placeholder="Tìm dạng bài (Ctrl+K): YTM, ATO…" title="Tìm theo tên, dữ kiện đề cho hoặc đề hỏi — nhấn / hoặc Ctrl+K, chọn bằng ↑↓ Enter" autocomplete="off">
+  <button id="finderBtn" title="Tìm ngược dạng bài theo dữ kiện Đề cho và Đề hỏi">🧭 Dữ kiện</button>
   <span class="sep"></span>
-  <button id="randomVals" title="Tự sinh bộ số liệu luyện tập mới (±20%) cho dạng bài đang mở">🎲 Số mới</button>
+  <button id="randomVals" title="Tự sinh bộ số liệu hoặc sổ lệnh luyện tập mới cho bài đang mở">🎲 Số mới</button>
   <button id="practiceMode" title="Bật/tắt chế độ Tự giải: ẩn lời giải để tự bấm máy rồi nhập đáp số kiểm tra">👁 Tự giải</button>
-  <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có thể in / lưu PDF)">📄 Công thức</button>
+  <button id="drillBtn" title="Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)">🎯 Luyện đề</button>
+  <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)">📄 Công thức</button>
   <button id="historyBtn" title="Xem và mở lại tối đa 20 bài đã giải gần đây">🕘 Lịch sử</button>
   <button id="reset" title="Trả bài đang mở về số liệu ví dụ mặc định">↺ Mặc định</button>
 </div>
@@ -2590,6 +2632,135 @@ I18n.add({
   "🕘 Lịch sử bài đã giải ({n})": "🕘 Solve history ({n})",
   "🗑 Xoá lịch sử": "🗑 Clear history",
   "Chưa có bài nào trong lịch sử — hãy sửa số liệu ở bất kỳ dạng bài nào để tự lưu.": "No history yet — edit numbers in any exercise to save automatically.",
+  "Nhập phương trình: Giá = C×(1−(1+X)^(−n))/X + M×(1+X)^(−n), rồi bấm SHIFT → CALC (SOLVE), nhập nghiệm đoán X = 0.05 (5%), bấm =.": "Enter the equation: Price = C×(1−(1+X)^(−n))/X + M×(1+X)^(−n), press SHIFT → CALC (SOLVE), enter initial guess X = 0.05 (5%), then press =.",
+  "Nếu m > 1 (vd nửa năm): X tìm được là lãi suất mỗi kỳ ⇒ nhân m để ra YTM năm (BEY).": "If m > 1 (e.g. semi-annual): X is the per-period yield ⇒ multiply by m for annual YTM (BEY).",
+  "Mẹo nhanh cho trắc nghiệm: dùng công thức xấp xỉ YTM ≈ [C + (M−P)/n] / [(M+P)/2] trước, sau đó thế 4 đáp án A/B/C/D bằng phím CALC để chọn giá khớp nhất.": "Multiple-choice shortcut: estimate YTM ≈ [C + (M−P)/n] / [(M+P)/2] first, then plug choices A/B/C/D using CALC to pick the closest price.",
+  "Tương tự YTM nhưng thay mệnh giá M bằng Giá mua lại (Call price) và n = số kỳ tới ngày mua lại, giải bằng SHIFT → CALC (SOLVE).": "Same as YTM, but replace face value M with Call price and n = periods until the call date; solve with SHIFT → CALC (SOLVE).",
+  "Lưu r = y/m vào biến A (SHIFT → STO → A), rồi bấm: C×(1−(1+A)^(−n))÷A + M÷(1+A)^n để tránh gõ lặp và sai dấu ngoặc.": "Store r = y/m in variable A (SHIFT → STO → A), then evaluate C×(1−(1+A)^(−n))÷A + M÷(1+A)^n to avoid typos and mismatched brackets.",
+  "Dùng phím tổng Σ (SHIFT → log/x trên fx-580VN X): tử = Σ(x=1 đến n−1) của [x×C÷(1+r)^x] + n×(C+M)÷(1+r)^n, rồi chia cho Giá trái phiếu P.": "Use the summation key Σ (SHIFT → log/x on fx-580VN X): numerator = Σ(x=1 to n−1) [x×C÷(1+r)^x] + n×(C+M)÷(1+r)^n, then divide by bond price P.",
+  "Đừng quên chia kết quả cho m để đổi từ Duration theo kỳ sang Duration theo năm, rồi chia (1 + y/m) để ra Modified Duration.": "Remember to divide by m to convert periodic Duration to years, then divide by (1 + y/m) for Modified Duration.",
+  "Tính NPV nhanh: nhập biểu thức CF0 + CF1÷(1+X) + CF2÷(1+X)^2 + … rồi bấm CALC, nhập X = k.": "Quick NPV: enter CF0 + CF1÷(1+X) + CF2÷(1+X)^2 + …, press CALC, and enter X = k.",
+  "Tìm IRR: giữ nguyên biểu thức trên, thêm = 0 rồi bấm SHIFT → CALC (SOLVE), đoán X = 0.1.": "Find IRR: keep the expression above, append = 0, press SHIFT → CALC (SOLVE) with guess X = 0.1.",
+  "Tính thừa số niên kim (1 − (1+r)^(−n)) ÷ r lưu vào biến A; nếu là đầu kỳ thì nhân thêm (1+r) ngay trước khi nhân/chia.": "Compute the annuity factor (1 − (1+r)^(−n)) ÷ r and store in A; for an annuity due, multiply by (1+r) first.",
+  "Lãi kép m lần/năm: bấm ln(FV ÷ PV) ÷ (m × ln(1 + r ÷ m)). Dùng phím ln hoặc log đều ra cùng kết quả.": "Compounded m times/year: press ln(FV ÷ PV) ÷ (m × ln(1 + r ÷ m)). Either ln or log gives the same result.",
+  "Gộp liên tục: bấm SHIFT → ln (hàm e^x), nhập r, trừ 1. Gộp m lần: (1 + r ÷ m)^m − 1.": "Continuous compounding: press SHIFT → ln (e^x), enter r, subtract 1. Compounded m times: (1 + r ÷ m)^m − 1.",
+  "Bật chế độ thống kê: MENU → 6 (Statistics) → 1 (1-Variable), nhập cột x rồi bấm OPTN → 2 (1-Var Calc).": "Open Statistics mode: MENU → 6 (Statistics) → 1 (1-Variable), enter column x, then press OPTN → 2 (1-Var Calc).",
+  "Chú ý phân biệt: σx là độ lệch chuẩn TỔNG THỂ (chia n, dùng cho bài có xác suất đều/thầy Trí), sx là độ lệch chuẩn MẪU (chia n−1).": "Note the difference: σx is POPULATION std dev (divide by n, used for equal-probability textbook problems), sx is SAMPLE std dev (divide by n−1).",
+  "Bật cột tần số (Frequency): SHIFT → MENU → xuống → Statistics → Frequency ON. Nhập lợi suất vào cột X, xác suất (dạng 0.2; 0.5…) vào cột Freq → đọc ngay x̄ = E(R) và σx = độ lệch chuẩn!": "Enable Frequency column: SHIFT → MENU → down → Statistics → Frequency ON. Enter returns in X and probabilities (0.2, 0.5…) in Freq → read x̄ = E(R) and σx = std dev!",
+  "Lưu wA → A, wB = 1−A → B, rồi bấm √(A²×σA² + B²×σB² + 2×A×B×ρ×σA×σB). Chú ý giữ nhất quán: hoặc tất cả là % (20, 10) hoặc tất cả là thập phân (0.2, 0.1).": "Store wA → A, wB = 1−A → B, then enter √(A²×σA² + B²×σB² + 2×A×B×ρ×σA×σB). Keep units consistent: all % (20, 10) or all decimals (0.2, 0.1).",
+  "Nhớ 3 mốc z một phía hay thi: 90% → 1,282 · 95% → 1,645 · 99% → 2,326. Quy đổi t ngày: nhân √t (không nhân t).": "Remember 3 common one-tailed z values: 90% → 1.282 · 95% → 1.645 · 99% → 2.326. Scale to t days by √t (not t).",
+  "Trên fx-580VN X có sẵn hàm phân phối chuẩn tích lũy: MENU → 7 (Distribution) → 2 (Normal CD), nhập Lower = −100, Upper = d1 (hoặc d2), σ = 1, μ = 0 để đọc ngay N(d1), N(d2)!": "On fx-580VN X, use built-in Normal CD: MENU → 7 (Distribution) → 2 (Normal CD), enter Lower = −100, Upper = d1 (or d2), σ = 1, μ = 0 to read N(d1), N(d2)!",
+  "Tính xác suất trung lập rủi ro π = (e^(rΔt) − d) ÷ (u − d) rồi lưu vào biến A (SHIFT → STO → A), hệ số chiết khấu e^(−rΔt) lưu vào B → tính ngược từ ngọn cây về gốc rất nhanh.": "Compute risk-neutral probability π = (e^(rΔt) − d) ÷ (u − d) → store in A (SHIFT → STO → A), discount factor e^(−rΔt) → B, then fold back from leaves to root.",
+  "Bước 1 tính P_n = D_n×(1+g2) ÷ (r − g2) tại cuối giai đoạn 1. Bước 2 chiết khấu từng cổ tức D1..Dn và P_n về t=0 (nhớ P_n chiết khấu theo mũ n, không phải n+1!).": "Step 1: compute P_n = D_n×(1+g2) ÷ (r − g2) at end of stage 1. Step 2: discount D1..Dn and P_n to t=0 (discount P_n by exponent n, not n+1!).",
+  "Dùng chế độ TABLE (MENU → 8) hoặc bấm cộng dồn bằng phím Ans để tính nhanh hiện giá từng năm mà không sợ sót số hạng.": "Use TABLE mode (MENU → 8) or accumulate with Ans to compute each year's PV quickly without missing a term.",
+  "Lấy từng năm CF(A) − CF(B) tạo dòng chênh lệch, lập phương trình NPV(A−B) = 0 rồi bấm SHIFT → CALC (SOLVE) tìm ngay điểm giao r*.": "Subtract CF(A) − CF(B) each year to get the differential flow, set NPV(A−B) = 0, then press SHIFT → CALC (SOLVE) to find crossover r*.",
+  "Chỉ cần nhớ RS = bình quân phiên tăng ÷ bình quân phiên giảm (lấy trị tuyệt đối), sau đó RSI = 100 − 100 ÷ (1 + RS).": "Just remember RS = average gain ÷ average loss (absolute value), then RSI = 100 − 100 ÷ (1 + RS).",
+  "⌨ Mẹo bấm máy tính bỏ túi (Casio fx-570 / fx-580VN X)": "⌨ Pocket calculator tips (Casio fx-570 / fx-580VN X)",
+  "Gợi ý lỗi: bạn bị ngược dấu (+ / −) so với đáp án.": "Hint: check your sign (+ / −) — it appears reversed.",
+  "Gợi ý lỗi: lệch đúng hệ số 100 — kiểm tra đơn vị % hoặc nghìn đồng / đồng.": "Hint: off by a factor of 100 — check % or thousand-VND vs VND units.",
+  "Gợi ý lỗi: lệch hệ số 100 — kiểm tra lại cách đổi giữa % và số thập phân.": "Hint: off by a factor of 100 — check your % vs decimal conversion.",
+  "Gợi ý lỗi: đề cho năm vừa qua (D0 / CF0) — có vẻ bạn quên nhân thêm (1 + g) để ra D1 / CF1.": "Hint: input is trailing year (D0 / CF0) — did you forget to multiply by (1 + g) to get D1 / CF1?",
+  "Gợi ý lỗi: kiểm tra lại bước quy đổi theo số kỳ trả lãi/ghép lãi m = {m} lần/năm.": "Hint: double-check conversion for compounding/coupon frequency m = {m} per year.",
+  "Gợi ý lỗi: có vẻ bạn tính theo kỳ năm (m = 1) thay vì chia theo m = {m} kỳ/năm.": "Hint: it looks like you used annual frequency (m = 1) instead of m = {m} periods/year.",
+  "Khá sát đáp án (lệch < 2,5%) — kiểm tra xem bạn có làm tròn quá sớm ở bước trung gian không.": "Very close (< 2.5% off) — check if you rounded intermediate steps too early.",
+  "Khoản vay / giá trị hiện tại PV": "Loan / present value PV",
+  "Dòng tiền đều mỗi kỳ CF": "Periodic cash flow CF",
+  "Phần bù rủi ro thị trường (Rm − Rf)": "Market risk premium (Rm − Rf)",
+  "Cổ tức năm vừa qua D0": "Trailing dividend D0",
+  "Dòng tiền năm vừa qua CF0 (tỷ đồng)": "Trailing cash flow CF0 (bn VND)",
+  "Dòng tiền năm tới CF1 (tỷ đồng)": "Next-year cash flow CF1 (bn VND)",
+  "Ngày giao dịch (T)": "Trade date (T)",
+  "Ngày đăng ký cuối cùng (ĐKCC)": "Record date",
+  "Hệ số Nợ / Tổng tài sản (D/A)": "Debt / Total Assets (D/A)",
+  "Hệ số Nợ / VCSH (D/E)": "Debt / Equity (D/E)",
+  "Đòn bẩy Tổng tài sản / VCSH (EM)": "Equity Multiplier (Assets / Equity)",
+  "Lãi suất trả trước / kỳ": "Prepaid interest rate / period",
+  "Lãi suất trả sau / kỳ": "Postpaid interest rate / period",
+  "Giá trị trái phiếu thế chấp": "Collateral bond value",
+  "Giá trị giao dịch lần 1 (V1)": "First-leg transaction value (V1)",
+  "🎯 Tìm ẩn ngược (Goal Seek) — tìm đầu vào để đạt kết quả mong muốn": "🎯 Goal Seek — solve for input to reach target output",
+  "Đích (%)…": "Target (%)…",
+  "Giá trị đích…": "Target value…",
+  "🎯 Tìm": "🎯 Solve",
+  "Nhập giá trị đích hợp lệ (có thể dùng %, k, tr, ty).": "Enter a valid target value (supports %, k, tr, ty).",
+  "Không tìm thấy nghiệm phù hợp quanh vùng số liệu hiện tại — thử đổi giá trị đích hoặc kiểm tra ràng buộc miền xác định.": "No valid root found near current inputs — try another target value or check domain constraints.",
+  "✔ Cần {f} = {x} để đạt {y} ≈ {v}": "✔ Set {f} = {x} to achieve {y} ≈ {v}",
+  "✔ Áp dụng vào đề bài": "✔ Apply to inputs",
+  "Chỉ tiêu đích": "Target metric",
+  "Đạt mức": "Target value",
+  "Bằng cách thay đổi": "By changing input",
+  "📊 Phân tích độ nhạy (What-If — 1 biến & ma trận 2 biến)": "📊 Sensitivity Analysis (What-If — 1-var & 2-var matrix)",
+  "So với hiện tại": "vs Current",
+  "Hiện tại": "Current",
+  "1 biến (bảng + đồ thị)": "1-variable (table + chart)",
+  "2 biến (ma trận 5×5)": "2-variable (5×5 matrix)",
+  "Biến hàng": "Row variable",
+  "Kiểu bảng": "Table mode",
+  "Biến thay đổi": "Input variable",
+  "Xem kết quả": "Output metric",
+  "🧭 Tìm dạng bài theo dữ kiện đề cho & đề hỏi": "🧭 Reverse Problem Finder (by given & asked clues)",
+  "Đề cho (vd: beta, cổ tức, mệnh giá, nợ)...": "Given (e.g. beta, dividend, par, debt)...",
+  "Đề hỏi (vd: giá cổ phiếu, YTM, tỷ lệ ký quỹ)...": "Asked (e.g. stock price, YTM, margin ratio)...",
+  "lãi suất": "interest rate",
+  "ký quỹ": "margin",
+  "quyền chọn": "option",
+  "dòng tiền": "cash flow",
+  "Nhập dữ kiện đề cho hoặc chỉ tiêu đề hỏi (hoặc bấm nhanh thẻ gợi ý ở trên) để lọc đúng dạng bài.": "Type given clues or target outputs (or tap quick pills above) to find matching exercises.",
+  "Tìm thấy {n} dạng bài phù hợp": "Found {n} matching exercises",
+  "Hỏi: {x}": "Asked: {x}",
+  "Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số (hoặc gõ biểu thức như 2/5, 100k*12, 2,5tr) để giải bài của bạn.": "Default values are from the exam / textbook ({s}) — edit numbers (or type expressions like 2/5, 100k*12, 2.5m) to solve your problem.",
+  "Chép nhanh số thuần để dán sang dạng bài khác": "Copy raw number to paste into another exercise",
+  "✔ Đã chép số {n} (dán thẳng sang bước tiếp theo).": "✔ Copied raw number {n} (paste directly into next step).",
+  "✔ Đã áp dụng nghiệm tìm ngược vào đề bài.": "✔ Applied Goal Seek solution to inputs.",
+  "🎲 Đã sinh sổ lệnh luyện tập mới đúng bước giá & biên độ.": "🎲 Generated a new valid order book (ticks & price limits).",
+  "✔ Đã mở bài từ phiên luyện đề.": "✔ Opened exercise from drill session.",
+  "Chọn chỉ tiêu muốn kiểm tra:": "Choose metric to check:",
+  "🎯 Luyện đề bài tập — {s}": "🎯 Exam Drill — {s}",
+  "Tiến độ thành thạo môn này: {m}/{t} dạng bài đã tự giải đúng. Hệ thống ưu tiên rút các dạng chưa làm hoặc từng làm sai.": "Mastery progress for this subject: {m}/{t} exercises solved correctly. Prioritizes unattempted and previously missed exercises.",
+  "{n} câu ngẫu nhiên": "{n} random questions",
+  "Số câu: ": "Questions: ",
+  "Ẩn tên dạng bài (luyện nhận dạng như phòng thi)": "Hide exercise titles (practice identification like real exam)",
+  "Bấm giờ (90 giây / câu)": "Timed (90 sec / question)",
+  "▶ Bắt đầu luyện đề": "▶ Start drill",
+  "Câu {i}/{n}": "Question {i}/{n}",
+  "Dữ kiện đề cho": "Given data",
+  "Giá trị": "Value",
+  "Yêu cầu tính: {lbl}": "Compute: {lbl}",
+  "✖ Chưa khớp — Đáp án đúng là {a} ({t}).": "✖ Not matching — Correct answer is {a} ({t}).",
+  "Bỏ qua câu này": "Skip question",
+  "Câu tiếp theo →": "Next question →",
+  "Xem tổng kết": "View summary",
+  "⏰ Hết giờ! ": "⏰ Time is up! ",
+  "Kết quả phiên luyện đề: {ok}/{tot} câu đúng.": "Drill summary: {ok}/{tot} correct.",
+  "🔁 Luyện lượt mới": "🔁 Start new drill",
+  "★ Chỉ Yêu thích": "★ Favorites only",
+  "Chưa có dạng bài nào được đánh dấu ★ Yêu thích trong môn này.": "No exercises are starred (★ Favorites) in this subject yet.",
+  "⏯ Mô phỏng từng lệnh (Khớp liên tục)": "⏯ Step-by-step replay (Continuous matching)",
+  "Lệnh {k}/{n}": "Order {k}/{n}",
+  "Vào lệnh {id}: {side} {type} {qty}{p}": "Incoming {id}: {side} {type} {qty}{p}",
+  "Khớp: {f}": "Matched: {f}",
+  "Chưa khớp ngay.": "Did not match immediately.",
+  "Sổ lệnh tại bước này": "Order book at this step",
+  "Sổ lệnh đang trống sau bước này.": "Order book is empty after this step.",
+  "Đồ thị lãi / lỗ chứng quyền (CW) theo giá cổ phiếu cơ sở": "Covered Warrant (CW) payoff by underlying stock price",
+  "Đường phân bổ vốn CAL / CML (Rủi ro σ – Lợi suất E(R))": "Capital Allocation / Market Line (Risk σ – Return E(R))",
+  "Đường cong danh mục 2 tài sản & điểm phương sai nhỏ nhất (MVP)": "Two-asset portfolio curve & minimum-variance point (MVP)",
+  "Đường thị trường chứng khoán SML (CAPM)": "Security Market Line — SML (CAPM)",
+  "Xanh: Phương án 1 · Đỏ: Phương án 2": "Green: Plan 1 · Red: Plan 2",
+  "Đồ thị điểm bàng quan EPS – EBIT": "EPS–EBIT indifference chart",
+  "Phân phối chuẩn & đuôi tổn thất VaR": "Normal distribution & VaR loss tail",
+  "Phân phối chuẩn & khoảng tin cậy μ ± z·σ": "Normal distribution & confidence interval μ ± z·σ",
+  "Xanh: Dự án A · Đỏ: Dự án B · Đứt: MARR": "Green: Project A · Red: Project B · Dashed: MARR",
+  "Đồ thị NPV theo lãi suất chiết khấu & điểm giao r*": "NPV profile by discount rate & crossover r*",
+  "Tỷ lệ ký quỹ theo giá cổ phiếu & ngưỡng gọi ký quỹ (Margin Call)": "Margin ratio by stock price & Margin Call threshold",
+  "Đường độ nhạy: {y} theo {x}": "Sensitivity curve: {y} vs {x}",
+  "🧭 Dữ kiện": "🧭 Clues",
+  "🎯 Luyện đề": "🎯 Drill",
+  "Tìm theo tên, dữ kiện đề cho hoặc đề hỏi — nhấn / hoặc Ctrl+K, chọn bằng ↑↓ Enter": "Search by title, given clues, or target output — press / or Ctrl+K, navigate with ↑↓ Enter",
+  "Tìm ngược dạng bài theo dữ kiện Đề cho và Đề hỏi": "Reverse-search exercises by Given and Asked clues",
+  "Tự sinh bộ số liệu hoặc sổ lệnh luyện tập mới cho bài đang mở": "Generate fresh practice numbers or a valid order book for the current exercise",
+  "Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)": "Drill 5–10 random exercises by subject (optional blind titles & timer)",
+  "Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)": "Open the formula cheat sheet for the active subject (favorites filter & print PDF)",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -2749,10 +2920,25 @@ const PhoneLayout = (() => {
 const Num = (() => {
   const lang = () => (typeof I18n === "undefined" ? "vi" : I18n.lang);
 
+  const UNIT_RE = /(bps|bp|triệu|trieu|tr|tỷ|ty|bn|k)$/i;
+  function splitUnit(s) {
+    const m = UNIT_RE.exec(s);
+    if (!m) return { body: s, mult: 1, pct: false };
+    const u = m[1].toLowerCase(), body = s.slice(0, -u.length);
+    if (u === "bp" || u === "bps") return { body, mult: 0.01, pct: true };
+    if (u === "k") return { body, mult: 1e3, pct: false };
+    if (u === "tr" || u === "trieu" || u === "triệu") return { body, mult: 1e6, pct: false };
+    return { body, mult: 1e9, pct: false };
+  }
+
   function parsePlain(raw) {
     let s = String(raw ?? "").trim().replace(/[\s\u00a0_]/g, "").replace(/[−–]/g, "-");
-    let pct = false;
+    let pct = false, mult = 1;
     if (s.endsWith("%")) { pct = true; s = s.slice(0, -1); }
+    else {
+      const u = splitUnit(s);
+      s = u.body; mult = u.mult; pct = u.pct;
+    }
     if (!s) return { value: NaN, pct };
     const c = s.includes(","), d = s.includes(".");
     if (c && d) {
@@ -2762,19 +2948,19 @@ const Num = (() => {
       s = lang() === "en" && /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : /^-?\d{1,3}(,\d{3}){2,}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
     } else if (d && lang() !== "en" && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
     if (!/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return { value: NaN, pct };
-    return { value: Number(s), pct };
+    return { value: Number(s) * mult, pct };
   }
 
-  // Safe recursive-descent arithmetic parser for simple expressions (+ - * / ()), no eval.
+  // Safe recursive-descent arithmetic parser for simple expressions (+ - * / () and unit suffixes k/tr/ty/bp/%), no eval.
   function evalExpr(raw) {
     const s = String(raw ?? "").trim().replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷:]/g, "/");
-    if (!s || !/^[0-9.,%\s+\-*/()eE]+$/.test(s)) return NaN;
+    if (!s || !/^[0-9.,%\s+\-*/()eEkKtTrRyYbBpPsSnNiIuUệỆỷỶ]+$/.test(s)) return NaN;
     const tokens = [];
     for (let i = 0; i < s.length;) {
       if (/\s/.test(s[i])) { i++; continue; }
       if ("+-*/()".includes(s[i])) { tokens.push(s[i++]); continue; }
       let j = i;
-      while (j < s.length && /[0-9.,%eE]/.test(s[j])) {
+      while (j < s.length && !/[\s+\-*/()]/.test(s[j])) {
         if ((s[j] === "e" || s[j] === "E") && (s[j + 1] === "+" || s[j + 1] === "-")) j += 2;
         else j++;
       }
@@ -5796,7 +5982,7 @@ const Demos = (() => {
 
   return { fill, load, keys: () => LIST.map(d => d[0]) };
 })();
-// Pure helpers for practice mode (vary/grade), order-book text paste, chip sub-groups, and conditional field visibility.
+// Pure helpers for practice mode (vary/grade + mistake diagnosis), order-book paste & random generator, chip sub-groups, conditional field visibility and dynamic labels.
 const ExamHelper = (() => {
   const TYPES = new Set(["LO", "ATO", "ATC", "MP", "MTL", "MOK", "MAK"]);
 
@@ -5839,13 +6025,57 @@ const ExamHelper = (() => {
     return { vals: defs, res: Calc.run(spec, defs), varied: false };
   }
 
-  function primaryNumericResult(res) {
-    return (res && res.results || []).find(r => r && r.text == null && Number.isFinite(r.v)) || null;
+  function numericResults(res) {
+    return (res && res.results || []).map((r, idx) => ({ r, idx })).filter(x => x.r && x.r.text == null && Number.isFinite(x.r.v));
   }
 
-  // Grade user's typed answer against the primary numeric result.
-  function gradeAnswer(rawText, res) {
-    const target = primaryNumericResult(res);
+  function primaryNumericResult(res) {
+    const first = numericResults(res)[0];
+    return first ? first.r : null;
+  }
+
+  // Detect classic exam mistakes (percent/decimal 100x, opposite sign, forgot (1+g), forgot compounding m, early rounding).
+  function diagnoseMistake(got, expected, target, tol, spec, vals) {
+    const near = (a, b) => Number.isFinite(b) && Math.abs(a - b) <= Math.max(tol * 2, Math.abs(b) * 0.015, 0.02);
+    if (Math.abs(expected) > 1e-6 && near(got, -expected)) {
+      return T("Gợi ý lỗi: bạn bị ngược dấu (+ / −) so với đáp án.");
+    }
+    if (!target.pct && Math.abs(expected) > 1e-6 && (near(got * 100, expected) || near(got / 100, expected))) {
+      return T("Gợi ý lỗi: lệch đúng hệ số 100 — kiểm tra đơn vị % hoặc nghìn đồng / đồng.");
+    }
+    if (target.pct && Math.abs(expected) > 1e-6 && (near(got * 100, expected) || near(got / 100, expected))) {
+      return T("Gợi ý lỗi: lệch hệ số 100 — kiểm tra lại cách đổi giữa % và số thập phân.");
+    }
+    if (spec && vals && (spec.id === "eq-gordon" || spec.id === "eq-fcfe-value") && (vals.basis === "d0" || vals.basis === "cf0") && Number.isFinite(vals.g)) {
+      if (near(got, expected / (1 + vals.g))) {
+        return T("Gợi ý lỗi: đề cho năm vừa qua (D0 / CF0) — có vẻ bạn quên nhân thêm (1 + g) để ra D1 / CF1.");
+      }
+    }
+    if (spec && vals && vals.m && Number(vals.m) > 1 && Number.isFinite(expected)) {
+      const m = Number(vals.m);
+      if (near(got, expected / m) || near(got, expected * m)) {
+        return T("Gợi ý lỗi: kiểm tra lại bước quy đổi theo số kỳ trả lãi/ghép lãi m = {m} lần/năm.", { m });
+      }
+      try {
+        const alt = Calc.run(spec, { ...vals, m: "1" });
+        const altR = alt.results && alt.results[0];
+        if (altR && altR.text == null) {
+          const altExp = altR.pct ? altR.v * 100 : altR.v;
+          if (near(got, altExp)) return T("Gợi ý lỗi: có vẻ bạn tính theo kỳ năm (m = 1) thay vì chia theo m = {m} kỳ/năm.", { m });
+        }
+      } catch { /* ignore */ }
+    }
+    if (Math.abs(expected) > 1e-6 && Math.abs(got - expected) <= Math.abs(expected) * 0.025) {
+      return T("Khá sát đáp án (lệch < 2,5%) — kiểm tra xem bạn có làm tròn quá sớm ở bước trung gian không.");
+    }
+    return "";
+  }
+
+  // Grade user's typed answer against result[targetIdx] (defaults to first numeric result).
+  function gradeAnswer(rawText, res, targetIdx = null, spec = null, vals = null) {
+    const nums = numericResults(res);
+    const chosen = targetIdx != null ? nums.find(x => x.idx === targetIdx) : nums[0];
+    const target = chosen ? chosen.r : null;
     if (!target) return { ok: false, reason: "no-target" };
     const parsed = Num.read(rawText);
     if (Number.isNaN(parsed.value)) return { ok: false, reason: "invalid" };
@@ -5855,7 +6085,52 @@ const ExamHelper = (() => {
       ? parsed.value * 100 : parsed.value;
     const tol = Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
     const diff = Math.abs(got - expected);
-    return { ok: diff <= tol, diff, expected, got, target, pct: !!target.pct, d };
+    const ok = diff <= tol;
+    const hint = ok ? "" : diagnoseMistake(got, expected, target, tol, spec, vals);
+    return { ok, diff, expected, got, target, pct: !!target.pct, d, hint };
+  }
+
+  // Generate a valid random order book (ATO/ATC or continuous) obeying PriceRule ticks, limits, and lot-100.
+  function generateOrderBook(mode = "call", exch = "HOSE", rng = Math.random) {
+    const pick = arr => arr[Math.floor(rng() * arr.length)];
+    const refPool = exch === "HOSE" ? [15, 22.5, 28, 33, 42, 54, 68] : [18, 25, 32, 40];
+    const ref = pick(refPool), unit = 1000;
+    const lim = PriceRule.limits(ref * unit, exch);
+    const tick = PriceRule.tick(ref * unit, exch);
+    const levels = [];
+    for (let p = lim.floor; p <= lim.ceil + 1e-6; p += tick) levels.push(Math.round(p) / unit);
+    const mid = Math.floor(levels.length / 2);
+    const slice = levels.slice(Math.max(0, mid - 4), Math.min(levels.length, mid + 5));
+    const lot = () => (1 + Math.floor(rng() * 6)) * 500;
+    const rows = [];
+    if (mode === "call") {
+      if (exch === "HOSE" || exch === "HNX") {
+        const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
+        rows.push({ t: "09:01", name: "M1", side: "B", type: mkt, price: "", qty: lot() });
+        rows.push({ t: "09:02", name: "B1", side: "S", type: mkt, price: "", qty: lot() });
+      }
+      for (let i = 0; i < 4; i++) {
+        const bp = slice[Math.min(slice.length - 1, Math.max(0, Math.floor(slice.length / 2) + (i - 1)))];
+        const sp = slice[Math.min(slice.length - 1, Math.max(0, Math.floor(slice.length / 2) + (1 - i)))];
+        rows.push({ t: `09:0${i + 3}`, name: `M${i + 2}`, side: "B", type: "LO", price: bp, qty: lot() });
+        rows.push({ t: `09:0${i + 3}`, name: `B${i + 2}`, side: "S", type: "LO", price: sp, qty: lot() });
+      }
+      return { mode: "call", exch, unit, ref, last: ref, minImb: false, rows };
+    }
+    // Continuous book: seed resting bids/asks then incoming crossing LO & market order.
+    const low = slice[Math.max(0, Math.floor(slice.length / 2) - 2)];
+    const midP = slice[Math.floor(slice.length / 2)];
+    const hi = slice[Math.min(slice.length - 1, Math.floor(slice.length / 2) + 2)];
+    const hi2 = slice[Math.min(slice.length - 1, Math.floor(slice.length / 2) + 3)];
+    rows.push({ t: "09:31", name: "A", side: "B", type: "LO", price: low, qty: lot() });
+    rows.push({ t: "09:32", name: "B", side: "B", type: "LO", price: midP, qty: lot() });
+    rows.push({ t: "09:33", name: "C", side: "S", type: "LO", price: hi, qty: lot() });
+    rows.push({ t: "09:34", name: "D", side: "S", type: "LO", price: hi2, qty: lot() });
+    const crossSide = rng() < 0.5 ? "B" : "S";
+    const mktType = exch === "HOSE" ? "MP" : pick(["MTL", "MAK", "MOK"]);
+    rows.push({ t: "09:35", name: "E", side: crossSide, type: "LO", price: crossSide === "B" ? hi : midP, qty: lot() });
+    rows.push({ t: "09:36", name: "F", side: crossSide === "B" ? "S" : "B", type: mktType, price: "", qty: lot() + 1500 });
+    return { mode: "cont", exch, unit, ref, last: "", minImb: false, rows };
   }
 
   // Parse pasted order-book text (tab/CSV/space lines: [time] [name] side [type] [price] qty).
@@ -5947,6 +6222,8 @@ const ExamHelper = (() => {
     "bond-zero": { p: v => v.mode === "y", y: v => v.mode === "p" },
     "bond-price-change": { y: v => v.kind === "mac", m: v => v.kind === "mac" },
     "dv-repo": { a2: v => v.find === "rate", r: v => v.find !== "rate", hc: v => v.find === "leg1" },
+    "eq-fcfe-value": { debt: v => v.kind === "fcff" },
+    "law-ctck-capital-staff": { bl: v => v.mkt === "base", cur: v => v.mkt === "base" },
     "ps-option-strategy": {
       s0: v => v.kind === "covered" || v.kind === "protective",
       k2: v => v.kind === "bull" || v.kind === "bear" || v.kind === "strangle",
@@ -5969,6 +6246,22 @@ const ExamHelper = (() => {
     "adv-syndicate-spread": { mgmt: v => v.role === "lead" },
   };
 
+  // Dynamic field labels that adapt to select mode (returns VI key for T()).
+  const DYNAMIC_LABELS = {
+    "tvm-annuity": { amt: v => v.find === "pmt" ? "Khoản vay / giá trị hiện tại PV" : "Dòng tiền đều mỗi kỳ CF" },
+    "capm": { mv: v => v.mk === "mrp" ? "Phần bù rủi ro thị trường (Rm − Rf)" : "Lợi suất thị trường Rm" },
+    "eq-gordon-capm": { mv: v => v.mk === "mrp" ? "Phần bù rủi ro thị trường (Rm − Rf)" : "Lợi suất thị trường Rm" },
+    "eq-gordon": { d: v => v.basis === "d0" ? "Cổ tức năm vừa qua D0" : "Cổ tức năm tới D1" },
+    "eq-fcfe-value": {
+      cf: v => v.basis === "cf0" ? "Dòng tiền năm vừa qua CF0 (tỷ đồng)" : "Dòng tiền năm tới CF1 (tỷ đồng)",
+      k: v => v.kind === "fcff" ? "Chi phí vốn bình quân WACC" : "Chi phí vốn CSH kE",
+    },
+    "px-settle-dates": { d: v => v.mode === "trade" ? "Ngày giao dịch (T)" : "Ngày đăng ký cuối cùng (ĐKCC)" },
+    "fsa-leverage-identity": { x: v => v.basis === "da" ? "Hệ số Nợ / Tổng tài sản (D/A)" : v.basis === "de" ? "Hệ số Nợ / VCSH (D/E)" : "Đòn bẩy Tổng tài sản / VCSH (EM)" },
+    "tvm-prepaid-rate": { r: v => v.mode === "pre" ? "Lãi suất trả trước / kỳ" : "Lãi suất trả sau / kỳ" },
+    "dv-repo": { a1: v => v.find === "leg1" ? "Giá trị trái phiếu thế chấp" : "Giá trị giao dịch lần 1 (V1)" },
+  };
+
   function fieldVisible(spec, field, vals) {
     if (typeof field.showWhen === "function") return !!field.showWhen(vals);
     const rules = spec && SHOW_RULES[spec.id];
@@ -5976,9 +6269,333 @@ const ExamHelper = (() => {
     return fn ? !!fn(vals) : true;
   }
 
-  return { generatePractice, primaryNumericResult, gradeAnswer, parseOrderBookText, subGroups, fieldVisible };
+  function fieldLabel(spec, field, vals) {
+    const map = spec && DYNAMIC_LABELS[spec.id];
+    const fn = map && map[field.k];
+    return fn ? fn(vals) : field.label;
+  }
+
+  return { generatePractice, numericResults, primaryNumericResult, gradeAnswer, generateOrderBook, parseOrderBookText, subGroups, fieldVisible, fieldLabel };
 })();
-// Lightweight inline SVG diagrams for visual exam exercises (option payoff, binomial tree, bond convexity, cash-flow timeline, call-auction supply/demand).
+// Generic Goal Seek (reverse solver), 1D/2D What-If Sensitivity analysis, and Reverse Problem Finder (match by given inputs & asked outputs).
+const GoalSeek = (() => {
+  const SKIP_KEYS = new Set(["m", "basis"]);
+
+  function numericFields(spec, vals) {
+    if (!spec) return [];
+    return spec.fields.filter(f =>
+      f.type !== "sel" && f.type !== "list" && f.type !== "date" && !SKIP_KEYS.has(f.k) &&
+      ExamHelper.fieldVisible(spec, f, vals)
+    );
+  }
+
+  function numericResults(res) {
+    if (!res || !res.results) return [];
+    return res.results.map((r, idx) => ({ r, idx })).filter(x => x.r && x.r.text == null && Number.isFinite(x.r.v));
+  }
+
+  function evalAt(spec, vals, fieldKey, resultIdx, x) {
+    const res = Calc.run(spec, { ...vals, [fieldKey]: x });
+    if (res.errors.length || !res.results || !res.results[resultIdx]) return NaN;
+    const r = res.results[resultIdx];
+    return r.text == null && Number.isFinite(r.v) ? r.v : NaN;
+  }
+
+  function refineBracket(fn, a, b, fa, fb) {
+    let lo = a, hi = b, flo = fa, fhi = fb;
+    for (let i = 0; i < 70; i++) {
+      let mid = (lo + hi) / 2;
+      if (Math.abs(fhi - flo) > 1e-14) {
+        const sec = hi - fhi * (hi - lo) / (fhi - flo);
+        if (sec > Math.min(lo, hi) && sec < Math.max(lo, hi)) mid = 0.7 * sec + 0.3 * mid;
+      }
+      const fm = fn(mid);
+      if (!Number.isFinite(fm)) { mid = (lo + hi) / 2; break; }
+      if (Math.abs(fm) <= 1e-9 || Math.abs(hi - lo) <= 1e-10 * (1 + Math.abs(mid))) return { x: mid, err: fm, iters: i + 1 };
+      if ((flo > 0) === (fm > 0)) { lo = mid; flo = fm; } else { hi = mid; fhi = fm; }
+    }
+    const mid = (lo + hi) / 2;
+    return { x: mid, err: fn(mid), iters: 70 };
+  }
+
+  // Solve for fieldKey such that result[resultIdx].v === targetVal (already normalized: pct as fraction).
+  function solve(spec, vals, fieldKey, resultIdx, targetVal) {
+    const field = spec && spec.fields.find(f => f.k === fieldKey);
+    if (!field || !Number.isFinite(targetVal)) return { ok: false, reason: "invalid" };
+    const x0 = typeof vals[fieldKey] === "number" && Number.isFinite(vals[fieldKey]) ? vals[fieldKey]
+      : (typeof field.def === "number" ? (field.type === "pct" ? field.def / 100 : field.def) : 1);
+    const fn = x => {
+      const y = evalAt(spec, vals, fieldKey, resultIdx, x);
+      return Number.isFinite(y) ? y - targetVal : NaN;
+    };
+
+    const f0 = fn(x0);
+    if (Number.isFinite(f0) && Math.abs(f0) <= 1e-9) return { ok: true, x: x0, y: targetVal, err: 0, field };
+
+    // Build candidate grid around x0 covering small rates, positive/negative ranges, and geometric multiples.
+    const isPct = field.type === "pct";
+    const scale = Math.abs(x0) > 1e-6 ? Math.abs(x0) : (isPct ? 0.1 : 10);
+    const pts = isPct
+      ? [-0.95, -0.5, -0.2, -0.05, 0, 0.005, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.3, 0.5, 0.8, 1.2, 2, 5]
+      : [0, 0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 1.1, 1.25, 1.5, 2, 3, 5, 10, 50, -0.5, -1, -2, -5].map(k => x0 === 0 ? k * scale : x0 * k);
+    for (const d of [-0.5, -0.2, -0.1, -0.05, -0.01, 0.01, 0.05, 0.1, 0.2, 0.5, 1, 2]) pts.push(x0 + d * scale);
+    const grid = [...new Set(pts.filter(Number.isFinite))].sort((a, b) => a - b);
+
+    const valid = [];
+    for (const x of grid) {
+      const fx = fn(x);
+      if (Number.isFinite(fx)) {
+        if (Math.abs(fx) <= 1e-9) return { ok: true, x, y: targetVal, err: 0, field };
+        valid.push([x, fx]);
+      }
+    }
+
+    // Pick the sign-change bracket closest to x0.
+    let bestBracket = null, bestDist = Infinity;
+    for (let i = 0; i < valid.length - 1; i++) {
+      const [a, fa] = valid[i], [b, fb] = valid[i + 1];
+      if ((fa > 0) !== (fb > 0)) {
+        const dist = Math.abs((a + b) / 2 - x0);
+        if (dist < bestDist) { bestDist = dist; bestBracket = [a, b, fa, fb]; }
+      }
+    }
+
+    if (bestBracket) {
+      const r = refineBracket(fn, ...bestBracket);
+      const y = evalAt(spec, vals, fieldKey, resultIdx, r.x);
+      const tol = Math.max(1e-5, Math.abs(targetVal) * 1e-4);
+      if (Number.isFinite(y) && Math.abs(y - targetVal) <= tol) return { ok: true, x: r.x, y, err: y - targetVal, field };
+    }
+
+    // Fallback: damped secant from best valid point.
+    if (valid.length >= 2) {
+      valid.sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+      let [xA, fA] = valid[0], [xB, fB] = valid[1];
+      for (let i = 0; i < 40; i++) {
+        if (Math.abs(fA - fB) < 1e-14) break;
+        const xn = xA - fA * (xA - xB) / (fA - fB);
+        if (!Number.isFinite(xn)) break;
+        const fnx = fn(xn);
+        if (!Number.isFinite(fnx)) break;
+        xB = xA; fB = fA; xA = xn; fA = fnx;
+        const tol = Math.max(1e-5, Math.abs(targetVal) * 1e-4);
+        if (Math.abs(fA) <= tol) return { ok: true, x: xA, y: targetVal + fA, err: fA, field };
+      }
+    }
+    return { ok: false, reason: "no-root", field };
+  }
+
+  return { numericFields, numericResults, solve };
+})();
+
+const Sensitivity = (() => {
+  function samplePoints(field, x0, count) {
+    const half = Math.floor(count / 2);
+    const out = [];
+    if (field.type === "pct") {
+      const step = Math.abs(x0) >= 0.2 ? 0.02 : Math.abs(x0) >= 0.04 ? 0.01 : 0.005;
+      for (let i = -half; i <= half; i++) out.push(Number((x0 + i * step).toFixed(6)));
+      return out;
+    }
+    const base = Math.abs(x0) > 1e-9 ? Math.abs(x0) : 10;
+    const step = count <= 5 ? 0.1 : 0.05;
+    for (let i = -half; i <= half; i++) {
+      const v = x0 + i * step * base;
+      out.push(Number.isInteger(x0) && Math.abs(x0) >= 10 ? Math.round(v) : Number(v.toFixed(4)));
+    }
+    return out;
+  }
+
+  function oneVar(spec, vals, fieldKey, resultIdx, count = 9) {
+    const field = spec && spec.fields.find(f => f.k === fieldKey);
+    if (!field) return null;
+    const x0 = typeof vals[fieldKey] === "number" && Number.isFinite(vals[fieldKey]) ? vals[fieldKey] : 0;
+    const xs = samplePoints(field, x0, count);
+    const rows = xs.map((x, i) => {
+      const r = Calc.run(spec, { ...vals, [fieldKey]: x });
+      const res = !r.errors.length && r.results && r.results[resultIdx];
+      const y = res && res.text == null && Number.isFinite(res.v) ? res.v : NaN;
+      return { x, y, isBase: i === Math.floor(count / 2), pct: !!(res && res.pct), d: res ? res.d : 2, unit: res ? res.unit : "" };
+    });
+    return { field, x0, rows };
+  }
+
+  function twoVar(spec, vals, xKey, yKey, resultIdx) {
+    const fx = spec && spec.fields.find(f => f.k === xKey);
+    const fy = spec && spec.fields.find(f => f.k === yKey);
+    if (!fx || !fy || xKey === yKey) return null;
+    const x0 = typeof vals[xKey] === "number" && Number.isFinite(vals[xKey]) ? vals[xKey] : 0;
+    const y0 = typeof vals[yKey] === "number" && Number.isFinite(vals[yKey]) ? vals[yKey] : 0;
+    const xs = samplePoints(fx, x0, 5), ys = samplePoints(fy, y0, 5);
+    let pct = false, d = 2;
+    const grid = ys.map((yv, ri) => xs.map((xv, ci) => {
+      const r = Calc.run(spec, { ...vals, [xKey]: xv, [yKey]: yv });
+      const res = !r.errors.length && r.results && r.results[resultIdx];
+      if (res && res.text == null) { pct = !!res.pct; d = res.d ?? 2; }
+      return { v: res && res.text == null && Number.isFinite(res.v) ? res.v : NaN, isBase: ri === 2 && ci === 2 };
+    }));
+    return { fx, fy, xs, ys, grid, pct, d };
+  }
+
+  return { oneVar, twoVar };
+})();
+
+// Reverse Problem Finder: indexes spec field labels (given) and output labels (asked) for natural problem discovery.
+const ProblemFinder = (() => {
+  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  let cacheLang = null, index = null;
+
+  function buildIndex() {
+    const lang = typeof I18n === "undefined" ? "vi" : I18n.lang;
+    if (index && cacheLang === lang) return index;
+    cacheLang = lang;
+    index = Calc.all.map(spec => {
+      const givenLabels = spec.fields.map(f => T(f.label));
+      const givenRaw = spec.fields.map(f => `${f.label} ${T(f.label)} ${f.hint || ""} ${f.hint ? T(f.hint) : ""}`).join(" ");
+      let askLabels = [];
+      try {
+        const r = Calc.run(spec, Calc.defaults(spec));
+        askLabels = (r.results || []).map(x => T(x.label));
+      } catch { /* ignore */ }
+      const askRaw = askLabels.join(" ");
+      return {
+        spec,
+        titleText: fold(`${T(spec.title)} ${spec.title} ${spec.kw} ${spec.id}`),
+        givenText: fold(givenRaw),
+        askText: fold(askRaw),
+        givenLabels,
+        askLabels,
+      };
+    });
+    return index;
+  }
+
+  const tokens = s => fold(s).trim().split(/\s+/).filter(Boolean);
+
+  // Unified search (used by #find): title/kw matches rank first, followed by field/result label matches.
+  function searchAll(query, subject) {
+    const kws = tokens(query);
+    if (!kws.length) return [];
+    const idx = buildIndex(), primary = [], secondary = [];
+    for (const item of idx) {
+      if (!Calc.inSubject(item.spec, subject)) continue;
+      if (kws.every(w => item.titleText.includes(w))) primary.push(item.spec);
+      else if (kws.every(w => (item.titleText + " " + item.givenText + " " + item.askText).includes(w))) secondary.push(item.spec);
+    }
+    return primary.concat(secondary);
+  }
+
+  // Structured reverse finder: "Đề cho" (given) + "Đề hỏi" (asked).
+  function findByClues(givenQ, askQ, subject) {
+    const gTok = tokens(givenQ), aTok = tokens(askQ);
+    if (!gTok.length && !aTok.length) return [];
+    const idx = buildIndex(), hits = [];
+    for (const item of idx) {
+      if (!Calc.inSubject(item.spec, subject)) continue;
+      const gOk = !gTok.length || gTok.every(w => item.givenText.includes(w) || item.titleText.includes(w));
+      const aOk = !aTok.length || aTok.every(w => item.askText.includes(w) || item.titleText.includes(w));
+      if (!gOk || !aOk) continue;
+      let score = 0;
+      gTok.forEach(w => { if (item.givenText.includes(w)) score += 3; else score += 1; });
+      aTok.forEach(w => { if (item.askText.includes(w)) score += 4; else score += 1; });
+      const matchedGiven = item.givenLabels.filter(l => gTok.some(w => fold(l).includes(w)));
+      const matchedAsk = item.askLabels.filter(l => aTok.some(w => fold(l).includes(w)));
+      hits.push({ spec: item.spec, score, matchedGiven, matchedAsk });
+    }
+    hits.sort((a, b) => b.score - a.score);
+    return hits;
+  }
+
+  return { searchAll, findByClues };
+})();
+// Pocket calculator (Casio fx-570VN PLUS / fx-580VN X) exam keystroke tips for tricky calculation exercises.
+const CasioTips = (() => {
+  const TIPS = {
+    "bond-ytm": [
+      "Nhập phương trình: Giá = C×(1−(1+X)^(−n))/X + M×(1+X)^(−n), rồi bấm SHIFT → CALC (SOLVE), nhập nghiệm đoán X = 0.05 (5%), bấm =.",
+      "Nếu m > 1 (vd nửa năm): X tìm được là lãi suất mỗi kỳ ⇒ nhân m để ra YTM năm (BEY).",
+      "Mẹo nhanh cho trắc nghiệm: dùng công thức xấp xỉ YTM ≈ [C + (M−P)/n] / [(M+P)/2] trước, sau đó thế 4 đáp án A/B/C/D bằng phím CALC để chọn giá khớp nhất.",
+    ],
+    "bond-ytc": [
+      "Tương tự YTM nhưng thay mệnh giá M bằng Giá mua lại (Call price) và n = số kỳ tới ngày mua lại, giải bằng SHIFT → CALC (SOLVE).",
+    ],
+    "bond-price": [
+      "Lưu r = y/m vào biến A (SHIFT → STO → A), rồi bấm: C×(1−(1+A)^(−n))÷A + M÷(1+A)^n để tránh gõ lặp và sai dấu ngoặc.",
+    ],
+    "bond-duration": [
+      "Dùng phím tổng Σ (SHIFT → log/x trên fx-580VN X): tử = Σ(x=1 đến n−1) của [x×C÷(1+r)^x] + n×(C+M)÷(1+r)^n, rồi chia cho Giá trái phiếu P.",
+      "Đừng quên chia kết quả cho m để đổi từ Duration theo kỳ sang Duration theo năm, rồi chia (1 + y/m) để ra Modified Duration.",
+    ],
+    "tvm-npv-irr": [
+      "Tính NPV nhanh: nhập biểu thức CF0 + CF1÷(1+X) + CF2÷(1+X)^2 + … rồi bấm CALC, nhập X = k.",
+      "Tìm IRR: giữ nguyên biểu thức trên, thêm = 0 rồi bấm SHIFT → CALC (SOLVE), đoán X = 0.1.",
+    ],
+    "tvm-annuity": [
+      "Tính thừa số niên kim (1 − (1+r)^(−n)) ÷ r lưu vào biến A; nếu là đầu kỳ thì nhân thêm (1+r) ngay trước khi nhân/chia.",
+    ],
+    "tvm-years-to-goal": [
+      "Lãi kép m lần/năm: bấm ln(FV ÷ PV) ÷ (m × ln(1 + r ÷ m)). Dùng phím ln hoặc log đều ra cùng kết quả.",
+    ],
+    "tvm-ear": [
+      "Gộp liên tục: bấm SHIFT → ln (hàm e^x), nhập r, trừ 1. Gộp m lần: (1 + r ÷ m)^m − 1.",
+    ],
+    "risk-sample": [
+      "Bật chế độ thống kê: MENU → 6 (Statistics) → 1 (1-Variable), nhập cột x rồi bấm OPTN → 2 (1-Var Calc).",
+      "Chú ý phân biệt: σx là độ lệch chuẩn TỔNG THỂ (chia n, dùng cho bài có xác suất đều/thầy Trí), sx là độ lệch chuẩn MẪU (chia n−1).",
+    ],
+    "risk-scenarios": [
+      "Bật cột tần số (Frequency): SHIFT → MENU → xuống → Statistics → Frequency ON. Nhập lợi suất vào cột X, xác suất (dạng 0.2; 0.5…) vào cột Freq → đọc ngay x̄ = E(R) và σx = độ lệch chuẩn!",
+    ],
+    "risk-two-asset": [
+      "Lưu wA → A, wB = 1−A → B, rồi bấm √(A²×σA² + B²×σB² + 2×A×B×ρ×σA×σB). Chú ý giữ nhất quán: hoặc tất cả là % (20, 10) hoặc tất cả là thập phân (0.2, 0.1).",
+    ],
+    "risk-var": [
+      "Nhớ 3 mốc z một phía hay thi: 90% → 1,282 · 95% → 1,645 · 99% → 2,326. Quy đổi t ngày: nhân √t (không nhân t).",
+    ],
+    "ps-bsm": [
+      "Trên fx-580VN X có sẵn hàm phân phối chuẩn tích lũy: MENU → 7 (Distribution) → 2 (Normal CD), nhập Lower = −100, Upper = d1 (hoặc d2), σ = 1, μ = 0 để đọc ngay N(d1), N(d2)!",
+    ],
+    "ps-binomial": [
+      "Tính xác suất trung lập rủi ro π = (e^(rΔt) − d) ÷ (u − d) rồi lưu vào biến A (SHIFT → STO → A), hệ số chiết khấu e^(−rΔt) lưu vào B → tính ngược từ ngọn cây về gốc rất nhanh.",
+    ],
+    "eq-two-stage": [
+      "Bước 1 tính P_n = D_n×(1+g2) ÷ (r − g2) tại cuối giai đoạn 1. Bước 2 chiết khấu từng cổ tức D1..Dn và P_n về t=0 (nhớ P_n chiết khấu theo mũ n, không phải n+1!).",
+    ],
+    "adv-payback-bc": [
+      "Dùng chế độ TABLE (MENU → 8) hoặc bấm cộng dồn bằng phím Ans để tính nhanh hiện giá từng năm mà không sợ sót số hạng.",
+    ],
+    "adv-npv-crossover": [
+      "Lấy từng năm CF(A) − CF(B) tạo dòng chênh lệch, lập phương trình NPV(A−B) = 0 rồi bấm SHIFT → CALC (SOLVE) tìm ngay điểm giao r*.",
+    ],
+    "ta-rsi": [
+      "Chỉ cần nhớ RS = bình quân phiên tăng ÷ bình quân phiên giảm (lấy trị tuyệt đối), sau đó RSI = 100 − 100 ÷ (1 + RS).",
+    ],
+  };
+
+  function get(specId) {
+    return TIPS[specId] || null;
+  }
+
+  function render(spec) {
+    const items = spec && get(spec.id);
+    if (!items || !items.length) return null;
+    const det = document.createElement("details");
+    det.className = "casio-tip";
+    const sum = document.createElement("summary");
+    sum.textContent = T("⌨ Mẹo bấm máy tính bỏ túi (Casio fx-570 / fx-580VN X)");
+    const ul = document.createElement("ul");
+    for (const line of items) {
+      const li = document.createElement("li");
+      li.textContent = T(line);
+      ul.append(li);
+    }
+    det.append(sum, ul);
+    return det;
+  }
+
+  return { get, render };
+})();
+// Lightweight inline SVG diagrams for visual exam exercises (options/CW, binomial tree, bond convexity, cash-flow timeline, call-auction, efficient frontier/CAL, SML, EBIT-EPS, normal/VaR, NPV crossover, margin call, sensitivity curve).
 const SolChart = (() => {
   const esc = s => Dom.esc(String(s ?? ""));
   const W = 520, H = 210, P = { l: 56, r: 22, t: 22, b: 32 };
@@ -5989,6 +6606,7 @@ const SolChart = (() => {
     return d;
   };
   const scale = (v, a, b, x0, x1) => b === a ? (x0 + x1) / 2 : x0 + (v - a) / (b - a) * (x1 - x0);
+  const clampX = x => Math.min(W - 60, Math.max(P.l + 42, x));
   const shortNum = n => {
     const a = Math.abs(n);
     if (a >= 1e9) return Num.fmt(n / 1e9, 2) + "B";
@@ -6003,6 +6621,10 @@ const SolChart = (() => {
     if (specId === "dv-option") {
       const q = (v.pos === "long" ? 1 : -1) * (v.q || 1);
       legs = [[v.type, q, v.k, v.prem]];
+    } else if (specId === "dv-cw") {
+      const r = v.ratio > 0 ? v.ratio : 1, q = v.q > 0 ? v.q : 1;
+      legs = [[v.type, q / r, v.k, v.cw * r]];
+      spot = v.s;
     } else {
       const map = {
         covered: [["stock", 1, 0, v.s0], ["call", -1, v.k1, v.p1]],
@@ -6019,10 +6641,9 @@ const SolChart = (() => {
     const ks = legs.map(l => l[2]).filter(x => x > 0);
     const ref = ks.length ? Math.max(...ks) : (spot || 100);
     const lo = Math.max(0, Math.min(...ks, spot || ref) * 0.7), hi = Math.max(...ks, spot || ref) * 1.3;
-    const xs = [...new Set([lo, hi, ...ks.filter(k => k >= lo && k <= hi), ...(spot >= lo && spot <= hi ? [spot] : [])])].sort((a, b) => a - b);
     const dense = [];
     for (let i = 0; i <= 40; i++) dense.push(lo + (hi - lo) * i / 40);
-    const allX = [...new Set([...xs, ...dense])].sort((a, b) => a - b);
+    const allX = [...new Set([lo, hi, ...ks.filter(k => k >= lo && k <= hi), ...(spot >= lo && spot <= hi ? [spot] : []), ...dense])].sort((a, b) => a - b);
     const ys = allX.map(pl);
     const yMin = Math.min(0, ...ys), yMax = Math.max(0, ...ys), pad = (yMax - yMin) * 0.14 || 1;
     const ya = yMin - pad, yb = yMax + pad;
@@ -6043,12 +6664,12 @@ const SolChart = (() => {
     if (Number.isFinite(spot) && spot >= lo && spot <= hi) {
       const cx = sx(spot), cy = sy(pl(spot));
       g += `<circle class="dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5"/>`;
-      g += `<text class="lbl strong" x="${Math.min(W - 55, Math.max(P.l + 30, cx)).toFixed(1)}" y="${Math.max(P.t + 12, cy - 8).toFixed(1)}" text-anchor="middle">ST=${shortNum(spot)} (${shortNum(pl(spot))})</text>`;
+      g += `<text class="lbl strong" x="${clampX(cx).toFixed(1)}" y="${Math.max(P.t + 12, cy - 8).toFixed(1)}" text-anchor="middle">ST=${shortNum(spot)} (${shortNum(pl(spot))})</text>`;
     }
     g += `<text class="lbl" x="${P.l - 6}" y="${P.t + 8}" text-anchor="end">${shortNum(yMax)}</text>`;
     g += `<text class="lbl" x="${P.l - 6}" y="${(y0 + 4).toFixed(1)}" text-anchor="end">0</text>`;
     g += `<text class="lbl" x="${P.l - 6}" y="${H - P.b}" text-anchor="end">${shortNum(yMin)}</text>`;
-    return svgWrap(T("Đồ thị lãi / lỗ (Payoff) theo giá đáo hạn ST"), g);
+    return svgWrap(specId === "dv-cw" ? T("Đồ thị lãi / lỗ chứng quyền (CW) theo giá cổ phiếu cơ sở") : T("Đồ thị lãi / lỗ (Payoff) theo giá đáo hạn ST"), g);
   }
 
   function binomialTree(v, res) {
@@ -6092,8 +6713,7 @@ const SolChart = (() => {
     if (!Number.isFinite(y0) || !(v.face > 0) || !(v.years > 0)) return null;
     let p0, md;
     try {
-      const b0 = Bond.price(v.face, v.cr, y0, v.years, m);
-      p0 = b0.p;
+      p0 = Bond.price(v.face, v.cr, y0, v.years, m).p;
       md = Bond.duration(v.face, v.cr, y0, v.years, m).mod;
     } catch { return null; }
     const yLo = Math.max(0.002, y0 - 0.05), yHi = y0 + 0.05, pts = [];
@@ -6108,7 +6728,7 @@ const SolChart = (() => {
     g += `<line class="line-tan" x1="${sx(yLo).toFixed(1)}" y1="${sy(tan(yLo)).toFixed(1)}" x2="${sx(yHi).toFixed(1)}" y2="${sy(tan(yHi)).toFixed(1)}"/>`;
     g += `<polyline class="line-main" points="${pts.map(([y, p]) => `${sx(y).toFixed(1)},${sy(p).toFixed(1)}`).join(" ")}"/>`;
     g += `<circle class="dot" cx="${sx(y0).toFixed(1)}" cy="${sy(p0).toFixed(1)}" r="4.5"/>`;
-    g += `<text class="lbl strong" x="${sx(y0).toFixed(1)}" y="${Math.max(P.t + 12, sy(p0) - 9).toFixed(1)}" text-anchor="middle">y=${Num.pct(y0, 2)} → P=${shortNum(p0)}</text>`;
+    g += `<text class="lbl strong" x="${clampX(sx(y0)).toFixed(1)}" y="${Math.max(P.t + 12, sy(p0) - 9).toFixed(1)}" text-anchor="middle">y=${Num.pct(y0, 2)} → P=${shortNum(p0)}</text>`;
     g += `<text class="lbl" x="${P.l}" y="${H - 10}">${Num.pct(yLo, 1)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">${Num.pct(yHi, 1)}</text>`;
     g += `<text class="lbl" x="${P.l - 6}" y="${P.t + 8}" text-anchor="end">${shortNum(pMax)}</text><text class="lbl" x="${P.l - 6}" y="${H - P.b}" text-anchor="end">${shortNum(pMin)}</text>`;
     g += `<text class="lbl" x="${W - P.r}" y="${P.t + 10}" text-anchor="end">${esc(T("Đường liền: giá thực · Nét đứt: tiếp tuyến Duration"))}</text>`;
@@ -6130,6 +6750,224 @@ const SolChart = (() => {
     return svgWrap(T("Trục thời gian dòng tiền (CF theo kỳ)"), g, h);
   }
 
+  // 1) Efficient Frontier (2 assets) or CAL/CML line.
+  function frontierChart(specId, v, res) {
+    if (specId === "risk-cml-cal" || specId === "risk-utility-cal") {
+      const rf = v.rf, e = v.e, sd = v.sd;
+      if (!(sd > 0)) return null;
+      const wStar = specId === "risk-utility-cal" ? res.results[0].v : res.results[3].v;
+      const sStar = Math.abs(wStar) * sd, eStar = rf + wStar * (e - rf);
+      const sMax = Math.max(sd, sStar, 0.05) * 1.25;
+      const eTop = Math.max(rf, e, eStar, rf + sMax * (e - rf) / sd), eBot = Math.min(rf, e, eStar, 0);
+      const pad = (eTop - eBot) * 0.14 || 0.02;
+      const sx = x => scale(x, 0, sMax, P.l, W - P.r), sy = y => scale(y, eTop + pad, eBot - pad, P.t, H - P.b);
+      let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="ax" x1="${P.l}" y1="${H - P.b}" x2="${W - P.r}" y2="${H - P.b}"/>`;
+      g += `<line class="line-main" x1="${sx(0).toFixed(1)}" y1="${sy(rf).toFixed(1)}" x2="${sx(sMax).toFixed(1)}" y2="${sy(rf + (e - rf) * (sMax / sd)).toFixed(1)}"/>`;
+      g += `<circle class="dot-alt" cx="${sx(sd).toFixed(1)}" cy="${sy(e).toFixed(1)}" r="4"/>`;
+      g += `<text class="lbl" x="${clampX(sx(sd)).toFixed(1)}" y="${(sy(e) + 14).toFixed(1)}" text-anchor="middle">P (${Num.pct(sd, 1)}, ${Num.pct(e, 1)})</text>`;
+      if (Number.isFinite(sStar) && sStar >= 0 && sStar <= sMax) {
+        g += `<circle class="dot" cx="${sx(sStar).toFixed(1)}" cy="${sy(eStar).toFixed(1)}" r="4.8"/>`;
+        g += `<text class="lbl strong" x="${clampX(sx(sStar)).toFixed(1)}" y="${Math.max(P.t + 12, sy(eStar) - 8).toFixed(1)}" text-anchor="middle">C* (w=${Num.pct(wStar, 1)})</text>`;
+      }
+      g += `<text class="lbl" x="${P.l - 6}" y="${(sy(rf) + 4).toFixed(1)}" text-anchor="end">Rf=${Num.pct(rf, 1)}</text>`;
+      g += `<text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">σ = ${Num.pct(sMax, 1)}</text>`;
+      return svgWrap(T("Đường phân bổ vốn CAL / CML (Rủi ro σ – Lợi suất E(R))"), g);
+    }
+    const sa = v.sa, sb = v.sb;
+    if (!(sa > 0 && sb > 0)) return null;
+    const cov = specId === "risk-two-asset-weights" ? v.cov : v.rho * sa * sb;
+    const hasE = Number.isFinite(v.ea) && Number.isFinite(v.eb) && v.ea !== v.eb;
+    const ea = hasE ? v.ea : 0.12, eb = hasE ? v.eb : 0.08;
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const w = i / 40;
+      const vr = Math.max(0, w * w * sa * sa + (1 - w) * (1 - w) * sb * sb + 2 * w * (1 - w) * cov);
+      pts.push([Math.sqrt(vr), w * ea + (1 - w) * eb, w]);
+    }
+    const minPt = pts.reduce((a, b) => (b[0] < a[0] ? b : a));
+    const curW = specId === "risk-two-asset-weights" ? res.results[0].v : v.w;
+    const curS = Math.sqrt(Math.max(0, curW * curW * sa * sa + (1 - curW) * (1 - curW) * sb * sb + 2 * curW * (1 - curW) * cov));
+    const curE = curW * ea + (1 - curW) * eb;
+    const sMin = Math.max(0, Math.min(...pts.map(p => p[0]), curS) * 0.85), sMax = Math.max(...pts.map(p => p[0]), curS) * 1.12;
+    const eMin = Math.min(...pts.map(p => p[1]), curE), eMax = Math.max(...pts.map(p => p[1]), curE), pad = (eMax - eMin) * 0.18 || 0.01;
+    const sx = x => scale(x, sMin, sMax, P.l, W - P.r), sy = y => scale(y, eMax + pad, eMin - pad, P.t, H - P.b);
+    let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="ax" x1="${P.l}" y1="${H - P.b}" x2="${W - P.r}" y2="${H - P.b}"/>`;
+    g += `<polyline class="line-main" points="${pts.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ")}"/>`;
+    g += `<circle class="dot-alt" cx="${sx(minPt[0]).toFixed(1)}" cy="${sy(minPt[1]).toFixed(1)}" r="4"/>`;
+    g += `<text class="lbl" x="${clampX(sx(minPt[0])).toFixed(1)}" y="${(sy(minPt[1]) + 14).toFixed(1)}" text-anchor="middle">MVP σ=${Num.pct(minPt[0], 1)}</text>`;
+    if (Number.isFinite(curS)) {
+      g += `<circle class="dot" cx="${sx(curS).toFixed(1)}" cy="${sy(curE).toFixed(1)}" r="4.8"/>`;
+      g += `<text class="lbl strong" x="${clampX(sx(curS)).toFixed(1)}" y="${Math.max(P.t + 12, sy(curE) - 8).toFixed(1)}" text-anchor="middle">wA=${Num.pct(curW, 1)} (σ=${Num.pct(curS, 1)})</text>`;
+    }
+    g += `<text class="lbl" x="${P.l}" y="${H - 10}">σ=${Num.pct(sMin, 1)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">σ=${Num.pct(sMax, 1)}</text>`;
+    if (hasE) {
+      g += `<text class="lbl" x="${P.l - 6}" y="${P.t + 8}" text-anchor="end">${Num.pct(eMax, 1)}</text><text class="lbl" x="${P.l - 6}" y="${H - P.b}" text-anchor="end">${Num.pct(eMin, 1)}</text>`;
+    }
+    return svgWrap(T("Đường cong danh mục 2 tài sản & điểm phương sai nhỏ nhất (MVP)"), g);
+  }
+
+  // 2) CAPM Security Market Line (SML).
+  function smlChart(specId, v, res) {
+    const rf = v.rf;
+    let beta, rm, actualEr = NaN;
+    if (specId === "capm-beta") { beta = res.results[0].v; rm = v.rm; }
+    else {
+      beta = v.beta;
+      rm = v.mk === "mrp" ? rf + v.mv : v.mv;
+      if (specId === "capm" && Number.isFinite(v.er)) actualEr = v.er;
+    }
+    if (!Number.isFinite(beta) || !Number.isFinite(rm)) return null;
+    const req = rf + beta * (rm - rf);
+    const bMin = Math.min(0, beta - 0.3), bMax = Math.max(1.5, beta + 0.5);
+    const rAt = b => rf + b * (rm - rf);
+    const ys = [rAt(bMin), rAt(bMax), req, ...(Number.isFinite(actualEr) ? [actualEr] : [])];
+    const yMin = Math.min(...ys), yMax = Math.max(...ys), pad = (yMax - yMin) * 0.16 || 0.02;
+    const sx = x => scale(x, bMin, bMax, P.l, W - P.r), sy = y => scale(y, yMax + pad, yMin - pad, P.t, H - P.b);
+    let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="ax" x1="${P.l}" y1="${H - P.b}" x2="${W - P.r}" y2="${H - P.b}"/>`;
+    g += `<line class="line-main" x1="${sx(bMin).toFixed(1)}" y1="${sy(rAt(bMin)).toFixed(1)}" x2="${sx(bMax).toFixed(1)}" y2="${sy(rAt(bMax)).toFixed(1)}"/>`;
+    g += `<circle class="dot-alt" cx="${sx(1).toFixed(1)}" cy="${sy(rm).toFixed(1)}" r="3.8"/>`;
+    g += `<text class="lbl" x="${sx(1).toFixed(1)}" y="${(sy(rm) + 14).toFixed(1)}" text-anchor="middle">M (β=1, ${Num.pct(rm, 1)})</text>`;
+    g += `<circle class="dot" cx="${sx(beta).toFixed(1)}" cy="${sy(req).toFixed(1)}" r="4.8"/>`;
+    g += `<text class="lbl strong" x="${clampX(sx(beta)).toFixed(1)}" y="${Math.max(P.t + 12, sy(req) - 8).toFixed(1)}" text-anchor="middle">β=${Num.fmt(beta, 2)} → r=${Num.pct(req, 2)}</text>`;
+    if (Number.isFinite(actualEr)) {
+      g += `<line class="tick" x1="${sx(beta).toFixed(1)}" y1="${sy(req).toFixed(1)}" x2="${sx(beta).toFixed(1)}" y2="${sy(actualEr).toFixed(1)}"/>`;
+      g += `<circle class="${actualEr >= req ? "dot-good" : "dot-bad"}" cx="${sx(beta).toFixed(1)}" cy="${sy(actualEr).toFixed(1)}" r="4.5"/>`;
+      g += `<text class="lbl" x="${clampX(sx(beta) + 10).toFixed(1)}" y="${(sy(actualEr) - 6).toFixed(1)}">E(R)=${Num.pct(actualEr, 1)} (α=${Num.pct(actualEr - req, 2)})</text>`;
+    }
+    g += `<text class="lbl" x="${P.l}" y="${H - 10}">β=${Num.fmt(bMin, 1)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">β=${Num.fmt(bMax, 1)}</text>`;
+    g += `<text class="lbl" x="${P.l - 6}" y="${P.t + 8}" text-anchor="end">${Num.pct(yMax, 1)}</text><text class="lbl" x="${P.l - 6}" y="${H - P.b}" text-anchor="end">${Num.pct(yMin, 1)}</text>`;
+    return svgWrap(T("Đường thị trường chứng khoán SML (CAPM)"), g);
+  }
+
+  // 3) EBIT-EPS Indifference chart.
+  function ebitEpsChart(v, res) {
+    const star = res.results[0] && res.results[0].v;
+    if (!Number.isFinite(star)) return null;
+    const xLo = Math.min(0, star * 0.3, v.ebit * 0.4), xHi = Math.max(star * 1.8, v.ebit * 1.35, 10);
+    const eps1 = e => (e - v.i1) * (1 - v.t) / v.n1, eps2 = e => (e - v.i2) * (1 - v.t) / v.n2;
+    const ys = [eps1(xLo), eps1(xHi), eps2(xLo), eps2(xHi), 0];
+    const yMin = Math.min(...ys), yMax = Math.max(...ys), pad = (yMax - yMin) * 0.12 || 1;
+    const sx = x => scale(x, xLo, xHi, P.l, W - P.r), sy = y => scale(y, yMax + pad, yMin - pad, P.t, H - P.b);
+    let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="zero" x1="${P.l}" y1="${sy(0).toFixed(1)}" x2="${W - P.r}" y2="${sy(0).toFixed(1)}"/>`;
+    g += `<line class="line-buy" x1="${sx(xLo).toFixed(1)}" y1="${sy(eps1(xLo)).toFixed(1)}" x2="${sx(xHi).toFixed(1)}" y2="${sy(eps1(xHi)).toFixed(1)}"/>`;
+    g += `<line class="line-sell" x1="${sx(xLo).toFixed(1)}" y1="${sy(eps2(xLo)).toFixed(1)}" x2="${sx(xHi).toFixed(1)}" y2="${sy(eps2(xHi)).toFixed(1)}"/>`;
+    g += `<line class="tick" x1="${sx(star).toFixed(1)}" y1="${P.t}" x2="${sx(star).toFixed(1)}" y2="${H - P.b}"/>`;
+    g += `<circle class="dot" cx="${sx(star).toFixed(1)}" cy="${sy(eps1(star)).toFixed(1)}" r="4.8"/>`;
+    g += `<text class="lbl strong" x="${clampX(sx(star)).toFixed(1)}" y="${Math.max(P.t + 12, sy(eps1(star)) - 9).toFixed(1)}" text-anchor="middle">EBIT*=${shortNum(star)}</text>`;
+    g += `<text class="lbl" x="${P.l}" y="${H - 10}">${shortNum(xLo)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">EBIT=${shortNum(xHi)}</text>`;
+    g += `<text class="lbl" x="${W - P.r}" y="${P.t + 10}" text-anchor="end">${esc(T("Xanh: Phương án 1 · Đỏ: Phương án 2"))}</text>`;
+    return svgWrap(T("Đồ thị điểm bàng quan EPS – EBIT"), g);
+  }
+
+  // 4) Normal Distribution bell curve for VaR / Confidence interval.
+  function normalChart(specId, v, res) {
+    const z = Number(specId === "risk-var" ? v.conf : v.z);
+    if (!(z > 0)) return null;
+    const lo = -3.6, hi = 3.6, pdf = x => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+    const sx = x => scale(x, lo, hi, P.l, W - P.r), sy = y => scale(y, 0.44, 0, P.t, H - P.b);
+    const curve = [];
+    for (let i = 0; i <= 72; i++) { const x = lo + (hi - lo) * i / 72; curve.push([x, pdf(x)]); }
+    const shade = (a, b, cls) => {
+      const sub = curve.filter(p => p[0] >= a && p[0] <= b);
+      if (sub.length < 2) return "";
+      const poly = `${sx(a).toFixed(1)},${sy(0).toFixed(1)} ` + sub.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ") + ` ${sx(b).toFixed(1)},${sy(0).toFixed(1)}`;
+      return `<polygon class="${cls}" points="${poly}"/>`;
+    };
+    let g = `<line class="ax" x1="${P.l}" y1="${sy(0).toFixed(1)}" x2="${W - P.r}" y2="${sy(0).toFixed(1)}"/>`;
+    if (specId === "risk-var") {
+      g += shade(lo, -z, "area-neg");
+      g += `<line class="tick" x1="${sx(-z).toFixed(1)}" y1="${P.t}" x2="${sx(-z).toFixed(1)}" y2="${sy(0).toFixed(1)}"/>`;
+      const varV = res.results[1] ? res.results[1].v : res.results[0].v;
+      g += `<text class="lbl strong" x="${clampX(sx(-z)).toFixed(1)}" y="${P.t + 12}" text-anchor="middle">−z=${Num.fmt(-z, 3)} (VaR=${shortNum(varV)})</text>`;
+    } else {
+      g += shade(-z, z, "area-pos");
+      g += `<line class="tick" x1="${sx(-z).toFixed(1)}" y1="${P.t}" x2="${sx(-z).toFixed(1)}" y2="${sy(0).toFixed(1)}"/>`;
+      g += `<line class="tick" x1="${sx(z).toFixed(1)}" y1="${P.t}" x2="${sx(z).toFixed(1)}" y2="${sy(0).toFixed(1)}"/>`;
+      g += `<text class="lbl strong" x="${sx(-z).toFixed(1)}" y="${H - 10}" text-anchor="middle">${Num.pct(res.results[0].v, 1)}</text>`;
+      g += `<text class="lbl strong" x="${sx(z).toFixed(1)}" y="${H - 10}" text-anchor="middle">${Num.pct(res.results[1].v, 1)}</text>`;
+    }
+    g += `<polyline class="line-main" points="${curve.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ")}"/>`;
+    g += `<text class="lbl" x="${sx(0).toFixed(1)}" y="${H - 10}" text-anchor="middle">${specId === "risk-var" ? "0" : "μ=" + Num.pct(v.mu, 1)}</text>`;
+    return svgWrap(specId === "risk-var" ? T("Phân phối chuẩn & đuôi tổn thất VaR") : T("Phân phối chuẩn & khoảng tin cậy μ ± z·σ"), g);
+  }
+
+  // 5) NPV Profile comparison & Fisher crossover r*.
+  function npvCrossoverChart(v, res) {
+    const a = v.a, b = v.b;
+    if (!Array.isArray(a) || !Array.isArray(b)) return null;
+    const rStar = res.results[4] && res.results[4].text == null ? res.results[4].v : NaN;
+    const rHi = Math.max(0.25, v.k * 1.8, Number.isFinite(rStar) && rStar > 0 ? rStar * 1.7 : 0.25);
+    const ptsA = [], ptsB = [];
+    for (let i = 0; i <= 30; i++) {
+      const r = rHi * i / 30;
+      ptsA.push([r, Fin.npv(r, a)]);
+      ptsB.push([r, Fin.npv(r, b)]);
+    }
+    const ys = [...ptsA.map(p => p[1]), ...ptsB.map(p => p[1]), 0];
+    const yMin = Math.min(...ys), yMax = Math.max(...ys), pad = (yMax - yMin) * 0.12 || 1;
+    const sx = x => scale(x, 0, rHi, P.l, W - P.r), sy = y => scale(y, yMax + pad, yMin - pad, P.t, H - P.b);
+    let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="zero" x1="${P.l}" y1="${sy(0).toFixed(1)}" x2="${W - P.r}" y2="${sy(0).toFixed(1)}"/>`;
+    g += `<polyline class="line-buy" points="${ptsA.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ")}"/>`;
+    g += `<polyline class="line-sell" points="${ptsB.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ")}"/>`;
+    g += `<line class="line-tan" x1="${sx(v.k).toFixed(1)}" y1="${P.t}" x2="${sx(v.k).toFixed(1)}" y2="${H - P.b}"/>`;
+    if (Number.isFinite(rStar) && rStar >= 0 && rStar <= rHi) {
+      const ny = Fin.npv(rStar, a);
+      g += `<circle class="dot" cx="${sx(rStar).toFixed(1)}" cy="${sy(ny).toFixed(1)}" r="4.8"/>`;
+      g += `<text class="lbl strong" x="${clampX(sx(rStar)).toFixed(1)}" y="${Math.max(P.t + 12, sy(ny) - 8).toFixed(1)}" text-anchor="middle">r*=${Num.pct(rStar, 2)}</text>`;
+    }
+    g += `<text class="lbl" x="${P.l}" y="${H - 10}">0%</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">${Num.pct(rHi, 1)}</text>`;
+    g += `<text class="lbl" x="${W - P.r}" y="${P.t + 10}" text-anchor="end">${esc(T("Xanh: Dự án A · Đỏ: Dự án B · Đứt: MARR"))}</text>`;
+    return svgWrap(T("Đồ thị NPV theo lãi suất chiết khấu & điểm giao r*"), g);
+  }
+
+  // 6) Margin Ratio vs Stock Price & Margin Call threshold.
+  function marginCallChart(specId, v) {
+    let q, debt, curP, mm;
+    if (specId === "mg-ratio") { q = v.q; debt = v.q * v.p0 * (1 - v.im); curP = v.p1; mm = v.mm > 0 ? v.mm : 0.3; }
+    else if (specId === "mg-sell-restore") { q = v.q; debt = Math.max(0, v.debt - (v.c || 0)); curP = v.p; mm = v.mm; }
+    else { q = 1; debt = v.debt; curP = v.mv; mm = v.mm; }
+    if (!(q > 0 && debt > 0 && curP > 0 && mm > 0 && mm < 1)) return null;
+    const pCall = debt / (q * (1 - mm));
+    const pLo = Math.max(debt / q * 1.02, Math.min(curP, pCall) * 0.72), pHi = Math.max(curP, pCall) * 1.35;
+    if (!(pHi > pLo)) return null;
+    const ratio = p => (q * p - debt) / (q * p);
+    const pts = [];
+    for (let i = 0; i <= 30; i++) { const p = pLo + (pHi - pLo) * i / 30; pts.push([p, ratio(p)]); }
+    const ys = [...pts.map(x => x[1]), mm, 0];
+    const yMin = Math.min(...ys), yMax = Math.max(...ys), pad = (yMax - yMin) * 0.14 || 0.05;
+    const sx = x => scale(x, pLo, pHi, P.l, W - P.r), sy = y => scale(y, yMax + pad, yMin - pad, P.t, H - P.b);
+    let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="ax" x1="${P.l}" y1="${H - P.b}" x2="${W - P.r}" y2="${H - P.b}"/>`;
+    g += `<line class="line-sell" x1="${P.l}" y1="${sy(mm).toFixed(1)}" x2="${W - P.r}" y2="${sy(mm).toFixed(1)}" stroke-dasharray="5 3"/>`;
+    g += `<polyline class="line-main" points="${pts.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ")}"/>`;
+    g += `<circle class="dot-bad" cx="${sx(pCall).toFixed(1)}" cy="${sy(mm).toFixed(1)}" r="4.5"/>`;
+    g += `<text class="lbl" x="${clampX(sx(pCall)).toFixed(1)}" y="${(sy(mm) + 15).toFixed(1)}" text-anchor="middle">Call=${shortNum(pCall)}</text>`;
+    const rCur = ratio(curP);
+    if (curP >= pLo && curP <= pHi) {
+      g += `<circle class="dot" cx="${sx(curP).toFixed(1)}" cy="${sy(rCur).toFixed(1)}" r="4.8"/>`;
+      g += `<text class="lbl strong" x="${clampX(sx(curP)).toFixed(1)}" y="${Math.max(P.t + 12, sy(rCur) - 8).toFixed(1)}" text-anchor="middle">P=${shortNum(curP)} (${Num.pct(rCur, 1)})</text>`;
+    }
+    g += `<text class="lbl" x="${P.l - 6}" y="${(sy(mm) + 4).toFixed(1)}" text-anchor="end">${Num.pct(mm, 0)}</text>`;
+    g += `<text class="lbl" x="${P.l}" y="${H - 10}">${shortNum(pLo)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">${shortNum(pHi)}</text>`;
+    return svgWrap(T("Tỷ lệ ký quỹ theo giá cổ phiếu & ngưỡng gọi ký quỹ (Margin Call)"), g);
+  }
+
+  function sensitivityCurve(data, resLabel) {
+    const pts = (data && data.rows || []).filter(r => Number.isFinite(r.y));
+    if (pts.length < 2) return null;
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys), yMax = Math.max(...ys), pad = (yMax - yMin) * 0.14 || 1;
+    const h = 155, sx = x => scale(x, xMin, xMax, P.l, W - P.r), sy = y => scale(y, yMax + pad, yMin - pad, P.t, h - P.b);
+    const fmtX = x => data.field.type === "pct" ? Num.pct(x, 1) : shortNum(x);
+    const fmtY = y => pts[0].pct ? Num.pct(y, 1) : shortNum(y);
+    let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${h - P.b}"/><line class="ax" x1="${P.l}" y1="${h - P.b}" x2="${W - P.r}" y2="${h - P.b}"/>`;
+    g += `<polyline class="line-main" points="${pts.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ")}"/>`;
+    const base = pts.find(p => p.isBase);
+    if (base) g += `<circle class="dot" cx="${sx(base.x).toFixed(1)}" cy="${sy(base.y).toFixed(1)}" r="4.5"/>`;
+    g += `<text class="lbl" x="${P.l}" y="${h - 10}">${fmtX(xMin)}</text><text class="lbl" x="${W - P.r}" y="${h - 10}" text-anchor="end">${fmtX(xMax)}</text>`;
+    g += `<text class="lbl" x="${P.l - 6}" y="${P.t + 8}" text-anchor="end">${fmtY(yMax)}</text><text class="lbl" x="${P.l - 6}" y="${h - P.b}" text-anchor="end">${fmtY(yMin)}</text>`;
+    return svgWrap(T("Đường độ nhạy: {y} theo {x}", { y: T(resLabel), x: T(data.field.label) }), g, h);
+  }
+
   function callAuctionChart(table, matchPrice, unit) {
     if (!table || table.length < 2) return null;
     const sorted = [...table].sort((a, b) => a.p - b.p);
@@ -6146,7 +6984,7 @@ const SolChart = (() => {
         const mx = sx(matchPrice), my = sy(row.match);
         g += `<line class="tick" x1="${mx.toFixed(1)}" y1="${P.t}" x2="${mx.toFixed(1)}" y2="${H - P.b}"/>`;
         g += `<circle class="dot" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.5"/>`;
-        g += `<text class="lbl strong" x="${Math.min(W - 60, Math.max(P.l + 45, mx)).toFixed(1)}" y="${Math.max(P.t + 12, my - 8).toFixed(1)}" text-anchor="middle">${Num.fmt(matchPrice / unit, 4)} (${shortNum(row.match)})</text>`;
+        g += `<text class="lbl strong" x="${clampX(mx).toFixed(1)}" y="${Math.max(P.t + 12, my - 8).toFixed(1)}" text-anchor="middle">${Num.fmt(matchPrice / unit, 4)} (${shortNum(row.match)})</text>`;
       }
     }
     g += `<text class="lbl" x="${P.l}" y="${H - 10}">${Num.fmt(pMin / unit, 4)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">${Num.fmt(pMax / unit, 4)}</text>`;
@@ -6157,31 +6995,345 @@ const SolChart = (() => {
 
   function render(spec, vals, res) {
     if (!spec || !res || res.errors.length) return null;
-    if (spec.id === "ps-option-strategy" || spec.id === "dv-option") return optionPayoff(spec.id, vals);
+    if (spec.id === "ps-option-strategy" || spec.id === "dv-option" || spec.id === "dv-cw") return optionPayoff(spec.id, vals);
     if (spec.id === "ps-binomial") return binomialTree(vals, res);
     if (spec.id === "bond-price" || spec.id === "bond-duration") return bondCurve(vals, res, false);
     if (spec.id === "bond-ytm") return bondCurve(vals, res, true);
     if (spec.id === "tvm-npv-irr" || spec.id === "adv-payback-bc") return cashflowTimeline(vals.cfs);
+    if (spec.id === "risk-two-asset" || spec.id === "risk-two-asset-weights" || spec.id === "risk-cml-cal" || spec.id === "risk-utility-cal") return frontierChart(spec.id, vals, res);
+    if (spec.id === "capm" || spec.id === "capm-beta" || spec.id === "eq-gordon-capm") return smlChart(spec.id, vals, res);
+    if (spec.id === "adv-eps-ebit") return ebitEpsChart(vals, res);
+    if (spec.id === "risk-var" || spec.id === "risk-normal-interval") return normalChart(spec.id, vals, res);
+    if (spec.id === "adv-npv-crossover") return npvCrossoverChart(vals, res);
+    if (spec.id === "mg-ratio" || spec.id === "mg-call" || spec.id === "mg-sell-restore") return marginCallChart(spec.id, vals);
     return null;
   }
 
-  return { render, callAuctionChart };
+  return { render, callAuctionChart, sensitivityCurve };
 })();
-// Study & power-user features: favorites, solve history, scenario compare (pin A vs B), practice mode (hide/grade), and printable formula cheat sheet.
+// Interactive UI panels: Goal Seek (reverse solver), What-If Sensitivity (1D & 2D), and Reverse Problem Finder (given/asked).
+const AnalysisPanels = (() => {
+  const gsState = { specId: null, open: false, fieldKey: "", resIdx: 0, targetText: "", out: null };
+  const sensState = { specId: null, open: false, mode: "1d", xKey: "", yKey: "", resIdx: 0 };
+  const finderState = { open: false, given: "", ask: "" };
+
+  const fmtFieldVal = (f, v) => f.type === "pct" ? Num.pct(v, 4) : Num.fmt(v, 4) + (f.unit ? " " + T(f.unit) : "");
+  const fmtResVal = (r, v) => !Number.isFinite(v) ? "—" : r.pct ? Num.pct(v, r.d ?? 2) : Num.fmt(v, r.d ?? 2) + (r.unit ? " " + T(r.unit) : "");
+
+  function renderGoalSeek(spec, vals, res, onApply) {
+    const fields = GoalSeek.numericFields(spec, vals);
+    const results = GoalSeek.numericResults(res);
+    if (!fields.length || !results.length) return null;
+    if (gsState.specId !== spec.id) {
+      gsState.specId = spec.id; gsState.fieldKey = fields[0].k; gsState.resIdx = results[0].idx;
+      gsState.targetText = ""; gsState.out = null;
+    }
+    if (!fields.some(f => f.k === gsState.fieldKey)) gsState.fieldKey = fields[0].k;
+    if (!results.some(r => r.idx === gsState.resIdx)) gsState.resIdx = results[0].idx;
+
+    const det = document.createElement("details");
+    det.className = "tool-panel";
+    det.open = gsState.open;
+    det.ontoggle = () => { gsState.open = det.open; };
+    const sum = document.createElement("summary");
+    sum.textContent = T("🎯 Tìm ẩn ngược (Goal Seek) — tìm đầu vào để đạt kết quả mong muốn");
+    det.append(sum);
+
+    const body = document.createElement("div"); body.className = "panel-body";
+    const row = document.createElement("div"); row.className = "gs-row";
+
+    const selY = document.createElement("select");
+    for (const { r, idx } of results) selY.add(new Option(T(r.label), String(idx)));
+    selY.value = String(gsState.resIdx);
+    selY.onchange = () => { gsState.resIdx = Number(selY.value); gsState.out = null; refreshOut(); };
+
+    const inpT = document.createElement("input");
+    inpT.type = "text"; inpT.inputMode = "decimal"; inpT.value = gsState.targetText;
+    const chosenY = () => results.find(x => x.idx === gsState.resIdx)?.r || results[0].r;
+    const syncPh = () => { inpT.placeholder = chosenY().pct ? T("Đích (%)…") : T("Giá trị đích…"); };
+    syncPh();
+    inpT.oninput = () => { gsState.targetText = inpT.value; };
+
+    const selX = document.createElement("select");
+    for (const f of fields) selX.add(new Option(T(ExamHelper.fieldLabel(spec, f, vals)), f.k));
+    selX.value = gsState.fieldKey;
+    selX.onchange = () => { gsState.fieldKey = selX.value; gsState.out = null; refreshOut(); };
+
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "main"; btn.textContent = T("🎯 Tìm");
+    const outBox = document.createElement("div"); outBox.className = "gs-out";
+
+    const refreshOut = () => {
+      syncPh();
+      outBox.innerHTML = "";
+      const o = gsState.out;
+      if (!o) return;
+      if (!o.ok) {
+        const e = document.createElement("div"); e.className = "errs";
+        e.textContent = o.reason === "invalid"
+          ? T("Nhập giá trị đích hợp lệ (có thể dùng %, k, tr, ty).")
+          : T("Không tìm thấy nghiệm phù hợp quanh vùng số liệu hiện tại — thử đổi giá trị đích hoặc kiểm tra ràng buộc miền xác định.");
+        outBox.append(e);
+        return;
+      }
+      const box = document.createElement("div"); box.className = "practice-ok gs-res";
+      const txt = document.createElement("span");
+      txt.textContent = T("✔ Cần {f} = {x} để đạt {y} ≈ {v}", {
+        f: T(ExamHelper.fieldLabel(spec, o.field, vals)),
+        x: fmtFieldVal(o.field, o.x),
+        y: T(chosenY().label),
+        v: fmtResVal(chosenY(), o.y),
+      });
+      const ap = document.createElement("button"); ap.type = "button"; ap.textContent = T("✔ Áp dụng vào đề bài");
+      ap.onclick = () => onApply(o.field.k, o.x);
+      box.append(txt, ap);
+      outBox.append(box);
+    };
+
+    const runSolve = () => {
+      const p = Num.read(inpT.value);
+      if (Number.isNaN(p.value)) { gsState.out = { ok: false, reason: "invalid" }; refreshOut(); return; }
+      const ySpec = chosenY();
+      const target = ySpec.pct ? p.value / 100 : p.value;
+      gsState.out = GoalSeek.solve(spec, vals, gsState.fieldKey, gsState.resIdx, target);
+      refreshOut();
+    };
+    btn.onclick = runSolve;
+    inpT.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); runSolve(); } };
+
+    const mkL = (vi, el) => { const l = document.createElement("label"); l.className = "gs-lbl"; l.append(T(vi), el); return l; };
+    row.append(mkL("Chỉ tiêu đích", selY), mkL("Đạt mức", inpT), mkL("Bằng cách thay đổi", selX), btn);
+    body.append(row, outBox);
+    det.append(body);
+    refreshOut();
+    return det;
+  }
+
+  function renderSensitivity(spec, vals, res) {
+    const fields = GoalSeek.numericFields(spec, vals);
+    const results = GoalSeek.numericResults(res);
+    if (!fields.length || !results.length) return null;
+    if (sensState.specId !== spec.id) {
+      sensState.specId = spec.id; sensState.xKey = fields[0].k;
+      sensState.yKey = fields[1] ? fields[1].k : ""; sensState.resIdx = results[0].idx;
+      sensState.mode = "1d";
+    }
+    if (!fields.some(f => f.k === sensState.xKey)) sensState.xKey = fields[0].k;
+    if (fields.length < 2) sensState.mode = "1d";
+    else if (!fields.some(f => f.k === sensState.yKey) || sensState.yKey === sensState.xKey) {
+      sensState.yKey = (fields.find(f => f.k !== sensState.xKey) || fields[0]).k;
+    }
+    if (!results.some(r => r.idx === sensState.resIdx)) sensState.resIdx = results[0].idx;
+
+    const det = document.createElement("details");
+    det.className = "tool-panel";
+    det.open = sensState.open;
+    const sum = document.createElement("summary");
+    sum.textContent = T("📊 Phân tích độ nhạy (What-If — 1 biến & ma trận 2 biến)");
+    det.append(sum);
+
+    const body = document.createElement("div"); body.className = "panel-body";
+    const ctrl = document.createElement("div"); ctrl.className = "gs-row";
+    const host = document.createElement("div");
+
+    const draw = () => {
+      if (!det.open) return;
+      host.innerHTML = "";
+      const ySpec = results.find(x => x.idx === sensState.resIdx)?.r || results[0].r;
+      if (sensState.mode === "1d") {
+        const data = Sensitivity.oneVar(spec, vals, sensState.xKey, sensState.resIdx, 9);
+        if (!data) return;
+        const chart = typeof SolChart !== "undefined" ? SolChart.sensitivityCurve(data, ySpec.label) : null;
+        if (chart) host.append(chart);
+        const t = document.createElement("table"); t.className = "grid";
+        t.innerHTML = "<thead><tr><th></th><th></th><th></th></tr></thead><tbody></tbody>";
+        [T(ExamHelper.fieldLabel(spec, data.field, vals)), T(ySpec.label), T("So với hiện tại")].forEach((h, i) => { t.tHead.rows[0].cells[i].textContent = h; });
+        const baseRow = data.rows.find(r => r.isBase);
+        const baseY = baseRow ? baseRow.y : NaN;
+        for (const r of data.rows) {
+          const tr = t.tBodies[0].insertRow();
+          if (r.isBase) tr.className = "pick";
+          tr.insertCell().textContent = fmtFieldVal(data.field, r.x);
+          tr.insertCell().textContent = fmtResVal(ySpec, r.y);
+          const cd = tr.insertCell();
+          if (Number.isFinite(r.y) && Number.isFinite(baseY) && !r.isBase) {
+            const d = r.y - baseY;
+            cd.textContent = (d > 0 ? "+" : "") + (ySpec.pct ? Num.pct(d, ySpec.d ?? 2) : Num.fmt(d, ySpec.d ?? 2));
+            cd.className = d > 1e-12 ? "buy" : d < -1e-12 ? "sell" : "";
+          } else cd.textContent = r.isBase ? T("Hiện tại") : "—";
+        }
+        const tw = document.createElement("div"); tw.className = "tbl-wrap"; tw.append(t);
+        host.append(tw);
+      } else {
+        const data = Sensitivity.twoVar(spec, vals, sensState.xKey, sensState.yKey, sensState.resIdx);
+        if (!data) return;
+        const t = document.createElement("table"); t.className = "grid";
+        const thRow = t.createTHead().insertRow();
+        const corner = document.createElement("th");
+        corner.textContent = `${T(ExamHelper.fieldLabel(spec, data.fy, vals))} ↓ / ${T(ExamHelper.fieldLabel(spec, data.fx, vals))} →`;
+        thRow.append(corner);
+        for (const xv of data.xs) { const th = document.createElement("th"); th.textContent = fmtFieldVal(data.fx, xv); thRow.append(th); }
+        const tb = t.createTBody();
+        data.ys.forEach((yv, ri) => {
+          const tr = tb.insertRow();
+          const hd = tr.insertCell(); hd.className = "l"; hd.style.fontWeight = "600"; hd.textContent = fmtFieldVal(data.fy, yv);
+          data.grid[ri].forEach(cell => {
+            const td = tr.insertCell();
+            if (cell.isBase) td.className = "pick-cell";
+            td.textContent = fmtResVal(ySpec, cell.v);
+          });
+        });
+        const tw = document.createElement("div"); tw.className = "tbl-wrap"; tw.append(t);
+        host.append(tw);
+      }
+    };
+
+    const modeSel = document.createElement("select");
+    modeSel.add(new Option(T("1 biến (bảng + đồ thị)"), "1d"));
+    if (fields.length >= 2) modeSel.add(new Option(T("2 biến (ma trận 5×5)"), "2d"));
+    modeSel.value = sensState.mode;
+
+    const selX = document.createElement("select");
+    for (const f of fields) selX.add(new Option(T(ExamHelper.fieldLabel(spec, f, vals)), f.k));
+    selX.value = sensState.xKey;
+
+    const selY2 = document.createElement("select");
+    for (const f of fields) selY2.add(new Option(T(ExamHelper.fieldLabel(spec, f, vals)), f.k));
+    selY2.value = sensState.yKey;
+
+    const selOut = document.createElement("select");
+    for (const { r, idx } of results) selOut.add(new Option(T(r.label), String(idx)));
+    selOut.value = String(sensState.resIdx);
+
+    const lblY2 = document.createElement("label"); lblY2.className = "gs-lbl"; lblY2.append(T("Biến hàng"), selY2);
+    const sync2d = () => { lblY2.hidden = sensState.mode !== "2d"; };
+
+    modeSel.onchange = () => { sensState.mode = modeSel.value; sync2d(); draw(); };
+    selX.onchange = () => {
+      sensState.xKey = selX.value;
+      if (sensState.yKey === sensState.xKey && fields.length > 1) {
+        sensState.yKey = fields.find(f => f.k !== sensState.xKey).k;
+        selY2.value = sensState.yKey;
+      }
+      draw();
+    };
+    selY2.onchange = () => {
+      sensState.yKey = selY2.value;
+      if (sensState.yKey === sensState.xKey && fields.length > 1) {
+        sensState.xKey = fields.find(f => f.k !== sensState.yKey).k;
+        selX.value = sensState.xKey;
+      }
+      draw();
+    };
+    selOut.onchange = () => { sensState.resIdx = Number(selOut.value); draw(); };
+
+    const mkL = (vi, el) => { const l = document.createElement("label"); l.className = "gs-lbl"; l.append(T(vi), el); return l; };
+    ctrl.append(mkL("Kiểu bảng", modeSel), mkL("Biến thay đổi", selX), lblY2, mkL("Xem kết quả", selOut));
+    sync2d();
+    body.append(ctrl, host);
+    det.append(body);
+    det.ontoggle = () => { sensState.open = det.open; if (det.open) draw(); };
+    if (det.open) draw();
+    return det;
+  }
+
+  function renderFinder(box, subject, onPick, onClose) {
+    box.innerHTML = "";
+    const wrap = document.createElement("div"); wrap.className = "finder-box";
+    const head = document.createElement("div"); head.className = "compare-head";
+    const h = document.createElement("b"); h.textContent = T("🧭 Tìm dạng bài theo dữ kiện đề cho & đề hỏi");
+    const cl = document.createElement("button"); cl.type = "button"; cl.textContent = "✕"; cl.onclick = onClose;
+    head.append(h, cl); wrap.append(head);
+
+    const row = document.createElement("div"); row.className = "finder-row";
+    const gInp = document.createElement("input"); gInp.type = "search"; gInp.value = finderState.given; gInp.placeholder = T("Đề cho (vd: beta, cổ tức, mệnh giá, nợ)...");
+    const aInp = document.createElement("input"); aInp.type = "search"; aInp.value = finderState.ask; aInp.placeholder = T("Đề hỏi (vd: giá cổ phiếu, YTM, tỷ lệ ký quỹ)...");
+    row.append(gInp, aInp); wrap.append(row);
+
+    const pills = document.createElement("div"); pills.className = "finder-pills";
+    const CLUES = ["lãi suất", "cổ tức", "beta", "ký quỹ", "duration", "quyền chọn", "dòng tiền", "lợi nhuận", "vốn"];
+    for (const c of CLUES) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = T(c);
+      b.onclick = () => {
+        gInp.value = (gInp.value.trim() ? gInp.value.trim() + " " : "") + T(c);
+        finderState.given = gInp.value;
+        updateHits();
+      };
+      pills.append(b);
+    }
+    wrap.append(pills);
+
+    const resBox = document.createElement("div"); resBox.className = "finder-hits";
+    wrap.append(resBox);
+    box.append(wrap);
+
+    const updateHits = () => {
+      finderState.given = gInp.value; finderState.ask = aInp.value;
+      resBox.innerHTML = "";
+      if (!finderState.given.trim() && !finderState.ask.trim()) {
+        const p = document.createElement("p"); p.className = "calc-src";
+        p.textContent = T("Nhập dữ kiện đề cho hoặc chỉ tiêu đề hỏi (hoặc bấm nhanh thẻ gợi ý ở trên) để lọc đúng dạng bài.");
+        resBox.append(p);
+        return;
+      }
+      const hits = ProblemFinder.findByClues(finderState.given, finderState.ask, subject);
+      const cnt = document.createElement("div"); cnt.className = "find-head";
+      cnt.textContent = T("Tìm thấy {n} dạng bài phù hợp", { n: hits.length });
+      resBox.append(cnt);
+      const list = document.createElement("div"); list.className = "hist-list";
+      for (const hit of hits.slice(0, 25)) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "hist-item finder-hit";
+        const top = document.createElement("div"); top.className = "hist-t";
+        const tabLabel = T(Calc.TABS.find(x => x[0] === hit.spec.tab)[1]);
+        top.textContent = `${T(hit.spec.title)} [${tabLabel}]`;
+        const sub = document.createElement("div"); sub.className = "hist-s";
+        const parts = [];
+        if (hit.matchedGiven.length) parts.push(T("Cho: {x}", { x: hit.matchedGiven.slice(0, 3).join(", ") }));
+        if (hit.matchedAsk.length) parts.push(T("Hỏi: {x}", { x: hit.matchedAsk.slice(0, 2).join(", ") }));
+        sub.textContent = parts.join(" · ") || Calc.srcOf(hit.spec).join(", ");
+        b.append(top, sub);
+        b.onclick = () => onPick(hit.spec);
+        list.append(b);
+      }
+      resBox.append(list);
+    };
+
+    gInp.oninput = Dom.debounce(updateHits, 120);
+    aInp.oninput = Dom.debounce(updateHits, 120);
+    updateHits();
+    gInp.focus();
+  }
+
+  return { renderGoalSeek, renderSensitivity, renderFinder, finderState };
+})();
+// Study & power-user features: favorites, solve history, mastery progress, scenario compare (pin A vs B), multi-metric practice gate, timed Exam Drill modal, and printable formula cheat sheet.
 const StudyTools = (() => {
   const FAV_KEY = "securities-exam-calculator.favs";
   const HIST_KEY = "securities-exam-calculator.history";
+  const MAST_KEY = "securities-exam-calculator.mastery";
   const MAX_HIST = 20;
 
-  let favs = [], hist = [], pinned = null;
-  const practice = { active: false, revealed: 0, showAll: false, grade: null, userInput: "" };
+  let favs = [], hist = [], mastery = {}, pinned = null;
+  const practice = { active: false, revealed: 0, showAll: false, grade: null, userInput: "", targetIdx: null };
 
   function loadStorage() {
     try { const a = JSON.parse(Store.get(FAV_KEY, "[]")); if (Array.isArray(a)) favs = a.filter(id => Calc.get(id)); } catch { favs = []; }
     try { const b = JSON.parse(Store.get(HIST_KEY, "[]")); if (Array.isArray(b)) hist = b.slice(0, MAX_HIST); } catch { hist = []; }
+    try { const m = JSON.parse(Store.get(MAST_KEY, "{}")); if (m && typeof m === "object" && !Array.isArray(m)) mastery = m; } catch { mastery = {}; }
   }
   const saveFavs = () => Store.set(FAV_KEY, JSON.stringify(favs));
   const saveHist = () => Store.set(HIST_KEY, JSON.stringify(hist));
+  const saveMast = () => Store.set(MAST_KEY, JSON.stringify(mastery));
+
+  function recordMastery(specId, ok) {
+    if (!specId) return;
+    const cur = mastery[specId] || { ok: 0, fail: 0, ts: 0 };
+    if (ok) cur.ok++; else cur.fail++;
+    cur.ts = Date.now();
+    mastery[specId] = cur;
+    saveMast();
+  }
+  const masteryOf = specId => mastery[specId] || null;
+  const isMastered = specId => Boolean(mastery[specId] && mastery[specId].ok > 0 && mastery[specId].ok >= mastery[specId].fail);
 
   const isFav = id => favs.includes(id);
   function toggleFav(id) {
@@ -6249,10 +7401,10 @@ const StudyTools = (() => {
     box.prepend(wrap);
   }
 
-  // Practice mode: hide solution, let user enter answer, check accuracy, reveal hints step by step.
+  // Practice mode: hide solution, let user choose target metric, enter answer, diagnose mistakes, reveal step hints.
   function resetPractice(keepActive = true) {
     if (!keepActive) practice.active = false;
-    practice.revealed = 0; practice.showAll = false; practice.grade = null; practice.userInput = "";
+    practice.revealed = 0; practice.showAll = false; practice.grade = null; practice.userInput = ""; practice.targetIdx = null;
   }
   function togglePractice() {
     practice.active = !practice.active;
@@ -6260,9 +7412,14 @@ const StudyTools = (() => {
     return practice.active;
   }
 
-  function renderPracticeGate(box, spec, res, onRerender) {
+  function renderPracticeGate(box, spec, res, vals, onRerender) {
     if (!practice.active || practice.showAll || !res || res.errors.length) return false;
-    const target = ExamHelper.primaryNumericResult(res);
+    const nums = ExamHelper.numericResults(res);
+    if (practice.targetIdx == null || !nums.some(x => x.idx === practice.targetIdx)) {
+      practice.targetIdx = nums.length ? nums[0].idx : null;
+    }
+    const chosen = nums.find(x => x.idx === practice.targetIdx);
+    const target = chosen ? chosen.r : null;
     box.innerHTML = "";
     const card = document.createElement("div"); card.className = "practice-box";
     const h = document.createElement("h3"); h.textContent = T("👁 Chế độ tự giải — Lời giải đang ẩn");
@@ -6272,6 +7429,17 @@ const StudyTools = (() => {
       : T("Dạng bài kết luận chữ — bấm Gợi ý từng bước hoặc Hiện toàn bộ lời giải để đối chiếu.");
     card.append(h, p);
 
+    if (nums.length > 1) {
+      const pickRow = document.createElement("div"); pickRow.className = "practice-pick";
+      const lbl = document.createElement("label"); lbl.textContent = T("Chọn chỉ tiêu muốn kiểm tra:");
+      const sel = document.createElement("select");
+      for (const { r, idx } of nums) sel.add(new Option(T(r.label), String(idx)));
+      sel.value = String(practice.targetIdx);
+      sel.onchange = () => { practice.targetIdx = Number(sel.value); practice.grade = null; onRerender(); };
+      pickRow.append(lbl, sel);
+      card.append(pickRow);
+    }
+
     if (target) {
       const row = document.createElement("div"); row.className = "practice-row";
       const inp = document.createElement("input");
@@ -6279,7 +7447,13 @@ const StudyTools = (() => {
       inp.placeholder = target.pct ? T("Nhập đáp số (%)…") : T("Nhập đáp số của bạn…");
       inp.oninput = () => { practice.userInput = inp.value; };
       const chk = document.createElement("button"); chk.type = "button"; chk.className = "main"; chk.textContent = T("✔ Kiểm tra");
-      const doCheck = () => { practice.grade = ExamHelper.gradeAnswer(inp.value, res); onRerender(); };
+      const doCheck = () => {
+        practice.grade = ExamHelper.gradeAnswer(inp.value, res, practice.targetIdx, spec, vals);
+        if (practice.grade.reason !== "invalid" && practice.grade.reason !== "no-target" && spec && spec.id) {
+          recordMastery(spec.id, practice.grade.ok);
+        }
+        onRerender();
+      };
       chk.onclick = doCheck;
       inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); doCheck(); } };
       row.append(inp, chk); card.append(row);
@@ -6295,7 +7469,8 @@ const StudyTools = (() => {
         msg.textContent = T("✔ Chính xác! Đáp số chuẩn là {a}.", { a: expStr });
       } else {
         msg.className = "errs";
-        msg.textContent = T("✖ Chưa khớp (sai lệch {d}). Thử lại hoặc mở gợi ý từng bước.", { d: Num.fmt(practice.grade.diff, 4) });
+        msg.textContent = T("✖ Chưa khớp (sai lệch {d}). Thử lại hoặc mở gợi ý từng bước.", { d: Num.fmt(practice.grade.diff, 4) }) +
+          (practice.grade.hint ? " " + practice.grade.hint : "");
       }
       card.append(msg);
     }
@@ -6327,7 +7502,212 @@ const StudyTools = (() => {
     return true;
   }
 
-  // Printable Formula Cheat Sheet modal (auto-extracts formula lines from specs of the active subject).
+  // Timed Exam Drill Modal: 5 or 10 random exercises for active subject (prioritizes unmastered/missed), optional blind title mode.
+  function openDrillModal(subject, onOpenSpec) {
+    const existing = document.getElementById("studyModal");
+    if (existing) { if (typeof existing.close === "function") existing.close(); existing.remove(); }
+    const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
+    const subjInfo = Calc.SUBJECTS.find(x => x[0] === subject);
+    const subjName = subjInfo ? T(subjInfo[1]) : T("Tất cả môn");
+
+    const dlg = document.createElement("dialog");
+    dlg.id = "studyModal"; dlg.className = "study-modal";
+    dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
+    dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjName });
+    let timerId = null;
+    const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
+    dlg.querySelector(".btn-close").onclick = () => dlg.close();
+    dlg.addEventListener("close", () => { stopTimer(); dlg.remove(); });
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+    const body = dlg.querySelector(".modal-body");
+    const masteredCnt = pool.filter(s => isMastered(s.id)).length;
+
+    function showSetup() {
+      stopTimer();
+      body.innerHTML = "";
+      const info = document.createElement("p"); info.className = "calc-src";
+      info.textContent = T("Tiến độ thành thạo môn này: {m}/{t} dạng bài đã tự giải đúng. Hệ thống ưu tiên rút các dạng chưa làm hoặc từng làm sai.", { m: masteredCnt, t: pool.length });
+      const opts = document.createElement("div"); opts.className = "drill-opts";
+      const cntSel = document.createElement("select");
+      [5, 10].forEach(n => cntSel.add(new Option(T("{n} câu ngẫu nhiên", { n }), String(n))));
+      const blindChk = document.createElement("input"); blindChk.type = "checkbox"; blindChk.checked = true;
+      const timedChk = document.createElement("input"); timedChk.type = "checkbox"; timedChk.checked = true;
+      const l1 = document.createElement("label"); l1.append(T("Số câu: "), cntSel);
+      const l2 = document.createElement("label"); l2.append(blindChk, " ", T("Ẩn tên dạng bài (luyện nhận dạng như phòng thi)"));
+      const l3 = document.createElement("label"); l3.append(timedChk, " ", T("Bấm giờ (90 giây / câu)"));
+      opts.append(l1, l2, l3);
+      const go = document.createElement("button"); go.type = "button"; go.className = "main"; go.textContent = T("▶ Bắt đầu luyện đề");
+      go.onclick = () => startDrill(Math.min(Number(cntSel.value), pool.length), blindChk.checked, timedChk.checked);
+      body.append(info, opts, go);
+    }
+
+    function pickDrillPool(count) {
+      const rank = s => {
+        const m = masteryOf(s.id);
+        if (!m) return 1 + Math.random();
+        if (m.fail > m.ok) return Math.random();
+        return 2 + Math.random();
+      };
+      return [...pool].sort((a, b) => rank(a) - rank(b)).slice(0, count);
+    }
+
+    function fmtFieldInput(f, val) {
+      if (f.type === "sel") { const o = f.options.find(x => x[0] === val); return o ? T(o[1]) : String(val); }
+      if (f.type === "list") return Array.isArray(val) ? val.map(x => Num.fmt(x, 4)).join("; ") : String(val);
+      if (f.type === "date") return String(val);
+      if (f.type === "pct") return Num.pct(val, 2);
+      return Num.fmt(val, 4) + (f.unit ? " " + T(f.unit) : "");
+    }
+
+    function startDrill(count, blind, timed) {
+      const items = pickDrillPool(count).map(spec => {
+        const g = ExamHelper.generatePractice(spec);
+        return { spec, vals: g.vals, res: g.res, target: ExamHelper.primaryNumericResult(g.res), done: false, ok: false, revealed: 0, grade: null };
+      }).filter(x => x.target);
+      if (!items.length) { showSetup(); return; }
+
+      let idx = 0, secLeft = items.length * 90;
+      const timerBadge = document.createElement("span"); timerBadge.className = "drill-timer";
+      const fmtSec = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      if (timed) {
+        timerBadge.textContent = "⏱ " + fmtSec(secLeft);
+        timerId = setInterval(() => {
+          secLeft = Math.max(0, secLeft - 1);
+          timerBadge.textContent = "⏱ " + fmtSec(secLeft);
+          if (secLeft === 0) { stopTimer(); showSummary(items, true); }
+        }, 1000);
+      }
+
+      function renderQ() {
+        const cur = items[idx];
+        body.innerHTML = "";
+        const bar = document.createElement("div"); bar.className = "compare-head";
+        const prog = document.createElement("b");
+        prog.textContent = T("Câu {i}/{n}", { i: idx + 1, n: items.length }) + (blind && !cur.done ? "" : ` — ${T(cur.spec.title)}`);
+        bar.append(prog);
+        if (timed) bar.append(timerBadge);
+        body.append(bar);
+
+        const tbl = document.createElement("table"); tbl.className = "grid sheet-tbl";
+        tbl.innerHTML = "<thead><tr><th></th><th></th></tr></thead><tbody></tbody>";
+        [T("Dữ kiện đề cho"), T("Giá trị")].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = h; });
+        for (const f of cur.spec.fields) {
+          if (!ExamHelper.fieldVisible(cur.spec, f, cur.vals)) continue;
+          const val = cur.vals[f.k];
+          if (f.opt && (val === "" || val == null)) continue;
+          const tr = tbl.tBodies[0].insertRow();
+          const c0 = tr.insertCell(); c0.className = "l"; c0.textContent = T(ExamHelper.fieldLabel(cur.spec, f, cur.vals));
+          const c1 = tr.insertCell(); c1.className = "l"; c1.textContent = fmtFieldInput(f, val);
+        }
+        const tw = document.createElement("div"); tw.className = "tbl-wrap"; tw.append(tbl);
+        body.append(tw);
+
+        const ask = document.createElement("div"); ask.className = "sol-h";
+        ask.textContent = T("Yêu cầu tính: {lbl}", { lbl: T(cur.target.label) });
+        body.append(ask);
+
+        const row = document.createElement("div"); row.className = "practice-row";
+        const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal";
+        inp.placeholder = cur.target.pct ? T("Nhập đáp số (%)…") : T("Nhập đáp số của bạn…");
+        inp.disabled = cur.done;
+        const chk = document.createElement("button"); chk.type = "button"; chk.className = "main"; chk.textContent = T("✔ Kiểm tra");
+        chk.disabled = cur.done;
+        const doCheck = () => {
+          const gr = ExamHelper.gradeAnswer(inp.value, cur.res, null, cur.spec, cur.vals);
+          cur.grade = gr;
+          if (gr.reason !== "invalid") {
+            cur.done = true; cur.ok = gr.ok;
+            recordMastery(cur.spec.id, gr.ok);
+          }
+          renderQ();
+        };
+        chk.onclick = doCheck;
+        inp.onkeydown = e => { if (e.key === "Enter" && !cur.done) { e.preventDefault(); doCheck(); } };
+        row.append(inp, chk); body.append(row);
+
+        if (cur.grade) {
+          const msg = document.createElement("div");
+          const expStr = cur.grade.pct ? Num.pct(cur.grade.target.v, cur.grade.d) : Num.fmt(cur.grade.expected, cur.grade.d);
+          if (cur.grade.reason === "invalid") { msg.className = "errs"; msg.textContent = T("Chưa đọc được số — kiểm tra lại đáp số bạn nhập."); }
+          else if (cur.grade.ok) { msg.className = "practice-ok"; msg.textContent = T("✔ Chính xác! Đáp số chuẩn là {a}.", { a: expStr }); }
+          else {
+            msg.className = "errs";
+            msg.textContent = T("✖ Chưa khớp — Đáp án đúng là {a} ({t}).", { a: expStr, t: T(cur.spec.title) }) + (cur.grade.hint ? " " + cur.grade.hint : "");
+          }
+          body.append(msg);
+        }
+
+        const acts = document.createElement("div"); acts.className = "row-acts";
+        if (!cur.done && cur.res.steps.length && cur.revealed < cur.res.steps.length) {
+          const hb = document.createElement("button"); hb.type = "button";
+          hb.textContent = T("💡 Gợi ý bước {n}/{m}", { n: cur.revealed + 1, m: cur.res.steps.length });
+          hb.onclick = () => { cur.revealed++; renderQ(); };
+          acts.append(hb);
+        }
+        if (!cur.done) {
+          const sk = document.createElement("button"); sk.type = "button"; sk.textContent = T("Bỏ qua câu này");
+          sk.onclick = () => { cur.done = true; cur.ok = false; recordMastery(cur.spec.id, false); renderQ(); };
+          acts.append(sk);
+        } else {
+          const nxt = document.createElement("button"); nxt.type = "button"; nxt.className = "main";
+          nxt.textContent = idx + 1 < items.length ? T("Câu tiếp theo →") : T("Xem tổng kết");
+          nxt.onclick = () => { if (idx + 1 < items.length) { idx++; renderQ(); } else { stopTimer(); showSummary(items, false); } };
+          acts.append(nxt);
+        }
+        body.append(acts);
+
+        const showSteps = cur.done ? cur.res.steps.length : cur.revealed;
+        if (showSteps > 0) {
+          const ol = document.createElement("ol"); ol.className = "steps";
+          for (let i = 0; i < showSteps; i++) {
+            const li = document.createElement("li"); li.textContent = cur.res.steps[i];
+            if (cur.res.formula && cur.res.formula[i]) li.className = "f";
+            ol.append(li);
+          }
+          body.append(ol);
+        }
+        if (!cur.done) inp.focus();
+      }
+      renderQ();
+    }
+
+    function showSummary(items, timedOut) {
+      body.innerHTML = "";
+      const okCnt = items.filter(x => x.ok).length;
+      const box = document.createElement("div"); box.className = okCnt * 2 >= items.length ? "practice-ok" : "errs";
+      box.textContent = (timedOut ? T("⏰ Hết giờ! ") : "") + T("Kết quả phiên luyện đề: {ok}/{tot} câu đúng.", { ok: okCnt, tot: items.length });
+      body.append(box);
+      const list = document.createElement("div"); list.className = "hist-list";
+      items.forEach((it, i) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "hist-item";
+        const expStr = it.target.pct ? Num.pct(it.target.v, it.target.d) : Num.fmt(it.target.v, it.target.d);
+        b.innerHTML = `<span class="hist-t"></span><span class="hist-s"></span>`;
+        b.firstChild.textContent = `${it.ok ? "✔" : "✖"} ${i + 1}. ${T(it.spec.title)}`;
+        b.lastChild.textContent = `${T(it.target.label)}: ${expStr}`;
+        b.onclick = () => { dlg.close(); onOpenSpec(it.spec, it.vals); };
+        list.append(b);
+      });
+      const again = document.createElement("button"); again.type = "button"; again.className = "main"; again.style.marginTop = "10px";
+      again.textContent = T("🔁 Luyện lượt mới");
+      again.onclick = showSetup;
+      body.append(list, again);
+    }
+
+    showSetup();
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  // Extract best symbolic formula line(s) for Cheat Sheet (prefers lines with letters + '=' over pure arithmetic).
+  function pickFormulaText(res) {
+    const rawLines = (res.steps || []).filter((_, i) => res.formula && res.formula[i]);
+    const symbolic = rawLines.filter(l => /=/.test(l) && /[A-Za-zÀ-ỹ]{1,}/.test(l.split("=")[0]));
+    const picked = symbolic.length ? symbolic.slice(0, 2) : rawLines.length ? rawLines.slice(0, 2) : (res.steps || []).slice(0, 1);
+    return picked.join("  |  ").slice(0, 260);
+  }
+
+  // Printable Formula Cheat Sheet modal (with Favorites-only cram sheet filter).
   function openCheatSheet(subject, onPick) {
     const existing = document.getElementById("studyModal");
     if (existing) existing.remove();
@@ -6336,8 +7716,10 @@ const StudyTools = (() => {
 
     const dlg = document.createElement("dialog");
     dlg.id = "studyModal"; dlg.className = "study-modal";
-    dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><input type="search" class="modal-find" autocomplete="off"><button type="button" class="btn-print"></button><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
+    dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><label class="sheet-fav-chk"><input type="checkbox" class="only-fav"><span></span></label><input type="search" class="modal-find" autocomplete="off"><button type="button" class="btn-print"></button><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
     dlg.querySelector("h2").textContent = titleText;
+    const favChk = dlg.querySelector(".only-fav");
+    dlg.querySelector(".sheet-fav-chk span").textContent = T("★ Chỉ Yêu thích");
     const findInp = dlg.querySelector(".modal-find");
     findInp.placeholder = T("Lọc nhanh công thức…");
     const printBtn = dlg.querySelector(".btn-print");
@@ -6354,12 +7736,16 @@ const StudyTools = (() => {
     const body = dlg.querySelector(".modal-body");
     const fold = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
-    function fillSheet(q) {
+    function fillSheet() {
       body.innerHTML = "";
-      const kws = fold(q || "").trim().split(/\s+/).filter(Boolean);
+      const kws = fold(findInp.value || "").trim().split(/\s+/).filter(Boolean);
+      const onlyFav = favChk.checked;
       let total = 0;
       for (const [tabId, tabLabel] of Calc.TABS) {
-        const specs = Calc.inTab(tabId, subject).filter(s => !kws.length || kws.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w)));
+        const specs = Calc.inTab(tabId, subject).filter(s =>
+          (!onlyFav || isFav(s.id)) &&
+          (!kws.length || kws.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w)))
+        );
         if (!specs.length) continue;
         total += specs.length;
         const sec = document.createElement("section"); sec.className = "sheet-sec";
@@ -6370,27 +7756,29 @@ const StudyTools = (() => {
         ["Dạng bài", "Công thức / Bước chính", "Ví dụ kết quả"].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = T(h); });
         for (const s of specs) {
           const r = Calc.run(s, Calc.defaults(s));
-          const rawLine = r.steps.find((_, i) => r.formula && r.formula[i]) || r.steps[0] || "";
+          const rawLine = pickFormulaText(r);
           const r0 = r.results && r.results[0];
           const resStr = r0 ? `${T(r0.label)}: ${r0.text != null ? r0.text : r0.pct ? Num.pct(r0.v, r0.d) : Num.fmt(r0.v, r0.d)}` : "—";
           const tr = tbl.tBodies[0].insertRow();
           const c0 = tr.insertCell(); c0.className = "l";
-          const a = document.createElement("button"); a.type = "button"; a.className = "sheet-link"; a.textContent = T(s.title);
+          const a = document.createElement("button"); a.type = "button"; a.className = "sheet-link"; a.textContent = (isFav(s.id) ? "★ " : "") + T(s.title);
           a.onclick = () => { dlg.close(); onPick(s); };
           c0.append(a);
-          const c1 = tr.insertCell(); c1.className = "l mono-cell"; c1.textContent = rawLine.slice(0, 180);
+          const c1 = tr.insertCell(); c1.className = "l mono-cell"; c1.textContent = rawLine;
           const c2 = tr.insertCell(); c2.className = "l"; c2.textContent = resStr;
         }
         sec.append(tbl); body.append(sec);
       }
       if (!total) {
-        const empty = document.createElement("p"); empty.className = "calc-src"; empty.textContent = T("Không có công thức nào khớp từ khoá.");
+        const empty = document.createElement("p"); empty.className = "calc-src";
+        empty.textContent = onlyFav ? T("Chưa có dạng bài nào được đánh dấu ★ Yêu thích trong môn này.") : T("Không có công thức nào khớp từ khoá.");
         body.append(empty);
       }
     }
 
-    findInp.oninput = Dom.debounce(() => fillSheet(findInp.value), 120);
-    fillSheet("");
+    findInp.oninput = Dom.debounce(fillSheet, 120);
+    favChk.onchange = fillSheet;
+    fillSheet();
     document.body.append(dlg);
     dlg.showModal();
   }
@@ -6432,9 +7820,9 @@ const StudyTools = (() => {
     dlg.showModal();
   }
 
-  return { loadStorage, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openCheatSheet, openHistoryModal };
+  return { loadStorage, recordMastery, masteryOf, isMastered, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openDrillModal, openCheatSheet, openHistoryModal };
 })();
-// Formula calculators: chip list (or search hits), input form with "read as" echo, live solution (result cards + numbered steps).
+// Formula calculators: chip list (or search hits), input form with dynamic labels & "read as" echo, live solution (copyable result cards + numbered steps).
 const CalcView = (() => {
   const fold = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
@@ -6461,7 +7849,9 @@ const CalcView = (() => {
     const addChip = (parent, s, idx) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = (StudyTools.isFav(s.id) ? "★ " : "") + T(s.title);
+      const favMark = StudyTools.isFav(s.id) ? "★ " : "";
+      const mastMark = StudyTools.isMastered(s.id) ? "✓ " : "";
+      b.textContent = favMark + mastMark + T(s.title);
       if (withTab) { const t = document.createElement("span"); t.className = "tag"; t.textContent = T(Calc.TABS.find(x => x[0] === s.tab)[1]); b.append(t); }
       b.classList.toggle("on", s.id === current);
       if (idx === focusIdx) b.classList.add("kb-focus");
@@ -6503,7 +7893,9 @@ const CalcView = (() => {
     box.append(list);
   }
 
-  const search = (q, subj) => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw + " " + s.id).includes(w))); };
+  const search = (q, subj) => typeof ProblemFinder !== "undefined"
+    ? ProblemFinder.searchAll(q, subj)
+    : (() => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw + " " + s.id).includes(w))); })();
 
   function form(box, spec, vals, onChange, opts = {}) {
     box.innerHTML = `<div class="calc-head-row"><h2 class="calc-title"></h2><button type="button" class="fav-btn" id="favBtn"></button></div><p class="calc-src"></p><div class="pro-handoff" id="proHandoff"></div><div class="form"></div>`;
@@ -6519,7 +7911,7 @@ const CalcView = (() => {
     favBtn.onclick = () => { StudyTools.toggleFav(spec.id); syncFav(); if (opts.onFavChange) opts.onFavChange(); };
 
     const srcP = box.querySelector(".calc-src");
-    srcP.textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số (hoặc gõ biểu thức như 2/5, 15000*12) để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
+    srcP.textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số (hoặc gõ biểu thức như 2/5, 100k*12, 2,5tr) để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
     if (opts.subject && opts.subject !== "all") {
       const links = document.createElement("span"); links.className = "study-quick";
       const mk = (href, txt) => { const a = document.createElement("a"); a.href = href; a.textContent = T(txt); a.target = "_blank"; a.rel = "noopener"; return a; };
@@ -6529,17 +7921,18 @@ const CalcView = (() => {
 
     const grid = box.querySelector(".form");
     const rows = [];
-    const syncVisibility = () => {
+    const syncVisibilityAndLabels = () => {
       for (const r of rows) {
         const show = ExamHelper.fieldVisible(spec, r.f, vals);
         r.lab.hidden = !show; r.fld.hidden = !show;
         if (r.hint) r.hint.hidden = !show;
+        r.lab.textContent = T(ExamHelper.fieldLabel(spec, r.f, vals));
       }
     };
 
     for (const f of spec.fields) {
       const id = "f_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");
-      lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
+      lab.htmlFor = id; lab.textContent = T(ExamHelper.fieldLabel(spec, f, vals)); fld.className = "fld";
       let el;
       if (f.type === "sel") {
         el = document.createElement("select");
@@ -6557,7 +7950,7 @@ const CalcView = (() => {
       el.addEventListener(f.type === "sel" ? "change" : "input", () => {
         vals[f.k] = stored(f, el.value);
         sync();
-        if (f.type === "sel") syncVisibility();
+        if (f.type === "sel") syncVisibilityAndLabels();
         onChange();
       });
       if (f.type === "pct" || f.unit) {
@@ -6571,10 +7964,10 @@ const CalcView = (() => {
       rows.push({ f, lab, fld, hint: hintEl });
       sync();
     }
-    syncVisibility();
+    syncVisibilityAndLabels();
   }
 
-  // Shared by the order-book view: result cards + numbered steps (formula-looking lines in monospace).
+  // Shared by the order-book view: result cards (with click-to-copy raw number for chaining) + numbered steps.
   function solution(box, res) {
     box.innerHTML = "";
     if (res.errors.length) { const e = document.createElement("div"); e.className = "errs"; e.textContent = res.errors.join(" "); box.append(e); }
@@ -6583,8 +7976,21 @@ const CalcView = (() => {
       res.results.forEach((r, i) => {
         const c = document.createElement("div"); c.className = "res" + (i === 0 ? " main" : "");
         const val = r.text != null ? r.text : r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d) + (r.unit ? " " + T(r.unit) : "");
-        c.innerHTML = `<div class="lbl"></div><div class="val"></div>`;
-        c.firstChild.textContent = T(r.label); c.lastChild.textContent = val;
+        const head = document.createElement("div"); head.className = "res-top";
+        const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = T(r.label);
+        head.append(lbl);
+        if (r.text == null && Number.isFinite(r.v)) {
+          const cp = document.createElement("button"); cp.type = "button"; cp.className = "copy-num";
+          cp.textContent = "📋"; cp.title = T("Chép nhanh số thuần để dán sang dạng bài khác");
+          cp.onclick = async () => {
+            const rawNum = Num.plain(r.pct ? r.v * 100 : r.v);
+            const ok = await Dom.copy(rawNum);
+            if (typeof App !== "undefined") App.say(ok ? "good" : "bad", ok ? "✔ Đã chép số {n} (dán thẳng sang bước tiếp theo)." : "Trình duyệt chặn clipboard — chưa chép được.", { n: rawNum });
+          };
+          head.append(cp);
+        }
+        const vEl = document.createElement("div"); vEl.className = "val"; vEl.textContent = val;
+        c.append(head, vEl);
         g.append(c);
       });
       box.append(g);
@@ -6722,9 +8128,10 @@ const BookView = (() => {
 
   return { render, get, set, sample, solve, title };
 })();
-// Solves the order book (call auction or continuous) and renders result cards, numbered steps and the cumulative / trade tables.
+// Solves the order book (call auction or continuous), supports continuous step-by-step replay and practice mode.
 const BookSolve = (() => {
   const hhmm = t => { const m = /^(\d{1,2})\s*[h:.]\s*(\d{1,2})?/i.exec(t || ""); return m ? m[1].padStart(2, "0") + ":" + (m[2] || "0").padStart(2, "0") : null; };
+  let replayStep = null;
 
   function orders(st, warn) {
     const rows = st.rows.map((r, i) => ({ ...r, n: i + 1 }));
@@ -6755,6 +8162,59 @@ const BookSolve = (() => {
     const w = document.createElement("div"); w.className = "tbl-wrap"; w.append(t); return w;
   };
 
+  function buildReplayBox(st, list, lim) {
+    const total = list.length;
+    if (total < 2) return null;
+    if (replayStep == null || replayStep > total || replayStep < 1) replayStep = total;
+    const wrap = document.createElement("div"); wrap.className = "replay-box";
+    const bar = document.createElement("div"); bar.className = "replay-bar";
+    const title = document.createElement("b"); title.textContent = T("⏯ Mô phỏng từng lệnh (Khớp liên tục)");
+    const nav = document.createElement("span"); nav.className = "replay-nav";
+    const body = document.createElement("div"); body.className = "replay-body";
+
+    const renderStep = k => {
+      replayStep = Math.max(1, Math.min(total, k));
+      nav.innerHTML = "";
+      const mk = (lbl, target, dis) => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = lbl; b.disabled = dis;
+        b.onclick = () => renderStep(target);
+        nav.append(b);
+      };
+      mk("⏮", 1, replayStep === 1);
+      mk("◀", replayStep - 1, replayStep === 1);
+      const badge = document.createElement("span"); badge.className = "replay-pos";
+      badge.textContent = T("Lệnh {k}/{n}", { k: replayStep, n: total });
+      nav.append(badge);
+      mk("▶", replayStep + 1, replayStep === total);
+      mk("⏭", total, replayStep === total);
+
+      const sub = list.slice(0, replayStep);
+      const r = Book.continuous(sub, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0 });
+      const cur = sub[replayStep - 1];
+      const fills = r.trades.filter(t => t.by === cur.id);
+      const sideText = T(cur.side === "B" ? "Mua" : "Bán");
+      const priceText = cur.type === "LO" ? ` @ ${px(st, cur.price)}` : "";
+      body.innerHTML = "";
+      const sum = document.createElement("div"); sum.className = "replay-desc";
+      sum.textContent = T("Vào lệnh {id}: {side} {type} {qty}{p}", { id: cur.id, side: sideText, type: cur.type, qty: Num.fmt(cur.qty), p: priceText }) +
+        (fills.length ? " → " + T("Khớp: {f}", { f: fills.map(t => `${Num.fmt(t.qty)} @ ${px(st, t.price)}`).join("; ") }) : " → " + T("Chưa khớp ngay."));
+      body.append(sum);
+      const bkRows = [
+        ...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]),
+        ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)]),
+      ];
+      if (bkRows.length) body.append(tbl(["Sổ lệnh tại bước này", "Giá", "KL"], bkRows));
+      else {
+        const empty = document.createElement("div"); empty.className = "calc-src"; empty.textContent = T("Sổ lệnh đang trống sau bước này.");
+        body.append(empty);
+      }
+    };
+    bar.append(title, nav);
+    wrap.append(bar, body);
+    renderStep(replayStep);
+    return wrap;
+  }
+
   function run(st, box) {
     const warn = [], S = { steps: [], formula: [] }, step = (vi, p) => { S.steps.push(T(vi, p)); S.formula.push(false); };
     const { list, lim } = orders(st, warn);
@@ -6776,7 +8236,7 @@ const BookSolve = (() => {
         if (r.reason === "anchor" || r.reason === "higher") step("Nhiều mức cùng KL ⇒ chọn mức trùng hoặc gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: typeof st.last === "number" ? T("giá khớp gần nhất") : T("giá tham chiếu") });
         if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
         step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
-        results = [RT("Giá khớp", px(st, r.price)), R("Khối lượng khớp", r.volume, 0)];
+        results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
         const al = allocData(st, list, r.fills);
         extra.push(tbl(al.head, al.rows, al.pick));
         tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
@@ -6794,13 +8254,19 @@ const BookSolve = (() => {
         if (e.cancel) step(e.type === "MOK" ? "{o}: không khớp được toàn bộ ⇒ huỷ cả lệnh (MOK)." : "{o}: huỷ phần chưa khớp {q}.", { o: e.id, q: Num.fmt(e.cancel) });
       });
       const vol = r.trades.reduce((s, t) => s + t.qty, 0);
-      results = [R("Tổng khối lượng khớp", vol, 0), RT("Giá khớp cuối", r.last == null ? "—" : px(st, r.last)), R("Số giao dịch", r.trades.length, 0)];
+      results = [R("Tổng khối lượng khớp", vol, 0), r.last == null ? RT("Giá khớp cuối", "—") : R("Giá khớp cuối", r.last / st.unit, 4), R("Số giao dịch", r.trades.length, 0)];
+      const replay = buildReplayBox(st, list, lim);
+      if (replay) extra.push(replay);
       const trHead = ["Bên mua", "Bên bán", "KL", "Giá"], trRows = r.trades.map(t => [t.buy, t.sell, Num.fmt(t.qty), px(st, t.price)]);
       const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
       extra.push(tbl(trHead, trRows), tbl(bkHead, bkRows));
       tables.push({ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows });
     }
     const res = { results, steps: S.steps, formula: S.formula, errors: warn, tables };
+    if (typeof StudyTools !== "undefined" && !warn.length && StudyTools.renderPracticeGate(box, { id: "match-" + st.mode, title: BookView.title() }, res, null, () => run(st, box))) {
+      App.say("good", "👁 Đang ẩn lời giải — tự tính rồi bấm Kiểm tra.");
+      return res;
+    }
     CalcView.solution(box, res);
     extra.forEach(x => box.append(x));
     App.say(warn.length ? "warn" : "good", warn.length ? "Có {n} cảnh báo về sổ lệnh." : "✔ Đã khớp lệnh.", { n: warn.length });
@@ -6816,7 +8282,8 @@ const BookSolve = (() => {
     };
   }
 
-  return { run };
+  const resetReplay = () => { replayStep = null; };
+  return { run, resetReplay };
 })();
 // Cross-tool #pako: handoff from bond / derivatives / repo exam exercises to VN Securities Calculator (no network calls).
 const ProHandoff = (() => {
@@ -7050,7 +8517,7 @@ const ProHandoff = (() => {
 
   return { supports, payload, buildHref, render };
 })();
-// App shell: subject filter, tabs, calculator pick / search (with keyboard nav), live solve, practice mode, compare, history, cheat sheet, share link (#pako:), VI/EN re-render.
+// App shell: subject filter, tabs, calculator pick / search / reverse finder, live solve, practice mode, Exam Drill, Goal Seek, What-If, compare, history, cheat sheet, share link (#pako:), VI/EN re-render.
 const App = (() => {
   const state = { tab: "match", subject: "all", calc: {}, vals: {}, subGroup: {} };
   let lastRes = null, lastTitle = "", searchHits = [], searchIdx = -1;
@@ -7075,9 +8542,9 @@ const App = (() => {
 
   function syncToolbarState() {
     const isMatch = state.tab === "match";
-    const prac = $("practiceMode"), rand = $("randomVals"), pin = $("pinCompare");
-    if (prac) { prac.classList.toggle("on", StudyTools.practice.active); prac.disabled = isMatch; }
-    if (rand) rand.disabled = isMatch;
+    const prac = $("practiceMode"), pin = $("pinCompare"), fBtn = $("finderBtn");
+    if (prac) { prac.classList.toggle("on", StudyTools.practice.active); prac.disabled = false; }
+    if (fBtn) fBtn.classList.toggle("on", AnalysisPanels.finderState.open);
     if (pin) {
       const curSpec = isMatch ? null : specFor(state.tab);
       const pinned = StudyTools.getPin();
@@ -7107,7 +8574,7 @@ const App = (() => {
     nav.innerHTML = "";
     for (const [id, label] of shown) {
       const b = document.createElement("button"); b.textContent = T(label); b.classList.toggle("on", id === state.tab);
-      b.onclick = () => { state.tab = id; $("find").value = ""; StudyTools.resetPractice(true); render(); };
+      b.onclick = () => { state.tab = id; $("find").value = ""; AnalysisPanels.finderState.open = false; StudyTools.resetPractice(true); render(); };
       nav.append(b);
     }
   }
@@ -7125,7 +8592,7 @@ const App = (() => {
     ProHandoff.render($("proHandoff"), spec, vals);
     if (recordHist && !res.errors.length) StudyTools.pushHistory(spec, vals, res);
     const out = $("outBody");
-    if (StudyTools.renderPracticeGate(out, spec, res, () => solveTab(false))) {
+    if (StudyTools.renderPracticeGate(out, spec, res, vals, () => solveTab(false))) {
       say("good", "👁 Đang ẩn lời giải — tự tính rồi bấm Kiểm tra.");
       return;
     }
@@ -7136,6 +8603,18 @@ const App = (() => {
     }, () => { StudyTools.unpin(); solveTab(false); });
     const chart = SolChart.render(spec, vals, res);
     if (chart) out.append(chart);
+    const casio = CasioTips.render(spec);
+    if (casio) out.append(casio);
+    if (!res.errors.length) {
+      const gs = AnalysisPanels.renderGoalSeek(spec, vals, res, (k, x) => {
+        state.vals[spec.id] = { ...vals, [k]: x };
+        render();
+        say("good", "✔ Đã áp dụng nghiệm tìm ngược vào đề bài.");
+      });
+      if (gs) out.append(gs);
+      const sens = AnalysisPanels.renderSensitivity(spec, vals, res);
+      if (sens) out.append(sens);
+    }
     say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại số liệu." : "✔ Đã giải — {n} bước.", { n: res.steps.length });
   }
 
@@ -7144,6 +8623,7 @@ const App = (() => {
     delete state.subGroup[spec.tab];
     if (customVals) state.vals[spec.id] = JSON.parse(JSON.stringify(customVals));
     $("find").value = ""; searchHits = []; searchIdx = -1;
+    AnalysisPanels.finderState.open = false;
     StudyTools.resetPractice(true);
     render();
   }
@@ -7162,9 +8642,13 @@ const App = (() => {
     tabs();
     syncToolbarState();
     const q = $("find").value.trim(), box = $("inBody");
+    if (AnalysisPanels.finderState.open) {
+      AnalysisPanels.renderFinder(box, state.subject, spec => pick(spec), () => { AnalysisPanels.finderState.open = false; render(); });
+      return;
+    }
     if (q) { renderSearch(q, box); return; }
     searchHits = []; searchIdx = -1;
-    if (state.tab === "match") { BookView.render(box, () => solveNow(false)); solveNow(false); return; }
+    if (state.tab === "match") { BookView.render(box, () => { BookSolve.resetReplay(); StudyTools.resetPractice(true); solveNow(false); }); solveNow(false); return; }
     const spec = specFor(state.tab);
     box.innerHTML = `<div class="chip-host"></div><div class="calc-form"></div>`;
     const tabSpecs = Calc.inTab(state.tab, state.subject);
@@ -7190,7 +8674,7 @@ const App = (() => {
   // Untrusted payload: only known tab / calc ids and field keys with plain values.
   function apply(p) {
     if (!p || typeof p !== "object") return false;
-    if (p.tab === "match" && p.book) { if (!Calc.tabHas("match", state.subject)) setSubject("all"); state.tab = "match"; return BookView.set(p.book); }
+    if (p.tab === "match" && p.book) { if (!Calc.tabHas("match", state.subject)) setSubject("all"); state.tab = "match"; BookSolve.resetReplay(); return BookView.set(p.book); }
     const spec = Calc.get(p.calc);
     if (!spec) return false;
     if (!Calc.inSubject(spec, state.subject)) setSubject("all");
@@ -7202,6 +8686,7 @@ const App = (() => {
     }
     state.tab = spec.tab; state.calc[spec.tab] = spec.id; state.vals[spec.id] = v;
     delete state.subGroup[spec.tab];
+    AnalysisPanels.finderState.open = false;
     StudyTools.resetPractice(true);
     return true;
   }
@@ -7229,15 +8714,15 @@ const App = (() => {
   function bindShortcuts() {
     const find = $("find");
     document.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); find.focus(); find.select(); }
-      else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); find.focus(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); AnalysisPanels.finderState.open = false; find.focus(); find.select(); }
+      else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); AnalysisPanels.finderState.open = false; find.focus(); }
     });
     find.addEventListener("keydown", e => {
       if (!searchHits.length) { if (e.key === "Escape") { find.value = ""; find.blur(); render(); } return; }
       if (e.key === "ArrowDown") { e.preventDefault(); searchIdx = (searchIdx + 1) % searchHits.length; renderSearch(find.value.trim(), $("inBody")); }
       else if (e.key === "ArrowUp") { e.preventDefault(); searchIdx = (searchIdx - 1 + searchHits.length) % searchHits.length; renderSearch(find.value.trim(), $("inBody")); }
       else if (e.key === "Enter" && searchHits[searchIdx]) { e.preventDefault(); pick(searchHits[searchIdx]); }
-      else if (e.key === "Escape") { e.preventDefault(); find.value = ""; find.blur(); render(); }
+      else if (e.key === "Escape") { find.value = ""; find.blur(); render(); }
     });
   }
 
@@ -7253,14 +8738,23 @@ const App = (() => {
     $("subject").onchange = e => { setSubject(e.target.value); $("find").value = ""; state.subGroup = {}; render(); };
     $("share").onclick = share;
     $("studyLink").onclick = () => { location.href = state.subject !== "all" ? `../study/${state.subject}.html` : "../study.html"; };
-    $("find").addEventListener("input", Dom.debounce(() => { searchIdx = 0; render(); }, 150));
+    $("find").addEventListener("input", Dom.debounce(() => { AnalysisPanels.finderState.open = false; searchIdx = 0; render(); }, 150));
+    $("finderBtn").onclick = () => { AnalysisPanels.finderState.open = !AnalysisPanels.finderState.open; if (AnalysisPanels.finderState.open) $("find").value = ""; render(); };
     $("solve").onclick = () => { StudyTools.practice.showAll = true; solveNow(true); };
     $("reset").onclick = () => {
-      if (state.tab === "match") BookView.set(null); else delete state.vals[specFor(state.tab).id];
+      if (state.tab === "match") { BookView.set(null); BookSolve.resetReplay(); } else delete state.vals[specFor(state.tab).id];
       StudyTools.resetPractice(true); render(); say("good", "Đã trả về số liệu mặc định.");
     };
     $("randomVals").onclick = () => {
-      if (state.tab === "match") return;
+      if (state.tab === "match") {
+        const cur = BookView.get();
+        BookView.set(ExamHelper.generateOrderBook(cur.mode, cur.exch));
+        BookSolve.resetReplay();
+        StudyTools.resetPractice(true);
+        render();
+        say("good", "🎲 Đã sinh sổ lệnh luyện tập mới đúng bước giá & biên độ.");
+        return;
+      }
       const spec = specFor(state.tab), gen = ExamHelper.generatePractice(spec);
       state.vals[spec.id] = gen.vals;
       StudyTools.resetPractice(true);
@@ -7268,11 +8762,15 @@ const App = (() => {
       say("good", gen.varied ? "🎲 Đã sinh bộ số liệu luyện tập mới." : "Dạng bài này giữ số liệu chuẩn.");
     };
     $("practiceMode").onclick = () => {
-      if (state.tab === "match") return;
       const on = StudyTools.togglePractice();
       solveNow(false);
       say("good", on ? "👁 Đã bật chế độ Tự giải — lời giải tạm ẩn." : "Đã tắt chế độ Tự giải.");
     };
+    $("drillBtn").onclick = () => StudyTools.openDrillModal(state.subject, (s, v) => {
+      if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
+      pick(s, v);
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    });
     $("cheatSheet").onclick = () => StudyTools.openCheatSheet(state.subject, s => pick(s));
     $("historyBtn").onclick = () => StudyTools.openHistoryModal((s, v) => {
       if (!Calc.inSubject(s, state.subject)) setSubject("all", false);

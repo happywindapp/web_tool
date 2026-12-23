@@ -184,10 +184,13 @@ const EquityFeesWac = (() => {
     const k = String(raw || "").trim().toUpperCase();
     if (k === "BUY" || k === "B" || k === "MUA" || k === "M") return "BUY";
     if (k === "SELL" || k === "S" || k === "BAN" || k === "BÁN") return "SELL";
+    if (k === "DIV_CASH" || k === "CASH" || k === "CT_TIEN") return "DIV_CASH";
+    if (k === "DIV_STOCK" || k === "STOCK" || k === "BONUS" || k === "CT_CP") return "DIV_STOCK";
+    if (k === "RIGHTS" || k === "QUYEN" || k === "PHT") return "RIGHTS";
     return null;
   }
 
-  // Parses multi-line trades: "date, BUY|SELL, qty, price[, feeRate%]". Header lines are skipped.
+  // Parses multi-line trades: "date, BUY|SELL|DIV_CASH|DIV_STOCK|RIGHTS, qty, price[, feeRate%]". Header lines are skipped.
   function parseTradesText(text) {
     const lines = String(text ?? "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const trades = [];
@@ -201,7 +204,7 @@ const EquityFeesWac = (() => {
         [dateStr, sideRaw, qtyRaw, priceRaw, feeRaw] = cells;
       }
       const side = normalizeSide(sideRaw);
-      if (!side) return { error: T("Dòng {i}: chiều giao dịch phải là BUY/SELL hoặc MUA/BÁN.", { i: i + 1 }) };
+      if (!side) return { error: T("Dòng {i}: chiều giao dịch phải là BUY/SELL hoặc sự kiện quyền (DIV_CASH/DIV_STOCK/RIGHTS).", { i: i + 1 }) };
       let jd = null;
       if (dateStr) {
         jd = toJd(dateStr);
@@ -209,15 +212,21 @@ const EquityFeesWac = (() => {
       }
       const qty = Num.read(qtyRaw).value;
       const price = Num.read(priceRaw).value;
-      if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i: i + 1 }) };
-      if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: đơn giá phải lớn hơn 0.", { i: i + 1 }) };
+      if (side === "DIV_CASH") {
+        if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: cổ tức tiền/CP phải lớn hơn 0.", { i: i + 1 }) };
+      } else if (side === "DIV_STOCK") {
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i: i + 1 }) };
+      } else {
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i: i + 1 }) };
+        if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: đơn giá phải lớn hơn 0.", { i: i + 1 }) };
+      }
       let feeRate = null;
       if (feeRaw != null && String(feeRaw).trim() !== "") {
         const fr = Num.read(feeRaw);
         if (!Number.isFinite(fr.value) || fr.value < 0) return { error: T("Dòng {i}: tỷ lệ phí không hợp lệ.", { i: i + 1 }) };
         feeRate = fr.pct || fr.value > 0.1 ? fr.value / 100 : fr.value;
       }
-      trades.push({ line: i + 1, date: jd ? toVn(jd) : "", jd, side, qty, price, feeRate });
+      trades.push({ line: i + 1, date: jd ? toVn(jd) : "", jd, side, qty: Number.isFinite(qty) ? qty : 0, price: Number.isFinite(price) ? price : 0, feeRate });
     }
     if (!trades.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch mua hoặc bán.") };
     return { trades, error: null };
@@ -228,6 +237,7 @@ const EquityFeesWac = (() => {
     const sellTaxRate = p.sellTaxRate ?? 0.001;
     const marketPrice = p.marketPrice;
     const deductEstSellCost = Boolean(p.deductEstSellCost);
+    const costMethod = p.costMethod === "fifo" ? "fifo" : "wac";
     if (!Number.isFinite(defaultFeeRate) || defaultFeeRate < 0 || defaultFeeRate > 0.1) {
       return { error: T("Tỷ lệ phí môi giới phải từ 0% đến 10%."), badField: "brokerFeeRate" };
     }
@@ -246,28 +256,56 @@ const EquityFeesWac = (() => {
 
     const S = makeStepBuf();
     const rows = [];
+    const lots = []; // FIFO queue: { qty, unitCost }
     let holdQty = 0, totalCost = 0, wac = 0;
-    let realizedPnl = 0, totalFees = 0, totalTaxes = 0, totalBoughtCost = 0, totalSoldNet = 0;
+    let realizedPnl = 0, totalFees = 0, totalTaxes = 0, totalBoughtCost = 0, totalSoldNet = 0, totalDividends = 0;
 
     for (let idx = 0; idx < trades.length; idx++) {
       const t = trades[idx];
       const feeRate = t.feeRate != null ? t.feeRate : defaultFeeRate;
-      const gross = t.qty * t.price;
-      const fee = roundHalfUp(gross * feeRate);
-      totalFees += fee;
-      if (t.side === "BUY") {
+      if (t.side === "BUY" || t.side === "RIGHTS") {
+        const gross = t.qty * t.price;
+        const fee = t.side === "RIGHTS" ? 0 : roundHalfUp(gross * feeRate);
+        totalFees += fee;
         const cashOut = gross + fee;
         totalBoughtCost += cashOut;
         holdQty += t.qty;
         totalCost += cashOut;
+        lots.push({ qty: t.qty, unitCost: cashOut / t.qty });
         wac = holdQty > 0 ? totalCost / holdQty : 0;
         rows.push({
-          idx: idx + 1, date: t.date || "", side: "BUY", qty: t.qty, price: t.price,
+          idx: idx + 1, date: t.date || "", side: t.side, qty: t.qty, price: t.price,
           gross, fee, tax: 0, netCash: -cashOut, holdQty, totalCost, wac, realized: 0,
         });
-        S.step("Lệnh #{i} MUA {q} CP @ {p} đ (phí {f} đ): tồn {hq} CP, tổng giá vốn = {tc} đ ⇒ WAC = {w} đ/CP.", {
-          i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), f: Num.fmt(fee, 0),
-          hq: Num.fmt(holdQty, 0), tc: Num.fmt(totalCost, 0), w: Num.fmt(wac, 2),
+        S.step("Lệnh #{i} {s} {q} CP @ {p} đ (phí {f} đ): tồn {hq} CP, tổng giá vốn = {tc} đ ⇒ giá vốn BQ = {w} đ/CP.", {
+          i: idx + 1, s: t.side === "RIGHTS" ? T("QUYỀN MUA") : T("MUA"), q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0),
+          f: Num.fmt(fee, 0), hq: Num.fmt(holdQty, 0), tc: Num.fmt(totalCost, 0), w: Num.fmt(wac, 2),
+        });
+      } else if (t.side === "DIV_STOCK") {
+        holdQty += t.qty;
+        lots.push({ qty: t.qty, unitCost: 0 });
+        wac = holdQty > 0 ? totalCost / holdQty : 0;
+        rows.push({
+          idx: idx + 1, date: t.date || "", side: "DIV_STOCK", qty: t.qty, price: 0,
+          gross: 0, fee: 0, tax: 0, netCash: 0, holdQty, totalCost, wac, realized: 0,
+        });
+        S.step("Sự kiện #{i} CỔ TỨC CP / THƯỞNG +{q} CP: tồn {hq} CP, giá vốn bình quân giảm còn {w} đ/CP.", {
+          i: idx + 1, q: Num.fmt(t.qty, 0), hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
+        });
+      } else if (t.side === "DIV_CASH") {
+        const effQty = t.qty > 0 ? t.qty : holdQty;
+        const gross = effQty * t.price;
+        const tax = roundHalfUp(gross * 0.05);
+        const netDiv = gross - tax;
+        totalTaxes += tax;
+        totalDividends += netDiv;
+        realizedPnl += netDiv;
+        rows.push({
+          idx: idx + 1, date: t.date || "", side: "DIV_CASH", qty: effQty, price: t.price,
+          gross, fee: 0, tax, netCash: netDiv, holdQty, totalCost, wac, realized: netDiv,
+        });
+        S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế 5% = {tx} đ) ⇒ thực nhận +{n} đ.", {
+          i: idx + 1, p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
         });
       } else {
         if (t.qty > holdQty) {
@@ -276,22 +314,41 @@ const EquityFeesWac = (() => {
             badField: "tradesText",
           };
         }
+        const gross = t.qty * t.price;
+        const fee = roundHalfUp(gross * feeRate);
+        totalFees += fee;
         const tax = roundHalfUp(gross * sellTaxRate);
         totalTaxes += tax;
         const netProceeds = gross - fee - tax;
         totalSoldNet += netProceeds;
-        const costOfSold = t.qty === holdQty ? totalCost : t.qty * wac;
+        let costOfSold = 0;
+        if (costMethod === "fifo") {
+          let rem = t.qty;
+          while (rem > 0 && lots.length) {
+            const head = lots[0];
+            const take = Math.min(rem, head.qty);
+            costOfSold += take * head.unitCost;
+            head.qty -= take;
+            rem -= take;
+            if (head.qty <= 0) lots.shift();
+          }
+          totalCost = lots.reduce((a, b) => a + b.qty * b.unitCost, 0);
+          holdQty -= t.qty;
+          wac = holdQty > 0 ? totalCost / holdQty : 0;
+        } else {
+          costOfSold = t.qty === holdQty ? totalCost : t.qty * wac;
+          holdQty -= t.qty;
+          totalCost = holdQty === 0 ? 0 : totalCost - costOfSold;
+          if (holdQty === 0) wac = 0;
+        }
         const pnl = netProceeds - costOfSold;
         realizedPnl += pnl;
-        holdQty -= t.qty;
-        totalCost = holdQty === 0 ? 0 : totalCost - costOfSold;
-        if (holdQty === 0) wac = 0;
         rows.push({
           idx: idx + 1, date: t.date || "", side: "SELL", qty: t.qty, price: t.price,
           gross, fee, tax, netCash: netProceeds, holdQty, totalCost, wac, realized: pnl,
         });
-        S.step("Lệnh #{i} BÁN {q} CP @ {p} đ (phí {f} đ, thuế {tx} đ): thu ròng {net} đ − giá vốn {c} đ = lãi/lỗ {pl} đ; còn {hq} CP (WAC giữ nguyên {w} đ).", {
-          i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), f: Num.fmt(fee, 0), tx: Num.fmt(tax, 0),
+        S.step("Lệnh #{i} BÁN {q} CP @ {p} đ ({m}, phí {f} đ, thuế {tx} đ): thu ròng {net} đ − giá vốn {c} đ = lãi/lỗ {pl} đ; còn {hq} CP (giá vốn {w} đ).", {
+          i: idx + 1, q: Num.fmt(t.qty, 0), p: Num.fmt(t.price, 0), m: costMethod.toUpperCase(), f: Num.fmt(fee, 0), tx: Num.fmt(tax, 0),
           net: Num.fmt(netProceeds, 0), c: Num.fmt(costOfSold, 0), pl: Num.fmt(pnl, 0),
           hq: Num.fmt(holdQty, 0), w: Num.fmt(wac, 2),
         });
@@ -313,8 +370,8 @@ const EquityFeesWac = (() => {
 
     return {
       value: {
-        rows, holdQty, totalCost, wac, realizedPnl, unrealizedPnl, totalPnl,
-        marketValue, estExitCost, totalFees, totalTaxes, totalBoughtCost, totalSoldNet,
+        costMethod, rows, holdQty, totalCost, wac, realizedPnl, unrealizedPnl, totalPnl,
+        totalDividends, marketValue, estExitCost, totalFees, totalTaxes, totalBoughtCost, totalSoldNet,
       },
       steps: S.steps, formula: S.formula, warnings: [], error: null,
     };

@@ -61,16 +61,35 @@
         orderMethod: "match", orderPrice: 35025,
       },
     },
+    {
+      key: "eq-uttb-tet",
+      label: "Ứng trước tiền bán (UTTB T+2) xuyên Tết 2026",
+      calc: "eq-margin-cost",
+      inputs: {
+        mode: "advance", advanceAmount: 100000000, sellDate: "13/02/2026",
+        advanceDate: "", tPlus: "2", advanceRate: 0.12, minFee: 50000, dayBasis: "365",
+      },
+    },
+    {
+      key: "eq-portfolio-rtt",
+      label: "Ký quỹ đa mã (Rtt danh mục 3 cổ phiếu có giá chặn)",
+      calc: "eq-margin-portfolio",
+      inputs: {
+        holdingsText: "AAA, 5000, 32000, 50, 35000\nBBB, 3000, 54000, 40, 50000\nCCC, 4000, 18500, 30",
+        cashBalance: 20000000, debt: 175000000, callRtt: 0.85, forceRtt: 0.8,
+      },
+    },
   ];
 
   SecApp.registerTab({
     id: "equity",
     icon: "📈",
     label: "Cổ phiếu",
-    summary: "Phí & thuế giao dịch, giá vốn bình quân và lãi/lỗ, điều chỉnh giá ngày GDKHQ, trần/sàn/bước giá, ký quỹ (call/force sell), cổ tức.",
+    summary: "Phí & thuế giao dịch, giá vốn bình quân và lãi/lỗ, điều chỉnh giá ngày GDKHQ, trần/sàn/bước giá, ký quỹ (call/force sell), lãi vay/UTTB, đa mã Rtt, DCA & cổ tức.",
     calcs: [
       ...EquityCalcsTrading.specs.slice(0, 2),
       ...EquityCalcsMarket.specs,
+      ...EquityCalcsAdvanced.specs,
       EquityCalcsTrading.specs[2],
     ],
     demos: DEMOS,

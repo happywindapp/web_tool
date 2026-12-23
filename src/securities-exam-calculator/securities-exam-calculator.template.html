@@ -44,11 +44,13 @@
 <div class="toolbar">
   <button class="main" id="solve" data-pane-go="1" title="Giải lại và xem lời giải (kết quả cũng tự cập nhật khi sửa số)">▶ Giải</button>
   <select id="demo" class="demo-picker" title="Nạp một bài mẫu"></select>
-  <input type="search" id="find" placeholder="Tìm dạng bài (Ctrl+K): YTM, ATO…" title="Tìm trong mọi nhóm dạng bài — nhấn / hoặc Ctrl+K, chọn bằng ↑↓ Enter" autocomplete="off">
+  <input type="search" id="find" placeholder="Tìm dạng bài (Ctrl+K): YTM, ATO…" title="Tìm theo tên, dữ kiện đề cho hoặc đề hỏi — nhấn / hoặc Ctrl+K, chọn bằng ↑↓ Enter" autocomplete="off">
+  <button id="finderBtn" title="Tìm ngược dạng bài theo dữ kiện Đề cho và Đề hỏi">🧭 Dữ kiện</button>
   <span class="sep"></span>
-  <button id="randomVals" title="Tự sinh bộ số liệu luyện tập mới (±20%) cho dạng bài đang mở">🎲 Số mới</button>
+  <button id="randomVals" title="Tự sinh bộ số liệu hoặc sổ lệnh luyện tập mới cho bài đang mở">🎲 Số mới</button>
   <button id="practiceMode" title="Bật/tắt chế độ Tự giải: ẩn lời giải để tự bấm máy rồi nhập đáp số kiểm tra">👁 Tự giải</button>
-  <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có thể in / lưu PDF)">📄 Công thức</button>
+  <button id="drillBtn" title="Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)">🎯 Luyện đề</button>
+  <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)">📄 Công thức</button>
   <button id="historyBtn" title="Xem và mở lại tối đa 20 bài đã giải gần đây">🕘 Lịch sử</button>
   <button id="reset" title="Trả bài đang mở về số liệu ví dụ mặc định">↺ Mặc định</button>
 </div>
@@ -115,7 +117,10 @@
 // @include js/calcs/securities-law-capital-staff-and-limit-calculators.js
 // @include js/samples/demo-exercises.js
 // @include js/features/exam-practice-and-order-book-parser.js
+// @include js/features/goal-seek-and-sensitivity.js
+// @include js/features/casio-exam-tips.js
 // @include js/ui/solution-svg-charts.js
+// @include js/ui/analysis-panels-view.js
 // @include js/ui/exam-study-features-view.js
 // @include js/ui/calculator-form-and-solution-view.js
 // @include js/ui/order-book-editor-view.js

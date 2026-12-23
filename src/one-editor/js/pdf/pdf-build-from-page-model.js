@@ -33,8 +33,13 @@ const PdfBuild = (() => {
       if (lock) out.encrypt({ userPassword: encrypt.password, ownerPassword: encrypt.password, permissions: ALL });
       return out.save({ useObjectStreams: true, updateFieldAppearances: false });
     }
-    // extra: { form: { values, flatten }, outline: [tree], marks: [per page], imgs }; say(text) reports what could not be kept.
-    async function make(docs, pages, encrypt, extra = {}, say = () => {}) {
+    // extra: { form: { values, flatten }, outline: [tree], marks: [per page], imgs, squeeze: { dpi, q } }; say(text) reports what could not be kept, tell(object) progress.
+    async function make(docs, pages, encrypt, extra = {}, say = () => {}, tell = () => {}) {
+      const out = await assemble(docs, pages, encrypt, extra, say);
+      if (extra.squeeze) tell({ squeeze: await squeeze(out, extra.squeeze, tell) });
+      return finish(out, docs, !!encrypt?.password, encrypt);
+    }
+    async function assemble(docs, pages, encrypt, extra = {}, say = () => {}) {
       const P = self.pdfLib, lock = !!encrypt?.password, out = await P.PDFDocument.create({ updateMetadata: !lock }), copies = new Map(), next = new Map();
       for (const [s, d] of docs) { const list = pages.filter(p => p.s === s).map(p => p.i); if (list.length) copies.set(s, await out.copyPages(d, list)); }
       for (const p of pages) {
@@ -51,13 +56,28 @@ const PdfBuild = (() => {
       if (extra.form && formOk) (await fillForm(out, extra.form, font, pages)).forEach(say);
       if (extra.marks) await drawMarks(out, extra.marks, extra.imgs || [], font);
       if (extra.outline?.length) writeOutline(out, extra.outline);
-      return finish(out, docs, lock, encrypt);
+      return out;
     }
     return {
       async build({ srcs, pages, encrypt, extra }, progress) {
-        const bytes = await make(await open(srcs, pages), pages, encrypt, extra, note => progress({ note }));
+        const bytes = await make(await open(srcs, pages), pages, encrypt, extra, note => progress({ note }), progress);
         return { $value: bytes, $transfer: [bytes.buffer] };
       },
+      // Pictures of the pages (as they are in the sources) → { files, skip }.
+      async extract({ srcs, pages }, progress) {
+        const r = await extractImages(await assemble(await open(srcs, pages), pages, null), progress);
+        return { $value: r, $transfer: r.files.map(f => f.bytes.buffer) };
+      },
+      async images({ items }, progress) {
+        const bytes = await imagesDoc(items, progress);
+        return { $value: bytes, $transfer: [bytes.buffer] };
+      },
+      // OCR words → invisible text on the pages of bytes (a fresh build, no password).
+      async layer({ bytes, layers }, progress) {
+        const doc = await self.pdfLib.PDFDocument.load(bytes), n = textLayer(doc, layers, await viFont(doc), progress), out = await doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+        return { $value: { bytes: out, words: n }, $transfer: [out.buffer] };
+      },
+      inspect: async ({ srcs }) => inspectObjects((await open(srcs, [{ s: 0 }])).get(0)),
       async parts({ srcs, parts, encrypt, extra }, progress) {
         const docs = await open(srcs, parts.flat()), outs = [];
         for (const [k, part] of parts.entries()) { outs.push(await make(docs, part, encrypt, { ...extra, marks: extra?.marks?.[k] }, note => progress({ note }))); progress(outs.length); }
@@ -96,7 +116,7 @@ const PdfBuild = (() => {
       },
     };
   }
-  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts)]
+  const code = () => [...["norm", "turn", "grid", "fit"].map(k => [k, PdfGeom[k]]), ...Object.entries(PdfStampPure).filter(e => typeof e[1] === "function"), ...Object.entries(PdfWriteParts), ...Object.entries(PdfImgPure), ...Object.entries(PdfImageParts), ...Object.entries(PdfTextParts)]
     .map(([k, f]) => "const " + k + " = " + f + ";").join("\n") + "\nconst HANDLERS = (" + handlers + ")();";
   // Text (stamps, form values) needs fontkit + the Vietnamese font: a second worker so plain saves skip ~560 KB of script.
   const worker = BlobWorker.create({ libs: ["pdfLib"], code }), rich = BlobWorker.create({ libs: ["pdfLib", "fontkit", "pdfFontVi"], code });
@@ -128,12 +148,19 @@ const PdfBuild = (() => {
     for (const x of extra.imgs || []) { const bytes = await x.blob.arrayBuffer(); transfer.push(bytes); imgs.push({ id: x.id, bytes, png: x.blob.type !== "image/jpeg" }); }
     return { ...extra, imgs };
   }
-  // → Uint8Array; notes(text) hears what could not be kept (form fields).
-  async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}) {
+  // → Uint8Array; notes(text) hears what could not be kept (form fields), tell(object) the rest ({ done, total } / { squeeze } while compressing).
+  async function build(srcs, pages, encrypt = null, extra = null, notes = () => {}, tell = () => {}) {
     const { list, transfer } = await payload(srcs, pages), ex = await extraOf(extra, transfer);
     for (const n of extra?.notes || []) notes(n);
-    return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => p?.note && notes(p.note) });
+    return pick(extra).call("build", { srcs: list, pages: bare(pages), encrypt, extra: ex }, { transfer, progress: p => (p?.note ? notes(p.note) : tell(p)) });
   }
+  // → { files: [{ page, ext, bytes, w, h }], skip: { reason: n } }; progress({ done, total }).
+  async function extract(srcs, pages, progress) {
+    const p = await payload(srcs, pages);
+    return worker.call("extract", { srcs: p.list, pages: bare(pages) }, { transfer: p.transfer, progress });
+  }
+  // items: [{ bytes (ArrayBuffer), png, W, H, x, y, w, h }] → Uint8Array (one picture per page).
+  const images = (items, progress) => worker.call("images", { items }, { transfer: items.map(x => x.bytes), progress });
   // parts: [[pages]] → [Uint8Array]; progress(files done); extra.marks = one list per part.
   async function parts(srcs, list, encrypt = null, progress, extra = null, notes = () => {}) {
     const p = await payload(srcs, list.flat()), ex = await extraOf(extra, p.transfer);
@@ -145,5 +172,12 @@ const PdfBuild = (() => {
     const p = await payload(srcs, pages);
     return worker.call("layout", { srcs: p.list, pages: bare(pages), encrypt, ...opts }, { transfer: p.transfer, progress });
   }
-  return { build, parts, layout, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
+  // layers: [{ page, words }] (PdfTextParts.textLayer) → { bytes, words }; needs the Vietnamese font worker.
+  const layer = (bytes, layers, progress) => rich.call("layer", { bytes, layers }, { transfer: [bytes.buffer], progress });
+  // Fonts, pictures, actions… of source 0 (PdfTextParts.inspectObjects).
+  async function inspect(src) {
+    const p = await payload([src], [{ s: 0 }]);
+    return worker.call("inspect", { srcs: p.list }, { transfer: p.transfer });
+  }
+  return { build, parts, layout, extract, images, layer, inspect, check, handlers, code, stop: () => { worker.stop(); rich.stop(); } };
 })();

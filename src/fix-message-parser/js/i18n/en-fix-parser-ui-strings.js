@@ -334,4 +334,6 @@ I18n.add({
   "Theo mã CK (Symbol 55)": "By symbol (tag 55)",
   "Theo mã lỗi Server Sàn (373)": "By exchange-server error code (373)",
   "Theo chiều Gửi → Nhận": "By direction (Sender → Target)",
+  "Đối chiếu thanh toán": "Check settlement",
+  "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });

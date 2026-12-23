@@ -848,6 +848,8 @@ I18n.add({
   "Theo mã CK (Symbol 55)": "By symbol (tag 55)",
   "Theo mã lỗi Server Sàn (373)": "By exchange-server error code (373)",
   "Theo chiều Gửi → Nhận": "By direction (Sender → Target)",
+  "Đối chiếu thanh toán": "Check settlement",
+  "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -7297,6 +7299,7 @@ const Detail = (() => {
         (ctx.chainSize > 1 ? `<button data-act="chain">⛓ ${esc(T("Theo chuỗi lệnh ({n} message)", { n: ctx.chainSize }))}</button>` : "") +
         (ctx.familySize > ctx.chainSize ? `<button data-act="family">🌳 ${esc(T("Theo lệnh cha + con ({n} message)", { n: ctx.familySize }))}</button>` : "") +
         `<button data-act="edit" title="${esc(T("Mở bản sao message này trong chế độ Soạn / Sửa để chỉnh tag và tự tính 9/10"))}">✎ ${esc(T("Sửa / Clone"))}</button>` +
+        (typeof FixBondCalcLink !== "undefined" && FixBondCalcLink.canHandle(m) ? `<button data-act="calc-bond" title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán"))}">🧮 ${esc(T("Đối chiếu thanh toán"))}</button>` : "") +
         `<button data-act="diff" title="${esc(T("So sánh message này với message khác trong chế độ So sánh"))}">⇄ ${esc(T("So sánh với…"))}</button>` +
         `<button data-act="pipe">${esc(T("Chép (|)"))}</button><button data-act="soh">${esc(T("Chép (SOH)"))}</button><button data-act="json">${esc(T("Chép JSON"))}</button>` +
         (resign ? `<button data-act="fix" title="${esc(T("Tính lại BodyLength (9) và CheckSum (10) rồi chép"))}">${esc(T("Chép bản sửa 9/10"))}</button>` : "") +
@@ -7789,6 +7792,60 @@ const FinHandoff = (() => {
   }
 
   return { render, isFin, tabOf, finText, href };
+})();
+// One-way #pako: handoff from FIX bond execution/trade/order messages (35=8/s/t/AE/D/G) to VN Securities Calculator (bond-settlement).
+const FixBondCalcLink = (() => {
+  const MAX_URL = 2e6;
+  const TYPES = new Set(["8", "s", "t", "AE", "D", "G"]);
+
+  const vnDate = raw => {
+    const m = /^(\d{4})(\d{2})(\d{2})/.exec(String(raw || "").trim());
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+  };
+  const numOf = raw => {
+    const v = parseFloat(String(raw || "").trim());
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+
+  const canHandle = m => Boolean(m && TYPES.has(m.type));
+
+  function payload(m) {
+    if (!canHandle(m)) return null;
+    const inputs = { bondType: "tprl", priceMode: "dirty" };
+    const side = m.get("54");
+    if (side === "1") inputs.side = "buy";
+    else if (side === "2") inputs.side = "sell";
+    const qty = numOf(m.get("32")) ?? numOf(m.get("38"));
+    if (qty != null) inputs.quantity = qty;
+    const px = numOf(m.get("31")) ?? numOf(m.get("44"));
+    if (px != null) inputs.price = px;
+    const td = vnDate(m.get("75"));
+    if (td) inputs.tradeDate = td;
+    const sd = vnDate(m.get("64"));
+    if (sd) { inputs.settlement = sd; inputs.settleMode = "direct"; }
+    else if (td) inputs.settleMode = "trade";
+    const sym = String(m.get("55") || m.get("48") || "");
+    if (/^(TD\d|VNTD|TPCP)/i.test(sym)) inputs.bondType = "tpcp";
+    return { v: 1, tab: "bond", calc: "bond-settlement", inputs };
+  }
+
+  async function open(m) {
+    const p = payload(m);
+    if (!p) return false;
+    try {
+      const u = new URL("vn-securities-calculator.html", location.href);
+      u.searchParams.set("tab", p.tab);
+      u.hash = await ShareCodec.encode(p);
+      window.open(u.href.length <= MAX_URL ? u.href : "vn-securities-calculator.html?tab=bond&calc=bond-settlement", "_blank", "noopener");
+      return true;
+    } catch (e) {
+      console.error(e);
+      window.open("vn-securities-calculator.html?tab=bond&calc=bond-settlement", "_blank", "noopener");
+      return true;
+    }
+  }
+
+  return { canHandle, payload, open };
 })();
 // Read-mode auxiliary bars: Order Lifecycle summary card + Mermaid Diagram Editor handoff, Buy/Sell Totals bar, and JSON-wrapped log unwrap banner.
 const FixPanels = (() => {
@@ -8563,6 +8620,7 @@ const FixApp = (() => {
     if (!m) return;
     if (name === "chain" || name === "family") { ChainPick.follow(name, S.sel); return refresh(); }
     if (name === "edit") { FixComposeView.openMessage(m, S.sel); return FixModes.set("compose"); }
+    if (name === "calc-bond" && typeof FixBondCalcLink !== "undefined") { return FixBondCalcLink.open(m); }
     if (name === "diff") {
       const k = S.vis.indexOf(S.sel), other = S.msgs[S.vis[k + 1]] || S.msgs[S.vis[k - 1]];
       FixDiffView.openPair(FixCodec.toWire(m.fields, "|"), other ? FixCodec.toWire(other.fields, "|") : "");

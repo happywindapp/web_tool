@@ -105,6 +105,7 @@ const FinDetail = (() => {
       ctx.mine ? `<span class="flag">★ ${esc(T("điện của mình"))}</span>` : ""].join("");
     const acts = [replyAction(m, ctx, idr),
       idr.type && !idr.type.ack ? `<button data-act="edit-compose" title="${esc(T("Mở điện này trong chế độ Tạo điện để chỉnh sửa"))}">✎ ${esc(T("Mở trong Tạo điện"))}</button>` : "",
+      typeof FinBondCalcLink !== "undefined" && FinBondCalcLink.canHandle(m, idr) ? `<button data-act="calc-bond" title="${esc(T("Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán"))}">🧮 ${esc(T("Đối chiếu thanh toán"))}</button>` : "",
       ctx.chainSize > 1 ? `<button data-act="chain">🔗 ${esc(T("Lọc chuỗi ({n} điện)", { n: ctx.chainSize }))}</button>` : "",
       m.ackIndex >= 0 && ctx.msgs[m.ackIndex] ? `<button data-act="go" data-i="${m.ackIndex}">← ${esc(T("ACK/NAK #{n}", { n: m.ackIndex + 1 }))}</button>` : "",
       ctx.msgs.length >= 2 ? `<button data-act="diff">⇄ ${esc(T("So sánh với…"))}</button>` : "",

@@ -72,14 +72,32 @@
         refUnderlying: "", refCw: "", underlyingFirstDay: "no",
       },
     },
+    {
+      key: "dv-vgb-ctd",
+      label: "VGB: Tự động tính CF & chọn mã CTD",
+      calc: "dv-vgb-cf-ctd",
+      inputs: {
+        futuresPrice: 105500, notionalYield: 0.05, repoRate: 0.04, daysToDelivery: 45,
+        bondsText: "GB05A, 5.5, 4.8, 109800\nGB05B, 4.5, 5.2, 103200\nGB05C, 6.2, 4.5, 112600",
+      },
+    },
+    {
+      key: "dv-beta-hedge",
+      label: "Phòng vệ Beta danh mục 2 tỷ bằng VN30F",
+      calc: "dv-beta-hedge",
+      inputs: {
+        contract: "VN30F", portfolioValue: 2000000000, portfolioBeta: 1.25,
+        targetBeta: 0, futuresPrice: 1300, imRate: "",
+      },
+    },
   ];
 
   SecApp.registerTab({
     id: "deriv",
     icon: "⚖",
     label: "Phái sinh & CW",
-    summary: "HĐTL chỉ số (VN30F, VN100F) và HĐTL TPCP (VGB) — VM theo ngày, ký quỹ IM, basis; Chứng quyền (CW) — hoà vốn, đòn bẩy, thanh toán đáo hạn, Black-Scholes-Merton.",
-    calcs: [...DerivCalcsFutures.specs, ...DerivCalcsCw.specs],
+    summary: "HĐTL chỉ số (VN30F, VN100F) và HĐTL TPCP (VGB) — VM, ký quỹ IM, basis, CF/CTD, phòng vệ Beta; Chứng quyền (CW) — hoà vốn, payoff, đáo hạn, BSM/IV/Theta.",
+    calcs: [...DerivCalcsFutures.specs, ...DerivCalcsAdvanced.specs, ...DerivCalcsCw.specs],
     demos: DEMOS,
   });
 })();

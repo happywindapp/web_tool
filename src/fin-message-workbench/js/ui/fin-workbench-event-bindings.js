@@ -38,6 +38,8 @@ const FinAppEvents = (() => {
           FinComposeShare.fromRead({ kind: "nak", nakMsg: a.msgs()[nakIdx], echoMsg: a.msgs()[echoIdx], msgs: a.msgs(), tab: a.S.tab, index: nakIdx });
         } else if (act.dataset.act === "edit-compose" && m && typeof FinComposeShare !== "undefined") {
           FinComposeShare.fromRead({ kind: "edit", msg: m, msgs: a.msgs(), tab: a.S.tab, index: a.S.sel });
+        } else if (act.dataset.act === "calc-bond" && m && typeof FinBondCalcLink !== "undefined") {
+          FinBondCalcLink.open(m, a.S.a.chks[a.S.sel]?.identity);
         } else if (act.dataset.act === "diff-sample" && m && typeof FinDiffMode !== "undefined" && typeof FinCompose !== "undefined") {
           const idr = a.S.a.chks[a.S.sel]?.identity;
           if (idr && idr.type) {

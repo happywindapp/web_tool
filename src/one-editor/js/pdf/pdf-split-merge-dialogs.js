@@ -23,18 +23,6 @@ const PdfSplitMerge = (() => {
     return out;
   }
 
-  // Files into dir (a folder node with a handle); none may exist already; a failure removes what was written. → handles.
-  async function writeAll(dir, names, outs) {
-    await LocalFs.writable(dir.handle);
-    const taken = [];
-    for (const n of names) if (await LocalFs.exists(dir.handle, n)) taken.push(n);
-    if (taken.length) throw new Error(T("Đã có {n} file cùng tên trong folder ({names}) — đổi tên / xoá trước rồi chạy lại.", { n: taken.length, names: taken.slice(0, 3).join(", ") }));
-    const made = [];
-    try { for (const [k, n] of names.entries()) { const h = await dir.handle.getFileHandle(n, { create: true }); made.push(h); await LocalFs.writeHandle(h, outs[k]); } }
-    catch (e) { for (const h of made) await dir.handle.removeEntry(h.name).catch(() => {}); throw e; }
-    return made;
-  }
-
   // o.dir: the file's folder node in the Explorer (writable) ⇒ "write next to the file" with one Ctrl+Z.
   async function split(t, o = {}) {
     if (!t?.srcs.length || t.busy || t.need) return;
@@ -46,9 +34,7 @@ const PdfSplitMerge = (() => {
     const m1 = bm.filter(m => m.depth === 1).length;
     mode[3].disabled = !m1;
     mode[4].disabled = bm.length === m1;
-    const outs = [radio("pdf-so", "zip", true), ...(o.dir ? [radio("pdf-so", "here", false)] : []), ...(LocalFs.canDir ? [radio("pdf-so", "pick", false)] : [])];
-    if (p.out) outs.forEach(r => { r.checked = r.value === p.out; });
-    if (!outs.some(r => r.checked)) outs[0].checked = true;
+    const outs = PdfOut.choices("pdf-so", o.dir, p.out);
     const plan = mk("div", "sj-plan"), val = list => list.find(r => r.checked)?.value;
     function parts() {
       const m = val(mode);
@@ -64,33 +50,22 @@ const PdfSplitMerge = (() => {
       plan.textContent = T("→ {n} file: {names}", { n: names.length, names: names.slice(0, 4).join(", ") + (names.length > 4 ? ", …" : "") });
     }
     for (const x of [...mode, ranges, every]) x.addEventListener("input", preview);
-    const outLabels = { zip: T("1 file ZIP (tải xuống / chọn nơi lưu)"), here: T("Ghi vào folder của file (Ctrl+Z trong Explorer để bỏ)"), pick: T("Ghi vào folder khác…") };
     const body = [lab(mode[0], " " + T("Theo khoảng (mỗi phần cách nhau dấu phẩy = 1 file):") + " ", ranges), lab(mode[1], " " + T("Mỗi") + " ", every, " " + T("trang")), lab(mode[2], " " + T("Mỗi trang 1 file")),
-      lab(mode[3], " " + T("Theo bookmark cấp 1 ({n})", { n: m1 })), lab(mode[4], " " + T("Theo bookmark cấp 1 + 2 ({n})", { n: bm.length })), mk("hr", "menu-sep"), ...outs.map(r => lab(r, " " + outLabels[r.value])), plan];
+      lab(mode[3], " " + T("Theo bookmark cấp 1 ({n})", { n: m1 })), lab(mode[4], " " + T("Theo bookmark cấp 1 + 2 ({n})", { n: bm.length })), mk("hr", "menu-sep"), ...outs.rows, plan];
     const ui = SplitJoin.dialog(T("Tách “{name}” ({n} trang)", { name: t.doc.name, n }), body, T("Tách"), async ui => {
       const r = parts();
       if (r.err || !r.list?.length) { ui.note.className = "sj-note bad"; ui.note.textContent = r.err || T("Không có trang nào để tách."); return false; }
-      const out = val(outs);
+      const out = outs.value();
       Prefs.set("pdfSplit", { mode: val(mode), ranges: ranges.value, every: +every.value || 2, out });
       PdfBuild.check(PdfEdit.srcList(t), t.pages);
-      // Pickers first: they need the click's user activation, which is gone after a long build.
-      const names = PdfSplitPlan.names(t.doc.name, r.list), dir = out === "here" ? o.dir : out === "pick" ? await LocalFs.pickDirectory() : null;
-      const zip = out === "zip" ? await LocalFs.saveTarget(PdfSplitPlan.base(t.doc.name) + "-split.zip") : null;
-      if ((out === "pick" && !dir) || (out === "zip" && !zip)) return false;
+      const names = PdfSplitPlan.names(t.doc.name, r.list), to = await PdfOut.target(out, o.dir, PdfSplitPlan.base(t.doc.name) + "-split.zip");
+      if (!to) return false;
       const off = PdfLayout.watch(ui);
       const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
       const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists }), PdfEdit.noted(t)).finally(off);
-      if (!dir) {
-        await LocalFs.writeTarget(zip, await Zip.create(names.map((name, k) => ({ name, data: files[k] }))));
-        PdfEdit.report(t, T("✔ Đã tách thành {n} file trong “{name}”.", { n: names.length, name: zip.name }));
-        return true;
-      }
-      const made = await writeAll(dir, names, files);
-      if (out === "here") {
-        try { ExplorerDisk.reload(dir); ExplorerUndo.created(T("Tách “{name}” thành {n} file", { name: t.doc.name, n: made.length }), made.map(h => ({ handle: h, parent: dir.handle, path: dir.path }))); }
-        catch (e) { StatusBar.msg(T("Không ghi được bước hoàn tác: {msg}", { msg: e.message }), "warn"); return true; }
-      }
-      PdfEdit.report(t, T("✔ Đã tách thành {n} file trong folder “{name}”.", { n: made.length, name: dir.name }));
+      const w = await PdfOut.write(to, names, files, T("Tách “{name}” thành {n} file", { name: t.doc.name, n: names.length }));
+      if (w.warn) t.notes.push(w.warn);
+      PdfEdit.report(t, T("✔ Đã tách thành {n} file trong {where}.", { n: names.length, where: w.where }));
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");

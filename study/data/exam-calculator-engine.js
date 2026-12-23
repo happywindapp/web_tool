@@ -103,10 +103,25 @@ const RT = (label, text) => ({ label, text });
 const Num = (() => {
   const lang = () => (typeof I18n === "undefined" ? "vi" : I18n.lang);
 
+  const UNIT_RE = /(bps|bp|triệu|trieu|tr|tỷ|ty|bn|k)$/i;
+  function splitUnit(s) {
+    const m = UNIT_RE.exec(s);
+    if (!m) return { body: s, mult: 1, pct: false };
+    const u = m[1].toLowerCase(), body = s.slice(0, -u.length);
+    if (u === "bp" || u === "bps") return { body, mult: 0.01, pct: true };
+    if (u === "k") return { body, mult: 1e3, pct: false };
+    if (u === "tr" || u === "trieu" || u === "triệu") return { body, mult: 1e6, pct: false };
+    return { body, mult: 1e9, pct: false };
+  }
+
   function parsePlain(raw) {
     let s = String(raw ?? "").trim().replace(/[\s\u00a0_]/g, "").replace(/[−–]/g, "-");
-    let pct = false;
+    let pct = false, mult = 1;
     if (s.endsWith("%")) { pct = true; s = s.slice(0, -1); }
+    else {
+      const u = splitUnit(s);
+      s = u.body; mult = u.mult; pct = u.pct;
+    }
     if (!s) return { value: NaN, pct };
     const c = s.includes(","), d = s.includes(".");
     if (c && d) {
@@ -116,19 +131,19 @@ const Num = (() => {
       s = lang() === "en" && /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : /^-?\d{1,3}(,\d{3}){2,}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
     } else if (d && lang() !== "en" && /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
     if (!/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return { value: NaN, pct };
-    return { value: Number(s), pct };
+    return { value: Number(s) * mult, pct };
   }
 
-  // Safe recursive-descent arithmetic parser for simple expressions (+ - * / ()), no eval.
+  // Safe recursive-descent arithmetic parser for simple expressions (+ - * / () and unit suffixes k/tr/ty/bp/%), no eval.
   function evalExpr(raw) {
     const s = String(raw ?? "").trim().replace(/[−–]/g, "-").replace(/[×]/g, "*").replace(/[÷:]/g, "/");
-    if (!s || !/^[0-9.,%\s+\-*/()eE]+$/.test(s)) return NaN;
+    if (!s || !/^[0-9.,%\s+\-*/()eEkKtTrRyYbBpPsSnNiIuUệỆỷỶ]+$/.test(s)) return NaN;
     const tokens = [];
     for (let i = 0; i < s.length;) {
       if (/\s/.test(s[i])) { i++; continue; }
       if ("+-*/()".includes(s[i])) { tokens.push(s[i++]); continue; }
       let j = i;
-      while (j < s.length && /[0-9.,%eE]/.test(s[j])) {
+      while (j < s.length && !/[\s+\-*/()]/.test(s[j])) {
         if ((s[j] === "e" || s[j] === "E") && (s[j + 1] === "+" || s[j + 1] === "-")) j += 2;
         else j++;
       }

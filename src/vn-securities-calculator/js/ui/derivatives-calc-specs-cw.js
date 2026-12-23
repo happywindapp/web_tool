@@ -41,10 +41,25 @@ const DerivCalcsCw = (() => {
         R("Giá trần CW (HOSE bước 10đ)", v.ceilCw, 0, "đ"),
         R("Giá sàn CW (HOSE bước 10đ)", v.floorCw, 0, "đ"),
       ];
-      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, meta: T("✔ [{f} – {c}]", { f: Num.fmt(v.floorCw, 0), c: Num.fmt(v.ceilCw, 0) }) };
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: v, meta: T("✔ [{f} – {c}]", { f: Num.fmt(v.floorCw, 0), c: Num.fmt(v.ceilCw, 0) }) };
     },
     renderExtra(box, res) {
       syncBadFields(metricsSpec, res.badFields, res.fieldErrors, res.meta);
+      if (res.extra && typeof DerivAdvanced !== "undefined") {
+        const v = res.extra;
+        const lo = Math.max(0, Math.min(v.k, v.s) * 0.7), hi = Math.max(v.k, v.s, v.breakeven) * 1.3;
+        const pts = [];
+        for (let i = 0; i <= 24; i++) {
+          const sx = lo + ((hi - lo) * i) / 24;
+          const payoff = Math.max(v.type === "call" ? sx - v.k : v.k - sx, 0) / v.ratio - v.cw;
+          pts.push({ x: sx, y: payoff });
+        }
+        const chart = document.createElement("div"); chart.className = "chart-box";
+        const ch = document.createElement("h3"); ch.textContent = T("Biểu đồ lãi / lỗ đáo hạn trên 1 CW (đ)");
+        const wrap = document.createElement("div");
+        wrap.innerHTML = DerivAdvanced.buildPayoffSvg({ points: pts, breakevenX: v.breakeven, xLabel: T("Giá CKCS lúc đáo hạn (đ)"), yLabel: T("Lãi / lỗ CW") });
+        chart.append(ch, wrap); box.append(chart);
+      }
       renderWarningsAndSource(box, res, metricsSpec);
     },
   };
@@ -156,6 +171,8 @@ const DerivCalcsCw = (() => {
           R("Chênh lệch giá TT − lý thuyết", v.marketGap, 2, "đ"),
           RP("Đắt (+) / Rẻ (−) so với lý thuyết", v.marketGapPct, 2),
         );
+        if (v.impliedVol != null) results.push(RP("Độ biến động hàm ý (IV)", v.impliedVol, 2));
+        else if (v.ivNote) results.push(RT("Độ biến động hàm ý (IV)", v.ivNote));
       }
       return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, extra: v };
     },
@@ -180,6 +197,27 @@ const DerivCalcsCw = (() => {
           tbl.tBodies[0].append(tr);
         }
         wrap.append(tbl); box.append(bar, wrap);
+      }
+      if (res.extra && res.extra.thetaMatrix && res.extra.thetaMatrix.days.length) {
+        const tm = res.extra.thetaMatrix;
+        const bar2 = document.createElement("div"); bar2.className = "dv-tbl-bar";
+        const h3b = document.createElement("h3"); h3b.textContent = T("Ma trận Theta decay: Giá CKCS × số ngày còn lại (đ/CW)");
+        bar2.append(h3b);
+        const wrap2 = document.createElement("div"); wrap2.className = "tbl-wrap";
+        const tbl2 = document.createElement("table"); tbl2.className = "grid";
+        tbl2.innerHTML = `<thead><tr></tr></thead><tbody></tbody>`;
+        const firstTh = document.createElement("th"); firstTh.textContent = T("Giá CKCS"); tbl2.tHead.rows[0].append(firstTh);
+        for (const d of tm.days) { const th = document.createElement("th"); th.textContent = T("{d} ngày", { d }); tbl2.tHead.rows[0].append(th); }
+        for (const row of tm.rows) {
+          const tr = document.createElement("tr");
+          if (row.chg === 0) tr.className = "dv-cur";
+          const tdS = document.createElement("td"); tdS.className = "l";
+          tdS.textContent = `${Num.fmt(row.spot, 0)} (${row.chg > 0 ? "+" : ""}${Num.pct(row.chg, 0)})`;
+          tr.append(tdS);
+          for (const px of row.prices) { const td = document.createElement("td"); td.textContent = Num.fmt(px, 2); tr.append(td); }
+          tbl2.tBodies[0].append(tr);
+        }
+        wrap2.append(tbl2); box.append(bar2, wrap2);
       }
       renderWarningsAndSource(box, res, bsmSpec);
     },

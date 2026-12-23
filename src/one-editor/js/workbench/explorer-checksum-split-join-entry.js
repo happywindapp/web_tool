@@ -35,11 +35,12 @@ const FileOps = (() => {
     if (nodes.every(n => !n.dir && ImageKit.isName(n.name))) {
       const img = mode => () => PowerTools.use(() => ImgConv.open(nodes, mode)), conv = nodes.every(n => IMG.test(n.name));
       out.push(sub(T("Ảnh"), () => [el("div", "menu-head", T("Ảnh")), E(T("Lấy text (OCR)"), "", () => PowerTools.use(() => ImageOcr.fromNodes(nodes))),
-        ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize"))] : [])]));
+        ...(conv ? [E(T("Nén…"), "", img("compress")), E(T("Đổi định dạng…"), "", img("format")), E(T("Đổi cỡ…"), "", img("resize")), E(T("Gộp thành PDF…"), "", () => PowerTools.use(() => ImagesToPdf.fromNodes(nodes)))] : [])]));
     }
     if (nodes.every(n => !n.dir && /\.pdf$/i.test(n.name))) {
       const pdf = run => () => PowerTools.use(run);
-      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0])))]));
+      const zip = disk && nodes.every(n => n.parent === nodes[0].parent) ? [E(T("Nén PDF…"), "", pdf(() => PdfSqueeze.fromNodes(nodes)))] : [];
+      out.push(sub("PDF", () => [el("div", "menu-head", "PDF"), nodes.length > 1 ? E(T("Gộp {n} file thành 1 PDF…", { n: nodes.length }), "", pdf(() => PdfSplitMerge.fromNodes(nodes))) : E(T("Tách PDF…"), "", pdf(() => PdfSplitMerge.splitNode(nodes[0]))), ...zip]));
     }
     return out;
   }

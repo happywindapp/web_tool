@@ -38,6 +38,7 @@ function loadWithBondTab(opts = {}) {
     "../data-workbench/js/i18n/en-shared-theme-sessions-filters.js",
     "js/i18n/en-vn-securities-calculator-shell-strings.js",
     "js/i18n/en-bond-engine-strings.js",
+    "js/i18n/en-enhancements-strings.js",
     "../data-workbench/js/core/share-link-codec.js",
     "../data-workbench/js/core/text-utils.js",
     "../securities-exam-calculator/js/core/number-input-parse-and-format.js",

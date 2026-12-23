@@ -10,4 +10,8 @@ I18n.add({
   "PDF: ký, đóng dấu, điền form, bookmark": "PDF: sign, stamp, fill a form, bookmarks",
   "Gộp {n} file thành 1 PDF…": "Merge {n} files into 1 PDF…",
   "Tách PDF…": "Split PDF…",
+  "PDF: nén, trích ảnh gốc, xuất trang thành ảnh": "PDF: compress, extract pictures, export pages as images",
+  "PDF: gộp nhiều ảnh thành 1 PDF": "PDF: merge several pictures into 1 PDF",
+  "Gộp thành PDF…": "Merge into PDF…",
+  "Nén PDF…": "Compress PDF…",
 });

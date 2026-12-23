@@ -26,6 +26,8 @@ const PdfView = (() => {
       insert: btn("＋📄 ▾", "Chèn trang từ file PDF khác (sau / trước trang đã chọn)…", () => insertMenu(t)),
       layout: btn("▦ ▾", "Bố cục: chia đôi, cắt lề, xen kẽ, N-up, cùng khổ giấy", () => PdfLayout.menu(t, ui.b.layout)),
       split: btn("✂", "Tách thành nhiều file PDF (ZIP / folder)…", () => PdfSplitMerge.split(t, {})),
+      img: btn("🗜 ▾", "Nén PDF, trích ảnh gốc, xuất trang thành ảnh…", () => PdfImgOut.menu(t, ui.b.img)),
+      text: btn("🔤 ▾", "Text: tìm (Ctrl+F), lấy text / OCR, PDF tìm kiếm được, so sánh, thông tin PDF…", () => PdfText.menu(t, ui.b.text)),
       sign: btn("✍", "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…", () => PdfMarks.start(t)),
       stamp: btn("🏷", "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…", () => PdfStamp.dialog(t)),
       side: btn("☰", "Bookmark và form (khung bên phải)", () => PdfSide.toggle(t)),
@@ -100,6 +102,7 @@ const PdfView = (() => {
     t.rec.blob = blob;
     t.rec.state = null;
     await ensure(t, pw || undefined);
+    PdfFind.refresh(t);
   }
 
   function setMode(t, mode, key) {
@@ -121,7 +124,8 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "layout", "split", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "img", "text", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    if (t.find) { t.find.root.hidden = !t.find.open || !ready; if (t.find.open) PdfFind.labels(t); }
     ui.b.side.classList.toggle("on", !!t.side);
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
     ui.b.redo.disabled = !idle || !t.hist.canRedo;

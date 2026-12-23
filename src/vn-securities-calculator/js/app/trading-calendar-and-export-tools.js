@@ -62,7 +62,7 @@ const SecUtil = (() => {
     if (Number.isInteger(tJd)) {
       const st = TradingDays.isTradingDay(tJd);
       tInfo = {
-        date: DayCount.toVn(tJd), ok: st.ok, reason: st.reason, holiday: st.holiday || "", estimated: Boolean(st.estimated),
+        date: DayCount.toVn(tJd), ok: st.ok, reason: st.reason, holiday: st.label || "", estimated: Boolean(st.estimated),
         t0: DayCount.toVn(TradingDays.adjust(tJd, "following")),
         t1: DayCount.toVn(TradingDays.addTradingDays(tJd, 1)),
         t2: DayCount.toVn(TradingDays.addTradingDays(tJd, 2)),
@@ -258,7 +258,7 @@ const SecUtil = (() => {
       const dataRows = r.rows.map(x => isBond
         ? [x.idx, x.bondType, x.side, x.qty, x.ai, x.dirty, x.gross, x.exchFee, x.totalFee, x.tax, x.net]
         : [x.idx, x.sym, x.side, x.mkt, x.qty, x.price, x.gross, x.exchFee, x.totalFee, x.tax, x.net, x.t2]);
-      const sep = I18n.get() === "en" ? "," : ";";
+      const sep = I18n.lang === "en" ? "," : ";";
       lastCsv = "\uFEFF" + [headers.map(T), ...dataRows].map(row => row.map(c => `"${String(guardCell(c)).replace(/"/g, '""')}"`).join(sep)).join("\r\n");
       lastTsv = [headers.map(T), ...dataRows].map(row => row.map(guardCell).join("\t")).join("\n");
 

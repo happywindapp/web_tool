@@ -1,4 +1,4 @@
-// App shell: subject filter, tabs, calculator pick / search (with keyboard nav), live solve, practice mode, compare, history, cheat sheet, share link (#pako:), VI/EN re-render.
+// App shell: subject filter, tabs, calculator pick / search / reverse finder, live solve, practice mode, Exam Drill, Goal Seek, What-If, compare, history, cheat sheet, share link (#pako:), VI/EN re-render.
 const App = (() => {
   const state = { tab: "match", subject: "all", calc: {}, vals: {}, subGroup: {} };
   let lastRes = null, lastTitle = "", searchHits = [], searchIdx = -1;
@@ -23,9 +23,9 @@ const App = (() => {
 
   function syncToolbarState() {
     const isMatch = state.tab === "match";
-    const prac = $("practiceMode"), rand = $("randomVals"), pin = $("pinCompare");
-    if (prac) { prac.classList.toggle("on", StudyTools.practice.active); prac.disabled = isMatch; }
-    if (rand) rand.disabled = isMatch;
+    const prac = $("practiceMode"), pin = $("pinCompare"), fBtn = $("finderBtn");
+    if (prac) { prac.classList.toggle("on", StudyTools.practice.active); prac.disabled = false; }
+    if (fBtn) fBtn.classList.toggle("on", AnalysisPanels.finderState.open);
     if (pin) {
       const curSpec = isMatch ? null : specFor(state.tab);
       const pinned = StudyTools.getPin();
@@ -55,7 +55,7 @@ const App = (() => {
     nav.innerHTML = "";
     for (const [id, label] of shown) {
       const b = document.createElement("button"); b.textContent = T(label); b.classList.toggle("on", id === state.tab);
-      b.onclick = () => { state.tab = id; $("find").value = ""; StudyTools.resetPractice(true); render(); };
+      b.onclick = () => { state.tab = id; $("find").value = ""; AnalysisPanels.finderState.open = false; StudyTools.resetPractice(true); render(); };
       nav.append(b);
     }
   }
@@ -73,7 +73,7 @@ const App = (() => {
     ProHandoff.render($("proHandoff"), spec, vals);
     if (recordHist && !res.errors.length) StudyTools.pushHistory(spec, vals, res);
     const out = $("outBody");
-    if (StudyTools.renderPracticeGate(out, spec, res, () => solveTab(false))) {
+    if (StudyTools.renderPracticeGate(out, spec, res, vals, () => solveTab(false))) {
       say("good", "👁 Đang ẩn lời giải — tự tính rồi bấm Kiểm tra.");
       return;
     }
@@ -84,6 +84,18 @@ const App = (() => {
     }, () => { StudyTools.unpin(); solveTab(false); });
     const chart = SolChart.render(spec, vals, res);
     if (chart) out.append(chart);
+    const casio = CasioTips.render(spec);
+    if (casio) out.append(casio);
+    if (!res.errors.length) {
+      const gs = AnalysisPanels.renderGoalSeek(spec, vals, res, (k, x) => {
+        state.vals[spec.id] = { ...vals, [k]: x };
+        render();
+        say("good", "✔ Đã áp dụng nghiệm tìm ngược vào đề bài.");
+      });
+      if (gs) out.append(gs);
+      const sens = AnalysisPanels.renderSensitivity(spec, vals, res);
+      if (sens) out.append(sens);
+    }
     say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại số liệu." : "✔ Đã giải — {n} bước.", { n: res.steps.length });
   }
 
@@ -92,6 +104,7 @@ const App = (() => {
     delete state.subGroup[spec.tab];
     if (customVals) state.vals[spec.id] = JSON.parse(JSON.stringify(customVals));
     $("find").value = ""; searchHits = []; searchIdx = -1;
+    AnalysisPanels.finderState.open = false;
     StudyTools.resetPractice(true);
     render();
   }
@@ -110,9 +123,13 @@ const App = (() => {
     tabs();
     syncToolbarState();
     const q = $("find").value.trim(), box = $("inBody");
+    if (AnalysisPanels.finderState.open) {
+      AnalysisPanels.renderFinder(box, state.subject, spec => pick(spec), () => { AnalysisPanels.finderState.open = false; render(); });
+      return;
+    }
     if (q) { renderSearch(q, box); return; }
     searchHits = []; searchIdx = -1;
-    if (state.tab === "match") { BookView.render(box, () => solveNow(false)); solveNow(false); return; }
+    if (state.tab === "match") { BookView.render(box, () => { BookSolve.resetReplay(); StudyTools.resetPractice(true); solveNow(false); }); solveNow(false); return; }
     const spec = specFor(state.tab);
     box.innerHTML = `<div class="chip-host"></div><div class="calc-form"></div>`;
     const tabSpecs = Calc.inTab(state.tab, state.subject);
@@ -138,7 +155,7 @@ const App = (() => {
   // Untrusted payload: only known tab / calc ids and field keys with plain values.
   function apply(p) {
     if (!p || typeof p !== "object") return false;
-    if (p.tab === "match" && p.book) { if (!Calc.tabHas("match", state.subject)) setSubject("all"); state.tab = "match"; return BookView.set(p.book); }
+    if (p.tab === "match" && p.book) { if (!Calc.tabHas("match", state.subject)) setSubject("all"); state.tab = "match"; BookSolve.resetReplay(); return BookView.set(p.book); }
     const spec = Calc.get(p.calc);
     if (!spec) return false;
     if (!Calc.inSubject(spec, state.subject)) setSubject("all");
@@ -150,6 +167,7 @@ const App = (() => {
     }
     state.tab = spec.tab; state.calc[spec.tab] = spec.id; state.vals[spec.id] = v;
     delete state.subGroup[spec.tab];
+    AnalysisPanels.finderState.open = false;
     StudyTools.resetPractice(true);
     return true;
   }
@@ -177,15 +195,15 @@ const App = (() => {
   function bindShortcuts() {
     const find = $("find");
     document.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); find.focus(); find.select(); }
-      else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); find.focus(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); AnalysisPanels.finderState.open = false; find.focus(); find.select(); }
+      else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); AnalysisPanels.finderState.open = false; find.focus(); }
     });
     find.addEventListener("keydown", e => {
       if (!searchHits.length) { if (e.key === "Escape") { find.value = ""; find.blur(); render(); } return; }
       if (e.key === "ArrowDown") { e.preventDefault(); searchIdx = (searchIdx + 1) % searchHits.length; renderSearch(find.value.trim(), $("inBody")); }
       else if (e.key === "ArrowUp") { e.preventDefault(); searchIdx = (searchIdx - 1 + searchHits.length) % searchHits.length; renderSearch(find.value.trim(), $("inBody")); }
       else if (e.key === "Enter" && searchHits[searchIdx]) { e.preventDefault(); pick(searchHits[searchIdx]); }
-      else if (e.key === "Escape") { e.preventDefault(); find.value = ""; find.blur(); render(); }
+      else if (e.key === "Escape") { find.value = ""; find.blur(); render(); }
     });
   }
 
@@ -201,14 +219,23 @@ const App = (() => {
     $("subject").onchange = e => { setSubject(e.target.value); $("find").value = ""; state.subGroup = {}; render(); };
     $("share").onclick = share;
     $("studyLink").onclick = () => { location.href = state.subject !== "all" ? `../study/${state.subject}.html` : "../study.html"; };
-    $("find").addEventListener("input", Dom.debounce(() => { searchIdx = 0; render(); }, 150));
+    $("find").addEventListener("input", Dom.debounce(() => { AnalysisPanels.finderState.open = false; searchIdx = 0; render(); }, 150));
+    $("finderBtn").onclick = () => { AnalysisPanels.finderState.open = !AnalysisPanels.finderState.open; if (AnalysisPanels.finderState.open) $("find").value = ""; render(); };
     $("solve").onclick = () => { StudyTools.practice.showAll = true; solveNow(true); };
     $("reset").onclick = () => {
-      if (state.tab === "match") BookView.set(null); else delete state.vals[specFor(state.tab).id];
+      if (state.tab === "match") { BookView.set(null); BookSolve.resetReplay(); } else delete state.vals[specFor(state.tab).id];
       StudyTools.resetPractice(true); render(); say("good", "Đã trả về số liệu mặc định.");
     };
     $("randomVals").onclick = () => {
-      if (state.tab === "match") return;
+      if (state.tab === "match") {
+        const cur = BookView.get();
+        BookView.set(ExamHelper.generateOrderBook(cur.mode, cur.exch));
+        BookSolve.resetReplay();
+        StudyTools.resetPractice(true);
+        render();
+        say("good", "🎲 Đã sinh sổ lệnh luyện tập mới đúng bước giá & biên độ.");
+        return;
+      }
       const spec = specFor(state.tab), gen = ExamHelper.generatePractice(spec);
       state.vals[spec.id] = gen.vals;
       StudyTools.resetPractice(true);
@@ -216,11 +243,15 @@ const App = (() => {
       say("good", gen.varied ? "🎲 Đã sinh bộ số liệu luyện tập mới." : "Dạng bài này giữ số liệu chuẩn.");
     };
     $("practiceMode").onclick = () => {
-      if (state.tab === "match") return;
       const on = StudyTools.togglePractice();
       solveNow(false);
       say("good", on ? "👁 Đã bật chế độ Tự giải — lời giải tạm ẩn." : "Đã tắt chế độ Tự giải.");
     };
+    $("drillBtn").onclick = () => StudyTools.openDrillModal(state.subject, (s, v) => {
+      if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
+      pick(s, v);
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    });
     $("cheatSheet").onclick = () => StudyTools.openCheatSheet(state.subject, s => pick(s));
     $("historyBtn").onclick = () => StudyTools.openHistoryModal((s, v) => {
       if (!Calc.inSubject(s, state.subject)) setSubject("all", false);

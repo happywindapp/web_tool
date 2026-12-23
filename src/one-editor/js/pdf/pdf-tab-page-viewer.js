@@ -5,6 +5,7 @@ const PdfPage = (() => {
   const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
   const at = t => Math.max(0, t.pages.findIndex(p => p.k === t.cur));
+  const layers = (t, p, sheet) => { PdfMarks.layer(t, p, sheet); PdfFind.layer(t, p, sheet); };
   function go(t, d) {
     const k = Math.min(t.pages.length - 1, Math.max(0, at(t) + d));
     t.cur = t.pages[k]?.k ?? null;
@@ -38,7 +39,7 @@ const PdfPage = (() => {
     if (!p) return;
     const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1)), key = [p.s, p.i, p.r, String(p.c), Math.round(width), t.formTick || 0].join("|");
     // Same picture as last time (only the marks / selection changed): reuse it instead of redrawing.
-    if (t.sheet?.key === key && t.sheet.done) { stage.append(t.sheet.el); PdfMarks.layer(t, p, t.sheet.el); return; }
+    if (t.sheet?.key === key && t.sheet.done) { stage.append(t.sheet.el); layers(t, p, t.sheet.el); return; }
     const sheet = el("div", "pdt-sheet");
     t.sheet = { key, el: sheet, done: false };
     stage.append(sheet);
@@ -47,7 +48,7 @@ const PdfPage = (() => {
       Object.assign(b.style, { width: width + "px", aspectRatio: sw + " / " + sh });
       sheet.append(b);
       t.sheet.done = true;
-      PdfMarks.layer(t, p, sheet);
+      layers(t, p, sheet);
       return;
     }
     const cv = el("canvas", "pdt-canvas"), job = t.pageJob = {};
@@ -67,7 +68,7 @@ const PdfPage = (() => {
         part.className = cv.className;
         part.style.width = width + "px";
       } else cv.style.width = width + "px";
-      if (t.sheet?.el === sheet) { t.sheet.done = true; PdfMarks.layer(t, p, sheet); }
+      if (t.sheet?.el === sheet) { t.sheet.done = true; layers(t, p, sheet); }
     } catch (e) {
       if (t.sheet?.el === sheet) t.sheet = null;
       if (e?.name !== "RenderingCancelledException" && t.pageJob === job) stage.replaceChildren(el("p", "bad", T("Không vẽ được trang này: {msg}", { msg: e.message })));

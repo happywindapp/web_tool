@@ -21,12 +21,12 @@ const EquityForm = (() => {
   }
 
   function shownVal(f, x) {
-    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "trades" || typeof x !== "number") return String(x ?? "");
+    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "trades" || f.type === "multiline" || typeof x !== "number") return String(x ?? "");
     return Num.fmt(f.type === "pct" ? x * 100 : x, 10);
   }
 
   function storedVal(f, text) {
-    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "trades") return text;
+    if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "trades" || f.type === "multiline") return text;
     if (!String(text).trim()) return f.opt ? "" : text;
     const r = Num.read(text);
     return Number.isNaN(r.value) ? text : f.type === "pct" ? r.value / 100 : r.value;
@@ -115,6 +115,8 @@ const EquityForm = (() => {
         };
         const tdSide = document.createElement("td"), sel = document.createElement("select");
         sel.add(new Option(T("MUA"), "BUY")); sel.add(new Option(T("BÁN"), "SELL"));
+        sel.add(new Option(T("Cổ tức tiền"), "DIV_CASH")); sel.add(new Option(T("Cổ tức CP"), "DIV_STOCK"));
+        sel.add(new Option(T("Quyền mua"), "RIGHTS"));
         sel.value = r.side;
         sel.addEventListener("change", () => { r.side = sel.value; syncFromRows(); });
         tdSide.append(sel);
@@ -219,7 +221,7 @@ const EquityForm = (() => {
           echo.textContent = st ? st.text : toVn(jd);
           return;
         }
-        if (f.type === "sel" || f.type === "text") { echo.textContent = ""; return; }
+        if (f.type === "sel" || f.type === "text" || f.type === "multiline") { echo.textContent = ""; return; }
         if (f.profileKey && (x === "" || x == null)) {
           const pv = profile[f.profileKey];
           echo.textContent = T("Đang dùng ⚙ Tham số: {v}", { v: f.type === "pct" ? Num.pct(pv, 2) : Num.fmt(pv, 2) });
@@ -242,6 +244,9 @@ const EquityForm = (() => {
         if (f.type === "sel") {
           el = document.createElement("select");
           for (const [val, text] of f.options) el.add(new Option(T(text), val));
+        } else if (f.type === "multiline") {
+          el = document.createElement("textarea"); el.rows = 4; el.className = "eq-csv-raw";
+          if (f.placeholder) el.placeholder = T(f.placeholder);
         } else {
           el = document.createElement("input"); el.type = "text"; el.autocomplete = "off";
           el.inputMode = f.type === "text" ? "text" : "decimal";
@@ -336,9 +341,9 @@ const EquityForm = (() => {
     const out = typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : defaults(spec);
     if (!raw || typeof raw !== "object") return out;
     for (const f of spec.fields || []) {
-      const x = raw[f.k], cap = f.type === "trades" ? 8000 : 120;
+      const x = raw[f.k], cap = f.type === "trades" || f.type === "multiline" ? 8000 : 120;
       if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
-      else if (f.type === "date" || f.type === "text" || f.type === "trades") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
+      else if (f.type === "date" || f.type === "text" || f.type === "trades" || f.type === "multiline") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
       else if (typeof x === "number" && Number.isFinite(x)) out[f.k] = x;
       else if (typeof x === "string") out[f.k] = x.slice(0, cap);
     }

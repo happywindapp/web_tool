@@ -144,4 +144,6 @@ I18n.add({
   "Đã chèn lỗi test: :98A::SETT: ({sett}) < ngày giao dịch ({trad}).": "Fault injected: :98A::SETT: ({sett}) < trade date ({trad}).",
   "Đã chèn lỗi test: ký tự ngoài SWIFT X vào :{key}:.": "Fault injected: non-SWIFT X chars in :{key}:.",
   "Đã tạo cặp NAK [T98] kèm bản sao điện vừa soạn.": "Created NAK [T98] echoing the composed message.",
+  "Đối chiếu thanh toán": "Check settlement",
+  "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });

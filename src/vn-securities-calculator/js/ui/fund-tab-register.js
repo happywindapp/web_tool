@@ -60,14 +60,34 @@
         cashflowsText: "01/01/2026, -10000000\n01/04/2026, -5000000\n01/07/2026, -2000000",
       },
     },
+    {
+      key: "fn-fifo-lots",
+      label: "Bán CCQ nhiều lô FIFO (xét miễn thuế 2 năm NĐ 253)",
+      calc: "fn-fifo-redemption",
+      inputs: {
+        sellDate: "03/08/2026", sellNav: 29500, sellUnits: 5000,
+        lotsText: "10/01/2024, 3000, 21000\n15/01/2025, 2500, 24000\n10/03/2026, 2000, 27000",
+        feeTiersText: "180, 2.0\n365, 1.5\n730, 0.5\n+, 0",
+        taxRule: "auto2y", taxRate: 0.001,
+      },
+    },
+    {
+      key: "fn-sip-10y",
+      label: "Tích sản SIP 5 triệu/tháng trong 10 năm",
+      calc: "fn-sip",
+      inputs: {
+        monthlyAmount: 5000000, years: 10, expectedReturn: 0.11,
+        mgmtFeeRate: 0.015, subFeeRate: 0.005, startNav: 10000, taxRule: "auto2y",
+      },
+    },
   ];
 
   SecApp.registerTab({
     id: "fund",
     icon: "🏦",
     label: "Quỹ / ETF / Repo",
-    summary: "NAV/CCQ và phí phát hành quỹ mở, phí mua lại theo bậc nắm giữ & miễn thuế 2 năm (NĐ 253), iNAV ETF, hiệu suất TWR & MWR/XIRR theo ngày, giao dịch Repo trái phiếu.",
-    calcs: [...FundCalcsCore.specs, ...FundCalcsPerfRepo.specs],
+    summary: "NAV/CCQ, phí mua lại bậc nắm giữ & FIFO miễn thuế 2 năm (NĐ 253), iNAV ETF, SIP tích sản, TWR/XIRR theo ngày, giao dịch Repo trái phiếu.",
+    calcs: [...FundCalcsCore.specs, ...FundCalcsAdvanced.specs, ...FundCalcsPerfRepo.specs],
     demos: DEMOS,
   });
 })();

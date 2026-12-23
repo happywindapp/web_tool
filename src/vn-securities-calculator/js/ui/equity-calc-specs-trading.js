@@ -96,7 +96,8 @@ const EquityCalcsTrading = (() => {
     docRef: "docs/tools/vn-securities-calculator.md#3.2",
     profileSummary: p => T("Phí mặc định mỗi lệnh = {f}", { f: Num.pct(p.brokerFeeRate, 2) }),
     fields: [
-      { k: "tradesText", label: "Danh sách giao dịch mua / bán (nhập bảng hoặc dán CSV)", type: "trades", def: "02/03/2026, BUY, 1000, 20000\n10/03/2026, BUY, 2000, 23000\n25/03/2026, SELL, 1500, 25000", hint: "Có thể sửa trực tiếp từng ô trong bảng hoặc bấm \"Dán / Sửa CSV\" để dán nhiều dòng từ Excel/sổ lệnh." },
+      { k: "costMethod", label: "Phương pháp tính giá vốn", type: "sel", options: [["wac", "Bình quân gia quyền (WAC — phổ biến CTCK)"], ["fifo", "Nhập trước xuất trước (FIFO)"]], def: "wac" },
+      { k: "tradesText", label: "Danh sách giao dịch mua / bán & quyền (bảng hoặc dán CSV)", type: "trades", def: "02/03/2026, BUY, 1000, 20000\n10/03/2026, BUY, 2000, 23000\n25/03/2026, SELL, 1500, 25000", hint: "Hỗ trợ BUY, SELL, DIV_CASH (cổ tức tiền/CP), DIV_STOCK (cổ tức CP/thưởng), RIGHTS (quyền mua). Có thể dán nhiều dòng CSV." },
       { k: "brokerFeeRate", label: "Phí môi giới mặc định (trống = ⚙ Tham số)", type: "pct", opt: true, def: "", profileKey: "brokerFeeRate" },
       { k: "sellTaxRate", label: "Thuế TNCN bán cổ phiếu", type: "pct", def: 0.1 },
       { k: "marketPrice", label: "Giá thị trường hiện tại (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 26000 },
@@ -111,14 +112,16 @@ const EquityCalcsTrading = (() => {
       const r = EquityFeesWac.wacAndPnl({
         tradesText: vals.tradesText, brokerFeeRate, sellTaxRate: vals.sellTaxRate,
         marketPrice: vals.marketPrice, deductEstSellCost: vals.deductEstSellCost === "yes",
+        costMethod: vals.costMethod === "fifo" ? "fifo" : "wac",
       });
       if (r.error) return failRes(r.badField, r.error);
       const v = r.value;
       const results = [
-        R("Giá vốn bình quân (WAC)", v.wac, 2, "đ"),
+        R(v.costMethod === "fifo" ? "Giá vốn bình quân tồn kho (FIFO)" : "Giá vốn bình quân (WAC)", v.wac, 2, "đ"),
         R("Lãi / lỗ đã thực hiện", v.realizedPnl, 0, "đ"),
         ...(v.unrealizedPnl != null ? [R("Lãi / lỗ chưa thực hiện", v.unrealizedPnl, 0, "đ")] : []),
         R("Tổng lãi / lỗ", v.totalPnl, 0, "đ"),
+        ...(v.totalDividends > 0 ? [R("Cổ tức tiền thực nhận", v.totalDividends, 0, "đ")] : []),
         R("Khối lượng còn nắm giữ", v.holdQty, 0, "CP"),
         R("Tổng giá vốn còn lại", v.totalCost, 0, "đ"),
         R("Tổng phí & thuế đã phát sinh", v.totalFees + v.totalTaxes, 0, "đ"),
@@ -131,10 +134,11 @@ const EquityCalcsTrading = (() => {
         const bar = document.createElement("div"); bar.className = "eq-tbl-bar";
         const h3 = document.createElement("h3"); h3.textContent = T("Chi tiết từng giao dịch & giá vốn");
         const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
+        const sideLabel = s => s === "BUY" ? T("MUA") : s === "SELL" ? T("BÁN") : s === "DIV_CASH" ? T("Cổ tức tiền") : s === "DIV_STOCK" ? T("Cổ tức CP") : T("Quyền mua");
         csvBtn.onclick = () => downloadCsv(
           "equity-wac-pnl.csv",
           [T("#"), T("Ngày"), T("Chiều"), T("Khối lượng"), T("Đơn giá"), T("Phí"), T("Thuế"), T("Tồn kho"), T("WAC"), T("Lãi/lỗ thực hiện")],
-          res.extra.rows.map(x => [x.idx, x.date, x.side === "BUY" ? T("MUA") : T("BÁN"), x.qty, x.price, x.fee, x.tax, x.holdQty, x.wac, x.realized])
+          res.extra.rows.map(x => [x.idx, x.date, sideLabel(x.side), x.qty, x.price, x.fee, x.tax, x.holdQty, x.wac, x.realized])
         );
         bar.append(h3, csvBtn);
         const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
@@ -146,9 +150,9 @@ const EquityCalcsTrading = (() => {
         for (const x of res.extra.rows) {
           const tr = document.createElement("tr");
           const cells = [
-            [x.idx, ""], [x.date || "—", "l"], [x.side === "BUY" ? T("MUA") : T("BÁN"), "l"],
+            [x.idx, ""], [x.date || "—", "l"], [sideLabel(x.side), "l"],
             [Num.fmt(x.qty, 0), ""], [Num.fmt(x.price, 0), ""], [Num.fmt(x.fee, 0), ""], [Num.fmt(x.tax, 0), ""],
-            [Num.fmt(x.holdQty, 0), ""], [Num.fmt(x.wac, 2), ""], [x.side === "SELL" ? Num.fmt(x.realized, 0) : "—", ""],
+            [Num.fmt(x.holdQty, 0), ""], [Num.fmt(x.wac, 2), ""], [x.side === "SELL" || x.side === "DIV_CASH" ? Num.fmt(x.realized, 0) : "—", ""],
           ];
           for (const [txt, cls] of cells) { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = txt; tr.append(td); }
           tbl.tBodies[0].append(tr);

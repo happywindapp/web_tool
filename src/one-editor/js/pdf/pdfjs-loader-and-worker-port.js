@@ -55,7 +55,17 @@ const PdfEngine = (() => {
   // Page i drawn into canvas c: width in CSS px (height follows), extra rotation r on top of the page's own.
   async function draw(doc, i, c, cssWidth, r = 0, task = {}) {
     const page = await doc.getPage(i + 1), rot = (page.rotate + r) % 360, base = page.getViewport({ scale: 1, rotation: rot });
-    const dpr = Math.min(window.devicePixelRatio || 1, 3), vp = page.getViewport({ scale: (cssWidth / base.width) * dpr, rotation: rot });
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    await paint(page, page.getViewport({ scale: (cssWidth / base.width) * dpr, rotation: rot }), c, task);
+    return { w: base.width, h: base.height };
+  }
+  // Page i at scale (1 = 72 dpi) into canvas c, own rotation only → its size in pt.
+  async function raster(doc, i, scale, c) {
+    const page = await doc.getPage(i + 1), base = page.getViewport({ scale: 1 });
+    await paint(page, page.getViewport({ scale }), c, {});
+    return { w: base.width, h: base.height };
+  }
+  async function paint(page, vp, c, task) {
     c.width = Math.max(1, Math.floor(vp.width));
     c.height = Math.max(1, Math.floor(vp.height));
     const g = c.getContext("2d");
@@ -64,10 +74,9 @@ const PdfEngine = (() => {
     // Form fields painted with their values (edited ones come from doc.annotationStorage).
     task.render = page.render({ canvas: c, canvasContext: g, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE_STORAGE });
     try { await task.render.promise; } finally { task.render = null; page.cleanup(); }
-    return { w: base.width, h: base.height };
   }
   // Size in pt (own rotation applied) — blank pages copy their neighbour's.
   async function size(doc, i) { const v = (await doc.getPage(i + 1)).getViewport({ scale: 1 }); return { w: Math.round(v.width), h: Math.round(v.height) }; }
 
-  return { load, open, close, draw, size };
+  return { load, open, close, draw, raster, size };
 })();

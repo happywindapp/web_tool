@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..");
 const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
 ctx.globalThis = ctx;
 ctx.self = ctx;
-for (const [f, name] of [["js/pdf/pdf-page-range-parse-pure.js", "PdfRange"], ["js/pdf/pdf-page-model-pure.js", "PdfModel"], ["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-split-plan-pure.js", "PdfSplitPlan"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+for (const [f, name] of [["js/pdf/pdf-page-range-parse-pure.js", "PdfRange"], ["js/pdf/pdf-page-model-pure.js", "PdfModel"], ["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-split-plan-pure.js", "PdfSplitPlan"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const { PdfRange, PdfModel, PdfGeom, PdfSplitPlan, PdfBuild } = ctx;
 const plain = x => JSON.parse(JSON.stringify(x));
 

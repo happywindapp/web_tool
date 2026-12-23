@@ -1,6 +1,7 @@
-// Solves the order book (call auction or continuous) and renders result cards, numbered steps and the cumulative / trade tables.
+// Solves the order book (call auction or continuous), supports continuous step-by-step replay and practice mode.
 const BookSolve = (() => {
   const hhmm = t => { const m = /^(\d{1,2})\s*[h:.]\s*(\d{1,2})?/i.exec(t || ""); return m ? m[1].padStart(2, "0") + ":" + (m[2] || "0").padStart(2, "0") : null; };
+  let replayStep = null;
 
   function orders(st, warn) {
     const rows = st.rows.map((r, i) => ({ ...r, n: i + 1 }));
@@ -31,6 +32,59 @@ const BookSolve = (() => {
     const w = document.createElement("div"); w.className = "tbl-wrap"; w.append(t); return w;
   };
 
+  function buildReplayBox(st, list, lim) {
+    const total = list.length;
+    if (total < 2) return null;
+    if (replayStep == null || replayStep > total || replayStep < 1) replayStep = total;
+    const wrap = document.createElement("div"); wrap.className = "replay-box";
+    const bar = document.createElement("div"); bar.className = "replay-bar";
+    const title = document.createElement("b"); title.textContent = T("⏯ Mô phỏng từng lệnh (Khớp liên tục)");
+    const nav = document.createElement("span"); nav.className = "replay-nav";
+    const body = document.createElement("div"); body.className = "replay-body";
+
+    const renderStep = k => {
+      replayStep = Math.max(1, Math.min(total, k));
+      nav.innerHTML = "";
+      const mk = (lbl, target, dis) => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = lbl; b.disabled = dis;
+        b.onclick = () => renderStep(target);
+        nav.append(b);
+      };
+      mk("⏮", 1, replayStep === 1);
+      mk("◀", replayStep - 1, replayStep === 1);
+      const badge = document.createElement("span"); badge.className = "replay-pos";
+      badge.textContent = T("Lệnh {k}/{n}", { k: replayStep, n: total });
+      nav.append(badge);
+      mk("▶", replayStep + 1, replayStep === total);
+      mk("⏭", total, replayStep === total);
+
+      const sub = list.slice(0, replayStep);
+      const r = Book.continuous(sub, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0 });
+      const cur = sub[replayStep - 1];
+      const fills = r.trades.filter(t => t.by === cur.id);
+      const sideText = T(cur.side === "B" ? "Mua" : "Bán");
+      const priceText = cur.type === "LO" ? ` @ ${px(st, cur.price)}` : "";
+      body.innerHTML = "";
+      const sum = document.createElement("div"); sum.className = "replay-desc";
+      sum.textContent = T("Vào lệnh {id}: {side} {type} {qty}{p}", { id: cur.id, side: sideText, type: cur.type, qty: Num.fmt(cur.qty), p: priceText }) +
+        (fills.length ? " → " + T("Khớp: {f}", { f: fills.map(t => `${Num.fmt(t.qty)} @ ${px(st, t.price)}`).join("; ") }) : " → " + T("Chưa khớp ngay."));
+      body.append(sum);
+      const bkRows = [
+        ...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]),
+        ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)]),
+      ];
+      if (bkRows.length) body.append(tbl(["Sổ lệnh tại bước này", "Giá", "KL"], bkRows));
+      else {
+        const empty = document.createElement("div"); empty.className = "calc-src"; empty.textContent = T("Sổ lệnh đang trống sau bước này.");
+        body.append(empty);
+      }
+    };
+    bar.append(title, nav);
+    wrap.append(bar, body);
+    renderStep(replayStep);
+    return wrap;
+  }
+
   function run(st, box) {
     const warn = [], S = { steps: [], formula: [] }, step = (vi, p) => { S.steps.push(T(vi, p)); S.formula.push(false); };
     const { list, lim } = orders(st, warn);
@@ -52,7 +106,7 @@ const BookSolve = (() => {
         if (r.reason === "anchor" || r.reason === "higher") step("Nhiều mức cùng KL ⇒ chọn mức trùng hoặc gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: typeof st.last === "number" ? T("giá khớp gần nhất") : T("giá tham chiếu") });
         if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
         step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
-        results = [RT("Giá khớp", px(st, r.price)), R("Khối lượng khớp", r.volume, 0)];
+        results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
         const al = allocData(st, list, r.fills);
         extra.push(tbl(al.head, al.rows, al.pick));
         tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
@@ -70,13 +124,19 @@ const BookSolve = (() => {
         if (e.cancel) step(e.type === "MOK" ? "{o}: không khớp được toàn bộ ⇒ huỷ cả lệnh (MOK)." : "{o}: huỷ phần chưa khớp {q}.", { o: e.id, q: Num.fmt(e.cancel) });
       });
       const vol = r.trades.reduce((s, t) => s + t.qty, 0);
-      results = [R("Tổng khối lượng khớp", vol, 0), RT("Giá khớp cuối", r.last == null ? "—" : px(st, r.last)), R("Số giao dịch", r.trades.length, 0)];
+      results = [R("Tổng khối lượng khớp", vol, 0), r.last == null ? RT("Giá khớp cuối", "—") : R("Giá khớp cuối", r.last / st.unit, 4), R("Số giao dịch", r.trades.length, 0)];
+      const replay = buildReplayBox(st, list, lim);
+      if (replay) extra.push(replay);
       const trHead = ["Bên mua", "Bên bán", "KL", "Giá"], trRows = r.trades.map(t => [t.buy, t.sell, Num.fmt(t.qty), px(st, t.price)]);
       const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
       extra.push(tbl(trHead, trRows), tbl(bkHead, bkRows));
       tables.push({ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows });
     }
     const res = { results, steps: S.steps, formula: S.formula, errors: warn, tables };
+    if (typeof StudyTools !== "undefined" && !warn.length && StudyTools.renderPracticeGate(box, { id: "match-" + st.mode, title: BookView.title() }, res, null, () => run(st, box))) {
+      App.say("good", "👁 Đang ẩn lời giải — tự tính rồi bấm Kiểm tra.");
+      return res;
+    }
     CalcView.solution(box, res);
     extra.forEach(x => box.append(x));
     App.say(warn.length ? "warn" : "good", warn.length ? "Có {n} cảnh báo về sổ lệnh." : "✔ Đã khớp lệnh.", { n: warn.length });
@@ -92,5 +152,6 @@ const BookSolve = (() => {
     };
   }
 
-  return { run };
+  const resetReplay = () => { replayStep = null; };
+  return { run, resetReplay };
 })();

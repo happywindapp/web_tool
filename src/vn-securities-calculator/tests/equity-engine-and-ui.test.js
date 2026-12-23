@@ -8,11 +8,14 @@ const { root, read } = require("./load-vn-securities-calculator-modules.js");
 
 const EQUITY_FILES = [
   "js/i18n/en-equity-strings.js",
+  "js/i18n/en-enhancements-strings.js",
   "js/equity/equity-fees-and-wac.js",
   "js/equity/equity-rights-limits-margin-dividend.js",
+  "js/equity/equity-margin-cost-portfolio-dca.js",
   "js/ui/equity-form-and-csv.js",
   "js/ui/equity-calc-specs-trading.js",
   "js/ui/equity-calc-specs-market.js",
+  "js/ui/equity-calc-specs-advanced.js",
   "js/ui/equity-tab-register.js",
 ];
 
@@ -56,7 +59,7 @@ function loadWithEquityTab(opts = {}) {
   ];
   vm.runInContext(
     baseFiles.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, Num, Calc, PriceRule, TradingDays, SecApp, SecProfile, EquityFeesWac, EquityActions, EquityForm, EquityCalcsTrading, EquityCalcsMarket };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, Num, Calc, PriceRule, TradingDays, SecApp, SecProfile, EquityFeesWac, EquityActions, EquityAdvanced, EquityForm, EquityCalcsTrading, EquityCalcsMarket, EquityCalcsAdvanced };",
     ctx
   );
   return { ...ctx.__M, store };
@@ -70,10 +73,10 @@ test("equity tab registers all 6 calcs and 6 demos standalone while preserving 4
   const eq = M.SecApp.tabs()[1];
   assert.deepEqual(
     [...eq.calcs.map(c => c.id)],
-    ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-price-limits", "eq-margin", "eq-dividend"]
+    ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-price-limits", "eq-margin", "eq-margin-cost", "eq-margin-portfolio", "eq-dca-sizing", "eq-dividend"]
   );
-  assert.equal(eq.demos.length, 6);
-  for (const k of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-margin-call", "eq-dividend-cash", "eq-bad-tick"]) {
+  assert.equal(eq.demos.length, 8);
+  for (const k of ["eq-trade-fee", "eq-wac-pnl", "eq-ex-rights", "eq-margin-call", "eq-dividend-cash", "eq-bad-tick", "eq-uttb-tet", "eq-portfolio-rtt"]) {
     assert.ok(eq.demos.some(d => d.key === k), `missing demo ${k}`);
   }
 });

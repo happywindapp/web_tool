@@ -203,6 +203,29 @@ const DerivCw = (() => {
     const marketGap = marketCwPrice != null ? marketCwPrice - b.cwFair : null;
     const marketGapPct = marketCwPrice != null && b.cwFair > 0 ? marketGap / b.cwFair : null;
 
+    // Reverse solve Implied Volatility (IV) when marketCwPrice is provided.
+    let impliedVol = null, ivNote = null;
+    if (marketCwPrice != null) {
+      const ivFn = sig => bsmCore(type, sStar, k, r, q, sig, tYears, ratio).cwFair - marketCwPrice;
+      const intrinsicDisc = type === "call"
+        ? Math.max(0, sStar * Math.exp(-q * tYears) - k * Math.exp(-r * tYears)) / ratio
+        : Math.max(0, k * Math.exp(-r * tYears) - sStar * Math.exp(-q * tYears)) / ratio;
+      const upperCap = (type === "call" ? sStar * Math.exp(-q * tYears) : k * Math.exp(-r * tYears)) / ratio;
+      if (marketCwPrice <= intrinsicDisc + 1e-8) {
+        ivNote = T("Giá CW thị trường ≤ giá trị nội tại chiết khấu — không tồn tại IV dương.");
+      } else if (marketCwPrice >= upperCap - 1e-8) {
+        ivNote = T("Giá CW thị trường ≥ trần lý thuyết — IV vượt giới hạn.");
+      } else {
+        const solved = Fin.solve(ivFn, 1e-4, 5.0);
+        if (Number.isFinite(solved) && solved > 0) {
+          impliedVol = solved;
+          S.step("Độ biến động hàm ý (IV) khớp giá thị trường {mp} đ: σ_IV = {iv}.", { mp: Num.fmt(marketCwPrice, 2), iv: Num.pct(impliedVol, 2) });
+        } else {
+          ivNote = T("Không tìm được IV hội tụ trong khoảng (0,01%; 500%].");
+        }
+      }
+    }
+
     if (pvDiv > 0) S.raw(`S* = S₀ − PV(D) = ${Num.fmt(s0, 0)} − ${Num.fmt(pvDiv, 2)} = ${Num.fmt(sStar, 2)} ${T("đ")}`);
     S.raw(`T = ${Num.fmt(tYears, 6)} ${T("năm")};  d₁ = ${Num.fmt(b.d1, 4)};  d₂ = ${Num.fmt(b.d2, 4)}`);
     S.raw(`N(d₁) = ${Num.fmt(b.nd1, 4)};  N(d₂) = ${Num.fmt(b.nd2, 4)}`);
@@ -215,8 +238,20 @@ const DerivCw = (() => {
       return { chg, spot: s0 * (1 + chg), cwFair: g.cwFair, deltaCw: g.deltaCw, iv: Math.max(type === "call" ? s0 * (1 + chg) - k : k - s0 * (1 + chg), 0) / ratio };
     });
 
+    // 2D Theta-decay matrix: Spot shifts x remaining time fractions.
+    const dayPoints = [...new Set([Math.max(1, Math.round(daysCal)), Math.max(1, Math.round(daysCal * 0.75)), Math.max(1, Math.round(daysCal * 0.5)), Math.max(1, Math.round(daysCal * 0.25)), 1])].sort((a, b) => b - a);
+    const thetaMatrix = {
+      days: dayPoints,
+      rows: [-0.1, -0.05, 0, 0.05, 0.1].map(chg => ({
+        chg,
+        spot: s0 * (1 + chg),
+        prices: dayPoints.map(d => bsmCore(type, sStar * (1 + chg), k, r, q, sigma, d / 365, ratio).cwFair),
+      })),
+    };
+
+    const breakeven = type === "call" ? k + b.cwFair * ratio : k - b.cwFair * ratio;
     return {
-      value: { type, s0, sStar, pvDiv, k, ratio, r, q, sigma, tYears, ...b, omega, marketCwPrice, marketGap, marketGapPct, grid },
+      value: { type, s0, sStar, pvDiv, k, ratio, r, q, sigma, tYears, daysCal, ...b, omega, breakeven, marketCwPrice, marketGap, marketGapPct, impliedVol, ivNote, grid, thetaMatrix },
       steps: S.steps, formula: S.formula, warnings, error: null,
     };
   }

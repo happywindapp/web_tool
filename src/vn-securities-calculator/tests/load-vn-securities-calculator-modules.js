@@ -53,6 +53,7 @@ function loadModules(opts = {}) {
     "../data-workbench/js/i18n/en-shared-theme-sessions-filters.js",
     "js/i18n/en-vn-securities-calculator-shell-strings.js",
     "js/i18n/en-bond-engine-strings.js",
+    "js/i18n/en-enhancements-strings.js",
     "../data-workbench/js/core/share-link-codec.js",
     "../data-workbench/js/core/text-utils.js",
     "../securities-exam-calculator/js/core/number-input-parse-and-format.js",
@@ -67,6 +68,8 @@ function loadModules(opts = {}) {
     "js/bond/accrued-interest-and-price-yield.js",
     "js/bond/duration-convexity-and-floating.js",
     "js/app/broker-profile-storage-and-dialog.js",
+    "js/app/scenario-compare-and-saved-presets.js",
+    "js/app/trading-calendar-and-export-tools.js",
     "js/app/calculator-form-and-solution-view.js",
     "js/app/share-link-and-url-intake.js",
     "js/app/securities-calculator-app-and-tab-registry.js",
@@ -74,7 +77,7 @@ function loadModules(opts = {}) {
   ];
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecView, SecLink, SecApp };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecUtil, SecView, SecLink, SecApp };",
     ctx
   );
   return { ...ctx.__M, store };

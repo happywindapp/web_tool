@@ -99,6 +99,21 @@ const DerivCalcsFutures = (() => {
           tbl.tBodies[0].append(tr);
         }
         wrap.append(tbl); box.append(bar, wrap);
+        if (typeof DerivAdvanced !== "undefined" && res.extra.entryPrice > 0) {
+          const v = res.extra, sign = v.side === "short" ? -1 : 1;
+          const mult = v.spec ? v.spec.mult : 100000;
+          const span = Math.max(v.entryPrice * 0.05, 10);
+          const pts = [];
+          for (let i = 0; i <= 20; i++) {
+            const px = v.entryPrice - span + (2 * span * i) / 20;
+            pts.push({ x: px, y: (px - v.entryPrice) * mult * v.contracts * sign });
+          }
+          const chart = document.createElement("div"); chart.className = "chart-box";
+          const ch = document.createElement("h3"); ch.textContent = T("Biểu đồ lãi / lỗ vị thế HĐTL theo giá thanh toán (đ)");
+          const cw = document.createElement("div");
+          cw.innerHTML = DerivAdvanced.buildPayoffSvg({ points: pts, breakevenX: v.entryPrice, xLabel: v.spec ? v.spec.priceUnit : "", yLabel: "VM" });
+          chart.append(ch, cw); box.append(chart);
+        }
       }
       renderWarningsAndSource(box, res, mtmSpec);
     },

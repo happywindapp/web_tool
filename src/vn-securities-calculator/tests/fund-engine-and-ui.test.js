@@ -8,11 +8,14 @@ const { root, read } = require("./load-vn-securities-calculator-modules.js");
 
 const FUND_FILES = [
   "js/i18n/en-fund-strings.js",
+  "js/i18n/en-enhancements-strings.js",
   "js/fund/fund-nav-redemption-and-inav.js",
   "js/fund/fund-performance-and-repo.js",
+  "js/fund/fund-fifo-and-sip.js",
   "js/ui/fund-form-and-csv.js",
   "js/ui/fund-calc-specs-nav-inav.js",
   "js/ui/fund-calc-specs-perf-repo.js",
+  "js/ui/fund-calc-specs-advanced.js",
   "js/ui/fund-tab-register.js",
 ];
 
@@ -57,7 +60,7 @@ function loadWithFundTab(opts = {}) {
   ];
   vm.runInContext(
     baseFiles.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, Num, Calc, Fin, LunarCal, TradingDays, DayCount, SecApp, SecProfile, FundNav, FundPerfRepo, FundForm, FundCalcsCore, FundCalcsPerfRepo };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, Num, Calc, Fin, LunarCal, TradingDays, DayCount, SecApp, SecProfile, FundNav, FundPerfRepo, FundAdvanced, FundForm, FundCalcsCore, FundCalcsPerfRepo, FundCalcsAdvanced };",
     ctx
   );
   return { ...ctx.__M, store };
@@ -71,10 +74,10 @@ test("fund tab registers all 5 calcs and 6 demos standalone while preserving 4-t
   const fn = M.SecApp.tabs()[3];
   assert.deepEqual(
     [...fn.calcs.map(c => c.id)],
-    ["fn-nav-buy", "fn-redemption", "fn-etf-inav", "fn-performance", "fn-repo"]
+    ["fn-nav-buy", "fn-redemption", "fn-etf-inav", "fn-fifo-redemption", "fn-sip", "fn-performance", "fn-repo"]
   );
-  assert.equal(fn.demos.length, 6);
-  for (const k of ["fn-nav-open-fund", "fn-open-fund-2y", "fn-etf-inav", "fn-xirr", "fn-repo-tpcp", "fn-bad-cf"]) {
+  assert.equal(fn.demos.length, 8);
+  for (const k of ["fn-nav-open-fund", "fn-open-fund-2y", "fn-etf-inav", "fn-xirr", "fn-repo-tpcp", "fn-bad-cf", "fn-fifo-lots", "fn-sip-10y"]) {
     assert.ok(fn.demos.some(d => d.key === k), `missing demo ${k}`);
   }
 });

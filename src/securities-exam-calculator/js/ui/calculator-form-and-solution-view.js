@@ -1,4 +1,4 @@
-// Formula calculators: chip list (or search hits), input form with "read as" echo, live solution (result cards + numbered steps).
+// Formula calculators: chip list (or search hits), input form with dynamic labels & "read as" echo, live solution (copyable result cards + numbered steps).
 const CalcView = (() => {
   const fold = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 
@@ -25,7 +25,9 @@ const CalcView = (() => {
     const addChip = (parent, s, idx) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = (StudyTools.isFav(s.id) ? "★ " : "") + T(s.title);
+      const favMark = StudyTools.isFav(s.id) ? "★ " : "";
+      const mastMark = StudyTools.isMastered(s.id) ? "✓ " : "";
+      b.textContent = favMark + mastMark + T(s.title);
       if (withTab) { const t = document.createElement("span"); t.className = "tag"; t.textContent = T(Calc.TABS.find(x => x[0] === s.tab)[1]); b.append(t); }
       b.classList.toggle("on", s.id === current);
       if (idx === focusIdx) b.classList.add("kb-focus");
@@ -67,7 +69,9 @@ const CalcView = (() => {
     box.append(list);
   }
 
-  const search = (q, subj) => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw + " " + s.id).includes(w))); };
+  const search = (q, subj) => typeof ProblemFinder !== "undefined"
+    ? ProblemFinder.searchAll(q, subj)
+    : (() => { const k = fold(q).trim().split(/\s+/).filter(Boolean); return Calc.all.filter(s => Calc.inSubject(s, subj) && k.every(w => fold(T(s.title) + " " + s.title + " " + s.kw + " " + s.id).includes(w))); })();
 
   function form(box, spec, vals, onChange, opts = {}) {
     box.innerHTML = `<div class="calc-head-row"><h2 class="calc-title"></h2><button type="button" class="fav-btn" id="favBtn"></button></div><p class="calc-src"></p><div class="pro-handoff" id="proHandoff"></div><div class="form"></div>`;
@@ -83,7 +87,7 @@ const CalcView = (() => {
     favBtn.onclick = () => { StudyTools.toggleFav(spec.id); syncFav(); if (opts.onFavChange) opts.onFavChange(); };
 
     const srcP = box.querySelector(".calc-src");
-    srcP.textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số (hoặc gõ biểu thức như 2/5, 15000*12) để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
+    srcP.textContent = T("Số liệu mặc định là ví dụ trong đề / tài liệu ({s}) — sửa số (hoặc gõ biểu thức như 2/5, 100k*12, 2,5tr) để giải bài của bạn.", { s: Calc.srcOf(spec).join(", ") });
     if (opts.subject && opts.subject !== "all") {
       const links = document.createElement("span"); links.className = "study-quick";
       const mk = (href, txt) => { const a = document.createElement("a"); a.href = href; a.textContent = T(txt); a.target = "_blank"; a.rel = "noopener"; return a; };
@@ -93,17 +97,18 @@ const CalcView = (() => {
 
     const grid = box.querySelector(".form");
     const rows = [];
-    const syncVisibility = () => {
+    const syncVisibilityAndLabels = () => {
       for (const r of rows) {
         const show = ExamHelper.fieldVisible(spec, r.f, vals);
         r.lab.hidden = !show; r.fld.hidden = !show;
         if (r.hint) r.hint.hidden = !show;
+        r.lab.textContent = T(ExamHelper.fieldLabel(spec, r.f, vals));
       }
     };
 
     for (const f of spec.fields) {
       const id = "f_" + f.k, lab = document.createElement("label"), fld = document.createElement("div");
-      lab.htmlFor = id; lab.textContent = T(f.label); fld.className = "fld";
+      lab.htmlFor = id; lab.textContent = T(ExamHelper.fieldLabel(spec, f, vals)); fld.className = "fld";
       let el;
       if (f.type === "sel") {
         el = document.createElement("select");
@@ -121,7 +126,7 @@ const CalcView = (() => {
       el.addEventListener(f.type === "sel" ? "change" : "input", () => {
         vals[f.k] = stored(f, el.value);
         sync();
-        if (f.type === "sel") syncVisibility();
+        if (f.type === "sel") syncVisibilityAndLabels();
         onChange();
       });
       if (f.type === "pct" || f.unit) {
@@ -135,10 +140,10 @@ const CalcView = (() => {
       rows.push({ f, lab, fld, hint: hintEl });
       sync();
     }
-    syncVisibility();
+    syncVisibilityAndLabels();
   }
 
-  // Shared by the order-book view: result cards + numbered steps (formula-looking lines in monospace).
+  // Shared by the order-book view: result cards (with click-to-copy raw number for chaining) + numbered steps.
   function solution(box, res) {
     box.innerHTML = "";
     if (res.errors.length) { const e = document.createElement("div"); e.className = "errs"; e.textContent = res.errors.join(" "); box.append(e); }
@@ -147,8 +152,21 @@ const CalcView = (() => {
       res.results.forEach((r, i) => {
         const c = document.createElement("div"); c.className = "res" + (i === 0 ? " main" : "");
         const val = r.text != null ? r.text : r.pct ? Num.pct(r.v, r.d) : Num.fmt(r.v, r.d) + (r.unit ? " " + T(r.unit) : "");
-        c.innerHTML = `<div class="lbl"></div><div class="val"></div>`;
-        c.firstChild.textContent = T(r.label); c.lastChild.textContent = val;
+        const head = document.createElement("div"); head.className = "res-top";
+        const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = T(r.label);
+        head.append(lbl);
+        if (r.text == null && Number.isFinite(r.v)) {
+          const cp = document.createElement("button"); cp.type = "button"; cp.className = "copy-num";
+          cp.textContent = "📋"; cp.title = T("Chép nhanh số thuần để dán sang dạng bài khác");
+          cp.onclick = async () => {
+            const rawNum = Num.plain(r.pct ? r.v * 100 : r.v);
+            const ok = await Dom.copy(rawNum);
+            if (typeof App !== "undefined") App.say(ok ? "good" : "bad", ok ? "✔ Đã chép số {n} (dán thẳng sang bước tiếp theo)." : "Trình duyệt chặn clipboard — chưa chép được.", { n: rawNum });
+          };
+          head.append(cp);
+        }
+        const vEl = document.createElement("div"); vEl.className = "val"; vEl.textContent = val;
+        c.append(head, vEl);
         g.append(c);
       });
       box.append(g);
