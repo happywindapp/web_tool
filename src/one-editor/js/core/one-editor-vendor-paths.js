@@ -24,6 +24,9 @@ const VendorPaths = (() => {
   // OCR (scripts/vendor-one-editor-tesseract-ocr.ps1), run in a Blob Worker.
   const OCR_DIR = "vendor/tesseract-ocr-6.1.2/";
   Object.assign(PATHS, { tesseract: OCR_DIR + "tesseract-core-simd-lstm.js", tessEng: OCR_DIR + "tesseract-lang-eng.js", tessVie: OCR_DIR + "tesseract-lang-vie.js" });
+  // PDF (scripts/vendor-one-editor-pdf-libraries.ps1): pdf.js + its worker (Blob Worker via workerPort), JBIG2/JPX wasm on demand, @cantoo/pdf-lib + fontkit + Vietnamese font.
+  const PDFJS_DIR = "vendor/pdfjs-6.5.438/", PDFLIB_DIR = "vendor/pdf-lib-cantoo-2.11.1/";
+  Object.assign(PATHS, { pdfjs: PDFJS_DIR + "pdfjs.min.js", pdfjsWorker: PDFJS_DIR + "pdfjs-worker.js", pdfjsWasm: PDFJS_DIR + "pdfjs-image-decoders.js", pdfLib: PDFLIB_DIR + "pdf-lib.min.js", fontkit: PDFLIB_DIR + "fontkit.min.js", pdfFontVi: PDFLIB_DIR + "be-vietnam-pro-regular.js" });
   const loading = {};
 
   function load(name) {

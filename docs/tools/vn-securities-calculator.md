@@ -1,8 +1,8 @@
 # Máy tính chứng khoán chuyên nghiệp — `tools/vn-securities-calculator.html`
 
-> **Trạng thái:** Spec Phase 01 — **Đã duyệt (2026-12-23)** (nguồn chân lý cho Phase 02–08; file tool chưa build).
+> **Trạng thái:** Hoàn thiện — Phase 01–08 xong (`2026-12-23`), file build `tools/vn-securities-calculator.html` (ADR #35).
 > **Ngày cập nhật luật:** `2026-12-23`.
-> **Nguyên tắc:** Mọi công thức, tỷ lệ, mốc ngày trong tài liệu này đều trích nguồn văn bản pháp luật, quy chế Sở/VSDC hoặc chuẩn tính toán độc lập. Các điểm chưa truy cập được toàn văn bản gốc (hoặc có thể thay đổi theo thông báo định kỳ) được gắn nhãn **`[CẦN VERIFY]`** kèm URL ở Mục 5 và gom vào Mục 7 để chốt trước khi lập trình.
+> **Nguyên tắc:** Mọi công thức, tỷ lệ, mốc ngày trong tài liệu này đều trích nguồn văn bản pháp luật, quy chế Sở/VSDC hoặc chuẩn tính toán độc lập. Các điểm chưa truy cập được toàn văn bản gốc (hoặc có thể thay đổi theo thông báo định kỳ) được gắn nhãn **`[CẦN VERIFY]`** kèm URL ở Mục 5.
 
 ---
 
@@ -10,7 +10,10 @@
 
 - **Người dùng chính (đã chốt 2026-12-23):** Nhân viên nghiệp vụ chứng khoán và dev nội bộ (UI nhiều thông tin, bám sát quy ước Sở Giao dịch Chứng khoán, VSDC và hàm chuẩn Excel).
 - **Khác biệt với Máy tính bài tập (`tools/securities-exam-calculator.html`):** Máy tính bài tập giải bài thi theo mô hình kỳ đều (`n` kỳ, lãi suất `r%`). Tool này nhận **ngày lịch thực tế** (ngày giao dịch, ngày thanh toán T+n, ngày phát hành/đáo hạn, lịch nghỉ sàn 2025–2027), **quy ước đếm ngày (Day Count Convention)** và **tham số thực tế của Công ty chứng khoán (CTCK)** (biểu phí, tỷ lệ ký quỹ, ngưỡng xử lý).
-- **Chạy 100% offline** (CSP `default-src 'none'`, chỉ giữ GoatCounter theo ADR #17 nếu áp dụng ở Phase 08; không gọi API giá thị trường).
+- **Chạy 100% offline** (CSP `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://quan111.goatcounter.com` theo ADR #17; không gọi API giá thị trường).
+- **Link chéo 1 chiều (chỉ `#pako:`, không gọi mạng):**
+  - Từ `tools/securities-exam-calculator.html` (`ProHandoff`): dạng bài trái phiếu, HĐTL, chứng quyền, BSM, repo có nút `↗ Mở bản nghiệp vụ` mang số liệu hiện tại sang đúng tab & phép tính đích.
+  - Từ `tools/vn-stock-price-board.html` (`ProCalcLink`): pane chi tiết mã có nút `🧮 Tính phí/lãi lỗ` mang mã CK + giá (quy đồng cho CP/ETF/CW, giữ điểm cho HĐTL) + sàn sang `eq-trade-fee` / `dv-cw-metrics` / `dv-futures-mtm`.
 - **Cấu trúc 4 tab** + module lịch giao dịch dùng chung `TradingDays` (chia sẻ với `tools/vietnamese-lunar-calendar.html` ở Phase 02):
   1. 🧾 **Trái phiếu** (`bond`): TPCP, TPDN niêm yết, TPRL — ngày/lịch coupon, lãi dồn tích, giá ↔ lợi suất, tiền thanh toán, dòng tiền, Duration/Convexity/DV01, thả nổi, lợi suất nắm giữ.
   2. 📈 **Cổ phiếu** (`equity`): phí & thuế 1 lệnh, giá vốn bình quân & lãi/lỗ, điều chỉnh giá GDKHQ, trần/sàn/bước giá, ký quỹ (call/force sell), cổ tức.
@@ -33,12 +36,12 @@
 | Hai tầng màu (ADR #10) | Header teal `#164e63` + hàng tab `.wb-nav` + toolbar nền tint accent 10% (`app-bar-tabs-toolbar-surfaces.css`) |
 | Điện thoại (ADR #12) | 4 dải (`>900px`, `641–900px`, `≤640px`, `max-height:500px & pointer:coarse`). Trên phone: 2 pane **Đầu vào \| Kết quả** (`PhoneLayout`); bấm Tính hoặc nạp mẫu/link tự chuyển sang pane Kết quả; bảng dòng tiền/giao dịch cuộn ngang; không thao tác chỉ có trên hover/chuột phải |
 
-### Danh sách key `?demo=` dự kiến (dữ liệu giả, nội dung English)
+### Danh sách key `?demo=` chính thức (26 mẫu: 21 hợp lệ + 5 lỗi, dữ liệu giả, nội dung English)
 
-- **Tab `bond`:** `bond-tpcp-price` (TPCP chuẩn trả lãi năm), `bond-tpdn-yield` (TPDN bán niên), `bond-tprl-float` (TPRL lãi thả nổi + ngày lễ), `bond-odd-first` (kỳ đầu lẻ), `bond-bad-dates` (mẫu lỗi: ngày đáo hạn ≤ ngày thanh toán).
-- **Tab `equity`:** `eq-trade-fee` (mua/bán HOSE T+2), `eq-wac-pnl` (bảng nhiều lệnh giá vốn bình quân), `eq-ex-rights` (điều chỉnh giá GDKHQ nhiều quyền), `eq-margin-call` (call/force sell), `eq-bad-tick` (mẫu lỗi: giá sai bước giá).
-- **Tab `deriv`:** `dv-vn30f-mtm` (VN30F chuỗi giá thanh toán nhiều ngày), `dv-vgb-invoice` (HĐTL TPCP + CF), `dv-cw-settle` (CW thanh toán đáo hạn 5 phiên + BSM), `dv-bad-ratio` (mẫu lỗi: tỷ lệ chuyển đổi ≤ 0).
-- **Tab `fund`:** `fn-open-fund-2y` (bán CCQ quỹ mở nắm giữ ≥ 2 năm miễn thuế), `fn-etf-inav` (rổ ETF tính iNAV), `fn-repo-tpcp` (repo TPCP có haircut), `fn-xirr` (MWR/XIRR nhiều dòng tiền), `fn-bad-cf` (mẫu lỗi: XIRR toàn dòng tiền cùng dấu).
+- **Tab `bond` (7 mẫu — 5 hợp lệ, 2 lỗi):** `bond-tpcp-price` (TPCP chuẩn trả lãi năm TT 107), `bond-tpdn-yield` (TPDN bán niên — YTM từ ngày GD + T+1), `bond-tprl-settle` (TPRL thanh toán T+0 — phí Sở QĐ 1541 & thuế bán NĐ 253), `bond-tprl-float` (TPRL lãi thả nổi + kỳ trả rơi cuối tuần), `bond-odd-first` (kỳ đầu lẻ short stub — lịch dòng tiền & CSV), `bond-bad-dates` (mẫu lỗi: ngày đáo hạn trước ngày thanh toán), `bond-bad-price` (mẫu lỗi: giá trái phiếu âm).
+- **Tab `equity` (6 mẫu — 5 hợp lệ, 1 lỗi):** `eq-trade-fee` (mua/bán HOSE T+2 — E-01), `eq-wac-pnl` (bảng nhiều lệnh giá vốn bình quân WAC — E-02), `eq-ex-rights` (điều chỉnh giá GDKHQ nhiều quyền — E-03), `eq-margin-call` (ký quỹ: call margin & force sell — E-05), `eq-dividend-cash` (cổ tức tiền mặt sau thuế 5% — E-06), `eq-bad-tick` (mẫu lỗi: giá đặt sai bước giá HOSE).
+- **Tab `deriv` (7 mẫu — 6 hợp lệ, 1 lỗi):** `dv-vn30f-mtm` (VN30F chuỗi giá thanh toán nhiều ngày — D-01), `dv-vn30f-margin` (VN30F tỷ lệ sử dụng TSKQ & cảnh báo mức 1 — D-02), `dv-vn30f-basis` (VN30F basis, đáo hạn qua Tết 02/2026 & FSP — D-03, D-05), `dv-vgb-invoice` (HĐTL TPCP VGB 5Y — VM & Invoice Price với CF — D-04), `dv-cw-settle` (CW thanh toán đáo hạn 5 phiên — D-06), `dv-cw-bsm` (CW định giá Black-Scholes-Merton & Delta — D-07), `dv-bad-ratio` (mẫu lỗi: tỷ lệ chuyển đổi CW ≤ 0).
+- **Tab `fund` (6 mẫu — 5 hợp lệ, 1 lỗi):** `fn-nav-open-fund` (mua CCQ quỹ mở 100 triệu, phí 1% — F-01), `fn-open-fund-2y` (bán CCQ quỹ mở nắm giữ ≥ 2 năm miễn thuế NĐ 253 — F-02), `fn-etf-inav` (rổ ETF tính iNAV & thặng dư — F-03), `fn-xirr` (hiệu suất MWR/XIRR nhiều dòng tiền — F-05), `fn-repo-tpcp` (repo TPCP có haircut 5%, 14 ngày Act/365F — F-06), `fn-bad-cf` (mẫu lỗi: XIRR toàn dòng tiền cùng dấu).
 
 ---
 
@@ -309,4 +312,94 @@ Tất cả 6 câu hỏi mở đã được người dùng chốt dứt điểm l
 6. **Phạm vi kỳ đầu lẻ (Odd First Coupon) trái phiếu ở Phase 03 — ĐÃ CHỐT:**
    - Hỗ trợ kỳ đầu ngắn/dài chuẩn ICMA ngay trong v1 (chưa làm kỳ cuối lẻ).
 
-> **Ghi chú bảo trì:** Một số mã số văn bản phụ gắn `[CẦN VERIFY]` trong bảng Mục 3 (số hiệu 5 QĐ VNX 2025, phí repo theo kỳ hạn trong phụ lục QĐ 1541, cách khấu trừ 5% khi bán cổ tức bằng cổ phiếu theo NĐ 253) không chặn tiến độ code Phase 02–07 (đều là ô tham số hoặc chú thích trích dẫn) và có thể bổ sung số hiệu khi mở bản PDF gốc ở Mục 5.
+> **Ghi chú bảo trì:** Một số mã số văn bản phụ gắn `[CẦN VERIFY]` trong bảng Mục 3 (số hiệu 5 QĐ VNX 2025, phí repo theo kỳ hạn trong phụ lục QĐ 1541, cách khấu trừ 5% khi bán cổ tức bằng cổ phiếu theo NĐ 253) không chặn tiến độ code (đều là ô tham số hoặc chú thích trích dẫn) và có thể bổ sung số hiệu khi mở bản PDF gốc ở Mục 5.
+
+---
+
+## 8. Module & luồng
+
+### 8.1. Luồng xử lý chung
+
+```text
+URL (?tab / ?calc / ?demo / #pako: / ?data=) hoặc tương tác form
+  │
+  ▼
+SecApp (router tab + sổ đăng ký SecApp.registerTab)
+  ├── SecLink (giải mã/mã hoá #pako:, giữ backup cho ↶ Khôi phục, sanitizeInputs)
+  ├── SecProfile (tham số CTCK trong localStorage + override tạm thời + dialog ⚙)
+  ├── Tab partial (bond · equity · deriv · fund)
+  │     ├── Form helper (*Form: ô ngày dd/mm/yyyy + 📅, bảng/CSV, syncBadFields, CSV BOM)
+  │     ├── Engine thuần (DayCount/CouponSchedule/BondPricing/BondRisk · EquityFeesWac/EquityActions · DerivFutures/DerivBasis/DerivCw · FundNav/FundPerfRepo)
+  │     └── Module dùng chung @include ../ (Num, Calc, Fin, PriceRule, LunarCal, Holidays, TradingDays)
+  ▼
+SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra bảng/CSV/cảnh báo/nguồn luật)
+```
+
+### 8.2. Danh sách module
+
+**Dùng chung qua `@include ../` (không chép code):**
+- `../data-workbench/js/core/*` + `styles/{base,app-bar-tabs-toolbar-surfaces,theme-filter-popover-chips,phone-portrait-layout}.css`: `I18n`, `ShareCodec`, `TextUtil`, `Dom`/`Store`, `ThemePicker`, `UiSize`, `PhoneLayout`.
+- `../securities-exam-calculator/js/core/*` & `js/model/*`: `Num` (parse/format số VI/EN), `Calc`/`R`/`RP`/`RT`, `Fin` (`solve` chia đôi/Newton), `PriceRule` (biên độ/bước giá HOSE·HNX·UPCoM/CW).
+- `../vietnamese-lunar-calendar/js/calendar/*`: `LunarCal`, `Holidays`, `TradingDays` (bảng nghỉ sàn `CLOSED` 2025–2027, `isTradingDay`, `addTradingDays`, `countTradingDays`, `adjust`).
+
+**Shell & app (`src/vn-securities-calculator/`):**
+- `vn-securities-calculator.template.html` + `styles/vn-securities-calculator.css` + `js/i18n/en-vn-securities-calculator-shell-strings.js`.
+- `js/app/broker-profile-storage-and-dialog.js` (`SecProfile`): cấu hình CTCK (`brokerFeeRate`, `bondBrokerFeeRate`, `marginImr`, `marginMmr`, `marginForceSell`, `derivImr`, `derivImRate`, `derivBrokerFee`, `shareIncludeCfg`), nút *Đặt lại mặc định ví dụ*.
+- `js/app/calculator-form-and-solution-view.js` (`SecView`), `js/app/share-link-and-url-intake.js` (`SecLink`), `js/app/securities-calculator-app-and-tab-registry.js` (`SecApp`), `js/app/placeholder-tabs.js`.
+
+**4 tab đăng ký độc lập qua `partials/tab-{bond,equity,deriv,fund}-includes.html`:**
+- **Trái phiếu (`bond`, 7 calc):** `js/bond/{day-count-conventions,coupon-schedule,accrued-interest-and-price-yield,duration-convexity-and-floating}.js` (`DayCount`, `CouponSchedule`, `BondPricing`, `BondRisk`); UI `js/ui/{bond-date-input-and-csv,bond-calc-specs-pricing,bond-calc-specs-cashflow-and-duration,bond-calc-specs-floating-and-horizon,bond-tab-register}.js`; CSS `styles/bond-tab.css`; i18n `en-bond-engine-strings.js`, `en-bond-ui-strings.js`.
+- **Cổ phiếu (`equity`, 6 calc):** `js/equity/{equity-fees-and-wac,equity-rights-limits-margin-dividend}.js` (`EquityFeesWac`, `EquityActions`); UI `js/ui/{equity-form-and-csv,equity-calc-specs-trading,equity-calc-specs-market,equity-tab-register}.js`; CSS `styles/equity-tab.css`; i18n `en-equity-strings.js`.
+- **Phái sinh & CW (`deriv`, 6 calc):** `js/derivatives/{futures-contracts-mtm-and-margin,futures-basis-expiry-and-fsp,covered-warrant-pricing-and-bsm}.js` (`DerivFutures`, `DerivBasis`, `DerivCw`); UI `js/ui/{derivatives-form-and-csv,derivatives-calc-specs-futures,derivatives-calc-specs-cw,derivatives-tab-register}.js`; CSS `styles/derivatives-tab.css`; i18n `en-derivatives-strings.js`.
+- **Quỹ / ETF / Repo (`fund`, 5 calc):** `js/fund/{fund-nav-redemption-and-inav,fund-performance-and-repo}.js` (`FundNav`, `FundPerfRepo`); UI `js/ui/{fund-form-and-csv,fund-calc-specs-nav-inav,fund-calc-specs-perf-repo,fund-tab-register}.js`; CSS `styles/fund-tab.css`; i18n `en-fund-strings.js`.
+
+**Link chéo từ tool khác (chỉ tạo `#pako:`, không gọi mạng):**
+- `src/securities-exam-calculator/js/ui/pro-calculator-handoff-link.js` (`ProHandoff`) → nút `↗ Mở bản nghiệp vụ` ở dạng bài trái phiếu, HĐTL, CW, BSM, Repo.
+- `src/vn-stock-price-board/js/ui/pro-calculator-handoff-link.js` (`ProCalcLink`) → nút `🧮 Tính phí/lãi lỗ` trên thanh tiêu đề pane chi tiết mã.
+
+**Build & test:**
+- Build: `pwsh scripts/build-single-file-tool.ps1 -Tool vn-securities-calculator` (và `-Check` không `-Tool` khi sửa module dùng chung).
+- Test: `node --test src/vn-securities-calculator/tests/*.test.js` (phủ 33 ca đối chiếu, 4 tab UI, share privacy, i18n coverage, link chéo, không trùng global `const`).
+
+---
+
+## 9. Điện thoại
+
+Áp dụng 4 dải kích thước theo ADR #12 (`phone-portrait-layout.css` + `PhoneLayout`):
+- **Desktop rộng (`> 900px`):** 2 pane cạnh nhau (`Đầu vào` bên trái, `Kết quả` bên phải), thanh header teal + hàng tab `.wb-nav` + toolbar đủ nút.
+- **Tablet / desktop hẹp (`641–900px`):** 2 pane xếp dọc, mỗi pane giữ chiều cao tối thiểu để không co về 0 khi toolbar xuống dòng.
+- **Điện thoại dọc (`≤ 640px`):** carousel ngang 2 pane **Đầu vào | Kết quả** (`scroll-snap`), header gọn 1 hàng + nút `⋯` mở việc phụ (`🔗 Chia sẻ link`, `⚙ Tham số`, Giao diện, `VI | EN`), toolbar cuộn ngang với nút `▶ Tính` ghim trái. Ô nhập chữ/số/ngày cỡ `16px` tránh iOS tự zoom.
+- **Điện thoại ngang (`max-height: 500px` và `pointer: coarse`):** trang cuộn dọc, mỗi pane cao ~85 dvh.
+- **Khi nào tự chuyển pane:** bấm `▶ Tính` (`data-pane-go="1"`), chọn mẫu trong `Samples`, hoặc mở link `?demo=` / `#pako:` ⇒ tự chuyển sang pane `Kết quả` (`PhoneLayout.showLast()`); bấm `↺ Mặc định` (`data-pane-go="0"`) ⇒ về pane `Đầu vào`.
+- **Thao tác trên cảm ứng:** không tính năng nào phụ thuộc hover hay chuột phải; bảng dòng tiền, bảng WAC, bảng MTM, rổ ETF, bảng XIRR đều bọc `.tbl-wrap` cuộn ngang; nhập bảng nhiều dòng có cả ô sửa trực tiếp lẫn nút `📋 Dán / Sửa CSV`; chọn ngày hỗ trợ gõ `dd/mm/yyyy` hoặc bấm `📅` mở picker gốc.
+- **Lưu ý kiểm thử:** đã kiểm tự động bằng Chrome headless đủ 9 viewport Desktop/Mobile; **chưa kiểm trên thiết bị iOS / Android thật**.
+
+---
+
+## 10. Giới hạn hiệu năng & dung lượng
+
+- **Dung lượng build:** `tools/vn-securities-calculator.html` ~606 KB raw (1 file tự chứa, 0 file phụ nạp lười — rất xa trần 9,9 MB của ADR #24).
+- **Thời gian khởi động (CPU chậm 4×, `file://`):** context mới (cold): `~1,93 s` (`dcl 1,86 s`, ngang baseline `securities-exam-calculator.html` `2,01 s`); context đang mở (warm): **`509–747 ms`** (trung vị `548 ms`) — đều dưới mức cảnh báo `~2 s`.
+- **Độ ổn định bộ giải số học:** YTM (`BondPricing.yieldFromPrice`) và XIRR (`FundPerfRepo.calcXirr`) dùng Newton-Raphson kết hợp dự phòng chia đôi (`Fin.solve`, giới hạn vòng lặp) ⇒ không treo trình duyệt và không trả `NaN` với đầu vào vô lý (giá âm, dòng tiền cùng dấu, kỳ quá ngắn).
+- **Chặn payload quá lớn từ link chia sẻ:** mọi `sanitize()` giới hạn độ dài chuỗi (≤ 8.000 ký tự cho ô bảng/CSV, ≤ 120 ký tự cho ô thường) và kiểm kiểu chặt chẽ; bảng dòng tiền/giao dịch nhiều trăm dòng vẫn mượt nhưng không thiết kế cho danh mục hàng chục nghìn giao dịch.
+- **Bảo mật & riêng tư:** CSP `default-src 'none'` (chỉ ngoại lệ GoatCounter theo ADR #17, không `'unsafe-eval'`); xuất CSV tự chống formula injection (`'=` / `'+` / `'@` / `'-` phi số); tham số CTCK chỉ lưu `localStorage` và không vào `#pako:` khi người dùng bỏ tick.
+
+---
+
+## 11. Bảo trì hằng năm
+
+Các dữ liệu sau phụ thuộc thông báo định kỳ của Sở Giao dịch Chứng khoán, VSDC và văn bản pháp luật — cần rà soát ít nhất **1 lần/năm (tháng 11–12)** và mỗi khi có thông tư/quyết định mới:
+
+1. **Lịch nghỉ giao dịch sàn năm mới (tháng 11–12 hằng năm):**
+   - Nguồn: thông báo lịch nghỉ giao dịch trên `hsx.vn` và `hnx.vn` (đặc biệt ngày hoán đổi làm bù Thứ Bảy — sàn **không** giao dịch Thứ Bảy làm bù).
+   - Cập nhật bảng `CLOSED[year]` trong `src/vietnamese-lunar-calendar/js/calendar/trading-days-vn.js` (cả `LAST_OFFICIAL_YEAR` tự tính từ `Object.keys(CLOSED)`).
+   - Thêm ca test Tết + lễ hoán đổi năm mới vào `src/vietnamese-lunar-calendar/tests/trading-days-vn.test.js` và cập nhật bảng Mục 3.5 của file này + `docs/tools/vietnamese-lunar-calendar.md`.
+   - Build lại **cả hai** tool: `pwsh scripts/build-single-file-tool.ps1 -Tool vietnamese-lunar-calendar` và `-Tool vn-securities-calculator`, sau đó kiểm `pwsh scripts/build-single-file-tool.ps1 -Check` (mọi tool) và chạy test cả 2 tool.
+2. **Biểu giá dịch vụ Sở / VSDC & Thuế TNCN (khi BTC / Quốc hội / Chính phủ ban hành văn bản mới):**
+   - Đối chiếu Quyết định `1541/QĐ-BTC` (phí TPCP `0,0042%`, TPDN/TPRL `0,0054%`, CP HOSE/HNX `0,027%`, UPCoM/ETF/CW `0,018%`, HĐTL chỉ số `2.700đ`, VGB `4.500đ`, QL vị thế VSDC `2.550đ`) và Luật Thuế TNCN `109/2025/QH15` / Nghị định `253/2026/NĐ-CP` (thuế bán `0,1%`, cổ tức/lãi TPDN `5%`, miễn thuế CCQ quỹ mở ≥ 2 năm).
+   - Cập nhật hằng số tương ứng trong `js/bond/accrued-interest-and-price-yield.js`, `js/equity/equity-fees-and-wac.js`, `js/derivatives/futures-contracts-mtm-and-margin.js`, `js/fund/fund-nav-redemption-and-inav.js`.
+   - Cập nhật ngày hiệu lực trên banner `#refBanner` trong `vn-securities-calculator.template.html` (và bản EN trong `en-vn-securities-calculator-shell-strings.js`), Mục 3 & Mục 4 của file doc này, rồi chạy lại test đối chiếu.
+3. **Tỷ lệ ký quỹ ban đầu (`IM`) VSDC & sản phẩm phái sinh mới:**
+   - Khi VSDC điều chỉnh tỷ lệ `IM` (`17%` VN30F / `2,5%` VGB) hoặc HNX ra mắt HĐTL mới: cập nhật giá trị ví dụ mặc định trong `js/app/broker-profile-storage-and-dialog.js` và `js/derivatives/futures-contracts-mtm-and-margin.js`.
+4. **Hợp đồng link chéo:**
+   - Nếu đổi `id` của tab, `calc`, hoặc tên field `inputs` trong `vn-securities-calculator`, kiểm tra và cập nhật đồng thời `src/securities-exam-calculator/js/ui/pro-calculator-handoff-link.js`, `src/vn-stock-price-board/js/ui/pro-calculator-handoff-link.js` và test `tests/cross-tool-handoff-links.test.js`.

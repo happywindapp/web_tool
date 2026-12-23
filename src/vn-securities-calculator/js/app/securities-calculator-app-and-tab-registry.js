@@ -33,7 +33,7 @@ const SecApp = (() => {
     calcs.forEach(c => calcById.set(c.id, c));
     demos.forEach(d => demoByKey.set(d.key, d));
     if (!state.tab) state.tab = id;
-    if (started && !SecLink.resolvePending(linkApi)) render();
+    if (started && !SecLink.resolvePending(linkApi)) { if (id === state.tab) render(); else renderNavAndDemos(); }
     return entry;
   }
 

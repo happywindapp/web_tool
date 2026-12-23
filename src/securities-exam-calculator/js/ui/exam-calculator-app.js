@@ -38,8 +38,9 @@ const App = (() => {
   }
   function solveTab() {
     if (state.tab === "match") { const r = BookView.solve(); lastRes = r; lastTitle = BookView.title(); return; }
-    const spec = specFor(state.tab), res = Calc.run(spec, valsFor(spec));
+    const spec = specFor(state.tab), vals = valsFor(spec), res = Calc.run(spec, vals);
     CalcView.solution($("outBody"), res); lastRes = res; lastTitle = spec.title;
+    ProHandoff.render($("proHandoff"), spec, vals);
     say(res.errors.length ? "bad" : "good", res.errors.length ? "Kiểm tra lại số liệu." : "✔ Đã giải — {n} bước.", { n: res.steps.length });
   }
 

@@ -54,6 +54,7 @@ const DetailView = (() => {
       + `<button id="dStar" class="star${s.watched ? " on" : ""}" title="${Dom.esc(tip)}">${s.watched ? "★" : "☆"}</button>`
       + `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`
       + `<button id="dAlert" class="bell" title="${Dom.esc(T("Đặt cảnh báo giá cho mã này"))}">🔔</button>`
+      + `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(T("Tính phí/lãi lỗ"))}</a>`
       + `<div class="muted dname">${Dom.esc(s.name)}</div></div>`
       + `<div class="dp ${tone}"><b>${Fmt.price(q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
     let tail;
@@ -62,6 +63,7 @@ const DetailView = (() => {
     else if (!s.trades || !s.trades.length) tail = `<p class="muted pad">${Dom.esc(T("Chưa có lệnh khớp trong ngày."))}</p>`;
     else tail = ChartSvg.intraday(s.trades, q) + sides(s.trades, s.unit) + tradeList(s.trades, q, s.unit);
     top.innerHTML = head;
+    ProCalcLink.attach(top.querySelector("#dCalc"), q);
     overview.innerHTML = stats(q, s.unit) + book(q, s.unit);
     bottom.innerHTML = `<div class="dsec"><b>${Dom.esc(T("Diễn biến trong ngày"))}</b><button id="dReload" title="${Dom.esc(T("Tải lại lịch sử khớp lệnh"))}">↻</button></div>` + tail;
   }

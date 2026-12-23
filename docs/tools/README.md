@@ -12,6 +12,7 @@ Mỗi tool trong `tools/` có đúng 1 file doc ở đây, cùng tên: `tools/<x
 | Bảng giá chứng khoán (HOSE · HNX · UPCOM, dữ liệu VPS) | [vn-stock-price-board.md](vn-stock-price-board.md) |
 | Bảng giá Crypto & On-chain (Binance, CoinGecko, DeFiLlama, mempool.space) | [crypto-market-board.md](crypto-market-board.md) |
 | Máy tính bài tập chứng khoán (khớp lệnh ATO/ATC + liên tục, ký quỹ, trái phiếu, định giá, rủi ro, kỹ thuật — lời giải từng bước) | [securities-exam-calculator.md](securities-exam-calculator.md) |
+| Máy tính chứng khoán chuyên nghiệp (Trái phiếu · Cổ phiếu · Phái sinh & CW · Quỹ/ETF/Repo theo ngày thật, lịch nghỉ sàn 2025–2027 & tham số Công ty chứng khoán) | [vn-securities-calculator.md](vn-securities-calculator.md) |
 | One Editor (soạn code + text: view/tab, ghi chú, file + folder, format, so sánh, Notepad++, preview sơ đồ/Markdown/HTML, tìm/thay trong file, dịch + đọc to + từ điển) | [one-editor.md](one-editor.md) |
 
 ## Khung 1 file doc tool

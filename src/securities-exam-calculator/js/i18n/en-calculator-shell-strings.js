@@ -162,6 +162,8 @@ I18n.add({
   "Số năm × số lần trả lãi / năm phải là số nguyên kỳ.": "Years × coupons per year must be a whole number of periods.",
   "Lỗi khi giải: {m}": "Error while solving: {m}",
   "Trình duyệt chặn clipboard — chưa chép được.": "The browser blocked the clipboard — nothing copied.",
+  "↗ Mở bản nghiệp vụ": "↗ Open pro calculator",
+  "Mở Máy tính chứng khoán chuyên nghiệp với số liệu hiện tại qua link #pako: (không gửi mạng)": "Open VN Securities Calculator with current inputs via #pako: link (offline, no network request)",
   "{o}: giá {p} không đúng bước giá {k}đ — lệnh bị từ chối.": "{o}: price {p} is not on the {k} VND tick — order rejected.",
   "{o}: {q} không phải bội số lô chẵn 100 — lô lẻ giao dịch ở bảng riêng, bỏ qua.": "{o}: {q} is not a multiple of the 100-share board lot — odd lots trade on a separate board, skipped.",
 });

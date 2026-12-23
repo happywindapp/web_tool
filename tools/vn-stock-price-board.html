@@ -157,6 +157,9 @@
   .dh { display:flex; justify-content:space-between; gap:8px; padding:10px 12px 6px; }
   .dsym { font-size:calc(22px * var(--ui-k, 1)); } .dname { font-size:calc(12px * var(--ui-k, 1)); max-width:200px; }
   .dh button.star { font-size:calc(18px * var(--ui-k, 1)); vertical-align:2px; }
+  a.calc-btn { display:inline-block; margin-left:4px; padding:2px 9px; border:1px solid var(--line); border-radius:999px; background:var(--btn); color:var(--ink); text-decoration:none; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; vertical-align:2px; white-space:nowrap; }
+  a.calc-btn:not([href]) { opacity:.6; pointer-events:none; }
+  @media (hover:hover) { a.calc-btn[href]:hover { border-color:var(--acc); color:var(--acc); } }
   .dp { text-align:right; font-variant-numeric:tabular-nums; } .dp b { display:block; font-size:calc(24px * var(--ui-k, 1)); line-height:1.1; } .dp span { font-size:calc(13px * var(--ui-k, 1)); }
   .stats { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:3px 12px; padding:6px 12px; border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .stats div { display:flex; justify-content:space-between; gap:6px; min-width:0; } .stats span { color:var(--muted); white-space:nowrap; }
@@ -806,6 +809,8 @@ I18n.add({
   "Khối lượng": "Volume", "So với VNINDEX": "Compare with VNINDEX", "Vẽ thêm VNINDEX để so sánh (thang % thay đổi)": "Overlay VNINDEX for comparison (% change scale)",
   "+ Chỉ báo…": "+ Indicator…", "Thêm chỉ báo kỹ thuật": "Add a technical indicator", "Trên biểu đồ giá": "On the price chart", "Khung riêng": "Separate pane",
   "Khoảng thời gian": "Time range", "Khung nến": "Candle interval", "Kiểu biểu đồ": "Chart type", "Mở biểu đồ kỹ thuật toàn màn hình": "Open the full-screen technical chart",
+  "Tính phí/lãi lỗ": "Fees / P&L",
+  "Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)": "Open VN Securities Calculator with this ticker and price via #pako: link (offline, no network request)",
   "Xoá mọi hình vẽ": "Clear all drawings", "Xem toàn bộ dữ liệu": "Show all data", "Tải ảnh PNG của biểu đồ": "Download the chart as PNG", "Bỏ chỉ báo": "Remove indicator",
   // detail tabs
   "Tổng quan": "Overview", "Kỹ thuật": "Technical", "Tin tức": "News", "Tài chính": "Financials", "Sự kiện": "Events", "Hồ sơ": "Profile", "Khuyến nghị": "Analysts",
@@ -3791,6 +3796,63 @@ const IndexStrip = (() => {
 
   return { init, render, find: name => last.find(x => x.name === name) || null };
 })();
+// Cross-tool #pako: handoff from the symbol detail pane to VN Securities Calculator (carries symbol + price, no network call).
+const ProCalcLink = (() => {
+  const MAX_URL = 2e6;
+  let seq = 0;
+
+  function marketOf(q) {
+    if (q.type === "E") return "ETF_CW";
+    if (q.ex === "HNX") return "HNX";
+    if (q.ex === "UPCOM") return "UPCOM";
+    return "HOSE";
+  }
+
+  function payload(q) {
+    if (!q || !q.sym) return null;
+    const p = q.last || q.ref || 0;
+    if (q.fut) {
+      const inp = { contract: /^41I2|^VN100/i.test(q.sym) ? "VN100F" : "VN30F" };
+      if (p > 0) { inp.entryPrice = p; inp.settlePrices = String(p); }
+      return { v: 1, tab: "deriv", calc: "dv-futures-mtm", inputs: inp };
+    }
+    if (q.cw) {
+      const inp = {};
+      const cwVnd = Math.round(p * 1000);
+      if (cwVnd > 0) inp.cwPrice = cwVnd;
+      if (q.cw.strike > 0) inp.strike = q.cw.strike < 1000 ? Math.round(q.cw.strike * 1000) : Math.round(q.cw.strike);
+      const ratio = parseFloat(String(q.cw.ratio || "").replace(",", ".").split(":")[0]);
+      if (Number.isFinite(ratio) && ratio > 0) inp.ratio = ratio;
+      return { v: 1, tab: "deriv", calc: "dv-cw-metrics", inputs: inp };
+    }
+    const pVnd = Math.round(p * 1000);
+    const inp = { symbol: q.sym, market: marketOf(q), mode: "roundtrip", quantity: 1000 };
+    if (pVnd > 0) { inp.buyPrice = pVnd; inp.sellPrice = pVnd; }
+    return { v: 1, tab: "equity", calc: "eq-trade-fee", inputs: inp };
+  }
+
+  async function buildHref(q) {
+    const p = payload(q);
+    if (!p) return null;
+    const u = new URL("vn-securities-calculator.html", location.href);
+    u.searchParams.set("tab", p.tab);
+    u.hash = await ShareCodec.encode(p);
+    return u.href.length > MAX_URL ? null : u.href;
+  }
+
+  // Keep the link without href until ShareCodec.encode resolves; ignore stale async completions.
+  async function attach(el, q) {
+    if (!el) return;
+    const n = ++seq, p = payload(q);
+    if (!p) return;
+    let url = null;
+    try { url = await buildHref(q); } catch (e) { console.error(e); }
+    if (n !== seq || !el.isConnected) return;
+    el.href = url || `vn-securities-calculator.html?tab=${encodeURIComponent(p.tab)}&calc=${encodeURIComponent(p.calc)}`;
+  }
+
+  return { payload, buildHref, attach };
+})();
 // Detail pane for the selected symbol: price, stats, 3-level order book, intraday chart, active buy/sell and match history.
 const DetailView = (() => {
   let top, overview, bottom;
@@ -3847,6 +3909,7 @@ const DetailView = (() => {
       + `<button id="dStar" class="star${s.watched ? " on" : ""}" title="${Dom.esc(tip)}">${s.watched ? "★" : "☆"}</button>`
       + `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`
       + `<button id="dAlert" class="bell" title="${Dom.esc(T("Đặt cảnh báo giá cho mã này"))}">🔔</button>`
+      + `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(T("Tính phí/lãi lỗ"))}</a>`
       + `<div class="muted dname">${Dom.esc(s.name)}</div></div>`
       + `<div class="dp ${tone}"><b>${Fmt.price(q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
     let tail;
@@ -3855,6 +3918,7 @@ const DetailView = (() => {
     else if (!s.trades || !s.trades.length) tail = `<p class="muted pad">${Dom.esc(T("Chưa có lệnh khớp trong ngày."))}</p>`;
     else tail = ChartSvg.intraday(s.trades, q) + sides(s.trades, s.unit) + tradeList(s.trades, q, s.unit);
     top.innerHTML = head;
+    ProCalcLink.attach(top.querySelector("#dCalc"), q);
     overview.innerHTML = stats(q, s.unit) + book(q, s.unit);
     bottom.innerHTML = `<div class="dsec"><b>${Dom.esc(T("Diễn biến trong ngày"))}</b><button id="dReload" title="${Dom.esc(T("Tải lại lịch sử khớp lệnh"))}">↻</button></div>` + tail;
   }

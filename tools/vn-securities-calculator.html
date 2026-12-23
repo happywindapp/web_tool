@@ -2271,7 +2271,7 @@ const SecApp = (() => {
     calcs.forEach(c => calcById.set(c.id, c));
     demos.forEach(d => demoByKey.set(d.key, d));
     if (!state.tab) state.tab = id;
-    if (started && !SecLink.resolvePending(linkApi)) render();
+    if (started && !SecLink.resolvePending(linkApi)) { if (id === state.tab) render(); else renderNavAndDemos(); }
     return entry;
   }
 
@@ -4284,6 +4284,9 @@ I18n.add({
   "Đã nằm trong phí môi giới CTCK": "Included in brokerage fee",
   "Cộng thêm phí Sở ngoài phí môi giới": "Add exchange fee on top of brokerage fee",
   "Thuế TNCN bán cổ phiếu": "Equity sell PIT",
+  "Mã chứng khoán (tuỳ chọn)": "Ticker symbol (optional)",
+  "Vd: ABC": "e.g. ABC",
+  "Mã chứng khoán": "Ticker symbol",
   "Phí khác / chiều (tuỳ chọn)": "Other fees / leg (optional)",
   "Ngày giao dịch (tuỳ chọn)": "Trade date (optional)",
   "Chu kỳ thanh toán": "Settlement cycle",
@@ -5505,6 +5508,7 @@ const EquityCalcsTrading = (() => {
     docRef: "docs/tools/vn-securities-calculator.md#3.2",
     profileSummary: p => T("Phí môi giới CP = {f}", { f: Num.pct(p.brokerFeeRate, 2) }),
     fields: [
+      { k: "symbol", label: "Mã chứng khoán (tuỳ chọn)", type: "text", opt: true, def: "", placeholder: "Vd: ABC" },
       { k: "mode", label: "Chiều giao dịch", type: "sel", options: [["roundtrip", "Vòng mua – bán (lãi/lỗ ròng)"], ["buy", "Mua (1 chiều)"], ["sell", "Bán (1 chiều)"]], def: "roundtrip" },
       { k: "market", label: "Sàn / Sản phẩm", type: "sel", options: MARKET_OPTS, def: "HOSE" },
       { k: "quantity", label: "Khối lượng cổ phiếu", type: "num", unit: "CP", def: 1000 },
@@ -5562,7 +5566,11 @@ const EquityCalcsTrading = (() => {
         );
       }
       if (v.settleJd) results.push(RT(T("Ngày tiền / CK về (T+{n})", { n: v.tPlus }), toVn(v.settleJd)));
-      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, meta: v.settleJd ? T("✔ Về {d}", { d: toVn(v.settleJd) }) : "" };
+      const symTag = String(vals.symbol || "").trim().toUpperCase();
+      if (symTag) results.push(RT("Mã chứng khoán", symTag));
+      const settleMeta = v.settleJd ? T("✔ Về {d}", { d: toVn(v.settleJd) }) : "";
+      const meta = symTag ? (settleMeta ? `${symTag} · ${settleMeta}` : symTag) : settleMeta;
+      return { results, steps: r.steps, formula: r.formula, errors: [], warnings: r.warnings, badFields: [], fieldErrors: {}, meta };
     },
     renderExtra(box, res) {
       syncBadFields(tradeFeeSpec, res.badFields, res.fieldErrors, res.meta);

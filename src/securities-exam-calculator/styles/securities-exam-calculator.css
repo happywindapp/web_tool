@@ -14,6 +14,12 @@
   .find-head { font-weight:600; margin:2px 0 8px; }
   .calc-title { margin:4px 0 2px; font-size:calc(16px * var(--ui-k, 1)); }
   .calc-src { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); margin:0 0 10px; }
+  .pro-handoff:empty { display:none; }
+  .pro-handoff { margin:-4px 0 10px; }
+  .pro-handoff a.pro-link { display:inline-block; font-size:calc(12.5px * var(--ui-k, 1)); padding:3px 10px; border:1px solid var(--acc); border-radius:999px; color:var(--acc); background:color-mix(in srgb, var(--acc) 8%, var(--panel)); text-decoration:none; font-weight:600; }
+  .pro-handoff a.pro-link:not([href]) { opacity:.6; pointer-events:none; }
+  :root[data-theme="dark"] .pro-handoff a.pro-link { color:#67e8f9; border-color:#22d3ee; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pro-handoff a.pro-link { color:#67e8f9; border-color:#22d3ee; } }
 
   .form { display:grid; grid-template-columns:minmax(10em, 1.3fr) minmax(8em, 1fr); gap:8px 10px; align-items:start; }
   .form label { padding-top:6px; }
