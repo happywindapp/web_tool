@@ -53,7 +53,49 @@ const RecipeOps = (() => {
   const lines = (v, fn) => { const t = text(v), nl = t.endsWith("\n"); return fn(t.replace(/\n$/, "").split("\n")).join("\n") + (nl ? "\n" : ""); };
   const unesc = s => s.replace(/\\(n|t|\\)/g, (a, c) => c === "n" ? "\n" : c === "t" ? "\t" : "\\");
   function regex(src, flags) { try { return new RegExp(src, flags); } catch (e) { throw new Error(T("Regex lỗi: {msg}", { msg: e.message })); } }
-  const json = (v, indent) => { const r = JsonTool.parse(text(v)); if (!r.ast) throw new Error(T("Chưa có JSON.")); return JsonTool.stringify(r.ast, indent) + (indent ? "\n" : ""); };
+  // The tolerant reader guesses: its repairs are counted for the pane, and refused in a batch (env.strict).
+  function ast(v, env) {
+    const r = JsonTool.parse(text(v)), bad = env?.strict ? r.fixes : r.fixes.filter(f => f.line > 0);
+    if (!r.ast) throw new Error(T("Chưa có JSON."));
+    if (bad.length && env?.strict && !bad[0].line) throw new Error(T("JSON có khoá trùng tên trong một object."));
+    if (bad.length && env?.strict) throw new Error(T("JSON lỗi ở dòng {line}: {msg}", { line: bad[0].line, msg: String(bad[0].msg).replace(/ → [^→]*$/, "") }));
+    if (env) env.fixes = (env.fixes || 0) + bad.length;
+    return r.ast;
+  }
+  const json = (v, indent, env) => JsonTool.stringify(ast(v, env), indent) + (indent ? "\n" : "");
+  const names = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+  const need = list => { if (!list.length) throw new Error(T("Chưa ghi tên trường nào.")); return list; };
+  // A key as written wins over a dotted path through nested objects.
+  function at(n, path) {
+    if (n?.t !== "obj") return undefined;
+    const own = n.items.find(it => it.k === path);
+    if (own) return own.v;
+    for (let i = path.indexOf("."); i > 0; i = path.indexOf(".", i + 1)) { const head = n.items.find(it => it.k === path.slice(0, i)), v = head && at(head.v, path.slice(i + 1)); if (v) return v; }
+    return undefined;
+  }
+  function pick(v, fields, env) {
+    const root = ast(v, env), list = need(names(fields)), one = n => ({ t: "obj", items: list.map(k => ({ k, v: at(n, k) })).filter(it => it.v) });
+    const out = root.t === "arr" ? { t: "arr", items: root.items.map(one) } : one(root);
+    if (!(out.t === "arr" ? out.items.some(x => x.items.length) || !out.items.length : out.items.length)) throw new Error(T("Không thấy trường nào trong: {list}.", { list: list.join(", ") }));
+    return JsonTool.stringify(out, "  ") + "\n";
+  }
+  // Masks the named fields at any depth; a name found nowhere is an error, never a silent pass.
+  function maskFields(v, a, env) {
+    const root = ast(v, env), list = need(names(a.fields)), low = new Set(list.map(k => k.toLowerCase())), left = new Map(list.map(k => [k.toLowerCase(), k])), keep = Math.max(0, Math.min(8, parseInt(a.keep, 10) || 0));
+    const star = n => { const s = n.t === "str" ? n.v : n.t === "num" ? n.raw : null; return { t: "str", v: "***" + (s !== null && keep && s.length > keep * 2 ? s.slice(-keep) : "") }; };
+    const walk = n => { if (n.t === "arr") n.items.forEach(walk); else if (n.t === "obj") for (const it of n.items) if (low.has(it.k.toLowerCase())) { left.delete(it.k.toLowerCase()); if (!(it.v.t === "lit" && it.v.v === "null")) it.v = star(it.v); } else walk(it.v); };
+    walk(root);
+    if (left.size) throw new Error(T("Không thấy trường để che: {list}.", { list: [...left.values()].join(", ") }));
+    return JsonTool.stringify(root, "  ") + "\n";
+  }
+  function csv(v, a, env) {
+    const root = ast(v, env), items = root.t === "arr" ? root.items : [root], cols = [];
+    if (items.some(n => n.t !== "obj")) throw new Error(T("JSON phải là mảng các object (mỗi object 1 dòng)."));
+    const seen = new Set();
+    for (const n of items) for (const it of n.items) if (!seen.has(it.k)) { seen.add(it.k); cols.push(it.k); }
+    const val = n => !n || (n.t === "lit" && n.v === "null") ? null : n.t === "str" ? n.v : n.t === "num" ? n.raw : n.t === "lit" ? n.v : JsonTool.stringify(n, "");
+    return CsvSafe.row(cols, a.guard) + items.map(n => { const m = new Map(n.items.map(it => [it.k, it.v])); return CsvSafe.row(cols.map(c => val(m.get(c))), a.guard); }).join("");
+  }
 
   // args: [{ k, label, type: "text" | "check" | "select", def, options? }].
   const OPS = {
@@ -85,8 +127,12 @@ const RecipeOps = (() => {
     inflateRaw: { label: "Inflate (raw deflate)", group: "Nén", run: v => stream(v, "deflate-raw", true) },
     gzip: { label: "Gzip", group: "Nén", run: v => stream(v, "gzip", false) },
     deflate: { label: "Deflate (zlib)", group: "Nén", run: v => stream(v, "deflate", false) },
-    json: { label: "JSON format", group: "Dữ liệu", run: v => json(v, "  ") },
-    jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: v => json(v, "") },
+    json: { label: "JSON format", group: "Dữ liệu", run: (v, a, env) => json(v, "  ", env) },
+    jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: (v, a, env) => json(v, "", env) },
+    jsonPick: { label: "JSON: chỉ giữ trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường (a, b.c)", type: "text", def: "" }], run: (v, a, env) => pick(v, a.fields, env) },
+    jsonMask: { label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
+    csv: { label: "JSON → CSV", group: "Dữ liệu", args: [{ k: "guard", label: "Chặn công thức bảng tính", type: "check", def: true }], run: csv },
+    anon: { label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
     jsonEsc: { label: "JSON escape", group: "Dữ liệu", run: v => StrTools.jsonEscape(text(v)) },
     jsonUnesc: { label: "JSON unescape", group: "Dữ liệu", run: v => StrTools.jsonUnescape(text(v)) },
     jwt: { label: "JWT decode (không kiểm chữ ký)", group: "Dữ liệu", run: v => DevReport.jwt(text(v)).text },

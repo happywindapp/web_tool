@@ -32,6 +32,8 @@ const PvMarkdown = (() => {
     if (n.t === "a" && !/^#/.test(el.getAttribute("href") || "#")) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
     if (n.line) el.dataset.line = n.line;
     if (n.slug) el.dataset.slug = n.slug;
+    if (n.wiki !== undefined) el.dataset.wiki = n.wiki;
+    if (n.tag) { el.className = "md-tag"; el.dataset.tag = n.tag; }
     if (n.t === "code" && n.lang) el.dataset.mdLang = n.lang;
     el.append(...(n.c || []).map(build));
     return el;
@@ -165,7 +167,17 @@ const PvMarkdown = (() => {
     });
     v.el.addEventListener("click", e => {
       const a = e.target.closest("a");
-      if (!a) return;
+      if (!a) {
+        const tag = e.target.closest(".md-tag");
+        if (tag && (!canEdit() || e.ctrlKey || e.metaKey)) PowerTools.use(() => NotePanel.showTag(tag.dataset.tag));
+        return;
+      }
+      if (a.dataset.wiki !== undefined) {
+        e.preventDefault();
+        // Touch has no Ctrl key: a tap on a note link always opens it.
+        if (!canEdit() || e.ctrlKey || e.metaKey || SidePanelList.coarse()) NoteLinks.follow(v.srcId, a.dataset.wiki);
+        return;
+      }
       const href = a.getAttribute("href") || "";
       if (canEdit() && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
       if (href.startsWith("#")) { e.preventDefault(); jump(v, a); }
@@ -183,6 +195,7 @@ const PvMarkdown = (() => {
       if (flushed) pushNow();
       v.last = d;
       const built = d.empty ? [] : d.nodes.map(build), src = Docs.get(v.srcId);
+      built.forEach(el => NoteLinks.decorate(el, v.srcId));
       v.el.replaceChildren(...built);
       syncEditable();
       v.blk = d.empty && !src ? null : MdBlockEdit.index(built, d.empty ? [] : d.nodes, d.src ?? (src ? Docs.text(src) : ""));

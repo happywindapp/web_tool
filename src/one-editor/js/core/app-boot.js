@@ -107,6 +107,8 @@ function wireOneEditor() {
   SidePanels.lazy("problems", () => ProblemsPanel.init());
   SidePanels.lazy("git", () => GitPanel.init());
   SidePanels.lazy("todo", () => TodoPanel.init());
+  // A panel left open waits for the editor to be ready (its code is in the lazy bundle).
+  SidePanels.register("notes", { show: (_a, quiet) => { if (!quiet || document.body.classList.contains("ready")) PowerTools.use(() => NotePanel.show(quiet)); }, hide: () => { if (typeof NotePanel !== "undefined") NotePanel.hide(); } });
   SidePanels.lazy("timeline", () => TimelinePanel.init());
   ClipHistory.init();
   SidePanels.lazy("library", () => LibraryPanel.init());
@@ -160,6 +162,7 @@ function wireOneEditor() {
   // Before restore: tabs it drops keep their bookmarks.
   await BookmarkFiles.init();
   if (!NewWindow.active) await HotExit.restore();
+  NoteLinks.init();
   $("chkWrap").checked = CmSetup.settings.wrap;
   Views.applySettings();
   if (Prefs.get("minimap", false) === true) Actions.setMinimap(true);
@@ -191,6 +194,7 @@ function wireOneEditor() {
     Toolbar.sync();
     StatusBar.refresh();
     document.body.classList.add("ready");
+    if (SidePanels.visible("notes")) PowerTools.use(() => NotePanel.show(true));
     Backup.remind();
   });
 })();

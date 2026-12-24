@@ -91,9 +91,7 @@ const Explorer = (() => {
 
   function noteRow(d) {
     const del = () => {
-      if (!confirm(T("Xoá ghi chú “{name}”? Không khôi phục được.", { name: d.name }))) return;
-      Views.close(d.id, true);
-      Docs.remove(d.id);
+      if (confirm(T("Xoá ghi chú “{name}”?", { name: d.name }))) NoteLinks.remove(d);
     };
     const r = row("📝 " + d.name, T("Mở ghi chú"), () => openNote(d), [pinAct(Pinned.hasNote(d), T(PIN_ITEM), () => Pinned.toggleNote(d))]);
     r.menuExtra = [[T("Đổi tên…"), () => TabStrip.rename(d)], [T("Xoá"), del]];

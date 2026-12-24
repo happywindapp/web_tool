@@ -1,4 +1,4 @@
-// Replace in files: each target becomes an open tab first (folder files read from disk, closed notes reopened), then one undoable transaction — nothing is written to disk.
+// Replace in files: applies the edits picked in the preview (extras/replace-preview-dialog.js). Each target becomes an open tab first, then one undo step per tab — nothing is written to disk.
 const FindReplace = (() => {
   const why = d => d.hex || d.big ? T("tab chỉ xem (hex / file lớn)") : d.stale ? T("chưa đọc lại từ đĩa — bấm vào tab để cấp quyền rồi thay lại")
     : d.readOnly ? T("tab chỉ đọc") : PreviewPane.isPreview(d) ? T("tab preview") : "";
@@ -15,8 +15,8 @@ const FindReplace = (() => {
     return (g.doc = await FileOpen.open(file, handle, gi, false));
   }
 
-  function apply(doc, changes) {
-    const spec = { changes, userEvent: "input.replace.all" }, g = Views.groups.find(x => x.active === doc.id);
+  function apply(doc, changes, userEvent = "input.replace.all") {
+    const spec = { changes, userEvent, annotations: CM.commands.isolateHistory.of("full") }, g = Views.groups.find(x => x.active === doc.id);
     if (g) { g.view.dispatch(spec); return; }
     const tr = Docs.ensureState(doc).update(spec);
     doc.state = tr.state;
@@ -24,17 +24,24 @@ const FindReplace = (() => {
     Docs.edited(doc, true);
   }
 
-  // groups: Find in files results; matches are found again on the current text. → { replaced, files, skipped: ["name: reason"] }
-  async function run(groups, re, text, regex) {
-    const gi = Views.focused, out = { replaced: 0, files: 0, skipped: [] };
-    for (const g of groups) {
+  // A preview is only good for the exact text it was made from.
+  const sign = text => text.length + ":" + LocalHistory.sum(text);
+
+  // plans: [{ g: Find in files result, sign, edits }] with positions in the previewed text. → { replaced, files, skipped: ["name: reason"], changed: [plans whose text is not the previewed one] }
+  async function run(plans, stop = () => false) {
+    const gi = Views.focused, out = { replaced: 0, files: 0, skipped: [], changed: [] };
+    for (const p of plans) {
+      if (stop()) { out.stopped = true; break; }
+      const { g } = p;
       try {
+        // Checked before a folder file is opened, and again on the tab that is about to change.
+        const st = FindSources.stats(), now = await FindSources.current(g, st);
+        if (now != null && sign(now) !== p.sign) { out.changed.push(p); continue; }
         const doc = await docOf(g, gi), reason = doc ? why(doc) : T("không mở được");
         if (reason) { out.skipped.push(g.name + ": " + reason); continue; }
-        const edits = FindCore.edits(Docs.text(doc), re, text, regex);
-        if (!edits.length) { out.skipped.push(g.name + ": " + T("không còn kết quả (nội dung đã đổi)")); continue; }
-        apply(doc, edits);
-        out.replaced += edits.length;
+        if (sign(Docs.text(doc)) !== p.sign) { out.changed.push(p); continue; }
+        apply(doc, p.edits);
+        out.replaced += p.edits.length;
         out.files++;
       } catch (e) { out.skipped.push(g.name + ": " + e.message); }
     }
@@ -43,5 +50,5 @@ const FindReplace = (() => {
     return out;
   }
 
-  return { run };
+  return { run, why, sign, apply };
 })();

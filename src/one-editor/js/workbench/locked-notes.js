@@ -5,7 +5,13 @@ const Locks = (() => {
   // Hot exit calls this for every unlocked note with a password, just before writing it.
   const sealDoc = async d => ({ salt: d.crypt.salt, it: d.crypt.it, ...(await Crypt.seal(Docs.text(d), d.crypt.key)) });
   // Clones and result tabs (format, preview, translate…) of a note would show its text: closed when it locks.
-  const closeCopies = doc => Docs.list().filter(d => d.cloneOf === doc.id || (d.link && d.link.src === doc.id)).forEach(d => Views.close(d.id, true));
+  const copies = doc => Docs.list().filter(d => d !== doc && HotExit.fromSecret(d, x => x === doc));
+  function closeCopies(doc) {
+    const list = copies(doc);
+    // "edited" would keep a result as a plain note.
+    list.forEach(d => { d.edited = false; Views.close(d.id, true); if (Docs.get(d.id)) Docs.remove(d.id); });
+    Views.forget(new Set([doc.id, ...list.map(d => d.id)]));
+  }
 
   // Plain copies made before the password: local history snapshots and the text inside saved sessions.
   async function dropPlainCopies(doc) {
@@ -32,6 +38,8 @@ const Locks = (() => {
     const salt = Crypt.b64u(Crypt.salt());
     doc.crypt = { key: await Crypt.key(pw, Crypt.unb64u(salt)), salt, it: Crypt.ITER };
     Docs.update(doc, {});
+    // Their stored records still hold the plain text.
+    copies(doc).forEach(d => { d.pending = true; });
     await HotExit.flush();
     await dropPlainCopies(doc);
     StatusBar.msg(T("🔒 “{name}” giờ chỉ lưu dạng mã hoá. Quên mật khẩu là không mở lại được.", { name: doc.name }), "good");
@@ -39,6 +47,8 @@ const Locks = (() => {
 
   async function relock(doc) {
     if (!doc.crypt) { StatusBar.msg(T("Ghi chú này chưa có mật khẩu."), "warn"); return; }
+    const typed = copies(doc).filter(d => d.edited).length;
+    if (typed && !confirm(T("{n} tab kết quả của ghi chú này đã sửa tay sẽ bị đóng và bỏ. Khoá lại?", { n: typed }))) return;
     doc.sealed = await sealDoc(doc);
     doc.crypt = null;
     closeCopies(doc);

@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 const ctx = vm.createContext({ atob, btoa, TextDecoder });
-vm.runInContext(["js/core/paste-content-detect-pure.js", "js/core/my-library-import-export-pure.js", "js/core/profile-backup-pure.js", "js/editor/sticky-scroll-header.js", "js/editor/writing-spellcheck-typewriter.js"]
+vm.runInContext(["js/core/paste-content-detect-pure.js", "js/core/my-library-import-export-pure.js", "js/core/note-link-refs-pure.js", "js/core/profile-backup-pure.js", "js/editor/sticky-scroll-header.js", "js/editor/writing-spellcheck-typewriter.js"]
   .map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n") + "\n;Object.assign(globalThis, { PasteDetect, ProfileFile, Sticky, Writing });", ctx);
 const { PasteDetect: D, ProfileFile: F, Sticky, Writing } = ctx;
 const plain = v => JSON.parse(JSON.stringify(v));

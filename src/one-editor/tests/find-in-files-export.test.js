@@ -54,6 +54,26 @@ test("edits: literal replacement is verbatim, regex expands groups, names, \\n a
   eq(F.edits("x\ny", F.compile("^", { regex: true }), "// ", true).map(e => [e.from, e.to, e.insert]), [[0, 0, "// "], [2, 2, "// "]]);
 });
 
+test("replace preview: subset of the edits applied to the same text, groups / zero-length / Unicode / many lines", () => {
+  const apply = (text, edits) => [...edits].reverse().reduce((s, e) => s.slice(0, e.from) + e.insert + s.slice(e.to), text);
+  const text = "a1 a2 a3\nb1\n", all = F.edits(text, F.compile("(" + BS + "w)(" + BS + "d)", { regex: true }), "$2$1", true);
+  assert.equal(all.length, 4);
+  assert.equal(apply(text, all.filter((_, i) => i !== 1)), "1a a2 3a\n1b\n");
+  // Zero-length matches never land between the halves of an emoji.
+  const emoji = "🚀x", empty = F.edits(emoji, F.compile("z*", { regex: true }), "-", true);
+  eq(empty.map(e => e.from), [0, 2, 3]);
+  assert.equal(apply(emoji, empty), "-🚀-x-");
+  eq(F.matches(emoji, F.compile("z*", { regex: true })).count, 3);
+  assert.equal(apply("ệ 1\nệ 2", F.edits("ệ 1\nệ 2", F.compile("ệ", { word: true }), "ê", false)), "ê 1\nê 2");
+  const ml = "one\ntwo\nthree", me = F.edits(ml, F.compile("one" + BS + "ntwo", { regex: true }), "1" + BS + "n2", true);
+  assert.equal(apply(ml, me), "1\n2\nthree");
+  eq(F.editRow(ml, F.lineStarts(ml), me[0]), { line: 1, col: 0, pre: "", old: "one\ntwo", neu: "1\n2", post: "", cut: false });
+  const row = F.editRow("x".repeat(100) + "KEY tail\nnext", F.lineStarts("x".repeat(100) + "KEY tail\nnext"), { from: 100, to: 103, insert: "k" });
+  eq([row.pre.length, row.old, row.neu, row.post, row.cut], [60, "KEY", "k", " tail", true]);
+  assert.equal(F.edits("aaa", F.compile("a"), "b", false, 2), null);
+  assert.equal(F.edits("aaa", F.compile("a"), "b", false, 3).length, 3);
+});
+
 test("skip rules: binary extensions, .git / node_modules unless included, limits", () => {
   for (const n of ["logo.PNG", "a.zip", "x.dll", "doc.pdf", "f.woff2", "db.sqlite"]) assert.equal(F.binaryName(n), true, n);
   for (const n of ["app.js", "README.md", "data.json", "notes", "a.png.txt"]) assert.equal(F.binaryName(n), false, n);
@@ -61,7 +81,7 @@ test("skip rules: binary extensions, .git / node_modules unless included, limits
   assert.equal(F.skipDir(".git", false), true);
   assert.equal(F.skipDir("node_modules", true), false);
   assert.equal(F.skipDir("src", false), false);
-  eq(F.LIMITS, { fileBytes: 5242880, files: 20000, shownHits: 2000, countPerFile: 100000 });
+  eq(F.LIMITS, { fileBytes: 5242880, files: 20000, shownHits: 2000, countPerFile: 100000, editsPerFile: 200000 });
 });
 
 test("sliced: yields once the time budget is spent, stop() ends early, accepts async iterables", async () => {

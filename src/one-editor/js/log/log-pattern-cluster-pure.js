@@ -170,6 +170,6 @@ function logPatternPureFactory() {
     return slots.map(s => ({ distinct: s.map.size, capped: s.capped, top: [...s.map].sort((a, b) => b[1] - a[1]).slice(0, top).map(([x, n]) => [x.slice(0, 200), n]) }));
   }
 
-  return { core, mask, show, entries, change, analyse, rowsOf, valuesOf, WILD, BARS, MAX_KEEP };
+  return { core, mask, show, jsonLevel, entries, change, analyse, rowsOf, valuesOf, WILD, BARS, MAX_KEEP };
 }
 const LogPattern = logPatternPureFactory();

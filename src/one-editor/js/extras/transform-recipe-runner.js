@@ -8,7 +8,7 @@ const RecipeRun = (() => {
       const args = {};
       for (const a of RecipeOps.OPS[s.op].args || []) {
         const v = s.args && s.args[a.k];
-        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? v === true : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
+        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
       }
       return { op: s.op, on: s.on !== false, args };
     });
@@ -26,7 +26,7 @@ const RecipeRun = (() => {
   }
 
   // → { text, binary, states: [{ state: "ok" | "off" | "error" | "skip", kind, size, ms, error }], error: { i, message } | null }.
-  async function run(input, steps, now = () => performance.now()) {
+  async function run(input, steps, now = () => performance.now(), strict = false) {
     if (input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
     let v = input, error = null;
     const states = [];
@@ -34,18 +34,18 @@ const RecipeRun = (() => {
       const s = steps[i];
       if (error) { states.push({ state: "skip" }); continue; }
       if (!s.on) { states.push({ state: "off" }); continue; }
-      const t0 = now();
+      const t0 = now(), env = { strict };
       try {
-        const next = await RecipeOps.OPS[s.op].run(v, s.args);
+        const next = await RecipeOps.OPS[s.op].run(v, s.args, env);
         if (size(next) > RecipeOps.MAX_OUT) throw new Error(T("Kết quả vượt {mb} MB — dừng (chống zip bomb).", { mb: RecipeOps.MAX_OUT / 1048576 }));
         v = next;
-        states.push({ state: "ok", kind: typeof v === "string" ? "text" : "bytes", size: size(v), ms: Math.round(now() - t0) });
+        states.push({ state: "ok", kind: typeof v === "string" ? "text" : "bytes", size: size(v), ms: Math.round(now() - t0), ...(env.fixes && { fixes: env.fixes }) });
       } catch (e) {
         error = { i, message: e.message };
         states.push({ state: "error", error: e.message });
       }
     }
-    return { ...display(v), states, error };
+    return { ...(strict ? { raw: v } : display(v)), states, error };
   }
 
   return { clean, step, run, display, MAX_IN };

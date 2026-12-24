@@ -6,7 +6,7 @@ function sqlTabsPureFactory() {
   // RFC 4180: quoted fields with "" and line breaks, CRLF / LF; a trailing empty line is not a row.
   function parseCsv(text, sep) {
     const rows = [];
-    let row = [], f = "", i = 0, q = false;
+    let row = [], f = "", i = 0, q = false, from = 0;
     const n = text.length;
     while (i < n) {
       const c = text[i];
@@ -14,12 +14,13 @@ function sqlTabsPureFactory() {
         if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
         f += c; i++; continue;
       }
-      if (c === '"' && f === "") { q = true; i++; continue; }
+      if (c === '"' && f === "") { q = true; from = i; i++; continue; }
       if (c === sep) { row.push(f); f = ""; i++; continue; }
       if (c === "\r" || c === "\n") { row.push(f); rows.push(row); row = []; f = ""; i += c === "\r" && text[i + 1] === "\n" ? 2 : 1; continue; }
       f += c; i++;
     }
     if (f !== "" || row.length) { row.push(f); rows.push(row); }
+    if (q) rows.open = text.slice(0, from).split("\n").length;
     return rows;
   }
 
@@ -53,7 +54,7 @@ function sqlTabsPureFactory() {
     const cell = raw ? v => v === "" ? null : v : cellOf;
     // extra = lines with non-empty cells past the header (dropped).
     const body = all.slice(1).filter(r => r.length > 1 || r[0] !== ""), extra = body.filter(r => r.length > cols.length && r.slice(cols.length).some(v => v !== "")).length;
-    return { cols, rows: body.map(r => cols.map((c, i) => cell(r[i] ?? ""))), extra };
+    return { cols, rows: body.map(r => cols.map((c, i) => cell(r[i] ?? ""))), extra, ...(all.open && { open: all.open }) };
   }
 
   function uniq(names) {

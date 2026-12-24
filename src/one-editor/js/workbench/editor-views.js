@@ -126,7 +126,7 @@ const Views = (() => {
       for (const c of Docs.family(doc).slice(1)) { detach(c.id); Docs.remove(c.id); }
       // Notes stay in Docs (reopened by id); texts over 5 MB are not kept for reopening.
       const text = doc.kind === "note" ? "" : Docs.text(doc);
-      if (text.length <= 5e6 && !PreviewPane.isPreview(doc) && !Docs.isList(doc)) closed.push({ id, gi: where(id), kind: doc.kind, name: doc.name, lang: doc.lang, text, handle: doc.handle, stale: doc.stale, eol: doc.eol, bom: doc.bom, dirty: doc.dirty, readOnly: doc.readOnly, disk: doc.disk });
+      if (text.length <= 5e6 && !PreviewPane.isPreview(doc) && !Docs.isList(doc)) closed.push({ id, src: doc.link?.src, gi: where(id), kind: doc.kind, name: doc.name, lang: doc.lang, text, handle: doc.handle, stale: doc.stale, eol: doc.eol, bom: doc.bom, dirty: doc.dirty, readOnly: doc.readOnly, disk: doc.disk });
       if (closed.length > 20) closed.shift();
     }
     detach(id);
@@ -134,6 +134,9 @@ const Views = (() => {
     changed();
     return true;
   }
+
+  // Tabs that must not come back: a deleted note, results of a note that was locked.
+  const forget = ids => { for (let i = closed.length - 1; i >= 0; i--) if (ids.has(closed[i].id) || ids.has(closed[i].src)) closed.splice(i, 1); };
 
   function reopen() {
     const s = closed.pop();
@@ -215,7 +218,7 @@ const Views = (() => {
   }) });
 
   return {
-    init, setLayout, add, open, activate, close, reopen, togglePin, closeMany, move, shift, swap, where, other, activeDoc, applyEffect, replaceText,
+    init, setLayout, add, open, activate, close, reopen, forget, togglePin, closeMany, move, shift, swap, where, other, activeDoc, applyEffect, replaceText,
     revealLine, applySettings, snapshot, refresh, renderAll: () => groups.forEach(refresh), focus: i => setFocused(Math.min(Math.max(i | 0, 0), count - 1)),
     activeView: (i = focused) => groups[i].view, tabsOf: i => [...groups[i].tabs], groups,
     get focused() { return focused; }, get count() { return count; }, get layout() { return layout; }, onChange: f => listeners.push(f), onLint: f => lintFns.push(f),

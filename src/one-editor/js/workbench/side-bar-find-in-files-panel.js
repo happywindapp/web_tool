@@ -3,7 +3,7 @@ const SideBar = (() => {
   const box = $("sxResults"), input = $("sxQuery"), repl = $("sxReplace"), status = $("sxStatus");
   const LIMIT = FindCore.LIMITS.shownHits;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  // folded: groups the user collapsed (kept while results redraw); busy: a replace is running.
+  // folded: groups the user collapsed (kept while results redraw); busy: the replace preview is open.
   let gen = 0, cur = null, busy = false;
   const folded = new Set();
 
@@ -45,7 +45,7 @@ const SideBar = (() => {
 
   function groupEl(g) {
     const d = el("details", "sx-file"), s = el("summary"), rep = el("button", "ex-act", "⇄");
-    rep.title = T("Thay mọi kết quả trong file này");
+    rep.title = T("Xem trước rồi thay trong file này");
     rep.onclick = e => { e.preventDefault(); replace([g]); };
     s.append(el("span", "sx-doc", g.icon + " " + g.name), el("small", "sx-path", g.path), el("span", "sx-n", (g.more ? "≥ " : "") + I18n.num(g.count)), rep);
     s.title = g.path || g.name;
@@ -118,24 +118,14 @@ const SideBar = (() => {
     draw();
   }
 
-  async function replace(groups) {
+  // Nothing changes before the preview is confirmed.
+  function replace(groups) {
     const c = cur;
     if (!c || !groups.length || busy) return;
     if (!c.done) { StatusBar.msg(T("Chờ tìm xong (hoặc bấm Dừng) rồi mới thay."), "warn"); return; }
-    const n = groups.reduce((s, g) => s + g.count, 0), closed = groups.filter(g => !g.doc || Views.where(g.doc.id) < 0).length;
-    const ask = T("Thay {n} kết quả trong {files} file bằng “{text}”?", { n: I18n.num(n), files: I18n.num(groups.length), text: repl.value })
-      + (closed ? "\n" + T("{n} file chưa mở sẽ được mở thành tab rồi mới thay.", { n: closed }) : "")
-      + "\n" + T("Chưa ghi ra đĩa: xem lại rồi Ctrl+S từng file; Ctrl+Z trong tab để hoàn tác.");
-    if (!confirm(ask)) return;
-    let r;
     busy = true;
-    $("sxReplaceAll").disabled = true;
-    try { r = await FindReplace.run(groups, c.re, repl.value, c.regex); }
-    catch (e) { StatusBar.msg(T("Thay bị ngắt vì lỗi: {msg} — các tab đã thay vẫn giữ, Ctrl+Z để hoàn tác.", { msg: e.message }), "bad"); run(); return; }
-    finally { busy = false; }
-    const msg = T("Đã thay {n} chỗ trong {files} file — chưa lưu ra đĩa.", { n: I18n.num(r.replaced), files: r.files });
-    StatusBar.msg(msg + (r.skipped.length ? " " + T("Bỏ qua: {list}", { list: r.skipped.join("; ") }) : ""), r.skipped.length ? "warn" : "good");
-    run();
+    return PowerTools.use(() => ReplacePreview.open({ groups, re: c.re, regex: c.regex, query: input.value, repl: repl.value, partial: c.stopped || !!c.failed, files: c.st.files, onRepl: v => { repl.value = v; } }))
+      .then(applied => { if (applied) run(); }).finally(() => { busy = false; });
   }
 
   function init() {

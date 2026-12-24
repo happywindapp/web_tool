@@ -98,6 +98,15 @@ function logMergePureFactory() {
     return { gSrc: pick(gSrc), gStart: pick(gStart), gEnd: pick(gEnd), gTs: pick(gTs), gLvl: pick(gLvl) };
   }
 
+  // Texts + { fmt, off } → parsed sources in one order; time-only sources take the day of the earliest dated one. → { srcs, m, day0 }
+  function open(sources) {
+    let srcs = sources.map(s => parseSource(s.text, { fmt: s.fmt, off: s.off })), day = Infinity;
+    srcs.forEach(s => { if (!s.dateless) for (let i = 0; i < s.ts.length; i++) if (isFinite(s.ts[i])) { day = Math.min(day, s.ts[i]); break; } });
+    const day0 = isFinite(day) ? Math.floor(day / DAY) * DAY : 0;
+    if (isFinite(day)) srcs = srcs.map((s, k) => s.dateless && s.hits ? parseSource(sources[k].text, { fmt: sources[k].fmt, off: sources[k].off, day0 }) : s);
+    return { srcs, m: merge(srcs), day0 };
+  }
+
   const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // Groups whose lines match q (text / regex, case); link: ids found in those lines (ClOrdID 11 / 41, orderId, requestId…) pull in their other lines, 2 rounds. → Uint8Array keep per group.
   function filter(srcs, m, f) {
@@ -134,6 +143,6 @@ function logMergePureFactory() {
     return { size, t0, n, err, warn, first };
   }
 
-  return { compile, stamp, detect, offset, level, parseSource, merge, filter, histogram, AUTO, SIZES, MAX_BUCKETS, MAX_BUCKETS_S };
+  return { compile, stamp, detect, offset, level, parseSource, open, merge, filter, histogram, AUTO, SIZES, MAX_BUCKETS, MAX_BUCKETS_S };
 }
 const LogMerge = logMergePureFactory();

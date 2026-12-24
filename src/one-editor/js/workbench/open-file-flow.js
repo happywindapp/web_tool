@@ -21,7 +21,7 @@ const FileOpen = (() => {
   // show = false: added to view gi without switching to it (replace in files). The file read is the baseline DiskSync compares with.
   async function open(file, handle, gi, show = true) {
     const doc = await read(file, handle, gi, show);
-    if (doc && handle && !doc.disk) doc.disk = DiskSync.stamp(file);
+    if (doc && handle && !doc.disk) { doc.disk = DiskSync.stamp(file); if (doc.kind === "file" && !doc.hex && !doc.big && !doc.dirty && !doc.stale) DiskBase.set(doc, Docs.text(doc)); else if (doc.dirty) doc.diskGuess = true; }
     return doc;
   }
 
@@ -84,6 +84,7 @@ const FileOpen = (() => {
       const r = doc.hex ? { text: await HexDump.ofFile(file, binKind(doc.name) ? BIN_HEX : undefined), eol: "\n", bom: false, binary: true } : await LocalFs.readText(file, doc.enc && doc.enc !== "utf-8" ? doc.enc : undefined);
       if (!Docs.get(doc.id)) return;
       Object.assign(doc, { stale: false, disk: DiskSync.stamp(file), diskChanged: false, text: r.text, state: null, eol: r.eol, eolMixed: r.eolMixed, eolList: r.eolList, bom: r.bom, enc: r.enc, readOnly: r.binary || r.readOnly, detected: LangDetect.detect(doc.name, r.text) });
+      DiskBase.set(doc, r.binary ? null : r.text);
       const gi = Views.where(doc.id);
       if (gi >= 0 && Views.groups[gi].active === doc.id) Views.activate(gi, doc.id, false);
       Docs.update(doc, {});

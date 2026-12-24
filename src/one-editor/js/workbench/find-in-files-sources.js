@@ -30,6 +30,13 @@ const FindSources = (() => {
     return false;
   }
 
+  // The text a search result has now: live tab, or its file read again. null + a line in st.denied / st.errors when it cannot be read.
+  async function current(g, st) {
+    if (g.doc && Docs.get(g.doc.id)) return g.doc.stale && g.doc.handle ? staleText(g.doc, st) : Docs.text(g.doc);
+    if (!g.node) throw new Error(T("tab đã đóng"));
+    return textOf((await g.node.read()).file, st);
+  }
+
   async function* walk(node, heavy, st) {
     let kids;
     try { kids = await node.list(); } catch (e) { failed(st, node.path, e); return; }
@@ -71,5 +78,5 @@ const FindSources = (() => {
     }
   }
 
-  return { items, stats };
+  return { items, stats, current };
 })();

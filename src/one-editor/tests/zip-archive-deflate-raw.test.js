@@ -46,12 +46,15 @@ test("a corrupted entry fails its CRC; garbage is not a ZIP", async () => {
   await assert.rejects(Zip.read(new Blob([enc.encode("not a zip at all, just text")])), /ZIP/);
 });
 
+// Started from pwsh 7, its PSModulePath would hide Microsoft.PowerShell.Archive from Windows PowerShell 5.1.
+const PS_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "psmodulepath"));
+
 test("PowerShell Expand-Archive extracts what we write (UTF-8 names)", { skip: !onWindows }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oe-zip-"));
   try {
     const file = path.join(dir, "out.zip");
     fs.writeFileSync(file, Buffer.from(await (await Zip.create(SAMPLE)).arrayBuffer()));
-    execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${file}' -DestinationPath '${dir}'`]);
+    execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${file}' -DestinationPath '${dir}'`], { env: PS_ENV });
     assert.equal(fs.readFileSync(path.join(dir, "docs", "ghi chú tiếng Việt.txt"), "utf8"), "Xin chào\n".repeat(200));
     assert.deepEqual([...fs.readFileSync(path.join(dir, "bin.dat"))], [...SAMPLE[3].data]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
@@ -64,7 +67,7 @@ test("reads a ZIP made by PowerShell Compress-Archive", { skip: !onWindows }, as
     fs.writeFileSync(path.join(dir, "src", "a.txt"), "alpha ".repeat(500));
     fs.writeFileSync(path.join(dir, "src", "sub", "b.json"), '{"b":1}');
     const zip = path.join(dir, "ps.zip");
-    execFileSync("powershell", ["-NoProfile", "-Command", `Compress-Archive -Path '${path.join(dir, "src", "*")}' -DestinationPath '${zip}'`]);
+    execFileSync("powershell", ["-NoProfile", "-Command", `Compress-Archive -Path '${path.join(dir, "src", "*")}' -DestinationPath '${zip}'`], { env: PS_ENV });
     const items = await Zip.read(new Blob([fs.readFileSync(zip)]));
     const byName = Object.fromEntries(items.map(i => [i.name.replace(/\\/g, "/"), i]));
     assert.equal(text(await byName["a.txt"].bytes()), "alpha ".repeat(500));

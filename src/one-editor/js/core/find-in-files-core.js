@@ -1,6 +1,6 @@
 // Find in files, pure: regex from the options, every match with line / col, replacement edits ($1, $<name>, \n), folder skip rules and a time-sliced loop.
 const FindCore = (() => {
-  const LIMITS = { fileBytes: 5 * 1024 * 1024, files: 20000, shownHits: 2000, countPerFile: 100000 };
+  const LIMITS = { fileBytes: 5 * 1024 * 1024, files: 20000, shownHits: 2000, countPerFile: 100000, editsPerFile: 200000 };
   // Letters incl. Vietnamese (Latin-1 … Latin Extended-B, Latin Extended Additional): \b alone is ASCII-only.
   const WORD = /[0-9A-Za-z_À-ɏḀ-ỿ]/.source, isWord = new RegExp("^" + WORD + "$");
   const HEAVY_DIRS = new Set([".git", "node_modules"]);
@@ -14,6 +14,9 @@ const FindCore = (() => {
     if (o.word) src = (o.regex || isWord.test(q[0]) ? "(?<!" + WORD + ")" : "") + "(?:" + src + ")" + (o.regex || isWord.test(q.slice(-1)) ? "(?!" + WORD + ")" : "");
     return new RegExp(src, "gm" + (o.matchCase ? "" : "i"));
   }
+
+  // Step over a zero-length match; a surrogate pair (emoji) counts as one character, so nothing is inserted between its halves.
+  const step = (text, at) => at + (/^[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(text.substr(at, 2)) ? 2 : 1);
 
   function lineStarts(text) {
     const s = [0];
@@ -36,7 +39,7 @@ const FindCore = (() => {
     let count = 0, starts = null, li = -1, lineEnd = 0;
     re.lastIndex = 0;
     for (let m; (m = re.exec(text));) {
-      if (m[0] === "") re.lastIndex++;
+      if (m[0] === "") re.lastIndex = step(text, m.index);
       if (++count >= LIMITS.countPerFile) return { count, more: true, hits };
       if (hits.length >= keep) continue;
       starts ??= lineStarts(text);
@@ -63,15 +66,23 @@ const FindCore = (() => {
     });
   }
 
-  // → [{ from, to, insert }] for one CodeMirror transaction (each match its own change, so undo and cursors stay sane).
-  function edits(text, re, repl, regex) {
+  // → [{ from, to, insert }] for one CodeMirror transaction (each match its own change, so undo and cursors stay sane); null when there are more than `max`.
+  function edits(text, re, repl, regex, max = Infinity) {
     const out = [], r = regex ? unescape(repl) : repl;
     re.lastIndex = 0;
     for (let m; (m = re.exec(text));) {
-      if (m[0] === "") re.lastIndex++;
+      if (m[0] === "") re.lastIndex = step(text, m.index);
+      if (out.length >= max) return null;
       out.push({ from: m.index, to: m.index + m[0].length, insert: regex ? expand(m, r) : r });
     }
     return out;
+  }
+
+  // Before / after of one edit for the preview: context on its first and last line, long parts cut; "cut" = text left out in front.
+  function editRow(text, starts, e, ctx = 60, long = 400) {
+    const k = lineIndex(starts, e.from), a = Math.max(starts[k], e.from - ctx), end = text.indexOf("\n", e.to), b = Math.min(end < 0 ? text.length : end, e.to + ctx);
+    const clip = s => s.length > long ? own(s.slice(0, long)) + "…" : own(s);
+    return { line: k + 1, col: e.from - starts[k], pre: own(text.slice(a, e.from)), old: clip(text.slice(e.from, e.to)), neu: clip(e.insert), post: own(text.slice(e.to, b)), cut: a > starts[k] };
   }
 
   const skipDir = (name, heavy) => !heavy && HEAVY_DIRS.has(name);
@@ -90,5 +101,5 @@ const FindCore = (() => {
     return done;
   }
 
-  return { LIMITS, compile, matches, expand, edits, unescape, skipDir, binaryName, sliced, lineStarts, lineIndex };
+  return { LIMITS, compile, matches, expand, edits, editRow, unescape, skipDir, binaryName, sliced, lineStarts, lineIndex };
 })();

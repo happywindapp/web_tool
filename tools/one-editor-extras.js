@@ -7130,7 +7130,7 @@ const CronExplain = (() => {
   return { report, sentence };
 })();
 // CSV / TSV / JSON rows → INSERT (batched) or UPDATE … WHERE key, T-SQL or PostgreSQL; text only, values escaped per dialect. Pure.
-const DataSql = (() => {
+function dataSqlFactory() {
   const DEF = { dialect: "tsql", batch: 1000, table: "", key: "" };
   const NUM = /^-?(?:0|[1-9]\d{0,14})(?:\.\d+)?$/;
 
@@ -7209,7 +7209,8 @@ const DataSql = (() => {
   }
 
   return { DEF, read, build, lit, ident, tableName };
-})();
+}
+const DataSql = dataSqlFactory();
 // "SQL from data" settings for the active tab: dialect, INSERT batch size (remembered), table and key columns (this tab); linked SQL tabs re-run after OK.
 const SqlOptions = (() => {
   const { mk } = PowerUi;
@@ -7748,6 +7749,19 @@ const MdActions = (() => {
 
   return { fromUpdate, toTable, align, toc };
 })();
+// CSV cells for spreadsheets, pure: quoted when needed; text a spreadsheet would run as a formula gets an apostrophe in front (plain numbers stay numbers).
+function csvSafeFactory() {
+  const NUM = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+  const guard = s => /^[\s]*[=+\-@\t\r]/.test(s) && !NUM.test(s) ? "'" + s : s;
+  function cell(v, safe = true) {
+    if (v == null) return "";
+    const s = safe ? guard(String(v)) : String(v);
+    return /[",\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  const row = (list, safe) => list.map(v => cell(v, safe)).join(",") + "\n";
+  return { cell, row, guard };
+}
+const CsvSafe = csvSafeFactory();
 // Recipe operations (CyberChef style): each takes text or bytes (Uint8Array) and returns text or bytes; reuses LineOps / StrTools / Jwt / DevNum. No eval.
 const RecipeOps = (() => {
   const MAX_OUT = 50 * 1024 * 1024;
@@ -7803,7 +7817,49 @@ const RecipeOps = (() => {
   const lines = (v, fn) => { const t = text(v), nl = t.endsWith("\n"); return fn(t.replace(/\n$/, "").split("\n")).join("\n") + (nl ? "\n" : ""); };
   const unesc = s => s.replace(/\\(n|t|\\)/g, (a, c) => c === "n" ? "\n" : c === "t" ? "\t" : "\\");
   function regex(src, flags) { try { return new RegExp(src, flags); } catch (e) { throw new Error(T("Regex lỗi: {msg}", { msg: e.message })); } }
-  const json = (v, indent) => { const r = JsonTool.parse(text(v)); if (!r.ast) throw new Error(T("Chưa có JSON.")); return JsonTool.stringify(r.ast, indent) + (indent ? "\n" : ""); };
+  // The tolerant reader guesses: its repairs are counted for the pane, and refused in a batch (env.strict).
+  function ast(v, env) {
+    const r = JsonTool.parse(text(v)), bad = env?.strict ? r.fixes : r.fixes.filter(f => f.line > 0);
+    if (!r.ast) throw new Error(T("Chưa có JSON."));
+    if (bad.length && env?.strict && !bad[0].line) throw new Error(T("JSON có khoá trùng tên trong một object."));
+    if (bad.length && env?.strict) throw new Error(T("JSON lỗi ở dòng {line}: {msg}", { line: bad[0].line, msg: String(bad[0].msg).replace(/ → [^→]*$/, "") }));
+    if (env) env.fixes = (env.fixes || 0) + bad.length;
+    return r.ast;
+  }
+  const json = (v, indent, env) => JsonTool.stringify(ast(v, env), indent) + (indent ? "\n" : "");
+  const names = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+  const need = list => { if (!list.length) throw new Error(T("Chưa ghi tên trường nào.")); return list; };
+  // A key as written wins over a dotted path through nested objects.
+  function at(n, path) {
+    if (n?.t !== "obj") return undefined;
+    const own = n.items.find(it => it.k === path);
+    if (own) return own.v;
+    for (let i = path.indexOf("."); i > 0; i = path.indexOf(".", i + 1)) { const head = n.items.find(it => it.k === path.slice(0, i)), v = head && at(head.v, path.slice(i + 1)); if (v) return v; }
+    return undefined;
+  }
+  function pick(v, fields, env) {
+    const root = ast(v, env), list = need(names(fields)), one = n => ({ t: "obj", items: list.map(k => ({ k, v: at(n, k) })).filter(it => it.v) });
+    const out = root.t === "arr" ? { t: "arr", items: root.items.map(one) } : one(root);
+    if (!(out.t === "arr" ? out.items.some(x => x.items.length) || !out.items.length : out.items.length)) throw new Error(T("Không thấy trường nào trong: {list}.", { list: list.join(", ") }));
+    return JsonTool.stringify(out, "  ") + "\n";
+  }
+  // Masks the named fields at any depth; a name found nowhere is an error, never a silent pass.
+  function maskFields(v, a, env) {
+    const root = ast(v, env), list = need(names(a.fields)), low = new Set(list.map(k => k.toLowerCase())), left = new Map(list.map(k => [k.toLowerCase(), k])), keep = Math.max(0, Math.min(8, parseInt(a.keep, 10) || 0));
+    const star = n => { const s = n.t === "str" ? n.v : n.t === "num" ? n.raw : null; return { t: "str", v: "***" + (s !== null && keep && s.length > keep * 2 ? s.slice(-keep) : "") }; };
+    const walk = n => { if (n.t === "arr") n.items.forEach(walk); else if (n.t === "obj") for (const it of n.items) if (low.has(it.k.toLowerCase())) { left.delete(it.k.toLowerCase()); if (!(it.v.t === "lit" && it.v.v === "null")) it.v = star(it.v); } else walk(it.v); };
+    walk(root);
+    if (left.size) throw new Error(T("Không thấy trường để che: {list}.", { list: [...left.values()].join(", ") }));
+    return JsonTool.stringify(root, "  ") + "\n";
+  }
+  function csv(v, a, env) {
+    const root = ast(v, env), items = root.t === "arr" ? root.items : [root], cols = [];
+    if (items.some(n => n.t !== "obj")) throw new Error(T("JSON phải là mảng các object (mỗi object 1 dòng)."));
+    const seen = new Set();
+    for (const n of items) for (const it of n.items) if (!seen.has(it.k)) { seen.add(it.k); cols.push(it.k); }
+    const val = n => !n || (n.t === "lit" && n.v === "null") ? null : n.t === "str" ? n.v : n.t === "num" ? n.raw : n.t === "lit" ? n.v : JsonTool.stringify(n, "");
+    return CsvSafe.row(cols, a.guard) + items.map(n => { const m = new Map(n.items.map(it => [it.k, it.v])); return CsvSafe.row(cols.map(c => val(m.get(c))), a.guard); }).join("");
+  }
 
   // args: [{ k, label, type: "text" | "check" | "select", def, options? }].
   const OPS = {
@@ -7835,8 +7891,12 @@ const RecipeOps = (() => {
     inflateRaw: { label: "Inflate (raw deflate)", group: "Nén", run: v => stream(v, "deflate-raw", true) },
     gzip: { label: "Gzip", group: "Nén", run: v => stream(v, "gzip", false) },
     deflate: { label: "Deflate (zlib)", group: "Nén", run: v => stream(v, "deflate", false) },
-    json: { label: "JSON format", group: "Dữ liệu", run: v => json(v, "  ") },
-    jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: v => json(v, "") },
+    json: { label: "JSON format", group: "Dữ liệu", run: (v, a, env) => json(v, "  ", env) },
+    jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: (v, a, env) => json(v, "", env) },
+    jsonPick: { label: "JSON: chỉ giữ trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường (a, b.c)", type: "text", def: "" }], run: (v, a, env) => pick(v, a.fields, env) },
+    jsonMask: { label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
+    csv: { label: "JSON → CSV", group: "Dữ liệu", args: [{ k: "guard", label: "Chặn công thức bảng tính", type: "check", def: true }], run: csv },
+    anon: { label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
     jsonEsc: { label: "JSON escape", group: "Dữ liệu", run: v => StrTools.jsonEscape(text(v)) },
     jsonUnesc: { label: "JSON unescape", group: "Dữ liệu", run: v => StrTools.jsonUnescape(text(v)) },
     jwt: { label: "JWT decode (không kiểm chữ ký)", group: "Dữ liệu", run: v => DevReport.jwt(text(v)).text },
@@ -7867,7 +7927,7 @@ const RecipeRun = (() => {
       const args = {};
       for (const a of RecipeOps.OPS[s.op].args || []) {
         const v = s.args && s.args[a.k];
-        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? v === true : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
+        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
       }
       return { op: s.op, on: s.on !== false, args };
     });
@@ -7885,7 +7945,7 @@ const RecipeRun = (() => {
   }
 
   // → { text, binary, states: [{ state: "ok" | "off" | "error" | "skip", kind, size, ms, error }], error: { i, message } | null }.
-  async function run(input, steps, now = () => performance.now()) {
+  async function run(input, steps, now = () => performance.now(), strict = false) {
     if (input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
     let v = input, error = null;
     const states = [];
@@ -7893,18 +7953,18 @@ const RecipeRun = (() => {
       const s = steps[i];
       if (error) { states.push({ state: "skip" }); continue; }
       if (!s.on) { states.push({ state: "off" }); continue; }
-      const t0 = now();
+      const t0 = now(), env = { strict };
       try {
-        const next = await RecipeOps.OPS[s.op].run(v, s.args);
+        const next = await RecipeOps.OPS[s.op].run(v, s.args, env);
         if (size(next) > RecipeOps.MAX_OUT) throw new Error(T("Kết quả vượt {mb} MB — dừng (chống zip bomb).", { mb: RecipeOps.MAX_OUT / 1048576 }));
         v = next;
-        states.push({ state: "ok", kind: typeof v === "string" ? "text" : "bytes", size: size(v), ms: Math.round(now() - t0) });
+        states.push({ state: "ok", kind: typeof v === "string" ? "text" : "bytes", size: size(v), ms: Math.round(now() - t0), ...(env.fixes && { fixes: env.fixes }) });
       } catch (e) {
         error = { i, message: e.message };
         states.push({ state: "error", error: e.message });
       }
     }
-    return { ...display(v), states, error };
+    return { ...(strict ? { raw: v } : display(v)), states, error };
   }
 
   return { clean, step, run, display, MAX_IN };
@@ -7919,7 +7979,9 @@ const RecipeOp = (() => {
     const list = steps(c.id), r = await RecipeRun.run(t, list);
     const out = { text: r.text, view: { kind: "recipe", srcId: c.id, steps: list, text: r.text, binary: r.binary, states: r.states, failed: r.error } };
     if (r.error && !c.quiet) out.error = Object.assign(new Error(T("Recipe: bước {n} ({op}) lỗi — {msg}", { n: r.error.i + 1, op: T(RecipeOps.OPS[list[r.error.i].op].label), msg: r.error.message })), { warn: true });
-    else if (!list.length) out.notes = [T("Recipe chưa có bước nào — chọn “+ Thêm bước” trên pane.")];
+    const fixed = r.states.findIndex(s => s.fixes);
+    if (fixed >= 0) Object.assign(out, { tone: "warn", notes: [T("Bước {n} đã tự sửa {k} lỗi JSON khi đọc — kiểm lại giá trị.", { n: fixed + 1, k: I18n.num(r.states[fixed].fixes) })] });
+    if (!list.length) out.notes = [T("Recipe chưa có bước nào — chọn “+ Thêm bước” trên pane.")];
     return out;
   }
 
@@ -7971,9 +8033,9 @@ const RecipeOp = (() => {
 const PvRecipe = {
   create(p) {
     const { mk, button } = PowerUi, SHOW = 200000;
-    const add = mk("select", "rc-add"), savedSel = mk("select", "rc-saved"), saveBtn = button("💾", () => save()), dropBtn = button("🗑", () => drop()), shareBtn = button("🔗", () => RecipeOp.share(v.last?.srcId).catch(e => StatusBar.msg(e.message, "bad")));
+    const add = mk("select", "rc-add"), savedSel = mk("select", "rc-saved"), saveBtn = button("💾", () => save()), dropBtn = button("🗑", () => drop()), batchBtn = button("", () => v.last && RecipeBatchDialog.open(steps(), Docs.get(v.last.srcId)?.name)), shareBtn = button("🔗", () => RecipeOp.share(v.last?.srcId).catch(e => StatusBar.msg(e.message, "bad")));
     const list = mk("div", "rc-steps"), head = mk("div", "rc-out-head"), out = mk("pre", "rc-out");
-    const v = { el: mk("div", "pv-recipe"), tools: [add, savedSel, saveBtn, dropBtn, shareBtn], last: null, key: "" };
+    const v = { el: mk("div", "pv-recipe"), tools: [add, savedSel, saveBtn, dropBtn, batchBtn, shareBtn], last: null, key: "" };
     v.el.append(list, head, out);
     let drag = -1;
     // Steps come from the op state (updated at once), not from the last finished run.
@@ -8051,6 +8113,7 @@ const PvRecipe = {
     v.labels = () => {
       fillAdd();
       fillSaved();
+      Object.assign(batchBtn, { textContent: T("🗂 Nhiều file…"), title: T("Chạy recipe này cho nhiều tab / file / folder, tải kết quả thành ZIP") });
       Object.assign(saveBtn, { title: T("Lưu recipe (IndexedDB)") }); Object.assign(dropBtn, { title: T("Xoá recipe đang chọn") }); Object.assign(shareBtn, { title: T("Chép link chia sẻ: dữ liệu vào + các bước") });
       p.type.textContent = T("Recipe · {n} bước", { n: v.last ? v.last.steps.length : 0 });
       if (v.last) { v.key = ""; rows(); states(); }
@@ -8743,7 +8806,7 @@ function sqlTabsPureFactory() {
   // RFC 4180: quoted fields with "" and line breaks, CRLF / LF; a trailing empty line is not a row.
   function parseCsv(text, sep) {
     const rows = [];
-    let row = [], f = "", i = 0, q = false;
+    let row = [], f = "", i = 0, q = false, from = 0;
     const n = text.length;
     while (i < n) {
       const c = text[i];
@@ -8751,12 +8814,13 @@ function sqlTabsPureFactory() {
         if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
         f += c; i++; continue;
       }
-      if (c === '"' && f === "") { q = true; i++; continue; }
+      if (c === '"' && f === "") { q = true; from = i; i++; continue; }
       if (c === sep) { row.push(f); f = ""; i++; continue; }
       if (c === "\r" || c === "\n") { row.push(f); rows.push(row); row = []; f = ""; i += c === "\r" && text[i + 1] === "\n" ? 2 : 1; continue; }
       f += c; i++;
     }
     if (f !== "" || row.length) { row.push(f); rows.push(row); }
+    if (q) rows.open = text.slice(0, from).split("\n").length;
     return rows;
   }
 
@@ -8790,7 +8854,7 @@ function sqlTabsPureFactory() {
     const cell = raw ? v => v === "" ? null : v : cellOf;
     // extra = lines with non-empty cells past the header (dropped).
     const body = all.slice(1).filter(r => r.length > 1 || r[0] !== ""), extra = body.filter(r => r.length > cols.length && r.slice(cols.length).some(v => v !== "")).length;
-    return { cols, rows: body.map(r => cols.map((c, i) => cell(r[i] ?? ""))), extra };
+    return { cols, rows: body.map(r => cols.map((c, i) => cell(r[i] ?? ""))), extra, ...(all.open && { open: all.open }) };
   }
 
   function uniq(names) {
@@ -9072,10 +9136,10 @@ const PvSql = {
   create(p) {
     const { mk, button } = PowerUi, CELL = 300;
     const box = mk("textarea", "sql-box", null, { spellcheck: false, rows: 4, autocomplete: "off" });
-    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
+    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), dashB = button("", () => DashOp.fromSql(v.last.srcId, Views.other(Views.where(p.doc)))), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, stopB, csvB, jsonB, tabB, erdB, linkB);
+    actions.append(runB, stopB, csvB, jsonB, tabB, dashB, erdB, linkB);
     const tables = mk("div", "sql-tables"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid");
     const v = { el: mk("div", "pv-sql"), tools: [], last: null };
     v.el.append(tables, box, actions, info, grid);
@@ -9120,7 +9184,7 @@ const PvSql = {
 
     function result(d) {
       const r = d.result;
-      [csvB, jsonB, tabB].forEach(b => { b.disabled = !r?.cols.length; });
+      [csvB, jsonB, tabB, dashB].forEach(b => { b.disabled = !r?.cols.length; });
       if (d.bad) {
         info.replaceChildren(mk("div", "rx-bad", "✖ " + d.bad + (d.at.line ? " — " + T("dòng {line}, cột {col}", d.at) : "")));
         if (d.at.line && document.activeElement !== box) {
@@ -9163,6 +9227,7 @@ const PvSql = {
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải kết quả (tới 100.000 dòng)");
       jsonB.textContent = "⬇ JSON"; jsonB.title = T("Tải kết quả (tới 100.000 dòng)");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở kết quả (tới 100.000 dòng) thành tab CSV");
+      dashB.textContent = "📊 Dashboard"; dashB.title = T("Mở kết quả này thành tab CSV rồi dựng dashboard");
       erdB.textContent = T("🗺 Vẽ ERD"); erdB.title = T("Sinh sơ đồ Mermaid erDiagram từ các bảng hiện tại");
       linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ: các tab dữ liệu + câu SQL");
       box.placeholder = T("SELECT … FROM bảng — Ctrl+Enter để chạy");
@@ -9180,7 +9245,7 @@ const PvSql = {
   },
 };
 // Fake records, pure: from a JSON Schema (type / format / enum / const / min–max / simple pattern / required / items / $ref "#/…" / oneOf / anyOf / allOf) or a column list "id:uuid, name:name"; seeded ⇒ the same seed gives the same rows. English, fake.
-const FakeData = (() => {
+function fakeDataFactory() {
   const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000, MAX_DEREF = 20000, MAX_CHARS = 20000000;
   const FIRST = ["Alex", "Blair", "Casey", "Drew", "Emery", "Finley", "Gray", "Harper", "Indy", "Jordan", "Kai", "Logan", "Morgan", "Noel", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Taylor"];
   const LAST = ["Carter", "Novak", "Lin", "Patel", "Stone", "Rivera", "Brooks", "Hayes", "Kim", "Moreno", "Walsh", "Ortiz", "Fischer", "Nakamura", "Silva", "Reed", "Ellis", "Vance", "Shaw", "Duarte"];
@@ -9189,10 +9254,9 @@ const FakeData = (() => {
   const STATUS = ["NEW", "OPEN", "FILLED", "CANCELED", "REJECTED"], SIDES = ["BUY", "SELL"], CCY = ["USD", "EUR", "JPY", "GBP", "VND"];
 
   // FNV-1a of the seed → mulberry32.
-  function rng(seed) {
-    let h = 0x811c9dc5;
-    for (const ch of String(seed)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
-    let a = h >>> 0;
+  const hash = seed => { let h = 0x811c9dc5; for (const ch of String(seed)) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
+  const rng = seed => rngFrom(hash(seed));
+  function rngFrom(a) {
     const next = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const int = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1));
     return { next, int, pick: list => list[int(0, list.length - 1)] };
@@ -9222,6 +9286,7 @@ const FakeData = (() => {
     [/symbol|ticker/i, "ticker"], [/account|acct/i, "account"], [/city/i, "city"], [/country/i, "country"], [/currency|ccy/i, "currency"], [/side/i, "side"], [/status|state/i, "status"],
     [/url|link|website/i, "url"], [/ip(_?addr)?$/i, "ip"], [/desc|note|comment|text|title/i, "sentence"]];
   const NUM_BY_NAME = [[/price|amount|total|value|px/i, "price"], [/qty|quantity|size|volume/i, "qty"]];
+  const guess = (name, num) => byName(name, num ? NUM_BY_NAME : BY_NAME);
   const byName = (name, table) => table.find(([re]) => re.test(name || ""))?.[1];
 
   // Column list: "id:uuid, name, amount:price" (no kind ⇒ guess from the name, else word).
@@ -9367,8 +9432,9 @@ const FakeData = (() => {
     return [cols.join(","), ...rows.map(o => cols.map(c => cell(o && typeof o === "object" && !Array.isArray(o) ? o[c] : o)).join(","))].join("\n") + "\n";
   }
 
-  return { MAX_ROWS, KINDS: Object.keys(KINDS), rng, parseCols, fromColumns, fromPattern, fromSchema, toCsv };
-})();
+  return { MAX_ROWS, KINDS: Object.keys(KINDS), KIND: KINDS, hash, rng, rngFrom, guess, parseCols, fromColumns, fromPattern, fromSchema, toCsv };
+}
+const FakeData = fakeDataFactory();
 // "fake-data" op: a JSON Schema tab (or any tab, by columns) → N fake rows as JSON / CSV; settings in the pane bar: rows, seed, format, mode, columns.
 const FakeOp = (() => {
   const DEF_COLS = "id:uuid, name:name, email:email, phone:phone, opened:date, symbol:ticker, account:account, side:side, qty:qty, price:price, active:bool";
@@ -9865,7 +9931,7 @@ const PowerOps = (() => {
   function init() {
     if (inited) return;
     inited = true;
-    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, slides: PvSlides, tplfill: PvTemplateFill, logpat: PvLogPattern };
+    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, datagen: PvDataGen, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, recon: PvRecon, trace: PvTrace, dash: PvDash, notegraph: PvNoteGraph, api: PvApi, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, slides: PvSlides, tplfill: PvTemplateFill, logpat: PvLogPattern };
     for (const [k, v] of Object.entries(V)) PreviewPane.addView(k, v);
     RegexMarks.init();
   }
@@ -9902,9 +9968,9 @@ const PowerOps = (() => {
 
   return { init, cron, sqlInsert: sql("insert"), sqlUpdate: sql("update"), sqlOpts, schema, invisible,
     recipe: (t, c) => RecipeOp.run(t, c), regex: (t, c) => RegexOp.run(t, c), run: (t, c) => RunCode.run(t, c), codeImage: (t, c) => CodeImageOp.run(t, c), syntaxCheck: (t, c) => SyntaxCheckOp.run(t, c),
-    sqlQuery: (t, c) => SqlOp.run(t, c), fakeData: (t, c) => FakeOp.run(t, c), office: (t, c) => OfficeOp.run(t, c),
+    sqlQuery: (t, c) => SqlOp.run(t, c), fakeData: (t, c) => FakeOp.run(t, c), dataGen: (t, c) => DataGenOp.run(t, c), office: (t, c) => OfficeOp.run(t, c),
     logMerge: (t, c) => LogMergeOp.run(t, c), fixLifecycle: (t, c) => FixLifeOp.run(t, c), swiftDetail: (t, c) => SwiftOp.run(t, c),
-    curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
+    curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), reconcile: (t, c) => ReconOp.run(t, c), traceLatency: (t, c) => TraceOp.run(t, c), dashboard: (t, c) => DashOp.run(t, c), noteGraph: (t, c) => NoteGraph.run(t, c), apiStudio: (t, c) => ApiStudio.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
     har: (t, c) => HarOp.run(t, c), schemaValidate: (t, c) => SchemaOp.run(t, c), openapiDiff: (t, c) => ApiDiffOp.run(t, c), eml: (t, c) => EmlOp.run(t, c),
     aiSummarize: (t, c) => LocalAiOps.run("summarize", t, c), aiExplain: (t, c) => LocalAiOps.run("explain", t, c), aiProofread: (t, c) => LocalAiOps.run("proofread", t, c),
     anonymize: (t, c) => AnonOp.run(t, c), sqlErd: (t, c) => SqlDdlOp.run(t, c), slides: t => PvSlides.run(t),
@@ -10073,6 +10139,15 @@ function logMergePureFactory() {
     return { gSrc: pick(gSrc), gStart: pick(gStart), gEnd: pick(gEnd), gTs: pick(gTs), gLvl: pick(gLvl) };
   }
 
+  // Texts + { fmt, off } → parsed sources in one order; time-only sources take the day of the earliest dated one. → { srcs, m, day0 }
+  function open(sources) {
+    let srcs = sources.map(s => parseSource(s.text, { fmt: s.fmt, off: s.off })), day = Infinity;
+    srcs.forEach(s => { if (!s.dateless) for (let i = 0; i < s.ts.length; i++) if (isFinite(s.ts[i])) { day = Math.min(day, s.ts[i]); break; } });
+    const day0 = isFinite(day) ? Math.floor(day / DAY) * DAY : 0;
+    if (isFinite(day)) srcs = srcs.map((s, k) => s.dateless && s.hits ? parseSource(sources[k].text, { fmt: sources[k].fmt, off: sources[k].off, day0 }) : s);
+    return { srcs, m: merge(srcs), day0 };
+  }
+
   const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // Groups whose lines match q (text / regex, case); link: ids found in those lines (ClOrdID 11 / 41, orderId, requestId…) pull in their other lines, 2 rounds. → Uint8Array keep per group.
   function filter(srcs, m, f) {
@@ -10109,13 +10184,13 @@ function logMergePureFactory() {
     return { size, t0, n, err, warn, first };
   }
 
-  return { compile, stamp, detect, offset, level, parseSource, merge, filter, histogram, AUTO, SIZES, MAX_BUCKETS, MAX_BUCKETS_S };
+  return { compile, stamp, detect, offset, level, parseSource, open, merge, filter, histogram, AUTO, SIZES, MAX_BUCKETS, MAX_BUCKETS_S };
 }
 const LogMerge = logMergePureFactory();
 // "log-merge" op: several log tabs → one timeline (Blob Worker: parse, sort, filter, histogram), the merged text in the result tab (first rows), the pane pages through the rest.
 // Worker side (stringified): load parses the sources once; view filters + buckets; rows / text read the merged order.
 function logMergeWorkerHandlers() {
-  const P = LogMerge, DAY = 86400000;
+  const P = LogMerge;
   let srcs = [], m = null, kept = null, rowStart = null, owner = "";
   const letter = k => String.fromCharCode(65 + k);
 
@@ -10128,12 +10203,8 @@ function logMergeWorkerHandlers() {
   return {
     // d.sources: [{ text, fmt, off }]; time-only sources take the day of the earliest dated one.
     load(d) {
-      srcs = d.sources.map(s => P.parseSource(s.text, { fmt: s.fmt, off: s.off }));
-      let day = Infinity;
-      srcs.forEach(s => { if (!s.dateless) for (let i = 0; i < s.ts.length; i++) if (isFinite(s.ts[i])) { day = Math.min(day, s.ts[i]); break; } });
-      const day0 = isFinite(day) ? Math.floor(day / DAY) * DAY : 0;
-      if (isFinite(day)) srcs = srcs.map((s, k) => s.dateless && s.hits ? P.parseSource(d.sources[k].text, { fmt: d.sources[k].fmt, off: d.sources[k].off, day0: Math.floor(day / DAY) * DAY }) : s);
-      m = P.merge(srcs);
+      const r = P.open(d.sources), day0 = r.day0;
+      srcs = r.srcs; m = r.m;
       kept = null;
       return { day0, sources: srcs.map(s => ({ fmt: s.fmt, hits: s.hits, lines: s.lines.length, dateless: s.dateless, rolls: s.rolls })), groups: m.gSrc.length };
     },
@@ -10210,17 +10281,21 @@ const LogMergeOp = (() => {
   }
   const settingOf = (o, d) => o.sources.find(s => s.n === d.name) || { n: d.name, fmt: "", off: "" };
 
+  // Time format + offset per source, checked. → { conf, offs (ms) }
+  function settings(o, list) {
+    const conf = list.map(d => settingOf(o, d)), offs = conf.map(s => LogMerge.offset(s.off || "0")), badOff = offs.findIndex(x => isNaN(x));
+    if (badOff >= 0) throw Object.assign(new Error(T("Lệch giờ “{v}” của {name} không đọc được — dạng +7h, -150ms, 2s.", { v: conf[badOff].off, name: list[badOff].name })), { warn: true });
+    for (const s of conf) if (s.fmt && s.fmt[0] !== "@") try { LogMerge.compile(s.fmt); } catch { throw Object.assign(new Error(T("Định dạng giờ “{f}” cần ít nhất HH và mm (vd yyyy-MM-dd HH:mm:ss.SSS).", { f: s.fmt })), { warn: true }); }
+    return { conf, offs };
+  }
+
   // One merge at a time: the worker holds a single loaded set.
   const run = (t, c) => (chain = chain.then(() => runOne(c), () => runOne(c)));
   async function runOne(c) {
     const src = Docs.get(c.id);
     // A queued run whose source tab was closed meanwhile.
     if (!src) throw Object.assign(new Error(T("Tab nguồn của kết quả này đã đóng.")), { warn: true });
-    const o = opts(c.id), list = sources(src, o), conf = list.map(d => settingOf(o, d));
-    const offs = conf.map(s => LogMerge.offset(s.off || "0"));
-    const badOff = conf.findIndex((s, i) => isNaN(offs[i]));
-    if (badOff >= 0) throw Object.assign(new Error(T("Lệch giờ “{v}” của {name} không đọc được — dạng +7h, -150ms, 2s.", { v: conf[badOff].off, name: list[badOff].name })), { warn: true });
-    for (const s of conf) if (s.fmt && s.fmt[0] !== "@") try { LogMerge.compile(s.fmt); } catch { throw Object.assign(new Error(T("Định dạng giờ “{f}” cần ít nhất HH và mm (vd yyyy-MM-dd HH:mm:ss.SSS).", { f: s.fmt })), { warn: true }); }
+    const o = opts(c.id), list = sources(src, o), { conf, offs } = settings(o, list);
     if (o.q && o.regex) try { new RegExp(o.q); } catch (e) { throw Object.assign(new Error(T("Regex lỗi: {msg}", { msg: e.message })), { warn: true }); }
     setBusy(1);
     try {
@@ -10279,7 +10354,7 @@ const LogMergeOp = (() => {
       n => T("🔗 Đã chép link gộp log ({n} ký tự) — mở link là gộp lại các nguồn.", { n }));
   }
 
-  return { run, set, stop, opts, rows, openTab, share, candidates, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
+  return { run, set, stop, opts, rows, openTab, share, candidates, sources, settings, settingOf, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
 })();
 // Log merge pane: filter bar; sources (tick, time format, offset, 📂 add files); histogram (ERROR / WARN stacked, click ⇒ that range); merged rows paged by 1,000 — click ⇒ the source line.
 const PvLogMerge = {
@@ -10288,9 +10363,9 @@ const PvLogMerge = {
     const q = mk("input", "dq-input lm-q", null, { type: "text", spellcheck: false, autocomplete: "off" });
     const box = () => { const l = mk("label", "chk"), c = mk("input", "", null, { type: "checkbox" }), t = mk("span"); l.append(c, t); return { l, c, t }; };
     const rx = box(), cs = box(), link = box(), unit = mk("select", "lm-unit");
-    const go = button("", () => send()), stop = button("", () => LogMergeOp.stop()), open = button("", () => v.last && LogMergeOp.openTab(v.last.srcId)), share = button("", () => v.last && LogMergeOp.share(v.last.srcId));
+    const go = button("", () => send()), stop = button("", () => LogMergeOp.stop()), open = button("", () => v.last && LogMergeOp.openTab(v.last.srcId)), share = button("", () => v.last && LogMergeOp.share(v.last.srcId)), trace = button("", () => v.last && TraceOp.fromMerge(v.last.srcId));
     const file = mk("input", "", null, { type: "file", multiple: true, hidden: true });
-    const v = { el: mk("div", "pv-logmerge"), tools: [q, rx.l, cs.l, link.l, unit, go, stop, open, share], last: null, start: 0 };
+    const v = { el: mk("div", "pv-logmerge"), tools: [q, rx.l, cs.l, link.l, unit, go, stop, open, trace, share], last: null, start: 0 };
     const srcBox = mk("div", "lm-src"), hist = mk("div", "lm-hist"), range = mk("div", "lm-range"), nav = mk("div", "lm-nav"), list = mk("div", "lm-list");
     const prev = button("◀", () => page(Math.max(0, v.start - PAGE), true)), next = button("▶", () => page(v.start + PAGE, true)), pos = mk("span", "lm-pos");
     nav.append(prev, pos, next);
@@ -10395,6 +10470,7 @@ const PvLogMerge = {
       go.textContent = T("▶ Gộp"); go.title = T("Gộp lại theo thời gian");
       stop.textContent = T("■ Dừng"); stop.title = T("Dừng gộp (huỷ Worker)");
       open.textContent = T("⧉ Mở thành tab"); open.title = T("Mở toàn bộ log đã gộp (theo bộ lọc) thành 1 tab");
+      trace.textContent = "⏱ Trace"; trace.title = T("Phân tích trace, độ trễ, waterfall từ các nguồn này");
       share.textContent = T("🔗 Link"); share.title = T("Chép link chia sẻ: các log nguồn + định dạng, lệch giờ, bộ lọc");
       if (v.last) render();
     };
@@ -11058,7 +11134,7 @@ const CurlConv = (() => {
   const pairs = text => text.split("&").filter(Boolean).map(p => { const e = p.indexOf("="); return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
   function splitUrl(raw, notes) {
     let url = raw;
-    if (!/^[a-z][\w+.-]*:\/\//i.test(url)) { url = "http://" + url; notes.push({ code: "noScheme" }); }
+    if (!/^(?:[a-z][\w+.-]*:\/\/|\{\{)/i.test(url)) { url = "http://" + url; notes.push({ code: "noScheme" }); }
     const hash = url.indexOf("#"), base = hash >= 0 ? url.slice(0, hash) : url, q = base.indexOf("?");
     const query = q < 0 ? [] : pairs(base.slice(q + 1));
     return { url, base: q < 0 ? base : base.slice(0, q), query };
@@ -11122,7 +11198,7 @@ const CurlConv = (() => {
 
   function finish(req) {
     const ct = (header(req.headers, "Content-Type") || [])[1] || "";
-    req.bodyKind = req.form.length ? "multipart" : req.body === null ? "" : /json/i.test(ct) || req.json || /^\s*[[{]/.test(req.body) && isJson(req.body) ? "json" : /x-www-form-urlencoded/i.test(ct) || (!ct && /^[^\s=&]+=[^\s]*(?:&[^\s=&]+=[^\s]*)*$/.test(req.body)) ? "form" : "text";
+    req.bodyKind = req.form.length ? "multipart" : req.body === null ? "" : /json/i.test(ct) || req.json || /^\s*[[{]/.test(req.body) && isJson(req.body) ? "json" : /x-www-form-urlencoded/i.test(ct) || (!ct && /^[^\s=&]+=[^\s&]*(?:&[^\s=&]+=[^\s&]*)*$/.test(req.body)) ? "form" : "text";
     req.pretty = req.bodyKind === "json" && isJson(req.body) ? JSON.stringify(JSON.parse(req.body), null, 2) : req.body;
     if (req.bodyKind === "json" && !isJson(req.body)) req.notes.push({ code: "badJson" });
     return req;
@@ -11133,7 +11209,7 @@ const CurlConv = (() => {
   function parseHttp(text) {
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     let i = 0;
-    while (i < lines.length && (/^\s*(?:#|\/\/|@\w+\s*=)/.test(lines[i]) || !lines[i].trim())) i++;
+    while (i < lines.length && (/^\s*(?:#|\/\/|@[\w.-]+\s*=)/.test(lines[i]) || !lines[i].trim())) i++;
     const m = /^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)\s+(\S+)(?:\s+HTTP\/[\d.]+)?\s*$/i.exec(lines[i] || "");
     if (!m) throw Object.assign(new Error("noHttp"), { code: "noHttp" });
     const notes = [], headers = [];
@@ -11145,7 +11221,7 @@ const CurlConv = (() => {
     return finish({ method: m[1].toUpperCase(), url: u.url, base: u.base, query: u.query, headers, body, form: [], notes, dialect: "http" });
   }
   // One way to match each line: blank lines go to \s*, comment / variable lines to the group (overlap backtracks exponentially).
-  const isHttp = text => /^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
+  const isHttp = text => /^\s*(?:(?:#|\/\/|@[\w.-]+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
 
   return { parse, parseHttp, isHttp, words, SECRET, TARGETS, LANG, header };
 })();
@@ -14562,17 +14638,17 @@ const TableOps = (() => {
     return { cols: head.map((h, i) => text(h) || "col" + (i + 1)), rows };
   }
 
-  // One row per distinct `row` value, one column per distinct `col` value (order first seen); cells = agg of `val` (count: rows with a value).
+  // One row per distinct `row` value, one column per distinct `col` value (order first seen; no `col` ⇒ one column); cells = agg of `val` (count: rows with a value).
   function pivot(t, o) {
-    const r = need(t, o.row, "row"), c = need(t, o.col, "column"), v = o.agg === "count" && !o.val ? -1 : need(t, o.val, "value");
+    const r = need(t, o.row, "row"), c = o.col || !o.one ? need(t, o.col, "column") : -1, v = o.agg === "count" && !o.val ? -1 : need(t, o.val, "value");
     const rowKeys = new Map(), colKeys = new Map(), cells = new Map();
-    let skipped = 0;
+    let skipped = 0, blank = 0;
     for (const row of t.rows) {
-      const rk = text(row[r]), ck = text(row[c]);
+      const rk = text(row[r]), ck = c < 0 ? "" : text(row[c]);
       if (!rowKeys.has(rk)) rowKeys.set(rk, rowKeys.size);
       if (!colKeys.has(ck)) colKeys.set(ck, colKeys.size);
       const x = v < 0 ? 1 : row[v];
-      if (x == null || x === "") continue;
+      if (x == null || (typeof x === "string" && !x.trim())) { blank++; continue; }
       const n = typeof x === "number" ? x : NUMBER.test(String(x).trim()) ? +String(x).trim() : NaN;
       if (o.agg !== "count" && Number.isNaN(n)) { skipped++; continue; }
       const k = rowKeys.get(rk) + "," + colKeys.get(ck), a = cells.get(k) || { sum: 0, count: 0, min: Infinity, max: -Infinity };
@@ -14584,7 +14660,7 @@ const TableOps = (() => {
     const value = a => !a ? null : o.agg === "count" ? a.count : o.agg === "avg" ? round(a.sum / a.count) : o.agg === "sum" ? round(a.sum) : a[o.agg];
     const cols = [t.cols[r], ...[...colKeys.keys()].map(k => k || "(empty)")];
     const rows = [...rowKeys.keys()].map((rk, i) => [rk, ...[...colKeys.keys()].map((ck, j) => value(cells.get(i + "," + j)))]);
-    return { cols, rows, skipped };
+    return { cols, rows, skipped, blank, keys: [...colKeys.keys()] };
   }
 
   // Id columns stay, every other column becomes a (key, value) row.
@@ -14911,7 +14987,7 @@ const TableCmpOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(right)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link so sánh bảng ({n} ký tự) — mở link là nạp 2 bảng và so lại.", { n }));
   }
 
-  return { run, set, page, csvOf, fill, share, opts, candidates };
+  return { run, set, page, csvOf, fill, share, opts, candidates, sideOf };
 })();
 // Table compare pane: right table · key / compared / fill columns · trim, ignore case, tolerance · summary chips (= filter) · grid with changed cells marked (first 1000 rows) · ⬇ CSV · ⧉ tab · ⇢ Match & Fill · 🔗 link. Text nodes only.
 const PvTableCmp = {
@@ -15419,7 +15495,10 @@ function harModelFactory(SECRET) {
   const str = v => typeof v === "string" ? v : v == null ? "" : String(v);
   const num = v => typeof v === "number" && isFinite(v) ? v : -1;
   const pairs = list => arr(list).filter(x => x && typeof x === "object").map(x => [str(x.name), str(x.value)]);
-  const isSecret = k => SECRET.test(k) || /(?:api|access|private)[_-]?key|^auth|^sig$|^session/i.test(k);
+  // Names are read as words: "authKey", "X-Session-Id", "user_pwd" match, "author" and "max_tokens" do not.
+  const NAMES = /(?:^|_)(?:pwd|passwd|passcode|passphrase|credentials?|otp|cvv|cvc|jwt|auth|authentication|authorization)(?:_|$)|(?:^|_)(?:pass|pin)$|^sig$|^(?:x_)?session|(?:api|access|private|subscription|auth|shared|signing|encryption)_?key(?:_|$)/;
+  const COUNTS = /^(?:max|min|total|prompt|completion|input|output|num|cached|reasoning)_(?:\w+_)?tokens$|^tokens?_(?:type|count|limit|usage)$/;
+  const isSecret = k => { const w = k.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9]+/g, "_"); return !COUNTS.test(w) && (SECRET.test(k) || NAMES.test(w)); };
 
   function typeOf(e) {
     const r = RES[str(e._resourceType).toLowerCase()];
@@ -15531,7 +15610,7 @@ function harModelFactory(SECRET) {
   }
   function maskBody(t, mime) {
     if (/json/i.test(mime) || /^\s*[{[]/.test(t)) { try { return JSON.stringify(maskJson(JSON.parse(t)), null, /\n/.test(t) ? 2 : 0); } catch { /* not JSON */ } }
-    if (/x-www-form-urlencoded/i.test(mime) || /^[^\s=&]+=[^\s]*(?:&[^\s=&]+=[^\s]*)*$/.test(t)) return t.split("&").map(kv => { const e = kv.indexOf("="), k = decodeURIComponent((e < 0 ? kv : kv.slice(0, e)).replace(/\+/g, " ")); return e >= 0 && isSecret(k) ? kv.slice(0, e + 1) + MASK : kv; }).join("&");
+    if (/x-www-form-urlencoded/i.test(mime) || /^[^\s=&]+=[^\s&]*(?:&[^\s=&]+=[^\s&]*)*$/.test(t)) return t.split("&").map(kv => { const e = kv.indexOf("="), k = decodeURIComponent((e < 0 ? kv : kv.slice(0, e)).replace(/\+/g, " ")); return e >= 0 && isSecret(k) ? kv.slice(0, e + 1) + MASK : kv; }).join("&");
     return t;
   }
   // Location / Referer / Origin carry a URL: its secret query fields are masked like the request URL.
@@ -15921,7 +16000,7 @@ const SchemaOp = (() => {
     const tab = d => ({ n: d.name, l: Docs.effectiveLang(d), t: Docs.text(d) });
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(s.doc)], []], run: OP, opts: { ...o, schema: s.doc.name } }, n => T("🔗 Đã chép link kiểm schema ({n} ký tự): dữ liệu + schema.", { n }));
   }
-  return { run, set, share, opts, say };
+  return { run, set, share, opts, say, load, parseText: parse };
 })();
 
 const PvSchema = {
@@ -23177,7 +23256,7 @@ const ProfileFile = (() => {
   function sealed(s) { return obj(s) && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string" && B64.test(s.salt + s.iv) ? { salt: s.salt, iv: s.iv, ct: s.ct, it: rounds(s.it, 310000) } : undefined; }
   const notes = list => arr(list).filter(n => n && typeof n.id === "string" && typeof n.text === "string").slice(0, 20000).map(n => ({
     id: n.id.slice(0, 80), kind: "note", name: str(n.name, 200) || "note", lang: str(n.lang, 40), text: n.text, updated: Number.isFinite(n.updated) ? n.updated : 0,
-    marks: arr(n.marks).filter(Number.isInteger).slice(0, 5000), eol: n.eol === "\r\n" || n.eol === "\r" ? n.eol : "\n", sealed: sealed(n.sealed), spell: typeof n.spell === "boolean" ? n.spell : undefined, pending: false }));
+    marks: arr(n.marks).filter(Number.isInteger).slice(0, 5000), eol: n.eol === "\r\n" || n.eol === "\r" ? n.eol : "\n", sealed: sealed(n.sealed), spell: typeof n.spell === "boolean" ? n.spell : undefined, refs: NoteRefs.clean(n.refs) || undefined, daily: /^\d{4}-\d\d-\d\d$/.test(n.daily) ? n.daily : undefined, pending: false }));
   const history = list => arr(list).filter(h => h && obj(h.rec) && typeof h.rec.id === "string" && typeof h.text === "string").slice(0, 5000)
     .map(h => ({ rec: { id: h.rec.id.slice(0, 80), key: str(h.rec.key, 300), name: str(h.rec.name, 200), t: +h.rec.t || 0, size: +h.rec.size || 0, sum: str(h.rec.sum, 80) }, text: h.text }));
   function prefs(o) {
@@ -23251,6 +23330,7 @@ const ProfileFile = (() => {
       ids.set(n.id, id); noteNames.add(name);
       return { ...n, id, name };
     });
+    const linked = NoteRefs.imported(inc.notes, notesOut, arr(cur.notes), ids);
     const remap = list => arr(list).map(p => p.kind === "note" && ids.has(p.id) ? { ...p, id: ids.get(p.id) } : p);
     const meta = {};
     if (im.snippets) meta.snippets = MyLibrary.merge(arr(cm.snippets), im.snippets, opt(snipKey, "prefix", ""));
@@ -23273,7 +23353,7 @@ const ProfileFile = (() => {
     if (im.tags) meta.tags = replace ? { ...cm.tags, ...im.tags } : { ...im.tags, ...cm.tags };
     if (im.keybindings) meta.keybindings = replace ? { ...cm.keybindings, ...im.keybindings } : { ...im.keybindings, ...cm.keybindings };
     const have = new Set(arr(cur.history).map(h => h.rec.id));
-    return { meta, notes: notesOut, dropNotes: [], history: arr(inc.history).filter(h => !have.has(h.rec.id)) };
+    return { meta, notes: [...linked.notes, ...linked.changed], dropNotes: [], history: arr(inc.history).filter(h => !have.has(h.rec.id)) };
   }
 
   // Settings to write: a value of another type than the one in use (hand-edited file) is skipped and the current one kept; all ⇒ keys not in the file are dropped (writes first, so a failed write keeps the old ones).
@@ -25334,17 +25414,17 @@ const SqlDdlPure = (() => {
       const p = readParens(clean, m.index + m[0].length - 1);
       if (!p) continue;
       re.lastIndex = p.end;
-      const cols = [], pkCols = new Set(), ukCols = new Set();
+      const cols = [], pkCols = new Set(), ukCols = new Set(), uks = [];
       for (const raw of splitTopLevel(p.body)) {
         const line = raw.replace(/\s+/g, " ").trim();
         const pkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?PRIMARY\s+KEY\s*(?:CLUSTERED\s*|NONCLUSTERED\s*)?\(([^)]+)\)/i.exec(line);
         if (pkM) { pkM[1].split(",").forEach(c => pkCols.add(cleanIdent(c.replace(/\s+(ASC|DESC)$/i, "")))); continue; }
         const ukM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?UNIQUE\s*(?:INDEX\s+[\w$]+\s*|KEY\s+[\w$]+\s*)?\(([^)]+)\)/i.exec(line);
-        if (ukM) { ukM[1].split(",").forEach(c => ukCols.add(cleanIdent(c))); continue; }
-        const fkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(([^)]+)\)/i.exec(line);
+        if (ukM) { const g = ukM[1].split(",").map(c => cleanIdent(c)); g.forEach(c => ukCols.add(c)); uks.push(g); continue; }
+        const fkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*(?:\(([^)]+)\))?/i.exec(line);
         if (fkM) {
-          const fromCol = cleanIdent(fkM[1].split(",")[0]), toTbl = cleanTable(fkM[2]), toCol = cleanIdent(fkM[3].split(",")[0]);
-          fks.push({ fromTable: name, fromCol, toTable: toTbl, toCol });
+          const fromCol = cleanIdent(fkM[1].split(",")[0]), toTbl = cleanTable(fkM[2]), toCols = (fkM[3] || "").split(",").map(cleanIdent);
+          fks.push({ fromTable: name, fromCol, toTable: toTbl, toCol: toCols[0], fromCols: fkM[1].split(",").map(cleanIdent), toCols });
           continue;
         }
         if (/^(?:CONSTRAINT|INDEX|KEY|CHECK|FULLTEXT|SPATIAL)\b/i.test(line)) continue;
@@ -25356,16 +25436,19 @@ const SqlDdlPure = (() => {
         const notNull = /\bNOT\s+NULL\b/i.test(line) || pk;
         if (pk) pkCols.add(cname);
         if (uk) ukCols.add(cname);
-        const refM = /\bREFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(([^)]+)\)/i.exec(line);
+        const refM = /\bREFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*(?:\(([^)]+)\))?/i.exec(line);
         if (refM) fks.push({ fromTable: name, fromCol: cname, toTable: cleanTable(refM[1]), toCol: cleanIdent(refM[2]) });
-        cols.push({ name: cname, type, notNull, pk, uk });
+        const inM = /\bCHECK\s*\(+\s*[\["`]?[\w$]+[\]"`]?\s+IN\s*\(([^)]*)\)/i.exec(line);
+        cols.push({ name: cname, type, notNull, pk, uk, ...(inM && { in: inM[1] }), ...(/\b(?:IDENTITY|AUTO_INCREMENT|AUTOINCREMENT|GENERATED|(?:BIG|SMALL)?SERIAL)\b/i.test(line) && { auto: true }), ...((/^AS\b/i.test(type) || /\bGENERATED\s+ALWAYS\s+AS\s*\(/i.test(line)) && { calc: true }) });
       }
       for (const c of cols) {
         if (pkCols.has(c.name)) { c.pk = true; c.notNull = true; }
         if (ukCols.has(c.name)) c.uk = true;
       }
-      tables.push({ name, cols });
+      tables.push({ name, cols, uks });
     }
+    // REFERENCES parent without a column = its primary key.
+    for (const f of fks) if (!f.toCol) { f.toCol = tables.find(t => t.name === f.toTable)?.cols.find(c => c.pk)?.name || "id"; if (f.toCols) f.toCols[0] = f.toCol; }
     const fkSet = new Set(fks.map(f => f.fromTable + "." + f.fromCol));
     for (const t of tables) for (const c of t.cols) c.fk = fkSet.has(t.name + "." + c.name);
     return { tables, fks };
@@ -25660,19 +25743,24 @@ const ThreeWayPure = (() => {
     return s.length ? s.split("\n") : [];
   };
 
-  // Convert SeqDiff ops (eq/del/ins) against base into a per-base-line edit map: edits[baseIdx] = { del, ins[] } plus trailing ins at index base.length.
+  // Diff ops of one side → edits[baseIdx] = { keep, ins[] added before that base line }, plus a trailing slot. Lines replacing deleted ones sit on the first deleted line, so the next unchanged line stays free.
   function editsFromOps(base, side, ops) {
     const edits = [];
     for (let i = 0; i <= base.length; i++) edits.push({ keep: true, ins: [] });
-    let bi = 0;
+    let at = 0, bi = 0;
     for (const op of ops) {
-      if (op.op === "eq") { bi = op.a + 1; }
+      if (op.op === "eq") at = bi = op.a + 1;
       else if (op.op === "del") { edits[op.a].keep = false; bi = op.a + 1; }
-      else if (op.op === "ins") { edits[bi].ins.push(side[op.b]); }
+      else {
+        if (bi === at || edits[at].keep) at = bi;
+        edits[at].ins.push(side[op.b]);
+      }
     }
     return edits;
   }
 
+  // Not push(...list): a list over ~100k lines overflows the call stack.
+  const add = (to, list) => { for (const l of list) to.push(l); };
   const arrEq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
   // diffFn(arrA, arrB) → ops from SeqDiff.diff
@@ -25690,64 +25778,103 @@ const ThreeWayPure = (() => {
     const eO = editsFromOps(base, ours, opsO);
     const eT = editsFromOps(base, theirs, opsT);
 
-    // Group contiguous base indices (plus virtual trailing slot base.length) where either side differs.
-    const hunks = [];
-    let i = 0, id = 0;
-    while (i <= base.length) {
-      const sameAt = k => {
-        const a = eO[k], b = eT[k];
-        return a.keep && b.keep && !a.ins.length && !b.ins.length;
-      };
-      if (i < base.length && sameAt(i)) {
+    // Runs of changes end at a base line both sides keep; lines added right before that line belong to the run.
+    const hunks = [], n = base.length;
+    let i = 0, id = 0, gapDone = false;
+    const gap = k => !gapDone && (eO[k].ins.length > 0 || eT[k].ins.length > 0), line = k => k < n && !(eO[k].keep && eT[k].keep);
+    while (i < n || gap(n)) {
+      if (i < n && !gap(i) && !line(i)) {
         const start = i;
-        while (i < base.length && sameAt(i)) i++;
+        do { i++; gapDone = false; } while (i < n && !gap(i) && !line(i));
         const lines = base.slice(start, i);
         hunks.push({ id: id++, kind: "eq", base: lines, ours: lines, theirs: lines, pick: "base" });
         continue;
       }
-      if (i === base.length && !eO[i].ins.length && !eT[i].ins.length) break;
       const bLines = [], oLines = [], tLines = [];
       let changedO = false, changedT = false;
-      do {
-        if (eO[i].ins.length) { oLines.push(...eO[i].ins); changedO = true; }
-        if (eT[i].ins.length) { tLines.push(...eT[i].ins); changedT = true; }
-        if (i < base.length) {
-          bLines.push(base[i]);
-          if (eO[i].keep) oLines.push(base[i]); else changedO = true;
-          if (eT[i].keep) tLines.push(base[i]); else changedT = true;
+      for (;;) {
+        if (gap(i)) {
+          if (eO[i].ins.length) { add(oLines, eO[i].ins); changedO = true; }
+          if (eT[i].ins.length) { add(tLines, eT[i].ins); changedT = true; }
         }
+        gapDone = true;
+        if (!line(i)) break;
+        bLines.push(base[i]);
+        if (eO[i].keep) oLines.push(base[i]); else changedO = true;
+        if (eT[i].keep) tLines.push(base[i]); else changedT = true;
         i++;
-      } while (i < base.length && !sameAt(i));
+        gapDone = false;
+      }
 
-      let kind = "eq", pick = "base";
-      if (changedO && !changedT) { kind = "ours"; pick = "ours"; }
-      else if (!changedO && changedT) { kind = "theirs"; pick = "theirs"; }
-      else if (changedO && changedT) {
-        if (arrEq(oLines, tLines)) { kind = "both-same"; pick = "ours"; }
-        else { kind = "conflict"; pick = "conflict"; }
+      let kind = "ours", pick = "ours";
+      if (!changedO) kind = pick = "theirs";
+      else if (changedT) {
+        if (arrEq(oLines, tLines)) kind = "both-same";
+        else kind = pick = "conflict";
       }
       hunks.push({ id: id++, kind, base: bLines, ours: oLines, theirs: tLines, pick });
     }
     return { overflow: false, hunks, conflicts: hunks.filter(h => h.kind === "conflict").length };
   }
 
+  const chosen = h => h.pick === "both" ? [...h.ours, ...h.theirs] : h[h.pick] || null;
+
+  // Merged result as edits of the ours text (one CodeMirror transaction: cursor, bookmarks and untouched lines stay). Every conflict must be picked.
+  function changes(hunks, oursText) {
+    const lines = split(oursText), n = lines.length, starts = [0], out = [];
+    lines.forEach((l, i) => starts.push(starts[i] + l.length + 1));
+    const len = oursText.length;
+    let i = 0;
+    for (const h of hunks) {
+      const next = i + h.ours.length, neu = chosen(h);
+      if (!neu) throw new Error("unresolved conflict");
+      if (!arrEq(neu, h.ours)) {
+        const text = neu.join("\n");
+        if (h.ours.length && neu.length) out.push({ from: starts[i], to: starts[next] - 1, insert: text });
+        else if (neu.length) out.push(i < n ? { from: starts[i], to: starts[i], insert: text + "\n" } : { from: len, to: len, insert: (n ? "\n" : "") + text });
+        else out.push(next < n ? { from: starts[i], to: starts[next], insert: "" } : { from: Math.max(0, starts[i] - 1), to: len, insert: "" });
+      }
+      i = next;
+    }
+    return out;
+  }
+
   function render(hunks, labels = { ours: "OURS", theirs: "THEIRS" }) {
     const out = [];
     for (const h of hunks) {
-      if (h.pick === "base") out.push(...h.base);
-      else if (h.pick === "ours") out.push(...h.ours);
-      else if (h.pick === "theirs") out.push(...h.theirs);
-      else if (h.pick === "both") out.push(...h.ours, ...h.theirs);
-      else out.push("<<<<<<< " + labels.ours, ...h.ours, "=======", ...h.theirs, ">>>>>>> " + labels.theirs);
+      const lines = chosen(h);
+      if (lines) add(out, lines);
+      else { out.push("<<<<<<< " + labels.ours); add(out, h.ours); out.push("======="); add(out, h.theirs); out.push(">>>>>>> " + labels.theirs); }
     }
     return out.join("\n");
   }
 
-  return { merge, render };
+  return { merge, changes, render };
 })();
 // Interactive 3-way Diff / Merge dialog: pick Base / Ours / Theirs from any open tab (or editable text), resolve conflicts per hunk, preview merged output, open as a new tab or copy.
 const ThreeWayMerge = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  // One stretch of the merge: unchanged lines folded, or a box with the pick buttons and ours / base / theirs side by side. onPick(mode) after a choice.
+  function hunkEl(h, onPick, labels = { ours: "← Trái", theirs: "→ Phải" }) {
+    if (h.kind === "eq") return el("pre", "twm-eq", h.base.length > 6 ? h.base.slice(0, 2).join("\n") + "\n  … (" + T("{n} dòng giống nhau", { n: I18n.num(h.base.length - 4) }) + ") …\n" + h.base.slice(-2).join("\n") : h.base.join("\n"));
+    const box = el("div", "twm-hunk twm-" + h.kind), hbar = el("div", "twm-hbar"), cols = el("div", "twm-cols");
+    hbar.append(el("b", "", h.kind === "conflict" ? "CONFLICT" : h.kind === "ours" ? "OURS" : h.kind === "theirs" ? "THEIRS" : "BOTH SAME"));
+    const btns = [["ours", labels.ours], ["theirs", labels.theirs], ["both", "⇄ Cả hai"], ["base", "↺ Base"]].map(([mode, label]) => {
+      const b = el("button", "twm-pbtn", T(label));
+      b.type = "button";
+      b.onclick = () => { h.pick = mode; mark(); onPick(mode); };
+      return [mode, b];
+    });
+    const mark = () => btns.forEach(([mode, b]) => { b.classList.toggle("on", h.pick === mode); b.setAttribute("aria-pressed", String(h.pick === mode)); });
+    mark();
+    // A rewritten file is one huge stretch: only its start is drawn, the merge itself uses every line.
+    const cut = list => list.length > 400 ? list.slice(0, 400).join("\n") + "\n… (+" + I18n.num(list.length - 400) + ")" : list.join("\n");
+    cols.append(el("pre", "twm-col", cut(h.ours)), el("pre", "twm-col twm-base", cut(h.base)), el("pre", "twm-col", cut(h.theirs)));
+    hbar.append(...btns.map(b => b[1]));
+    box.append(hbar, cols);
+    return box;
+  }
 
   function open() {
     const docs = Docs.list().filter(d => !Docs.isList(d) && d.kind !== "clone");
@@ -25790,28 +25917,7 @@ const ThreeWayMerge = (() => {
     function drawHunks() {
       body.replaceChildren();
       if (!res) return;
-      for (const h of res.hunks) {
-        if (h.kind === "eq") {
-          const pre = el("pre", "twm-eq", h.base.length > 6 ? h.base.slice(0, 2).join("\n") + "\n  … (" + (h.base.length - 4) + " lines) …\n" + h.base.slice(-2).join("\n") : h.base.join("\n"));
-          body.append(pre);
-          continue;
-        }
-        const box = el("div", "twm-hunk twm-" + h.kind);
-        const hbar = el("div", "twm-hbar");
-        const tag = h.kind === "conflict" ? "CONFLICT" : h.kind === "ours" ? "OURS" : h.kind === "theirs" ? "THEIRS" : "BOTH SAME";
-        hbar.append(el("b", "", tag));
-        const pick = (mode, label) => {
-          const b = el("button", "twm-pbtn" + (h.pick === mode ? " on" : ""), T(label));
-          b.type = "button";
-          b.onclick = () => { h.pick = mode; drawHunks(); updateOut(); };
-          return b;
-        };
-        hbar.append(pick("ours", "← Trái"), pick("theirs", "→ Phải"), pick("both", "⇄ Cả hai"), pick("base", "↺ Base"));
-        const cols = el("div", "twm-cols");
-        cols.append(el("pre", "twm-col", h.ours.join("\n")), el("pre", "twm-col twm-base", h.base.join("\n")), el("pre", "twm-col", h.theirs.join("\n")));
-        box.append(hbar, cols);
-        body.append(box);
-      }
+      body.append(...res.hunks.map(h => hunkEl(h, updateOut)));
       updateOut();
     }
 
@@ -25825,7 +25931,7 @@ const ThreeWayMerge = (() => {
     allTheirsB.onclick = () => { if (!res) return; res.hunks.forEach(h => { if (h.kind === "conflict") h.pick = "theirs"; }); drawHunks(); };
     copyB.onclick = () => Dom.copy(out.value).then(ok => ok && StatusBar.msg(T("✔ Đã chép kết quả merge."), "good"));
     openB.onclick = () => {
-      const d = Docs.create({ kind: "temp", name: "merged.txt", text: out.value + "\n" });
+      const d = Docs.create({ kind: "temp", name: "merged.txt", text: out.value });
       Views.open(d, Views.focused, true);
       dlg.close();
       StatusBar.msg(T("✔ Đã mở kết quả merge 3 chiều thành tab mới."), "good");
@@ -25837,7 +25943,7 @@ const ThreeWayMerge = (() => {
     if (docs.length >= 2) compute();
   }
 
-  return { open };
+  return { open, hunkEl };
 })();
 // Phase 19 (debug flow): SQL log → runnable SQL, template + table.
 // English strings of phase 19 used by the lazy bundle.
@@ -26544,7 +26650,7 @@ const TemplateFill = (() => {
     if (rows.length > MAX_ROWS) throw fail("rows");
     const today = o.today || todayIso(), sep = o.sep ?? "\n", out = [];
     let size = 0;
-    rows.forEach((r, i) => { const s = render(tpl.row, r, (o.first || 0) + i + 1, today); size += bytes(s) + sep.length; if (size > MAX_BYTES) throw fail("bytes"); out.push(s); });
+    rows.forEach((r, i) => { const s = render(tpl.row, r, (o.first || 0) + i + 1, today); size += bytes(s) + sep.length; if (size > (o.maxBytes || MAX_BYTES)) throw fail("bytes"); out.push(s); });
     const line = s => s && !s.endsWith("\n") ? s + "\n" : s, total = o.total ?? rows.length, head = line(render(tpl.head, [], total, today)), foot = render(tpl.foot, [], total, today), body = out.join(sep);
     return head + (foot ? line(body) + foot : body);
   }
@@ -26557,18 +26663,26 @@ const TemplateFill = (() => {
     return /^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(x) ? "_" + x : x;
   }
 
-  // One file per row (each with header and footer) → [{ name, text }]; a repeated name gets " (2)".
-  function files(tpl, nameTpl, rows, o = {}) {
-    if (rows.length > MAX_ROWS) throw fail("rows");
-    const today = o.today || todayIso(), seen = new Set(), next = new Map();
-    let size = 0;
-    return rows.map((r, i) => {
-      const base = safeName(render(nameTpl.row, r, i + 1, today), i + 1), dot = base.lastIndexOf("."), at = dot > 0 ? dot : base.length;
-      const key = base.toLowerCase();
+  // Names given one by one; a repeated one (letter case does not count) gets " (2)".
+  function namer() {
+    const seen = new Set(), next = new Map();
+    return base => {
+      const dot = base.lastIndexOf("."), at = dot > 0 ? dot : base.length, key = base.toLowerCase();
       let name = base, k = next.get(key) || 2;
       while (seen.has(name.toLowerCase())) name = base.slice(0, at) + " (" + k++ + ")" + base.slice(at);
       next.set(key, k);
       seen.add(name.toLowerCase());
+      return name;
+    };
+  }
+
+  // One file per row (each with header and footer) → [{ name, text }]; a repeated name gets " (2)".
+  function files(tpl, nameTpl, rows, o = {}) {
+    if (rows.length > MAX_ROWS) throw fail("rows");
+    const today = o.today || todayIso(), unique = namer();
+    let size = 0;
+    return rows.map((r, i) => {
+      const name = unique(safeName(render(nameTpl.row, r, i + 1, today), i + 1));
       const text = fill(tpl, [r], { today, sep: "", first: i });
       size += bytes(text);
       if (size > MAX_BYTES) throw fail("bytes");
@@ -26576,7 +26690,39 @@ const TemplateFill = (() => {
     });
   }
 
-  return { compile, fill, files, empties, safeName, nearest, todayIso, FILTERS: Object.keys(FILTERS), MAX_ROWS, MAX_BYTES };
+  // Tables past the limits: the same texts in parts of at most maxRows rows and maxBytes bytes, in order; {{#}} keeps counting, in a part's header / footer it is the rows of that part. A row that alone passes maxBytes is left out and reported.
+  // → yields { text, first, rows, bad: [row number] }.
+  function* batches(tpl, rows, o = {}) {
+    const maxRows = o.maxRows || MAX_ROWS, maxBytes = o.maxBytes || MAX_BYTES, today = o.today || todayIso(), sep = o.sep ?? "\n", line = s => s && !s.endsWith("\n") ? s + "\n" : s, sepB = bytes(sep);
+    const ends = n => [line(render(tpl.head, [], n, today)), render(tpl.foot, [], n, today)], room = maxBytes - ends(rows.length).reduce((s, x) => s + bytes(x), 0) - 2;
+    let out = [], size = 0, first = 1, bad = [];
+    const part = () => { const [head, foot] = ends(out.length), body = out.join(sep), p = { text: head + (foot ? line(body) + foot : body), first, rows: out.length, bad }; out = []; size = 0; bad = []; return p; };
+    for (let i = 0; i < rows.length; i++) {
+      const s = render(tpl.row, rows[i], i + 1, today), n = bytes(s) + sepB;
+      if (n > room) { bad.push(i + 1); continue; }
+      if (out.length >= maxRows || size + n > room) yield part();
+      if (!out.length) first = i + 1;
+      out.push(s);
+      size += n;
+    }
+    if (out.length || bad.length) yield part();
+  }
+
+  // One file per row in parts with the same limits; a name taken in an earlier part gets " (2)" too. → yields { files: [{ name, text }], bad }.
+  function* fileBatches(tpl, nameTpl, rows, o = {}) {
+    const maxRows = o.maxRows || MAX_ROWS, maxBytes = o.maxBytes || MAX_BYTES, today = o.today || todayIso(), name = namer();
+    let out = [], size = 0, bad = [];
+    for (let i = 0; i < rows.length; i++) {
+      const t = fill(tpl, [rows[i]], { today, sep: "", first: i, maxBytes: Infinity }), text = t.endsWith("\n") ? t : t + "\n", n = bytes(text);
+      if (n > maxBytes) { bad.push(i + 1); continue; }
+      if (out.length >= maxRows || size + n > maxBytes) { yield { files: out, bad }; out = []; size = 0; bad = []; }
+      out.push({ name: name(safeName(render(nameTpl.row, rows[i], i + 1, today), i + 1)), text });
+      size += n;
+    }
+    if (out.length || bad.length) yield { files: out, bad };
+  }
+
+  return { compile, fill, files, batches, fileBatches, empties, safeName, nearest, todayIso, FILTERS: Object.keys(FILTERS), MAX_ROWS, MAX_BYTES };
 })();
 // "template-fill" op: the source tab is the template, a CSV / TSV / JSON-array tab gives the rows; the pane picks the data tab, the joiner and the file-name template, shows 3 rows, opens / saves everything or one file per row as ZIP.
 const TemplateOp = (() => {
@@ -26638,10 +26784,11 @@ const TemplateOp = (() => {
     if (tpl.errors.length) { const e = view.errors[0]; return { text: "", view, error: Object.assign(new Error(T("Mẫu lỗi (dòng {line}, cột {col}): {msg}", e)), { line: e.line }) }; }
     const sep = sepOf(x.o), empty = TemplateFill.empties(tpl, rows), notes = [T("{n} dòng từ “{name}”.", { n: n(rows.length), name: x.data.name })];
     let text;
-    try { text = TemplateFill.fill(tpl, rows.slice(0, TEXT_ROWS), { sep, total: rows.length }); if (rows.length > TemplateFill.MAX_ROWS) throw Object.assign(new Error("rows"), { code: "rows" }); } catch (e) { throw limit(e); }
+    try { text = TemplateFill.fill(tpl, rows.slice(0, TEXT_ROWS), { sep, total: rows.length }); } catch (e) { throw limit(e); }
     view.preview = TemplateFill.fill({ ...tpl, foot: rows.length > PREVIEW ? [] : tpl.foot }, rows.slice(0, PREVIEW), { sep, total: rows.length });
     view.empty = empty.map(e => ({ col: table.cols[e.col], n: e.n }));
     if (rows.length > TEXT_ROWS) notes.push(T("Tab này giữ {n} dòng đầu — dùng ⇢ / ⬇ trong pane để lấy đủ.", { n: n(TEXT_ROWS) }));
+    if (rows.length > TemplateFill.MAX_ROWS) notes.push(T("Bảng có hơn {n} dòng: ⬇ và ZIP tự chia thành nhiều phần (mỗi phần ≤ {n} dòng và ≤ 50 MB).", { n: n(TemplateFill.MAX_ROWS) }));
     if (empty.length) notes.push(T("Ô rỗng: {list}.", { list: view.empty.map(e => e.col + " " + n(e.n)).join(", ") }));
     const cured = table.fixes || [];
     if (cured.length) notes.push("⚠ " + T("Tab dữ liệu “{name}” có {n} lỗi JSON đã tự sửa khi đọc (dòng {line}: {msg}) — kiểm lại giá trị.", { name: x.data.name, n: n(cured.length), line: cured[0].line, msg: cured[0].msg }));
@@ -26669,12 +26816,30 @@ const TemplateOp = (() => {
     const x = ready(srcId), nameText = x.o.file || defFile(srcId, x.table.cols), nameTpl = TemplateFill.compile(nameText, x.table.cols);
     if (nameTpl.errors.length) throw warn(T("Mẫu tên file: {msg}", { msg: message(nameTpl.errors[0]) }));
     if (!x.table.rows.length) throw warn(T("Bảng không có dòng nào."));
-    let list;
-    try { list = TemplateFill.files(x.tpl, nameTpl, x.table.rows); } catch (e) { throw limit(e); }
-    StatusBar.msg(T("⏳ Đang nén {n} file…", { n: I18n.num(list.length) }));
-    const enc = new TextEncoder(), blob = await Zip.create(list.map(f => ({ name: f.name, data: enc.encode(f.text) })));
-    Dom.download(blob, outName(x.src).replace(/\.[^.]*$/, "") + ".zip", "application/zip");
-    StatusBar.msg(T("✔ Đã tạo ZIP {n} file.", { n: I18n.num(list.length) }), "good");
+    const enc = new TextEncoder(), base = outName(x.src).replace(/\.[^.]*$/, ""), bad = [], zips = [];
+    let n = 0;
+    for (const part of TemplateFill.fileBatches(x.tpl, nameTpl, x.table.rows)) {
+      bad.push(...part.bad);
+      if (!part.files.length) continue;
+      n += part.files.length;
+      StatusBar.msg(T("⏳ Đang nén {n} file…", { n: I18n.num(n) }));
+      zips.push(await Zip.create(part.files.map(f => ({ name: f.name, data: enc.encode(f.text) }))));
+    }
+    zips.forEach((z, i) => Dom.download(z, base + (zips.length > 1 ? "-" + (i + 1) : "") + ".zip", "application/zip"));
+    StatusBar.msg((zips.length > 1 ? T("✔ Đã tạo {k} ZIP, tổng {n} file.", { k: zips.length, n: I18n.num(n) }) : T("✔ Đã tạo ZIP {n} file.", { n: I18n.num(n) })) + tooBig(bad), bad.length ? "warn" : "good");
+  }
+  const tooBig = bad => bad.length ? " " + T("{n} dòng tự nó đã quá 50 MB nên bị bỏ: {list}.", { n: I18n.num(bad.length), list: bad.slice(0, 10).join(", ") }) : "";
+
+  // Everything as a file; past the limits, a ZIP of numbered parts, each with its own header and footer.
+  async function download(srcId) {
+    const x = ready(srcId), name = outName(x.src), parts = [], bad = [];
+    for (const p of TemplateFill.batches(x.tpl, x.table.rows, { sep: sepOf(x.o) })) { bad.push(...p.bad); if (p.rows) parts.push({ rows: p.rows, blob: new Blob([p.text.replace(/\n?$/, "\n")]) }); await new Promise(r => setTimeout(r)); }
+    if (!parts.length) { if (bad.length) throw warn(tooBig(bad).trim()); Dom.download(all(srcId).text, name); return; }
+    if (parts.length === 1) { Dom.download(parts[0].blob, name); if (bad.length) StatusBar.msg(tooBig(bad).trim(), "warn"); return; }
+    const m = /^(.*?)(\.[^.]*)?$/.exec(name), list = [];
+    for (const [i, p] of parts.entries()) list.push({ name: m[1] + "-" + (i + 1) + (m[2] || ""), data: new Uint8Array(await p.blob.arrayBuffer()) });
+    Dom.download(await Zip.create(list), m[1] + "-parts.zip", "application/zip");
+    StatusBar.msg(T("✔ Đã chia {n} dòng thành {k} phần trong ZIP.", { n: I18n.num(parts.reduce((s, p) => s + p.rows, 0)), k: parts.length }) + tooBig(bad), bad.length ? "warn" : "good");
   }
 
   function set(srcId, o) {
@@ -26689,7 +26854,7 @@ const TemplateOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(data)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link mẫu + bảng ({n} ký tự).", { n }));
   }
 
-  return { run, set, all, zip, share, opts, outName, defFile, dataOf };
+  return { run, set, all, zip, download, share, opts, outName, defFile, dataOf };
 })();
 
 const PvTemplateFill = {
@@ -26700,7 +26865,7 @@ const PvTemplateFill = {
     const data = mk("select"), sep = mk("select"), custom = mk("input", "", null, { type: "text", spellcheck: false }), file = mk("input", "tpl-file", null, { type: "text", spellcheck: false });
     const dataL = mk("label", "sql-f"), sepL = mk("label", "sql-f"), fileL = mk("label", "sql-f tpl-filel");
     const tabB = button("", async () => { const r = TemplateOp.all(id()); Views.open(Docs.create({ kind: "temp", name: TemplateOp.outName(r.src), lang: r.src.lang, text: r.text }), Views.other(Views.where(p.doc)), true); });
-    const saveB = button("", async () => { const r = TemplateOp.all(id()); Dom.download(r.text, TemplateOp.outName(r.src)); });
+    const saveB = button("", () => TemplateOp.download(id()));
     const zipB = button("", () => TemplateOp.zip(id())), linkB = button("", () => TemplateOp.share(id()));
     const bar = mk("div", "tpl-opts"), acts = mk("div", "sql-actions"), cols = mk("div", "tpl-cols"), issues = mk("div", "tpl-issues"), info = mk("div", "sql-info"), out = mk("pre", "tpl-out");
     acts.append(tabB, saveB, zipB, linkB);
@@ -26927,7 +27092,7 @@ function logPatternPureFactory() {
     return slots.map(s => ({ distinct: s.map.size, capped: s.capped, top: [...s.map].sort((a, b) => b[1] - a[1]).slice(0, top).map(([x, n]) => [x.slice(0, 200), n]) }));
   }
 
-  return { core, mask, show, entries, change, analyse, rowsOf, valuesOf, WILD, BARS, MAX_KEEP };
+  return { core, mask, show, jsonLevel, entries, change, analyse, rowsOf, valuesOf, WILD, BARS, MAX_KEEP };
 }
 const LogPattern = logPatternPureFactory();
 // "log-patterns" op: a log tab → its line patterns (Blob Worker), optionally against a baseline log tab; the CSV of the patterns is the result tab, the pane pages the source lines and the values from the worker.
@@ -27657,5 +27822,6527 @@ missingHelper(1);
     "template-fill-broken": { payload: () => ({ v: 1, views: [[t("letter.txt", TPL_BAD), t("orders.csv", TPL_CSV)], []], run: "template-fill" }) },
     "sql-from-log": { payload: () => ({ v: 1, views: [[t("app-sql.log", SQL_LOG)], []], run: "sql-inline-params" }) },
     "sql-from-log-broken": { payload: () => ({ v: 1, views: [[t("app-sql-missing.log", SQL_BROKEN)], []], run: "sql-inline-params" }) },
+  };
+})());
+// Phase 20 (safe editing): replace preview of Find in files, 3-way merge with the file on disk, workspace templates.
+// English strings of phase 20 in the lazy bundle: replace preview, merge with the disk copy, workspace templates.
+I18n.add({
+  "Xem trước thay thế": "Preview replace",
+  "Thay bằng": "Replace with",
+  "không đọc được dạng văn bản": "cannot be read as text",
+  "hơn {n} chỗ — thu hẹp nội dung tìm rồi thử lại": "more than {n} matches — narrow the search and try again",
+  "⚠ Lần tìm này dừng giữa chừng: bản xem trước chỉ gồm {n} file đã quét.": "⚠ This search stopped half-way: the preview only covers the {n} files scanned.",
+  "☑ Chọn hết": "☑ Select all",
+  "☐ Bỏ chọn hết": "☐ Select none",
+  "⇄ Thay {n} chỗ đã chọn": "⇄ Replace {n} selected",
+  "Đã chọn {n} / {sum} chỗ trong {files} file.": "{n} of {sum} matches selected in {files} files.",
+  "Chọn cả file {name}": "Select the whole file {name}",
+  "Nội dung đã đổi — bấm Thay để tính lại file này.": "The text changed — press Replace to compute this file again.",
+  "Hiện thêm {n} chỗ (còn {rest})": "Show {n} more ({rest} left)",
+  "Đang tính bản xem trước…": "Building the preview…",
+  "Đang tính bản xem trước… {n} / {all} file": "Building the preview… {n} / {all} files",
+  "nội dung đã đổi sau khi xem trước — đã tính lại, chưa thay": "changed after the preview — computed again, not replaced",
+  "{n} file đổi nội dung nên chưa thay — xem lại bên dưới.": "{n} files changed, so they were not replaced — review them below.",
+  // Merge with the disk copy
+  "{n} dòng giống nhau": "{n} equal lines",
+  "← Của tôi": "← Mine",
+  "→ Trên đĩa": "→ On disk",
+  "Hợp nhất với bản trên đĩa": "Merge with the copy on disk",
+  "Hợp nhất “{name}” với bản trên đĩa": "Merge “{name}” with the copy on disk",
+  "✔ Đưa kết quả vào tab": "✔ Put the result in the tab",
+  "↓ Xung đột kế": "↓ Next conflict",
+  "Xung đột: lấy hết của tôi": "Conflicts: take all mine",
+  "Xung đột: lấy hết trên đĩa": "Conflicts: take all from disk",
+  "Bản của tôi (tab)": "Mine (tab)",
+  "Bản gốc lúc mở / lưu": "Base (when opened / saved)",
+  "Bản trên đĩa": "On disk",
+  "Chưa lưu: kết quả vào tab bằng 1 lần Ctrl+Z, lưu bằng Ctrl+S.": "Not saved: the result enters the tab as one Ctrl+Z step; save with Ctrl+S.",
+  "Tự gộp {ours} vùng của tôi và {theirs} vùng trên đĩa.": "Merged {ours} of my stretches and {theirs} from disk automatically.",
+  "Còn {n} / {all} xung đột cần chọn.": "{n} of {all} conflicts still to pick.",
+  "Đã chọn xong {all} xung đột.": "All {all} conflicts picked.",
+  "Không có xung đột.": "No conflicts.",
+  "⚠ File lại vừa đổi trên đĩa — đã tính lại, hãy xem và chọn lại.": "⚠ The file changed on disk again — computed again, please review and pick again.",
+  "⚠ Nội dung tab vừa đổi — đã tính lại, hãy xem và chọn lại.": "⚠ The tab text just changed — computed again, please review and pick again.",
+  "✔ Đã hợp nhất “{name}” — chưa lưu: xem lại rồi Ctrl+S, Ctrl+Z để bỏ kết quả gộp.": "✔ Merged “{name}” — not saved: review, then Ctrl+S; Ctrl+Z drops the merge.",
+  // Workspace templates
+  "Điều tra lỗi: mẫu log + SQL từ log": "Incident: log patterns + SQL from a log",
+  "CSV: so 2 bảng": "CSV: compare 2 tables",
+  "Tạo văn bản từ bảng": "Text from a table",
+  "Đã đủ {n} mẫu — xoá bớt trước.": "Already {n} templates — delete some first.",
+  "Hết dung lượng lưu của trình duyệt — chưa lưu mẫu.": "The browser storage is full — the template was not saved.",
+  "Không lưu được mẫu: {msg}": "Could not save the template: {msg}",
+  "giữ bố cục hiện tại vì bố cục của mẫu ít view hơn (tab sẽ bị dồn)": "kept the current layout: the template has fewer views and tabs would be pushed together",
+  "bỏ qua công cụ không có trong bản này: {list}": "skipped tools this version does not have: {list}",
+  "✔ Đã mở mẫu “{name}”: {n} tab — chưa chạy gì, bấm ▶ khi có dữ liệu.": "✔ Opened template “{name}”: {n} tabs — nothing was run, press ▶ once there is data.",
+  "Quản lý mẫu / lưu mẫu từ các tab đang mở…": "Manage templates / save one from the open tabs…",
+  "Chọn mẫu không gian làm việc (thêm tab trống, tab đang mở giữ nguyên)": "Pick a workspace template (adds empty tabs, open tabs stay)",
+  "Mẫu không gian làm việc": "Workspace templates",
+  "+ Lưu mẫu từ các tab đang mở…": "+ Save a template from the open tabs…",
+  "Mẫu chỉ giữ bố cục, tên vai trò, ngôn ngữ và công cụ — không giữ nội dung, đường dẫn hay quyền mở file.": "A template keeps the layout, role names, languages and tools only — no text, paths or file access.",
+  "Mở kèm dữ liệu giả": "Open with sample data",
+  "Tên mẫu:": "Template name:",
+  "✔ Đã đổi tên.": "✔ Renamed.",
+  "✔ Đã nhân bản.": "✔ Duplicated.",
+  "Xoá mẫu “{name}”?": "Delete the template “{name}”?",
+  "✔ Đã xoá mẫu.": "✔ Template deleted.",
+  "Mẫu của tôi": "My template",
+  "Chưa có mẫu nào.": "No template yet.",
+  "“{name}”: lưu bằng phiên bản khác — giữ nguyên, không mở được ở đây.": "“{name}”: saved by another version — kept as is, cannot be opened here.",
+  "“{name}”: dữ liệu hỏng — bỏ qua.": "“{name}”: damaged data — skipped.",
+  "Mẫu có sẵn": "Built-in templates",
+  "Chưa có tab văn bản nào để lưu thành mẫu.": "No text tab to save as a template.",
+  "Đưa tab này vào mẫu": "Put this tab in the template",
+  "Tên vai trò của tab": "Role name of the tab",
+  "💾 Lưu mẫu": "💾 Save template",
+  "✔ Đã lưu mẫu “{name}”.": "✔ Saved the template “{name}”.",
+  "Cần tên mẫu và ít nhất 1 tab.": "A name and at least 1 tab are needed.",
+  "Tích tuỳ chọn / bộ lọc muốn giữ — mặc định không giữ. Nội dung tab không được lưu.": "Tick the options / filters to keep — none by default. The text of the tabs is never saved.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 20: replace preview, merge with the disk copy, workspace templates. */\ndialog.rpv-dlg[open] { width:min(1100px, calc(100vw - 16px)); max-height:90dvh; display:flex; flex-direction:column; gap:6px; padding:10px 12px; }\n.rpv-head, .rpv-foot { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }\n.rpv-q { max-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:pre; padding:2px 6px; background:var(--code); border-radius:4px; }\n.rpv-in { flex:1 1 12em; min-width:0; font-family:Consolas, \"Cascadia Mono\", monospace; }\n.rpv-status, .rpv-warn { margin:0; font-size:calc(13px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.rpv-warn { color:var(--warn); }\n.rpv-list { flex:1 1 auto; min-height:8em; overflow:auto; border:1px solid var(--line); border-radius:6px; }\n.rpv-file > summary { position:sticky; top:0; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:5px 8px; background:var(--panel); border-bottom:1px solid var(--line); cursor:pointer; }\n.rpv-file > summary small { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }\n.rpv-file > summary em { flex-basis:100%; font-style:normal; font-size:calc(12px * var(--ui-k, 1)); color:var(--warn); }\n.rpv-n { font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n.rpv-row { display:grid; grid-template-columns:auto 4em minmax(0, 1fr) minmax(0, 1fr); gap:8px; padding:3px 8px; align-items:start; border-bottom:1px solid color-mix(in srgb, var(--line) 50%, transparent); font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; cursor:pointer; }\n.rpv-row small { color:var(--muted); text-align:right; }\n.rpv-side { white-space:pre-wrap; overflow-wrap:anywhere; }\n.rpv-side del { background:color-mix(in srgb, var(--bad) 22%, transparent); }\n.rpv-side ins { background:color-mix(in srgb, var(--good) 25%, transparent); text-decoration:none; }\n.rpv-row:has(input:not(:checked)) .rpv-side { opacity:.5; }\n.rpv-more { margin:6px 8px; }\n.rpv-hint { flex:1 1 16em; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n@media (max-width:640px) {\n  .rpv-row { grid-template-columns:auto 3em minmax(0, 1fr); padding:6px 8px; }\n  .rpv-row .rpv-side + .rpv-side { grid-column:3; }\n  .rpv-file > summary { min-height:40px; }\n  .rpv-dlg input[type=checkbox] { width:20px; height:20px; }\n  .rpv-in { font-size:calc(16px * var(--ui-k, 1)); }\n}\n\ndialog.dkm-dlg[open] { width:min(1200px, calc(100vw - 16px)); max-height:92dvh; display:flex; flex-direction:column; gap:6px; padding:10px 12px; }\n.dkm-list { display:flex; flex-direction:column; gap:6px; padding:6px; }\n.dkm-list > * { flex:none; }\n.dkm-heads { border-top:0; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); padding:0 6px; }\n.dkm-list .twm-col { max-height:40vh; overflow:auto; }\n@media (max-width:640px) { .dkm-heads { display:none; } .dkm-list .twm-col { border-right:0; border-bottom:1px solid var(--line); } .dkm-list .twm-pbtn { min-height:32px; } }\n\ndialog.wst-dlg[open] { width:min(820px, calc(100vw - 16px)); max-height:88dvh; display:flex; flex-direction:column; gap:6px; padding:10px 12px; }\n.wst-body { overflow:auto; display:flex; flex-direction:column; gap:6px; min-height:0; }\n.wst-body > * { flex:none; }\n.wst-body h4 { margin:6px 0 0; font-size:calc(13px * var(--ui-k, 1)); }\n.wst-dlg .rpv-status.bad { color:var(--bad); }\n.wst-row, .wst-tab { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }\n.wst-info { flex:1 1 18em; min-width:0; display:flex; flex-direction:column; }\n.wst-info small, .wst-real { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.wst-acts { display:flex; flex-wrap:wrap; gap:6px; }\n.wst-real { flex:1 1 12em; min-width:0; }\n.wst-name { flex:1 1 10em; min-width:0; }\n.wst-opts { flex-basis:100%; display:flex; flex-wrap:wrap; gap:4px 12px; }\n.wst-opts label { overflow-wrap:anywhere; }\n.wst-top { display:flex; gap:8px; align-items:center; }\n.wst-top input { flex:1; min-width:0; }\n@media (max-width:640px) { .wst-dlg button { min-height:36px; } .wst-dlg input[type=text] { font-size:calc(16px * var(--ui-k, 1)); } }" }));
+// Preview of Replace in files (Find in files ⇄): every edit computed from the current text, before / after per match, tick what to apply. Changed sources are computed again instead of being touched.
+const ReplacePreview = (() => {
+  const { mk, button } = PowerUi, FIRST = 20, MORE = 200;
+  const el = (...a) => mk(...a);
+
+  // → { g, sign, edits, off: Set of unticked indexes, note } — edits is empty when the file cannot be changed (note says why).
+  async function plan(g, re, repl, regex, note = "") {
+    const none = why => ({ g, sign: "", edits: [], off: new Set(), note: why, bad: true });
+    try {
+      const st = FindSources.stats(), text = await FindSources.current(g, st);
+      if (text == null) return none(st.denied.length ? T("chưa đọc lại từ đĩa — bấm vào tab để cấp quyền rồi thay lại") : T("không đọc được dạng văn bản"));
+      const why = g.doc && !g.doc.stale ? FindReplace.why(g.doc) : "";
+      if (why) return none(why);
+      const edits = FindCore.edits(text, re, repl, regex, FindCore.LIMITS.editsPerFile);
+      if (!edits) return none(T("hơn {n} chỗ — thu hẹp nội dung tìm rồi thử lại", { n: I18n.num(FindCore.LIMITS.editsPerFile) }));
+      return edits.length ? { g, sign: FindReplace.sign(text), edits, off: new Set(), note } : none(T("không còn kết quả (nội dung đã đổi)"));
+    } catch (e) { return none(e.message); }
+  }
+
+  const left = p => p.edits.length - p.off.size;
+  const picked = p => p.off.size ? p.edits.filter((_, i) => !p.off.has(i)) : p.edits;
+  // Line breaks, tabs and spaces at the ends stay visible in the short before / after pieces.
+  const show = s => s.replace(/\n/g, "⏎").replace(/\t/g, "→");
+
+  // o: { groups, re, regex, query, repl, partial, files, onRepl } → true when something was applied.
+  function open(o) {
+    return new Promise(done => {
+      const { ctl, dlg } = build(o, done);
+      document.body.append(dlg);
+      dlg.showModal();
+      ctl.compute(o.groups);
+    });
+  }
+
+  function build(o, done) {
+    const dlg = el("dialog", "qp rpv-dlg", null, { "aria-label": T("Xem trước thay thế") });
+    let plans = [], repl = o.repl, gen = 0, working = false, running = false, applied = false;
+    const query = el("code", "rpv-q", o.query), input = el("input", "rpv-in", null, { type: "text", value: repl, spellcheck: false, autocomplete: "off", "aria-label": T("Thay bằng") });
+    const head = el("div", "rpv-head"), partial = el("p", "rpv-warn", o.partial ? T("⚠ Lần tìm này dừng giữa chừng: bản xem trước chỉ gồm {n} file đã quét.", { n: I18n.num(o.files) }) : ""), status = el("p", "rpv-status", "", { role: "status" }), list = el("div", "rpv-list");
+    head.append(el("b", "", T("Xem trước thay thế")), query, el("span", "", "→"), input);
+    const all = button(T("☑ Chọn hết"), () => { plans.forEach(p => p.off.clear()); draw(); }), nothing = button(T("☐ Bỏ chọn hết"), () => { plans.forEach(p => { p.off = new Set(p.edits.keys()); }); draw(); });
+    const go = button("", apply), cancel = button(T("Đóng"), () => dlg.close()), foot = el("div", "rpv-foot");
+    go.className = "main";
+    foot.append(all, nothing, el("span", "rpv-hint", T("Chưa ghi ra đĩa: xem lại rồi Ctrl+S từng file; Ctrl+Z trong tab để hoàn tác.")), go, cancel);
+    partial.hidden = !o.partial;
+    dlg.append(head, partial, status, list, foot);
+
+    function totals() {
+      const n = plans.reduce((s, p) => s + left(p), 0), sum = plans.reduce((s, p) => s + p.edits.length, 0), files = plans.filter(left).length;
+      go.textContent = T("⇄ Thay {n} chỗ đã chọn", { n: I18n.num(n) });
+      go.disabled = working || !n;
+      all.disabled = nothing.disabled = working || !sum;
+      if (working) return;
+      const closed = plans.filter(p => left(p) && (!p.g.doc || Views.where(p.g.doc.id) < 0)).length;
+      status.textContent = T("Đã chọn {n} / {sum} chỗ trong {files} file.", { n: I18n.num(n), sum: I18n.num(sum), files: I18n.num(files) }) + (closed ? " " + T("{n} file chưa mở sẽ được mở thành tab rồi mới thay.", { n: closed }) : "");
+    }
+
+    function fileBox(p) {
+      const d = el("details", "rpv-file" + (p.bad ? " bad" : "")), s = el("summary"), c = el("input", "", null, { type: "checkbox", disabled: !p.edits.length, "aria-label": T("Chọn cả file {name}", { name: p.g.name }) }), n = el("span", "rpv-n"), rows = el("div", "rpv-rows"), checks = [];
+      const sync = () => { c.checked = left(p) > 0; c.indeterminate = left(p) > 0 && p.off.size > 0; n.textContent = p.edits.length ? I18n.num(left(p)) + " / " + I18n.num(p.edits.length) : ""; totals(); };
+      c.onclick = e => e.stopPropagation();
+      c.onchange = () => { if (c.checked) p.off.clear(); else p.off = new Set(p.edits.keys()); checks.forEach((x, i) => { x.checked = !p.off.has(i); }); sync(); };
+      s.append(c, el("b", "", p.g.icon + " " + p.g.name), el("small", "", p.g.path || ""), n);
+      if (p.note) s.append(el("em", "", p.note));
+      d.append(s, rows);
+      async function more(count) {
+        const from = checks.length;
+        let text = null;
+        try { text = await FindSources.current(p.g, FindSources.stats()); } catch { /* closed / removed: told below */ }
+        if (from !== checks.length) return;
+        if (text == null || FindReplace.sign(text) !== p.sign) { rows.append(el("p", "rpv-warn", T("Nội dung đã đổi — bấm Thay để tính lại file này."))); return; }
+        const starts = FindCore.lineStarts(text);
+        rows.querySelector(".rpv-more")?.remove();
+        for (let i = from; i < Math.min(p.edits.length, from + count); i++) rows.append(row(p, i, FindCore.editRow(text, starts, p.edits[i]), checks, sync));
+        const rest = p.edits.length - checks.length;
+        if (rest) { const b = button(T("Hiện thêm {n} chỗ (còn {rest})", { n: I18n.num(Math.min(MORE, rest)), rest: I18n.num(rest) }), () => more(MORE)); b.className = "rpv-more"; rows.append(b); }
+      }
+      // Only opened files build their rows.
+      d.addEventListener("toggle", () => { if (d.open && !checks.length && p.edits.length) more(FIRST); });
+      d.open = p.edits.length > 0 && plans.indexOf(p) < 10;
+      sync();
+      return d;
+    }
+
+    function row(p, i, r, checks, sync) {
+      const l = el("label", "rpv-row"), c = el("input", "", null, { type: "checkbox", checked: !p.off.has(i) }), before = el("span", "rpv-side"), after = el("span", "rpv-side"), pre = (r.cut ? "…" : "") + show(r.pre);
+      c.onchange = () => { if (c.checked) p.off.delete(i); else p.off.add(i); sync(); };
+      checks[i] = c;
+      before.append(pre, el("del", "", show(r.old)), show(r.post));
+      after.append(pre, el("ins", "", show(r.neu)), show(r.post));
+      l.append(c, el("small", "", String(r.line)), before, after);
+      return l;
+    }
+
+    const draw = () => { PowerUi.appendSliced((list.replaceChildren(), list), plans, fileBox, list, 25); totals(); };
+
+    async function compute(groups, notes = new Map()) {
+      const my = ++gen, out = [];
+      working = true;
+      totals();
+      status.textContent = T("Đang tính bản xem trước…");
+      await FindCore.sliced(groups, async g => { out.push(await plan(g, o.re, repl, o.regex, notes.get(g))); }, { stop: () => my !== gen, progress: n => { status.textContent = T("Đang tính bản xem trước… {n} / {all} file", { n: I18n.num(n), all: I18n.num(groups.length) }); } });
+      if (my !== gen) return false;
+      working = false;
+      // Same text, same matches (only the replacement changed): what was unticked stays unticked.
+      for (const p of out) { const old = plans.find(x => x.g === p.g); if (old?.sign && old.sign === p.sign && old.edits.length === p.edits.length) p.off = new Set(old.off); }
+      plans = out;
+      draw();
+      return true;
+    }
+
+    async function apply() {
+      const use = plans.filter(left);
+      if (working || !use.length) return;
+      working = running = input.disabled = true;
+      totals();
+      let r;
+      try { r = await FindReplace.run(use.map(p => ({ g: p.g, sign: p.sign, edits: picked(p) })), () => !dlg.open); }
+      catch (e) { working = running = input.disabled = false; totals(); if (!dlg.open) done(applied); StatusBar.msg(T("Thay bị ngắt vì lỗi: {msg} — các tab đã thay vẫn giữ, Ctrl+Z để hoàn tác.", { msg: e.message }), "bad"); return; }
+      running = input.disabled = false;
+      applied ||= r.replaced > 0;
+      const msg = T("Đã thay {n} chỗ trong {files} file — chưa lưu ra đĩa.", { n: I18n.num(r.replaced), files: r.files }) + (r.skipped.length ? " " + T("Bỏ qua: {list}", { list: r.skipped.join("; ") }) : "");
+      // Closed while files were being replaced: the rest was left alone.
+      if (!dlg.open) { done(applied); StatusBar.msg((r.stopped ? T("Đã dừng.") + " " : "") + msg, "warn"); return; }
+      if (!r.changed.length) { dlg.close(); StatusBar.msg(msg, r.skipped.length ? "warn" : "good"); return; }
+      plans = plans.filter(p => r.changed.some(c => c.g === p.g));
+      // Files whose text moved on were not touched: show them again with fresh edits.
+      const again = r.changed.map(p => p.g), why = T("nội dung đã đổi sau khi xem trước — đã tính lại, chưa thay");
+      if (await compute(again, new Map(again.map(g => [g, why])))) status.textContent = msg + " " + T("{n} file đổi nội dung nên chưa thay — xem lại bên dưới.", { n: again.length }) + " " + status.textContent;
+    }
+
+    // Another replacement text: the shown preview is no longer true, so it is built again.
+    const later = Dom.debounce(() => { if (dlg.open) compute(plans.length ? plans.map(p => p.g) : o.groups); }, 250);
+    input.oninput = () => { repl = input.value; o.onRepl?.(repl); gen++; working = true; totals(); later(); };
+    dlg.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go.click(); } });
+    dlg.addEventListener("close", () => { gen++; dlg.remove(); if (!running) done(applied); });
+    return { dlg, ctl: { compute } };
+  }
+
+  return { open };
+})();
+// File changed on disk while its tab has unsaved edits: 3-way merge of the Base kept by DiskBase, the tab and the disk copy. Every conflict is picked by hand; both sides are checked again before the tab changes; nothing is saved.
+const DiskMerge = (() => {
+  const { mk, button } = PowerUi;
+
+  // read() → { file, text } of the disk copy now.
+  async function open(doc, read) {
+    let theirs = await read(), ours = Docs.text(doc), res = null, busy = false;
+    const base = DiskBase.get(doc);
+    if (base === undefined) throw new Error(DiskBase.why(doc));
+    const dlg = mk("dialog", "qp dkm-dlg", null, { "aria-label": T("Hợp nhất với bản trên đĩa") });
+    const note = mk("p", "rpv-warn", ""), status = mk("p", "rpv-status", "", { role: "status" }), list = mk("div", "rpv-list dkm-list"), foot = mk("div", "rpv-foot");
+    const go = button(T("✔ Đưa kết quả vào tab"), apply), next = button(T("↓ Xung đột kế"), jump);
+    const all = side => button(T(side === "ours" ? "Xung đột: lấy hết của tôi" : "Xung đột: lấy hết trên đĩa"), () => { res.hunks.forEach(h => { if (h.kind === "conflict") h.pick = side; }); draw(); });
+    const allB = [all("ours"), all("theirs")];
+    go.className = "main";
+    const heads = mk("div", "twm-cols dkm-heads");
+    heads.append(mk("b", "", T("Bản của tôi (tab)")), mk("b", "", T("Bản gốc lúc mở / lưu")), mk("b", "", T("Bản trên đĩa")));
+    foot.append(next, ...allB, mk("span", "rpv-hint", T("Chưa lưu: kết quả vào tab bằng 1 lần Ctrl+Z, lưu bằng Ctrl+S.")), go, button(T("Huỷ"), () => dlg.close()));
+    dlg.append(mk("b", "", T("Hợp nhất “{name}” với bản trên đĩa", { name: doc.name })), note, status, heads, list, foot);
+    note.hidden = true;
+
+    const open = () => res.hunks.filter(h => h.pick === "conflict").length;
+    function totals() {
+      const n = k => res.hunks.filter(h => h.kind === k).length, left = open();
+      status.textContent = T("Tự gộp {ours} vùng của tôi và {theirs} vùng trên đĩa.", { ours: I18n.num(n("ours")), theirs: I18n.num(n("theirs")) })
+        + " " + (n("conflict") ? left ? T("Còn {n} / {all} xung đột cần chọn.", { n: I18n.num(left), all: I18n.num(n("conflict")) }) : T("Đã chọn xong {all} xung đột.", { all: I18n.num(n("conflict")) }) : T("Không có xung đột."));
+      go.disabled = busy || left > 0;
+      next.disabled = !left;
+      allB.forEach(b => { b.disabled = !n("conflict"); });
+    }
+    function draw() {
+      list.replaceChildren();
+      PowerUi.appendSliced(list, res.hunks, h => Object.assign(ThreeWayMerge.hunkEl(h, totals, { ours: "← Của tôi", theirs: "→ Trên đĩa" }), { hunk: h }), list, 60);
+      totals();
+    }
+    function compute() { res = ThreeWayPure.merge(base, ours, theirs.text, LineDiff.diff); draw(); }
+    function jump() {
+      const at = [...list.children].find(e => e.hunk?.pick === "conflict");
+      if (!at) return;
+      at.scrollIntoView({ block: "center" });
+      at.querySelector("button").focus();
+    }
+
+    async function apply() {
+      if (busy || open()) return;
+      busy = true;
+      totals();
+      try {
+        const now = await read(), mine = Docs.text(doc), moved = !DiskSync.same(DiskSync.stamp(now.file), DiskSync.stamp(theirs.file)) && now.text !== theirs.text;
+        if (!Docs.get(doc.id)) { dlg.close(); return; }
+        if (moved || mine !== ours) {
+          theirs = now;
+          ours = mine;
+          note.textContent = moved ? T("⚠ File lại vừa đổi trên đĩa — đã tính lại, hãy xem và chọn lại.") : T("⚠ Nội dung tab vừa đổi — đã tính lại, hãy xem và chọn lại.");
+          note.hidden = false;
+          busy = false;
+          compute();
+          return;
+        }
+        const edits = ThreeWayPure.changes(res.hunks, ours);
+        if (edits.length) FindReplace.apply(doc, edits, "input.merge");
+        DiskSync.merged(doc, now, ours);
+        dlg.close();
+        StatusBar.msg(T("✔ Đã hợp nhất “{name}” — chưa lưu: xem lại rồi Ctrl+S, Ctrl+Z để bỏ kết quả gộp.", { name: doc.name }), "good");
+      } catch (e) {
+        note.textContent = T("Không đọc được “{name}” từ đĩa: {msg}", { name: doc.name, msg: e.message });
+        note.hidden = false;
+      } finally { busy = false; if (dlg.open) totals(); }
+    }
+
+    compute();
+    document.body.append(dlg);
+    dlg.addEventListener("close", () => dlg.remove());
+    dlg.showModal();
+    if (open()) jump();
+  }
+
+  return { open };
+})();
+// Workspace templates, pure (node test): { v:1, id, name, layout, tabs:[{ view, name, lang, op?, opts? }] }. Built from allowed fields only — never the text, path, handle or a value whose name looks secret.
+const WsTemplate = (() => {
+  const VERSION = 1, MAX = 100, MAX_TABS = 30, SECRET = /pass|secret|token|key|auth|cookie|credential|pwd|salt/i;
+  const text = (s, n) => typeof s === "string" ? s.replace(/[\p{Cc}\\/:*?"<>|\s]+/gu, " ").trim().slice(0, n) : "";
+
+  // Options a template may carry: short plain values, nothing that sounds like a secret, no lists or objects.
+  function options(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    return Object.fromEntries(Object.entries(o).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && !SECRET.test(k) && (typeof v === "boolean" || Number.isFinite(v) || (typeof v === "string" && v.length <= 200))).slice(0, 30));
+  }
+
+  // env: { layouts: ids, langs: ids }. → a clean template; throws .code "version" | "format".
+  function clean(t, env) {
+    const fail = code => Object.assign(new Error(code), { code });
+    if (!t || typeof t !== "object" || !Array.isArray(t.tabs)) throw fail("format");
+    if (t.v !== VERSION) throw fail("version");
+    const name = text(t.name, 80), layout = env.layouts.includes(t.layout) ? t.layout : "2c";
+    const tabs = t.tabs.filter(x => x && typeof x === "object").slice(0, MAX_TABS).map((x, i) => {
+      const op = typeof x.op === "string" && /^[a-z0-9-]{1,40}$/.test(x.op) ? x.op : "", opts = op ? options(x.opts) : {};
+      return { view: Number.isInteger(x.view) && x.view >= 0 && x.view < 4 ? x.view : 0, name: text(x.name, 120) || "tab-" + (i + 1), lang: env.langs.includes(x.lang) ? x.lang : "", ...(op ? { op } : {}), ...(Object.keys(opts).length ? { opts } : {}) };
+    });
+    if (!name || !tabs.length) throw fail("format");
+    return { v: VERSION, id: typeof t.id === "string" && /^[\w-]{1,40}$/.test(t.id) ? t.id : "", name, layout, tabs };
+  }
+
+  // Stored list → { list: usable ones, other: entries kept as they are (newer version, damaged) with a reason }.
+  function read(stored, env) {
+    const list = [], other = [];
+    for (const raw of Array.isArray(stored) ? stored.slice(0, MAX * 2) : []) {
+      try { list.push(clean(raw, env)); } catch (e) { other.push({ raw, name: text(raw?.name, 80) || "?", why: e.code || "format" }); }
+    }
+    return { list, other };
+  }
+
+  // "Log" → "Log (2)" when taken (case does not matter).
+  function freeName(name, taken) {
+    const has = new Set(taken.map(n => n.toLowerCase()));
+    if (!has.has(name.toLowerCase())) return name;
+    for (let i = 2; ; i++) if (!has.has((name + " (" + i + ")").toLowerCase())) return name + " (" + i + ")";
+  }
+
+  const nameOf = s => text(s, 120);
+  // Tab names for opening: a taken one gets " (2)" before its extension, and options that point at a tab of the set follow it.
+  function place(tabs, taken) {
+    const used = [...taken], to = new Map(), names = tabs.map(x => {
+      const dot = x.name.lastIndexOf("."), stem = dot > 0 ? x.name.slice(0, dot) : x.name, ext = dot > 0 ? x.name.slice(dot) : "";
+      let name = x.name;
+      for (let i = 2; used.some(n => n.toLowerCase() === name.toLowerCase()); i++) name = stem + " (" + i + ")" + ext;
+      used.push(name);
+      if (!to.has(x.name)) to.set(x.name, name);
+      return name;
+    });
+    return tabs.map((x, i) => ({ ...x, name: names[i], ...(x.opts && { opts: Object.fromEntries(Object.entries(x.opts).map(([k, v]) => [k, to.get(v) ?? v])) }) }));
+  }
+
+  return { nameOf, place, VERSION, MAX, clean, read, options, freeName };
+})();
+// Workspace templates: layout + empty tabs by role + the tool ready on ▶, added next to the open tabs. Built-in ones (with optional made-up data) and own ones in IndexedDB meta "workspaceTemplates".
+const Workspaces = (() => {
+  const { mk, button } = PowerUi, META = "workspaceTemplates";
+  const env = () => ({ layouts: Layouts.LIST.map(l => l.id), langs: LangDetect.ids });
+  const L = (h, m, lv, s) => `2026-11-20 09:${h}:${m}.000 ${lv} ${s}\n`;
+  const LOG = L("30", "01", "INFO ", "order 1001 accepted") + L("30", "02", "ERROR", "order 1002 rejected: price out of range") + L("30", "03", "WARN ", "slow query took 950ms");
+  const CSV = "order_id,symbol,qty,price\n1001,ACME,100,25400\n1002,GLOBX,50,61200\n";
+  const tab = (view, name, lang, op, sample, opts) => ({ view, name, lang, op, opts, sample });
+  const BUILT_IN = [
+    { name: "Log", layout: "2c", tabs: [tab(0, "app.log", "Log", "filter", LOG, { q: "ERROR|WARN", regex: true })] },
+    { name: "Điều tra lỗi: mẫu log + SQL từ log", layout: "2c", tabs: [tab(0, "today.log", "Log", "log-patterns", LOG, { base: "yesterday.log" }), tab(0, "yesterday.log", "Log", "", L("30", "01", "INFO ", "order 900 accepted")),
+      tab(0, "sql.log", "Log", "sql-inline-params", "2026-11-20 09:30:01.120 DEBUG exec sp_executesql N'SELECT id FROM dbo.orders WHERE symbol = @p1',N'@p1 nvarchar(20)',@p1=N'ACME'\n")] },
+    { name: "CSV: so 2 bảng", layout: "2c", tabs: [tab(0, "left.csv", "CSV", "table-compare", CSV, { right: "right.csv" }), tab(0, "right.csv", "CSV", "", CSV.replace("50,61200", "60,61200"))] },
+    { name: "API", layout: "2c", tabs: [tab(0, "request.http", "Plain Text", "curl-convert", "GET https://api.example.com/orders?symbol=ACME\nAccept: application/json\n"), tab(0, "response.json", "JSON", "json-pretty", '{"orders":[{"id":1001,"symbol":"ACME"}]}'), tab(0, "openapi.yaml", "YAML", "openapi-doc", "openapi: 3.0.3\ninfo: { title: Demo, version: 1.0.0 }\npaths:\n  /orders:\n    get:\n      responses: { '200': { description: OK } }\n")] },
+    { name: "Tạo văn bản từ bảng", layout: "2c", tabs: [tab(0, "template.txt", "Plain Text", "template-fill", "Order {{order_id}}: {{qty}} x {{symbol}}\n", { data: "rows.csv" }), tab(0, "rows.csv", "CSV", "", CSV)] },
+  ];
+  let own = [], other = [], dlg = null;
+
+  async function load() { const r = WsTemplate.read(await NotesDb.getMeta(META), env()); own = r.list; other = r.other; }
+  // Unreadable entries (a newer version) go back untouched. A failed write keeps the list as it was.
+  async function store(next) {
+    if (next.length > WsTemplate.MAX) throw new Error(T("Đã đủ {n} mẫu — xoá bớt trước.", { n: WsTemplate.MAX }));
+    try { if (!await NotesDb.putMeta(META, [...next, ...other.map(o => o.raw)])) throw new Error(NotesDb.error || T("trình duyệt chặn IndexedDB")); }
+    catch (e) { throw new Error(e.name === "QuotaExceededError" ? T("Hết dung lượng lưu của trình duyệt — chưa lưu mẫu.") : T("Không lưu được mẫu: {msg}", { msg: e.message })); }
+    own = next;
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const names = () => own.map(t => t.name);
+
+  // Adds the template's tabs; nothing open is closed, moved or run.
+  function apply(t, sample = false) {
+    const notes = [], n = Layouts.get(t.layout)?.n || 2, hidden = Views.groups.slice(n, Views.count).some(g => g.tabs.length);
+    if (hidden) notes.push(T("giữ bố cục hiện tại vì bố cục của mẫu ít view hơn (tab sẽ bị dồn)")); else if (Views.layout !== t.layout) Actions.setLayout(t.layout);
+    let first = null;
+    const missing = [];
+    for (const x of WsTemplate.place(t.tabs, Docs.list().map(d => d.name))) {
+      const d = Docs.create({ kind: "temp", name: x.name, lang: x.lang, text: sample ? x.sample || "" : "" });
+      Views.add(d, x.view);
+      first ||= d;
+      if (!x.op) continue;
+      if (!OutputOps.get(x.op)) { missing.push(x.op); continue; }
+      RunOp.pick(d, x.op);
+      const o = WsTemplate.options(x.opts);
+      if (x.op === "filter") { const s = LineFilter.state(d.id); for (const k of Object.keys(s)) if (typeof o[k] === typeof s[k]) s[k] = o[k]; } else if (Object.keys(o).length) PowerTools.state(d.id, x.op).link = o;
+    }
+    if (missing.length) notes.push(T("bỏ qua công cụ không có trong bản này: {list}", { list: missing.join(", ") }));
+    Views.groups.slice(0, Views.count).forEach(g => { if (g.tabs.length && !g.tabs.includes(g.active)) Views.activate(g.i, g.tabs[0], false); });
+    Views.renderAll();
+    Views.open(first);
+    Toolbar.sync();
+    PhoneLayout.show(Views.where(first.id) + 1);
+    StatusBar.msg(T("✔ Đã mở mẫu “{name}”: {n} tab — chưa chạy gì, bấm ▶ khi có dữ liệu.", { name: T(t.name), n: t.tabs.length }) + (notes.length ? " " + notes.join(" · ") + "." : ""), notes.length ? "warn" : "good");
+  }
+
+  // Command Palette: every template as an item, plus the manager.
+  async function pick() {
+    await load();
+    QuickPick.pick([...own, ...BUILT_IN].map(t => ({ label: "🧩 " + (own.includes(t) ? t.name : T(t.name)), detail: t.tabs.map(x => x.name).join(" · ").slice(0, 120), run: () => apply(t) }))
+      .concat({ label: "⚙ " + T("Quản lý mẫu / lưu mẫu từ các tab đang mở…"), detail: "", run: () => manage() }), T("Chọn mẫu không gian làm việc (thêm tab trống, tab đang mở giữ nguyên)"));
+  }
+
+  // Role names by language, not the real tab names (they may say too much); the user can type over them.
+  function draft() {
+    const seen = {}, all = Views.groups.slice(0, Views.count).flatMap(g => g.tabs.map(id => ({ d: Docs.get(id), view: g.i }))).filter(x => x.d && !Docs.isList(x.d) && !["output", "clone"].includes(x.d.kind));
+    const rows = all.map(({ d, view }) => {
+      const lang = Docs.effectiveLang(d), ext = LangDetect.extOf(lang), out = Docs.list().find(x => x.kind === "output" && x.link?.src === d.id && !PreviewPane.isPreview(x)), op = out ? out.link.op : RunOp.of(d);
+      seen[ext] = (seen[ext] || 0) + 1;
+      return { d, real: d.name, view, name: ext + "-" + seen[ext] + "." + ext, lang, op, opts: op === "filter" ? { ...LineFilter.state(d.id) } : { ...(out?.link.opts || PowerTools.state(d.id, op).v) } };
+    });
+    // An option naming another tab of the set keeps that row (its role name is only known when saving); other tab names are left out.
+    const every = new Set(Docs.list().map(d => d.name));
+    for (const r of rows) r.opts = Object.fromEntries(Object.entries(WsTemplate.options(r.opts)).map(([k, v]) => [k, rows.find(x => x !== r && x.real === v) || v]).filter(([k, v]) => !every.has(v)));
+    return rows;
+  }
+
+  async function manage() {
+    try { await load(); } catch (e) { StatusBar.msg(e.message, "bad"); }
+    dlg?.close();
+    dlg = mk("dialog", "qp wst-dlg", null, { "aria-label": T("Mẫu không gian làm việc") });
+    const me = dlg, msg = mk("p", "rpv-status", "", { role: "status" }), body = mk("div", "wst-body"), foot = mk("div", "rpv-foot");
+    const say = (t, bad) => { msg.textContent = t; msg.classList.toggle("bad", !!bad); };
+    const act = (fn, done) => async () => { try { if (await fn() === false) return; list(); say(done); } catch (e) { say(e.message, true); } };
+    foot.append(button(T("+ Lưu mẫu từ các tab đang mở…"), () => form()), mk("span", "rpv-hint", T("Mẫu chỉ giữ bố cục, tên vai trò, ngôn ngữ và công cụ — không giữ nội dung, đường dẫn hay quyền mở file.")), button(T("Đóng"), () => me.close()));
+
+    function row(t, mine) {
+      const r = mk("div", "wst-row"), title = mine ? t.name : T(t.name), acts = mk("div", "wst-acts");
+      acts.append(button(T("Mở"), () => { me.close(); apply(t); }));
+      if (!mine) acts.append(button(T("Mở kèm dữ liệu giả"), () => { me.close(); apply(t, true); }));
+      if (mine) acts.append(button("✎", act(() => { const v = (prompt(T("Tên mẫu:"), t.name) || "").trim(); if (!v || v === t.name) return false; const c = WsTemplate.clean({ ...t, name: v }, env()); c.name = WsTemplate.freeName(c.name, names().filter(x => x !== t.name)); return store(own.map(x => x === t ? c : x)); }, T("✔ Đã đổi tên.")), T("Đổi tên")));
+      acts.append(button("⧉", act(() => store([...own, { ...WsTemplate.clean({ v: 1, ...t, name: title }, env()), id: newId(), name: WsTemplate.freeName(title, names()) }]), T("✔ Đã nhân bản.")), T("Nhân bản")));
+      if (mine) acts.append(button("🗑", act(() => confirm(T("Xoá mẫu “{name}”?", { name: t.name })) ? store(own.filter(x => x !== t)) : false, T("✔ Đã xoá mẫu.")), T("Xoá")));
+      const info = mk("div", "wst-info");
+      info.append(mk("b", "", title), mk("small", "", T(Layouts.get(t.layout).label) + " · " + t.tabs.map(x => x.name + (x.op ? " ▶ " + (OutputOps.get(x.op) ? T(OutputOps.get(x.op).label) : x.op) : "")).join(" · ")));
+      r.append(info, acts);
+      return r;
+    }
+    function list() {
+      foot.hidden = false;
+      body.replaceChildren(mk("h4", "", T("Mẫu của tôi")), ...(own.length ? own.map(t => row(t, true)) : [mk("p", "muted", T("Chưa có mẫu nào."))]),
+        ...other.map(o => mk("p", "rpv-warn", o.why === "version" ? T("“{name}”: lưu bằng phiên bản khác — giữ nguyên, không mở được ở đây.", { name: o.name }) : T("“{name}”: dữ liệu hỏng — bỏ qua.", { name: o.name }))),
+        mk("h4", "", T("Mẫu có sẵn")), ...BUILT_IN.map(t => row(t, false)));
+    }
+
+    function form() {
+      const rows = draft();
+      if (!rows.length) { say(T("Chưa có tab văn bản nào để lưu thành mẫu."), true); return; }
+      foot.hidden = true;
+      say("");
+      const nameNow = new Map(), name = mk("input", "", null, { type: "text", value: WsTemplate.freeName(T("Mẫu của tôi"), names()), maxLength: 80, "aria-label": T("Tên mẫu:") }), items = rows.map(r => {
+        const box = mk("div", "wst-tab"), use = mk("input", "", null, { type: "checkbox", checked: true, "aria-label": T("Đưa tab này vào mẫu") }), role = mk("input", "wst-name", null, { type: "text", value: r.name, maxLength: 120, "aria-label": T("Tên vai trò của tab") });
+        const op = mk("label", "chk"), opOn = mk("input", "", null, { type: "checkbox", checked: true }), opts = mk("div", "wst-opts");
+        op.append(opOn, " ▶ " + T(OutputOps.get(r.op)?.label || r.op));
+        const picks = Object.entries(r.opts).map(([k, v]) => { const l = mk("label", "chk"), c = mk("input", "", null, { type: "checkbox" }); l.append(c, k + " = " + (v?.real ? v.name : String(v))); opts.append(l); return [k, v, c]; });
+        box.append(use, mk("span", "wst-real", r.real + " · " + r.lang + " · View " + (r.view + 1)), role, op, opts);
+        nameNow.set(r, () => use.checked ? WsTemplate.nameOf(role.value) : "");
+        return { box, get: () => use.checked && { view: r.view, name: role.value, lang: r.lang, ...(opOn.checked ? { op: r.op, opts: Object.fromEntries(picks.filter(p => p[2].checked).map(([k, v]) => [k, v?.real ? nameNow.get(v)() : v]).filter(([, v]) => v !== "")) } : {}) } };
+      });
+      const save = button(T("💾 Lưu mẫu"), async () => {
+        try {
+          const t = WsTemplate.clean({ v: 1, id: newId(), name: name.value, layout: Views.layout, tabs: items.map(x => x.get()).filter(Boolean) }, env());
+          t.name = WsTemplate.freeName(t.name, names());
+          await store([...own, t]);
+          list();
+          say(T("✔ Đã lưu mẫu “{name}”.", { name: t.name }));
+        } catch (e) { say(e.code === "format" ? T("Cần tên mẫu và ít nhất 1 tab.") : e.message, true); }
+      }), acts = mk("div", "wst-acts"), top = mk("label", "wst-top", T("Tên mẫu:") + " ");
+      save.className = "main";
+      top.append(name);
+      acts.append(save, button(T("Huỷ"), () => { list(); say(""); }));
+      body.replaceChildren(top, mk("p", "muted", T("Tích tuỳ chọn / bộ lọc muốn giữ — mặc định không giữ. Nội dung tab không được lưu.")), ...items.map(x => x.box), acts);
+      name.select();
+    }
+
+    me.append(mk("b", "", T("Mẫu không gian làm việc")), msg, body, foot);
+    me.addEventListener("close", () => { me.remove(); if (dlg === me) dlg = null; });
+    document.body.append(me);
+    list();
+    me.showModal();
+  }
+
+  return { pick, manage, apply, load, BUILT_IN };
+})();
+// Phase 20 demo content (labels in demo-samples-phase-20.js); all fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  // Fills the Find in files form as a user would, searches the open tabs only, then opens the preview.
+  const search = (q, repl, regex) => () => {
+    $("sxQuery").value = q;
+    $("sxReplace").value = repl;
+    $("sxRegex").checked = regex;
+    $("sxFolder").checked = false;
+    SidePanels.show("search");
+    let n = 0;
+    const wait = setInterval(() => { if (!$("sxReplaceAll").disabled) $("sxReplaceAll").click(); if (!$("sxReplaceAll").disabled || ++n > 50) clearInterval(wait); }, 100);
+  };
+  const A = `const fee = calcFee(order);\nconst total = price + calcFee(order) - calcFee(refund);\n// calcFee is also named in this comment\n`;
+  const B = `import { calcFee } from "./fees.js";\nexport const show = o => o.id + ": " + calcFee(o);\n`;
+  const EMOJI = `ready 🚀\n🚀🚀 go\n\nlast line without a newline`;
+  // The "disk" is a made-up copy in memory: the dialog is the real one.
+  const BASE = `server:\n  host: demo.internal\n  port: 8080\n  timeout: 30\nlog:\n  level: info\n  file: app.log\n`;
+  const merge = disk => () => {
+    const d = Views.activeDoc();
+    DiskBase.set(d, BASE);
+    DiskMerge.open(d, async () => ({ file: { size: disk.length, lastModified: 1 }, text: disk }));
+  };
+  return {
+    "workspace-templates": { payload: () => ({ v: 1, views: [[t("orders.log", "2026-11-20 09:30:02.000 ERROR order 1002 rejected\n"), t("orders.csv", "id,qty\n1,2\n")], []] }), after: () => Workspaces.manage() },
+    "disk-merge": { payload: () => ({ v: 1, views: [[t("app.yaml", BASE.replace("8080", "9090"))], []] }), after: merge(BASE.replace("level: info", "level: debug") + "  keep: 7\n") },
+    "disk-merge-conflict": { payload: () => ({ v: 1, views: [[t("app.yaml", BASE.replace("8080", "9090").replace("  file: app.log\n", ""))], []] }), after: merge(BASE.replace("8080", "7070").replace("app.log", "service.log").replace("host: demo", "host: demo2")) },
+    "replace-preview": { payload: () => ({ v: 1, views: [[t("orders.js", A), t("view.js", B)], []] }), after: search("calcFee", "computeFee", false) },
+    "replace-preview-empty-match": { payload: () => ({ v: 1, views: [[t("notes.txt", EMOJI)], []] }), after: search("^|(🚀)", "> $1", true) },
+  };
+})());
+// Phase 21 (data automation): data generator with rules, batch recipes, reconciliation.
+// English strings of phase 21 (data generator, batch recipes, reconciliation) in the lazy bundle.
+I18n.add({
+  "{at}: khoá ngoại trỏ tới {to} không có trong nguồn.": "{at}: the foreign key points to {to}, which is not in the source.",
+  "{at}: bảng cha “{to}” không có trong nguồn — đang sinh giá trị thường, không phải khoá thật.": "{at}: parent table “{to}” is not in the source — plain values are made, not real keys.",
+  "Khoá trỏ vòng: {path} — chọn quy tắc khác cho một cột trong vòng.": "Key cycle: {path} — pick another rule for one column of the cycle.",
+  "Các bảng phụ thuộc vòng: {at} — khoá vẫn khớp nhau nhưng INSERT theo thứ tự nào cũng cần tắt ràng buộc tạm thời.": "Tables depend on each other in a cycle: {at} — the keys still match, but no INSERT order works without disabling constraints for a moment.",
+  "{at}: khoá ghép chỉ có {n} tổ hợp khác nhau — giảm số dòng.": "{at}: the composite key has only {n} distinct combinations — use fewer rows.",
+  "{at}: quy tắc này chỉ có {n} giá trị khác nhau, ít hơn số dòng của cột không được trùng.": "{at}: this rule has only {n} distinct values, fewer than the rows of a unique column.",
+  "{at}: mẫu regex không bảo đảm giá trị không trùng.": "{at}: a regex pattern cannot guarantee unique values.",
+  "{at}: độ dài tối đa {n} quá ngắn để không trùng.": "{at}: maximum length {n} is too short for unique values.",
+  "{at}: danh sách có giá trị dài hơn {n} ký tự.": "{at}: the list has values longer than {n} characters.",
+  "{at}: danh sách giá trị đang trống.": "{at}: the list of values is empty.",
+  "{at}: mẫu regex không hợp lệ hoặc quá phức tạp.": "{at}: the regex pattern is invalid or too complex.",
+  "{at}: pattern trong schema quá phức tạp — dùng chuỗi giả thường.": "{at}: the schema pattern is too complex — plain made-up text is used.",
+  "{at}: dòng đầu trỏ vào chính nó vì cột bắt buộc có giá trị.": "{at}: the first row points to itself because the column is required.",
+  "{at}: không có quy tắc nào để làm sai (chỉ tính cột không bị bảng khác trỏ tới).": "{at}: there is no rule to break (columns other tables point to are left alone).",
+  "{at}: không suy ra được cách sinh cho kiểu {type} — hãy chọn quy tắc.": "{at}: no rule could be inferred for type {type} — pick one.",
+  "{at}: cột tính toán — bỏ qua.": "{at}: computed column — skipped.",
+  "Tổng số dòng vượt {n}.": "More than {n} rows in total.",
+  "Cần CREATE TABLE, JSON Schema, JSON mẫu (object / mảng object) hoặc danh sách cột dạng id:uuid, name, qty.": "Needs CREATE TABLE, a JSON Schema, a JSON sample (object / array of objects) or a column list such as id:uuid, name, qty.",
+  "{n} dòng trong {k} bảng · seed {seed} — cùng seed, mốc ngày và quy tắc ra cùng dữ liệu.": "{n} rows in {k} tables · seed {seed} — the same seed, base date and rules give the same data.",
+  "Tab này chỉ là mẫu {n} dòng — bấm ⬇ Xuất để lấy đủ.": "This tab is only a {n}-row sample — press ⬇ Export for all rows.",
+  "Có {n} dòng cố ý sai trong phần đang xem — danh sách ở pane, bản đầy đủ là errors.csv khi xuất.": "{n} deliberately wrong rows in what is shown — listed in the pane; the full list is errors.csv in the export.",
+  "Quy tắc không còn cột tương ứng: {list}.": "Rules whose column is gone: {list}.",
+  "Đang xuất — chờ xong hoặc bấm ■ Dừng.": "Exporting — wait, or press ■ Stop.",
+  "⏳ Đang sinh dữ liệu… {p}%": "⏳ Generating data… {p}%",
+  "Kết quả vượt {mb} MB — giảm số dòng hoặc số bảng; chưa xuất gì.": "The result exceeds {mb} MB — use fewer rows or tables; nothing was exported.",
+  "Còn lỗi quy tắc — sửa các dòng đỏ rồi xuất.": "Some rules are broken — fix the red lines, then export.",
+  "✔ Đã xuất {n} dòng, {k} file.": "✔ Exported {n} rows, {k} files.",
+  "{n} dòng cố ý sai ghi trong errors.csv.": "{n} deliberately wrong rows are listed in errors.csv.",
+  "🔗 Đã chép link cấu trúc + quy tắc sinh ({n} ký tự).": "🔗 Link with the structure + rules copied ({n} characters).",
+  "Số tăng dần": "Sequence", "Số trong khoảng": "Number in a range", "Ngày": "Date", "Cố định": "Fixed value", "Khoá ngoại": "Foreign key", "Để trống": "Empty", "Theo schema": "From the schema",
+  "Họ tên Việt": "Vietnamese name", "Tỉnh thành Việt": "Vietnamese city", "Địa chỉ Việt": "Vietnamese address", "Số điện thoại Việt": "Vietnamese phone",
+  "từ": "from", "bước": "step", "tiền tố": "prefix", "độ dài số": "digits", "đến": "to", "có giờ (0/1)": "with time (0/1)", "giá trị": "value", "bảng": "table",
+  "Quy tắc của cột {name}": "Rule of column {name}",
+  "% để trống của cột {name}": "% empty in column {name}",
+  "Cột {name} không trùng": "Column {name} is unique",
+  "Số dòng của bảng {name}": "Rows of table {name}",
+  "dòng": "rows", "{n} cột": "{n} columns", "Quy tắc": "Rule", "% trống": "% empty", "Không trùng": "Unique",
+  "Sinh dữ liệu · {n} bảng": "Generate data · {n} tables",
+  "để trống cột bắt buộc": "required column left empty", "khoá ngoại không có cha": "foreign key without a parent", "ngoài khoảng": "out of range", "ngoài danh sách": "not in the list",
+  "ngày không có thật": "impossible date", "quá dài": "too long", "sai kiểu": "wrong type",
+  "{n} dòng cố ý sai": "{n} deliberately wrong rows",
+  "Mốc ngày": "Base date", "% dòng sai": "% wrong rows", "Định dạng": "Format", "Loại SQL": "SQL dialect", "Bảng đang xem": "Table shown",
+  "0 = mọi dòng đều hợp lệ; tối đa 50. Mỗi dòng sai phạm đúng 1 quy tắc.": "0 = every row is valid; 50 at most. A wrong row breaks exactly 1 rule.",
+  "Các cột ngày tính bằng số ngày so với mốc này": "Date columns count days from this date",
+  "⬇ Xuất đủ dòng": "⬇ Export all rows", "▶ Mẫu + bảng": "▶ Template + table", "↺ Quy tắc gốc": "↺ Original rules",
+  "Đưa bảng đang xem sang “Mẫu + bảng → text” để tự viết câu chữ": "Send the shown table to “Template + table → text” to write your own wording",
+  "quá {n} file": "more than {n} files",
+  "folder kỹ thuật": "technical folder",
+  "Chưa mở folder nào trong Explorer.": "No folder is open in the Explorer.",
+  "Folder từ link Drive / OneDrive chưa chạy hàng loạt được.": "Folders from Drive / OneDrive links cannot be processed in bulk yet.",
+  "Recipe chưa có bước nào đang bật.": "The recipe has no step switched on.",
+  "Chạy recipe cho nhiều file": "Run the recipe on many files",
+  "Đang đọc danh sách file…": "Reading the file list…",
+  "Các tab đang mở": "Open tabs",
+  "Folder đang mở": "Open folder",
+  "Chọn file…": "Choose files…",
+  "Chọn folder…": "Choose a folder…",
+  "Chỉ đuôi file": "Only extensions",
+  "Đuôi file kết quả (trống = giữ nguyên)": "Result extension (empty = keep)",
+  "👁 Thử ≤ 3 file": "👁 Try ≤ 3 files",
+  "Chỉ tải xuống file kết quả — không ghi vào folder nguồn.": "Results are only downloaded — nothing is written to the source folder.",
+  "▶ Chạy {n} file": "▶ Run {n} files",
+  "↻ Chạy lại {n} file lỗi": "↻ Run {n} failed files again",
+  "lớn hơn {mb} MB": "larger than {mb} MB",
+  "{n} mục bị loại": "{n} entries left out",
+  "Xong {ok}, lỗi {bad}.": "Done {ok}, failed {bad}.",
+  "Chọn nguồn file ở trên.": "Choose where the files come from above.",
+  "Đang thử {name}…": "Trying {name}…",
+  "Không có file nào thử được (trống hoặc quá lớn).": "No file can be tried (empty or too large).",
+  "Đang chạy {n} / {all}…": "Running {n} / {all}…",
+  "Đã dừng — không giữ kết quả dở của lượt này.": "Stopped — the unfinished results of this run were dropped.",
+  "✔ Đã tạo {k} ZIP: {ok} file kết quả, {bad} lỗi (xem _report.csv).": "✔ Created {k} ZIP: {ok} result files, {bad} failed (see _report.csv).",
+  "đọc file / chạy": "read file / run",
+  "tổng kết quả vượt {mb} MB — chạy ít file hơn mỗi lần": "the results together pass {mb} MB — run fewer files at a time",
+  "Bước {n} đã tự sửa {k} lỗi JSON khi đọc — kiểm lại giá trị.": "Step {n} repaired {k} JSON errors while reading — check the values.",
+  "🗂 Nhiều file…": "🗂 Many files…",
+  "Chạy recipe này cho nhiều tab / file / folder, tải kết quả thành ZIP": "Run this recipe on many tabs / files / a folder and download the results as a ZIP",
+  "Bảng có hơn {n} dòng: ⬇ và ZIP tự chia thành nhiều phần (mỗi phần ≤ {n} dòng và ≤ 50 MB).": "The table has more than {n} rows: ⬇ and ZIP split it into parts (each ≤ {n} rows and ≤ 50 MB).",
+  "✔ Đã tạo {k} ZIP, tổng {n} file.": "✔ Created {k} ZIP, {n} files in total.",
+  "{n} dòng tự nó đã quá 50 MB nên bị bỏ: {list}.": "{n} rows are over 50 MB on their own and were left out: {list}.",
+  "✔ Đã chia {n} dòng thành {k} phần trong ZIP.": "✔ Split {n} rows into {k} parts in the ZIP.",
+  "JSON lỗi ở dòng {line}: {msg}": "JSON error at line {line}: {msg}",
+  "Chưa ghi tên trường nào.": "No field name given.",
+  "Không thấy trường nào trong: {list}.": "None of these fields found: {list}.",
+  "Không thấy trường để che: {list}.": "Fields to mask not found: {list}.",
+  "JSON: chỉ giữ trường": "JSON: keep only fields",
+  "Trường (a, b.c)": "Fields (a, b.c)",
+  "JSON: che trường": "JSON: mask fields",
+  "Trường cần che (mọi cấp)": "Fields to mask (any level)",
+  "Giữ n ký tự cuối": "Keep the last n characters",
+  "Chặn công thức bảng tính": "Block spreadsheet formulas",
+  "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)": "Mask sensitive data (email, phone, account, token)",
+  "bỏ khoảng trắng đầu / cuối": "spaces at the ends dropped",
+  "bỏ dấu ngăn cách hàng nghìn": "thousands separators dropped",
+  "viết lại số (dấu thập phân, số 0 thừa, ngoặc âm)": "number rewritten (decimal mark, extra zeros, negative brackets)",
+  "tách đơn vị tiền tệ khỏi số": "currency split from the number",
+  "nhân theo đơn vị đã chọn": "multiplied by the chosen unit",
+  "đổi ngày về yyyy-mm-dd": "date written as yyyy-mm-dd",
+  "bỏ phần giờ": "time part dropped",
+  "đổi múi giờ về UTC": "time zone changed to UTC",
+  "đổi trạng thái theo bảng quy đổi": "status changed by the mapping",
+  "chuẩn hoá Unicode (NFC)": "Unicode normalized (NFC)",
+  "khoá rỗng": "empty key",
+  "khoá trùng — chế độ 1:1 không tự ghép": "repeated key — 1:1 does not pair it",
+  "khoá sai định dạng": "key cannot be read",
+  "bên trái có giá trị không đọc được": "a left value cannot be read",
+  "bên phải có giá trị không đọc được": "a right value cannot be read",
+  "bên trái có nhiều giá trị khác nhau": "several values on the left",
+  "bên phải có nhiều giá trị khác nhau": "several values on the right",
+  "bên trái có ô rỗng nên không cộng": "empty cells on the left, not added up",
+  "bên phải có ô rỗng nên không cộng": "empty cells on the right, not added up",
+  "một bên không ghi đơn vị tiền tệ": "one side has no currency",
+  "bên trái rỗng": "left is empty",
+  "bên phải rỗng": "right is empty",
+  "khác đơn vị tiền tệ": "different currencies",
+  "cột “{col}”: {what} — {n} ô, đầu tiên ở dòng dữ liệu {row}": "column “{col}”: {what} — {n} cells, first in data row {row}",
+  "Không thấy tab “{name}” — mở lại hoặc chọn bảng phải khác.": "Tab “{name}” not found — open it again or choose another right table.",
+  "Thiếu cột: {list} — sửa cấu hình hoặc đoán lại.": "Missing columns: {list} — change the setup or guess again.",
+  "Chưa có khoá ghép — thêm ít nhất 1 cặp cột khoá.": "No key yet — add at least 1 pair of key columns.",
+  "Nhóm: {match} khớp · {within} trong ngưỡng · {diff} lệch · {left} chỉ trái · {right} chỉ phải · {check} cần kiểm tra.": "Groups: {match} match · {within} within tolerance · {diff} different · {left} left only · {right} right only · {check} to check.",
+  "{n} kiểu chuẩn hoá khi so (file nguồn giữ nguyên) — bấm để xem.": "{n} kinds of normalization while comparing (the source file is unchanged) — click to see.",
+  "Đã đủ {n} cấu hình — xoá bớt trước.": "Already {n} setups — delete some first.",
+  "Cấu hình “{name}” do bản One Editor mới hơn lưu — không áp được.": "Setup “{name}” was saved by a newer One Editor — it cannot be used.",
+  "🔗 Đã chép link đối soát ({n} ký tự) — link chứa dữ liệu của cả 2 bảng.": "🔗 Reconciliation link copied ({n} characters) — it carries the data of both tables.",
+  "Đang đối soát… {n}%": "Reconciling… {n}%",
+  "Chữ / mã": "Text / code",
+  "Tiền": "Money",
+  "Ngày giờ": "Date and time",
+  "cùng giá trị": "same value",
+  "Cần kiểm tra": "To check",
+  "Lệch": "Different",
+  "Chỉ trái": "Left only",
+  "Chỉ phải": "Right only",
+  "Trong ngưỡng": "Within tolerance",
+  "Sai số phải là số ≥ 0, ví dụ 0 hoặc 0.5.": "The tolerance must be a number ≥ 0, such as 0 or 0.5.",
+  "Cột trái": "Left column",
+  "Cột phải": "Right column",
+  "Kiểu so": "Compare as",
+  "Gom": "Group by",
+  "Cách gom": "How to group",
+  "Sai số (ngày)": "Tolerance (days)",
+  "Sai số (giây)": "Tolerance (seconds)",
+  "Sai số": "Tolerance",
+  "Đơn vị trái": "Left unit",
+  "Đơn vị phải": "Right unit",
+  "Quy đổi": "Mapping",
+  "Bỏ dòng này": "Remove this row",
+  "Bỏ cột {name}": "Remove column {name}",
+  "Cấu hình đã lưu…": "Saved setups…",
+  "Tên cấu hình (chỉ lưu cột và quy tắc, không lưu dữ liệu):": "Setup name (only columns and rules are saved, no data):",
+  "✔ Đã lưu cấu hình “{name}”.": "✔ Setup “{name}” saved.",
+  "Xoá cấu hình “{name}”?": "Delete setup “{name}”?",
+  "{l} | {r} dòng": "{l} | {r} rows",
+  "Dòng T | P": "Rows L | R",
+  "Mở các dòng gốc của nhóm này": "Show the source rows of this group",
+  "{n} nhóm": "{n} groups",
+  "hiện {n} nhóm đầu — ⬇ để lấy đủ": "first {n} groups shown — ⬇ for all",
+  "✔ đủ {l} + {r} dòng, mỗi dòng ở đúng 1 nhóm": "✔ all {l} + {r} rows, each in exactly 1 group",
+  "✖ tổng dòng không khớp nguồn": "✖ row totals do not match the source",
+  "Chuẩn hoá khi so ({n}) — file nguồn giữ nguyên": "Normalized while comparing ({n}) — the source files are unchanged",
+  "Phía": "Side",
+  "{bad} không đọc được, {empty} rỗng": "{bad} unreadable, {empty} empty",
+  "Tổng tiền / số theo kết quả": "Totals by result",
+  "Dòng dữ liệu": "Data row",
+  "Chỉ hiện {n} dòng đầu — ⬇ Chi tiết để lấy đủ.": "Only the first {n} rows are shown — ⬇ Details for all.",
+  "Đối soát 2 bảng": "Reconcile 2 tables",
+  "Khoá ghép": "Key",
+  "Cột so sánh": "Compared columns",
+  "+ Khoá": "+ Key",
+  "+ Cột so sánh": "+ Compared column",
+  "Cấu hình: {k} khoá, {c} cột so sánh": "Setup: {k} keys, {c} compared columns",
+  "Cột có dấu ⚠ không còn trong bảng — chọn cột khác hoặc bấm “↺ Đoán lại”.": "Columns with ⚠ are no longer in the table — choose others or click “↺ Guess again”.",
+  "ngày/tháng/năm": "day/month/year",
+  "tháng/ngày/năm": "month/day/year",
+  "Dạng ngày": "Date format",
+  "Dạng số": "Number format",
+  "Số / ngày bên trái": "Numbers / dates, left",
+  "Số / ngày bên phải": "Numbers / dates, right",
+  "1:1 — khoá phải duy nhất": "1:1 — keys must be unique",
+  "Gom nhóm 1:N, N:N theo khoá": "Groups 1:N, N:N by key",
+  "Cách ghép": "Matching",
+  "▶ Đối soát": "▶ Reconcile",
+  "⬇ Tổng hợp": "⬇ Summary",
+  "⬇ Chi tiết": "⬇ Details",
+  "↺ Đoán lại": "↺ Guess again",
+  "CSV mỗi nhóm 1 dòng, theo bộ lọc đang chọn": "CSV with 1 line per group, for the chosen filter",
+  "CSV mỗi dòng gốc 1 dòng, có giá trị gốc và giá trị chuẩn hoá, theo bộ lọc đang chọn": "CSV with 1 line per source row, original and normalized values, for the chosen filter",
+  "Bỏ cấu hình hiện tại, đoán lại khoá và kiểu cột từ dữ liệu": "Drop the current setup and guess the key and column types from the data again",
+  "Lưu cấu hình (không lưu dữ liệu)": "Save the setup (no data)",
+  "Xoá cấu hình đang chọn": "Delete the chosen setup",
+  "Dữ liệu hoặc cấu hình đã đổi từ lần đối soát trước — đã chạy lại, hãy thao tác lại trên kết quả mới.": "Data or settings changed since the last match — it was run again, repeat the action on the new result.",
+  "Bảng {side}: dấu nháy kép mở ở dòng {line} không có dấu đóng — phần còn lại của file bị đọc thành 1 ô.": "{side} table: the double quote opened on line {line} is never closed — the rest of the file was read as one cell.",
+  "Cột không được so — bên trái: {l}; bên phải: {r}.": "Columns not compared — left: {l}; right: {r}.",
+  "Chưa chắc dạng số của {list}: mọi giá trị kiểu 1,234 / 1.234 đều đọc được 2 cách — kiểm tra ô “Số / ngày”.": "Number format of {list} is uncertain: values such as 1,234 / 1.234 can be read two ways — check the “Numbers / dates” box.",
+  "Tối đa {n} cột so sánh.": "At most {n} compared columns.",
+  "JSON có khoá trùng tên trong một object.": "The JSON has a repeated key in one object.",
+  "Cấu hình “{name}” do bản One Editor mới hơn lưu — đặt tên khác để không ghi đè.": "Settings “{name}” were saved by a newer One Editor — pick another name so they are not overwritten.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 21: data generator, batch recipes, reconciliation. */\n.dg-info { flex:none; max-height:30%; overflow:auto; padding:0 12px; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.dg-info .rx-bad { margin:2px 0; } .dg-warn { color:var(--warn); margin:2px 0; }\n.dg-body { flex:1 1 auto; min-height:8em; overflow:auto; padding:6px 12px 12px; }\n.dg-table { border:1px solid var(--line); border-radius:6px; margin-bottom:8px; }\n.dg-table > summary { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:5px 8px; cursor:pointer; background:var(--panel); border-radius:6px; }\n.dg-table small { color:var(--muted); }\n.pv-dg input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }\n.dg-n { width:7em; } .dg-nul { width:4.5em; }\n.dg-scroll { overflow-x:auto; }\n.dg-grid { border-collapse:collapse; font-size:calc(12px * var(--ui-k, 1)); }\n.dg-grid th, .dg-grid td { padding:3px 8px; text-align:left; vertical-align:middle; border-top:1px solid var(--line); }\n.dg-col { white-space:nowrap; } .dg-col small { display:block; }\n.dg-params { display:flex; flex-wrap:wrap; gap:4px 8px; min-width:14em; }\n.dg-params label { white-space:nowrap; } .dg-params input { width:6em; } .dg-params .dg-p-items, .dg-params .dg-p-re, .dg-params .dg-p-v { width:14em; }\n.dg-sample { max-width:32em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:Consolas, \"Cascadia Mono\", monospace; color:var(--muted); }\n.dg-badrow { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n@media (max-width:640px) {\n  .pv-dg .tpl-opts label { width:auto; }\n  .dg-grid tr:first-child { display:none; }\n  .dg-grid, .dg-grid tbody, .dg-grid tr, .dg-grid td { display:block; }\n  .dg-grid tr { border-top:1px solid var(--line); padding:6px 0; } .dg-grid td { border:0; }\n  .dg-grid .dg-named { display:inline-flex; gap:6px; align-items:center; } .dg-named::before { content:attr(data-l); color:var(--muted); }\n  .dg-sample { max-width:100%; white-space:normal; overflow-wrap:anywhere; }\n  .pv-dg input, .pv-dg select { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; }\n}\n\ndialog.rb-dlg[open] { width:min(960px, calc(100vw - 16px)); max-height:90dvh; display:flex; flex-direction:column; gap:6px; padding:10px 12px; }\n.rb-dlg .tpl-opts { padding:0; } .rb-dlg .tpl-opts input { width:9em; }\n.rb-dlg .rpv-status.bad { color:var(--bad); }\n.rb-bar { width:100%; flex:none; }\n.rb-row { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; padding:4px 8px; border-bottom:1px solid color-mix(in srgb, var(--line) 50%, transparent); }\n.rb-path { flex:1 1 14em; min-width:0; overflow-wrap:anywhere; font-family:Consolas, \"Cascadia Mono\", monospace; font-size:calc(12px * var(--ui-k, 1)); }\n.rb-row small { color:var(--muted); } .rb-state { font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; color:var(--good); }\n.rb-row.bad .rb-state { color:var(--bad); flex-basis:100%; padding-left:26px; }\n.rb-skip { padding:2px 8px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.rb-pre { margin:4px 8px; padding:6px 8px; max-height:9em; overflow:auto; background:var(--code); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; }\n@media (max-width:640px) { .rb-dlg input[type=checkbox] { width:20px; height:20px; } .rb-dlg button { min-height:36px; } .rb-row { min-height:40px; } }\n\n.pv-rcn select, .pv-rcn .rcn-row input[type=text] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); max-width:15em; }\n.pv-rcn .tpl-opts { padding-bottom:4px; }\n.rcn-rows { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:4px 0 8px; }\n.rcn-row { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }\n.rcn-f { display:inline-flex; gap:4px; align-items:center; } .rcn-f span, .rcn-eq { color:var(--muted); }\n.rcn-tol { width:5em; } .rcn-map { width:16em; } .pv-rcn [aria-invalid=true] { border-color:var(--bad); }\n.pv-rcn .tc-chip small { color:var(--muted); font-weight:400; }\n.tc-chip.rcn-check, .tc-chip.rcn-left, .tc-chip.rcn-right { border-left:4px solid var(--bad); } .tc-chip.rcn-diff, .tc-chip.rcn-within { border-left:4px solid var(--warn); } .tc-chip.rcn-match { border-left:4px solid var(--good); }\n.rcn-open { border:0; background:none; padding:2px 4px; font:inherit; color:inherit; text-align:left; cursor:pointer; white-space:nowrap; }\n.tc-tab .tc-st small, .rcn-d { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); white-space:normal; }\ntr.rcn-check .rcn-open, tr.rcn-left .rcn-open, tr.rcn-right .rcn-open { color:var(--bad); } tr.rcn-diff .rcn-open, tr.rcn-within .rcn-open { color:var(--warn); } tr.rcn-match .rcn-open { color:var(--good); }\n.tc-tab td.rcn-near { background:color-mix(in srgb, var(--warn) 9%, transparent); } .pv-rcn td.rcn-bad { background:color-mix(in srgb, var(--bad) 12%, transparent); }\n.rcn-rowsof > td { padding:4px 8px 8px 24px !important; background:var(--code); }\n.pv-rcn .tc-grid { min-height:12em; }\n@media (max-width:640px) { .pv-rcn select, .pv-rcn .rcn-row input[type=text] { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; } .rcn-open { min-height:36px; } .rcn-row button { min-height:36px; min-width:36px; } }" }));
+// Data generator engine, pure (node test; also runs in a Blob Worker): every cell depends only on (seed, table, column, row), so the batch size never changes the data and a foreign key is the parent's own key cell.
+// spec: { seed, base "yyyy-mm-dd", err %, tables: [{ name, n, keys: [[column]], cols: [{ name, rule, p, nul %, req, uniq, max, num, omit, auto }] }] }.
+function dataGenFactory(F) {
+  const MAX_ROWS = 100000, MAX_TOTAL = 500000, DAY = 86400000;
+  // Made-up data, not UI text: single quotes keep it out of the translation check.
+  const HO = 'Nguyễn|Trần|Lê|Phạm|Hoàng|Vũ|Đặng|Bùi|Đỗ|Hồ'.split("|"), DEM = 'Văn|Thị|Minh|Đức|Ngọc|Thanh|Hữu|Quốc'.split("|"), TEN = 'An|Bình|Châu|Dũng|Hạnh|Khánh|Linh|Phúc|Quỳnh|Tuấn'.split("|");
+  const DUONG = 'Lê Lợi|Hai Bà Trưng|Trần Phú|Nguyễn Huệ|Điện Biên Phủ'.split("|"), TINH = 'Hà Nội|Đà Nẵng|Huế|Cần Thơ|Hải Phòng|Đà Lạt'.split("|");
+  const VI = {
+    viname: r => r.pick(HO) + " " + r.pick(DEM) + " " + r.pick(TEN), vicity: r => r.pick(TINH),
+    viaddress: r => r.int(1, 299) + " " + r.pick(DUONG) + ", " + r.pick(TINH),
+    // 0900 000 xxx: a made-up block.
+    viphone: r => "0900000" + String(r.int(0, 999)).padStart(3, "0"),
+  };
+  // Own rules → their parameters (the rest are FakeData kinds without parameters).
+  const PARAMS = { seq: ["from", "step", "pre", "pad"], list: ["items"], num: ["min", "max", "step"], date: ["from", "to", "time"], uuid: [], const: ["v"], pattern: ["re"], fk: ["t", "c", "g"], nested: ["schema"], empty: [] };
+  const KINDS = F.KINDS.filter(k => !["id", "uuid", "date", "datetime"].includes(k)), RULES = [...Object.keys(PARAMS), ...Object.keys(VI), ...KINDS];
+  const items = p => { const s = String(p?.items ?? ""); return s.split(s.includes("|") ? "|" : ",").map(x => x.trim()).filter(x => x !== ""); };
+  const num = (v, d) => v === "" || v == null || !isFinite(+v) ? d : +v;
+  const decimals = v => { const m = /(?:\.(\d+))?(?:e-(\d+))?$/i.exec(String(v)); return Math.min(12, (m[1] || "").length + +(m[2] || 0)); };
+  const numOf = p => { const min = num(p.min, 0), step = Math.abs(num(p.step, 1)) || 1, max = Math.max(min, num(p.max, min + 1000 * step)), dec = Math.max(decimals(min), decimals(step)); return { min, max, step, dec, count: Math.floor((max - min) / step + 1e-9) + 1 }; };
+  const isoBase = s => { const t = /^\d{4}-\d{2}-\d{2}$/.test(s || "") ? Date.parse(s + "T00:00:00Z") : NaN; return isNaN(t) ? Date.UTC(2026, 0, 1) : t; };
+
+  // → { cell(ti, ci, row), row(ti, row) → { v: [value], bad: null | { c, kind } }, order: [table index], issues: [{ level, code, table, col, … }], n(ti) }.
+  function plan(spec) {
+    const T = spec.tables, base = isoBase(spec.base), issues = [], names = new Map(T.map((t, i) => [t.name, i])), cols = T.map(t => new Map(t.cols.map((c, i) => [c.name, i])));
+    const rows = T.map(t => Math.max(1, Math.min(MAX_ROWS, Math.floor(+t.n) || 1)));
+    const add = (level, code, ti, col, x) => issues.push({ level, code, table: T[ti].name, col, ...x });
+    const prefix = (ti, tag) => F.hash(spec.seed + "\u0001" + T[ti].name + "\u0001" + tag), at = (h, row) => F.rngFrom((h ^ Math.imul(row + 1, 0x9e3779b1)) >>> 0);
+
+    // Foreign keys, resolved; a missing parent becomes a blocking issue.
+    const fk = T.map((t, ti) => t.cols.map(c => {
+      if (c.rule !== "fk") return null;
+      const pt = names.get(c.p?.t), pc = pt === undefined ? undefined : cols[pt].get(c.p?.c);
+      if (pc === undefined) { add("error", "noparent", ti, c.name, { to: (c.p?.t || "?") + "." + (c.p?.c || "?") }); return null; }
+      return { t: pt, c: pc, g: c.p.g || c.name };
+    }));
+    // A key column that leads back to itself can never get a value.
+    const state = new Map();
+    const loops = (ti, ci, path) => {
+      const k = ti + "." + ci, f = fk[ti][ci];
+      if (!f || state.get(k) === 2) return false;
+      if (state.get(k) === 1) { add("error", "keycycle", ti, T[ti].cols[ci].name, { path: [...path.slice(path.indexOf(k)), k].map(x => { const [a, b] = x.split("."); return T[a].name + "." + T[a].cols[b].name; }).join(" → ") }); return true; }
+      state.set(k, 1);
+      const r = loops(f.t, f.c, [...path, k]);
+      state.set(k, 2);
+      return r;
+    };
+    T.forEach((t, ti) => t.cols.forEach((c, ci) => loops(ti, ci, [])));
+
+    // Parents first; tables left over are on (or behind) a cycle of tables.
+    const deps = T.map((t, ti) => new Set(fk[ti].filter(f => f && f.t !== ti).map(f => f.t))), order = [], left = new Set(T.keys());
+    for (let go = true; go;) { go = false; for (const ti of left) if ([...deps[ti]].every(d => !left.has(d))) { order.push(ti); left.delete(ti); go = true; } }
+    if (left.size) {
+      const reach = (from, to, seen = new Set()) => [...deps[from]].some(d => d === to || (left.has(d) && !seen.has(d) && (seen.add(d), reach(d, to, seen))));
+      const ring = [...left].filter(ti => reach(ti, ti));
+      issues.push({ level: "warn", code: "tablecycle", table: ring.map(ti => T[ti].name).join(" ↔ "), col: "" });
+      order.push(...left);
+    }
+
+    // Keys: which column carries the uniqueness; keys made only of foreign keys count through the parents' rows.
+    const uniq = T.map(() => new Set()), single = T.map(() => new Set()), joint = T.map(() => []), radix = T.map(() => new Map()), digit = T.map(() => new Map());
+    // How many different values a column can give; text rules get the row number added, so they never run out.
+    const room = (ti, i) => {
+      const c = T[ti].cols[i], p = c.p || {}, a = Math.round(num(p.from, -365));
+      switch (c.rule) {
+        case "list": return new Set(items(p)).size;
+        case "num": return numOf(p).count;
+        case "date": return (Math.max(a, Math.round(num(p.to, 0))) - a + 1) * (+p.time ? 86400 : 1);
+        case "bool": return 2;
+        case "const": case "empty": case "nested": return 1;
+        default: return Infinity;
+      }
+    };
+    T.forEach((t, ti) => {
+      const keys = [...(t.keys || []).map(k => k.map(n => cols[ti].get(n)).filter(i => i !== undefined)), ...t.cols.flatMap((c, i) => c.uniq ? [[i]] : [])].filter(k => k.length).sort((a, b) => a.length - b.length);
+      const sure = i => ["seq", "uuid"].includes(t.cols[i].rule) || uniq[ti].has(i);
+      for (const k of keys) {
+        if (k.length === 1) { uniq[ti].add(k[0]); single[ti].add(k[0]); continue; }
+        joint[ti].push(k);
+        const own = k.find(sure);
+        if (own !== undefined) { uniq[ti].add(own); continue; }
+        const free = k.find(i => !fk[ti][i] && !digit[ti].has(i) && room(ti, i) >= rows[ti]);
+        if (free !== undefined) { uniq[ti].add(free); continue; }
+        // No column is enough alone: the row number is split over all of them, like digits.
+        const parts = [];
+        let div = 1, shared = false;
+        for (const i of k) {
+          const f = fk[ti][i], m = f ? radix[ti] : digit[ti], id = f ? f.g : i, n = f ? rows[f.t] : room(ti, i);
+          if (parts.some(x => x.m === m && x.id === id)) continue;
+          if (m.has(id)) shared = true; else m.set(id, div);
+          parts.push({ m, id, n });
+          div *= n;
+        }
+        // Columns shared with another key keep their digit, so the distinct rows are counted.
+        if (shared && div >= rows[ti]) { const seen = new Set(); for (let r = 0; r < rows[ti]; r++) seen.add(parts.map(x => Math.floor(r / x.m.get(x.id)) % x.n).join()); div = seen.size; }
+        if (div < rows[ti]) add("error", "combos", ti, k.map(i => t.cols[i].name).join(" + "), { max: div });
+      }
+    });
+
+    const pointed = new Set(fk.flat().filter(Boolean).map(f => f.t + "." + f.c));
+    const fns = T.map((t, ti) => t.cols.map((c, ci) => make(ti, ci, c)));
+    function parentRow(ti, f, row, unique) {
+      const n = f.t === ti ? row : rows[f.t];
+      if (n < 1) return -1;
+      const div = radix[ti].get(f.g);
+      if (div !== undefined) return Math.floor(row / div) % n;
+      return unique ? row % n : at(prefix(ti, "fk:" + f.g), row).int(0, n - 1);
+    }
+
+    function make(ti, ci, c) {
+      const p = c.p || {}, n = rows[ti], h = prefix(ti, c.name), u = uniq[ti].has(ci), dg = digit[ti].get(ci), max = c.max > 0 ? c.max : Infinity;
+      const cut = s => [...s].length > max ? [...s].slice(0, max).join("") : s;
+      const tight = count => { if (u && count < n) add("error", "unique", ti, c.name, { max: count }); };
+      // A shared start keeps unique picks apart while they still look shuffled between columns.
+      const slot = (r, row, count) => dg !== undefined ? Math.floor(row / dg) % count : u ? (row + h % count) % count : r.int(0, count - 1);
+      const fits = len => { if (u && len > max) add("error", "short", ti, c.name, { max }); };
+      let f;
+      switch (c.rule) {
+        case "seq": { const from = num(p.from, 1), step = num(p.step, 1) || 1, dec = Math.max(decimals(from), decimals(step)), text = p.pre || +p.pad > 0; f = (r, row) => { const v = +(from + row * step).toFixed(dec); return text ? (p.pre || "") + String(v).padStart(Math.min(40, +p.pad || 0), "0") : v; }; fits(Math.max(String(f(null, 0)).length, String(f(null, n - 1)).length)); break; }
+        case "list": { const L = items(p); if (!L.length) { add("error", "nolist", ti, c.name); f = () => null; break; } tight(L.length); f = (r, row) => { const v = L[slot(r, row, L.length)]; return c.num && isFinite(+v) ? +v : v; }; break; }
+        case "num": { const q = numOf(p); tight(q.count); f = (r, row) => +(q.min + slot(r, row, q.count) * q.step).toFixed(q.dec); break; }
+        case "date": {
+          const a = Math.round(num(p.from, -365)), b = Math.max(a, Math.round(num(p.to, 0))), time = !!+p.time, count = (b - a + 1) * (time ? 86400 : 1);
+          tight(count);
+          fits(time ? 19 : 10);
+          f = (r, row) => { const k = slot(r, row, count), d = new Date(base + (time ? a * DAY + k * 1000 : (a + k) * DAY)); return isNaN(d) ? null : d.toISOString().slice(0, time ? 19 : 10); };
+          break;
+        }
+        case "uuid": fits(36); f = r => F.KIND.uuid(r); break;
+        case "const": tight(1); f = () => c.num && p.v !== "" && isFinite(+p.v) ? +p.v : String(p.v ?? ""); break;
+        case "empty": f = () => null; break;
+        case "pattern": if (F.fromPattern(String(p.re ?? ""), at(h, 0)) == null) add("error", "pattern", ti, c.name); if (u) add("warn", "maybedup", ti, c.name); f = r => F.fromPattern(String(p.re ?? ""), r); break;
+        case "nested": f = (r, row) => F.fromSchema(p.schema || {}, 1, h + ":" + row).rows[0]; break;
+        case "fk": {
+          const x = fk[ti][ci];
+          if (!x) { f = () => null; break; }
+          if (u && x.t !== ti) tight(rows[x.t]);
+          if (x.t === ti && c.req) add("warn", "selfroot", ti, c.name);
+          f = (r, row) => { const pr = parentRow(ti, x, row, u); return pr < 0 ? (c.req ? fns[x.t][x.c](0) : null) : fns[x.t][x.c](pr); };
+          break;
+        }
+        default: {
+          const kind = VI[c.rule] || F.KIND[c.rule] || F.KIND.word;
+          if (c.rule === "bool") tight(2);
+          if (c.rule === "bool" && dg !== undefined) { f = (r, row) => slot(r, row, 2) === 1; break; }
+          f = (r, row) => {
+            const v = kind(r, row);
+            if (typeof v !== "string") return u && typeof v === "number" ? row + 1 : v;
+            if (!u) return cut(v);
+            const tail = "-" + (row + 1), at2 = v.indexOf("@"), m = at2 > 0 && v.length - at2 + tail.length <= max ? at2 : 0, free = max - tail.length;
+            return m ? v.slice(0, m).slice(0, Math.max(0, free - (v.length - m))) + tail + v.slice(m) : [...v].slice(0, Math.max(0, free)).join("") + tail;
+          };
+          if (u && max < String(n).length + 1) add("error", "short", ti, c.name, { max });
+        }
+      }
+      if (c.rule === "list" && items(p).some(x => x.length > max)) add("warn", "long", ti, c.name, { max });
+      const nul = c.req || u || dg !== undefined || pointed.has(ti + "." + ci) ? 0 : Math.max(0, Math.min(100, +c.nul || 0)) / 100, key = c.rule === "fk";
+      return row => { const r = at(h, row); if (nul && r.next() < nul) return null; const v = f(r, row); return key || typeof v !== "string" || c.rule === "list" || c.rule === "const" ? v : cut(v); };
+    }
+
+    // Deliberate mistakes: one per bad row, never on a column other tables point at (their rows would break without being reported).
+    const err = Math.max(0, Math.min(50, +spec.err || 0)) / 100;
+    const ways = T.map((t, ti) => !err ? [] : [...(rows[ti] > 1 ? joint[ti].filter(k => !k.some(i => pointed.has(ti + "." + i))).map(k => [k[0], "dup", k]) : []), ...t.cols.flatMap((c, ci) => pointed.has(ti + "." + ci) ? [] : [
+      ...(c.req ? [[ci, "null"]] : []), ...(single[ti].has(ci) && rows[ti] > 1 ? [[ci, "dup"]] : []), ...(fk[ti][ci] ? [[ci, "orphan"]] : []), ...(c.rule === "num" ? [[ci, "range"]] : []),
+      ...(c.rule === "list" ? [[ci, "list"]] : []), ...(c.rule === "date" ? [[ci, "date"]] : []), ...(c.max > 0 && c.max < 4000 && c.rule !== "fk" ? [[ci, "length"]] : []), ...(c.num && c.rule !== "fk" ? [[ci, "type"]] : [])])]);
+    T.forEach((t, ti) => { if (err && !ways[ti].length) add("warn", "noways", ti, ""); });
+    const eh = T.map((t, ti) => prefix(ti, "\u0002err")), hit = (ti, row) => row > 0 && ways[ti].length > 0 && at(eh[ti], row).next() < err;
+    function orphan(ti, f, row) {
+      const c = T[f.t].cols[f.c], src = fk[f.t][f.c];
+      if (src) return orphan(f.t, src, row);
+      if (c.rule === "uuid") return "00000000-0000-4000-8000-" + String(row + 1).padStart(12, "0");
+      const v = fns[f.t][f.c](0);
+      if (typeof v !== "number") return "MISSING-" + (row + 1);
+      if (c.rule === "num") { const q = numOf(c.p || {}); return +(q.max + q.step * (row + 1)).toFixed(q.dec); }
+      return c.rule === "seq" ? +(num(c.p?.from, 1) + (num(c.p?.step, 1) || 1) * (rows[f.t] + row)).toFixed(6) : 1e9 + row;
+    }
+    function wrong(ti, row, v) {
+      const r = at(eh[ti], row);
+      r.next();
+      const list = ways[ti], first = r.int(0, list.length - 1);
+      for (let k = 0; k < list.length; k++) {
+        const [ci, kind, set] = list[(first + k) % list.length], c = T[ti].cols[ci];
+        if (kind === "dup") { let j = row - 1; while (j > 0 && hit(ti, j)) j--; if (set) return { c: ci, kind, of: j + 1, set: set.map(i => [i, fns[ti][i](j)]) }; const x = fns[ti][ci](j); if (x == null) continue; return { c: ci, kind, v: x, of: j + 1 }; }
+        const x = kind === "null" ? null : kind === "orphan" ? orphan(ti, fk[ti][ci], row) : kind === "range" ? (q => +(q.max + q.step).toFixed(q.dec))(numOf(c.p || {})) : kind === "list" ? "INVALID-" + (row + 1) : kind === "date" ? "2026-13-45" : kind === "length" ? "X".repeat(c.max + 1) : "abc";
+        if (x !== v[ci]) return { c: ci, kind, v: x };
+      }
+      return null;
+    }
+    function row(ti, i) {
+      const v = fns[ti].map(f => f(i));
+      if (!hit(ti, i)) return { v, bad: null };
+      const w = wrong(ti, i, v);
+      if (w?.set) for (const [i, x] of w.set) v[i] = x; else if (w) v[w.c] = w.v;
+      return { v, bad: w && { c: w.c, kind: w.kind, of: w.of, set: w.set } };
+    }
+
+    if (rows.reduce((a, b) => a + b, 0) > MAX_TOTAL) issues.unshift({ level: "error", code: "total", table: "", col: "", max: MAX_TOTAL });
+    return { row, order, issues, n: ti => rows[ti], cell: (ti, ci, i) => fns[ti][ci](i) };
+  }
+
+  return { plan, items, RULES, PARAMS, KINDS, VI: Object.keys(VI), MAX_ROWS, MAX_TOTAL };
+}
+const DataGen = dataGenFactory(FakeData);
+// Data generator output, pure (node test + worker): rows of a plan → JSON / JSONL / CSV / INSERT text in chunks, with a byte cap and the list of deliberate mistakes.
+function dataGenWriteFactory(G, Sql) {
+  const EXT = { json: "json", jsonl: "jsonl", csv: "csv", sql: "sql" }, MAX_BYTES = 100 * 1024 * 1024, PREVIEW_BYTES = 8 * 1024 * 1024;
+  const bytes = s => { let n = s.length; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c > 127) n += c > 2047 && (c < 0xd800 || c > 0xdfff) ? 2 : 1; } return n; };
+  const text = v => typeof v === "object" ? JSON.stringify(v) : String(v);
+  const csvCell = v => v == null ? "" : v === "" ? '""' : (s => /[",\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s)(text(v));
+  const lit = (v, d) => Sql.lit(v == null ? { t: "null" } : typeof v === "number" ? { t: "num", v: String(v) } : typeof v === "boolean" ? { t: "bool", v } : { t: "str", v: text(v) }, d);
+  const object = (cols, v) => JSON.stringify(Object.fromEntries(cols.flatMap((c, i) => v[i] === null && c.omit ? [] : [[c.name, v[i]]])));
+  const fail = (code, x) => Object.assign(new Error(code), { code }, x);
+
+  // Head, one row, joiner and tail of a table's text; INSERT starts a new statement every `group` rows.
+  function shape(spec, ti, o) {
+    const t = spec.tables[ti], d = o.dialect === "pg" ? "pg" : "tsql";
+    if (o.format === "json") return { head: "[\n", row: v => "  " + object(t.cols, v), sep: () => ",\n", tail: "\n]\n" };
+    if (o.format === "jsonl") return { head: "", row: v => object(t.cols, v), sep: () => "\n", tail: "\n" };
+    if (o.format === "csv") return { head: t.cols.map(c => csvCell(c.name)).join(",") + "\n", row: v => v.map(csvCell).join(","), sep: () => "\n", tail: "\n" };
+    const name = Sql.ident(t.name, d, true), into = "INSERT INTO " + name + " (" + t.cols.map(c => Sql.ident(c.name, d)).join(", ") + ")" + (d === "pg" && t.cols.some(c => c.auto) ? " OVERRIDING SYSTEM VALUE" : "") + " VALUES\n", group = 500;
+    const ident = d === "tsql" && t.cols.some(c => c.auto);
+    return { head: (ident ? "SET IDENTITY_INSERT " + name + " ON;\n" : "") + into, row: v => "  (" + v.map(x => lit(x, d)).join(", ") + ")", sep: i => i % group ? ",\n" : ";\n" + into, tail: ";\n" + (ident ? "SET IDENTITY_INSERT " + name + " OFF;\n" : "") + "\n" };
+  }
+
+  // emit(chunk) gets the text of table ti, `batch` rows at a time → { rows, bad: [{ table, row, col, kind, of }] }.
+  function table(spec, plan, ti, o, emit) {
+    const s = shape(spec, ti, o), n = Math.min(plan.n(ti), o.limit || Infinity), batch = Math.max(1, Math.min(10000, Math.floor(+o.batch) || 1000)), t = spec.tables[ti], bad = [];
+    let buf = s.head;
+    for (let i = 0; i < n; i++) {
+      const r = plan.row(ti, i);
+      if (r.bad) bad.push({ table: t.name, row: i + 1, col: r.bad.set ? r.bad.set.map(([c]) => t.cols[c].name).join(" + ") : t.cols[r.bad.c].name, kind: r.bad.kind, of: r.bad.of });
+      buf += (i ? s.sep(i) : "") + s.row(r.v);
+      if ((i + 1) % batch === 0) { emit(buf, i + 1); buf = ""; }
+    }
+    emit(buf + s.tail, n);
+    return { rows: n, bad };
+  }
+
+  const reportCsv = bad => "table,row,column,rule_broken,duplicate_of_row\n" + bad.map(b => [b.table, b.row, b.col, b.kind, b.of || ""].map(csvCell).join(",") + "\n").join("");
+  const fileName = (s, ext, used) => { const b = (s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "") || "table").slice(0, 100); let n = b + "." + ext; for (let k = 2; used.has(n.toLowerCase()); k++) n = b + " (" + k + ")." + ext; used.add(n.toLowerCase()); return n; };
+
+  // Every table in full: one file per table (INSERT: one file, parents first) + the mistakes. Throws code "bytes" past the cap; nothing partial is returned.
+  function files(spec, o, progress = () => {}) {
+    const plan = G.plan(spec), max = o.maxBytes || MAX_BYTES, out = [], used = new Set(["errors.csv"]), bad = [], total = spec.tables.reduce((a, t, i) => a + plan.n(i), 0);
+    if (plan.issues.some(x => x.level === "error")) throw fail("issues");
+    let size = 0, done = 0;
+    for (const ti of plan.order) {
+      const t = spec.tables[ti], one = o.format === "sql" && out[0], f = one || { name: o.format === "sql" ? fileName(o.name || "data", "sql", used) : fileName(t.name, EXT[o.format], used), table: ti, parts: [], rows: 0 };
+      if (!one) out.push(f);
+      const r = table(spec, plan, ti, o, (chunk, i) => { size += bytes(chunk); if (size > max) throw fail("bytes", { table: t.name, row: i }); f.parts.push(chunk); progress((done + i) / total); });
+      f.rows += r.rows;
+      done += r.rows;
+      for (const b of r.bad) bad.push(b);
+    }
+    if (bad.length) out.push({ name: "errors.csv", parts: [reportCsv(bad)], rows: bad.length, report: true });
+    return { files: out, bytes: size, bad: bad.length, rows: total };
+  }
+
+  // What the result tab and pane need: the text of one table (INSERT: all) up to `limit` rows, 3 sample rows per table, the first mistakes.
+  function preview(spec, o) {
+    const plan = G.plan(spec), blocked = plan.issues.some(x => x.level === "error"), samples = spec.tables.map((t, ti) => blocked ? [] : [0, 1, 2].filter(i => i < plan.n(ti)).map(i => plan.row(ti, i).v.map(v => v == null ? null : text(v).slice(0, 80))));
+    const show = Math.max(0, spec.tables.findIndex(t => t.name === o.show)), list = o.format === "sql" ? plan.order : [show], total = list.reduce((a, ti) => a + plan.n(ti), 0);
+    let cut = total > o.limit, out, bad;
+    const fill = () => {
+      let size = 0;
+      out = []; bad = [];
+      for (const ti of list) bad.push(...table(spec, plan, ti, { ...o, limit: cut ? Math.max(1, Math.floor(o.sample / list.length)) : 0 }, c => { size += c.length; if (!cut && size > PREVIEW_BYTES) throw fail("wide"); out.push(c); }).bad);
+    };
+    if (blocked) out = bad = [];
+    else try { fill(); } catch (e) { if (e.code !== "wide") throw e; cut = true; fill(); }
+    return { text: out.join(""), issues: plan.issues, samples, bad: bad.slice(0, 200), badN: bad.length, cut, total, order: plan.order };
+  }
+
+  return { files, preview, table, reportCsv, MAX_BYTES };
+}
+const DataGenWrite = dataGenWriteFactory(DataGen, DataSql);
+// Source text → data generator spec, pure: CREATE TABLE (keys, foreign keys, CHECK … IN), JSON Schema, a JSON sample or a column list "id:uuid, name"; plus the user's own column rules on top. SQL is only read, never run.
+const DataGenSpec = (() => {
+  const TYPES = ["string", "number", "integer", "boolean", "object", "array", "null"], MAX_TABLES = 50, MAX_COLS = 300, NUM = /^(?:tiny|small|medium|big)?int(?:eger|\d)?\b|^(?:small|big)?serial|^int\d/i;
+  const isSchema = s => !!s && typeof s === "object" && !Array.isArray(s) && ("$schema" in s || "$ref" in s || (s.properties && typeof s.properties === "object") || (TYPES.includes(s.type) && !Object.keys(s).some(k => !/^(?:type|title|description|items|properties|required|enum|format|minimum|maximum|\$|additional)/.test(k))) || ["allOf", "oneOf", "anyOf"].some(k => Array.isArray(s[k])));
+
+  function fromType(c, note) {
+    const type = c.type.toLowerCase(), arg = /\(([^)]*)\)/.exec(c.type)?.[1] || "", [a, b] = arg.split(",").map(x => parseInt(x, 10)), req = !!c.notNull;
+    const out = { name: c.name, type: c.type, req, nul: req ? 0 : 10, ...(c.auto && { auto: true }) }, set = (rule, p, x) => Object.assign(out, { rule, p: p || {} }, x);
+    const enumOf = s => { const list = [...s.matchAll(/'((?:[^']|'')*)'|(-?\d+(?:\.\d+)?)/g)].map(m => m[1] !== undefined ? m[1].replace(/''/g, "'") : m[2]); return list.length ? list : null; };
+    const vals = c.in ? enumOf(c.in) : /^(?:enum|set)\b/.test(type) ? enumOf(arg) : null;
+    if (vals) return set("list", { items: vals.length > 1 ? vals.join("|") : vals[0] + "|" }, { num: NUM.test(type) });
+    if (/uuid|uniqueidentifier/.test(type)) return set("uuid");
+    if (NUM.test(type)) return c.auto || (c.pk && !c.fk) ? set("seq", { from: 1, step: 1 }, { num: true }) : set("num", FakeData.guess(c.name, true) === "qty" ? { min: /tiny/.test(type) ? 1 : 100, max: /tiny/.test(type) ? 100 : 5000, step: /tiny/.test(type) ? 1 : 100 } : { min: 0, max: /tiny/.test(type) ? 100 : 1000, step: 1 }, { num: true });
+    if (/^(?:decimal|numeric|money|smallmoney|float|double|real|number)\b/.test(type)) { const s = b >= 0 ? b : a > 0 ? 0 : 2, top = a > 0 ? Math.min(1000, a > s ? 10 ** (a - s) - 1 : +(1 - 10 ** -Math.min(s, 6)).toFixed(6)) : 1000; return set("num", { min: 0, max: Math.max(top, 0), step: s ? (10 ** -Math.min(s, 6)).toFixed(Math.min(s, 6)) : 1 }, { num: true }); }
+    if (/^(?:bit|bool)/.test(type)) return set("bool");
+    if (/^date$/.test(type)) return set("date", { from: -365, to: 0 });
+    if (/^(?:datetime|timestamp|smalldatetime)/.test(type)) return set("date", { from: -365, to: 0, time: 1 });
+    if (/^time\b/.test(type)) return set("time");
+    if (/^inet/.test(type)) return set("ip");
+    if (/char|text|clob|string|sysname|citext/.test(type)) {
+      const max = a > 0 ? a : 0, k = FakeData.guess(c.name);
+      if (max) out.max = max;
+      return /^n?char\b/.test(type) && max ? set("pattern", { re: "[A-Z0-9]{" + Math.min(max, 64) + "}" }) : k === "uuid" && (!max || max >= 36) ? set("uuid") : k && k !== "uuid" && (!max || max >= 6 || ["currency", "country"].includes(k)) ? set(k) : max && max < 8 ? set("pattern", { re: "[A-Z]{" + max + "}" }) : set("word");
+    }
+    note("noinfer", c.name, { type: c.type });
+    return req ? set("const", { v: "" }) : set("empty");
+  }
+
+  function fromDdl(text) {
+    const d = SqlDdlPure.parse(text), notes = [];
+    const tables = d.tables.slice(0, MAX_TABLES).map(t => {
+      const note = (code, col, x) => notes.push({ level: "warn", code, table: t.name, col, ...x });
+      const calc = t.cols.filter(c => c.calc), cols = t.cols.filter(c => !c.calc).slice(0, MAX_COLS).map(c => fromType(c, note));
+      if (calc.length) note("calc", calc.map(c => c.name).join(", "));
+      const pk = t.cols.filter(c => c.pk).map(c => c.name), grouped = new Set((t.uks || []).filter(g => g.length > 1).flat());
+      return { name: t.name, n: 100, cols, keys: [...(pk.length ? [pk] : []), ...(t.uks || []), ...t.cols.filter(c => c.uk && !c.pk && !grouped.has(c.name) && !(t.uks || []).some(g => g.length === 1 && g[0] === c.name)).map(c => [c.name])] };
+    });
+    const at = new Map(tables.map(t => [t.name, t]));
+    for (const f of d.fks) {
+      const from = f.fromCols || [f.fromCol], to = f.toCols || [f.toCol];
+      from.forEach((name, i) => {
+        const c = at.get(f.fromTable)?.cols.find(x => x.name === name);
+        if (!c) return;
+        if (!at.has(f.toTable)) { notes.push({ level: "warn", code: "outside", table: f.fromTable, col: name, to: f.toTable }); return; }
+        const own = at.get(f.toTable).cols.map(x => x.name), col = own.includes(to[i]) ? to[i] : own.find(x => x.toLowerCase() === String(to[i]).toLowerCase()) || to[i];
+        Object.assign(c, { rule: "fk", p: { t: f.toTable, c: col, g: from.join("+") } });
+      });
+    }
+    return { kind: "ddl", tables, notes };
+  }
+
+  function fromSchema(s, name, kind) {
+    const root = s.type === "array" || (!s.type && s.items) ? s.items || {} : s, notes = [], defs = { ...(s.$defs && { $defs: s.$defs }), ...(s.definitions && { definitions: s.definitions }) };
+    const deref = x => { for (let k = 0; k < 8 && x && typeof x.$ref === "string"; k++) { const m = /^#\/(\$defs|definitions)\/([^/]+)$/.exec(x.$ref); x = m && s[m[1]]?.[m[2]]; } return x; };
+    const obj = deref(root), note = (code, col, x) => notes.push({ level: "warn", code, table: name, col, ...x });
+    if (!obj?.properties || typeof obj.properties !== "object") return null;
+    const required = new Set(Array.isArray(obj.required) ? obj.required : []);
+    const cols = Object.entries(obj.properties).slice(0, MAX_COLS).map(([k, raw]) => {
+      const x = deref(raw) || {}, types = Array.isArray(x.type) ? x.type : [x.type], type = types.find(t => t !== "null"), nullable = types.includes("null"), req = required.has(k) && !nullable;
+      const out = { name: k, type: type || "?", req, nul: 0, omit: !nullable }, set = (rule, p, y) => Object.assign(out, { rule, p: p || {} }, y);
+      if (typeof x.maxLength === "number") out.max = x.maxLength;
+      if ("const" in x && typeof x.const !== "object") return set("const", { v: String(x.const) }, { num: typeof x.const === "number" });
+      if (Array.isArray(x.enum) && x.enum.length && x.enum.every(v => ["string", "number"].includes(typeof v)) && !x.enum.some(v => String(v).includes("|") || String(v).trim() === "")) return set("list", { items: x.enum.length > 1 ? x.enum.join("|") : x.enum[0] + "|" }, { num: x.enum.every(v => typeof v === "number") });
+      if (x.type === "object" || x.type === "array" || x.enum || x.oneOf || x.anyOf || x.allOf || x.properties || "const" in x) return set("nested", { schema: { ...defs, ...x } });
+      if (type === "integer" || type === "number") {
+        const int = type === "integer", ex = (v, d) => typeof v === "number" ? v + d : undefined, st = x.multipleOf > 0 ? x.multipleOf : int ? 1 : 0.01, min = x.minimum ?? ex(x.exclusiveMinimum, st);
+        if (int && /^id$/i.test(k) && min === undefined) return set("seq", { from: 1, step: 1 }, { num: true });
+        const lo = min ?? Math.min(0, x.maximum ?? 0);
+        return set("num", { min: lo, max: x.maximum ?? ex(x.exclusiveMaximum, -st) ?? lo + 1000, step: st }, { num: true });
+      }
+      if (type === "boolean") return set("bool");
+      if (type === "null" || (!type && nullable)) return set("empty", {}, { omit: false, req: false });
+      const F = { email: "email", uuid: "uuid", time: "time", uri: "url", url: "url", ipv4: "ip" };
+      if (typeof x.pattern === "string") { if (FakeData.fromPattern(x.pattern, FakeData.rng("1")) != null) return set("pattern", { re: x.pattern }); note("badpattern", k); }
+      if (x.format === "date") return set("date", { from: -365, to: 0 });
+      if (x.format === "date-time") return set("date", { from: -365, to: 0, time: 1 });
+      if (x.minLength > 0) return set("nested", { schema: x });
+      const g = FakeData.guess(k);
+      if (!type) note("noinfer", k, { type: "?" });
+      return set(F[x.format] || (g === "uuid" ? "uuid" : g) || "word");
+    });
+    return { kind, tables: [{ name, n: 100, cols, keys: [] }], notes };
+  }
+
+  // → { kind: "ddl" | "schema" | "sample" | "cols", tables, notes, fixes }; throws code "none" when the text is none of them.
+  function read(text, name) {
+    const table = DataSql.tableName(name);
+    if (/\bcreate\s+table\b/i.test(text)) { const r = fromDdl(text); if (r.tables.some(t => t.cols.length)) return r; }
+    if (/^\s*[[{]/.test(text)) {
+      let s = null;
+      try { s = JSON.parse(text); } catch { /* the tolerant reader below reports the fixes */ }
+      if (isSchema(s)) { const r = fromSchema(s, table, "schema"); if (r) return r; }
+      const g = JsonSchemaGen.generate(text), r = fromSchema(JSON.parse(g.text), table, "sample");
+      if (r?.tables[0].cols.length) return { ...r, fixes: g.fixes };
+    } else {
+      const p = FakeData.parseCols(text.replace(/\bdatetime\b/gi, "date"));
+      if (p.cols.length && !p.bad.length && text.length < 20000) {
+        const OWN = { id: ["seq", { from: 1, step: 1 }], int: ["num", { min: 0, max: 1000, step: 1 }], number: ["num", { min: 0, max: 1000, step: "0.01" }], date: ["date", { from: -365, to: 0 }] };
+        const cols = p.cols.map(c => ({ name: c.name, type: c.kind, rule: OWN[c.kind]?.[0] || c.kind, p: OWN[c.kind]?.[1] || {}, req: false, nul: 0, num: ["id", "int", "number", "price", "qty"].includes(c.kind) }));
+        return { kind: "cols", tables: [{ name: table, n: 100, cols, keys: [] }], notes: [] };
+      }
+    }
+    throw Object.assign(new Error("none"), { code: "none" });
+  }
+
+  const str = (v, n) => typeof v === "string" || typeof v === "number" ? String(v).slice(0, n) : "";
+  // One user rule: known rule, known parameters, plain values only (it may come from a link).
+  function cleanCol(o) {
+    const out = {};
+    if (DataGen.RULES.includes(o?.rule) && o.rule !== "nested") { out.rule = o.rule; out.p = Object.fromEntries((DataGen.PARAMS[o.rule] || []).filter(k => o.p && Object.hasOwn(o.p, k)).map(k => [k, str(o.p[k], 2000)])); }
+    if (o?.nul >= 0 && o.nul <= 100) out.nul = Math.round(o.nul);
+    if (typeof o?.uniq === "boolean") out.uniq = o.uniq;
+    return out;
+  }
+  function clean(o) {
+    const over = {};
+    for (const [t, x] of Object.entries(o?.over && typeof o.over === "object" ? o.over : {}).slice(0, MAX_TABLES)) {
+      const cols = Object.fromEntries(Object.entries(x?.cols && typeof x.cols === "object" ? x.cols : {}).slice(0, MAX_COLS).map(([c, y]) => [c.slice(0, 200), cleanCol(y)]));
+      over[t.slice(0, 200)] = { ...(x?.n >= 1 && { n: Math.min(DataGen.MAX_ROWS, Math.floor(x.n)) }), cols };
+    }
+    const pick = (v, list) => list.includes(v) ? v : list[0];
+    return { seed: str(o?.seed, 64) || "1", base: /^\d{4}-\d{2}-\d{2}$/.test(o?.base) ? o.base : "2026-01-01", err: Math.max(0, Math.min(50, Math.floor(+o?.err) || 0)), format: pick(o?.format, ["json", "jsonl", "csv", "sql"]), dialect: pick(o?.dialect, ["tsql", "pg"]),
+      batch: Math.max(1, Math.min(10000, Math.floor(+o?.batch) || 1000)), show: str(o?.show, 200), over };
+  }
+
+  // Source spec + the user's rules; rules whose table / column is gone are listed, not applied.
+  function merge(src, o) {
+    const gone = [];
+    for (const [t, x] of Object.entries(o.over)) { const table = src.tables.find(y => y.name === t); for (const c of Object.keys(x.cols)) if (!table?.cols.some(y => y.name === c)) gone.push(t + "." + c); }
+    const own = (x, k) => x && Object.hasOwn(x, k) ? x[k] : undefined;
+    const tables = src.tables.map(t => { const x = own(o.over, t.name); return { ...t, n: x?.n || t.n, cols: t.cols.map(c => { const y = own(x?.cols, c.name) || {}; return { ...c, ...y, ...(y.rule && { p: { ...y.p, ...(y.rule === "fk" && !y.p.g && { g: c.name }) } }) }; }) }; });
+    return { spec: { seed: o.seed, base: o.base, err: o.err, tables }, gone };
+  }
+
+  return { read, clean, cleanCol, merge };
+})();
+// "data-gen" op: CREATE TABLE / JSON Schema / JSON sample / column list → related tables of made-up rows with a rule per column; rows are made in a Blob Worker, the result tab holds small sets in full or a sample, "Export" writes every row as files.
+function dataGenWorkerHandlers() {
+  return {
+    preview: d => DataGenWrite.preview(d.spec, d.o),
+    files(d, progress) {
+      let last = 0;
+      const r = DataGenWrite.files(d.spec, d.o, p => { if (p - last >= 0.01) { last = p; progress(p); } });
+      return { ...r, files: r.files.map(f => ({ name: f.name, table: f.table, rows: f.rows, report: !!f.report, blob: new Blob(f.parts, { type: "text/plain" }) })) };
+    },
+  };
+}
+
+const DataGenOp = (() => {
+  const OP = "data-gen", TAB_ROWS = 10000, SAMPLE = 100, TIMEOUT = 300000;
+  let worker = null, exporting = false;
+  const busyFns = new Set();
+  const w = () => worker ??= BlobWorker.create({ libs: [], code: () => "const T = s => s;\nconst FakeData = (" + fakeDataFactory + ")();\nconst DataSql = (" + dataSqlFactory + ")();\nconst DataGen = (" + dataGenFactory + ")(FakeData);\nconst DataGenWrite = (" + dataGenWriteFactory + ")(DataGen, DataSql);\nconst HANDLERS = (" + dataGenWorkerHandlers + ")();" });
+  const opts = srcId => PowerUi.opts(srcId, OP, DataGenSpec.clean, () => DataGenSpec.clean({}));
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const setBusy = b => { exporting = b; busyFns.forEach(f => f(b)); };
+
+  function issue(x) {
+    const at = x.table + (x.col ? "." + x.col : ""), n = I18n.num(x.max || 0);
+    switch (x.code) {
+      case "noparent": return T("{at}: khoá ngoại trỏ tới {to} không có trong nguồn.", { at, to: x.to });
+      case "outside": return T("{at}: bảng cha “{to}” không có trong nguồn — đang sinh giá trị thường, không phải khoá thật.", { at, to: x.to });
+      case "keycycle": return T("Khoá trỏ vòng: {path} — chọn quy tắc khác cho một cột trong vòng.", { path: x.path });
+      case "tablecycle": return T("Các bảng phụ thuộc vòng: {at} — khoá vẫn khớp nhau nhưng INSERT theo thứ tự nào cũng cần tắt ràng buộc tạm thời.", { at });
+      case "combos": return T("{at}: khoá ghép chỉ có {n} tổ hợp khác nhau — giảm số dòng.", { at, n });
+      case "unique": return T("{at}: quy tắc này chỉ có {n} giá trị khác nhau, ít hơn số dòng của cột không được trùng.", { at, n });
+      case "maybedup": return T("{at}: mẫu regex không bảo đảm giá trị không trùng.", { at });
+      case "short": return T("{at}: độ dài tối đa {n} quá ngắn để không trùng.", { at, n });
+      case "long": return T("{at}: danh sách có giá trị dài hơn {n} ký tự.", { at, n });
+      case "nolist": return T("{at}: danh sách giá trị đang trống.", { at });
+      case "pattern": return T("{at}: mẫu regex không hợp lệ hoặc quá phức tạp.", { at });
+      case "badpattern": return T("{at}: pattern trong schema quá phức tạp — dùng chuỗi giả thường.", { at });
+      case "selfroot": return T("{at}: dòng đầu trỏ vào chính nó vì cột bắt buộc có giá trị.", { at });
+      case "noways": return T("{at}: không có quy tắc nào để làm sai (chỉ tính cột không bị bảng khác trỏ tới).", { at });
+      case "noinfer": return T("{at}: không suy ra được cách sinh cho kiểu {type} — hãy chọn quy tắc.", { at, type: x.type });
+      case "calc": return T("{at}: cột tính toán — bỏ qua.", { at });
+      default: return T("Tổng số dòng vượt {n}.", { n });
+    }
+  }
+
+  function source(srcId, text) {
+    const src = Docs.get(srcId);
+    if (!src) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    try { return DataGenSpec.read(text ?? Docs.text(src), src.name); }
+    catch (e) { throw e.code === "none" ? warn(T("Cần CREATE TABLE, JSON Schema, JSON mẫu (object / mảng object) hoặc danh sách cột dạng id:uuid, name, qty.")) : e; }
+  }
+
+  async function run(t, c) {
+    const o = opts(c.id), read = source(c.id, t), { spec, gone } = DataGenSpec.merge(read, o), n = I18n.num;
+    if (!spec.tables.some(x => x.name === o.show)) o.show = spec.tables[0].name;
+    const v = await w().call("preview", { spec, o: { format: o.format, dialect: o.dialect, show: o.show, limit: TAB_ROWS, sample: SAMPLE } }, { timeout: 60000 });
+    const list = [...read.notes, ...v.issues], errors = list.filter(x => x.level === "error"), all = spec.tables.reduce((a, x) => a + x.n, 0);
+    const notes = [T("{n} dòng trong {k} bảng · seed {seed} — cùng seed, mốc ngày và quy tắc ra cùng dữ liệu.", { n: n(all), k: spec.tables.length, seed: o.seed })];
+    if (v.cut) notes.push(T("Tab này chỉ là mẫu {n} dòng — bấm ⬇ Xuất để lấy đủ.", { n: n(SAMPLE) }));
+    if (o.err) notes.push(T("Có {n} dòng cố ý sai trong phần đang xem — danh sách ở pane, bản đầy đủ là errors.csv khi xuất.", { n: n(v.badN) }));
+    if (gone.length) notes.push(T("Quy tắc không còn cột tương ứng: {list}.", { list: gone.slice(0, 10).join(", ") }));
+    notes.push(...list.slice(0, 20).map(issue));
+    return { text: v.text, fixes: read.fixes || [], notes, error: errors.length ? warn(errors.slice(0, 3).map(issue).join(" ")) : null, tone: v.cut || list.length || gone.length ? "warn" : "",
+      view: { kind: "datagen", srcId: c.id, o, source: read.kind, tables: spec.tables, samples: v.samples, list, bad: v.bad, badN: v.badN, cut: v.cut, blocked: !!errors.length } };
+  }
+
+  function save(srcId, o) {
+    PowerUi.saveOpts(srcId, OP, DataGenSpec.clean({ ...opts(srcId), ...o }));
+    const src = Docs.get(srcId);
+    if (src) OutputLink.run(src, OP, true);
+  }
+  // x: fields to merge into the rules of one table (col = "") or one column.
+  function rule(srcId, table, col, x) {
+    const o = opts(srcId), over = structuredClone(o.over), t = Object.hasOwn(over, table) ? over[table] : (over[table] = { cols: {} });
+    if (col) t.cols[col] = { ...(Object.hasOwn(t.cols, col) ? t.cols[col] : {}), ...x }; else Object.assign(t, x);
+    save(srcId, { over });
+  }
+
+  const specOf = srcId => DataGenSpec.merge(source(srcId), opts(srcId)).spec;
+  const baseName = src => DataSql.tableName(src.name);
+  async function make(srcId, spec, o) {
+    if (exporting) throw warn(T("Đang xuất — chờ xong hoặc bấm ■ Dừng."));
+    setBusy(true);
+    try { return await w().call("files", { spec, o }, { timeout: TIMEOUT, progress: p => StatusBar.msg(T("⏳ Đang sinh dữ liệu… {p}%", { p: Math.round(p * 100) })) }); }
+    catch (e) {
+      throw e.message === "bytes" ? warn(T("Kết quả vượt {mb} MB — giảm số dòng hoặc số bảng; chưa xuất gì.", { mb: DataGenWrite.MAX_BYTES / 1048576 })) : e.message === "issues" ? warn(T("Còn lỗi quy tắc — sửa các dòng đỏ rồi xuất.")) : e;
+    } finally { setBusy(false); }
+  }
+
+  async function exportAll(srcId) {
+    const src = Docs.get(srcId), o = opts(srcId), r = await make(srcId, specOf(srcId), { format: o.format, dialect: o.dialect, batch: o.batch, name: baseName(src) });
+    if (r.files.length === 1) Dom.download(r.files[0].blob, r.files[0].name);
+    else {
+      StatusBar.msg(T("⏳ Đang nén {n} file…", { n: I18n.num(r.files.length) }));
+      const list = [];
+      for (const f of r.files) list.push({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) });
+      Dom.download(await Zip.create(list), baseName(src) + "-data.zip", "application/zip");
+    }
+    StatusBar.msg(T("✔ Đã xuất {n} dòng, {k} file.", { n: I18n.num(r.rows), k: r.files.length }) + (r.bad ? " " + T("{n} dòng cố ý sai ghi trong errors.csv.", { n: I18n.num(r.bad) }) : ""), "good");
+  }
+
+  // The shown table as a CSV tab plus a starter template on "template-fill": value rules stay here, the wording lives in the template.
+  async function toTemplate(srcId) {
+    const src = Docs.get(srcId), o = opts(srcId), spec = specOf(srcId), at = Math.max(0, spec.tables.findIndex(t => t.name === o.show)), t = spec.tables[at];
+    const r = await make(srcId, spec, { format: "csv", batch: o.batch }), file = r.files.find(f => f.table === at), text = await file.blob.text();
+    const taken = Docs.list().map(d => d.name), [tpl, csv] = WsTemplate.place([{ name: t.name + "-template.txt" }, { name: t.name + ".csv" }], taken).map(x => x.name), gi = Views.where(src.id) >= 0 ? Views.where(src.id) : Views.focused;
+    Views.add(Docs.create({ kind: "temp", name: csv, lang: "CSV", text }), gi);
+    const d = Docs.create({ kind: "temp", name: tpl, lang: "Plain Text", text: t.cols.map(c => c.name + ": {{" + c.name + "}}").join(" · ") + "\n" });
+    Views.open(d, gi);
+    PowerTools.state(d.id, "template-fill").link = { data: csv };
+    RunOp.pick(d, "template-fill");
+    OutputLink.run(d, "template-fill");
+  }
+
+  async function share(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link cấu trúc + quy tắc sinh ({n} ký tự).", { n }));
+  }
+
+  return { run, save, rule, exportAll, toTemplate, share, issue, stop: () => worker?.stop(), onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return exporting; } };
+})();
+
+// Pane: seed · base date · % wrong rows · format, one box per table (row count, a rule per column with its parameters and 3 sample values), then the wrong rows.
+const PvDataGen = {
+  create(p) {
+    const { mk, button } = PowerUi, O = DataGenOp, v = { el: mk("div", "pv-sql pv-dg"), tools: [], last: null }, id = () => v.last.srcId;
+    const field = (key, attrs, cls = "") => { const i = mk("input", cls, null, attrs); i.onchange = () => O.save(id(), { [key]: i.value }); return i; };
+    const seed = field("seed", { type: "text", maxLength: 64, spellcheck: false }), base = field("base", { type: "text", maxLength: 10, placeholder: "yyyy-mm-dd", inputMode: "numeric" }), err = field("err", { type: "number", min: 0, max: 50 });
+    const format = mk("select"), dialect = mk("select"), show = mk("select"), L = [seed, base, err, format, dialect, show].map(() => mk("label", "sql-f"));
+    const go = button("", () => O.exportAll(id())), stop = button("", () => O.stop()), tpl = button("", () => O.toTemplate(id())), reset = button("", () => O.save(id(), { over: {} })), link = button("", () => O.share(id()));
+    const bar = mk("div", "tpl-opts"), acts = mk("div", "sql-actions"), info = mk("div", "dg-info"), body = mk("div", "dg-body");
+    go.className = "main";
+    format.onchange = () => O.save(id(), { format: format.value });
+    dialect.onchange = () => O.save(id(), { dialect: dialect.value });
+    show.onchange = () => O.save(id(), { show: show.value });
+    acts.append(go, stop, tpl, reset, link);
+    bar.append(...L);
+    v.el.append(bar, acts, info, body);
+    const busy = b => { stop.disabled = !b; go.disabled = tpl.disabled = b || !v.last || v.last.blocked; };
+    v.destroy = O.onBusy(busy);
+
+    const LABEL = () => ({ seq: T("Số tăng dần"), list: T("Danh sách"), num: T("Số trong khoảng"), date: T("Ngày"), uuid: "UUID", const: T("Cố định"), pattern: "Regex", fk: T("Khoá ngoại"), empty: T("Để trống"), nested: T("Theo schema"), viname: T("Họ tên Việt"), vicity: T("Tỉnh thành Việt"), viaddress: T("Địa chỉ Việt"), viphone: T("Số điện thoại Việt") });
+    const PARAM = () => ({ from: T("từ"), step: T("bước"), pre: T("tiền tố"), pad: T("độ dài số"), items: "A|B|C", min: "min", max: "max", to: T("đến"), time: T("có giờ (0/1)"), v: T("giá trị"), re: "regex", t: T("bảng"), c: T("cột") });
+
+    function ruleRow(t, c, samples, names, params) {
+      const tr = mk("tr"), sel = mk("select", "dg-rule", null, { "aria-label": T("Quy tắc của cột {name}", { name: c.name }) }), box = mk("div", "dg-params"), nul = mk("input", "dg-nul", null, { type: "number", min: 0, max: 100, value: c.nul || 0, disabled: c.req, "aria-label": T("% để trống của cột {name}", { name: c.name }) }), uq = mk("input", "", null, { type: "checkbox", checked: !!c.uniq || t.keys.some(k => k.length === 1 && k[0] === c.name), disabled: t.keys.some(k => k.length === 1 && k[0] === c.name), "aria-label": T("Cột {name} không trùng", { name: c.name }) });
+      sel.append(...DataGen.RULES.filter(r => r !== "nested" || c.rule === "nested").map(r => new Option(names[r] || r, r)));
+      sel.value = c.rule;
+      const save = p => O.rule(id(), t.name, c.name, { rule: sel.value, p });
+      sel.onchange = () => { const x = sel.value, other = v.last.tables.find(y => y !== t) || t; save(x === "seq" ? { from: 1, step: 1 } : x === "num" ? { min: 0, max: 1000, step: 1 } : x === "date" ? { from: -365, to: 0 } : x === "list" ? { items: "A|B|C" } : x === "pattern" ? { re: "[A-Z]{3}\\d{4}" } : x === "fk" ? { t: other.name, c: other.keys[0]?.[0] || other.cols[0].name } : {}); };
+      const keys = (DataGen.PARAMS[c.rule] || []).filter(k => !["g", "schema"].includes(k)), read = () => ({ ...c.p, ...Object.fromEntries([...box.querySelectorAll("[data-k]")].map(i => [i.dataset.k, i.value])) });
+      for (const k of keys) {
+        const l = mk("label", "", params[k] + " "), i = k === "t" || k === "c" ? mk("select") : mk("input", "dg-p-" + k, null, { type: "text", spellcheck: false, value: c.p?.[k] ?? "" });
+        if (k === "t") i.append(...v.last.tables.map(x => new Option(x.name, x.name)));
+        if (k === "c") i.append(...(v.last.tables.find(x => x.name === c.p?.t)?.cols || []).map(x => new Option(x.name, x.name)));
+        if (i.tagName === "SELECT") i.value = c.p?.[k] ?? "";
+        i.dataset.k = k;
+        i.onchange = () => { const q = read(); if (k === "t") { const to = v.last.tables.find(x => x.name === q.t); q.c = to.keys[0]?.[0] || to.cols[0].name; } save(q); };
+        l.append(i);
+        box.append(l);
+      }
+      nul.onchange = () => O.rule(id(), t.name, c.name, { nul: +nul.value });
+      uq.onchange = () => O.rule(id(), t.name, c.name, { uniq: uq.checked });
+      const cell = (cls, ...x) => { const td = mk("td", cls); td.append(...x); return td; }, named = (l, i) => { const td = cell("dg-named", i); td.dataset.l = l; return td; };
+      tr.append(cell("dg-col", mk("b", "", c.name), mk("small", "", c.type || "")), cell("", sel), cell("", box), named(T("% trống"), nul), named(T("Không trùng"), uq), cell("dg-sample", samples.map(s => s === null ? "NULL" : s).join(" · ")));
+      return tr;
+    }
+
+    function table(t, i, names, params) {
+      const box = mk("details", "dg-table", null, { open: !closed.has(t.name) }), head = mk("summary"), n = mk("input", "dg-n", null, { type: "number", min: 1, max: DataGen.MAX_ROWS, value: t.n, "aria-label": T("Số dòng của bảng {name}", { name: t.name }) }), tb = mk("table", "dg-grid"), tr = mk("tr"), wrap = mk("div", "dg-scroll");
+      n.onclick = e => e.stopPropagation();
+      n.onkeydown = e => e.stopPropagation();
+      n.onchange = () => O.rule(id(), t.name, "", { n: +n.value });
+      box.ontoggle = () => { if (box.open) closed.delete(t.name); else closed.add(t.name); };
+      head.append(mk("b", "", t.name), n, mk("span", "", T("dòng")), mk("small", "", T("{n} cột", { n: t.cols.length })));
+      tr.append(...[T("Cột"), T("Quy tắc"), T("Tham số"), T("% trống"), T("Không trùng"), T("Ví dụ")].map(x => mk("th", "", x)));
+      tb.append(tr, ...t.cols.map((c, k) => ruleRow(t, c, v.last.samples[i].map(r => r[k]), names, params)));
+      wrap.append(tb);
+      box.append(head, wrap);
+      return box;
+    }
+    const closed = new Set();
+
+    function render() {
+      const d = v.last, names = LABEL(), params = PARAM(), at = document.activeElement, keep = body.contains(at) ? [...body.querySelectorAll("input, select")].indexOf(at) : -1, top = body.scrollTop;
+      p.type.textContent = T("Sinh dữ liệu · {n} bảng", { n: d.tables.length });
+      show.replaceChildren(...d.tables.map(t => new Option(t.name, t.name)));
+      show.value = d.o.show;
+      L[4].hidden = d.o.format !== "sql";
+      L[5].hidden = d.tables.length < 2 || d.o.format === "sql";
+      info.replaceChildren(...d.list.map(x => mk("div", x.level === "error" ? "rx-bad" : "dg-warn", (x.level === "error" ? "✖ " : "⚠ ") + O.issue(x))));
+      const bad = [];
+      if (d.badN) {
+        const box = mk("details", "dg-table"), kinds = { null: T("để trống cột bắt buộc"), dup: T("trùng khoá"), orphan: T("khoá ngoại không có cha"), range: T("ngoài khoảng"), list: T("ngoài danh sách"), date: T("ngày không có thật"), length: T("quá dài"), type: T("sai kiểu") };
+        box.append(mk("summary", "", T("{n} dòng cố ý sai", { n: I18n.num(d.badN) })), ...d.bad.map(b => mk("div", "dg-badrow", b.table + " · " + T("dòng {n}", { n: b.row }) + " · " + b.col + " · " + kinds[b.kind] + (b.of ? " (" + T("dòng {n}", { n: b.of }) + ")" : ""))));
+        if (d.badN > d.bad.length) box.append(mk("div", "dg-badrow", "…"));
+        bad.push(box);
+      }
+      body.replaceChildren(...bad, ...d.tables.map((t, i) => table(t, i, names, params)));
+      body.scrollTop = top;
+      if (keep >= 0) body.querySelectorAll("input, select")[keep]?.focus();
+      busy(O.busy);
+    }
+    v.labels = () => {
+      [["Seed", seed], [T("Mốc ngày"), base], [T("% dòng sai"), err], [T("Định dạng"), format], [T("Loại SQL"), dialect], [T("Bảng đang xem"), show]].forEach(([l, i], k) => L[k].replaceChildren(l + " ", i));
+      err.title = T("0 = mọi dòng đều hợp lệ; tối đa 50. Mỗi dòng sai phạm đúng 1 quy tắc.");
+      base.title = T("Các cột ngày tính bằng số ngày so với mốc này");
+      format.replaceChildren(...[["json", "JSON"], ["jsonl", "JSONL"], ["csv", "CSV"], ["sql", "INSERT"]].map(([k, l]) => new Option(l, k)));
+      dialect.replaceChildren(new Option("T-SQL", "tsql"), new Option("PostgreSQL", "pg"));
+      go.textContent = T("⬇ Xuất đủ dòng"); stop.textContent = T("■ Dừng"); tpl.textContent = T("▶ Mẫu + bảng"); reset.textContent = T("↺ Quy tắc gốc"); link.textContent = T("🔗 Link");
+      tpl.title = T("Đưa bảng đang xem sang “Mẫu + bảng → text” để tự viết câu chữ");
+      if (v.last) v.show(v.last);
+    };
+    v.show = d => {
+      v.last = d;
+      format.value = d.o.format; dialect.value = d.o.dialect;
+      for (const [i, x] of [[seed, d.o.seed], [base, d.o.base], [err, d.o.err]]) if (document.activeElement !== i || i.value === "") i.value = x;
+      render();
+      return true;
+    };
+    return v;
+  },
+};
+// English strings of phase 22 (lazy bundle).
+I18n.add({
+  "Đang phân tích trace… {p}%": "Analysing traces… {p}%",
+  "{t} trace từ {e} sự kiện · {x} ERROR.": "{t} traces from {e} events · {x} ERROR.",
+  "Độ trễ n = {n}: P50 {a} · P95 {b} · P99 {c}; loại {k} lần gọi.": "Latency n = {n}: P50 {a} · P95 {b} · P99 {c}; {k} calls left out.",
+  "Độ trễ: thiếu dữ liệu (không có cặp bắt đầu / kết thúc rõ ràng).": "Latency: no data (no clear start / end pair).",
+  "Không thấy ID nào — kiểm tên trường trong Cấu hình.": "No ID found — check the field names under Setup.",
+  "⚠ Có cặp thời gian âm (tới {ms}) — đồng hồ các nguồn lệch nhau, đặt lại offset.": "⚠ Some pairs have a negative time (down to {ms}) — the clocks of the sources differ, set the offset.",
+  "Đang phân tích — chờ xong hoặc bấm ■ Dừng.": "Analysing — wait until it is done or press ■ Stop.",
+  "Kết quả này không còn trong bộ nhớ (đã phân tích log khác hoặc đã dừng) — bấm ▶ Phân tích lại.": "This result is no longer in memory (another log was analysed, or it was stopped) — press ▶ Analyse again.",
+  "Đã mở báo cáo để xem trước — ID đã thay bằng bí danh, bấm 💾 Lưu để xuất file.": "Report opened as a preview — IDs are replaced by aliases, press 💾 Save to export it.",
+  "Có dòng lỗi gốc đã che tự động — đọc lại trước khi gửi.": "It contains automatically masked error lines — read it before sending.",
+  "🔗 Đã chép link trace ({n} ký tự) — link chứa nguyên nội dung log, chưa che.": "🔗 Trace link copied ({n} characters) — it holds the full log text, not masked.",
+  "Log đã đổi sau lần phân tích — số dòng có thể lệch, bấm ▶ Phân tích lại.": "The log changed after the analysis — line numbers may be off, press ▶ Analyse again.",
+  "Mở dòng nguồn": "Open the source line",
+  "Độ trễ (n = {n}, loại {k})": "Latency (n = {n}, {k} left out)",
+  "Bị loại": "Left out",
+  "thiếu dữ liệu": "no data",
+  "Dòng ERROR": "ERROR lines",
+  "Có lỗi": "With errors",
+  "Thiếu response": "No response",
+  "Không rõ / lệch giờ": "Unclear / clock skew",
+  "Không có mục nào khớp.": "Nothing matches.",
+  "(không có ID)": "(no ID)",
+  "{n} sự kiện · {c} lần gọi · {s} service": "{n} events · {c} calls · {s} services",
+  "Đóng trace": "Close trace",
+  "{n} sự kiện · {e} ERROR · bắt đầu {t} · dài {d}": "{n} events · {e} ERROR · started {t} · took {d}",
+  "lần {n}": "try {n}",
+  "suy đoán": "a guess",
+  "Trace này không có sự kiện bắt đầu / kết thúc — xem bảng sự kiện bên dưới.": "This trace has no start / end event — see the event table below.",
+  "bắt đầu": "start",
+  "kết thúc": "end",
+  "Dựng câu SQL chạy được từ dòng này (chỉ là văn bản)": "Build runnable SQL from this line (text only)",
+  "Hiện {n} / {all} lần gọi đầu.": "Showing the first {n} of {all} calls.",
+  "Hiện {n} / {all} sự kiện đầu.": "Showing the first {n} of {all} events.",
+  "Cấu hình: {n} nguồn, tên trường, dấu hiệu": "Setup: {n} sources, field names, signs",
+  "{n} sự kiện không có ID nên không thuộc trace nào.": "{n} events have no ID, so they belong to no trace.",
+  "Trong đó {n} dòng ERROR.": "{n} of them are ERROR lines.",
+  "{n} sự kiện có SQL, {k} không có ID nên không gắn vào trace.": "{n} events hold SQL, {k} of them have no ID and are not tied to a trace.",
+  "Trường trace": "Trace field",
+  "Trường ID lần gọi": "Call ID field",
+  "Trường ID lệnh": "Order ID field",
+  "Trường service": "Service field",
+  "Bắt đầu (regex)": "Start (regex)",
+  "Kết thúc (regex)": "End (regex)",
+  "▶ Phân tích": "▶ Analyse",
+  "Gom mẫu log": "Log patterns",
+  "Xem các mẫu dòng log, tần suất và dòng gốc của tab nguồn": "See the log line patterns of the source tab, how often they occur and their lines",
+  "↺ Tên trường mặc định": "↺ Default field names",
+  "Mở báo cáo thành tab để xem trước: ID đổi thành bí danh, mặc định không kèm nội dung log": "Open the report as a tab to preview it: IDs become aliases, no log text by default",
+  "kèm dòng lỗi (đã che)": "with error lines (masked)",
+  "tìm ID…": "find an ID…",
+  "có vấn đề trước": "problems first",
+  "thời gian": "time",
+  "dài nhất": "longest",
+  "có trả lời": "answered",
+  "thiếu response": "no response",
+  "timeout (có ghi trong log)": "timeout (written in the log)",
+  "thời gian âm — lệch đồng hồ": "negative time — clock skew",
+  "chỉ có kết thúc": "end only",
+  "không rõ cặp": "unclear pair",
+  "không có giờ": "no time",
+  "Vì sao bị loại khỏi độ trễ": "Why left out of the latency",
+  "Số lần gọi": "Calls",
+  "{e} sự kiện từ {k} nguồn · {t} trace · {x} sự kiện ERROR.": "{e} events from {k} sources · {t} traces · {x} ERROR events.",
+  "Độ trễ chỉ tính từ cặp bắt đầu / kết thúc rõ ràng; P = phần tử thứ ceil(p × n) sau khi sắp xếp.": "Latency only counts clear start / end pairs; P = the ceil(p × n)-th sorted value.",
+  "ID lần gọi": "Call ID",
+  "Lần thử": "Try",
+  "Bắt đầu": "Start",
+  "Độ trễ": "Latency",
+  "Báo cáo trace": "Trace report",
+  "Trace cần xem": "Traces to look at",
+  "Phân tích trace, độ trễ, waterfall từ các nguồn này": "Analyse traces, latency and a waterfall from these sources",
+  "Loại sự kiện": "Event type",
+  "CSV chỉ có {n} trace đầu, trace có vấn đề đứng trước.": "The CSV has the first {n} traces only, those with problems first.",
+});
+// Trace analysis, pure (node test; also runs in its Worker next to LogMerge + LogPattern): every event of ≤ 8 logs → ids by field name → calls per service and request id (retry, timeout by its own sign, no response, repeated, unclear) → latency percentiles from clear pairs only.
+function logTraceFactory(P, LP) {
+  const DEF = { trace: "traceId, trace_id, correlationId, correlation_id", request: "requestId, request_id, reqId, spanId", order: "orderId, order_id, ClOrdID", service: "service, svc, app",
+    start: "\\b(?:start(?:ed|ing)?|begin|received|incoming|sending)\\b|-->", end: "\\b(?:end(?:ed)?|finished|completed|done|responded|response)\\b|<--", timeout: "\\btimed out\\b|\\btimeout\\b(?!\\s*[=:]\\s*\\d)|deadline exceeded", retry: "\\bretr(?:y|ying|ied)\\b(?!\\s*[=:]\\s*0)|\\battempt[ =:#]*[2-9]" };
+  const SQL = /\bsp_executesql\b|Executed DbCommand|\bSELECT\s[\s\S]{0,2000}?\sFROM\s|\bINSERT\s+INTO\s|\bUPDATE\s[\s\S]{0,500}?\sSET\s|\bDELETE\s+FROM\s/i;
+  const S = 1, E = 2, T = 4, R = 8, F = { err: 1, noresp: 2, timeout: 4, retry: 8, unclear: 16 }, STATUS = ["ok", "noresp", "timeout", "negative", "dup", "orphan", "unclear", "notime"], NONE = /^(?:null|none|undefined|nil|n\/a|-+|0+)$/i;
+
+  // "traceId, trace_id" → regex: name = value / "name": "value".
+  function field(names) {
+    const l = String(names || "").split(/[,\s]+/).filter(Boolean).slice(0, 20).map(s => s.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return l.length ? new RegExp("(?:^|[^\\w.-])(?:" + l.join("|") + ")[\"']?\\s{0,3}[=:]\\s{0,3}[\"']?([\\w.:/@+-]{1,128})", "i") : null;
+  }
+  const pick = (re, head, all) => { if (!re) return ""; const m = re.exec(head) || (all !== head ? re.exec(all) : null), v = m ? m[1].replace(/[.:,]+$/, "") : ""; return NONE.test(v) ? "" : v; };
+  const regex = s => s ? new RegExp(s, "i") : null;
+
+  // Nearest rank, 1-based: the ceil(p × n)-th of the sorted values; p in percent keeps the product exact.
+  const rank = (sorted, p) => sorted.length ? sorted[Math.max(1, Math.ceil(p * sorted.length / 100)) - 1] : null;
+  const round = x => Math.round(x * 1000) / 1000;
+
+  // sources: [{ text, fmt, off, name }] → the state every view below reads.
+  function analyse(sources, cfg, progress) {
+    const { srcs, m, day0 } = P.open(sources), n = m.gSrc.length, re = { t: field(cfg.trace), r: field(cfg.request), o: field(cfg.order), s: field(cfg.service) }, rx = { S: regex(cfg.start), E: regex(cfg.end), T: regex(cfg.timeout), R: regex(cfg.retry) };
+    const st = { srcs, m, day0, kind: new Uint8Array(n), lvl: new Uint8Array(n), sql: new Uint8Array(n), svc: new Uint32Array(n), req: new Int32Array(n), tr: new Int32Array(n).fill(-1), names: [], svcs: [], reqs: [], ids: [], traces: [], calls: [] };
+    const intern = (list, map, v) => { let i = map.get(v); if (i === undefined) { map.set(v, i = list.length); list.push(v); } return i; }, svcAt = new Map(), reqAt = new Map(), own = new Array(n), ord = new Array(n), ofReq = new Map(), step = Math.max(5000, Math.floor(n / 50));
+    for (let g = 0; g < n; g++) {
+      if (g % step === 0) progress?.(g / n * 0.8);
+      const src = srcs[m.gSrc[g]], head = src.lines[m.gStart[g]].slice(0, 8000), all = m.gEnd[g] - m.gStart[g] > 1 ? src.lines.slice(m.gStart[g], Math.min(m.gEnd[g], m.gStart[g] + 40)).join("\n").slice(0, 8000) : head;
+      const t = own[g] = pick(re.t, head, all), r = pick(re.r, head, all);
+      ord[g] = pick(re.o, head, all);
+      st.svc[g] = intern(st.svcs, svcAt, pick(re.s, head, head) || sources[m.gSrc[g]].name);
+      st.req[g] = r ? intern(st.reqs, reqAt, r) : -1;
+      if (t && r) { const was = ofReq.get(r); ofReq.set(r, was === undefined || was === t ? t : null); }
+      st.kind[g] = (rx.T?.test(head) ? T : rx.E?.test(head) ? E : rx.S?.test(head) ? S : 0) | (rx.R?.test(head) ? R : 0);
+      const jl = LP.jsonLevel(P, head);
+      st.lvl[g] = jl >= 0 ? jl : m.gLvl[g];
+      st.sql[g] = SQL.test(all) ? 1 : 0;
+    }
+    // Trace id, else the trace its request id is always seen with, else the request, else the order.
+    const at = new Map();
+    for (let g = 0; g < n; g++) {
+      const r = st.req[g] >= 0 ? st.reqs[st.req[g]] : "", t = own[g] || (r && ofReq.get(r)) || "", k = t ? "trace" : r ? "request" : ord[g] ? "order" : "";
+      if (!k) continue;
+      const id = t || r || ord[g], key = k + ":" + id;
+      let i = at.get(key);
+      if (i === undefined) { at.set(key, i = st.traces.length); st.traces.push({ i, id, kind: k, ev: [], calls: [], flags: 0, err: 0 }); }
+      st.tr[g] = i;
+      st.traces[i].ev.push(g);
+    }
+    st.traces.forEach((x, i) => { if (i % 5000 === 0) progress?.(0.8 + i / st.traces.length * 0.2); build(st, x); });
+    st.order = ord;
+    st.stats = stats(st);
+    return st;
+  }
+
+  function build(st, x) {
+    const { m } = st, groups = new Map();
+    let lo = Infinity, hi = -Infinity;
+    for (const g of x.ev) {
+      const t = m.gTs[g], k = st.svc[g] + "|" + st.req[g];
+      if (isFinite(t)) { lo = Math.min(lo, t); hi = Math.max(hi, t); }
+      if (st.lvl[g] === 2) x.err++;
+      const l = groups.get(k);
+      if (l) l.push(g); else groups.set(k, [g]);
+    }
+    x.t0 = isFinite(lo) ? lo : null; x.t1 = isFinite(hi) ? hi : null;
+    for (const l of groups.values()) for (const c of pair(st, l)) { c.i = st.calls.length; c.tr = x.i; st.calls.push(c); x.calls.push(c.i); }
+    x.svcs = new Set(x.ev.map(g => st.svc[g])).size;
+    x.calls.sort((a, b) => (st.calls[a].t0 ?? 0) - (st.calls[b].t0 ?? 0) || a - b);
+    if (x.err) x.flags |= F.err;
+    for (const i of x.calls) { const c = st.calls[i]; x.flags |= c.st === "ok" ? 0 : F[c.st] || F.unclear; if (c.att > 1) x.flags |= F.retry; }
+  }
+
+  // Events of one service + request id in a trace → calls. One file: its line order is the true order; several files: by time.
+  function pair(st, list) {
+    const { m } = st, one = list.every(g => m.gSrc[g] === m.gSrc[list[0]]), l = one ? list.slice().sort((a, b) => m.gStart[a] - m.gStart[b]) : list, named = st.req[list[0]] >= 0, out = [], ts = g => isFinite(m.gTs[g]) ? m.gTs[g] : null;
+    let open = [], amb = false, retry = false, att = 0;
+    const text = g => st.srcs[m.gSrc[g]].lines[m.gStart[g]];
+    const put = (c, status, g) => {
+      const t0 = c ? ts(c.g) : ts(g), t1 = g === undefined ? null : ts(g), a = c ? c.g : -1, b = g === undefined ? -1 : g;
+      out.push({ svc: st.svc[list[0]], req: st.req[list[0]], att: c ? c.att : Math.max(1, att), st: status === "ok" && (t0 === null || t1 === null) ? "notime" : status === "ok" && t1 < t0 ? "negative" : status, t0, t1, a, b, d: status === "ok" && t0 !== null && t1 !== null ? round(t1 - t0) : null });
+    };
+    for (const g of l) {
+      const k = st.kind[g];
+      if (k & R) retry = true;
+      if (k & T) { if (open.length) { put(open.shift(), amb ? "unclear" : "timeout", g); } else put(null, "orphan", g); }
+      else if (k & E) { if (open.length) put(open.shift(), amb ? "unclear" : "ok", g); else put(null, out.some(c => c.b >= 0 && c.a >= 0) ? "dup" : "orphan", g); }
+      else if (k & S) {
+        if (open.some(c => m.gTs[c.g] === m.gTs[g] && text(c.g) === text(g))) { put(null, "dup", g); continue; }
+        if (open.length) { if (retry) { open.forEach(c => put(c, amb ? "unclear" : "noresp")); open = []; amb = false; } else amb = true; }
+        att = retry || (named && /^(?:timeout|noresp)$/.test(out.findLast(c => c.a >= 0)?.st)) ? att + 1 : 1;
+        retry = false;
+        open.push({ g, att });
+      }
+      if (!open.length) amb = false;
+    }
+    open.forEach(c => put(c, amb ? "unclear" : "noresp"));
+    // Two files, one request, the answer stamped before the question: a clock is off.
+    if (!one && named && out.length === 2) {
+      const a = out.find(c => c.st === "noresp"), b = out.find(c => c.st === "orphan" && st.kind[c.b] & E);
+      if (a && b && a.t0 !== null && b.t1 !== null && b.t1 <= a.t0 && m.gSrc[a.a] !== m.gSrc[b.b]) return [{ ...a, st: b.t1 < a.t0 ? "negative" : "ok", t1: b.t1, b: b.b, d: round(b.t1 - a.t0) }];
+    }
+    return out;
+  }
+
+  function stats(st) {
+    const by = new Map(), blank = svc => ({ svc, v: [], out: Object.fromEntries(STATUS.slice(1).map(s => [s, 0])), retry: 0 }), all = blank(-1);
+    let skew = 0;
+    for (const c of st.calls) {
+      let b = by.get(c.svc);
+      if (!b) by.set(c.svc, b = blank(c.svc));
+      for (const x of [b, all]) { if (c.st === "ok") x.v.push(c.d); else x.out[c.st]++; if (c.att > 1) x.retry++; }
+      if (c.st === "negative") skew = Math.min(skew, c.d);
+    }
+    const row = b => { const v = Float64Array.from(b.v).sort(); return { service: b.svc < 0 ? "" : st.svcs[b.svc], n: v.length, p50: rank(v, 50), p95: rank(v, 95), p99: rank(v, 99), min: v.length ? v[0] : null, max: v.length ? v[v.length - 1] : null, out: b.out, excluded: Object.values(b.out).reduce((a, x) => a + x, 0), retry: b.retry }; };
+    const rows = [...by.values()].map(row).sort((a, b) => (b.p95 ?? -1) - (a.p95 ?? -1));
+    return { all: row(all), rows, skew };
+  }
+
+  function summary(st) {
+    const f = { all: st.traces.length }, n = st.kind.length;
+    for (const k of Object.keys(F)) f[k] = st.traces.filter(x => x.flags & F[k]).length;
+    f.slow = slow(st).length;
+    let keyed = 0, errors = 0, looseErr = 0, looseSql = 0, sql = 0;
+    for (let g = 0; g < n; g++) { const on = st.tr[g] >= 0; if (on) keyed++; if (st.lvl[g] === 2) { errors++; if (!on) looseErr++; } if (st.sql[g]) { sql++; if (!on) looseSql++; } }
+    return { events: n, keyed, errors, looseErr, sql, looseSql, flags: f, stats: st.stats, day0: st.day0, sources: st.srcs.map(s => ({ fmt: s.fmt, hits: s.hits, lines: s.lines.length, dateless: s.dateless, rolls: s.rolls })) };
+  }
+  const slow = st => { const p = st.stats.all.p95, hit = new Set(); if (p !== null) for (const c of st.calls) if (c.st === "ok" && c.d >= p) hit.add(c.tr); return [...hit].map(i => st.traces[i]); };
+
+  const rowOf = (st, x) => ({ i: x.i, id: x.id, kind: x.kind, t0: x.t0, d: x.t0 === null ? null : round(x.t1 - x.t0), events: x.ev.length, err: x.err, svcs: x.svcs, calls: x.calls.length, flags: x.flags });
+  // d: { filter: all | err | noresp | timeout | retry | unclear | slow, q, sort: problem | time | long, from, n }
+  function traces(st, d) {
+    const q = String(d.q || "").toLowerCase(), bad = x => (x.flags & F.err ? 4 : 0) + (x.flags & (F.timeout | F.noresp) ? 2 : 0) + (x.flags & (F.retry | F.unclear) ? 1 : 0);
+    let l = d.filter === "slow" ? slow(st) : F[d.filter] ? st.traces.filter(x => x.flags & F[d.filter]) : st.traces.slice();
+    if (q) l = l.filter(x => x.id.toLowerCase().includes(q) || x.ev.some(g => st.req[g] >= 0 && st.reqs[st.req[g]].toLowerCase().includes(q) || st.order[g].toLowerCase().includes(q)));
+    l.sort(d.sort === "time" ? (a, b) => (a.t0 ?? 0) - (b.t0 ?? 0) || a.i - b.i : d.sort === "long" ? (a, b) => (b.t1 - b.t0 || 0) - (a.t1 - a.t0 || 0) || a.i - b.i : (a, b) => bad(b) - bad(a) || b.err - a.err || a.i - b.i);
+    return { total: l.length, rows: l.slice(d.from || 0, (d.from || 0) + d.n).map(x => rowOf(st, x)) };
+  }
+
+  function event(st, g, max = 500) {
+    const { m } = st, s = m.gSrc[g], t = st.srcs[s].lines[m.gStart[g]];
+    return { g, s, line: m.gStart[g] + 1, more: m.gEnd[g] - m.gStart[g] - 1, ts: isFinite(m.gTs[g]) ? m.gTs[g] : null, svc: st.svcs[st.svc[g]], req: st.req[g] >= 0 ? st.reqs[st.req[g]] : "", tr: st.tr[g], kind: st.kind[g], lvl: st.lvl[g], sql: !!st.sql[g], text: t.length > max ? t.slice(0, max) + "…" : t };
+  }
+  function errors(st, d) {
+    const out = [];
+    let total = 0;
+    for (let g = 0; g < st.lvl.length; g++) if (st.lvl[g] === 2) { if (total >= (d.from || 0) && out.length < d.n) { const e = event(st, g, 300); out.push({ ...e, trace: e.tr >= 0 ? st.traces[e.tr].id : "" }); } total++; }
+    return { total, rows: out };
+  }
+  const callOf = (st, c) => ({ svc: st.svcs[c.svc], req: c.req >= 0 ? st.reqs[c.req] : "", att: c.att, st: c.st, t0: c.t0, t1: c.t1, d: c.d, a: c.a >= 0 ? { s: st.m.gSrc[c.a], line: st.m.gStart[c.a] + 1 } : null, b: c.b >= 0 ? { s: st.m.gSrc[c.b], line: st.m.gStart[c.b] + 1 } : null });
+  function trace(st, i, maxCalls = 300, maxEvents = 1000) {
+    const x = st.traces[i];
+    let late = 0;
+    return x && { ...rowOf(st, x), t1: x.t1, callN: x.calls.length, calls: x.calls.slice(0, maxCalls).map(c => callOf(st, st.calls[c])), evs: x.ev.filter((g, k) => k < maxEvents || (st.lvl[g] === 2 && late++ < 200)).map(g => event(st, g)) };
+  }
+  // Source lines of an event, with the PostgreSQL DETAIL line that belongs to it.
+  function sqlText(st, g) {
+    const { m } = st, src = st.srcs[m.gSrc[g]], out = src.lines.slice(m.gStart[g], m.gEnd[g]);
+    for (let i = m.gEnd[g]; i < Math.min(src.lines.length, m.gEnd[g] + 3); i++) if (/\bDETAIL:/.test(src.lines[i])) { out.push(src.lines[i]); break; }
+    return out.join("\n") + "\n";
+  }
+
+  // Values out of an SQL line: parameters, string and number literals, the key PostgreSQL quotes.
+  function noValues(t, sql) {
+    t = t.replace(/(@\w+|\$\d+)(\s*=\s*)(?:N?'(?:[^']|'')*(?:'|$)|[^\s,;)\]]+)/g, "$1$2?");
+    return sql ? t.replace(/N?'(?:[^']|'')*(?:'|$)/g, "?").replace(/([=<>(,]\s*)-?\d[\d.]*/g, "$1?") : t.replace(/(\)=\()[^)]*(\)|$)/g, "$1?$2");
+  }
+  // Report data: every id gets an alias, the same id the same alias; log text only when asked for (d.raw), with its ids replaced.
+  function report(st, d) {
+    const map = new Map(), n = {}, alias = (kind, v) => { const k = kind + ":" + v; let a = map.get(k); if (!a) { n[kind] = (n[kind] || 0) + 1; map.set(k, a = kind + "_" + String(n[kind]).padStart(3, "0")); } return a; };
+    const list = traces(st, { filter: "all", sort: "problem", n: d.top || 20 }).rows.map(r => {
+      const x = trace(st, r.i, 60), id = alias(x.kind.toUpperCase(), x.id);
+      const hide = (t, e) => { for (const [k, v] of [[x.kind.toUpperCase(), x.id], ["REQUEST", e.req], ["ORDER", st.order[e.g]]]) if (v) t = t.split(v).join(alias(k, v)); return t; };
+      return { ...r, id, t1: x.t1, callN: x.callN, calls: x.calls.map(c => ({ svc: c.svc, req: c.req ? alias("REQUEST", c.req) : "", att: c.att, st: c.st, t0: c.t0, t1: c.t1, d: c.d })), lines: d.raw ? x.evs.filter(e => e.lvl === 2).slice(0, 5).map(e => ({ svc: e.svc, text: noValues(hide(e.text, e), e.sql) })) : [] };
+    });
+    return { sum: summary(st), list };
+  }
+
+  function csv(st, max) {
+    const l = traces(st, { filter: "all", sort: "problem", n: max }).rows, name = f => Object.keys(F).filter(k => f & F[k]).join(" ");
+    return [["trace", "id_type", "start", "duration_ms", "events", "errors", "services", "calls", "flags"], ...l.map(x => [x.id, x.kind, x.t0 === null ? "" : new Date(x.t0).toISOString(), x.d ?? "", x.events, x.err, x.svcs, x.calls, name(x.flags)])];
+  }
+
+  return { DEF, F, STATUS, analyse, summary, traces, errors, trace, sqlText, report, csv, rank, field };
+}
+const LogTrace = logTraceFactory(LogMerge, LogPattern);
+// Trace report as Markdown or one static HTML page (no script): masked ids, no raw log text unless picked, guesses marked. Data: LogTrace.report.
+const TraceReport = (() => {
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const cell = s => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/[\r\n]+/g, " ");
+  const STATUS = () => ({ ok: T("có trả lời"), noresp: T("thiếu response"), timeout: T("timeout (có ghi trong log)"), negative: T("thời gian âm — lệch đồng hồ"), dup: T("trùng"), orphan: T("chỉ có kết thúc"), unclear: T("không rõ cặp"), notime: T("không có giờ") });
+  const GUESS = new Set(["noresp", "negative", "dup", "orphan", "unclear"]);
+  const ms = x => x == null ? "—" : I18n.num(x) + " ms";
+  // A log with times only sits on 1970-01-01: no made-up date.
+  const stamp = t => t == null ? "—" : new Date(t).toISOString().slice(t >= 0 && t < 31536e6 ? 11 : 0, 23).replace("T", " ");
+
+  // Service names and log lines pass the anonymizer (one session, so the same value keeps its alias).
+  function masked(rep) {
+    const s = SmartAnonPure.createSession(), hide = t => SmartAnonPure.anonymize(t, {}, s).text;
+    return { sum: { ...rep.sum, stats: { ...rep.sum.stats, rows: rep.sum.stats.rows.map(r => ({ ...r, service: hide(r.service) })) } }, list: rep.list.map(x => ({ ...x, calls: x.calls.map(c => ({ ...c, svc: hide(c.svc) })), lines: x.lines.map(l => ({ svc: hide(l.svc), text: hide(l.text) })) })) };
+  }
+
+  function blocks(rep) {
+    const s = rep.sum, n = I18n.num, st = STATUS(), all = s.stats.all, mark = k => st[k] + (GUESS.has(k) ? " (" + T("suy đoán") + ")" : "");
+    const lat = [[T("Service"), "n", "P50", "P95", "P99", "max", T("Bị loại"), "Retry"], ...[{ ...all, service: T("Tất cả") }, ...s.stats.rows].map(r => [r.service, n(r.n), ...(r.n ? [ms(r.p50), ms(r.p95), ms(r.p99), ms(r.max)] : [T("thiếu dữ liệu"), "—", "—", "—"]), n(r.excluded), n(r.retry)])];
+    const out = Object.entries(all.out).filter(([, x]) => x).map(([k, x]) => [mark(k), n(x)]);
+    return { mark, lat, out: [[T("Vì sao bị loại khỏi độ trễ"), T("Số lần gọi")], ...out],
+      facts: [T("{e} sự kiện từ {k} nguồn · {t} trace · {x} sự kiện ERROR.", { e: n(s.events), k: s.sources.length, t: n(s.flags.all), x: n(s.errors) }), T("{n} sự kiện không có ID nên không thuộc trace nào.", { n: n(s.events - s.keyed) }),
+        T("Độ trễ chỉ tính từ cặp bắt đầu / kết thúc rõ ràng; P = phần tử thứ ceil(p × n) sau khi sắp xếp."), ...(s.stats.skew < 0 ? [T("⚠ Có cặp thời gian âm (tới {ms}) — đồng hồ các nguồn lệch nhau, đặt lại offset.", { ms: ms(s.stats.skew) })] : [])] };
+  }
+  const callRow = (x, c, mark) => [c.svc, c.req || "—", c.att > 1 ? "#" + c.att : "1", mark(c.st), c.t0 == null || x.t0 == null ? "—" : "+" + I18n.num(Math.round(c.t0 - x.t0)) + " ms", ms(c.d)];
+  const callHead = () => [T("Service"), T("ID lần gọi"), T("Lần thử"), T("Kết quả"), T("Bắt đầu"), T("Độ trễ")];
+
+  function markdown(raw) {
+    const rep = masked(raw), b = blocks(rep), table = rows => rows.map((r, i) => "| " + r.map(cell).join(" | ") + " |" + (i ? "" : "\n|" + r.map(() => "---").join("|") + "|")).join("\n");
+    return ["# " + T("Báo cáo trace"), ...b.facts.map(f => "- " + f), "", "## " + T("Độ trễ"), "", table(b.lat), "", ...(b.out.length > 1 ? [table(b.out), ""] : []), "## " + T("Trace cần xem"), "",
+      ...rep.list.flatMap(x => ["### " + x.id, "", T("{n} sự kiện · {e} ERROR · bắt đầu {t} · dài {d}", { n: I18n.num(x.events), e: x.err, t: stamp(x.t0), d: ms(x.d) }), "", ...(x.calls.length ? [table([callHead(), ...x.calls.map(c => callRow(x, c, b.mark))]), ""] : []), ...x.lines.map(l => "- `" + (l.svc + ": " + l.text).replace(/`/g, "'") + "`"), ...(x.lines.length ? [""] : [])])].join("\n");
+  }
+
+  function bars(x) {
+    const span = Math.max(1, x.t1 - x.t0), H = 18, W = 600;
+    return "<svg viewBox=\"0 0 " + W + " " + x.calls.length * H + "\" role=\"img\" aria-label=\"waterfall " + esc(x.id) + "\">" + x.calls.map((c, i) => {
+      if (c.t0 == null) return "";
+      const a = (Math.min(c.t0, c.t1 ?? c.t0) - x.t0) / span * W, w = c.t1 == null ? W - a : Math.abs(c.t1 - c.t0) / span * W;
+      return "<rect class=\"" + c.st + "\" x=\"" + a.toFixed(1) + "\" y=\"" + (i * H + 3) + "\" width=\"" + Math.max(2, w).toFixed(1) + "\" height=\"12\"/><text x=\"" + Math.min(a + 4, W - 120).toFixed(1) + "\" y=\"" + (i * H + 13) + "\">" + esc(c.svc.slice(0, 40)) + (c.d == null ? "" : " " + esc(ms(c.d))) + "</text>";
+    }).join("") + "</svg>";
+  }
+  function html(raw) {
+    const rep = masked(raw), b = blocks(rep), table = rows => "<div class=\"t\"><table>" + rows.map((r, i) => "<tr>" + r.map(c => (i ? "<td>" : "<th>") + esc(c) + (i ? "</td>" : "</th>")).join("") + "</tr>").join("") + "</table></div>", title = esc(T("Báo cáo trace"));
+    const css = "body{font:14px/1.5 system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1f2937}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #d1d5db;padding:3px 8px;text-align:left}th{background:#f1f5f9}.t{overflow-x:auto}svg{width:100%;background:#f8fafc;border:1px solid #d1d5db}rect{fill:#5eaab5}.timeout,.noresp{fill:#dc8a7a}.negative,.unclear,.dup,.orphan,.notime{fill:#d9b86a}text{font-size:10px;fill:#111827}code{white-space:pre-wrap;overflow-wrap:anywhere}";
+    return "<!doctype html>\n<html lang=\"" + I18n.lang + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>" + title + "</title><style>" + css + "</style></head><body>\n<h1>" + title + "</h1>\n<ul>" + b.facts.map(f => "<li>" + esc(f) + "</li>").join("") + "</ul>\n<h2>" + esc(T("Độ trễ")) + "</h2>\n" + table(b.lat) + (b.out.length > 1 ? table(b.out) : "") + "\n<h2>" + esc(T("Trace cần xem")) + "</h2>\n"
+      + rep.list.map(x => "<h3>" + esc(x.id) + "</h3><p>" + esc(T("{n} sự kiện · {e} ERROR · bắt đầu {t} · dài {d}", { n: I18n.num(x.events), e: x.err, t: stamp(x.t0), d: ms(x.d) })) + "</p>" + (x.calls.length && x.t0 != null ? bars(x) : "") + (x.calls.length ? table([callHead(), ...x.calls.map(c => callRow(x, c, b.mark))]) : "") + x.lines.map(l => "<p><code>" + esc(l.svc + ": " + l.text) + "</code></p>").join("")).join("\n") + "\n</body></html>\n";
+  }
+  return { markdown, html, STATUS, GUESS, ms, stamp };
+})();
+// "trace-latency" op: ≤ 8 log tabs (the sources, formats and offsets work like in "log-merge") → traces, latency and errors kept in a Blob Worker; the pane asks for pages of the run it shows.
+function traceWorkerHandlers() {
+  let st = null, owner = "";
+  const mine = d => { if (!st || d.owner !== owner) throw new Error("no result"); return st; };
+  return {
+    analyse(d, progress) {
+      st = null; owner = "";
+      const x = LogTrace.analyse(d.sources, d.cfg, progress);
+      st = x; owner = d.owner;
+      return { sum: LogTrace.summary(st), traces: LogTrace.traces(st, { filter: d.filter, sort: d.sort, n: d.n }), errors: LogTrace.errors(st, { n: d.n }), csv: SqlTabsPure.toCsv(...(([h, ...r]) => [h, r])(LogTrace.csv(st, d.rows))) };
+    },
+    traces: d => LogTrace.traces(mine(d), d),
+    errors: d => LogTrace.errors(mine(d), d),
+    trace: d => LogTrace.trace(mine(d), d.i),
+    sql: d => LogTrace.sqlText(mine(d), d.g),
+    report: d => LogTrace.report(mine(d), d),
+  };
+}
+
+const TraceOp = (() => {
+  const OP = "trace-latency", PAGE = 200, ROWS = 20000, TIMEOUT = 120000, FIELDS = ["trace", "request", "order", "service"], SIGNS = ["start", "end", "timeout", "retry"], SORT = ["problem", "time", "long"], FILTER = ["all", ...Object.keys(LogTrace.F), "slow"];
+  let worker = null, busyN = 0, chain = Promise.resolve(), gen = 0, seq = 0;
+  const busyFns = new Set(), setBusy = d => { busyN += d; busyFns.forEach(f => f(busyN > 0)); };
+  const w = () => worker ??= BlobWorker.create({ libs: [], code: () => "const SqlTabsPure = (" + sqlTabsPureFactory + ")();\nconst LogMerge = (" + logMergePureFactory + ")();\nconst LogPattern = (" + logPatternPureFactory + ")();\nconst LogTrace = (" + logTraceFactory + ")(LogMerge, LogPattern);\nconst HANDLERS = (" + traceWorkerHandlers + ")();" });
+  const warn = msg => Object.assign(new Error(msg), { warn: true }), stopped = () => Object.assign(new Error(T("Đã dừng.")), { stopped: true, warn: true });
+  const str = (v, n, d) => typeof v === "string" ? v.slice(0, n) : d;
+  const clean = o => ({ sources: (Array.isArray(o?.sources) ? o.sources : []).slice(0, 8).filter(x => x && typeof x.n === "string").map(x => ({ n: x.n.slice(0, 200), fmt: str(x.fmt, 60, ""), off: str(x.off, 20, "") })),
+    ...Object.fromEntries([...FIELDS, ...SIGNS].map(k => [k, str(o?.[k], 500, LogTrace.DEF[k])])), filter: FILTER.includes(o?.filter) ? o.filter : "all", sort: SORT.includes(o?.sort) ? o.sort : "problem" });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const docOf = d => d.state ? d.state.doc : d.text;
+
+  // One run at a time; Stop also cancels the reading of sources (gen), so an older set is never shown for newer ones.
+  const run = (t, c) => { const g = gen; return (chain = chain.then(() => runOne(c, g), () => runOne(c, g))); };
+  async function runOne(c, g) {
+    const src = Docs.get(c.id), check = () => { if (g !== gen) throw stopped(); };
+    check();
+    if (!src) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    const o = opts(c.id), list = LogMergeOp.sources(src, o), { conf, offs } = LogMergeOp.settings(o, list);
+    for (const k of SIGNS) if (o[k]) try { new RegExp(o[k], "i"); } catch (e) { throw warn(T("Regex lỗi: {msg}", { msg: e.message })); }
+    setBusy(1);
+    try {
+      for (const d of list) { await PowerUi.fresh(d); check(); }
+      const docs = list.map(docOf), owner = c.id + "#" + ++seq, cfg = Object.fromEntries([...FIELDS, ...SIGNS].map(k => [k, o[k]]));
+      const v = await w().call("analyse", { owner, cfg, filter: o.filter, sort: o.sort, n: PAGE, rows: ROWS, sources: list.map((d, i) => ({ name: d.name.replace(/\.(?:log|txt|jsonl?)$/i, ""), text: Docs.text(d), fmt: conf[i].fmt, off: offs[i] })) }, { timeout: TIMEOUT, progress: p => StatusBar.msg(T("Đang phân tích trace… {p}%", { p: Math.round(p * 100) })) });
+      check();
+      const s = v.sum, n = I18n.num, all = s.stats.all, ms = TraceReport.ms, warns = [], notes = [T("{t} trace từ {e} sự kiện · {x} ERROR.", { t: n(s.flags.all), e: n(s.events), x: n(s.errors) }), all.n ? T("Độ trễ n = {n}: P50 {a} · P95 {b} · P99 {c}; loại {k} lần gọi.", { n: n(all.n), a: ms(all.p50), b: ms(all.p95), c: ms(all.p99), k: n(all.excluded) }) : T("Độ trễ: thiếu dữ liệu (không có cặp bắt đầu / kết thúc rõ ràng).")];
+      const noTime = list.filter((d, i) => !s.sources[i].hits).map(d => d.name);
+      if (s.flags.all > ROWS) notes.push(T("CSV chỉ có {n} trace đầu, trace có vấn đề đứng trước.", { n: n(ROWS) }));
+      if (list.missing.length) warns.push(T("Không dùng được làm nguồn: {list} (tab đã đóng, file lớn / nhị phân hoặc không mở được).", { list: list.missing.join(", ") }));
+      if (list.cut.length) warns.push(T("Chỉ gộp {n} nguồn đầu — bỏ: {list}.", { n: 8, list: list.cut.join(", ") }));
+      if (noTime.length) warns.push(T("Không nhận được giờ ở: {list} — chọn định dạng tay.", { list: noTime.join(", ") }));
+      if (!s.flags.all) warns.push(T("Không thấy ID nào — kiểm tên trường trong Cấu hình."));
+      if (s.stats.skew < 0) warns.push(T("⚠ Có cặp thời gian âm (tới {ms}) — đồng hồ các nguồn lệch nhau, đặt lại offset.", { ms: ms(s.stats.skew) }));
+      return { text: v.csv, notes, tone: s.errors ? "warn" : undefined, error: warns.length ? warn(warns.join(" ")) : null,
+        view: { kind: "trace", srcId: c.id, owner, o, v, docs, sources: list.map((d, i) => ({ id: d.id, name: d.name, ...conf[i] })), all: LogMergeOp.candidates().map(d => ({ id: d.id, name: d.name })) } };
+    } finally { setBusy(-1); }
+  }
+
+  function set(srcId, o) {
+    if (busyN) { StatusBar.msg(T("Đang phân tích — chờ xong hoặc bấm ■ Dừng."), "warn"); return; }
+    PowerUi.saveOpts(srcId, OP, clean({ ...opts(srcId), ...o }));
+    const src = Docs.get(srcId);
+    if (src) return OutputLink.run(src, OP);
+  }
+  const keep = (srcId, o) => PowerUi.saveOpts(srcId, OP, clean({ ...opts(srcId), ...o }));
+  function stop() { gen++; worker?.stop(); }
+  const ask = (owner, type, d) => w().call(type, { owner, ...d }, { timeout: TIMEOUT }).catch(e => { throw e.message === "no result" || e.stopped ? new Error(T("Kết quả này không còn trong bộ nhớ (đã phân tích log khác hoặc đã dừng) — bấm ▶ Phân tích lại.")) : e; });
+
+  // From the merge pane: the same sources, formats and offsets.
+  function fromMerge(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) return;
+    const o = LogMergeOp.opts(srcId), list = LogMergeOp.sources(src, o);
+    PowerUi.saveOpts(srcId, OP, clean({ ...opts(srcId), sources: list.map(d => LogMergeOp.settingOf(o, d)) }));
+    return OutputLink.run(src, OP);
+  }
+  async function openSql(d, g, gi) {
+    const text = await ask(d.owner, "sql", { g }), doc = Docs.create({ kind: "temp", name: "trace-sql.log", lang: "Log", text });
+    Views.open(doc, gi, true);
+    return OutputLink.run(doc, "sql-inline-params");
+  }
+  async function report(d, kind, raw, gi) {
+    const r = await ask(d.owner, "report", { raw, top: 20 });
+    Views.open(Docs.create({ kind: "temp", name: "trace-report." + (kind === "html" ? "html" : "md"), lang: kind === "html" ? "HTML" : "Markdown", text: TraceReport[kind](r) }), gi, true);
+    StatusBar.msg(T("Đã mở báo cáo để xem trước — ID đã thay bằng bí danh, bấm 💾 Lưu để xuất file.") + (raw ? " " + T("Có dòng lỗi gốc đã che tự động — đọc lại trước khi gửi.") : ""), raw ? "warn" : "good");
+  }
+  async function share(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    const o = opts(srcId), list = LogMergeOp.sources(src, o);
+    await PowerUi.shareLink({ v: 1, views: [list.map(d => ({ n: d.name, l: d.lang || "", t: Docs.text(d) })), []], run: OP, opts: { ...o, sources: list.map(d => LogMergeOp.settingOf(o, d)) } }, n => T("🔗 Đã chép link trace ({n} ký tự) — link chứa nguyên nội dung log, chưa che.", { n }));
+  }
+
+  return { run, set, keep, stop, ask, opts, fromMerge, openSql, report, share, docOf, PAGE, FIELDS, SIGNS, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
+})();
+// Trace pane: sources + field names + signs · latency per service · chips (= filter) · error lines and traces (click ⇒ the trace) · one trace as a waterfall and as a table, every row leads to its source line · report. Text nodes only.
+const PvTrace = {
+  create(p) {
+    const { mk, button } = PowerUi, O = TraceOp, v = { el: mk("div", "pv-lp pv-trc"), tools: [], last: null }, id = () => v.last.srcId;
+    const setup = mk("details", "tc-more"), setupHead = mk("summary"), srcBox = mk("div", "lm-src"), fields = mk("div", "tpl-opts trc-fields"), acts = mk("div", "sql-actions"), info = mk("div", "dg-info"), lat = mk("details", "tc-more", null, { open: true }), chips = mk("div", "tc-chips"), bar = mk("div", "tpl-opts"), body = mk("div", "trc-body"), detail = mk("section", "trc-one"), list = mk("div", "trc-list");
+    const input = {}, labels = {}, q = mk("input", "lp-q", null, { type: "text", spellcheck: false }), sort = mk("select"), sortL = mk("label"), rawL = mk("label", "chk"), raw = mk("input", "", null, { type: "checkbox" }), rawT = mk("span");
+    for (const k of [...O.FIELDS, ...O.SIGNS]) { input[k] = mk("input", "trc-in", null, { type: "text", spellcheck: false, maxLength: 500 }); labels[k] = mk("label"); input[k].onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); send(); } }; fields.append(labels[k]); }
+    const here = () => Views.other(Views.where(p.doc));
+    const go = button("", () => send()), stop = button("", () => O.stop()), pats = button("", () => { const s = Docs.get(id()); if (s) return OutputLink.run(s, "log-patterns"); }), md = button("⇢ Markdown", () => O.report(v.last, "markdown", raw.checked, here())), html = button("⇢ HTML", () => O.report(v.last, "html", raw.checked, here())), link = button("", () => O.share(id())), reset = button("", () => O.set(id(), LogTrace.DEF));
+    go.className = "main";
+    rawL.append(raw, rawT);
+    acts.append(go, stop, pats, md, html, rawL, link);
+    setup.append(setupHead, srcBox, fields, reset);
+    bar.append(q, sortL);
+    body.append(detail, list);
+    v.el.append(setup, acts, info, lat, chips, bar, body);
+    stop.disabled = true;
+    v.destroy = O.onBusy(b => { go.disabled = b; stop.disabled = !b; });
+    let mode = "traces", token = 0;
+
+    function send() {
+      const sources = [...srcBox.querySelectorAll(".lm-srow")].filter(r => r.querySelector("input[type=checkbox]").checked).map(r => ({ n: r.dataset.name, fmt: r.dataset.fmt, off: r.querySelector(".lm-off").value.trim() }));
+      return O.set(id(), { sources, ...Object.fromEntries(Object.entries(input).map(([k, i]) => [k, i.value.trim()])) });
+    }
+    function sources(d) {
+      const on = new Map(d.sources.map((s, k) => [s.id, { ...s, k }]));
+      srcBox.replaceChildren(...[...d.sources, ...d.all.filter(x => !on.has(x.id))].map(t => {
+        const s = on.get(t.id), r = mk("div", "lm-srow"), c = mk("input", "", null, { type: "checkbox", checked: !!s, disabled: t.id === d.srcId }), off = mk("input", "lm-off", null, { type: "text", spellcheck: false, placeholder: "+0s", value: s?.off || "", title: T("Lệch giờ cộng vào nguồn này: +7h, -150ms, 2s") }), l = mk("label", "lm-name"), st = s && d.v.sum.sources[s.k];
+        r.dataset.name = t.name; r.dataset.fmt = s?.fmt || "";
+        off.setAttribute("aria-label", off.title + " — " + t.name);
+        l.append(c, mk("span", "lm-tag lm-s" + (s ? s.k : "x"), s ? String.fromCharCode(65 + s.k) : "·"), mk("span", "", t.name));
+        r.append(l, off, mk("span", "lm-stat" + (st && !st.hits ? " rx-bad" : ""), st ? T("{fmt} · {hits} / {n} dòng có giờ", { fmt: st.fmt || "—", hits: I18n.num(st.hits), n: I18n.num(st.lines) }) : ""));
+        return r;
+      }));
+    }
+
+    function jump(s, line) {
+      const d = v.last, src = Docs.get(d.sources[s].id);
+      if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+      Views.revealLine(src, line);
+      PhoneLayout.show(Views.where(src.id) + 1);
+      if (O.docOf(src) !== d.docs[s]) StatusBar.msg(T("Log đã đổi sau lần phân tích — số dòng có thể lệch, bấm ▶ Phân tích lại."), "warn");
+    }
+    const ms = TraceReport.ms, clock = t => t == null ? "—" : new Date(t).toISOString().slice(11, 23);
+    const at = (s, line) => { const b = button(String.fromCharCode(65 + s) + ":" + line, () => jump(s, line), T("Mở dòng nguồn")); b.className = "trc-at lm-s" + s; return b; };
+    const table = (head, rows, cls = "") => { const t = mk("table", "rx-tab " + cls), h = mk("tr"); h.append(...head.map(x => mk("th", "", x))); t.append(h, ...rows); const box = mk("div", "dg-scroll"); box.append(t); return box; };
+    const tr = (cells, cls = "") => { const r = mk("tr", cls); r.append(...cells.map(c => { const td = mk("td", typeof c === "string" && /^[\d.,-]+( ms)?$/.test(c) ? "sql-num" : ""); td.append(c); return td; })); return r; };
+
+    function latency(d) {
+      const s = d.v.sum.stats, n = I18n.num, st = TraceReport.STATUS(), why = o => Object.entries(o).filter(([, x]) => x).map(([k, x]) => st[k] + " " + n(x)).join(" · ");
+      lat.replaceChildren(mk("summary", "", T("Độ trễ (n = {n}, loại {k})", { n: n(s.all.n), k: n(s.all.excluded) })), table([T("Service"), "n", "P50", "P95", "P99", "max", T("Bị loại"), "Retry"], [{ ...s.all, service: T("Tất cả") }, ...s.rows].slice(0, 200).map(r => tr([r.service, n(r.n), ...(r.n ? [ms(r.p50), ms(r.p95), ms(r.p99), ms(r.max)] : [T("thiếu dữ liệu"), "—", "—", "—"]), n(r.excluded) + (r.excluded ? " — " + why(r.out) : ""), n(r.retry)]))));
+    }
+
+    const CHIP = () => ({ errors: T("Dòng ERROR"), all: "Trace", err: T("Có lỗi"), timeout: "Timeout", noresp: T("Thiếu response"), retry: "Retry", unclear: T("Không rõ / lệch giờ"), slow: "≥ P95" });
+    function paintChips() {
+      const d = v.last, f = d.v.sum.flags, l = CHIP();
+      chips.replaceChildren(...Object.keys(l).map(k => { const on = k === "errors" ? mode === "errors" : mode === "traces" && d.o.filter === k, b = button(l[k] + " " + I18n.num(k === "errors" ? d.v.sum.errors : f[k]), () => { if (k === "errors") mode = "errors"; else { mode = "traces"; d.o = { ...d.o, filter: k }; O.keep(id(), { filter: k }); } return page(); }); b.className = "tc-chip trc-" + k + (on ? " on" : ""); b.setAttribute("aria-pressed", String(on)); return b; }));
+      bar.hidden = mode === "errors";
+    }
+    let ran = {};
+    async function page(from = 0) {
+      const d = v.last, my = ++token, r = mode === "errors" ? await O.ask(d.owner, "errors", { from, n: O.PAGE }) : await O.ask(d.owner, "traces", { filter: d.o.filter, sort: d.o.sort, q: q.value, from, n: O.PAGE });
+      if (my !== token || d !== v.last) return;
+      paintChips();
+      paintList(r, from);
+    }
+    function paintList(r, from) {
+      const rows = mode === "errors" ? r.rows.map(errorRow) : r.rows.map(traceRow), next = from + r.rows.length;
+      list.querySelector(".lp-more")?.remove();
+      if (!from) list.replaceChildren();
+      list.append(...rows);
+      if (!next) list.append(mk("div", "rp-none", T("Không có mục nào khớp.")));
+      if (next < r.total) { const b = button(T("Xem thêm (còn {n} dòng)", { n: I18n.num(r.total - next) }), () => page(next)); b.className = "lp-more"; list.append(b); }
+    }
+    function errorRow(e) {
+      const r = mk("div", "trc-row trc-err"), t = button(e.trace || T("(không có ID)"), () => show(e.tr, e.g));
+      t.className = "trc-id"; t.disabled = e.tr < 0;
+      r.append(at(e.s, e.line), mk("span", "lp-at", clock(e.ts)), mk("span", "trc-svc", e.svc), t, mk("span", "lp-tpl", e.text));
+      return r;
+    }
+    function traceRow(x) {
+      const r = button("", () => show(x.i)), f = LogTrace.F, l = CHIP();
+      r.className = "trc-row" + (x.flags & f.err ? " trc-err" : ""); r.dataset.i = x.i;
+      r.append(mk("b", "trc-id", x.id), mk("span", "lp-muted", (x.kind === "trace" ? "" : x.kind + " · ") + T("{n} sự kiện · {c} lần gọi · {s} service", { n: I18n.num(x.events), c: I18n.num(x.calls), s: x.svcs })), mk("span", "lp-at", ms(x.d)), ...Object.keys(f).filter(k => x.flags & f[k]).map(k => mk("span", "trc-flag trc-f-" + k, k === "err" ? x.err + " ERROR" : l[k])));
+      return r;
+    }
+
+    async function show(i, focus = -1) {
+      const d = v.last, x = await O.ask(d.owner, "trace", { i });
+      if (d !== v.last || !x) return;
+      const n = I18n.num, st = TraceReport.STATUS(), head = mk("div", "trc-head"), close = button("✕", () => { detail.replaceChildren(); list.querySelector("[data-i='" + i + "']")?.focus(); }, T("Đóng trace"));
+      close.ariaLabel = T("Đóng trace");
+      head.append(mk("h3", "", x.id), mk("span", "lp-muted", T("{n} sự kiện · {e} ERROR · bắt đầu {t} · dài {d}", { n: n(x.events), e: n(x.err), t: TraceReport.stamp(x.t0), d: ms(x.d) })), close);
+      const span = Math.max(1, x.t1 - x.t0), wf = mk("div", "trc-wf", null, { role: "list", "aria-label": "Waterfall" });
+      for (const c of x.calls) {
+        const line = c.a || c.b, b = button("", () => jump(line.s, line.line)), track = mk("span", "trc-track"), fill = mk("span", "trc-bar trc-s-" + c.st), t0 = c.t0 ?? c.t1, left = t0 == null ? 0 : (Math.min(t0, c.t1 ?? t0) - x.t0) / span * 100, wide = c.t1 == null ? 100 - left : Math.abs(c.t1 - (c.t0 ?? c.t1)) / span * 100;
+        fill.style.left = Math.max(0, Math.min(99, left)) + "%"; fill.style.width = Math.max(0.6, Math.min(100 - left, wide)) + "%";
+        track.append(fill);
+        b.className = "trc-call"; b.setAttribute("role", "listitem");
+        b.title = [c.svc, c.req, st[c.st], clock(c.t0) + " → " + clock(c.t1)].filter(Boolean).join(" · ");
+        b.append(mk("span", "trc-svc", c.svc + (c.att > 1 ? " · " + T("lần {n}", { n: c.att }) : "")), track, mk("span", "lp-at", c.d == null ? st[c.st] + (TraceReport.GUESS.has(c.st) ? " (" + T("suy đoán") + ")" : "") : ms(c.d)));
+        wf.append(b);
+      }
+      if (!x.calls.length) wf.append(mk("div", "rp-none", T("Trace này không có sự kiện bắt đầu / kết thúc — xem bảng sự kiện bên dưới.")));
+      const kinds = k => [k & 1 && T("bắt đầu"), k & 2 && T("kết thúc"), k & 4 && "timeout", k & 8 && "retry"].filter(Boolean).join(", ") || "—";
+      const evs = table([T("Dòng"), T("Thời điểm"), "Δ", T("Service"), T("Loại sự kiện"), T("Nội dung")], x.evs.map(e => {
+        const t = mk("span", "trc-text", e.text + (e.more ? "  " + T("(+{n} dòng dưới)", { n: n(e.more) }) : ""));
+        const cell = document.createDocumentFragment();
+        cell.append(t);
+        if (e.sql) { const b = button(T("SQL ⇢"), () => O.openSql(v.last, e.g, here()), T("Dựng câu SQL chạy được từ dòng này (chỉ là văn bản)")); b.className = "trc-sql"; cell.append(b); }
+        return tr([at(e.s, e.line), clock(e.ts), e.ts == null || x.t0 == null ? "—" : "+" + n(Math.round(e.ts - x.t0)), e.svc, kinds(e.kind), cell], (e.lvl === 2 ? "trc-err" : "") + (e.g === focus ? " trc-focus" : ""));
+      }), "trc-evs");
+      detail.replaceChildren(head, wf, ...(x.callN > x.calls.length ? [mk("div", "rp-none", T("Hiện {n} / {all} lần gọi đầu.", { n: n(x.calls.length), all: n(x.callN) }))] : []), evs, ...(x.events > x.evs.length ? [mk("div", "rp-none", T("Hiện {n} / {all} sự kiện đầu.", { n: n(x.evs.length), all: n(x.events) }))] : []));
+      detail.scrollIntoView({ block: "nearest" });
+      detail.querySelector(".trc-focus")?.scrollIntoView({ block: "nearest" });
+    }
+
+    function render() {
+      const d = v.last, s = d.v.sum, n = I18n.num;
+      p.type.textContent = "Trace";
+      sources(d);
+      for (const [k, i] of Object.entries(input)) if (document.activeElement !== i) i.value = d.o[k];
+      setupHead.textContent = T("Cấu hình: {n} nguồn, tên trường, dấu hiệu", { n: d.sources.length });
+      sort.value = d.o.sort;
+      const facts = [T("{n} sự kiện không có ID nên không thuộc trace nào.", { n: n(s.events - s.keyed) }) + (s.looseErr ? " " + T("Trong đó {n} dòng ERROR.", { n: n(s.looseErr) }) : "")];
+      if (s.sql) facts.push(T("{n} sự kiện có SQL, {k} không có ID nên không gắn vào trace.", { n: n(s.sql), k: n(s.looseSql) }));
+      info.replaceChildren(...facts.map(f => mk("div", "lp-muted", f)), ...(s.stats.skew < 0 ? [mk("div", "dg-warn", T("⚠ Có cặp thời gian âm (tới {ms}) — đồng hồ các nguồn lệch nhau, đặt lại offset.", { ms: ms(s.stats.skew) }))] : []));
+      latency(d);
+      detail.replaceChildren();
+      paintChips();
+      if (mode === "traces" && !q.value && d.o.filter === ran.filter && d.o.sort === ran.sort) paintList(d.v.traces, 0); else page().catch(e => StatusBar.msg(e.message, "bad"));
+    }
+    q.oninput = Dom.debounce(() => { if (v.last) page().catch(e => StatusBar.msg(e.message, "bad")); }, 250);
+    sort.onchange = () => { v.last.o = { ...v.last.o, sort: sort.value }; O.keep(id(), { sort: sort.value }); page().catch(e => StatusBar.msg(e.message, "bad")); };
+    v.labels = () => {
+      const L = { trace: T("Trường trace"), request: T("Trường ID lần gọi"), order: T("Trường ID lệnh"), service: T("Trường service"), start: T("Bắt đầu (regex)"), end: T("Kết thúc (regex)"), timeout: "Timeout (regex)", retry: "Retry (regex)" };
+      for (const k of Object.keys(L)) labels[k].replaceChildren(L[k] + " ", input[k]);
+      go.textContent = T("▶ Phân tích"); stop.textContent = T("■ Dừng"); pats.textContent = T("Gom mẫu log"); pats.title = T("Xem các mẫu dòng log, tần suất và dòng gốc của tab nguồn"); link.textContent = T("🔗 Link"); reset.textContent = T("↺ Tên trường mặc định");
+      md.title = html.title = T("Mở báo cáo thành tab để xem trước: ID đổi thành bí danh, mặc định không kèm nội dung log"); rawT.textContent = T("kèm dòng lỗi (đã che)");
+      q.placeholder = T("tìm ID…"); q.setAttribute("aria-label", q.placeholder);
+      sortL.replaceChildren(T("Sắp theo") + " ", sort);
+      sort.replaceChildren(new Option(T("có vấn đề trước"), "problem"), new Option(T("thời gian"), "time"), new Option(T("dài nhất"), "long"));
+      if (v.last) render();
+    };
+    v.show = d => { v.last = d; ran = d.o; mode = "traces"; token++; render(); return true; };
+    return v;
+  },
+};
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 22: trace and latency pane. */\n.pv-trc { overflow:auto; } .pv-trc .dg-info { max-height:none; }\n.trc-fields .trc-in { width:22em; max-width:100%; font-family:Consolas, \"Cascadia Mono\", monospace; font-size:calc(12px * var(--ui-k, 1)); }\n.trc-body { padding:4px 12px 12px; } .trc-list { display:flex; flex-direction:column; }\n.trc-row { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; padding:5px 8px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; color:var(--ink); text-align:left; font:inherit; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\nbutton.trc-row:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); }\n.trc-row.trc-err { border-left:3px solid var(--bad); } tr.trc-err td:first-child { border-left:3px solid var(--bad); } tr.trc-focus td { background:color-mix(in srgb, var(--warn) 16%, transparent); }\n.trc-id { font-family:Consolas, \"Cascadia Mono\", monospace; } button.trc-id { border:0; background:none; padding:0 2px; color:var(--acc); text-decoration:underline; cursor:pointer; } button.trc-id:disabled { color:var(--muted); text-decoration:none; cursor:default; }\n.pv-trc .trc-at { color:#fff; padding:0 6px; font:calc(11px * var(--ui-k, 1)) Consolas, \"Cascadia Mono\", monospace; white-space:nowrap; }\n.trc-flag { padding:0 6px; border-radius:999px; border:1px solid var(--warn); color:var(--warn); } .trc-f-err, .trc-f-timeout, .trc-f-noresp { border-color:var(--bad); color:var(--bad); }\n.tc-chip.trc-errors, .tc-chip.trc-err, .tc-chip.trc-timeout, .tc-chip.trc-noresp { border-left:4px solid var(--bad); } .tc-chip.trc-retry, .tc-chip.trc-unclear, .tc-chip.trc-slow { border-left:4px solid var(--warn); }\n.trc-one:not(:empty) { border:1px solid var(--acc); border-radius:8px; padding:8px; margin-bottom:8px; background:var(--panel); }\n.trc-head { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; } .trc-head h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); overflow-wrap:anywhere; } .trc-head button { margin-left:auto; }\n.trc-wf { margin:8px 0; }\n.trc-call { display:grid; grid-template-columns:minmax(7em, 22%) 1fr minmax(6em, auto); gap:8px; align-items:center; width:100%; padding:2px 4px; border:0; border-radius:4px; background:none; color:var(--ink); font:inherit; font-size:calc(12px * var(--ui-k, 1)); text-align:left; cursor:pointer; }\n.trc-call:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); } .trc-svc { overflow-wrap:anywhere; }\n.trc-track { position:relative; height:14px; background:var(--code); border-radius:3px; } .trc-bar { position:absolute; top:2px; bottom:2px; border-radius:3px; background:var(--acc); }\n.trc-s-timeout, .trc-s-noresp { background:var(--bad); } .trc-s-negative, .trc-s-dup, .trc-s-orphan, .trc-s-unclear, .trc-s-notime { background:var(--warn); } .trc-s-noresp { opacity:.55; }\n.trc-evs td { vertical-align:top; } .trc-text { white-space:pre-wrap; overflow-wrap:anywhere; font-family:Consolas, \"Cascadia Mono\", monospace; } .trc-evs td:last-child { min-width:18em; } .trc-sql { margin-left:8px; padding:0 6px; }\n@media (max-width:640px) { .trc-fields .trc-in, .pv-trc .tpl-opts select { font-size:calc(16px * var(--ui-k, 1)); } .trc-call { grid-template-columns:1fr auto; min-height:40px; } .trc-track { grid-column:1 / -1; grid-row:2; } .trc-at, .trc-row { min-height:36px; } .trc-at { min-width:44px; } }" }));
+// Phase 22 demo content (labels in demo-samples-phase-22.js); all fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text) => ({ n, l: "Log", t: text }), at = ms => new Date(Date.UTC(2026, 11, 24, 9, 30) + ms).toISOString().replace("T", " ").replace("Z", "");
+  const log = l => l.sort((a, b) => a[0] - b[0]).map(([ms, text]) => at(ms) + " " + text).join("\n") + "\n";
+  const GW = [], OMS = [], DB = [];
+  for (let i = 1; i <= 20; i++) {
+    const s = i * 700, id = "traceId=tr-" + String(i).padStart(4, "0"), r = "requestId=rq-" + i, slow = i === 13 ? 900 : i * 3;
+    GW.push([s, "INFO " + id + " " + r + " start POST /orders"]);
+    OMS.push([s + 4, "INFO " + id + " " + r + " received place order orderId=ORD-" + (500 + i)]);
+    if (i === 7) { OMS.push([s + 60, "ERROR " + id + " " + r + " insert timed out\nSqlException: Execution Timeout Expired.\n   at Demo.Orders.Save()"]); OMS.push([s + 80, "WARN " + id + " " + r + " start retry insert"]); }
+    DB.push([s + 90, "INFO " + id + " " + r + " start query"], [s + 91, "DEBUG " + id + " " + r + " exec sp_executesql N'INSERT INTO dbo.orders (id, qty) VALUES (@p0, @p1)',N'@p0 int,@p1 int',@p0=" + (500 + i) + ",@p1=100"], [s + 95 + slow, "INFO " + id + " " + r + " query finished"]);
+    OMS.push([s + 100 + slow, "INFO " + id + " " + r + " completed"]);
+    if (i !== 17) GW.push([s + 110 + slow, "INFO " + id + " " + r + " response 200"]);
+  }
+  GW.push([15200, "ERROR health check failed (no id)"]);
+  const A = [[0, "INFO traceId=t-1 requestId=a1 start call"], [40, "INFO traceId=t-1 requestId=a1 completed"], [100, "INFO service=pay traceId=t-2 requestId=a2 start call"], [300, "INFO traceId=t-3 requestId=a3 start call"], [400, "INFO traceId=t-4 start job"], [410, "INFO traceId=t-4 start job"], [450, "INFO traceId=t-4 job done"], [500, "ERROR cache unavailable"]];
+  const B = [[60, "INFO service=pay traceId=t-2 requestId=a2 completed"], [620, "INFO traceId=t-1 requestId=a1 completed"]];
+  return {
+    "trace-latency": { payload: () => ({ v: 1, views: [[t("gateway.log", log(GW)), t("oms.log", log(OMS)), t("database.log", log(DB))], []], run: "trace-latency" }) },
+    "trace-latency-errors": { payload: () => ({ v: 1, views: [[t("client.log", log(A)), t("server.log", log(B))], []], run: "trace-latency", opts: { service: "service", sources: [{ n: "client.log" }, { n: "server.log" }] } }) },
+  };
+})());
+// Named settings without data, kept in IndexedDB meta: { v, name, cfg }; one written by a newer version is refused, not guessed at.
+const SavedConfigs = (() => {
+  function create(meta, version, max = 50) {
+    const all = async () => { const v = await NotesDb.getMeta(meta); return (Array.isArray(v) ? v : []).filter(x => x && typeof x.name === "string"); };
+    const put = async list => { if (!(await NotesDb.putMeta(meta, list))) throw new Error(T("trình duyệt chặn IndexedDB")); };
+    async function store(name, cfg) {
+      const list = await all(), i = list.findIndex(x => x.name === name), x = { v: version, name, cfg };
+      if (list[i]?.v > version) throw new Error(T("Cấu hình “{name}” do bản One Editor mới hơn lưu — đặt tên khác để không ghi đè.", { name }));
+      if (i >= 0) list[i] = x; else if (list.length >= max) throw new Error(T("Đã đủ {n} cấu hình — xoá bớt trước.", { n: max })); else list.push(x);
+      await put(list);
+    }
+    const drop = async name => put((await all()).filter(x => x.name !== name));
+    async function get(name) {
+      const x = (await all()).find(y => y.name === name);
+      if (x && x.v !== version) throw new Error(T("Cấu hình “{name}” do bản One Editor mới hơn lưu — không áp được.", { name }));
+      return x?.cfg || null;
+    }
+    return { all, store, drop, get };
+  }
+  return { create };
+})();
+// Reconciliation, part 1, pure (also runs in the Worker): one cell → its normalised value. Money and numbers are exact decimals (BigInt × 10^-scale); empty stays empty, a value that cannot be read is "bad", every change of the written value has a reason code.
+function reconNormFactory() {
+  const KINDS = ["text", "status", "number", "money", "date", "datetime"], DAY = 86400000;
+  const SYMBOL = { "₫": "VND", "đ": "VND", "VN\u0110": "VND", "$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY" }, EMPTY = { k: "empty", s: "" };
+  const CUR = "(VN\u0110|[A-Z]{3}|[₫\u0111$€£¥])", PRE = new RegExp("^" + CUR + "\\s*(?=[\\d.,(+-])", "i"), POST = new RegExp("\\s*" + CUR + "$", "i");
+  const GROUP = { ".": /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/, ",": /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/ }, PLAIN = { ".": /^(?:\d+\.?\d*|\.\d+)$/, ",": /^(?:\d+,?\d*|,\d+)$/ };
+
+  // Decimals: { n: BigInt, s: digits after the point }.
+  const pow = k => 10n ** BigInt(k);
+  const up = (a, s) => a.s === s ? a.n : a.n * pow(s - a.s);
+  function add(a, b) { const s = Math.max(a.s, b.s); return { n: up(a, s) + up(b, s), s }; }
+  const sub = (a, b) => add(a, { n: -b.n, s: b.s });
+  function str(d) {
+    const neg = d.n < 0n;
+    let t = (neg ? -d.n : d.n).toString().padStart(d.s + 1, "0"), f = d.s ? t.slice(-d.s).replace(/0+$/, "") : "";
+    return (neg ? "-" : "") + (d.s ? t.slice(0, -d.s) : t) + (f ? "." + f : "");
+  }
+  // |a| ≤ tol
+  function within(a, tol) { const s = Math.max(a.s, tol.s), x = up(a, s); return (x < 0n ? -x : x) <= up(tol, s); }
+
+  // fmt = the decimal mark of the side; unit = power of ten the written number is multiplied by. → { d, cur, group } | null
+  function decimal(raw, fmt, unit = 0, money = false) {
+    let t = raw.trim(), neg = false, cur = "";
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1).trim(); }
+    const sign = () => { const m = /^[+\-\u2212]\s*/.exec(t); if (m) { if (neg) return false; neg = m[0][0] !== "+"; t = t.slice(m[0].length); } return true; };
+    if (!sign()) return null;
+    if (money) {
+      const m = PRE.exec(t) || POST.exec(t);
+      if (m) { cur = SYMBOL[m[1]] || SYMBOL[m[1].toLowerCase()] || SYMBOL[m[1].toUpperCase()] || m[1].toUpperCase(); t = t.replace(m[0], "").trim(); if (/^[+\-\u2212]/.test(t) && !sign()) return null; }
+    }
+    const spaced = /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(t);
+    if (spaced) t = t.replace(/[ \u00a0\u202f]/g, "");
+    let exp = 0;
+    const e = /^([\d.,]+)e([+-]?\d{1,3})$/i.exec(t);
+    if (e) { exp = +e[2]; t = e[1]; }
+    const group = !e && !spaced && GROUP[fmt].test(t);
+    if (!group && !PLAIN[fmt].test(t)) return null;
+    const [i, f = ""] = t.replace(fmt === "." ? /,/g : /\./g, "").split(fmt === "." ? "." : ",");
+    if (i.length + f.length > 60 || Math.abs(exp) > 60) return null;
+    let d = { n: BigInt((i + f) || "0"), s: f.length };
+    const p = exp + unit;
+    if (p > 0) d = p >= d.s ? { n: d.n * pow(p - d.s), s: 0 } : { n: d.n, s: d.s - p };
+    else if (p < 0) d = { n: d.n, s: d.s - p };
+    if (neg) d.n = -d.n;
+    return { d, cur, group: group || spaced };
+  }
+
+  // fmt: "dmy" | "mdy" for 05/12/2026; yyyy-mm-dd and yyyymmdd are read either way. → ms (UTC) | null
+  function date(raw, fmt) {
+    const m = /^(\d{1,4})([-/.])(\d{1,2})\2(\d{1,4})(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(raw) || /^(\d{4})()(\d{2})(\d{2})$/.exec(raw);
+    if (!m) return null;
+    let y, mo, d;
+    if (m[1].length === 4) [y, mo, d] = [m[1], m[3], m[4]];
+    else if (m[4].length === 4 && m[1].length < 3) [y, mo, d] = fmt === "mdy" ? [m[4], m[1], m[3]] : [m[4], m[3], m[1]];
+    else return null;
+    const h = +(m[5] || 0), mi = +(m[6] || 0), s = +(m[7] || 0), t = Date.UTC(+y, mo - 1, +d, h, mi, s), x = new Date(t);
+    if (d.length > 2 || h > 23 || mi > 59 || s > 59 || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== +d || x.getUTCFullYear() !== +y) return null;
+    const z = m[8] && !/^z$/i.test(m[8]) ? (m[8][0] === "-" ? -1 : 1) * (+m[8].slice(1, 3) * 60 + +m[8].slice(-2)) : 0;
+    return { t: t - z * 60000, day: Date.UTC(+y, mo - 1, +d), time: m[5] !== undefined, zone: !!z };
+  }
+  const iso = (t, time) => { const s = new Date(t).toISOString(); return time ? s.slice(0, 19).replace("T", " ") : s.slice(0, 10); };
+
+  // side: { num: "." | ",", date: "dmy" | "mdy" }; c: { kind, ci, unit, map }. → { k: "ok" | "empty" | "bad", s, d?, cur?, t?, fix: code | "" }
+  function cell(v, c, side) {
+    if (v == null) return EMPTY;
+    const raw = String(v), t = raw.trim();
+    if (t === "") return EMPTY;
+    const spaces = t === raw ? "" : "space";
+    if (c.kind === "number" || c.kind === "money") {
+      const r = decimal(t, side.num, c.unit || 0, c.kind === "money");
+      if (!r) return { k: "bad", s: t };
+      const s = str(r.d);
+      return { k: "ok", s: s + (r.cur ? " " + r.cur : ""), d: r.d, cur: r.cur, fix: c.unit ? "unit" : r.cur ? "currency" : r.group ? "group" : s !== t ? "number" : spaces };
+    }
+    if (c.kind === "date" || c.kind === "datetime") {
+      const r = date(t, side.date), full = c.kind === "datetime";
+      if (!r) return { k: "bad", s: t };
+      const day = full ? r.t : r.day, s = iso(day, full);
+      return { k: "ok", s, t: day, fix: !full && r.time ? "time" : r.zone ? "zone" : s !== t ? "date" : spaces };
+    }
+    const n = t.normalize("NFC");
+    if (c.kind === "status") {
+      const low = n.toLowerCase(), to = c.map?.get(low), s = (to ?? n).toUpperCase();
+      return { k: "ok", s, fix: to !== undefined ? "map" : s !== n ? "case" : spaces };
+    }
+    const s = c.ci ? n.toLowerCase() : n;
+    return { k: "ok", s, fix: s !== n ? "case" : n !== t ? "unicode" : spaces };
+  }
+
+  // "MATCHED = Done; FILLED = Done" → Map(lower case → canonical).
+  function statusMap(text) {
+    const m = new Map();
+    for (const p of String(text || "").split(/[;\n]/)) { const i = p.indexOf("="); if (i > 0 && p.slice(i + 1).trim()) m.set(p.slice(0, i).trim().normalize("NFC").toLowerCase(), p.slice(i + 1).trim().normalize("NFC")); }
+    return m;
+  }
+
+  // JSON numbers keep every digit: literals are quoted before parsing, only for plain cells.
+  function readJson(text) {
+    const list = JSON.parse(text);
+    if (!Array.isArray(list) || list.some(o => !o || typeof o !== "object" || Array.isArray(o))) throw new Error("JSON must be an array of objects");
+    const exact = JSON.parse(text.replace(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, m => m[0] === '"' ? m : '"' + m + '"'));
+    const cols = [], seen = new Set();
+    for (const o of list) for (const k of Object.keys(o)) if (!seen.has(k)) { seen.add(k); cols.push(k); }
+    return { cols, rows: list.map((o, i) => cols.map(c => { const v = Object.hasOwn(o, c) ? o[c] : null; return v == null ? null : typeof v === "object" ? JSON.stringify(v) : typeof v === "number" ? exact[i][c] : String(v); })) };
+  }
+
+  return { KINDS, DAY, decimal, date, iso, cell, add, sub, str, within, statusMap, readJson };
+}
+const ReconNorm = reconNormFactory();
+// Reconciliation, part 2, pure (also runs in the Worker): two tables → groups by key; every source row is in exactly one group, a group is match / within / diff / left / right / check. 1:1 pairs unique keys only; "group" adds up each side of a key (no search for combinations).
+function reconFactory(N) {
+  const MAX_COLS = 40, ST = ["match", "within", "diff", "left", "right", "check"], SHOW = ["all", ...ST], MODES = ["one", "group"], AGG = ["same", "sum", "count"], SEP = "\u0001", ZERO = { n: 0n, s: 0 };
+  const has = (l, v, d) => l.includes(v) ? v : d, name = v => typeof v === "string" ? v.slice(0, 200) : "";
+  const tolOf = v => { const t = String(v ?? "").trim().replace(",", "."); return /^\d{1,20}(?:\.\d{1,12})?$/.test(t) ? t : null; };
+  const isNum = c => c.kind === "number" || c.kind === "money";
+
+  const side = s => ({ num: s?.num === "," ? "," : ".", date: s?.date === "mdy" ? "mdy" : "dmy" });
+  const unit = u => [0, 3, 6, 9].includes(+u) ? +u : 0;
+  function clean(o) {
+    const pairs = (l, max) => (Array.isArray(l) ? l : []).filter(x => x && typeof x === "object" && name(x.l) && name(x.r)).slice(0, max);
+    return { v: 1, right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", mode: has(MODES, o?.mode, "one"), L: side(o?.L), R: side(o?.R), show: has(SHOW, o?.show, "all"), set: o?.set === true,
+      keys: pairs(o?.keys, 10).map(k => ({ l: name(k.l), r: name(k.r), kind: has(["text", "number", "date"], k.kind, "text"), ci: k.ci === true })),
+      cols: pairs(o?.cols, MAX_COLS).map(c => ({ l: name(c.l), r: name(c.r), kind: has(N.KINDS, c.kind, "text"), agg: has(AGG, c.agg, "same"), tol: tolOf(c.tol) ?? "0", ul: unit(c.ul), ur: unit(c.ur), ci: c.ci === true, map: typeof c.map === "string" ? c.map.slice(0, 2000) : "" })) };
+  }
+  // What is kept under a name / checked when used again: no right-hand tab, no data.
+  const config = o => { const { right, show, ...c } = clean(o); return c; };
+
+  const at = (t, n) => t.cols.indexOf(n);
+  function missing(L, R, o) {
+    const out = [];
+    for (const x of [...o.keys, ...o.cols]) { if (at(L, x.l) < 0) out.push({ side: "L", col: x.l }); if (at(R, x.r) < 0) out.push({ side: "R", col: x.r }); }
+    return out.filter((x, i) => out.findIndex(y => y.side === x.side && y.col === x.col) === i);
+  }
+
+  // First guess: an id-like shared column as the key, numbers and dates by their first 200 values.
+  function guess(L, R) {
+    const o = clean({}), low = s => String(s).toLowerCase(), both = L.cols.map(l => ({ l, r: R.cols.find(r => r === l) ?? R.cols.find(r => low(r) === low(l)) })).filter(x => x.r !== undefined);
+    const key = both.find(x => /(^|[_ ])(id|key|code|no|ref)$|id$/i.test(x.l)) || both[0];
+    const vals = (t, c) => { const i = at(t, c); return t.rows.slice(0, 200).map(r => r[i]).filter(v => v != null && String(v).trim() !== "").map(String); };
+    for (const [s, t] of [["L", L], ["R", R]]) {
+      const all = t.cols.flatMap(c => vals(t, c));
+      if (all.some(v => /^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$|^-?\d{1,3}(\.\d{3})+,\d+$|^-?\d+,\d{1,2}$/.test(v.trim())) && !all.some(v => /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(v.trim()))) o[s].num = ",";
+      if (all.some(v => /^\d{1,2}\/(1[3-9]|2\d|3[01])\/\d{4}/.test(v)) && !all.some(v => /^(1[3-9]|2\d|3[01])\/\d{1,2}\/\d{4}/.test(v))) o[s].date = "mdy";
+    }
+    if (key) o.keys = [{ ...key, kind: "text", ci: false }];
+    o.cols = both.filter(x => x !== key).slice(0, MAX_COLS).map(x => {
+      const a = vals(L, x.l), b = vals(R, x.r), all = kind => a.length + b.length > 0 && a.every(v => N.cell(v, { kind }, o.L).k === "ok") && b.every(v => N.cell(v, { kind }, o.R).k === "ok");
+      const zeros = (t, c) => { const i = at(t, c); return t.rows.some(r => /^\s*0\d/.test(r[i] ?? "")); }, code = zeros(L, x.l) || zeros(R, x.r), kind = !code && all("number") ? "number" : !code && all("money") ? "money" : all("date") ? "date" : /status|state|trạng thái/i.test(x.l) ? "status" : "text";
+      return { ...x, kind, agg: kind === "number" || kind === "money" ? "sum" : "same", tol: "0", ul: 0, ur: 0, ci: false, map: "" };
+    });
+    return clean(o);
+  }
+
+  // Columns of each side that no key and no compared column uses.
+  const unused = (L, R, o) => { const left = (t, k) => { const s = new Set([...o.keys, ...o.cols].map(x => x[k])); return t.cols.filter(c => !s.has(c)); }; return { L: left(L, "l"), R: left(R, "r") }; };
+  // Number columns where "1,234" / "1.234" can be read both ways and no other value settles it.
+  function doubtful(L, R, o) {
+    const out = [];
+    for (const c of o.cols.filter(isNum)) for (const [s, t, n] of [["L", L, c.l], ["R", R, c.r]]) {
+      const i = at(t, n);
+      let both = 0, sure = false;
+      for (const r of t.rows) { const v = String(r[i] ?? "").replace(/[^\d.,]/g, ""); if (/^[1-9]\d{0,2}[.,]\d{3}$/.test(v)) both++; else if (/[.,]\d/.test(v)) { sure = true; break; } }
+      if (both && !sure) out.push({ side: s, col: n });
+    }
+    return out;
+  }
+
+  function plan(L, R, o) {
+    const cols = o.cols.map(c => ({ ...c, li: at(L, c.l), ri: at(R, c.r), T: N.decimal(c.tol, ".").d, L: { kind: c.kind, ci: c.ci, unit: c.ul, map: c.kind === "status" ? N.statusMap(c.map) : null }, R: { kind: c.kind, ci: c.ci, unit: c.ur, map: c.kind === "status" ? N.statusMap(c.map) : null } }));
+    return { o, cols, keys: o.keys.map(k => ({ ...k, li: at(L, k.l), ri: at(R, k.r) })) };
+  }
+
+  // One side of one group: the values of a column → { k: ok | empty | bad | mixed | partial, … }.
+  function gather(cells, c, mode) {
+    const agg = mode === "group" ? c.agg : "same";
+    if (agg === "count") { const n = cells.filter(x => x.k !== "empty").length; return { k: "ok", s: String(n), sums: new Map([["", { n: BigInt(n), s: 0 }]]) }; }
+    if (cells.some(x => x.k === "bad")) return { k: "bad", s: cells.find(x => x.k === "bad").s };
+    const full = cells.filter(x => x.k === "ok");
+    if (!full.length) return { k: "empty", s: "" };
+    if (agg === "sum" && isNum(c)) {
+      if (full.length < cells.length) return { k: "partial", s: "" };
+      const sums = new Map();
+      for (const x of full) sums.set(x.cur, N.add(sums.get(x.cur) || ZERO, x.d));
+      return { k: "ok", s: money(sums), sums };
+    }
+    if (full.length < cells.length || full.some(x => x.s !== full[0].s)) return { k: "mixed", s: [...new Set(cells.map(x => x.s || "∅"))].slice(0, 3).join(" | ") };
+    return { k: "ok", s: full[0].s, t: full[0].t, sums: isNum(c) ? new Map([[full[0].cur, full[0].d]]) : null };
+  }
+  const money = m => [...m].map(([c, d]) => N.str(d) + (c ? " " + c : "")).join("; ");
+
+  // → { f: 0 same | 1 within | 2 different | 3 to check, why, diff }
+  function versus(a, b, c, mode) {
+    for (const [x, s] of [[a, "L"], [b, "R"]]) if (x.k === "bad" || x.k === "mixed" || x.k === "partial") return { f: 3, why: x.k + s, diff: "" };
+    if (a.k === "empty" || b.k === "empty") return a.k === b.k ? { f: 0, why: "", diff: "" } : { f: 2, why: "empty" + (a.k === "empty" ? "L" : "R"), diff: "" };
+    if (a.sums && b.sums) {
+      const cur = [...new Set([...a.sums.keys(), ...b.sums.keys()])];
+      if (cur.length > 1 && cur.includes("")) return { f: 3, why: "currency", diff: "" };
+      let f = 0;
+      const out = [];
+      for (const k of cur) {
+        const x = a.sums.get(k), y = b.sums.get(k), d = N.sub(y || ZERO, x || ZERO);
+        if (d.n === 0n && x && y) continue;
+        out.push((d.n > 0n ? "+" : "") + N.str(d) + (k ? " " + k : ""));
+        f = Math.max(f, x && y && N.within(d, c.T) ? 1 : 2);
+      }
+      return { f, why: f === 2 && cur.length > 1 ? "cur2" : "", diff: out.join("; ") };
+    }
+    if (a.t !== undefined && b.t !== undefined) {
+      const u = c.kind === "date" ? N.DAY : 1000, d = (b.t - a.t) / u;
+      return { f: d === 0 ? 0 : N.within({ n: BigInt(d), s: 0 }, c.T) ? 1 : 2, why: "", diff: d === 0 ? "" : (d > 0 ? "+" : "") + d + (u === 1000 ? "s" : "d") };
+    }
+    return { f: a.s === b.s ? 0 : 2, why: "", diff: "" };
+  }
+
+  function keyOf(row, keys, s, sd) {
+    let out = "";
+    for (const k of keys) {
+      const x = N.cell(row[s === "L" ? k.li : k.ri], k, sd);
+      if (x.k !== "ok") return { why: x.k === "bad" ? "keybad" : "keyempty" };
+      out += (out ? SEP : "") + x.s;
+    }
+    return { k: out };
+  }
+
+  // Cells of a group: per column [left cells], [right cells], what they come to, the verdict.
+  function evaluate(L, R, p, g) {
+    const { o } = p;
+    let worst = 0, why = g.why || "";
+    const cols = p.cols.map(c => {
+      const l = g.l.map(i => N.cell(L.rows[i][c.li], c.L, o.L)), r = g.r.map(i => N.cell(R.rows[i][c.ri], c.R, o.R)), x = { l, r, a: gather(l, c, o.mode), b: gather(r, c, o.mode), v: null };
+      if (!g.why && l.length && r.length) { x.v = versus(x.a, x.b, c, o.mode); if (x.v.f > worst) { worst = x.v.f; if (worst === 3) why = x.v.why; } }
+      return x;
+    });
+    return { st: why ? "check" : !g.r.length ? "left" : !g.l.length ? "right" : ["match", "within", "diff", "check"][worst], why, cols };
+  }
+
+  function run(L, R, o, progress) {
+    const p = plan(L, R, o), groups = [], byKey = new Map();
+    for (const [s, t] of [["l", L], ["r", R]]) t.rows.forEach((row, i) => {
+      const S = s.toUpperCase(), x = keyOf(row, p.keys, S, o[S]);
+      if (x.why) { groups.push({ l: [], r: [], [s]: [i], why: x.why }); return; }
+      let g = byKey.get(x.k);
+      if (!g) { byKey.set(x.k, g = { l: [], r: [], why: "" }); groups.push(g); }
+      g[s].push(i);
+    });
+    const zero = () => Object.fromEntries(ST.map(s => [s, 0])), stats = { groups: zero(), L: zero(), R: zero(), rowsL: L.rows.length, rowsR: R.rows.length };
+    const totals = p.cols.map((c, i) => isNum(c) ? { i, name: c.l === c.r ? c.l : c.l + " / " + c.r, L: {}, R: {} } : null).filter(Boolean), fixes = new Map();
+    const step = Math.max(1000, Math.floor(groups.length / 100));
+    groups.forEach((g, n) => {
+      if (n % step === 0) progress?.(n / groups.length);
+      if (o.mode === "one" && !g.why && (g.l.length > 1 || g.r.length > 1)) g.why = "keydup";
+      const e = evaluate(L, R, p, g);
+      g.st = e.st; g.why = e.why;
+      stats.groups[e.st]++; stats.L[e.st] += g.l.length; stats.R[e.st] += g.r.length;
+      e.cols.forEach((x, i) => { for (const [S, cells, idx] of [["L", x.l, g.l], ["R", x.r, g.r]]) cells.forEach((y, j) => { if (y.fix) note(S, i, y.fix, idx[j]); }); });
+      for (const t of totals) for (const S of ["L", "R"]) {
+        const b = t[S][e.st] ||= { sum: {}, bad: 0, empty: 0 };
+        for (const y of e.cols[t.i][S.toLowerCase()]) if (y.k === "ok") b.sum[y.cur] = N.add(b.sum[y.cur] || ZERO, y.d); else b[y.k]++;
+      }
+    });
+    function note(S, i, code, row) { const k = S + i + code, f = fixes.get(k); if (!f) fixes.set(k, { side: S, col: S === "L" ? p.cols[i].l : p.cols[i].r, code, n: 1, row: row + 1 }); else { f.n++; if (row + 1 < f.row) f.row = row + 1; } }
+    p.keys.forEach(k => { for (const [S, t, i] of [["L", L, k.li], ["R", R, k.ri]]) { let n = 0, first = 0, code = ""; t.rows.forEach((r, j) => { const f = N.cell(r[i], k, o[S]).fix; if (f) { if (!n++) { first = j + 1; code = f; } } }); if (n) fixes.set(S + "k" + i, { side: S, col: S === "L" ? k.l : k.r, code, n, row: first }); } });
+    for (const t of totals) for (const S of ["L", "R"]) {
+      const all = { sum: {}, bad: 0, empty: 0 };
+      for (const b of Object.values(t[S])) { for (const [c, d] of Object.entries(b.sum)) all.sum[c] = N.add(all.sum[c] || ZERO, d); all.bad += b.bad; all.empty += b.empty; }
+      t[S].all = all;
+      for (const b of Object.values(t[S])) b.sum = Object.entries(b.sum).map(([c, d]) => N.str(d) + (c ? " " + c : "")).join("; ");
+    }
+    return { p, groups, stats, totals, fixes: [...fixes.values()] };
+  }
+
+  const order = (res, show) => { const out = []; res.groups.forEach((g, i) => { if (show === "all" || g.st === show) out.push(i); }); return out; };
+  // Problems first in "all": to check, different, one side only, within, match.
+  const RANK = { check: 0, diff: 1, left: 2, right: 3, within: 4, match: 5 };
+  const sorted = (res, show) => { const l = order(res, show); return show === "all" ? l.sort((a, b) => RANK[res.groups[a].st] - RANK[res.groups[b].st] || a - b) : l; };
+
+  const keyCells = (L, R, p, g) => p.keys.map(k => g.l.length ? L.rows[g.l[0]][k.li] : R.rows[g.r[0]][k.ri]);
+  function groupAt(L, R, res, i) {
+    const g = res.groups[i], e = evaluate(L, R, res.p, g.why && g.st === "check" ? { ...g, why: g.why.startsWith("key") ? g.why : "" } : g);
+    return { i, st: g.st, why: g.why, nl: g.l.length, nr: g.r.length, key: keyCells(L, R, res.p, g), cols: e.cols.map(x => ({ a: g.l.length ? x.a.s : "", b: g.r.length ? x.b.s : "", ak: g.l.length ? x.a.k : "none", bk: g.r.length ? x.b.k : "none", f: x.v ? x.v.f : -1, why: x.v?.why || "", diff: x.v?.diff || "" })) };
+  }
+  // The source rows of a group, written value next to the normalised one.
+  function rowsAt(L, R, res, i, max = Infinity) {
+    const g = res.groups[i], { p } = res, out = [];
+    for (const [S, idx, t] of [["L", g.l, L], ["R", g.r, R]]) for (const j of idx) {
+      if (out.length >= max) break;
+      const f = S === "L" ? "li" : "ri", one = (raw, x) => [raw, x.k === "bad" ? null : x.s, x.k];
+      out.push({ side: S, row: j + 1, key: p.keys.map(k => one(t.rows[j][k[f]], N.cell(t.rows[j][k[f]], k, p.o[S]))), cols: p.cols.map(c => one(t.rows[j][c[f]], N.cell(t.rows[j][c[f]], c[S], p.o[S]))) });
+    }
+    return out;
+  }
+
+  // CSV texts of one filter; put = CsvSafe.row (formula guard).
+  function csv(L, R, res, show, kind, put, max = Infinity) {
+    const { p } = res, ids = order(res, show).slice(0, max), nm = c => c.l === c.r ? c.l : c.l + "/" + c.r, out = [];
+    if (kind === "detail") {
+      out.push(put(["_group", "_status", "_reason", "_side", "_row", ...[...p.keys, ...p.cols].flatMap(c => [nm(c), nm(c) + " (normalized)"])]));
+      for (const i of ids) { const g = res.groups[i]; for (const r of rowsAt(L, R, res, i)) out.push(put([i + 1, g.st, g.why, r.side === "L" ? "left" : "right", r.row, ...[...r.key, ...r.cols].flatMap(([raw, s]) => [raw, s])])); }
+    } else {
+      out.push(put(["_group", "_status", "_reason", "_rows_left", "_rows_right", ...p.keys.map(nm), ...p.cols.flatMap(c => [nm(c) + " (L)", nm(c) + " (R)", nm(c) + " (R-L)"])]));
+      for (const i of ids) { const g = groupAt(L, R, res, i); out.push(put([i + 1, g.st, g.why, g.nl, g.nr, ...g.key, ...g.cols.flatMap(c => [c.a, c.b, c.diff])])); }
+    }
+    return out;
+  }
+
+  return { MAX_COLS, unused, doubtful, ST, SHOW, MODES, AGG, clean, config, missing, guess, run, order, sorted, groupAt, rowsAt, csv, tolOf, isNum };
+}
+const Recon = reconFactory(ReconNorm);
+// "reconcile" op: left = the source tab, right = a CSV / TSV / JSON-array tab or an xlsx sheet; read, matched and exported in a Blob Worker when both have > 20k lines, else on the page (same handlers).
+function reconWorkerHandlers() {
+  const tb = { L: null, R: null }, hash = { L: "", R: "" };
+  let res = null, o = null;
+  function table(s, t) {
+    const h = SqlTabsPure.hash(t.text) + "|" + t.lang + "|" + t.text.length;
+    if (hash[s] !== h) { hash[s] = ""; tb[s] = t.lang === "JSON" ? ReconNorm.readJson(t.text.replace(/^\ufeff/, "")) : SqlTabsPure.readTable(t.text, t.lang, true); hash[s] = h; }
+    return tb[s];
+  }
+  const need = () => { if (!res) throw new Error("no result"); };
+  const page = (show, from, n) => { const all = Recon.sorted(res, show); return { show, total: all.length, rows: all.slice(from, from + n).map(i => Recon.groupAt(tb.L, tb.R, res, i)) }; };
+  return {
+    // d: { left, right: { text, lang }, o, n } → columns, the options used, stats, first page + its CSV; missing columns are { missing }.
+    run(d, progress) {
+      res = null;
+      const L = table("L", d.left), R = table("R", d.right), cols = { L: L.cols, R: R.cols }, extra = { L: L.extra || 0, R: R.extra || 0 }, open = { L: L.open || 0, R: R.open || 0 };
+      o = d.o.set ? Recon.clean(d.o) : { ...Recon.guess(L, R), right: d.o.right, show: d.o.show, set: true };
+      const missing = Recon.missing(L, R, o);
+      if (missing.length || !o.keys.length) return { cols, o, missing, extra, open };
+      res = Recon.run(L, R, o, progress);
+      return { cols, o, missing, extra, open, unused: Recon.unused(L, R, o), doubt: Recon.doubtful(L, R, o), stats: res.stats, totals: res.totals, fixes: res.fixes, page: page(o.show, 0, d.n), csv: Recon.csv(L, R, res, o.show, "summary", CsvSafe.row, d.n).join("") };
+    },
+    page(d) { need(); return page(d.show, d.from || 0, d.n); },
+    rows(d) { need(); return Recon.rowsAt(tb.L, tb.R, res, d.i, d.n); },
+    csv(d) { need(); return new Blob(["\ufeff", ...Recon.csv(tb.L, tb.R, res, d.show, d.kind, CsvSafe.row)], { type: "text/csv" }); },
+  };
+}
+
+const ReconOp = (() => {
+  const OP = "reconcile", SHOW = 500, BIG = 20000, TIMEOUT = 180000;
+  let worker = null, local = null, cur = null, running = 0;
+  const shown = new Map();
+  const busyFns = new Set(), setBusy = (b, p) => { running += b; busyFns.forEach(f => f(running > 0, p)); };
+  const big = () => worker ??= BlobWorker.create({ libs: [], code: () => "const SqlTabsPure = (" + sqlTabsPureFactory + ")();\nconst ReconNorm = (" + reconNormFactory + ")();\nconst Recon = (" + reconFactory + ")(ReconNorm);\nconst CsvSafe = (" + csvSafeFactory + ")();\nconst HANDLERS = (" + reconWorkerHandlers + ")();" });
+  const small = () => local ??= { h: reconWorkerHandlers(), call: async (type, d) => local.h[type](d) };
+  const opts = srcId => PowerUi.opts(srcId, OP, Recon.clean, () => Recon.clean({}));
+  const lines = s => { let n = 0; for (let i = s.indexOf("\n"); i >= 0; i = s.indexOf("\n", i + 1)) n++; return n; };
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+
+  async function compare(srcId, quiet) {
+    const src = Docs.get(srcId), o = opts(srcId), list = TableCmpOp.candidates(src), right = o.right ? list.find(d => d.name === o.right) : list[0];
+    if (!right) return { list, none: true, gone: o.right };
+    await PowerUi.fresh(src);
+    await PowerUi.fresh(right);
+    const L = await TableCmpOp.sideOf(src), R = await TableCmpOp.sideOf(right), eng = lines(L.text) + lines(R.text) > BIG ? big() : small();
+    if (!quiet) setBusy(1, 0);
+    try {
+      const r = await eng.call("run", { left: L, right: R, o: { ...o, right: right.name }, n: SHOW }, { timeout: TIMEOUT, progress: p => busyFns.forEach(f => f(true, p)) });
+      cur = { srcId, eng, sig: [L.text, R.text, JSON.stringify(Recon.config(r.o)) + right.name].map(s => s.length + SqlTabsPure.hash(s)).join() };
+      return { list, r, L, R, eng, right };
+    } finally { if (!quiet) setBusy(-1); }
+  }
+  // The engine keeps one result: another source, or a restarted worker, means matching again.
+  async function call(srcId, type, d) {
+    if (!Docs.get(srcId)) throw new Error(T("Tab nguồn của kết quả này đã đóng."));
+    if (cur?.srcId !== srcId) await again(srcId);
+    try { return await cur.eng.call(type, d, { timeout: TIMEOUT }); } catch (e) {
+      if (e.message !== "no result") throw e;
+      await again(srcId);
+      return cur.eng.call(type, d, { timeout: TIMEOUT });
+    }
+  }
+  // Group numbers on screen only fit the same tables and rules; anything else is matched and drawn again.
+  async function again(srcId) {
+    const x = await compare(srcId, true);
+    if (x.none) throw warn(noRight(x.gone));
+    if (cur?.srcId === srcId && x.r.stats && shown.get(srcId) === cur.sig) return;
+    OutputLink.run(Docs.get(srcId), OP, true);
+    throw warn(T("Dữ liệu hoặc cấu hình đã đổi từ lần đối soát trước — đã chạy lại, hãy thao tác lại trên kết quả mới."));
+  }
+  const noRight = gone => gone ? T("Không thấy tab “{name}” — mở lại hoặc chọn bảng phải khác.", { name: gone }) : T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này.");
+
+  const FIX = () => ({ space: T("bỏ khoảng trắng đầu / cuối"), group: T("bỏ dấu ngăn cách hàng nghìn"), number: T("viết lại số (dấu thập phân, số 0 thừa, ngoặc âm)"), currency: T("tách đơn vị tiền tệ khỏi số"), unit: T("nhân theo đơn vị đã chọn"), date: T("đổi ngày về yyyy-mm-dd"), time: T("bỏ phần giờ"), zone: T("đổi múi giờ về UTC"), map: T("đổi trạng thái theo bảng quy đổi"), case: T("không phân biệt hoa / thường"), unicode: T("chuẩn hoá Unicode (NFC)") });
+  const WHY = () => ({ keyempty: T("khoá rỗng"), keydup: T("khoá trùng — chế độ 1:1 không tự ghép"), keybad: T("khoá sai định dạng"), badL: T("bên trái có giá trị không đọc được"), badR: T("bên phải có giá trị không đọc được"), mixedL: T("bên trái có nhiều giá trị khác nhau"), mixedR: T("bên phải có nhiều giá trị khác nhau"),
+    partialL: T("bên trái có ô rỗng nên không cộng"), partialR: T("bên phải có ô rỗng nên không cộng"), currency: T("một bên không ghi đơn vị tiền tệ"), emptyL: T("bên trái rỗng"), emptyR: T("bên phải rỗng"), cur2: T("khác đơn vị tiền tệ") });
+  const fixText = f => T("cột “{col}”: {what} — {n} ô, đầu tiên ở dòng dữ liệu {row}", { col: f.col, what: FIX()[f.code] || f.code, n: I18n.num(f.n), row: f.row });
+
+  async function run(t, c) {
+    let x;
+    try { x = await compare(c.id); } catch (e) { throw /must be an array/.test(e.message) ? warn(T("JSON phải là mảng các object (mỗi object 1 dòng).")) : e; }
+    const base = { kind: "recon", srcId: c.id, left: Docs.get(c.id).name, tabs: x.list.map(d => d.name), o: opts(c.id) };
+    if (x.none) return { text: "", view: { ...base, none: true, gone: x.gone }, error: warn(noRight(x.gone)) };
+    const r = x.r, o = r.o, n = I18n.num, view = { ...base, ...r, right: x.R.label, big: x.eng === worker };
+    PowerUi.saveOpts(c.id, OP, o);
+    shown.set(c.id, cur?.srcId === c.id ? cur.sig : "");
+    if (r.missing.length) return { text: "", view, error: warn(T("Thiếu cột: {list} — sửa cấu hình hoặc đoán lại.", { list: r.missing.map(m => (m.side === "L" ? T("trái") : T("phải")) + " “" + m.col + "”").join(", ") })) };
+    if (!r.stats) return { text: "", view, error: warn(T("Chưa có khoá ghép — thêm ít nhất 1 cặp cột khoá.")) };
+    const g = r.stats.groups, notes = [T("Nhóm: {match} khớp · {within} trong ngưỡng · {diff} lệch · {left} chỉ trái · {right} chỉ phải · {check} cần kiểm tra.", Object.fromEntries(Object.entries(g).map(([k, v]) => [k, n(v)])))];
+    if (r.extra.L || r.extra.R) notes.push(T("Dòng có nhiều ô hơn tiêu đề (ô thừa bị bỏ): {l} bên trái, {r} bên phải.", { l: n(r.extra.L), r: n(r.extra.R) }));
+    for (const [s, line] of Object.entries(r.open)) if (line) notes.push(T("Bảng {side}: dấu nháy kép mở ở dòng {line} không có dấu đóng — phần còn lại của file bị đọc thành 1 ô.", { side: s === "L" ? T("trái") : T("phải"), line: n(line) }));
+    const list = l => l.slice(0, 10).map(x => "“" + x + "”").join(", ") + (l.length > 10 ? "…" : ""), idle = r.unused.L.length + r.unused.R.length;
+    if (idle) notes.push(T("Cột không được so — bên trái: {l}; bên phải: {r}.", { l: list(r.unused.L) || "—", r: list(r.unused.R) || "—" }));
+    if (r.doubt.length) notes.push(T("Chưa chắc dạng số của {list}: mọi giá trị kiểu 1,234 / 1.234 đều đọc được 2 cách — kiểm tra ô “Số / ngày”.", { list: r.doubt.map(x => (x.side === "L" ? T("trái") : T("phải")) + " “" + x.col + "”").join(", ") }));
+    const flat = c.lang !== "JSON" && lines(t.trimEnd()) === r.stats.rowsL, fixes = r.fixes.filter(f => f.side === "L").map(f => ({ line: flat ? f.row + 1 : 1, col: 1, msg: fixText(f) }));
+    return { text: r.csv, view, notes, fixes, fixNote: T("{n} kiểu chuẩn hoá khi so (file nguồn giữ nguyên) — bấm để xem.", { n: fixes.length }), tone: r.stats.rowsL && !idle && !r.doubt.length && !r.open.L && !r.open.R && !g.diff && !g.left && !g.right && !g.check ? "good" : "warn" };
+  }
+
+  function set(srcId, o) {
+    PowerUi.saveOpts(srcId, OP, Recon.clean(o));
+    const src = Docs.get(srcId);
+    if (src) return OutputLink.run(src, OP);
+  }
+  async function page(srcId, show, from = 0) {
+    const want = Recon.SHOW.includes(show) ? show : "all", r = await call(srcId, "page", { show: want, from, n: SHOW });
+    PowerUi.saveOpts(srcId, OP, { ...opts(srcId), show: want });
+    return r;
+  }
+  const rows = (srcId, i, n) => call(srcId, "rows", { i, n });
+  async function save(srcId, kind) {
+    const show = opts(srcId).show;
+    setBusy(1, 0);
+    try { Dom.download(await call(srcId, "csv", { show, kind }), "reconcile-" + kind + "-" + show + ".csv", "text/csv"); } finally { setBusy(-1); }
+  }
+  const stop = () => { worker?.stop(); cur = null; };
+
+  const saved = SavedConfigs.create("reconcile", 1), store = (name, srcId) => saved.store(name, Recon.config(opts(srcId)));
+  async function apply(name, srcId) {
+    const cfg = await saved.get(name);
+    if (cfg) return set(srcId, { ...cfg, set: true, right: opts(srcId).right });
+  }
+
+  async function share(srcId) {
+    const src = Docs.get(srcId), right = src && TableCmpOp.candidates(src).find(d => d.name === opts(srcId).right);
+    if (!src || !right) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    if (src.hex || right.hex) { StatusBar.msg(T("Sheet xlsx là nhị phân — không đi theo link được; “Mở sheet thành CSV” rồi so 2 tab CSV."), "warn"); return; }
+    const tab = d => ({ n: d.name, l: d.lang || "", t: Docs.text(d) });
+    await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(right)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link đối soát ({n} ký tự) — link chứa dữ liệu của cả 2 bảng.", { n }));
+  }
+
+  return { run, set, page, rows, save, stop, share, opts, all: saved.all, store, drop: saved.drop, apply, fixText, WHY, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); } };
+})();
+// Reconciliation pane: right table, 1:1 / grouped, number + date format per side, key pairs, compared columns (kind, rule, tolerance, unit, status map), saved configs · chips (= filter) with groups and rows · totals per status · groups that open to their source rows. Text nodes only.
+const PvRecon = {
+  create(p) {
+    const { mk, button } = PowerUi, O = ReconOp, v = { el: mk("div", "pv-tc pv-rcn"), tools: [], last: null }, id = () => v.last.srcId, OPEN = 200;
+    const right = mk("select", "tc-right"), mode = mk("select"), saved = mk("select"), fmt = { L: [mk("select"), mk("select")], R: [mk("select"), mk("select")] };
+    const top = mk("div", "tpl-opts"), rightL = mk("label"), modeL = mk("label"), sideL = { L: mk("label"), R: mk("label") }, setup = mk("details", "tc-more rcn-setup", null, { open: true }), setupHead = mk("summary"), keys = mk("div", "rcn-rows"), cols = mk("div", "rcn-rows"), keyT = mk("div", "tc-lab"), colT = mk("div", "tc-lab");
+    const go = button("", () => send()), stop = button("", () => O.stop()), sum = button("", () => O.save(id(), "summary")), det = button("", () => O.save(id(), "detail")), auto = button("", () => O.set(id(), { right: v.last.o.right })), link = button("", () => O.share(id())), keep = button("💾", () => store()), drop = button("🗑", () => remove());
+    const acts = mk("div", "sql-actions"), chips = mk("div", "tc-chips"), info = mk("div", "sql-info"), totals = mk("details", "tc-more"), fixes = mk("details", "tc-more"), grid = mk("div", "sql-grid tc-grid");
+    go.className = "main";
+    acts.append(go, stop, sum, det, auto, saved, keep, drop, link);
+    top.append(rightL, modeL, sideL.L, sideL.R);
+    setup.append(setupHead, keyT, keys, colT, cols);
+    v.el.append(top, setup, acts, chips, info, totals, fixes, grid);
+    let names = {}, ready = false;
+    const busy = (b, pct) => { stop.disabled = !b; go.disabled = b; [sum, det].forEach(x => { x.disabled = b || !v.last?.stats; }); if (b && pct) info.textContent = T("Đang đối soát… {n}%", { n: Math.round(pct * 100) }); };
+    v.destroy = O.onBusy(busy);
+
+    const KIND = () => ({ text: T("Chữ / mã"), status: T("Trạng thái"), number: T("Số"), money: T("Tiền"), date: T("Ngày"), datetime: T("Ngày giờ") });
+    const AGG = () => ({ same: T("cùng giá trị"), sum: "SUM", count: "COUNT" });
+    const STAT = () => ({ all: T("Tất cả"), check: T("Cần kiểm tra"), diff: T("Lệch"), left: T("Chỉ trái"), right: T("Chỉ phải"), within: T("Trong ngưỡng"), match: T("Khớp") });
+    const pick = (list, value, label, cls = "") => { const s = mk("select", cls, null, { "aria-label": label }); s.append(...list.map(([k, t]) => new Option(t, k))); if (!list.some(([k]) => String(k) === String(value)) && value) s.append(new Option("⚠ " + value, value)); s.value = value; s.onchange = send; return s; };
+    const colList = s => (v.last.cols?.[s] || []).map(c => [c, c]);
+
+    // Options as the pane shows them now.
+    function read() {
+      const val = (row, k) => row.querySelector("[data-k=" + k + "]"), g = row => k => val(row, k)?.value;
+      return { ...v.last.o, set: true, right: right.value, mode: mode.value, L: { num: fmt.L[0].value, date: fmt.L[1].value }, R: { num: fmt.R[0].value, date: fmt.R[1].value },
+        keys: [...keys.querySelectorAll(".rcn-row")].map(r => { const x = g(r); return { l: x("l"), r: x("r"), kind: x("kind"), ci: !!val(r, "ci")?.checked }; }),
+        cols: [...cols.querySelectorAll(".rcn-row")].map((r, i) => { const x = g(r); return { ...v.last.o.cols[i], l: x("l"), r: x("r"), kind: x("kind"), agg: x("agg") ?? v.last.o.cols[i]?.agg, tol: x("tol") ?? "0", ul: x("ul") ?? 0, ur: x("ur") ?? 0, ci: !!val(r, "ci")?.checked, map: x("map") ?? "" }; }) };
+    }
+    function send() {
+      if (!v.last) return;
+      const bad = [...cols.querySelectorAll("[data-k=tol]")].find(i => { const b = Recon.tolOf(i.value) === null; i.setAttribute("aria-invalid", b); return b; });
+      if (bad) { bad.focus(); StatusBar.msg(T("Sai số phải là số ≥ 0, ví dụ 0 hoặc 0.5."), "warn"); return; }
+      return O.set(id(), read());
+    }
+    const change = f => { const o = read(); f(o); O.set(id(), o); };
+    const tag = (e, k) => { e.dataset.k = k; return e; };
+    const lab = (text, e) => { const l = mk("label", "rcn-f"); l.append(mk("span", "", text), e); return l; };
+    const check = (on, text) => { const l = mk("label", "chk"), c = tag(mk("input", "", null, { type: "checkbox", checked: on }), "ci"); c.onchange = send; l.append(c, text); return l; };
+    const input = (k, value, attrs) => { const i = tag(mk("input", "rcn-" + k, null, { type: "text", spellcheck: false, value, ...attrs }), k); i.onchange = send; return i; };
+
+    function rowOf(x, i, list) {
+      const d = v.last.o, isCol = list === "cols", r = mk("div", "rcn-row"), kinds = Object.entries(names.kind).filter(([k]) => isCol || ["text", "number", "date"].includes(k)), units = [[0, "×1"], [3, "×1.000"], [6, "×1.000.000"], [9, "×10⁹"]];
+      r.append(tag(pick(colList("L"), x.l, T("Cột trái")), "l"), mk("span", "rcn-eq", "↔"), tag(pick(colList("R"), x.r, T("Cột phải")), "r"), tag(pick(kinds, x.kind, T("Kiểu so")), "kind"));
+      if (isCol && d.mode === "group") r.append(lab(T("Gom"), tag(pick(Object.entries(names.agg).filter(([k]) => k !== "sum" || Recon.isNum(x)), x.agg === "sum" && !Recon.isNum(x) ? "same" : x.agg, T("Cách gom")), "agg")));
+      if (isCol && (Recon.isNum(x) || x.kind === "date" || x.kind === "datetime")) r.append(lab(x.kind === "date" ? T("Sai số (ngày)") : x.kind === "datetime" ? T("Sai số (giây)") : T("Sai số"), input("tol", x.tol, { inputMode: "decimal", size: 6 })));
+      if (isCol && Recon.isNum(x)) r.append(lab(T("Đơn vị trái"), tag(pick(units, x.ul, T("Đơn vị trái")), "ul")), lab(T("Đơn vị phải"), tag(pick(units, x.ur, T("Đơn vị phải")), "ur")));
+      if (isCol && x.kind === "status") r.append(lab(T("Quy đổi"), input("map", x.map, { placeholder: "Done = FILLED; OK = FILLED" })));
+      if (x.kind === "text") r.append(check(x.ci, T("Bỏ qua hoa / thường")));
+      r.append(Object.assign(button("✕", () => change(o => o[list].splice(i, 1)), T("Bỏ dòng này")), { ariaLabel: T("Bỏ cột {name}", { name: x.l }) }));
+      return r;
+    }
+    function add(list) {
+      if (list === "cols" && v.last.o.cols.length >= Recon.MAX_COLS) { StatusBar.msg(T("Tối đa {n} cột so sánh.", { n: Recon.MAX_COLS }), "warn"); return; }
+      change(o => {
+        const { L, R } = v.last.cols, used = [...o.keys, ...o.cols].map(x => x.l), l = L.find(c => !used.includes(c)) || L[0], same = R.find(c => c.toLowerCase() === l.toLowerCase()) || R[0];
+        o[list].push({ l, r: same, kind: "text", agg: "same", tol: "0" });
+      });
+    }
+
+    async function fillSaved(value = saved.value) {
+      let l = [];
+      try { l = await O.all(); } catch { /* blocked storage: no saved configs */ }
+      saved.replaceChildren(new Option(T("Cấu hình đã lưu…"), ""), ...l.map(x => new Option(x.name, x.name)));
+      saved.value = l.some(x => x.name === value) ? value : "";
+    }
+    saved.onchange = () => { if (saved.value && v.last) O.apply(saved.value, id())?.catch(e => StatusBar.msg(e.message, "bad")); };
+    async function store() {
+      const name = (prompt(T("Tên cấu hình (chỉ lưu cột và quy tắc, không lưu dữ liệu):"), saved.value) || "").trim().slice(0, 80);
+      if (!name) return;
+      await O.store(name, id());
+      await fillSaved(name);
+      StatusBar.msg(T("✔ Đã lưu cấu hình “{name}”.", { name }), "good");
+    }
+    async function remove() {
+      const name = saved.value;
+      if (!name || !confirm(T("Xoá cấu hình “{name}”?", { name }))) return;
+      await O.drop(name);
+      await fillSaved("");
+    }
+
+    async function filter(show) { const pg = await O.page(id(), show); v.last.page = pg; v.last.o = { ...v.last.o, show: pg.show }; paint(); }
+    function paint() {
+      const d = v.last, s = d.stats, n = I18n.num, why = O.WHY();
+      const count = o => Object.values(o).reduce((a, b) => a + b, 0), all = { groups: count(s.groups), L: count(s.L), R: count(s.R) };
+      chips.replaceChildren(...["all", "check", "diff", "left", "right", "within", "match"].map(k => { const x = k === "all" ? all : { groups: s.groups[k], L: s.L[k], R: s.R[k] }, b = button(names.st[k] + " " + n(x.groups), () => filter(k)); b.append(mk("small", "", " " + T("{l} | {r} dòng", { l: n(x.L), r: n(x.R) }))); b.className = "tc-chip rcn-" + k + (d.o.show === k ? " on" : ""); b.setAttribute("aria-pressed", d.o.show === k); return b; }));
+      const pg = d.page, tb = mk("table", "rx-tab sql-tab tc-tab"), head = mk("tr"), label = c => c.l === c.r ? c.l : c.l + " / " + c.r;
+      head.append(...[T("Kết quả"), T("Dòng T | P"), ...d.o.keys.map(label), ...d.o.cols.map(label)].map((c, i) => mk("th", i > 1 && i < 2 + d.o.keys.length ? "tc-key" : "", c)));
+      tb.append(head);
+      grid.replaceChildren(tb);
+      const cut = x => { const t = x == null ? "" : String(x); return t.length > 200 ? t.slice(0, 200) + "…" : t; };
+      PowerUi.appendSliced(tb, pg.rows, g => {
+        const tr = mk("tr", "rcn-" + g.st), st = mk("td", "tc-st"), b = button("▸ " + names.st[g.st], () => toggle(g, tr, b));
+        b.className = "rcn-open"; b.setAttribute("aria-expanded", "false"); b.title = T("Mở các dòng gốc của nhóm này");
+        st.append(b);
+        if (g.why) st.append(mk("small", "", why[g.why] || g.why));
+        tr.append(st, mk("td", "sql-num", n(g.nl) + " | " + n(g.nr)), ...g.key.map(k => mk("td", "tc-key", k == null || k === "" ? "∅" : cut(k))));
+        for (const c of g.cols) {
+          const td = mk("td", c.f === 2 ? "tc-chg" : c.f === 1 ? "rcn-near" : c.f === 3 || c.ak === "bad" || c.bk === "bad" ? "rcn-bad" : ""), show = (t, k) => k === "none" ? "—" : k === "empty" ? "∅" : cut(t);
+          if (c.f === 0) td.textContent = show(c.a, c.ak); else td.append(mk("span", "", show(c.a, c.ak)), mk("span", "rcn-eq", " | "), mk("span", "", show(c.b, c.bk)));
+          if (c.diff || c.why) td.append(mk("small", "rcn-d", [c.diff && "Δ " + c.diff, c.why && why[c.why]].filter(Boolean).join(" · ")));
+          tr.append(td);
+        }
+        return tr;
+      }, grid);
+      info.textContent = T("Trái: {l} · Phải: {r}", { l: d.left, r: d.right }) + " · " + T("{n} nhóm", { n: n(pg.total) }) + (pg.total > pg.rows.length ? " · " + T("hiện {n} nhóm đầu — ⬇ để lấy đủ", { n: n(pg.rows.length) }) : "") + (d.big ? " · " + T("chạy trong Worker") : "") + " · " + (all.L === s.rowsL && all.R === s.rowsR ? T("✔ đủ {l} + {r} dòng, mỗi dòng ở đúng 1 nhóm", { l: n(s.rowsL), r: n(s.rowsR) }) : T("✖ tổng dòng không khớp nguồn"));
+      paintTotals(d);
+      fixes.hidden = !d.fixes.length;
+      fixes.replaceChildren(mk("summary", "", T("Chuẩn hoá khi so ({n}) — file nguồn giữ nguyên", { n: d.fixes.length })), ...d.fixes.map(f => mk("div", "dg-badrow", (f.side === "L" ? T("trái") : T("phải")) + " · " + O.fixText(f))));
+    }
+    function paintTotals(d) {
+      const tb = mk("table", "rx-tab"), hd = mk("tr");
+      hd.append(...[T("Cột"), T("Phía"), ...["all", ...Recon.ST].map(k => names.st[k])].map(x => mk("th", "", x)));
+      tb.append(hd);
+      for (const t of d.totals) for (const S of ["L", "R"]) {
+        const tr = mk("tr");
+        tr.append(mk("td", "", t.name), mk("td", "", S === "L" ? T("trái") : T("phải")), ...["all", ...Recon.ST].map(k => { const b = t[S][k], td = mk("td", "sql-num", b ? b.sum || "—" : "—"); if (b && (b.bad || b.empty)) td.append(mk("small", "rcn-d", T("{bad} không đọc được, {empty} rỗng", { bad: b.bad, empty: b.empty }))); return td; }));
+        tb.append(tr);
+      }
+      const box = mk("div", "dg-scroll");
+      box.append(tb);
+      totals.hidden = !d.totals.length;
+      totals.replaceChildren(mk("summary", "", T("Tổng tiền / số theo kết quả")), box);
+    }
+
+    async function toggle(g, tr, b) {
+      const open = tr.nextSibling?.classList.contains("rcn-rowsof");
+      b.setAttribute("aria-expanded", !open);
+      b.textContent = (open ? "▸ " : "▾ ") + names.st[g.st];
+      if (open) { tr.nextSibling.remove(); return; }
+      const list = await O.rows(id(), g.i, OPEN + 1), box = mk("tr", "rcn-rowsof"), td = mk("td", "", null, { colSpan: 2 + v.last.o.keys.length + v.last.o.cols.length }), tb = mk("table", "rx-tab"), hd = mk("tr");
+      if (!tr.isConnected) return;
+      hd.append(...[T("Dòng dữ liệu"), ...[...v.last.o.keys, ...v.last.o.cols].map(c => c.l === c.r ? c.l : c.l + " / " + c.r)].map(x => mk("th", "", x)));
+      tb.append(hd, ...list.slice(0, OPEN).map(r => {
+        const row = mk("tr");
+        row.append(mk("td", "", (r.side === "L" ? T("trái") : T("phải")) + " #" + I18n.num(r.row)), ...[...r.key, ...r.cols].map(([raw, s, k]) => { const c = mk("td", k === "bad" ? "rcn-bad" : "", k === "empty" ? "∅" : String(raw)); if (k === "bad") c.append(mk("small", "rcn-d", T("không đọc được"))); else if (k === "ok" && s !== String(raw)) c.append(mk("small", "rcn-d", "→ " + s)); return c; }));
+        return row;
+      }));
+      td.append(tb);
+      if (list.length > OPEN) td.append(mk("small", "rcn-d", T("Chỉ hiện {n} dòng đầu — ⬇ Chi tiết để lấy đủ.", { n: OPEN })));
+      box.append(td);
+      tr.after(box);
+    }
+
+    function render() {
+      const d = v.last, o = d.o, focus = setup.contains(document.activeElement) ? [...setup.querySelectorAll("select, input, button")].indexOf(document.activeElement) : -1;
+      p.type.textContent = T("Đối soát 2 bảng");
+      names = { kind: KIND(), agg: AGG(), st: STAT() };
+      right.replaceChildren(...d.tabs.map(n => new Option(n, n)));
+      right.value = o.right || d.tabs[0] || "";
+      mode.value = o.mode;
+      for (const s of ["L", "R"]) { fmt[s][0].value = o[s].num; fmt[s][1].value = o[s].date; }
+      setup.hidden = !d.cols;
+      if (d.cols) {
+        keyT.textContent = T("Khoá ghép");
+        colT.textContent = T("Cột so sánh");
+        keys.replaceChildren(...o.keys.map((x, i) => rowOf(x, i, "keys")), button(T("+ Khoá"), () => add("keys")));
+        cols.replaceChildren(...o.cols.map((x, i) => rowOf(x, i, "cols")), button(T("+ Cột so sánh"), () => add("cols")));
+        setupHead.textContent = T("Cấu hình: {k} khoá, {c} cột so sánh", { k: o.keys.length, c: o.cols.length });
+        if (focus >= 0) [...setup.querySelectorAll("select, input, button")][focus]?.focus();
+      }
+      busy(false);
+      if (d.stats) paint();
+      else {
+        [chips, grid, totals, fixes].forEach(e => e.replaceChildren());
+        totals.hidden = fixes.hidden = true;
+        info.textContent = d.none ? d.gone ? T("Không thấy tab “{name}” — mở lại hoặc chọn bảng phải khác.", { name: d.gone }) : T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này.") : d.missing?.length ? T("Cột có dấu ⚠ không còn trong bảng — chọn cột khác hoặc bấm “↺ Đoán lại”.") : T("Chưa có khoá ghép — thêm ít nhất 1 cặp cột khoá.");
+      }
+    }
+    v.labels = () => {
+      const num = () => [new Option("1,234.5", "."), new Option("1.234,5", ",")], day = () => [new Option(T("ngày/tháng/năm"), "dmy"), new Option(T("tháng/ngày/năm"), "mdy")];
+      for (const s of ["L", "R"]) { fmt[s][0].replaceChildren(...num()); fmt[s][1].replaceChildren(...day()); fmt[s].forEach((e, i) => { e.onchange = send; e.setAttribute("aria-label", (i ? T("Dạng ngày") : T("Dạng số")) + " — " + (s === "L" ? T("trái") : T("phải"))); }); sideL[s].replaceChildren((s === "L" ? T("Số / ngày bên trái") : T("Số / ngày bên phải")) + " ", ...fmt[s]); }
+      mode.replaceChildren(new Option(T("1:1 — khoá phải duy nhất"), "one"), new Option(T("Gom nhóm 1:N, N:N theo khoá"), "group"));
+      right.onchange = mode.onchange = send;
+      rightL.replaceChildren(T("Bảng phải") + " ", right);
+      modeL.replaceChildren(T("Cách ghép") + " ", mode);
+      go.textContent = T("▶ Đối soát"); stop.textContent = T("■ Dừng"); sum.textContent = T("⬇ Tổng hợp"); det.textContent = T("⬇ Chi tiết"); auto.textContent = T("↺ Đoán lại"); link.textContent = T("🔗 Link");
+      sum.title = T("CSV mỗi nhóm 1 dòng, theo bộ lọc đang chọn"); det.title = T("CSV mỗi dòng gốc 1 dòng, có giá trị gốc và giá trị chuẩn hoá, theo bộ lọc đang chọn"); auto.title = T("Bỏ cấu hình hiện tại, đoán lại khoá và kiểu cột từ dữ liệu");
+      keep.title = T("Lưu cấu hình (không lưu dữ liệu)"); drop.title = T("Xoá cấu hình đang chọn"); keep.ariaLabel = keep.title; drop.ariaLabel = drop.title; saved.setAttribute("aria-label", T("Cấu hình đã lưu…"));
+      fillSaved();
+      if (v.last) render();
+    };
+    v.show = d => { v.last = { ...d }; if (!ready) { ready = true; setup.open = !d.stats; fillSaved(); } render(); return true; };
+    return v;
+  },
+};
+// Phase 23: dashboard.
+// English strings of phase 23 (lazy bundle).
+I18n.add({
+  "Khác (gộp)": "Other (combined)",
+  "(trống)": "(empty)",
+  "{n} ô không phải số — không tính": "{n} cells are not numbers — not counted",
+  "{n} ô trống — không coi là 0": "{n} empty cells — not taken as 0",
+  "{n} dòng có ngày trống hoặc không đọc được — không vẽ": "{n} rows with an empty or unreadable date — not drawn",
+  "{n} dòng có trục X không phải số — không vẽ": "{n} rows whose X is not a number — not drawn",
+  "thiếu {n} ngày ở giữa chuỗi": "{n} days missing inside the range",
+  "gộp {n} giá trị nhỏ vào “Khác”": "{n} small values combined into “Other”",
+  "vẽ mẫu {shown} trong {n} điểm — tổng vẫn tính đủ": "a sample of {shown} of {n} points is drawn — totals use all of them",
+  "bảng hiện {shown} trong {n} nhóm — tổng vẫn tính đủ": "the table shows {shown} of {n} groups — totals use all of them",
+  "Bảng số liệu": "Numbers",
+  "Cần tab CSV / TSV / JSON-mảng hoặc xlsx để dựng dashboard.": "A dashboard needs a CSV / TSV / JSON-array or xlsx tab.",
+  "Dữ liệu lớn hơn {mb} MB — lọc bớt bằng SQL trên tab rồi dựng lại.": "The data is larger than {mb} MB — cut it down with SQL on tabs, then build it again.",
+  "Bảng không có dòng dữ liệu nào.": "The table has no data rows.",
+  "Bảng có {n} dòng, dashboard nhận tối đa {max} — gom bớt bằng SQL trên tab.": "The table has {n} rows, a dashboard takes at most {max} — group it with SQL on tabs.",
+  "{n} dòng, {k} biểu đồ.": "{n} rows, {k} charts.",
+  "Dấu nháy kép mở ở dòng {line} không có dấu đóng — phần còn lại bị đọc thành 1 ô.": "The double quote opened on line {line} is never closed — the rest was read as one cell.",
+  "Sheet xlsx là nhị phân — mở sheet thành CSV rồi chia sẻ.": "An xlsx sheet is binary — open the sheet as CSV, then share it.",
+  "🔗 Đã chép link dashboard ({n} ký tự) — link chứa cả bảng dữ liệu nguồn.": "🔗 Dashboard link copied ({n} characters) — it holds the whole source table.",
+  "Đường": "Line",
+  "Tròn": "Pie",
+  "Phân tán": "Scatter",
+  "Bảng tổng hợp": "Summary table",
+  "trống": "is empty",
+  "không trống": "is not empty",
+  "Cột không còn trong bảng: {list} — chọn cột khác.": "Columns no longer in the table: {list} — pick another one.",
+  "Chọn cột cho trục X.": "Pick a column for the X axis.",
+  "Chọn cột giá trị.": "Pick a value column.",
+  "Không có dòng nào khớp bộ lọc.": "No row matches the filters.",
+  "Có giá trị âm — biểu đồ tròn không vẽ được, xem bảng số liệu hoặc đổi sang cột.": "There are negative values — a pie cannot show them; see the numbers or switch to columns.",
+  "Tổng bằng 0 — không có gì để vẽ.": "The total is 0 — nothing to draw.",
+  "Không có cặp X, Y nào là số.": "No X, Y pair is made of numbers.",
+  "Giá trị lọc": "Filter value",
+  "Cột lọc": "Filter column",
+  "Phép lọc": "Filter test",
+  "Tiêu đề biểu đồ": "Chart title",
+  "Lên trước": "Move earlier",
+  "Xuống sau": "Move later",
+  "Bỏ biểu đồ này": "Remove this chart",
+  "Loại biểu đồ": "Chart type",
+  "Trục X": "X axis",
+  "Phép gộp": "Aggregate",
+  "(số dòng)": "(row count)",
+  "Sắp": "Sort",
+  "lớn trước": "largest first",
+  "theo tên": "by name",
+  "như nguồn": "as in the source",
+  "Sắp xếp": "Sort order",
+  "{n} điểm": "{n} points",
+  "Toàn bộ {n} dòng: {agg} = {v}": "All {n} rows: {agg} = {v}",
+  "Xem các dòng tạo thành số này": "See the rows behind this number",
+  "phím ← → đi từng điểm, Enter xem dòng nguồn": "← → keys walk the marks, Enter shows the source rows",
+  "{n} dòng nguồn": "{n} source rows",
+  "Chưa có biểu đồ nào vẽ được.": "No chart can be drawn yet.",
+  "{n} dòng sau lọc": "{n} rows after filtering",
+  "{n} bộ lọc": "{n} filters",
+  "Đã mở trang để xem trước — file mang theo số liệu của {k} biểu đồ, từ các cột: {list}. Bấm 💾 Lưu để xuất.": "Page opened as a preview — the file carries the numbers of {k} charts, from the columns: {list}. Press 💾 Save to export it.",
+  "Biểu đồ phân tán mang giá trị gốc của từng điểm.": "A scatter chart carries the original values of every point.",
+  "Tên cấu hình (lưu tên cột, tiêu đề và giá trị bộ lọc — không lưu dòng dữ liệu):": "Name of the setup (column names, titles and filter values are saved — no data rows):",
+  "Tab nguồn đã đóng — biểu đồ đang dùng dữ liệu cũ, chọn nguồn khác ở trên.": "The source tab was closed — the charts use the old data, pick another source above.",
+  "Dữ liệu nguồn đã đổi — bấm ↻ Làm mới.": "The source data changed — press ↻ Refresh.",
+  "Câu SQL hoặc bảng nó đọc đã đổi — chạy lại SQL rồi bấm 📊 Dashboard ở đó.": "The SQL query or a table it reads changed — run the SQL again and press 📊 Dashboard there.",
+  "{name} · bản {hash} lúc {time}": "{name} · version {hash} at {time}",
+  "{n} / {all} dòng sau lọc": "{n} / {all} rows after filtering",
+  "bộ lọc bị bỏ vì không còn cột: {list}": "filters left out, their column is gone: {list}",
+  "↻ Làm mới": "↻ Refresh",
+  "Đọc lại tab nguồn": "Read the source tab again",
+  "+ Bộ lọc": "+ Filter",
+  "+ Biểu đồ": "+ Chart",
+  "Mở trang HTML độc lập để xem trước: chỉ có số liệu trên biểu đồ, không có cột khác": "Open a standalone HTML page as a preview: only the numbers in the charts, no other column",
+  "Mở kết quả này thành tab CSV rồi dựng dashboard": "Open this result as a CSV tab and build a dashboard from it",
+  "Bỏ bộ lọc này": "Remove this filter",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 23: dashboard pane; --dv1…7 are the validated categorical steps for each theme. */\n.pv-dash { --dv1:#257de0; --dv2:#f47230; --dv3:#00b894; --dv4:#f2a600; --dv5:#ee7fac; --dv6:#008a17; --dv7:#6a4ce2; --dv-grid:#dbe2ea; --dv-other:#94a3b8; position:relative; overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; font-size:calc(13px * var(--ui-k, 1)); }\n@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) .pv-dash { --dv1:#338ced; --dv2:#e76624; --dv3:#00a888; --dv4:#d28e05; --dv5:#e24d8b; --dv6:#0aac23; --dv7:#9887ef; --dv-grid:#263244; --dv-other:#64748b; } }\n:root[data-theme=dark] .pv-dash { --dv1:#338ced; --dv2:#e76624; --dv3:#00a888; --dv4:#d28e05; --dv5:#e24d8b; --dv6:#0aac23; --dv7:#9887ef; --dv-grid:#263244; --dv-other:#64748b; }\n.pv-dash > * { flex:none; }\n.pv-dash select, .pv-dash input[type=text] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); max-width:12em; min-width:0; }\n.pv-dash .rcn-rows { padding:4px 12px; } .pv-dash .rcn-rows:empty { display:none; }\n.dash-stale { margin:4px 12px; padding:6px 10px; border:1px solid var(--warn); border-radius:6px; color:var(--warn); }\n.dash-stale[hidden] { display:none; }\n.dash-grid { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; padding:8px 12px 24px; }\n.dash-card { min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--panel); padding:8px 12px; }\n.dash-head { display:flex; gap:4px; align-items:center; } .pv-dash .dash-title { flex:1; max-width:none; font-weight:600; border-color:transparent; background:none; } .pv-dash .dash-title:hover, .pv-dash .dash-title:focus { border-color:var(--line); }\n.dash-title::placeholder { color:var(--ink); opacity:1; }\n.dash-opts { display:flex; flex-wrap:wrap; gap:4px 8px; padding:4px 0 8px; align-items:center; }\n.dash-pic { border-radius:6px; overflow:hidden; } .dash-pic svg { display:block; width:100%; height:auto; } .dash-pic:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }\n.dash-pic [data-m] { cursor:pointer; } .dash-pic .on { filter:brightness(1.12); opacity:1; stroke:var(--ink); stroke-width:2; }\n.dash-tip { position:absolute; z-index:5; pointer-events:none; max-width:22em; padding:4px 8px; border-radius:6px; background:var(--ink); color:var(--bg); font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; } .dash-tip[hidden] { display:none; }\n.dash-note { padding:6px 0; color:var(--muted); overflow-wrap:anywhere; } .dash-err { padding:10px; color:var(--warn); }\n.dash-num { border:0; background:none; padding:0 4px; font:inherit; color:inherit; cursor:pointer; text-decoration:underline dotted; font-variant-numeric:tabular-nums; }\n.dash-foot { display:flex; gap:6px; } .dash-card .tc-more { margin:0 0 6px; } .dash-card .dg-scroll { max-height:22em; overflow:auto; }\n.dash-drill:empty { display:none; } .dash-drill { margin:4px 12px; padding:8px 12px; border:1px solid var(--acc); border-radius:8px; background:var(--panel); min-width:0; } .dash-drill .dg-scroll { max-height:18em; overflow:auto; }\n@container (min-width:1000px) { .dash-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }\n.pv-dash { container-type:inline-size; }\n@media (max-width:640px) { .pv-dash select, .pv-dash input[type=text] { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; } .dash-head button, .dash-num, .dash-foot button { min-height:36px; min-width:36px; } }" }));
+// Dashboard data, pure (node test): one table + shared filters → the numbers of each chart. Totals always come from every filtered row; folding ("other") and sampling only change what is drawn and are reported.
+const DashData = (() => {
+  const TYPES = ["bar", "line", "pie", "scatter", "table"], AGG = ["count", "sum", "avg", "min", "max"], OPS = ["eq", "ne", "has", "gt", "ge", "lt", "le", "empty", "filled"], SORT = ["value", "label", "source"], BARE = ["empty", "filled"];
+  const MAX = { charts: 12, filters: 10, series: 7, scatter: 3, slices: 7, bars: 40, line: 500, dots: 2000, table: 500 }, OTHER = "\u0001other", DAY = 86400000;
+  const str = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : "", has = (l, v, d) => l.includes(v) ? v : d, text = v => v == null ? "" : String(v);
+  const NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+  const num = v => { const x = typeof v === "number" ? v : v == null || !NUM.test(String(v).trim()) ? NaN : +String(v).trim(); return isFinite(x) ? x : NaN; };
+  const blank = v => v == null || String(v).trim() === "";
+  // The clock time as written: an offset must not move a row to another day.
+  const date = v => { const r = ReconNorm.date(text(v).trim().replace(/(\d)\s*(?:Z|[+-]\d{2}:?\d{2})$/i, (m, d, at, s) => /:\d/.test(s.slice(0, at + 1)) ? d : m), "dmy"); return r ? r.t : NaN; };
+  // Ids longer than a double can hold are names, not amounts.
+  const exact = v => { const x = num(v); return !isNaN(x) && (Number.isSafeInteger(x) || !Number.isInteger(x)); };
+
+  function clean(o) {
+    const l = (a, max) => (Array.isArray(a) ? a : []).filter(x => x && typeof x === "object").slice(0, max);
+    return { v: 1, set: o?.set === true, filters: l(o?.filters, MAX.filters).map(f => ({ col: str(f.col), op: has(OPS, f.op, "eq"), v: str(f.v) })),
+      charts: l(o?.charts, MAX.charts).map(c => ({ title: str(c.title, 100), type: has(TYPES, c.type, "bar"), x: str(c.x), y: str(c.y), g: str(c.g), agg: has(AGG, c.agg, "count"), sort: has(SORT, c.sort, "value") })) };
+  }
+
+  // Columns a chart or filter names that the table does not have.
+  function missing(t, x) { return [x.col, x.x, x.y, x.g].filter((c, i, l) => c && t.cols.indexOf(c) < 0 && l.indexOf(c) === i); }
+
+  const isLive = (t, f) => !!f.col && (BARE.includes(f.op) || f.v !== "") && t.cols.includes(f.col);
+  // → row indexes; a filter on a missing column is left out and named, an ordering filter compares numbers, else dates, else nothing matches.
+  function filter(t, filters) {
+    const gone = [], live = filters.filter(f => f.col && (BARE.includes(f.op) || f.v !== "") && (t.cols.includes(f.col) || (gone.push(f.col), false)));
+    const tests = live.map(f => {
+      const i = t.cols.indexOf(f.col), n = num(f.v), d = isNaN(n) ? date(f.v) : NaN, low = f.v.trim().toLowerCase(), order = { gt: (a, b) => a > b, ge: (a, b) => a >= b, lt: (a, b) => a < b, le: (a, b) => a <= b }[f.op];
+      const same = v => !blank(v) && (text(v).trim().toLowerCase() === low || (!isNaN(n) && num(v) === n));
+      switch (f.op) {
+        case "empty": return r => blank(r[i]);
+        case "filled": return r => !blank(r[i]);
+        case "eq": return r => same(r[i]);
+        case "ne": return r => !same(r[i]);
+        case "has": return r => text(r[i]).toLowerCase().includes(low);
+        default: return r => { const a = isNaN(n) ? date(r[i]) : num(r[i]), b = isNaN(n) ? d : n; return !isNaN(a) && !isNaN(b) && order(a, b); };
+      }
+    });
+    const idx = [];
+    t.rows.forEach((r, i) => { if (tests.every(f => f(r))) idx.push(i); });
+    return { idx, gone };
+  }
+
+  // What the values of a column are, blanks aside: number / date when ≥ 80 % are (the rest is reported), else text.
+  function kind(t, i, rows = t.rows) {
+    let n = 0, a = 0, d = 0;
+    for (const r of rows) if (!blank(r[i])) { n++; if (exact(r[i])) a++; else if (!isNaN(date(r[i]))) d++; }
+    return !n ? "text" : a >= n * 0.8 ? "number" : d >= n * 0.8 ? "date" : "text";
+  }
+
+  // Series / slice names in a fixed order from the whole table, so a filter never recolours what is left.
+  function names(t, i, max) {
+    const n = new Map();
+    for (const r of t.rows) { const k = text(r[i]); n.set(k, (n.get(k) || 0) + 1); }
+    const l = [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    return l.length <= max ? { keep: l, other: false } : { keep: l.slice(0, max), other: true };
+  }
+
+  // → { type, x: { kind }, series: [{ k, slot }], points: [{ k, v: [value per series] }], total, rows, notes: [{ code, n }], error }.
+  function chart(t, idx, c) {
+    const gone = missing(t, c), notes = [], note = (code, n, x) => { if (n) notes.push({ code, n, ...x }); };
+    if (gone.length) return { type: c.type, error: "missing", gone };
+    if (!c.x) return { type: c.type, error: "nox" };
+    if (c.type === "scatter" ? !c.y : c.agg !== "count" && !c.y) return { type: c.type, error: "noy" };
+    if (!idx.length) return { type: c.type, error: "norows" };
+    if (c.type === "scatter") return scatter(t, idx, c, note, notes);
+    const xi = t.cols.indexOf(c.x), gi = c.g && c.type !== "pie" ? t.cols.indexOf(c.g) : -1, S = gi < 0 ? { keep: [""], other: false } : c.type === "table" ? { keep: names(t, gi, 50).keep, other: names(t, gi, 50).other } : names(t, gi, MAX.series);
+    const series = [...S.keep.map((k, i) => ({ k, slot: i })), ...(S.other ? [{ k: OTHER, slot: -1 }] : [])], known = new Set(S.keep);
+    const xk = c.type === "line" ? kind(t, xi, idx.map(i => t.rows[i])) : "text", at = v => xk === "number" ? num(v) : date(v);
+    let bad = 0;
+    const used = [];
+    for (const i of idx) { const r = t.rows[i]; if (xk !== "text" && isNaN(at(r[xi]))) { bad++; continue; } used.push(r); }
+    note(xk === "date" ? "baddate" : "badx", bad);
+    const group = r => gi < 0 ? "" : known.has(text(r[gi])) ? text(r[gi]) : OTHER, yi = c.y ? t.cols.indexOf(c.y) : -1;
+    const pivot = key => { const P = TableOps.pivot({ cols: ["x", "g", "y"], rows: used.map(r => [key(r), group(r), yi < 0 ? 1 : r[yi]]) }, { row: "x", col: "g", val: "y", agg: c.agg }), col = series.map(s => P.keys.indexOf(s.k)); return { P, points: P.rows.map(r => ({ k: r[0], v: col.map(j => j < 0 ? null : r[j + 1]) })) }; };
+    let { P, points } = pivot(r => xk === "text" ? text(r[xi]) : String(at(r[xi])));
+    note("notnum", P.skipped);
+    if (yi >= 0) note("blank", P.blank);
+    // The value over everything, by the same rule as the chart.
+    const all = TableOps.pivot({ cols: ["x", "y"], rows: used.map(r => ["", yi < 0 ? 1 : r[yi]]) }, { row: "x", one: true, val: "y", agg: c.agg }), total = all.rows[0]?.[1] ?? null, size = p => p.v.reduce((a, v) => a + Math.abs(v ?? 0), 0);
+    if (xk !== "text") {
+      points = points.map(p => ({ ...p, at: +p.k, k: xk === "date" ? new Date(+p.k).toISOString().replace(/T00:00:00\.000Z$/, "").slice(0, 16).replace("T", " ") : p.k })).sort((a, b) => a.at - b.at);
+      if (xk === "date" && points.length > 2) { const days = new Set(points.map(p => Math.floor(p.at / DAY))), span = Math.floor(points[points.length - 1].at / DAY) - Math.floor(points[0].at / DAY) + 1; if (span <= 3660) note("gaps", span - days.size); }
+    } else if (c.sort === "label" || (c.type === "line" && c.sort === "value")) points.sort((a, b) => a.k.localeCompare(b.k, undefined, { numeric: true }));
+    else if (c.sort === "value") points.sort((a, b) => size(b) - size(a));
+    const cap = { bar: MAX.bars, pie: MAX.slices, line: MAX.line, table: MAX.table }[c.type], full = points;
+    if (points.length > cap) {
+      if (c.type === "table") { points = points.slice(0, cap); note("cut", full.length, { shown: cap }); }
+      else if (c.type === "line") { const step = (full.length - 1) / (cap - 1); points = Array.from({ length: cap }, (_, i) => full[Math.round(i * step)]); note("sampled", full.length, { shown: cap }); }
+      else { const keep = new Set(points.slice().sort((a, b) => size(b) - size(a)).slice(0, cap - (c.type === "pie" ? 0 : 1)).map(p => p.k)), r2 = pivot(r => keep.has(text(r[xi])) ? text(r[xi]) : OTHER), by = new Map(r2.points.map(p => [p.k, p])); points = [...full.filter(p => keep.has(p.k)), by.get(OTHER)]; note("folded", full.length - keep.size); }
+    }
+    let error = "";
+    if (c.type === "pie") {
+      const order = names(t, xi, MAX.slices).keep;
+      points = points.map(p => ({ ...p, slot: p.k === OTHER ? -1 : order.indexOf(p.k) }));
+      const free = Array.from({ length: MAX.slices }, (_, i) => i).filter(i => !points.some(p => p.slot === i));
+      for (const p of points) if (p.slot < 0 && p.k !== OTHER) p.slot = free.shift() ?? -1;
+      if (points.some(p => p.v[0] < 0)) error = "negative"; else if (!points.some(p => p.v[0] > 0)) error = "zero";
+    }
+    return { type: c.type, xk, series, points, total, rows: used.length, notes, error };
+  }
+
+  function scatter(t, idx, c, note, notes) {
+    const [xi, yi, gi] = [c.x, c.y, c.g].map(n => t.cols.indexOf(n)), S = gi < 0 ? { keep: [""], other: false } : names(t, gi, MAX.scatter), all = [];
+    let bad = 0;
+    for (const i of idx) { const r = t.rows[i], x = num(r[xi]), y = num(r[yi]); if (isNaN(x) || isNaN(y)) { bad++; continue; } const s = gi < 0 ? 0 : S.keep.indexOf(text(r[gi])); all.push({ x, y, s: s < 0 ? S.keep.length : s, row: i }); }
+    note("notnum", bad);
+    const step = all.length / MAX.dots, dots = step > 1 ? Array.from({ length: MAX.dots }, (_, i) => all[Math.floor(i * step)]) : all;
+    if (step > 1) note("sampled", all.length, { shown: MAX.dots });
+    return { type: "scatter", series: [...S.keep.map((k, i) => ({ k, slot: i })), ...(S.other ? [{ k: OTHER, slot: -1 }] : [])], dots, points: [], rows: all.length, notes, error: all.length ? "" : "nonum" };
+  }
+
+  // Source rows behind one mark: x key of a point (as shown) + series key.
+  function rowsOf(t, idx, c, r, p, s) {
+    const xi = t.cols.indexOf(c.x), gi = c.g && c.type !== "pie" ? t.cols.indexOf(c.g) : -1, own = new Set(r.points.map(q => q.k)), known = new Set(r.series.map(q => q.k));
+    return idx.filter(i => {
+      const row = t.rows[i], k = text(row[xi]), g = gi < 0 ? "" : text(row[gi]);
+      if (gi >= 0 && s !== undefined && (s === OTHER ? known.has(g) : g !== s)) return false;
+      return p.at !== undefined ? (r.xk === "number" ? num(k) : date(k)) === p.at : p.k === OTHER ? !own.has(k) : k === p.k;
+    });
+  }
+
+  // First charts of a table: over time when there is a date, by the text column with the fewest values, and its table.
+  function guess(t) {
+    const ks = t.cols.map((c, i) => kind(t, i, t.rows.slice(0, 500))), uniq = i => new Set(t.rows.slice(0, 5000).map(r => text(r[i]))).size, id = c => /(^|[_ ])(id|key|code|no)$|id$/i.test(c);
+    const n = t.cols.findIndex((c, i) => ks[i] === "number" && !id(c)), d = ks.indexOf("date"), cats = t.cols.map((c, i) => i).filter(i => ks[i] === "text" && uniq(i) > 1).sort((a, b) => uniq(a) - uniq(b)), y = n < 0 ? "" : t.cols[n], agg = n < 0 ? "count" : "sum", x = t.cols[cats[0] ?? 0] || "", charts = [];
+    if (d >= 0) charts.push({ type: "line", x: t.cols[d], y, agg, g: cats.length && uniq(cats[0]) <= 4 ? t.cols[cats[0]] : "" });
+    charts.push({ type: "bar", x: t.cols[cats[cats.length > 1 ? 1 : 0] ?? 0] || "", y, agg }, { type: "table", x, y, agg });
+    return clean({ charts });
+  }
+
+  // Chart numbers as a table: header + rows; label(k) names empty and "other".
+  function rowsTable(r, c, label) {
+    if (r.type === "scatter") return [[c.x, c.y, ...(c.g ? [c.g] : [])], ...r.dots.map(p => [p.x, p.y, ...(c.g ? [label(r.series[p.s].k)] : [])])];
+    const measure = c.agg === "count" && !c.y ? "count" : c.agg + "(" + c.y + ")";
+    return [[c.x, ...r.series.map(s => c.g && c.type !== "pie" ? label(s.k) : measure)], ...r.points.map(p => [label(p.k), ...p.v])];
+  }
+
+  return { TYPES, AGG, OPS, SORT, BARE, MAX, OTHER, clean, missing, isLive, filter, chart, rowsOf, guess, rowsTable, kind, num, date };
+})();
+// Dashboard charts as SVG text, pure (node test): the pane, the files and the exported page draw the same picture; every label is escaped, no script, no outside reference.
+const DashSvg = (() => {
+  const LIGHT = { bg: "#ffffff", ink: "#0f172a", muted: "#64748b", grid: "#dbe2ea", other: "#94a3b8", s: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"] };
+  const VARS = { bg: "var(--panel)", ink: "var(--ink)", muted: "var(--muted)", grid: "var(--dv-grid)", other: "var(--dv-other)", s: LIGHT.s.map((c, i) => "var(--dv" + (i + 1) + ")") };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "\ufffd");
+  const f1 = x => +x.toFixed(1), clip = (s, n) => { const a = [...s]; return a.length > n ? a.slice(0, n - 1).join("") + "…" : s; };
+
+  // Round axis steps covering lo…hi, 0 included for bars.
+  function ticks(lo, hi, n = 5) {
+    if (!isFinite(hi - lo)) return [0, 1];
+    if (lo === hi) { const d = Math.abs(lo) || 1; lo -= lo ? d / 2 : 0; hi += d / 2; }
+    const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find(k => k * p >= raw * 0.999) * p, out = [];
+    // By index: past 2^53 "v++" would stand still.
+    const from = Math.floor(lo / step + 1e-9), count = Math.min(50, Math.ceil(hi / step - 1e-9) - from);
+    for (let i = 0; i <= count; i++) { const v = (from + i) * step, x = Math.abs(v) < 1e15 ? +v.toPrecision(15) : v; if (x !== out[out.length - 1]) out.push(x); }
+    if (out[0] > lo + step / 1000) out.unshift(lo);
+    if (out[out.length - 1] < hi - step / 1000) out.push(hi);
+    return out.length > 1 ? out : [lo, hi];
+  }
+  // Bar with the data end rounded and the baseline end square.
+  function bar(x, y, w, h, side) {
+    const r = Math.min(4, side === "x" || side === "-x" ? w : h, (side === "x" || side === "-x" ? h : w) / 2);
+    if (side === "x") return `M${f1(x)} ${f1(y)}h${f1(w - r)}q${f1(r)} 0 ${f1(r)} ${f1(r)}v${f1(h - 2 * r)}q0 ${f1(r)} ${f1(-r)} ${f1(r)}h${f1(r - w)}z`;
+    if (side === "-x") return `M${f1(x + w)} ${f1(y)}h${f1(r - w)}q${f1(-r)} 0 ${f1(-r)} ${f1(r)}v${f1(h - 2 * r)}q0 ${f1(r)} ${f1(r)} ${f1(r)}h${f1(w - r)}z`;
+    if (side === "-y") return `M${f1(x)} ${f1(y)}v${f1(h - r)}q0 ${f1(r)} ${f1(r)} ${f1(r)}h${f1(w - 2 * r)}q${f1(r)} 0 ${f1(r)} ${f1(-r)}v${f1(r - h)}z`;
+    return `M${f1(x)} ${f1(y + h)}v${f1(r - h)}q0 ${f1(-r)} ${f1(r)} ${f1(-r)}h${f1(w - 2 * r)}q${f1(r)} 0 ${f1(r)} ${f1(r)}v${f1(h - r)}z`;
+  }
+
+  // o: { w, colors, label(k), num(v), short(v), title }. → { svg, marks: [{ p, s, x, y }] } (marks in reading order, for keys and tooltips).
+  function draw(r, o) {
+    const C = o.colors || LIGHT, W = Math.max(260, Math.min(1600, Math.round(o.w || 640))), marks = [], out = [], col = s => s < 0 ? C.other : C.s[s % C.s.length], cw = 6.6;
+    let H = 300, top = 8;
+    const txt = (x, y, s, a = "") => out.push(`<text x="${f1(x)}" y="${f1(y)}" fill="${C.muted}" ${a}>${esc(s)}</text>`);
+    const mark = (tag, p, s, x, y, tip) => { out.push(`${tag.slice(0, -2)} data-m="${marks.length}"><title>${esc(tip)}</title></${/^<(\w+)/.exec(tag)[1]}>`); marks.push({ p, s, x, y, tip }); };
+    const tipOf = (p, j) => o.label(p.k) + (r.series.length > 1 ? " · " + o.label(r.series[j].k) : "") + ": " + (p.v[j] == null ? "—" : o.num(p.v[j]));
+    if (r.series.length > 1) {
+      let x = 8, y = 18;
+      for (const s of r.dots ? r.series : r.series.filter((_, j) => r.points.some(p => p.v[j] != null))) { const t = clip(o.label(s.k), 24), w = 24 + t.length * cw; if (x + w > W && x > 8) { x = 8; y += 18; } out.push(`<rect x="${f1(x)}" y="${y - 9}" width="10" height="10" rx="2" fill="${col(s.slot)}"/>`); txt(x + 14, y, t); x += w + 8; }
+      top = y + 14;
+    }
+    if (r.type === "pie") pie(); else if (r.type === "bar") bars(); else plane();
+    return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.title || "")}" font-family="system-ui, 'Segoe UI', sans-serif" font-size="12"><rect width="${W}" height="${H}" fill="${C.bg}"/>${out.join("")}</svg>`, marks };
+
+    function pie() {
+      H = top + 230;
+      const sum = r.points.reduce((a, p) => a + (p.v[0] || 0), 0), R = 95, cx = W < 420 ? 105 : 130, cy = top + 110, list = r.points.filter(p => p.v[0] > 0);
+      let a = -Math.PI / 2;
+      list.forEach((p, i) => {
+        const part = p.v[0] / sum, b = a + part * 2 * Math.PI, at = (t, q) => f1(cx + q * Math.cos(t)) + " " + f1(cy + q * Math.sin(t)), mid = (a + b) / 2, pct = o.num(Math.round(part * 1000) / 10) + "%";
+        mark(part > 0.9999 ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col(p.slot)}"/>` : `<path d="M${cx} ${cy}L${at(a, R)}A${R} ${R} 0 ${part > 0.5 ? 1 : 0} 1 ${at(b, R)}z" fill="${col(p.slot)}" stroke="${C.bg}" stroke-width="2"/>`, p, 0, cx + R * 0.7 * Math.cos(mid), cy + R * 0.7 * Math.sin(mid), tipOf(p, 0) + " (" + pct + ")");
+        const lx = cx + R + 24, ly = top + 20 + i * 24;
+        out.push(`<rect x="${lx}" y="${ly - 9}" width="10" height="10" rx="2" fill="${col(p.slot)}"/>`);
+        out.push(`<text x="${lx + 16}" y="${ly}" fill="${C.ink}">${esc(clip(o.label(p.k), Math.max(6, Math.floor((W - lx - 80) / cw))))} <tspan fill="${C.muted}">${esc(pct)}</tspan></text>`);
+        a = b;
+      });
+    }
+
+    function range() { let lo = 0, hi = 0; for (const p of r.points) for (const v of p.v) if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return ticks(lo, hi); }
+    function bars() {
+      const n = r.points.length, m = r.series.length, long = Math.max(...r.points.map(p => [...o.label(p.k)].length)), flat = n * m > 14 || long * cw > (W - 60) / n, T = range(), lo = T[0], hi = T[T.length - 1];
+      if (flat) {
+        const th = m > 1 ? 10 : 16, band = m * (th + 2) + 10, L = Math.min(W * 0.35, Math.min(long, 26) * cw + 12), X = v => L + (v - lo) / (hi - lo) * (W - L - 56);
+        H = top + n * band + 24;
+        T.forEach((t, i) => { if (W > 420 || i % 2 === 0) { out.push(`<line x1="${f1(X(t))}" x2="${f1(X(t))}" y1="${top}" y2="${H - 22}" stroke="${C.grid}"/>`); txt(X(t), H - 7, o.short(t), 'text-anchor="middle"'); } });
+        r.points.forEach((p, i) => {
+          const y0 = top + i * band + 5;
+          out.push(`<text x="${f1(L - 6)}" y="${f1(y0 + band / 2 - 1)}" text-anchor="end" fill="${C.ink}">${esc(clip(o.label(p.k), Math.floor((L - 10) / cw)))}</text>`);
+          p.v.forEach((v, j) => { if (v == null) return; const a = Math.min(X(0), X(v)), w = Math.max(1, Math.abs(X(v) - X(0))), y = y0 + j * (th + 2); mark(`<path d="${bar(a, y, w, th, v < 0 ? "-x" : "x")}" fill="${p.k === DashData.OTHER && m < 2 ? C.other : col(r.series[j].slot)}"/>`, p, j, X(v), y + th / 2, tipOf(p, j)); if (m === 1) txt(v < 0 ? X(0) + 4 : X(v) + 4, y + th - 4, o.short(v)); });
+        });
+        return;
+      }
+      const L = 56, B = 26, band = (W - L - 8) / n, th = Math.min(24, (band - 8) / m - 2), Y = v => H - B - (v - lo) / (hi - lo) * (H - B - top - 12);
+      for (const t of T) { out.push(`<line x1="${L}" x2="${W - 8}" y1="${f1(Y(t))}" y2="${f1(Y(t))}" stroke="${C.grid}"/>`); txt(L - 6, Y(t) + 4, o.short(t), 'text-anchor="end"'); }
+      r.points.forEach((p, i) => {
+        const c = L + band * (i + 0.5), x0 = c - (m * (th + 2) - 2) / 2;
+        out.push(`<text x="${f1(c)}" y="${H - 8}" text-anchor="middle" fill="${C.ink}">${esc(o.label(p.k))}</text>`);
+        p.v.forEach((v, j) => { if (v == null) return; const a = Math.min(Y(0), Y(v)), h = Math.max(1, Math.abs(Y(v) - Y(0))), x = x0 + j * (th + 2); mark(`<path d="${bar(x, a, th, h, v < 0 ? "-y" : "y")}" fill="${p.k === DashData.OTHER && m < 2 ? C.other : col(r.series[j].slot)}"/>`, p, j, x + th / 2, Y(v), tipOf(p, j)); if (m === 1) txt(c, v < 0 ? Y(v) + 13 : Y(v) - 4, o.short(v), 'text-anchor="middle"'); });
+      });
+    }
+
+    // Line and scatter share the plane: x is numbers, time or places in the list.
+    function plane() {
+      const dots = r.type === "scatter", L = 56, B = 28, xs = dots ? r.dots.map(p => p.x) : r.points.map((p, i) => p.at ?? i), ys = dots ? r.dots.map(p => p.y) : r.points.flatMap(p => p.v.filter(v => v != null));
+      const min = l => l.reduce((a, b) => Math.min(a, b), Infinity), max = l => l.reduce((a, b) => Math.max(a, b), -Infinity);
+      let x0 = min(xs), x1 = max(xs), xt = null;
+      if (dots || r.xk === "number") { xt = ticks(x0, x1, W < 420 ? 3 : 6); x0 = xt[0]; x1 = xt[xt.length - 1]; }
+      const T = ticks(Math.min(dots ? min(ys) : 0, min(ys)), Math.max(dots ? max(ys) : 0, max(ys))), lo = T[0], hi = T[T.length - 1], X = v => L + 6 + (x1 === x0 ? 0.5 : (v - x0) / (x1 - x0)) * (W - L - 26), Y = v => H - B - (v - lo) / (hi - lo) * (H - B - top - 10);
+      for (const t of T) { out.push(`<line x1="${L}" x2="${W - 8}" y1="${f1(Y(t))}" y2="${f1(Y(t))}" stroke="${C.grid}"/>`); txt(L - 6, Y(t) + 4, o.short(t), 'text-anchor="end"'); }
+      if (xt) for (const t of xt) txt(X(t), H - 8, o.short(t), 'text-anchor="middle"');
+      else { const k = Math.max(1, Math.ceil(r.points.length / Math.max(2, Math.floor((W - L) / 90)))); r.points.forEach((p, i) => { if (i % k === 0) txt(Math.min(X(xs[i]), W - 8), H - 8, clip(o.label(p.k), 12), X(xs[i]) > W - 50 ? 'text-anchor="end"' : 'text-anchor="middle"'); }); }
+      if (dots) { r.dots.forEach(p => mark(`<circle cx="${f1(X(p.x))}" cy="${f1(Y(p.y))}" r="4" fill="${col(r.series[p.s].slot)}" stroke="${C.bg}" stroke-width="1.5" fill-opacity="0.85"/>`, p, p.s, X(p.x), Y(p.y), (r.series.length > 1 ? o.label(r.series[p.s].k) + " · " : "") + o.num(p.x) + " ; " + o.num(p.y))); return; }
+      r.series.forEach((s, j) => {
+        let d = "", pen = false;
+        r.points.forEach((p, i) => { if (p.v[j] == null) { pen = false; return; } d += (pen ? "L" : "M") + f1(X(xs[i])) + " " + f1(Y(p.v[j])); pen = true; });
+        out.push(`<path d="${d}" fill="none" stroke="${col(s.slot)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+      });
+      const many = r.points.length * r.series.length > 80;
+      r.points.forEach((p, i) => p.v.forEach((v, j) => { if (v == null) return; const alone = p.v.length && r.points[i - 1]?.v[j] == null && r.points[i + 1]?.v[j] == null; mark(`<circle cx="${f1(X(xs[i]))}" cy="${f1(Y(v))}" r="4" fill="${col(r.series[j].slot)}" stroke="${C.bg}" stroke-width="2"${many && !alone ? ' opacity="0"' : ""}/>`, p, j, X(xs[i]), Y(v), tipOf(p, j)); }));
+    }
+  }
+  return { LIGHT, VARS, ticks, draw, esc };
+})();
+// Dashboard → one offline HTML page: charts as inline SVG + their numbers as tables; only what the charts show, filters are counted but not spelled out.
+const DashExport = (() => {
+  const label = k => k === DashData.OTHER ? T("Khác (gộp)") : k === "" || k == null ? T("(trống)") : String(k);
+  // Up to 15 significant digits: I18n.num stops at 3 decimals, which shows 0.0004 as 0.
+  const fmts = new Map(), num = (v, d = 15) => { const k = I18n.lang + d; if (!fmts.has(k)) fmts.set(k, new Intl.NumberFormat(I18n.lang, { maximumSignificantDigits: d })); return fmts.get(k).format(v); };
+  const short = v => { const a = Math.abs(v), f = (x, u) => I18n.num(Math.round(x * 10) / 10) + u; return a >= 1e12 ? v.toExponential(1) : a >= 1e9 ? f(v / 1e9, "B") : a >= 1e6 ? f(v / 1e6, "M") : a >= 1e4 ? f(v / 1e3, "K") : a && a < 1e-6 ? v.toExponential(1) : num(v, 4); };
+  const agg = c => c.agg === "count" && !c.y ? "COUNT" : c.agg.toUpperCase() + " " + c.y;
+  const title = c => c.title || (c.type === "scatter" ? c.y + " × " + c.x : agg(c) + " · " + c.x + (c.g && c.type !== "pie" ? " · " + c.g : ""));
+  const NOTE = () => ({ notnum: T("{n} ô không phải số — không tính"), blank: T("{n} ô trống — không coi là 0"), baddate: T("{n} dòng có ngày trống hoặc không đọc được — không vẽ"), badx: T("{n} dòng có trục X không phải số — không vẽ"), gaps: T("thiếu {n} ngày ở giữa chuỗi"), folded: T("gộp {n} giá trị nhỏ vào “Khác”"), sampled: T("vẽ mẫu {shown} trong {n} điểm — tổng vẫn tính đủ"), cut: T("bảng hiện {shown} trong {n} nhóm — tổng vẫn tính đủ") });
+  const note = n => NOTE()[n.code].replace("{n}", I18n.num(n.n)).replace("{shown}", I18n.num(n.shown || 0));
+  const draw = (r, c, w, colors) => DashSvg.draw(r, { w, colors, label, short, num, title: title(c) });
+
+  function page(list, info) {
+    const esc = DashSvg.esc, css = "body{font:14px/1.5 system-ui,sans-serif;margin:0 auto;padding:20px 16px;max-width:1200px;color:#0f172a;background:#f8fafc}h1{font-size:20px}section{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:0 0 16px}h2{font-size:15px;margin:0 0 6px}svg{max-width:100%;height:auto}p{color:#64748b;margin:4px 0}.t{overflow:auto;max-height:24em}table{border-collapse:collapse}td,th{border:1px solid #dbe2ea;padding:3px 8px;text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}th{background:#f1f5f9}";
+    const table = rows => "<div class=\"t\"><table>" + rows.map((r, i) => "<tr>" + r.map(v => i ? "<td" + (typeof v === "number" ? " class=\"n\">" + esc(num(v)) : ">" + esc(v ?? "—")) + "</td>" : "<th>" + esc(v) + "</th>").join("") + "</tr>").join("") + "</table></div>";
+    return "<!doctype html>\n<html lang=\"" + I18n.lang + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>Dashboard</title><style>" + css + "</style></head><body>\n<h1>Dashboard</h1>\n<p>" + esc(info) + "</p>\n"
+      + list.map(({ c, r }) => "<section><h2>" + esc(title(c)) + "</h2>" + (c.type === "table" ? "" : draw(r, c, 900, DashSvg.LIGHT).svg) + (r.notes.length ? "<p>" + esc(r.notes.map(note).join(" · ")) + "</p>" : "") + "<details" + (c.type === "table" ? " open" : "") + "><summary>" + esc(T("Bảng số liệu")) + "</summary>" + table(DashData.rowsTable(r, c, label)) + "</details></section>").join("\n") + "\n</body></html>\n";
+  }
+
+  // SVG text → PNG at twice the size, drawn from a local blob.
+  async function png(svg) {
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth * 2; c.height = img.naturalHeight * 2;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(T("Không tạo được PNG.")))), "image/png"));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  return { label, num, short, title, note, draw, page, png };
+})();
+// "dashboard" op: a CSV / TSV / JSON-array tab, an xlsx sheet or a SQL result (as a CSV tab) → charts and tables sharing one set of filters. The table stays in RAM with the pane; options hold column names and rules, never rows.
+const DashOp = (() => {
+  const OP = "dashboard", MAX_ROWS = 200000, MAX_CHARS = 60000000, saved = SavedConfigs.create("dashboard", 1), origin = new Map();
+  const opts = srcId => PowerUi.opts(srcId, OP, DashData.clean, () => DashData.clean({}));
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const stamp = d => d.hex ? d.file || d.handle || d.hex : d.state ? d.state.doc : d.text;
+  const none = () => warn(T("Cần tab CSV / TSV / JSON-mảng hoặc xlsx để dựng dashboard."));
+
+  async function run(t, c) {
+    const src = Docs.get(c.id), base = { kind: "dash", srcId: c.id, name: src.name, tabs: TableCmpOp.candidates(src).map(d => ({ id: d.id, name: d.name })) };
+    await PowerUi.fresh(src);
+    const at = stamp(src), fail = e => ({ text: "", view: { ...base, o: opts(c.id), table: null, at }, error: e });
+    if (!SqlOp.dataTabs(src).includes(src) && FileOpen.binKind(src.name) !== "xlsx") return fail(none());
+    const side = await TableCmpOp.sideOf(src);
+    if (side.text.length > MAX_CHARS) return fail(warn(T("Dữ liệu lớn hơn {mb} MB — lọc bớt bằng SQL trên tab rồi dựng lại.", { mb: MAX_CHARS / 1e6 })));
+    let table;
+    try { table = SqlTabsPure.readTable(side.text, side.lang, true); } catch (e) { return fail(warn(/array of objects/.test(e.message) ? T("JSON phải là mảng các object (mỗi object 1 dòng).") : e.message)); }
+    if (!table.cols.length || !table.rows.length) return fail(warn(T("Bảng không có dòng dữ liệu nào.")));
+    if (table.rows.length > MAX_ROWS) return fail(warn(T("Bảng có {n} dòng, dashboard nhận tối đa {max} — gom bớt bằng SQL trên tab.", { n: I18n.num(table.rows.length), max: I18n.num(MAX_ROWS) })));
+    let o = opts(c.id);
+    if (!o.set) { o = { ...DashData.guess(table), set: true }; PowerUi.saveOpts(c.id, OP, o); }
+    const f = DashData.filter(table, o.filters), first = o.charts.map(x => [x, DashData.chart(table, f.idx, x)]).find(([, r]) => !r.error), notes = [T("{n} dòng, {k} biểu đồ.", { n: I18n.num(table.rows.length), k: o.charts.length })];
+    if (table.extra) notes.push(T("{n} dòng có nhiều ô hơn tiêu đề — ô thừa bị bỏ.", { n: I18n.num(table.extra) }));
+    if (table.open) notes.push(T("Dấu nháy kép mở ở dòng {line} không có dấu đóng — phần còn lại bị đọc thành 1 ô.", { line: I18n.num(table.open) }));
+    return { text: first ? DashData.rowsTable(first[1], first[0], DashExport.label).map(r => CsvSafe.row(r)).join("") : "", notes, tone: table.extra || table.open ? "warn" : undefined, view: { ...base, label: side.label, o, table, at, time: Date.now(), hash: SqlTabsPure.hash(side.text) } };
+  }
+
+  // Pane edits keep the table: only the options are saved.
+  const keep = (srcId, o) => PowerUi.saveOpts(srcId, OP, DashData.clean({ ...o, set: true }));
+  const refresh = srcId => { const src = Docs.get(srcId); if (!src) throw warn(T("Tab nguồn của kết quả này đã đóng.")); return OutputLink.run(src, OP); };
+  // Same charts on another tab; columns it lacks are named in the pane.
+  function retarget(o, id) { const src = Docs.get(id); if (!src) return; PowerUi.saveOpts(id, OP, DashData.clean({ ...o, set: true })); RunOp.pick(src, OP); return OutputLink.run(src, OP); }
+
+  // "" fresh · "gone" · "changed" · "sql" (a tab the query read has changed since).
+  function state(d) {
+    const src = Docs.get(d.srcId), from = origin.get(d.srcId);
+    if (!src) return "gone";
+    if (d.at && stamp(src) !== d.at) return "changed";
+    return from && (from.tabs.some(([id, x]) => { const q = Docs.get(id); return !q || stamp(q) !== x; }) || SqlOp.opts(from.srcId).query !== from.query) ? "sql" : "";
+  }
+  async function fromSql(srcId, gi) {
+    const sql = Docs.get(srcId);
+    if (!sql) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    const from = { srcId, query: SqlOp.opts(srcId).query, tabs: SqlOp.dataTabs(sql).map(d => [d.id, stamp(d)]) }, text = await SqlOp.exportText("csv", srcId);
+    const doc = Docs.create({ kind: "temp", name: "query-result.csv", lang: "CSV", text });
+    origin.set(doc.id, from);
+    Views.open(doc, gi, true);
+    RunOp.pick(doc, OP);
+    return OutputLink.run(doc, OP);
+  }
+
+  async function share(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    if (src.hex) throw warn(T("Sheet xlsx là nhị phân — mở sheet thành CSV rồi chia sẻ."));
+    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link dashboard ({n} ký tự) — link chứa cả bảng dữ liệu nguồn.", { n }));
+  }
+  const config = o => { const { set, ...c } = DashData.clean(o); return c; };
+  return { run, opts, keep, refresh, retarget, state, fromSql, share, saved, config };
+})();
+// Dashboard pane: source + freshness · shared filters · a card per chart (type, axes, group, measure) with its picture, its numbers as a table and the rows behind a mark. Pictures come from DashSvg (escaped), everything else is text nodes.
+const PvDash = {
+  create(p) {
+    const { mk, button } = PowerUi, O = DashOp, D = DashData, X = DashExport, v = { el: mk("div", "pv-dash"), tools: [], last: null }, ROWS = 200;
+    const top = mk("div", "tpl-opts"), srcL = mk("label"), src = mk("select"), saved = mk("select"), acts = mk("div", "sql-actions"), stale = mk("div", "dash-stale", null, { role: "status" }), filters = mk("div", "rcn-rows"), info = mk("div", "sql-info"), grid = mk("div", "dash-grid"), drill = mk("section", "dash-drill"), tip = mk("div", "dash-tip", null, { hidden: true });
+    const again = button("", () => O.refresh(v.last.srcId)), addF = button("", () => change(o => o.filters.push({ col: v.last.table.cols[0], op: "eq", v: "" }))), addC = button("", () => change(o => o.charts.push({ ...D.guess(v.last.table).charts.find(c => c.type === "bar") }))), html = button("⇢ HTML", () => exportHtml()), link = button("", () => O.share(v.last.srcId)), keep = button("💾", () => store()), drop = button("🗑", () => remove());
+    top.append(srcL); acts.append(again, addC, addF, html, saved, keep, drop, link);
+    v.el.append(top, stale, acts, filters, info, drill, grid, tip);
+    let cards = [], idx = [], width = 0;
+
+    const change = f => { const o = structuredClone(v.last.o); f(o); v.last.o = D.clean({ ...o, set: true }); O.keep(v.last.srcId, v.last.o); draw(); };
+    const cols = () => v.last.table.cols.map(c => [c, c]);
+    const pick = (list, value, label, fn, none) => { const s = mk("select", "", null, { "aria-label": label, title: label }); if (none !== undefined) s.append(new Option(none, "")); s.append(...list.map(([k, t]) => new Option(t, k))); if (value && !list.some(([k]) => k === value)) s.append(new Option("⚠ " + value, value)); s.value = value; s.onchange = () => fn(s.value); return s; };
+    const TYPE = () => ({ bar: T("Cột"), line: T("Đường"), pie: T("Tròn"), scatter: T("Phân tán"), table: T("Bảng tổng hợp") });
+    const OP = () => ({ eq: "=", ne: "≠", has: T("chứa"), gt: ">", ge: "≥", lt: "<", le: "≤", empty: T("trống"), filled: T("không trống") });
+    const ERR = r => ({ missing: T("Cột không còn trong bảng: {list} — chọn cột khác.", { list: (r.gone || []).join(", ") }), nox: T("Chọn cột cho trục X."), noy: T("Chọn cột giá trị."), norows: T("Không có dòng nào khớp bộ lọc."), negative: T("Có giá trị âm — biểu đồ tròn không vẽ được, xem bảng số liệu hoặc đổi sang cột."), zero: T("Tổng bằng 0 — không có gì để vẽ."), nonum: T("Không có cặp X, Y nào là số.") })[r.error];
+
+    function filterRow(f, i) {
+      const r = mk("div", "rcn-row"), set = (k, x) => change(o => { o.filters[i][k] = x; }), val = mk("input", "dash-val", null, { type: "text", value: f.v, spellcheck: false, "aria-label": T("Giá trị lọc") });
+      val.onchange = () => set("v", val.value);
+      r.append(pick(cols(), f.col, T("Cột lọc"), x => set("col", x)), pick(Object.entries(OP()), f.op, T("Phép lọc"), x => set("op", x)), ...(D.BARE.includes(f.op) ? [] : [val]), Object.assign(button("✕", () => change(o => o.filters.splice(i, 1)), T("Bỏ bộ lọc này")), { ariaLabel: T("Bỏ bộ lọc này") }));
+      return r;
+    }
+
+    function card(c, i) {
+      const el = mk("section", "dash-card"), head = mk("div", "dash-head"), name = mk("input", "dash-title", null, { type: "text", value: c.title, placeholder: X.title(c), maxLength: 100, "aria-label": T("Tiêu đề biểu đồ") }), set = (k, x) => change(o => { o.charts[i][k] = x; }), row = mk("div", "dash-opts"), body = mk("div", "dash-body");
+      name.onchange = () => set("title", name.value.trim());
+      const move = (d, text, label) => Object.assign(button(text, () => change(o => { const [x] = o.charts.splice(i, 1); o.charts.splice(i + d, 0, x); }), label), { ariaLabel: label, disabled: i + d < 0 || i + d >= v.last.o.charts.length });
+      head.append(name, move(-1, "↑", T("Lên trước")), move(1, "↓", T("Xuống sau")), Object.assign(button("✕", () => change(o => o.charts.splice(i, 1)), T("Bỏ biểu đồ này")), { ariaLabel: T("Bỏ biểu đồ này") }));
+      const lab = (t, e) => { const l = mk("label", "rcn-f"); l.append(mk("span", "", t), e); return l; };
+      row.append(pick(Object.entries(TYPE()), c.type, T("Loại biểu đồ"), x => set("type", x)), lab("X", pick(cols(), c.x, T("Trục X"), x => set("x", x))));
+      if (c.type !== "scatter") row.append(pick(D.AGG.map(a => [a, a.toUpperCase()]), c.agg, T("Phép gộp"), x => set("agg", x)));
+      row.append(lab("Y", pick(cols(), c.y, T("Giá trị"), x => set("y", x), c.type === "scatter" ? "—" : T("(số dòng)"))));
+      if (c.type !== "pie") row.append(lab(T("Nhóm"), pick(cols(), c.g, T("Nhóm theo"), x => set("g", x), "—")));
+      if (["bar", "table", "pie"].includes(c.type)) row.append(lab(T("Sắp"), pick([["value", T("lớn trước")], ["label", T("theo tên")], ["source", T("như nguồn")]], c.sort, T("Sắp xếp"), x => set("sort", x))));
+      el.append(head, row, body);
+      paint(body, c, i);
+      return el;
+    }
+
+    function paint(body, c, i) {
+      const r = D.chart(v.last.table, idx, c), n = I18n.num, kids = [];
+      cards[i] = { c, r };
+      if (r.error) kids.push(mk("div", "dash-err", ERR(r)));
+      if (r.points) {
+        if (!r.error && c.type !== "table") kids.push(picture(r, c, i));
+        const facts = [c.type === "scatter" ? T("{n} điểm", { n: n(r.rows) }) : T("Toàn bộ {n} dòng: {agg} = {v}", { n: n(r.rows), agg: c.agg.toUpperCase(), v: r.total == null ? "—" : X.num(r.total) }), ...r.notes.map(X.note)];
+        kids.push(mk("div", "dash-note", facts.join(" · ")));
+        if (r.points.length || r.dots?.length) {
+          const d = mk("details", "tc-more", null, { open: c.type === "table" || !!r.error }), box = mk("div", "dg-scroll");
+          d.append(mk("summary", "", T("Bảng số liệu")), box);
+          const fill = () => { if (d.open && !box.firstChild) box.append(numbers(r, c)); };
+          d.ontoggle = fill; fill();
+          kids.push(d);
+        }
+      }
+      body.replaceChildren(...kids);
+    }
+    function numbers(r, c) {
+      const [head, ...rows] = D.rowsTable(r, c, X.label), tb = mk("table", "rx-tab"), h = mk("tr");
+      h.append(...head.map(x => mk("th", "", x))); tb.append(h);
+      PowerUi.appendSliced(tb, rows, (row, k) => {
+        const tr = mk("tr");
+        row.forEach((x, j) => {
+          const td = mk("td", typeof x === "number" ? "sql-num" : x == null ? "rx-none" : "");
+          if (c.type !== "scatter" && j && x != null) { const b = button(X.num(x), () => open(r, c, r.points[k], j - 1), T("Xem các dòng tạo thành số này")); b.className = "dash-num"; td.append(b); } else td.textContent = x == null ? "—" : typeof x === "number" ? X.num(x) : x;
+          tr.append(td);
+        });
+        return tr;
+      });
+      return tb;
+    }
+
+    // One tab stop per picture: arrows walk the marks, Enter opens the rows.
+    function picture(r, c) {
+      const box = mk("div", "dash-pic", null, { tabIndex: 0, role: "group", "aria-label": X.title(c) + " — " + T("phím ← → đi từng điểm, Enter xem dòng nguồn") }), w = Math.max(260, (cardWidth() || 560) - 26), d = X.draw(r, c, w, DashSvg.VARS), svg = new DOMParser().parseFromString(d.svg, "image/svg+xml").documentElement;
+      svg.querySelectorAll("title").forEach(t => t.remove());
+      box.append(document.importNode(svg, true));
+      let on = -1;
+      const at = k => { box.querySelector(".on")?.classList.remove("on"); on = k; if (k < 0) { tip.hidden = true; return; } const m = d.marks[k], e = box.querySelector("[data-m='" + k + "']"), b = box.firstChild.getBoundingClientRect(), z = v.el.getBoundingClientRect(), s = b.width / (box.firstChild.viewBox.baseVal.width || 1); e?.classList.add("on"); tip.textContent = m.tip; tip.hidden = false; tip.style.left = Math.max(4, Math.min(z.width - tip.offsetWidth - 16, b.left - z.left + m.x * s + 10)) + "px"; tip.style.top = b.top - z.top + v.el.scrollTop + m.y * s - tip.offsetHeight - 8 + "px"; };
+      const near = e => { const hit = e.target.closest?.("[data-m]"); if (hit) return +hit.dataset.m; const b = box.firstChild.getBoundingClientRect(), s = b.width / box.firstChild.viewBox.baseVal.width, x = (e.clientX - b.left) / s, y = (e.clientY - b.top) / s; let best = -1, far = 24 * 24; if (r.type === "line" || r.type === "scatter") d.marks.forEach((m, k) => { const q = (m.x - x) ** 2 + (m.y - y) ** 2; if (q < far) { far = q; best = k; } }); return best; };
+      box.onpointermove = e => { const k = near(e); if (k !== on) at(k); };
+      box.onpointerleave = box.onblur = () => at(-1);
+      box.onclick = e => { const k = near(e); if (k >= 0) { at(k); return open(r, c, d.marks[k].p, d.marks[k].s); } };
+      box.onkeydown = e => {
+        const n = d.marks.length, go = { ArrowRight: on + 1, ArrowDown: on + 1, ArrowLeft: on < 0 ? n - 1 : on - 1, ArrowUp: on < 0 ? n - 1 : on - 1, Home: 0, End: n - 1 }[e.key];
+        if (go !== undefined) { e.preventDefault(); at((go + n) % n); } else if (e.key === "Enter" && on >= 0) { e.preventDefault(); open(r, c, d.marks[on].p, d.marks[on].s); } else if (e.key === "Escape") at(-1);
+      };
+      return box;
+    }
+
+    function open(r, c, pt, s) {
+      const t = v.last.table, list = r.type === "scatter" ? [pt.row] : D.rowsOf(t, idx, c, r, pt, r.series[s].k), n = I18n.num, head = mk("div", "trc-head"), tb = mk("table", "rx-tab"), h = mk("tr"), box = mk("div", "dg-scroll");
+      const what = r.type === "scatter" ? X.title(c) : X.label(pt.k) + (r.series.length > 1 ? " · " + X.label(r.series[s].k) : "");
+      head.append(mk("h3", "", what), mk("span", "lp-muted", T("{n} dòng nguồn", { n: n(list.length) }) + (list.length > ROWS ? " · " + T("hiện {n} dòng đầu", { n: n(ROWS) }) : "")), button(T("⧉ Mở thành tab"), () => Views.open(Docs.create({ kind: "temp", name: "dashboard-rows.csv", lang: "CSV", text: SqlTabsPure.toCsv(t.cols, list.map(i => t.rows[i])) }), Views.other(Views.where(p.doc)), true)), Object.assign(button("✕", () => drill.replaceChildren(), T("Đóng")), { ariaLabel: T("Đóng") }));
+      h.append(mk("th", "", "#"), ...t.cols.map(x => mk("th", "", x)));
+      tb.append(h, ...list.slice(0, ROWS).map(i => { const tr = mk("tr"); tr.append(mk("td", "sql-num", n(i + 1)), ...t.rows[i].map(x => mk("td", x == null ? "rx-none" : "", x == null ? "∅" : String(x).slice(0, 200)))); return tr; }));
+      box.append(tb);
+      tip.hidden = true;
+      drill.replaceChildren(head, box);
+      drill.scrollIntoView({ block: "nearest" });
+    }
+
+    const svgOf = i => X.draw(cards[i].r, cards[i].c, 900, DashSvg.LIGHT).svg, file = (c, e) => X.title(c).replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "_").slice(0, 80) + "." + e;
+    function exportHtml() {
+      const ok = cards.filter(x => x.r.points && (!x.r.error)), live = v.last.o.filters.filter(f => D.isLive(v.last.table, f)).length, used = [...new Set(ok.flatMap(x => [x.c.x, x.c.y, x.c.g].filter(Boolean)))];
+      if (!ok.length) { StatusBar.msg(T("Chưa có biểu đồ nào vẽ được."), "warn"); return; }
+      const info = T("{n} dòng sau lọc", { n: I18n.num(idx.length) }) + (live ? " · " + T("{n} bộ lọc", { n: live }) : "");
+      Views.open(Docs.create({ kind: "temp", name: "dashboard.html", lang: "HTML", text: X.page(ok, info) }), Views.other(Views.where(p.doc)), true);
+      StatusBar.msg(T("Đã mở trang để xem trước — file mang theo số liệu của {k} biểu đồ, từ các cột: {list}. Bấm 💾 Lưu để xuất.", { k: ok.length, list: used.join(", ") }) + (ok.some(x => x.c.type === "scatter") ? " " + T("Biểu đồ phân tán mang giá trị gốc của từng điểm.") : ""), "warn");
+    }
+
+    async function fillSaved(value = saved.value) {
+      let l = [];
+      try { l = await O.saved.all(); } catch { /* blocked storage: no saved configs */ }
+      saved.replaceChildren(new Option(T("Cấu hình đã lưu…"), ""), ...l.map(x => new Option(x.name, x.name)));
+      saved.value = l.some(x => x.name === value) ? value : "";
+    }
+    saved.onchange = async () => { if (!saved.value || !v.last?.table) return; try { const cfg = await O.saved.get(saved.value); if (cfg) change(o => Object.assign(o, cfg)); } catch (e) { StatusBar.msg(e.message, "bad"); } };
+    async function store() {
+      const name = (prompt(T("Tên cấu hình (lưu tên cột, tiêu đề và giá trị bộ lọc — không lưu dòng dữ liệu):"), saved.value) || "").trim().slice(0, 80);
+      if (!name) return;
+      await O.saved.store(name, O.config(v.last.o));
+      await fillSaved(name);
+      StatusBar.msg(T("✔ Đã lưu cấu hình “{name}”.", { name }), "good");
+    }
+    async function remove() {
+      const name = saved.value;
+      if (!name || !confirm(T("Xoá cấu hình “{name}”?", { name }))) return;
+      await O.saved.drop(name);
+      await fillSaved("");
+    }
+
+    function check() {
+      if (!v.last) return;
+      const s = O.state(v.last);
+      stale.hidden = !s;
+      stale.textContent = { "": "", gone: T("Tab nguồn đã đóng — biểu đồ đang dùng dữ liệu cũ, chọn nguồn khác ở trên."), changed: T("Dữ liệu nguồn đã đổi — bấm ↻ Làm mới."), sql: T("Câu SQL hoặc bảng nó đọc đã đổi — chạy lại SQL rồi bấm 📊 Dashboard ở đó.") }[s];
+      again.classList.toggle("main", s === "changed"); again.disabled = s === "gone";
+    }
+    const cardWidth = () => { const w = grid.clientWidth || 584; return w > 1000 ? (w - 36) / 2 : w - 24; };
+    function draw() {
+      const d = v.last, keepAt = v.el.scrollTop, all = [...v.el.querySelectorAll("select, input, button, .dash-pic")], focus = all.indexOf(document.activeElement);
+      drill.replaceChildren(); tip.hidden = true; cards = [];
+      [addF, addC, html, keep, drop, link].forEach(b => { b.disabled = !d.table; });
+      addC.disabled ||= d.o.charts.length >= D.MAX.charts; addF.disabled ||= d.o.filters.length >= D.MAX.filters;
+      if (!d.table) { filters.replaceChildren(); grid.replaceChildren(); info.textContent = T("Cần tab CSV / TSV / JSON-mảng hoặc xlsx để dựng dashboard."); return; }
+      const f = D.filter(d.table, d.o.filters);
+      idx = f.idx;
+      filters.replaceChildren(...d.o.filters.map(filterRow));
+      info.textContent = T("{name} · bản {hash} lúc {time}", { name: d.label, hash: String(d.hash).split(":")[0], time: new Date(d.time).toLocaleTimeString(I18n.lang === "vi" ? "vi-VN" : "en-GB") }) + " · " + T("{n} / {all} dòng sau lọc", { n: I18n.num(idx.length), all: I18n.num(d.table.rows.length) }) + (f.gone.length ? " · ⚠ " + T("bộ lọc bị bỏ vì không còn cột: {list}", { list: f.gone.join(", ") }) : "");
+      width = grid.clientWidth;
+      grid.replaceChildren(...d.o.charts.map(card));
+      d.o.charts.forEach((c, i) => { if (c.type === "table" || cards[i].r.error) return; const foot = mk("div", "dash-foot"); foot.append(button("⬇ SVG", () => Dom.download(svgOf(i), file(c, "svg"), "image/svg+xml")), button("⬇ PNG", async () => Dom.download(await X.png(svgOf(i)), file(c, "png"), "image/png"))); grid.children[i].append(foot); });
+      v.el.scrollTop = keepAt;
+      if (focus >= 0) v.el.querySelectorAll("select, input, button, .dash-pic")[focus]?.focus({ preventScroll: true });
+      check();
+    }
+    function render() {
+      const d = v.last;
+      p.type.textContent = "Dashboard";
+      src.replaceChildren(new Option(d.name, d.srcId), ...d.tabs.filter(t => t.id !== d.srcId).map(t => new Option(t.name, t.id)));
+      src.value = d.srcId;
+      draw();
+    }
+    // The list of tabs may have grown since the last run.
+    src.onpointerdown = src.onfocus = () => { const d = v.last, have = new Set([...src.options].map(o => +o.value || o.value)); for (const t of SqlOp.dataTabs(null)) if (!have.has(t.id) && !have.has(String(t.id))) src.append(new Option(t.name, t.id)); void d; };
+    src.onchange = () => { const id = SqlOp.dataTabs(null).find(t => String(t.id) === src.value)?.id ?? v.last.tabs.find(t => String(t.id) === src.value)?.id; if (id !== undefined) O.retarget(v.last.o, id); };
+    v.labels = () => {
+      srcL.replaceChildren(T("Nguồn") + " ", src);
+      again.textContent = T("↻ Làm mới"); again.title = T("Đọc lại tab nguồn"); addF.textContent = T("+ Bộ lọc"); addC.textContent = T("+ Biểu đồ"); link.textContent = T("🔗 Link");
+      html.title = T("Mở trang HTML độc lập để xem trước: chỉ có số liệu trên biểu đồ, không có cột khác");
+      keep.title = T("Lưu cấu hình (không lưu dữ liệu)"); drop.title = T("Xoá cấu hình đang chọn"); keep.ariaLabel = keep.title; drop.ariaLabel = drop.title; saved.setAttribute("aria-label", T("Cấu hình đã lưu…"));
+      fillSaved();
+      if (v.last) render();
+    };
+    const fit = () => { if (v.last?.table && grid.clientWidth && Math.abs(grid.clientWidth - width) > 20) draw(); }, later = Dom.debounce(fit, 200), size = new ResizeObserver(() => width ? later() : fit());
+    size.observe(grid);
+    const clock = setInterval(() => { if (v.el.isConnected) check(); }, 1000);
+    v.destroy = () => { size.disconnect(); clearInterval(clock); };
+    v.show = d => { v.last = { ...d }; render(); return true; };
+    return v;
+  },
+};
+// Phase 23 demo content (labels in demo-samples-phase-23.js); all fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, l, text) => ({ n, l, t: text }), day = i => new Date(Date.UTC(2026, 10, 2 + i)).toISOString().slice(0, 10);
+  const SALES = "trade_id,trade_date,channel,symbol,qty,value\n" + Array.from({ length: 240 }, (_, i) => [1000 + i, day(Math.floor(i / 12)), ["Web", "App", "Broker"][i * 7 % 3], ["ACME", "BOLT", "CRUX", "DYNA", "EVOX", "FLUX"][i * 5 % 6], (i * 37 % 20 + 1) * 100, (i * 37 % 20 + 1) * (2000 + i * 13 % 700)].join(",")).join("\n") + "\n";
+  const BAD = "day,desk,pnl,note\n2026-12-01,Alpha,120,\n2026-12-02,Beta,-80,<b>bold</b>\n2026-12-03,Alpha,n/a,\n,Beta,40,no date\n2026-12-07,<img src=x>,0,zero is a value\n2026-12-08,,,blank\n31/02/2026,Alpha,15,bad date\n2026-12-09,Alpha,60,\n";
+  return {
+    "dashboard-sales": { payload: () => ({ v: 1, views: [[t("trades.csv", "CSV", SALES)], []], run: "dashboard", opts: { set: true, filters: [], charts: [{ type: "line", x: "trade_date", y: "value", g: "channel", agg: "sum" }, { type: "bar", x: "symbol", y: "value", agg: "sum" }, { type: "pie", x: "channel", agg: "count" }, { type: "scatter", x: "qty", y: "value", g: "channel" }, { type: "table", x: "symbol", g: "channel", y: "qty", agg: "sum" }] } }) },
+    "dashboard-errors": { payload: () => ({ v: 1, views: [[t("pnl.csv", "CSV", BAD)], []], run: "dashboard", opts: { set: true, filters: [], charts: [{ type: "line", x: "day", y: "pnl", agg: "sum" }, { type: "bar", x: "desk", y: "pnl", agg: "sum" }, { type: "pie", x: "desk", y: "pnl", agg: "sum" }, { type: "bar", x: "region", y: "pnl", agg: "sum" }] } }) },
+  };
+})());
+// Phase 24: knowledge base on top of the notes.
+// English for the lazy part of phase 24 (knowledge base).
+I18n.add({
+  "Đồ thị liên kết chạy trên một ghi chú.": "The link graph runs on a note.",
+  "Ghi chú có mật khẩu không vào đồ thị liên kết.": "Notes with a password stay out of the link graph.",
+  "{n} ghi chú, {k} liên kết.": "{n} notes, {k} links.",
+  "{n} ghi chú có mật khẩu không đưa vào.": "{n} notes with a password are left out.",
+  "Đồ thị liên kết — danh sách tương đương ở bên dưới": "Link graph — the same data is listed below",
+  "Khoảng cách": "Distance",
+  "Liên kết gãy / chưa rõ đích": "Broken / unclear links",
+  "{n} khớp ô tìm.": "{n} match the search.",
+  "Hình vẽ {n} ghi chú gần nhất, danh sách có đủ.": "The picture shows the {n} nearest notes, the list has them all.",
+  "Cách 1 liên kết": "1 link away",
+  "Cách ≤ 2": "≤ 2 links away",
+  "Cách ≤ 3": "≤ 3 links away",
+  "Tất cả ghi chú": "All notes",
+  "Độ sâu tính từ ghi chú đang chọn": "Depth from the current note",
+  "Tìm tên hoặc #tag…": "Find a name or #tag…",
+  "Vừa khung": "Fit to view",
+  "Dựng lại từ ghi chú hiện tại": "Rebuild from the notes as they are now",
+  "Đồ thị ghi chú": "Note graph",
+  "… còn {n} dòng nữa": "… {n} more lines",
+  "{n} ghi chú khớp": "{n} matching notes",
+  "Không có ghi chú nào khớp.": "No matching notes.",
+  "Bỏ lọc tag": "Clear the tag filter",
+  "Không có ghi chú nào mang tag này.": "No note has this tag.",
+  "nhiều ghi chú cùng tên": "several notes share the name",
+  "đã xoá": "deleted",
+  "chưa có": "not written yet",
+  "Liên kết ngược (Backlinks)": "Backlinks",
+  "Liên kết đi": "Links from this note",
+  "Đổi ghi chú đích": "Change the target note",
+  "Ghi chú đang khoá.": "This note is locked.",
+  "Mở một ghi chú để xem liên kết của nó.": "Open a note to see its links.",
+  "Checklist chưa xong": "Open checklist items",
+  "Lọc theo tag này": "Filter by this tag",
+  "{n} ghi chú quá 512 KB — chỉ đọc liên kết, tag, checklist ở phần đầu.": "{n} notes are over 512 KB — links, tags and checklist items are read from the first part only.",
+  "Không có ghi chú nào xuất được.": "No notes to export.",
+  "Xuất ghi chú thành website": "Export notes as a website",
+  "Ghi chú của tôi": "My notes",
+  "Tiêu đề website": "Site title",
+  "⬇ Tải ZIP": "⬇ Download ZIP",
+  "{n} / {all} ghi chú được chọn.": "{n} / {all} notes selected.",
+  "có vẻ chứa mật khẩu / token": "seems to contain a password / token",
+  "Bỏ chọn": "Select none",
+  "Trang HTML tĩnh, mở được khi không có mạng, không có script. Liên kết tới ghi chú không được chọn sẽ bị thay bằng chữ trung tính.": "Static HTML pages that open offline and carry no script. Links to notes you leave out are replaced by a neutral text.",
+  "Mục lục": "Contents",
+  "Liên kết thiếu": "Missing links",
+  "{n} liên kết tới ghi chú không có trong bản xuất.": "{n} links go to notes that are not in this export.",
+  "(ghi chú không kèm theo)": "(note not included)",
+  "⬇ Đã xuất {n} ghi chú · {m} liên kết thiếu · {k} liên kết tới ghi chú không kèm theo.": "⬇ Exported {n} notes · {m} missing links · {k} links to notes not included.",
+  "⚠ Tên của {n} ghi chú không kèm theo vẫn xuất hiện trong nội dung người viết gõ tay — kiểm lại trước khi gửi.": "⚠ The names of {n} notes not included still appear in text typed by hand — check before sending.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 24: notes panel, link graph, site export. */\n.nt-cur { margin:6px 8px 2px; font-size:calc(13px * var(--ui-k, 1)); overflow-wrap:anywhere; } .nt-bad { color:var(--warn) !important; overflow-wrap:anywhere; }\n.pv-ngraph { overflow:auto; display:flex; flex-direction:column; gap:6px; background:var(--bg); color:var(--ink); min-height:0; font-size:calc(13px * var(--ui-k, 1)); }\n.pv-ngraph > * { flex:none; } .pv-ngraph .sql-info { padding:0 12px; } .pv-ngraph .dq-input { max-width:16em; }\n.ng-pic { margin:0 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); touch-action:pan-y; cursor:grab; } .ng-pic:empty { display:none; }\n.ng-pic svg { display:block; width:100%; height:min(58vh, 460px); }\n.ng-edge { fill:none; stroke:var(--muted); stroke-width:1; opacity:.55; } .ng-hit { fill:transparent; } .ng-dot { fill:var(--acc); stroke:var(--panel); stroke-width:2; }\n.ng-node { cursor:pointer; } .ng-node text { font-size:11px; fill:var(--ink); paint-order:stroke; stroke:var(--panel); stroke-width:3px; } .ng-node.me .ng-dot { fill:var(--warn); } .ng-node.me text { font-weight:700; } .ng-node:hover .ng-dot { stroke:var(--ink); } .ng-node.off { opacity:.15; }\n.ng-list { padding:0 12px 16px; } .ng-list td button { border:0; background:none; padding:0; color:var(--acc); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; }\ndialog.nst-dlg[open] { width:min(640px, calc(100vw - 16px)); max-height:90dvh; display:flex; flex-direction:column; gap:8px; padding:12px; } .nst-dlg p { margin:0; }\n.nst-list { flex:1 1 auto; min-height:8em; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:4px 8px; } .nst-list label { display:block; padding:3px 0; overflow-wrap:anywhere; } .nst-dlg input[type=text], .nst-dlg input[type=search] { flex:1 1 12em; min-width:0; }\n@media (max-width:640px) { .pv-ngraph .sql-actions button, .pv-ngraph select, .pv-ngraph .dq-input, .nst-dlg input[type=text], .nst-dlg input[type=search] { min-height:36px; min-width:36px; font-size:calc(16px * var(--ui-k, 1)); } .nst-list label, .ng-list td button { min-height:32px; padding:6px 0; } }" }));
+// Notes index, pure (node test): one note → tags / links / open tasks with source lines; Vietnamese-aware search; links of all notes → edges and problems; nearest notes for the graph.
+const NoteScan = (() => {
+  const MAX_CHARS = 512 * 1024, MAX_ITEMS = 2000;
+
+  // Reads the same tree as the preview, so code, URLs and escaped characters count the same way in both.
+  function parse(text) {
+    const front = NoteRefs.front(text), out = { aliases: front.aliases, tags: front.tags.map(t => [t, 1]), links: [], tasks: [], cut: text.length > MAX_CHARS };
+    const walk = (nodes, line) => {
+      for (const n of nodes) {
+        if (!n || typeof n !== "object" || n.t === "pre" || n.t === "code" || n.t === "diagram") continue;
+        const at = n.ln || n.line || line;
+        if (n.wiki !== undefined && out.links.length < MAX_ITEMS) { const m = /^([^#|\\]*)(?:#([^|\\]*))?/.exec(n.wiki); out.links.push({ name: m[1].trim(), k: NoteRefs.key(m[1]), head: (m[2] || "").trim(), label: MdInline.text(n.c), line: at }); continue; }
+        if (n.tag && out.tags.length < MAX_ITEMS) { out.tags.push([n.tag.replace(/\/+$/, "").toLowerCase(), at]); continue; }
+        if (n.t === "li" && n.a?.class === "task" && n.c[0]?.t === "input" && !("checked" in n.c[0].a) && out.tasks.length < MAX_ITEMS) { const text = MdInline.text(n.c.slice(1).filter(x => typeof x === "string" || !/^(?:ul|ol)$/.test(x.t))).replace(/\s+/g, " ").trim(); if (text) out.tasks.push({ text, line: at }); }
+        if (n.c) walk(n.c, at);
+      }
+    };
+    walk(MdRender.parse(out.cut ? text.slice(0, MAX_CHARS) : text, { wiki: true }), 1);
+    return out;
+  }
+
+  // Typed without marks ⇒ marks do not matter ("ghi chu" finds "Ghi chú"); typed with marks ⇒ they do.
+  const lower = s => s.normalize("NFC").toLowerCase();
+  const bare = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\u0111/g, "d");
+  const foldFor = q => bare(q) === lower(q) ? bare : lower;
+  // → [{ line, text }] (first max lines), n = matching lines.
+  function find(text, q, max = 20) {
+    const f = foldFor(q), x = f(q.trim()), hits = [];
+    let n = 0;
+    if (!x || !f(text).includes(x)) return { hits, n };
+    text.split("\n").forEach((s, i) => { const at = f(s).indexOf(x); if (at < 0) return; if (n++ < max) hits.push({ line: i + 1, text: (at > 60 ? "…" + s.slice(at - 40) : s).trim().slice(0, 160) }); });
+    return { hits, n };
+  }
+
+  // notes: [{ id, name, refs, info }] → { edges: [{ from, to, line }], bad: [{ from, name, line, why }] }.
+  function relate(notes) {
+    const ids = new Set(notes.map(n => n.id)), by = new Map(), alias = new Map(), add = (m, k, id) => { if (k) { const l = m.get(k) || []; if (!l.includes(id)) m.set(k, [...l, id]); } };
+    for (const n of notes) { add(by, NoteRefs.key(n.name), n.id); n.info.aliases.forEach(a => add(alias, NoteRefs.key(a), n.id)); }
+    const edges = [], bad = [];
+    for (const n of notes) for (const l of n.info.links) {
+      const r = NoteRefs.resolve(n.refs, l.k, id => ids.has(id), k => by.get(k) || [], k => alias.get(k) || []);
+      if (r.id) edges.push({ from: n.id, to: r.id, line: l.line }); else bad.push({ from: n.id, name: l.name, line: l.line, why: r.many ? "many" : r.gone ? "gone" : "none" });
+    }
+    return { edges, bad };
+  }
+
+  // Notes within `depth` links of `center` (0 = all), nearest first; each note once, so loops end.
+  function near(ids, edges, center, depth) {
+    const next = new Map(ids.map(id => [id, []]));
+    for (const e of edges) if (e.from !== e.to && next.has(e.from) && next.has(e.to)) { next.get(e.from).push(e.to); next.get(e.to).push(e.from); }
+    const dist = new Map();
+    if (next.has(center)) {
+      dist.set(center, 0);
+      for (const id of dist.keys()) { const d = dist.get(id); if (depth && d >= depth) continue; for (const x of next.get(id)) if (!dist.has(x)) dist.set(x, d + 1); }
+    }
+    if (!depth || !next.has(center)) [...ids].sort((a, b) => next.get(b).length - next.get(a).length).forEach(id => { if (!dist.has(id)) dist.set(id, Infinity); });
+    return dist;
+  }
+
+  // Force layout, same picture every time: n points, links [i, j] → [[x, y]] around 0.
+  function layout(n, links, rounds = 160) {
+    const p = Array.from({ length: n }, (_, i) => { const r = 26 * Math.sqrt(i), a = i * 2.399963; return [r * Math.cos(a), r * Math.sin(a)]; }), L = 70;
+    for (let t = 0; t < rounds; t++) {
+      const cool = 14 * (1 - t / rounds) + 0.5, f = p.map(([x, y]) => [-x * 0.012, -y * 0.012]);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = p[i][0] - p[j][0] || 0.01, dy = p[i][1] - p[j][1] || 0.01, d2 = dx * dx + dy * dy; if (d2 > 160000) continue; const k = L * L * 0.6 / d2; f[i][0] += dx * k / 8; f[i][1] += dy * k / 8; f[j][0] -= dx * k / 8; f[j][1] -= dy * k / 8; }
+      for (const [i, j] of links) { const dx = p[j][0] - p[i][0], dy = p[j][1] - p[i][1], d = Math.hypot(dx, dy) || 1, k = (d - L) / d * 0.12; f[i][0] += dx * k; f[i][1] += dy * k; f[j][0] -= dx * k; f[j][1] -= dy * k; }
+      f.forEach(([x, y], i) => { const d = Math.hypot(x, y) || 1, s = Math.min(d, cool) / d; p[i][0] += x * s; p[i][1] += y * s; });
+    }
+    return p;
+  }
+
+  return { parse, find, relate, near, layout, bare };
+})();
+// Index of the notes, RAM only and rebuilt from the notes themselves: each update parses just the notes whose text changed. A locked note leaves it at once; an unlocked password note is searchable but flagged `secret` (never in the graph or an export).
+const NoteIndex = (() => {
+  const LINKED = new Set(["Markdown", "Plain Text"]), NONE = { aliases: [], tags: [], links: [], tasks: [], cut: false };
+  let recs = new Map(), running = null;
+  // Only a language someone chose (or a code file name) makes a note code; a guess from its text does not.
+  const isCode = d => d.lang ? !LINKED.has(d.lang) : d.detected.by === "ext" && !LINKED.has(d.detected.id);
+  const sigOf = d => d.state ? d.state.doc : d.text;
+  const pause = () => new Promise(r => setTimeout(r, 0));
+
+  Docs.on((type, d) => { if (type === "remove" || d.sealed) recs.delete(d.id); });
+
+  async function scan() {
+    let t = performance.now();
+    const next = new Map();
+    for (const d of Docs.notes()) {
+      if (d.sealed) continue;
+      const sig = sigOf(d), code = isCode(d), old = recs.get(d.id);
+      next.set(d.id, old && old.sig === sig && old.code === code ? old : { sig, code, info: code ? NONE : NoteScan.parse(Docs.text(d)) });
+      if (performance.now() - t > 12) { await pause(); t = performance.now(); }
+    }
+    // Locked or deleted while this scan waited.
+    for (const id of next.keys()) if (!Docs.get(id) || Docs.get(id).sealed) next.delete(id);
+    recs = next;
+  }
+  async function update() { while (running) await running; running = scan(); try { await running; } finally { running = null; } }
+
+  // [{ id, name, refs, info, secret }] of the notes that are not locked right now.
+  const list = () => [...recs].map(([id, r]) => { const d = Docs.get(id); return d && !d.sealed && d.kind === "note" ? { id, name: d.name, refs: d.refs, info: r.info, secret: !!d.crypt } : null; }).filter(Boolean);
+  const open = () => list().filter(n => !n.secret);
+
+  return { update, list, open, isCode, get size() { return recs.size; } };
+})();
+
+// Daily notes: one per local calendar day; the same day opens the same note even after a rename.
+const DailyNote = (() => {
+  const iso = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x, i) => String(x).padStart(i ? 2 : 4, "0")).join("-");
+  function open(date = new Date()) {
+    const day = iso(date), have = Docs.notes().find(d => d.daily === day) || Docs.notes().find(d => NoteRefs.key(d.name) === day);
+    const doc = have || Docs.create({ kind: "note", name: day, lang: "Markdown", daily: day, text: "# " + day + "\n\n- [ ] " });
+    NoteLinks.open(doc);
+    if (!have) { const v = Views.activeView(); v.dispatch({ selection: { anchor: v.state.doc.length } }); v.focus(); }
+    return doc;
+  }
+  return { open, iso };
+})();
+// "note-graph" op: links between notes around the source note as an SVG picture (depth, search, zoom, pan) plus the same data as a list. Password notes are left out; the result tab stores only the options.
+const NoteGraph = (() => {
+  const OP = "note-graph", DRAWN = 250;
+  const clean = o => ({ depth: [0, 1, 2, 3].includes(o?.depth) ? o.depth : 2 });
+  const opts = id => PowerUi.opts(id, OP, clean, () => clean({}));
+
+  async function run(t, c) {
+    const src = Docs.root(Docs.get(c.id)), o = opts(c.id), base = { kind: "notegraph", srcId: c.id, o };
+    const fail = msg => ({ text: "", view: { ...base, nodes: [], edges: [], bad: [] }, error: Object.assign(new Error(msg), { warn: true }) });
+    if (src.kind !== "note") return fail(T("Đồ thị liên kết chạy trên một ghi chú."));
+    if (src.crypt || src.sealed) return fail(T("Ghi chú có mật khẩu không vào đồ thị liên kết."));
+    await NoteIndex.update();
+    const notes = NoteIndex.open(), { edges, bad } = NoteScan.relate(notes), dist = NoteScan.near(notes.map(n => n.id), edges, src.id, o.depth), shown = new Set(dist.keys());
+    const inn = new Map(), outn = new Map(), seen = new Set(), lines = [];
+    for (const e of edges) if (shown.has(e.from) && shown.has(e.to) && e.from !== e.to && !seen.has(e.from + " " + e.to)) { seen.add(e.from + " " + e.to); lines.push([e.from, e.to]); inn.set(e.to, (inn.get(e.to) || 0) + 1); outn.set(e.from, (outn.get(e.from) || 0) + 1); }
+    const by = new Map(notes.map(n => [n.id, n])), nodes = [...dist].map(([id, d]) => ({ id, d, in: inn.get(id) || 0, out: outn.get(id) || 0, tags: [...new Set(by.get(id).info.tags.map(([x]) => x))] }));
+    const secret = Docs.notes().filter(d => d.crypt || d.sealed).length;
+    return { text: "", notes: [T("{n} ghi chú, {k} liên kết.", { n: I18n.num(nodes.length), k: I18n.num(lines.length) }), ...(secret ? [T("{n} ghi chú có mật khẩu không đưa vào.", { n: I18n.num(secret) })] : [])], view: { ...base, center: src.id, nodes, edges: lines, bad: bad.filter(b => shown.has(b.from)), secret } };
+  }
+  function set(srcId, o) { PowerUi.saveOpts(srcId, OP, clean(o)); return OutputLink.run(Docs.get(srcId), OP, true); }
+
+  // From the panel / Palette: around the note in use, else any note.
+  function start() {
+    const d = NotePanel.current() || Docs.notes().filter(x => !x.sealed && !x.crypt).sort((a, b) => b.updated - a.updated)[0];
+    if (!d) { StatusBar.msg(T("Chưa có ghi chú — bấm + để tạo."), "warn"); return; }
+    if (Views.where(d.id) < 0) NoteLinks.open(d);
+    return OutputLink.run(d, OP);
+  }
+  return { run, set, start, DRAWN };
+})();
+
+const PvNoteGraph = {
+  create(p) {
+    const { mk, button } = PowerUi, NS = "http://www.w3.org/2000/svg", v = { el: mk("div", "pv-ngraph"), tools: [], last: null };
+    const s = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const depth = mk("select"), find = mk("input", "dq-input", null, { type: "search", spellcheck: false }), info = mk("div", "sql-info", null, { role: "status" }), pic = mk("div", "ng-pic"), list = mk("div", "ng-list dg-scroll"), bar = mk("div", "sql-actions");
+    const zin = button("＋", () => zoom(0.8)), zout = button("−", () => zoom(1.25)), fit = button("⤢", () => { box = whole; view(); }), again = button("↻", () => NoteGraph.set(v.last.srcId, v.last.o));
+    bar.append(depth, find, zout, zin, fit, again);
+    v.el.append(bar, info, pic, list);
+    let svg = null, box = null, whole = null, drag = null;
+    const name = id => Docs.get(id)?.name ?? "";
+    const view = () => svg?.setAttribute("viewBox", box.map(x => x.toFixed(1)).join(" "));
+    function zoom(k, cx = 0.5, cy = 0.5) { if (!box) return; const w = Math.min(whole[2] * 2, Math.max(60, box[2] * k)), h = w * box[3] / box[2]; box = [box[0] + (box[2] - w) * cx, box[1] + (box[3] - h) * cy, w, h]; view(); }
+    pic.addEventListener("wheel", e => { if (!e.ctrlKey || !svg) return; e.preventDefault(); const r = svg.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.15 : 0.87, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+    pic.onpointerdown = e => { if (svg && e.isPrimary && !e.target.closest("[data-id]")) { drag = [e.clientX, e.clientY, ...box]; pic.setPointerCapture(e.pointerId); } };
+    pic.onpointermove = e => { if (!drag) return; const r = svg.getBoundingClientRect(), k = box[2] / r.width; box = [drag[2] - (e.clientX - drag[0]) * k, drag[3] - (e.clientY - drag[1]) * k, box[2], box[3]]; view(); };
+    pic.onpointerup = pic.onpointercancel = () => { drag = null; };
+    const open = id => { const d = Docs.get(id); if (d) NoteLinks.open(d, { from: Docs.get(v.last.srcId) }); };
+    pic.onclick = e => { const g = e.target.closest("[data-id]"); if (g) open(g.dataset.id); };
+
+    function draw() {
+      const d = v.last, some = d.nodes.slice(0, NoteGraph.DRAWN), at = new Map(some.map((n, i) => [n.id, i])), links = d.edges.filter(([a, b]) => at.has(a) && at.has(b)).map(([a, b]) => [at.get(a), at.get(b)]), P = NoteScan.layout(some.length, links);
+      if (!some.length) { pic.replaceChildren(); svg = null; return; }
+      const xs = P.map(q => q[0]), ys = P.map(q => q[1]), x0 = Math.min(...xs) - 60, y0 = Math.min(...ys) - 30, w = Math.max(320, Math.max(...xs) - x0 + 90), h = Math.max(200, Math.max(...ys) - y0 + 40);
+      svg = s("svg", { role: "img", "aria-label": T("Đồ thị liên kết — danh sách tương đương ở bên dưới") });
+      for (const [i, j] of links) { const [a, b] = [P[i], P[j]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, tx = b[0] - ux * 9, ty = b[1] - uy * 9; svg.append(s("path", { class: "ng-edge", d: `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}M${(tx - ux * 6 - uy * 3).toFixed(1)} ${(ty - uy * 6 + ux * 3).toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}L${(tx - ux * 6 + uy * 3).toFixed(1)} ${(ty - uy * 6 - ux * 3).toFixed(1)}` })); }
+      some.forEach((n, i) => { const g = s("g", { "data-id": n.id, class: "ng-node" + (n.id === d.center ? " me" : "") }), t = s("title", {}), x = s("text", { x: P[i][0].toFixed(1), y: (P[i][1] + 19).toFixed(1), "text-anchor": "middle" }); t.textContent = name(n.id) + " · ← " + n.in + " · → " + n.out; x.textContent = name(n.id).length > 22 ? name(n.id).slice(0, 21) + "…" : name(n.id); g.append(t, s("circle", { cx: P[i][0].toFixed(1), cy: P[i][1].toFixed(1), r: 14, class: "ng-hit" }), s("circle", { cx: P[i][0].toFixed(1), cy: P[i][1].toFixed(1), r: n.id === d.center ? 8 : 6, class: "ng-dot" }), x); svg.append(g); });
+      box = whole = [x0, y0, w, h]; view();
+      pic.replaceChildren(svg);
+    }
+
+    function table() {
+      const d = v.last, tb = mk("table", "rx-tab"), h = mk("tr");
+      h.append(...[T("Ghi chú"), T("Khoảng cách"), "←", "→", "Tag"].map(x => mk("th", "", x)));
+      tb.append(h);
+      PowerUi.appendSliced(tb, d.nodes, n => { const tr = mk("tr"), b = button(name(n.id), () => open(n.id)), td = mk("td"); tr.dataset.id = n.id; td.append(b); tr.append(td, mk("td", "sql-num", n.d === Infinity ? "—" : String(n.d)), mk("td", "sql-num", I18n.num(n.in)), mk("td", "sql-num", I18n.num(n.out)), mk("td", "", n.tags.map(t => "#" + t).join(" "))); mark(tr, n.id); return tr; });
+      list.replaceChildren(tb);
+      if (d.bad.length) { const bad = mk("details", "tc-more"); bad.append(mk("summary", "", T("Liên kết gãy / chưa rõ đích") + " (" + I18n.num(d.bad.length) + ")"), ...d.bad.slice(0, 200).map(b => mk("div", "nt-bad", "[[" + b.name + "]] — " + name(b.from) + ":" + b.line))); list.append(bad); }
+    }
+
+    // Search: matches stay bright in the picture, the list keeps only them.
+    const match = id => { const q = find.value.trim(); if (!q) return true; return q.startsWith("#") ? !!v.last.nodes.find(n => n.id === id)?.tags.some(t => t.startsWith(q.slice(1).toLowerCase())) : NoteScan.find(name(id), q).n > 0; };
+    const mark = (tr, id) => { tr.hidden = !match(id); };
+    function filter() {
+      svg?.querySelectorAll("[data-id]").forEach(g => g.classList.toggle("off", !match(g.dataset.id)));
+      list.querySelectorAll("tr[data-id]").forEach(tr => mark(tr, tr.dataset.id));
+      const d = v.last, n = d.nodes.filter(x => match(x.id)).length;
+      info.textContent = T("{n} ghi chú, {k} liên kết.", { n: I18n.num(d.nodes.length), k: I18n.num(d.edges.length) }) + (find.value.trim() ? " " + T("{n} khớp ô tìm.", { n: I18n.num(n) }) : "") + (d.nodes.length > NoteGraph.DRAWN ? " " + T("Hình vẽ {n} ghi chú gần nhất, danh sách có đủ.", { n: NoteGraph.DRAWN }) : "") + (d.secret ? " " + T("{n} ghi chú có mật khẩu không đưa vào.", { n: I18n.num(d.secret) }) : "");
+    }
+    find.oninput = Dom.debounce(() => { if (v.last?.center) filter(); }, 150);
+    depth.onchange = () => NoteGraph.set(v.last.srcId, { ...v.last.o, depth: +depth.value });
+
+    v.labels = () => {
+      depth.replaceChildren(...[[1, T("Cách 1 liên kết")], [2, T("Cách ≤ 2")], [3, T("Cách ≤ 3")], [0, T("Tất cả ghi chú")]].map(([k, t]) => new Option(t, k)));
+      depth.title = T("Độ sâu tính từ ghi chú đang chọn"); depth.setAttribute("aria-label", depth.title);
+      find.placeholder = T("Tìm tên hoặc #tag…"); find.setAttribute("aria-label", find.placeholder);
+      for (const [b, t] of [[zin, T("Phóng to")], [zout, T("Thu nhỏ")], [fit, T("Vừa khung")], [again, T("Dựng lại từ ghi chú hiện tại")]]) { b.title = t; b.ariaLabel = t; }
+      p.type.textContent = T("Đồ thị ghi chú");
+      if (v.last) render();
+    };
+    function render() { const d = v.last; depth.value = d.o.depth; if (!d.center) { pic.replaceChildren(); list.replaceChildren(); info.textContent = ""; svg = null; return; } draw(); table(); filter(); }
+    v.show = d => { v.last = d; render(); return true; };
+    // A note locked, deleted or renamed: drop it from the screen, then draw again.
+    const off = Docs.on((type, d) => { if (type === "edit" || d.kind !== "note" || !v.last?.center) return; const gone = !Docs.get(d.id) || d.sealed || d.crypt; if (gone && v.last.nodes.some(n => n.id === d.id)) { pic.replaceChildren(); list.replaceChildren(); } if (gone || type === "rename") later(); });
+    const later = Dom.debounce(() => { const src = Docs.get(v.last?.srcId); if (src) OutputLink.run(src, "note-graph", true); }, 200);
+    v.destroy = off;
+    return v;
+  },
+};
+// Chosen notes → static offline site (ZIP of HTML pages, no script, no remote load). A link to a note that is not in the export becomes a neutral placeholder, so its title does not travel.
+const NoteSitePure = (() => {
+  const MENU_MAX = 200, LINK = /\[\[([^[\]|#\\\n]{1,200})(#[^[\]|\n]{0,200})?((?:\\?\|[^[\]\n]{0,300})?)\]\]/g;
+  const CSS = "body{font:15px/1.6 system-ui,'Segoe UI',sans-serif;margin:0;color:#0f172a;background:#fff;display:flex}nav{flex:0 0 240px;padding:16px;border-right:1px solid #cbd5e1;min-height:100vh;box-sizing:border-box;overflow-wrap:anywhere}nav ul{list-style:none;margin:8px 0;padding:0}nav a[aria-current]{font-weight:700}main{flex:1;min-width:0;max-width:860px;padding:16px 28px 60px;overflow-wrap:anywhere}a{color:#0e7490}pre{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:10px;overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:4px 8px}img{max-width:100%}.m{color:#64748b}@media(max-width:700px){body{display:block}nav{min-height:0;border-right:0;border-bottom:1px solid #cbd5e1}}";
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const slug = s => NoteScan.bare(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "note";
+  const headSlug = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-");
+
+  // notes: [{ id, name, text, code }] (code = shown as is); resolve(id, key) → { id } | { gone } | { many } | { none }; w: { title, menu, missing, left(n), lost, none, lang }.
+  function build(notes, resolve, w) {
+    const page = new Map(notes.map((n, i) => [n.id, String(i + 1).padStart(3, "0") + "-" + slug(n.name) + ".html"])), missing = [];
+    let left = 0;
+    const shell = (title, body, cur) => `<!doctype html>\n<html lang="${w.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><title>${esc(title)}</title><style>${CSS}</style></head><body><nav><a href="index.html"${cur ? "" : ' aria-current="page"'}>${esc(w.menu)}</a>${notes.length <= MENU_MAX && cur ? menu(cur) : ""}</nav><main>${body}</main></body></html>\n`;
+    const menu = cur => "<ul>" + notes.map(n => `<li><a href="${page.get(n.id)}"${n.id === cur ? ' aria-current="page"' : ""}>${esc(n.name)}</a></li>`).join("") + "</ul>";
+    const files = notes.map(n => {
+      // Left-out targets go before parsing, so code blocks and labels lose the title too.
+      const text = n.text.slice(!n.code && NoteRefs.front(n.text).lines ? n.text.split("\n").slice(0, NoteRefs.front(n.text).lines).join("\n").length : 0).replace(LINK, (m, name) => { const r = resolve(n.id, NoteRefs.key(name)); if (r.none || r.gone || (r.id && page.has(r.id))) return m; left++; return w.lost; });
+      const fix = nodes => nodes.map(x => {
+        if (!x || typeof x !== "object") return x;
+        if (x.t === "diagram") return { t: "pre", c: [{ t: "code", c: [x.code] }] };
+        if (x.wiki !== undefined) {
+          const m = /^([^#|\\]*)(?:#([^|\\]*))?/.exec(x.wiki), r = resolve(n.id, NoteRefs.key(m[1]));
+          if (r.id) return { t: "a", a: { href: page.get(r.id) + (m[2] ? "#" + encodeURIComponent(headSlug(m[2])) : "") }, c: x.c };
+          missing.push({ from: n, name: m[1].trim() });
+          return { t: "em", c: [...x.c, " (" + w.none + ")"] };
+        }
+        return { ...x, ...(x.slug ? { a: { ...x.a, id: x.slug } } : {}), ...(x.c ? { c: fix(x.c) } : {}) };
+      });
+      return { name: page.get(n.id), text: shell(n.name, `<p class="m">${esc(n.name)}</p>` + MdRender.toHtml(n.code ? [{ t: "pre", c: [{ t: "code", c: [text] }] }] : fix(MdRender.parse(text, { wiki: true }))), n.id) };
+    });
+    const lost = missing.length ? `<h2>${esc(w.missing)}</h2><ul>${missing.map(m => `<li>${esc(m.name)} ← <a href="${page.get(m.from.id)}">${esc(m.from.name)}</a></li>`).join("")}</ul>` : "";
+    files.unshift({ name: "index.html", text: shell(w.title, `<h1>${esc(w.title)}</h1>` + menu("") + lost + (left ? `<p class="m">${esc(w.left(left))}</p>` : ""), "") });
+    return { files, missing, left };
+  }
+  return { build, slug, esc };
+})();
+
+const NoteSite = (() => {
+  const { mk, button } = PowerUi;
+  // Same patterns as the anonymiser: tokens, keys, passwords.
+  const risky = t => SmartAnonPure.RULES.some(r => (r.kind === "jwt" || r.kind === "secret") && new RegExp(r.re.source, r.re.flags.replace("g", "")).test(t));
+
+  async function dialog() {
+    await NoteIndex.update();
+    const all = NoteIndex.open().map(n => ({ ...n, tags: new Set(n.info.tags.map(([t]) => t)), risk: risky(Docs.text(Docs.get(n.id))) })).sort((a, b) => a.name.localeCompare(b.name)), secret = Docs.notes().filter(d => d.crypt || d.sealed);
+    if (!all.length) { StatusBar.msg(T("Không có ghi chú nào xuất được."), "warn"); return; }
+    const dlg = mk("dialog", "qp nst-dlg", null, { "aria-label": T("Xuất ghi chú thành website") }), on = new Set(all.filter(n => !n.risk).map(n => n.id)), find = mk("input", "", null, { type: "search", placeholder: T("Tìm tên hoặc #tag…"), "aria-label": T("Tìm tên hoặc #tag…") }), title = mk("input", "", null, { type: "text", value: T("Ghi chú của tôi"), maxLength: 100, "aria-label": T("Tiêu đề website") }), list = mk("div", "nst-list"), count = mk("p", "rpv-status", null, { role: "status" }), save = button(T("⬇ Tải ZIP"), () => go());
+    save.className = "main";
+    const shown = () => { const q = find.value.trim(); return all.filter(n => !q || (q.startsWith("#") ? [...n.tags].some(t => t.startsWith(q.slice(1).toLowerCase())) : NoteScan.find(n.name, q).n)); };
+    const sum = () => { count.textContent = T("{n} / {all} ghi chú được chọn.", { n: I18n.num(on.size), all: I18n.num(all.length) }) + (secret.length ? " " + T("{n} ghi chú có mật khẩu không đưa vào.", { n: I18n.num(secret.length) }) : ""); save.disabled = !on.size; };
+    const draw = () => { list.replaceChildren(); PowerUi.appendSliced(list, shown(), n => { const l = mk("label", "chk"), c = mk("input", "", null, { type: "checkbox", checked: on.has(n.id) }); c.onchange = () => { if (c.checked) on.add(n.id); else on.delete(n.id); sum(); }; l.append(c, " " + n.name + (n.risk ? " — ⚠ " + T("có vẻ chứa mật khẩu / token") : "")); return l; }, list); sum(); };
+    const each = fn => () => { shown().forEach(n => fn(n.id)); draw(); };
+    find.oninput = Dom.debounce(draw, 150);
+    const row = mk("div", "rpv-head"), foot = mk("div", "rpv-foot");
+    row.append(find, button(T("Chọn hết"), each(id => on.add(id))), button(T("Bỏ chọn"), each(id => on.delete(id))));
+    foot.append(title, save, button(T("Huỷ"), () => dlg.close()));
+    dlg.append(mk("b", "", T("Xuất ghi chú thành website")), mk("p", "muted", T("Trang HTML tĩnh, mở được khi không có mạng, không có script. Liên kết tới ghi chú không được chọn sẽ bị thay bằng chữ trung tính.")), row, list, count, foot);
+    dlg.addEventListener("close", () => dlg.remove());
+    async function go() {
+      const pick = all.filter(n => on.has(n.id)).map(n => Docs.get(n.id)).filter(d => d && !d.crypt && !d.sealed).map(d => ({ id: d.id, name: d.name, text: Docs.text(d), code: NoteIndex.isCode(d) || ["JSON", "XML", "CSV"].includes(Docs.effectiveLang(d)) }));
+      dlg.close();
+      const r = NoteSitePure.build(pick, (id, k) => NoteLinks.resolve(Docs.get(id), k), { title: title.value.trim() || T("Ghi chú của tôi"), menu: T("Mục lục"), missing: T("Liên kết thiếu"), left: n => T("{n} liên kết tới ghi chú không có trong bản xuất.", { n }), lost: T("(ghi chú không kèm theo)"), none: T("chưa có"), lang: I18n.lang });
+      const enc = new TextEncoder(), told = Docs.notes().filter(d => !pick.some(x => x.id === d.id) && d.name.length > 3 && r.files.some(f => f.text.includes(d.name) || f.text.includes(NoteSitePure.esc(d.name)))).length;
+      Dom.download(await Zip.create(r.files.map(f => ({ name: f.name, data: enc.encode(f.text) }))), "notes-site-" + DailyNote.iso(new Date()) + ".zip", "application/zip");
+      StatusBar.msg(T("⬇ Đã xuất {n} ghi chú · {m} liên kết thiếu · {k} liên kết tới ghi chú không kèm theo.", { n: I18n.num(pick.length), m: I18n.num(r.missing.length), k: I18n.num(r.left) }) + (told ? " " + T("⚠ Tên của {n} ghi chú không kèm theo vẫn xuất hiện trong nội dung người viết gõ tay — kiểm lại trước khi gửi.", { n: told }) : ""), told ? "warn" : "good");
+    }
+    document.body.append(dlg);
+    draw();
+    dlg.showModal();
+  }
+  return { dialog, risky };
+})();
+// 📓 Notes side panel: full-text search, tag filter, backlinks and links of the note in use, open checklist items, broken links. Nothing it shows is stored.
+const NotePanel = (() => {
+  const L = SidePanelList, el = L.el, box = $("ntList"), find = $("ntFind"), folded = new Set(["tags", "bad"]), MAX = 300;
+  let tag = "", turn = 0;
+  const visible = () => L.visible("notes");
+  const go = (id, line) => { const d = Docs.get(id); if (d) NoteLinks.open(d, { line }); };
+
+  // The note in use: the active tab, or the source of the active result / preview.
+  function current() {
+    const d = Views.activeDoc(), s = d && (d.kind === "output" ? Docs.get(d.link?.src) : Docs.root(d));
+    return s?.kind === "note" ? s : null;
+  }
+  const lineOf = (id, n) => { const d = Docs.get(id); return (d ? Docs.text(d).split("\n")[n - 1] || "" : "").trim().slice(0, 160); };
+  const hit = (id, text, line, acts = []) => L.row([text || "—", el("small", "", "  :" + line)], { title: Docs.get(id)?.name + ":" + line, onclick: () => go(id, line), acts });
+  const cap = (items, n) => n > items.length ? [...items, L.empty(T("… còn {n} dòng nữa", { n: I18n.num(n - items.length) }))] : items;
+  const group = (key, label, items, n = items.length, acts = []) => L.group({ key, label, count: n, folded, items: cap(items, n), acts });
+  const byNote = (list, row) => { const m = new Map(); for (const x of list) m.set(x.id, [...(m.get(x.id) || []), x]); return [...m].map(([id, xs]) => group("n:" + id, "📝 " + Docs.get(id).name, xs.slice(0, 50).map(row), xs.length)); };
+
+  function searched(notes, q) {
+    const out = [];
+    let n = 0;
+    for (const x of notes) {
+      const r = NoteScan.find(Docs.text(Docs.get(x.id)), q), named = NoteScan.find(x.name, q).n;
+      if (!r.n && !named) continue;
+      n++;
+      if (out.length < 100) out.push(group("s:" + x.id, "📝 " + x.name, r.hits.map(h => hit(x.id, h.text, h.line)), r.n, [L.act("↗", T("Mở ghi chú"), () => go(x.id, 0))]));
+    }
+    return out.length ? [L.empty(T("{n} ghi chú khớp", { n: I18n.num(n) })), ...out] : [L.empty(T("Không có ghi chú nào khớp."))];
+  }
+
+  function tagged(notes) {
+    const list = notes.flatMap(x => x.info.tags.filter(([t]) => t === tag || t.startsWith(tag + "/")).map(([, line]) => ({ id: x.id, line })));
+    const head = L.row("🏷 #" + tag, { title: T("Bỏ lọc tag"), onclick: () => { tag = ""; render(); }, acts: [L.act("✕", T("Bỏ lọc tag"), () => { tag = ""; render(); })] });
+    return [head, ...(list.length ? byNote(list, h => hit(h.id, lineOf(h.id, h.line), h.line)) : [L.empty(T("Không có ghi chú nào mang tag này."))])];
+  }
+
+  const WHY = () => ({ many: T("nhiều ghi chú cùng tên"), gone: T("đã xoá"), none: T("chưa có") });
+  function overview(notes) {
+    const cur = current(), { edges, bad } = NoteScan.relate(notes), out = [], why = WHY(), name = id => Docs.get(id)?.name || "";
+    if (cur && !cur.sealed) {
+      const me = notes.find(x => x.id === cur.id), back = edges.filter(e => e.to === cur.id && e.from !== cur.id);
+      out.push(el("h4", "nt-cur", "📝 " + cur.name));
+      out.push(group("back", T("Liên kết ngược (Backlinks)"), back.slice(0, MAX).map(e => L.row([name(e.from), el("small", "", "  " + lineOf(e.from, e.line))], { title: name(e.from) + ":" + e.line, onclick: () => go(e.from, e.line) })), back.length));
+      const links = (me?.info.links || []).map(l => ({ l, r: NoteLinks.resolve(cur, l.k) }));
+      out.push(group("links", T("Liên kết đi"), links.slice(0, MAX).map(({ l, r }) => L.row(["→ " + (r.id ? name(r.id) : l.name), el("small", r.id ? "" : "nt-bad", "  " + (r.id ? ":" + l.line : why[r.many ? "many" : r.gone ? "gone" : "none"]))],
+        { title: "[[" + l.name + "]] :" + l.line, onclick: () => NoteLinks.follow(cur.id, l.name + (l.head ? "#" + l.head : "")), acts: [L.act("⇄", T("Đổi ghi chú đích"), () => NoteLinks.choose(cur, l.name))] })), links.length));
+    } else out.push(L.empty(cur ? T("Ghi chú đang khoá.") : T("Mở một ghi chú để xem liên kết của nó.")));
+    const tasks = notes.flatMap(x => x.info.tasks.map(t => ({ id: x.id, ...t })));
+    out.push(group("tasks", T("Checklist chưa xong"), tasks.slice(0, MAX).map(t => L.row(["☐ " + (t.text || "—"), el("small", "", "  " + name(t.id) + ":" + t.line)], { title: name(t.id) + ":" + t.line, onclick: () => go(t.id, t.line) })), tasks.length));
+    const count = new Map();
+    for (const x of notes) for (const t of new Set(x.info.tags.map(([t]) => t))) count.set(t, (count.get(t) || 0) + 1);
+    const tags = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    out.push(group("tags", "Tag", tags.slice(0, MAX).map(([t, n]) => L.row(["#" + t, el("small", "", "  " + I18n.num(n))], { title: T("Lọc theo tag này"), onclick: () => { tag = t; render(); } })), tags.length));
+    if (bad.length) out.push(group("bad", T("Liên kết gãy / chưa rõ đích"), bad.slice(0, MAX).map(b => L.row(["[[" + b.name + "]]", el("small", "nt-bad", "  " + why[b.why] + " · " + name(b.from) + ":" + b.line)], { title: name(b.from) + ":" + b.line, onclick: () => go(b.from, b.line) })), bad.length));
+    const cut = notes.filter(x => x.info.cut).length;
+    if (cut) out.push(L.empty(T("{n} ghi chú quá 512 KB — chỉ đọc liên kết, tag, checklist ở phần đầu.", { n: I18n.num(cut) })));
+    return out;
+  }
+
+  async function render() {
+    if (!visible()) { box.replaceChildren(); return; }
+    const my = ++turn;
+    await NoteIndex.update();
+    if (my !== turn || !visible()) return;
+    const notes = NoteIndex.list(), q = find.value.trim(), top = box.scrollTop;
+    box.replaceChildren(...(!Docs.notes().length ? [L.empty(T("Chưa có ghi chú — bấm + để tạo."))] : q ? searched(notes, q) : tag ? tagged(notes) : overview(notes)));
+    box.scrollTop = top;
+  }
+
+  const later = L.later("notes", render, 350);
+  find.addEventListener("input", later);
+  $("ntDaily").onclick = () => DailyNote.open();
+  $("ntNew").onclick = () => Actions.newNote();
+  $("ntGraph").onclick = () => NoteGraph.start();
+  $("ntSite").onclick = () => NoteSite.dialog();
+  Docs.on((type, d) => {
+    // A note just locked: what was found in it leaves the screen now, not at the next redraw.
+    if (d.sealed && visible()) box.replaceChildren();
+    later();
+  });
+  Views.onChange(later);
+  NoteLinks.onChange(later);
+  I18n.onChange(render);
+
+  function show(quiet) { render(); if (!quiet && !L.coarse()) find.focus(); }
+  // Hidden panel keeps no text of the notes.
+  const hide = () => box.replaceChildren();
+  function showTag(t) { tag = t.toLowerCase(); find.value = ""; SidePanels.show("notes"); }
+
+  return { show, hide, showTag, render, current };
+})();
+// Phase 24 demo content (labels in demo-samples-phase-24.js); all fake. The notes have fixed IDs, so opening a demo again reuses them.
+Object.assign(PowerDemos, (() => {
+  const intro = text => ({ v: 1, views: [[{ n: "about-this-sample.md", l: "Markdown", t: text }], []] });
+  // Last one first: a link written before its two same-named targets would belong to the first of them; refs: { name: id } as kept after a rename / choice.
+  function add(list) { for (const [id, name, text, refs] of [...list].reverse()) if (!Docs.get(id)) Docs.create({ id, kind: "note", name, lang: "Markdown", text, refs }); NoteLinks.open(Docs.get(list[0][0])); SidePanels.show("notes"); }
+  const KB = [
+    ["demo-kb-home", "Trading desk", "---\naliases: [Desk, Home]\ntags: [desk]\n---\n# Trading desk\n\nStart with [[Order flow]] and the [[Settlement|settlement checklist]].\nOpen questions live in [[Glossary#Tick size]].\n\n- [ ] Review limits with the risk team #todo\n- [x] Share the calendar\n- [ ] Rehearse the opening auction\n"],
+    ["demo-kb-flow", "Order flow", "# Order flow\n\n1. Order entry\n2. Matching\n3. [[Settlement]]\n\nBack to [[Desk]]. #desk #flow/equity\n"],
+    ["demo-kb-settle", "Settlement", "# Settlement\n\nT+2 for equities. See [[Order flow]] and [[Glossary]]. #flow/post-trade\n\n- [ ] Confirm custody accounts\n"],
+    ["demo-kb-gloss", "Glossary", "# Glossary\n\n## Tick size\n\nSmallest price step. #reference\n\n## T+2\n\nTwo working days after the trade.\n"],
+    ["demo-kb-viet", "S\u1ed5 tay ti\u1ebfng Vi\u1ec7t", "# S\u1ed5 tay\n\nT\u00ecm th\u1eed: \u201cthanh toan\u201d s\u1ebd ra d\u00f2ng n\u00e0y v\u1ec1 thanh to\u00e1n b\u00f9 tr\u1eeb. Xem [[Settlement]]. #reference\n"],
+  ];
+  const BAD = [
+    ["demo-kb-bad", "Broken links", "# Broken links\n\n- Two notes share this name: [[Meeting]]\n- Nobody wrote this one yet: [[Pricing model]]\n- This one was deleted: [[Old plan]]\n- Not links: `[[Meeting]]`, \\[[Meeting]], https://example.com/#anchor\n- Not tags: C# and #123\n", { "old plan": "demo-kb-removed" }],
+    ["demo-kb-meet1", "Meeting", "# Meeting (Monday)\n\n- [ ] Send the minutes\n"],
+    ["demo-kb-meet2", "Meeting", "# Meeting (Friday)\n\nBack to [[Broken links]].\n"],
+  ];
+  return {
+    "knowledge-base": { payload: () => intro("# Knowledge base sample\n\nFive notes were added to **Notes** in the Explorer (delete them there when done).\n\n- Type `[[` in a note to pick another note\n- The notebook icon on the left shows backlinks, tags and open checklist items\n- Run the link graph from the panel or the Command Palette\n"), after: () => add(KB) },
+    "knowledge-base-broken": { payload: () => intro("# Broken links sample\n\nThree notes were added: two share a name, one link has no target and one target was deleted.\n"), after: () => add(BAD) },
+  };
+})());
+// Phase 25: API Test Studio (offline).
+// English strings of phase 25 (API Test Studio).
+I18n.add({
+  "JSON hỏng: {v}": "Broken JSON: {v}",
+  "Không phải bộ kiểm thử API của One Editor.": "Not a One Editor API test collection.",
+  "Bộ kiểm thử do bản One Editor mới hơn tạo — không mở được.": "This collection was made by a newer One Editor — it cannot be opened.",
+  "Cần cURL, .http, HAR, OpenAPI / Swagger, Postman Collection v2.1 hoặc file .api.json.": "Needs cURL, .http, HAR, OpenAPI / Swagger, Postman Collection v2.1 or a .api.json file.",
+  "Không có request nào để nhập.": "There is no request to import.",
+  "Postman Collection {v} chưa hỗ trợ — xuất lại dạng Collection v2.1.": "Postman Collection {v} is not supported — export it again as Collection v2.1.",
+  "Dòng đầu phải là METHOD URL, đang là “{v}”.": "The first line must be METHOD URL, it is “{v}”.",
+  "Header phải có dạng Tên: giá trị, đang là “{v}”.": "A header must look like Name: value, it is “{v}”.",
+  "Bỏ {n} script (không bao giờ chạy script nhập vào).": "{n} script(s) dropped (imported scripts are never run).",
+  "Không đọc file được tham chiếu: {v}.": "Referenced files are not read: {v}.",
+  "Bỏ {n} response mẫu của Postman.": "{n} Postman example response(s) dropped.",
+  "Kiểu xác thực chưa hỗ trợ: {v} — tự thêm header.": "Unsupported authentication: {v} — add the header yourself.",
+  "Bỏ {n} request tải trang / ảnh / script trong HAR.": "{n} page / image / script request(s) of the HAR left out.",
+  "Quá nhiều request — bỏ {n} request cuối.": "Too many requests — the last {n} left out.",
+  "Tham số cookie chưa nhập: {v}.": "Cookie parameters not imported: {v}.",
+  "Có nhiều kiểu body — chọn {v}.": "Several body types — using {v}.",
+  "Server là đường dẫn tương đối: {v} — điền đủ baseUrl.": "The server is a relative path: {v} — complete baseUrl.",
+  "GraphQL được đổi thành body JSON: {v}.": "GraphQL turned into a JSON body: {v}.",
+  "Kiểu body chưa hỗ trợ: {v}.": "Unsupported body type: {v}.",
+  "Bỏ trường đang tắt trong body: {v}.": "Disabled body fields left out: {v}.",
+  "Mục không có request: {v}.": "Items without a request: {v}.",
+  "Bỏ cấu hình proxy / chứng chỉ: {v}.": "Proxy / certificate settings left out: {v}.",
+  "Thư mục lồng quá sâu — bỏ phần trong: {v}.": "Folders nested too deep — the inner part left out: {v}.",
+  "chưa có response": "no response yet",
+  "điều kiện status sai: “{v}” (vd 200, 2xx)": "wrong status rule: “{v}” (e.g. 200, 2xx)",
+  "response không có status": "the response has no status",
+  "ngưỡng thời gian phải lớn hơn 0": "the time limit must be above 0",
+  "response không có thời gian": "the response has no timing",
+  "response không có body": "the response has no body",
+  "JSON Schema lỗi: {v}": "broken JSON Schema: {v}",
+  "body không phải JSON hợp lệ": "the body is not valid JSON",
+  "cần một số, đang là “{v}”": "needs a number, it is “{v}”",
+  "{v} kết quả": "{v} match(es)",
+  "giá trị là {v}": "the value is {v}",
+  "thiếu giá trị của biến: {v}": "variable without a value: {v}",
+  "có kết quả": "is there",
+  "không có kết quả": "is not there",
+  "(không có body)": "(no body)",
+  "số kết quả =": "matches =",
+  "thời gian ≤ {n} ms": "time ≤ {n} ms",
+  "Tab quá {mb} MB — API Test Studio chỉ đọc tối đa {mb} MB.": "The tab is over {mb} MB — API Test Studio reads up to {mb} MB.",
+  "Đọc được {n} request — bấm “Tạo bộ kiểm thử” ở pane.": "{n} request(s) read — press “Create collection” in the pane.",
+  "{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.": "{n} request(s) · {p} passed · {f} failed · {s} not evaluated.",
+  "Tab đang chứa {n} giá trị bí mật — bấm “Chuyển thành biến” ở pane.": "The tab holds {n} secret value(s) — press “Turn into variables” in the pane.",
+  "Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.": "Unknown fields will be dropped when you edit in the form: {list}.",
+  "Môi trường": "Environment",
+  "{p} đạt · {f} không đạt · {s} chưa đánh giá": "{p} passed · {f} failed · {s} not evaluated",
+  "Kỳ vọng": "Expectations",
+  "giống nhau ({v})": "same ({v})",
+  "chưa đánh giá": "not evaluated",
+  "giống nhau": "same",
+  "khác nội dung (không phải JSON)": "different text (not JSON)",
+  "{n} chỗ khác": "{n} difference(s)",
+  "Đã chuyển {n} giá trị bí mật thành biến — giá trị chỉ giữ trong RAM tới khi tải lại trang.": "{n} secret value(s) turned into variables — the values stay in RAM until the page is reloaded.",
+  "Response dán vào quá {mb} MB — mở thành tab rồi ghép.": "The pasted response is over {mb} MB — open it as a tab and attach that.",
+  "Đã ghép {ok} / {all} request từ “{name}” vào {env}.": "Attached {ok} / {all} requests from “{name}” to {env}.",
+  "{n} request có nhiều mục khớp — đang lấy mục đầu, chọn lại ở phần Response.": "{n} request(s) have several matching entries — the first is used, choose another under Response.",
+  "(Bộ kiểm thử không đọc được — nội dung không đưa vào link để tránh lộ token.)": "(The collection could not be read — its text is left out of the link so no token leaks.)",
+  "🔗 Đã chép link bộ kiểm thử ({n} ký tự) — không kèm giá trị bí mật và response.": "🔗 Collection link copied ({n} characters) — without secret values and responses.",
+  "Tạo bộ kiểm thử": "Create collection",
+  "{n} request từ {kind}. Bộ kiểm thử mở thành tab .api.json mới, tab này giữ nguyên.": "{n} request(s) from {kind}. The collection opens as a new .api.json tab, this tab stays as it is.",
+  "{n} thông tin xác thực được thay bằng biến; giá trị chỉ giữ trong RAM.": "{n} credential(s) replaced by variables; the values stay in RAM only.",
+  "Ghép response từ HAR…": "Attach responses from HAR…",
+  "Ghép response cho mọi request theo method + đường dẫn": "Attach a response to every request by method + path",
+  "So với": "Compare with",
+  "↻ Đọc lại": "↻ Read again",
+  "Đọc lại response từ các tab đã ghép": "Read the responses again from the attached tabs",
+  "⬇ Kết quả": "⬇ Results",
+  "Tải báo cáo Markdown đã che giá trị bí mật": "Download the Markdown report with secret values hidden",
+  "Chép link: bộ kiểm thử, không kèm giá trị bí mật và response": "Copy a link: the collection, without secret values and responses",
+  "Biến": "Variable",
+  "Tên môi trường": "Environment name",
+  "Bí mật": "Secret",
+  "{name} là bí mật: chỉ giữ trong RAM": "{name} is secret: kept in RAM only",
+  "chưa nhập — chỉ giữ trong RAM": "not typed yet — kept in RAM only",
+  "chưa có giá trị": "no value yet",
+  "Bỏ biến này": "Remove this variable",
+  "+ Biến": "+ Variable",
+  "Tên biến (trong request viết giữa {{ và }}):": "Variable name (written between {{ and }} in a request):",
+  "+ Môi trường": "+ Environment",
+  "Tên môi trường mới (chép biến thường của “{name}”):": "Name of the new environment (copies the plain variables of “{name}”):",
+  "Đã có môi trường “{name}”.": "There is already an environment “{name}”.",
+  "Xoá môi trường “{name}”": "Delete environment “{name}”",
+  "Xoá môi trường “{name}”?": "Delete environment “{name}”?",
+  "Biến và môi trường": "Variables and environments",
+  "thiếu: {list}": "missing: {list}",
+  "Danh sách request": "Request list",
+  "Request mới": "New request",
+  "Xoá request": "Delete request",
+  "status: không có": "status: not known",
+  "thời gian: không có": "time: not known",
+  "body: không có": "body: not known",
+  "ký tự": "characters",
+  "Không thấy tab “{name}” — mở lại hoặc ghép tab khác.": "Tab “{name}” is not open — open it again or attach another tab.",
+  "“{name}” không có mục nào cùng method + đường dẫn.": "“{name}” has no entry with the same method + path.",
+  "Chưa có response.": "No response yet.",
+  "Ghép từ tab…": "Attach from a tab…",
+  "Dán response": "Paste a response",
+  "Bỏ response": "Remove the response",
+  "Mục HAR khớp": "Matching HAR entry",
+  "Dán body, hoặc cả status + header như kết quả curl -i. Chỉ giữ trong RAM.": "Paste a body, or status + headers as printed by curl -i. Kept in RAM only.",
+  "Nội dung (đã che bí mật)": "Content (secrets hidden)",
+  "Chỗ khác": "Difference",
+  "(thường đổi)": "(changes often)",
+  "Chỉ hiện {n} chỗ khác đầu.": "Only the first {n} differences are shown.",
+  "Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy.": "Code generated — secret values stay as variables in braces, fill them in when you run it.",
+  "Chưa có request nào.": "No request yet.",
+  "Không gửi request nào.": "Nothing is sent.",
+  "Tab đang chứa {n} giá trị bí mật.": "The tab holds {n} secret value(s).",
+  "Chuyển thành biến": "Turn into variables",
+  "Là file (chỉ ghi tên, không đọc)": "Is a file (name only, never read)",
+  "thời gian ≤": "time ≤",
+  "Phép so": "Comparison",
+  "Giá trị mong đợi": "Expected value",
+  "Đặt trong nháy kép để buộc là chuỗi: \"123\"": "Put it in double quotes to require a string: \"123\"",
+  "Bỏ kỳ vọng này": "Remove this expectation",
+  "Lấy từ tab…": "Take from a tab…",
+  "Lấy JSON Schema từ tab đang mở": "Take the JSON Schema from an open tab",
+  "văn bản": "text",
+  "Kiểu body": "Body type",
+  "Xem dạng form": "Show as form",
+  "Xem dạng văn bản": "Show as text",
+  "Tên request": "Request name",
+  "METHOD URL, header, dòng trống, body. Dòng bắt đầu bằng # là đang tắt.": "METHOD URL, headers, an empty line, body. A line starting with # is switched off.",
+  "Sinh code": "Generate code",
+  "⇢ Sinh code": "⇢ Generate code",
+  "Tên biến không được có dấu cách, ngoặc nhọn hoặc nháy.": "A variable name cannot have spaces, braces or quotes.",
+  "Tab vượt giới hạn ({n} request, 200 dòng mỗi bảng) — chỉ đọc phần đầu, sửa ở pane bị khoá.": "The tab is over the limits ({n} requests, 200 rows per table) — only the first part is read, editing in the pane is locked.",
+  "Tên “{name}” là tên của giá trị bí mật nên luôn chỉ giữ trong RAM — đổi tên biến nếu muốn lưu.": "“{name}” is a name for a secret, so its value always stays in memory only — rename the variable to save it.",
+  "Không thấy dòng METHOD URL của request .http.": "No METHOD URL line found in the .http request.",
+  "đường dẫn khớp hơn {v} giá trị": "the path matches more than {v} values",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 25: API Test Studio pane. */\n.pv-api { overflow:auto; background:var(--bg); color:var(--ink); min-height:0; font-size:calc(13px * var(--ui-k, 1)); container-type:inline-size; }\n.pv-api select, .pv-api input:not([type=checkbox]), .pv-api textarea { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); min-width:0; max-width:100%; }\n.pv-api .tpl-opts select { max-width:14em; }\n.api-pad { padding:8px 12px; } .api-note { padding:4px 0; color:var(--muted); overflow-wrap:anywhere; } .api-warn { padding:4px 12px; color:var(--warn); overflow-wrap:anywhere; } .api-pad .api-warn, .api-resp .api-warn { padding:4px 0; }\n.api-url, .api-var { font-family:var(--mono, monospace); overflow-wrap:anywhere; }\n.api-grid { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; padding:8px 12px 24px; } .api-main { min-width:0; } .api-side { min-width:0; }\n.api-list { max-height:16em; overflow:auto; border:1px solid var(--line); border-radius:8px; }\n.pv-api .api-item { display:flex; width:100%; gap:8px; align-items:center; text-align:left; border:0; border-radius:0; background:none; color:inherit; padding:5px 8px; font:inherit; cursor:pointer; } .pv-api .api-item.on { background:var(--panel); box-shadow:inset 3px 0 0 var(--acc); }\n.api-m { flex:none; min-width:3.6em; font-size:.85em; } .api-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .api-folder { padding:6px 8px 2px; color:var(--muted); font-size:.9em; }\n.api-chips { display:flex; gap:5px; flex:none; font-size:.9em; } .api-pass { color:var(--good, #15803d); } .api-fail { color:var(--bad, #b91c1c); } .api-skip { color:var(--muted); }\n.api-sec { margin:6px 0; border:1px solid var(--line); border-radius:8px; padding:0 10px; } .api-sec[open] { padding-bottom:8px; } .api-sec > summary { padding:6px 0; cursor:pointer; font-weight:600; overflow-wrap:anywhere; } .pv-api > .api-sec { margin:6px 12px; }\n.api-row { display:flex; gap:6px; align-items:center; margin:4px 0; } .api-row.off input[type=text] { opacity:.55; text-decoration:line-through; } .api-row .api-k { flex:2; } .api-row .api-v { flex:3; } .api-row .api-n { width:7em; } .api-rule { flex-wrap:wrap; } .api-t { color:var(--muted); } .pv-api .api-x { flex:none; } .api-mode { flex:none; }\n.pv-api .api-area { width:100%; box-sizing:border-box; font-family:var(--mono, monospace); resize:vertical; margin-top:4px; }\n.api-env input:not([type=checkbox]) { width:100%; box-sizing:border-box; min-width:9em; }\n.api-two { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; } .api-resp h4, .api-cmp h4 { margin:6px 0 2px; } .api-res { padding:2px 0; overflow-wrap:anywhere; }\n.api-pre { max-height:16em; overflow:auto; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--mono, monospace); } .api-cmp td { overflow-wrap:anywhere; vertical-align:top; } .api-cmp .api-noisy { color:var(--muted); } .api-cmp .api-diff td:first-child { font-weight:600; }\n@container (min-width:760px) { .api-grid { grid-template-columns:17em minmax(0, 1fr); } .api-list { max-height:60vh; } .api-two:has(> :nth-child(2)) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }\n@media (max-width:640px) { .pv-api select, .pv-api input:not([type=checkbox]), .pv-api textarea { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; } .pv-api button, .api-sec > summary { min-height:36px; } .api-row input[type=checkbox] { width:20px; height:20px; flex:none; } }" }));
+// Pure (node test): finds credentials by field name in JSON (also broken), XML, header / key=value text and URLs. put(name, value) → what stands there instead; everything else, number digits included, stays as typed.
+const SecretText = (() => {
+  const TOKEN = /"(?:[^"\\]|\\[^])*(?:"|\\?$)|[{}\[\],:]|[^\s"{}\[\],:]+/g, NUM = /^-?\d/;
+  const dec = s => { try { return decodeURIComponent(s.replace(/\+/g, " ")); } catch { return s; } };
+  const unq = s => { try { return JSON.parse(s); } catch { return s.slice(1).replace(/"$/, ""); } };
+
+  // "https://user:pass@host", "https://key@host": the last @ before the path ends the user part.
+  function userinfo(s, put) {
+    return s.replace(/(:\/\/)([^/?#\s"'<>]{1,2000})@/g, (m, a, u) => {
+      const c = u.search(/:(?![^{]*\}\})/), name = c < 0 ? u : u.slice(0, c), pass = c < 0 ? "" : u.slice(c + 1);
+      return a + (pass ? name + ":" + put("password", pass) : put("token", name) + (c < 0 ? "" : ":")) + "@";
+    });
+  }
+  // A long value under ?key= is an API key; a short one is data.
+  const url = (s, is, put) => userinfo(s, put).replace(/([?&]([^=&#\s"'<>]+)=)([^&#\s"'<>]*)/g, (m, a, k, v) => { const n = dec(k), x = dec(v); if (!is(n) && !(/^key$/i.test(n) && x.length >= 16)) return m; const y = put(n, x); return y === x ? m : a + y; });
+
+  // Text in a JSON string: JSON again, a URL, or GraphQL arguments.
+  function inner(s, is, put, depth) {
+    if (depth < 5 && /^\s*[{[]/.test(s)) return json(s, is, put, depth + 1);
+    const t = s.includes("://") || s.includes("?") ? url(s, is, put) : s;
+    return t.replace(/\b([\w-]+)(\s*:\s*)"([^"\n]*)"/g, (m, k, sep, v) => v && is(k) ? k + sep + '"' + put(k, v) + '"' : m);
+  }
+  function json(t, is, put, depth = 0) {
+    const stack = [], out = [];
+    let f = { obj: true, key: "", sec: "" }, at = 0;
+    const write = (m, s) => { out.push(t.slice(at, m.index), s); at = m.index + m[0].length; };
+    for (const m of t.matchAll(TOKEN)) {
+      const x = m[0], c = x[0], sec = f.key && is(f.key) ? f.key : f.sec;
+      if (c === "{" || c === "[") { stack.push(f); f = { obj: c === "{", key: "", sec }; }
+      else if (c === "}" || c === "]") f = stack.pop() || { obj: true, key: "", sec: "" };
+      else if (c === ",") f.key = "";
+      else if (c === ":") continue;
+      else if (c === '"') {
+        if (f.obj && !f.key && /^\s*:/.test(t.slice(m.index + x.length, m.index + x.length + 50))) { f.key = unq(x) || " "; continue; }
+        const v = unq(x), y = sec ? put(sec, v) : inner(v, is, put, depth);
+        if (y !== v) write(m, JSON.stringify(y));
+      } else if (sec && NUM.test(x)) write(m, JSON.stringify(put(sec, x)));
+    }
+    return out.join("") + t.slice(at);
+  }
+
+  const xml = (t, is, put) => t.replace(/<([\w:.-]+)((?:\s[^<>]*)?)>(<!\[CDATA\[)?([^<>]+?)(\]\]>)?<\//g, (m, k, a, o = "", v, e = "") => { const n = k.replace(/^.*:/, ""); return is(n) && v.trim() ? "<" + k + a + ">" + o + put(n, v) + e + "</" : m; });
+  const pairs = (t, is, put) => t.replace(/((?:^|[\s,;&?({<])(["']?)([\w.-]+)\2[ \t]*[:=][ \t]*)("[^"\n]*"|'[^'\n]*'|(?:Bearer|Basic|Token|Digest|ApiKey|JWT)[ \t]+[^\s"',;&<]+|[^\s"',;&<]+)/gi, (m, a, q, k, v) => {
+    if (!is(k)) return m;
+    const w = /^["']/.test(v) ? v[0] : "", x = w ? v.slice(1, -1) : v;
+    return x ? a + w + put(k, x) + w : m;
+  });
+  const text = (t, is, put) => pairs(xml(url(t, is, put), is, put), is, put);
+  const scan = (t, is, put) => /^\s*[{[]/.test(t) ? json(t, is, put) : text(t, is, put);
+
+  return { scan, json, text, url, userinfo };
+})();
+// API Test Studio, pure (node test): a response from HAR / raw HTTP text / a bare body; expectations → pass · fail · skip (missing information is never a pass or a fail); two responses compared; masking of what is shown. No script is ever run.
+const ApiEval = (() => {
+  const OPS = ["exists", "absent", "eq", "ne", "has", "gt", "lt", "count"], HIDE = "<hidden>", HITS = 100000;
+  const VOLATILE = /^(?:date|age|etag|expires|last-modified|set-cookie|x-request-id|x-trace-id|x-correlation-id|traceparent|cf-ray|x-amz-.*|server-timing|via)$/i;
+  const JWT = /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,}|\b(?:sk-[\w-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})/g;
+  const str = v => typeof v === "string" ? v : "";
+
+  // "HTTP/1.1 200 OK" + headers + body (curl -i; the last block after redirects / 100 Continue), else the text is the body and the rest is unknown.
+  function parseResponse(text) {
+    let s = text.replace(/^\uFEFF/, "");
+    const r = { status: null, statusText: "", headers: null, body: null, time: null };
+    for (let m; (m = /^\s*HTTP\/[\d.]+[ \t]+(\d{3})[ \t]*([^\r\n]*)(?:\r?\n|$)/.exec(s));) {
+      s = s.slice(m[0].length);
+      const end = /^(?:[^\r\n]+(?:\r?\n|$))*/.exec(s)[0];
+      r.status = +m[1]; r.statusText = m[2].trim();
+      r.headers = end.split(/\r?\n/).map(l => /^([^:\s]+)\s*:\s*(.*)$/.exec(l)).filter(Boolean).map(h => [h[1], h[2].trim()]);
+      s = s.slice(end.length).replace(/^\r?\n/, "");
+    }
+    r.body = r.status !== null && !s ? null : s;
+    return r;
+  }
+
+  // Entry i of a parsed HAR; whatever the file leaves out stays null.
+  function fromHar(o, i) {
+    const e = o.log.entries[i] || {}, res = e.response || {}, c = res.content || {}, list = Array.isArray(res.headers) ? res.headers : null;
+    let body = typeof c.text === "string" ? c.text : null;
+    if (body !== null && str(c.encoding).toLowerCase() === "base64") try { body = new TextDecoder("utf-8", { fatal: true }).decode(HarModel.b64bytes(body)); } catch { body = null; }
+    return { status: res.status > 0 ? res.status : null, statusText: str(res.statusText), headers: list && list.filter(h => h && typeof h.name === "string").map(h => [h.name, String(h.value ?? "")]), body, time: typeof e.time === "number" && e.time >= 0 && isFinite(e.time) ? e.time : null };
+  }
+
+  // HAR rows answering a request: same method, same path ({{x}} = any segment), the same query first.
+  const segs = p => p.split(/[?#]/)[0].split("/").filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch { return s; } });
+  function match(method, url, query, rows) {
+    const plain = url.replace(/^[a-z][\w+.-]*:\/\/[^/]*/i, ""), open = /^\{\{/.test(plain), want = segs(plain).slice(open ? 1 : 0), any = s => /\{\{/.test(s);
+    const hit = rows.filter(r => { if (r.method !== method) return false; const p = segs(r.path || r.url), off = p.length - want.length; return (open ? off >= 0 : !off) && want.every((s, i) => any(s) || s === p[i + off]); });
+    const same = hit.filter(r => { const q = ApiModel.readQuery((r.url.split("?")[1] || "").split("#")[0]); return query.every(([k, v]) => q.some(x => x[0] === k && (any(v) || x[1] === v))); });
+    return same.length ? same : hit;
+  }
+
+  const ast = new WeakMap();
+  // → AST, or null when the body is not strict JSON.
+  function json(r) {
+    if (ast.has(r)) return ast.get(r);
+    let n = null;
+    try { JSON.parse(r.body); n = JsonTool.parse(r.body).ast; } catch { /* not JSON */ }
+    ast.set(r, n);
+    return n;
+  }
+  const show = n => n.t === "str" ? n.v : n.t === "num" ? n.raw : n.t === "lit" ? n.v : JsonTool.stringify(n, "");
+  const digits = s => s.replace(/[eE].*$/, "").replace(/\D/g, "").replace(/^0+/, "").length;
+  const NUM = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+  function same(n, want) {
+    if (n.t === "str") return want === n.v || want === JSON.stringify(n.v);
+    if (n.t === "num") return want === n.raw || NUM.test(want) && digits(want) <= 15 && digits(n.raw) <= 15 && Number(want) === Number(n.raw);
+    if (n.t === "lit") return want === n.v;
+    try { JSON.parse(want); return JsonTool.stringify(JsonTool.parse(want).ast, "") === show(n); } catch { return false; }
+  }
+
+  // Exact compare of plain decimals (ids over 2^53); exponents fall back to doubles.
+  function order(a, b) {
+    if (/e/i.test(a + b)) return Number(a) - Number(b);
+    const f = Math.max(...[a, b].map(s => (s.split(".")[1] || "").length)), big = s => { const [i, d = ""] = s.split("."); return BigInt(i + d.padEnd(f, "0")); }, x = big(a), y = big(b);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+  // x: expectation with variables filled in; values: what must not show; validate(schema, data) → [message]. → { state, code, v, at? }.
+  function evaluate(x, r, validate, values = []) {
+    const skip = (code, v = "") => ({ state: "skip", code, v }), res = (ok, code, v = "", at = "") => ({ state: ok ? "pass" : "fail", code, v, at });
+    if (!r) return skip("noResponse");
+    if (x.type === "status") {
+      const list = x.value.split(/[\s,|]+/).filter(Boolean);
+      if (!list.length || !list.every(s => /^[1-5](?:\d\d|xx)$/i.test(s))) return skip("badStatus", x.value);
+      return r.status === null ? skip("noStatus") : res(list.some(s => /xx$/i.test(s) ? s[0] === String(r.status)[0] : +s === r.status), "status", String(r.status));
+    }
+    if (x.type === "time") return !(x.max > 0) ? skip("badTime") : r.time === null ? skip("noTime") : res(r.time <= x.max, "time", String(Math.round(r.time * 10) / 10));
+    if (r.body === null) return skip("noBody");
+    if (x.type === "schema") {
+      let schema = x.schema;
+      if (typeof schema === "string") try { schema = JSON.parse(schema); } catch (e) { return skip("badSchema", schema.trim() ? e.message : ""); }
+      if (schema === null || !["object", "boolean"].includes(typeof schema) || Array.isArray(schema)) return skip("badSchema");
+      if (!json(r)) return res(false, "notJson");
+      try { const bad = validate(schema, JSON.parse(r.body)); return res(!bad.length, "schema", bad.slice(0, 3).join(" · ") + (bad.length > 3 ? " …+" + (bad.length - 3) : "")); } catch (e) { return skip("badSchema", e.message); }
+    }
+    let hits;
+    try { JsonPath.compile(x.path); } catch (e) { return skip("badPath", e.message); }
+    if (x.op === "count" && !/^\d+$/.test(x.value.trim()) || ["gt", "lt"].includes(x.op) && !NUM.test(x.value.trim())) return skip("badNumber", x.value);
+    const n = json(r);
+    if (!n) return res(false, "notJson");
+    try { hits = JsonPath.query(n, x.path, HITS + 1); } catch (e) { return skip("badPath", e.message); }
+    if (hits.length > HITS && !["exists", "absent"].includes(x.op)) return skip("tooMany", String(HITS));
+    if (x.op === "exists" || x.op === "absent") return res(!hits.length === (x.op === "absent"), "matches", String(hits.length));
+    if (x.op === "count") return res(hits.length === +x.value, "matches", String(hits.length));
+    if (!hits.length) return res(false, "matches", "0");
+    const w = x.value, ok = h => x.op === "eq" ? same(h, w) : x.op === "ne" ? !same(h, w) : x.op === "has" ? show(h).includes(w) : h.t === "num" && (x.op === "gt" ? order(h.raw, w.trim()) > 0 : order(h.raw, w.trim()) < 0);
+    const bad = hits.find(h => !ok(h.node));
+    const at = bad || hits[0];
+    const path = JsonPath.pathText(at.path);
+    return res(!bad, "value", secretPath(path) ? HIDE : hideBody(show(at.node), values).slice(0, 200), path);
+  }
+
+  // Two responses → { status, time, headers: [{ k, a, b, noisy }] (differences only), body: { kind, diffs?, same?, more? } }; null = one side does not have it.
+  function compare(a, b) {
+    const two = k => a[k] === null || b[k] === null ? null : { a: a[k], b: b[k], same: a[k] === b[k] }, group = l => { const m = new Map(); for (const [k, v] of l) { const x = k.toLowerCase(); m.set(x, m.has(x) ? m.get(x) + "\n" + v : v); } return m; };
+    let headers = null, body = null;
+    if (a.headers && b.headers) { const x = group(a.headers), y = group(b.headers); headers = [...new Set([...x.keys(), ...y.keys()])].filter(k => x.get(k) !== y.get(k)).map(k => ({ k, a: x.get(k) ?? null, b: y.get(k) ?? null, noisy: VOLATILE.test(k) })); }
+    if (a.body !== null && b.body !== null) { const x = json(a), y = json(b); body = x && y ? { kind: "json", diffs: JsonDiff.compare(Val.fromAst(x), Val.fromAst(y), 301) } : { kind: "text", same: a.body === b.body }; if (body.diffs?.length > 300) { body.diffs.length = 300; body.more = true; } }
+    return { status: two("status"), time: two("time"), headers, body };
+  }
+
+  // Text for the screen, reports and links: the values typed for this session, token shapes and secret fields replaced.
+  const secretPath = p => HarModel.isSecret(/([\w-]+)["'\]]*(?:\[\d+\])*$/.exec(p)?.[1] || "");
+  function hide(s, values = [], path = "") {
+    if (path && secretPath(path)) return HIDE;
+    let out = s;
+    for (const v of values) if (v && v.length >= 4) out = out.split(v).join(HIDE);
+    return out.replace(JWT, HIDE);
+  }
+  const put = (k, v) => /^\s*(?:\w+\s+)?\{\{[^{}]+\}\}\s*$/.test(v) ? v : HIDE;
+  const hideBody = (s, values) => hide(SecretText.scan(s, HarModel.isSecret, put), values);
+  const hideHeader = (k, v, values) => HarModel.isSecret(k) ? HIDE : hide(SecretText.url(v, HarModel.isSecret, put), values);
+
+  // Any text tab used as a response: header lines and body.
+  const hideRaw = (s, values) => { const cut = /^\s*HTTP\/[\d.]+ /.test(s) ? s.search(/\r?\n\r?\n/) : 0, head = cut < 0 ? s : s.slice(0, cut), body = cut < 0 ? "" : s.slice(cut); return head.split("\n").map(l => { const m = /^([^:\s]+)(\s*:\s*)(.*?)(\r?)$/.exec(l); return m ? m[1] + m[2] + hideHeader(m[1], m[3], values) + m[4] : l; }).join("\n") + hideBody(body, values); };
+
+  return { OPS, HIDE, HITS, hideRaw, parseResponse, fromHar, match, evaluate, compare, hide, hideBody, hideHeader, secretPath, json };
+})();
+// API Test Studio, pure (node test): the *.api.json collection { oneEditorApi, name, secrets, environments, requests }; credentials → {{variables}} before anything is written; variables; request ⇄ raw text; request → model of CurlGen.
+const ApiModel = (() => {
+  const VERSION = 1, MAX = { requests: 500, rows: 200, envs: 20, expects: 50 }, KINDS = ["", "json", "form", "text", "multipart"];
+  const TOP = ["oneEditorApi", "name", "secrets", "environments", "requests"], REQ = ["id", "name", "folder", "method", "url", "query", "headers", "body", "source", "expect"];
+  const str = v => typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
+  const line = v => str(v).replace(/[\r\n]+/g, " ");
+  const obj = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  // Names from a file become object keys: "__proto__", "constructor"… are never taken.
+  const free = k => !(k in Object.prototype), map = () => Object.create(null);
+  const arr = v => Array.isArray(v) ? v : [];
+  const isSecret = k => HarModel.isSecret(k);
+  const VAR = /\{\{\s*([^{}\s]+)\s*\}\}/g, NAME = /^[^{}\s"\\]{1,100}$/;
+  const fail = (code, v) => Object.assign(new Error(code), { code, v });
+
+  // Rows are [name, value, off?]: order and repeated names are kept.
+  const rows = (list, one) => arr(list).filter(Array.isArray).slice(0, MAX.rows).map(r => { const x = [one(r[0]), one(r[1])]; if (r[2]) x.push(1); return x; });
+  // Query text ⇄ rows; {{variables}} are never encoded.
+  const dec = s => { try { return decodeURIComponent(s.replace(/\+/g, " ")); } catch { return s; } };
+  const enc = s => s.split(/(\{\{[^{}]*\}\})/).map((p, i) => i % 2 ? p : encodeURIComponent(p)).join("");
+  const readQuery = s => s.split("&").filter(Boolean).map(p => { const e = p.indexOf("="); return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
+  const queryText = list => list.filter(r => !r[2]).map(([k, v]) => enc(k) + (v !== "" ? "=" + enc(v) : "")).join("&");
+  const fullUrl = r => { const q = queryText(r.query); return r.url + (q ? "?" + q : ""); };
+
+  function expects(list) {
+    return arr(list).map(obj).slice(0, MAX.expects).map(x => x.type === "status" ? { type: "status", value: line(x.value) }
+      : x.type === "json" ? { type: "json", path: line(x.path), op: ApiEval.OPS.includes(x.op) ? x.op : "exists", value: str(x.value) }
+      : x.type === "schema" ? { type: "schema", schema: x.schema && typeof x.schema === "object" || typeof x.schema === "boolean" ? x.schema : str(x.schema) }
+      : x.type === "time" ? { type: "time", max: Number(x.max) || 0 } : null).filter(Boolean);
+  }
+  // A raw multipart body (HAR, "Copy as cURL") → [name, value, is a file?] rows, or null.
+  function multipart(t) {
+    const m = /^\s*(--[^\r\n]{1,200})\r?\n/.exec(t);
+    if (!m || !/^content-disposition:\s*form-data/im.test(t.slice(0, 4000))) return null;
+    return t.split(m[1]).slice(1).filter(p => !/^--\s*$/.test(p)).map(p => { const cut = /\r?\n\r?\n/.exec(p), head = cut ? p.slice(0, cut.index) : p, val = cut ? p.slice(cut.index + cut[0].length).replace(/\r?\n$/, "") : "", file = /;\s*filename="([^"\r\n]*)"/i.exec(head); return [/;\s*name="([^"\r\n]*)"/i.exec(head)?.[1] || "", file ? file[1] : val, ...(file ? [1] : [])]; });
+  }
+  function request(x, id) {
+    const raw = obj(x.body), parts = raw.kind !== "multipart" && typeof raw.text === "string" ? multipart(raw.text) : null;
+    if (parts) x = { ...x, headers: arr(x.headers).filter(h => !/^content-type$/i.test(arr(h)[0])), body: { kind: "multipart", form: parts } };
+    const url = line(x.url).trim(), q = url.search(/[?#]/), b = obj(x.body), kind = KINDS.includes(b.kind) ? b.kind : "";
+    return { id, name: line(x.name).slice(0, 200), folder: line(x.folder).slice(0, 300), method: /^[A-Za-z]{1,20}$/.test(str(x.method)) ? x.method.toUpperCase() : "GET", url: q < 0 ? url : url.slice(0, q),
+      query: [...(q >= 0 && url[q] === "?" ? readQuery(url.slice(q + 1).split("#")[0]) : []), ...rows(x.query, str)].slice(0, MAX.rows), headers: rows(x.headers, line).filter(r => r[0]),
+      body: { kind, text: kind && kind !== "multipart" ? str(b.text) : "", form: kind === "multipart" ? arr(b.form).filter(Array.isArray).slice(0, MAX.rows).map(r => [str(r[0]), str(r[1]), ...(r[2] ? [1] : [])]) : [] }, source: line(x.source).slice(0, 20), expect: expects(x.expect) };
+  }
+  // Anything → a collection with only known fields; `lost` names the fields that were ignored.
+  function clean(o) {
+    const x = obj(o), ids = new Set(), names = new Set(), lost = new Set(Object.keys(x).filter(k => !TOP.includes(k)));
+    const requests = arr(x.requests).map(obj).slice(0, MAX.requests).map(r => {
+      Object.keys(r).forEach(k => REQ.includes(k) || lost.add(k));
+      let id = str(r.id).slice(0, 40), n = 1;
+      while (!id || !free(id) || ids.has(id)) id = "r" + n++;
+      ids.add(id);
+      return request(r, id);
+    });
+    const environments = arr(x.environments).map(obj).slice(0, MAX.envs).map((e, i) => {
+      const own = line(e.name).trim().slice(0, 80), base = own && free(own) ? own : "Env " + (i + 1); let name = base, n = 2;
+      while (names.has(name)) name = base + " " + n++;
+      names.add(name);
+      return { name, vars: Object.fromEntries(Object.entries(obj(e.vars)).filter(([k]) => NAME.test(k) && free(k)).slice(0, MAX.rows).map(([k, v]) => [k, str(v)])) };
+    });
+    if (!environments.length) environments.push({ name: "Default", vars: {} });
+    return { coll: { name: line(x.name).slice(0, 200), secrets: [...new Set(arr(x.secrets).filter(s => typeof s === "string" && NAME.test(s) && free(s)))].slice(0, MAX.rows), environments, requests }, lost: [...lost], cut: arr(x.requests).length > MAX.requests || arr(x.environments).length > MAX.envs || arr(x.secrets).length > MAX.rows || arr(x.environments).some(e => Object.keys(obj(obj(e).vars)).length > MAX.rows)
+      || arr(x.requests).map(obj).some(r => [r.query, r.headers, obj(r.body).form].some(l => arr(l).length > MAX.rows) || arr(r.expect).length > MAX.expects) };
+  }
+
+  const isApi = text => /^\uFEFF?\s*\{\s*"oneEditorApi"\s*:/.test(text.slice(0, 200));
+  function parse(text) {
+    let o;
+    try { o = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text); } catch (e) { throw fail("json", e.message); }
+    if (!(o?.oneEditorApi >= 1)) throw fail("notApi");
+    if (o.oneEditorApi > VERSION) throw fail("newer");
+    return clean(o);
+  }
+  // Two-space JSON with each row on one line.
+  function text(coll) {
+    const { name, secrets, environments, requests } = coll;
+    const slim = requests.map(r => ({ id: r.id, name: r.name, ...(r.folder ? { folder: r.folder } : {}), method: r.method, url: r.url, query: r.query, headers: r.headers, ...(r.body.kind ? { body: r.body.kind === "multipart" ? { kind: r.body.kind, form: r.body.form } : { kind: r.body.kind, text: r.body.text } } : {}), ...(r.source ? { source: r.source } : {}), expect: r.expect }));
+    return JSON.stringify({ oneEditorApi: VERSION, name, secrets, environments, requests: slim }, null, 2).replace(/\[\n\s+((?:"(?:[^"\\]|\\.)*"|\d+)(?:,\n\s+(?:"(?:[^"\\]|\\.)*"|\d+))*)\n\s+\]/g, (m, x) => "[" + x.replace(/,\n\s+/g, ", ") + "]") + "\n";
+  }
+
+  // ---- credentials ----
+  const SCHEME = /^(Bearer|Basic|Token|Digest|ApiKey|JWT)\s+(.+)$/i, ONLY = /^\s*\{\{[^{}]+\}\}\s*$/, HIDDEN = /^(?:<hidden>|<redacted>|\[redacted\]|[•*]{3,}|)$/i;
+  const TOKENS = /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{6,}|\b(?:sk-[\w-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abprs]-[\w-]{10,}|AKIA[0-9A-Z]{16})/g;
+  const camel = k => k.replace(/^x-/i, "").replace(/[^A-Za-z0-9]+(.)?/g, (m, c) => (c || "").toUpperCase()).replace(/^[A-Z]+(?=[A-Z][a-z]|$)|^[A-Z]/, m => m.toLowerCase()).replace(/^(?=\d|$)/, "secret");
+
+  // known: values already typed for this environment { name: value } → { coll, found: { name: value }, n = values taken out }. Nothing literal is left in coll.
+  function strip(source, known = {}) {
+    const coll = structuredClone(source), found = map(), used = new Set([...coll.secrets, ...coll.environments.flatMap(e => Object.keys(e.vars))]);
+    let n = 0;
+    const take = (base, value) => {
+      if (HIDDEN.test(value)) { if (!coll.secrets.includes(base)) coll.secrets.push(base); return "{{" + base + "}}"; }
+      n++;
+      const had = Object.keys(found).find(k => found[k] === value) || coll.secrets.find(k => known[k] === value);
+      if (had) return "{{" + had + "}}";
+      let name = base;
+      for (let i = 2; found[name] !== undefined || used.has(name) && !(coll.secrets.includes(name) && !known[name]); i++) name = base + i;
+      used.add(name); found[name] = value;
+      if (!coll.secrets.includes(name)) coll.secrets.push(name);
+      return "{{" + name + "}}";
+    };
+    const scan = s => s.replace(TOKENS, m => take("token", m));
+    const secret = (k, v) => {
+      if (ONLY.test(v)) return v;
+      const m = SCHEME.exec(v), auth = /authorization/i.test(k);
+      if (m) return ONLY.test(m[2]) ? v : m[1] + " " + take(/^basic$/i.test(m[1]) ? "basicAuth" : auth ? "token" : camel(k), m[2]);
+      return take(auth ? "token" : camel(k), v);
+    };
+    const inUrl = v => SecretText.url(v, isSecret, secret), body = v => scan(SecretText.scan(v, isSecret, secret));
+    const pair = (k, v) => isSecret(k) || /^key$/i.test(k) && v.length >= 16 && !ONLY.test(v) ? secret(k, v) : scan(/^\s*[{[]/.test(v) ? SecretText.scan(v, isSecret, secret) : inUrl(v));
+    const row = r => { r[1] = pair(r[0], r[1]); };
+    for (const r of coll.requests) {
+      r.url = scan(inUrl(r.url)); r.query.forEach(row); r.headers.forEach(row);
+      r.body.form.forEach(f => { if (!f[2]) row(f); });
+      const b = r.body;
+      if (b.kind === "form") b.text = b.text.split("&").map(p => { const e = p.indexOf("="), k = dec(e < 0 ? p : p.slice(0, e)); if (e < 0) return p; const v = dec(p.slice(e + 1)), t = pair(k, v); return t === v ? p : p.slice(0, e + 1) + enc(t); }).join("&");
+      else if (b.text) b.text = body(b.text);
+      for (const x of r.expect) if (x.type === "json" && x.value && !["count", "exists", "absent"].includes(x.op)) { const last = /([\w-]+)['"\]]*$/.exec(x.path)?.[1] || ""; x.value = isSecret(last) ? secret(last, x.value) : body(x.value); }
+    }
+    const env = map();
+    for (const e of coll.environments) for (const [k, v] of Object.entries(e.vars)) {
+      const declared = coll.secrets.includes(k);
+      TOKENS.lastIndex = 0;
+      if (!declared && !isSecret(k) && !TOKENS.test(v) && SecretText.url(v, isSecret, (k, x) => ONLY.test(x) ? x : "") === v) continue;
+      if (!declared) coll.secrets.push(k);
+      if (!HIDDEN.test(v)) { (env[e.name] ??= map())[k] = v; n++; }
+      delete e.vars[k];
+    }
+    TOKENS.lastIndex = 0;
+    // The same value written anywhere else (a name, a path, an expectation) goes too; whole words only, never part of a longer id.
+    const all = [...Object.entries(found), ...Object.entries(known), ...Object.values(env).flatMap(Object.entries)].filter(([, v]) => v && v.length >= 6 && !/^[\d.]+$/.test(v)).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => [k, v, new RegExp("(?<![A-Za-z0-9])" + v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z0-9])", "g")]);
+    if (!all.length) return { coll, found, env, n };
+    const sub = v => typeof v === "string" ? all.reduce((s, [k, x, re]) => s.includes(x) ? s.replace(re, () => { n++; return "{{" + k + "}}"; }) : s, v) : Array.isArray(v) ? v.map(sub) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sub(x)])) : v;
+    return { coll: { ...coll, name: sub(coll.name), requests: coll.requests.map(r => ({ ...sub(r), id: r.id })), environments: coll.environments.map(e => ({ name: e.name, vars: sub(e.vars) })) }, found, env, n };
+  }
+
+  // ---- variables ----
+  const used = v => [...new Set([...JSON.stringify(v).matchAll(VAR)].map(m => m[1]))];
+  // values: Map or object; a value may hold other variables. → { text, missing }.
+  function fill(s, values, depth = 0) {
+    const missing = [];
+    const out = s.replace(VAR, (m, k) => { const v = Object.hasOwn(values, k) ? values[k] : ""; if (v === "" || depth > 4) { missing.push(k); return m; } const r = fill(v, values, depth + 1); missing.push(...r.missing); return r.text; });
+    return { text: out, missing: [...new Set(missing)] };
+  }
+
+  // ---- raw text ----
+  const oneLine = s => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n"), manyLines = s => s.replace(/\\(n|\\)/g, (m, c) => c === "n" ? "\n" : "\\");
+  function toRaw(r) {
+    const head = [r.method + " " + fullUrl(r), ...r.query.filter(q => q[2]).map(q => "# ?" + enc(q[0]) + "=" + enc(q[1])), ...r.headers.map(h => (h[2] ? "# " : "") + h[0] + ": " + h[1])];
+    const body = r.body.kind === "multipart" ? r.body.form.map(([k, v, f]) => k + "=" + (f ? "@" : "") + oneLine(v)).join("\n") : r.body.text;
+    return head.join("\n") + "\n" + (body ? "\n" + body : "");
+  }
+  // First word only: the rest of a mistyped line may be a token.
+  const hint = s => { const w = s.trim().split(/[\s=?]/)[0]; return w.slice(0, 40) + (s.trim().length > Math.min(w.length, 40) ? " …" : ""); };
+  // Raw text → the edited fields (method, url, query, headers, body); the rest of the request stays.
+  function fromRaw(raw, prev) {
+    const s = raw.replace(/\r\n?/g, "\n").replace(/^\s*\n/, ""), cut = s.search(/\n[ \t]*\n/), head = (cut < 0 ? s : s.slice(0, cut)).split("\n"), body = cut < 0 ? "" : s.slice(cut).replace(/^\n[ \t]*\n/, "");
+    const m = /^\s*([A-Za-z]{1,20})\s+(\S.*?)(?:\s+HTTP\/[\d.]+)?\s*$/.exec(head[0] || "");
+    if (!m) throw fail("raw", hint(head[0] || ""));
+    const query = [], headers = [];
+    for (const l of head.slice(1)) {
+      const off = /^#\s*/.exec(l), t = off ? l.slice(off[0].length) : l, h = /^([^:\s]+)\s*:\s*(.*)$/.exec(t);
+      if (off && t[0] === "?") query.push(...readQuery(t.slice(1)).map(q => [...q, 1])); else if (h) headers.push(off ? [h[1], h[2].trim(), 1] : [h[1], h[2].trim()]); else if (!off && t.trim()) throw fail("rawHeader", hint(t));
+    }
+    const type = headers.find(h => !h[2] && /^content-type$/i.test(h[0]))?.[1] || "", multi = prev.body.kind === "multipart" || /multipart\/form-data/i.test(type);
+    const kind = !body ? "" : multi ? "multipart" : /x-www-form-urlencoded/i.test(type) || !type && prev.body.kind === "form" && /^[^\s=&]+=/.test(body) ? "form" : !type && prev.body.kind === "text" ? "text" : /json/i.test(type) || /^\s*[{[]/.test(body) ? "json" : "text";
+    const form = kind === "multipart" && !multipart(body) ? body.split("\n").filter(Boolean).map(l => { const e = l.indexOf("="), k = e < 0 ? l : l.slice(0, e), v = e < 0 ? "" : l.slice(e + 1); return v[0] === "@" ? [k, manyLines(v.slice(1)), 1] : [k, manyLines(v)]; }) : [];
+    return request({ ...prev, method: m[1], url: m[2], query, headers, body: multipart(body) ? { kind: "text", text: body } : { kind, text: body, form } }, prev.id);
+  }
+
+  // One environment's plain variables filled in, secrets left as {{name}}: what generated code may show.
+  function curlModel(r, values) {
+    const f = s => fill(s, values).text, rowsOf = l => l.filter(x => !x[2]).map(([k, v]) => [f(k), f(v)]), query = rowsOf(r.query), base = f(r.url), text = f(r.body.text), kind = r.body.kind, qs = queryText(query);
+    let pretty = text;
+    if (kind === "json") try { JSON.parse(text); pretty = JsonTool.stringify(JsonTool.parse(text).ast, "  "); } catch { /* not JSON: as typed */ }
+    return { method: r.method, url: base + (qs ? "?" + qs : ""), base, query, headers: rowsOf(r.headers), form: kind === "multipart" ? r.body.form.map(([k, v, x]) => [f(k), f(v), !!x]) : [], body: kind && kind !== "multipart" ? text : null, bodyKind: kind, pretty: kind && kind !== "multipart" ? pretty : null, notes: [] };
+  }
+
+  return { VERSION, MAX, KINDS, clean, isApi, parse, text, strip, isSecret, used, fill, toRaw, fromRaw, curlModel, fullUrl, readQuery, camel, fail };
+})();
+// API Test Studio, pure (node test): cURL · .http · HAR · OpenAPI 3 / Swagger 2 · Postman Collection v2.1 → { kind, coll, env, notes, attach }. Scripts are dropped, nothing is fetched, no referenced file is read; what is left out is in notes.
+const ApiImport = (() => {
+  const obj = v => v && typeof v === "object" && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], str = v => typeof v === "string" ? v : v == null || typeof v === "object" ? "" : String(v);
+  const M = ApiModel, MAX_DEPTH = 20;
+  // Notes with the same code are counted: [{ code, n, v (first few names) }].
+  const noter = () => { const m = new Map(); return { add(code, v = "", n = 1) { const x = m.get(code) || { code, n: 0, v: [] }; x.n += n; v = SecretText.url(String(v), M.isSecret, () => "…").slice(0, 80); if (v && x.v.length < 5 && !x.v.includes(v)) x.v.push(v); m.set(code, x); }, list: () => [...m.values()].map(x => ({ ...x, v: x.v.join(", ") })) }; };
+  const nameOf = (method, url) => { const p = url.replace(/^[a-z][\w+.-]*:\/\/[^/]*/i, "").replace(/^\{\{[^{}]+\}\}/, ""); return method + " " + (p || "/"); };
+
+  function detect(text) {
+    const head = text.slice(0, 8192);
+    if (M.isApi(text)) return "api";
+    if (/^\uFEFF?\s*\{\s*"log"\s*:/.test(head)) return "har";
+    if (/^\uFEFF?\s*\{/.test(head)) {
+      let o; try { o = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (e) { throw M.fail("json", e.message); }
+      if (o.log && Array.isArray(o.log.entries)) return "har";
+      if (o.info && Array.isArray(o.item) || o.collection?.info) return "postman";
+      return OpenApiDoc.version(o) ? "openapi" : "";
+    }
+    if (/^(?:openapi|swagger)\s*:/m.test(head)) return "openapi";
+    if (/^\s*(?:#[^\n]*\n\s*)*curl(?:\.exe)?\s/i.test(head)) return "curl";
+    return CurlConv.isHttp(text) || /^###/m.test(head) && /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S/m.test(head) ? "http" : "";
+  }
+
+  // CurlConv / HarModel request model → a request of the collection.
+  function fromModel(r, source, name = "") {
+    const kind = r.form.length ? "multipart" : r.body === null ? "" : r.bodyKind || "text";
+    return { name: name || nameOf(r.method, r.base), method: r.method, url: r.base, query: r.query, headers: r.headers, body: { kind, text: r.body ?? "", form: r.form.map(([k, v, f]) => [k, v, f ? 1 : 0]) }, source, expect: [] };
+  }
+  function curl(text, note) {
+    // One command per line that starts with curl (a continued line never does).
+    const parts = text.split(/^(?=[ \t]*curl(?:\.exe)?\s)/im).filter(s => /^\s*curl/i.test(s));
+    return { requests: parts.map(p => { const r = CurlConv.parse(p.trim()); r.notes.forEach(n => note.add("curl." + n.code, n.v)); return fromModel(r, "curl"); }) };
+  }
+  function http(text, note) {
+    const vars = Object.create(null), requests = [];
+    for (const m of text.matchAll(/^[ \t]*@([\w.-]+)[ \t]*=[ \t]*(.*)$/gm)) vars[m[1]] = m[2].trim();
+    for (const part of text.replace(/\r\n?/g, "\n").split(/^(?=###)/m)) {
+      const name = /^###[ \t]*(.*)/.exec(part)?.[1].trim() || "", body = part.replace(/^###[^\n]*\n?/, "");
+      if (!/^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S/mi.test(body)) continue;
+      // Response scripts of REST clients ("> {% … %}") are not part of the request.
+      const clean = body.replace(/\n[ \t]+(?=[?&]\S)/g, "").replace(/^[<>] ?\{%[\s\S]*?%\}[ \t]*$/gm, () => { note.add("script"); return ""; }), r = CurlConv.parseHttp(clean);
+      if (r.body !== null && /^<[ \t]+\S+\s*$/.test(r.body)) { note.add("file", r.body.slice(1).trim()); r.body = null; r.bodyKind = ""; }
+      r.notes.forEach(n => note.add("curl." + n.code, n.v));
+      requests.push(fromModel(r, "http", name));
+    }
+    return { requests, environments: [{ name: "Default", vars }] };
+  }
+
+  function har(text, note) {
+    const o = HarModel.parse(text), all = HarModel.rows(o).rows, xhr = all.filter(r => ["xhr", "other"].includes(r.type)), rows = (xhr.length ? xhr : all).slice(0, M.MAX.requests);
+    if (all.length > rows.length) note.add("harSkipped", "", all.length - rows.length);
+    const requests = rows.map(r => { const d = HarModel.detail(o, r.i), q = HarModel.request(d, false); if (q.body !== null && d.post?.text == null) q.bodyKind = "form"; return fromModel(q, "har"); });
+    return { requests, entries: rows.map(r => r.i) };
+  }
+
+  // ---- OpenAPI ----
+  function sample(t, depth = 0) {
+    if (!t || depth > 6 || t.circular) return null;
+    if (t.enum?.length) try { return JSON.parse(t.enum[0]); } catch { return null; }
+    const type = String(t.type).split(" | ")[0];
+    if (type === "string") return t.format === "date" ? "2026-01-01" : t.format === "date-time" ? "2026-01-01T00:00:00Z" : "";
+    if (type === "integer" || type === "number") return 0;
+    if (type === "boolean") return false;
+    if (type === "array") { const k = t.kids?.find(x => x.key === "[]"); return k ? [sample(k, depth + 1)] : []; }
+    if (type === "oneOf" || type === "anyOf") return sample(t.kids?.[0], depth + 1);
+    return Object.fromEntries((t.kids || []).filter(k => !["{*}", "allOf"].includes(k.key)).map(k => [k.key, sample(k, depth + 1)]));
+  }
+  function auth(spec, op, note) {
+    const need = arr(op?.security ?? spec.security)[0], defs = obj(obj(spec.components).securitySchemes || spec.securityDefinitions), headers = [], query = [];
+    for (const name of Object.keys(obj(need))) {
+      const d = obj(defs[name]), v = "{{" + M.camel(d.name || name) + "}}";
+      if (d.type === "basic" || d.type === "http" && /^basic$/i.test(d.scheme)) headers.push(["Authorization", "Basic {{basicAuth}}"]);
+      else if (d.type === "http" || d.type === "oauth2" || d.type === "openIdConnect") headers.push(["Authorization", "Bearer {{token}}"]);
+      else if (d.type === "apiKey" && d.in === "header") headers.push([d.name, v]); else if (d.type === "apiKey" && d.in === "query") query.push([d.name, v]);
+      else note.add("auth", name);
+    }
+    return { headers, query };
+  }
+  const braces = s => s.replace(/\{([^{}]+)\}/g, (m, k) => "{{" + k.replace(/[\s"\\]+/g, "_") + "}}");
+  function openapi(spec, note) {
+    const doc = OpenApiDoc.build(spec), seen = new Set(), requests = [], secrets = [];
+    doc.notes.forEach(n => note.add("spec." + n.code, String(n.v)));
+    for (const g of doc.groups) for (const e of g.ops) {
+      if (seen.has(e)) continue;
+      seen.add(e);
+      const a = auth(spec, obj(obj(spec.paths)[e.path])[e.method.toLowerCase()], note), val = p => { const s = sample(p.tree); return s === null ? "" : typeof s === "object" ? JSON.stringify(s) : String(s); }, of = where => e.params.filter(p => p.in === where).map(p => p.required ? [p.name, val(p)] : [p.name, val(p), 1]);
+      if (e.params.some(p => p.in === "cookie")) note.add("cookieParam", e.params.filter(p => p.in === "cookie").map(p => p.name).join(", "));
+      secrets.push(...M.used([a.headers, a.query]));
+      const c = e.body?.content || [], pick = c.find(x => /json/i.test(x.type)) || c[0], fields = e.params.filter(p => p.in === "formData"), headers = [...a.headers, ...of("header")];
+      let body = { kind: "" };
+      if (pick) {
+        const s = pick.tree ? sample(pick.tree) : null;
+        if (c.length > 1) note.add("contentType", pick.type);
+        body = /json/i.test(pick.type) ? { kind: "json", text: JSON.stringify(s, null, 2) } : /multipart/i.test(pick.type) ? { kind: "multipart", form: Object.entries(obj(s)).map(([k, v]) => [k, str(v)]) } : /urlencoded/i.test(pick.type) ? { kind: "form", text: Object.entries(obj(s)).map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(str(v))).join("&") } : { kind: "text", text: str(s) };
+        if (body.kind !== "multipart") headers.push(["Content-Type", pick.type]);
+      } else if (fields.length) body = { kind: "multipart", form: fields.map(p => [p.name, val(p), p.tree?.type === "file" ? 1 : 0]) };
+      const good = e.responses.map(r => r.code).find(x => /^2/.test(x));
+      requests.push({ name: e.summary || e.method + " " + e.path, folder: g.tag, method: e.method, url: "{{baseUrl}}" + braces(e.path), query: [...a.query, ...of("query")], headers, body, source: "openapi", expect: good ? [{ type: "status", value: good.toLowerCase() }] : [] });
+    }
+    const pathVars = Object.fromEntries(requests.flatMap(r => M.used(r.url)).filter(k => k !== "baseUrl").map(k => [k, ""]));
+    const environments = (doc.servers.length ? doc.servers : [""]).slice(0, 10).map((s, i) => { if (s && !/^[a-z][\w+.-]*:\/\//i.test(s)) note.add("relativeServer", s); const host = /^[a-z][\w+.-]*:\/\/([^/]+)/i.exec(s)?.[1]; return { name: host || "Server " + (i + 1), vars: { baseUrl: braces(s).replace(/\/$/, ""), ...pathVars } }; });
+    return { name: doc.title, requests, environments, secrets };
+  }
+
+  // ---- Postman ----
+  const kv = list => arr(list).map(obj).filter(x => x.key !== undefined && x.key !== null).map(x => x.disabled === true ? [str(x.key), str(x.value), 1] : [str(x.key), str(x.value)]);
+  function postman(o, note) {
+    const c = o.collection?.info ? o.collection : o, schema = str(c.info.schema), requests = [];
+    if (schema && !/v2\.1/.test(schema)) throw M.fail("postmanVersion", /v\d+\.\d+/.exec(schema)?.[0] || schema.slice(0, 80));
+    const vars = Object.create(null), secrets = [];
+    const script = x => { const n = arr(x.event).filter(e => e?.script).length; if (n) note.add("script", "", n); };
+    // Whatever stands in an auth block is a credential, also under a name that does not look like one.
+    const auths = (a, name) => {
+      const x = authRows(a, name);
+      for (const row of [...x.headers, ...x.query]) {
+        if (!/\{\{/.test(row[1]) && !M.isSecret(row[0])) { let k = M.camel(row[0]) || "apiKey", n = 2; const base = k; while (vars[k] !== undefined && vars[k] !== row[1]) k = base + n++; vars[k] = row[1]; row[1] = "{{" + k + "}}"; }
+        secrets.push(...M.used(row[1]));
+      }
+      return x;
+    };
+    const authRows = (a, name) => {
+      const x = obj(a), g = k => { const p = x[x.type]; return str(Array.isArray(p) ? p.find(y => y?.key === k)?.value : obj(p)[k]); };
+      if (!x.type || x.type === "noauth") return { headers: [], query: [] };
+      if (x.type === "bearer") return { headers: [["Authorization", "Bearer " + (g("token") || "{{token}}")]], query: [] };
+      if (x.type === "basic") { const u = g("username"), p = g("password"); return { headers: [["Authorization", "Basic " + (u + p && !/\{\{/.test(u + p) ? btoa(unescape(encodeURIComponent(u + ":" + p))) : "{{basicAuth}}")]], query: [] }; }
+      if (x.type === "apikey") { const row = [g("key") || "X-Api-Key", g("value") || "{{apiKey}}"]; return g("in") === "query" ? { headers: [], query: [row] } : { headers: [row], query: [] }; }
+      note.add("auth", x.type + " (" + name + ")");
+      return { headers: [], query: [] };
+    };
+    const body = (b, name) => {
+      if (b.disabled) return { kind: "" };
+      if (b.mode === "raw") return { kind: obj(obj(b.options).raw).language === "json" || /^\s*[{[]/.test(str(b.raw)) ? "json" : "text", text: str(b.raw) };
+      if (b.mode === "urlencoded") { const l = kv(b.urlencoded); if (l.some(x => x[2])) note.add("disabledForm", name); return { kind: "form", text: l.filter(x => !x[2]).map(([k, v]) => [k, v].map(s => s.split(/(\{\{[^{}]*\}\})/).map((p, i) => i % 2 ? p : encodeURIComponent(p)).join("")).join("=")).join("&") }; }
+      if (b.mode === "formdata") return { kind: "multipart", form: arr(b.formdata).map(obj).filter(x => { if (x.disabled) note.add("disabledForm", name); return !x.disabled; }).map(x => { if (x.type !== "file") return [str(x.key), str(x.value)]; const f = str(Array.isArray(x.src) ? x.src[0] : x.src); note.add("file", f || str(x.key)); return [str(x.key), f, 1]; }) };
+      if (b.mode === "graphql") { note.add("graphql", name); return { kind: "json", text: JSON.stringify({ query: str(obj(b.graphql).query), variables: (() => { try { return JSON.parse(str(obj(b.graphql).variables) || "{}"); } catch { return {}; } })() }, null, 2) }; }
+      if (b.mode === "file") note.add("file", str(obj(b.file).src) || name); else if (b.mode) note.add("bodyMode", b.mode);
+      return { kind: "" };
+    };
+    const url = u => {
+      if (typeof u === "string") return { url: u, query: [] };
+      const x = obj(u), raw = str(x.raw) || (x.protocol ? str(x.protocol) + "://" : "") + arr(x.host).map(str).join(".") + "/" + arr(x.path).map(p => str(p) || str(obj(p).value)).join("/");
+      // ":id" path parts are variables; their saved values become environment variables.
+      const names = new Map(arr(x.variable).map(obj).map(v => [str(v.key), str(v.value)]));
+      const base = raw.split(/[?#]/)[0].replace(/\/:([\w-]+)/g, (m, k) => { if (names.get(k) && vars[k] === undefined) vars[k] = names.get(k); else vars[k] ??= ""; return "/{{" + k + "}}"; });
+      return { url: base, query: x.query ? kv(x.query) : M.readQuery((raw.split("?")[1] || "").split("#")[0]) };
+    };
+    const walk = (items, folder, inherited, depth) => {
+      if (depth > MAX_DEPTH) { note.add("depth", folder); return; }
+      for (const it of arr(items).map(obj)) {
+        const name = str(it.name);
+        script(it);
+        if (Array.isArray(it.item)) { walk(it.item, (folder ? folder + " / " : "") + name, it.auth || inherited, depth + 1); continue; }
+        const r = typeof it.request === "string" ? { method: "GET", url: it.request } : obj(it.request);
+        if (!it.request) { note.add("noRequest", name); continue; }
+        if (arr(it.response).length) note.add("examples", "", it.response.length);
+        if (r.proxy || r.certificate) note.add("transport", name);
+        const u = url(r.url), a = auths(r.auth || inherited, name), headers = typeof r.header === "string" ? r.header.split(/\r?\n/).map(l => { const k = l.indexOf(":"); return k > 0 ? [l.slice(0, k).trim(), l.slice(k + 1).trim()] : null; }).filter(Boolean) : kv(r.header), b = body(obj(r.body), name);
+        if (b.kind === "json" && !headers.some(h => /^content-type$/i.test(h[0]))) headers.push(["Content-Type", "application/json"]);
+        if (b.kind === "form" && !headers.some(h => /^content-type$/i.test(h[0]))) headers.push(["Content-Type", "application/x-www-form-urlencoded"]);
+        requests.push({ name, folder, method: str(r.method) || "GET", url: u.url, query: [...u.query, ...a.query], headers: [...a.headers.filter(x => !headers.some(h => h[0].toLowerCase() === x[0].toLowerCase() && !h[2])), ...headers], body: b, source: "postman", expect: [] });
+      }
+    };
+    for (const v of arr(c.variable).map(obj)) { const k = str(v.key || v.id); if (k) { vars[k] = str(v.value); if (v.type === "secret") secrets.push(k); } }
+    script(c);
+    walk(c.item, "", c.auth, 0);
+    return { name: str(c.info.name), requests, environments: [{ name: "Default", vars }], secrets };
+  }
+
+  // The most common origin becomes {{baseUrl}}, so a second environment only needs another base URL.
+  function baseUrl(x) {
+    const count = new Map(), of = u => /^https?:\/\/[^/{}?#]+/i.exec(u)?.[0];
+    x.requests.forEach(r => { const o = of(r.url); if (o && !o.includes("@")) count.set(o, (count.get(o) || 0) + 1); });
+    const best = [...count].sort((a, b) => b[1] - a[1])[0]?.[0], env = x.environments[0];
+    if (!best || Object.hasOwn(env.vars, "baseUrl")) return;
+    env.vars.baseUrl = best;
+    x.requests.forEach(r => { if (of(r.url) === best) r.url = "{{baseUrl}}" + r.url.slice(best.length); });
+  }
+
+  // text → { kind, coll (no credential left), env: { name: { secret: value } } (RAM only), notes, attach: [[request id, HAR entry]] }.
+  function read(text, readSpec = JSON.parse) {
+    const kind = detect(text), note = noter();
+    if (!kind || kind === "api") throw M.fail("unknown");
+    const bare = text.replace(/^\uFEFF/, ""), x = kind === "curl" ? curl(bare, note) : kind === "http" ? http(bare, note) : kind === "har" ? har(bare, note) : kind === "openapi" ? openapi(readSpec(bare), note) : postman(JSON.parse(bare), note);
+    x.environments ??= [{ name: "Default", vars: {} }];
+    if (kind === "curl" || kind === "har") baseUrl(x);
+    const total = x.requests.length;
+    if (!total) throw M.fail("empty");
+    const c = M.clean(x);
+    if (c.cut) note.add("cut", "", total - c.coll.requests.length);
+    const s = M.strip(c.coll), first = s.coll.environments[0].name, env = s.env;
+    env[first] = { ...env[first], ...s.found };
+    return { kind, coll: s.coll, env, taken: s.n, notes: note.list(), attach: (x.entries || []).slice(0, s.coll.requests.length).map((e, i) => [s.coll.requests[i].id, e]) };
+  }
+
+  return { detect, read, sample };
+})();
+// "api-studio" op: a *.api.json tab (collection) → results as masked Markdown + pane; any other API text (cURL, .http, HAR, OpenAPI, Postman) → import preview. Never sends a request.
+// Typed secrets and pasted responses live in `ram` only; every write to the tab goes through ApiModel.strip first, so undo, hot exit and links never hold a credential.
+const ApiStudio = (() => {
+  const OP = "api-studio", MAX = 20 * 1048576, PASTE_MAX = 5 * 1048576, ram = new Map(), M = ApiModel, E = ApiEval;
+  const str = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : "";
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  // from: { request id: { environment: { tab, entry } } } = which open tab a response comes from (names only).
+  const map = () => Object.create(null);
+  function clean(o) {
+    const from = map();
+    for (const [id, m] of Object.entries(o?.from && typeof o.from === "object" ? o.from : {}).slice(0, M.MAX.requests)) for (const [env, x] of Object.entries(m && typeof m === "object" ? m : {})) if (x && typeof x.tab === "string") (from[id] ??= map())[env] = { tab: str(x.tab, 300), ...(["string", "number"].includes(typeof x.id) ? { id: x.id } : {}), entry: Number.isInteger(x.entry) && x.entry >= 0 ? x.entry : -1 };
+    return { a: str(o?.a), b: str(o?.b), sel: str(o?.sel, 40), from };
+  }
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const save = (srcId, o) => PowerUi.saveOpts(srcId, OP, clean(o));
+  function mem(srcId) {
+    for (const id of ram.keys()) if (!Docs.get(id)) ram.delete(id);
+    if (!ram.has(srcId)) ram.set(srcId, { env: map(), paste: map() });
+    return ram.get(srcId);
+  }
+  const typed = srcId => [...new Set(Object.values(mem(srcId).env).flatMap(Object.values))].filter(Boolean);
+  const values = (srcId, coll, name) => ({ ...coll.environments.find(e => e.name === name)?.vars, ...Object.fromEntries(Object.entries(mem(srcId).env[name] || {}).filter(([k]) => coll.secrets.includes(k))) });
+  const forget = (srcId, names) => { for (const vars of Object.values(mem(srcId).env)) for (const k of names) delete vars[k]; };
+  const need = srcId => { const src = Docs.get(srcId); if (!src) throw warn(T("Tab nguồn của kết quả này đã đóng.")); return src; };
+
+  const ERR = { json: "JSON hỏng: {v}", notApi: "Không phải bộ kiểm thử API của One Editor.", newer: "Bộ kiểm thử do bản One Editor mới hơn tạo — không mở được.", unknown: "Cần cURL, .http, HAR, OpenAPI / Swagger, Postman Collection v2.1 hoặc file .api.json.", empty: "Không có request nào để nhập.",
+    postmanVersion: "Postman Collection {v} chưa hỗ trợ — xuất lại dạng Collection v2.1.", raw: "Dòng đầu phải là METHOD URL, đang là “{v}”.", noHttp: "Không thấy dòng METHOD URL của request .http.", rawHeader: "Header phải có dạng Tên: giá trị, đang là “{v}”.", noCurl: "Không thấy lệnh curl — tab cần bắt đầu bằng “curl …” (hoặc 1 request .http: GET https://…).", noUrl: "Lệnh curl không có URL.", notSpec: "Không phải OpenAPI 3.x / Swagger 2.0 — cần khoá openapi: 3.x hoặc swagger: \"2.0\" ở gốc.", notHar: "Không phải HAR — cần JSON có log.entries (DevTools ▸ Network ▸ Save all as HAR)." };
+  const say = e => ERR[e.code] ? warn(T(ERR[e.code], { v: e.v || e.message })) : e;
+  const NOTE = { script: "Bỏ {n} script (không bao giờ chạy script nhập vào).", file: "Không đọc file được tham chiếu: {v}.", examples: "Bỏ {n} response mẫu của Postman.", auth: "Kiểu xác thực chưa hỗ trợ: {v} — tự thêm header.", harSkipped: "Bỏ {n} request tải trang / ảnh / script trong HAR.", cut: "Quá nhiều request — bỏ {n} request cuối.", cookieParam: "Tham số cookie chưa nhập: {v}.", contentType: "Có nhiều kiểu body — chọn {v}.", relativeServer: "Server là đường dẫn tương đối: {v} — điền đủ baseUrl.", graphql: "GraphQL được đổi thành body JSON: {v}.", bodyMode: "Kiểu body chưa hỗ trợ: {v}.", disabledForm: "Bỏ trường đang tắt trong body: {v}.", noRequest: "Mục không có request: {v}.", transport: "Bỏ cấu hình proxy / chứng chỉ: {v}.", depth: "Thư mục lồng quá sâu — bỏ phần trong: {v}." };
+  const noteText = n => n.code.startsWith("curl.") ? CurlOp.noteText({ code: n.code.slice(5), v: n.v }) : n.code.startsWith("spec.") ? OpenApiOp.noteText({ code: n.code.slice(5), v: n.v }) : T(NOTE[n.code] || n.code, { n: I18n.num(n.n), v: n.v });
+  const CODE = { noResponse: "chưa có response", badStatus: "điều kiện status sai: “{v}” (vd 200, 2xx)", noStatus: "response không có status", status: "status {v}", badTime: "ngưỡng thời gian phải lớn hơn 0", noTime: "response không có thời gian", time: "{v} ms", noBody: "response không có body", badSchema: "JSON Schema lỗi: {v}", notJson: "body không phải JSON hợp lệ", schema: "{v}", badPath: "{v}", tooMany: "đường dẫn khớp hơn {v} giá trị", badNumber: "cần một số, đang là “{v}”", matches: "{v} kết quả", value: "giá trị là {v}", missingVar: "thiếu giá trị của biến: {v}" };
+  const resultText = r => T(CODE[r.code], { v: r.v }).replace(/[:\s]+$/, "") + (r.at ? " (" + r.at + ")" : "");
+  const OPNAME = () => ({ exists: T("có kết quả"), absent: T("không có kết quả"), eq: "=", ne: "≠", has: T("chứa"), gt: ">", lt: "<", count: T("số kết quả =") });
+  const ruleText = x => x.type === "status" ? "status = " + x.value : x.type === "time" ? T("thời gian ≤ {n} ms", { n: I18n.num(x.max) }) : x.type === "schema" ? "JSON Schema" : x.path + " " + OPNAME()[x.op] + (["exists", "absent"].includes(x.op) ? "" : " " + x.value);
+
+  // ---- responses ----
+  const isHar = t => /^\uFEFF?\s*\{\s*"log"\s*:/.test(t.slice(0, 200)), hars = new WeakMap();
+  function harOf(doc) {
+    const key = doc.state ? doc.state.doc : doc, had = hars.get(key);
+    if (had) return had;
+    const o = HarModel.parse(Docs.text(doc)), h = { o, rows: HarModel.rows(o).rows };
+    if (doc.state) hars.set(key, h);
+    return h;
+  }
+  const usable = d => !!d && !d.hex && !d.big && d.kind !== "output" && !PreviewPane.isPane(d);
+  const tabs = srcId => { const out = []; for (const g of Views.groups.slice(0, Views.count)) for (const id of g.tabs) { const d = Docs.get(id); if (usable(d) && d.id !== srcId && !out.includes(d)) out.push(d); } return out; };
+  // Two tabs may have one name: the one that was picked, else the first with that name.
+  const refTab = (srcId, ref) => { const l = tabs(srcId).filter(d => d.name === ref.tab); return l.find(d => d.id === ref.id) || l[0]; };
+  const isHarTab = d => { const t = d.state ? d.state.sliceDoc(0, 200) : d.text.slice(0, 200); return isHar(t); };
+  function readTab(srcId, ref, req, vals) {
+    const doc = refTab(srcId, ref);
+    if (!doc) return { gone: true };
+    if (!isHarTab(doc)) { const t = Docs.text(doc); return t.length > MAX ? { gone: true } : { resp: E.parseResponse(t) }; }
+    const h = harOf(doc), hits = E.match(req.method, M.fill(req.url, vals).text, req.query.filter(q => !q[2]).map(([k, v]) => [k, M.fill(v, vals).text]), h.rows), entry = h.rows[ref.entry] ? ref.entry : hits[0]?.i;
+    return entry === undefined ? { none: true } : { resp: E.fromHar(h.o, entry), entry, hits: hits.map(r => ({ i: r.i, label: "#" + (r.i + 1) + " " + (r.status || "—") + " " + HarModel.maskUrl(r.path || r.url).slice(0, 60) })) };
+  }
+
+  // One environment of one request: its response and every expectation.
+  function side(srcId, coll, req, env, o, validate, hidden) {
+    if (!env) return null;
+    const vals = values(srcId, coll, env), ref = o.from[req.id]?.[env], pasted = mem(srcId).paste[req.id]?.[env];
+    let got = pasted ? { resp: pasted } : {};
+    if (ref) try { got = readTab(srcId, ref, req, vals); } catch (e) { got = { bad: say(e).message }; }
+    const list = req.expect.map(x => {
+      const missing = [], f = s => { const r = M.fill(s, vals); missing.push(...r.missing); return r.text; }, y = { ...x };
+      for (const k of ["value", "path"]) if (typeof y[k] === "string") y[k] = f(y[k]);
+      if (missing.length) return { state: "skip", code: "missingVar", v: missing.join(", ") };
+      const r = E.evaluate(y, got.resp, validate, hidden);
+      return { ...r, v: E.hide(r.v, hidden) };
+    });
+    return { env, resp: got.resp || null, ref, ...got, list, missing: M.fill(M.toRaw({ ...req, query: req.query.filter(q => !q[2]), headers: req.headers.filter(h => !h[2]) }), vals).missing };
+  }
+
+  async function run(t, c) {
+    if (t.length > MAX) throw warn(T("Tab quá {mb} MB — API Test Studio chỉ đọc tối đa {mb} MB.", { mb: MAX / 1048576 }));
+    const n = I18n.num;
+    if (!M.isApi(t)) {
+      let r;
+      try { r = ApiImport.read(t, OpenApiOp.parse); } catch (e) { throw say(e); }
+      const { env, ...imp } = r, notes = r.notes.map(noteText), secrets = r.coll.secrets.length;
+      return { text: r.coll.requests.map(q => q.method + " " + M.fullUrl(q) + "\t" + q.name).join("\n") + "\n", notes: [T("Đọc được {n} request — bấm “Tạo bộ kiểm thử” ở pane.", { n: n(r.coll.requests.length) }), ...notes], tone: notes.length ? "warn" : "good", view: { kind: "api", mode: "import", srcId: c.id, imp, notes, secrets } };
+    }
+    let p;
+    try { p = M.parse(t); } catch (e) { throw say(e); }
+    const coll = p.coll, o = opts(c.id), names = coll.environments.map(e => e.name);
+    if (!names.includes(o.a)) o.a = names[0];
+    if (!names.includes(o.b) || o.b === o.a) o.b = "";
+    if (!coll.requests.some(r => r.id === o.sel)) o.sel = coll.requests[0]?.id || "";
+    let lib = null, libErr = null;
+    if (coll.requests.some(r => r.expect.some(x => x.type === "schema"))) try { lib = await SchemaOp.load(); } catch (e) { libErr = e; }
+    const validate = (schema, data) => { if (!lib) throw libErr; return SchemaCheck.validate(lib, schema, data).errors.map(e => e.ptr + " " + SchemaOp.say(e.msg)); };
+    const res = {}, sum = { pass: 0, fail: 0, skip: 0 }, bare = M.strip(coll, mem(c.id).env[o.a]), hidden = [...typed(c.id), ...Object.values(bare.found), ...Object.values(bare.env).flatMap(Object.values)];
+    for (const r of coll.requests) {
+      const a = side(c.id, coll, r, o.a, o, validate, hidden), b = side(c.id, coll, r, o.b, o, validate, hidden);
+      res[r.id] = { a, b, cmp: a?.resp && b?.resp ? E.compare(a.resp, b.resp) : null };
+      for (const s of [a, b]) s?.list.forEach(x => sum[x.state]++);
+    }
+    const literal = bare.n, text = report(hidden, bare.coll, o, res, sum), notes = [T("{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.", { n: n(coll.requests.length), p: n(sum.pass), f: n(sum.fail), s: n(sum.skip) })];
+    if (literal) notes.push(T("Tab đang chứa {n} giá trị bí mật — bấm “Chuyển thành biến” ở pane.", { n: n(literal) }));
+    if (p.lost.length) notes.push(T("Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.", { list: p.lost.slice(0, 5).join(", ") }));
+    if (p.cut) notes.push(T("Tab vượt giới hạn ({n} request, 200 dòng mỗi bảng) — chỉ đọc phần đầu, sửa ở pane bị khoá.", { n: n(M.MAX.requests) }));
+    return { text, notes, tone: sum.fail || literal || p.lost.length || p.cut ? "warn" : "good", view: { kind: "api", mode: "studio", srcId: c.id, coll, o, res, sum, literal, lost: p.lost, text } };
+  }
+
+  // ---- masked report ----
+  const cell = s => String(s).replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 300), MARK = { pass: "✔", fail: "✘", skip: "…" };
+  function report(vals, coll, o, res, sum) {
+    const out = ["# " + (coll.name || "API"), "", T("Môi trường") + ": " + [o.a, o.b].filter(Boolean).join(" ⇄ "), T("{p} đạt · {f} không đạt · {s} chưa đánh giá", { p: sum.pass, f: sum.fail, s: sum.skip }), ""];
+    for (const r of coll.requests) {
+      const x = res[r.id];
+      out.push("## " + cell((r.folder ? r.folder + " / " : "") + (r.name || r.url)), "", "`" + r.method + " " + M.fullUrl(r).replace(/`/g, "'") + "`", "");
+      if (r.expect.length) out.push("| " + [T("Kỳ vọng"), o.a, ...(o.b ? [o.b] : [])].map(cell).join(" | ") + " |", "|" + "---|".repeat(o.b ? 3 : 2), ...r.expect.map((e, i) => "| " + [ruleText(e), ...[x.a, x.b].filter(Boolean).map(s => MARK[s.list[i].state] + " " + resultText(s.list[i]))].map(cell).join(" | ") + " |"), "");
+      if (x.cmp) out.push(...cmpLines(x.cmp, vals).map(l => "- " + l), "");
+    }
+    return E.hide(out.join("\n"), vals) + "\n";
+  }
+  const valText = (v, path, vals) => v === undefined ? "∅" : E.hide(E.hideBody(Val.isScalar(v) ? JsonTool.stringify(Val.toAst(v), "") : JsonTool.stringify(Val.toAst(v), ""), vals), vals, path).slice(0, 200);
+  function cmpLines(c, vals) {
+    const ms = x => I18n.num(Math.round(x * 10) / 10) + " ms", l = [];
+    l.push("status: " + (c.status ? c.status.same ? T("giống nhau ({v})", { v: c.status.a }) : c.status.a + " → " + c.status.b : T("chưa đánh giá")));
+    l.push(T("thời gian") + ": " + (c.time ? ms(c.time.a) + " → " + ms(c.time.b) : T("chưa đánh giá")));
+    const h = c.headers?.filter(x => !x.noisy);
+    l.push("header: " + (h ? h.length ? h.map(x => x.k).join(", ") : T("giống nhau") : T("chưa đánh giá")));
+    l.push("body: " + (!c.body ? T("chưa đánh giá") : c.body.kind === "text" ? c.body.same ? T("giống nhau") : T("khác nội dung (không phải JSON)") : c.body.diffs.length ? T("{n} chỗ khác", { n: I18n.num(c.body.diffs.length) + (c.body.more ? "+" : "") }) : T("giống nhau")));
+    if (c.body?.diffs) for (const d of c.body.diffs.slice(0, 50)) l.push("`" + d.path + "`: " + valText(d.a, d.path, vals) + " → " + valText(d.b, d.path, vals));
+    return l;
+  }
+
+  // ---- edits ----
+  const rerun = src => OutputLink.run(src, OP, true);
+  // f changes a fresh copy of the collection; credentials it brings in go to RAM and leave a {{variable}}.
+  function edit(srcId, f) {
+    const src = need(srcId), t = Docs.text(src), o = opts(srcId), m = mem(srcId);
+    let coll;
+    try { const p = M.parse(t); if (p.cut) throw warn(T("Tab vượt giới hạn ({n} request, 200 dòng mỗi bảng) — chỉ đọc phần đầu, sửa ở pane bị khoá.", { n: I18n.num(M.MAX.requests) })); coll = p.coll; f(coll); } catch (e) { throw say(e); }
+    const s = M.strip(M.clean(coll).coll, m.env[o.a]), next = M.text(s.coll);
+    m.env[o.a] = { ...m.env[o.a], ...s.found };
+    for (const [e, v] of Object.entries(s.env)) m.env[e] = { ...m.env[e], ...v };
+    if (next !== t) Views.replaceText(src, next, CM.commands.isolateHistory.of("full"));
+    if (s.n) StatusBar.msg(T("Đã chuyển {n} giá trị bí mật thành biến — giá trị chỉ giữ trong RAM tới khi tải lại trang.", { n: I18n.num(s.n) }), "warn");
+    return rerun(src);
+  }
+  const choose = (srcId, x) => { save(srcId, { ...opts(srcId), ...x }); return rerun(need(srcId)); };
+  function secret(srcId, env, name, value) { const m = mem(srcId); if (value === undefined) return m.env[env]?.[name] || ""; (m.env[env] ??= map())[name] = value; return rerun(need(srcId)); }
+  function renameEnv(srcId, from, to) {
+    const m = mem(srcId), o = clean(opts(srcId));
+    if (m.env[from]) { m.env[to] = m.env[from]; delete m.env[from]; }
+    for (const box of [m.paste, o.from]) for (const x of Object.values(box)) if (x[from]) { x[to] = x[from]; delete x[from]; }
+    save(srcId, { ...o, a: o.a === from ? to : o.a, b: o.b === from ? to : o.b });
+    return edit(srcId, c => { const e = c.environments.find(y => y.name === from); if (e) e.name = to; });
+  }
+  // x: { text } pasted (RAM) · { tab, entry } an open tab · null = remove.
+  function attach(srcId, id, env, x) {
+    const m = mem(srcId), o = clean(opts(srcId));
+    if (m.paste[id]) delete m.paste[id][env];
+    if (o.from[id]) delete o.from[id][env];
+    if (x?.text !== undefined) { if (x.text.length > PASTE_MAX) throw warn(T("Response dán vào quá {mb} MB — mở thành tab rồi ghép.", { mb: PASTE_MAX / 1048576 })); (m.paste[id] ??= map())[env] = E.parseResponse(x.text); }
+    else if (x) (o.from[id] ??= map())[env] = { tab: x.tab, id: x.id, entry: x.entry ?? -1 };
+    return choose(srcId, o);
+  }
+  // Every request takes the HAR entry with its method and path.
+  function attachHar(srcId, env, docId) {
+    const src = need(srcId), doc = Docs.get(docId), coll = M.parse(Docs.text(src)).coll, o = clean(opts(srcId)), vals = values(srcId, coll, env);
+    let ok = 0, many = 0;
+    for (const r of coll.requests) { const got = readTab(srcId, { tab: doc.name, id: doc.id, entry: -1 }, r, vals); if (got.entry === undefined) continue; ok++; if (got.hits.length > 1) many++; if (mem(srcId).paste[r.id]) delete mem(srcId).paste[r.id][env]; (o.from[r.id] ??= map())[env] = { tab: doc.name, id: doc.id, entry: got.entry }; }
+    const done = choose(srcId, o);
+    StatusBar.msg(T("Đã ghép {ok} / {all} request từ “{name}” vào {env}.", { ok: I18n.num(ok), all: I18n.num(coll.requests.length), name: doc.name, env }) + (many ? " " + T("{n} request có nhiều mục khớp — đang lấy mục đầu, chọn lại ở phần Response.", { n: I18n.num(many) }) : ""), ok ? many ? "warn" : "good" : "warn");
+    return done;
+  }
+
+  // Import preview → a new collection tab; the imported tab is not touched.
+  async function create(srcId, gi) {
+    const src = need(srcId), r = ApiImport.read(Docs.text(src), OpenApiOp.parse), name = OutputOps.baseName(src.name) + ".api.json", env = r.coll.environments[0].name;
+    if (!r.coll.name) r.coll.name = OutputOps.baseName(src.name);
+    const doc = Docs.create({ kind: "temp", name, lang: "JSON", text: M.text(r.coll) });
+    mem(doc.id).env = r.env;
+    const from = Object.fromEntries(r.attach.map(([id, entry]) => [id, { [env]: { tab: src.name, id: src.id, entry } }]));
+    PowerTools.state(doc.id, OP).link = clean({ a: env, b: r.coll.environments[1]?.name, from });
+    Views.open(doc, gi, true);
+    RunOp.pick(doc, OP);
+    Toolbar.sync();
+    await OutputLink.run(doc, OP);
+    save(doc.id, opts(doc.id));
+    if (r.taken) StatusBar.msg(T("Đã chuyển {n} giá trị bí mật thành biến — giá trị chỉ giữ trong RAM tới khi tải lại trang.", { n: I18n.num(r.taken) }), "warn");
+    return doc;
+  }
+
+  const EXT = { fetch: "js", axios: "js", go: "go", csharp: "cs", python: "py", powershell: "ps1", http: "http", curl: "sh" };
+  // Secrets stay {{name}} in the code.
+  function codeOf(srcId, id, target) {
+    const coll = M.parse(Docs.text(need(srcId))).coll, s = M.strip(coll).coll, r = s.requests.find(x => x.id === id);
+    return { text: CurlGen.gen(M.curlModel(r, s.environments.find(e => e.name === opts(srcId).a)?.vars || {}), target), name: "request." + EXT[target], lang: CurlConv.LANG[target] };
+  }
+
+  const safeText = t => { try { return M.text(M.strip(M.parse(t).coll).coll); } catch { return T("(Bộ kiểm thử không đọc được — nội dung không đưa vào link để tránh lộ token.)"); } };
+  async function share(srcId) {
+    const src = need(srcId), { from, ...o } = opts(srcId);
+    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: "JSON", t: safeText(Docs.text(src)) }], []], run: OP, opts: o }, n => T("🔗 Đã chép link bộ kiểm thử ({n} ký tự) — không kèm giá trị bí mật và response.", { n }));
+  }
+  // App 🔗 / QR with a studio open: collections, the tabs they came from and the response tabs go out masked.
+  function maskViews(views) {
+    const outs = Docs.list().filter(d => d.kind === "output" && d.link?.op === OP), from = new Set(outs.map(d => d.link.src)), names = new Set(outs.flatMap(d => Object.values(clean(d.link.opts).from).flatMap(m => Object.values(m).map(x => x.tab))));
+    for (const x of views.flat()) {
+      if (M.isApi(x.text)) x.text = safeText(x.text);
+      else if (isHar(x.text)) HarOp.maskViews([[x]]);
+      else if (from.has(x.doc?.id)) { try { x.text = M.text(ApiImport.read(x.text, OpenApiOp.parse).coll); x.name += ".api.json"; x.lang = "JSON"; } catch { x.text = T("(Bộ kiểm thử không đọc được — nội dung không đưa vào link để tránh lộ token.)"); } }
+      else if (names.has(x.name)) x.text = E.hideRaw(x.text, outs.flatMap(d => typed(d.link.src)));
+    }
+  }
+
+  return { OP, run, edit, forget, choose, secret, renameEnv, attach, attachHar, create, codeOf, share, maskViews, tabs, isHarTab, typed, noteText, resultText, ruleText, OPNAME, valText, MARK };
+})();
+// API Test Studio pane, the request part: form (method, URL, query, headers, body, expectations) or the same request as raw text. Every change goes through edit(fn) and is written to the tab.
+const ApiForm = {
+  create({ edit, state }) {
+    const { mk, button } = PowerUi, METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+    const input = (value, label, fn, cls = "", attrs = {}) => { const e = mk("input", cls, null, { type: "text", value, spellcheck: false, autocomplete: "off", "aria-label": label, placeholder: label, ...attrs }); e.onchange = () => fn(e.value); return e; };
+    const area = (value, label, fn, rows = 6) => { const e = mk("textarea", "api-area", null, { value, spellcheck: false, rows, "aria-label": label, placeholder: label }); e.onchange = () => fn(e.value); return e; };
+    const pick = (list, value, label, fn) => { const s = mk("select", "", null, { "aria-label": label, title: label }); s.append(...list.map(([k, t]) => new Option(t, k))); s.value = value; s.onchange = () => fn(s.value); return s; };
+    const cross = (label, fn) => Object.assign(button("✕", fn, label), { ariaLabel: label, className: "api-x" });
+    const sec = (key, title, ...kids) => { const d = mk("details", "api-sec", null, { open: !state.shut.has(key) }); d.ontoggle = () => state.shut[d.open ? "delete" : "add"](key); d.append(mk("summary", "", title), ...kids); return d; };
+
+    // [name, value, off?] rows; form fields use the third cell for "is a file".
+    function table(list, get, names, file) {
+      const box = mk("div", "api-rows");
+      list.forEach((r, i) => {
+        const line = mk("div", "api-row" + (r[2] && !file ? " off" : "")), set = (k, x) => edit(q => { const l = get(q); if (l[i]) l[i][k] = x; });
+        const on = mk("input", "", null, { type: "checkbox", checked: file ? !!r[2] : !r[2], title: file ? T("Là file (chỉ ghi tên, không đọc)") : T("Bật / tắt dòng này"), "aria-label": file ? T("Là file (chỉ ghi tên, không đọc)") : T("Bật / tắt dòng này") });
+        on.onchange = () => edit(q => { const x = get(q)[i]; if (!x) return; x.length = 2; if (on.checked === !!file) x.push(1); });
+        line.append(on, input(r[0], names[0], x => set(0, x), "api-k"), input(r[1], names[1], x => set(1, x), "api-v"), cross(T("Bỏ dòng này"), () => edit(q => get(q).splice(i, 1))));
+        box.append(line);
+      });
+      box.append(button(T("+ Dòng"), () => edit(q => get(q).push([file ? "field" : "name", ""]))));
+      return box;
+    }
+
+    function rule(x, i) {
+      const line = mk("div", "api-row api-rule"), set = o => edit(q => { if (q.expect[i]) Object.assign(q.expect[i], o); });
+      if (x.type === "status") line.append(mk("span", "api-t", "status ="), input(x.value, "200, 2xx", v => set({ value: v }), "api-v"));
+      if (x.type === "time") line.append(mk("span", "api-t", T("thời gian ≤")), input(String(x.max || ""), "ms", v => set({ max: Number(v.replace(",", ".")) || 0 }), "api-n", { inputMode: "decimal" }), mk("span", "", "ms"));
+      if (x.type === "json") line.append(input(x.path, "JSONPath, $.items[0].id", v => set({ path: v }), "api-k"), pick(Object.entries(ApiStudio.OPNAME()), x.op, T("Phép so"), v => set({ op: v })), ...(["exists", "absent"].includes(x.op) ? [] : [input(x.value, T("Giá trị mong đợi"), v => set({ value: v }), "api-v", { title: T("Đặt trong nháy kép để buộc là chuỗi: \"123\"") })]));
+      const del = cross(T("Bỏ kỳ vọng này"), () => edit(q => q.expect.splice(i, 1)));
+      if (x.type !== "schema") { line.append(del); return line; }
+      const from = pick([["", T("Lấy từ tab…")], ...ApiStudio.tabs(state.srcId()).filter(d => ["JSON", "YAML"].includes(Docs.effectiveLang(d))).map(d => [String(d.id), d.name])], "", T("Lấy JSON Schema từ tab đang mở"), id => { const d = ApiStudio.tabs(state.srcId()).find(y => String(y.id) === id); if (d) set({ schema: SchemaOp.parseText(Docs.text(d), Docs.effectiveLang(d), d.name) }); });
+      line.append(mk("span", "api-t", "JSON Schema"), from, del, area(typeof x.schema === "string" ? x.schema : JSON.stringify(x.schema, null, 2), "JSON Schema", v => { let s = v; try { s = JSON.parse(v); } catch { /* kept as typed: shown as a broken schema */ } set({ schema: s }); }, 5));
+      return line;
+    }
+
+    function body(r) {
+      const KIND = { "": T("(không có body)"), json: "JSON", form: "x-www-form-urlencoded", text: T("văn bản"), multipart: "multipart/form-data" }, b = r.body;
+      const kind = pick(Object.entries(KIND), b.kind, T("Kiểu body"), k => edit(q => { q.body = { kind: k, text: q.body.text || (k === "json" ? "{}" : ""), form: q.body.form }; }));
+      return [kind, ...(b.kind === "multipart" ? [table(b.form, q => q.body.form, [T("Tên"), T("Giá trị")], true)] : b.kind ? [area(b.text, "Body", v => edit(q => { q.body.text = v; }), Math.min(16, Math.max(4, b.text.split("\n").length)))] : [])];
+    }
+
+    // r = the selected request.
+    function draw(r) {
+      const el = mk("div", "api-form"), head = mk("div", "api-row"), names = [T("Tên"), T("Giá trị")];
+      const mode = Object.assign(button(state.raw ? T("Xem dạng form") : T("Xem dạng văn bản"), () => { state.raw = !state.raw; state.redraw(); }), { className: "api-mode" });
+      head.append(input(r.name, T("Tên request"), v => edit(q => { q.name = v; }), "api-v"), input(r.folder, T("Thư mục"), v => edit(q => { q.folder = v; }), "api-k"), mode);
+      el.append(head);
+      if (state.raw) el.append(area(ApiModel.toRaw(r), T("METHOD URL, header, dòng trống, body. Dòng bắt đầu bằng # là đang tắt."), v => edit(q => Object.assign(q, ApiModel.fromRaw(v, q))), 14));
+      else {
+        const line = mk("div", "api-row");
+        line.append(pick([...new Set([...METHODS, r.method])].map(m => [m, m]), r.method, "Method", v => edit(q => { q.method = v; })), input(r.url, "URL", v => edit(q => { q.url = v; }), "api-v"));
+        el.append(line, sec("q", "Query (" + r.query.length + ")", table(r.query, q => q.query, names)), sec("h", "Header (" + r.headers.length + ")", table(r.headers, q => q.headers, names)), sec("b", "Body", ...body(r)));
+      }
+      const add = mk("div", "sql-actions");
+      add.append(...[["+ status", { type: "status", value: "200" }], ["+ JSONPath", { type: "json", path: "$", op: "exists", value: "" }], ["+ JSON Schema", { type: "schema", schema: { type: "object" } }], ["+ " + T("thời gian"), { type: "time", max: 1000 }]].map(([t, x]) => button(t, () => edit(q => q.expect.push(structuredClone(x))))));
+      el.append(sec("e", T("Kỳ vọng") + " (" + r.expect.length + ")", ...r.expect.map(rule), add));
+      return el;
+    }
+    return { draw, input, pick, cross, sec, area };
+  },
+};
+// API Test Studio pane: import preview, or environments · request list · request form (ApiForm) · responses, results and the difference between two environments. Response values are always shown masked.
+const PvApi = {
+  create(p) {
+    const { mk, button } = PowerUi, S = ApiStudio, n = I18n.num, v = { el: mk("div", "pv-api"), tools: [], last: null };
+    const id = () => v.last.srcId, sel = () => v.last.coll.requests.find(r => r.id === v.last.o.sel);
+    const edit = f => S.edit(id(), c => { const r = c.requests.find(x => x.id === v.last.o.sel); if (r) f(r, c); });
+    const guard = f => (...a) => { try { const r = f(...a); if (r?.catch) r.catch(e => StatusBar.msg(e.message, "bad")); } catch (e) { StatusBar.msg(e.message, "bad"); if (!st.raw) draw(); } };
+    const st = { raw: false, shut: new Set(["env"]), paste: "", srcId: id, redraw: () => draw() }, F = ApiForm.create({ edit: guard(edit), state: st });
+
+    function importView(d) {
+      const im = d.imp, box = mk("div", "api-pad"), KIND = { curl: "cURL", http: ".http", har: "HAR", openapi: "OpenAPI / Swagger", postman: "Postman Collection v2.1" };
+      p.type.textContent = "API Test Studio · " + KIND[im.kind];
+      const go = button(T("Tạo bộ kiểm thử"), () => S.create(id(), Math.max(0, Views.where(id())))); go.className = "main";
+      box.append(mk("div", "sql-info", T("{n} request từ {kind}. Bộ kiểm thử mở thành tab .api.json mới, tab này giữ nguyên.", { n: n(im.coll.requests.length), kind: KIND[im.kind] })), go);
+      if (d.secrets) box.append(mk("div", "api-note", T("{n} thông tin xác thực được thay bằng biến; giá trị chỉ giữ trong RAM.", { n: n(d.secrets) }) + " " + im.coll.secrets.map(x => "{{" + x + "}}").join(" ")));
+      box.append(...d.notes.map(t => mk("div", "api-warn", "⚠ " + t)));
+      const tb = mk("table", "rx-tab"), h = mk("tr"); h.append(...["Method", "URL", T("Tên"), T("Thư mục")].map(x => mk("th", "", x))); tb.append(h);
+      PowerUi.appendSliced(tb, im.coll.requests, r => { const tr = mk("tr"); tr.append(mk("td", "", r.method), mk("td", "api-url", ApiModel.fullUrl(r)), mk("td", "", r.name), mk("td", "", r.folder)); return tr; });
+      const wrap = mk("div", "dg-scroll"); wrap.append(tb); box.append(wrap);
+      v.el.replaceChildren(box);
+    }
+
+    function top(d) {
+      const el = mk("div", "tpl-opts"), envs = d.coll.environments.map(e => [e.name, e.name]), lab = (t, e) => { const l = mk("label"); l.append(t + " ", e); return l; };
+      const hars = S.tabs(id()).filter(S.isHarTab), har = F.pick([["", T("Ghép response từ HAR…")], ...hars.flatMap(x => [d.o.a, d.o.b].filter(Boolean).map(e => [x.id + " " + e, x.name + " → " + e]))], "", T("Ghép response cho mọi request theo method + đường dẫn"), guard(x => { const k = x.indexOf(" "), doc = hars.find(y => String(y.id) === x.slice(0, k)); if (doc) return S.attachHar(id(), x.slice(k + 1), doc.id); }));
+      har.disabled = !hars.length;
+      el.append(lab(T("Môi trường"), F.pick(envs, d.o.a, T("Môi trường"), x => S.choose(id(), { a: x }))), lab(T("So với"), F.pick([["", T("(không so)")], ...envs.filter(([k]) => k !== d.o.a)], d.o.b, T("So với"), x => S.choose(id(), { b: x }))), har,
+        button(T("↻ Đọc lại"), () => S.choose(id(), {}), T("Đọc lại response từ các tab đã ghép")), button(T("⬇ Kết quả"), () => Dom.download(d.text, "api-test-report.md", "text/markdown"), T("Tải báo cáo Markdown đã che giá trị bí mật")), button(T("🔗 Link"), () => S.share(id()), T("Chép link: bộ kiểm thử, không kèm giá trị bí mật và response")));
+      return el;
+    }
+
+    function envs(d) {
+      const c = d.coll, names = [...new Set([...c.environments.flatMap(e => Object.keys(e.vars)), ...c.secrets, ...ApiModel.used(c.requests)])], show = [d.o.a, d.o.b].filter(Boolean), tb = mk("table", "rx-tab api-env"), h = mk("tr");
+      h.append(mk("th", "", T("Biến")), ...show.map(e => { const th = mk("th"); th.append(F.input(e, T("Tên môi trường"), guard(x => { const to = x.trim(); if (to && to !== e && !c.environments.some(y => y.name === to)) return S.renameEnv(id(), e, to); draw(); }))); return th; }), mk("th", "", T("Bí mật")), mk("th"));
+      tb.append(h, ...names.map(k => {
+        const tr = mk("tr"), hid = c.secrets.includes(k), lock = mk("input", "", null, { type: "checkbox", checked: hid, "aria-label": T("{name} là bí mật: chỉ giữ trong RAM", { name: k }), title: T("{name} là bí mật: chỉ giữ trong RAM", { name: k }) });
+        lock.onchange = guard(() => { if (!lock.checked && ApiModel.isSecret(k)) throw new Error(T("Tên “{name}” là tên của giá trị bí mật nên luôn chỉ giữ trong RAM — đổi tên biến nếu muốn lưu.", { name: k })); return S.edit(id(), x => { if (lock.checked) { x.secrets.push(k); return; } x.secrets = x.secrets.filter(y => y !== k); for (const e of x.environments) e.vars[k] ||= S.secret(id(), e.name, k); S.forget(id(), [k]); }); });
+        tr.append(mk("td", "api-var", k), ...show.map(e => {
+          const td = mk("td"), val = hid ? S.secret(id(), e, k) : c.environments.find(y => y.name === e).vars[k] || "";
+          td.append(F.input(val, hid ? T("chưa nhập — chỉ giữ trong RAM") : T("chưa có giá trị"), guard(x => hid ? S.secret(id(), e, k, x) : S.edit(id(), y => { y.environments.find(z => z.name === e).vars[k] = x; })), "", { "aria-label": k + " · " + e, ...(hid ? { type: "password", autocomplete: "new-password" } : {}) }));
+          return td;
+        }), mk("td"), mk("td"));
+        tr.children[show.length + 1].append(lock);
+        tr.lastChild.append(F.cross(T("Bỏ biến này"), guard(() => S.edit(id(), x => { x.secrets = x.secrets.filter(y => y !== k); x.environments.forEach(e => delete e.vars[k]); S.forget(id(), [k]); }))));
+        return tr;
+      }));
+      const acts = mk("div", "sql-actions"), wrap = mk("div", "dg-scroll"); wrap.append(tb);
+      acts.append(button(T("+ Biến"), guard(() => { const k = (prompt(T("Tên biến (trong request viết giữa {{ và }}):")) || "").trim(); if (!k) return; if (!/^[^{}\s"\\]{1,100}$/.test(k)) throw new Error(T("Tên biến không được có dấu cách, ngoặc nhọn hoặc nháy.")); return S.edit(id(), x => { if (ApiModel.isSecret(k)) x.secrets.push(k); else x.environments.forEach(e => { e.vars[k] ??= ""; }); }); })),
+        button(T("+ Môi trường"), guard(() => { const name = (prompt(T("Tên môi trường mới (chép biến thường của “{name}”):", { name: d.o.a })) || "").trim(); if (!name) return; if (c.environments.some(e => e.name === name)) throw new Error(T("Đã có môi trường “{name}”.", { name })); S.edit(id(), x => x.environments.push({ name, vars: { ...x.environments.find(e => e.name === d.o.a).vars } })); return S.choose(id(), { b: name }); })),
+        ...(c.environments.length > 1 ? [button(T("Xoá môi trường “{name}”", { name: d.o.b || d.o.a }), guard(() => { const name = d.o.b || d.o.a; if (confirm(T("Xoá môi trường “{name}”?", { name }))) return S.edit(id(), x => { x.environments = x.environments.filter(e => e.name !== name); }); }))] : []));
+      const missing = [...new Set([d.res[d.o.sel]?.a, d.res[d.o.sel]?.b].flatMap(x => x?.missing.map(k => k + " (" + x.env + ")") || []))];
+      return F.sec("env", T("Biến và môi trường") + " (" + names.length + ")" + (missing.length ? " · ⚠ " + T("thiếu: {list}", { list: missing.join(", ") }) : ""), wrap, acts);
+    }
+
+    const chips = x => { const m = { pass: 0, fail: 0, skip: 0 }, box = mk("span", "api-chips"); [x.a, x.b].forEach(s => s?.list.forEach(r => m[r.state]++)); for (const k of ["fail", "skip", "pass"]) if (m[k]) box.append(mk("span", "api-" + k, S.MARK[k] + " " + m[k])); if (x.cmp?.body?.diffs?.length || x.cmp?.status && !x.cmp.status.same || x.cmp?.body?.same === false) box.append(mk("span", "api-fail", "≠")); return box; };
+    function list(d) {
+      const nav = mk("div", "api-list", null, { role: "group", "aria-label": T("Danh sách request") });
+      let folder = null;
+      PowerUi.appendSliced(nav, d.coll.requests, r => {
+        const b = button("", () => S.choose(id(), { sel: r.id })), row = mk("div");
+        b.className = "api-item" + (r.id === d.o.sel ? " on" : ""); if (r.id === d.o.sel) b.setAttribute("aria-current", "true");
+        b.append(mk("b", "api-m", r.method), mk("span", "api-name", r.name || r.url), chips(d.res[r.id]));
+        if (r.folder !== folder) { folder = r.folder; if (folder) row.append(mk("div", "api-folder", folder)); }
+        row.append(b);
+        return row;
+      });
+      const acts = mk("div", "sql-actions"), i = d.coll.requests.findIndex(r => r.id === d.o.sel);
+      const fresh = q => { const nid = "r" + Date.now().toString(36); return S.edit(id(), c => { c.requests.splice(i + 1, 0, { ...structuredClone(q), id: nid }); }) && S.choose(id(), { sel: nid }); };
+      acts.append(button(T("+ Request"), guard(() => fresh({ name: T("Request mới"), folder: sel()?.folder || "", method: "GET", url: "{{baseUrl}}/", query: [], headers: [], body: { kind: "" }, expect: [] }))));
+      if (sel()) acts.append(button(T("Nhân bản"), guard(() => fresh({ ...sel(), name: sel().name + " (2)" }))), button(T("Xoá request"), guard(() => S.edit(id(), c => c.requests.splice(i, 1)))));
+      const box = mk("div", "api-side"); box.append(nav, acts);
+      return box;
+    }
+
+    function response(d, r, x) {
+      const box = mk("section", "api-resp"), who = x.env, vals = S.typed(id()), q = x.resp, bar = mk("div", "sql-actions"), key = r.id + " " + who;
+      const facts = q ? [q.status === null ? T("status: không có") : "HTTP " + q.status + " " + q.statusText, q.time === null ? T("thời gian: không có") : n(Math.round(q.time * 10) / 10) + " ms", q.body === null ? T("body: không có") : n(q.body.length) + " " + T("ký tự")].join(" · ") : x.gone ? T("Không thấy tab “{name}” — mở lại hoặc ghép tab khác.", { name: x.ref.tab }) : x.none ? T("“{name}” không có mục nào cùng method + đường dẫn.", { name: x.ref.tab }) : x.bad || T("Chưa có response.");
+      box.append(mk("h4", "", who), mk("div", q ? "api-note" : "api-warn", facts + (x.ref && q ? " · " + x.ref.tab : "")));
+      bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => S.attach(id(), r.id, who, null)))] : []));
+      if (x.hits?.length > 1) bar.append(F.pick(x.hits.map(y => [String(y.i), y.label]), String(x.entry), T("Mục HAR khớp"), guard(i => S.attach(id(), r.id, who, { ...x.ref, entry: +i }))));
+      box.append(bar);
+      if (st.paste === key) box.append(F.area("", T("Dán body, hoặc cả status + header như kết quả curl -i. Chỉ giữ trong RAM."), guard(t => { if (!t.trim()) return; st.paste = ""; return S.attach(id(), r.id, who, { text: t }); }), 5));
+      r.expect.forEach((e, i) => box.append(mk("div", "api-res api-" + x.list[i].state, S.MARK[x.list[i].state] + " " + S.ruleText(e) + " — " + S.resultText(x.list[i]))));
+      if (q?.headers || q?.body) {
+        const pre = mk("pre", "api-pre", (q.headers || []).map(([k, val]) => k + ": " + ApiEval.hideHeader(k, val, vals)).join("\n") + (q.headers?.length && q.body ? "\n\n" : "") + (q.body ? ApiEval.hideBody(q.body.slice(0, 30000), vals).slice(0, 20000) + (q.body.length > 20000 ? "\n…" : "") : ""));
+        box.append(F.sec("pre" + (who === d.o.b), T("Nội dung (đã che bí mật)"), pre));
+      }
+      return box;
+    }
+
+    function diff(d, x) {
+      const c = x.cmp, vals = S.typed(id()), box = mk("section", "api-cmp"), un = T("chưa đánh giá"), ms = t => n(Math.round(t * 10) / 10) + " ms", tb = mk("table", "rx-tab"), h = mk("tr");
+      const row = (k, a, b, cls = "") => { const tr = mk("tr", cls); tr.append(mk("td", "", k), mk("td", "", a), mk("td", "", b)); tb.append(tr); };
+      h.append(mk("th", "", T("Chỗ khác")), mk("th", "", d.o.a), mk("th", "", d.o.b)); tb.append(h);
+      row("status", c.status ? String(c.status.a) : un, c.status ? String(c.status.b) : un, c.status && !c.status.same ? "api-diff" : "");
+      row(T("thời gian"), c.time ? ms(c.time.a) : un, c.time ? ms(c.time.b) : un);
+      if (!c.headers) row("header", un, un); else for (const y of c.headers) row("header " + y.k + (y.noisy ? " " + T("(thường đổi)") : ""), y.a === null ? "∅" : ApiEval.hideHeader(y.k, y.a, vals), y.b === null ? "∅" : ApiEval.hideHeader(y.k, y.b, vals), y.noisy ? "api-noisy" : "api-diff");
+      if (!c.body) row("body", un, un); else if (c.body.kind === "text") row("body", c.body.same ? T("giống nhau") : T("khác nội dung (không phải JSON)"), ""); else if (!c.body.diffs.length) row("body", T("giống nhau"), "");
+      else for (const y of c.body.diffs) row(y.path, S.valText(y.a, y.path, vals), S.valText(y.b, y.path, vals), "api-diff");
+      const wrap = mk("div", "dg-scroll"); wrap.append(tb);
+      box.append(mk("h4", "", T("So sánh {a} ⇄ {b}", { a: d.o.a, b: d.o.b })), wrap, ...(c.body?.more ? [mk("div", "api-note", T("Chỉ hiện {n} chỗ khác đầu.", { n: n(300) }))] : []));
+      return box;
+    }
+
+    function code(r) {
+      const t = mk("select", "", null, { "aria-label": T("Ngôn ngữ / thư viện của code sinh ra") }), bar = mk("div", "sql-actions");
+      t.append(...CurlConv.TARGETS.map(k => new Option(CurlOp.NAMES[k], k))); t.value = Prefs.get("apiCode", "curl"); if (!t.value) t.value = "curl"; t.onchange = () => Prefs.set("apiCode", t.value);
+      bar.append(t, button(T("⇢ Sinh code"), guard(() => { const c = S.codeOf(id(), r.id, t.value); Views.open(Docs.create({ kind: "temp", name: c.name, lang: c.lang, text: c.text }), Views.other(Views.where(p.doc)), true); StatusBar.msg(T("Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy."), "good"); })));
+      return F.sec("code", T("Sinh code"), bar);
+    }
+
+    // A click that also commits a typed field must not lose its button: wait for the pointer to come up before redrawing.
+    let down = false, late = false;
+    const up = () => setTimeout(() => { down = false; if (late) draw(); });
+    v.el.addEventListener("pointerdown", () => { down = true; });
+    addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    v.destroy = () => { removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+
+    function draw() {
+      const d = v.last;
+      if (!d) return;
+      if (down) { late = true; return; }
+      late = false;
+      if (d.mode === "import") { importView(d); return; }
+      const all = () => [...v.el.querySelectorAll("select, input, button, textarea, summary")], at = all().indexOf(document.activeElement), scroll = [".api-list"].map(s => v.el.querySelector(s)?.scrollTop || 0), y = v.el.scrollTop, r = sel(), x = d.res[d.o.sel];
+      p.type.textContent = "API Test Studio" + (d.coll.name ? " · " + d.coll.name : "");
+      const main = mk("div", "api-main"), grid = mk("div", "api-grid"), two = mk("div", "api-two");
+      if (r) { two.append(...[x.a, x.b].filter(Boolean).map(s => response(d, r, s))); main.append(F.draw(r), F.sec("r", "Response", two, ...(x.cmp ? [diff(d, x)] : [])), code(r)); } else main.append(mk("div", "rp-none", T("Chưa có request nào.")));
+      grid.append(list(d), main);
+      const info = mk("div", "sql-info", T("{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.", { n: n(d.coll.requests.length), p: n(d.sum.pass), f: n(d.sum.fail), s: n(d.sum.skip) }) + " " + T("Không gửi request nào."));
+      const leak = d.literal ? [Object.assign(mk("div", "api-warn"), {})] : [];
+      if (leak.length) leak[0].append(T("Tab đang chứa {n} giá trị bí mật.", { n: n(d.literal) }) + " ", button(T("Chuyển thành biến"), guard(() => S.edit(id(), () => {}))));
+      v.el.replaceChildren(top(d), info, ...leak, ...(d.lost.length ? [mk("div", "api-warn", "⚠ " + T("Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.", { list: d.lost.slice(0, 5).join(", ") }))] : []), envs(d), grid);
+      v.el.scrollTop = y; const l = v.el.querySelector(".api-list"); if (l) l.scrollTop = scroll[0];
+      if (at >= 0) all()[at]?.focus({ preventScroll: true });
+    }
+    v.labels = draw;
+    v.show = d => { if (v.last?.srcId !== d.srcId) { st.raw = false; st.paste = ""; } v.last = d; draw(); return true; };
+    return v;
+  },
+};
+// Phase 25 demo content (labels in demo-samples-phase-25.js); every host, account and token is fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "JSON") => ({ n, l, t: text }), json = v => JSON.stringify(v, null, 2) + "\n", H = (name, value) => ({ name, value });
+  const har = (host, list) => json({ log: { version: "1.2", creator: { name: "Demo Browser DevTools", version: "1.0" }, entries: list.map(([method, path, status, time, body, headers = []], i) => ({ startedDateTime: "2026-12-21T02:00:0" + i + ".000Z", ...(time === null ? {} : { time }), _resourceType: "fetch", request: { method, url: host + path, headers: [H("Accept", "application/json")], queryString: [] }, response: { status, statusText: "", headers: [H("Content-Type", "application/json"), ...headers], content: { mimeType: "application/json", text: typeof body === "string" ? body : JSON.stringify(body) } } })) } });
+  const ORDER = { type: "object", required: ["id", "symbol", "qty"], properties: { id: { type: "string" }, symbol: { type: "string" }, qty: { type: "integer", minimum: 1 } } };
+  const req = (id, name, method, url, o = {}) => ({ id, name, folder: "Orders", method, url, query: [], headers: [["Accept", "application/json"], ["Authorization", "Bearer {{token}}"]], source: "manual", expect: [], ...o });
+  const STUDIO = { oneEditorApi: 1, name: "Orders API", secrets: ["token"], environments: [{ name: "UAT", vars: { baseUrl: "https://uat.demo-broker.example/v1", orderId: "ORD-1001" } }, { name: "Production", vars: { baseUrl: "https://api.demo-broker.example/v1", orderId: "ORD-1001" } }], requests: [
+    req("list", "List open orders", "GET", "{{baseUrl}}/orders", { query: [["status", "open"], ["symbol", "ACME"], ["symbol", "BOLT"]], expect: [{ type: "status", value: "200" }, { type: "json", path: "$.items[*]", op: "count", value: "2" }, { type: "json", path: "$.items[0].symbol", op: "eq", value: "ACME" }, { type: "time", max: 300 }] }),
+    req("one", "Read one order", "GET", "{{baseUrl}}/orders/{{orderId}}", { expect: [{ type: "status", value: "2xx" }, { type: "json", path: "$.id", op: "eq", value: "{{orderId}}" }, { type: "schema", schema: ORDER }] }),
+    req("new", "Place an order", "POST", "{{baseUrl}}/orders", { headers: [["Content-Type", "application/json"], ["Authorization", "Bearer {{token}}"]], body: { kind: "json", text: "{\n  \"symbol\": \"CRUX\",\n  \"side\": \"BUY\",\n  \"qty\": 300\n}" }, expect: [{ type: "status", value: "201" }, { type: "json", path: "$.status", op: "eq", value: "open" }] })] };
+  const o1 = { id: "ORD-1001", symbol: "ACME", qty: 100, price: 12.5 }, o2 = { id: "ORD-1002", symbol: "BOLT", qty: 50, price: 8 };
+  const UAT = har("https://uat.demo-broker.example/v1", [["GET", "/orders?status=open&symbol=ACME&symbol=BOLT", 200, 180, { items: [o1, o2], next: null }, [H("X-Api-Version", "2.4.0")]], ["GET", "/orders/ORD-1001", 200, 90, o1], ["POST", "/orders", 201, 210, { id: "ORD-1003", status: "open" }]]);
+  const PROD = har("https://api.demo-broker.example/v1", [["GET", "/orders?status=open&symbol=ACME&symbol=BOLT", 200, 420, { items: [o1, { ...o2, qty: 60 }], next: null }, [H("X-Api-Version", "2.3.9")]], ["GET", "/orders/ORD-1001", 200, 95, { ...o1, qty: "100" }], ["POST", "/orders", 503, 1200, "<html>Service unavailable</html>"]]);
+  const from = { list: { UAT: { tab: "uat.har" }, Production: { tab: "production.har" } }, one: { UAT: { tab: "uat.har" }, Production: { tab: "production.har" } }, new: { UAT: { tab: "uat.har" }, Production: { tab: "production.har" } } };
+
+  const POSTMAN = { info: { name: "Orders (Postman)", schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" }, auth: { type: "bearer", bearer: [{ key: "token", value: "demo-access-token-7f3a9c", type: "string" }] }, variable: [{ key: "host", value: "https://uat.demo-broker.example" }], item: [
+    { name: "Orders", item: [{ name: "List", event: [{ listen: "test", script: { type: "text/javascript", exec: ["pm.test('ok', () => pm.response.to.have.status(200));"] } }], request: { method: "GET", header: [{ key: "Accept", value: "application/json" }], url: { raw: "{{host}}/v1/orders?page=1&tag=a&tag=b", query: [{ key: "page", value: "1" }, { key: "tag", value: "a" }, { key: "tag", value: "b" }] } }, response: [] }, { name: "Read one", request: { method: "GET", header: [], url: { raw: "{{host}}/v1/orders/:orderId", variable: [{ key: "orderId", value: "ORD-1001" }] } } }] },
+    { name: "Sign in", request: { auth: { type: "noauth" }, method: "POST", header: [], url: "{{host}}/v1/auth/token", body: { mode: "urlencoded", urlencoded: [{ key: "username", value: "alex" }, { key: "password", value: "demo-password-1" }] } } },
+    { name: "Upload a file", request: { method: "POST", auth: { type: "digest", digest: [] }, header: [], url: "{{host}}/v1/files", body: { mode: "formdata", formdata: [{ key: "document", type: "file", src: "/home/alex/contract.pdf" }] } } }] };
+
+  const BROKEN = { oneEditorApi: 1, name: "Broken on purpose", secrets: [], environments: [{ name: "UAT", vars: { baseUrl: "https://uat.demo-broker.example" } }], requests: [
+    { id: "a", name: "A token typed into the tab, a missing variable", method: "GET", url: "{{baseUrl}}/orders/{{orderId}}", query: [], headers: [["X-Tag", "one"], ["X-Tag", "two"], ["Authorization", "Bearer demo-access-token-7f3a9c"]], expect: [{ type: "status", value: "200" }, { type: "json", path: "$.id", op: "eq", value: "{{orderId}}" }] },
+    { id: "b", name: "Response is broken JSON", method: "GET", url: "{{baseUrl}}/prices", query: [], headers: [], expect: [{ type: "json", path: "$.price", op: "gt", value: "0" }, { type: "json", path: "$[", op: "exists", value: "" }] },
+    { id: "c", name: "Broken schema, response without a time", method: "GET", url: "{{baseUrl}}/health", query: [], headers: [], expect: [{ type: "schema", schema: "{ \"type\": \"object\", " }, { type: "time", max: 100 }, { type: "status", value: "ok" }] }] };
+  const BAD = har("https://uat.demo-broker.example", [["GET", "/prices", 200, 40, "{\"price\": 12.5,, }"], ["GET", "/health", 200, null, { up: true }]]);
+  return {
+    "api-studio": { payload: () => ({ v: 1, views: [[t("orders.api.json", json(STUDIO)), t("uat.har", UAT), t("production.har", PROD)], []], run: "api-studio", opts: { a: "UAT", b: "Production", sel: "list", from } }) },
+    "api-postman": { payload: () => ({ v: 1, views: [[t("orders.postman_collection.json", json(POSTMAN))], []], run: "api-studio" }) },
+    "api-studio-broken": { payload: () => ({ v: 1, views: [[t("broken.api.json", json(BROKEN)), t("responses.har", BAD)], []], run: "api-studio", opts: { a: "UAT", sel: "a", from: { b: { UAT: { tab: "responses.har" } }, c: { UAT: { tab: "responses.har" } } } } }) },
+  };
+})());
+// Recipe over many files, pure (node test): output names, picks for the preview, ZIP parts, the report. Results are kept per input index, so a retry replaces only its own row.
+const RecipeBatch = (() => {
+  const LIMITS = { files: 5000, fileBytes: 10 * 1024 * 1024, zipBytes: 100 * 1024 * 1024, zipFiles: 5000, totalBytes: 500 * 1024 * 1024 };
+
+  // A path inside a ZIP: relative, no "..", no drive or root, names Windows accepts.
+  function safePath(path) {
+    const parts = String(path).replace(/^[A-Za-z]:/, "").split(/[\\/]+/).filter(p => p && p !== "." && p !== "..");
+    return parts.map((p, i) => TemplateFill.safeName(p, i + 1)).join("/") || "file";
+  }
+  const withExt = (path, ext) => { const e = String(ext || "").replace(/[^A-Za-z0-9.]/g, "").replace(/^\.+/, ""), slash = path.lastIndexOf("/"), dot = path.lastIndexOf("."); return !e ? path : (dot > slash + 1 ? path.slice(0, dot) : path) + "." + e; };
+  // Same name twice (letter case does not count) ⇒ " (2)" before the extension; used is shared by all parts.
+  function free(path, used) {
+    const slash = path.lastIndexOf("/"), dot = path.lastIndexOf("."), at = dot > slash + 1 ? dot : path.length;
+    let name = path;
+    for (let k = 2; used.has(name.toLowerCase()); k++) name = path.slice(0, at) + " (" + k + ")" + path.slice(at);
+    used.add(name.toLowerCase());
+    return name;
+  }
+
+  // First, middle and largest usable file.
+  function samples(items) {
+    const ok = items.filter(x => x.size <= LIMITS.fileBytes);
+    return ok.length < 4 ? ok : [...new Set([ok[0], ok.reduce((a, b) => b.size > a.size ? b : a), ok[ok.length >> 1], ok[ok.length - 1]])].slice(0, 3);
+  }
+
+  // Quoted from the first mark to the last one of a line; an opening mark with no partner hides the rest.
+  const quoted = s => s.replace(/["“”].*["“”]|(?<![\p{L}])'.*'/gu, "“…”").replace(/(?:["“]|(?<![\p{L}])')[^…\n]{2,}$/gmu, "“…”");
+  // Reasons go into a report people share: quoted pieces of the data are cut, known sensitive shapes masked.
+  const reason = s => SmartAnonPure.anonymize(quoted(String(s))).text.replace(/\s+/g, " ").slice(0, 300);
+
+  // items: [{ path, size }], results: [{ ok, bytes, step, error } | undefined] → { parts: [[{ index, name }]], report: csv text, ok, failed }. The report is a file of every part's ZIP.
+  function pack(items, results, ext) {
+    const used = new Set(["_report.csv"]), parts = [], names = [];
+    let part = null, size = 0;
+    items.forEach((x, i) => {
+      const r = results[i];
+      if (!r?.ok) return;
+      names[i] = free(withExt(safePath(x.path), ext), used);
+      if (!part || size + r.bytes > LIMITS.zipBytes || part.length >= LIMITS.zipFiles) { part = []; parts.push(part); size = 0; }
+      part.push({ index: i, name: names[i] });
+      size += r.bytes;
+    });
+    const rows = items.map((x, i) => { const r = results[i]; return [x.path, r ? (r.ok ? "ok" : "error") : "not run", names[i] || "", r && !r.ok ? r.step : "", r && !r.ok ? reason(r.error) : "", x.size, r?.ok ? r.bytes : ""]; });
+    return { parts, report: CsvSafe.row(["file", "status", "output", "step", "reason", "bytes_in", "bytes_out"]) + rows.map(r => CsvSafe.row(r)).join(""), ok: names.filter(Boolean).length, failed: results.filter(r => r && !r.ok).length };
+  }
+
+  return { LIMITS, safePath, withExt, free, samples, reason, pack };
+})();
+// The recipe modules once more, as one function whose source text goes into a Blob Worker (a page on file:// cannot fetch its own scripts).
+function recipeWorkerScope(T, I18n) {
+// Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
+const TextUtil = (() => {
+  const stripBom = s => s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
+  // Line starts are cached for the last text: parsers call this once per auto-fix on the same big string.
+  let lastText = null, starts = [0];
+  function lineCol(s, i) {
+    if (s !== lastText) { lastText = s; starts = [0]; for (let k = s.indexOf("\n"); k >= 0; k = s.indexOf("\n", k + 1)) starts.push(k + 1); }
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= i) lo = m; else hi = m - 1; }
+    return { line: lo + 1, col: i - starts[lo] + 1 };
+  }
+  const INDENT = { "2": "  ", "3": "   ", "4": "    ", "8": "        ", tab: "\t" };
+  const indentUnit = v => INDENT[v] ?? "  ";
+  const countLines = s => { let n = 1; for (let i = s.indexOf("\n"); i >= 0; i = s.indexOf("\n", i + 1)) n++; return n; };
+  const sizeKb = s => (new Blob([s]).size / 1024).toFixed(1);
+  // Excel would drop leading zeros, round >15-digit ids, cut trailing decimals and reformat times → write those as ="…" text.
+  const excelExact = v => (/^-?\d+(\.\d+)?$/.test(v) && (String(Number(v)) !== v || v.replace(/\D/g, "").length > 15)) || /^\d{1,2}:\d{2}(:\d{2})?(\.\d+)?$/.test(v);
+  return { stripBom, lineCol, indentUnit, countLines, sizeKb, excelExact };
+})();
+// JSON: strict check + tolerant parser that repairs common syntax errors, AST keeps raw numbers & duplicate keys.
+const JsonTool = (() => {
+  const lineCol = TextUtil.lineCol;
+
+  function check(text) {
+    try { JSON.parse(text); return null; }
+    catch (e) {
+      const m = e.message.match(/line (\d+) column (\d+)/) || null;
+      const p = e.message.match(/position (\d+)/);
+      const lc = m ? { line: +m[1], col: +m[2] } : p ? lineCol(text, +p[1]) : { line: 1, col: 1 };
+      return { ...lc, msg: e.message };
+    }
+  }
+
+  function parse(text) {
+    const s = TextUtil.stripBom(text);
+    let i = 0;
+    const fixes = [];
+    const fix = (msg, at = i) => fixes.push({ ...lineCol(s, at), msg });
+    const ws = () => {
+      for (;;) {
+        while (i < s.length && /\s/.test(s[i])) i++;
+        if (s.startsWith("//", i) || s[i] === "#") { fix(T("Bỏ chú thích (JSON không cho phép chú thích)")); while (i < s.length && s[i] !== "\n") i++; }
+        else if (s.startsWith("/*", i)) { fix(T("Bỏ chú thích /* */")); const e = s.indexOf("*/", i + 2); i = e < 0 ? s.length : e + 2; }
+        else return;
+      }
+    };
+    const isKeyStart = c => c === '"' || c === "'" || /[A-Za-z_$À-￿]/.test(c || "");
+    const isValStart = c => c !== undefined && /["'{[\-+.\dA-Za-z_$]/.test(c);
+
+    function str() {
+      const q = s[i], start = i;
+      if (q === "'") fix(T("Chuỗi dùng nháy đơn → đổi sang nháy kép"));
+      i++;
+      let out = "";
+      while (i < s.length) {
+        const c = s[i];
+        if (c === q) { i++; return out; }
+        if (c === "\n" || c === "\r") { fix(T("Chuỗi thiếu dấu đóng nháy → tự đóng ở cuối dòng"), start); return out; }
+        if (c === "\\") {
+          const n = s[i + 1];
+          const map = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", "/": "/", "\\": "\\", '"': '"', "'": "'" };
+          if (n === "u" && /^[0-9a-fA-F]{4}$/.test(s.substr(i + 2, 4))) { out += String.fromCharCode(parseInt(s.substr(i + 2, 4), 16)); i += 6; continue; }
+          if (n in map) { out += map[n]; i += 2; continue; }
+          fix(T('Ký tự thoát không hợp lệ "\\{n}" → giữ nguyên dấu \\', { n })); out += "\\"; i++; continue;
+        }
+        if (c === "\t") fix(T("Ký tự Tab trong chuỗi → thay bằng \\t"));
+        out += c; i++;
+      }
+      fix(T("Chuỗi chưa đóng đến cuối file → tự đóng"), start);
+      return out;
+    }
+
+    function word() {
+      const m = s.slice(i).match(/^[A-Za-z_$À-￿][\w$\-À-￿]*/);
+      i += m[0].length;
+      return m[0];
+    }
+
+    function num() {
+      const m = s.slice(i).match(/^[+\-]?(0[xX][0-9a-fA-F]+|\d*\.?\d*(?:[eE][+\-]?\d+)?)/);
+      let raw = m[0];
+      i += raw.length;
+      const orig = raw;
+      if (/^[+\-]?0[xX]/.test(raw)) raw = String(parseInt(raw, 16));
+      raw = raw.replace(/^\+/, "").replace(/^(-?)\./, "$10.").replace(/\.(?=$|[eE])/, "").replace(/^(-?)0+(?=\d)/, "$1");
+      if (!/^-?\d/.test(raw)) { fix(T('Số không hợp lệ "{orig}" → null', { orig })); return { t: "lit", v: "null" }; }
+      if (raw !== orig) fix(T('Số "{orig}" sai định dạng JSON → "{raw}"', { orig, raw }));
+      return { t: "num", raw };
+    }
+
+    // Every node keeps "at" = its start offset in the (BOM-stripped) text, so a tree view can jump to it.
+    function value(depth) {
+      ws();
+      const at = i, n = value1(depth);
+      if (!("at" in n)) n.at = at;
+      return n;
+    }
+
+    function value1(depth) {
+      const c = s[i];
+      if (c === undefined) { fix(T("Thiếu giá trị ở cuối file → null")); return { t: "lit", v: "null" }; }
+      if (c === "{") return obj(depth);
+      if (c === "[") return arr(depth);
+      if (c === '"' || c === "'") return { t: "str", v: str() };
+      if (/[\d\-+.]/.test(c)) return num();
+      if (/[A-Za-z_$À-￿]/.test(c)) {
+        const at = i, w = word();
+        const lit = { true: "true", false: "false", null: "null", True: "true", False: "false", None: "null",
+                      undefined: "null", NaN: "null", Infinity: "null", TRUE: "true", FALSE: "false", NULL: "null" }[w];
+        if (lit) { if (lit !== w) fix(T('"{w}" không có trong JSON → {lit}', { w, lit }), at); return { t: "lit", v: lit }; }
+        fix(T('Giá trị "{w}" chưa đặt trong nháy kép → chuyển thành chuỗi', { w }), at);
+        return { t: "str", v: w };
+      }
+      fix(T('Ký tự không hợp lệ "{c}" → bỏ qua', { c })); i++;
+      return value(depth);
+    }
+
+    function container(open, close, depth, readItem) {
+      const start = i;
+      i++;
+      const items = [];
+      let needComma = false;
+      for (;;) {
+        ws();
+        const c = s[i];
+        if (c === undefined) { fix(T('Thiếu dấu "{close}" để đóng "{open}" mở ở đây → tự thêm', { close, open }), start); return items; }
+        if (c === close) { i++; return items; }
+        if (c === "}" || c === "]") { fix(T('Dấu "{c}" không khớp với "{open}" → đổi thành "{close}"', { c, open, close })); i++; return items; }
+        if (c === ",") {
+          if (!needComma) fix(T("Dấu phẩy thừa → bỏ"));
+          i++; ws();
+          if (s[i] === close) fix(T("Dấu phẩy thừa trước dấu đóng → bỏ"), i - 1);
+          needComma = false; continue;
+        }
+        if (needComma) {
+          if ((open === "{" && isKeyStart(c)) || (open === "[" && isValStart(c))) fix(T("Thiếu dấu phẩy giữa hai phần tử → tự thêm"));
+          else { fix(T('Ký tự không hợp lệ "{c}" → bỏ qua', { c })); i++; continue; }
+        }
+        const it = readItem();
+        if (it !== null) { items.push(it); needComma = true; }
+      }
+    }
+
+    function obj(depth) {
+      const items = container("{", "}", depth, () => {
+        let k;
+        const at = i;
+        if (s[i] === '"' || s[i] === "'") k = str();
+        else if (/[A-Za-z_$À-￿\d]/.test(s[i])) { k = s.slice(i).match(/^[^\s:=,{}\[\]"']+/)[0]; i += k.length; fix(T("Tên khóa {k} chưa đặt trong nháy kép → thêm nháy", { k }), at); }
+        else { fix(T('Ký tự không hợp lệ "{c}" → bỏ qua', { c: s[i] })); i++; return null; }
+        ws();
+        if (s[i] === ":") i++;
+        else if (s[i] === "=") { fix(T('Dùng "=" thay cho ":" → sửa')); i++; }
+        else fix(T('Thiếu dấu ":" sau khóa "{k}" → tự thêm', { k }));
+        return { k, v: value(depth + 1) };
+      });
+      const seen = new Set();
+      for (const it of items) if (it) { if (seen.has(it.k)) fixes.push({ line: 0, col: 0, msg: T('Khóa "{k}" bị trùng (giữ nguyên cả hai, nên kiểm tra lại)', it) }); seen.add(it.k); }
+      return { t: "obj", items: items.filter(Boolean) };
+    }
+    const arr = depth => ({ t: "arr", items: container("[", "]", depth, () => value(depth + 1)) });
+
+    ws();
+    if (i >= s.length) throw new Error(T("Nội dung trống"));
+    const roots = [value(0)];
+    for (ws(); i < s.length; ws()) {
+      if (s[i] === ",") { i++; continue; }
+      if (!isValStart(s[i])) { fix(T('Nội dung thừa sau giá trị gốc "{s}…" → bỏ', { s: s.slice(i, i + 20) })); break; }
+      roots.push(value(0));
+    }
+    if (roots.length > 1) fix(T("Có {n} giá trị gốc liền nhau (kiểu NDJSON) → gộp thành một mảng", { n: roots.length }), 0);
+    return { ast: roots.length > 1 ? { t: "arr", items: roots } : roots[0], fixes };
+  }
+
+  const q = v => JSON.stringify(v);
+  function stringify(n, indent, lvl = 0) {
+    const pad = indent ? "\n" + indent.repeat(lvl + 1) : "", end = indent ? "\n" + indent.repeat(lvl) : "", sep = indent ? ": " : ":";
+    if (n.t === "str") return q(n.v);
+    if (n.t === "num") return n.raw;
+    if (n.t === "lit") return n.v;
+    if (!n.items.length) return n.t === "obj" ? "{}" : "[]";
+    const parts = n.items.map(it => n.t === "obj" ? pad + q(it.k) + sep + stringify(it.v, indent, lvl + 1) : pad + stringify(it, indent, lvl + 1));
+    return (n.t === "obj" ? "{" : "[") + parts.join(",") + end + (n.t === "obj" ? "}" : "]");
+  }
+
+  return { check, parse, stringify };
+})();
+// Notepad++ line operations (on whole lines) and text transforms (on the selection): sort, dedupe, trim, tabs ↔ spaces, case styles, Base64 / URL / HTML entities, column numbers.
+const LineOps = (() => {
+  const coll = new Intl.Collator(undefined, { sensitivity: "variant" }), ci = new Intl.Collator(undefined, { sensitivity: "base" });
+  const num = s => { const m = /-?\d+(?:[.,]\d+)?/.exec(s); return m ? parseFloat(m[0].replace(",", ".")) : NaN; };
+  const TAB = String.fromCharCode(9);
+  const lead = (s, fn) => s.replace(/^[\t ]+/, fn);
+  function expand(ws, n) {
+    let col = 0, out = "";
+    for (const c of ws) { const k = c === TAB ? n - col % n : 1; out += " ".repeat(k); col += k; }
+    return out;
+  }
+
+  const LINES = {
+    sortAsc: l => [...l].sort(coll.compare),
+    sortDesc: l => [...l].sort((a, b) => coll.compare(b, a)),
+    sortCi: l => [...l].sort((a, b) => ci.compare(a, b) || coll.compare(a, b)),
+    sortNum: l => [...l].sort((a, b) => { const x = num(a), y = num(b); return (isNaN(x) - isNaN(y)) || (x - y) || coll.compare(a, b); }),
+    sortLen: l => [...l].sort((a, b) => a.length - b.length || coll.compare(a, b)),
+    unique: l => [...new Set(l)],
+    uniqueCi: l => { const seen = new Set(); return l.filter(s => { const k = s.toLocaleLowerCase(); return !seen.has(k) && seen.add(k); }); },
+    removeEmpty: l => l.filter(s => s.trim()),
+    reverse: l => [...l].reverse(),
+    join: l => [l.map((s, i) => i ? s.trim() : s.trimEnd()).filter((s, i) => !i || s).join(" ")],
+    split: (l, sep) => sep ? l.flatMap(s => s.split(sep)) : l,
+    trimEnd: l => l.map(s => s.trimEnd()),
+    trimStart: l => l.map(s => s.trimStart()),
+    tabsToSpaces: (l, n = 4) => l.map(s => lead(s, ws => expand(ws, n))),
+    spacesToTabs: (l, n = 4) => l.map(s => lead(s, ws => { const w = expand(ws, n).length; return TAB.repeat(Math.floor(w / n)) + " ".repeat(w % n); })),
+  };
+
+  const words = s => s.split(/[^\p{L}\p{N}]+|(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u).filter(Boolean);
+  const cap = w => w.charAt(0).toLocaleUpperCase() + w.slice(1).toLocaleLowerCase();
+  const perLine = fn => t => t.split("\n").map(fn).join("\n");
+  const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: String.fromCharCode(160) };
+  function b64(t) {
+    const b = new TextEncoder().encode(t);
+    let s = "";
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function unb64(t) {
+    let bin;
+    try { bin = atob(t.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/")); } catch { throw new Error(T("Không phải Base64 hợp lệ.")); }
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))); } catch { throw new Error(T("Base64 giải ra không phải văn bản UTF-8.")); }
+  }
+
+  const TEXT = {
+    upper: t => t.toLocaleUpperCase(),
+    lower: t => t.toLocaleLowerCase(),
+    title: t => t.replace(/\p{L}[\p{L}\p{N}']*/gu, cap),
+    camel: perLine(s => words(s).map((w, i) => i ? cap(w) : w.toLocaleLowerCase()).join("")),
+    pascal: perLine(s => words(s).map(cap).join("")),
+    snake: perLine(s => words(s).map(w => w.toLocaleLowerCase()).join("_")),
+    kebab: perLine(s => words(s).map(w => w.toLocaleLowerCase()).join("-")),
+    constant: perLine(s => words(s).map(w => w.toLocaleUpperCase()).join("_")),
+    dot: perLine(s => words(s).map(w => w.toLocaleLowerCase()).join(".")),
+    b64enc: b64,
+    b64dec: unb64,
+    urlEnc: t => encodeURIComponent(t),
+    urlDec: t => { try { return decodeURIComponent(t.replace(/\+/g, " ")); } catch { throw new Error(T("Chuỗi URL-encode bị lỗi (dấu % không hợp lệ).")); } },
+    htmlEnc: t => t.replace(/[&<>"']/g, c => ENTITIES[c]),
+    jsonEsc: t => StrTools.jsonEscape(t),
+    jsonUnesc: t => StrTools.jsonUnescape(t),
+    htmlDec: t => t.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(parseInt(e.slice(e[1].toLowerCase() === "x" ? 2 : 1), e[1].toLowerCase() === "x" ? 16 : 10)) : NAMED[e.toLowerCase()] ?? m),
+  };
+
+  // "1" · "1, 2" · "001, 5" (leading zeros pad to that width) → count numbers as strings.
+  function numbers(count, spec) {
+    const m = /^\s*(-?\d+)\s*(?:[,; ]\s*(-?\d+))?\s*$/.exec(spec || "1");
+    if (!m) throw new Error(T("Nhập “số bắt đầu, bước”, ví dụ 1, 1 hoặc 001, 5."));
+    const start = +m[1], step = m[2] === undefined ? 1 : +m[2], width = /^-?0\d/.test(m[1]) ? m[1].replace("-", "").length : 0;
+    return Array.from({ length: count }, (x, i) => { const v = start + i * step; return (v < 0 ? "-" : "") + String(Math.abs(v)).padStart(width, "0"); });
+  }
+
+  async function hash(text, alg) {
+    const d = await crypto.subtle.digest(alg, new TextEncoder().encode(text));
+    return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  return { lines: (id, l, arg) => LINES[id](l, arg), text: (id, t) => TEXT[id](t), numbers, hash, LINE_IDS: Object.keys(LINES), TEXT_IDS: Object.keys(TEXT) };
+})();
+// Developer number helpers: UUID v4, epoch ⇄ date (seconds / milliseconds, UTC / local), hex · dec · bin, and the hover description of a number or timestamp. Pure.
+const DevNum = (() => {
+  const MS_MIN = 946684800000, MS_MAX = 4102444800000;
+  const pad = (n, w = 2) => String(n).padStart(w, "0");
+  const lang = () => typeof I18n !== "undefined" && I18n.lang || "en";
+
+  function uuid() {
+    if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+    return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+  }
+
+  // 10 digits (+ fraction) = seconds, 13 digits = milliseconds; a hover only trusts years 2000–2099, an explicit selection (any) takes 9–10 digit seconds of any year.
+  function epochMs(s, any = false) {
+    if (!(any ? /^\d{9,10}(?:\.\d{1,6})?$|^\d{13}$/ : /^\d{10}(?:\.\d{1,6})?$|^\d{13}$/).test(s)) return null;
+    const ms = /^\d{13}$/.test(s) ? +s : Math.round(+s * 1000);
+    return any || (ms >= MS_MIN && ms < MS_MAX) ? ms : null;
+  }
+
+  const okMs = ms => Number.isFinite(ms) && Math.abs(ms) <= 8.64e15;
+  const iso = ms => new Date(ms).toISOString().replace(".000Z", "Z");
+  function localIso(ms) {
+    const d = new Date(ms), o = -d.getTimezoneOffset(), a = Math.abs(o);
+    const frac = d.getMilliseconds() ? "." + pad(d.getMilliseconds(), 3) : "";
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + frac
+      + (o < 0 ? "-" : "+") + pad(Math.floor(a / 60)) + ":" + pad(a % 60);
+  }
+  function ago(ms, now = Date.now()) {
+    const s = (ms - now) / 1000, a = Math.abs(s);
+    const [n, unit] = a < 60 ? [s, "second"] : a < 3600 ? [s / 60, "minute"] : a < 86400 ? [s / 3600, "hour"] : a < 2592000 ? [s / 86400, "day"] : a < 31536000 ? [s / 2592000, "month"] : [s / 31536000, "year"];
+    return new Intl.RelativeTimeFormat(lang(), { numeric: "auto" }).format(Math.round(n), unit);
+  }
+
+  // "2026-11-20 09:30[:15[.250]][Z|+07:00]" → ms; no zone ⇒ UTC when utc, else this machine's time zone.
+  function parseDate(s, utc = true) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(String(s).trim());
+    const z = m && m[8] && /([+-])(\d{2}):?(\d{2})/.exec(m[8]);
+    if (!m || +m[1] < 1000 || +(m[4] || 0) > 23 || +(m[5] || 0) > 59 || +(m[6] || 0) > 59 || (z && (+z[2] > 14 || +z[3] > 59))) return null;
+    const parts = [+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), +((m[7] || "0") + "00").slice(0, 3)];
+    const day = new Date(Date.UTC(...parts));
+    if (day.getUTCMonth() !== parts[1] || day.getUTCDate() !== parts[2]) return null;
+    let ms = m[8] || utc ? day.getTime() : new Date(...parts).getTime();
+    if (z) ms -= (z[1] === "-" ? -1 : 1) * (+z[2] * 60 + +z[3]) * 60000;
+    return okMs(ms) ? ms : null;
+  }
+
+  // Epoch → ISO date (UTC "Z" or local offset); ISO date → epoch (seconds, or ms when it has milliseconds).
+  function toggleEpoch(text, utc = true) {
+    const t = text.trim(), ms = epochMs(t, true);
+    if (ms != null) return text.replace(t, utc ? iso(ms) : localIso(ms));
+    const back = parseDate(t, utc);
+    if (back == null) throw new Error(T("Không phải epoch (10 / 13 chữ số, năm 2000–2099) hay ngày giờ ISO: “{s}”.", { s: t.slice(0, 40) }));
+    return text.replace(t, String(back % 1000 ? back : back / 1000));
+  }
+
+  // Integers only: not inside identifiers, decimals or versions (v1.2.3, 1.5).
+  const INT = /(?<![\w.])(?:0x[\da-f]+|0b[01]+|\d+)(?!\w|\.\d)/gi;
+  const big = tok => BigInt(tok.toLowerCase());
+  const fmt = (n, base) => { const neg = n < 0n, a = neg ? -n : n, s = base === "hex" ? "0x" + a.toString(16).toUpperCase() : base === "bin" ? "0b" + a.toString(2) : a.toString(); return (neg ? "-" : "") + s; };
+  // Every integer (decimal, 0x…, 0b…) in the text → the target base.
+  function convertBase(text, base) {
+    let n = 0;
+    const out = text.replace(INT, tok => { n++; return fmt(big(tok), base); });
+    if (!n) throw new Error(T("Không có số nguyên nào để đổi."));
+    return out;
+  }
+
+  // Hover lines for a token → { title, rows: [[label, value]] } or null when nothing is worth converting.
+  function describe(tok, now = Date.now()) {
+    const ms = epochMs(tok) ?? (/^\d{4}-\d{2}-\d{2}/.test(tok) ? parseDate(tok, true) : null);
+    if (ms != null) {
+      const rows = [["UTC", iso(ms)], [T("Giờ máy"), localIso(ms)], [T("Tương đối"), ago(ms, now)]];
+      if (!epochMs(tok)) rows.unshift([T("Epoch giây"), String(Math.floor(ms / 1000))], [T("Epoch mili giây"), String(ms)]);
+      return { title: epochMs(tok) ? (tok.length === 13 ? T("Epoch mili giây") : T("Epoch giây")) : T("Ngày giờ (không ghi múi giờ = UTC)"), rows };
+    }
+    if (!/^(?:0x[\da-f]+|0b[01]+|\d{2,})$/i.test(tok)) return null;
+    const n = big(tok), own = /^0x/i.test(tok) ? "hex" : /^0b/i.test(tok) ? "bin" : "dec";
+    const rows = ["dec", "hex", "bin"].filter(b => b !== own && (b !== "bin" || n < 2n ** 64n)).map(b => [b, fmt(n, b)]);
+    return own === "dec" && n < 10n ? null : { title: T("Số"), rows };
+  }
+
+  return { uuid, epochMs, iso, localIso, ago, parseDate, toggleEpoch, convertBase, describe };
+})();
+// JSON string escape / unescape, and URL parsing (parts + query parameters, decoded, "+" = space). Pure — nothing is sent anywhere.
+const StrTools = (() => {
+  const jsonEscape = t => JSON.stringify(t).slice(1, -1);
+
+  // Accepts the inside of a JSON string, or a whole "quoted" literal; raw quotes and control characters are escaped first so pasted text still decodes.
+  function jsonUnescape(t) {
+    const s = t.trim(), body = /^"[\s\S]*"$/.test(s) && s.length > 1 ? s.slice(1, -1) : t;
+    const safe = body.replace(/(\\*)"/g, (m, bs) => bs.length % 2 ? m : bs + "\\\"").replace(/\p{Cc}/gu, c => JSON.stringify(c).slice(1, -1));
+    try { return JSON.parse("\"" + safe + "\""); } catch (e) { throw new Error(T("Chuỗi escape lỗi: {msg}", { msg: e.message })); }
+  }
+
+  const plain = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  const dec = s => plain(s.replace(/\+/g, " "));
+
+  // Full URL, "…?a=1&b=2#x", or a bare "a=1&b=2" → { url: { protocol, … } | null, params: [[key, value]] }.
+  function parseUrl(text) {
+    const s = (String(text).split(/\r?\n/).map(l => l.trim()).find(Boolean) || "");
+    let url = null, query = s, hash = "";
+    if (/^[a-z][\w+.-]*:\/\//i.test(s)) {
+      try {
+        const u = new URL(s);
+        url = { protocol: u.protocol.replace(/:$/, ""), host: u.hostname, port: u.port, path: plain(u.pathname), hash: plain(u.hash.slice(1)) };
+        if (u.username) url.user = plain(u.username);
+        query = u.search.slice(1);
+      } catch { throw new Error(T("URL không hợp lệ: “{s}”.", { s: s.slice(0, 80) })); }
+    } else {
+      const h = s.indexOf("#");
+      if (h >= 0) { hash = s.slice(h + 1); query = s.slice(0, h); }
+      if (query.includes("?")) query = query.slice(query.indexOf("?") + 1);
+      else if (!query.includes("=")) throw new Error(T("Không thấy URL hay query string (a=1&b=2) ở dòng đầu của tab."));
+    }
+    const params = query.split("&").filter(Boolean).map(kv => { const i = kv.indexOf("="); return i < 0 ? [dec(kv), ""] : [dec(kv.slice(0, i)), dec(kv.slice(i + 1))]; });
+    if (!url && hash) url = { hash: plain(hash) };
+    return { url, params };
+  }
+
+  // Repeated keys become arrays, so the JSON keeps every value.
+  function queryObject(params) {
+    const o = Object.create(null);
+    for (const [k, v] of params) o[k] = Object.hasOwn(o, k) ? [].concat(o[k], v) : v;
+    return o;
+  }
+
+  return { jsonEscape, jsonUnescape, parseUrl, queryObject };
+})();
+// Encoders + small dev tools (pure, bytes = Uint8Array): Base32 (RFC 4648) · Base58 (Bitcoin) · Ascii85 · Z85 · HMAC (WebCrypto) · UUID v7 / ULID make + time · CIDR IPv4 / IPv6 · chmod octal ⇄ rwx.
+const EncPlus = (() => {
+  const bad = msg => { throw new Error(msg); };
+  const tr = (s, p) => typeof T === "function" ? T(s, p) : s.replace(/\{(\w+)\}/g, (m, k) => p?.[k] ?? m);
+
+  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  function b32enc(u) {
+    let out = "", bits = 0, val = 0;
+    for (const b of u) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+    if (bits) out += B32[(val << (5 - bits)) & 31];
+    return out + "=".repeat((8 - out.length % 8) % 8);
+  }
+  function b32dec(s) {
+    const t = s.replace(/[\s=]+/g, "").toUpperCase(), out = [];
+    // 1, 3 or 6 characters in the last group of 8 cannot come from whole bytes: cut or corrupt input.
+    if ([1, 3, 6].includes(t.length % 8)) bad(tr("Base32 bị cắt cụt hoặc hỏng: nhóm cuối có {n} ký tự (hợp lệ: 2, 4, 5, 7 hoặc đủ 8).", { n: t.length % 8 }));
+    let bits = 0, val = 0;
+    for (const c of t) { const i = B32.indexOf(c); if (i < 0) bad(tr("Ký tự “{c}” không thuộc Base32.", { c })); val = ((val << 5) | i) & 0xfff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+    return Uint8Array.from(out);
+  }
+
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", B58_MAX = 8192;
+  // BigInt over the whole input is O(n²) (100 KB ≈ 40 s on the main thread) ⇒ Base58 stays for short keys / addresses.
+  const b58cap = n => { if (n > B58_MAX) bad(tr("Base58 chỉ dành cho dữ liệu ngắn (≤ {max} byte) — dùng Base64 cho dữ liệu lớn.", { max: B58_MAX })); };
+  function b58enc(u) {
+    b58cap(u.length);
+    let zeros = 0;
+    while (zeros < u.length && !u[zeros]) zeros++;
+    let n = 0n;
+    for (const b of u) n = n * 256n + BigInt(b);
+    let out = "";
+    while (n > 0n) { out = B58[Number(n % 58n)] + out; n /= 58n; }
+    return "1".repeat(zeros) + out;
+  }
+  function b58dec(s) {
+    const t = s.trim();
+    b58cap(Math.floor(t.length * 0.733));
+    let zeros = 0;
+    while (zeros < t.length && t[zeros] === "1") zeros++;
+    let n = 0n;
+    for (const c of t.slice(zeros)) { const i = B58.indexOf(c); if (i < 0) bad(tr("Ký tự “{c}” không thuộc Base58.", { c })); n = n * 58n + BigInt(i); }
+    const out = [];
+    while (n > 0n) { out.unshift(Number(n % 256n)); n /= 256n; }
+    return Uint8Array.from([...new Array(zeros).fill(0), ...out]);
+  }
+
+  const Z85 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+  // Ascii85 (Adobe, "z" for 4 zero bytes, no <~ ~> added) and Z85 (ZeroMQ, input length a multiple of 4).
+  function a85enc(u, z85 = false) {
+    if (z85 && u.length % 4) bad(tr("Z85 cần số byte chia hết cho 4 (đang có {n}).", { n: u.length }));
+    let out = "";
+    for (let i = 0; i < u.length; i += 4) {
+      const n = Math.min(4, u.length - i);
+      let v = 0;
+      for (let k = 0; k < 4; k++) v = v * 256 + (k < n ? u[i + k] : 0);
+      if (!z85 && n === 4 && v === 0) { out += "z"; continue; }
+      const d = [];
+      for (let k = 0; k < 5; k++) { d.unshift(v % 85); v = Math.floor(v / 85); }
+      out += d.slice(0, n + 1).map(x => z85 ? Z85[x] : String.fromCharCode(x + 33)).join("");
+    }
+    return out;
+  }
+  function a85dec(s, z85 = false) {
+    let t = s.replace(/\s+/g, "");
+    if (!z85) {
+      t = t.replace(/^<~/, "").replace(/~>$/, "");
+      // "z" stands for a whole group of zeros: inside a group it is corrupt data.
+      let g = 0;
+      for (let i = 0; i < t.length; i++) if (t[i] !== "z") g = (g + 1) % 5; else if (g) bad(tr("Ascii85 hỏng: “z” nằm giữa nhóm 5 ký tự (vị trí {i}).", { i: i + 1 }));
+      t = t.replace(/z/g, "!!!!!");
+    }
+    if (z85 && t.length % 5) bad(tr("Z85 cần số ký tự chia hết cho 5 (đang có {n}).", { n: t.length }));
+    const out = [];
+    for (let i = 0; i < t.length; i += 5) {
+      const n = Math.min(5, t.length - i);
+      if (n === 1) bad(tr("Ascii85 thiếu ký tự ở cuối."));
+      let v = 0;
+      for (let k = 0; k < 5; k++) {
+        const c = k < n ? t[i + k] : "u", x = z85 ? Z85.indexOf(c) : c.charCodeAt(0) - 33;
+        if (x < 0 || x > 84) bad(tr("Ký tự “{c}” không thuộc {alpha}.", { c, alpha: z85 ? "Z85" : "Ascii85" }));
+        v = v * 85 + x;
+      }
+      if (v > 0xffffffff) bad(tr("Nhóm 5 ký tự vượt 32 bit — không phải {alpha}.", { alpha: z85 ? "Z85" : "Ascii85" }));
+      for (let k = 0; k < n - 1; k++) out.push(Math.floor(v / 256 ** (3 - k)) % 256);
+    }
+    return Uint8Array.from(out);
+  }
+
+  // HMAC: key as text (UTF-8) / hex / base64 → hex or base64 of the MAC.
+  async function hmac(u, key, { alg = "SHA-256", keyFmt = "text", out = "hex" } = {}) {
+    if (!key) bad(tr("Nhập khoá HMAC (không lưu, không đi theo link)."));
+    let k;
+    if (keyFmt === "hex") { const h = key.replace(/\s+/g, ""); if (!/^(?:[0-9a-f]{2})+$/i.test(h)) bad(tr("Khoá hex không hợp lệ.")); k = Uint8Array.from(h.match(/../g), x => parseInt(x, 16)); }
+    else if (keyFmt === "base64") { try { k = Uint8Array.from(atob(key.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)); } catch { bad(tr("Khoá Base64 không hợp lệ.")); } }
+    else k = new TextEncoder().encode(key);
+    const ck = await crypto.subtle.importKey("raw", k, { name: "HMAC", hash: alg }, false, ["sign"]);
+    const mac = new Uint8Array(await crypto.subtle.sign("HMAC", ck, u));
+    return out === "base64" ? btoa(String.fromCharCode(...mac)) : [...mac].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // UUID v7: 48-bit Unix ms + version 7 + variant 10 + random. ULID: 10 Crockford chars of time + 16 random.
+  const hex = u => [...u].map(b => b.toString(16).padStart(2, "0")).join("");
+  function uuid7(ms = Date.now(), rnd = crypto.getRandomValues(new Uint8Array(10))) {
+    const b = new Uint8Array(16);
+    let t = ms;
+    for (let i = 5; i >= 0; i--) { b[i] = t % 256; t = Math.floor(t / 256); }
+    b.set(rnd, 6);
+    b[6] = (b[6] & 0x0f) | 0x70;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = hex(b);
+    return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
+  }
+  const CROCK = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  function ulid(ms = Date.now(), rnd = crypto.getRandomValues(new Uint8Array(16))) {
+    let t = ms, head = "";
+    for (let i = 0; i < 10; i++) { head = CROCK[t % 32] + head; t = Math.floor(t / 32); }
+    return head + [...rnd].map(b => CROCK[b & 31]).join("");
+  }
+  // → { kind: "UUID v7" | "ULID" | "UUID v1" | "UUID v6", ms } or null.
+  function idTime(s) {
+    const t = s.trim();
+    if (/^[0-9a-f]{8}-?[0-9a-f]{4}-?7[0-9a-f]{3}-?[89ab][0-9a-f]{3}-?[0-9a-f]{12}$/i.test(t)) return { kind: "UUID v7", ms: parseInt(t.replace(/-/g, "").slice(0, 12), 16) };
+    if (/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(t)) { let ms = 0; for (const c of t.slice(0, 10).toUpperCase()) ms = ms * 32 + CROCK.indexOf(c); return { kind: "ULID", ms }; }
+    return null;
+  }
+
+  // IPv4 / IPv6 CIDR → { v, network, broadcast?, mask?, wildcard?, first, last, hosts (BigInt), prefix }.
+  const v4 = s => { const p = s.split("."); if (p.length !== 4 || !p.every(x => /^\d{1,3}$/.test(x) && +x <= 255)) return null; return p.reduce((a, x) => a * 256n + BigInt(x), 0n); };
+  const v4s = n => [24n, 16n, 8n, 0n].map(k => String((n >> k) & 255n)).join(".");
+  function v6(s) {
+    const h = s.split("::");
+    if (h.length > 2) return null;
+    const part = x => x ? x.split(":") : [];
+    let a = part(h[0]), b = part(h[1] ?? "");
+    const tail = (b.length ? b : a)[(b.length ? b : a).length - 1];
+    if (tail && tail.includes(".")) { const n = v4(tail); if (n === null) return null; const arr = b.length ? b : a; arr.splice(-1, 1, ((n >> 16n) & 0xffffn).toString(16), (n & 0xffffn).toString(16)); }
+    if (h.length === 1 && a.length !== 8) return null;
+    if (h.length === 2 && a.length + b.length > 7) return null;
+    const all = [...a, ...new Array(8 - a.length - b.length).fill("0"), ...b];
+    if (!all.every(x => /^[0-9a-f]{1,4}$/i.test(x))) return null;
+    return all.reduce((acc, x) => (acc << 16n) + BigInt(parseInt(x, 16)), 0n);
+  }
+  function v6s(n) {
+    const g = [];
+    for (let k = 112n; k >= 0n; k -= 16n) g.push(Number((n >> k) & 0xffffn));
+    let best = -1, len = 0;
+    for (let i = 0; i < 8;) { if (g[i]) { i++; continue; } let j = i; while (j < 8 && !g[j]) j++; if (j - i > len && j - i > 1) { best = i; len = j - i; } i = j; }
+    const hx = g.map(x => x.toString(16));
+    return best < 0 ? hx.join(":") : hx.slice(0, best).join(":") + "::" + hx.slice(best + len).join(":");
+  }
+  function cidr(s) {
+    const m = /^\s*([0-9a-f.:]+)\s*\/\s*(\d{1,3})\s*$/i.exec(s);
+    if (!m) bad(tr("Nhập dạng địa chỉ/prefix, vd 10.0.0.0/22 hoặc 2001:db8::/48."));
+    const isV6 = m[1].includes(":"), bits = isV6 ? 128n : 32n, p = BigInt(+m[2]);
+    if (p > bits) bad(tr("Prefix /{p} vượt {max}.", { p: m[2], max: String(bits) }));
+    const ip = isV6 ? v6(m[1]) : v4(m[1]);
+    if (ip === null) bad(tr("Địa chỉ “{ip}” không hợp lệ.", { ip: m[1] }));
+    const all = (1n << bits) - 1n, mask = p ? (all << (bits - p)) & all : 0n, net = ip & mask, end = net | (all ^ mask), size = 1n << (bits - p), fmt = isV6 ? v6s : v4s;
+    if (isV6) return { v: 6, prefix: Number(p), network: fmt(net), first: fmt(net), last: fmt(end), hosts: size, host: ip !== net };
+    const usable = p >= 31n ? size : size - 2n;
+    return { v: 4, prefix: Number(p), network: fmt(net), broadcast: fmt(end), mask: fmt(mask), wildcard: fmt(all ^ mask), first: fmt(p >= 31n ? net : net + 1n), last: fmt(p >= 31n ? end : end - 1n), hosts: usable, host: ip !== net };
+  }
+
+  // One line: "10.0.0.0/22 · mạng … · broadcast … · mask … · host a – b (n)".
+  function cidrText(s) {
+    const r = cidr(s), num = x => typeof I18n !== "undefined" ? I18n.num(x) : String(x), parts = [s.trim(), tr("mạng {ip}", { ip: r.network })];
+    if (r.v === 4) parts.push(tr("broadcast {ip}", { ip: r.broadcast }), tr("mask {ip}", { ip: r.mask }), tr("host {a} – {b} ({n})", { a: r.first, b: r.last, n: num(r.hosts) }));
+    else parts.push(tr("dải {a} – {b}", { a: r.first, b: r.last }), tr("{n} địa chỉ", { n: r.hosts > 10n ** 15n ? "2^" + (128 - r.prefix) : num(r.hosts) }));
+    return parts.join(" · ");
+  }
+
+  // chmod: "755" / "0755" / "4755" ⇄ "rwxr-xr-x" (a leading file-type char like "-" or "d" is allowed and dropped).
+  function chmod(s) {
+    const t = s.trim();
+    if (/^[0-7]{3,4}$/.test(t)) {
+      const d = t.padStart(4, "0").split("").map(Number), sp = d[0], out = [];
+      for (let i = 1; i <= 3; i++) {
+        const x = d[i], special = sp & (4 >> (i - 1));
+        out.push(x & 4 ? "r" : "-", x & 2 ? "w" : "-", special ? (i === 3 ? (x & 1 ? "t" : "T") : (x & 1 ? "s" : "S")) : x & 1 ? "x" : "-");
+      }
+      return { octal: t.padStart(4, "0").replace(/^0(?=\d{3}$)/, ""), symbolic: out.join("") };
+    }
+    const m = /^[-dlbcps]?([r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-])$/.exec(t);
+    if (!m) bad(tr("Nhập quyền dạng 755 / 0644 / 4755 hoặc rwxr-x---."));
+    const r = m[1];
+    let sp = 0, digits = "";
+    for (let i = 0; i < 3; i++) {
+      const [a, b, c] = r.slice(i * 3, i * 3 + 3);
+      if (/[sStT]/.test(c)) sp |= 4 >> i;
+      digits += (a === "r" ? 4 : 0) + (b === "w" ? 2 : 0) + (/[xst]/.test(c) ? 1 : 0);
+    }
+    return { octal: (sp ? sp : "") + digits, symbolic: r };
+  }
+
+  return { b32enc, b32dec, b58enc, b58dec, a85enc, a85dec, hmac, uuid7, ulid, idTime, cidr, cidrText, chmod, v6, v6s };
+})();
+// JWT decode: header + payload only — the signature is NOT verified (no key here); time claims become dates. Pure, the token never leaves the page.
+const Jwt = (() => {
+  const TOKEN = /(?<![\w-])(eyJ[\w-]*)\.([\w-]+)\.([\w-]*)/;
+  const TIME = ["exp", "nbf", "iat", "auth_time", "updated_at"];
+
+  function part(b64, name) {
+    let text;
+    try {
+      const bin = atob(b64.replace(/-/g, "+").replace(/_/g, "/"));
+      text = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    } catch { throw new Error(T("Phần {name} của JWT không phải Base64URL hợp lệ.", { name })); }
+    try { return [JSON.parse(text), text]; } catch (e) { throw new Error(T("Phần {name} của JWT không phải JSON: {msg}", { name, msg: e.message })); }
+  }
+
+  // The first token in the text ("Bearer …", a header line, a log line…) → { header, payload, signature: { alg, bytes }, raw: decoded JSON texts }; errors carry the line.
+  function decode(text) {
+    const m = TOKEN.exec(text);
+    if (!m) throw new Error(T("Không thấy JWT (dạng eyJ….….…) trong tab."));
+    const line = text.slice(0, m.index).split("\n").length;
+    try {
+      const [header, ht] = part(m[1], "header"), [payload, pt] = part(m[2], "payload");
+      return { header, payload, signature: { alg: header && header.alg, bytes: Math.floor(m[3].length * 3 / 4), verified: false }, raw: { header: ht, payload: pt } };
+    } catch (e) { throw Object.assign(e, { line }); }
+  }
+
+  // Time claims → { k, v, utc, local, rel, state }: state "bad" = expired / not valid yet, "good" = valid now.
+  function claims(payload, now = Date.now()) {
+    if (!payload || typeof payload !== "object") return [];
+    return TIME.filter(k => typeof payload[k] === "number" && Math.abs(payload[k]) < 8.64e12).map(k => {
+      const ms = payload[k] * 1000;
+      const state = k === "exp" ? (ms <= now ? "bad" : "good") : k === "nbf" ? (ms > now ? "bad" : "good") : "";
+      return { k, v: payload[k], utc: DevNum.iso(ms), local: DevNum.localIso(ms), rel: DevNum.ago(ms, now), state };
+    });
+  }
+
+  return { decode, claims, TOKEN };
+})();
+// ▶ ops "jwt" and "url-parts": the result tab's text is JSON (download / copy / share / find), its pane (PvReport) shows tables built from that JSON — also after F5.
+const DevReport = (() => {
+  const view = (op, data) => ({ kind: "report", op, data });
+  const json = o => JSON.stringify(o, null, 2) + "\n";
+
+  // Header / payload go through the tolerant AST, which keeps raw numbers: a 19-digit id stays exact in the text and the code blocks.
+  const ast = s => JsonTool.parse(s).ast;
+  const pick = (n, k) => n && n.t === "obj" ? n.items.find(it => it.k === k)?.v : null;
+  function jwtData(text) {
+    const a = ast(text), code = k => pick(a, k) ? JsonTool.stringify(pick(a, k), "  ") : "";
+    return { ...JSON.parse(text), code: { header: code("header"), payload: code("payload") } };
+  }
+
+  function jwt(text) {
+    const o = Jwt.decode(text), NL = String.fromCharCode(10);
+    const out = "{" + NL + '  "header": ' + JsonTool.stringify(ast(o.raw.header), "  ", 1) + "," + NL + '  "payload": ' + JsonTool.stringify(ast(o.raw.payload), "  ", 1) + "," + NL
+      + '  "signature": ' + JSON.stringify(o.signature) + NL + "}" + NL;
+    return { text: out, view: view("jwt", jwtData(out)), notes: [T("JWT chỉ được giải mã trên máy — chữ ký KHÔNG được kiểm.")] };
+  }
+
+  function url(text) {
+    const r = StrTools.parseUrl(text), o = r.url ? { url: r.url, query: StrTools.queryObject(r.params) } : { query: StrTools.queryObject(r.params) };
+    return { text: json(o), view: view("url-parts", { ...o, params: r.params }) };
+  }
+
+  // After F5 the pane is rebuilt from the saved JSON text (no re-run, the source may be gone).
+  function restore(doc) {
+    try { const t = Docs.text(doc); return view(doc.link.op, doc.link.op === "jwt" ? jwtData(t) : JSON.parse(t)); }
+    catch { return { kind: "report", empty: true }; }
+  }
+
+  const row = (c, s = "") => ({ c, s }), NL = String.fromCharCode(10);
+  const STATE = { exp: { bad: "✖ Đã hết hạn", good: "✔ Còn hạn" }, nbf: { bad: "✖ Chưa có hiệu lực", good: "✔ Đã có hiệu lực" } };
+
+  // Sections are built when drawn, so they follow the UI language: { title, warn, sections: [{ title, rows?: [{ c: cells, s: state }], code? }] }.
+  function build(r, now = Date.now()) {
+    const d = r.data || {};
+    if (r.op === "jwt") {
+      const h = d.header || {}, claims = Jwt.claims(d.payload, now);
+      return {
+        title: T("JWT · {alg} · chữ ký chưa kiểm", { alg: h.alg || "?" }),
+        warn: T("Chỉ giải mã — chữ ký KHÔNG được kiểm (không có khoá). Đừng tin payload khi server chưa verify; đừng để token thật trong ghi chú / link chia sẻ."),
+        sections: [
+          { title: T("Thời hạn"), rows: claims.map(c => row([c.k, String(c.v), c.utc + NL + c.local, c.rel + (STATE[c.k] ? " · " + T(STATE[c.k][c.state]) : "")], c.state)) },
+          { title: "Header", code: d.code?.header || JSON.stringify(h, null, 2) },
+          { title: "Payload", code: d.code?.payload || JSON.stringify(d.payload, null, 2) },
+          { title: T("Chữ ký"), rows: [row(["alg", String(h.alg ?? "")]), row([T("Độ dài"), T("{n} byte", { n: d.signature?.bytes ?? 0 })]), row([T("Đã kiểm"), T("Không — cần khoá bí mật / khoá công khai ở server")], "bad")] },
+        ],
+      };
+    }
+    const params = Array.isArray(d.params) ? d.params : Object.entries(d.query || {}).flatMap(([k, v]) => [].concat(v).map(x => [k, String(x)]));
+    const u = d.url || {};
+    return {
+      title: T("URL · {n} tham số", { n: params.length }),
+      sections: [
+        { title: T("Thành phần"), rows: ["protocol", "user", "host", "port", "path", "hash"].filter(k => u[k]).map(k => row([k, String(u[k])])) },
+        { title: T("Tham số query"), head: ["#", T("Khoá"), T("Giá trị")], rows: params.map(([k, v], i) => row([String(i + 1), k, v])) },
+      ],
+    };
+  }
+
+  return { jwt, url, restore, build };
+})();
+// Pure (node test): PEM / DER base64 → X.509 certificate fields via a small DER reader (no pkijs); private keys are recognised and never decoded.
+const X509 = (() => {
+  const OID = {
+    "2.5.4.3": "CN", "2.5.4.6": "C", "2.5.4.7": "L", "2.5.4.8": "ST", "2.5.4.9": "street", "2.5.4.10": "O", "2.5.4.11": "OU", "2.5.4.5": "serialNumber", "2.5.4.4": "SN", "2.5.4.42": "GN", "2.5.4.12": "title",
+    "2.5.4.97": "organizationIdentifier", "1.2.840.113549.1.9.1": "E", "0.9.2342.19200300.100.1.25": "DC", "0.9.2342.19200300.100.1.1": "UID",
+    "1.2.840.113549.1.1.1": "RSA", "1.2.840.10045.2.1": "EC", "1.3.101.112": "Ed25519", "1.3.101.113": "Ed448", "1.3.101.110": "X25519", "1.2.840.10040.4.1": "DSA",
+    "1.2.840.10045.3.1.7": "P-256", "1.3.132.0.34": "P-384", "1.3.132.0.35": "P-521", "1.3.132.0.10": "secp256k1",
+    "1.2.840.113549.1.1.4": "md5WithRSA", "1.2.840.113549.1.1.5": "sha1WithRSA", "1.2.840.113549.1.1.11": "sha256WithRSA", "1.2.840.113549.1.1.12": "sha384WithRSA", "1.2.840.113549.1.1.13": "sha512WithRSA",
+    "1.2.840.113549.1.1.10": "RSASSA-PSS", "1.2.840.10045.4.1": "ecdsa-with-SHA1", "1.2.840.10045.4.3.2": "ecdsa-with-SHA256", "1.2.840.10045.4.3.3": "ecdsa-with-SHA384", "1.2.840.10045.4.3.4": "ecdsa-with-SHA512",
+    "1.3.6.1.5.5.7.3.1": "serverAuth", "1.3.6.1.5.5.7.3.2": "clientAuth", "1.3.6.1.5.5.7.3.3": "codeSigning", "1.3.6.1.5.5.7.3.4": "emailProtection", "1.3.6.1.5.5.7.3.8": "timeStamping", "1.3.6.1.5.5.7.3.9": "OCSPSigning",
+    "2.5.29.17": "subjectAltName", "2.5.29.19": "basicConstraints", "2.5.29.15": "keyUsage", "2.5.29.37": "extKeyUsage", "2.5.29.14": "subjectKeyIdentifier", "2.5.29.35": "authorityKeyIdentifier",
+    "2.5.29.31": "cRLDistributionPoints", "2.5.29.32": "certificatePolicies", "1.3.6.1.5.5.7.1.1": "authorityInfoAccess", "1.3.6.1.4.1.11129.2.4.2": "ctPrecertificateSCTs",
+  };
+  const KU = ["digitalSignature", "nonRepudiation", "keyEncipherment", "dataEncipherment", "keyAgreement", "keyCertSign", "cRLSign", "encipherOnly", "decipherOnly"];
+  const CERT = /^(?:X509 |TRUSTED )?CERTIFICATE$/;
+  const fail = code => { throw Object.assign(new Error(code), { code }); };
+  const hex = (u, sep = "") => Array.from(u, b => b.toString(16).padStart(2, "0")).join(sep);
+
+  // One TLV at pos → { tag, cons, start (content), end }; DER only (definite lengths ≤ 4 bytes).
+  function tlv(u, pos, end = u.length) {
+    if (pos + 2 > end) fail("truncated");
+    const tag = u[pos];
+    let len = u[pos + 1], at = pos + 2;
+    if ((tag & 0x1f) === 0x1f) fail("tag");
+    if (len & 0x80) {
+      const n = len & 0x7f;
+      if (!n || n > 4 || at + n > end) fail("length");
+      len = 0;
+      for (let i = 0; i < n; i++) len = len * 256 + u[at++];
+    }
+    if (at + len > end) fail("truncated");
+    return { tag, cons: !!(tag & 0x20), start: at, end: at + len, from: pos };
+  }
+  function kids(u, n) { const out = []; for (let p = n.start; p < n.end;) { const k = tlv(u, p, n.end); out.push(k); p = k.end; } return out; }
+  const body = (u, n) => u.subarray(n.start, n.end);
+  function oid(u, n) {
+    const b = body(u, n), parts = [];
+    let v = 0;
+    for (const x of b) { v = v * 128 + (x & 0x7f); if (!(x & 0x80)) { parts.push(v); v = 0; } }
+    if (!parts.length) return "";
+    const f = parts[0] < 80 ? Math.floor(parts[0] / 40) : 2;
+    return [f, parts[0] - f * 40, ...parts.slice(1)].join(".");
+  }
+  function str(u, n) {
+    const b = body(u, n);
+    if (n.tag === 0x1e) { let s = ""; for (let i = 0; i + 1 < b.length; i += 2) s += String.fromCharCode(b[i] << 8 | b[i + 1]); return s; }
+    if (n.tag === 0x14) return String.fromCharCode(...b);
+    return new TextDecoder().decode(b);
+  }
+  function time(u, n) {
+    const s = str(u, n), m = n.tag === 0x17 ? /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?Z$/.exec(s) : /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?(?:\.\d+)?Z$/.exec(s);
+    if (!m) return null;
+    const y = n.tag === 0x17 ? (+m[1] < 50 ? 2000 : 1900) + +m[1] : +m[1];
+    return Date.UTC(y, +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  }
+  const name = (u, n) => kids(u, n).flatMap(set => kids(u, set).map(atv => { const [k, v] = kids(u, atv); const id = oid(u, k); return [OID[id] || id, str(u, v)]; }));
+  const nameText = list => list.map(([k, v]) => k + "=" + v).join(", ");
+  function alg(u, n) { const [k, p] = kids(u, n); const id = oid(u, k); return { oid: id, name: OID[id] || id, param: p && p.tag === 0x06 ? oid(u, p) : "" }; }
+  function intBits(b) { let i = 0; while (i < b.length - 1 && b[i] === 0) i++; return b.length - i ? (b.length - i - 1) * 8 + (32 - Math.clz32(b[i])) : 0; }
+
+  function spki(u, n) {
+    const [a, bits] = kids(u, n), al = alg(u, a), key = { alg: al.name, bits: 0, curve: "" };
+    if (al.name === "RSA") { const seq = tlv(u, bits.start + 1, bits.end); key.bits = intBits(body(u, kids(u, seq)[0])); }
+    else if (al.name === "EC") { key.curve = OID[al.param] || al.param; key.bits = { "P-256": 256, "P-384": 384, "P-521": 521, secp256k1: 256 }[key.curve] || 0; }
+    else if (al.name === "Ed25519" || al.name === "X25519") key.bits = 256;
+    else if (al.name === "Ed448") key.bits = 456;
+    return key;
+  }
+
+  function general(u, n) {
+    const t = n.tag & 0x1f, b = body(u, n);
+    if (t === 2) return "DNS:" + str(u, n);
+    if (t === 1) return "email:" + str(u, n);
+    if (t === 6) return "URI:" + str(u, n);
+    if (t === 7) return "IP:" + (b.length === 4 ? b.join(".") : b.length === 16 ? hex(b).match(/.{4}/g).join(":") : hex(b));
+    if (t === 4) return "DirName:" + nameText(name(u, kids(u, n)[0]));
+    return "other[" + t + "]";
+  }
+
+  function ext(u, n, out) {
+    const ks = kids(u, n), id = oid(u, ks[0]), critical = ks.length > 2 && ks[1].tag === 0x01 && u[ks[1].start] !== 0, val = tlv(u, ks[ks.length - 1].start, ks[ks.length - 1].end), key = OID[id] || id;
+    const x = { oid: id, name: key, critical };
+    out.extensions.push(x);
+    try { value(u, key, val, critical, out); } catch { x.bad = true; }
+  }
+  function value(u, key, val, critical, out) {
+    if (key === "subjectAltName") out.san = kids(u, val).map(g => general(u, g));
+    else if (key === "basicConstraints") { const k = kids(u, val), ca = k[0]?.tag === 0x01 && u[k[0].start] !== 0, pl = k.find(x => x.tag === 0x02); out.basic = { ca, pathLen: pl ? Number(BigInt("0x" + hex(body(u, pl)))) : null, critical }; }
+    else if (key === "keyUsage") { const b = body(u, val), list = []; for (let i = 0; i < KU.length; i++) if ((b[1 + (i >> 3)] ?? 0) & (0x80 >> (i & 7))) list.push(KU[i]); out.keyUsage = list; }
+    else if (key === "extKeyUsage") out.eku = kids(u, val).map(k => { const o = oid(u, k); return OID[o] || o; });
+  }
+
+  // DER bytes of one certificate → fields; throws { code } on a non-certificate.
+  function decode(u, now = Date.now()) {
+    const cert = tlv(u, 0);
+    if (cert.tag !== 0x30 || cert.end !== u.length) fail("notCert");
+    const [tbs, sigAlg] = kids(u, cert);
+    if (!tbs || tbs.tag !== 0x30 || !sigAlg) fail("notCert");
+    let f = kids(u, tbs), version = 1;
+    if (f[0]?.tag === 0xa0) { version = u[kids(u, f[0])[0].start] + 1; f = f.slice(1); }
+    if (f.length < 6 || f[0].tag !== 0x02) fail("notCert");
+    const [serial, , issuer, validity, subject, pk] = f, [nb, na] = kids(u, validity), notBefore = time(u, nb), notAfter = time(u, na);
+    const out = { version, serial: hex(body(u, serial), ":").toUpperCase(), issuer: name(u, issuer), subject: name(u, subject), notBefore, notAfter,
+      daysLeft: notAfter == null ? null : Math.floor((notAfter - now) / 864e5), expired: notAfter != null && notAfter < now, notYet: notBefore != null && notBefore > now,
+      key: spki(u, pk), sigAlg: alg(u, sigAlg).name, san: [], basic: null, keyUsage: [], eku: [], extensions: [] };
+    const exts = f.find(x => x.tag === 0xa3);
+    if (exts) for (const e of kids(u, kids(u, exts)[0])) { try { ext(u, e, out); } catch { out.extensions.push({ oid: "?", name: "?", critical: false, bad: true }); } }
+    out.selfSigned = nameText(out.subject) === nameText(out.issuer);
+    return out;
+  }
+
+  // Text → blocks [{ type, der?: Uint8Array, line }]: PEM blocks (a chain), else the whole text as DER base64 / hex.
+  function blocks(text) {
+    const out = [], re = /-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----/g;
+    let m;
+    while ((m = re.exec(text)) && out.length < 50) {
+      const type = m[1], line = text.slice(0, m.index).split("\n").length;
+      if (/PRIVATE KEY/.test(type)) { out.push({ type, line, private: true }); continue; }
+      out.push({ type, line, der: CERT.test(type) ? unb64(m[2]) : null });
+    }
+    // A private key without its END line (or with another END label) is still a private key: flagged, never decoded or shared.
+    const pk = /-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----/.exec(text);
+    if (pk && !out.some(b => b.private)) out.push({ type: pk[1], line: text.slice(0, pk.index).split("\n").length, private: true });
+    if (!out.length && !text.includes("-----BEGIN")) {
+      const t = text.trim();
+      if (/^[0-9a-f\s:]+$/i.test(t) && t.replace(/[\s:]/g, "").length % 2 === 0) out.push({ type: "DER", line: 1, der: Uint8Array.from(t.replace(/[\s:]/g, "").match(/../g) || [], h => parseInt(h, 16)) });
+      else if (/^[A-Za-z0-9+/=\s_-]{20,}$/.test(t)) out.push({ type: "DER", line: 1, der: unb64(t) });
+    }
+    return out;
+  }
+  function unb64(s) { try { const bin = atob(s.replace(/[\s]/g, "").replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(bin, c => c.charCodeAt(0)); } catch { return null; } }
+
+  return { decode, blocks, nameText, hex, OID };
+})();
+// Pure (node test): raw Protobuf bytes (hex / base64) → field tree without a .proto: varint (+ zigzag), fixed32/64, length-delimited tried as message / UTF-8 / packed varints / bytes.
+const ProtoWire = (() => {
+  const MAX_BYTES = 1048576, MAX_DEPTH = 16, MAX_NODES = 20000;
+  const WIRE = ["varint", "fixed64", "len", "group-start", "group-end", "fixed32"];
+  const hex = u => Array.from(u, b => b.toString(16).padStart(2, "0")).join(" ");
+
+  // Text → Uint8Array: hex (spaces / colons / 0x allowed) or base64 / base64url; null when neither.
+  function bytesOf(text) {
+    const t = text.replace(/^\s*(?:#|\/\/).*$/gm, "").trim(), h =t.replace(/0x|\\x|[\s:,]/gi, "");
+    if (h && /^[0-9a-f]+$/i.test(h) && h.length % 2 === 0) return { kind: "hex", u: Uint8Array.from(h.match(/../g), x => parseInt(x, 16)) };
+    const b = t.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    if (b && /^[A-Za-z0-9+/]+={0,2}$/.test(b) && b.replace(/=+$/, "").length % 4 !== 1) {
+      try { const bin = atob(b.padEnd(b.length + (4 - b.length % 4) % 4, "=")); return { kind: "base64", u: Uint8Array.from(bin, c => c.charCodeAt(0)) }; } catch { /* not base64 */ }
+    }
+    return null;
+  }
+
+  function varint(u, p, end) {
+    let v = 0n, shift = 0n;
+    for (let i = 0; i < 10; i++) {
+      if (p >= end) return null;
+      const b = u[p++];
+      v |= BigInt(b & 0x7f) << shift;
+      if (!(b & 0x80)) return { v, p };
+      shift += 7n;
+    }
+    return null;
+  }
+  const zigzag = v => (v >> 1n) ^ -(v & 1n);
+  const signed64 = v => BigInt.asIntN(64, v);
+  function printable(s) { let bad = 0; for (const c of s) { const n = c.codePointAt(0); if (n < 9 || (n > 13 && n < 32) || n === 0xfffd) bad++; } return bad === 0; }
+
+  // Bytes → [nodes] or null when they do not parse as a message; budget.n counts nodes across the whole tree.
+  function message(u, from, end, depth, budget, endGroup) {
+    const out = [];
+    let p = from;
+    while (p < end) {
+      if (++budget.n > MAX_NODES) { budget.cut = true; return out; }
+      const key = varint(u, p, end);
+      if (!key || key.v >> 3n === 0n || key.v >> 3n > 536870911n) return null;
+      const no = Number(key.v >> 3n), wire = Number(key.v & 7n), at = p;
+      p = key.p;
+      if (wire === 0) { const r = varint(u, p, end); if (!r) return null; p = r.p; out.push({ no, wire: "varint", at, v: r.v.toString(), s: signed64(r.v) < 0n ? signed64(r.v).toString() : undefined, zz: zigzag(r.v).toString() }); }
+      else if (wire === 1 || wire === 5) {
+        const n = wire === 1 ? 8 : 4;
+        if (p + n > end) return null;
+        const dv = new DataView(u.buffer, u.byteOffset + p, n);
+        out.push(wire === 1 ? { no, wire: "fixed64", at, v: dv.getBigUint64(0, true).toString(), s: dv.getBigInt64(0, true).toString(), f: dv.getFloat64(0, true) }
+          : { no, wire: "fixed32", at, v: String(dv.getUint32(0, true)), s: String(dv.getInt32(0, true)), f: dv.getFloat32(0, true) });
+        p += n;
+      } else if (wire === 2) {
+        const len = varint(u, p, end);
+        if (!len || len.v > BigInt(end - len.p)) return null;
+        p = len.p;
+        const stop = p + Number(len.v);
+        out.push({ no, wire: "len", at, len: stop - p, ...lenValue(u, p, stop, depth, budget) });
+        p = stop;
+      } else if (wire === 3) {
+        if (depth >= MAX_DEPTH) return null;
+        const g = { p: 0 }, kids = message(u, p, end, depth + 1, budget, { no, g });
+        if (!kids || !g.p) return null;
+        out.push({ no, wire: "group", at, kids });
+        p = g.p;
+      } else if (wire === 4) { if (!endGroup || endGroup.no !== no) return null; endGroup.g.p = p; return out; }
+      else return null;
+    }
+    return endGroup ? null : out;
+  }
+
+  // A length-delimited value: an embedded message, a UTF-8 string, packed varints, or raw bytes (all candidates kept for the reader).
+  function lenValue(u, p, stop, depth, budget) {
+    const b = u.subarray(p, stop);
+    let str = null;
+    try { str = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { /* not UTF-8 */ }
+    const text = str !== null && printable(str) ? str : null;
+    const kids = depth < MAX_DEPTH && b.length ? message(u, p, stop, depth + 1, budget) : null;
+    const r = { hex: hex(b.subarray(0, 256)) + (b.length > 256 ? " …" : "") };
+    if (kids && kids.length && !(text !== null && text.length && !looksNested(kids, b.length))) r.kids = kids;
+    if (text !== null) r.text = text;
+    if (!r.kids && text === null) { const pk = packed(b); if (pk) r.packed = pk; }
+    return r;
+  }
+  // Short printable text often also parses as a message; keep the message only when its fields look plausible.
+  const looksNested = (kids, n) => n > 2 && kids.every(k => k.no < 1000);
+  function packed(b) {
+    const out = [];
+    for (let p = 0; p < b.length && out.length < 200;) { const r = varint(b, p, b.length); if (!r) return null; out.push(r.v.toString()); p = r.p; }
+    return out.length > 1 ? out : null;
+  }
+
+  function decode(text) {
+    // Hex / base64 text is ≤ 4 chars a byte: refuse before turning a huge tab into bytes.
+    if (text.length > MAX_BYTES * 4) throw Object.assign(new Error("tooBig"), { code: "tooBig" });
+    const src = bytesOf(text);
+    if (!src) throw Object.assign(new Error("notBytes"), { code: "notBytes" });
+    if (src.u.length > MAX_BYTES) throw Object.assign(new Error("tooBig"), { code: "tooBig" });
+    const budget = { n: 0, cut: false }, fields = message(src.u, 0, src.u.length, 0, budget);
+    if (!fields) throw Object.assign(new Error("notProto"), { code: "notProto", bytes: src.u.length });
+    return { kind: src.kind, bytes: src.u.length, fields, cut: budget.cut };
+  }
+
+  // Tree → indented text lines: "2 [len 4] "ACME"".
+  function text(fields, ind = "") {
+    const out = [];
+    for (const f of fields) {
+      const head = ind + f.no + " [" + (f.wire === "len" ? "len " + f.len : f.wire) + "] ";
+      if (f.wire === "varint") out.push(head + f.v + (f.s ? " · int64 " + f.s : "") + (f.zz !== f.v ? " · zigzag " + f.zz : ""));
+      else if (f.wire === "fixed32" || f.wire === "fixed64") out.push(head + f.v + (f.s !== f.v ? " · int " + f.s : "") + " · " + (f.wire === "fixed32" ? "float " : "double ") + f.f);
+      else if (f.wire === "group") { out.push(head.trimEnd()); out.push(...text(f.kids, ind + "  ")); }
+      else if (f.kids) { out.push(head + "message" + (f.text != null ? " (or " + JSON.stringify(f.text.slice(0, 60)) + ")" : "")); out.push(...text(f.kids, ind + "  ")); }
+      else if (f.text != null) out.push(head + JSON.stringify(f.text));
+      else out.push(head + "bytes " + f.hex + (f.packed ? " · packed varints? " + f.packed.join(", ") : ""));
+    }
+    return out;
+  }
+
+  return { decode, text, bytesOf, WIRE, MAX_BYTES };
+})();
+// "x509" op: PEM chain / DER → a Markdown report + one card per certificate (validity colours, SHA-256 fingerprint, chain check); private keys are flagged, never decoded. "protobuf" op: raw bytes → field tree text.
+const X509Op = (() => {
+  const DAY_WARN = 30;
+  const fmt = ms => ms == null ? "?" : new Date(ms).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  const cn = f => (f.subject.find(([k]) => k === "CN") || f.subject[f.subject.length - 1] || ["", "?"])[1];
+  async function sha256(der) {
+    if (!globalThis.crypto?.subtle) return "";
+    return X509.hex(new Uint8Array(await crypto.subtle.digest("SHA-256", der)), ":").toUpperCase();
+  }
+  const validity = f => f.expired ? { tone: "bad", text: T("Đã hết hạn {n} ngày", { n: I18n.num(-f.daysLeft) }) }
+    : f.notYet ? { tone: "warn", text: T("Chưa tới ngày hiệu lực") }
+    : f.daysLeft == null ? { tone: "", text: "?" }
+    : { tone: f.daysLeft < DAY_WARN ? "warn" : "good", text: T("Còn {n} ngày", { n: I18n.num(f.daysLeft) }) };
+  const WARN = { priv: "Dòng {n}: khối {type} là khoá riêng — không giải, không hiển thị. Đừng chia sẻ file này.", notCert: "Dòng {n}: khối {type} không phải chứng chỉ — bỏ qua.", bad: "Dòng {n}: không đọc được chứng chỉ (DER hỏng hoặc không phải X.509).", bug: "Dòng {n}: lỗi khi giải chứng chỉ ({type}) — DER có thể hỏng; chi tiết ở console." };
+  const warnText = w => T(WARN[w.code], { n: w.line, type: w.type || "" });
+  const keyText = k => k.alg + (k.curve ? " " + k.curve : "") + (k.bits ? " (" + k.bits + " bit)" : "");
+  const basicText = b => b ? "CA=" + (b.ca ? "TRUE" : "FALSE") + (b.pathLen != null ? ", pathLen=" + b.pathLen : "") + (b.critical ? " · critical" : "") : "";
+
+  // blocks → { certs, warns }; bytes: DER from a recipe step.
+  async function analyse(text, bytes) {
+    const list = bytes ? [{ type: "DER", line: 1, der: bytes }] : X509.blocks(text), certs = [], warns = [];
+    for (const b of list) {
+      if (b.private) { warns.push({ code: "priv", line: b.line, type: b.type }); continue; }
+      if (!b.der) { warns.push({ code: "notCert", line: b.line, type: b.type }); continue; }
+      let f;
+      try { f = X509.decode(b.der); }
+      catch (e) { if (e.code) warns.push({ code: "bad", line: b.line }); else { console.error("One Editor X.509", e); warns.push({ code: "bug", line: b.line, type: e.message }); } continue; }
+      let digest;
+      try { digest = await sha256(b.der); } catch (e) { digest = T("(không tính được: {msg})", { msg: e.message }); }
+      certs.push({ ...f, line: b.line, sha256: digest });
+    }
+    certs.forEach((f, i) => { f.chain = i + 1 < certs.length && !f.selfSigned ? X509.nameText(f.issuer) === X509.nameText(certs[i + 1].subject) : null; });
+    return { certs, warns };
+  }
+
+  function rows(f) {
+    const v = validity(f);
+    return [
+      [T("Subject"), X509.nameText(f.subject)], [T("Issuer"), X509.nameText(f.issuer) + (f.selfSigned ? " " + T("(tự ký)") : "")], [T("Serial"), f.serial],
+      [T("Hiệu lực"), fmt(f.notBefore) + " → " + fmt(f.notAfter) + " · " + v.text, v.tone], [T("SAN"), f.san.join(", ")], [T("Khoá"), keyText(f.key)],
+      [T("Thuật toán ký"), f.sigAlg], ["SHA-256", f.sha256 || T("(trình duyệt không có crypto.subtle)")], [T("Basic constraints"), basicText(f.basic)],
+      [T("Key usage"), f.keyUsage.join(", ")], [T("Extended key usage"), f.eku.join(", ")],
+      [T("⚠ Extension hỏng"), f.extensions.filter(x => x.bad).map(x => x.name).join(", "), "warn"],
+      ...(f.chain == null ? [] : [[T("Chuỗi"), f.chain ? T("✓ Issuer khớp Subject của chứng chỉ kế") : T("✗ Issuer không khớp Subject của chứng chỉ kế"), f.chain ? "good" : "warn"]]),
+    ].filter(r => r[1]);
+  }
+
+  function markdown(certs, warns) {
+    const out = [];
+    warns.forEach(w => out.push("> ⚠ " + warnText(w), ""));
+    certs.forEach((f, i) => { out.push("## " + T("Chứng chỉ {n}", { n: i + 1 }) + " — " + cn(f), ""); rows(f).forEach(([k, val]) => out.push("- **" + k + "**: " + val)); out.push(""); });
+    return out.join("\n");
+  }
+
+  async function run(t, c) {
+    const { certs, warns } = await analyse(t);
+    const first = warns[0];
+    if (!certs.length) throw Object.assign(new Error(first ? warnText(first) : T("Không thấy chứng chỉ — cần khối -----BEGIN CERTIFICATE----- hoặc DER base64 / hex.")), { warn: true, line: first?.line || 0 });
+    const bad = certs.filter(f => f.expired).length;
+    const notes = [T("{n} chứng chỉ · {bad} đã hết hạn.", { n: certs.length, bad })], broken = certs.filter(f => f.extensions.some(x => x.bad)).length;
+    if (broken) notes.push(T("{n} chứng chỉ có extension không đọc được — xem dòng ⚠ Extension hỏng.", { n: broken }));
+    const error = first ? Object.assign(new Error(warns.map(warnText).join(" ")), { warn: true, line: first.line }) : null;
+    return { text: markdown(certs, warns), notes, error, view: { kind: "x509", srcId: c.id, certs, warns }, ...(broken ? { tone: "warn" } : {}) };
+  }
+
+  // Recipe step: text (PEM / base64) or DER bytes → the Markdown report.
+  async function recipe(v) {
+    const { certs, warns } = await analyse(typeof v === "string" ? v : "", typeof v === "string" ? null : v);
+    if (!certs.length) throw new Error(warns[0] ? warnText(warns[0]) : T("Không thấy chứng chỉ — cần khối -----BEGIN CERTIFICATE----- hoặc DER base64 / hex."));
+    return markdown(certs, warns);
+  }
+
+  async function share(srcId) {
+    const src = Docs.get(srcId);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    if (X509.blocks(Docs.text(src)).some(b => b.private)) { StatusBar.msg(T("Tab có khoá riêng — không tạo link (khoá sẽ nằm trong link)."), "warn"); return; }
+    await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: "x509" }, n => T("🔗 Đã chép link X.509 ({n} ký tự) — mở link là giải lại.", { n }));
+  }
+
+  return { run, recipe, share, rows, cn, warnText };
+})();
+
+const ProtoOp = (() => {
+  const ERR = { notBytes: "Không phải hex / base64 — dán byte protobuf dạng hex (08 96 01…) hoặc base64.", notProto: "{n} byte này không giải được thành message protobuf (wire format sai).", tooBig: "Quá {mb} MB — protobuf chỉ giải tối đa {mb} MB." };
+  function decode(input) {
+    try { return ProtoWire.decode(input); }
+    catch (e) { throw Object.assign(new Error(T(ERR[e.code] || e.message, { n: I18n.num(e.bytes || 0), mb: ProtoWire.MAX_BYTES / 1048576 })), { warn: true }); }
+  }
+  function run(t) {
+    const r = decode(t);
+    const notes = [T("{n} byte ({kind}) · {f} field cấp đầu — không có .proto nên tên field là số.", { n: I18n.num(r.bytes), kind: r.kind, f: r.fields.length })];
+    if (r.cut) notes.push(T("Cây quá lớn — đã cắt bớt."));
+    return { text: ProtoWire.text(r.fields).join("\n") + "\n", notes };
+  }
+  // Recipe step: bytes go in as hex.
+  const recipe = v => ProtoWire.text(decode(typeof v === "string" ? v : Array.from(v, b => b.toString(16).padStart(2, "0")).join(" ")).fields).join("\n") + "\n";
+  return { run, recipe };
+})();
+
+const PvX509 = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const link = button("", () => v.last && X509Op.share(v.last.srcId));
+    const v = { el: mk("div", "pv-x509"), tools: [link], last: null };
+    const jump = (d, line) => { const src = Docs.get(d.srcId); if (src) { Views.revealLine(src, line); PhoneLayout.show(Views.where(src.id) + 1); } };
+
+    function card(f, i, d) {
+      const box = mk("div", "x5-card" + (f.expired ? " x5-expired" : "")), h = mk("h4", "x5-head", T("Chứng chỉ {n}", { n: i + 1 }) + " — " + X509Op.cn(f));
+      h.tabIndex = 0; h.title = T("Tới dòng {n} ở tab nguồn", { n: f.line }); h.onclick = () => jump(d, f.line); h.onkeydown = e => { if (e.key === "Enter") jump(d, f.line); };
+      const tb = mk("table", "rx-tab x5-tab");
+      for (const [k, val, tone] of X509Op.rows(f)) { const tr = mk("tr"); tr.append(mk("th", "", k), mk("td", tone ? "x5-" + tone : "", val)); tb.append(tr); }
+      box.append(h, tb);
+      return box;
+    }
+
+    function render() {
+      const d = v.last;
+      p.type.textContent = T("X.509 · {n} chứng chỉ", { n: d.certs.length });
+      v.el.replaceChildren(...d.warns.map(w => mk("div", "x5-warn", "⚠ " + X509Op.warnText(w))), ...d.certs.map((f, i) => card(f, i, d)));
+    }
+
+    v.labels = () => { link.textContent = T("🔗 Link"); link.title = T("Chép link chia sẻ: chứng chỉ + giải lại khi mở"); if (v.last) render(); };
+    v.show = d => { v.last = d; render(); return true; };
+    return v;
+  },
+};
+// Consistent smart anonymizer for logs / JSON / XML / FIX / text before pasting into AI chats or bug reports.
+// Pure module: maps real values to deterministic-per-session aliases (user_01@example.test, IP_01, ACCT_01...) and reverses aliases back to originals.
+const SmartAnonPure = (() => {
+  const DEFAULTS = { email: true, phone: true, ip: true, jwt: true, secret: true, account: true, cccd: true };
+
+  // Order matters: longer structured tokens (JWT, secrets, email) match before short digits (account / phone).
+  const RULES = [
+    { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
+    { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
+    { kind: "secret", prefix: "SECRET_", re: /((?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|token)\s*[:=]\s*["']?)([A-Za-z0-9._~+\/!@#$%^&*-]{6,})/gi, group: 2 },
+    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
+    { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
+    { kind: "cccd", prefix: "ID_", re: /((?:cccd|cmnd|id[_-]?no|citizen[_-]?id|passport)\s*[:=#]?\s*["']?)(\d{9,12})\b/gi, group: 2 },
+    { kind: "account", prefix: "ACCT_", re: /((?:account(?:no|id|_id|_no)?|acct(?:no|id)?|stk|so[_-]?tai[_-]?khoan|1=)\s*[:=]?\s*["']?)([A-Za-z0-9]{6,20})\b/gi, group: 2, skip: v => !/\d/.test(v) },
+    { kind: "phone", prefix: "PHONE_", re: /(?:\+84|0)(?:[\s.-]?\d){8,10}\b/g },
+  ];
+
+  function createSession() {
+    const forward = new Map(), reverse = new Map(), counts = new Map();
+    const alias = (raw, kind, prefix, fmt) => {
+      if (forward.has(raw)) return forward.get(raw).token;
+      const n = (counts.get(kind) || 0) + 1;
+      counts.set(kind, n);
+      const token = fmt ? fmt(raw, n) : prefix + String(n).padStart(2, "0");
+      forward.set(raw, { token, kind });
+      reverse.set(token, raw);
+      return token;
+    };
+    return { forward, reverse, counts, alias, clear() { forward.clear(); reverse.clear(); counts.clear(); } };
+  }
+
+  function anonymize(text, opts = {}, session = createSession()) {
+    const cfg = { ...DEFAULTS, ...opts };
+    let out = String(text || "");
+    const hitCount = {};
+    for (const rule of RULES) {
+      if (!cfg[rule.kind]) continue;
+      out = out.replace(rule.re, (...args) => {
+        const full = args[0];
+        if (rule.group) {
+          const head = args[1], val = args[rule.group];
+          if (!val || (rule.skip && rule.skip(val)) || /^(USER|IP|JWT|SECRET|ACCT|ID|PHONE)_\d+$/.test(val)) return full;
+          hitCount[rule.kind] = (hitCount[rule.kind] || 0) + 1;
+          return head + session.alias(val, rule.kind, rule.prefix, rule.fmt);
+        }
+        if (rule.skip && rule.skip(full)) return full;
+        hitCount[rule.kind] = (hitCount[rule.kind] || 0) + 1;
+        return session.alias(full, rule.kind, rule.prefix, rule.fmt);
+      });
+    }
+    if (Array.isArray(opts.custom)) {
+      opts.custom.forEach((c, idx) => {
+        if (!c || !c.pattern) return;
+        let rx;
+        try { rx = new RegExp(c.pattern, c.caseSensitive ? "g" : "gi"); } catch { return; }
+        const pfx = (c.prefix || ("CUSTOM" + (idx + 1) + "_")).replace(/[^A-Za-z0-9_]/g, "");
+        out = out.replace(rx, m => {
+          hitCount.custom = (hitCount.custom || 0) + 1;
+          return session.alias(m, "custom_" + idx, pfx);
+        });
+      });
+    }
+    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
+    return { text: out, entries, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
+  }
+
+  function restore(text, session) {
+    if (!session || !session.reverse.size) return { text: String(text || ""), restored: 0 };
+    const tokens = [...session.reverse.keys()].sort((a, b) => b.length - a.length);
+    const esc = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    let restored = 0;
+    const out = String(text || "").replace(new RegExp(esc.join("|"), "g"), m => {
+      const orig = session.reverse.get(m);
+      if (orig !== undefined) { restored++; return orig; }
+      return m;
+    });
+    return { text: out, restored };
+  }
+
+  return { DEFAULTS, RULES, createSession, anonymize, restore };
+})();
+// CSV cells for spreadsheets, pure: quoted when needed; text a spreadsheet would run as a formula gets an apostrophe in front (plain numbers stay numbers).
+function csvSafeFactory() {
+  const NUM = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+  const guard = s => /^[\s]*[=+\-@\t\r]/.test(s) && !NUM.test(s) ? "'" + s : s;
+  function cell(v, safe = true) {
+    if (v == null) return "";
+    const s = safe ? guard(String(v)) : String(v);
+    return /[",\r\n]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  const row = (list, safe) => list.map(v => cell(v, safe)).join(",") + "\n";
+  return { cell, row, guard };
+}
+const CsvSafe = csvSafeFactory();
+// Recipe operations (CyberChef style): each takes text or bytes (Uint8Array) and returns text or bytes; reuses LineOps / StrTools / Jwt / DevNum. No eval.
+const RecipeOps = (() => {
+  const MAX_OUT = 50 * 1024 * 1024;
+  const enc = new TextEncoder();
+  const bytes = v => typeof v === "string" ? enc.encode(v) : v;
+  function text(v) {
+    if (typeof v === "string") return v;
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(v); } catch { throw new Error(T("Dữ liệu nhị phân, không phải văn bản UTF-8 — thêm bước “Gunzip” / “Sang Hex” trước.")); }
+  }
+  const b64 = u => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+  function unb64(t) {
+    const s = t.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s) || s.replace(/=+$/, "").length % 4 === 1) throw new Error(T("Không phải Base64 hợp lệ."));
+    const bin = atob(s.padEnd(s.length + (4 - s.length % 4) % 4, "="));
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+  }
+  function unhex(t) {
+    const s = t.replace(/0x|\\x|[\s:,-]/gi, "");
+    if (!/^(?:[0-9a-f]{2})*$/i.test(s)) throw new Error(T("Không phải chuỗi hex hợp lệ (cần số chẵn ký tự 0-9 a-f)."));
+    return Uint8Array.from(s.match(/../g) || [], h => parseInt(h, 16));
+  }
+
+  // Through CompressionStream / DecompressionStream, stopping past 50 MB (zip bomb).
+  async function stream(v, fmt, inflate) {
+    const s = new Blob([bytes(v)]).stream().pipeThrough(inflate ? new DecompressionStream(fmt) : new CompressionStream(fmt)), r = s.getReader(), parts = [];
+    let n = 0;
+    try {
+      for (;;) {
+        const { done, value } = await r.read();
+        if (done) break;
+        n += value.length;
+        if (n > MAX_OUT) { r.cancel().catch(() => {}); throw Object.assign(new Error(T("Kết quả vượt {mb} MB — dừng (chống zip bomb).", { mb: MAX_OUT / 1048576 })), { mine: true }); }
+        parts.push(value);
+      }
+    } catch (e) { if (e.mine) throw e; throw new Error(T("Không giải nén được ({fmt}): dữ liệu không đúng định dạng.", { fmt })); }
+    const out = new Uint8Array(n);
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+
+  const HEX = Array.from({ length: 256 }, (x, i) => i.toString(16).padStart(2, "0"));
+  function toHex(u, sep) {
+    if (u.length > MAX_OUT / 3) throw new Error(T("Quá lớn để đổi sang hex (> {mb} MB).", { mb: Math.floor(MAX_OUT / 3 / 1048576) }));
+    const out = new Array(u.length);
+    for (let i = 0; i < u.length; i++) out[i] = HEX[u[i]];
+    return out.join(sep);
+  }
+  async function hash(v, alg) {
+    const d = await crypto.subtle.digest(alg, bytes(v));
+    return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  const lines = (v, fn) => { const t = text(v), nl = t.endsWith("\n"); return fn(t.replace(/\n$/, "").split("\n")).join("\n") + (nl ? "\n" : ""); };
+  const unesc = s => s.replace(/\\(n|t|\\)/g, (a, c) => c === "n" ? "\n" : c === "t" ? "\t" : "\\");
+  function regex(src, flags) { try { return new RegExp(src, flags); } catch (e) { throw new Error(T("Regex lỗi: {msg}", { msg: e.message })); } }
+  // The tolerant reader guesses: its repairs are counted for the pane, and refused in a batch (env.strict).
+  function ast(v, env) {
+    const r = JsonTool.parse(text(v)), bad = env?.strict ? r.fixes : r.fixes.filter(f => f.line > 0);
+    if (!r.ast) throw new Error(T("Chưa có JSON."));
+    if (bad.length && env?.strict && !bad[0].line) throw new Error(T("JSON có khoá trùng tên trong một object."));
+    if (bad.length && env?.strict) throw new Error(T("JSON lỗi ở dòng {line}: {msg}", { line: bad[0].line, msg: String(bad[0].msg).replace(/ → [^→]*$/, "") }));
+    if (env) env.fixes = (env.fixes || 0) + bad.length;
+    return r.ast;
+  }
+  const json = (v, indent, env) => JsonTool.stringify(ast(v, env), indent) + (indent ? "\n" : "");
+  const names = s => String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+  const need = list => { if (!list.length) throw new Error(T("Chưa ghi tên trường nào.")); return list; };
+  // A key as written wins over a dotted path through nested objects.
+  function at(n, path) {
+    if (n?.t !== "obj") return undefined;
+    const own = n.items.find(it => it.k === path);
+    if (own) return own.v;
+    for (let i = path.indexOf("."); i > 0; i = path.indexOf(".", i + 1)) { const head = n.items.find(it => it.k === path.slice(0, i)), v = head && at(head.v, path.slice(i + 1)); if (v) return v; }
+    return undefined;
+  }
+  function pick(v, fields, env) {
+    const root = ast(v, env), list = need(names(fields)), one = n => ({ t: "obj", items: list.map(k => ({ k, v: at(n, k) })).filter(it => it.v) });
+    const out = root.t === "arr" ? { t: "arr", items: root.items.map(one) } : one(root);
+    if (!(out.t === "arr" ? out.items.some(x => x.items.length) || !out.items.length : out.items.length)) throw new Error(T("Không thấy trường nào trong: {list}.", { list: list.join(", ") }));
+    return JsonTool.stringify(out, "  ") + "\n";
+  }
+  // Masks the named fields at any depth; a name found nowhere is an error, never a silent pass.
+  function maskFields(v, a, env) {
+    const root = ast(v, env), list = need(names(a.fields)), low = new Set(list.map(k => k.toLowerCase())), left = new Map(list.map(k => [k.toLowerCase(), k])), keep = Math.max(0, Math.min(8, parseInt(a.keep, 10) || 0));
+    const star = n => { const s = n.t === "str" ? n.v : n.t === "num" ? n.raw : null; return { t: "str", v: "***" + (s !== null && keep && s.length > keep * 2 ? s.slice(-keep) : "") }; };
+    const walk = n => { if (n.t === "arr") n.items.forEach(walk); else if (n.t === "obj") for (const it of n.items) if (low.has(it.k.toLowerCase())) { left.delete(it.k.toLowerCase()); if (!(it.v.t === "lit" && it.v.v === "null")) it.v = star(it.v); } else walk(it.v); };
+    walk(root);
+    if (left.size) throw new Error(T("Không thấy trường để che: {list}.", { list: [...left.values()].join(", ") }));
+    return JsonTool.stringify(root, "  ") + "\n";
+  }
+  function csv(v, a, env) {
+    const root = ast(v, env), items = root.t === "arr" ? root.items : [root], cols = [];
+    if (items.some(n => n.t !== "obj")) throw new Error(T("JSON phải là mảng các object (mỗi object 1 dòng)."));
+    const seen = new Set();
+    for (const n of items) for (const it of n.items) if (!seen.has(it.k)) { seen.add(it.k); cols.push(it.k); }
+    const val = n => !n || (n.t === "lit" && n.v === "null") ? null : n.t === "str" ? n.v : n.t === "num" ? n.raw : n.t === "lit" ? n.v : JsonTool.stringify(n, "");
+    return CsvSafe.row(cols, a.guard) + items.map(n => { const m = new Map(n.items.map(it => [it.k, it.v])); return CsvSafe.row(cols.map(c => val(m.get(c))), a.guard); }).join("");
+  }
+
+  // args: [{ k, label, type: "text" | "check" | "select", def, options? }].
+  const OPS = {
+    b64dec: { label: "Từ Base64", group: "Mã hoá", run: v => unb64(text(v)) },
+    b64enc: { label: "Sang Base64", group: "Mã hoá", run: v => b64(bytes(v)) },
+    b64url: { label: "Sang Base64URL", group: "Mã hoá", run: v => b64(bytes(v)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") },
+    hexdec: { label: "Từ Hex", group: "Mã hoá", run: v => unhex(text(v)) },
+    hexenc: { label: "Sang Hex", group: "Mã hoá", args: [{ k: "sep", label: "Ngăn cách", type: "text", def: " " }], run: (v, a) => toHex(bytes(v), a.sep ?? "") },
+    urldec: { label: "URL decode", group: "Mã hoá", run: v => LineOps.text("urlDec", text(v)) },
+    urlenc: { label: "URL encode", group: "Mã hoá", run: v => LineOps.text("urlEnc", text(v)) },
+    htmldec: { label: "HTML entity decode", group: "Mã hoá", run: v => LineOps.text("htmlDec", text(v)) },
+    htmlenc: { label: "HTML entity encode", group: "Mã hoá", run: v => LineOps.text("htmlEnc", text(v)) },
+    b32enc: { label: "Sang Base32", group: "Mã hoá", run: v => EncPlus.b32enc(bytes(v)) },
+    b32dec: { label: "Từ Base32", group: "Mã hoá", run: v => EncPlus.b32dec(text(v)) },
+    b58enc: { label: "Sang Base58 (Bitcoin)", group: "Mã hoá", run: v => EncPlus.b58enc(bytes(v)) },
+    b58dec: { label: "Từ Base58 (Bitcoin)", group: "Mã hoá", run: v => EncPlus.b58dec(text(v)) },
+    a85enc: { label: "Sang Ascii85", group: "Mã hoá", run: v => EncPlus.a85enc(bytes(v)) },
+    a85dec: { label: "Từ Ascii85", group: "Mã hoá", run: v => EncPlus.a85dec(text(v)) },
+    z85enc: { label: "Sang Z85", group: "Mã hoá", run: v => EncPlus.a85enc(bytes(v), true) },
+    z85dec: { label: "Từ Z85", group: "Mã hoá", run: v => EncPlus.a85dec(text(v), true) },
+    hmac: { label: "HMAC", group: "Mã hoá", args: [{ k: "alg", label: "Thuật toán", type: "select", def: "SHA-256", options: ["SHA-1", "SHA-256", "SHA-512"] }, { k: "key", label: "Khoá (không lưu)", type: "secret", def: "" },
+      { k: "keyFmt", label: "Dạng khoá", type: "select", def: "text", options: ["text", "hex", "base64"] }, { k: "out", label: "Kết quả", type: "select", def: "hex", options: ["hex", "base64"] }],
+      run: (v, a) => EncPlus.hmac(bytes(v), a.key, a) },
+    idTime: { label: "UUID v7 / ULID → thời điểm", group: "Dữ liệu", run: v => lines(v, l => l.map(s => { const r = s.trim() && EncPlus.idTime(s); return r ? s.trim() + "\t" + r.kind + "\t" + DevNum.iso(r.ms) : s; })) },
+    cidr: { label: "CIDR → dải địa chỉ", group: "Dữ liệu", run: v => lines(v, l => l.filter(s => s.trim()).map(s => EncPlus.cidrText(s))) },
+    chmod: { label: "chmod octal ⇄ rwx", group: "Dữ liệu", run: v => lines(v, l => l.map(s => { if (!s.trim()) return s; const r = EncPlus.chmod(s); return s.trim() + "\t" + (/^\d/.test(s.trim()) ? r.symbolic : r.octal); })) },
+    gunzip: { label: "Gunzip", group: "Nén", run: v => stream(v, "gzip", true) },
+    inflate: { label: "Inflate (zlib)", group: "Nén", run: v => stream(v, "deflate", true) },
+    inflateRaw: { label: "Inflate (raw deflate)", group: "Nén", run: v => stream(v, "deflate-raw", true) },
+    gzip: { label: "Gzip", group: "Nén", run: v => stream(v, "gzip", false) },
+    deflate: { label: "Deflate (zlib)", group: "Nén", run: v => stream(v, "deflate", false) },
+    json: { label: "JSON format", group: "Dữ liệu", run: (v, a, env) => json(v, "  ", env) },
+    jsonMin: { label: "JSON gọn 1 dòng", group: "Dữ liệu", run: (v, a, env) => json(v, "", env) },
+    jsonPick: { label: "JSON: chỉ giữ trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường (a, b.c)", type: "text", def: "" }], run: (v, a, env) => pick(v, a.fields, env) },
+    jsonMask: { label: "JSON: che trường", group: "Dữ liệu", args: [{ k: "fields", label: "Trường cần che (mọi cấp)", type: "text", def: "" }, { k: "keep", label: "Giữ n ký tự cuối", type: "text", def: "0" }], run: maskFields },
+    csv: { label: "JSON → CSV", group: "Dữ liệu", args: [{ k: "guard", label: "Chặn công thức bảng tính", type: "check", def: true }], run: csv },
+    anon: { label: "Che dữ liệu nhạy cảm (email, SĐT, tài khoản, token)", group: "Văn bản", run: v => SmartAnonPure.anonymize(text(v)).text },
+    jsonEsc: { label: "JSON escape", group: "Dữ liệu", run: v => StrTools.jsonEscape(text(v)) },
+    jsonUnesc: { label: "JSON unescape", group: "Dữ liệu", run: v => StrTools.jsonUnescape(text(v)) },
+    jwt: { label: "JWT decode (không kiểm chữ ký)", group: "Dữ liệu", run: v => DevReport.jwt(text(v)).text },
+    x509: { label: "Chứng chỉ X.509 → chi tiết", group: "Dữ liệu", run: v => X509Op.recipe(v) },
+    protobuf: { label: "Protobuf thô → cây field", group: "Dữ liệu", run: v => ProtoOp.recipe(v) },
+    epoch: { label: "Epoch → ISO (UTC)", group: "Dữ liệu", run: v => text(v).replace(/\b\d{10}(?:\d{3})?\b/g, m => { const ms = DevNum.epochMs(m); return ms ? DevNum.iso(ms) : m; }) },
+    hash: { label: "Hash", group: "Dữ liệu", args: [{ k: "alg", label: "Thuật toán", type: "select", def: "SHA-256", options: ["SHA-1", "SHA-256", "SHA-384", "SHA-512"] }], run: (v, a) => hash(v, a.alg) },
+    replace: { label: "Thay (regex)", group: "Văn bản", args: [{ k: "find", label: "Tìm", type: "text", def: "" }, { k: "repl", label: "Thay bằng", type: "text", def: "" }, { k: "flags", label: "Cờ", type: "text", def: "g" }],
+      run: (v, a) => a.find ? text(v).replace(regex(a.find, a.flags || ""), unesc(a.repl || "")) : text(v) },
+    filter: { label: "Lọc dòng (regex)", group: "Văn bản", args: [{ k: "find", label: "Regex", type: "text", def: "" }, { k: "invert", label: "Loại", type: "check", def: false }],
+      run: (v, a) => { const re = regex(a.find || "", "i"); return lines(v, l => l.filter(s => re.test(s) !== !!a.invert)); } },
+    sort: { label: "Sắp xếp dòng", group: "Văn bản", run: v => lines(v, l => LineOps.lines("sortAsc", l)) },
+    unique: { label: "Bỏ dòng trùng", group: "Văn bản", run: v => lines(v, l => LineOps.lines("unique", l)) },
+    upper: { label: "CHỮ HOA", group: "Văn bản", run: v => text(v).toLocaleUpperCase() },
+    lower: { label: "chữ thường", group: "Văn bản", run: v => text(v).toLocaleLowerCase() },
+    trim: { label: "Bỏ khoảng trắng đầu / cuối", group: "Văn bản", run: v => text(v).trim() },
+  };
+
+  return { OPS, text, bytes, MAX_OUT };
+})();
+// Recipe runner, pure: steps [{ op, on, args }] run in order on the input; stops at the first failing step. Text out (bytes that are not UTF-8 → hex dump).
+const RecipeRun = (() => {
+  const MAX_IN = 10 * 1024 * 1024, MAX_STEPS = 50, HEX_SHOW = 64 * 1024;
+
+  // Untrusted (link, IndexedDB) → known ops, string / boolean args only; a secret arg (HMAC key) is always blanked, so it never reaches a link, hot exit or a saved recipe.
+  function clean(list) {
+    return (Array.isArray(list) ? list : []).slice(0, MAX_STEPS).filter(s => s && Object.hasOwn(RecipeOps.OPS, s.op)).map(s => {
+      const args = {};
+      for (const a of RecipeOps.OPS[s.op].args || []) {
+        const v = s.args && s.args[a.k];
+        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
+      }
+      return { op: s.op, on: s.on !== false, args };
+    });
+  }
+  const step = op => clean([{ op }])[0];
+
+  const size = v => typeof v === "string" ? v.length : v.length;
+  function display(v) {
+    if (typeof v === "string") return { text: v, binary: false };
+    try { return { text: RecipeOps.text(v), binary: false }; } catch { /* not UTF-8: shown as hex below */ }
+    const head = [...v.subarray(0, HEX_SHOW)].map(b => b.toString(16).padStart(2, "0"));
+    const rows = [];
+    for (let i = 0; i < head.length; i += 16) rows.push(i.toString(16).padStart(8, "0") + "  " + head.slice(i, i + 16).join(" "));
+    return { text: rows.join("\n") + "\n", binary: true };
+  }
+
+  // → { text, binary, states: [{ state: "ok" | "off" | "error" | "skip", kind, size, ms, error }], error: { i, message } | null }.
+  async function run(input, steps, now = () => performance.now(), strict = false) {
+    if (input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
+    let v = input, error = null;
+    const states = [];
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      if (error) { states.push({ state: "skip" }); continue; }
+      if (!s.on) { states.push({ state: "off" }); continue; }
+      const t0 = now(), env = { strict };
+      try {
+        const next = await RecipeOps.OPS[s.op].run(v, s.args, env);
+        if (size(next) > RecipeOps.MAX_OUT) throw new Error(T("Kết quả vượt {mb} MB — dừng (chống zip bomb).", { mb: RecipeOps.MAX_OUT / 1048576 }));
+        v = next;
+        states.push({ state: "ok", kind: typeof v === "string" ? "text" : "bytes", size: size(v), ms: Math.round(now() - t0), ...(env.fixes && { fixes: env.fixes }) });
+      } catch (e) {
+        error = { i, message: e.message };
+        states.push({ state: "error", error: e.message });
+      }
+    }
+    return { ...(strict ? { raw: v } : display(v)), states, error };
+  }
+
+  return { clean, step, run, display, MAX_IN };
+})();
+  return { RecipeOps, RecipeRun };
+}
+// Runs a recipe over many files, one after the other, in a Blob Worker holding its own copy of the recipe modules (recipeWorkerScope in the bundle template): a file that hangs is cut off after its time limit, the next one gets a fresh worker.
+const RecipeWorker = (() => {
+  const TIMEOUT = 30000;
+  let worker = null, lang = "";
+
+  // English texts of the messages inside the worker's modules.
+  function dict(src) {
+    if (I18n.lang === "vi") return {};
+    const out = {};
+    for (const m of src.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g)) {
+      const raw = m[1] !== undefined ? m[1] : m[2].replace(/\\'/g, "'").replace(/(^|[^\\])"/g, '$1\\"');
+      if (!/[^\x00-\x7f]/.test(raw)) continue;
+      let k;
+      try { k = JSON.parse('"' + raw + '"'); } catch { continue; }
+      if (I18n.has(k)) out[k] = I18n.t(k);
+    }
+    // A quote inside a regex literal shifts the pairs above until the end of its line.
+    for (const m of src.matchAll(/(?:T\(|label: )("(?:[^"\\\n]|\\.)*")/g)) { let k; try { k = JSON.parse(m[1]); } catch { continue; } if (I18n.has(k)) out[k] = I18n.t(k); }
+    return out;
+  }
+  function code() {
+    const src = String(recipeWorkerScope);
+    return "const DICT = " + JSON.stringify(dict(src)) + ", LANG = " + JSON.stringify(I18n.lang) + ";\nconst T = (k, p) => { const s = Object.hasOwn(DICT, k) ? DICT[k] : k; return p ? s.replace(/\\{(\\w+)\\}/g, (m, x) => x in p ? String(p[x]) : m) : s; };\nconst I18n = { lang: LANG, num: n => (+n).toLocaleString(LANG === \"vi\" ? \"vi-VN\" : \"en-US\"), t: T, has: k => Object.hasOwn(DICT, k), onChange() {}, add() {} };\n"
+      + "const M = (" + src + ")(T, I18n);\nconst HANDLERS = { async run(d) { const r = await M.RecipeRun.run(d.bytes, d.steps, undefined, true); if (r.error) return { error: r.error.message, step: r.error.i }; const out = M.RecipeOps.bytes(r.raw); return { bytes: out }; } };";
+  }
+  function w() {
+    if (lang !== I18n.lang) { worker?.stop(); worker = null; lang = I18n.lang; }
+    return worker ??= BlobWorker.create({ libs: [], code });
+  }
+
+  // → { bytes } | { error, step }; throws only when stopped.
+  async function run(bytes, steps) {
+    try { return await w().call("run", { bytes, steps }, { timeout: TIMEOUT }); }
+    catch (e) { if (e.stopped) throw e; return { error: e.message, step: -1 }; }
+  }
+  return { run, stop: () => worker?.stop() };
+})();
+
+const RecipeBatchRun = (() => {
+  const L = RecipeBatch.LIMITS, stepName = (steps, i) => i >= 0 && steps[i] ? i + 1 + ". " + T(RecipeOps.OPS[steps[i].op].label) : T("đọc file / chạy");
+
+  // One file → a result row; blob holds the output.
+  async function one(x, steps) {
+    if (x.size > L.fileBytes) return { ok: false, step: T("đọc file / chạy"), error: T("lớn hơn {mb} MB", { mb: L.fileBytes / 1048576 }) };
+    let bytes;
+    try { bytes = await x.read(); } catch (e) { return { ok: false, step: T("đọc file / chạy"), error: e.message }; }
+    if (bytes.length > L.fileBytes) return { ok: false, step: T("đọc file / chạy"), error: T("lớn hơn {mb} MB", { mb: L.fileBytes / 1048576 }) };
+    const r = await RecipeWorker.run(bytes, steps);
+    return r.error !== undefined ? { ok: false, step: stepName(steps, r.step), error: r.error } : { ok: true, bytes: r.bytes.length, blob: new Blob([r.bytes]) };
+  }
+
+  // which: indexes to run. Stopping throws and leaves results untouched for files that did not finish.
+  async function all(items, steps, results, which, progress, stopped) {
+    let total = results.reduce((s, r, i) => s + (r?.ok && !which.includes(i) ? r.bytes : 0), 0), n = 0;
+    for (const i of which) {
+      if (stopped()) return false;
+      let r;
+      try { r = await one(items[i], steps); } catch (e) { if (e.stopped) return false; throw e; }
+      if (stopped()) return false;
+      if (r.ok && total + r.bytes > L.totalBytes) r = { ok: false, step: T("đọc file / chạy"), error: T("tổng kết quả vượt {mb} MB — chạy ít file hơn mỗi lần", { mb: L.totalBytes / 1048576 }) };
+      if (r.ok) total += r.bytes;
+      results[i] = r;
+      progress(++n, which.length);
+    }
+    return true;
+  }
+
+  // Downloads one ZIP, or several when the results pass the size of one part; each carries the report.
+  async function save(items, results, ext, base) {
+    const p = RecipeBatch.pack(items, results, ext), report = new TextEncoder().encode("\ufeff" + p.report);
+    if (!p.ok) { Dom.download(new Blob([report]), base + "-report.csv", "text/csv"); return p; }
+    for (const [k, part] of p.parts.entries()) {
+      const list = [{ name: "_report.csv", data: report }];
+      for (const f of part) list.push({ name: f.name, data: new Uint8Array(await results[f.index].blob.arrayBuffer()) });
+      Dom.download(await Zip.create(list), base + (p.parts.length > 1 ? "-" + (k + 1) : "") + ".zip", "application/zip");
+    }
+    return p;
+  }
+  return { one, all, save, stepName };
+})();
+// "Run on many files" of a recipe: pick tabs / the open folder / files, tick, preview up to 3, run with progress and Stop, retry the failed ones, download a ZIP with a report. Nothing is written to the source folder.
+const RecipeBatchDialog = (() => {
+  const { mk, button } = PowerUi, L = RecipeBatch.LIMITS, HEAD = 400;
+  const size = n => n < 1024 ? n + " B" : I18n.num(Math.round(n / 102.4) / 10) + " KB";
+  const bytesOf = async f => new Uint8Array(await f.arrayBuffer());
+
+  const fromTabs = () => Docs.list().filter(d => !Docs.isList(d) && !["clone", "output"].includes(d.kind) && !d.hex && !d.big && !d.crypt && !d.sealed && !PreviewPane.isPreview(d))
+    .map(d => ({ path: d.name, size: new Blob([Docs.text(d)]).size, read: async () => { if (!Docs.get(d.id)) throw new Error(T("tab đã đóng")); await PowerUi.fresh(d); return new TextEncoder().encode(Docs.text(d)); }, stale: d.stale }));
+  const fromFiles = list => [...list].map(f => ({ path: f.webkitRelativePath || f.name, size: f.size, read: () => bytesOf(f) }));
+  // The folder open in the Explorer; .git, node_modules… are left out like in Find in files.
+  async function fromFolder(skipped) {
+    const root = Explorer.root(), out = [];
+    if (!root) throw new Error(T("Chưa mở folder nào trong Explorer."));
+    if (root.remote) throw new Error(T("Folder từ link Drive / OneDrive chưa chạy hàng loạt được."));
+    const walk = async (node, rel) => {
+      for (const k of await node.list()) {
+        if (out.length >= L.files) { skipped.push([rel, T("quá {n} file", { n: I18n.num(L.files) })]); return; }
+        const path = rel + k.name;
+        if (k.dir) { if (FindCore.skipDir(k.name, false)) skipped.push([path + "/", T("folder kỹ thuật")]); else await walk(k, path + "/"); continue; }
+        try { const { file } = await k.read(); out.push({ path, size: file.size, read: async () => bytesOf((await k.read()).file) }); } catch (e) { skipped.push([path, e.message]); }
+      }
+    };
+    await walk(root, "");
+    return out;
+  }
+
+  function open(steps, name) {
+    const live = steps.filter(s => s.on);
+    if (!live.length) { StatusBar.msg(T("Recipe chưa có bước nào đang bật."), "warn"); return; }
+    const dlg = mk("dialog", "qp rb-dlg", null, { "aria-label": T("Chạy recipe cho nhiều file") });
+    let items = [], results = [], off = new Set(), skipped = [], running = false, stop = false, token = 0;
+    const head = mk("div", "rpv-head"), pickers = mk("div", "wst-acts"), opts = mk("div", "tpl-opts"), status = mk("p", "rpv-status", "", { role: "status" }), list = mk("div", "rpv-list rb-list"), foot = mk("div", "rpv-foot");
+    const filter = mk("input", "", null, { type: "text", placeholder: "json, log", spellcheck: false }), ext = mk("input", "", null, { type: "text", placeholder: "csv", value: live.at(-1).op === "csv" ? "csv" : "", spellcheck: false }), bar = mk("progress", "rb-bar", null, { max: 1, value: 0, hidden: true });
+    const file = mk("input", "", null, { type: "file", multiple: true, hidden: true }), dir = mk("input", "", null, { type: "file", hidden: true });
+    dir.webkitdirectory = true;
+    const say = (t, bad) => { status.textContent = t; status.classList.toggle("bad", !!bad); };
+    const exts = () => filter.value.toLowerCase().split(/[\s,;]+/).map(x => x.replace(/^\*?\./, "")).filter(Boolean);
+    const wanted = x => { const e = exts(); return !e.length || e.some(y => x.path.toLowerCase().endsWith("." + y)); };
+    const chosen = () => items.map((x, i) => i).filter(i => !off.has(i) && wanted(items[i]));
+    const failed = () => chosen().filter(i => results[i]?.ok === false), passed = () => chosen().filter(i => results[i]?.ok);
+
+    const load = fn => async () => {
+      const my = ++token;
+      say(T("Đang đọc danh sách file…"));
+      try {
+        const drop = [], got = await fn(drop);
+        if (my !== token || running) return;
+        items = got.slice(0, L.files);
+        skipped = got.length > L.files ? [...drop, ["…", T("quá {n} file", { n: I18n.num(L.files) })]] : drop;
+        results = [];
+        off = new Set();
+        draw();
+      } catch (e) { if (my === token) say(e.message, true); }
+    };
+    const src = [button(T("Các tab đang mở"), load(async () => fromTabs())), button(T("Folder đang mở"), load(fromFolder)), button(T("Chọn file…"), () => file.click()), button(T("Chọn folder…"), () => dir.click())];
+    file.onchange = () => { const f = [...file.files]; file.value = ""; load(async () => fromFiles(f))(); };
+    dir.onchange = () => { const f = [...dir.files]; dir.value = ""; load(async () => fromFiles(f))(); };
+    pickers.append(...src);
+    head.append(mk("b", "", T("Chạy recipe cho nhiều file")), mk("span", "rpv-hint", live.map(s => T(RecipeOps.OPS[s.op].label)).join(" → ")));
+    const fl = mk("label", "sql-f"), xl = mk("label", "sql-f");
+    fl.append(T("Chỉ đuôi file") + " ", filter);
+    xl.append(T("Đuôi file kết quả (trống = giữ nguyên)") + " ", ext);
+    opts.append(fl, xl);
+    filter.oninput = Dom.debounce(draw, 200);
+
+    const prev = button(T("👁 Thử ≤ 3 file"), preview), go = button(T("▶ Chạy"), () => run(chosen())), halt = button(T("■ Dừng"), () => { stop = true; RecipeWorker.stop(); }), again = button("", () => run(failed())), zip = button(T("⬇ ZIP"), save), shut = button(T("Đóng"), () => dlg.close());
+    go.className = "main";
+    foot.append(prev, go, halt, again, zip, mk("span", "rpv-hint", T("Chỉ tải xuống file kết quả — không ghi vào folder nguồn.")), shut);
+    dlg.append(head, pickers, opts, status, bar, list, foot, file, dir);
+
+    function buttons() {
+      const n = chosen().length, bad = failed().length;
+      [...src, filter, prev, go, again, zip].forEach(b => { b.disabled = running; });
+      halt.disabled = !running;
+      prev.disabled ||= !n;
+      go.disabled ||= !n;
+      go.textContent = T("▶ Chạy {n} file", { n: I18n.num(n) });
+      again.hidden = !bad;
+      again.textContent = T("↻ Chạy lại {n} file lỗi", { n: I18n.num(bad) });
+      zip.disabled ||= !failed().length && !passed().length;
+    }
+    function line(i) {
+      const x = items[i], r = results[i], l = mk("label", "rb-row" + (r && !r.ok ? " bad" : "")), c = mk("input", "", null, { type: "checkbox", checked: !off.has(i), disabled: running });
+      c.onchange = () => { if (c.checked) off.delete(i); else off.add(i); buttons(); };
+      l.append(c, mk("span", "rb-path", x.path), mk("small", "", size(x.size)), mk("span", "rb-state", r ? r.ok ? "✔ " + size(r.bytes) : "✖ " + r.step + " — " + RecipeBatch.reason(r.error) : x.size > L.fileBytes ? "⚠ " + T("lớn hơn {mb} MB", { mb: L.fileBytes / 1048576 }) : ""));
+      return l;
+    }
+    // Failed files first, so they are seen without scrolling.
+    function draw() {
+      const shown = items.map((x, i) => i).filter(i => wanted(items[i])).sort((a, b) => (results[b]?.ok === false) - (results[a]?.ok === false) || a - b);
+      list.replaceChildren(...(skipped.length ? [box(T("{n} mục bị loại", { n: I18n.num(skipped.length) }), skipped.slice(0, 200).map(([p, w]) => mk("div", "rb-skip", p + " — " + w)))] : []));
+      PowerUi.appendSliced(list, shown, line, list, 200);
+      if (!running) say(items.length ? T("{n} file, {size}.", { n: I18n.num(shown.length), size: size(shown.reduce((s, i) => s + items[i].size, 0)) }) + (results.some(Boolean) ? " " + T("Xong {ok}, lỗi {bad}.", { ok: I18n.num(passed().length), bad: I18n.num(failed().length) }) : "") : T("Chọn nguồn file ở trên."));
+      buttons();
+    }
+    const box = (title, kids) => { const d = mk("details", "dg-table"); d.append(mk("summary", "", title), ...kids); return d; };
+
+    async function preview() {
+      running = true; stop = false;
+      buttons();
+      const out = [], dec = new TextDecoder();
+      try {
+        for (const x of RecipeBatch.samples(chosen().map(i => items[i]))) {
+          say(T("Đang thử {name}…", { name: x.path }));
+          const r = await RecipeBatchRun.one(x, live);
+          if (stop) break;
+          const before = dec.decode((await x.read()).subarray(0, HEAD)), d = box(x.path + (r.ok ? " ✔" : " ✖"), []);
+          d.open = true;
+          d.append(mk("pre", "rb-pre", before), mk("pre", "rb-pre" + (r.ok ? "" : " rx-bad"), r.ok ? await r.blob.slice(0, HEAD).text() : r.step + " — " + r.error));
+          out.push(d);
+        }
+      } catch (e) { if (!e.stopped) say(e.message, true); }
+      running = false;
+      draw();
+      list.prepend(...out);
+      if (!out.length) say(T("Không có file nào thử được (trống hoặc quá lớn)."), true);
+      list.scrollTop = 0;
+    }
+
+    async function run(which) {
+      if (running || !which.length) return;
+      const next = results.slice();
+      for (const i of which) next[i] = undefined;
+      running = true; stop = false;
+      bar.hidden = false; bar.value = 0;
+      draw();
+      let done = false, err = null;
+      try { done = await RecipeBatchRun.all(items, live, next, which, (n, all) => { bar.value = n / all; say(T("Đang chạy {n} / {all}…", { n: I18n.num(n), all: I18n.num(all) })); }, () => stop); } catch (e) { err = e; }
+      running = false;
+      bar.hidden = true;
+      if (!dlg.open) return;
+      // A stopped run gives nothing to download; the results before it stay.
+      if (done) results = next;
+      draw();
+      if (err) say(err.message, true); else if (!done) say(T("Đã dừng — không giữ kết quả dở của lượt này."), true);
+    }
+    async function save() {
+      const ids = chosen();
+      running = true;
+      buttons();
+      try { const p = await RecipeBatchRun.save(ids.map(i => items[i]), ids.map(i => results[i]), ext.value, (name || "recipe").replace(/\.[^.]*$/, "") + "-batch"); say(T("✔ Đã tạo {k} ZIP: {ok} file kết quả, {bad} lỗi (xem _report.csv).", { k: p.parts.length, ok: I18n.num(p.ok), bad: I18n.num(p.failed) })); }
+      catch (e) { say(e.message, true); }
+      running = false;
+      buttons();
+    }
+
+    dlg.addEventListener("close", () => { token++; stop = true; if (running) RecipeWorker.stop(); dlg.remove(); });
+    document.body.append(dlg);
+    dlg.showModal();
+    draw();
+    return { dlg, load, set: got => load(async () => got)() };
+  }
+
+  return { open, fromFiles };
+})();
+// Phase 21 demo content (labels in demo-samples-phase-21.js); all fake.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text, l = "") => ({ n, l, t: text });
+  const DDL = `CREATE TABLE dbo.customers (
+  id INT IDENTITY(1,1) PRIMARY KEY,
+  email VARCHAR(60) NOT NULL UNIQUE,
+  full_name NVARCHAR(50) NOT NULL,
+  phone VARCHAR(20) NULL
+);
+CREATE TABLE dbo.orders (
+  id BIGINT PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES dbo.customers(id),
+  side CHAR(4) NOT NULL CHECK (side IN ('BUY','SELL')),
+  qty INT NOT NULL,
+  price DECIMAL(18,2) NULL,
+  created_at DATETIME2 NOT NULL
+);
+CREATE TABLE dbo.order_tags (
+  order_id BIGINT NOT NULL REFERENCES dbo.orders(id),
+  tag VARCHAR(20) NOT NULL,
+  PRIMARY KEY (order_id, tag)
+);
+`;
+  const CYCLE = DDL + `CREATE TABLE dbo.team_a (id INT PRIMARY KEY REFERENCES dbo.team_b(id));
+CREATE TABLE dbo.team_b (id INT PRIMARY KEY REFERENCES dbo.team_a(id));
+`;
+  const SAMPLE = `[
+  { "id": 1, "name": "Demo One", "city": "Riverton", "active": true, "joined": "2026-01-05", "address": { "street": "1 Demo Rd", "zip": "00001" } },
+  { "id": 2, "name": "Demo Two", "city": "Lakeside", "active": false, "joined": "2026-02-10", "address": { "street": "2 Demo Rd", "zip": "00002" } }
+]
+`;
+  // Files made up in memory, handed to the real dialog.
+  const batch = files => () => {
+    const src = Docs.list().find(d => d.name === "order.json"), list = files.map(([path, text]) => ({ path, size: text.length, read: async () => new TextEncoder().encode(text) }));
+    RecipeBatchDialog.open(RecipeOp.steps(src.id), src.name).set(list);
+  };
+  const order = i => JSON.stringify({ id: i, email: "user" + i + "@example.com", qty: i * 10, note: "=1+1" });
+  const BATCH = [["2026-11/a.json", order(1)], ["2026-12/a.json", order(2)], ["2026-12/b.json", "[" + order(3) + "," + order(4) + "]"], ["2026-12/broken.json", '{"id": 5, "email": }']];
+  const RECIPE = [{ op: "jsonPick", args: { fields: "id, email, qty, note" } }, { op: "jsonMask", args: { fields: "email", keep: "4" } }, { op: "csv", args: { guard: true } }];
+  const LEFT = `order_ref,trade_date,amount,currency_note,status
+A-001,24/12/2026,60,net,FILLED
+A-001,24/12/2026,40,net,FILLED
+A-002,24/12/2026,"1,250.50",net,Done
+A-003,24/12/2026,500,net,FILLED
+007,24/12/2026,9.99,net,FILLED
+A-005,24/12/2026,,net,FILLED
+`, RIGHT = `order_ref,trade_date,amount,status
+A-001,2026-12-24,30,filled
+A-001,2026-12-24,71,filled
+A-002,2026-12-24,1250.5,filled
+A-004,2026-12-24,75,filled
+7,2026-12-24,9.99,filled
+A-005,2026-12-24,0,filled
+`, col = (n, kind, agg, tol = "0", map = "") => ({ l: n, r: n, kind, agg, tol, map });
+  const BAD_L = `ref,paid_on,amount
+B-1,24/12/2026,100 USD
+B-2,24/12/2026,200 USD
+B-2,24/12/2026,200 USD
+,24/12/2026,5 USD
+B-3,31/02/2026,7 USD
+B-4,24/12/2026,"1,000 VND"
+B-5,24/12/2026,=1+1
+`, BAD_R = `ref,paid_on,amount
+B-1,24/12/2026,100 USD
+B-2,24/12/2026,200 USD
+B-3,28/02/2026,7 USD
+B-4,24/12/2026,1000 USD
+B-5,24/12/2026,2 USD
+B-6,25/12/2026,8 USD
+`, SIDE = { num: ".", date: "dmy" };
+  return {
+    "reconcile-group": { payload: () => ({ v: 1, views: [[t("statement.csv", LEFT, "CSV"), t("ledger.csv", RIGHT, "CSV")], []], run: "reconcile", opts: { set: true, right: "ledger.csv", mode: "group", L: SIDE, R: SIDE, keys: [{ l: "order_ref", r: "order_ref" }], cols: [col("amount", "money", "sum", "1"), col("trade_date", "date", "same"), col("status", "status", "same", "0", "Done = FILLED")] } }) },
+    "reconcile-errors": { payload: () => ({ v: 1, views: [[t("payments.csv", BAD_L, "CSV"), t("bank.csv", BAD_R, "CSV")], []], run: "reconcile", opts: { set: true, right: "bank.csv", mode: "one", L: SIDE, R: SIDE, keys: [{ l: "ref", r: "ref" }], cols: [col("amount", "money", "sum"), col("paid_on", "date", "same")] } }) },
+    "recipe-batch": { payload: () => ({ v: 1, views: [[t("order.json", order(1), "JSON")], []], run: "recipe", opts: RECIPE }), after: batch(BATCH) },
+    "data-gen-ddl": { payload: () => ({ v: 1, views: [[t("shop.sql", DDL, "SQL")], []], run: "data-gen", opts: { format: "json", show: "orders", over: { orders: { n: 1000, cols: {} } } } }) },
+    "data-gen-errors": { payload: () => ({ v: 1, views: [[t("shop-cycle.sql", CYCLE, "SQL")], []], run: "data-gen", opts: { format: "csv", err: 20, show: "orders" } }) },
+    "data-gen-sample": { payload: () => ({ v: 1, views: [[t("members.json", SAMPLE, "JSON")], []], run: "data-gen", opts: { format: "csv", over: { members: { n: 200, cols: { name: { rule: "viname" }, city: { rule: "vicity" } } } } } }) },
   };
 })());

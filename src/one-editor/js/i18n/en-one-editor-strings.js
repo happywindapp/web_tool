@@ -67,7 +67,7 @@ I18n.add({
   "Ghi chú mới (Alt+N)": "New note (Alt+N)", "Đóng folder": "Close folder", "📂 Mở folder…": "📂 Open folder…", "Mở folder trên máy": "Open a folder on this computer",
   "Chưa mở folder. Kéo folder vào đây hoặc bấm:": "No folder open. Drop a folder here or press:",
   "Đang đọc…": "Reading…", "Không đọc được folder: {msg}": "Could not read the folder: {msg}",
-  "Xoá ghi chú “{name}”? Không khôi phục được.": "Delete note “{name}”? This cannot be undone.",
+  "Xoá ghi chú “{name}”?": "Delete note “{name}”?",
   // Files, drop, saving
   "Không mở được “{name}”: {msg}": "Could not open “{name}”: {msg}", "Không mở được file: {msg}": "Could not open the file: {msg}", "Không mở được file để đổi tên.": "Could not open the file to rename it.", "Không thể đổi tên folder gốc — hãy mở folder chứa nó trong Explorer.": "Cannot rename the Explorer root folder — open its containing folder in the Explorer.",
   "Đã mở folder trong Explorer.": "Folder opened in Explorer.", "Đã mở folder “{name}”.": "Opened folder “{name}”.", "Không mở được folder: {msg}": "Could not open the folder: {msg}",

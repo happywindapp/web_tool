@@ -61,6 +61,7 @@
   <symbol id="ic-git" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
   <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
   <symbol id="ic-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="ic-notebook" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h4M2 10h4M2 14h4M2 18h4M9.5 8h5M9.5 12H16M9.5 16H14"/><rect width="16" height="20" x="4" y="2" rx="2"/></symbol>
   <symbol id="ic-check-sq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="ic-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
   <symbol id="ic-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></symbol>
@@ -129,6 +130,7 @@
       <button data-side="problems" data-cmd="problems" title="Problems — lỗi / cảnh báo của mọi tab đang mở (Ctrl+Shift+M)"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg></button>
       <button data-side="timeline" title="Timeline — lịch sử cục bộ của tab đang chọn: so sánh, khôi phục"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg></button>
       <button data-side="todo" title="TODO / FIXME — các tag trong tab, ghi chú và folder đang mở"><svg class="ic" aria-hidden="true"><use href="#ic-check-sq"/></svg></button>
+      <button data-side="notes" data-cmd="notePanel" title="Kho ghi chú — tìm toàn văn, Backlinks, tag, checklist chưa xong, ghi chú hôm nay"><svg class="ic" aria-hidden="true"><use href="#ic-notebook"/></svg></button>
       <button data-side="clipboard" title="Lịch sử clipboard — các đoạn đã chép / cắt, bấm để chèn vào con trỏ"><svg class="ic" aria-hidden="true"><use href="#ic-clipboard"/></svg></button>
       <button data-side="library" title="Thư viện của tôi — snippet, macro, bộ thay hàng loạt, recipe; xuất / nhập file"><svg class="ic" aria-hidden="true"><use href="#ic-puzzle"/></svg></button>
       </div>
@@ -168,6 +170,11 @@
       <div class="sx-status"><span id="tdStatus" data-i18n-skip></span><label class="chk" title="Quét cả folder đang mở trong Explorer (bỏ qua file nhị phân và file lớn hơn 5 MB)"><input id="tdFolder" type="checkbox" checked> Folder</label><button id="tdStop" class="ex-act" title="Dừng quét — giữ các kết quả đã tìm được" hidden>■ Dừng</button></div>
       <div id="tdList" class="side-list" data-i18n-skip></div>
     </div>
+    <div class="side" data-side-panel="notes" hidden>
+      <div class="bar"><b>Kho ghi chú</b><button id="ntDaily" class="ex-bar-btn" title="Ghi chú hôm nay (Daily Notes)">📅</button><button id="ntNew" class="ex-bar-btn" title="Ghi chú mới (Alt+N)">＋</button><button id="ntGraph" class="ex-bar-btn" title="Đồ thị liên kết ghi chú">🕸</button><button id="ntSite" class="ex-bar-btn" title="Xuất ghi chú thành website HTML offline (ZIP)…">⬇</button></div>
+      <div class="bar"><input id="ntFind" type="search" placeholder="Tìm trong mọi ghi chú…" spellcheck="false"></div>
+      <div id="ntList" class="side-list" data-i18n-skip></div>
+    </div>
     <div class="side" data-side-panel="clipboard" hidden>
       <div class="bar"><b>Clipboard</b><input id="cbFilter" type="text" placeholder="Lọc nội dung / tên tab…" spellcheck="false"><button id="cbClear" class="ex-bar-btn" title="Xoá các mục chưa ghim">🧹</button></div>
       <div id="cbList" class="side-list" data-i18n-skip></div>
@@ -184,7 +191,7 @@
         <label class="chk" title="Phân biệt hoa / thường"><input id="sxCase" type="checkbox"> Aa</label>
         <label class="chk" title="Nguyên từ"><input id="sxWord" type="checkbox"> ab|</label>
         <label class="chk" title="Biểu thức chính quy (regex)"><input id="sxRegex" type="checkbox"> .*</label>
-        <button id="sxReplaceAll" title="Thay mọi kết quả — file chưa mở được mở thành tab trước, không ghi ra đĩa (Ctrl+Enter trong ô Thay)" disabled>⇄ Thay tất cả</button>
+        <button id="sxReplaceAll" title="Xem trước mọi chỗ sẽ thay, bỏ chọn chỗ không muốn rồi mới áp dụng — không ghi ra đĩa (Ctrl+Enter trong ô Thay)" disabled>⇄ Thay tất cả…</button>
         <label class="chk" title="Quét cả folder đang mở trong Explorer (bỏ qua file nhị phân và file lớn hơn 5 MB)"><input id="sxFolder" type="checkbox" checked> Folder</label>
         <label class="chk" title="Quét cả thư mục .git và node_modules (mặc định bỏ qua cho nhanh)"><input id="sxHeavy" type="checkbox"> .git, node_modules</label>
       </div>
@@ -310,6 +317,8 @@
 // @include js/i18n/en-one-editor-two-way-edit-strings.js
 // @include js/i18n/en-one-editor-groups-abc-main-strings.js
 // @include js/i18n/en-one-editor-debug-flow-19-main-strings.js
+// @include js/i18n/en-one-editor-phase-20-main-strings.js
+// @include js/i18n/en-one-editor-phase-21-25-main-strings.js
 // @include js/i18n/vi-codemirror-phrases.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -372,6 +381,12 @@
 // @include js/core/demo-samples-text-format.js
 // @include js/core/demo-samples-pdf-18.js
 // @include js/core/demo-samples-debug-flow-19.js
+// @include js/core/demo-samples-phase-20.js
+// @include js/core/demo-samples-phase-21.js
+// @include js/core/demo-samples-phase-22.js
+// @include js/core/demo-samples-phase-23.js
+// @include js/core/demo-samples-phase-24.js
+// @include js/core/demo-samples-phase-25.js
 // @include js/core/git-conflict-markers-pure.js
 // @include js/core/bookmark-lines-pure.js
 // @include js/providers/notes-indexeddb-provider.js
@@ -389,6 +404,7 @@
 // @include js/notepadpp/token-style-highlights.js
 // @include js/editor/codemirror-setup.js
 // @include js/editor/language-loader.js
+// @include js/core/note-link-refs-pure.js
 // @include js/workbench/document-store.js
 // @include js/workbench/status-bar.js
 // @include js/workbench/tab-strip.js
@@ -532,6 +548,7 @@
 // @include js/core/math-scratchpad-pure.js
 // @include js/editor/math-scratchpad-ext.js
 // @include js/workbench/image-paste-to-tab.js
+// @include js/workbench/disk-baseline-store.js
 // @include js/workbench/disk-change-sync.js
 // @include js/workbench/recent-files.js
 // @include js/workbench/pinned-items.js
@@ -580,6 +597,7 @@
 // @include js/extras/command-list-power-tools.js
 // @include js/workbench/command-list-groups-abc.js
 // @include js/workbench/command-list-debug-flow-19.js
+// @include js/workbench/command-list-phase-20-25.js
 // @include js/core/share-link-and-demo-loader.js
 // @include js/workbench/open-tab-in-other-tool.js
 // @include js/workbench/editor-selection-actions.js
@@ -596,6 +614,7 @@
 // @include js/workbench/named-sessions.js
 // @include js/core/encrypted-share-codec.js
 // @include js/workbench/locked-notes.js
+// @include js/workbench/note-links.js
 // @include js/devtools/local-history-snapshots.js
 // @include js/workbench/timeline-side-panel.js
 // @include js/workbench/my-library-side-panel.js

@@ -13,9 +13,9 @@ const src = f => fs.readFileSync(path.join(root, f), "utf8");
 vm.runInContext([
   "../data-workbench/js/core/text-utils.js", "../data-workbench/js/parsers/json-tolerant-parser.js", "js/notepadpp/line-and-text-operations.js",
   "js/devtools/uuid-epoch-base-tools.js", "js/devtools/string-escape-url-tools.js", "js/devtools/jwt-decode.js", "js/devtools/devtools-report-ops.js",
-  "js/extras/transform-recipe-ops.js", "js/extras/transform-recipe-runner.js",
-].map(src).join("\n;\n") + "\n;Object.assign(globalThis, { RecipeOps, RecipeRun });", ctx);
-const { RecipeOps, RecipeRun } = ctx;
+  "js/extras/smart-anonymizer-pure.js", "js/core/csv-write-safe-pure.js", "js/extras/template-fill-pure.js", "js/extras/transform-recipe-ops.js", "js/extras/transform-recipe-runner.js", "js/extras/recipe-batch-pure.js",
+].map(src).join("\n;\n") + "\n;Object.assign(globalThis, { RecipeOps, RecipeRun, RecipeBatch });", ctx);
+const { RecipeOps, RecipeRun, RecipeBatch: B } = ctx;
 const steps = list => RecipeRun.clean(list);
 
 test("recipe: Base64 → gunzip → JSON format, per-step states", async () => {
@@ -60,4 +60,30 @@ test("recipe: untrusted steps cleaned, input limit, zip bomb cap", async () => {
   const bomb = zlib.gzipSync(Buffer.alloc(51 * 1024 * 1024)).toString("base64");
   const r = await RecipeRun.run(bomb, steps([{ op: "b64dec" }, { op: "gunzip" }]));
   assert.match(r.error.message, /50 MB/);
+});
+
+test("recipe: base64 → pick → mask → CSV; big numbers, nested keys, formula guard", async () => {
+  const src = Buffer.from('[{"id":12345678901234567890,"user":{"email":"ab@example.com"},"note":"=1+1","x":1},{"id":2,"user":{"email":"cd@example.com"},"note":"-5"}]').toString("base64");
+  const r = await RecipeRun.run(src, steps([{ op: "b64dec" }, { op: "json" }, { op: "jsonPick", args: { fields: "id, user.email, note" } }, { op: "jsonMask", args: { fields: "user.email", keep: "4" } }, { op: "csv" }]));
+  assert.equal(r.text, "id,user.email,note\n12345678901234567890,***.com,'=1+1\n2,***.com,-5\n");
+});
+
+test("recipe: a field to mask that is missing, broken JSON in strict mode and unknown picks are errors", async () => {
+  const go = async (t, list, strict) => (await RecipeRun.run(t, steps(list), undefined, strict)).error?.message || "";
+  assert.match(await go('{"a":1}', [{ op: "jsonMask", args: { fields: "a, email" } }]), /email/);
+  assert.match(await go('{"a":1}', [{ op: "jsonPick", args: { fields: "zz" } }]), /zz/);
+  assert.match(await go('{"a": }', [{ op: "json" }], true), /dòng 1/);
+  const soft = await RecipeRun.run('{"a": }', steps([{ op: "json" }]));
+  assert.ok(soft.error === null && soft.states[0].fixes > 0, "outside a batch the repair is counted");
+});
+
+test("batch: safe names, duplicates, ZIP parts, report without data", () => {
+  assert.deepEqual([...["../../etc/passwd", "C:\\x\\a.json", "/abs/b.json", "a/./b/../c?.txt", "con"].map(B.safePath)], ["etc/passwd", "x/a.json", "abs/b.json", "a/b/c_.txt", "_con"]);
+  const items = [{ path: "p/a.json", size: 1 }, { path: "q/a.json", size: 1 }, { path: "p/A.log", size: 1 }, { path: "../p/a.json", size: 1 }, { path: "bad.json", size: 9 }, { path: "later.json", size: 1 }];
+  const big = 60 * 1048576, r = B.pack(items, [{ ok: true, bytes: big }, { ok: true, bytes: big }, { ok: true, bytes: 1 }, { ok: true, bytes: 1 }, { ok: false, step: "1. JSON", error: 'near "secret value" me@example.com' }], "csv");
+  assert.deepEqual(JSON.parse(JSON.stringify(r.parts.map(p => p.map(f => f.name)))), [["p/a.csv"], ["q/a.csv", "p/A (2).csv", "p/a (3).csv"]]);
+  assert.deepEqual([r.ok, r.failed], [4, 1]);
+  assert.match(r.report, /bad\.json,error,,1\. JSON,near “…” user_01@example\.test,9,\n/);
+  assert.match(r.report, /later\.json,not run/);
+  assert.equal(B.samples([1, 2, 3, 4, 5].map(size => ({ size }))).length, 3);
 });

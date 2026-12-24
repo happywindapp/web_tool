@@ -1,7 +1,7 @@
 // "log-merge" op: several log tabs → one timeline (Blob Worker: parse, sort, filter, histogram), the merged text in the result tab (first rows), the pane pages through the rest.
 // Worker side (stringified): load parses the sources once; view filters + buckets; rows / text read the merged order.
 function logMergeWorkerHandlers() {
-  const P = LogMerge, DAY = 86400000;
+  const P = LogMerge;
   let srcs = [], m = null, kept = null, rowStart = null, owner = "";
   const letter = k => String.fromCharCode(65 + k);
 
@@ -14,12 +14,8 @@ function logMergeWorkerHandlers() {
   return {
     // d.sources: [{ text, fmt, off }]; time-only sources take the day of the earliest dated one.
     load(d) {
-      srcs = d.sources.map(s => P.parseSource(s.text, { fmt: s.fmt, off: s.off }));
-      let day = Infinity;
-      srcs.forEach(s => { if (!s.dateless) for (let i = 0; i < s.ts.length; i++) if (isFinite(s.ts[i])) { day = Math.min(day, s.ts[i]); break; } });
-      const day0 = isFinite(day) ? Math.floor(day / DAY) * DAY : 0;
-      if (isFinite(day)) srcs = srcs.map((s, k) => s.dateless && s.hits ? P.parseSource(d.sources[k].text, { fmt: d.sources[k].fmt, off: d.sources[k].off, day0: Math.floor(day / DAY) * DAY }) : s);
-      m = P.merge(srcs);
+      const r = P.open(d.sources), day0 = r.day0;
+      srcs = r.srcs; m = r.m;
       kept = null;
       return { day0, sources: srcs.map(s => ({ fmt: s.fmt, hits: s.hits, lines: s.lines.length, dateless: s.dateless, rolls: s.rolls })), groups: m.gSrc.length };
     },
@@ -96,17 +92,21 @@ const LogMergeOp = (() => {
   }
   const settingOf = (o, d) => o.sources.find(s => s.n === d.name) || { n: d.name, fmt: "", off: "" };
 
+  // Time format + offset per source, checked. → { conf, offs (ms) }
+  function settings(o, list) {
+    const conf = list.map(d => settingOf(o, d)), offs = conf.map(s => LogMerge.offset(s.off || "0")), badOff = offs.findIndex(x => isNaN(x));
+    if (badOff >= 0) throw Object.assign(new Error(T("Lệch giờ “{v}” của {name} không đọc được — dạng +7h, -150ms, 2s.", { v: conf[badOff].off, name: list[badOff].name })), { warn: true });
+    for (const s of conf) if (s.fmt && s.fmt[0] !== "@") try { LogMerge.compile(s.fmt); } catch { throw Object.assign(new Error(T("Định dạng giờ “{f}” cần ít nhất HH và mm (vd yyyy-MM-dd HH:mm:ss.SSS).", { f: s.fmt })), { warn: true }); }
+    return { conf, offs };
+  }
+
   // One merge at a time: the worker holds a single loaded set.
   const run = (t, c) => (chain = chain.then(() => runOne(c), () => runOne(c)));
   async function runOne(c) {
     const src = Docs.get(c.id);
     // A queued run whose source tab was closed meanwhile.
     if (!src) throw Object.assign(new Error(T("Tab nguồn của kết quả này đã đóng.")), { warn: true });
-    const o = opts(c.id), list = sources(src, o), conf = list.map(d => settingOf(o, d));
-    const offs = conf.map(s => LogMerge.offset(s.off || "0"));
-    const badOff = conf.findIndex((s, i) => isNaN(offs[i]));
-    if (badOff >= 0) throw Object.assign(new Error(T("Lệch giờ “{v}” của {name} không đọc được — dạng +7h, -150ms, 2s.", { v: conf[badOff].off, name: list[badOff].name })), { warn: true });
-    for (const s of conf) if (s.fmt && s.fmt[0] !== "@") try { LogMerge.compile(s.fmt); } catch { throw Object.assign(new Error(T("Định dạng giờ “{f}” cần ít nhất HH và mm (vd yyyy-MM-dd HH:mm:ss.SSS).", { f: s.fmt })), { warn: true }); }
+    const o = opts(c.id), list = sources(src, o), { conf, offs } = settings(o, list);
     if (o.q && o.regex) try { new RegExp(o.q); } catch (e) { throw Object.assign(new Error(T("Regex lỗi: {msg}", { msg: e.message })), { warn: true }); }
     setBusy(1);
     try {
@@ -165,5 +165,5 @@ const LogMergeOp = (() => {
       n => T("🔗 Đã chép link gộp log ({n} ký tự) — mở link là gộp lại các nguồn.", { n }));
   }
 
-  return { run, set, stop, opts, rows, openTab, share, candidates, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
+  return { run, set, stop, opts, rows, openTab, share, candidates, sources, settings, settingOf, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return busyN > 0; } };
 })();

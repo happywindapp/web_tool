@@ -29,7 +29,7 @@ const ProfileFile = (() => {
   function sealed(s) { return obj(s) && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string" && B64.test(s.salt + s.iv) ? { salt: s.salt, iv: s.iv, ct: s.ct, it: rounds(s.it, 310000) } : undefined; }
   const notes = list => arr(list).filter(n => n && typeof n.id === "string" && typeof n.text === "string").slice(0, 20000).map(n => ({
     id: n.id.slice(0, 80), kind: "note", name: str(n.name, 200) || "note", lang: str(n.lang, 40), text: n.text, updated: Number.isFinite(n.updated) ? n.updated : 0,
-    marks: arr(n.marks).filter(Number.isInteger).slice(0, 5000), eol: n.eol === "\r\n" || n.eol === "\r" ? n.eol : "\n", sealed: sealed(n.sealed), spell: typeof n.spell === "boolean" ? n.spell : undefined, pending: false }));
+    marks: arr(n.marks).filter(Number.isInteger).slice(0, 5000), eol: n.eol === "\r\n" || n.eol === "\r" ? n.eol : "\n", sealed: sealed(n.sealed), spell: typeof n.spell === "boolean" ? n.spell : undefined, refs: NoteRefs.clean(n.refs) || undefined, daily: /^\d{4}-\d\d-\d\d$/.test(n.daily) ? n.daily : undefined, pending: false }));
   const history = list => arr(list).filter(h => h && obj(h.rec) && typeof h.rec.id === "string" && typeof h.text === "string").slice(0, 5000)
     .map(h => ({ rec: { id: h.rec.id.slice(0, 80), key: str(h.rec.key, 300), name: str(h.rec.name, 200), t: +h.rec.t || 0, size: +h.rec.size || 0, sum: str(h.rec.sum, 80) }, text: h.text }));
   function prefs(o) {
@@ -103,6 +103,7 @@ const ProfileFile = (() => {
       ids.set(n.id, id); noteNames.add(name);
       return { ...n, id, name };
     });
+    const linked = NoteRefs.imported(inc.notes, notesOut, arr(cur.notes), ids);
     const remap = list => arr(list).map(p => p.kind === "note" && ids.has(p.id) ? { ...p, id: ids.get(p.id) } : p);
     const meta = {};
     if (im.snippets) meta.snippets = MyLibrary.merge(arr(cm.snippets), im.snippets, opt(snipKey, "prefix", ""));
@@ -125,7 +126,7 @@ const ProfileFile = (() => {
     if (im.tags) meta.tags = replace ? { ...cm.tags, ...im.tags } : { ...im.tags, ...cm.tags };
     if (im.keybindings) meta.keybindings = replace ? { ...cm.keybindings, ...im.keybindings } : { ...im.keybindings, ...cm.keybindings };
     const have = new Set(arr(cur.history).map(h => h.rec.id));
-    return { meta, notes: notesOut, dropNotes: [], history: arr(inc.history).filter(h => !have.has(h.rec.id)) };
+    return { meta, notes: [...linked.notes, ...linked.changed], dropNotes: [], history: arr(inc.history).filter(h => !have.has(h.rec.id)) };
   }
 
   // Settings to write: a value of another type than the one in use (hand-edited file) is skipped and the current one kept; all ⇒ keys not in the file are dropped (writes first, so a failed write keeps the old ones).

@@ -10,10 +10,12 @@ const HotExit = (() => {
   const bigText = d => d.handle ? "" : T("Tab file lớn “{name}”: trình duyệt không giữ file kéo-thả qua F5 — mở lại file để xem tiếp.", { name: d.big.file.name });
   // A password note is written only encrypted; a result tab of one never keeps its text.
   const secret = d => !!(d && (d.crypt || d.sealed));
+  // A result of a result too: walks back to the first source.
+  function fromSecret(d, hit = secret) { for (let i = 0, x = d; x && i < 20; i++) { x = Docs.get(x.cloneOf || x.link?.src); if (hit(x)) return true; } return false; }
   const serialize = (d, sealed) => ({
-    id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || secret(d.link && Docs.get(d.link.src)) ? "" : d.noKeep ? T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d), sealed: sealed || d.sealed || undefined,
+    id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || fromSecret(d) ? "" : d.noKeep ? T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d), sealed: sealed || d.sealed || undefined,
     bigStart: d.big && d.handle ? d.big.start : null, handle: d.handle || null, dirty: d.dirty, edited: d.edited,
-    readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, disk: d.disk, remote: d.remote, marks: Bookmarks.linesOf(d),
+    readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link && fromSecret(d) ? { src: d.link.src, op: d.link.op } : d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, refs: secret(d) ? undefined : d.refs || undefined, daily: d.daily || undefined, disk: d.disk, diskGuess: d.diskGuess || undefined, remote: d.remote, marks: Bookmarks.linesOf(d),
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,
     settings: d.kind === "settings" ? SettingsTab.saved(d) : undefined,
@@ -77,7 +79,7 @@ const HotExit = (() => {
   }
 
   function init() {
-    Docs.on((type, doc) => { if (type === "remove") removed.add(doc.id); schedule(); });
+    Docs.on((type, doc) => { if (type === "remove") removed.add(doc.id); else if (type === "create") removed.delete(doc.id); schedule(); });
     Views.onChange(schedule);
     document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
     addEventListener("pagehide", flush);
@@ -92,5 +94,5 @@ const HotExit = (() => {
   // A wipe / import that failed half-way: saving (and the unsaved-work warning) comes back.
   const resume = () => { stopped = false; schedule(); };
 
-  return { init, restore, flush, schedule, stop, resume, secret };
+  return { init, restore, flush, schedule, stop, resume, secret, fromSecret };
 })();

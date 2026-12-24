@@ -21,17 +21,17 @@ const TableOps = (() => {
     return { cols: head.map((h, i) => text(h) || "col" + (i + 1)), rows };
   }
 
-  // One row per distinct `row` value, one column per distinct `col` value (order first seen); cells = agg of `val` (count: rows with a value).
+  // One row per distinct `row` value, one column per distinct `col` value (order first seen; no `col` ⇒ one column); cells = agg of `val` (count: rows with a value).
   function pivot(t, o) {
-    const r = need(t, o.row, "row"), c = need(t, o.col, "column"), v = o.agg === "count" && !o.val ? -1 : need(t, o.val, "value");
+    const r = need(t, o.row, "row"), c = o.col || !o.one ? need(t, o.col, "column") : -1, v = o.agg === "count" && !o.val ? -1 : need(t, o.val, "value");
     const rowKeys = new Map(), colKeys = new Map(), cells = new Map();
-    let skipped = 0;
+    let skipped = 0, blank = 0;
     for (const row of t.rows) {
-      const rk = text(row[r]), ck = text(row[c]);
+      const rk = text(row[r]), ck = c < 0 ? "" : text(row[c]);
       if (!rowKeys.has(rk)) rowKeys.set(rk, rowKeys.size);
       if (!colKeys.has(ck)) colKeys.set(ck, colKeys.size);
       const x = v < 0 ? 1 : row[v];
-      if (x == null || x === "") continue;
+      if (x == null || (typeof x === "string" && !x.trim())) { blank++; continue; }
       const n = typeof x === "number" ? x : NUMBER.test(String(x).trim()) ? +String(x).trim() : NaN;
       if (o.agg !== "count" && Number.isNaN(n)) { skipped++; continue; }
       const k = rowKeys.get(rk) + "," + colKeys.get(ck), a = cells.get(k) || { sum: 0, count: 0, min: Infinity, max: -Infinity };
@@ -43,7 +43,7 @@ const TableOps = (() => {
     const value = a => !a ? null : o.agg === "count" ? a.count : o.agg === "avg" ? round(a.sum / a.count) : o.agg === "sum" ? round(a.sum) : a[o.agg];
     const cols = [t.cols[r], ...[...colKeys.keys()].map(k => k || "(empty)")];
     const rows = [...rowKeys.keys()].map((rk, i) => [rk, ...[...colKeys.keys()].map((ck, j) => value(cells.get(i + "," + j)))]);
-    return { cols, rows, skipped };
+    return { cols, rows, skipped, blank, keys: [...colKeys.keys()] };
   }
 
   // Id columns stay, every other column becomes a (key, value) row.

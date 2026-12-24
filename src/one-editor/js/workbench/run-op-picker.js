@@ -9,6 +9,7 @@ const RunOp = (() => {
   const BY_HEAD = [
     [/^\s*curl(?:\.exe)?\s/i, "curl-convert"],
     [/^\s*\{\s*"log"\s*:\s*\{/, "har"],
+    [/^\s*\{\s*"oneEditorApi"\s*:|schema\.(?:getpostman|postman)\.com\/json\/collection\//, "api-studio"],
     // [^\r\n] / one way to match each line: overlapping groups backtrack exponentially (CRLF, blank lines) and hang the page.
     [/^(?:[A-Za-z][\w-]*:[^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*)*?(?:(?:MIME-Version|Received|Message-ID|Return-Path):|From:[^\r\n]*@)/, "eml"],
     [/^\s*[{[][^\n]*[}\]]\s*\r?\n\s*[{[]/, "jsonl"],

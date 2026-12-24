@@ -90,7 +90,7 @@ const SchemaOp = (() => {
     const tab = d => ({ n: d.name, l: Docs.effectiveLang(d), t: Docs.text(d) });
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(s.doc)], []], run: OP, opts: { ...o, schema: s.doc.name } }, n => T("🔗 Đã chép link kiểm schema ({n} ký tự): dữ liệu + schema.", { n }));
   }
-  return { run, set, share, opts, say };
+  return { run, set, share, opts, say, load, parseText: parse };
 })();
 
 const PvSchema = {

@@ -69,3 +69,21 @@ test("50,000 rows: fill and same-name files stay fast", () => {
   assert.equal(F.files(c, F.compile("{{n}}.sql", ["n", "v"]), rows).at(-1).name, "name (50000).sql");
   assert.ok(Date.now() - t0 < 4000, "took " + (Date.now() - t0) + " ms");
 });
+
+test("batches: 50,001 and 100,000 rows, byte limit first, one row too big, order and numbers kept", () => {
+  const tpl = F.compile("{{header}}\n-- {{#}}\n{{/header}}\n{{#}}:{{v}}", ["v"]), rows = n => Array.from({ length: n }, (_, i) => ["x" + i]);
+  const run = (r, o) => [...F.batches(tpl, r, { today: "2026-12-24", ...o })].map(plain), nums = l => l.flatMap(p => p.text.split("\n").slice(1).map(x => +x.split(":")[0]));
+  const a = run(rows(50001)), b = run(rows(100000));
+  assert.deepEqual([a.map(p => [p.first, p.rows]), b.map(p => [p.first, p.rows])], [[[1, 50000], [50001, 1]], [[1, 50000], [50001, 50000]]]);
+  assert.ok(a[1].text === "-- 1\n50001:x50000" && nums(b).every((x, i) => x === i + 1));
+  const wide = Array.from({ length: 100 }, () => ["é".repeat(50)]), c = run(wide, { maxBytes: 1000 });
+  assert.ok(c.length > 10 && c.every(p => Buffer.byteLength(p.text) <= 1000) && nums(c).length === 100);
+  const d = run([["a"], ["b".repeat(500)], ["c"]], { maxBytes: 200 });
+  assert.deepEqual([d.map(p => p.rows), d.flatMap(p => p.bad), nums(d)], [[2], [2], [1, 3]]);
+  assert.deepEqual(run([["b".repeat(500)]], { maxBytes: 100 }).map(p => [p.rows, p.bad]), [[0, [1]]]);
+});
+
+test("file batches: a name used in an earlier part is numbered, nothing lost or doubled", () => {
+  const tpl = F.compile("{{v}}", ["v"]), name = F.compile("same.txt", ["v"]), parts = [...F.fileBatches(tpl, name, [["1"], ["2"], ["3"], ["4"], ["5"]], { maxRows: 2 })].map(plain);
+  assert.deepEqual(parts.map(p => p.files.map(f => [f.name, f.text])), [[["same.txt", "1\n"], ["same (2).txt", "2\n"]], [["same (3).txt", "3\n"], ["same (4).txt", "4\n"]], [["same (5).txt", "5\n"]]]);
+});

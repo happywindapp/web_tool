@@ -1,0 +1,20 @@
+/* Phase 22: trace and latency pane. */
+.pv-trc { overflow:auto; } .pv-trc .dg-info { max-height:none; }
+.trc-fields .trc-in { width:22em; max-width:100%; font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); }
+.trc-body { padding:4px 12px 12px; } .trc-list { display:flex; flex-direction:column; }
+.trc-row { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; padding:5px 8px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; color:var(--ink); text-align:left; font:inherit; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }
+button.trc-row:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); }
+.trc-row.trc-err { border-left:3px solid var(--bad); } tr.trc-err td:first-child { border-left:3px solid var(--bad); } tr.trc-focus td { background:color-mix(in srgb, var(--warn) 16%, transparent); }
+.trc-id { font-family:Consolas, "Cascadia Mono", monospace; } button.trc-id { border:0; background:none; padding:0 2px; color:var(--acc); text-decoration:underline; cursor:pointer; } button.trc-id:disabled { color:var(--muted); text-decoration:none; cursor:default; }
+.pv-trc .trc-at { color:#fff; padding:0 6px; font:calc(11px * var(--ui-k, 1)) Consolas, "Cascadia Mono", monospace; white-space:nowrap; }
+.trc-flag { padding:0 6px; border-radius:999px; border:1px solid var(--warn); color:var(--warn); } .trc-f-err, .trc-f-timeout, .trc-f-noresp { border-color:var(--bad); color:var(--bad); }
+.tc-chip.trc-errors, .tc-chip.trc-err, .tc-chip.trc-timeout, .tc-chip.trc-noresp { border-left:4px solid var(--bad); } .tc-chip.trc-retry, .tc-chip.trc-unclear, .tc-chip.trc-slow { border-left:4px solid var(--warn); }
+.trc-one:not(:empty) { border:1px solid var(--acc); border-radius:8px; padding:8px; margin-bottom:8px; background:var(--panel); }
+.trc-head { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; } .trc-head h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); overflow-wrap:anywhere; } .trc-head button { margin-left:auto; }
+.trc-wf { margin:8px 0; }
+.trc-call { display:grid; grid-template-columns:minmax(7em, 22%) 1fr minmax(6em, auto); gap:8px; align-items:center; width:100%; padding:2px 4px; border:0; border-radius:4px; background:none; color:var(--ink); font:inherit; font-size:calc(12px * var(--ui-k, 1)); text-align:left; cursor:pointer; }
+.trc-call:hover { background:color-mix(in srgb, var(--acc) 8%, transparent); } .trc-svc { overflow-wrap:anywhere; }
+.trc-track { position:relative; height:14px; background:var(--code); border-radius:3px; } .trc-bar { position:absolute; top:2px; bottom:2px; border-radius:3px; background:var(--acc); }
+.trc-s-timeout, .trc-s-noresp { background:var(--bad); } .trc-s-negative, .trc-s-dup, .trc-s-orphan, .trc-s-unclear, .trc-s-notime { background:var(--warn); } .trc-s-noresp { opacity:.55; }
+.trc-evs td { vertical-align:top; } .trc-text { white-space:pre-wrap; overflow-wrap:anywhere; font-family:Consolas, "Cascadia Mono", monospace; } .trc-evs td:last-child { min-width:18em; } .trc-sql { margin-left:8px; padding:0 6px; }
+@media (max-width:640px) { .trc-fields .trc-in, .pv-trc .tpl-opts select { font-size:calc(16px * var(--ui-k, 1)); } .trc-call { grid-template-columns:1fr auto; min-height:40px; } .trc-track { grid-column:1 / -1; grid-row:2; } .trc-at, .trc-row { min-height:36px; } .trc-at { min-width:44px; } }

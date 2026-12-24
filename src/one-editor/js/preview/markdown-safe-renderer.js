@@ -1,7 +1,7 @@
 // Markdown (CommonMark + GFM subset) → tree of whitelisted tags; raw HTML is shown as text, every block keeps its 1-based source line for scroll sync.
 const MdRender = (() => {
   const TAGS = {
-    h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class", "id"], pre: [], code: [], hr: [], br: [],
+    h1: ["id"], h2: ["id"], h3: ["id"], h4: ["id"], h5: ["id"], h6: ["id"], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class", "id"], pre: [], code: [], hr: [], br: [],
     table: [], thead: [], tbody: [], tr: [], th: ["align"], td: ["align"], a: ["href", "title"], img: ["src", "alt", "title"], em: [], strong: [], del: [],
     u: [], sub: [], sup: ["class"], mark: ["style"], span: ["style"], details: [], summary: [], div: ["align"], section: ["class"],
     input: ["type", "checked", "disabled"],
@@ -158,12 +158,15 @@ const MdRender = (() => {
     return out;
   }
 
+  // Source line of each [[link]] / #tag (`ln`): block line + line breaks before it.
+  function setLines(nodes, raw, line) { for (const x of nodes) if (x && typeof x === "object") { if (x.at !== undefined) x.ln = line + raw.slice(0, x.at).split("\n").length - 1; if (x.c) setLines(x.c, raw, line); } }
+
   // raw → inline children, tight list items lose their <p>, headings get a unique data-slug for #links.
-  function finish(nodes, refs, slugs, fnDefs, tight = false) {
+  function finish(nodes, refs, slugs, fnDefs, tight = false, wiki = false) {
     const out = [];
     for (const n of nodes) {
-      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs, fnDefs); delete n.raw; }
-      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, fnDefs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight);
+      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs, fnDefs, wiki); if (wiki) setLines(n.c, n.raw, n.line); delete n.raw; }
+      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, fnDefs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight, wiki);
       if (n.t === "li" && n.task !== undefined) { n.c.unshift({ t: "input", a: { type: "checkbox", disabled: "", ...(n.task ? { checked: "" } : {}) } }, " "); delete n.task; }
       delete n.loose;
       if (/^h[1-6]$/.test(n.t)) {
@@ -178,16 +181,18 @@ const MdRender = (() => {
     return out;
   }
 
-  // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block.
+  // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block. opts.wiki (notes): [[links]], #tags, and a leading front matter block kept as one read-only code block.
   function parse(text, opts = {}) {
     const L = String(text).replace(/\r\n?/g, "\n").split("\n").map((s, k) => ({ s: s.replace(/^\t+/, t => "    ".repeat(t.length)), n: k + 1 }));
     const refs = {}, fnDefs = {}, runOpts = { ...opts, fnDefs };
-    const nodes = finish(blocks(L, refs, runOpts), refs, new Set(), fnDefs);
-    const defs = Object.values(fnDefs);
+    const head = opts.wiki ? NoteRefs.front(text).lines : 0;
+    const nodes = finish(blocks(head ? L.slice(head) : L, refs, runOpts), refs, new Set(), fnDefs, false, !!opts.wiki);
+    if (head) nodes.unshift({ t: "pre", c: [{ t: "code", lang: "yaml", c: [L.slice(0, head).map(x => x.s).join("\n")] }] });
+    const defs = Object.values(fnDefs), note = d => { const c = MdInline.parse(d.raw, refs, fnDefs, !!opts.wiki); if (opts.wiki) setLines(c, "", d.line); return c; };
     if (defs.length) {
       nodes.push({
         t: "section", a: { class: "footnotes" },
-        c: [{ t: "hr" }, { t: "ol", c: defs.map(d => ({ t: "li", a: { id: "fn-" + d.id }, line: d.line, c: MdInline.parse(d.raw, refs, fnDefs) })) }],
+        c: [{ t: "hr" }, { t: "ol", c: defs.map(d => ({ t: "li", a: { id: "fn-" + d.id }, line: d.line, c: note(d) })) }],
       });
     }
     return nodes;

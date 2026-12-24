@@ -6,7 +6,7 @@ function registerDebugFlowCommands(C, doc, hasDoc) {
   C("gitFileHistory", "Lịch sử Git của file này", null, () => GitHistoryTab.openFile(doc()), () => !!doc()?.handle && GitStatus.list().length > 0);
   C("logPatterns", "Gom mẫu log (log pattern) + so với log gốc: Mới / Mất / Tăng / Giảm", null, op("log-patterns"), hasDoc);
   const go = fn => () => PowerTools.use(() => GoToDef[fn]());
-  C("goToDef", "Đi tới định nghĩa (Go to definition)", "Alt+F12", go("run"), hasDoc);
+  C("goToDef", "Đi tới định nghĩa (Go to definition)", "Alt+F12", () => { const l = NoteLinks.atCursor(); if (l) NoteLinks.follow(l.id, l.raw); else go("run")(); }, hasDoc);
   C("goBack", "Quay lại vị trí trước khi nhảy", "Alt+Shift+F12", go("back"), () => typeof GoToDef !== "undefined" && GoToDef.canBack());
   C("findUsages", "Tìm nơi dùng từ dưới con trỏ (nguyên từ, trong các file)", null, go("usages"), hasDoc);
   C("folderSymbols", "Tìm symbol trong cả folder (%)", null, () => QuickPick.open("%"));

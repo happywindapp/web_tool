@@ -1,0 +1,19 @@
+/* Phase 25: API Test Studio pane. */
+.pv-api { overflow:auto; background:var(--bg); color:var(--ink); min-height:0; font-size:calc(13px * var(--ui-k, 1)); container-type:inline-size; }
+.pv-api select, .pv-api input:not([type=checkbox]), .pv-api textarea { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); min-width:0; max-width:100%; }
+.pv-api .tpl-opts select { max-width:14em; }
+.api-pad { padding:8px 12px; } .api-note { padding:4px 0; color:var(--muted); overflow-wrap:anywhere; } .api-warn { padding:4px 12px; color:var(--warn); overflow-wrap:anywhere; } .api-pad .api-warn, .api-resp .api-warn { padding:4px 0; }
+.api-url, .api-var { font-family:var(--mono, monospace); overflow-wrap:anywhere; }
+.api-grid { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; padding:8px 12px 24px; } .api-main { min-width:0; } .api-side { min-width:0; }
+.api-list { max-height:16em; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+.pv-api .api-item { display:flex; width:100%; gap:8px; align-items:center; text-align:left; border:0; border-radius:0; background:none; color:inherit; padding:5px 8px; font:inherit; cursor:pointer; } .pv-api .api-item.on { background:var(--panel); box-shadow:inset 3px 0 0 var(--acc); }
+.api-m { flex:none; min-width:3.6em; font-size:.85em; } .api-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .api-folder { padding:6px 8px 2px; color:var(--muted); font-size:.9em; }
+.api-chips { display:flex; gap:5px; flex:none; font-size:.9em; } .api-pass { color:var(--good, #15803d); } .api-fail { color:var(--bad, #b91c1c); } .api-skip { color:var(--muted); }
+.api-sec { margin:6px 0; border:1px solid var(--line); border-radius:8px; padding:0 10px; } .api-sec[open] { padding-bottom:8px; } .api-sec > summary { padding:6px 0; cursor:pointer; font-weight:600; overflow-wrap:anywhere; } .pv-api > .api-sec { margin:6px 12px; }
+.api-row { display:flex; gap:6px; align-items:center; margin:4px 0; } .api-row.off input[type=text] { opacity:.55; text-decoration:line-through; } .api-row .api-k { flex:2; } .api-row .api-v { flex:3; } .api-row .api-n { width:7em; } .api-rule { flex-wrap:wrap; } .api-t { color:var(--muted); } .pv-api .api-x { flex:none; } .api-mode { flex:none; }
+.pv-api .api-area { width:100%; box-sizing:border-box; font-family:var(--mono, monospace); resize:vertical; margin-top:4px; }
+.api-env input:not([type=checkbox]) { width:100%; box-sizing:border-box; min-width:9em; }
+.api-two { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; } .api-resp h4, .api-cmp h4 { margin:6px 0 2px; } .api-res { padding:2px 0; overflow-wrap:anywhere; }
+.api-pre { max-height:16em; overflow:auto; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--mono, monospace); } .api-cmp td { overflow-wrap:anywhere; vertical-align:top; } .api-cmp .api-noisy { color:var(--muted); } .api-cmp .api-diff td:first-child { font-weight:600; }
+@container (min-width:760px) { .api-grid { grid-template-columns:17em minmax(0, 1fr); } .api-list { max-height:60vh; } .api-two:has(> :nth-child(2)) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width:640px) { .pv-api select, .pv-api input:not([type=checkbox]), .pv-api textarea { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; } .pv-api button, .api-sec > summary { min-height:36px; } .api-row input[type=checkbox] { width:20px; height:20px; flex:none; } }

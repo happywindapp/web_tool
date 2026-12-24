@@ -397,6 +397,8 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pv-md > :first-child { margin-top:0; }
   .pv-md h1, .pv-md h2 { border-bottom:1px solid var(--line); padding-bottom:.25em; }
   .pv-md a { color:var(--acc); }
+  .pv-md a.md-wiki { text-decoration-style:dotted; cursor:pointer; } .pv-md a.md-wiki.none, .pv-md a.md-wiki.gone, .pv-md a.md-wiki.many { color:var(--warn); text-decoration-style:dashed; } .pv-md a.md-wiki.gone { text-decoration-line:line-through; }
+  .pv-md .md-tag { padding:0 5px; border-radius:8px; background:color-mix(in srgb, var(--acc) 14%, transparent); cursor:pointer; }
   .pv-md code { font-family:ui-monospace, Consolas, monospace; font-size:.92em; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
   .pv-md pre { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow:auto; }
   .pv-md pre code { border:0; padding:0; background:none; }
@@ -1279,6 +1281,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   <symbol id="ic-git" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
   <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
   <symbol id="ic-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="ic-notebook" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h4M2 10h4M2 14h4M2 18h4M9.5 8h5M9.5 12H16M9.5 16H14"/><rect width="16" height="20" x="4" y="2" rx="2"/></symbol>
   <symbol id="ic-check-sq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="ic-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
   <symbol id="ic-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></symbol>
@@ -1347,6 +1350,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
       <button data-side="problems" data-cmd="problems" title="Problems — lỗi / cảnh báo của mọi tab đang mở (Ctrl+Shift+M)"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg></button>
       <button data-side="timeline" title="Timeline — lịch sử cục bộ của tab đang chọn: so sánh, khôi phục"><svg class="ic" aria-hidden="true"><use href="#ic-history"/></svg></button>
       <button data-side="todo" title="TODO / FIXME — các tag trong tab, ghi chú và folder đang mở"><svg class="ic" aria-hidden="true"><use href="#ic-check-sq"/></svg></button>
+      <button data-side="notes" data-cmd="notePanel" title="Kho ghi chú — tìm toàn văn, Backlinks, tag, checklist chưa xong, ghi chú hôm nay"><svg class="ic" aria-hidden="true"><use href="#ic-notebook"/></svg></button>
       <button data-side="clipboard" title="Lịch sử clipboard — các đoạn đã chép / cắt, bấm để chèn vào con trỏ"><svg class="ic" aria-hidden="true"><use href="#ic-clipboard"/></svg></button>
       <button data-side="library" title="Thư viện của tôi — snippet, macro, bộ thay hàng loạt, recipe; xuất / nhập file"><svg class="ic" aria-hidden="true"><use href="#ic-puzzle"/></svg></button>
       </div>
@@ -1386,6 +1390,11 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
       <div class="sx-status"><span id="tdStatus" data-i18n-skip></span><label class="chk" title="Quét cả folder đang mở trong Explorer (bỏ qua file nhị phân và file lớn hơn 5 MB)"><input id="tdFolder" type="checkbox" checked> Folder</label><button id="tdStop" class="ex-act" title="Dừng quét — giữ các kết quả đã tìm được" hidden>■ Dừng</button></div>
       <div id="tdList" class="side-list" data-i18n-skip></div>
     </div>
+    <div class="side" data-side-panel="notes" hidden>
+      <div class="bar"><b>Kho ghi chú</b><button id="ntDaily" class="ex-bar-btn" title="Ghi chú hôm nay (Daily Notes)">📅</button><button id="ntNew" class="ex-bar-btn" title="Ghi chú mới (Alt+N)">＋</button><button id="ntGraph" class="ex-bar-btn" title="Đồ thị liên kết ghi chú">🕸</button><button id="ntSite" class="ex-bar-btn" title="Xuất ghi chú thành website HTML offline (ZIP)…">⬇</button></div>
+      <div class="bar"><input id="ntFind" type="search" placeholder="Tìm trong mọi ghi chú…" spellcheck="false"></div>
+      <div id="ntList" class="side-list" data-i18n-skip></div>
+    </div>
     <div class="side" data-side-panel="clipboard" hidden>
       <div class="bar"><b>Clipboard</b><input id="cbFilter" type="text" placeholder="Lọc nội dung / tên tab…" spellcheck="false"><button id="cbClear" class="ex-bar-btn" title="Xoá các mục chưa ghim">🧹</button></div>
       <div id="cbList" class="side-list" data-i18n-skip></div>
@@ -1402,7 +1411,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
         <label class="chk" title="Phân biệt hoa / thường"><input id="sxCase" type="checkbox"> Aa</label>
         <label class="chk" title="Nguyên từ"><input id="sxWord" type="checkbox"> ab|</label>
         <label class="chk" title="Biểu thức chính quy (regex)"><input id="sxRegex" type="checkbox"> .*</label>
-        <button id="sxReplaceAll" title="Thay mọi kết quả — file chưa mở được mở thành tab trước, không ghi ra đĩa (Ctrl+Enter trong ô Thay)" disabled>⇄ Thay tất cả</button>
+        <button id="sxReplaceAll" title="Xem trước mọi chỗ sẽ thay, bỏ chọn chỗ không muốn rồi mới áp dụng — không ghi ra đĩa (Ctrl+Enter trong ô Thay)" disabled>⇄ Thay tất cả…</button>
         <label class="chk" title="Quét cả folder đang mở trong Explorer (bỏ qua file nhị phân và file lớn hơn 5 MB)"><input id="sxFolder" type="checkbox" checked> Folder</label>
         <label class="chk" title="Quét cả thư mục .git và node_modules (mặc định bỏ qua cho nhanh)"><input id="sxHeavy" type="checkbox"> .git, node_modules</label>
       </div>
@@ -2698,7 +2707,7 @@ I18n.add({
   "Ghi chú mới (Alt+N)": "New note (Alt+N)", "Đóng folder": "Close folder", "📂 Mở folder…": "📂 Open folder…", "Mở folder trên máy": "Open a folder on this computer",
   "Chưa mở folder. Kéo folder vào đây hoặc bấm:": "No folder open. Drop a folder here or press:",
   "Đang đọc…": "Reading…", "Không đọc được folder: {msg}": "Could not read the folder: {msg}",
-  "Xoá ghi chú “{name}”? Không khôi phục được.": "Delete note “{name}”? This cannot be undone.",
+  "Xoá ghi chú “{name}”?": "Delete note “{name}”?",
   // Files, drop, saving
   "Không mở được “{name}”: {msg}": "Could not open “{name}”: {msg}", "Không mở được file: {msg}": "Could not open the file: {msg}", "Không mở được file để đổi tên.": "Could not open the file to rename it.", "Không thể đổi tên folder gốc — hãy mở folder chứa nó trong Explorer.": "Cannot rename the Explorer root folder — open its containing folder in the Explorer.",
   "Đã mở folder trong Explorer.": "Folder opened in Explorer.", "Đã mở folder “{name}”.": "Opened folder “{name}”.", "Không mở được folder: {msg}": "Could not open the folder: {msg}",
@@ -3361,7 +3370,6 @@ I18n.add({
   "Làm mới từ đĩa: đọc lại folder và các file bị sửa bên ngoài": "Refresh from disk: re-read the folder and files changed outside",
   "File đã bị sửa bên ngoài — chuột phải → “Đọc lại từ đĩa / so sánh…”": "The file was changed outside — right-click → “Reload from disk / compare…”",
   "đổi trên đĩa": "changed on disk", "trên đĩa": "on disk", "Xử lý file đổi trên đĩa": "Handle the file changed on disk",
-  "⚠ {names} đã bị sửa bên ngoài trong khi tab có thay đổi chưa lưu — bấm để chọn: đọc lại / giữ bản của bạn / so sánh.": "⚠ {names} changed outside while the tab has unsaved changes — click to choose: reload / keep yours / compare.",
   "{names} không còn trên đĩa (bị xoá / đổi tên) — tab vẫn giữ nội dung, dùng “Lưu thành…” nếu cần.": "{names} no longer on disk (deleted / renamed) — the tab keeps its content, use “Save as…” if needed.",
   "Không làm mới được folder: {msg}": "Could not refresh the folder: {msg}",
   "🔄 Đã đọc lại từ đĩa: {names}.": "🔄 Reloaded from disk: {names}.",
@@ -3376,7 +3384,6 @@ I18n.add({
   "Chỉ tab file mở bằng Mở file / Explorer (Chrome / Edge) mới đọc lại từ đĩa được.": "Only a file tab opened with Open file / Explorer (Chrome / Edge) can be reloaded from disk.",
   "“{name}” khớp với bản trên đĩa.": "“{name}” matches the disk copy.",
   "“{name}” đã bị sửa bên ngoài sau lần mở / lưu gần nhất. Ghi đè bản trên đĩa bằng bản của bạn?": "“{name}” was changed outside since it was last opened / saved. Overwrite the disk copy with yours?",
-  "Chưa lưu “{name}” — bấm để chọn: đọc lại / giữ bản của bạn / so sánh.": "“{name}” not saved — click to choose: reload / keep yours / compare.",
   "🔄 Làm mới": "🔄 Refresh",
   "Làm mới từ đĩa: đọc lại mọi tab file (kể cả tab chưa đọc lại sau F5) và các folder đang mở trong Explorer": "Refresh from disk: re-read every file tab (including tabs not read again since F5) and the folders open in Explorer",
   "{names} cần bạn cho phép đọc lại từ đĩa — bấm vào đây.": "{names} need your permission to be read from disk again — click here.",
@@ -4796,6 +4803,79 @@ I18n.add({
   "Không quét được symbol: {msg}": "Could not scan symbols: {msg}",
   "Symbol cả folder + Alt+F12: 3 tab JS / SQL / CSS": "Folder symbols + Alt+F12: 3 tabs JS / SQL / CSS",
   "Go to definition: tên trùng, tên không có định nghĩa": "Go to definition: duplicate names, a name without a definition",
+});
+// English strings of phase 20 used by the main file.
+I18n.add({
+  "⇄ Thay tất cả…": "⇄ Replace all…",
+  "Xem trước mọi chỗ sẽ thay, bỏ chọn chỗ không muốn rồi mới áp dụng — không ghi ra đĩa (Ctrl+Enter trong ô Thay)": "Preview every change, untick the ones you do not want, then apply — nothing is written to disk (Ctrl+Enter in the Replace box)",
+  "Xem trước rồi thay trong file này": "Preview, then replace in this file",
+  "Xem trước thay thế trong 2 file (bỏ chọn được từng chỗ)": "Preview replace in 2 files (untick single matches)",
+  "Xem trước thay thế: regex khớp rỗng, emoji, nhiều dòng": "Preview replace: zero-length regex, emoji, many lines",
+  "bản gốc lớn hơn {mb} MB nên không giữ trong bộ nhớ": "the base copy is over {mb} MB, so it is not kept in memory",
+  "các bản gốc vượt {mb} MB nên bản gốc của tab này đã được bỏ": "the base copies exceed {mb} MB, so the one of this tab was dropped",
+  "không còn bản gốc (tab được khôi phục sau khi tải lại trang)": "no base copy any more (the tab was restored after a page reload)",
+  "⚠ {names} đã bị sửa bên ngoài trong khi tab có thay đổi chưa lưu — bấm để chọn: hợp nhất / đọc lại / giữ bản của bạn / so sánh.": "⚠ {names} changed outside while the tab has unsaved edits — click to choose: merge / reload / keep yours / compare.",
+  "Chưa lưu “{name}” — bấm để chọn: hợp nhất / đọc lại / giữ bản của bạn / so sánh.": "“{name}” not saved — click to choose: merge / reload / keep yours / compare.",
+  "Không hợp nhất tự động được: {why} — đang so sánh 2 bên.": "Cannot merge automatically: {why} — comparing both sides instead.",
+  "⇆ Hợp nhất bản của tôi với bản trên đĩa (3 chiều)": "⇆ Merge mine with the copy on disk (3-way)",
+  "File đổi trên đĩa: hợp nhất tự động 2 bên sửa khác dòng": "File changed on disk: both sides edited different lines, merged",
+  "File đổi trên đĩa: 2 bên sửa cùng dòng, xoá đối đầu sửa": "File changed on disk: same line edited, delete against edit",
+  "Mẫu không gian làm việc: mở (Log, CSV, API… hoặc mẫu của tôi)…": "Workspace template: open (Log, CSV, API… or my own)…",
+  "Mẫu không gian làm việc: lưu / đổi tên / nhân bản / xoá…": "Workspace template: save / rename / duplicate / delete…",
+  "Mẫu không gian làm việc: danh sách + lưu từ tab đang mở": "Workspace templates: list + save from the open tabs",
+});
+// English strings of phases 21–25 used by the main file.
+I18n.add({
+  "Sinh dữ liệu: 3 bảng có khoá ngoại từ CREATE TABLE": "Generate data: 3 tables with foreign keys from CREATE TABLE",
+  "Sinh dữ liệu: ca lỗi cố ý + khoá trỏ vòng (có báo lỗi)": "Generate data: deliberate mistakes + a key cycle (reported)",
+  "Sinh dữ liệu từ JSON mẫu, có họ tên Việt": "Generate data from a JSON sample, with Vietnamese names",
+  "Sinh dữ liệu theo quy tắc (DDL · JSON · khoá ngoại)": "Generate data by rules (DDL · JSON · foreign keys)",
+  "Sinh dữ liệu theo quy tắc từng cột (CREATE TABLE / JSON / danh sách cột), có khoá ngoại và ca lỗi": "Generate data with a rule per column (CREATE TABLE / JSON / column list), foreign keys and deliberate mistakes",
+  "Recipe cho nhiều file: chọn trường → che → CSV (có 1 file hỏng)": "Recipe over many files: pick fields → mask → CSV (1 broken file)",
+  "Đối soát: sao kê vs sổ, gom theo mã lệnh, sai số 1": "Reconcile: statement vs ledger, grouped by order, tolerance 1",
+  "Đối soát 1:1: khoá trùng / rỗng, ngày hỏng, khác đơn vị tiền (có lỗi)": "Reconcile 1:1: repeated / empty keys, bad date, other currency (with errors)",
+  "Đối soát 2 bảng (1:1 · gom nhóm SUM / COUNT · sai số)": "Reconcile 2 tables (1:1 · groups with SUM / COUNT · tolerance)",
+  "Đối soát 2 bảng: khớp / lệch / chỉ 1 bên / cần kiểm tra, có sai số và gom nhóm": "Reconcile 2 tables: match / different / one side only / to check, with tolerance and groups",
+  "Trace 3 service: lỗi, retry, timeout, SQL, waterfall": "Trace across 3 services: error, retry, timeout, SQL, waterfall",
+  "Trace có vấn đề: lệch đồng hồ, thiếu response, dòng không ID": "Trace with problems: clock skew, missing response, lines without an ID",
+  "Trace: lỗi · độ trễ P50/P95/P99 · waterfall": "Trace: errors · latency P50/P95/P99 · waterfall",
+  "Trace: gộp ≤ 8 log theo traceId / requestId, xem lỗi, độ trễ P50/P95/P99 và waterfall": "Trace: join ≤ 8 logs by traceId / requestId, see errors, latency P50/P95/P99 and a waterfall",
+  "Dashboard: đường, cột, tròn, bảng từ 1 CSV": "Dashboard: line, column, pie and table from one CSV",
+  "Dashboard có vấn đề: ngày thiếu, chữ trong cột số, giá trị âm, cột không có": "Dashboard with problems: missing dates, text in a number column, negative values, a lost column",
+  "📊 Dashboard: biểu đồ + bảng tổng hợp": "📊 Dashboard: charts + summary tables",
+  "Dashboard: biểu đồ đường, cột, tròn, phân tán và bảng tổng hợp từ CSV / JSON / xlsx / kết quả SQL": "Dashboard: line, column, pie and scatter charts and summary tables from CSV / JSON / xlsx / a SQL result",
+  "Kho ghi chú: 5 ghi chú liên kết, tag, checklist, Backlinks, đồ thị": "Knowledge base: 5 linked notes, tags, checklist, backlinks, graph",
+  "Kho ghi chú: tên trùng, liên kết thiếu / đã xoá, [[…]] trong code": "Knowledge base: shared names, missing / deleted targets, [[…]] inside code",
+  "🕸 Đồ thị liên kết ghi chú": "🕸 Note link graph",
+  "Ghi chú hôm nay (Daily Notes)": "Today's note (Daily Notes)",
+  "Kho ghi chú: tìm toàn văn, Backlinks, tag, checklist chưa xong": "Knowledge base: full-text search, backlinks, tags, open checklist items",
+  "Chèn liên kết tới ghi chú [[…]]": "Insert a link to a note [[…]]",
+  "Đồ thị liên kết ghi chú": "Note link graph",
+  "Xuất ghi chú thành website HTML offline (ZIP)…": "Export notes as an offline HTML site (ZIP)…",
+  "Ghi chú “{name}” không có tiêu đề “{head}”.": "Note “{name}” has no heading “{head}”.",
+  "Tạo ghi chú “{name}”": "Create note “{name}”",
+  "“{name}” trỏ tới ghi chú nào?": "Which note does “{name}” point to?",
+  "Ghi chú “{name}” đã bị xoá — chọn đích khác hoặc tạo mới.": "Note “{name}” was deleted — choose another target or create a new one.",
+  "Chưa có ghi chú “{name}”. Tạo mới?": "There is no note “{name}” yet. Create it?",
+  "{n} ghi chú cùng tên — bấm để chọn": "{n} notes share this name — click to choose",
+  "Ghi chú đã bị xoá — bấm để chọn đích khác": "The note was deleted — click to choose another target",
+  "Chưa có ghi chú này — bấm để tạo": "No such note yet — click to create it",
+  "Mở một ghi chú trước — liên kết [[…]] chỉ dùng trong ghi chú.": "Open a note first — [[…]] links work in notes only.",
+  "Chèn liên kết tới ghi chú nào?": "Link to which note?",
+  "Đã xoá ghi chú “{name}”. Bấm vào đây để khôi phục (tới khi tải lại trang).": "Deleted note “{name}”. Click here to bring it back (until the page is reloaded).",
+  "✔ Đã khôi phục ghi chú “{name}”.": "✔ Restored note “{name}”.",
+  "Khôi phục ghi chú": "Restore the note",
+  "Kho ghi chú": "Knowledge base",
+  "Kho ghi chú — tìm toàn văn, Backlinks, tag, checklist chưa xong, ghi chú hôm nay": "Knowledge base — full-text search, backlinks, tags, open checklist items, today's note",
+  "Tìm trong mọi ghi chú…": "Search all notes…",
+  "API Test Studio: 3 request, so UAT ⇄ Production từ 2 HAR": "API Test Studio: 3 requests, UAT ⇄ Production from 2 HAR files",
+  "API Test Studio: nhập Postman Collection (script bị bỏ, token thành biến)": "API Test Studio: import a Postman Collection (scripts dropped, token → variable)",
+  "API Test Studio có lỗi: thiếu biến, JSON hỏng, schema hỏng, không có thời gian": "API Test Studio with errors: missing variable, broken JSON, broken schema, no timing",
+  "API Test Studio: soạn request, kiểm response, so 2 môi trường": "API Test Studio: write requests, check responses, compare 2 environments",
+  "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường (không gửi request)": "API Test Studio: import cURL / .http / HAR / OpenAPI / Postman, set expectations, compare responses of 2 environments (sends nothing)",
+  "{n} tab kết quả của ghi chú này đã sửa tay sẽ bị đóng và bỏ. Khoá lại?": "{n} hand-edited result tabs of this note will be closed and dropped. Lock it?",
+  "Chưa xoá ghi chú nào từ lúc mở trang.": "No note was deleted since the page was opened.",
+  "Khôi phục ghi chú vừa xoá (tới khi tải lại trang)…": "Restore a deleted note (until the page is reloaded)…",
 });
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
@@ -6854,6 +6934,7 @@ const OutputOps = (() => {
     "fix-detail": { label: "FIX → Chi tiết message", group: "Log", lang: "JSON", live: true, pane: true, run: (t, c) => FixDetailOp.run(t, c) },
     "fix-lifecycle": { label: "FIX → Vòng đời lệnh + sơ đồ", group: "Log", lang: "Markdown", live: true, pane: true, run: power("fixLifecycle") },
     "log-patterns": { label: "Gom mẫu log + so 2 log", group: "Log", lang: "CSV", live: false, pane: true, run: power("logPatterns") },
+    "trace-latency": { label: "Trace: lỗi · độ trễ P50/P95/P99 · waterfall", group: "Log", lang: "CSV", live: false, pane: true, run: power("traceLatency") },
     "log-merge": { label: "Gộp log theo thời gian + histogram", group: "Log", lang: "Log", live: false, pane: true, run: power("logMerge") },
     "swift-detail": { label: "SWIFT MT → Chi tiết + kiểm cấu trúc", group: "Log", lang: "JSON", live: true, pane: true, run: power("swiftDetail") },
     "tree": { label: "Cây JSON / XML", group: "Dữ liệu", lang: "Plain Text", live: true, pane: true, run: (t, c) => DataOps.tree(t, c) },
@@ -6886,7 +6967,12 @@ const OutputOps = (() => {
     "sql-query": { label: "SQL trên các tab CSV / JSON · file SQLite", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("sqlQuery") },
     "fake-data": { label: "Dữ liệu giả (JSON Schema / theo cột)", group: "Dữ liệu", lang: c => PowerTools.state(c.id, "fake-data").v?.format === "csv" ? "CSV" : "JSON", live: true, pane: true, run: power("fakeData") },
     "office": { label: "Xem xlsx / docx (chỉ đọc)", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("office") },
+    "data-gen": { label: "Sinh dữ liệu theo quy tắc (DDL · JSON · khoá ngoại)", group: "Dữ liệu", lang: c => ({ csv: "CSV", sql: "SQL", jsonl: "Plain Text" })[PowerTools.state(c.id, "data-gen").v?.format] || "JSON", live: true, pane: true, run: power("dataGen") },
     "table-compare": { label: "So sánh 2 bảng theo khoá + Match & Fill", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("tableCompare") },
+    "reconcile": { label: "Đối soát 2 bảng (1:1 · gom nhóm SUM / COUNT · sai số)", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("reconcile") },
+    "note-graph": { label: "🕸 Đồ thị liên kết ghi chú", group: "Ghi chú", lang: "Plain Text", live: false, pane: true, run: power("noteGraph") },
+    "api-studio": { label: "API Test Studio: soạn request, kiểm response, so 2 môi trường", group: "Công cụ dev", lang: "Markdown", live: true, pane: true, run: power("apiStudio") },
+    "dashboard": { label: "📊 Dashboard: biểu đồ + bảng tổng hợp", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("dashboard") },
     "template-fill": { label: "Mẫu + bảng → text", group: "Dữ liệu", lang: same, live: true, pane: true, run: power("templateFill"), alsoReads: id => typeof TemplateOp === "undefined" ? null : TemplateOp.dataOf(id) },
     "table-ops": { label: "Phép bảng: chuyển vị · pivot · unpivot · bỏ trùng", group: "Dữ liệu", lang: c => c.lang === "TSV" ? "TSV" : "CSV", live: true, run: tool("table-ops") },
     "jsonl": { label: "JSONL / NDJSON: từng dòng ⇄ JSON array → bảng", group: "Dữ liệu", lang: c => ({ array: "JSON", csv: "CSV" })[PowerTools.state(c.id, "jsonl").mode] || "Plain Text", live: true, run: tool("jsonl") },
@@ -6945,7 +7031,7 @@ const ShareState = (() => {
 })();
 // Find in files, pure: regex from the options, every match with line / col, replacement edits ($1, $<name>, \n), folder skip rules and a time-sliced loop.
 const FindCore = (() => {
-  const LIMITS = { fileBytes: 5 * 1024 * 1024, files: 20000, shownHits: 2000, countPerFile: 100000 };
+  const LIMITS = { fileBytes: 5 * 1024 * 1024, files: 20000, shownHits: 2000, countPerFile: 100000, editsPerFile: 200000 };
   // Letters incl. Vietnamese (Latin-1 … Latin Extended-B, Latin Extended Additional): \b alone is ASCII-only.
   const WORD = /[0-9A-Za-z_À-ɏḀ-ỿ]/.source, isWord = new RegExp("^" + WORD + "$");
   const HEAVY_DIRS = new Set([".git", "node_modules"]);
@@ -6959,6 +7045,9 @@ const FindCore = (() => {
     if (o.word) src = (o.regex || isWord.test(q[0]) ? "(?<!" + WORD + ")" : "") + "(?:" + src + ")" + (o.regex || isWord.test(q.slice(-1)) ? "(?!" + WORD + ")" : "");
     return new RegExp(src, "gm" + (o.matchCase ? "" : "i"));
   }
+
+  // Step over a zero-length match; a surrogate pair (emoji) counts as one character, so nothing is inserted between its halves.
+  const step = (text, at) => at + (/^[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(text.substr(at, 2)) ? 2 : 1);
 
   function lineStarts(text) {
     const s = [0];
@@ -6981,7 +7070,7 @@ const FindCore = (() => {
     let count = 0, starts = null, li = -1, lineEnd = 0;
     re.lastIndex = 0;
     for (let m; (m = re.exec(text));) {
-      if (m[0] === "") re.lastIndex++;
+      if (m[0] === "") re.lastIndex = step(text, m.index);
       if (++count >= LIMITS.countPerFile) return { count, more: true, hits };
       if (hits.length >= keep) continue;
       starts ??= lineStarts(text);
@@ -7008,15 +7097,23 @@ const FindCore = (() => {
     });
   }
 
-  // → [{ from, to, insert }] for one CodeMirror transaction (each match its own change, so undo and cursors stay sane).
-  function edits(text, re, repl, regex) {
+  // → [{ from, to, insert }] for one CodeMirror transaction (each match its own change, so undo and cursors stay sane); null when there are more than `max`.
+  function edits(text, re, repl, regex, max = Infinity) {
     const out = [], r = regex ? unescape(repl) : repl;
     re.lastIndex = 0;
     for (let m; (m = re.exec(text));) {
-      if (m[0] === "") re.lastIndex++;
+      if (m[0] === "") re.lastIndex = step(text, m.index);
+      if (out.length >= max) return null;
       out.push({ from: m.index, to: m.index + m[0].length, insert: regex ? expand(m, r) : r });
     }
     return out;
+  }
+
+  // Before / after of one edit for the preview: context on its first and last line, long parts cut; "cut" = text left out in front.
+  function editRow(text, starts, e, ctx = 60, long = 400) {
+    const k = lineIndex(starts, e.from), a = Math.max(starts[k], e.from - ctx), end = text.indexOf("\n", e.to), b = Math.min(end < 0 ? text.length : end, e.to + ctx);
+    const clip = s => s.length > long ? own(s.slice(0, long)) + "…" : own(s);
+    return { line: k + 1, col: e.from - starts[k], pre: own(text.slice(a, e.from)), old: clip(text.slice(e.from, e.to)), neu: clip(e.insert), post: own(text.slice(e.to, b)), cut: a > starts[k] };
   }
 
   const skipDir = (name, heavy) => !heavy && HEAVY_DIRS.has(name);
@@ -7035,7 +7132,7 @@ const FindCore = (() => {
     return done;
   }
 
-  return { LIMITS, compile, matches, expand, edits, unescape, skipDir, binaryName, sliced, lineStarts, lineIndex };
+  return { LIMITS, compile, matches, expand, edits, editRow, unescape, skipDir, binaryName, sliced, lineStarts, lineIndex };
 })();
 // Copy as HTML / print, pure: text + highlight ranges → one <pre> with inline styles (mail and Word drop <style> blocks and classes).
 const HtmlExport = (() => {
@@ -8228,6 +8325,62 @@ ${body(40)}
     "log-patterns-no-time": "Gom mẫu log không có giờ, thiếu log để so (báo ⚠)",
     "go-to-definition": "Symbol cả folder + Alt+F12: 3 tab JS / SQL / CSS",
     "go-to-definition-missing": "Go to definition: tên trùng, tên không có định nghĩa",
+  };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 20 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/phase-20-demos.js).
+(() => {
+  const LIST = {
+    "replace-preview": "Xem trước thay thế trong 2 file (bỏ chọn được từng chỗ)",
+    "replace-preview-empty-match": "Xem trước thay thế: regex khớp rỗng, emoji, nhiều dòng",
+    "disk-merge": "File đổi trên đĩa: hợp nhất tự động 2 bên sửa khác dòng",
+    "disk-merge-conflict": "File đổi trên đĩa: 2 bên sửa cùng dòng, xoá đối đầu sửa",
+    "workspace-templates": "Mẫu không gian làm việc: danh sách + lưu từ tab đang mở",
+  };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 21 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/phase-21-demos.js).
+(() => {
+  const LIST = {
+    "reconcile-group": "Đối soát: sao kê vs sổ, gom theo mã lệnh, sai số 1",
+    "reconcile-errors": "Đối soát 1:1: khoá trùng / rỗng, ngày hỏng, khác đơn vị tiền (có lỗi)",
+    "recipe-batch": "Recipe cho nhiều file: chọn trường → che → CSV (có 1 file hỏng)",
+    "data-gen-ddl": "Sinh dữ liệu: 3 bảng có khoá ngoại từ CREATE TABLE",
+    "data-gen-errors": "Sinh dữ liệu: ca lỗi cố ý + khoá trỏ vòng (có báo lỗi)",
+    "data-gen-sample": "Sinh dữ liệu từ JSON mẫu, có họ tên Việt",
+  };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 22 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/phase-22-demos.js).
+(() => {
+  const LIST = {
+    "trace-latency": "Trace 3 service: lỗi, retry, timeout, SQL, waterfall",
+    "trace-latency-errors": "Trace có vấn đề: lệch đồng hồ, thiếu response, dòng không ID",
+  };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 23 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/phase-23-demos.js).
+(() => {
+  const LIST = {
+    "dashboard-sales": "Dashboard: đường, cột, tròn, bảng từ 1 CSV",
+    "dashboard-errors": "Dashboard có vấn đề: ngày thiếu, chữ trong cột số, giá trị âm, cột không có",
+  };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 24 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/phase-24-demos.js).
+(() => {
+  const LIST = {
+    "knowledge-base": "Kho ghi chú: 5 ghi chú liên kết, tag, checklist, Backlinks, đồ thị",
+    "knowledge-base-broken": "Kho ghi chú: tên trùng, liên kết thiếu / đã xoá, [[…]] trong code",
+  };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 25 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/phase-25-demos.js).
+(() => {
+  const LIST = {
+    "api-studio": "API Test Studio: 3 request, so UAT ⇄ Production từ 2 HAR",
+    "api-postman": "API Test Studio: nhập Postman Collection (script bị bỏ, token thành biến)",
+    "api-studio-broken": "API Test Studio có lỗi: thiếu biến, JSON hỏng, schema hỏng, không có thời gian",
   };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
@@ -9609,7 +9762,7 @@ const CmSetup = (() => {
       comp.vim.of([]), comp.keys.of([]), comp.aids.of([]), comp.writing.of([]),
       V.lineNumbers(), V.highlightActiveLineGutter(), V.highlightSpecialChars(), K.history(), L.foldGutter(),
       V.drawSelection(), V.dropCursor(), S.EditorState.allowMultipleSelections.of(true), L.indentOnInput(),
-      L.bracketMatching(), A.closeBrackets(), A.autocompletion(), V.rectangularSelection({ eventFilter: e => e.altKey && e.shiftKey }),
+      L.bracketMatching(), A.closeBrackets(), A.autocompletion(), S.EditorState.languageData.of(() => [{ autocomplete: NoteLinks.complete }]), V.rectangularSelection({ eventFilter: e => e.altKey && e.shiftKey }),
       V.EditorView.clickAddsSelectionRange.of(e => e.altKey || e.ctrlKey || e.metaKey), L.indentUnit.of(indent || "  "),
       V.highlightActiveLine(), F.highlightSelectionMatches(), F.search({ top: true }),
       V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, { key: "Tab", run: v => TextFormatBar.tableTab(v, false) }, { key: "Shift-Tab", run: v => TextFormatBar.tableTab(v, true) }, K.indentWithTab]),
@@ -9660,12 +9813,77 @@ const LangLoader = (() => {
 
   return { apply, support };
 })();
+// [[Note name]] links, pure (node test): name → key, names used in a text, front matter (aliases / tags), key → note ID kept per note ("refs"), and the ID remap of a profile import.
+const NoteRefs = (() => {
+  const MAX = 500, BAD = new Set(["__proto__", "constructor", "prototype"]);
+  const LINK = /\[\[([^[\]|#\\\n]{1,200})(?:#[^[\]|\n]{0,200})?(?:\\?\|[^[\]\n]{0,300})?\]\]/g;
+  const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+  const key = name => String(name ?? "").normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ").replace(/\.(?:md|markdown|txt)$/, "");
+  // Links inside code count too: an extra remembered ID is harmless, a missed one would break a link.
+  function names(text) { const out = new Set(); for (const m of String(text).matchAll(LINK)) { const k = key(m[1]); if (k && !BAD.has(k)) out.add(k); } return out; }
+
+  // refs from storage / a profile file → { key: id }.
+  function clean(o) {
+    const out = {};
+    if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o).slice(0, MAX)) if (k && k.length <= 200 && !BAD.has(k) && typeof v === "string" && v) out[k] = v.slice(0, 80);
+    return Object.keys(out).length ? out : null;
+  }
+
+  // Leading "---" block with aliases / tags ("a, b", "[a, b]" or "- a" lines); lines = its height, 0 = none.
+  function front(text) {
+    const none = { lines: 0, aliases: [], tags: [] }, t = String(text).slice(0, 8000);
+    if (!/^---[ \t]*\r?\n/.test(t)) return none;
+    const L = t.split(/\r?\n/), end = L.findIndex((s, i) => i > 0 && /^---[ \t]*$/.test(s));
+    if (end < 2 || end > 60 || !L.slice(1, end).some(s => /^[\w-]+[ \t]*:/.test(s))) return none;
+    const out = { lines: end + 1, aliases: [], tags: [] }, trim = s => s.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+    let into = null;
+    for (const s of L.slice(1, end)) {
+      const m = /^([\w-]+)[ \t]*:(.*)$/.exec(s), li = /^[ \t]*-[ \t]+(.+)$/.exec(s);
+      if (m) {
+        into = { alias: out.aliases, aliases: out.aliases, tag: out.tags, tags: out.tags }[m[1].toLowerCase()] || null;
+        if (into) into.push(...m[2].trim().replace(/^\[(.*)\]$/, "$1").split(",").map(trim).filter(Boolean));
+      } else if (li && into) into.push(trim(li[1]));
+    }
+    out.aliases = out.aliases.slice(0, 50); out.tags = out.tags.map(x => x.replace(/^#/, "").toLowerCase()).filter(x => /^[\p{L}\p{N}_/-]+$/u.test(x)).slice(0, 50);
+    return out;
+  }
+
+  // → { id } | { gone: id } (it was linked, the note was deleted) | { many: ids } | { none: true }. byName / byAlias: key → ids; a name wins over an alias.
+  function resolve(refs, k, has, byName, byAlias) {
+    const id = own(refs, k);
+    if (id) return has(id) ? { id } : { gone: id };
+    const a = byName(k), list = a.length ? a : byAlias(k);
+    return list.length === 1 ? { id: list[0] } : list.length ? { many: list } : { none: true };
+  }
+
+  // Profile merge: links of the imported notes keep pointing at the notes they came with (ids: old → new ID), links of the current notes at the ones they reached before. → { notes, changed: current notes to write again }.
+  function imported(inc, out, cur, ids) {
+    const at = id => ids.get(id) || id, group = list => { const m = new Map(); for (const n of list) { const k = key(n.name); m.set(k, [...(m.get(k) || []), n.id]); } return m; };
+    // The one note a name reaches: by name, else by alias.
+    const ownerIn = list => { const by = group(list), al = new Map(); for (const n of list) if (!n.sealed) for (const a of front(n.text).aliases) { const k = key(a); al.set(k, [...new Set([...(al.get(k) || []), n.id])]); } return k => { const l = by.get(k) || al.get(k) || []; return l.length === 1 ? l[0] : undefined; }; };
+    const incOne = ownerIn(inc), curOne = ownerIn(cur), incIds = new Set(inc.map(n => n.id)), fresh = new Set(out.map(n => key(n.name))), written = new Set(out.map(n => n.id));
+    const notes = out.map(n => {
+      const src = inc.find(x => at(x.id) === n.id) || n, refs = { ...n.refs };
+      if (!n.sealed) for (const k of names(n.text)) { const id = own(src.refs, k), one = incOne(k); if (id) refs[k] = incIds.has(id) ? at(id) : id; else if (one) refs[k] = at(one); }
+      return { ...n, refs: clean(refs) || undefined };
+    });
+    const changed = cur.filter(n => !n.sealed && !written.has(n.id)).map(n => {
+      const refs = { ...n.refs };
+      let hit = false;
+      for (const k of names(n.text)) { const one = own(refs, k) ? undefined : curOne(k); if (one && (fresh.has(k) || written.has(one))) { refs[k] = one; hit = true; } }
+      return hit ? { ...n, refs: clean(refs) } : null;
+    }).filter(Boolean);
+    return { notes, changed };
+  }
+
+  return { key, names, clean, front, resolve, imported, own };
+})();
 // Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text) | image (ImageTab picture, no text) | pdf (PdfTab document, no text).
 const Docs = (() => {
   const all = new Map(), listeners = [];
   const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf", "archive", "githist"];
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const emit = (type, doc) => listeners.forEach(f => f(type, doc));
+  const emit = (type, doc) => [...listeners].forEach(f => f(type, doc));
 
   function create(init) {
     const text = typeof init.text === "string" ? init.text : "";
@@ -9675,13 +9893,15 @@ const Docs = (() => {
       text, state: null, handle: init.handle || null, dirty: !!init.dirty, edited: !!init.edited, readOnly: !!init.readOnly, stale: !!init.stale && !!init.handle,
       eol: init.eol === "\r\n" || init.eol === "\r" ? init.eol : "\n", eolMixed: !!init.eolMixed, eolList: typeof init.eolList === "string" ? init.eolList : null, bom: !!init.bom,
       bigStart: Number.isFinite(init.bigStart) ? init.bigStart : null,
-      disk: init.disk && Number.isFinite(init.disk.size) && Number.isFinite(init.disk.mod) ? { size: init.disk.size, mod: init.disk.mod } : null,
+      disk: init.disk && Number.isFinite(init.disk.size) && Number.isFinite(init.disk.mod) ? { size: init.disk.size, mod: init.disk.mod } : null, diskGuess: !!init.diskGuess,
       enc: [...Encoding.WRITABLE, ...Encoding.READ_ONLY].includes(init.enc) ? init.enc : "utf-8", link: init.link && typeof init.link.src === "string" ? { src: init.link.src, op: init.link.op, ...(init.link.opts && typeof init.link.opts === "object" ? { opts: init.link.opts } : {}) } : null,
       updated: +init.updated || Date.now(), pending: init.pending ?? true, scrollTop: 0, langApplied: null, pinned: !!init.pinned, hex: !!init.hex,
       cloneOf: init.kind === "clone" ? init.cloneOf : null, marks: BookmarkLines.clean(init.marks), marksLive: false, spell: typeof init.spell === "boolean" ? init.spell : undefined,
       // File opened from a Drive / OneDrive link: where Save writes back (CloudDrive.save).
       remote: init.remote && typeof init.remote.kind === "string" ? { ...init.remote } : null,
       detected: LangDetect.detect(init.name, text),
+      // Notes: link name → note ID (NoteLinks), local date of a daily note.
+      refs: NoteRefs.clean(init.refs), daily: /^\d{4}-\d\d-\d\d$/.test(init.daily) ? init.daily : null,
     };
     all.set(doc.id, doc);
     emit("create", doc);
@@ -9768,7 +9988,7 @@ const Docs = (() => {
   // Folder / recycle bin tabs: an item list, no text.
   // Tabs without text, drawn by their own module (lists and the settings page).
   const isList = d => ["folder", "trash", "results", "settings", "image", "pdf", "archive", "githist"].includes(d?.kind);
-  return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => listeners.push(f) };
+  return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => { listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; } };
 })();
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
 const StatusBar = (() => {
@@ -10193,7 +10413,7 @@ const Views = (() => {
       for (const c of Docs.family(doc).slice(1)) { detach(c.id); Docs.remove(c.id); }
       // Notes stay in Docs (reopened by id); texts over 5 MB are not kept for reopening.
       const text = doc.kind === "note" ? "" : Docs.text(doc);
-      if (text.length <= 5e6 && !PreviewPane.isPreview(doc) && !Docs.isList(doc)) closed.push({ id, gi: where(id), kind: doc.kind, name: doc.name, lang: doc.lang, text, handle: doc.handle, stale: doc.stale, eol: doc.eol, bom: doc.bom, dirty: doc.dirty, readOnly: doc.readOnly, disk: doc.disk });
+      if (text.length <= 5e6 && !PreviewPane.isPreview(doc) && !Docs.isList(doc)) closed.push({ id, src: doc.link?.src, gi: where(id), kind: doc.kind, name: doc.name, lang: doc.lang, text, handle: doc.handle, stale: doc.stale, eol: doc.eol, bom: doc.bom, dirty: doc.dirty, readOnly: doc.readOnly, disk: doc.disk });
       if (closed.length > 20) closed.shift();
     }
     detach(id);
@@ -10201,6 +10421,9 @@ const Views = (() => {
     changed();
     return true;
   }
+
+  // Tabs that must not come back: a deleted note, results of a note that was locked.
+  const forget = ids => { for (let i = closed.length - 1; i >= 0; i--) if (ids.has(closed[i].id) || ids.has(closed[i].src)) closed.splice(i, 1); };
 
   function reopen() {
     const s = closed.pop();
@@ -10282,7 +10505,7 @@ const Views = (() => {
   }) });
 
   return {
-    init, setLayout, add, open, activate, close, reopen, togglePin, closeMany, move, shift, swap, where, other, activeDoc, applyEffect, replaceText,
+    init, setLayout, add, open, activate, close, reopen, forget, togglePin, closeMany, move, shift, swap, where, other, activeDoc, applyEffect, replaceText,
     revealLine, applySettings, snapshot, refresh, renderAll: () => groups.forEach(refresh), focus: i => setFocused(Math.min(Math.max(i | 0, 0), count - 1)),
     activeView: (i = focused) => groups[i].view, tabsOf: i => [...groups[i].tabs], groups,
     get focused() { return focused; }, get count() { return count; }, get layout() { return layout; }, onChange: f => listeners.push(f), onLint: f => lintFns.push(f),
@@ -10894,6 +11117,8 @@ const MdInline = (() => {
     safeOpen: /<(u|sub|sup|mark|span)(?:\s+style="([^"\n]{1,120})")?>/iy,
     safeClose: /<\/(u|sub|sup|mark|span)>/iy,
     fnRef: /\[\^([\w-]{1,32})\](?!:)/y,
+    wiki: /\[\[(([^[\]|#\\\n]{1,200})(?:#[^[\]|\n]{0,200})?)(?:\\?\|([^[\]\n]{1,300}))?\]\]/y,
+    tag: /#([\p{L}_][\p{L}\p{N}_/-]{0,63})/uy, plainTag: /[^\\`<!\[\]*_~\n&hHwW#]+/y,
   };
   const SAFE_COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\)|[a-z]{3,20})$/i;
   function safeStyle(raw) {
@@ -10938,13 +11163,15 @@ const MdInline = (() => {
         else if (it.fmtRaw !== undefined) push(arr, it.fmtRaw);
         else if (it.leaf) arr.push(it.leaf);
         else if (depth >= MAX_DEPTH || (inA && it.t === "a")) { work.push([it.next, arr, depth, inA], [it.first, arr, depth, inA]); break; }
-        else { const node = { t: it.t, c: [] }; if (it.a) node.a = it.a; arr.push(node); work.push([it.next, arr, depth, inA], [it.first, node.c, depth + 1, inA || it.t === "a"]); break; }
+        else { const node = { t: it.t, c: [] }; if (it.a) node.a = it.a; if (it.wiki !== undefined) { node.wiki = it.wiki; node.at = it.at; } arr.push(node); work.push([it.next, arr, depth, inA], [it.first, node.c, depth + 1, inA || it.t === "a"]); break; }
       }
     }
     return root;
   }
 
-  function parse(src, refs = {}, fnDefs = null) {
+  // wiki: also read [[Note|label]] and #tag (nodes carry their offset `at` in src).
+  function parse(src, refs = {}, fnDefs = null, wiki = false) {
+    const plain = wiki ? RX.plainTag : RX.plain;
     const head = { next: null }, brackets = [], fmts = [], noCode = new Set();
     let tail = head, lastD = null, noComment = false, i = 0, m;
     const add = it => { it.prev = tail; it.next = null; tail.next = it; tail = it; return it; };
@@ -11008,7 +11235,7 @@ const MdInline = (() => {
 
     while (i < src.length) {
       const c = src[i];
-      if ((m = at(RX.plain, src, i))) { addText(m[0]); i += m[0].length; continue; }
+      if ((m = at(plain, src, i))) { addText(m[0]); i += m[0].length; continue; }
       if (c === "\\" && src[i + 1] === "\n") { add({ leaf: { t: "br" } }); i += 2; continue; }
       if (c === "\\" && (m = at(RX.esc, src, i))) { addText(m[1]); i += 2; continue; }
       if (c === "&" && (m = at(RX.ent, src, i)) && entity(m) !== null) { addText(entity(m)); i += m[0].length; continue; }
@@ -11062,6 +11289,11 @@ const MdInline = (() => {
         }
         addText(c); i++; continue;
       }
+      if (wiki && c === "[" && src[i + 1] === "[" && (m = at(RX.wiki, src, i)) && m[2].trim()) {
+        add({ t: "a", a: { href: "#" }, wiki: m[0].slice(2, -2), at: i, first: { s: (m[3] ?? m[1]).trim() } });
+        i += m[0].length; continue;
+      }
+      if (wiki && c === "#" && (isSpace(src[i - 1]) || src[i - 1] === "(") && (m = at(RX.tag, src, i))) { add({ leaf: { t: "span", tag: m[1], at: i, c: [m[0]] } }); i += m[0].length; continue; }
       if (c === "[" && src[i + 1] === "^" && fnDefs && (m = at(RX.fnRef, src, i)) && Object.hasOwn(fnDefs, m[1])) {
         add({ leaf: { t: "sup", a: { class: "fn-ref" }, c: [{ t: "a", a: { href: "#fn-" + m[1] }, c: ["[" + m[1] + "]"] }] } });
         i += m[0].length; continue;
@@ -11092,7 +11324,7 @@ const MdInline = (() => {
 // Markdown (CommonMark + GFM subset) → tree of whitelisted tags; raw HTML is shown as text, every block keeps its 1-based source line for scroll sync.
 const MdRender = (() => {
   const TAGS = {
-    h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class", "id"], pre: [], code: [], hr: [], br: [],
+    h1: ["id"], h2: ["id"], h3: ["id"], h4: ["id"], h5: ["id"], h6: ["id"], p: [], blockquote: [], ul: [], ol: ["start"], li: ["class", "id"], pre: [], code: [], hr: [], br: [],
     table: [], thead: [], tbody: [], tr: [], th: ["align"], td: ["align"], a: ["href", "title"], img: ["src", "alt", "title"], em: [], strong: [], del: [],
     u: [], sub: [], sup: ["class"], mark: ["style"], span: ["style"], details: [], summary: [], div: ["align"], section: ["class"],
     input: ["type", "checked", "disabled"],
@@ -11249,12 +11481,15 @@ const MdRender = (() => {
     return out;
   }
 
+  // Source line of each [[link]] / #tag (`ln`): block line + line breaks before it.
+  function setLines(nodes, raw, line) { for (const x of nodes) if (x && typeof x === "object") { if (x.at !== undefined) x.ln = line + raw.slice(0, x.at).split("\n").length - 1; if (x.c) setLines(x.c, raw, line); } }
+
   // raw → inline children, tight list items lose their <p>, headings get a unique data-slug for #links.
-  function finish(nodes, refs, slugs, fnDefs, tight = false) {
+  function finish(nodes, refs, slugs, fnDefs, tight = false, wiki = false) {
     const out = [];
     for (const n of nodes) {
-      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs, fnDefs); delete n.raw; }
-      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, fnDefs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight);
+      if (n.raw !== undefined) { n.c = MdInline.parse(n.raw, refs, fnDefs, wiki); if (wiki) setLines(n.c, n.raw, n.line); delete n.raw; }
+      else if (n.c && n.t !== "pre" && n.t !== "code") n.c = finish(n.c, refs, slugs, fnDefs, n.t === "ul" || n.t === "ol" ? n.loose === false : n.t === "li" && tight, wiki);
       if (n.t === "li" && n.task !== undefined) { n.c.unshift({ t: "input", a: { type: "checkbox", disabled: "", ...(n.task ? { checked: "" } : {}) } }, " "); delete n.task; }
       delete n.loose;
       if (/^h[1-6]$/.test(n.t)) {
@@ -11269,16 +11504,18 @@ const MdRender = (() => {
     return out;
   }
 
-  // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block.
+  // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block. opts.wiki (notes): [[links]], #tags, and a leading front matter block kept as one read-only code block.
   function parse(text, opts = {}) {
     const L = String(text).replace(/\r\n?/g, "\n").split("\n").map((s, k) => ({ s: s.replace(/^\t+/, t => "    ".repeat(t.length)), n: k + 1 }));
     const refs = {}, fnDefs = {}, runOpts = { ...opts, fnDefs };
-    const nodes = finish(blocks(L, refs, runOpts), refs, new Set(), fnDefs);
-    const defs = Object.values(fnDefs);
+    const head = opts.wiki ? NoteRefs.front(text).lines : 0;
+    const nodes = finish(blocks(head ? L.slice(head) : L, refs, runOpts), refs, new Set(), fnDefs, false, !!opts.wiki);
+    if (head) nodes.unshift({ t: "pre", c: [{ t: "code", lang: "yaml", c: [L.slice(0, head).map(x => x.s).join("\n")] }] });
+    const defs = Object.values(fnDefs), note = d => { const c = MdInline.parse(d.raw, refs, fnDefs, !!opts.wiki); if (opts.wiki) setLines(c, "", d.line); return c; };
     if (defs.length) {
       nodes.push({
         t: "section", a: { class: "footnotes" },
-        c: [{ t: "hr" }, { t: "ol", c: defs.map(d => ({ t: "li", a: { id: "fn-" + d.id }, line: d.line, c: MdInline.parse(d.raw, refs, fnDefs) })) }],
+        c: [{ t: "hr" }, { t: "ol", c: defs.map(d => ({ t: "li", a: { id: "fn-" + d.id }, line: d.line, c: note(d) })) }],
       });
     }
     return nodes;
@@ -11858,6 +12095,20 @@ const MdDomToMd = (() => {
       },
     });
 
+    s.addRule("noteLink", {
+      filter: n => n.nodeName === "A" && n.dataset?.wiki !== undefined,
+      replacement: (_c, n) => {
+        const raw = n.dataset.wiki, bar = raw.search(/\\?\|/), target = bar < 0 ? raw : raw.slice(0, bar), old = bar < 0 ? raw : raw.slice(bar).replace(/^\\?\|/, ""), now = n.textContent.replace(/[[\]\s]+/g, " ").trim();
+        return !now ? "" : now === old.trim() ? "[[" + raw + "]]" : "[[" + target + "|" + now + "]]";
+      },
+    });
+
+    // A bare "|" in a cell would start another column.
+    s.addRule("cellWithPipes", {
+      filter: ["th", "td"],
+      replacement: (content, n) => (n.parentNode.firstElementChild === n ? "| " : " ") + content.replace(/(\\*)\|/g, (m, b) => b.length % 2 ? m : b + "\\|") + " |",
+    });
+
     s.addRule("skipTaskCheckbox", {
       filter: n => n.nodeName === "INPUT" && n.type === "checkbox",
       replacement: () => "",
@@ -12366,7 +12617,7 @@ const PreviewRender = (() => {
 
   // Text first: diagrams not drawn yet show a placeholder and arrive in a second pass.
   function markdown(text, ctx) {
-    const nodes = MdRender.parse(text, { diagram: PreviewKind.fence }), diagrams = [], todo = [];
+    const nodes = MdRender.parse(text, { diagram: PreviewKind.fence, wiki: !!Docs.get(ctx.id) && Docs.root(Docs.get(ctx.id)).kind === "note" }), diagrams = [], todo = [];
     const walk = list => list.forEach(n => { if (n && n.t === "diagram") diagrams.push(n); else if (n && n.c) walk(n.c); });
     walk(nodes);
     let error = null;
@@ -12658,6 +12909,8 @@ const PvMarkdown = (() => {
     if (n.t === "a" && !/^#/.test(el.getAttribute("href") || "#")) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
     if (n.line) el.dataset.line = n.line;
     if (n.slug) el.dataset.slug = n.slug;
+    if (n.wiki !== undefined) el.dataset.wiki = n.wiki;
+    if (n.tag) { el.className = "md-tag"; el.dataset.tag = n.tag; }
     if (n.t === "code" && n.lang) el.dataset.mdLang = n.lang;
     el.append(...(n.c || []).map(build));
     return el;
@@ -12791,7 +13044,17 @@ const PvMarkdown = (() => {
     });
     v.el.addEventListener("click", e => {
       const a = e.target.closest("a");
-      if (!a) return;
+      if (!a) {
+        const tag = e.target.closest(".md-tag");
+        if (tag && (!canEdit() || e.ctrlKey || e.metaKey)) PowerTools.use(() => NotePanel.showTag(tag.dataset.tag));
+        return;
+      }
+      if (a.dataset.wiki !== undefined) {
+        e.preventDefault();
+        // Touch has no Ctrl key: a tap on a note link always opens it.
+        if (!canEdit() || e.ctrlKey || e.metaKey || SidePanelList.coarse()) NoteLinks.follow(v.srcId, a.dataset.wiki);
+        return;
+      }
       const href = a.getAttribute("href") || "";
       if (canEdit() && !e.ctrlKey && !e.metaKey) { e.preventDefault(); return; }
       if (href.startsWith("#")) { e.preventDefault(); jump(v, a); }
@@ -12809,6 +13072,7 @@ const PvMarkdown = (() => {
       if (flushed) pushNow();
       v.last = d;
       const built = d.empty ? [] : d.nodes.map(build), src = Docs.get(v.srcId);
+      built.forEach(el => NoteLinks.decorate(el, v.srcId));
       v.el.replaceChildren(...built);
       syncEditable();
       v.blk = d.empty && !src ? null : MdBlockEdit.index(built, d.empty ? [] : d.nodes, d.src ?? (src ? Docs.text(src) : ""));
@@ -16288,7 +16552,7 @@ const OutputLink = (() => {
     const parts = [T("✔ {op} → View {n}.", { op: T(op.label), n: Views.where(out.id) + 1 })];
     if (op.live === true) parts.push(T("Sửa nguồn là tab kết quả tự cập nhật."));
     parts.push(...r.notes);
-    if (r.fixes.length) parts.push(T("Đã tự sửa {n} lỗi ở tab nguồn — bấm để xem danh sách.", { n: r.fixes.length }));
+    if (r.fixes.length) parts.push(r.fixNote || T("Đã tự sửa {n} lỗi ở tab nguồn — bấm để xem danh sách.", { n: r.fixes.length }));
     StatusBar.msg(parts.join(" "), r.tone || (r.fixes.length ? "warn" : "good"), r.fixes.length ? () => FixMarks.openList(src) : null, T("Mở danh sách chỗ đã tự sửa"));
     PhoneLayout.show(Views.where(out.id) + 1);
   }
@@ -16566,6 +16830,7 @@ const EncodingActions = (() => {
     try {
       const file = doc.file || await doc.handle.getFile(), r = await LocalFs.readText(file, enc);
       Object.assign(doc, { text: r.text, state: null, marks: Bookmarks.linesOf(doc), eol: r.eol, eolMixed: r.eolMixed, eolList: r.eolList, bom: r.bom, enc: r.enc, readOnly: r.readOnly, dirty: false, langApplied: null });
+      DiskBase.set(doc, r.text);
       const gi = Views.where(doc.id);
       if (gi >= 0) { Views.groups[gi].active = null; Views.activate(gi, doc.id, false); }
       Docs.update(doc, {}, "dirty");
@@ -16986,7 +17251,7 @@ const FileOpen = (() => {
   // show = false: added to view gi without switching to it (replace in files). The file read is the baseline DiskSync compares with.
   async function open(file, handle, gi, show = true) {
     const doc = await read(file, handle, gi, show);
-    if (doc && handle && !doc.disk) doc.disk = DiskSync.stamp(file);
+    if (doc && handle && !doc.disk) { doc.disk = DiskSync.stamp(file); if (doc.kind === "file" && !doc.hex && !doc.big && !doc.dirty && !doc.stale) DiskBase.set(doc, Docs.text(doc)); else if (doc.dirty) doc.diskGuess = true; }
     return doc;
   }
 
@@ -17049,6 +17314,7 @@ const FileOpen = (() => {
       const r = doc.hex ? { text: await HexDump.ofFile(file, binKind(doc.name) ? BIN_HEX : undefined), eol: "\n", bom: false, binary: true } : await LocalFs.readText(file, doc.enc && doc.enc !== "utf-8" ? doc.enc : undefined);
       if (!Docs.get(doc.id)) return;
       Object.assign(doc, { stale: false, disk: DiskSync.stamp(file), diskChanged: false, text: r.text, state: null, eol: r.eol, eolMixed: r.eolMixed, eolList: r.eolList, bom: r.bom, enc: r.enc, readOnly: r.binary || r.readOnly, detected: LangDetect.detect(doc.name, r.text) });
+      DiskBase.set(doc, r.binary ? null : r.text);
       const gi = Views.where(doc.id);
       if (gi >= 0 && Views.groups[gi].active === doc.id) Views.activate(gi, doc.id, false);
       Docs.update(doc, {});
@@ -17945,9 +18211,7 @@ const Explorer = (() => {
 
   function noteRow(d) {
     const del = () => {
-      if (!confirm(T("Xoá ghi chú “{name}”? Không khôi phục được.", { name: d.name }))) return;
-      Views.close(d.id, true);
-      Docs.remove(d.id);
+      if (confirm(T("Xoá ghi chú “{name}”?", { name: d.name }))) NoteLinks.remove(d);
     };
     const r = row("📝 " + d.name, T("Mở ghi chú"), () => openNote(d), [pinAct(Pinned.hasNote(d), T(PIN_ITEM), () => Pinned.toggleNote(d))]);
     r.menuExtra = [[T("Đổi tên…"), () => TabStrip.rename(d)], [T("Xoá"), del]];
@@ -22700,6 +22964,50 @@ const ImagePaste = (() => {
   const init = () => document.addEventListener("paste", onPaste, true);
   return { init };
 })();
+// The text a file tab last shared with its file on disk (opened, re-read, saved): the Base of a 3-way merge when both sides change. RAM only, per original tab; the reason is kept when there is none.
+const DiskBase = (() => {
+  const LIMITS = { file: 5 * 1024 * 1024, total: 25 * 1024 * 1024 }, kept = new Map(), missing = new Map();
+  let used = 0;
+  // V8 keeps 1 byte per character for Latin-1 text, 2 as soon as one character is outside it.
+  const bytesOf = s => /[^\x00-\xff]/.test(s) ? s.length * 2 : s.length;
+
+  function drop(id, why = "") {
+    const b = kept.get(id);
+    if (b) { used -= b.bytes; kept.delete(id); }
+    if (why) missing.set(id, why); else missing.delete(id);
+  }
+
+  // Over the total: oldest baselines go first, tabs without unsaved work before the others.
+  function room(bytes) {
+    for (const dirtyToo of [false, true]) for (const id of [...kept.keys()]) {
+      if (used + bytes <= LIMITS.total) return;
+      if (dirtyToo || !Docs.get(id)?.dirty) drop(id, "total");
+    }
+  }
+
+  function set(doc, text) {
+    const id = Docs.root(doc).id;
+    drop(id);
+    if (typeof text !== "string") return;
+    const bytes = bytesOf(text);
+    if (bytes > LIMITS.file) { missing.set(id, "file"); return; }
+    room(bytes);
+    kept.set(id, { text, bytes });
+    used += bytes;
+  }
+
+  const get = doc => kept.get(Docs.root(doc).id)?.text;
+  const limited = doc => ["file", "total"].includes(missing.get(Docs.root(doc).id));
+  const has = doc => kept.has(Docs.root(doc).id);
+  // Why there is no Base: over a limit, or the tab was restored after F5 / reopened with its unsaved text.
+  function why(doc) {
+    const w = missing.get(Docs.root(doc).id), mb = n => I18n.num(n / 1048576);
+    return w === "file" ? T("bản gốc lớn hơn {mb} MB nên không giữ trong bộ nhớ", { mb: mb(LIMITS.file) })
+      : w === "total" ? T("các bản gốc vượt {mb} MB nên bản gốc của tab này đã được bỏ", { mb: mb(LIMITS.total) }) : T("không còn bản gốc (tab được khôi phục sau khi tải lại trang)");
+  }
+
+  return { set, get, has, limited, why, drop, LIMITS, get used() { return used; } };
+})();
 // Changes made on disk by other apps: size + lastModified vs what the tab last read / wrote; a clean tab reloads, an edited tab gets ⚠ and a choice. Runs on 🔄, window focus and FileSystemObserver events.
 const DiskSync = (() => {
   const MAX_AUTO = 50 * 1024 * 1024, TIP = "Xử lý file đổi trên đĩa";
@@ -22710,10 +23018,17 @@ const DiskSync = (() => {
   const tooBig = (doc, f) => !doc.hex && f.size > MAX_AUTO;
   const watched = d => d.kind === "file" && d.handle && !d.stale && !d.reloading && !d.saving && !d.big && !Tail.on(d.id);
   const readOf = (doc, f) => doc.hex ? HexDump.ofFile(f).then(text => ({ text })) : LocalFs.readText(f, doc.enc && doc.enc !== "utf-8" ? doc.enc : undefined);
+  // Tab id → the two sides of its last merge, so undo / redo of the merge moves the baseline with the text.
+  const steps = new Map();
   const show = doc => { const gi = Views.where(doc.id) >= 0 ? Views.where(doc.id) : Views.focused; Views.open(doc, gi); return gi; };
 
-  async function mark(doc) {
+  // text: what was just written, the new Base of a later merge.
+  // Without text (renamed / moved): a change made outside and not dealt with yet stays flagged; a stamp of a file the tab never read is only a guess.
+  async function mark(doc, text) {
+    if (text === undefined && doc.diskChanged) return;
     try { doc.disk = stamp(await doc.handle.getFile()); } catch { doc.disk = null; }
+    if (text !== undefined) { DiskBase.set(doc, doc.disk ? text : null); steps.delete(doc.id); doc.diskGuess = false; }
+    else if (doc.dirty && !DiskBase.has(doc)) doc.diskGuess = true;
     if (doc.diskChanged) Docs.update(doc, { diskChanged: false }, "dirty");
   }
 
@@ -22727,9 +23042,18 @@ const DiskSync = (() => {
       Object.assign(doc, { eol: r.eol, eolMixed: r.eolMixed, eolList: r.eolList, bom: r.bom });
       if (r.eolMixed && doc.state) Views.applyEffect(doc, MixedEol.effect(doc.state.doc, r.eolList));
     }
-    Docs.update(doc, { file: f, disk: stamp(f), diskChanged: false, dirty: false }, "dirty");
+    DiskBase.set(doc, doc.hex ? null : r.text);
+    steps.delete(doc.id);
+    Docs.update(doc, { file: f, disk: stamp(f), diskGuess: false, diskChanged: false, dirty: false }, "dirty");
     if (Tail.on(doc.id)) Tail.sync(doc);
     return true;
+  }
+
+  // Unsaved text restored after F5 has no Base; while the file still is the one the tab was made from, it is read again as Base.
+  async function rebase(doc, f) {
+    if (!doc.dirty || doc.hex || doc.diskGuess || DiskBase.has(doc) || DiskBase.limited(doc) || f.size > DiskBase.LIMITS.file) return;
+    const r = await readOf(doc, f).catch(() => null);
+    if (r && Docs.get(doc.id) && doc.disk && same(doc.disk, stamp(f))) DiskBase.set(doc, r.text);
   }
 
   function flag(doc) {
@@ -22747,9 +23071,9 @@ const DiskSync = (() => {
       Docs.update(doc, { handle: null, dirty: true, disk: null, diskChanged: false }, "dirty");
       return "gone";
     }
-    if (doc.disk && same(doc.disk, stamp(f))) return "same";
+    if (doc.disk && same(doc.disk, stamp(f))) { await rebase(doc, f); return "same"; }
     // No baseline (older session): a clean tab is compared by text, an edited one cannot be told apart.
-    if (!doc.disk && doc.dirty) { doc.disk = stamp(f); return "same"; }
+    if (!doc.disk && doc.dirty) { Object.assign(doc, { disk: stamp(f), diskGuess: true }); return "same"; }
     if (doc.dirty) return flag(doc);
     if (tooBig(doc, f)) { doc.disk = stamp(f); return "big"; }
     const before = Docs.text(doc);
@@ -22760,7 +23084,7 @@ const DiskSync = (() => {
   function report(o, quiet, treeErr) {
     const conflicts = quiet ? o.fresh : [...o.fresh, ...o.conflict];
     const grant = async () => { for (const d of o.perm) await FileOpen.reload(d, true); };
-    if (conflicts.length) StatusBar.msg(T("⚠ {names} đã bị sửa bên ngoài trong khi tab có thay đổi chưa lưu — bấm để chọn: đọc lại / giữ bản của bạn / so sánh.", { names: names(conflicts) }), "warn", () => resolve(conflicts[0]), T(TIP));
+    if (conflicts.length) StatusBar.msg(T("⚠ {names} đã bị sửa bên ngoài trong khi tab có thay đổi chưa lưu — bấm để chọn: hợp nhất / đọc lại / giữ bản của bạn / so sánh.", { names: names(conflicts) }), "warn", () => resolve(conflicts[0]), T(TIP));
     else if (o.gone.length) StatusBar.msg(T("{names} không còn trên đĩa (bị xoá / đổi tên) — tab vẫn giữ nội dung, dùng “Lưu thành…” nếu cần.", { names: names(o.gone) }), "warn");
     else if (o.perm.length) StatusBar.msg(T("{names} cần bạn cho phép đọc lại từ đĩa — bấm vào đây.", { names: names(o.perm) }), "warn", grant, T("Bấm để đọc lại file"));
     else if (o.big.length) StatusBar.msg(T("{names} đổi trên đĩa và lớn hơn 50 MB — mở lại file để xem theo đoạn.", { names: names(o.big) }), "warn");
@@ -22796,7 +23120,10 @@ const DiskSync = (() => {
     if (await reload(doc, f)) StatusBar.msg(T("Đã đọc lại “{name}” từ đĩa — Ctrl+Z để lấy lại bản của bạn.", { name: doc.name }), "good");
   });
   const keep = doc => withFile(doc, async f => {
-    Docs.update(doc, { disk: stamp(f), diskChanged: false }, "dirty");
+    // The disk version was seen and set aside: later changes on disk are measured from it.
+    DiskBase.set(doc, tooBig(doc, f) || doc.hex ? null : (await readOf(doc, f)).text);
+    steps.delete(doc.id);
+    Docs.update(doc, { disk: stamp(f), diskGuess: false, diskChanged: false }, "dirty");
     StatusBar.msg(T("Giữ bản của bạn — Lưu (Ctrl+S) sẽ ghi đè “{name}” trên đĩa.", { name: doc.name }), "good");
   });
   // The disk copy opens read-only in the other view, then Compare (copy blocks with the arrows, then save).
@@ -22809,9 +23136,38 @@ const DiskSync = (() => {
     Compare.start(gi);
   });
 
+  // 3-way merge of my text and the disk copy from their common Base; without a Base only the two sides can be compared.
+  const merge = doc => withFile(doc, async f => {
+    if (tooBig(doc, f)) { await compare(doc); return; }
+    if (!DiskBase.has(doc)) { const why = DiskBase.why(doc); await compare(doc); StatusBar.msg(T("Không hợp nhất tự động được: {why} — đang so sánh 2 bên.", { why }), "warn"); return; }
+    show(doc);
+    await PowerTools.use(() => DiskMerge.open(doc, async () => { const file = await doc.handle.getFile(); return { file, text: (await readOf(doc, file)).text }; }));
+  });
+
+  // The merged text is in the tab: the disk copy it was made from becomes the baseline, saving stays up to the user.
+  function merged(doc, { file, text }, ours) {
+    const out = Docs.text(doc), before = { text: ours, base: DiskBase.get(doc), disk: doc.disk, changed: true }, after = { text: out, base: text, disk: stamp(file), changed: false };
+    if (out === ours) steps.delete(doc.id); else steps.set(doc.id, { before, after, at: after });
+    side(doc, after);
+  }
+  function side(doc, s) {
+    DiskBase.set(doc, s.base);
+    Docs.update(doc, { disk: s.disk, diskGuess: false, diskChanged: s.changed, dirty: true }, "dirty");
+  }
+  // The merge is one undo step of its own, so undo / redo always passes through exactly one of the two texts.
+  function stepped(doc) {
+    const s = steps.get(doc.id);
+    if (!s) return;
+    const to = s.at === s.after ? s.before : s.after, n = doc.state ? doc.state.doc.length : doc.text.length;
+    if (n !== to.text.length || Docs.text(doc) !== to.text) return;
+    s.at = to;
+    side(doc, to);
+  }
+
   function resolve(doc) {
     if (!Docs.get(doc.id) || !doc.handle) return;
     QuickPick.pick([
+      ...(doc.hex || doc.readOnly ? [] : [{ label: T("⇆ Hợp nhất bản của tôi với bản trên đĩa (3 chiều)"), detail: DiskBase.has(doc) ? "" : DiskBase.why(doc), run: () => merge(doc) }]),
       { label: T("⟲ Đọc lại từ đĩa — bỏ thay đổi của tôi (Ctrl+Z vẫn lấy lại được)"), detail: "", run: () => take(doc) },
       { label: T("✎ Giữ bản của tôi — lần Lưu tới ghi đè bản trên đĩa"), detail: "", run: () => keep(doc) },
       { label: T("⇄ So sánh bản của tôi với bản trên đĩa (2 view)"), detail: "", run: () => compare(doc) },
@@ -22835,14 +23191,14 @@ const DiskSync = (() => {
     try { f = await doc.handle.getFile(); } catch { return true; }
     if (!doc.disk || same(doc.disk, stamp(f))) return true;
     if (confirm(T("“{name}” đã bị sửa bên ngoài sau lần mở / lưu gần nhất. Ghi đè bản trên đĩa bằng bản của bạn?", { name: doc.name }))) return true;
-    StatusBar.msg(T("Chưa lưu “{name}” — bấm để chọn: đọc lại / giữ bản của bạn / so sánh.", { name: doc.name }), "warn", () => resolve(doc), T(TIP));
+    StatusBar.msg(T("Chưa lưu “{name}” — bấm để chọn: hợp nhất / đọc lại / giữ bản của bạn / so sánh.", { name: doc.name }), "warn", () => resolve(doc), T(TIP));
     return false;
   }
 
   // saving: the focus check that a permission prompt or confirm() triggers skips the tab mid-write.
-  async function write(doc, data) {
+  async function write(doc, data, text) {
     doc.saving = true;
-    try { await LocalFs.writeHandle(doc.handle, data); await mark(doc); GitStatus.soon(); }
+    try { await LocalFs.writeHandle(doc.handle, data); await mark(doc, text); GitStatus.soon(); }
     finally { doc.saving = false; }
   }
 
@@ -22864,10 +23220,10 @@ const DiskSync = (() => {
   function init() {
     addEventListener("focus", () => soon());
     document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
-    Docs.on(type => { if (type === "create" || type === "remove" || type === "meta") rewatch(); });
+    Docs.on((type, doc) => { if (type === "remove") { DiskBase.drop(doc.id); steps.delete(doc.id); } else if (type === "edit" || type === "dirty") stepped(doc); if (type === "create" || type === "remove" || type === "meta") rewatch(); });
   }
 
-  return { init, stamp, mark, guard, write, checkAll, one, resolve, rewatch };
+  return { init, stamp, same, mark, guard, write, checkAll, one, resolve, merge, merged, rewatch };
 })();
 // Explorer "Recent": the last 20 local files opened with a handle (Chrome/Edge), kept in IndexedDB; reopening asks for read permission on the click.
 const RecentFiles = (() => {
@@ -23179,6 +23535,13 @@ const FindSources = (() => {
     return false;
   }
 
+  // The text a search result has now: live tab, or its file read again. null + a line in st.denied / st.errors when it cannot be read.
+  async function current(g, st) {
+    if (g.doc && Docs.get(g.doc.id)) return g.doc.stale && g.doc.handle ? staleText(g.doc, st) : Docs.text(g.doc);
+    if (!g.node) throw new Error(T("tab đã đóng"));
+    return textOf((await g.node.read()).file, st);
+  }
+
   async function* walk(node, heavy, st) {
     let kids;
     try { kids = await node.list(); } catch (e) { failed(st, node.path, e); return; }
@@ -23220,9 +23583,9 @@ const FindSources = (() => {
     }
   }
 
-  return { items, stats };
+  return { items, stats, current };
 })();
-// Replace in files: each target becomes an open tab first (folder files read from disk, closed notes reopened), then one undoable transaction — nothing is written to disk.
+// Replace in files: applies the edits picked in the preview (extras/replace-preview-dialog.js). Each target becomes an open tab first, then one undo step per tab — nothing is written to disk.
 const FindReplace = (() => {
   const why = d => d.hex || d.big ? T("tab chỉ xem (hex / file lớn)") : d.stale ? T("chưa đọc lại từ đĩa — bấm vào tab để cấp quyền rồi thay lại")
     : d.readOnly ? T("tab chỉ đọc") : PreviewPane.isPreview(d) ? T("tab preview") : "";
@@ -23239,8 +23602,8 @@ const FindReplace = (() => {
     return (g.doc = await FileOpen.open(file, handle, gi, false));
   }
 
-  function apply(doc, changes) {
-    const spec = { changes, userEvent: "input.replace.all" }, g = Views.groups.find(x => x.active === doc.id);
+  function apply(doc, changes, userEvent = "input.replace.all") {
+    const spec = { changes, userEvent, annotations: CM.commands.isolateHistory.of("full") }, g = Views.groups.find(x => x.active === doc.id);
     if (g) { g.view.dispatch(spec); return; }
     const tr = Docs.ensureState(doc).update(spec);
     doc.state = tr.state;
@@ -23248,17 +23611,24 @@ const FindReplace = (() => {
     Docs.edited(doc, true);
   }
 
-  // groups: Find in files results; matches are found again on the current text. → { replaced, files, skipped: ["name: reason"] }
-  async function run(groups, re, text, regex) {
-    const gi = Views.focused, out = { replaced: 0, files: 0, skipped: [] };
-    for (const g of groups) {
+  // A preview is only good for the exact text it was made from.
+  const sign = text => text.length + ":" + LocalHistory.sum(text);
+
+  // plans: [{ g: Find in files result, sign, edits }] with positions in the previewed text. → { replaced, files, skipped: ["name: reason"], changed: [plans whose text is not the previewed one] }
+  async function run(plans, stop = () => false) {
+    const gi = Views.focused, out = { replaced: 0, files: 0, skipped: [], changed: [] };
+    for (const p of plans) {
+      if (stop()) { out.stopped = true; break; }
+      const { g } = p;
       try {
+        // Checked before a folder file is opened, and again on the tab that is about to change.
+        const st = FindSources.stats(), now = await FindSources.current(g, st);
+        if (now != null && sign(now) !== p.sign) { out.changed.push(p); continue; }
         const doc = await docOf(g, gi), reason = doc ? why(doc) : T("không mở được");
         if (reason) { out.skipped.push(g.name + ": " + reason); continue; }
-        const edits = FindCore.edits(Docs.text(doc), re, text, regex);
-        if (!edits.length) { out.skipped.push(g.name + ": " + T("không còn kết quả (nội dung đã đổi)")); continue; }
-        apply(doc, edits);
-        out.replaced += edits.length;
+        if (sign(Docs.text(doc)) !== p.sign) { out.changed.push(p); continue; }
+        apply(doc, p.edits);
+        out.replaced += p.edits.length;
         out.files++;
       } catch (e) { out.skipped.push(g.name + ": " + e.message); }
     }
@@ -23267,7 +23637,7 @@ const FindReplace = (() => {
     return out;
   }
 
-  return { run };
+  return { run, why, sign, apply };
 })();
 // Activity bar: side panel registry (show / toggle / remember), badges on the icons, ⚙ 🗑 buttons at the bottom, roving tabindex (rail ↑↓ above 900 px, strip ←→ below).
 const SidePanels = (() => {
@@ -23448,7 +23818,7 @@ const SideBar = (() => {
   const box = $("sxResults"), input = $("sxQuery"), repl = $("sxReplace"), status = $("sxStatus");
   const LIMIT = FindCore.LIMITS.shownHits;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  // folded: groups the user collapsed (kept while results redraw); busy: a replace is running.
+  // folded: groups the user collapsed (kept while results redraw); busy: the replace preview is open.
   let gen = 0, cur = null, busy = false;
   const folded = new Set();
 
@@ -23490,7 +23860,7 @@ const SideBar = (() => {
 
   function groupEl(g) {
     const d = el("details", "sx-file"), s = el("summary"), rep = el("button", "ex-act", "⇄");
-    rep.title = T("Thay mọi kết quả trong file này");
+    rep.title = T("Xem trước rồi thay trong file này");
     rep.onclick = e => { e.preventDefault(); replace([g]); };
     s.append(el("span", "sx-doc", g.icon + " " + g.name), el("small", "sx-path", g.path), el("span", "sx-n", (g.more ? "≥ " : "") + I18n.num(g.count)), rep);
     s.title = g.path || g.name;
@@ -23563,24 +23933,14 @@ const SideBar = (() => {
     draw();
   }
 
-  async function replace(groups) {
+  // Nothing changes before the preview is confirmed.
+  function replace(groups) {
     const c = cur;
     if (!c || !groups.length || busy) return;
     if (!c.done) { StatusBar.msg(T("Chờ tìm xong (hoặc bấm Dừng) rồi mới thay."), "warn"); return; }
-    const n = groups.reduce((s, g) => s + g.count, 0), closed = groups.filter(g => !g.doc || Views.where(g.doc.id) < 0).length;
-    const ask = T("Thay {n} kết quả trong {files} file bằng “{text}”?", { n: I18n.num(n), files: I18n.num(groups.length), text: repl.value })
-      + (closed ? "\n" + T("{n} file chưa mở sẽ được mở thành tab rồi mới thay.", { n: closed }) : "")
-      + "\n" + T("Chưa ghi ra đĩa: xem lại rồi Ctrl+S từng file; Ctrl+Z trong tab để hoàn tác.");
-    if (!confirm(ask)) return;
-    let r;
     busy = true;
-    $("sxReplaceAll").disabled = true;
-    try { r = await FindReplace.run(groups, c.re, repl.value, c.regex); }
-    catch (e) { StatusBar.msg(T("Thay bị ngắt vì lỗi: {msg} — các tab đã thay vẫn giữ, Ctrl+Z để hoàn tác.", { msg: e.message }), "bad"); run(); return; }
-    finally { busy = false; }
-    const msg = T("Đã thay {n} chỗ trong {files} file — chưa lưu ra đĩa.", { n: I18n.num(r.replaced), files: r.files });
-    StatusBar.msg(msg + (r.skipped.length ? " " + T("Bỏ qua: {list}", { list: r.skipped.join("; ") }) : ""), r.skipped.length ? "warn" : "good");
-    run();
+    return PowerTools.use(() => ReplacePreview.open({ groups, re: c.re, regex: c.regex, query: input.value, repl: repl.value, partial: c.stopped || !!c.failed, files: c.st.files, onRepl: v => { repl.value = v; } }))
+      .then(applied => { if (applied) run(); }).finally(() => { busy = false; });
   }
 
   function init() {
@@ -25853,10 +26213,12 @@ const HotExit = (() => {
   const bigText = d => d.handle ? "" : T("Tab file lớn “{name}”: trình duyệt không giữ file kéo-thả qua F5 — mở lại file để xem tiếp.", { name: d.big.file.name });
   // A password note is written only encrypted; a result tab of one never keeps its text.
   const secret = d => !!(d && (d.crypt || d.sealed));
+  // A result of a result too: walks back to the first source.
+  function fromSecret(d, hit = secret) { for (let i = 0, x = d; x && i < 20; i++) { x = Docs.get(x.cloneOf || x.link?.src); if (hit(x)) return true; } return false; }
   const serialize = (d, sealed) => ({
-    id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || secret(d.link && Docs.get(d.link.src)) ? "" : d.noKeep ? T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d), sealed: sealed || d.sealed || undefined,
+    id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || fromSecret(d) ? "" : d.noKeep ? T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d), sealed: sealed || d.sealed || undefined,
     bigStart: d.big && d.handle ? d.big.start : null, handle: d.handle || null, dirty: d.dirty, edited: d.edited,
-    readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, disk: d.disk, remote: d.remote, marks: Bookmarks.linesOf(d),
+    readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link && fromSecret(d) ? { src: d.link.src, op: d.link.op } : d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, refs: secret(d) ? undefined : d.refs || undefined, daily: d.daily || undefined, disk: d.disk, diskGuess: d.diskGuess || undefined, remote: d.remote, marks: Bookmarks.linesOf(d),
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
     results: d.kind === "results" ? ResultsTab.saved(d) : undefined,
     settings: d.kind === "settings" ? SettingsTab.saved(d) : undefined,
@@ -25920,7 +26282,7 @@ const HotExit = (() => {
   }
 
   function init() {
-    Docs.on((type, doc) => { if (type === "remove") removed.add(doc.id); schedule(); });
+    Docs.on((type, doc) => { if (type === "remove") removed.add(doc.id); else if (type === "create") removed.delete(doc.id); schedule(); });
     Views.onChange(schedule);
     document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
     addEventListener("pagehide", flush);
@@ -25935,7 +26297,7 @@ const HotExit = (() => {
   // A wipe / import that failed half-way: saving (and the unsaved-work warning) comes back.
   const resume = () => { stopped = false; schedule(); };
 
-  return { init, restore, flush, schedule, stop, resume, secret };
+  return { init, restore, flush, schedule, stop, resume, secret, fromSecret };
 })();
 // ▶ Run's operation per tab: the one picked by hand for it, else a default fitting its language; a result tab shows the op that made it.
 const RunOp = (() => {
@@ -25948,6 +26310,7 @@ const RunOp = (() => {
   const BY_HEAD = [
     [/^\s*curl(?:\.exe)?\s/i, "curl-convert"],
     [/^\s*\{\s*"log"\s*:\s*\{/, "har"],
+    [/^\s*\{\s*"oneEditorApi"\s*:|schema\.(?:getpostman|postman)\.com\/json\/collection\//, "api-studio"],
     // [^\r\n] / one way to match each line: overlapping groups backtrack exponentially (CRLF, blank lines) and hang the page.
     [/^(?:[A-Za-z][\w-]*:[^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*)*?(?:(?:MIME-Version|Received|Message-ID|Return-Path):|From:[^\r\n]*@)/, "eml"],
     [/^\s*[{[][^\n]*[}\]]\s*\r?\n\s*[{[]/, "jsonl"],
@@ -26052,7 +26415,7 @@ const Actions = (() => {
     try {
       if (!asNew && doc.kind === "file" && doc.handle) {
         if (!await DiskSync.guard(doc)) return;
-        await DiskSync.write(doc, data);
+        await DiskSync.write(doc, data, savedText);
         Docs.update(doc, { dirty: dirtyAfter() }, "dirty");
         StatusBar.msg(T("✔ Đã lưu “{name}”.", { name: doc.name }), "good");
         EditorExtras.use(() => LocalHistory.snap(doc, true, savedText));
@@ -26078,7 +26441,7 @@ const Actions = (() => {
       if (!r) return;
       if (r.handle) RecentFiles.add(r.handle);
       // A note stays a note (the file is a copy); other tabs now point at the saved file.
-      if (r.handle && doc.kind !== "note") { Docs.update(doc, { kind: "file", handle: r.handle, dirty: dirtyAfter(), link: null, remote: null }); if (r.name !== doc.name) Docs.rename(doc, r.name); await DiskSync.mark(doc); }
+      if (r.handle && doc.kind !== "note") { Docs.update(doc, { kind: "file", handle: r.handle, dirty: dirtyAfter(), link: null, remote: null }); if (r.name !== doc.name) Docs.rename(doc, r.name); await DiskSync.mark(doc, savedText); }
       StatusBar.msg(r.downloaded ? T("✔ Đã tải xuống “{name}”.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name }), "good");
       EditorExtras.use(() => LocalHistory.snap(doc, true, savedText));
     } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); }
@@ -26856,6 +27219,7 @@ function registerOneEditorCommands() {
   registerPowerToolCommands(C, doc, hasDoc);
   registerGroupsAbcCommands(C, doc, hasDoc);
   registerDebugFlowCommands(C, doc, hasDoc);
+  registerPhase20Commands(C, doc, hasDoc);
   TextUtilCmds.register(C, doc, hasDoc);
   C("language", "Đổi ngôn ngữ của tab", null, () => $("langSel").focus(), hasDoc);
   C("share", "Chia sẻ link các tab đang mở", null, () => ShareLoader.share());
@@ -27153,10 +27517,28 @@ function registerDebugFlowCommands(C, doc, hasDoc) {
   C("gitFileHistory", "Lịch sử Git của file này", null, () => GitHistoryTab.openFile(doc()), () => !!doc()?.handle && GitStatus.list().length > 0);
   C("logPatterns", "Gom mẫu log (log pattern) + so với log gốc: Mới / Mất / Tăng / Giảm", null, op("log-patterns"), hasDoc);
   const go = fn => () => PowerTools.use(() => GoToDef[fn]());
-  C("goToDef", "Đi tới định nghĩa (Go to definition)", "Alt+F12", go("run"), hasDoc);
+  C("goToDef", "Đi tới định nghĩa (Go to definition)", "Alt+F12", () => { const l = NoteLinks.atCursor(); if (l) NoteLinks.follow(l.id, l.raw); else go("run")(); }, hasDoc);
   C("goBack", "Quay lại vị trí trước khi nhảy", "Alt+Shift+F12", go("back"), () => typeof GoToDef !== "undefined" && GoToDef.canBack());
   C("findUsages", "Tìm nơi dùng từ dưới con trỏ (nguyên từ, trong các file)", null, go("usages"), hasDoc);
   C("folderSymbols", "Tìm symbol trong cả folder (%)", null, () => QuickPick.open("%"));
+}
+// Commands of phases 20–25: workspace templates, data generator.
+function registerPhase20Commands(C, doc, hasDoc) {
+  C("workspaceOpen", "Mẫu không gian làm việc: mở (Log, CSV, API… hoặc mẫu của tôi)…", null, () => PowerTools.use(() => Workspaces.pick()));
+  C("workspaceManage", "Mẫu không gian làm việc: lưu / đổi tên / nhân bản / xoá…", null, () => PowerTools.use(() => Workspaces.manage()));
+  const op = id => () => { const d = doc(); if (d) { RunOp.pick(d, id); Toolbar.sync(); OutputLink.run(d, id); } };
+  C("dataGen", "Sinh dữ liệu theo quy tắc từng cột (CREATE TABLE / JSON / danh sách cột), có khoá ngoại và ca lỗi", null, op("data-gen"), hasDoc);
+  C("reconcile", "Đối soát 2 bảng: khớp / lệch / chỉ 1 bên / cần kiểm tra, có sai số và gom nhóm", null, op("reconcile"), hasDoc);
+  C("dashboard", "Dashboard: biểu đồ đường, cột, tròn, phân tán và bảng tổng hợp từ CSV / JSON / xlsx / kết quả SQL", null, op("dashboard"), hasDoc);
+  const notes = fn => () => PowerTools.use(fn);
+  C("noteDaily", "Ghi chú hôm nay (Daily Notes)", null, notes(() => DailyNote.open()));
+  C("notePanel", "Kho ghi chú: tìm toàn văn, Backlinks, tag, checklist chưa xong", null, () => SidePanels.show("notes"));
+  C("noteLinkInsert", "Chèn liên kết tới ghi chú [[…]]", null, () => NoteLinks.insert(), hasDoc);
+  C("noteRestore", "Khôi phục ghi chú vừa xoá (tới khi tải lại trang)…", null, () => NoteLinks.restore());
+  C("noteGraph", "Đồ thị liên kết ghi chú", null, notes(() => NoteGraph.start()));
+  C("noteSite", "Xuất ghi chú thành website HTML offline (ZIP)…", null, notes(() => NoteSite.dialog()));
+  C("apiStudio", "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường (không gửi request)", null, op("api-studio"), hasDoc);
+  C("traceLatency", "Trace: gộp ≤ 8 log theo traceId / requestId, xem lỗi, độ trễ P50/P95/P99 và waterfall", null, op("trace-latency"), hasDoc);
 }
 // Share link (#pako:… hash, ADR #9), ?data=, ?demo=: tabs open as temp tabs next to the current work, so loading never replaces what the user is editing.
 const ShareLoader = (() => {
@@ -27244,14 +27626,15 @@ const ShareLoader = (() => {
     const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id), doc: d })));
     if (!views.some(v => v.length)) return null;
     // An open .env compare keeps the values masked in this link too.
-    const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har");
+    const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har"), apiMask = all.some(d => d.link?.op === "api-studio") || views.flat().some(x => /^\uFEFF?\s*\{\s*"oneEditorApi"/.test(x.text.slice(0, 200)));
     // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
-    if (envMask || harMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (envMask || harMask || apiMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
     if (envMask) EnvCmpOp.maskViews(views);
     if (harMask) HarOp.maskViews(views);
+    if (apiMask) ApiStudio.maskViews(views);
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask };
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask || apiMask };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
   // PDF / picture tabs are binary: never put in a link.
@@ -28228,7 +28611,13 @@ const Locks = (() => {
   // Hot exit calls this for every unlocked note with a password, just before writing it.
   const sealDoc = async d => ({ salt: d.crypt.salt, it: d.crypt.it, ...(await Crypt.seal(Docs.text(d), d.crypt.key)) });
   // Clones and result tabs (format, preview, translate…) of a note would show its text: closed when it locks.
-  const closeCopies = doc => Docs.list().filter(d => d.cloneOf === doc.id || (d.link && d.link.src === doc.id)).forEach(d => Views.close(d.id, true));
+  const copies = doc => Docs.list().filter(d => d !== doc && HotExit.fromSecret(d, x => x === doc));
+  function closeCopies(doc) {
+    const list = copies(doc);
+    // "edited" would keep a result as a plain note.
+    list.forEach(d => { d.edited = false; Views.close(d.id, true); if (Docs.get(d.id)) Docs.remove(d.id); });
+    Views.forget(new Set([doc.id, ...list.map(d => d.id)]));
+  }
 
   // Plain copies made before the password: local history snapshots and the text inside saved sessions.
   async function dropPlainCopies(doc) {
@@ -28255,6 +28644,8 @@ const Locks = (() => {
     const salt = Crypt.b64u(Crypt.salt());
     doc.crypt = { key: await Crypt.key(pw, Crypt.unb64u(salt)), salt, it: Crypt.ITER };
     Docs.update(doc, {});
+    // Their stored records still hold the plain text.
+    copies(doc).forEach(d => { d.pending = true; });
     await HotExit.flush();
     await dropPlainCopies(doc);
     StatusBar.msg(T("🔒 “{name}” giờ chỉ lưu dạng mã hoá. Quên mật khẩu là không mở lại được.", { name: doc.name }), "good");
@@ -28262,6 +28653,8 @@ const Locks = (() => {
 
   async function relock(doc) {
     if (!doc.crypt) { StatusBar.msg(T("Ghi chú này chưa có mật khẩu."), "warn"); return; }
+    const typed = copies(doc).filter(d => d.edited).length;
+    if (typed && !confirm(T("{n} tab kết quả của ghi chú này đã sửa tay sẽ bị đóng và bỏ. Khoá lại?", { n: typed }))) return;
     doc.sealed = await sealDoc(doc);
     doc.crypt = null;
     closeCopies(doc);
@@ -28292,6 +28685,153 @@ const Locks = (() => {
   }
 
   return { sealDoc, lock, relock, unlock, removePassword, PLACEHOLDER };
+})();
+// Links between notes: [[Name]] finds a note by name / alias; once a name changes hands (rename, second note with that name, delete) the notes linking to it remember the ID, so the link still opens the same note. Locked notes: remembered in RAM only.
+const NoteLinks = (() => {
+  const names = new Map(), heard = [], K = NoteRefs.key;
+  const isNote = d => !!d && d.kind === "note";
+  const text = d => d.sealed ? "" : Docs.text(d);
+  const byName = k => [...names].filter(([, x]) => x === k).map(([id]) => id);
+  const byAlias = k => Docs.notes().filter(d => { const t = text(d); return t.startsWith("---") && NoteRefs.front(t).aliases.some(a => K(a) === k); }).map(d => d.id);
+  const rootOf = d => d ? Docs.root(d) : null;
+
+  const changed = Dom.debounce(() => { heard.forEach(f => f()); redraw(); }, 120);
+  function setRef(note, k, id) { note.refs = { ...note.refs, [k]: id }; note.pending = true; HotExit.schedule(); changed(); }
+  // The name k is about to stop meaning only this note: write its ID down where it is used.
+  function bind(k, id) { for (const n of Docs.notes()) if (!n.sealed && !NoteRefs.own(n.refs, k)) { const t = text(n); if (t.includes("[[") && NoteRefs.names(t).has(k)) setRef(n, k, id); } }
+
+  function sync(d) {
+    const now = isNote(d) && Docs.get(d.id) === d ? K(d.name) : null, was = names.get(d.id) ?? null;
+    if (now === was) return;
+    for (const k of [was, now]) if (k !== null) { const o = byName(k); if (o.length === 1) bind(k, o[0]); }
+    // A name nobody had: until now the links reached the one note with that alias.
+    if (now !== null && !byName(now).length) { const o = byAlias(now).filter(id => id !== d.id); if (o.length === 1) bind(now, o[0]); }
+    if (now === null) names.delete(d.id); else names.set(d.id, now);
+    changed();
+  }
+
+  function init() {
+    Docs.notes().forEach(d => names.set(d.id, K(d.name)));
+    Docs.on((type, d) => { if (type !== "edit") sync(d); });
+  }
+
+  const resolve = (src, k) => NoteRefs.resolve(src?.refs, k, id => isNote(Docs.get(id)), byName, byAlias);
+
+  // raw = what stands between the brackets: name[#heading][|label].
+  function parts(raw) { const m = /^([^#|\\]*)(?:#([^|\\]*))?/.exec(raw); return { name: m[1].trim(), head: (m[2] || "").trim() }; }
+  const slugOf = s => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-");
+
+  function open(note, { head = "", line = 0, from = null } = {}) {
+    const at = Views.where(note.id), gi = at >= 0 ? at : from && Views.where(from.id) >= 0 ? Views.where(from.id) : Views.focused;
+    Views.open(note, gi);
+    if (head && !note.sealed) { const i = text(note).split("\n").findIndex(s => /^ {0,3}#{1,6}[ \t]/.test(s) && slugOf(s.replace(/^[ #\t]+/, "")) === slugOf(head)); line = i + 1; if (!line) StatusBar.msg(T("Ghi chú “{name}” không có tiêu đề “{head}”.", { name: note.name, head }), "warn"); }
+    if (line) Views.revealLine(note, line);
+    PhoneLayout.show(Views.where(note.id) + 1);
+  }
+
+  function create(name, src) {
+    const k = K(name), old = NoteRefs.own(src?.refs, k), doc = Docs.create({ kind: "note", name, lang: "Markdown", text: "# " + name + "\n\n" });
+    if (old) setRef(src, k, doc.id);
+    open(doc, { from: src });
+  }
+
+  const item = (d, run) => ({ label: "📝 " + d.name, detail: (d.sealed || d.crypt ? "🔒 " : text(d).replace(/\s+/g, " ").trim().slice(0, 60) + " · ") + new Date(d.updated).toLocaleString(I18n.lang === "vi" ? "vi-VN" : "en-GB"), run });
+  // Chooses the target of this name in this note; the ID is kept from then on.
+  function choose(src, name, ids = null, then = open) {
+    const k = K(name), list = (ids || Docs.notes().filter(d => d !== src).map(d => d.id)).map(Docs.get).filter(Boolean);
+    QuickPick.pick([...list.map(d => item(d, () => { setRef(src, k, d.id); then(d, { from: src }); })), ...(ids ? [] : [{ label: "＋ " + T("Tạo ghi chú “{name}”", { name }), detail: "", run: () => create(name, src) }])], T("“{name}” trỏ tới ghi chú nào?", { name }));
+  }
+
+  function follow(srcId, raw) {
+    const src = rootOf(Docs.get(srcId)), { name, head } = parts(raw);
+    if (!name) return;
+    const r = resolve(src, K(name));
+    if (r.id) open(Docs.get(r.id), { head, from: src });
+    else if (r.many) choose(src, name, r.many);
+    else if (r.gone) { StatusBar.msg(T("Ghi chú “{name}” đã bị xoá — chọn đích khác hoặc tạo mới.", { name }), "warn"); choose(src, name); }
+    else if (confirm(T("Chưa có ghi chú “{name}”. Tạo mới?", { name }))) create(name, src);
+  }
+
+  // The link under the cursor of a note, or null (Alt+F12 asks this first).
+  function atCursor() {
+    const d = rootOf(Views.activeDoc());
+    if (!isNote(d) || !Views.activeView()) return null;
+    const { state } = Views.activeView(), head = state.selection.main.head, line = state.doc.lineAt(head), at = head - line.from;
+    for (const m of line.text.matchAll(/\[\[([^[\]\n]{1,700})\]\]/g)) if (m.index <= at && at <= m.index + m[0].length) return { id: d.id, raw: m[1] };
+    return null;
+  }
+
+  // Preview: colour and tooltip of each link from what it resolves to now.
+  function decorate(root, srcId) {
+    const src = rootOf(Docs.get(srcId));
+    for (const a of root.matches?.("a[data-wiki]") ? [root] : root.querySelectorAll?.("a[data-wiki]") || []) {
+      const { name } = parts(a.dataset.wiki), r = resolve(src, K(name)), cls = r.id ? "" : r.many ? " many" : r.gone ? " gone" : " none";
+      a.className = "md-wiki" + cls;
+      a.title = (r.id ? "→ " + Docs.get(r.id).name : r.many ? T("{n} ghi chú cùng tên — bấm để chọn", { n: r.many.length }) : r.gone ? T("Ghi chú đã bị xoá — bấm để chọn đích khác") : T("Chưa có ghi chú này — bấm để tạo")) + " (Ctrl+Click)";
+    }
+  }
+  // Open previews of notes with links follow a name change; one being edited is left alone.
+  function redraw() {
+    for (const d of Docs.list()) if (d.kind === "output" && d.link?.op === "preview" && Views.where(d.id) >= 0) {
+      const src = Docs.get(d.link.src), gi = Views.where(d.id);
+      if (isNote(rootOf(src)) && !src.sealed && Docs.text(src).includes("[[") && !Views.groups[gi].el.querySelector(".pv-md:focus-within")) OutputLink.run(src, "preview", true);
+    }
+  }
+
+  // Command: insert a link to a chosen note at the cursor.
+  function insert() {
+    const src = rootOf(Views.activeDoc());
+    if (Views.activeView()?.state.readOnly && isNote(src) && !src.sealed) { StatusBar.msg(T("Tab chỉ đọc — không đổi được."), "warn"); return; }
+    if (!isNote(src) || src.sealed) { StatusBar.msg(T("Mở một ghi chú trước — liên kết [[…]] chỉ dùng trong ghi chú."), "warn"); return; }
+    QuickPick.pick(Docs.notes().filter(d => d !== src).sort((a, b) => b.updated - a.updated).map(d => item(d, () => put(src, d))), T("Chèn liên kết tới ghi chú nào?"));
+  }
+  const shown = d => d.name.replace(/[[\]|#\\\n]+/g, " ").trim();
+  function put(src, d) {
+    const v = Views.activeView(), name = shown(d);
+    v.dispatch(v.state.replaceSelection("[[" + name + "]]"), { userEvent: "input.complete" });
+    if (resolve(src, K(name)).id !== d.id) setRef(src, K(name), d.id);
+    v.focus();
+  }
+
+  // Autocomplete after "[[" in a note.
+  function complete(c) {
+    const m = c.matchBefore(/\[\[[^[\]|#\n]{0,80}$/), src = m && rootOf(Views.activeDoc());
+    if (!m || !isNote(src)) return null;
+    return { from: m.from + 2, validFor: /^[^[\]|#\n]*$/, options: Docs.notes().filter(d => d !== src).map(d => ({ label: shown(d), type: "text", apply: (v, _c, from, to) => {
+      const name = shown(d), end = v.state.sliceDoc(to, to + 2) === "]]" ? to + 2 : to;
+      v.dispatch({ changes: { from, to: end, insert: name + "]]" }, selection: { anchor: from + name.length + 2 }, userEvent: "input.complete" });
+      if (resolve(src, K(name)).id !== d.id) setRef(src, K(name), d.id);
+    } })) };
+  }
+
+  // Deleting keeps a copy in RAM: a click on the status line or the command brings the note back under its ID, so links to it work again.
+  const deleted = [];
+  function bring(x) {
+    const i = deleted.indexOf(x), { keep, sealed, crypt } = x;
+    if (i < 0) return;
+    deleted.splice(i, 1);
+    if (Docs.get(keep.id)) return;
+    const back = Docs.create(keep);
+    Object.assign(back, { sealed, crypt });
+    Docs.update(back, {});
+    StatusBar.msg(T("✔ Đã khôi phục ghi chú “{name}”.", { name: keep.name }), "good");
+    return back;
+  }
+  function restore() {
+    if (!deleted.length) { StatusBar.msg(T("Chưa xoá ghi chú nào từ lúc mở trang."), "warn"); return; }
+    QuickPick.pick(deleted.slice().reverse().map(x => item({ ...x.keep, sealed: x.sealed, crypt: x.crypt }, () => { const d = bring(x); if (d) open(d); })), T("Khôi phục ghi chú"));
+  }
+  function remove(d) {
+    const x = { sealed: d.sealed, crypt: d.crypt, keep: { id: d.id, kind: "note", name: d.name, lang: d.lang, text: Docs.text(d), updated: d.updated, marks: Bookmarks.linesOf(d), eol: d.eol, eolMixed: d.eolMixed, bom: d.bom, enc: d.enc, spell: d.spell, refs: d.refs, daily: d.daily, readOnly: d.readOnly } };
+    deleted.push(x);
+    if (deleted.length > 50) deleted.shift();
+    Views.close(d.id, true);
+    Views.forget(new Set([d.id]));
+    Docs.remove(d.id);
+    StatusBar.msg(T("Đã xoá ghi chú “{name}”. Bấm vào đây để khôi phục (tới khi tải lại trang).", { name: d.name }), "good", () => { bring(x); }, T("Khôi phục ghi chú"));
+  }
+
+  return { init, resolve, parts, follow, choose, create, open, atCursor, decorate, insert, complete, remove, restore, setRef, onChange: f => heard.push(f) };
 })();
 // Local history: a snapshot of the tab on every successful Ctrl+S (or on demand) in IndexedDB — ≤ 50 per file, ≤ 100 MB in all, oldest first out; compare with any snapshot, restore it (Ctrl+Z works).
 const LocalHistory = (() => {
@@ -28835,6 +29375,8 @@ function wireOneEditor() {
   SidePanels.lazy("problems", () => ProblemsPanel.init());
   SidePanels.lazy("git", () => GitPanel.init());
   SidePanels.lazy("todo", () => TodoPanel.init());
+  // A panel left open waits for the editor to be ready (its code is in the lazy bundle).
+  SidePanels.register("notes", { show: (_a, quiet) => { if (!quiet || document.body.classList.contains("ready")) PowerTools.use(() => NotePanel.show(quiet)); }, hide: () => { if (typeof NotePanel !== "undefined") NotePanel.hide(); } });
   SidePanels.lazy("timeline", () => TimelinePanel.init());
   ClipHistory.init();
   SidePanels.lazy("library", () => LibraryPanel.init());
@@ -28888,6 +29430,7 @@ function wireOneEditor() {
   // Before restore: tabs it drops keep their bookmarks.
   await BookmarkFiles.init();
   if (!NewWindow.active) await HotExit.restore();
+  NoteLinks.init();
   $("chkWrap").checked = CmSetup.settings.wrap;
   Views.applySettings();
   if (Prefs.get("minimap", false) === true) Actions.setMinimap(true);
@@ -28919,6 +29462,7 @@ function wireOneEditor() {
     Toolbar.sync();
     StatusBar.refresh();
     document.body.classList.add("ready");
+    if (SidePanels.visible("notes")) PowerTools.use(() => NotePanel.show(true));
     Backup.remind();
   });
 })();

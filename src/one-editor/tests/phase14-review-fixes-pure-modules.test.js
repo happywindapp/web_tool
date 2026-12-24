@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 const ctx = vm.createContext({ atob, btoa, unescape, encodeURIComponent, TextDecoder, Intl });
 vm.runInContext(["js/devtools/curl-parse-and-codegen-pure.js", "js/devtools/x509-der-decode-pure.js", "js/extras/fake-data-from-json-schema-pure.js", "js/extras/unified-patch-pure.js",
-  "js/extras/file-split-join-pure.js", "js/core/my-library-import-export-pure.js", "js/core/profile-backup-pure.js", "js/core/keybinding-overrides-pure.js", "js/extras/openapi-doc-model-pure.js", "js/devtools/protobuf-wire-decode-pure.js"]
+  "js/extras/file-split-join-pure.js", "js/core/my-library-import-export-pure.js", "js/core/note-link-refs-pure.js", "js/core/profile-backup-pure.js", "js/core/keybinding-overrides-pure.js", "js/extras/openapi-doc-model-pure.js", "js/devtools/protobuf-wire-decode-pure.js"]
   .map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n") + "\n;Object.assign(globalThis, { CurlConv, X509, FakeData, UnifiedPatch, FileSplit, ProfileFile, KeyBindings, OpenApiDoc, Protobuf: ProtoWire });", ctx);
 const { CurlConv: C, X509, FakeData: F, UnifiedPatch: U, FileSplit, ProfileFile, KeyBindings: K, OpenApiDoc, Protobuf } = ctx;
 const plain = v => JSON.parse(JSON.stringify(v));

@@ -84,14 +84,15 @@ const ShareLoader = (() => {
     const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id), doc: d })));
     if (!views.some(v => v.length)) return null;
     // An open .env compare keeps the values masked in this link too.
-    const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har");
+    const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har"), apiMask = all.some(d => d.link?.op === "api-studio") || views.flat().some(x => /^\uFEFF?\s*\{\s*"oneEditorApi"/.test(x.text.slice(0, 200)));
     // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
-    if (envMask || harMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (envMask || harMask || apiMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
     if (envMask) EnvCmpOp.maskViews(views);
     if (harMask) HarOp.maskViews(views);
+    if (apiMask) ApiStudio.maskViews(views);
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask };
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask || apiMask };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
   // PDF / picture tabs are binary: never put in a link.

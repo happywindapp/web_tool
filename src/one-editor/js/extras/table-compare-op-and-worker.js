@@ -130,5 +130,5 @@ const TableCmpOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(right)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link so sánh bảng ({n} ký tự) — mở link là nạp 2 bảng và so lại.", { n }));
   }
 
-  return { run, set, page, csvOf, fill, share, opts, candidates };
+  return { run, set, page, csvOf, fill, share, opts, candidates, sideOf };
 })();

@@ -69,7 +69,7 @@ const CurlConv = (() => {
   const pairs = text => text.split("&").filter(Boolean).map(p => { const e = p.indexOf("="); return e < 0 ? [dec(p), ""] : [dec(p.slice(0, e)), dec(p.slice(e + 1))]; });
   function splitUrl(raw, notes) {
     let url = raw;
-    if (!/^[a-z][\w+.-]*:\/\//i.test(url)) { url = "http://" + url; notes.push({ code: "noScheme" }); }
+    if (!/^(?:[a-z][\w+.-]*:\/\/|\{\{)/i.test(url)) { url = "http://" + url; notes.push({ code: "noScheme" }); }
     const hash = url.indexOf("#"), base = hash >= 0 ? url.slice(0, hash) : url, q = base.indexOf("?");
     const query = q < 0 ? [] : pairs(base.slice(q + 1));
     return { url, base: q < 0 ? base : base.slice(0, q), query };
@@ -133,7 +133,7 @@ const CurlConv = (() => {
 
   function finish(req) {
     const ct = (header(req.headers, "Content-Type") || [])[1] || "";
-    req.bodyKind = req.form.length ? "multipart" : req.body === null ? "" : /json/i.test(ct) || req.json || /^\s*[[{]/.test(req.body) && isJson(req.body) ? "json" : /x-www-form-urlencoded/i.test(ct) || (!ct && /^[^\s=&]+=[^\s]*(?:&[^\s=&]+=[^\s]*)*$/.test(req.body)) ? "form" : "text";
+    req.bodyKind = req.form.length ? "multipart" : req.body === null ? "" : /json/i.test(ct) || req.json || /^\s*[[{]/.test(req.body) && isJson(req.body) ? "json" : /x-www-form-urlencoded/i.test(ct) || (!ct && /^[^\s=&]+=[^\s&]*(?:&[^\s=&]+=[^\s&]*)*$/.test(req.body)) ? "form" : "text";
     req.pretty = req.bodyKind === "json" && isJson(req.body) ? JSON.stringify(JSON.parse(req.body), null, 2) : req.body;
     if (req.bodyKind === "json" && !isJson(req.body)) req.notes.push({ code: "badJson" });
     return req;
@@ -144,7 +144,7 @@ const CurlConv = (() => {
   function parseHttp(text) {
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     let i = 0;
-    while (i < lines.length && (/^\s*(?:#|\/\/|@\w+\s*=)/.test(lines[i]) || !lines[i].trim())) i++;
+    while (i < lines.length && (/^\s*(?:#|\/\/|@[\w.-]+\s*=)/.test(lines[i]) || !lines[i].trim())) i++;
     const m = /^\s*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)\s+(\S+)(?:\s+HTTP\/[\d.]+)?\s*$/i.exec(lines[i] || "");
     if (!m) throw Object.assign(new Error("noHttp"), { code: "noHttp" });
     const notes = [], headers = [];
@@ -156,7 +156,7 @@ const CurlConv = (() => {
     return finish({ method: m[1].toUpperCase(), url: u.url, base: u.base, query: u.query, headers, body, form: [], notes, dialect: "http" });
   }
   // One way to match each line: blank lines go to \s*, comment / variable lines to the group (overlap backtracks exponentially).
-  const isHttp = text => /^\s*(?:(?:#|\/\/|@\w+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
+  const isHttp = text => /^\s*(?:(?:#|\/\/|@[\w.-]+\s*=)[^\n]*\n\s*)*(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\S+/i.test(text.slice(0, 4000)) && !/^\s*curl/i.test(text);
 
   return { parse, parseHttp, isHttp, words, SECRET, TARGETS, LANG, header };
 })();

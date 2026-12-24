@@ -26,6 +26,8 @@
   .pv-md > :first-child { margin-top:0; }
   .pv-md h1, .pv-md h2 { border-bottom:1px solid var(--line); padding-bottom:.25em; }
   .pv-md a { color:var(--acc); }
+  .pv-md a.md-wiki { text-decoration-style:dotted; cursor:pointer; } .pv-md a.md-wiki.none, .pv-md a.md-wiki.gone, .pv-md a.md-wiki.many { color:var(--warn); text-decoration-style:dashed; } .pv-md a.md-wiki.gone { text-decoration-line:line-through; }
+  .pv-md .md-tag { padding:0 5px; border-radius:8px; background:color-mix(in srgb, var(--acc) 14%, transparent); cursor:pointer; }
   .pv-md code { font-family:ui-monospace, Consolas, monospace; font-size:.92em; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
   .pv-md pre { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow:auto; }
   .pv-md pre code { border:0; padding:0; background:none; }

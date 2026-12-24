@@ -11,7 +11,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8");
 const ctx = vm.createContext({ atob, btoa, unescape, encodeURIComponent, decodeURIComponent, TextDecoder, TextEncoder, DataView, URL, URLSearchParams, console, T: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o?.[k] ?? m) });
 ctx.globalThis = ctx;
 vm.runInContext("var PowerDemos = {};\n" + ["../data-workbench/third-party/js-yaml.min.js", "js/extras/sql-on-tabs-pure.js", "js/devtools/x509-der-decode-pure.js", "js/core/my-library-import-export-pure.js",
-  "js/core/profile-backup-pure.js", "js/log/swift-mt-parse-pure.js", "js/devtools/curl-parse-and-codegen-pure.js", "js/devtools/curl-request-codegen-pure.js", "js/devtools/base-n-hmac-uuid7-cidr-chmod-pure.js",
+  "js/core/note-link-refs-pure.js", "js/core/profile-backup-pure.js", "js/log/swift-mt-parse-pure.js", "js/devtools/curl-parse-and-codegen-pure.js", "js/devtools/curl-request-codegen-pure.js", "js/devtools/base-n-hmac-uuid7-cidr-chmod-pure.js",
   "js/extras/eml-mime-parse-pure.js", "js/extras/har-model-pure.js", "js/extras/openapi-doc-model-pure.js", "js/extras/openapi-breaking-diff-pure.js", "js/devtools/curl-x509-protobuf-openapi-demos.js"].map(read).join("\n;\n")
   + "\n;Object.assign(globalThis, { SqlTabsPure: sqlTabsPureFactory(), X509, ProfileFile, SwiftMt, CurlConv, CurlGen, EncPlus, EmlMime, OpenApiDoc, ApiDiff, Har: harModelFactory(CurlConv.SECRET) });", ctx);
 const { SqlTabsPure, X509, ProfileFile, SwiftMt, CurlConv, CurlGen, EncPlus, EmlMime, OpenApiDoc, ApiDiff, Har, PowerDemos } = ctx;

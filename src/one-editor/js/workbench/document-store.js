@@ -3,7 +3,7 @@ const Docs = (() => {
   const all = new Map(), listeners = [];
   const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf", "archive", "githist"];
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const emit = (type, doc) => listeners.forEach(f => f(type, doc));
+  const emit = (type, doc) => [...listeners].forEach(f => f(type, doc));
 
   function create(init) {
     const text = typeof init.text === "string" ? init.text : "";
@@ -13,13 +13,15 @@ const Docs = (() => {
       text, state: null, handle: init.handle || null, dirty: !!init.dirty, edited: !!init.edited, readOnly: !!init.readOnly, stale: !!init.stale && !!init.handle,
       eol: init.eol === "\r\n" || init.eol === "\r" ? init.eol : "\n", eolMixed: !!init.eolMixed, eolList: typeof init.eolList === "string" ? init.eolList : null, bom: !!init.bom,
       bigStart: Number.isFinite(init.bigStart) ? init.bigStart : null,
-      disk: init.disk && Number.isFinite(init.disk.size) && Number.isFinite(init.disk.mod) ? { size: init.disk.size, mod: init.disk.mod } : null,
+      disk: init.disk && Number.isFinite(init.disk.size) && Number.isFinite(init.disk.mod) ? { size: init.disk.size, mod: init.disk.mod } : null, diskGuess: !!init.diskGuess,
       enc: [...Encoding.WRITABLE, ...Encoding.READ_ONLY].includes(init.enc) ? init.enc : "utf-8", link: init.link && typeof init.link.src === "string" ? { src: init.link.src, op: init.link.op, ...(init.link.opts && typeof init.link.opts === "object" ? { opts: init.link.opts } : {}) } : null,
       updated: +init.updated || Date.now(), pending: init.pending ?? true, scrollTop: 0, langApplied: null, pinned: !!init.pinned, hex: !!init.hex,
       cloneOf: init.kind === "clone" ? init.cloneOf : null, marks: BookmarkLines.clean(init.marks), marksLive: false, spell: typeof init.spell === "boolean" ? init.spell : undefined,
       // File opened from a Drive / OneDrive link: where Save writes back (CloudDrive.save).
       remote: init.remote && typeof init.remote.kind === "string" ? { ...init.remote } : null,
       detected: LangDetect.detect(init.name, text),
+      // Notes: link name → note ID (NoteLinks), local date of a daily note.
+      refs: NoteRefs.clean(init.refs), daily: /^\d{4}-\d\d-\d\d$/.test(init.daily) ? init.daily : null,
     };
     all.set(doc.id, doc);
     emit("create", doc);
@@ -106,5 +108,5 @@ const Docs = (() => {
   // Folder / recycle bin tabs: an item list, no text.
   // Tabs without text, drawn by their own module (lists and the settings page).
   const isList = d => ["folder", "trash", "results", "settings", "image", "pdf", "archive", "githist"].includes(d?.kind);
-  return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => listeners.push(f) };
+  return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => { listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; } };
 })();

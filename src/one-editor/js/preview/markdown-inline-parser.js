@@ -9,6 +9,8 @@ const MdInline = (() => {
     safeOpen: /<(u|sub|sup|mark|span)(?:\s+style="([^"\n]{1,120})")?>/iy,
     safeClose: /<\/(u|sub|sup|mark|span)>/iy,
     fnRef: /\[\^([\w-]{1,32})\](?!:)/y,
+    wiki: /\[\[(([^[\]|#\\\n]{1,200})(?:#[^[\]|\n]{0,200})?)(?:\\?\|([^[\]\n]{1,300}))?\]\]/y,
+    tag: /#([\p{L}_][\p{L}\p{N}_/-]{0,63})/uy, plainTag: /[^\\`<!\[\]*_~\n&hHwW#]+/y,
   };
   const SAFE_COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\)|[a-z]{3,20})$/i;
   function safeStyle(raw) {
@@ -53,13 +55,15 @@ const MdInline = (() => {
         else if (it.fmtRaw !== undefined) push(arr, it.fmtRaw);
         else if (it.leaf) arr.push(it.leaf);
         else if (depth >= MAX_DEPTH || (inA && it.t === "a")) { work.push([it.next, arr, depth, inA], [it.first, arr, depth, inA]); break; }
-        else { const node = { t: it.t, c: [] }; if (it.a) node.a = it.a; arr.push(node); work.push([it.next, arr, depth, inA], [it.first, node.c, depth + 1, inA || it.t === "a"]); break; }
+        else { const node = { t: it.t, c: [] }; if (it.a) node.a = it.a; if (it.wiki !== undefined) { node.wiki = it.wiki; node.at = it.at; } arr.push(node); work.push([it.next, arr, depth, inA], [it.first, node.c, depth + 1, inA || it.t === "a"]); break; }
       }
     }
     return root;
   }
 
-  function parse(src, refs = {}, fnDefs = null) {
+  // wiki: also read [[Note|label]] and #tag (nodes carry their offset `at` in src).
+  function parse(src, refs = {}, fnDefs = null, wiki = false) {
+    const plain = wiki ? RX.plainTag : RX.plain;
     const head = { next: null }, brackets = [], fmts = [], noCode = new Set();
     let tail = head, lastD = null, noComment = false, i = 0, m;
     const add = it => { it.prev = tail; it.next = null; tail.next = it; tail = it; return it; };
@@ -123,7 +127,7 @@ const MdInline = (() => {
 
     while (i < src.length) {
       const c = src[i];
-      if ((m = at(RX.plain, src, i))) { addText(m[0]); i += m[0].length; continue; }
+      if ((m = at(plain, src, i))) { addText(m[0]); i += m[0].length; continue; }
       if (c === "\\" && src[i + 1] === "\n") { add({ leaf: { t: "br" } }); i += 2; continue; }
       if (c === "\\" && (m = at(RX.esc, src, i))) { addText(m[1]); i += 2; continue; }
       if (c === "&" && (m = at(RX.ent, src, i)) && entity(m) !== null) { addText(entity(m)); i += m[0].length; continue; }
@@ -177,6 +181,11 @@ const MdInline = (() => {
         }
         addText(c); i++; continue;
       }
+      if (wiki && c === "[" && src[i + 1] === "[" && (m = at(RX.wiki, src, i)) && m[2].trim()) {
+        add({ t: "a", a: { href: "#" }, wiki: m[0].slice(2, -2), at: i, first: { s: (m[3] ?? m[1]).trim() } });
+        i += m[0].length; continue;
+      }
+      if (wiki && c === "#" && (isSpace(src[i - 1]) || src[i - 1] === "(") && (m = at(RX.tag, src, i))) { add({ leaf: { t: "span", tag: m[1], at: i, c: [m[0]] } }); i += m[0].length; continue; }
       if (c === "[" && src[i + 1] === "^" && fnDefs && (m = at(RX.fnRef, src, i)) && Object.hasOwn(fnDefs, m[1])) {
         add({ leaf: { t: "sup", a: { class: "fn-ref" }, c: [{ t: "a", a: { href: "#fn-" + m[1] }, c: ["[" + m[1] + "]"] }] } });
         i += m[0].length; continue;

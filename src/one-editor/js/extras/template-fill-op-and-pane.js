@@ -58,10 +58,11 @@ const TemplateOp = (() => {
     if (tpl.errors.length) { const e = view.errors[0]; return { text: "", view, error: Object.assign(new Error(T("Mẫu lỗi (dòng {line}, cột {col}): {msg}", e)), { line: e.line }) }; }
     const sep = sepOf(x.o), empty = TemplateFill.empties(tpl, rows), notes = [T("{n} dòng từ “{name}”.", { n: n(rows.length), name: x.data.name })];
     let text;
-    try { text = TemplateFill.fill(tpl, rows.slice(0, TEXT_ROWS), { sep, total: rows.length }); if (rows.length > TemplateFill.MAX_ROWS) throw Object.assign(new Error("rows"), { code: "rows" }); } catch (e) { throw limit(e); }
+    try { text = TemplateFill.fill(tpl, rows.slice(0, TEXT_ROWS), { sep, total: rows.length }); } catch (e) { throw limit(e); }
     view.preview = TemplateFill.fill({ ...tpl, foot: rows.length > PREVIEW ? [] : tpl.foot }, rows.slice(0, PREVIEW), { sep, total: rows.length });
     view.empty = empty.map(e => ({ col: table.cols[e.col], n: e.n }));
     if (rows.length > TEXT_ROWS) notes.push(T("Tab này giữ {n} dòng đầu — dùng ⇢ / ⬇ trong pane để lấy đủ.", { n: n(TEXT_ROWS) }));
+    if (rows.length > TemplateFill.MAX_ROWS) notes.push(T("Bảng có hơn {n} dòng: ⬇ và ZIP tự chia thành nhiều phần (mỗi phần ≤ {n} dòng và ≤ 50 MB).", { n: n(TemplateFill.MAX_ROWS) }));
     if (empty.length) notes.push(T("Ô rỗng: {list}.", { list: view.empty.map(e => e.col + " " + n(e.n)).join(", ") }));
     const cured = table.fixes || [];
     if (cured.length) notes.push("⚠ " + T("Tab dữ liệu “{name}” có {n} lỗi JSON đã tự sửa khi đọc (dòng {line}: {msg}) — kiểm lại giá trị.", { name: x.data.name, n: n(cured.length), line: cured[0].line, msg: cured[0].msg }));
@@ -89,12 +90,30 @@ const TemplateOp = (() => {
     const x = ready(srcId), nameText = x.o.file || defFile(srcId, x.table.cols), nameTpl = TemplateFill.compile(nameText, x.table.cols);
     if (nameTpl.errors.length) throw warn(T("Mẫu tên file: {msg}", { msg: message(nameTpl.errors[0]) }));
     if (!x.table.rows.length) throw warn(T("Bảng không có dòng nào."));
-    let list;
-    try { list = TemplateFill.files(x.tpl, nameTpl, x.table.rows); } catch (e) { throw limit(e); }
-    StatusBar.msg(T("⏳ Đang nén {n} file…", { n: I18n.num(list.length) }));
-    const enc = new TextEncoder(), blob = await Zip.create(list.map(f => ({ name: f.name, data: enc.encode(f.text) })));
-    Dom.download(blob, outName(x.src).replace(/\.[^.]*$/, "") + ".zip", "application/zip");
-    StatusBar.msg(T("✔ Đã tạo ZIP {n} file.", { n: I18n.num(list.length) }), "good");
+    const enc = new TextEncoder(), base = outName(x.src).replace(/\.[^.]*$/, ""), bad = [], zips = [];
+    let n = 0;
+    for (const part of TemplateFill.fileBatches(x.tpl, nameTpl, x.table.rows)) {
+      bad.push(...part.bad);
+      if (!part.files.length) continue;
+      n += part.files.length;
+      StatusBar.msg(T("⏳ Đang nén {n} file…", { n: I18n.num(n) }));
+      zips.push(await Zip.create(part.files.map(f => ({ name: f.name, data: enc.encode(f.text) }))));
+    }
+    zips.forEach((z, i) => Dom.download(z, base + (zips.length > 1 ? "-" + (i + 1) : "") + ".zip", "application/zip"));
+    StatusBar.msg((zips.length > 1 ? T("✔ Đã tạo {k} ZIP, tổng {n} file.", { k: zips.length, n: I18n.num(n) }) : T("✔ Đã tạo ZIP {n} file.", { n: I18n.num(n) })) + tooBig(bad), bad.length ? "warn" : "good");
+  }
+  const tooBig = bad => bad.length ? " " + T("{n} dòng tự nó đã quá 50 MB nên bị bỏ: {list}.", { n: I18n.num(bad.length), list: bad.slice(0, 10).join(", ") }) : "";
+
+  // Everything as a file; past the limits, a ZIP of numbered parts, each with its own header and footer.
+  async function download(srcId) {
+    const x = ready(srcId), name = outName(x.src), parts = [], bad = [];
+    for (const p of TemplateFill.batches(x.tpl, x.table.rows, { sep: sepOf(x.o) })) { bad.push(...p.bad); if (p.rows) parts.push({ rows: p.rows, blob: new Blob([p.text.replace(/\n?$/, "\n")]) }); await new Promise(r => setTimeout(r)); }
+    if (!parts.length) { if (bad.length) throw warn(tooBig(bad).trim()); Dom.download(all(srcId).text, name); return; }
+    if (parts.length === 1) { Dom.download(parts[0].blob, name); if (bad.length) StatusBar.msg(tooBig(bad).trim(), "warn"); return; }
+    const m = /^(.*?)(\.[^.]*)?$/.exec(name), list = [];
+    for (const [i, p] of parts.entries()) list.push({ name: m[1] + "-" + (i + 1) + (m[2] || ""), data: new Uint8Array(await p.blob.arrayBuffer()) });
+    Dom.download(await Zip.create(list), m[1] + "-parts.zip", "application/zip");
+    StatusBar.msg(T("✔ Đã chia {n} dòng thành {k} phần trong ZIP.", { n: I18n.num(parts.reduce((s, p) => s + p.rows, 0)), k: parts.length }) + tooBig(bad), bad.length ? "warn" : "good");
   }
 
   function set(srcId, o) {
@@ -109,7 +128,7 @@ const TemplateOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(data)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link mẫu + bảng ({n} ký tự).", { n }));
   }
 
-  return { run, set, all, zip, share, opts, outName, defFile, dataOf };
+  return { run, set, all, zip, download, share, opts, outName, defFile, dataOf };
 })();
 
 const PvTemplateFill = {
@@ -120,7 +139,7 @@ const PvTemplateFill = {
     const data = mk("select"), sep = mk("select"), custom = mk("input", "", null, { type: "text", spellcheck: false }), file = mk("input", "tpl-file", null, { type: "text", spellcheck: false });
     const dataL = mk("label", "sql-f"), sepL = mk("label", "sql-f"), fileL = mk("label", "sql-f tpl-filel");
     const tabB = button("", async () => { const r = TemplateOp.all(id()); Views.open(Docs.create({ kind: "temp", name: TemplateOp.outName(r.src), lang: r.src.lang, text: r.text }), Views.other(Views.where(p.doc)), true); });
-    const saveB = button("", async () => { const r = TemplateOp.all(id()); Dom.download(r.text, TemplateOp.outName(r.src)); });
+    const saveB = button("", () => TemplateOp.download(id()));
     const zipB = button("", () => TemplateOp.zip(id())), linkB = button("", () => TemplateOp.share(id()));
     const bar = mk("div", "tpl-opts"), acts = mk("div", "sql-actions"), cols = mk("div", "tpl-cols"), issues = mk("div", "tpl-issues"), info = mk("div", "sql-info"), out = mk("pre", "tpl-out");
     acts.append(tabB, saveB, zipB, linkB);

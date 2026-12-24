@@ -7,7 +7,10 @@ function harModelFactory(SECRET) {
   const str = v => typeof v === "string" ? v : v == null ? "" : String(v);
   const num = v => typeof v === "number" && isFinite(v) ? v : -1;
   const pairs = list => arr(list).filter(x => x && typeof x === "object").map(x => [str(x.name), str(x.value)]);
-  const isSecret = k => SECRET.test(k) || /(?:api|access|private)[_-]?key|^auth|^sig$|^session/i.test(k);
+  // Names are read as words: "authKey", "X-Session-Id", "user_pwd" match, "author" and "max_tokens" do not.
+  const NAMES = /(?:^|_)(?:pwd|passwd|passcode|passphrase|credentials?|otp|cvv|cvc|jwt|auth|authentication|authorization)(?:_|$)|(?:^|_)(?:pass|pin)$|^sig$|^(?:x_)?session|(?:api|access|private|subscription|auth|shared|signing|encryption)_?key(?:_|$)/;
+  const COUNTS = /^(?:max|min|total|prompt|completion|input|output|num|cached|reasoning)_(?:\w+_)?tokens$|^tokens?_(?:type|count|limit|usage)$/;
+  const isSecret = k => { const w = k.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().replace(/[^a-z0-9]+/g, "_"); return !COUNTS.test(w) && (SECRET.test(k) || NAMES.test(w)); };
 
   function typeOf(e) {
     const r = RES[str(e._resourceType).toLowerCase()];
@@ -119,7 +122,7 @@ function harModelFactory(SECRET) {
   }
   function maskBody(t, mime) {
     if (/json/i.test(mime) || /^\s*[{[]/.test(t)) { try { return JSON.stringify(maskJson(JSON.parse(t)), null, /\n/.test(t) ? 2 : 0); } catch { /* not JSON */ } }
-    if (/x-www-form-urlencoded/i.test(mime) || /^[^\s=&]+=[^\s]*(?:&[^\s=&]+=[^\s]*)*$/.test(t)) return t.split("&").map(kv => { const e = kv.indexOf("="), k = decodeURIComponent((e < 0 ? kv : kv.slice(0, e)).replace(/\+/g, " ")); return e >= 0 && isSecret(k) ? kv.slice(0, e + 1) + MASK : kv; }).join("&");
+    if (/x-www-form-urlencoded/i.test(mime) || /^[^\s=&]+=[^\s&]*(?:&[^\s=&]+=[^\s&]*)*$/.test(t)) return t.split("&").map(kv => { const e = kv.indexOf("="), k = decodeURIComponent((e < 0 ? kv : kv.slice(0, e)).replace(/\+/g, " ")); return e >= 0 && isSecret(k) ? kv.slice(0, e + 1) + MASK : kv; }).join("&");
     return t;
   }
   // Location / Referer / Origin carry a URL: its secret query fields are masked like the request URL.

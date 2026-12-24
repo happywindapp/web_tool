@@ -5,9 +5,9 @@ const PvLogMerge = {
     const q = mk("input", "dq-input lm-q", null, { type: "text", spellcheck: false, autocomplete: "off" });
     const box = () => { const l = mk("label", "chk"), c = mk("input", "", null, { type: "checkbox" }), t = mk("span"); l.append(c, t); return { l, c, t }; };
     const rx = box(), cs = box(), link = box(), unit = mk("select", "lm-unit");
-    const go = button("", () => send()), stop = button("", () => LogMergeOp.stop()), open = button("", () => v.last && LogMergeOp.openTab(v.last.srcId)), share = button("", () => v.last && LogMergeOp.share(v.last.srcId));
+    const go = button("", () => send()), stop = button("", () => LogMergeOp.stop()), open = button("", () => v.last && LogMergeOp.openTab(v.last.srcId)), share = button("", () => v.last && LogMergeOp.share(v.last.srcId)), trace = button("", () => v.last && TraceOp.fromMerge(v.last.srcId));
     const file = mk("input", "", null, { type: "file", multiple: true, hidden: true });
-    const v = { el: mk("div", "pv-logmerge"), tools: [q, rx.l, cs.l, link.l, unit, go, stop, open, share], last: null, start: 0 };
+    const v = { el: mk("div", "pv-logmerge"), tools: [q, rx.l, cs.l, link.l, unit, go, stop, open, trace, share], last: null, start: 0 };
     const srcBox = mk("div", "lm-src"), hist = mk("div", "lm-hist"), range = mk("div", "lm-range"), nav = mk("div", "lm-nav"), list = mk("div", "lm-list");
     const prev = button("◀", () => page(Math.max(0, v.start - PAGE), true)), next = button("▶", () => page(v.start + PAGE, true)), pos = mk("span", "lm-pos");
     nav.append(prev, pos, next);
@@ -112,6 +112,7 @@ const PvLogMerge = {
       go.textContent = T("▶ Gộp"); go.title = T("Gộp lại theo thời gian");
       stop.textContent = T("■ Dừng"); stop.title = T("Dừng gộp (huỷ Worker)");
       open.textContent = T("⧉ Mở thành tab"); open.title = T("Mở toàn bộ log đã gộp (theo bộ lọc) thành 1 tab");
+      trace.textContent = "⏱ Trace"; trace.title = T("Phân tích trace, độ trễ, waterfall từ các nguồn này");
       share.textContent = T("🔗 Link"); share.title = T("Chép link chia sẻ: các log nguồn + định dạng, lệch giờ, bộ lọc");
       if (v.last) render();
     };

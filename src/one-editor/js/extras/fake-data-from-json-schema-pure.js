@@ -1,5 +1,5 @@
 // Fake records, pure: from a JSON Schema (type / format / enum / const / min–max / simple pattern / required / items / $ref "#/…" / oneOf / anyOf / allOf) or a column list "id:uuid, name:name"; seeded ⇒ the same seed gives the same rows. English, fake.
-const FakeData = (() => {
+function fakeDataFactory() {
   const MAX_ROWS = 10000, MAX_DEPTH = 8, MAX_ITEMS = 50, MAX_STR = 10000, MAX_NODES = 500000, MAX_DEREF = 20000, MAX_CHARS = 20000000;
   const FIRST = ["Alex", "Blair", "Casey", "Drew", "Emery", "Finley", "Gray", "Harper", "Indy", "Jordan", "Kai", "Logan", "Morgan", "Noel", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Taylor"];
   const LAST = ["Carter", "Novak", "Lin", "Patel", "Stone", "Rivera", "Brooks", "Hayes", "Kim", "Moreno", "Walsh", "Ortiz", "Fischer", "Nakamura", "Silva", "Reed", "Ellis", "Vance", "Shaw", "Duarte"];
@@ -8,10 +8,9 @@ const FakeData = (() => {
   const STATUS = ["NEW", "OPEN", "FILLED", "CANCELED", "REJECTED"], SIDES = ["BUY", "SELL"], CCY = ["USD", "EUR", "JPY", "GBP", "VND"];
 
   // FNV-1a of the seed → mulberry32.
-  function rng(seed) {
-    let h = 0x811c9dc5;
-    for (const ch of String(seed)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
-    let a = h >>> 0;
+  const hash = seed => { let h = 0x811c9dc5; for (const ch of String(seed)) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return h >>> 0; };
+  const rng = seed => rngFrom(hash(seed));
+  function rngFrom(a) {
     const next = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const int = (lo, hi) => lo + Math.floor(next() * (hi - lo + 1));
     return { next, int, pick: list => list[int(0, list.length - 1)] };
@@ -41,6 +40,7 @@ const FakeData = (() => {
     [/symbol|ticker/i, "ticker"], [/account|acct/i, "account"], [/city/i, "city"], [/country/i, "country"], [/currency|ccy/i, "currency"], [/side/i, "side"], [/status|state/i, "status"],
     [/url|link|website/i, "url"], [/ip(_?addr)?$/i, "ip"], [/desc|note|comment|text|title/i, "sentence"]];
   const NUM_BY_NAME = [[/price|amount|total|value|px/i, "price"], [/qty|quantity|size|volume/i, "qty"]];
+  const guess = (name, num) => byName(name, num ? NUM_BY_NAME : BY_NAME);
   const byName = (name, table) => table.find(([re]) => re.test(name || ""))?.[1];
 
   // Column list: "id:uuid, name, amount:price" (no kind ⇒ guess from the name, else word).
@@ -186,5 +186,6 @@ const FakeData = (() => {
     return [cols.join(","), ...rows.map(o => cols.map(c => cell(o && typeof o === "object" && !Array.isArray(o) ? o[c] : o)).join(","))].join("\n") + "\n";
   }
 
-  return { MAX_ROWS, KINDS: Object.keys(KINDS), rng, parseCols, fromColumns, fromPattern, fromSchema, toCsv };
-})();
+  return { MAX_ROWS, KINDS: Object.keys(KINDS), KIND: KINDS, hash, rng, rngFrom, guess, parseCols, fromColumns, fromPattern, fromSchema, toCsv };
+}
+const FakeData = fakeDataFactory();

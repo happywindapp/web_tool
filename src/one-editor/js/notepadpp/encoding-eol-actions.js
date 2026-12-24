@@ -17,6 +17,7 @@ const EncodingActions = (() => {
     try {
       const file = doc.file || await doc.handle.getFile(), r = await LocalFs.readText(file, enc);
       Object.assign(doc, { text: r.text, state: null, marks: Bookmarks.linesOf(doc), eol: r.eol, eolMixed: r.eolMixed, eolList: r.eolList, bom: r.bom, enc: r.enc, readOnly: r.readOnly, dirty: false, langApplied: null });
+      DiskBase.set(doc, r.text);
       const gi = Views.where(doc.id);
       if (gi >= 0) { Views.groups[gi].active = null; Views.activate(gi, doc.id, false); }
       Docs.update(doc, {}, "dirty");

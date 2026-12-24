@@ -1,0 +1,12 @@
+/* Phase 24: notes panel, link graph, site export. */
+.nt-cur { margin:6px 8px 2px; font-size:calc(13px * var(--ui-k, 1)); overflow-wrap:anywhere; } .nt-bad { color:var(--warn) !important; overflow-wrap:anywhere; }
+.pv-ngraph { overflow:auto; display:flex; flex-direction:column; gap:6px; background:var(--bg); color:var(--ink); min-height:0; font-size:calc(13px * var(--ui-k, 1)); }
+.pv-ngraph > * { flex:none; } .pv-ngraph .sql-info { padding:0 12px; } .pv-ngraph .dq-input { max-width:16em; }
+.ng-pic { margin:0 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); touch-action:pan-y; cursor:grab; } .ng-pic:empty { display:none; }
+.ng-pic svg { display:block; width:100%; height:min(58vh, 460px); }
+.ng-edge { fill:none; stroke:var(--muted); stroke-width:1; opacity:.55; } .ng-hit { fill:transparent; } .ng-dot { fill:var(--acc); stroke:var(--panel); stroke-width:2; }
+.ng-node { cursor:pointer; } .ng-node text { font-size:11px; fill:var(--ink); paint-order:stroke; stroke:var(--panel); stroke-width:3px; } .ng-node.me .ng-dot { fill:var(--warn); } .ng-node.me text { font-weight:700; } .ng-node:hover .ng-dot { stroke:var(--ink); } .ng-node.off { opacity:.15; }
+.ng-list { padding:0 12px 16px; } .ng-list td button { border:0; background:none; padding:0; color:var(--acc); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+dialog.nst-dlg[open] { width:min(640px, calc(100vw - 16px)); max-height:90dvh; display:flex; flex-direction:column; gap:8px; padding:12px; } .nst-dlg p { margin:0; }
+.nst-list { flex:1 1 auto; min-height:8em; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:4px 8px; } .nst-list label { display:block; padding:3px 0; overflow-wrap:anywhere; } .nst-dlg input[type=text], .nst-dlg input[type=search] { flex:1 1 12em; min-width:0; }
+@media (max-width:640px) { .pv-ngraph .sql-actions button, .pv-ngraph select, .pv-ngraph .dq-input, .nst-dlg input[type=text], .nst-dlg input[type=search] { min-height:36px; min-width:36px; font-size:calc(16px * var(--ui-k, 1)); } .nst-list label, .ng-list td button { min-height:32px; padding:6px 0; } }

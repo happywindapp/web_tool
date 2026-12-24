@@ -31,7 +31,7 @@ const PreviewRender = (() => {
 
   // Text first: diagrams not drawn yet show a placeholder and arrive in a second pass.
   function markdown(text, ctx) {
-    const nodes = MdRender.parse(text, { diagram: PreviewKind.fence }), diagrams = [], todo = [];
+    const nodes = MdRender.parse(text, { diagram: PreviewKind.fence, wiki: !!Docs.get(ctx.id) && Docs.root(Docs.get(ctx.id)).kind === "note" }), diagrams = [], todo = [];
     const walk = list => list.forEach(n => { if (n && n.t === "diagram") diagrams.push(n); else if (n && n.c) walk(n.c); });
     walk(nodes);
     let error = null;

@@ -4,7 +4,7 @@ const PowerOps = (() => {
   function init() {
     if (inited) return;
     inited = true;
-    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, slides: PvSlides, tplfill: PvTemplateFill, logpat: PvLogPattern };
+    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, datagen: PvDataGen, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, recon: PvRecon, trace: PvTrace, dash: PvDash, notegraph: PvNoteGraph, api: PvApi, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, slides: PvSlides, tplfill: PvTemplateFill, logpat: PvLogPattern };
     for (const [k, v] of Object.entries(V)) PreviewPane.addView(k, v);
     RegexMarks.init();
   }
@@ -41,9 +41,9 @@ const PowerOps = (() => {
 
   return { init, cron, sqlInsert: sql("insert"), sqlUpdate: sql("update"), sqlOpts, schema, invisible,
     recipe: (t, c) => RecipeOp.run(t, c), regex: (t, c) => RegexOp.run(t, c), run: (t, c) => RunCode.run(t, c), codeImage: (t, c) => CodeImageOp.run(t, c), syntaxCheck: (t, c) => SyntaxCheckOp.run(t, c),
-    sqlQuery: (t, c) => SqlOp.run(t, c), fakeData: (t, c) => FakeOp.run(t, c), office: (t, c) => OfficeOp.run(t, c),
+    sqlQuery: (t, c) => SqlOp.run(t, c), fakeData: (t, c) => FakeOp.run(t, c), dataGen: (t, c) => DataGenOp.run(t, c), office: (t, c) => OfficeOp.run(t, c),
     logMerge: (t, c) => LogMergeOp.run(t, c), fixLifecycle: (t, c) => FixLifeOp.run(t, c), swiftDetail: (t, c) => SwiftOp.run(t, c),
-    curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
+    curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), reconcile: (t, c) => ReconOp.run(t, c), traceLatency: (t, c) => TraceOp.run(t, c), dashboard: (t, c) => DashOp.run(t, c), noteGraph: (t, c) => NoteGraph.run(t, c), apiStudio: (t, c) => ApiStudio.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
     har: (t, c) => HarOp.run(t, c), schemaValidate: (t, c) => SchemaOp.run(t, c), openapiDiff: (t, c) => ApiDiffOp.run(t, c), eml: (t, c) => EmlOp.run(t, c),
     aiSummarize: (t, c) => LocalAiOps.run("summarize", t, c), aiExplain: (t, c) => LocalAiOps.run("explain", t, c), aiProofread: (t, c) => LocalAiOps.run("proofread", t, c),
     anonymize: (t, c) => AnonOp.run(t, c), sqlErd: (t, c) => SqlDdlOp.run(t, c), slides: t => PvSlides.run(t),

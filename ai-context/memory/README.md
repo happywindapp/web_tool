@@ -114,6 +114,8 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 
 ### One Editor
 
+- [Extras báo STALE do CSS nhúng](one-editor-extras-stale-css-escaping.md) — `workspace` · kiểm escape của ConvertTo-Json giữa PowerShell 5.1 và pwsh
+
 - [Pane đồng bộ tab nguồn không kéo carousel](one-editor-pane-sync-source-without-scrolling-phone-carousel.md) — `workspace` · dispatch `selection` + `scrollDOM.scrollTop`, không `focus` / `scrollIntoView`
 - [Nội dung không phải text ⇒ loại tab riêng](one-editor-non-text-view-as-own-tab-kind.md) — `workspace` · `kind` tab riêng + `mount` từ `Views.refresh`; không overlay lên tab file
 - [Drop tab editor do FileDrop giữ](one-editor-tab-drop-handled-by-filedrop-capture.md) — `workspace` · vùng thả mới hook vào `FileDrop` / `ExplorerDnd`, không listener riêng
@@ -146,3 +148,4 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [pdf.js 6 trên `file://` + bẫy cantoo](pdfjs-6-blob-worker-on-file-url-and-cantoo-traps.md) — `all` · worker IIFE tự `initializeFromPort`, `workerPort` + `BinaryDataFactory` không fetch, không đặt `standardFontDataUrl` (CSP font), `loadingTask.destroy`, cantoo `permissions` + mật khẩu rỗng, open/close xếp hàng (worker dùng chung), picker trước việc dài, `getFieldObjects` là Map, dựng lại AcroForm sau `copyPages`, dấu trên trang `/Rotate`
 - [Git history / Blame trong browser](isomorphic-git-history-blame-large-diff-traps.md) — `workspace` · diff vượt trần trả `null` làm Blame gán sai mọi dòng, đối chiếu git CLI cần `--no-renames`, fs shim phải trả Promise
 - [Chỉ mục symbol cả folder](symbol-index-and-line-rules-extractor-traps.md) — `workspace` · outline Lezer bỏ sót module IIFE, quét CSS 1 dòng thành O(n²), test long task phải chạy một mình
+- [Bẫy One Editor phase 20–25](one-editor-phase-20-25-pane-secret-and-note-traps.md) — `workspace` · hook dọn pane là `destroy`, vẽ lại giữa `pointerdown` và `click` làm mất cú bấm, đổi bí mật thành biến trước khi ghi tab, khoá I18n ngắn trùng nghĩa

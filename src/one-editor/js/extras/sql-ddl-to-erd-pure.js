@@ -49,17 +49,17 @@ const SqlDdlPure = (() => {
       const p = readParens(clean, m.index + m[0].length - 1);
       if (!p) continue;
       re.lastIndex = p.end;
-      const cols = [], pkCols = new Set(), ukCols = new Set();
+      const cols = [], pkCols = new Set(), ukCols = new Set(), uks = [];
       for (const raw of splitTopLevel(p.body)) {
         const line = raw.replace(/\s+/g, " ").trim();
         const pkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?PRIMARY\s+KEY\s*(?:CLUSTERED\s*|NONCLUSTERED\s*)?\(([^)]+)\)/i.exec(line);
         if (pkM) { pkM[1].split(",").forEach(c => pkCols.add(cleanIdent(c.replace(/\s+(ASC|DESC)$/i, "")))); continue; }
         const ukM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?UNIQUE\s*(?:INDEX\s+[\w$]+\s*|KEY\s+[\w$]+\s*)?\(([^)]+)\)/i.exec(line);
-        if (ukM) { ukM[1].split(",").forEach(c => ukCols.add(cleanIdent(c))); continue; }
-        const fkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(([^)]+)\)/i.exec(line);
+        if (ukM) { const g = ukM[1].split(",").map(c => cleanIdent(c)); g.forEach(c => ukCols.add(c)); uks.push(g); continue; }
+        const fkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*(?:\(([^)]+)\))?/i.exec(line);
         if (fkM) {
-          const fromCol = cleanIdent(fkM[1].split(",")[0]), toTbl = cleanTable(fkM[2]), toCol = cleanIdent(fkM[3].split(",")[0]);
-          fks.push({ fromTable: name, fromCol, toTable: toTbl, toCol });
+          const fromCol = cleanIdent(fkM[1].split(",")[0]), toTbl = cleanTable(fkM[2]), toCols = (fkM[3] || "").split(",").map(cleanIdent);
+          fks.push({ fromTable: name, fromCol, toTable: toTbl, toCol: toCols[0], fromCols: fkM[1].split(",").map(cleanIdent), toCols });
           continue;
         }
         if (/^(?:CONSTRAINT|INDEX|KEY|CHECK|FULLTEXT|SPATIAL)\b/i.test(line)) continue;
@@ -71,16 +71,19 @@ const SqlDdlPure = (() => {
         const notNull = /\bNOT\s+NULL\b/i.test(line) || pk;
         if (pk) pkCols.add(cname);
         if (uk) ukCols.add(cname);
-        const refM = /\bREFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(([^)]+)\)/i.exec(line);
+        const refM = /\bREFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*(?:\(([^)]+)\))?/i.exec(line);
         if (refM) fks.push({ fromTable: name, fromCol: cname, toTable: cleanTable(refM[1]), toCol: cleanIdent(refM[2]) });
-        cols.push({ name: cname, type, notNull, pk, uk });
+        const inM = /\bCHECK\s*\(+\s*[\["`]?[\w$]+[\]"`]?\s+IN\s*\(([^)]*)\)/i.exec(line);
+        cols.push({ name: cname, type, notNull, pk, uk, ...(inM && { in: inM[1] }), ...(/\b(?:IDENTITY|AUTO_INCREMENT|AUTOINCREMENT|GENERATED|(?:BIG|SMALL)?SERIAL)\b/i.test(line) && { auto: true }), ...((/^AS\b/i.test(type) || /\bGENERATED\s+ALWAYS\s+AS\s*\(/i.test(line)) && { calc: true }) });
       }
       for (const c of cols) {
         if (pkCols.has(c.name)) { c.pk = true; c.notNull = true; }
         if (ukCols.has(c.name)) c.uk = true;
       }
-      tables.push({ name, cols });
+      tables.push({ name, cols, uks });
     }
+    // REFERENCES parent without a column = its primary key.
+    for (const f of fks) if (!f.toCol) { f.toCol = tables.find(t => t.name === f.toTable)?.cols.find(c => c.pk)?.name || "id"; if (f.toCols) f.toCols[0] = f.toCol; }
     const fkSet = new Set(fks.map(f => f.fromTable + "." + f.fromCol));
     for (const t of tables) for (const c of t.cols) c.fk = fkSet.has(t.name + "." + c.name);
     return { tables, fks };

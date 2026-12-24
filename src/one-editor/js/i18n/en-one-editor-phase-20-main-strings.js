@@ -1,0 +1,20 @@
+// English strings of phase 20 used by the main file.
+I18n.add({
+  "⇄ Thay tất cả…": "⇄ Replace all…",
+  "Xem trước mọi chỗ sẽ thay, bỏ chọn chỗ không muốn rồi mới áp dụng — không ghi ra đĩa (Ctrl+Enter trong ô Thay)": "Preview every change, untick the ones you do not want, then apply — nothing is written to disk (Ctrl+Enter in the Replace box)",
+  "Xem trước rồi thay trong file này": "Preview, then replace in this file",
+  "Xem trước thay thế trong 2 file (bỏ chọn được từng chỗ)": "Preview replace in 2 files (untick single matches)",
+  "Xem trước thay thế: regex khớp rỗng, emoji, nhiều dòng": "Preview replace: zero-length regex, emoji, many lines",
+  "bản gốc lớn hơn {mb} MB nên không giữ trong bộ nhớ": "the base copy is over {mb} MB, so it is not kept in memory",
+  "các bản gốc vượt {mb} MB nên bản gốc của tab này đã được bỏ": "the base copies exceed {mb} MB, so the one of this tab was dropped",
+  "không còn bản gốc (tab được khôi phục sau khi tải lại trang)": "no base copy any more (the tab was restored after a page reload)",
+  "⚠ {names} đã bị sửa bên ngoài trong khi tab có thay đổi chưa lưu — bấm để chọn: hợp nhất / đọc lại / giữ bản của bạn / so sánh.": "⚠ {names} changed outside while the tab has unsaved edits — click to choose: merge / reload / keep yours / compare.",
+  "Chưa lưu “{name}” — bấm để chọn: hợp nhất / đọc lại / giữ bản của bạn / so sánh.": "“{name}” not saved — click to choose: merge / reload / keep yours / compare.",
+  "Không hợp nhất tự động được: {why} — đang so sánh 2 bên.": "Cannot merge automatically: {why} — comparing both sides instead.",
+  "⇆ Hợp nhất bản của tôi với bản trên đĩa (3 chiều)": "⇆ Merge mine with the copy on disk (3-way)",
+  "File đổi trên đĩa: hợp nhất tự động 2 bên sửa khác dòng": "File changed on disk: both sides edited different lines, merged",
+  "File đổi trên đĩa: 2 bên sửa cùng dòng, xoá đối đầu sửa": "File changed on disk: same line edited, delete against edit",
+  "Mẫu không gian làm việc: mở (Log, CSV, API… hoặc mẫu của tôi)…": "Workspace template: open (Log, CSV, API… or my own)…",
+  "Mẫu không gian làm việc: lưu / đổi tên / nhân bản / xoá…": "Workspace template: save / rename / duplicate / delete…",
+  "Mẫu không gian làm việc: danh sách + lưu từ tab đang mở": "Workspace templates: list + save from the open tabs",
+});

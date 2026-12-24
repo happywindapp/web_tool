@@ -8,7 +8,9 @@ const RecipeOp = (() => {
     const list = steps(c.id), r = await RecipeRun.run(t, list);
     const out = { text: r.text, view: { kind: "recipe", srcId: c.id, steps: list, text: r.text, binary: r.binary, states: r.states, failed: r.error } };
     if (r.error && !c.quiet) out.error = Object.assign(new Error(T("Recipe: bước {n} ({op}) lỗi — {msg}", { n: r.error.i + 1, op: T(RecipeOps.OPS[list[r.error.i].op].label), msg: r.error.message })), { warn: true });
-    else if (!list.length) out.notes = [T("Recipe chưa có bước nào — chọn “+ Thêm bước” trên pane.")];
+    const fixed = r.states.findIndex(s => s.fixes);
+    if (fixed >= 0) Object.assign(out, { tone: "warn", notes: [T("Bước {n} đã tự sửa {k} lỗi JSON khi đọc — kiểm lại giá trị.", { n: fixed + 1, k: I18n.num(r.states[fixed].fixes) })] });
+    if (!list.length) out.notes = [T("Recipe chưa có bước nào — chọn “+ Thêm bước” trên pane.")];
     return out;
   }
 

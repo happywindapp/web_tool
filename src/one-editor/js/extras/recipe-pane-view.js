@@ -2,9 +2,9 @@
 const PvRecipe = {
   create(p) {
     const { mk, button } = PowerUi, SHOW = 200000;
-    const add = mk("select", "rc-add"), savedSel = mk("select", "rc-saved"), saveBtn = button("💾", () => save()), dropBtn = button("🗑", () => drop()), shareBtn = button("🔗", () => RecipeOp.share(v.last?.srcId).catch(e => StatusBar.msg(e.message, "bad")));
+    const add = mk("select", "rc-add"), savedSel = mk("select", "rc-saved"), saveBtn = button("💾", () => save()), dropBtn = button("🗑", () => drop()), batchBtn = button("", () => v.last && RecipeBatchDialog.open(steps(), Docs.get(v.last.srcId)?.name)), shareBtn = button("🔗", () => RecipeOp.share(v.last?.srcId).catch(e => StatusBar.msg(e.message, "bad")));
     const list = mk("div", "rc-steps"), head = mk("div", "rc-out-head"), out = mk("pre", "rc-out");
-    const v = { el: mk("div", "pv-recipe"), tools: [add, savedSel, saveBtn, dropBtn, shareBtn], last: null, key: "" };
+    const v = { el: mk("div", "pv-recipe"), tools: [add, savedSel, saveBtn, dropBtn, batchBtn, shareBtn], last: null, key: "" };
     v.el.append(list, head, out);
     let drag = -1;
     // Steps come from the op state (updated at once), not from the last finished run.
@@ -82,6 +82,7 @@ const PvRecipe = {
     v.labels = () => {
       fillAdd();
       fillSaved();
+      Object.assign(batchBtn, { textContent: T("🗂 Nhiều file…"), title: T("Chạy recipe này cho nhiều tab / file / folder, tải kết quả thành ZIP") });
       Object.assign(saveBtn, { title: T("Lưu recipe (IndexedDB)") }); Object.assign(dropBtn, { title: T("Xoá recipe đang chọn") }); Object.assign(shareBtn, { title: T("Chép link chia sẻ: dữ liệu vào + các bước") });
       p.type.textContent = T("Recipe · {n} bước", { n: v.last ? v.last.steps.length : 0 });
       if (v.last) { v.key = ""; rows(); states(); }

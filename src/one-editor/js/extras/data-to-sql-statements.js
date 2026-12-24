@@ -1,5 +1,5 @@
 // CSV / TSV / JSON rows → INSERT (batched) or UPDATE … WHERE key, T-SQL or PostgreSQL; text only, values escaped per dialect. Pure.
-const DataSql = (() => {
+function dataSqlFactory() {
   const DEF = { dialect: "tsql", batch: 1000, table: "", key: "" };
   const NUM = /^-?(?:0|[1-9]\d{0,14})(?:\.\d+)?$/;
 
@@ -78,4 +78,5 @@ const DataSql = (() => {
   }
 
   return { DEF, read, build, lit, ident, tableName };
-})();
+}
+const DataSql = dataSqlFactory();

@@ -105,7 +105,7 @@ const TemplateFill = (() => {
     if (rows.length > MAX_ROWS) throw fail("rows");
     const today = o.today || todayIso(), sep = o.sep ?? "\n", out = [];
     let size = 0;
-    rows.forEach((r, i) => { const s = render(tpl.row, r, (o.first || 0) + i + 1, today); size += bytes(s) + sep.length; if (size > MAX_BYTES) throw fail("bytes"); out.push(s); });
+    rows.forEach((r, i) => { const s = render(tpl.row, r, (o.first || 0) + i + 1, today); size += bytes(s) + sep.length; if (size > (o.maxBytes || MAX_BYTES)) throw fail("bytes"); out.push(s); });
     const line = s => s && !s.endsWith("\n") ? s + "\n" : s, total = o.total ?? rows.length, head = line(render(tpl.head, [], total, today)), foot = render(tpl.foot, [], total, today), body = out.join(sep);
     return head + (foot ? line(body) + foot : body);
   }
@@ -118,18 +118,26 @@ const TemplateFill = (() => {
     return /^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(x) ? "_" + x : x;
   }
 
-  // One file per row (each with header and footer) → [{ name, text }]; a repeated name gets " (2)".
-  function files(tpl, nameTpl, rows, o = {}) {
-    if (rows.length > MAX_ROWS) throw fail("rows");
-    const today = o.today || todayIso(), seen = new Set(), next = new Map();
-    let size = 0;
-    return rows.map((r, i) => {
-      const base = safeName(render(nameTpl.row, r, i + 1, today), i + 1), dot = base.lastIndexOf("."), at = dot > 0 ? dot : base.length;
-      const key = base.toLowerCase();
+  // Names given one by one; a repeated one (letter case does not count) gets " (2)".
+  function namer() {
+    const seen = new Set(), next = new Map();
+    return base => {
+      const dot = base.lastIndexOf("."), at = dot > 0 ? dot : base.length, key = base.toLowerCase();
       let name = base, k = next.get(key) || 2;
       while (seen.has(name.toLowerCase())) name = base.slice(0, at) + " (" + k++ + ")" + base.slice(at);
       next.set(key, k);
       seen.add(name.toLowerCase());
+      return name;
+    };
+  }
+
+  // One file per row (each with header and footer) → [{ name, text }]; a repeated name gets " (2)".
+  function files(tpl, nameTpl, rows, o = {}) {
+    if (rows.length > MAX_ROWS) throw fail("rows");
+    const today = o.today || todayIso(), unique = namer();
+    let size = 0;
+    return rows.map((r, i) => {
+      const name = unique(safeName(render(nameTpl.row, r, i + 1, today), i + 1));
       const text = fill(tpl, [r], { today, sep: "", first: i });
       size += bytes(text);
       if (size > MAX_BYTES) throw fail("bytes");
@@ -137,5 +145,37 @@ const TemplateFill = (() => {
     });
   }
 
-  return { compile, fill, files, empties, safeName, nearest, todayIso, FILTERS: Object.keys(FILTERS), MAX_ROWS, MAX_BYTES };
+  // Tables past the limits: the same texts in parts of at most maxRows rows and maxBytes bytes, in order; {{#}} keeps counting, in a part's header / footer it is the rows of that part. A row that alone passes maxBytes is left out and reported.
+  // → yields { text, first, rows, bad: [row number] }.
+  function* batches(tpl, rows, o = {}) {
+    const maxRows = o.maxRows || MAX_ROWS, maxBytes = o.maxBytes || MAX_BYTES, today = o.today || todayIso(), sep = o.sep ?? "\n", line = s => s && !s.endsWith("\n") ? s + "\n" : s, sepB = bytes(sep);
+    const ends = n => [line(render(tpl.head, [], n, today)), render(tpl.foot, [], n, today)], room = maxBytes - ends(rows.length).reduce((s, x) => s + bytes(x), 0) - 2;
+    let out = [], size = 0, first = 1, bad = [];
+    const part = () => { const [head, foot] = ends(out.length), body = out.join(sep), p = { text: head + (foot ? line(body) + foot : body), first, rows: out.length, bad }; out = []; size = 0; bad = []; return p; };
+    for (let i = 0; i < rows.length; i++) {
+      const s = render(tpl.row, rows[i], i + 1, today), n = bytes(s) + sepB;
+      if (n > room) { bad.push(i + 1); continue; }
+      if (out.length >= maxRows || size + n > room) yield part();
+      if (!out.length) first = i + 1;
+      out.push(s);
+      size += n;
+    }
+    if (out.length || bad.length) yield part();
+  }
+
+  // One file per row in parts with the same limits; a name taken in an earlier part gets " (2)" too. → yields { files: [{ name, text }], bad }.
+  function* fileBatches(tpl, nameTpl, rows, o = {}) {
+    const maxRows = o.maxRows || MAX_ROWS, maxBytes = o.maxBytes || MAX_BYTES, today = o.today || todayIso(), name = namer();
+    let out = [], size = 0, bad = [];
+    for (let i = 0; i < rows.length; i++) {
+      const t = fill(tpl, [rows[i]], { today, sep: "", first: i, maxBytes: Infinity }), text = t.endsWith("\n") ? t : t + "\n", n = bytes(text);
+      if (n > maxBytes) { bad.push(i + 1); continue; }
+      if (out.length >= maxRows || size + n > maxBytes) { yield { files: out, bad }; out = []; size = 0; bad = []; }
+      out.push({ name: name(safeName(render(nameTpl.row, rows[i], i + 1, today), i + 1)), text });
+      size += n;
+    }
+    if (out.length || bad.length) yield { files: out, bad };
+  }
+
+  return { compile, fill, files, batches, fileBatches, empties, safeName, nearest, todayIso, FILTERS: Object.keys(FILTERS), MAX_ROWS, MAX_BYTES };
 })();

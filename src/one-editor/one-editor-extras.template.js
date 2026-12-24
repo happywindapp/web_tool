@@ -59,6 +59,7 @@
 // @include js/extras/invisible-pane-view.js
 // @include js/extras/markdown-table-tools.js
 // @include js/extras/markdown-table-actions.js
+// @include js/core/csv-write-safe-pure.js
 // @include js/extras/transform-recipe-ops.js
 // @include js/extras/transform-recipe-runner.js
 // @include js/extras/recipe-op-and-store.js
@@ -280,3 +281,82 @@
 // @include js/extras/folder-symbol-index.js
 // @include js/extras/go-to-definition.js
 // @include js/extras/debug-flow-19-demos.js
+// Phase 20 (safe editing): replace preview of Find in files, 3-way merge with the file on disk, workspace templates.
+// @include js/i18n/en-one-editor-phase-20-strings.js
+// @include styles/phase-20-dialogs.css
+// @include js/extras/replace-preview-dialog.js
+// @include js/extras/disk-conflict-merge-dialog.js
+// @include js/core/workspace-template-pure.js
+// @include js/extras/workspace-templates-dialog.js
+// @include js/extras/phase-20-demos.js
+// Phase 21 (data automation): data generator with rules, batch recipes, reconciliation.
+// @include js/i18n/en-one-editor-phase-21-strings.js
+// @include styles/phase-21-data.css
+// @include js/extras/data-gen-engine-pure.js
+// @include js/extras/data-gen-write-pure.js
+// @include js/extras/data-gen-spec-pure.js
+// @include js/extras/data-gen-op-and-pane.js
+// @include js/i18n/en-one-editor-phase-22-strings.js
+// @include js/log/log-trace-latency-pure.js
+// @include js/log/log-trace-report-text.js
+// @include js/log/log-trace-op-and-worker.js
+// @include js/log/log-trace-pane-view.js
+// @include styles/phase-22-trace.css
+// @include js/extras/phase-22-demos.js
+// @include js/extras/saved-configs-store.js
+// @include js/extras/data-reconcile-normalize-pure.js
+// @include js/extras/data-reconcile-engine-pure.js
+// @include js/extras/data-reconcile-op-and-worker.js
+// @include js/extras/data-reconcile-pane-view.js
+// Phase 23: dashboard.
+// @include js/i18n/en-one-editor-phase-23-strings.js
+// @include styles/phase-23-dashboard.css
+// @include js/extras/dashboard-data-pure.js
+// @include js/extras/dashboard-svg-pure.js
+// @include js/extras/dashboard-export-html.js
+// @include js/extras/dashboard-op.js
+// @include js/extras/dashboard-pane-view.js
+// @include js/extras/phase-23-demos.js
+// Phase 24: knowledge base on top of the notes.
+// @include js/i18n/en-one-editor-phase-24-strings.js
+// @include styles/phase-24-notes.css
+// @include js/extras/note-index-pure.js
+// @include js/extras/note-index-and-daily.js
+// @include js/extras/note-graph-op-and-pane.js
+// @include js/extras/note-site-export.js
+// @include js/extras/note-side-panel.js
+// @include js/extras/phase-24-demos.js
+// Phase 25: API Test Studio (offline).
+// @include js/i18n/en-one-editor-phase-25-strings.js
+// @include styles/phase-25-api-test.css
+// @include js/extras/secret-text-scan-pure.js
+// @include js/extras/api-test-evaluate-pure.js
+// @include js/extras/api-test-model-pure.js
+// @include js/extras/api-test-import-pure.js
+// @include js/extras/api-test-op.js
+// @include js/extras/api-test-request-form.js
+// @include js/extras/api-test-pane-view.js
+// @include js/extras/phase-25-demos.js
+// @include js/extras/recipe-batch-pure.js
+// The recipe modules once more, as one function whose source text goes into a Blob Worker (a page on file:// cannot fetch its own scripts).
+function recipeWorkerScope(T, I18n) {
+  // @include ../data-workbench/js/core/text-utils.js
+  // @include ../data-workbench/js/parsers/json-tolerant-parser.js
+  // @include js/notepadpp/line-and-text-operations.js
+  // @include js/devtools/uuid-epoch-base-tools.js
+  // @include js/devtools/string-escape-url-tools.js
+  // @include js/devtools/base-n-hmac-uuid7-cidr-chmod-pure.js
+  // @include js/devtools/jwt-decode.js
+  // @include js/devtools/devtools-report-ops.js
+  // @include js/devtools/x509-der-decode-pure.js
+  // @include js/devtools/protobuf-wire-decode-pure.js
+  // @include js/devtools/x509-protobuf-op-and-pane.js
+  // @include js/extras/smart-anonymizer-pure.js
+  // @include js/core/csv-write-safe-pure.js
+  // @include js/extras/transform-recipe-ops.js
+  // @include js/extras/transform-recipe-runner.js
+  return { RecipeOps, RecipeRun };
+}
+// @include js/extras/recipe-batch-runner.js
+// @include js/extras/recipe-batch-dialog.js
+// @include js/extras/phase-21-demos.js

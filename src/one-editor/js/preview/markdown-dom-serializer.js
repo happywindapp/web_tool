@@ -54,6 +54,20 @@ const MdDomToMd = (() => {
       },
     });
 
+    s.addRule("noteLink", {
+      filter: n => n.nodeName === "A" && n.dataset?.wiki !== undefined,
+      replacement: (_c, n) => {
+        const raw = n.dataset.wiki, bar = raw.search(/\\?\|/), target = bar < 0 ? raw : raw.slice(0, bar), old = bar < 0 ? raw : raw.slice(bar).replace(/^\\?\|/, ""), now = n.textContent.replace(/[[\]\s]+/g, " ").trim();
+        return !now ? "" : now === old.trim() ? "[[" + raw + "]]" : "[[" + target + "|" + now + "]]";
+      },
+    });
+
+    // A bare "|" in a cell would start another column.
+    s.addRule("cellWithPipes", {
+      filter: ["th", "td"],
+      replacement: (content, n) => (n.parentNode.firstElementChild === n ? "| " : " ") + content.replace(/(\\*)\|/g, (m, b) => b.length % 2 ? m : b + "\\|") + " |",
+    });
+
     s.addRule("skipTaskCheckbox", {
       filter: n => n.nodeName === "INPUT" && n.type === "checkbox",
       replacement: () => "",
