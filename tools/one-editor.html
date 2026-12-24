@@ -1147,6 +1147,23 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
     .tfb-btn { min-width:34px; height:34px; padding:0 8px; }
     .tfb-mini { min-width:24px; padding:0 5px; }
   }
+/* Smart Command Palette (pins / recent / category chips), Empty View quick cards, and live Math Scratchpad inline results */
+.qp-chips { display:flex; flex-wrap:wrap; gap:4px; padding:6px 10px; border-bottom:1px solid var(--line); }
+.qp-chip { font-size:calc(11px * var(--ui-k, 1)); padding:2px 7px; border-radius:999px; border:1px solid var(--line); background:var(--btn); color:var(--ink); cursor:pointer; }
+.qp-chip.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.qp-pin { margin-left:6px; background:none; border:0; cursor:pointer; font-size:calc(13px * var(--ui-k, 1)); color:var(--muted); padding:0 4px; opacity:.55; }
+.qp-pin:hover, .qp-pin.on { opacity:1; color:#eab308; }
+#qpList li .qp-sec { font-size:calc(10px * var(--ui-k, 1)); text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:4px 8px; }
+#qpList li.qp-head { pointer-events:none; background:transparent; font-size:calc(10px * var(--ui-k, 1)); font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:6px 10px 2px; border-bottom:0; }
+
+.empty-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; max-width:560px; margin:14px auto 0; padding:0 12px; }
+.empty-card { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; font-size:calc(12.5px * var(--ui-k, 1)); transition:border-color .12s, background .12s; }
+.empty-card:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }
+.empty-card b { font-size:calc(12.5px * var(--ui-k, 1)); }
+.empty-card small { color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); }
+
+.calc-res { display:inline-block; margin-left:1.5em; padding:0 6px; border-radius:4px; font-size:.92em; font-weight:600; color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, transparent); cursor:pointer; user-select:none; }
+.calc-res:hover { background:color-mix(in srgb, var(--acc) 22%, transparent); }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -1396,7 +1413,16 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   <section class="pane group" data-group="0" aria-label="View 1">
     <div class="gbar"><div class="tabs" role="tablist" data-i18n-skip></div><button class="gpreview" data-cmd="preview" title="Preview tab này ở view kia — sơ đồ, chart, Markdown, HTML, SVG, bảng CSV/JSON, draw.io — tự cập nhật khi gõ (Ctrl+K V)" hidden>👁</button><button class="gtranslate" data-cmd="translate" title="Dịch tab này ở view kia — đọc to, từ điển tiếng Anh; tab chỉ có 1 link ⇒ dịch cả trang web; dùng bộ dịch trên máy, không có thì hỏi trước khi gửi MyMemory (Ctrl+K T)" hidden>🌐</button><button class="grun" data-cmd="op-run-code" title="Chạy HTML / JS trong sandbox ở view kia (Ctrl+K R)" hidden>▶</button><button class="gnew" data-cmd="newNote" title="Ghi chú mới ở view này (Alt+N)">+</button><button class="gmove" data-cmd="moveTab" title="Chuyển tab đang mở sang view kế tiếp">⇥</button></div>
     <div class="host" data-i18n-skip></div>
-    <div class="empty"><p><b>View 1</b></p><p>Kéo-thả file hoặc folder vào đây, hoặc bấm + để tạo ghi chú.</p><p class="demo-picker">Hoặc chọn một mẫu ở “Samples”.</p></div>
+    <div class="empty"><p><b>View 1</b></p><p>Kéo-thả file hoặc folder vào đây, hoặc bấm + để tạo ghi chú.</p><p class="demo-picker">Hoặc chọn một mẫu ở “Samples”.</p>
+      <div class="empty-cards">
+        <button type="button" class="empty-card" data-cmd="newNote"><b>📝 Ghi chú mới</b><small>Alt+N</small></button>
+        <button type="button" class="empty-card" data-cmd="openFiles"><b>📂 Mở file</b><small>Ctrl+O</small></button>
+        <button type="button" class="empty-card" data-cmd="openFolder"><b>📁 Mở folder</b><small>Explorer</small></button>
+        <button type="button" class="empty-card" data-cmd="scratchpadNew"><b>🧮 Scratchpad tính toán</b><small>Soulver / Numi</small></button>
+        <button type="button" class="empty-card" data-cmd="sideSearch"><b>🔍 Tìm trong file</b><small>Ctrl+Shift+F</small></button>
+        <button type="button" class="empty-card" data-cmd="palette"><b>⌘ Command Palette</b><small>Ctrl+Shift+P</small></button>
+      </div>
+    </div>
   </section>
   <div id="split" title="Kéo để đổi độ rộng 2 view (← → khi đang chọn, nhấp đúp về 50/50)"><button class="vb-right" data-cmd="vbMoveRight" title="Chuyển tab đang mở ở view trái sang view phải">→</button><button class="vb-left" data-cmd="vbMoveLeft" title="Chuyển tab đang mở ở view phải sang view trái">←</button><button class="vb-swap" data-cmd="swap" title="Đổi chỗ tab của view trái và view phải">⇄</button><button class="vb-clone" data-cmd="cloneTab" title="Mở tab đang chọn thêm ở view bên kia (2 view cùng sửa 1 tab)">⧉</button><span class="vb-sep"></span><button class="vb-compare" data-cmd="compare" title="So sánh 2 view (bật / tắt)" aria-pressed="false">≠</button><button class="vb-cmp vb-prev" data-cmd="cmpPrev" title="So sánh: về khối khác trước (Alt+↑)" hidden>↑</button><button class="vb-cmp vb-next" data-cmd="cmpNext" title="So sánh: tới khối khác kế tiếp (Alt+↓)" hidden>↓</button><button class="vb-cmp vb-ltr" data-cmd="cmpCopyRight" title="So sánh: chép khối ở con trỏ view trái sang view phải" hidden>⇒</button><button class="vb-cmp vb-rtl" data-cmd="cmpCopyLeft" title="So sánh: chép khối ở con trỏ view phải sang view trái" hidden>⇐</button><span class="vb-sep"></span><button class="vb-sync" data-cmd="scrollSync" title="Cuộn đồng bộ 2 view (bật / tắt) — cuộn bên này, bên kia cuộn theo" aria-pressed="false">🔗</button><span class="vb-sep"></span><button class="vb-op" data-cmd="run" title="▶ Chạy phép đang chọn, kết quả ra view kia (Ctrl+Enter)" hidden>⇢</button><button class="vb-format" data-cmd="formatOut" title="✨ Format → tab kết quả ở view kia" hidden>✨</button><button class="vb-preview" data-cmd="preview" title="Preview tab này ở view kia — sơ đồ, chart, Markdown, HTML, SVG, bảng CSV/JSON, draw.io — tự cập nhật khi gõ (Ctrl+K V)" hidden>👁</button><button class="vb-translate" data-cmd="translate" title="Dịch tab này ở view kia — đọc to, từ điển tiếng Anh; tab chỉ có 1 link ⇒ dịch cả trang web; dùng bộ dịch trên máy, không có thì hỏi trước khi gửi MyMemory (Ctrl+K T)" hidden>🌐</button><button class="vb-run" data-cmd="op-run-code" title="Chạy HTML / JS trong sandbox ở view kia (Ctrl+K R)" hidden>▶</button><button class="vb-new" data-cmd="newNote" title="Ghi chú mới ở view đang chọn (Alt+N)">+</button><span class="vb-sep"></span><button class="vb-max" data-cmd="maximizeSide" title="Phóng to bên đang chọn — ẩn tạm bên kia (bấm lại để hiện)" aria-pressed="false">⛶</button><button class="vb-even" data-cmd="evenSplit" title="Chia đều 2 view (50:50)">⚖</button><div class="vb-grip" tabindex="0" role="separator" aria-orientation="vertical" title="Kéo để đổi độ rộng 2 view (← → khi đang chọn, nhấp đúp về 50/50)"></div></div>
   <section class="pane group" data-group="1" aria-label="View 2">
@@ -4699,6 +4725,47 @@ I18n.add({
   "Bản dịch đã sửa tay — dịch lại tự động khi sửa nguồn sẽ tạm dừng; bấm ▶ Dịch để dịch lại.": "The translation was edited by hand — automatic re-translation on source edits is paused; press ▶ Translate to translate again.",
   "Ô này là object / mảng — gõ JSON hợp lệ, hoặc gõ trong dấu nháy kép \"…\" để lưu dạng chuỗi.": "This cell is an object / array — type valid JSON, or type inside double quotes \"…\" to store it as a string.",
 });
+// English strings for Groups A, B, C main-bundle UI (Palette, empty cards, Scratchpad, Archive entry, commands).
+I18n.add({
+  "🛡 Ẩn danh dữ liệu nhất quán": "🛡 Consistent data anonymizer",
+  "🎞 Trình chiếu Markdown (Slide Deck)": "🎞 Markdown Slide Deck",
+  "Bấm để chép kết quả": "Click to copy result",
+  "✔ Đã chép: {val}": "✔ Copied: {val}",
+  "Mở 1 tab văn bản để bật Scratchpad tính toán.": "Open a text tab to enable Math Scratchpad.",
+  "Đã tắt Scratchpad tính toán cho “{name}”.": "Math Scratchpad disabled for “{name}”.",
+  "Đã bật Scratchpad tính toán — bấm vào kết quả để chép.": "Math Scratchpad enabled — click a result to copy.",
+  "Đã mở Scratchpad tính toán live.": "Opened live Math Scratchpad.",
+  "Chưa mở repo Git có quyền đọc .git.": "No Git repository with .git read access is open.",
+  "Đang nạp trình duyệt file nén…": "Loading archive browser…",
+  "Không nạp được trình duyệt file nén: {msg}": "Failed to load archive browser: {msg}",
+  "Explorer: đổi tên hàng loạt (Ctrl+M trong tab folder)…": "Explorer: multi-rename (Ctrl+M in folder tab)…",
+  "Mở xem file nén (.zip / .tar.gz)…": "Browse archive (.zip / .tar.gz)…",
+  "Chuột phải file .zip / .tar.gz trong Explorer → “Mở xem file nén”.": "Right-click a .zip / .tar.gz file in Explorer → “Browse archive”.",
+  "🛡 Ẩn danh dữ liệu nhất quán (trước khi hỏi AI)…": "🛡 Anonymize data consistently (before asking AI)…",
+  "Git: xem lịch sử commit gần đây (Log)…": "Git: view recent commit history (Log)…",
+  "Git: xem Blame từng dòng của tab đang mở…": "Git: view line-by-line Blame for active tab…",
+  "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…": "Image: annotate screenshot (arrows, boxes, steps, blur)…",
+  "Mở 1 tab ảnh trước khi chú thích.": "Open an image tab before annotating.",
+  "Scratchpad: bật / tắt tính toán live trên tab này": "Scratchpad: toggle live math on this tab",
+  "Scratchpad: mở ghi chú tính toán live mới (kiểu Soulver)": "Scratchpad: new live math note (Soulver style)",
+  "🎞 Trình chiếu Markdown (Slide Deck)…": "🎞 Markdown Slide Deck…",
+  "So sánh / Merge 3 chiều (Base · Ours · Theirs)…": "3-way Diff / Merge (Base · Ours · Theirs)…",
+  "Mở xem file nén": "Browse archive",
+  "Đổi tên hàng loạt…": "Multi-rename…",
+  "Xem lịch sử commit (Git Log, chỉ đọc)": "View commit history (Git Log, read-only)",
+  "Chú thích ảnh chụp (mũi tên, khung, đánh số bước, làm mờ, chữ)": "Annotate screenshot (arrows, boxes, numbered steps, blur, text)",
+  "✔ Đã lưu ảnh “{name}”.": "✔ Saved image “{name}”.",
+  "Tất cả": "All",
+  "Tất cả lệnh": "All commands",
+  "Bỏ ghim lệnh": "Unpin command",
+  "Ghim lệnh lên đầu": "Pin command to top",
+  "File nén — duyệt cây, xem trước, trích chọn lọc không cần giải nén": "Archive — browse tree, preview, selectively extract without unzipping all",
+  "📝 Ghi chú mới": "📝 New note",
+  "📂 Mở file": "📂 Open file",
+  "📁 Mở folder": "📁 Open folder",
+  "🧮 Scratchpad tính toán": "🧮 Math Scratchpad",
+  "🔍 Tìm trong file": "🔍 Find in files",
+});
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
   "Find": "Tìm", "Replace": "Thay bằng", "next": "tiếp", "previous": "trước", "all": "tất cả",
@@ -6794,6 +6861,9 @@ const OutputOps = (() => {
     "schema-validate": { label: "Kiểm JSON theo JSON Schema", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("schemaValidate") },
     "openapi-diff": { label: "OpenAPI diff: breaking / non-breaking", group: "Công cụ dev", lang: "Markdown", live: true, pane: true, run: power("openapiDiff") },
     "eml": { label: "Xem email .eml", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("eml") },
+    "anonymize": { label: "🛡 Ẩn danh dữ liệu nhất quán", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("anonymize") },
+    "sql-erd": { label: "SQL DDL → ERD / Struct", group: "Chuyển đổi", lang: c => PowerTools.state(c.id, "sql-erd").target ? ({ mermaid: "Mermaid", dbml: "DBML", ts: "TypeScript", go: "Go", cs: "C#", java: "Java" }[PowerTools.state(c.id, "sql-erd").target] || "Mermaid") : "Mermaid", live: true, pane: true, run: power("sqlErd") },
+    "slides": { label: "🎞 Trình chiếu Markdown (Slide Deck)", group: "Preview", lang: "Markdown", live: true, preview: true, pane: true, run: power("slides") },
     "syntax-check": { label: "Kiểm cú pháp (không chạy code)", group: "Chạy code", lang: "Plain Text", live: d => { const s = Docs.get(d.link.src) || d; return (s.state ? s.state.doc.length : s.text.length) <= CodeLint.LIVE_MAX; }, pane: true, run: power("syntaxCheck") },
     "run-code": { label: "Chạy HTML / JS (sandbox)", group: "Chạy code", lang: "Plain Text", live: d => PowerTools.state(d.link.src, "run-code").live === true, pane: true, run: power("run") },
     "code-image": { label: "Code → ảnh (PNG / SVG)", group: "Xuất", lang: "SVG", live: true, pane: true, run: power("codeImage") },
@@ -9494,14 +9564,14 @@ const CmSetup = (() => {
       V.EditorView.clickAddsSelectionRange.of(e => e.altKey || e.ctrlKey || e.metaKey), L.indentUnit.of(indent || "  "),
       V.highlightActiveLine(), F.highlightSelectionMatches(), F.search({ top: true }),
       V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, { key: "Tab", run: v => TextFormatBar.tableTab(v, false) }, { key: "Shift-Tab", run: v => TextFormatBar.tableTab(v, true) }, K.indentWithTab]),
-      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
+      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), Scratchpad.ext(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
       ...[comp.wrap, comp.theme, comp.phrases, comp.minimap, comp.guides, comp.hidden, comp.numHover, comp.lint, comp.words].map(c => c.of([])),
       V.EditorView.updateListener.of(u => { if (onUpdate) onUpdate(u); SearchInSelection.decorate(u.view); if (u.docChanged && u.transactions.some(tr => tr.isUserEvent("input.paste"))) { PowerTools.pasted(u); SmartPaste.pasted(u); } }),
     ];
   }
 
   // The settings compartments start empty; the view applies settingsEffects() whenever it shows a state.
-  const makeState = (text, readOnly = false, indent = "") => C.state.EditorState.create({ doc: text, extensions: extensions(readOnly, indent) });
+  const makeState = (text, readOnly = false, indent = "") => { const st = C.state.EditorState.create({ doc: text, extensions: extensions(readOnly, indent) }); return st; };
   const langEffect = support => comp.lang.reconfigure(support || []);
   const compareEffect = ext => comp.compare.reconfigure(ext || []);
 
@@ -9544,7 +9614,7 @@ const LangLoader = (() => {
 // Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text) | image (ImageTab picture, no text) | pdf (PdfTab document, no text).
 const Docs = (() => {
   const all = new Map(), listeners = [];
-  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf"];
+  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf", "archive"];
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const emit = (type, doc) => listeners.forEach(f => f(type, doc));
 
@@ -9648,7 +9718,7 @@ const Docs = (() => {
 
   // Folder / recycle bin tabs: an item list, no text.
   // Tabs without text, drawn by their own module (lists and the settings page).
-  const isList = d => ["folder", "trash", "results", "settings", "image", "pdf"].includes(d?.kind);
+  const isList = d => ["folder", "trash", "results", "settings", "image", "pdf", "archive"].includes(d?.kind);
   return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => listeners.push(f) };
 })();
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
@@ -9711,7 +9781,7 @@ const StatusBar = (() => {
 const TabStrip = (() => {
   let editing = null;
   const TAB_TYPE = "application/x-one-editor-tab";
-  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕" };
+  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕", archive: "🗜" };
   const SOURCE = {
     note: "Ghi chú — tự lưu trong trình duyệt",
     file: "File trên máy",
@@ -9723,6 +9793,7 @@ const TabStrip = (() => {
     results: "Kết quả tìm / so sánh file — ↻ để chạy lại",
     settings: "Cài đặt One Editor — đổi là áp dụng ngay",
     image: "Ảnh — xem, phóng to, lấy text (OCR)",
+    archive: "File nén — duyệt cây, xem trước, trích chọn lọc không cần giải nén",
   };
   const HAND_EDITED = "Kết quả đã sửa tay — không tự cập nhật nữa; đóng tab thì được giữ thành ghi chú";
   const sourceOf = doc => doc.kind === "output" && doc.edited ? HAND_EDITED : SOURCE[doc.kind];
@@ -9991,7 +10062,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); PdfTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); PdfTab.mount(g); ArchiveTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -10039,6 +10110,7 @@ const Views = (() => {
       const top = doc.scrollTop || 0;
       requestAnimationFrame(() => { g.view.scrollDOM.scrollTop = top; });
       LangLoader.apply(doc);
+      Scratchpad.syncDoc(doc);
       if (doc.stale) FileOpen.reload(doc);
     }
     refresh(g);
@@ -15514,7 +15586,7 @@ const GotoAnything = (() => {
 const PreviewPane = (() => {
   const panes = new Map(), extra = {};
   const VIEWS = () => ({ diagram: PvDiagram, markdown: PvMarkdown, markmap: PvMarkmap, html: PvHtml, table: PvTable, drawio: PvDrawio, translate: PvTranslate, report: PvReport, ...extra });
-  const isPreview = doc => !!doc && doc.kind === "output" && ["preview", "md-preview", "markmap"].includes(doc.link?.op);
+  const isPreview = doc => !!doc && doc.kind === "output" && ["preview", "md-preview", "markmap", "slides"].includes(doc.link?.op);
   // A folder / recycle bin / results / settings tab counts as a pane (no text) but is drawn by its own module.
   const isPane = doc => !!doc && (Docs.isList(doc) || doc.kind === "output" && !!OutputOps.get(doc.link?.op)?.pane);
   const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
@@ -19512,8 +19584,9 @@ const FolderKeys = (() => {
     const nodes = api.selected(t);
     const size = dirs => dirs.length ? [E(T("Tính dung lượng"), "Space", () => DirSize.measure(dirs))] : [];
     if (nodes.length > 1) { TabMenu.show(ExplorerMenu.groupItems(nodes, r, () => api.openAll(t, nodes), [...DualPanel.entries(t), ...size(nodes.filter(x => x.dir)), ...FileTools.pairEntry(nodes)]), ...at); return; }
+    const arc = !n.dir && ArchiveTab.isArchive(n.name) ? [E(T("Mở xem file nén"), "", () => ArchiveTab.open(n))] : [];
     const top = n.dir ? [E(T("Mở"), "Enter", () => api.navigate(t, n)), ExplorerMenu.folderTabEntry(n), ...size([n]), ...ExplorerMenu.newEntries(n), ...FileTools.entries(n), ...DualPanel.entries(t)]
-      : [E(T("Mở"), "Enter", () => api.open(t, n)), ...ExplorerMenu.viewEntries(n), ...DualPanel.entries(t)];
+      : [E(T("Mở"), "Enter", () => api.open(t, n)), ...arc, ...ExplorerMenu.viewEntries(n), ...DualPanel.entries(t)];
     TabMenu.show(ExplorerMenu.items(n, r, top), ...at);
   }
 
@@ -19525,6 +19598,10 @@ const FolderKeys = (() => {
     if (!t?.node || e.target.matches("input")) return;
     if (FolderSel.hotkey(t, e) || FolderFilter.hotkey(t, e) || FolderCrumbs.hotkey(t, e) || FolderPreview.hotkey(e) || DirSize.hotkey(e, () => shownDirs(t))
       || FolderHotlist.hotkey(t, e) || FolderFlat.hotkey(t, e) || DualPanel.hotkey(t, e) || FileTools.hotkey(t, e)) { e.preventDefault(); e.stopPropagation(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "m") {
+      const sel = api.selected(t);
+      if (sel.length) { e.preventDefault(); e.stopPropagation(); PowerTools.use(() => MultiRename.open(sel)); }
+    }
   }, true);
 
   return { init, labels, openFiles, barActions, onKey, onMenu };
@@ -20621,7 +20698,7 @@ const ExplorerMenu = (() => {
     E(T("Thuộc tính"), "Alt+Enter", () => properties(node, head)), sep(), nativeEntry()];
 
   function treeTop(node, head) {
-    if (!node.dir) return [E(T("Mở"), "Enter", () => Explorer.openNode(node)), ...viewEntries(node)];
+    if (!node.dir) return [E(T("Mở"), "Enter", () => Explorer.openNode(node)), ...(ArchiveTab.isArchive(node.name) ? [E(T("Mở xem file nén"), "", () => ArchiveTab.open(node))] : []), ...viewEntries(node)];
     const d = head.parentElement;
     return [E(T(d.open ? "Thu gọn" : "Mở rộng"), "Enter", () => { d.open = !d.open; }), folderTabEntry(node), ...newEntries(node), ...FileTools.entries(node)];
   }
@@ -20659,7 +20736,7 @@ const ExplorerMenu = (() => {
     if (files) out.push(E(T("Mở {n} file thành tab", { n: files }), "Enter", openAll));
     out.push(...extra);
     out.push(sep());
-    if (disk) out.push(E(T("Cắt"), "Ctrl+X", () => ExplorerOps.setClip(nodes, true)), E(T("Sao chép"), "Ctrl+C", () => ExplorerOps.setClip(nodes, false)), sep(),
+    if (disk) out.push(E(T("Cắt"), "Ctrl+X", () => ExplorerOps.setClip(nodes, true)), E(T("Sao chép"), "Ctrl+C", () => ExplorerOps.setClip(nodes, false)), E(T("Đổi tên hàng loạt…"), "Ctrl+M", () => PowerTools.use(() => MultiRename.open(nodes))), sep(),
       E(T("Xoá"), "Delete", () => ExplorerDisk.remove(nodes)), E(T("Xoá vĩnh viễn…"), "Shift+Delete", () => ExplorerDisk.remove(nodes, { permanent: true })));
     out.push(sep(), E(T("Tải xuống (ZIP)"), "", () => ExplorerArchive.download(nodes)));
     if (disk) out.push(...ExplorerArchive.menu(nodes, head));
@@ -21734,7 +21811,7 @@ const ImageRedact = (() => {
     paint(t);
   }
   const clear = t => { t.red = []; paint(t); };
-  const reset = t => { t.red = []; t.ui.red.replaceChildren(); };
+  const reset = t => { t.red = []; t.ui.red.replaceChildren(); if (typeof ImageAnnotate !== "undefined") ImageAnnotate.reset(t); };
 
   async function quick(t) {
     if (!await ImageText.ensure(t)) return;
@@ -21774,6 +21851,7 @@ const ImageRedact = (() => {
     const bmp = await createImageBitmap(t.blob, { imageOrientation: "from-image" }), r0 = cut || { x: 0, y: 0, w: bmp.width, h: bmp.height };
     const c = Object.assign(document.createElement("canvas"), { width: r0.w, height: r0.h }), g = c.getContext("2d");
     g.drawImage(bmp, -r0.x, -r0.y);
+    if (typeof ImageAnnotate !== "undefined") ImageAnnotate.paintOnto(g, t, bmp, r0);
     bmp.close();
     g.fillStyle = "#000";
     for (const r of all(t)) g.fillRect(r.x - r0.x, r.y - r0.y, r.w, r.h);
@@ -21807,6 +21885,7 @@ const ImageTab = (() => {
     ui.pct = el("span", "imt-pct");
     ui.in = btn("fi-nav", "+", () => zoom(t, ImageKit.step(scale(t), 1)));
     ui.ocr = btn("fi-nav imt-ocr", "", () => ImageText.toggle(t));
+    ui.ann = btn("fi-nav imt-ann-btn", "✎", () => PowerTools.use(() => ImageAnnotate.toggle(t)));
     ui.all = btn("fi-nav", "", () => ImageText.copyAll(t));
     ui.tab = btn("fi-nav", "", () => ocr(t));
     ui.rq = btn("fi-nav", "", () => ImageRedact.quick(t));
@@ -21816,7 +21895,7 @@ const ImageTab = (() => {
     ui.lang.onchange = () => { Prefs.set("ocrLang", ImageKit.lang(ui.lang.value)); if (t.scan) ImageText.reset(t); paint(t); };
     Object.assign(t, { repaint: () => paint(t), toTab: () => ocr(t) });
     const bar = el("div", "fi-bar");
-    bar.append(ui.title, ui.info, ui.fit, ui.one, ui.out, ui.pct, ui.in, ui.lang, ui.ocr, ui.all, ui.tab, ui.rq, ui.rqMenu, ui.cp, ui.save);
+    bar.append(ui.title, ui.info, ui.fit, ui.one, ui.out, ui.pct, ui.in, ui.lang, ui.ocr, ui.ann, ui.all, ui.tab, ui.rq, ui.rqMenu, ui.cp, ui.save);
     ui.img.alt = "";
     ui.img.draggable = false;
     ui.img.onload = () => { t.w = ui.img.naturalWidth; t.h = ui.img.naturalHeight; t.err = null; paint(t); };
@@ -21904,7 +21983,7 @@ const ImageTab = (() => {
     ui.info.textContent = t.w ? [t.w + "×" + t.h, ImageKit.label(blob?.type), blob ? FolderFmt.size(blob.size) : ""].filter(Boolean).join(" · ") : "";
     ui.stage.title = t.mode ? T("Kéo chuột qua chữ để chọn text (tự chép vào clipboard) · Shift+kéo: chọn theo khung · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to")
       : T("Kéo chuột tô 1 vùng: nhiều chữ ⇒ chọn text, chủ yếu là hình ⇒ cắt hình sang view bên cạnh (đều tự chép vào clipboard) · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to");
-    [[ui.fit, "Vừa khung (0 · nhấp đúp)"], [ui.one, "Cỡ thật 100% (1)"], [ui.out, "Thu nhỏ (− · Ctrl+cuộn)"], [ui.in, "Phóng to (+ · Ctrl+cuộn)"], [ui.lang, "Ngôn ngữ chữ trong ảnh"], [ui.save, "Lưu ảnh thành file…"],
+    [[ui.fit, "Vừa khung (0 · nhấp đúp)"], [ui.one, "Cỡ thật 100% (1)"], [ui.out, "Thu nhỏ (− · Ctrl+cuộn)"], [ui.in, "Phóng to (+ · Ctrl+cuộn)"], [ui.lang, "Ngôn ngữ chữ trong ảnh"], [ui.ann, "Chú thích ảnh chụp (mũi tên, khung, đánh số bước, làm mờ, chữ)"], [ui.save, "Lưu ảnh thành file…"],
       [ui.all, "Chép toàn bộ text trong ảnh vào clipboard"], [ui.tab, "Mở toàn bộ text thành tab ở view bên cạnh"],
       [ui.rq, "Che nhanh email / số điện thoại trong ảnh (Ctrl+Z bỏ che)"], [ui.rqMenu, "Chọn loại cần che · bỏ che tất cả"], [ui.cp, "Chép ảnh vào clipboard (kèm phần đã che)"]].forEach(([b, s]) => { b.title = T(s); });
     ui.ocr.textContent = t.busy ? "■ " + T("Dừng") : "🔤 " + T("Quét text");
@@ -21919,7 +21998,7 @@ const ImageTab = (() => {
     ui.lang.replaceChildren(...Object.entries(ImageKit.LANGS).map(([k, label]) => new Option(T(label), k)));
     ui.lang.value = lang;
     const ok = !!t.w && !t.err;
-    for (const b of [ui.fit, ui.one, ui.out, ui.in, ui.cp, ui.save]) b.disabled = !ok;
+    for (const b of [ui.fit, ui.one, ui.out, ui.in, ui.ann, ui.cp, ui.save]) b.disabled = !ok;
     ui.ocr.disabled = !ok && !t.busy;
     ui.wrap.hidden = !ok;
     ui.note.replaceChildren();
@@ -21942,10 +22021,12 @@ const ImageTab = (() => {
 
   async function save(t) {
     try {
-      // Redacted: a new PNG, the tab keeps showing the original.
-      if (ImageRedact.has(t)) {
-        const r = await LocalFs.saveAs(ImageRedact.redactedName(t.doc.name), await ImageRedact.bake(t));
-        if (r) StatusBar.msg(r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu ảnh đã che “{name}”.", { name: r.name }), "good");
+      // Redacted / annotated: a new PNG, the tab keeps showing the original.
+      const ann = typeof ImageAnnotate !== "undefined" && ImageAnnotate.has(t);
+      if (ImageRedact.has(t) || ann) {
+        const outName = ImageRedact.has(t) ? ImageRedact.redactedName(t.doc.name) : ImageAnnotate.annotatedName(t.doc.name);
+        const r = await LocalFs.saveAs(outName, await ImageRedact.bake(t));
+        if (r) StatusBar.msg(r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu ảnh “{name}”.", { name: r.name }), "good");
         return;
       }
       const r = await LocalFs.saveAs(t.doc.name, t.blob);
@@ -22039,6 +22120,455 @@ const PdfTab = (() => {
   const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, state: s?.state && typeof s.state === "object" ? s.state : null, secret: !!s?.secret }); };
   Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
   return { open, mount, save, saved, adopt, isPdf, rec: id => recs.get(id), recs: () => [...recs.values()], KEEP, VIEW_MAX, WRITE_MAX: 300 << 20 };
+})();
+// Pure archive tree builder for browsing .zip / .tar / .tar.gz / .tgz without extracting everything to disk.
+const ArchiveTreePure = (() => {
+  const ARCHIVE_RE = /\.(zip|tar|tgz|tar\.gz)$/i;
+
+  function normPath(raw) {
+    return String(raw || "").replace(/\\/g, "/").replace(/^\/+/, "").split("/")
+      .filter(p => p && p !== "." && p !== "..").join("/");
+  }
+
+  // entries: [{ name, dir, date, size, skip?, bytes }] → { root: Map<path, { dirs: [], files: [] }>, totalFiles, totalSize, skipped }
+  function build(entries) {
+    const folders = new Map();
+    const ensure = p => {
+      if (!folders.has(p)) folders.set(p, { path: p, dirs: new Set(), files: [] });
+      return folders.get(p);
+    };
+    ensure("");
+    let totalFiles = 0, totalSize = 0, skipped = 0;
+    const seenFiles = new Set();
+
+    for (const it of entries || []) {
+      if (it.skip) { skipped++; continue; }
+      const p = normPath(it.name);
+      if (!p) continue;
+      const parts = p.split("/");
+      let cur = "";
+      for (let i = 0; i < parts.length - (it.dir ? 0 : 1); i++) {
+        const next = cur ? cur + "/" + parts[i] : parts[i];
+        ensure(cur).dirs.add(next);
+        ensure(next);
+        cur = next;
+      }
+      if (it.dir) continue;
+      if (seenFiles.has(p)) continue;
+      seenFiles.add(p);
+      const name = parts.at(-1);
+      const size = Number.isFinite(it.size) ? it.size : 0;
+      ensure(cur).files.push({ path: p, name, size, date: it.date || null, entry: it });
+      totalFiles++;
+      totalSize += size;
+    }
+
+    const index = new Map();
+    for (const [k, v] of folders) {
+      const dirs = [...v.dirs].sort((a, b) => a.localeCompare(b)).map(dp => ({ path: dp, name: dp.split("/").at(-1), dir: true }));
+      const files = v.files.sort((a, b) => a.name.localeCompare(b.name));
+      index.set(k, { path: k, dirs, files });
+    }
+    return { index, totalFiles, totalSize, skipped };
+  }
+
+  function list(tree, folderPath, query = "") {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) {
+      const f = tree.index.get(folderPath) || { dirs: [], files: [] };
+      return [...f.dirs, ...f.files];
+    }
+    const prefix = folderPath ? folderPath + "/" : "";
+    const out = [];
+    for (const [k, v] of tree.index) {
+      if (prefix && k !== folderPath && !k.startsWith(prefix)) continue;
+      for (const f of v.files) if (f.path.toLowerCase().includes(q) || f.name.toLowerCase().includes(q)) out.push(f);
+    }
+    return out.sort((a, b) => a.path.localeCompare(b.path));
+  }
+
+  const parentOf = p => { const i = String(p || "").lastIndexOf("/"); return i < 0 ? "" : p.slice(0, i); };
+  const isArchiveName = name => ARCHIVE_RE.test(name || "");
+
+  return { build, list, normPath, parentOf, isArchiveName };
+})();
+// Archive tab (kind "archive", 🗜) entry in the main page: routing, hot exit, mount; the interactive browser lives in one-editor-extras.js (ArchiveView).
+const ArchiveTab = (() => {
+  const recs = new Map(), KEEP = 20 << 20;
+  const isArchive = name => ArchiveTreePure.isArchiveName(name);
+  const loaded = () => typeof ArchiveView !== "undefined";
+
+  async function open(nodeOrBlob, o = {}) {
+    const isNode = nodeOrBlob && typeof nodeOrBlob.read === "function";
+    const name = o.name || (isNode ? nodeOrBlob.name : nodeOrBlob?.name) || "archive.zip";
+    const handle = o.handle || (isNode ? nodeOrBlob.handle : null);
+    const parent = o.parent || (isNode ? nodeOrBlob.parent : null);
+    const gi = o.gi ?? Views.focused;
+    if (handle) for (const r of recs.values()) if (r.doc.handle && await r.doc.handle.isSameEntry(handle).catch(() => false)) {
+      Views.open(r.doc, Views.where(r.doc.id) >= 0 ? Views.where(r.doc.id) : gi);
+      return r.doc;
+    }
+    const blob = isNode ? (await nodeOrBlob.read()).file : nodeOrBlob;
+    const doc = Docs.create({ kind: "archive", name, handle, readOnly: true });
+    recs.set(doc.id, { doc, blob, parent });
+    if (o.show === false) Views.add(doc, gi); else Views.open(doc, gi);
+    return doc;
+  }
+
+  function mount(g) {
+    if (loaded()) { ArchiveView.mount(g); return; }
+    const r = recs.get(g.active);
+    g.arcPh ??= Object.assign(document.createElement("div"), { className: "fi pdt-ph" });
+    if (!r) { g.arcPh.hidden = true; return; }
+    g.el.classList.add("is-folder");
+    if (g.arcPh.parentNode !== g.el) g.el.append(g.arcPh);
+    g.arcPh.hidden = false;
+    g.arcPh.textContent = T("Đang nạp trình duyệt file nén…");
+    PowerTools.load().then(() => Views.groups.slice(0, Views.count).forEach(x => ArchiveView.mount(x)), e => {
+      g.arcPh.textContent = T("Không nạp được trình duyệt file nén: {msg}", { msg: e.message });
+      StatusBar.msg(e.message, "bad");
+    });
+  }
+
+  const saved = doc => { const r = recs.get(doc.id); return r && !doc.handle && r.blob && r.blob.size <= KEEP ? { blob: r.blob } : {}; };
+  const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, parent: null }); };
+  Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
+  return { open, mount, saved, adopt, isArchive, rec: id => recs.get(id) };
+})();
+// Safe live math scratchpad evaluator (Soulver / Numi style) — zero eval / new Function.
+// Supports arithmetic, %, k/m/b suffixes, variables, prev/ans, sum/avg/min/max, unit conversions, and date math.
+const MathScratchpadPure = (() => {
+  const DATA = { b: 1, kb: 1024, mb: 1024 ** 2, gb: 1024 ** 3, tb: 1024 ** 4, pb: 1024 ** 5 };
+  const LEN = { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, ft: 0.3048, yd: 0.9144, mi: 1609.344 };
+  const WT = { mg: 0.001, g: 1, kg: 1000, t: 1e6, oz: 28.349523125, lb: 453.59237 };
+  const TIME = { ms: 0.001, s: 1, sec: 1, min: 60, h: 3600, hr: 3600, d: 86400, day: 86400, days: 86400, wk: 604800, week: 604800 };
+
+  function findGroup(u) {
+    const k = u.toLowerCase();
+    if (Object.hasOwn(DATA, k)) return { map: DATA, key: k, label: u.toUpperCase() };
+    if (Object.hasOwn(LEN, k)) return { map: LEN, key: k, label: k };
+    if (Object.hasOwn(WT, k)) return { map: WT, key: k, label: k };
+    if (Object.hasOwn(TIME, k)) return { map: TIME, key: k, label: k };
+    if (["c", "f", "k"].includes(k)) return { temp: true, key: k, label: k.toUpperCase() };
+    return null;
+  }
+
+  function convertTemp(val, from, to) {
+    const c = from === "c" ? val : from === "f" ? (val - 32) * 5 / 9 : val - 273.15;
+    return to === "c" ? c : to === "f" ? c * 9 / 5 + 32 : c + 273.15;
+  }
+
+  function convertUnit(val, from, to) {
+    const a = findGroup(from), b = findGroup(to);
+    if (!a || !b) return null;
+    if (a.temp && b.temp) return { value: convertTemp(val, a.key, b.key), unit: to.toUpperCase() };
+    if (a.map && a.map === b.map) return { value: val * a.map[a.key] / b.map[b.key], unit: to };
+    return null;
+  }
+
+  function parseDate(s) {
+    if (/^today$/i.test(s)) { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+  }
+
+  const fmtDate = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+  function fmtNum(n) {
+    if (!Number.isFinite(n)) return "";
+    const abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e15 || abs < 1e-6)) return n.toExponential(4);
+    const rounded = Math.abs(n - Math.round(n)) < 1e-9 ? Math.round(n) : +n.toFixed(6);
+    return rounded.toLocaleString("en-US", { maximumFractionDigits: 6 });
+  }
+
+  // Recursive descent parser: expr = addSub, supports +, -, *, /, ^, (), unary +/-, postfix %, k/m/b, identifiers.
+  function evalExpr(src, vars, blockNums) {
+    const s = src.trim();
+    if (!s) return null;
+    const tokens = [];
+    let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if ("+-*/^()".includes(ch)) { tokens.push({ t: "op", v: ch }); i++; continue; }
+      if (ch === "%") { tokens.push({ t: "pct" }); i++; continue; }
+      if (ch === ",") { i++; continue; }
+      if (/\d/.test(ch) || (ch === "." && /\d/.test(s[i + 1] || ""))) {
+        let j = i;
+        while (j < s.length && /[\d._,]/.test(s[j])) j++;
+        let v = parseFloat(s.slice(i, j).replace(/[,_]/g, ""));
+        if (Number.isNaN(v)) return null;
+        const suf = s[j] && /[kmbKMB]/.test(s[j]) && !/[A-Za-z]/.test(s[j + 1] || "") ? s[j].toLowerCase() : "";
+        if (suf === "k") { v *= 1e3; j++; }
+        else if (suf === "m") { v *= 1e6; j++; }
+        else if (suf === "b") { v *= 1e9; j++; }
+        tokens.push({ t: "num", v });
+        i = j;
+        continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i;
+        while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
+        tokens.push({ t: "id", v: s.slice(i, j) });
+        i = j;
+        continue;
+      }
+      return null;
+    }
+    if (!tokens.length) return null;
+
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const eat = () => tokens[pos++];
+
+    function parseAdd() {
+      let left = parseMul();
+      if (left == null) return null;
+      while (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
+        const op = eat().v;
+        const start = pos;
+        let right = parseMul();
+        if (right == null) return null;
+        // "100 + 15%" means 100 * 1.15; "100 - 15%" means 100 * 0.85
+        const isDirectPct = tokens[pos - 1]?.t === "pct" && pos - start === 2;
+        if (isDirectPct) right = left * right;
+        left = op === "+" ? left + right : left - right;
+      }
+      return left;
+    }
+    function parseMul() {
+      let left = parsePow();
+      if (left == null) return null;
+      while (peek()?.t === "op" && (peek().v === "*" || peek().v === "/")) {
+        const op = eat().v;
+        const right = parsePow();
+        if (right == null) return null;
+        if (op === "/" && right === 0) return NaN;
+        left = op === "*" ? left * right : left / right;
+      }
+      return left;
+    }
+    function parsePow() {
+      let left = parseUnary();
+      if (left == null) return null;
+      if (peek()?.t === "op" && peek().v === "^") {
+        eat();
+        const right = parsePow();
+        if (right == null) return null;
+        left = Math.pow(left, right);
+      }
+      return left;
+    }
+    function parseUnary() {
+      if (peek()?.t === "op" && peek().v === "+") { eat(); return parseUnary(); }
+      if (peek()?.t === "op" && peek().v === "-") { eat(); const v = parseUnary(); return v == null ? null : -v; }
+      return parsePrimary();
+    }
+    function parsePrimary() {
+      const tk = eat();
+      if (!tk) return null;
+      let val = null;
+      if (tk.t === "num") val = tk.v;
+      else if (tk.t === "id") {
+        const low = tk.v.toLowerCase();
+        if (low === "pi") val = Math.PI;
+        else if (low === "e") val = Math.E;
+        else if (["sum", "total"].includes(low)) val = blockNums.reduce((a, b) => a + b, 0);
+        else if (low === "avg" || low === "mean") val = blockNums.length ? blockNums.reduce((a, b) => a + b, 0) / blockNums.length : 0;
+        else if (low === "min") val = blockNums.length ? Math.min(...blockNums) : 0;
+        else if (low === "max") val = blockNums.length ? Math.max(...blockNums) : 0;
+        else if (Object.hasOwn(vars, tk.v)) val = vars[tk.v];
+        else if (Object.hasOwn(vars, low)) val = vars[low];
+        else return null;
+      } else if (tk.t === "op" && tk.v === "(") {
+        val = parseAdd();
+        if (peek()?.t !== "op" || peek().v !== ")") return null;
+        eat();
+      } else return null;
+      while (peek()?.t === "pct") { eat(); val /= 100; }
+      return val;
+    }
+    const res = parseAdd();
+    return pos === tokens.length && typeof res === "number" ? res : null;
+  }
+
+  function evaluate(text) {
+    const lines = String(text || "").split(/\r?\n/);
+    const vars = Object.create(null);
+    let block = [], prev = null;
+    const out = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const stripped = raw.replace(/\s*(?:#|\/\/).*$/, "").trim();
+      if (!stripped) { block = []; out.push(null); continue; }
+
+      // Variable assignment: name = expr
+      let assignName = null, expr = stripped;
+      const am = /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/.exec(stripped);
+      if (am) { assignName = am[1]; expr = am[2].trim(); }
+
+      // Date diff / add: "2026-12-31 - 2026-12-24", "today + 7 days"
+      const dd = /^(today|\d{4}-\d{1,2}-\d{1,2})\s*-\s*(today|\d{4}-\d{1,2}-\d{1,2})$/i.exec(expr);
+      if (dd) {
+        const a = parseDate(dd[1]), b = parseDate(dd[2]);
+        if (a && b) {
+          const days = Math.round((a - b) / 86400000);
+          out.push({ line: i + 1, value: days, display: days + " d" });
+          prev = days; vars.prev = vars.ans = days; block.push(days);
+          if (assignName) vars[assignName] = days;
+          continue;
+        }
+      }
+      const da = /^(today|\d{4}-\d{1,2}-\d{1,2})\s*([+-])\s*(\d+)\s*(d|day|days|w|wk|week|weeks)?$/i.exec(expr);
+      if (da) {
+        const a = parseDate(da[1]);
+        if (a) {
+          const mult = /^w/i.test(da[4] || "") ? 7 : 1;
+          const n = +da[3] * mult * (da[2] === "-" ? -1 : 1);
+          const next = new Date(a.getFullYear(), a.getMonth(), a.getDate() + n);
+          out.push({ line: i + 1, value: null, display: fmtDate(next) });
+          continue;
+        }
+      }
+
+      // Percentage of: "20% of 500"
+      const pm = /^(.+?)\s*%\s+of\s+(.+)$/i.exec(expr);
+      if (pm) {
+        const a = evalExpr(pm[1], vars, block), b = evalExpr(pm[2], vars, block);
+        if (a != null && b != null && Number.isFinite(a) && Number.isFinite(b)) {
+          const val = (a / 100) * b;
+          out.push({ line: i + 1, value: val, display: fmtNum(val) });
+          prev = val; vars.prev = vars.ans = val; block.push(val);
+          if (assignName) vars[assignName] = val;
+          continue;
+        }
+      }
+
+      // Unit conversion: "512 MB in GB" or "100 C to F"
+      const um = /^(-?\d[\d.,_]*(?:\s*[kmb](?![A-Za-z]))?)\s*([A-Za-z]+)\s+(?:in|to|->)\s+([A-Za-z]+)$/i.exec(expr);
+      if (um) {
+        const v0 = evalExpr(um[1], vars, block);
+        const conv = v0 != null ? convertUnit(v0, um[2], um[3]) : null;
+        if (conv && Number.isFinite(conv.value)) {
+          out.push({ line: i + 1, value: conv.value, display: fmtNum(conv.value) + " " + conv.unit });
+          prev = conv.value; vars.prev = vars.ans = conv.value; block.push(conv.value);
+          if (assignName) vars[assignName] = conv.value;
+          continue;
+        }
+      }
+
+      const isAgg = /^(sum|total|avg|mean|min|max)$/i.test(expr);
+      const val = evalExpr(expr, vars, block);
+      if (val != null && Number.isFinite(val)) {
+        out.push({ line: i + 1, value: val, display: fmtNum(val) });
+        prev = val; vars.prev = vars.ans = val;
+        if (!isAgg) block.push(val);
+        if (assignName) vars[assignName] = val;
+      } else {
+        out.push(null);
+      }
+    }
+    return out;
+  }
+
+  return { evaluate, fmtNum, convertUnit };
+})();
+// Live Math Scratchpad CM6 extension (Soulver / Numi style): renders right-aligned calculated results next to each line; click a result to copy.
+const Scratchpad = (() => {
+  const enabled = new Set();
+  const isOn = doc => !!doc && (enabled.has(doc.id) || /\.(calc|math)$/i.test(doc.name || ""));
+
+  let field = null;
+  function buildField() {
+    if (field) return field;
+    const { StateField, RangeSetBuilder } = CM.state;
+    const { Decoration, EditorView, WidgetType } = CM.view;
+
+    class ResultWidget extends WidgetType {
+      constructor(text) { super(); this.text = text; }
+      eq(other) { return other.text === this.text; }
+      toDOM() {
+        const s = document.createElement("span");
+        s.className = "calc-res";
+        s.textContent = "= " + this.text;
+        s.title = T("Bấm để chép kết quả");
+        s.onmousedown = e => { e.preventDefault(); Dom.copy(this.text).then(ok => ok && StatusBar.msg(T("✔ Đã chép: {val}", { val: this.text }), "good")); };
+        return s;
+      }
+      ignoreEvent() { return true; }
+    }
+
+    const compute = state => {
+      const results = MathScratchpadPure.evaluate(state.doc.toString());
+      const b = new RangeSetBuilder();
+      for (let i = 0; i < results.length && i < state.doc.lines; i++) {
+        const r = results[i];
+        if (!r || !r.display) continue;
+        const line = state.doc.line(i + 1);
+        b.add(line.to, line.to, Decoration.widget({ widget: new ResultWidget(r.display), side: 1 }));
+      }
+      return b.finish();
+    };
+
+    field = StateField.define({
+      create: compute,
+      update(val, tr) { return tr.docChanged ? compute(tr.state) : val; },
+      provide: f => EditorView.decorations.from(f),
+    });
+    return field;
+  }
+
+  let comp = null;
+  const ext = () => comp ? comp.of([]) : [];
+  const init = () => { if (!comp && globalThis.CM) comp = new CM.state.Compartment(); };
+
+  function syncDoc(doc) {
+    if (!comp || !doc) return;
+    Views.applyEffect(doc, comp.reconfigure(isOn(doc) ? buildField() : []));
+  }
+
+  function toggle(doc = Views.activeDoc()) {
+    if (!doc || Docs.isList(doc)) { StatusBar.msg(T("Mở 1 tab văn bản để bật Scratchpad tính toán."), "warn"); return; }
+    const r = Docs.root(doc);
+    if (enabled.has(r.id)) { enabled.delete(r.id); StatusBar.msg(T("Đã tắt Scratchpad tính toán cho “{name}”.", { name: r.name })); }
+    else { enabled.add(r.id); StatusBar.msg(T("Đã bật Scratchpad tính toán — bấm vào kết quả để chép."), "good"); }
+    Docs.family(r).forEach(syncDoc);
+  }
+
+  function newNote() {
+    const sample = [
+      "# Scratchpad Calculator (live math)",
+      "qty = 1200",
+      "price = 27.5k",
+      "gross = qty * price",
+      "fee = 0.15% of gross",
+      "net = gross - fee",
+      "",
+      "# Sum of lines above",
+      "120",
+      "450.5",
+      "89.5",
+      "sum",
+      "avg",
+      "",
+      "# Units & dates",
+      "512 MB in GB",
+      "100 C to F",
+      "today + 30 days",
+      "2026-12-31 - 2026-12-24",
+    ].join("\n") + "\n";
+    const d = Docs.create({ kind: "note", name: "scratchpad.calc", lang: "Plain Text", text: sample });
+    enabled.add(d.id);
+    Views.open(d, Views.focused, true);
+    syncDoc(d);
+    StatusBar.msg(T("Đã mở Scratchpad tính toán live."), "good");
+  }
+
+  return { init, ext, syncDoc, toggle, newNote, isOn };
 })();
 // Ctrl+V of a picture (Win+Shift+S, "Copy image") anywhere but a text field ⇒ a new image tab in the focused view; a clipboard that also has text pastes the text as usual.
 const ImagePaste = (() => {
@@ -23286,7 +23816,8 @@ const GitPanel = (() => {
     acts: it.code === "m" || it.code === "d" ? [L.act("≠", T("So sánh với bản HEAD (chỉ đọc)"), () => diff(r, it))] : [] });
 
   function repoEl(r) {
-    const res = r.result, more = L.act("⋯", T("Sao chép lệnh TortoiseGit (Commit, Show log, Pull, Push, Sync…)"), e => { const b = e.currentTarget.getBoundingClientRect(); TortoiseCmd.show(r.node, b.left, b.bottom); });
+    const res = r.result, logB = L.act("🕘", T("Xem lịch sử commit (Git Log, chỉ đọc)"), () => PowerTools.use(() => GitLogBlame.openLog(r.node)));
+    const more = L.act("⋯", T("Sao chép lệnh TortoiseGit (Commit, Show log, Pull, Push, Sync…)"), e => { const b = e.currentTarget.getBoundingClientRect(); TortoiseCmd.show(r.node, b.left, b.bottom); });
     const head = res ? GitChanges.head(res.branch, res.oid) : "…", n = res ? GitChanges.count(res.files) : 0;
     let items;
     if (!res) items = [L.empty(r.error ? (r.error.code === "EBIGPACK" ? T("“{name}”: packfile git lớn hơn 300 MB — không hiện biểu tượng Git để khỏi treo trang.", { name: r.node.name }) : T("Không đọc được trạng thái Git của “{name}”: {msg}", { name: r.node.name, msg: r.error.message })) : T("⏳ Đang quét…"))];
@@ -23295,7 +23826,7 @@ const GitPanel = (() => {
       items = gs.length ? gs.map(g => L.group({ key: r.node.path + ":" + g.code, label: T(HEAD[g.code]), count: g.items.length, folded, cls: "gt-" + g.code, items: g.items.map(it => row(r, it)) }))
         : [L.empty(n ? T("Không có file khớp.") : T("Không có thay đổi."))];
     }
-    return L.group({ key: r.node.path, label: "⎇ " + head + " · " + r.node.name, count: n, title: r.node.path, acts: [more], folded, cls: "gt-repo", items });
+    return L.group({ key: r.node.path, label: "⎇ " + head + " · " + r.node.name, count: n, title: r.node.path, acts: [logB, more], folded, cls: "gt-repo", items });
   }
 
   function render() {
@@ -24894,14 +25425,104 @@ const TextFormatBar = (() => {
 
   return { init, mount, syncAll, shouldShow, mode, setMode, toggleCurrentTab, tableTab };
 })();
-// One box, VS Code style: no prefix = Quick Open (tabs, notes, folder files) · ">" commands · "@" symbols of the active tab · ":" go to line.
+// Smart Command Palette (VS Code style + Recent / Pin ★ / Category filter chips @pdf @git @data @explorer @fmt @dev @txt @view).
 const QuickPick = (() => {
   const dlg = $("qp"), input = $("qpInput"), list = $("qpList");
-  let items = [], sel = 0, custom = null;
-  const MAX = 200, PH = "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)";
+  let items = [], sel = 0, custom = null, activeTag = "", chipBar = null;
+  const MAX = 200, MAX_RECENT = 10, PH = "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)";
+  const TAGS = [
+    ["", "Tất cả"],
+    ["@pdf", "PDF"],
+    ["@git", "Git"],
+    ["@data", "Data"],
+    ["@explorer", "Explorer"],
+    ["@fmt", "Format"],
+    ["@dev", "Dev"],
+    ["@txt", "Text"],
+    ["@view", "View"],
+  ];
+
+  const getPins = () => new Set(Array.isArray(Prefs.get("qpPins", [])) ? Prefs.get("qpPins", []) : []);
+  const savePins = set => Prefs.set("qpPins", [...set]);
+  const getRecent = () => Array.isArray(Prefs.get("qpRecent", [])) ? Prefs.get("qpRecent", []) : [];
+  function recordRecent(id) {
+    if (!id) return;
+    const next = [id, ...getRecent().filter(x => x !== id)].slice(0, MAX_RECENT);
+    Prefs.set("qpRecent", next);
+  }
+  function togglePin(id) {
+    const s = getPins();
+    if (s.has(id)) s.delete(id); else s.add(id);
+    savePins(s);
+    compute();
+  }
+
+  function tagOf(c) {
+    const s = (c.id + " " + (typeof c.label === "string" ? c.label : "")).toLowerCase();
+    if (/pdf/.test(s)) return "@pdf";
+    if (/git|conflict|patch|blame/.test(s)) return "@git";
+    if (/sql|json|csv|xml|yaml|toml|schema|table|env|jsonl|xlsx|erd/.test(s)) return "@data";
+    if (/explorer|folder|trash|file|rename|archive|checksum|split|join|dual|flat|group|pinitem/.test(s)) return "@explorer";
+    if (/format|minify|indent|prettier|clang|gofmt|ruff|wrap|slug|case|sort|dedupe/.test(s)) return "@fmt";
+    if (/jwt|url|curl|har|openapi|x509|proto|eml|regex|cron|recipe|hmac|uuid|cidr|chmod|anon|fix|swift|log/.test(s)) return "@dev";
+    if (/text|note|md|slide|markmap|translate|dict|speech|spell|calc|scratch|bookmark|ocr|image|annot/.test(s)) return "@txt";
+    if (/layout|focus|view|swap|clone|zen|minimap|wrap|zoom|theme|toolbar|explorer|side|panel/.test(s)) return "@view";
+    return "";
+  }
+
+  function ensureChips() {
+    if (chipBar) return;
+    chipBar = document.createElement("div");
+    chipBar.className = "qp-chips";
+    chipBar.hidden = true;
+    input.after(chipBar);
+  }
+
+  function renderChips(show) {
+    ensureChips();
+    chipBar.hidden = !show;
+    if (!show) return;
+    chipBar.replaceChildren(...TAGS.map(([tag, lbl]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qp-chip" + (activeTag === tag ? " on" : "");
+      b.textContent = tag ? lbl : T(lbl);
+      b.onclick = () => { activeTag = tag; renderChips(true); compute(); input.focus(); };
+      return b;
+    }));
+  }
 
   const view = () => Views.activeView(), doc = () => Views.activeDoc();
-  const cmdItems = () => Commands.all().map(c => ({ label: typeof c.label === "function" ? c.label() : T(c.label), detail: Commands.keyLabel(c), run: () => Commands.run(c.id) }));
+  const makeCmdItem = (c, pins) => ({
+    id: c.id,
+    tag: tagOf(c),
+    pinned: pins.has(c.id),
+    label: typeof c.label === "function" ? c.label() : T(c.label),
+    detail: Commands.keyLabel(c),
+    run: () => { recordRecent(c.id); Commands.run(c.id); },
+  });
+
+  function cmdItems(rawQuery) {
+    const pins = getPins(), recentIds = getRecent();
+    let q = rawQuery;
+    let tagFilter = activeTag;
+    const tm = /^(@(?:pdf|git|data|explorer|fmt|dev|txt|view))\s*/i.exec(q);
+    if (tm) { tagFilter = tm[1].toLowerCase(); q = q.slice(tm[0].length); }
+    const all = Commands.all().map(c => makeCmdItem(c, pins)).filter(it => !tagFilter || it.tag === tagFilter);
+    if (q.trim()) {
+      const filtered = Fuzzy.filter(q, all);
+      return filtered.sort((a, b) => (b.pinned - a.pinned));
+    }
+    const out = [];
+    const pinnedList = all.filter(it => it.pinned);
+    const recentList = recentIds.map(id => all.find(it => it.id === id && !it.pinned)).filter(Boolean);
+    const rest = all.filter(it => !it.pinned && !recentIds.includes(it.id));
+    if (pinnedList.length) { out.push({ head: true, label: "★ " + T("Đã ghim") }); out.push(...pinnedList); }
+    if (recentList.length) { out.push({ head: true, label: "🕘 " + T("Gần đây") }); out.push(...recentList); }
+    if (pinnedList.length || recentList.length) out.push({ head: true, label: T("Tất cả lệnh") });
+    out.push(...rest);
+    return out;
+  }
 
   function symbolItems() {
     if (!doc()) return [];
@@ -24929,12 +25550,15 @@ const QuickPick = (() => {
 
   function compute() {
     const v = input.value, p = v[0];
+    const isCmd = !custom && p === ">";
+    renderChips(isCmd);
     if (custom) items = Fuzzy.filter(v, custom);
     else if (p === ":") items = lineItems(v.slice(1));
-    else if (p === ">") items = Fuzzy.filter(v.slice(1), cmdItems());
+    else if (isCmd) items = cmdItems(v.slice(1));
     else if (p === "@") items = Fuzzy.filter(v.slice(1), symbolItems());
     else items = GotoAnything.items(v) || Fuzzy.filter(v, fileItems());
-    sel = 0;
+    sel = items.findIndex(it => !it.head);
+    if (sel < 0) sel = 0;
     draw();
   }
 
@@ -24946,26 +25570,50 @@ const QuickPick = (() => {
 
   function draw() {
     list.replaceChildren(...items.slice(0, MAX).map((it, i) => {
-      const li = document.createElement("li"), d = document.createElement("small");
+      const li = document.createElement("li");
+      if (it.head) { li.className = "qp-head"; li.textContent = it.label; return li; }
+      const d = document.createElement("small");
       li.className = i === sel ? "on" : "";
       li.setAttribute("role", "option");
-      d.textContent = it.detail;
+      d.textContent = it.detail || "";
       li.append(label(it), d);
+      if (it.id) {
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = "qp-pin" + (it.pinned ? " on" : "");
+        star.textContent = it.pinned ? "★" : "☆";
+        star.title = it.pinned ? T("Bỏ ghim lệnh") : T("Ghim lệnh lên đầu");
+        star.onclick = e => { e.stopPropagation(); togglePin(it.id); };
+        li.append(star);
+      }
       li.onclick = () => choose(i);
       return li;
     }));
-    if (!items.length) { const li = document.createElement("li"); li.className = "none"; li.textContent = T("Không có kết quả."); list.append(li); }
+    if (!items.some(it => !it.head)) { const li = document.createElement("li"); li.className = "none"; li.textContent = T("Không có kết quả."); list.append(li); }
     list.querySelector(".on")?.scrollIntoView({ block: "nearest" });
+  }
+
+  function moveSel(dir) {
+    if (!items.length) return;
+    let next = sel;
+    for (let k = 0; k < items.length; k++) {
+      next = (next + dir + items.length) % items.length;
+      if (!items[next].head) break;
+    }
+    sel = next;
+    draw();
   }
 
   function choose(i) {
     const it = items[i];
+    if (!it || it.head) return;
     close();
-    if (it) it.run();
+    it.run();
   }
 
   function open(prefix = "") {
     custom = null;
+    activeTag = "";
     input.placeholder = T(PH);
     input.value = prefix;
     if (!dlg.open) dlg.showModal();
@@ -24973,7 +25621,6 @@ const QuickPick = (() => {
     compute();
   }
 
-  // A one-off list (local history, sessions, snippets), fuzzy filtered like Quick Open.
   function pick(list, placeholder) {
     custom = list;
     input.placeholder = placeholder;
@@ -24987,14 +25634,13 @@ const QuickPick = (() => {
 
   input.addEventListener("input", compute);
   input.addEventListener("keydown", e => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(items.length, 1); draw(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); moveSel(e.key === "ArrowDown" ? 1 : -1); }
     else if (e.key === "Enter") { e.preventDefault(); choose(sel); }
   });
-  // "close" fires after the chosen item ran: refocus the (possibly new) active editor unless the item reopened the box.
   dlg.addEventListener("close", () => { if (!dlg.open && Views.activeDoc() && !document.activeElement?.matches(".tab-rename")) Views.activeView().focus(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
 
-  return { open, pick, close };
+  return { open, pick, close, getRecent, getPins };
 })();
 // Drag & drop: files dropped on View 1 / View 2 open there (elsewhere: the focused view), a folder becomes the Explorer tree, a dragged tab moves to the view it is dropped on (on a tab bar: at that spot, also within its own view); on a writable folder tab ExplorerDnd copies them in instead.
 const FileDrop = (() => {
@@ -25080,6 +25726,7 @@ const HotExit = (() => {
     settings: d.kind === "settings" ? SettingsTab.saved(d) : undefined,
     image: d.kind === "image" ? ImageTab.saved(d) : undefined,
     pdf: d.kind === "pdf" ? PdfTab.saved(d) : undefined,
+    archive: d.kind === "archive" ? ArchiveTab.saved(d) : undefined,
   });
 
   async function flush() {
@@ -25115,6 +25762,7 @@ const HotExit = (() => {
       if (r.kind === "settings") SettingsTab.adopt(d, r.settings);
       if (r.kind === "image") ImageTab.adopt(d, r.image);
       if (r.kind === "pdf") PdfTab.adopt(d, r.pdf);
+      if (r.kind === "archive") ArchiveTab.adopt(d, r.archive);
       const s = r.sealed;
       if (r.kind === "note" && s && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string") Object.assign(d, { sealed: { salt: s.salt, iv: s.iv, ct: s.ct, it: Number.isInteger(s.it) ? s.it : 310000 }, readOnly: true, text: T("🔒 Ghi chú đã khoá — Command Palette → “Ghi chú: mở khoá…” để nhập mật khẩu.") });
     }
@@ -26068,6 +26716,7 @@ function registerOneEditorCommands() {
   registerLogFixCommands(C, doc, hasDoc);
   registerEditorExtraCommands(C, doc, hasDoc);
   registerPowerToolCommands(C, doc, hasDoc);
+  registerGroupsAbcCommands(C, doc, hasDoc);
   TextUtilCmds.register(C, doc, hasDoc);
   C("language", "Đổi ngôn ngữ của tab", null, () => $("langSel").focus(), hasDoc);
   C("share", "Chia sẻ link các tab đang mở", null, () => ShareLoader.share());
@@ -26321,6 +26970,45 @@ function registerPowerToolCommands(C, doc, hasDoc) {
   C("mdTable", "Markdown: TSV / CSV → bảng", null, use(() => MdActions.toTable()), hasDoc);
   C("mdAlign", "Markdown: căn thẳng bảng", null, use(() => MdActions.align()), hasDoc);
   C("mdToc", "Markdown: chèn / cập nhật mục lục", null, use(() => MdActions.toc()), hasDoc);
+}
+// Commands for Groups A, B, C features: Multi-Rename, Archive Browser, Smart Anonymizer, Git Log/Blame, Image Annotate, Math Scratchpad, SQL DDL → ERD, Markdown Slides, 3-way Merge.
+function registerGroupsAbcCommands(C, doc, hasDoc) {
+  C("multiRename", "Explorer: đổi tên hàng loạt (Ctrl+M trong tab folder)…", null, () => {
+    const tab = FolderItems.tabIn(Views.focused);
+    const nodes = tab ? FolderRows.selection(tab.ui.list.querySelector(".fi-row.sel") || tab.ui.list.querySelector(".fi-row")) : [];
+    PowerTools.use(() => MultiRename.open(nodes));
+  });
+  C("archiveBrowse", "Mở xem file nén (.zip / .tar.gz)…", null, async () => {
+    const d = doc();
+    if (d?.handle && ArchiveTab.isArchive(d.name)) ArchiveTab.open(await d.handle.getFile(), { name: d.name, handle: d.handle });
+    else StatusBar.msg(T("Chuột phải file .zip / .tar.gz trong Explorer → “Mở xem file nén”."), "warn");
+  });
+  C("anonymize", "🛡 Ẩn danh dữ liệu nhất quán (trước khi hỏi AI)…", null, () => {
+    const d = doc();
+    if (d) OutputLink.run(d, "anonymize");
+  }, hasDoc);
+  C("gitLog", "Git: xem lịch sử commit gần đây (Log)…", null, () => {
+    const repos = GitStatus.list();
+    if (!repos.length) { StatusBar.msg(T("Chưa mở repo Git có quyền đọc .git."), "warn"); return; }
+    PowerTools.use(() => GitLogBlame.openLog(repos[0].node));
+  });
+  C("gitBlame", "Git: xem Blame từng dòng của tab đang mở…", null, () => PowerTools.use(() => GitLogBlame.blameActive()), hasDoc);
+  C("imageAnnotate", "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…", null, () => PowerTools.use(() => {
+    const t = ImageTab.active();
+    if (t) ImageAnnotate.toggle(t, true);
+    else StatusBar.msg(T("Mở 1 tab ảnh trước khi chú thích."), "warn");
+  }));
+  C("scratchpadToggle", "Scratchpad: bật / tắt tính toán live trên tab này", null, () => Scratchpad.toggle(), hasDoc);
+  C("scratchpadNew", "Scratchpad: mở ghi chú tính toán live mới (kiểu Soulver)", null, () => Scratchpad.newNote());
+  C("sqlDdlErd", "SQL DDL (CREATE TABLE) → ERD / Struct…", null, () => {
+    const d = doc();
+    if (d) OutputLink.run(d, "sql-erd");
+  }, hasDoc);
+  C("mdSlides", "🎞 Trình chiếu Markdown (Slide Deck)…", null, () => {
+    const d = doc();
+    if (d) OutputLink.run(d, "slides");
+  }, hasDoc);
+  C("compare3Way", "So sánh / Merge 3 chiều (Base · Ours · Theirs)…", null, () => PowerTools.use(() => ThreeWayMerge.open()));
 }
 // Share link (#pako:… hash, ADR #9), ?data=, ?demo=: tabs open as temp tabs next to the current work, so loading never replaces what the user is editing.
 const ShareLoader = (() => {
@@ -27983,6 +28671,7 @@ function wireOneEditor() {
   TwoWaySync.init();
   SelectionSync.init();
   document.addEventListener("keydown", Commands.onKey, true);
+  document.querySelectorAll(".empty-card[data-cmd]").forEach(b => b.addEventListener("click", () => Commands.run(b.dataset.cmd)));
   $("work").style.setProperty("--ed-font", (Prefs.get("font", 13) | 0 || 13) + "px");
   // Phone carousel: the view swiped into sight becomes the focused one (new tabs, status bar, ▶ Run follow it).
   const work = $("work");
@@ -28000,8 +28689,6 @@ function wireOneEditor() {
   ClipHistory.init();
   SidePanels.lazy("library", () => LibraryPanel.init());
   SidePanels.init();
-  ExportActions.init();
-  DiskSync.init();
 
   Docs.on((type, doc) => {
     if (type === "edit" || type === "dirty") OutputLink.sourceEdited(doc);
@@ -28030,6 +28717,7 @@ function wireOneEditor() {
   try { await VendorPaths.load("cmCore"); }
   catch (e) { StatusBar.msg(T("Không nạp được CodeMirror ({file}) — cần thư mục vendor/ nằm cạnh file này.", { file: e.message }), "bad"); return; }
   CmSetup.init();
+  Scratchpad.init();
   Views.init();
   TabStrip.init();
   ViewBar.init();
@@ -28064,6 +28752,8 @@ function wireOneEditor() {
   document.body.classList.add("typeable");
   idle(async () => {
     await step("keys", KeyStore.load);
+    await step("export", () => ExportActions.init());
+    await step("diskSync", () => DiskSync.init());
     await step("panels", SidePanels.flushLazy);
     await step("recent", RecentFiles.load);
     await step("pinned", Pinned.init);

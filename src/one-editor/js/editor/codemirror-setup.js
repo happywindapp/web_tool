@@ -75,14 +75,14 @@ const CmSetup = (() => {
       V.EditorView.clickAddsSelectionRange.of(e => e.altKey || e.ctrlKey || e.metaKey), L.indentUnit.of(indent || "  "),
       V.highlightActiveLine(), F.highlightSelectionMatches(), F.search({ top: true }),
       V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, { key: "Tab", run: v => TextFormatBar.tableTab(v, false) }, { key: "Shift-Tab", run: v => TextFormatBar.tableTab(v, true) }, K.indentWithTab]),
-      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
+      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), Scratchpad.ext(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
       ...[comp.wrap, comp.theme, comp.phrases, comp.minimap, comp.guides, comp.hidden, comp.numHover, comp.lint, comp.words].map(c => c.of([])),
       V.EditorView.updateListener.of(u => { if (onUpdate) onUpdate(u); SearchInSelection.decorate(u.view); if (u.docChanged && u.transactions.some(tr => tr.isUserEvent("input.paste"))) { PowerTools.pasted(u); SmartPaste.pasted(u); } }),
     ];
   }
 
   // The settings compartments start empty; the view applies settingsEffects() whenever it shows a state.
-  const makeState = (text, readOnly = false, indent = "") => C.state.EditorState.create({ doc: text, extensions: extensions(readOnly, indent) });
+  const makeState = (text, readOnly = false, indent = "") => { const st = C.state.EditorState.create({ doc: text, extensions: extensions(readOnly, indent) }); return st; };
   const langEffect = support => comp.lang.reconfigure(support || []);
   const compareEffect = ext => comp.compare.reconfigure(ext || []);
 

@@ -32,6 +32,7 @@
 /* @include styles/git-conflict-status.css */
 /* @include styles/token-style-highlights-and-editor-menu.css */
 /* @include styles/text-format-bar.css */
+/* @include styles/empty-cards-and-palette.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -194,7 +195,16 @@
   <section class="pane group" data-group="0" aria-label="View 1">
     <div class="gbar"><div class="tabs" role="tablist" data-i18n-skip></div><button class="gpreview" data-cmd="preview" title="Preview tab này ở view kia — sơ đồ, chart, Markdown, HTML, SVG, bảng CSV/JSON, draw.io — tự cập nhật khi gõ (Ctrl+K V)" hidden>👁</button><button class="gtranslate" data-cmd="translate" title="Dịch tab này ở view kia — đọc to, từ điển tiếng Anh; tab chỉ có 1 link ⇒ dịch cả trang web; dùng bộ dịch trên máy, không có thì hỏi trước khi gửi MyMemory (Ctrl+K T)" hidden>🌐</button><button class="grun" data-cmd="op-run-code" title="Chạy HTML / JS trong sandbox ở view kia (Ctrl+K R)" hidden>▶</button><button class="gnew" data-cmd="newNote" title="Ghi chú mới ở view này (Alt+N)">+</button><button class="gmove" data-cmd="moveTab" title="Chuyển tab đang mở sang view kế tiếp">⇥</button></div>
     <div class="host" data-i18n-skip></div>
-    <div class="empty"><p><b>View 1</b></p><p>Kéo-thả file hoặc folder vào đây, hoặc bấm + để tạo ghi chú.</p><p class="demo-picker">Hoặc chọn một mẫu ở “Samples”.</p></div>
+    <div class="empty"><p><b>View 1</b></p><p>Kéo-thả file hoặc folder vào đây, hoặc bấm + để tạo ghi chú.</p><p class="demo-picker">Hoặc chọn một mẫu ở “Samples”.</p>
+      <div class="empty-cards">
+        <button type="button" class="empty-card" data-cmd="newNote"><b>📝 Ghi chú mới</b><small>Alt+N</small></button>
+        <button type="button" class="empty-card" data-cmd="openFiles"><b>📂 Mở file</b><small>Ctrl+O</small></button>
+        <button type="button" class="empty-card" data-cmd="openFolder"><b>📁 Mở folder</b><small>Explorer</small></button>
+        <button type="button" class="empty-card" data-cmd="scratchpadNew"><b>🧮 Scratchpad tính toán</b><small>Soulver / Numi</small></button>
+        <button type="button" class="empty-card" data-cmd="sideSearch"><b>🔍 Tìm trong file</b><small>Ctrl+Shift+F</small></button>
+        <button type="button" class="empty-card" data-cmd="palette"><b>⌘ Command Palette</b><small>Ctrl+Shift+P</small></button>
+      </div>
+    </div>
   </section>
   <div id="split" title="Kéo để đổi độ rộng 2 view (← → khi đang chọn, nhấp đúp về 50/50)"><button class="vb-right" data-cmd="vbMoveRight" title="Chuyển tab đang mở ở view trái sang view phải">→</button><button class="vb-left" data-cmd="vbMoveLeft" title="Chuyển tab đang mở ở view phải sang view trái">←</button><button class="vb-swap" data-cmd="swap" title="Đổi chỗ tab của view trái và view phải">⇄</button><button class="vb-clone" data-cmd="cloneTab" title="Mở tab đang chọn thêm ở view bên kia (2 view cùng sửa 1 tab)">⧉</button><span class="vb-sep"></span><button class="vb-compare" data-cmd="compare" title="So sánh 2 view (bật / tắt)" aria-pressed="false">≠</button><button class="vb-cmp vb-prev" data-cmd="cmpPrev" title="So sánh: về khối khác trước (Alt+↑)" hidden>↑</button><button class="vb-cmp vb-next" data-cmd="cmpNext" title="So sánh: tới khối khác kế tiếp (Alt+↓)" hidden>↓</button><button class="vb-cmp vb-ltr" data-cmd="cmpCopyRight" title="So sánh: chép khối ở con trỏ view trái sang view phải" hidden>⇒</button><button class="vb-cmp vb-rtl" data-cmd="cmpCopyLeft" title="So sánh: chép khối ở con trỏ view phải sang view trái" hidden>⇐</button><span class="vb-sep"></span><button class="vb-sync" data-cmd="scrollSync" title="Cuộn đồng bộ 2 view (bật / tắt) — cuộn bên này, bên kia cuộn theo" aria-pressed="false">🔗</button><span class="vb-sep"></span><button class="vb-op" data-cmd="run" title="▶ Chạy phép đang chọn, kết quả ra view kia (Ctrl+Enter)" hidden>⇢</button><button class="vb-format" data-cmd="formatOut" title="✨ Format → tab kết quả ở view kia" hidden>✨</button><button class="vb-preview" data-cmd="preview" title="Preview tab này ở view kia — sơ đồ, chart, Markdown, HTML, SVG, bảng CSV/JSON, draw.io — tự cập nhật khi gõ (Ctrl+K V)" hidden>👁</button><button class="vb-translate" data-cmd="translate" title="Dịch tab này ở view kia — đọc to, từ điển tiếng Anh; tab chỉ có 1 link ⇒ dịch cả trang web; dùng bộ dịch trên máy, không có thì hỏi trước khi gửi MyMemory (Ctrl+K T)" hidden>🌐</button><button class="vb-run" data-cmd="op-run-code" title="Chạy HTML / JS trong sandbox ở view kia (Ctrl+K R)" hidden>▶</button><button class="vb-new" data-cmd="newNote" title="Ghi chú mới ở view đang chọn (Alt+N)">+</button><span class="vb-sep"></span><button class="vb-max" data-cmd="maximizeSide" title="Phóng to bên đang chọn — ẩn tạm bên kia (bấm lại để hiện)" aria-pressed="false">⛶</button><button class="vb-even" data-cmd="evenSplit" title="Chia đều 2 view (50:50)">⚖</button><div class="vb-grip" tabindex="0" role="separator" aria-orientation="vertical" title="Kéo để đổi độ rộng 2 view (← → khi đang chọn, nhấp đúp về 50/50)"></div></div>
   <section class="pane group" data-group="1" aria-label="View 2">
@@ -298,6 +308,7 @@
 // @include js/i18n/en-one-editor-phase16-cleanup-main-strings.js
 // @include js/i18n/en-one-editor-text-format-strings.js
 // @include js/i18n/en-one-editor-two-way-edit-strings.js
+// @include js/i18n/en-one-editor-groups-abc-main-strings.js
 // @include js/i18n/vi-codemirror-phrases.js
 // @include ../data-workbench/js/core/text-utils.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
@@ -513,6 +524,10 @@
 // @include js/workbench/image-tab-quick-redact.js
 // @include js/workbench/image-tab-view.js
 // @include js/workbench/pdf-tab-entry.js
+// @include js/core/archive-browse-pure.js
+// @include js/workbench/archive-tab-entry.js
+// @include js/core/math-scratchpad-pure.js
+// @include js/editor/math-scratchpad-ext.js
 // @include js/workbench/image-paste-to-tab.js
 // @include js/workbench/disk-change-sync.js
 // @include js/workbench/recent-files.js
@@ -559,6 +574,7 @@
 // @include js/log/command-list-log-fix.js
 // @include js/editor/command-list-editor-extras.js
 // @include js/extras/command-list-power-tools.js
+// @include js/workbench/command-list-groups-abc.js
 // @include js/core/share-link-and-demo-loader.js
 // @include js/workbench/open-tab-in-other-tool.js
 // @include js/workbench/editor-selection-actions.js

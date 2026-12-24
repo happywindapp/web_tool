@@ -47,7 +47,7 @@ const ExplorerMenu = (() => {
     E(T("Thuộc tính"), "Alt+Enter", () => properties(node, head)), sep(), nativeEntry()];
 
   function treeTop(node, head) {
-    if (!node.dir) return [E(T("Mở"), "Enter", () => Explorer.openNode(node)), ...viewEntries(node)];
+    if (!node.dir) return [E(T("Mở"), "Enter", () => Explorer.openNode(node)), ...(ArchiveTab.isArchive(node.name) ? [E(T("Mở xem file nén"), "", () => ArchiveTab.open(node))] : []), ...viewEntries(node)];
     const d = head.parentElement;
     return [E(T(d.open ? "Thu gọn" : "Mở rộng"), "Enter", () => { d.open = !d.open; }), folderTabEntry(node), ...newEntries(node), ...FileTools.entries(node)];
   }
@@ -85,7 +85,7 @@ const ExplorerMenu = (() => {
     if (files) out.push(E(T("Mở {n} file thành tab", { n: files }), "Enter", openAll));
     out.push(...extra);
     out.push(sep());
-    if (disk) out.push(E(T("Cắt"), "Ctrl+X", () => ExplorerOps.setClip(nodes, true)), E(T("Sao chép"), "Ctrl+C", () => ExplorerOps.setClip(nodes, false)), sep(),
+    if (disk) out.push(E(T("Cắt"), "Ctrl+X", () => ExplorerOps.setClip(nodes, true)), E(T("Sao chép"), "Ctrl+C", () => ExplorerOps.setClip(nodes, false)), E(T("Đổi tên hàng loạt…"), "Ctrl+M", () => PowerTools.use(() => MultiRename.open(nodes))), sep(),
       E(T("Xoá"), "Delete", () => ExplorerDisk.remove(nodes)), E(T("Xoá vĩnh viễn…"), "Shift+Delete", () => ExplorerDisk.remove(nodes, { permanent: true })));
     out.push(sep(), E(T("Tải xuống (ZIP)"), "", () => ExplorerArchive.download(nodes)));
     if (disk) out.push(...ExplorerArchive.menu(nodes, head));

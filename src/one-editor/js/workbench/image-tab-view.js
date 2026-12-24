@@ -13,6 +13,7 @@ const ImageTab = (() => {
     ui.pct = el("span", "imt-pct");
     ui.in = btn("fi-nav", "+", () => zoom(t, ImageKit.step(scale(t), 1)));
     ui.ocr = btn("fi-nav imt-ocr", "", () => ImageText.toggle(t));
+    ui.ann = btn("fi-nav imt-ann-btn", "✎", () => PowerTools.use(() => ImageAnnotate.toggle(t)));
     ui.all = btn("fi-nav", "", () => ImageText.copyAll(t));
     ui.tab = btn("fi-nav", "", () => ocr(t));
     ui.rq = btn("fi-nav", "", () => ImageRedact.quick(t));
@@ -22,7 +23,7 @@ const ImageTab = (() => {
     ui.lang.onchange = () => { Prefs.set("ocrLang", ImageKit.lang(ui.lang.value)); if (t.scan) ImageText.reset(t); paint(t); };
     Object.assign(t, { repaint: () => paint(t), toTab: () => ocr(t) });
     const bar = el("div", "fi-bar");
-    bar.append(ui.title, ui.info, ui.fit, ui.one, ui.out, ui.pct, ui.in, ui.lang, ui.ocr, ui.all, ui.tab, ui.rq, ui.rqMenu, ui.cp, ui.save);
+    bar.append(ui.title, ui.info, ui.fit, ui.one, ui.out, ui.pct, ui.in, ui.lang, ui.ocr, ui.ann, ui.all, ui.tab, ui.rq, ui.rqMenu, ui.cp, ui.save);
     ui.img.alt = "";
     ui.img.draggable = false;
     ui.img.onload = () => { t.w = ui.img.naturalWidth; t.h = ui.img.naturalHeight; t.err = null; paint(t); };
@@ -110,7 +111,7 @@ const ImageTab = (() => {
     ui.info.textContent = t.w ? [t.w + "×" + t.h, ImageKit.label(blob?.type), blob ? FolderFmt.size(blob.size) : ""].filter(Boolean).join(" · ") : "";
     ui.stage.title = t.mode ? T("Kéo chuột qua chữ để chọn text (tự chép vào clipboard) · Shift+kéo: chọn theo khung · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to")
       : T("Kéo chuột tô 1 vùng: nhiều chữ ⇒ chọn text, chủ yếu là hình ⇒ cắt hình sang view bên cạnh (đều tự chép vào clipboard) · chuột giữa / Alt+kéo để cuộn · Ctrl+cuộn để phóng to");
-    [[ui.fit, "Vừa khung (0 · nhấp đúp)"], [ui.one, "Cỡ thật 100% (1)"], [ui.out, "Thu nhỏ (− · Ctrl+cuộn)"], [ui.in, "Phóng to (+ · Ctrl+cuộn)"], [ui.lang, "Ngôn ngữ chữ trong ảnh"], [ui.save, "Lưu ảnh thành file…"],
+    [[ui.fit, "Vừa khung (0 · nhấp đúp)"], [ui.one, "Cỡ thật 100% (1)"], [ui.out, "Thu nhỏ (− · Ctrl+cuộn)"], [ui.in, "Phóng to (+ · Ctrl+cuộn)"], [ui.lang, "Ngôn ngữ chữ trong ảnh"], [ui.ann, "Chú thích ảnh chụp (mũi tên, khung, đánh số bước, làm mờ, chữ)"], [ui.save, "Lưu ảnh thành file…"],
       [ui.all, "Chép toàn bộ text trong ảnh vào clipboard"], [ui.tab, "Mở toàn bộ text thành tab ở view bên cạnh"],
       [ui.rq, "Che nhanh email / số điện thoại trong ảnh (Ctrl+Z bỏ che)"], [ui.rqMenu, "Chọn loại cần che · bỏ che tất cả"], [ui.cp, "Chép ảnh vào clipboard (kèm phần đã che)"]].forEach(([b, s]) => { b.title = T(s); });
     ui.ocr.textContent = t.busy ? "■ " + T("Dừng") : "🔤 " + T("Quét text");
@@ -125,7 +126,7 @@ const ImageTab = (() => {
     ui.lang.replaceChildren(...Object.entries(ImageKit.LANGS).map(([k, label]) => new Option(T(label), k)));
     ui.lang.value = lang;
     const ok = !!t.w && !t.err;
-    for (const b of [ui.fit, ui.one, ui.out, ui.in, ui.cp, ui.save]) b.disabled = !ok;
+    for (const b of [ui.fit, ui.one, ui.out, ui.in, ui.ann, ui.cp, ui.save]) b.disabled = !ok;
     ui.ocr.disabled = !ok && !t.busy;
     ui.wrap.hidden = !ok;
     ui.note.replaceChildren();
@@ -148,10 +149,12 @@ const ImageTab = (() => {
 
   async function save(t) {
     try {
-      // Redacted: a new PNG, the tab keeps showing the original.
-      if (ImageRedact.has(t)) {
-        const r = await LocalFs.saveAs(ImageRedact.redactedName(t.doc.name), await ImageRedact.bake(t));
-        if (r) StatusBar.msg(r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu ảnh đã che “{name}”.", { name: r.name }), "good");
+      // Redacted / annotated: a new PNG, the tab keeps showing the original.
+      const ann = typeof ImageAnnotate !== "undefined" && ImageAnnotate.has(t);
+      if (ImageRedact.has(t) || ann) {
+        const outName = ImageRedact.has(t) ? ImageRedact.redactedName(t.doc.name) : ImageAnnotate.annotatedName(t.doc.name);
+        const r = await LocalFs.saveAs(outName, await ImageRedact.bake(t));
+        if (r) StatusBar.msg(r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu ảnh “{name}”.", { name: r.name }), "good");
         return;
       }
       const r = await LocalFs.saveAs(t.doc.name, t.blob);

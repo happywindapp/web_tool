@@ -36,7 +36,8 @@ const GitPanel = (() => {
     acts: it.code === "m" || it.code === "d" ? [L.act("≠", T("So sánh với bản HEAD (chỉ đọc)"), () => diff(r, it))] : [] });
 
   function repoEl(r) {
-    const res = r.result, more = L.act("⋯", T("Sao chép lệnh TortoiseGit (Commit, Show log, Pull, Push, Sync…)"), e => { const b = e.currentTarget.getBoundingClientRect(); TortoiseCmd.show(r.node, b.left, b.bottom); });
+    const res = r.result, logB = L.act("🕘", T("Xem lịch sử commit (Git Log, chỉ đọc)"), () => PowerTools.use(() => GitLogBlame.openLog(r.node)));
+    const more = L.act("⋯", T("Sao chép lệnh TortoiseGit (Commit, Show log, Pull, Push, Sync…)"), e => { const b = e.currentTarget.getBoundingClientRect(); TortoiseCmd.show(r.node, b.left, b.bottom); });
     const head = res ? GitChanges.head(res.branch, res.oid) : "…", n = res ? GitChanges.count(res.files) : 0;
     let items;
     if (!res) items = [L.empty(r.error ? (r.error.code === "EBIGPACK" ? T("“{name}”: packfile git lớn hơn 300 MB — không hiện biểu tượng Git để khỏi treo trang.", { name: r.node.name }) : T("Không đọc được trạng thái Git của “{name}”: {msg}", { name: r.node.name, msg: r.error.message })) : T("⏳ Đang quét…"))];
@@ -45,7 +46,7 @@ const GitPanel = (() => {
       items = gs.length ? gs.map(g => L.group({ key: r.node.path + ":" + g.code, label: T(HEAD[g.code]), count: g.items.length, folded, cls: "gt-" + g.code, items: g.items.map(it => row(r, it)) }))
         : [L.empty(n ? T("Không có file khớp.") : T("Không có thay đổi."))];
     }
-    return L.group({ key: r.node.path, label: "⎇ " + head + " · " + r.node.name, count: n, title: r.node.path, acts: [more], folded, cls: "gt-repo", items });
+    return L.group({ key: r.node.path, label: "⎇ " + head + " · " + r.node.name, count: n, title: r.node.path, acts: [logB, more], folded, cls: "gt-repo", items });
   }
 
   function render() {

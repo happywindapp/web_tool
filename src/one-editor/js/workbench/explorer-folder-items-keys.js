@@ -80,8 +80,9 @@ const FolderKeys = (() => {
     const nodes = api.selected(t);
     const size = dirs => dirs.length ? [E(T("Tính dung lượng"), "Space", () => DirSize.measure(dirs))] : [];
     if (nodes.length > 1) { TabMenu.show(ExplorerMenu.groupItems(nodes, r, () => api.openAll(t, nodes), [...DualPanel.entries(t), ...size(nodes.filter(x => x.dir)), ...FileTools.pairEntry(nodes)]), ...at); return; }
+    const arc = !n.dir && ArchiveTab.isArchive(n.name) ? [E(T("Mở xem file nén"), "", () => ArchiveTab.open(n))] : [];
     const top = n.dir ? [E(T("Mở"), "Enter", () => api.navigate(t, n)), ExplorerMenu.folderTabEntry(n), ...size([n]), ...ExplorerMenu.newEntries(n), ...FileTools.entries(n), ...DualPanel.entries(t)]
-      : [E(T("Mở"), "Enter", () => api.open(t, n)), ...ExplorerMenu.viewEntries(n), ...DualPanel.entries(t)];
+      : [E(T("Mở"), "Enter", () => api.open(t, n)), ...arc, ...ExplorerMenu.viewEntries(n), ...DualPanel.entries(t)];
     TabMenu.show(ExplorerMenu.items(n, r, top), ...at);
   }
 
@@ -93,6 +94,10 @@ const FolderKeys = (() => {
     if (!t?.node || e.target.matches("input")) return;
     if (FolderSel.hotkey(t, e) || FolderFilter.hotkey(t, e) || FolderCrumbs.hotkey(t, e) || FolderPreview.hotkey(e) || DirSize.hotkey(e, () => shownDirs(t))
       || FolderHotlist.hotkey(t, e) || FolderFlat.hotkey(t, e) || DualPanel.hotkey(t, e) || FileTools.hotkey(t, e)) { e.preventDefault(); e.stopPropagation(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "m") {
+      const sel = api.selected(t);
+      if (sel.length) { e.preventDefault(); e.stopPropagation(); PowerTools.use(() => MultiRename.open(sel)); }
+    }
   }, true);
 
   return { init, labels, openFiles, barActions, onKey, onMenu };

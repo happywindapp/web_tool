@@ -243,3 +243,19 @@
 // @include js/i18n/en-one-editor-phase16-cleanup-strings.js
 // @include styles/keybinding-editor.css
 // @include js/workbench/keybinding-editor-view.js
+// Groups A, B, C (2026-12-24): Multi-Rename, Archive Browser, Smart Anonymizer, Git Log/Blame, Image Annotate, SQL DDL → ERD/Struct, Markdown Slides, 3-way Merge.
+// @include js/i18n/en-one-editor-groups-abc-strings.js
+// @include styles/groups-abc-features.css
+// @include js/core/multi-rename-pure.js
+// @include js/extras/explorer-multi-rename.js
+// @include js/extras/archive-browser-tab.js
+// @include js/extras/smart-anonymizer-pure.js
+// @include js/extras/smart-anonymizer-op-and-pane.js
+// @include js/core/git-log-blame-pure.js
+// @include js/extras/git-log-blame.js
+// @include js/extras/image-tab-annotate.js
+// @include js/extras/sql-ddl-to-erd-pure.js
+// @include js/extras/sql-ddl-op-and-pane.js
+// @include js/preview/preview-view-slides.js
+// @include js/core/three-way-merge-pure.js
+// @include js/extras/three-way-merge-pane.js

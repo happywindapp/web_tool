@@ -93,6 +93,7 @@ function wireOneEditor() {
   TwoWaySync.init();
   SelectionSync.init();
   document.addEventListener("keydown", Commands.onKey, true);
+  document.querySelectorAll(".empty-card[data-cmd]").forEach(b => b.addEventListener("click", () => Commands.run(b.dataset.cmd)));
   $("work").style.setProperty("--ed-font", (Prefs.get("font", 13) | 0 || 13) + "px");
   // Phone carousel: the view swiped into sight becomes the focused one (new tabs, status bar, ▶ Run follow it).
   const work = $("work");
@@ -110,8 +111,6 @@ function wireOneEditor() {
   ClipHistory.init();
   SidePanels.lazy("library", () => LibraryPanel.init());
   SidePanels.init();
-  ExportActions.init();
-  DiskSync.init();
 
   Docs.on((type, doc) => {
     if (type === "edit" || type === "dirty") OutputLink.sourceEdited(doc);
@@ -140,6 +139,7 @@ function wireOneEditor() {
   try { await VendorPaths.load("cmCore"); }
   catch (e) { StatusBar.msg(T("Không nạp được CodeMirror ({file}) — cần thư mục vendor/ nằm cạnh file này.", { file: e.message }), "bad"); return; }
   CmSetup.init();
+  Scratchpad.init();
   Views.init();
   TabStrip.init();
   ViewBar.init();
@@ -174,6 +174,8 @@ function wireOneEditor() {
   document.body.classList.add("typeable");
   idle(async () => {
     await step("keys", KeyStore.load);
+    await step("export", () => ExportActions.init());
+    await step("diskSync", () => DiskSync.init());
     await step("panels", SidePanels.flushLazy);
     await step("recent", RecentFiles.load);
     await step("pinned", Pinned.init);

@@ -2,7 +2,7 @@
 const PreviewPane = (() => {
   const panes = new Map(), extra = {};
   const VIEWS = () => ({ diagram: PvDiagram, markdown: PvMarkdown, markmap: PvMarkmap, html: PvHtml, table: PvTable, drawio: PvDrawio, translate: PvTranslate, report: PvReport, ...extra });
-  const isPreview = doc => !!doc && doc.kind === "output" && ["preview", "md-preview", "markmap"].includes(doc.link?.op);
+  const isPreview = doc => !!doc && doc.kind === "output" && ["preview", "md-preview", "markmap", "slides"].includes(doc.link?.op);
   // A folder / recycle bin / results / settings tab counts as a pane (no text) but is drawn by its own module.
   const isPane = doc => !!doc && (Docs.isList(doc) || doc.kind === "output" && !!OutputOps.get(doc.link?.op)?.pane);
   const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });

@@ -6705,7 +6705,7 @@ const PvFixDetail = {
     return v;
   },
 };
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* FIX Message detail pane (lazy bundle): message list over FIX Parser's detail markup. */\n  .pv-fix { display:grid; grid-template-rows:minmax(120px, 42%) minmax(0, 1fr); height:100%; min-height:0; background:var(--bg); color:var(--ink); }\n  .fx-list { display:grid; grid-template-rows:auto minmax(0, 1fr); min-height:0; background:var(--bg); color:var(--ink); border-bottom:2px solid var(--line); }\n  .fx-list[hidden], .fx-list [hidden] { display:none !important; }\n  .fx-filters { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; padding:4px 6px; background:var(--panel); border-bottom:1px solid var(--line); font-size:calc(12px * var(--ui-k, 1)); }\n  .fx-filters input[type=text], .fx-filters select, .fx-filters button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 6px; }\n  .fx-filters .fx-q { flex:1 1 180px; min-width:120px; }\n  .fx-filters select { max-width:15em; }\n  /* A narrow list (phone, 3-column layout): the filters stay on one scrolling row so the table keeps its height. */\n  .fx-list { container-type:inline-size; }\n  @container (max-width:560px) { .fx-filters { flex-wrap:nowrap; overflow-x:auto; } .fx-filters > * { flex:none; } .fx-filters .fx-q { flex:0 0 160px; } }\n  .fx-grid { position:relative; overflow:auto; min-height:0; }\n  .fx-grid:focus { outline:0; }\n  .pv-fix .fx-detail { overflow:auto; padding:8px 10px 24px; }\n  .pv-fix table, .fx-list table { border-collapse:collapse; width:100%; font:calc(12px * var(--ui-k, 1))/1.35 Consolas, \"Cascadia Mono\", monospace; }\n  .pv-fix th, .fx-list th { position:sticky; top:0; z-index:1; background:var(--gut); text-align:left; font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }\n  .fx-list th[data-col] { cursor:pointer; } .fx-list th[data-col]:hover { color:var(--acc); }\n  .fx-list td { padding:3px 6px; border-bottom:1px solid var(--line); white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis; }\n  .fx-list tbody tr { cursor:pointer; }\n  .fx-list tbody tr:hover { background:var(--hover); }\n  .fx-list tbody tr.sel { background:color-mix(in srgb, var(--acc) 22%, transparent); }\n  .fx-list tr.admin td { color:var(--muted); } .fx-list tr.in td.dir { color:var(--tn); }\n  .fx-list td.lv-error { color:var(--bad); } .fx-list td.lv-warn { color:var(--warn); } .fx-list td.lv-info { color:var(--muted); } .fx-list td.lv-ok { color:var(--good); }\n  .fx-list td.t-rej { color:var(--bad); font-weight:600; } .fx-list td.t-er { color:var(--good); font-weight:600; } .fx-list td.t-app { color:var(--k); font-weight:600; }\n  .fx-list .more { padding:8px; text-align:center; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  /* 3 panes (◫): the source view gets the list under its editor, the pane keeps only the detail. */\n  .pv-fix.solo { grid-template-rows:minmax(0, 1fr); }\n  .group.fx3 { grid-template-rows:auto minmax(90px, 1fr) minmax(0, 1fr); }\n  .group.fx3 > .fx-list { grid-row:3; grid-column:1; border-bottom:0; border-top:2px solid var(--line); }\n  @media (min-width: 901px) {\n    .group.fx3c { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); }\n    .group.fx3c > .gbar { grid-column:1 / -1; }\n    .group.fx3c > .fx-list { grid-row:2; grid-column:2; border-top:0; border-left:2px solid var(--line); }\n  }\n  .pv-tools button.on { background:var(--acc); color:#fff; border-color:var(--acc); }\n  .pv-fix .dhead { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin-bottom:6px; }\n  .pv-fix .dhead b { font-size:calc(15px * var(--ui-k, 1)); }\n  .pv-fix .purpose { font-size:calc(12.5px * var(--ui-k, 1)); margin:-2px 0 6px; } .pv-fix .purpose div + div { margin-top:2px; }\n  .pv-fix .prefix { font:calc(12px * var(--ui-k, 1)) Consolas, monospace; color:var(--muted); margin-bottom:4px; word-break:break-all; }\n  .pv-fix .dacts { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }\n  .pv-fix .dacts button { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }\n  .pv-fix ul.issues { margin:4px 0 8px; padding-left:18px; font-size:calc(12.5px * var(--ui-k, 1)); }\n  .pv-fix ul.issues li { cursor:pointer; }\n  .pv-fix li.error { color:var(--bad); } .pv-fix li.warn { color:var(--warn); } .pv-fix li.info { color:var(--muted); }\n  .pv-fix .good { color:var(--good); }\n  .pv-fix .hint { font-size:calc(12px * var(--ui-k, 1)); margin:2px 0 4px; }\n  .pv-fix table.fields th { top:-8px; }\n  .pv-fix table.fields td { padding:3px 6px; border-bottom:1px solid var(--line); vertical-align:top; }\n  .pv-fix table.fields td.tg { color:var(--tn); font-weight:600; text-align:right; white-space:nowrap; }\n  .pv-fix table.fields td.v { color:var(--av); word-break:break-all; }\n  .pv-fix table.fields tr.sec td { background:var(--gut); color:var(--muted); }\n  .pv-fix table.fields tr.lv-error td { background:var(--del); } .pv-fix table.fields tr.lv-warn td { background:color-mix(in srgb, var(--warn) 16%, transparent); }\n  .pv-fix table.fields tr.flash td { outline:2px solid var(--acc); outline-offset:-2px; }\n  .pv-fix table.fields .gi { color:var(--muted); margin-right:4px; }\n  .pv-fix table.fields .x50 { color:var(--muted); font-style:italic; }\n  .pv-fix table.fields td.mn .hv { color:var(--muted); }\n  .pv-fix table.fields td.mn .desc { color:var(--muted); font-style:italic; font-family:\"Segoe UI\", Arial, sans-serif; }\n  .pv-fix table.fields tbody tr[data-tag]:hover td { background:var(--hover); }\n  .pv-fix pre.raw { margin:10px 0 0; padding:8px; background:var(--code); border:1px solid var(--line); border-radius:6px; white-space:pre-wrap; word-break:break-all; font:calc(12px * var(--ui-k, 1))/1.5 Consolas, monospace; }\n  .pv-fix pre.raw .tn { color:var(--tn); } .pv-fix pre.raw .av { color:var(--av); } .pv-fix pre.raw .d { color:var(--muted); } .pv-fix pre.raw .bad { color:var(--bad); }\n  .tip { position:fixed; z-index:50; max-width:480px; padding:8px 10px; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px;\n         box-shadow:0 6px 24px rgba(0,0,0,.18); font:calc(12.5px * var(--ui-k, 1))/1.45 \"Segoe UI\", Arial, sans-serif; pointer-events:none; }\n  .tip .tt-h { margin-bottom:4px; } .tip .tt-h .tn { font-family:Consolas, monospace; color:var(--tn); }\n  .tip .tt-req { margin-left:6px; padding:0 6px; border-radius:8px; background:var(--gut); color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); }\n  .tip .tt-v code { font-family:Consolas, monospace; color:var(--av); }\n  .tip .tt-c { color:var(--muted); margin-top:2px; }\n  .tip .tt-sec { margin-top:6px; padding-top:6px; border-top:1px solid var(--line); }\n  .tip .tt-k { font-weight:600; color:var(--acc); margin-bottom:2px; }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* FIX Message detail pane (lazy bundle): message list over FIX Parser\u0027s detail markup. */\n  .pv-fix { display:grid; grid-template-rows:minmax(120px, 42%) minmax(0, 1fr); height:100%; min-height:0; background:var(--bg); color:var(--ink); }\n  .fx-list { display:grid; grid-template-rows:auto minmax(0, 1fr); min-height:0; background:var(--bg); color:var(--ink); border-bottom:2px solid var(--line); }\n  .fx-list[hidden], .fx-list [hidden] { display:none !important; }\n  .fx-filters { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; padding:4px 6px; background:var(--panel); border-bottom:1px solid var(--line); font-size:calc(12px * var(--ui-k, 1)); }\n  .fx-filters input[type=text], .fx-filters select, .fx-filters button { font-size:calc(12px * var(--ui-k, 1)); padding:2px 6px; }\n  .fx-filters .fx-q { flex:1 1 180px; min-width:120px; }\n  .fx-filters select { max-width:15em; }\n  /* A narrow list (phone, 3-column layout): the filters stay on one scrolling row so the table keeps its height. */\n  .fx-list { container-type:inline-size; }\n  @container (max-width:560px) { .fx-filters { flex-wrap:nowrap; overflow-x:auto; } .fx-filters \u003e * { flex:none; } .fx-filters .fx-q { flex:0 0 160px; } }\n  .fx-grid { position:relative; overflow:auto; min-height:0; }\n  .fx-grid:focus { outline:0; }\n  .pv-fix .fx-detail { overflow:auto; padding:8px 10px 24px; }\n  .pv-fix table, .fx-list table { border-collapse:collapse; width:100%; font:calc(12px * var(--ui-k, 1))/1.35 Consolas, \"Cascadia Mono\", monospace; }\n  .pv-fix th, .fx-list th { position:sticky; top:0; z-index:1; background:var(--gut); text-align:left; font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }\n  .fx-list th[data-col] { cursor:pointer; } .fx-list th[data-col]:hover { color:var(--acc); }\n  .fx-list td { padding:3px 6px; border-bottom:1px solid var(--line); white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis; }\n  .fx-list tbody tr { cursor:pointer; }\n  .fx-list tbody tr:hover { background:var(--hover); }\n  .fx-list tbody tr.sel { background:color-mix(in srgb, var(--acc) 22%, transparent); }\n  .fx-list tr.admin td { color:var(--muted); } .fx-list tr.in td.dir { color:var(--tn); }\n  .fx-list td.lv-error { color:var(--bad); } .fx-list td.lv-warn { color:var(--warn); } .fx-list td.lv-info { color:var(--muted); } .fx-list td.lv-ok { color:var(--good); }\n  .fx-list td.t-rej { color:var(--bad); font-weight:600; } .fx-list td.t-er { color:var(--good); font-weight:600; } .fx-list td.t-app { color:var(--k); font-weight:600; }\n  .fx-list .more { padding:8px; text-align:center; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  /* 3 panes (◫): the source view gets the list under its editor, the pane keeps only the detail. */\n  .pv-fix.solo { grid-template-rows:minmax(0, 1fr); }\n  .group.fx3 { grid-template-rows:auto minmax(90px, 1fr) minmax(0, 1fr); }\n  .group.fx3 \u003e .fx-list { grid-row:3; grid-column:1; border-bottom:0; border-top:2px solid var(--line); }\n  @media (min-width: 901px) {\n    .group.fx3c { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); }\n    .group.fx3c \u003e .gbar { grid-column:1 / -1; }\n    .group.fx3c \u003e .fx-list { grid-row:2; grid-column:2; border-top:0; border-left:2px solid var(--line); }\n  }\n  .pv-tools button.on { background:var(--acc); color:#fff; border-color:var(--acc); }\n  .pv-fix .dhead { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin-bottom:6px; }\n  .pv-fix .dhead b { font-size:calc(15px * var(--ui-k, 1)); }\n  .pv-fix .purpose { font-size:calc(12.5px * var(--ui-k, 1)); margin:-2px 0 6px; } .pv-fix .purpose div + div { margin-top:2px; }\n  .pv-fix .prefix { font:calc(12px * var(--ui-k, 1)) Consolas, monospace; color:var(--muted); margin-bottom:4px; word-break:break-all; }\n  .pv-fix .dacts { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }\n  .pv-fix .dacts button { font-size:calc(12px * var(--ui-k, 1)); padding:3px 8px; }\n  .pv-fix ul.issues { margin:4px 0 8px; padding-left:18px; font-size:calc(12.5px * var(--ui-k, 1)); }\n  .pv-fix ul.issues li { cursor:pointer; }\n  .pv-fix li.error { color:var(--bad); } .pv-fix li.warn { color:var(--warn); } .pv-fix li.info { color:var(--muted); }\n  .pv-fix .good { color:var(--good); }\n  .pv-fix .hint { font-size:calc(12px * var(--ui-k, 1)); margin:2px 0 4px; }\n  .pv-fix table.fields th { top:-8px; }\n  .pv-fix table.fields td { padding:3px 6px; border-bottom:1px solid var(--line); vertical-align:top; }\n  .pv-fix table.fields td.tg { color:var(--tn); font-weight:600; text-align:right; white-space:nowrap; }\n  .pv-fix table.fields td.v { color:var(--av); word-break:break-all; }\n  .pv-fix table.fields tr.sec td { background:var(--gut); color:var(--muted); }\n  .pv-fix table.fields tr.lv-error td { background:var(--del); } .pv-fix table.fields tr.lv-warn td { background:color-mix(in srgb, var(--warn) 16%, transparent); }\n  .pv-fix table.fields tr.flash td { outline:2px solid var(--acc); outline-offset:-2px; }\n  .pv-fix table.fields .gi { color:var(--muted); margin-right:4px; }\n  .pv-fix table.fields .x50 { color:var(--muted); font-style:italic; }\n  .pv-fix table.fields td.mn .hv { color:var(--muted); }\n  .pv-fix table.fields td.mn .desc { color:var(--muted); font-style:italic; font-family:\"Segoe UI\", Arial, sans-serif; }\n  .pv-fix table.fields tbody tr[data-tag]:hover td { background:var(--hover); }\n  .pv-fix pre.raw { margin:10px 0 0; padding:8px; background:var(--code); border:1px solid var(--line); border-radius:6px; white-space:pre-wrap; word-break:break-all; font:calc(12px * var(--ui-k, 1))/1.5 Consolas, monospace; }\n  .pv-fix pre.raw .tn { color:var(--tn); } .pv-fix pre.raw .av { color:var(--av); } .pv-fix pre.raw .d { color:var(--muted); } .pv-fix pre.raw .bad { color:var(--bad); }\n  .tip { position:fixed; z-index:50; max-width:480px; padding:8px 10px; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px;\n         box-shadow:0 6px 24px rgba(0,0,0,.18); font:calc(12.5px * var(--ui-k, 1))/1.45 \"Segoe UI\", Arial, sans-serif; pointer-events:none; }\n  .tip .tt-h { margin-bottom:4px; } .tip .tt-h .tn { font-family:Consolas, monospace; color:var(--tn); }\n  .tip .tt-req { margin-left:6px; padding:0 6px; border-radius:8px; background:var(--gut); color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); }\n  .tip .tt-v code { font-family:Consolas, monospace; color:var(--av); }\n  .tip .tt-c { color:var(--muted); margin-top:2px; }\n  .tip .tt-sec { margin-top:6px; padding-top:6px; border-top:1px solid var(--line); }\n  .tip .tt-k { font-weight:600; color:var(--acc); margin-bottom:2px; }" }));
 // Power tools (phase 9): cron, SQL from data, JSON Schema, batch replace, invisible chars, Markdown tables (9a), recipe (9b), regex tester + run code (9c), code → image (9d).
 // English strings for the lazily loaded phase 9 power tools; part of tools/one-editor-extras.js.
 I18n.add({
@@ -6813,7 +6813,7 @@ I18n.add({
   "Code → ảnh · {n} dòng · {w}×{h}": "Code → image · {n} lines · {w}×{h}", "Theo editor": "Like the editor", "Khung": "Frame",
   "Không dựng được ảnh SVG.": "Could not build the SVG image.",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 9: invisible-char pane, batch replace + SQL dialogs, recipe / regex / run / code-image panes. */\n  .pv-invisible, .pv-recipe, .pv-regex, .pv-run, .pv-codeimg { overflow:auto; background:var(--bg); color:var(--ink); }\n  .iv-sum { display:flex; flex-direction:column; gap:4px; padding:8px 12px; border-bottom:1px solid var(--line); }\n  .iv-kind { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }\n  .iv-kind b { font-weight:600; margin-right:4px; }\n  .iv-list { padding:4px 0 24px; font:calc(13px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .pv-invisible > .rp-none { padding:8px 12px; }\n  .iv-row { display:flex; gap:10px; padding:0 12px; cursor:pointer; white-space:pre; }\n  .iv-row:hover { background:var(--hover); }\n  .iv-row code { flex:none; color:var(--acc); }\n  .iv-name { flex:none; min-width:12em; color:var(--muted); }\n  .iv-ctx { min-width:0; overflow:hidden; text-overflow:ellipsis; }\n  .iv-ctx mark, .rx-src mark { background:color-mix(in srgb, var(--warn) 30%, transparent); color:inherit; border-radius:2px; }\n\n  dialog.br-dlg { width:min(900px, calc(100vw - 16px)); max-height:86dvh; }\n  .br-head, .br-foot { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:10px 12px; }\n  .br-head select { min-width:0; max-width:240px; }\n  .br-foot .muted { flex:1; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n  .br-rows { overflow:auto; padding:0 12px; display:flex; flex-direction:column; gap:6px; }\n  .br-row { display:grid; grid-template-columns:auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto auto 4.5em auto; gap:6px; align-items:center; }\n  .br-row.off .br-in { opacity:.5; }\n  .br-in { min-width:0; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .br-n { font-size:calc(12px * var(--ui-k, 1)); color:var(--acc); text-align:right; }\n  .br-result { margin:4px 12px 0; min-height:1.4em; font-size:calc(13px * var(--ui-k, 1)); }\n  .br-dlg label.chk, .sql-dlg label.chk { display:inline-flex; align-items:center; gap:3px; font-size:calc(12px * var(--ui-k, 1)); }\n  .sql-f { display:flex; flex-direction:column; gap:2px; font-size:calc(13px * var(--ui-k, 1)); }\n  .sql-f span { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n\n  .rc-steps { display:flex; flex-direction:column; gap:6px; padding:8px 12px; }\n  .rc-step { border:1px solid var(--line); border-left:4px solid var(--good); border-radius:6px; background:var(--panel); padding:6px 8px; }\n  .rc-step.off { opacity:.55; border-left-color:var(--muted); }\n  .rc-step.bad { border-left-color:var(--bad); }\n  .rc-top { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }\n  .rc-top b { font-weight:600; }\n  .rc-grip { cursor:grab; color:var(--muted); user-select:none; }\n  .rc-state { flex:1; min-width:8em; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); overflow-wrap:anywhere; }\n  .rc-step.bad .rc-state { color:var(--bad); }\n  .rc-args { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }\n  .rc-arg { flex:1; min-width:8em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .rc-out-head { padding:6px 12px; border-top:1px solid var(--line); font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n  .rc-out-head.bad { color:var(--bad); }\n  .rc-out { margin:0; padding:4px 12px 24px; white-space:pre-wrap; overflow-wrap:anywhere; font:calc(13px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .rc-add, .rc-saved { max-width:12em; }\n\n  .cm-rx-a { background:color-mix(in srgb, #f59e0b 30%, transparent); border-radius:2px; }\n  .cm-rx-b { background:color-mix(in srgb, #0ea5e9 30%, transparent); border-radius:2px; }\n  .pv-bar .rx-pat { flex:2; min-width:8em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-bar .rx-flags { width:4.5em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-bar .rx-repl { flex:1; min-width:7em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-regex .rp-warn { margin:8px 12px; }\n  .rx-sec { padding:4px 12px 8px; }\n  .rx-sec h4 { margin:6px 0; font-size:calc(13px * var(--ui-k, 1)); }\n  .rx-src { margin:0; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--code); white-space:pre-wrap; overflow-wrap:anywhere; font:calc(13px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; max-height:40vh; overflow:auto; }\n  .rx-src mark.rx-a { background:color-mix(in srgb, #f59e0b 35%, transparent); color:inherit; }\n  .rx-src mark.rx-b { background:color-mix(in srgb, #0ea5e9 35%, transparent); color:inherit; }\n  .rx-tab { border-collapse:collapse; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; display:block; overflow-x:auto; }\n  .rx-tab th, .rx-tab td { border:1px solid var(--line); padding:2px 6px; text-align:left; white-space:pre; }\n  .rx-tab tr:hover td { background:var(--hover); cursor:pointer; }\n  .rx-none { color:var(--muted); }\n  .rx-bad { margin:8px 12px; color:var(--bad); white-space:pre-wrap; }\n  .rx-exp { margin:0; padding-left:18px; font-size:calc(13px * var(--ui-k, 1)); }\n  .rx-exp code { color:var(--acc); }\n  .pv-run { display:flex; flex-direction:column; overflow:hidden; }\n  .run-host { flex:1 1 50%; min-height:120px; border-bottom:1px solid var(--line); background:#fff; }\n  .run-host.js { flex:0 0 0; min-height:0; border:0; overflow:hidden; }\n  .run-frame { width:100%; height:100%; border:0; display:block; }\n  .run-con { flex:1 1 50%; overflow:auto; padding:4px 0 16px; font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .run-row { display:flex; gap:8px; padding:1px 12px; border-bottom:1px solid color-mix(in srgb, var(--line) 50%, transparent); white-space:pre-wrap; overflow-wrap:anywhere; }\n  .run-ic { flex:none; width:1em; color:var(--muted); }\n  .run-warn { color:var(--warn); background:color-mix(in srgb, var(--warn) 8%, transparent); }\n  .run-error { color:var(--bad); background:color-mix(in srgb, var(--bad) 8%, transparent); }\n  .run-info .run-ic { color:var(--acc); }\n  .run-line { flex:none; padding:0 4px; font-size:calc(11px * var(--ui-k, 1)); }\n  .run-tx { min-width:0; }\n  .run-old { margin:8px 12px; white-space:pre-wrap; color:var(--muted); }\n\n  .pv-codeimg { display:flex; }\n  .ci-box { margin:auto; padding:16px; max-width:100%; }\n  .ci-box svg { display:block; max-width:100%; height:auto; }\n\n  @media (max-width: 640px) {\n    .pv-bar .rx-pat, .pv-bar .rx-flags, .pv-bar .rx-repl { font-size:calc(16px * var(--ui-k, 1)); }\n    .rc-arg, .rc-add, .rc-saved, .rc-args select { font-size:calc(16px * var(--ui-k, 1)); }\n    .br-row { grid-template-columns:auto minmax(0, 1fr) auto auto; padding:6px 0; border-bottom:1px solid var(--line); }\n    .br-row .br-in { grid-column:2 / 4; }\n    .br-row .br-arrow { display:none; }\n    .br-row > button { grid-row:1; grid-column:4; }\n    .br-in, .br-head select, .sql-f input, .sql-f select { font-size:calc(16px * var(--ui-k, 1)); }\n    .iv-name { min-width:0; }\n  }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 9: invisible-char pane, batch replace + SQL dialogs, recipe / regex / run / code-image panes. */\n  .pv-invisible, .pv-recipe, .pv-regex, .pv-run, .pv-codeimg { overflow:auto; background:var(--bg); color:var(--ink); }\n  .iv-sum { display:flex; flex-direction:column; gap:4px; padding:8px 12px; border-bottom:1px solid var(--line); }\n  .iv-kind { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }\n  .iv-kind b { font-weight:600; margin-right:4px; }\n  .iv-list { padding:4px 0 24px; font:calc(13px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .pv-invisible \u003e .rp-none { padding:8px 12px; }\n  .iv-row { display:flex; gap:10px; padding:0 12px; cursor:pointer; white-space:pre; }\n  .iv-row:hover { background:var(--hover); }\n  .iv-row code { flex:none; color:var(--acc); }\n  .iv-name { flex:none; min-width:12em; color:var(--muted); }\n  .iv-ctx { min-width:0; overflow:hidden; text-overflow:ellipsis; }\n  .iv-ctx mark, .rx-src mark { background:color-mix(in srgb, var(--warn) 30%, transparent); color:inherit; border-radius:2px; }\n\n  dialog.br-dlg { width:min(900px, calc(100vw - 16px)); max-height:86dvh; }\n  .br-head, .br-foot { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:10px 12px; }\n  .br-head select { min-width:0; max-width:240px; }\n  .br-foot .muted { flex:1; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n  .br-rows { overflow:auto; padding:0 12px; display:flex; flex-direction:column; gap:6px; }\n  .br-row { display:grid; grid-template-columns:auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto auto 4.5em auto; gap:6px; align-items:center; }\n  .br-row.off .br-in { opacity:.5; }\n  .br-in { min-width:0; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .br-n { font-size:calc(12px * var(--ui-k, 1)); color:var(--acc); text-align:right; }\n  .br-result { margin:4px 12px 0; min-height:1.4em; font-size:calc(13px * var(--ui-k, 1)); }\n  .br-dlg label.chk, .sql-dlg label.chk { display:inline-flex; align-items:center; gap:3px; font-size:calc(12px * var(--ui-k, 1)); }\n  .sql-f { display:flex; flex-direction:column; gap:2px; font-size:calc(13px * var(--ui-k, 1)); }\n  .sql-f span { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n\n  .rc-steps { display:flex; flex-direction:column; gap:6px; padding:8px 12px; }\n  .rc-step { border:1px solid var(--line); border-left:4px solid var(--good); border-radius:6px; background:var(--panel); padding:6px 8px; }\n  .rc-step.off { opacity:.55; border-left-color:var(--muted); }\n  .rc-step.bad { border-left-color:var(--bad); }\n  .rc-top { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }\n  .rc-top b { font-weight:600; }\n  .rc-grip { cursor:grab; color:var(--muted); user-select:none; }\n  .rc-state { flex:1; min-width:8em; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); overflow-wrap:anywhere; }\n  .rc-step.bad .rc-state { color:var(--bad); }\n  .rc-args { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }\n  .rc-arg { flex:1; min-width:8em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .rc-out-head { padding:6px 12px; border-top:1px solid var(--line); font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n  .rc-out-head.bad { color:var(--bad); }\n  .rc-out { margin:0; padding:4px 12px 24px; white-space:pre-wrap; overflow-wrap:anywhere; font:calc(13px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .rc-add, .rc-saved { max-width:12em; }\n\n  .cm-rx-a { background:color-mix(in srgb, #f59e0b 30%, transparent); border-radius:2px; }\n  .cm-rx-b { background:color-mix(in srgb, #0ea5e9 30%, transparent); border-radius:2px; }\n  .pv-bar .rx-pat { flex:2; min-width:8em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-bar .rx-flags { width:4.5em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-bar .rx-repl { flex:1; min-width:7em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-regex .rp-warn { margin:8px 12px; }\n  .rx-sec { padding:4px 12px 8px; }\n  .rx-sec h4 { margin:6px 0; font-size:calc(13px * var(--ui-k, 1)); }\n  .rx-src { margin:0; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--code); white-space:pre-wrap; overflow-wrap:anywhere; font:calc(13px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; max-height:40vh; overflow:auto; }\n  .rx-src mark.rx-a { background:color-mix(in srgb, #f59e0b 35%, transparent); color:inherit; }\n  .rx-src mark.rx-b { background:color-mix(in srgb, #0ea5e9 35%, transparent); color:inherit; }\n  .rx-tab { border-collapse:collapse; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; display:block; overflow-x:auto; }\n  .rx-tab th, .rx-tab td { border:1px solid var(--line); padding:2px 6px; text-align:left; white-space:pre; }\n  .rx-tab tr:hover td { background:var(--hover); cursor:pointer; }\n  .rx-none { color:var(--muted); }\n  .rx-bad { margin:8px 12px; color:var(--bad); white-space:pre-wrap; }\n  .rx-exp { margin:0; padding-left:18px; font-size:calc(13px * var(--ui-k, 1)); }\n  .rx-exp code { color:var(--acc); }\n  .pv-run { display:flex; flex-direction:column; overflow:hidden; }\n  .run-host { flex:1 1 50%; min-height:120px; border-bottom:1px solid var(--line); background:#fff; }\n  .run-host.js { flex:0 0 0; min-height:0; border:0; overflow:hidden; }\n  .run-frame { width:100%; height:100%; border:0; display:block; }\n  .run-con { flex:1 1 50%; overflow:auto; padding:4px 0 16px; font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .run-row { display:flex; gap:8px; padding:1px 12px; border-bottom:1px solid color-mix(in srgb, var(--line) 50%, transparent); white-space:pre-wrap; overflow-wrap:anywhere; }\n  .run-ic { flex:none; width:1em; color:var(--muted); }\n  .run-warn { color:var(--warn); background:color-mix(in srgb, var(--warn) 8%, transparent); }\n  .run-error { color:var(--bad); background:color-mix(in srgb, var(--bad) 8%, transparent); }\n  .run-info .run-ic { color:var(--acc); }\n  .run-line { flex:none; padding:0 4px; font-size:calc(11px * var(--ui-k, 1)); }\n  .run-tx { min-width:0; }\n  .run-old { margin:8px 12px; white-space:pre-wrap; color:var(--muted); }\n\n  .pv-codeimg { display:flex; }\n  .ci-box { margin:auto; padding:16px; max-width:100%; }\n  .ci-box svg { display:block; max-width:100%; height:auto; }\n\n  @media (max-width: 640px) {\n    .pv-bar .rx-pat, .pv-bar .rx-flags, .pv-bar .rx-repl { font-size:calc(16px * var(--ui-k, 1)); }\n    .rc-arg, .rc-add, .rc-saved, .rc-args select { font-size:calc(16px * var(--ui-k, 1)); }\n    .br-row { grid-template-columns:auto minmax(0, 1fr) auto auto; padding:6px 0; border-bottom:1px solid var(--line); }\n    .br-row .br-in { grid-column:2 / 4; }\n    .br-row .br-arrow { display:none; }\n    .br-row \u003e button { grid-row:1; grid-column:4; }\n    .br-in, .br-head select, .sql-f input, .sql-f select { font-size:calc(16px * var(--ui-k, 1)); }\n    .iv-name { min-width:0; }\n  }" }));
 // Small DOM + editor helpers shared by the phase 9 panes and dialogs: element builder, jump / select in the source tab, edit the source in one undo step.
 const PowerUi = (() => {
   function mk(tag, cls, text, attrs) {
@@ -8649,7 +8649,7 @@ I18n.add({
   "docx · chỉ đọc": "docx · read-only", "Lọc dòng chứa…": "Filter rows containing…", "Lọc các dòng có ô chứa chữ này (không phân biệt hoa thường)": "Keep the rows with a cell containing this text (case-insensitive)",
   "📋 Chép vùng": "📋 Copy rows", "Chép các dòng đang lọc dạng TSV (dán được vào Excel)": "Copy the filtered rows as TSV (pastes into Excel)", "⧉ Mở sheet thành CSV": "⧉ Open sheet as CSV", "Mở cả sheet thành tab CSV ở view kia": "Open the whole sheet as a CSV tab in the other view",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14b: SQL pane, fake data pane, xlsx / docx viewer. */\n  .pv-sql, .pv-fake, .pv-office { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .pv-fake > .rp-none, .pv-sql > .rp-none { padding:8px 12px; }\n  .sql-tables { display:flex; flex-direction:column; gap:2px; padding:6px 12px; border-bottom:1px solid var(--line); max-height:28vh; overflow:auto; flex:none; }\n  .sql-table { text-align:left; white-space:normal; background:none; border:0; padding:2px 4px; border-radius:4px; color:var(--ink); font-size:calc(13px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n  .sql-table:hover { background:var(--hover); }\n  .sql-cols { color:var(--muted); font-family:Consolas, \"Cascadia Mono\", monospace; font-size:calc(12px * var(--ui-k, 1)); }\n  .sql-box { margin:6px 12px 0; min-height:5em; resize:vertical; font:calc(13px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--code); color:var(--ink); flex:none; }\n  .sql-actions { display:flex; flex-wrap:wrap; gap:4px; padding:6px 12px; flex:none; }\n  .sql-info { padding:2px 12px 6px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); flex:none; }\n  .sql-info .rx-bad { margin:0; }\n  .sql-grid { flex:1 1 auto; min-height:120px; overflow:auto; padding:0 12px 12px; }\n  .sql-tab { display:table; }\n  .sql-tab tr:hover td { cursor:text; }\n  .sql-tab .sql-num { text-align:right; }\n  .pv-bar .fk-n { width:6em; }\n  .pv-bar .fk-seed { width:7em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-bar .fk-cols { flex:1; min-width:10em; }\n  .pv-fake .rx-tab { margin:0 12px 12px; }\n  .pv-bar .of-filter { width:14em; }\n  .of-sheets { display:flex; flex-wrap:wrap; gap:4px; padding:6px 12px; border-bottom:1px solid var(--line); flex:none; }\n  .of-sheets button.on { background:var(--acc); color:#fff; border-color:var(--acc); }\n  .of-doc { flex:1 1 auto; width:100%; min-height:300px; border:0; background:#fff; }\n  @media (max-width:640px) {\n    .sql-box, .pv-bar .fk-n, .pv-bar .fk-seed, .pv-bar .fk-cols, .pv-bar .of-filter { font-size:calc(16px * var(--ui-k, 1)); }\n    .pv-bar .of-filter, .pv-bar .fk-cols { width:100%; }\n    .sql-tables { max-height:20vh; }\n  }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14b: SQL pane, fake data pane, xlsx / docx viewer. */\n  .pv-sql, .pv-fake, .pv-office { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .pv-fake \u003e .rp-none, .pv-sql \u003e .rp-none { padding:8px 12px; }\n  .sql-tables { display:flex; flex-direction:column; gap:2px; padding:6px 12px; border-bottom:1px solid var(--line); max-height:28vh; overflow:auto; flex:none; }\n  .sql-table { text-align:left; white-space:normal; background:none; border:0; padding:2px 4px; border-radius:4px; color:var(--ink); font-size:calc(13px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n  .sql-table:hover { background:var(--hover); }\n  .sql-cols { color:var(--muted); font-family:Consolas, \"Cascadia Mono\", monospace; font-size:calc(12px * var(--ui-k, 1)); }\n  .sql-box { margin:6px 12px 0; min-height:5em; resize:vertical; font:calc(13px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--code); color:var(--ink); flex:none; }\n  .sql-actions { display:flex; flex-wrap:wrap; gap:4px; padding:6px 12px; flex:none; }\n  .sql-info { padding:2px 12px 6px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); flex:none; }\n  .sql-info .rx-bad { margin:0; }\n  .sql-grid { flex:1 1 auto; min-height:120px; overflow:auto; padding:0 12px 12px; }\n  .sql-tab { display:table; }\n  .sql-tab tr:hover td { cursor:text; }\n  .sql-tab .sql-num { text-align:right; }\n  .pv-bar .fk-n { width:6em; }\n  .pv-bar .fk-seed { width:7em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .pv-bar .fk-cols { flex:1; min-width:10em; }\n  .pv-fake .rx-tab { margin:0 12px 12px; }\n  .pv-bar .of-filter { width:14em; }\n  .of-sheets { display:flex; flex-wrap:wrap; gap:4px; padding:6px 12px; border-bottom:1px solid var(--line); flex:none; }\n  .of-sheets button.on { background:var(--acc); color:#fff; border-color:var(--acc); }\n  .of-doc { flex:1 1 auto; width:100%; min-height:300px; border:0; background:#fff; }\n  @media (max-width:640px) {\n    .sql-box, .pv-bar .fk-n, .pv-bar .fk-seed, .pv-bar .fk-cols, .pv-bar .of-filter { font-size:calc(16px * var(--ui-k, 1)); }\n    .pv-bar .of-filter, .pv-bar .fk-cols { width:100%; }\n    .sql-tables { max-height:20vh; }\n  }" }));
 // Worker from a Blob URL (also on file://; CSP worker-src blob:): vendored libs + handlers; call(type, data) → Promise matched by id, stop() terminates (pending calls reject), the next call starts a fresh worker.
 const BlobWorker = (() => {
   // Worker side: handlers[type](data, progress) → result; a result { $value, $transfer } hands buffers over instead of copying.
@@ -9065,10 +9065,10 @@ const PvSql = {
   create(p) {
     const { mk, button } = PowerUi, CELL = 300;
     const box = mk("textarea", "sql-box", null, { spellcheck: false, rows: 4, autocomplete: "off" });
-    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
+    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, stopB, csvB, jsonB, tabB, linkB);
+    actions.append(runB, stopB, csvB, jsonB, tabB, erdB, linkB);
     const tables = mk("div", "sql-tables"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid");
     const v = { el: mk("div", "pv-sql"), tools: [], last: null };
     v.el.append(tables, box, actions, info, grid);
@@ -9087,6 +9087,14 @@ const PvSql = {
         const doc = Docs.create({ kind: "temp", name: "query-result.csv", lang: "CSV", text: await SqlOp.exportText("csv", v.last?.srcId) });
         Views.open(doc, Views.other(Views.where(p.doc)), true);
       } catch (e) { StatusBar.msg(T("Không mở được thành tab: {msg}", { msg: e.message }), "bad"); }
+    }
+
+    function drawErd() {
+      if (!v.last?.schema?.length) return;
+      const ddl = v.last.schema.map(t => t.sql).filter(Boolean).join(";\n\n") + ";";
+      const parsed = SqlDdlPure.parse(ddl);
+      if (!parsed.tables.length) { StatusBar.msg(T("Không tìm thấy CREATE TABLE để vẽ ERD."), "warn"); return; }
+      SqlDdlOp.openMermaidTab(SqlDdlPure.toMermaid(parsed), "sqlite-erd.mmd");
     }
 
     function tableList(d) {
@@ -9148,6 +9156,7 @@ const PvSql = {
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải kết quả (tới 100.000 dòng)");
       jsonB.textContent = "⬇ JSON"; jsonB.title = T("Tải kết quả (tới 100.000 dòng)");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở kết quả (tới 100.000 dòng) thành tab CSV");
+      erdB.textContent = T("🗺 Vẽ ERD"); erdB.title = T("Sinh sơ đồ Mermaid erDiagram từ các bảng hiện tại");
       linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ: các tab dữ liệu + câu SQL");
       box.placeholder = T("SELECT … FROM bảng — Ctrl+Enter để chạy");
       if (v.last) render();
@@ -9849,7 +9858,7 @@ const PowerOps = (() => {
   function init() {
     if (inited) return;
     inited = true;
-    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml };
+    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, slides: PvSlides };
     for (const [k, v] of Object.entries(V)) PreviewPane.addView(k, v);
     RegexMarks.init();
   }
@@ -9890,7 +9899,8 @@ const PowerOps = (() => {
     logMerge: (t, c) => LogMergeOp.run(t, c), fixLifecycle: (t, c) => FixLifeOp.run(t, c), swiftDetail: (t, c) => SwiftOp.run(t, c),
     curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
     har: (t, c) => HarOp.run(t, c), schemaValidate: (t, c) => SchemaOp.run(t, c), openapiDiff: (t, c) => ApiDiffOp.run(t, c), eml: (t, c) => EmlOp.run(t, c),
-    aiSummarize: (t, c) => LocalAiOps.run("summarize", t, c), aiExplain: (t, c) => LocalAiOps.run("explain", t, c), aiProofread: (t, c) => LocalAiOps.run("proofread", t, c) };
+    aiSummarize: (t, c) => LocalAiOps.run("summarize", t, c), aiExplain: (t, c) => LocalAiOps.run("explain", t, c), aiProofread: (t, c) => LocalAiOps.run("proofread", t, c),
+    anonymize: (t, c) => AnonOp.run(t, c), sqlErd: (t, c) => SqlDdlOp.run(t, c), slides: t => PvSlides.run(t) };
 })();
 // Log + domain (phase 14c): log merge in a Blob Worker + histogram, FIX order lifecycle + sequence diagram, SWIFT MT dictionary + detail.
 // English strings for phase 14c (extras): log merge pane, FIX order lifecycle, SWIFT MT detail — keyed by the Vietnamese source.
@@ -9954,7 +9964,7 @@ I18n.add({
   "Pane hiện {n} dòng đầu — đủ nằm trong text của tab (Markdown).": "The pane shows the first {n} rows — all of them are in the tab's text (Markdown).",
   "Dòng {n}: {msg}": "Line {n}: {msg}",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14c: log merge (sources, histogram, rows), FIX order lifecycle, SWIFT MT detail. */\n  .pv-logmerge, .pv-fixlife, .pv-swift { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .pv:has(> .pv-body > .pv-logmerge, > .pv-body > .pv-fixlife, > .pv-body > .pv-swift) { grid-template-columns:minmax(0, 1fr); }\n  .pv-bar .lm-q { flex:1 1 8em; min-width:0; }\n  .lm-src { display:flex; flex-direction:column; gap:3px; padding:6px 12px; border-bottom:1px solid var(--line); flex:none; max-height:30vh; overflow:auto; font-size:calc(13px * var(--ui-k, 1)); }\n  .lm-srow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }\n  .lm-name { display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 12em; overflow-wrap:anywhere; }\n  .lm-srow select { max-width:16em; } .lm-fmt { width:15em; font-family:Consolas, \"Cascadia Mono\", monospace; } .lm-off { width:5.5em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .lm-stat { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .lm-src > button { align-self:flex-start; margin-top:2px; }\n  .lm-tag { display:inline-block; min-width:1.4em; text-align:center; border-radius:4px; font:700 11px/1.5 Consolas, \"Cascadia Mono\", monospace; color:#fff; background:var(--muted); flex:none; }\n  .lm-s0 { background:#0e7490; } .lm-s1 { background:#7c3aed; } .lm-s2 { background:#c2410c; } .lm-s3 { background:#15803d; }\n  .lm-s4 { background:#be185d; } .lm-s5 { background:#1d4ed8; } .lm-s6 { background:#a16207; } .lm-s7 { background:#475569; }\n  .lm-hist { display:flex; align-items:flex-end; gap:1px; height:72px; padding:6px 12px 0; flex:none; overflow-x:auto; }\n  .lm-bar { flex:1 0 3px; max-width:18px; height:100%; padding:0; border:0; border-radius:2px 2px 0 0; background:none; display:flex; align-items:flex-end; cursor:pointer; }\n  .lm-bar:hover .lm-fill, .lm-bar:focus-visible .lm-fill { background:var(--acc); }\n  .lm-bar:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }\n  .lm-bar.lm-empty { cursor:default; }\n  @media (pointer:coarse) { .lm-bar { flex-basis:8px; } }\n  .lm-fill { width:100%; min-height:1px; background:color-mix(in srgb, var(--acc) 45%, transparent); display:flex; flex-direction:column-reverse; border-radius:2px 2px 0 0; overflow:hidden; }\n  .lm-e { background:var(--bad); flex:none; } .lm-w { background:var(--warn); flex:none; }\n  .lm-range { padding:2px 12px 4px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); border-bottom:1px solid var(--line); flex:none; }\n  .lm-nav { display:flex; align-items:center; gap:6px; padding:4px 12px; flex:none; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n  .lm-list { flex:1 1 auto; min-height:120px; overflow:auto; padding:0 0 16px; font:calc(12.5px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .lm-row { display:flex; gap:8px; padding:0 12px; cursor:pointer; white-space:pre-wrap; overflow-wrap:anywhere; }\n  .lm-row:hover { background:var(--hover); }\n  .lm-row.lg-err, .lm-row.lg-warn { font-weight:400; } .lm-row.lg-err .lm-t { color:var(--bad); } .lm-row.lg-warn .lm-t { color:var(--warn); }\n  .lm-cont .lm-t { color:var(--muted); }\n  .lm-time { color:var(--k); flex:none; width:7.6em; }\n  .lm-t { min-width:0; }\n  .pv-fixlife > *, .pv-swift > * { margin-left:12px; margin-right:12px; }\n  .fl-head, .sw-head { margin:10px 12px 4px; font-size:calc(13px * var(--ui-k, 1)); }\n  .fl-bad { color:var(--bad); }\n  .fl-tab, .sw-tab { margin-bottom:8px; }\n  .fl-tab td { white-space:pre-wrap; } .fl-warn td { background:color-mix(in srgb, var(--warn) 12%, transparent); }\n  .sw-errs { margin:2px 12px 6px; padding-left:18px; font-size:calc(13px * var(--ui-k, 1)); } .sw-errs li { cursor:pointer; }\n  .sw-ok { font-size:calc(13px * var(--ui-k, 1)); color:var(--good, var(--acc)); padding:0 0 6px; }\n  .sw-seqrow td { color:var(--l); font-weight:600; }\n  @media (max-width:640px) { .lm-time { width:auto; } .lm-row { flex-wrap:wrap; gap:2px 6px; } .lm-fmt { width:100%; } }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14c: log merge (sources, histogram, rows), FIX order lifecycle, SWIFT MT detail. */\n  .pv-logmerge, .pv-fixlife, .pv-swift { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .pv:has(\u003e .pv-body \u003e .pv-logmerge, \u003e .pv-body \u003e .pv-fixlife, \u003e .pv-body \u003e .pv-swift) { grid-template-columns:minmax(0, 1fr); }\n  .pv-bar .lm-q { flex:1 1 8em; min-width:0; }\n  .lm-src { display:flex; flex-direction:column; gap:3px; padding:6px 12px; border-bottom:1px solid var(--line); flex:none; max-height:30vh; overflow:auto; font-size:calc(13px * var(--ui-k, 1)); }\n  .lm-srow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }\n  .lm-name { display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 12em; overflow-wrap:anywhere; }\n  .lm-srow select { max-width:16em; } .lm-fmt { width:15em; font-family:Consolas, \"Cascadia Mono\", monospace; } .lm-off { width:5.5em; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .lm-stat { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .lm-src \u003e button { align-self:flex-start; margin-top:2px; }\n  .lm-tag { display:inline-block; min-width:1.4em; text-align:center; border-radius:4px; font:700 11px/1.5 Consolas, \"Cascadia Mono\", monospace; color:#fff; background:var(--muted); flex:none; }\n  .lm-s0 { background:#0e7490; } .lm-s1 { background:#7c3aed; } .lm-s2 { background:#c2410c; } .lm-s3 { background:#15803d; }\n  .lm-s4 { background:#be185d; } .lm-s5 { background:#1d4ed8; } .lm-s6 { background:#a16207; } .lm-s7 { background:#475569; }\n  .lm-hist { display:flex; align-items:flex-end; gap:1px; height:72px; padding:6px 12px 0; flex:none; overflow-x:auto; }\n  .lm-bar { flex:1 0 3px; max-width:18px; height:100%; padding:0; border:0; border-radius:2px 2px 0 0; background:none; display:flex; align-items:flex-end; cursor:pointer; }\n  .lm-bar:hover .lm-fill, .lm-bar:focus-visible .lm-fill { background:var(--acc); }\n  .lm-bar:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }\n  .lm-bar.lm-empty { cursor:default; }\n  @media (pointer:coarse) { .lm-bar { flex-basis:8px; } }\n  .lm-fill { width:100%; min-height:1px; background:color-mix(in srgb, var(--acc) 45%, transparent); display:flex; flex-direction:column-reverse; border-radius:2px 2px 0 0; overflow:hidden; }\n  .lm-e { background:var(--bad); flex:none; } .lm-w { background:var(--warn); flex:none; }\n  .lm-range { padding:2px 12px 4px; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); border-bottom:1px solid var(--line); flex:none; }\n  .lm-nav { display:flex; align-items:center; gap:6px; padding:4px 12px; flex:none; font-size:calc(12px * var(--ui-k, 1)); color:var(--muted); }\n  .lm-list { flex:1 1 auto; min-height:120px; overflow:auto; padding:0 0 16px; font:calc(12.5px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; }\n  .lm-row { display:flex; gap:8px; padding:0 12px; cursor:pointer; white-space:pre-wrap; overflow-wrap:anywhere; }\n  .lm-row:hover { background:var(--hover); }\n  .lm-row.lg-err, .lm-row.lg-warn { font-weight:400; } .lm-row.lg-err .lm-t { color:var(--bad); } .lm-row.lg-warn .lm-t { color:var(--warn); }\n  .lm-cont .lm-t { color:var(--muted); }\n  .lm-time { color:var(--k); flex:none; width:7.6em; }\n  .lm-t { min-width:0; }\n  .pv-fixlife \u003e *, .pv-swift \u003e * { margin-left:12px; margin-right:12px; }\n  .fl-head, .sw-head { margin:10px 12px 4px; font-size:calc(13px * var(--ui-k, 1)); }\n  .fl-bad { color:var(--bad); }\n  .fl-tab, .sw-tab { margin-bottom:8px; }\n  .fl-tab td { white-space:pre-wrap; } .fl-warn td { background:color-mix(in srgb, var(--warn) 12%, transparent); }\n  .sw-errs { margin:2px 12px 6px; padding-left:18px; font-size:calc(13px * var(--ui-k, 1)); } .sw-errs li { cursor:pointer; }\n  .sw-ok { font-size:calc(13px * var(--ui-k, 1)); color:var(--good, var(--acc)); padding:0 0 6px; }\n  .sw-seqrow td { color:var(--l); font-weight:600; }\n  @media (max-width:640px) { .lm-time { width:auto; } .lm-row { flex-wrap:wrap; gap:2px 6px; } .lm-fmt { width:100%; } }" }));
 // Log merge, pure (node test; also runs inside the merge worker as "(" + logMergePureFactory + ")()"): timestamps per line, untimed lines glued to the line before, k sources sorted by time, id / regex filter with linked ids, histogram.
 function logMergePureFactory() {
   // Auto formats, tried on a sample: the first with the most hits wins (a log prefix beats the FIX 52= inside the same line).
@@ -10968,7 +10978,7 @@ I18n.add({
   "Chỉ xem tài liệu — không gửi request.": "Docs only — no request is sent.", "Lọc method / path / summary / tag": "Filter method / path / summary / tag", "Lọc endpoint (chuỗi thường, không regex)": "Filter endpoints (plain text, no regex)",
   "Chép link chia sẻ: spec + ô lọc": "Copy a share link: the spec + the filter",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14d: cURL convert, X.509 certificate cards, OpenAPI docs. */\n  .pv-curl, .pv-x509, .pv-openapi { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; padding-bottom:8px; }\n  .pv:has(> .pv-body > .pv-curl, > .pv-body > .pv-x509, > .pv-body > .pv-openapi) { grid-template-columns:minmax(0, 1fr); }\n  .pv-bar .oa-q { flex:1 1 8em; min-width:0; }\n  .cu-line { display:flex; gap:8px; align-items:baseline; padding:8px 12px; font:calc(13px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .cu-method, .oa-m { flex:none; font:700 calc(11px * var(--ui-k, 1))/1.6 Consolas, \"Cascadia Mono\", monospace; color:#fff; background:#475569; border-radius:4px; padding:0 6px; min-width:4.2em; text-align:center; }\n  .cu-m-get, .oa-get { background:#1d4ed8; } .cu-m-post, .oa-post { background:#15803d; } .cu-m-put, .oa-put { background:#a16207; }\n  .cu-m-patch, .oa-patch { background:#7c3aed; } .cu-m-delete, .oa-delete { background:#b91c1c; }\n  .cu-notes { margin:0 12px 6px; padding-left:1.2em; color:var(--warn); font-size:calc(13px * var(--ui-k, 1)); }\n  .cu-head, .x5-head { margin:10px 12px 4px; font-size:calc(13px * var(--ui-k, 1)); }\n  .cu-tab, .x5-tab, .oa-params { margin:0 12px 4px; }\n  .cu-mask { color:var(--muted); letter-spacing:1px; }\n  .cu-body { margin:0 12px; padding:6px 8px; background:var(--panel); border:1px solid var(--line); border-radius:4px; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:50vh; overflow:auto; }\n  .x5-card { margin:8px 12px 0; border:1px solid var(--line); border-radius:6px; padding-bottom:6px; }\n  .x5-card.x5-expired { border-color:var(--bad); }\n  .x5-head { cursor:pointer; } .x5-head:focus-visible { outline:2px solid var(--acc); }\n  .x5-tab th { white-space:nowrap; color:var(--muted); font-weight:600; }\n  .x5-tab td { white-space:pre-wrap; overflow-wrap:anywhere; }\n  .x5-bad { color:var(--bad); font-weight:600; } .x5-warn { color:var(--warn); } .x5-good { color:var(--good); }\n  div.x5-warn { margin:8px 12px 0; font-size:calc(13px * var(--ui-k, 1)); }\n  .oa-info { padding:8px 12px 4px; font-size:calc(13px * var(--ui-k, 1)); }\n  .oa-server { color:var(--muted); font-family:Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .oa-tag { margin:6px 12px 0; border:1px solid var(--line); border-radius:6px; }\n  .oa-tag > summary { padding:6px 8px; font-weight:600; cursor:pointer; }\n  .oa-op { border-top:1px solid var(--line); }\n  .oa-op > summary { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; padding:5px 8px; cursor:pointer; list-style-position:inside; }\n  .oa-path { font-family:Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .oa-sum, .oa-desc { color:var(--muted); }\n  .oa-op > :not(summary) { margin-left:12px; margin-right:12px; }\n  .oa-dep .oa-path, .oa-dep > td, tr.oa-dep td, li.oa-dep > .oa-key { text-decoration:line-through; }\n  .oa-op h5 { margin:8px 0 2px; font-size:calc(12px * var(--ui-k, 1)); }\n  .oa-ct { font:calc(12px * var(--ui-k, 1)) Consolas, \"Cascadia Mono\", monospace; color:var(--muted); }\n  .oa-code { font:600 calc(12px * var(--ui-k, 1)) Consolas, \"Cascadia Mono\", monospace; margin-top:4px; }\n  .oa-c2 { color:var(--good); } .oa-c4, .oa-c5 { color:var(--bad); } .oa-c3 { color:var(--warn); }\n  .oa-schema, .oa-tree { font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .oa-tree { margin:0; padding-left:1.2em; }\n  .oa-type { color:var(--acc); } .oa-req { color:var(--bad); } .oa-enum { color:var(--muted); }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14d: cURL convert, X.509 certificate cards, OpenAPI docs. */\n  .pv-curl, .pv-x509, .pv-openapi { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; padding-bottom:8px; }\n  .pv:has(\u003e .pv-body \u003e .pv-curl, \u003e .pv-body \u003e .pv-x509, \u003e .pv-body \u003e .pv-openapi) { grid-template-columns:minmax(0, 1fr); }\n  .pv-bar .oa-q { flex:1 1 8em; min-width:0; }\n  .cu-line { display:flex; gap:8px; align-items:baseline; padding:8px 12px; font:calc(13px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .cu-method, .oa-m { flex:none; font:700 calc(11px * var(--ui-k, 1))/1.6 Consolas, \"Cascadia Mono\", monospace; color:#fff; background:#475569; border-radius:4px; padding:0 6px; min-width:4.2em; text-align:center; }\n  .cu-m-get, .oa-get { background:#1d4ed8; } .cu-m-post, .oa-post { background:#15803d; } .cu-m-put, .oa-put { background:#a16207; }\n  .cu-m-patch, .oa-patch { background:#7c3aed; } .cu-m-delete, .oa-delete { background:#b91c1c; }\n  .cu-notes { margin:0 12px 6px; padding-left:1.2em; color:var(--warn); font-size:calc(13px * var(--ui-k, 1)); }\n  .cu-head, .x5-head { margin:10px 12px 4px; font-size:calc(13px * var(--ui-k, 1)); }\n  .cu-tab, .x5-tab, .oa-params { margin:0 12px 4px; }\n  .cu-mask { color:var(--muted); letter-spacing:1px; }\n  .cu-body { margin:0 12px; padding:6px 8px; background:var(--panel); border:1px solid var(--line); border-radius:4px; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:50vh; overflow:auto; }\n  .x5-card { margin:8px 12px 0; border:1px solid var(--line); border-radius:6px; padding-bottom:6px; }\n  .x5-card.x5-expired { border-color:var(--bad); }\n  .x5-head { cursor:pointer; } .x5-head:focus-visible { outline:2px solid var(--acc); }\n  .x5-tab th { white-space:nowrap; color:var(--muted); font-weight:600; }\n  .x5-tab td { white-space:pre-wrap; overflow-wrap:anywhere; }\n  .x5-bad { color:var(--bad); font-weight:600; } .x5-warn { color:var(--warn); } .x5-good { color:var(--good); }\n  div.x5-warn { margin:8px 12px 0; font-size:calc(13px * var(--ui-k, 1)); }\n  .oa-info { padding:8px 12px 4px; font-size:calc(13px * var(--ui-k, 1)); }\n  .oa-server { color:var(--muted); font-family:Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .oa-tag { margin:6px 12px 0; border:1px solid var(--line); border-radius:6px; }\n  .oa-tag \u003e summary { padding:6px 8px; font-weight:600; cursor:pointer; }\n  .oa-op { border-top:1px solid var(--line); }\n  .oa-op \u003e summary { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; padding:5px 8px; cursor:pointer; list-style-position:inside; }\n  .oa-path { font-family:Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .oa-sum, .oa-desc { color:var(--muted); }\n  .oa-op \u003e :not(summary) { margin-left:12px; margin-right:12px; }\n  .oa-dep .oa-path, .oa-dep \u003e td, tr.oa-dep td, li.oa-dep \u003e .oa-key { text-decoration:line-through; }\n  .oa-op h5 { margin:8px 0 2px; font-size:calc(12px * var(--ui-k, 1)); }\n  .oa-ct { font:calc(12px * var(--ui-k, 1)) Consolas, \"Cascadia Mono\", monospace; color:var(--muted); }\n  .oa-code { font:600 calc(12px * var(--ui-k, 1)) Consolas, \"Cascadia Mono\", monospace; margin-top:4px; }\n  .oa-c2 { color:var(--good); } .oa-c4, .oa-c5 { color:var(--bad); } .oa-c3 { color:var(--warn); }\n  .oa-schema, .oa-tree { font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .oa-tree { margin:0; padding-left:1.2em; }\n  .oa-type { color:var(--acc); } .oa-req { color:var(--bad); } .oa-enum { color:var(--muted); }" }));
 // Pure (node test): curl command (bash \ · cmd ^ · PowerShell `) or a .http request → request model → fetch / axios / Go / C# / Python / PowerShell / .http / curl text. Never sends anything.
 const CurlConv = (() => {
   const TARGETS = ["fetch", "axios", "go", "csharp", "python", "powershell", "http", "curl"];
@@ -11990,7 +12000,7 @@ I18n.add({
   "Chép link chia sẻ: patch + các tab đích đang mở": "Copy a share link: the patch + the open target tabs",
   "Patch: {n} file · +{a} −{d}": "Patch: {n} files · +{a} −{d}", "Patch · {n} file · +{a} −{d}": "Patch · {n} files · +{a} −{d}",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14e: Git conflict blocks in the editor, patch view pane. */\n  .cm-editor .cf-cur { background:color-mix(in srgb, #2da44e 14%, transparent); }\n  .cm-editor .cf-inc { background:color-mix(in srgb, #2f81f7 14%, transparent); }\n  .cm-editor .cf-base { background:color-mix(in srgb, #9a6700 12%, transparent); }\n  .cm-editor .cf-mk { background:color-mix(in srgb, var(--ink) 9%, transparent); color:var(--muted); }\n  .cm-editor .cf-cur-mk { background:color-mix(in srgb, #2da44e 30%, transparent); }\n  .cm-editor .cf-inc-mk { background:color-mix(in srgb, #2f81f7 30%, transparent); }\n  .cm-editor .cf-base-mk { background:color-mix(in srgb, #9a6700 26%, transparent); }\n  .cf-bar { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; padding:3px 6px; font:calc(12px * var(--ui-k, 1))/1.4 system-ui, sans-serif; color:var(--muted); background:var(--panel); border-top:1px solid var(--line); }\n  .cf-bar button { padding:1px 8px; border:1px solid var(--line); border-radius:4px; background:color-mix(in srgb, var(--acc) 10%, var(--bg)); color:var(--ink); font:inherit; cursor:pointer; min-height:1.9em; }\n  .cf-bar button:hover { background:color-mix(in srgb, var(--acc) 22%, var(--bg)); }\n  .cf-bar button:focus-visible { outline:2px solid var(--acc); }\n  .cf-tag { font-weight:600; color:var(--warn); }\n  @media (pointer: coarse) { .cf-bar button { min-height:2.4em; padding:2px 10px; } }\n  .pv-patch { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; padding-bottom:8px; }\n  .pv:has(> .pv-body > .pv-patch) { grid-template-columns:minmax(0, 1fr); }\n  .pt-file { margin:8px 12px 0; border:1px solid var(--line); border-radius:6px; }\n  .pt-head { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:6px 8px; font-size:calc(13px * var(--ui-k, 1)); }\n  .pt-name { font-weight:600; font-family:Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .pt-kind { color:var(--muted); }\n  .pt-add-n { color:var(--good); } .pt-del-n { color:var(--bad); }\n  .pt-act { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:0 8px 6px; }\n  .pt-act .pt-target { flex:0 1 16em; min-width:0; }\n  .pt-res { margin:0 8px 6px; font-size:calc(13px * var(--ui-k, 1)); }\n  .pt-res.good { color:var(--good); } .pt-res.warn { color:var(--warn); font-weight:600; }\n  .pt-hunk { border-top:1px solid var(--line); }\n  .pt-hunk > summary { padding:4px 8px; cursor:pointer; font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; color:var(--muted); overflow-wrap:anywhere; }\n  .pt-short > summary { color:var(--warn); }\n  .pt-grid { width:100%; border-collapse:collapse; table-layout:fixed; font:calc(12px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; }\n  .pt-grid td { padding:0 6px; white-space:pre-wrap; overflow-wrap:anywhere; vertical-align:top; }\n  .pt-grid td.pt-ln { width:3.4em; text-align:right; color:var(--muted); user-select:none; }\n  .pt-grid td.pt-del { background:color-mix(in srgb, #e5534b 15%, transparent); }\n  .pt-grid td.pt-add { background:color-mix(in srgb, #2da44e 15%, transparent); }\n  .pt-grid td.pt-gap { background:color-mix(in srgb, var(--ink) 5%, transparent); }\n  @media (max-width: 640px) { .pt-file { margin:6px 6px 0; } .pt-grid td.pt-ln { width:2.6em; padding:0 3px; } }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 14e: Git conflict blocks in the editor, patch view pane. */\n  .cm-editor .cf-cur { background:color-mix(in srgb, #2da44e 14%, transparent); }\n  .cm-editor .cf-inc { background:color-mix(in srgb, #2f81f7 14%, transparent); }\n  .cm-editor .cf-base { background:color-mix(in srgb, #9a6700 12%, transparent); }\n  .cm-editor .cf-mk { background:color-mix(in srgb, var(--ink) 9%, transparent); color:var(--muted); }\n  .cm-editor .cf-cur-mk { background:color-mix(in srgb, #2da44e 30%, transparent); }\n  .cm-editor .cf-inc-mk { background:color-mix(in srgb, #2f81f7 30%, transparent); }\n  .cm-editor .cf-base-mk { background:color-mix(in srgb, #9a6700 26%, transparent); }\n  .cf-bar { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; padding:3px 6px; font:calc(12px * var(--ui-k, 1))/1.4 system-ui, sans-serif; color:var(--muted); background:var(--panel); border-top:1px solid var(--line); }\n  .cf-bar button { padding:1px 8px; border:1px solid var(--line); border-radius:4px; background:color-mix(in srgb, var(--acc) 10%, var(--bg)); color:var(--ink); font:inherit; cursor:pointer; min-height:1.9em; }\n  .cf-bar button:hover { background:color-mix(in srgb, var(--acc) 22%, var(--bg)); }\n  .cf-bar button:focus-visible { outline:2px solid var(--acc); }\n  .cf-tag { font-weight:600; color:var(--warn); }\n  @media (pointer: coarse) { .cf-bar button { min-height:2.4em; padding:2px 10px; } }\n  .pv-patch { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; padding-bottom:8px; }\n  .pv:has(\u003e .pv-body \u003e .pv-patch) { grid-template-columns:minmax(0, 1fr); }\n  .pt-file { margin:8px 12px 0; border:1px solid var(--line); border-radius:6px; }\n  .pt-head { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:6px 8px; font-size:calc(13px * var(--ui-k, 1)); }\n  .pt-name { font-weight:600; font-family:Consolas, \"Cascadia Mono\", monospace; overflow-wrap:anywhere; }\n  .pt-kind { color:var(--muted); }\n  .pt-add-n { color:var(--good); } .pt-del-n { color:var(--bad); }\n  .pt-act { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:0 8px 6px; }\n  .pt-act .pt-target { flex:0 1 16em; min-width:0; }\n  .pt-res { margin:0 8px 6px; font-size:calc(13px * var(--ui-k, 1)); }\n  .pt-res.good { color:var(--good); } .pt-res.warn { color:var(--warn); font-weight:600; }\n  .pt-hunk { border-top:1px solid var(--line); }\n  .pt-hunk \u003e summary { padding:4px 8px; cursor:pointer; font:calc(12px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; color:var(--muted); overflow-wrap:anywhere; }\n  .pt-short \u003e summary { color:var(--warn); }\n  .pt-grid { width:100%; border-collapse:collapse; table-layout:fixed; font:calc(12px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; }\n  .pt-grid td { padding:0 6px; white-space:pre-wrap; overflow-wrap:anywhere; vertical-align:top; }\n  .pt-grid td.pt-ln { width:3.4em; text-align:right; color:var(--muted); user-select:none; }\n  .pt-grid td.pt-del { background:color-mix(in srgb, #e5534b 15%, transparent); }\n  .pt-grid td.pt-add { background:color-mix(in srgb, #2da44e 15%, transparent); }\n  .pt-grid td.pt-gap { background:color-mix(in srgb, var(--ink) 5%, transparent); }\n  @media (max-width: 640px) { .pt-file { margin:6px 6px 0; } .pt-grid td.pt-ln { width:2.6em; padding:0 3px; } }" }));
 // Conflict block widget (R16): current / base / incoming lines tinted, a row of Accept Current · Incoming · Both · Compare above each <<<<<<< line; blocks come from Conflicts (main page), edits go through Conflicts.accept.
 const ConflictUi = (() => {
   let field = null, setFx = null, Bar = null;
@@ -12504,7 +12514,7 @@ I18n.add({
   "Gộp thành “{name}”": "Join into “{name}”",
   "✔ Đã gộp {n} file thành “{name}” ({size}).": "✔ Joined {n} files into “{name}” ({size}).",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: ".pv:has(> .pv-body > .pv-sumcheck) { grid-template-columns: minmax(0, 1fr); }\n.pv-sumcheck { overflow: auto; padding: 6px; }\n.sc-grid { border-collapse: collapse; font-size: 12px; width: 100%; }\n.sc-grid th, .sc-grid td { border-bottom: 1px solid var(--line, #ddd); padding: 3px 6px; text-align: left; vertical-align: top; }\n.sc-hash { font-family: var(--mono, monospace); word-break: break-all; font-size: 11px; }\n.sc-ok .sc-st { color: #15803d; font-weight: 600; }\n.sc-bad .sc-st, .sc-error .sc-st { color: #b91c1c; font-weight: 600; }\n.sc-missing .sc-st { color: #a16207; font-weight: 600; }\n.sj-dlg { max-width: min(560px, calc(100vw - 32px)); width: 100%; }\n.sj-title { margin: 0 0 8px; font-size: 15px; }\n.sj-opt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }\n.sj-num { width: 7em; }\n.sj-name { flex: 1 1 12em; min-width: 0; }\n.sj-plan, .sj-note { font-size: 12px; margin: 6px 0; min-height: 1.2em; overflow-wrap: anywhere; }\n.sj-note.warn { color: #a16207; }\n.sj-note.bad { color: #b91c1c; }\n.sj-bar { width: 100%; }\n.sj-list { max-height: 40vh; overflow: auto; margin: 4px 0; padding-left: 2em; }\n.sj-list li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }\n.sj-file { flex: 1; min-width: 0; overflow-wrap: anywhere; }\n.sj-list button { min-width: 2.2em; }\n@media (pointer: coarse) { .sj-list button { min-height: 36px; } }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: ".pv:has(\u003e .pv-body \u003e .pv-sumcheck) { grid-template-columns: minmax(0, 1fr); }\n.pv-sumcheck { overflow: auto; padding: 6px; }\n.sc-grid { border-collapse: collapse; font-size: 12px; width: 100%; }\n.sc-grid th, .sc-grid td { border-bottom: 1px solid var(--line, #ddd); padding: 3px 6px; text-align: left; vertical-align: top; }\n.sc-hash { font-family: var(--mono, monospace); word-break: break-all; font-size: 11px; }\n.sc-ok .sc-st { color: #15803d; font-weight: 600; }\n.sc-bad .sc-st, .sc-error .sc-st { color: #b91c1c; font-weight: 600; }\n.sc-missing .sc-st { color: #a16207; font-weight: 600; }\n.sj-dlg { max-width: min(560px, calc(100vw - 32px)); width: 100%; }\n.sj-title { margin: 0 0 8px; font-size: 15px; }\n.sj-opt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }\n.sj-num { width: 7em; }\n.sj-name { flex: 1 1 12em; min-width: 0; }\n.sj-plan, .sj-note { font-size: 12px; margin: 6px 0; min-height: 1.2em; overflow-wrap: anywhere; }\n.sj-note.warn { color: #a16207; }\n.sj-note.bad { color: #b91c1c; }\n.sj-bar { width: 100%; }\n.sj-list { max-height: 40vh; overflow: auto; margin: 4px 0; padding-left: 2em; }\n.sj-list li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }\n.sj-file { flex: 1; min-width: 0; overflow-wrap: anywhere; }\n.sj-list button { min-width: 2.2em; }\n@media (pointer: coarse) { .sj-list button { min-height: 36px; } }" }));
 // Checksum, pure (node test; also runs in the hash worker as "(" + fileChecksumPureFactory + ")()"): SHA-1 / SHA-256 / SHA-512 fed chunk by chunk, sha256sum / BSD sum files (parse / format), hash typed or pasted by the user.
 function fileChecksumPureFactory() {
   const ALGS = ["SHA-1", "SHA-256", "SHA-512"], HEX_LEN = { "SHA-1": 40, "SHA-256": 64, "SHA-512": 128 };
@@ -13398,7 +13408,7 @@ I18n.add({
   "CIDR → dải địa chỉ": "CIDR → address range",
   "Base58 chỉ dành cho dữ liệu ngắn (≤ {max} byte) — dùng Base64 cho dữ liệu lớn.": "Base58 is for short data only (≤ {max} bytes) — use Base64 for large data.",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15a: options dialog of the text & list tools (fields grid, live preview, actions). */\n  dialog.tt-dlg { width:min(760px, calc(100vw - 16px)); max-height:92dvh; }\n  .tt-dlg form { min-width:0; }\n  .tt-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap:6px 10px; align-items:end; }\n  .tt-grid input[type=text], .tt-grid input[type=number], .tt-grid select { min-width:0; width:100%; box-sizing:border-box; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .tt-dlg label.chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(12px * var(--ui-k, 1)); }\n  .tt-multi { display:flex; flex-wrap:wrap; gap:4px 10px; }\n  .tt-out { width:100%; box-sizing:border-box; min-height:8em; max-height:40dvh; resize:vertical; font:calc(12px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 8px; white-space:pre; }\n  .tt-note { min-height:1.2em; overflow-wrap:anywhere; }\n  .tt-note.bad { color:var(--bad); }\n  .tt-acts { flex-wrap:wrap; }\n  @media (pointer:coarse) {\n    .tt-grid input[type=text], .tt-grid input[type=number], .tt-grid select { font-size:calc(16px * var(--ui-k, 1)); }\n    .tt-acts button { min-height:40px; }\n  }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15a: options dialog of the text \u0026 list tools (fields grid, live preview, actions). */\n  dialog.tt-dlg { width:min(760px, calc(100vw - 16px)); max-height:92dvh; }\n  .tt-dlg form { min-width:0; }\n  .tt-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap:6px 10px; align-items:end; }\n  .tt-grid input[type=text], .tt-grid input[type=number], .tt-grid select { min-width:0; width:100%; box-sizing:border-box; font-family:Consolas, \"Cascadia Mono\", monospace; }\n  .tt-dlg label.chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(12px * var(--ui-k, 1)); }\n  .tt-multi { display:flex; flex-wrap:wrap; gap:4px 10px; }\n  .tt-out { width:100%; box-sizing:border-box; min-height:8em; max-height:40dvh; resize:vertical; font:calc(12px * var(--ui-k, 1))/1.45 Consolas, \"Cascadia Mono\", monospace; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 8px; white-space:pre; }\n  .tt-note { min-height:1.2em; overflow-wrap:anywhere; }\n  .tt-note.bad { color:var(--bad); }\n  .tt-acts { flex-wrap:wrap; }\n  @media (pointer:coarse) {\n    .tt-grid input[type=text], .tt-grid input[type=number], .tt-grid select { font-size:calc(16px * var(--ui-k, 1)); }\n    .tt-acts button { min-height:40px; }\n  }" }));
 // Wrap / join lines (pure): each line → prefix + quoted item + suffix, joined, optionally in batches of N with a head / tail per batch (SQL IN, VALUES, JSON array…).
 const WrapLines = (() => {
   const QUOTES = ["none", "single", "double", "singleAuto"];
@@ -14393,7 +14403,7 @@ I18n.add({
   "Không xoá được phần ghi dở: {list} — xoá tay trước khi gộp.": "Could not remove the half-written parts: {list} — delete them by hand before joining.",
   "Dòng có khoá rỗng (không khớp, như NULL trong SQL): {l} bên trái, {r} bên phải — đã tính vào chỉ trái / chỉ phải.": "Rows with an empty key (never match, like NULL in SQL): {l} left, {r} right — counted as left only / right only.",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15c: table compare pane (options, column pickers, filter chips, changed cells) + .env matrix pane. */\n  .pv-tc { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .tc-opts { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:flex-end; padding:6px 12px 0; flex:none; }\n  .tc-opts .sql-f { min-width:min(220px, 100%); }\n  .tc-right, .tc-tol { min-width:0; max-width:100%; box-sizing:border-box; }\n  .tc-tol { width:7em; }\n  .tc-row, .pv-env > .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; flex:1 1 100%; min-width:0; }\n  .pv-env > .tc-cols, .pv-env > .chk { padding:6px 12px 0; flex:none; }\n  .tc-lab { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; min-width:0; }\n  .tc-cols .chk { overflow-wrap:anywhere; }\n  .tc-more { padding:4px 12px 0; flex:none; font-size:calc(13px * var(--ui-k, 1)); }\n  .tc-more > summary { cursor:pointer; color:var(--muted); }\n  .tc-more > .tc-cols { padding:4px 0 0 14px; max-height:22vh; overflow:auto; }\n  .tc-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 12px 4px; flex:none; }\n  .tc-chip { border-radius:999px; padding:2px 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }\n  .tc-chip.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }\n  .tc-chip.tc-diff { border-left:4px solid var(--warn); }\n  .tc-chip.tc-left, .tc-chip.tc-right { border-left:4px solid var(--bad); }\n  .tc-chip.tc-same { border-left:4px solid var(--good); }\n  .tc-tab .tc-key { font-weight:600; }\n  .tc-tab tr.tc-diff td.tc-st { color:var(--warn); }\n  .tc-tab tr.tc-left td, .tc-tab tr.tc-right td { background:color-mix(in srgb, var(--bad) 8%, transparent); }\n  .tc-tab td.tc-chg { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .tc-tab td.tc-chg del { color:var(--bad); text-decoration:line-through; margin-right:6px; }\n  .tc-tab td.tc-chg ins { color:var(--good); text-decoration:none; font-weight:600; }\n  .tc-tab td.tc-st { color:var(--muted); white-space:nowrap; }\n  @media (max-width:640px) {\n    .tc-opts .sql-f { flex:1 1 100%; }\n    .tc-chip { padding:6px 12px; }\n    .tc-right, .tc-tol { font-size:calc(16px * var(--ui-k, 1)); }\n  }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15c: table compare pane (options, column pickers, filter chips, changed cells) + .env matrix pane. */\n  .pv-tc { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .tc-opts { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:flex-end; padding:6px 12px 0; flex:none; }\n  .tc-opts .sql-f { min-width:min(220px, 100%); }\n  .tc-right, .tc-tol { min-width:0; max-width:100%; box-sizing:border-box; }\n  .tc-tol { width:7em; }\n  .tc-row, .pv-env \u003e .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; flex:1 1 100%; min-width:0; }\n  .pv-env \u003e .tc-cols, .pv-env \u003e .chk { padding:6px 12px 0; flex:none; }\n  .tc-lab { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .tc-cols { display:flex; flex-wrap:wrap; gap:2px 10px; min-width:0; }\n  .tc-cols .chk { overflow-wrap:anywhere; }\n  .tc-more { padding:4px 12px 0; flex:none; font-size:calc(13px * var(--ui-k, 1)); }\n  .tc-more \u003e summary { cursor:pointer; color:var(--muted); }\n  .tc-more \u003e .tc-cols { padding:4px 0 0 14px; max-height:22vh; overflow:auto; }\n  .tc-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 12px 4px; flex:none; }\n  .tc-chip { border-radius:999px; padding:2px 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }\n  .tc-chip.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 14%, var(--panel)); font-weight:600; }\n  .tc-chip.tc-diff { border-left:4px solid var(--warn); }\n  .tc-chip.tc-left, .tc-chip.tc-right { border-left:4px solid var(--bad); }\n  .tc-chip.tc-same { border-left:4px solid var(--good); }\n  .tc-tab .tc-key { font-weight:600; }\n  .tc-tab tr.tc-diff td.tc-st { color:var(--warn); }\n  .tc-tab tr.tc-left td, .tc-tab tr.tc-right td { background:color-mix(in srgb, var(--bad) 8%, transparent); }\n  .tc-tab td.tc-chg { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .tc-tab td.tc-chg del { color:var(--bad); text-decoration:line-through; margin-right:6px; }\n  .tc-tab td.tc-chg ins { color:var(--good); text-decoration:none; font-weight:600; }\n  .tc-tab td.tc-st { color:var(--muted); white-space:nowrap; }\n  @media (max-width:640px) {\n    .tc-opts .sql-f { flex:1 1 100%; }\n    .tc-chip { padding:6px 12px; }\n    .tc-right, .tc-tol { font-size:calc(16px * var(--ui-k, 1)); }\n  }" }));
 // Compare 2 tables by key, pure (node test; also runs in the compare worker as "(" + tableCompareFactory + ")()"): pairs like SQL INNER JOIN on the key columns, the rest like LEFT / RIGHT JOIN; cells with trim / ignore case / numeric tolerance; Match & Fill = VLOOKUP (first match).
 function tableCompareFactory() {
   const SEP = String.fromCharCode(1), SHOW = ["all", "diff", "same", "left", "right", "dup"], KIND = ["same", "diff", "left", "right"];
@@ -15391,7 +15401,7 @@ I18n.add({
   "Body base64 hỏng — không tải được: {msg}": "Damaged base64 body — cannot download: {msg}",
   "Có schema lồng quá sâu / tham chiếu vòng ($ref) chưa được so hết — kiểm tay các phần đó.": "Some schemas are too deep / recursive ($ref) and were not fully compared — check those parts by hand.",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15d: HAR viewer (grid + waterfall + detail), JSON Schema errors, OpenAPI diff list, .eml viewer. */\n  .pv-har, .pv-schema, .pv-apidiff, .pv-eml { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .har-q { min-width:0; width:14em; max-width:100%; }\n  .har-sel, .sc-sel { min-width:0; max-width:100%; }\n  .har-grid { flex:0 1 auto; max-height:55%; min-height:120px; overflow:auto; }\n  .har-tab td { white-space:nowrap; }\n  .har-tab .har-m { font-weight:600; }\n  .har-tab .har-num { text-align:right; font-variant-numeric:tabular-nums; }\n  .har-tab .har-url { max-width:28em; overflow:hidden; text-overflow:ellipsis; }\n  .har-row { cursor:pointer; }\n  .har-row:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; }\n  .har-row.on td { background:color-mix(in srgb, var(--acc) 14%, transparent); }\n  .har-row.har-bad td:nth-child(3) { color:var(--bad); font-weight:600; }\n  .har-wf { position:relative; min-width:120px; width:22%; }\n  .har-bar { position:absolute; top:30%; height:40%; min-width:2px; border-radius:2px; background:var(--acc); }\n  .har-bad .har-bar { background:var(--bad); }\n  .har-detail { padding:6px 12px 12px; display:flex; flex-direction:column; gap:6px; min-width:0; }\n  .har-line { font-family:var(--mono, monospace); overflow-wrap:anywhere; font-weight:600; }\n  .har-sec > summary { cursor:pointer; color:var(--muted); padding:2px 0; }\n  .har-kv { width:100%; table-layout:fixed; }\n  .har-kv th { width:30%; text-align:left; font-weight:600; overflow-wrap:anywhere; vertical-align:top; }\n  .har-kv td { overflow-wrap:anywhere; font-family:var(--mono, monospace); }\n  .har-pre { margin:0; padding:8px; max-height:40vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:4px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:calc(12px * var(--ui-k, 1)); }\n  .har-img { max-width:100%; max-height:240px; image-rendering:pixelated; background:repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; border:1px solid var(--line); align-self:flex-start; min-width:32px; min-height:32px; }\n  .sc-list { padding:0 12px 12px; }\n  .sc-row { cursor:pointer; }\n  .sc-row:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; }\n  .sc-ptr, .sc-kw { font-family:var(--mono, monospace); white-space:nowrap; }\n  .sc-kw { color:var(--muted); }\n  .sc-ok { padding:12px; color:var(--good); font-weight:600; }\n  .ad-list { padding:0 12px 12px; }\n  .ad-h { margin:10px 0 4px; }\n  .ad-h-breaking { color:var(--bad); }\n  .ad-h-safe { color:var(--good); }\n  .ad-ul { margin:0; padding-left:18px; }\n  .ad-ul li { margin:2px 0; overflow-wrap:anywhere; }\n  .ad-breaking::marker { color:var(--bad); }\n  .ad-at { font-weight:600; }\n  .eml-head { margin:6px 12px 0; width:auto; }\n  .eml-body { flex:1 1 auto; min-height:240px; display:flex; padding:6px 12px; }\n  .eml-frame { flex:1; width:100%; min-height:240px; border:1px solid var(--line); border-radius:4px; background:#fff; }\n  .eml-text { flex:1; max-height:none; }\n  .eml-atts { padding:0 12px 12px; }\n  .eml-att { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:4px 0; border-top:1px solid var(--line); }\n  .eml-name { font-weight:600; overflow-wrap:anywhere; }\n  .eml-meta { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  @media (max-width:640px) {\n    .har-q { width:100%; font-size:calc(16px * var(--ui-k, 1)); }\n    .har-sel, .sc-sel { font-size:calc(16px * var(--ui-k, 1)); }\n    .har-grid { max-height:45vh; }\n    .har-tab .har-url { max-width:14em; }\n    .har-kv th { width:38%; }\n    .eml-att button { padding:6px 12px; }\n  }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 15d: HAR viewer (grid + waterfall + detail), JSON Schema errors, OpenAPI diff list, .eml viewer. */\n  .pv-har, .pv-schema, .pv-apidiff, .pv-eml { overflow:auto; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; min-height:0; }\n  .har-q { min-width:0; width:14em; max-width:100%; }\n  .har-sel, .sc-sel { min-width:0; max-width:100%; }\n  .har-grid { flex:0 1 auto; max-height:55%; min-height:120px; overflow:auto; }\n  .har-tab td { white-space:nowrap; }\n  .har-tab .har-m { font-weight:600; }\n  .har-tab .har-num { text-align:right; font-variant-numeric:tabular-nums; }\n  .har-tab .har-url { max-width:28em; overflow:hidden; text-overflow:ellipsis; }\n  .har-row { cursor:pointer; }\n  .har-row:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; }\n  .har-row.on td { background:color-mix(in srgb, var(--acc) 14%, transparent); }\n  .har-row.har-bad td:nth-child(3) { color:var(--bad); font-weight:600; }\n  .har-wf { position:relative; min-width:120px; width:22%; }\n  .har-bar { position:absolute; top:30%; height:40%; min-width:2px; border-radius:2px; background:var(--acc); }\n  .har-bad .har-bar { background:var(--bad); }\n  .har-detail { padding:6px 12px 12px; display:flex; flex-direction:column; gap:6px; min-width:0; }\n  .har-line { font-family:var(--mono, monospace); overflow-wrap:anywhere; font-weight:600; }\n  .har-sec \u003e summary { cursor:pointer; color:var(--muted); padding:2px 0; }\n  .har-kv { width:100%; table-layout:fixed; }\n  .har-kv th { width:30%; text-align:left; font-weight:600; overflow-wrap:anywhere; vertical-align:top; }\n  .har-kv td { overflow-wrap:anywhere; font-family:var(--mono, monospace); }\n  .har-pre { margin:0; padding:8px; max-height:40vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:4px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:calc(12px * var(--ui-k, 1)); }\n  .har-img { max-width:100%; max-height:240px; image-rendering:pixelated; background:repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; border:1px solid var(--line); align-self:flex-start; min-width:32px; min-height:32px; }\n  .sc-list { padding:0 12px 12px; }\n  .sc-row { cursor:pointer; }\n  .sc-row:focus-visible { outline:2px solid var(--acc); outline-offset:-2px; }\n  .sc-ptr, .sc-kw { font-family:var(--mono, monospace); white-space:nowrap; }\n  .sc-kw { color:var(--muted); }\n  .sc-ok { padding:12px; color:var(--good); font-weight:600; }\n  .ad-list { padding:0 12px 12px; }\n  .ad-h { margin:10px 0 4px; }\n  .ad-h-breaking { color:var(--bad); }\n  .ad-h-safe { color:var(--good); }\n  .ad-ul { margin:0; padding-left:18px; }\n  .ad-ul li { margin:2px 0; overflow-wrap:anywhere; }\n  .ad-breaking::marker { color:var(--bad); }\n  .ad-at { font-weight:600; }\n  .eml-head { margin:6px 12px 0; width:auto; }\n  .eml-body { flex:1 1 auto; min-height:240px; display:flex; padding:6px 12px; }\n  .eml-frame { flex:1; width:100%; min-height:240px; border:1px solid var(--line); border-radius:4px; background:#fff; }\n  .eml-text { flex:1; max-height:none; }\n  .eml-atts { padding:0 12px 12px; }\n  .eml-att { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:4px 0; border-top:1px solid var(--line); }\n  .eml-name { font-weight:600; overflow-wrap:anywhere; }\n  .eml-meta { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  @media (max-width:640px) {\n    .har-q { width:100%; font-size:calc(16px * var(--ui-k, 1)); }\n    .har-sel, .sc-sel { font-size:calc(16px * var(--ui-k, 1)); }\n    .har-grid { max-height:45vh; }\n    .har-tab .har-url { max-width:14em; }\n    .har-kv th { width:38%; }\n    .eml-att button { padding:6px 12px; }\n  }" }));
 // Pure (node test, also runs in a Blob Worker): HAR 1.2 text → slim rows (method · status · type · size · time · waterfall offset), entry detail (headers, query, post data, decoded body), request model for cURL, masked copy for share links.
 function harModelFactory(SECRET) {
   const TYPES = ["xhr", "doc", "js", "css", "img", "font", "media", "ws", "other"];
@@ -23514,7 +23524,7 @@ I18n.add({
   "Chưa có tab schema đang mở — mở / chọn tab schema rồi tạo link.": "No schema tab is open — open / pick the schema tab, then make the link.",
   "clang-format không áp được style: {msg}": "clang-format could not apply the style: {msg}",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* ⚙ Settings ▸ Keyboard shortcuts (R19): command × keys × source table, key capture row */\n  .kb { margin-top:18px; }\n  .kb-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0; }\n  .kb-bar > .kb-q { flex:1 1 16em; min-width:0; }\n  .kb-mine { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }\n  .kb-mine input { margin:0; accent-color:var(--acc); }\n  .kb-count { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-msg:empty { display:none; }\n  .kb-msg, .kb-capinfo > div { padding:4px 8px; border-radius:4px; font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-msg.good, .kb-capinfo .good { background:color-mix(in srgb, var(--good) 14%, transparent); }\n  .kb-msg.warn, .kb-capinfo .warn { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .kb-msg.bad, .kb-capinfo .bad, .kb-err { background:color-mix(in srgb, var(--bad) 16%, transparent); }\n  .kb-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(8em, auto) 6.5em auto; align-items:center; gap:4px 12px; padding:6px 0; border-bottom:1px solid var(--line); }\n  .kb-row.mod .kb-src { color:var(--acc); font-weight:600; }\n  .kb-row.capturing { background:color-mix(in srgb, var(--acc) 8%, transparent); }\n  .kb-name { min-width:0; overflow-wrap:anywhere; }\n  .kb-id { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); }\n  .kb-keys { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }\n  .kb-key { display:inline-flex; align-items:center; gap:2px; padding:1px 2px 1px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; white-space:nowrap; }\n  .kb-key.locked { padding-right:6px; border-style:dashed; }\n  .kb-x { padding:0 4px; border:0; background:transparent; color:var(--muted); font:inherit; cursor:pointer; }\n  .kb-x:hover { color:var(--bad); }\n  .kb-none { color:var(--muted); }\n  .kb-src { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-acts { display:flex; gap:4px; }\n  .kb-btn { min-width:30px; padding:2px 8px; }\n  .kb-btn.on { outline:2px solid var(--acc); }\n  .kb-capline { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }\n  .kb-cap { min-width:10em; padding:3px 8px; border:2px solid var(--acc); border-radius:4px; background:var(--bg); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; outline:none; }\n  .kb-cap.empty { color:var(--muted); font-family:inherit; }\n  .kb-capinfo { display:flex; flex-direction:column; gap:3px; padding:4px 0 8px; border-bottom:1px solid var(--line); }\n  @container (max-width:640px) {\n    .kb-row { grid-template-columns:minmax(0, 1fr) auto; }\n    .kb-keys { grid-column:1 / -1; grid-row:2; }\n    .kb-src { grid-column:2; grid-row:1; }\n    .kb-acts { grid-column:1 / -1; grid-row:3; justify-content:flex-end; }\n    .kb-btn { min-height:36px; min-width:40px; }\n  }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* ⚙ Settings ▸ Keyboard shortcuts (R19): command × keys × source table, key capture row */\n  .kb { margin-top:18px; }\n  .kb-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:6px 0; }\n  .kb-bar \u003e .kb-q { flex:1 1 16em; min-width:0; }\n  .kb-mine { display:inline-flex; align-items:center; gap:6px; min-height:32px; cursor:pointer; }\n  .kb-mine input { margin:0; accent-color:var(--acc); }\n  .kb-count { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-msg:empty { display:none; }\n  .kb-msg, .kb-capinfo \u003e div { padding:4px 8px; border-radius:4px; font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-msg.good, .kb-capinfo .good { background:color-mix(in srgb, var(--good) 14%, transparent); }\n  .kb-msg.warn, .kb-capinfo .warn { background:color-mix(in srgb, var(--warn) 18%, transparent); }\n  .kb-msg.bad, .kb-capinfo .bad, .kb-err { background:color-mix(in srgb, var(--bad) 16%, transparent); }\n  .kb-row { display:grid; grid-template-columns:minmax(0, 1fr) minmax(8em, auto) 6.5em auto; align-items:center; gap:4px 12px; padding:6px 0; border-bottom:1px solid var(--line); }\n  .kb-row.mod .kb-src { color:var(--acc); font-weight:600; }\n  .kb-row.capturing { background:color-mix(in srgb, var(--acc) 8%, transparent); }\n  .kb-name { min-width:0; overflow-wrap:anywhere; }\n  .kb-id { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); }\n  .kb-keys { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }\n  .kb-key { display:inline-flex; align-items:center; gap:2px; padding:1px 2px 1px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; white-space:nowrap; }\n  .kb-key.locked { padding-right:6px; border-style:dashed; }\n  .kb-x { padding:0 4px; border:0; background:transparent; color:var(--muted); font:inherit; cursor:pointer; }\n  .kb-x:hover { color:var(--bad); }\n  .kb-none { color:var(--muted); }\n  .kb-src { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n  .kb-acts { display:flex; gap:4px; }\n  .kb-btn { min-width:30px; padding:2px 8px; }\n  .kb-btn.on { outline:2px solid var(--acc); }\n  .kb-capline { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }\n  .kb-cap { min-width:10em; padding:3px 8px; border:2px solid var(--acc); border-radius:4px; background:var(--bg); font:calc(12px * var(--ui-k, 1)) ui-monospace, Consolas, monospace; outline:none; }\n  .kb-cap.empty { color:var(--muted); font-family:inherit; }\n  .kb-capinfo { display:flex; flex-direction:column; gap:3px; padding:4px 0 8px; border-bottom:1px solid var(--line); }\n  @container (max-width:640px) {\n    .kb-row { grid-template-columns:minmax(0, 1fr) auto; }\n    .kb-keys { grid-column:1 / -1; grid-row:2; }\n    .kb-src { grid-column:2; grid-row:1; }\n    .kb-acts { grid-column:1 / -1; grid-row:3; justify-content:flex-end; }\n    .kb-btn { min-height:36px; min-width:40px; }\n  }" }));
 // ⚙ Settings ▸ Keyboard shortcuts (R19): every command × its keys × source; filter by name or by a pressed key; ✎ / ＋ record a key (2-step chords too), clashes shown and taken off the other command; ↺ per row / all. Saved by KeyStore.
 const KeyEditor = (() => {
   const { el, btn } = FolderRows;
@@ -23739,4 +23749,1662 @@ const KeyEditor = (() => {
   addEventListener("keydown", onKey, true);
   Commands.onKeysChange(() => { if (!cap) paint(); });
   return { mount };
+})();
+// Groups A, B, C (2026-12-24): Multi-Rename, Archive Browser, Smart Anonymizer, Git Log/Blame, Image Annotate, SQL DDL → ERD/Struct, Markdown Slides, 3-way Merge.
+// English strings for Groups A, B, C lazy-bundle UI (Multi-Rename, Archive Browser, Anonymizer, Git Log/Blame, Image Annotate, SQL DDL → ERD, Slides, 3-way Merge).
+I18n.add({
+  "Lên folder cha": "Up to parent folder",
+  "Lọc tên file trong gói…": "Filter files inside archive…",
+  "↗ Mở tab": "↗ Open tab",
+  "Mở file đang chọn thành tab tạm ở view bên cạnh": "Open selected file as a temporary tab in the other view",
+  "⬇ Trích chọn": "⬇ Extract selected",
+  "Giải nén các file đã chọn (tải xuống hoặc vào folder đang mở)": "Extract selected files (download or save)",
+  "Bấm để đọc lại “{name}” từ đĩa.": "Click to reload “{name}” from disk.",
+  "Không còn dữ liệu gói nén sau F5 — mở lại file.": "Archive data not kept across reload — reopen the file.",
+  "Đang đọc mục lục file nén…": "Reading archive contents…",
+  "bỏ qua {k} liên kết": "skipped {k} links",
+  "Không có mục nào.": "No items.",
+  "Đang nạp xem trước…": "Loading preview…",
+  "256 KB đầu": "first 256 KB",
+  "Đã trích “{name}”.": "Extracted “{name}”.",
+  "Đã trích {n} file thành ZIP.": "Extracted {n} files as ZIP.",
+  "Không trích được: {msg}": "Could not extract: {msg}",
+  "Giữ nguyên": "Keep as is",
+  "Regex lỗi": "Invalid regex",
+  "Tên trống / không hợp lệ": "Empty / invalid name",
+  "Ký tự cấm": "Forbidden character",
+  "Trùng tên trong lô": "Duplicate name in batch",
+  "Đã tồn tại trên đĩa": "Already exists on disk",
+  "Chọn ít nhất 1 file / folder có quyền ghi trong Explorer.": "Select at least 1 writable file or folder in Explorer.",
+  "Chỉ đổi tên hàng loạt các mục trong cùng 1 folder.": "Multi-rename only works on items in the same folder.",
+  "Đổi tên hàng loạt": "Multi-rename",
+  "Đổi tên hàng loạt ({n} mục)": "Multi-rename ({n} items)",
+  "Tiền tố": "Prefix",
+  "Hậu tố": "Suffix",
+  "Tìm chuỗi / regex": "Find text / regex",
+  "Gồm đuôi file": "Include extension",
+  "Số đầu": "Start",
+  "Bước": "Step",
+  "Chữ số": "Digits",
+  "Mẫu tên": "Name mask",
+  "Mẫu đuôi": "Extension mask",
+  "Kiểu chữ tên": "Name case",
+  "Kiểu chữ đuôi": "Extension case",
+  "Biến: [N] tên gốc · [E] đuôi · [C] số đếm · [D] ngày sửa YYYYMMDD · [P] folder cha": "Tokens: [N] name · [E] ext · [C] counter · [D] modified date YYYYMMDD · [P] parent folder",
+  "Đổi tên": "Rename",
+  "Tên cũ": "Old name",
+  "Tên mới": "New name",
+  "Còn tên lỗi hoặc trùng — hãy sửa trước khi đổi tên.": "Fix invalid or duplicate names before renaming.",
+  "Sẽ đổi tên {c} / {t} mục.": "Will rename {c} / {t} items.",
+  "Không đổi tên được “{name}”": "Could not rename “{name}”",
+  "✔ Đã đổi tên {n} mục (Ctrl+Z để hoàn tác).": "✔ Renamed {n} items (Ctrl+Z to undo).",
+  "Đổi tên hàng loạt lỗi: {msg}": "Multi-rename failed: {msg}",
+  "“{name}”: packfile git lớn hơn 300 MB — không đọc log để khỏi treo trang.": "“{name}”: git packfile exceeds 300 MB — skipping log to keep the page responsive.",
+  "Đang đọc Git Log “{name}”…": "Reading Git Log for “{name}”…",
+  "✔ Đã đọc {n} commit gần nhất của “{name}”.": "✔ Loaded {n} recent commits for “{name}”.",
+  "Không đọc được Git Log: {msg}": "Could not read Git Log: {msg}",
+  "Mở 1 file trong repo Git ở Explorer để xem Git Blame.": "Open a file inside an Explorer Git repo to view Git Blame.",
+  "File này không nằm trong repo Git đang mở ở Explorer.": "This file is not inside a Git repo currently open in Explorer.",
+  "“{name}”: packfile git lớn hơn 300 MB — không đọc blame.": "“{name}”: git packfile exceeds 300 MB — skipping blame.",
+  "Đang tính Git Blame cho “{name}”…": "Computing Git Blame for “{name}”…",
+  "“{name}” chưa có commit nào.": "“{name}” has no commits yet.",
+  "✔ Git Blame “{name}” ({n} dòng từ {c} commit).": "✔ Git Blame “{name}” ({n} lines from {c} commits).",
+  "Không tính được Git Blame: {msg}": "Could not compute Git Blame: {msg}",
+  "Khung chữ nhật": "Rectangle",
+  "Đánh số bước": "Step number",
+  "Làm mờ (mosaic)": "Blur (mosaic)",
+  "Chữ": "Text",
+  "Bút vẽ tay": "Freehand pen",
+  "Độ dày nét": "Stroke width",
+  "Hoàn tác chú thích (Ctrl+Z)": "Undo annotation (Ctrl+Z)",
+  "Làm lại chú thích": "Redo annotation",
+  "Xoá mọi chú thích": "Clear all annotations",
+  "Nhập chữ chú thích:": "Enter annotation text:",
+  "Mở 1 ảnh trước khi chú thích.": "Open an image before annotating.",
+  "Chế độ chú thích ảnh: kéo để vẽ mũi tên / khung / làm mờ / bút, bấm để đánh số bước / chữ.": "Annotate mode: drag to draw arrow / box / blur / pen, click for step badge / text.",
+  "Đã ẩn danh {n} vị trí ({k} giá trị duy nhất). Bảng ánh xạ chỉ lưu trong RAM.": "Anonymized {n} matches ({k} unique values). Mapping kept in RAM only.",
+  "SĐT": "Phone",
+  "Số TK/FIX 1=": "Account / FIX 1=",
+  "✔ Đã chép bản đã ẩn danh.": "✔ Copied anonymized text.",
+  "Không chép được.": "Could not copy.",
+  "↺ Đổi ngược alias từ câu trả lời AI về giá trị gốc (chỉ trên máy):": "↺ Restore aliases from an AI reply back to original values (local only):",
+  "🙈 Ẩn giá trị gốc": "🙈 Hide originals",
+  "👁 Xem bảng ánh xạ": "👁 Show mapping",
+  "Giá trị gốc": "Original value",
+  "✔ Đã khôi phục {n} alias về giá trị gốc.": "✔ Restored {n} aliases back to originals.",
+  "Ẩn danh dữ liệu": "Data anonymizer",
+  "⧉ Chép bản ẩn danh": "⧉ Copy anonymized",
+  "↺ Khôi phục → tab mới": "↺ Restore → new tab",
+  "Dán nội dung chứa USER_01, IP_01, ACCT_01… vào đây": "Paste text containing USER_01, IP_01, ACCT_01… here",
+  "{n} vị trí đã che · {k} alias duy nhất (chỉ lưu trong RAM, đóng tab là mất).": "{n} masked matches · {k} unique aliases (in RAM only, cleared on close).",
+  "Không tìm thấy câu lệnh CREATE TABLE nào.": "No CREATE TABLE statements found.",
+  "{t} bảng · {f} khoá ngoại.": "{t} tables · {f} foreign keys.",
+  "🗺 Mở sơ đồ Mermaid": "🗺 Open Mermaid diagram",
+  "⧉ Chép": "⧉ Copy",
+  "{t} bảng · {f} quan hệ khoá ngoại.": "{t} tables · {f} foreign key relations.",
+  "Không tìm thấy CREATE TABLE để vẽ ERD.": "No CREATE TABLE found to draw ERD.",
+  "🗺 Vẽ ERD": "🗺 Draw ERD",
+  "Sinh sơ đồ Mermaid erDiagram từ các bảng hiện tại": "Generate Mermaid erDiagram from current tables",
+  "So sánh / Merge 3 chiều": "3-way Diff / Merge",
+  "So sánh / Merge 3 chiều (Base · Ours · Theirs)": "3-way Diff / Merge (Base · Ours · Theirs)",
+  "Base (Gốc)": "Base (Ancestor)",
+  "Ours (Trái)": "Ours (Left)",
+  "Theirs (Phải)": "Theirs (Right)",
+  "⇄ So sánh 3 chiều": "⇄ Compare 3-way",
+  "Lấy hết Trái": "Take all Left",
+  "Lấy hết Phải": "Take all Right",
+  "⧉ Chép kết quả": "⧉ Copy result",
+  "Kết quả merge xem trước:": "Merged result preview:",
+  "⚠ Còn {n} conflict chưa chọn cách gộp.": "⚠ {n} unresolved conflicts remaining.",
+  "✔ Không còn conflict — sẵn sàng mở thành tab.": "✔ No conflicts left — ready to open as tab.",
+  "← Trái": "← Left",
+  "→ Phải": "→ Right",
+  "⇄ Cả hai": "⇄ Both",
+  "✔ Đã chép kết quả merge.": "✔ Copied merged result.",
+  "✔ Đã mở kết quả merge 3 chiều thành tab mới.": "✔ Opened 3-way merge result in a new tab.",
+  "Slide trước (←)": "Previous slide (←)",
+  "Lưới chọn slide (G)": "Slide overview grid (G)",
+  "Bộ đếm giờ thuyết trình (bấm để bật / tạm dừng, nhấp đúp để đặt lại)": "Presenter timer (click to start/pause, double-click to reset)",
+  "Toàn màn hình": "Fullscreen",
+  "In / xuất PDF (mỗi slide 1 trang)": "Print / export PDF (1 slide per page)",
+  "Trình chiếu Markdown": "Markdown Slide Deck",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Groups A, B, C lazy feature styles: Multi-Rename, Archive Browser, Smart Anonymizer, Image Annotate, Markdown Slides, 3-way Merge */\n.mr-dlg, .twm-dlg { width:min(92vw, 900px); max-height:90vh; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }\n.mr-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; }\n.mr-field { display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--ui-k, 1)); }\n.mr-field input, .mr-field select { padding:5px 7px; border:1px solid var(--line); border-radius:6px; background:var(--code); color:var(--ink); }\n.mr-chks { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }\n.mr-cnt { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }\n.mr-hint { font-size:calc(11.5px * var(--ui-k, 1)); }\n.mr-preview { max-height:36vh; overflow:auto; border:1px solid var(--line); border-radius:6px; }\n.mr-tab tr.mr-err td { color:#dc2626; background:color-mix(in srgb, #ef4444 10%, transparent); }\n.mr-tab tr.mr-chg td:nth-child(2) { font-weight:600; color:var(--acc); }\n.mr-status { font-size:calc(12px * var(--ui-k, 1)); font-weight:600; }\n\n.arc-view { display:flex; flex-direction:column; height:100%; overflow:hidden; }\n.arc-filter { min-width:140px; max-width:220px; padding:3px 7px; border:1px solid var(--line); border-radius:5px; background:var(--code); color:var(--ink); font-size:calc(12px * var(--ui-k, 1)); }\n.arc-body { flex:1; display:grid; grid-template-columns:minmax(220px, 1fr) minmax(220px, 1fr); min-height:0; overflow:hidden; }\n.arc-list, .arc-prev { overflow:auto; padding:6px; }\n.arc-list { border-right:1px solid var(--line); }\n.arc-tab tr.on { background:color-mix(in srgb, var(--acc) 18%, transparent); }\n.arc-tab tr { cursor:pointer; }\n.arc-name { white-space:nowrap; }\n.arc-phead { font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; color:var(--muted); margin-bottom:6px; word-break:break-all; }\n.arc-pre { margin:0; white-space:pre-wrap; word-break:break-word; font-family:Consolas,\"Cascadia Mono\",monospace; font-size:12px; }\n.arc-img { max-width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:4px; }\n@media (max-width:640px) { .arc-body { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } .arc-list { border-right:0; border-bottom:1px solid var(--line); } }\n\n.pv-anon { display:flex; flex-direction:column; gap:8px; padding:10px; height:100%; overflow:auto; }\n.an-tgls, .an-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }\n.an-out { width:100%; font-family:Consolas,\"Cascadia Mono\",monospace; font-size:12px; }\n.an-map { max-height:200px; overflow:auto; }\n.an-rev { display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--line); padding-top:8px; }\n\n.imt-ann { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }\n.imt-ann.draw { pointer-events:auto; cursor:crosshair; touch-action:none; }\n.imt-ann-bar { display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:5px 8px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }\n.imt-sw { width:20px; height:20px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0; }\n.imt-sw.on { border-color:var(--ink); transform:scale(1.12); }\n\n.pv-slides { display:flex; flex-direction:column; height:100%; overflow:hidden; --sl-bg:#ffffff; --sl-ink:#111827; background:var(--sl-bg); color:var(--sl-ink); }\n.pv-slides.theme-dark { --sl-bg:#0f172a; --sl-ink:#f1f5f9; }\n.pv-slides.theme-teal { --sl-bg:#164e63; --sl-ink:#ecfeff; }\n.sl-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 10px; border-bottom:1px solid var(--line); background:var(--panel); color:var(--ink); }\n.sl-count { font-size:calc(12px * var(--ui-k, 1)); font-weight:600; min-width:52px; text-align:center; }\n.sl-theme { padding:3px 6px; border:1px solid var(--line); border-radius:5px; background:var(--btn); color:var(--ink); }\n.sl-stage { flex:1; overflow:auto; display:flex; align-items:center; justify-content:center; padding:24px; outline:none; }\n.sl-card { width:min(100%, 960px); font-size:1.35em; line-height:1.6; color:var(--sl-ink); }\n.sl-card :is(h1,h2,h3) { margin-top:.3em; color:var(--sl-ink); }\n.sl-grid { width:100%; max-width:1040px; display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:12px; align-self:flex-start; }\n.sl-thumb { padding:12px; border:2px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); text-align:left; cursor:pointer; min-height:92px; }\n.sl-thumb.on { border-color:var(--acc); }\n.sl-thumb-t { font-weight:600; margin-top:4px; word-break:break-word; }\n.sl-prog { height:4px; background:color-mix(in srgb, var(--acc) 18%, transparent); }\n.sl-prog-fill { height:100%; background:var(--acc); transition:width .18s ease; }\n\n.twm-picks { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)) auto; gap:8px; align-items:end; }\n.twm-body { max-height:38vh; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:6px; display:flex; flex-direction:column; gap:6px; }\n.twm-eq { margin:0; padding:4px 8px; font-size:11.5px; color:var(--muted); background:color-mix(in srgb, var(--ink) 4%, transparent); border-radius:4px; white-space:pre-wrap; }\n.twm-hunk { border:1px solid var(--line); border-radius:6px; overflow:hidden; }\n.twm-hunk.twm-conflict { border-color:#ef4444; }\n.twm-hunk.twm-ours { border-color:#0ea5e9; }\n.twm-hunk.twm-theirs { border-color:#22c55e; }\n.twm-hbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:4px 8px; background:var(--panel); font-size:11.5px; }\n.twm-pbtn { padding:2px 7px; font-size:11px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); cursor:pointer; }\n.twm-pbtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }\n.twm-cols { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); border-top:1px solid var(--line); }\n.twm-col { margin:0; padding:6px; font-size:11.5px; font-family:Consolas,\"Cascadia Mono\",monospace; white-space:pre-wrap; word-break:break-word; border-right:1px solid var(--line); }\n.twm-col:last-child { border-right:0; }\n.twm-base { background:color-mix(in srgb, var(--ink) 3%, transparent); }\n.twm-out { width:100%; font-family:Consolas,\"Cascadia Mono\",monospace; font-size:12px; }\n@media (max-width:640px) { .twm-picks, .twm-cols { grid-template-columns:1fr; } }\n\n@media print {\n  .print-slides .print-slide { page-break-after:always; min-height:92vh; padding:24mm; display:flex; flex-direction:column; justify-content:center; font-size:16pt; }\n  .print-slides .print-slide:last-child { page-break-after:auto; }\n}" }));
+// Pure multi-rename planner (Total Commander Ctrl+M style): mask [N]/[E]/[C]/[D]/[P], find/replace (text or regex), case/slug, clash detection, and safe two-phase rename plan.
+const MultiRenamePure = (() => {
+  const INVALID = /[\\/:*?"<>|\x00-\x1f]/;
+
+  function splitExt(name, isDir) {
+    if (isDir) return [name, ""];
+    const i = name.lastIndexOf(".");
+    return i > 0 ? [name.slice(0, i), name.slice(i + 1)] : [name, ""];
+  }
+
+  function formatDate(ms) {
+    if (!ms) return "";
+    const d = new Date(ms);
+    if (Number.isNaN(d.getTime())) return "";
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  }
+
+  function slug(s) {
+    return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  function applyCase(s, mode) {
+    if (!mode || mode === "none") return s;
+    if (mode === "lower") return s.toLowerCase();
+    if (mode === "upper") return s.toUpperCase();
+    if (mode === "title") return s.toLowerCase().replace(/(^|[\s_\-.])(\S)/g, (_, a, b) => a + b.toUpperCase());
+    if (mode === "snake") return s.replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/[\s\-]+/g, "_").toLowerCase();
+    if (mode === "kebab") return s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[\s_]+/g, "-").toLowerCase();
+    if (mode === "slug") return slug(s);
+    return s;
+  }
+
+  function makeRegex(opts) {
+    if (!opts.find) return null;
+    if (!opts.regex) return { text: opts.find, ci: !opts.matchCase };
+    return new RegExp(opts.find, (opts.matchCase ? "" : "i") + "g");
+  }
+
+  function replaceAll(str, rx, rep) {
+    if (!rx) return str;
+    if (rx instanceof RegExp) return str.replace(rx, rep);
+    if (!rx.ci) return str.split(rx.text).join(rep);
+    const esc = rx.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return str.replace(new RegExp(esc, "gi"), () => rep);
+  }
+
+  function applyMask(mask, ctx) {
+    return mask.replace(/\[([NECDP])(?::(\d+))?\]/gi, (m, code, width) => {
+      const k = code.toUpperCase();
+      if (k === "N") return ctx.base;
+      if (k === "E") return ctx.ext;
+      if (k === "D") return ctx.date;
+      if (k === "P") return ctx.parent;
+      if (k === "C") {
+        const w = Math.min(Math.max(Number(width) || ctx.digits || 3, 1), 10);
+        return String(ctx.counter).padStart(w, "0");
+      }
+      return m;
+    });
+  }
+
+  // items: [{ name, dir, modified, parentName }]; existing: Set<string> of all sibling names in folder.
+  function plan(items, opts = {}, existing = new Set()) {
+    const start = Number.isFinite(+opts.start) ? Math.trunc(+opts.start) : 1;
+    const step = Number.isFinite(+opts.step) && +opts.step !== 0 ? Math.trunc(+opts.step) : 1;
+    const digits = Math.min(Math.max(Math.trunc(+opts.digits) || 3, 1), 10);
+    const mask = (opts.mask || "[N]").trim() || "[N]";
+    const extMask = opts.extMask !== undefined ? String(opts.extMask) : "[E]";
+    const prefix = String(opts.prefix || "");
+    const suffix = String(opts.suffix || "");
+    let rx = null, rxError = "";
+    try { rx = makeRegex(opts); } catch (e) { rxError = e.message; }
+
+    const rows = items.map((it, idx) => {
+      const [base, ext] = splitExt(it.name, it.dir);
+      const ctx = { base, ext, counter: start + idx * step, digits, date: formatDate(it.modified), parent: it.parentName || "" };
+      let nextBase = prefix + applyMask(mask, ctx) + suffix;
+      let nextExt = it.dir ? "" : applyMask(extMask, ctx);
+      if (rx) {
+        if (opts.includeExt && nextExt) {
+          const full = replaceAll(nextBase + "." + nextExt, rx, opts.replace || "");
+          [nextBase, nextExt] = splitExt(full, false);
+        } else {
+          nextBase = replaceAll(nextBase, rx, opts.replace || "");
+        }
+      }
+      nextBase = applyCase(nextBase, opts.nameCase);
+      nextExt = applyCase(nextExt, opts.extCase);
+      const to = it.dir || !nextExt ? nextBase : nextBase + "." + nextExt;
+      const changed = to !== it.name;
+      let error = rxError ? "regex" : "";
+      if (!error && (!to || to === "." || to === ".." || to.endsWith(" ") || to.endsWith("."))) error = "empty";
+      else if (!error && INVALID.test(to)) error = "invalid";
+      return { from: it.name, to, changed, error, dir: !!it.dir, index: idx };
+    });
+
+    const sourceLower = new Set(items.map(i => i.name.toLowerCase()));
+    const targetCount = new Map();
+    for (const r of rows) {
+      const k = r.to.toLowerCase();
+      targetCount.set(k, (targetCount.get(k) || 0) + 1);
+    }
+    const existLower = new Set([...existing].map(n => n.toLowerCase()));
+    for (const r of rows) {
+      if (r.error) continue;
+      const k = r.to.toLowerCase();
+      if (targetCount.get(k) > 1) r.error = "duplicate";
+      else if (r.changed && existLower.has(k) && !sourceLower.has(k)) r.error = "exists";
+    }
+    const hasError = rows.some(r => !!r.error);
+    const changes = rows.filter(r => r.changed);
+    return { rows, hasError, rxError, changedCount: changes.length, steps: hasError ? [] : buildSteps(changes) };
+  }
+
+  // Two-phase steps so swapping/shifting names (a→b, b→c or a→b, b→a) never collides.
+  function buildSteps(changes) {
+    const active = new Set(changes.map(c => c.from.toLowerCase()));
+    const direct = [], staged = [];
+    changes.forEach((c, k) => {
+      if (active.has(c.to.toLowerCase()) && c.to.toLowerCase() !== c.from.toLowerCase()) {
+        const tmp = ".__oe_rn_" + Date.now().toString(36) + "_" + k + "_" + Math.random().toString(36).slice(2, 6);
+        staged.push({ ...c, tmp });
+      } else direct.push(c);
+    });
+    const steps = [];
+    for (const s of staged) steps.push({ index: s.index, from: s.from, to: s.tmp, phase: "temp" });
+    for (const d of direct) steps.push({ index: d.index, from: d.from, to: d.to, phase: "final" });
+    for (const s of staged) steps.push({ index: s.index, from: s.tmp, to: s.to, phase: "final" });
+    return steps;
+  }
+
+  return { plan, splitExt, applyCase, slug, formatDate };
+})();
+// Multi-Rename dialog (Total Commander Ctrl+M style): live preview old → new, mask [N]/[E]/[C]/[D]/[P], find/replace (regex), case/slug, clash guard, two-phase rename in one Ctrl+Z step.
+const MultiRename = (() => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const CASE_MODES = [["none", "Giữ nguyên"], ["lower", "chữ thường"], ["upper", "CHỮ HOA"], ["title", "Title Case"], ["snake", "snake_case"], ["kebab", "kebab-case"], ["slug", "slug-khong-dau"]];
+  const ERR_MSG = { regex: "Regex lỗi", empty: "Tên trống / không hợp lệ", invalid: "Ký tự cấm", duplicate: "Trùng tên trong lô", exists: "Đã tồn tại trên đĩa" };
+
+  async function open(nodes) {
+    const list = [].concat(nodes).filter(n => n && ExplorerOps.writableNode(n) && n.parent);
+    if (!list.length) { StatusBar.msg(T("Chọn ít nhất 1 file / folder có quyền ghi trong Explorer."), "warn"); return; }
+    const parent = list[0].parent;
+    if (list.some(n => n.parent !== parent)) { StatusBar.msg(T("Chỉ đổi tên hàng loạt các mục trong cùng 1 folder."), "warn"); return; }
+
+    const items = await Promise.all(list.map(async n => {
+      let modified = n.modified || 0;
+      if (!n.dir && n.handle && !modified) { try { modified = (await n.handle.getFile()).lastModified; } catch {} }
+      return { node: n, name: n.name, dir: !!n.dir, modified, parentName: parent.name || "" };
+    }));
+    let existing = new Set();
+    try { existing = new Set((await parent.list()).map(c => c.name)); } catch {}
+
+    const dlg = el("dialog", "qp mr-dlg");
+    dlg.setAttribute("aria-label", T("Đổi tên hàng loạt"));
+    const title = el("div", "menu-head", T("Đổi tên hàng loạt ({n} mục)", { n: items.length }));
+    const field = (label, ctrl) => { const w = el("label", "mr-field"); w.append(el("span", "", T(label)), ctrl); return w; };
+    const inp = (val, ph = "", type = "text") => Object.assign(el("input", ""), { type, value: val, placeholder: ph, spellcheck: false });
+    const sel = (opts, def) => {
+      const s = el("select", "");
+      for (const [v, l] of opts) s.append(new Option(T(l), v));
+      s.value = def;
+      return s;
+    };
+
+    const maskI = inp("[N]", "[N]"), extI = inp("[E]", "[E]"), pfxI = inp("", T("Tiền tố")), sfxI = inp("", T("Hậu tố"));
+    const findI = inp("", T("Tìm chuỗi / regex")), repI = inp("", T("Thay bằng"));
+    const rxC = Object.assign(el("input", ""), { type: "checkbox" }), mcC = Object.assign(el("input", ""), { type: "checkbox" }), ieC = Object.assign(el("input", ""), { type: "checkbox" });
+    const startI = inp("1", "1", "number"), stepI = inp("1", "1", "number"), digI = inp("3", "3", "number");
+    const nameCase = sel(CASE_MODES, "none"), extCase = sel(CASE_MODES, "none");
+
+    const grid = el("div", "mr-grid");
+    const chks = el("div", "mr-chks");
+    const chk = (c, l) => { const lb = el("label", "chk"); lb.append(c, " " + T(l)); return lb; };
+    chks.append(chk(rxC, "Regex"), chk(mcC, "Phân biệt hoa / thường"), chk(ieC, "Gồm đuôi file"));
+    const cnt = el("div", "mr-cnt");
+    cnt.append(field("Số đầu", startI), field("Bước", stepI), field("Chữ số", digI));
+    grid.append(
+      field("Mẫu tên", maskI), field("Mẫu đuôi", extI),
+      field("Tiền tố", pfxI), field("Hậu tố", sfxI),
+      field("Tìm", findI), field("Thay", repI),
+      chks, cnt,
+      field("Kiểu chữ tên", nameCase), field("Kiểu chữ đuôi", extCase),
+    );
+    const hint = el("div", "muted mr-hint", T("Biến: [N] tên gốc · [E] đuôi · [C] số đếm · [D] ngày sửa YYYYMMDD · [P] folder cha"));
+    const preview = el("div", "mr-preview"), status = el("div", "mr-status");
+    const okB = el("button", "main", T("Đổi tên")), cancelB = el("button", "", T("Huỷ"));
+    const acts = el("div", "pw-acts");
+    acts.append(okB, cancelB);
+    dlg.append(title, grid, hint, preview, status, acts);
+    document.body.append(dlg);
+
+    let lastPlan = null;
+    function refresh() {
+      lastPlan = MultiRenamePure.plan(items, {
+        mask: maskI.value, extMask: extI.value, prefix: pfxI.value, suffix: sfxI.value,
+        find: findI.value, replace: repI.value, regex: rxC.checked, matchCase: mcC.checked, includeExt: ieC.checked,
+        start: startI.value, step: stepI.value, digits: digI.value, nameCase: nameCase.value, extCase: extCase.value,
+      }, existing);
+      const tb = el("table", "rx-tab mr-tab"), hr = el("tr");
+      hr.append(el("th", "", T("Tên cũ")), el("th", "", T("Tên mới")), el("th", "", T("Trạng thái")));
+      tb.append(hr);
+      for (const r of lastPlan.rows.slice(0, 300)) {
+        const tr = el("tr", r.error ? "mr-err" : r.changed ? "mr-chg" : "");
+        tr.append(el("td", "", r.from), el("td", "", r.to), el("td", "", r.error ? "✖ " + T(ERR_MSG[r.error] || r.error) : r.changed ? "→" : "—"));
+        tb.append(tr);
+      }
+      preview.replaceChildren(tb);
+      if (lastPlan.rxError) status.textContent = "✖ " + lastPlan.rxError;
+      else if (lastPlan.hasError) status.textContent = "✖ " + T("Còn tên lỗi hoặc trùng — hãy sửa trước khi đổi tên.");
+      else status.textContent = T("Sẽ đổi tên {c} / {t} mục.", { c: lastPlan.changedCount, t: items.length });
+      okB.disabled = lastPlan.hasError || !lastPlan.changedCount;
+    }
+
+    for (const c of [maskI, extI, pfxI, sfxI, findI, repI, rxC, mcC, ieC, startI, stepI, digI, nameCase, extCase]) {
+      c.addEventListener("input", refresh);
+      c.addEventListener("change", refresh);
+    }
+
+    cancelB.onclick = () => dlg.close();
+    dlg.addEventListener("close", () => dlg.remove());
+    okB.onclick = async () => {
+      if (!lastPlan || lastPlan.hasError || !lastPlan.changedCount) return;
+      okB.disabled = true;
+      const done = [];
+      try {
+        await LocalFs.writable(parent.handle);
+        for (const s of lastPlan.steps) {
+          const it = items[s.index];
+          const ok = await ExplorerDisk.renameTo(it.node, s.to);
+          if (!ok) throw new Error(T("Không đổi tên được “{name}”", { name: s.from }));
+          done.push({ index: s.index, from: s.from, to: s.to });
+        }
+        const finalCount = lastPlan.changedCount;
+        const undoSteps = done.slice().reverse().map(d => ({ node: items[d.index].node, backTo: d.from }));
+        ExplorerUndo.push(T("Đổi tên hàng loạt ({n} mục)", { n: finalCount }), async () => {
+          for (const u of undoSteps) {
+            if (!await ExplorerDisk.renameTo(ExplorerUndo.like(u.node.handle, parent.handle, parent.path), u.backTo)) throw ExplorerUndo.shown();
+          }
+        });
+        ExplorerDisk.reload(parent);
+        StatusBar.msg(T("✔ Đã đổi tên {n} mục (Ctrl+Z để hoàn tác).", { n: finalCount }), "good");
+        dlg.close();
+      } catch (e) {
+        StatusBar.msg(T("Đổi tên hàng loạt lỗi: {msg}", { msg: e.message }), "bad");
+        okB.disabled = false;
+      }
+    };
+
+    dlg.showModal();
+    refresh();
+    findI.focus();
+  }
+
+  return { open };
+})();
+// Interactive archive browser tab (.zip / .tar / .tar.gz / .tgz): browse folders without extracting, filter, preview text/JSON/image, open a file as a tab, or extract selected items.
+const ArchiveView = (() => {
+  const views = new Map();
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (cls, text, title, run) => { const b = el("button", cls, text); b.type = "button"; b.title = title; b.onclick = run; return b; };
+
+  async function loadEntries(blob, name) {
+    const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    if (head[0] === 0x50 && head[1] === 0x4b) return { kind: "zip", items: await Zip.read(blob) };
+    return Tar.open(new Uint8Array(await blob.arrayBuffer()), name);
+  }
+
+  function build(doc) {
+    const rec = ArchiveTab.rec(doc.id);
+    const v = { doc, rec, tree: null, folder: "", filter: "", sel: new Set(), busy: false, url: "" };
+    const ui = v.ui = {
+      root: el("div", "fi arc-view"),
+      bar: el("div", "fi-bar"),
+      up: btn("fi-nav", "⬆", T("Lên folder cha"), () => go(ArchiveTreePure.parentOf(v.folder))),
+      title: el("b", "tr-title", "🗜 " + doc.name),
+      path: el("span", "fi-count"),
+      q: Object.assign(el("input", "arc-filter"), { type: "text", placeholder: T("Lọc tên file trong gói…"), spellcheck: false }),
+      openB: btn("fi-nav", T("↗ Mở tab"), T("Mở file đang chọn thành tab tạm ở view bên cạnh"), () => openSelected()),
+      extB: btn("fi-nav", T("⬇ Trích chọn"), T("Giải nén các file đã chọn (tải xuống hoặc vào folder đang mở)"), () => extractSelected()),
+      info: el("span", "fi-count"),
+      body: el("div", "arc-body"),
+      list: el("div", "arc-list"),
+      prev: el("div", "arc-prev"),
+    };
+    ui.bar.append(ui.up, ui.title, ui.path, ui.q, ui.openB, ui.extB, ui.info);
+    ui.body.append(ui.list, ui.prev);
+    ui.root.dataset.i18nSkip = "";
+    ui.root.append(ui.bar, ui.body);
+    ui.q.addEventListener("input", () => { v.filter = ui.q.value; paintList(v); });
+    views.set(doc.id, v);
+    initLoad(v);
+    return v;
+  }
+
+  async function initLoad(v) {
+    if (!v.rec?.blob) {
+      if (v.doc.handle) {
+        v.ui.list.replaceChildren(btn("imt-ask", T("Bấm để đọc lại “{name}” từ đĩa.", { name: v.doc.name }), async () => {
+          try {
+            if (v.doc.handle.requestPermission) await v.doc.handle.requestPermission({ mode: "read" });
+            v.rec.blob = await v.doc.handle.getFile();
+            initLoad(v);
+          } catch (e) { StatusBar.msg(e.message, "bad"); }
+        }));
+      } else v.ui.list.replaceChildren(el("p", "muted", T("Không còn dữ liệu gói nén sau F5 — mở lại file.")));
+      return;
+    }
+    v.ui.list.replaceChildren(el("p", "muted", T("Đang đọc mục lục file nén…")));
+    try {
+      const r = await loadEntries(v.rec.blob, v.doc.name);
+      v.tree = ArchiveTreePure.build(r.items);
+      v.ui.info.textContent = T("{n} file · {s}", { n: I18n.num(v.tree.totalFiles), s: FolderFmt.size(v.tree.totalSize) }) + (v.tree.skipped ? " · " + T("bỏ qua {k} liên kết", { k: v.tree.skipped }) : "");
+      paintList(v);
+    } catch (e) {
+      v.ui.list.replaceChildren(el("p", "bad", "✖ " + e.message));
+    }
+  }
+
+  const go = (v, p) => { v.folder = p; v.sel.clear(); paintList(v); };
+
+  function paintList(v) {
+    if (!v.tree) return;
+    v.ui.up.disabled = !v.folder;
+    v.ui.path.textContent = "/" + v.folder;
+    const rows = ArchiveTreePure.list(v.tree, v.folder, v.filter);
+    const tb = el("table", "rx-tab arc-tab"), hr = el("tr");
+    hr.append(el("th", "", ""), el("th", "", T("Tên")), el("th", "", T("Kích thước")), el("th", "", T("Ngày sửa")));
+    tb.append(hr);
+    for (const item of rows.slice(0, 1000)) {
+      const tr = el("tr", v.sel.has(item.path) ? "on" : "");
+      const ck = Object.assign(el("input", ""), { type: "checkbox", checked: v.sel.has(item.path) });
+      ck.hidden = !!item.dir;
+      ck.onchange = e => { e.stopPropagation(); if (ck.checked) v.sel.add(item.path); else v.sel.delete(item.path); tr.classList.toggle("on", ck.checked); updateBtns(v); };
+      const c0 = el("td"); c0.append(ck);
+      const nameTxt = item.dir ? "📁 " + item.name : "📄 " + (v.filter ? item.path : item.name);
+      tr.append(c0, el("td", "arc-name", nameTxt), el("td", "sql-num", item.dir ? "—" : FolderFmt.size(item.size)), el("td", "", item.date ? item.date.toLocaleDateString(I18n.lang) : "—"));
+      tr.onclick = e => {
+        if (e.target === ck) return;
+        if (item.dir) { go(v, item.path); return; }
+        v.sel.clear(); v.sel.add(item.path);
+        tb.querySelectorAll("tr.on").forEach(r => r.classList.remove("on"));
+        tb.querySelectorAll("input[type=checkbox]").forEach(c => { c.checked = false; });
+        tr.classList.add("on"); ck.checked = true;
+        updateBtns(v);
+        previewItem(v, item);
+      };
+      tr.ondblclick = () => { if (!item.dir) openItem(v, item); };
+      tb.append(tr);
+    }
+    if (!rows.length) v.ui.list.replaceChildren(el("p", "muted", T("Không có mục nào.")));
+    else v.ui.list.replaceChildren(tb);
+    updateBtns(v);
+  }
+
+  function selectedItems(v) {
+    if (!v.tree) return [];
+    const out = [];
+    for (const f of v.tree.index.values()) for (const it of f.files) if (v.sel.has(it.path)) out.push(it);
+    return out;
+  }
+
+  function updateBtns(v) {
+    const n = selectedItems(v).length;
+    v.ui.openB.disabled = n !== 1;
+    v.ui.extB.disabled = n === 0;
+  }
+
+  async function previewItem(v, item) {
+    if (v.url) { URL.revokeObjectURL(v.url); v.url = ""; }
+    v.ui.prev.replaceChildren(el("p", "muted", T("Đang nạp xem trước…")));
+    try {
+      const bytes = await item.entry.bytes();
+      if (ImageKit.mimeOf(item.name, bytes.subarray(0, 16))) {
+        const b = new Blob([bytes], { type: ImageKit.mimeOf(item.name, bytes.subarray(0, 16)) });
+        v.url = URL.createObjectURL(b);
+        const im = el("img", "arc-img"); im.src = v.url; im.alt = item.name;
+        v.ui.prev.replaceChildren(el("div", "arc-phead", item.path + " · " + FolderFmt.size(bytes.length)), im);
+        return;
+      }
+      if (bytes.subarray(0, 4096).includes(0)) {
+        v.ui.prev.replaceChildren(el("div", "arc-phead", item.path + " · " + T("nhị phân")), el("pre", "arc-pre", await HexDump.ofFile(new Blob([bytes]), 8192)));
+        return;
+      }
+      const text = new TextDecoder().decode(bytes.subarray(0, 262144));
+      v.ui.prev.replaceChildren(el("div", "arc-phead", item.path + (bytes.length > 262144 ? " · " + T("256 KB đầu") : "")), el("pre", "arc-pre", text));
+    } catch (e) { v.ui.prev.replaceChildren(el("p", "bad", "✖ " + e.message)); }
+  }
+
+  async function openItem(v, item) {
+    try {
+      const bytes = await item.entry.bytes();
+      const gi = Views.count > 1 ? Views.other(Math.max(0, Views.where(v.doc.id))) : Views.focused;
+      const mime = ImageKit.mimeOf(item.name, bytes.subarray(0, 16));
+      if (mime) { await ImageTab.open(new Blob([bytes], { type: mime }), { name: item.name, gi }); return; }
+      if (PdfTab.isPdf(item.name, bytes.subarray(0, 1024))) { await PdfTab.open(new Blob([bytes], { type: "application/pdf" }), { name: item.name, gi }); return; }
+      const text = new TextDecoder().decode(bytes);
+      const d = Docs.create({ kind: "temp", name: item.name, text });
+      Views.open(d, gi, true);
+      PhoneLayout.show(gi + 1);
+    } catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: item.name, msg: e.message }), "bad"); }
+  }
+
+  const openSelected = v => { const [it] = selectedItems(v); if (it) openItem(v, it); };
+
+  async function extractSelected(v) {
+    const list = selectedItems(v);
+    if (!list.length) return;
+    try {
+      if (list.length === 1) {
+        const bytes = await list[0].entry.bytes();
+        Dom.download(new Blob([bytes]), list[0].name, "application/octet-stream");
+        StatusBar.msg(T("Đã trích “{name}”.", { name: list[0].name }), "good");
+        return;
+      }
+      const entries = [];
+      for (const it of list) entries.push({ name: it.path, data: await it.entry.bytes(), date: it.date || new Date() });
+      Dom.download(await Zip.create(entries), OutputOps.baseName(v.doc.name) + "-selected.zip", "application/zip");
+      StatusBar.msg(T("Đã trích {n} file thành ZIP.", { n: list.length }), "good");
+    } catch (e) { StatusBar.msg(T("Không trích được: {msg}", { msg: e.message }), "bad"); }
+  }
+
+  function mount(g) {
+    const doc = Docs.get(g.active), active = doc?.kind === "archive";
+    for (const [id, x] of views) if (id !== g.active && x.ui.root.parentNode === g.el) x.ui.root.hidden = true;
+    if (!active) return;
+    const v = views.get(doc.id) || build(doc);
+    g.el.classList.add("is-folder");
+    if (g.arcPh) g.arcPh.hidden = true;
+    if (v.ui.root.parentNode !== g.el) g.el.append(v.ui.root);
+    v.ui.root.hidden = false;
+  }
+
+  Docs.on((type, doc) => {
+    const v = views.get(doc.id);
+    if (type === "remove" && v) { if (v.url) URL.revokeObjectURL(v.url); v.ui.root.remove(); views.delete(doc.id); }
+  });
+  return { mount };
+})();
+// Consistent smart anonymizer for logs / JSON / XML / FIX / text before pasting into AI chats or bug reports.
+// Pure module: maps real values to deterministic-per-session aliases (user_01@example.test, IP_01, ACCT_01...) and reverses aliases back to originals.
+const SmartAnonPure = (() => {
+  const DEFAULTS = { email: true, phone: true, ip: true, jwt: true, secret: true, account: true, cccd: true };
+
+  // Order matters: longer structured tokens (JWT, secrets, email) match before short digits (account / phone).
+  const RULES = [
+    { kind: "jwt", prefix: "JWT_", re: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}\b/g },
+    { kind: "secret", prefix: "SECRET_", re: /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._~+\/-]{16,}=*)/g },
+    { kind: "secret", prefix: "SECRET_", re: /((?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|token)\s*[:=]\s*["']?)([A-Za-z0-9._~+\/!@#$%^&*-]{6,})/gi, group: 2 },
+    { kind: "email", prefix: "USER_", re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, fmt: (_, n) => "user_" + String(n).padStart(2, "0") + "@example.test" },
+    { kind: "ip", prefix: "IP_", re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, skip: v => v === "127.0.0.1" || v === "0.0.0.0" },
+    { kind: "cccd", prefix: "ID_", re: /((?:cccd|cmnd|id[_-]?no|citizen[_-]?id|passport)\s*[:=#]?\s*["']?)(\d{9,12})\b/gi, group: 2 },
+    { kind: "account", prefix: "ACCT_", re: /((?:account(?:no|id|_id|_no)?|acct(?:no|id)?|stk|so[_-]?tai[_-]?khoan|1=)\s*[:=]?\s*["']?)([A-Za-z0-9]{6,20})\b/gi, group: 2, skip: v => !/\d/.test(v) },
+    { kind: "phone", prefix: "PHONE_", re: /(?:\+84|0)(?:[\s.-]?\d){8,10}\b/g },
+  ];
+
+  function createSession() {
+    const forward = new Map(), reverse = new Map(), counts = new Map();
+    const alias = (raw, kind, prefix, fmt) => {
+      if (forward.has(raw)) return forward.get(raw).token;
+      const n = (counts.get(kind) || 0) + 1;
+      counts.set(kind, n);
+      const token = fmt ? fmt(raw, n) : prefix + String(n).padStart(2, "0");
+      forward.set(raw, { token, kind });
+      reverse.set(token, raw);
+      return token;
+    };
+    return { forward, reverse, counts, alias, clear() { forward.clear(); reverse.clear(); counts.clear(); } };
+  }
+
+  function anonymize(text, opts = {}, session = createSession()) {
+    const cfg = { ...DEFAULTS, ...opts };
+    let out = String(text || "");
+    const hitCount = {};
+    for (const rule of RULES) {
+      if (!cfg[rule.kind]) continue;
+      out = out.replace(rule.re, (...args) => {
+        const full = args[0];
+        if (rule.group) {
+          const head = args[1], val = args[rule.group];
+          if (!val || (rule.skip && rule.skip(val)) || /^(USER|IP|JWT|SECRET|ACCT|ID|PHONE)_\d+$/.test(val)) return full;
+          hitCount[rule.kind] = (hitCount[rule.kind] || 0) + 1;
+          return head + session.alias(val, rule.kind, rule.prefix, rule.fmt);
+        }
+        if (rule.skip && rule.skip(full)) return full;
+        hitCount[rule.kind] = (hitCount[rule.kind] || 0) + 1;
+        return session.alias(full, rule.kind, rule.prefix, rule.fmt);
+      });
+    }
+    if (Array.isArray(opts.custom)) {
+      opts.custom.forEach((c, idx) => {
+        if (!c || !c.pattern) return;
+        let rx;
+        try { rx = new RegExp(c.pattern, c.caseSensitive ? "g" : "gi"); } catch { return; }
+        const pfx = (c.prefix || ("CUSTOM" + (idx + 1) + "_")).replace(/[^A-Za-z0-9_]/g, "");
+        out = out.replace(rx, m => {
+          hitCount.custom = (hitCount.custom || 0) + 1;
+          return session.alias(m, "custom_" + idx, pfx);
+        });
+      });
+    }
+    const entries = [...session.forward.entries()].map(([orig, { token, kind }]) => ({ token, kind, orig }));
+    return { text: out, entries, hitCount, total: Object.values(hitCount).reduce((a, b) => a + b, 0), session };
+  }
+
+  function restore(text, session) {
+    if (!session || !session.reverse.size) return { text: String(text || ""), restored: 0 };
+    const tokens = [...session.reverse.keys()].sort((a, b) => b.length - a.length);
+    const esc = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    let restored = 0;
+    const out = String(text || "").replace(new RegExp(esc.join("|"), "g"), m => {
+      const orig = session.reverse.get(m);
+      if (orig !== undefined) { restored++; return orig; }
+      return m;
+    });
+    return { text: out, restored };
+  }
+
+  return { DEFAULTS, RULES, createSession, anonymize, restore };
+})();
+// Smart Anonymizer op & pane: consistent masking for logs / JSON / XML / FIX with a RAM-only reverse map so AI replies can be restored locally.
+const AnonOp = (() => {
+  const sessions = new Map();
+  const getOpts = srcId => {
+    const s = PowerTools.state(srcId, "anonymize");
+    s.opts ??= { ...SmartAnonPure.DEFAULTS };
+    return s.opts;
+  };
+  const sessionOf = srcId => {
+    if (!sessions.has(srcId)) sessions.set(srcId, SmartAnonPure.createSession());
+    return sessions.get(srcId);
+  };
+  function run(text, c) {
+    const opts = getOpts(c.id), sess = sessionOf(c.id);
+    sess.clear();
+    const r = SmartAnonPure.anonymize(text, opts, sess);
+    return { text: r.text, view: { kind: "anonymize", srcId: c.id, opts, ...r }, notes: [T("Đã ẩn danh {n} vị trí ({k} giá trị duy nhất). Bảng ánh xạ chỉ lưu trong RAM.", { n: r.total, k: r.entries.length })] };
+  }
+  const restoreWith = (srcId, text) => SmartAnonPure.restore(text, sessions.get(srcId));
+  Docs.on((type, doc) => { if (type === "remove") sessions.delete(doc.id); });
+  return { run, getOpts, sessionOf, restoreWith };
+})();
+
+const PvAnonymize = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const KIND_LABELS = [["email", "Email"], ["phone", "SĐT"], ["ip", "IP"], ["jwt", "JWT"], ["secret", "Secret/Token"], ["account", "Số TK/FIX 1="], ["cccd", "CCCD/CMND"]];
+    const bar = mk("div", "an-bar"), tgls = mk("div", "an-tgls"), out = mk("textarea", "sql-box an-out", null, { readOnly: true, rows: 10, spellcheck: false });
+    const revWrap = mk("div", "an-rev", null), revIn = mk("textarea", "sql-box", null, { rows: 4, spellcheck: false });
+    const revBtn = button("", () => doRestore()), mapBtn = button("", () => { showOrig = !showOrig; drawMap(); });
+    const copyB = button("", () => Dom.copy(out.value).then(ok => StatusBar.msg(ok ? T("✔ Đã chép bản đã ẩn danh.") : T("Không chép được."), ok ? "good" : "bad")));
+    const tabB = button("", () => { const d = Docs.create({ kind: "temp", name: "anonymized.txt", text: out.value }); Views.open(d, Views.focused, true); });
+    const info = mk("div", "sql-info"), mapBox = mk("div", "an-map");
+    let last = null, showOrig = false;
+
+    const checks = {};
+    for (const [k, label] of KIND_LABELS) {
+      const lb = mk("label", "chk"), ck = mk("input", "", null, { type: "checkbox" });
+      ck.onchange = () => { if (!last) return; last.opts[k] = ck.checked; const src = Docs.get(last.srcId); if (src) OutputLink.run(src, "anonymize", true); };
+      checks[k] = ck;
+      lb.append(ck, " " + T(label));
+      tgls.append(lb);
+    }
+    bar.append(copyB, tabB, mapBtn);
+    revWrap.append(mk("div", "rp-none", T("↺ Đổi ngược alias từ câu trả lời AI về giá trị gốc (chỉ trên máy):")), revIn, revBtn);
+    const v = { el: mk("div", "pv-anon"), tools: [] };
+    v.el.append(tgls, bar, info, out, mapBox, revWrap);
+
+    function drawMap() {
+      mapBtn.textContent = showOrig ? T("🙈 Ẩn giá trị gốc") : T("👁 Xem bảng ánh xạ");
+      if (!last || !last.entries.length) { mapBox.replaceChildren(); return; }
+      const tb = mk("table", "rx-tab"), hr = mk("tr");
+      hr.append(mk("th", "", T("Alias")), mk("th", "", T("Loại")), mk("th", "", T("Giá trị gốc")));
+      tb.append(hr);
+      for (const e of last.entries.slice(0, 200)) {
+        const tr = mk("tr");
+        tr.append(mk("td", "", e.token), mk("td", "", e.kind), mk("td", "", showOrig ? e.orig : "••••••"));
+        tb.append(tr);
+      }
+      mapBox.replaceChildren(tb);
+    }
+
+    function doRestore() {
+      if (!last) return;
+      const r = AnonOp.restoreWith(last.srcId, revIn.value);
+      const d = Docs.create({ kind: "temp", name: "restored.txt", text: r.text });
+      Views.open(d, Views.other(Views.where(p.doc)), true);
+      StatusBar.msg(T("✔ Đã khôi phục {n} alias về giá trị gốc.", { n: r.restored }), "good");
+    }
+
+    v.labels = () => {
+      p.type.textContent = T("Ẩn danh dữ liệu");
+      copyB.textContent = T("⧉ Chép bản ẩn danh");
+      tabB.textContent = T("⇢ Mở thành tab");
+      revBtn.textContent = T("↺ Khôi phục → tab mới");
+      revIn.placeholder = T("Dán nội dung chứa USER_01, IP_01, ACCT_01… vào đây");
+      drawMap();
+    };
+    v.show = d => {
+      last = d;
+      for (const [k, ck] of Object.entries(checks)) ck.checked = !!d.opts[k];
+      out.value = d.text;
+      info.textContent = T("{n} vị trí đã che · {k} alias duy nhất (chỉ lưu trong RAM, đóng tab là mất).", { n: I18n.num(d.total), k: I18n.num(d.entries.length) });
+      drawMap();
+      return true;
+    };
+    return v;
+  },
+};
+// Pure helpers for read-only Git Log & Git Blame: format commit metadata, compute blame attribution from commit snapshots (oldest → newest).
+const GitLogBlamePure = (() => {
+  const shortOid = oid => String(oid || "").slice(0, 7);
+
+  function formatDate(sec) {
+    if (!sec) return "";
+    const d = new Date(sec * 1000), p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  function shortDate(sec) {
+    if (!sec) return "";
+    const d = new Date(sec * 1000), p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  const splitLines = text => {
+    const s = String(text || "").replace(/\r\n/g, "\n");
+    return s.length ? (s.endsWith("\n") ? s.slice(0, -1).split("\n") : s.split("\n")) : [];
+  };
+
+  // snapshots: array of { oid, author, time, message, text } ordered NEWEST first (as returned by git.log).
+  // Walks from oldest → newest using line diff so each surviving line keeps the commit that last introduced it.
+  function blame(snapshots, diffFn) {
+    const list = (snapshots || []).slice().reverse();
+    if (!list.length) return [];
+    let owners = [];
+    let prevLines = [];
+    for (const snap of list) {
+      const curLines = splitLines(snap.text);
+      if (!prevLines.length) {
+        owners = curLines.map(() => snap);
+      } else {
+        const ops = diffFn(prevLines, curLines);
+        if (!ops) {
+          owners = curLines.map(() => snap);
+        } else {
+          const next = [];
+          for (const op of ops) {
+            if (op.op === "eq") next.push(owners[op.a] || snap);
+            else if (op.op === "ins") next.push(snap);
+          }
+          owners = next;
+        }
+      }
+      prevLines = curLines;
+    }
+    return prevLines.map((text, i) => {
+      const s = owners[i] || list.at(-1);
+      return { line: i + 1, oid: s.oid, short: shortOid(s.oid), author: s.author || "?", time: s.time || 0, date: shortDate(s.time), message: String(s.message || "").split("\n")[0], text };
+    });
+  }
+
+  return { shortOid, formatDate, shortDate, splitLines, blame };
+})();
+// Read-only Git Log & Git Blame using the already-vendored isomorphic-git + GitHandleFs (zero writes to .git).
+const GitLogBlame = (() => {
+  const MAX_LOG = 50, MAX_BLAME_DEPTH = 150;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  async function openLog(repoNode) {
+    if (!repoNode?.handle) { StatusBar.msg(T("Chưa mở repo Git có quyền đọc .git."), "warn"); return; }
+    try {
+      await VendorPaths.load("isoGit");
+      const fs = GitHandleFs.create(repoNode.handle);
+      if (await GitStatusModel.packBytes(fs) > GitStatusModel.MAX_PACK_BYTES) {
+        StatusBar.msg(T("“{name}”: packfile git lớn hơn 300 MB — không đọc log để khỏi treo trang.", { name: repoNode.name }), "warn");
+        return;
+      }
+      StatusBar.msg(T("Đang đọc Git Log “{name}”…", { name: repoNode.name }));
+      const commits = await git.log({ fs, dir: "/", depth: MAX_LOG });
+      const lines = [
+        "# Git Log — " + repoNode.name + " (" + commits.length + " commits)",
+        "",
+        "| SHA | Date | Author | Message |",
+        "|---|---|---|---|",
+        ...commits.map(c => {
+          const msg = String(c.commit.message || "").split("\n")[0].replace(/\|/g, "\\|");
+          return "| `" + GitLogBlamePure.shortOid(c.oid) + "` | " + GitLogBlamePure.formatDate(c.commit.author.timestamp) + " | " + (c.commit.author.name || "?").replace(/\|/g, "\\|") + " | " + msg + " |";
+        }),
+      ];
+      const doc = Docs.create({ kind: "temp", name: repoNode.name + ".git-log.md", lang: "Markdown", text: lines.join("\n") + "\n", readOnly: true });
+      Views.open(doc, Views.focused, true);
+      OutputLink.run(doc, "md-preview");
+      StatusBar.msg(T("✔ Đã đọc {n} commit gần nhất của “{name}”.", { n: commits.length, name: repoNode.name }), "good");
+    } catch (e) {
+      StatusBar.msg(T("Không đọc được Git Log: {msg}", { msg: e.message }), "bad");
+    }
+  }
+
+  async function findRepoAndRel(doc) {
+    if (!doc?.handle) return null;
+    for (const r of GitStatus.list()) {
+      const rel = await r.node.handle.resolve(doc.handle).catch(() => null);
+      if (rel?.length) return { repo: r.node, rel: rel.join("/") };
+    }
+    return null;
+  }
+
+  async function blameActive() {
+    const doc = Views.activeDoc() && Docs.root(Views.activeDoc());
+    if (!doc || !doc.handle || Docs.isList(doc)) { StatusBar.msg(T("Mở 1 file trong repo Git ở Explorer để xem Git Blame."), "warn"); return; }
+    const hit = await findRepoAndRel(doc);
+    if (!hit) { StatusBar.msg(T("File này không nằm trong repo Git đang mở ở Explorer."), "warn"); return; }
+    try {
+      await VendorPaths.load("isoGit");
+      const fs = GitHandleFs.create(hit.repo.handle);
+      if (await GitStatusModel.packBytes(fs) > GitStatusModel.MAX_PACK_BYTES) {
+        StatusBar.msg(T("“{name}”: packfile git lớn hơn 300 MB — không đọc blame.", { name: hit.repo.name }), "warn");
+        return;
+      }
+      StatusBar.msg(T("Đang tính Git Blame cho “{name}”…", { name: doc.name }));
+      const commits = await git.log({ fs, dir: "/", filepath: hit.rel, depth: MAX_BLAME_DEPTH });
+      if (!commits.length) { StatusBar.msg(T("“{name}” chưa có commit nào.", { name: doc.name }), "warn"); return; }
+      const snaps = [];
+      for (const c of commits) {
+        try {
+          const { blob } = await git.readBlob({ fs, dir: "/", oid: c.oid, filepath: hit.rel });
+          snaps.push({ oid: c.oid, author: c.commit.author.name, time: c.commit.author.timestamp, message: c.commit.message, text: new TextDecoder().decode(blob) });
+        } catch { /* deleted or renamed before this commit */ }
+      }
+      const rows = GitLogBlamePure.blame(snaps, (a, b) => SeqDiff.diff(a, b, 1500));
+      const out = rows.map(r => r.short + "  " + r.date + "  " + r.author.padEnd(16).slice(0, 16) + "  " + String(r.line).padStart(4) + " | " + r.text);
+      const gi = Views.count > 1 ? Views.other(Views.focused) : Views.focused;
+      const d = Docs.create({ kind: "temp", name: doc.name + ".blame.txt", lang: "Plain Text", text: out.join("\n") + "\n", readOnly: true });
+      Views.open(d, gi, true);
+      StatusBar.msg(T("✔ Git Blame “{name}” ({n} dòng từ {c} commit).", { name: doc.name, n: rows.length, c: snaps.length }), "good");
+    } catch (e) {
+      StatusBar.msg(T("Không tính được Git Blame: {msg}", { msg: e.message }), "bad");
+    }
+  }
+
+  return { openLog, blameActive };
+})();
+// Image tab annotation layer (Snagit / Greenshot style): arrow, rect, step badge (1, 2, 3...), blur/mosaic, text, freehand pen; Undo/Redo/Clear; baked into PNG alongside ImageRedact.
+const ImageAnnotate = (() => {
+  const COLORS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#0ea5e9", "#111827"];
+  const TOOLS = [["arrow", "↗", "Mũi tên"], ["rect", "▭", "Khung chữ nhật"], ["step", "①", "Đánh số bước"], ["blur", "▦", "Làm mờ (mosaic)"], ["text", "T", "Chữ"], ["pen", "✎", "Bút vẽ tay"]];
+  const state = new WeakMap();
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function get(t) {
+    if (!state.has(t)) state.set(t, { on: false, tool: "arrow", color: COLORS[0], width: 4, items: [], redo: [], stepN: 1, canvas: null, bar: null });
+    return state.get(t);
+  }
+  const has = t => !!state.get(t)?.items.length;
+  const annotatedName = name => String(name).replace(/\.[^./\\]+$/, "") + " (annotated).png";
+
+  function drawItem(g, it, srcBmp) {
+    g.save();
+    g.strokeStyle = it.color;
+    g.fillStyle = it.color;
+    g.lineWidth = it.width;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    if (it.tool === "rect") {
+      g.strokeRect(it.x, it.y, it.w, it.h);
+    } else if (it.tool === "arrow") {
+      const dx = it.x2 - it.x1, dy = it.y2 - it.y1, ang = Math.atan2(dy, dx), head = Math.max(12, it.width * 4);
+      g.beginPath();
+      g.moveTo(it.x1, it.y1);
+      g.lineTo(it.x2, it.y2);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(it.x2, it.y2);
+      g.lineTo(it.x2 - head * Math.cos(ang - 0.45), it.y2 - head * Math.sin(ang - 0.45));
+      g.lineTo(it.x2 - head * Math.cos(ang + 0.45), it.y2 - head * Math.sin(ang + 0.45));
+      g.closePath();
+      g.fill();
+    } else if (it.tool === "pen" && it.pts.length > 1) {
+      g.beginPath();
+      g.moveTo(it.pts[0][0], it.pts[0][1]);
+      for (let i = 1; i < it.pts.length; i++) g.lineTo(it.pts[i][0], it.pts[i][1]);
+      g.stroke();
+    } else if (it.tool === "step") {
+      const r = Math.max(14, it.width * 4.2);
+      g.beginPath();
+      g.arc(it.x, it.y, r, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = "#fff";
+      g.stroke();
+      g.fillStyle = "#fff";
+      g.font = "700 " + Math.round(r * 1.15) + "px system-ui,sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(String(it.n), it.x, it.y + 1);
+    } else if (it.tool === "text") {
+      const fs = Math.max(16, it.width * 5.5);
+      g.font = "700 " + fs + "px system-ui,sans-serif";
+      g.textBaseline = "top";
+      g.lineWidth = Math.max(3, Math.round(fs / 6));
+      g.strokeStyle = "#fff";
+      g.strokeText(it.text, it.x, it.y);
+      g.fillStyle = it.color;
+      g.fillText(it.text, it.x, it.y);
+    } else if (it.tool === "blur" && srcBmp) {
+      const x = Math.max(0, Math.round(it.x)), y = Math.max(0, Math.round(it.y));
+      const w = Math.max(1, Math.round(it.w)), h = Math.max(1, Math.round(it.h));
+      const blk = Math.max(8, Math.round(Math.min(w, h) / 6));
+      const sw = Math.max(1, Math.ceil(w / blk)), sh = Math.max(1, Math.ceil(h / blk));
+      const tmp = document.createElement("canvas"); tmp.width = sw; tmp.height = sh;
+      const tg = tmp.getContext("2d");
+      tg.imageSmoothingEnabled = true;
+      tg.drawImage(srcBmp, x, y, w, h, 0, 0, sw, sh);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(tmp, 0, 0, sw, sh, x, y, w, h);
+    }
+    g.restore();
+  }
+
+  function render(t, draft = null) {
+    const s = get(t);
+    if (!s.canvas || !t.w || !t.h) return;
+    if (s.canvas.width !== t.w || s.canvas.height !== t.h) { s.canvas.width = t.w; s.canvas.height = t.h; }
+    const g = s.canvas.getContext("2d");
+    g.clearRect(0, 0, t.w, t.h);
+    const list = draft ? [...s.items, draft] : s.items;
+    for (const it of list) drawItem(g, it, t.ui.img);
+  }
+
+  function imgPoint(t, e) {
+    const r = t.ui.img.getBoundingClientRect();
+    return {
+      x: Math.min(Math.max(0, (e.clientX - r.left) * t.w / r.width), t.w),
+      y: Math.min(Math.max(0, (e.clientY - r.top) * t.h / r.height), t.h),
+    };
+  }
+
+  function ensureUi(t) {
+    const s = get(t);
+    if (s.canvas) return;
+    const c = s.canvas = el("canvas", "imt-ann");
+    c.hidden = true;
+    t.ui.wrap.append(c);
+
+    const bar = s.bar = el("div", "imt-ann-bar");
+    bar.hidden = true;
+    const toolBtns = [];
+    for (const [id, icon, tip] of TOOLS) {
+      const b = el("button", "fi-nav" + (s.tool === id ? " on" : ""), icon);
+      b.type = "button";
+      b.title = T(tip);
+      b.onclick = () => { s.tool = id; toolBtns.forEach(([k, x]) => x.classList.toggle("on", k === id)); };
+      toolBtns.push([id, b]);
+      bar.append(b);
+    }
+    const sep = el("span", "sep");
+    bar.append(sep);
+    const swatches = [];
+    for (const col of COLORS) {
+      const b = el("button", "imt-sw" + (s.color === col ? " on" : ""));
+      b.type = "button";
+      b.style.background = col;
+      b.title = col;
+      b.onclick = () => { s.color = col; swatches.forEach(x => x.classList.toggle("on", x === b)); };
+      swatches.push(b);
+      bar.append(b);
+    }
+    const wSel = el("select", "imt-lang");
+    [[2, "2px"], [4, "4px"], [6, "6px"], [10, "10px"]].forEach(([v, l]) => wSel.append(new Option(l, String(v))));
+    wSel.value = String(s.width);
+    wSel.title = T("Độ dày nét");
+    wSel.onchange = () => { s.width = +wSel.value; };
+    const undoB = el("button", "fi-nav", "↶"), redoB = el("button", "fi-nav", "↷"), clrB = el("button", "fi-nav", "🧹");
+    undoB.type = redoB.type = clrB.type = "button";
+    undoB.title = T("Hoàn tác chú thích (Ctrl+Z)"); redoB.title = T("Làm lại chú thích"); clrB.title = T("Xoá mọi chú thích");
+    undoB.onclick = () => undo(t);
+    redoB.onclick = () => redo(t);
+    clrB.onclick = () => { if (s.items.length) { s.items = []; s.redo = []; s.stepN = 1; render(t); } };
+    const doneB = el("button", "fi-nav main", "✓ " + T("Xong"));
+    doneB.type = "button";
+    doneB.onclick = () => toggle(t, false);
+    bar.append(wSel, undoB, redoB, clrB, doneB);
+    t.ui.root.insertBefore(bar, t.ui.stage);
+
+    let drag = null;
+    c.addEventListener("pointerdown", e => {
+      if (!s.on || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const pt = imgPoint(t, e);
+      if (s.tool === "step") {
+        s.items.push({ tool: "step", x: pt.x, y: pt.y, n: s.stepN++, color: s.color, width: s.width });
+        s.redo = [];
+        render(t);
+        return;
+      }
+      if (s.tool === "text") {
+        const txt = prompt(T("Nhập chữ chú thích:"));
+        if (txt && txt.trim()) {
+          s.items.push({ tool: "text", x: pt.x, y: pt.y, text: txt.trim(), color: s.color, width: s.width });
+          s.redo = [];
+          render(t);
+        }
+        return;
+      }
+      c.setPointerCapture(e.pointerId);
+      drag = s.tool === "pen" ? { tool: "pen", color: s.color, width: s.width, pts: [[pt.x, pt.y]] }
+        : s.tool === "arrow" ? { tool: "arrow", color: s.color, width: s.width, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y }
+          : { tool: s.tool, color: s.color, width: s.width, x0: pt.x, y0: pt.y, x: pt.x, y: pt.y, w: 0, h: 0 };
+    });
+    c.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const pt = imgPoint(t, e);
+      if (drag.tool === "pen") drag.pts.push([pt.x, pt.y]);
+      else if (drag.tool === "arrow") { drag.x2 = pt.x; drag.y2 = pt.y; }
+      else { drag.x = Math.min(drag.x0, pt.x); drag.y = Math.min(drag.y0, pt.y); drag.w = Math.abs(pt.x - drag.x0); drag.h = Math.abs(pt.y - drag.y0); }
+      render(t, drag);
+    });
+    const finish = () => {
+      if (!drag) return;
+      const ok = drag.tool === "pen" ? drag.pts.length > 1 : drag.tool === "arrow" ? Math.hypot(drag.x2 - drag.x1, drag.y2 - drag.y1) > 4 : drag.w > 4 && drag.h > 4;
+      if (ok) { s.items.push(drag); s.redo = []; }
+      drag = null;
+      render(t);
+    };
+    c.addEventListener("pointerup", finish);
+    c.addEventListener("pointercancel", finish);
+  }
+
+  function toggle(t, force) {
+    if (!t?.w) { StatusBar.msg(T("Mở 1 ảnh trước khi chú thích."), "warn"); return; }
+    ensureUi(t);
+    const s = get(t);
+    s.on = force ?? !s.on;
+    s.canvas.hidden = !s.on && !s.items.length;
+    s.canvas.classList.toggle("draw", s.on);
+    s.bar.hidden = !s.on;
+    if (s.on) { render(t); StatusBar.msg(T("Chế độ chú thích ảnh: kéo để vẽ mũi tên / khung / làm mờ / bút, bấm để đánh số bước / chữ.")); }
+  }
+
+  function undo(t) {
+    const s = state.get(t);
+    if (!s?.items.length) return false;
+    const it = s.items.pop();
+    s.redo.push(it);
+    if (it.tool === "step") s.stepN = Math.max(1, s.stepN - 1);
+    render(t);
+    return true;
+  }
+
+  function redo(t) {
+    const s = state.get(t);
+    if (!s?.redo.length) return false;
+    const it = s.redo.pop();
+    s.items.push(it);
+    if (it.tool === "step") s.stepN++;
+    render(t);
+    return true;
+  }
+
+  function paintOnto(g, t, bmp, r0 = { x: 0, y: 0 }) {
+    const s = state.get(t);
+    if (!s?.items.length) return;
+    g.save();
+    g.translate(-r0.x, -r0.y);
+    for (const it of s.items) drawItem(g, it, bmp);
+    g.restore();
+  }
+
+  function reset(t) {
+    const s = state.get(t);
+    if (!s) return;
+    s.items = []; s.redo = []; s.stepN = 1; s.on = false;
+    if (s.bar) s.bar.hidden = true;
+    if (s.canvas) { s.canvas.hidden = true; s.canvas.classList.remove("draw"); }
+  }
+
+  return { toggle, undo, redo, has, paintOnto, reset, annotatedName };
+})();
+// Pure SQL DDL (CREATE TABLE) parser → Mermaid erDiagram, DBML, and Go / TypeScript / C# / Java structs.
+// Supports T-SQL ([dbo].[tbl]), PostgreSQL (SERIAL/UUID/JSONB/TIMESTAMPTZ), MySQL (`tbl`), and SQLite.
+const SqlDdlPure = (() => {
+  const cleanIdent = s => String(s || "").trim().replace(/^[\["`]|[\]"`]$/g, "");
+  const cleanTable = s => cleanIdent(String(s || "").split(".").pop());
+  const pascal = s => String(s || "").replace(/[^a-zA-Z0-9]+/g, " ").trim().split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : "").join("") || "Entity";
+  const camel = s => { const p = pascal(s); return p ? p[0].toLowerCase() + p.slice(1) : p; };
+
+  function splitTopLevel(str) {
+    const out = [];
+    let cur = "", depth = 0, quote = "";
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (quote) { cur += ch; if (ch === quote && str[i - 1] !== "\\") quote = ""; continue; }
+      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; cur += ch; continue; }
+      if (ch === "(") { depth++; cur += ch; continue; }
+      if (ch === ")") { depth = Math.max(0, depth - 1); cur += ch; continue; }
+      if (ch === "," && depth === 0) { if (cur.trim()) out.push(cur.trim()); cur = ""; continue; }
+      cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  function stripComments(sql) {
+    return String(sql || "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--[^\n]*/g, "");
+  }
+
+  // Extract balanced (...) body starting at index of '('
+  function readParens(s, start) {
+    let depth = 0, quote = "";
+    for (let i = start; i < s.length; i++) {
+      const ch = s[i];
+      if (quote) { if (ch === quote && s[i - 1] !== "\\") quote = ""; continue; }
+      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+      if (ch === "(") depth++;
+      else if (ch === ")") { depth--; if (depth === 0) return { body: s.slice(start + 1, i), end: i + 1 }; }
+    }
+    return null;
+  }
+
+  function parse(sql) {
+    const clean = stripComments(sql);
+    const tables = [], fks = [];
+    const re = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(/gi;
+    let m;
+    while ((m = re.exec(clean))) {
+      const name = cleanTable(m[1]);
+      const p = readParens(clean, m.index + m[0].length - 1);
+      if (!p) continue;
+      re.lastIndex = p.end;
+      const cols = [], pkCols = new Set(), ukCols = new Set();
+      for (const raw of splitTopLevel(p.body)) {
+        const line = raw.replace(/\s+/g, " ").trim();
+        const pkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?PRIMARY\s+KEY\s*(?:CLUSTERED\s*|NONCLUSTERED\s*)?\(([^)]+)\)/i.exec(line);
+        if (pkM) { pkM[1].split(",").forEach(c => pkCols.add(cleanIdent(c.replace(/\s+(ASC|DESC)$/i, "")))); continue; }
+        const ukM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?UNIQUE\s*(?:INDEX\s+[\w$]+\s*|KEY\s+[\w$]+\s*)?\(([^)]+)\)/i.exec(line);
+        if (ukM) { ukM[1].split(",").forEach(c => ukCols.add(cleanIdent(c))); continue; }
+        const fkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(([^)]+)\)/i.exec(line);
+        if (fkM) {
+          const fromCol = cleanIdent(fkM[1].split(",")[0]), toTbl = cleanTable(fkM[2]), toCol = cleanIdent(fkM[3].split(",")[0]);
+          fks.push({ fromTable: name, fromCol, toTable: toTbl, toCol });
+          continue;
+        }
+        if (/^(?:CONSTRAINT|INDEX|KEY|CHECK|FULLTEXT|SPATIAL)\b/i.test(line)) continue;
+        const cm = /^([\["`]?[\w$]+[\]"`]?)\s+([A-Za-z0-9_]+(?:\s*\([^)]+\))?(?:\s+WITH(?:OUT)?\s+TIME\s+ZONE|\s+VARYING)?)/i.exec(line);
+        if (!cm) continue;
+        const cname = cleanIdent(cm[1]), type = cm[2].trim().replace(/\s+/g, " ");
+        const pk = /\bPRIMARY\s+KEY\b/i.test(line);
+        const uk = /\bUNIQUE\b/i.test(line);
+        const notNull = /\bNOT\s+NULL\b/i.test(line) || pk;
+        if (pk) pkCols.add(cname);
+        if (uk) ukCols.add(cname);
+        const refM = /\bREFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(([^)]+)\)/i.exec(line);
+        if (refM) fks.push({ fromTable: name, fromCol: cname, toTable: cleanTable(refM[1]), toCol: cleanIdent(refM[2]) });
+        cols.push({ name: cname, type, notNull, pk, uk });
+      }
+      for (const c of cols) {
+        if (pkCols.has(c.name)) { c.pk = true; c.notNull = true; }
+        if (ukCols.has(c.name)) c.uk = true;
+      }
+      tables.push({ name, cols });
+    }
+    const fkSet = new Set(fks.map(f => f.fromTable + "." + f.fromCol));
+    for (const t of tables) for (const c of t.cols) c.fk = fkSet.has(t.name + "." + c.name);
+    return { tables, fks };
+  }
+
+  function toMermaid(schema) {
+    const out = ["erDiagram"];
+    for (const t of schema.tables) {
+      out.push("  " + t.name.replace(/\W+/g, "_") + " {");
+      for (const c of t.cols) {
+        const typ = c.type.replace(/\s+/g, "_").replace(/[(),]/g, "");
+        const keys = [c.pk && "PK", c.fk && "FK", !c.pk && c.uk && "UK"].filter(Boolean).join(",");
+        out.push("    " + typ + " " + c.name.replace(/\W+/g, "_") + (keys ? " " + keys : ""));
+      }
+      out.push("  }");
+    }
+    for (const f of schema.fks) {
+      out.push("  " + f.toTable.replace(/\W+/g, "_") + " ||--o{ " + f.fromTable.replace(/\W+/g, "_") + ' : "' + f.fromCol + '"');
+    }
+    return out.join("\n") + "\n";
+  }
+
+  function toDbml(schema) {
+    const out = [];
+    for (const t of schema.tables) {
+      out.push("Table " + t.name + " {");
+      for (const c of t.cols) {
+        const attrs = [c.pk && "pk", c.notNull && !c.pk && "not null", c.uk && !c.pk && "unique"].filter(Boolean);
+        out.push("  " + c.name + " " + c.type.toLowerCase() + (attrs.length ? " [" + attrs.join(", ") + "]" : ""));
+      }
+      out.push("}", "");
+    }
+    for (const f of schema.fks) out.push("Ref: " + f.fromTable + "." + f.fromCol + " > " + f.toTable + "." + f.toCol);
+    return out.join("\n").trim() + "\n";
+  }
+
+  function mapType(sqlType, lang) {
+    const t = String(sqlType || "").toLowerCase();
+    const isInt = /\b(int|integer|bigint|smallint|tinyint|serial|bigserial)\b/.test(t);
+    const isFloat = /\b(decimal|numeric|float|double|real|money)\b/.test(t);
+    const isBool = /\b(bit|bool|boolean)\b/.test(t);
+    const isDate = /\b(date|time|timestamp|datetime|timestamptz)\b/.test(t);
+    const isBlob = /\b(blob|bytea|binary|varbinary)\b/.test(t);
+    if (lang === "ts") return isInt || isFloat ? "number" : isBool ? "boolean" : isBlob ? "Uint8Array" : "string";
+    if (lang === "go") return isInt ? (t.includes("big") ? "int64" : "int") : isFloat ? "float64" : isBool ? "bool" : isDate ? "time.Time" : isBlob ? "[]byte" : "string";
+    if (lang === "cs") return isInt ? (t.includes("big") ? "long" : "int") : isFloat ? "decimal" : isBool ? "bool" : isDate ? "DateTime" : isBlob ? "byte[]" : "string";
+    if (lang === "java") return isInt ? (t.includes("big") ? "Long" : "Integer") : isFloat ? "BigDecimal" : isBool ? "Boolean" : isDate ? "LocalDateTime" : isBlob ? "byte[]" : "String";
+    return "any";
+  }
+
+  function toStructs(schema, lang) {
+    const out = [];
+    for (const t of schema.tables) {
+      const name = pascal(t.name);
+      if (lang === "ts") {
+        out.push("export interface " + name + " {");
+        for (const c of t.cols) out.push("  " + camel(c.name) + (c.notNull ? "" : "?") + ": " + mapType(c.type, lang) + ";");
+        out.push("}", "");
+      } else if (lang === "go") {
+        out.push("type " + name + " struct {");
+        for (const c of t.cols) {
+          const typ = mapType(c.type, lang);
+          out.push("\t" + pascal(c.name) + " " + (c.notNull || typ.startsWith("[]") ? typ : "*" + typ) + ' `json:"' + c.name + '"`');
+        }
+        out.push("}", "");
+      } else if (lang === "cs") {
+        out.push("public class " + name + " {");
+        for (const c of t.cols) {
+          const typ = mapType(c.type, lang);
+          out.push("    public " + typ + (c.notNull ? "" : "?") + " " + pascal(c.name) + " { get; set; }");
+        }
+        out.push("}", "");
+      } else if (lang === "java") {
+        out.push("public class " + name + " {");
+        for (const c of t.cols) out.push("    private " + mapType(c.type, lang) + " " + camel(c.name) + ";");
+        out.push("}", "");
+      }
+    }
+    return out.join("\n").trim() + "\n";
+  }
+
+  return { parse, toMermaid, toDbml, toStructs };
+})();
+// SQL DDL → ERD (Mermaid / DBML) & Struct (TS / Go / C# / Java) op + 1-click ERD button from SQLite databases in PvSql.
+const SqlDdlOp = (() => {
+  const TARGETS = [["mermaid", "Mermaid erDiagram"], ["dbml", "DBML"], ["ts", "TypeScript interface"], ["go", "Go struct"], ["cs", "C# class"], ["java", "Java class"]];
+  const LANG_OF = { mermaid: "Mermaid", dbml: "DBML", ts: "TypeScript", go: "Go", cs: "C#", java: "Java" };
+
+  function generate(schema, target) {
+    if (target === "mermaid") return SqlDdlPure.toMermaid(schema);
+    if (target === "dbml") return SqlDdlPure.toDbml(schema);
+    return SqlDdlPure.toStructs(schema, target);
+  }
+
+  function run(text, c) {
+    const s = PowerTools.state(c.id, "sql-erd");
+    const target = s.target || "mermaid";
+    const schema = SqlDdlPure.parse(text);
+    if (!schema.tables.length) throw new Error(T("Không tìm thấy câu lệnh CREATE TABLE nào."));
+    const out = generate(schema, target);
+    return { text: out, view: { kind: "sql-erd", srcId: c.id, target, schema, text: out }, notes: [T("{t} bảng · {f} khoá ngoại.", { t: schema.tables.length, f: schema.fks.length })] };
+  }
+
+  function openMermaidTab(mermaidText, name = "schema-erd.mmd") {
+    const doc = Docs.create({ kind: "temp", name, lang: "Mermaid", text: mermaidText });
+    Views.open(doc, Views.focused, true);
+    OutputLink.run(doc, "preview");
+  }
+
+  return { TARGETS, LANG_OF, generate, run, openMermaidTab };
+})();
+
+const PvSqlErd = {
+  create(p) {
+    const { mk, button } = PowerUi;
+    const sel = mk("select", ""), prevB = button("", () => last && SqlDdlOp.openMermaidTab(SqlDdlPure.toMermaid(last.schema)));
+    const copyB = button("", () => last && Dom.copy(out.value).then(ok => ok && StatusBar.msg(T("✔ Đã chép."), "good")));
+    const bar = mk("div", "sql-actions"), info = mk("div", "sql-info"), out = mk("textarea", "sql-box an-out", null, { readOnly: true, rows: 16, spellcheck: false });
+    let last = null;
+    for (const [k, label] of SqlDdlOp.TARGETS) sel.append(new Option(label, k));
+    sel.onchange = () => {
+      if (!last) return;
+      PowerTools.state(last.srcId, "sql-erd").target = sel.value;
+      const src = Docs.get(last.srcId);
+      if (src) OutputLink.run(src, "sql-erd", true);
+    };
+    bar.append(sel, prevB, copyB);
+    const v = { el: mk("div", "pv-sql"), tools: [] };
+    v.el.append(bar, info, out);
+    v.labels = () => {
+      p.type.textContent = "SQL DDL → ERD / Struct";
+      prevB.textContent = T("🗺 Mở sơ đồ Mermaid");
+      copyB.textContent = T("⧉ Chép");
+    };
+    v.show = d => {
+      last = d;
+      sel.value = d.target;
+      out.value = d.text;
+      prevB.disabled = !d.schema.tables.length;
+      info.textContent = T("{t} bảng · {f} quan hệ khoá ngoại.", { t: d.schema.tables.length, f: d.schema.fks.length });
+      return true;
+    };
+    return v;
+  },
+};
+// Markdown Slide Deck Preview: splits Markdown on "---" (skipping YAML front matter & fenced code), ←/→/Space navigation, Grid Overview (G), presenter timer, theme switch (light/dark/teal), Mermaid diagrams via PreviewBridge, Print 1 slide/page.
+const PvSlides = (() => {
+  const splitSlides = md => {
+    let text = String(md || "").replace(/\r\n/g, "\n");
+    // Strip YAML front matter at top
+    if (/^---\n[\s\S]*?\n---\n?/.test(text)) text = text.replace(/^---\n[\s\S]*?\n---\n?/, "");
+    const lines = text.split("\n"), slides = [], cur = [];
+    let fence = null;
+    for (const line of lines) {
+      const fm = /^(\s*)(`{3,}|~{3,})/.exec(line);
+      if (fm) {
+        if (!fence) fence = fm[2][0];
+        else if (line.trim().startsWith(fence.repeat(3))) fence = null;
+      }
+      if (!fence && /^\s*---\s*$/.test(line)) {
+        slides.push(cur.join("\n").trim());
+        cur.length = 0;
+        continue;
+      }
+      cur.push(line);
+    }
+    const tail = cur.join("\n").trim();
+    if (tail || !slides.length) slides.push(tail);
+    return slides.filter(Boolean).length ? slides.filter(Boolean) : [""];
+  };
+
+  const fmtTime = sec => String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+
+  function create(p) {
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const btn = (text, title, fn) => { const b = mk("button", "pv-btn", text); b.type = "button"; b.title = title; b.onclick = fn; return b; };
+
+    let slides = [""], idx = 0, theme = "light", overview = false, timerSec = 0, timerOn = false, timerId = 0;
+    const root = mk("div", "pv-slides theme-light"), bar = mk("div", "sl-bar");
+    const prevB = btn("‹", T("Slide trước (←)"), () => go(idx - 1));
+    const count = mk("span", "sl-count", "1 / 1");
+    const nextB = btn("›", T("Slide sau (→ / Space)"), () => go(idx + 1));
+    const gridB = btn("⊞", T("Lưới chọn slide (G)"), () => { overview = !overview; render(); });
+    const timerB = btn("⏱ 00:00", T("Bộ đếm giờ thuyết trình (bấm để bật / tạm dừng, nhấp đúp để đặt lại)"), () => toggleTimer());
+    timerB.ondblclick = () => { timerSec = 0; timerB.textContent = "⏱ 00:00"; };
+    const themeSel = mk("select", "sl-theme");
+    [["light", "Sáng"], ["dark", "Tối"], ["teal", "Teal"]].forEach(([v, l]) => themeSel.append(new Option(T(l), v)));
+    themeSel.onchange = () => { theme = themeSel.value; root.className = "pv-slides theme-" + theme; };
+    const fsB = btn("⛶", T("Toàn màn hình"), () => { if (document.fullscreenElement) document.exitFullscreen?.(); else root.requestFullscreen?.(); });
+    const printB = btn("🖨", T("In / xuất PDF (mỗi slide 1 trang)"), () => printSlides());
+    bar.append(prevB, count, nextB, gridB, timerB, themeSel, fsB, printB);
+
+    const stage = mk("div", "sl-stage"), card = mk("div", "sl-card md"), grid = mk("div", "sl-grid");
+    const prog = mk("div", "sl-prog"), progFill = mk("div", "sl-prog-fill");
+    prog.append(progFill);
+    stage.tabIndex = 0;
+    stage.append(card, grid);
+    root.append(bar, stage, prog);
+
+    function toggleTimer() {
+      timerOn = !timerOn;
+      if (timerOn) timerId = setInterval(() => { timerSec++; timerB.textContent = "⏱ " + fmtTime(timerSec); }, 1000);
+      else clearInterval(timerId);
+    }
+
+    function renderMdInto(target, src) {
+      const nodes = MdRender.parse(src || "", { diagram: info => PreviewKind.fence(info) });
+      const built = nodes.map(n => {
+        if (n.t === "diagram") {
+          const fig = mk("figure", "md-diagram");
+          fig.append(mk("pre", "md-diagram-wait", "⏳ " + n.engine + "…"));
+          PreviewBridge.render(n.engine, n.code, PreviewKind.config(n.engine)).then(res => {
+            const svg = SvgSanitizer.clean(res.svg);
+            if (svg) fig.replaceChildren(svg);
+          }).catch(e => { fig.replaceChildren(mk("pre", "md-diagram-err", "⚠ " + e.message)); });
+          return fig;
+        }
+        return PvMarkdown.build(n);
+      });
+      target.replaceChildren(...built);
+    }
+
+    function render() {
+      count.textContent = (idx + 1) + " / " + slides.length;
+      prevB.disabled = idx <= 0;
+      nextB.disabled = idx >= slides.length - 1;
+      progFill.style.width = ((idx + 1) / slides.length * 100) + "%";
+      card.hidden = overview;
+      grid.hidden = !overview;
+      if (overview) {
+        grid.replaceChildren(...slides.map((s, i) => {
+          const t = mk("button", "sl-thumb" + (i === idx ? " on" : ""));
+          t.type = "button";
+          const first = s.split("\n").find(l => l.trim()) || ("Slide " + (i + 1));
+          t.append(mk("small", "", String(i + 1)), mk("div", "sl-thumb-t", first.replace(/^#+\s*/, "").slice(0, 60)));
+          t.onclick = () => { idx = i; overview = false; render(); };
+          return t;
+        }));
+      } else {
+        renderMdInto(card, slides[idx]);
+      }
+    }
+
+    const go = n => { idx = Math.max(0, Math.min(n, slides.length - 1)); render(); };
+
+    stage.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(idx + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(idx - 1); }
+      else if (e.key === "Home") { e.preventDefault(); go(0); }
+      else if (e.key === "End") { e.preventDefault(); go(slides.length - 1); }
+      else if (e.key.toLowerCase() === "g") { e.preventDefault(); overview = !overview; render(); }
+      else if (e.key === "Escape" && overview) { overview = false; render(); }
+    });
+
+    function printSlides() {
+      const box = $("printOut");
+      box.replaceChildren();
+      box.className = "print-slides";
+      for (const s of slides) {
+        const pg = mk("div", "print-slide md");
+        renderMdInto(pg, s);
+        box.append(pg);
+      }
+      setTimeout(() => { window.print(); box.className = ""; }, 250);
+    }
+
+    return {
+      el: root,
+      tools: [],
+      labels() { p.type.textContent = T("Trình chiếu Markdown"); },
+      show(d) {
+        slides = splitSlides(d.text);
+        if (idx >= slides.length) idx = slides.length - 1;
+        render();
+        return true;
+      },
+      destroy() { clearInterval(timerId); },
+    };
+  }
+
+  function run(text) {
+    return { text, view: { kind: "slides", text } };
+  }
+
+  return { create, run, splitSlides };
+})();
+// Pure 3-way diff & merge (diff3 style): compares Ours and Theirs against a common Base using Myers line diff.
+// Returns hunks { kind: "eq" | "ours" | "theirs" | "both-same" | "conflict", base, ours, theirs } and helper to render merged text.
+const ThreeWayPure = (() => {
+  const split = text => {
+    const s = String(text || "").replace(/\r\n/g, "\n");
+    return s.length ? s.split("\n") : [];
+  };
+
+  // Convert SeqDiff ops (eq/del/ins) against base into a per-base-line edit map: edits[baseIdx] = { del, ins[] } plus trailing ins at index base.length.
+  function editsFromOps(base, side, ops) {
+    const edits = [];
+    for (let i = 0; i <= base.length; i++) edits.push({ keep: true, ins: [] });
+    let bi = 0;
+    for (const op of ops) {
+      if (op.op === "eq") { bi = op.a + 1; }
+      else if (op.op === "del") { edits[op.a].keep = false; bi = op.a + 1; }
+      else if (op.op === "ins") { edits[bi].ins.push(side[op.b]); }
+    }
+    return edits;
+  }
+
+  const arrEq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+  // diffFn(arrA, arrB) → ops from SeqDiff.diff
+  function merge(baseText, oursText, theirsText, diffFn) {
+    const base = split(baseText), ours = split(oursText), theirs = split(theirsText);
+    const opsO = diffFn(base, ours);
+    const opsT = diffFn(base, theirs);
+    if (!opsO || !opsT) {
+      return {
+        overflow: true,
+        conflicts: 1,
+        hunks: [{ id: 0, kind: "conflict", base, ours, theirs, pick: "ours" }],
+      };
+    }
+    const eO = editsFromOps(base, ours, opsO);
+    const eT = editsFromOps(base, theirs, opsT);
+
+    // Group contiguous base indices (plus virtual trailing slot base.length) where either side differs.
+    const hunks = [];
+    let i = 0, id = 0;
+    while (i <= base.length) {
+      const sameAt = k => {
+        const a = eO[k], b = eT[k];
+        return a.keep && b.keep && !a.ins.length && !b.ins.length;
+      };
+      if (i < base.length && sameAt(i)) {
+        const start = i;
+        while (i < base.length && sameAt(i)) i++;
+        const lines = base.slice(start, i);
+        hunks.push({ id: id++, kind: "eq", base: lines, ours: lines, theirs: lines, pick: "base" });
+        continue;
+      }
+      if (i === base.length && !eO[i].ins.length && !eT[i].ins.length) break;
+      const bLines = [], oLines = [], tLines = [];
+      let changedO = false, changedT = false;
+      do {
+        if (eO[i].ins.length) { oLines.push(...eO[i].ins); changedO = true; }
+        if (eT[i].ins.length) { tLines.push(...eT[i].ins); changedT = true; }
+        if (i < base.length) {
+          bLines.push(base[i]);
+          if (eO[i].keep) oLines.push(base[i]); else changedO = true;
+          if (eT[i].keep) tLines.push(base[i]); else changedT = true;
+        }
+        i++;
+      } while (i < base.length && !sameAt(i));
+
+      let kind = "eq", pick = "base";
+      if (changedO && !changedT) { kind = "ours"; pick = "ours"; }
+      else if (!changedO && changedT) { kind = "theirs"; pick = "theirs"; }
+      else if (changedO && changedT) {
+        if (arrEq(oLines, tLines)) { kind = "both-same"; pick = "ours"; }
+        else { kind = "conflict"; pick = "conflict"; }
+      }
+      hunks.push({ id: id++, kind, base: bLines, ours: oLines, theirs: tLines, pick });
+    }
+    return { overflow: false, hunks, conflicts: hunks.filter(h => h.kind === "conflict").length };
+  }
+
+  function render(hunks, labels = { ours: "OURS", theirs: "THEIRS" }) {
+    const out = [];
+    for (const h of hunks) {
+      if (h.pick === "base") out.push(...h.base);
+      else if (h.pick === "ours") out.push(...h.ours);
+      else if (h.pick === "theirs") out.push(...h.theirs);
+      else if (h.pick === "both") out.push(...h.ours, ...h.theirs);
+      else out.push("<<<<<<< " + labels.ours, ...h.ours, "=======", ...h.theirs, ">>>>>>> " + labels.theirs);
+    }
+    return out.join("\n");
+  }
+
+  return { merge, render };
+})();
+// Interactive 3-way Diff / Merge dialog: pick Base / Ours / Theirs from any open tab (or editable text), resolve conflicts per hunk, preview merged output, open as a new tab or copy.
+const ThreeWayMerge = (() => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function open() {
+    const docs = Docs.list().filter(d => !Docs.isList(d) && d.kind !== "clone");
+    const dlg = el("dialog", "qp twm-dlg");
+    dlg.setAttribute("aria-label", T("So sánh / Merge 3 chiều"));
+
+    const head = el("div", "menu-head", T("So sánh / Merge 3 chiều (Base · Ours · Theirs)"));
+    const pickBar = el("div", "twm-picks");
+    const mkSel = (label, idx) => {
+      const w = el("label", "mr-field"), s = el("select", "");
+      for (const d of docs) s.append(new Option(TabStrip.ICON[d.kind] + " " + d.name, d.id));
+      if (docs[idx]) s.value = docs[idx].id;
+      w.append(el("span", "", T(label)), s);
+      return { w, s };
+    };
+    const pBase = mkSel("Base (Gốc)", 0), pOurs = mkSel("Ours (Trái)", 1), pTheirs = mkSel("Theirs (Phải)", 2);
+    const runB = el("button", "main", T("⇄ So sánh 3 chiều"));
+    const allOursB = el("button", "", T("Lấy hết Trái")), allTheirsB = el("button", "", T("Lấy hết Phải"));
+    const copyB = el("button", "", T("⧉ Chép kết quả")), openB = el("button", "", T("⇢ Mở thành tab"));
+    const closeB = el("button", "", T("Đóng"));
+    pickBar.append(pBase.w, pOurs.w, pTheirs.w, runB);
+
+    const status = el("div", "sql-info"), body = el("div", "twm-body"), out = el("textarea", "sql-box twm-out", null, { readOnly: true, rows: 8, spellcheck: false });
+    const acts = el("div", "pw-acts");
+    acts.append(allOursB, allTheirsB, copyB, openB, closeB);
+    dlg.append(head, pickBar, status, body, el("div", "rp-none", T("Kết quả merge xem trước:")), out, acts);
+    document.body.append(dlg);
+
+    let res = null;
+    const nameOf = s => Docs.get(s.value)?.name || "?";
+    const textOf = s => { const d = Docs.get(s.value); return d ? Docs.text(d) : ""; };
+
+    function updateOut() {
+      if (!res) return;
+      out.value = ThreeWayPure.render(res.hunks, { ours: nameOf(pOurs.s), theirs: nameOf(pTheirs.s) });
+      const left = res.hunks.filter(h => h.pick === "conflict").length;
+      status.textContent = left ? T("⚠ Còn {n} conflict chưa chọn cách gộp.", { n: left }) : T("✔ Không còn conflict — sẵn sàng mở thành tab.");
+    }
+
+    function drawHunks() {
+      body.replaceChildren();
+      if (!res) return;
+      for (const h of res.hunks) {
+        if (h.kind === "eq") {
+          const pre = el("pre", "twm-eq", h.base.length > 6 ? h.base.slice(0, 2).join("\n") + "\n  … (" + (h.base.length - 4) + " lines) …\n" + h.base.slice(-2).join("\n") : h.base.join("\n"));
+          body.append(pre);
+          continue;
+        }
+        const box = el("div", "twm-hunk twm-" + h.kind);
+        const hbar = el("div", "twm-hbar");
+        const tag = h.kind === "conflict" ? "CONFLICT" : h.kind === "ours" ? "OURS" : h.kind === "theirs" ? "THEIRS" : "BOTH SAME";
+        hbar.append(el("b", "", tag));
+        const pick = (mode, label) => {
+          const b = el("button", "twm-pbtn" + (h.pick === mode ? " on" : ""), T(label));
+          b.type = "button";
+          b.onclick = () => { h.pick = mode; drawHunks(); updateOut(); };
+          return b;
+        };
+        hbar.append(pick("ours", "← Trái"), pick("theirs", "→ Phải"), pick("both", "⇄ Cả hai"), pick("base", "↺ Base"));
+        const cols = el("div", "twm-cols");
+        cols.append(el("pre", "twm-col", h.ours.join("\n")), el("pre", "twm-col twm-base", h.base.join("\n")), el("pre", "twm-col", h.theirs.join("\n")));
+        box.append(hbar, cols);
+        body.append(box);
+      }
+      updateOut();
+    }
+
+    function compute() {
+      res = ThreeWayPure.merge(textOf(pBase.s), textOf(pOurs.s), textOf(pTheirs.s), (a, b) => SeqDiff.diff(a, b, 3000));
+      drawHunks();
+    }
+
+    runB.onclick = compute;
+    allOursB.onclick = () => { if (!res) return; res.hunks.forEach(h => { if (h.kind === "conflict") h.pick = "ours"; }); drawHunks(); };
+    allTheirsB.onclick = () => { if (!res) return; res.hunks.forEach(h => { if (h.kind === "conflict") h.pick = "theirs"; }); drawHunks(); };
+    copyB.onclick = () => Dom.copy(out.value).then(ok => ok && StatusBar.msg(T("✔ Đã chép kết quả merge."), "good"));
+    openB.onclick = () => {
+      const d = Docs.create({ kind: "temp", name: "merged.txt", text: out.value + "\n" });
+      Views.open(d, Views.focused, true);
+      dlg.close();
+      StatusBar.msg(T("✔ Đã mở kết quả merge 3 chiều thành tab mới."), "good");
+    };
+    closeB.onclick = () => dlg.close();
+    dlg.addEventListener("close", () => dlg.remove());
+
+    dlg.showModal();
+    if (docs.length >= 2) compute();
+  }
+
+  return { open };
 })();

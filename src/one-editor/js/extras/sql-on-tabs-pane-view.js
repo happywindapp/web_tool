@@ -9,10 +9,10 @@ const PvSql = {
   create(p) {
     const { mk, button } = PowerUi, CELL = 300;
     const box = mk("textarea", "sql-box", null, { spellcheck: false, rows: 4, autocomplete: "off" });
-    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
+    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, stopB, csvB, jsonB, tabB, linkB);
+    actions.append(runB, stopB, csvB, jsonB, tabB, erdB, linkB);
     const tables = mk("div", "sql-tables"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid");
     const v = { el: mk("div", "pv-sql"), tools: [], last: null };
     v.el.append(tables, box, actions, info, grid);
@@ -31,6 +31,14 @@ const PvSql = {
         const doc = Docs.create({ kind: "temp", name: "query-result.csv", lang: "CSV", text: await SqlOp.exportText("csv", v.last?.srcId) });
         Views.open(doc, Views.other(Views.where(p.doc)), true);
       } catch (e) { StatusBar.msg(T("Không mở được thành tab: {msg}", { msg: e.message }), "bad"); }
+    }
+
+    function drawErd() {
+      if (!v.last?.schema?.length) return;
+      const ddl = v.last.schema.map(t => t.sql).filter(Boolean).join(";\n\n") + ";";
+      const parsed = SqlDdlPure.parse(ddl);
+      if (!parsed.tables.length) { StatusBar.msg(T("Không tìm thấy CREATE TABLE để vẽ ERD."), "warn"); return; }
+      SqlDdlOp.openMermaidTab(SqlDdlPure.toMermaid(parsed), "sqlite-erd.mmd");
     }
 
     function tableList(d) {
@@ -92,6 +100,7 @@ const PvSql = {
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải kết quả (tới 100.000 dòng)");
       jsonB.textContent = "⬇ JSON"; jsonB.title = T("Tải kết quả (tới 100.000 dòng)");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở kết quả (tới 100.000 dòng) thành tab CSV");
+      erdB.textContent = T("🗺 Vẽ ERD"); erdB.title = T("Sinh sơ đồ Mermaid erDiagram từ các bảng hiện tại");
       linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ: các tab dữ liệu + câu SQL");
       box.placeholder = T("SELECT … FROM bảng — Ctrl+Enter để chạy");
       if (v.last) render();

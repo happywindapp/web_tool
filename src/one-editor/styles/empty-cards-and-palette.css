@@ -1,0 +1,17 @@
+/* Smart Command Palette (pins / recent / category chips), Empty View quick cards, and live Math Scratchpad inline results */
+.qp-chips { display:flex; flex-wrap:wrap; gap:4px; padding:6px 10px; border-bottom:1px solid var(--line); }
+.qp-chip { font-size:calc(11px * var(--ui-k, 1)); padding:2px 7px; border-radius:999px; border:1px solid var(--line); background:var(--btn); color:var(--ink); cursor:pointer; }
+.qp-chip.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+.qp-pin { margin-left:6px; background:none; border:0; cursor:pointer; font-size:calc(13px * var(--ui-k, 1)); color:var(--muted); padding:0 4px; opacity:.55; }
+.qp-pin:hover, .qp-pin.on { opacity:1; color:#eab308; }
+#qpList li .qp-sec { font-size:calc(10px * var(--ui-k, 1)); text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:4px 8px; }
+#qpList li.qp-head { pointer-events:none; background:transparent; font-size:calc(10px * var(--ui-k, 1)); font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding:6px 10px 2px; border-bottom:0; }
+
+.empty-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; max-width:560px; margin:14px auto 0; padding:0 12px; }
+.empty-card { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; font-size:calc(12.5px * var(--ui-k, 1)); transition:border-color .12s, background .12s; }
+.empty-card:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 8%, var(--panel)); }
+.empty-card b { font-size:calc(12.5px * var(--ui-k, 1)); }
+.empty-card small { color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); }
+
+.calc-res { display:inline-block; margin-left:1.5em; padding:0 6px; border-radius:4px; font-size:.92em; font-weight:600; color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, transparent); cursor:pointer; user-select:none; }
+.calc-res:hover { background:color-mix(in srgb, var(--acc) 22%, transparent); }

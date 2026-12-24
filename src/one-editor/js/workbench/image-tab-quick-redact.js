@@ -18,7 +18,7 @@ const ImageRedact = (() => {
     paint(t);
   }
   const clear = t => { t.red = []; paint(t); };
-  const reset = t => { t.red = []; t.ui.red.replaceChildren(); };
+  const reset = t => { t.red = []; t.ui.red.replaceChildren(); if (typeof ImageAnnotate !== "undefined") ImageAnnotate.reset(t); };
 
   async function quick(t) {
     if (!await ImageText.ensure(t)) return;
@@ -58,6 +58,7 @@ const ImageRedact = (() => {
     const bmp = await createImageBitmap(t.blob, { imageOrientation: "from-image" }), r0 = cut || { x: 0, y: 0, w: bmp.width, h: bmp.height };
     const c = Object.assign(document.createElement("canvas"), { width: r0.w, height: r0.h }), g = c.getContext("2d");
     g.drawImage(bmp, -r0.x, -r0.y);
+    if (typeof ImageAnnotate !== "undefined") ImageAnnotate.paintOnto(g, t, bmp, r0);
     bmp.close();
     g.fillStyle = "#000";
     for (const r of all(t)) g.fillRect(r.x - r0.x, r.y - r0.y, r.w, r.h);
