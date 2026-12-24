@@ -33,10 +33,10 @@ const GitPanel = (() => {
   }
 
   const row = (r, it) => L.row([it.name, el("small", "sx-path gt-dir", it.dir ? "  " + it.dir : "")], { title: it.path, onclick: () => openFile(r, it),
-    acts: it.code === "m" || it.code === "d" ? [L.act("≠", T("So sánh với bản HEAD (chỉ đọc)"), () => diff(r, it))] : [] });
+    acts: it.code === "m" || it.code === "d" ? [L.act("≠", T("So sánh với bản HEAD (chỉ đọc)"), () => diff(r, it)), L.act("🕘", T("Lịch sử Git của file này"), () => GitHistoryTab.open(r.node, it.path))] : [] });
 
   function repoEl(r) {
-    const res = r.result, logB = L.act("🕘", T("Xem lịch sử commit (Git Log, chỉ đọc)"), () => PowerTools.use(() => GitLogBlame.openLog(r.node)));
+    const res = r.result, logB = L.act("🕘", T("Xem lịch sử commit (chỉ đọc)"), () => GitHistoryTab.open(r.node));
     const more = L.act("⋯", T("Sao chép lệnh TortoiseGit (Commit, Show log, Pull, Push, Sync…)"), e => { const b = e.currentTarget.getBoundingClientRect(); TortoiseCmd.show(r.node, b.left, b.bottom); });
     const head = res ? GitChanges.head(res.branch, res.oid) : "…", n = res ? GitChanges.count(res.files) : 0;
     let items;
@@ -71,5 +71,5 @@ const GitPanel = (() => {
     SidePanels.register("git", { show, hide: () => GitStatus.watch(false) });
   }
 
-  return { init, render };
+  return { init, render, openFile };
 })();

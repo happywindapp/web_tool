@@ -20,6 +20,7 @@ const PasteDetect = (() => {
     if (/^curl(?:\.exe)?\s/i.test(t)) return { kind: "curl", label: "lệnh cURL", lang: "Shell", op: "curl-convert" };
     if (/^(?:[^\n]*?[\x01|^])?8=FIX[\w.]*[\x01|^][\s\S]*?35=/.test(t.slice(0, 2000))) return { kind: "fix", label: "message FIX", lang: "FIX", op: "fix-detail" };
     if (/^\{1:F0\d/.test(t)) return { kind: "swift", label: "SWIFT MT (ISO 15022)", lang: "SWIFT MT", op: "swift-detail" };
+    if (!one && /\bLOG:[^\n]{0,120}\bexecute [^\n:]{1,80}: /.test(t) && /\bDETAIL:\s{1,4}parameters: \$1/i.test(t) || /\bsp_executesql\]?\s{1,20}(?:@\w{1,40}\s{0,4}=\s{0,4})?N?'/i.test(t) || /\[Parameters=\[[@:$]?\w/.test(t) || /==>\s{1,4}Preparing: /.test(t) || / -- PARAMETERS: \[/.test(t)) return { kind: "sqllog", label: "log SQL kèm tham số", op: "sql-inline-params" };
     if (/^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)/m.test(t.slice(0, 4000)) || /^\{\s*"(?:openapi|swagger)"\s*:\s*"[23]\./.test(t)) return { kind: "openapi", label: "OpenAPI / Swagger", lang: t[0] === "{" ? "JSON" : "YAML", op: "openapi-doc" };
     if (/^\{\s*"log"\s*:\s*\{/.test(t) && /"entries"\s*:\s*\[/.test(t)) return { kind: "har", label: "HAR (log mạng DevTools)", lang: "JSON", op: "har" };
     if (one && /^https?:\/\/\S+\?\S+=/.test(t) && t.length >= 60) return { kind: "url", label: "URL có query", op: "url-parts" };

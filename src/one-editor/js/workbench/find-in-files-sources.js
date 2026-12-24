@@ -40,8 +40,8 @@ const FindSources = (() => {
     }
   }
 
-  // → async iterable of { key, name, path, icon, doc | node, text }.
-  async function* items({ folder, heavy }, st) {
+  // → async iterable of { key, name, path, icon, doc | node, file, text }. known(node, file) → true: the caller has this version already, its text is not read.
+  async function* items({ folder, heavy, known }, st) {
     const list = docs(), open = list.filter(d => d.kind === "file" && (d.handle || d.file));
     for (const doc of list) {
       let text = Docs.text(doc);
@@ -58,15 +58,16 @@ const FindSources = (() => {
     for await (const node of walk(root, heavy, st)) {
       if (++walked > FindCore.LIMITS.files) { st.capped = true; return; }
       if (FindCore.binaryName(node.name)) { st.binary++; continue; }
-      let text = null;
+      let text = null, file;
       try {
-        const { file } = await node.read();
+        ({ file } = await node.read());
         if (await isOpen(node, file, open)) continue;
+        if (known?.(node, file)) { st.files++; continue; }
         text = await textOf(file, st);
       } catch (e) { failed(st, node.path, e); }
       if (text == null) continue;
       st.files++;
-      yield { key: "fs:" + node.path, name: node.name, path: node.path, icon: "📄", node, text };
+      yield { key: "fs:" + node.path, name: node.name, path: node.path, icon: "📄", node, file, text };
     }
   }
 

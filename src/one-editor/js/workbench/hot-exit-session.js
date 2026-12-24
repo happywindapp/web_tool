@@ -20,6 +20,7 @@ const HotExit = (() => {
     image: d.kind === "image" ? ImageTab.saved(d) : undefined,
     pdf: d.kind === "pdf" ? PdfTab.saved(d) : undefined,
     archive: d.kind === "archive" ? ArchiveTab.saved(d) : undefined,
+    githist: d.kind === "githist" ? GitHistoryTab.saved(d) : undefined,
   });
 
   async function flush() {
@@ -56,6 +57,7 @@ const HotExit = (() => {
       if (r.kind === "image") ImageTab.adopt(d, r.image);
       if (r.kind === "pdf") PdfTab.adopt(d, r.pdf);
       if (r.kind === "archive") ArchiveTab.adopt(d, r.archive);
+      if (r.kind === "githist") GitHistoryTab.adopt(d, r.githist);
       const s = r.sealed;
       if (r.kind === "note" && s && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string") Object.assign(d, { sealed: { salt: s.salt, iv: s.iv, ct: s.ct, it: Number.isInteger(s.it) ? s.it : 310000 }, readOnly: true, text: T("🔒 Ghi chú đã khoá — Command Palette → “Ghi chú: mở khoá…” để nhập mật khẩu.") });
     }

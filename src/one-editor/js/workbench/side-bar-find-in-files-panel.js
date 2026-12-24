@@ -27,6 +27,8 @@ const SideBar = (() => {
       catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: g.name, msg: e.message }), "bad"); return; }
       if (!g.doc) return;
     }
+    // A tab restored after F5 is still empty: read it first, or the late text would drop the position.
+    if (g.doc.stale) { await FileOpen.reload(g.doc, true); if ((g.doc.stale && !g.doc.reloading) || !Docs.get(g.doc.id)) return; }
     Views.revealLine(g.doc, hit.line);
     const v = Views.activeView(), d = v.state.doc, ln = d.line(Math.min(hit.line, d.lines)), from = Math.min(ln.from + hit.col, ln.to);
     v.dispatch({ selection: { anchor: from, head: Math.min(from + hit.to - hit.from, d.length) } });

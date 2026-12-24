@@ -65,6 +65,8 @@ const ExplorerMenu = (() => {
     out.push(sep(), Tags.entry([node], head));
     if (node.handle) out.push(E(T("Ghim / bỏ ghim"), "", () => Pinned.toggleHandle(node.handle)));
     else if (node.remote && !node.parent && node.link) out.push(E(T("Ghim / bỏ ghim"), "", () => Pinned.toggleCloud(node)));
+    const repo = node.handle && GitStatus.repoOf(node);
+    if (repo && (!node.dir || repo.node === node)) out.push(E(node.dir ? T("Lịch sử Git…") : T("Lịch sử Git của file này"), "", () => GitHistoryTab.openNode(node)));
     if (node.webUrl) out.push(E(T("Mở trên OneDrive web"), "", () => window.open(node.webUrl, "_blank", "noopener")));
     out.push(...tail(node, head));
     return tidy(out);

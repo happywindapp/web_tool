@@ -1465,7 +1465,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   </form>
 </dialog>
 <dialog id="qp" class="qp" aria-label="Command Palette">
-  <input id="qpInput" type="text" spellcheck="false" autocomplete="off" placeholder="Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)">
+  <input id="qpInput" type="text" spellcheck="false" autocomplete="off" placeholder="Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)">
   <ul id="qpList" role="listbox" data-i18n-skip></ul>
 </dialog>
 <div id="printOut" data-i18n-skip></div>
@@ -2744,7 +2744,7 @@ I18n.add({
   "◫ Tỷ lệ…": "◫ Ratio…", "Tỷ lệ view: {r}": "View ratio: {r}",
   "Tỷ lệ view 50:50 · 25:75 · 75:25 — 2 cột, 1x2, 2x1, 2×2: độ rộng cột · 3 cột: 25:25:50 / 50:25:25 · 2 hàng: chiều cao (1 view ⇒ chuyển sang 2 cột)": "View ratio 50:50 · 25:75 · 75:25 — 2 columns, 1x2, 2x1, 2×2: column widths · 3 columns: 25:25:50 / 50:25:25 · 2 rows: heights (1 view ⇒ switches to 2 columns)",
   "Command Palette — mọi lệnh và phím tắt (Ctrl+Shift+P; Ctrl+P mở nhanh, Ctrl+R symbol, Ctrl+G dòng)": "Command Palette — every command and shortcut (Ctrl+Shift+P; Ctrl+P Quick Open, Ctrl+R symbol, Ctrl+G line)",
-  "Chuyển tab đang mở sang view kế tiếp": "Move the active tab to the next view", "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, : line, file@symbol, file:line, #word)",
+  "Chuyển tab đang mở sang view kế tiếp": "Move the active tab to the next view", "Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, %symbol in the folder, : line, file@symbol, file:line, #word)",
   "Thoát chế độ Zen (Alt+Shift+Z)": "Leave Zen mode (Alt+Shift+Z)",
   "… chỉ hiện {shown} byte đầu trong tổng {total} byte.": "… only the first {shown} of {total} bytes are shown.",
   "Hiện Explorer": "Show Explorer",
@@ -3289,7 +3289,7 @@ I18n.add({
   "Emmet + ô màu CSS (Ctrl+E)": "Emmet + CSS colour swatches (Ctrl+E)", "Outline + breadcrumbs (Markdown)": "Outline + breadcrumbs (Markdown)",
   "Đã huỷ mở link có mật khẩu.": "Opening the password link was cancelled.", "Thử lại:": "Try again:",
   // Goto Anything
-  "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, : line, file@symbol, file:line, #word)",
+  "Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, %symbol in the folder, : line, file@symbol, file:line, #word)",
   "Gõ từ cần tìm trong tab sau dấu #": "Type the word to find in the tab after #", "{name} — tới dòng {n}": "{name} — go to line {n}",
   // Markup
   "Outline — hàm, class, tiêu đề của tab đang mở": "Outline — functions, classes, headings of the open tab", "Lọc symbol…": "Filter symbols…",
@@ -4742,7 +4742,6 @@ I18n.add({
   "Mở xem file nén (.zip / .tar.gz)…": "Browse archive (.zip / .tar.gz)…",
   "Chuột phải file .zip / .tar.gz trong Explorer → “Mở xem file nén”.": "Right-click a .zip / .tar.gz file in Explorer → “Browse archive”.",
   "🛡 Ẩn danh dữ liệu nhất quán (trước khi hỏi AI)…": "🛡 Anonymize data consistently (before asking AI)…",
-  "Git: xem lịch sử commit gần đây (Log)…": "Git: view recent commit history (Log)…",
   "Git: xem Blame từng dòng của tab đang mở…": "Git: view line-by-line Blame for active tab…",
   "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…": "Image: annotate screenshot (arrows, boxes, steps, blur)…",
   "Mở 1 tab ảnh trước khi chú thích.": "Open an image tab before annotating.",
@@ -4752,7 +4751,6 @@ I18n.add({
   "So sánh / Merge 3 chiều (Base · Ours · Theirs)…": "3-way Diff / Merge (Base · Ours · Theirs)…",
   "Mở xem file nén": "Browse archive",
   "Đổi tên hàng loạt…": "Multi-rename…",
-  "Xem lịch sử commit (Git Log, chỉ đọc)": "View commit history (Git Log, read-only)",
   "Chú thích ảnh chụp (mũi tên, khung, đánh số bước, làm mờ, chữ)": "Annotate screenshot (arrows, boxes, numbered steps, blur, text)",
   "✔ Đã lưu ảnh “{name}”.": "✔ Saved image “{name}”.",
   "Tất cả": "All",
@@ -4765,6 +4763,39 @@ I18n.add({
   "📁 Mở folder": "📁 Open folder",
   "🧮 Scratchpad tính toán": "🧮 Math Scratchpad",
   "🔍 Tìm trong file": "🔍 Find in files",
+});
+// English strings of phase 19 used by the main file: op labels, commands, demo labels, paste detection.
+I18n.add({
+  "Log SQL → SQL chạy được": "SQL log → runnable SQL",
+  "log SQL kèm tham số": "a SQL log with parameters",
+  "Log SQL → SQL chạy được: 6 dạng log": "SQL log → runnable SQL: 6 log formats",
+  "Log SQL thiếu tham số / bị che / bị cắt (báo ⚠)": "SQL log with missing / masked / cut parameters (⚠)",
+  "Log SQL → SQL chạy được (thay tham số vào câu lệnh)": "SQL log → runnable SQL (put the parameters into the statement)",
+  "Mẫu + bảng → text": "Template + table → text",
+  "Mẫu + bảng dữ liệu → nhiều đoạn text (1 tab hoặc ZIP mỗi dòng 1 file)": "Template + data table → text for every row (1 tab, or a ZIP with one file per row)",
+  "Mẫu SQL + bảng CSV → nhiều câu INSERT": "SQL template + CSV table → many INSERTs",
+  "Mẫu lỗi: sai tên cột, sai bộ lọc, thiếu }}": "Broken template: wrong column, wrong filter, missing }}",
+  "Gom mẫu log + so 2 log: 1 lỗi mới, 1 mẫu tăng": "Log patterns + compare 2 logs: 1 new error, 1 pattern up",
+  "Gom mẫu log không có giờ, thiếu log để so (báo ⚠)": "Log patterns without times, baseline log missing (⚠)",
+  "Gom mẫu log + so 2 log": "Log patterns + compare 2 logs",
+  "Gom mẫu log (log pattern) + so với log gốc: Mới / Mất / Tăng / Giảm": "Log patterns + compare with a baseline log: New / Gone / Up / Down",
+  "Lịch sử Git của file này": "Git history of this file",
+  "Git: lịch sử commit + so 2 nhánh / tag…": "Git: commit history + compare 2 branches / tags…",
+  "Lịch sử Git…": "Git history…",
+  "Xem lịch sử commit (chỉ đọc)": "Show the commit history (read-only)",
+  "Đang nạp lịch sử Git…": "Loading the Git history…",
+  "File nén": "Archive",
+  "Lịch sử Git": "Git history",
+  "Lịch sử Git — chỉ đọc, không ghi gì vào repo": "Git history — read-only, nothing is written to the repo",
+  "⎇ Lịch sử Git của file này…": "⎇ Git history of this file…",
+  "Đi tới định nghĩa (Go to definition)": "Go to definition",
+  "Quay lại vị trí trước khi nhảy": "Go back to the position before the jump",
+  "Tìm nơi dùng từ dưới con trỏ (nguyên từ, trong các file)": "Find usages of the word at the cursor (whole word, in files)",
+  "Tìm symbol trong cả folder (%)": "Find a symbol in the whole folder (%)",
+  "Đang nạp bộ tìm symbol…": "Loading the symbol search…",
+  "Không quét được symbol: {msg}": "Could not scan symbols: {msg}",
+  "Symbol cả folder + Alt+F12: 3 tab JS / SQL / CSS": "Folder symbols + Alt+F12: 3 tabs JS / SQL / CSS",
+  "Go to definition: tên trùng, tên không có định nghĩa": "Go to definition: duplicate names, a name without a definition",
 });
 // Vietnamese for CodeMirror's own UI (search panel, go to line, folding); CodeMirror keys its phrases by the English text.
 const CM_PHRASES_VI = {
@@ -6178,6 +6209,7 @@ const PasteDetect = (() => {
     if (/^curl(?:\.exe)?\s/i.test(t)) return { kind: "curl", label: "lệnh cURL", lang: "Shell", op: "curl-convert" };
     if (/^(?:[^\n]*?[\x01|^])?8=FIX[\w.]*[\x01|^][\s\S]*?35=/.test(t.slice(0, 2000))) return { kind: "fix", label: "message FIX", lang: "FIX", op: "fix-detail" };
     if (/^\{1:F0\d/.test(t)) return { kind: "swift", label: "SWIFT MT (ISO 15022)", lang: "SWIFT MT", op: "swift-detail" };
+    if (!one && /\bLOG:[^\n]{0,120}\bexecute [^\n:]{1,80}: /.test(t) && /\bDETAIL:\s{1,4}parameters: \$1/i.test(t) || /\bsp_executesql\]?\s{1,20}(?:@\w{1,40}\s{0,4}=\s{0,4})?N?'/i.test(t) || /\[Parameters=\[[@:$]?\w/.test(t) || /==>\s{1,4}Preparing: /.test(t) || / -- PARAMETERS: \[/.test(t)) return { kind: "sqllog", label: "log SQL kèm tham số", op: "sql-inline-params" };
     if (/^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)/m.test(t.slice(0, 4000)) || /^\{\s*"(?:openapi|swagger)"\s*:\s*"[23]\./.test(t)) return { kind: "openapi", label: "OpenAPI / Swagger", lang: t[0] === "{" ? "JSON" : "YAML", op: "openapi-doc" };
     if (/^\{\s*"log"\s*:\s*\{/.test(t) && /"entries"\s*:\s*\[/.test(t)) return { kind: "har", label: "HAR (log mạng DevTools)", lang: "JSON", op: "har" };
     if (one && /^https?:\/\/\S+\?\S+=/.test(t) && t.length >= 60) return { kind: "url", label: "URL có query", op: "url-parts" };
@@ -6821,6 +6853,7 @@ const OutputOps = (() => {
     "filter": { label: "Lọc dòng (log)", group: "Log", lang: same, live: true, pane: true, run: async (t, c) => { await DataOps.load(); return LineFilter.run(t, c); } },
     "fix-detail": { label: "FIX → Chi tiết message", group: "Log", lang: "JSON", live: true, pane: true, run: (t, c) => FixDetailOp.run(t, c) },
     "fix-lifecycle": { label: "FIX → Vòng đời lệnh + sơ đồ", group: "Log", lang: "Markdown", live: true, pane: true, run: power("fixLifecycle") },
+    "log-patterns": { label: "Gom mẫu log + so 2 log", group: "Log", lang: "CSV", live: false, pane: true, run: power("logPatterns") },
     "log-merge": { label: "Gộp log theo thời gian + histogram", group: "Log", lang: "Log", live: false, pane: true, run: power("logMerge") },
     "swift-detail": { label: "SWIFT MT → Chi tiết + kiểm cấu trúc", group: "Log", lang: "JSON", live: true, pane: true, run: power("swiftDetail") },
     "tree": { label: "Cây JSON / XML", group: "Dữ liệu", lang: "Plain Text", live: true, pane: true, run: (t, c) => DataOps.tree(t, c) },
@@ -6848,11 +6881,13 @@ const OutputOps = (() => {
     "recipe": { label: "Recipe biến đổi (kiểu CyberChef)", group: "Công cụ dev", lang: "Plain Text", live: true, pane: true, run: power("recipe") },
     "sql-insert": { label: "CSV / JSON → SQL INSERT", group: "Chuyển đổi", lang: "SQL", live: true, run: power("sqlInsert") },
     "sql-update": { label: "CSV / JSON → SQL UPDATE … WHERE khoá", group: "Chuyển đổi", lang: "SQL", live: true, run: power("sqlUpdate") },
+    "sql-inline-params": { label: "Log SQL → SQL chạy được", group: "Chuyển đổi", lang: "SQL", live: true, run: power("sqlFromLog") },
     "json-schema": { label: "JSON → JSON Schema (2020-12)", group: "Sinh kiểu từ JSON", lang: "JSON", live: true, run: power("schema") },
     "sql-query": { label: "SQL trên các tab CSV / JSON · file SQLite", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("sqlQuery") },
     "fake-data": { label: "Dữ liệu giả (JSON Schema / theo cột)", group: "Dữ liệu", lang: c => PowerTools.state(c.id, "fake-data").v?.format === "csv" ? "CSV" : "JSON", live: true, pane: true, run: power("fakeData") },
     "office": { label: "Xem xlsx / docx (chỉ đọc)", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("office") },
     "table-compare": { label: "So sánh 2 bảng theo khoá + Match & Fill", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("tableCompare") },
+    "template-fill": { label: "Mẫu + bảng → text", group: "Dữ liệu", lang: same, live: true, pane: true, run: power("templateFill"), alsoReads: id => typeof TemplateOp === "undefined" ? null : TemplateOp.dataOf(id) },
     "table-ops": { label: "Phép bảng: chuyển vị · pivot · unpivot · bỏ trùng", group: "Dữ liệu", lang: c => c.lang === "TSV" ? "TSV" : "CSV", live: true, run: tool("table-ops") },
     "jsonl": { label: "JSONL / NDJSON: từng dòng ⇄ JSON array → bảng", group: "Dữ liệu", lang: c => ({ array: "JSON", csv: "CSV" })[PowerTools.state(c.id, "jsonl").mode] || "Plain Text", live: true, run: tool("jsonl") },
     "toml-json": { label: "TOML ⇄ JSON", group: "Chuyển đổi", lang: c => c.lang === "JSON" ? "TOML" : "JSON", live: true, run: tool("toml-json") },
@@ -8180,6 +8215,20 @@ ${body(40)}
 // Phase 18 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/pdf/pdf-demos.js).
 (() => {
   const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)", "pdf-sign": "PDF: ký, đóng dấu, điền form, bookmark", "pdf-photos": "PDF: nén, trích ảnh gốc, xuất trang thành ảnh", "pdf-from-images": "PDF: gộp nhiều ảnh thành 1 PDF", "pdf-scan": "PDF: trang scan → OCR, tìm, PDF tìm kiếm được, thông tin", "pdf-compare": "PDF: so sánh 2 bản (text / trực quan)", "pdf-secure": "PDF: mật khẩu, metadata, làm sạch, che thông tin, trang trắng" };
+  for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
+})();
+// Phase 19 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/extras/debug-flow-19-demos.js).
+(() => {
+  const LIST = {
+    "sql-from-log": "Log SQL → SQL chạy được: 6 dạng log",
+    "sql-from-log-broken": "Log SQL thiếu tham số / bị che / bị cắt (báo ⚠)",
+    "template-fill": "Mẫu SQL + bảng CSV → nhiều câu INSERT",
+    "template-fill-broken": "Mẫu lỗi: sai tên cột, sai bộ lọc, thiếu }}",
+    "log-patterns": "Gom mẫu log + so 2 log: 1 lỗi mới, 1 mẫu tăng",
+    "log-patterns-no-time": "Gom mẫu log không có giờ, thiếu log để so (báo ⚠)",
+    "go-to-definition": "Symbol cả folder + Alt+F12: 3 tab JS / SQL / CSS",
+    "go-to-definition-missing": "Go to definition: tên trùng, tên không có định nghĩa",
+  };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
@@ -9614,7 +9663,7 @@ const LangLoader = (() => {
 // Documents behind the tabs. kind: note (kept in IndexedDB until deleted) | file (local disk) | temp (demo / shared link, kept while open) | output (OutputLink result) | clone (second view of another tab, never stored) | folder (FolderItems list, no text, never stored) | trash (TrashTab recycle bin, no text) | results (ResultsTab file list, no text) | settings (SettingsTab, no text) | image (ImageTab picture, no text) | pdf (PdfTab document, no text).
 const Docs = (() => {
   const all = new Map(), listeners = [];
-  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf", "archive"];
+  const KINDS = ["note", "file", "temp", "output", "clone", "folder", "trash", "results", "settings", "image", "pdf", "archive", "githist"];
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const emit = (type, doc) => listeners.forEach(f => f(type, doc));
 
@@ -9718,13 +9767,13 @@ const Docs = (() => {
 
   // Folder / recycle bin tabs: an item list, no text.
   // Tabs without text, drawn by their own module (lists and the settings page).
-  const isList = d => ["folder", "trash", "results", "settings", "image", "pdf", "archive"].includes(d?.kind);
+  const isList = d => ["folder", "trash", "results", "settings", "image", "pdf", "archive", "githist"].includes(d?.kind);
   return { create, get, list, notes, text, root, family, effectiveLang, ensureState, release, edited, recheck, rename, update, closed, remove, isList, on: f => listeners.push(f) };
 })();
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
 const StatusBar = (() => {
   let raf = 0, storageNote = "";
-  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh", pdf: "PDF" };
+  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh", pdf: "PDF", archive: "File nén", githist: "Lịch sử Git" };
   const set = (id, text) => { $(id).textContent = text; };
   const svgIcon = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "ic ic-sm"); s.setAttribute("aria-hidden", "true"); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
   const words = s => (s.match(/[\p{L}\p{N}_]+/gu) || []).length;
@@ -9781,7 +9830,7 @@ const StatusBar = (() => {
 const TabStrip = (() => {
   let editing = null;
   const TAB_TYPE = "application/x-one-editor-tab";
-  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕", archive: "🗜" };
+  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕", archive: "🗜", githist: "⎇" };
   const SOURCE = {
     note: "Ghi chú — tự lưu trong trình duyệt",
     file: "File trên máy",
@@ -9794,6 +9843,7 @@ const TabStrip = (() => {
     settings: "Cài đặt One Editor — đổi là áp dụng ngay",
     image: "Ảnh — xem, phóng to, lấy text (OCR)",
     archive: "File nén — duyệt cây, xem trước, trích chọn lọc không cần giải nén",
+    githist: "Lịch sử Git — chỉ đọc, không ghi gì vào repo",
   };
   const HAND_EDITED = "Kết quả đã sửa tay — không tự cập nhật nữa; đóng tab thì được giữ thành ghi chú";
   const sourceOf = doc => doc.kind === "output" && doc.edited ? HAND_EDITED : SOURCE[doc.kind];
@@ -9952,7 +10002,7 @@ const TabStrip = (() => {
 })();
 // Right-click / Menu key on a tab (or the empty tab strip = its active tab): the tab commands from the registry — rename, pin, move, clone, close.
 const TabMenu = (() => {
-  const IDS = ["renameTab", "pinTab", "pinItem", "addToGroup", "tabLeft", "tabRight", "moveTab", "cloneTab", "diskReload", "closeTab", "closeOthers", "closeRight"];
+  const IDS = ["renameTab", "pinTab", "pinItem", "addToGroup", "tabLeft", "tabRight", "moveTab", "cloneTab", "diskReload", "gitFileHistory", "closeTab", "closeOthers", "closeRight"];
   let menu = null, back = null;
   // Focus goes back to where the menu was opened from (a folder tab row has no editor to fall back to).
   const restore = () => { const ok = back?.isConnected && back !== document.body && back.checkVisibility(); if (ok) back.focus({ preventScroll: true }); return ok; };
@@ -10062,7 +10112,7 @@ const Views = (() => {
 
   const where = id => groups.findIndex(g => g.tabs.includes(id));
   const activeDoc = (i = focused) => Docs.get(groups[i].active);
-  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); PdfTab.mount(g); ArchiveTab.mount(g); TabStrip.render(g); };
+  const refresh = g => { g.el.classList.toggle("is-empty", !g.active); TextFormatBar.mount(g); TwoWaySync.mount(g); PreviewPane.mount(g); FolderItems.mount(g); TrashTab.mount(g); ResultsTab.mount(g); SettingsTab.mount(g); ImageTab.mount(g); PdfTab.mount(g); ArchiveTab.mount(g); GitHistoryTab.mount(g); TabStrip.render(g); };
   const keepScroll = g => { const d = Docs.get(g.active); if (d) d.scrollTop = g.view.scrollDOM.scrollTop; };
   const other = (gi = focused) => Layouts.other(gi, count);
   const blank = g => { g.active = null; g.view.setState(CmSetup.makeState("")); refresh(g); };
@@ -10266,7 +10316,7 @@ const CloneSync = (() => {
     const r = Docs.root(doc);
     if (r.stale) { StatusBar.msg(T("Đọc lại file từ đĩa trước khi mở thêm ở view khác."), "warn"); return; }
     if (r.kind === "folder") { FolderItems.duplicate(r, gi); return; }
-    if (["trash", "results", "settings", "image", "pdf"].includes(r.kind)) return;
+    if (["trash", "results", "settings", "image", "pdf", "archive", "githist"].includes(r.kind)) return;
     if (PreviewPane.isPreview(r)) { StatusBar.msg(T("Tab preview không mở thêm ở view khác được — mở preview từ tab nguồn."), "warn"); return; }
     const there = Views.tabsOf(gi).map(Docs.get).find(d => d && Docs.root(d) === r);
     if (there) { Views.activate(gi, there.id); return; }
@@ -16245,7 +16295,7 @@ const OutputLink = (() => {
 
   // Live outputs of an edited source re-run after a short pause (excluding the output tab that just pushed this edit).
   function sourceEdited(src) {
-    const all = Docs.list().filter(d => d.kind === "output" && d.link && d.link.src === src.id && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
+    const all = Docs.list().filter(d => d.kind === "output" && d.link && (d.link.src === src.id || OutputOps.get(d.link.op)?.alsoReads?.(d.link.src) === src) && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
     const outs = [];
     for (const o of all) {
       if (TwoWaySync.shouldSkipSelf(o.id)) { clearTimeout(timers.get(o.id)); timers.delete(o.id); }
@@ -16254,7 +16304,7 @@ const OutputLink = (() => {
     if (!outs.length || (src.state ? src.state.doc.length : src.text.length) > LIVE_MAX) return;
     for (const o of outs) {
       clearTimeout(timers.get(o.id));
-      timers.set(o.id, setTimeout(() => { timers.delete(o.id); if (Docs.get(src.id) && Docs.get(o.id)) run(src, o.link.op, true); }, 400));
+      timers.set(o.id, setTimeout(() => { timers.delete(o.id); const from = Docs.get(o.link.src); if (from && Docs.get(o.id)) run(from, o.link.op, true); }, 400));
     }
   }
 
@@ -20716,6 +20766,8 @@ const ExplorerMenu = (() => {
     out.push(sep(), Tags.entry([node], head));
     if (node.handle) out.push(E(T("Ghim / bỏ ghim"), "", () => Pinned.toggleHandle(node.handle)));
     else if (node.remote && !node.parent && node.link) out.push(E(T("Ghim / bỏ ghim"), "", () => Pinned.toggleCloud(node)));
+    const repo = node.handle && GitStatus.repoOf(node);
+    if (repo && (!node.dir || repo.node === node)) out.push(E(node.dir ? T("Lịch sử Git…") : T("Lịch sử Git của file này"), "", () => GitHistoryTab.openNode(node)));
     if (node.webUrl) out.push(E(T("Mở trên OneDrive web"), "", () => window.open(node.webUrl, "_blank", "noopener")));
     out.push(...tail(node, head));
     return tidy(out);
@@ -22235,6 +22287,61 @@ const ArchiveTab = (() => {
   Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
   return { open, mount, saved, adopt, isArchive, rec: id => recs.get(id) };
 })();
+// Git history tab (kind "githist", ⎇, read-only) entry in the main page: open for a repo or one file, hot exit, mount; the view lives in one-editor-extras.js (GitHistoryView).
+const GitHistoryTab = (() => {
+  const recs = new Map();
+  const loaded = () => typeof GitHistoryView !== "undefined";
+
+  // Deepest open repo that holds the file of a tab → { repo, rel } or null (a repo may sit inside another one).
+  async function find(doc) {
+    let best = null;
+    if (doc?.handle) for (const r of GitStatus.list()) {
+      const rel = await r.node.handle.resolve(doc.handle);
+      if (rel?.length && (!best || rel.length < best.n)) best = { repo: r.node, rel: rel.join("/"), n: rel.length };
+    }
+    return best;
+  }
+
+  // repo: the repo's folder node; rel: path of one file ("" = every commit).
+  async function open(repo, rel = "") {
+    if (!repo?.handle) { StatusBar.msg(T("Chưa mở repo Git có quyền đọc .git."), "warn"); return; }
+    let r = [...recs.values()].find(x => x.path === repo.path && x.rel === rel);
+    if (!r) {
+      const doc = Docs.create({ kind: "githist", name: (rel ? rel.split("/").pop() : repo.name) + " — Git", readOnly: true });
+      recs.set(doc.id, r = { doc, path: repo.path, rel });
+    }
+    // Another folder of the same name is open now: the old tab starts over with it.
+    else if (r.handle && !await r.handle.isSameEntry(repo.handle) && loaded()) GitHistoryView.restart(r.doc.id);
+    const at = Views.where(r.doc.id), gi = at >= 0 ? at : Views.focused;
+    Views.open(r.doc, gi);
+    PhoneLayout.show(gi + 1);
+  }
+
+  // The file of a tab when it is inside an open repo.
+  async function openFile(doc) {
+    const hit = await find(doc && Docs.root(doc));
+    if (hit) { await open(hit.repo, hit.rel); return; }
+    StatusBar.msg(T("File này không nằm trong repo Git đang mở ở Explorer."), "warn");
+  }
+  const openNode = node => { const r = GitStatus.repoOf(node); if (r) open(r.node, node === r.node ? "" : node.path.slice(r.node.path.length + 1)); };
+
+  function mount(g) {
+    if (loaded()) { GitHistoryView.mount(g); return; }
+    const r = recs.get(g.active);
+    if (!r) { if (g.ghPh) g.ghPh.hidden = true; return; }
+    g.ghPh ??= Object.assign(document.createElement("div"), { className: "fi pdt-ph" });
+    g.el.classList.add("is-folder");
+    if (g.ghPh.parentNode !== g.el) g.el.append(g.ghPh);
+    g.ghPh.hidden = false;
+    g.ghPh.textContent = T("Đang nạp lịch sử Git…");
+    PowerTools.load().then(() => Views.groups.slice(0, Views.count).forEach(x => GitHistoryView.mount(x)), e => { g.ghPh.textContent = e.message; StatusBar.msg(e.message, "bad"); });
+  }
+
+  const saved = doc => { const r = recs.get(doc.id); return r ? { path: r.path, rel: r.rel } : undefined; };
+  const adopt = (doc, s) => recs.set(doc.id, { doc, path: typeof s?.path === "string" ? s.path : "", rel: typeof s?.rel === "string" ? s.rel : "" });
+  Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
+  return { find, open, openFile, openNode, mount, saved, adopt, rec: id => recs.get(id) };
+})();
 // Safe live math scratchpad evaluator (Soulver / Numi style) — zero eval / new Function.
 // Supports arithmetic, %, k/m/b suffixes, variables, prev/ans, sum/avg/min/max, unit conversions, and date math.
 const MathScratchpadPure = (() => {
@@ -23082,8 +23189,8 @@ const FindSources = (() => {
     }
   }
 
-  // → async iterable of { key, name, path, icon, doc | node, text }.
-  async function* items({ folder, heavy }, st) {
+  // → async iterable of { key, name, path, icon, doc | node, file, text }. known(node, file) → true: the caller has this version already, its text is not read.
+  async function* items({ folder, heavy, known }, st) {
     const list = docs(), open = list.filter(d => d.kind === "file" && (d.handle || d.file));
     for (const doc of list) {
       let text = Docs.text(doc);
@@ -23100,15 +23207,16 @@ const FindSources = (() => {
     for await (const node of walk(root, heavy, st)) {
       if (++walked > FindCore.LIMITS.files) { st.capped = true; return; }
       if (FindCore.binaryName(node.name)) { st.binary++; continue; }
-      let text = null;
+      let text = null, file;
       try {
-        const { file } = await node.read();
+        ({ file } = await node.read());
         if (await isOpen(node, file, open)) continue;
+        if (known?.(node, file)) { st.files++; continue; }
         text = await textOf(file, st);
       } catch (e) { failed(st, node.path, e); }
       if (text == null) continue;
       st.files++;
-      yield { key: "fs:" + node.path, name: node.name, path: node.path, icon: "📄", node, text };
+      yield { key: "fs:" + node.path, name: node.name, path: node.path, icon: "📄", node, file, text };
     }
   }
 
@@ -23364,6 +23472,8 @@ const SideBar = (() => {
       catch (e) { StatusBar.msg(T("Không mở được “{name}”: {msg}", { name: g.name, msg: e.message }), "bad"); return; }
       if (!g.doc) return;
     }
+    // A tab restored after F5 is still empty: read it first, or the late text would drop the position.
+    if (g.doc.stale) { await FileOpen.reload(g.doc, true); if ((g.doc.stale && !g.doc.reloading) || !Docs.get(g.doc.id)) return; }
     Views.revealLine(g.doc, hit.line);
     const v = Views.activeView(), d = v.state.doc, ln = d.line(Math.min(hit.line, d.lines)), from = Math.min(ln.from + hit.col, ln.to);
     v.dispatch({ selection: { anchor: from, head: Math.min(from + hit.to - hit.from, d.length) } });
@@ -23813,10 +23923,10 @@ const GitPanel = (() => {
   }
 
   const row = (r, it) => L.row([it.name, el("small", "sx-path gt-dir", it.dir ? "  " + it.dir : "")], { title: it.path, onclick: () => openFile(r, it),
-    acts: it.code === "m" || it.code === "d" ? [L.act("≠", T("So sánh với bản HEAD (chỉ đọc)"), () => diff(r, it))] : [] });
+    acts: it.code === "m" || it.code === "d" ? [L.act("≠", T("So sánh với bản HEAD (chỉ đọc)"), () => diff(r, it)), L.act("🕘", T("Lịch sử Git của file này"), () => GitHistoryTab.open(r.node, it.path))] : [] });
 
   function repoEl(r) {
-    const res = r.result, logB = L.act("🕘", T("Xem lịch sử commit (Git Log, chỉ đọc)"), () => PowerTools.use(() => GitLogBlame.openLog(r.node)));
+    const res = r.result, logB = L.act("🕘", T("Xem lịch sử commit (chỉ đọc)"), () => GitHistoryTab.open(r.node));
     const more = L.act("⋯", T("Sao chép lệnh TortoiseGit (Commit, Show log, Pull, Push, Sync…)"), e => { const b = e.currentTarget.getBoundingClientRect(); TortoiseCmd.show(r.node, b.left, b.bottom); });
     const head = res ? GitChanges.head(res.branch, res.oid) : "…", n = res ? GitChanges.count(res.files) : 0;
     let items;
@@ -23851,7 +23961,7 @@ const GitPanel = (() => {
     SidePanels.register("git", { show, hide: () => GitStatus.watch(false) });
   }
 
-  return { init, render };
+  return { init, render, openFile };
 })();
 // TODO / FIXME side panel (☑): tags in open tabs, notes and the Explorer folder (same skip rules as Find in files), by file or by tag, Stop keeps what was found; tabs rescan after edits, the folder only on open / ↻.
 const TodoPanel = (() => {
@@ -25425,11 +25535,27 @@ const TextFormatBar = (() => {
 
   return { init, mount, syncAll, shouldShow, mode, setMode, toggleCurrentTab, tableTab };
 })();
+// "%name" of Quick Open: symbols of the open tabs + the Explorer folder. The index (SymbolIndex) comes with one-editor-extras.js; each opening of the dialog rescans once.
+const SymbolSearch = (() => {
+  let scanned = false;
+  $("qp").addEventListener("close", () => { scanned = false; });
+
+  function items(q) {
+    if (typeof SymbolIndex === "undefined") {
+      PowerTools.use(() => QuickPick.refresh());
+      return [{ head: true, label: T("Đang nạp bộ tìm symbol…") }];
+    }
+    if (!scanned) { scanned = true; SymbolIndex.update(() => QuickPick.refresh()).catch(e => { StatusBar.msg(T("Không quét được symbol: {msg}", { msg: e.message }), "bad"); }).then(() => QuickPick.refresh()); }
+    return SymbolIndex.pickItems(q);
+  }
+
+  return { items };
+})();
 // Smart Command Palette (VS Code style + Recent / Pin ★ / Category filter chips @pdf @git @data @explorer @fmt @dev @txt @view).
 const QuickPick = (() => {
   const dlg = $("qp"), input = $("qpInput"), list = $("qpList");
   let items = [], sel = 0, custom = null, activeTag = "", chipBar = null;
-  const MAX = 200, MAX_RECENT = 10, PH = "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)";
+  const MAX = 200, MAX_RECENT = 10, PH = "Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)";
   const TAGS = [
     ["", "Tất cả"],
     ["@pdf", "PDF"],
@@ -25555,11 +25681,21 @@ const QuickPick = (() => {
     if (custom) items = Fuzzy.filter(v, custom);
     else if (p === ":") items = lineItems(v.slice(1));
     else if (isCmd) items = cmdItems(v.slice(1));
+    else if (p === "%") items = SymbolSearch.items(v.slice(1));
     else if (p === "@") items = Fuzzy.filter(v.slice(1), symbolItems());
     else items = GotoAnything.items(v) || Fuzzy.filter(v, fileItems());
     sel = items.findIndex(it => !it.head);
     if (sel < 0) sel = 0;
     draw();
+  }
+
+  // More "%" results arrived: the list grows, a row the user moved to stays selected.
+  function refresh() {
+    if (!dlg.open || custom || input.value[0] !== "%") return;
+    const key = sel > items.findIndex(it => !it.head) ? items[sel]?.key : "";
+    compute();
+    const i = key ? items.findIndex(it => it.key === key) : -1;
+    if (i >= 0 && i < MAX && i !== sel) { sel = i; draw(); }
   }
 
   function label(it) {
@@ -25640,7 +25776,7 @@ const QuickPick = (() => {
   dlg.addEventListener("close", () => { if (!dlg.open && Views.activeDoc() && !document.activeElement?.matches(".tab-rename")) Views.activeView().focus(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
 
-  return { open, pick, close, getRecent, getPins };
+  return { open, pick, refresh, close, getRecent, getPins };
 })();
 // Drag & drop: files dropped on View 1 / View 2 open there (elsewhere: the focused view), a folder becomes the Explorer tree, a dragged tab moves to the view it is dropped on (on a tab bar: at that spot, also within its own view); on a writable folder tab ExplorerDnd copies them in instead.
 const FileDrop = (() => {
@@ -25727,6 +25863,7 @@ const HotExit = (() => {
     image: d.kind === "image" ? ImageTab.saved(d) : undefined,
     pdf: d.kind === "pdf" ? PdfTab.saved(d) : undefined,
     archive: d.kind === "archive" ? ArchiveTab.saved(d) : undefined,
+    githist: d.kind === "githist" ? GitHistoryTab.saved(d) : undefined,
   });
 
   async function flush() {
@@ -25763,6 +25900,7 @@ const HotExit = (() => {
       if (r.kind === "image") ImageTab.adopt(d, r.image);
       if (r.kind === "pdf") PdfTab.adopt(d, r.pdf);
       if (r.kind === "archive") ArchiveTab.adopt(d, r.archive);
+      if (r.kind === "githist") GitHistoryTab.adopt(d, r.githist);
       const s = r.sealed;
       if (r.kind === "note" && s && typeof s.salt === "string" && typeof s.iv === "string" && typeof s.ct === "string") Object.assign(d, { sealed: { salt: s.salt, iv: s.iv, ct: s.ct, it: Number.isInteger(s.it) ? s.it : 310000 }, readOnly: true, text: T("🔒 Ghi chú đã khoá — Command Palette → “Ghi chú: mở khoá…” để nhập mật khẩu.") });
     }
@@ -26717,6 +26855,7 @@ function registerOneEditorCommands() {
   registerEditorExtraCommands(C, doc, hasDoc);
   registerPowerToolCommands(C, doc, hasDoc);
   registerGroupsAbcCommands(C, doc, hasDoc);
+  registerDebugFlowCommands(C, doc, hasDoc);
   TextUtilCmds.register(C, doc, hasDoc);
   C("language", "Đổi ngôn ngữ của tab", null, () => $("langSel").focus(), hasDoc);
   C("share", "Chia sẻ link các tab đang mở", null, () => ShareLoader.share());
@@ -26987,11 +27126,7 @@ function registerGroupsAbcCommands(C, doc, hasDoc) {
     const d = doc();
     if (d) OutputLink.run(d, "anonymize");
   }, hasDoc);
-  C("gitLog", "Git: xem lịch sử commit gần đây (Log)…", null, () => {
-    const repos = GitStatus.list();
-    if (!repos.length) { StatusBar.msg(T("Chưa mở repo Git có quyền đọc .git."), "warn"); return; }
-    PowerTools.use(() => GitLogBlame.openLog(repos[0].node));
-  });
+  C("gitLog", "Git: lịch sử commit + so 2 nhánh / tag…", null, () => GitHistoryTab.open(GitStatus.list()[0]?.node));
   C("gitBlame", "Git: xem Blame từng dòng của tab đang mở…", null, () => PowerTools.use(() => GitLogBlame.blameActive()), hasDoc);
   C("imageAnnotate", "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…", null, () => PowerTools.use(() => {
     const t = ImageTab.active();
@@ -27009,6 +27144,19 @@ function registerGroupsAbcCommands(C, doc, hasDoc) {
     if (d) OutputLink.run(d, "slides");
   }, hasDoc);
   C("compare3Way", "So sánh / Merge 3 chiều (Base · Ours · Theirs)…", null, () => PowerTools.use(() => ThreeWayMerge.open()));
+}
+// Commands of phase 19: SQL from a log, template + table, log patterns, Git history, symbols of the folder.
+function registerDebugFlowCommands(C, doc, hasDoc) {
+  const op = id => () => { const d = doc(); if (d) { RunOp.pick(d, id); Toolbar.sync(); OutputLink.run(d, id); } };
+  C("sqlInlineParams", "Log SQL → SQL chạy được (thay tham số vào câu lệnh)", null, op("sql-inline-params"), hasDoc);
+  C("templateFill", "Mẫu + bảng dữ liệu → nhiều đoạn text (1 tab hoặc ZIP mỗi dòng 1 file)", null, op("template-fill"), hasDoc);
+  C("gitFileHistory", "Lịch sử Git của file này", null, () => GitHistoryTab.openFile(doc()), () => !!doc()?.handle && GitStatus.list().length > 0);
+  C("logPatterns", "Gom mẫu log (log pattern) + so với log gốc: Mới / Mất / Tăng / Giảm", null, op("log-patterns"), hasDoc);
+  const go = fn => () => PowerTools.use(() => GoToDef[fn]());
+  C("goToDef", "Đi tới định nghĩa (Go to definition)", "Alt+F12", go("run"), hasDoc);
+  C("goBack", "Quay lại vị trí trước khi nhảy", "Alt+Shift+F12", go("back"), () => typeof GoToDef !== "undefined" && GoToDef.canBack());
+  C("findUsages", "Tìm nơi dùng từ dưới con trỏ (nguyên từ, trong các file)", null, go("usages"), hasDoc);
+  C("folderSymbols", "Tìm symbol trong cả folder (%)", null, () => QuickPick.open("%"));
 }
 // Share link (#pako:… hash, ADR #9), ?data=, ?demo=: tabs open as temp tabs next to the current work, so loading never replaces what the user is editing.
 const ShareLoader = (() => {
@@ -28297,11 +28445,13 @@ const TimelinePanel = (() => {
     $("tlSnap").disabled = $("tlClear").disabled = !usable(src);
     if (!src) { box.replaceChildren(L.empty(T("Chưa có tab nào đang chọn."))); return; }
     if (!usable(src)) { box.replaceChildren(L.empty(T("Tab này không có lịch sử cục bộ (hex / file lớn / ghi chú khoá…)."))); return; }
+    // A file of an open repo also has its commits.
+    const commits = Docs.root(src).handle && GitStatus.list().length ? [L.row(el("span", "", T("⎇ Lịch sử Git của file này…")), { onclick: () => GitHistoryTab.openFile(src) })] : [];
     let list;
     try { list = await H.list(src); } catch (e) { if (my === gen) box.replaceChildren(L.empty(T("Không đọc được lịch sử cục bộ: {msg}", { msg: e.message }))); return; }
     if (my !== gen) return;
     $("tlClear").disabled = !list.length;
-    box.replaceChildren(...(list.length ? list.map((r, i) => row(src, r, i)) : [L.empty(T("Chưa có bản lịch sử — mỗi lần Ctrl+S chụp 1 bản, hoặc bấm 📸."))]));
+    box.replaceChildren(...commits, ...(list.length ? list.map((r, i) => row(src, r, i)) : [L.empty(T("Chưa có bản lịch sử — mỗi lần Ctrl+S chụp 1 bản, hoặc bấm 📸."))]));
   }
 
   function init() {

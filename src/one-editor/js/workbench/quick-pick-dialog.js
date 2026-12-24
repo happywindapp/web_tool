@@ -2,7 +2,7 @@
 const QuickPick = (() => {
   const dlg = $("qp"), input = $("qpInput"), list = $("qpList");
   let items = [], sel = 0, custom = null, activeTag = "", chipBar = null;
-  const MAX = 200, MAX_RECENT = 10, PH = "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)";
+  const MAX = 200, MAX_RECENT = 10, PH = "Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)";
   const TAGS = [
     ["", "Tất cả"],
     ["@pdf", "PDF"],
@@ -128,11 +128,21 @@ const QuickPick = (() => {
     if (custom) items = Fuzzy.filter(v, custom);
     else if (p === ":") items = lineItems(v.slice(1));
     else if (isCmd) items = cmdItems(v.slice(1));
+    else if (p === "%") items = SymbolSearch.items(v.slice(1));
     else if (p === "@") items = Fuzzy.filter(v.slice(1), symbolItems());
     else items = GotoAnything.items(v) || Fuzzy.filter(v, fileItems());
     sel = items.findIndex(it => !it.head);
     if (sel < 0) sel = 0;
     draw();
+  }
+
+  // More "%" results arrived: the list grows, a row the user moved to stays selected.
+  function refresh() {
+    if (!dlg.open || custom || input.value[0] !== "%") return;
+    const key = sel > items.findIndex(it => !it.head) ? items[sel]?.key : "";
+    compute();
+    const i = key ? items.findIndex(it => it.key === key) : -1;
+    if (i >= 0 && i < MAX && i !== sel) { sel = i; draw(); }
   }
 
   function label(it) {
@@ -213,5 +223,5 @@ const QuickPick = (() => {
   dlg.addEventListener("close", () => { if (!dlg.open && Views.activeDoc() && !document.activeElement?.matches(".tab-rename")) Views.activeView().focus(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
 
-  return { open, pick, close, getRecent, getPins };
+  return { open, pick, refresh, close, getRecent, getPins };
 })();

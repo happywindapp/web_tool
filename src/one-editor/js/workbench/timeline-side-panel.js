@@ -16,11 +16,13 @@ const TimelinePanel = (() => {
     $("tlSnap").disabled = $("tlClear").disabled = !usable(src);
     if (!src) { box.replaceChildren(L.empty(T("Chưa có tab nào đang chọn."))); return; }
     if (!usable(src)) { box.replaceChildren(L.empty(T("Tab này không có lịch sử cục bộ (hex / file lớn / ghi chú khoá…)."))); return; }
+    // A file of an open repo also has its commits.
+    const commits = Docs.root(src).handle && GitStatus.list().length ? [L.row(el("span", "", T("⎇ Lịch sử Git của file này…")), { onclick: () => GitHistoryTab.openFile(src) })] : [];
     let list;
     try { list = await H.list(src); } catch (e) { if (my === gen) box.replaceChildren(L.empty(T("Không đọc được lịch sử cục bộ: {msg}", { msg: e.message }))); return; }
     if (my !== gen) return;
     $("tlClear").disabled = !list.length;
-    box.replaceChildren(...(list.length ? list.map((r, i) => row(src, r, i)) : [L.empty(T("Chưa có bản lịch sử — mỗi lần Ctrl+S chụp 1 bản, hoặc bấm 📸."))]));
+    box.replaceChildren(...commits, ...(list.length ? list.map((r, i) => row(src, r, i)) : [L.empty(T("Chưa có bản lịch sử — mỗi lần Ctrl+S chụp 1 bản, hoặc bấm 📸."))]));
   }
 
   function init() {

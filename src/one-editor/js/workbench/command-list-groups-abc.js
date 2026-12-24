@@ -14,11 +14,7 @@ function registerGroupsAbcCommands(C, doc, hasDoc) {
     const d = doc();
     if (d) OutputLink.run(d, "anonymize");
   }, hasDoc);
-  C("gitLog", "Git: xem lịch sử commit gần đây (Log)…", null, () => {
-    const repos = GitStatus.list();
-    if (!repos.length) { StatusBar.msg(T("Chưa mở repo Git có quyền đọc .git."), "warn"); return; }
-    PowerTools.use(() => GitLogBlame.openLog(repos[0].node));
-  });
+  C("gitLog", "Git: lịch sử commit + so 2 nhánh / tag…", null, () => GitHistoryTab.open(GitStatus.list()[0]?.node));
   C("gitBlame", "Git: xem Blame từng dòng của tab đang mở…", null, () => PowerTools.use(() => GitLogBlame.blameActive()), hasDoc);
   C("imageAnnotate", "Ảnh: chú thích ảnh chụp (mũi tên, khung, đánh số, làm mờ)…", null, () => PowerTools.use(() => {
     const t = ImageTab.active();

@@ -113,7 +113,7 @@ I18n.add({
   "◫ Tỷ lệ…": "◫ Ratio…", "Tỷ lệ view: {r}": "View ratio: {r}",
   "Tỷ lệ view 50:50 · 25:75 · 75:25 — 2 cột, 1x2, 2x1, 2×2: độ rộng cột · 3 cột: 25:25:50 / 50:25:25 · 2 hàng: chiều cao (1 view ⇒ chuyển sang 2 cột)": "View ratio 50:50 · 25:75 · 75:25 — 2 columns, 1x2, 2x1, 2×2: column widths · 3 columns: 25:25:50 / 50:25:25 · 2 rows: heights (1 view ⇒ switches to 2 columns)",
   "Command Palette — mọi lệnh và phím tắt (Ctrl+Shift+P; Ctrl+P mở nhanh, Ctrl+R symbol, Ctrl+G dòng)": "Command Palette — every command and shortcut (Ctrl+Shift+P; Ctrl+P Quick Open, Ctrl+R symbol, Ctrl+G line)",
-  "Chuyển tab đang mở sang view kế tiếp": "Move the active tab to the next view", "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, : line, file@symbol, file:line, #word)",
+  "Chuyển tab đang mở sang view kế tiếp": "Move the active tab to the next view", "Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, %symbol in the folder, : line, file@symbol, file:line, #word)",
   "Thoát chế độ Zen (Alt+Shift+Z)": "Leave Zen mode (Alt+Shift+Z)",
   "… chỉ hiện {shown} byte đầu trong tổng {total} byte.": "… only the first {shown} of {total} bytes are shown.",
   "Hiện Explorer": "Show Explorer",

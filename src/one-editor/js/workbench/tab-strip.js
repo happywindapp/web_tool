@@ -2,7 +2,7 @@
 const TabStrip = (() => {
   let editing = null;
   const TAB_TYPE = "application/x-one-editor-tab";
-  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕", archive: "🗜" };
+  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕", archive: "🗜", githist: "⎇" };
   const SOURCE = {
     note: "Ghi chú — tự lưu trong trình duyệt",
     file: "File trên máy",
@@ -15,6 +15,7 @@ const TabStrip = (() => {
     settings: "Cài đặt One Editor — đổi là áp dụng ngay",
     image: "Ảnh — xem, phóng to, lấy text (OCR)",
     archive: "File nén — duyệt cây, xem trước, trích chọn lọc không cần giải nén",
+    githist: "Lịch sử Git — chỉ đọc, không ghi gì vào repo",
   };
   const HAND_EDITED = "Kết quả đã sửa tay — không tự cập nhật nữa; đóng tab thì được giữ thành ghi chú";
   const sourceOf = doc => doc.kind === "output" && doc.edited ? HAND_EDITED : SOURCE[doc.kind];

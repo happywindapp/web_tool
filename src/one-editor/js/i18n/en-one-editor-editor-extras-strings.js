@@ -18,7 +18,7 @@ I18n.add({
   "Emmet + ô màu CSS (Ctrl+E)": "Emmet + CSS colour swatches (Ctrl+E)", "Outline + breadcrumbs (Markdown)": "Outline + breadcrumbs (Markdown)",
   "Đã huỷ mở link có mật khẩu.": "Opening the password link was cancelled.", "Thử lại:": "Try again:",
   // Goto Anything
-  "Tìm tab / file… (> lệnh, @ symbol, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, : line, file@symbol, file:line, #word)",
+  "Tìm tab / file… (> lệnh, @ symbol, %symbol cả folder, : dòng, file@symbol, file:dòng, #từ)": "Find a tab / file… (> commands, @ symbols, %symbol in the folder, : line, file@symbol, file:line, #word)",
   "Gõ từ cần tìm trong tab sau dấu #": "Type the word to find in the tab after #", "{name} — tới dòng {n}": "{name} — go to line {n}",
   // Markup
   "Outline — hàm, class, tiêu đề của tab đang mở": "Outline — functions, classes, headings of the open tab", "Lọc symbol…": "Filter symbols…",

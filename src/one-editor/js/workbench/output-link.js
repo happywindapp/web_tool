@@ -71,7 +71,7 @@ const OutputLink = (() => {
 
   // Live outputs of an edited source re-run after a short pause (excluding the output tab that just pushed this edit).
   function sourceEdited(src) {
-    const all = Docs.list().filter(d => d.kind === "output" && d.link && d.link.src === src.id && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
+    const all = Docs.list().filter(d => d.kind === "output" && d.link && (d.link.src === src.id || OutputOps.get(d.link.op)?.alsoReads?.(d.link.src) === src) && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
     const outs = [];
     for (const o of all) {
       if (TwoWaySync.shouldSkipSelf(o.id)) { clearTimeout(timers.get(o.id)); timers.delete(o.id); }
@@ -80,7 +80,7 @@ const OutputLink = (() => {
     if (!outs.length || (src.state ? src.state.doc.length : src.text.length) > LIVE_MAX) return;
     for (const o of outs) {
       clearTimeout(timers.get(o.id));
-      timers.set(o.id, setTimeout(() => { timers.delete(o.id); if (Docs.get(src.id) && Docs.get(o.id)) run(src, o.link.op, true); }, 400));
+      timers.set(o.id, setTimeout(() => { timers.delete(o.id); const from = Docs.get(o.link.src); if (from && Docs.get(o.id)) run(from, o.link.op, true); }, 400));
     }
   }
 

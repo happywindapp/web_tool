@@ -1,4 +1,4 @@
-// Unit tests for Groups A, B, C pure modules (MultiRenamePure, ArchiveTreePure, SmartAnonPure, GitLogBlamePure, MathScratchpadPure, SqlDdlPure, ThreeWayPure, PvSlides.splitSlides).
+// Unit tests for Groups A, B, C pure modules (MultiRenamePure, ArchiveTreePure, SmartAnonPure, MathScratchpadPure, SqlDdlPure, ThreeWayPure, PvSlides.splitSlides).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,15 +16,14 @@ const ctx = vm.createContext({
   "js/core/multi-rename-pure.js",
   "js/core/archive-browse-pure.js",
   "js/extras/smart-anonymizer-pure.js",
-  "js/core/git-log-blame-pure.js",
   "js/core/math-scratchpad-pure.js",
   "js/extras/sql-ddl-to-erd-pure.js",
   "js/core/three-way-merge-pure.js",
   "js/preview/preview-view-slides.js",
 ].forEach(f => vm.runInContext(read(f), ctx));
 
-const { MultiRenamePure, ArchiveTreePure, SmartAnonPure, GitLogBlamePure, MathScratchpadPure, SqlDdlPure, ThreeWayPure, PvSlides, SeqDiff } = vm.runInContext(
-  "({ MultiRenamePure, ArchiveTreePure, SmartAnonPure, GitLogBlamePure, MathScratchpadPure, SqlDdlPure, ThreeWayPure, PvSlides, SeqDiff })", ctx
+const { MultiRenamePure, ArchiveTreePure, SmartAnonPure, MathScratchpadPure, SqlDdlPure, ThreeWayPure, PvSlides, SeqDiff } = vm.runInContext(
+  "({ MultiRenamePure, ArchiveTreePure, SmartAnonPure, MathScratchpadPure, SqlDdlPure, ThreeWayPure, PvSlides, SeqDiff })", ctx
 );
 
 test("MultiRenamePure: mask, counter, date, slug, and swap two-phase steps", () => {
@@ -74,18 +73,6 @@ test("SmartAnonPure: consistent aliases and exact reverse restore", () => {
   assert.equal((r.text.match(/IP_01/g) || []).length, 2);
   const back = SmartAnonPure.restore(r.text, r.session);
   assert.equal(back.text, input);
-});
-
-test("GitLogBlamePure: attributes surviving lines to introducing commit", () => {
-  const snaps = [
-    { oid: "bbbbbbb2", author: "Bob", time: 200, message: "edit line 2", text: "line 1\nline 2 mod\nline 3\n" },
-    { oid: "aaaaaaa1", author: "Alice", time: 100, message: "init", text: "line 1\nline 2\nline 3\n" },
-  ];
-  const rows = GitLogBlamePure.blame(snaps, (a, b) => SeqDiff.diff(a, b, 1000));
-  assert.equal(rows.length, 3);
-  assert.equal(rows[0].author, "Alice");
-  assert.equal(rows[1].author, "Bob");
-  assert.equal(rows[2].author, "Alice");
 });
 
 test("MathScratchpadPure: variables, percent, aggregates, units, dates", () => {

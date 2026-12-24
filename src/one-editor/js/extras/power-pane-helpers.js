@@ -38,6 +38,13 @@ const PowerUi = (() => {
     return true;
   }
 
+  // A file tab restored after F5 has no text until it is read again: read it now, or say why not.
+  async function fresh(doc) {
+    if (doc.stale) await FileOpen.reload(doc, true);
+    while (doc.reloading) await new Promise(r => setTimeout(r, 50));
+    if (doc.stale) throw Object.assign(new Error(T("“{name}” chưa đọc lại được từ đĩa — mở tab đó để cấp quyền rồi chạy lại.", { name: doc.name })), { warn: true });
+  }
+
   // Op settings per source tab: preset by a link / demo (state.link), else kept on the result tab (link.opts, survives F5), else the default.
   const outOf = (srcId, op) => Docs.list().find(d => d.kind === "output" && d.link?.src === srcId && d.link.op === op);
   function opts(srcId, op, clean, def) {
@@ -69,5 +76,5 @@ const PowerUi = (() => {
     step();
   }
 
-  return { mk, button, viewOf, select, edit, opts, saveOpts, shareLink, appendSliced };
+  return { mk, button, viewOf, select, edit, opts, saveOpts, shareLink, appendSliced, fresh };
 })();
