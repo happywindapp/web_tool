@@ -1413,7 +1413,7 @@ const SvgSanitizer = (() => {
     if (!root) throw new Error("no <svg> in renderer output");
     root.querySelectorAll(DROP).forEach(n => n.remove());
     for (const el of [root, ...root.querySelectorAll("*")]) for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name) || (URL_ATTR.test(a.name) && !SAFE_URL.test(a.value.trim())) || BAD_VALUE.test(a.value.replace(/[\s\0-\x1f]+/g, ""))) el.removeAttribute(a.name);
+      if (/^on|^ping$/i.test(a.name) || (URL_ATTR.test(a.name) && !SAFE_URL.test(a.value.trim())) || BAD_VALUE.test(a.value.replace(/[\s\0-\x1f]+/g, ""))) el.removeAttribute(a.name);
     }
     return document.importNode(root, true);
   }

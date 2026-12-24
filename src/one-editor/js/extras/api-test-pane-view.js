@@ -72,13 +72,28 @@ const PvApi = {
       return box;
     }
 
+    function openCode(target, env) { const c = S.codeOf(id(), sel().id, target, env); Views.open(Docs.create({ kind: "temp", name: c.name, lang: c.lang, text: c.text }), Views.other(Views.where(p.doc)), true); StatusBar.msg(T("Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy."), "good"); }
+
+    // ▶ Send / ■ Stop, the destination after variables, and how the last try ended.
+    function sender(r, env, bar, had) {
+      const now = ApiSender.state(id(), r.id, env), plan = ApiSender.preview(id(), r.id, env), out = [];
+      if (now?.busy) { bar.append(button(T("■ Dừng"), () => ApiSender.stop(id(), r.id, env))); out.push(mk("div", "api-note", T("Đang gửi: {to}", { to: now.to }))); return out; }
+      const go = button(T("▶ Gửi"), guard(() => ApiSender.send(id(), r.id, env)), plan.bad || T("Gửi request thật tới địa chỉ bên dưới"));
+      go.className = "main api-send"; go.disabled = !!plan.bad; go.setAttribute("aria-label", T("Gửi tới {env}", { env })); bar.append(go);
+      out.push(mk("div", plan.bad ? "api-warn" : "api-note api-url", plan.bad || (plan.write ? "⚠ " : "") + plan.to), ...(plan.notes || []).map(t => mk("div", "api-note", "• " + t)));
+      if (now?.err) { const w = mk("div", "api-warn", now.err + (had ? " " + T("Kết quả đang hiện là của response trước.") : "") + " "); w.setAttribute("role", "status"); w.append(button(T("Mở cURL đã che"), guard(() => openCode("curl", env)))); out.push(w); }
+      return out;
+    }
+
     function response(d, r, x) {
       const box = mk("section", "api-resp"), who = x.env, vals = S.typed(id()), q = x.resp, bar = mk("div", "sql-actions"), key = r.id + " " + who;
       const facts = q ? [q.status === null ? T("status: không có") : "HTTP " + q.status + " " + q.statusText, q.time === null ? T("thời gian: không có") : n(Math.round(q.time * 10) / 10) + " ms", q.body === null ? T("body: không có") : n(q.body.length) + " " + T("ký tự")].join(" · ") : x.gone ? T("Không thấy tab “{name}” — mở lại hoặc ghép tab khác.", { name: x.ref.tab }) : x.none ? T("“{name}” không có mục nào cùng method + đường dẫn.", { name: x.ref.tab }) : x.bad || T("Chưa có response.");
       box.append(mk("h4", "", who), mk("div", q ? "api-note" : "api-warn", facts + (x.ref && q ? " · " + x.ref.tab : "")));
-      bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => S.attach(id(), r.id, who, null)))] : []));
+      box.append(...sender(r, who, bar, !!q));
+      bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => { ApiSender.clear(id(), r.id, who); return S.attach(id(), r.id, who, null); }))] : []));
       if (x.hits?.length > 1) bar.append(F.pick(x.hits.map(y => [String(y.i), y.label]), String(x.entry), T("Mục HAR khớp"), guard(i => S.attach(id(), r.id, who, { ...x.ref, entry: +i }))));
       box.append(bar);
+      if (q?.sent) box.append(mk("div", "api-note", T("Đã gửi: {to}", { to: q.sent })), ...q.notes.map(t => mk("div", "api-note", "• " + t)));
       if (st.paste === key) box.append(F.area("", T("Dán body, hoặc cả status + header như kết quả curl -i. Chỉ giữ trong RAM."), guard(t => { if (!t.trim()) return; st.paste = ""; return S.attach(id(), r.id, who, { text: t }); }), 5));
       r.expect.forEach((e, i) => box.append(mk("div", "api-res api-" + x.list[i].state, S.MARK[x.list[i].state] + " " + S.ruleText(e) + " — " + S.resultText(x.list[i]))));
       if (q?.headers || q?.body) {
@@ -105,21 +120,25 @@ const PvApi = {
     function code(r) {
       const t = mk("select", "", null, { "aria-label": T("Ngôn ngữ / thư viện của code sinh ra") }), bar = mk("div", "sql-actions");
       t.append(...CurlConv.TARGETS.map(k => new Option(CurlOp.NAMES[k], k))); t.value = Prefs.get("apiCode", "curl"); if (!t.value) t.value = "curl"; t.onchange = () => Prefs.set("apiCode", t.value);
-      bar.append(t, button(T("⇢ Sinh code"), guard(() => { const c = S.codeOf(id(), r.id, t.value); Views.open(Docs.create({ kind: "temp", name: c.name, lang: c.lang, text: c.text }), Views.other(Views.where(p.doc)), true); StatusBar.msg(T("Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy."), "good"); })));
+      bar.append(t, button(T("⇢ Sinh code"), guard(() => openCode(t.value))));
       return F.sec("code", T("Sinh code"), bar);
     }
 
     // A click that also commits a typed field must not lose its button: wait for the pointer to come up before redrawing.
-    let down = false, late = false;
+    let down = false, late = false, typing = false;
     const up = () => setTimeout(() => { down = false; if (late) draw(); });
     v.el.addEventListener("pointerdown", () => { down = true; });
+    // An answer can arrive while a field is half typed: redraw only after that field is committed or left.
+    v.el.addEventListener("input", e => { if (e.target.matches("textarea, input:not([type=checkbox])")) typing = true; });
+    v.el.addEventListener("change", () => { typing = false; }, true);
+    v.el.addEventListener("focusout", () => { if (typing) { typing = false; up(); } });
     addEventListener("pointerup", up); addEventListener("pointercancel", up);
     v.destroy = () => { removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
 
     function draw() {
       const d = v.last;
       if (!d) return;
-      if (down) { late = true; return; }
+      if (down || typing && v.el.contains(document.activeElement)) { late = true; return; }
       late = false;
       if (d.mode === "import") { importView(d); return; }
       const all = () => [...v.el.querySelectorAll("select, input, button, textarea, summary")], at = all().indexOf(document.activeElement), scroll = [".api-list"].map(s => v.el.querySelector(s)?.scrollTop || 0), y = v.el.scrollTop, r = sel(), x = d.res[d.o.sel];
@@ -127,7 +146,7 @@ const PvApi = {
       const main = mk("div", "api-main"), grid = mk("div", "api-grid"), two = mk("div", "api-two");
       if (r) { two.append(...[x.a, x.b].filter(Boolean).map(s => response(d, r, s))); main.append(F.draw(r), F.sec("r", "Response", two, ...(x.cmp ? [diff(d, x)] : [])), code(r)); } else main.append(mk("div", "rp-none", T("Chưa có request nào.")));
       grid.append(list(d), main);
-      const info = mk("div", "sql-info", T("{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.", { n: n(d.coll.requests.length), p: n(d.sum.pass), f: n(d.sum.fail), s: n(d.sum.skip) }) + " " + T("Không gửi request nào."));
+      const info = mk("div", "sql-info", T("{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.", { n: n(d.coll.requests.length), p: n(d.sum.pass), f: n(d.sum.fail), s: n(d.sum.skip) }) + " " + T("Chỉ gửi khi bạn bấm “▶ Gửi”."));
       const leak = d.literal ? [Object.assign(mk("div", "api-warn"), {})] : [];
       if (leak.length) leak[0].append(T("Tab đang chứa {n} giá trị bí mật.", { n: n(d.literal) }) + " ", button(T("Chuyển thành biến"), guard(() => S.edit(id(), () => {}))));
       v.el.replaceChildren(top(d), info, ...leak, ...(d.lost.length ? [mk("div", "api-warn", "⚠ " + T("Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.", { list: d.lost.slice(0, 5).join(", ") }))] : []), envs(d), grid);

@@ -46,7 +46,7 @@ I18n.add({
   "API Test Studio: nhập Postman Collection (script bị bỏ, token thành biến)": "API Test Studio: import a Postman Collection (scripts dropped, token → variable)",
   "API Test Studio có lỗi: thiếu biến, JSON hỏng, schema hỏng, không có thời gian": "API Test Studio with errors: missing variable, broken JSON, broken schema, no timing",
   "API Test Studio: soạn request, kiểm response, so 2 môi trường": "API Test Studio: write requests, check responses, compare 2 environments",
-  "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường (không gửi request)": "API Test Studio: import cURL / .http / HAR / OpenAPI / Postman, set expectations, compare responses of 2 environments (sends nothing)",
+  "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường, gửi thử khi bấm Gửi": "API Test Studio: import cURL / .http / HAR / OpenAPI / Postman, set expectations, compare responses of 2 environments, send only on a click",
   "{n} tab kết quả của ghi chú này đã sửa tay sẽ bị đóng và bỏ. Khoá lại?": "{n} hand-edited result tabs of this note will be closed and dropped. Lock it?",
   "Chưa xoá ghi chú nào từ lúc mở trang.": "No note was deleted since the page was opened.",
   "Khôi phục ghi chú vừa xoá (tới khi tải lại trang)…": "Restore a deleted note (until the page is reloaded)…",

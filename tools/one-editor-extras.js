@@ -31582,7 +31582,36 @@ I18n.add({
   "Chỉ hiện {n} chỗ khác đầu.": "Only the first {n} differences are shown.",
   "Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy.": "Code generated — secret values stay as variables in braces, fill them in when you run it.",
   "Chưa có request nào.": "No request yet.",
-  "Không gửi request nào.": "Nothing is sent.",
+  "Chỉ gửi khi bạn bấm “▶ Gửi”.": "Requests go out only when you press “▶ Send”.",
+  "▶ Gửi": "▶ Send",
+  "Gửi tới {env}": "Send to {env}",
+  "Gửi request thật tới địa chỉ bên dưới": "Send a real request to the address below",
+  "Đang gửi: {to}": "Sending: {to}",
+  "Đã gửi: {to}": "Sent: {to}",
+  "Kết quả đang hiện là của response trước.": "The results shown belong to the previous response.",
+  "Mở cURL đã che": "Open masked cURL",
+  "Chưa gửi request nào.": "Nothing was sent.",
+  "Chưa gửi: thiếu giá trị của biến {v}.": "Not sent: no value for variable {v}.",
+  "Chưa gửi: trình duyệt không cho dùng method {v}.": "Not sent: the browser does not allow method {v}.",
+  "Chưa gửi: URL sau khi thay biến không hợp lệ.": "Not sent: the URL is not valid after filling in the variables.",
+  "Chưa gửi: URL phải bắt đầu bằng http:// hoặc https://, đang là “{v}”.": "Not sent: the URL must start with http:// or https://, it is “{v}”.",
+  "Chưa gửi: header “{v}” có ký tự không hợp lệ.": "Not sent: header “{v}” has characters that are not allowed.",
+  "Chưa gửi: trình duyệt không gửi được body với {v} — bỏ body hoặc đổi method.": "Not sent: a browser cannot send a body with {v} — remove the body or change the method.",
+  "Chưa gửi: body có phần file — One Editor không tự đọc file, dùng cURL đã sinh.": "Not sent: the body has a file part — One Editor does not read files by itself, use the generated cURL.",
+  "Trình duyệt không cho đặt các header này nên sẽ không được gửi: {v}.": "The browser does not allow setting these headers, they will not be sent: {v}.",
+  "Body không phải JSON hợp lệ.": "The body is not valid JSON.",
+  "Kết nối http không mã hoá — giá trị bí mật có thể bị đọc trên đường truyền.": "Plain http is not encrypted — secrets can be read on the way.",
+  "Server có thể đã nhận và xử lý request.": "The server may have received and processed the request.",
+  "⚠ {method} có thể thay đổi dữ liệu trên server.": "⚠ {method} may change data on the server.",
+  "Gửi request ra khỏi One Editor lần đầu tới {origin}.": "First request from One Editor to {origin}.",
+  "Gửi thật ngay bây giờ?": "Really send it now?",
+  "Server trả lời bằng chuyển hướng — One Editor không tự đi theo và trình duyệt không cho đọc địa chỉ mới.": "The server answered with a redirect — One Editor does not follow it and the browser does not reveal the new address.",
+  "Body không phải văn bản — không hiện.": "The body is not text — not shown.",
+  "Response quá {mb} MB — đã ngừng đọc, chỉ giữ status và header.": "The response is over {mb} MB — reading stopped, only status and headers are kept.",
+  "Trình duyệt chỉ cho đọc các header mà server cho phép (CORS).": "The browser only shows headers the server exposes (CORS).",
+  "Quá {n} giây chưa xong — đã ngừng chờ.": "Not finished after {n} seconds — stopped waiting.",
+  "Không đọc được phản hồi: server chưa cho phép trang này đọc (CORS), lỗi mạng / chứng chỉ, hoặc trang https gọi địa chỉ http.": "The answer could not be read: the server does not let this page read it (CORS), a network / certificate error, or an https page calling an http address.",
+  "Đã có response nhưng request hoặc môi trường không còn trong tab — bỏ qua.": "A response arrived but its request or environment is no longer in the tab — ignored.",
   "Tab đang chứa {n} giá trị bí mật.": "The tab holds {n} secret value(s).",
   "Chuyển thành biến": "Turn into variables",
   "Là file (chỉ ghi tên, không đọc)": "Is a file (name only, never read)",
@@ -32159,7 +32188,63 @@ const ApiImport = (() => {
 
   return { detect, read, sample };
 })();
-// "api-studio" op: a *.api.json tab (collection) → results as masked Markdown + pane; any other API text (cURL, .http, HAR, OpenAPI, Postman) → import preview. Never sends a request.
+// API Test Studio, pure (node test): one request + the values of one environment → exactly what fetch() is given, or a coded reason not to send it.
+const ApiSendPlan = (() => {
+  const M = ApiModel, READ = ["GET", "HEAD", "OPTIONS"], TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+  // Headers a page cannot set: the browser drops them without a word, so they are named before sending.
+  const LOCKED = /^(?:accept-charset|accept-encoding|access-control-request-(?:headers|method|private-network)|connection|content-length|cookie2?|date|dnt|expect|host|keep-alive|origin|permissions-policy|referer|set-cookie|te|trailer|transfer-encoding|upgrade|user-agent|via|proxy-.*|sec-.*)$/i;
+  const utf8b64 = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
+  const dec = s => { try { return decodeURIComponent(s.replace(/\+/g, " ")); } catch { return s; } };
+  const pct = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  const isLocal = h => /^(?:localhost|.*\.localhost|127(?:\.\d+){3}|\[::1\])$/i.test(h);
+
+  function build(req, values) {
+    const on = { ...req, query: req.query.filter(q => !q[2]), headers: req.headers.filter(h => !h[2]) };
+    const missing = M.fill(M.toRaw(on), values).missing, notes = [], f = s => M.fill(s, values).text;
+    if (missing.length) throw M.fail("missing", missing.join(", "));
+    if (["CONNECT", "TRACE", "TRACK"].includes(req.method)) throw M.fail("method", req.method);
+    const m = M.curlModel(req, values);
+    let u;
+    try { u = new URL(m.base); } catch { throw M.fail("url"); }
+    if (!/^https?:$/.test(u.protocol)) throw M.fail("scheme", u.protocol);
+    const qs = m.url.slice(m.base.length + 1);
+    if (qs) u.search = u.search ? u.search + "&" + qs : qs;
+    u.hash = "";
+
+    const headers = [], locked = [], kind = m.bodyKind;
+    for (const [k, v] of m.headers) {
+      if (!TOKEN.test(k) || /[^\t\x20-\x7e\x80-\xff]/.test(v)) throw M.fail("header", k.slice(0, 60));
+      if (LOCKED.test(k)) locked.push(k); else if (kind !== "multipart" || !/^content-type$/i.test(k)) headers.push([k, v]);
+    }
+    const has = name => headers.some(([k]) => k.toLowerCase() === name);
+    if (u.username || u.password) {
+      if (!has("authorization")) headers.push(["Authorization", "Basic " + utf8b64(pct(u.username) + ":" + pct(u.password))]);
+      u.username = u.password = "";
+    }
+    if (locked.length) notes.push({ code: "locked", v: [...new Set(locked)].join(", ") });
+
+    const filled = kind === "multipart" ? m.form.length : m.body;
+    if (filled && ["GET", "HEAD"].includes(req.method)) throw M.fail("getBody", req.method);
+    if (m.form.some(x => x[2])) throw M.fail("file");
+    let body = null;
+    if (kind === "form" && filled) body = req.body.text.split("&").filter(Boolean).map(p => { const e = p.indexOf("="); return e < 0 ? encodeURIComponent(f(dec(p))) : encodeURIComponent(f(dec(p.slice(0, e)))) + "=" + encodeURIComponent(f(dec(p.slice(e + 1)))); }).join("&");
+    else if (kind !== "multipart" && filled) body = m.body;
+    if (body !== null && !has("content-type")) headers.push(["Content-Type", kind === "json" ? "application/json" : kind === "form" ? "application/x-www-form-urlencoded" : "text/plain;charset=UTF-8"]);
+    if (kind === "json" && body) try { JSON.parse(body); } catch { notes.push({ code: "json" }); }
+    if (u.protocol === "http:" && !isLocal(u.hostname)) notes.push({ code: "plain" });
+    return { method: req.method, url: u.href, origin: u.origin, headers, body, form: kind === "multipart" && filled ? m.form.map(([k, v]) => [k, v]) : null, write: !READ.includes(req.method), notes };
+  }
+
+  // Bytes → text by the declared charset; null = not text.
+  function decode(bytes, type) {
+    const cs = /charset\s*=\s*"?([^\s;"]+)/i.exec(type || "")?.[1] || "utf-8";
+    let d;
+    try { d = new TextDecoder(cs, { fatal: true }); } catch { d = new TextDecoder("utf-8", { fatal: true }); }
+    try { const s = d.decode(bytes); return s.includes("\0") ? null : s; } catch { return null; }
+  }
+  return { build, decode };
+})();
+// "api-studio" op: a *.api.json tab (collection) → results as masked Markdown + pane; any other API text (cURL, .http, HAR, OpenAPI, Postman) → import preview. Sending is ApiSender's job.
 // Typed secrets and pasted responses live in `ram` only; every write to the tab goes through ApiModel.strip first, so undo, hot exit and links never hold a credential.
 const ApiStudio = (() => {
   const OP = "api-studio", MAX = 20 * 1048576, PASTE_MAX = 5 * 1048576, ram = new Map(), M = ApiModel, E = ApiEval;
@@ -32319,6 +32404,22 @@ const ApiStudio = (() => {
     else if (x) (o.from[id] ??= map())[env] = { tab: x.tab, id: x.id, entry: x.entry ?? -1 };
     return choose(srcId, o);
   }
+  // ---- used by ApiSender ----
+  const read = (srcId, env) => { const coll = M.parse(Docs.text(need(srcId))).coll; return { coll, values: values(srcId, coll, env) }; };
+  const open = srcId => Docs.list().some(d => d.kind === "output" && d.link?.op === OP && d.link.src === srcId);
+  const redraw = srcId => { if (open(srcId)) return rerun(need(srcId)); };
+  // The request or the environment may be gone by the time the answer is here.
+  async function received(srcId, id, env, resp) {
+    let coll;
+    try { coll = read(srcId, env).coll; } catch { coll = null; }
+    if (!coll?.requests.some(r => r.id === id) || !coll.environments.some(e => e.name === env)) { StatusBar.msg(T("Đã có response nhưng request hoặc môi trường không còn trong tab — bỏ qua."), "warn"); return; }
+    const m = mem(srcId), o = clean(opts(srcId));
+    if (o.from[id]) delete o.from[id][env];
+    (m.paste[id] ??= map())[env] = resp;
+    save(srcId, o);
+    await redraw(srcId);
+    return true;
+  }
   // Every request takes the HAR entry with its method and path.
   function attachHar(srcId, env, docId) {
     const src = need(srcId), doc = Docs.get(docId), coll = M.parse(Docs.text(src)).coll, o = clean(opts(srcId)), vals = values(srcId, coll, env);
@@ -32348,9 +32449,9 @@ const ApiStudio = (() => {
 
   const EXT = { fetch: "js", axios: "js", go: "go", csharp: "cs", python: "py", powershell: "ps1", http: "http", curl: "sh" };
   // Secrets stay {{name}} in the code.
-  function codeOf(srcId, id, target) {
+  function codeOf(srcId, id, target, env = opts(srcId).a) {
     const coll = M.parse(Docs.text(need(srcId))).coll, s = M.strip(coll).coll, r = s.requests.find(x => x.id === id);
-    return { text: CurlGen.gen(M.curlModel(r, s.environments.find(e => e.name === opts(srcId).a)?.vars || {}), target), name: "request." + EXT[target], lang: CurlConv.LANG[target] };
+    return { text: CurlGen.gen(M.curlModel(r, s.environments.find(e => e.name === env)?.vars || {}), target), name: "request." + EXT[target], lang: CurlConv.LANG[target] };
   }
 
   const safeText = t => { try { return M.text(M.strip(M.parse(t).coll).coll); } catch { return T("(Bộ kiểm thử không đọc được — nội dung không đưa vào link để tránh lộ token.)"); } };
@@ -32369,7 +32470,90 @@ const ApiStudio = (() => {
     }
   }
 
-  return { OP, run, edit, forget, choose, secret, renameEnv, attach, attachHar, create, codeOf, share, maskViews, tabs, isHarTab, typed, noteText, resultText, ruleText, OPNAME, valText, MARK };
+  return { OP, run, edit, forget, choose, secret, renameEnv, attach, attachHar, read, redraw, received, create, codeOf, share, maskViews, tabs, isHarTab, typed, noteText, resultText, ruleText, OPNAME, valText, MARK };
+})();
+// API Test Studio ▶ Send (ADR #38): one request, one environment, only from a click. No cookies, no redirect followed, no retry; time and size limits; the answer stays in RAM.
+const ApiSender = (() => {
+  const LIMIT = { ms: 30000, bytes: 5 * 1048576 }, jobs = new Map(), known = new Set(), S = ApiStudio, P = ApiSendPlan;
+  const key = (...a) => JSON.stringify(a), state = (srcId, id, env) => jobs.get(key(srcId, id, env));
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const ERR = { missing: "Chưa gửi: thiếu giá trị của biến {v}.", method: "Chưa gửi: trình duyệt không cho dùng method {v}.", url: "Chưa gửi: URL sau khi thay biến không hợp lệ.", scheme: "Chưa gửi: URL phải bắt đầu bằng http:// hoặc https://, đang là “{v}”.", header: "Chưa gửi: header “{v}” có ký tự không hợp lệ.", getBody: "Chưa gửi: trình duyệt không gửi được body với {v} — bỏ body hoặc đổi method.", file: "Chưa gửi: body có phần file — One Editor không tự đọc file, dùng cURL đã sinh." };
+  const NOTE = { locked: "Trình duyệt không cho đặt các header này nên sẽ không được gửi: {v}.", json: "Body không phải JSON hợp lệ.", plain: "Kết nối http không mã hoá — giá trị bí mật có thể bị đọc trên đường truyền." };
+  const MAYBE = () => T("Server có thể đã nhận và xử lý request.");
+
+  const shown = (srcId, url) => ApiEval.hideHeader("url", url, S.typed(srcId).flatMap(v => [v, encodeURIComponent(v)]));
+  function plan(srcId, id, env) {
+    const c = S.read(srcId, env), r = c.coll.requests.find(x => x.id === id);
+    if (!r) throw warn(T("Chưa có request nào."));
+    try { return P.build(r, c.values); } catch (e) { throw ERR[e.code] ? warn(T(ERR[e.code], { v: e.v })) : e; }
+  }
+  const notesOf = p => p.notes.map(n => T(NOTE[n.code], { v: n.v }));
+  // Every write asks; a read asks once per destination.
+  function agree(p, url, env) {
+    if (!p.write && known.has(p.origin)) return true;
+    const lines = [p.write ? T("⚠ {method} có thể thay đổi dữ liệu trên server.", { method: p.method }) : T("Gửi request ra khỏi One Editor lần đầu tới {origin}.", { origin: p.origin }), "", p.method + " " + url, T("Môi trường") + ": " + env, ...notesOf(p).map(t => "• " + t), "", T("Gửi thật ngay bây giờ?")];
+    if (!confirm(lines.join("\n"))) return false;
+    known.add(p.origin);
+    return true;
+  }
+
+  async function read(res, ctl) {
+    if (!res.body) return new Uint8Array();
+    const rd = res.body.getReader(), parts = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      n += value.length;
+      if (n > LIMIT.bytes) { ctl.abort(); return null; }
+      parts.push(value);
+    }
+    const out = new Uint8Array(n);
+    n = 0;
+    for (const p of parts) { out.set(p, n); n += p.length; }
+    return out;
+  }
+
+  async function exchange(p, job) {
+    const t0 = performance.now(), body = p.form ? p.form.reduce((d, [k, v]) => (d.append(k, v), d), new FormData()) : p.body;
+    const res = await fetch(p.url, { method: p.method, headers: p.headers, body, credentials: "omit", redirect: "manual", cache: "no-store", referrerPolicy: "no-referrer", signal: job.ctl.signal });
+    if (res.type === "opaqueredirect") return { err: T("Server trả lời bằng chuyển hướng — One Editor không tự đi theo và trình duyệt không cho đọc địa chỉ mới.") + " " + MAYBE() };
+    const bytes = await read(res, job.ctl), resp = { status: res.status, statusText: res.statusText, headers: [...res.headers], body: null, time: null }, notes = [];
+    if (bytes) { resp.time = performance.now() - t0; if (p.method !== "HEAD") { resp.body = P.decode(bytes, res.headers.get("content-type")); if (resp.body === null) notes.push(T("Body không phải văn bản — không hiện.")); } }
+    else notes.push(T("Response quá {mb} MB — đã ngừng đọc, chỉ giữ status và header.", { mb: I18n.num(LIMIT.bytes / 1048576) }));
+    if (res.type === "cors") notes.push(T("Trình duyệt chỉ cho đọc các header mà server cho phép (CORS)."));
+    resp.notes = notes;
+    return { resp };
+  }
+
+  async function send(srcId, id, env) {
+    const k = key(srcId, id, env);
+    if (jobs.get(k)?.busy) return;
+    const p = plan(srcId, id, env), url = shown(srcId, p.url);
+    if (!agree(p, url, env)) { StatusBar.msg(T("Chưa gửi request nào.")); return; }
+    const job = { busy: true, ctl: new AbortController(), to: p.method + " " + url };
+    const timer = setTimeout(() => { job.why = "time"; job.ctl.abort(); }, LIMIT.ms);
+    jobs.set(k, job);
+    StatusBar.msg(T("Đang gửi: {to}", { to: job.to }));
+    S.redraw(srcId);
+    let r;
+    try { r = await exchange(p, job); } catch (e) {
+      if (job.why === "time") r = { err: T("Quá {n} giây chưa xong — đã ngừng chờ.", { n: I18n.num(LIMIT.ms / 1000) }) + " " + MAYBE() };
+      else if (job.why === "stop") r = { err: T("Đã dừng.") + " " + MAYBE() };
+      else { console.warn("API Studio send failed", e?.name); r = { err: T("Không đọc được phản hồi: server chưa cho phép trang này đọc (CORS), lỗi mạng / chứng chỉ, hoặc trang https gọi địa chỉ http.") + " " + MAYBE() }; }
+    }
+    clearTimeout(timer);
+    if (!Docs.get(srcId)) { jobs.delete(k); return; }
+    if (r.err) { jobs.set(k, { err: r.err, to: job.to }); StatusBar.msg(r.err, "warn"); return S.redraw(srcId); }
+    jobs.delete(k);
+    const done = await S.received(srcId, id, env, { ...r.resp, sent: job.to });
+    if (done) StatusBar.msg(T("Đã gửi: {to}", { to: job.to }) + " · HTTP " + r.resp.status, r.resp.status < 400 ? "good" : "warn");
+  }
+  function stop(srcId, id, env) { const j = state(srcId, id, env); if (j?.busy) { j.why = "stop"; j.ctl.abort(); } }
+  const clear = (srcId, id, env) => { if (!state(srcId, id, env)?.busy) jobs.delete(key(srcId, id, env)); };
+  // What the pane shows next to the button: the real destination after variables, or why it cannot be sent.
+  function preview(srcId, id, env) { try { const p = plan(srcId, id, env); return { to: p.method + " " + shown(srcId, p.url), write: p.write, notes: notesOf(p) }; } catch (e) { return { bad: e.message }; } }
+  return { LIMIT, send, stop, state, clear, preview };
 })();
 // API Test Studio pane, the request part: form (method, URL, query, headers, body, expectations) or the same request as raw text. Every change goes through edit(fn) and is written to the tab.
 const ApiForm = {
@@ -32507,13 +32691,28 @@ const PvApi = {
       return box;
     }
 
+    function openCode(target, env) { const c = S.codeOf(id(), sel().id, target, env); Views.open(Docs.create({ kind: "temp", name: c.name, lang: c.lang, text: c.text }), Views.other(Views.where(p.doc)), true); StatusBar.msg(T("Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy."), "good"); }
+
+    // ▶ Send / ■ Stop, the destination after variables, and how the last try ended.
+    function sender(r, env, bar, had) {
+      const now = ApiSender.state(id(), r.id, env), plan = ApiSender.preview(id(), r.id, env), out = [];
+      if (now?.busy) { bar.append(button(T("■ Dừng"), () => ApiSender.stop(id(), r.id, env))); out.push(mk("div", "api-note", T("Đang gửi: {to}", { to: now.to }))); return out; }
+      const go = button(T("▶ Gửi"), guard(() => ApiSender.send(id(), r.id, env)), plan.bad || T("Gửi request thật tới địa chỉ bên dưới"));
+      go.className = "main api-send"; go.disabled = !!plan.bad; go.setAttribute("aria-label", T("Gửi tới {env}", { env })); bar.append(go);
+      out.push(mk("div", plan.bad ? "api-warn" : "api-note api-url", plan.bad || (plan.write ? "⚠ " : "") + plan.to), ...(plan.notes || []).map(t => mk("div", "api-note", "• " + t)));
+      if (now?.err) { const w = mk("div", "api-warn", now.err + (had ? " " + T("Kết quả đang hiện là của response trước.") : "") + " "); w.setAttribute("role", "status"); w.append(button(T("Mở cURL đã che"), guard(() => openCode("curl", env)))); out.push(w); }
+      return out;
+    }
+
     function response(d, r, x) {
       const box = mk("section", "api-resp"), who = x.env, vals = S.typed(id()), q = x.resp, bar = mk("div", "sql-actions"), key = r.id + " " + who;
       const facts = q ? [q.status === null ? T("status: không có") : "HTTP " + q.status + " " + q.statusText, q.time === null ? T("thời gian: không có") : n(Math.round(q.time * 10) / 10) + " ms", q.body === null ? T("body: không có") : n(q.body.length) + " " + T("ký tự")].join(" · ") : x.gone ? T("Không thấy tab “{name}” — mở lại hoặc ghép tab khác.", { name: x.ref.tab }) : x.none ? T("“{name}” không có mục nào cùng method + đường dẫn.", { name: x.ref.tab }) : x.bad || T("Chưa có response.");
       box.append(mk("h4", "", who), mk("div", q ? "api-note" : "api-warn", facts + (x.ref && q ? " · " + x.ref.tab : "")));
-      bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => S.attach(id(), r.id, who, null)))] : []));
+      box.append(...sender(r, who, bar, !!q));
+      bar.append(F.pick([["", T("Ghép từ tab…")], ...S.tabs(id()).map(t => [String(t.id), t.name])], "", T("Ghép từ tab…"), guard(t => { const doc = S.tabs(id()).find(y => String(y.id) === t); if (doc) return S.attach(id(), r.id, who, { tab: doc.name, id: doc.id }); })), button(T("Dán response"), () => { st.paste = st.paste === key ? "" : key; draw(); }), ...(q || x.ref ? [button(T("Bỏ response"), guard(() => { ApiSender.clear(id(), r.id, who); return S.attach(id(), r.id, who, null); }))] : []));
       if (x.hits?.length > 1) bar.append(F.pick(x.hits.map(y => [String(y.i), y.label]), String(x.entry), T("Mục HAR khớp"), guard(i => S.attach(id(), r.id, who, { ...x.ref, entry: +i }))));
       box.append(bar);
+      if (q?.sent) box.append(mk("div", "api-note", T("Đã gửi: {to}", { to: q.sent })), ...q.notes.map(t => mk("div", "api-note", "• " + t)));
       if (st.paste === key) box.append(F.area("", T("Dán body, hoặc cả status + header như kết quả curl -i. Chỉ giữ trong RAM."), guard(t => { if (!t.trim()) return; st.paste = ""; return S.attach(id(), r.id, who, { text: t }); }), 5));
       r.expect.forEach((e, i) => box.append(mk("div", "api-res api-" + x.list[i].state, S.MARK[x.list[i].state] + " " + S.ruleText(e) + " — " + S.resultText(x.list[i]))));
       if (q?.headers || q?.body) {
@@ -32540,21 +32739,25 @@ const PvApi = {
     function code(r) {
       const t = mk("select", "", null, { "aria-label": T("Ngôn ngữ / thư viện của code sinh ra") }), bar = mk("div", "sql-actions");
       t.append(...CurlConv.TARGETS.map(k => new Option(CurlOp.NAMES[k], k))); t.value = Prefs.get("apiCode", "curl"); if (!t.value) t.value = "curl"; t.onchange = () => Prefs.set("apiCode", t.value);
-      bar.append(t, button(T("⇢ Sinh code"), guard(() => { const c = S.codeOf(id(), r.id, t.value); Views.open(Docs.create({ kind: "temp", name: c.name, lang: c.lang, text: c.text }), Views.other(Views.where(p.doc)), true); StatusBar.msg(T("Đã sinh code — giá trị bí mật vẫn là biến trong ngoặc nhọn, tự điền khi chạy."), "good"); })));
+      bar.append(t, button(T("⇢ Sinh code"), guard(() => openCode(t.value))));
       return F.sec("code", T("Sinh code"), bar);
     }
 
     // A click that also commits a typed field must not lose its button: wait for the pointer to come up before redrawing.
-    let down = false, late = false;
+    let down = false, late = false, typing = false;
     const up = () => setTimeout(() => { down = false; if (late) draw(); });
     v.el.addEventListener("pointerdown", () => { down = true; });
+    // An answer can arrive while a field is half typed: redraw only after that field is committed or left.
+    v.el.addEventListener("input", e => { if (e.target.matches("textarea, input:not([type=checkbox])")) typing = true; });
+    v.el.addEventListener("change", () => { typing = false; }, true);
+    v.el.addEventListener("focusout", () => { if (typing) { typing = false; up(); } });
     addEventListener("pointerup", up); addEventListener("pointercancel", up);
     v.destroy = () => { removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
 
     function draw() {
       const d = v.last;
       if (!d) return;
-      if (down) { late = true; return; }
+      if (down || typing && v.el.contains(document.activeElement)) { late = true; return; }
       late = false;
       if (d.mode === "import") { importView(d); return; }
       const all = () => [...v.el.querySelectorAll("select, input, button, textarea, summary")], at = all().indexOf(document.activeElement), scroll = [".api-list"].map(s => v.el.querySelector(s)?.scrollTop || 0), y = v.el.scrollTop, r = sel(), x = d.res[d.o.sel];
@@ -32562,7 +32765,7 @@ const PvApi = {
       const main = mk("div", "api-main"), grid = mk("div", "api-grid"), two = mk("div", "api-two");
       if (r) { two.append(...[x.a, x.b].filter(Boolean).map(s => response(d, r, s))); main.append(F.draw(r), F.sec("r", "Response", two, ...(x.cmp ? [diff(d, x)] : [])), code(r)); } else main.append(mk("div", "rp-none", T("Chưa có request nào.")));
       grid.append(list(d), main);
-      const info = mk("div", "sql-info", T("{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.", { n: n(d.coll.requests.length), p: n(d.sum.pass), f: n(d.sum.fail), s: n(d.sum.skip) }) + " " + T("Không gửi request nào."));
+      const info = mk("div", "sql-info", T("{n} request · {p} đạt · {f} không đạt · {s} chưa đánh giá.", { n: n(d.coll.requests.length), p: n(d.sum.pass), f: n(d.sum.fail), s: n(d.sum.skip) }) + " " + T("Chỉ gửi khi bạn bấm “▶ Gửi”."));
       const leak = d.literal ? [Object.assign(mk("div", "api-warn"), {})] : [];
       if (leak.length) leak[0].append(T("Tab đang chứa {n} giá trị bí mật.", { n: n(d.literal) }) + " ", button(T("Chuyển thành biến"), guard(() => S.edit(id(), () => {}))));
       v.el.replaceChildren(top(d), info, ...leak, ...(d.lost.length ? [mk("div", "api-warn", "⚠ " + T("Trường lạ sẽ bị bỏ khi sửa bằng form: {list}.", { list: d.lost.slice(0, 5).join(", ") }))] : []), envs(d), grid);

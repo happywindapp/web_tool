@@ -1,4 +1,4 @@
-// "api-studio" op: a *.api.json tab (collection) → results as masked Markdown + pane; any other API text (cURL, .http, HAR, OpenAPI, Postman) → import preview. Never sends a request.
+// "api-studio" op: a *.api.json tab (collection) → results as masked Markdown + pane; any other API text (cURL, .http, HAR, OpenAPI, Postman) → import preview. Sending is ApiSender's job.
 // Typed secrets and pasted responses live in `ram` only; every write to the tab goes through ApiModel.strip first, so undo, hot exit and links never hold a credential.
 const ApiStudio = (() => {
   const OP = "api-studio", MAX = 20 * 1048576, PASTE_MAX = 5 * 1048576, ram = new Map(), M = ApiModel, E = ApiEval;
@@ -158,6 +158,22 @@ const ApiStudio = (() => {
     else if (x) (o.from[id] ??= map())[env] = { tab: x.tab, id: x.id, entry: x.entry ?? -1 };
     return choose(srcId, o);
   }
+  // ---- used by ApiSender ----
+  const read = (srcId, env) => { const coll = M.parse(Docs.text(need(srcId))).coll; return { coll, values: values(srcId, coll, env) }; };
+  const open = srcId => Docs.list().some(d => d.kind === "output" && d.link?.op === OP && d.link.src === srcId);
+  const redraw = srcId => { if (open(srcId)) return rerun(need(srcId)); };
+  // The request or the environment may be gone by the time the answer is here.
+  async function received(srcId, id, env, resp) {
+    let coll;
+    try { coll = read(srcId, env).coll; } catch { coll = null; }
+    if (!coll?.requests.some(r => r.id === id) || !coll.environments.some(e => e.name === env)) { StatusBar.msg(T("Đã có response nhưng request hoặc môi trường không còn trong tab — bỏ qua."), "warn"); return; }
+    const m = mem(srcId), o = clean(opts(srcId));
+    if (o.from[id]) delete o.from[id][env];
+    (m.paste[id] ??= map())[env] = resp;
+    save(srcId, o);
+    await redraw(srcId);
+    return true;
+  }
   // Every request takes the HAR entry with its method and path.
   function attachHar(srcId, env, docId) {
     const src = need(srcId), doc = Docs.get(docId), coll = M.parse(Docs.text(src)).coll, o = clean(opts(srcId)), vals = values(srcId, coll, env);
@@ -187,9 +203,9 @@ const ApiStudio = (() => {
 
   const EXT = { fetch: "js", axios: "js", go: "go", csharp: "cs", python: "py", powershell: "ps1", http: "http", curl: "sh" };
   // Secrets stay {{name}} in the code.
-  function codeOf(srcId, id, target) {
+  function codeOf(srcId, id, target, env = opts(srcId).a) {
     const coll = M.parse(Docs.text(need(srcId))).coll, s = M.strip(coll).coll, r = s.requests.find(x => x.id === id);
-    return { text: CurlGen.gen(M.curlModel(r, s.environments.find(e => e.name === opts(srcId).a)?.vars || {}), target), name: "request." + EXT[target], lang: CurlConv.LANG[target] };
+    return { text: CurlGen.gen(M.curlModel(r, s.environments.find(e => e.name === env)?.vars || {}), target), name: "request." + EXT[target], lang: CurlConv.LANG[target] };
   }
 
   const safeText = t => { try { return M.text(M.strip(M.parse(t).coll).coll); } catch { return T("(Bộ kiểm thử không đọc được — nội dung không đưa vào link để tránh lộ token.)"); } };
@@ -208,5 +224,5 @@ const ApiStudio = (() => {
     }
   }
 
-  return { OP, run, edit, forget, choose, secret, renameEnv, attach, attachHar, create, codeOf, share, maskViews, tabs, isHarTab, typed, noteText, resultText, ruleText, OPNAME, valText, MARK };
+  return { OP, run, edit, forget, choose, secret, renameEnv, attach, attachHar, read, redraw, received, create, codeOf, share, maskViews, tabs, isHarTab, typed, noteText, resultText, ruleText, OPNAME, valText, MARK };
 })();

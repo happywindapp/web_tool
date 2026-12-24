@@ -3,7 +3,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src 'self' https://embed.diagrams.net; media-src https://api.dictionaryapi.dev; connect-src https://quan111.goatcounter.com https://api.mymemory.translated.net https://api.dictionaryapi.dev https://api.tatoeba.org https://r.jina.ai https://www.googleapis.com https://api.onedrive.com https://api-badgerp.svc.ms https://my.microsoftpersonalcontent.com https://*.1drv.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src 'self' https://embed.diagrams.net; media-src https://api.dictionaryapi.dev; connect-src http: https:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Editor</title>
 <style>
@@ -4872,7 +4872,7 @@ I18n.add({
   "API Test Studio: nhập Postman Collection (script bị bỏ, token thành biến)": "API Test Studio: import a Postman Collection (scripts dropped, token → variable)",
   "API Test Studio có lỗi: thiếu biến, JSON hỏng, schema hỏng, không có thời gian": "API Test Studio with errors: missing variable, broken JSON, broken schema, no timing",
   "API Test Studio: soạn request, kiểm response, so 2 môi trường": "API Test Studio: write requests, check responses, compare 2 environments",
-  "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường (không gửi request)": "API Test Studio: import cURL / .http / HAR / OpenAPI / Postman, set expectations, compare responses of 2 environments (sends nothing)",
+  "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường, gửi thử khi bấm Gửi": "API Test Studio: import cURL / .http / HAR / OpenAPI / Postman, set expectations, compare responses of 2 environments, send only on a click",
   "{n} tab kết quả của ghi chú này đã sửa tay sẽ bị đóng và bỏ. Khoá lại?": "{n} hand-edited result tabs of this note will be closed and dropped. Lock it?",
   "Chưa xoá ghi chú nào từ lúc mở trang.": "No note was deleted since the page was opened.",
   "Khôi phục ghi chú vừa xoá (tới khi tải lại trang)…": "Restore a deleted note (until the page is reloaded)…",
@@ -10836,7 +10836,7 @@ const SvgSanitizer = (() => {
     if (!root) throw new Error("no <svg> in renderer output");
     root.querySelectorAll(DROP).forEach(n => n.remove());
     for (const el of [root, ...root.querySelectorAll("*")]) for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name) || (URL_ATTR.test(a.name) && !SAFE_URL.test(a.value.trim())) || BAD_VALUE.test(a.value.replace(/[\s\0-\x1f]+/g, ""))) el.removeAttribute(a.name);
+      if (/^on|^ping$/i.test(a.name) || (URL_ATTR.test(a.name) && !SAFE_URL.test(a.value.trim())) || BAD_VALUE.test(a.value.replace(/[\s\0-\x1f]+/g, ""))) el.removeAttribute(a.name);
     }
     return document.importNode(root, true);
   }
@@ -27537,7 +27537,7 @@ function registerPhase20Commands(C, doc, hasDoc) {
   C("noteRestore", "Khôi phục ghi chú vừa xoá (tới khi tải lại trang)…", null, () => NoteLinks.restore());
   C("noteGraph", "Đồ thị liên kết ghi chú", null, notes(() => NoteGraph.start()));
   C("noteSite", "Xuất ghi chú thành website HTML offline (ZIP)…", null, notes(() => NoteSite.dialog()));
-  C("apiStudio", "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường (không gửi request)", null, op("api-studio"), hasDoc);
+  C("apiStudio", "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường, gửi thử khi bấm Gửi", null, op("api-studio"), hasDoc);
   C("traceLatency", "Trace: gộp ≤ 8 log theo traceId / requestId, xem lỗi, độ trễ P50/P95/P99 và waterfall", null, op("trace-latency"), hasDoc);
 }
 // Share link (#pako:… hash, ADR #9), ?data=, ?demo=: tabs open as temp tabs next to the current work, so loading never replaces what the user is editing.

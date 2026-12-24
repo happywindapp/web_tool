@@ -333,7 +333,9 @@
 // @include js/extras/api-test-evaluate-pure.js
 // @include js/extras/api-test-model-pure.js
 // @include js/extras/api-test-import-pure.js
+// @include js/extras/api-test-send-pure.js
 // @include js/extras/api-test-op.js
+// @include js/extras/api-test-send.js
 // @include js/extras/api-test-request-form.js
 // @include js/extras/api-test-pane-view.js
 // @include js/extras/phase-25-demos.js

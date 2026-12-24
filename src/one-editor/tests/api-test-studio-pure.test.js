@@ -3,7 +3,7 @@ const test = require("node:test"), assert = require("node:assert/strict"), fs = 
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const ctx = vm.createContext({ T: (s, a) => s.replace(/\{(\w+)\}/g, (m, k) => a?.[k] ?? m), URL, URLSearchParams, TextDecoder, TextEncoder, atob, btoa, structuredClone, console });
 vm.runInContext(["../data-workbench/js/core/text-utils.js", "../data-workbench/js/parsers/json-tolerant-parser.js", "../data-workbench/js/converters/value-model.js", "../data-workbench/js/diff/json-structural-diff.js", "js/data/jsonpath-filter-expression.js", "js/data/jsonpath-subset-query.js", "js/devtools/curl-parse-and-codegen-pure.js", "js/devtools/curl-request-codegen-pure.js", "js/extras/har-model-pure.js", "js/extras/openapi-doc-model-pure.js"].filter(f => fs.existsSync(path.join(__dirname, "..", f)) || assert.fail(f)).map(read).join("\n;\n")
-  + "\n;const HarModel = harModelFactory(CurlConv.SECRET);\n" + ["js/extras/secret-text-scan-pure.js", "js/extras/api-test-evaluate-pure.js", "js/extras/api-test-model-pure.js", "js/extras/api-test-import-pure.js"].map(read).join("\n;\n") + "\n;Object.assign(globalThis, { ApiModel, ApiEval, ApiImport, CurlGen });", ctx);
+  + "\n;const HarModel = harModelFactory(CurlConv.SECRET);\n" + ["js/extras/secret-text-scan-pure.js", "js/extras/api-test-evaluate-pure.js", "js/extras/api-test-model-pure.js", "js/extras/api-test-import-pure.js", "js/extras/api-test-send-pure.js"].map(read).join("\n;\n") + "\n;Object.assign(globalThis, { ApiModel, ApiEval, ApiImport, CurlGen, ApiSendPlan });", ctx);
 const { ApiModel: M, ApiEval: E, ApiImport: I, CurlGen } = ctx, plain = v => JSON.parse(JSON.stringify(v));
 const code = f => { try { f(); } catch (e) { return e.code; } return "no error"; };
 const MARK = "MARKERsecret0123456789", JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtYXJrZXIifQ.MARKERsig0123";
@@ -218,4 +218,33 @@ test("names like __proto__ or constructor in a file never become object keys", (
   assert.equal(s.env["Env 1"].api_key, "MARKERabcdef123456");
   assert.equal(vm.runInContext("({}).api_key === undefined && ({}).polluted === undefined", ctx), true);
   assert.deepEqual(plain(M.fill("{{constructor}}", {}).missing), ["constructor"]);
+});
+
+test("send plan: variables, encoding, repeats, off rows, credentials in the URL", () => {
+  const P = ctx.ApiSendPlan, make = o => M.clean({ requests: [o] }).coll.requests[0], v = { base: "http://localhost:8080/a?z=1", q: "x&y=1", token: "tk é".slice(0, 2), user: "u", pass: "p:é" };
+  const p = plain(P.build(make({ method: "GET", url: "{{base}}", query: [["q", "{{q}}"], ["q", "2"], ["off", "{{none}}", 1]], headers: [["X-A", "1"], ["X-A", "2"], ["Cookie", "a=1"], ["Host", "x"], ["Authorization", "Bearer {{token}}"]] }), v));
+  assert.equal(p.url, "http://localhost:8080/a?z=1&q=x%26y%3D1&q=2");
+  assert.deepEqual(p.headers, [["X-A", "1"], ["X-A", "2"], ["Authorization", "Bearer tk"]]);
+  assert.deepEqual([p.write, p.body, p.origin, p.notes], [false, null, "http://localhost:8080", [{ code: "locked", v: "Cookie, Host" }]]);
+  const b = plain(P.build(make({ method: "GET", url: "https://{{user}}:{{pass}}@h.test/x" }), v));
+  assert.deepEqual([b.url, b.headers], ["https://h.test/x", [["Authorization", "Basic " + Buffer.from("u:p:é").toString("base64")]]]);
+  const f = plain(P.build(make({ method: "POST", url: "http://10.0.0.5/x", body: { kind: "form", text: "a={{q}}&b=1+2" } }), v));
+  assert.deepEqual([f.body, f.write, f.headers, f.notes], ["a=x%26y%3D1&b=1%202", true, [["Content-Type", "application/x-www-form-urlencoded"]], [{ code: "plain" }]]);
+  const m = plain(P.build(make({ method: "PUT", url: "https://h.test", headers: [["Content-Type", "multipart/form-data"]], body: { kind: "multipart", form: [["a", "{{user}}"]] } }), v));
+  assert.deepEqual([m.form, m.headers, m.body], [[["a", "u"]], [], null]);
+  assert.deepEqual(plain(P.build(make({ method: "PATCH", url: "https://h.test", body: { kind: "json", text: "{" } }), v)).notes, [{ code: "json" }]);
+});
+
+test("send plan: what is never sent", () => {
+  const P = ctx.ApiSendPlan, why = o => code(() => P.build(M.clean({ requests: [{ method: "GET", url: "https://h.test/", ...o }] }).coll.requests[0], {}));
+  assert.equal(why({ url: "https://h.test/{{id}}" }), "missing");
+  assert.equal(why({ headers: [["A", "{{t}}"]] }), "missing");
+  assert.deepEqual(["file:///etc/passwd", "javascript:alert(1)", "data:,x", "localhost:3000/x"].map(url => why({ url })), ["scheme", "scheme", "scheme", "scheme"]);
+  assert.equal(why({ url: "/relative" }), "url");
+  assert.equal(why({ method: "TRACE" }), "method");
+  assert.equal(why({ headers: [["A", "đ"]] }), "header");
+  assert.equal(why({ body: { kind: "json", text: "{}" } }), "getBody");
+  assert.equal(why({ method: "POST", body: { kind: "multipart", form: [["f", "a.pdf", 1]] } }), "file");
+  assert.equal(ctx.ApiSendPlan.decode(new Uint8Array([0xe9]), "text/plain; charset=iso-8859-1"), "é");
+  assert.equal(ctx.ApiSendPlan.decode(new Uint8Array([0xff, 0xfe, 0]), ""), null);
 });

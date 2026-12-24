@@ -18,3 +18,5 @@ tags: [one-editor, pane, secrets, i18n, notes, headless]
 - **Vòng lặp trục số:** không `v++` trên giá trị lớn hơn 2^53 (đứng yên, treo trang). Lặp theo chỉ số.
 - **`I18n.num` cắt ở 3 số lẻ:** 0,0004 hiện thành 0. Hiển thị dữ liệu dùng `DashExport.num` (15 chữ số có nghĩa).
 - **Ngôn ngữ đoán từ nội dung không phải ý người dùng:** ghi chú có front matter bị đoán là YAML. Chỉ dựa vào `doc.lang` hoặc đuôi file.
+- **`connect-src` cũng chi phối `<a ping>`** (25c, ADR #38): nới CSP thì soát cả HTML / SVG người dùng, không chỉ `fetch`. `SvgSanitizer` phải bỏ `ping`.
+- **Pane có kết quả bất đồng bộ** (response về lúc người dùng đang gõ dở): hoãn vẽ lại tới `change` / `focusout`, nếu không ô đang gõ bị thay và mất chữ.

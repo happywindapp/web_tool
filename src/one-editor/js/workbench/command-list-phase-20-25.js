@@ -13,6 +13,6 @@ function registerPhase20Commands(C, doc, hasDoc) {
   C("noteRestore", "Khôi phục ghi chú vừa xoá (tới khi tải lại trang)…", null, () => NoteLinks.restore());
   C("noteGraph", "Đồ thị liên kết ghi chú", null, notes(() => NoteGraph.start()));
   C("noteSite", "Xuất ghi chú thành website HTML offline (ZIP)…", null, notes(() => NoteSite.dialog()));
-  C("apiStudio", "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường (không gửi request)", null, op("api-studio"), hasDoc);
+  C("apiStudio", "API Test Studio: nhập cURL / .http / HAR / OpenAPI / Postman, đặt kỳ vọng, so response giữa 2 môi trường, gửi thử khi bấm Gửi", null, op("api-studio"), hasDoc);
   C("traceLatency", "Trace: gộp ≤ 8 log theo traceId / requestId, xem lỗi, độ trễ P50/P95/P99 và waterfall", null, op("trace-latency"), hasDoc);
 }
