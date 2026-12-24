@@ -136,10 +136,10 @@ const GameRegistry = (() => {
     },
     {
       id: "quick-calc", no: 10, title: "Tính nhanh", phase: "08",
-      file: "game-quick-calc.js", deps: ["../data/exam-calculator-engine.js", "game-quick-calc-logic.js"], source: "Máy tính bài tập",
+      file: "game-quick-calc.js", deps: ["../data/exam-calculator-engine.js", "game-quick-calc-logic.js"], source: "Bài tập chứng khoán",
       desc: "Giải nhanh bài tập số liệu sinh ngẫu nhiên và xem lời giải từng bước.",
       needs: d => (d?.recognize?.items || []).some(it => it && it.id)
-        ? true : "Môn chưa có dạng bài tính toán liên kết Máy tính bài tập"
+        ? true : "Môn chưa có dạng bài tính toán liên kết Bài tập chứng khoán"
     },
     {
       id: "matrix-grid", no: 11, title: "Ô ma trận", phase: "08", daily: true,

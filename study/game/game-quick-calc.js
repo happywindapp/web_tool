@@ -10,7 +10,7 @@ const GameQuickCalc = (() => {
   function setup(ctx) {
     const engine = window.ExamCalcEngine;
     if (!engine || !engine.Calc || !engine.Num) {
-      ctx.root.replaceChildren(el("div", "card", "Không tải được engine Máy tính bài tập."));
+      ctx.root.replaceChildren(el("div", "card", "Không tải được engine Bài tập chứng khoán."));
       return () => {};
     }
     const rounds = GameQuickCalcLogic.buildRound(engine, ctx.exam?.code, ctx.opts.topic, ctx.rng);
@@ -117,7 +117,7 @@ const GameQuickCalc = (() => {
         const expText = item.steps.slice(0, 3).join(" · ");
         ctx.wrong({ title: item.title + " — " + item.targetLabel }, { answer: item.displayAnswer, explain: expText });
         fb.className = "g-fb bad";
-        const link = el("a", "btn sm", "Mở Máy tính bài tập →");
+        const link = el("a", "btn sm", "Mở Bài tập chứng khoán →");
         link.href = GameQuickCalcLogic.calcLink(ctx.exam?.code, item.id);
         link.target = "_blank";
         link.rel = "noopener";

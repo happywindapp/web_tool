@@ -180,6 +180,7 @@
 // PDF tab (phase 18b–e): pdf.js view + page edits, crop / halves / N-up, split / merge, stamps / signatures / form / bookmarks, compress / pictures, pdf-lib build in a Blob Worker; PdfTab in the main page routes here.
 // @include js/i18n/en-one-editor-pdf-strings.js
 // @include js/i18n/en-one-editor-pdf-text-strings.js
+// @include js/i18n/en-one-editor-pdf-security-strings.js
 // @include js/pdf/pdf-page-range-parse-pure.js
 // @include js/pdf/pdf-page-model-pure.js
 // @include js/pdf/pdf-page-geometry-pure.js
@@ -191,6 +192,8 @@
 // @include js/pdf/pdf-image-worker-ops.js
 // @include js/pdf/pdf-text-pure.js
 // @include js/pdf/pdf-text-worker-ops.js
+// @include js/pdf/pdf-security-pure.js
+// @include js/pdf/pdf-security-worker-parts.js
 // @include js/pdf/pdfjs-loader-and-worker-port.js
 // @include js/pdf/pdf-build-from-page-model.js
 // @include js/pdf/pdf-doc-state-outline-form.js
@@ -209,6 +212,10 @@
 // @include js/pdf/pdf-search-find-bar.js
 // @include js/pdf/pdf-compare-text-and-visual.js
 // @include js/pdf/pdf-inspector-report.js
+// @include js/pdf/pdf-security-password-metadata.js
+// @include js/pdf/pdf-sanitize-dialog.js
+// @include js/pdf/pdf-redact-raster.js
+// @include js/pdf/pdf-repair-and-blank-pages.js
 // @include js/pdf/pdf-signature-pad.js
 // @include js/pdf/pdf-signature-place.js
 // @include js/pdf/pdf-stamp-dialog.js

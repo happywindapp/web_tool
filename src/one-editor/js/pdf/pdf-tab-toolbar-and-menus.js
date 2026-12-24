@@ -15,6 +15,7 @@ const PdfEdit = (() => {
 
   // pages: new page list (old one goes to undo with the bookmarks); sel: keys to select (default: what is left of the selection).
   function apply(t, pages, sel, outline = t.outline) {
+    if (t.busy) return;
     if (outline === t.outline && (pages === t.pages || PdfModel.same(pages, t.pages))) return;
     t.hist.push({ pages: t.pages, outline: t.outline });
     t.pages = pages;
@@ -42,7 +43,9 @@ const PdfEdit = (() => {
     const p = neighbour(t);
     let size = { w: 595, h: 842 };
     if (p?.s < 0) size = { w: p.w, h: p.h };
-    else if (p) size = await PdfEngine.size(t.srcs[p.s].pdf, p.i).catch(() => size);
+    else if (p) size = await PdfEngine.size(t.srcs[p.s].pdf, p.i).catch(e => { console.warn("One Editor PDF blank page size:", e); return size; });
+    // Same shape as the neighbour looks after its ⟳ turn.
+    if (p?.r % 180) size = { w: size.h, h: size.w };
     const r = PdfModel.blank(t.pages, t.sel, size);
     apply(t, r.pages, r.added);
   }
@@ -64,32 +67,49 @@ const PdfEdit = (() => {
     const name = t.doc.name.replace(/\.pdf$/i, "") + "-p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_") + ".pdf";
     const bytes = await busy(t, T("Đang tạo file PDF…"), async () => { await PdfDocState.ready(t); return PdfBuild.build(srcList(t), picked, encryptOf(t), PdfDocState.extra(t, picked, { outline: true }), noted(t)); });
     if (!bytes) return;
+    bareNote(t, picked);
     await toTab(t, bytes, name);
     report(t, T("Đã trích {n} trang ra “{name}” (chưa lưu).", { n: picked.length, name }));
   }
+  // Made from a protected file, or holding a signature not "remembered" ⇒ what it produces is not written to IndexedDB by hot exit.
+  const secret = t => !!t && (t.srcs.some(s => s?.password != null) || t.pages.some(p => (p.o || []).some(x => !t.imgs?.get(x.id)?.kept)));
+  const temp = (t, init) => { const d = Docs.create({ kind: "temp", ...init }); if (secret(t)) d.noKeep = true; return d; };
   // New, unsaved PDF tab in the view beside t (or the focused view when t is null).
-  async function toTab(t, bytes, name) {
+  async function toTab(t, bytes, name, hide = secret(t)) {
     const at = t ? Views.where(t.doc.id) : -1, gi = t && Views.count > 1 ? Views.other(at >= 0 ? at : Views.focused) : Views.focused;
-    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi });
+    const doc = await PdfTab.open(new File([bytes], name, { type: "application/pdf" }), { name, gi, secret: hide });
     Docs.update(doc, { dirty: true });
     return doc;
   }
 
+  // Masked password box (prompt() shows the text to anyone watching the screen) → string, or null when cancelled.
+  const askPassword = (name, wrong) => new Promise(done => {
+    const inp = el("input");
+    let val = null;
+    Object.assign(inp, { type: "password", autocomplete: "off", placeholder: T("Mật khẩu") });
+    const ui = SplitJoin.dialog(wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name }), [inp], T("Mở"), async () => { if (!inp.value) return false; val = inp.value; return true; });
+    ui.dlg.addEventListener("close", () => done(val));
+    requestAnimationFrame(() => inp.focus());
+  });
   // → { pdf, n, password } or null when the user gives up on the password; throws on a broken file.
   async function openFile(file) {
+    if (file.size > PdfTab.VIEW_MAX) throw new Error(T("“{name}” lớn hơn {mb} MB — tab PDF không mở file cỡ này.", { name: file.name, mb: PdfTab.VIEW_MAX >> 20 }));
     let o = await PdfEngine.open(file), pw;
     while (o.need) {
-      pw = prompt(o.wrong ? T("Sai mật khẩu — nhập lại mật khẩu của “{name}”:", { name: file.name }) : T("“{name}” có mật khẩu — nhập mật khẩu:", { name: file.name }));
+      pw = await askPassword(file.name, o.wrong);
       if (pw == null) return null;
       o = await PdfEngine.open(file, pw);
     }
-    return { pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null };
+    return { pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? pw || "" : null, flags: o.flags };
   }
 
   // ＋📄: pages of other PDFs after (or before) the selection (each file once; a protected one asks for its password).
   async function insertFile(t, before = false) {
     let picked;
-    try { picked = (await LocalFs.pickFiles()).filter(x => PdfTab.isPdf(x.file.name)); } catch (e) { StatusBar.msg(e.message, "bad"); return; }
+    try { picked = await LocalFs.pickFiles(); } catch (e) { StatusBar.msg(e.message, "bad"); return; }
+    const other = picked.filter(x => !PdfTab.isPdf(x.file.name)).map(x => x.file.name);
+    if (other.length) StatusBar.msg(T("Bỏ qua file không phải PDF: {list}", { list: other.join(", ") }), "warn");
+    picked = picked.filter(x => PdfTab.isPdf(x.file.name));
     for (const { file } of picked) {
       try {
         const o = await openFile(file);
@@ -102,15 +122,21 @@ const PdfEdit = (() => {
   }
 
   const srcList = t => t.srcs.map(s => (s ? { blob: s.blob, password: s.password } : null));
-  // Opened with a user password ⇒ written with the same one; an empty user password cannot be kept (cantoo needs one) ⇒ written open, with a note.
-  const encryptOf = t => (t.srcs[0]?.password ? { password: t.srcs[0].password } : null);
+  // Opened with a password ⇒ written with the same one; restricted permissions kept (owner password random); an empty password without restrictions ⇒ written open, with a note.
+  function encryptOf(t) {
+    const s = t.srcs[0], perms = PdfSecPure.fromFlags(s?.flags);
+    if (s?.password == null || (!s.password && !perms)) return null;
+    return perms ? { password: s.password, owner: PdfSecPure.randomKey(), perms: PdfSecPure.perms(perms) } : { password: s.password };
+  }
   // Things the writer could not keep (a form field…) → gathered and added to the final message (a status shown on its own would be replaced by it).
-  const noted = t => { const list = (t.notes = []); return note => { console.warn("One Editor PDF write:", note); list.push(note); }; };
-  const report = (t, text, ...rest) => StatusBar.msg(t.notes?.length ? text + " " + T("Lưu ý: {msg}", { msg: t.notes.join(" · ") }) : text, t.notes?.length ? "warn" : "good", ...rest);
-  async function busy(t, text, run) {
+  const noted = (t, keep) => { const list = keep && t.notes ? t.notes : (t.notes = []); return note => { console.warn("One Editor PDF write:", note); list.push(note); }; };
+  // Pages of an inserted protected file written into a file without a password ⇒ said, as Merge does.
+  const bareNote = (t, pages) => { if (!encryptOf(t) && PdfModel.used(pages).some(s => s > 0 && t.srcs[s]?.password != null)) t.notes?.push(T("Có trang lấy từ file có mật khẩu — bản ghi ra không khoá (🛡 để đặt mật khẩu).")); };
+  const report = (t, text, ...rest) => StatusBar.msg(t.notes?.length ? text + " " + T("Lưu ý: {msg}", { msg: [...new Set(t.notes)].join(" · ") }) : text, t.notes?.length ? "warn" : "good", ...rest);
+  async function busy(t, text, run, fail = "Không ghi được PDF: {msg}") {
     t.busy = text;
     PdfView.paint(t);
-    try { return await run(); } catch (e) { console.warn("One Editor PDF:", e); StatusBar.msg(T("Không ghi được PDF: {msg}", { msg: e.message }), "bad"); return null; }
+    try { return await run(); } catch (e) { console.warn("One Editor PDF:", e); StatusBar.msg(T(fail, { msg: e.message }), "bad"); return null; }
     finally { t.busy = ""; PdfView.paint(t); }
   }
 
@@ -125,9 +151,18 @@ const PdfEdit = (() => {
     if (overwrite && !confirm(T("Ghi đè “{name}” bằng bản đã sửa ({n} trang)?", { name: doc.name, n: t.pages.length }) + "\n\n" + T("Ngay sau khi lưu có thể bấm dòng trạng thái để hoàn tác."))) return;
     let target = null;
     try { if (!overwrite && !(target = await LocalFs.saveTarget(doc.name))) return; } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); return; }
-    const bytes = await busy(t, T("Đang ghi PDF…"), async () => { await PdfDocState.ready(t); return PdfBuild.build(srcList(t), t.pages, encryptOf(t), PdfDocState.extra(t, t.pages, { outline: true }), noted(t)); });
+    // Nothing changed ⇒ the file's own bytes (a password / permissions set by 🛡 stay as they are).
+    // Copied: a File backed by the disk turns unreadable once overwritten.
+    // After ready: a flatten restored by hot exit only counts as an edit once the fields are read.
+    let same = false;
+    const bytes = await busy(t, T("Đang ghi PDF…"), async () => { await PdfDocState.ready(t); same = pristine(t); return same ? t.srcs[0].blob.arrayBuffer() : PdfBuild.build(srcList(t), t.pages, encryptOf(t), PdfDocState.extra(t, t.pages, { outline: true }), noted(t)); });
     if (!bytes) return;
-    const out = new File([bytes], doc.name, { type: "application/pdf" }), note = t.srcs[0].password === "" ? " " + T("(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)") : "";
+    if (same) t.notes = [];
+    else bareNote(t, t.pages);
+    const out = new File([bytes], doc.name, { type: "application/pdf" }), note = !same && !encryptOf(t) && t.srcs[0].password === "" ? " " + T("(file gốc khoá bằng mật khẩu rỗng — bản lưu không còn khoá)") : "";
+    // Busy until written: an edit made meanwhile would be wiped by the reset that follows.
+    t.busy = T("Đang ghi PDF…");
+    PdfView.paint(t);
     try {
       if (overwrite) {
         // A File read from disk turns unreadable once the file changes: keep the old bytes in memory for undo.
@@ -142,13 +177,16 @@ const PdfEdit = (() => {
       await done(t, out);
       report(t, (r.downloaded ? T("Đã tải “{name}” xuống.", { name: r.name }) : T("✔ Đã lưu “{name}”.", { name: r.name })) + note);
     } catch (e) { StatusBar.msg(T("Không lưu được: {msg}", { msg: e.message }), "bad"); }
+    finally { t.busy = ""; if (!t.dead) PdfView.paint(t); }
   }
   async function done(t, blob) {
+    if (t.dead) return;
     Docs.update(t.doc, { dirty: false });
     await PdfView.reset(t, blob);
   }
   async function undoOverwrite(t, old) {
-    if (!t.doc.handle || !old) return;
+    if (!t.doc.handle || !old || t.busy) return;
+    if (t.doc.dirty && !confirm(T("Ghi lại bản cũ sẽ bỏ các thay đổi làm sau khi lưu. Tiếp tục?"))) return;
     try {
       await LocalFs.writeHandle(t.doc.handle, old);
       await done(t, old);
@@ -202,5 +240,5 @@ const PdfEdit = (() => {
   const remove = t => apply(t, PdfModel.remove(t.pages, t.sel), []);
   const duplicate = t => { const r = PdfModel.duplicate(t.pages, t.sel); apply(t, r.pages, r.added); };
   const shift = (t, d) => apply(t, PdfModel.shift(t.pages, t.sel, d));
-  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, srcList, encryptOf, noted, report, pristine };
+  return { apply, remember, rotate, remove, duplicate, blank, shift, reverse: t => apply(t, PdfModel.reverse(t.pages, t.sel)), extract, insertFile, undo: t => step(t, true), redo: t => step(t, false), selectRange, save, passwordForm, busy, toTab, openFile, askPassword, srcList, encryptOf, noted, report, pristine, secret, temp };
 })();

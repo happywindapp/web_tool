@@ -47,6 +47,7 @@ const ImagesToPdf = (() => {
     }
     sheet.addEventListener("input", update);
     const ui = SplitJoin.dialog(T("Gộp {n} ảnh thành PDF", { n: rows.length }), [list, lab(T("Khổ trang:"), " ", sheet, " " + T("Lề (mm):") + " ", margin), autoRow, plan], T("Tạo PDF"), async ui => {
+      if (rows.reduce((a, r) => a + r.bytes.byteLength, 0) > PdfTab.WRITE_MAX) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Các file nguồn cộng lại lớn hơn {mb} MB — chưa ghi được cỡ này.", { mb: PdfTab.WRITE_MAX >> 20 }); return false; }
       const o = { sheet: sheet.value, margin: Math.min(50, Math.max(0, +margin.value || 0)), auto: auto.checked };
       Prefs.set("imagesToPdf", o);
       const items = rows.map(r => ({ bytes: r.bytes.slice(0), png: r.png, ...PdfImgPure.imgPlace(r.w, r.h, SHEETS[o.sheet], o.margin * MM, o.auto) }));

@@ -27,15 +27,43 @@ const PdfImageParts = (() => {
       mask: im instanceof P.PDFBool && im.asBoolean(), decode, colorKey: get("Mask") instanceof P.PDFArray,
       predictor: num(dp instanceof P.PDFArray ? look(dp.get(0)) : dp, "Predictor"), w: num(dict, "Width"), h: num(dict, "Height") };
   }
+  // Flate (k times) with a byte budget: a few KB can inflate to GBs. A stream zlib rejects early goes to pdf-lib's lenient decoder (its output stays under the budget too).
+  async function imgInflate(obj, max, k) {
+    let s = new Blob([obj.contents]).stream(), r = null;
+    const parts = [];
+    let n = 0;
+    try {
+      for (let j = 0; j < k; j++) s = s.pipeThrough(new DecompressionStream("deflate"));
+      r = s.getReader();
+      for (;;) {
+        const { done, value } = await r.read();
+        if (done) break;
+        if ((n += value.length) > max) throw Object.assign(new Error("image too large"), { huge: true });
+        parts.push(value);
+      }
+    } catch (e) {
+      r?.cancel().catch(() => {});
+      if (e.huge) throw e;
+      // Cut-short or trailing junk (common in PDFs): keep what came out, still under the budget; nothing came out ⇒ pdf-lib's own decoder.
+      if (!n) return self.pdfLib.decodePDFRawStream(obj).decode();
+    }
+    const out = new Uint8Array(n);
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+  // Width / Height come from the file: checked before inflating or allocating (a crafted 100000 × 100000 would take the tab down).
+  const imgFits = (i, n) => i.w > 0 && i.h > 0 && i.w <= 30000 && i.h <= 30000 && i.w * i.h * n <= 100e6;
   // 8-bit samples of a Flate / unfiltered picture (PNG predictors undone).
-  function imgSamples(obj, i, n) {
-    const raw = i.filters.length ? self.pdfLib.decodePDFRawStream(obj).decode() : obj.contents;
+  async function imgSamples(obj, i, n) {
+    if (!imgFits(i, n)) throw Object.assign(new Error("image too large"), { huge: true });
+    const raw = i.filters.length ? await imgInflate(obj, (i.w * n + 1) * i.h + 4096, i.filters.length) : obj.contents;
     const px = i.predictor >= 10 ? unpredict(raw, i.w, n, 8, i.h) : raw;
     if (px.length < i.w * i.h * n) throw new Error("short image data");
     return px;
   }
   // PDF viewers ignore a JPEG's own ICC profile: decode the stored values as they are.
-  const imgBitmap = (obj, i, k) => (k.use === "dct" ? createImageBitmap(new Blob([obj.contents], { type: "image/jpeg" }), { colorSpaceConversion: "none" }) :createImageBitmap(new ImageData(toRgba(imgSamples(obj, i, k.n), i.w, i.h, k.n, i.cs.lut), i.w, i.h)));
+  const imgBitmap = async (obj, i, k) => (k.use === "dct" ? createImageBitmap(new Blob([obj.contents], { type: "image/jpeg" }), { colorSpaceConversion: "none" }) :createImageBitmap(new ImageData(toRgba(await imgSamples(obj, i, k.n), i.w, i.h, k.n, i.cs.lut), i.w, i.h)));
   const imgCount = (o, k) => { o[k] = (o[k] || 0) + 1; };
   const imgObjects = (P, ctx) => ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof P.PDFRawStream && String(o.dict.get(P.PDFName.of("Subtype"))) === "/Image");
 
@@ -66,7 +94,7 @@ const PdfImageParts = (() => {
         for (const key of ["SMask", "Mask", "Intent", "Interpolate", "OC", "Metadata", "StructParent"]) { const v = obj.dict.get(N(key)); if (v) d[key] = v; }
         ctx.assign(ref, ctx.stream(bytes, d));
         Object.assign(r, { done: r.done + 1, before: r.before + obj.contents.length, after: r.after + bytes.length });
-      } catch (e) { console.warn("One Editor PDF compress image:", e); imgCount(r.skip, "error"); }
+      } catch (e) { console.warn("One Editor PDF compress image:", e); imgCount(r.skip, e.huge ? "huge" : "error"); }
       finally { bmp?.close(); }
     }
     return r;
@@ -98,17 +126,18 @@ const PdfImageParts = (() => {
           if (kd.reason === "decode" || kd.reason === "colorspace") notes.push("rawcolor");
           if (masked) notes.push("nomask");
         } else if (kd.reason) { imgCount(skip, kd.reason); continue; }
+        else if (!imgFits(i, kd.n)) { imgCount(skip, "huge"); continue; }
         else {
           const a = sm instanceof P.PDFRawStream ? imgInfo(ctx, sm.dict) : null;
           if (a) a.cs = { n: 1 };
-          const alpha = a && a.w === i.w && a.h === i.h && !imgKind(a).reason && imgKind(a).use === "pixels" ? imgSamples(sm, a, 1) : null;
+          const alpha = a && a.w === i.w && a.h === i.h && !imgKind(a).reason && imgKind(a).use === "pixels" ? await imgSamples(sm, a, 1) : null;
           if (masked && !alpha) notes.push("nomask");
           const c = new OffscreenCanvas(i.w, i.h);
-          c.getContext("2d").putImageData(new ImageData(toRgba(imgSamples(s, i, kd.n), i.w, i.h, kd.n, i.cs.lut, alpha), i.w, i.h), 0, 0);
+          c.getContext("2d").putImageData(new ImageData(toRgba(await imgSamples(s, i, kd.n), i.w, i.h, kd.n, i.cs.lut, alpha), i.w, i.h), 0, 0);
           bytes = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
           ext = "png";
         }
-      } catch (e) { console.warn("One Editor PDF extract image:", e); imgCount(skip, "error"); continue; }
+      } catch (e) { console.warn("One Editor PDF extract image:", e); imgCount(skip, e.huge ? "huge" : "error"); continue; }
       const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(x => x.toString(16).padStart(2, "0")).join("");
       if (hashes.has(h)) { imgCount(skip, "same"); continue; }
       hashes.add(h);
@@ -119,15 +148,15 @@ const PdfImageParts = (() => {
   }
 
   // items: [{ bytes, png, W, H, x, y, w, h }] (pt) → a PDF with one picture per page.
-  async function imagesDoc(items, tell) {
+  async function imagesDoc(items, tell, done) {
     const P = self.pdfLib, out = await P.PDFDocument.create();
     for (const [k, it] of items.entries()) {
       const img = it.png ? await out.embedPng(it.bytes) : await out.embedJpg(it.bytes);
       out.addPage([it.W, it.H]).drawImage(img, { x: it.x, y: it.y, width: it.w, height: it.h });
       tell({ done: k + 1, total: items.length });
     }
-    return out.save({ useObjectStreams: true });
+    return done ? done(out) : out.save({ useObjectStreams: true });
   }
 
-  return { imgSpace, imgInfo, imgSamples, imgBitmap, imgCount, imgObjects, squeeze, extractImages, imagesDoc };
+  return { imgSpace, imgInfo, imgInflate, imgFits, imgSamples, imgBitmap, imgCount, imgObjects, squeeze, extractImages, imagesDoc };
 })();

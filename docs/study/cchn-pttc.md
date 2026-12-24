@@ -42,6 +42,6 @@ Kiểm độc lập 133 câu mới (agent giải lại từ `q`, không dựa `e
 
 Dòng chỉ nêu chủ đề không có câu cụ thể (ký quỹ 4–5 câu, khớp lệnh, Dupont, CAPM, VN-Index, LCTT, NPV/IRR…) ⇒ phủ bằng câu từ đề có sẵn; câu chỉ thuộc QLQ (quỹ ETF, ban đại diện quỹ, Sharpe/Treynor/TWR…); câu không đủ căn cứ chắc (ảnh tóm tắt AI về báo cáo trả lãi trái phiếu, ký hiệu bảng giá, hệ số rủi ro tài sản, thủ tục lập chi nhánh CTCK, thời hạn đăng ký VSDC…).
 
-## Máy tính bài tập
+## Bài tập chứng khoán
 
 Môn `CCHN-PTTC` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md): 126 dạng (tab Khớp lệnh + 125 spec). 1 dạng mới: tổng tài sản sau M&A/hợp nhất (`adv-ma-total-assets`, `?demo=ma-total-assets`); 124 dạng có sẵn gắn thêm `src` (NPV/IRR, duration/MD/độ lồi, Dupont, CAPM, Gordon, vòng quay, đòn bẩy TS/VCSH, VN-Index, call/put, HĐTL, hạn mức BLPH/đầu tư/nợ, vốn khả dụng, xoay vòng, ký quỹ, "bé Minh", số năm gấp đôi…).

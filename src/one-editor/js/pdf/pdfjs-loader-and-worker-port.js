@@ -1,7 +1,7 @@
 // pdf.js on file:// (phase 18a spike): the IIFE worker runs as a Blob Worker handed over as GlobalWorkerOptions.workerPort (it starts itself);
 // useWorkerFetch false ⇒ the worker asks this page for binary data: JBIG2 / JPX wasm from the vendored base64, nothing fetched. No standardFontDataUrl / cMapUrl (CSP font-src).
 const PdfEngine = (() => {
-  let ready = null;
+  let ready = null, warned = false;
   const wasm = new Map();
   const b64 = s => (Uint8Array.fromBase64 ? Uint8Array.fromBase64(s) : Uint8Array.from(atob(s), c => c.charCodeAt(0)));
   class MemFactory {
@@ -9,10 +9,16 @@ const PdfEngine = (() => {
     async fetch({ kind, filename }) {
       if (kind === "wasmUrl") {
         if (!wasm.has(filename)) {
-          await VendorPaths.load("pdfjsWasm");
-          const s = globalThis.OEWorkerLibs?.pdfjsWasm?.()[filename];
-          if (!s) throw new Error(filename);
-          wasm.set(filename, b64(s));
+          try {
+            await VendorPaths.load("pdfjsWasm");
+            const s = globalThis.OEWorkerLibs?.pdfjsWasm?.()[filename];
+            if (!s) throw new Error(filename);
+            wasm.set(filename, b64(s));
+          } catch (e) {
+            // pdf.js then leaves those pictures blank: say so once.
+            if (!warned) { warned = true; console.warn("One Editor PDF image decoder:", e); StatusBar.msg(T("Không nạp được bộ giải mã ảnh JBIG2 / JPEG 2000 — ảnh loại này hiện trống."), "warn"); }
+            throw e;
+          }
         }
         return wasm.get(filename).slice();
       }
@@ -25,7 +31,10 @@ const PdfEngine = (() => {
     return ready ??= (async () => {
       for (const n of ["pdfjs", "pdfjsWorker"]) await VendorPaths.load(n).catch(e => { throw missing(e.message); });
       const url = URL.createObjectURL(new Blob(["(" + globalThis.OEWorkerLibs.pdfjsWorker + ")();"], { type: "text/javascript" }));
-      pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url);
+      const w = new Worker(url);
+      // A worker that dies on start would leave every open waiting: report it, the next open starts a new one.
+      w.onerror = e => { console.warn("One Editor PDF worker:", e.message || e); ready = null; StatusBar.msg(T("Bộ đọc PDF không chạy được: {msg} — mở lại tab PDF.", { msg: e.message || "" }), "bad"); };
+      pdfjsLib.GlobalWorkerOptions.workerPort = w;
     })().catch(e => { ready = null; throw e; });
   }
 
@@ -47,8 +56,10 @@ const PdfEngine = (() => {
       }
     });
     if (doc.need) return doc;
-    const info = (await doc.getMetadata().catch(() => null))?.info || {};
-    return { doc, encrypted: !!info.EncryptFilterName };
+    const md = await doc.getMetadata().catch(e => { console.warn("One Editor PDF metadata:", e); return null; }), encrypted = md ? !!md.info?.EncryptFilterName : !!password;
+    // pdf.js 6 hands a Set of allowed PermissionFlag values over; unreadable ⇒ "?" (written with every permission off).
+    const flags = encrypted ? await doc.getPermissions().catch(e => { console.warn("One Editor PDF permissions:", e); return "?"; }) : null;
+    return { doc, encrypted, flags: flags === "?" ? flags : flags ? [...flags] : null };
   }
   const close = doc => (doc?.loadingTask ? turn(() => doc.loadingTask.destroy()).catch(() => {}) : Promise.resolve());
 

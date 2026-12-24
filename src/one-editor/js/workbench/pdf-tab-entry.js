@@ -10,7 +10,7 @@ const PdfTab = (() => {
     if (blob.size > VIEW_MAX) throw new Error(T("“{name}” lớn hơn {mb} MB — tab PDF không mở file cỡ này.", { name: o.name || blob.name, mb: VIEW_MAX >> 20 }));
     if (o.handle) for (const r of recs.values()) if (r.doc.handle && await r.doc.handle.isSameEntry(o.handle).catch(() => false)) { if (o.show === false) Views.add(r.doc, gi); else Views.open(r.doc, Views.where(r.doc.id) >= 0 ? Views.where(r.doc.id) : gi); return r.doc; }
     const doc = Docs.create({ kind: "pdf", name: o.name || blob.name || "document.pdf", handle: o.handle || null, readOnly: true });
-    recs.set(doc.id, { doc, blob, state: o.state || null });
+    recs.set(doc.id, { doc, blob, state: o.state || null, secret: !!o.secret });
     if (o.show === false) Views.add(doc, gi); else Views.open(doc, gi);
     return doc;
   }
@@ -25,13 +25,16 @@ const PdfTab = (() => {
     if (g.pdfPh.parentNode !== g.el) g.el.append(g.pdfPh);
     g.pdfPh.hidden = false;
     g.pdfPh.textContent = T("Đang nạp bộ công cụ PDF…");
-    PowerTools.use(() => Views.groups.slice(0, Views.count).forEach(x => PdfView.mount(x)));
+    PowerTools.load().then(() => Views.groups.slice(0, Views.count).forEach(x => PdfView.mount(x)), e => {
+      g.pdfPh.textContent = T("Không nạp được bộ công cụ PDF: {msg}", { msg: e.message });
+      StatusBar.msg(e.message, "bad");
+    });
   }
 
   const save = (doc, asNew) => PowerTools.use(() => PdfView.save(doc, asNew));
-  // Hot exit: a file tab keeps its handle; bytes without a handle up to 20 MB; unsaved page edits (+ inserted files) while they fit.
-  const saved = doc => { const r = recs.get(doc.id); return r ? { blob: !doc.handle && r.blob && r.blob.size <= KEEP ? r.blob : undefined, state: r.state || undefined } : {}; };
-  const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, state: s?.state && typeof s.state === "object" ? s.state : null }); };
+  // Hot exit: a file tab keeps its handle; bytes without a handle up to 20 MB; unsaved page edits (+ inserted files) while they fit; a secret tab (from a protected file / unremembered signature) nothing.
+  const saved = doc => { const r = recs.get(doc.id); return r?.secret ? { secret: true } : r ? { blob: !doc.handle && r.blob && r.blob.size <= KEEP ? r.blob : undefined, state: r.state || undefined } : {}; };
+  const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, state: s?.state && typeof s.state === "object" ? s.state : null, secret: !!s?.secret }); };
   Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
-  return { open, mount, save, saved, adopt, isPdf, rec: id => recs.get(id), recs: () => [...recs.values()], KEEP, WRITE_MAX: 300 << 20 };
+  return { open, mount, save, saved, adopt, isPdf, rec: id => recs.get(id), recs: () => [...recs.values()], KEEP, VIEW_MAX, WRITE_MAX: 300 << 20 };
 })();

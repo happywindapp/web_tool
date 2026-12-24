@@ -2,6 +2,7 @@
 I18n.add({
   "Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng": "{n} YAML documents (separated by ---) → merged into one array",
   "Dấu phân cách tự nhận diện: {d}": "Detected delimiter: {d}",
+  "{n} ô đọc theo kiểu số {style}, vd \"{a}\" → {b}": "{n} cells read as {style} numbers, e.g. \"{a}\" → {b}",
   "YAML không cho phép thụt bằng Tab → dùng 2 dấu cách": "YAML does not allow Tab indentation → using 2 spaces",
   "{n} số giữ dạng chuỗi (số lớn hoặc có số 0 cuối) để không đổi giá trị": "{n} number(s) kept as strings (big or with trailing zeros) so the value is unchanged",
   "Dùng mảng tại \"{path}\" làm các hàng": "Using the array at \"{path}\" as rows",

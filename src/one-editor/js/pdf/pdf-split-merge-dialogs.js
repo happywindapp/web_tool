@@ -4,22 +4,11 @@ const PdfSplitMerge = (() => {
   const radio = (name, v, on) => mk("input", "", null, { type: "radio", name, value: v, checked: on });
   const lab = (...x) => { const l = mk("label", "sj-opt"); l.append(...x); return l; };
 
-  // Bookmarks to depth 2 → [{ title, at (position in the tab's page list), depth }]; a destination that does not resolve is left out.
+  // Bookmarks as the tab shows them (☰ edits included), to depth 2 → [{ title, at (position in the tab's page list), depth }]; one pointing at no page is left out.
   async function marks(t) {
-    const pdf = t.srcs[0].pdf, pos = new Map(), out = [];
-    t.pages.forEach((p, k) => { if (p.s === 0 && !pos.has(p.i)) pos.set(p.i, k); });
-    async function walk(items, depth) {
-      for (const it of items || []) {
-        let at = -1;
-        try {
-          const d = typeof it.dest === "string" ? await pdf.getDestination(it.dest) : it.dest;
-          if (Array.isArray(d)) at = pos.get(typeof d[0] === "number" ? d[0] : await pdf.getPageIndex(d[0])) ?? -1;
-        } catch (e) { console.warn("One Editor PDF bookmark:", e); }
-        if (at >= 0) out.push({ title: it.title, at, depth });
-        if (depth < 2) await walk(it.items, depth + 1);
-      }
-    }
-    await walk(await pdf.getOutline().catch(() => null), 1);
+    await PdfDocState.ready(t);
+    const out = [], walk = (items, depth) => { for (const it of items) { out.push({ title: it.title, at: it.at, depth }); if (depth < 2) walk(it.kids, depth + 1); } };
+    walk(PdfDocState.mapOutline(t.outline || [], t.pages), 1);
     return out;
   }
 
@@ -61,6 +50,7 @@ const PdfSplitMerge = (() => {
       const names = PdfSplitPlan.names(t.doc.name, r.list), to = await PdfOut.target(out, o.dir, PdfSplitPlan.base(t.doc.name) + "-split.zip");
       if (!to) return false;
       const off = PdfLayout.watch(ui);
+      await PdfDocState.ready(t);
       const lists = r.list.map(x => x.pages.map(k => t.pages[k]));
       const files = await PdfBuild.parts(PdfEdit.srcList(t), lists, PdfEdit.encryptOf(t), k => ui.progress(k, names.length, T("Đang tạo {k} / {n}…", { k, n: names.length })), PdfDocState.extra(t, null, { parts: lists }), PdfEdit.noted(t)).finally(off);
       const w = await PdfOut.write(to, names, files, T("Tách “{name}” thành {n} file", { name: t.doc.name, n: names.length }));
@@ -74,12 +64,15 @@ const PdfSplitMerge = (() => {
 
   // items: [{ name, file }] in order; o: { interleave, reverse } preset (demo).
   async function merge(items, o = {}) {
-    const rows = [];
+    const rows = [], bad = [];
     for (const it of items) {
-      try { const x = await PdfEdit.openFile(it.file); if (x) rows.push({ ...it, ...x, range: mk("input", "pdt-range", null, { type: "text", placeholder: T("tất cả"), spellcheck: false }) }); }
-      catch (e) { StatusBar.msg(T("Không đọc được PDF “{name}”: {msg}", { name: it.name, msg: e.message }), "bad"); }
+      try {
+        const x = await PdfEdit.openFile(it.file);
+        if (x) rows.push({ ...it, ...x, range: mk("input", "pdt-range", null, { type: "text", placeholder: T("tất cả"), spellcheck: false }) });
+        else bad.push(T("“{name}”: bỏ qua (chưa nhập mật khẩu)", { name: it.name }));
+      } catch (e) { console.warn("One Editor PDF merge:", e); bad.push(T("Không đọc được PDF “{name}”: {msg}", { name: it.name, msg: e.message })); }
     }
-    if (!rows.length) return;
+    if (!rows.length) { if (bad.length) StatusBar.msg(bad.join(" · "), "bad"); return; }
     const list = mk("div", "pdt-mlist"), mix = mk("input", "", null, { type: "checkbox", checked: !!o.interleave }), rev = mk("input", "", null, { type: "checkbox", checked: o.reverse !== false });
     const mixRow = lab(mix, " " + T("Xen kẽ trang 2 file (scan 2 mặt: file 2 là mặt sau)")), revRow = lab(rev, " " + T("Mặt sau theo thứ tự ngược (trang cuối scan trước)"));
     const plan = mk("div", "sj-plan");
@@ -101,7 +94,7 @@ const PdfSplitMerge = (() => {
       revRow.classList.toggle("off", !mix.checked);
       const r = pages();
       plan.className = "sj-plan" + (r.err ? " bad" : "");
-      plan.textContent = r.err || T("→ {n} trang, tab PDF mới chưa lưu.", { n: r.list.length }) + (rows.some(x => x.password != null) ? " " + T("Bản gộp không đặt mật khẩu.") : "");
+      plan.textContent = r.err || T("→ {n} trang, tab PDF mới chưa lưu.", { n: r.list.length }) + (r.odd ? " ⚠ " + T("Hai file lệch số trang ({a} / {b}) — phần dư nằm cuối, không xen kẽ.", { a: r.odd[0], b: r.odd[1] }) : "") + " " + T("Bookmark của các file không được giữ.") + (rows.some(x => x.password != null) ? " " + T("Bản gộp không đặt mật khẩu.") : "") + (bad.length ? " ⚠ " + bad.join(" · ") : "");
     }
     function pages() {
       const per = [];
@@ -110,7 +103,8 @@ const PdfSplitMerge = (() => {
         if (x.err) return { err: T("“{name}”: khoảng trang không hiểu được “{part}”", { name: r.name, part: x.err }), list: [] };
         per.push(x.pages.map(i => ({ s, i, r: 0 })));
       }
-      return { list: rows.length === 2 && mix.checked ? PdfModel.alternate(per[0], rev.checked ? per[1].slice().reverse() : per[1]) : per.flat() };
+      const alt = rows.length === 2 && mix.checked;
+      return { list: alt ? PdfModel.alternate(per[0], rev.checked ? per[1].slice().reverse() : per[1]) : per.flat(), odd: alt && per[0].length !== per[1].length ? [per[0].length, per[1].length] : null };
     }
     for (const x of [list, mix, rev]) x.addEventListener("input", update);
     const ui = SplitJoin.dialog(T("Gộp PDF ({n} file)", { n: rows.length }), [list, mixRow, revRow, plan], T("Gộp"), async ui => {
@@ -118,10 +112,11 @@ const PdfSplitMerge = (() => {
       if (r.err || !r.list.length) return false;
       const off = PdfLayout.watch(ui);
       ui.progress(0, 1, T("Đang gộp…"));
-      const bytes = await PdfBuild.build(rows.map(x => ({ blob: x.file, password: x.password })), r.list).finally(off);
+      const notes = [], bytes = await PdfBuild.build(rows.map(x => ({ blob: x.file, password: x.password })), r.list, null, null, n => { console.warn("One Editor PDF merge:", n); notes.push(n); }).finally(off);
       const name = PdfSplitPlan.base(rows[0].name) + "-merged.pdf";
-      await PdfEdit.toTab(null, bytes, name);
-      StatusBar.msg(T("Đã gộp {n} file thành “{name}” (chưa lưu).", { n: rows.length, name }), "good");
+      await PdfEdit.toTab(null, bytes, name, rows.some(x => x.password != null));
+      const msg = T("Đã gộp {n} file thành “{name}” (chưa lưu).", { n: rows.length, name });
+      StatusBar.msg(notes.length ? msg + " " + T("Lưu ý: {msg}", { msg: [...new Set(notes)].join(" · ") }) : msg, notes.length ? "warn" : "good");
       return true;
     });
     ui.dlg.classList.add("pdt-dlg");

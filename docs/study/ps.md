@@ -58,7 +58,7 @@ Ghi chú đề thi 08/2025 ⇒ câu biến thể đổi số + dạng mới: tí
 - bt51: câu 24 phương án chép nhầm từ câu xác suất ⇒ dựng lại (≈ 2.003); câu 42 "luôn lớn hơn" ⇒ "bằng"; câu 46 "FRA 2x8" ⇒ 2x6 (khớp 6,15%); câu 38/45 cùng đề đánh 2 đáp án khác nhau (trùng BANK #22).
 - Slide sai không dùng làm đáp án: file 8 slide 14 giải thích mã `VN30F1709` "17 là ngày" (đúng: năm 2017); file 6 p50 tính (1.100 − 990) thay vì 950 (đúng 15 triệu); file 7 p32 BSM ra 3.085 (tính lại 3.082, lệch làm tròn); file 3 p6–7 ví dụ FRA ghi 6,6% nhưng giải bằng 6%; file 4 p9 "185 triệu yên" (đúng: tỷ yên).
 
-## Máy tính bài tập
+## Bài tập chứng khoán
 
 Môn `PS` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md): 16 dạng riêng (khối lượng mở OI `ps-open-interest` — thêm 2026-12-08, ký quỹ theo giá thanh toán hằng ngày, tỷ lệ sử dụng TSKQ, thứ tự bù đắp TVBT mất khả năng thanh toán, giá trị HĐ kỳ hạn, giá HĐTL gộp lãi / tiền tệ / trái phiếu-CF, nhị thức 1–2 giai đoạn, Black-Scholes-Merton, cận dưới & ngang giá put–call, chiến lược quyền chọn, lãi suất FRA, giá trị FRA, cap/floor, hoán đổi lãi suất) + 6 dạng có sẵn gắn thêm `src` PS (HĐTL VN30, lãi/lỗ quyền chọn, HR, điều chỉnh beta, HĐTL trái phiếu duration, chi phí lưu giữ lãi đơn). Demo `?demo=futures-mtm`, `?demo=binomial-option`.
 

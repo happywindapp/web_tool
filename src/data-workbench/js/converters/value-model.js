@@ -32,8 +32,12 @@ const Val = (() => {
     return { t: "obj", items: Object.keys(v).map(k => ({ k, v: toAst(v[k]) })) };
   }
 
+  // Grouped number styles: "vn" 1.234,5 · "en" 1,234.5 — only these shapes become numbers, so "27.5" under "vn" stays text.
+  const STYLE_RE = { vn: /^-?(?:[1-9]\d{0,2}(?:\.\d{3})+|0|[1-9]\d*)(?:,\d+)?$/, en: /^-?(?:[1-9]\d{0,2}(?:,\d{3})+|0|[1-9]\d*)(?:\.\d+)?$/ };
+  const numRaw = (s, style) => STYLE_RE[style] ? (STYLE_RE[style].test(s) ? (style === "vn" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")) : null)
+    : NUM_RE.test(s) ? s : null;
   // Leading zeros ("007", account codes) do not match NUM_RE, so they stay strings.
-  const infer = s => NUM_RE.test(s) ? new Num(s) : s === "true" ? true : s === "false" ? false : s;
+  const infer = (s, style = "json") => { const r = numRaw(s, style); return r !== null ? new Num(r) : s === "true" ? true : s === "false" ? false : s; };
   const text = v => v === null || v === undefined ? "" : isNum(v) ? v.raw : String(v);
 
   // For js-yaml: numbers that survive Number() exactly become numbers, the rest stay strings (counted in notes.keptAsText).

@@ -94,7 +94,10 @@ const ShareLoader = (() => {
     return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
-  const none = () => StatusBar.msg(T("Chưa có tab nào để chia sẻ."), "warn");
+  // PDF / picture tabs are binary: never put in a link.
+  const binary = () => Views.groups.slice(0, Views.count).some(g => g.tabs.some(id => ["pdf", "image"].includes(Docs.get(id)?.kind)));
+  const BIN = "Tab PDF / ảnh là file nhị phân — không gửi qua link (gửi chính file đó).";
+  const none = () => StatusBar.msg(T(binary() ? BIN : "Chưa có tab nào để chia sẻ."), "warn");
   async function showQr(pw = "") { const r = await link(pw); if (r) qr(r, pw); else if (r !== false) none(); }
 
   async function share(pw = "") {
@@ -104,6 +107,7 @@ const ShareLoader = (() => {
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
+    if (binary()) notes.push(T(BIN));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));
     if (url.length > 60000) notes.push(T("Link dài — vài ứng dụng chat có thể cắt mất."));
     notes.push(T("▦ Bấm để xem QR."));

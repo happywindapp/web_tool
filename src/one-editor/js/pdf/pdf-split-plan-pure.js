@@ -19,10 +19,14 @@ const PdfSplitPlan = (() => {
     starts.forEach((m, k) => { const end = k + 1 < starts.length ? starts[k + 1].at : n; out.push({ title: m.title, pages: Array.from({ length: end - m.at }, (_, j) => m.at + j) }); });
     return out;
   }
-  // Characters Windows / macOS refuse in names, control characters, trailing dots / spaces.
-  const clean = s => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80);
+  // Characters Windows / macOS refuse in names, control and format characters (bidi overrides fake the extension), trailing dots / spaces, device names (CON, NUL.txt…).
+  const clean = s => {
+    const n = String(s || "").replace(/\p{Cf}/gu, "").replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f]+/g, "_").replace(/\s+/g, " ").trim().slice(0, 80).replace(/[. ]+$/, "");
+    return /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(n) ? "_" + n : n;
+  };
   const base = name => clean(String(name || "document").replace(/\.pdf$/i, "")) || "document";
-  const pagesTag = idx => "p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_");
+  // A long list ("odd" of 300 pages) would pass the 255-character name limit ⇒ first-last + count.
+  const pagesTag = idx => { const t = "p" + PdfRange.format(idx).replace(/\s/g, "").replace(/,/g, "_"); return t.length <= 40 ? t : "p" + (idx[0] + 1) + "-" + (idx[idx.length - 1] + 1) + "-" + idx.length + "pages"; };
   // parts: [{ pages, title? }] → names: "<base>-p1-3.pdf", titled "01-<title>.pdf"; repeats get " (2)".
   function names(name, parts) {
     const b = base(name), seen = new Map(), pad = String(parts.length).length < 2 ? 2 : String(parts.length).length;

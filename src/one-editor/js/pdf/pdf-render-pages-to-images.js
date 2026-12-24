@@ -16,7 +16,7 @@ const PdfRender = (() => {
     for (let k = 0; k < px.length; k += 4) px[k] = px[k + 1] = px[k + 2] = (px[k] * 77 + px[k + 1] * 150 + px[k + 2] * 29) >> 8;
     g.putImageData(d, 0, 0);
   };
-  // o: { dpi, type: "image/png" | "image/jpeg", q (0–1), gray }; onPage(k, blob, { w, h } pt) per page; ui.stopped ⇒ stops with "Đã dừng.".
+  // o: { dpi, type: "image/png" | "image/jpeg", q (0–1), gray, paint(canvas, k) }; onPage(k, blob, { w, h } pt) per page; ui.stopped ⇒ stops with "Đã dừng.".
   async function each(src, o, onPage, ui = {}) {
     const c = document.createElement("canvas");
     try {
@@ -24,6 +24,7 @@ const PdfRender = (() => {
         if (ui.stopped) throw stopped();
         const v = (await src.pdf.getPage(i + 1)).getViewport({ scale: 1 }), size = await PdfEngine.raster(src.pdf, i, PdfImgPure.rasterScale(v.width, v.height, o.dpi), c);
         if (o.gray) gray(c);
+        o.paint?.(c, k);
         const blob = await new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error(T("Không vẽ được trang {n}.", { n: k + 1 })))), o.type, o.q));
         await onPage(k, blob, size);
       }

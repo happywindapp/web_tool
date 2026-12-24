@@ -15,10 +15,10 @@ class OffscreenCanvas {
   async convertToBlob({ type }) { const b = type === "image/png" ? Uint8Array.from(this.img.data) : new Uint8Array(Math.round((this.width * this.height) / 100)); return { arrayBuffer: async () => b.buffer }; }
 }
 const createImageBitmap = async src => (src instanceof ImageData ? { width: src.width, height: src.height, close() {} } : { width: 3000, height: 2000, close() {} });
-const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, setTimeout, clearTimeout, Blob, ImageData, OffscreenCanvas, createImageBitmap, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
+const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, setTimeout, clearTimeout, Blob, DecompressionStream, ImageData, OffscreenCanvas, createImageBitmap, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
 ctx.globalThis = ctx;
 ctx.self = ctx;
-for (const [f, name] of [["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+for (const [f, name] of [["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-security-worker-parts.js", "PdfSecParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const { PdfImgPure: I, PdfBuild } = ctx;
 const plain = x => JSON.parse(JSON.stringify(x));
 // A JPEG start with an EXIF Orientation = 6 tag, Intel or Motorola byte order.
@@ -120,11 +120,13 @@ function worker() {
       Exif: img(d.exif, { Filter: "DCTDecode", Width: 200, Height: 100 }),
     };
     for (const [k, r] of Object.entries(list)) a.node.setXObject(N(k), r);
+    a.node.set(N("Contents"), c.register(c.stream(Object.keys(list).map(k => "/" + k + " Do").join(" "))));
     const inner = img(d.gray, { ColorSpace: "DeviceGray", Filter: "FlateDecode" });
-    const form = c.register(c.stream(u([]), { Type: "XObject", Subtype: "Form", BBox: [0, 0, 1, 1], Resources: { XObject: { G: inner } } }));
+    const form = c.register(c.stream("/G Do", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 1, 1], Resources: { XObject: { G: inner } } }));
     b.node.setXObject(N("Im1"), photo);
     b.node.setXObject(N("Dup"), img(d.jpg, { Filter: "DCTDecode", Width: 200, Height: 100 }));
     b.node.setXObject(N("Fm"), form);
+    b.node.set(N("Contents"), c.register(c.stream("/Im1 Do /Dup Do /Fm Do")));
     return doc;
   }`, ctx);
   return W;
@@ -177,4 +179,13 @@ test("PdfBuild 18e images: one picture per page (JPEG + PNG with alpha), alpha c
   const ex = await H.extract(twoPages(r.$value.buffer), () => {});
   assert.deepEqual(plain(ex.$value.files.map(f => f.ext)), ["jpg", "png"]);
   assert.deepEqual([...ex.$value.files[1].bytes], [255, 0, 0, 128, 0, 0, 255, 255], "SMask → alpha");
+});
+
+test("PdfImageParts.imgInflate: a decompression bomb stops at the pixel budget; trailing junk keeps what came out", async () => {
+  const { imgInflate } = ctx.PdfImageParts, obj = b => ({ contents: new Uint8Array(b) });
+  await assert.rejects(imgInflate(obj(zlib.deflateSync(Buffer.alloc(5e6))), 1e5, 1), e => e.huge === true, "5 MB of zeros, budget 100 KB");
+  const ok = zlib.deflateSync(Buffer.from("abcdef"));
+  assert.equal(Buffer.from(await imgInflate(obj(ok), 100, 1)).toString(), "abcdef");
+  assert.equal(Buffer.from(await imgInflate(obj(Buffer.concat([ok, Buffer.from("JUNK")])), 100, 1)).toString(), "abcdef");
+  assert.equal(Buffer.from(await imgInflate(obj(zlib.deflateSync(ok)), 100, 2)).toString(), "abcdef", "two Flate filters");
 });

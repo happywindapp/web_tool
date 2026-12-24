@@ -9,25 +9,54 @@ const PdfWriteParts = (() => {
   }
 
   // copyPages brings the widgets (and their field dicts) but not the document's /AcroForm ⇒ rebuild it from the widgets on the pages. → fields kept.
-  function keepForm(out, docs) {
-    const P = self.pdfLib, N = P.PDFName.of, ctx = out.context, roots = [], seen = new Set();
-    for (const pg of out.getPages()) {
+  // pages: the page list written (source of each output page); same top name in a later source ⇒ renamed "name_2"… (the tab fills source 0's fields by name). → renamed ["old → new"].
+  function keepForm(out, docs, pages = []) {
+    const P = self.pdfLib, N = P.PDFName.of, ctx = out.context, found = [], seen = new Set(), onPage = new Set();
+    out.getPages().forEach((pg, j) => {
       const annots = pg.node.Annots();
       for (let k = 0; annots && k < annots.size(); k++) {
         let ref = annots.get(k), o = ctx.lookup(ref);
         if (!(o instanceof P.PDFDict) || o.get(N("Subtype")) !== N("Widget")) continue;
+        if (ref instanceof P.PDFRef) onPage.add(ref.tag);
         for (let up = 0; o.get(N("Parent")) && up < 32; up++) { ref = o.get(N("Parent")); o = ctx.lookup(ref); }
-        if (ref instanceof P.PDFRef && !seen.has(ref.tag)) { seen.add(ref.tag); roots.push(ref); }
+        if (ref instanceof P.PDFRef && !seen.has(ref.tag)) { seen.add(ref.tag); found.push({ ref, s: pages[j]?.s ?? 0 }); }
       }
+    });
+    if (!found.length) return [];
+    // A field kept for one page still lists its widgets on pages not written (left out, redacted, with their appearance) ⇒ cut from /Kids.
+    const trim = (ref, depth) => {
+      const fd = ctx.lookup(ref), kids = fd instanceof P.PDFDict ? fd.lookup(N("Kids")) : null;
+      if (!(kids instanceof P.PDFArray) || depth > 32) return true;
+      const keep = kids.asArray().filter(k => {
+        const x = ctx.lookup(k);
+        if (!(x instanceof P.PDFDict)) return false;
+        if (x.get(N("Subtype")) === N("Widget") && !x.get(N("Kids"))) return !(k instanceof P.PDFRef) || onPage.has(k.tag);
+        return trim(k, depth + 1);
+      });
+      if (keep.length !== kids.size()) fd.set(N("Kids"), ctx.obj(keep));
+      return keep.length > 0;
+    };
+    for (const x of found) trim(x.ref, 0);
+    const roots = found.sort((a, b) => a.s - b.s).map(x => x.ref), names = new Map(), renamed = [];
+    for (const x of found) {
+      const d = ctx.lookup(x.ref), t = d instanceof P.PDFDict ? d.lookup(N("T")) : null, name = t?.decodeText?.();
+      if (!name) continue;
+      const owner = names.get(name);
+      if (owner == null) { names.set(name, x.s); continue; }
+      if (owner === x.s) continue;
+      let k = 2;
+      while (names.has(name + "_" + k)) k++;
+      names.set(name + "_" + k, x.s);
+      d.set(N("T"), P.PDFHexString.fromText(name + "_" + k));
+      renamed.push(name + " → " + name + "_" + k);
     }
-    if (!roots.length) return 0;
     const af = ctx.obj({ Fields: roots }), src = [...docs.values()].find(d => d.catalog.lookupMaybe(N("AcroForm"), P.PDFDict));
     if (src) {
       const from = src.catalog.lookup(N("AcroForm"), P.PDFDict), cp = P.PDFObjectCopier.for(src.context, ctx);
       for (const k of ["DA", "Q", "DR", "NeedAppearances"]) { const v = from.get(N(k)); if (v) af.set(N(k), cp.copy(v)); }
     }
     out.catalog.set(N("AcroForm"), ctx.register(af));
-    return roots.length;
+    return renamed;
   }
 
   // values: { field name: string | boolean }; flatten ⇒ every field redrawn with the Vietnamese font, then turned into page content. → problems [text].
@@ -98,5 +127,13 @@ const PdfWriteParts = (() => {
     }
   }
 
-  return { viFont, keepForm, fillForm, writeOutline, drawMarks };
+  // Characters the Vietnamese font has no glyph for (fontkit draws them as empty boxes) → unique list; after viFont.
+  function lacks(texts) {
+    self.viFontKit ??= self.fontkit.create(self.viFontBytes);
+    const miss = new Set();
+    for (const s of texts) for (const ch of String(s)) if (/\S/u.test(ch) && !self.viFontKit.hasGlyphForCodePoint(ch.codePointAt(0))) miss.add(ch);
+    return [...miss];
+  }
+
+  return { viFont, keepForm, fillForm, writeOutline, drawMarks, lacks };
 })();

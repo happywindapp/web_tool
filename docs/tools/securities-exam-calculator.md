@@ -1,4 +1,4 @@
-# Máy tính bài tập chứng khoán — `tools/securities-exam-calculator.html`
+# Bài tập chứng khoán — `tools/securities-exam-calculator.html`
 
 ## Mục đích
 

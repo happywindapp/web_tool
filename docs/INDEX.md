@@ -23,7 +23,7 @@
 | Security | Auth flows, permission matrix, patterns bắt buộc | [security/](security/) |
 | Deployment | Deploy guide, CI/CD, env vars, runbooks | [deployment/](deployment/) |
 | Diagrams | Sequence / flow / infra (mermaid + ảnh export) | [diagrams/](diagrams/) |
-| Decisions | ADR — quyết định kiến trúc đã chốt + lý do (#1–#35; #31 thư viện dữ liệu sql.js / SheetJS mini / mammoth + Blob Worker phase 14, #32 formatter WASM + thư viện nhỏ phase 15 One Editor, #33 tách dữ liệu study, #34 tool Điện MT (.fin), #35 tool Máy tính chứng khoán chuyên nghiệp & lịch T+n dùng chung) | [decisions/](decisions/) |
+| Decisions | ADR — quyết định kiến trúc đã chốt + lý do (#1–#36; #31 thư viện dữ liệu sql.js / SheetJS mini / mammoth + Blob Worker phase 14, #32 formatter WASM + thư viện nhỏ phase 15 One Editor, #33 tách dữ liệu study, #34 tool Điện MT (.fin), #35 tool Máy tính chứng khoán chuyên nghiệp & lịch T+n dùng chung, #36 bộ công cụ PDF offline của One Editor — pdf.js + @cantoo/pdf-lib) | [decisions/](decisions/) |
 | Decisions (template) | File `0001–0005`: cấu trúc AI workspace (hub, `AGENTS.md`, skills, memory, guardrail cứng) | [decisions/README.md](decisions/README.md) |
 | Agents | Quy ước cho AI agent: [tương thích AI tools](agents/tool-compatibility.md) (discovery + smoke test), [context cho repo service](agents/service-context.md), [issue tracker](agents/issue-tracker.md), [nhãn triage](agents/triage-labels.md), [domain docs](agents/domain.md) | [agents/](agents/) |
 

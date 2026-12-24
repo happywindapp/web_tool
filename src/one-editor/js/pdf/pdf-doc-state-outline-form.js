@@ -51,7 +51,7 @@ const PdfDocState = (() => {
       t.outline0 ??= tree;
       if (t.outline === undefined) t.outline = t.outline0;
       t.fields = await readFields(pdf);
-      for (const f of t.fields) if (f.name in t.form) preview(t, f, t.form[f.name]);
+      for (const f of t.fields) if (Object.hasOwn(t.form, f.name)) preview(t, f, t.form[f.name]);
     })().catch(e => { t.docP = null; throw e; }));
   }
 
@@ -88,7 +88,7 @@ const PdfDocState = (() => {
   const marksOf = p => (p.o || []).map(o => ({ t: "sig", id: o.id, b: PdfGeom.turn(PdfGeom.relative(p.c, o.b), p.r), rot: (o.a + p.r) % 360 }));
   // o: { outline: write bookmarks, parts: [[pages]] for split } → extra for PdfBuild, or null when there is nothing beyond the pages.
   function extra(t, pages, o = {}) {
-    const at = Object.fromEntries((t.fields || []).filter(f => f.name in t.form).map(f => [f.name, f.page]));
+    const at = Object.fromEntries((t.fields || []).filter(f => Object.hasOwn(t.form, f.name)).map(f => [f.name, f.page]));
     const form = Object.keys(t.form).length || (t.flatten && t.fields?.length) ? { values: { ...t.form }, flatten: !!t.flatten, at } : null;
     const lists = o.parts || [pages], marks = lists.map(ps => ps.map(marksOf)), any = marks.some(m => m.some(x => x.length));
     const ids = new Set(lists.flat().flatMap(p => (p.o || []).map(x => x.id))), imgs = [...ids].map(id => ({ id, blob: t.imgs.get(id)?.blob })).filter(x => x.blob);
@@ -105,7 +105,9 @@ const PdfDocState = (() => {
     .map(x => ({ id: nid(), title: x.title, s: x.s | 0, i: Number.isInteger(x.i) ? x.i : -1, ...(Number.isInteger(x.at) && pages[x.at] ? { k: pages[x.at].k } : {}), kids: revive(x.kids, pages) }));
   function save(t) {
     const used = new Set(t.pages.flatMap(p => (p.o || []).map(x => x.id))), imgs = [...used].map(id => t.imgs.get(id)?.kept && { id, blob: t.imgs.get(id).blob }).filter(x => x?.blob);
-    return { outline: outlineEdited(t) ? strip(t.outline, t.pages) : undefined, form: Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
+    // Values typed into a protected file are not written in clear to IndexedDB.
+    const open = !t.srcs.some(s => s?.password != null);
+    return { outline: outlineEdited(t) ? strip(t.outline, t.pages) : undefined, form: open && Object.keys(t.form).length ? { ...t.form } : undefined, flatten: t.flatten || undefined,
       imgs: imgs.reduce((a, x) => a + x.blob.size, 0) <= PdfTab.KEEP ? imgs : [] };
   }
   // → number of placed signatures dropped because their picture was not kept.

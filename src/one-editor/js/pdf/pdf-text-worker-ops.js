@@ -29,7 +29,7 @@ const PdfTextParts = (() => {
     // Inside: only this module's functions are copied into the worker.
     const ACTIONS = new Set(["JavaScript", "Launch", "URI", "SubmitForm", "ImportData", "GoTo", "GoToR", "GoToE", "Named", "ResetForm", "Hide", "Movie", "Sound", "Rendition", "SetOCGState", "Thread", "Trans", "GoTo3DView", "RichMediaExecute"]);
     const P = self.pdfLib, ctx = doc.context, N = P.PDFName.of, look = x => (x instanceof P.PDFRef ? ctx.lookup(x) : x), name = x => { x = look(x); return x instanceof P.PDFName ? String(x).slice(1) : ""; };
-    const r = { fonts: [], images: [], actions: {}, sig: { fields: 0, signed: 0 }, files: 0, annots: {}, layers: 0, tagged: false, open: "" };
+    const r = { fonts: [], images: [], actions: {}, sig: { fields: 0, signed: 0 }, files: 0, attach: [], annots: {}, layers: 0, tagged: false, open: "" };
     const seenFont = new Set(), imgPages = new Map(), masks = new Set(), add = (o, k) => { o[k] = (o[k] || 0) + 1; };
     doc.getPages().forEach((pg, k) => {
       const xo = look(look(pg.node.Resources())?.get?.(N("XObject")));
@@ -39,7 +39,12 @@ const PdfTextParts = (() => {
       const type = name(d.get(N("Type"))), sub = name(d.get(N("Subtype"))), s = name(d.get(N("S")));
       if ((!type || type === "Action") && ACTIONS.has(s)) add(r.actions, s);
       if (name(d.get(N("FT"))) === "Sig") { r.sig.fields++; if (d.get(N("V"))) r.sig.signed++; }
-      if (type === "Filespec" && d.get(N("EF"))) r.files++;
+      if (type === "Filespec" && d.get(N("EF"))) {
+        r.files++;
+        // Declared size (/Params /Size): the Inspector lists sizes without inflating anything.
+        const ef = look(look(d.get(N("EF")))?.get?.(N("F"))), sz = ef instanceof P.PDFRawStream ? look(look(ef.dict.get(N("Params")))?.get?.(N("Size"))) : null, nm = look(d.get(N("UF")) || d.get(N("F")));
+        r.attach.push([nm?.decodeText?.() || "", sz instanceof P.PDFNumber ? sz.asNumber() : null]);
+      }
       if (sub && d.get(N("Rect")) && type !== "XObject") add(r.annots, sub);
       if (depth < 6) for (const [, v] of d.entries()) {
         if (v instanceof P.PDFDict) visit(v, depth + 1);

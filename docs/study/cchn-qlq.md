@@ -62,6 +62,6 @@ Kiểm lại toàn bộ 660 câu tính bằng 3 agent độc lập (giải lại
 - Câu file đề về TTCK nước ngoài vẫn giữ (vd S&P 500, Philip Morris, câu tính bằng USD) — quy tắc lấy hết câu file đề.
 - Câu file không có đáp án/nội dung, đáp án chép từ ChatGPT/Google AI không kiểm được, câu cụt, mất ý, 2 đáp án đúng (vd RV24 SB 23 dòng, ML24 #1, #2, #10…, LX7 ~40 dòng chỉ có chủ đề, L40 #7, #10, #13–15… mốc KRX chưa xác minh, DV #109, #131, #158, CH01 4.15–4.20, PHQ đề nhớ chỉ có chủ đề).
 
-## Máy tính bài tập
+## Bài tập chứng khoán
 
 Môn `CCHN-QLQ` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md): tab Khớp lệnh + 99 spec. 9 dạng mới: quy đổi σ/phương sai/Sharpe theo √T (`risk-time-scaling`, `?demo=sigma-annualize`), khoảng tin cậy μ ± zσ (`risk-normal-interval`), IR & hệ số an toàn Roy (`perf-ir-roy`), bảo hiểm danh mục bằng put chỉ số (`hedge-portfolio-put`), CPPI (`alloc-cppi`), hạn mức đầu tư CTCK (`law-ctck-invest-limits`, `?demo=ctck-invest-limits`), hạn mức bảo lãnh phát hành (`law-underwriting-limit`), EOQ/Baumol/Miller–Orr (`adv-eoq-baumol-miller`), chu kỳ tiền mặt & chi phí tín dụng thương mại (`adv-cash-cycle-trade-credit`); 90 dạng có sẵn gắn thêm `src`.

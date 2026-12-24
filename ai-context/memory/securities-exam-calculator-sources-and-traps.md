@@ -4,7 +4,7 @@ date: 2026-12-06
 service: workspace
 tags: [securities-exam-calculator, study, subject-filter, i18n, vm-test, TVTC-BLPHCK]
 ---
-# Máy tính bài tập CK: nguồn luật, filter môn học, bẫy test
+# Bài tập CK: nguồn luật, filter môn học, bẫy test
 
 - **Triệu chứng:** thêm dạng bài/môn mới phải trích lại PDF/PPT (~45 phút/agent); môn mới thêm vào `study/` nhưng không có trong filter môn của máy tính, hoặc dạng bài không hiện khi lọc môn.
 - **Nguyên nhân:** luật + test case đã trích nằm ở `plans/reports/researcher-261130-1511-ptdtck-calculation-types.md` và `...-trading-calculation-types.md`; filter môn đọc `Calc.SUBJECTS` + `spec.src` (+ `Calc.TAB_SRC` cho tab Khớp lệnh), không tự suy ra từ `study.html`.

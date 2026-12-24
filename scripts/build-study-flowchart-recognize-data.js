@@ -1,4 +1,4 @@
-// Sinh dữ liệu tab "Nhận dạng bài" (recognize) cho study/data/<CODE>-diagram.js từ registry Máy tính bài tập CK.
+// Sinh dữ liệu tab "Nhận dạng bài" (recognize) cho study/data/<CODE>-diagram.js từ registry Bài tập CK.
 // Chạy lại sau khi thêm/sửa dạng bài: node scripts/build-study-flowchart-recognize-data.js [--check]
 const fs = require("node:fs");
 const path = require("node:path");

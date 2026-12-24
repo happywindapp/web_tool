@@ -787,6 +787,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pdt-note { padding:12px; text-align:center; }
   .pdt-note[hidden] { display:none; }
   .pdt-note .bad { color:var(--bad); }
+  .pdt-note .warn { color:var(--warn, #b45309); }
   .pdt-pw { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
   .pdt-pw > p { flex-basis:100%; margin:0 0 4px; }
   .pdt-pw > input { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
@@ -875,6 +876,21 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   .pdt-find > .fi-nav.on { background:var(--acc); color:#fff; }
   .pdt-hit { position:absolute; background:rgba(250, 204, 21, 0.42); mix-blend-mode:multiply; pointer-events:none; border-radius:2px; }
   .pdt-hit.cur { background:rgba(249, 115, 22, 0.55); outline:2px solid #ea580c; }
+  .pdt-rbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:4px 8px; margin:0 auto 6px; max-width:100%; border:1px solid var(--line); border-radius:6px; background:var(--code); }
+  .pdt-rbar button { font:inherit; padding:2px 8px; border:1px solid var(--line); border-radius:4px; background:var(--bg, #fff); color:inherit; cursor:pointer; }
+  .pdt-rbar button:disabled { opacity:.5; cursor:default; }
+  .pdt-rwarn { flex-basis:100%; color:var(--bad, #b91c1c); font-size:.92em; }
+  .pdt-sheet.rd-on { cursor:crosshair; touch-action:none; user-select:none; }
+  .pdt-rd { position:absolute; box-sizing:border-box; background:rgba(0, 0, 0, 0.78); outline:2px solid #dc2626; pointer-events:none; }
+  .pdt-rd.draft { background:rgba(0, 0, 0, 0.45); outline-style:dashed; }
+  .pdt-rd-x { position:absolute; top:2px; right:2px; padding:0 5px; font:inherit; line-height:1.4; border:0; border-radius:3px; background:#dc2626; color:#fff; cursor:pointer; pointer-events:auto; }
+  .pdt-sec-in { font:inherit; flex:1 1 12em; min-width:0; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
+  .pdt-sec-num { font:inherit; width:5em; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--code); color:inherit; }
+  .sj-plan.warn { color:var(--warn, #b45309); }
+  .pdt-blanks { display:flex; flex-wrap:wrap; gap:8px; max-height:50vh; overflow:auto; margin:6px 0; }
+  .pdt-blank-it { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:.9em; cursor:pointer; }
+  .pdt-blank-it > img { max-width:90px; max-height:120px; background:#fff; box-shadow:0 0 0 1px var(--line); }
+  @media (pointer:coarse) { .pdt-rbar button, .pdt-rd-x { min-height:32px; } }
   @media (pointer:coarse) { .pdt-find > .fi-nav, .pdt-find-q { min-height:36px; } }
   @media (min-height:500px) { @container (max-width:480px) { .pdt-main { flex-direction:column; } .pdt-side { flex:0 0 45%; border-left:0; border-top:1px solid var(--line); } } }
   @media (max-width:520px) { .pdt-pg > img { max-width:100px; max-height:100px; } }
@@ -2509,6 +2525,7 @@ I18n.add({
 I18n.add({
   "Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng": "{n} YAML documents (separated by ---) → merged into one array",
   "Dấu phân cách tự nhận diện: {d}": "Detected delimiter: {d}",
+  "{n} ô đọc theo kiểu số {style}, vd \"{a}\" → {b}": "{n} cells read as {style} numbers, e.g. \"{a}\" → {b}",
   "YAML không cho phép thụt bằng Tab → dùng 2 dấu cách": "YAML does not allow Tab indentation → using 2 spaces",
   "{n} số giữ dạng chuỗi (số lớn hoặc có số 0 cuối) để không đổi giá trị": "{n} number(s) kept as strings (big or with trailing zeros) so the value is unchanged",
   "Dùng mảng tại \"{path}\" làm các hàng": "Using the array at \"{path}\" as rows",
@@ -2634,7 +2651,8 @@ I18n.add({
   "Link không đúng định dạng của One Editor.": "This is not a One Editor link.", "Link không có tab nào.": "The link has no tabs.",
   "Đã mở {n} tab từ link (tab tạm — sửa thì được giữ thành ghi chú).": "Opened {n} tab(s) from the link (temporary — edited tabs are kept as notes).",
   "Link hỏng: {msg}": "Broken link: {msg}", "Đã nạp mẫu “{name}”.": "Loaded sample “{name}”.",
-  "Chưa có tab nào để chia sẻ.": "No tabs to share yet.", "Chép link này:": "Copy this link:",
+  "Chưa có tab nào để chia sẻ.": "No tabs to share yet.", "Tab PDF / ảnh là file nhị phân — không gửi qua link (gửi chính file đó).": "PDF / picture tabs are binary files — not sent in a link (send the file itself).",
+  "Chép link này:": "Copy this link:",
   "🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.": "🔗 Link copied ({n} characters) — the data sits after the #, never sent to a server.",
   "Link file:// chỉ mở được trên máy này.": "A file:// link only opens on this computer.", "Link dài — vài ứng dụng chat có thể cắt mất.": "Long link — some chat apps may cut it off.",
   // Editor, tabs, documents
@@ -4323,6 +4341,9 @@ I18n.add({
   "So sánh 2 PDF…": "Compare 2 PDFs…",
   "PDF: trang scan → OCR, tìm, PDF tìm kiếm được, thông tin": "PDF: scanned page → OCR, find, searchable PDF, info",
   "PDF: so sánh 2 bản (text / trực quan)": "PDF: compare 2 versions (text / visual)",
+  "PDF: mật khẩu, metadata, làm sạch, che thông tin, trang trắng": "PDF: password, metadata, sanitize, redact, blank pages",
+  "Không nạp được bộ công cụ PDF: {msg}": "Could not load the PDF tools: {msg}",
+  "Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.": "This tab came from a password-protected PDF / a signature not “Remembered” — its content is not kept across a page reload.",
 });
 // English strings for the phase 16 cleanup (main page): format result for a changed tab, language pack load failure, conflict without an editor tab — keyed by the Vietnamese source.
 I18n.add({
@@ -5412,8 +5433,12 @@ const Val = (() => {
     return { t: "obj", items: Object.keys(v).map(k => ({ k, v: toAst(v[k]) })) };
   }
 
+  // Grouped number styles: "vn" 1.234,5 · "en" 1,234.5 — only these shapes become numbers, so "27.5" under "vn" stays text.
+  const STYLE_RE = { vn: /^-?(?:[1-9]\d{0,2}(?:\.\d{3})+|0|[1-9]\d*)(?:,\d+)?$/, en: /^-?(?:[1-9]\d{0,2}(?:,\d{3})+|0|[1-9]\d*)(?:\.\d+)?$/ };
+  const numRaw = (s, style) => STYLE_RE[style] ? (STYLE_RE[style].test(s) ? (style === "vn" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")) : null)
+    : NUM_RE.test(s) ? s : null;
   // Leading zeros ("007", account codes) do not match NUM_RE, so they stay strings.
-  const infer = s => NUM_RE.test(s) ? new Num(s) : s === "true" ? true : s === "false" ? false : s;
+  const infer = (s, style = "json") => { const r = numRaw(s, style); return r !== null ? new Num(r) : s === "true" ? true : s === "false" ? false : s; };
   const text = v => v === null || v === undefined ? "" : isNum(v) ? v.raw : String(v);
 
   // For js-yaml: numbers that survive Number() exactly become numbers, the rest stay strings (counted in notes.keptAsText).
@@ -5489,9 +5514,16 @@ const TableShape = (() => {
     Val.put(cur, parts[parts.length - 1], v);
   }
 
-  function fromTable(rows, { header = true, infer = true, unflatten = true } = {}) {
-    const conv = s => infer ? Val.infer(s) : s;
-    if (!header) return { value: rows.map(r => r.map(conv)), notes: [] };
+  function fromTable(rows, { header = true, infer = true, unflatten = true, numStyle = "json" } = {}) {
+    let read = 0, ex = null;
+    const conv = s => {
+      if (!infer) return s;
+      const v = Val.infer(s, numStyle);
+      if (Val.isNum(v) && v.raw !== s) { read++; ex ??= { a: s, b: v.raw }; }
+      return v;
+    };
+    const styleNote = list => { if (read) list.push(T('{n} ô đọc theo kiểu số {style}, vd "{a}" → {b}', { n: read, style: numStyle === "vn" ? "1.234,5" : "1,234.5", ...ex })); return list; };
+    if (!header) { const value = rows.map(r => r.map(conv)); return { value, notes: styleNote([]) }; }
     const [head = [], ...body] = rows, notes = [];
     const width = body.reduce((w, r) => Math.max(w, r.length), head.length);
     const taken = new Set();
@@ -5520,7 +5552,7 @@ const TableShape = (() => {
       });
       return o;
     });
-    return { value, notes };
+    return { value, notes: styleNote(notes) };
   }
 
   return { toTable, fromTable };
@@ -5690,7 +5722,7 @@ const Convert = (() => {
     toml: "toml", env: "env", jsonl: "jsonl", query: "txt", jsonschema: "schema.json", go: "go", ts: "ts", cs: "cs", java: "java", cpp: "hpp" };
   const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
   const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
-  const DEFAULTS = { delimiter: "auto", header: true, infer: true, flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
+  const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
     table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
 
   function read(text, from, o, notes) {
@@ -5709,7 +5741,7 @@ const Convert = (() => {
     }
     const p = CsvTool.parse(text, from === "tsv" ? "\t" : o.delimiter === "auto" ? "" : o.delimiter);
     if (from === "csv" && o.delimiter === "auto") notes.push(T("Dấu phân cách tự nhận diện: {d}", { d: T(p.delimiterName) }));
-    const t = TableShape.fromTable(p.rows, { header: o.header, infer: o.infer, unflatten: o.flatten });
+    const t = TableShape.fromTable(p.rows, { header: o.header, infer: o.infer, unflatten: o.flatten, numStyle: o.numStyle });
     notes.push(...t.notes);
     return { value: t.value, fixes: p.fixes };
   }
@@ -8077,7 +8109,7 @@ ${body(40)}
 })();
 // Phase 18 demo labels; content: PowerDemos in tools/one-editor-extras.js (js/pdf/pdf-demos.js).
 (() => {
-  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)", "pdf-sign": "PDF: ký, đóng dấu, điền form, bookmark", "pdf-photos": "PDF: nén, trích ảnh gốc, xuất trang thành ảnh", "pdf-from-images": "PDF: gộp nhiều ảnh thành 1 PDF", "pdf-scan": "PDF: trang scan → OCR, tìm, PDF tìm kiếm được, thông tin", "pdf-compare": "PDF: so sánh 2 bản (text / trực quan)" };
+  const LIST = { pdf: "Tab PDF: lưới trang, xoay / xoá / kéo đổi thứ tự, lưu", "pdf-broken": "Tab PDF: file hỏng (bị cắt dở)", "pdf-locked": "Tab PDF: file có mật khẩu (demo)", "pdf-merge": "PDF: gộp 2 file scan mặt trước / mặt sau (xen kẽ)", "pdf-sign": "PDF: ký, đóng dấu, điền form, bookmark", "pdf-photos": "PDF: nén, trích ảnh gốc, xuất trang thành ảnh", "pdf-from-images": "PDF: gộp nhiều ảnh thành 1 PDF", "pdf-scan": "PDF: trang scan → OCR, tìm, PDF tìm kiếm được, thông tin", "pdf-compare": "PDF: so sánh 2 bản (text / trực quan)", "pdf-secure": "PDF: mật khẩu, metadata, làm sạch, che thông tin, trang trắng" };
   for (const [k, label] of Object.entries(LIST)) DEMOS[k] = { label, lazy: true };
 })();
 // Git conflict blocks: whole-line markers <<<<<<< · ||||||| (diff3 base) · ======= · >>>>>>>, a block counts only when all its markers are there in order (a setext "=======" heading alone never matches).
@@ -21980,7 +22012,7 @@ const PdfTab = (() => {
     if (blob.size > VIEW_MAX) throw new Error(T("“{name}” lớn hơn {mb} MB — tab PDF không mở file cỡ này.", { name: o.name || blob.name, mb: VIEW_MAX >> 20 }));
     if (o.handle) for (const r of recs.values()) if (r.doc.handle && await r.doc.handle.isSameEntry(o.handle).catch(() => false)) { if (o.show === false) Views.add(r.doc, gi); else Views.open(r.doc, Views.where(r.doc.id) >= 0 ? Views.where(r.doc.id) : gi); return r.doc; }
     const doc = Docs.create({ kind: "pdf", name: o.name || blob.name || "document.pdf", handle: o.handle || null, readOnly: true });
-    recs.set(doc.id, { doc, blob, state: o.state || null });
+    recs.set(doc.id, { doc, blob, state: o.state || null, secret: !!o.secret });
     if (o.show === false) Views.add(doc, gi); else Views.open(doc, gi);
     return doc;
   }
@@ -21995,15 +22027,18 @@ const PdfTab = (() => {
     if (g.pdfPh.parentNode !== g.el) g.el.append(g.pdfPh);
     g.pdfPh.hidden = false;
     g.pdfPh.textContent = T("Đang nạp bộ công cụ PDF…");
-    PowerTools.use(() => Views.groups.slice(0, Views.count).forEach(x => PdfView.mount(x)));
+    PowerTools.load().then(() => Views.groups.slice(0, Views.count).forEach(x => PdfView.mount(x)), e => {
+      g.pdfPh.textContent = T("Không nạp được bộ công cụ PDF: {msg}", { msg: e.message });
+      StatusBar.msg(e.message, "bad");
+    });
   }
 
   const save = (doc, asNew) => PowerTools.use(() => PdfView.save(doc, asNew));
-  // Hot exit: a file tab keeps its handle; bytes without a handle up to 20 MB; unsaved page edits (+ inserted files) while they fit.
-  const saved = doc => { const r = recs.get(doc.id); return r ? { blob: !doc.handle && r.blob && r.blob.size <= KEEP ? r.blob : undefined, state: r.state || undefined } : {}; };
-  const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, state: s?.state && typeof s.state === "object" ? s.state : null }); };
+  // Hot exit: a file tab keeps its handle; bytes without a handle up to 20 MB; unsaved page edits (+ inserted files) while they fit; a secret tab (from a protected file / unremembered signature) nothing.
+  const saved = doc => { const r = recs.get(doc.id); return r?.secret ? { secret: true } : r ? { blob: !doc.handle && r.blob && r.blob.size <= KEEP ? r.blob : undefined, state: r.state || undefined } : {}; };
+  const adopt = (doc, s) => { if (!recs.has(doc.id)) recs.set(doc.id, { doc, blob: s?.blob instanceof Blob ? s.blob : null, state: s?.state && typeof s.state === "object" ? s.state : null, secret: !!s?.secret }); };
   Docs.on((type, doc) => { if (type === "remove") recs.delete(doc.id); });
-  return { open, mount, save, saved, adopt, isPdf, rec: id => recs.get(id), recs: () => [...recs.values()], KEEP, WRITE_MAX: 300 << 20 };
+  return { open, mount, save, saved, adopt, isPdf, rec: id => recs.get(id), recs: () => [...recs.values()], KEEP, VIEW_MAX, WRITE_MAX: 300 << 20 };
 })();
 // Ctrl+V of a picture (Win+Shift+S, "Copy image") anywhere but a text field ⇒ a new image tab in the focused view; a clipboard that also has text pastes the text as usual.
 const ImagePaste = (() => {
@@ -25037,7 +25072,7 @@ const HotExit = (() => {
   // A password note is written only encrypted; a result tab of one never keeps its text.
   const secret = d => !!(d && (d.crypt || d.sealed));
   const serialize = (d, sealed) => ({
-    id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || secret(d.link && Docs.get(d.link.src)) ? "" : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d), sealed: sealed || d.sealed || undefined,
+    id: d.id, kind: d.kind, name: d.name, lang: d.lang, text: secret(d) || secret(d.link && Docs.get(d.link.src)) ? "" : d.noKeep ? T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : d.big ? bigText(d) : handleOnly(d) ? "" : Docs.text(d), stale: d.big ? !!d.handle : handleOnly(d), sealed: sealed || d.sealed || undefined,
     bigStart: d.big && d.handle ? d.big.start : null, handle: d.handle || null, dirty: d.dirty, edited: d.edited,
     readOnly: d.readOnly, eol: d.eol, eolMixed: d.eolMixed, eolList: d.eolMixed ? (d.state ? MixedEol.codesOf(d.state) : d.eolList) : null, bom: d.bom, enc: d.enc, link: d.link, updated: d.updated, pinned: d.pinned, hex: d.hex, spell: d.spell, disk: d.disk, remote: d.remote, marks: Bookmarks.linesOf(d),
     folder: d.kind === "folder" ? FolderItems.saved(d) : undefined,
@@ -26383,7 +26418,10 @@ const ShareLoader = (() => {
     return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
-  const none = () => StatusBar.msg(T("Chưa có tab nào để chia sẻ."), "warn");
+  // PDF / picture tabs are binary: never put in a link.
+  const binary = () => Views.groups.slice(0, Views.count).some(g => g.tabs.some(id => ["pdf", "image"].includes(Docs.get(id)?.kind)));
+  const BIN = "Tab PDF / ảnh là file nhị phân — không gửi qua link (gửi chính file đó).";
+  const none = () => StatusBar.msg(T(binary() ? BIN : "Chưa có tab nào để chia sẻ."), "warn");
   async function showQr(pw = "") { const r = await link(pw); if (r) qr(r, pw); else if (r !== false) none(); }
 
   async function share(pw = "") {
@@ -26393,6 +26431,7 @@ const ShareLoader = (() => {
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
+    if (binary()) notes.push(T(BIN));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));
     if (url.length > 60000) notes.push(T("Link dài — vài ứng dụng chat có thể cắt mất."));
     notes.push(T("▦ Bấm để xem QR."));

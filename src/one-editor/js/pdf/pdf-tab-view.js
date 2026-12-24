@@ -30,6 +30,7 @@ const PdfView = (() => {
       text: btn("🔤 ▾", "Text: tìm (Ctrl+F), lấy text / OCR, PDF tìm kiếm được, so sánh, thông tin PDF…", () => PdfText.menu(t, ui.b.text)),
       sign: btn("✍", "Ký: vẽ hoặc chọn ảnh chữ ký rồi đặt lên trang đang chọn…", () => PdfMarks.start(t)),
       stamp: btn("🏷", "Đóng dấu: số trang, Bates, header / footer, watermark chữ / ảnh → file PDF mới…", () => PdfStamp.dialog(t)),
+      sec: btn("🛡 ▾", "Bảo mật & làm sạch: mật khẩu, metadata, gỡ script / link, che thông tin, xoá trang trắng, sửa file hỏng…", () => PdfSecure.menu(t, ui.b.sec)),
       side: btn("☰", "Bookmark và form (khung bên phải)", () => PdfSide.toggle(t)),
       undo: btn("↶", "Hoàn tác (Ctrl+Z)", () => E.undo(t)),
       redo: btn("↷", "Làm lại (Ctrl+Y)", () => E.redo(t)),
@@ -66,21 +67,30 @@ const PdfView = (() => {
         if (perm !== "granted") { t.ask = true; return; }
         rec.blob = await doc.handle.getFile();
       }
-      if (!rec.blob) { t.err = T("File này không còn sau khi tải lại trang (lớn hơn 20 MB) — mở lại file."); return; }
+      if (!rec.blob) { t.err = rec.secret ? T("Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.") : T("File này không còn sau khi tải lại trang (lớn hơn 20 MB) — mở lại file."); return; }
       const o = await PdfEngine.open(rec.blob, password);
+      // Closed while opening ⇒ nobody else will close what was opened.
+      if (t.dead) { if (o.doc) PdfEngine.close(o.doc); return; }
       if (o.need) { t.need = { wrong: o.wrong }; return; }
       t.need = null;
-      t.srcs = [{ name: doc.name, blob: rec.blob, pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? password || "" : null }];
-      const st = rec.state;
+      t.srcs = [{ name: doc.name, blob: rec.blob, pdf: o.doc, n: o.doc.numPages, password: o.encrypted ? password || "" : null, flags: o.flags }];
+      const st = rec.state, warn = [];
+      if (o.flags === "?") warn.push(T("Không đọc được quyền của “{name}” — bản ghi lại sẽ tắt hết quyền (in, chép, sửa…).", { name: doc.name }));
+      // A slot stays (even empty) so pages keep their source index; passwords are never kept ⇒ a protected insert cannot come back.
       for (const x of st?.extra || []) {
-        const e = await PdfEngine.open(x.blob).catch(() => null);
+        const e = x?.blob instanceof Blob ? await PdfEngine.open(x.blob).catch(err => { console.warn("One Editor PDF restore insert:", err); return null; }) : null;
+        if (t.dead) { if (e?.doc) PdfEngine.close(e.doc); return; }
+        if (x && !e?.doc) warn.push(T("Không mở lại được file chèn “{name}”{why} — các trang của nó bị bỏ.", { name: x.name, why: e?.need ? " (" + T("có mật khẩu") + ")" : "" }));
         t.srcs.push(e?.doc ? { name: x.name, blob: x.blob, pdf: e.doc, n: e.doc.numPages, password: e.encrypted ? "" : null } : null);
       }
-      const all = PdfModel.revive(st?.pages), back = all.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
+      // Bookmarks were saved by position in the full list ⇒ restored on it before pages that no longer open are dropped.
+      const all = PdfModel.revive(st?.pages);
+      t.pages = all;
+      const lost = PdfDocState.restore(t, st), back = t.pages.filter(p => p.s < 0 || (t.srcs[p.s] && p.i < t.srcs[p.s].n));
       t.pages = back.length ? back : PdfModel.init(t.srcs[0].n);
-      const lost = PdfDocState.restore(t, st);
-      if (lost) StatusBar.msg(T("{n} chữ ký chưa lưu không khôi phục được (chỉ giữ chữ ký đã tick “Nhớ”, tổng ≤ 20 MB).", { n: lost }), "warn");
-      if (back.length < all.length) StatusBar.msg(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }), "warn");
+      if (lost) warn.push(T("{n} chữ ký chưa lưu không khôi phục được (chỉ giữ chữ ký đã tick “Nhớ”, tổng ≤ 20 MB).", { n: lost }));
+      if (back.length < all.length) warn.push(T("Không khôi phục được thay đổi chưa lưu của “{name}”.", { name: doc.name }));
+      if (warn.length) StatusBar.msg(warn.join(" · "), "warn");
     } catch (e) {
       console.warn("One Editor PDF open:", e);
       t.err = T("Không đọc được PDF “{name}”: {msg}", { name: doc.name, msg: e.message });
@@ -98,7 +108,7 @@ const PdfView = (() => {
     PdfGrid.clear(t);
     const pw = t.srcs[0]?.password ?? null;
     for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url);
-    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null, docP: null, outline: undefined, outline0: undefined, fields: undefined, form: {}, flatten: false, imgs: new Map(), mkSel: null, bmSel: null, sheet: null });
+    Object.assign(t, { srcs: [], pages: [], hist: PdfModel.history(), sel: new Set(), anchor: null, cur: null, docP: null, outline: undefined, outline0: undefined, fields: undefined, form: {}, flatten: false, imgs: new Map(), mkSel: null, bmSel: null, sheet: null, redact: null });
     t.rec.blob = blob;
     t.rec.state = null;
     await ensure(t, pw || undefined);
@@ -124,7 +134,7 @@ const PdfView = (() => {
     for (const b of Object.values(ui.b)) b.title = T(b.dataset.tip);
     const sel = t.sel.size > 0, idle = ready && !t.busy;
     for (const k of ["rotL", "rotR", "del", "dup", "left", "right", "extract"]) ui.b[k].disabled = !idle || !sel;
-    for (const k of ["blank", "rev", "insert", "layout", "split", "img", "text", "saveAs", "sign", "stamp", "side"]) ui.b[k].disabled = !idle;
+    for (const k of ["blank", "rev", "insert", "layout", "split", "img", "text", "saveAs", "sign", "stamp", "sec", "side"]) ui.b[k].disabled = !idle;
     if (t.find) { t.find.root.hidden = !t.find.open || !ready; if (t.find.open) PdfFind.labels(t); }
     ui.b.side.classList.toggle("on", !!t.side);
     ui.b.undo.disabled = !idle || !t.hist.canUndo;
@@ -133,12 +143,14 @@ const PdfView = (() => {
     ui.mode.disabled = ui.range.disabled = !ready;
     ui.note.replaceChildren();
     if (t.busy) ui.note.append(el("p", "", t.busy));
-    else if (t.err) ui.note.append(el("p", "bad", t.err));
+    else if (t.err) ui.note.append(el("p", "bad", t.err), ...(t.rec.blob ? [btn("🛠 " + T("Thử sửa file → file mới"), "", () => PdfRepair.repair(t), "imt-ask")] : []));
     else if (t.ask) ui.note.append(btn(T("Bấm để đọc lại “{name}” từ đĩa (trình duyệt cần bạn cho phép).", { name: doc.name }), "", () => { t.ask = "go"; ensure(t); }, "imt-ask"));
     else if (t.need) ui.note.append(PdfEdit.passwordForm(t, pw => ensure(t, pw)));
     else if (t.loading) ui.note.append(el("p", "", T("Đang mở PDF…")));
+    else if (ready && !doc.handle && t.rec.blob?.size > PdfTab.KEEP && !t.rec.secret) ui.note.append(el("p", "warn", T("File lớn hơn 20 MB, chưa gắn với file trên đĩa — tải lại trang sẽ mất; 💾 Lưu để giữ.")));
     ui.note.hidden = !ui.note.childNodes.length;
     ui.body.hidden = ui.main.hidden = !ready;
+    ui.body.inert = ui.side.inert = !!t.busy;
     if (ready) (t.mode === "grid" ? PdfGrid : PdfPage).render(t);
     ui.body.classList.toggle("page", t.mode === "page");
     if (ready) PdfSide.render(t, force); else ui.side.hidden = true;
@@ -160,7 +172,7 @@ const PdfView = (() => {
   Docs.on((type, doc) => {
     const t = tabs.get(doc.id);
     if (!t) return;
-    if (type === "remove") { for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
+    if (type === "remove") { t.dead = true; for (const s of t.srcs) if (s) PdfEngine.close(s.pdf); for (const x of t.imgs.values()) if (x.url) URL.revokeObjectURL(x.url); PdfGrid.clear(t); t.io?.disconnect(); t.ui.root.remove(); tabs.delete(doc.id); }
     else if (type === "rename" && visible(t)) paint(t);
   });
   const repaint = () => tabs.forEach(t => { if (visible(t)) paint(t, true); });

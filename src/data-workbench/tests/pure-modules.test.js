@@ -65,6 +65,21 @@ test("convert: csv → json unflattens a.b and infers types", () => {
   assert.equal(r.out, '[{"id":1,"u":{"n":"An"},"code":"007","ok":true}]');
 });
 
+test("convert: csv number style vn/en reads grouped numbers and notes it; json style unchanged", () => {
+  const csv = "ma;gia;kl;ma2;x\nVNM;27.500;1.234,5;007;27.5";
+  const vn = Convert.run(csv, "csv", "json", { indent: "", numStyle: "vn" });
+  assert.equal(vn.out, '[{"ma":"VNM","gia":27500,"kl":1234.5,"ma2":"007","x":"27.5"}]');
+  assert.ok(vn.notes.some(n => n.includes('2 ô đọc theo kiểu số 1.234,5, vd "27.500" → 27500')));
+  const en = Convert.run("a,b,c\n\"1,234.5\",0.5,-12", "csv", "json", { indent: "", numStyle: "en" });
+  assert.equal(en.out, '[{"a":1234.5,"b":0.5,"c":-12}]');
+  assert.ok(en.notes.some(n => n.includes("1 ô")));
+  const js = Convert.run(csv, "csv", "json", { indent: "" });
+  assert.equal(js.out, '[{"ma":"VNM","gia":27.500,"kl":"1.234,5","ma2":"007","x":27.5}]');
+  assert.ok(!js.notes.some(n => n.includes("kiểu số")));
+  const noHead = Convert.run("1.000;2", "csv", "json", { indent: "", header: false, numStyle: "vn" });
+  assert.equal(noHead.out, "[[1000,2]]");
+});
+
 test("convert: xml ⇄ json with attributes, repeated tags and text", () => {
   const r = Convert.run('<lib v="1"><book id="1">A &amp; B</book><book id="2"><t>C</t></book></lib>', "xml", "json", { indent: "" });
   assert.equal(r.out, '{"lib":{"@v":1,"book":[{"@id":1,"#text":"A & B"},{"@id":2,"t":"C"}]}}');

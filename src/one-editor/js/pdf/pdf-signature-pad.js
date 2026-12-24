@@ -62,7 +62,7 @@ const PdfSignPad = (() => {
         if (!r) { ui.note.className = "sj-note bad"; ui.note.textContent = T("Chưa có chữ ký — ký trong khung hoặc chọn ảnh."); return false; }
         // kept: already in this browser by the user's choice ⇒ hot exit may keep it too.
         const sig = { blob: r.blob, w: r.w, h: r.h, kept: !!saved && r === saved };
-        if (keep.checked) { if (await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(() => false)) sig.kept = true; else sig.unkept = true; }
+        if (keep.checked) { if (await NotesDb.putMeta(KEY, { blob: r.blob, w: r.w, h: r.h }).catch(e => { console.warn("One Editor PDF signature remember:", e); return false; })) sig.kept = true; else sig.unkept = true; }
         done(sig);
         return true;
       });

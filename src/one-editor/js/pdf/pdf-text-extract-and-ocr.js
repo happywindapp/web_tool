@@ -5,8 +5,8 @@ const PdfText = (() => {
   const MIN = 20, MP = 24e6, LOW = 60;
   const stopped = () => Object.assign(new Error(T("Đã dừng.")), { stopped: true });
   let mine = false;
-  // Dialog ■ Dừng ⇒ stop the PDF worker, and OCR only while this job holds it (an image tab may be reading); → unwatch.
-  const watch = ui => { const id = setInterval(() => { if (ui.stopped) { if (mine) ImageOcr.stop(); PdfBuild.stop(); } }, 200); return () => clearInterval(id); };
+  // Dialog ■ Dừng ⇒ stop this dialog's PDF worker calls, and OCR only while this job holds it (an image tab may be reading); → unwatch.
+  const watch = ui => { const s = PdfBuild.begin(), id = setInterval(() => { if (ui.stopped) { if (mine) ImageOcr.stop(); s.stop(); } }, 200); return () => { clearInterval(id); s.end(); }; };
   const bad = (ui, text) => { ui.note.className = "sj-note bad"; ui.note.textContent = text; return false; };
   // A warning in the tab's report (PdfEdit.report turns it "warn").
   const warn = (t, text) => (t.notes ||= []).push(text);
@@ -78,7 +78,7 @@ const PdfText = (() => {
         } finally { await src.done(); }
       } finally { off(); }
       const name = PdfSplitPlan.base(t.doc.name) + " (text).txt", gi = Views.count > 1 ? Views.other(Math.max(0, Views.where(t.doc.id))) : Views.focused;
-      Views.open(Docs.create({ kind: "temp", name, text: out.join("\n\n") + "\n" }), gi);
+      Views.open(PdfEdit.temp(t, { name, text: out.join("\n\n") + "\n" }), gi);
       PhoneLayout.show(gi + 1);
       const parts = [T("✔ Đã lấy text {n} trang vào “{name}”.", { n: pages.length, name })];
       if (stat.ocr) parts.push(T("{n} trang đọc bằng OCR, độ tin cậy {c}%.", { n: stat.ocr, c: Math.round(stat.conf / stat.ocr) }));

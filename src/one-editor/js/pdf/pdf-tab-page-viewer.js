@@ -5,7 +5,7 @@ const PdfPage = (() => {
   const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
   const at = t => Math.max(0, t.pages.findIndex(p => p.k === t.cur));
-  const layers = (t, p, sheet) => { PdfMarks.layer(t, p, sheet); PdfFind.layer(t, p, sheet); };
+  const layers = (t, p, sheet) => { PdfMarks.layer(t, p, sheet); PdfFind.layer(t, p, sheet); PdfRedact.layer(t, p, sheet); };
   function go(t, d) {
     const k = Math.min(t.pages.length - 1, Math.max(0, at(t) + d));
     t.cur = t.pages[k]?.k ?? null;
@@ -34,7 +34,7 @@ const PdfPage = (() => {
     next.disabled = !p || at(t) >= n - 1;
     nav.append(prev, pos, next, zOut, zFit, zIn);
     const stage = el("div", "pdt-stage");
-    body.replaceChildren(nav, stage);
+    body.replaceChildren(nav, ...(t.redact?.on ? [PdfRedact.bar(t)] : []), stage);
     t.drawn = null;
     if (!p) return;
     const width = Math.max(120, (body.clientWidth - 32) * (t.zoom || 1)), key = [p.s, p.i, p.r, String(p.c), Math.round(width), t.formTick || 0].join("|");

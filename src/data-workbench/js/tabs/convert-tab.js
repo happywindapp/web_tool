@@ -11,7 +11,7 @@
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
-    delimiter: delim(), header: $("cv-header").checked, infer: $("cv-infer").checked, flatten: $("cv-flatten").checked,
+    delimiter: delim(), header: $("cv-header").checked, infer: $("cv-infer").checked, numStyle: $("cv-num").value, flatten: $("cv-flatten").checked,
     indent: TextUtil.indentUnit($("cv-indent").value), root: $("cv-root").value.trim() || "root", item: $("cv-item").value.trim() || "item",
     attrPrefix: $("cv-attr").value, table: $("cv-table").value.trim() || "my_table", sqlDialect: $("cv-sql").value,
     sqlKey: $("cv-sql-key").value.trim(), typeName: $("cv-typename").value.trim() || "Root", pickCols, fileName,

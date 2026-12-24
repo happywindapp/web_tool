@@ -188,13 +188,14 @@
         <li>Ghi chú tự lưu</li>
         <li>Xem kết quả ngay khi gõ</li>
         <li>So sánh 2 file · dịch văn bản</li>
+        <li>Gộp, tách, nén, ký, khoá PDF</li>
       </ul>
-      <div class="chips"><span>CodeMirror 6</span><span>Notepad++</span><span>Format</span><span>Diff</span><span>Mermaid</span><span>Markdown</span></div>
+      <div class="chips"><span>CodeMirror 6</span><span>Notepad++</span><span>Format</span><span>Diff</span><span>Mermaid</span><span>Markdown</span><span>PDF</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
   <a class="card" href="tools/securities-exam-calculator.html">
-    <div class="card-head"><span class="mark" aria-hidden="true">∑</span><h2>Máy tính bài tập chứng khoán</h2></div>
+    <div class="card-head"><span class="mark" aria-hidden="true">∑</span><h2>Bài tập chứng khoán</h2></div>
     <div class="card-body">
       <p>Giải bài tính toán thi chứng chỉ hành nghề chứng khoán, có lời giải từng bước.</p>
       <ul class="topics">
@@ -348,7 +349,7 @@ I18n.add({
   "Dữ liệu ở lại trên máy": "Your data stays on your device",
   "Không gửi lên máy chủ nào, trừ tab draw.io (khi bạn bấm kết nối), 2 bảng giá chứng khoán / crypto (chỉ tải dữ liệu thị trường công khai) và thời tiết của Lịch vạn niên (chỉ gửi tọa độ tỉnh/thành). Có đếm lượt xem ẩn danh (GoatCounter: chỉ gửi tên trang, không cookie).": "Nothing is sent to any server, except the draw.io tab (after you click Connect), the stock / crypto boards (they only download public market data) and the Lunar Calendar weather (only province coordinates are sent). Page views are counted anonymously (GoatCounter: page name only, no cookies).",
   "Dùng được offline": "Works offline",
-  "Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.": "Most tools keep working without internet — look for the Offline tag on each card.",
+  "Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.": "Most tools keep working offline — look for the Offline tag on each card.",
   "Mở công cụ": "Open tool",
   "Soạn sơ đồ": "Diagram editor",
   "Server Sàn": "Exchange server",
@@ -356,7 +357,7 @@ I18n.add({
   "Âm lịch": "Lunar calendar", "Can chi": "Stems & branches", "Hoàng đạo": "Auspicious days", "Tiết khí": "Solar terms", "Tử vi": "Horoscope", "SIM phong thủy": "Number feng shui",
   "Bảng giá chứng khoán": "Vietnam stock price board",
   "Chứng quyền": "Warrants", "Phái sinh": "Futures",
-  "Máy tính bài tập chứng khoán": "Securities exam calculator",
+  "Bài tập chứng khoán": "Securities Exercises",
   "Máy tính chứng khoán chuyên nghiệp": "VN Securities Calculator",
   "Tính nghiệp vụ chứng khoán Việt Nam theo ngày thật, lịch nghỉ sàn và biểu phí.": "Vietnamese securities operations calculator using real dates, exchange holidays and fee schedules.",
   "Trái phiếu TPCP · TPDN · TPRL theo ngày": "Government, listed & private bonds by real dates",
@@ -379,7 +380,7 @@ I18n.add({
   "Mở nhiều file cùng lúc": "Open many files at once",
   "Ghi chú tự lưu": "Auto-saved notes",
   "Xem kết quả ngay khi gõ": "Live preview as you type",
-  "So sánh 2 file · dịch văn bản": "Compare 2 files · translate text",
+  "So sánh 2 file · dịch văn bản": "Compare 2 files · translate text", "Gộp, tách, nén, ký, khoá PDF": "Merge, split, compress, sign, lock PDFs",
   "Giải bài tính toán thi chứng chỉ hành nghề chứng khoán, có lời giải từng bước.": "Solve the calculation questions of the Vietnamese securities practising-certificate exams, step by step.",
   "Giá ATO/ATC · khớp lệnh · trần sàn": "ATO/ATC price · order matching · ceiling/floor",
   "Ký quỹ · trái phiếu": "Margin · bonds",
@@ -407,7 +408,7 @@ I18n.add({
   "Tìm công cụ… (nhấn / hoặc Ctrl+K)": "Search tools… (press / or Ctrl+K)", "Tìm công cụ": "Search tools", "Nhóm công cụ": "Tool groups",
   "Tất cả": "All", "★ Đã ghim": "★ Pinned", "Dữ liệu & Dev": "Data & Dev", "Tài chính": "Finance", "Tiện ích": "Utilities",
   "Ôn thi chứng chỉ →": "Exam study →",
-  "Mới": "New", "Thử mẫu": "Try sample", "Bỏ qua tới danh sách công cụ": "Skip to tools", "Đổi giao diện sáng/tối": "Toggle light/dark theme",
+  "Mới": "New", "Bỏ qua tới danh sách công cụ": "Skip to tools", "Đổi giao diện sáng/tối": "Toggle light/dark theme",
   "Offline": "Offline", "Cần mạng": "Needs internet", "Một phần cần mạng": "Partly online",
   "Không có công cụ phù hợp.": "No matching tools.", "Ghim / bỏ ghim": "Pin / unpin",
 });
@@ -418,7 +419,7 @@ I18n.add({
     "vn-stock-price-board": ["fin", "on", "vn30 hose hnx upcom etf co phieu stock chung quyen phai sinh gia", "banks"],
     "crypto-market-board": ["fin", "on", "bitcoin btc eth defi whale futures coin", "majors"],
     "vietnamese-lunar-calendar": ["util", "part", "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", "tet"],
-    "one-editor": ["dev", "part", "code text notepad editor soan thao preview diff translate", "markdown"],
+    "one-editor": ["dev", "part", "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky", "markdown"],
     "securities-exam-calculator": ["fin", "off", "thi chung chi hanh nghe ato atc ky quy trai phieu dinh gia", "ato-hose"],
     "vn-securities-calculator": ["fin", "off", "tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", "bond-tpcp-price", "2026-12-23"],
     "fix-message-parser": ["dev", "off", "fix 4.4 35=d 35=8 quickfix hnx tag message", "bcgd"],
@@ -445,7 +446,7 @@ I18n.add({
     head.insertAdjacentHTML("beforeend", '<button type="button" class="pin" title="Ghim / bỏ ghim" aria-pressed="false">★</button>');
     if (demo) {
       const d = document.createElement("button");
-      d.type = "button"; d.className = "demo"; d.textContent = "Thử mẫu";
+      d.type = "button"; d.className = "demo"; d.textContent = "Try sample";
       d.onclick = e => { e.preventDefault(); e.stopPropagation(); st.seen[id] = Date.now(); save(); location.href = el.getAttribute("href") + "?demo=" + demo; };
       el.querySelector(".card-body").append(d);
     }

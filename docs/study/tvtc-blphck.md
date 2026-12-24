@@ -64,7 +64,7 @@ Câu viết lại: q-phathanh#30, #31 (xếp hạng TP), #54 (ROE trên VCSH bì
 - Q-tuan-blph#23 ("> 2 lần VCSH phải lập tổ hợp") và #30 ("không bị kiểm soát đặc biệt 3 tháng"): không có trong Đ23 TT 121, giữ "theo tài liệu môn học".
 - TT 25/2022 có đang giảm 50% lệ phí đến 31/12/2026 (TT 64/2025) không; TT 125/2026 sửa TT 83/2024 thế nào; luật sửa Luật CK thông qua 13/11/2026 (hiệu lực 01/03/2027) — số hiệu, nội dung.
 
-## Máy tính bài tập
+## Bài tập chứng khoán
 
 Môn `TVTC-BLPHCK` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md), tab mới "Tư vấn TC & BLPH": 10 dạng riêng (thời gian hoàn vốn + B/C, 2 dự án loại trừ & điểm giao NPV, doanh thu hòa vốn, ROE theo cấu trúc vốn, M&M có thuế, điểm bàng quan EPS–EBIT, lợi thế kinh doanh khi cổ phần hóa, cam kết chắc chắn, kết quả theo hình thức bảo lãnh, phân chia chênh lệch tổ hợp) + 13 dạng có sẵn gắn thêm `src` (FV, PV, niên kim, IRR 1 lần, NPV & IRR, Gordon, dòng cổ tức + tăng trưởng đều (DCF cổ phần hóa), cổ tức cố định, P/E–P/B, FCFE/FCFF, WACC, DuPont, g = ROE × b). Demo `?demo=payback-bc`, `?demo=syndicate-spread`.
 

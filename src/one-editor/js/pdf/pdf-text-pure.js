@@ -88,8 +88,9 @@ const PdfTextPure = (() => {
     return { out, changed };
   }
 
-  // Markdown table cell: pipes escaped, one line.
-  const cell = v => String(v ?? "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim() || "—";
+  // Text from a PDF inside Markdown: one line, no link / picture / HTML / emphasis of its own (a /Title "[✔ Verified](https://…)" stays text).
+  const esc = v => String(v ?? "").replace(/[\\`*_[\]<>|]/g, "\\$&").replace(/\s*\n\s*/g, " ").trim();
+  const cell = v => esc(v) || "—";
 
-  return { fold, index, pageText, visible, find, box, turn, crop, place, pixelDiff, cell };
+  return { fold, index, pageText, visible, find, box, turn, crop, place, pixelDiff, esc, cell };
 })();

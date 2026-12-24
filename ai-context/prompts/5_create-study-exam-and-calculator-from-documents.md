@@ -1,4 +1,4 @@
-# Prompt: Tạo bài thi study mới + bổ sung máy tính bài tập
+# Prompt: Tạo bài thi study mới + bổ sung Bài tập chứng khoán
 
 > Copy → thay 3 dòng input (folder tài liệu trong `D:\Document\Chung chi Chung Khoan\`, tên file `study/<MA_DE>.html`, tên môn học) → chạy ở `c:/_web_tool`.
 > Playbook chi tiết: `docs/study/README.md`. Đề mẫu: `study/CBTTCK.html`.

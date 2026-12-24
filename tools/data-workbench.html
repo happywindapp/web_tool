@@ -400,6 +400,7 @@
     <select id="cv-delim" data-show="from:csv|to:csv" title="Dấu phân cách CSV (đọc và ghi)"><option value="auto">Dấu phân cách: tự nhận diện</option><option value=",">Dấu phẩy ,</option><option value=";">Chấm phẩy ;</option><option value="tab">Tab</option><option value="|">Dấu |</option></select>
     <label class="chk" data-show="from:csv,tsv"><input id="cv-header" type="checkbox" checked>Dòng đầu là tiêu đề</label>
     <label class="chk" data-show="from:csv,tsv,xml,env,query" title="&quot;123&quot; → số, &quot;true&quot; → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi."><input id="cv-infer" type="checkbox" checked>Tự đoán kiểu số / true / false</label>
+    <select id="cv-num" data-show="from:csv,tsv" title="Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi."><option value="json">Số: 1234.5 (JSON)</option><option value="vn">Số: 1.234,5 (VN)</option><option value="en">Số: 1,234.5 (EN)</option></select>
     <label class="chk" data-show="from:csv,tsv|to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Object lồng → cột &quot;a.b&quot;; đọc CSV thì cột &quot;a.b&quot; → object lồng"><input id="cv-flatten" type="checkbox" checked>Làm phẳng khóa lồng (a.b)</label>
     <button id="cv-cols-btn" data-show="to:csv,tsv,sql,sqlddl,sqlupd,markdown,html" title="Chọn hoặc ẩn bớt cột khi xuất dạng bảng / SQL">Chọn cột</button>
     <span data-show="from:xml|to:xml">XML: gốc <input id="cv-root" type="text" class="short" value="root"> mục <input id="cv-item" type="text" class="short" value="item"> tiền tố thuộc tính <input id="cv-attr" type="text" class="short" value="@"></span>
@@ -715,6 +716,10 @@ I18n.add({
   "Dòng đầu là tiêu đề": "First row is header",
   "\"123\" → số, \"true\" → boolean. Số có 0 ở đầu (mã KH, số TK) vẫn giữ là chuỗi.": "\"123\" → number, \"true\" → boolean. Numbers with leading zeros (IDs, account numbers) stay strings.",
   "Tự đoán kiểu số / true / false": "Infer numbers / true / false",
+  "Cách viết số trong file khi tự đoán kiểu. Chọn kiểu VN/EN thì chỉ số đúng dạng đó mới thành số, giá trị khác giữ là chuỗi.": "Number format in the file when inferring types. With VN/EN only numbers in that exact format become numbers; other values stay strings.",
+  "Số: 1234.5 (JSON)": "Numbers: 1234.5 (JSON)",
+  "Số: 1.234,5 (VN)": "Numbers: 1.234,5 (VN)",
+  "Số: 1,234.5 (EN)": "Numbers: 1,234.5 (EN)",
   "Object lồng → cột \"a.b\"; đọc CSV thì cột \"a.b\" → object lồng": "Nested objects → column \"a.b\"; reading CSV, column \"a.b\" → nested object",
   "Làm phẳng khóa lồng (a.b)": "Flatten nested keys (a.b)",
   "XML: gốc": "XML: root",
@@ -903,6 +908,7 @@ I18n.add({
 I18n.add({
   "Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng": "{n} YAML documents (separated by ---) → merged into one array",
   "Dấu phân cách tự nhận diện: {d}": "Detected delimiter: {d}",
+  "{n} ô đọc theo kiểu số {style}, vd \"{a}\" → {b}": "{n} cells read as {style} numbers, e.g. \"{a}\" → {b}",
   "YAML không cho phép thụt bằng Tab → dùng 2 dấu cách": "YAML does not allow Tab indentation → using 2 spaces",
   "{n} số giữ dạng chuỗi (số lớn hoặc có số 0 cuối) để không đổi giá trị": "{n} number(s) kept as strings (big or with trailing zeros) so the value is unchanged",
   "Dùng mảng tại \"{path}\" làm các hàng": "Using the array at \"{path}\" as rows",
@@ -3565,8 +3571,12 @@ const Val = (() => {
     return { t: "obj", items: Object.keys(v).map(k => ({ k, v: toAst(v[k]) })) };
   }
 
+  // Grouped number styles: "vn" 1.234,5 · "en" 1,234.5 — only these shapes become numbers, so "27.5" under "vn" stays text.
+  const STYLE_RE = { vn: /^-?(?:[1-9]\d{0,2}(?:\.\d{3})+|0|[1-9]\d*)(?:,\d+)?$/, en: /^-?(?:[1-9]\d{0,2}(?:,\d{3})+|0|[1-9]\d*)(?:\.\d+)?$/ };
+  const numRaw = (s, style) => STYLE_RE[style] ? (STYLE_RE[style].test(s) ? (style === "vn" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "")) : null)
+    : NUM_RE.test(s) ? s : null;
   // Leading zeros ("007", account codes) do not match NUM_RE, so they stay strings.
-  const infer = s => NUM_RE.test(s) ? new Num(s) : s === "true" ? true : s === "false" ? false : s;
+  const infer = (s, style = "json") => { const r = numRaw(s, style); return r !== null ? new Num(r) : s === "true" ? true : s === "false" ? false : s; };
   const text = v => v === null || v === undefined ? "" : isNum(v) ? v.raw : String(v);
 
   // For js-yaml: numbers that survive Number() exactly become numbers, the rest stay strings (counted in notes.keptAsText).
@@ -3642,9 +3652,16 @@ const TableShape = (() => {
     Val.put(cur, parts[parts.length - 1], v);
   }
 
-  function fromTable(rows, { header = true, infer = true, unflatten = true } = {}) {
-    const conv = s => infer ? Val.infer(s) : s;
-    if (!header) return { value: rows.map(r => r.map(conv)), notes: [] };
+  function fromTable(rows, { header = true, infer = true, unflatten = true, numStyle = "json" } = {}) {
+    let read = 0, ex = null;
+    const conv = s => {
+      if (!infer) return s;
+      const v = Val.infer(s, numStyle);
+      if (Val.isNum(v) && v.raw !== s) { read++; ex ??= { a: s, b: v.raw }; }
+      return v;
+    };
+    const styleNote = list => { if (read) list.push(T('{n} ô đọc theo kiểu số {style}, vd "{a}" → {b}', { n: read, style: numStyle === "vn" ? "1.234,5" : "1,234.5", ...ex })); return list; };
+    if (!header) { const value = rows.map(r => r.map(conv)); return { value, notes: styleNote([]) }; }
     const [head = [], ...body] = rows, notes = [];
     const width = body.reduce((w, r) => Math.max(w, r.length), head.length);
     const taken = new Set();
@@ -3673,7 +3690,7 @@ const TableShape = (() => {
       });
       return o;
     });
-    return { value, notes };
+    return { value, notes: styleNote(notes) };
   }
 
   return { toTable, fromTable };
@@ -4328,7 +4345,7 @@ const Convert = (() => {
     toml: "toml", env: "env", jsonl: "jsonl", query: "txt", jsonschema: "schema.json", go: "go", ts: "ts", cs: "cs", java: "java", cpp: "hpp" };
   const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
   const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
-  const DEFAULTS = { delimiter: "auto", header: true, infer: true, flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
+  const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
     table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
 
   function read(text, from, o, notes) {
@@ -4347,7 +4364,7 @@ const Convert = (() => {
     }
     const p = CsvTool.parse(text, from === "tsv" ? "\t" : o.delimiter === "auto" ? "" : o.delimiter);
     if (from === "csv" && o.delimiter === "auto") notes.push(T("Dấu phân cách tự nhận diện: {d}", { d: T(p.delimiterName) }));
-    const t = TableShape.fromTable(p.rows, { header: o.header, infer: o.infer, unflatten: o.flatten });
+    const t = TableShape.fromTable(p.rows, { header: o.header, infer: o.infer, unflatten: o.flatten, numStyle: o.numStyle });
     notes.push(...t.notes);
     return { value: t.value, fixes: p.fixes };
   }
@@ -5145,7 +5162,7 @@ const FmtTools = (() => {
 
   const delim = () => ({ tab: "\t" }[$("cv-delim").value] ?? $("cv-delim").value);
   const opts = () => ({
-    delimiter: delim(), header: $("cv-header").checked, infer: $("cv-infer").checked, flatten: $("cv-flatten").checked,
+    delimiter: delim(), header: $("cv-header").checked, infer: $("cv-infer").checked, numStyle: $("cv-num").value, flatten: $("cv-flatten").checked,
     indent: TextUtil.indentUnit($("cv-indent").value), root: $("cv-root").value.trim() || "root", item: $("cv-item").value.trim() || "item",
     attrPrefix: $("cv-attr").value, table: $("cv-table").value.trim() || "my_table", sqlDialect: $("cv-sql").value,
     sqlKey: $("cv-sql-key").value.trim(), typeName: $("cv-typename").value.trim() || "Root", pickCols, fileName,

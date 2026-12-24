@@ -59,7 +59,7 @@ Ghi một file cho mỗi bài học để các task song song có thể bổ sun
 - [Hai tầng màu header + toolbar](new-tool-must-use-two-tier-header-toolbar-colors.md) — `workspace` · header teal `#164e63`, toolbar tint 10%; bẫy `base.css` dùng chung, `.muted` dưới AA
 - [Dùng tốt cả Desktop và Mobile](new-tool-must-work-on-desktop-and-mobile.md) — `workspace` · 4 dải kích thước; bẫy đo `innerWidth`, pane co về 0 ở 641–900, màn thấp thiếu `pointer:coarse`
 - [Bài thi: card ở study.html](study-quiz-cards-go-in-study-html-not-index.md) — `workspace` · không vào `index.html`; playbook `docs/study/README.md` + validator đề
-- [Máy tính bài tập CK: nguồn luật + filter môn](securities-exam-calculator-sources-and-traps.md) — `workspace` · report luật đã trích, môn mới ⇒ `Calc.SUBJECTS` + `src`, bẫy test i18n/vm
+- [Bài tập CK: nguồn luật + filter môn](securities-exam-calculator-sources-and-traps.md) — `workspace` · report luật đã trích, môn mới ⇒ `Calc.SUBJECTS` + `src`, bẫy test i18n/vm
 - [Đề PDF: đáp án gạch chân là đường kẻ vẽ](study-pdf-answers-underlined-by-drawn-lines.md) — `workspace` · trích text không thấy đáp án ⇒ `pymupdf` `get_drawings()`; `python -I` mất `fitz` user-site
 - [Cập nhật đề study: font lệch PDF vse.vn, giữ chỉ số BANK](study-update-old-exam-font-offset-and-stable-bank-indices.md) — `workspace` · `Chӭng`=Chứng (U+04A4→U+1EA0), chữ đầu dòng lùi 29 mã; xóa câu cũ ⇒ đặt câu mới vào đúng vị trí vì bài đang làm lưu chỉ số
 - [Cập nhật đề study: TCVN3, bộ đề chỉ có đáp án, gộp tin subagent](study-update-tcvn3-textbook-and-merge-trusts-agent-dedupe.md) — `workspace` · `Ch−¬ng`=Chương (map TCVN3 cả file), "Mã câu hỏi CB" không phương án, gộp chỉ lọc trùng giữa câu mới

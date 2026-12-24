@@ -9,7 +9,7 @@
 ## 1. Người dùng, mục đích & phạm vi
 
 - **Người dùng chính (đã chốt 2026-12-23):** Nhân viên nghiệp vụ chứng khoán và dev nội bộ (UI nhiều thông tin, bám sát quy ước Sở Giao dịch Chứng khoán, VSDC và hàm chuẩn Excel).
-- **Khác biệt với Máy tính bài tập (`tools/securities-exam-calculator.html`):** Máy tính bài tập giải bài thi theo mô hình kỳ đều (`n` kỳ, lãi suất `r%`). Tool này nhận **ngày lịch thực tế** (ngày giao dịch, ngày thanh toán T+n, ngày phát hành/đáo hạn, lịch nghỉ sàn 2025–2027), **quy ước đếm ngày (Day Count Convention)** và **tham số thực tế của Công ty chứng khoán (CTCK)** (biểu phí, tỷ lệ ký quỹ, ngưỡng xử lý).
+- **Khác biệt với Bài tập chứng khoán (`tools/securities-exam-calculator.html`):** Bài tập chứng khoán giải bài thi theo mô hình kỳ đều (`n` kỳ, lãi suất `r%`). Tool này nhận **ngày lịch thực tế** (ngày giao dịch, ngày thanh toán T+n, ngày phát hành/đáo hạn, lịch nghỉ sàn 2025–2027), **quy ước đếm ngày (Day Count Convention)** và **tham số thực tế của Công ty chứng khoán (CTCK)** (biểu phí, tỷ lệ ký quỹ, ngưỡng xử lý).
 - **Chạy 100% offline** (CSP `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://quan111.goatcounter.com` theo ADR #17; không gọi API giá thị trường).
 - **Link chéo 1 chiều (chỉ `#pako:`, không gọi mạng):**
   - Từ `tools/securities-exam-calculator.html` (`ProHandoff`): dạng bài trái phiếu, HĐTL, chứng quyền, BSM, repo có nút `↗ Mở bản nghiệp vụ` mang số liệu hiện tại sang đúng tab & phép tính đích.
@@ -32,7 +32,7 @@
 | Query điều hướng | `?tab=bond\|equity\|deriv\|fund`, `?calc=<id>`, `?demo=<key>` (xoá khỏi URL bằng `history.replaceState` sau khi nạp) |
 | Link chia sẻ (ADR #9) | `<tool>.html?tab=<id>#pako:<base64url(zlib(JSON))>` (đọc thêm `#base64:` và `?data=`; ghi chú `?data=` gửi lên server, chỉ dùng cho chuỗi ngắn). Payload: `{ v: 1, tab, calc, inputs, cfg? }`. Khi user bỏ tick **"Kèm tham số phí CTCK"**, trường `cfg` không đưa vào link |
 | `localStorage` | `vn-securities-calculator.profile` (bộ tham số phí/ký quỹ CTCK tuỳ chỉnh, có nút *Đặt lại mặc định ví dụ*) · dùng chung toàn repo: `web_tool.lang`, `web-tool.ui-size`, theme |
-| Nhập/hiển thị số & ngày | Số theo locale VI (`27.500,5`) / EN (`27,500.5`) dùng module `Num` của máy tính bài tập. Ngày: ô chữ `dd/mm/yyyy` + nút 📅 + dòng xem trước thứ/trạng thái giao dịch (không dùng `input[type=date]` thuần để tránh lệch locale trình duyệt). Không làm tròn trung gian; chỉ làm tròn đầu ra theo quy ước từng nhóm |
+| Nhập/hiển thị số & ngày | Số theo locale VI (`27.500,5`) / EN (`27,500.5`) dùng module `Num` của Bài tập chứng khoán. Ngày: ô chữ `dd/mm/yyyy` + nút 📅 + dòng xem trước thứ/trạng thái giao dịch (không dùng `input[type=date]` thuần để tránh lệch locale trình duyệt). Không làm tròn trung gian; chỉ làm tròn đầu ra theo quy ước từng nhóm |
 | Song ngữ VI \| EN (ADR #8) | Chuỗi gốc tiếng Việt, từ điển EN đầy đủ qua `I18n` + `T()`. Tên mẫu dịch theo UI; **nội dung mẫu viết bằng English, dữ liệu giả hoàn toàn** |
 | Hai tầng màu (ADR #10) | Header teal `#164e63` + hàng tab `.wb-nav` + toolbar nền tint accent 10% (`app-bar-tabs-toolbar-surfaces.css`) |
 | Điện thoại (ADR #12) | 4 dải (`>900px`, `641–900px`, `≤640px`, `max-height:500px & pointer:coarse`). Trên phone: 2 pane **Đầu vào \| Kết quả** (`PhoneLayout`); bấm Tính hoặc nạp mẫu/link tự chuyển sang pane Kết quả; bảng dòng tiền/giao dịch cuộn ngang; không thao tác chỉ có trên hover/chuột phải |
@@ -288,7 +288,7 @@ Các nội dung sau **không** nằm trong phạm vi bản hiện tại và ph�
 2. **Trái phiếu cấu trúc phức tạp:** trái phiếu có quyền chọn mua lại/bán lại (callable/putable cần OAS / cây lãi suất binomial), trái phiếu chuyển đổi (convertible bond), trái phiếu bảo đảm bằng tài sản (MBS/ABS), trái phiếu trả gốc nhiều kỳ kiểu amortizing theo lịch tuỳ biến phức tạp (bản v1 chỉ hỗ trợ trả gốc 1 lần lúc đáo hạn).
 3. **Định giá đường cong lợi suất (yield curve bootstrapping)**, z-spread, zero-coupon spot curve.
 4. **Lịch nghỉ riêng của từng ngân hàng thanh toán hoặc trường hợp tạm ngừng giao dịch đột xuất** (bão, sự cố kỹ thuật) ngoài lịch nghỉ sàn chính thức; năm ngoài `2025–2027` chỉ là **dự kiến**.
-5. **Quyền chọn niêm yết (Listed Options)** và sản phẩm phái sinh OTC phức tạp (FRA/Swap/Cap/Floor — đã có ở máy tính bài tập nếu cần học thuật).
+5. **Quyền chọn niêm yết (Listed Options)** và sản phẩm phái sinh OTC phức tạp (FRA/Swap/Cap/Floor — đã có ở Bài tập chứng khoán nếu cần học thuật).
 6. **Kê khai/quyết toán thuế TNCN theo năm, thuế TNDN tổ chức và thuế nhà đầu tư nước ngoài theo hiệp định tránh đánh thuế hai lần.**
 7. **Mô phỏng sổ lệnh khớp lệnh ATO/ATC/liên tục** (đã có riêng tại tab Khớp lệnh của `tools/securities-exam-calculator.html`).
 

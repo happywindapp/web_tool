@@ -53,14 +53,19 @@ const BlobWorker = (() => {
       w.onmessageerror = () => stop(new Error(T("Worker trả dữ liệu không đọc được.")));
     }
 
-    // opts: { timeout ms (0 = none), transfer: [ArrayBuffer], progress(p) }.
+    // opts: { timeout ms (0 = none), transfer: [ArrayBuffer], progress(p), signal (abort ⇒ this call rejects; the worker ends only when no other call waits) }.
     async function call(type, data, opts = {}) {
       if (!w) await (starting ??= start().finally(() => { starting = null; }));
-      if (!w) throw stoppedError();
+      if (!w || opts.signal?.aborted) throw stoppedError();
       const id = ++seq;
       return new Promise((ok, no) => {
         const timer = opts.timeout ? setTimeout(() => stop(new Error(T("Chạy quá {s} giây — đã dừng.", { s: Math.round(opts.timeout / 1000) }))), opts.timeout) : 0;
         pending.set(id, { ok, no, timer, progress: opts.progress });
+        opts.signal?.addEventListener("abort", () => {
+          if (!pending.has(id)) return;
+          if (pending.size === 1) stop();
+          else { pending.delete(id); clearTimeout(timer); no(stoppedError()); }
+        }, { once: true });
         try { w.postMessage({ id, type, data }, opts.transfer || []); } catch (e) { pending.delete(id); clearTimeout(timer); no(e); }
       });
     }

@@ -76,7 +76,7 @@ const PdfMarks = (() => {
     sheet.onpointerdown = e => { if (e.target === sheet || e.target.tagName === "CANVAS") { if (t.mkSel) { t.mkSel = null; layer(t, p, sheet); } } };
   }
   function drag(t, p, n, box, s, e, W, H) {
-    if (e.button || e.target.closest(".pdt-mk-b")) return;
+    if (e.button || e.target.closest(".pdt-mk-b") || t.redact?.on) return;
     e.preventDefault();
     e.stopPropagation();
     if (sel(t, p) !== n) { t.mkSel = { k: p.k, n }; layer(t, p, box.parentNode); return; }

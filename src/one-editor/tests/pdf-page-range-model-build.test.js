@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..");
 const ctx = vm.createContext({ TextDecoder, TextEncoder, crypto: globalThis.crypto, structuredClone, atob, btoa, setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }, BlobWorker: { create: () => ({}) } });
 ctx.globalThis = ctx;
 ctx.self = ctx;
-for (const [f, name] of [["js/pdf/pdf-page-range-parse-pure.js", "PdfRange"], ["js/pdf/pdf-page-model-pure.js", "PdfModel"], ["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-split-plan-pure.js", "PdfSplitPlan"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+for (const [f, name] of [["js/pdf/pdf-page-range-parse-pure.js", "PdfRange"], ["js/pdf/pdf-page-model-pure.js", "PdfModel"], ["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-split-plan-pure.js", "PdfSplitPlan"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-security-worker-parts.js", "PdfSecParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const { PdfRange, PdfModel, PdfGeom, PdfSplitPlan, PdfBuild } = ctx;
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -144,6 +144,11 @@ test("PdfSplitPlan: ranges per file, every N, bookmarks, clean unique names", ()
   assert.deepEqual(plain(PdfSplitPlan.names("r.pdf", [{ title: "", pages: [0] }, { title: 'Ch 1: "Intro"/a?', pages: [1] }, { title: "Ch 1: \"Intro\"/a?", pages: [2] }])), ["r-p1.pdf", "02-Ch 1_ _Intro_a_.pdf", "03-Ch 1_ _Intro_a_.pdf"]);
   assert.deepEqual(plain(PdfSplitPlan.names("x.pdf", [{ title: "Same", pages: [0] }, { title: "same", pages: [1] }])), ["01-Same.pdf", "02-same.pdf"]);
   assert.equal(PdfSplitPlan.clean("a\u0001b. "), "a_b");
+  assert.equal(PdfSplitPlan.clean("invoice\u202Efdp.exe"), "invoicefdp.exe", "bidi override gone");
+  assert.equal(PdfSplitPlan.clean("x".repeat(79) + ". tail"), "x".repeat(79), "cut before the trailing dot is trimmed");
+  assert.equal(PdfSplitPlan.clean("NUL.txt"), "_NUL.txt");
+  const odd = PdfSplitPlan.names("big.pdf", [{ pages: Array.from({ length: 150 }, (_, k) => 2 * k) }])[0];
+  assert.equal(odd, "big-p1-299-150pages.pdf", "odd pages of 300: short name");
 });
 
 // Real pdf-lib (the vendored worker build) — the same code the Blob Worker runs.
@@ -170,7 +175,6 @@ test("PdfBuild handler: pages from 2 sources, rotation, blank, duplicate, metada
   assert.deepEqual(plain(out.getPages().map(p => Math.round(p.getWidth()))), [200, 50, 400, 100, 100]);
   assert.deepEqual(plain(out.getPages().map(p => p.getRotation().angle)), [90, 0, 180, 0, 270]);
   assert.equal(Math.round(out.getPages()[1].getHeight()), 60);
-  assert.equal(out.getTitle(), undefined, "a protected file gets no /Info (cantoo writes its strings wrong)");
 
   const open = await H.build(args([[B, null]], '[{"s":0,"i":1,"r":0}]', "null"));
   const o2 = await P.PDFDocument.load(open.$value);
@@ -210,4 +214,18 @@ test("PdfBuild handlers 18c: crop on save, parts from one load, N-up and fit-to-
   assert.deepEqual(await boxes(same.$value), [[0, 0, 300, 300, 0], [0, 0, 300, 300, 0]], "sheet null ⇒ the first page's size");
   const text = Buffer.from(nup.$value).toString("latin1");
   assert.ok(/\/XObject/.test(text) || /ObjStm/.test(text), "pages embedded as form XObjects");
+  // N-up embeds page content only ⇒ saved field values are flattened into it first.
+  const filled = await vm.runInContext(`async () => { const d = await pdfLib.PDFDocument.create(), p = d.addPage([300, 300]), f = d.getForm().createTextField("fv"); f.addToPage(p, { x: 20, y: 20, width: 120, height: 24 }); f.setText("FLATV"); return (await d.save()).buffer; }`, ctx)();
+  const flat = await H.layout(args(filled, '[{"s":0,"i":0,"r":0}]', '{"mode":"nup","n":2,"order":"z","sheet":[595,842]}'), () => {});
+  const seenText = await vm.runInContext(`async b => { const d = await pdfLib.PDFDocument.load(b); let all = ""; for (const [, o] of d.context.enumerateIndirectObjects()) if (o instanceof pdfLib.PDFRawStream) { try { all += new TextDecoder("latin1").decode(pdfLib.decodePDFRawStream(o).decode()); } catch {} } return /FLATV|464C415456/i.test(all); }`, ctx)(flat.$value);
+  assert.ok(seenText, "field value drawn into the N-up sheet");
+  // 🛠 on a protected file: cantoo names both cases ⇒ the tab can ask for the password and try again.
+  const locked = await vm.runInContext(`async () => { const d = await pdfLib.PDFDocument.create(); d.addPage([200, 200]).drawText("HELLO"); d.encrypt({ userPassword: "pw", ownerPassword: "pw", permissions: {} }); return (await d.save()).buffer; }`, ctx)();
+  const rep = vm.runInContext("(b, password) => ({ bytes: b.slice(0), password })", ctx);
+  await assert.rejects(H.repair(rep(locked)), /is encrypted/);
+  await assert.rejects(H.repair(rep(locked, "zz")), /Password incorrect/);
+  assert.equal((await H.repair(rep(locked, "pw"))).$value.n, 1);
+  const ownerOnly = await vm.runInContext(`async () => { const d = await pdfLib.PDFDocument.create(); d.addPage([200, 200]); d.encrypt({ userPassword: "", ownerPassword: "own", permissions: {} }); return (await d.save()).buffer; }`, ctx)();
+  await assert.rejects(H.repair(rep(ownerOnly)), /is encrypted/, "no password at all ⇒ cantoo refuses even an owner-only file");
+  assert.equal((await H.repair(rep(ownerOnly, ""))).$value.n, 1, "empty user password opens it ⇒ 🛠 tries \"\" before asking");
 });

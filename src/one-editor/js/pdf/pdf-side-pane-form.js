@@ -1,7 +1,7 @@
 // 📕 PDF tab ☰ 📝 Form: the file's fields (text, checkbox, radio, list) filled in place — shown on the pages (pdf.js storage) and written on Save; ☐ flatten turns them into page content.
 const PdfFormPane = (() => {
   const { mk, button } = PowerUi;
-  const val = (t, f) => (f.name in t.form ? t.form[f.name] : f.value);
+  const val = (t, f) => (Object.hasOwn(t.form, f.name) ? t.form[f.name] : f.value);
   let timer = 0;
   // Pages redraw a moment after the last key, not on every key.
   function change(t, f, v) {
@@ -36,7 +36,7 @@ const PdfFormPane = (() => {
     if (!t.fields.length) { box.append(mk("p", "pdt-side-empty", t.fields.err ? T("Không đọc được form: {msg}", { msg: t.fields.err }) : T("File này không có form (AcroForm) để điền."))); return; }
     const list = mk("div", "pdt-flds");
     for (const f of t.fields) {
-      const row = mk("div", "pdt-fld" + (f.name in t.form ? " on" : "")), at = t.pages.findIndex(p => p.s === 0 && p.i === f.page);
+      const row = mk("div", "pdt-fld" + (Object.hasOwn(t.form, f.name) ? " on" : "")), at = t.pages.findIndex(p => p.s === 0 && p.i === f.page);
       const name = mk("button", "pdt-fld-name", f.name, { type: "button" });
       name.title = at < 0 ? T("Trang của ô này đã bị xoá — khi lưu ô này không còn.") : T("Trang {n} — bấm để tới trang", { n: at + 1 });
       name.onclick = () => { if (at >= 0) PdfSide.go(t, at); };
@@ -47,7 +47,7 @@ const PdfFormPane = (() => {
     flat.onchange = () => { t.flatten = flat.checked; PdfEdit.remember(t); };
     flatL.append(flat, " " + T("Flatten khi lưu (gộp form vào trang — không sửa được nữa)"));
     const reset = button(T("↺ Bỏ thay đổi form"), () => {
-      for (const f of t.fields) if (f.name in t.form) PdfDocState.setField(t, f, f.value);
+      for (const f of t.fields) if (Object.hasOwn(t.form, f.name)) PdfDocState.setField(t, f, f.value);
       PdfEdit.remember(t);
       PdfView.paint(t, true);
     });

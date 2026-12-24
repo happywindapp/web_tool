@@ -53,9 +53,16 @@ const TableShape = (() => {
     Val.put(cur, parts[parts.length - 1], v);
   }
 
-  function fromTable(rows, { header = true, infer = true, unflatten = true } = {}) {
-    const conv = s => infer ? Val.infer(s) : s;
-    if (!header) return { value: rows.map(r => r.map(conv)), notes: [] };
+  function fromTable(rows, { header = true, infer = true, unflatten = true, numStyle = "json" } = {}) {
+    let read = 0, ex = null;
+    const conv = s => {
+      if (!infer) return s;
+      const v = Val.infer(s, numStyle);
+      if (Val.isNum(v) && v.raw !== s) { read++; ex ??= { a: s, b: v.raw }; }
+      return v;
+    };
+    const styleNote = list => { if (read) list.push(T('{n} ô đọc theo kiểu số {style}, vd "{a}" → {b}', { n: read, style: numStyle === "vn" ? "1.234,5" : "1,234.5", ...ex })); return list; };
+    if (!header) { const value = rows.map(r => r.map(conv)); return { value, notes: styleNote([]) }; }
     const [head = [], ...body] = rows, notes = [];
     const width = body.reduce((w, r) => Math.max(w, r.length), head.length);
     const taken = new Set();
@@ -84,7 +91,7 @@ const TableShape = (() => {
       });
       return o;
     });
-    return { value, notes };
+    return { value, notes: styleNote(notes) };
   }
 
   return { toTable, fromTable };

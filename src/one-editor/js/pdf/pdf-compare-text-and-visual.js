@@ -51,7 +51,7 @@ const PdfCompare = (() => {
   const toBlob = c => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error("canvas"))), "image/jpeg", 0.85));
   // Pages k of A and B at dpi (B stretched to A's picture) → { items (diff pages for PdfBuild.images), diffs: [{ page, share }], n, more: [extra pages of A, of B] }.
   async function visual(a, b, dpi, ui) {
-    const sa = await PdfRender.source(a, a.pages), sb = await PdfRender.source(b, b.pages), ca = document.createElement("canvas"), cb = document.createElement("canvas"), mix = document.createElement("canvas");
+    const sa = await PdfRender.source(a, a.pages), sb = await PdfRender.source(b, b.pages).catch(async e => { await sa.done(); throw e; }), ca = document.createElement("canvas"), cb = document.createElement("canvas"), mix = document.createElement("canvas");
     try {
       const n = Math.min(sa.at.length, sb.at.length), items = [], diffs = [];
       for (let k = 0; k < n; k++) {
@@ -93,8 +93,8 @@ const PdfCompare = (() => {
           const ta = await texts(a, ui, "A"), tb = await texts(b, ui, "B");
           if (ta.empty === ta.n && tb.empty === tb.n) return PdfText.bad(ui, T("Cả 2 file không có lớp chữ (trang scan) — chọn Trực quan, hoặc 🔎 Tạo PDF tìm kiếm được (OCR) trước."));
           if (Views.count < 2) Views.setLayout("2c");
-          Views.open(Docs.create({ kind: "temp", name: PdfSplitPlan.base(a.doc.name) + " (A text).txt", text: ta.text }), 0);
-          Views.open(Docs.create({ kind: "temp", name: PdfSplitPlan.base(b.doc.name) + " (B text).txt", text: tb.text }), 1);
+          Views.open(PdfEdit.temp(a, { name: PdfSplitPlan.base(a.doc.name) + " (A text).txt", text: ta.text }), 0);
+          Views.open(PdfEdit.temp(b, { name: PdfSplitPlan.base(b.doc.name) + " (B text).txt", text: tb.text }), 1);
           Compare.start(0, 1);
           const gap = [[ta, "A"], [tb, "B"]].filter(([x]) => x.empty).map(([x, tag]) => T("{tag}: {n} trang không có chữ", { tag, n: x.empty }));
           if (gap.length) StatusBar.msg(T("So sánh text bỏ sót phần scan ({list}) — chọn Trực quan để so cả hình.", { list: gap.join(", ") }), "warn");

@@ -38,7 +38,7 @@ Quy ước bài tập thầy Trí: phương sai/độ lệch chuẩn **tổng th
 - Nhớ đề Luật: ETF danh mục cơ cấu (50% số CK + 95% giá trị, TT 98), cổ đông lớn CBTT 05 ngày làm việc, TP riêng lẻ chỉ bán cho NĐT chuyên nghiệp, mức phạt chào bán chưa có GCN 500–600 tr, thay đổi thứ tự lệnh 100–150 tr, ĐHĐCĐ lần 1 trên 50%, cam kết nắm giữ 20% VĐL 01 năm từ khi kết thúc IPO; bài margin bán bớt 286 CP (file 285 ⇒ tỷ lệ 39,96% < 40%).
 - Câu dựa luật cũ giữ đáp án gốc nhưng ghi mốc văn bản trong câu (Luật CK 2006, Luật DN 2014, trước NĐ 126/2017).
 
-## Máy tính bài tập
+## Bài tập chứng khoán
 
 Môn `QLQ` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md): 14 dạng riêng (phòng ngừa HR/HĐTL chỉ số/HĐTL trái phiếu, giá HĐTL chi phí lưu giữ, VaR, tỷ trọng 2 tài sản, mô hình chỉ số đơn, APT, hàm lợi ích, M²/T²/appraisal ratio, TWR/Dietz, tái cân bằng, immunization 2 trái phiếu, khe hở duration) + 29 dạng có sẵn gắn thêm `src` QLQ.
 

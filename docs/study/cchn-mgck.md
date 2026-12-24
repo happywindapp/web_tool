@@ -49,6 +49,6 @@ Câu dựa văn bản hết hiệu lực (Luật CK 2006, NĐ 58/2012, QĐ 27/20
 - Ghi chú bài tập: thanh toán bù trừ kiểu Mỹ (ACH, EFT, séc điện tử, công ty bù trừ cho HĐTL/quyền chọn).
 - Câu file đề về TTCK nước ngoài vẫn giữ (vd ONCM CB19 chỉ số Dow Jones, QL5 put S&P 500) — quy tắc lấy hết câu file đề.
 
-## Máy tính bài tập
+## Bài tập chứng khoán
 
 Môn `CCHN-MGCK` có trong bộ lọc môn của [`tools/securities-exam-calculator.html`](../tools/securities-exam-calculator.md): 48 dạng (tab Khớp lệnh + 47 spec). 3 dạng mới: kế hoạch tiết kiệm gửi đều để chi đều (`tvm-education-saving`, `?demo=saving-plan`), số năm để khoản tiền đạt mục tiêu (`tvm-years-to-goal`), giá trị rủi ro hoạt động (`law-operational-risk`); 44 dạng có sẵn gắn thêm `src`.

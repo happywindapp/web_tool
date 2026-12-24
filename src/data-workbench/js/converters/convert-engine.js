@@ -4,7 +4,7 @@ const Convert = (() => {
     toml: "toml", env: "env", jsonl: "jsonl", query: "txt", jsonschema: "schema.json", go: "go", ts: "ts", cs: "cs", java: "java", cpp: "hpp" };
   const TYPE_LANGS = ["go", "ts", "cs", "java", "cpp"];
   const TABULAR = ["csv", "tsv", "sql", "sqlddl", "sqlupd", "markdown", "html"];
-  const DEFAULTS = { delimiter: "auto", header: true, infer: true, flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
+  const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
     table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
 
   function read(text, from, o, notes) {
@@ -23,7 +23,7 @@ const Convert = (() => {
     }
     const p = CsvTool.parse(text, from === "tsv" ? "\t" : o.delimiter === "auto" ? "" : o.delimiter);
     if (from === "csv" && o.delimiter === "auto") notes.push(T("Dấu phân cách tự nhận diện: {d}", { d: T(p.delimiterName) }));
-    const t = TableShape.fromTable(p.rows, { header: o.header, infer: o.infer, unflatten: o.flatten });
+    const t = TableShape.fromTable(p.rows, { header: o.header, infer: o.infer, unflatten: o.flatten, numStyle: o.numStyle });
     notes.push(...t.notes);
     return { value: t.value, fixes: p.fixes };
   }

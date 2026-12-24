@@ -6,7 +6,7 @@ const PdfLayout = (() => {
   const targets = t => (t.sel.size ? new Set(t.sel) : new Set(t.pages.map(p => p.k)));
   const base = t => PdfSplitPlan.base(t.doc.name);
   // Dialog ■ Dừng while a worker job runs ⇒ stop the worker (the call rejects "Đã dừng."); → unwatch.
-  const watch = ui => { const id = setInterval(() => { if (ui.stopped) PdfBuild.stop(); }, 200); return () => clearInterval(id); };
+  const watch = ui => { const s = PdfBuild.begin(), id = setInterval(() => { if (ui.stopped) s.stop(); }, 200); return () => { clearInterval(id); s.end(); }; };
 
   function expand(t, fn) {
     const keys = targets(t), r = PdfModel.expand(t.pages, keys, p => (p.s < 0 ? [{}] : fn(p)));
@@ -47,7 +47,7 @@ const PdfLayout = (() => {
   // White margins found on a small render of each page (pdf.js, no extra rotation) → crop kept inside any crop already there.
   async function autoCrop(t) {
     const keys = targets(t), list = t.pages.filter(p => keys.has(p.k) && p.s >= 0), found = new Map(), cv = document.createElement("canvas");
-    await PdfEdit.busy(t, T("Đang dò viền trắng…"), async () => {
+    const done = await PdfEdit.busy(t, T("Đang dò viền trắng…"), async () => {
       for (const [k, p] of list.entries()) {
         t.busy = T("Đang dò viền trắng {k} / {n}…", { k: k + 1, n: list.length });
         PdfView.paint(t);
@@ -56,7 +56,9 @@ const PdfLayout = (() => {
         const c = box && (p.c ? PdfGeom.intersect(p.c, box) : box);
         if (c && !PdfGeom.isFull(c)) found.set(p.k, c);
       }
-    });
+      return true;
+    }, "Không dò được viền trắng: {msg}");
+    if (!done) return;
     if (!found.size) { StatusBar.msg(T("Không tìm thấy viền trắng để cắt."), "warn"); return; }
     const r = PdfModel.expand(t.pages, new Set(found.keys()), p => [{ c: found.get(p.k) }]);
     PdfEdit.apply(t, r.pages, [...keys]);
@@ -74,16 +76,18 @@ const PdfLayout = (() => {
     keepL.append(keep, " " + T("Xoay khổ giấy theo hướng từng trang (dọc / ngang)"));
     const body = mode === "nup" ? [lab("Số trang:", n), lab("Thứ tự:", order), lab("Khổ giấy:", sheet)] : [lab("Khổ giấy:", sheet), keepL];
     body.push(mk("div", "sj-plan", T("{n} trang (đang chọn, hoặc cả file) → file PDF mới ở view bên cạnh; file này giữ nguyên.", { n: keys.size })));
+    body.push(mk("div", "sj-plan warn", T("Chỉ nội dung trang đi vào file này — giá trị form đã lưu được in phẳng vào trang; ghi chú / annotation, link không theo sang.")));
     if (t.pages.some(p => keys.has(p.k) && p.o?.length) || Object.keys(t.form).length) body.push(mk("div", "sj-plan bad", T("Chữ ký đã đặt và giá trị form chưa lưu không đi vào file này — 💾 Lưu trước nếu cần.")));
     SplitJoin.dialog(mode === "nup" ? T("Ghép nhiều trang vào 1 tờ (N-up)") : T("Đưa mọi trang về cùng 1 khổ giấy"), body, T("Tạo file"), async ui => {
       const o = { n: +n.value, order: order.value, sheet: sheet.value, keep: keep.checked };
       Prefs.set("pdfSheet", o);
       const pages = PdfModel.pick(t.pages, keys), opts = mode === "nup" ? { mode, n: o.n, order: o.order, sheet: SHEETS[o.sheet] || SHEETS.a4 } : { mode, sheet: SHEETS[o.sheet] || null, keep: o.keep };
       const off = watch(ui);
-      const bytes = await PdfBuild.layout(PdfEdit.srcList(t), pages, PdfEdit.encryptOf(t), opts, k => ui.progress(k, pages.length, T("Đang đọc trang {k} / {n}…", { k, n: pages.length }))).finally(off);
+      const notes = [], bytes = await PdfBuild.layout(PdfEdit.srcList(t), pages, PdfEdit.encryptOf(t), opts, k => ui.progress(k, pages.length, T("Đang đọc trang {k} / {n}…", { k, n: pages.length })), n => { console.warn("One Editor PDF layout:", n); notes.push(n); }).finally(off);
       const name = base(t) + (mode === "nup" ? "-" + o.n + "up" : "-" + (o.sheet === "first" ? "same-size" : o.sheet)) + ".pdf";
       await PdfEdit.toTab(t, bytes, name);
-      StatusBar.msg(T("Đã tạo “{name}” (chưa lưu).", { name }), "good");
+      const msg = T("Đã tạo “{name}” (chưa lưu).", { name });
+      StatusBar.msg(notes.length ? msg + " " + T("Lưu ý: {msg}", { msg: notes.join(" · ") }) : msg, notes.length ? "warn" : "good");
       return true;
     });
   }

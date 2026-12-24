@@ -15,7 +15,7 @@ ctx.T = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o?.[k] ?? m);
 ctx.PdfTab = { KEEP: 20 << 20 };
 ctx.self = ctx;
 for (const [f, name] of [["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-outline-tree-pure.js", "PdfOutlineTree"],
-  ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"], ["js/pdf/pdf-doc-state-outline-form.js", "PdfDocState"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+  ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"], ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-security-worker-parts.js", "PdfSecParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"], ["js/pdf/pdf-doc-state-outline-form.js", "PdfDocState"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const { PdfStampPure: S, PdfOutlineTree: O, PdfDocState, PdfGeom } = ctx;
 const plain = x => JSON.parse(JSON.stringify(x));
 const near = (a, b) => a.forEach((v, k) => assert.ok(Math.abs(v - b[k]) < 1e-6, `${a} ≈ ${b}`));
@@ -70,7 +70,7 @@ test("PdfDocState.mapOutline: bookmarks follow moved pages, a gone page points a
 test("PdfDocState: a bookmark pointing at no page becomes a note; blank-page bookmarks and kept signatures survive hot exit", () => {
   const sig = id => ({ id, b: [0, 0, 1, 1], a: 0 });
   const pages = [{ k: "k0", s: 0, i: 0, r: 0 }, { k: "kb", s: -1, i: -1, w: 10, h: 10, r: 0, o: [sig("s1"), sig("s2")] }];
-  const t = { pages, form: {}, imgs: new Map([["s1", { blob: new Blob(["x"]), kept: true }], ["s2", { blob: new Blob(["y"]) }]]), outline0: [], outline: [{ title: "Web", s: 0, i: -1, kids: [] }, { title: "Blank", s: -1, i: -1, k: "kb", kids: [] }] };
+  const t = { srcs: [{ password: null }], pages, form: {}, imgs: new Map([["s1", { blob: new Blob(["x"]), kept: true }], ["s2", { blob: new Blob(["y"]) }]]), outline0: [], outline: [{ title: "Web", s: 0, i: -1, kids: [] }, { title: "Blank", s: -1, i: -1, k: "kb", kids: [] }] };
   const ex = PdfDocState.extra(t, pages, { outline: true });
   assert.deepEqual(plain(ex.outline), [{ title: "Blank", at: 1, kids: [] }]);
   assert.deepEqual(plain(ex.notes), ["1 bookmark không trỏ tới trang nào (liên kết web / lệnh) — bỏ qua"]);
@@ -79,6 +79,8 @@ test("PdfDocState: a bookmark pointing at no page becomes a note; blank-page boo
   assert.equal(PdfDocState.restore(u, PdfDocState.save(t)), 1);
   assert.deepEqual(u.pages[1].o.map(x => x.id), ["s1"]);
   assert.deepEqual(plain(PdfDocState.mapOutline(u.outline, u.pages)), [{ title: "Blank", at: 1, kids: [] }]);
+  assert.equal(PdfDocState.save({ ...t, form: { name: "x" } }).form.name, "x");
+  assert.equal(PdfDocState.save({ ...t, form: { name: "x" }, srcs: [{ password: "" }] }).form, undefined, "values of a protected file are not kept in clear");
 });
 
 test("PdfBuild 18d: form kept after reorder, filled in Vietnamese, flatten; bookmarks; stamps + signature", { skip: !hasLibs && "vendor pdf-lib / fontkit missing" }, async () => {
@@ -125,4 +127,26 @@ test("PdfBuild 18d: form kept after reorder, filled in Vietnamese, flatten; book
   const stamped = plain(await reread(await call([{ s: 0, i: 0, r: 0 }, { s: 0, i: 1, r: 90 }], { marks })));
   assert.equal(stamped.fields, "agree,city,name");
   assert.ok(stamped.content.every(n => n >= 4), "page content = q + original + Q + stamp: " + stamped.content);
+  // The same page twice, signed on the second copy only: the first copy keeps its own content list.
+  const twice = plain(await reread(await call([{ s: 0, i: 0, r: 0 }, { s: 0, i: 0, r: 0 }], { marks: [[], [{ t: "sig", id: "s1", b: [0.1, 0.1, 0.3, 0.2], rot: 0 }]] })));
+  assert.ok(twice.content[1] > twice.content[0], "copy 1 unsigned, copy 2 signed: " + twice.content);
+  // Characters outside the Vietnamese font are named, not printed as silent empty boxes.
+  notes.length = 0;
+  await call([{ s: 0, i: 0, r: 0 }], { marks: [[{ t: "txt", s: "Bản sao 漢 😀", size: 10, rgb: [0, 0, 0], op: 1, pos: "bc", m: 20, a: 0 }]], form: { values: { city: "Hà Nội" }, flatten: false } });
+  assert.deepEqual(plain(notes), ["Font tiếng Việt không có ký tự: {list} — chỗ đó in ra ô trống."]);
+  notes.length = 0;
+  await call([{ s: 0, i: 0, r: 0 }], { marks: [[{ t: "txt", s: "Đã duyệt — ĐỦ", size: 10, rgb: [0, 0, 0], op: 1, pos: "bc", m: 20, a: 0 }]] });
+  assert.deepEqual(plain(notes), [], "Vietnamese text: nothing missing");
+  // Merge of two files with the same field names: the later file's fields renamed, source 0's value goes to source 0's field.
+  notes.length = 0;
+  const both = vm.runInContext("(bytes, png, values) => ({ srcs: [{ bytes, password: null }, { bytes: bytes.slice(0), password: null }], pages: [{ s: 1, i: 0, r: 0 }, { s: 0, i: 0, r: 0 }], encrypt: null, extra: { form: { values: JSON.parse(values), flatten: false }, imgs: [] } })", ctx);
+  const merged = plain(await reread((await H.build(both(src, png, JSON.stringify({ name: "Bản A" })), p => p?.note && notes.push(ctx.T(p.note, p.vars)))).$value));
+  assert.equal(merged.fields, "agree,agree_2,name,name_2");
+  assert.equal(merged.name, "Bản A");
+  assert.match(notes.join(" "), /name → name_2/);
+  // One field with a widget on each page, page 2 written alone: the page-1 widget (and its appearance) leaves /Kids.
+  const shared = await vm.runInContext(`async () => { const d = await pdfLib.PDFDocument.create(), a = d.addPage([200, 200]), b = d.addPage([200, 200]), x = d.getForm().createTextField("both");
+    x.addToPage(a, { x: 10, y: 10, width: 60, height: 20 }); x.addToPage(b, { x: 10, y: 10, width: 60, height: 20 }); x.setText("v"); return d.save(); }`, ctx)();
+  const alone = (await H.build(args(shared, JSON.stringify([{ s: 0, i: 1, r: 0 }])), () => {})).$value;
+  assert.equal(await vm.runInContext(`async b => (await pdfLib.PDFDocument.load(b)).getForm().getField("both").acroField.getWidgets().length`, ctx)(alone), 1);
 });

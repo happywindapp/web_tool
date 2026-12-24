@@ -14,7 +14,7 @@ ctx.globalThis = ctx;
 ctx.self = ctx;
 ctx.T = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o?.[k] ?? m);
 for (const [f, name] of [["js/pdf/pdf-page-geometry-pure.js", "PdfGeom"], ["js/pdf/pdf-stamp-layout-pure.js", "PdfStampPure"], ["js/pdf/pdf-write-form-outline-marks-worker.js", "PdfWriteParts"], ["js/pdf/pdf-image-pure.js", "PdfImgPure"],
-  ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-pure.js", "PdfTextPure"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
+  ["js/pdf/pdf-image-worker-ops.js", "PdfImageParts"], ["js/pdf/pdf-text-pure.js", "PdfTextPure"], ["js/pdf/pdf-text-worker-ops.js", "PdfTextParts"], ["js/pdf/pdf-security-worker-parts.js", "PdfSecParts"], ["js/pdf/pdf-build-from-page-model.js", "PdfBuild"]]) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + `\n;globalThis.${name} = ${name};`, ctx);
 const P = ctx.PdfTextPure;
 const plain = x => JSON.parse(JSON.stringify(x));
 const near = (a, b) => Object.keys(b).forEach(k => assert.ok(Math.abs(a[k] - b[k]) < 1e-9, `${k}: ${a[k]} ≈ ${b[k]}`));
@@ -39,6 +39,7 @@ test("PdfTextPure: folding keeps offsets; find across items and line ends; page 
   assert.equal(P.visible(" a \n b "), 2);
   assert.equal(P.cell("a|b\nc"), "a\\|b c");
   assert.equal(P.cell(""), "—");
+  assert.equal(P.cell("[✔ Verified](https://x) <b>*a*</b>"), "\\[✔ Verified\\](https://x) \\<b\\>\\*a\\*\\</b\\>");
 });
 
 test("PdfTextPure: highlight box, extra rotation, crop window, OCR word placement, pixel diff", () => {
@@ -92,6 +93,7 @@ test("PdfBuild 18f: invisible OCR text layer; Inspector object scan", { skip: !h
   assert.equal(o.actions.URI, 1);
   assert.ok(o.actions.JavaScript >= 1 && o.jsNames);
   assert.equal(o.files, 1);
+  assert.deepEqual(plain(o.attach), [["a.txt", 1]], "name + declared size, nothing inflated");
   assert.deepEqual(plain(o.sig), { fields: 1, signed: 1 });
   assert.equal(o.annots.Link, 1);
   assert.equal(o.open, "");

@@ -46,7 +46,8 @@ I18n.add({
   "Link không đúng định dạng của One Editor.": "This is not a One Editor link.", "Link không có tab nào.": "The link has no tabs.",
   "Đã mở {n} tab từ link (tab tạm — sửa thì được giữ thành ghi chú).": "Opened {n} tab(s) from the link (temporary — edited tabs are kept as notes).",
   "Link hỏng: {msg}": "Broken link: {msg}", "Đã nạp mẫu “{name}”.": "Loaded sample “{name}”.",
-  "Chưa có tab nào để chia sẻ.": "No tabs to share yet.", "Chép link này:": "Copy this link:",
+  "Chưa có tab nào để chia sẻ.": "No tabs to share yet.", "Tab PDF / ảnh là file nhị phân — không gửi qua link (gửi chính file đó).": "PDF / picture tabs are binary files — not sent in a link (send the file itself).",
+  "Chép link này:": "Copy this link:",
   "🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.": "🔗 Link copied ({n} characters) — the data sits after the #, never sent to a server.",
   "Link file:// chỉ mở được trên máy này.": "A file:// link only opens on this computer.", "Link dài — vài ứng dụng chat có thể cắt mất.": "Long link — some chat apps may cut it off.",
   // Editor, tabs, documents

@@ -17,4 +17,7 @@ I18n.add({
   "So sánh 2 PDF…": "Compare 2 PDFs…",
   "PDF: trang scan → OCR, tìm, PDF tìm kiếm được, thông tin": "PDF: scanned page → OCR, find, searchable PDF, info",
   "PDF: so sánh 2 bản (text / trực quan)": "PDF: compare 2 versions (text / visual)",
+  "PDF: mật khẩu, metadata, làm sạch, che thông tin, trang trắng": "PDF: password, metadata, sanitize, redact, blank pages",
+  "Không nạp được bộ công cụ PDF: {msg}": "Could not load the PDF tools: {msg}",
+  "Tab này lấy từ PDF có mật khẩu / chữ ký chưa “Nhớ” — nội dung không giữ qua tải lại trang.": "This tab came from a password-protected PDF / a signature not “Remembered” — its content is not kept across a page reload.",
 });

@@ -118,7 +118,7 @@ const GameProblemTypeRecognize = (() => {
       );
       const href = !ok ? calcLink(ctx.exam?.code, target.id) : "";
       if (href) {
-        const a = el("a", "btn sm", "Mở Máy tính bài tập →");
+        const a = el("a", "btn sm", "Mở Bài tập chứng khoán →");
         a.href = href; a.target = "_blank"; a.rel = "noopener";
         fb.append(a);
       }

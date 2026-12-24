@@ -153,6 +153,7 @@ nguồn ──read──► value model ──write──► đích
 | Luật | Chi tiết |
 |------|----------|
 | Đoán kiểu (CSV/XML) | `^-?(0\|[1-9]\d*)(\.\d+)?([eE]…)?$` → số; `true/false` → boolean. **Có 0 ở đầu (`007`, mã KH) giữ chuỗi**. Tắt được |
+| Kiểu số (CSV/TSV) | Dropdown `cv-num`: `1234.5 (JSON)` mặc định như trên · `1.234,5 (VN)` (`27.500` → 27500, `1.234,5` → 1234.5) · `1,234.5 (EN)` (`1,234.5` → 1234.5). Kiểu VN/EN chỉ nhận đúng dạng đó (`27.5` khi chọn VN giữ chuỗi); số ô đổi cách đọc báo trong ghi chú kèm 1 ví dụ (GitHub #1) |
 | Làm phẳng | Object lồng → cột `a.b`; mảng/object rỗng → JSON text. CSV → JSON thì cột `a.b` → object lồng |
 | Chọn hàng | Bóc các wrapper 1 khoá (`{"data": …}`), hoặc lấy mảng object duy nhất trong object → ghi chú "Dùng mảng tại …" |
 | Tiêu đề | Rỗng → `colN`; trùng → `ten_2` + ghi chú. Không có tiêu đề → mảng các mảng |

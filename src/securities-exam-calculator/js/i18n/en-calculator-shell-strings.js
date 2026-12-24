@@ -115,7 +115,7 @@ I18n.add({
   "Đặt": "Placed",
   "Khớp": "Matched",
   "Còn": "Remaining",
-  "Máy tính bài tập chứng khoán": "Securities Exam Calculator",
+  "Bài tập chứng khoán": "Securities Exercises",
   "← Trang chủ": "← Home",
   "📝 Đề ôn thi": "📝 Practice exams",
   "🔗 Chia sẻ link": "🔗 Share link",

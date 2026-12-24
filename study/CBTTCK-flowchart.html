@@ -729,7 +729,7 @@ const StudyMap = (() => {
     return impact;
   }
 
-  // Tab Nhận dạng bài: RECOGNIZE sinh từ registry Máy tính bài tập CK (scripts/build-study-flowchart-recognize-data.js).
+  // Tab Nhận dạng bài: RECOGNIZE sinh từ registry Bài tập CK (scripts/build-study-flowchart-recognize-data.js).
   function renderRecognize() {
     const { code, tabs, items } = RECOGNIZE, words = norm($("rc-search").value).split(/\s+/).filter(Boolean);
     const hits = items.filter(it => { const hay = norm([it.t, it.kw, ...it.ask, ...it.give].join(" ")); return words.every(w => hay.includes(w)); });

@@ -4,7 +4,7 @@ const PdfSqueeze = (() => {
   const { mk } = PowerUi;
   const DPI = { keep: [150, 110, 72], raster: [200, 150, 100, 72] };
   const REASONS = { mask: "mặt nạ 1 bit", jpx: "JPEG 2000", jbig2: "JBIG2", ccitt: "CCITT (fax)", filter: "bộ lọc khác", cmyk: "CMYK", colorspace: "hệ màu khác", bits: "không phải 8 bit",
-    decode: "có /Decode", colorkey: "màu trong suốt", predictor: "predictor TIFF", indexed: "bảng màu", small: "đã nhỏ", bigger: "nén không nhỏ hơn", error: "không đọc được", same: "trùng",
+    decode: "có /Decode", colorkey: "màu trong suốt", predictor: "predictor TIFF", indexed: "bảng màu", small: "đã nhỏ", bigger: "nén không nhỏ hơn", error: "không đọc được", same: "trùng", huge: "quá lớn (> 100 MP)",
     exif: "JPEG xoay theo EXIF", nomask: "mất lớp trong suốt", rawcolor: "màu có thể khác (giữ byte JPEG gốc)" };
   // { reason: n } → "2 JBIG2, 1 CMYK".
   const reasons = skip => Object.entries(skip || {}).map(([k, n]) => n + " " + T(REASONS[k] || k)).join(", ");
@@ -50,7 +50,7 @@ const PdfSqueeze = (() => {
   function dialog(t) {
     if (!t?.srcs.length || t.busy || t.need) return;
     const f = form(Prefs.get("pdfSqueeze", {}), t.srcs[0].password != null), size0 = before(t);
-    const ui = SplitJoin.dialog(T("🗜 Nén “{name}” ({size})", { name: t.doc.name, size: FolderFmt.size(size0) }), f.rows, T("Nén"), async ui => {
+    const ui = SplitJoin.dialog(T("🗜 Nén “{name}” ({size})", { name: t.doc.name, size: FolderFmt.size(size0) }), f.rows, T("Nén PDF"), async ui => {
       const o = f.read();
       Prefs.set("pdfSqueeze", o);
       PdfBuild.check(PdfEdit.srcList(t), t.pages);
@@ -67,7 +67,7 @@ const PdfSqueeze = (() => {
   // Explorer: PDF files of one writable folder, one after another; the result table stays in the dialog.
   function fromNodes(nodes) {
     const f = form(Prefs.get("pdfSqueeze", {}), false), table = mk("table", "pdt-ztable"), dir = nodes[0].parent;
-    const ui = SplitJoin.dialog(T("🗜 Nén {n} file PDF", { n: nodes.length }), [...f.rows, table], T("Nén"), async ui => {
+    const ui = SplitJoin.dialog(T("🗜 Nén {n} file PDF", { n: nodes.length }), [...f.rows, table], T("Nén PDF"), async ui => {
       const o = f.read(), made = [];
       Prefs.set("pdfSqueeze", o);
       const head = mk("tr");
@@ -87,7 +87,7 @@ const PdfSqueeze = (() => {
             const { file } = await node.read();
             if (!(x = await PdfEdit.openFile(file))) { cell.textContent = T("bỏ qua (cần mật khẩu)"); continue; }
             if (o.mode === "raster" && x.password != null) { cell.textContent = T("bỏ qua (bản raster không giữ được mật khẩu)"); continue; }
-            const t = { doc: { name: node.name }, srcs: [{ name: node.name, blob: file, pdf: x.pdf, n: x.n, password: x.password }], pages: PdfModel.init(x.n), form: {}, imgs: new Map(), flatten: false };
+            const t = { doc: { name: node.name }, srcs: [{ name: node.name, blob: file, pdf: x.pdf, n: x.n, password: x.password, flags: x.flags }], pages: PdfModel.init(x.n), form: {}, imgs: new Map(), flatten: false };
             PdfBuild.check(PdfEdit.srcList(t), t.pages);
             const r = await run(t, o, ui), line = sizes(file.size, r.bytes.length) + (r.stat ? " · " + statLine(r.stat) : "") + (t.notes?.length ? " · " + T("Lưu ý: {msg}", { msg: t.notes.join(" · ") }) : "");
             if (r.bytes.length >= file.size) { cell.textContent = T("không nhỏ hơn — giữ file gốc ({line})", { line }); continue; }

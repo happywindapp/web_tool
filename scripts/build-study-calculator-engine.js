@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Đóng gói engine Máy tính bài tập (core + model + calcs, stub I18n cố định vi) thành study/data/exam-calculator-engine.js.
+// Đóng gói engine Bài tập chứng khoán (core + model + calcs, stub I18n cố định vi) thành study/data/exam-calculator-engine.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
