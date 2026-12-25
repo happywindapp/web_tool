@@ -278,6 +278,7 @@
     background: var(--soft); border: 1px solid var(--line);
     font-size: 12.5px; line-height: 1.4; color: var(--body);
   }
+  .progress-box[hidden] { display: none; }
   .pg-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
   .pg-parts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
   .pg-part { display: inline-flex; align-items: center; gap: 4px; }
@@ -787,9 +788,13 @@
 </footer>
 
 <script src="study/lib/study-progress-store.js"></script>
+<script src="study/lib/study-seen-store.js"></script>
 <script src="study/lib/study-bookmarks.js"></script>
 <script src="study/lib/study-activity-log.js"></script>
+<script src="study/lib/study-exam-parts.js"></script>
+<script src="study/lib/study-topic-stats.js"></script>
 <script src="study/lib/study-hub-stats.js"></script>
+<script src="study/lib/study-hub-weak-topics.js"></script>
 <script src="study/lib/study-hub-nav.js"></script>
 <script src="study/lib/study-hub-view.js"></script>
 <script src="study/lib/study-global-search.js"></script>
@@ -843,14 +848,14 @@ const StudyHub = (() => {
     return el("span", "sc " + (val >= PASS ? "pass" : "fail"), fmtScore(val));
   }
 
-  function countWrong(slug, histArr) {
-    return StudyHubStats.countWrong(StudyProgress.readWrongMap(`study.${slug}.wrong`), histArr, StudyProgress.qHash);
+  function countWrong(slug, histArr, inBank) {
+    return StudyHubStats.countWrong(StudyProgress.readWrongMap(`study.${slug}.wrong`) ?? StudyProgress.deriveWrongMap(histArr), Date.now(), inBank);
   }
 
   function renderProgress() {
     const cards = document.querySelectorAll(".card[data-slug]");
     let activeCount = 0;
-    const items = [];
+    const items = [], seenData = StudySeen.load();
 
     cards.forEach(card => {
       const slug = card.dataset.slug;
@@ -869,14 +874,16 @@ const StudyHub = (() => {
         ? new Set(mastRaw.filter(x => typeof x === "string" && x.trim())).size
         : 0;
 
-      const wrong = countWrong(slug, histArr), wrongCount = wrong.n;
-      const reinforce = StudyProgress.countReinforce(`study.${slug}.wrong`);
-      items.push({
+      const inBank = StudyHubWeakTopics.inBank(card.dataset.code), wrong = countWrong(slug, histArr, inBank), wrongCount = wrong.n;
+      const reinforce = StudyProgress.countReinforce(`study.${slug}.wrong`, Date.now(), inBank);
+      const item = {
         code: card.dataset.code, slug, name: card.querySelector("h2")?.textContent.trim() || card.dataset.code, hist: histArr,
         attempts: overall ? overall.count : 0, avg3: overall ? overall.avg3 : 0, lastAt: StudyHubStats.lastAt(histArr, exam),
         hasExam, answered: hasExam && Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0, total: hasExam ? exam.ids.length : 0,
         mastered, wrong, reinforce, bookmarks: StudyBookmarks.count(slug)
-      });
+      };
+      items.push(item);
+      StudyHubWeakTopics.enrich(item, seenData);
       const chips = card.querySelector(".chips");
       if (chips) {
         chips.querySelectorAll(".chip-wrong").forEach(n => n.remove());
@@ -893,11 +900,6 @@ const StudyHub = (() => {
       const box = card.querySelector(".progress-box");
       if (!box) return;
       box.replaceChildren();
-
-      if (!isActive) {
-        box.hidden = true;
-        return;
-      }
 
       if (hasExam) {
         const answered = Array.isArray(exam.answers) ? exam.answers.filter(a => a != null).length : 0;
@@ -937,6 +939,8 @@ const StudyHub = (() => {
           }
         }
       }
+
+      StudyHubWeakTopics.paintCard(box, item, isActive);
 
       if (mastered > 0 && totalTopics > 0) {
         const pct = Math.min(100, Math.round((mastered / totalTopics) * 100));
@@ -1122,6 +1126,7 @@ const StudyHub = (() => {
     if (!ok) return;
 
     const written = entries.filter(([k, v]) => StudyProgress.restoreItem(k, v)).length;
+    StudySeen.fillFromHistories();
     renderProgress();
     applyFilters();
     if (written < entries.length) showToast(`Bộ nhớ trình duyệt bị đầy hoặc chặn (mới ghi ${written}/${entries.length} mục).`, true);
@@ -1134,6 +1139,7 @@ const StudyHub = (() => {
     indexCards();
     renderProgress();
     applyFilters();
+    StudyHubWeakTopics.load(renderProgress);
 
     document.querySelectorAll(".chip-btn[data-filter]").forEach(btn => {
       btn.addEventListener("click", () => setFilter(btn.dataset.filter));

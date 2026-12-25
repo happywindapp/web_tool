@@ -138,7 +138,7 @@ const StudyHubView = (() => {
     const chartBox = el("div", "chart-box");
     chartBox.append(el("div", "dash-muted", "14 ngày gần nhất — số câu đã làm & điểm TB mỗi ngày"), renderChart(act.byDay, now));
     const banner = renderBackup(items, now);
-    live.replaceChildren(...[banner, grid, links, chartBox].filter(Boolean));
+    live.replaceChildren(...[banner, grid, StudyHubWeakTopics.panel(scope), links, chartBox].filter(Boolean));
     renderGoalInfo(goal, scope, act, now);
     return goal.target;
   }

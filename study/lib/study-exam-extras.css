@@ -1,0 +1,10 @@
+/* Phần giao diện thêm vào trang đề và trang ôn, đặt chung để không lặp ở từng trang. */
+.guess-btn.guess-btn { display:block; width:fit-content; margin:12px 0 0; background:var(--warn-bg); border-color:var(--warn-line); color:var(--warn); }
+#unsure.on, .guess-btn.on { background:var(--warn-bg); border-color:var(--warn-solid, var(--warn)); color:var(--warn); }
+.unsure-chip { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:700; background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn-line); }
+.cover { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:0 0 18px; padding:10px 14px; border-radius:10px; background:var(--soft); border:1px solid var(--line); font-size:14px; font-weight:600; }
+.cover-track { flex:1 1 120px; height:8px; border-radius:99px; background:color-mix(in srgb, var(--acc) 16%, var(--panel)); overflow:hidden; }
+.cover-track i { display:block; height:100%; border-radius:inherit; background:var(--acc); }
+.cover label { display:inline-flex; align-items:center; gap:6px; min-height:40px; cursor:pointer; }
+.cover-note { flex-basis:100%; font-size:13px; font-weight:400; }
+.guess-btn + button { margin-top:12px; }

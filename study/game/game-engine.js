@@ -66,8 +66,9 @@ const GameEngine = (() => {
   }
 
   // Chỉ ghi kho câu sai khi trang đề đã khởi tạo key, tránh mất fallback dựng từ lịch sử.
-  function recordWrong(wkey, q, ok) {
+  function recordWrong(wkey, q, ok, { seen = true } = {}) {
     if (typeof StudyProgress === "undefined" || !q) return { synced: false, needsInit: false };
+    if (seen && typeof StudySeen !== "undefined") StudySeen.record([{ k: StudyProgress.qHash(q), ok }]);
     if (StudyProgress.readWrongMap(wkey) === null) return { synced: false, needsInit: true };
     return { synced: true, needsInit: false, cleared: StudyProgress.recordAnswer(wkey, q, ok) };
   }
@@ -149,8 +150,9 @@ const GameEngine = (() => {
         });
         syncHud();
       },
-      record(q, ok) {
-        const r = recordWrong(exam.wkey, q, ok);
+      // seen: false cho game chỉ báo khi sai, nếu không kho câu đã gặp sẽ lệch về phía sai.
+      record(q, ok, how) {
+        const r = recordWrong(exam.wkey, q, ok, how);
         if (r.needsInit && !hinted && hud.notice) {
           hinted = true;
           hud.notice.textContent = "Mở trang đề 1 lần để đồng bộ câu sai.";

@@ -5,7 +5,7 @@ File: [`study/MG-DT-CK.html`](../../study/MG-DT-CK.html) · sơ đồ ôn tập:
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (= 25/50 câu, khớp quy chế thi cuối khóa nêu trong CĐ8) ·
-`KEY = "study.mg-dt-ck.exam"` · `HKEY = "study.mg-dt-ck.history"`.
+Khóa lưu: `study.mg-dt-ck.exam` · `study.mg-dt-ck.history`.
 
 ## Nguồn (`Documents/Môi giới và Tư vấn đầu tư chứng khoán/`)
 

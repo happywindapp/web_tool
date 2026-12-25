@@ -5,7 +5,7 @@ File: [`study/TVTC-BLPHCK.html`](../../study/TVTC-BLPHCK.html) · sơ đồ ôn 
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (như CBTTCK — tài liệu không ghi khác) ·
-`KEY = "study.tvtc-blphck.exam"` · `HKEY = "study.tvtc-blphck.history"`.
+Khóa lưu: `study.tvtc-blphck.exam` · `study.tvtc-blphck.history`.
 
 ## Nguồn (`Documents/Tư vấn Tài Chính và Bảo Lãnh Phát Hành Chứng Khoán/`)
 

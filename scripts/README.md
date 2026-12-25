@@ -40,6 +40,7 @@ Scripts dùng chung toàn project: build tool 1 file, vendor thư viện, kiểm
 ## Study (bài thi ôn tập)
 
 - `validate-study-quiz-bank.js` — `node scripts/validate-study-quiz-bank.js study/<MA_DE>.html`: kiểm schema `BANK`, trùng câu, phương án tham chiếu chéo thiếu `fixed`, thống kê chủ đề / vị trí đáp án / đáp án dễ đoán.
+- `build-study-question-index.js` (`--check`): sinh `study/data/question-index.js` (môn → chủ đề → mã câu) cho độ phủ và chủ đề yếu ở `study.html`; chạy lại sau khi sửa ngân hàng đề.
 - `extract-pdf-text-bold-or-images-for-quiz.py` — `python -I … <file.pdf>`: text kèm `**in đậm**` (file đáp án in đậm); `--images <dir>`: xuất ảnh từng trang PDF scan. Cần `pypdf`.
 
 ## Quy ước

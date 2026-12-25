@@ -4,7 +4,7 @@ File: [`study/CCHN-PTTC.html`](../../study/CCHN-PTTC.html) · sơ đồ ôn tậ
 
 ## Cấu hình
 
-Đề chia **2 phần thi** như kỳ sát hạch thật và như [CCHN-QLQ](cchn-qlq.md) (user chốt 2026-12-08): **Phần Luật** 50 câu/60 phút (chủ đề `Luật – …`) và **Phần Chuyên môn** 50 câu/90 phút, mỗi lần bốc **30 câu lý thuyết + 20 câu bài tập** (`PARTS.pro.mix = { theory: 30, calc: 20 }`) theo review "lý thuyết 50–60%, bài tập ~40%". `PASS = 5` (như CBTTCK) · `KEY = "study.cchn-pttc.exam"` · `HKEY = "study.cchn-pttc.history"`. Chủ đề có tiền tố `Luật – ` / `Lý thuyết – ` / `Bài tập – `; ô lọc chủ đề ở màn Ôn tập chia 3 `optgroup` (Phần Luật, Chuyên môn – Lý thuyết, Chuyên môn – Bài tập).
+Đề chia **2 phần thi** như kỳ sát hạch thật và như [CCHN-QLQ](cchn-qlq.md) (user chốt 2026-12-08): **Phần Luật** 50 câu/60 phút (chủ đề `Luật – …`) và **Phần Chuyên môn** 50 câu/90 phút, mỗi lần bốc **30 câu lý thuyết + 20 câu bài tập** (`PARTS.pro.mix = { theory: 30, calc: 20 }`) theo review "lý thuyết 50–60%, bài tập ~40%". `PASS = 5` (như CBTTCK) · Khóa lưu: `study.cchn-pttc.exam` · `study.cchn-pttc.history`. Chủ đề có tiền tố `Luật – ` / `Lý thuyết – ` / `Bài tập – `; ô lọc chủ đề ở màn Ôn tập chia 3 `optgroup` (Phần Luật, Chuyên môn – Lý thuyết, Chuyên môn – Bài tập).
 
 ## Nguồn
 

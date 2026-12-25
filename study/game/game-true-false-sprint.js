@@ -118,7 +118,7 @@ const GameTrueFalseSprint = (() => {
         ctx.correct(cur.q);
       } else {
         ctx.wrong(cur.q, { answer: cur.correctText, explain: cur.q.explain || "", topic: cur.q.topic || "" });
-        ctx.record(cur.q, false);
+        ctx.record(cur.q, false, { seen: false });
       }
       fb.className = "g-fb " + (ok ? "ok" : "bad");
       fb.replaceChildren(

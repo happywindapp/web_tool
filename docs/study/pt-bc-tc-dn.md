@@ -5,7 +5,7 @@ File: [`study/PT-BC-TC-DN.html`](../../study/PT-BC-TC-DN.html) · sơ đồ ôn 
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (như CBTTCK — tài liệu không ghi khác) ·
-`KEY = "study.pt-bc-tc-dn.exam"` · `HKEY = "study.pt-bc-tc-dn.history"`.
+Khóa lưu: `study.pt-bc-tc-dn.exam` · `study.pt-bc-tc-dn.history`.
 
 ## Nguồn (`Documents/Phân tích Báo Cáo Tài Chính Doanh Nghiệp/`)
 

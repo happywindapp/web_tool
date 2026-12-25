@@ -46,13 +46,19 @@ describe("StudyHubStats", () => {
     assert.deepEqual(H.streak(act.byDay, now), { days: 2, activeToday: true });
   });
 
-  it("countWrong theo map thật và suy từ history khi chưa có key", () => {
-    const now = D(2026, 12, 23);
-    assert.deepEqual(H.countWrong({ a: { miss: 1, dueAt: 0 }, b: { miss: 1, dueAt: now + 1 }, c: { miss: 0 } }, [], () => "x", now), { n: 2, due: 1, dueKeys: ["a"] });
-    assert.deepEqual(H.countWrong(null, [rec(now, 2)], q => q.q, now), { n: 2, due: 2, dueKeys: ["q2", "q3"] });
-    const slim = { ...rec(now, 2), qs: rec(now, 2).qs.map(q => ({ k: q.q, answer: q.answer })) };
-    assert.deepEqual(H.countWrong(null, [slim], () => "không dùng", now).dueKeys, ["q2", "q3"]);
-    assert.equal(H.scoreOf(slim), 5);
+  it("countWrong: đếm câu cần ôn, câu đến hạn, bỏ câu không còn trong ngân hàng đề", () => {
+    const now = D(2026, 12, 23), map = { a: { miss: 1, dueAt: 0 }, b: { miss: 1, dueAt: now + 1 }, c: { miss: 0 } };
+    assert.deepEqual(H.countWrong(map, now), { n: 2, due: 1, dueKeys: ["a"] });
+    assert.deepEqual(H.countWrong(map, now, k => k !== "a"), { n: 1, due: 0, dueKeys: [] });
+    assert.deepEqual(H.countWrong({}, now), { n: 0, due: 0, dueKeys: [] });
+    assert.equal(H.scoreOf({ ...rec(now, 2), qs: rec(now, 2).qs.map(q => ({ k: q.q, answer: q.answer })) }), 5);
+  });
+
+  it("gợi ý môn yếu trỏ thẳng tới chủ đề yếu nhất nếu đã biết", () => {
+    const s = item("PS", { attempts: 1, avg3: 4, lastAt: D(2026, 12, 23), weak: [{ topic: "Hợp đồng & ký quỹ – phần 1" }] });
+    const o = H.suggest([s], { target: 7, now: D(2026, 12, 23) })[0];
+    assert.equal(new URLSearchParams(o.href.split("#practice&")[1]).get("topic"), "Hợp đồng & ký quỹ – phần 1");
+    assert.equal(o.title, "Luyện PS: Hợp đồng & ký quỹ – phần 1");
   });
 
   it("dueTotal: câu trùng giữa các môn chỉ tính 1 lần", () => {

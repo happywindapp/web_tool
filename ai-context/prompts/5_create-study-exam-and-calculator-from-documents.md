@@ -21,7 +21,7 @@ A. Bài thi — làm theo đúng playbook docs/study/README.md (đề mẫu stud
 - File lý thuyết (giáo trình, slide): soạn thêm câu bao phủ các phần chưa có câu hỏi, theo ưu tiên 2.
 - Ngân hàng đề KHÔNG giới hạn số câu (bỏ mức ~40 câu/nhóm ở mục 4 playbook); chia nhóm subagent theo
   file/chương để không sót.
-- Tên đề = Tên môn học (dùng cho <title>, <h1>, phụ đề #start, .print-only, tiêu đề card); KEY/HKEY riêng;
+- Tên đề = Tên môn học (dùng cho <title>, <h1>, phụ đề #start, .print-only, tiêu đề card); gọi `StudyExam.start("<MA_DE>")` (khóa lưu tự suy từ mã đề);
   thêm card vào study.html, viết docs/study/<ma-de>.md giống các đề
   có sẵn, chạy validator và kiểm thử headless (mục 6).
 - Số câu mỗi lần thi, thời gian, mốc đạt: lấy như CBTTCK trừ khi tài liệu ghi khác.

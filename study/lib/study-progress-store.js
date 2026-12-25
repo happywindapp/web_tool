@@ -16,10 +16,13 @@ const StudyProgress = (() => {
   const nextDay = ts => { const d = new Date(ts); d.setHours(24, 0, 0, 0); return d.getTime(); };
   const isDue = (v, now = Date.now()) => (v?.dueAt || 0) <= now;
 
-  function bump(map, k, ok, ts) {
+  // unsure = đúng nhưng chưa chắc: vào danh sách như câu đã đúng 1/2 lần, hẹn hôm sau; lần đó không được tính là 1 lần đúng.
+  function bump(map, k, ok, ts, unsure = false) {
     const v = map[k];
-    if (!ok) { map[k] = { miss: (v?.miss || 0) + 1, streak: 0, lastAt: ts, dueAt: 0 }; return false; }
+    if (!ok) { map[k] = { miss: (v && !v.unsure ? v.miss || 0 : 0) + 1, streak: 0, lastAt: ts, dueAt: 0 }; return false; }
+    if (!v && unsure) map[k] = { miss: 1, streak: 1, unsure: true, lastAt: ts, dueAt: nextDay(ts) };
     if (!v || !isDue(v, ts)) return false;
+    if (unsure) { v.lastAt = ts; v.dueAt = nextDay(ts); return false; }
     v.streak = (v.streak || 0) + 1; v.lastAt = ts;
     if (v.streak >= 2) { delete map[k]; return true; }
     v.dueAt = nextDay(ts);
@@ -115,23 +118,32 @@ const StudyProgress = (() => {
     writeSrs(wkey, map);
   }
 
-  // Trả về "done" (xong vòng củng cố), "next" (hẹn lần sau), "dropped" (làm sai, quay lại danh sách sai), null (chưa đến hạn / không có).
-  function answerReinforce(wkey, k, ok, ts = Date.now()) {
+  // Trả về "done" (xong vòng củng cố), "next" (hẹn lần sau), "again" (chưa chắc, hẹn lại cùng khoảng cách), "dropped" (làm sai, quay lại danh sách sai), null (chưa đến hạn / không có).
+  function answerReinforce(wkey, k, ok, ts = Date.now(), unsure = false) {
     const map = readSrs(wkey), v = map[k];
     if (!v) return null;
     let res;
     if (!ok) { delete map[k]; res = "dropped"; }
     else if ((v.dueAt || 0) > ts) return null;
+    else if (unsure) { v.dueAt = addDays(ts, REINFORCE_DAYS[v.step] || REINFORCE_DAYS[0]); res = "again"; }
     else if (++v.step >= REINFORCE_DAYS.length) { delete map[k]; res = "done"; }
     else { v.dueAt = addDays(ts, REINFORCE_DAYS[v.step]); res = "next"; }
     writeSrs(wkey, map);
     return res;
   }
 
-  // Bỏ qua câu đang nằm trong danh sách sai (đã do luồng câu sai xử lý).
-  function countReinforce(wkey, now = Date.now()) {
+  // Đặt lại lịch ôn của 1 câu về trạng thái đã chụp (người học đổi câu trả lời thành "đoán thôi").
+  function restoreEntry(wkey, k, { wrong, srs }) {
+    const map = readWrongMap(wkey) || {}, smap = readSrs(wkey);
+    if (wrong) map[k] = wrong; else delete map[k];
+    if (srs) smap[k] = srs; else delete smap[k];
+    writeRaw(wkey, map); writeSrs(wkey, smap);
+  }
+
+  // Bỏ qua câu đang nằm trong danh sách sai (đã do luồng câu sai xử lý); inBank loại câu đã gỡ khỏi ngân hàng đề.
+  function countReinforce(wkey, now = Date.now(), inBank = () => true) {
     const srs = readSrs(wkey), wrong = readWrongMap(wkey) || {};
-    const keys = Object.keys(srs).filter(k => !wrong[k]), dueKeys = keys.filter(k => (srs[k].dueAt || 0) <= now);
+    const keys = Object.keys(srs).filter(k => !wrong[k] && inBank(k)), dueKeys = keys.filter(k => (srs[k].dueAt || 0) <= now);
     return { n: keys.length, due: dueKeys.length, keys, dueKeys };
   }
 
@@ -145,6 +157,13 @@ const StudyProgress = (() => {
       .sort((a, b) => (b[1].miss - a[1].miss) || (b[1].lastAt - a[1].lastAt))
       .slice(0, MAX_ENTRIES);
     return writeRaw(wkey, Object.fromEntries(entries));
+  }
+
+  // Người học tự xóa danh sách câu sai: không coi là đã khắc phục nên gỡ luôn lịch củng cố của chính các câu đó.
+  function clearWrongMap(wkey) {
+    const srs = readSrs(wkey);
+    for (const k of Object.keys(readWrongMap(wkey) || {})) delete srs[k];
+    return writeRaw(wkey, {}) && writeSrs(wkey, srs);
   }
 
   function recordAnswer(wkey, q, ok, ts = Date.now()) {
@@ -163,11 +182,11 @@ const StudyProgress = (() => {
       const ts = rec.endedAt || rec.startAt || now;
       for (let j = 0; j < rec.qs.length; j++) {
         const q = rec.qs[j], k = keyOf(q);
-        if (k) bump(map, k, rec.answers[j] != null && rec.answers[j] === q.answer, ts);
+        if (k) bump(map, k, rec.answers[j] != null && rec.answers[j] === q.answer, ts, Boolean(rec.unsure?.[j]));
       }
     }
     return map;
   }
 
-  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, recordAnswer, deriveWrongMap, saveHistory, compactHistory, hydrateRecord, saveDraft, freeSpace, writeRaw, restoreItem, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, countReinforce };
+  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, clearWrongMap, recordAnswer, deriveWrongMap, saveHistory, compactHistory, hydrateRecord, saveDraft, freeSpace, writeRaw, restoreItem, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, restoreEntry, countReinforce };
 })();

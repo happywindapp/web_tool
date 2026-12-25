@@ -4,7 +4,7 @@ File: [`study/CCHN-QLQ.html`](../../study/CCHN-QLQ.html) · sơ đồ ôn tập:
 
 ## Cấu hình
 
-Đề chia **2 phần thi** như kỳ sát hạch CCHN quản lý quỹ (user chốt 2026-12-08): màn `#start` có 2 nút **Phần Luật** (50 câu, 60 phút, chỉ lấy câu thuộc chủ đề `Luật – …`) và **Phần Chuyên môn** (50 câu, 90 phút, các chủ đề còn lại). Cấu hình `PARTS = { law: {count: 50, minutes: 60}, pro: {count: 50, minutes: 90} }` thay cho `COUNT`/`MINUTES`; `PASS = 5` (như CBTTCK) · `KEY = "study.cchn-qlq.exam"` · `HKEY = "study.cchn-qlq.history"`. Bài dở lưu `part`; lịch sử có cột **Phần thi**; ô lọc chủ đề ở màn Ôn tập chia `optgroup` theo phần. Tên môn user gõ không dấu ("Chung chi hanh nghe…") ⇒ dùng tên có dấu ở title, h1, phụ đề, `.print-only`, card.
+Đề chia **2 phần thi** như kỳ sát hạch CCHN quản lý quỹ (user chốt 2026-12-08): màn `#start` có 2 nút **Phần Luật** (50 câu, 60 phút, chỉ lấy câu thuộc chủ đề `Luật – …`) và **Phần Chuyên môn** (50 câu, 90 phút, các chủ đề còn lại). Cấu hình `PARTS = { law: {count: 50, minutes: 60}, pro: {count: 50, minutes: 90} }` thay cho `COUNT`/`MINUTES`; `PASS = 5` (như CBTTCK) · Khóa lưu: `study.cchn-qlq.exam` · `study.cchn-qlq.history`. Bài dở lưu `part`; lịch sử có cột **Phần thi**; ô lọc chủ đề ở màn Ôn tập chia `optgroup` theo phần. Tên môn user gõ không dấu ("Chung chi hanh nghe…") ⇒ dùng tên có dấu ở title, h1, phụ đề, `.print-only`, card.
 
 ## Nguồn (`Documents/Chung chi hanh nghe Quản lý quỹ/`)
 

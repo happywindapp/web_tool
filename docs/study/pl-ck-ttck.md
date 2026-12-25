@@ -5,7 +5,7 @@ File: [`study/PL-CK-TTCK.html`](../../study/PL-CK-TTCK.html) · sơ đồ ôn t�
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (giữ quy ước của đề mẫu CBTTCK) ·
-`KEY = "study.pl-ck-ttck.exam"` · `HKEY = "study.pl-ck-ttck.history"`.
+Khóa lưu: `study.pl-ck-ttck.exam` · `study.pl-ck-ttck.history`.
 
 ## Nguồn (`Documents/Pháp luật về chứng khoán và thị trường chứng khoán/Phần Luật.docx`)
 

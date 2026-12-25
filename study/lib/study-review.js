@@ -1,7 +1,7 @@
 // Phần dùng chung của trang Ôn tập toàn cục (study/review.html): dựng DOM, tìm môn có dữ liệu, nạp ngân hàng câu hỏi lười.
 const ReviewCommon = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const LETTERS = "ABCDEF";
+  const { LETTERS, keepOrder, shuffle } = StudyOptions;
   const cache = {};
 
   function slugsWithData() {
@@ -29,12 +29,6 @@ const ReviewCommon = (() => {
     });
     return cache[code];
   }
-
-  // Giải thích có nhắc "phương án B"… thì giữ thứ tự gốc để chữ cái còn khớp màn hình.
-  const LETTER_REF = /(?:phương án|đáp án|lựa chọn|ý|câu|cả)\s+["“'(]?[A-F](?![\p{L}\p{N}])|(?<![\p{L}\p{N}])[A-F]\s+(?:đúng|sai|là đáp án)/iu;
-  const keepOrder = q => Boolean(q.fixed) || LETTER_REF.test(q.explain || "");
-
-  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function optionsList(q, onPick, order = [...q.options.keys()]) {
     const box = el("div", "opts");

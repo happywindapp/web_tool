@@ -22,7 +22,7 @@ const ReviewWrong = (() => {
       const code = ReviewCommon.codeOf(e.slug), q = banks[code]?.get(k);
       if (!q) continue;
       const a = answerKey(q), g = groups.get(a);
-      if (g) { g.entries.push(e); g.codes.push(code); } else groups.set(a, { k, q, entries: [e], codes: [code], kind: e.kind, miss: e.miss });
+      if (g) { g.entries.push(e); g.codes.push(code); } else groups.set(a, { k, q, entries: [e], codes: [code], kind: e.kind, miss: e.miss, unsure: e.unsure });
     }
     return [...groups.values()];
   }
@@ -32,7 +32,7 @@ const ReviewWrong = (() => {
     const add = (k, e) => { if (byKey.has(k)) byKey.get(k).push(e); else byKey.set(k, [e]); };
     for (const slug of ReviewCommon.slugsWithData().filter(s => !code || s === code.toLowerCase())) {
       const wkey = `study.${slug}.wrong`, wmap = readWrongOrHistory(slug, now), srs = SP.readSrs(wkey);
-      for (const [k, v] of Object.entries(wmap)) if (v && v.miss > 0 && (all || SP.isDue(v, now))) add(k, { slug, kind: "wrong", miss: v.miss });
+      for (const [k, v] of Object.entries(wmap)) if (v && v.miss > 0 && (all || SP.isDue(v, now))) add(k, { slug, kind: "wrong", miss: v.unsure ? 0 : v.miss, unsure: Boolean(v.unsure) });
       for (const [k, v] of Object.entries(srs)) if (!wmap[k] && (all || (v.dueAt || 0) <= now)) add(k, { slug, kind: "srs", miss: 0 });
     }
     const items = [...byKey].map(([k, entries]) => {
@@ -45,26 +45,42 @@ const ReviewWrong = (() => {
     return { queue: picked.flatMap(i => splitByAnswer(i, banks)), total: items.length };
   }
 
-  function applyEntry(k, e, ok, now) {
+  function applyEntry(k, e, ok, now, unsure) {
     const wkey = `study.${e.slug}.wrong`, map = readWrongOrHistory(e.slug, now);
-    const res = e.kind === "srs" ? SP.answerReinforce(wkey, k, ok, now) : null;
+    const res = e.kind === "srs" ? SP.answerReinforce(wkey, k, ok, now, unsure) : null;
     if (!ok) { SP.bump(map, k, false, now); SP.saveWrongMap(wkey, map); return { msg: "✗ Sai — câu quay lại danh sách cần ôn." }; }
     if (e.kind === "srs") {
+      if (res === "again") return { msg: "🤔 Đã ghi là chưa chắc — hẹn củng cố lại, chưa tính lần này." };
       if (res === "done") return { done: true, msg: "✓ Hoàn tất vòng củng cố." };
       return { msg: res === "next" ? `✓ Đúng — hẹn củng cố lần cuối sau ${SP.REINFORCE_DAYS[1]} ngày.` : "✓ Đúng (chưa đến hạn củng cố)." };
     }
-    const before = map[k]?.streak || 0, done = SP.bump(map, k, true, now);
+    const before = map[k]?.streak || 0, due = SP.isDue(map[k], now), done = SP.bump(map, k, true, now, unsure);
     SP.saveWrongMap(wkey, map);
+    if (unsure) return { msg: due ? "🤔 Đã ghi là chưa chắc — hẹn ôn lại, chưa tính lần này." : "🤔 Đã ghi là chưa chắc — giữ nguyên lịch ôn đang có." };
     if (done) return { done, msg: `✓ Đã khắc phục! Hẹn củng cố sau ${SP.REINFORCE_DAYS[0]} ngày.` };
     return { msg: (map[k]?.streak || 0) > before ? "✓ Đúng lần 1/2 — hẹn ôn lại từ ngày mai." : "✓ Đúng (câu chưa đến hạn nên chưa tính)." };
   }
 
   // Lời nhắn lấy theo môn sai câu này nhiều nhất (entries[0]).
   function apply(it, ok) {
-    const now = Date.now(), results = it.entries.map(e => applyEntry(it.k, e, ok, now));
+    const now = Date.now();
+    it.before = it.entries.map(e => { const wkey = `study.${e.slug}.wrong`; return { wrong: readWrongOrHistory(e.slug, now)[it.k], srs: SP.readSrs(wkey)[it.k] }; });
+    const results = it.entries.map(e => applyEntry(it.k, e, ok, now));
+    StudySeen.record([{ k: it.k, ok }], now);
     StudyActivity.record({ ts: now, attempts: countedSession ? 0 : 1, answered: 1 });
     countedSession = true;
-    if (results.some(r => r.done)) cleared++;
+    it.done = results.some(r => r.done);
+    if (it.done) cleared++;
+    return results[0].msg;
+  }
+
+  // Đổi câu vừa trả lời đúng thành "đoán thôi": trả lịch ôn về như trước khi trả lời rồi tính lại.
+  function markGuess(it) {
+    const now = Date.now();
+    it.entries.forEach((e, i) => SP.restoreEntry(`study.${e.slug}.wrong`, it.k, it.before[i]));
+    const results = it.entries.map(e => applyEntry(it.k, e, true, now, true));
+    StudySeen.record([{ k: it.k, ok: true, unsure: true }], now);
+    if (it.done) { it.done = false; cleared--; }
     return results[0].msg;
   }
 
@@ -73,7 +89,7 @@ const ReviewWrong = (() => {
     const it = queue[idx], q = it.q;
     const card = el("div", "card"), head = el("div", "q-head");
     head.append(el("span", "q-no", `Câu ${idx + 1}/${queue.length}`), ...it.codes.map(c => el("span", "chip", c)), el("span", "chip", q.topic || ""),
-      el("span", "tag " + (it.kind === "wrong" ? "fail" : "muted"), it.kind === "wrong" ? `Sai ${it.miss}×` : "Củng cố"));
+      el("span", "tag " + (it.kind === "wrong" ? "fail" : "muted"), it.kind !== "wrong" ? "Củng cố" : it.unsure ? "Chưa chắc" : `Sai ${it.miss}×`));
     head.append(StudyBookmarks.button(it.entries[0].slug, q));
     card.append(head, el("p", "q-text", q.q));
     const feedback = el("div", "feedback");
@@ -86,8 +102,10 @@ const ReviewWrong = (() => {
       ReviewCommon.reveal(box, q, o);
       feedback.className = "feedback " + (ok ? "ok" : "bad");
       feedback.textContent = apply(it, ok);
-      const ex = ReviewCommon.explainBox(q);
-      card.append(...[feedback, ex, nextBtn].filter(Boolean));
+      const ex = ReviewCommon.explainBox(q), guess = el("button", "guess-btn", "🤔 Mình đoán thôi");
+      guess.type = "button"; guess.title = "Hẹn ôn lại câu này, lần này chưa tính là đúng (phím U)";
+      guess.onclick = () => { feedback.textContent = markGuess(it); guess.disabled = true; nextBtn.focus(); };
+      card.append(...[feedback, ex, ok ? guess : null, nextBtn].filter(Boolean));
       nextBtn.hidden = false; nextBtn.focus();
     }, ReviewCommon.keepOrder(q) ? order : ReviewCommon.shuffle(order));
     card.append(box, el("p", "muted kb-hint", "Phím 1, 2, 3… hoặc A, B, C… chọn đáp án; Enter hoặc → sang câu tiếp."));
@@ -98,7 +116,9 @@ const ReviewWrong = (() => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "ArrowRight") { if (nextBtn?.isConnected && !nextBtn.hidden) nextBtn.click(); return; }
     if (e.key.length !== 1) return;
-    const k = e.key.toUpperCase(), i = /[1-6]/.test(k) ? +k - 1 : ReviewCommon.LETTERS.indexOf(k);
+    const k = e.key.toUpperCase();
+    if (k === "U") { root.querySelector(".guess-btn:not(:disabled)")?.click(); return; }
+    const i = /[1-6]/.test(k) ? +k - 1 : ReviewCommon.LETTERS.indexOf(k);
     root.querySelectorAll("button.opt:not(:disabled)")[i]?.click();
   }
 
@@ -131,5 +151,5 @@ const ReviewWrong = (() => {
     show();
   }
 
-  return { start, buildQueue, apply };
+  return { start, buildQueue, apply, markGuess };
 })();

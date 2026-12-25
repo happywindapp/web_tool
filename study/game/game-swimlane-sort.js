@@ -98,7 +98,7 @@ const GameSwimlaneSort = (() => {
           cur.q || { title: cur.text },
           { answer: cur.actorName, explain: cur.explain || "", topic: cur.topic || "" }
         );
-        if (cur.source === "bank" && cur.q) ctx.record(cur.q, false);
+        if (cur.source === "bank" && cur.q) ctx.record(cur.q, false, { seen: false });
         fb.className = "g-fb bad";
         fb.replaceChildren(
           el("b", null, "Chưa đúng làn!"),

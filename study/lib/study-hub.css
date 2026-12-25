@@ -1,7 +1,7 @@
 /* Dashboard, mục tiêu, sắp xếp, roadmap trạng thái của trang Ôn tập (dùng biến màu của study.html). */
 .dash { padding-top: 18px; }
 .dash-grid { display: grid; gap: 14px; grid-template-columns: minmax(240px, 1fr) 2fr; align-items: stretch; }
-.suggest, .chart-box, .goal, .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px var(--shadow); }
+.suggest, .weak-box, .chart-box, .goal, .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px var(--shadow); }
 .suggest { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .suggest h3 { margin: 0; font-size: 15px; color: var(--title); }
 .suggest-main { align-self: flex-start; }
@@ -49,3 +49,12 @@
 .chips a.chip-due { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
 @media (hover:hover) { .chips a.chip-extra:hover { border-color: var(--acc); } .chips a.chip-due:hover { border-color: var(--warn); } }
 @media (max-width: 760px) { .dash-grid { grid-template-columns: 1fr; } }
+.weak-box { margin-top: 12px; padding: 12px 16px 6px; }
+.weak-box h3 { margin: 0 0 8px; font-size: 15px; color: var(--title); }
+.pg-weak summary { cursor: pointer; font-weight: 650; color: var(--title); padding: 4px 0; }
+.weak-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.weak-info { min-width: 0; }
+.weak-row .btn { flex: none; }
+.weak-name { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.weak-code { font: 600 12px/1.35 "Cascadia Mono", Consolas, monospace; color: var(--acc-text); }
+@media (max-width: 480px) { .weak-box .weak-row { flex-direction: column; align-items: stretch; } }

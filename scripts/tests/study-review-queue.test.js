@@ -11,8 +11,8 @@ function setup() {
   const st = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), get length() { return m.size; }, key: i => [...m.keys()][i] };
   const q = i => ({ q: "Câu số " + i, options: ["a", "b", "c", "d"], answer: 1, topic: "T" });
   const window = { STUDY_DATA: { PS: { bank: [q(1), q(2), q(3)] }, QLQ: { bank: [q(2), q(3), q(4)] }, MGCK: { bank: [] } } };
-  const code = ["study-progress-store.js", "study-activity-log.js", "study-review.js", "study-review-wrong.js"].map(src).join("\n");
-  return { st, q, bank: c => window.STUDY_DATA[c].bank, ...new Function("localStorage", "window", code + "\nreturn { SP: StudyProgress, A: StudyActivity, C: ReviewCommon, R: ReviewWrong };")(st, window) };
+  const code = ["study-progress-store.js", "study-seen-store.js", "study-activity-log.js", "study-option-order.js", "study-review.js", "study-review-wrong.js"].map(src).join("\n");
+  return { st, q, bank: c => window.STUDY_DATA[c].bank, ...new Function("localStorage", "window", code + "\nreturn { SP: StudyProgress, A: StudyActivity, Seen: StudySeen, C: ReviewCommon, R: ReviewWrong };")(st, window) };
 }
 const wrong = (miss, o = {}) => ({ miss, streak: 0, lastAt: 1, dueAt: 0, ...o });
 
@@ -43,6 +43,25 @@ describe("ReviewWrong", () => {
     assert.equal(SP.readWrongMap("study.qlq.wrong")[k].miss, 4);
     const [day] = Object.values(A.read());
     assert.deepEqual([day.a, day.n], [1, 2]);
+  });
+
+  it("đổi câu vừa đúng thành đoán thôi: lịch ôn như chưa trả lời, hẹn hôm sau; vòng củng cố không lên bậc", async () => {
+    const { st, q, SP, Seen, R } = setup(), k = SP.qHash(q(1)), k2 = SP.qHash(q(4)), key = s => `study.${s}.wrong`;
+    st.setItem(key("ps"), JSON.stringify({ [k]: wrong(3, { streak: 1 }) }));
+    st.setItem("study.qlq.srs", JSON.stringify({ [k2]: { step: 1, dueAt: 5 } }));
+    const { queue } = await R.buildQueue({ code: "", all: false, n: 30 });
+    assert.match(R.apply(queue[0], true), /Đã khắc phục/);
+    assert.match(R.markGuess(queue[0]), /chưa chắc/);
+    const v = SP.readWrongMap(key("ps"))[k];
+    assert.deepEqual([v.miss, v.streak, v.dueAt > Date.now()], [3, 1, true]);
+    assert.equal(SP.readSrs(key("ps"))[k], undefined);
+    assert.equal(Seen.stateOf(Seen.load().seen[k]), "u");
+    assert.match(R.apply(queue[1], true), /Hoàn tất/);
+    R.markGuess(queue[1]);
+    const srs = SP.readSrs(key("qlq"))[k2];
+    assert.equal(srs.step, 1);
+    assert.ok(srs.dueAt > Date.now() + 5 * 864e5);
+    assert.equal(SP.readWrongMap(key("qlq"))[k2], undefined);
   });
 
   it("trùng lời dẫn nhưng đáp án đúng khác nhau thì hỏi riêng từng môn, trả lời câu này không đụng câu kia", async () => {

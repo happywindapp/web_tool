@@ -5,7 +5,7 @@ File: [`study/PS.html`](../../study/PS.html) · sơ đồ ôn tập: [`study/PS-
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (như CBTTCK — tài liệu không ghi khác) ·
-`KEY = "study.ps.exam"` · `HKEY = "study.ps.history"`.
+Khóa lưu: `study.ps.exam` · `study.ps.history`.
 
 ## Nguồn (`Documents/Phai sinh/`)
 

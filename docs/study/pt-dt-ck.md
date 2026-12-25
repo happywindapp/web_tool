@@ -5,7 +5,7 @@ File: [`study/PT-DT-CK.html`](../../study/PT-DT-CK.html) · sơ đồ ôn tập:
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` ·
-`KEY = "study.pt-dt-ck.exam"` · `HKEY = "study.pt-dt-ck.history"`.
+Khóa lưu: `study.pt-dt-ck.exam` · `study.pt-dt-ck.history`.
 
 ## Nguồn (`Documents/Phân tích và đầu tư chứng khoán/`)
 

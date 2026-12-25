@@ -5,7 +5,7 @@ File: [`study/QLQ.html`](../../study/QLQ.html) · sơ đồ ôn tập: [`study/Q
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (như CBTTCK — tài liệu không ghi khác) ·
-`KEY = "study.qlq.exam"` · `HKEY = "study.qlq.history"`.
+Khóa lưu: `study.qlq.exam` · `study.qlq.history`.
 
 ## Nguồn (`Documents/Quan ly quy/`)
 

@@ -5,7 +5,7 @@ File: [`study/CBTTCK.html`](../../study/CBTTCK.html) · sơ đồ ôn tập: [`s
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (mốc đạt /10 — quy ước tạm, chưa đối chiếu quy định thi thật) ·
-`KEY = "study.cbttck.exam"` · `HKEY = "study.cbttck.history"`.
+Khóa lưu: `study.cbttck.exam` · `study.cbttck.history`.
 
 ## Nguồn (`Documents/Những vấn đề cơ bản về chứng khoán và thị trường chứng khoán/`)
 

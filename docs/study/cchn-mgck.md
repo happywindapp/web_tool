@@ -5,7 +5,7 @@ File: [`study/CCHN-MGCK.html`](../../study/CCHN-MGCK.html) · sơ đồ ôn tậ
 ## Cấu hình
 
 `COUNT = 50` câu/đề · `MINUTES = 60` · `PASS = 5` (như CBTTCK, tài liệu không ghi khác) ·
-`KEY = "study.cchn-mgck.exam"` · `HKEY = "study.cchn-mgck.history"`. Tên môn user gõ không dấu ("Chung chi hanh nghe…") ⇒ dùng tên có dấu ở title, h1, phụ đề, `.print-only`, card.
+Khóa lưu: `study.cchn-mgck.exam` · `study.cchn-mgck.history`. Tên môn user gõ không dấu ("Chung chi hanh nghe…") ⇒ dùng tên có dấu ở title, h1, phụ đề, `.print-only`, card.
 
 ## Nguồn (`Documents/Chung chi hanh nghe Môi giới chứng khoán/`)
 
