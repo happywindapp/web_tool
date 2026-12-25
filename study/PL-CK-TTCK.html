@@ -318,6 +318,8 @@
 <script src="data/PL-CK-TTCK-bank.js"></script>
 <script src="lib/study-progress-store.js"></script>
 <script src="lib/study-bookmarks.js"></script>
+<script src="lib/study-activity-log.js"></script>
+<script src="lib/study-lazy-list.js"></script>
 <script>
 const BANK = STUDY_DATA["PL-CK-TTCK"].bank;
 
@@ -326,13 +328,13 @@ const Exam = (() => {
   const FILTERS = { all: "Tất cả", wrong: "Sai", skip: "Bỏ trống", right: "Đúng" };
   const $ = id => document.getElementById(id);
   const PRACTICE_KEEP = 20, FC_FILE = "PL-CK-TTCK-flowchart.html", PRACTICE_N = 20;
-  let s = null, r = null, tick = 0, filter = "all", hay = null;
+  let s = null, r = null, tick = 0, filter = "all", hay = null, browseIds = [], browseList = null;
   const picks = new Map();
 
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
-  const save = () => write(KEY, s);
+  const save = () => StudyProgress.saveDraft(KEY, s);
   const load = () => {
     const v = read(KEY);
     if (!v || !Array.isArray(v.ids) || !Array.isArray(v.order) || !v.ids.every((id, i) => BANK[id] && BANK[id].options.length === v.order[i].length)) return null;
@@ -365,18 +367,7 @@ const Exam = (() => {
     if (existing !== null) return existing;
     const h = history();
     if (!h.length) return {};
-    const map = {};
-    for (let i = h.length - 1; i >= 0; i--) {
-      const rec = h[i];
-      if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
-      const ts = rec.endedAt || rec.startAt || Date.now();
-      for (let j = 0; j < rec.qs.length; j++) {
-        const q = rec.qs[j];
-        if (!q || !q.q) continue;
-        const k = qHash(q);
-        if (BANK_KEY_MAP.has(k)) bump(map, k, rec.answers[j] != null && rec.answers[j] === q.answer, ts);
-      }
-    }
+    const map = Object.fromEntries(Object.entries(StudyProgress.deriveWrongMap(h)).filter(([k]) => BANK_KEY_MAP.has(k)));
     saveWrong(map);
     return map;
   }
@@ -511,16 +502,18 @@ const Exam = (() => {
                   qs: s.ids.map(id => { const { topic, q, options, answer, explain } = BANK[id]; return { topic, q, options, answer, explain }; }) };
     const drillInfo = updateWrongFromRecord(rec);
     if (rec.mode !== "exam") rec.drillSummary = drillInfo;
+    // Ghi nhật ký trước lịch sử: trang Ôn tập mở ở tab khác bù số liệu từ lịch sử nên ghi sau sẽ bị đếm 2 lần.
+    StudyActivity.recordExam(rec, scoreOf(rec));
     const h = history(); h.unshift(rec);
     let ne = 0, np = 0;
-    if (!write(HKEY, h.filter(r => r.mode === "practice" ? ++np <= PRACTICE_KEEP : ++ne <= HMAX))) alert("Không lưu được kết quả vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng Lưu PDF để giữ kết quả.");
+    if (!StudyProgress.saveHistory(HKEY, h.filter(r => r.mode === "practice" ? ++np <= PRACTICE_KEEP : ++ne <= HMAX))) alert("Không lưu được kết quả vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy dùng Lưu PDF để giữ kết quả.");
     clear(); showResult(rec);
   }
 
   const status = i => r.answers[i] == null ? "skip" : r.answers[i] === r.qs[i].answer ? "right" : "wrong";
 
   function showResult(rec) {
-    r = rec; filter = "all";
+    r = StudyProgress.hydrateRecord(rec, k => BANK[BANK_KEY_MAP.get(k)]); filter = "all";
     const n = r.qs.length, score = scoreOf(r), pass = score >= PASS, count = { all: n, right: 0, wrong: 0, skip: 0 };
     r.qs.forEach((_, i) => count[status(i)]++);
     $("r-score").textContent = score.toLocaleString("vi");
@@ -597,7 +590,7 @@ const Exam = (() => {
 
   function openBrowse() {
     renderWrongUI();
-    renderBrowse();
+    filterBrowse();
     show("browse"); window.scrollTo({ top: 0 });
   }
 
@@ -622,23 +615,18 @@ const Exam = (() => {
     return card;
   }
 
-  function renderBrowse() { const wMap = loadWrong(); $("b-list").replaceChildren(...BANK.map((_, i) => bankCard(i, wMap))); filterBrowse(wMap); }
-
-  function filterBrowse(wMap) {
-    const map = wMap && typeof wMap === "object" && !("target" in wMap) ? wMap : loadWrong();
-    hay ||= BANK.map((q, i) => norm([q.topic, q.q, ...q.options, q.explain || "", BANK_KEYS[i]].join(" ")));
-    const t = $("b-topic").value, onlyWrong = $("b-wrong").checked, words = norm($("b-search").value).split(/\s+/).filter(Boolean);
-    for (const c of $("b-list").children) {
-      const i = +c.dataset.i;
-      const missWrong = onlyWrong && !(map[BANK_KEYS[i]] && map[BANK_KEYS[i]].miss > 0);
-      c.hidden = missWrong || (t && !topicMatch(BANK[i].topic, t)) || !words.every(w => hay[i].includes(w));
-    }
+  function filterBrowse() {
+    const map = loadWrong(), t = $("b-topic").value, onlyWrong = $("b-wrong").checked, words = norm($("b-search").value).split(/\s+/).filter(Boolean);
+    if (words.length) hay ||= BANK.map((q, i) => norm([q.topic, q.q, ...q.options, q.explain || "", BANK_KEYS[i]].join(" ")));
+    browseIds = [...BANK.keys()].filter(i => (!onlyWrong || map[BANK_KEYS[i]]?.miss > 0) && (!t || topicMatch(BANK[i].topic, t)) && words.every(w => hay[i].includes(w)));
+    browseList ||= StudyLazyList.create($("b-list"));
+    browseList.set(browseIds, i => bankCard(i, map));
     countBrowse();
   }
 
   function countBrowse() {
-    const shown = [...$("b-list").children].filter(c => !c.hidden).length, ok = [...picks].filter(([i, o]) => BANK[i].answer === o).length;
-    $("b-count").textContent = `Hiển thị ${shown}/${BANK.length} câu` + ($("b-hide").checked && picks.size ? ` · Tự kiểm tra: đúng ${ok}/${picks.size}` : "");
+    const ok = [...picks].filter(([i, o]) => BANK[i].answer === o).length;
+    $("b-count").textContent = `Hiển thị ${browseIds.length}/${BANK.length} câu` + ($("b-hide").checked && picks.size ? ` · Tự kiểm tra: đúng ${ok}/${picks.size}` : "");
   }
 
   function savePdf() {
@@ -651,11 +639,17 @@ const Exam = (() => {
   function renderHistory() {
     const h = history();
     $("history").hidden = !h.length;
-    $("h-rows").replaceChildren(...h.map((rec, i) => {
+    $("h-rows").replaceChildren(...h.map(rec => {
       const tr = el("tr"), score = scoreOf(rec), act = el("td"), cell = el("td");
       const view = el("button", "sm", "Xem lại"), del = el("button", "sm danger", "Xóa");
       view.onclick = () => showResult(rec);
-      del.onclick = () => { if (!confirm(`Xóa kết quả bài thi ngày ${fmtDate(rec.startAt)}?`)) return; const all = history(); all.splice(i, 1); write(HKEY, all); renderHistory(); };
+      del.onclick = () => {
+        if (!confirm(`Xóa kết quả bài thi ngày ${fmtDate(rec.startAt)}?`)) return;
+        // Tìm theo giờ làm bài vì tab khác có thể vừa thêm kết quả; gỡ khỏi lịch sử trước rồi mới trừ nhật ký ngày.
+        const all = history(), at = all.findIndex(x => x.startAt === rec.startAt && x.endedAt === rec.endedAt);
+        if (at >= 0) { all.splice(at, 1); if (write(HKEY, all)) StudyActivity.recordExam(rec, scoreOf(rec), true); }
+        renderHistory();
+      };
       act.append(view, del);
       cell.append(el("span", "score-pill " + (score >= PASS ? "pass" : "fail"), score.toLocaleString("vi")));
       const dateTd = el("td", null, fmtDate(rec.startAt));
@@ -717,7 +711,7 @@ const Exam = (() => {
     $("game-open").onclick = () => { location.href = "game.html?exam=PL-CK-TTCK"; };
     $("b-home").onclick = showStart;
     $("b-search").oninput = $("b-topic").onchange = $("b-wrong").onchange = () => filterBrowse();
-    $("b-hide").onchange = () => { picks.clear(); renderBrowse(); };
+    $("b-hide").onchange = () => { picks.clear(); filterBrowse(); };
     $("begin").onclick = () => { if (!load() || confirm("Bỏ bài đang làm dở và bắt đầu đề mới?")) begin(); };
     $("again").onclick = () => {
       if (r && r.mode === "practice") return startPractice(r.topic || "");

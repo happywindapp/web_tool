@@ -141,7 +141,7 @@ const LocalFs = (() => {
   function fromFileList(files) {
     const dirNode = (name, path) => ({ name, path, dir: true, children: null, kids: new Map(), list: async function () { return sortNodes([...this.kids.values()]); } });
     const first = (files[0].webkitRelativePath || files[0].name).split("/")[0];
-    const root = dirNode(first, first);
+    const root = Object.assign(dirNode(first, first), { cut: files.length > MAX_ENTRIES });
     for (const file of files.slice(0, MAX_ENTRIES)) {
       const parts = (file.webkitRelativePath || file.name).split("/").slice(1);
       let node = root;

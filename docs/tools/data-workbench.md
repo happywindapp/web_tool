@@ -17,7 +17,7 @@ giữa JSON/CSV/XML/YAML/SQL; xem-sửa CSV dạng bảng; so 2 phiên bản; fo
 | Giao diện | Hợp đồng |
 |-----------|----------|
 | URL `?tab=format\|convert\|csv\|diff\|code` | Mở thẳng tab; không có thì mở tab dùng lần trước (localStorage) |
-| URL `?demo=json\|xml\|html\|nested` | Tab Format: nạp mẫu lỗi rồi chạy "Format & sửa lỗi" ngay. Không kèm `tab` ⇒ tab Format |
+| URL `?demo=json\|xml\|html\|nested\|log` | Tab Format: nạp mẫu lỗi rồi chạy "Format & sửa lỗi" ngay. Không kèm `tab` ⇒ tab Format |
 | Link chia sẻ `?tab=<id>#pako:<b64url>` | Nút **🔗 Chia sẻ link** (header) chép link của tab đang mở: `base64url(zlib(JSON {tab, text, text2?, opts}))` — `text2` = bên phải tab So sánh, `opts` = giá trị mọi `select`/`input` trong toolbar tab (trừ mẫu, gửi sang, file); Bảng CSV gửi bảng hiện tại (đã sửa) dạng CSV. Dữ liệu nằm **sau `#` ⇒ không gửi lên server** (ADR #9). Nhận thêm `#base64:` (không nén). Mở link ⇒ nạp + chạy ngay, rồi xoá hash khỏi URL (F5 không đè bài). Dán link mới vào thanh địa chỉ (`hashchange`) cũng nạp |
 | URL `?data=<text>` | Dữ liệu thô tự soạn (URL-encode), vào tab `?tab=` (mặc định Format) rồi chạy; giá trị bắt đầu `pako:`/`base64:` được giải như link chia sẻ. Đi qua query ⇒ **có gửi lên server** và dễ lỗi 414 khi dài — chỉ dùng cho dữ liệu ngắn, không nhạy cảm |
 | Khôi phục bản trước | Nạp link hoặc chọn mẫu khi tab đang có nội dung khác (không phải mẫu) ⇒ giữ bản cũ (nội dung + tuỳ chọn) trong bộ nhớ trang, hiện nút **↶ Khôi phục bản trước**; bấm là trả lại và ẩn nút. Mất khi đóng/F5 trang |
@@ -44,6 +44,10 @@ Luật `Detect.markup`:
    `html` ← `html htm xhtml shtml`.
 3. Theo ký tự đầu (bỏ BOM, khoảng trắng): `{`/`[` → JSON; `<` → HTML nếu mở bằng doctype/`html`/`head`/`body`
    hoặc chứa `div p span table script a`, ngược lại XML; `"`/số/`-`/`true|false|null` → JSON; còn lại → XML.
+
+**Dòng log** (`LogPayload`, chỉ khi dropdown để "Tự nhận diện" và file dán tay hoặc có đuôi `log txt out`): đầu văn bản là mốc giờ, `[NHÃN] …` hoặc chữ thường ⇒ tìm payload JSON hợp lệ hoặc cặp thẻ XML bên trong; phần chữ ngoài payload đổi thành khoảng trắng nên dòng/cột vẫn đúng với nguồn. Nhiều payload ⇒ gộp lại; payload khác loại được đếm và báo; không có payload trọn vẹn ⇒ đọc từ `{"` đầu tiên bằng parser chịu lỗi. Kết quả loại này **không ghi ngược** về nguồn (⇄ khoá). Tối đa 2 triệu ký tự.
+
+`Detect.data`: dòng đầu `[section]` chỉ là TOML khi dòng kế là `khoá = giá trị` hoặc section khác; `[1]`, `["a"]` vẫn là JSON.
 
 ## 4. Kiểm tra (nút "Kiểm tra", tự chạy khi gõ)
 
@@ -99,7 +103,7 @@ HTML: tên thẻ/thuộc tính hạ chữ thường; `script style textarea titl
 - **Thành chuỗi JSON** / **Giải thoát (Unescape)**: bọc kết quả thành 1 chuỗi JSON hoặc giải thoát ngược chuỗi JSON escape từ log (`"{\"a\":1}"` hoặc `{\"a\":1}`).
 - **Truy vấn JSONPath / XPath** (`JsonPath`, `XPathQuery`): lọc nhanh nhánh JSON hoặc node XML/HTML, xem kết quả và gửi sang tab khác.
 - **Che nhạy cảm (Redact PII)** (`FormatExtras`): che giá trị của các khóa nhạy cảm (`password`, `token`, `secret`, `phone`, `email`, `accountNo`… tuỳ chỉnh được) trên JSON/XML/HTML trước khi chia sẻ.
-- **Kiểm Schema** (`FormatExtras.validateSchema` + `JsonSchemaGen`): sinh JSON Schema mẫu từ nguồn hoặc dán schema để kiểm tra kiểu, `required`, `properties`, `additionalProperties`, `enum`, `const`, `minimum/maximum`, `minLength/maxLength`, `pattern`, `format`, `$ref` cục bộ.
+- **Kiểm Schema** (`FormatExtras.validateSchema` + `JsonSchemaGen`): sinh JSON Schema mẫu từ nguồn hoặc dán schema để kiểm tra kiểu, `required`, `properties`, `additionalProperties`, `allOf/anyOf/oneOf/not`, `if/then/else`, schema `false`, `multipleOf`, `uniqueItems`, `minProperties/maxProperties`, `enum`, `const`, `minimum/maximum`, `minLength/maxLength`, `pattern`, `format`, `$ref` cục bộ. Từ khóa chưa kiểm được (`patternProperties`, `contains`, `prefixItems`…) được liệt kê và trạng thái chuyển màu cảnh báo.
 - **Cây dữ liệu**: tìm kiếm key/value trực tiếp, nút **Mở hết / Thu gọn**, nút `#` để chép JSONPath/XPath (giữ `Shift+#` để chép cả nhánh JSON/XML con).
 - **Tìm & Thay thế (`Ctrl+F` / `Ctrl+H`)**: áp dụng cho mọi ô nhập `LineEditor` (hỗ trợ Regex, phân biệt hoa/thường, đếm kết quả khớp).
 - Thống kê: số nút + độ sâu (JSON) / số thẻ + độ sâu (XML/HTML), dung lượng kết quả so với gốc.
@@ -140,7 +144,7 @@ số tiền không mất chính xác; khoá gán bằng `Object.defineProperty` 
 ```text
 nguồn ──read──► value model ──write──► đích
  JSON   : JsonTool.parse (chịu lỗi, có fixes)        JSON / JS object / JSONL / Query String
- YAML   : js-yaml loadAll, CORE_SCHEMA (không Date)  YAML / TOML / .env
+ YAML   : js-yaml loadAll, CORE_SCHEMA (không Date), số giữ chữ số gốc  YAML / TOML / .env
  TOML/.env/JSONL/Query: ExtraFormats (thuần JS)      XML : thuộc tính "@x", "#text", mảng → lặp thẻ
  XML    : MarkupTool.build (chịu lỗi) → XmlMap       CSV/TSV/Markdown/HTML/SQL (INSERT · CREATE TABLE · UPDATE): TableShape → Writers/SqlExtra
  CSV/TSV: CsvTool.parse → TableShape.fromTable       JSON Schema (JsonSchemaGen) · Go/TS/C#/Java/C++ (TypeGen)
@@ -161,6 +165,7 @@ nguồn ──read──► value model ──write──► đích
 | XML → giá trị | Chú thích, `<?…?>`, DOCTYPE bị bỏ (JSON không có chỗ chứa) → 1 dòng note đếm số lượng |
 | Trùng tên | Khóa JSON trùng → giữ giá trị sau + note. Cột `a` cạnh `a.b` → giữ `a.b` phẳng + note. Khóa `"a.b"` cạnh `a:{b}` khi làm phẳng → `a.b_2` + note. **Không bao giờ đè dữ liệu âm thầm** |
 | Markdown | Dấu gạch đứng trong ô được thoát bằng gạch chéo ngược, xuống dòng → thẻ br, cột toàn số căn phải |
+| Số YAML | Giữ nguyên chữ số (`1234567890123456789`, `1.10`); `0123` giữ là chuỗi + note; `0x1F`/`0o17` đổi sang thập phân; `.inf`/`.nan` → `null` |
 | Lỗi YAML | Báo dòng/cột từ `e.mark` |
 
 ## 10. Tab Bảng CSV
@@ -170,7 +175,7 @@ nguồn ──read──► value model ──write──► đích
 - Bảng mã: UTF-8, UTF-16 LE, Windows-1258, Windows-1252 (`FileReader.readAsText`) — đổi bảng mã/dấu phân cách là đọc lại (mất chỗ đã sửa).
 - Sắp xếp: số thập phân so theo số, còn lại `Intl.Collator("vi", {numeric})`; lọc = chứa chuỗi (không phân biệt hoa thường).
 - **Lọc theo cột** (`CsvPopovers` + `CsvExtras`): nút ⏷ ở tiêu đề ⇒ `chứa / bằng / khác / khoảng (Từ…Đến) / rỗng / không rỗng / Regex`; chuột phải vào ô ⇒ `Chỉ hiện` / `Loại trừ` giá trị; mỗi bộ lọc là 1 chip ✕, cộng dồn với ô lọc chữ.
-- **Thống kê cột (`Σ`)**: bấm nút `Σ` trên tiêu đề cột xem tổng hàng, số ô có dữ liệu, rỗng, số giá trị duy nhất, và `Sum / Avg / Min / Max` (tính trên tập hàng đang lọc).
+- **Thống kê cột (`Σ`)**: bấm nút `Σ` trên tiêu đề cột xem tổng hàng, số ô có dữ liệu, rỗng, số giá trị duy nhất, và `Sum / Avg / Min / Max` (tính trên tập hàng đang lọc). Cả cột đọc theo 1 kiểu số, đoán từ các ô chỉ hợp 1 kiểu (`1.234,5` ⇒ VN, `1,234.5` ⇒ EN); không đủ bằng chứng (`27.500`) ⇒ EN + cảnh báo, đổi được ở dropdown "Cách đọc số".
 - **Hoàn tác / Làm lại (`Ctrl+Z` / `Ctrl+Y`)** (≤ 30 bước) + cảnh báo `beforeunload` khi có sửa tay chưa tải.
 - **Công cụ bảng**: **Xoá dòng trùng (Deduplicate)** theo 1 cột hoặc toàn hàng, **Cắt khoảng trắng**, **Chuyển vị (Transpose)**, **Tìm & Thay thế** (hỗ trợ Regex, theo 1 cột hoặc toàn bảng).
 - **Chỉ tải hàng đang lọc**: checkbox cạnh nút **Tải CSV** (cũng áp dụng cho *Gửi kết quả sang…*) để chỉ xuất tập hàng khớp bộ lọc hiện tại.

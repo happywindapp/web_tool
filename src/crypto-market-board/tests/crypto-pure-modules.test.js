@@ -75,10 +75,10 @@ test("BoardCols: column sets, sort with empty values last, sparkline, countdown"
   assert.equal(BoardCols.countdown(3 * 3600e3 + 5 * 60e3), "03:05");
 });
 
-test("WatchFile: JSON round trip keeps holdings / alerts of exported tickers; CSV takes first column", () => {
+test("WatchFile: JSON round trip keeps every holding and alert; CSV takes first column", () => {
   const json = WatchFile.build({ watch: ["BTC", "ETH"], holdings: { BTC: { qty: 1 }, XRP: { qty: 5 } }, alerts: [{ sym: "ETH", type: "above", value: 3000, id: "x" }] });
   const r = WatchFile.parse(json);
-  assert.deepEqual(plain(r.symbols), ["BTC", "ETH"]); assert.deepEqual(Object.keys(r.holdings), ["BTC"]); assert.equal(r.alerts.length, 1);
+  assert.deepEqual(plain(r.symbols), ["BTC", "ETH"]); assert.deepEqual(Object.keys(r.holdings), ["BTC", "XRP"]); assert.equal(r.alerts.length, 1);
   assert.deepEqual(plain(WatchFile.parse("sym,qty\nBTC,1\nSOL,3").symbols), ["SYM", "BTC", "SOL"]);
   assert.throws(() => WatchFile.parse("  "));
 });

@@ -22,7 +22,9 @@ const Toolbar = (() => {
   }
 
   function fill() {
-    $("demo").replaceChildren(opt("", "Samples"), ...Object.entries(DEMOS).map(([k, d]) => opt(k, T(d.label))));
+    const samples = new Map(DemoGroups.LIST.map(([g, label]) => [g, Object.assign(document.createElement("optgroup"), { label: T(label) })]));
+    for (const [k, d] of Object.entries(DEMOS)) samples.get(DemoGroups.of(k))?.append(opt(k, T(d.label)));
+    $("demo").replaceChildren(opt("", "Samples"), ...samples.values());
     $("layoutSel").replaceChildren(...Layouts.LIST.map(l => opt(l.id, T(l.label))));
     $("splitSel").replaceChildren(opt("", T("◫ Tỷ lệ…")), ...["50:50", "25:75", "75:25"].map(r => opt(r, r)));
     const op = $("opSel").value;
@@ -177,9 +179,11 @@ function wireOneEditor() {
   document.body.classList.add("typeable");
   idle(async () => {
     await step("keys", KeyStore.load);
+    await step("myOps", MyOps.load);
     await step("export", () => ExportActions.init());
     await step("diskSync", () => DiskSync.init());
     await step("panels", SidePanels.flushLazy);
+    await step("guide", GuideTab.init);
     await step("recent", RecentFiles.load);
     await step("pinned", Pinned.init);
     await step("groups", Groups.init);
@@ -196,5 +200,6 @@ function wireOneEditor() {
     document.body.classList.add("ready");
     if (SidePanels.visible("notes")) PowerTools.use(() => NotePanel.show(true));
     Backup.remind();
+    WindowSync.report();
   });
 })();

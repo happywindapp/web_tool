@@ -65,7 +65,7 @@ const BoardCols = (() => {
       return { t: u == null ? "" : Fmt.signed(u, 1) + "%", c: u > 0 ? "up" : u < 0 ? "down" : "" }; } },
     // Held position (Portfolio.decorate sets q.pos): share quantity and unrealized P&L %.
     { k: "posQty", g: "Vị thế", h: "SL", opt: "pos", f: q => ({ t: q.pos ? Fmt.en(q.pos.qty) : "", c: "" }) },
-    { k: "posPnl", g: "Vị thế", h: "Lãi/Lỗ", opt: "pos", f: q => ({ t: q.pos ? Fmt.signed(q.pos.pnlPct, 1) + "%" : "", c: q.pos ? (q.pos.pnlVnd > 0 ? "up" : q.pos.pnlVnd < 0 ? "down" : "ref") : "" }) },
+    { k: "posPnl", g: "Vị thế", h: "Lãi/Lỗ", opt: "pos", f: q => ({ t: q.pos ? q.pos.pnlPct == null ? "–" : Fmt.signed(q.pos.pnlPct, 1) + "%" : "", c: q.pos ? (q.pos.pnlVnd > 0 ? "up" : q.pos.pnlVnd < 0 ? "down" : "ref") : "" }) },
   ];
 
   // compact drops price levels 2–3 and ceiling/floor (filtered here, not CSS, so group colspans stay right).

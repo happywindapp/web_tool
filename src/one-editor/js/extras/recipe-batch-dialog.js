@@ -56,14 +56,14 @@ const RecipeBatchDialog = (() => {
     file.onchange = () => { const f = [...file.files]; file.value = ""; load(async () => fromFiles(f))(); };
     dir.onchange = () => { const f = [...dir.files]; dir.value = ""; load(async () => fromFiles(f))(); };
     pickers.append(...src);
-    head.append(mk("b", "", T("Chạy recipe cho nhiều file")), mk("span", "rpv-hint", live.map(s => T(RecipeOps.OPS[s.op].label)).join(" → ")));
+    head.append(mk("b", "", T("Chạy recipe cho nhiều file")), mk("span", "rpv-hint", live.map(RecipeRun.label).join(" → ")));
     const fl = mk("label", "sql-f"), xl = mk("label", "sql-f");
     fl.append(T("Chỉ đuôi file") + " ", filter);
     xl.append(T("Đuôi file kết quả (trống = giữ nguyên)") + " ", ext);
     opts.append(fl, xl);
     filter.oninput = Dom.debounce(draw, 200);
 
-    const prev = button(T("👁 Thử ≤ 3 file"), preview), go = button(T("▶ Chạy"), () => run(chosen())), halt = button(T("■ Dừng"), () => { stop = true; RecipeWorker.stop(); }), again = button("", () => run(failed())), zip = button(T("⬇ ZIP"), save), shut = button(T("Đóng"), () => dlg.close());
+    const prev = button(T("👁 Thử ≤ 3 file"), preview), go = button(T("▶ Chạy"), () => run(chosen())), halt = button(T("■ Dừng"), () => { stop = true; RecipeWorker.stop(); MyOpsRunner.stop(); }), again = button("", () => run(failed())), zip = button(T("⬇ ZIP"), save), shut = button(T("Đóng"), () => dlg.close());
     go.className = "main";
     foot.append(prev, go, halt, again, zip, mk("span", "rpv-hint", T("Chỉ tải xuống file kết quả — không ghi vào folder nguồn.")), shut);
     dlg.append(head, pickers, opts, status, bar, list, foot, file, dir);
@@ -96,6 +96,7 @@ const RecipeBatchDialog = (() => {
     const box = (title, kids) => { const d = mk("details", "dg-table"); d.append(mk("summary", "", title), ...kids); return d; };
 
     async function preview() {
+      if (!(await MyOpsUse.agreeSteps(live))) return;
       running = true; stop = false;
       buttons();
       const out = [], dec = new TextDecoder();
@@ -118,7 +119,7 @@ const RecipeBatchDialog = (() => {
     }
 
     async function run(which) {
-      if (running || !which.length) return;
+      if (running || !which.length || !(await MyOpsUse.agreeSteps(live)) || running) return;
       const next = results.slice();
       for (const i of which) next[i] = undefined;
       running = true; stop = false;
@@ -144,7 +145,7 @@ const RecipeBatchDialog = (() => {
       buttons();
     }
 
-    dlg.addEventListener("close", () => { token++; stop = true; if (running) RecipeWorker.stop(); dlg.remove(); });
+    dlg.addEventListener("close", () => { token++; stop = true; if (running) { RecipeWorker.stop(); MyOpsRunner.stop(); } dlg.remove(); });
     document.body.append(dlg);
     dlg.showModal();
     draw();

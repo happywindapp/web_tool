@@ -13,7 +13,7 @@ const ScanWalk = (() => {
       let kids;
       try { kids = await Explorer.loadKids(queue[i]); } catch (e) { st.failed.push(queue[i].path + ": " + e.message); continue; }
       // A listing stops at LocalFs.MAX_ENTRIES: the result is partial.
-      if (kids.length >= LocalFs.MAX_ENTRIES) st.cut++;
+      if (kids.length >= LocalFs.MAX_ENTRIES || queue[i].cut) st.cut++;
       for (const k of kids) {
         if (stop()) return;
         if (k.dir && heavy(k.name, skip)) continue;

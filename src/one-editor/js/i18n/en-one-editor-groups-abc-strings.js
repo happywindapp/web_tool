@@ -80,6 +80,7 @@ I18n.add({
   "{n} vị trí đã che · {k} alias duy nhất (chỉ lưu trong RAM, đóng tab là mất).": "{n} masked matches · {k} unique aliases (in RAM only, cleared on close).",
   "Không tìm thấy câu lệnh CREATE TABLE nào.": "No CREATE TABLE statements found.",
   "{t} bảng · {f} khoá ngoại.": "{t} tables · {f} foreign keys.",
+  "⚠ Không chuyển được: {list}": "⚠ Not converted: {list}",
   "🗺 Mở sơ đồ Mermaid": "🗺 Open Mermaid diagram",
   "⧉ Chép": "⧉ Copy",
   "{t} bảng · {f} quan hệ khoá ngoại.": "{t} tables · {f} foreign key relations.",

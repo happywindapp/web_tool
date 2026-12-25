@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { root, read } = require("./load-vn-securities-calculator-modules.js");
+const { FakeElement, domGlobals } = require("./fake-dom-for-form-editors.js");
 
 const EQUITY_FILES = [
   "js/i18n/en-equity-strings.js",
@@ -31,7 +32,8 @@ function loadWithEquityTab(opts = {}) {
   const ctx = vm.createContext({
     localStorage, console, structuredClone, TextEncoder, TextDecoder,
     CompressionStream, DecompressionStream, Response, Blob, btoa, atob, URLSearchParams,
-    document: { documentElement: {}, title: "", body, readyState: "complete", getElementById: () => null, querySelectorAll: () => [] },
+    document: { documentElement: {}, title: "", body, readyState: "complete", getElementById: () => null, querySelectorAll: () => [], createElement: domGlobals.createElement },
+    Option: domGlobals.Option,
     $: () => null,
     PhoneLayout: { show: () => {}, showLast: () => {} },
     history: { replaceState: () => {} },
@@ -50,6 +52,7 @@ function loadWithEquityTab(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/app/pasted-table-cells-and-numbers.js",
     "js/app/broker-profile-storage-and-dialog.js",
     "js/app/calculator-form-and-solution-view.js",
     "js/app/share-link-and-url-intake.js",
@@ -123,6 +126,33 @@ test("E-02: Weighted Average Cost (WAC) & realized/unrealized P&L + VN number pa
   assert.ok(oversell.error && oversell.badField === "tradesText");
 });
 
+test("cost basis follows the trade dates whatever order the statement lists them in", () => {
+  const M = loadWithEquityTab({ lang: "vi" });
+  const run = (lines, costMethod) => M.EquityFeesWac.wacAndPnl({ tradesText: lines.join("\n"), brokerFeeRate: 0.0015, sellTaxRate: 0.001, marketPrice: 36000, costMethod });
+  const oldFirst = ["02/03/2026, BUY, 1000, 30000", "10/03/2026, SELL, 500, 32000", "25/03/2026, BUY, 1000, 35000"];
+  for (const method of ["wac", "fifo"]) {
+    const asc = run(oldFirst, method), desc = run([...oldFirst].reverse(), method);
+    assert.equal(asc.value.realizedPnl, 937500);
+    assert.equal(asc.warnings.length, 0);
+    assert.equal(desc.value.realizedPnl, 937500);
+    assert.equal(desc.value.wac, asc.value.wac);
+    assert.match(desc.warnings[0], /xếp lại theo ngày/);
+  }
+  const sameDay = run(["10/03/2026, SELL, 500, 32000", "10/03/2026, BUY, 500, 31000", "02/03/2026, BUY, 1000, 30000"]);
+  assert.deepEqual([...sameDay.value.rows].map(r => r.side), ["BUY", "BUY", "SELL"], "newest-first statements are reversed within a day too");
+  assert.match(run(["25/03/2026, SELL, 2000, 35000", "02/03/2026, BUY, 1000, 30000"]).error, /^Lệnh #1:/, "the error names the line as typed");
+  assert.match(run(["BUY, 1000, 30000", "25/03/2026, BUY, 1000, 35000", "10/03/2026, SELL, 500, 32000"]).warnings[0], /thiếu ngày/);
+});
+
+test("a lone B is Buy next to S, but Bán next to M", () => {
+  const M = loadWithEquityTab({ lang: "vi" });
+  for (const [buy, sell] of [["BUY", "SELL"], ["B", "S"], ["M", "B"], ["MUA", "B"], ["Mua", "Bán"]]) {
+    const r = M.EquityFeesWac.wacAndPnl({ tradesText: `02/03/2026, ${buy}, 1000, 30000\n10/03/2026, ${sell}, 500, 32000`, brokerFeeRate: 0.0015, sellTaxRate: 0.001 });
+    assert.equal(r.value.holdQty, 500, `${buy}/${sell}`);
+    assert.equal(r.value.realizedPnl, 937500, `${buy}/${sell}`);
+  }
+});
+
 test("E-03: Ex-rights price adjustment (a, b), tick rounding, right values, and ex-date from recordDate", () => {
   const M = loadWithEquityTab({ lang: "vi" });
   const a = M.EquityActions.exRights({ mode: "rights", exch: "HOSE", prevClose: 54000, cashDiv: 750, stockDiv: 0, bonusRatio: 0.5, rightsRatio: 0, issuePrice: 0 });
@@ -143,6 +173,25 @@ test("E-03: Ex-rights price adjustment (a, b), tick rounding, right values, and 
   assert.equal(b.value.entitlement.cashNet, 950000);
   assert.equal(b.value.entitlement.buyRightsInt, 800);
   assert.equal(b.value.entitlement.buyPay, 24000000);
+});
+
+test("E-03c: rights priced at or above the price adjusted for other entitlements leave the reference price alone", () => {
+  const M = loadWithEquityTab({ lang: "vi" });
+  const base = { mode: "rights", exch: "HOSE", prevClose: 20000, cashDiv: 0, stockDiv: 0, bonusRatio: 0, rightsRatio: 0.5 };
+  const above = M.EquityActions.exRights({ ...base, issuePrice: 25000, heldQty: 1000 });
+  assert.equal(above.value.rawAdj, 20000);
+  assert.deepEqual([above.value.limits.ceil, above.value.limits.floor], [21400, 18600]);
+  assert.deepEqual([above.value.rightPerNew, above.value.rightPerOld], [0, 0]);
+  assert.equal(above.value.entitlement.buyRightsInt, 500);
+  assert.equal(above.warnings.length, 1);
+
+  const cashFirst = M.EquityActions.exRights({ ...base, cashDiv: 1000, issuePrice: 19500 });
+  assert.equal(cashFirst.value.roundedAdj, 19000);
+  assert.deepEqual([cashFirst.value.limits.ceil, cashFirst.value.limits.floor], [20300, 17700]);
+
+  const below = M.EquityActions.exRights({ ...base, cashDiv: 1000, issuePrice: 18990 });
+  near(below.value.rawAdj, (19000 + 18990 * 0.5) / 1.5, 1e-9, "still adjusted just below");
+  assert.equal(below.warnings.length, 0);
 });
 
 test("E-04: Ceiling/floor/tick across HOSE, HOSE boundary, HNX, UPCoM + order tick validation", () => {
@@ -204,6 +253,109 @@ test("E-06: Cash dividend after 5% PIT + dividend yield + stock dividend", () =>
   near(r.value.netYield, 0.0475, 1e-6, "E-06 net yield");
   assert.equal(r.value.stockNewInt, 500);
   assert.equal(r.warnings.length, 1);
+});
+
+test("E-07: selling stock-dividend shares pays 5% PIT on par value first (ND 253/2026 Art. 52.4), in WAC and FIFO", () => {
+  const M = loadWithEquityTab({ lang: "vi" });
+  const pnl = (tradesText, over = {}) => M.EquityFeesWac.wacAndPnl({ tradesText, brokerFeeRate: 0, sellTaxRate: 0.001, ...over });
+  const base = "01/06/2026, BUY, 1000, 30000\n10/06/2026, DIV_STOCK, 1000, 0\n";
+  for (const costMethod of ["wac", "fifo"]) {
+    const all = pnl(base + "22/06/2026, SELL, 2000, 35000", { costMethod });
+    assert.equal(all.value.totalTaxes, 70000 + 500000, costMethod);
+    assert.equal(all.value.realizedPnl, 70000000 - 570000 - 30000000, costMethod);
+    assert.equal(all.value.divStockTax, 500000);
+    const twice = pnl(base + "22/06/2026, SELL, 600, 35000\n23/06/2026, SELL, 1400, 35000", { costMethod });
+    assert.deepEqual([...twice.value.rows].slice(2).map(r => r.tax), [21000 + 300000, 49000 + 200000], "dividend shares are used up first");
+  }
+  assert.equal(pnl(base + "22/06/2026, SELL, 1000, 8000").value.divStockTax, 1000 * 8000 * 0.05, "below par value the market price is the base");
+  assert.equal(pnl(base + "22/06/2026, SELL, 2000, 35000", { divTaxRate: 0 }).value.totalTaxes, 70000);
+  assert.equal(pnl("01/06/2026, BUY, 1000, 30000\n10/06/2026, RIGHTS, 1000, 10000\n22/06/2026, SELL, 2000, 35000").value.divStockTax, 0);
+  assert.equal(pnl("01/06/2026, BUY, 1000, 30000\n10/06/2026, DIV_CASH, 0, 1000", { divTaxRate: 0 }).value.totalDividends, 1000000);
+
+  const held = pnl(base.trim(), { marketPrice: 35000 }), net = pnl(base.trim(), { marketPrice: 35000, deductEstSellCost: true });
+  assert.match(held.warnings.join(" "), /500\.000/, "the tax still owed on unsold dividend shares is announced");
+  assert.equal(net.value.estExitCost, 70000 + 500000);
+  assert.ok(!/500\.000/.test(net.warnings.join(" ")));
+  assert.match(pnl(base.trim(), { marketPrice: 8000 }).warnings.join(" "), /400\.000/, "1000 × 8.000 × 5% when the market price is below par");
+});
+
+test("E-08: a broker package below the exchange fee still pays the exchange fee, and says so", () => {
+  const M = loadWithEquityTab({ lang: "vi" });
+  const one = M.EquityFeesWac.tradeFee({ mode: "roundtrip", market: "HOSE", quantity: 1000, buyPrice: 35000, sellPrice: 38000, brokerFeeRate: 0 });
+  assert.deepEqual([one.value.buy.totalFee, one.value.sell.totalFee], [9450, 10260]);
+  assert.match(one.warnings.join(" "), /0,027%/);
+  const be = one.value.buy.breakeven, sold = 1000 * be;
+  near(sold * (1 - 0.00027 - 0.001), one.value.buy.net, 1, "breakeven uses the fee that is really charged");
+  assert.equal(M.EquityFeesWac.tradeFee({ mode: "buy", market: "HOSE", quantity: 1000, buyPrice: 35000, brokerFeeRate: 0, includeExchangeInBroker: false }).value.buy.totalFee, 9450);
+  const onTop = M.EquityFeesWac.tradeFee({ mode: "buy", market: "HOSE", quantity: 1000, buyPrice: 35000, brokerFeeRate: 0.0015, includeExchangeInBroker: false }).value.buy;
+  assert.equal(onTop.totalFee, 52500 + 9450, "charged on top: broker fee plus exchange fee");
+  near(1000 * onTop.breakeven * (1 - 0.0015 - 0.00027 - 0.001), 35061950, 1, "breakeven pays both fees again");
+  const warned = rate => M.EquityFeesWac.lowFeeWarnings(rate).length;
+  assert.deepEqual([warned(0), warned(0.00017), warned(0.00018), warned(0.0003)], [1, 1, 0, 0], "only a rate below every exchange fee is suspicious");
+  const t = "02/03/2026, BUY, 1000, 20000";
+  assert.match(M.EquityFeesWac.wacAndPnl({ tradesText: t, brokerFeeRate: 0 }).warnings.join(" "), /0,027%/);
+  assert.equal(M.EquityFeesWac.wacAndPnl({ tradesText: t, brokerFeeRate: 0.0015 }).warnings.length, 0);
+  const sizing = { mode: "sizing", nav: 500000000, riskPct: 0.02, entryPrice: 35000, stopLoss: 32500 };
+  assert.match(M.EquityAdvanced.dcaAndPositionSizing({ ...sizing, brokerFeeRate: 0 }).warnings.join(" "), /0,027%/);
+  assert.equal(M.EquityAdvanced.dcaAndPositionSizing({ ...sizing, brokerFeeRate: 0.0015 }).warnings.length, 0);
+});
+
+test("trades table: per-trade fee column is a percent, and pasted Excel numbers keep their thousands", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithEquityTab({ lang });
+    const fee = cell => { const r = M.EquityFeesWac.parseTradesText(`15/06/2026; BUY; 1000; 35000; ${cell}`); return r.error ? NaN : r.trades[0].feeRate; };
+    for (const [cell, want] of [["0.1", 0.001], ["0,1", 0.001], ["0.05", 0.0005], ["0.15%", 0.0015], ["0,15%", 0.0015], ["0.15", 0.0015], ["0.0015", 0.0015], ["15bps", 0.0015], ["0", 0], ["5%", 0.05]])
+      near(fee(cell), want, 1e-12, `${lang} ${cell}`);
+    for (const bad of ["35000", "15", "5", "3,000", "9.450", "abc"]) assert.ok(Number.isNaN(fee(bad)), `${lang} ${bad} is not a fee`);
+    const r = M.EquityFeesWac.wacAndPnl({ tradesText: "15/06/2026\tBUY\t1,000\t35,000\n22/06/2026\tSELL\t1,000\t38,000", brokerFeeRate: 0.0015, sellTaxRate: 0.001 });
+    assert.equal(r.value.realizedPnl, 2852500, lang);
+    const noDate = M.EquityFeesWac.parseTradesText("BUY\t1,000\t35,000\n22/06/2026\tSELL\t1,000\t38,000");
+    assert.deepEqual([...noDate.trades].map(t => [t.date, t.qty, t.price]), [["", 1000, 35000], ["22/06/2026", 1000, 38000]]);
+    assert.ok(M.EquityFeesWac.parseTradesText("15/06/2026,BUY,1,000,35,000").error);
+  }
+});
+
+test("trades table: what looks like the end of a price is never taken for a fee, and a note says how a number was read", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithEquityTab({ lang }), read = text => { const r = M.EquityFeesWac.parseTradesText(text); return r.error ? "?" : [...r.trades].map(t => [t.side, t.qty, t.price, t.feeRate]); };
+    assert.equal(read("15/06/2026,BUY,1000,35250,5"), "?", lang);
+    assert.equal(read("15/06/2026, BUY, 1000, 35000,0"), "?", lang);
+    assert.equal(read("10/06/2026,BUY,1000,35000\n15/06/2026,DIV_STOCK,1,500"), "?", lang);
+    for (const [line, want] of [["15/06/2026,BUY,100,950", ["BUY", 100, 950, null]], ["15/06/2026, BUY, 100,950, 0.15%", ["BUY", 100, 950, 0.0015]], ["15/06/2026,DIV_CASH,100,500", ["DIV_CASH", 100, 500, null]]])
+      assert.deepEqual(read(line), [want], `${lang} ${line}: a small lot at a low price is still two columns`);
+    assert.deepEqual(read("15/06/2026, BUY, 1 000, 35 250,5"), [["BUY", 1000, 35250.5, null]], lang);
+    assert.deepEqual(read("15/06/2026,BUY,1000,35000,0.15,ghi chú"), [["BUY", 1000, 35000, 0.0015]], lang);
+    assert.deepEqual(read("10/06/2026\tBUY\t1000\t35000\n15/06/2026\tDIV_CASH\t-\t1500"), [["BUY", 1000, 35000, null], ["DIV_CASH", 0, 1500, null]], lang);
+    for (const bad of ["15/06/2026\tBUY\t1000/1000\t35000", "15/06/2026\tBUY\t1000\t15%", "15/06/2026\tBUY\t1000\t35000\t17/06/2026", "Số dư đầu kỳ\t\t1000\t20000"]) assert.equal(read(bad), "?", `${lang} ${bad}`);
+    assert.match(M.EquityFeesWac.parseTradesText("\n\n15/06/2026\tBUY\t1000\t35000\n\n16/06/2026\tBUY\t1000\tabc").error, /^(Dòng|Row) 5:/, "the line as numbered in the text box");
+  }
+  const warnings = lang => loadWithEquityTab({ lang }).EquityFeesWac.wacAndPnl({ tradesText: "15/06/2026\tBUY\t1,000\t35,000", brokerFeeRate: 0.0015 }).warnings;
+  assert.match(warnings("vi").join(" "), /“1,000” là 1\.000/);
+  assert.equal(warnings("en").length, 0);
+});
+
+test("trades grid: rows written back read the same in both languages, and pasted text it cannot read locks the grid instead of being overwritten", () => {
+  const V = loadWithEquityTab({ lang: "vi" }), E = loadWithEquityTab({ lang: "en" });
+  const read = (M, text) => [...M.EquityFeesWac.parseTradesText(text).trades].map(t => [t.date, t.side, t.qty, t.price, t.feeRate]);
+  const source = "15/06/2026\tBUY\t1,500\t35,250.5\t0.15%\n20/06/2026\tDIV_CASH\t\t1,500\n22/06/2026\tSELL\t500\t36,000";
+  for (const M of [V, E]) for (const reader of [V, E]) assert.deepEqual(read(reader, M.EquityForm.rowsToCsv(M.EquityForm.parseTableRows(source))), read(E, source));
+
+  for (const M of [V, E]) {
+    const profile = M.SecProfile.get(), spec = M.SecApp.tabs()[1].calcs.find(c => c.id === "eq-wac-pnl"), box = new FakeElement("div");
+    const vals = { ...spec.defaults({ profile }), tradesText: "15/06/2026, BUY, 1000, 35000" };
+    M.EquityForm.renderForm(box, { ...spec, fields: spec.fields.filter(f => f.k === "tradesText") }, vals, () => {}, { profile });
+    const scroll = box.byClass("eq-trades-scroll"), ta = box.byClass("eq-csv-raw"), cell = i => scroll.byTag("input")[i];
+    cell(2).enter("35000,0");
+    assert.equal(read(M, vals.tradesText)[0][3], 35000, "a decimal comma typed in the price cell stays part of the price");
+
+    const pasted = "15/06/2026,BUY,1,000,35,000";
+    ta.enter(pasted);
+    assert.deepEqual([scroll.inert, vals.tradesText], [true, pasted]);
+    ta.enter("15/06/2026\tBUY\t1,000\t36,000");
+    assert.deepEqual([scroll.inert, cell(2).value], [false, "36000"]);
+    ta.enter("");
+    assert.deepEqual([scroll.inert, scroll.byTag("input").length], [false, 0], "clearing the text clears the grid");
+  }
 });
 
 test("VN number parser handles 27.500 and 1,5% accurately", () => {

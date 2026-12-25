@@ -6,6 +6,7 @@ const EquityFeesWac = (() => {
     UPCOM: 0.00018,
     ETF_CW: 0.00018,
   });
+  const PAR_VALUE = 10000; // par of listed shares, the base of the 5% tax on stock dividends
   const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
   const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
   const pad2 = n => String(n).padStart(2, "0");
@@ -56,15 +57,21 @@ const EquityFeesWac = (() => {
     return { exch: "HOSE", kind: "stock" };
   }
 
+  // An all-in broker fee never costs less than the exchange fee inside it.
   function sideBreakdown(gross, brokerFeeRate, exchangeFeeRate, includeExchangeInBroker, otherFee, sellTaxRate, isSell) {
     const exchangeFee = roundHalfUp(gross * exchangeFeeRate);
     const brokerFee = roundHalfUp(gross * brokerFeeRate);
-    const tradeFee = includeExchangeInBroker ? brokerFee : brokerFee + exchangeFee;
+    const tradeFee = includeExchangeInBroker ? Math.max(brokerFee, exchangeFee) : brokerFee + exchangeFee;
     const totalFee = tradeFee + roundHalfUp(otherFee);
     const tax = isSell ? roundHalfUp(gross * sellTaxRate) : 0;
-    const effRate = includeExchangeInBroker ? brokerFeeRate : brokerFeeRate + exchangeFeeRate;
+    const effRate = includeExchangeInBroker ? Math.max(brokerFeeRate, exchangeFeeRate) : brokerFeeRate + exchangeFeeRate;
     return { gross, exchangeFee, brokerFee, tradeFee, otherFee: roundHalfUp(otherFee), totalFee, tax, effRate };
   }
+
+  // For calculators without a market field: the fee stays as typed, with a warning when it is below every exchange fee.
+  const lowFeeWarnings = rate => (rate < EXCHANGE_FEE_RATE.UPCOM - 1e-9
+    ? [T("Phí {b} thấp hơn phí giao dịch Sở mà CTCK vẫn thu hộ (0,027% với HOSE/HNX; 0,018% với UPCoM, ETF, CW). Hãy nhập tổng phí thực trả.", { b: Num.pct(rate, 3) })]
+    : []);
 
   function tradeFee(p) {
     const mode = p.mode === "sell" ? "sell" : p.mode === "roundtrip" ? "roundtrip" : "buy";
@@ -86,12 +93,12 @@ const EquityFeesWac = (() => {
     if (!Number.isFinite(otherFee) || otherFee < 0) return { error: T("Phí khác phải lớn hơn hoặc bằng 0."), badField: "otherFee" };
     if (!Number.isInteger(tPlus) || tPlus < 0 || tPlus > 10) return { error: T("Chu kỳ thanh toán T+n phải là số nguyên từ 0 đến 10."), badField: "tPlus" };
 
-    const exRate = EXCHANGE_FEE_RATE[market];
+    const exRate = EXCHANGE_FEE_RATE[market], belowExchange = includeExchangeInBroker && brokerFeeRate < exRate - 1e-9;
     const warnings = [];
     if (qty < 100) warnings.push(T("Khối lượng {q} cổ phiếu thuộc lô lẻ (1–99 CP).", { q: Num.fmt(qty, 0) }));
     else if (qty % 100 !== 0) warnings.push(T("Khối lượng {q} cổ phiếu không chia hết cho lô chẵn 100 CP.", { q: Num.fmt(qty, 0) }));
-    if (includeExchangeInBroker && brokerFeeRate > 0 && brokerFeeRate < exRate) {
-      warnings.push(T("Phí môi giới ({b}) nhỏ hơn phí giao dịch Sở ({e}).", { b: Num.pct(brokerFeeRate, 4), e: Num.pct(exRate, 4) }));
+    if (belowExchange) {
+      warnings.push(T("Phí môi giới ({b}) thấp hơn phí giao dịch Sở ({e}): đang tính theo phí Sở, vì CTCK vẫn phải nộp khoản này cho Sở.", { b: Num.pct(brokerFeeRate, 4), e: Num.pct(exRate, 4) }));
     }
 
     const { exch, kind } = exchangeKind(market);
@@ -121,7 +128,7 @@ const EquityFeesWac = (() => {
     const out = { mode, market, quantity: qty, exchangeFeeRate: exRate, tradeJd, settleJd, tPlus };
     S.step("Phí Sở quy định cho {m} là {r} (QĐ 1541/QĐ-BTC); {note}", {
       m: market, r: Num.pct(exRate, 4),
-      note: includeExchangeInBroker ? T("đã nằm trong phí môi giới CTCK.") : T("tính cộng thêm ngoài phí môi giới."),
+      note: !includeExchangeInBroker ? T("tính cộng thêm ngoài phí môi giới.") : belowExchange ? T("cao hơn phí môi giới nên dùng mức này.") : T("đã nằm trong phí môi giới CTCK."),
     });
 
     if (mode === "buy" || mode === "roundtrip") {
@@ -173,16 +180,10 @@ const EquityFeesWac = (() => {
     return { value: out, steps: S.steps, formula: S.formula, warnings, error: null };
   }
 
-  function parseCsvCells(line) {
-    if (line.includes(";")) return line.split(";").map(s => s.trim());
-    if (line.includes("\t")) return line.split("\t").map(s => s.trim());
-    if (line.includes(",")) return line.split(",").map(s => s.trim());
-    return line.trim().split(/\s+/);
-  }
-
-  function normalizeSide(raw) {
+  function normalizeSide(raw, b = "BUY") {
     const k = String(raw || "").trim().toUpperCase();
-    if (k === "BUY" || k === "B" || k === "MUA" || k === "M") return "BUY";
+    if (k === "B") return b;
+    if (k === "BUY" || k === "MUA" || k === "M") return "BUY";
     if (k === "SELL" || k === "S" || k === "BAN" || k === "BÁN") return "SELL";
     if (k === "DIV_CASH" || k === "CASH" || k === "CT_TIEN") return "DIV_CASH";
     if (k === "DIV_STOCK" || k === "STOCK" || k === "BONUS" || k === "CT_CP") return "DIV_STOCK";
@@ -190,51 +191,69 @@ const EquityFeesWac = (() => {
     return null;
   }
 
-  // Parses multi-line trades: "date, BUY|SELL|DIV_CASH|DIV_STOCK|RIGHTS, qty, price[, feeRate%]". Header lines are skipped.
+  // The date is optional, a stock dividend has no price, and a last cell in % is the fee.
+  function columnsNeeded(cells) {
+    const at = normalizeSide(cells[0]) ? 0 : 1;
+    return normalizeSide(cells[at]) === "DIV_STOCK" ? at + 2 : at + 3 + (/%$/.test(cells[cells.length - 1]) ? 1 : 0);
+  }
+
+  // Parses multi-line trades: "date, BUY|SELL|DIV_CASH|DIV_STOCK|RIGHTS, qty, price[, fee %]". Header lines are skipped.
   function parseTradesText(text) {
-    const lines = String(text ?? "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const tbl = PasteTable.read(text, { min: columnsNeeded, max: 5 });
     const trades = [];
-    for (let i = 0; i < lines.length; i++) {
-      const cells = parseCsvCells(lines[i]);
-      if (i === 0 && !normalizeSide(cells[1]) && !normalizeSide(cells[0]) && /[a-zA-Z]/.test(cells[0])) continue;
-      let dateStr = "", sideRaw, qtyRaw, priceRaw, feeRaw;
-      if (normalizeSide(cells[0])) {
-        [sideRaw, qtyRaw, priceRaw, feeRaw] = cells;
-      } else {
-        [dateStr, sideRaw, qtyRaw, priceRaw, feeRaw] = cells;
-      }
-      const side = normalizeSide(sideRaw);
-      if (!side) return { error: T("Dòng {i}: chiều giao dịch phải là BUY/SELL hoặc sự kiện quyền (DIV_CASH/DIV_STOCK/RIGHTS).", { i: i + 1 }) };
+    for (const r of tbl.rows) if (normalizeSide(r.cells[0])) r.cells.unshift("");
+    const letterB = PasteTable.letterB(tbl.rows.map(r => r.cells[1])) || "BUY"; // a list that only sells is impossible
+    for (const row of tbl.rows) {
+      const i = row.n, [dateStr, sideRaw, qtyRaw, , feeRaw] = row.cells, side = normalizeSide(sideRaw, letterB);
+      if (PasteTable.heading(row, 2, 3) && !side && /[a-zA-Z]/.test(dateStr)) continue;
+      if (row.problem) return { error: row.problem };
+      if (!side) return { error: T("Dòng {i}: chiều giao dịch phải là BUY/SELL hoặc sự kiện quyền (DIV_CASH/DIV_STOCK/RIGHTS).", { i }) };
       let jd = null;
       if (dateStr) {
         jd = toJd(dateStr);
-        if (!Number.isInteger(jd)) return { error: T("Dòng {i}: ngày \"{d}\" chưa đúng dd/mm/yyyy hoặc yyyy-mm-dd.", { i: i + 1, d: dateStr }) };
+        if (!Number.isInteger(jd)) return { error: T("Dòng {i}: ngày \"{d}\" chưa đúng dd/mm/yyyy hoặc yyyy-mm-dd.", { i, d: dateStr }) };
       }
-      const qty = Num.read(qtyRaw).value;
-      const price = Num.read(priceRaw).value;
+      const qty = tbl.num(row, 2).value;
+      const price = tbl.num(row, 3).value;
       if (side === "DIV_CASH") {
-        if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: cổ tức tiền/CP phải lớn hơn 0.", { i: i + 1 }) };
+        if (qtyRaw && !Number.isFinite(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i }) };
+        if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: cổ tức tiền/CP phải lớn hơn 0.", { i }) };
       } else if (side === "DIV_STOCK") {
-        if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i: i + 1 }) };
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i }) };
       } else {
-        if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i: i + 1 }) };
-        if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: đơn giá phải lớn hơn 0.", { i: i + 1 }) };
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isInteger(qty)) return { error: T("Dòng {i}: khối lượng phải là số nguyên dương.", { i }) };
+        if (!Number.isFinite(price) || price <= 0) return { error: T("Dòng {i}: đơn giá phải lớn hơn 0.", { i }) };
       }
       let feeRate = null;
-      if (feeRaw != null && String(feeRaw).trim() !== "") {
-        const fr = Num.read(feeRaw);
-        if (!Number.isFinite(fr.value) || fr.value < 0) return { error: T("Dòng {i}: tỷ lệ phí không hợp lệ.", { i: i + 1 }) };
-        feeRate = fr.pct || fr.value > 0.1 ? fr.value / 100 : fr.value;
+      if (feeRaw) {
+        const fr = tbl.rate(row, 4);
+        if (!fr.pct && fr.value > 1) {
+          return { error: T("Dòng {i}: cột phí riêng tính theo %, nên “{s}” là {r}%, cao bất thường. Nếu đúng, hãy ghi “{r}%”. Nếu đó là số tiền phí hoặc phần lẻ của giá, hãy sửa lại dòng này.", { i, s: feeRaw, r: Num.fmt(fr.value, 4) }) };
+        }
+        // The column is in percent; a bare number under 0.01 can only be a ratio (0.0015 = 0.15%).
+        feeRate = fr.pct || fr.value >= 0.01 ? fr.value / 100 : fr.value;
+        if (!(feeRate >= 0 && feeRate <= 0.1)) return { error: T("Dòng {i}: tỷ lệ phí không hợp lệ.", { i }) };
       }
-      trades.push({ line: i + 1, date: jd ? toVn(jd) : "", jd, side, qty: Number.isFinite(qty) ? qty : 0, price: Number.isFinite(price) ? price : 0, feeRate });
+      trades.push({ line: i, date: jd ? toVn(jd) : "", jd, side, qty: Number.isFinite(qty) ? qty : 0, price: Number.isFinite(price) ? price : 0, feeRate });
     }
     if (!trades.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch mua hoặc bán.") };
-    return { trades, error: null };
+    return { trades, notes: tbl.notes(), error: null };
+  }
+
+  // Broker statements often list the newest trade first; same-day trades keep the order they happened in.
+  function inDateOrder(list) {
+    const jds = list.map(t => t.jd).filter(Number.isInteger), steps = jds.slice(1).map((jd, i) => jd - jds[i]);
+    const down = steps.filter(d => d < 0).length;
+    if (!down) return { trades: list, notes: [] };
+    if (jds.length < list.length) return { trades: list, notes: [T("Có lệnh thiếu ngày nên tool tính theo đúng thứ tự dòng, trong khi ngày của các lệnh chưa tăng dần. Hãy kiểm tra lại thứ tự.")] };
+    const base = down > steps.filter(d => d > 0).length ? [...list].reverse() : [...list];
+    return { trades: base.sort((a, b) => a.jd - b.jd), notes: [T("Các lệnh đã được xếp lại theo ngày (cũ trước, mới sau) trước khi tính giá vốn.")] };
   }
 
   function wacAndPnl(p) {
     const defaultFeeRate = p.brokerFeeRate;
     const sellTaxRate = p.sellTaxRate ?? 0.001;
+    const divTaxRate = p.divTaxRate ?? 0.05;
     const marketPrice = p.marketPrice;
     const deductEstSellCost = Boolean(p.deductEstSellCost);
     const costMethod = p.costMethod === "fifo" ? "fifo" : "wac";
@@ -244,20 +263,22 @@ const EquityFeesWac = (() => {
     if (!Number.isFinite(sellTaxRate) || sellTaxRate < 0 || sellTaxRate > 0.1) {
       return { error: T("Thuế suất bán phải từ 0% đến 10%."), badField: "sellTaxRate" };
     }
+    if (!Number.isFinite(divTaxRate) || divTaxRate < 0 || divTaxRate > 0.5) {
+      return { error: T("Thuế suất cổ tức phải từ 0% đến 50%."), badField: "divTaxRate" };
+    }
     if (marketPrice != null && marketPrice !== "" && (!Number.isFinite(marketPrice) || marketPrice <= 0)) {
       return { error: T("Giá thị trường hiện tại phải lớn hơn 0."), badField: "marketPrice" };
     }
-    const trades = Array.isArray(p.trades) ? p.trades : parseTradesText(p.tradesText).trades;
-    if (!Array.isArray(trades)) {
-      const parsed = parseTradesText(p.tradesText);
-      return { error: parsed.error, badField: "tradesText" };
-    }
+    const parsed = Array.isArray(p.trades) ? { trades: p.trades, notes: [] } : parseTradesText(p.tradesText);
+    if (parsed.error) return { error: parsed.error, badField: "tradesText" };
+    const { trades, notes: orderNotes } = inDateOrder(parsed.trades);
     if (!trades.length) return { error: T("Vui lòng nhập ít nhất 1 giao dịch mua hoặc bán."), badField: "tradesText" };
 
     const S = makeStepBuf();
     const rows = [];
     const lots = []; // FIFO queue: { qty, unitCost }
     let holdQty = 0, totalCost = 0, wac = 0;
+    let divShares = 0, divStockTax = 0; // stock-dividend / bonus shares not sold yet, and the 5% tax paid on the sold ones
     let realizedPnl = 0, totalFees = 0, totalTaxes = 0, totalBoughtCost = 0, totalSoldNet = 0, totalDividends = 0;
 
     for (let idx = 0; idx < trades.length; idx++) {
@@ -283,6 +304,7 @@ const EquityFeesWac = (() => {
         });
       } else if (t.side === "DIV_STOCK") {
         holdQty += t.qty;
+        divShares += t.qty;
         lots.push({ qty: t.qty, unitCost: 0 });
         wac = holdQty > 0 ? totalCost / holdQty : 0;
         rows.push({
@@ -295,7 +317,7 @@ const EquityFeesWac = (() => {
       } else if (t.side === "DIV_CASH") {
         const effQty = t.qty > 0 ? t.qty : holdQty;
         const gross = effQty * t.price;
-        const tax = roundHalfUp(gross * 0.05);
+        const tax = roundHalfUp(gross * divTaxRate);
         const netDiv = gross - tax;
         totalTaxes += tax;
         totalDividends += netDiv;
@@ -304,20 +326,29 @@ const EquityFeesWac = (() => {
           idx: idx + 1, date: t.date || "", side: "DIV_CASH", qty: effQty, price: t.price,
           gross, fee: 0, tax, netCash: netDiv, holdQty, totalCost, wac, realized: netDiv,
         });
-        S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế 5% = {tx} đ) ⇒ thực nhận +{n} đ.", {
-          i: idx + 1, p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
+        S.step("Sự kiện #{i} CỔ TỨC TIỀN {p} đ/CP × {q} CP = {g} đ (thuế {r} = {tx} đ) ⇒ thực nhận +{n} đ.", {
+          i: idx + 1, r: Num.pct(divTaxRate, 2), p: Num.fmt(t.price, 0), q: Num.fmt(effQty, 0), g: Num.fmt(gross, 0), tx: Num.fmt(tax, 0), n: Num.fmt(netDiv, 0),
         });
       } else {
         if (t.qty > holdQty) {
           return {
-            error: T("Lệnh #{i}: bán {s} CP vượt số đang nắm giữ ({h} CP).", { i: idx + 1, s: Num.fmt(t.qty, 0), h: Num.fmt(holdQty, 0) }),
+            error: T("Lệnh #{i}: bán {s} CP vượt số đang nắm giữ ({h} CP).", { i: parsed.trades.indexOf(t) + 1, s: Num.fmt(t.qty, 0), h: Num.fmt(holdQty, 0) }),
             badField: "tradesText",
           };
         }
         const gross = t.qty * t.price;
         const fee = roundHalfUp(gross * feeRate);
         totalFees += fee;
-        const tax = roundHalfUp(gross * sellTaxRate);
+        const divSold = Math.min(t.qty, divShares), divBase = Math.min(PAR_VALUE, t.price);
+        const divTax = roundHalfUp(divSold * divBase * divTaxRate);
+        divShares -= divSold;
+        divStockTax += divTax;
+        if (divTax > 0) {
+          S.step("Thuế đầu tư vốn khi bán {q} CP cổ tức / thưởng = {q} × {p} đ × {r} = {x} đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4: tính trên mệnh giá, hoặc giá bán nếu thấp hơn; CP cổ tức được tính là bán trước).", {
+            q: Num.fmt(divSold, 0), p: Num.fmt(divBase, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTax, 0),
+          });
+        }
+        const tax = roundHalfUp(gross * sellTaxRate) + divTax;
         totalTaxes += tax;
         const netProceeds = gross - fee - tax;
         totalSoldNet += netProceeds;
@@ -355,10 +386,11 @@ const EquityFeesWac = (() => {
       }
     }
 
+    const divTaxDue = roundHalfUp(divShares * Math.min(PAR_VALUE, marketPrice || PAR_VALUE) * divTaxRate);
     let marketValue = null, unrealizedPnl = null, estExitCost = 0;
     if (holdQty > 0 && Number.isFinite(marketPrice) && marketPrice > 0) {
       marketValue = holdQty * marketPrice;
-      estExitCost = deductEstSellCost ? roundHalfUp(marketValue * defaultFeeRate) + roundHalfUp(marketValue * sellTaxRate) : 0;
+      estExitCost = deductEstSellCost ? roundHalfUp(marketValue * defaultFeeRate) + roundHalfUp(marketValue * sellTaxRate) + divTaxDue : 0;
       unrealizedPnl = marketValue - estExitCost - totalCost;
       S.step("Lãi / lỗ chưa thực hiện tại thị giá {mp} đ: {mv} đ{ec} − giá vốn còn lại {tc} đ = {up} đ.", {
         mp: Num.fmt(marketPrice, 0), mv: Num.fmt(marketValue, 0),
@@ -368,14 +400,23 @@ const EquityFeesWac = (() => {
     }
     const totalPnl = realizedPnl + (unrealizedPnl || 0);
 
+    const usedFees = trades.filter(t => t.side === "BUY" || t.side === "SELL").map(t => t.feeRate ?? defaultFeeRate);
+    if (deductEstSellCost) usedFees.push(defaultFeeRate);
+    const warnings = [...parsed.notes, ...orderNotes, ...lowFeeWarnings(Math.min(...usedFees))];
+    if (divTaxDue > 0 && !(deductEstSellCost && marketValue != null)) {
+      warnings.push(T("Còn {q} CP cổ tức / thưởng chưa bán: khi bán sẽ nộp thêm {r} thuế đầu tư vốn, khoảng {x} đ, chưa trừ vào lãi / lỗ ở đây.", {
+        q: Num.fmt(divShares, 0), r: Num.pct(divTaxRate, 2), x: Num.fmt(divTaxDue, 0),
+      }));
+    }
+
     return {
       value: {
         costMethod, rows, holdQty, totalCost, wac, realizedPnl, unrealizedPnl, totalPnl,
-        totalDividends, marketValue, estExitCost, totalFees, totalTaxes, totalBoughtCost, totalSoldNet,
+        totalDividends, divStockTax, marketValue, estExitCost, totalFees, totalTaxes, totalBoughtCost, totalSoldNet,
       },
-      steps: S.steps, formula: S.formula, warnings: [], error: null,
+      steps: S.steps, formula: S.formula, warnings, error: null,
     };
   }
 
-  return { EXCHANGE_FEE_RATE, roundHalfUp, toJd, toVn, toIso, tradeFee, parseTradesText, wacAndPnl };
+  return { EXCHANGE_FEE_RATE, roundHalfUp, toJd, toVn, toIso, sideBreakdown, lowFeeWarnings, tradeFee, parseTradesText, wacAndPnl };
 })();

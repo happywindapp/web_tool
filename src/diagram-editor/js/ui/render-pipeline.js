@@ -61,7 +61,10 @@ async function render() {
     fillPick(res.pick);
     $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
-    flash(res.warnings?.length ? `⚠ ${res.warnings.slice(0, 4).join(" · ")}` : "", res.warnings?.length ? "warn" : "muted");
+    const warnings = [...(res.warnings || [])];
+    if (/<image\b[^>]*\bhref="https?:/i.test(res.svg)) warnings.push(T("Ảnh / icon từ Internet bị chặn — tool không gọi mạng."));
+    if (warnings.length) flash(`⚠ ${warnings.slice(0, 4).join(" · ")}`, "warn");
+    else if (Date.now() > heldUntil) flash("");
     VersionHistory.add(store, code, cfgText);
   } catch (e) {
     if (seq === renderSeq) renderFailed(e, code);

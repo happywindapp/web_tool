@@ -15,7 +15,7 @@ const LiqStream = (() => {
       ws.onmessage = ev => {
         try {
           const msg = JSON.parse(ev.data), o = msg && msg.o;
-          if (!o || !o.s || !o.s.endsWith("USDT")) return;
+          if (!o || !o.s || !o.s.endsWith("USDT") || Futures.isTradfi(o.s)) return;
           const price = +(o.ap || o.p), qty = +(o.z || o.q), usd = price * qty;
           if (!(usd > 0)) return;
           // SELL forceOrder = Long liquidated; BUY forceOrder = Short liquidated.

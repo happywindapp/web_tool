@@ -4,7 +4,7 @@ const WatchIO = (() => {
 
   function exportFile() {
     const watch = Watch.all();
-    if (!watch.length) { Controls.say("warn", "Danh mục trống."); return; }
+    if (!watch.length && !Object.keys(Holdings.entries()).length && !Alerts.all().length && !TxLog.all().length) { Controls.say("warn", "Danh mục trống."); return; }
     Dom.download(WatchFile.build({
       watch, holdings: Holdings.entries(), alerts: Alerts.all(),
       sigAlerts: typeof SignalAlerts !== "undefined" ? SignalAlerts.all() : undefined,
@@ -19,16 +19,16 @@ const WatchIO = (() => {
     if (text == null) { Controls.say("bad", "Không đọc được file."); return; }
     let r;
     try { r = WatchFile.parse(text); } catch { Controls.say("bad", "File không có mã coin nào."); return; }
-    if (!r.symbols.length) { Controls.say("bad", "File không có mã coin nào."); return; }
-    const hold = Object.fromEntries(Object.entries(r.holdings).filter(([s]) => r.symbols.includes(s)));
+    if (!r.symbols.length && !Object.keys(r.holdings).length && !r.alerts.length && !r.txLog.length) { Controls.say("bad", "File không có mã coin nào."); return; }
+    const hold = Object.fromEntries(Object.entries(r.holdings).filter(([s]) => CoinParse.isSymbol(s)));
     Holdings.merge(hold);
     const before = Alerts.all().length;
-    Alerts.merge(r.alerts.filter(a => r.symbols.includes(a.sym)));
+    Alerts.merge(r.alerts);
     if (r.sigAlerts && r.sigAlerts.length && typeof SignalAlerts !== "undefined") SignalAlerts.merge(r.sigAlerts);
     if (r.txLog && r.txLog.length && typeof TxLog !== "undefined") TxLog.merge(r.txLog);
     if (r.addrBook && r.addrBook.length && typeof AddrBook !== "undefined") AddrBook.merge(r.addrBook);
     if (r.multi) Prefs.set("multi", r.multi);
-    Watch.replace(r.symbols);
+    if (r.symbols.length) Watch.replace(r.symbols);
     Board.setBad(r.bad);
     Board.setTab("watch");
     Controls.say("good", "✔ Đã nhập {n} coin từ {f} ({x} vị thế, {a} cảnh báo).", { n: r.symbols.length, f: name, x: Object.keys(hold).length, a: Alerts.all().length - before });

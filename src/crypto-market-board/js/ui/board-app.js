@@ -9,9 +9,12 @@ const Board = (() => {
   let opts = {}, filterText = "", futTimer = 0;
   const view = id => (TABS.find(t => t.id === id) || {}).view || null;
 
-  // Tickers the socket must follow: current table + strip coins + selected coin + armed alerts.
+  // Every coin you hold, ★ or not.
+  const heldRows = () => Object.entries(Holdings.entries()).filter(([, h]) => h.qty > 0).map(([s, hold]) => ({ ...Coins.row(s), hold }));
+
+  // Tickers the socket must follow: current table + strip coins + selected coin + holdings + armed alerts.
   function syncLive() {
-    const base = [...Strip.COINS, S.sel, ...Alerts.symbols()];
+    const base = [...Strip.COINS, S.sel, ...heldRows().map(r => r.sym), ...Alerts.symbols()];
     const list = S.tab === "watch" ? [...Watch.all(), ...base] : S.tab === "top" ? [...Coins.list().map(g => g.sym), ...base] : TabSources.has(S.tab) ? [...TabSources.syms(S.tab), ...base] : base;
     Live.want(S.tab === "spot", [...new Set(list.map(Coins.pair).filter(Boolean))]);
   }
@@ -42,7 +45,7 @@ const Board = (() => {
     }
     const all = rows(), list = filtered(all), cols = BoardCols.visible(S.tab, { ...opts, pos: opts.pos && Holdings.any() });
     S.missing = S.tab === "watch" && Coins.ready() && !S.loading ? Watch.all().filter(s => !Coins.known(s)) : [];
-    PortfolioBar.render(S.tab === "watch" && opts.pos ? all : null);
+    PortfolioBar.render(S.tab === "watch" && opts.pos ? heldRows() : null);
     if (list.length) BoardView.render(list, cols, force);
     else if (S.tab === "watch" && !Watch.all().length) BoardView.message(T("Danh mục trống — gõ mã coin vào ô “Lọc / thêm coin” rồi bấm ★ Thêm."));
     else if (S.loading) BoardView.message(T("Đang tải dữ liệu…"));
@@ -126,7 +129,8 @@ const Board = (() => {
   }
 
   async function boot() {
-    setInterval(() => { if (!document.hidden && opts.rate !== "off") refreshGecko(); }, 120e3);
+    // A hidden tab saves CoinGecko quota unless an alert watches a coin only CoinGecko prices.
+    setInterval(() => { if (opts.rate !== "off" && (!document.hidden || Alerts.symbols().some(s => !Coins.pair(s)))) refreshGecko(); }, 120e3);
     setInterval(() => { if (!document.hidden) Strip.loadSlow(); }, 300e3);
     setInterval(refreshRate, 600e3);
     Strip.loadSlow(); refreshRate();
@@ -171,7 +175,7 @@ const Board = (() => {
   $("subBar").addEventListener("click", onSubBar); $("subBar").addEventListener("change", onSubBar);
   $("futExtra").addEventListener("click", onSubBar); $("futExtra").addEventListener("change", onSubBar);
   Watch.onChange(onWatchChange);
-  Holdings.onChange(() => { if (S.tab === "watch") draw(); });
+  Holdings.onChange(() => { syncLive(); if (S.tab === "watch") draw(); });
   Alerts.onChange(syncLive);
   Live.onTicks(onTicks);
   Live.onStatus(() => Controls.status());

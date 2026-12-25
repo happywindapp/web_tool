@@ -30,7 +30,7 @@ const CmSetup = (() => {
 
   function init() {
     C = globalThis.CM;
-    for (const k of ["lang", "wrap", "theme", "phrases", "ro", "minimap", "guides", "compare", "hidden", "numHover", "lint", "words", "vim", "keys", "aids", "writing"]) comp[k] = new C.state.Compartment();
+    for (const k of ["lang", "wrap", "theme", "phrases", "ro", "minimap", "guides", "compare", "hidden", "numHover", "lint", "words", "vim", "keys", "aids", "writing", "nums"]) comp[k] = new C.state.Compartment();
     themes = { light: makeTheme(false), dark: makeTheme(true) };
     CompareDeco.init();
     MixedEol.init();
@@ -75,8 +75,8 @@ const CmSetup = (() => {
       V.EditorView.clickAddsSelectionRange.of(e => e.altKey || e.ctrlKey || e.metaKey), L.indentUnit.of(indent || "  "),
       V.highlightActiveLine(), F.highlightSelectionMatches(), F.search({ top: true }),
       V.keymap.of([...A.closeBracketsKeymap, ...K.defaultKeymap, ...F.searchKeymap, ...K.historyKeymap, ...L.foldKeymap, ...A.completionKeymap, { key: "Tab", run: v => TextFormatBar.tableTab(v, false) }, { key: "Shift-Tab", run: v => TextFormatBar.tableTab(v, true) }, K.indentWithTab]),
-      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), Scratchpad.ext(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
-      ...[comp.wrap, comp.theme, comp.phrases, comp.minimap, comp.guides, comp.hidden, comp.numHover, comp.lint, comp.words].map(c => c.of([])),
+      Bookmarks.extension(), ClipHistory.extension(), TokenStyles.extension(), SelectionSync.extension(), Scratchpad.ext(), RainbowCsv.extension(), LeadSymbolLines.extension(), LogFixMarks.extension(), SourceMarks.extension(), FixHover.extension(), SwiftMarks.extension(), CompareDeco.field, MixedEol.field, comp.compare.of([]), comp.lang.of([]), comp.ro.of(readOnly ? [S.EditorState.readOnly.of(true)] : []),
+      ...[comp.wrap, comp.theme, comp.phrases, comp.minimap, comp.guides, comp.hidden, comp.numHover, comp.lint, comp.words, comp.nums].map(c => c.of([])),
       V.EditorView.updateListener.of(u => { if (onUpdate) onUpdate(u); SearchInSelection.decorate(u.view); if (u.docChanged && u.transactions.some(tr => tr.isUserEvent("input.paste"))) { PowerTools.pasted(u); SmartPaste.pasted(u); } }),
     ];
   }
@@ -84,13 +84,15 @@ const CmSetup = (() => {
   // The settings compartments start empty; the view applies settingsEffects() whenever it shows a state.
   const makeState = (text, readOnly = false, indent = "") => { const st = C.state.EditorState.create({ doc: text, extensions: extensions(readOnly, indent) }); return st; };
   const langEffect = support => comp.lang.reconfigure(support || []);
+  // First line number of the text shown (part of a large file); 0 = not known yet.
+  const numsEffect = first => comp.nums.reconfigure(first === 1 ? [] : C.view.lineNumbers({ formatNumber: n => first ? String(n + first - 1) : "…" }));
   const compareEffect = ext => comp.compare.reconfigure(ext || []);
 
   // Extensions installed after boot (Vim, key profile, visual aids + snippets, writing aids).
   const setExtra = (k, ext) => { extra[k] = ext; Views.applySettings(); };
 
   return {
-    init, makeState, setExtra, settingsEffects, langEffect, compareEffect, enableMinimap, enableGuides, isDark, settings, theme: () => (isDark() ? themes.dark : themes.light),
+    init, makeState, setExtra, settingsEffects, langEffect, numsEffect, compareEffect, enableMinimap, enableGuides, isDark, settings, theme: () => (isDark() ? themes.dark : themes.light),
     set onUpdate(fn) { onUpdate = fn; },
   };
 })();

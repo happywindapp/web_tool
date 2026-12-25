@@ -39,6 +39,7 @@ function loadAll(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/app/pasted-table-cells-and-numbers.js",
     "js/bond/day-count-conventions.js",
     "js/bond/coupon-schedule.js",
     "js/bond/accrued-interest-and-price-yield.js",
@@ -109,6 +110,117 @@ test("shell: multi-profile presets, compare A/B, saved JSON import/export, calen
   assert.equal(bdBatch.errors.length, 0);
   assert.equal(bdBatch.rows[0].exchFee, 55619);
   assert.equal(bdBatch.rows[0].tax, 1029986);
+});
+
+test("batch CSV: Excel tables, quoted cells and decimal commas give the same amounts in VI and EN", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadAll({ lang });
+    for (const [line, qty, price] of [
+      ["AAA\tBUY\tHOSE\t1,500\t35,000\t15/06/2026", 1500, 35000],
+      ['AAA,BUY,HOSE,"1,500","35,000",15/06/2026', 1500, 35000],
+      ["AAA, MUA, HSX, 1,500, 35,000, 15/06/2026", 1500, 35000],
+      ["AAA;BUY;HOSE;1.500;35.250,5;2026-06-15", 1500, 35250.5],
+      ["AAA\tMua\tHOSE\t1500\t35000\t15/06/2026 09:15:00", 1500, 35000],
+    ]) {
+      const r = M.SecUtil.batchEquity(line, { brokerFeeRate: 0.0015 });
+      assert.deepEqual([...r.errors], [], `${lang} ${line}`);
+      assert.deepEqual([r.rows[0].side, r.rows[0].qty, r.rows[0].price, r.rows[0].t2], ["BUY", qty, price, "17/06/2026"], `${lang} ${line}`);
+    }
+    const bond = M.SecUtil.batchBond("tprl\tSELL\t10\t100,000,000\t9.5\t2\t15/09/2028\t19/06/2026\t100,500,000\t3", { bondBrokerFeeRate: 0 });
+    assert.deepEqual([...bond.errors], []);
+    assert.deepEqual([bond.rows[0].exchFee, bond.rows[0].tax], [55619, 1029986]);
+    const coupon = M.SecUtil.batchBond("tpcp;BUY;1000;100.000;6,5;1;15/06/2029;15/09/2026;101.250;1", { bondBrokerFeeRate: 0 });
+    assert.equal(coupon.rows[0].dirty, 101250 + Math.round(100000 * 0.065 * 92 / 365), lang);
+  }
+});
+
+test("batch CSV: a line it cannot read for sure becomes an error, never a guessed order", () => {
+  const M = loadAll({ lang: "vi" });
+  const eq = line => M.SecUtil.batchEquity(line, { brokerFeeRate: 0.0015 });
+  for (const [line, why] of [
+    ["AAA,BUY,HOSE,1,500,35,000,15/06/2026", /không rõ/],
+    ["AAA, HOLD, HOSE, 1000, 35000", /chiều/],
+    ["SELL, MBB, HOSE, 1000, 35000", /chiều/],
+    ["AAA, B, HOSE, 1000, 35000", /có thể là Buy/],
+    ["AAA, BUY, NYSE, 1000, 35000", /sàn/],
+    ["AAA, BUY, HOSE, 1000, 35000, 06/15/2026", /ngày/],
+    ["AAA, BUY, HOSE, 1000.5, 35000", /không hợp lệ/],
+  ]) {
+    const r = eq(line);
+    assert.equal(r.rows.length, 0, line);
+    assert.match(r.errors[0], why, line);
+  }
+  assert.equal(eq("AAA, BA\u0301N, HOSE, 1000, 35000").rows[0].side, "SELL", "decomposed accents (macOS) still mean sell");
+  assert.equal(eq("AAA, SELL, ETF, 1000, 38000").rows[0].exchFee, 6840);
+  assert.equal(eq("AAA, BUY, , 1000, 35000").rows[0].exchFee, 9450);
+  const bd = line => M.SecUtil.batchBond(line, { bondBrokerFeeRate: 0 });
+  assert.match(bd("abc, SELL, 10, 100000000, 9.5, 2, 15/09/2028, 19/06/2026, 100500000, 3").errors[0], /loại/);
+  assert.match(bd("toString, SELL, 10, 100000000, 9.5, 2, 15/09/2028, 19/06/2026, 100500000, 3").errors[0], /loại/);
+  assert.match(bd("tprl, X, 10, 100000000, 9.5, 2, 15/09/2028, 19/06/2026, 100500000, 3").errors[0], /chiều/);
+  assert.equal(bd("tprl, SELL, 10, 100000000, 9.5, 5, 15/09/2028, 19/06/2026, 100500000, 3").rows.length, 0, "coupon frequency 5 is not silently read as 2");
+});
+
+test("batch CSV: a lone B is Buy in a B/S column and Bán in an M/B column", () => {
+  const M = loadAll({ lang: "vi" });
+  const sides = r => [...r.rows].map(x => x.side);
+  const eq = (a, b) => M.SecUtil.batchEquity(`AAA;${a};HOSE;1000;35000\nAAA;${b};HOSE;1000;38000`, { brokerFeeRate: 0.0015 });
+  const bond = (a, b) => M.SecUtil.batchBond([a, b].map(s => `tprl;${s};10;100000000;9,5;2;15/09/2028;19/06/2026;100500000;3`).join("\n"), { bondBrokerFeeRate: 0 });
+  for (const [buy, sell] of [["B", "S"], ["M", "B"], ["MUA", "B"], ["Mua", "Bán"]]) {
+    assert.deepEqual(sides(eq(buy, sell)), ["BUY", "SELL"], `${buy}/${sell}`);
+    assert.deepEqual(sides(bond(buy, sell)), ["BUY", "SELL"], `${buy}/${sell}`);
+  }
+  assert.equal(eq("M", "B").totals.tax, 38000);
+});
+
+test("one stock order costs the same in the single-trade calculator and in the batch, whatever the broker package", () => {
+  const M = loadAll({ lang: "vi" });
+  for (const brokerFeeRate of [0, 0.0001, 0.00018, 0.00027, 0.0015])
+    for (const market of ["HOSE", "HNX", "UPCOM", "ETF_CW"])
+      for (const mode of ["buy", "sell"]) {
+        const one = M.EquityFeesWac.tradeFee({ mode, market, quantity: 1000, buyPrice: 38000, sellPrice: 38000, brokerFeeRate });
+        const many = M.SecUtil.batchEquity(`AAA, ${mode}, ${market}, 1000, 38000`, { brokerFeeRate });
+        assert.equal(one.value[mode].net, many.rows[0].net, `${brokerFeeRate} ${market} ${mode}`);
+      }
+});
+
+test("batch CSV: bond fees add the exchange fee on top, prices per 100 keep decimals, and a note says how a number was read", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadAll({ lang }), bond = (line, bondBrokerFeeRate) => M.SecUtil.batchBond(line, { bondBrokerFeeRate }).rows[0];
+    const line = "tprl, SELL, 10, 100000000, 9.5, 2, 15/09/2028, 19/06/2026, 100500000, 3";
+    assert.equal(bond(line, 0).gross, 1029986300, lang);
+    assert.equal(bond(line, 0.0002).totalFee, 205997 + 55619, "0.02% broker fee plus 0.0054% exchange fee");
+    const per100 = bond("tpcp;BUY;1000;100;6,5;1;15/06/2029;15/09/2026;101,250;1", 0);
+    assert.equal(Math.round((per100.dirty - per100.ai) * 1000) / 1000, 101.25, lang);
+    assert.equal(bond(line + ", khớp 1 phần", 0).gross, 1029986300, "a note after the last column is ignored");
+  }
+  const notes = lang => [...loadAll({ lang }).SecUtil.batchEquity("AAA\tBUY\tHOSE\t1,500\t35,000\t15/06/2026", { brokerFeeRate: 0.0015 }).notes];
+  assert.match(notes("vi").join(" "), /“1,500” là 1\.500/);
+  assert.equal(notes("en").length, 0);
+});
+
+test("pasted Excel tables: portfolio margin, CTD list and fund lots read 35,000 as thousands in VI and EN", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadAll({ lang });
+    const port = M.EquityAdvanced.portfolioMargin({ holdingsText: "Mã\tKL\tGiá\tTỷ lệ\tGiá chặn\nAAA\t5,000\t32,000\t50\t30,000\nBBB\t3,000\t54,000\t40%", cashBalance: 0, debt: 100000000 });
+    assert.equal(port.error, null);
+    assert.equal(port.value.totalMv, 322000000);
+    assert.equal(port.value.totalLoanVal, 5000 * 30000 * 0.5 + 3000 * 54000 * 0.4);
+    assert.equal(M.EquityAdvanced.portfolioMargin({ holdingsText: "KLB, 1000, 20000, 30", cashBalance: 0, debt: 1e6 }).value.totalMv, 20000000, "a ticker is not mistaken for the header");
+    const held = holdingsText => { const r = M.EquityAdvanced.portfolioMargin({ holdingsText, cashBalance: 0, debt: 1e8 }); return r.error ? "?" : [...r.value.items].map(x => [x.qty, x.price, x.loanRatio, x.cap]); };
+    for (const cap of ["30000đ", "#N/A", "-30000", "17/06/2026"]) assert.equal(held(`AAA\t5000\t32000\t50\t${cap}`), "?", `${lang} ${cap}: an unreadable cap price is not dropped`);
+    assert.equal(held("AAA,5000,32000,45,5"), "?", "45,5 may be the ratio, so 5 is not taken as the cap price");
+    assert.deepEqual(held("AAA, 5000, 32000, 45,0\nBBB,1.000,132.000,50,120.000"), [[5000, 32000, 0.45, null], [1000, 132000, 0.5, 120000]], lang);
+
+    const ctd = bondsText => M.DerivAdvanced.ctdComparison({ futuresPrice: 105500, notionalYield: 0.05, repoRate: 0.04, daysToDelivery: 45, bondsText });
+    const plain = ctd("GB05A, 5.5, 4.8, 109800\nGB05B, 4.5, 5.2, 103200"), excel = ctd("GB05A\t5.5\t4.8\t109,800\nGB05B\t4.5\t5.2\t103,200");
+    assert.deepEqual([excel.value.ctd.code, excel.value.ctd.netBasis], [plain.value.ctd.code, plain.value.ctd.netBasis]);
+    assert.deepEqual([...ctd("GB05A, 5,125, 4,875, 109 800,5").value.rows].map(r => [r.yrs, r.clean]), [[4.875, 109800.5]], lang);
+    assert.ok(ctd("GB05A\t5.5\t15/06/2031\t109800").error, "a maturity date is not a number of years");
+
+    const lots = lotsText => M.FundAdvanced.fifoRedemption({ sellDate: "03/08/2026", sellNav: 29500, sellUnits: 5000, lotsText, feeTiersText: "180, 2\n365, 1,5\n+, 0", taxRule: "auto2y", taxRate: 0.001 });
+    assert.equal(lots("10/01/2024\t6,000\t21,000").value.totPnl, lots("10/01/2024, 6000, 21000").value.totPnl);
+    assert.equal(lots("10/01/2024, 6 000,55, 21 123,45").value.remUnits.toFixed(2), "1000.55", lang);
+  }
 });
 
 test("bond: after-tax YTM, target net reverse solve, and amortizing cashflows WAL", () => {

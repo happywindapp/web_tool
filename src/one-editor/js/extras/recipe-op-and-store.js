@@ -5,9 +5,12 @@ const RecipeOp = (() => {
   const steps = srcId => PowerUi.opts(srcId, "recipe", RecipeRun.clean, () => []);
 
   async function run(t, c) {
-    const list = steps(c.id), r = await RecipeRun.run(t, list);
+    const list = steps(c.id);
+    if (!c.quiet) await MyOpsUse.agreeSteps(list);
+    const r = await RecipeRun.run(t, list, undefined, false, { current: c.current, key: c.id + " recipe" });
+    if (r.error && c.current && !c.current()) return { text: "" };
     const out = { text: r.text, view: { kind: "recipe", srcId: c.id, steps: list, text: r.text, binary: r.binary, states: r.states, failed: r.error } };
-    if (r.error && !c.quiet) out.error = Object.assign(new Error(T("Recipe: bước {n} ({op}) lỗi — {msg}", { n: r.error.i + 1, op: T(RecipeOps.OPS[list[r.error.i].op].label), msg: r.error.message })), { warn: true });
+    if (r.error && !c.quiet) out.error = Object.assign(new Error(T("Recipe: bước {n} ({op}) lỗi — {msg}", { n: r.error.i + 1, op: RecipeRun.label(list[r.error.i]), msg: r.error.message })), { warn: true });
     const fixed = r.states.findIndex(s => s.fixes);
     if (fixed >= 0) Object.assign(out, { tone: "warn", notes: [T("Bước {n} đã tự sửa {k} lỗi JSON khi đọc — kiểm lại giá trị.", { n: fixed + 1, k: I18n.num(r.states[fixed].fixes) })] });
     if (!list.length) out.notes = [T("Recipe chưa có bước nào — chọn “+ Thêm bước” trên pane.")];
@@ -48,10 +51,12 @@ const RecipeOp = (() => {
   async function share(srcId) {
     const src = Docs.get(srcId);
     if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
-    const payload = { v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: "recipe", opts: RecipeRun.clean(steps(srcId)) };
+    const list = steps(srcId).map(s => s.op === "my-op" ? { ...s, args: { ...s.args, name: RecipeRun.nameOf(s) } } : s);
+    const own = list.map((s, i) => s.op === "my-op" ? i + 1 + ". " + (s.args.name || "?") : "").filter(Boolean);
+    const payload = { v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: "recipe", opts: RecipeRun.clean(list) };
     const url = location.href.split(/[?#]/)[0] + "#" + await ShareCodec.encode(payload), ok = await Dom.copy(url);
     if (!ok) prompt(T("Chép link này:"), url);
-    StatusBar.msg(T("🔗 Đã chép link recipe ({n} ký tự) — mở link là chạy lại đúng các bước.", { n: I18n.num(url.length) }) + (url.length > 60000 ? " " + T("Link dài — vài ứng dụng chat có thể cắt mất.") : ""), ok ? "good" : "warn");
+    StatusBar.msg(T("🔗 Đã chép link recipe ({n} ký tự) — mở link là chạy lại đúng các bước.", { n: I18n.num(url.length) }) + (url.length > 60000 ? " " + T("Link dài — vài ứng dụng chat có thể cắt mất.") : "") + (own.length ? " " + T("⚠ Link không mang code của bước {list}: gửi kèm file thư viện (🧩 Thư viện ▸ ⬇).", { list: own.join(", ") }) : ""), ok && !own.length ? "good" : "warn");
   }
 
   // My library: replaced whole (import / delete), untrusted steps cleaned.

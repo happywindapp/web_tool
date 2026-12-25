@@ -5,7 +5,18 @@
   const AUTO = 500 * 1024;
   let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], paths = [], treeText = "", redo = () => check();
 
-  const kind = () => $("fmt-kind").value === "auto" ? Detect.markup(ed.value, fileName) : $("fmt-kind").value;
+  // The payloads of a pasted log (kind on auto, no data file extension); kept until the text or name changes.
+  let logSeen = { text: null, name: "", hit: null };
+  function log() {
+    if ($("fmt-kind").value !== "auto") return null;
+    const text = ed.value;
+    if (logSeen.text !== text || logSeen.name !== fileName) logSeen = { text, name: fileName, hit: /\.(?!(?:log|txt|out)$)\w+$/i.test(fileName) ? null : LogPayload.extract(text) };
+    return logSeen.hit;
+  }
+  const logItem = h => ({ line: h.line, col: h.col, msg: (h.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+    : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: h.count, k: KIND_LABEL[h.kind] })) + (h.other ? " · " + T("bỏ qua {n} payload khác loại", { n: h.other }) : "") });
+  const source = () => log()?.text ?? ed.value;
+  const kind = () => $("fmt-kind").value === "auto" ? log()?.kind || Detect.markup(ed.value, fileName) : $("fmt-kind").value;
   const showKind = () => { $("fmt-kind-now").textContent = ed.value.trim() ? T("Định dạng: {k}", { k: KIND_LABEL[kind()] }) : ""; };
   const indent = () => TextUtil.indentUnit($("fmt-indent").value);
 
@@ -14,6 +25,7 @@
     if (own) redo = check;
     showKind();
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
+    if (log()) return report.show(T("Đã nhận ra dòng log chứa {k}. Bấm “Format & sửa lỗi” để lấy payload.", { k: KIND_LABEL[k] }), log().broken ? "warn" : "good", [logItem(log())]);
     if (k === "json") {
       const e = JsonTool.check(text);
       return report.show(e ? `${T("✖ JSON bị lỗi cú pháp (dòng {line}, cột {col}).", e)} ${T(HINT)}` : T("✔ JSON hợp lệ."), e ? "bad" : "good", e ? [e] : []);
@@ -40,7 +52,7 @@
 
   // mode: "pretty" | "min" | "escape" (minified output wrapped as one JSON string literal); explicit = a button press (asks before replacing a hand-edited result), "force" = new content was loaded.
   function run(mode, explicit = true) {
-    const text = ed.value, k = kind();
+    const text = source(), k = kind(), hit = log();
     if (!text.trim()) return check();
     if (explicit !== "force" && !out.mayReplace(explicit)) return explicit ? undefined : check(false);
     redo = () => run(mode, false);
@@ -70,13 +82,14 @@
         stat = T("{n} thẻ · sâu {depth}", { n: I18n.num(s.elements), depth: s.depth });
       }
       res = FmtTwoWay.serialize(m, k, mode, indent());
+      if (hit) notes.unshift(logItem(hit));
     } catch (e) { return report.show(T("✖ Không xử lý được: {msg}", { msg: e.message }), "bad"); }
     const sort = $("fmt-sort").checked, nested = $("fmt-nested").checked, strip = $("fmt-strip").checked;
     lastKind = mode === "escape" ? "json" : k; last = { mode, k }; model = m;
     // Auto-repairs are guesses: writing them into the source waits for "⇄" / "←" instead of the first keystroke.
-    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${strip}|${fixes.length > 0}`, reversible: true, lossy: sort || nested || strip || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
+    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${strip}|${fixes.length > 0}|${!!hit}`, reversible: !hit, lossy: sort || nested || strip || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
     paintTree(res);
-    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(text) });
+    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
     report.show(fixes.length ? T("✔ Đã xử lý. Tự sửa {n} lỗi cú pháp, xem danh sách bên dưới và kiểm tra lại kết quả.", { n: fixes.length })
                              : T("✔ Đã xử lý. Nội dung gốc không có lỗi cú pháp."), fixes.length ? "warn" : "good", [...fixes, ...notes]);
   }
@@ -160,7 +173,7 @@
       };
     });
     FmtTools.bind({
-      src: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
+      src: source, raw: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
       showResult(res, k, status, cls, items = []) {
         lastKind = k; last = { mode: "pretty", k };
         try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }

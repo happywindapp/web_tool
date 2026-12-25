@@ -18,8 +18,9 @@ const Exporter = (() => {
     }
   }
 
-  function svgText(svg, bg, { transparent = false, meta = null } = {}) {
+  function svgText(svg, bg, { transparent = false, meta = null, plainText = false } = {}) {
     const c = svg.cloneNode(true), [w, h] = size(svg);
+    if (plainText) SvgPlainText.apply(svg, c);
     c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h);
     if (transparent) stripCanvasBg(c, w, h); else c.style.backgroundColor = bg;
     let text = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);

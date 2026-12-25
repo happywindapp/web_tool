@@ -118,8 +118,9 @@ const StudyHubView = (() => {
     syncGoalInputs(goal);
     const path = paths.find(p => p.id === goal.path);
     const scope = path ? items.filter(s => path.codes.includes(s.code)) : items;
-    const histories = items.map(s => s.hist), act = S.activity(histories, rd(REVIEW_LOG_KEY)), st = S.streak(act.byDay, now), avg = S.recentAvg(histories);
-    const due = items.reduce((n, s) => n + s.wrong.due + s.reinforce.due, 0), marks = items.reduce((n, s) => n + s.bookmarks, 0);
+    const histories = items.map(s => s.hist), games = typeof GameRewardsProfile === "undefined" ? {} : StudyActivity.gameDays(GameRewardsProfile.read());
+    const act = StudyActivity.toActivity(StudyActivity.sync(S.activity(histories, rd(REVIEW_LOG_KEY)).byDay, games)), st = S.streak(act.byDay, now), avg = S.recentAvg(histories);
+    const due = S.dueTotal(items), marks = items.reduce((n, s) => n + s.bookmarks, 0);
     const started = items.filter(s => s.attempts > 0).sort((a, b) => a.avg3 - b.avg3), weakest = started[0];
     const tiles = el("div", "tiles");
     tiles.append(

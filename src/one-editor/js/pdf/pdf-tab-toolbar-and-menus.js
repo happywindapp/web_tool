@@ -9,6 +9,7 @@ const PdfEdit = (() => {
     const clean = pristine(t), extra = t.srcs.slice(1).map(s => (s ? { name: s.name, blob: s.blob } : null));
     const fits = extra.reduce((a, x) => a + (x?.blob.size || 0), 0) <= PdfTab.KEEP;
     t.rec.state = clean ? null : { pages: PdfModel.plain(t.pages), extra: fits ? extra : [], ...PdfDocState.save(t) };
+    HotExit.touch(t.doc);
     if (t.doc.dirty !== !clean) Docs.update(t.doc, { dirty: !clean });
     else Docs.update(t.doc, {});
   }

@@ -1,8 +1,8 @@
 // Coin directory: Binance USDT pairs + CoinGecko top 250 (+ search hits) → one row per ticker for every board and the detail pane.
-// Live Binance price wins when it agrees with CoinGecko (±15 %, guards against two coins sharing a ticker); market cap follows the live price.
+// Live Binance price wins once it has agreed with CoinGecko (±15 %, guards against two coins sharing a ticker); market cap follows the live price.
 const Coins = (() => {
   let pairMap = new Map(), gecko = new Map(), list = [], at = 0, err = null;
-  const extra = new Map();
+  const extra = new Map(), same = new Map();
 
   async function loadPairs() { pairMap = await Spot.pairs(); }
   async function loadGecko() {
@@ -21,10 +21,19 @@ const Coins = (() => {
   const known = sym => pairMap.has(sym) || gecko.has(sym) || extra.has(sym);
 
   const COPY = ["rank", "mcap", "fdv", "circ", "total", "max", "ath", "athPct", "athDate", "atl", "atlPct", "atlDate", "pct1h", "pct7d", "pct30d", "pct1y", "spark"];
+  // Once agreed, only another coin id or 3 new CoinGecko prices in a row off by ≥ 15 % break it: a frozen or lagging one must not mute a crash.
+  function agrees(sym, gr, t) {
+    if (!gr || !gr.price) return true;
+    const s = same.get(sym);
+    if (Math.abs(t.last / gr.price - 1) < 0.15) { same.set(sym, { id: gr.id, price: gr.price, off: 0 }); return true; }
+    if (!s || s.id !== gr.id) { same.delete(sym); return false; }
+    if (s.price !== gr.price) { s.price = gr.price; s.off++; }
+    return s.off < 3;
+  }
   function row(sym) {
     const gr = g(sym), p = pair(sym), t = p ? Live.tick(p) : null, r = { sym, pair: p, name: name(sym), id: id(sym), src: "" };
     if (gr) { for (const k of COPY) r[k] = gr[k]; Object.assign(r, { last: gr.price, pct: gr.pct, high: gr.high, low: gr.low, qvol: gr.qvol, src: "gecko" }); }
-    if (t && (!gr || !gr.price || Math.abs(t.last / gr.price - 1) < 0.15)) {
+    if (t && agrees(sym, gr, t)) {
       Object.assign(r, { last: t.last, open: t.open, pct: t.pct, high: t.high, low: t.low, vol: t.vol, qvol: gr && gr.qvol > t.qvol ? gr.qvol : t.qvol, spotQvol: t.qvol, src: "binance", at: t.at });
       if (gr && gr.price) { const k = t.last / gr.price; if (gr.mcap) r.mcap = gr.mcap * k; if (gr.fdv) r.fdv = gr.fdv * k; if (gr.ath) r.athPct = (t.last / gr.ath - 1) * 100; }
     }

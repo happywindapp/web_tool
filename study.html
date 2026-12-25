@@ -78,7 +78,7 @@
 
   /* Tầng 1: Header teal */
   header { background: #164e63; color: #ecfeff; }
-  .hero { position: relative; padding: 28px 0 24px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .hero { position: relative; padding-block: 28px 24px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
   .hero-main { min-width: 0; flex: 1 1 360px; }
   .hero-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; }
@@ -328,7 +328,7 @@
 
   @media (max-width: 640px) {
     .wrap { padding: 0 16px; }
-    .hero { padding: 20px 0 18px; }
+    .hero { padding-block: 20px 18px; }
     h1 { font-size: 28px; }
     .lead { font-size: 14.5px; }
     .hero-actions { width: 100%; }
@@ -788,6 +788,7 @@
 
 <script src="study/lib/study-progress-store.js"></script>
 <script src="study/lib/study-bookmarks.js"></script>
+<script src="study/lib/study-activity-log.js"></script>
 <script src="study/lib/study-hub-stats.js"></script>
 <script src="study/lib/study-hub-nav.js"></script>
 <script src="study/lib/study-hub-view.js"></script>
@@ -968,7 +969,7 @@ const StudyHub = (() => {
     if (!GameRewardsProfile.exists()) { bar.hidden = true; return; }
     const p = GameRewardsProfile.read();
     const lv = GameRewardsProfile.levelOf(p.xp);
-    $("game-xp-text").textContent = `🎮 Cấp ${lv.level} · ${p.xp} XP · 🔥 ${p.streak.cur} ngày`;
+    $("game-xp-text").textContent = `🎮 Cấp ${lv.level} · ${p.xp} XP`;
     bar.hidden = false;
   }
 
@@ -1120,22 +1121,11 @@ const StudyHub = (() => {
     const ok = confirm(`Khôi phục ${entries.length} mục tiến độ từ "${file.name}"?\nDữ liệu hiện tại trùng khóa sẽ bị ghi đè.`);
     if (!ok) return;
 
-    let written = 0;
-    try {
-      for (const [k, v] of entries) {
-        localStorage.setItem(k, v);
-        written++;
-      }
-    } catch {
-      renderProgress();
-      applyFilters();
-      showToast(`Bộ nhớ trình duyệt bị đầy hoặc chặn (mới ghi ${written}/${entries.length} mục).`, true);
-      return;
-    }
-
+    const written = entries.filter(([k, v]) => StudyProgress.restoreItem(k, v)).length;
     renderProgress();
     applyFilters();
-    showToast(`Đã khôi phục thành công ${written} mục tiến độ.`);
+    if (written < entries.length) showToast(`Bộ nhớ trình duyệt bị đầy hoặc chặn (mới ghi ${written}/${entries.length} mục).`, true);
+    else showToast(`Đã khôi phục thành công ${written} mục tiến độ.`);
   }
 
   function init() {

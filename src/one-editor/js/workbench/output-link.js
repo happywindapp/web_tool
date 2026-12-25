@@ -5,8 +5,8 @@ const OutputLink = (() => {
   const find = (srcId, op) => Docs.list().find(d => d.kind === "output" && d.link && d.link.src === srcId && d.link.op === op);
 
   function fail(src, e) {
-    const line = e.line || 0;
-    StatusBar.msg(e.message + (line ? " — " + T("bấm để tới dòng {n}", { n: line }) : ""), e.warn || e.stopped ? "warn" : "bad", line ? () => Views.revealLine(src, line) : null);
+    const line = e.line || 0, scope = e.scope ?? BigFile.scope(src);
+    StatusBar.msg(e.message + (scope && " — " + scope) + (line ? " — " + T("bấm để tới dòng {n}", { n: line }) : ""), e.warn || e.stopped ? "warn" : "bad", line ? () => Views.revealLine(src, line) : null);
   }
 
   // quiet: live re-run (no focus change, no success message). Async ops (Prettier, sql-formatter) drop a result overtaken by a newer run.
@@ -36,7 +36,8 @@ const OutputLink = (() => {
       if (!quiet || !op.pane || !Docs.get(out?.id)) fail(src, e);
       return false;
     }
-    if (runs.get(key) !== seq || !Docs.get(src.id)) return false;
+    if (runs.get(key) !== seq) return false;
+    if (!Docs.get(src.id)) { if (!quiet) StatusBar.msg(T("Tab nguồn đã đóng — bỏ kết quả."), "warn"); return false; }
     FixMarks.show(src, r.fixes, r.error);
     const lang = OutputOps.langOf(op, ctx);
     out = find(src.id, opId);
@@ -45,7 +46,7 @@ const OutputLink = (() => {
     if (Views.count < 2) Views.setLayout("2c");
     const srcAt = Views.where(src.id), target = Views.other(srcAt >= 0 ? srcAt : Views.focused);
     if (!out) {
-      out = Docs.create({ kind: "output", name: src.name + " ⇢ " + T(op.label), lang, text: r.text, link: { src: src.id, op: opId }, readOnly: !!op.pane });
+      out = Docs.create({ kind: "output", name: (src.big ? src.big.file.name : src.name) + " ⇢ " + T(op.label), lang, text: r.text, link: { src: src.id, op: opId }, readOnly: !!op.pane });
       if (op.pane) PreviewPane.show(out, r.view);
       Views.open(out, target, false);
     } else {
@@ -56,21 +57,25 @@ const OutputLink = (() => {
       const at = Views.where(out.id);
       if (at < 0) Views.open(out, target, false); else if (!quiet) Views.activate(at, out.id, false);
     }
+    out.noKeep = r.noKeep || undefined;
     if (r.error) fail(src, r.error); else if (!quiet) report(src, op, out, r);
     return true;
   }
 
   function report(src, op, out, r) {
-    const parts = [T("✔ {op} → View {n}.", { op: T(op.label), n: Views.where(out.id) + 1 })];
-    if (op.live === true) parts.push(T("Sửa nguồn là tab kết quả tự cập nhật."));
-    parts.push(...r.notes);
+    const scope = r.scope ?? BigFile.scope(src), at = { op: T(op.label), n: Views.where(out.id) + 1 }, parts = [scope ? T("⚠ {op} → View {n}: {scope}.", { ...at, scope }) : T("✔ {op} → View {n}.", at)];
+    if (op.live === true && !src.big) parts.push(T("Sửa nguồn là tab kết quả tự cập nhật."));
+    // Only one part was read: no result note may claim success for the file.
+    parts.push(...r.notes.map(n => scope ? n.replace(/^✔\s*/, "") : n));
     if (r.fixes.length) parts.push(r.fixNote || T("Đã tự sửa {n} lỗi ở tab nguồn — bấm để xem danh sách.", { n: r.fixes.length }));
-    StatusBar.msg(parts.join(" "), r.tone || (r.fixes.length ? "warn" : "good"), r.fixes.length ? () => FixMarks.openList(src) : null, T("Mở danh sách chỗ đã tự sửa"));
+    StatusBar.msg(parts.join(" "), scope && r.tone !== "bad" ? "warn" : r.tone || (r.fixes.length ? "warn" : "good"), r.fixes.length ? () => FixMarks.openList(src) : null, T("Mở danh sách chỗ đã tự sửa"));
     PhoneLayout.show(Views.where(out.id) + 1);
   }
 
   // Live outputs of an edited source re-run after a short pause (excluding the output tab that just pushed this edit).
   function sourceEdited(src) {
+    // A large file is never edited here: its text changes when another part is shown.
+    if (src.big) return;
     const all = Docs.list().filter(d => d.kind === "output" && d.link && (d.link.src === src.id || OutputOps.get(d.link.op)?.alsoReads?.(d.link.src) === src) && !d.edited && OutputOps.get(d.link.op) && OutputOps.isLive(OutputOps.get(d.link.op), d));
     const outs = [];
     for (const o of all) {

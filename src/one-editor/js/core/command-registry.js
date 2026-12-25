@@ -20,6 +20,8 @@ const Commands = (() => {
     if (Object.keys(over).length) reindex(); else index(cmd);
   }
 
+  function remove(id) { const at = list.findIndex(c => c.id === id); if (at >= 0) { list.splice(at, 1); reindex(); } }
+
   const defaults = () => Object.fromEntries(list.map(c => [c.id, c.def]));
   const setOverrides = o => { over = o; reindex(); };
 
@@ -59,6 +61,6 @@ const Commands = (() => {
   const find = id => list.find(x => x.id === id);
   const keysOf = id => find(id)?.keys.map(pretty) || [];
   const bound = e => byKey.has(keyOf(e)) || prefixes.has(keyOf(e));
-  return { add, all, run, onKey, keyOf, keyLabel, keysOf, find, bound, pretty, list: () => [...list], defaults, overrides: () => over, setOverrides,
+  return { add, remove, all, run, onKey, keyOf, keyLabel, keysOf, find, bound, pretty, list: () => [...list], defaults, overrides: () => over, setOverrides,
     onRun: f => ran.push(f), onKeysChange: f => changed.push(f) };
 })();

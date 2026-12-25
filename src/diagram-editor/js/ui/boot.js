@@ -27,9 +27,7 @@ I18n.onChange(() => {
   const q = new URLSearchParams(location.search), tab = q.get("tab"), demo = q.get("demo"), data = q.get("data");
   const known = Object.hasOwn(ENGINES, tab) ? tab : demo || data ? "mermaid" : EngineStore.ui.get("tab", "mermaid");
   engine = ENGINES[Object.hasOwn(ENGINES, known) ? known : "mermaid"]; store = EngineStore.of(engine.id);
-  const draft = store.get("draft", null);
-  $("src").value = draft?.code ?? engine.samples[engine.firstSample][1];
-  $("cfg").value = draft?.config || engine.defaultConfig;
+  loadDraft();
   applyEngineUi(); paint();
 
   if (location.hash.length > 1 && await ShareLink.open(location.hash, "từ link chia sẻ")) cleanUrl();

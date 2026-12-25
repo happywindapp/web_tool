@@ -19,14 +19,14 @@ const PortfolioMath = (() => {
 
   // Evaluate one holding against its live quote (prices in thousand VND, qty in shares).
   function evalOne(pos, q, opt = {}) {
-    if (!pos || !pos.qty || !pos.avgCost) return null;
+    if (!pos || !pos.qty || !(pos.avgCost >= 0)) return null;
     const price = q && (q.last || q.ref) ? (q.last || q.ref) : pos.avgCost;
     const hasQuote = !!(q && (q.last || q.ref));
-    const costVnd = pos.qty * pos.avgCost * 1000;
+    const costVnd = Number.isFinite(pos.cost) ? pos.cost : pos.qty * pos.avgCost * 1000;
     const marketVnd = pos.qty * price * 1000;
     const sellCostVnd = opt.netFee ? marketVnd * ((opt.sellFeePct ?? DEF_SELL_FEE) + (opt.taxPct ?? DEF_SELL_TAX)) / 100 : 0;
     const pnlVnd = marketVnd - costVnd - sellCostVnd;
-    const pnlPct = costVnd > 0 ? pnlVnd / costVnd * 100 : 0;
+    const pnlPct = costVnd > 0 ? pnlVnd / costVnd * 100 : null;
     const dayPnlVnd = q && q.last && q.ref ? pos.qty * (q.last - q.ref) * 1000 : 0;
     const dayBase = q && q.ref ? pos.qty * q.ref * 1000 : 0;
     const dayPnlPct = dayBase > 0 ? dayPnlVnd / dayBase * 100 : 0;
@@ -64,16 +64,6 @@ const PortfolioMath = (() => {
     };
   }
 
-  // Average cost after buying additional shares (qty > 0, price in thousand VND).
-  function addLot(cur, addQty, addPrice) {
-    const q1 = Math.floor(+addQty), p1 = +addPrice;
-    if (!Number.isFinite(q1) || q1 <= 0 || !Number.isFinite(p1) || p1 <= 0) return null;
-    const q0 = cur ? cur.qty : 0, p0 = cur ? cur.avgCost : 0;
-    const qty = q0 + q1;
-    const avgCost = Math.round(((q0 * p0 + q1 * p1) / qty) * 1000) / 1000;
-    return { qty, avgCost };
-  }
-
   // Estimate cash dividend (VND) for a corporate event when the user holds qty shares; 5% personal income tax in VN.
   function dividendCash(qty, ev) {
     if (!qty || qty <= 0 || !ev) return null;
@@ -91,5 +81,5 @@ const PortfolioMath = (() => {
     return { perShare, grossVnd, netVnd: grossVnd * 0.95 };
   }
 
-  return { clean, evalOne, summary, addLot, dividendCash, MAX };
+  return { clean, evalOne, summary, dividendCash, MAX };
 })();

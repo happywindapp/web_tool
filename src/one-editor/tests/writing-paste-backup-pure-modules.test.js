@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 const ctx = vm.createContext({ atob, btoa, TextDecoder });
-vm.runInContext(["js/core/paste-content-detect-pure.js", "js/core/my-library-import-export-pure.js", "js/core/note-link-refs-pure.js", "js/core/profile-backup-pure.js", "js/editor/sticky-scroll-header.js", "js/editor/writing-spellcheck-typewriter.js"]
+vm.runInContext(["js/core/paste-content-detect-pure.js", "js/core/my-ops-pure.js", "js/core/my-library-import-export-pure.js", "js/core/note-link-refs-pure.js", "js/core/profile-backup-pure.js", "js/editor/sticky-scroll-header.js", "js/editor/writing-spellcheck-typewriter.js"]
   .map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n") + "\n;Object.assign(globalThis, { PasteDetect, ProfileFile, Sticky, Writing });", ctx);
 const { PasteDetect: D, ProfileFile: F, Sticky, Writing } = ctx;
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -59,7 +59,23 @@ test("ProfileFile.build: handles and secrets stay behind, counts", () => {
   assert.equal(profile.meta.groups[0].items.length, 2);
   assert.deepEqual(plain(profile.meta.tags), { "root/a.txt": "red" });
   const c = F.counts(F.parse(JSON.stringify(profile)));
-  assert.deepEqual(plain(c), { prefs: 2, keybindings: 1, groups: 1, pinned: 1, tags: 1, snippets: 1, macros: 1, replaceSets: 1, recipes: 1, notes: 2, history: 0 });
+  assert.deepEqual(plain(c), { prefs: 2, keybindings: 1, groups: 1, pinned: 1, tags: 1, snippets: 1, macros: 1, replaceSets: 1, recipes: 1, myOps: 0, notes: 2, history: 0 });
+});
+
+test("ProfileFile: own operations travel without approval, recipe steps and shortcuts follow a changed id", () => {
+  const rec = (id, code, ok) => ({ id, name: "UTC", lang: "", args: "", code, ok }), steps = [{ op: "my-op", args: { id: "my-aaaaaa", name: "UTC" } }];
+  const from = { prefs: {}, meta: { myOps: [rec("my-aaaaaa", "2", true)], recipes: [{ name: "r", steps }], keybindings: { "op-my-aaaaaa": ["Alt-9"] } }, notes: [] };
+  const inc = F.parse(JSON.stringify(F.build(from).profile)), cur = { prefs: {}, meta: { myOps: [rec("my-aaaaaa", "1", true)] }, notes: [] };
+  assert.equal(inc.meta.myOps[0].ok, false);
+  assert.equal(F.clashes(cur, inc), 1);
+  const keep = plain(F.plan(cur, inc, "keep").meta), id = keep.myOps[1].id;
+  assert.deepEqual(keep.myOps.map(o => [o.code, o.ok]), [["1", true], ["2", false]]);
+  assert.notEqual(id, "my-aaaaaa");
+  assert.equal(keep.recipes[0].steps[0].args.id, id);
+  assert.deepEqual(keep.keybindings["op-" + id], ["Alt-9"]);
+  assert.deepEqual(plain(F.plan(cur, inc, "replace").meta.myOps).map(o => [o.id, o.code, o.ok]), [["my-aaaaaa", "2", false]]);
+  assert.equal(plain(F.plan({ ...cur, meta: { myOps: [rec("my-aaaaaa", "2", true)] } }, inc, "all").meta.myOps)[0].ok, true);
+  assert.equal("myOps" in F.parse(JSON.stringify({ ...F.build(from).profile, meta: {} })).meta, false);
 });
 
 test("ProfileFile.parse: round trip, sealed note kept, bad files refused, library file accepted", () => {

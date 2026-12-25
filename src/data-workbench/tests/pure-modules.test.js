@@ -88,7 +88,7 @@ test("convert: xml ⇄ json with attributes, repeated tags and text", () => {
 });
 
 test("convert: yaml ⇄ json, sql, markdown, js literal", () => {
-  assert.equal(Convert.run("a: 1\nb: [x, 'y z']\nc: 1.50", "yaml", "json", { indent: "" }).out, '{"a":1,"b":["x","y z"],"c":1.5}');
+  assert.equal(Convert.run("a: 1\nb: [x, 'y z']\nc: 1.50", "yaml", "json", { indent: "" }).out, '{"a":1,"b":["x","y z"],"c":1.50}');
   const y = Convert.run('{"a":1,"big":12345678901234567890}', "json", "yaml");
   assert.equal(y.out, "a: 1\nbig: '12345678901234567890'");
   assert.ok(y.notes.some(n => /chuỗi/.test(n)));

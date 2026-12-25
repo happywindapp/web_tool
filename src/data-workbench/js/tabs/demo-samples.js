@@ -4,6 +4,8 @@ const DEMOS = {
     json: { name: "broken.json", text: `{\n  // settings\n  name: 'Student forum',\n  "version": 1.0,\n  "active": True,\n  "tags": ["json", "xml" "html",],\n  "owner": { "id": 007, "email": "alice@school.example" }\n  "note": "missing closing quote\n}` },
     xml: { name: "broken.xml", text: `<?xml version="1.0" encoding="UTF-8"?>\n<library>\n<book id=1 code="B01">\n<title>Systems Analysis & Design</title>\n<price>120000\n</book>\n<book id="2" in-stock>\n<title>Database Systems</title>\n</author>\n</book>` },
     html: { name: "broken.html", text: `<!DOCTYPE html><html><head><title>Test page</title></head><body><div class=box><h1>Forum<p>Paragraph 1<p>Paragraph 2 <b>bold <i>italic</b></i><ul><li>Item 1<li>Item 2</ul></span><img src="a.png"></img></div></body></html>` },
+    log: { name: "gateway.log", text: `2026-12-25 10:00:01 INFO [worker-42] order.created payload={"orderId":1234567890123456789,"side":"BUY","price":27.50} took 12ms
+2026-12-25 10:00:02 WARN [worker-42] order.rejected payload={"orderId":1234567890123456790,"reason":"PRICE_LIMIT"}` },
     nested: { name: "log-payload.json", text: `{"event":"order.created","payload":"{\\"orderId\\":12345678901234567890,\\"items\\":[{\\"sku\\":\\"A01\\",\\"qty\\":2}]}","ts":"2026-10-28T09:00:00Z"}` },
   },
   convert: {

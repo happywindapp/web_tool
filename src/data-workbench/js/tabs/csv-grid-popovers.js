@@ -47,7 +47,10 @@ const CsvPopovers = (() => {
     });
   }
 
-  function stats(x, y, colLabel, s) {
+  // read(style) → CsvExtras.colStats; "" = the style guessed from the column.
+  function stats(x, y, colLabel, read, want = "") {
+    const s = read(want);
+    const opt = (v, label) => `<option value="${v}"${s.style === v ? " selected" : ""}>${esc(T(label))}</option>`;
     const numRows = s.numCount
       ? `<div>${esc(T("Số lượng ô số"))}: <b>${I18n.num(s.numCount)}</b></div>`
         + `<div>${esc(T("Tổng"))}: <b>${I18n.num(s.sum)}</b> · ${esc(T("Trung bình"))}: <b>${I18n.num(s.avg)}</b></div>`
@@ -57,8 +60,12 @@ const CsvPopovers = (() => {
       + `<div class="stat-box">`
       + `<div>${esc(T("Tổng hàng"))}: <b>${I18n.num(s.total)}</b> · ${esc(T("Có dữ liệu"))}: <b>${I18n.num(s.nonEmpty)}</b> · ${esc(T("Rỗng"))}: <b>${I18n.num(s.empty)}</b></div>`
       + `<div>${esc(T("Giá trị duy nhất"))}: <b>${I18n.num(s.unique)}</b></div>`
-      + numRows + `</div><div class="row"><button data-a="x">${esc(T("Đóng"))}</button></div>`,
-      p => { p.querySelector('[data-a="x"]').onclick = close; });
+      + numRows + `<div>${esc(T("Cách đọc số"))}: <select data-a="style">${opt("en", "Số: 1,234.5 (EN)")}${opt("vn", "Số: 1.234,5 (VN)")}</select></div>`
+      + (s.ambiguous ? `<div class="warn">${esc(T("Cột có số đọc được theo cả 2 kiểu (vd 27.500) — kiểm tra lại cách đọc."))}</div>` : "") + `</div><div class="row"><button data-a="x">${esc(T("Đóng"))}</button></div>`,
+      p => {
+        p.querySelector('[data-a="x"]').onclick = close;
+        p.querySelector('[data-a="style"]').onchange = e => stats(x, y, colLabel, read, e.target.value);
+      });
   }
 
   function chips(el, filters, labelOf, onRemove) {

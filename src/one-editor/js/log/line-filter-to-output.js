@@ -34,11 +34,15 @@ const LineFilter = (() => {
     return { rows, hits, total: lines.length };
   }
 
-  function run(text, c) {
-    const s = state(c.id), r = filter(text, s);
+  // A large file is scanned whole (BigLogOp) unless its pane says "this part only".
+  async function run(text, c) {
+    const s = state(c.id), src = Docs.get(c.id), big = !!src && (!!src.big || src.bigStart != null);
+    if (big && !s.part) return BigLogOp.filter(src, s, c);
+    const r = filter(text, s), base = big ? await BigFile.base(src) : 0;
+    if (base) r.rows.forEach(x => { if (x.n) x.n += base; });
     const out = r.rows.map(x => x.gap ? "--" : x.t).join("\n") + (r.rows.length ? "\n" : "");
-    return { text: out, notes: [T("{hits} / {total} dòng khớp.", { hits: I18n.num(r.hits), total: I18n.num(r.total) })], view: { kind: "filter", ...r, srcId: c.id, s: { ...s } } };
+    return { text: out, notes: [T("{hits} / {total} dòng khớp.", { hits: I18n.num(r.hits), total: I18n.num(r.total) })], view: { kind: "filter", ...r, srcId: c.id, s: { ...s }, big } };
   }
 
-  return { filter, run, state, save };
+  return { filter, matcher, run, state, save };
 })();

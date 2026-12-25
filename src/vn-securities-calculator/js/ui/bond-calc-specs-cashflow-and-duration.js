@@ -122,7 +122,9 @@ const BondCalcsRiskFlow = (() => {
       const amortStr = String(vals.amortPcts || "").trim();
       let cfs, wal = null;
       if (amortStr) {
-        const pcts = amortStr.split(/[;\n,\s]+/).filter(Boolean).map(x => Num.read(x).value);
+        // Percents with a decimal comma ("12,5") never add up to 100 once cut at every comma.
+        const cut = amortStr.split(/[;\n,\s]+/).filter(Boolean).map(x => Num.read(x).value);
+        const pcts = Math.abs(cut.reduce((a, b) => a + b, 0) - 100) <= 1e-4 ? cut : PasteTable.series(amortStr, "rate").values;
         const am = BondPricing.amortizingCashflows(info, c.params.rate, c.params.par, pcts, c.params.frequency);
         if (am.error) return BondCalcsPricing.failResult(["amortPcts"], { amortPcts: "✖ " + am.error }, ["✖ " + am.error], c.warnings);
         cfs = am.value.rows;

@@ -92,7 +92,7 @@ const EquityCalcsTrading = (() => {
     id: "eq-wac-pnl",
     title: "Giá vốn bình quân & lãi lỗ",
     kw: "wac gia von binh quan lai lo thuc hien chua thuc hien csv danh muc",
-    source: "Thông lệ hạch toán WAC tại CTCK · NĐ 253/2026/NĐ-CP Điều 54",
+    source: "Thông lệ hạch toán WAC tại CTCK · NĐ 253/2026/NĐ-CP Điều 52, 54",
     docRef: "docs/tools/vn-securities-calculator.md#3.2",
     profileSummary: p => T("Phí mặc định mỗi lệnh = {f}", { f: Num.pct(p.brokerFeeRate, 2) }),
     fields: [
@@ -100,6 +100,7 @@ const EquityCalcsTrading = (() => {
       { k: "tradesText", label: "Danh sách giao dịch mua / bán & quyền (bảng hoặc dán CSV)", type: "trades", def: "02/03/2026, BUY, 1000, 20000\n10/03/2026, BUY, 2000, 23000\n25/03/2026, SELL, 1500, 25000", hint: "Hỗ trợ BUY, SELL, DIV_CASH (cổ tức tiền/CP), DIV_STOCK (cổ tức CP/thưởng), RIGHTS (quyền mua). Có thể dán nhiều dòng CSV." },
       { k: "brokerFeeRate", label: "Phí môi giới mặc định (trống = ⚙ Tham số)", type: "pct", opt: true, def: "", profileKey: "brokerFeeRate" },
       { k: "sellTaxRate", label: "Thuế TNCN bán cổ phiếu", type: "pct", def: 0.1 },
+      { k: "divTaxRate", label: "Thuế TNCN cổ tức (tiền mặt; CP cổ tức / thưởng khi bán)", type: "pct", def: 5, hint: "Cổ tức CP / thưởng chưa nộp thuế khi nhận, khi bán mới nộp theo mệnh giá 10.000 đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4). Tổ chức: nhập 0." },
       { k: "marketPrice", label: "Giá thị trường hiện tại (tuỳ chọn)", type: "num", unit: "đ", opt: true, def: 26000 },
       { k: "deductEstSellCost", label: "Trừ phí & thuế bán dự kiến khi tính lãi chưa thực hiện", type: "sel", options: [["no", "Không (theo công thức Q × (P − WAC))"], ["yes", "Có (trừ phí môi giới + thuế bán dự kiến)"]], def: "no" },
     ],
@@ -110,7 +111,7 @@ const EquityCalcsTrading = (() => {
       const profile = (ctx && ctx.profile) || SecApp.profile();
       const brokerFeeRate = resolveOptProfile(vals.brokerFeeRate, profile, "brokerFeeRate", 0.0015);
       const r = EquityFeesWac.wacAndPnl({
-        tradesText: vals.tradesText, brokerFeeRate, sellTaxRate: vals.sellTaxRate,
+        tradesText: vals.tradesText, brokerFeeRate, sellTaxRate: vals.sellTaxRate, divTaxRate: vals.divTaxRate,
         marketPrice: vals.marketPrice, deductEstSellCost: vals.deductEstSellCost === "yes",
         costMethod: vals.costMethod === "fifo" ? "fifo" : "wac",
       });
@@ -122,6 +123,7 @@ const EquityCalcsTrading = (() => {
         ...(v.unrealizedPnl != null ? [R("Lãi / lỗ chưa thực hiện", v.unrealizedPnl, 0, "đ")] : []),
         R("Tổng lãi / lỗ", v.totalPnl, 0, "đ"),
         ...(v.totalDividends > 0 ? [R("Cổ tức tiền thực nhận", v.totalDividends, 0, "đ")] : []),
+        ...(v.divStockTax > 0 ? [R("Thuế khi bán CP cổ tức / thưởng", v.divStockTax, 0, "đ")] : []),
         R("Khối lượng còn nắm giữ", v.holdQty, 0, "CP"),
         R("Tổng giá vốn còn lại", v.totalCost, 0, "đ"),
         R("Tổng phí & thuế đã phát sinh", v.totalFees + v.totalTaxes, 0, "đ"),

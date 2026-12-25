@@ -1,0 +1,11 @@
+  /* Phase 28: SQL check pane. */
+  .pv-sqlck { overflow:auto; background:var(--bg); color:var(--ink); }
+  .sqlck-row { display:flex; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:0; padding:4px 12px; color:var(--ink); white-space:normal; overflow-wrap:anywhere; font-size:calc(13px * var(--ui-k, 1)); }
+  .sqlck-row:hover { background:var(--hover); } .sqlck-n { flex:none; min-width:4em; font-variant-numeric:tabular-nums; }
+  .sqlck-row.error .sqlck-n { color:var(--bad); font-weight:700; } .sqlck-row.warning .sqlck-n, .sqlck-warn { color:var(--warn); font-weight:700; }
+  .pv-sqlck .iv-list { padding:0 0 8px; font:inherit; }
+  .sqlck-h { padding:8px 12px 4px; font-weight:700; font-size:calc(13px * var(--ui-k, 1)); } .sqlck-h:empty { display:none; }
+  .sqlck-cards { padding:0 12px 24px; } .sqlck-card { margin:6px 0 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  .sqlck-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:4px 6px; } .sqlck-top .sqlck-row { flex:1 1 12em; width:auto; padding:4px 6px; font-weight:600; }
+  .sqlck-sql { margin:0; padding:8px 10px; overflow:auto; max-height:40vh; border-top:1px solid var(--line); background:var(--code); border-radius:0 0 6px 6px; font:calc(12.5px * var(--ui-k, 1))/1.5 Consolas, "Cascadia Mono", monospace; user-select:text; }
+  @media (pointer:coarse) { .sqlck-row { padding-block:9px; } .sqlck-top button, .pv-sqlck .sql-actions button, .pv-sqlck select { min-height:36px; } }

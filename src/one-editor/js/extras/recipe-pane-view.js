@@ -13,10 +13,12 @@ const PvRecipe = {
 
     function fillAdd() {
       const groups = {};
-      for (const [id, o] of Object.entries(RecipeOps.OPS)) (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
+      for (const [id, o] of Object.entries(RecipeOps.OPS)) if (id !== "my-op") (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
+      if (MyOps.list().length) { groups.mine = mk("optgroup", "", null, { label: T(MyOps.GROUP) }); MyOps.list().forEach(o => groups.mine.append(mk("option", "", o.name, { value: o.id }))); }
       add.replaceChildren(mk("option", "", T("+ Thêm bước…"), { value: "" }), ...Object.values(groups));
     }
-    add.onchange = () => { const id = add.value; add.value = ""; if (id && v.last) commit([...steps(), RecipeRun.step(id)]); };
+    const ownStep = (id, on = true, args = "") => ({ op: "my-op", on, args: { id, name: MyOps.get(id)?.name || "", args } });
+    add.onchange = () => { const id = add.value; add.value = ""; if (id && v.last) commit([...steps(), MyOps.get(id) ? ownStep(id) : RecipeRun.step(id)]); };
 
     async function fillSaved() {
       const all = await RecipeOp.load();
@@ -37,6 +39,14 @@ const PvRecipe = {
     }
 
     function argInput(s, i, a) {
+      if (a.type === "myop") {
+        const x = mk("select", "", null, { title: T(a.label) }), have = MyOps.get(s.args.id);
+        if (!have) x.append(mk("option", "", "⚠ " + (s.args.name || "?"), { value: "" }));
+        MyOps.list().forEach(o => x.append(mk("option", "", o.name, { value: o.id })));
+        x.value = have ? s.args.id : "";
+        x.onchange = () => { const n = steps(); n[i] = ownStep(x.value, n[i].on, n[i].args.args); commit(n); };
+        return x;
+      }
       if (a.type === "check") { const l = mk("label", "chk"), c = mk("input", "", null, { type: "checkbox", checked: !!s.args[a.k] }); c.onchange = () => { const n = steps(); n[i].args[a.k] = c.checked; commit(n); }; l.append(c, T(a.label)); return l; }
       if (a.type === "select") { const x = mk("select", "", null, { title: T(a.label) }); a.options.forEach(o => x.append(mk("option", "", o, { value: o }))); x.value = s.args[a.k]; x.onchange = () => { const n = steps(); n[i].args[a.k] = x.value; commit(n); }; return x; }
       const x = mk("input", "rc-arg", null, { type: a.type === "secret" ? "password" : "text", value: s.args[a.k] ?? "", placeholder: T(a.label), title: T(a.label), spellcheck: false, autocomplete: "off" });
@@ -60,7 +70,7 @@ const PvRecipe = {
         top.append(grip, on, mk("b", "", (i + 1) + ". " + T(o.label)), mk("span", "rc-state"),
           button("↑", move(-1), T("Lên")), button("↓", move(1), T("Xuống")), button("✖", () => { const n = steps(); n.splice(i, 1); commit(n); }, T("Xoá bước")));
         row.append(top);
-        if (o.args) { const args = mk("div", "rc-args"); o.args.forEach(a => args.append(argInput(s, i, a))); row.append(args); }
+        if (o.args) { const args = mk("div", "rc-args"); o.args.filter(a => a.type !== "hidden").forEach(a => args.append(argInput(s, i, a))); row.append(args); }
         return row;
       }));
       if (!d.steps.length) list.append(mk("div", "rp-none", T("Chưa có bước nào — chọn “+ Thêm bước…” ở thanh trên (vd Từ Base64 → Gunzip → JSON format).")));
@@ -87,6 +97,7 @@ const PvRecipe = {
       p.type.textContent = T("Recipe · {n} bước", { n: v.last ? v.last.steps.length : 0 });
       if (v.last) { v.key = ""; rows(); states(); }
     };
+    v.destroy = MyOps.onChange(() => v.labels());
     // Typing in an arg keeps its box: rows are rebuilt only when the step list itself changed.
     v.show = d => {
       v.last = d;

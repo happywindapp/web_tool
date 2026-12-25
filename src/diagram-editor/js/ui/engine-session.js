@@ -1,8 +1,14 @@
 // Per-engine state: every tab keeps its own draft, history and saved list; #src and #cfg always hold the active engine's content.
 function saveDraft() {
   if ($("src").readOnly) return;
-  const ok = store.set("draft", { code: $("src").value, config: $("cfg").value });
-  if (!ok) flash(T("✖ Không lưu được nháp (trình duyệt chặn hoặc đầy bộ nhớ) — hãy tải file về để giữ bài."), true);
+  const r = DraftStore.save(engine.id, store, $("src").value, $("cfg").value);
+  if (r === "kept") holdFlash(T("Tab khác vừa sửa nháp này — bản của tab đó đã được cất vào Lịch sử."), "warn");
+  if (r === "fail") holdFlash(T("✖ Không lưu được nháp (trình duyệt chặn hoặc đầy bộ nhớ) — hãy tải file về để giữ bài."), "bad");
+}
+
+function loadDraft() {
+  const d = DraftStore.load(engine.id, store, { code: engine.samples[engine.firstSample][1], config: engine.defaultConfig });
+  $("src").value = d.code; $("cfg").value = d.config;
 }
 
 function syncControls() {
@@ -77,14 +83,12 @@ function switchEngine(id, run = true) {
   renderSeq++;
   engine = ENGINES[id]; store = EngineStore.of(id);
   EngineStore.ui.set("tab", id);
-  const draft = store.get("draft", null);
   $("src").readOnly = $("cfg").readOnly = false;
-  $("src").value = draft?.code ?? engine.samples[engine.firstSample][1];
-  $("cfg").value = draft?.config || engine.defaultConfig;
+  loadDraft();
   fileName = ""; $("fname").textContent = "";
   $("stage").replaceChildren(); $("stage").classList.remove("stale");
   $("view").style.backgroundColor = lastBg = "#ffffff";
-  report("", "muted"); flash("");
+  report("", "muted"); if (Date.now() > heldUntil) flash("");
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
   saved?.forget();

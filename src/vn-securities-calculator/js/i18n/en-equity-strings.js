@@ -50,13 +50,14 @@ I18n.add({
   "Chu kỳ thanh toán T+n phải là số nguyên từ 0 đến 10.": "Settlement cycle T+n must be an integer from 0 to 10.",
   "Khối lượng {q} cổ phiếu thuộc lô lẻ (1–99 CP).": "Quantity of {q} shares is an odd lot (1–99 shares).",
   "Khối lượng {q} cổ phiếu không chia hết cho lô chẵn 100 CP.": "Quantity of {q} shares is not a multiple of the 100-share board lot.",
-  "Phí môi giới ({b}) nhỏ hơn phí giao dịch Sở ({e}).": "Brokerage fee ({b}) is lower than the exchange fee ({e}).",
+  "Phí môi giới ({b}) thấp hơn phí giao dịch Sở ({e}): đang tính theo phí Sở, vì CTCK vẫn phải nộp khoản này cho Sở.": "Brokerage fee ({b}) is lower than the exchange fee ({e}): the exchange fee is used, because the broker still has to pay it to the exchange.",
   "Giá mua {p} đ không khớp bước giá khớp lệnh ({t} đ); chỉ áp dụng nếu là giao dịch thỏa thuận.": "Buy price {p} VND does not match the order-matching tick ({t} VND); valid for put-through trades only.",
   "Giá bán {p} đ không khớp bước giá khớp lệnh ({t} đ); chỉ áp dụng nếu là giao dịch thỏa thuận.": "Sell price {p} VND does not match the order-matching tick ({t} VND); valid for put-through trades only.",
   "Ngày giao dịch chưa đúng định dạng dd/mm/yyyy.": "Trade date must use dd/mm/yyyy format.",
   "Năm của ngày thanh toán {d} nằm ngoài bảng nghỉ chính thức 2025–2027 (lịch dự kiến*).": "Settlement date {d} falls outside the official 2025–2027 holiday table (estimated schedule*).",
   "Phí Sở quy định cho {m} là {r} (QĐ 1541/QĐ-BTC); {note}": "Statutory exchange fee for {m} is {r} (Decision 1541/QD-BTC); {note}",
   "đã nằm trong phí môi giới CTCK.": "included in the brokerage fee.",
+  "cao hơn phí môi giới nên dùng mức này.": "above the brokerage fee, so this rate is used.",
   "tính cộng thêm ngoài phí môi giới.": "charged in addition to the brokerage fee.",
   "Chiều mua: Giá trị = {q} × {p} = {g} đ; Phí GD = {f} đ (trong đó phí Sở = {e} đ){o}; Tổng tiền trả = {n} đ.": "Buy leg: Value = {q} × {p} = {g} VND; Trading fee = {f} VND (incl. exchange fee {e} VND){o}; Total payable = {n} VND.",
   " + phí khác {x} đ": " + other fees {x} VND",
@@ -88,7 +89,8 @@ I18n.add({
   "Giá phát hành quyền mua phải lớn hơn hoặc bằng 0.": "Rights subscription price must be 0 or greater.",
   "Giá điều chỉnh ra ≤ 0 — kiểm tra lại cổ tức tiền và giá đóng cửa.": "Adjusted price is ≤ 0 — check cash dividend and previous closing price.",
   "P_adj = (P − D_tiền + P_R × r) / (1 + s + t + r)": "P_adj = (P − D_cash + P_R × r) / (1 + s + t + r)",
-  "Giá phát hành quyền mua ({pr} đ) cao hơn giá điều chỉnh ({pa} đ) — quyền mua không có giá trị nội tại.": "Rights subscription price ({pr} VND) exceeds adjusted price ({pa} VND) — rights have no intrinsic value.",
+  "P_R = {pr} đ không thấp hơn giá đã điều chỉnh các quyền khác ({pb} đ) ⇒ Sở không điều chỉnh theo quyền mua, lấy r = 0.": "P_R = {pr} VND is not below the price adjusted for the other entitlements ({pb} VND) ⇒ the exchange makes no rights adjustment, so r = 0.",
+  "Giá phát hành quyền mua ({pr} đ) không thấp hơn giá đã điều chỉnh các quyền khác ({pb} đ): Sở không điều chỉnh giá tham chiếu theo quyền mua này và quyền mua không có giá trị nội tại.": "Rights subscription price ({pr} VND) is not below the price adjusted for the other entitlements ({pb} VND): the exchange does not adjust the reference price for this rights issue, and the rights have no intrinsic value.",
   "Giá trị quyền trên 1 CP mới = P_adj − P_R = {a} đ; trên 1 CP cũ = × r = {b} đ; cần {k} quyền để mua 1 CP mới.": "Right value per new share = P_adj − P_R = {a} VND; per old share = × r = {b} VND; {k} rights needed per new share.",
   "Bước giá vùng điều chỉnh trên {ex}: {t} đ ⇒ giá làm tròn về bước gần nhất = {r} đ; biên độ ±{b} ⇒ Trần {c} đ / Sàn {fl} đ.": "Tick size on {ex}: {t} VND ⇒ nearest tick-rounded price = {r} VND; band ±{b} ⇒ Ceiling {c} VND / Floor {fl} VND.",
   "Tắt làm tròn bước giá trên {ex} (bước {t} đ): dùng giá thô {r} đ với biên độ ±{b} ⇒ Trần {c} đ / Sàn {fl} đ.": "Tick rounding disabled on {ex} (tick {t} VND): using raw price {r} VND with ±{b} band ⇒ Ceiling {c} VND / Floor {fl} VND.",
@@ -138,7 +140,7 @@ I18n.add({
   "Thuế TNCN khấu trừ tại nguồn ({r}) = {tx} đ ⇒ Tiền thực nhận = {n} đ.": "Withholding PIT ({r}) = {tx} VND ⇒ Net cash received = {n} VND.",
   "Tỷ suất cổ tức tại thị giá {mp} đ: trước thuế = {gy}, sau thuế = {ny}.": "Dividend yield at {mp} VND market price: pre-tax = {gy}, after-tax = {ny}.",
   "Cổ tức bằng cổ phiếu ({sr}): {q} × {sr} = {ex} ⇒ nhận {ni} CP mới, phần lẻ {fr} CP.": "Stock dividend ({sr}): {q} × {sr} = {ex} ⇒ {ni} new shares, fractional {fr} shares.",
-  "Cổ tức bằng cổ phiếu chưa nộp thuế khi nhận; khi bán chịu 0,1% thuế chuyển nhượng + 5% thuế đầu tư vốn theo quy định khấu trừ của CTCK.": "Stock dividends are not taxed upon receipt; upon sale they incur 0.1% transfer tax + 5% capital investment tax per brokerage withholding rules.",
+  "Cổ tức bằng cổ phiếu chưa nộp thuế khi nhận. Khi bán {q} CP này, ngoài 0,1% thuế chuyển nhượng phải nộp thêm {r} thuế đầu tư vốn tính trên mệnh giá, khoảng {x} đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4).": "Stock dividends are not taxed on receipt. Selling these {q} shares adds {r} investment-income tax on par value, about {x} VND, on top of the 0.1% transfer tax (Decree 253/2026 Art. 52.4).",
 
   // UI: Trading calcs
   "HOSE — Cổ phiếu (phí Sở 0,027%)": "HOSE — Stocks (0.027% exchange fee)",
@@ -186,7 +188,7 @@ I18n.add({
 
   // UI: WAC & P&L
   "Giá vốn bình quân & lãi lỗ": "Average cost (WAC) & P&L",
-  "Thông lệ hạch toán WAC tại CTCK · NĐ 253/2026/NĐ-CP Điều 54": "Brokerage WAC accounting convention · Decree 253/2026/ND-CP Art. 54",
+  "Thông lệ hạch toán WAC tại CTCK · NĐ 253/2026/NĐ-CP Điều 52, 54": "Brokerage WAC accounting convention · Decree 253/2026/ND-CP Art. 52, 54",
   "Phí mặc định mỗi lệnh = {f}": "Default fee per trade = {f}",
   "Danh sách giao dịch mua / bán (nhập bảng hoặc dán CSV)": "Buy / sell trade ledger (table or CSV paste)",
   "Có thể sửa trực tiếp từng ô trong bảng hoặc bấm \"Dán / Sửa CSV\" để dán nhiều dòng từ Excel/sổ lệnh.": "Edit cells directly in the table or click \"Paste / Edit CSV\" to paste multiple rows from Excel or an order book.",

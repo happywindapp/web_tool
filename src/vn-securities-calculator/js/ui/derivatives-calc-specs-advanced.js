@@ -13,7 +13,7 @@ const DerivCalcsAdvanced = (() => {
       { k: "notionalYield", label: "Lãi suất danh nghĩa chuẩn (HNX = 5%)", type: "pct", def: 5 },
       { k: "repoRate", label: "Lãi suất repo tài trợ (/năm)", type: "pct", def: 4 },
       { k: "daysToDelivery", label: "Số ngày đến ngày giao nhận", type: "num", unit: "ngày", def: 45 },
-      { k: "bondsText", label: "Danh sách TPCP đủ điều kiện (Mã, Coupon%, Năm còn lại, Giá sạch)", type: "series", def: "GB05A, 5.5, 4.8, 109800\nGB05B, 4.5, 5.2, 103200\nGB05C, 6.2, 4.5, 112600", placeholder: "Mỗi dòng: Mã TP, Coupon%, Kỳ hạn còn lại (năm), Giá sạch (đ)" },
+      { k: "bondsText", label: "Danh sách TPCP đủ điều kiện (Mã, Coupon%, Năm còn lại, Giá sạch)", type: "series", table: true, def: "GB05A, 5.5, 4.8, 109800\nGB05B, 4.5, 5.2, 103200\nGB05C, 6.2, 4.5, 112600", placeholder: "Mỗi dòng: Mã TP, Coupon%, Kỳ hạn còn lại (năm), Giá sạch (đ)" },
     ],
     defaults: () => defaults(cfCtdSpec),
     renderInput: (box, vals, onChange, ctx) => renderForm(box, cfCtdSpec, vals, onChange, ctx),

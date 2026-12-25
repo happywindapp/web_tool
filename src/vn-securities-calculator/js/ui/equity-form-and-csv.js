@@ -56,15 +56,13 @@ const EquityForm = (() => {
     return { wrap, el };
   }
 
-  function rowsToCsv(rows) {
-    return rows.map(r => [r.date || "", r.side, r.qty, r.price, r.fee ? r.fee : ""].filter((x, i) => i < 4 || x !== "").join(", ")).join("\n");
-  }
+  const rowsToCsv = rows => PasteTable.join(rows.map(r => [r.date, r.side, r.qty, r.price, ...(r.fee ? [r.fee] : [])]));
 
   function parseTableRows(text) {
     const parsed = EquityFeesWac.parseTradesText(text);
     if (parsed.error) return null;
     return parsed.trades.map(t => ({
-      date: t.date || "", side: t.side, qty: String(t.qty), price: String(t.price),
+      date: t.date || "", side: t.side, qty: PasteTable.text(t.qty), price: PasteTable.text(t.price),
       fee: t.feeRate != null ? Num.plain(t.feeRate * 100) + "%" : "",
     }));
   }
@@ -95,6 +93,9 @@ const EquityForm = (() => {
 
     let rows = parseTableRows(ta.value);
     ta.hidden = rows !== null;
+    // While the pasted text cannot be read, editing the old grid would overwrite it.
+    const lockGrid = on => { scroll.inert = addBtn.disabled = on; };
+    lockGrid(!rows && Boolean(ta.value.trim()));
 
     function syncFromRows() {
       const text = rowsToCsv(rows);
@@ -149,8 +150,9 @@ const EquityForm = (() => {
     csvBtn.onclick = () => { ta.hidden = !ta.hidden; if (!ta.hidden) ta.focus(); };
     ta.addEventListener("input", () => {
       vals[f.k] = ta.value;
-      const parsed = parseTableRows(ta.value);
+      const parsed = ta.value.trim() ? parseTableRows(ta.value) : [];
       if (parsed) { rows = parsed; drawRows(); }
+      lockGrid(!parsed);
       onChange();
     });
 
@@ -341,7 +343,7 @@ const EquityForm = (() => {
     const out = typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : defaults(spec);
     if (!raw || typeof raw !== "object") return out;
     for (const f of spec.fields || []) {
-      const x = raw[f.k], cap = f.type === "trades" || f.type === "multiline" ? 8000 : 120;
+      const x = raw[f.k], cap = f.type === "trades" || f.type === "multiline" ? 200000 : 120;
       if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
       else if (f.type === "date" || f.type === "text" || f.type === "trades" || f.type === "multiline") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
       else if (typeof x === "number" && Number.isFinite(x)) out[f.k] = x;
@@ -353,5 +355,5 @@ const EquityForm = (() => {
   const resolveOptProfile = (raw, profile, key, fallback) => (raw === "" || raw == null ? (profile && Number.isFinite(profile[key]) ? profile[key] : fallback) : raw);
   const failRes = (badField, msg) => ({ results: [], steps: [], formula: [], errors: ["✖ " + msg], warnings: [], badFields: badField ? [badField] : [], fieldErrors: badField ? { [badField]: "✖ " + msg } : {} });
 
-  return { defaults, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes };
+  return { defaults, rowsToCsv, parseTableRows, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes };
 })();

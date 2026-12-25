@@ -48,6 +48,7 @@ function loadWithBondTab(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/app/pasted-table-cells-and-numbers.js",
     "js/bond/day-count-conventions.js",
     "js/bond/coupon-schedule.js",
     "js/bond/accrued-interest-and-price-yield.js",
@@ -189,6 +190,36 @@ test("error demos flag exact badFields with ✖ messages", () => {
   // Bad coupon line in horizon calc
   const r3 = byId["bond-horizon"].run({ ...M.Calc.defaults(byId["bond-horizon"]), couponsText: "99/99/2026  3000" });
   assert.ok(r3.errors.length > 0 && r3.badFields.includes("couponsText"));
+});
+
+test("coupon lines and amortizing percents read 3,000 and 12,5 alike in VI and EN", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithBondTab({ lang });
+    const amounts = (text, dirty) => [...M.BondCalcsFloatHorizon.parseCouponLines(text, dirty).coupons].map(c => c.amount);
+    assert.deepEqual(amounts("01/07/2026\t3,000\n01/01/2027\t3.000", 100000), [3000, 3000], lang);
+    assert.deepEqual(amounts("01/07/2026  3000", 100000), [3000], lang);
+    assert.deepEqual(amounts("01/07/2026  3,125", 101.5), [3.125], `${lang}: prices per 100 use decimals`);
+    for (const bad of ["01/07/2026\t3000\t150", "01/07/2026 3000 5%", "01/07/2026\t3,000 - 5%", "01/07/2026\t01/01/2027\t3000"])
+      assert.equal(M.BondCalcsFloatHorizon.parseCouponLines(bad, 100000).errors.length, 1, `${lang} ${bad}: two values are not glued into one amount`);
+    const run = amortPcts => { const c = M.SecApp.tabs()[0].calcs.find(x => x.id === "bond-cashflow"); return c.run({ ...M.Calc.defaults(c), amortPcts }); };
+    const good = run("0, 25, 25, 25, 25");
+    assert.equal(good.errors.length, 0, good.errors.join());
+    assert.deepEqual([...run("0; 12,5; 37,5; 25; 25").extra.rows].map(r => r.principal), [0, 12500, 37500, 25000, 25000], lang);
+    assert.deepEqual([...run("0, 12,5, 37,5, 25, 25").extra.rows].map(r => r.principal), [0, 12500, 37500, 25000, 25000], lang);
+  }
+});
+
+test("fixed period rates of a floater read 9,2 and 9.2 alike in VI and EN, with 4 decimals kept", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithBondTab({ lang });
+    const field = M.SecApp.tabs()[0].calcs.find(x => x.id === "bond-floating").fields.find(x => x.k === "periodRates");
+    for (const text of ["9,2  8,8", "9.2, 8.8", "9,2, 8,8", "9.2; 8.8", "9.200 8,800"]) {
+      assert.deepEqual([...M.BondForm.storedVal(field, text)], [9.2, 8.8], `${lang} ${text}`);
+    }
+    assert.deepEqual([...M.BondForm.storedVal(field, "5,7375 5.6250")], [5.7375, 5.625], lang);
+    assert.equal(M.BondForm.storedVal(field, " "), "");
+    assert.equal(M.BondForm.storedVal(field, "9,2 abc"), "9,2 abc", "unreadable text stays as typed and is flagged");
+  }
 });
 
 test("BondForm.buildCsv respects locale separator, UTF-8 BOM, negative numbers, and formula guard", () => {

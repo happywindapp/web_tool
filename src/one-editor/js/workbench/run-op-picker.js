@@ -6,6 +6,7 @@ const RunOp = (() => {
   const ENV_NAME = /(^|[\\/])\.env(\.[\w-]+)*$|\.env$/i;
   // Dev tools by content (first 4 KB) in tabs whose language does not say it: curl, PEM, OpenAPI, a .http request.
   const HEAD_LANGS = new Set(["Plain Text", "Shell", "PowerShell", "YAML", "JSON"]);
+  const PLAN_LANGS = new Set(["XML", "JSON", "Plain Text", "SQL", "Log"]);
   const BY_HEAD = [
     [/^\s*curl(?:\.exe)?\s/i, "curl-convert"],
     [/^\s*\{\s*"log"\s*:\s*\{/, "har"],
@@ -25,6 +26,7 @@ const RunOp = (() => {
     if (bin === "sqlite") return "sql-query";
     if (bin === "xlsx" || bin === "docx") return "office";
     const lang = Docs.effectiveLang(doc);
+    if (PLAN_LANGS.has(lang) && PasteDetect.planOf(doc.state ? doc.state.sliceDoc(0, 4096) : doc.text.slice(0, 4096))) return "sql-plan";
     if (HEAD_LANGS.has(lang)) { const head = doc.state ? doc.state.sliceDoc(0, 4096) : doc.text.slice(0, 4096), hit = BY_HEAD.find(([re]) => re.test(head)); if (hit) return hit[1]; }
     if (Object.hasOwn(BY_LANG, lang)) return BY_LANG[lang];
     if (lang === "Properties files" && ENV_NAME.test(Docs.root(doc).name || "")) return "env-compare";
@@ -36,7 +38,8 @@ const RunOp = (() => {
 
   function of(doc) {
     if (doc.kind === "output" && doc.link && OutputOps.get(doc.link.op)) return doc.link.op;
-    return picked.get(keyOf(doc)) || suggest(doc);
+    const own = picked.get(keyOf(doc));
+    return OutputOps.get(own) ? own : suggest(doc);
   }
 
   const pick = (doc, op) => { if (doc && OutputOps.get(op)) picked.set(keyOf(doc), op); };

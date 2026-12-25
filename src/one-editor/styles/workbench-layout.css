@@ -63,6 +63,7 @@
   .ic { width:calc(15px * var(--ui-k, 1)); height:calc(15px * var(--ui-k, 1)); vertical-align:-2.5px; flex:none; pointer-events:none; }
   .ic-sm { width:calc(13px * var(--ui-k, 1)); height:calc(13px * var(--ui-k, 1)); vertical-align:-2px; }
   .activity button .ic { display:block; margin:0 auto; width:calc(18px * var(--ui-k, 1)); height:calc(18px * var(--ui-k, 1)); }
+  [data-act="guide"] .act-badge { min-width:9px; width:9px; height:9px; padding:0; top:3px; right:4px; font-size:0; }
   .act-badge { position:absolute; top:0; right:1px; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:var(--acc); color:#fff; box-shadow:0 0 0 1.5px var(--gut);
     font:600 9.5px/15px system-ui, sans-serif; text-align:center; pointer-events:none; }
   .activity button.on { background:color-mix(in srgb, var(--acc) 20%, transparent); box-shadow:inset 0 -2px 0 var(--acc); }

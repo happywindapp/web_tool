@@ -141,7 +141,7 @@ const TextFormatMenus = (() => {
     const doc = Docs.get(g.active);
     below(btn, [
       TabMenu.entry(T("🌐 Xuất HTML độc lập (.html)"), "", () => TextExport.downloadHtml(doc)),
-      TabMenu.entry(T("📘 Xuất tài liệu Word (.doc)"), "", () => TextExport.downloadWord(doc)),
+      TabMenu.entry(T("📘 Xuất tài liệu Word (.docx)…"), "", () => PowerTools.use(() => DocxExport.open(doc))),
       TabMenu.entry(T("📝 Xuất Markdown (.md)"), "", () => TextExport.downloadMd(doc)),
       TabMenu.entry(T("📄 Xuất văn bản thuần (.txt — bỏ định dạng)"), "", () => TextExport.downloadPlain(doc)),
       TabMenu.entry(T("⬇ Tải xuống file gốc (giữ đuôi & bảng mã)"), "", () => { Views.focus(g.i); ExportActions.download(false); }),

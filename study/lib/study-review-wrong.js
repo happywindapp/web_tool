@@ -1,25 +1,7 @@
-// Phiên ôn câu sai toàn cục: gộp câu đến hạn của mọi môn + câu củng cố (3 → 7 ngày), ghi kết quả về từng môn.
+// Phiên ôn câu sai toàn cục: gộp câu đến hạn của mọi môn + câu củng cố (3 → 7 ngày), câu trùng giữa các môn chỉ hỏi 1 lần và ghi kết quả về từng môn.
 const ReviewWrong = (() => {
   const { el } = ReviewCommon, SP = StudyProgress;
-  const REVIEW_LOG_KEY = "study.hub.reviewLog";
-  let root, queue = [], idx = 0, right = 0, cleared = 0, countedSession = false, params;
-
-  const pad = n => String(n).padStart(2, "0");
-  const todayKey = (now = Date.now()) => { const d = new Date(now); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-
-  function logReviewAnswer(now) {
-    try {
-      const raw = JSON.parse(localStorage.getItem(REVIEW_LOG_KEY) || "{}");
-      const log = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-      const k = todayKey(now);
-      const cur = log[k] && typeof log[k] === "object" ? log[k] : { attempts: 0, answered: 0 };
-      if (!countedSession) { cur.attempts = (Number(cur.attempts) || 0) + 1; countedSession = true; }
-      cur.answered = (Number(cur.answered) || 0) + 1;
-      log[k] = cur;
-      const keys = Object.keys(log).sort().slice(-30);
-      localStorage.setItem(REVIEW_LOG_KEY, JSON.stringify(Object.fromEntries(keys.map(x => [x, log[x]]))));
-    } catch { /* ignore */ }
-  }
+  let root, queue = [], idx = 0, right = 0, cleared = 0, countedSession = false, params, nextBtn = null, keysOn = false;
 
   function readWrongOrHistory(slug, now) {
     const wkey = `study.${slug}.wrong`, raw = SP.readWrongMap(wkey);
@@ -30,47 +12,74 @@ const ReviewWrong = (() => {
     } catch { return {}; }
   }
 
-  async function buildQueue({ code, all, n }) {
-    const now = Date.now(), items = [];
-    for (const slug of ReviewCommon.slugsWithData().filter(s => !code || s === code.toLowerCase())) {
-      const wkey = `study.${slug}.wrong`, wmap = readWrongOrHistory(slug, now), srs = SP.readSrs(wkey);
-      for (const [k, v] of Object.entries(wmap)) if (v && v.miss > 0 && (all || SP.isDue(v, now))) items.push({ slug, k, kind: "wrong", miss: v.miss });
-      for (const [k, v] of Object.entries(srs)) if (!wmap[k] && (all || (v.dueAt || 0) <= now)) items.push({ slug, k, kind: "srs", miss: 0, step: v.step || 0 });
+  // So đáp án đúng, bỏ qua khác biệt hoa thường, khoảng trắng, dấu câu nhưng giữ dấu tiếng Việt và ký hiệu so sánh.
+  const answerKey = q => String(q.options[q.answer]).toLowerCase().normalize("NFC").replace(/[−–]/g, "-").replace(/[^\p{L}\p{N}<>≤≥=+\-%/]+/gu, "");
+
+  // Cùng lời dẫn nhưng đáp án đúng khác nhau giữa các môn (vd "Phát biểu nào sau đây đúng?") là câu khác, phải hỏi riêng.
+  function splitByAnswer({ k, entries }, banks) {
+    const groups = new Map();
+    for (const e of entries) {
+      const code = ReviewCommon.codeOf(e.slug), q = banks[code]?.get(k);
+      if (!q) continue;
+      const a = answerKey(q), g = groups.get(a);
+      if (g) { g.entries.push(e); g.codes.push(code); } else groups.set(a, { k, q, entries: [e], codes: [code], kind: e.kind, miss: e.miss });
     }
-    items.sort((a, b) => (b.miss - a.miss) || (Math.random() - 0.5));
-    const picked = items.slice(0, n), banks = {};
-    await Promise.all([...new Set(picked.map(i => ReviewCommon.codeOf(i.slug)))].map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
-    return { queue: picked.filter(i => { i.q = banks[ReviewCommon.codeOf(i.slug)]?.get(i.k); return i.q; }), total: items.length };
+    return [...groups.values()];
   }
 
-  function apply(it, ok) {
-    const wkey = `study.${it.slug}.wrong`, now = Date.now();
-    logReviewAnswer(now);
-    const map = readWrongOrHistory(it.slug, now);
-    if (it.kind === "wrong") {
-      const before = map[it.k]?.streak || 0, done = SP.bump(map, it.k, ok, now);
-      SP.saveWrongMap(wkey, map);
-      if (!ok) return "✗ Sai — câu quay lại danh sách cần ôn.";
-      if (done) { cleared++; return `✓ Đã khắc phục! Hẹn củng cố sau ${SP.REINFORCE_DAYS[0]} ngày.`; }
-      return (map[it.k]?.streak || 0) > before ? "✓ Đúng lần 1/2 — hẹn ôn lại từ ngày mai." : "✓ Đúng (câu chưa đến hạn nên chưa tính).";
+  async function buildQueue({ code, all, n }) {
+    const now = Date.now(), byKey = new Map();
+    const add = (k, e) => { if (byKey.has(k)) byKey.get(k).push(e); else byKey.set(k, [e]); };
+    for (const slug of ReviewCommon.slugsWithData().filter(s => !code || s === code.toLowerCase())) {
+      const wkey = `study.${slug}.wrong`, wmap = readWrongOrHistory(slug, now), srs = SP.readSrs(wkey);
+      for (const [k, v] of Object.entries(wmap)) if (v && v.miss > 0 && (all || SP.isDue(v, now))) add(k, { slug, kind: "wrong", miss: v.miss });
+      for (const [k, v] of Object.entries(srs)) if (!wmap[k] && (all || (v.dueAt || 0) <= now)) add(k, { slug, kind: "srs", miss: 0 });
     }
-    const res = SP.answerReinforce(wkey, it.k, ok, now);
-    if (!ok) { SP.bump(map, it.k, false, now); SP.saveWrongMap(wkey, map); return "✗ Sai — câu quay lại danh sách cần ôn."; }
-    if (res === "done") { cleared++; return "✓ Hoàn tất vòng củng cố."; }
-    if (res === "next") return `✓ Đúng — hẹn củng cố lần cuối sau ${SP.REINFORCE_DAYS[1]} ngày.`;
-    return "✓ Đúng (chưa đến hạn củng cố).";
+    const items = [...byKey].map(([k, entries]) => {
+      entries.sort((a, b) => b.miss - a.miss);
+      return { k, entries, miss: entries[0].miss };
+    });
+    items.sort((a, b) => (b.miss - a.miss) || (Math.random() - 0.5));
+    const picked = items.slice(0, n), banks = {};
+    await Promise.all([...new Set(picked.flatMap(i => i.entries.map(e => ReviewCommon.codeOf(e.slug))))].map(async c => { banks[c] = await ReviewCommon.loadBank(c); }));
+    return { queue: picked.flatMap(i => splitByAnswer(i, banks)), total: items.length };
+  }
+
+  function applyEntry(k, e, ok, now) {
+    const wkey = `study.${e.slug}.wrong`, map = readWrongOrHistory(e.slug, now);
+    const res = e.kind === "srs" ? SP.answerReinforce(wkey, k, ok, now) : null;
+    if (!ok) { SP.bump(map, k, false, now); SP.saveWrongMap(wkey, map); return { msg: "✗ Sai — câu quay lại danh sách cần ôn." }; }
+    if (e.kind === "srs") {
+      if (res === "done") return { done: true, msg: "✓ Hoàn tất vòng củng cố." };
+      return { msg: res === "next" ? `✓ Đúng — hẹn củng cố lần cuối sau ${SP.REINFORCE_DAYS[1]} ngày.` : "✓ Đúng (chưa đến hạn củng cố)." };
+    }
+    const before = map[k]?.streak || 0, done = SP.bump(map, k, true, now);
+    SP.saveWrongMap(wkey, map);
+    if (done) return { done, msg: `✓ Đã khắc phục! Hẹn củng cố sau ${SP.REINFORCE_DAYS[0]} ngày.` };
+    return { msg: (map[k]?.streak || 0) > before ? "✓ Đúng lần 1/2 — hẹn ôn lại từ ngày mai." : "✓ Đúng (câu chưa đến hạn nên chưa tính)." };
+  }
+
+  // Lời nhắn lấy theo môn sai câu này nhiều nhất (entries[0]).
+  function apply(it, ok) {
+    const now = Date.now(), results = it.entries.map(e => applyEntry(it.k, e, ok, now));
+    StudyActivity.record({ ts: now, attempts: countedSession ? 0 : 1, answered: 1 });
+    countedSession = true;
+    if (results.some(r => r.done)) cleared++;
+    return results[0].msg;
   }
 
   function show() {
     if (idx >= queue.length) return summary();
     const it = queue[idx], q = it.q;
     const card = el("div", "card"), head = el("div", "q-head");
-    head.append(el("span", "q-no", `Câu ${idx + 1}/${queue.length}`), el("span", "chip", ReviewCommon.codeOf(it.slug)), el("span", "chip", q.topic || ""),
+    head.append(el("span", "q-no", `Câu ${idx + 1}/${queue.length}`), ...it.codes.map(c => el("span", "chip", c)), el("span", "chip", q.topic || ""),
       el("span", "tag " + (it.kind === "wrong" ? "fail" : "muted"), it.kind === "wrong" ? `Sai ${it.miss}×` : "Củng cố"));
-    head.append(StudyBookmarks.button(it.slug, q));
+    head.append(StudyBookmarks.button(it.entries[0].slug, q));
     card.append(head, el("p", "q-text", q.q));
-    const feedback = el("div", "feedback"), nextBtn = el("button", "main lg", idx + 1 >= queue.length ? "Xem kết quả" : "Câu tiếp →");
+    const feedback = el("div", "feedback");
+    nextBtn = el("button", "main lg", idx + 1 >= queue.length ? "Xem kết quả" : "Câu tiếp →");
     nextBtn.hidden = true; nextBtn.onclick = () => { idx++; show(); };
+    const order = [...q.options.keys()];
     const box = ReviewCommon.optionsList(q, o => {
       const ok = o === q.answer;
       if (ok) right++;
@@ -80,9 +89,17 @@ const ReviewWrong = (() => {
       const ex = ReviewCommon.explainBox(q);
       card.append(...[feedback, ex, nextBtn].filter(Boolean));
       nextBtn.hidden = false; nextBtn.focus();
-    });
-    card.append(box);
+    }, ReviewCommon.keepOrder(q) ? order : ReviewCommon.shuffle(order));
+    card.append(box, el("p", "muted kb-hint", "Phím 1, 2, 3… hoặc A, B, C… chọn đáp án; Enter hoặc → sang câu tiếp."));
     root.replaceChildren(card);
+  }
+
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowRight") { if (nextBtn?.isConnected && !nextBtn.hidden) nextBtn.click(); return; }
+    if (e.key.length !== 1) return;
+    const k = e.key.toUpperCase(), i = /[1-6]/.test(k) ? +k - 1 : ReviewCommon.LETTERS.indexOf(k);
+    root.querySelectorAll("button.opt:not(:disabled)")[i]?.click();
   }
 
   function summary() {
@@ -97,6 +114,7 @@ const ReviewWrong = (() => {
 
   async function start(rootEl, p) {
     root = rootEl; params = p; idx = right = cleared = 0; countedSession = false;
+    if (!keysOn) { keysOn = true; document.addEventListener("keydown", onKey); }
     root.replaceChildren(el("p", "muted", "Đang tải câu hỏi cần ôn…"));
     const r = await buildQueue(p);
     queue = r.queue;
@@ -113,5 +131,5 @@ const ReviewWrong = (() => {
     show();
   }
 
-  return { start, buildQueue };
+  return { start, buildQueue, apply };
 })();

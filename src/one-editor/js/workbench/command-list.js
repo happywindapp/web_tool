@@ -6,6 +6,8 @@ function registerOneEditorCommands() {
 
   C("palette", "Command Palette — mọi lệnh", ["Ctrl+Shift+p", "F1"], () => QuickPick.open(">"));
   C("settings", "Cài đặt — mọi cài đặt của One Editor (tab ⚙)", "Ctrl+,", () => SettingsTab.open());
+  C("guide", "Tôi muốn…: tìm theo việc cần làm (📖)", null, () => GuideTab.open());
+  C("whatsNew", "Có gì mới trong One Editor (📖)", null, () => GuideTab.open({ group: "news", q: "" }));
   C("quickOpen", "Mở nhanh tab / ghi chú / file", "Ctrl+p", () => QuickPick.open(""));
   C("gotoLine", "Tới dòng…", "Ctrl+g", () => QuickPick.open(":"), hasDoc);
   C("gotoSymbol", "Tới symbol (hàm, class, tiêu đề)…", ["Ctrl+r", "Ctrl+Shift+o"], () => QuickPick.open("@"), hasDoc);
@@ -69,6 +71,9 @@ function registerOneEditorCommands() {
   C("folderCompare", "Explorer: so sánh 2 panel (folder View 1 ⇄ View 2) + đồng bộ 1 chiều", null, () => FileTools.panels());
   C("exportFile", "Xuất: tải xuống (giữ đuôi gốc)", null, () => ExportActions.download(false), hasDoc);
   C("exportTxt", "Xuất: tải xuống dạng .txt", null, () => ExportActions.download(true), hasDoc);
+  C("exportXlsx", "Xuất: Excel (.xlsx) — CSV / TSV / JSON-mảng / bảng Markdown", null, () => PowerTools.use(() => XlsxOut.tab()), hasDoc);
+  C("exportXlsxStop", "Xuất: dừng tạo file Excel", null, () => XlsxOut.stop(), () => typeof XlsxOut !== "undefined" && XlsxOut.busy);
+  C("exportWordStop", "Xuất: dừng xuất Word", null, () => DocxExport.stop(), () => typeof DocxExport !== "undefined" && DocxExport.busy);
   C("exportPrint", "Xuất: in (chỉ nội dung tab, preview Markdown in phần đã vẽ)", null, ExportActions.print, hasDoc);
   C("exportHtml", "Xuất: chép dạng HTML giữ màu highlight (vùng chọn hoặc cả tab)", null, ExportActions.copyHtml, hasDoc);
   C("wrap", "Bật / tắt xuống dòng mềm", "Alt+z", () => A.setWrap(!CmSetup.settings.wrap));

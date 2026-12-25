@@ -8,9 +8,12 @@ const Backup = (() => {
     let done = null;
     try { done = JSON.parse(sessionStorage.getItem(DONE) || "null"); sessionStorage.removeItem(DONE); } catch { /* blocked storage: no message */ }
     if (done) { StatusBar.msg(T("⬆ Đã nhập profile: {n} ghi chú, {s} cài đặt.", { n: I18n.num(+done.notes || 0), s: I18n.num(+done.prefs || 0) }), "good"); return; }
-    if (Prefs.get("backupRemind", false) !== true) return;
-    const last = +Prefs.get("backupLast", 0) || 0, days = Math.floor((Date.now() - last) / DAY);
-    if (last && days < EVERY) return;
+    const on = Prefs.get("backupRemind", null);
+    // On by default: only with notes, counted from the first start that saw them (an explicit "on" reminds at once).
+    if (on === false || (on !== true && !Docs.notes().length)) return;
+    if (on !== true && !Prefs.get("backupSince", 0)) Prefs.set("backupSince", Date.now());
+    const last = +Prefs.get("backupLast", 0) || 0, from = last || (on === true ? 0 : +Prefs.get("backupSince", 0)), days = Math.floor((Date.now() - from) / DAY);
+    if (from && days < EVERY) return;
     StatusBar.msg(last ? T("Đã {d} ngày chưa sao lưu profile One Editor — bấm để xuất.", { d: days }) : T("Chưa sao lưu profile One Editor lần nào — bấm để xuất."), "warn", exportNow, T("Xuất profile…"));
   }
   return { exportNow, importNow, remind };
@@ -30,7 +33,7 @@ const Backup = (() => {
   S({ id: "profile", group: "data", type: "info", label: "Sao lưu / khôi phục profile", hint: "Cài đặt, phím tắt, group, ghim, nhãn màu, snippet / macro / bộ thay / recipe, ghi chú — 1 file .json.gz, có thể đặt mật khẩu",
     get: () => { const t = +Prefs.get("backupLast", 0); return t ? T("Lần xuất gần nhất: {date}", { date: new Date(t).toLocaleDateString(I18n.lang === "vi" ? "vi-VN" : "en-GB") }) : T("Chưa xuất lần nào"); },
     actions: () => [[T("⬇ Xuất profile…"), Backup.exportNow], [T("⬆ Nhập profile…"), Backup.importNow]] });
-  S({ id: "backupRemind", group: "data", label: "Nhắc sao lưu mỗi 14 ngày", hint: "Lời nhắc ở thanh trạng thái khi mở One Editor", get: pref("backupRemind", false), set: v => Prefs.set("backupRemind", !!v), def: false });
+  S({ id: "backupRemind", group: "data", label: "Nhắc sao lưu mỗi 14 ngày", hint: "Lời nhắc ở thanh trạng thái khi mở One Editor, khi đã có ghi chú", get: pref("backupRemind", true), set: v => Prefs.set("backupRemind", !!v), def: true });
 })();
 
 function registerWritingBackupCommands() {

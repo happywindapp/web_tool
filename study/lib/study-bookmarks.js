@@ -13,20 +13,17 @@ const StudyBookmarks = (() => {
   }
 
   function write(slug, map) {
-    try {
-      if (Object.keys(map).length) localStorage.setItem(key(slug), JSON.stringify(map));
-      else localStorage.removeItem(key(slug));
-      return true;
-    } catch { return false; }
+    if (Object.keys(map).length) return StudyProgress.writeRaw(key(slug), map);
+    try { localStorage.removeItem(key(slug)); return true; } catch { return false; }
   }
 
   const count = slug => Object.keys(read(slug)).length;
 
+  // Trả về trạng thái mới, null nếu không ghi được.
   function toggle(slug, q) {
     const map = read(slug), k = StudyProgress.qHash(q);
     if (map[k]) delete map[k]; else map[k] = { at: Date.now(), note: "" };
-    write(slug, map);
-    return Boolean(map[k]);
+    return write(slug, map) ? Boolean(map[k]) : null;
   }
 
   function setNote(slug, k, note) {
@@ -51,7 +48,12 @@ const StudyBookmarks = (() => {
       b.title = on ? "Bỏ đánh dấu câu này" : "Lưu câu này vào danh sách Câu đã đánh dấu (trang Ôn tập)";
     };
     paint(Boolean(read(slug)[StudyProgress.qHash(q)]));
-    b.addEventListener("click", () => { paint(toggle(slug, q)); window.dispatchEvent(new Event("study-bookmark-change")); });
+    b.addEventListener("click", () => {
+      const on = toggle(slug, q);
+      if (on === null) { alert("Không lưu được câu này vào trình duyệt (bộ nhớ đầy hoặc bị chặn)."); return; }
+      paint(on);
+      window.dispatchEvent(new Event("study-bookmark-change"));
+    });
     return b;
   }
 

@@ -44,24 +44,25 @@ const PortfolioDlg = (() => {
     const sumRows = summary.map(st => {
       const last = Coins.row(st.sym).last || 0, val = st.qty * last, unreal = st.qty > 0 && st.cost > 0 && last > 0 ? val - st.qty * st.cost : 0;
       totReal += st.realized; totUnreal += unreal; totFees += st.fees;
-      return `<tr><td><button class="rchip" data-coin="${e(st.sym)}">${e(st.sym)}</button></td><td>${e(Fmt.qty(st.qty))}</td><td>${st.cost ? e(Fmt.money(st.cost)) : "—"}</td>`
+      return `<tr><td><button class="rchip" data-coin="${e(st.sym)}">${e(st.sym)}</button></td><td>${e(Fmt.qty(st.qty))}${st.oversold ? " ⚠" : ""}</td><td>${st.cost ? e(Fmt.money(st.cost)) : "—"}</td>`
         + `<td class="${Fmt.tone(st.realized)}">${(st.realized >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(st.realized)))}</td>`
         + `<td class="${Fmt.tone(unreal)}">${st.qty > 0 ? (unreal >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(unreal))) : "—"}</td><td class="muted">${e(Fmt.money(st.fees))}</td></tr>`;
     }).join("");
-    const lp = Coins.row(sym).last;
+    const lp = Coins.row(sym).last, over = summary.filter(st => st.oversold);
     return `<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
       + `<label>${e(T("Loại"))}<select id="txSide"><option value="buy">${e(T("Mua"))}</option><option value="sell">${e(T("Bán"))}</option></select></label>`
       + `<label>${e(T("Số lượng"))}<input type="number" id="txQty" min="0" step="any" placeholder="0.1"></label>`
       + `<label>${e(T("Giá (USD)"))}<input type="number" id="txPrice" min="0" step="any" value="${lp ? e(String(+lp.toPrecision(6))) : ""}"></label>`
       + `<label>${e(T("Phí (USD)"))}<input type="number" id="txFee" min="0" step="any" value="0"></label>`
-      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toISOString().slice(0, 10)}"></label>`
+      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toLocaleDateString("sv")}"></label>`
       + `<label class="wide">${e(T("Ghi chú"))}<input type="text" id="txNote" maxlength="200" placeholder="${e(T("VD: DCA tuần 1"))}"></label>`
       + `<button class="main" data-pf="addTx">${e(T("Ghi giao dịch"))}</button>`
       + (summary.length ? `<button data-pf="syncHold" title="${e(T("Cập nhật số lượng và giá vốn WAC từ nhật ký sang vị thế ★"))}">${e(T("Đồng bộ sang vị thế ★"))}</button>` : "") + `</div>`
       + (summary.length ? `<div class="cards">${card(T("Lãi/lỗ đã chốt"), (totReal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totReal)), Fmt.tone(totReal))}`
         + `${card(T("Lãi/lỗ chưa chốt"), (totUnreal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totUnreal)), Fmt.tone(totUnreal))}${card(T("Tổng phí"), Fmt.money(totFees))}</div>`
         + `<div class="dsec"><b>${e(T("Tổng hợp theo coin (WAC)"))}</b></div>`
-        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>` : "")
+        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>`
+        + (over.length ? `<p class="sc-note warn">${e(T("⚠ {list}: bán nhiều hơn số đã ghi mua. Phần thiếu lệnh mua không tính vào lãi đã chốt và coin này không được đồng bộ sang vị thế ★ — ghi thêm lệnh mua còn thiếu.", { list: over.map(st => `${st.sym} ${Fmt.qty(st.oversold)}`).join(", ") }))}</p>` : "") : "")
       + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${txs.length})</b></div>`
       + (txs.length ? `<table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
         + txs.slice(0, 100).map(t => `<tr><td class="muted">${e(Fmt.date(t.time))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table>`
@@ -159,15 +160,15 @@ const PortfolioDlg = (() => {
       if (a === "tab") { tab = b.dataset.v; render(); }
       if (a === "days") { days = +b.dataset.v; render(); }
       if (a === "addTx") {
-        const s = CoinParse.norm($("txSym").value), ok = CoinParse.isSymbol(s) && TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value) || Date.now(), note: $("txNote").value });
+        const s = CoinParse.norm($("txSym").value), ok = CoinParse.isSymbol(s) && TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value || new Date().toLocaleDateString("sv")), note: $("txNote").value });
         if (!ok) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
         sym = s; render();
       }
       if (a === "delTx") { TxLog.remove(b.dataset.id); render(); }
       if (a === "syncHold") {
-        const rep = PortfolioMath.replayTxs(TxLog.all());
+        const rep = [...PortfolioMath.replayTxs(TxLog.all())].filter(([, st]) => !st.oversold);
         for (const [s, st] of rep) { Holdings.set(s, { qty: st.qty > 0 ? +st.qty.toPrecision(8) : null, cost: st.cost > 0 ? +st.cost.toPrecision(6) : null }); if (st.qty > 0 && !Watch.has(s)) Watch.add([s]); }
-        Controls.say("good", "✔ Đã đồng bộ {n} coin từ nhật ký sang vị thế ★.", { n: rep.size });
+        Controls.say("good", "✔ Đã đồng bộ {n} coin từ nhật ký sang vị thế ★.", { n: rep.length });
       }
       if (a === "eqWeight") {
         const held = heldRows().filter(r => r.price > 0), w = +(100 / Math.max(1, held.length)).toFixed(1);

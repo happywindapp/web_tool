@@ -110,7 +110,7 @@ const TextFormatBar = (() => {
     stopBtn.hidden = true;
     const rateBtn = btn({ label: "▾", cls: "tfb-mini", tip: "Tuỳ chọn đọc to & tốc độ đọc", menu: true, on: b => M.speech(g, b, speakDoc) });
     sep();
-    const expBtn = btn({ label: "⬇", tip: "Xuất tài liệu (HTML · Word .doc · Markdown · Text · In / PDF · Chép HTML)", menu: true, on: b => M.exportDoc(g, b) });
+    const expBtn = btn({ label: "⬇", tip: "Xuất tài liệu (HTML · Word .docx · Markdown · Text · In / PDF · Chép HTML)", menu: true, on: b => M.exportDoc(g, b) });
 
     const labels = () => {
       bar.setAttribute("aria-label", T("Thanh định dạng văn bản"));
@@ -197,7 +197,7 @@ const TextFormatBar = (() => {
     C("fmtUploadImage", "Chèn ảnh từ máy (nhúng base64)…", null, () => TextUpload.pickImage(activeGroup().view), canEdit);
     C("fmtUploadFile", "Chèn nội dung file text vào con trỏ…", null, () => TextUpload.pickFile(activeGroup().view, false), canEdit);
     C("fmtExportHtml", "Xuất: HTML độc lập (.html — render Markdown)", null, () => TextExport.downloadHtml(), hasDoc);
-    C("fmtExportWord", "Xuất: tài liệu Word (.doc — render Markdown)", null, () => TextExport.downloadWord(), hasDoc);
+    C("fmtExportWord", "Xuất: tài liệu Word (.docx — render Markdown, chọn font / khổ giấy / mục lục)", null, () => PowerTools.use(() => DocxExport.open()), hasDoc);
     C("fmtCopyRichMd", "Xuất: chép HTML đã định dạng (Markdown → Word / Email)", null, () => TextExport.copyRichMarkdown(), hasDoc);
     C("textBarToggle", "Thanh định dạng văn bản: bật / tắt cho tab này", null, toggleCurrentTab, canEdit);
     syncAll();

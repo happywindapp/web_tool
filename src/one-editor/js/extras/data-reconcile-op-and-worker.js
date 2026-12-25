@@ -22,6 +22,14 @@ function reconWorkerHandlers() {
     },
     page(d) { need(); return page(d.show, d.from || 0, d.n); },
     rows(d) { need(); return Recon.rowsAt(tb.L, tb.R, res, d.i, d.n); },
+    // Groups of some statuses as one table; dot = columns already normalised to "." decimals. "+5" loses its sign so Excel can add it up.
+    table(d) {
+      need();
+      const rows = [], nk = o.keys.length;
+      let cols = [];
+      for (const show of d.shows) Recon.csv(tb.L, tb.R, res, show, "summary", x => x).forEach((r, i) => { if (!i) cols = r; else rows.push(r.map((v, c) => typeof v === "string" && c >= 5 + nk ? v.replace(/^\+(?=\d+(?:\.\d+)?$)/, "") : v)); });
+      return { n: rows.length, text: JSON.stringify({ cols, rows, dot: o.cols.flatMap((c, i) => Recon.isNum(c) ? [0, 1, 2].map(k => 5 + nk + i * 3 + k) : []) }), stats: res.stats, totals: res.totals };
+    },
     csv(d) { need(); return new Blob(["\ufeff", ...Recon.csv(tb.L, tb.R, res, d.show, d.kind, CsvSafe.row)], { type: "text/csv" }); },
   };
 }
@@ -111,6 +119,15 @@ const ReconOp = (() => {
     setBusy(1, 0);
     try { Dom.download(await call(srcId, "csv", { show, kind }), "reconcile-" + kind + "-" + show + ".csv", "text/csv"); } finally { setBusy(-1); }
   }
+  // Workbook: totals per status, then one sheet per kind of group (all of them, whatever the filter).
+  const workbook = (srcId, names) => XlsxOut.save("reconcile", async () => {
+    const parts = [];
+    for (const [name, shows] of [[T("Khớp"), ["match", "within"]], [T("Lệch"), ["diff"]], [T("Chỉ một bên"), ["left", "right"]], [T("Cần kiểm tra"), ["check"]]]) parts.push([name, await call(srcId, "table", { shows })]);
+    const { stats, totals } = parts[0][1], sum = o => Object.values(o).reduce((a, b) => a + b, 0), sides = totals.flatMap(t => ["L", "R"].map(S => [t, S])), odd = sides.filter(([t, S]) => t[S].all.bad || t[S].all.empty);
+    const at = (x, S) => S === "L" ? x + " (L)" : x + " (R)", cols = [T("Trạng thái"), T("Số nhóm"), T("Dòng bên trái"), T("Dòng bên phải"), ...sides.map(([t, S]) => at(t.name, S)), ...odd.map(([t, S]) => at(t.name, S) + " · " + T("không đọc được / rỗng"))];
+    const rows = ["all", ...Recon.ST].map(k => [names[k], ...["groups", "L", "R"].map(x => k === "all" ? sum(stats[x]) : stats[x][k]), ...sides.map(([t, S]) => t[S][k]?.sum || null), ...odd.map(([t, S]) => t[S][k] ? t[S][k].bad + t[S][k].empty : 0)]);
+    return [XlsxOut.table(T("Tổng hợp"), cols, rows, { dot: sides.map((x, i) => 4 + i) }), ...parts.map(([name, p]) => ({ name, lang: "TABLE", typed: false, text: p.text }))];
+  });
   const stop = () => { worker?.stop(); cur = null; };
 
   const saved = SavedConfigs.create("reconcile", 1), store = (name, srcId) => saved.store(name, Recon.config(opts(srcId)));
@@ -127,5 +144,5 @@ const ReconOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(right)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link đối soát ({n} ký tự) — link chứa dữ liệu của cả 2 bảng.", { n }));
   }
 
-  return { run, set, page, rows, save, stop, share, opts, all: saved.all, store, drop: saved.drop, apply, fixText, WHY, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); } };
+  return { run, set, page, rows, save, workbook, stop, share, opts, all: saved.all, store, drop: saved.drop, apply, fixText, WHY, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); } };
 })();

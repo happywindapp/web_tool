@@ -1,0 +1,23 @@
+// English strings of phase 27 (whole large logs) used by the main file.
+I18n.add({
+  "Cắt log theo khoảng giờ": "Cut a log by time range",
+  "Cắt log theo khoảng giờ quanh 1 phút có lỗi": "Cut a log by time around one minute of errors",
+  "Cắt log không có giờ (báo ⚠)": "Cut a log without any time (⚠ shown)",
+  "Log: cắt theo khoảng giờ (file nào cũng được, kể cả > 50 MB)": "Log: cut by time range (any file, also over 50 MB)",
+  "File lớn: tìm / lọc trong toàn bộ file": "Large file: search / filter the whole file",
+  "giải nén ra quá {gb} GB — không mở.": "it unpacks to more than {gb} GB — not opened.",
+  "Đang giải nén “{name}”… {p}% — bấm để dừng.": "Unpacking “{name}”… {p}% — click to stop.",
+  "file .gz hỏng hoặc bị cắt dở.": "the .gz file is damaged or cut short.",
+  "“{name}” lớn hơn 50 MB — xem chỉ đọc theo đoạn ~4 MB. ▶ Lọc dòng và ▶ Cắt log chạy trên cả file.": "“{name}” is over 50 MB — read-only, shown in ~4 MB parts. ▶ Filter lines and ▶ Cut a log read the whole file.",
+  "File chỉ có {n} dòng.": "The file has only {n} lines.",
+  "Không đọc được “{name}”: {msg}": "Could not read “{name}”: {msg}",
+  "{name} — file lớn, nội dung không nằm trong link.": "{name} — large file, its content is not in the link.",
+  "Bộ lọc: {q}": "Filter: {q}",
+  "Khoảng giờ: {a} – {b}": "Time range: {a} – {b}",
+  "Kết quả lấy từ file lớn, quá 5 MB nên không giữ qua tải lại trang — mở lại file rồi chạy lại.": "Result of a large file, over 5 MB, so it is not kept across a page reload — open the file again and run it again.",
+  "Gõ số dòng thật của cả file": "Type a line number of the whole file",
+  "Tab này lấy từ ghi chú có mật khẩu — nội dung không giữ qua tải lại trang.": "This tab came from a password note — its content is not kept across a page reload.",
+  "file .gz gồm nhiều phần nối nhau, trình duyệt chỉ đọc được phần đầu — giải nén bằng công cụ khác rồi mở.": "the .gz file has several parts joined together and the browser reads only the first — unpack it with another tool, then open it.",
+  "Đang quét file — chờ xong hoặc bấm ■ Dừng rồi tìm lại.": "The file is being scanned — wait or press ■ Stop, then search again.",
+  "Tab nguồn đã đóng — bỏ kết quả.": "The source tab is closed — result dropped.",
+});

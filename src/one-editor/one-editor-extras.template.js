@@ -38,6 +38,7 @@
 // @include ../fix-message-parser/js/model/message-annotations-by-content.js
 // @include ../fix-message-parser/js/model/order-chain-linker.js
 // @include ../fix-message-parser/js/ui/order-chain-picker.js
+// @include ../fix-message-parser/js/model/fix-query-filter.js
 // @include ../fix-message-parser/js/ui/message-timeline-table.js
 // @include ../fix-message-parser/js/ui/column-filters-and-layout.js
 // @include js/log/fix-detail-model.js
@@ -62,6 +63,8 @@
 // @include js/core/csv-write-safe-pure.js
 // @include js/extras/transform-recipe-ops.js
 // @include js/extras/transform-recipe-runner.js
+// @include js/extras/my-ops-runner.js
+// @include js/extras/my-ops-use.js
 // @include js/extras/recipe-op-and-store.js
 // @include js/extras/recipe-pane-view.js
 // @include js/extras/regex-tester-core.js
@@ -76,6 +79,13 @@
 // @include styles/data-sql-fake-office-panes.css
 // @include js/core/blob-worker-host.js
 // @include js/extras/sql-on-tabs-pure.js
+// @include js/i18n/en-one-editor-phase-29-strings.js
+// @include js/core/xlsx-write-pure.js
+// @include js/extras/xlsx-source-read-pure.js
+// @include js/extras/xlsx-export.js
+// @include js/core/docx-package-parts-pure.js
+// @include js/core/docx-write-pure.js
+// @include js/extras/docx-export-dialog.js
 // @include js/extras/sql-on-tabs-op-and-worker.js
 // @include js/extras/sql-on-tabs-pane-view.js
 // @include js/extras/fake-data-from-json-schema-pure.js
@@ -260,10 +270,13 @@
 // @include js/extras/git-history-detail-view.js
 // @include js/extras/git-history-tab-view.js
 // @include js/extras/image-tab-annotate.js
+// @include js/core/sql-ddl-tokenizer-pure.js
+// @include js/core/sql-ddl-column-parser-pure.js
+// @include js/core/sql-ddl-script-parser-pure.js
+// @include js/core/sql-ddl-to-dbml-pure.js
 // @include js/extras/sql-ddl-to-erd-pure.js
 // @include js/extras/sql-ddl-op-and-pane.js
 // @include js/preview/preview-view-slides.js
-// @include js/core/three-way-merge-pure.js
 // @include js/extras/three-way-merge-pane.js
 // Phase 19 (debug flow): SQL log → runnable SQL, template + table.
 // @include js/i18n/en-one-editor-debug-flow-19-strings.js
@@ -303,11 +316,53 @@
 // @include js/log/log-trace-pane-view.js
 // @include styles/phase-22-trace.css
 // @include js/extras/phase-22-demos.js
+// Phase 27 (whole large logs): filter of the whole file, cut by time.
+// @include js/i18n/en-one-editor-phase-27-strings.js
+// @include js/log/big-log-scan-pure.js
+// @include js/log/log-cut-pure.js
+// @include js/log/big-log-op-and-worker.js
+// @include js/log/log-cut-op-and-pane.js
+// @include js/log/log-cut-demos.js
+// Phase 28: SQL check before running, from a log line to the source.
+// @include js/i18n/en-one-editor-phase-28-strings.js
+// @include styles/phase-28-sql-check.css
+// @include js/extras/sql-dml-preview-pure.js
+// @include js/extras/sql-check-op-and-pane.js
+// @include js/extras/source-location-jump.js
+// @include js/extras/phase-28-demos.js
+// @include js/extras/phase-29-demos.js
+// Phase 30: execution plans, comparing two schemas.
+// @include js/i18n/en-one-editor-phase-30-strings.js
+// @include styles/phase-30-sql.css
+// @include js/extras/sql-plan-mssql-read-pure.js
+// @include js/extras/sql-plan-postgres-read-pure.js
+// @include js/extras/sql-plan-model-pure.js
+// @include js/extras/sql-plan-report-text.js
+// @include js/extras/sql-plan-op-and-pane.js
+// @include js/core/schema-type-normalize-pure.js
+// @include js/extras/sql-schema-read-pure.js
+// @include js/core/schema-diff-pure.js
+// @include js/core/schema-alter-script-pure.js
+// @include js/extras/schema-diff-report-text.js
+// @include js/extras/schema-diff-op.js
+// @include js/extras/schema-diff-pane.js
+// @include js/extras/phase-30-plan-demos.js
+// @include js/extras/phase-30-schema-demos.js
+// Phase 31: my operations.
+// @include js/i18n/en-one-editor-phase-31-strings.js
+// @include styles/phase-31-my-ops.css
+// @include js/extras/my-ops-samples.js
 // @include js/extras/saved-configs-store.js
 // @include js/extras/data-reconcile-normalize-pure.js
 // @include js/extras/data-reconcile-engine-pure.js
 // @include js/extras/data-reconcile-op-and-worker.js
 // @include js/extras/data-reconcile-pane-view.js
+// Phase 32: guide tab.
+// @include js/i18n/en-one-editor-phase-32-strings.js
+// @include styles/phase-32-guide.css
+// @include js/extras/task-guide-data.js
+// @include js/extras/whats-new-data.js
+// @include js/extras/guide-tab-view.js
 // Phase 23: dashboard.
 // @include js/i18n/en-one-editor-phase-23-strings.js
 // @include styles/phase-23-dashboard.css

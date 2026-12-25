@@ -1,15 +1,16 @@
-// Pure watchlist file format: export JSON (tickers + their notes / alerts) and import from that JSON, plain text or CSV.
+// Pure watchlist file format: export JSON (tickers + their notes / alerts, plus the whole trade ledger) and import from that JSON, plain text or CSV.
 const WatchFile = (() => {
   const APP = "vn-stock-price-board", VERSION = 1, MAX = 300;
 
-  // { watch, notes, alerts, positions, drawings } → pretty JSON; scoped to the exported tickers.
-  function build({ watch, notes = {}, alerts = [], positions = {}, drawings = {}, now = new Date() }) {
+  // → pretty JSON scoped to the exported tickers, except the ledger: tickers already sold are usually no longer watched.
+  function build({ watch, notes = {}, alerts = [], positions = {}, ledger = [], drawings = {}, now = new Date() }) {
     const set = new Set(watch);
     const out = { app: APP, version: VERSION, exported: now.toISOString(), watch,
       notes: Object.fromEntries(Object.entries(notes).filter(([s]) => set.has(s))),
       alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
     const pos = Object.fromEntries(Object.entries(positions).filter(([s]) => set.has(s)));
     if (Object.keys(pos).length) out.positions = pos;
+    if (ledger.length) out.ledger = ledger;
     const drw = Object.fromEntries(Object.entries(drawings).filter(([s]) => set.has(s)));
     if (Object.keys(drw).length) out.drawings = drw;
     return JSON.stringify(out, null, 2);
@@ -35,10 +36,11 @@ const WatchFile = (() => {
       const alerts = Array.isArray(obj.alerts) ? obj.alerts.filter(a => a && typeof a === "object") : [];
       const positions = obj.positions && typeof obj.positions === "object" && !Array.isArray(obj.positions) ? obj.positions : {};
       const drawings = obj.drawings && typeof obj.drawings === "object" && !Array.isArray(obj.drawings) ? obj.drawings : {};
-      return { symbols: r.symbols.slice(0, MAX), bad: r.bad, notes, alerts, positions, drawings, json: true };
+      const ledger = Array.isArray(obj.ledger) ? obj.ledger : [];
+      return { symbols: r.symbols.slice(0, MAX), bad: r.bad, notes, alerts, positions, ledger, drawings, json: true };
     }
     const tokens = textTokens(src), r = WatchParse.parse(tokens.join(" "));
-    return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), notes: {}, alerts: [], positions: {}, drawings: {}, json: false };
+    return { symbols: r.symbols.slice(0, MAX), bad: r.bad.slice(0, 20), notes: {}, alerts: [], positions: {}, ledger: [], drawings: {}, json: false };
   }
 
   return { build, parse, APP };

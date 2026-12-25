@@ -15,7 +15,7 @@ const SqlDdlOp = (() => {
     const schema = SqlDdlPure.parse(text);
     if (!schema.tables.length) throw new Error(T("Không tìm thấy câu lệnh CREATE TABLE nào."));
     const out = generate(schema, target);
-    return { text: out, view: { kind: "sql-erd", srcId: c.id, target, schema, text: out }, notes: [T("{t} bảng · {f} khoá ngoại.", { t: schema.tables.length, f: schema.fks.length })] };
+    return { text: out, view: { kind: "sql-erd", srcId: c.id, target, schema, text: out }, notes: [T("{t} bảng · {f} khoá ngoại.", { t: schema.tables.length, f: schema.fks.length }), ...(schema.skipped.length ? [T("⚠ Không chuyển được: {list}", { list: schema.skipped.slice(0, 8).join(" · ") })] : [])] };
   }
 
   function openMermaidTab(mermaidText, name = "schema-erd.mmd") {

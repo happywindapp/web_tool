@@ -11,11 +11,11 @@ const FixListView = (() => {
     const q = Object.assign(mk("input", "fx-q"), { type: "text", oninput: Dom.debounce(() => refresh(), 200) });
     const type = Object.assign(mk("select"), { onchange: () => refresh() }), chains = mk("select"), chip = mk("span", "chip"), cols = mk("span", "chips"), count = mk("span", "muted");
     const admin = chk(), bc = chk(), bad = chk();
-    const reset = btn(() => ColView.resetLayout()), csv = btn(() => download("csv")), json = btn(() => download("json"));
+    const reset = btn(() => ColView.resetLayout()), csv = btn(() => download("csv")), xlsx = btn(() => download("xlsx")), json = btn(() => download("json"));
     const kept = Prefs.get(KEEP, {});
     admin.i.checked = kept.hideAdmin !== false; bc.i.checked = kept.hideBc === true;
     chip.hidden = cols.hidden = true;
-    bar.append(q, type, admin.l, bc.l, bad.l, chains, chip, cols, reset, count, csv, json);
+    bar.append(q, type, admin.l, bc.l, bad.l, chains, chip, cols, reset, count, csv, xlsx, json);
     box.tabIndex = 0;
     box.append(table);
     el.append(bar, box);
@@ -58,7 +58,8 @@ const FixListView = (() => {
 
     function download(kind) {
       if (!d) return;
-      if (kind === "csv") Dom.download(Timeline.csv(d.msgs, vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
+      if (kind === "xlsx") XlsxOut.save("fix-messages", [{ name: "FIX", lang: "CSV", unguard: true, text: Timeline.csv(d.msgs, vis, ctx()) }]);
+      else if (kind === "csv") Dom.download(Timeline.csv(d.msgs, vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
       else Dom.download(JSON.stringify(vis.map(i => Detail.json(d.msgs[i], d.dict, d.tz)), null, 2), "fix-messages.json", "application/json");
     }
 
@@ -82,6 +83,7 @@ const FixListView = (() => {
       chains.title = T("Chọn 1 chuỗi lệnh (đặt → xác nhận → sửa/huỷ → khớp) hoặc 1 lệnh cha 🌳 (kèm mọi lệnh con nối qua 583 / tag link của từ điển riêng) để chỉ xem các message đó");
       reset.textContent = T("↺ Cột"); reset.title = T("Đưa thứ tự cột về mặc định (kéo-thả tiêu đề cột để đổi thứ tự, bấm tiêu đề để lọc, chuột phải vào ô để chỉ hiện / loại trừ giá trị)");
       csv.textContent = T("⬇ CSV"); csv.title = T("Tải bảng đang lọc thành CSV (mở bằng Excel)");
+      xlsx.textContent = "⬇ XLSX"; xlsx.title = T("Tải bảng đang lọc thành file Excel");
       json.textContent = T("⬇ JSON"); json.title = T("Tải các message đang lọc thành JSON (tag, tên, giá trị, ý nghĩa)");
       if (d) { fillTypes(); bindChains(); ChainPick.fill(chains); refresh(); mark(sel); }
     }

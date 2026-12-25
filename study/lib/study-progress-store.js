@@ -1,4 +1,4 @@
-// Kho tiến độ câu sai dùng chung (lặp lại ngắt quãng 2 lần khác ngày) cho đề thi và game study.
+// Kho tiến độ dùng chung cho đề thi và game study: câu sai (lặp lại ngắt quãng 2 lần khác ngày), lịch sử thi rút gọn, bài đang làm.
 const StudyProgress = (() => {
   const MAX_ENTRIES = 200;
 
@@ -26,8 +26,58 @@ const StudyProgress = (() => {
     return false;
   }
 
-  function writeRaw(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; }
+  // Lịch sử thi: FULL_KEEP lần gần nhất giữ nguyên văn, lần cũ hơn chỉ giữ mã câu (k), chủ đề, đáp án rồi dựng lại từ ngân hàng đề khi xem.
+  const FULL_KEEP = 10, HISTORY_RE = /^study\.[a-z0-9-]+\.history$/;
+  const keyOf = q => q ? q.k || (q.q ? qHash(q) : "") : "";
+  const slim = q => q && q.q ? { k: qHash(q), topic: q.topic, answer: q.answer } : q;
+  const compactHistory = (list, keep = FULL_KEEP) => list.map((r, i) => i >= keep && r && Array.isArray(r.qs) ? { ...r, qs: r.qs.map(slim) } : r);
+
+  function freeSpace() {
+    let keys = [];
+    try { keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(k => HISTORY_RE.test(k)); } catch { /* bị chặn */ }
+    for (const k of keys) {
+      try {
+        const h = JSON.parse(localStorage.getItem(k));
+        if (Array.isArray(h)) localStorage.setItem(k, JSON.stringify(compactHistory(h, 1)));
+      } catch { /* môn có dữ liệu hỏng: giữ nguyên */ }
+    }
+  }
+
+  function putText(k, text) {
+    const put = () => { try { localStorage.setItem(k, text); return true; } catch { return false; } };
+    if (put()) return true;
+    freeSpace();
+    return put();
+  }
+  const writeRaw = (k, v) => putText(k, JSON.stringify(v));
+
+  const saveHistory = (hkey, list) => [FULL_KEEP, 1, 0].some(keep => writeRaw(hkey, compactHistory(list, keep)));
+
+  // Khôi phục 1 mục từ file sao lưu; lịch sử rút gọn trước khi ghi để file cũ vẫn vừa bộ nhớ.
+  function restoreItem(k, text) {
+    let h = null;
+    if (HISTORY_RE.test(k)) try { h = JSON.parse(text); } catch { /* giữ nguyên văn */ }
+    return Array.isArray(h) ? saveHistory(k, h) : putText(k, text);
+  }
+
+  let draftFailed = false;
+  function saveDraft(key, draft, warn = msg => alert(msg)) {
+    if (draftFailed) { try { localStorage.setItem(key, JSON.stringify(draft)); return true; } catch { return false; } }
+    if (writeRaw(key, draft)) return true;
+    draftFailed = true;
+    warn("Bộ nhớ trình duyệt đầy hoặc bị chặn: bài đang làm không được lưu, đóng trang là mất. Nộp bài xong hãy dùng Lưu PDF để giữ kết quả.");
+    return false;
+  }
+
+  // Đáp án giữ theo lúc thi để điểm không đổi; ngân hàng đề đã sửa đáp án thì ghi rõ trong phần giải thích.
+  function hydrateRecord(rec, lookup) {
+    return { ...rec, qs: rec.qs.map((q, i) => {
+      if (q.q) return q;
+      const b = lookup(q.k), n = rec.order[i].length;
+      if (!b || b.options.length !== n) return { ...q, q: "Câu này đã được sửa hoặc gỡ khỏi ngân hàng đề nên không còn nội dung lúc thi.", options: Array(n).fill("—"), explain: "" };
+      const fixed = b.answer === q.answer ? "" : `Đáp án đã được sửa sau lần thi này, hiện nay là: ${b.options[b.answer]}. `;
+      return { ...q, q: b.q, options: b.options, explain: fixed + (b.explain || "") };
+    }) };
   }
 
   function readWrongMap(wkey) {
@@ -54,11 +104,8 @@ const StudyProgress = (() => {
   }
 
   function writeSrs(wkey, map) {
-    try {
-      if (Object.keys(map).length) localStorage.setItem(srsKey(wkey), JSON.stringify(map));
-      else localStorage.removeItem(srsKey(wkey));
-      return true;
-    } catch { return false; }
+    if (Object.keys(map).length) return writeRaw(srsKey(wkey), map);
+    try { localStorage.removeItem(srsKey(wkey)); return true; } catch { return false; }
   }
 
   function enrollReinforce(wkey, keys, ts = Date.now()) {
@@ -84,8 +131,8 @@ const StudyProgress = (() => {
   // Bỏ qua câu đang nằm trong danh sách sai (đã do luồng câu sai xử lý).
   function countReinforce(wkey, now = Date.now()) {
     const srs = readSrs(wkey), wrong = readWrongMap(wkey) || {};
-    const keys = Object.keys(srs).filter(k => !wrong[k]);
-    return { n: keys.length, due: keys.filter(k => (srs[k].dueAt || 0) <= now).length, keys };
+    const keys = Object.keys(srs).filter(k => !wrong[k]), dueKeys = keys.filter(k => (srs[k].dueAt || 0) <= now);
+    return { n: keys.length, due: dueKeys.length, keys, dueKeys };
   }
 
   function saveWrongMap(wkey, map) {
@@ -115,13 +162,12 @@ const StudyProgress = (() => {
       if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
       const ts = rec.endedAt || rec.startAt || now;
       for (let j = 0; j < rec.qs.length; j++) {
-        const q = rec.qs[j];
-        if (!q || !q.q) continue;
-        bump(map, qHash(q), rec.answers[j] != null && rec.answers[j] === q.answer, ts);
+        const q = rec.qs[j], k = keyOf(q);
+        if (k) bump(map, k, rec.answers[j] != null && rec.answers[j] === q.answer, ts);
       }
     }
     return map;
   }
 
-  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, recordAnswer, deriveWrongMap, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, countReinforce };
+  return { qHash, nextDay, isDue, bump, readWrongMap, saveWrongMap, recordAnswer, deriveWrongMap, saveHistory, compactHistory, hydrateRecord, saveDraft, freeSpace, writeRaw, restoreItem, REINFORCE_DAYS, srsKey, readSrs, enrollReinforce, answerReinforce, countReinforce };
 })();

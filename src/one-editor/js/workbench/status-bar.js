@@ -1,7 +1,7 @@
 // Status bar: cursor, selections, counts, tab source, storage state; msg() shows the last action and can jump to a line when clicked.
 const StatusBar = (() => {
   let raf = 0, storageNote = "";
-  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", image: "Ảnh", pdf: "PDF", archive: "File nén", githist: "Lịch sử Git" };
+  const SHORT = { note: "Ghi chú", file: "File", temp: "Tab tạm", output: "Kết quả liên kết", folder: "Folder", trash: "Thùng rác", results: "Kết quả", settings: "Cài đặt", guide: "Hướng dẫn", image: "Ảnh", pdf: "PDF", archive: "File nén", githist: "Lịch sử Git" };
   const set = (id, text) => { $(id).textContent = text; };
   const svgIcon = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("class", "ic ic-sm"); s.setAttribute("aria-hidden", "true"); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
   const words = s => (s.match(/[\p{L}\p{N}_]+/gu) || []).length;
@@ -17,7 +17,7 @@ const StatusBar = (() => {
     const main = st.selection.main, line = st.doc.lineAt(main.head), n = st.selection.ranges.length;
     // Code point under the cursor.
     const cp = main.empty && main.head < line.to ? st.sliceDoc(main.head, main.head + 2).codePointAt(0) : -1;
-    set("stPos", T("Dòng {l}, Cột {c}", { l: I18n.num(line.number), c: I18n.num(main.head - line.from + 1) }) + (cp >= 0 ? " · U+" + cp.toString(16).toUpperCase().padStart(4, "0") : "")
+    set("stPos", T("Dòng {l}, Cột {c}", { l: BigFile.lineLabel(doc, line.number), c: I18n.num(main.head - line.from + 1) }) + (cp >= 0 ? " · U+" + cp.toString(16).toUpperCase().padStart(4, "0") : "")
       + (n > 1 ? " · " + T("{n} vùng chọn", { n }) : main.empty ? "" : " · " + T("chọn {n}", { n: I18n.num(main.to - main.from) })));
     const len = st.doc.length;
     let count = T("{l} dòng · {c} ký tự", { l: I18n.num(st.doc.lines), c: I18n.num(len) });

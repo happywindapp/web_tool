@@ -53,10 +53,11 @@ const DiagramTools = (() => {
     $("sqlConvert").onclick = () => {
       const err = $("sqlErr"); err.hidden = true;
       try {
-        const dbml = DbmlSql.fromSql($("sqlIn").value);
+        const r = DbmlSql.importSql($("sqlIn").value), done = T("✔ Đã chuyển sang DBML: {t} bảng, {f} quan hệ.", { t: r.tables, f: r.refs });
         sqlDlg.close();
-        setState({ code: dbml, config: $("cfg").value }, "imported.dbml");
-        flash(T("✔ Đã chuyển SQL DDL sang DBML."), "good");
+        setState({ code: r.dbml, config: $("cfg").value }, "imported.dbml");
+        if (r.skipped.length) holdFlash(done + " " + T("⚠ Không chuyển được: {list}", { list: r.skipped.slice(0, 8).join(" · ") + (r.skipped.length > 8 ? " …" : "") }), "warn");
+        else holdFlash(done, "good");
       } catch (e) { err.textContent = String(e?.message || e); err.hidden = false; }
     };
   }

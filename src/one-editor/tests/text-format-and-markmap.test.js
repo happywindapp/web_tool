@@ -116,14 +116,11 @@ test("MarkmapTree: parses headings, lists, skips fenced code, folds branches, re
   assert.ok(MarkmapTree.layout(huge).nodes.length <= 500, "huge file capped cleanly");
 });
 
-test("TextExport: standaloneHtml & wordDocHtml render safe HTML with title", () => {
+test("TextExport: standaloneHtml renders safe HTML with title", () => {
   const html = TextExport.standaloneHtml("Plan <1>", "# Hi\n\n<span style=\"color:#dc2626\">Alert</span>");
   assert.match(html, /<title>Plan &lt;1&gt;<\/title>/);
   assert.match(html, /<h1>Hi<\/h1>/);
   assert.match(html, /<span style="color:#dc2626">Alert<\/span>/);
-  const doc = TextExport.wordDocHtml("Plan", "**Bold**");
-  assert.ok(doc.startsWith("\ufeff<html xmlns:o="));
-  assert.match(doc, /<strong>Bold<\/strong>/);
 });
 
 test("i18n coverage: all T() keys in new modules exist in English dictionaries", () => {

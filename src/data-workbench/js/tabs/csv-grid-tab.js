@@ -138,7 +138,7 @@
         return CsvPopovers.filterEditor(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), f => addFilter(c, f));
       } else if (b.dataset.stat !== undefined) {
         const c = +b.dataset.stat, r = b.getBoundingClientRect(), activeRows = viewIdx().map(i => rows[i]);
-        return CsvPopovers.stats(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), CsvExtras.colStats(activeRows, c));
+        return CsvPopovers.stats(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), style => CsvExtras.colStats(activeRows, c, style));
       } else if (b.dataset.delc !== undefined) {
         snap();
         const c = +b.dataset.delc;

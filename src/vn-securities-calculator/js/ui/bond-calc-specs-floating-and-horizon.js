@@ -175,21 +175,24 @@ const BondCalcsFloatHorizon = (() => {
     },
   };
 
-  function parseCouponLines(text) {
-    const out = [], errors = [];
+  function parseCouponLines(text, buyDirty) {
+    const out = [], errors = [], hits = [];
     const lines = String(text ?? "").split(/\r?\n/);
     lines.forEach((raw, idx) => {
       const line = raw.trim();
       if (!line) return;
       const m = /^(\S+?)(?:\s*[:;|\t]\s*|\s+)(.+)$/.exec(line);
       if (!m) { errors.push(T("✖ Dòng {n}: nhập theo dạng dd/mm/yyyy số_tiền.", { n: idx + 1 })); return; }
-      const p = BondForm.parseDate(m[1]);
-      const amt = Num.read(m[2]).value;
-      if (p.empty || !Number.isInteger(p.jd)) { errors.push(T("✖ Dòng {n}: ngày “{d}” không hợp lệ.", { n: idx + 1, d: m[1] })); return; }
-      if (!Number.isFinite(amt) || amt < 0) { errors.push(T("✖ Dòng {n}: số tiền coupon không hợp lệ.", { n: idx + 1 })); return; }
+      hits.push({ n: idx + 1, day: m[1], amount: m[2] });
+    });
+    const { values, notes } = PasteTable.column(hits.map(h => h.amount), buyDirty >= 1000 ? "big" : "rate");
+    hits.forEach(({ n, day }, k) => {
+      const p = BondForm.parseDate(day), amt = values[k].value;
+      if (p.empty || !Number.isInteger(p.jd)) { errors.push(T("✖ Dòng {n}: ngày “{d}” không hợp lệ.", { n, d: day })); return; }
+      if (!Number.isFinite(amt) || amt < 0) { errors.push(T("✖ Dòng {n}: số tiền coupon không hợp lệ.", { n })); return; }
       out.push({ jd: p.jd, date: DayCount.toIso(p.jd), amount: amt });
     });
-    return { coupons: out, errors };
+    return { coupons: out, errors, notes: [...notes.values()] };
   }
 
   function renderHorizonTable(box, extra) {
@@ -242,7 +245,8 @@ const BondCalcsFloatHorizon = (() => {
       if (typeof vals.sellDirty !== "number" || !Number.isFinite(vals.sellDirty) || vals.sellDirty < 0) addErr("sellDirty", T("✖ Giá bán gộp lãi không được âm."));
       if (typeof vals.reinvestRate !== "number" || !Number.isFinite(vals.reinvestRate) || vals.reinvestRate <= -1) addErr("reinvestRate", T("✖ Lãi suất tái đầu tư phải lớn hơn -100%."));
       if (!errors.length && sp.jd <= bp.jd) { const m = T("✖ Ngày bán phải lớn hơn ngày mua."); addErr("sellDate", m); if (!badFields.includes("buyDate")) badFields.push("buyDate"); fieldErrors.buyDate = m; }
-      const parsedC = parseCouponLines(vals.couponsText);
+      const parsedC = parseCouponLines(vals.couponsText, vals.buyDirty);
+      warnings.push(...parsedC.notes);
       if (parsedC.errors.length) parsedC.errors.forEach(m => addErr("couponsText", m));
       if (errors.length) return BondCalcsPricing.failResult(badFields, fieldErrors, errors, warnings);
 

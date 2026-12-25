@@ -1,0 +1,7 @@
+/* 📖 guide tab: on top of the ⚙ Settings tab layout (.fi.st) */
+.gd-list { margin:0; padding:0; list-style:none; }
+.gd-ctl { flex-wrap:wrap; justify-content:flex-end; max-width:60%; }
+.gd .tr-title { flex:none; white-space:nowrap; }
+.gd-live { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }
+.gd-use { border-color:var(--acc); }
+@container (max-width:640px) { .gd .st-item { flex-wrap:wrap; } .gd-ctl { max-width:100%; margin-left:auto; } }

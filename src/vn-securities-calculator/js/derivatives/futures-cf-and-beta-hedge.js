@@ -38,21 +38,22 @@ const DerivAdvanced = (() => {
     const futuresPrice = p.futuresPrice, notionalY = p.notionalYield ?? 0.05, repoRate = p.repoRate ?? 0.04, daysToDelivery = p.daysToDelivery ?? 45;
     if (!Number.isFinite(futuresPrice) || futuresPrice <= 0) return { error: T("Giá HĐTL TPCP phải lớn hơn 0."), badField: "futuresPrice" };
     if (!Number.isFinite(daysToDelivery) || daysToDelivery < 0 || daysToDelivery > 3650) return { error: T("Số ngày đến giao nhận không hợp lệ."), badField: "daysToDelivery" };
-    const lines = String(p.bondsText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const tbl = PasteTable.read(p.bondsText, { min: 4, max: 4 });
     const rows = [];
-    for (let i = 0; i < lines.length; i++) {
-      const parts = lines[i].split(/[;\t,]/).map(s => s.trim());
-      if (i === 0 && /mã|bond|code/i.test(parts[0]) && !/\d/.test(parts[0])) continue;
-      if (parts.length < 4) return { error: T("Dòng {i}: cần ít nhất 4 cột (Mã TP, Coupon%, Kỳ hạn còn lại năm, Giá sạch).", { i: i + 1 }), badField: "bondsText" };
+    for (const row of tbl.rows) {
+      const i = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 1, 2, 3) && /mã|bond|code/i.test(parts[0])) continue;
+      if (row.problem) return { error: row.problem, badField: "bondsText" };
+      if (parts.length < 4) return { error: T("Dòng {i}: cần ít nhất 4 cột (Mã TP, Coupon%, Kỳ hạn còn lại năm, Giá sạch).", { i }), badField: "bondsText" };
       const code = parts[0].toUpperCase();
-      const couponPct = Num.read(parts[1]).value;
-      const yrs = Num.read(parts[2]).value;
-      const clean = Num.read(parts[3]).value;
+      const couponPct = tbl.rate(row, 1).value;
+      const yrs = tbl.rate(row, 2).value;
+      const clean = (futuresPrice >= 1000 ? tbl.num(row, 3) : tbl.rate(row, 3)).value;
       if (!Number.isFinite(couponPct) || couponPct < 0 || !Number.isFinite(yrs) || yrs <= 0 || !Number.isFinite(clean) || clean <= 0) {
-        return { error: T("Dòng {i}: số liệu coupon, kỳ hạn hoặc giá sạch không hợp lệ.", { i: i + 1 }), badField: "bondsText" };
+        return { error: T("Dòng {i}: số liệu coupon, kỳ hạn hoặc giá sạch không hợp lệ.", { i }), badField: "bondsText" };
       }
       const cfRes = conversionFactor({ couponRate: couponPct / 100, notionalYield: notionalY, timeMode: "years", yearsToMaturity: yrs, frequency: 1 });
-      if (cfRes.error) return { error: T("Dòng {i}: {m}", { i: i + 1, m: cfRes.error }), badField: "bondsText" };
+      if (cfRes.error) return { error: T("Dòng {i}: {m}", { i, m: cfRes.error }), badField: "bondsText" };
       const cf = cfRes.value.cf;
       const invoice = futuresPrice * cf;
       const grossBasis = clean - invoice;
@@ -69,7 +70,7 @@ const DerivAdvanced = (() => {
     S.step("Mã có Net Basis thấp nhất (Implied Repo cao nhất) là Cheapest-to-Deliver (CTD): {c} (CF = {cf}, Net Basis = {nb} đ).", {
       c: ctd.code, cf: Num.fmt(ctd.cf, 4), nb: Num.fmt(ctd.netBasis, 0),
     });
-    return { value: { ctd, rows }, steps: S.steps, formula: S.formula, warnings: [], error: null };
+    return { value: { ctd, rows }, steps: S.steps, formula: S.formula, warnings: tbl.notes(), error: null };
   }
 
   function betaHedge(p) {

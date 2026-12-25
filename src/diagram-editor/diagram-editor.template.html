@@ -91,8 +91,9 @@
       <span class="sep"></span>
       <select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
       <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
-      <button id="btnPng" title="Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải PNG</button>
-      <button id="btnSvg" title="Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải SVG</button>
+      <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
+      <button id="btnPng" title="Tải ảnh PNG">Tải PNG</button>
+      <button id="btnSvg" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
       <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
       <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
     <div id="view" tabindex="0"><div id="stage"></div></div>
@@ -103,6 +104,7 @@
     <button id="dioDl" title="Tải XML của sơ đồ"></button>
     <select id="dioScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
     <label class="chk" title="Xuất PNG nền trong suốt"><input id="dioTrans" type="checkbox"> Trong suốt</label>
+    <label class="chk" title="Nhúng mã nguồn vào SVG để mở lại được bằng draw.io — bỏ chọn khi gửi ảnh ra ngoài"><input id="dioMeta" type="checkbox"> Kèm mã</label>
     <button id="dioPng">Tải PNG</button>
     <button id="dioCopyPng">Chép ảnh</button>
     <button id="dioSvg">Tải SVG</button>
@@ -192,12 +194,18 @@ const $ = id => document.getElementById(id);
 // @include js/core/svg-output-sanitizer.js
 // @include js/core/diagram-image-meta.js
 // @include js/core/markdown-fence-extractor.js
+// @include ../one-editor/js/core/sql-ddl-tokenizer-pure.js
+// @include ../one-editor/js/core/sql-ddl-column-parser-pure.js
+// @include ../one-editor/js/core/sql-ddl-script-parser-pure.js
+// @include ../one-editor/js/core/sql-ddl-to-dbml-pure.js
 // @include js/core/dbml-sql-converter.js
+// @include js/core/svg-html-labels-to-text.js
 // @include js/core/svg-png-exporter.js
 // @include js/core/source-highlighter.js
 // @include js/core/pan-zoom-controller.js
 // @include js/core/preview-pan-zoom.js
 // @include js/core/version-history.js
+// @include js/core/draft-store.js
 // @include js/samples/mermaid-samples.js
 // @include js/samples/plantuml-samples.js
 // @include js/samples/drawio-samples.js

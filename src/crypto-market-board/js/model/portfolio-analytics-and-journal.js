@@ -2,24 +2,30 @@
 const PortfolioMath = (() => {
   const DAY = 86400, EPS = 1e-12;
 
-  // Replay buys/sells chronologically using Weighted Average Cost (WAC) per coin.
+  // WAC replay per coin; txs = newest entry first, so equal times run from the end; sells beyond what was bought go to `oversold`, not realized P&L.
   function replayTxs(txs) {
     const list = (Array.isArray(txs) ? txs : []).filter(t => t && t.sym && (t.side === "buy" || t.side === "sell") && t.qty > 0 && t.price >= 0)
-      .slice().sort((a, b) => (a.time || 0) - (b.time || 0));
+      .map((t, i) => ({ t, i })).sort((a, b) => (a.t.time || 0) - (b.t.time || 0) || b.i - a.i).map(x => x.t);
     const map = new Map();
-    for (const tx of list) {
-      const s = tx.sym, fee = tx.fee > 0 ? tx.fee : 0;
-      const st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0 };
+    for (let i = 0; i < list.length; i++) {
+      let tx = list[i];
+      const s = tx.sym, st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0, oversold: 0 };
+      if (tx.side === "sell" && tx.qty > st.qty * (1 + 1e-9)) {
+        // Dates carry no time of day: a same-day buy logged later still covers this sell.
+        const j = list.findIndex((x, k) => k > i && x.sym === s && x.side === "buy" && (x.time || 0) === (tx.time || 0));
+        if (j > i) { [tx] = list.splice(j, 1); list.splice(i, 0, tx); }
+      }
+      const fee = tx.fee > 0 ? tx.fee : 0;
       st.fees += fee;
       if (tx.side === "buy") {
         const nextQty = st.qty + tx.qty, nextCost = (st.qty * st.cost + tx.qty * tx.price + fee) / nextQty;
         st.qty = nextQty; st.cost = nextCost; st.buys++; st.totalBought += tx.qty * tx.price;
       } else {
-        const sold = Math.min(tx.qty, st.qty > 0 ? st.qty : tx.qty);
-        const proceeds = tx.qty * tx.price - fee;
-        st.realized += proceeds - sold * st.cost;
-        st.qty = Math.max(0, st.qty - tx.qty);
-        if (st.qty <= EPS) { st.qty = 0; st.cost = 0; }
+        const sold = Math.min(tx.qty, st.qty), dust = tx.qty * 1e-9;
+        if (tx.qty - sold > dust) st.oversold += tx.qty - sold;
+        st.realized += sold * (tx.price - st.cost) - fee * sold / tx.qty;
+        st.qty -= sold;
+        if (st.qty <= Math.max(EPS, dust)) { st.qty = 0; st.cost = 0; }
         st.sells++; st.totalSold += tx.qty * tx.price;
       }
       map.set(s, st);

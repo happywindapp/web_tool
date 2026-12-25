@@ -45,12 +45,9 @@ I18n.add({
   "Không lưu được macro: {msg}": "Could not save the macro: {msg}", "Chưa có macro đã lưu.": "No saved macros.", "Chạy macro nào? ({list})": "Run which macro? ({list})",
   // Large files
   "File lớn: đoạn kế": "Large file: next chunk", "File lớn: đoạn trước": "Large file: previous chunk", "File lớn: tới vị trí (MB)…": "Large file: go to position (MB)…",
-  "File lớn: tìm trong toàn bộ file…": "Large file: search the whole file…", "{name} [{a}–{b} / {total} MB, chỉ đọc]": "{name} [{a}–{b} / {total} MB, read-only]",
-  "“{name}” lớn hơn 50 MB — xem chỉ đọc theo đoạn ~4 MB. Lệnh “File lớn: đoạn kế / trước / tìm” trong Palette.": "“{name}” is over 50 MB — viewed read-only in ~4 MB chunks. “Large file: next / previous / search” are in the Palette.",
+  "{name} [{a}–{b} / {total} MB, chỉ đọc]": "{name} [{a}–{b} / {total} MB, read-only]",
   "Tab file lớn “{name}”: trình duyệt không giữ file kéo-thả qua F5 — mở lại file để xem tiếp.": "Large-file tab “{name}”: the browser does not keep a dropped file across F5 — open the file again to continue.",
   "Tab đang mở không phải file lớn.": "The open tab is not a large file.", "Đã ở đoạn cuối.": "Already at the last chunk.", "Đã ở đoạn đầu.": "Already at the first chunk.",
-  "Tìm trong toàn bộ file (phân biệt hoa / thường):": "Search the whole file (case-sensitive):", "dòng {line} · đoạn {mb} MB: {text}": "line {line} · chunk {mb} MB: {text}",
-  "Đang tìm… {p}%": "Searching… {p}%", "Tìm “{q}” trong {name}": "Search “{q}” in {name}", "Tìm thấy {n} dòng{more}.": "Found {n} lines{more}.", "(dừng ở 1000)": "(stopped at 1000)",
   "Tới vị trí (MB, 0–{max}):": "Go to position (MB, 0–{max}):",
   // Token styles (Notepad++ Style all / Style one token / Clear style) + editor right-click menu + key profile button
   "xanh ngọc": "cyan", "cam": "orange", "vàng": "yellow", "tím": "purple", "xanh lá": "green", "hồng": "pink",

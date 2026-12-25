@@ -1,7 +1,7 @@
 // Pure JS fund engine (part 3): Multi-lot FIFO Redemption (ND 253/2026 2-year PIT exemption per lot) & SIP simulation.
 const FundAdvanced = (() => {
   const { toJd, toVn, addMonths, makeSteps } = DayCount;
-  const { roundVnd, parseNumberToken, parseFeeTiers } = FundNav;
+  const { roundVnd, parseFeeTiers, noOpenTier } = FundNav;
   const ND253_EFFECTIVE_JD = toJd("2026-07-01");
   const fail = (badField, msg) => ({ value: null, error: msg, badField, steps: [], formula: [], warnings: [] });
 
@@ -19,22 +19,24 @@ const FundAdvanced = (() => {
     if (parsedTiers.error) return fail(parsedTiers.badField, parsedTiers.error);
     const tiers = parsedTiers.tiers;
 
-    const lines = String(p.lotsText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const tbl = PasteTable.read(p.lotsText, { min: 3, max: 3 });
     const lots = [];
-    for (let i = 0; i < lines.length; i++) {
-      const parts = lines[i].includes("\t") ? lines[i].split("\t") : lines[i].includes(";") ? lines[i].split(";") : lines[i].split(",");
-      if (i === 0 && /ngày|date|lot|lô/i.test(parts[0]) && !/\d/.test(parts[0])) continue;
-      if (parts.length < 3) return fail("lotsText", T("Dòng {n} của danh sách lô cần đủ 3 cột: Ngày mua, Số CCQ, NAV mua.", { n: i + 1 }));
-      const jd = toJd(parts[0].trim());
-      const units = parseNumberToken(parts[1]);
-      const buyNav = parseNumberToken(parts[2]);
-      if (!Number.isInteger(jd)) return fail("lotsText", T("Dòng {n}: ngày mua không hợp lệ (dd/mm/yyyy).", { n: i + 1 }));
-      if (jd > sellJd) return fail("lotsText", T("Dòng {n}: ngày mua nằm sau ngày bán.", { n: i + 1 }));
-      if (!Number.isFinite(units) || units <= 0) return fail("lotsText", T("Dòng {n}: số lượng CCQ phải > 0.", { n: i + 1 }));
-      if (!Number.isFinite(buyNav) || buyNav <= 0) return fail("lotsText", T("Dòng {n}: NAV mua phải > 0.", { n: i + 1 }));
+    for (const row of tbl.rows) {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 1, 2) && /ngày|date|lot|lô/i.test(parts[0])) continue;
+      if (row.problem) return fail("lotsText", row.problem);
+      if (parts.length < 3) return fail("lotsText", T("Dòng {n} của danh sách lô cần đủ 3 cột: Ngày mua, Số CCQ, NAV mua.", { n }));
+      const jd = toJd(parts[0]);
+      const units = tbl.num(row, 1).value;
+      const buyNav = tbl.num(row, 2).value;
+      if (!Number.isInteger(jd)) return fail("lotsText", T("Dòng {n}: ngày mua không hợp lệ (dd/mm/yyyy).", { n }));
+      if (jd > sellJd) return fail("lotsText", T("Dòng {n}: ngày mua nằm sau ngày bán.", { n }));
+      if (!Number.isFinite(units) || units <= 0) return fail("lotsText", T("Dòng {n}: số lượng CCQ phải > 0.", { n }));
+      if (!Number.isFinite(buyNav) || buyNav <= 0) return fail("lotsText", T("Dòng {n}: NAV mua phải > 0.", { n }));
       lots.push({ jd, date: toVn(jd), units, buyNav });
     }
     if (!lots.length) return fail("lotsText", T("Chưa nhập lô CCQ nào."));
+    warnings.push(...parsedTiers.notes, ...tbl.notes());
     lots.sort((a, b) => a.jd - b.jd);
 
     const totalAvail = lots.reduce((sum, l) => sum + l.units, 0);
@@ -45,7 +47,7 @@ const FundAdvanced = (() => {
     const afterEffective = sellJd >= ND253_EFFECTIVE_JD;
     const taxRule = p.taxRule || "auto2y";
     let rem = sellUnits, totGross = 0, totFee = 0, totTax = 0, totCost = 0, exemptUnits = 0;
-    const rows = [];
+    const rows = [], lastTier = tiers[tiers.length - 1];
     for (let i = 0; i < lots.length && rem > 1e-9; i++) {
       const lot = lots[i];
       const take = Math.min(rem, lot.units);
@@ -67,6 +69,7 @@ const FundAdvanced = (() => {
       totGross += gross; totFee += fee; totTax += tax; totCost += cost;
       rows.push({ idx: rows.length + 1, buyDate: lot.date, take, remain: lot.units - take, holdDays, feeRate, fee, tax, exempt, gross, net, pnl: net - cost });
     }
+    if (rows.some(r => r.holdDays >= lastTier.maxDays)) warnings.push(noOpenTier(lastTier));
     const totNet = totGross - totFee - totTax;
     const totPnl = totNet - totCost;
     const remUnits = totalAvail - sellUnits;

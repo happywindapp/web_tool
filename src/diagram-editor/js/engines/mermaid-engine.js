@@ -31,7 +31,7 @@ const MermaidEngine = (() => {
       const { svg, diagramType } = await mermaid.render("mmd-" + seq, code);
       return { svg, type: diagramType, bg: bgOf(cfg) };
     } catch (e) {
-      const msg = String(e?.message || e), syntax = /Parse error|Lexer error|Parsing failed|Expecting/i.test(msg);
+      const msg = String(e?.message || e), syntax = /Parse error|Lexer error|Lexical error|Parsing failed|Expecting/i.test(msg);
       const m = syntax && msg.match(/line\s+(\d+)/i), line = m ? editorLine(code, +m[1]) : 0;
       const what = /No diagram type detected/i.test(msg) ? T("Không nhận ra loại sơ đồ (dòng đầu phải là flowchart, sequenceDiagram…)") : "";
       throw new DiagramError(msg, { line, syntax, what });

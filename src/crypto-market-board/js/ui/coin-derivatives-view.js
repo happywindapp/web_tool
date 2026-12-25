@@ -53,12 +53,12 @@ const DerivView = (() => {
       if (my !== seq) return;
       if (!f) { el.innerHTML = `<p class="pad muted">${e(T("{s} không có hợp đồng vĩnh cửu USDT trên Binance Futures.", { s }))}</p>`; return; }
       const [, label, n] = PERIODS.find(p => p[0] === period);
-      const [oi, fr, ls, top, tk] = await Promise.all([Futures.openInterest(f.pair, period, n), Futures.funding(f.pair, 60), Futures.longShort(f.pair, period, n), Futures.topTraders(f.pair, period, n), Futures.taker(f.pair, period, n)]);
+      const [oi, fr, ls, top, tk] = await Promise.all([Futures.openInterest(f.pair, period, n), Futures.funding(f.pair, f.hours), Futures.longShort(f.pair, period, n), Futures.topTraders(f.pair, period, n), Futures.taker(f.pair, period, n)]);
       if (my !== seq) return;
       const oiNow = oi.at(-1);
       el.innerHTML = `<div class="dsec"><b>${e(T("Hợp đồng {p}", { p: f.pair }))}</b><span class="seg">${PERIODS.map(([k, l]) => `<button data-dp="${k}"${k === period ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</span></div>`
         + `<div class="cards">${card(T("Giá mark"), Fmt.money(f.mark), T("Index {p}", { p: Fmt.money(f.index) }))}${card(T("Chênh mark − index"), Fmt.pct(f.basis, 3), T("dương = futures cao hơn spot"), Fmt.tone(f.basis))}`
-        + card(T("Funding hiện tại"), Fmt.pct(f.funding, 4), T("≈ {y}/năm · còn {c}", { y: Fmt.pct(f.funding * 3 * 365, 1), c: BoardCols.countdown(f.next - Date.now()) }), BoardCols.C.funding.f(f).c)
+        + card(T("Funding quy về 8h"), Fmt.pct(f.funding, 4), T("≈ {y}/năm · trả {r} mỗi {h}h · còn {c}", { r: Fmt.pct(f.rate, 4), h: f.hours, y: Fmt.pct(f.funding * 3 * 365, 1), c: BoardCols.countdown(f.next - Date.now()) }), BoardCols.C.funding.f(f).c)
         + card(T("Hợp đồng mở (OI)"), oiNow ? Fmt.moneyBig(oiNow.oiv) : "—", oiNow ? T("{q} {s}", { q: Fmt.big(oiNow.oi), s: f.sym }) : "")
         + card(T("KL futures 24h"), Fmt.moneyBig(f.qvol), Fmt.pct(f.pct) + " · 24h", Fmt.tone(f.pct)) + `</div>`
         + reads(f, ls, tk, oi)

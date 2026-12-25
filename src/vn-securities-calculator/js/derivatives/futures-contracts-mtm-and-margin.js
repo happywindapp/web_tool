@@ -60,25 +60,13 @@ const DerivFutures = (() => {
   function parseNumberSeries(raw) {
     if (Array.isArray(raw)) {
       const ok = raw.length > 0 && raw.every(x => typeof x === "number" && Number.isFinite(x));
-      return ok ? { values: raw.slice(), error: null } : { values: [], error: T("Chuỗi giá chứa phần tử không hợp lệ.") };
+      return ok ? { values: raw.slice(), notes: [], error: null } : { values: [], error: T("Chuỗi giá chứa phần tử không hợp lệ.") };
     }
-    const text = String(raw ?? "").trim();
-    if (!text) return { values: [], error: T("Vui lòng nhập ít nhất 1 giá thanh toán.") };
-    const tokens = text.split(/[;\n\r\t]+/).flatMap(seg => {
-      const t = seg.trim();
-      if (!t) return [];
-      const singleVn = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(t);
-      const parts = t.includes(",") && (!singleVn || /,\s+/.test(t) || (t.match(/,/g) || []).length > 1) ? t.split(",") : t.split(/\s+/);
-      return parts.map(x => x.trim()).filter(Boolean);
-    });
-    const values = [];
-    for (const tok of tokens) {
-      const r = Num.read(tok);
-      if (!Number.isFinite(r.value)) return { values: [], error: T("Không đọc được giá trị số \"{v}\" trong chuỗi giá.", { v: tok }) };
-      values.push(r.value);
-    }
-    if (!values.length) return { values: [], error: T("Vui lòng nhập ít nhất 1 giá thanh toán.") };
-    return { values, error: null };
+    const { cells, values, notes, problem } = PasteTable.series(raw, "big");
+    if (!cells.length) return { values: [], error: T("Vui lòng nhập ít nhất 1 giá thanh toán.") };
+    const bad = values.findIndex(v => !Number.isFinite(v));
+    if (bad >= 0) return { values: [], error: T("Không đọc được giá trị số \"{v}\" trong chuỗi giá.", { v: cells[bad] }) };
+    return problem ? { values: [], error: problem } : { values, notes, error: null };
   }
 
   function calcTaxOneSide(price, mult, contracts, imRate, taxRate, taxImFactor) {
@@ -108,7 +96,7 @@ const DerivFutures = (() => {
     const prices = parsed.values;
     if (prices.some(x => x <= 0)) return { error: T("Mọi giá thanh toán cuối ngày phải lớn hơn 0."), badField: "settlePrices" };
 
-    const warnings = [];
+    const warnings = [...parsed.notes];
     let openJd = null;
     if (String(p.openDate ?? "").trim()) {
       openJd = toJd(p.openDate);

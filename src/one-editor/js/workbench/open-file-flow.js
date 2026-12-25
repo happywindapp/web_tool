@@ -35,6 +35,10 @@ const FileOpen = (() => {
     if (PdfTab.isPdf(file.name, head)) return PdfTab.open(file, { handle, gi, show });
     if (bin === "old") throw new Error(T(".xls / .ods chưa hỗ trợ — mở bằng Excel / LibreOffice rồi lưu lại thành .xlsx."));
     if (bin === "msg") throw new Error(T(".msg (Outlook) chưa hỗ trợ — trong Outlook chọn Save As ▸ .eml (hoặc kéo thư ra Thunderbird) rồi mở file .eml."));
+    if (GzipText.is(file.name, head)) {
+      const text = await GzipText.inflate(file);
+      if (text) return text.size > MAX_BYTES ? BigFile.open(text, gi, handle, true) : GzipText.open(text, gi, show);
+    }
     if (bin || head.includes(0) && !Encoding.detect(head).enc.startsWith("utf-16")) {
       if (!bin && !confirm(T("“{name}” là file nhị phân. Mở dạng hex (chỉ đọc)?", { name: file.name }))) return null;
       const doc = Docs.create({ kind: "file", name: file.name, text: await HexDump.ofFile(file, bin ? BIN_HEX : undefined), handle, readOnly: true, hex: true, lang: LangDetect.PLAIN });

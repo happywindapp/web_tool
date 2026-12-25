@@ -21,7 +21,8 @@ const PvTable = {
       if (name !== null) runOp({ type: "addCol", name });
     });
     const delColBtn = btn(() => { if (v.sel && v.sel.col >= 0) runOp({ type: "delCol", col: v.sel.col }); else StatusBar.msg(T("Chọn một ô trước để xoá cột."), "warn"); });
-    v.tools = [editBtn, addRowBtn, delRowBtn, addColBtn, delColBtn];
+    const xlsxBtn = btn(() => { const s = srcDoc(); if (s) PowerTools.use(() => XlsxOut.tab(s)); else StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); });
+    v.tools = [editBtn, addRowBtn, delRowBtn, addColBtn, delColBtn, xlsxBtn];
 
     function syncTools() {
       const on = canEdit(), sh = v.last?.shape;
@@ -110,6 +111,7 @@ const PvTable = {
       const d = v.last;
       if (d) p.type.textContent = T("Bảng · {rows} dòng × {cols} cột", { rows: d.total, cols: d.totalCols });
       editBtn.title = T("Bật / tắt sửa trực tiếp ô bảng ở View 2 — bấm vào ô để sửa, nhấp đúp tiêu đề cột để đổi tên, Tab nhảy ô");
+      xlsxBtn.textContent = "⬇ XLSX"; xlsxBtn.title = T("Tải thành file Excel: 007 và số dài giữ nguyên, không có công thức");
       addRowBtn.textContent = T("+ Dòng"); addRowBtn.title = T("Thêm dòng mới vào bảng");
       delRowBtn.textContent = T("− Dòng"); delRowBtn.title = T("Xoá dòng đang chọn");
       addColBtn.textContent = T("+ Cột"); addColBtn.title = T("Thêm cột mới vào bảng");

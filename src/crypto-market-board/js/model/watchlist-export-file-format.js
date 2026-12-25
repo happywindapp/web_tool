@@ -3,11 +3,9 @@ const WatchFile = (() => {
   const APP = "crypto-market-board", MAX = 200;
 
   function build({ watch, holdings = {}, alerts = [], sigAlerts, txLog, addrBook, multi, now = new Date() }) {
-    const set = new Set(watch);
     const hasExtra = sigAlerts !== undefined || txLog !== undefined || addrBook !== undefined || multi !== undefined;
-    const payload = { app: APP, version: hasExtra ? 2 : 1, exported: now.toISOString(), watch,
-      holdings: Object.fromEntries(Object.entries(holdings).filter(([s]) => set.has(s))),
-      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
+    const payload = { app: APP, version: hasExtra ? 2 : 1, exported: now.toISOString(), watch, holdings,
+      alerts: alerts.map(({ sym, type, value }) => ({ sym, type, value })) };
     if (Array.isArray(sigAlerts)) payload.sigAlerts = sigAlerts.map(({ sym, signal, interval, horizon }) => ({ sym, signal, interval, horizon }));
     if (Array.isArray(txLog)) payload.txLog = txLog;
     if (Array.isArray(addrBook)) payload.addrBook = addrBook;

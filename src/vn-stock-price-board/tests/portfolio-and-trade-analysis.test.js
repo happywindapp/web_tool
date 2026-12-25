@@ -1,4 +1,4 @@
-// Pure tests for TradeAnalysis (Volume-by-Price & whales) and PortfolioMath (P&L, weights, addLot, dividend estimate).
+// Pure tests for TradeAnalysis (Volume-by-Price & whales) and PortfolioMath (P&L, weights, dividend estimate).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -49,7 +49,7 @@ test("TradeAnalysis.whales: splits large vs small orders by VND threshold", () =
   assert.equal(w.small.S, 300);
 });
 
-test("PortfolioMath: clean, evalOne (gross & netFee), summary, addLot, dividendCash", () => {
+test("PortfolioMath: clean, evalOne (gross & netFee), summary, dividendCash", () => {
   const cleaned = PortfolioMath.clean({ FPT: { qty: 1000, avgCost: 120 }, BAD_1: { qty: 100, avgCost: 10 }, VNM: { qty: -5, avgCost: 60 } });
   assert.deepEqual(Object.keys(cleaned), ["FPT"]);
 
@@ -74,9 +74,6 @@ test("PortfolioMath: clean, evalOne (gross & netFee), summary, addLot, dividendC
   assert.equal(sum.totalPnl, 8e6);
   assert.equal(sum.totalDayPnl, 0);
   assert.ok(Math.abs(sum.bySector.reduce((a, b) => a + b.weight, 0) - 100) < 1e-6);
-
-  const merged = PortfolioMath.addLot({ qty: 1000, avgCost: 100 }, 1000, 120);
-  assert.deepEqual(plain(merged), { qty: 2000, avgCost: 110 });
 
   const div = PortfolioMath.dividendCash(1000, { type: "DIVIDEND", dividend: 1500 });
   assert.equal(div.grossVnd, 1500000);

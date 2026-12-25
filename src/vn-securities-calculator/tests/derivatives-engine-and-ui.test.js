@@ -51,6 +51,7 @@ function loadWithDerivTab(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/app/pasted-table-cells-and-numbers.js",
     "js/app/broker-profile-storage-and-dialog.js",
     "js/app/calculator-form-and-solution-view.js",
     "js/app/share-link-and-url-intake.js",
@@ -227,6 +228,30 @@ test("D-06: CW breakeven, gearing, premium, HOSE limits, and 5-session maturity 
   assert.equal(otm.value.inTheMoney, false);
   assert.equal(otm.value.netPayout, 0);
   assert.equal(otm.value.tax, 0);
+});
+
+test("price series: thousands commas, decimal commas and one-per-line Excel columns read alike in VI and EN", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithDerivTab({ lang });
+    const s = raw => [...M.DerivFutures.parseNumberSeries(raw).values];
+    assert.deepEqual(s("1,215.5, 1,190.0"), [1215.5, 1190], lang);
+    assert.deepEqual(s("1.215,5; 1.190,0"), [1215.5, 1190], lang);
+    assert.deepEqual(s("58,000\n59,000\n60,000"), [58000, 59000, 60000], lang);
+    assert.deepEqual(s("58000,59000"), [58000, 59000], lang);
+    assert.ok(M.DerivFutures.parseNumberSeries("58,000,59,000").error, lang);
+    assert.match(M.DerivFutures.parseNumberSeries("1200, abc").error, /abc/);
+    for (const cell of ["15/06/2026", "2026-06-15", "14:16"]) assert.ok(M.DerivFutures.parseNumberSeries(`${cell}\t1215.5`).error.includes(cell), `${lang}: ${cell} is not a price`);
+    assert.deepEqual(s("1 215,5\n1 190,0"), [1215.5, 1190], lang);
+    assert.equal(M.DerivFutures.parseNumberSeries("1.215\n1190.5").notes.length, 1, lang);
+    const cw = M.DerivCw.maturitySettlement({ type: "call", strike: 55000, ratio: 2, quantity: 1000, closePrices: "58,000\n59,000\n60,000\n61,000\n62,000" });
+    assert.equal(cw.value.settlePrice, 60000, lang);
+  }
+});
+
+test("CW bought with a 0% package still pays the 0.018% exchange fee", () => {
+  const M = loadWithDerivTab({ lang: "vi" });
+  const r = M.DerivCw.maturitySettlement({ type: "call", strike: 55000, ratio: 2, quantity: 10000, closePrices: [60000, 60000, 60000, 60000, 60000], buyPrice: 2000, brokerFeeRate: 0 });
+  assert.equal(r.value.costSummary.buyFee, 3600);
 });
 
 test("D-07: CW Black-Scholes-Merton fair value, d1/d2, and Greeks (Delta, Gamma, Vega, Theta)", () => {

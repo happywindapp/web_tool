@@ -51,7 +51,7 @@ const FundCalcsPerfRepo = (() => {
         columns: [
           { label: "Ngày (dd/mm/yyyy)", ph: "01/01/2026", mode: "numeric" },
           { label: "NAV trước nạp/rút", ph: "100000000", mode: "decimal" },
-          { label: "Nạp (+) / Rút (−)", ph: "0", mode: "decimal" },
+          { label: "Nạp (+) / Rút (−)", ph: "0", mode: "decimal", opt: true },
         ],
         newRow: () => ["", "100000000", "0"],
         showWhen: v => v.perfMode === "twr-nav",

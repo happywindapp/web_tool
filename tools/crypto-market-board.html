@@ -154,6 +154,7 @@
   .sc-box { position:relative; height:300px; margin:4px 8px 8px; } .sc-box.tall { height:440px; } .sc-box.short { height:200px; }
   .sc-box .clegend { right:60px; }
   .sc-note { margin:0 12px 8px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); line-height:1.45; }
+  .sc-note.warn { color:var(--warn); }
   .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:4px 8px; }
   .card { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .card > span { display:block; color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); } .card > b { display:block; font-size:calc(16px * var(--ui-k, 1)); } .card > em { font-style:normal; font-size:calc(11.5px * var(--ui-k, 1)); }
@@ -1252,8 +1253,8 @@ I18n.add({
   "vị thế đang bị đóng / thanh lý": "positions are being closed / liquidated", "ổn định": "stable",
   "OI (USD)": "OI (USD)", "Funding %/8h": "Funding %/8h", "Long/Short tài khoản": "Long/Short accounts", "Long/Short top trader": "Long/Short top traders", "Taker mua/bán": "Taker buy/sell",
   "Đang tải dữ liệu phái sinh…": "Loading derivatives data…", "{s} không có hợp đồng vĩnh cửu USDT trên Binance Futures.": "{s} has no USDT perpetual on Binance Futures.", "Hợp đồng {p}": "Contract {p}",
-  "Index {p}": "Index {p}", "Chênh mark − index": "Mark − index", "dương = futures cao hơn spot": "positive = futures above spot", "Funding hiện tại": "Current funding",
-  "≈ {y}/năm · còn {c}": "≈ {y}/yr · next in {c}", "Hợp đồng mở (OI)": "Open interest (OI)", "KL futures 24h": "24h futures volume", "OI & funding ({l})": "OI & funding ({l})",
+  "Index {p}": "Index {p}", "Chênh mark − index": "Mark − index", "dương = futures cao hơn spot": "positive = futures above spot", "Funding quy về 8h": "Funding, 8h rate",
+  "≈ {y}/năm · trả {r} mỗi {h}h · còn {c}": "≈ {y}/yr · pays {r} every {h}h · next in {c}", "Hợp đồng mở (OI)": "Open interest (OI)", "KL futures 24h": "24h futures volume", "OI & funding ({l})": "OI & funding ({l})",
   "Tỷ lệ Long/Short & taker": "Long/Short & taker ratios", "Thử lại": "Retry", "Không tải được dữ liệu phái sinh từ Binance.": "Could not load derivatives data from Binance.",
   "Long/Short tài khoản: số tài khoản Long ÷ Short. Top trader: theo vị thế của 20% tài khoản lớn nhất. Taker mua/bán > 1: lệnh thị trường mua nhiều hơn bán. Nguồn: Binance Futures.": "Long/Short accounts: long accounts ÷ short accounts. Top traders: by positions of the largest 20% of accounts. Taker buy/sell > 1: more market buys than sells. Source: Binance Futures.",
   "Trang chủ": "Website", "Diễn đàn": "Forum", "Tên": "Name", "Nhóm ngành": "Sectors", "Ngày ra mắt": "Launch date", "Thuật toán": "Algorithm", "Thời gian khối": "Block time", "{n} phút": "{n} min",
@@ -1939,7 +1940,7 @@ I18n.add({
   "Tất cả hợp đồng": "All Contracts",
   "💰 Funding Arbitrage": "💰 Funding Arbitrage",
   "🔥 Thanh lý & OI": "🔥 Liquidations & OI",
-  "{n} hợp đồng": "{n} contracts",
+  "⚠ Chưa có giá, chưa cộng vào tổng: {list}": "⚠ No price yet, left out of the total: {list}",
   "Funding TB (theo OI)": "OI-Weighted Funding",
   "Funding TB (theo KL)": "Vol-Weighted Funding",
   "OI top 20 hợp đồng": "Top 20 Contracts OI",
@@ -1955,7 +1956,10 @@ I18n.add({
   "Chưa có cặp đủ điều kiện (cần cùng niêm yết Spot & Futures Binance, KL ≥ $1M).": "No qualifying pairs (require both Binance Spot & Futures listings, vol ≥ $1M).",
   "Quét Funding Rate Arbitrage (Long Spot + Short Perp)": "Funding Rate Arbitrage Scanner (Long Spot + Short Perp)",
   "Chỉ hiện Funding dương": "Positive funding only",
-  "Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding 8h/lần. Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư.": "Delta-neutral carry: buy Spot and short equal Perpetual size to collect 8h funding. Break-even assumes ~0.28% round-trip fees; funding can flip anytime. Not investment advice.",
+  "Kỳ funding": "Funding period",
+  "{n} hợp đồng coin · bỏ {x} cổ phiếu, vàng, FX": "{n} coin contracts · {x} stock, metal, FX left out",
+  "⚠ {list}: bán nhiều hơn số đã ghi mua. Phần thiếu lệnh mua không tính vào lãi đã chốt và coin này không được đồng bộ sang vị thế ★ — ghi thêm lệnh mua còn thiếu.": "⚠ {list}: sold more than the logged buys. The uncovered part is left out of realized P&L and the coin is not synced to ★ holdings — log the missing buys.",
+  "Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding (trả mỗi 1h, 4h hoặc 8h tuỳ hợp đồng, bảng đã quy về 8h). Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư.": "Delta-neutral carry: buy Spot and short equal Perpetual size to collect funding (paid every 1h, 4h or 8h depending on the contract, shown as an 8h rate). Break-even assumes ~0.28% round-trip fees; funding can flip anytime. Not investment advice.",
   "Thanh lý phái sinh realtime (Binance Futures)": "Realtime Futures Liquidations (Binance)",
   "● Đang nhận": "● Live",
   "Xoá bộ đếm phiên": "Reset session counters",
@@ -2049,6 +2053,7 @@ I18n.add({
   "Chưa có dữ liệu để lưu.": "Nothing to save yet.",
   "Tên bản lưu (lưu trong trình duyệt này):": "Name for this save (stored in this browser):",
   "✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn.": "✖ Could not save — browser storage is full or blocked.",
+  "Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?": "The list already holds {n} saves. Saving “{name}” deletes the oldest one, “{old}”. Continue?",
   "✔ Đã lưu “{name}”.": "✔ Saved “{name}”.",
   "Đã mở “{name}”.": "Opened “{name}”.",
   "Xoá “{name}” khỏi trình duyệt?": "Delete “{name}” from the browser?",
@@ -2192,9 +2197,8 @@ const UiSize = (() => {
   addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
   return { SIZES, get, set, onChange };
 })();
-// Named saves in localStorage (newest first, ≤ 30): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
+// Named saves in localStorage (newest first, ≤ SavedSessions.MAX, asks before the oldest one goes): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
 const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot, open, suggestName = () => "", isEmpty = p => !String(p.text || "").trim(), note, keep = () => {} }) => {
-  const MAX = 30;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let current = null;
   // Stored entries are only trusted after this shape check; the tool's open() still validates its own payload fields.
@@ -2213,8 +2217,10 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
     const name = prompt(T("Tên bản lưu (lưu trong trình duyệt này):"), current ? current.name : suggestName());
     if (!name || !name.trim()) return;
     const id = current && current.name === name.trim() ? current.id : Date.now().toString(36);
+    const rest = list().filter(a => a.id !== id), MAX = SavedSessions.MAX;
+    if (rest.length >= MAX && !confirm(T("Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?", { n: MAX, name: name.trim(), old: rest.at(-1).name }))) return;
     const entry = { id, name: name.trim().slice(0, 80), t: Date.now(), payload: p };
-    if (!store.set(key, [entry, ...list().filter(a => a.id !== id)].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
+    if (!store.set(key, [entry, ...rest].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
     current = entry;
     fill();
     note(T("✔ Đã lưu “{name}”.", { name: entry.name }), "good");
@@ -2243,6 +2249,7 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
   fill();
   return { fill, forget: () => { current = null; fill(); } };
 };
+SavedSessions.MAX = 30;
 // Phone portrait (phone-portrait-layout.css): .pane-switch buttons scroll the .pane-scroller right after them; data-pane-go jumps to a pane; ⋯ opens the header actions.
 const PhoneLayout = (() => {
   const switches = [...document.querySelectorAll(".pane-switch")];
@@ -2503,24 +2510,30 @@ const Calc = (() => {
 const PortfolioMath = (() => {
   const DAY = 86400, EPS = 1e-12;
 
-  // Replay buys/sells chronologically using Weighted Average Cost (WAC) per coin.
+  // WAC replay per coin; txs = newest entry first, so equal times run from the end; sells beyond what was bought go to `oversold`, not realized P&L.
   function replayTxs(txs) {
     const list = (Array.isArray(txs) ? txs : []).filter(t => t && t.sym && (t.side === "buy" || t.side === "sell") && t.qty > 0 && t.price >= 0)
-      .slice().sort((a, b) => (a.time || 0) - (b.time || 0));
+      .map((t, i) => ({ t, i })).sort((a, b) => (a.t.time || 0) - (b.t.time || 0) || b.i - a.i).map(x => x.t);
     const map = new Map();
-    for (const tx of list) {
-      const s = tx.sym, fee = tx.fee > 0 ? tx.fee : 0;
-      const st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0 };
+    for (let i = 0; i < list.length; i++) {
+      let tx = list[i];
+      const s = tx.sym, st = map.get(s) || { sym: s, qty: 0, cost: 0, realized: 0, fees: 0, buys: 0, sells: 0, totalBought: 0, totalSold: 0, oversold: 0 };
+      if (tx.side === "sell" && tx.qty > st.qty * (1 + 1e-9)) {
+        // Dates carry no time of day: a same-day buy logged later still covers this sell.
+        const j = list.findIndex((x, k) => k > i && x.sym === s && x.side === "buy" && (x.time || 0) === (tx.time || 0));
+        if (j > i) { [tx] = list.splice(j, 1); list.splice(i, 0, tx); }
+      }
+      const fee = tx.fee > 0 ? tx.fee : 0;
       st.fees += fee;
       if (tx.side === "buy") {
         const nextQty = st.qty + tx.qty, nextCost = (st.qty * st.cost + tx.qty * tx.price + fee) / nextQty;
         st.qty = nextQty; st.cost = nextCost; st.buys++; st.totalBought += tx.qty * tx.price;
       } else {
-        const sold = Math.min(tx.qty, st.qty > 0 ? st.qty : tx.qty);
-        const proceeds = tx.qty * tx.price - fee;
-        st.realized += proceeds - sold * st.cost;
-        st.qty = Math.max(0, st.qty - tx.qty);
-        if (st.qty <= EPS) { st.qty = 0; st.cost = 0; }
+        const sold = Math.min(tx.qty, st.qty), dust = tx.qty * 1e-9;
+        if (tx.qty - sold > dust) st.oversold += tx.qty - sold;
+        st.realized += sold * (tx.price - st.cost) - fee * sold / tx.qty;
+        st.qty -= sold;
+        if (st.qty <= Math.max(EPS, dust)) { st.qty = 0; st.cost = 0; }
         st.sells++; st.totalSold += tx.qty * tx.price;
       }
       map.set(s, st);
@@ -2707,6 +2720,16 @@ const SeasonRrg = (() => {
 const DerivMath = (() => {
   const FEE_ROUNDTRIP = 0.28; // ~0.1% spot ×2 + ~0.04% futures ×2 (taker rough estimate, %)
 
+  // Binance pays funding every 1, 4 or 8 h; every view compares and annualises the 8 h equivalent.
+  const per8h = (rate, hours) => rate * 8 / (hours || 8);
+  // list: [{ t (ms), rate (% per period) }] oldest first → %/8h, each point scaled by its own gap (the period changes over time).
+  function history8h(list, hours = 8) {
+    return list.map((x, i) => {
+      const near = list[i - 1] || list[i + 1], gap = near ? Math.round(Math.abs(x.t - near.t) / 36e5) : 0;
+      return { t: x.t, rate: per8h(x.rate, [1, 2, 4, 8].includes(gap) ? gap : hours) };
+    });
+  }
+
   // futRows: from Futures.board; oiMap: optional Map<pair, { oiv, oiPct24h }>
   function marketOverview(futRows, oiMap = null) {
     const list = Array.isArray(futRows) ? futRows : [];
@@ -2740,9 +2763,9 @@ const DerivMath = (() => {
       const perpUnit = f.mark / (f.mult || 1);
       const basisPct = (perpUnit / spot - 1) * 100;
       const apr = f.funding * 3 * 365;
-      const breakEvenPeriods = f.funding > 0 ? Math.ceil(FEE_ROUNDTRIP / f.funding - 1e-9) : null;
-      out.push({ pair: f.pair, sym: f.sym, mult: f.mult || 1, spot, mark: f.mark, qvol: f.qvol, funding: f.funding, apr, basisPct,
-        breakEvenPeriods, breakEvenDays: breakEvenPeriods != null ? +(breakEvenPeriods / 3).toFixed(1) : null,
+      const hours = f.hours || 8, breakEvenPeriods = f.funding > 0 ? Math.ceil(FEE_ROUNDTRIP / (f.funding * hours / 8) - 1e-9) : null;
+      out.push({ pair: f.pair, sym: f.sym, mult: f.mult || 1, spot, mark: f.mark, qvol: f.qvol, funding: f.funding, hours, apr, basisPct,
+        breakEvenPeriods, breakEvenDays: breakEvenPeriods != null ? +(breakEvenPeriods * hours / 24).toFixed(1) : null,
         strategy: f.funding > 0 ? "cashCarry" : "negFunding" });
     }
     return out.sort((a, b) => posOnly ? b.funding - a.funding : Math.abs(b.funding) - Math.abs(a.funding));
@@ -2757,7 +2780,7 @@ const DerivMath = (() => {
     return { code: "flat", tone: "muted", label: "Đi ngang / cân bằng" };
   }
 
-  return { marketOverview, cashAndCarry, oiDivergence, FEE_ROUNDTRIP };
+  return { per8h, history8h, marketOverview, cashAndCarry, oiDivergence, FEE_ROUNDTRIP };
 })();
 // Column sets of the four price tables (★ watchlist, top by market cap, Binance spot, perpetual futures) + sort + 7-day sparkline SVG.
 // Column = { k, h (Vietnamese header), v(row) → sort value, f(row, ctx) → { t, c } }; rowCells() feeds both the table and the CSV export.
@@ -2785,6 +2808,7 @@ const BoardCols = (() => {
     mark: M("mark", "Giá mark", false),
     funding: { k: "funding", h: "Funding 8h", v: r => r.funding, f: r => ({ t: Fmt.pct(r.funding, 4), c: fundTone(r.funding) }) },
     fundingY: { k: "fundingY", h: "Funding/năm", v: r => r.funding, f: r => ({ t: r.funding == null ? "" : Fmt.pct(r.funding * 3 * 365, 1), c: fundTone(r.funding) }) },
+    period: { k: "period", h: "Kỳ funding", v: r => r.hours, f: r => ({ t: r.hours ? r.hours + "h" : "", c: "mu" }) },
     basis: { k: "basis", h: "Mark − index", v: r => r.basis, f: r => ({ t: Fmt.pct(r.basis, 3), c: tone(r.basis) }) },
     next: { k: "next", h: "Funding sau", v: r => r.next, f: (r, x) => ({ t: countdown(r.next - x.now), c: "mu" }) },
   };
@@ -2807,7 +2831,7 @@ const BoardCols = (() => {
     trending: ["rank", "coin", "last", "pct1h", "pct", "pct7d", "mcap", "qvol", "athPct", "spark"],
     network: ["rank", "coin", "last", "pct1h", "pct", "pct7d", "pct30d", "mcap", "qvol", "spark"],
     spot: ["coin", "last", "pct", "high", "low", "vol", "qvol", "mcap"],
-    futures: ["coin", "last", "mark", "pct", "qvol", "funding", "fundingY", "basis", "next"],
+    futures: ["coin", "last", "mark", "pct", "qvol", "funding", "fundingY", "period", "basis", "next"],
   };
   // o = toolbar options: pos (holdings columns), spark (7-day mini chart).
   const visible = (tab, o) => (SETS[tab] || SETS.watch).map(k => C[k]).filter(c => (c.grp !== "pos" || o.pos) && (c.k !== "spark" || o.spark));
@@ -2832,11 +2856,9 @@ const WatchFile = (() => {
   const APP = "crypto-market-board", MAX = 200;
 
   function build({ watch, holdings = {}, alerts = [], sigAlerts, txLog, addrBook, multi, now = new Date() }) {
-    const set = new Set(watch);
     const hasExtra = sigAlerts !== undefined || txLog !== undefined || addrBook !== undefined || multi !== undefined;
-    const payload = { app: APP, version: hasExtra ? 2 : 1, exported: now.toISOString(), watch,
-      holdings: Object.fromEntries(Object.entries(holdings).filter(([s]) => set.has(s))),
-      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
+    const payload = { app: APP, version: hasExtra ? 2 : 1, exported: now.toISOString(), watch, holdings,
+      alerts: alerts.map(({ sym, type, value }) => ({ sym, type, value })) };
     if (Array.isArray(sigAlerts)) payload.sigAlerts = sigAlerts.map(({ sym, signal, interval, horizon }) => ({ sym, signal, interval, horizon }));
     if (Array.isArray(txLog)) payload.txLog = txLog;
     if (Array.isArray(addrBook)) payload.addrBook = addrBook;
@@ -4792,17 +4814,31 @@ const Futures = (() => {
     return { sym: b, mult: 1 };
   }
 
-  // Every live USDT perpetual → { pair, sym, mult, last, pct, qvol, high, low, mark, index, funding (%/8h), next (ms), basis (%) }.
+  // Stock / metal / FX perpetuals share tickers with coins (COIN, META…) and are left out of every crypto view; list refreshed hourly.
+  let tradfi = new Set(), tradfiAt = 0, skipped = 0;
+  async function loadTradfi() {
+    if (Date.now() - tradfiAt < 3600e3) return;
+    try {
+      const j = await get("/fapi/v1/exchangeInfo");
+      tradfi = new Set(j.symbols.filter(s => String(s.contractType).startsWith("TRADIFI")).map(s => s.symbol)); tradfiAt = Date.now();
+    } catch (e) { if (!tradfiAt) throw e; console.warn("Futures.loadTradfi - keep previous list", e.message); }
+  }
+
+  // Every live USDT coin perpetual → { pair, sym, mult, last, pct, qvol, high, low, mark, index, rate (% per period), hours (period), funding (%/8h), next (ms), basis (%) }.
   async function board(hasSpot = () => false, ttl = 0) {
-    const [prem, tick] = await Promise.all([get("/fapi/v1/premiumIndex", ttl), get("/fapi/v1/ticker/24hr", ttl)]);
+    const [prem, tick, info] = await Promise.all([get("/fapi/v1/premiumIndex", ttl), get("/fapi/v1/ticker/24hr", ttl), get("/fapi/v1/fundingInfo", 600e3), loadTradfi()]);
+    const hoursOf = new Map(info.map(x => [x.symbol, +x.fundingIntervalHours]));
     const t24 = new Map(tick.map(t => [t.symbol, t])), fresh = Date.now() - 2 * 864e5, out = [];
+    let left = 0;
     for (const p of prem) {
       const t = t24.get(p.symbol);
       if (!p.symbol.endsWith("USDT") || !t || +t.closeTime < fresh || !(+p.markPrice > 0)) continue;
-      const mark = +p.markPrice, index = +p.indexPrice, b = base(p.symbol, hasSpot);
+      if (tradfi.has(p.symbol)) { left++; continue; }
+      const mark = +p.markPrice, index = +p.indexPrice, b = base(p.symbol, hasSpot), rate = +p.lastFundingRate * 100, hours = hoursOf.get(p.symbol) || 8;
       out.push({ pair: p.symbol, sym: b.sym, mult: b.mult, last: +t.lastPrice, pct: +t.priceChangePercent, qvol: +t.quoteVolume, high: +t.highPrice, low: +t.lowPrice,
-        mark, index, funding: +p.lastFundingRate * 100, next: +p.nextFundingTime, basis: index ? (mark / index - 1) * 100 : null });
+        mark, index, rate, hours, funding: DerivMath.per8h(rate, hours), next: +p.nextFundingTime, basis: index ? (mark / index - 1) * 100 : null });
     }
+    skipped = left;
     return out;
   }
 
@@ -4816,8 +4852,8 @@ const Futures = (() => {
   const topTraders = async (pair, period = "1d", limit = 30) => (await hist("/futures/data/topLongShortPositionRatio", pair, period, limit)).map(ratio);
   // → [{ t, buy, sell (coin volume), ratio }]
   const taker = async (pair, period = "1d", limit = 30) => (await hist("/futures/data/takerlongshortRatio", pair, period, limit)).map(x => ({ t: x.timestamp, buy: +x.buyVol, sell: +x.sellVol, ratio: +x.buySellRatio }));
-  // → [{ t, rate (%) }] oldest first
-  const funding = async (pair, limit = 90) => (await get(`/fapi/v1/fundingRate?symbol=${pair}&limit=${limit}`, 60e3)).map(x => ({ t: +x.fundingTime, rate: +x.fundingRate * 100 }));
+  // Last `days` days → [{ t, rate (%/8h) }] oldest first
+  const funding = async (pair, hours = 8, days = 20) => DerivMath.history8h((await get(`/fapi/v1/fundingRate?symbol=${pair}&limit=${Math.min(1000, Math.ceil(days * 24 / hours))}`, 60e3)).map(x => ({ t: +x.fundingTime, rate: +x.fundingRate * 100 })), hours).filter(x => x.t >= Date.now() - days * 864e5);
 
   // Snapshot current OI + 24h % change for a list of pairs (pooled concurrency 6, cached 5 min).
   const oiMemo = new Map();
@@ -4845,7 +4881,7 @@ const Futures = (() => {
     return out;
   }
 
-  return { board, base, openInterest, longShort, topTraders, taker, funding, oiBatch };
+  return { board, base, isTradfi: pair => tradfi.has(pair), tradfiCount: () => skipped, openInterest, longShort, topTraders, taker, funding, oiBatch };
 })();
 // Lazy Binance Futures realtime liquidation stream (wss://fstream.binance.com/ws/!forceOrder@arr). Connects only while subscribed.
 const LiqStream = (() => {
@@ -4864,7 +4900,7 @@ const LiqStream = (() => {
       ws.onmessage = ev => {
         try {
           const msg = JSON.parse(ev.data), o = msg && msg.o;
-          if (!o || !o.s || !o.s.endsWith("USDT")) return;
+          if (!o || !o.s || !o.s.endsWith("USDT") || Futures.isTradfi(o.s)) return;
           const price = +(o.ap || o.p), qty = +(o.z || o.q), usd = price * qty;
           if (!(usd > 0)) return;
           // SELL forceOrder = Long liquidated; BUY forceOrder = Short liquidated.
@@ -5046,10 +5082,10 @@ const Gecko = (() => {
     atl: c.atl, atlPct: c.atl_change_percentage, atlDate: c.atl_date, spark: c.sparkline_in_7d ? c.sparkline_in_7d.price : null,
   });
 
-  // page 1 = top 250 by market cap (with 7-day sparkline), cached 2 min.
+  // page 1 = top 250 by market cap (with 7-day sparkline), cached just under the 2 min refresh cycle.
   async function markets(page = 1, category = "") {
     const q = Http.qs({ vs_currency: "usd", order: "market_cap_desc", per_page: 250, page, sparkline: true, price_change_percentage: "1h,24h,7d,30d,1y", category });
-    return (await get(`/coins/markets?${q}`, 120e3)).map(row);
+    return (await get(`/coins/markets?${q}`, 110e3)).map(row);
   }
 
   async function global() {
@@ -5098,10 +5134,10 @@ const FearGreed = (() => {
   return { history, LABEL };
 })();
 // Coin directory: Binance USDT pairs + CoinGecko top 250 (+ search hits) → one row per ticker for every board and the detail pane.
-// Live Binance price wins when it agrees with CoinGecko (±15 %, guards against two coins sharing a ticker); market cap follows the live price.
+// Live Binance price wins once it has agreed with CoinGecko (±15 %, guards against two coins sharing a ticker); market cap follows the live price.
 const Coins = (() => {
   let pairMap = new Map(), gecko = new Map(), list = [], at = 0, err = null;
-  const extra = new Map();
+  const extra = new Map(), same = new Map();
 
   async function loadPairs() { pairMap = await Spot.pairs(); }
   async function loadGecko() {
@@ -5120,10 +5156,19 @@ const Coins = (() => {
   const known = sym => pairMap.has(sym) || gecko.has(sym) || extra.has(sym);
 
   const COPY = ["rank", "mcap", "fdv", "circ", "total", "max", "ath", "athPct", "athDate", "atl", "atlPct", "atlDate", "pct1h", "pct7d", "pct30d", "pct1y", "spark"];
+  // Once agreed, only another coin id or 3 new CoinGecko prices in a row off by ≥ 15 % break it: a frozen or lagging one must not mute a crash.
+  function agrees(sym, gr, t) {
+    if (!gr || !gr.price) return true;
+    const s = same.get(sym);
+    if (Math.abs(t.last / gr.price - 1) < 0.15) { same.set(sym, { id: gr.id, price: gr.price, off: 0 }); return true; }
+    if (!s || s.id !== gr.id) { same.delete(sym); return false; }
+    if (s.price !== gr.price) { s.price = gr.price; s.off++; }
+    return s.off < 3;
+  }
   function row(sym) {
     const gr = g(sym), p = pair(sym), t = p ? Live.tick(p) : null, r = { sym, pair: p, name: name(sym), id: id(sym), src: "" };
     if (gr) { for (const k of COPY) r[k] = gr[k]; Object.assign(r, { last: gr.price, pct: gr.pct, high: gr.high, low: gr.low, qvol: gr.qvol, src: "gecko" }); }
-    if (t && (!gr || !gr.price || Math.abs(t.last / gr.price - 1) < 0.15)) {
+    if (t && agrees(sym, gr, t)) {
       Object.assign(r, { last: t.last, open: t.open, pct: t.pct, high: t.high, low: t.low, vol: t.vol, qvol: gr && gr.qvol > t.qvol ? gr.qvol : t.qvol, spotQvol: t.qvol, src: "binance", at: t.at });
       if (gr && gr.price) { const k = t.last / gr.price; if (gr.mcap) r.mcap = gr.mcap * k; if (gr.fdv) r.fdv = gr.fdv * k; if (gr.ath) r.athPct = (t.last / gr.ath - 1) * 100; }
     }
@@ -5457,7 +5502,7 @@ const Alerts = (() => {
     if (r.hits.length) { list = r.list; changed(); }
     return r.hits;
   }
-  return { add, remove, rearm, merge, check, all: () => list.slice(), symbols: () => [...new Set(list.filter(a => !a.fired).map(a => a.sym))], onChange: f => fns.push(f) };
+  return { add, remove, rearm, merge, check, all: () => list.slice(), symbols: () => [...new Set(list.filter(a => !a.fired && !AlertRule.isFunding(a.type)).map(a => a.sym))], onChange: f => fns.push(f) };
 })();
 // Lightweight Charts wrapper for analytic time series (on-chain, DeFi, derivatives): lines / areas / histograms on 1–3 panes,
 // left / right / own scales, log scale, markers, guide levels, crosshair legend. axis "days" shows x as day counts (halving cycles).
@@ -6068,10 +6113,11 @@ const PortfolioBar = (() => {
   const COLORS = ["#f7931a", "#627eea", "#14b8a6", "#eab308", "#a855f7", "#ef4444", "#22c55e", "#3b82f6"];
   const e = s => Dom.esc(s ?? "");
 
-  // rows: watchlist rows (with .hold) or null to hide.
+  // rows: held coins (with .hold) or null to hide.
   function render(rows) {
     const el = $("pfBar");
     const held = rows ? rows.filter(r => r.hold && r.hold.qty > 0 && r.last > 0) : [];
+    const noPrice = rows ? rows.filter(r => r.hold && r.hold.qty > 0 && !(r.last > 0)).map(r => r.sym) : [];
     el.hidden = !held.length;
     if (!held.length) { el.innerHTML = ""; return; }
     const s = Pnl.summary(held.map(r => ({ sym: r.sym, qty: r.hold.qty, cost: r.hold.cost, price: r.last })));
@@ -6081,6 +6127,7 @@ const PortfolioBar = (() => {
     const legend = top.slice(0, 4).map((a, i) => `<span style="color:${COLORS[i]}">■</span> ${e(a.sym)} ${Fmt.en(a.share, 0)}%`).join(" ");
     el.innerHTML = `<span>${e(T("Vị thế của bạn"))}: <b>${e(Fmt.moneyBig(s.value))}</b></span>`
       + (s.pnl != null ? `<span>${e(T("Lãi/lỗ"))}: <b class="${Fmt.tone(s.pnl)}">${s.pnl >= 0 ? "+" : "-"}${e(Fmt.moneyBig(Math.abs(s.pnl)))} (${e(Fmt.pct(s.pnlPct))})</b></span>` : "")
+      + (noPrice.length ? `<span class="warn">${e(T("⚠ Chưa có giá, chưa cộng vào tổng: {list}", { list: noPrice.join(", ") }))}</span>` : "")
       + `<span class="alloc">${bars}</span><span class="muted">${legend}</span>`
       + `<button data-open-pf="equity" title="${e(T("Đường cong tài sản vs BTC, nhật ký giao dịch và cân bằng lại"))}">📊 ${e(T("Phân tích & Nhật ký"))}</button>`
       + `<span class="muted">${e(T("Chỉ lưu trong trình duyệt này"))}</span>`;
@@ -6136,24 +6183,25 @@ const PortfolioDlg = (() => {
     const sumRows = summary.map(st => {
       const last = Coins.row(st.sym).last || 0, val = st.qty * last, unreal = st.qty > 0 && st.cost > 0 && last > 0 ? val - st.qty * st.cost : 0;
       totReal += st.realized; totUnreal += unreal; totFees += st.fees;
-      return `<tr><td><button class="rchip" data-coin="${e(st.sym)}">${e(st.sym)}</button></td><td>${e(Fmt.qty(st.qty))}</td><td>${st.cost ? e(Fmt.money(st.cost)) : "—"}</td>`
+      return `<tr><td><button class="rchip" data-coin="${e(st.sym)}">${e(st.sym)}</button></td><td>${e(Fmt.qty(st.qty))}${st.oversold ? " ⚠" : ""}</td><td>${st.cost ? e(Fmt.money(st.cost)) : "—"}</td>`
         + `<td class="${Fmt.tone(st.realized)}">${(st.realized >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(st.realized)))}</td>`
         + `<td class="${Fmt.tone(unreal)}">${st.qty > 0 ? (unreal >= 0 ? "+" : "-") + e(Fmt.moneyBig(Math.abs(unreal))) : "—"}</td><td class="muted">${e(Fmt.money(st.fees))}</td></tr>`;
     }).join("");
-    const lp = Coins.row(sym).last;
+    const lp = Coins.row(sym).last, over = summary.filter(st => st.oversold);
     return `<div class="posform"><label>${e(T("Coin"))}<input type="text" id="txSym" value="${e(sym)}" spellcheck="false" autocomplete="off"></label>`
       + `<label>${e(T("Loại"))}<select id="txSide"><option value="buy">${e(T("Mua"))}</option><option value="sell">${e(T("Bán"))}</option></select></label>`
       + `<label>${e(T("Số lượng"))}<input type="number" id="txQty" min="0" step="any" placeholder="0.1"></label>`
       + `<label>${e(T("Giá (USD)"))}<input type="number" id="txPrice" min="0" step="any" value="${lp ? e(String(+lp.toPrecision(6))) : ""}"></label>`
       + `<label>${e(T("Phí (USD)"))}<input type="number" id="txFee" min="0" step="any" value="0"></label>`
-      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toISOString().slice(0, 10)}"></label>`
+      + `<label>${e(T("Ngày"))}<input type="date" id="txDate" value="${new Date().toLocaleDateString("sv")}"></label>`
       + `<label class="wide">${e(T("Ghi chú"))}<input type="text" id="txNote" maxlength="200" placeholder="${e(T("VD: DCA tuần 1"))}"></label>`
       + `<button class="main" data-pf="addTx">${e(T("Ghi giao dịch"))}</button>`
       + (summary.length ? `<button data-pf="syncHold" title="${e(T("Cập nhật số lượng và giá vốn WAC từ nhật ký sang vị thế ★"))}">${e(T("Đồng bộ sang vị thế ★"))}</button>` : "") + `</div>`
       + (summary.length ? `<div class="cards">${card(T("Lãi/lỗ đã chốt"), (totReal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totReal)), Fmt.tone(totReal))}`
         + `${card(T("Lãi/lỗ chưa chốt"), (totUnreal >= 0 ? "+" : "-") + Fmt.moneyBig(Math.abs(totUnreal)), Fmt.tone(totUnreal))}${card(T("Tổng phí"), Fmt.money(totFees))}</div>`
         + `<div class="dsec"><b>${e(T("Tổng hợp theo coin (WAC)"))}</b></div>`
-        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>` : "")
+        + `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Còn giữ"))}</th><th>${e(T("Giá vốn WAC"))}</th><th>${e(T("Đã chốt"))}</th><th>${e(T("Chưa chốt"))}</th><th>${e(T("Phí"))}</th></tr></thead><tbody>${sumRows}</tbody></table>`
+        + (over.length ? `<p class="sc-note warn">${e(T("⚠ {list}: bán nhiều hơn số đã ghi mua. Phần thiếu lệnh mua không tính vào lãi đã chốt và coin này không được đồng bộ sang vị thế ★ — ghi thêm lệnh mua còn thiếu.", { list: over.map(st => `${st.sym} ${Fmt.qty(st.oversold)}`).join(", ") }))}</p>` : "") : "")
       + `<div class="dsec"><b>${e(T("Lịch sử giao dịch"))} (${txs.length})</b></div>`
       + (txs.length ? `<table class="dtable"><thead><tr><th>${e(T("Ngày"))}</th><th>Coin</th><th>${e(T("Loại"))}</th><th>${e(T("Số lượng"))}</th><th>${e(T("Giá"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Ghi chú"))}</th><th></th></tr></thead><tbody>`
         + txs.slice(0, 100).map(t => `<tr><td class="muted">${e(Fmt.date(t.time))}</td><td><b>${e(t.sym)}</b></td><td class="${t.side === "buy" ? "up" : "down"}">${e(t.side === "buy" ? T("Mua") : T("Bán"))}</td><td>${e(Fmt.qty(t.qty))}</td><td>${e(Fmt.money(t.price))}</td><td>${e(Fmt.moneyBig(t.qty * t.price))}</td><td class="muted">${e(t.note)}</td><td><button data-pf="delTx" data-id="${e(t.id)}">🗑</button></td></tr>`).join("") + `</tbody></table>`
@@ -6251,15 +6299,15 @@ const PortfolioDlg = (() => {
       if (a === "tab") { tab = b.dataset.v; render(); }
       if (a === "days") { days = +b.dataset.v; render(); }
       if (a === "addTx") {
-        const s = CoinParse.norm($("txSym").value), ok = CoinParse.isSymbol(s) && TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value) || Date.now(), note: $("txNote").value });
+        const s = CoinParse.norm($("txSym").value), ok = CoinParse.isSymbol(s) && TxLog.add({ sym: s, side: $("txSide").value, qty: +$("txQty").value, price: +$("txPrice").value, fee: +$("txFee").value || 0, time: Date.parse($("txDate").value || new Date().toLocaleDateString("sv")), note: $("txNote").value });
         if (!ok) { PersonalUI.toast(T("Giao dịch không hợp lệ: cần mã coin và số lượng > 0."), "down"); return; }
         sym = s; render();
       }
       if (a === "delTx") { TxLog.remove(b.dataset.id); render(); }
       if (a === "syncHold") {
-        const rep = PortfolioMath.replayTxs(TxLog.all());
+        const rep = [...PortfolioMath.replayTxs(TxLog.all())].filter(([, st]) => !st.oversold);
         for (const [s, st] of rep) { Holdings.set(s, { qty: st.qty > 0 ? +st.qty.toPrecision(8) : null, cost: st.cost > 0 ? +st.cost.toPrecision(6) : null }); if (st.qty > 0 && !Watch.has(s)) Watch.add([s]); }
-        Controls.say("good", "✔ Đã đồng bộ {n} coin từ nhật ký sang vị thế ★.", { n: rep.size });
+        Controls.say("good", "✔ Đã đồng bộ {n} coin từ nhật ký sang vị thế ★.", { n: rep.length });
       }
       if (a === "eqWeight") {
         const held = heldRows().filter(r => r.price > 0), w = +(100 / Math.max(1, held.length)).toFixed(1);
@@ -6305,7 +6353,7 @@ const FuturesPanel = (() => {
     const ov = DerivMath.marketOverview(futRows, oiMap), lt = LiqStream.totals();
     if (!ov) return "";
     return `<div class="cards fut-cards">`
-      + card(T("KL futures 24h"), Fmt.moneyBig(ov.totalVol), T("{n} hợp đồng", { n: ov.count }))
+      + card(T("KL futures 24h"), Fmt.moneyBig(ov.totalVol), T("{n} hợp đồng coin · bỏ {x} cổ phiếu, vàng, FX", { n: ov.count, x: Futures.tradfiCount() }))
       + card(ov.weightedBy === "oi" ? T("Funding TB (theo OI)") : T("Funding TB (theo KL)"), Fmt.pct(ov.weightedFunding, 4), `≈ ${Fmt.pct(ov.weightedFunding * 3 * 365, 1)}/y`, BoardCols.C.funding.f({ funding: ov.weightedFunding }).c)
       + (ov.totalOi > 0 ? card(T("OI top 20 hợp đồng"), Fmt.moneyBig(ov.totalOi)) : "")
       + card(T("Funding nóng / âm"), `${ov.hotLong} / ${ov.negShort}`, T("> 0,03% / < 0%"))
@@ -6315,14 +6363,14 @@ const FuturesPanel = (() => {
 
   function arbHtml(futRows) {
     const list = DerivMath.cashAndCarry(futRows, s => Coins.row(s).src === "binance" ? Coins.row(s).last : null, { posOnly }).slice(0, 60);
-    const body = list.length ? `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Giá Spot"))}</th><th>${e(T("Giá mark"))}</th><th>${e(T("Chênh Basis"))}</th><th>Funding 8h</th><th>${e(T("APR ước tính"))}</th><th>${e(T("Hoà phí"))}</th><th>${e(T("KL 24h"))}</th></tr></thead><tbody>`
+    const body = list.length ? `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Giá Spot"))}</th><th>${e(T("Giá mark"))}</th><th>${e(T("Chênh Basis"))}</th><th>Funding 8h</th><th>${e(T("Kỳ funding"))}</th><th>${e(T("APR ước tính"))}</th><th>${e(T("Hoà phí"))}</th><th>${e(T("KL 24h"))}</th></tr></thead><tbody>`
       + list.map(r => `<tr data-coin="${e(r.sym)}"><td><b>${e(r.sym)}</b>${r.mult > 1 ? ` <span class="muted">×${r.mult}</span>` : ""}</td><td>${e(Fmt.money(r.spot))}</td><td>${e(Fmt.money(r.mark))}</td>`
-        + `<td class="${Fmt.tone(r.basisPct)}">${e(Fmt.pct(r.basisPct, 3))}</td><td class="${BoardCols.C.funding.f(r).c}">${e(Fmt.pct(r.funding, 4))}</td>`
+        + `<td class="${Fmt.tone(r.basisPct)}">${e(Fmt.pct(r.basisPct, 3))}</td><td class="${BoardCols.C.funding.f(r).c}">${e(Fmt.pct(r.funding, 4))}</td><td class="muted">${r.hours}h</td>`
         + `<td class="${Fmt.tone(r.apr)}"><b>${e(Fmt.pct(r.apr, 1))}</b></td><td class="muted">${r.breakEvenPeriods != null ? e(T("{n} kỳ (~{d}d)", { n: r.breakEvenPeriods, d: r.breakEvenDays })) : "—"}</td><td>${e(Fmt.moneyBig(r.qvol))}</td></tr>`).join("")
       + `</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cặp đủ điều kiện (cần cùng niêm yết Spot & Futures Binance, KL ≥ $1M)."))}</p>`;
     return `<div class="dsec"><b>💰 ${e(T("Quét Funding Rate Arbitrage (Long Spot + Short Perp)"))}</b>`
       + `<label class="chk"><input type="checkbox" data-fm="posOnly"${posOnly ? " checked" : ""}> ${e(T("Chỉ hiện Funding dương"))}</label></div>${body}`
-      + `<p class="sc-note">${e(T("Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding 8h/lần. Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư."))}</p>`;
+      + `<p class="sc-note">${e(T("Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding (trả mỗi 1h, 4h hoặc 8h tuỳ hợp đồng, bảng đã quy về 8h). Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư."))}</p>`;
   }
 
   function liqOiHtml(futRows) {
@@ -6360,7 +6408,7 @@ const FuturesPanel = (() => {
   function barHtml() {
     const futRows = Board.state().fut || [];
     ensureOi(futRows);
-    ensureLiq(true);
+    ensureLiq(futRows.length > 0);
     return `<div class="fut-sub"><div class="seg">${MODES.map(([k, l]) => `<button data-fm="mode" data-v="${k}"${k === mode ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</div>${overviewCards(futRows)}</div>`;
   }
 
@@ -8867,12 +8915,12 @@ const DerivView = (() => {
       if (my !== seq) return;
       if (!f) { el.innerHTML = `<p class="pad muted">${e(T("{s} không có hợp đồng vĩnh cửu USDT trên Binance Futures.", { s }))}</p>`; return; }
       const [, label, n] = PERIODS.find(p => p[0] === period);
-      const [oi, fr, ls, top, tk] = await Promise.all([Futures.openInterest(f.pair, period, n), Futures.funding(f.pair, 60), Futures.longShort(f.pair, period, n), Futures.topTraders(f.pair, period, n), Futures.taker(f.pair, period, n)]);
+      const [oi, fr, ls, top, tk] = await Promise.all([Futures.openInterest(f.pair, period, n), Futures.funding(f.pair, f.hours), Futures.longShort(f.pair, period, n), Futures.topTraders(f.pair, period, n), Futures.taker(f.pair, period, n)]);
       if (my !== seq) return;
       const oiNow = oi.at(-1);
       el.innerHTML = `<div class="dsec"><b>${e(T("Hợp đồng {p}", { p: f.pair }))}</b><span class="seg">${PERIODS.map(([k, l]) => `<button data-dp="${k}"${k === period ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</span></div>`
         + `<div class="cards">${card(T("Giá mark"), Fmt.money(f.mark), T("Index {p}", { p: Fmt.money(f.index) }))}${card(T("Chênh mark − index"), Fmt.pct(f.basis, 3), T("dương = futures cao hơn spot"), Fmt.tone(f.basis))}`
-        + card(T("Funding hiện tại"), Fmt.pct(f.funding, 4), T("≈ {y}/năm · còn {c}", { y: Fmt.pct(f.funding * 3 * 365, 1), c: BoardCols.countdown(f.next - Date.now()) }), BoardCols.C.funding.f(f).c)
+        + card(T("Funding quy về 8h"), Fmt.pct(f.funding, 4), T("≈ {y}/năm · trả {r} mỗi {h}h · còn {c}", { r: Fmt.pct(f.rate, 4), h: f.hours, y: Fmt.pct(f.funding * 3 * 365, 1), c: BoardCols.countdown(f.next - Date.now()) }), BoardCols.C.funding.f(f).c)
         + card(T("Hợp đồng mở (OI)"), oiNow ? Fmt.moneyBig(oiNow.oiv) : "—", oiNow ? T("{q} {s}", { q: Fmt.big(oiNow.oi), s: f.sym }) : "")
         + card(T("KL futures 24h"), Fmt.moneyBig(f.qvol), Fmt.pct(f.pct) + " · 24h", Fmt.tone(f.pct)) + `</div>`
         + reads(f, ls, tk, oi)
@@ -9206,10 +9254,11 @@ const PersonalUI = (() => {
     if (!armed.length) return;
     try {
       const board = await Futures.board(Coins.hasSpot, 30e3);
-      const map = new Map(board.map(f => [f.sym, { last: f.last, pct: f.pct, funding: f.funding }]));
+      // Funding only: contract prices (1000PEPE…) must never reach the spot price rules.
+      const map = new Map(board.map(f => [f.sym, { funding: f.funding }]));
       const hits = Alerts.check(map);
       if (hits.length) onHits(hits);
-    } catch { /* retry next tick */ }
+    } catch (err) { console.warn("PersonalUI.pollFundingAlerts - load futures fail", err.message); }
   }
 
   function init() {
@@ -9378,7 +9427,7 @@ const WatchIO = (() => {
 
   function exportFile() {
     const watch = Watch.all();
-    if (!watch.length) { Controls.say("warn", "Danh mục trống."); return; }
+    if (!watch.length && !Object.keys(Holdings.entries()).length && !Alerts.all().length && !TxLog.all().length) { Controls.say("warn", "Danh mục trống."); return; }
     Dom.download(WatchFile.build({
       watch, holdings: Holdings.entries(), alerts: Alerts.all(),
       sigAlerts: typeof SignalAlerts !== "undefined" ? SignalAlerts.all() : undefined,
@@ -9393,16 +9442,16 @@ const WatchIO = (() => {
     if (text == null) { Controls.say("bad", "Không đọc được file."); return; }
     let r;
     try { r = WatchFile.parse(text); } catch { Controls.say("bad", "File không có mã coin nào."); return; }
-    if (!r.symbols.length) { Controls.say("bad", "File không có mã coin nào."); return; }
-    const hold = Object.fromEntries(Object.entries(r.holdings).filter(([s]) => r.symbols.includes(s)));
+    if (!r.symbols.length && !Object.keys(r.holdings).length && !r.alerts.length && !r.txLog.length) { Controls.say("bad", "File không có mã coin nào."); return; }
+    const hold = Object.fromEntries(Object.entries(r.holdings).filter(([s]) => CoinParse.isSymbol(s)));
     Holdings.merge(hold);
     const before = Alerts.all().length;
-    Alerts.merge(r.alerts.filter(a => r.symbols.includes(a.sym)));
+    Alerts.merge(r.alerts);
     if (r.sigAlerts && r.sigAlerts.length && typeof SignalAlerts !== "undefined") SignalAlerts.merge(r.sigAlerts);
     if (r.txLog && r.txLog.length && typeof TxLog !== "undefined") TxLog.merge(r.txLog);
     if (r.addrBook && r.addrBook.length && typeof AddrBook !== "undefined") AddrBook.merge(r.addrBook);
     if (r.multi) Prefs.set("multi", r.multi);
-    Watch.replace(r.symbols);
+    if (r.symbols.length) Watch.replace(r.symbols);
     Board.setBad(r.bad);
     Board.setTab("watch");
     Controls.say("good", "✔ Đã nhập {n} coin từ {f} ({x} vị thế, {a} cảnh báo).", { n: r.symbols.length, f: name, x: Object.keys(hold).length, a: Alerts.all().length - before });
@@ -9481,9 +9530,12 @@ const Board = (() => {
   let opts = {}, filterText = "", futTimer = 0;
   const view = id => (TABS.find(t => t.id === id) || {}).view || null;
 
-  // Tickers the socket must follow: current table + strip coins + selected coin + armed alerts.
+  // Every coin you hold, ★ or not.
+  const heldRows = () => Object.entries(Holdings.entries()).filter(([, h]) => h.qty > 0).map(([s, hold]) => ({ ...Coins.row(s), hold }));
+
+  // Tickers the socket must follow: current table + strip coins + selected coin + holdings + armed alerts.
   function syncLive() {
-    const base = [...Strip.COINS, S.sel, ...Alerts.symbols()];
+    const base = [...Strip.COINS, S.sel, ...heldRows().map(r => r.sym), ...Alerts.symbols()];
     const list = S.tab === "watch" ? [...Watch.all(), ...base] : S.tab === "top" ? [...Coins.list().map(g => g.sym), ...base] : TabSources.has(S.tab) ? [...TabSources.syms(S.tab), ...base] : base;
     Live.want(S.tab === "spot", [...new Set(list.map(Coins.pair).filter(Boolean))]);
   }
@@ -9514,7 +9566,7 @@ const Board = (() => {
     }
     const all = rows(), list = filtered(all), cols = BoardCols.visible(S.tab, { ...opts, pos: opts.pos && Holdings.any() });
     S.missing = S.tab === "watch" && Coins.ready() && !S.loading ? Watch.all().filter(s => !Coins.known(s)) : [];
-    PortfolioBar.render(S.tab === "watch" && opts.pos ? all : null);
+    PortfolioBar.render(S.tab === "watch" && opts.pos ? heldRows() : null);
     if (list.length) BoardView.render(list, cols, force);
     else if (S.tab === "watch" && !Watch.all().length) BoardView.message(T("Danh mục trống — gõ mã coin vào ô “Lọc / thêm coin” rồi bấm ★ Thêm."));
     else if (S.loading) BoardView.message(T("Đang tải dữ liệu…"));
@@ -9598,7 +9650,8 @@ const Board = (() => {
   }
 
   async function boot() {
-    setInterval(() => { if (!document.hidden && opts.rate !== "off") refreshGecko(); }, 120e3);
+    // A hidden tab saves CoinGecko quota unless an alert watches a coin only CoinGecko prices.
+    setInterval(() => { if (opts.rate !== "off" && (!document.hidden || Alerts.symbols().some(s => !Coins.pair(s)))) refreshGecko(); }, 120e3);
     setInterval(() => { if (!document.hidden) Strip.loadSlow(); }, 300e3);
     setInterval(refreshRate, 600e3);
     Strip.loadSlow(); refreshRate();
@@ -9643,7 +9696,7 @@ const Board = (() => {
   $("subBar").addEventListener("click", onSubBar); $("subBar").addEventListener("change", onSubBar);
   $("futExtra").addEventListener("click", onSubBar); $("futExtra").addEventListener("change", onSubBar);
   Watch.onChange(onWatchChange);
-  Holdings.onChange(() => { if (S.tab === "watch") draw(); });
+  Holdings.onChange(() => { syncLive(); if (S.tab === "watch") draw(); });
   Alerts.onChange(syncLive);
   Live.onTicks(onTicks);
   Live.onStatus(() => Controls.status());

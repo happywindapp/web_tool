@@ -1,0 +1,7 @@
+  /* Phase 31: my operations. */
+  .mo-log { max-height:30vh; overflow:auto; padding:4px 8px; border-bottom:1px solid var(--line); background:var(--panel); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .mo-row { display:flex; gap:8px; align-items:baseline; padding:2px 0; } .mo-row span { min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; } .mo-row button { flex:none; }
+  .mo-row.good { color:var(--good); } .mo-row.bad { color:var(--bad); } .mo-row.warn { color:var(--warn); }
+  .mo-dlg[open] { display:flex; flex-direction:column; gap:10px; padding:14px; width:min(760px, 94vw); max-height:88vh; box-sizing:border-box; overflow:hidden; } .mo-dlg p { margin:0; } .mo-dlg b { overflow-wrap:anywhere; }
+  .mo-code { flex:1 1 auto; min-height:80px; margin:0; padding:8px 10px; overflow:auto; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:calc(12.5px * var(--ui-k, 1))/1.5 Consolas, "Cascadia Mono", monospace; user-select:text; }
+  @media (pointer:coarse) { .mo-bar select, .mo-bar button, .mo-row button, .mo-dlg button { min-height:36px; } }

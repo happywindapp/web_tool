@@ -9,10 +9,10 @@ const PvSql = {
   create(p) {
     const { mk, button } = PowerUi, CELL = 300;
     const box = mk("textarea", "sql-box", null, { spellcheck: false, rows: 4, autocomplete: "off" });
-    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), dashB = button("", () => DashOp.fromSql(v.last.srcId, Views.other(Views.where(p.doc)))), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
+    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), xlsxB = button("", () => XlsxOut.save("query-result", async () => [{ name: "query-result", lang: "TABLE", text: await SqlOp.exportText("table", v.last?.srcId) }])), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), dashB = button("", () => DashOp.fromSql(v.last.srcId, Views.other(Views.where(p.doc)))), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, stopB, csvB, jsonB, tabB, dashB, erdB, linkB);
+    actions.append(runB, stopB, csvB, jsonB, xlsxB, tabB, dashB, erdB, linkB);
     const tables = mk("div", "sql-tables"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid");
     const v = { el: mk("div", "pv-sql"), tools: [], last: null };
     v.el.append(tables, box, actions, info, grid);
@@ -57,7 +57,7 @@ const PvSql = {
 
     function result(d) {
       const r = d.result;
-      [csvB, jsonB, tabB, dashB].forEach(b => { b.disabled = !r?.cols.length; });
+      [csvB, jsonB, xlsxB, tabB, dashB].forEach(b => { b.disabled = !r?.cols.length; });
       if (d.bad) {
         info.replaceChildren(mk("div", "rx-bad", "✖ " + d.bad + (d.at.line ? " — " + T("dòng {line}, cột {col}", d.at) : "")));
         if (d.at.line && document.activeElement !== box) {
@@ -99,6 +99,7 @@ const PvSql = {
       stopB.textContent = T("■ Dừng"); stopB.title = T("Dừng câu SQL đang chạy (bảng sẽ nạp lại ở lần chạy sau)");
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải kết quả (tới 100.000 dòng)");
       jsonB.textContent = "⬇ JSON"; jsonB.title = T("Tải kết quả (tới 100.000 dòng)");
+      xlsxB.textContent = "⬇ XLSX"; xlsxB.title = T("Tải kết quả thành file Excel (tới 100.000 dòng)");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở kết quả (tới 100.000 dòng) thành tab CSV");
       dashB.textContent = "📊 Dashboard"; dashB.title = T("Mở kết quả này thành tab CSV rồi dựng dashboard");
       erdB.textContent = T("🗺 Vẽ ERD"); erdB.title = T("Sinh sơ đồ Mermaid erDiagram từ các bảng hiện tại");

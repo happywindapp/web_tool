@@ -23,6 +23,8 @@ const FixMarks = (() => {
     const list = fixes.map(f => mark(f.line, f.col, "warning", T("Đã tự sửa: {msg}", { msg: f.msg })));
     if (error && error.line) list.push(mark(error.line, error.col, "error", error.message));
     for (const x of extraOf(doc, st.doc.toString())) list.push(mark(x.line, x.col, x.sev, x.msg));
+    // SQL without a dialect is not "live" above, yet its safety marks must outlast this overwrite.
+    if (CmSetup.settings.lint && lang === "SQL" && st.doc.length <= CodeLint.LIVE_MAX) list.push(...CodeLint.sqlSafety(st.doc.toString()));
     if (!list.length && !CM.lint.diagnosticCount(st)) return;
     Views.applyEffect(doc, [].concat(CM.lint.setDiagnostics(st, list).effects || []));
   }

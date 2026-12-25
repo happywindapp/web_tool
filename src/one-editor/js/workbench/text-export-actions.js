@@ -1,4 +1,4 @@
-// Rich document exports for text / Markdown tabs: standalone HTML, Word (.doc), Markdown (.md), plain text (stripped), rich-HTML clipboard copy, and rendered print / PDF.
+// Rich document exports for text / Markdown tabs: standalone HTML, Markdown (.md), plain text (stripped), rich-HTML clipboard copy, and rendered print / PDF.
 const TextExport = (() => {
   const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const DOC_CSS = "body{max-width:860px;margin:28px auto;padding:0 20px;font:15px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;background:#fff}"
@@ -22,24 +22,12 @@ const TextExport = (() => {
     return `<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<title>${esc(title)}</title>\n<style>${DOC_CSS}</style>\n</head>\n<body>\n${bodyHtml(text)}\n</body>\n</html>\n`;
   }
 
-  function wordDocHtml(title, text) {
-    return `\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">\n<head><meta charset="utf-8"><title>${esc(title)}</title><style>${DOC_CSS}</style></head>\n<body>\n${bodyHtml(text)}\n</body></html>`;
-  }
-
   function downloadHtml(d) {
     const doc = sourceDoc(d);
     if (!doc) return;
     const name = baseOf(doc) + ".html";
     Dom.download(standaloneHtml(doc.name, Docs.text(doc)), name, "text/html;charset=utf-8");
     StatusBar.msg(T("✔ Đã xuất HTML “{name}”.", { name }), "good");
-  }
-
-  function downloadWord(d) {
-    const doc = sourceDoc(d);
-    if (!doc) return;
-    const name = baseOf(doc) + ".doc";
-    Dom.download(wordDocHtml(doc.name, Docs.text(doc)), name, "application/msword;charset=utf-8");
-    StatusBar.msg(T("✔ Đã xuất Word “{name}”.", { name }), "good");
   }
 
   function downloadMd(d) {
@@ -79,5 +67,5 @@ const TextExport = (() => {
     window.print();
   }
 
-  return { standaloneHtml, wordDocHtml, downloadHtml, downloadWord, downloadMd, downloadPlain, copyRichMarkdown, printRendered };
+  return { standaloneHtml, downloadHtml, downloadMd, downloadPlain, copyRichMarkdown, printRendered };
 })();

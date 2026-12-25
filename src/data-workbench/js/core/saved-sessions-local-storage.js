@@ -1,6 +1,5 @@
-// Named saves in localStorage (newest first, ≤ 30): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
+// Named saves in localStorage (newest first, ≤ SavedSessions.MAX, asks before the oldest one goes): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
 const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot, open, suggestName = () => "", isEmpty = p => !String(p.text || "").trim(), note, keep = () => {} }) => {
-  const MAX = 30;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let current = null;
   // Stored entries are only trusted after this shape check; the tool's open() still validates its own payload fields.
@@ -19,8 +18,10 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
     const name = prompt(T("Tên bản lưu (lưu trong trình duyệt này):"), current ? current.name : suggestName());
     if (!name || !name.trim()) return;
     const id = current && current.name === name.trim() ? current.id : Date.now().toString(36);
+    const rest = list().filter(a => a.id !== id), MAX = SavedSessions.MAX;
+    if (rest.length >= MAX && !confirm(T("Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?", { n: MAX, name: name.trim(), old: rest.at(-1).name }))) return;
     const entry = { id, name: name.trim().slice(0, 80), t: Date.now(), payload: p };
-    if (!store.set(key, [entry, ...list().filter(a => a.id !== id)].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
+    if (!store.set(key, [entry, ...rest].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
     current = entry;
     fill();
     note(T("✔ Đã lưu “{name}”.", { name: entry.name }), "good");
@@ -49,3 +50,4 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
   fill();
   return { fill, forget: () => { current = null; fill(); } };
 };
+SavedSessions.MAX = 30;

@@ -106,22 +106,31 @@ const PreviewNav = (() => {
     return true;
   }
 
+  // Every Mermaid type names its edges differently, so an edge belongs to the two boxes its ends touch.
   function isolateMermaid(svg, nodeG) {
-    const core = (nodeG.getAttribute("data-id") || nodeG.id || "").replace(/^flowchart-/, "").replace(/-\d+$/, "");
-    if (!core) return false;
-    const keepIds = new Set([core]), keepEdges = [];
-    svg.querySelectorAll("path.flowchart-link, g.edgePath").forEach(el => {
-      const cid = (el.getAttribute("data-id") || el.id || "") + " " + (el.getAttribute("class") || "");
-      const m = /L[_-]([A-Za-z0-9_]+)[_-]([A-Za-z0-9_]+)(?:[_-]\d+)?/.exec(cid);
-      if (m && (m[1] === core || m[2] === core)) { keepIds.add(m[1]); keepIds.add(m[2]); keepEdges.push(el); }
+    const root = svg.getScreenCTM().inverse(), toRoot = el => root.multiply(el.getScreenCTM());
+    const boxes = [...svg.querySelectorAll("g.node, g.cluster, g.statediagram-cluster")].map(el => {
+      const b = el.getBBox(), m = toRoot(el), p = new DOMPoint(b.x, b.y).matrixTransform(m), q = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+      return { el, x1: p.x, y1: p.y, x2: q.x, y2: q.y, frame: !el.classList.contains("node") };
+    });
+    // Outside distance for nodes; distance to the border for clusters, which also contain other ends.
+    const dist = (b, p) => {
+      const dx = Math.max(b.x1 - p.x, 0, p.x - b.x2), dy = Math.max(b.y1 - p.y, 0, p.y - b.y2);
+      return dx || dy || !b.frame ? Math.hypot(dx, dy) : Math.min(p.x - b.x1, b.x2 - p.x, p.y - b.y1, b.y2 - p.y);
+    };
+    const touched = p => boxes.reduce((best, b) => { const d = dist(b, p); return d < best.d ? { el: b.el, d } : best; }, { el: null, d: Infinity }).el;
+    const keep = new Set([nodeG]);
+    svg.querySelectorAll("[data-edge]").forEach(edge => {
+      const path = edge.localName === "path" ? edge : edge.querySelector("path");
+      if (!path) return;
+      const m = toRoot(path), ends = [0, path.getTotalLength()].map(l => touched(path.getPointAtLength(l).matrixTransform(m)));
+      if (!ends.includes(nodeG)) return;
+      ends.forEach(el => el && keep.add(el));
+      keep.add(edge);
+      svg.querySelectorAll(`g.edgeLabel [data-id="${CSS.escape(edge.dataset.id || "")}"]`).forEach(l => keep.add(l.closest("g.edgeLabel")));
     });
     svg.classList.add("pv-focus-active");
-    nodeG.classList.add("pv-focus-on");
-    svg.querySelectorAll("g.node").forEach(g => {
-      const c = (g.getAttribute("data-id") || g.id || "").replace(/^flowchart-/, "").replace(/-\d+$/, "");
-      if (keepIds.has(c)) g.classList.add("pv-focus-on");
-    });
-    keepEdges.forEach(el => el.classList.add("pv-focus-on"));
+    keep.forEach(el => el.classList.add("pv-focus-on"));
     return true;
   }
 

@@ -1,5 +1,5 @@
 // ZIP write / read with the browser's own deflate-raw streams (no library): UTF-8 names, stored or deflate; ZIP64 and encrypted entries are refused.
-const Zip = (() => {
+function zipFactory() {
   const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc32 = bytes => { let c = ~0; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
   const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -68,4 +68,5 @@ const Zip = (() => {
   }
 
   return { create, read, crc32 };
-})();
+}
+const Zip = zipFactory();

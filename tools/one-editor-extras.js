@@ -597,13 +597,17 @@ const LineFilter = (() => {
     return { rows, hits, total: lines.length };
   }
 
-  function run(text, c) {
-    const s = state(c.id), r = filter(text, s);
+  // A large file is scanned whole (BigLogOp) unless its pane says "this part only".
+  async function run(text, c) {
+    const s = state(c.id), src = Docs.get(c.id), big = !!src && (!!src.big || src.bigStart != null);
+    if (big && !s.part) return BigLogOp.filter(src, s, c);
+    const r = filter(text, s), base = big ? await BigFile.base(src) : 0;
+    if (base) r.rows.forEach(x => { if (x.n) x.n += base; });
     const out = r.rows.map(x => x.gap ? "--" : x.t).join("\n") + (r.rows.length ? "\n" : "");
-    return { text: out, notes: [T("{hits} / {total} dòng khớp.", { hits: I18n.num(r.hits), total: I18n.num(r.total) })], view: { kind: "filter", ...r, srcId: c.id, s: { ...s } } };
+    return { text: out, notes: [T("{hits} / {total} dòng khớp.", { hits: I18n.num(r.hits), total: I18n.num(r.total) })], view: { kind: "filter", ...r, srcId: c.id, s: { ...s }, big } };
   }
 
-  return { filter, run, state, save };
+  return { filter, matcher, run, state, save };
 })();
 // Filter pane: pattern box + regex / case / exclude / context controls in the pane bar; matched lines (context lines faded) — click ⇒ the source line. Text nodes only.
 const PvFilter = {
@@ -611,21 +615,27 @@ const PvFilter = {
     const SHOW = 5000, mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const input = Object.assign(mk("input", "dq-input"), { type: "text", spellcheck: false, autocomplete: "off" }), go = Object.assign(mk("button"), { type: "button" });
     const box = cls => { const l = mk("label", "chk"), c = Object.assign(mk("input"), { type: "checkbox" }), t = mk("span"); l.append(c, t); return { l, c, t }; };
-    const rx = box(), cs = box(), inv = box(), ctx = mk("select");
+    const rx = box(), cs = box(), inv = box(), ctx = mk("select"), where = mk("select"), btn = fn => Object.assign(mk("button"), { type: "button", onclick: fn });
     ctx.append(...[0, 1, 2, 3, 5, 10].map(n => Object.assign(mk("option"), { value: n, textContent: "±" + n })));
-    const v = { el: mk("div", "pv-filter"), tools: [input, rx.l, cs.l, inv.l, ctx, go], last: null };
+    where.append(...["", "part"].map(value => Object.assign(mk("option"), { value })));
+    const stop = btn(() => BigLogOp.stop()), all = btn(() => BigLogOp.saveFilter(v.last.srcId).catch(e => StatusBar.msg(e.message, e.warn || e.stopped ? "warn" : "bad")));
+    const v = { el: mk("div", "pv-filter"), tools: [input, rx.l, cs.l, inv.l, ctx, where, go, stop, all], last: null };
+    stop.disabled = true;
+    v.destroy = BigLogOp.onBusy(b => { stop.disabled = !b; all.disabled = b; });
+    v.focus = () => { input.focus(); input.select(); };
 
     function run() {
       const src = Docs.get(v.last?.srcId);
       if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
       const s = LineFilter.state(src.id);
-      Object.assign(s, { q: input.value, regex: rx.c.checked, cs: cs.c.checked, invert: inv.c.checked, ctx: +ctx.value });
+      Object.assign(s, { q: input.value, regex: rx.c.checked, cs: cs.c.checked, invert: inv.c.checked, ctx: +ctx.value, part: !!v.last.big && where.value === "part" });
       try { LineFilter.filter("", s); LineFilter.save(s); } catch { /* a broken regex is shown by the run, not remembered */ }
       OutputLink.run(src, "filter");
     }
     go.onclick = run;
     input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); run(); } });
-    [rx.c, cs.c, inv.c, ctx].forEach(x => { x.onchange = run; });
+    // Before the first scan of a large file the options only wait for Enter.
+    [rx.c, cs.c, inv.c, ctx, where].forEach(x => { x.onchange = () => { if (!v.last?.idle) run(); }; });
 
     v.labels = () => {
       go.textContent = T("▶ Lọc"); go.title = T("Lọc lại tab nguồn (Enter)");
@@ -633,22 +643,27 @@ const PvFilter = {
       rx.t.textContent = "Regex"; cs.t.textContent = "Aa"; cs.l.title = T("Phân biệt hoa / thường");
       inv.t.textContent = T("Loại"); inv.l.title = T("Bỏ các dòng khớp, giữ phần còn lại");
       ctx.title = T("Số dòng ngữ cảnh trước / sau mỗi dòng khớp");
-      if (v.last) p.type.textContent = T("Lọc dòng · {hits} / {total} dòng khớp", { hits: I18n.num(v.last.hits), total: I18n.num(v.last.total) });
+      where.options[0].textContent = T("Cả file"); where.options[1].textContent = T("Chỉ đoạn này");
+      where.title = T("File lớn: quét cả file hay chỉ đoạn ~4 MB đang hiện");
+      stop.textContent = T("■ Dừng"); all.textContent = T("⬇ Lưu hết"); all.title = T("Quét lại cả file và ghi mọi dòng khớp ra đĩa");
+      if (v.last) p.type.textContent = v.last.idle ? T("Lọc dòng") : T("Lọc dòng · {hits} / {total} dòng khớp", { hits: I18n.num(v.last.hits), total: I18n.num(v.last.total) });
     };
     v.show = d => {
       v.last = d;
       if (document.activeElement !== input) input.value = d.s.q;
       Object.assign(rx.c, { checked: d.s.regex }); Object.assign(cs.c, { checked: d.s.cs }); Object.assign(inv.c, { checked: d.s.invert }); ctx.value = d.s.ctx; ctx.disabled = d.s.invert;
+      where.value = d.s.part ? "part" : "";
+      where.hidden = stop.hidden = !d.big; all.hidden = !d.big || !!d.s.part || !!d.idle;
       const list = mk("div", "lf-list");
       for (const r of d.rows.slice(0, SHOW)) {
         if (r.gap) { list.append(mk("div", "lf-gap", "⋯")); continue; }
         const row = mk("div", r.hit ? "lf-row" : "lf-row lf-ctx");
         row.append(mk("span", "lf-n", String(r.n)), mk("span", "lf-t", r.t));
-        row.onclick = () => { const src = Docs.get(d.srcId); if (src) { Views.revealLine(src, r.n); PhoneLayout.show(Views.where(src.id) + 1); } };
+        row.onclick = () => { const src = Docs.get(d.srcId); if (src) { if (src.big) BigFile.revealLine(src, r.n); else Views.revealLine(src, r.n); PhoneLayout.show(Views.where(src.id) + 1); } };
         list.append(row);
       }
-      if (d.rows.length > SHOW) list.append(mk("div", "rp-none", T("Chỉ hiện {n} dòng đầu — đủ kết quả nằm trong text của tab.", { n: I18n.num(SHOW) })));
-      v.el.replaceChildren(d.rows.length ? list : mk("div", "rp-none", T("Không có dòng nào khớp.")));
+      if (d.rows.length > SHOW || d.kept > d.rows.length) list.append(mk("div", "rp-none", T("Chỉ hiện {n} dòng đầu — đủ kết quả nằm trong text của tab.", { n: I18n.num(SHOW) })));
+      v.el.replaceChildren(d.rows.length ? list : mk("div", "rp-none", d.idle ? T("Gõ chuỗi hoặc regex rồi Enter để quét cả file.") : T("Không có dòng nào khớp.")));
       v.labels();
       return true;
     };
@@ -6256,6 +6271,64 @@ const ChainPick = (() => {
 
   return { bind, fill, choose, follow, members, chip, chainSize, familySize, save, load, clear: () => { pick = null; } };
 })();
+// Query parser for the #q search box: supports negation (!35=0, -55=ABC), numeric comparisons (38>1000, 44<=99000),
+// tag presence (has:373, !has:58), tag=value (quoted or unquoted), and free-text terms. Zero user-supplied RegExp (ReDoS-safe).
+const FixQuery = (() => {
+  const NUM = /^-?(\d+\.?\d*|\.\d+)$/;
+
+  function tokenize(raw) {
+    const s = String(raw || "").trim(), out = [];
+    let cur = "", q = "";
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) { if (c === q) q = ""; else cur += c; }
+      else if (c === '"' || c === "'") q = c;
+      else if (/\s/.test(c)) { if (cur) { out.push(cur); cur = ""; } }
+      else cur += c;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function parse(raw) {
+    return tokenize(raw).map(tok => {
+      let neg = false, t = tok;
+      if ((t.startsWith("!") || t.startsWith("-")) && t.length > 1) { neg = true; t = t.slice(1); }
+      const hasM = /^has:(\d+)$/i.exec(t);
+      if (hasM) return { kind: "has", tag: hasM[1], neg };
+      const cmpM = /^(\d+)(>=|<=|>|<)(.+)$/.exec(t);
+      if (cmpM && NUM.test(cmpM[3])) return { kind: "cmp", tag: cmpM[1], op: cmpM[2], n: Number(cmpM[3]), neg };
+      const eqM = /^(\d+)=(.*)$/.exec(t);
+      if (eqM) return { kind: "eq", tag: eqM[1], v: eqM[2].toLowerCase(), neg };
+      return { kind: "text", v: t.toLowerCase(), neg };
+    });
+  }
+
+  function testOne(m, hay, term) {
+    let ok = false;
+    if (term.kind === "has") ok = m.all(term.tag).length > 0;
+    else if (term.kind === "cmp") {
+      ok = m.all(term.tag).some(v => {
+        if (!NUM.test(v)) return false;
+        const x = Number(v);
+        if (term.op === ">") return x > term.n;
+        if (term.op === ">=") return x >= term.n;
+        if (term.op === "<") return x < term.n;
+        return x <= term.n;
+      });
+    } else if (term.kind === "eq") ok = m.all(term.tag).some(v => v.toLowerCase().includes(term.v));
+    else ok = hay.includes(term.v);
+    return term.neg ? !ok : ok;
+  }
+
+  function match(m, terms) {
+    if (!terms.length) return true;
+    const hay = (m.prefix + " " + m.raw).toLowerCase();
+    return terms.every(t => testOne(m, hay, t));
+  }
+
+  return { parse, match };
+})();
 // Message timeline: enhanced query filtering (FixQuery), column sort, chunked pagination for large logs, Δt latency column, session issue indicators, CSV export.
 const Timeline = (() => {
   const PAGE_SIZE = 500;
@@ -6498,11 +6571,11 @@ const FixListView = (() => {
     const q = Object.assign(mk("input", "fx-q"), { type: "text", oninput: Dom.debounce(() => refresh(), 200) });
     const type = Object.assign(mk("select"), { onchange: () => refresh() }), chains = mk("select"), chip = mk("span", "chip"), cols = mk("span", "chips"), count = mk("span", "muted");
     const admin = chk(), bc = chk(), bad = chk();
-    const reset = btn(() => ColView.resetLayout()), csv = btn(() => download("csv")), json = btn(() => download("json"));
+    const reset = btn(() => ColView.resetLayout()), csv = btn(() => download("csv")), xlsx = btn(() => download("xlsx")), json = btn(() => download("json"));
     const kept = Prefs.get(KEEP, {});
     admin.i.checked = kept.hideAdmin !== false; bc.i.checked = kept.hideBc === true;
     chip.hidden = cols.hidden = true;
-    bar.append(q, type, admin.l, bc.l, bad.l, chains, chip, cols, reset, count, csv, json);
+    bar.append(q, type, admin.l, bc.l, bad.l, chains, chip, cols, reset, count, csv, xlsx, json);
     box.tabIndex = 0;
     box.append(table);
     el.append(bar, box);
@@ -6545,7 +6618,8 @@ const FixListView = (() => {
 
     function download(kind) {
       if (!d) return;
-      if (kind === "csv") Dom.download(Timeline.csv(d.msgs, vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
+      if (kind === "xlsx") XlsxOut.save("fix-messages", [{ name: "FIX", lang: "CSV", unguard: true, text: Timeline.csv(d.msgs, vis, ctx()) }]);
+      else if (kind === "csv") Dom.download(Timeline.csv(d.msgs, vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
       else Dom.download(JSON.stringify(vis.map(i => Detail.json(d.msgs[i], d.dict, d.tz)), null, 2), "fix-messages.json", "application/json");
     }
 
@@ -6569,6 +6643,7 @@ const FixListView = (() => {
       chains.title = T("Chọn 1 chuỗi lệnh (đặt → xác nhận → sửa/huỷ → khớp) hoặc 1 lệnh cha 🌳 (kèm mọi lệnh con nối qua 583 / tag link của từ điển riêng) để chỉ xem các message đó");
       reset.textContent = T("↺ Cột"); reset.title = T("Đưa thứ tự cột về mặc định (kéo-thả tiêu đề cột để đổi thứ tự, bấm tiêu đề để lọc, chuột phải vào ô để chỉ hiện / loại trừ giá trị)");
       csv.textContent = T("⬇ CSV"); csv.title = T("Tải bảng đang lọc thành CSV (mở bằng Excel)");
+      xlsx.textContent = "⬇ XLSX"; xlsx.title = T("Tải bảng đang lọc thành file Excel");
       json.textContent = T("⬇ JSON"); json.title = T("Tải các message đang lọc thành JSON (tag, tên, giá trị, ý nghĩa)");
       if (d) { fillTypes(); bindChains(); ChainPick.fill(chains); refresh(); mark(sel); }
     }
@@ -7912,6 +7987,8 @@ const RecipeOps = (() => {
     unique: { label: "Bỏ dòng trùng", group: "Văn bản", run: v => lines(v, l => LineOps.lines("unique", l)) },
     upper: { label: "CHỮ HOA", group: "Văn bản", run: v => text(v).toLocaleUpperCase() },
     lower: { label: "chữ thường", group: "Văn bản", run: v => text(v).toLocaleLowerCase() },
+    // Listed by name in the pane; runs in the sandbox, so never inside the batch worker (RecipeBatchRun splits there).
+    "my-op": { label: "Phép của tôi", group: "Phép của tôi", args: [{ k: "id", label: "Phép", type: "myop", def: "" }, { k: "name", type: "hidden", def: "" }, { k: "args", label: "ctx.args (trống = theo @args)", type: "text", def: "" }], run: (v, a, env) => MyOpsUse.step(text(v), a, env) },
     trim: { label: "Bỏ khoảng trắng đầu / cuối", group: "Văn bản", run: v => text(v).trim() },
   };
 
@@ -7927,12 +8004,15 @@ const RecipeRun = (() => {
       const args = {};
       for (const a of RecipeOps.OPS[s.op].args || []) {
         const v = s.args && s.args[a.k];
-        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
+        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : a.type === "myop" ? (/^my-[a-z0-9]{6,20}$/.test(v) ? v : "") : a.type === "hidden" ? String(typeof v === "string" ? v : "").slice(0, 80) : typeof v === "string" ? v.slice(0, 2000) : a.def;
       }
       return { op: s.op, on: s.on !== false, args };
     });
   }
   const step = op => clean([{ op }])[0];
+  // Name of an own operation as it is now; the one kept in the step when it is not on this machine.
+  const nameOf = s => (typeof MyOps !== "undefined" && MyOps.get(s.args?.id)?.name) || s.args?.name || "";
+  const label = s => T(RecipeOps.OPS[s.op].label) + (s.op === "my-op" && nameOf(s) ? " “" + nameOf(s) + "”" : "");
 
   const size = v => typeof v === "string" ? v.length : v.length;
   function display(v) {
@@ -7945,15 +8025,16 @@ const RecipeRun = (() => {
   }
 
   // → { text, binary, states: [{ state: "ok" | "off" | "error" | "skip", kind, size, ms, error }], error: { i, message } | null }.
-  async function run(input, steps, now = () => performance.now(), strict = false) {
-    if (input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
+  // more: { inner: input is a result between two steps, current / key: for own operations }.
+  async function run(input, steps, now = () => performance.now(), strict = false, { inner = false, ...more } = {}) {
+    if (!inner && input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
     let v = input, error = null;
     const states = [];
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i];
       if (error) { states.push({ state: "skip" }); continue; }
       if (!s.on) { states.push({ state: "off" }); continue; }
-      const t0 = now(), env = { strict };
+      const t0 = now(), env = { strict, ...more };
       try {
         const next = await RecipeOps.OPS[s.op].run(v, s.args, env);
         if (size(next) > RecipeOps.MAX_OUT) throw new Error(T("Kết quả vượt {mb} MB — dừng (chống zip bomb).", { mb: RecipeOps.MAX_OUT / 1048576 }));
@@ -7967,7 +8048,214 @@ const RecipeRun = (() => {
     return { ...(strict ? { raw: v } : display(v)), states, error };
   }
 
-  return { clean, step, run, display, MAX_IN };
+  return { clean, step, label, nameOf, run, display, MAX_IN };
+})();
+// Main-page side of SandboxCall: one hidden copy of the sandbox page, jobs one after the other. A newer job with the same key takes the place of the older one.
+const MyOpsRunner = (() => {
+  const PAGE = "one-editor-preview-sandbox.html", LIMIT = 10000, MAX_IN = 20 * 1024 * 1024, LOG = ["log", "info", "warn", "error", "debug"];
+  let frame = null, ready = null, booted = null, cur = null, seq = 0, watch = 0;
+  const queue = [];
+  const stopped = () => Object.assign(new Error(T("⏹ Đã dừng.")), { stopped: true });
+  const send = m => frame?.contentWindow?.postMessage({ run: m }, "*");
+
+  function boot() {
+    return ready ??= new Promise((ok, no) => {
+      frame = Object.assign(document.createElement("iframe"), { title: "my operations sandbox", hidden: true });
+      if (location.protocol !== "file:") frame.setAttribute("sandbox", "allow-scripts");
+      const t = setTimeout(() => { reset(); no(new Error(T("Không nạp được trang sandbox ({file}) — cần file này nằm cạnh one-editor.html.", { file: PAGE }))); }, 15000);
+      booted = () => { clearTimeout(t); ok(); };
+      frame.src = PAGE;
+      document.body.append(frame);
+    });
+  }
+  function reset() { frame?.remove(); frame = ready = booted = null; }
+
+  // The sandbox page keeps the 10 s itself; this only covers a page that no longer answers at all.
+  function alive() { clearTimeout(watch); watch = setTimeout(() => { reset(); end(null, slow()); }, LIMIT + 5000); }
+  const slow = () => new Error(T("quá {s} giây không có kết quả hay dòng console nào nên đã dừng (vòng lặp vô hạn, hoặc await không bao giờ xong?)", { s: LIMIT / 1000 }));
+
+  function end(result, err) {
+    const job = cur;
+    if (!job) return;
+    clearTimeout(watch);
+    cur = null;
+    if (err) job.no(Object.assign(err, { logs: job.logs })); else job.ok(result);
+    next();
+  }
+  async function next() {
+    if (cur || !queue.length) return;
+    const job = cur = queue.shift();
+    try { await boot(); } catch (e) { if (cur === job) end(null, e); return; }
+    if (cur !== job) return;
+    job.seq = ++seq;
+    alive();
+    send({ seq: job.seq, mode: "call", timeout: LIMIT, ...job.input });
+  }
+  function abort(job) {
+    if (job === cur) { send({ stop: true }); end(null, stopped()); return; }
+    queue.splice(queue.indexOf(job), 1);
+    job.no(stopped());
+  }
+
+  const WHY = {
+    norun: () => T("không thấy hàm run(text, ctx)"),
+    type: m => T("run phải trả về chuỗi hoặc {shape}, ở đây trả về {type}", { shape: "{ text, lang, notes }", type: m.text }),
+    big: m => T("kết quả quá {mb} MB", { mb: 20 }),
+  };
+  addEventListener("message", e => {
+    const m = e.data;
+    if (!frame || e.source !== frame.contentWindow || !m || typeof m !== "object") return;
+    if (m.ready === true) { booted?.(); return; }
+    if (!cur || m.run !== cur.seq) return;
+    const text = typeof m.text === "string" ? m.text : "", line = Number.isInteger(m.line) ? m.line : 0;
+    if (m.type === "result") end({ text, lang: typeof m.lang === "string" ? m.lang : "", notes: Array.isArray(m.notes) ? m.notes.filter(x => typeof x === "string") : [], logs: cur.logs });
+    else if (m.type === "fail") end(null, Object.assign(new Error(Object.hasOwn(WHY, m.kind) ? WHY[m.kind](m) : text.replace(/^Uncaught /, "")), { codeLine: line }));
+    else if (m.type === "timeout") end(null, slow());
+    else if (m.type === "limit") end(null, new Error(T("quá 1000 dòng console nên đã dừng")));
+    else if (LOG.includes(m.type)) { alive(); cur.logs.push({ type: m.type, text, line }); }
+  });
+
+  // input: { code, text, name, lang, args } → { text, lang, notes, logs }; a failure carries .codeLine (line in the user's code) and .logs.
+  function call(input, key = "") {
+    if (input.text.length > MAX_IN) return Promise.reject(new Error(T("đầu vào quá {mb} MB", { mb: MAX_IN / 1048576 })));
+    if (key) [cur, ...queue].filter(j => j?.key === key).forEach(abort);
+    return new Promise((ok, no) => { queue.push({ input, key, ok, no, logs: [] }); next(); });
+  }
+  const stop = () => { queue.slice().forEach(abort); if (cur) abort(cur); };
+  return { call, stop, get busy() { return !!cur; } };
+})();
+// Using my operations: ▶ run, recipe step, "agree to this code first" dialog, try / save / samples from the code tab, edit from the library.
+const MyOpsUse = (() => {
+  // Key of the run whose "Running…" is in the status bar; the run that takes its place clears it.
+  let told = "";
+  const { mk, button } = PowerUi, P = MyOpsPure, TRY = "my-try";
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const langOf = v => LangDetect.ids.includes(v) ? v : "";
+  const input = (o, text, name, lang, args = o.args) => ({ code: o.code, text, name, lang, args });
+  const said = logs => logs.length ? [T("Console ({n} dòng): {text}", { n: I18n.num(logs.length), text: logs.slice(0, 3).map(x => x.text).join(" · ").slice(0, 200) })] : [];
+  const failed = (name, e) => e.stopped ? e : Object.assign(new Error(e.codeLine ? T("Phép “{name}” lỗi ở dòng {line}: {msg}", { name, line: e.codeLine, msg: e.message }) : T("Phép “{name}”: {msg}", { name, msg: e.message })), { codeLine: e.codeLine, logs: e.logs });
+
+  // Shows the code; true once the user agrees. The agreement is stored for exactly this code.
+  async function agree(o) {
+    if (o.ok) return true;
+    const dlg = mk("dialog", "qp mo-dlg", null, { "aria-label": T("Duyệt phép trước khi chạy") }), acts = mk("div", "pw-acts");
+    const yes = button(T("Đồng ý và chạy"), () => dlg.close("yes")), no = button(T("Không chạy"), () => dlg.close(""));
+    yes.className = "main";
+    acts.append(yes, no);
+    dlg.append(mk("b", "", T("Phép “{name}” đến từ file nhập vào và chưa được duyệt", { name: o.name })), mk("p", "muted", T("Đọc code dưới đây. Đồng ý rồi mới chạy, các lần sau không hỏi lại nếu code không đổi. Code chạy trong sandbox: không có mạng, không đọc được dữ liệu của One Editor ngoài nội dung bạn đưa vào.")), mk("pre", "mo-code", o.code, { tabIndex: 0 }), acts);
+    document.body.append(dlg);
+    const ok = await new Promise(done => { dlg.onclose = () => { done(dlg.returnValue === "yes"); dlg.remove(); }; dlg.showModal(); no.focus(); });
+    if (ok) await MyOps.approve(o);
+    return ok;
+  }
+  function find(id, name) {
+    const o = MyOps.get(id);
+    if (!o) throw warn(name ? T("chưa có phép “{name}” trên máy này (đã xoá, hoặc chưa nhập file thư viện)", { name }) : T("chưa chọn phép nào"));
+    return o;
+  }
+
+  async function run(id, text, c) {
+    const o = find(id);
+    if (!o.ok && (c.quiet || !(await agree(o)))) throw warn(T("Phép “{name}” chưa được duyệt nên không chạy. Bấm ▶ Chạy để xem code.", { name: o.name }));
+    const key = c.id + " " + id, note = setTimeout(() => { told = key; StatusBar.msg(T("Đang chạy “{name}”… Bấm vào đây để dừng.", { name: o.name }), "", () => MyOpsRunner.stop(), T("■ Dừng")); }, 400);
+    try {
+      const r = await MyOpsRunner.call(input(o, text, c.name, c.lang), key);
+      c.outLang = langOf(r.lang) || langOf(o.lang);
+      if (told === key && c.quiet) StatusBar.msg(T("✔ “{name}” chạy xong.", { name: o.name }), "good");
+      if (told === key) told = "";
+      return { text: r.text, notes: [...r.notes, ...said(r.logs)] };
+    } catch (e) { throw failed(o.name, e); } finally { clearTimeout(note); }
+  }
+
+  // Recipe step: args { id, name, args }; never asks, agreeSteps does that before a run the user started. env { current, key }: a live recipe overtaken by a newer run stops here.
+  async function step(text, a, env = {}) {
+    await MyOps.load();
+    if (env.current && !env.current()) throw Object.assign(new Error(T("⏹ Đã dừng.")), { stopped: true });
+    const o = find(a.id, a.name);
+    if (!o.ok) throw warn(T("phép “{name}” chưa được duyệt, bấm ▶ Chạy để xem code", { name: o.name }));
+    try { return (await MyOpsRunner.call(input(o, text, "", "", a.args || o.args), env.key)).text; }
+    catch (e) { throw e.stopped || !e.codeLine ? e : new Error(T("dòng {line} trong code: {msg}", { line: e.codeLine, msg: e.message })); }
+  }
+  async function agreeSteps(steps) {
+    if (!steps.some(s => s.op === P.STEP)) return true;
+    await MyOps.load();
+    for (const s of steps) { const o = s.on && s.op === P.STEP && MyOps.get(s.args.id); if (o && !o.ok && !(await agree(o))) return false; }
+    return true;
+  }
+
+  // The tab shown in another view, or the source of the result this code made last time.
+  function dataTab(code) {
+    for (const g of Views.groups.slice(0, Views.count)) {
+      let d = Docs.get(g.active);
+      if (d?.link?.op === TRY) d = Docs.get(d.link.src);
+      if (d && Docs.root(d) !== code && !Docs.isList(d) && !PreviewPane.isPane(d) && !["pdf", "image"].includes(d.kind)) return Docs.root(d);
+    }
+    return null;
+  }
+  function showTry(src, r, o) {
+    const secret = HotExit.hidden(src) || HotExit.fromSecret(src), lang = langOf(r.lang) || langOf(o.lang) || Docs.effectiveLang(src);
+    let out = Docs.list().find(d => d.kind === "output" && d.link?.src === src.id && d.link.op === TRY);
+    if (out?.edited) { Docs.update(out, { link: null, kind: "temp" }); out = null; }
+    if (!out) out = Docs.create({ kind: "output", name: src.name + " ⇢ " + T("thử"), lang, text: r.text, link: { src: src.id, op: TRY } });
+    else { Views.replaceText(out, r.text); if (out.lang !== lang) Docs.update(out, { lang }, "lang"); }
+    out.noKeep = secret ? "secret" : undefined;
+    const at = Views.where(out.id), g = at >= 0 ? at : Math.max(0, Views.where(src.id));
+    if (at < 0) Views.open(out, g, false); else Views.activate(g, out.id, false);
+  }
+  function rows(ui, list) {
+    ui.log.hidden = !list.length;
+    ui.log.replaceChildren(...list.map(({ cls, text, line }) => {
+      const r = mk("div", "mo-row " + cls);
+      if (line) { const b = button(T("dòng {n}", { n: line }), () => ui.line(line)); b.className = "run-line"; r.append(b); }
+      r.append(mk("span", "", text));
+      return r;
+    }));
+  }
+  const logRows = logs => logs.slice(0, 200).map(x => ({ cls: x.type === "error" ? "bad" : x.type === "warn" ? "warn" : "", text: x.text, line: x.line }));
+
+  async function tryCode(code, ui) {
+    const src = dataTab(code), o = { ...P.head(Docs.text(code)), code: Docs.text(code) };
+    if (!src) { StatusBar.msg(T("Mở tab dữ liệu ở view kia rồi bấm ▶ Thử."), "warn"); return; }
+    ui.busy(true);
+    const t0 = performance.now();
+    try {
+      await PowerUi.fresh(src);
+      const text = Docs.text(src), r = await MyOpsRunner.call(input(o, text, src.name, Docs.effectiveLang(src)), "try " + code.id), part = BigFile.scope(src);
+      showTry(src, r, o);
+      rows(ui, [{ cls: "good", text: T("✔ {name}: {a} → {b} ký tự · {ms} ms", { name: src.name, a: I18n.num(text.length), b: I18n.num(r.text.length), ms: I18n.num(Math.round(performance.now() - t0)) }) }, ...(part ? [{ cls: "warn", text: "⚠ " + part }] : []), ...r.notes.map(n => ({ cls: "", text: n })), ...logRows(r.logs)]);
+    } catch (e) {
+      rows(ui, [{ cls: e.stopped ? "" : "bad", text: (e.stopped ? "" : "✖ ") + e.message, line: e.codeLine }, ...logRows(e.logs || [])]);
+    } finally { ui.busy(false); }
+  }
+
+  async function save(doc, ui) {
+    const code = Docs.text(doc), h = P.head(code), bad = msg => StatusBar.msg(T("Chưa lưu được phép: {msg}", { msg }), "warn");
+    await MyOps.load();
+    if (!h.name) { bad(T("ghi tên ở dòng // @name")); return; }
+    if (code.length > P.MAX_CODE - 200) { bad(T("code quá {kb} KB", { kb: P.MAX_CODE / 1000 })); return; }
+    if (!/\brun\b/.test(code)) { bad(T("không thấy hàm run(text, ctx)")); return; }
+    if (h.lang && !langOf(h.lang)) { bad(T("không có ngôn ngữ “{lang}” (@lang)", { lang: h.lang })); return; }
+    const twin = MyOps.list().find(o => o.name === h.name);
+    let old = twin || MyOps.get(h.id);
+    if (twin && twin.id !== h.id && !confirm(T("Đã có phép “{name}”. Thay code của nó?", { name: h.name }))) return;
+    // The @id line of a copy still points at the operation it was copied from.
+    if (!twin && old && !confirm(T("Code này mang id của phép “{old}”.\nOK = đổi tên và thay code của phép đó · Huỷ = lưu thành phép mới “{name}”.", { old: old.name, name: h.name }))) old = null;
+    const id = old?.id || P.newId(), next = P.withHead(code, { name: h.name, id });
+    try { await MyOps.save({ id, name: h.name, lang: h.lang, args: h.args, code: next, ok: true }); } catch (e) { bad(e.message); return; }
+    const v = next !== code && !doc.readOnly && PowerUi.viewOf(doc);
+    if (v) v.dispatch({ changes: FormatActions.minimalChange(code, next) });
+    rows(ui, []);
+    StatusBar.msg(T("✔ Đã lưu phép “{name}”: có trong ▶ Chạy, Command Palette và Recipe. Bấm để gán phím tắt.", { name: h.name }), "good", () => SettingsTab.open("keys"), T("Mở ⚙ Phím tắt"));
+  }
+
+  function openCode(name, code) {
+    const d = Docs.create({ kind: "temp", name: name.replace(/[\\/:*?"<>|]+/g, "_") + ".js", lang: "JavaScript", text: code });
+    Views.open(d, Views.focused, true);
+    return d;
+  }
+  const sample = k => openCode(P.head(MyOpsSamples.code(k)).name, MyOpsSamples.code(k));
+  const edit = o => openCode(o.name, P.withHead(o.code, o));
+  return { run, step, agree, agreeSteps, tryCode, save, sample, edit };
 })();
 // "recipe" op: the source tab runs through the steps of its recipe (kept on the result tab, F5-safe); saved recipes in IndexedDB meta "recipes"; share link carries input + steps.
 const RecipeOp = (() => {
@@ -7976,9 +8264,12 @@ const RecipeOp = (() => {
   const steps = srcId => PowerUi.opts(srcId, "recipe", RecipeRun.clean, () => []);
 
   async function run(t, c) {
-    const list = steps(c.id), r = await RecipeRun.run(t, list);
+    const list = steps(c.id);
+    if (!c.quiet) await MyOpsUse.agreeSteps(list);
+    const r = await RecipeRun.run(t, list, undefined, false, { current: c.current, key: c.id + " recipe" });
+    if (r.error && c.current && !c.current()) return { text: "" };
     const out = { text: r.text, view: { kind: "recipe", srcId: c.id, steps: list, text: r.text, binary: r.binary, states: r.states, failed: r.error } };
-    if (r.error && !c.quiet) out.error = Object.assign(new Error(T("Recipe: bước {n} ({op}) lỗi — {msg}", { n: r.error.i + 1, op: T(RecipeOps.OPS[list[r.error.i].op].label), msg: r.error.message })), { warn: true });
+    if (r.error && !c.quiet) out.error = Object.assign(new Error(T("Recipe: bước {n} ({op}) lỗi — {msg}", { n: r.error.i + 1, op: RecipeRun.label(list[r.error.i]), msg: r.error.message })), { warn: true });
     const fixed = r.states.findIndex(s => s.fixes);
     if (fixed >= 0) Object.assign(out, { tone: "warn", notes: [T("Bước {n} đã tự sửa {k} lỗi JSON khi đọc — kiểm lại giá trị.", { n: fixed + 1, k: I18n.num(r.states[fixed].fixes) })] });
     if (!list.length) out.notes = [T("Recipe chưa có bước nào — chọn “+ Thêm bước” trên pane.")];
@@ -8019,10 +8310,12 @@ const RecipeOp = (() => {
   async function share(srcId) {
     const src = Docs.get(srcId);
     if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
-    const payload = { v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: "recipe", opts: RecipeRun.clean(steps(srcId)) };
+    const list = steps(srcId).map(s => s.op === "my-op" ? { ...s, args: { ...s.args, name: RecipeRun.nameOf(s) } } : s);
+    const own = list.map((s, i) => s.op === "my-op" ? i + 1 + ". " + (s.args.name || "?") : "").filter(Boolean);
+    const payload = { v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: "recipe", opts: RecipeRun.clean(list) };
     const url = location.href.split(/[?#]/)[0] + "#" + await ShareCodec.encode(payload), ok = await Dom.copy(url);
     if (!ok) prompt(T("Chép link này:"), url);
-    StatusBar.msg(T("🔗 Đã chép link recipe ({n} ký tự) — mở link là chạy lại đúng các bước.", { n: I18n.num(url.length) }) + (url.length > 60000 ? " " + T("Link dài — vài ứng dụng chat có thể cắt mất.") : ""), ok ? "good" : "warn");
+    StatusBar.msg(T("🔗 Đã chép link recipe ({n} ký tự) — mở link là chạy lại đúng các bước.", { n: I18n.num(url.length) }) + (url.length > 60000 ? " " + T("Link dài — vài ứng dụng chat có thể cắt mất.") : "") + (own.length ? " " + T("⚠ Link không mang code của bước {list}: gửi kèm file thư viện (🧩 Thư viện ▸ ⬇).", { list: own.join(", ") }) : ""), ok && !own.length ? "good" : "warn");
   }
 
   // My library: replaced whole (import / delete), untrusted steps cleaned.
@@ -8044,10 +8337,12 @@ const PvRecipe = {
 
     function fillAdd() {
       const groups = {};
-      for (const [id, o] of Object.entries(RecipeOps.OPS)) (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
+      for (const [id, o] of Object.entries(RecipeOps.OPS)) if (id !== "my-op") (groups[o.group] ??= mk("optgroup", "", null, { label: T(o.group) })).append(mk("option", "", T(o.label), { value: id }));
+      if (MyOps.list().length) { groups.mine = mk("optgroup", "", null, { label: T(MyOps.GROUP) }); MyOps.list().forEach(o => groups.mine.append(mk("option", "", o.name, { value: o.id }))); }
       add.replaceChildren(mk("option", "", T("+ Thêm bước…"), { value: "" }), ...Object.values(groups));
     }
-    add.onchange = () => { const id = add.value; add.value = ""; if (id && v.last) commit([...steps(), RecipeRun.step(id)]); };
+    const ownStep = (id, on = true, args = "") => ({ op: "my-op", on, args: { id, name: MyOps.get(id)?.name || "", args } });
+    add.onchange = () => { const id = add.value; add.value = ""; if (id && v.last) commit([...steps(), MyOps.get(id) ? ownStep(id) : RecipeRun.step(id)]); };
 
     async function fillSaved() {
       const all = await RecipeOp.load();
@@ -8068,6 +8363,14 @@ const PvRecipe = {
     }
 
     function argInput(s, i, a) {
+      if (a.type === "myop") {
+        const x = mk("select", "", null, { title: T(a.label) }), have = MyOps.get(s.args.id);
+        if (!have) x.append(mk("option", "", "⚠ " + (s.args.name || "?"), { value: "" }));
+        MyOps.list().forEach(o => x.append(mk("option", "", o.name, { value: o.id })));
+        x.value = have ? s.args.id : "";
+        x.onchange = () => { const n = steps(); n[i] = ownStep(x.value, n[i].on, n[i].args.args); commit(n); };
+        return x;
+      }
       if (a.type === "check") { const l = mk("label", "chk"), c = mk("input", "", null, { type: "checkbox", checked: !!s.args[a.k] }); c.onchange = () => { const n = steps(); n[i].args[a.k] = c.checked; commit(n); }; l.append(c, T(a.label)); return l; }
       if (a.type === "select") { const x = mk("select", "", null, { title: T(a.label) }); a.options.forEach(o => x.append(mk("option", "", o, { value: o }))); x.value = s.args[a.k]; x.onchange = () => { const n = steps(); n[i].args[a.k] = x.value; commit(n); }; return x; }
       const x = mk("input", "rc-arg", null, { type: a.type === "secret" ? "password" : "text", value: s.args[a.k] ?? "", placeholder: T(a.label), title: T(a.label), spellcheck: false, autocomplete: "off" });
@@ -8091,7 +8394,7 @@ const PvRecipe = {
         top.append(grip, on, mk("b", "", (i + 1) + ". " + T(o.label)), mk("span", "rc-state"),
           button("↑", move(-1), T("Lên")), button("↓", move(1), T("Xuống")), button("✖", () => { const n = steps(); n.splice(i, 1); commit(n); }, T("Xoá bước")));
         row.append(top);
-        if (o.args) { const args = mk("div", "rc-args"); o.args.forEach(a => args.append(argInput(s, i, a))); row.append(args); }
+        if (o.args) { const args = mk("div", "rc-args"); o.args.filter(a => a.type !== "hidden").forEach(a => args.append(argInput(s, i, a))); row.append(args); }
         return row;
       }));
       if (!d.steps.length) list.append(mk("div", "rp-none", T("Chưa có bước nào — chọn “+ Thêm bước…” ở thanh trên (vd Từ Base64 → Gunzip → JSON format).")));
@@ -8118,6 +8421,7 @@ const PvRecipe = {
       p.type.textContent = T("Recipe · {n} bước", { n: v.last ? v.last.steps.length : 0 });
       if (v.last) { v.key = ""; rows(); states(); }
     };
+    v.destroy = MyOps.onChange(() => v.labels());
     // Typing in an arg keeps its box: rows are rebuilt only when the step list itself changed.
     v.show = d => {
       v.last = d;
@@ -8896,9 +9200,759 @@ function sqlTabsPureFactory() {
   // FNV-1a: tells the worker a tab's text did not change, so it keeps the loaded table.
   function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + ":" + s.length; }
 
-  return { NUM, parseCsv, sniff, readTable, tableNames, ident, createSql, insertSql, toCsv, toJson, errorAt, hash };
+  return { NUM, parseCsv, sniff, readTable, tableNames, ident, createSql, insertSql, csvCell, toCsv, toJson, errorAt, hash };
 }
 const SqlTabsPure = sqlTabsPureFactory();
+// English strings of phase 29 (Excel and Word export) used by the lazy bundle.
+I18n.add({
+  "✔ Đã xuất “{name}”: {n} dòng, {k} sheet.": "✔ Exported “{name}”: {n} rows, {k} sheets.",
+  "{n} ô có dấu ngăn cách kiểu 1.000 / 1,000 được giữ dạng chữ.": "{n} cells with separators like 1.000 / 1,000 stay text.",
+  "{n} ô dài quá 32.767 ký tự bị cắt.": "{n} cells longer than 32,767 characters were cut.",
+  "Bảng dài hơn 1.048.576 dòng được chia sang sheet kế tiếp.": "A table longer than 1,048,576 rows goes on in the next sheet.",
+  "Đang tạo file Excel khác — chờ xong hoặc bấm ■ Dừng.": "Another Excel file is being made — wait or press ■ Stop.",
+  "⏳ Đang tạo file Excel… {p}% · bấm để ■ Dừng": "⏳ Making the Excel file… {p}% · click to ■ stop",
+  "Dừng tạo file Excel": "Stop making the Excel file",
+  "Đã dừng — chưa tải file nào.": "Stopped — nothing was downloaded.",
+  "Excel chỉ chứa tối đa 16.384 cột.": "Excel holds 16,384 columns at most.",
+  "Bảng {n}": "Table {n}",
+  "Tab này không có bảng để xuất — cần CSV, TSV, JSON là mảng object, hoặc Markdown có bảng.": "This tab has no table to export — it takes CSV, TSV, a JSON array of objects, or Markdown with tables.",
+  "Tải các dòng của bộ lọc đang chọn thành file Excel": "Download the rows of the chosen filter as an Excel file",
+  "Bấm Ctrl+Shift+P rồi gõ “Excel” để xuất .xlsx: 007, số dài và =1+1 giữ nguyên.": "Press Ctrl+Shift+P and type “Excel” to export .xlsx: 007, long numbers and =1+1 stay as they are.",
+  "Chỉ có {kept} / {total} dòng đầu của kết quả (trần 100.000 dòng / 100 MB).": "Only the first {kept} of {total} result rows are in the file (cap 100,000 rows / 100 MB).",
+  "dòng {line} không phải JSON hợp lệ — {msg}": "line {line} is not valid JSON — {msg}",
+  "JSON sai cú pháp — {msg}": "JSON syntax error — {msg}",
+  "Tab kết quả chỉ giữ phần đầu — dùng nút ⬇ XLSX trong pane, hoặc mở kết quả thành tab CSV rồi xuất.": "A result tab only holds the first rows — use ⬇ XLSX in the pane, or open the result as a CSV tab and export that.",
+  "Tải kết quả thành file Excel (tới 100.000 dòng)": "Download the result as an Excel file (up to 100,000 rows)",
+  "Dữ liệu 2 bảng đã đổi từ lần so trước — đã so lại, hãy thao tác lại trên kết quả mới.": "The tables changed since the last compare — compared again, repeat the action on the new result.",
+  "⏳ Đang dừng…": "⏳ Stopping…",
+  "chỉ có đường dẫn, không có dữ liệu ảnh": "only a path, no picture data",
+  "Không có tiêu đề cấp 1–3 nên không có mục lục.": "No level 1–3 heading, so there is no table of contents.",
+  "Tổng hợp": "Summary",
+  "Xuất Word (.docx)": "Export Word (.docx)",
+  "Xuất Word: {name}": "Export Word: {name}",
+  "Font chữ": "Font",
+  "Cỡ chữ": "Font size",
+  "Khổ giấy": "Paper",
+  "Mục lục ở đầu tài liệu": "Table of contents at the start",
+  "Số trang ở chân trang": "Page numbers in the footer",
+  "Mục lục là field của Word: khi mở file, Word hỏi có cập nhật field không — bấm Yes để điền số trang.": "The table of contents is a Word field: when the file opens, Word asks whether to update the fields — press Yes to fill in the page numbers.",
+  "⬇ Xuất .docx": "⬇ Export .docx",
+  "ảnh hỏng": "damaged picture",
+  "⏳ Đang vẽ ảnh và sơ đồ {i}/{n}… · bấm để ■ Dừng": "⏳ Drawing pictures and diagrams {i}/{n}… · click to ■ stop",
+  "Dừng xuất Word": "Stop the Word export",
+  "Đang xuất Word — chờ xong hoặc bấm ■ Dừng.": "A Word export is running — wait or press ■ Stop.",
+  "[Không vẽ được sơ đồ {engine}: {why}]": "[{engine} diagram could not be drawn: {why}]",
+  "{n} mục giữ dạng chữ: {list}.": "{n} items kept as text: {list}.",
+  "sơ đồ {what} dòng {line}": "{what} diagram, line {line}",
+  "ảnh “{what}”": "picture “{what}”",
+  "{n} ảnh trên mạng chỉ còn link.": "{n} network pictures are links only.",
+  "Chỉ một bên": "One side only",
+  "Số nhóm": "Groups",
+  "Dòng bên trái": "Left rows",
+  "Dòng bên phải": "Right rows",
+  "không đọc được / rỗng": "unreadable / empty",
+  "File Excel: tổng hợp, khớp, lệch, chỉ một bên, cần kiểm tra — mỗi loại 1 sheet": "Excel file: summary, matched, different, one side only, to check — one sheet each",
+  "Tải đủ dòng thành file Excel, mỗi bảng 1 sheet": "Download every row as an Excel file, one sheet per table",
+  "Tải bảng đang lọc thành file Excel": "Download the filtered table as an Excel file",
+});
+// Excel workbook writer, pure (node test + worker): sheets { name, cols, rows, typed, dot: [columns whose "." is a decimal point] } → OOXML parts for Zip.create. Text never turns into a formula; a string becomes a number only when Excel shows it back unchanged.
+function xlsxWriteFactory() {
+  const MAX_ROWS = 1048576, MAX_COLS = 16384, MAX_CELL = 32767, BATCH = 2000;
+  const NUM = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/, GROUPED = /^-?[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})*(?:[.,]\d+)?$/, ISO = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?)?$/;
+  // cellXfs: 0 general, 1 header, 2 wrap, 3 text, 4 text + wrap, 5 date, 6 date + time, 7 date + ms, DEC + n = n decimals, 23 whole number.
+  const S = { head: 1, wrap: 2, text: 3, textWrap: 4, date: 5, time: 6, ms: 7, int: 23 }, DEC = 7;
+  const fail = (code, x) => Object.assign(new Error(code), { code }, x);
+
+  const col = i => { let s = ""; for (let n = i + 1; n; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  const hex = c => "_x" + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0") + "_";
+  // "_x0041_" in the data is escaped too: Excel reads that form as a character code.
+  const esc = s => s.replace(/_(?=x[0-9a-fA-F]{4}_)/g, "_x005F_").replace(/[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, hex)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  function serial(s) {
+    const m = ISO.exec(s);
+    if (!m) return null;
+    const [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number), ms = Number((m[7] || "0").padEnd(3, "0")), t = Date.UTC(y, mo - 1, d), x = new Date(t);
+    if (y < 1900 || x.getUTCMonth() !== mo - 1 || x.getUTCDate() !== d || h > 23 || mi > 59 || se > 59) return null;
+    const day = t / 86400000 + 25569;
+    // Excel counts a 29 Feb 1900 that never was: dates before 1 March 1900 would be a day off.
+    return day < 61 ? null : { v: day + (h * 3600000 + mi * 60000 + se * 1000 + ms) / 86400000, s: m[4] == null ? S.date : ms ? S.ms : S.time };
+  }
+
+  // General shows 123456789012 as 1.23457E+11 and 42.10 as 42.1: such numbers get a format of their own.
+  function numStyle(s) {
+    const dec = s.includes(".") ? s.length - s.indexOf(".") - 1 : 0;
+    return !NUM.test(s) || dec > 15 ? 0 : dec ? s.length > 10 || s.endsWith("0") ? DEC + dec : 0 : s.length > 10 ? S.int : 0;
+  }
+
+  // One column: is "." surely a decimal point here (25.5 seen, no 1.234.567)? Then 1.000 is a number, else it stays text.
+  function dotIsDecimal(rows, c) {
+    let yes = false;
+    for (const r of rows) {
+      const v = r[c];
+      if (typeof v !== "string" || v.length > 40 || !v.includes(".")) continue;
+      if (/^-?\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?$|^-?\d{1,3}\.\d{3},\d+$/.test(v)) return false;
+      if (!yes && NUM.test(v) && !GROUPED.test(v)) yes = true;
+    }
+    return yes;
+  }
+
+  // → { v: number, s } | { b } | { t: text, s } | null for an empty cell.
+  function cell(v, o, rep) {
+    if (v == null || v === "") return null;
+    if (typeof v === "boolean") return { b: v };
+    if (typeof v === "number") return Number.isFinite(v) && !/^-?\d{16,}$/.test(String(v)) ? { v, s: numStyle(String(v)) } : { t: String(v), s: S.text };
+    let s = typeof v === "string" ? v : JSON.stringify(v);
+    if (s.length < 40) {
+      const d = o.dates ? serial(s) : null;
+      if (d) { rep.dates++; return d; }
+      if (!o.typed) {
+        const grouped = GROUPED.test(s);
+        if (NUM.test(s) && !/^-0(?:\.0+)?$/.test(s) && s.replace(/\D/g, "").length <= 15 && (!grouped || o.dot)) return { v: Number(s), s: numStyle(s) };
+        if (grouped) rep.ambiguous++;
+      }
+    }
+    s = s.replace(/\r\n?/g, "\n");
+    if (s.length > MAX_CELL) { rep.cut++; s = s.slice(0, /[\ud800-\udbff]/.test(s[MAX_CELL - 1]) ? MAX_CELL - 1 : MAX_CELL); }
+    const wrap = s.includes("\n"), plain = s.length <= 255 && /^\s*[-=+@.,\d(]/.test(s);
+    return { t: s, s: plain ? wrap ? S.textWrap : S.text : wrap ? S.wrap : 0 };
+  }
+
+  const xml = (c, ref) => c.b !== undefined ? `<c r="${ref}" t="b"><v>${c.b ? 1 : 0}</v></c>` : c.t !== undefined ? `<c r="${ref}"${c.s ? ` s="${c.s}"` : ""} t="inlineStr"><is><t xml:space="preserve">${esc(c.t)}</t></is></c>` : `<c r="${ref}"${c.s ? ` s="${c.s}"` : ""}><v>${c.v}</v></c>`;
+
+  // Excel's rules: ≤ 31 characters, none of []:*?/\, no ' at the ends, not "History", unique whatever the case.
+  function sheetName(name, used) {
+    const cut = (s, n) => { const x = s.slice(0, n); return /[\ud800-\udbff]$/.test(x) ? x.slice(0, -1) : x; };
+    let base = cut(String(name ?? "").replace(/[[\]:*?/\\\p{Cc}]+/gu, "_").trim(), 31).replace(/^'+|'+$/g, "").trim() || "Sheet";
+    if (/^history$/i.test(base)) base += "_";
+    let n = base;
+    for (let k = 2; used.has(n.toLowerCase()); k++) { const tail = " (" + k + ")"; n = cut(base, 31 - tail.length).trimEnd() + tail; }
+    used.add(n.toLowerCase());
+    return n;
+  }
+
+  const NS = "http://schemas.openxmlformats.org/", MAIN = NS + "spreadsheetml/2006/main", REL = NS + "officeDocument/2006/relationships", HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const lineWidth = s => { let w = 0; for (const l of s.split("\n", 20)) if (l.length > w) w = l.length; return w; };
+
+  // rows[from, to) of a sheet → its XML bytes; widths and the header come first, as the schema wants them.
+  function sheetPart(sh, from, to, o, rep, tick) {
+    const enc = new TextEncoder(), out = [], n = sh.cols.length, wide = sh.cols.map(c => Math.min(60, lineWidth(String(c)) + 3)), last = Math.max(0, n - 1), refs = sh.cols.map((c, i) => col(i));
+    for (let i = from; i < Math.min(to, from + 5000); i++) for (let c = 0; c < n; c++) { const v = sh.rows[i][c], w = v == null ? 0 : typeof v === "string" ? lineWidth(v.slice(0, 200)) : String(v).length; if (w + 2 > wide[c]) wide[c] = Math.min(60, w + 2); }
+    const area = "A1:" + col(last) + (to - from + 1);
+    let buf = HEAD + `<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0"${o.first ? ' tabSelected="1"' : ""}>${n ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>' : ""}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
+      + (n ? "<cols>" + wide.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(9, w)}" customWidth="1"/>`).join("") + "</cols>" : "") + "<sheetData>";
+    if (n) buf += '<row r="1">' + sh.cols.map((c, i) => { const h = cell(String(c), { typed: true }, rep); return h ? xml({ ...h, s: S.head }, refs[i] + "1") : ""; }).join("") + "</row>";
+    const dots = sh.dots, opts = sh.cols.map((c, i) => ({ typed: sh.typed, dates: o.dates, dot: dots[i] }));
+    for (let i = from; i < to; i++) {
+      const r = sh.rows[i], at = i - from + 2;
+      let line = "";
+      for (let c = 0; c < n; c++) { const x = cell(r[c], opts[c], rep); if (x) line += xml(x, refs[c] + at); }
+      if (line) buf += `<row r="${at}">${line}</row>`;
+      if ((i - from) % BATCH === BATCH - 1) { out.push(enc.encode(buf)); buf = ""; tick(BATCH); }
+    }
+    buf += "</sheetData>" + (n ? `<autoFilter ref="${area}"/>` : "") + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'
+      + (n ? `<ignoredErrors><ignoredError sqref="${area}" numberStoredAsText="1"/></ignoredErrors>` : "") + "</worksheet>";
+    out.push(enc.encode(buf));
+    return join(out);
+  }
+  function join(list) {
+    const all = new Uint8Array(list.reduce((s, b) => s + b.length, 0));
+    let at = 0;
+    for (const b of list) { all.set(b, at); at += b.length; }
+    return all;
+  }
+
+  function styles() {
+    const decimals = Array.from({ length: 15 }, (_, i) => `<numFmt numFmtId="${170 + i}" formatCode="0.${"0".repeat(i + 1)}"/>`).join("");
+    const xf = (fmt, x = "", in_ = "") => `<xf numFmtId="${fmt}" fontId="${x === "h" ? 1 : 0}" fillId="${x === "h" ? 2 : 0}" borderId="0" xfId="0"${fmt ? ' applyNumberFormat="1"' : ""}${x === "h" ? ' applyFont="1" applyFill="1"' : ""}${in_ ? ` applyAlignment="1">${in_}</xf>` : "/>"}`;
+    const wrap = '<alignment vertical="top" wrapText="1"/>';
+    const xfs = [xf(0), xf(49, "h"), xf(0, "", wrap), xf(49), xf(49, "", wrap), xf(164), xf(165), xf(166), ...Array.from({ length: 15 }, (_, i) => xf(170 + i)), xf(1)];
+    return HEAD + `<styleSheet xmlns="${MAIN}"><numFmts count="18"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss"/><numFmt numFmtId="166" formatCode="yyyy\\-mm\\-dd\\ hh:mm:ss.000"/>${decimals}</numFmts>`
+      + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>'
+      + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill></fills>'
+      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + `<cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  }
+
+  // o: { dates, maxRows } → { parts: [{ name, data }], report }; a table past the row limit goes on in the next sheet.
+  function build(sheets, o = {}, progress = () => {}) {
+    const enc = new TextEncoder(), used = new Set(), files = [], rep = { sheets: [], rows: 0, ambiguous: 0, cut: 0, dates: 0, split: 0 }, max = Math.min(MAX_ROWS, o.maxRows || MAX_ROWS) - 1;
+    const total = sheets.reduce((s, x) => s + x.rows.length, 0) || 1;
+    let done = 0;
+    for (const sh of sheets.length ? sheets : [{ name: "Sheet1", cols: [], rows: [] }]) {
+      if (sh.cols.length > MAX_COLS) throw fail("cols", { n: sh.cols.length });
+      sh.dots = sh.cols.map((c, i) => !sh.typed && (!!sh.dot?.includes(i) || dotIsDecimal(sh.rows, i)));
+      for (let from = 0; from === 0 || from < sh.rows.length; from += max) {
+        const to = Math.min(sh.rows.length, from + max), name = sheetName(sh.name, used);
+        files.push(sheetPart(sh, from, to, { dates: !!o.dates, first: !files.length }, rep, n => { done += n; progress(Math.min(1, done / total)); }));
+        rep.sheets.push({ name, rows: to - from });
+        if (from) rep.split++;
+      }
+      rep.rows += sh.rows.length;
+    }
+    const REL_P = NS + "package/2006/relationships", CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    const part = (name, text) => ({ name, data: enc.encode(HEAD + text) });
+    const parts = [
+      part("[Content_Types].xml", `<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/>${files.map((f, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`),
+      part("_rels/.rels", `<Relationships xmlns="${REL_P}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+      part("xl/workbook.xml", `<workbook xmlns="${MAIN}" xmlns:r="${REL}"><sheets>${rep.sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`),
+      part("xl/_rels/workbook.xml.rels", `<Relationships xmlns="${REL_P}">${files.map((f, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${files.length + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`),
+      { name: "xl/styles.xml", data: enc.encode(styles()) },
+      ...files.map((data, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data })),
+    ];
+    return { parts, report: rep };
+  }
+
+  return { build, sheetName, cell, col, MAX_ROWS, MAX_CELL };
+}
+// What goes into a workbook, pure (node test + worker): CSV / TSV / JSON / JSONL text → { name, cols, rows, typed }. JSON values keep their own type (typed), CSV text is read by the cell rules of XlsxWrite.
+function xlsxSourceFactory(P) {
+  const fail = code => Object.assign(new Error(code), { code });
+
+  // A broken line of a .jsonl file is named; line 0 = the message of a whole .json file.
+  const parse = (s, line) => { try { return JSON.parse(s); } catch (e) { throw fail("syntax:" + line + ":" + e.message); } };
+
+  // JSON.parse rounds numbers past 15 digits: those tokens are quoted first, so they reach the sheet as text.
+  function quoteLong(text) {
+    if (!/[\d.]{16}/.test(text)) return text;
+    const re = /"|-?\d[\d.eE+-]*/g;
+    let out = "", from = 0, m;
+    while ((m = re.exec(text))) {
+      if (m[0] === '"') {
+        let i = m.index + 1;
+        for (;; i++) {
+          i = text.indexOf('"', i);
+          if (i < 0) return text;
+          let b = i;
+          while (text[b - 1] === "\\") b--;
+          if ((i - b) % 2 === 0) break;
+        }
+        re.lastIndex = i + 1;
+      } else if (m[0].replace(/[eE].*$/, "").replace(/\D/g, "").length > 15 && String(Number(m[0])) !== m[0]) {
+        out += text.slice(from, m.index) + '"' + m[0] + '"';
+        from = re.lastIndex;
+      }
+    }
+    return out + text.slice(from);
+  }
+
+  function objects(list, first = []) {
+    const cols = [...first], at = new Map(cols.map((c, i) => [c, i]));
+    const rows = list.map(o => {
+      if (!o || typeof o !== "object" || Array.isArray(o)) throw fail("json");
+      const r = [];
+      for (const k of Object.keys(o)) { if (!at.has(k)) { at.set(k, cols.length); cols.push(k); } r[at.get(k)] = o[k]; }
+      return r;
+    });
+    return { cols, rows };
+  }
+
+  // FIX Parser writes ="007" and a ' before = + - @ for Excel's CSV reader; a workbook needs neither.
+  const unguard = v => { const m = /^="([^"]*)"$/.exec(v); return m ? m[1] : /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v; };
+
+  // d: { name, text, lang: CSV | TSV | JSON | JSONL | TABLE ({cols, rows} as JSON), cols?, typed?, unguard? } → a sheet; open = line of a quote that never closes.
+  function read(d) {
+    const t = d.text.charCodeAt(0) === 0xfeff ? d.text.slice(1) : d.text, sheet = x => ({ name: d.name, typed: d.typed !== false, ...x });
+    if (d.lang === "TABLE") return sheet(JSON.parse(t));
+    if (d.lang === "JSONL") return sheet(objects(quoteLong(t).split("\n").flatMap((l, i) => l.trim() ? [parse(l, i + 1)] : []), d.cols));
+    if (d.lang === "JSON") { const list = parse(quoteLong(t), 0); if (!Array.isArray(list)) throw fail("json"); return sheet(objects(list)); }
+    const all = P.parseCsv(t, d.unguard ? "," : P.sniff(t, d.lang)), rows = all.slice(1).filter(r => r.length > 1 || r[0] !== "");
+    let n = all[0]?.length || 0;
+    for (const r of rows) for (let i = r.length; i > n; i--) if (r[i - 1] !== "") { n = i; break; }
+    const cols = Array.from({ length: n }, (_, i) => (all[0][i] ?? "").trim() || "col" + (i + 1));
+    return { name: d.name, typed: false, cols, rows: d.unguard ? rows.map(r => r.map(unguard)) : rows, open: all.open || 0 };
+  }
+
+  return { read, quoteLong };
+}
+// "Export Excel (.xlsx)": tables are handed over as text, read, written and zipped in a Blob Worker (one export at a time, ■ stop from the status bar or the Palette); every table ends up as one sheet.
+function xlsxOutWorkerHandlers() {
+  return {
+    async build(d, progress) {
+      const sheets = [], open = [], short = [];
+      for (const s of d.sheets) {
+        const x = XlsxSource.read({ ...s, text: s.blob ? await s.blob.text() : s.text });
+        if (x.total > x.rows.length) short.push({ kept: x.rows.length, total: x.total });
+        if (x.open) open.push({ name: s.name, line: x.open });
+        sheets.push(x);
+        progress(0.2 * sheets.length / d.sheets.length);
+      }
+      let last = 0.2;
+      const r = XlsxWrite.build(sheets, d.o, p => { if (p * 0.5 + 0.2 - last >= 0.01) { last = p * 0.5 + 0.2; progress(last); } });
+      sheets.length = 0;
+      progress(0.75);
+      return { blob: await Zip.create(r.parts), report: { ...r.report, open, short } };
+    },
+  };
+}
+
+// Tables of a parsed Markdown document, named after the heading above them.
+const MdTables = (() => {
+  // A cell holds no link of its own: the address follows the label, unless they say the same.
+  const link = (label, href) => /^(?:https?|mailto):/i.test(href) && ![label, "mailto:" + label, "http://" + label].includes(href) ? label + " (" + href + ")" : label;
+  const text = nodes => (nodes || []).map(n => typeof n === "string" ? n.replace(/<br\s*\/?>/gi, "\n") : n.t === "code" ? n.c.join("").replace(/\\\|/g, "|") : n.t === "br" ? "\n" : n.t === "img" ? n.a?.alt || "" : n.t === "a" ? link(text(n.c), n.a?.href || "") : n.t === "input" ? ("checked" in (n.a || {}) ? "☑ " : "☐ ") : text(n.c)).join("");
+  const find = (nodes, t, out = []) => { for (const n of nodes || []) if (n && typeof n === "object") { if (n.t === t) out.push(n); else find(n.c, t, out); } return out; };
+  function all(tree, label) {
+    const out = [];
+    let head = "";
+    (function walk(nodes) {
+      for (const n of nodes || []) {
+        if (!n || typeof n !== "object") continue;
+        if (/^h[1-6]$/.test(n.t)) head = text(n.c).trim();
+        else if (n.t === "table") {
+          const rows = find(n.c, "tr").map(tr => tr.c.filter(c => c.t === "th" || c.t === "td").map(c => text(c.c).trim()));
+          out.push({ name: head || label(out.length + 1), cols: rows[0] || [], rows: rows.slice(1) });
+        } else walk(n.c);
+      }
+    })(tree);
+    return out;
+  }
+  return { all };
+})();
+
+const XlsxOut = (() => {
+  const TIMEOUT = 600000, TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  let worker = null, running = false, cancel = null;
+  const w = () => worker ??= BlobWorker.create({ libs: [], code: () => "const T = s => s;\nconst Zip = (" + zipFactory + ")();\nconst SqlTabsPure = (" + sqlTabsPureFactory + ")();\nconst XlsxSource = (" + xlsxSourceFactory + ")(SqlTabsPure);\nconst XlsxWrite = (" + xlsxWriteFactory + ")();\nconst HANDLERS = (" + xlsxOutWorkerHandlers + ")();" });
+  const table = (name, cols, rows, x) => ({ name, lang: "TABLE", text: JSON.stringify({ cols, rows }), typed: false, ...x });
+  const stop = () => { cancel?.(); worker?.stop(); };
+
+  function report(name, r) {
+    const n = I18n.num, notes = [T("✔ Đã xuất “{name}”: {n} dòng, {k} sheet.", { name, n: n(r.rows), k: n(r.sheets.length) })];
+    if (r.ambiguous) notes.push(T("{n} ô có dấu ngăn cách kiểu 1.000 / 1,000 được giữ dạng chữ.", { n: n(r.ambiguous) }));
+    if (r.cut) notes.push(T("{n} ô dài quá 32.767 ký tự bị cắt.", { n: n(r.cut) }));
+    if (r.split) notes.push(T("Bảng dài hơn 1.048.576 dòng được chia sang sheet kế tiếp."));
+    for (const x of r.short) notes.push(T("Chỉ có {kept} / {total} dòng đầu của kết quả (trần 100.000 dòng / 100 MB).", { kept: n(x.kept), total: n(x.total) }));
+    for (const x of r.open) notes.push(T("Bảng {side}: dấu nháy kép mở ở dòng {line} không có dấu đóng — phần còn lại của file bị đọc thành 1 ô.", { side: "“" + x.name + "”", line: n(x.line) }));
+    StatusBar.msg(notes.join(" "), notes.length > 1 ? "warn" : "good");
+  }
+
+  // sheets: a list of { name, text | blob, lang, typed, … } (see XlsxSource.read), or a function that makes it; onStop ends that function's own work.
+  async function save(base, sheets, onStop) {
+    if (running) { StatusBar.msg(T("Đang tạo file Excel khác — chờ xong hoặc bấm ■ Dừng."), "warn"); return; }
+    running = true;
+    const show = p => StatusBar.msg(T("⏳ Đang tạo file Excel… {p}% · bấm để ■ Dừng", { p: Math.round(p * 100) }), "", stop, T("Dừng tạo file Excel"));
+    const name = base.replace(/[\p{Cc}\\/:*?"<>|]+/gu, "_") + ".xlsx";
+    try {
+      show(0);
+      const list = typeof sheets !== "function" ? sheets : await Promise.race([sheets(), new Promise((ok, no) => { cancel = () => { onStop?.(); no(Object.assign(new Error("stopped"), { stopped: true })); }; })]);
+      cancel = null;
+      const r = await w().call("build", { sheets: list, o: { dates: Prefs.get("xlsxDates", false) === true } }, { timeout: TIMEOUT, progress: show });
+      Dom.download(r.blob, name, TYPE);
+      report(name, r.report);
+    } catch (e) {
+      const json = e.message === "json", cols = e.message === "cols", bad = /^syntax:(\d+):([\s\S]*)$/.exec(e.message);
+      StatusBar.msg(e.stopped ? T("Đã dừng — chưa tải file nào.") : T("Không xuất được: {msg}", { msg: json ? T("JSON phải là mảng các object (mỗi object 1 dòng).") : cols ? T("Excel chỉ chứa tối đa 16.384 cột.") : bad ? (+bad[1] ? T("dòng {line} không phải JSON hợp lệ — {msg}", { line: I18n.num(+bad[1]), msg: bad[2] }) : T("JSON sai cú pháp — {msg}", { msg: bad[2] })) : e.message }), e.stopped || e.warn || json || cols || bad ? "warn" : "bad");
+    } finally { running = false; cancel = null; }
+  }
+
+  async function tab(d) {
+    const doc = await ExportActions.ready(d);
+    if (!doc) return;
+    if (PreviewPane.isPane(doc)) { StatusBar.msg(T("Tab kết quả chỉ giữ phần đầu — dùng nút ⬇ XLSX trong pane, hoặc mở kết quả thành tab CSV rồi xuất."), "warn"); return; }
+    const lang = Docs.effectiveLang(doc), text = Docs.text(doc), base = OutputOps.baseName(doc.name) || "table";
+    if (/\.(jsonl|ndjson)$/i.test(doc.name)) return save(base, [{ name: base, lang: "JSONL", text }]);
+    if (["CSV", "TSV", "JSON"].includes(lang)) return save(base, [{ name: base, lang, text }]);
+    const list = lang === "Markdown" ? MdTables.all(MdRender.parse(text), n => T("Bảng {n}", { n })) : [];
+    if (!list.length) { StatusBar.msg(T("Tab này không có bảng để xuất — cần CSV, TSV, JSON là mảng object, hoặc Markdown có bảng."), "warn"); return; }
+    return save(base, list.map(t => table(t.name, t.cols, t.rows)));
+  }
+
+  // The one Markdown table under the cursor.
+  function markdownTable(doc, text) {
+    const t = MdTables.all(MdRender.parse(text.replace(/^[ \t]+/gm, "")), () => "Table")[0], base = OutputOps.baseName(doc?.name || "table");
+    if (t) return save(base + "-table", [table(base, t.cols, t.rows)]);
+    StatusBar.msg(T("Tab này không có bảng để xuất — cần CSV, TSV, JSON là mảng object, hoặc Markdown có bảng."), "warn");
+  }
+
+  return { save, tab, markdownTable, table, stop, get busy() { return running; } };
+})();
+// The parts of a Word file around its text, pure: styles, numbering, settings, footer, relationships, content types, properties. Element order follows the schema: Word calls a file corrupt otherwise.
+const DocxParts = (() => {
+  const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', OOX = "http://schemas.openxmlformats.org/", W = OOX + "wordprocessingml/2006/main", R = OOX + "officeDocument/2006/relationships";
+  const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${OOX}drawingml/2006/wordprocessingDrawing" xmlns:a="${OOX}drawingml/2006/main" xmlns:pic="${OOX}drawingml/2006/picture"`;
+  // Twips (1/1440 inch).
+  const PAPER = { A4: [11906, 16838], Letter: [12240, 15840] }, MARGIN = 1134;
+  const esc = s => String(s).replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, c => String.fromCharCode(0x2400 + c.charCodeAt(0))).replace(/[\ufffe\uffff]/g, "").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "\ufffd")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const area = paper => { const [w, h] = PAPER[paper] || PAPER.A4; return { w: w - 2 * MARGIN, h: h - 2 * MARGIN }; };
+
+  // o: { font, size (pt), lang }
+  function styles(o) {
+    const f = esc(o.font), half = Math.round(o.size * 2), scale = [1.6, 1.35, 1.2, 1.1, 1, 1];
+    const p = (id, name, ppr, rpr, x = "") => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/>${x || '<w:basedOn w:val="Normal"/>'}${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${rpr ? `<w:rPr>${rpr}</w:rPr>` : ""}</w:style>`;
+    const c = (id, name, rpr) => `<w:style w:type="character" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="DefaultParagraphFont"/><w:rPr>${rpr}</w:rPr></w:style>`;
+    const sz = n => `<w:sz w:val="${n}"/><w:szCs w:val="${n}"/>`, mono = '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:eastAsia="Consolas" w:cs="Consolas"/>', small = Math.max(14, half - 4);
+    const box = s => ["top", "left", "bottom", "right"].map(e => `<w:${e} w:val="single" w:sz="4" w:space="${s}" w:color="CBD5E1"/>`).join("");
+    return HEAD + `<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:eastAsia="${f}" w:cs="${f}"/>${sz(half)}<w:lang w:val="${o.lang}" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+      + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/></w:style>'
+      + '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>'
+      + scale.map((k, i) => p("Heading" + (i + 1), "heading " + (i + 1), `<w:keepNext/><w:keepLines/><w:spacing w:before="${i < 2 ? 320 : 240}" w:after="120" w:line="264" w:lineRule="auto"/><w:outlineLvl w:val="${i}"/>`, "<w:b/><w:bCs/>" + (i === 5 ? "<w:i/><w:iCs/>" : "") + '<w:color w:val="164E63"/>' + sz(Math.round(half * k)), '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>')).join("")
+      + p("TOCHeading", "TOC Heading", '<w:keepNext/><w:spacing w:before="240" w:after="120"/>', '<w:b/><w:bCs/><w:color w:val="164E63"/>' + sz(Math.round(half * 1.35)))
+      + [0, 1, 2].map(i => p("TOC" + (i + 1), "toc " + (i + 1), `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${area(o.paper).w}"/></w:tabs><w:spacing w:after="60"/><w:ind w:left="${i * 280}"/>`, "")).join("")
+      + p("Quote", "Quote", `<w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="0E7490"/></w:pBdr>`, '<w:color w:val="475569"/>')
+      + p("CodeBlock", "Code Block", `<w:pBdr>${box(4)}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/><w:spacing w:after="0" w:line="252" w:lineRule="auto"/>`, mono + "<w:noProof/>" + sz(small))
+      + p("FootnoteText", "footnote text", '<w:spacing w:after="40" w:line="240" w:lineRule="auto"/>', sz(small)) + p("Footer", "footer", '<w:spacing w:after="0"/><w:jc w:val="center"/>', '<w:color w:val="475569"/>' + sz(small))
+      + p("TableText", "Table Text", '<w:spacing w:before="40" w:after="40" w:line="252" w:lineRule="auto"/>', "") + p("Gap", "Gap", '<w:spacing w:after="0" w:line="160" w:lineRule="exact"/>', sz(8))
+      + c("Hyperlink", "Hyperlink", '<w:color w:val="0563C1"/><w:u w:val="single"/>') + c("CodeText", "Code Text", mono + "<w:noProof/>" + sz(small) + '<w:shd w:val="clear" w:color="auto" w:fill="F1F5F9"/>') + c("FootnoteReference", "footnote reference", '<w:vertAlign w:val="superscript"/>')
+      + `<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(e => `<w:${e} w:val="single" w:sz="4" w:space="0" w:color="94A3B8"/>`).join("")}</w:tblBorders></w:tblPr></w:style></w:styles>`;
+  }
+
+  // abstractNum 0 = bullets, 1 = numbers; one w:num per ordered list so each starts at its own number.
+  function numbering(starts) {
+    const ind = i => `<w:pPr><w:ind w:left="${(i + 1) * 360}" w:hanging="360"/></w:pPr>`, nine = f => Array.from({ length: 9 }, (_, i) => f(i)).join("");
+    return HEAD + `<w:numbering xmlns:w="${W}"><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>${nine(i => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${"•◦▪"[i % 3]}"/><w:lvlJc w:val="left"/>${ind(i)}</w:lvl>`)}</w:abstractNum>`
+      + `<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/>${nine(i => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${["decimal", "lowerLetter", "lowerRoman"][i % 3]}"/><w:lvlText w:val="%${i + 1}."/><w:lvlJc w:val="left"/>${ind(i)}</w:lvl>`)}</w:abstractNum>`
+      + '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>' + starts.map((s, k) => `<w:num w:numId="${k + 2}"><w:abstractNumId w:val="1"/>${nine(i => `<w:lvlOverride w:ilvl="${i}"><w:startOverride w:val="${i === s.level ? s.start : 1}"/></w:lvlOverride>`)}</w:num>`).join("") + "</w:numbering>";
+  }
+
+  // updateFields: Word offers to fill in the table of contents when it opens the file.
+  const settings = o => HEAD + `<w:settings xmlns:w="${W}"><w:defaultTabStop w:val="720"/>${o.toc ? '<w:updateFields w:val="true"/>' : ""}<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`;
+  const field = (code, shown) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>${shown}<w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const footer = () => HEAD + `<w:ftr ${NS}><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>${field("PAGE", "<w:r><w:t>1</w:t></w:r>")}<w:r><w:t xml:space="preserve"> / </w:t></w:r>${field("NUMPAGES", "<w:r><w:t>1</w:t></w:r>")}</w:p></w:ftr>`;
+  const footnotes = list => HEAD + `<w:footnotes ${NS}><w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>${list.join("")}</w:footnotes>`;
+  const section = (o, footerId) => { const [w, h] = PAPER[o.paper] || PAPER.A4; return `<w:sectPr>${footerId ? `<w:footerReference w:type="default" r:id="${footerId}"/>` : ""}<w:pgSz w:w="${w}" w:h="${h}"/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`; };
+
+  // Relationships of one part: add(type, target, external) → rId.
+  function rels() {
+    const list = [];
+    return {
+      add(type, target, external) { const old = external && list.findIndex(x => x.type === type && x.target === target) + 1; if (old) return "rId" + old; list.push({ type, target, external }); return "rId" + list.length; },
+      get size() { return list.length; },
+      xml: () => HEAD + `<Relationships xmlns="${OOX}package/2006/relationships">${list.map((x, i) => `<Relationship Id="rId${i + 1}" Type="${/^http/.test(x.type) ? x.type : R + "/" + x.type}" Target="${esc(x.target)}"${x.external ? ' TargetMode="External"' : ""}/>`).join("")}</Relationships>`,
+    };
+  }
+
+  const contentTypes = names => {
+    const T = "application/vnd.openxmlformats-officedocument.wordprocessingml.", kinds = { "word/document.xml": T + "document.main+xml", "word/styles.xml": T + "styles+xml", "word/numbering.xml": T + "numbering+xml", "word/settings.xml": T + "settings+xml", "word/footnotes.xml": T + "footnotes+xml", "word/footer1.xml": T + "footer+xml", "docProps/core.xml": "application/vnd.openxmlformats-package.core-properties+xml" };
+    return HEAD + `<Types xmlns="${OOX}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>${names.filter(n => kinds[n]).map(n => `<Override PartName="/${n}" ContentType="${kinds[n]}"/>`).join("")}</Types>`;
+  };
+  const core = (title, date) => HEAD + `<cp:coreProperties xmlns:cp="${OOX}package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(title)}</dc:title><dcterms:created xsi:type="dcterms:W3CDTF">${date}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${date}</dcterms:modified></cp:coreProperties>`;
+
+  return { HEAD, NS, OOX, esc, area, styles, numbering, settings, field, footer, footnotes, section, rels, contentTypes, core };
+})();
+// Markdown tree (MdRender.parse) → Word document parts for Zip.create, pure. Pictures and drawn diagrams come ready in o.pics; whatever cannot be shown keeps its text and is listed in the report.
+const DocxWrite = (() => {
+  const P = DocxParts, esc = P.esc, EMU = 9525, BLOCK = /^(?:h[1-6]|p|blockquote|ul|ol|pre|hr|table|details|summary|div|section|diagram)$/, VI = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
+  const plain = nodes => (nodes || []).map(n => typeof n === "string" ? n : n.t === "br" ? " " : n.t === "img" ? n.a?.alt || "" : plain(n.c)).join("");
+  const isBlock = n => !!n && typeof n === "object" && BLOCK.test(n.t);
+
+  // Order of w:pPr children in the schema.
+  function para(p, runs) {
+    const ppr = (p.style ? `<w:pStyle w:val="${p.style}"/>` : "") + (p.keep ? "<w:keepNext/>" : "") + (p.num ? `<w:numPr><w:ilvl w:val="${p.num.level}"/><w:numId w:val="${p.num.id}"/></w:numPr>` : "")
+      + (p.rule ? '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="94A3B8"/></w:pBdr>' : "") + (p.after !== undefined ? `<w:spacing w:after="${p.after}"/>` : "") + (p.left || p.hang ? `<w:ind w:left="${p.left || 0}"${p.hang ? ` w:hanging="${p.hang}"` : ""}/>` : "") + (p.jc ? `<w:jc w:val="${p.jc}"/>` : "");
+    return `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ""}${runs}</w:p>`;
+  }
+
+  // Order of w:rPr children in the schema. f: { link, code, b, i, s, u, color, bg, mark, v }
+  function rpr(f) {
+    const x = (f.link ? '<w:rStyle w:val="Hyperlink"/>' : f.code ? '<w:rStyle w:val="CodeText"/>' : "") + (f.link && f.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>' : "") + (f.b ? "<w:b/><w:bCs/>" : "") + (f.i ? "<w:i/><w:iCs/>" : "") + (f.s ? "<w:strike/>" : "")
+      + (f.color ? `<w:color w:val="${f.color}"/>` : "") + (f.mark && !f.bg ? '<w:highlight w:val="yellow"/>' : "") + (f.u ? '<w:u w:val="single"/>' : "") + (f.bg ? `<w:shd w:val="clear" w:color="auto" w:fill="${f.bg}"/>` : "") + (f.v ? `<w:vertAlign w:val="${f.v}"/>` : "");
+    return x ? `<w:rPr>${x}</w:rPr>` : "";
+  }
+  // Tabs and line breaks are elements of their own.
+  const run = (s, f = {}) => s ? `<w:r>${rpr(f)}${s.split(/(\t|\n)/).map(x => x === "\t" ? "<w:tab/>" : x === "\n" ? "<w:br/>" : x ? `<w:t xml:space="preserve">${esc(x)}</w:t>` : "").join("")}</w:r>` : "";
+
+  function hexColor(v, named) {
+    let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+    if (m) return (m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1]).toUpperCase();
+    m = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(v);
+    if (m) return m.slice(1).map(n => Math.min(255, +n).toString(16).padStart(2, "0")).join("").toUpperCase();
+    return named?.(v) || "";
+  }
+
+  // o: { title, date, font, size, paper, toc, pages, pics: Map(node → { data, type, w, h } | { error }), named(colour) → RRGGBB, labels: { toc, diagram(engine, why) } }
+  function build(tree, o) {
+    const main = P.rels(), noteRels = P.rels(), media = [], notes = [], noteOf = new Map(), defs = new Map(), starts = [], anchors = new Map(), heads = [], headOf = new Map(), page = P.area(o.paper);
+    const report = { failed: [], network: 0, pictures: 0, diagrams: 0, noToc: false };
+    let ids = 0, bookmarks = 0;
+
+    (function scan(list) {
+      for (const n of list || []) {
+        if (!n || typeof n !== "object") continue;
+        if (/^h[1-6]$/.test(n.t)) { const h = { level: +n.t[1], text: plain(n.c).trim(), name: "_h" + (heads.length + 1) }; heads.push(h); headOf.set(n, h); if (n.slug) anchors.set(n.slug, h.name); }
+        if (n.t === "section" && n.a?.class === "footnotes") for (const li of n.c.find(x => x.t === "ol")?.c || []) defs.set(li.a.id.slice(3), li.c);
+        else scan(n.c);
+      }
+    })(tree);
+
+    function picture(n, pic, alt, ctx) {
+      const max = Math.max(8, (page.w - (ctx.left || 0)) / 15), k = Math.min(1, max / pic.w, (page.h / 15 - 60) / pic.h), cx = Math.max(1, Math.round(pic.w * k * EMU)), cy = Math.max(1, Math.round(pic.h * k * EMU)), id = ++ids, name = "image" + (media.length + 1) + "." + pic.type;
+      media.push({ name: "word/media/" + name, data: pic.data });
+      const rid = (ctx.note ? noteRels : main).add("image", "media/" + name);
+      return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}" descr="${esc(alt || "")}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="${P.OOX}drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+    }
+
+    // A Word footnote sits in one place: the second mention of the same note is a cross-reference to the first.
+    function footnote(id, f, ctx) {
+      if (ctx.note || !defs.has(id)) return run("[" + id + "]", { ...f, v: "superscript" });
+      if (noteOf.has(id)) { const k = noteOf.get(id); return P.field(`NOTEREF _fn${k} \\f \\h`, `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:t>${k}</w:t></w:r>`); }
+      const k = noteOf.size + 1, b = ++bookmarks;
+      noteOf.set(id, k);
+      notes[k - 1] = `<w:footnote w:id="${k}">${para({ style: "FootnoteText" }, '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r>' + run(" ") + inline(defs.get(id), {}, { note: true }))}</w:footnote>`;
+      return `<w:bookmarkStart w:id="${b}" w:name="_fn${k}"/><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${k}"/></w:r><w:bookmarkEnd w:id="${b}"/>`;
+    }
+
+    function link(n, f, ctx) {
+      const href = n.a?.href || "", web = /^(?:https?:\/\/|mailto:)/i.test(href), to = !web && !ctx.note && href.startsWith("#") && (anchors.get(href.slice(1)) || anchors.get(safeDecode(href.slice(1)))), kids = inline(n.c, web || to ? { ...f, link: true } : f, ctx);
+      if (typeof n.c?.[0] === "string" && n.c[0].startsWith("🖼 ")) { report.network++; report.failed.push({ what: n.c[0].slice(3), why: "network" }); }
+      if (web) return `<w:hyperlink r:id="${(ctx.note ? noteRels : main).add("hyperlink", href, true)}" w:history="1">${kids}</w:hyperlink>`;
+      return to ? `<w:hyperlink w:anchor="${to}" w:history="1">${kids}</w:hyperlink>` : kids;
+    }
+    const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+
+    function styled(n, f) {
+      const x = { ...f };
+      for (const part of (n.a?.style || "").split(";")) {
+        const [k, v] = part.split(/:(.*)/).map(y => y?.trim()), c = v && hexColor(v, o.named);
+        if (c && k === "color") x.color = c; else if (c && k === "background-color") x.bg = c;
+      }
+      if (n.t === "mark") x.mark = true;
+      return x;
+    }
+
+    function inline(nodes, f = {}, ctx = {}) {
+      return (nodes || []).map(n => {
+        if (typeof n === "string") return run(n.replace(/\n/g, " ").replace(/<br\s*\/?>/gi, "\n"), f);
+        switch (n.t) {
+          case "strong": return inline(n.c, { ...f, b: true }, ctx);
+          case "em": return inline(n.c, { ...f, i: true }, ctx);
+          case "del": return inline(n.c, { ...f, s: true }, ctx);
+          case "u": return inline(n.c, { ...f, u: true }, ctx);
+          case "sub": return inline(n.c, { ...f, v: "subscript" }, ctx);
+          case "sup": return n.a?.class === "fn-ref" ? footnote(n.c[0].a.href.slice(4), f, ctx) : inline(n.c, { ...f, v: "superscript" }, ctx);
+          case "mark": case "span": return inline(n.c, styled(n, f), ctx);
+          case "code": return run(ctx.cell ? n.c.join("").replace(/\\\|/g, "|") : n.c.join(""), { ...f, code: true });
+          case "br": return "<w:r><w:br/></w:r>";
+          case "input": return run("checked" in (n.a || {}) ? "☑" : "☐", f);
+          case "a": return link(n, f, ctx);
+          case "img": {
+            const pic = o.pics?.get(n);
+            if (pic?.data) { report.pictures++; return picture(n, pic, n.a.alt, ctx); }
+            report.failed.push({ what: n.a.alt || "", why: pic?.error || "image" });
+            return run("🖼 " + (n.a.alt || ""), f);
+          }
+          default: return n.c ? inline(n.c, f, ctx) : "";
+        }
+      }).join("");
+    }
+
+    const line = (ctx, x = {}) => ({ style: ctx.quote ? "Quote" : undefined, left: ctx.left || 0, jc: ctx.jc, ...x });
+    const gap = () => para({ style: "Gap" }, "");
+
+    function table(n, ctx) {
+      const rows = n.c.flatMap(part => part.c.map(tr => ({ head: part.t === "thead", tr }))), cols = rows[0].tr.c.length, width = page.w - (ctx.left || 0);
+      // Widths follow the text (a column's longest cell, longest word at least) and the pictures (up to half the page), then fit the page.
+      const pic = c => Math.min(width / 2, pictures(c).reduce((m, x) => Math.max(m, (o.pics?.get(x)?.w || 0) * 15 + 216), 0));
+      const want = Array.from({ length: cols }, (_, c) => rows.reduce((m, r) => { const t = plain(r.tr.c[c].c), word = t.split(/\s+/).reduce((a, w) => Math.max(a, w.length), 0); return Math.max(m, Math.min(t.length, 48), Math.min(word, 24)); }, 3) * o.size * 11.5 + 260).map((x, c) => Math.max(x, ...rows.map(r => pic(r.tr.c[c].c))));
+      const sum = want.reduce((a, b) => a + b, 0), k = Math.min(1, width / sum), w = want.map(x => Math.floor(x * k)), total = w.reduce((a, b) => a + b, 0);
+      const body = rows.map(({ head, tr }) => `<w:tr><w:trPr><w:cantSplit/>${head ? "<w:tblHeader/>" : ""}</w:trPr>${tr.c.map((c, i) => `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>' : ""}</w:tcPr>${para({ style: "TableText", jc: c.a?.align }, inline(c.c, head ? { b: true } : {}, { ...ctx, cell: true, left: page.w - w[i] + 216 }))}</w:tc>`).join("")}</w:tr>`).join("");
+      return `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="${total}" w:type="dxa"/>${ctx.left ? `<w:tblInd w:w="${ctx.left}" w:type="dxa"/>` : ""}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${w.map(x => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${body}</w:tbl>` + gap();
+    }
+
+    const code = (text, ctx) => { const l = text.split("\n"); return l.map((s, i) => para({ style: "CodeBlock", left: ctx.left, after: i === l.length - 1 ? 160 : undefined }, run(s))).join(""); };
+
+    function list(n, ctx) {
+      const level = Math.min(8, ctx.level ?? 0), left = (ctx.left || 0) + 360, sub = { ...ctx, left, level: level + 1 };
+      let id = 1;
+      if (n.t === "ol") { starts.push({ level, start: Math.max(0, +(n.a?.start ?? 1)) }); id = starts.length + 1; }
+      return n.c.map(li => {
+        let kids = li.c || [];
+        const task = kids[0]?.t === "input";
+        // A loose task item holds its box outside the paragraph: put it back in front of the text.
+        if (task && kids[2]?.t === "p") kids = [{ t: "p", c: [kids[0], ...kids[2].c] }, ...kids.slice(3)];
+        else if (task) kids = [kids[0], ...kids.slice(2)];
+        if (task) { const p = kids[0].t === "p" ? kids[0].c : kids; p.splice(1, 0, "\t"); }
+        const first = { left, hang: 360, ...(task ? {} : { num: { level, id } }) };
+        return flow(!kids.length || (isBlock(kids[0]) && kids[0].t !== "p") ? [{ t: "p", c: [] }, ...kids] : kids, sub, first);
+      }).join("");
+    }
+
+    // Blocks in order; loose inline nodes between them make a paragraph of their own. first: paragraph settings of the opening paragraph (list item).
+    function flow(nodes, ctx = {}, first = null) {
+      const out = [];
+      let loose = [];
+      const text = c => { out.push(para(line(ctx, first || {}), inline(c, {}, ctx))); first = null; };
+      const flush = () => { if (loose.some(n => typeof n !== "string" || n.trim())) text(loose); loose = []; };
+      let before = "";
+      for (const n of nodes || []) {
+        if (!isBlock(n)) { loose.push(n); continue; }
+        flush();
+        if (before === "pre" && n.t === "pre") out.push(gap());
+        before = n.t;
+        if (/^h/.test(n.t) && n.t !== "hr") {
+          const h = headOf.get(n), b = ++bookmarks;
+          out.push(para(line(ctx, { style: "Heading" + n.t[1] }), `<w:bookmarkStart w:id="${b}" w:name="${h.name}"/>${inline(n.c, {}, ctx)}<w:bookmarkEnd w:id="${b}"/>`));
+        } else if (n.t === "p") text(n.c);
+        else if (n.t === "summary") out.push(para(line(ctx, { keep: true }), inline(n.c, { b: true }, ctx)));
+        else if (n.t === "hr") out.push(para({ rule: true, left: ctx.left }, ""));
+        else if (n.t === "blockquote") out.push(flow(n.c, { ...ctx, quote: true, left: (ctx.left || 0) + 280 }));
+        else if (n.t === "ul" || n.t === "ol") out.push(list(n, ctx));
+        else if (n.t === "pre") out.push(code(plain(n.c), ctx));
+        else if (n.t === "table") out.push(table(n, ctx));
+        else if (n.t === "div") out.push(flow(n.c, { ...ctx, jc: n.a?.align }));
+        else if (n.t === "diagram") {
+          const pic = o.pics?.get(n);
+          if (pic?.data) { report.diagrams++; out.push(para(line(ctx), picture(n, pic, n.engine, ctx))); } else {
+            const why = pic?.error || "";
+            report.failed.push({ what: n.engine, line: n.line, why });
+            out.push(para(line(ctx, { keep: true }), run(o.labels.diagram(n.engine, why), { i: true, color: "B91C1C" })), code(n.code, ctx));
+          }
+        } else if (n.t !== "section") out.push(flow(n.c, ctx));
+      }
+      flush();
+      return out.join("");
+    }
+
+    let body = flow(tree);
+    // Notes nobody refers to would vanish: they go to the end as text.
+    const idle = [...defs].filter(([id]) => !noteOf.has(id));
+    if (idle.length) body += para({ rule: true }, "") + idle.map(([id, c]) => para({}, run("[" + id + "] ") + inline(c))).join("");
+    report.noToc = !!o.toc && !heads.some(h => h.level <= 3);
+    if (o.toc && heads.length) {
+      const items = heads.filter(h => h.level <= 3), entry = (h, runs) => `<w:hyperlink w:anchor="${h.name}" w:history="1">${runs}</w:hyperlink>`;
+      const begin = '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>', end = '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+      if (items.length) body = para({ style: "TOCHeading" }, run(o.labels.toc)) + items.map((h, i) => para({ style: "TOC" + h.level }, (i ? "" : begin) + entry(h, run(h.text)) + (i === items.length - 1 ? end : ""))).join("") + para({ rule: true }, "") + body;
+    }
+
+    const lang = VI.test(plain(tree)) ? "vi-VN" : "en-US", footerId = o.pages ? main.add("footer", "footer1.xml") : "";
+    for (const [t, f] of [["styles", "styles.xml"], ["numbering", "numbering.xml"], ["settings", "settings.xml"], ["footnotes", "footnotes.xml"]]) main.add(t, f);
+    const top = P.rels();
+    top.add("officeDocument", "word/document.xml");
+    top.add(P.OOX + "package/2006/relationships/metadata/core-properties", "docProps/core.xml");
+    const files = [["_rels/.rels", top.xml()], ["word/document.xml", P.HEAD + `<w:document ${P.NS}><w:body>${body || "<w:p/>"}${P.section(o, footerId)}</w:body></w:document>`], ["word/styles.xml", P.styles({ ...o, lang })], ["word/numbering.xml", P.numbering(starts)],
+      ["word/settings.xml", P.settings({ toc: o.toc && heads.some(h => h.level <= 3) })], ["word/footnotes.xml", P.footnotes(notes)], ...(o.pages ? [["word/footer1.xml", P.footer()]] : []), ["word/_rels/document.xml.rels", main.xml()], ...(noteRels.size ? [["word/_rels/footnotes.xml.rels", noteRels.xml()]] : []), ["docProps/core.xml", P.core(o.title, o.date)]];
+    const enc = new TextEncoder();
+    files.unshift(["[Content_Types].xml", P.contentTypes(files.map(f => f[0]))]);
+    return { parts: [...files.map(([name, s]) => ({ name, data: enc.encode(s) })), ...media], report };
+  }
+
+  // Everything a page must draw before build(): pictures and diagrams, in reading order.
+  function pictures(tree) { const out = []; (function walk(l) { for (const n of l || []) if (n && typeof n === "object") { if (n.t === "img" || n.t === "diagram") out.push(n); else walk(n.c); } })(tree); return out; }
+
+  return { build, pictures, plain, hexColor };
+})();
+// "Export Word (.docx)" of a Markdown tab: options (remembered), diagrams drawn in the preview sandbox, pictures turned into PNG / JPEG, then DocxWrite; what could not be drawn keeps its text and is named in the status.
+const DocxExport = (() => {
+  const { mk } = PowerUi, TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const FONTS = ["Times New Roman", "Arial", "Calibri", "Cambria", "Segoe UI", "Tahoma", "Verdana"], DEF = { font: "Times New Roman", size: 13, paper: "A4", toc: false, pages: true };
+  let running = false, stopped = false;
+
+  function clean(o) {
+    const font = typeof o?.font === "string" ? o.font.replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 60) : "", size = Math.round(+o?.size * 2) / 2;
+    return { font: font || DEF.font, size: size >= 8 && size <= 24 ? size : DEF.size, paper: o?.paper === "Letter" ? "Letter" : "A4", toc: o?.toc === true, pages: o?.pages !== false };
+  }
+
+  async function open(d) {
+    const doc = await ExportActions.ready(d);
+    if (!doc) return;
+    const s = clean(Prefs.get("docx", DEF));
+    const dlg = mk("dialog", "qp pw-dlg sql-dlg docx-dlg", null, { "aria-label": T("Xuất Word (.docx)") }), form = mk("form", "", null, { method: "dialog" });
+    const field = (label, input) => { const l = mk("label", "sql-f"); l.append(mk("span", "", label), input); return l; }, check = (label, on) => { const l = mk("label", "chk"), i = mk("input", "", null, { type: "checkbox", checked: on }); l.append(i, label); return [l, i]; };
+    const fonts = mk("datalist", "", null, { id: "docxFonts" }), font = mk("input", "", null, { type: "text", value: s.font, spellcheck: false }), size = mk("input", "", null, { type: "number", min: 8, max: 24, step: 0.5, value: s.size }), paper = mk("select");
+    fonts.append(...FONTS.map(f => mk("option", "", null, { value: f })));
+    font.setAttribute("list", "docxFonts");
+    paper.append(new Option("A4", "A4"), new Option("Letter", "Letter"));
+    paper.value = s.paper;
+    const [tocL, toc] = check(T("Mục lục ở đầu tài liệu"), s.toc), [pagesL, pages] = check(T("Số trang ở chân trang"), s.pages), acts = mk("div", "pw-acts");
+    const hint = mk("p", "muted", T("Mục lục là field của Word: khi mở file, Word hỏi có cập nhật field không — bấm Yes để điền số trang."));
+    acts.append(mk("button", "main", T("⬇ Xuất .docx"), { value: "ok" }), mk("button", "", T("Huỷ"), { value: "cancel", formNoValidate: true }));
+    form.append(mk("p", "", T("Xuất Word: {name}", { name: doc.name })), field(T("Font chữ"), font), field(T("Cỡ chữ"), size), field(T("Khổ giấy"), paper), tocL, hint, pagesL, acts, fonts);
+    dlg.append(form);
+    dlg.addEventListener("close", () => {
+      dlg.remove();
+      if (dlg.returnValue !== "ok") return;
+      const o = clean({ font: font.value, size: size.value, paper: paper.value, toc: toc.checked, pages: pages.checked });
+      Prefs.set("docx", o);
+      save(doc, o);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  const canvasBlob = (cv, type) => new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error(T("ảnh quá lớn, hãy giảm độ phân giải"))), type, 0.92));
+  const bytes = async blob => new Uint8Array(await blob.arrayBuffer());
+
+  // data: URL → bytes Word can show: PNG and plain JPEG as they are; GIF, WebP, SVG (2×) and a JPEG turned by EXIF are drawn again.
+  async function image(src) {
+    const m = /^data:image\/([\w+]+)((?:;[^,;]*)*),([\s\S]*)$/i.exec(src), kind = m?.[1].toLowerCase(), img = new Image();
+    if (!m) throw new Error("data:");
+    img.src = src;
+    try { await img.decode(); } catch { throw new Error(T("ảnh hỏng")); }
+    const w = img.naturalWidth || 300, h = img.naturalHeight || 150, jpeg = /^jpe?g$/.test(kind);
+    const raw = kind !== "png" && !jpeg ? null : /;base64/i.test(m[2]) ? Uint8Array.from(atob(decodeURIComponent(m[3]).replace(/\s+/g, "")), c => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[3]));
+    const exif = jpeg && /Exif/.test(String.fromCharCode(...raw.subarray(0, 4096)));
+    if (kind === "png" || (jpeg && !exif)) return { data: raw, type: jpeg ? "jpeg" : "png", w, h };
+    const cv = document.createElement("canvas"), k = /svg/.test(kind) ? 2 : 1;
+    cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    return { data: await bytes(await canvasBlob(cv, jpeg ? "image/jpeg" : "image/png")), type: jpeg ? "jpeg" : "png", w, h };
+  }
+
+  async function diagram(n) {
+    const r = await PreviewBridge.render(n.engine, n.code, PreviewKind.config(n.engine)), svg = SvgSanitizer.clean(r.svg), vb = svg.viewBox.baseVal;
+    return { data: await bytes(await Exporter.png(svg, r.bg, 2)), type: "png", w: vb?.width || 300, h: vb?.height || 150 };
+  }
+
+  async function pictures(tree) {
+    const list = DocxWrite.pictures(tree), pics = new Map(), done = new Map();
+    let dead = "";
+    for (const [i, n] of list.entries()) {
+      if (stopped) break;
+      StatusBar.msg(T("⏳ Đang vẽ ảnh và sơ đồ {i}/{n}… · bấm để ■ Dừng", { i: i + 1, n: list.length }), "", stop, T("Dừng xuất Word"));
+      const key = n.t === "img" ? n.a.src : n.engine + "\n" + n.code;
+      if (!done.has(key)) {
+        try {
+          if (dead && n.t === "diagram") throw new Error(dead);
+          done.set(key, n.t === "img" ? await image(n.a.src) : await diagram(n));
+        } catch (e) {
+          // The sandbox page did not load: every other diagram would wait for the same time-out.
+          if (n.t === "diagram" && (e.load || e.detail === undefined)) dead = e.message;
+          done.set(key, { error: String(e.message || e).split("\n")[0].slice(0, 200) });
+        }
+      }
+      pics.set(n, done.get(key));
+    }
+    return pics;
+  }
+
+  function named(v) {
+    const g = document.createElement("canvas").getContext("2d");
+    g.fillStyle = "#010203";
+    g.fillStyle = v;
+    return /^#[0-9a-f]{6}$/i.test(g.fillStyle) && g.fillStyle !== "#010203" ? g.fillStyle.slice(1).toUpperCase() : "";
+  }
+
+  const stop = () => { if (running) { stopped = true; StatusBar.msg(T("⏳ Đang dừng…")); } };
+  const halted = () => stopped && (StatusBar.msg(T("Đã dừng — chưa tải file nào."), "warn"), true);
+
+  async function save(doc, opts) {
+    if (running) { StatusBar.msg(T("Đang xuất Word — chờ xong hoặc bấm ■ Dừng."), "warn"); return; }
+    running = true; stopped = false;
+    try {
+      const o = clean(opts), lost = [], tree = MdRender.parse(Docs.text(doc), { diagram: PreviewKind.fence, lost, wiki: Docs.root(doc).kind === "note" });
+      const base = OutputOps.baseName(doc.name).replace(/[\p{Cc}\\/:*?"<>|]+/gu, "_") || "document", h1 = tree.find(n => n.t === "h1"), pics = await pictures(tree);
+      if (halted()) return;
+      const r = DocxWrite.build(tree, { ...o, pics, named, title: (h1 && DocxWrite.plain(h1.c).trim()) || base, date: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+        labels: { toc: T("Mục lục"), diagram: (engine, why) => T("[Không vẽ được sơ đồ {engine}: {why}]", { engine, why }) } });
+      const blob = await Zip.create(r.parts);
+      if (halted()) return;
+      r.report.failed.push(...lost.map(what => ({ what, why: T("chỉ có đường dẫn, không có dữ liệu ảnh") })));
+      Dom.download(blob, base + ".docx", TYPE);
+      report(doc, base + ".docx", r.report);
+    } catch (e) { StatusBar.msg(T("Không xuất được: {msg}", { msg: e.message }), "bad"); } finally { running = false; }
+  }
+
+  function report(doc, name, r) {
+    const kept = r.failed.filter(x => x.why !== "network"), first = kept.find(x => x.line), parts = [T("✔ Đã xuất Word “{name}”.", { name })];
+    if (kept.length) parts.push(T("{n} mục giữ dạng chữ: {list}.", { n: I18n.num(kept.length), list: kept.slice(0, 4).map(x => (x.line ? T("sơ đồ {what} dòng {line}", { what: x.what, line: x.line }) : T("ảnh “{what}”", { what: x.what })) + (x.why ? " (" + x.why + ")" : "")).join("; ") + (kept.length > 4 ? "…" : "") }));
+    if (r.network) parts.push(T("{n} ảnh trên mạng chỉ còn link.", { n: I18n.num(r.network) }));
+    if (r.noToc) parts.push(T("Không có tiêu đề cấp 1–3 nên không có mục lục."));
+    StatusBar.msg(parts.join(" "), r.failed.length || r.noToc ? "warn" : "good", first ? () => Views.revealLine(doc, first.line) : null);
+  }
+
+  return { open, save, clean, stop, get busy() { return running; } };
+})();
 // "sql-query" op: SQLite (sql.js) in a Blob Worker over every open CSV / TSV / JSON-array tab (1 tab = 1 table), or over a .sqlite / .db tab; writes only change the copy in RAM.
 // Worker side (stringified into the worker): tables / database load and keep the db between queries, query runs every statement and keeps the last result set.
 function sqlWorkerHandlers() {
@@ -8993,6 +10047,8 @@ function sqlWorkerHandlers() {
     },
     export(d) {
       if (!last || last.src !== d.src) throw new Error("no result");
+      const blob = x => x instanceof Uint8Array ? P.csvCell(x) : typeof x === "number" && !Number.isFinite(x) ? String(x) : x;
+      if (d.format === "table") return JSON.stringify({ total: last.total, cols: last.cols, rows: last.rows.map(r => r.map(blob)) });
       return d.format === "json" ? P.toJson(last.cols, last.rows) : P.toCsv(last.cols, last.rows);
     },
     // Demo .db: two tables + a view, exported as bytes.
@@ -9089,7 +10145,7 @@ const SqlOp = (() => {
       }
       if (r.schema) base.schema = r.schema;
       notes.unshift(r.cols.length ? T("{n} dòng · {ms} ms.", { n: I18n.num(r.total), ms: I18n.num(r.ms) }) : T("{n} dòng bị đổi · {ms} ms.", { n: I18n.num(r.changes), ms: I18n.num(r.ms) }));
-      if (r.kept < r.total) notes.push(T("⬇ CSV / JSON và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).", { kept: I18n.num(r.kept), total: I18n.num(r.total) }));
+      if (r.kept < r.total) notes.push(T("⬇ CSV / JSON / XLSX và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).", { kept: I18n.num(r.kept), total: I18n.num(r.total) }));
       if (r.total > TEXT_ROWS) notes.push(T("Tab kết quả giữ {n} dòng đầu — ⬇ CSV / JSON hoặc Mở thành tab để lấy tới {max} dòng.", { n: I18n.num(TEXT_ROWS), max: I18n.num(100000) }));
       if (r.long) notes.push(T("Tab kết quả rút gọn {n} ô dài hơn {max} ký tự (…) — ⬇ CSV / JSON hoặc Mở thành tab để lấy đủ.", { n: I18n.num(r.long), max: I18n.num(10000) }));
       return { text: r.csv, view: { ...base, result: r }, notes, error: loadError, ...(r.kept < r.total || r.long || sch.extra?.length ? { tone: "warn" } : {}) };
@@ -9136,10 +10192,10 @@ const PvSql = {
   create(p) {
     const { mk, button } = PowerUi, CELL = 300;
     const box = mk("textarea", "sql-box", null, { spellcheck: false, rows: 4, autocomplete: "off" });
-    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), dashB = button("", () => DashOp.fromSql(v.last.srcId, Views.other(Views.where(p.doc)))), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
+    const runB = button("", () => send()), stopB = button("", () => SqlOp.stop()), csvB = button("", () => save("csv")), jsonB = button("", () => save("json")), xlsxB = button("", () => XlsxOut.save("query-result", async () => [{ name: "query-result", lang: "TABLE", text: await SqlOp.exportText("table", v.last?.srcId) }])), tabB = button("", () => asTab()), erdB = button("", () => drawErd()), dashB = button("", () => DashOp.fromSql(v.last.srcId, Views.other(Views.where(p.doc)))), linkB = button("", () => v.last && SqlOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, stopB, csvB, jsonB, tabB, dashB, erdB, linkB);
+    actions.append(runB, stopB, csvB, jsonB, xlsxB, tabB, dashB, erdB, linkB);
     const tables = mk("div", "sql-tables"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid");
     const v = { el: mk("div", "pv-sql"), tools: [], last: null };
     v.el.append(tables, box, actions, info, grid);
@@ -9184,7 +10240,7 @@ const PvSql = {
 
     function result(d) {
       const r = d.result;
-      [csvB, jsonB, tabB, dashB].forEach(b => { b.disabled = !r?.cols.length; });
+      [csvB, jsonB, xlsxB, tabB, dashB].forEach(b => { b.disabled = !r?.cols.length; });
       if (d.bad) {
         info.replaceChildren(mk("div", "rx-bad", "✖ " + d.bad + (d.at.line ? " — " + T("dòng {line}, cột {col}", d.at) : "")));
         if (d.at.line && document.activeElement !== box) {
@@ -9226,6 +10282,7 @@ const PvSql = {
       stopB.textContent = T("■ Dừng"); stopB.title = T("Dừng câu SQL đang chạy (bảng sẽ nạp lại ở lần chạy sau)");
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải kết quả (tới 100.000 dòng)");
       jsonB.textContent = "⬇ JSON"; jsonB.title = T("Tải kết quả (tới 100.000 dòng)");
+      xlsxB.textContent = "⬇ XLSX"; xlsxB.title = T("Tải kết quả thành file Excel (tới 100.000 dòng)");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở kết quả (tới 100.000 dòng) thành tab CSV");
       dashB.textContent = "📊 Dashboard"; dashB.title = T("Mở kết quả này thành tab CSV rồi dựng dashboard");
       erdB.textContent = T("🗺 Vẽ ERD"); erdB.title = T("Sinh sơ đồ Mermaid erDiagram từ các bảng hiện tại");
@@ -9931,7 +10988,7 @@ const PowerOps = (() => {
   function init() {
     if (inited) return;
     inited = true;
-    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, datagen: PvDataGen, office: PvOffice, logmerge: PvLogMerge, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, recon: PvRecon, trace: PvTrace, dash: PvDash, notegraph: PvNoteGraph, api: PvApi, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, slides: PvSlides, tplfill: PvTemplateFill, logpat: PvLogPattern };
+    const V = { invisible: PvInvisible, recipe: PvRecipe, regex: PvRegex, run: PvRun, "code-image": PvCodeImage, syntax: PvSyntax, sql: PvSql, fake: PvFake, datagen: PvDataGen, office: PvOffice, logmerge: PvLogMerge, logcut: PvLogCut, fixlife: PvFixLife, swift: PvSwift, curl: PvCurl, x509: PvX509, openapi: PvOpenApi, patch: PvPatch, sumcheck: PvSumCheck, tblcmp: PvTableCmp, recon: PvRecon, trace: PvTrace, dash: PvDash, notegraph: PvNoteGraph, api: PvApi, envcmp: PvEnvCmp, har: PvHar, schema: PvSchema, apidiff: PvApiDiff, eml: PvEml, anonymize: PvAnonymize, "sql-erd": PvSqlErd, sqlcheck: PvSqlCheck, sqlplan: PvSqlPlan, schemadiff: PvSchemaDiff, slides: PvSlides, tplfill: PvTemplateFill, logpat: PvLogPattern };
     for (const [k, v] of Object.entries(V)) PreviewPane.addView(k, v);
     RegexMarks.init();
   }
@@ -9973,8 +11030,8 @@ const PowerOps = (() => {
     curlConvert: (t, c) => CurlOp.run(t, c), x509: (t, c) => X509Op.run(t, c), protobuf: t => ProtoOp.run(t), openapiDoc: (t, c) => OpenApiOp.run(t, c), patchView: (t, c) => PatchOp.run(t, c), checksumVerify: (t, c) => SumCheckOp.run(t, c), tableCompare: (t, c) => TableCmpOp.run(t, c), reconcile: (t, c) => ReconOp.run(t, c), traceLatency: (t, c) => TraceOp.run(t, c), dashboard: (t, c) => DashOp.run(t, c), noteGraph: (t, c) => NoteGraph.run(t, c), apiStudio: (t, c) => ApiStudio.run(t, c), envCompare: (t, c) => EnvCmpOp.run(t, c),
     har: (t, c) => HarOp.run(t, c), schemaValidate: (t, c) => SchemaOp.run(t, c), openapiDiff: (t, c) => ApiDiffOp.run(t, c), eml: (t, c) => EmlOp.run(t, c),
     aiSummarize: (t, c) => LocalAiOps.run("summarize", t, c), aiExplain: (t, c) => LocalAiOps.run("explain", t, c), aiProofread: (t, c) => LocalAiOps.run("proofread", t, c),
-    anonymize: (t, c) => AnonOp.run(t, c), sqlErd: (t, c) => SqlDdlOp.run(t, c), slides: t => PvSlides.run(t),
-    sqlFromLog: t => SqlLogOp.run(t), templateFill: (t, c) => TemplateOp.run(t, c), logPatterns: (t, c) => LogPatternOp.run(t, c) };
+    anonymize: (t, c) => AnonOp.run(t, c), sqlErd: (t, c) => SqlDdlOp.run(t, c), sqlCheck: (t, c) => SqlCheckOp.run(t, c), sqlPlan: (t, c) => SqlPlanOp.run(t, c), schemaDiff: (t, c) => SchemaDiffOp.run(t, c), slides: t => PvSlides.run(t),
+    sqlFromLog: t => SqlLogOp.run(t), templateFill: (t, c) => TemplateOp.run(t, c), logPatterns: (t, c) => LogPatternOp.run(t, c), logCut: (t, c) => LogCutOp.run(t, c) };
 })();
 // Log + domain (phase 14c): log merge in a Blob Worker + histogram, FIX order lifecycle + sequence diagram, SWIFT MT dictionary + detail.
 // English strings for phase 14c (extras): log merge pane, FIX order lifecycle, SWIFT MT detail — keyed by the Vietnamese source.
@@ -14882,7 +15939,7 @@ function tableCompareWorkerHandlers() {
       return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
     },
     page(d) { need(); return page(d.show, d.from || 0, d.n); },
-    csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return P.toCsv(t.cols, t.rows); },
+    csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return d.table ? JSON.stringify(t) : P.toCsv(t.cols, t.rows); },
     fill(d) {
       const f = C.fill(table("L", d.left), table("R", d.right), C.clean(d.o));
       return { csv: P.toCsv(f.cols, f.rows), rows: f.rows.length, filled: f.filled, unmatched: f.unmatched.slice(0, 1000), unmatchedN: f.unmatched.length, dupR: f.dupR, added: f.added, into: f.into };
@@ -14913,19 +15970,24 @@ const TableCmpOp = (() => {
   }
 
   // Both tables of a source → the engine (worker when big) and its compare result.
-  async function compare(srcId) {
-    const src = Docs.get(srcId), o = opts(srcId), list = candidates(src), right = list.find(d => d.name === o.right) || list[0];
+  const shown = new Map();
+  async function compare(srcId, again) {
+    const src = Docs.get(srcId), o = opts(srcId), list = candidates(src), named = list.find(d => d.name === o.right), right = named || list[0];
+    if (again && o.right && !named) throw warn(T("Không thấy tab “{name}” — mở lại hoặc chọn bảng phải khác.", { name: o.right }));
     if (!right) return { list, none: true };
     o.right = right.name;
     const L = await sideOf(src), R = await sideOf(right), eng = lines(L.text) + lines(R.text) > BIG ? big() : small();
     const r = await eng.call("compare", { left: L, right: R, o, n: SHOW, textRows: SHOW }, { timeout: TIMEOUT });
-    cur = { srcId, eng, L, R };
+    cur = { srcId, eng, L, R, sig: SqlTabsPure.hash(L.text) + SqlTabsPure.hash(R.text) };
     o.keys = r.keys;
-    return { list, r, L, R, eng };
+    return { list, r, L, R, eng, sig: cur.sig };
   }
   async function engineOf(srcId) {
     if (!Docs.get(srcId)) throw new Error(T("Tab nguồn của kết quả này đã đóng."));
-    if (cur?.srcId !== srcId) await compare(srcId);
+    if (cur?.srcId === srcId) return cur;
+    await compare(srcId, true);
+    // The pane shows an older result: draw the new one instead of handing out rows it never showed.
+    if (cur?.srcId === srcId && shown.has(srcId) && shown.get(srcId) !== cur.sig) { OutputLink.run(Docs.get(srcId), OP, true); throw warn(T("Dữ liệu 2 bảng đã đổi từ lần so trước — đã so lại, hãy thao tác lại trên kết quả mới.")); }
     if (cur?.srcId !== srcId) throw new Error(T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này."));
     return cur;
   }
@@ -14942,6 +16004,7 @@ const TableCmpOp = (() => {
     const x = await compare(c.id), o = opts(c.id), base = { kind: "tblcmp", srcId: c.id, left: Docs.get(c.id).name, tabs: x.list.map(d => d.name), o };
     if (x.none) return { text: "", view: { ...base, none: true }, error: warn(T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này.")) };
     PowerUi.saveOpts(c.id, OP, o);
+    shown.set(c.id, x.sig);
     const r = x.r, view = { ...base, ...r, right: x.R.label, big: x.eng === worker };
     if (r.error) return { text: "", view, error: warn(r.error.code === "nokey" ? T("Hai bảng không có cột nào trùng tên — chọn cột khoá.") : T("Không có cột khoá “{cols}” ở cả 2 bảng.", { cols: r.error.missing.join(", ") })) };
     const s = r.stats, n = I18n.num;
@@ -14965,7 +16028,7 @@ const TableCmpOp = (() => {
     PowerUi.saveOpts(srcId, OP, o);
     return call(srcId, "page", { show: o.show, from, n: SHOW });
   }
-  const csvOf = (srcId, show) => call(srcId, "csv", { show });
+  const csvOf = (srcId, show, table = false) => call(srcId, "csv", { show, table });
 
   async function fill(srcId, gi) {
     const c = await engineOf(srcId), r = await c.eng.call("fill", { left: c.L, right: c.R, o: opts(srcId) }, { timeout: TIMEOUT });
@@ -15004,10 +16067,10 @@ const PvTableCmp = {
     const rightL = lab("sql-f"), keysL = mk("div", "tc-row"), trimL = lab("chk"), ciL = lab("chk"), tolL = lab("sql-f tc-tolf");
     const opts = mk("div", "tc-opts");
     opts.append(rightL, keysL, trimL, ciL, tolL);
-    const runB = button("", () => send()), csvB = button("", () => save()), tabB = button("", () => asTab()), fillB = button("", () => fill()), linkB = button("", () => v.last && TableCmpOp.share(v.last.srcId));
+    const runB = button("", () => send()), csvB = button("", () => save()), xlsxB = button("", () => xlsx()), tabB = button("", () => asTab()), fillB = button("", () => fill()), linkB = button("", () => v.last && TableCmpOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, csvB, tabB, fillB, linkB);
+    actions.append(runB, csvB, xlsxB, tabB, fillB, linkB);
     const chips = mk("div", "tc-chips"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid tc-grid");
     v.el.append(opts, cmpBox, fillBox, actions, chips, info, grid);
     const picked = box => [...box.querySelectorAll("input:checked")].map(c => c.value);
@@ -15029,6 +16092,10 @@ const PvTableCmp = {
 
     async function save() {
       try { Dom.download(await TableCmpOp.csvOf(v.last.srcId, v.last.o.show), "table-compare-" + v.last.o.show + ".csv", "text/csv"); } catch (e) { StatusBar.msg(T("Không xuất được: {msg}", { msg: e.message }), "bad"); }
+    }
+    function xlsx() {
+      const { srcId, o: { show } } = v.last;
+      return XlsxOut.save("table-compare-" + show, async () => [{ name: show, lang: "TABLE", typed: false, text: await TableCmpOp.csvOf(srcId, show, true) }]);
     }
     async function asTab() {
       try { Views.open(Docs.create({ kind: "temp", name: "table-compare-" + v.last.o.show + ".csv", lang: "CSV", text: await TableCmpOp.csvOf(v.last.srcId, v.last.o.show) }), Views.other(Views.where(p.doc)), true); }
@@ -15086,7 +16153,7 @@ const PvTableCmp = {
       boxes(fillCols, R.filter(n => !(d.keys || o.keys).some(k => same(k, n))), n => o.fill.some(k => same(k, n)), "Bảng phải không có cột nào ngoài khoá.");
       cmpHead.textContent = T("Cột so sánh ({n}/{all})", { n: I18n.num(o.cols.length || cmpNames.length), all: I18n.num(cmpNames.length) });
       fillHead.textContent = T("Match & Fill: cột lấy từ bảng phải ({n})", { n: o.fill.length ? I18n.num(o.fill.length) : T("cột bảng trái chưa có") });
-      [csvB, tabB].forEach(b => { b.disabled = !d.stats; });
+      [csvB, xlsxB, tabB].forEach(b => { b.disabled = !d.stats; });
       fillB.disabled = d.none || !!d.error;
       if (d.none) { chips.replaceChildren(); grid.replaceChildren(); info.textContent = T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này."); return; }
       if (d.error || !d.page) { chips.replaceChildren(); grid.replaceChildren(); info.textContent = T("Chọn cột khoá (có ở cả 2 bảng) rồi bấm ▶ So sánh."); return; }
@@ -15102,6 +16169,7 @@ const PvTableCmp = {
       tolL.replaceChildren(mk("span", "", T("Sai số số học")), tol);
       runB.textContent = T("▶ So sánh"); runB.title = T("So 2 bảng theo khoá với các tuỳ chọn đang chọn");
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải các dòng của bộ lọc đang chọn (đủ, không giới hạn 1000)");
+      xlsxB.textContent = "⬇ XLSX"; xlsxB.title = T("Tải các dòng của bộ lọc đang chọn thành file Excel");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở các dòng của bộ lọc đang chọn thành tab CSV");
       fillB.textContent = T("⇢ Match & Fill"); fillB.title = T("Điền cột từ bảng phải sang bảng trái theo khoá (như VLOOKUP, lấy dòng khớp đầu tiên) → tab CSV mới");
       linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ: 2 bảng + tuỳ chọn so sánh");
@@ -19817,6 +20885,7 @@ const PdfEdit = (() => {
     const clean = pristine(t), extra = t.srcs.slice(1).map(s => (s ? { name: s.name, blob: s.blob } : null));
     const fits = extra.reduce((a, x) => a + (x?.blob.size || 0), 0) <= PdfTab.KEEP;
     t.rec.state = clean ? null : { pages: PdfModel.plain(t.pages), extra: fits ? extra : [], ...PdfDocState.save(t) };
+    HotExit.touch(t.doc);
     if (t.doc.dirty !== !clean) Docs.update(t.doc, { dirty: !clean });
     else Docs.update(t.doc, {});
   }
@@ -22807,7 +23876,7 @@ const ScanWalk = (() => {
       let kids;
       try { kids = await Explorer.loadKids(queue[i]); } catch (e) { st.failed.push(queue[i].path + ": " + e.message); continue; }
       // A listing stops at LocalFs.MAX_ENTRIES: the result is partial.
-      if (kids.length >= LocalFs.MAX_ENTRIES) st.cut++;
+      if (kids.length >= LocalFs.MAX_ENTRIES || queue[i].cut) st.cut++;
       for (const k of kids) {
         if (stop()) return;
         if (k.dir && heavy(k.name, skip)) continue;
@@ -23228,7 +24297,7 @@ const DirSync = (() => {
 // Profile backup file (pure, node test): { app: "one-editor-profile", version: 1, prefs, meta, notes, history? }; folder / file handles cannot leave the browser (counted as skipped); import cleans untrusted JSON and also reads a "one-editor-library" file.
 const ProfileFile = (() => {
   const APP = "one-editor-profile", VERSION = 1, MAX_BYTES = 200 * 1024 * 1024;
-  const META_KEYS = ["groups", "pinned", "tags", "snippets", "macros", "replaceSets", "recipes", "keybindings"];
+  const META_KEYS = ["groups", "pinned", "tags", "snippets", "macros", "replaceSets", "recipes", "keybindings", "myOps"];
   const BAD = new Set(["__proto__", "constructor", "prototype"]), SECRET_PREFS = new Set(["gdriveKey"]);
   const fail = code => Object.assign(new Error(code), { code });
   const arr = v => (Array.isArray(v) ? v : []);
@@ -23265,13 +24334,13 @@ const ProfileFile = (() => {
     return out;
   }
   // Snippets / macros / replace sets / recipes are cleaned by the My library rules.
-  const library = m => MyLibrary.parse(JSON.stringify({ version: MyLibrary.VERSION, snippets: m.snippets, macros: m.macros, replaceSets: m.replaceSets, recipes: m.recipes }), MAX_BYTES);
+  const library = m => MyLibrary.parse(JSON.stringify({ version: MyLibrary.VERSION, snippets: m.snippets, macros: m.macros, replaceSets: m.replaceSets, recipes: m.recipes, myOps: m.myOps }), MAX_BYTES);
 
   // Saved state → { profile, skipped }: handles stay behind (a group / pin of a folder, bookmarks of closed files).
   function build({ prefs: p = {}, meta = {}, notes: ns = [], history: hs = null, created = new Date().toISOString() }) {
     const handles = list => arr(list).filter(x => x && (x.kind === "dir" || x.kind === "file")).length;
     const skipped = handles(meta.pinned) + arr(meta.groups).reduce((n, g) => n + handles(g?.items), 0) + arr(meta.bookmarks).length;
-    const m = { groups: groups(meta.groups), pinned: items(meta.pinned), tags: tags(meta.tags), keybindings: keybindings(meta.keybindings), snippets: arr(meta.snippets), macros: obj(meta.macros) || {}, replaceSets: arr(meta.replaceSets), recipes: arr(meta.recipes) };
+    const m = { groups: groups(meta.groups), pinned: items(meta.pinned), tags: tags(meta.tags), keybindings: keybindings(meta.keybindings), snippets: arr(meta.snippets), macros: obj(meta.macros) || {}, replaceSets: arr(meta.replaceSets), recipes: arr(meta.recipes), myOps: MyOpsPure.pack(meta.myOps) };
     const profile = { app: APP, version: VERSION, created, prefs: prefs(p), meta: m, notes: notes(ns), ...(hs ? { history: history(hs) } : {}) };
     return { profile, skipped };
   }
@@ -23283,10 +24352,11 @@ const ProfileFile = (() => {
     try { o = JSON.parse(text); } catch { throw fail("json"); }
     if (o?.app === "one-editor-library") {
       const lib = MyLibrary.parse(text);
-      return { app: APP, version: VERSION, created: "", prefs: {}, meta: { snippets: lib.snippets, macros: Object.fromEntries(lib.macros.map(x => [x.name, x.steps])), replaceSets: lib.replaceSets, recipes: lib.recipes }, notes: [], has: { notes: false, prefs: false }, fromLibrary: true };
+      return { app: APP, version: VERSION, created: "", prefs: {}, meta: { snippets: lib.snippets, macros: Object.fromEntries(lib.macros.map(x => [x.name, x.steps])), replaceSets: lib.replaceSets, recipes: lib.recipes, ...("myOps" in o && { myOps: lib.myOps }) }, notes: [], has: { notes: false, prefs: false }, fromLibrary: true };
     }
     if (o?.app !== APP || o.version !== VERSION || !obj(o.meta)) throw fail("format");
     const m = o.meta, lib = library(m), out = { snippets: lib.snippets, macros: Object.fromEntries(lib.macros.map(x => [x.name, x.steps])), replaceSets: lib.replaceSets, recipes: lib.recipes };
+    if ("myOps" in m) out.myOps = lib.myOps;
     if ("groups" in m) out.groups = groups(m.groups);
     if ("pinned" in m) out.pinned = items(m.pinned);
     if ("tags" in m) out.tags = tags(m.tags);
@@ -23297,7 +24367,7 @@ const ProfileFile = (() => {
   function counts(p) {
     const m = p.meta;
     return { prefs: Object.keys(p.prefs).length, keybindings: Object.keys(m.keybindings || {}).length, groups: arr(m.groups).length, pinned: arr(m.pinned).length, tags: Object.keys(m.tags || {}).length,
-      snippets: arr(m.snippets).length, macros: Object.keys(m.macros || {}).length, replaceSets: arr(m.replaceSets).length, recipes: arr(m.recipes).length, notes: p.notes.length, history: arr(p.history).length };
+      snippets: arr(m.snippets).length, macros: Object.keys(m.macros || {}).length, replaceSets: arr(m.replaceSets).length, recipes: arr(m.recipes).length, myOps: arr(m.myOps).length, notes: p.notes.length, history: arr(p.history).length };
   }
 
   const snipKey = s => s.prefix + "\u0000" + (s.lang || "");
@@ -23309,14 +24379,15 @@ const ProfileFile = (() => {
   const sameNotes = cur => new Set(arr(cur.notes).map(noteKey));
   // Same name / id in the current data and the file (snippets, macros, replace sets, recipes, changed notes); same-id groups are joined.
   const clashes = (cur, inc, same = sameNotes(cur)) => overlap(cur.meta.snippets, inc.meta.snippets, snipKey) + overlap(macroList(cur.meta.macros), macroList(inc.meta.macros), byName)
-    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + overlap(cur.notes, inc.notes.filter(n => !same.has(noteKey(n))), byId);
+    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + MyOpsPure.clashes(MyOpsPure.clean(cur.meta.myOps, true), arr(inc.meta.myOps)) + overlap(cur.notes, inc.notes.filter(n => !same.has(noteKey(n))), byId);
 
   // mode "all" = the file replaces every kind it has; "replace" / "keep" merge (same name: take the file's / keep both, the file's renamed).
   // cur / inc: { meta, notes, history? } → { meta, notes (to write), dropNotes (ids), history (to add) }.
   function plan(cur, inc, mode, newId = id => id + "-" + Math.random().toString(36).slice(2, 8)) {
-    const cm = cur.meta, im = inc.meta;
+    const cm = cur.meta, im = { ...inc.meta }, own = MyOpsPure.clean(cm.myOps, true);
     // Kinds the file does not have (a library file has no notes) stay as they are.
     if (mode === "all") {
+      if (im.myOps) im.myOps = MyOpsPure.carry(im.myOps, own);
       const keep = new Set(inc.notes.map(byId));
       return { meta: { ...im }, notes: inc.notes, dropNotes: inc.has?.notes === false ? [] : arr(cur.notes).map(byId).filter(id => !keep.has(id)), history: arr(inc.history) };
     }
@@ -23333,6 +24404,14 @@ const ProfileFile = (() => {
     const linked = NoteRefs.imported(inc.notes, notesOut, arr(cur.notes), ids);
     const remap = list => arr(list).map(p => p.kind === "note" && ids.has(p.id) ? { ...p, id: ids.get(p.id) } : p);
     const meta = {};
+    // An operation that gets another id here takes its recipe steps, macros and shortcut along.
+    if (im.myOps) {
+      const r = MyOpsPure.merge(own, im.myOps, replace);
+      meta.myOps = r.list;
+      if (im.recipes) im.recipes = im.recipes.map(x => ({ ...x, steps: MyOpsPure.remapSteps(x.steps, r.ids) }));
+      if (im.macros) im.macros = Object.fromEntries(macroList(im.macros).map(x => [x.name, MyOpsPure.remapMacro(x.steps, r.ids)]));
+      if (im.keybindings) im.keybindings = MyOpsPure.remapKeys(im.keybindings, r.ids);
+    }
     if (im.snippets) meta.snippets = MyLibrary.merge(arr(cm.snippets), im.snippets, opt(snipKey, "prefix", ""));
     if (im.macros) meta.macros = Object.fromEntries(MyLibrary.merge(macroList(cm.macros), macroList(im.macros), opt(byName, "name", " ")).map(x => [x.name, x.steps]));
     if (im.replaceSets) meta.replaceSets = MyLibrary.merge(arr(cm.replaceSets), im.replaceSets, opt(byName, "name", " "));
@@ -23468,7 +24547,7 @@ const ProfileBackup = (() => {
   }
 
   async function exportDialog() {
-    const r = await ask(T("Xuất profile One Editor"), [T("Gồm cài đặt, phím tắt, group, ghim, nhãn màu, snippet / macro / bộ thay / recipe và ghi chú. Folder / file đã mở không xuất được (trình duyệt không cho) — sau khi nhập cần mở lại folder."),
+    const r = await ask(T("Xuất profile One Editor"), [T("Gồm cài đặt, phím tắt, group, ghim, nhãn màu, snippet / macro / bộ thay / recipe / phép của tôi và ghi chú. Folder / file đã mở không xuất được (trình duyệt không cho) — sau khi nhập cần mở lại folder."),
       T("File có thể chứa dữ liệu nhạy cảm trong ghi chú — nên đặt mật khẩu.")], [["history", T("Kèm lịch sử cục bộ (🕘 Timeline)"), false], ["pw", T("Đặt mật khẩu"), false]], [["ok", T("⬇ Xuất"), true], ["cancel", T("Huỷ")]]);
     if (r.value !== "ok") return;
     let pw = "";
@@ -23478,7 +24557,7 @@ const ProfileBackup = (() => {
       Dom.download(await encode(profile, pw), `one-editor-profile-${day()}.json.gz`, "application/gzip");
       Prefs.set("backupLast", Date.now());
       const c = ProfileFile.counts(profile);
-      StatusBar.msg(T("⬇ Đã xuất profile: {s} cài đặt · {n} ghi chú · {l} mục thư viện.", { s: I18n.num(c.prefs), n: I18n.num(c.notes), l: I18n.num(c.snippets + c.macros + c.replaceSets + c.recipes) })
+      StatusBar.msg(T("⬇ Đã xuất profile: {s} cài đặt · {n} ghi chú · {l} mục thư viện.", { s: I18n.num(c.prefs), n: I18n.num(c.notes), l: I18n.num(c.snippets + c.macros + c.replaceSets + c.recipes + c.myOps) })
         + (skipped ? " " + T("{n} mục folder / file không xuất được — mở lại folder sau khi nhập.", { n: I18n.num(skipped) }) : "")
         + (lostHistory ? " " + T("{n} bản lịch sử mất nội dung — không xuất.", { n: I18n.num(lostHistory) }) : ""), lostHistory ? "warn" : "good");
     } catch (e) { StatusBar.msg(T("Không xuất được profile: {msg}", { msg: e.message }), "bad"); }
@@ -23497,7 +24576,7 @@ const ProfileBackup = (() => {
     catch (e) { StatusBar.msg(BAD[e.code] ? T(BAD[e.code]) : T("Không đọc được file: {msg}", { msg: e.message }), "bad"); return; }
     if (!inc) { StatusBar.msg(T("Đã huỷ nhập profile."), "warn"); return; }
     const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, false), c = { ...ProfileFile.counts(inc), prefs: Object.keys(pp.set).length };
-    const list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
+    const list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["myOps", "phép của tôi"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
       .filter(([k]) => c[k]).map(([k, label]) => I18n.num(c[k]) + " " + T(label)).join(" · ");
     const r = await ask(T("Nhập profile “{name}”", { name: file.name }), [list || T("File không có mục nào."), ...(pp.wrong.length ? [T("{n} cài đặt sai kiểu dữ liệu ({keys}) — bỏ qua, giữ bản đang dùng.", { n: I18n.num(pp.wrong.length), keys: pp.wrong.slice(0, 5).join(", ") + (pp.wrong.length > 5 ? "…" : "") })] : []), ...(inc.created ? [T("Xuất lúc {t}", { t: inc.created.replace("T", " ").slice(0, 16) })] : []),
       T("Gộp: thêm vào dữ liệu hiện có. Thay toàn bộ: các loại có trong file thay hẳn bản hiện tại (ghi chú hiện có bị xoá). Trang tải lại sau khi nhập."), T("Đóng các tab One Editor khác trước khi nhập — chúng có thể ghi đè dữ liệu vừa nhập.")], [],
@@ -23507,7 +24586,7 @@ const ProfileBackup = (() => {
       await HotExit.flush();
       const cur = { meta: await readMeta(ProfileFile.META_KEYS), notes: await NotesDb.notesAll(), history: inc.history ? (await NotesDb.histList()).map(rec => ({ rec })) : [] };
       let mode = r.value;
-      if (mode === "all" && !confirm(inc.has?.notes === false ? T("Thay toàn bộ: thư viện (snippet, macro, bộ thay, recipe) sẽ bị thay bằng nội dung file; ghi chú và cài đặt giữ nguyên. Tiếp tục?")
+      if (mode === "all" && !confirm(inc.has?.notes === false ? inc.meta.myOps ? T("Thay toàn bộ: thư viện (snippet, macro, bộ thay, recipe, phép của tôi) sẽ bị thay bằng nội dung file; ghi chú và cài đặt giữ nguyên. Tiếp tục?") : T("Thay toàn bộ: thư viện (snippet, macro, bộ thay, recipe) sẽ bị thay bằng nội dung file; ghi chú và cài đặt giữ nguyên. Tiếp tục?")
         : T("Thay toàn bộ: {n} ghi chú hiện có cùng cài đặt, thư viện, group sẽ bị thay bằng nội dung file. Không hoàn tác được. Tiếp tục?", { n: cur.notes.length }))) return;
       if (mode === "merge") {
         const n = ProfileFile.clashes(cur, inc);
@@ -23529,7 +24608,7 @@ const ProfileBackup = (() => {
     const plan = ProfileFile.plan(cur, inc, mode);
     HotExit.stop();
     for (const [k, v] of Object.entries(plan.meta)) if (!(await NotesDb.putMeta(k, v))) throw new Error(T("trình duyệt chặn IndexedDB"));
-    await NotesDb.save(plan.notes, plan.dropNotes, null);
+    await NotesDb.save(plan.notes, plan.dropNotes, null, NoteSync.importer(cur.notes, name => T("{name} (bản của cửa sổ khác)", { name }), id => id + "-" + Math.random().toString(36).slice(2, 8)));
     for (const h of plan.history) await NotesDb.histWrite(h.rec, h.text, []);
     const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, mode === "all" && inc.has?.prefs !== false);
     for (const [k, v] of Object.entries(pp.set)) localStorage.setItem(P + k, JSON.stringify(v));
@@ -23571,7 +24650,7 @@ I18n.add({
 // English strings for the phase 14 self-review fixes (extras): profile export, SQL / log merge caps, fake data clamps, split parts gap, patch without hunks, on-device AI.
 I18n.add({
   "Không đọc được IndexedDB ({msg}) — chưa xuất profile.": "Could not read IndexedDB ({msg}) — the profile was not exported.",
-  "⬇ CSV / JSON và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).": "⬇ CSV / JSON and Open as tab only take the first {kept} / {total} rows (cap 100,000 rows / 100 MB).",
+  "⬇ CSV / JSON / XLSX và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).": "⬇ CSV / JSON / XLSX and Open as tab only take the first {kept} / {total} rows (cap 100,000 rows / 100 MB).",
   "Tab gộp chỉ giữ {n} dòng đầu (trần) — lọc bớt rồi mở lại để lấy phần sau.": "The merged tab keeps only the first {n} lines (cap) — filter, then open again for the rest.",
   "minItems / minLength ở {path} vượt trần ({items} phần tử / {str} ký tự) — đã hạ xuống, dữ liệu không đạt schema.": "minItems / minLength at {path} is over the cap ({items} items / {str} characters) — lowered, so the data does not meet the schema.",
   "Thiếu phần {n} — chỉ gộp {from}…{to}; còn {rest} không gộp. Kiểm lại trước khi gộp.": "Part {n} is missing — only {from}…{to} are joined; {rest} left out. Check before joining.",
@@ -23921,6 +25000,7 @@ I18n.add({
   "{n} vị trí đã che · {k} alias duy nhất (chỉ lưu trong RAM, đóng tab là mất).": "{n} masked matches · {k} unique aliases (in RAM only, cleared on close).",
   "Không tìm thấy câu lệnh CREATE TABLE nào.": "No CREATE TABLE statements found.",
   "{t} bảng · {f} khoá ngoại.": "{t} tables · {f} foreign keys.",
+  "⚠ Không chuyển được: {list}": "⚠ Not converted: {list}",
   "🗺 Mở sơ đồ Mermaid": "🗺 Open Mermaid diagram",
   "⧉ Chép": "⧉ Copy",
   "{t} bảng · {f} quan hệ khoá ngoại.": "{t} tables · {f} foreign key relations.",
@@ -25363,103 +26443,520 @@ const ImageAnnotate = (() => {
 
   return { toggle, undo, redo, has, paintOnto, reset, annotatedName };
 })();
-// Pure SQL DDL (CREATE TABLE) parser → Mermaid erDiagram, DBML, and Go / TypeScript / C# / Java structs.
-// Supports T-SQL ([dbo].[tbl]), PostgreSQL (SERIAL/UUID/JSONB/TIMESTAMPTZ), MySQL (`tbl`), and SQLite.
-const SqlDdlPure = (() => {
-  const cleanIdent = s => String(s || "").trim().replace(/^[\["`]|[\]"`]$/g, "");
-  const cleanTable = s => cleanIdent(String(s || "").split(".").pop());
-  const pascal = s => String(s || "").replace(/[^a-zA-Z0-9]+/g, " ").trim().split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : "").join("") || "Entity";
-  const camel = s => { const p = pascal(s); return p ? p[0].toLowerCase() + p.slice(1) : p; };
+// SQL text → tokens { t: w(ord) q(uoted name) s(tring) n(umber) p(unctuation), v, u (upper-case word), a, b (offsets) } for PostgreSQL, SQL Server, MySQL, Oracle and SQLite scripts.
+const SqlDdlTokens = (() => {
+  const WORD = /[\p{L}_#@][\p{L}\p{N}_$#@]*/uy, NUM = /\d[\w.]*/y, DOLLAR = /\$\w*\$/y, ARRAY = /\[\s*\d*\s*\]/y;
+  const at = (re, s, i) => { re.lastIndex = i; return re.exec(s)?.[0] || ""; };
 
-  function splitTopLevel(str) {
-    const out = [];
-    let cur = "", depth = 0, quote = "";
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i];
-      if (quote) { cur += ch; if (ch === quote && str[i - 1] !== "\\") quote = ""; continue; }
-      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; cur += ch; continue; }
-      if (ch === "(") { depth++; cur += ch; continue; }
-      if (ch === ")") { depth = Math.max(0, depth - 1); cur += ch; continue; }
-      if (ch === "," && depth === 0) { if (cur.trim()) out.push(cur.trim()); cur = ""; continue; }
-      cur += ch;
+  // Judged outside comments and strings: a backtick in a T-SQL remark must not switch the escape rules.
+  const isMysql = s => /`|\bENGINE\s*=|\bAUTO_INCREMENT\b|\bCOMMENT\s*=?\s*''/i.test(s.replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g, m => m[0] === "'" ? "''" : " "));
+
+  function tokenize(sql) {
+    const s = String(sql ?? ""), n = s.length, out = [], mysql = isMysql(s);
+    const push = (t, v, a, b, x) => out.push({ t, v, u: t === "w" ? v.toUpperCase() : "", a, b, ...x });
+    // Reads up to the closing quote; a doubled quote is a literal one, backslash escapes only where the dialect has them, or where \' is clearly not the end of the string.
+    const quoted = (i, end, slash) => {
+      let v = "";
+      for (; i < n; i++) {
+        if (!slash && end === "'" && s[i] === "\\" && s[i + 1] === "'" && /[\p{L}\p{N}]/u.test(s[i + 2] || "")) { v += "'"; i++; continue; }
+        if (slash && s[i] === "\\" && i + 1 < n) { const c = s[++i]; v += c === "n" ? "\n" : c === "t" ? "\t" : c === "r" ? "" : c; continue; }
+        if (s[i] === end) { if (s[i + 1] !== end) return [v, i + 1]; i++; }
+        v += s[i];
+      }
+      return [v, n];
+    };
+    for (let i = 0; i < n;) {
+      const c = s[i], a = i;
+      if (/\s/.test(c)) { i++; continue; }
+      if (s.startsWith("--", i) || (c === "#" && mysql)) { const e = s.indexOf("\n", i); i = e < 0 ? n : e; continue; }
+      if (s.startsWith("/*", i)) { const e = s.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; continue; }
+      const prefix = /[NEB]/i.test(c) && s[i + 1] === "'" ? 1 : 0;
+      if (c === "'" || prefix) { const [v, e] = quoted(i + prefix + 1, "'", mysql || /e/i.test(c)); push("s", v, a, i = e); continue; }
+      if (c === '"' || c === "`") { const [v, e] = quoted(i + 1, c, false); push("q", v, a, i = e, { dq: c === '"' }); continue; }
+      if (c === "$") { const tag = at(DOLLAR, s, i), e = tag ? s.indexOf(tag, i + tag.length) : -1; if (e >= 0) { push("s", s.slice(i + tag.length, e), a, i = e + tag.length); continue; } }
+      if (c === "[") {
+        const arr = out.length && out.at(-1).b === i ? at(ARRAY, s, i) : "";
+        if (arr) { push("p", "[]", a, i += arr.length); continue; }
+        const [v, e] = quoted(i + 1, "]", false); push("q", v, a, i = e); continue;
+      }
+      const num = at(NUM, s, i); if (num) { push("n", num, a, i += num.length); continue; }
+      const word = at(WORD, s, i); if (word) { push("w", word, a, i += word.length); continue; }
+      const p = s.startsWith("::", i) ? "::" : c; push("p", p, a, i += p.length);
     }
-    if (cur.trim()) out.push(cur.trim());
     return out;
   }
+  return { tokenize };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlTokens };
+// Token helpers + one column definition / one table constraint of a CREATE / ALTER TABLE statement (k = token list, ranges are [from, to)).
+const SqlDdlColumn = (() => {
+  const is = (tok, ...words) => !!tok && tok.t === "w" && words.includes(tok.u);
+  const punct = (tok, v) => !!tok && tok.t === "p" && tok.v === v;
+  const isName = tok => !!tok && (tok.t === "w" || tok.t === "q");
+  const seek = (k, from, to, ...words) => { for (let i = from; i < to; i++) if (is(k[i], ...words)) return i; return -1; };
+  const raw = (k, src, from, to) => to > from ? src.slice(k[from].a, k[to - 1].b).replace(/\s+/g, " ") : "";
 
-  function stripComments(sql) {
-    return String(sql || "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--[^\n]*/g, "");
+  // Index just past the ")" that closes the "(" at i.
+  function closeAt(k, i) { let d = 0; for (; i < k.length; i++) { if (punct(k[i], "(")) d++; else if (punct(k[i], ")") && --d === 0) return i + 1; } return k.length; }
+  function split(k, from, to) {
+    const out = []; let a = from;
+    for (let i = from; i < to; i++) { if (punct(k[i], "(")) { i = Math.min(closeAt(k, i), to) - 1; continue; } if (punct(k[i], ",")) { out.push([a, i]); a = i + 1; } }
+    if (a < to) out.push([a, to]);
+    return out;
   }
+  // [db.][schema.]name → { name, schema, end }
+  function nameAt(k, i) {
+    const parts = [];
+    while (isName(k[i])) { parts.push(k[i].v); i++; if (!punct(k[i], ".")) break; while (punct(k[i], ".")) i++; }
+    return { name: parts.at(-1) || "", schema: parts.at(-2) || "", end: i };
+  }
+  // One index item [a, b): end of its column or expression, then what PostgreSQL may write after it (collation, operator class, order of NULLs).
+  function item(k, src, a, b) {
+    let e = b, nulls = "", desc = false;
+    if (is(k[e - 2], "NULLS") && is(k[e - 1], "FIRST", "LAST")) { nulls = k[e - 1].u; e -= 2; }
+    if (e - a > 1 && is(k[e - 1], "ASC", "DESC")) desc = is(k[--e], "DESC");
+    let c = punct(k[a], "(") ? closeAt(k, a) : nameAt(k, a).end;
+    if (!punct(k[a], "(") && punct(k[c], "(")) c = closeAt(k, c);
+    if (c <= a || c > e || !k.slice(c, e).every(x => isName(x) || punct(x, "."))) c = e;
+    return { end: c, desc, ops: raw(k, src, c, e), nulls: nulls && nulls !== (desc ? "FIRST" : "LAST") ? nulls : "" };
+  }
+  // Column list of a key / index: names, or { expr } for a functional index.
+  const columns = (k, src, from, to) => split(k, from, to).map(([a, b]) =>
+    isName(k[a]) && !(punct(k[a + 1], "(") && k[a + 2]?.t !== "n") && !punct(k[a + 1], "::") ? k[a].v : { expr: raw(k, src, a, item(k, src, a, b).end).replace(/^\((.*)\)$/, "$1") });
+  // INCLUDE / WHERE after the column list, up to the storage options.
+  function indexTail(k, src, from, to) {
+    const top = (i, ...words) => { for (; i < to; i++) { if (punct(k[i], "(")) { i = closeAt(k, i) - 1; continue; } if (is(k[i], ...words)) return i; } return -1; };
+    const w = top(from, "WHERE"), inc = top(from, "INCLUDE"), stop = w < 0 ? -1 : top(w + 1, "WITH", "ON", "TABLESPACE");
+    return { ...(w >= 0 && { where: raw(k, src, w + 1, stop < 0 ? to : stop) }), ...(inc >= 0 && { include: columns(k, src, inc + 2, closeAt(k, inc + 1) - 1) }) };
+  }
+  const clustering = (k, from, to) => seek(k, from, to, "NONCLUSTERED") >= 0 ? false : seek(k, from, to, "CLUSTERED") >= 0 ? true : undefined;
 
-  // Extract balanced (...) body starting at index of '('
-  function readParens(s, start) {
-    let depth = 0, quote = "";
-    for (let i = start; i < s.length; i++) {
-      const ch = s[i];
-      if (quote) { if (ch === quote && s[i - 1] !== "\\") quote = ""; continue; }
-      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
-      if (ch === "(") depth++;
-      else if (ch === ")") { depth--; if (depth === 0) return { body: s.slice(start + 1, i), end: i + 1 }; }
+  const NORMAL = [[/^national char(?:acter)? varying/i, "nvarchar"], [/^char(?:acter)? varying/i, "varchar"], [/^character\b/i, "char"],
+    [/^timestamp(\(\d+\))? with time zone$/i, "timestamptz$1"], [/^timestamp(\(\d+\))? without time zone$/i, "timestamp$1"], [/^time(\(\d+\))? with time zone$/i, "timetz$1"], [/^time(\(\d+\))? without time zone$/i, "time$1"]];
+  const SECOND = { DOUBLE: ["PRECISION"], CHARACTER: ["VARYING"], CHAR: ["VARYING"], BIT: ["VARYING"], LONG: ["RAW", "VARCHAR"], NATIONAL: ["CHARACTER", "CHAR", "VARCHAR"] };
+
+  function typeAt(k, src, i, to) {
+    const n = nameAt(k, i), first = k[n.end - 1];
+    let type = n.name, e = n.end, last = first;
+    while (e < to && last.t === "w" && SECOND[last.u] && is(k[e], ...SECOND[last.u])) { last = k[e]; type += " " + last.v; e++; }
+    let list = null;
+    if (e < to && punct(k[e], "(")) {
+      const c = closeAt(k, e);
+      if (/^(?:enum|set)$/i.test(type)) list = k.slice(e + 1, c - 1).filter(x => x.t === "s").map(x => x.v);
+      type += k.slice(e, c).map((x, j, l) => (j && x.t !== "p" && l[j - 1].t !== "p" ? " " : "") + src.slice(x.a, x.b)).join(""); e = c;
     }
-    return null;
+    if (is(k[e], "WITH", "WITHOUT") && (is(k[e + 1], "TIME") || (is(k[e + 1], "LOCAL") && is(k[e + 2], "TIME")))) { const c = e + (is(k[e + 1], "LOCAL") ? 4 : 3); type += " " + raw(k, src, e, Math.min(c, to)); e = Math.min(c, to); }
+    if (is(first, "INTERVAL")) while (e < to && is(k[e], "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TO")) e = punct(k[e + 1], "(") ? closeAt(k, e + 1) : e + 1;
+    while (e < to && is(k[e], "UNSIGNED", "SIGNED", "ZEROFILL")) { if (!is(k[e], "SIGNED")) type += " " + k[e].v; e++; }
+    while (e < to && punct(k[e], "[]")) { type += "[]"; e++; }
+    for (const [re, to2] of NORMAL) if (re.test(type)) { type = type.replace(re, (m, p1) => to2.replace("$1", typeof p1 === "string" ? p1 : "")); break; }
+    return { type, schema: n.schema, exact: first.t === "q" && !!first.dq, list: /^enum/i.test(type) ? list : null, end: e };
   }
+
+  const STOP = ["NOT", "NULL", "CONSTRAINT", "PRIMARY", "UNIQUE", "REFERENCES", "CHECK", "COMMENT", "COLLATE", "GENERATED", "ON", "IDENTITY", "AUTO_INCREMENT", "AUTOINCREMENT", "ENABLE", "DISABLE", "FOR", "WITH", "AS"];
+  // DEFAULT value from i → { def: { kind, v } | null, auto, end }
+  function defaultAt(k, src, i, to) {
+    if (is(k[i], "NEXT") && is(k[i + 1], "VALUE")) { const end = Math.min(nameAt(k, i + 3).end, to); return { def: null, auto: true, seq: raw(k, src, i, end), end }; }
+    let e = punct(k[i], "(") ? closeAt(k, i) : i + 1;
+    while (e < to && !is(k[e], ...STOP)) e = punct(k[e], "(") ? closeAt(k, e) : e + 1;
+    let a = i, b = Math.min(e, to);
+    while (b - a > 2 && punct(k[a], "(") && closeAt(k, a) === b) { a++; b--; }
+    const text = raw(k, src, a, b), x = k[a], casts = i => { while (i < b && punct(k[i], "::")) i = typeAt(k, src, i + 1, b).end; return i; }, one = casts(a + 1) === b;
+    if (/^(?:nextval\s*\(|next value for\b)/i.test(text) || /\.nextval$/i.test(text)) return { def: null, auto: true, seq: text, end: Math.min(e, to) };
+    const def = one && (x.t === "s" || (x.t === "q" && x.dq)) ? { kind: "string", v: x.v }
+      : one && x.t === "n" ? { kind: "number", v: x.v } : b - a === 2 && punct(x, "-") && k[a + 1].t === "n" ? { kind: "number", v: "-" + k[a + 1].v }
+      : one && is(x, "TRUE", "FALSE", "NULL") ? { kind: "word", v: x.v.toLowerCase() } : { kind: "expr", v: text };
+    return { def, auto: false, end: Math.min(e, to) };
+  }
+
+  function actions(k, from, to) {
+    const out = {};
+    for (let i = from; i < to - 2; i++) if (is(k[i], "ON") && is(k[i + 1], "DELETE", "UPDATE")) {
+      const v = is(k[i + 2], "SET", "NO") ? `${k[i + 2].u} ${k[i + 3]?.u || ""}`.trim() : k[i + 2].u;
+      if (["CASCADE", "RESTRICT", "SET NULL", "SET DEFAULT", "NO ACTION"].includes(v)) out[k[i + 1].u === "DELETE" ? "onDelete" : "onUpdate"] = v.toLowerCase();
+    }
+    const late = seek(k, from, to, "DEFERRABLE");
+    if (late >= 0 && !is(k[late - 1], "NOT")) out.defer = is(k[late + 1], "INITIALLY") && is(k[late + 2], "DEFERRED") ? "DEFERRABLE INITIALLY DEFERRED" : "DEFERRABLE";
+    return out;
+  }
+  // REFERENCES at i → { to: {schema, name}, toCols, onDelete, onUpdate, end }
+  function references(k, src, i, to) {
+    const n = nameAt(k, i + 1), open = punct(k[n.end], "("), end = open ? closeAt(k, n.end) : n.end;
+    return { toSchema: n.schema, toTable: n.name, toCols: open ? columns(k, src, n.end + 1, end - 1).filter(c => typeof c === "string") : [], ...actions(k, end, to), end };
+  }
+
+  // → { name, type, notNull, … , refs?, checks } ; a definition without a type (SQLite) is "any".
+  function column(k, src, from, to) {
+    const c = { name: k[from].v, exact: k[from].t === "q", at: k[from].a, type: "any", notNull: false, pk: false, uk: false }, extra = { ref: null, lost: [], names: {} };
+    let i = from + 1, given = "";
+    if (is(k[i], "AS")) return { col: { ...c, type: "computed", calc: true, expr: raw(k, src, i + 1, to) }, ...extra };
+    if (i < to && isName(k[i]) && !is(k[i], ...STOP.filter(w => w !== "AS"))) { const t = typeAt(k, src, i, to); c.type = t.type; if (t.schema) c.typeSchema = t.schema; if (t.exact) c.typeExact = true; if (t.list) c.enum = t.list; i = t.end; }
+    if (/^(?:big|small)?serial\d?$/i.test(c.type)) c.auto = c.notNull = true;
+    while (i < to) {
+      const x = k[i], y = k[i + 1];
+      if (is(x, "NOT") && is(y, "NULL")) { c.notNull = true; i += 2; }
+      else if (is(x, "PRIMARY")) { c.pk = c.notNull = true; extra.names.pk = given; extra.clustered = clustering(k, i + 2, i + 3); i += 2; }
+      else if (is(x, "UNIQUE")) { c.uk = true; extra.names.uk = given; extra.ukClustered = clustering(k, i + 1, i + 2); i += is(y, "KEY") ? 2 : 1; }
+      else if (is(x, "CONSTRAINT")) { given = y?.v || ""; i += 2; continue; }
+      else if (is(x, "DEFAULT") && !is(y, "ON")) { const d = defaultAt(k, src, i + 1, to); if (d.auto) { c.auto = true; if (d.seq) c.seq = d.seq; } else if (d.def) c.def = d.def; i = d.end; }
+      else if (is(x, "IDENTITY", "AUTO_INCREMENT", "AUTOINCREMENT")) { c.auto = true; if (is(x, "IDENTITY")) c.notNull = true; const e = punct(y, "(") ? closeAt(k, i + 1) : i + 1; if (e > i + 3) c.seed = raw(k, src, i + 2, e - 1); i = e; }
+      else if (is(x, "GENERATED")) { const j = seek(k, i + 1, to, "AS"); if (j < 0) { i++; continue; } if (is(k[j + 1], "IDENTITY")) { c.auto = c.notNull = true; if (is(y, "ALWAYS")) c.always = true; } else { c.calc = true; c.expr = raw(k, src, j + 1, punct(k[j + 1], "(") ? closeAt(k, j + 1) : to); } i = j + 2; }
+      else if (is(x, "AS") && punct(y, "(")) { c.calc = true; i = closeAt(k, i + 1); }
+      else if (is(x, "REFERENCES")) { extra.ref = { ...references(k, src, i, to), name: given }; i = extra.ref.end; }
+      else if (is(x, "CHECK") && punct(y, "(")) { const e = closeAt(k, i + 1), m = /^\(+\s*[["`]?[\w$]+[\]"`]?\s+IN\s*\(([^)]*)\)/i.exec(raw(k, src, i + 1, e)); if (m) c.in = m[1]; extra.lost.push("CHECK"); i = e; }
+      else if (is(x, "COMMENT") && (y?.t === "s" || y?.dq)) { c.note = y.v; i += 2; }
+      else if (is(x, "ON") && is(y, "UPDATE", "DELETE")) { if (/^(?:CURRENT_TIMESTAMP|NOW)$/.test(k[i + 2]?.u)) extra.lost.push("ON UPDATE CURRENT_TIMESTAMP"); i += is(k[i + 2], "SET", "NO") ? 4 : 3; }
+      else if (is(x, "COLLATE")) { const e = nameAt(k, i + 1).end; c.collate = raw(k, src, i + 1, e); i = e; }
+      else i = punct(x, "(") ? closeAt(k, i) : i + 1;
+      if (!is(x, "NOT", "NULL")) given = "";
+    }
+    return { col: c, ...extra };
+  }
+
+  // KEY | INDEX | FULLTEXT | SPATIAL [name] [USING x] ( … ) — anything else is a column that happens to have that name.
+  function inlineIndex(k, src, i, to) {
+    const special = is(k[i], "FULLTEXT", "SPATIAL");
+    let j = i + 1, name = "";
+    if (special && is(k[j], "KEY", "INDEX")) j++;
+    if (isName(k[j]) && !is(k[j], "USING")) name = k[j++].v;
+    const flags = j;
+    while (is(k[j], "UNIQUE", "CLUSTERED", "NONCLUSTERED")) j++;
+    const unique = seek(k, flags, j, "UNIQUE") >= 0, clustered = clustering(k, flags, j);
+    if (is(k[j], "USING")) j += 2;
+    if (j >= to || !punct(k[j], "(") || ["n", "s"].includes(k[j + 1]?.t) || is(k[j + 1], "MAX")) return null;
+    if (special) return { kind: "skip", what: `${k[i].u} INDEX ${name}`.trim() };
+    const end = closeAt(k, j) - 1, prefix = split(k, j + 1, end).filter(([a]) => punct(k[a + 1], "(") && k[a + 2]?.t === "n").map(([a]) => `${k[a].v}(${k[a + 2].v})`);
+    const more = indexTail(k, src, end + 1, to);
+    if (more.where && unique) more.partialUnique = true;
+    return { kind: "index", name, unique: unique && !more.where, cols: columns(k, src, j + 1, end), prefix, more: { ...more, ...(clustered && { clustered }) } };
+  }
+
+  // Table-level constraint / inline index in [from, to), or null when it is a column definition.
+  function constraint(k, src, from, to) {
+    let i = from, name = "";
+    if (is(k[i], "CONSTRAINT")) { i++; if (!is(k[i], "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "DEFAULT")) name = k[i++]?.v || ""; }
+    const open = j => { while (j < to && !punct(k[j], "(")) j++; return j; };
+    const list = j => columns(k, src, j + 1, closeAt(k, j) - 1), plain = l => l.filter(c => typeof c === "string");
+    if (is(k[i], "PRIMARY") && is(k[i + 1], "KEY")) return { kind: "pk", name, clustered: clustering(k, i, open(i)), cols: plain(list(open(i))) };
+    if (is(k[i], "UNIQUE")) { const j = open(i); return j < to ? { kind: "unique", name: name || (isName(k[j - 1]) && !is(k[j - 1], "UNIQUE", "KEY", "INDEX", "CLUSTERED", "NONCLUSTERED", "DISTINCT") ? k[j - 1].v : ""), clustered: clustering(k, i, j), cols: list(j) } : null; }
+    if (is(k[i], "FOREIGN") && is(k[i + 1], "KEY")) { const j = open(i), r = seek(k, j + 1, to, "REFERENCES"); return r < 0 ? { kind: "skip", what: "FOREIGN KEY" } : { kind: "fk", name, cols: plain(list(j)), ...references(k, src, r, to) }; }
+    if (is(k[i], "CHECK") && punct(k[i + 1], "(")) return { kind: "skip", what: "CHECK" };
+    if (is(k[i], "EXCLUDE")) return { kind: "skip", what: "EXCLUDE" };
+    if (is(k[i], "DEFAULT")) { const d = defaultAt(k, src, i + 1, to), f = seek(k, d.end, to, "FOR"); return f < 0 ? { kind: "skip", what: "DEFAULT" } : { kind: "default", col: k[f + 1]?.v, def: d.def, auto: d.auto, seq: d.seq }; }
+    if (is(k[i], "KEY", "INDEX", "FULLTEXT", "SPATIAL")) return inlineIndex(k, src, i, to);
+    return name ? { kind: "skip", what: "CONSTRAINT " + name } : null;
+  }
+
+  return { is, punct, seek, isName, raw, closeAt, split, nameAt, columns, item, indexTail, defaultAt, column, constraint };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlColumn };
+// Whole DDL script (pg_dump, SSMS, mysqldump, Oracle, SQLite) → { tables, fks, enums, skipped }: CREATE TABLE / INDEX / TYPE, ALTER TABLE, comments. skipped lists what was read but not kept, never silently.
+const SqlDdlScript = (() => {
+  const { is, punct, seek, isName, raw, closeAt, split, nameAt, columns, item: indexItem, indexTail, defaultAt, column, constraint } = SqlDdlColumn;
+  const FLAGS = ["GLOBAL", "LOCAL", "TEMP", "TEMPORARY", "UNLOGGED", "EXTERNAL", "FOREIGN", "PRIVATE", "UNIQUE", "CLUSTERED", "NONCLUSTERED", "BITMAP", "FULLTEXT", "SPATIAL", "OR", "REPLACE", "ALTER", "EDITIONABLE", "NONEDITIONABLE", "FORCE", "MATERIALIZED"];
+  const OTHERS = ["VIEW", "TRIGGER", "FUNCTION", "PROCEDURE", "PROC", "PACKAGE", "DOMAIN", "EVENT", "SYNONYM"];
+  const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
   function parse(sql) {
-    const clean = stripComments(sql);
-    const tables = [], fks = [];
-    const re = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*\(/gi;
-    let m;
-    while ((m = re.exec(clean))) {
-      const name = cleanTable(m[1]);
-      const p = readParens(clean, m.index + m[0].length - 1);
-      if (!p) continue;
-      re.lastIndex = p.end;
-      const cols = [], pkCols = new Set(), ukCols = new Set(), uks = [];
-      for (const raw of splitTopLevel(p.body)) {
-        const line = raw.replace(/\s+/g, " ").trim();
-        const pkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?PRIMARY\s+KEY\s*(?:CLUSTERED\s*|NONCLUSTERED\s*)?\(([^)]+)\)/i.exec(line);
-        if (pkM) { pkM[1].split(",").forEach(c => pkCols.add(cleanIdent(c.replace(/\s+(ASC|DESC)$/i, "")))); continue; }
-        const ukM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?UNIQUE\s*(?:INDEX\s+[\w$]+\s*|KEY\s+[\w$]+\s*)?\(([^)]+)\)/i.exec(line);
-        if (ukM) { const g = ukM[1].split(",").map(c => cleanIdent(c)); g.forEach(c => ukCols.add(c)); uks.push(g); continue; }
-        const fkM = /^(?:CONSTRAINT\s+[\["`]?[\w$]+[\]"`]?\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*(?:\(([^)]+)\))?/i.exec(line);
-        if (fkM) {
-          const fromCol = cleanIdent(fkM[1].split(",")[0]), toTbl = cleanTable(fkM[2]), toCols = (fkM[3] || "").split(",").map(cleanIdent);
-          fks.push({ fromTable: name, fromCol, toTable: toTbl, toCol: toCols[0], fromCols: fkM[1].split(",").map(cleanIdent), toCols });
+    // Offsets stay those of the text given.
+    const blank = m => m.replace(/[^\n]/g, " ");
+    // Rows of a pg_dump COPY block hold unbalanced quotes; the Down half of a goose / sql-migrate file would undo the Up half.
+    const src = String(sql ?? "").replace(/^COPY\s[^;]*\bFROM\s+stdin\b[^;]*;[\s\S]*?^\\\.$/gim, blank).replace(/^[ \t]*--[ \t]*\+(?:goose|migrate)[ \t]+Down\b[\s\S]*?(?=^[ \t]*--[ \t]*\+(?:goose|migrate)[ \t]+Up\b|(?![\s\S]))/gim, blank), k = SqlDdlTokens.tokenize(src), tables = [], fks = [], enums = [], skipped = new Map();
+    const skip = what => skipped.set(what, (skipped.get(what) || 0) + 1);
+    const byName = new Map(), low = v => String(v).toLowerCase(), named = name => byName.get(low(name)) || [];
+    const register = t => byName.set(low(t.name), [...named(t.name), t]), forget = t => byName.set(low(t.name), named(t.name).filter(x => x !== t));
+    const find = (schema, name) => { const hit = named(name); return hit.find(t => same(t.schema, schema)) || (schema && hit.some(t => t.schema) ? null : hit[0]) || null; };
+    const colOf = (t, name) => t.cols.find(c => same(c.name, name));
+
+    function add(t, kind, x) {
+      if (kind === "pk") { t.pk = { name: x.name || "", ...(x.clustered === false && { clustered: false }), cols: x.cols.map(n => colOf(t, n)?.name || n) }; x.cols.forEach(n => { const c = colOf(t, n); if (c) c.pk = c.notNull = true; else skip(`PRIMARY KEY (${n})`); }); }
+      else if (kind === "unique") { const names = x.cols.filter(c => typeof c === "string").map(n => colOf(t, n)?.name || n); if (names.length !== x.cols.length) t.indexes.push({ ...x, unique: true }); else { t.uks.push(names); t.uniques.push({ name: x.name || "", cols: names, ...(x.clustered && { clustered: true }) }); if (names.length === 1 && colOf(t, names[0])) colOf(t, names[0]).uk = true; } }
+      else if (kind === "index") { t.indexes.push({ name: x.name, cols: x.cols, unique: !!x.unique, ...x.more }); (x.prefix || []).forEach(p => skip("INDEX … " + p)); }
+      else if (kind === "fk") fks.push({ from: t, name: x.name || "", cols: x.cols, toSchema: x.toSchema, toTable: x.toTable, toCols: x.toCols, onDelete: x.onDelete, onUpdate: x.onUpdate, defer: x.defer });
+      else if (kind === "default") { const c = colOf(t, x.col); if (c) { if (x.auto) { c.auto = true; if (x.seq) c.seq = x.seq; } else c.def = x.def; } }
+      else if (kind === "skip") skip(x.what);
+    }
+    function item(t, from, to) {
+      const x = constraint(k, src, from, to);
+      if (x) return add(t, x.kind, x);
+      if (is(k[from], "LIKE")) return skip("LIKE " + nameAt(k, from + 1).name);
+      if (is(k[from], "PERIOD") && is(k[from + 1], "FOR")) return;
+      if (!isName(k[from])) return;
+      const d = column(k, src, from, to), old = colOf(t, d.col.name);
+      if (old && old.name !== d.col.name) skip(`${t.name}: ${old.name} / ${d.col.name}`);
+      if (old) Object.assign(old, d.col, { pk: old.pk || d.col.pk, uk: old.uk || d.col.uk }); else t.cols.push(d.col);
+      if (d.ref) add(t, "fk", { cols: [d.col.name], ...d.ref });
+      if (d.col.pk) t.pk = { name: d.names.pk || "", ...(d.clustered === false && { clustered: false }), cols: [d.col.name] };
+      if (d.col.uk) { t.uks.push([d.col.name]); t.uniques.push({ name: d.names.uk || "", cols: [d.col.name], ...(d.ukClustered && { clustered: true }) }); }
+      d.lost.forEach(skip);
+    }
+    // End of the statement that starts before j: ";", GO, or the start of the next one.
+    function stmtEnd(j) {
+      for (; j < k.length; j++) {
+        if (punct(k[j], "(")) { j = closeAt(k, j) - 1; continue; }
+        if (punct(k[j], ";") || is(k[j], "GO", "CREATE", "EXEC", "EXECUTE", "INSERT")) return j;
+        if (is(k[j], "ALTER") && is(k[j + 1], "TABLE", "DATABASE", "SCHEMA", "SEQUENCE")) return j;
+        if (is(k[j], "COMMENT") && is(k[j + 1], "ON")) return j;
+      }
+      return j;
+    }
+
+    function createTable(j, temp) {
+      while (is(k[j], "IF", "NOT", "EXISTS")) j++;
+      const n = nameAt(k, j);
+      if (!punct(k[n.end], "(")) { const e = stmtEnd(n.end); skip(is(k[n.end], "PARTITION") ? "PARTITION " + n.name : "CREATE TABLE " + n.name + " AS …"); return e; }
+      const close = closeAt(k, n.end), end = stmtEnd(close);
+      if (n.name.startsWith("#") || temp) { skip("TEMP TABLE " + n.name); return end; }
+      const plain = s => /^(?:dbo|public)?$/i.test(s) ? "" : s;
+      if (named(n.name).some(x => same(plain(x.schema), plain(n.schema)))) { skip(`CREATE TABLE ${n.name} ×2`); return end; }
+      if (is(k[close], "PARTITION") && is(k[close + 1], "BY")) skip(`CREATE TABLE ${n.name} PARTITION BY`);
+      if (is(k[close], "INHERITS")) skip("INHERITS " + nameAt(k, close + 2).name);
+      const t = { name: n.name, schema: n.schema, exact: k[n.end - 1].t === "q", at: k[j].a, cols: [], pk: null, uks: [], uniques: [], indexes: [] };
+      for (const [a, b] of split(k, n.end + 1, close - 1)) item(t, a, b);
+      const c = seek(k, close, end, "COMMENT"), v = c < 0 ? null : k[punct(k[c + 1], "=") ? c + 2 : c + 1];
+      if (v && (v.t === "s" || v.dq)) t.note = v.v;
+      if (t.cols.length) { tables.push(t); register(t); } else skip("CREATE TABLE " + n.name);
+      return end;
+    }
+
+    // Renames (to = new name) or removes (to = null) a column everywhere the script already used it.
+    function moveCol(t, name, to, exact) {
+      const swap = list => to === null ? list : list.map(c => typeof c === "string" && same(c, name) ? to : c), uses = list => list.some(c => typeof c === "string" && same(c, name));
+      const c = colOf(t, name);
+      if (!c) return skip(`ALTER TABLE ${t.name} ${to === null ? "DROP" : "RENAME"} COLUMN ${name}`);
+      if (to === null) t.cols.splice(t.cols.indexOf(c), 1); else { c.name = to; c.exact = !!exact; }
+      if (t.pk && uses(t.pk.cols)) t.pk = to === null ? null : { ...t.pk, cols: swap(t.pk.cols) };
+      t.uniques = t.uniques.filter(g => to !== null || !uses(g.cols)).map(g => ({ ...g, cols: swap(g.cols) }));
+      t.uks = t.uks.filter(g => to !== null || !uses(g)).map(swap);
+      t.indexes = t.indexes.filter(x => to !== null || !uses(x.cols)).map(x => ({ ...x, cols: swap(x.cols) }));
+      for (let i = fks.length; i--;) {
+        const own = fks[i].from === t, far = find(fks[i].toSchema || fks[i].from.schema, fks[i].toTable) === t;
+        if (to === null && ((own && uses(fks[i].cols)) || (far && uses(fks[i].toCols)))) { fks.splice(i, 1); continue; }
+        if (own) fks[i].cols = swap(fks[i].cols);
+        if (far) fks[i].toCols = swap(fks[i].toCols);
+      }
+    }
+    function dropTable(j) {
+      const end = stmtEnd(j);
+      if (is(k[j], "IF")) j += 2;
+      for (const [a] of split(k, j, end)) {
+        const n = nameAt(k, a), t = find(n.schema, n.name);
+        if (t) { tables.splice(tables.indexOf(t), 1); forget(t); for (let i = fks.length; i--;) if (fks[i].from === t) fks.splice(i, 1); }
+      }
+      return end;
+    }
+    // Statements without ";" (T-SQL): the ALTER also ends where another statement starts.
+    function alterEnd(j) {
+      const end = stmtEnd(j), OBJECTS = ["TABLE", "VIEW", "INDEX", "PROCEDURE", "PROC", "FUNCTION", "TRIGGER", "SEQUENCE", "SCHEMA", "DATABASE", "TYPE"];
+      for (let i = j + 1; i < end; i++) {
+        if (punct(k[i], "(")) { i = closeAt(k, i) - 1; continue; }
+        const p = k[i - 1];
+        if (punct(p, ",") || is(p, "ON", "ADD", "COLUMN", "DROP", "ALTER", "MODIFY", "CHANGE", "CONSTRAINT", "PARTITION", "INDEX", "KEY", "TO", "RENAME")) continue;
+        if (is(k[i], "UPDATE", "DELETE", "SELECT", "PRINT", "DECLARE", "BEGIN", "END", "ELSE", "IF", "MERGE", "RAISERROR", "THROW", "RETURN", "WHILE", "COMMIT", "GRANT", "TRUNCATE")) return i;
+        if (is(k[i], "DROP") && is(k[i + 1], ...OBJECTS)) return i;
+        if (is(k[i], "SET") && (/^@/.test(k[i + 1]?.v) || is(k[i + 1], "ANSI_NULLS", "ANSI_PADDING", "ANSI_WARNINGS", "QUOTED_IDENTIFIER", "IDENTITY_INSERT", "NOCOUNT", "XACT_ABORT", "ARITHABORT"))) return i;
+      }
+      return end;
+    }
+
+    // Storage, ownership and trigger options: nothing a diagram would show.
+    const QUIET = ["OWNER", "SET", "ENABLE", "DISABLE", "VALIDATE", "CONVERT", "ORDER", "DEFAULT", "CHARACTER", "CHARSET", "COLLATE", "ENGINE", "REPLICA", "CLUSTER", "ATTACH", "DETACH", "NO", "FORCE", "SWITCH", "REBUILD", "CHECK", "NOCHECK", "RESET", "WITHOUT", "AUTO_INCREMENT", "ALGORITHM", "LOCK", "ROW_FORMAT", "NOT"];
+    const VERBS = ["ADD", "ALTER", "MODIFY", "CHANGE", "DROP", "RENAME"];
+
+    function alterColumn(t, verb, x, y) {
+      const c = colOf(t, k[x]?.v), at = verb === "CHANGE" ? x + 1 : x, [p, q] = [k[x + 1], k[x + 2]];
+      if (!c) return skip(`ALTER TABLE ${t.name} ${verb} ${k[x]?.v ?? ""}`);
+      const retype = from => { const d = column(k, src, from, y).col; delete c.enum; delete c.typeSchema; delete c.typeExact; for (const key of ["type", "typeSchema", "typeExact", "enum"]) if (key in d) c[key] = d[key]; };
+      if (verb === "ALTER") {
+        if (is(p, "SET") && is(q, "DEFAULT")) { const d = defaultAt(k, src, x + 3, y); if (d.auto) { c.auto = true; if (d.seq) c.seq = d.seq; } else c.def = d.def; return; }
+        if (is(p, "DROP")) { if (is(q, "DEFAULT")) delete c.def; else if (is(q, "NOT")) c.notNull = c.pk; else if (is(q, "IDENTITY")) c.auto = false; return; }
+        if (is(p, "SET") && is(q, "NOT")) { c.notNull = true; return; }
+        if (is(p, "TYPE")) return retype(x + 1);
+        if (is(p, "SET") && is(q, "DATA")) return retype(x + 3);
+        if (is(p, "ADD") && is(q, "GENERATED")) { c.auto = true; if (is(k[x + 3], "ALWAYS")) c.always = true; return; }
+        if (is(p, "SET", "RESET", "ADD")) return;
+      }
+      if (y - at < 2) return;
+      const d = column(k, src, at, y).col;
+      if (verb === "CHANGE" && !same(d.name, c.name)) moveCol(t, c.name, d.name, d.exact);
+      if (d.type === "any") { d.type = c.type; if (c.enum) d.enum = c.enum; } else { delete c.enum; delete c.typeSchema; delete c.typeExact; }
+      Object.assign(c, d, { name: verb === "CHANGE" ? d.name : c.name, exact: c.exact, at: c.at, pk: c.pk, uk: c.uk, auto: c.auto || d.auto, notNull: c.pk || d.notNull });
+    }
+
+    function alterTable(j) {
+      while (is(k[j], "IF", "EXISTS", "ONLY")) j++;
+      const n = nameAt(k, j), end = alterEnd(n.end), t = find(n.schema, n.name);
+      let from = n.end, last = "";
+      if (is(k[from], "WITH")) from += 2;
+      for (const [a0, b] of split(k, from, end)) {
+        let a = a0, verb = is(k[a], ...VERBS) ? k[a++].u : "";
+        // T-SQL: "ADD a int, b int" and "DROP COLUMN a, b" name the verb once.
+        if (!verb && last === "ADD" && (is(k[a], "CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN") || (is(k[a], "CHECK", "DEFAULT") && !punct(k[a + 1], "=")) || (isName(k[a]) && isName(k[a + 1]) && !is(k[a], ...QUIET, "COMMENT")))) verb = "ADD";
+        if (!verb && last === "DROP" && isName(k[a]) && b - a === 1) verb = "DROP";
+        if (!verb && is(k[a], "COMMENT") && t) { const v = k[punct(k[a + 1], "=") ? a + 2 : a + 1]; if (v?.t === "s" || v?.dq) t.note = v.v; continue; }
+        last = verb;
+        if (!verb) { if (isName(k[a]) && !is(k[a], ...QUIET)) skip(`ALTER TABLE ${n.name} ${k[a].v}`); continue; }
+        if (!t) { skip("ALTER TABLE " + n.name); continue; }
+        const column1 = is(k[a], "COLUMN"); if (column1) a++;
+        while (is(k[a], "IF", "NOT", "EXISTS")) a++;
+        if (is(k[a], "PARTITION")) continue;
+        if (verb === "DROP") {
+          if (!column1 && is(k[a], "CONSTRAINT", "INDEX", "KEY", "PRIMARY", "FOREIGN", "CHECK")) { skip(`ALTER TABLE ${n.name} DROP ${k[a].u}`); last = ""; }
+          else for (const [x] of punct(k[a], "(") ? split(k, a + 1, closeAt(k, a) - 1) : [[a]]) if (isName(k[x])) moveCol(t, k[x].v, null);
           continue;
         }
-        if (/^(?:CONSTRAINT|INDEX|KEY|CHECK|FULLTEXT|SPATIAL)\b/i.test(line)) continue;
-        const cm = /^([\["`]?[\w$]+[\]"`]?)\s+([A-Za-z0-9_]+(?:\s*\([^)]+\))?(?:\s+WITH(?:OUT)?\s+TIME\s+ZONE|\s+VARYING)?)/i.exec(line);
-        if (!cm) continue;
-        const cname = cleanIdent(cm[1]), type = cm[2].trim().replace(/\s+/g, " ");
-        const pk = /\bPRIMARY\s+KEY\b/i.test(line);
-        const uk = /\bUNIQUE\b/i.test(line);
-        const notNull = /\bNOT\s+NULL\b/i.test(line) || pk;
-        if (pk) pkCols.add(cname);
-        if (uk) ukCols.add(cname);
-        const refM = /\bREFERENCES\s+((?:[\["`]?[\w$]+[\]"`]?\.)?[\["`]?[\w$]+[\]"`]?)\s*(?:\(([^)]+)\))?/i.exec(line);
-        if (refM) fks.push({ fromTable: name, fromCol: cname, toTable: cleanTable(refM[1]), toCol: cleanIdent(refM[2]) });
-        const inM = /\bCHECK\s*\(+\s*[\["`]?[\w$]+[\]"`]?\s+IN\s*\(([^)]*)\)/i.exec(line);
-        cols.push({ name: cname, type, notNull, pk, uk, ...(inM && { in: inM[1] }), ...(/\b(?:IDENTITY|AUTO_INCREMENT|AUTOINCREMENT|GENERATED|(?:BIG|SMALL)?SERIAL)\b/i.test(line) && { auto: true }), ...((/^AS\b/i.test(type) || /\bGENERATED\s+ALWAYS\s+AS\s*\(/i.test(line)) && { calc: true }) });
+        if (verb === "RENAME") {
+          if (is(k[a], "TO", "AS")) { const to = nameAt(k, a + 1).name; for (const f of fks) if (find(f.toSchema || f.from.schema, f.toTable) === t) f.toTable = to; forget(t); t.name = to; t.exact = k[a + 1]?.t === "q"; register(t); }
+          else if (is(k[a + 1], "TO") && k[a + 2]) moveCol(t, k[a].v, k[a + 2].v, k[a + 2].t === "q");
+          continue;
+        }
+        for (const [x, y] of punct(k[a], "(") ? split(k, a + 1, closeAt(k, a) - 1) : [[a, b]]) if (verb === "ADD") item(t, x, y); else alterColumn(t, verb, x, y);
       }
-      for (const c of cols) {
-        if (pkCols.has(c.name)) { c.pk = true; c.notNull = true; }
-        if (ukCols.has(c.name)) c.uk = true;
-      }
-      tables.push({ name, cols, uks });
+      return end;
     }
-    // REFERENCES parent without a column = its primary key.
-    for (const f of fks) if (!f.toCol) { f.toCol = tables.find(t => t.name === f.toTable)?.cols.find(c => c.pk)?.name || "id"; if (f.toCols) f.toCols[0] = f.toCol; }
-    const fkSet = new Set(fks.map(f => f.fromTable + "." + f.fromCol));
-    for (const t of tables) for (const c of t.cols) c.fk = fkSet.has(t.name + "." + c.name);
-    return { tables, fks };
+
+    function createIndex(j, unique, clustered) {
+      while (is(k[j], "CONCURRENTLY", "IF", "NOT", "EXISTS")) j++;
+      const name = is(k[j], "ON") ? "" : nameAt(k, j).name, on = is(k[j], "ON") ? j : nameAt(k, j).end;
+      if (!is(k[on], "ON")) return stmtEnd(j);
+      const n = nameAt(k, is(k[on + 1], "ONLY") ? on + 2 : on + 1), t = find(n.schema, n.name);
+      let o = n.end, using = ""; if (is(k[o], "USING")) { using = String(k[o + 1]?.v || "").toLowerCase(); o += 2; }
+      const end = stmtEnd(o);
+      if (!t || !punct(k[o], "(")) { skip("INDEX " + name); return end; }
+      // A partial index is unique only for some rows, DBML cannot say so.
+      const close = closeAt(k, o), partial = seek(k, close, end, "WHERE") >= 0;
+      if (partial) skip(`INDEX ${name} WHERE …`);
+      if (seek(k, close, end, "INCLUDE") >= 0) skip(`INDEX ${name} INCLUDE …`);
+      const items = split(k, o + 1, close - 1).map(([a, b]) => indexItem(k, src, a, b)), any = key => items.some(x => x[key]) && { [key]: items.map(x => x[key]) };
+      const more = { ...indexTail(k, src, close, end), ...(partial && { partialUnique: unique }), ...any("desc"), ...any("ops"), ...any("nulls"), ...(using && using !== "btree" && { using }), ...(clustered && { clustered }) };
+      add(t, "index", { name, unique: unique && !partial, cols: columns(k, src, o + 1, close - 1), more });
+      return end;
+    }
+
+    // COMMENT ON TABLE / COLUMN … IS '…'
+    function comment(j) {
+      const end = stmtEnd(j + 1), kind = k[j]?.u, text = k[end - 1];
+      if (text?.t !== "s") return end;
+      if (kind === "TABLE") { const n = nameAt(k, j + 1), t = find(n.schema, n.name); if (t) t.note = text.v; }
+      if (kind === "COLUMN") { const path = k.slice(j + 1, end).filter(isName).filter(x => !is(x, "IS")).map(x => x.v), c = path.length > 1 && find(path.at(-3) || "", path.at(-2)); if (c && colOf(c, path.at(-1))) colOf(c, path.at(-1)).note = text.v; }
+      return end;
+    }
+    // SQL Server: sp_addextendedproperty MS_Description
+    function extended(j) {
+      const end = stmtEnd(j), args = {}, list = [];
+      for (const [a, b] of split(k, j, end)) { const own = /^@/.test(k[a].v) && punct(k[a + 1], "="), v = k[own ? a + 2 : a], text = v?.t === "s" ? v.v : ""; if (own) args[k[a].v.toLowerCase()] = text; else list.push(text); }
+      const g = (key, i) => args[key] ?? list[i];
+      if (g("@name", 0) !== "MS_Description" || !same(g("@level1type", 4), "TABLE")) return end;
+      const t = find(g("@level0name", 3) || "", g("@level1name", 5)), col = g("@level2name", 7), c = t && col && colOf(t, col);
+      if (c) c.note = g("@value", 1); else if (t && !col && !g("@level2type", 6)) t.note = g("@value", 1); else skip("sp_addextendedproperty");
+      return end;
+    }
+
+    for (let i = 0; i < k.length;) {
+      if (is(k[i], "CREATE")) {
+        let j = i + 1; const flags = new Set();
+        while (is(k[j], ...FLAGS)) flags.add(k[j++].u);
+        if (is(k[j], "TABLE")) i = createTable(j + 1, flags.has("TEMP") || flags.has("TEMPORARY"));
+        else if (is(k[j], "INDEX")) i = createIndex(j + 1, flags.has("UNIQUE"), flags.has("CLUSTERED"));
+        else if (k.slice(j, j + 3).some(x => is(x, "INDEX")) && is(k[j], "COLUMNSTORE", "PRIMARY", "XML")) { const x = seek(k, j, j + 3, "INDEX"); skip(`${raw(k, src, j, x)} INDEX ${nameAt(k, x + 1).name}`); i = stmtEnd(x); }
+        else if (is(k[j], "TYPE")) { const n = nameAt(k, j + 1), o = n.end + 2; if (is(k[n.end + 1], "ENUM") && punct(k[o], "(")) enums.push({ name: n.name, schema: n.schema, ...(k[n.end - 1].t === "q" && { exact: true }), values: k.slice(o, closeAt(k, o)).filter(x => x.t === "s").map(x => x.v) }); else skip("TYPE " + n.name); i = stmtEnd(n.end); }
+        else {
+          // MySQL writes DEFINER = … / ALGORITHM = … / SQL SECURITY … first.
+          const what = is(k[j], ...OTHERS) ? k[j] : is(k[j], "DEFINER", "ALGORITHM", "SQL") ? k.slice(j, j + 16).find(x => is(x, ...OTHERS)) : null;
+          if (what) skip(what.u === "PROC" ? "PROCEDURE" : what.u);
+          i = j + 1;
+        }
+        i = Math.max(i, j);
+      } else if (is(k[i], "ALTER") && is(k[i + 1], "TABLE")) i = alterTable(i + 2);
+      else if (is(k[i], "DROP") && is(k[i + 1], "TABLE")) i = dropTable(i + 2);
+      else if (is(k[i], "COMMENT") && is(k[i + 1], "ON")) i = comment(i + 2);
+      else if (is(k[i], "EXEC", "EXECUTE")) { const n = nameAt(k, i + 1); i = same(n.name, "sp_addextendedproperty") ? extended(n.end) : Math.max(n.end, i + 1); }
+      else i++;
+    }
+
+    const out = [];
+    for (const f of fks) {
+      const to = find(f.toSchema || f.from.schema, f.toTable) || (f.toSchema ? null : named(f.toTable)[0]);
+      const pk = to ? to.cols.filter(c => c.pk).map(c => c.name) : [];
+      const toCols = (f.toCols.length ? f.toCols : pk.length ? pk : ["id"]).map(n => (to && colOf(to, n)?.name) || n), cols = f.cols.map(n => colOf(f.from, n)?.name || n);
+      out.push({ name: f.name, fromTable: f.from.name, fromSchema: f.from.schema, fromCol: cols[0], fromCols: cols, toTable: to?.name || f.toTable, toSchema: to ? to.schema : f.toSchema, toCol: toCols[0], toCols, ...(to ? {} : { outside: true }), ...(f.onDelete && { onDelete: f.onDelete }), ...(f.onUpdate && { onUpdate: f.onUpdate }), ...(f.defer && { defer: f.defer }) });
+      cols.forEach(n => { const c = colOf(f.from, n); if (c) c.fk = true; });
+    }
+    for (const t of tables) for (const c of t.cols) c.fk = !!c.fk;
+    return { tables, fks: out, enums, skipped: [...skipped].map(([w, n]) => n > 1 ? `${w} ×${n}` : w) };
   }
+  return { parse };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlScript };
+// Parsed SQL DDL (SqlDdlScript) → DBML text; dropped lists what DBML could not take (e.g. a foreign key to a table that is not in the script).
+const SqlDdlToDbml = (() => {
+  const RESERVED = new Set(["note", "indexes", "ref", "table", "enum", "project", "tablegroup", "checks", "as"]);
+  const id = s => /^[A-Za-z_]\w*$/.test(s) && !RESERVED.has(s.toLowerCase()) ? s : `"${String(s).replace(/"/g, "'")}"`;
+  const str = s => `'${String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\s*\r?\n\s*/g, " ")}'`;
+  const tick = s => "`" + String(s).replace(/`/g, "'") + "`";
+  const DEFAULT_SCHEMA = /^(?:|dbo|public)$/i;
+
+  function write(schema) {
+    const dropped = [], lines = [], enumNames = new Set(), all = schema.enums || [];
+    // Schema names stay only when the script really has more than one.
+    const seen = new Set(schema.tables.map(t => DEFAULT_SCHEMA.test(t.schema || "") ? "" : t.schema.toLowerCase())), many = seen.size > 1;
+    const full = (s, name) => many && !DEFAULT_SCHEMA.test(s || "") ? `${id(s)}.${id(name)}` : id(name);
+
+    const addEnum = (name, values) => { enumNames.add(name.toLowerCase()); lines.push(`Enum ${id(name)} {`, ...[...new Set(values)].map(v => "  " + (/^[A-Za-z_]\w*$/.test(v) ? v : `"${v.replace(/"/g, "'")}"`)), "}", ""); };
+    const low = s => String(s || "").toLowerCase(), twins = e => all.some(x => x !== e && low(x.name) === low(e.name) && low(x.schema) !== low(e.schema) && x.values.join("\n") !== e.values.join("\n"));
+    const enumName = e => twins(e) && e.schema ? `${e.schema}_${e.name}` : e.name;
+    for (const e of all) if (e.values.length && !enumNames.has(low(enumName(e)))) addEnum(enumName(e), e.values);
+
+    const typeOf = (t, c) => {
+      if (c.enum?.length) { const name = `${t.name}_${c.name}`; if (!enumNames.has(name.toLowerCase())) addEnum(name, c.enum); return id(name); }
+      const named = all.filter(e => low(e.name) === low(c.type)), known = named.find(e => low(e.schema) === low(c.typeSchema)) || named[0];
+      if (known) return id(enumName(known));
+      const type = (c.typeExact ? c.type : c.type.replace(/'[^']*'|[^']+/g, m => m[0] === "'" ? m : m.toLowerCase())).replace(/^(big|small)?serial\d?$/, (m, k) => (k || "") + "int");
+      return /^[a-z_]\w*(?:\((?:\d+|max)(?:,-?\d+)?\))?$/.test(type) ? type : `"${type.replace(/"/g, "'")}"`;
+    };
+    const defOf = d => d.kind === "string" ? str(d.v) : d.kind === "expr" ? tick(d.v) : d.v;
+
+    for (const t of schema.tables) {
+      const body = [];
+      for (const c of t.cols) {
+        if (c.calc) dropped.push(`${t.name}.${c.name} = …`);
+        const attrs = [c.pk && "pk", c.auto && "increment", c.notNull && !c.pk && "not null", c.uk && !c.pk && "unique", c.def && `default: ${defOf(c.def)}`, c.note && `note: ${str(c.note)}`].filter(Boolean);
+        body.push(`  ${id(c.name)} ${typeOf(t, c)}${attrs.length ? ` [${attrs.join(", ")}]` : ""}`);
+      }
+      const own = new Set(t.cols.map(c => c.name)), groups = [...(t.uks || []).filter(g => g.length > 1).map(g => ({ cols: g, unique: true })), ...(t.indexes || [])];
+      const idx = groups.filter(x => x.cols.length && x.cols.every(c => typeof c !== "string" || own.has(c)));
+      for (const x of groups) if (!idx.includes(x)) dropped.push(`INDEX ${t.name}(${x.cols.map(c => c.expr || c).join(", ")})`);
+      if (idx.length) body.push("", "  indexes {", ...idx.map(x => {
+        const cols = x.cols.map(c => typeof c === "string" ? id(c) : tick(c.expr)), set = [x.unique && "unique", x.name && `name: ${str(x.name)}`].filter(Boolean);
+        return `    ${cols.length > 1 ? `(${cols.join(", ")})` : cols[0]}${set.length ? ` [${set.join(", ")}]` : ""}`;
+      }), "  }");
+      if (t.note) body.push("", `  Note: ${str(t.note)}`);
+      lines.push(`Table ${full(t.schema, t.name)} {`, ...body, "}", "");
+    }
+
+    const refs = new Set();
+    for (const f of schema.fks) {
+      if (f.outside || !f.fromCols.length || f.fromCols.length !== f.toCols.length) { dropped.push(`FK ${f.fromTable}(${f.fromCols.join(", ")}) → ${f.toTable}`); continue; }
+      const end = (s, t, cols) => `${full(s, t)}.${cols.length > 1 ? `(${cols.map(id).join(", ")})` : id(cols[0])}`;
+      const set = [f.onDelete && `delete: ${f.onDelete}`, f.onUpdate && `update: ${f.onUpdate}`].filter(Boolean);
+      refs.add(`Ref: ${end(f.fromSchema, f.fromTable, f.fromCols)} > ${end(f.toSchema, f.toTable, f.toCols)}${set.length ? ` [${set.join(", ")}]` : ""}`);
+    }
+    return { text: [...lines, ...refs].join("\n").trim() + "\n", dropped };
+  }
+  return { write };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlToDbml };
+// Parsed SQL DDL (SqlDdlScript) → Mermaid erDiagram, DBML, and Go / TypeScript / C# / Java structs.
+const SqlDdlPure = (() => {
+  const pascal = s => String(s || "").replace(/[^a-zA-Z0-9]+/g, " ").trim().split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : "").join("") || "Entity";
+  const camel = s => { const p = pascal(s); return p ? p[0].toLowerCase() + p.slice(1) : p; };
 
   function toMermaid(schema) {
     const out = ["erDiagram"];
     for (const t of schema.tables) {
       out.push("  " + t.name.replace(/\W+/g, "_") + " {");
       for (const c of t.cols) {
-        const typ = c.type.replace(/\s+/g, "_").replace(/[(),]/g, "");
+        const typ = c.type.replace(/^(enum|set)\(.*$/i, "$1").replace(/\[\]/g, "_array").replace(/\s+/g, "_").replace(/[(),]/g, "");
         const keys = [c.pk && "PK", c.fk && "FK", !c.pk && c.uk && "UK"].filter(Boolean).join(",");
         out.push("    " + typ + " " + c.name.replace(/\W+/g, "_") + (keys ? " " + keys : ""));
       }
@@ -25471,19 +26968,7 @@ const SqlDdlPure = (() => {
     return out.join("\n") + "\n";
   }
 
-  function toDbml(schema) {
-    const out = [];
-    for (const t of schema.tables) {
-      out.push("Table " + t.name + " {");
-      for (const c of t.cols) {
-        const attrs = [c.pk && "pk", c.notNull && !c.pk && "not null", c.uk && !c.pk && "unique"].filter(Boolean);
-        out.push("  " + c.name + " " + c.type.toLowerCase() + (attrs.length ? " [" + attrs.join(", ") + "]" : ""));
-      }
-      out.push("}", "");
-    }
-    for (const f of schema.fks) out.push("Ref: " + f.fromTable + "." + f.fromCol + " > " + f.toTable + "." + f.toCol);
-    return out.join("\n").trim() + "\n";
-  }
+  const toDbml = schema => SqlDdlToDbml.write(schema).text;
 
   function mapType(sqlType, lang) {
     const t = String(sqlType || "").toLowerCase();
@@ -25530,7 +27015,7 @@ const SqlDdlPure = (() => {
     return out.join("\n").trim() + "\n";
   }
 
-  return { parse, toMermaid, toDbml, toStructs };
+  return { parse: SqlDdlScript.parse, toMermaid, toDbml, toStructs };
 })();
 // SQL DDL → ERD (Mermaid / DBML) & Struct (TS / Go / C# / Java) op + 1-click ERD button from SQLite databases in PvSql.
 const SqlDdlOp = (() => {
@@ -25549,7 +27034,7 @@ const SqlDdlOp = (() => {
     const schema = SqlDdlPure.parse(text);
     if (!schema.tables.length) throw new Error(T("Không tìm thấy câu lệnh CREATE TABLE nào."));
     const out = generate(schema, target);
-    return { text: out, view: { kind: "sql-erd", srcId: c.id, target, schema, text: out }, notes: [T("{t} bảng · {f} khoá ngoại.", { t: schema.tables.length, f: schema.fks.length })] };
+    return { text: out, view: { kind: "sql-erd", srcId: c.id, target, schema, text: out }, notes: [T("{t} bảng · {f} khoá ngoại.", { t: schema.tables.length, f: schema.fks.length }), ...(schema.skipped.length ? [T("⚠ Không chuyển được: {list}", { list: schema.skipped.slice(0, 8).join(" · ") })] : [])] };
   }
 
   function openMermaidTab(mermaidText, name = "schema-erd.mmd") {
@@ -25734,122 +27219,6 @@ const PvSlides = (() => {
   }
 
   return { create, run, splitSlides };
-})();
-// Pure 3-way diff & merge (diff3 style): compares Ours and Theirs against a common Base using Myers line diff.
-// Returns hunks { kind: "eq" | "ours" | "theirs" | "both-same" | "conflict", base, ours, theirs } and helper to render merged text.
-const ThreeWayPure = (() => {
-  const split = text => {
-    const s = String(text || "").replace(/\r\n/g, "\n");
-    return s.length ? s.split("\n") : [];
-  };
-
-  // Diff ops of one side → edits[baseIdx] = { keep, ins[] added before that base line }, plus a trailing slot. Lines replacing deleted ones sit on the first deleted line, so the next unchanged line stays free.
-  function editsFromOps(base, side, ops) {
-    const edits = [];
-    for (let i = 0; i <= base.length; i++) edits.push({ keep: true, ins: [] });
-    let at = 0, bi = 0;
-    for (const op of ops) {
-      if (op.op === "eq") at = bi = op.a + 1;
-      else if (op.op === "del") { edits[op.a].keep = false; bi = op.a + 1; }
-      else {
-        if (bi === at || edits[at].keep) at = bi;
-        edits[at].ins.push(side[op.b]);
-      }
-    }
-    return edits;
-  }
-
-  // Not push(...list): a list over ~100k lines overflows the call stack.
-  const add = (to, list) => { for (const l of list) to.push(l); };
-  const arrEq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-
-  // diffFn(arrA, arrB) → ops from SeqDiff.diff
-  function merge(baseText, oursText, theirsText, diffFn) {
-    const base = split(baseText), ours = split(oursText), theirs = split(theirsText);
-    const opsO = diffFn(base, ours);
-    const opsT = diffFn(base, theirs);
-    if (!opsO || !opsT) {
-      return {
-        overflow: true,
-        conflicts: 1,
-        hunks: [{ id: 0, kind: "conflict", base, ours, theirs, pick: "ours" }],
-      };
-    }
-    const eO = editsFromOps(base, ours, opsO);
-    const eT = editsFromOps(base, theirs, opsT);
-
-    // Runs of changes end at a base line both sides keep; lines added right before that line belong to the run.
-    const hunks = [], n = base.length;
-    let i = 0, id = 0, gapDone = false;
-    const gap = k => !gapDone && (eO[k].ins.length > 0 || eT[k].ins.length > 0), line = k => k < n && !(eO[k].keep && eT[k].keep);
-    while (i < n || gap(n)) {
-      if (i < n && !gap(i) && !line(i)) {
-        const start = i;
-        do { i++; gapDone = false; } while (i < n && !gap(i) && !line(i));
-        const lines = base.slice(start, i);
-        hunks.push({ id: id++, kind: "eq", base: lines, ours: lines, theirs: lines, pick: "base" });
-        continue;
-      }
-      const bLines = [], oLines = [], tLines = [];
-      let changedO = false, changedT = false;
-      for (;;) {
-        if (gap(i)) {
-          if (eO[i].ins.length) { add(oLines, eO[i].ins); changedO = true; }
-          if (eT[i].ins.length) { add(tLines, eT[i].ins); changedT = true; }
-        }
-        gapDone = true;
-        if (!line(i)) break;
-        bLines.push(base[i]);
-        if (eO[i].keep) oLines.push(base[i]); else changedO = true;
-        if (eT[i].keep) tLines.push(base[i]); else changedT = true;
-        i++;
-        gapDone = false;
-      }
-
-      let kind = "ours", pick = "ours";
-      if (!changedO) kind = pick = "theirs";
-      else if (changedT) {
-        if (arrEq(oLines, tLines)) kind = "both-same";
-        else kind = pick = "conflict";
-      }
-      hunks.push({ id: id++, kind, base: bLines, ours: oLines, theirs: tLines, pick });
-    }
-    return { overflow: false, hunks, conflicts: hunks.filter(h => h.kind === "conflict").length };
-  }
-
-  const chosen = h => h.pick === "both" ? [...h.ours, ...h.theirs] : h[h.pick] || null;
-
-  // Merged result as edits of the ours text (one CodeMirror transaction: cursor, bookmarks and untouched lines stay). Every conflict must be picked.
-  function changes(hunks, oursText) {
-    const lines = split(oursText), n = lines.length, starts = [0], out = [];
-    lines.forEach((l, i) => starts.push(starts[i] + l.length + 1));
-    const len = oursText.length;
-    let i = 0;
-    for (const h of hunks) {
-      const next = i + h.ours.length, neu = chosen(h);
-      if (!neu) throw new Error("unresolved conflict");
-      if (!arrEq(neu, h.ours)) {
-        const text = neu.join("\n");
-        if (h.ours.length && neu.length) out.push({ from: starts[i], to: starts[next] - 1, insert: text });
-        else if (neu.length) out.push(i < n ? { from: starts[i], to: starts[i], insert: text + "\n" } : { from: len, to: len, insert: (n ? "\n" : "") + text });
-        else out.push(next < n ? { from: starts[i], to: starts[next], insert: "" } : { from: Math.max(0, starts[i] - 1), to: len, insert: "" });
-      }
-      i = next;
-    }
-    return out;
-  }
-
-  function render(hunks, labels = { ours: "OURS", theirs: "THEIRS" }) {
-    const out = [];
-    for (const h of hunks) {
-      const lines = chosen(h);
-      if (lines) add(out, lines);
-      else { out.push("<<<<<<< " + labels.ours); add(out, h.ours); out.push("======="); add(out, h.theirs); out.push(">>>>>>> " + labels.theirs); }
-    }
-    return out.join("\n");
-  }
-
-  return { merge, changes, render };
 })();
 // Interactive 3-way Diff / Merge dialog: pick Base / Ours / Theirs from any open tab (or editable text), resolve conflicts per hunk, preview merged output, open as a new tab or copy.
 const ThreeWayMerge = (() => {
@@ -28550,7 +29919,7 @@ I18n.add({
   "JSON có khoá trùng tên trong một object.": "The JSON has a repeated key in one object.",
   "Cấu hình “{name}” do bản One Editor mới hơn lưu — đặt tên khác để không ghi đè.": "Settings “{name}” were saved by a newer One Editor — pick another name so they are not overwritten.",
 });
-document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 21: data generator, batch recipes, reconciliation. */\n.dg-info { flex:none; max-height:30%; overflow:auto; padding:0 12px; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.dg-info .rx-bad { margin:2px 0; } .dg-warn { color:var(--warn); margin:2px 0; }\n.dg-body { flex:1 1 auto; min-height:8em; overflow:auto; padding:6px 12px 12px; }\n.dg-table { border:1px solid var(--line); border-radius:6px; margin-bottom:8px; }\n.dg-table > summary { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:5px 8px; cursor:pointer; background:var(--panel); border-radius:6px; }\n.dg-table small { color:var(--muted); }\n.pv-dg input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }\n.dg-n { width:7em; } .dg-nul { width:4.5em; }\n.dg-scroll { overflow-x:auto; }\n.dg-grid { border-collapse:collapse; font-size:calc(12px * var(--ui-k, 1)); }\n.dg-grid th, .dg-grid td { padding:3px 8px; text-align:left; vertical-align:middle; border-top:1px solid var(--line); }\n.dg-col { white-space:nowrap; } .dg-col small { display:block; }\n.dg-params { display:flex; flex-wrap:wrap; gap:4px 8px; min-width:14em; }\n.dg-params label { white-space:nowrap; } .dg-params input { width:6em; } .dg-params .dg-p-items, .dg-params .dg-p-re, .dg-params .dg-p-v { width:14em; }\n.dg-sample { max-width:32em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:Consolas, \"Cascadia Mono\", monospace; color:var(--muted); }\n.dg-badrow { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n@media (max-width:640px) {\n  .pv-dg .tpl-opts label { width:auto; }\n  .dg-grid tr:first-child { display:none; }\n  .dg-grid, .dg-grid tbody, .dg-grid tr, .dg-grid td { display:block; }\n  .dg-grid tr { border-top:1px solid var(--line); padding:6px 0; } .dg-grid td { border:0; }\n  .dg-grid .dg-named { display:inline-flex; gap:6px; align-items:center; } .dg-named::before { content:attr(data-l); color:var(--muted); }\n  .dg-sample { max-width:100%; white-space:normal; overflow-wrap:anywhere; }\n  .pv-dg input, .pv-dg select { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; }\n}\n\ndialog.rb-dlg[open] { width:min(960px, calc(100vw - 16px)); max-height:90dvh; display:flex; flex-direction:column; gap:6px; padding:10px 12px; }\n.rb-dlg .tpl-opts { padding:0; } .rb-dlg .tpl-opts input { width:9em; }\n.rb-dlg .rpv-status.bad { color:var(--bad); }\n.rb-bar { width:100%; flex:none; }\n.rb-row { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; padding:4px 8px; border-bottom:1px solid color-mix(in srgb, var(--line) 50%, transparent); }\n.rb-path { flex:1 1 14em; min-width:0; overflow-wrap:anywhere; font-family:Consolas, \"Cascadia Mono\", monospace; font-size:calc(12px * var(--ui-k, 1)); }\n.rb-row small { color:var(--muted); } .rb-state { font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; color:var(--good); }\n.rb-row.bad .rb-state { color:var(--bad); flex-basis:100%; padding-left:26px; }\n.rb-skip { padding:2px 8px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.rb-pre { margin:4px 8px; padding:6px 8px; max-height:9em; overflow:auto; background:var(--code); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; }\n@media (max-width:640px) { .rb-dlg input[type=checkbox] { width:20px; height:20px; } .rb-dlg button { min-height:36px; } .rb-row { min-height:40px; } }\n\n.pv-rcn select, .pv-rcn .rcn-row input[type=text] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); max-width:15em; }\n.pv-rcn .tpl-opts { padding-bottom:4px; }\n.rcn-rows { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:4px 0 8px; }\n.rcn-row { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }\n.rcn-f { display:inline-flex; gap:4px; align-items:center; } .rcn-f span, .rcn-eq { color:var(--muted); }\n.rcn-tol { width:5em; } .rcn-map { width:16em; } .pv-rcn [aria-invalid=true] { border-color:var(--bad); }\n.pv-rcn .tc-chip small { color:var(--muted); font-weight:400; }\n.tc-chip.rcn-check, .tc-chip.rcn-left, .tc-chip.rcn-right { border-left:4px solid var(--bad); } .tc-chip.rcn-diff, .tc-chip.rcn-within { border-left:4px solid var(--warn); } .tc-chip.rcn-match { border-left:4px solid var(--good); }\n.rcn-open { border:0; background:none; padding:2px 4px; font:inherit; color:inherit; text-align:left; cursor:pointer; white-space:nowrap; }\n.tc-tab .tc-st small, .rcn-d { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); white-space:normal; }\ntr.rcn-check .rcn-open, tr.rcn-left .rcn-open, tr.rcn-right .rcn-open { color:var(--bad); } tr.rcn-diff .rcn-open, tr.rcn-within .rcn-open { color:var(--warn); } tr.rcn-match .rcn-open { color:var(--good); }\n.tc-tab td.rcn-near { background:color-mix(in srgb, var(--warn) 9%, transparent); } .pv-rcn td.rcn-bad { background:color-mix(in srgb, var(--bad) 12%, transparent); }\n.rcn-rowsof > td { padding:4px 8px 8px 24px !important; background:var(--code); }\n.pv-rcn .tc-grid { min-height:12em; }\n@media (max-width:640px) { .pv-rcn select, .pv-rcn .rcn-row input[type=text] { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; } .rcn-open { min-height:36px; } .rcn-row button { min-height:36px; min-width:36px; } }" }));
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* Phase 21: data generator, batch recipes, reconciliation. */\n.dg-info { flex:none; max-height:30%; overflow:auto; padding:0 12px; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.dg-info .rx-bad { margin:2px 0; } .dg-warn { color:var(--warn); margin:2px 0; }\n.dg-body { flex:1 1 auto; min-height:8em; overflow:auto; padding:6px 12px 12px; }\n.dg-table { border:1px solid var(--line); border-radius:6px; margin-bottom:8px; }\n.dg-table > summary { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:5px 8px; cursor:pointer; background:var(--panel); border-radius:6px; }\n.dg-table small { color:var(--muted); }\n.pv-dg input[type=number], .docx-dlg input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }\n.dg-n { width:7em; } .dg-nul { width:4.5em; }\n.dg-scroll { overflow-x:auto; }\n.dg-grid { border-collapse:collapse; font-size:calc(12px * var(--ui-k, 1)); }\n.dg-grid th, .dg-grid td { padding:3px 8px; text-align:left; vertical-align:middle; border-top:1px solid var(--line); }\n.dg-col { white-space:nowrap; } .dg-col small { display:block; }\n.dg-params { display:flex; flex-wrap:wrap; gap:4px 8px; min-width:14em; }\n.dg-params label { white-space:nowrap; } .dg-params input { width:6em; } .dg-params .dg-p-items, .dg-params .dg-p-re, .dg-params .dg-p-v { width:14em; }\n.dg-sample { max-width:32em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:Consolas, \"Cascadia Mono\", monospace; color:var(--muted); }\n.dg-badrow { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n@media (max-width:640px) {\n  .pv-dg .tpl-opts label { width:auto; }\n  .dg-grid tr:first-child { display:none; }\n  .dg-grid, .dg-grid tbody, .dg-grid tr, .dg-grid td { display:block; }\n  .dg-grid tr { border-top:1px solid var(--line); padding:6px 0; } .dg-grid td { border:0; }\n  .dg-grid .dg-named { display:inline-flex; gap:6px; align-items:center; } .dg-named::before { content:attr(data-l); color:var(--muted); }\n  .dg-sample { max-width:100%; white-space:normal; overflow-wrap:anywhere; }\n  .pv-dg input, .pv-dg select { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; }\n}\n\ndialog.rb-dlg[open] { width:min(960px, calc(100vw - 16px)); max-height:90dvh; display:flex; flex-direction:column; gap:6px; padding:10px 12px; }\n.rb-dlg .tpl-opts { padding:0; } .rb-dlg .tpl-opts input { width:9em; }\n.rb-dlg .rpv-status.bad { color:var(--bad); }\n.rb-bar { width:100%; flex:none; }\n.rb-row { display:flex; flex-wrap:wrap; gap:2px 10px; align-items:center; padding:4px 8px; border-bottom:1px solid color-mix(in srgb, var(--line) 50%, transparent); }\n.rb-path { flex:1 1 14em; min-width:0; overflow-wrap:anywhere; font-family:Consolas, \"Cascadia Mono\", monospace; font-size:calc(12px * var(--ui-k, 1)); }\n.rb-row small { color:var(--muted); } .rb-state { font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; color:var(--good); }\n.rb-row.bad .rb-state { color:var(--bad); flex-basis:100%; padding-left:26px; }\n.rb-skip { padding:2px 8px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; }\n.rb-pre { margin:4px 8px; padding:6px 8px; max-height:9em; overflow:auto; background:var(--code); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; font:calc(12px * var(--ui-k, 1))/1.4 Consolas, \"Cascadia Mono\", monospace; }\n@media (max-width:640px) { .rb-dlg input[type=checkbox] { width:20px; height:20px; } .rb-dlg button { min-height:36px; } .rb-row { min-height:40px; } }\n\n.pv-rcn select, .pv-rcn .rcn-row input[type=text] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); max-width:15em; }\n.pv-rcn .tpl-opts { padding-bottom:4px; }\n.rcn-rows { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:4px 0 8px; }\n.rcn-row { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }\n.rcn-f { display:inline-flex; gap:4px; align-items:center; } .rcn-f span, .rcn-eq { color:var(--muted); }\n.rcn-tol { width:5em; } .rcn-map { width:16em; } .pv-rcn [aria-invalid=true] { border-color:var(--bad); }\n.pv-rcn .tc-chip small { color:var(--muted); font-weight:400; }\n.tc-chip.rcn-check, .tc-chip.rcn-left, .tc-chip.rcn-right { border-left:4px solid var(--bad); } .tc-chip.rcn-diff, .tc-chip.rcn-within { border-left:4px solid var(--warn); } .tc-chip.rcn-match { border-left:4px solid var(--good); }\n.rcn-open { border:0; background:none; padding:2px 4px; font:inherit; color:inherit; text-align:left; cursor:pointer; white-space:nowrap; }\n.tc-tab .tc-st small, .rcn-d { display:block; color:var(--muted); font-size:calc(11px * var(--ui-k, 1)); white-space:normal; }\ntr.rcn-check .rcn-open, tr.rcn-left .rcn-open, tr.rcn-right .rcn-open { color:var(--bad); } tr.rcn-diff .rcn-open, tr.rcn-within .rcn-open { color:var(--warn); } tr.rcn-match .rcn-open { color:var(--good); }\n.tc-tab td.rcn-near { background:color-mix(in srgb, var(--warn) 9%, transparent); } .pv-rcn td.rcn-bad { background:color-mix(in srgb, var(--bad) 12%, transparent); }\n.rcn-rowsof > td { padding:4px 8px 8px 24px !important; background:var(--code); }\n.pv-rcn .tc-grid { min-height:12em; }\n@media (max-width:640px) { .pv-rcn select, .pv-rcn .rcn-row input[type=text] { font-size:calc(16px * var(--ui-k, 1)); min-height:36px; } .rcn-open { min-height:36px; } .rcn-row button { min-height:36px; min-width:36px; } }" }));
 // Data generator engine, pure (node test; also runs in a Blob Worker): every cell depends only on (seed, table, column, row), so the batch size never changes the data and a foreign key is the parent's own key cell.
 // spec: { seed, base "yyyy-mm-dd", err %, tables: [{ name, n, keys: [[column]], cols: [{ name, rule, p, nul %, req, uniq, max, num, omit, auto }] }] }.
 function dataGenFactory(F) {
@@ -29063,6 +30432,12 @@ const DataGenOp = (() => {
     StatusBar.msg(T("✔ Đã xuất {n} dòng, {k} file.", { n: I18n.num(r.rows), k: r.files.length }) + (r.bad ? " " + T("{n} dòng cố ý sai ghi trong errors.csv.", { n: I18n.num(r.bad) }) : ""), "good");
   }
 
+  // One sheet per table, plus the deliberate mistakes.
+  async function exportXlsx(srcId) {
+    const src = Docs.get(srcId), spec = specOf(srcId);
+    await XlsxOut.save(baseName(src) + "-data", async () => (await make(srcId, spec, { format: "jsonl", batch: opts(srcId).batch })).files.map(f => f.report ? { name: "errors", lang: "CSV", blob: f.blob } : { name: spec.tables[f.table].name, lang: "JSONL", blob: f.blob, cols: spec.tables[f.table].cols.map(c => c.name) }), () => worker?.stop());
+  }
+
   // The shown table as a CSV tab plus a starter template on "template-fill": value rules stay here, the wording lives in the template.
   async function toTemplate(srcId) {
     const src = Docs.get(srcId), o = opts(srcId), spec = specOf(srcId), at = Math.max(0, spec.tables.findIndex(t => t.name === o.show)), t = spec.tables[at];
@@ -29082,7 +30457,7 @@ const DataGenOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link cấu trúc + quy tắc sinh ({n} ký tự).", { n }));
   }
 
-  return { run, save, rule, exportAll, toTemplate, share, issue, stop: () => worker?.stop(), onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return exporting; } };
+  return { run, save, rule, exportAll, exportXlsx, toTemplate, share, issue, stop: () => worker?.stop(), onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return exporting; } };
 })();
 
 // Pane: seed · base date · % wrong rows · format, one box per table (row count, a rule per column with its parameters and 3 sample values), then the wrong rows.
@@ -29092,16 +30467,16 @@ const PvDataGen = {
     const field = (key, attrs, cls = "") => { const i = mk("input", cls, null, attrs); i.onchange = () => O.save(id(), { [key]: i.value }); return i; };
     const seed = field("seed", { type: "text", maxLength: 64, spellcheck: false }), base = field("base", { type: "text", maxLength: 10, placeholder: "yyyy-mm-dd", inputMode: "numeric" }), err = field("err", { type: "number", min: 0, max: 50 });
     const format = mk("select"), dialect = mk("select"), show = mk("select"), L = [seed, base, err, format, dialect, show].map(() => mk("label", "sql-f"));
-    const go = button("", () => O.exportAll(id())), stop = button("", () => O.stop()), tpl = button("", () => O.toTemplate(id())), reset = button("", () => O.save(id(), { over: {} })), link = button("", () => O.share(id()));
+    const go = button("", () => O.exportAll(id())), xls = button("", () => O.exportXlsx(id())), stop = button("", () => O.stop()), tpl = button("", () => O.toTemplate(id())), reset = button("", () => O.save(id(), { over: {} })), link = button("", () => O.share(id()));
     const bar = mk("div", "tpl-opts"), acts = mk("div", "sql-actions"), info = mk("div", "dg-info"), body = mk("div", "dg-body");
     go.className = "main";
     format.onchange = () => O.save(id(), { format: format.value });
     dialect.onchange = () => O.save(id(), { dialect: dialect.value });
     show.onchange = () => O.save(id(), { show: show.value });
-    acts.append(go, stop, tpl, reset, link);
+    acts.append(go, xls, stop, tpl, reset, link);
     bar.append(...L);
     v.el.append(bar, acts, info, body);
-    const busy = b => { stop.disabled = !b; go.disabled = tpl.disabled = b || !v.last || v.last.blocked; };
+    const busy = b => { stop.disabled = !b; go.disabled = xls.disabled = tpl.disabled = b || !v.last || v.last.blocked; };
     v.destroy = O.onBusy(busy);
 
     const LABEL = () => ({ seq: T("Số tăng dần"), list: T("Danh sách"), num: T("Số trong khoảng"), date: T("Ngày"), uuid: "UUID", const: T("Cố định"), pattern: "Regex", fk: T("Khoá ngoại"), empty: T("Để trống"), nested: T("Theo schema"), viname: T("Họ tên Việt"), vicity: T("Tỉnh thành Việt"), viaddress: T("Địa chỉ Việt"), viphone: T("Số điện thoại Việt") });
@@ -29173,6 +30548,7 @@ const PvDataGen = {
       format.replaceChildren(...[["json", "JSON"], ["jsonl", "JSONL"], ["csv", "CSV"], ["sql", "INSERT"]].map(([k, l]) => new Option(l, k)));
       dialect.replaceChildren(new Option("T-SQL", "tsql"), new Option("PostgreSQL", "pg"));
       go.textContent = T("⬇ Xuất đủ dòng"); stop.textContent = T("■ Dừng"); tpl.textContent = T("▶ Mẫu + bảng"); reset.textContent = T("↺ Quy tắc gốc"); link.textContent = T("🔗 Link");
+      xls.textContent = "⬇ XLSX"; xls.title = T("Tải đủ dòng thành file Excel, mỗi bảng 1 sheet");
       tpl.title = T("Đưa bảng đang xem sang “Mẫu + bảng → text” để tự viết câu chữ");
       if (v.last) v.show(v.last);
     };
@@ -29762,6 +31138,2782 @@ Object.assign(PowerDemos, (() => {
     "trace-latency-errors": { payload: () => ({ v: 1, views: [[t("client.log", log(A)), t("server.log", log(B))], []], run: "trace-latency", opts: { service: "service", sources: [{ n: "client.log" }, { n: "server.log" }] } }) },
   };
 })());
+// Phase 27 (whole large logs): filter of the whole file, cut by time.
+// English strings of phase 27 (whole large logs) used by the lazy bundle.
+I18n.add({
+  "“{name}” bị ghi hoặc xoá khi đang quét (mới tới {p}%) — kết quả chưa đủ nên không hiện.": "“{name}” was written to or deleted during the scan (only {p}% read) — the result is incomplete, so it is not shown.",
+  "Chạy lại để quét bản mới.": "Run again to scan the new version.",
+  "Mở lại file rồi chạy lại.": "Open the file again, then run again.",
+  "Đã dừng ở {p}% — bước đang chạy quá lâu nên không giữ được kết quả (regex nặng?).": "Stopped at {p}% — the running step took too long, so its result is lost (heavy regex?).",
+  "Đang quét cả file… {p}% · {n} dòng khớp — bấm để dừng.": "Scanning the whole file… {p}% · {n} matching lines — click to stop.",
+  "chưa quét — gõ chuỗi hoặc regex rồi Enter": "not scanned yet — type a text or regex, then Enter",
+  "kết quả của file lớn không giữ qua tải lại trang — bấm ▶ Lọc để quét lại": "results of a large file are not kept across a page reload — press ▶ Filter to scan again",
+  "đã dừng ở {p}% ({a} / {total} MB)": "stopped at {p}% ({a} / {total} MB)",
+  "Đã quét cả file ({mb} MB).": "Whole file scanned ({mb} MB).",
+  "File được ghi thêm khi đang quét — kết quả tính tới lúc bấm chạy.": "The file grew during the scan — the result covers it as it was when you pressed run.",
+  "Tab chỉ giữ {n} dòng đầu — ⬇ Lưu hết để lấy đủ.": "The tab keeps only the first {n} lines — ⬇ Save all for the full result.",
+  "Đó là chính file log đang đọc — chọn tên khác.": "That is the log being read — choose another name.",
+  "Kết quả quá {mb} MB — trình duyệt này không ghi dần ra đĩa được, dùng Chrome / Edge hoặc lọc hẹp hơn.": "The result is over {mb} MB — this browser cannot write to disk part by part; use Chrome / Edge or a narrower filter.",
+  "Đã dừng ở {p}% — chưa ghi file nào.": "Stopped at {p}% — no file was written.",
+  "✔ Đã lưu “{name}” ({mb} MB).": "✔ Saved “{name}” ({mb} MB).",
+  "Cả file": "Whole file",
+  "Chỉ đoạn này": "This part only",
+  "File lớn: quét cả file hay chỉ đoạn ~4 MB đang hiện": "Large file: scan the whole file or only the ~4 MB part shown",
+  "⬇ Lưu hết": "⬇ Save all",
+  "Quét lại cả file và ghi mọi dòng khớp ra đĩa": "Scan the whole file again and write every matching line to disk",
+  "Lọc dòng": "Filter lines",
+  "Gõ chuỗi hoặc regex rồi Enter để quét cả file.": "Type a text or regex, then Enter to scan the whole file.",
+  "Log xếp theo giờ.": "The log is in time order.",
+  "Log không xếp theo giờ: phải đọc cả file.": "The log is not in time order: the whole file has to be read.",
+  "Log chỉ có giờ và qua nửa đêm: phải đọc cả file, lấy mọi ngày khớp giờ.": "The log has times without dates and passes midnight: the whole file is read, every day with matching times is taken.",
+  "Đang tìm giờ trong log…": "Looking for times in the log…",
+  "Không nhận được giờ trong log này — cần dòng có dạng 2026-11-20 10:15:00, 20/11/2026 10:15:00, 10:15:00, epoch 13 số hoặc 52= của FIX.": "No time found in this log — lines need a form like 2026-11-20 10:15:00, 20/11/2026 10:15:00, 10:15:00, a 13-digit epoch or FIX 52=.",
+  "Log từ {a} đến {b}.": "Log from {a} to {b}.",
+  "Ô “{box}” không đọc được — gõ như trong log, vd {ex}.": "The “{box}” box cannot be read — type it as in the log, e.g. {ex}.",
+  "“Đến” đang trước “Từ”.": "“To” is before “From”.",
+  "Đang cắt log… {p}% · {n} sự kiện — bấm để dừng.": "Cutting the log… {p}% · {n} events — click to stop.",
+  "Đã dừng ở {p}% — chưa mở phần cắt nào.": "Stopped at {p}% — no cut was opened.",
+  "Không có dòng nào trong khoảng {a} – {b}. Log từ {x} đến {y}.": "No line between {a} and {b}. The log runs from {x} to {y}.",
+  "Phần cắt {mb} MB, lớn hơn {max} MB nên không mở thành tab — bấm ⬇ Lưu ra file hoặc thu hẹp khoảng giờ.": "The cut is {mb} MB, over {max} MB, so it is not opened as a tab — press ⬇ Save to file or narrow the range.",
+  "✔ Đã cắt {n} sự kiện ({l} dòng, {mb} MB) thành tab “{name}”.": "✔ Cut {n} events ({l} lines, {mb} MB) into the tab “{name}”.",
+  "Dòng đang chọn (và các dòng ngay trên nó) không có giờ — bấm vào một dòng log ở tab nguồn trước.": "The current line (and the lines just above it) has no time — click a log line in the source tab first.",
+  "Dung lượng: biết sau khi đọc hết {mb} MB.": "Size: known after reading all {mb} MB.",
+  "Dung lượng ước tính: {mb} MB.": "Estimated size: {mb} MB.",
+  "Quanh dòng đang chọn:": "Around the current line:",
+  "± {n} phút": "± {n} min",
+  "✂ Mở phần cắt": "✂ Open the cut",
+  "⬇ Lưu ra file": "⬇ Save to file",
+  "Gộp log": "Merge logs",
+  "Gom mẫu": "Patterns",
+  "Mở phần cắt rồi chạy phép này trên đó": "Open the cut, then run this on it",
+  "Đọc cả file": "Read the whole file",
+  "Chậm hơn, nhưng lấy được cả dòng ghi trễ nằm xa chỗ của nó (log nhiều luồng, log gộp)": "Slower, but also finds lines written late, far from their place (many threads, merged logs)",
+  "Chỉ đọc đoạn {x}–{y} MB vì log có vẻ xếp theo giờ; log có dòng ghi trễ thì tick “Đọc cả file”.": "Only {x}–{y} MB was read because the log looks sorted by time; tick “Read the whole file” if it has late lines.",
+  "Đang lưu kết quả ra file — bấm ■ Dừng trước, hoặc chờ lưu xong.": "Saving a result to a file — press ■ Stop first, or wait until it is saved.",
+  "Không có dòng nào để lưu — chưa ghi file nào.": "No lines to save — no file was written.",
+});
+// Whole-file scan of a large log, pure (node test; runs in a Blob Worker): a job reads line-whole blocks step by step, counts lines, keeps a sparse index and feeds a sink; it can go on in a newer copy of a file that only grew.
+function bigLogScanFactory(Chunk) {
+  const MB = 1048576, BLOCK = 4 * MB, MARK = MB, LONG = 16 * MB, SIGN = 4096;
+
+  // sink: { push(lines, firstLineNumber), size? }; from must be a line start. → job
+  const create = (file, sink, o = {}) => ({ file, sink, enc: o.enc || "utf-8", from: o.from || 0, pos: o.from || 0, end: Math.min(o.to ?? file.size, file.size), line: 1, lines: 0, marks: [], crlf: null, long: 0,
+    block: o.block || BLOCK, want: o.block || BLOCK, head: null, tail: null });
+
+  // ~1 MB pieces, each starting at a line: one index entry per piece, and no huge string to split.
+  function feed(job, bytes, whole) {
+    const { enc } = job;
+    for (let a = 0; a < bytes.length;) {
+      let b = bytes.length;
+      if (b - a > MARK * 1.5) { const near = Chunk.lastBreak(bytes.subarray(a, a + MARK), enc), far = near ? 0 : Chunk.firstBreak(bytes.subarray(a + MARK), enc); if (near) b = a + near; else if (far) b = a + MARK + far; }
+      const last = b === bytes.length, lines = Chunk.decode(bytes.subarray(a, b), enc).split("\n"), open = lines[lines.length - 1] !== "";
+      if (!open) lines.pop();
+      job.marks.push(job.pos + a, job.line);
+      job.sink.push(lines, job.line);
+      job.lines = job.line - 1 + lines.length;
+      // A line longer than LONG is cut without a break: its rest keeps the same number.
+      job.line += lines.length - (open && last && !whole ? 1 : 0);
+      a = b;
+    }
+  }
+
+  const hasCr = (b, enc) => { const i = Chunk.firstBreak(b, enc) - 2 * Chunk.unit(enc); return i >= 0 && (b[i] === 13 || b[i + Chunk.unit(enc) - 1] === 13); };
+
+  // Reads blocks for about ms → { pos, end, done, changed? }; o.max: stop early once the sink holds that many characters.
+  async function step(job, ms = 150, o = {}) {
+    const t0 = Date.now(), state = extra => ({ pos: job.pos, end: job.end, done: job.pos >= job.end, ...extra });
+    while (job.pos < job.end) {
+      let bytes;
+      try {
+        job.head ??= await Chunk.read(job.file, 0, SIGN);
+        bytes = await Chunk.read(job.file, job.pos, Math.min(job.end, job.pos + job.want));
+      } catch (e) { return state({ changed: true, msg: e.message }); }
+      if (!bytes.length) return state({ changed: true });
+      const whole = job.pos + bytes.length >= job.end;
+      let cut = bytes.length;
+      if (!whole) {
+        cut = Chunk.lastBreak(bytes, job.enc);
+        if (!cut && job.want < LONG) { job.want = Math.min(LONG, job.want * 2); continue; }
+        if (!cut) { cut = bytes.length & ~1; job.long++; }
+      }
+      const part = bytes.subarray(0, cut);
+      job.crlf ??= hasCr(part, job.enc);
+      feed(job, part, whole);
+      job.tail = part.slice(-SIGN);
+      job.pos += cut;
+      job.want = job.block;
+      if (Date.now() - t0 >= ms || o.max && job.sink.size >= o.max) break;
+    }
+    return state();
+  }
+
+  // The file on disk was written to: goes on in the new copy when what was read so far is still there. → false when it is another file now.
+  async function resume(job, file) {
+    if (file.size < job.end) return false;
+    const same = async (sign, at) => { if (!sign) return true; const b = await Chunk.read(file, at, at + sign.length); return b.length === sign.length && b.every((x, i) => x === sign[i]); };
+    try { if (!await same(job.head, 0) || !await same(job.tail, job.pos - (job.tail?.length || 0))) return false; } catch { return true; }
+    job.file = file;
+    // Smaller reads fit between two writes of a busy log.
+    job.block = job.want = Math.max(MB / 4, job.block / 2);
+    return true;
+  }
+
+  // Joined text of the kept lines; a flat copy, so a short match does not keep its whole block in memory.
+  const own = s => (" " + s).slice(1);
+
+  // Same rows as LineFilter.filter, line by line. o: { invert, ctx, rows (first rows kept as objects), maxLines, maxChars, all: true = no limit, text taken by take() }.
+  function filterSink(test, o) {
+    const ctx = o.invert ? 0 : Math.max(0, Math.min(o.ctx | 0, 50)), ring = [], rows = [], parts = [], showRows = o.rows ?? 5000;
+    let out = [], last = 0, after = 0, hits = 0, kept = 0, chars = 0, full = false;
+    const add = (n, t, hit) => {
+      if (full || !o.all && (kept >= o.maxLines || chars + t.length > o.maxChars)) { full = true; return; }
+      if (ctx && last && n > last + 1) { out.push("--"); if (rows.length < showRows) rows.push({ gap: true }); }
+      last = n; kept++; chars += t.length + 1;
+      out.push(t);
+      if (rows.length < showRows) rows.push({ n, t: own(t), hit });
+    };
+    const flush = () => { if (out.length) parts.push(out.join("\n") + "\n"); out = []; };
+    return {
+      push(lines, first) {
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i];
+          if (test(l) !== !!o.invert) {
+            hits++;
+            if (ring.length) { for (const [n, t] of ring) add(n, t, false); ring.length = 0; }
+            add(first + i, l, true);
+            after = ctx;
+          } else if (after) { after--; add(first + i, l, false); }
+          else if (ctx) { ring.push([first + i, l]); if (ring.length > ctx) ring.shift(); }
+        }
+        for (const r of ring) r[1] = own(r[1]);
+        flush();
+      },
+      take() { const t = parts.join(""); parts.length = 0; chars = 0; return t; },
+      get size() { return chars; }, get hits() { return hits; },
+      done: () => ({ hits, rows, kept, full, text: parts.join("") }),
+    };
+  }
+
+  const nullSink = () => ({ push() {}, size: 0, hits: 0, done: () => ({}) });
+
+  return { create, step, resume, filterSink, nullSink, own, BLOCK, LONG };
+}
+const BigLogScan = bigLogScanFactory(BigLogChunk);
+// Cutting a log by time, pure (node test; runs in the scan worker): time format, first / last time and whether the file is in time order (64 samples), binary search of the byte range, exact sink, times typed by the user.
+function logCutFactory(Chunk, M) {
+  const DAY = 86400000, SLACK = 60000, SAMPLES = 64, KB = 1024, SMALL = 50 * 1048576, STEP = 65536;
+
+  const inHead = (p, l) => p.re.exec(p.head ? l.slice(0, p.head) : l);
+  // Time of a log line; a date inside an indented or quoted text far right of the usual column (SQL, JSON under an event) is no new event.
+  function stampOf(p, line) {
+    const ts = M.stamp(p, line, 0);
+    if (isNaN(ts) || !(p.col >= 0)) return ts;
+    const { index } = inHead(p, line);
+    return index > p.col + 8 && (/^\s/.test(line) || /['"]/.test(line[index - 1])) ? NaN : ts;
+  }
+  // Most common column of the time in the sample lines.
+  function colOf(p, list) {
+    const n = new Map();
+    if (p.epoch || p.id === "fix") return -1;
+    for (const l of list) if (!isNaN(M.stamp(p, l, 0))) { const { index } = inHead(p, l); n.set(index, (n.get(index) || 0) + 1); }
+    return [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  }
+  const formatOf = i => ({ ...M.AUTO.find(x => x.id === i.fmt), col: i.col });
+
+  // Stamped lines of a byte block that starts at a line; stops at the first when one is enough.
+  function* stamped(bytes, enc, p, a = 0) {
+    while (a < bytes.length) {
+      const b = Chunk.firstBreak(bytes, enc, a) || bytes.length, line = Chunk.decode(bytes.subarray(a, Math.min(b, a + 4096)), enc), ts = stampOf(p, line);
+      if (!isNaN(ts)) yield { off: a, ts, line };
+      a = b;
+    }
+  }
+
+  // First stamped line starting at / after byte at (before end) → { off, ts, line } | null.
+  async function probe(src, p, at, end = src.file.size) {
+    const u = Chunk.unit(src.enc);
+    for (let s = at > 0 ? at - u : 0, want = 16 * KB; s < end; want = Math.min(want * 4, 4096 * KB)) {
+      const bytes = await Chunk.read(src.file, s, Math.min(end, s + want)), last = s + bytes.length >= end;
+      if (!bytes.length) return null;
+      const a = s < at ? Chunk.firstBreak(bytes, src.enc) : 0, b = last ? bytes.length : Chunk.lastBreak(bytes, src.enc);
+      if (s >= at || a) for (const x of stamped(bytes.subarray(0, b), src.enc, p, a)) return { ...x, off: s + x.off };
+      if (last) return null;
+      // Nothing in this block (a long stack trace): go on after its last whole line.
+      if (want >= 4096 * KB) { s += b || bytes.length & ~1; at = s; }
+    }
+    return null;
+  }
+
+  async function lastStamp(src, p) {
+    const { file, enc } = src;
+    for (let w = 64 * KB; ; w *= 8) {
+      const s = Chunk.even(Math.max(0, file.size - w)), bytes = await Chunk.read(file, s, file.size), a = s ? Chunk.firstBreak(bytes, enc) : 0;
+      let hit = null;
+      if (!s || a) for (const x of stamped(bytes, enc, p, a)) hit = x;
+      if (hit || !s || w > 4096 * KB) return hit;
+    }
+  }
+
+  const lines = async (src, at) => { const b = await Chunk.read(src.file, at, at + 256 * KB); return Chunk.decode(b.subarray(at ? Chunk.firstBreak(b, src.enc) : 0), src.enc).split("\n"); };
+  const zoneOf = (p, line) => { const z = p.map?.[7] ? p.re.exec(line.slice(0, p.head || undefined))?.[p.map[7]] : ""; return !z || z === "Z" ? 0 : (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2)); };
+
+  // src: { file, enc } → { fmt, first, last, dateless, zone (minutes), order: "sorted" | "unsorted" | "midnight" } | null when no time is found.
+  async function info(src) {
+    const { file } = src;
+    let list = await lines(src, 0), p = M.detect(list);
+    if (!p && file.size > 512 * KB) p = M.detect(list = await lines(src, Chunk.even(Math.floor(file.size / 2))));
+    if (!p) return null;
+    p = { ...p, col: colOf(p, list) };
+    const first = await probe(src, p, 0), last = await lastStamp(src, p);
+    if (!first || !last) return null;
+    const dateless = !p.epoch && !p.map[0], out = { fmt: p.id, col: p.col, first: first.ts, last: last.ts, dateless, zone: zoneOf(p, first.line), order: "sorted" };
+    let top = first.ts;
+    const check = ts => { if (ts < top - SLACK) out.order = dateless && top - ts > DAY / 2 ? "midnight" : out.order === "midnight" ? "midnight" : "unsorted"; top = Math.max(top, ts); };
+    for (let k = 1; k < SAMPLES; k++) { const x = await probe(src, p, Chunk.even(Math.floor(file.size * k / SAMPLES))); if (x) check(x.ts); }
+    check(last.ts);
+    return out;
+  }
+
+  // In time order: lo = an event before target (at most STEP bytes before the first one at / after it), end = start of a later event, or the file end: never inside the untimed lines of an event.
+  async function seek(src, p, target) {
+    let lo = 0, hi = src.file.size, end = hi;
+    while (hi - lo > STEP) {
+      const mid = Chunk.even(Math.floor((lo + hi) / 2)), x = await probe(src, p, mid, hi);
+      if (x && x.ts < target) lo = x.off; else { hi = mid; if (x) end = x.off; }
+    }
+    return { lo, end };
+  }
+
+  // Byte range to read for [from, to] (a small file: all of it, so no stray line is missed) + the size the cut will have (null: unknown, the whole file has to be read).
+  async function plan(src, i, from, to, small = SMALL, whole = false) {
+    if (whole || i.order !== "sorted" || i.dateless && to < from) return { from: 0, to: src.file.size, est: null };
+    const p = formatOf(i), a = await seek(src, p, from), b = await seek(src, p, to + 1);
+    const est = Math.max(0, b.lo - a.lo);
+    if (src.file.size <= small) return { from: 0, to: src.file.size, est };
+    // Wider by a minute on both sides: lines a little out of order are still found by the exact pass.
+    return { from: (await seek(src, p, from - SLACK)).lo, to: (await seek(src, p, to + SLACK)).end, est };
+  }
+
+  const inside = (t, i, from, to) => !i.dateless ? t >= from && t <= to : (t %= DAY, from <= to ? t >= from && t <= to : t >= from || t <= to);
+
+  // Keeps the events of [from, to] with the untimed lines under them; o.max characters, then only the size is counted (all: no limit, text taken by take()).
+  function sink(i, from, to, o) {
+    const p = formatOf(i), parts = [];
+    let on = false, seen = o.from > 0, before = [], out = [], events = 0, count = 0, chars = 0, total = 0, full = false;
+    const add = l => { count++; total += l.length + 1; if (full || !o.all && total > o.max) { if (!full) { full = true; parts.length = 0; out = []; } return; } chars += l.length + 1; out.push(l); };
+    return {
+      push(list) {
+        for (const l of list) {
+          const t = stampOf(p, l);
+          if (!isNaN(t)) {
+            on = inside(t, i, from, to);
+            // Lines above the first event of the file belong to it.
+            if (!seen) { seen = true; if (on) before.forEach(add); before = null; }
+            if (on) events++;
+          } else if (!seen && before.length < 1000) before.push((" " + l).slice(1));
+          if (on) add(l);
+        }
+        if (out.length) parts.push(out.join("\n") + "\n");
+        out = [];
+      },
+      take() { const t = parts.join(""); parts.length = 0; chars = 0; return t; },
+      get size() { return chars; }, get hits() { return events; },
+      done: () => ({ events, count, chars: total, full, text: parts.join("") }),
+    };
+  }
+
+  const two = n => String(n).padStart(2, "0");
+  // Time in the log's own style and zone.
+  function show(ms, i) {
+    const d = new Date(ms + i.zone * 60000), t = two(d.getUTCHours()) + ":" + two(d.getUTCMinutes()) + ":" + two(d.getUTCSeconds()), y = d.getUTCFullYear(), m = two(d.getUTCMonth() + 1), a = two(d.getUTCDate());
+    return i.dateless ? t : i.fmt === "dmy" ? a + "/" + m + "/" + y + " " + t : i.fmt === "fix" ? "" + y + m + a + "-" + t : y + "-" + m + "-" + a + " " + t;
+  }
+
+  // What the user typed (the log's style, yyyy-mm-dd / dd/mm/yyyy with a time, or a time only: day of `near`) → ms | NaN; end: the whole second / fraction counts.
+  function parse(s, i, near, end = false) {
+    const m = /^\s*(?:(\d{4})-?(\d\d)-?(\d\d)[ T-]+|(\d\d?)\/(\d\d?)\/(\d{4})[ T]+)?(\d\d?):(\d\d)(?::(\d\d)(?:[.,](\d{1,9}))?)?\s*(Z|[+-]\d\d:?\d\d)?\s*$/.exec(s || "");
+    let ms;
+    if (/^\s*\d{13}\s*$/.test(s || "")) return +s;
+    if (!m || +m[7] > 23 || +m[8] > 59 || +(m[9] || 0) > 59) return NaN;
+    const zone = m[11] ? zoneOf({ re: /(.+)/, map: [0, 0, 0, 0, 0, 0, 0, 1] }, m[11]) : i.zone;
+    const [y, mo, d] = m[1] ? [+m[1], +m[2], +m[3]] : m[4] ? [+m[6], +m[5], +m[4]] : [];
+    if (i.dateless) ms = 0;
+    else if (y) { ms = Date.UTC(y, mo - 1, d); if (new Date(ms).getUTCMonth() !== mo - 1) return NaN; ms -= zone * 60000; }
+    else ms = Math.floor((near + zone * 60000) / DAY) * DAY - zone * 60000;
+    const frac = m[10] ? +("0." + m[10]) * 1000 : 0;
+    return ms + ((+m[7] * 60 + +m[8]) * 60 + +(m[9] || 0)) * 1000 + frac + (end ? m[10] ? 1000 / 10 ** m[10].length - 0.001 : 999.999 : 0);
+  }
+
+  return { info, plan, sink, show, parse, probe, stamp: (i, line) => stampOf(formatOf(i), line), DAY };
+}
+const LogCut = logCutFactory(BigLogChunk, LogMerge);
+// Whole-file work on large logs in one Blob Worker: the page asks for ~150 ms steps, so progress, ■ Dừng, saving part by part and going on in a file that is still being written all share one loop. Filter of the whole file + save of its full result.
+function bigLogWorkerHandlers() {
+  const jobs = new Map();
+  const sinkOf = d => d.kind === "filter" ? BigLogScan.filterSink(matcher(d.s), { ...d.s, ...d.limit }) : d.kind === "cut" ? LogCut.sink(d.info, d.a, d.b, { ...d.limit, from: d.from }) : BigLogScan.nullSink();
+  return {
+    start(d) { jobs.set(d.id, BigLogScan.create(d.file, sinkOf(d), d)); },
+    async step(d) { const j = jobs.get(d.id), r = await BigLogScan.step(j, 150, { max: d.take ? 8 << 20 : 0 }); return { ...r, from: j.from, hits: j.sink.hits, crlf: j.crlf, text: d.take ? j.sink.take() : "" }; },
+    resume: d => BigLogScan.resume(jobs.get(d.id), d.file),
+    finish(d) { const j = jobs.get(d.id); jobs.delete(d.id); return !j || d.drop ? null : { ...j.sink.done(), total: j.lines, crlf: j.crlf, marks: !j.from && j.pos >= j.end ? j.marks : null }; },
+    info: d => LogCut.info(d),
+    plan: d => LogCut.plan(d, d.info, d.a, d.b, undefined, d.whole),
+  };
+}
+
+const BigLogOp = (() => {
+  const KEEP = 5e6, DOWNLOAD = 200 << 20, mb = n => (n / 1048576).toFixed(1);
+  let worker = null, seq = 0, cur = null;
+  const busyFns = new Set();
+  const w = () => worker ??= BlobWorker.create({ libs: [], code: () => "const T = s => s;\n" + LineFilter.matcher + "\nconst LogMerge = (" + logMergePureFactory + ")(), BigLogChunk = (" + bigLogChunkFactory + ")(), BigLogScan = (" + bigLogScanFactory + ")(BigLogChunk), LogCut = (" + logCutFactory + ")(BigLogChunk, LogMerge);\nconst HANDLERS = (" + bigLogWorkerHandlers + ")();" });
+  const warn = (msg, more) => Object.assign(new Error(msg), { warn: true, ...more });
+  // Phones: smaller reads and results.
+  const small = () => matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700;
+  const limits = () => small() ? { maxLines: 50000, maxChars: 5 << 20 } : { maxLines: 200000, maxChars: 20 << 20 };
+
+  function setCur(c) { cur = c; busyFns.forEach(f => f(!!c)); }
+  // Between two steps the scan ends with what it has; a step that does not come back (heavy regex) loses its worker.
+  function stop() {
+    const c = cur;
+    if (!c || c.stopped) return;
+    c.stopped = true;
+    setTimeout(() => { if (cur === c && c.waiting) worker?.stop(); }, 1500);
+  }
+
+  // src: { file, enc, handle? }; spec: { kind, … } of start(); o: { write(text, crlf), background, say(progress) }. → finish() + { stopped, pct, at, grew }
+  async function drive(src, spec, o = {}) {
+    const id = ++seq, c = { stopped: false, waiting: false, saving: !!o.write };
+    let settle;
+    c.settled = new Promise(r => { settle = r; });
+    if (!o.background) {
+      // The older scan ends (or loses its worker) first: a stuck regex would block this one.
+      while (cur) { if (cur.saving) throw warn(T("Đang lưu kết quả ra file — bấm ■ Dừng trước, hoặc chờ lưu xong."), { scope: "" }); cur.dropped = true; stop(); await cur.settled; }
+      setCur(c);
+    }
+    const call = async (type, d) => { c.waiting = true; try { return await w().call(type, { id, ...d }); } finally { c.waiting = false; } };
+    let r = { pos: spec.from || 0, from: spec.from || 0, end: spec.to ?? src.file.size }, at = -1, same = 0, grew = false;
+    const pct = () => r.end > r.from ? Math.min(100, Math.floor((r.pos - r.from) * 100 / (r.end - r.from))) : 100;
+    try {
+      await call("start", { ...spec, file: src.file, enc: src.enc, block: small() ? 1 << 20 : undefined });
+      for (;;) {
+        r = await call("step", { take: !!o.write });
+        if (r.text) await o.write(r.text, r.crlf);
+        if (r.changed) {
+          same = r.pos === at ? same + 1 : 0;
+          at = r.pos;
+          const next = same < 40 && !c.stopped ? await src.handle?.getFile().catch(() => null) : null;
+          if (!next || !await call("resume", { file: next })) throw warn(T("“{name}” bị ghi hoặc xoá khi đang quét (mới tới {p}%) — kết quả chưa đủ nên không hiện.", { name: src.file.name, p: pct() }) + " " + (src.handle ? T("Chạy lại để quét bản mới.") : T("Mở lại file rồi chạy lại.")), { scope: "" });
+          grew = true;
+          continue;
+        }
+        if (r.done || c.stopped) break;
+        o.say?.(pct(), r.hits);
+      }
+      if (c.dropped) throw warn(T("Đã dừng."), { stopped: true, scope: "" });
+      return { ...await call("finish", {}), stopped: !r.done, pct: pct(), at: r.pos, grew };
+    } catch (e) {
+      if (worker?.alive) w().call("finish", { id, drop: true }).catch(() => {});
+      if (e.stopped && !c.dropped) throw warn(T("Đã dừng ở {p}% — bước đang chạy quá lâu nên không giữ được kết quả (regex nặng?).", { p: pct() }), { stopped: true, scope: "" });
+      throw e;
+    } finally { if (cur === c) setCur(null); settle(); }
+  }
+  const say = (p, hits) => StatusBar.msg(T("Đang quét cả file… {p}% · {n} dòng khớp — bấm để dừng.", { p, n: I18n.num(hits) }), "", stop, T("Dừng"));
+
+  const srcOf = async doc => ({ file: await BigFile.fresh(doc), enc: doc.big.enc, handle: doc.big.gz ? null : doc.handle, origin: doc.handle });
+  const index = async doc => (await drive(await srcOf(doc), { kind: "index" }, { background: true })).marks;
+
+  // Text of a result so far, kept while the pane asks to run again.
+  const idle = (src, s, scope) => { const out = Docs.list().find(d => d.kind === "output" && d.link?.src === src.id && d.link.op === "filter"); return { text: out ? Docs.text(out) : "", scope, noKeep: out?.noKeep, view: { kind: "filter", rows: [], hits: 0, total: 0, srcId: src.id, s: { ...s }, big: true, idle: true, scope } }; };
+
+  async function filter(src, s, c) {
+    LineFilter.matcher(s);
+    if (s.ask) { delete s.ask; return idle(src, s, T("chưa quét — gõ chuỗi hoặc regex rồi Enter")); }
+    if (c.quiet) return idle(src, s, T("kết quả của file lớn không giữ qua tải lại trang — bấm ▶ Lọc để quét lại"));
+    await PowerUi.fresh(src);
+    const from = await srcOf(src), big = src.big, r = await drive(from, { kind: "filter", s: { ...s }, limit: limits() }, { say });
+    if (r.marks && src.big === big && big.file.size >= r.at) { big.marks = r.marks; big.grown = big.file.size > r.at; }
+    const n = I18n.num, scope = r.stopped ? T("đã dừng ở {p}% ({a} / {total} MB)", { p: r.pct, a: mb(r.at), total: mb(from.file.size) }) : "", notes = [T("{hits} / {total} dòng khớp.", { hits: n(r.hits), total: n(r.total) })];
+    if (!r.stopped) notes.push(T("Đã quét cả file ({mb} MB).", { mb: mb(from.file.size) }));
+    if (r.grew) notes.push(T("File được ghi thêm khi đang quét — kết quả tính tới lúc bấm chạy."));
+    if (r.full) notes.push(T("Tab chỉ giữ {n} dòng đầu — ⬇ Lưu hết để lấy đủ.", { n: n(r.kept) }));
+    return { text: r.text, scope, notes, tone: r.full ? "warn" : undefined, noKeep: r.text.length > KEEP ? "big" : undefined,
+      view: { kind: "filter", rows: r.rows, hits: r.hits, total: r.total, kept: r.kept, srcId: src.id, s: { ...s }, big: true, scope } };
+  }
+
+  // Writes the whole result part by part; the file on disk only appears once everything is written.
+  async function save(src, spec, name) {
+    let ws = null, size = 0;
+    const parts = [], from = { file: src.file, enc: src.enc, handle: src.handle };
+    if (LocalFs.canSave) {
+      let h;
+      try { h = await showSaveFilePicker({ suggestedName: name }); } catch (e) { if (e.name === "AbortError") return; throw e; }
+      if (src.origin && await h.isSameEntry(src.origin).catch(() => false)) throw warn(T("Đó là chính file log đang đọc — chọn tên khác."));
+      ws = await h.createWritable();
+      name = h.name;
+    }
+    const write = async (text, crlf) => {
+      const t = crlf ? text.replace(/\n/g, "\r\n") : text;
+      size += t.length;
+      if (ws) return ws.write(t);
+      if (size > DOWNLOAD) throw warn(T("Kết quả quá {mb} MB — trình duyệt này không ghi dần ra đĩa được, dùng Chrome / Edge hoặc lọc hẹp hơn.", { mb: DOWNLOAD >> 20 }));
+      parts.push(new Blob([t]));
+    };
+    try {
+      const r = await drive(from, { ...spec, limit: { all: true, rows: 0 } }, { write, say });
+      if (r.stopped) { await ws?.abort(); StatusBar.msg(T("Đã dừng ở {p}% — chưa ghi file nào.", { p: r.pct }), "warn"); return; }
+      if (!size) throw warn(T("Không có dòng nào để lưu — chưa ghi file nào."), { scope: "" });
+      if (ws) await ws.close(); else Dom.download(new Blob(parts), name, "text/plain");
+      StatusBar.msg(T("✔ Đã lưu “{name}” ({mb} MB).", { name, mb: mb(size) }), "good");
+    } catch (e) { await ws?.abort().catch(() => {}); throw e; }
+  }
+  async function saveFilter(srcId) {
+    const doc = Docs.get(srcId), s = LineFilter.state(srcId);
+    if (!doc?.big) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    // No await before the file picker: it needs the click.
+    await save({ file: doc.big.file, enc: doc.big.enc, handle: doc.big.gz ? null : doc.handle, origin: doc.handle }, { kind: "filter", s: { ...s } }, doc.big.file.name.replace(/(\.[^.]*)?$/, "-filtered$1"));
+  }
+
+  return { filter, saveFilter, save, drive, index, stop, srcOf, small, mb, KEEP, call: (type, d) => w().call(type, d), onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return !!cur; } };
+})();
+// "log-cut" op: a log tab (also a file over 50 MB) → the events of a time range as a new tab or a saved file; its pane types the range, sets ± minutes around the cursor line and sends the cut to Trace / merge / patterns.
+const LogCutOp = (() => {
+  const OP = "log-cut", MAX = 50 << 20, runs = new Map();
+  const warn = msg => Object.assign(new Error(msg), { warn: true, scope: "" });
+  const str = v => typeof v === "string" ? v.slice(0, 40) : "", clean = o => ({ from: str(o?.from), to: str(o?.to), whole: !!o?.whole });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const save = (srcId, o) => PowerUi.saveOpts(srcId, OP, clean({ ...opts(srcId), ...o }));
+  const srcOf = async doc => doc.big ? BigLogOp.srcOf(doc) : { file: new File([Docs.text(doc)], doc.name), enc: "utf-8", origin: doc.handle };
+  // A log being written to refuses reads of an older copy: take the newer one and ask again.
+  async function ask(doc, type, d) {
+    for (let k = 0; ; k++) {
+      const src = await srcOf(doc);
+      try { return { src, r: await BigLogOp.call(type, { ...d, file: src.file, enc: src.enc }) }; } catch (e) { if (e.stopped || !src.handle || k > 9) throw e; }
+    }
+  }
+  const ORDER = { sorted: "Log xếp theo giờ.", unsorted: "Log không xếp theo giờ: phải đọc cả file.", midnight: "Log chỉ có giờ và qua nửa đêm: phải đọc cả file, lấy mọi ngày khớp giờ." };
+
+  async function run(t, c) {
+    const doc = Docs.get(c.id);
+    if (doc.stale && c.quiet) throw warn(T("“{name}” chưa đọc lại được từ đĩa — mở tab đó để cấp quyền rồi chạy lại.", { name: doc.name }));
+    await PowerUi.fresh(doc);
+    StatusBar.msg(T("Đang tìm giờ trong log…"));
+    const { src, r: info } = await ask(doc, "info", {});
+    if (!info) throw warn(T("Không nhận được giờ trong log này — cần dòng có dạng 2026-11-20 10:15:00, 20/11/2026 10:15:00, 10:15:00, epoch 13 số hoặc 52= của FIX."));
+    const a = LogCut.show(info.first, info), b = LogCut.show(info.last, info), o = opts(c.id);
+    if (!o.from || !o.to) save(c.id, { from: o.from || a, to: o.to || b });
+    runs.set(c.id, { info });
+    const notes = [T("Log từ {a} đến {b}.", { a, b }), T(ORDER[info.order])];
+    return { text: [src.file.name, a + " – " + b, BigLogOp.mb(src.file.size) + " MB"].join("\n") + "\n", scope: "", notes, view: { kind: "logcut", srcId: c.id, info, a, b, size: src.file.size, o: { ...opts(c.id) }, scope: "" } };
+  }
+
+  // Typed range → { info, a, b } in ms; says which box cannot be read.
+  function range(srcId) {
+    const { info } = runs.get(srcId) || {}, o = opts(srcId);
+    if (!info || !Docs.get(srcId)) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    const a = LogCut.parse(o.from, info, info.first), b = LogCut.parse(o.to, info, isNaN(a) ? info.first : a, true);
+    if (isNaN(a) || isNaN(b)) throw warn(T("Ô “{box}” không đọc được — gõ như trong log, vd {ex}.", { box: T(isNaN(a) ? "Từ" : "Đến"), ex: LogCut.show(info.first, info) }));
+    if (b < a && !info.dateless) throw warn(T("“Đến” đang trước “Từ”."));
+    return { info, a, b, whole: o.whole };
+  }
+  const plan = async srcId => { const x = range(srcId), { src, r } = await ask(Docs.get(srcId), "plan", x); return { ...x, src, ...r }; };
+
+  const label = srcId => { const o = opts(srcId), day = s => s.replace(/[ T-]?\d\d?:.*$/, ""); return day(o.from) === day(o.to) ? [o.from, o.to].map(s => s.slice(day(s).length).replace(/^[ T-]/, "")) : [o.from, o.to]; };
+  const nameOf = doc => doc.big ? doc.big.file.name : doc.name;
+  const say = (p, n) => StatusBar.msg(T("Đang cắt log… {p}% · {n} sự kiện — bấm để dừng.", { p, n: I18n.num(n) }), "", BigLogOp.stop, T("Dừng"));
+
+  // → the tab holding the cut (the open one again when the range did not change), or null after saying why.
+  async function cut(srcId) {
+    const doc = Docs.get(srcId);
+    if (doc?.big) await BigFile.fresh(doc);
+    const st = runs.get(srcId), key = JSON.stringify(opts(srcId)) + (doc?.big ? doc.big.file.lastModified : doc?.updated);
+    if (st?.key === key && Docs.get(st.tab)) { Views.open(Docs.get(st.tab), Math.max(0, Views.where(st.tab))); return Docs.get(st.tab); }
+    const p = await plan(srcId), r = await BigLogOp.drive(p.src, { kind: "cut", info: p.info, a: p.a, b: p.b, from: p.from, to: p.to, limit: { max: MAX } }, { say }), [a, b] = label(srcId), part = p.from > 0 || p.to < p.src.file.size ? " " + T("Chỉ đọc đoạn {x}–{y} MB vì log có vẻ xếp theo giờ; log có dòng ghi trễ thì tick “Đọc cả file”.", { x: BigLogOp.mb(p.from), y: BigLogOp.mb(p.to) }) : "";
+    if (r.stopped) throw warn(T("Đã dừng ở {p}% — chưa mở phần cắt nào.", { p: r.pct }));
+    if (!r.events) throw warn(T("Không có dòng nào trong khoảng {a} – {b}. Log từ {x} đến {y}.", { a, b, x: LogCut.show(p.info.first, p.info), y: LogCut.show(p.info.last, p.info) }) + part);
+    if (r.full) throw warn(T("Phần cắt {mb} MB, lớn hơn {max} MB nên không mở thành tab — bấm ⬇ Lưu ra file hoặc thu hẹp khoảng giờ.", { mb: BigLogOp.mb(r.chars), max: MAX >> 20 }));
+    const out = Docs.create({ kind: "temp", name: nameOf(doc) + " [" + a + "–" + b + "]", lang: Docs.effectiveLang(doc), text: r.text, eol: r.crlf ? "\r\n" : "\n" });
+    if (HotExit.hidden(doc) || HotExit.fromSecret(doc)) out.noKeep = "secret"; else if (r.text.length > BigLogOp.KEEP) out.noKeep = "big";
+    Views.open(out, Math.max(0, Views.where(srcId)));
+    Object.assign(st, { key, tab: out.id });
+    StatusBar.msg(T("✔ Đã cắt {n} sự kiện ({l} dòng, {mb} MB) thành tab “{name}”.", { n: I18n.num(r.events), l: I18n.num(r.count), mb: BigLogOp.mb(r.chars), name: out.name }) + part, "good");
+    return out;
+  }
+  async function saveFile(srcId) {
+    const p = await plan(srcId), [a, b] = label(srcId);
+    await BigLogOp.save(p.src, { kind: "cut", info: p.info, a: p.a, b: p.b, from: p.from, to: p.to }, nameOf(Docs.get(srcId)).replace(/(\.[^.]*)?$/, "-" + (a + "_" + b).replace(/[^\d_-]+/g, "") + "$1"));
+  }
+  const then = async (srcId, op) => { const d = await cut(srcId); if (d) await OutputLink.run(d, op); };
+
+  // Range = ± minutes around the event at the cursor of the source tab.
+  function around(srcId, minutes) {
+    const doc = Docs.get(srcId), { info } = runs.get(srcId) || {}, g = Views.groups.find(x => x.active === srcId), st = g ? g.view.state : doc?.state;
+    if (!doc || !info) throw warn(T("Tab nguồn của kết quả này đã đóng."));
+    let t = NaN;
+    if (st) for (let n = st.doc.lineAt(st.selection.main.head).number, k = 0; n > 0 && k < 5000 && isNaN(t); n--, k++) t = LogCut.stamp(info, st.doc.line(n).text);
+    if (isNaN(t)) throw warn(T("Dòng đang chọn (và các dòng ngay trên nó) không có giờ — bấm vào một dòng log ở tab nguồn trước."));
+    save(srcId, { from: LogCut.show(t - minutes * 60000, info), to: LogCut.show(t + minutes * 60000, info) });
+  }
+
+  return { run, opts, save, plan, cut, saveFile, then, around };
+})();
+
+const PvLogCut = {
+  create(p) {
+    const { mk, button } = PowerUi, O = LogCutOp, id = () => v.last.srcId;
+    const v = { el: mk("div", "pv-lcut"), tools: [], last: null }, info = mk("div", "sql-info"), est = mk("div", "sql-info"), row = mk("div", "tpl-opts"), near = mk("div", "sql-actions"), acts = mk("div", "sql-actions");
+    const box = () => { const l = mk("label"), s = mk("span"), i = mk("input", "dq-input", null, { type: "text", spellcheck: false, autocomplete: "off", maxLength: 40 }); l.append(s, i); return { l, s, i }; };
+    const from = box(), to = box(), nearL = mk("span", "lp-muted"), wholeL = mk("label", "chk"), whole = mk("input", "", null, { type: "checkbox" }), wholeT = mk("span");
+    const guard = fn => async () => { if (!v.last) return; try { await fn(); } catch (e) { StatusBar.msg(e.message, e.warn || e.stopped ? "warn" : "bad"); } };
+    const mins = [1, 5, 15].map(m => button("", guard(() => { O.around(id(), m); fill(); })));
+    const go = button("", guard(() => O.cut(id()))), saveB = button("", guard(() => O.saveFile(id()))), stop = button("", BigLogOp.stop);
+    const chain = ["trace-latency", "log-merge", "log-patterns"].map(op => button("", guard(() => O.then(id(), op))));
+    go.className = "main";
+    wholeL.append(whole, wholeT); row.append(from.l, to.l, wholeL); near.append(nearL, ...mins); acts.append(go, saveB, ...chain, stop);
+    v.el.append(info, row, near, est, acts);
+    const off = BigLogOp.onBusy(b => { [go, saveB, ...chain].forEach(x => { x.disabled = b; }); stop.disabled = !b; });
+    stop.disabled = true;
+    v.destroy = off;
+
+    let seq = 0;
+    const estimate = Dom.debounce(async () => {
+      const n = ++seq;
+      try {
+        const x = await O.plan(id());
+        if (n === seq) { est.classList.remove("rx-bad"); est.textContent = x.est == null ? T("Dung lượng: biết sau khi đọc hết {mb} MB.", { mb: BigLogOp.mb(v.last.size) }) : T("Dung lượng ước tính: {mb} MB.", { mb: BigLogOp.mb(x.est) }); }
+      } catch (e) { if (n === seq) { est.classList.add("rx-bad"); est.textContent = e.message; } }
+    }, 250);
+    function fill() { const o = O.opts(id()); from.i.value = o.from; to.i.value = o.to; whole.checked = o.whole; estimate(); }
+    const typed = () => { O.save(id(), { from: from.i.value.trim(), to: to.i.value.trim(), whole: whole.checked }); estimate(); };
+    whole.onchange = () => v.last && typed();
+    for (const x of [from, to]) { x.i.oninput = () => v.last && typed(); x.i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go.click(); } }; }
+
+    v.labels = () => {
+      p.type.textContent = T("Cắt log theo khoảng giờ");
+      from.s.textContent = T("Từ"); to.s.textContent = T("Đến");
+      wholeT.textContent = T("Đọc cả file"); wholeL.title = T("Chậm hơn, nhưng lấy được cả dòng ghi trễ nằm xa chỗ của nó (log nhiều luồng, log gộp)");
+      nearL.textContent = T("Quanh dòng đang chọn:"); [1, 5, 15].forEach((m, k) => { mins[k].textContent = T("± {n} phút", { n: m }); });
+      go.textContent = T("✂ Mở phần cắt"); saveB.textContent = T("⬇ Lưu ra file"); stop.textContent = T("■ Dừng");
+      ["⏱ Trace", "Gộp log", "Gom mẫu"].forEach((s, k) => { chain[k].textContent = T(s); chain[k].title = T("Mở phần cắt rồi chạy phép này trên đó"); });
+      if (v.last) info.textContent = T("Log từ {a} đến {b}.", { a: v.last.a, b: v.last.b }) + " " + BigLogOp.mb(v.last.size) + " MB.";
+    };
+    v.show = d => { v.last = d; v.labels(); fill(); return true; };
+    return v;
+  },
+};
+// Phase 27 demo content (labels in demo-samples-phase-27.js): 40 minutes of a fake order log with one minute of errors + a stack trace; a console log without any time.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text) => ({ n, l: "Log", t: text }), two = n => String(n).padStart(2, "0");
+  const LOG = Array.from({ length: 240 }, (_, i) => {
+    const at = "2026-11-20 " + two(10 + Math.floor(i / 360)) + ":" + two(Math.floor(i / 6) % 60) + ":" + two(i % 6 * 10) + ".000 ", id = "ORD-" + (1000 + i);
+    return at + (i < 105 || i > 110 ? "INFO  order " + id + " accepted traceId=demo-" + i + " in " + (4 + i % 9) + "ms"
+      : i % 2 ? "ERROR order " + id + " failed: upstream 10.0.9.2:9000 timeout after 3000 ms traceId=demo-" + i + "\n    at demo.gateway.Upstream.call(Upstream.java:88)\n    at demo.oms.OrderService.place(OrderService.java:118)"
+      : "WARN  order " + id + " retry 1/3 traceId=demo-" + i);
+  }).join("\n") + "\n";
+  const PLAIN = "Starting build\nCompiling 42 files\nERROR cannot find module demo-lib\nBuild finished with 1 error\n";
+  return {
+    "log-cut": { payload: () => ({ v: 1, views: [[t("order-service.log", LOG)], []], run: "log-cut", opts: { from: "2026-11-20 10:17:00", to: "2026-11-20 10:19:00" } }) },
+    "log-cut-no-time": { payload: () => ({ v: 1, views: [[t("build-console.log", PLAIN)], []], run: "log-cut" }) },
+  };
+})());
+// Phase 28: SQL check before running, from a log line to the source.
+// English strings of phase 28 (SQL check pane, preview queries, jump from a log to the code) used by the lazy bundle.
+I18n.add({
+  "câu này nằm trong WITH của một câu khác": "it sits inside the WITH of another statement",
+  "chuỗi hoặc comment chưa đóng": "unclosed string or comment",
+  "phần WITH cũng ghi dữ liệu": "the WITH part also writes data",
+  "điều kiện là vị trí của cursor (WHERE CURRENT OF)": "the condition is a cursor position (WHERE CURRENT OF)",
+  "WHERE không có điều kiện": "WHERE has no condition",
+  "không đọc được tên bảng": "the table name cannot be read",
+  "câu này đổi nhiều bảng một lúc": "it changes several tables at once",
+  "không đọc được phần sau tên bảng": "the part after the table name cannot be read",
+  "bảng đích xuất hiện nhiều lần trong FROM": "the target table appears more than once in FROM",
+  "không thấy bảng đích trong FROM": "the target table is not in FROM",
+  "có JOIN: 1 dòng của bảng đích có thể được đếm nhiều lần": "with JOIN, one row of the target table may be counted several times",
+  "câu gốc chỉ đổi một phần số dòng này (TOP / LIMIT)": "the original changes only part of these rows (TOP / LIMIT)",
+  "cần DECLARE và giá trị của {list}": "needs DECLARE and values for {list}",
+  "không dựng được cột giá trị mới, chỉ hiện dòng hiện tại": "new values could not be built, only the current rows are shown",
+  "Xem kết quả ở trên. Đúng thì đổi ROLLBACK thành COMMIT rồi chạy lại.": "Check the result above. If it is right, change ROLLBACK to COMMIT and run again.",
+  "Chỉ đọc văn bản, không chạy SQL: không thấy trigger, khoá ngoại CASCADE, SQL động nằm trong chuỗi.": "Text only, no SQL is run: triggers, CASCADE foreign keys and dynamic SQL inside strings are not seen.",
+  "Tab không có câu SQL nào.": "This tab has no SQL statement.",
+  "{e} cảnh báo đỏ · {w} cảnh báo vàng": "{e} red · {w} yellow findings",
+  "Không thấy dấu hiệu nào trong 6 luật đã kiểm": "None of the 6 rules checked found anything",
+  "Chuỗi, tên, comment hoặc dữ liệu COPY mở ở dòng {n} không có chỗ kết thúc: phần sau đó chưa được kiểm.": "The string, name, comment or COPY data opened on line {n} never ends: what follows was not checked.",
+  "không đọc được hết điều kiện WHERE": "the WHERE condition cannot be read to its end",
+  "FROM có bảng cùng tên nhưng ghi schema khác, không chắc có phải bảng đích": "FROM has a table of the same name written with another schema, it may not be the target",
+  "Script có gọi thủ tục hoặc SQL động: nếu trong đó tự COMMIT thì ROLLBACK dưới đây không hoàn tác được.": "The script calls procedures or dynamic SQL: if they COMMIT on their own, the ROLLBACK below cannot undo it.",
+  "Format đang đặt {dialect}: luật và câu xem trước chỉ viết cho SQL Server và PostgreSQL, có thể sót.": "Format is set to {dialect}: the rules and previews are written for SQL Server and PostgreSQL only and may miss things.",
+  "{n} câu UPDATE / DELETE trong thân hàm hoặc DO: có kiểm nhưng không có câu xem trước.": "{n} UPDATE / DELETE inside function or DO bodies: checked, but without a preview.",
+  "Chưa bọc được cho MySQL và PL/SQL. Script là của SQL Server hoặc PostgreSQL thì chọn ở ô bên trái.": "MySQL and PL/SQL cannot be wrapped yet. If the script is for SQL Server or PostgreSQL, choose it in the box on the left.",
+  "Chỉ khớp {n} cấp cuối, đường dẫn trong log là {path}.": "Only the last {n} levels match; the path in the log is {path}.",
+  "Folder {dir} không được quét.": "The folder {dir} is not scanned.",
+  "Chỉ dựng câu xem trước cho {n} câu đầu trong {total}.": "Previews are built for the first {n} of {total} statements only.",
+  "Không dựng được câu xem trước: {why}.": "No preview could be built: {why}.",
+  "✔ Đã mở script bọc trong transaction, kết thúc bằng ROLLBACK.": "✔ Opened the script wrapped in a transaction that ends with ROLLBACK.",
+  "Trình duyệt chặn chép clipboard.": "The browser blocked the clipboard copy.",
+  "⧉ 100 dòng đầu": "⧉ First 100 rows",
+  "Kiểm SQL trước khi chạy": "SQL check before running",
+  "Kiểu viết của câu xem trước": "Dialect of the preview queries",
+  "Bọc trong transaction": "Wrap in a transaction",
+  "⧉ Chép mọi câu xem trước": "⧉ Copy all previews",
+  "Mở tab mới: ROLLBACK ở cuối, COMMIT để trong comment": "Opens a new tab: ROLLBACK at the end, COMMIT in a comment",
+  "Script đã có lệnh transaction của riêng nó": "The script already has transaction commands of its own",
+  "Có chuỗi hoặc comment chưa đóng": "There is an unclosed string or comment",
+  "Chỉ hiện {n} cảnh báo đầu.": "Only the first {n} findings are shown.",
+  "Câu xem trước ({dialect}) — chép sang công cụ DB của bạn để xem dòng nào sẽ bị đổi": "Preview queries ({dialect}) — copy them to your DB tool to see which rows would change",
+  "“{name}” chỉ có {n} dòng, log ghi dòng {line}. Code trong folder có thể khác bản đã chạy.": "“{name}” has only {n} lines, the log says line {line}. The code in the folder may differ from what ran.",
+  "Đã mở {where}, nhưng dòng này không nằm trong hàm “{fn}”. Code trong folder có thể khác bản đã chạy.": "Opened {where}, but this line is not inside “{fn}”. The code in the folder may differ from what ran.",
+  "Đã mở {where}.": "Opened {where}.",
+  "Chỉ khớp tên file, đường dẫn trong log là {path}.": "Only the file name matches; the path in the log is {path}.",
+  "Alt+Shift+F12 để quay lại.": "Alt+Shift+F12 goes back.",
+  "Đang tìm “{name}” trong folder…": "Looking for “{name}” in the folder…",
+  "Chưa mở folder code trên máy — bấm vào đây để mở folder chứa “{name}”.": "No local code folder is open — click here to open the folder that has “{name}”.",
+  "Không thấy “{name}” trong folder “{root}”. Mở đúng folder code, hoặc bấm ↻ ở Explorer nếu file mới thêm.": "“{name}” is not in the folder “{root}”. Open the right code folder, or press ↻ in the Explorer if the file is new.",
+  "{n} file cùng khớp {path} — chọn 1": "{n} files match {path} — choose one",
+  "Đã nạp log và folder mẫu: Ctrl+bấm hoặc Alt+F12 vào chỗ gạch chân để mở dòng code.": "Sample log and folder loaded: Ctrl+click or Alt+F12 on an underlined place opens the line of code.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 28: SQL check pane. */\n  .pv-sqlck { overflow:auto; background:var(--bg); color:var(--ink); }\n  .sqlck-row { display:flex; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:0; padding:4px 12px; color:var(--ink); white-space:normal; overflow-wrap:anywhere; font-size:calc(13px * var(--ui-k, 1)); }\n  .sqlck-row:hover { background:var(--hover); } .sqlck-n { flex:none; min-width:4em; font-variant-numeric:tabular-nums; }\n  .sqlck-row.error .sqlck-n { color:var(--bad); font-weight:700; } .sqlck-row.warning .sqlck-n, .sqlck-warn { color:var(--warn); font-weight:700; }\n  .pv-sqlck .iv-list { padding:0 0 8px; font:inherit; }\n  .sqlck-h { padding:8px 12px 4px; font-weight:700; font-size:calc(13px * var(--ui-k, 1)); } .sqlck-h:empty { display:none; }\n  .sqlck-cards { padding:0 12px 24px; } .sqlck-card { margin:6px 0 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }\n  .sqlck-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:4px 6px; } .sqlck-top .sqlck-row { flex:1 1 12em; width:auto; padding:4px 6px; font-weight:600; }\n  .sqlck-sql { margin:0; padding:8px 10px; overflow:auto; max-height:40vh; border-top:1px solid var(--line); background:var(--code); border-radius:0 0 6px 6px; font:calc(12.5px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; user-select:text; }\n  @media (pointer:coarse) { .sqlck-row { padding-block:9px; } .sqlck-top button, .pv-sqlck .sql-actions button, .pv-sqlck select { min-height:36px; } }" }));
+// UPDATE / DELETE → SELECT COUNT(*) and "first 100 rows" with the same WITH, tables and WHERE copied from the script; whatever cannot be rebuilt for sure says why instead.
+const SqlDmlPreview = (() => {
+  const ROWS = 100, no = why => ({ why }), isName = t => !!t && (t.t === "w" || t.t === "q");
+  const NOT_ALIAS = new Set("ON WHERE WITH SET FROM USING INNER LEFT RIGHT FULL CROSS OUTER JOIN NATURAL TABLESAMPLE OUTPUT RETURNING OPTION ORDER LIMIT APPLY HASH LOOP MERGE".split(" "));
+
+  // Signs of one dialect in the script; "" = none.
+  function dialectOf(k) {
+    const merge = k.some(t => t.u === "MERGE");
+    let ms = 0, pg = 0;
+    k.forEach((t, i) => {
+      if (t.t === "go" || (t.t === "w" && (t.v[0] === "@" || t.v[0] === "#" || /^(?:TOP|TRAN|NOLOCK|ROWLOCK|GETDATE|ISNULL|DBO|NVARCHAR|OUTPUT|RECOMPILE)$/.test(t.u)))) ms++;
+      else if (t.v === "::" || t.from !== undefined || /^(?:RETURNING|ILIKE|PLPGSQL|NOW|JSONB|ONLY|RECURSIVE)$/.test(t.u) || (t.u === "LIMIT" && SqlTokens.clause(k, i)) || (t.u === "USING" && !merge) || (t.v === "$" && k[i + 1]?.t === "n")) pg++;
+      else if (t.t === "q") ms += 0.5;
+    });
+    return ms > pg ? "tsql" : pg > ms ? "pg" : "";
+  }
+
+  // dbo.T → { parts, end }; end = index after the last part.
+  function nameAt(k, i) { const parts = []; while (isName(k[i])) { parts.push(k[i++]); if (k[i]?.v !== ".") break; while (k[i]?.v === ".") i++; } return { parts, end: i }; }
+  function aliasAt(k, i, end) { if (k[i]?.u === "AS") i++; return i < end && isName(k[i]) && !(k[i].t === "w" && NOT_ALIAS.has(k[i].u)) ? { alias: k[i], end: i + 1 } : { alias: null, end: i }; }
+
+  // Tables of a FROM / USING list: [{ parts, alias }] (parts empty for a subquery or function).
+  function sources(k, a, b, d) {
+    const out = [];
+    let next = true;
+    for (let i = a; i < b; i++) {
+      const t = k[i];
+      if (t.d !== d) continue;
+      if (!next) { next = t.v === "," || t.u === "JOIN" || t.u === "APPLY"; continue; }
+      if (t.u === "ONLY" || t.u === "LATERAL") continue;
+      let n = nameAt(k, i), end = n.end;
+      if (k[end]?.v === "(" && k[end].t === "p" && k[end].d === d) { end = SqlTokens.close(k, end); n = { parts: [] }; }
+      const x = aliasAt(k, end, b);
+      out.push({ parts: n.parts, alias: x.alias });
+      next = false;
+      i = Math.max(i, x.end - 1);
+    }
+    return out;
+  }
+  // 2 = the same table (dbo.T is T), 1 = same name but only one side says the schema, 0 = another table.
+  function sameTable(p, q) {
+    const [x, y] = [p, q].map(l => l.length === 2 && l[0].v.toLowerCase() === "dbo" ? l.slice(1) : l), n = Math.min(x.length, y.length);
+    return n && Array.from({ length: n }).every((_, i) => SqlTokens.same(x.at(-1 - i), y.at(-1 - i))) ? (x.length === y.length ? 2 : 1) : 0;
+  }
+
+  // SET list → [{ col, expr }] as source text, or null when one part is not "column = expression".
+  function assigns(k, src, a, b, d, ref) {
+    const out = [];
+    for (let i = a; i < b;) {
+      let e = i;
+      while (e < b && !(k[e].v === "," && k[e].t === "p" && k[e].d === d)) e++;
+      const n = nameAt(k, i), op = k[n.end], from = n.end + 1;
+      if (!n.parts.length || n.parts[0].v[0] === "@" || op?.t !== "p" || !/^(?:[-+*/%^&|]?=)$/.test(op.v) || from >= e || (e - from === 1 && k[from].u === "DEFAULT")) return null;
+      for (let j = from; j < e; j++) if (/^(?:NEXTVAL|SETVAL)$/.test(k[j].u) || (k[j].u === "NEXT" && k[j + 1]?.u === "VALUE") || (k[j].d === d && k[j].v === "=" && k[j].t === "p")) return null;
+      const name = n.parts.at(-1), col = (ref && n.parts.length === 1 ? ref + "." : "") + src.slice(k[i].a, k[n.end - 1].b), rhs = src.slice(k[from].a, k[e - 1].b);
+      out.push({ name: name.v, col, expr: op.v === "=" ? rhs : col + " " + op.v[0] + " (" + rhs + NL(rhs) + ")" });
+      i = e + 1;
+    }
+    return out;
+  }
+  // A copied part may end with a -- comment only when a token follows on a later line, so a new line is enough.
+  const NL = s => /--[^\n]*$/.test(s) ? "\n" : "";
+
+  // st: one of SqlTokens.statements(k); src: the script → { count, rows, notes: [text], name } or { why }.
+  function build(k, src, st, dialect) {
+    const pg = dialect === "pg", d = st.d, text = (a, b) => a < b ? src.slice(k[a].a, k[b - 1].b) : "", F = (w, a, b) => SqlTokens.find(k, st, w, a, b), notes = [];
+    if (st.inner) return no(T("câu này nằm trong WITH của một câu khác"));
+    if (k.open >= 0 && k[st.b - 1].b >= k.open) return no(T("chuỗi hoặc comment chưa đóng"));
+    const head = st.with ? k.slice(st.a, st.main) : [];
+    if (head.some(t => /^(?:INSERT|UPDATE|DELETE|MERGE|NEXTVAL|SETVAL)$/.test(t.u))) return no(T("phần WITH cũng ghi dữ liệu"));
+    const tail = i => { const e = F(["WHERE", "RETURNING", "OPTION", "ORDER", "LIMIT"], i); return e < 0 ? st.b : e; };
+    const w = F("WHERE"), wEnd = w < 0 ? -1 : SqlSafety.whereEnd(k, st, w);
+    if (w >= 0 && k[w + 1]?.u === "CURRENT") return no(T("điều kiện là vị trí của cursor (WHERE CURRENT OF)"));
+    if (w >= 0 && wEnd <= w + 1) return no(T("WHERE không có điều kiện"));
+    const stop = w >= 0 && k[wEnd - 1];
+    if (stop && ((stop.t === "p" && !/^[)\]]$/.test(stop.v)) || /^(?:AND|OR|NOT|IS|IN|LIKE|BETWEEN|FROM)$/.test(stop.u))) return no(T("không đọc được hết điều kiện WHERE"));
+
+    const at = SqlSafety.target(k, st), n = nameAt(k, at);
+    if (!n.parts.length) return no(T("không đọc được tên bảng"));
+    let i = n.end;
+    if (k[i]?.v === "*") i++;
+    const own = aliasAt(k, i, st.b);
+    i = own.end;
+    if (k[i]?.u === "WITH" && k[i + 1]?.v === "(") i = SqlTokens.close(k, i + 1);
+    let set = null, list = null;
+    if (st.verb === "UPDATE") {
+      if (k[i]?.u !== "SET") return no(k[i]?.v === "," || k[i]?.u === "JOIN" ? T("câu này đổi nhiều bảng một lúc") : T("không đọc được phần sau tên bảng"));
+      const e = F(["FROM", "WHERE", "OUTPUT", "RETURNING", "OPTION", "ORDER", "LIMIT"], i + 1);
+      set = [i + 1, e < 0 ? st.b : e];
+      const f = F("FROM", set[1]);
+      if (f >= 0) list = [f + 1, tail(f + 1)];
+    } else {
+      if (k[i] && i < st.b && !/^(?:FROM|USING|WHERE|OUTPUT|RETURNING|OPTION|ORDER|LIMIT)$/.test(k[i].u)) return no(k[i].v === "," ? T("câu này đổi nhiều bảng một lúc") : T("không đọc được phần sau tên bảng"));
+      const f = F(["FROM", "USING"], i);
+      if (f >= 0) list = [f + 1, tail(f + 1)];
+    }
+
+    // Where the target stands among the tables of FROM / USING, and the name its columns go by.
+    const self = text(at - (k[at - 1]?.u === "ONLY" ? 1 : 0), n.end) + (own.alias ? " AS " + src.slice(own.alias.a, own.alias.b) : "");
+    let from = self, ref = "";
+    if (list) {
+      const all = sources(k, list[0], list[1], d), body = text(...list);
+      const byAlias = n.parts.length === 1 ? all.filter(s => s.alias && SqlTokens.same(s.alias, n.parts[0])) : [], byName = all.filter(s => sameTable(s.parts, n.parts) === 2);
+      const using = st.verb === "DELETE" && k[list[0] - 1].u === "USING";
+      // PostgreSQL never takes the target from FROM: every table there is one more table.
+      if (pg && byAlias.length) return no(T("bảng đích xuất hiện nhiều lần trong FROM"));
+      const hit = pg || using || own.alias ? [] : byAlias.length ? byAlias : byName.some(s => !s.alias) ? byName.filter(s => !s.alias) : byName;
+      if (!hit.length && !pg && !using && !own.alias && all.some(s => sameTable(s.parts, n.parts) === 1)) return no(T("FROM có bảng cùng tên nhưng ghi schema khác, không chắc có phải bảng đích"));
+      if (hit.length > 1) return no(T("bảng đích xuất hiện nhiều lần trong FROM"));
+      const q = hit[0] ? hit[0].alias || null : own.alias;
+      ref = q ? src.slice(q.a, q.b) : hit[0] ? text(k.indexOf(hit[0].parts[0]), k.indexOf(hit[0].parts.at(-1)) + 1) : text(at, n.end);
+      from = hit[0] ? body : self + ", " + body;
+      if (!hit[0] && !pg && !using && k.slice(...list).some(t => t.u === "JOIN")) return no(T("không thấy bảng đích trong FROM"));
+      notes.push(T("có JOIN: 1 dòng của bảng đích có thể được đếm nhiều lần"));
+    }
+    const top = k[st.main + 1]?.u === "TOP", lim = F("LIMIT");
+    if (top || lim >= 0) notes.push(T("câu gốc chỉ đổi một phần số dòng này (TOP / LIMIT)"));
+    const vars = [...new Set(k.slice(st.a, st.b).filter(t => t.t === "w" && /^@[^@]/.test(t.v)).map(t => t.v))];
+    if (vars.length) notes.push(T("cần DECLARE và giá trị của {list}", { list: vars.slice(0, 6).join(", ") + (vars.length > 6 ? "…" : "") }));
+
+    const opt = F("OPTION"), withs = st.with ? text(st.a, st.main) + "\n" : "", rest = "\nFROM " + from + (w >= 0 ? "\nWHERE " + text(w + 1, wEnd) : ""), last = (opt >= 0 ? "\n" + text(opt, st.b) : "") + ";";
+    const cols = set && assigns(k, src, set[0], set[1], d, ref);
+    if (set && !cols) notes.push(T("không dựng được cột giá trị mới, chỉ hiện dòng hiện tại"));
+    const as = s => pg ? '"' + s.replace(/"/g, '""') + '"' : "[" + s.replace(/]/g, "]]") + "]", shown = [...(cols || []).flatMap(c => [c.col + " AS " + as(c.name + " (old)"), c.expr + NL(c.expr) + " AS " + as(c.name + " (new)")]), ref ? ref + ".*" : "*"];
+    return {
+      name: n.parts.map(t => t.v).join("."), notes,
+      count: withs + "SELECT COUNT(*) AS row_count" + rest + last,
+      rows: withs + "SELECT " + (pg ? "" : "TOP (" + ROWS + ") ") + shown.join(",\n  ") + rest + (pg ? "\nLIMIT " + ROWS : "") + last,
+    };
+  }
+
+  // After each GO: a batch that failed may have rolled everything back, so the next ones must not run on their own.
+  function guarded(k, src) {
+    const gos = k.filter((t, i) => t.t === "go" && i < k.length - 1);
+    let out = "", at = 0;
+    for (const t of gos) { const e = src.indexOf("\n", t.b); out += src.slice(at, e + 1) + "IF @@TRANCOUNT = 0 SET NOEXEC ON;\nGO\n"; at = e + 1; }
+    return out + src.slice(at);
+  }
+
+  // The script between BEGIN and an active ROLLBACK; COMMIT waits in a comment. null = it has a transaction or an unclosed string already.
+  function wrap(r, src, dialect) {
+    if (r.tran || r.open >= 0 || !r.tokens.length) return null;
+    const pg = dialect === "pg", go = !pg && r.tokens.some(t => t.t === "go"), body = (go ? guarded(r.tokens, src) : src).replace(/\s+$/, ""), end = r.tokens.at(-1).v === ";" || r.tokens.at(-1).t === "go" ? "" : "\n;";
+    const tail = "-- " + T("Xem kết quả ở trên. Đúng thì đổi ROLLBACK thành COMMIT rồi chạy lại.") + "\n" + (r.calls ? "-- " + T("Script có gọi thủ tục hoặc SQL động: nếu trong đó tự COMMIT thì ROLLBACK dưới đây không hoàn tác được.") + "\n" : "");
+    if (pg) return "BEGIN;\n\n" + body + end + "\n\n" + tail + "ROLLBACK;\n-- COMMIT;\n";
+    if (!go) return "BEGIN TRANSACTION;\n\n" + body + end + "\n\n" + tail + "ROLLBACK TRANSACTION;\n-- COMMIT TRANSACTION;\n";
+    return "BEGIN TRANSACTION;\nGO\n\n" + body + end + "\n\nGO\n" + tail + "IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;\n-- IF @@TRANCOUNT > 0 COMMIT TRANSACTION;\nGO\nSET NOEXEC OFF;\nGO\n";
+  }
+
+  return { build, wrap, dialectOf, ROWS };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDmlPreview };
+// "sql-check" op + pane: findings of SqlSafety (click = go to the line), a read-only preview of every UPDATE / DELETE, the script wrapped in a transaction as a new tab. Text only: no SQL is run.
+const SqlCheckOp = (() => {
+  const OP = "sql-check", DIALECTS = [["auto", "Tự nhận"], ["tsql", "SQL Server"], ["pg", "PostgreSQL"]], MAX = 200, OWN = { transactsql: "tsql", postgresql: "pg" }, OTHER = new Set(["mysql", "plsql"]);
+  const clean = o => ({ dialect: DIALECTS.some(d => d[0] === o?.dialect) ? o.dialect : "auto" });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const LIMITS = "Chỉ đọc văn bản, không chạy SQL: không thấy trigger, khoá ngoại CASCADE, SQL động nằm trong chuỗi.";
+
+  function run(text, c) {
+    const mysql = Formatter.opts.sql === "mysql", r = SqlSafety.check(text, { mysql }), o = opts(c.id), dialect = o.dialect === "auto" ? SqlDmlPreview.dialectOf(r.tokens) || OWN[Formatter.opts.sql] || "tsql" : o.dialect;
+    if (!r.tokens.length) throw Object.assign(new Error(T("Tab không có câu SQL nào.")), { warn: true });
+    // Rules and previews are written for SQL Server and PostgreSQL only.
+    const other = o.dialect === "auto" && OTHER.has(Formatter.opts.sql), starts = [0];
+    for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+    const lineOf = at => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= at) lo = m; else hi = m - 1; } return lo + 1; };
+    const items = r.items.map(x => ({ ...x, line: lineOf(x.a), msg: SqlSafety.message(x) })), red = items.filter(x => x.sev === "error").length;
+    const dml = r.statements.filter(s => s.verb === "UPDATE" || s.verb === "DELETE");
+    const cards = dml.slice(0, MAX).map(s => { const a = r.tokens[s.main].a, b = r.tokens[s.b - 1].b; return { a, b, line: lineOf(a), verb: s.verb, ...SqlDmlPreview.build(r.tokens, text, s, dialect) }; });
+    const head = items.length ? T("{e} cảnh báo đỏ · {w} cảnh báo vàng", { e: I18n.num(red), w: I18n.num(items.length - red) }) : T("Không thấy dấu hiệu nào trong 6 luật đã kiểm");
+    const open = r.open >= 0 ? T("Chuỗi, tên, comment hoặc dữ liệu COPY mở ở dòng {n} không có chỗ kết thúc: phần sau đó chưa được kiểm.", { n: lineOf(r.open) }) : "";
+    const more = dml.length > MAX ? T("Chỉ dựng câu xem trước cho {n} câu đầu trong {total}.", { n: MAX, total: I18n.num(dml.length) }) : "";
+    const limits = [other ? "⚠ " + T("Format đang đặt {dialect}: luật và câu xem trước chỉ viết cho SQL Server và PostgreSQL, có thể sót.", { dialect: Formatter.SQL_DIALECTS[Formatter.opts.sql] }) : "",
+      r.bodies ? T("{n} câu UPDATE / DELETE trong thân hàm hoặc DO: có kiểm nhưng không có câu xem trước.", { n: I18n.num(r.bodies) }) : "", T(LIMITS)].filter(Boolean);
+    const out = ["-- " + head + ".", ...(open ? ["-- ⚠ " + open] : []), ...limits.map(x => "-- " + x), ...items.map(x => "-- " + (x.sev === "error" ? "✖ " : "⚠ ") + T("dòng {n}: {msg}", { n: x.line, msg: x.msg.replace(/[\r\n]+/g, " ") })), ...cards.map(x => "\n" + cardText(x)), ...(more ? ["\n-- " + more] : [])].join("\n") + "\n";
+    return { text: out, tone: red || open || other ? "warn" : "", notes: [head + ".", ...(open ? ["⚠ " + open] : [])], view: { kind: "sqlcheck", srcId: c.id, items, cards, head, open, more, limits, dialect, other, wrap: other ? null : SqlDmlPreview.wrap(r, text, dialect), tran: r.tran } };
+  }
+  const title = x => T("dòng {n}", { n: I18n.num(x.line) }) + " · " + x.verb + " " + (x.name || "");
+  const cardText = x => "-- " + title(x).trim().replace(/[\r\n]+/g, " ") + (x.why ? "\n-- " + T("Không dựng được câu xem trước: {why}.", { why: x.why }) : x.notes.map(n => "\n-- " + n).join("") + "\n" + x.count + "\n\n" + x.rows);
+
+  function wrap(d) {
+    const src = Docs.get(d.srcId);
+    if (!src || !d.wrap) return;
+    const out = Docs.create({ kind: "temp", name: OutputOps.baseName(src.name) + "-rollback.sql", lang: "SQL", text: d.wrap });
+    if (HotExit.hidden(src) || HotExit.fromSecret(src)) out.noKeep = "secret";
+    Views.open(out, Math.max(0, Views.where(src.id)));
+    StatusBar.msg(T("✔ Đã mở script bọc trong transaction, kết thúc bằng ROLLBACK."), "good");
+  }
+
+  return { DIALECTS, run, opts, title, cardText, wrap, setDialect: (srcId, dialect) => PowerUi.saveOpts(srcId, OP, clean({ dialect })) };
+})();
+
+const PvSqlCheck = {
+  create(p) {
+    const { mk, button, appendSliced } = PowerUi, O = SqlCheckOp, SHOW = 1000;
+    const v = { el: mk("div", "pv-sqlck"), tools: [], last: null }, bar = mk("div", "sql-actions"), sel = mk("select"), wrapB = button("", () => v.last && O.wrap(v.last)), copyB = button("", () => v.last && copy(v.last.cards.map(O.cardText).join("\n\n") + "\n"));
+    const info = mk("div", "sql-info"), list = mk("div", "iv-list"), head = mk("div", "sqlck-h"), cards = mk("div", "sqlck-cards");
+    const copy = t => Dom.copy(t).then(ok => StatusBar.msg(ok ? T("✔ Đã chép.") : T("Trình duyệt chặn chép clipboard."), ok ? "good" : "warn"));
+    sel.onchange = () => { const src = v.last && Docs.get(v.last.srcId); if (src) { O.setDialect(src.id, sel.value); OutputLink.run(src, "sql-check", true); } };
+    bar.append(sel, wrapB, copyB);
+    v.el.append(bar, info, list, head, cards);
+
+    function finding(x) {
+      const b = mk("button", "sqlck-row " + x.sev, null, { type: "button" });
+      b.append(mk("span", "sqlck-n", (x.sev === "error" ? "✖ " : "⚠ ") + I18n.num(x.line)), mk("span", "", x.msg));
+      b.onclick = () => PowerUi.select(Docs.get(v.last.srcId), x.a, x.b);
+      return b;
+    }
+    function card(x) {
+      const c = mk("div", "sqlck-card"), top = mk("div", "sqlck-top"), go = mk("button", "sqlck-row", O.title(x), { type: "button" });
+      go.onclick = () => PowerUi.select(Docs.get(v.last.srcId), x.a, x.b);
+      top.append(go);
+      c.append(top);
+      if (x.why) { c.append(mk("div", "sql-info", T("Không dựng được câu xem trước: {why}.", { why: x.why }))); return c; }
+      top.append(button(T("⧉ COUNT"), () => copy(x.count)), button(T("⧉ 100 dòng đầu"), () => copy(x.rows)));
+      if (x.notes.length) c.append(mk("div", "sql-info", x.notes.join(" · ")));
+      c.append(mk("pre", "sqlck-sql", x.count + "\n\n" + x.rows));
+      return c;
+    }
+    v.labels = () => {
+      p.type.textContent = T("Kiểm SQL trước khi chạy");
+      sel.replaceChildren(...O.DIALECTS.map(([k, l]) => new Option(T(l), k)));
+      sel.title = T("Kiểu viết của câu xem trước");
+      wrapB.textContent = T("Bọc trong transaction"); copyB.textContent = T("⧉ Chép mọi câu xem trước");
+      if (v.last) render();
+    };
+    function render() {
+      const d = v.last;
+      sel.value = O.opts(d.srcId).dialect;
+      wrapB.disabled = !d.wrap;
+      wrapB.title = d.wrap ? T("Mở tab mới: ROLLBACK ở cuối, COMMIT để trong comment") : d.other ? T("Chưa bọc được cho MySQL và PL/SQL. Script là của SQL Server hoặc PostgreSQL thì chọn ở ô bên trái.") : d.tran ? T("Script đã có lệnh transaction của riêng nó") : T("Có chuỗi hoặc comment chưa đóng");
+      copyB.disabled = !d.cards.length;
+      info.replaceChildren(mk("div", d.open ? "sqlck-warn" : "", d.head + "." + (d.open ? " ⚠ " + d.open : "")), ...d.limits.map(x => mk("div", x[0] === "⚠" ? "sqlck-warn" : "", x)));
+      list.replaceChildren(...d.items.slice(0, SHOW).map(finding), ...(d.items.length > SHOW ? [mk("div", "rp-none", T("Chỉ hiện {n} cảnh báo đầu.", { n: I18n.num(SHOW) }))] : []));
+      head.textContent = d.cards.length ? T("Câu xem trước ({dialect}) — chép sang công cụ DB của bạn để xem dòng nào sẽ bị đổi", { dialect: d.dialect === "pg" ? "PostgreSQL" : "SQL Server" }) + (d.more ? ". " + d.more : "") : "";
+      cards.replaceChildren();
+      appendSliced(cards, d.cards, card, cards, 40);
+    }
+    v.show = d => { v.last = d; render(); return true; };
+    return v;
+  },
+};
+// A place read from a log ({ path, line, col, fn }) → that line in the Explorer folder or an open tab: the file sharing the longest end of the path wins, equals are offered as a list.
+const SourceJump = (() => {
+  const FRESH = 5000;
+  let cache = { root: null, at: 0, names: new Map(), note: "" }, turn = 0;
+
+  // Files of the folder by lower-case name, kept in memory for a few seconds.
+  async function names(root) {
+    if (cache.root === root && Date.now() - cache.at < FRESH) return cache;
+    const st = ScanWalk.stats(), map = new Map();
+    for await (const n of ScanWalk.walk(root, { st })) if (!n.dir) { const k = n.name.toLowerCase(); if (map.has(k)) map.get(k).push(n); else map.set(k, [n]); }
+    return cache = { root, at: Date.now(), names: map, note: ScanWalk.tail(st) };
+  }
+
+  async function sameFile(doc, node, file) {
+    if (node.handle && doc.handle) return doc.handle.isSameEntry(node.handle).catch(() => false);
+    return !node.handle && !!doc.file && (doc.file === file || (doc.file.name === file.name && doc.file.size === file.size && doc.file.lastModified === file.lastModified));
+  }
+  async function candidates(name) {
+    const root = Explorer.root(), low = name.toLowerCase(), r = root && !root.remote ? await names(root) : null;
+    const tabs = Docs.list().filter(d => d.name.toLowerCase() === low && !d.big && !d.hex && !d.cloneOf && d.kind !== "output" && !PreviewPane.isPane(d)), out = [], used = new Set();
+    for (const node of r?.names.get(low) || []) {
+      let doc = null;
+      if (tabs.length) try { const { file } = await node.read(); for (const d of tabs) if (await sameFile(d, node, file)) { doc = d; used.add(d); break; } } catch { /* opening it reports the error */ }
+      out.push({ name: node.name, path: node.path, node, doc });
+    }
+    for (const d of tabs) if (!used.has(d)) out.push({ name: d.name, path: d.name, doc: d, tab: true });
+    return { list: out, note: r?.note || "" };
+  }
+
+  // How well the opened file fits the path in the log: { text, warn }.
+  function fit(c, s) {
+    const n = SourceLoc.tail(s.path, c.path), log = s.path.split("/").filter(Boolean).length - n, own = c.path.split("/").filter(Boolean).length - n - (c.tab ? 0 : 1);
+    if (log > 0 && n === 1) return { warn: true, text: " " + T("Chỉ khớp tên file, đường dẫn trong log là {path}.", { path: s.path }) };
+    return log > 0 && own > 0 ? { warn: n < 3, text: " " + T("Chỉ khớp {n} cấp cuối, đường dẫn trong log là {path}.", { n, path: s.path }) } : { warn: false, text: "" };
+  }
+
+  async function open(c, s, more = "") {
+    await GoToDef.jump({ rec: { doc: c.doc, node: c.node, name: c.name }, line: s.line, col: Math.max(0, s.col - 1), name: "" });
+    const doc = Views.activeDoc();
+    if (!doc || doc.name !== c.name || PreviewPane.isPane(doc)) return;
+    const text = Views.activeView().state.doc, where = c.path + ":" + s.line, f = fit(c, s), rest = f.text + more;
+    if (s.line > text.lines) { StatusBar.msg(T("“{name}” chỉ có {n} dòng, log ghi dòng {line}. Code trong folder có thể khác bản đã chạy.", { name: c.name, n: I18n.num(text.lines), line: I18n.num(s.line) }) + rest, "warn"); return; }
+    const src = text.toString(), lang = Docs.effectiveLang(doc);
+    if (!SourceLoc.holds(src, s.fn, s.line, SymbolExtract.supports(lang) ? SymbolExtract.extract(src, lang) : [])) { StatusBar.msg(T("Đã mở {where}, nhưng dòng này không nằm trong hàm “{fn}”. Code trong folder có thể khác bản đã chạy.", { where, fn: s.fn }) + rest, "warn"); return; }
+    StatusBar.msg(T("Đã mở {where}.", { where }) + rest + " " + T("Alt+Shift+F12 để quay lại."), f.warn || more ? "warn" : "good");
+  }
+
+  async function run(s) {
+    const here = () => [Explorer.root(), Views.activeDoc(), Views.activeDoc() && Views.activeView()?.state.selection.main.head];
+    const my = ++turn, name = s.path.split("/").pop(), start = here();
+    StatusBar.msg(T("Đang tìm “{name}” trong folder…", { name }));
+    const { list, note } = await candidates(name);
+    if (my !== turn) return;
+    if (here().some((x, i) => x !== start[i])) { StatusBar.msg(T("Con trỏ đã đổi chỗ trong lúc quét — bấm lại để tìm.")); return; }
+    const b = SourceLoc.best(s.path, list), root = Explorer.root(), skipped = s.path.split("/").find(p => FindCore.skipDir(p, false)), more = note ? " ⚠ " + note : "";
+    if (!b.files.length) {
+      if (!root || root.remote) StatusBar.msg(T("Chưa mở folder code trên máy — bấm vào đây để mở folder chứa “{name}”.", { name }), "warn", () => Commands.run("openFolder"), T("Mở folder…"));
+      else StatusBar.msg(T("Không thấy “{name}” trong folder “{root}”. Mở đúng folder code, hoặc bấm ↻ ở Explorer nếu file mới thêm.", { name, root: root.name }) + (skipped ? " " + T("Folder {dir} không được quét.", { dir: skipped }) : "") + more, "warn");
+      return;
+    }
+    if (b.files.length === 1) { await open(b.files[0], s, more); return; }
+    const ask = T("{n} file cùng khớp {path} — chọn 1", { n: b.files.length, path: s.path + ":" + s.line });
+    QuickPick.pick(b.files.slice(0, 200).map(c => ({ label: (c.tab ? "📝 " : "📄 ") + c.name, detail: c.tab ? T("tab đang mở") : c.path, run: () => open(c, s, more) })), ask);
+    StatusBar.msg(ask + more, more ? "warn" : "");
+  }
+
+  return { run, candidates };
+})();
+// Phase 28 demo content (labels in demo-samples-phase-28.js): two SQL scripts; logs whose stack traces point into a small fake source folder held in memory.
+Object.assign(PowerDemos, (() => {
+  const t = (n, l, text) => ({ n, l, t: text });
+  const BAD = `-- Demo script: every rule finds something here. Nothing is run by One Editor.
+UPDATE dbo.Orders SET Status = N'CLOSED';
+
+DELETE FROM dbo.OrderLog WHERE 1 = 1;
+
+UPDATE o SET o.Fee = r.Fee, o.Note = N'UPDATE is only a word here'
+FROM dbo.Orders o
+JOIN dbo.FeeRate r ON r.Symbol = o.Symbol
+WHERE o.TradeDate = '2026-11-20' AND r.Fee <> NULL;
+
+BEGIN TRANSACTION;
+WITH dup AS (
+  SELECT Id, ROW_NUMBER() OVER (PARTITION BY OrderNo ORDER BY Id) AS rn
+  FROM dbo.Orders
+)
+DELETE FROM dup WHERE rn > 1;
+DROP TABLE dbo.Orders_Backup;
+`;
+  const CLEAN = `BEGIN TRANSACTION;
+
+UPDATE dbo.Orders
+SET Status = N'CLOSED', ClosedAt = SYSDATETIME()
+WHERE TradeDate = '2026-11-20' AND Status = N'FILLED' AND ClosedAt IS NULL;
+
+DELETE FROM dbo.OrderLog
+WHERE CreatedAt < '2025-01-01';
+
+COMMIT TRANSACTION;
+`;
+  const LOG = `2026-11-20 10:15:42.120 INFO  order ORD-1001 accepted host:8080
+2026-11-20 10:15:42.480 ERROR order ORD-1002 failed
+System.InvalidOperationException: Price is missing
+   at Shop.Orders.OrderService.Place(Order order) in C:\\agent\\work\\src\\Shop\\Orders\\OrderService.cs:line 14
+   at Shop.Orders.OrderController.Post(Order order) in C:\\agent\\work\\src\\Shop\\Orders\\OrderController.cs:line 8
+2026-11-20 10:15:43.010 ERROR panic: runtime error: index out of range [3] with length 3
+goroutine 42 [running]:
+demo/gateway/internal/quote.(*Service).Last(0xc000112000, {0x1, 0x2})
+\t/app/internal/quote/service.go:12 +0x1d
+main.main()
+\t/app/cmd/gateway/main.go:9 +0x5a
+2026-11-20 10:15:44.000 WARN  {"caller":"service.go:5","msg":"two folders have a file with this name"}
+`;
+  const MISS = `2026-11-20 10:15:42.480 ERROR order ORD-1002 failed
+   at Shop.Orders.OrderService.Cancel(Order order) in C:\\agent\\work\\src\\Shop\\Orders\\OrderService.cs:line 14
+   at Shop.Orders.OrderService.Place(Order order) in C:\\agent\\work\\src\\Shop\\Orders\\OrderService.cs:line 940
+   at Shop.Payments.PaymentService.Pay(Order order) in C:\\agent\\work\\src\\Shop\\Payments\\PaymentService.cs:line 31
+`;
+  const FILES = {
+    "src/Shop/Orders/OrderService.cs": `namespace Shop.Orders;
+
+public class OrderService
+{
+    private readonly List<Order> _book = new();
+
+    public void Cancel(string id)
+    {
+        _book.RemoveAll(o => o.Id == id);
+    }
+
+    public decimal Place(Order order)
+    {
+        if (order.Price is null) throw new InvalidOperationException("Price is missing");
+        _book.Add(order);
+        return order.Price.Value * order.Qty;
+    }
+}
+`,
+    "src/Shop/Orders/OrderController.cs": `namespace Shop.Orders;
+
+public class OrderController
+{
+    private readonly OrderService _service = new();
+    public IResult Post(Order order)
+    {
+        return Results.Ok(_service.Place(order));
+    }
+}
+`,
+    "internal/quote/service.go": `package quote
+
+type Service struct {
+	prices []float64
+}
+
+func NewService(prices []float64) *Service {
+	return &Service{prices: prices}
+}
+
+func (s *Service) Last(at int) float64 {
+	return s.prices[at]
+}
+`,
+    "internal/order/service.go": `package order
+
+type Service struct{}
+
+func (s *Service) Count() int {
+	return 0
+}
+`,
+    "cmd/gateway/main.go": `package main
+
+import "demo/gateway/internal/quote"
+
+func main() {
+	prices := []float64{25.5, 25.6, 25.4}
+	s := quote.NewService(prices)
+	// The index comes from the client and is not checked.
+	println(s.Last(3))
+}
+`,
+  };
+  function folder() {
+    Explorer.setRoot(LocalFs.fromFileList(Object.entries(FILES).map(([path, body]) => {
+      const f = new File([body], path.split("/").pop(), { type: "text/plain", lastModified: Date.parse("2026-11-20T03:00:00Z") });
+      Object.defineProperty(f, "webkitRelativePath", { value: "sample-gateway/" + path });
+      return f;
+    })), true);
+  }
+  const cursorOn = word => { const v = Views.activeView(), at = v.state.doc.toString().indexOf(word); v.dispatch({ selection: { anchor: at } }); };
+  const log = (name, text) => ({ payload: () => ({ v: 1, views: [[t(name, "Log", text)], []] }), after: () => { folder(); PhoneLayout.show(1); cursorOn("OrderService.cs"); StatusBar.msg(T("Đã nạp log và folder mẫu: Ctrl+bấm hoặc Alt+F12 vào chỗ gạch chân để mở dòng code."), "good"); } });
+  return {
+    "sql-check": { payload: () => ({ v: 1, views: [[t("close-orders.sql", "SQL", BAD)], []], run: "sql-check" }) },
+    "sql-check-clean": { payload: () => ({ v: 1, views: [[t("close-orders-reviewed.sql", "SQL", CLEAN)], []], run: "sql-check" }) },
+    "log-to-code": log("gateway.log", LOG),
+    "log-to-code-missing": log("gateway-old.log", MISS),
+  };
+})());
+// Phase 29 demo content (labels in demo-samples-phase-29.js): a table Excel would normally spoil; a Markdown report for the Word export.
+Object.assign(PowerDemos, (() => {
+  const t = (n, l, text) => ({ n, l, t: text });
+  const TABLE = `code,phone,card_no,qty,price,grouped,trade_date,note
+007,+84901234567,12345678901234567890,100,25.50,1.000,2026-11-20,plain
+0012,+84907654321,98765432109876543210,-250,-1.5,"1,000",2026-11-21 09:30:00,=1+1
+A-15,0281234567,1234567890123456,0,0.125,12.500,2026-02-30,@SUM(A1:A9)
+B/20,,000123,1200000,42.10,,2026-12-25,"two
+lines"
+😀,+1 555 0100,15,7,999999999999999,1.234.567,not a date,"quote "" and <tag>"
+`;
+  const LOGO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="60"><rect width="220" height="60" rx="8" fill="#164e63"/><text x="110" y="38" font-family="Arial" font-size="22" fill="#fff" text-anchor="middle">DEMO LOGO</text></svg>');
+  const REPORT = `# Settlement service: release notes
+
+Every element the Word export handles, with made-up data. See [Known issues](#known-issues).
+
+![Demo logo](${LOGO})
+
+## What changed
+
+This release is **faster**, *smaller* and ~~slower~~ easier to <u>operate</u>. CO<sub>2</sub> is down 10<sup>3</sup> g, <mark>highlighted text</mark> and <span style="color:#dc2626">red text</span> stay, so does \`inline code\`. Read the [guide](https://example.com/guide) or [write to us](mailto:team@example.com).[^1]
+
+1. Prepare
+2. Deploy
+   - to staging
+   - to production
+     1. region A
+     2. region B
+3. Verify
+
+- [x] Tests are green
+- [ ] Release note sent
+
+> Quote: keep the old version for one week.
+>
+> - then remove it
+
+### Limits per account
+
+| Account | Limit | Rate | Note |
+|:--------|------:|:----:|------|
+| 007     | 1,000 | 0.15 | first<br>second line |
+| 0012    | 25.50 | 0.20 | **bold** and \`code\` |
+
+\`\`\`sql
+SELECT account, limit_amount
+FROM demo_limits
+WHERE account = '007';
+\`\`\`
+
+---
+
+## Flow
+
+\`\`\`mermaid
+flowchart LR
+  A[Order] --> B{Valid?}
+  B -- yes --> C[Settle]
+  B -- no --> D[Reject]
+\`\`\`
+
+This one is broken on purpose, its text stays in the document:
+
+\`\`\`mermaid
+flowchart LR
+  A[Order --> B{{
+\`\`\`
+
+## Known issues
+
+<details>
+<summary>Longer explanation</summary>
+
+Folded text is written out in full.
+
+</details>
+
+The rate table is refreshed once a day.[^2]
+
+[^1]: Addresses are examples only.
+[^2]: At 07:00, demo time.
+`;
+  return {
+    "docx-export": { payload: () => ({ v: 1, views: [[t("release-notes.md", "Markdown", REPORT)], []] }), after: () => PowerTools.use(() => DocxExport.open()) },
+    "xlsx-export": { payload: () => ({ v: 1, views: [[t("excel-traps.csv", "CSV", TABLE)], []] }), after: () => StatusBar.msg(T("Bấm Ctrl+Shift+P rồi gõ “Excel” để xuất .xlsx: 007, số dài và =1+1 giữ nguyên."), "good") },
+  };
+})());
+// Phase 30: execution plans, comparing two schemas.
+// English strings of phase 30 (execution plan pane, schema comparison, draft ALTER script) used by the lazy bundle.
+I18n.add({
+  "tên index": "index name", "tên ràng buộc": "constraint name", "đoán": "guessed", "Đổi": "Changed", "Thừa": "Extra", "Bên kia": "Other side", "Câu lệnh": "Statement", "Câu SQL": "SQL text", "công thức": "formula",
+  "Tìm dòng vi phạm trước": "Look for rows that break it first",
+  "{col}: cột này không đổi tại chỗ được, phải xoá cột rồi thêm lại.": "{col}: this column cannot be changed in place, it has to be dropped and added again.",
+  "{col}: chỉ cho phép NULL được sau khi đã bỏ khoá chính.": "{col}: can only allow NULL once the primary key is dropped.",
+  "{col}: cột tính toán, nguồn không có công thức nên phải tự viết.": "{col}: a computed column whose source has no formula, write it yourself.",
+  "Schema {name} chưa thấy ở bên được sửa. Nếu chưa có thì chạy riêng câu này trước:": "Schema {name} was not seen on the altered side. If it does not exist, run this line on its own first:",
+  "“{old}” không còn mở, đang so với “{name}”.": "“{old}” is no longer open, comparing with “{name}”.",
+  "{col}: thêm hoặc bỏ số tự tăng phải làm tay, và đặt lại số bắt đầu theo giá trị lớn nhất đang có.": "{col}: add or remove the identity by hand, and set its start from the largest value in use.",
+  "SQL Server không đổi được IDENTITY của cột đang có: tạo cột hoặc bảng mới rồi chép dữ liệu.": "SQL Server cannot change IDENTITY on an existing column: make a new column or table and copy the data.",
+  "Có thể mất dữ liệu hoặc chạy lỗi: {from} → {to}.": "May lose data or fail: {from} → {to}.",
+  "Chạy lỗi nếu cột còn dòng NULL:": "Fails if the column still has NULL rows:",
+  "Cột nằm trong khoá hoặc index: database có thể không cho đổi, khi đó phải bỏ khoá / index rồi tạo lại.": "The column is in a key or index: the database may refuse the change, then drop the key / index and make it again.",
+  "Kiểu {name}: thêm giá trị thì chạy câu dưới ngoài transaction; bỏ hoặc đổi thứ tự giá trị thì phải tạo kiểu mới.": "Type {name}: to add values run the lines below outside a transaction; removing or reordering values needs a new type.",
+  "{name}: nguồn không có thông tin khoá và index, tự thêm.": "{name}: the source has no keys or indexes, add them yourself.",
+  "Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:": "Fill the new column first if the table has rows:",
+  "{table}: thay khoá hoặc index cũ bằng bản mới.": "{table}: replace the old key or index with the new one.",
+  "Có thể là đổi tên: {from} → {to}. Đúng vậy thì dùng câu dưới, thay cho thêm và xoá.": "Maybe a rename: {from} → {to}. If so, use the line below instead of adding and dropping.",
+  "bảng INFORMATION_SCHEMA thiếu cột {detail}": "the INFORMATION_SCHEMA table has no column {detail}",
+  "chuỗi, tên hoặc comment mở ở đây không có chỗ kết thúc": "the string, name or comment opened here never ends",
+  "CREATE TABLE {detail} thiếu dấu ngoặc đóng": "CREATE TABLE {detail} has no closing bracket",
+  "không thấy CREATE TABLE hoặc dòng INFORMATION_SCHEMA nào đọc được": "no readable CREATE TABLE or INFORMATION_SCHEMA row found",
+  "“{name}” dòng {line}: {msg}.": "“{name}” line {line}: {msg}.",
+  "Mở thêm tab schema thứ hai để so: script CREATE TABLE, hoặc bảng INFORMATION_SCHEMA.COLUMNS dạng CSV.": "Open a second schema tab to compare with: a CREATE TABLE script, or INFORMATION_SCHEMA.COLUMNS as CSV.",
+  "“{name}” là script MySQL: phép này chỉ hiểu SQL Server và PostgreSQL.": "“{name}” is a MySQL script: this tool only reads SQL Server and PostgreSQL.",
+  "{a} → {b}: {n} khác biệt.": "{a} → {b}: {n} differences.",
+  "✔ Đã mở script nháp, kết thúc bằng ROLLBACK. Đọc lại trước khi chạy.": "✔ Draft script opened, it ends with ROLLBACK. Read it before running.",
+  "Tới DDL trong “{name}”": "Go to the DDL in “{name}”",
+  "Các loại khác biệt đều đang tắt.": "Every kind of difference is turned off.",
+  "{n} bảng": "{n} tables",
+  "Sửa “{a}” cho giống “{b}”": "Change “{a}” to match “{b}”",
+  "Bản nháp: {n} mục chạy được, {h} mục để trong comment, ROLLBACK ở cuối": "Draft: {n} live items, {h} items in comments, ROLLBACK at the end",
+  "Không có gì để sửa.": "Nothing to change.",
+  "6 luật kiểm SQL không thấy gì trong script.": "The 6 SQL check rules find nothing in the script.",
+  "6 luật kiểm SQL thấy trong script:": "The 6 SQL check rules find in the script:",
+  "Loại database của tab bên cạnh": "Database of the tab next to it",
+  "Tab schema thứ hai": "Second schema tab",
+  "⇄ Đổi chiều": "⇄ Swap direction", "Đổi bên được sửa": "Change which side is altered",
+  "Mở script ALTER nháp": "Open the draft ALTER script",
+  "Chép danh sách khác biệt (Markdown)": "Copy the list of differences (Markdown)",
+  "Tải danh sách khác biệt (Markdown)": "Download the list of differences (Markdown)",
+  "Câu SELECT chỉ đọc lấy danh sách cột. Chạy trong công cụ DB của bạn, xuất CSV rồi mở thành tab.": "A read-only SELECT that lists the columns. Run it in your DB tool, export CSV and open it as a tab.",
+  "Lọc theo loại khác biệt": "Filter by kind of difference",
+  "Có thể đổi tên: {from} → {to}": "Maybe a rename: {from} → {to}",
+  "Bảng: thiếu {add} · thừa {drop} · khác {change} · giống {same}": "Tables: {add} missing · {drop} extra · {change} different · {same} equal",
+  "Bảng thêm": "New table", "Bảng thừa": "Extra table", "Khoá và index": "Keys and indexes", "Kiểu ENUM": "ENUM type",
+  "Hai loại database khác nhau: chỉ so gần đúng và không sinh script.": "Two kinds of database: the comparison is approximate and no script is written.",
+  "Có bên là bảng INFORMATION_SCHEMA: không có khoá, index và khoá ngoại nên phần đó không được so.": "One side is an INFORMATION_SCHEMA table: it has no keys, indexes or foreign keys, so those are not compared.",
+  "“{name}” có phần không đọc: {list}": "“{name}” has parts that were not read: {list}",
+  "So schema: {a} → {b}": "Schema comparison: {a} → {b}", "So 2 schema": "Compare 2 schemas",
+  "Muốn “{a}” giống “{b}”: + là cần thêm, − là đang thừa, ~ là cần đổi.": "To make “{a}” match “{b}”: + must be added, − is extra, ~ must change.",
+  "Không so: CHECK, view, trigger, function, sequence, quyền, collation, số bắt đầu và bước của số tự tăng. Tên của khoá và index cũng không tính là khác.": "Not compared: CHECK, views, triggers, functions, sequences, privileges, collation, identity start and step. Names of keys and indexes do not count as a difference.",
+  "Không có khác biệt nào trong phần đã so.": "No differences in what was compared.",
+  "{n} cột đổi kiểu có thể mất dữ liệu hoặc chạy lỗi, xem chỗ có dấu ⚠.": "{n} type changes may lose data or fail, see the lines marked ⚠.",
+  "BẢN NHÁP: đọc lại trước khi chạy. One Editor không chạy câu nào.": "DRAFT: read it before running. One Editor runs nothing.",
+  "Sửa “{a}” cho giống “{b}” ({db}).": "Changes “{a}” to match “{b}” ({db}).",
+  "Các mục dưới để trong comment vì có thể mất dữ liệu hoặc phải tự quyết. Bỏ dấu -- ở câu nào thì câu đó mới chạy.": "The items below stay in comments because they can lose data or need your decision. A line only runs once you remove its --.",
+  "Không bọc được trong transaction: tự thêm trước khi chạy.": "Could not be wrapped in a transaction: add one before running.",
+  "có thể cắt dữ liệu": "may cut data", "phải chuyển đổi dữ liệu": "data must be converted",
+  "Plan bị cắt cụt: “{node}” thiếu phần dữ liệu vào.": "The plan is cut off: “{node}” has no input below it.",
+  "Plan JSON sai cấu trúc: {path} không có Node Type.": "Broken JSON plan: {path} has no Node Type.",
+  "Plan không đọc được trọn vẹn: {msg}": "The plan cannot be read completely: {msg}",
+  "Plan lớn hơn {n} MB, chưa đọc được.": "Plans over {n} MB are not supported.",
+  "File XML này không phải execution plan (cần thẻ ShowPlanXML).": "This XML file is not an execution plan (it needs the ShowPlanXML tag).",
+  "Không thấy plan nào. Cần file .sqlplan của SQL Server, hoặc kết quả EXPLAIN của PostgreSQL có (cost=… rows=…).": "No plan found. Use a SQL Server .sqlplan file, or PostgreSQL EXPLAIN output with (cost=… rows=…).",
+  "Thiếu dòng đầu của plan: phần chép vào bắt đầu từ giữa cây.": "The first line of the plan is missing: the copied part starts in the middle of the tree.",
+  "{n} câu lệnh · {f} điểm đáng chú ý.": "{n} statements · {f} points to look at.",
+  "(Execution plan không đọc được, nội dung không đưa vào link để tránh lộ dữ liệu.)": "(The execution plan cannot be read; its content is left out of the link so no data leaks.)",
+  "Lúc biên dịch": "Compiled", "Lúc chạy": "At run time", "Tham số ({n})": "Parameters ({n})",
+  "Chỉ hiện {n} điểm đầu trong {total}.": "Only the first {n} of {total} are shown.",
+  "Cây plan — bấm một node để xem chi tiết": "Plan tree — click a node for its details",
+  "⧉ Chép báo cáo": "⧉ Copy report", "Mở script index gợi ý": "Open suggested index script",
+  "Báo cáo đã bỏ giá trị tham số, chuỗi và số trong câu SQL": "The report leaves out parameter values, strings and numbers of the SQL",
+  "Gập cây": "Fold tree", "Mở hết cây": "Unfold tree", "Gập / mở nhánh": "Fold / unfold branch",
+  "Thời gian riêng / cả nhánh": "Own time / whole branch", "Tiến trình song song": "Parallel processes", "Chi phí ước lượng riêng / cả nhánh": "Estimated cost, own / whole branch",
+  "Ước lượng lệch {x} lần: đoán {est} dòng, thật {act} dòng": "Estimate off by {x} times: {est} rows expected, {act} actual",
+  "Đọc {read} dòng, chỉ giữ {kept} dòng": "Reads {read} rows, keeps only {kept}",
+  "Dự kiến tra lại {n} lần": "Expected to look up {n} times", "Tra lại {n} lần": "Looks up {n} times",
+  "Thiếu bộ nhớ, ghi tạm ra đĩa: {text}": "Out of memory, spills to disk: {text}",
+  "Ép kiểu trên cột nên có thể không dùng được index: {text}": "A conversion on the column may stop index use: {text}",
+  "SQL Server gợi ý {n} index": "SQL Server suggests {n} indexes",
+  "{n} dòng (ước lượng {est})": "{n} rows (estimated {est})", "không chạy": "not run", "ước lượng {n} dòng": "{n} rows estimated",
+  "chỉ là ước lượng": "estimates only", "đã chạy thật": "actual run", "Câu {n}": "Statement {n}", "chi phí {n}": "cost {n}", "tổng {t}": "total {t}", "lập plan {t}": "planning {t}",
+  "chạy song song {n} luồng": "parallel, {n} threads", "xin {n} KB bộ nhớ": "{n} KB memory granted",
+  "% tính theo chi phí ước lượng": "% of the estimated cost", "% tính theo thời gian riêng của node": "% of the node's own time",
+  "Plan ước lượng không có dòng kết thúc: nếu phần chép vào thiếu nhánh cuối thì không nhận ra được.": "An estimated plan has no last line: a missing final branch in the copy cannot be noticed.",
+  "{n} mục không có cây plan nên không hiện.": "{n} items have no plan tree and are not shown.",
+  "Không thấy dòng Execution Time: plan có thể bị cắt phần cuối.": "No Execution Time line: the end of the plan may be cut off.",
+  "Đã bỏ giá trị tham số, chuỗi và số trong câu SQL. Tên bảng, cột, index vẫn còn: xem lại trước khi gửi.": "Parameter values, strings and numbers of the SQL are removed. Table, column and index names are still there: check before sending.",
+  "Điểm đáng chú ý": "Points to look at", "Không có cờ nào.": "No flags.", "Node tốn nhất": "Most expensive nodes", "Riêng node": "Own share", "Cây plan": "Plan tree", "Số dòng dữ liệu": "Rows",
+  "Index SQL Server gợi ý": "Indexes suggested by SQL Server", "dự kiến giảm {n}% chi phí": "expected to cut the cost by {n}%",
+  "Xem lại trước khi tạo: index mới làm chậm lệnh ghi và có thể trùng index đang có.": "Check before creating: a new index slows writes and may repeat one you have.",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 30: execution plan and schema comparison panes. */\n  .pv-plan, .pv-schema2 { overflow:auto; background:var(--bg); color:var(--ink); }\n  .plan-flags, .plan-top { padding:0 0 4px; } .plan-top { display:flex; flex-wrap:wrap; gap:6px; padding:2px 12px 6px; } .plan-top button { text-align:left; }\n  .plan-flags .sqlck-n { min-width:1.4em; }\n  .plan-tree { padding:0 0 24px; }\n  .plan-line { display:flex; align-items:flex-start; } .plan-line:hover { background:var(--hover); }\n  .plan-tw { flex:none; width:26px; min-height:26px; padding:0; background:none; border:0; color:var(--muted); } .plan-tw:disabled { opacity:0; }\n  .plan-name { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:4px 8px 4px 0; background:none; border:0; border-radius:0; color:var(--ink); text-align:left; white-space:normal; overflow-wrap:anywhere; font-size:calc(13px * var(--ui-k, 1)); }\n  .plan-name small { color:var(--muted); } .plan-op.off { color:var(--muted); text-decoration:line-through; }\n  .plan-bar { flex:none; width:60px; height:8px; border-radius:4px; background:var(--line); overflow:hidden; } .plan-bar i { display:block; height:100%; background:var(--acc); }\n  .plan-pct { flex:none; min-width:3.2em; text-align:right; font-variant-numeric:tabular-nums; }\n  .plan-mark { color:var(--warn); font-weight:700; } .plan-mark.bad, .plan-flag.bad { color:var(--bad); } .plan-flag { padding:2px 0; font-weight:600; overflow-wrap:anywhere; }\n  .plan-detail { margin:2px 12px 8px 26px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); overflow:auto; font-size:calc(12.5px * var(--ui-k, 1)); }\n  .plan-detail th { text-align:left; vertical-align:top; font-weight:600; } .plan-detail td { overflow-wrap:anywhere; } .plan-code { font-family:Consolas, \"Cascadia Mono\", monospace; user-select:text; } .plan-diff td { font-weight:700; }\n  .sd-goal { padding:6px 12px 0; font-weight:700; overflow-wrap:anywhere; } .sd-name, .sd-tab { max-width:16em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .sd-name { align-self:center; font-weight:600; }\n  .sd-chips { display:flex; flex-wrap:wrap; gap:6px; padding:6px 12px; } .sd-chips:empty { display:none; } .sd-chips [aria-pressed=\"false\"] { opacity:.55; text-decoration:line-through; }\n  .sd-list { padding:0 0 24px; } .sd-row { display:flex; align-items:center; gap:6px; padding-right:12px; } .sd-row:hover { background:var(--hover); }\n  .sd-main { flex:1; min-width:0; display:flex; gap:8px; padding:4px 12px; background:none; border:0; border-radius:0; color:var(--ink); text-align:left; white-space:normal; font-size:calc(13px * var(--ui-k, 1)); }\n  .sd-mark { flex:none; width:1em; text-align:center; } .sd-row.add .sd-mark { color:var(--good); } .sd-row.drop .sd-mark, .sd-row.risk .sd-mark { color:var(--bad); } .sd-row.change .sd-mark { color:var(--warn); }\n  .sd-kind { flex:none; min-width:7.5em; color:var(--muted); } .sd-text { min-width:0; overflow-wrap:anywhere; font-family:Consolas, \"Cascadia Mono\", monospace; } .sd-other { flex:none; }\n  @media (max-width:640px) { .sd-kind { min-width:0; } .sd-main { flex-wrap:wrap; } .plan-bar { width:36px; } }\n  @media (pointer:coarse) { .plan-tw { width:36px; min-height:40px; } .plan-name, .sd-main { min-height:40px; } .plan-top button, .sd-chips button, .sd-other, .pv-plan .sql-actions button, .pv-schema2 .sql-actions button, .pv-plan select, .pv-schema2 select { min-height:36px; } }" }));
+// SQL Server ShowPlan XML (.sqlplan) → { engine, statements: [{ sql, type, root, missing, params, warnings, … }] } of raw nodes for SqlPlan. Needs MarkupTool; a file that MarkupTool has to repair is refused with its place.
+const PlanMssql = (() => {
+  const ENT = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
+  const decode = s => String(s ?? "").replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (m, h, d, n) => h || d ? String.fromCodePoint(Math.min(0x10ffff, h ? parseInt(h, 16) : +d)) : ENT[n] ?? m);
+  const attrs = n => Object.fromEntries((n?.attrs || []).map(a => [a.n, decode(a.v)]));
+  const local = n => (n.name || "").replace(/^.*:/, "");
+  const kids = (n, name) => (n?.children || []).filter(c => c.name && (!name || local(c) === name));
+  const kid = (n, name) => kids(n, name)[0];
+  const num = v => v === undefined || v === "" || !Number.isFinite(+v) ? null : +v;
+  const bare = s => String(s || "").replace(/^\[([\s\S]*)\]$/, "$1").replace(/]]/g, "]");
+
+  // Elements below n with one of these names; does not enter the names in stop.
+  function below(n, names, stop = []) {
+    const out = [], todo = [...kids(n)].reverse();
+    while (todo.length) {
+      const x = todo.pop(), name = local(x);
+      if (names.includes(name)) out.push(x);
+      if (!stop.includes(name)) todo.push(...kids(x).reverse());
+    }
+    return out;
+  }
+  const objectName = a => [a.Schema, a.Table, a.Index].map(bare).filter(Boolean).join(".") + (a.Alias && bare(a.Alias) !== bare(a.Table) ? " " + bare(a.Alias) : "");
+
+  // Run-time counters: rows and reads add up over the threads, elapsed time is that of the slowest thread.
+  function runtime(rel) {
+    const list = kids(kid(rel, "RunTimeInformation"), "RunTimeCountersPerThread").map(attrs);
+    if (!list.length) return null;
+    const sum = k => list.some(t => t[k] !== undefined) ? list.reduce((s, t) => s + (num(t[k]) || 0), 0) : null, max = k => list.some(t => t[k] !== undefined) ? Math.max(...list.map(t => num(t[k]) || 0)) : null;
+    return { rows: sum("ActualRows") ?? 0, read: sum("ActualRowsRead"), execs: sum("ActualExecutions") ?? 0, ms: max("ActualElapsedms"), cpu: sum("ActualCPUms"), logical: sum("ActualLogicalReads"), physical: sum("ActualPhysicalReads"), batch: list.some(t => t.ActualExecutionMode === "Batch"), threads: list.filter(t => num(t.ActualExecutions) > 0 || num(t.ActualRows) > 0).length };
+  }
+
+  function warningsOf(el) {
+    const out = [], a = attrs(el);
+    if (/^(?:1|true)$/.test(a.NoJoinPredicate)) out.push({ kind: "nojoin", text: "NoJoinPredicate" });
+    for (const w of kids(el)) {
+      const x = attrs(w), name = local(w);
+      if (name === "SpillToTempDb" || /SpillDetails$/.test(name) || name === "SpillOccurred") out.push({ kind: "spill", text: name + Object.entries(x).map(([k, v]) => " " + k + "=" + v).join("") });
+      else if (name === "PlanAffectingConvert") out.push({ kind: x.ConvertIssue === "Seek Plan" ? "convert" : "convert-card", text: x.Expression || "", issue: x.ConvertIssue || "" });
+      else out.push({ kind: "other", text: name + Object.entries(x).map(([k, v]) => " " + k + "=" + v).join("") + below(w, ["ColumnReference"]).map(c => " " + bare(attrs(c).Column)).join("") });
+    }
+    return out;
+  }
+
+  const SHOWN = new Set(["NodeId", "PhysicalOp", "LogicalOp", "EstimateRows", "EstimatedTotalSubtreeCost"]);
+  function node(rel) {
+    const a = attrs(rel), rt = runtime(rel), body = kids(rel).filter(x => !["OutputList", "Warnings", "RunTimeInformation", "MemoryFractions", "RunTimePartitionSummary", "InternalInfo", "RelOp"].includes(local(x)));
+    const own = body.map(attrs), obj = body.flatMap(b => below(b, ["Object"], ["RelOp"]))[0], preds = [];
+    for (const b of body) for (const p of below(b, ["Predicate", "SeekPredicates", "SeekPredicate", "HashKeysProbe", "ProbeResidual", "Residual", "PassThru", "OrderBy", "GroupBy"], ["RelOp", "Predicate", "SeekPredicates", "OrderBy", "GroupBy"])) {
+      const strings = below(p, ["ScalarOperator"], ["ScalarOperator", "RelOp"]).map(s => attrs(s).ScalarString).filter(Boolean), cols = strings.length ? strings : below(p, ["ColumnReference"], ["RelOp"]).map(c => bare(attrs(c).Column));
+      if (cols.length) preds.push([local(p), cols.join(", ")]);
+    }
+    const lookup = own.some(x => /^(?:1|true)$/.test(x.Lookup)), warns = kids(rel, "Warnings").flatMap(warningsOf);
+    const ordered = own.some(x => x.ScanDirection === "BACKWARD") ? " (BACKWARD)" : "";
+    const estExecs = 1 + (num(a.EstimateRebinds) || 0) + (num(a.EstimateRewinds) || 0), est = num(a.EstimateRows) || 0;
+    const props = [["LogicalOp", a.LogicalOp], ...Object.entries(a).filter(([k]) => !SHOWN.has(k)), ...own.flatMap(Object.entries), ...(rt ? [["ActualExecutions", rt.execs], ["ActualRowsRead", rt.read], ["ActualElapsedms", rt.ms], ["ActualCPUms", rt.cpu], ["ActualLogicalReads", rt.logical], ["ActualPhysicalReads", rt.physical], ["Threads", rt.threads > 1 ? rt.threads : null]] : []), ...preds.map(([k, v]) => [k, v, true]), ...warns.map(w => ["⚠", w.text, true])].filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v, code]) => ({ k, v: String(v), code: !!code }));
+    // RelOps right below this one, whatever elements stand in between.
+    const children = body.flatMap(b => below(b, ["RelOp"], ["RelOp"])).concat(kids(rel, "RelOp")).map(node);
+    return {
+      id: a.NodeId || "", op: (lookup ? "Key Lookup" : a.PhysicalOp || "?") + ordered, join: /Join|Loops/.test(a.PhysicalOp || "") ? a.LogicalOp || "" : "", object: obj ? objectName(attrs(obj)) : "", lookup,
+      estRows: est * estExecs, estLoops: estExecs, actRows: rt ? rt.rows : null, loops: rt ? rt.execs : null, read: rt?.read ?? null, threads: rt?.threads || 0,
+      cost: num(a.EstimatedTotalSubtreeCost), ms: rt ? rt.ms : null, ownMs: !!rt?.batch, spill: warns.filter(w => w.kind === "spill").map(w => w.text), converts: warns.filter(w => w.kind === "convert").map(w => w.text), warns, preds, props, children, at: rel.at,
+    };
+  }
+
+  function missing(plan) {
+    return below(plan, ["MissingIndexGroup"]).flatMap(g => kids(g, "MissingIndex").map(m => {
+      const a = attrs(m), cols = u => kids(m, "ColumnGroup").filter(c => attrs(c).Usage === u).flatMap(c => kids(c, "Column").map(x => attrs(x).Name));
+      return { impact: num(attrs(g).Impact) || 0, schema: bare(a.Schema), table: bare(a.Table), keys: [...cols("EQUALITY"), ...cols("INEQUALITY")].map(bare), include: cols("INCLUDE").map(bare) };
+    }));
+  }
+
+  function read(text) {
+    const src = String(text ?? "").replace(/^\uFEFF/, ""), { root, fixes } = MarkupTool.build(src, false);
+    if (fixes.length) { const f = fixes[0]; throw Object.assign(new Error("broken"), { code: "broken", line: f.line, col: f.col, detail: f.msg.replace(/\s*→[\s\S]*$/, "") }); }
+    const top = kids(root)[0];
+    if (!top || local(top) !== "ShowPlanXML") throw Object.assign(new Error("notplan"), { code: "notplan", line: 1 });
+    let left = 0;
+    const statements = below(top, ["StmtSimple", "StmtCursor", "StmtCond", "StmtReceive"]).flatMap(s => {
+      const a = attrs(s), plans = below(s, ["QueryPlan"], ["StmtSimple", "StmtCursor", "StmtCond", "StmtReceive"]).filter(p => kid(p, "RelOp"));
+      if (!plans.length) left++;
+      return plans.map(p => {
+        const q = attrs(p), time = attrs(kid(p, "QueryTimeStats")), warns = kids(p, "Warnings").flatMap(warningsOf), mem = attrs(kid(p, "MemoryGrantInfo"));
+        return {
+          sql: a.StatementText || "", type: a.StatementType || "", at: s.at, root: node(kid(p, "RelOp")), missing: missing(p), warns, converts: warns.filter(w => w.kind === "convert").map(w => w.text),
+          params: kids(kid(p, "ParameterList"), "ColumnReference").map(attrs).map(c => ({ name: c.Column || "", type: c.ParameterDataType || "", compiled: c.ParameterCompiledValue, runtime: c.ParameterRuntimeValue })),
+          totalMs: num(time.ElapsedTime), cpuMs: num(time.CpuTime), planMs: num(q.CompileTime), dop: num(q.DegreeOfParallelism), grantKb: num(q.MemoryGrant) ?? num(mem.GrantedMemory), usedKb: num(mem.MaxUsedMemory),
+          info: [["Version", attrs(top).Build], ["CardinalityEstimationModelVersion", a.CardinalityEstimationModelVersion], ["StatementOptmEarlyAbortReason", a.StatementOptmEarlyAbortReason], ["NonParallelPlanReason", q.NonParallelPlanReason]].filter(x => x[1]),
+        };
+      });
+    });
+    if (!statements.length) throw Object.assign(new Error("empty"), { code: "empty", line: 1 });
+    return { engine: "mssql", statements, left };
+  }
+  return { read, bare };
+})();
+if (typeof module !== "undefined") module.exports = { PlanMssql };
+// PostgreSQL EXPLAIN (text or JSON, with or without ANALYZE / BUFFERS) → the same statement / raw node shape as PlanMssql. Both forms go through one node(), so they give the same tree.
+const PlanPg = (() => {
+  const fail = (code, line, detail = "", col = 1) => Object.assign(new Error(code), { code, line, col, detail });
+  const NODE = /^([\s|]*)(?:(->)\s+)?(\S.*?)\s+\((?:cost=([\d.]+)\.\.([\d.]+) rows=(\d+(?:\.\d+)?) width=(\d+))?\)?(?:\s*\(?(?:actual (?:time=([\d.]+)\.\.([\d.]+) )?rows=(\d+(?:\.\d+)?) loops=(\d+)|(never executed))\))?\s*$/;
+  const num = v => v === undefined || v === null || v === "" || !Number.isFinite(+v) ? null : +v;
+
+  // What the node is called in the text form: JSON spreads it over Strategy, Join Type, Partial Mode, Parallel Aware.
+  function title(j) {
+    let t = j["Node Type"];
+    const type = j["Join Type"], agg = { Hashed: "HashAggregate", Sorted: "GroupAggregate", Mixed: "MixedAggregate", Plain: "Aggregate" };
+    if (t === "Aggregate") t = agg[j.Strategy] || t;
+    if (t === "SetOp" && j.Strategy === "Hashed") t = "HashSetOp";
+    if (t === "SetOp" || t === "HashSetOp") t += j.Command ? " " + j.Command : "";
+    if (t === "ModifyTable") t = j.Operation || t;
+    if (type && type !== "Inner") t = t === "Nested Loop" ? `Nested Loop ${type} Join` : t.replace(/ Join$/, ` ${type} Join`);
+    if (j["Partial Mode"] && j["Partial Mode"] !== "Simple") t = j["Partial Mode"] + " " + t;
+    if (j["Async Capable"] === true) t = "Async " + t;
+    if (j["Parallel Aware"] === true) t = "Parallel " + t;
+    if (j["Scan Direction"] === "Backward") t += " Backward";
+    return t;
+  }
+  const relation = j => (j.Schema ? j.Schema + "." : "") + (j["Relation Name"] || j["Function Name"] || j["CTE Name"] || j["Tuplestore Name"] || "");
+  const target = j => { const rel = relation(j), alias = j.Alias && j.Alias !== (j["Relation Name"] || j["Function Name"] || j["CTE Name"]) ? j.Alias : ""; return [j["Index Name"], [rel, alias].filter(Boolean).join(" ")].filter(Boolean).join(" · "); };
+
+  // Text title "Index Scan using i on public.t a" → { op, object }.
+  function split(s) {
+    let m = /^(.*? Scan(?: Backward)?) using (\S+|"[^"]*") on (.+)$/.exec(s);
+    if (m) return { op: m[1], object: unq(m[2]) + " · " + unq(m[3]) };
+    m = /^(Bitmap Index Scan) on (.+)$/.exec(s) || /^(.*? Scan|Insert|Update|Delete|Merge) on (.+)$/.exec(s);
+    return m ? { op: m[1], object: unq(m[2]) } : { op: s, object: "" };
+  }
+  const unq = s => s.replace(/"((?:[^"]|"")*)"/g, (_, x) => x.replace(/""/g, '"'));
+
+  const COST = new Set(["Node Type", "Plans", "Startup Cost", "Total Cost", "Plan Rows", "Actual Rows", "Actual Loops", "Actual Startup Time", "Actual Total Time", "Parallel Aware", "Async Capable", "Workers", "Alias", "Relation Name", "Schema", "Index Name", "Join Type", "Strategy", "Partial Mode", "Parent Relationship", "Subplan Name", "CTE Name", "Function Name", "Scan Direction", "Operation"]);
+  const PRED = /(?:Cond|Filter|Key|Output|Recheck|Group|Presorted|Conflict|Function Call|Remote SQL|Order By|Sort Key|Hash Key)/;
+  const show = v => Array.isArray(v) ? v.map(show).join(", ") : v && typeof v === "object" ? Object.entries(v).map(([k, x]) => k + "=" + show(x)).join(" ") : String(v);
+
+  // raw: { op, object, cost, width, estRows, rows, ms, loops, p: [[key, value]], role, name, kids }.
+  function node(r) {
+    const get = k => r.p.find(x => x[0] === k)?.[1], n = k => num(get(k)), ran = r.loops !== null;
+    const removed = ["Rows Removed by Filter", "Rows Removed by Index Recheck", "Rows Removed by Join Filter"].reduce((s, k) => s + (n(k) || 0), 0), spill = [];
+    for (const s of [get("Sort Method"), ...r.workers.map(w => w["Sort Method"])]) if (/Disk: *\d/.test(s || "")) spill.push("Sort " + s);
+    if (get("Sort Space Type") === "Disk") spill.push(`Sort ${get("Sort Method")} Disk: ${get("Sort Space Used")}kB`);
+    for (const w of r.workers) if (w["Sort Space Type"] === "Disk") spill.push(`Sort ${w["Sort Method"]} Disk: ${w["Sort Space Used"]}kB`);
+    if (n("Hash Batches") > 1) spill.push("Hash Batches: " + n("Hash Batches"));
+    if (n("Disk Usage") > 0) spill.push("HashAgg Disk Usage: " + n("Disk Usage") + "kB");
+    const filter = String(get("Filter") || ""), cast = /Seq Scan/.test(r.op) ? [...filter.matchAll(/\(\(?"?[\w.]+"?\)?::(?!text\b|character varying\b|bpchar\b)([a-z][\w ]*(?:\([\d,]+\))?)\)? *(?:=|<|>|~~)/g)].map(m => m[0].replace(/ *(?:=|<|>|~~)$/, "").replace(/^\((?=\([^)]*\)::)/, "")) : [];
+    return {
+      id: "", op: r.op, join: "", object: r.object, lookup: false, role: r.role, name: r.name,
+      estRows: r.estRows, estLoops: 1, actRows: ran ? r.rows * r.loops : null, loops: r.loops, read: ran && removed ? (r.rows + removed) * r.loops : null, perLoop: r.rows, threads: 0,
+      cost: r.cost, msEach: r.ms, ms: null, ownMs: false, spill: [...new Set(spill)], converts: [], casts: cast, warns: [], preds: r.p.filter(([k]) => PRED.test(k)).map(([k, v]) => [k, show(v)]),
+      props: [...(r.loops !== null ? [["Loops", r.loops], ["Rows per loop", r.rows], ["Time per loop", r.ms === null ? null : r.ms + " ms"]] : []), ["Width", r.width], ...r.p.map(([k, v]) => [k, show(v), PRED.test(k)]), ...r.workers.map((w, i) => ["Worker " + (w["Worker Number"] ?? i), show(w)])].filter(x => x[1] !== null && x[1] !== undefined && x[1] !== "").map(([k, v, code]) => ({ k, v: String(v), code: !!code })),
+      children: r.kids.map(node), at: r.at ?? 0,
+    };
+  }
+
+  // Time below a Gather is per process: loops counts the workers too, so it is divided by how many processes ran the part.
+  function times(n, share = 1) {
+    n.ms = n.loops === null || n.msEach === null ? null : n.msEach * n.loops / share;
+    n.workers = share > 1 ? share : 0;
+    const gather = /^Gather/.test(n.op) && n.loops;
+    for (const c of n.children) times(c, gather && !c.role ? Math.max(1, (c.loops || n.loops) / n.loops) : share);
+    return n;
+  }
+  // A cut plan parses, but a join or a sort without its input gives it away.
+  const NEEDS = [[/^(?:BitmapAnd|BitmapOr)\b|^(?:Parallel )?(?:Nested Loop|Hash .*Join|Merge .*Join|Hash Join|Merge Join)/, 2], [/^(?:Sort|Incremental Sort|Hash|Gather|Limit|Unique|WindowAgg|Materialize|Memoize|LockRows|Bitmap Heap Scan|Parallel Hash|Parallel Bitmap Heap Scan|(?:Partial |Finalize |Parallel )*(?:Hash|Group|Mixed)?Aggregate|Subquery Scan|Insert|Update|Delete|Merge|Group|(?:Hash)?SetOp|ProjectSet|(?:Parallel |Async )*Append)\b/, 1]];
+  function complete(n, lineOf) {
+    const want = NEEDS.find(([re]) => re.test(n.op))?.[1] || 0, have = n.children.filter(c => !c.role).length;
+    if (have < want && !(/Append/.test(n.op) && n.props.some(p => p.k === "Subplans Removed"))) throw fail("cut", lineOf(n), n.op);
+    n.children.forEach(c => complete(c, lineOf));
+  }
+
+  function fromJson(j, path = "Plan") {
+    if (!j || typeof j !== "object" || typeof j["Node Type"] !== "string") throw fail("badnode", 1, path);
+    const never = j["Actual Loops"] === 0, rel = j["Parent Relationship"], loops = num(j["Actual Loops"]);
+    return {
+      op: title(j), object: target(j), cost: num(j["Total Cost"]), width: num(j["Plan Width"]), estRows: num(j["Plan Rows"]) ?? 0, rows: num(j["Actual Rows"]) ?? 0, ms: never ? 0 : num(j["Actual Total Time"]), loops,
+      p: Object.entries(j).filter(([k, v]) => !COST.has(k) && k !== "Plan Width" && !(v === 0 && / Blocks$|Rows Removed|I\/O/.test(k)) && v !== false), workers: Array.isArray(j.Workers) ? j.Workers : [],
+      role: /^(?:InitPlan|SubPlan)$/.test(rel) ? rel : "", name: j["Subplan Name"] || "", kids: (j.Plans || []).map((c, i) => fromJson(c, path + ".Plans[" + i + "]")),
+    };
+  }
+  // psql wraps JSON cells with "+", heads the column QUERY PLAN and counts rows; pgAdmin quotes every line.
+  function strip(text) {
+    const lines = String(text ?? "").replace(/^\uFEFF/, "").split(/\r?\n/), quoted = lines.filter(l => l.trim()).every(l => /^\s*"(?:[^"]|"")*"\s*$/.test(l) || /^\s*QUERY PLAN\s*$|^\s*"QUERY PLAN"\s*$/.test(l));
+    return lines.map(l => {
+      if (quoted) l = l.trim().replace(/^"([\s\S]*)"$/, "$1").replace(/""/g, '"');
+      if (/^\s*\|.*\|\s*$/.test(l)) l = l.replace(/^\s*\|/, "").replace(/\|\s*$/, "");
+      return /^\s*(?:"?QUERY PLAN"?|[-+]{3,}|\(\d+ rows?\))\s*$/.test(l) ? "" : l.replace(/\s*\+\s*$/, "").trimEnd();
+    });
+  }
+
+  const finish = (n, x, lineOf) => { complete(n, lineOf); return { sql: x.sql || "", type: "", at: x.at || 0, root: times(n), missing: [], params: [], warns: [], converts: [], totalMs: x.exec, cpuMs: null, planMs: x.plan, dop: null, grantKb: null, usedKb: null, info: x.info, cut: x.cut, noEnd: !!x.noEnd }; };
+
+  function readJson(lines) {
+    const text = lines.join("\n");
+    let v;
+    try { v = JSON.parse(text); } catch (e) {
+      let f = null;
+      try { f = JsonTool.parse(text).fixes[0]; } catch (x) { f = { line: x.line, col: x.col, msg: x.message }; }
+      throw fail("broken", f?.line || lines.length, (f?.msg || e.message).replace(/\s*→[\s\S]*$/, ""), f?.col || 1);
+    }
+    const all = [v].flat().flatMap(x => x?.["QUERY PLAN"] ?? [x]), list = all.filter(x => x && typeof x === "object" && x.Plan);
+    if (!list.length) throw fail("empty", 1);
+    const left = all.length - list.length;
+    return { left, statements: list.map(x => finish(node(fromJson(x.Plan)), {
+      sql: typeof x["Query Text"] === "string" ? x["Query Text"] : "", exec: num(x["Execution Time"]), plan: num(x["Planning Time"]),
+      info: [...Object.entries(x.Settings || {}).map(([k, y]) => [k, String(y)]), ...(x.Triggers || []).map(t => ["Trigger " + t["Trigger Name"], `${t.Time ?? "?"} ms × ${t.Calls ?? "?"}`]), ...(x.JIT?.Timing ? [["JIT", show(x.JIT.Timing) + " ms"]] : [])],
+    }, () => 1)) };
+  }
+
+  function attribute(n, line) {
+    const m = /^\s*([A-Z][\w /-]*?(?: \d+)?): ?(.*)$/.exec(line);
+    if (!m) { if (n.p.length && line.trim()) n.p.at(-1)[1] += " " + line.trim(); return; }
+    const [, k, v] = m, w = /^Worker (\d+)$/.exec(k);
+    if (w) { const at = n.workers.find(x => x["Worker Number"] === +w[1]) || (n.workers.push({ "Worker Number": +w[1] }), n.workers.at(-1)), s = /Sort Method: (.*)/.exec(v); if (s) at["Sort Method"] = s[1]; else at.Info = (at.Info ? at.Info + "; " : "") + v; return; }
+    if (k === "Buckets") { n.p.push(["Buckets", v]); const b = /Batches: (\d+)/.exec(v); if (b) n.p.push(["Hash Batches", +b[1]]); return; }
+    if (k === "Batches" || k === "Planned Partitions") { n.p.push([k, v]); const d = /Disk Usage: (\d+)kB/.exec(v); if (d) n.p.push(["Disk Usage", +d[1]]); return; }
+    n.p.push([k, /^Rows Removed|^Heap Fetches$|^Workers (?:Planned|Launched)$/.test(k) ? +v : v]);
+  }
+
+  // Brackets and quotes of the last line, which a cut copy leaves open.
+  const open = v => { const s = String(v).replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, ""); return /['"]/.test(s) || (s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length; };
+  function readText(lines, ended) {
+    const out = [];
+    let cur = null, stack = [], role = "", name = "", sql = [], inSql = false, foot = false;
+    lines.forEach((line, i) => {
+      if (!line.trim()) return;
+      const m = NODE.exec(line), has = m && (m[4] !== undefined || m[8] !== undefined || m[10] !== undefined || m[12]);
+      if (has) {
+        const col = m[1].length, root = !m[2];
+        if (root && cur && col > cur.col) throw fail("broken", i + 1, line.trim().slice(0, 80));
+        if (!root && !cur) throw fail("noroot", i + 1);
+        const never = !!m[12], n = { ...split(m[3]), cost: num(m[5]), width: num(m[7]), estRows: num(m[6]) ?? 0, rows: num(m[10]) ?? 0, ms: never ? 0 : num(m[9]), loops: never ? 0 : num(m[11]), p: [], workers: [], role, name, kids: [], at: i + 1, col };
+        role = name = "";
+        if (root) { cur = { root: n, col, plan: null, exec: null, info: [], line: i + 1, sql: sql.join("\n").trim() }; sql = []; inSql = foot = false; out.push(cur); stack = [n]; return; }
+        while (stack.length > 1 && stack.at(-1).col >= col) stack.pop();
+        stack.at(-1).kids.push(n);
+        stack.push(n);
+        return;
+      }
+      if (/^\s*->/.test(line)) throw fail("broken", i + 1, line.trim().slice(0, 80));
+      if (!cur || inSql) { const q = /Query Text:\s*(.*)$/.exec(line); if (q) { inSql = true; sql = [q[1]]; } else if (inSql) sql.push(line); return; }
+      const col = /^\s*/.exec(line)[0].length, label = /^\s*(CTE \S.*|InitPlan \d+.*|SubPlan \d+.*|InitPlan .*|SubPlan .*)$/.exec(line);
+      if (label && !/: /.test(line)) { while (stack.length > 1 && stack.at(-1).col >= col) stack.pop(); role = /^SubPlan/.test(label[1]) ? "SubPlan" : "InitPlan"; name = label[1]; return; }
+      const time = /^\s*(Planning|Execution) [Tt]ime: ([\d.]+) ms/.exec(line) || /^\s*(Total) runtime: ([\d.]+) ms/.exec(line);
+      if (time) { cur[time[1] === "Planning" ? "plan" : "exec"] = +time[2]; foot = true; return; }
+      if (/Query Text:/.test(line)) { inSql = true; sql = [line.replace(/^.*Query Text:\s*/, "")]; return; }
+      if (foot || col <= cur.col) { foot = true; const kv = /^\s*(Trigger [^:]+|[A-Z][\w ]*): ?(.*)$/.exec(line); if (kv && kv[2]) cur.info.push([kv[1], kv[2]]); else if (/\S/.test(line) && !kv) throw fail("broken", i + 1, line.trim().slice(0, 80)); return; }
+      attribute(stack.at(-1), line);
+    });
+    if (!out.length) throw fail("empty", 1);
+    const last = stack.at(-1);
+    if (role || (!foot && last.p.length && open(last.p.at(-1)[1]))) throw fail("cut", lines.length, role ? name : last.op);
+    return { left: 0, statements: out.map((x, i) => finish(node(x.root), { ...x, at: 0, cut: x.root.loops !== null && x.exec === null, noEnd: x.root.loops === null && !ended && i === out.length - 1 }, n => n.at)) };
+  }
+
+  function read(text) {
+    const lines = strip(text), first = lines.find(l => l.trim()) || "";
+    return { engine: "pg", ...(/^\s*[[{]/.test(first) ? readJson(lines) : readText(lines, /\(\d+ rows?\)\s*$/.test(text))) };
+  }
+  return { read };
+})();
+if (typeof module !== "undefined") module.exports = { PlanPg };
+// Execution plan of either database → one model: own time / cost and share of every node, flags, the most expensive nodes. An estimated plan gets no "estimate is off" flag.
+const SqlPlan = (() => {
+  const LIMITS = { off: 10, offRows: 100, loops: 1000, waste: 0.9, wasteRows: 1000 };
+  const walk = (n, fn, depth = 0) => { fn(n, depth); n.children.forEach(c => walk(c, fn, depth + 1)); };
+
+  // Batch-mode operators report only their own time, all others include what is below them.
+  // SQL Server gives no counters for an operator it ran as part of another (Compute Scalar): the time below it still counts.
+  const total = n => n.ms === null ? n.children.reduce((s, c) => { const t = total(c); return t === null ? s : (s || 0) + t; }, null) : n.ownMs ? n.children.reduce((s, c) => s + (total(c) || 0), n.ms) : n.ms;
+  function selfTimes(root, pg) {
+    const ctes = [], scans = new Map();
+    walk(root, n => { const m = /^CTE (.+)$/.exec(n.name || ""); if (m) ctes.push({ n, name: m[1] }); });
+    // A CTE runs while its scan reads it: its time is inside the CTE Scan, not inside the node it hangs on.
+    for (const c of ctes) { const list = []; walk(root, n => { if (/CTE Scan/.test(n.op) && (n.object === c.name || n.object.startsWith(c.name + " "))) list.push(n); }); const sum = list.reduce((s, n) => s + (n.ms || 0), 0); for (const n of list) scans.set(n, (scans.get(n) || 0) + (sum ? (c.n.ms || 0) * (n.ms || 0) / sum : 0)); }
+    const cte = new Set(ctes.map(c => c.n));
+    // An InitPlan runs inside the node that first asks for its value, which may sit below the node it is written under.
+    walk(root, n => {
+      const id = /^InitPlan (\S+)(?: \(returns (\$\d+))?/.exec(n.name || "");
+      if (!id || !n.ms) return;
+      const uses = v => id[2] ? new RegExp("\\" + id[2] + "(?!\\d)").test(v) : v.includes(`(InitPlan ${id[1]})`);
+      let at = null;
+      walk(root, x => { if (!at && x !== n && !x.name && x.ms >= n.ms && x.preds.some(([, v]) => uses(v))) at = x; });
+      if (at && !at.children.includes(n)) { cte.add(n); scans.set(at, (scans.get(at) || 0) + n.ms); }
+    });
+    if (pg) rescans(root);
+    walk(root, n => {
+      n.total = total(n);
+      n.self = n.ms === null ? null : n.ownMs ? n.ms : Math.max(0, n.ms - n.children.reduce((s, c) => s + (cte.has(c) ? 0 : total(c) || 0), 0) - (scans.get(n) || 0));
+      n.selfCost = n.cost === null ? 0 : Math.max(0, n.cost - n.children.reduce((s, c) => s + (c.cost || 0) * (c.times || 1) / (n.times || 1), 0)) * (n.times || 1);
+    });
+  }
+  // PostgreSQL prints the inner side of a nested loop for one pass: times = how often its cost is paid, never more than the join has left.
+  function rescans(root) {
+    walk(root, n => {
+      const [out, inner] = n.children.filter(c => !c.role), f = n.times || 1;
+      n.children.forEach(c => { c.times = f; });
+      if (!inner || !/Nested Loop/.test(n.op)) return;
+      inner.estLoops = Math.max(1, out.estRows);
+      if (inner.cost && !/^(?:Materialize|Memoize)/.test(inner.op)) inner.times = f * Math.max(1, Math.min(inner.estLoops, (n.cost - out.cost) / inner.cost));
+    });
+  }
+
+  function flags(n, up, st) {
+    const out = [], add = (id, level, x = {}) => out.push({ id, level, ...x }), ran = n.loops !== null && n.actRows !== null;
+    if (ran && n.loops > 0) {
+      // Rows per loop are rounded before PostgreSQL 18: the total nearest to the estimate is the one to judge.
+      const est = Math.max(1, n.perLoop === undefined ? n.estRows : n.estRows * n.loops), round = n.perLoop !== undefined && n.loops > 1 && Number.isInteger(n.perLoop) ? n.loops / 2 : 0, act = Math.max(1, Math.min(n.actRows + round, Math.max(n.actRows - round, est))), x = Math.max(est / act, act / est);
+      if (x >= LIMITS.off && Math.max(est, act) >= LIMITS.offRows) add("estimate", "warn", { times: x, est: Math.round(est), act: n.actRows });
+      if (n.read !== null && n.read >= LIMITS.wasteRows && 1 - n.actRows / n.read >= LIMITS.waste) add("waste", "warn", { read: n.read, kept: n.actRows });
+    }
+    const loops = ran ? n.loops : n.estLoops;
+    if (loops >= LIMITS.loops && (n.lookup || (up && /Nested Loop/.test(up.op) && up.children.filter(c => !c.role)[1] === n))) add("loops", "warn", { loops: Math.round(loops), guess: !ran });
+    if (n.spill.length) add("spill", "bad", { text: n.spill.join("; ") });
+    // SQL Server names the conversion once per statement: shown on the node whose condition holds it.
+    const own = st.converts.filter(c => n.preds.some(([, v]) => v.includes(c)));
+    own.forEach(c => st.placed.add(c));
+    for (const c of [...new Set([...own, ...n.converts, ...(n.casts || [])])]) add("convert", "bad", { text: c });
+    return out;
+  }
+
+  function build(plan) {
+    plan.statements.forEach((st, i) => {
+      st.index = i + 1;
+      st.actual = false;
+      walk(st.root, n => { if (n.loops !== null) st.actual = true; });
+      selfTimes(st.root, plan.engine === "pg");
+      st.nodes = [];
+      walk(st.root, (n, depth) => { n.depth = depth; n.key = st.nodes.length; st.nodes.push(n); });
+      // Clock noise between parent and child may add up to more than the whole: then the sum is the 100%.
+      const timed = st.nodes.some(n => n.self > 0), part = n => timed ? n.self || 0 : n.selfCost, sum = st.nodes.reduce((s, n) => s + part(n), 0), whole = Math.max(sum, (timed ? st.root.total : st.root.cost) || 0);
+      st.by = timed ? "time" : "cost";
+      st.elapsed = st.totalMs ?? (st.actual ? st.root.total : null);
+      st.placed = new Set();
+      const ups = new Map();
+      st.nodes.forEach(n => n.children.forEach(c => ups.set(c, n)));
+      for (const n of st.nodes) { n.pct = whole ? 100 * part(n) / whole : 0; n.flags = flags(n, ups.get(n), st); }
+      st.flags = st.nodes.flatMap(n => n.flags.map(f => ({ ...f, node: n.key })));
+      for (const c of st.converts) if (!st.placed.has(c)) st.flags.push({ id: "convert", level: "bad", text: c, node: null });
+      st.warns.filter(w => w.kind === "spill").forEach(w => { if (!st.flags.some(f => f.id === "spill")) st.flags.push({ id: "spill", level: "bad", text: w.text, node: null }); });
+      if (st.missing.length) st.flags.push({ id: "index", level: "warn", n: st.missing.length, node: null });
+      st.others = [...st.warns.filter(w => !["spill", "convert"].includes(w.kind)), ...st.nodes.flatMap(n => n.warns.filter(w => !["spill", "convert"].includes(w.kind)))].map(w => w.kind === "convert-card" ? `${w.issue}: ${w.text}` : w.text);
+      st.flags.sort((a, b) => (a.level === "bad" ? 0 : 1) - (b.level === "bad" ? 0 : 1));
+      st.top = [...st.nodes].filter(n => n.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 5);
+      st.weight = st.actual && st.elapsed !== null ? st.elapsed : st.root.cost || 0;
+    });
+    return plan;
+  }
+
+  const q = s => "[" + String(s).replace(/]/g, "]]") + "]";
+  function indexSql(m) {
+    const name = ("IX_" + [m.table, ...m.keys].join("_")).replace(/[^\p{L}\p{N}_]+/gu, "_").slice(0, 120);
+    return `CREATE NONCLUSTERED INDEX ${q(name)}\nON ${m.schema ? q(m.schema) + "." : ""}${q(m.table)} (${m.keys.map(q).join(", ")})${m.include.length ? `\nINCLUDE (${m.include.map(q).join(", ")})` : ""};`;
+  }
+
+  // SQL or a condition without its data: strings, numbers and comments go, names stay. Of a dotted name the last `keep` parts stay (no server, no database); dq: "…" may be a string.
+  function mask(sql, { keep = 2, dq = false } = {}) {
+    const s = String(sql ?? ""), k = SqlTokens.tokenize(s), dot = t => t?.t === "p" && /^\.+$/.test(t.v), name = t => t?.t === "w" || t?.t === "q", off = new Set();
+    for (let i = 0; i < k.length; i++) if (name(k[i])) {
+      const parts = [i];
+      while (dot(k[i + 1])) { let j = i + 1; while (dot(k[j])) j++; if (!name(k[j])) break; parts.push(i = j); }
+      if (parts.length > keep) for (let j = parts[0]; j < parts.at(-keep); j++) off.add(j);
+      else if (/^USE$/i.test(k[parts[0] - 1]?.v)) off.add(parts[0]);
+    }
+    // Between two tokens there is only space, comments or COPY rows.
+    const gap = t => /\S/.test(t) ? t.includes("\n") ? "\n" : " " : t;
+    let out = "", at = 0;
+    k.forEach((t, i) => { out += gap(s.slice(at, t.a)) + (off.has(i) ? "" : t.t === "s" || (dq && t.t === "q" && s[t.a] === '"') ? "'?'" : t.t === "n" ? "?" : s.slice(t.a, t.b)); at = t.b; });
+    return out + gap(s.slice(at));
+  }
+
+  return { LIMITS, detect: PasteDetect.planOf, build, indexSql, mask, walk };
+})();
+if (typeof module !== "undefined") module.exports = { SqlPlan };
+// Execution plan → words: flag messages and the Markdown report, which leaves out parameter values, strings and numbers of the SQL and the database name.
+const SqlPlanText = (() => {
+  const n = v => I18n.num(Math.round(v)), ms = v => v === null || v === undefined ? "—" : v >= 10 ? n(v) + " ms" : I18n.num(Math.round(v * 100) / 100) + " ms", pct = v => I18n.num(Math.round(v * 10) / 10) + "%";
+  const ENGINE = { mssql: "SQL Server", pg: "PostgreSQL" };
+  const title = x => (x.name ? x.name + " · " : "") + x.op + (x.join && !x.op.includes(x.join) ? " (" + x.join + ")" : "") + (x.object ? " · " + x.object : "");
+
+  // safe = without data taken from the plan's conditions.
+  function flag(f, safe = false) {
+    const text = safe ? SqlPlan.mask(f.text || "", { keep: 3 }) : f.text;
+    switch (f.id) {
+      case "estimate": return T("Ước lượng lệch {x} lần: đoán {est} dòng, thật {act} dòng", { x: n(f.times), est: n(f.est), act: n(f.act) });
+      case "waste": return T("Đọc {read} dòng, chỉ giữ {kept} dòng", { read: n(f.read), kept: n(f.kept) });
+      case "loops": return f.guess ? T("Dự kiến tra lại {n} lần", { n: n(f.loops) }) : T("Tra lại {n} lần", { n: n(f.loops) });
+      case "spill": return T("Thiếu bộ nhớ, ghi tạm ra đĩa: {text}", { text: f.text });
+      case "convert": return T("Ép kiểu trên cột nên có thể không dùng được index: {text}", { text });
+      default: return T("SQL Server gợi ý {n} index", { n: n(f.n) });
+    }
+  }
+  const rows = x => x.loops === 0 ? T("không chạy") : x.actRows === null ? T("ước lượng {n} dòng", { n: n(x.estRows) }) : T("{n} dòng (ước lượng {est})", { n: n(x.actRows), est: n(x.perLoop === undefined ? x.estRows : x.estRows * x.loops) });
+  const kind = st => st.actual ? T("đã chạy thật") : T("chỉ là ước lượng");
+  const stName = st => T("Câu {n}", { n: st.index }) + (st.type ? " · " + st.type : "") + " · " + (st.actual ? ms(st.elapsed) : T("chi phí {n}", { n: I18n.num(Math.round((st.root.cost || 0) * 100) / 100) }));
+
+  function facts(st) {
+    const out = [kind(st)];
+    if (st.actual) out.push(T("tổng {t}", { t: ms(st.elapsed) }));
+    if (st.cpuMs !== null) out.push("CPU " + ms(st.cpuMs));
+    if (st.planMs !== null) out.push(T("lập plan {t}", { t: ms(st.planMs) }));
+    out.push(T("{n} node", { n: n(st.nodes.length) }));
+    if (st.dop > 1) out.push(T("chạy song song {n} luồng", { n: st.dop }));
+    if (st.grantKb) out.push(T("xin {n} KB bộ nhớ", { n: n(st.grantKb) }));
+    out.push(st.by === "time" ? T("% tính theo thời gian riêng của node") : T("% tính theo chi phí ước lượng"));
+    return out;
+  }
+  const noEndNote = () => T("Plan ước lượng không có dòng kết thúc: nếu phần chép vào thiếu nhánh cuối thì không nhận ra được.");
+  const leftNote = p => p.left ? T("{n} mục không có cây plan nên không hiện.", { n: n(p.left) }) : "";
+  const cutNote = () => T("Không thấy dòng Execution Time: plan có thể bị cắt phần cuối.");
+
+  const cell = s => String(s).replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
+  // A fence longer than any run of backticks inside.
+  const fence = (lang, body) => { const f = "`".repeat(Math.max(3, ...(body.match(/`+/g) || []).map(x => x.length + 1))); return f + lang + "\n" + body.replace(/\s+$/, "") + "\n" + f; };
+  function markdown(plan) {
+    const out = ["# Execution plan · " + ENGINE[plan.engine], "", T("Đã bỏ giá trị tham số, chuỗi và số trong câu SQL. Tên bảng, cột, index vẫn còn: xem lại trước khi gửi."), ...(plan.left ? ["", leftNote(plan)] : [])];
+    for (const st of plan.statements) {
+      out.push("", "## " + stName(st), "", facts(st).join(" · "));
+      if (st.cut) out.push("", "⚠ " + cutNote());
+      if (st.noEnd) out.push("", noEndNote());
+      if (st.sql.trim()) out.push("", fence("sql", SqlPlan.mask(st.sql, { dq: plan.engine === "mssql" })));
+      out.push("", "### " + T("Điểm đáng chú ý"), "");
+      out.push(...(st.flags.length ? st.flags.map(f => "- " + (f.level === "bad" ? "✖ " : "⚠ ") + (f.node === null ? "" : cell(title(st.nodes[f.node])) + ": ") + cell(flag(f, true))) : [T("Không có cờ nào.")]));
+      if (st.top.length) out.push("", "### " + T("Node tốn nhất"), "", `| % | ${T("Node")} | ${T("Số dòng dữ liệu")} | ${T("Riêng node")} |`, "|--:|---|---|--:|", ...st.top.map(x => `| ${pct(x.pct)} | ${cell(title(x))} | ${cell(rows(x))} | ${st.by === "time" ? ms(x.self) : "—"} |`));
+      out.push("", "### " + T("Cây plan"), "", fence("text", st.nodes.map(x => pct(x.pct).padStart(6) + "  " + "  ".repeat(x.depth) + title(x) + " — " + rows(x)).join("\n")));
+      if (st.missing.length) out.push("", "### " + T("Index SQL Server gợi ý"), "", fence("sql", indexes(st)));
+    }
+    return out.join("\n") + "\n";
+  }
+  const indexes = st => "-- " + T("Xem lại trước khi tạo: index mới làm chậm lệnh ghi và có thể trùng index đang có.") + "\n" + st.missing.map(m => "-- " + T("dự kiến giảm {n}% chi phí", { n: I18n.num(Math.round(m.impact)) }) + "\n" + SqlPlan.indexSql(m)).join("\n\n") + "\n";
+
+  return { ENGINE, flag, title, rows, kind, stName, facts, markdown, indexes, cutNote, noEndNote, leftNote, ms, pct };
+})();
+// "sql-plan" op + pane: a SQL Server .sqlplan or PostgreSQL EXPLAIN tab → summary, flags, five most expensive nodes, foldable tree with details. Reads text only; the result tab holds the report without data.
+const SqlPlanOp = (() => {
+  const MAX = 20 * 1048576;
+  const WHY = {
+    notplan: "File XML này không phải execution plan (cần thẻ ShowPlanXML).", empty: "Không thấy plan nào. Cần file .sqlplan của SQL Server, hoặc kết quả EXPLAIN của PostgreSQL có (cost=… rows=…).",
+    noroot: "Thiếu dòng đầu của plan: phần chép vào bắt đầu từ giữa cây.",
+  };
+  function say(e) {
+    if (!e.code) return e;
+    const msg = WHY[e.code] ? T(WHY[e.code]) : e.code === "cut" ? T("Plan bị cắt cụt: “{node}” thiếu phần dữ liệu vào.", { node: e.detail }) : e.code === "badnode" ? T("Plan JSON sai cấu trúc: {path} không có Node Type.", { path: e.detail }) : T("Plan không đọc được trọn vẹn: {msg}", { msg: e.detail });
+    return Object.assign(new Error(msg), { line: e.line || 0, warn: false });
+  }
+  function read(text) {
+    if (text.length > MAX) throw Object.assign(new Error(T("Plan lớn hơn {n} MB, chưa đọc được.", { n: 20 })), { warn: true });
+    const head = text.slice(0, 4096), engine = SqlPlan.detect(head) || (/^\s*</.test(head) ? "mssql" : "pg");
+    try { return SqlPlan.build((engine === "mssql" ? PlanMssql : PlanPg).read(text)); } catch (e) { throw say(e); }
+  }
+  function run(text, c) {
+    const plan = read(text), flags = plan.statements.reduce((s, x) => s + x.flags.length, 0), cut = plan.statements.some(s => s.cut), left = SqlPlanText.leftNote(plan);
+    const notes = [T("{n} câu lệnh · {f} điểm đáng chú ý.", { n: I18n.num(plan.statements.length), f: I18n.num(flags) }), ...(cut ? ["⚠ " + SqlPlanText.cutNote()] : []), ...(left ? [left] : [])];
+    return { text: SqlPlanText.markdown(plan), notes, tone: flags || cut ? "warn" : "good", view: { kind: "sqlplan", srcId: c.id, plan } };
+  }
+  // App 🔗: a plan holds server names and real values, so the link carries the report instead.
+  function maskViews(list) {
+    for (const x of list) {
+      try { x.text = SqlPlanText.markdown(read(x.text)); } catch { x.text = T("(Execution plan không đọc được, nội dung không đưa vào link để tránh lộ dữ liệu.)") + "\n"; }
+      x.name = OutputOps.baseName(x.name) + "-plan.md"; x.lang = "Markdown"; x.preview = false;
+    }
+  }
+  return { run, read, maskViews };
+})();
+
+const PvSqlPlan = {
+  create(p) {
+    const { mk, button, appendSliced } = PowerUi, X = SqlPlanText;
+    const v = { el: mk("div", "pv-plan"), tools: [], last: null }, folded = new Set();
+    let at = 0, rows = [];
+    const bar = mk("div", "sql-actions"), sel = mk("select"), copyB = button("", () => Dom.copy(X.markdown(v.last.plan)).then(ok => StatusBar.msg(ok ? T("✔ Đã chép.") : T("Trình duyệt chặn chép clipboard."), ok ? "good" : "warn"))), saveB = button("", () => Dom.download(X.markdown(v.last.plan), "execution-plan.md", "text/markdown")), idxB = button("", () => openIndexes()), foldB = button("", () => foldAll());
+    const info = mk("div", "sql-info"), flags = mk("div", "plan-flags"), topH = mk("div", "sqlck-h"), top = mk("div", "plan-top"), treeH = mk("div", "sqlck-h"), tree = mk("div", "plan-tree", null, { role: "tree" }), more = mk("div", "plan-more");
+    bar.append(sel, foldB, copyB, saveB, idxB);
+    v.el.append(bar, info, flags, topH, top, treeH, tree, more);
+    const st = () => v.last.plan.statements[at];
+    sel.onchange = () => { at = +sel.value; folded.clear(); render(); };
+
+    function openIndexes() {
+      const src = Docs.get(v.last.srcId), out = Docs.create({ kind: "temp", name: "missing-indexes.sql", lang: "SQL", text: X.indexes(st()) });
+      if (src && (HotExit.hidden(src) || HotExit.fromSecret(src))) out.noKeep = "secret";
+      Views.open(out, Math.max(0, Views.where(v.last.srcId)));
+    }
+    const parents = () => st().nodes.filter(n => n.children.length);
+    function foldAll() { whole(); const all = folded.size > 0; folded.clear(); if (!all) parents().filter(n => n.depth).forEach(n => folded.add(n.key)); fold(); }
+    // Rows below a folded node are hidden; the list is in tree order.
+    function hidden() { const off = new Set(); let deep = Infinity; for (const n of st().nodes) { if (n.depth > deep) { off.add(n.key); continue; } deep = folded.has(n.key) ? n.depth : Infinity; } return off; }
+    function fold() {
+      const off = hidden();
+      rows.forEach((r, i) => { r.hidden = off.has(i); const n = st().nodes[i]; if (n.children.length) { r.firstChild.setAttribute("aria-expanded", !folded.has(i)); r.querySelector(".plan-tw").textContent = folded.has(i) ? "▸" : "▾"; } });
+      foldB.textContent = folded.size ? T("Mở hết cây") : T("Gập cây");
+    }
+    // A long tree is added in slices: folding and jumping need all of it.
+    function whole() { if (rows.length < st().nodes.length) { appendSliced(tree, [], null, tree); while (rows.length < st().nodes.length) make(st().nodes[rows.length]); } }
+    function toggle(key, on = folded.has(key)) { whole(); if (on) folded.delete(key); else folded.add(key); fold(); }
+
+    function detail(n) {
+      const box = mk("div", "plan-detail"), t = mk("table", "rx-tab"), line = (k, val, code) => { const tr = mk("tr"); tr.append(mk("th", "", k), mk("td", code ? "plan-code" : "", val)); t.append(tr); };
+      n.flags.forEach(f => box.append(mk("div", "plan-flag " + f.level, (f.level === "bad" ? "✖ " : "⚠ ") + X.flag(f))));
+      if (n.self !== null) line(T("Thời gian riêng / cả nhánh"), X.ms(n.self) + " / " + X.ms(n.total));
+      if (n.workers) line(T("Tiến trình song song"), I18n.num(Math.round(n.workers * 10) / 10));
+      if (n.cost !== null) line(T("Chi phí ước lượng riêng / cả nhánh"), I18n.num(Math.round(n.selfCost * 1000) / 1000) + " / " + I18n.num(n.cost));
+      n.props.forEach(x => line(x.k, x.v, x.code));
+      box.append(t);
+      return box;
+    }
+    function open(key, on) {
+      const r = rows[key], old = r?.querySelector(".plan-detail");
+      if (!r || (on && old)) return;
+      if (old) old.remove(); else r.append(detail(st().nodes[key]));
+      r.querySelector(".plan-name").setAttribute("aria-pressed", !old);
+    }
+    function goto(key) {
+      let deep = st().nodes[key].depth;
+      for (let i = key - 1; i >= 0 && deep; i--) if (st().nodes[i].depth < deep) { deep = st().nodes[i].depth; folded.delete(i); }
+      whole(); fold(); open(key, true);
+      rows[key].scrollIntoView({ block: "center" });
+      rows[key].querySelector(".plan-name").focus({ preventScroll: true });
+    }
+    function make(n) {
+      if (rows[n.key]) return rows[n.key];
+      const r = mk("div", "plan-row", null, { role: "treeitem" }), line = mk("div", "plan-line"), tw = mk("button", "plan-tw", n.children.length ? "▾" : "", { type: "button", tabIndex: -1, disabled: !n.children.length }), name = mk("button", "plan-name", null, { type: "button" }), meter = mk("span", "plan-bar"), fill = mk("i");
+      r.setAttribute("aria-level", n.depth + 1);
+      line.style.paddingLeft = Math.min(n.depth, 24) * 12 + "px";
+      tw.setAttribute("aria-label", T("Gập / mở nhánh"));
+      tw.onclick = () => toggle(n.key);
+      fill.style.width = Math.max(n.pct ? 1 : 0, n.pct) + "%";
+      meter.append(fill);
+      name.append(meter, mk("b", "plan-pct", X.pct(n.pct)), mk("span", "plan-op" + (n.loops === 0 ? " off" : ""), X.title(n)), mk("small", "", X.rows(n) + (st().by === "time" && n.loops ? " · " + X.ms(n.self) : "")));
+      n.flags.forEach(f => name.append(mk("span", "plan-mark " + f.level, f.level === "bad" ? "✖" : "⚠", { title: X.flag(f) })));
+      name.setAttribute("aria-pressed", "false");
+      name.onclick = () => open(n.key);
+      name.onkeydown = e => {
+        const key = e.key, step = d => { let i = n.key + d; while (rows[i]?.hidden) i += d; rows[i]?.querySelector(".plan-name").focus(); };
+        if (key === "ArrowDown") step(1); else if (key === "ArrowUp") step(-1); else if (key === "ArrowLeft" && n.children.length) toggle(n.key, false); else if (key === "ArrowRight" && n.children.length) toggle(n.key, true); else return;
+        e.preventDefault();
+      };
+      line.append(tw, name);
+      r.append(line);
+      rows[n.key] = r;
+      tree.append(r);
+      return r;
+    }
+
+    function render() {
+      const s = st(), list = v.last.plan.statements;
+      sel.replaceChildren(...list.map((x, i) => new Option(X.stName(x), i)));
+      sel.value = at; sel.hidden = list.length < 2; sel.setAttribute("aria-label", T("Câu lệnh"));
+      idxB.hidden = !s.missing.length;
+      info.replaceChildren(mk("div", s.actual ? "" : "sqlck-warn", X.ENGINE[v.last.plan.engine] + " · " + X.facts(s).join(" · ")));
+      if (s.cut) info.append(mk("div", "sqlck-warn", "⚠ " + X.cutNote()));
+      for (const x of [s.noEnd ? X.noEndNote() : "", X.leftNote(v.last.plan)]) if (x) info.append(mk("div", "", x));
+      if (s.sql.trim()) { const d = mk("details"), pre = mk("pre", "sqlck-sql", s.sql.trim()); d.append(mk("summary", "", T("Câu SQL")), pre); info.append(d); }
+      if (s.params.length) { const d = mk("details"), t = mk("table", "rx-tab"), head = mk("tr"); head.append(...["Tham số", "Kiểu", "Lúc biên dịch", "Lúc chạy"].map(x => mk("th", "", T(x)))); t.append(head, ...s.params.map(x => { const tr = mk("tr", x.compiled !== undefined && x.runtime !== undefined && x.compiled !== x.runtime ? "plan-diff" : ""); tr.append(...[x.name, x.type, x.compiled ?? "—", x.runtime ?? "—"].map(y => mk("td", "", y))); return tr; })); d.append(mk("summary", "", T("Tham số ({n})", { n: s.params.length })), t); info.append(d); }
+      flags.replaceChildren(...s.flags.slice(0, 100).map(f => { const b = mk(f.node === null ? "div" : "button", "sqlck-row " + (f.level === "bad" ? "error" : "warning"), null, f.node === null ? undefined : { type: "button" }); b.append(mk("span", "sqlck-n", f.level === "bad" ? "✖" : "⚠"), mk("span", "", (f.node === null ? "" : X.title(s.nodes[f.node]) + ": ") + X.flag(f))); if (f.node !== null) b.onclick = () => goto(f.node); return b; }));
+      if (!s.flags.length) flags.append(mk("div", "rp-none", T("Không có cờ nào.")));
+      if (s.flags.length > 100) flags.append(mk("div", "rp-none", T("Chỉ hiện {n} điểm đầu trong {total}.", { n: 100, total: I18n.num(s.flags.length) })));
+      topH.textContent = s.top.length ? T("Node tốn nhất") : "";
+      top.replaceChildren(...s.top.map(n => { const b = button("", () => goto(n.key)); b.append(mk("b", "", X.pct(n.pct)), " " + X.title(n)); return b; }));
+      treeH.textContent = T("Cây plan — bấm một node để xem chi tiết");
+      rows = [];
+      tree.replaceChildren();
+      appendSliced(tree, s.nodes, n => make(n), tree, 150);
+      if (folded.size) whole();
+      foldB.disabled = s.nodes.length < 3;
+      fold();
+      more.replaceChildren(...[...s.others.map(x => "⚠ " + x), ...s.info.map(([k, x]) => k + ": " + x)].map(x => mk("div", "sql-info", x)));
+    }
+    v.labels = () => {
+      p.type.textContent = "Execution plan";
+      copyB.textContent = T("⧉ Chép báo cáo"); saveB.textContent = "⬇ Markdown"; idxB.textContent = T("Mở script index gợi ý");
+      copyB.title = saveB.title = T("Báo cáo đã bỏ giá trị tham số, chuỗi và số trong câu SQL");
+      if (v.last) render();
+    };
+    // Folds and the chosen statement belong to one plan: another plan in the same tab starts afresh.
+    let shape = "";
+    v.show = d => { const now = d.srcId + d.plan.statements.map(s => s.nodes.map(n => n.depth + n.op + n.object).join()).join("\n"); if (now !== shape) { shape = now; at = d.plan.statements.reduce((best, s, i, l) => s.weight > l[best].weight ? i : best, 0); folded.clear(); } v.last = d; render(); return true; };
+    return v;
+  },
+};
+// One spelling per type, default and expression, so that int4 = integer, ((0)) = 0 and 'a'::text = 'a' do not count as differences (tsql, pg; cross = SQL Server against PostgreSQL, approximate).
+const SchemaNorm = (() => {
+  const map = o => new Map(Object.entries(o).flatMap(([to, from]) => from.split("|").map(f => [f, to])));
+  const PG = map({ integer: "int|int4|serial|serial4", bigint: "int8|bigserial|serial8", smallint: "int2|smallserial|serial2", boolean: "bool", "double precision": "float8", real: "float4", numeric: "decimal|dec", varchar: "character varying", char: "character|bpchar", varbit: "bit varying", timestamptz: "timestamp with time zone", timestamp: "timestamp without time zone", timetz: "time with time zone", time: "time without time zone" });
+  const MS = map({ int: "integer", numeric: "decimal|dec", varchar: "character varying|char varying", char: "character", nvarchar: "national character varying|national char varying", nchar: "national character|national char", varbinary: "binary varying", rowversion: "timestamp", float: "double precision" });
+  const BOTH = map({ integer: "int", boolean: "bit", smallint: "tinyint", varchar: "nvarchar", char: "nchar", text: "ntext", timestamp: "datetime|datetime2|smalldatetime", timestamptz: "datetimeoffset", uuid: "uniqueidentifier", bytea: "varbinary|binary|image", "double precision": "float", jsonb: "json" });
+  const ONE = { tsql: { char: 1, varchar: 1, nchar: 1, nvarchar: 1, binary: 1, varbinary: 1, datetime2: 7, time: 7, datetimeoffset: 7 }, pg: { char: 1, bit: 1, timestamp: 6, timestamptz: 6, time: 6, timetz: 6, interval: 6 } };
+
+  // Type as written → { base, args, arr, key }; key is what gets compared.
+  function type(raw, dialect, { schema = "", cross = false } = {}) {
+    let s = String(raw || "").trim().replace(/\s+/g, " ").toLowerCase().replace(/^pg_catalog\./, "").replace(/^(timestamp|time)(\([\d ]+\)) (with(?:out)? time zone)$/, "$1 $3$2"), arr = "";
+    while (/\[\s*\d*\s*\]$/.test(s)) { arr += "[]"; s = s.replace(/\s*\[\s*\d*\s*\]$/, ""); }
+    const m = /^([^(]*?)\s*(?:\(([^)]*)\))?$/.exec(s), names = dialect === "pg" ? PG : MS;
+    let base = m ? names.get(m[1]) || m[1] : s, args = m?.[2] !== undefined ? m[2].split(",").map(x => x.trim()) : [];
+    if (base === "sysname") { base = "nvarchar"; args = ["128"]; }
+    if (base === "float") { base = args[0] && +args[0] <= 24 ? "real" : dialect === "pg" ? "double precision" : "float"; args = []; }
+    if (base === "numeric") args = args.length === 1 ? [args[0], "0"] : args.length || dialect === "pg" ? args : ["18", "0"];
+    const def = ONE[dialect === "pg" ? "pg" : "tsql"][base];
+    if (!args.length && def && !(dialect === "pg" && /^(?:time|interval)/.test(base))) args = [String(def)];
+    if (dialect === "pg" && /^(?:time|interval)/.test(base) && args[0] === "6") args = [];
+    if (cross) {
+      if (/^n?varchar$/.test(base) && (args[0] === "max" || !args.length)) { base = "text"; args = []; }
+      if (base === "money") { base = "numeric"; args = ["19", "4"]; }
+      base = BOTH.get(base) || base;
+      if (/^(?:time|bytea|uuid|boolean|double)/.test(base)) args = [];
+    }
+    const own = schema && !/^(?:dbo|public|pg_catalog|sys)$/i.test(schema) ? schema.toLowerCase() + "." : "";
+    return { base, args, arr, key: own + base + (args.length ? "(" + args.join(",") + ")" : "") + arr };
+  }
+
+  const NUMERIC = /^(?:numeric|integer|int|bigint|smallint|tinyint|real|float|double precision|money|smallmoney|bit)$/;
+  const number = v => { const m = /^([-+]?)0*(\d*)(?:\.(\d*?)0*)?$/.exec(String(v).trim()); if (!m || (!m[2] && !m[3] && !/0/.test(v))) return String(v).toLowerCase(); const t = (m[2] || "0") + (m[3] ? "." + m[3] : ""); return (m[1] === "-" && t !== "0" ? "-" : "") + t; };
+
+  // Expression without what the databases add on their own: brackets round one name, casts of literals, case and spaces.
+  function expr(text, dialect, cross = false) {
+    const parts = String(text || "").split(/('(?:[^']|'')*')/);
+    let s = parts.map((x, i) => i % 2 ? x : x.replace(/\bN$/i, "").replace(/[[\]"]/g, "").toLowerCase().replace(/::\s*(?:character varying|double precision|(?:timestamp|time)(?:\(\d+\))? with(?:out)? time zone|[\w.]+)(?:\([\d, ]+\))?(?:\[\])?/g, "").replace(/\s+/g, " ").replace(/ ?([^\w$@#. ]) ?/g, "$1").replace(/\bcurrent_timestamp\b(?:\(\))?/g, dialect === "pg" ? "now()" : "getdate()").replace(/\btransaction_timestamp\(\)/g, "now()")).join("").trim();
+    if (cross) s = s.replace(/\b(?:getdate|sysdatetime)\(\)/g, "now()").replace(/\bnewid\(\)/g, "gen_random_uuid()");
+    for (let was = ""; was !== s;) {
+      was = s;
+      s = s.replace(/(^|[^\w$'])\(([\w$@#.]+|'(?:[^']|'')*')\)/g, "$1$2");
+      if (s[0] === "(" && s.endsWith(")") && closes(s)) s = s.slice(1, -1);
+    }
+    return s;
+  }
+  // Does the first bracket close at the very end?
+  function closes(s) { let d = 0, q = false; for (let i = 0; i < s.length; i++) { if (s[i] === "'") q = !q; else if (!q && s[i] === "(") d++; else if (!q && s[i] === ")" && --d === 0) return i === s.length - 1; } return false; }
+
+  // Default of a column → text to compare, "" = none.
+  function def(d, t, dialect, cross = false) {
+    if (!d) return "";
+    if (d.kind === "word") return d.v === "null" ? "" : "=" + d.v;
+    let v = d.v, kind = d.kind;
+    if (kind === "string" && NUMERIC.test(t.base) && /^[-+]?\d*\.?\d+$/.test(v)) kind = "number";
+    if (kind === "string" && t.base === "boolean" && /^(?:t|f|true|false)$/i.test(v)) return "=" + (/^t/i.test(v) ? "true" : "false");
+    if (kind === "number") { const n = number(v); return cross && t.base === "boolean" ? (n === "0" ? "=false" : "=true") : "=" + n; }
+    if (kind === "string") return "'" + v + "'";
+    return expr(v, dialect, cross);
+  }
+
+  const INT = { tinyint: 3, smallint: 5, int: 10, integer: 10, bigint: 19 }, WIDE = /^n(?:var)?char$|^ntext$/;
+  const CHARS = /^n?(?:var)?char$|^n?text$/, len = t => /text$/.test(t.base) || t.args[0] === "max" || (t.base === "varchar" && !t.args.length) ? Infinity : +(t.args[0] || 1);
+  // What a type change can do to the rows: "safe", "narrow" (values may not fit) or "convert" (another kind of value).
+  function change(a, b) {
+    if (a.key === b.key) return "safe";
+    if (a.arr || b.arr) return "convert";
+    if (CHARS.test(a.base) && CHARS.test(b.base)) return len(b) >= len(a) && !(WIDE.test(a.base) && !WIDE.test(b.base)) ? "safe" : "narrow";
+    if (INT[a.base] && INT[b.base]) return INT[b.base] >= INT[a.base] ? "safe" : "narrow";
+    const whole = t => INT[t.base] ?? (t.args.length ? t.args[0] - (t.args[1] || 0) : Infinity), scale = t => INT[t.base] ? 0 : t.args.length ? +(t.args[1] || 0) : Infinity;
+    // As many digits do not fit: 9,999,999,999 has 10, an int stops at 2,147,483,647.
+    if (a.base === "numeric" && INT[b.base]) return whole(b) > whole(a) && scale(a) === 0 ? "safe" : "narrow";
+    if ((INT[a.base] || a.base === "numeric") && (INT[b.base] || b.base === "numeric")) return whole(b) >= whole(a) && scale(b) >= scale(a) ? "safe" : "narrow";
+    if (a.base === "real" && /^(?:float|double precision)$/.test(b.base)) return "safe";
+    if (a.base === "date" && /^(?:datetime2?|timestamp)$/.test(b.base)) return "safe";
+    if (a.base === b.base && /^(?:time|timestamp|timestamptz|datetime2|datetimeoffset|varbinary|binary|varbit)$/.test(a.base)) { const n = t => t.args[0] === "max" || !t.args.length ? Infinity : +t.args[0]; return n(b) >= n(a) ? "safe" : "narrow"; }
+    return "convert";
+  }
+  return { type, def, expr, change, chars: t => CHARS.test(t.base), numeric: t => NUMERIC.test(t.base), len };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaNorm };
+// DDL script or INFORMATION_SCHEMA.COLUMNS table → one schema model for SchemaDiff. scan() finds the dialect and refuses text that does not close; model() reads the names the way that dialect does.
+const SchemaRead = (() => {
+  const fail = (code, at, detail = "") => Object.assign(new Error(code), { code, at, detail });
+  const plain = s => /^(?:dbo|public)?$/i.test(s || "") ? "" : s;
+
+  const MS = /^(?:GO|IDENTITY|NVARCHAR|NCHAR|DATETIME2?|DATETIMEOFFSET|SMALLDATETIME|UNIQUEIDENTIFIER|DBO|CLUSTERED|NONCLUSTERED|GETDATE|SYSDATETIME|NEWID|SP_ADDEXTENDEDPROPERTY|ROWVERSION|TINYINT|MONEY)$/;
+  const PG = /^(?:SERIAL|BIGSERIAL|SMALLSERIAL|TIMESTAMPTZ|JSONB|BYTEA|BOOLEAN|UUID|NEXTVAL|NOW|PUBLIC|ONLY|INT[248]|GENERATED|VARYING|PG_CATALOG|BTREE|ILIKE)$/;
+  function dialectOf(k, src) {
+    let ms = 0, pg = 0, my = 0;
+    for (const t of k) {
+      if (t.t === "go" || (t.t === "q" && src[t.a] === "[") || MS.test(t.u)) ms++;
+      else if (t.v === "::" || PG.test(t.u) || (t.t === "q" && src[t.a] === '"')) pg++;
+      else if ((t.t === "q" && src[t.a] === "`") || /^(?:AUTO_INCREMENT|ENGINE)$/.test(t.u)) my++;
+    }
+    return my > ms && my > pg ? "mysql" : ms > pg ? "tsql" : pg > ms ? "pg" : "";
+  }
+
+  const HEADS = { schema: "table_schema", table: "table_name", name: "column_name", def: "column_default", nullable: "is_nullable", type: "data_type", len: "character_maximum_length", prec: "numeric_precision", scale: "numeric_scale", date: "datetime_precision", identity: "is_identity", udt: "udt_name", computed: "is_computed", formula: "computed_definition", order: "ordinal_position" };
+  function scanCsv(text, lang) {
+    const t = SqlTabsPure.readTable(text, lang, true), at = {};
+    for (const [k, h] of Object.entries(HEADS)) at[k] = t.cols.findIndex(c => c.toLowerCase() === h);
+    const lost = ["table", "name", "type", "nullable"].filter(k => at[k] < 0).map(k => HEADS[k].toUpperCase());
+    if (lost.length) throw fail("nocols", 0, lost.join(", "));
+    if (t.open) throw Object.assign(fail("open", 0), { line: t.open });
+    const get = (r, k) => { const v = at[k] < 0 ? null : r[at[k]]; return v === null || v === undefined || /^NULL$/i.test(v) ? "" : String(v); };
+    const types = t.rows.map(r => get(r, "type").toLowerCase()), ms = types.some(x => /^(?:n?varchar|nchar|datetime2?|bit|uniqueidentifier|tinyint|money)$/.test(x)), pg = types.some(x => /^(?:character|timestamp with|boolean|array|user-defined|jsonb|uuid)/.test(x)) || at.udt >= 0;
+    if (!t.rows.length) throw fail("empty", 0);
+    return { source: "csv", dialect: ms === pg ? "" : ms ? "tsql" : "pg", rows: t.rows.map(r => Object.fromEntries(Object.keys(HEADS).map(k => [k, get(r, k)]))), extra: t.extra || 0 };
+  }
+
+  // A CREATE TABLE whose bracket never closes swallows the tables after it.
+  function brackets(k) {
+    for (let i = 1; i < k.length; i++) {
+      if (k[i].u !== "TABLE" || k[i - 1].u === "ALTER" || !/^(?:CREATE|TEMP|TEMPORARY|UNLOGGED|GLOBAL|LOCAL)$/.test(k[i - 1].u)) continue;
+      let o = i + 1;
+      while (o < k.length && o < i + 12 && k[o].v !== "(" && k[o].v !== ";") o++;
+      if (k[o]?.v !== "(") continue;
+      const e = SqlTokens.close(k, o), last = k[e - 1];
+      if (last?.v !== ")" || last.d !== k[o].d || e - 1 === o || k.slice(o, e).some((t, j, l) => t.t === "go" || (t.u === "CREATE" && l[j + 1]?.u === "TABLE"))) throw fail("paren", k[i - 1].a, k.slice(i + 1, o).filter(t => !/^(?:IF|NOT|EXISTS)$/.test(t.u)).map(t => t.v).join(""));
+    }
+  }
+  function scan(text, lang = "") {
+    const head = text.slice(0, 4000).split(/\r?\n/, 1)[0];
+    if (/^(?:CSV|TSV)$/.test(lang) || (/\btable_name\b/i.test(head) && /\bcolumn_name\b/i.test(head) && !/\bselect\b/i.test(head))) return scanCsv(text, lang === "CSV" || lang === "TSV" ? lang : /\t/.test(head) ? "TSV" : "CSV");
+    const k = SqlTokens.tokenize(text);
+    if (k.open >= 0) throw fail("open", k.open);
+    brackets(k);
+    // Statements the DDL reader passes over without a word, though they would change the model.
+    const lost = [];
+    for (const s of SqlTokens.statements(k)) {
+      const what = k[s.main + 1]?.u;
+      if ((s.verb === "DROP" && /^(?:INDEX|TYPE|SCHEMA)$/.test(what)) || (s.verb === "ALTER" && /^(?:INDEX|TYPE)$/.test(what))) lost.push(text.slice(k[s.main].a, k[Math.min(s.b, s.main + 6) - 1].b).replace(/\s+/g, " "));
+      if (s.verb === "EXEC" && /sp_rename/i.test(text.slice(k[s.main].a, k[s.main].a + 60))) lost.push("sp_rename");
+    }
+    return { source: "ddl", dialect: dialectOf(k, text), text, lost };
+  }
+
+  function csvType(r, dialect) {
+    const t = r.type.toLowerCase();
+    if (t === "array") return r.udt.replace(/^_/, "") + "[]";
+    if (t === "user-defined") return r.udt || t;
+    if (/char|binary/.test(t) && r.len) return `${r.type}(${+r.len < 0 ? "max" : r.len})`;
+    if (/^(?:numeric|decimal)$/.test(t) && r.prec) return `${r.type}(${r.prec},${r.scale || 0})`;
+    if (dialect !== "pg" && /^(?:datetime2|datetimeoffset|time)$/.test(t) && r.date) return `${r.type}(${r.date})`;
+    if (dialect === "pg" && /^time/.test(t) && r.date && r.date !== "6") return r.type.replace(/^(\w+)/, `$1(${r.date})`);
+    return r.type;
+  }
+  function fromCsv(s, dialect) {
+    const by = new Map();
+    s.rows.map((r, i) => ({ ...r, row: i + 2 })).sort((a, b) => (+a.order || 0) - (+b.order || 0)).forEach(r => {
+      const id = plain(r.schema).toLowerCase() + "\n" + r.table;
+      if (!by.has(id)) by.set(id, { name: r.table, schema: r.schema, exact: true, line: r.row, cols: [], pk: null, uniques: [], indexes: [] });
+      const c = { name: r.name, exact: true, line: r.row, type: csvType(r, dialect), notNull: /^(?:no|0|false)$/i.test(r.nullable), auto: /^(?:yes|1|true)$/i.test(r.identity) };
+      if (r.def) { const d = SqlDdlScript.parse(`CREATE TABLE t (c int DEFAULT ${r.def})`).tables[0]?.cols[0]; if (d?.auto) { c.auto = true; c.seq = d.seq; } else if (d?.def) c.def = d.def; }
+      if (/^(?:yes|1|true)$/i.test(r.computed)) { c.calc = true; c.expr = r.formula; delete c.def; if (dialect !== "pg") c.type = "computed"; }
+      by.get(id).cols.push(c);
+    });
+    return { tables: [...by.values()], fks: [], enums: [], skipped: s.extra ? [`CSV ×${s.extra}`] : [] };
+  }
+
+  function model(s, dialect, cross = false) {
+    const raw = s.source === "csv" ? fromCsv(s, dialect) : SqlDdlScript.parse(s.text), pg = dialect === "pg";
+    if (!raw.tables.length) throw fail("empty", 0);
+    // PostgreSQL folds a name without quotes to lower case; SQL Server keeps it and ignores case.
+    const own = (name, exact) => pg && !exact ? name.toLowerCase() : name, X = t => SchemaNorm.expr(t, dialect, cross);
+    // A sequence of its own column is an identity; a shared one is a default like any other.
+    const shared = c => c.seq && !new RegExp(`_${c.name.replace(/[^\w]/g, "\\$&")}_seq\\d*\\b`, "i").test(c.seq) ? { ...c, auto: false, def: { kind: "expr", v: c.seq } } : c;
+    const quoted = c => pg && c.typeExact && /[^a-z\d_$]/.test(/^[^([]*/.exec(c.type)[0]) ? c.type.replace(/^[^([]+/, x => '"' + x.replace(/"/g, '""') + '"') : c.type;
+    const mode = (x, on) => cross || (x?.clustered ?? !on) !== on ? "" : on ? "CLUSTERED" : "NONCLUSTERED";
+    const tables = raw.tables.map(t => {
+      const named = new Map(t.cols.map(c => [c.name, own(c.name, c.exact)])), n = c => named.get(c) ?? c, N = SchemaNorm;
+      const cols = t.cols.map(shared).map(c => { const norm = N.type(c.calc && !pg ? "computed" : c.type, dialect, { schema: c.typeSchema, cross }); return { name: n(c.name), type: (c.typeSchema && plain(c.typeSchema) ? c.typeSchema + "." : "") + quoted(c), norm, seed: c.seed || "", always: !!c.always, collate: c.collate || "", notNull: !!c.notNull, auto: !!c.auto, calc: !!c.calc, expr: c.expr || "", exprKey: c.calc ? X(c.expr) : "", def: c.def || null, defKey: c.auto || c.calc ? "" : N.def(c.def, norm, dialect, cross), at: c.at ?? null, line: c.line ?? null }; });
+      const list = x => x.cols.map((c, i) => (typeof c === "string" ? { name: n(c) } : { expr: c.expr, key: X(c.expr) })).map((c, i) => ({ ...c, ...(x.desc?.[i] && { desc: true }), ...(x.ops?.[i] && !cross && { ops: x.ops[i] }), ...(x.nulls?.[i] && !cross && { nulls: x.nulls[i] }) }));
+      const indexes = [...t.uniques.map(u => ({ kind: "unique", name: u.name, cols: list(u), unique: true, mode: mode(u, true) })), ...t.indexes.map(x => ({ kind: "index", name: x.name || "", cols: list(x), unique: x.unique || !!x.partialUnique, mode: mode(x, true), using: cross ? "" : x.using || "", where: x.where || "", whereKey: x.where ? X(x.where) : "", include: (x.include || []).map(c => typeof c === "string" ? n(c) : c.expr) }))];
+      return { name: own(t.name, t.exact), schema: t.schema || "", at: t.at ?? null, line: t.line ?? null, cols, pk: t.pk && { name: t.pk.name, cols: t.pk.cols.map(n), mode: mode(t.pk, false) }, indexes, fks: [], raw: t };
+    });
+    const at = (schema, name) => tables.find(t => t.raw.name === name && plain(t.schema).toLowerCase() === plain(schema).toLowerCase());
+    const act = a => !a || a === "no action" ? "" : a;
+    for (const f of raw.fks) {
+      const from = at(f.fromSchema, f.fromTable), to = at(f.toSchema, f.toTable), n = (t, c) => { const i = t ? t.raw.cols.findIndex(x => x.name === c) : -1; return i < 0 ? own(c, false) : t.cols[i].name; };
+      from?.fks.push({ name: f.name, cols: f.fromCols.map(c => n(from, c)), toSchema: f.toSchema, toTable: to ? to.name : own(f.toTable, false), toCols: f.toCols.map(c => n(to, c)), onDelete: act(f.onDelete), onUpdate: act(f.onUpdate), defer: f.defer || "" });
+    }
+    tables.forEach(t => delete t.raw);
+    return { source: s.source, dialect, tables, enums: raw.enums.map(e => ({ name: own(e.name, e.exact), schema: e.schema, values: e.values })), skipped: [...raw.skipped.filter(x => !/^INDEX .* WHERE …/.test(x)), ...(s.lost || [])] };
+  }
+
+  // Read-only queries for the second way in, one per database.
+  const QUERY = {
+    tsql: `SELECT c.TABLE_SCHEMA, c.TABLE_NAME, c.COLUMN_NAME, c.ORDINAL_POSITION, c.COLUMN_DEFAULT, c.IS_NULLABLE, c.DATA_TYPE,
+       c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE, c.DATETIME_PRECISION,
+       COLUMNPROPERTY(OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME)), c.COLUMN_NAME, 'IsIdentity') AS IS_IDENTITY,
+       COLUMNPROPERTY(OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME)), c.COLUMN_NAME, 'IsComputed') AS IS_COMPUTED,
+       (SELECT cc.definition FROM sys.computed_columns cc WHERE cc.object_id = OBJECT_ID(QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME)) AND cc.name = c.COLUMN_NAME) AS COMPUTED_DEFINITION
+FROM INFORMATION_SCHEMA.COLUMNS c
+JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE'
+ORDER BY c.TABLE_SCHEMA, c.TABLE_NAME, c.ORDINAL_POSITION;
+`,
+    pg: `SELECT c.table_schema, c.table_name, c.column_name, c.ordinal_position, c.column_default, c.is_nullable, c.data_type,
+       c.character_maximum_length, c.numeric_precision, c.numeric_scale, c.datetime_precision, c.udt_name, c.is_identity,
+       CASE WHEN c.is_generated = 'ALWAYS' THEN 'YES' ELSE 'NO' END AS is_computed, c.generation_expression AS computed_definition
+FROM information_schema.columns c
+JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+WHERE c.table_schema NOT IN ('pg_catalog', 'information_schema')
+ORDER BY c.table_schema, c.table_name, c.ordinal_position;
+`,
+  };
+  return { scan, model, plain, QUERY };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaRead };
+// Two schema models (SchemaRead) → what has to change in a to get b. Order of columns and statements and the names of keys and indexes do not count; a possible rename is only suggested.
+const SchemaDiff = (() => {
+  const low = s => String(s || "").toLowerCase(), plain = s => /^(?:dbo|public)?$/i.test(s || "") ? "" : low(s);
+  // Names compare without case, unless one side has two names that differ only by case.
+  function keyer(a, b) {
+    const twice = new Set();
+    for (const list of [a, b]) { const seen = new Set(); for (const n of list) { const k = low(n); if (seen.has(k)) twice.add(k); seen.add(k); } }
+    return n => twice.has(low(n)) ? n : low(n);
+  }
+  const colText = c => (c.name ?? c.expr) + (c.ops ? " " + c.ops : "") + (c.desc ? " DESC" : "") + (c.nulls ? " NULLS " + c.nulls : "");
+  const keyText = x => x.kind === "fk" ? `FOREIGN KEY (${x.cols.join(", ")}) → ${x.toTable}(${x.toCols.join(", ")})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""}`
+    : x.kind === "pk" ? `PRIMARY KEY ${x.mode ? x.mode + " " : ""}(${x.cols.join(", ")})` : `${x.unique ? "UNIQUE" : "INDEX"} ${x.mode ? x.mode + " " : ""}${x.using ? "USING " + x.using + " " : ""}(${x.cols.map(colText).join(", ")})${x.include?.length ? ` INCLUDE (${x.include.join(", ")})` : ""}${x.where ? " WHERE " + x.where : ""}`;
+
+  function keysOf(t) {
+    const cols = l => l.map(low).join(",");
+    return [...(t.pk?.cols.length ? [{ kind: "pk", name: t.pk.name, cols: t.pk.cols, mode: t.pk.mode, id: "pk", key: `pk:${t.pk.mode || ""}:${cols(t.pk.cols)}` }] : []),
+      ...t.indexes.map(x => { const c = x.cols.map(y => (y.name !== undefined ? low(y.name) : "=" + y.key) + low(y.ops && " " + y.ops) + (y.desc ? " desc" : "") + (y.nulls || "")).join(","); return { ...x, id: "ix:" + c, key: `ix:${x.unique ? "u" : ""}${x.mode || ""}${x.using || ""}:${c}:${(x.include || []).map(low).sort().join(",")}:${x.whereKey || ""}` }; }),
+      ...t.fks.map(f => { const id = `fk:${cols(f.cols)}>${plain(f.toSchema)}.${low(f.toTable)}(${cols(f.toCols)})`; return { ...f, kind: "fk", id, key: `${id}:${f.onDelete}:${f.onUpdate}:${f.defer || ""}` }; })];
+  }
+  function diffKeys(a, b) {
+    const A = new Map(keysOf(a).map(x => [x.key, x])), B = new Map(keysOf(b).map(x => [x.key, x])), out = [];
+    const drop = [...A].filter(([k]) => !B.has(k)).map(x => x[1]), add = [...B].filter(([k]) => !A.has(k)).map(x => x[1]);
+    for (const y of add) {
+      // The same key or index written another way, or an index that keeps its name: a replacement.
+      const i = drop.findIndex(x => x.id === y.id || (x.name && low(x.name) === low(y.name))), x = i < 0 ? null : drop.splice(i, 1)[0];
+      out.push({ state: x ? "change" : "add", kind: y.kind, a: x, b: y, text: (x ? keyText(x) + " → " : "") + keyText(y) });
+    }
+    return [...out, ...drop.map(x => ({ state: "drop", kind: x.kind, a: x, b: null, text: keyText(x) }))];
+  }
+
+  const defText = c => c.def ? (c.def.kind === "string" ? "'" + c.def.v + "'" : c.def.v) : "—";
+  function colChanges(x, y) {
+    const out = [];
+    // INFORMATION_SCHEMA may not tell the formula; SQL Server works out type and NULL of a computed column itself.
+    if (x.calc !== y.calc || (x.exprKey !== y.exprKey && (!x.calc || (x.expr && y.expr)))) out.push({ what: "calc", from: x.calc ? x.expr || "?" : "—", to: y.calc ? y.expr || "?" : "—" });
+    const known = x.calc === y.calc && x.norm.base !== "computed" && y.norm.base !== "computed";
+    if (known && x.norm.key !== y.norm.key) out.push({ what: "type", from: x.type, to: y.type, risk: SchemaNorm.change(x.norm, y.norm) });
+    if (known && x.notNull !== y.notNull) out.push({ what: "null", from: x.notNull ? "NOT NULL" : "NULL", to: y.notNull ? "NOT NULL" : "NULL" });
+    if (x.auto !== y.auto) out.push({ what: "auto", from: x.auto ? "IDENTITY" : "—", to: y.auto ? "IDENTITY" : "—" });
+    if (x.defKey !== y.defKey && !(x.auto !== y.auto)) out.push({ what: "default", from: defText(x), to: defText(y) });
+    return out;
+  }
+
+  // 0–1: how alike two names are (shared letters pairs).
+  function alike(a, b) {
+    const pairs = s => { const x = low(s).replace(/[^\p{L}\p{N}]/gu, ""), out = new Map(); for (let i = 0; i < x.length - 1; i++) out.set(x.slice(i, i + 2), (out.get(x.slice(i, i + 2)) || 0) + 1); return [out, Math.max(0, x.length - 1)]; };
+    const [p, n] = pairs(a), [q, m] = pairs(b);
+    let hit = 0;
+    for (const [k, c] of p) hit += Math.min(c, q.get(k) || 0);
+    return n + m ? 2 * hit / (n + m) : 0;
+  }
+  const MAX_GUESS = 60;
+  function guess(drop, add, score) {
+    if (drop.length > MAX_GUESS || add.length > MAX_GUESS) return [];
+    const all = drop.flatMap(a => add.map(b => ({ a, b, s: score(a, b) }))).filter(x => x.s >= 0.6).sort((x, y) => y.s - x.s), used = new Set();
+    return all.filter(x => !used.has(x.a) && !used.has(x.b) && used.add(x.a) && used.add(x.b));
+  }
+
+  // opts.cross: two kinds of database. A side read from INFORMATION_SCHEMA has no keys, so none are compared.
+  function compare(a, b) {
+    const noKeys = a.source === "csv" || b.source === "csv", id = keyer(a.tables.map(t => plain(t.schema) + "." + t.name), b.tables.map(t => plain(t.schema) + "." + t.name)), of = t => id(plain(t.schema) + "." + t.name);
+    const B = new Map(b.tables.map(t => [of(t), t])), A = new Map(a.tables.map(t => [of(t), t])), tables = [], renames = [];
+    const label = t => (plain(t.schema) ? t.schema + "." : "") + t.name;
+    for (const [k, x] of A) {
+      const y = B.get(k);
+      if (!y) { tables.push({ name: label(x), state: "drop", a: x, b: null, cols: [], keys: [] }); continue; }
+      const ck = keyer(x.cols.map(c => c.name), y.cols.map(c => c.name)), X = new Map(x.cols.map(c => [ck(c.name), c])), Y = new Map(y.cols.map(c => [ck(c.name), c])), cols = [];
+      for (const [n, c] of X) { const d = Y.get(n), changes = d ? colChanges(c, d) : []; if (!d) cols.push({ name: c.name, state: "drop", a: c, b: null, changes }); else if (changes.length) cols.push({ name: c.name, state: "change", a: c, b: d, changes }); }
+      for (const [n, d] of Y) if (!X.has(n)) cols.push({ name: d.name, state: "add", a: null, b: d, changes: [] });
+      const gone = cols.filter(c => c.state === "drop"), come = cols.filter(c => c.state === "add");
+      for (const g of guess(gone, come, (p, q) => p.a.norm.key !== q.b.norm.key ? 0 : alike(p.name, q.name) + (x.cols.indexOf(p.a) === y.cols.indexOf(q.b) ? 0.35 : 0))) renames.push({ kind: "column", table: label(x), from: g.a.name, to: g.b.name, t: x });
+      const keys = noKeys ? [] : diffKeys(x, y);
+      if (cols.length || keys.length) tables.push({ name: label(x), state: "change", a: x, b: y, cols, keys });
+    }
+    for (const [k, y] of B) if (!A.has(k)) tables.push({ name: label(y), state: "add", a: null, b: y, cols: [], keys: [] });
+    const cols = t => new Set(t.cols.map(c => low(c.name))), both = (p, q) => { const m = cols(p), n = cols(q); return 2 * [...m].filter(c => n.has(c)).length / (m.size + n.size); };
+    for (const g of guess(tables.filter(t => t.state === "drop"), tables.filter(t => t.state === "add"), (p, q) => { const s = both(p.a, q.b); return s < 0.5 ? 0 : s; })) renames.push({ kind: "table", from: g.a.name, to: g.b.name, t: g.a.a });
+    const E = m => new Map(m.enums.map(e => [plain(e.schema) + "." + low(e.name), e])), ea = E(a), eb = E(b), enums = [];
+    if (!noKeys) { for (const [k, e] of eb) { const o = ea.get(k); if (!o) enums.push({ name: e.name, state: "add", a: null, b: e }); else if (o.values.join("\n") !== e.values.join("\n")) enums.push({ name: e.name, state: "change", a: o, b: e }); } for (const [k, e] of ea) if (!eb.has(k)) enums.push({ name: e.name, state: "drop", a: e, b: null }); }
+    tables.sort((x, y) => x.name.localeCompare(y.name, "en"));
+    const count = s => tables.filter(t => t.state === s).length;
+    return { tables, enums, renames, noKeys, schemas: [...new Set(a.tables.map(t => plain(t.schema)))], stats: { add: count("add"), drop: count("drop"), change: count("change"), same: a.tables.length - count("drop") - count("change") } };
+  }
+  return { compare, keyText, alike };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaDiff };
+// SchemaDiff result → draft script that makes side a like side b (tsql, pg). What loses data or replaces a key stays in comments (held); nothing here is ever run.
+const SchemaAlter = (() => {
+  const RESERVED = new Set("all analyse analyze and any array as asc asymmetric both case cast check collate column constraint create current_date current_role current_time current_timestamp current_user default deferrable desc distinct do else end except false fetch for foreign from grant group having in initially intersect into lateral leading limit localtime localtimestamp not null offset on only or order placing primary references returning select session_user some symmetric table then to trailing true union unique user using variadic when where window with".split(" "));
+  const line = s => String(s).replace(/\s*[\r\n]+\s*/g, " ");
+
+  function write(diff, dialect) {
+    const pg = dialect === "pg", id = s => pg ? (/^[a-z_][a-z0-9_$]*$/.test(s) && !RESERVED.has(s) ? s : '"' + s.replace(/"/g, '""') + '"') : "[" + s.replace(/]/g, "]]") + "]";
+    const schemaOf = t => t.schema || (pg ? "" : "dbo"), full = (schema, name) => (schema ? id(schema) + "." : "") + id(name), T1 = t => full(schemaOf(t), t.name);
+    const text = s => "'" + s.replace(/'/g, "''") + "'", list = l => l.map(id).join(", ");
+    const steps = { types: [], tables: [], columns: [], alters: [], keys: [], links: [] }, held = { links: [], keys: [], columns: [], tables: [], types: [] };
+    let n = 0, risky = 0;
+    const note = s => "-- " + line(s), hold = (where, why, sql) => held[where].push([...(why ? [note(why)] : []), ...sql.split("\n").map(x => "-- " + x)].join("\n"));
+
+    const defSql = c => c.def.kind === "string" ? (!pg && (/^n/.test(c.norm.base) || /[^\x00-\x7f]/.test(c.def.v)) ? "N" : "") + text(c.def.v) : c.def.kind !== "expr" || /^[\w.]+(?:\([^()']*\))?$/.test(c.def.v) ? c.def.v : `(${c.def.v})`;
+    const collate = c => c.collate && SchemaNorm.chars(c.norm) ? " COLLATE " + c.collate : "";
+    const hasDef = c => !!c.defKey;
+    const typeSql = c => c.auto && pg ? c.type.replace(/^(big|small)?serial\d?$/i, (m, k) => (k || "").toLowerCase() + (k ? "int" : "integer")) : c.type;
+    function colSql(c, nullable = false) {
+      if (c.calc) return pg ? `${id(c.name)} ${c.type === "computed" ? "text" : c.type} GENERATED ALWAYS AS (${c.expr.replace(/^\(([\s\S]*)\)$/, "$1")}) STORED${c.notNull ? " NOT NULL" : ""}` : `${id(c.name)} AS ${c.expr}`;
+      return `${id(c.name)} ${typeSql(c)}${collate(c)}${c.auto ? pg ? ` GENERATED ${c.always ? "ALWAYS" : "BY DEFAULT"} AS IDENTITY` : ` IDENTITY(${c.seed || "1,1"})` : ""}${c.notNull && !nullable ? " NOT NULL" : pg ? "" : " NULL"}${hasDef(c) && !c.auto ? " DEFAULT " + defSql(c) : ""}`;
+    }
+    const named = x => x.name ? "CONSTRAINT " + id(x.name) + " " : "";
+    const colList = x => x.cols.map(c => (c.name !== undefined ? id(c.name) : "(" + c.expr + ")") + (c.ops ? " " + c.ops : "") + (c.desc ? " DESC" : "") + (c.nulls ? " NULLS " + c.nulls : "")).join(", "), mode = x => x.mode ? x.mode + " " : "";
+    const pkSql = x => `${named(x)}PRIMARY KEY ${mode(x)}(${list(x.cols)})`, ukSql = x => `${named(x)}UNIQUE ${mode(x)}(${colList(x)})`;
+    function keySql(t, x) {
+      if (x.kind === "pk") return `ALTER TABLE ${T1(t)} ADD ${pkSql(x)};`;
+      if (x.kind === "unique") return `ALTER TABLE ${T1(t)} ADD ${ukSql(x)};`;
+      if (x.kind === "fk") return `ALTER TABLE ${T1(t)} ADD ${named(x)}FOREIGN KEY (${list(x.cols)}) REFERENCES ${full(x.toSchema || (pg ? "" : "dbo"), x.toTable)} (${list(x.toCols)})${x.onDelete ? " ON DELETE " + x.onDelete.toUpperCase() : ""}${x.onUpdate ? " ON UPDATE " + x.onUpdate.toUpperCase() : ""}${x.defer ? " " + x.defer : ""};`;
+      const name = x.name || ("ix_" + t.name + "_" + x.cols.map(c => c.name ?? "expr").join("_")).slice(0, 60);
+      return `CREATE ${x.unique ? "UNIQUE " : ""}${mode(x)}INDEX ${id(name)} ON ${T1(t)} ${x.using ? "USING " + x.using + " " : ""}(${colList(x)})${x.include?.length ? ` INCLUDE (${list(x.include)})` : ""}${x.where ? " WHERE " + x.where : ""};`;
+    }
+    const dropKey = (t, x) => x.kind === "index" ? pg ? `DROP INDEX ${x.name ? full(schemaOf(t), x.name) : "<" + T("tên index") + ">"};` : `DROP INDEX ${x.name ? id(x.name) : "<" + T("tên index") + ">"} ON ${T1(t)};` : `ALTER TABLE ${T1(t)} DROP CONSTRAINT ${x.name ? id(x.name) : "<" + T("tên ràng buộc") + ">"};`;
+    // Rows that would stop the new key.
+    const checkSql = (t, x) => x.kind === "fk" ? `SELECT COUNT(*) FROM ${T1(t)} c WHERE ${x.cols.map(c => `c.${id(c)} IS NOT NULL`).join(" AND ")} AND NOT EXISTS (SELECT 1 FROM ${full(x.toSchema || (pg ? "" : "dbo"), x.toTable)} p WHERE ${x.cols.map((c, i) => `p.${id(x.toCols[i] ?? c)} = c.${id(c)}`).join(" AND ")});`
+      : x.cols.every(c => typeof c === "string" || c.name !== undefined) ? `SELECT ${list(x.cols.map(c => c.name ?? c))}, COUNT(*) FROM ${T1(t)} GROUP BY ${list(x.cols.map(c => c.name ?? c))} HAVING COUNT(*) > 1;` : "";
+    function addKey(t, x, fresh) {
+      const sql = keySql(t, x), check = fresh || (!x.unique && x.kind !== "pk" && x.kind !== "fk") ? "" : checkSql(t, x);
+      (x.kind === "fk" ? steps.links : steps.keys).push((check ? note(T("Tìm dòng vi phạm trước")) + "\n" + note(check) + "\n" : "") + sql);
+    }
+
+    // SQL Server names a default itself, so the name is looked up when the script runs.
+    function dropDefault(t, c) {
+      if (pg) return `ALTER TABLE ${T1(t)} ALTER COLUMN ${id(c.name)} DROP DEFAULT;`;
+      const v = "@df" + ++n, u = s => "N" + text(s);
+      return `DECLARE ${v} nvarchar(300) = (SELECT QUOTENAME(d.name) FROM sys.default_constraints d JOIN sys.columns c ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id WHERE d.parent_object_id = OBJECT_ID(${u(T1(t))}) AND c.name = ${u(c.name)});\nIF ${v} IS NOT NULL EXEC(${u(`ALTER TABLE ${T1(t)} DROP CONSTRAINT `)} + ${v});`;
+    }
+    const setDefault = (t, c) => pg ? `ALTER TABLE ${T1(t)} ALTER COLUMN ${id(c.name)} SET DEFAULT ${defSql(c)};` : `ALTER TABLE ${T1(t)} ADD DEFAULT ${defSql(c)} FOR ${id(c.name)};`;
+    const usedBy = (t, name) => t.pk?.cols.includes(name) || t.indexes.some(x => x.cols.some(c => c.name === name) || x.include?.includes(name)) || t.fks.some(f => f.cols.includes(name));
+
+    function alterColumn(t, c) {
+      const { a } = c, has = w => c.changes.find(x => x.what === w), type = has("type"), keyed = has("null") && !c.b.notNull && t.pk?.cols.includes(c.a.name), nul = !keyed && has("null"), b = keyed ? { ...c.b, notNull: true } : c.b, def = has("default"), out = [], name = id(a.name), calc = has("calc"), auto = has("auto");
+      if (calc || a.calc || ((type || nul) && [a, b].some(x => x.norm.base === "rowversion"))) { hold("columns", T("{col}: cột này không đổi tại chỗ được, phải xoá cột rồi thêm lại.", { col: t.name + "." + a.name }), `ALTER TABLE ${T1(t)} DROP COLUMN ${name};\nALTER TABLE ${T1(t)} ADD ${pg ? "COLUMN " : ""}${colSql({ ...b, name: a.name })};`); return; }
+      if (keyed) hold("columns", T("{col}: chỉ cho phép NULL được sau khi đã bỏ khoá chính.", { col: t.name + "." + a.name }), `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${pg ? "DROP NOT NULL" : b.type + collate({ ...b, collate: a.collate }) + " NULL"};`);
+      if (auto) hold("columns", T("{col}: thêm hoặc bỏ số tự tăng phải làm tay, và đặt lại số bắt đầu theo giá trị lớn nhất đang có.", { col: t.name + "." + a.name }), pg ? (b.auto ? `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ADD GENERATED BY DEFAULT AS IDENTITY;` : `ALTER TABLE ${T1(t)} ALTER COLUMN ${name} DROP IDENTITY;`) : T("SQL Server không đổi được IDENTITY của cột đang có: tạo cột hoặc bảng mới rồi chép dữ liệu."));
+      if (type && type.risk !== "safe") {
+        risky++;
+        out.push(note("⚠ " + T("Có thể mất dữ liệu hoặc chạy lỗi: {from} → {to}.", { from: type.from, to: type.to })));
+        if (type.risk === "narrow" && SchemaNorm.chars(b.norm) && Number.isFinite(SchemaNorm.len(b.norm))) out.push(note(`SELECT COUNT(*) FROM ${T1(t)} WHERE ${pg ? "char_length" : "LEN"}(${name}) > ${SchemaNorm.len(b.norm)};`));
+      }
+      if (nul && b.notNull) out.push(note(T("Chạy lỗi nếu cột còn dòng NULL:") + ` SELECT COUNT(*) FROM ${T1(t)} WHERE ${name} IS NULL;`), note(`TODO: UPDATE ${T1(t)} SET ${name} = <${T("giá trị")}> WHERE ${name} IS NULL;`));
+      if ((type || (nul && !pg)) && usedBy(t, a.name)) out.push(note(T("Cột nằm trong khoá hoặc index: database có thể không cho đổi, khi đó phải bỏ khoá / index rồi tạo lại.")));
+      const redo = type && hasDef(a) && !a.auto && (!pg || type.risk === "convert");
+      if ((def && hasDef(a)) || redo) if (!pg || redo || !hasDef(b)) out.push(dropDefault(t, a));
+      if (pg) {
+        if (type) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} TYPE ${typeSql({ ...b, auto: true })}${collate({ ...b, collate: a.collate })}${type.risk === "convert" ? ` USING ${name}::${typeSql({ ...b, auto: true })}` : ""};`);
+        if (nul) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${b.notNull ? "SET" : "DROP"} NOT NULL;`);
+      } else if (type || nul) out.push(`ALTER TABLE ${T1(t)} ALTER COLUMN ${name} ${b.type}${collate({ ...b, collate: a.collate })} ${b.notNull ? "NOT NULL" : "NULL"};`);
+      if ((def || redo) && hasDef(b) && !b.auto) out.push(setDefault(t, { ...b, name: a.name }));
+      if (out.length) steps.alters.push(out.join("\n"));
+    }
+
+    for (const e of diff.enums) {
+      const make = e.b && `CREATE TYPE ${full(e.b.schema, e.name)} AS ENUM (${e.b.values.map(text).join(", ")});`;
+      if (e.state === "add") steps.types.push(make);
+      else if (e.state === "drop") hold("types", "", `DROP TYPE ${full(e.a.schema, e.name)};`);
+      else { const more = e.b.values.filter(v => !e.a.values.includes(v)), less = e.a.values.filter(v => !e.b.values.includes(v)); hold("types", T("Kiểu {name}: thêm giá trị thì chạy câu dưới ngoài transaction; bỏ hoặc đổi thứ tự giá trị thì phải tạo kiểu mới.", { name: e.name }) + (less.length ? " (− " + less.join(", ") + ")" : ""), more.map(v => `ALTER TYPE ${full(e.a.schema, e.name)} ADD VALUE ${text(v)};`).join("\n") || "—"); }
+    }
+    // A computed column read from INFORMATION_SCHEMA may come without its formula.
+    const blind = c => c.calc && !c.expr, tell = (t, c) => hold("columns", T("{col}: cột tính toán, nguồn không có công thức nên phải tự viết.", { col: t.name + "." + c.name }), `ALTER TABLE ${T1(t)} ADD ${id(c.name)} …;`);
+    const made = new Set(diff.schemas || []), plain = s => /^(?:dbo|public)?$/i.test(s || "") ? "" : s.toLowerCase();
+    const room = t => { if (made.has(plain(t.schema))) return ""; made.add(plain(t.schema)); return plain(t.schema) ? note(T("Schema {name} chưa thấy ở bên được sửa. Nếu chưa có thì chạy riêng câu này trước:", { name: t.schema })) + "\n" + note(`CREATE SCHEMA ${id(t.schema)};`) + "\n" : ""; };
+    for (const x of diff.tables) {
+      if (x.state === "add") {
+        x.b.cols.filter(blind).forEach(c => tell(x.b, c));
+        const t = x.b, inner = t.indexes.filter(i => i.kind === "unique");
+        steps.tables.push(room(t) + (diff.noKeys ? note(T("{name}: nguồn không có thông tin khoá và index, tự thêm.", { name: t.name })) + "\n" : "") + `CREATE TABLE ${T1(t)} (\n  ${[...t.cols.filter(c => !blind(c)).map(c => colSql(c)), ...(t.pk?.cols.length ? [pkSql(t.pk)] : []), ...inner.map(ukSql)].join(",\n  ")}\n);`);
+        t.indexes.filter(i => i.kind === "index").forEach(i => addKey(t, i, true));
+        t.fks.forEach(f => addKey(t, { ...f, kind: "fk" }, true));
+      } else if (x.state === "drop") hold("tables", "", `DROP TABLE ${T1(x.a)};`);
+      else {
+        for (const c of x.cols) {
+          if (c.state === "drop") hold("columns", "", `ALTER TABLE ${T1(x.a)} DROP COLUMN ${id(c.a.name)};`);
+          else if (c.state === "change") alterColumn(x.a, c);
+          else if (blind(c.b)) tell(x.a, c.b);
+          else if (c.b.calc) steps.alters.push(`ALTER TABLE ${T1(x.a)} ADD ${pg ? "COLUMN " : ""}${colSql(c.b)};`);
+          else {
+            const wait = c.b.notNull && !hasDef(c.b) && !c.b.auto && c.b.norm.base !== "rowversion";
+            steps.columns.push(`ALTER TABLE ${T1(x.a)} ADD ${pg ? "COLUMN " : ""}${colSql(c.b, wait)};`);
+            if (wait) steps.alters.push(note(T("Điền dữ liệu cho cột mới trước, nếu bảng đã có dòng:")) + "\n" + note(`TODO: UPDATE ${T1(x.a)} SET ${id(c.b.name)} = <${T("giá trị")}> WHERE ${id(c.b.name)} IS NULL;`) + "\n" + (pg ? `ALTER TABLE ${T1(x.a)} ALTER COLUMN ${id(c.b.name)} SET NOT NULL;` : `ALTER TABLE ${T1(x.a)} ALTER COLUMN ${id(c.b.name)} ${c.b.type}${collate(c.b)} NOT NULL;`));
+          }
+        }
+        for (const k of x.keys) {
+          const where = k.kind === "fk" ? "links" : "keys";
+          if (k.state === "add") addKey(x.a, k.b); else if (k.state === "drop") hold(where, "", dropKey(x.a, k.a)); else hold(where, T("{table}: thay khoá hoặc index cũ bằng bản mới.", { table: x.a.name }), dropKey(x.a, k.a) + "\n" + keySql(x.a, k.b));
+        }
+      }
+    }
+    const guess = diff.renames.map(r => note(T("Có thể là đổi tên: {from} → {to}. Đúng vậy thì dùng câu dưới, thay cho thêm và xoá.", { from: (r.table ? r.table + "." : "") + r.from, to: r.to })) + "\n" + note(pg ? r.kind === "table" ? `ALTER TABLE ${T1(r.t)} RENAME TO ${id(r.to)};` : `ALTER TABLE ${T1(r.t)} RENAME COLUMN ${id(r.from)} TO ${id(r.to)};` : r.kind === "table" ? `EXEC sp_rename N${text(T1(r.t))}, N${text(r.to)};` : `EXEC sp_rename N${text(T1(r.t) + "." + id(r.from))}, N${text(r.to)}, N'COLUMN';`));
+    const phases = Object.values(steps).filter(l => l.length), kept = Object.values(held).flat();
+    // SQL Server checks a whole batch before running it, so a new column can only be used after GO.
+    const body = phases.map(l => l.join("\n")).join(pg ? "\n\n" : "\nGO\n\n");
+    return { body, held: [...(guess.length ? guess : []), ...kept], ran: phases.reduce((s, l) => s + l.length, 0), risky, renames: guess.length };
+  }
+  return { write };
+})();
+if (typeof module !== "undefined") module.exports = { SchemaAlter };
+// SchemaDiff result → rows in words, Markdown and the draft script (first line says draft, ROLLBACK at the end). Shared by the "schema-diff" op and its pane.
+const SchemaDiffText = (() => {
+  const KINDS = { tadd: "Bảng thêm", tdrop: "Bảng thừa", col: "Cột", key: "Khoá và index", enum: "Kiểu ENUM" }, MARK = { add: "+", drop: "−", change: "~" }, NAME = { tsql: "SQL Server", pg: "PostgreSQL" };
+  const LIMITS = "Không so: CHECK, view, trigger, function, sequence, quyền, collation, số bắt đầu và bước của số tự tăng. Tên của khoá và index cũng không tính là khác.";
+  const one = s => String(s).replace(/\s+/g, " ").trim();
+  const colText = c => one([c.name, c.calc ? "AS " + c.expr : c.type, c.auto ? "IDENTITY" : "", c.notNull ? "NOT NULL" : "", c.def && !c.auto ? "DEFAULT " + (c.def.kind === "string" ? "'" + c.def.v + "'" : c.def.v) : ""].filter(Boolean).join(" "));
+  const RISK = { narrow: "có thể cắt dữ liệu", convert: "phải chuyển đổi dữ liệu" };
+  const change = x => (x.what === "calc" ? T("công thức") + " " : x.what === "default" ? "DEFAULT " : "") + one(x.from) + " → " + one(x.to) + (RISK[x.risk] ? " (" + T(RISK[x.risk]) + ")" : "");
+  const place = x => x && { at: x.at ?? null, line: x.line ?? null };
+
+  // One row per difference; a / b: where its DDL is.
+  function rows(r) {
+    const out = [];
+    for (const t of r.tables) {
+      const own = { table: t.name, a: place(t.a), b: place(t.b) };
+      if (t.state !== "change") { const x = t.a || t.b; out.push({ ...own, kind: "t" + t.state, state: t.state, text: T("{n} cột", { n: I18n.num(x.cols.length) }) }); continue; }
+      for (const c of t.cols) out.push({ ...own, kind: "col", state: c.state, a: place(c.a) || own.a, b: place(c.b) || own.b, risk: c.changes.some(x => RISK[x.risk]), text: c.state === "change" ? c.name + ": " + c.changes.map(change).join("; ") : colText(c.a || c.b) });
+      for (const k of t.keys) out.push({ ...own, kind: "key", state: k.state, text: one(k.text) });
+    }
+    for (const e of r.enums) out.push({ kind: "enum", state: e.state, table: e.name, a: null, b: null, text: [e.a, e.b].filter(Boolean).map(x => x.values.join(", ")).join(" → ") });
+    return out;
+  }
+  const rename = x => T("Có thể đổi tên: {from} → {to}", { from: (x.table ? x.table + "." : "") + x.from, to: x.to });
+  const summary = s => T("Bảng: thiếu {add} · thừa {drop} · khác {change} · giống {same}", { add: I18n.num(s.add), drop: I18n.num(s.drop), change: I18n.num(s.change), same: I18n.num(s.same) });
+
+  // What this comparison cannot see, for the pane, the Markdown and the script.
+  function warnings(d) {
+    const skip = list => { const seen = [...new Set(list.map(one))]; return seen.slice(0, 12).join(" · ") + (seen.length > 12 ? " … +" + I18n.num(seen.length - 12) : ""); };
+    return [
+      d.lost ? T("“{old}” không còn mở, đang so với “{name}”.", { old: d.lost, name: d.right.name }) : "",
+      d.cross ? T("Hai loại database khác nhau: chỉ so gần đúng và không sinh script.") : "",
+      d.noKeys ? T("Có bên là bảng INFORMATION_SCHEMA: không có khoá, index và khoá ngoại nên phần đó không được so.") : "",
+      ...[d.left, d.right].filter(x => x.skipped.length).map(x => T("“{name}” có phần không đọc: {list}", { name: x.name, list: skip(x.skipped) })),
+    ].filter(Boolean);
+  }
+  function markdown(d) {
+    const code = s => "`" + one(s).replace(/`/g, "'") + "`", list = d.rows, out = ["# " + T("So schema: {a} → {b}", { a: one(d.a.name), b: one(d.b.name) }).replace(/[<>[\]*_`]/g, "\\$&"), "", T("Muốn “{a}” giống “{b}”: + là cần thêm, − là đang thừa, ~ là cần đổi.", { a: one(d.a.name), b: one(d.b.name) }).replace(/[<>[\]*_`]/g, "\\$&"), "", summary(d.stats) + ".", ""];
+    warnings(d).forEach(x => out.push("> ⚠ " + one(x).replace(/[<>[\]*_`]/g, "\\$&"), ""));
+    let table = null;
+    for (const x of list) { if (x.table !== table) { out.push(...(table === null ? [] : [""]), "## " + code(x.table), ""); table = x.table; } out.push(`- ${MARK[x.state]} ${T(KINDS[x.kind])}: ${code(x.text)}`); }
+    if (!list.length) out.push(T("Không có khác biệt nào trong phần đã so."));
+    if (d.renames.length) out.push("", ...d.renames.map(x => "- ❓ " + code(x)));
+    out.push("", T(LIMITS));
+    return out.join("\n") + "\n";
+  }
+
+  function script(d, made, dialect) {
+    const c = s => "-- " + one(s), head = [c(T("BẢN NHÁP: đọc lại trước khi chạy. One Editor không chạy câu nào.")), c(T("Sửa “{a}” cho giống “{b}” ({db}).", { a: d.a.name, b: d.b.name, db: NAME[dialect] })), ...warnings(d).map(x => c("⚠ " + x)), c(T(LIMITS)), ...(made.risky ? [c("⚠ " + T("{n} cột đổi kiểu có thể mất dữ liệu hoặc chạy lỗi, xem chỗ có dấu ⚠.", { n: I18n.num(made.risky) }))] : [])].join("\n") + "\n\n";
+    const held = made.held.length ? "\n\n" + c(T("Các mục dưới để trong comment vì có thể mất dữ liệu hoặc phải tự quyết. Bỏ dấu -- ở câu nào thì câu đó mới chạy.")) + "\n\n" + made.held.join("\n\n") : "";
+    if (!made.body) return head + held.trim() + "\n";
+    const body = made.body + held, wrapped = SqlDmlPreview.wrap(SqlSafety.check(body), body, dialect);
+    return head + (wrapped || c("⚠ " + T("Không bọc được trong transaction: tự thêm trước khi chạy.")) + "\n" + body + "\n");
+  }
+  return { KINDS, MARK, NAME, LIMITS, rows, rename, summary, warnings, markdown, script };
+})();
+// "schema-diff" op: this tab and a second one (DDL or INFORMATION_SCHEMA.COLUMNS) → differences, plus a draft ALTER script that makes one side like the other. Text only: no database, nothing is run.
+const SchemaDiffOp = (() => {
+  const OP = "schema-diff", X = SchemaDiffText, DIALECTS = [["auto", "Tự nhận"], ["tsql", "SQL Server"], ["pg", "PostgreSQL"]], OWN = { transactsql: "tsql", postgresql: "pg" };
+  const dia = v => v === "tsql" || v === "pg" ? v : "auto", clean = o => ({ right: typeof o?.right === "string" ? o.right.slice(0, 300) : "", dl: dia(o?.dl), dr: dia(o?.dr), flip: o?.flip === true });
+  const opts = srcId => PowerUi.opts(srcId, OP, clean, () => clean({}));
+  const warn = msg => Object.assign(new Error(msg), { warn: true });
+  const LIKE = /\bCREATE\s+(?:\w+\s+){0,2}TABLE\b|^[^\n]*\btable_name\b[^\n]*\bcolumn_name\b/i;
+  const isSchema = d => !!d && !d.hex && !d.big && d.kind !== "output" && !PreviewPane.isPane(d) && LIKE.test(Docs.text(d).slice(0, 300000));
+  // Two files called schema.sql are common, so a repeated name gets a number.
+  function tabs(src) {
+    const out = [], seen = new Map();
+    for (const g of Views.groups.slice(0, Views.count)) for (const id of g.tabs) {
+      const d = Docs.get(id);
+      if (d === src || out.some(x => x.doc === d) || !isSchema(d)) continue;
+      const n = (seen.get(d.name) || 0) + 1;
+      seen.set(d.name, n);
+      out.push({ key: d.name + (n > 1 ? ` (${n})` : ""), doc: d });
+    }
+    return out;
+  }
+  const pick = (list, o) => list.find(x => x.key === o.right) || list[0] || null;
+  const rightOf = id => { const src = Docs.get(id); return src ? pick(tabs(src), opts(id))?.doc || null : null; };
+
+  const lineOf = (text, at) => { let n = 1; for (let i = text.indexOf("\n"); i >= 0 && i < at; i = text.indexOf("\n", i + 1)) n++; return n; };
+  const WHY = { open: "chuỗi, tên hoặc comment mở ở đây không có chỗ kết thúc", paren: "CREATE TABLE {detail} thiếu dấu ngoặc đóng", nocols: "bảng INFORMATION_SCHEMA thiếu cột {detail}", empty: "không thấy CREATE TABLE hoặc dòng INFORMATION_SCHEMA nào đọc được" };
+  function say(e, name, text, own) {
+    if (!WHY[e.code]) return e;
+    const line = e.line || (e.code === "open" || e.code === "paren" ? lineOf(text, e.at) : 0), msg = T(WHY[e.code], { detail: e.detail });
+    return Object.assign(new Error(line ? T("“{name}” dòng {line}: {msg}.", { name, line: I18n.num(line), msg }) : T("“{name}”: {msg}.", { name, msg })), own && line ? { line } : {});
+  }
+  // The side that is not being typed in keeps its reading.
+  const cache = new Map();
+  function scan(text, lang) {
+    const key = lang + "\n" + text, hit = cache.get(key);
+    if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
+    const s = { ...SchemaRead.scan(text, lang), models: {} };
+    cache.set(key, s);
+    if (cache.size > 2) cache.delete(cache.keys().next().value);
+    return s;
+  }
+  const model = (s, dialect, cross) => s.models[dialect + cross] ||= SchemaRead.model(s, dialect, cross);
+  const breathe = () => new Promise(r => setTimeout(r, 0));
+
+  async function run(text, c) {
+    const src = Docs.get(c.id), o = opts(c.id), list = src ? tabs(src) : [], hit = pick(list, o);
+    if (!hit) throw warn(T("Mở thêm tab schema thứ hai để so: script CREATE TABLE, hoặc bảng INFORMATION_SCHEMA.COLUMNS dạng CSV."));
+    const lost = o.right && o.right !== hit.key ? o.right : "";
+    if (!o.right) PowerUi.saveOpts(c.id, OP, { ...o, right: hit.key });
+    const sides = [{ name: c.name, text, lang: Docs.effectiveLang(src), id: c.id, own: true, dialect: o.dl }, { name: hit.key, text: Docs.text(hit.doc), lang: Docs.effectiveLang(hit.doc), id: hit.doc.id, own: false, dialect: o.dr }];
+    const step = (s, fn) => { try { return fn(); } catch (e) { throw say(e, s.name, s.text, s.own); } };
+    for (const s of sides) { s.scan = step(s, () => scan(s.text, s.lang)); await breathe(); }
+    for (const [s, other] of [sides, [...sides].reverse()]) {
+      const found = s.dialect === "auto" ? s.scan.dialect : s.dialect;
+      if (found === "mysql") throw warn(T("“{name}” là script MySQL: phép này chỉ hiểu SQL Server và PostgreSQL.", { name: s.name }));
+      s.use = found || dia(other.dialect === "auto" ? other.scan.dialect : other.dialect).replace("auto", "") || OWN[Formatter.opts.sql] || "tsql";
+      s.guess = !found;
+    }
+    const cross = sides[0].use !== sides[1].use;
+    for (const s of sides) { s.model = step(s, () => model(s.scan, s.use, cross)); await breathe(); }
+    const [left, right] = sides.map(s => ({ name: s.name, id: s.id, use: s.use, guess: s.guess, source: s.scan.source, tables: s.model.tables.length, skipped: s.model.skipped }));
+    const [a, b] = o.flip ? [sides[1], sides[0]] : sides, r = SchemaDiff.compare(a.model, b.model);
+    const d = { left, right, a: o.flip ? right : left, b: o.flip ? left : right, cross, lost, noKeys: r.noKeys, stats: r.stats, rows: X.rows(r), renames: r.renames.map(X.rename) };
+    const made = cross ? null : SchemaAlter.write(r, a.use), sql = made && (made.body || made.held.length) ? X.script(d, made, a.use) : "";
+    const secret = [src, hit.doc].some(x => HotExit.hidden(x) || HotExit.fromSecret(x)), warns = X.warnings(d);
+    return {
+      text: X.markdown(d), tone: d.rows.length || warns.length ? "warn" : "good",
+      notes: [T("{a} → {b}: {n} khác biệt.", { a: d.a.name, b: d.b.name, n: I18n.num(d.rows.length) }), ...warns.map(x => "⚠ " + x)],
+      view: { kind: "schemadiff", srcId: c.id, ...d, o, tabs: list.map(x => x.key), sql, made: made && { ran: made.ran, held: made.held.length, risky: made.risky }, checks: sql ? SqlSafety.check(sql).items.map(x => ({ sev: x.sev, a: x.a, msg: SqlSafety.message(x), line: lineOf(sql, x.a) })) : [], secret },
+    };
+  }
+  function set(srcId, part) {
+    const src = Docs.get(srcId);
+    if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+    PowerUi.saveOpts(srcId, OP, clean({ ...opts(srcId), ...part }));
+    OutputLink.run(src, OP, true);
+  }
+  function openScript(d) {
+    const out = Docs.create({ kind: "temp", name: "alter-" + OutputOps.baseName(d.a.name) + ".sql", lang: "SQL", text: d.sql });
+    if (d.secret) out.noKeep = "secret";
+    Views.open(out, Math.max(0, Views.where(d.srcId)));
+    StatusBar.msg(T("✔ Đã mở script nháp, kết thúc bằng ROLLBACK. Đọc lại trước khi chạy."), "good");
+  }
+  return { DIALECTS, run, rightOf, set, openScript };
+})();
+// Pane of "schema-diff": second tab, databases, direction, chips by kind, rows that jump to the DDL of either side, the draft script with the findings of SqlSafety.
+const PvSchemaDiff = {
+  create(p) {
+    const { mk, button, appendSliced } = PowerUi, O = SchemaDiffOp, X = SchemaDiffText;
+    const v = { el: mk("div", "pv-schema2"), tools: [], last: null }, off = new Set();
+    const pickBar = mk("div", "sql-actions"), right = mk("select", "sd-tab"), dl = mk("select"), dr = mk("select"), flipB = button("", () => send({ flip: !v.last.o.flip })), lName = mk("span", "sd-name");
+    const outBar = mk("div", "sql-actions"), openB = button("", () => O.openScript(v.last)), mdCopy = button("", () => copy(X.markdown(v.last))), mdB = button("", () => Dom.download(X.markdown(v.last), "schema-diff.md", "text/markdown")), msB = button("", () => copy(SchemaRead.QUERY.tsql)), pgB = button("", () => copy(SchemaRead.QUERY.pg));
+    const goal = mk("div", "sd-goal"), info = mk("div", "sql-info"), checks = mk("div", "sd-checks"), chips = mk("div", "sd-chips", null, { role: "group" }), list = mk("div", "sd-list");
+    const copy = t => Dom.copy(t).then(ok => StatusBar.msg(ok ? T("✔ Đã chép.") : T("Trình duyệt chặn chép clipboard."), ok ? "good" : "warn"));
+    const send = part => v.last && O.set(v.last.srcId, part);
+    right.onchange = () => send({ right: right.value, dr: "auto" });
+    dl.onchange = () => send({ dl: dl.value }); dr.onchange = () => send({ dr: dr.value });
+    pickBar.append(lName, dl, mk("span", "", "↔"), right, dr, flipB);
+    outBar.append(openB, mdCopy, mdB, msB, pgB);
+    v.el.append(pickBar, goal, info, outBar, checks, chips, list);
+
+    function goto(side, spot) {
+      const src = Docs.get(side.id);
+      if (!src) { StatusBar.msg(T("Tab nguồn của kết quả này đã đóng."), "warn"); return; }
+      if (spot.at !== null) PowerUi.select(src, spot.at); else Views.revealLine(src, spot.line);
+    }
+    function row(x) {
+      const d = v.last, r = mk("div", "sd-row " + x.state + (x.risk ? " risk" : "")), main = mk("button", "sd-main", null, { type: "button" }), first = x.a || x.b;
+      main.append(mk("b", "sd-mark", X.MARK[x.state]), mk("span", "sd-kind", T(X.KINDS[x.kind])), mk("span", "sd-text", x.text));
+      main.setAttribute("aria-label", T({ add: "Thêm", drop: "Thừa", change: "Đổi" }[x.state]) + " " + T(X.KINDS[x.kind]) + " " + x.text);
+      if (first) main.onclick = () => goto(x.a ? d.a : d.b, first); else main.disabled = true;
+      r.append(main);
+      if (x.a && x.b) { const b = button(T("Bên kia"), () => goto(d.b, x.b), T("Tới DDL trong “{name}”", { name: d.b.name })); b.className = "sd-other"; r.append(b); }
+      return r;
+    }
+    function rows() {
+      const shown = v.last.rows.filter(x => !off.has(x.kind)), items = [];
+      let table = null;
+      for (const x of shown) { if (x.table !== table) items.push({ head: x.table }); table = x.table; items.push(x); }
+      list.replaceChildren();
+      appendSliced(list, items, x => x.head !== undefined ? mk("div", "sqlck-h", x.head) : row(x), list, 150);
+      if (!shown.length) list.append(mk("div", "rp-none", v.last.rows.length ? T("Các loại khác biệt đều đang tắt.") : T("Không có khác biệt nào trong phần đã so.")));
+    }
+    function chipsBar() {
+      const n = {};
+      v.last.rows.forEach(x => { n[x.kind] = (n[x.kind] || 0) + 1; });
+      chips.replaceChildren(...Object.keys(X.KINDS).filter(k => n[k]).map(k => { const b = button(T(X.KINDS[k]) + " " + I18n.num(n[k]), () => { if (!off.delete(k)) off.add(k); b.setAttribute("aria-pressed", !off.has(k)); rows(); }); b.setAttribute("aria-pressed", !off.has(k)); return b; }));
+    }
+    function render() {
+      const d = v.last, side = x => x.name + " · " + X.NAME[x.use] + (x.guess ? " (" + T("đoán") + ")" : "") + " · " + T("{n} bảng", { n: I18n.num(x.tables) });
+      lName.textContent = d.left.name; lName.title = d.left.name;
+      right.replaceChildren(...d.tabs.map(k => new Option(k, k))); right.value = d.right.name;
+      dl.value = d.o.dl; dr.value = d.o.dr;
+      goal.textContent = T("Sửa “{a}” cho giống “{b}”", { a: d.a.name, b: d.b.name });
+      info.replaceChildren(mk("div", "", side(d.left)), mk("div", "", side(d.right)), mk("div", "", X.summary(d.stats)), ...X.warnings(d).map(x => mk("div", "sqlck-warn", "⚠ " + x)), ...d.renames.map(x => mk("div", "", "❓ " + x)), mk("div", "", T(X.LIMITS)));
+      openB.disabled = !d.sql;
+      openB.title = d.sql ? T("Bản nháp: {n} mục chạy được, {h} mục để trong comment, ROLLBACK ở cuối", { n: I18n.num(d.made.ran), h: I18n.num(d.made.held) }) : d.cross ? T("Hai loại database khác nhau: chỉ so gần đúng và không sinh script.") : T("Không có gì để sửa.");
+      checks.replaceChildren(...(d.sql ? [mk("div", "sql-info", (d.made.risky ? "⚠ " + T("{n} cột đổi kiểu có thể mất dữ liệu hoặc chạy lỗi, xem chỗ có dấu ⚠.", { n: I18n.num(d.made.risky) }) + " " : "") + (d.checks.length ? T("6 luật kiểm SQL thấy trong script:") : T("6 luật kiểm SQL không thấy gì trong script.")))] : []), ...d.checks.slice(0, 50).map(x => mk("div", "sqlck-row " + x.sev, (x.sev === "error" ? "✖ " : "⚠ ") + T("dòng {n}: {msg}", { n: x.line, msg: x.msg }))));
+      chipsBar();
+      rows();
+    }
+    v.labels = () => {
+      p.type.textContent = T("So 2 schema");
+      for (const s of [dl, dr]) s.replaceChildren(...O.DIALECTS.map(([k, l]) => new Option(T(l), k)));
+      dl.title = dr.title = T("Loại database của tab bên cạnh"); right.title = T("Tab schema thứ hai");
+      [dl, dr, right].forEach(s => s.setAttribute("aria-label", s.title));
+      flipB.textContent = T("⇄ Đổi chiều"); flipB.title = T("Đổi bên được sửa");
+      openB.textContent = T("Mở script ALTER nháp"); mdCopy.textContent = T("⧉ Markdown"); mdB.textContent = T("⬇ Markdown");
+      mdCopy.title = T("Chép danh sách khác biệt (Markdown)"); mdB.title = T("Tải danh sách khác biệt (Markdown)");
+      msB.textContent = "⧉ SELECT SQL Server"; pgB.textContent = "⧉ SELECT PostgreSQL";
+      msB.title = pgB.title = T("Câu SELECT chỉ đọc lấy danh sách cột. Chạy trong công cụ DB của bạn, xuất CSV rồi mở thành tab.");
+      chips.setAttribute("aria-label", T("Lọc theo loại khác biệt"));
+      if (v.last) render();
+    };
+    v.show = d => { if (v.last?.srcId !== d.srcId) off.clear(); v.last = d; render(); return true; };
+    return v;
+  },
+};
+// Phase 30a demo content (labels in demo-samples-phase-30.js): execution plans made by hand, fake tables and values.
+Object.assign(PowerDemos, (() => {
+  const thread = (n, a) => `<RunTimeCountersPerThread Thread="${n}" ${Object.entries(a).map(([k, v]) => `Actual${k}="${v}"`).join(" ")} />`;
+  const cols = (...n) => n.map((c, i) => `<Column Name="[${c}]" ColumnId="${i + 1}" />`).join("");
+  const MSSQL = `<?xml version="1.0" encoding="utf-16"?>
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4135.4">
+  <BatchSequence><Batch><Statements>
+    <StmtSimple StatementText="SELECT o.OrderNo, o.Price, c.FullName&#xD;&#xA;FROM dbo.Orders o JOIN dbo.Customers c ON c.Id = o.CustomerId&#xD;&#xA;WHERE o.OrderNo = @no AND o.Status = N'FILLED' ORDER BY o.Price DESC" StatementId="1" StatementType="SELECT" StatementSubTreeCost="12.5" StatementEstRows="50" CardinalityEstimationModelVersion="160">
+      <QueryPlan DegreeOfParallelism="2" MemoryGrant="1024" CompileTime="12">
+        <MissingIndexes><MissingIndexGroup Impact="87.4"><MissingIndex Database="[Demo]" Schema="[dbo]" Table="[Orders]">
+          <ColumnGroup Usage="EQUALITY">${cols("Status")}</ColumnGroup><ColumnGroup Usage="INCLUDE">${cols("OrderNo", "Price", "CustomerId")}</ColumnGroup>
+        </MissingIndex></MissingIndexGroup></MissingIndexes>
+        <Warnings><PlanAffectingConvert ConvertIssue="Seek Plan" Expression="CONVERT_IMPLICIT(nvarchar(20),[o].[OrderNo],0)=[@no]" /></Warnings>
+        <QueryTimeStats CpuTime="640" ElapsedTime="820" />
+        <RelOp NodeId="0" PhysicalOp="Sort" LogicalOp="Sort" EstimateRows="50" EstimateIO="0.01" EstimateCPU="0.001" AvgRowSize="80" EstimatedTotalSubtreeCost="12.5" Parallel="0" EstimateRebinds="0" EstimateRewinds="0">
+          <Warnings><SpillToTempDb SpillLevel="1" SpilledThreadCount="1" /></Warnings>
+          <RunTimeInformation>${thread(0, { Rows: 5000, Executions: 1, Elapsedms: 800, CPUms: 620 })}</RunTimeInformation>
+          <Sort Distinct="0"><OrderBy><OrderByColumn Ascending="0"><ColumnReference Table="[Orders]" Alias="[o]" Column="Price" /></OrderByColumn></OrderBy>
+            <RelOp NodeId="1" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="50" AvgRowSize="80" EstimatedTotalSubtreeCost="11.5" Parallel="0" EstimateRebinds="0" EstimateRewinds="0">
+              <RunTimeInformation>${thread(0, { Rows: 5000, Executions: 1, Elapsedms: 500, CPUms: 420 })}</RunTimeInformation>
+              <NestedLoops Optimized="0">
+                <RelOp NodeId="2" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="50" EstimatedRowsRead="100000" AvgRowSize="40" EstimatedTotalSubtreeCost="9" Parallel="1" EstimateRebinds="0" EstimateRewinds="0">
+                  <RunTimeInformation>${thread(1, { Rows: 3000, RowsRead: 60000, Executions: 1, Elapsedms: 200, CPUms: 190, LogicalReads: 700 })}${thread(2, { Rows: 2000, RowsRead: 40000, Executions: 1, Elapsedms: 180, CPUms: 170, LogicalReads: 500 })}</RunTimeInformation>
+                  <IndexScan Ordered="0" Storage="RowStore"><Object Database="[Demo]" Schema="[dbo]" Table="[Orders]" Index="[IX_Orders_Customer]" Alias="[o]" IndexKind="NonClustered" />
+                    <Predicate><ScalarOperator ScalarString="CONVERT_IMPLICIT(nvarchar(20),[o].[OrderNo],0)=[@no]"><Compare CompareOp="EQ" /></ScalarOperator></Predicate></IndexScan>
+                </RelOp>
+                <RelOp NodeId="4" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="1" AvgRowSize="40" EstimatedTotalSubtreeCost="2" Parallel="0" EstimateRebinds="49" EstimateRewinds="0">
+                  <RunTimeInformation>${thread(0, { Rows: 5000, RowsRead: 5000, Executions: 5000, Elapsedms: 250, CPUms: 60, LogicalReads: 15000 })}</RunTimeInformation>
+                  <IndexScan Lookup="1" Ordered="1" ScanDirection="FORWARD" FutureAttribute="kept"><Object Database="[Demo]" Schema="[dbo]" Table="[Orders]" Index="[PK_Orders]" Alias="[o]" IndexKind="Clustered" />
+                    <SeekPredicates><SeekPredicateNew><SeekKeys><Prefix ScanType="EQ"><RangeColumns><ColumnReference Column="Id" /></RangeColumns><RangeExpressions><ScalarOperator ScalarString="[o].[Id]"><Identifier /></ScalarOperator></RangeExpressions></Prefix></SeekKeys></SeekPredicateNew></SeekPredicates></IndexScan>
+                </RelOp>
+              </NestedLoops>
+            </RelOp>
+          </Sort>
+        </RelOp>
+        <ParameterList><ColumnReference Column="@no" ParameterDataType="nvarchar(20)" ParameterCompiledValue="N'ORD-0001'" ParameterRuntimeValue="N'ORD-7781'" /></ParameterList>
+      </QueryPlan>
+    </StmtSimple>
+    <StmtSimple StatementText="SELECT COUNT(*) FROM dbo.Customers" StatementId="2" StatementType="SELECT" StatementSubTreeCost="0.4">
+      <QueryPlan DegreeOfParallelism="1" CompileTime="1"><QueryTimeStats CpuTime="8" ElapsedTime="9" />
+        <RelOp NodeId="0" PhysicalOp="Stream Aggregate" LogicalOp="Aggregate" EstimateRows="1" EstimatedTotalSubtreeCost="0.4" EstimateRebinds="0" EstimateRewinds="0">
+          <RunTimeInformation>${thread(0, { Rows: 1, Executions: 1, Elapsedms: 9, CPUms: 8 })}</RunTimeInformation>
+          <StreamAggregate><RelOp NodeId="1" PhysicalOp="Clustered Index Scan" LogicalOp="Clustered Index Scan" EstimateRows="2000" EstimatedTotalSubtreeCost="0.3" EstimateRebinds="0" EstimateRewinds="0">
+            <RunTimeInformation>${thread(0, { Rows: 2000, RowsRead: 2000, Executions: 1, Elapsedms: 6, CPUms: 5 })}</RunTimeInformation>
+            <IndexScan Ordered="0"><Object Schema="[dbo]" Table="[Customers]" Index="[PK_Customers]" /></IndexScan></RelOp></StreamAggregate>
+        </RelOp>
+      </QueryPlan>
+    </StmtSimple>
+  </Statements></Batch></BatchSequence>
+</ShowPlanXML>
+`;
+  const PG = `                                       QUERY PLAN
+------------------------------------------------------------------------------------------------
+ Limit  (cost=2000.10..2000.15 rows=20 width=48) (actual time=250.100..250.120 rows=20 loops=1)
+   Buffers: shared hit=1200 read=800, temp read=300 written=302
+   CTE recent
+     ->  Seq Scan on orders o  (cost=0.00..1500.00 rows=500 width=32) (actual time=0.020..90.000 rows=60000 loops=1)
+           Filter: ((trade_date >= '2026-11-01'::date) AND ((account_no)::numeric = '1234567'::numeric))
+           Rows Removed by Filter: 940000
+   ->  Sort  (cost=500.10..501.00 rows=100 width=48) (actual time=250.090..250.100 rows=20 loops=1)
+         Sort Key: r.amount DESC
+         Sort Method: external merge  Disk: 5120kB
+         ->  Nested Loop  (cost=0.42..480.00 rows=100 width=48) (actual time=0.100..200.000 rows=60000 loops=1)
+               ->  CTE Scan on recent r  (cost=0.00..10.00 rows=500 width=32) (actual time=0.030..100.000 rows=60000 loops=1)
+               ->  Index Scan using customers_pkey on customers c  (cost=0.42..0.50 rows=1 width=20) (actual time=0.001..0.001 rows=1 loops=60000)
+                     Index Cond: (id = r.customer_id)
+ Planning Time: 0.500 ms
+ Execution Time: 252.000 ms
+(15 rows)
+`;
+  const BROKEN = PG.slice(0, PG.indexOf("               ->  Index Scan"));
+  const open = (n, l, t) => ({ payload: () => ({ v: 1, views: [[{ n, l, t }], []], run: "sql-plan" }) });
+  return { "sql-plan-mssql": open("slow-orders.sqlplan", "XML", MSSQL), "sql-plan-pg": open("slow-orders-explain.txt", "Plain Text", PG), "sql-plan-broken": open("cut-explain.txt", "Plain Text", BROKEN) };
+})());
+// Phase 30b demo content (labels in demo-samples-phase-30.js): the same fake shop on two servers, and a pair whose second file is cut.
+Object.assign(PowerDemos, (() => {
+  const t = (n, text) => ({ n, l: "SQL", t: text }), pair = (a, b, dialect) => ({ payload: () => ({ v: 1, views: [[t(...a), t(...b)], []], run: "schema-diff", opts: { right: b[0], dl: dialect, dr: dialect } }) });
+  const UAT = `-- UAT, scripted by SSMS (fake tables)
+CREATE TABLE [dbo].[Customers](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[FullName] [nvarchar](100) NOT NULL,
+	[Email] [varchar](50) NULL,
+	[Phone] [varchar](20) NULL,
+	[CreditLimit] [decimal](18, 2) NOT NULL,
+ CONSTRAINT [PK_Customers] PRIMARY KEY CLUSTERED ([Id] ASC)
+) ON [PRIMARY]
+GO
+CREATE TABLE [dbo].[Orders](
+	[Id] [bigint] NOT NULL,
+	[CustomerId] [int] NOT NULL,
+	[Status] [varchar](10) NOT NULL,
+	[Qty] [int] NOT NULL,
+	[Price] [decimal](18, 2) NOT NULL,
+	[OldNote] [nvarchar](200) NULL,
+ CONSTRAINT [PK_Orders] PRIMARY KEY CLUSTERED ([Id] ASC)
+)
+GO
+CREATE TABLE [dbo].[TempImport]([Line] [nvarchar](max) NULL)
+GO
+ALTER TABLE [dbo].[Customers] ADD CONSTRAINT [DF_Customers_Limit] DEFAULT ((0)) FOR [CreditLimit]
+GO
+CREATE NONCLUSTERED INDEX [IX_Orders_Customer] ON [dbo].[Orders] ([CustomerId] ASC)
+GO
+`;
+  const DEV = `-- DEV, the new version (fake tables)
+CREATE TABLE dbo.Customers (
+  Id int IDENTITY(1,1) NOT NULL CONSTRAINT PK_Customers PRIMARY KEY,
+  FullName nvarchar(60) NOT NULL,
+  Email varchar(50) NOT NULL,
+  PhoneNo varchar(20) NULL,
+  CreditLimit decimal(18,2) NOT NULL DEFAULT 0,
+  Region varchar(10) NOT NULL
+);
+CREATE TABLE dbo.Orders (
+  Id bigint NOT NULL CONSTRAINT PK_Orders PRIMARY KEY,
+  CustomerId int NOT NULL CONSTRAINT FK_Orders_Customers REFERENCES dbo.Customers (Id),
+  Status varchar(20) NOT NULL DEFAULT 'NEW',
+  Qty int NOT NULL,
+  Price decimal(18,2) NOT NULL,
+  Amount AS (Qty * Price)
+);
+CREATE INDEX IX_Orders_Customer ON dbo.Orders (CustomerId, Status);
+CREATE TABLE dbo.OrderEvents (
+  Id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY,
+  OrderId bigint NOT NULL REFERENCES dbo.Orders (Id) ON DELETE CASCADE,
+  At datetime2(3) NOT NULL DEFAULT sysdatetime()
+);
+`;
+  const DUMP = `-- pg_dump --schema-only (fake tables)
+SET statement_timeout = 0;
+CREATE TYPE public.order_state AS ENUM ('new', 'done');
+CREATE TABLE public.customers (
+    id integer NOT NULL,
+    full_name character varying(100) NOT NULL,
+    email character varying(50),
+    credit_limit numeric(18,2) DEFAULT 0 NOT NULL
+);
+ALTER TABLE public.customers ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY;
+CREATE TABLE public.orders (
+    id bigint NOT NULL,
+    customer_id integer NOT NULL,
+    state public.order_state DEFAULT 'new'::public.order_state NOT NULL,
+    ref text
+);
+ALTER TABLE ONLY public.customers ADD CONSTRAINT customers_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+CREATE INDEX orders_customer_idx ON public.orders USING btree (customer_id);
+ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_customer_fkey FOREIGN KEY (customer_id) REFERENCES public.customers(id);
+`;
+  const MIGRATION = `-- The migrations of the new version, in one file (fake tables)
+CREATE TYPE order_state AS ENUM ('new', 'held', 'done');
+CREATE TABLE customers (
+  id serial PRIMARY KEY,
+  full_name varchar(100) NOT NULL,
+  email varchar(50) NOT NULL UNIQUE,
+  credit_limit decimal(18,2) NOT NULL DEFAULT 0
+);
+CREATE TABLE orders (
+  id bigint PRIMARY KEY,
+  customer_id int NOT NULL REFERENCES customers (id) ON DELETE CASCADE,
+  state order_state NOT NULL DEFAULT 'new',
+  ref varchar(30),
+  "order" int
+);
+CREATE INDEX ON orders (customer_id);
+ALTER TABLE orders ADD COLUMN created_at timestamptz NOT NULL DEFAULT now();
+`;
+  return {
+    "schema-diff-mssql": pair(["shop-uat.sql", UAT], ["shop-dev.sql", DEV], "auto"),
+    "schema-diff-pg": pair(["shop-dump.sql", DUMP], ["shop-migrations.sql", MIGRATION], "auto"),
+    "schema-diff-broken": pair(["shop-uat.sql", UAT], ["shop-dev-cut.sql", DEV.slice(0, DEV.indexOf("  Qty int")) + "GO\nCREATE TABLE dbo.Extra (Id int NOT NULL);\n"], "auto"),
+  };
+})());
+// Phase 31: my operations.
+// English strings of phase 31 (my operations) used by the extras bundle.
+I18n.add({
+  "⏹ Đã dừng.": "⏹ Stopped.",
+  "Không nạp được trang sandbox ({file}) — cần file này nằm cạnh one-editor.html.": "Could not load the sandbox page ({file}): it has to sit next to one-editor.html.",
+  "quá {s} giây không có kết quả hay dòng console nào nên đã dừng (vòng lặp vô hạn, hoặc await không bao giờ xong?)": "no result and no console line for {s} seconds, so it was stopped (endless loop, or an await that never finishes?)",
+  "không thấy hàm run(text, ctx)": "no function run(text, ctx) found",
+  "run phải trả về chuỗi hoặc {shape}, ở đây trả về {type}": "run has to return a string or {shape}; it returned {type}",
+  "kết quả quá {mb} MB": "the result is over {mb} MB",
+  "đầu vào quá {mb} MB": "the input is over {mb} MB",
+  "quá 1000 dòng console nên đã dừng": "stopped after 1000 console lines",
+  "Console ({n} dòng): {text}": "Console ({n} lines): {text}",
+  "Phép “{name}” lỗi ở dòng {line}: {msg}": "Operation “{name}” failed on line {line}: {msg}",
+  "Phép “{name}”: {msg}": "Operation “{name}”: {msg}",
+  "Duyệt phép trước khi chạy": "Approve the operation before it runs",
+  "Đồng ý và chạy": "Agree and run",
+  "Không chạy": "Do not run",
+  "Phép “{name}” đến từ file nhập vào và chưa được duyệt": "Operation “{name}” comes from an imported file and is not approved yet",
+  "Đọc code dưới đây. Đồng ý rồi mới chạy, các lần sau không hỏi lại nếu code không đổi. Code chạy trong sandbox: không có mạng, không đọc được dữ liệu của One Editor ngoài nội dung bạn đưa vào.": "Read the code below. It runs only after you agree, and does not ask again while the code stays the same. It runs in a sandbox: no network, and no One Editor data beyond the text you give it.",
+  "chưa có phép “{name}” trên máy này (đã xoá, hoặc chưa nhập file thư viện)": "there is no operation “{name}” on this machine (deleted, or its library file is not imported yet)",
+  "chưa chọn phép nào": "no operation chosen",
+  "Phép “{name}” chưa được duyệt nên không chạy. Bấm ▶ Chạy để xem code.": "Operation “{name}” is not approved, so it did not run. Press ▶ Run to see the code.",
+  "Đang chạy “{name}”… Bấm vào đây để dừng.": "Running “{name}”… Click here to stop.",
+  "✔ “{name}” chạy xong.": "✔ “{name}” is done.",
+  "phép “{name}” chưa được duyệt, bấm ▶ Chạy để xem code": "operation “{name}” is not approved; press ▶ Run to see the code",
+  "dòng {line} trong code: {msg}": "line {line} of the code: {msg}",
+  "dòng {n}": "line {n}",
+  "Mở tab dữ liệu ở view kia rồi bấm ▶ Thử.": "Open the data tab in the other view, then press ▶ Try.",
+  "✔ {name}: {a} → {b} ký tự · {ms} ms": "✔ {name}: {a} → {b} characters · {ms} ms",
+  "Chưa lưu được phép: {msg}": "The operation was not saved: {msg}",
+  "ghi tên ở dòng // @name": "write its name on the // @name line",
+  "code quá {kb} KB": "the code is over {kb} KB",
+  "không có ngôn ngữ “{lang}” (@lang)": "there is no language “{lang}” (@lang)",
+  "Đã có phép “{name}”. Thay code của nó?": "Operation “{name}” already exists. Replace its code?",
+  "✔ Đã lưu phép “{name}”: có trong ▶ Chạy, Command Palette và Recipe. Bấm để gán phím tắt.": "✔ Saved operation “{name}”: it is in ▶ Run, the Command Palette and Recipe. Click to give it a shortcut.",
+  "Code này mang id của phép “{old}”.\nOK = đổi tên và thay code của phép đó · Huỷ = lưu thành phép mới “{name}”.": "This code carries the id of operation “{old}”.\nOK = rename that operation and replace its code · Cancel = save as a new operation “{name}”.",
+  "Mở ⚙ Phím tắt": "Open ⚙ Shortcuts",
+  "Phép": "Operation",
+  "ctx.args (trống = theo @args)": "ctx.args (empty = @args)",
+  "⚠ Link không mang code của bước {list}: gửi kèm file thư viện (🧩 Thư viện ▸ ⬇).": "⚠ The link does not carry the code of step {list}: send the library file too (🧩 Library ▸ ⬇).",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "  /* Phase 31: my operations. */\n  .mo-log { max-height:30vh; overflow:auto; padding:4px 8px; border-bottom:1px solid var(--line); background:var(--panel); font-size:calc(12.5px * var(--ui-k, 1)); }\n  .mo-row { display:flex; gap:8px; align-items:baseline; padding:2px 0; } .mo-row span { min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; } .mo-row button { flex:none; }\n  .mo-row.good { color:var(--good); } .mo-row.bad { color:var(--bad); } .mo-row.warn { color:var(--warn); }\n  .mo-dlg[open] { display:flex; flex-direction:column; gap:10px; padding:14px; width:min(760px, 94vw); max-height:88vh; box-sizing:border-box; overflow:hidden; } .mo-dlg p { margin:0; } .mo-dlg b { overflow-wrap:anywhere; }\n  .mo-code { flex:1 1 auto; min-height:80px; margin:0; padding:8px 10px; overflow:auto; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:calc(12.5px * var(--ui-k, 1))/1.5 Consolas, \"Cascadia Mono\", monospace; user-select:text; }\n  @media (pointer:coarse) { .mo-bar select, .mo-bar button, .mo-row button, .mo-dlg button { min-height:36px; } }" }));
+// Sample operations (the menu of the code bar) and the phase 31 demos: each opens the code in one view, fake data in the other, and tries it.
+const MyOpsSamples = (() => {
+  const CODE = {
+    blank: `// @name  My operation
+// @lang  Plain Text
+// ctx: name, lang, lines, args, csv.parse(text, { header }), csv.stringify(rows)
+// "// @args" fills ctx.args. It is saved with the code: no password or token there.
+function run(text, ctx) {
+  return ctx.lines.map(line => line.trim()).join("\\n");
+}
+`,
+    utc: `// @name  UTC to +07:00
+// @lang  Log
+function run(text, ctx) {
+  const utc = /\\b\\d{4}-\\d\\d-\\d\\d([T ])\\d\\d:\\d\\d:\\d\\d(?:[.,]\\d+)?Z/g;
+  let n = 0;
+  const out = text.replace(utc, (s, sep) => {
+    const ms = Date.parse(s.replace(" ", "T").replace(",", "."));
+    if (Number.isNaN(ms)) return s;
+    n++;
+    const fraction = /[.,]\\d+/.exec(s)?.[0] ?? "";
+    return new Date(ms + 7 * 3600e3).toISOString().slice(0, 19).replace("T", sep) + fraction + "+07:00";
+  });
+  return { text: out, notes: [n + " timestamps changed"] };
+}
+`,
+    json: `// @name  JSON inside log lines
+// @lang  JSON
+function run(text, ctx) {
+  const found = [];
+  for (const line of ctx.lines) {
+    for (let at = line.search(/[{[]/); at >= 0;) {
+      const end = close(line, at);
+      let value;
+      try { value = end > 0 ? JSON.parse(line.slice(at, end)) : undefined; } catch { value = undefined; }
+      const isJson = value && typeof value === "object";
+      if (isJson) found.push(value);
+      const next = line.slice(isJson ? end : at + 1).search(/[{[]/);
+      at = next < 0 ? -1 : next + (isJson ? end : at + 1);
+    }
+  }
+  return { text: JSON.stringify(found, null, 2) + "\\n", notes: [found.length + " JSON values"] };
+}
+
+// Index after the bracket that closes the one at "from", 0 when it stays open.
+function close(line, from) {
+  let depth = 0, quoted = false;
+  for (let i = from; i < line.length; i++) {
+    const c = line[i];
+    if (quoted) { if (c === "\\\\") i++; else if (c === '"') quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === "{" || c === "[") depth++;
+    else if ((c === "}" || c === "]") && --depth === 0) return i + 1;
+  }
+  return 0;
+}
+`,
+    order: `// @name  Group lines by order id
+// @lang  Log
+// @args  ORD-\\d+
+function run(text, ctx) {
+  const id = new RegExp(ctx.args || "ORD-\\\\d+");
+  const groups = new Map();
+  for (const line of ctx.lines) {
+    const key = id.exec(line)?.[0];
+    if (!key) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(line);
+  }
+  const parts = [...groups].map(([key, lines]) => "== " + key + " (" + lines.length + ") ==\\n" + lines.join("\\n"));
+  return { text: parts.join("\\n\\n") + "\\n", notes: [groups.size + " orders"] };
+}
+`,
+  };
+  const BAD = {
+    syntax: `// @name  Broken: syntax error
+// The brace of "if" on line 4 is never closed properly.
+function run(text, ctx) {
+  if (text.length > 0 {
+    return text;
+  }
+}
+`,
+    throws: `// @name  Broken: throws on line 5
+function run(text, ctx) {
+  const first = ctx.lines[0];
+  console.log("first line:", first);
+  return first.missing.toUpperCase();
+}
+`,
+  };
+  const LOG = `2026-12-25T02:15:03.120Z INFO  gateway  order ORD-1001 received {"orderId":"ORD-1001","side":"BUY","qty":500}
+2026-12-25T02:15:03.480Z INFO  risk     order ORD-1002 received {"orderId":"ORD-1002","side":"SELL","qty":200}
+2026-12-25T02:15:04.007Z INFO  risk     order ORD-1001 accepted {"orderId":"ORD-1001","limit":{"used":0.42}}
+2026-12-25T02:15:04.950Z WARN  gateway  order ORD-1002 retry 1
+2026-12-25T23:59:59.999Z ERROR gateway  order ORD-1002 rejected {"orderId":"ORD-1002","reason":"limit {daily}"}
+`;
+  const demo = (file, code) => ({
+    payload: () => ({ v: 1, views: [[{ n: file + ".js", l: "JavaScript", t: code }], [{ n: "orders.log", l: "Log", t: LOG }]] }),
+    after: () => setTimeout(() => [...document.querySelectorAll(".mo-bar button.main")].find(b => b.offsetParent)?.click(), 300),
+  });
+  return { code: k => CODE[k] || CODE.blank, demos: { "my-op-utc": demo("utc-to-plus-7", CODE.utc), "my-op-json": demo("json-in-log", CODE.json), "my-op-order": demo("group-by-order", CODE.order), "my-op-syntax": demo("broken-syntax", BAD.syntax), "my-op-throws": demo("broken-line-5", BAD.throws) } };
+})();
+Object.assign(PowerDemos, MyOpsSamples.demos);
 // Named settings without data, kept in IndexedDB meta: { v, name, cfg }; one written by a newer version is refused, not guessed at.
 const SavedConfigs = (() => {
   function create(meta, version, max = 50) {
@@ -30115,6 +34267,14 @@ function reconWorkerHandlers() {
     },
     page(d) { need(); return page(d.show, d.from || 0, d.n); },
     rows(d) { need(); return Recon.rowsAt(tb.L, tb.R, res, d.i, d.n); },
+    // Groups of some statuses as one table; dot = columns already normalised to "." decimals. "+5" loses its sign so Excel can add it up.
+    table(d) {
+      need();
+      const rows = [], nk = o.keys.length;
+      let cols = [];
+      for (const show of d.shows) Recon.csv(tb.L, tb.R, res, show, "summary", x => x).forEach((r, i) => { if (!i) cols = r; else rows.push(r.map((v, c) => typeof v === "string" && c >= 5 + nk ? v.replace(/^\+(?=\d+(?:\.\d+)?$)/, "") : v)); });
+      return { n: rows.length, text: JSON.stringify({ cols, rows, dot: o.cols.flatMap((c, i) => Recon.isNum(c) ? [0, 1, 2].map(k => 5 + nk + i * 3 + k) : []) }), stats: res.stats, totals: res.totals };
+    },
     csv(d) { need(); return new Blob(["\ufeff", ...Recon.csv(tb.L, tb.R, res, d.show, d.kind, CsvSafe.row)], { type: "text/csv" }); },
   };
 }
@@ -30204,6 +34364,15 @@ const ReconOp = (() => {
     setBusy(1, 0);
     try { Dom.download(await call(srcId, "csv", { show, kind }), "reconcile-" + kind + "-" + show + ".csv", "text/csv"); } finally { setBusy(-1); }
   }
+  // Workbook: totals per status, then one sheet per kind of group (all of them, whatever the filter).
+  const workbook = (srcId, names) => XlsxOut.save("reconcile", async () => {
+    const parts = [];
+    for (const [name, shows] of [[T("Khớp"), ["match", "within"]], [T("Lệch"), ["diff"]], [T("Chỉ một bên"), ["left", "right"]], [T("Cần kiểm tra"), ["check"]]]) parts.push([name, await call(srcId, "table", { shows })]);
+    const { stats, totals } = parts[0][1], sum = o => Object.values(o).reduce((a, b) => a + b, 0), sides = totals.flatMap(t => ["L", "R"].map(S => [t, S])), odd = sides.filter(([t, S]) => t[S].all.bad || t[S].all.empty);
+    const at = (x, S) => S === "L" ? x + " (L)" : x + " (R)", cols = [T("Trạng thái"), T("Số nhóm"), T("Dòng bên trái"), T("Dòng bên phải"), ...sides.map(([t, S]) => at(t.name, S)), ...odd.map(([t, S]) => at(t.name, S) + " · " + T("không đọc được / rỗng"))];
+    const rows = ["all", ...Recon.ST].map(k => [names[k], ...["groups", "L", "R"].map(x => k === "all" ? sum(stats[x]) : stats[x][k]), ...sides.map(([t, S]) => t[S][k]?.sum || null), ...odd.map(([t, S]) => t[S][k] ? t[S][k].bad + t[S][k].empty : 0)]);
+    return [XlsxOut.table(T("Tổng hợp"), cols, rows, { dot: sides.map((x, i) => 4 + i) }), ...parts.map(([name, p]) => ({ name, lang: "TABLE", typed: false, text: p.text }))];
+  });
   const stop = () => { worker?.stop(); cur = null; };
 
   const saved = SavedConfigs.create("reconcile", 1), store = (name, srcId) => saved.store(name, Recon.config(opts(srcId)));
@@ -30220,7 +34389,7 @@ const ReconOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[tab(src), tab(right)], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link đối soát ({n} ký tự) — link chứa dữ liệu của cả 2 bảng.", { n }));
   }
 
-  return { run, set, page, rows, save, stop, share, opts, all: saved.all, store, drop: saved.drop, apply, fixText, WHY, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); } };
+  return { run, set, page, rows, save, workbook, stop, share, opts, all: saved.all, store, drop: saved.drop, apply, fixText, WHY, onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); } };
 })();
 // Reconciliation pane: right table, 1:1 / grouped, number + date format per side, key pairs, compared columns (kind, rule, tolerance, unit, status map), saved configs · chips (= filter) with groups and rows · totals per status · groups that open to their source rows. Text nodes only.
 const PvRecon = {
@@ -30228,15 +34397,15 @@ const PvRecon = {
     const { mk, button } = PowerUi, O = ReconOp, v = { el: mk("div", "pv-tc pv-rcn"), tools: [], last: null }, id = () => v.last.srcId, OPEN = 200;
     const right = mk("select", "tc-right"), mode = mk("select"), saved = mk("select"), fmt = { L: [mk("select"), mk("select")], R: [mk("select"), mk("select")] };
     const top = mk("div", "tpl-opts"), rightL = mk("label"), modeL = mk("label"), sideL = { L: mk("label"), R: mk("label") }, setup = mk("details", "tc-more rcn-setup", null, { open: true }), setupHead = mk("summary"), keys = mk("div", "rcn-rows"), cols = mk("div", "rcn-rows"), keyT = mk("div", "tc-lab"), colT = mk("div", "tc-lab");
-    const go = button("", () => send()), stop = button("", () => O.stop()), sum = button("", () => O.save(id(), "summary")), det = button("", () => O.save(id(), "detail")), auto = button("", () => O.set(id(), { right: v.last.o.right })), link = button("", () => O.share(id())), keep = button("💾", () => store()), drop = button("🗑", () => remove());
+    const go = button("", () => send()), stop = button("", () => O.stop()), sum = button("", () => O.save(id(), "summary")), det = button("", () => O.save(id(), "detail")), xls = button("", () => O.workbook(id(), names.st)), auto = button("", () => O.set(id(), { right: v.last.o.right })), link = button("", () => O.share(id())), keep = button("💾", () => store()), drop = button("🗑", () => remove());
     const acts = mk("div", "sql-actions"), chips = mk("div", "tc-chips"), info = mk("div", "sql-info"), totals = mk("details", "tc-more"), fixes = mk("details", "tc-more"), grid = mk("div", "sql-grid tc-grid");
     go.className = "main";
-    acts.append(go, stop, sum, det, auto, saved, keep, drop, link);
+    acts.append(go, stop, sum, det, xls, auto, saved, keep, drop, link);
     top.append(rightL, modeL, sideL.L, sideL.R);
     setup.append(setupHead, keyT, keys, colT, cols);
     v.el.append(top, setup, acts, chips, info, totals, fixes, grid);
     let names = {}, ready = false;
-    const busy = (b, pct) => { stop.disabled = !b; go.disabled = b; [sum, det].forEach(x => { x.disabled = b || !v.last?.stats; }); if (b && pct) info.textContent = T("Đang đối soát… {n}%", { n: Math.round(pct * 100) }); };
+    const busy = (b, pct) => { stop.disabled = !b; go.disabled = b; [sum, det, xls].forEach(x => { x.disabled = b || !v.last?.stats; }); if (b && pct) info.textContent = T("Đang đối soát… {n}%", { n: Math.round(pct * 100) }); };
     v.destroy = O.onBusy(busy);
 
     const KIND = () => ({ text: T("Chữ / mã"), status: T("Trạng thái"), number: T("Số"), money: T("Tiền"), date: T("Ngày"), datetime: T("Ngày giờ") });
@@ -30400,6 +34569,7 @@ const PvRecon = {
       rightL.replaceChildren(T("Bảng phải") + " ", right);
       modeL.replaceChildren(T("Cách ghép") + " ", mode);
       go.textContent = T("▶ Đối soát"); stop.textContent = T("■ Dừng"); sum.textContent = T("⬇ Tổng hợp"); det.textContent = T("⬇ Chi tiết"); auto.textContent = T("↺ Đoán lại"); link.textContent = T("🔗 Link");
+      xls.textContent = "⬇ XLSX"; xls.title = T("File Excel: tổng hợp, khớp, lệch, chỉ một bên, cần kiểm tra — mỗi loại 1 sheet");
       sum.title = T("CSV mỗi nhóm 1 dòng, theo bộ lọc đang chọn"); det.title = T("CSV mỗi dòng gốc 1 dòng, có giá trị gốc và giá trị chuẩn hoá, theo bộ lọc đang chọn"); auto.title = T("Bỏ cấu hình hiện tại, đoán lại khoá và kiểu cột từ dữ liệu");
       keep.title = T("Lưu cấu hình (không lưu dữ liệu)"); drop.title = T("Xoá cấu hình đang chọn"); keep.ariaLabel = keep.title; drop.ariaLabel = drop.title; saved.setAttribute("aria-label", T("Cấu hình đã lưu…"));
       fillSaved();
@@ -30409,6 +34579,493 @@ const PvRecon = {
     return v;
   },
 };
+// Phase 32: guide tab.
+// English of the 📖 guide tab (jobs, news, its buttons).
+I18n.add({
+  "Tìm request chậm nhất trong log": "Find the slowest request in a log",
+  "Tìm lỗi mới xuất hiện so với log hôm trước": "Find errors that are new since the previous log",
+  "Chỉ giữ lại các dòng ERROR, WARN trong log": "Keep only the ERROR and WARN lines of a log",
+  "Cắt đoạn log quanh thời điểm xảy ra lỗi": "Cut out the log around the time of an error",
+  "Gộp log của nhiều server theo đúng thứ tự thời gian": "Merge logs from several servers in time order",
+  "Từ dòng lỗi trong log mở đúng dòng code": "Open the code line named by an error in the log",
+  "Xem file log đang được ghi thêm liên tục": "Watch a log file while it is being written",
+  "Mở và tìm trong file log vài trăm MB tới vài GB": "Open and search a log of hundreds of MB to a few GB",
+  "Đọc message FIX: mỗi tag nghĩa là gì": "Read a FIX message: what each tag means",
+  "Theo một lệnh từ lúc đặt tới lúc khớp qua log FIX": "Follow an order from entry to fill in a FIX log",
+  "Đọc điện SWIFT MT và kiểm cấu trúc điện": "Read a SWIFT MT message and check its structure",
+  "Lấy câu SQL chạy được từ log của ứng dụng": "Get runnable SQL out of an application log",
+  "Kiểm script SQL trước khi chạy trên production": "Check a SQL script before running it on production",
+  "Tìm vì sao câu SQL chạy chậm": "Find out why a SQL query is slow",
+  "So cấu trúc bảng giữa hai môi trường và sinh lệnh ALTER": "Compare table structures of two environments and draft the ALTER",
+  "Vẽ sơ đồ quan hệ từ câu CREATE TABLE": "Draw a relationship diagram from CREATE TABLE",
+  "Tạo câu INSERT hoặc UPDATE từ bảng CSV, JSON": "Make INSERT or UPDATE statements from CSV or JSON",
+  "Dùng SQL để JOIN và tính tổng trên file CSV": "Use SQL to JOIN and sum CSV files",
+  "Tạo dữ liệu test cho nhiều bảng có khoá ngoại": "Make test data for several tables with foreign keys",
+  "Biến một cột mã thành điều kiện IN (…)": "Turn a column of ids into an IN (…) condition",
+  "Đối soát hai danh sách: dòng nào khớp, lệch, thiếu": "Reconcile two lists: what matches, differs or is missing",
+  "So hai file CSV theo cột khoá": "Compare two CSV files by a key column",
+  "Vẽ biểu đồ từ bảng số liệu": "Draw charts from a table of numbers",
+  "Tổng hợp bảng theo nhóm như PivotTable": "Summarise a table by group like a PivotTable",
+  "Xem file Excel, Word mà không cần mở Office": "View Excel and Word files without Office",
+  "Xuất bảng ra Excel, giữ số 0 ở đầu và số dài": "Export a table to Excel, keeping leading zeros and long numbers",
+  "Xem CSV thành bảng, sắp xếp và lọc được": "View CSV as a table you can sort and filter",
+  "Đổi qua lại giữa JSON, YAML, XML và CSV": "Convert between JSON, YAML, XML and CSV",
+  "Đọc file mà mỗi dòng là một JSON": "Read a file with one JSON per line",
+  "Tạo dữ liệu giả để chạy thử": "Make fake data for a trial run",
+  "Lấy vài giá trị cần thiết trong JSON, XML lớn": "Pick a few values out of a large JSON or XML",
+  "Làm JSON dễ đọc, hoặc gom về một dòng": "Make JSON readable, or put it on one line",
+  "Tìm chỗ sai khiến JSON không đọc được": "Find what makes a JSON unreadable",
+  "Tạo struct, class, interface từ JSON mẫu": "Make a struct, class or interface from sample JSON",
+  "Tạo JSON Schema từ JSON mẫu": "Make a JSON Schema from sample JSON",
+  "Kiểm JSON có đúng schema không": "Check JSON against its schema",
+  "Đổi lệnh cURL thành code, hoặc ngược lại": "Turn a cURL command into code, or back",
+  "Gửi thử request và kiểm response trả về": "Send a request and check the response",
+  "So response API giữa UAT và production": "Compare API responses between UAT and production",
+  "Xem trang web gọi request nào chậm hoặc lỗi": "See which requests of a web page are slow or failing",
+  "Đọc tài liệu API từ file OpenAPI, Swagger": "Read API docs from an OpenAPI or Swagger file",
+  "Biết bản API mới có làm hỏng client cũ không": "Know whether a new API version breaks old clients",
+  "Xem bên trong token JWT": "Look inside a JWT token",
+  "Tách URL dài thành từng tham số": "Split a long URL into its parameters",
+  "Xem chứng chỉ TLS còn hạn tới ngày nào": "See when a TLS certificate expires",
+  "Đọc dữ liệu Protobuf khi không có file .proto": "Read Protobuf data without the .proto file",
+  "Giải mã Base64, gzip, URL encode nhiều lớp": "Decode layers of Base64, gzip and URL encoding",
+  "Đổi file cấu hình TOML sang JSON và ngược lại": "Convert a TOML config to JSON and back",
+  "Đổi số epoch thành ngày giờ": "Turn an epoch number into a date and time",
+  "Chạy thử một đoạn HTML hoặc JavaScript": "Try out a piece of HTML or JavaScript",
+  "Format code cho đúng chuẩn, hoặc nén gọn lại": "Format code to the standard style, or minify it",
+  "Kiểm code có lỗi cú pháp không, không cần chạy": "Check code for syntax errors without running it",
+  "Thử regex xem bắt được những gì": "Try a regex and see what it matches",
+  "Viết Markdown và xem trước kết quả": "Write Markdown with a live preview",
+  "Xuất tài liệu Markdown ra file Word": "Export a Markdown document to Word",
+  "Vẽ sơ đồ bằng chữ: Mermaid, PlantUML, D2": "Draw diagrams from text: Mermaid, PlantUML, D2",
+  "Biến ghi chú thành sơ đồ tư duy": "Turn a note into a mind map",
+  "Trình chiếu slide từ file Markdown": "Present slides from a Markdown file",
+  "Dịch một đoạn văn Anh sang Việt, Việt sang Anh": "Translate text English to Vietnamese or back",
+  "Nhờ AI trên máy tóm tắt, giải thích, sửa câu": "Ask the on-device AI to summarise, explain or fix a sentence",
+  "Che thông tin nhạy cảm trước khi gửi cho AI hoặc người khác": "Hide sensitive data before sending it to an AI or someone else",
+  "Nối các ghi chú với nhau và xem sơ đồ liên kết": "Link notes together and see the graph",
+  "Mở ghi chú của ngày hôm nay": "Open today's note",
+  "Đặt mật khẩu cho ghi chú": "Put a password on a note",
+  "Vừa gõ vừa tính toán trong ghi chú": "Do calculations while typing in a note",
+  "Bỏ các dòng trùng nhau, sắp xếp danh sách": "Remove duplicate lines, sort a list",
+  "Lấy hết email, URL, địa chỉ IP trong một đoạn chữ": "Get every email, URL and IP address out of a text",
+  "Bỏ dấu tiếng Việt để đặt tên file, đường dẫn": "Strip Vietnamese accents for file names and paths",
+  "Lấy phần chữ từ mã HTML": "Get the text out of HTML",
+  "Đọc số tiền thành chữ": "Write an amount of money in words",
+  "Đếm từ nào xuất hiện nhiều nhất": "Count which words appear most",
+  "Tìm ký tự lạ không nhìn thấy bằng mắt": "Find odd characters the eye cannot see",
+  "So hai file văn bản hoặc hai đoạn code": "Compare two text files or two pieces of code",
+  "So hai JSON, bỏ qua thứ tự key": "Compare two JSON files, ignoring key order",
+  "Gộp ba phiên bản của một file": "Merge three versions of a file",
+  "Gỡ conflict khi merge Git": "Resolve conflicts of a Git merge",
+  "Xem file patch và áp vào code": "View a patch file and apply it to code",
+  "Xem ai đã sửa từng dòng của file": "See who changed each line of a file",
+  "Xem lịch sử commit và so hai nhánh Git": "See the commit history and compare two Git branches",
+  "Tìm biến thiếu giữa các file .env": "Find variables missing between .env files",
+  "Lấy lại bản cũ của file đang sửa": "Get back an older version of the file being edited",
+  "Gộp nhiều file PDF thành một": "Merge several PDF files into one",
+  "Xoá, xoay, đổi thứ tự trang PDF": "Delete, rotate and reorder PDF pages",
+  "Ký tên, đóng dấu, điền form trên PDF": "Sign, stamp and fill in a PDF",
+  "Lấy chữ từ PDF scan": "Get the text out of a scanned PDF",
+  "Làm file PDF nhẹ hơn": "Make a PDF smaller",
+  "Che thông tin hoặc đặt mật khẩu cho PDF": "Redact a PDF or protect it with a password",
+  "Tìm chỗ khác nhau giữa hai bản PDF": "Find the differences between two PDF versions",
+  "Gộp nhiều ảnh thành một file PDF": "Put several images into one PDF",
+  "Lấy chữ từ ảnh chụp màn hình": "Get the text out of a screenshot",
+  "Vẽ mũi tên, làm mờ một vùng trên ảnh chụp": "Draw arrows on a screenshot, blur part of it",
+  "Nén ảnh hoặc đổi định dạng ảnh": "Compress an image or change its format",
+  "Chụp đoạn code thành ảnh đẹp để đưa vào slide": "Turn code into a neat picture for a slide",
+  "Tìm và thay chữ trong nhiều file cùng lúc": "Find and replace text across many files",
+  "Tìm file theo tên, cỡ, ngày; tìm file trùng": "Find files by name, size or date; find duplicates",
+  "Đổi tên nhiều file một lần": "Rename many files at once",
+  "So hai folder và chép phần còn thiếu": "Compare two folders and copy what is missing",
+  "Xem bên trong file nén mà không giải nén": "Look inside an archive without extracting it",
+  "Kiểm file tải về có nguyên vẹn không": "Check that a downloaded file is intact",
+  "Đọc email .eml và lấy file đính kèm": "Read an .eml email and get its attachments",
+  "Sửa chữ tiếng Việt bị lỗi font khi mở file": "Fix garbled Vietnamese text in a file",
+  "Tìm nơi định nghĩa một hàm, một biến": "Find where a function or variable is defined",
+  "Gửi mọi tab đang mở cho người khác bằng một link": "Send every open tab to someone as one link",
+  "Mở file PDF, rồi dùng thanh công cụ của tab PDF": "Open a PDF file, then use the toolbar of the PDF tab",
+  "Mở file ảnh, rồi dùng thanh công cụ của tab ảnh": "Open an image file, then use the toolbar of the image tab",
+  "Mở folder, chuột phải file .zip / .tar.gz trong Explorer ▸ Mở xem file nén": "Open a folder, right-click a .zip / .tar.gz file in Explorer ▸ Browse archive",
+  "Mở mẫu “{name}”: folder mẫu thay cho folder đang mở ở Explorer": "Open the sample “{name}”: its folder replaces the one open in Explorer",
+  "Mở mẫu “{name}”: thêm vài ghi chú mẫu vào kho ghi chú": "Open the sample “{name}”: adds a few sample notes to your notes",
+  "Mở thêm một tab ở View {n} để so sánh, rồi bấm lại.": "Open another tab in View {n} to compare with, then press again.",
+  "Trình duyệt này chưa có AI trên máy.": "This browser has no on-device AI yet.",
+  "Mở một tab ảnh trước.": "Open an image tab first.",
+  "Mở một tab folder trước.": "Open a folder tab first.",
+  "Mở một tab {lang} trước.": "Open a {lang} tab first.",
+  "Mở một tab văn bản trước.": "Open a text tab first.",
+  "Sao lưu ghi chú, cài đặt hoặc chuyển sang máy khác": "Back up notes and settings, or move them to another computer",
+  "Điền từng dòng của bảng vào một mẫu chữ": "Fill a text template with each row of a table",
+  "Áp cùng một chuỗi biến đổi cho nhiều file": "Apply the same steps to many files",
+  "Tự viết phép xử lý riêng bằng JavaScript": "Write your own operation in JavaScript",
+  "Ghi lại thao tác gõ rồi phát lại nhiều lần": "Record keystrokes and play them back many times",
+  "Thay nhiều cặp chữ trong một lần": "Replace many pairs of words at once",
+  "Biết lịch cron sẽ chạy vào lúc nào": "Know when a cron schedule will run",
+  "Mở sẵn bộ tab cho một loại công việc": "Open a ready set of tabs for a kind of work",
+  "Đổi phím tắt theo thói quen của mình": "Change the keyboard shortcuts to your habits",
+  "Trang “Tôi muốn…”: tìm theo việc cần làm. Danh sách Samples chia theo 9 nhóm.": "The “I want to…” page: find by the job to do. The Samples list is split into 9 groups.",
+  "Phép của tôi: tự viết phép xử lý bằng JavaScript, dùng lại trong ▶ Chạy và Recipe.": "My operations: write your own in JavaScript and use it in ▶ Run and Recipe.",
+  "Xem execution plan của SQL Server và PostgreSQL, chỉ ra bước tốn nhất.": "View SQL Server and PostgreSQL execution plans with the costliest step marked.",
+  "So hai schema và sinh script ALTER nháp.": "Compare two schemas and draft the ALTER script.",
+  "Xuất bảng ra file Excel thật, giữ đúng số dài và số 0 ở đầu.": "Export tables to real Excel files, keeping long numbers and leading zeros.",
+  "Xuất Markdown ra file Word thật, có mục lục và sơ đồ.": "Export Markdown to real Word files with a table of contents and diagrams.",
+  "Kiểm script SQL trước khi chạy: thiếu WHERE, xoá bảng, quên transaction.": "Check SQL scripts before running: missing WHERE, dropped tables, no transaction.",
+  "Từ stack trace trong log mở đúng dòng code.": "Open the exact code line from a stack trace in a log.",
+  "Lọc và cắt log theo giờ trên cả file vài GB, đọc được .log.gz.": "Filter and cut logs by time over files of several GB; .log.gz opens too.",
+  "Mở hai cửa sổ cùng lúc không còn ghi đè ghi chú của nhau.": "Two windows open at once no longer overwrite each other's notes.",
+  "API Test Studio: gửi thử request, so response giữa hai môi trường.": "API Test Studio: send requests, compare responses between two environments.",
+  "Kho ghi chú: liên kết [[…]], Backlinks, tag, đồ thị và ghi chú hằng ngày.": "Notes: [[…]] links, Backlinks, tags, a graph and daily notes.",
+  "Dashboard: vẽ biểu đồ và bảng tổng hợp từ CSV, JSON, Excel.": "Dashboard: charts and summary tables from CSV, JSON and Excel.",
+  "Gộp log của nhiều service theo traceId, xem độ trễ và waterfall.": "Join the logs of several services by traceId, with latency and a waterfall.",
+  "Đối soát hai bảng có sai số và gom nhóm.": "Reconcile two tables with a tolerance and grouping.",
+  "Chạy một recipe cho nhiều file cùng lúc.": "Run one recipe over many files.",
+  "Sinh dữ liệu test theo quy tắc, giữ đúng khoá ngoại.": "Generate test data by rules, with foreign keys kept valid.",
+  "Xem trước từng chỗ khi thay chữ trong nhiều file.": "Preview each place when replacing text across files.",
+  "File bị đổi trên đĩa khi đang sửa: tự hợp nhất hai bên.": "A file changed on disk while being edited: both sides are merged.",
+  "Mẫu không gian làm việc: mở sẵn bộ tab cho Log, CSV, API.": "Workspace templates: ready sets of tabs for logs, CSV and APIs.",
+  "Có gì mới": "What's new",
+  "Lệnh này chưa dùng được với tab đang mở.": "This command cannot be used on the open tab yet.",
+  "Thử với mẫu": "Try a sample",
+  "Mở mẫu “{name}” thành tab mới, không đụng tab đang mở": "Open the sample “{name}” in new tabs; open tabs are left alone",
+  "Chạy trên tab “{name}”": "Runs on the tab “{name}”",
+  "Dùng cho tab đang mở": "Use on the open tab",
+  "🔍 Bạn muốn làm gì? (tiếng Việt / English)": "🔍 What do you want to do? (Vietnamese / English)",
+  "Tìm việc cần làm": "Find a job",
+  "Nhóm việc": "Groups of jobs",
+  "{n} việc": "{n} jobs",
+  "Kết quả tìm": "Results",
+  "Không có việc nào khớp “{q}”. Thử từ khác, hoặc tìm trong Command Palette (Ctrl+Shift+P).": "No job matches “{q}”. Try other words, or look in the Command Palette (Ctrl+Shift+P).",
+});
+document.head.append(Object.assign(document.createElement("style"), { textContent: "/* 📖 guide tab: on top of the ⚙ Settings tab layout (.fi.st) */\n.gd-list { margin:0; padding:0; list-style:none; }\n.gd-ctl { flex-wrap:wrap; justify-content:flex-end; max-width:60%; }\n.gd .tr-title { flex:none; white-space:nowrap; }\n.gd-live { color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); }\n.gd-use { border-color:var(--acc); }\n@container (max-width:640px) { .gd .st-item { flex-wrap:wrap; } .gd-ctl { max-width:100%; margin-left:auto; } }" }));
+// Data of the 📖 "Tôi muốn…" tab: jobs in the user's words, not feature names. [group, sentence, search words without accents, { op: ids | cmd: ids, any: runs without an open tab, two: needs the other view too, on: fitting languages / "@kind" (none = every text tab), hint: where it is when no button can do it, demo }]. English: en-one-editor-phase-32-strings.js.
+const TaskGuide = (() => {
+  const LOGS = "Log|Plain Text", TABLE = "CSV|TSV|JSON", JSN = "JSON", SQL = "SQL|Plain Text";
+  const PDF = { cmd: "openFiles", any: true, hint: "Mở file PDF, rồi dùng thanh công cụ của tab PDF" };
+  const LIST = [
+    ["log", "Tìm request chậm nhất trong log", "trace latency p95 p99 waterfall traceid performance do tre slow", { op: "trace-latency", on: LOGS, demo: "trace-latency" }],
+    ["log", "Tìm lỗi mới xuất hiện so với log hôm trước", "log pattern gom mau so 2 log new error exception", { op: "log-patterns", on: LOGS, demo: "log-patterns" }],
+    ["log", "Chỉ giữ lại các dòng ERROR, WARN trong log", "loc filter grep regex", { op: "filter", on: LOGS, demo: "log-filter" }],
+    ["log", "Cắt đoạn log quanh thời điểm xảy ra lỗi", "khoang gio time range cut slice", { op: "log-cut", on: LOGS, demo: "log-cut" }],
+    ["log", "Gộp log của nhiều server theo đúng thứ tự thời gian", "merge histogram timeline", { op: "log-merge", on: LOGS, demo: "log-merge" }],
+    ["log", "Từ dòng lỗi trong log mở đúng dòng code", "stack trace exception source nhay toi code", { cmd: "openSource", on: LOGS, demo: "log-to-code" }],
+    ["log", "Xem file log đang được ghi thêm liên tục", "tail -f theo doi live follow", { cmd: "tail" }],
+    ["log", "Mở và tìm trong file log vài trăm MB tới vài GB", "file lon big large giga log.gz", { cmd: "openFiles", any: true }],
+    ["log", "Đọc message FIX: mỗi tag nghĩa là gì", "fix 4.4 tag 35 parser", { op: "fix-detail", on: "FIX|Log|Plain Text", demo: "fix-hover" }],
+    ["log", "Theo một lệnh từ lúc đặt tới lúc khớp qua log FIX", "fix lifecycle vong doi lenh order new filled", { op: "fix-lifecycle", on: "FIX|Log|Plain Text", demo: "fix-lifecycle" }],
+    ["log", "Đọc điện SWIFT MT và kiểm cấu trúc điện", "fin mt540 mt598 iso 15022", { op: "swift-detail", on: "SWIFT MT|Plain Text", demo: "swift-mt540" }],
+
+    ["sql", "Lấy câu SQL chạy được từ log của ứng dụng", "inline param tham so hibernate gorm", { op: "sql-inline-params", on: "Log|Plain Text|SQL", demo: "sql-from-log" }],
+    ["sql", "Kiểm script SQL trước khi chạy trên production", "thieu where delete update drop canh bao an toan", { op: "sql-check", on: SQL, demo: "sql-check" }],
+    ["sql", "Tìm vì sao câu SQL chạy chậm", "execution plan explain sqlplan index scan slow query", { op: "sql-plan", on: "XML|JSON|SQL|Plain Text", demo: "sql-plan-mssql" }],
+    ["sql", "So cấu trúc bảng giữa hai môi trường và sinh lệnh ALTER", "schema diff ddl migration", { op: "schema-diff", on: SQL + "|CSV|TSV", demo: "schema-diff-mssql" }],
+    ["sql", "Vẽ sơ đồ quan hệ từ câu CREATE TABLE", "erd ddl struct so do bang", { op: "sql-erd", on: SQL }],
+    ["sql", "Tạo câu INSERT hoặc UPDATE từ bảng CSV, JSON", "sinh sql import", { op: "sql-insert sql-update", on: TABLE, demo: "sql-from-data" }],
+    ["sql", "Dùng SQL để JOIN và tính tổng trên file CSV", "query select group by sqlite db", { op: "sql-query", on: TABLE, demo: "sql-join" }],
+    ["sql", "Tạo dữ liệu test cho nhiều bảng có khoá ngoại", "seed data generator foreign key ddl", { op: "data-gen", on: "SQL|JSON|Plain Text", demo: "data-gen-ddl" }],
+    ["sql", "Biến một cột mã thành điều kiện IN (…)", "boc noi dong wrap join list id", { op: "wrap-lines", on: "Plain Text|CSV|TSV", demo: "wrap-sql-in" }],
+
+    ["table", "Đối soát hai danh sách: dòng nào khớp, lệch, thiếu", "doi chieu reconciliation sao ke so cai match", { op: "reconcile", on: TABLE, demo: "reconcile-group" }],
+    ["table", "So hai file CSV theo cột khoá", "table compare diff excel vlookup", { op: "table-compare", on: TABLE, demo: "table-compare-key" }],
+    ["table", "Vẽ biểu đồ từ bảng số liệu", "dashboard chart bar line pie report", { op: "dashboard", on: TABLE, demo: "dashboard-sales" }],
+    ["table", "Tổng hợp bảng theo nhóm như PivotTable", "pivot unpivot transpose chuyen vi bo trung", { op: "table-ops", on: TABLE, demo: "table-pivot" }],
+    ["table", "Xem file Excel, Word mà không cần mở Office", "xlsx docx viewer", { cmd: "openFiles", any: true, also: "office", demo: "xlsx-sheets" }],
+    ["table", "Xuất bảng ra Excel, giữ số 0 ở đầu và số dài", "xlsx export", { cmd: "exportXlsx", on: TABLE + "|Markdown", demo: "xlsx-export" }],
+    ["table", "Xem CSV thành bảng, sắp xếp và lọc được", "preview grid tsv", { op: "preview", on: TABLE, demo: "table" }],
+    ["table", "Đổi qua lại giữa JSON, YAML, XML và CSV", "convert chuyen doi", { op: "to-json to-yaml to-xml to-csv", on: "JSON|YAML|XML|CSV|TSV", demo: "table" }],
+    ["table", "Đọc file mà mỗi dòng là một JSON", "jsonl ndjson", { op: "jsonl", on: "JSON|Plain Text|Log", demo: "jsonl-lines" }],
+    ["table", "Tạo dữ liệu giả để chạy thử", "fake mock data ho ten", { op: "fake-data", on: JSN, demo: "fake-data-schema" }],
+    ["table", "Lấy vài giá trị cần thiết trong JSON, XML lớn", "jsonpath xpath query tree cay", { op: "query tree", on: "JSON|XML", demo: "jsonpath" }],
+
+    ["api", "Làm JSON dễ đọc, hoặc gom về một dòng", "format pretty minify beautify", { op: "json-pretty json-minify", on: JSN, demo: "output-link" }],
+    ["api", "Tìm chỗ sai khiến JSON không đọc được", "json error loi cu phap fix broken", { op: "json-pretty", on: "JSON|Plain Text", demo: "json-broken" }],
+    ["api", "Tạo struct, class, interface từ JSON mẫu", "go typescript c# java c++ type sinh kieu", { op: "to-go to-ts to-cs to-java to-cpp", on: JSN, demo: "json-to-types" }],
+    ["api", "Tạo JSON Schema từ JSON mẫu", "2020-12 generate", { op: "json-schema", on: JSN, demo: "json-schema" }],
+    ["api", "Kiểm JSON có đúng schema không", "validate json schema", { op: "schema-validate", on: JSN, demo: "json-schema-validate" }],
+    ["api", "Đổi lệnh cURL thành code, hoặc ngược lại", "fetch axios python requests go powershell http", { op: "curl-convert", on: "Shell|Plain Text|JavaScript|PowerShell", demo: "curl-convert" }],
+    ["api", "Gửi thử request và kiểm response trả về", "postman test api http call", { op: "api-studio", on: "Shell|Plain Text|JSON|YAML", demo: "api-postman" }],
+    ["api", "So response API giữa UAT và production", "compare environment moi truong har", { op: "api-studio", on: "Shell|Plain Text|JSON|YAML", demo: "api-studio" }],
+    ["api", "Xem trang web gọi request nào chậm hoặc lỗi", "har devtools network waterfall", { op: "har", on: JSN, demo: "har-viewer" }],
+    ["api", "Đọc tài liệu API từ file OpenAPI, Swagger", "endpoint docs", { op: "openapi-doc", on: "JSON|YAML", demo: "openapi-petstore" }],
+    ["api", "Biết bản API mới có làm hỏng client cũ không", "openapi diff breaking change", { op: "openapi-diff", on: "JSON|YAML", demo: "openapi-diff" }],
+    ["api", "Xem bên trong token JWT", "decode giai ma bearer claim", { op: "jwt", on: "Plain Text", demo: "jwt" }],
+    ["api", "Tách URL dài thành từng tham số", "query string param link", { op: "url-parts", on: "Plain Text", demo: "url-query" }],
+    ["api", "Xem chứng chỉ TLS còn hạn tới ngày nào", "x509 pem ssl certificate expire", { op: "x509", on: "Plain Text", demo: "x509-pem" }],
+    ["api", "Đọc dữ liệu Protobuf khi không có file .proto", "grpc hex base64 wire", { op: "protobuf", on: "Plain Text", demo: "protobuf-raw" }],
+    ["api", "Giải mã Base64, gzip, URL encode nhiều lớp", "decode recipe cyberchef hash hmac", { op: "recipe", demo: "recipe-base64-gzip-json" }],
+    ["api", "Đổi file cấu hình TOML sang JSON và ngược lại", "config convert", { op: "toml-json", on: "TOML|JSON", demo: "toml-json" }],
+    ["api", "Đổi số epoch thành ngày giờ", "timestamp unix time", { cmd: "epochLocal", demo: "dev-numbers" }],
+    ["api", "Chạy thử một đoạn HTML hoặc JavaScript", "run sandbox console playground", { op: "run-code", on: "HTML|JavaScript", demo: "run-html" }],
+
+    ["text", "Format code cho đúng chuẩn, hoặc nén gọn lại", "prettier gofmt clang ruff beautify minify", { op: "format minify", demo: "format-mixed" }],
+    ["text", "Kiểm code có lỗi cú pháp không, không cần chạy", "lint syntax check compile", { op: "syntax-check", on: "Go|Java|Python|SQL|JavaScript|TypeScript|JSX|TSX", demo: "syntax-go" }],
+    ["text", "Thử regex xem bắt được những gì", "regular expression tester bieu thuc", { op: "regex", demo: "regex" }],
+    ["text", "Viết Markdown và xem trước kết quả", "preview md readme", { op: "md-preview", on: "Markdown", demo: "markdown-mermaid" }],
+    ["text", "Xuất tài liệu Markdown ra file Word", "docx export report bao cao", { cmd: "fmtExportWord", on: "Markdown", demo: "docx-export" }],
+    ["text", "Vẽ sơ đồ bằng chữ: Mermaid, PlantUML, D2", "diagram flowchart sequence preview", { op: "preview", on: "Mermaid|PlantUML|D2|DBML|Structurizr|Graphviz|Markdown", demo: "mermaid-flow" }],
+    ["text", "Biến ghi chú thành sơ đồ tư duy", "mindmap markmap", { op: "markmap", on: "Markdown", demo: "text-format" }],
+    ["text", "Trình chiếu slide từ file Markdown", "presentation powerpoint deck", { op: "slides", on: "Markdown" }],
+    ["text", "Dịch một đoạn văn Anh sang Việt, Việt sang Anh", "translate english vietnamese tu dien dictionary", { op: "translate", demo: "translate-en-vi" }],
+    ["text", "Nhờ AI trên máy tóm tắt, giải thích, sửa câu", "summarize explain proofread chatgpt", { op: "ai-summarize ai-explain ai-proofread" }],
+    ["text", "Che thông tin nhạy cảm trước khi gửi cho AI hoặc người khác", "anonymize mask an danh pii redact", { op: "anonymize" }],
+    ["text", "Nối các ghi chú với nhau và xem sơ đồ liên kết", "backlinks graph knowledge base obsidian wiki", { cmd: "noteGraph", any: true, also: "note-graph", demo: "knowledge-base" }],
+    ["text", "Mở ghi chú của ngày hôm nay", "daily note journal nhat ky", { cmd: "noteDaily", any: true }],
+    ["text", "Đặt mật khẩu cho ghi chú", "lock encrypt khoa ma hoa password", { cmd: "noteLock" }],
+    ["text", "Vừa gõ vừa tính toán trong ghi chú", "calculator may tinh soulver scratchpad", { cmd: "scratchpadNew", any: true }],
+    ["text", "Bỏ các dòng trùng nhau, sắp xếp danh sách", "sort unique dedupe duplicate", { cmd: "line-unique line-sortAsc", demo: "sort-dedupe" }],
+    ["text", "Lấy hết email, URL, địa chỉ IP trong một đoạn chữ", "extract trich link ipv4 ipv6", { op: "extract", demo: "extract-ips-urls" }],
+    ["text", "Bỏ dấu tiếng Việt để đặt tên file, đường dẫn", "slug ascii", { op: "slug-lines", demo: "slug-html-text" }],
+    ["text", "Lấy phần chữ từ mã HTML", "strip tag html to text markdown", { op: "html-to-text html-to-md", on: "HTML", demo: "html-to-md" }],
+    ["text", "Đọc số tiền thành chữ", "number to words hoa don dong", { op: "number-words", on: "Plain Text", demo: "number-words-vi" }],
+    ["text", "Đếm từ nào xuất hiện nhiều nhất", "word frequency thong ke count", { op: "word-freq", on: "Plain Text|Markdown" }],
+    ["text", "Tìm ký tự lạ không nhìn thấy bằng mắt", "invisible zero width nbsp unicode homoglyph", { op: "invisible", demo: "unicode-invisible" }],
+
+    ["diff", "So hai file văn bản hoặc hai đoạn code", "diff compare khac nhau", { cmd: "compare", two: true, demo: "compare" }],
+    ["diff", "So hai JSON, bỏ qua thứ tự key", "json diff compare structure", { cmd: "cmpJson", two: true, on: JSN, demo: "compare-json" }],
+    ["diff", "Gộp ba phiên bản của một file", "merge 3 way base ours theirs", { cmd: "compare3Way", any: true }],
+    ["diff", "Gỡ conflict khi merge Git", "xung dot accept current incoming", { cmd: "conflictNext", demo: "git-conflict" }],
+    ["diff", "Xem file patch và áp vào code", "git diff apply unified", { op: "patch-view", on: "diff|Plain Text", demo: "patch-apply" }],
+    ["diff", "Xem ai đã sửa từng dòng của file", "git blame history lich su author", { cmd: "gitBlame" }],
+    ["diff", "Xem lịch sử commit và so hai nhánh Git", "log branch tag", { cmd: "gitLog", any: true }],
+    ["diff", "Tìm biến thiếu giữa các file .env", "environment config dev staging production", { op: "env-compare", on: "Properties files|Plain Text", demo: "env-compare" }],
+    ["diff", "Lấy lại bản cũ của file đang sửa", "history timeline restore khoi phuc undo", { cmd: "history", demo: "timeline-snapshots" }],
+
+    ["media", "Gộp nhiều file PDF thành một", "merge combine noi", { ...PDF, demo: "pdf-merge" }],
+    ["media", "Xoá, xoay, đổi thứ tự trang PDF", "rotate delete reorder split tach", { ...PDF, demo: "pdf" }],
+    ["media", "Ký tên, đóng dấu, điền form trên PDF", "sign signature stamp", { ...PDF, demo: "pdf-sign" }],
+    ["media", "Lấy chữ từ PDF scan", "ocr searchable text", { ...PDF, demo: "pdf-scan" }],
+    ["media", "Làm file PDF nhẹ hơn", "compress nen giam dung luong", { ...PDF, demo: "pdf-photos" }],
+    ["media", "Che thông tin hoặc đặt mật khẩu cho PDF", "redact password sanitize metadata", { ...PDF, demo: "pdf-secure" }],
+    ["media", "Tìm chỗ khác nhau giữa hai bản PDF", "compare diff", { ...PDF, demo: "pdf-compare" }],
+    ["media", "Gộp nhiều ảnh thành một file PDF", "image to pdf scan", { ...PDF, demo: "pdf-from-images" }],
+    ["media", "Lấy chữ từ ảnh chụp màn hình", "ocr screenshot image text", { cmd: "imageOcr", on: "@image", demo: "image-ocr" }],
+    ["media", "Vẽ mũi tên, làm mờ một vùng trên ảnh chụp", "annotate blur screenshot chu thich", { cmd: "imageAnnotate", on: "@image" }],
+    ["media", "Nén ảnh hoặc đổi định dạng ảnh", "webp jpeg png resize convert", { cmd: "openFiles", any: true, hint: "Mở file ảnh, rồi dùng thanh công cụ của tab ảnh", demo: "image-convert" }],
+    ["media", "Chụp đoạn code thành ảnh đẹp để đưa vào slide", "carbon code image png svg", { op: "code-image", demo: "code-image" }],
+
+    ["file", "Tìm và thay chữ trong nhiều file cùng lúc", "find replace search folder", { cmd: "sideReplace", any: true, demo: "replace-preview" }],
+    ["file", "Tìm file theo tên, cỡ, ngày; tìm file trùng", "search duplicate explorer", { cmd: "fileSearch", any: true, demo: "explorer-search" }],
+    ["file", "Đổi tên nhiều file một lần", "rename batch bulk hang loat", { cmd: "multiRename", on: "@folder" }],
+    ["file", "So hai folder và chép phần còn thiếu", "folder compare sync dong bo", { cmd: "folderCompare", two: true, on: "@folder", demo: "explorer-search" }],
+    ["file", "Xem bên trong file nén mà không giải nén", "zip tar gz archive", { cmd: "openFolder", any: true, hint: "Mở folder, chuột phải file .zip / .tar.gz trong Explorer ▸ Mở xem file nén" }],
+    ["file", "Kiểm file tải về có nguyên vẹn không", "checksum sha256 hash", { op: "checksum-verify", on: "Plain Text", demo: "checksum-verify" }],
+    ["file", "Đọc email .eml và lấy file đính kèm", "mail outlook attachment", { op: "eml", on: "Plain Text", demo: "eml-viewer" }],
+    ["file", "Sửa chữ tiếng Việt bị lỗi font khi mở file", "encoding windows-1258 utf-8 bang ma", { cmd: "reopen-windows-1258", demo: "windows-1258" }],
+    ["file", "Tìm nơi định nghĩa một hàm, một biến", "go to definition symbol", { cmd: "goToDef", demo: "go-to-definition" }],
+    ["file", "Gửi mọi tab đang mở cho người khác bằng một link", "share qr chia se noi dung", { cmd: "share", any: true, demo: "share-qr" }],
+    ["file", "Sao lưu ghi chú, cài đặt hoặc chuyển sang máy khác", "backup profile export import", { cmd: "profileExport", any: true, demo: "profile-backup" }],
+
+    ["auto", "Điền từng dòng của bảng vào một mẫu chữ", "template mail merge tron thu", { op: "template-fill", demo: "template-fill" }],
+    ["auto", "Áp cùng một chuỗi biến đổi cho nhiều file", "recipe batch hang loat", { op: "recipe", demo: "recipe-batch" }],
+    ["auto", "Tự viết phép xử lý riêng bằng JavaScript", "my operation script custom function", { cmd: "myOpNew", any: true, demo: "my-op-utc" }],
+    ["auto", "Ghi lại thao tác gõ rồi phát lại nhiều lần", "macro record play", { cmd: "macroRecord", demo: "macro" }],
+    ["auto", "Thay nhiều cặp chữ trong một lần", "batch replace find", { cmd: "batchReplace", demo: "batch-replace" }],
+    ["auto", "Biết lịch cron sẽ chạy vào lúc nào", "schedule crontab job lap lich", { op: "cron", on: "Plain Text|Shell", demo: "cron" }],
+    ["auto", "Mở sẵn bộ tab cho một loại công việc", "workspace template khong gian lam viec", { cmd: "workspaceOpen", any: true, demo: "workspace-templates" }],
+    ["auto", "Đổi phím tắt theo thói quen của mình", "keyboard shortcut keybinding vim sublime", { cmd: "keybindings", any: true, demo: "keybindings" }],
+  ].map(([group, vi, words, x], id) => ({ id, group, vi, words, ops: (x.op || "").split(" ").filter(Boolean), also: x.also, cmds: (x.cmd || "").split(" ").filter(Boolean), any: !!x.any, two: !!x.two, hint: x.hint, on: x.on ? x.on.split("|") : null, demo: x.demo }));
+
+  const names = new Map(DemoGroups.LIST);
+  // Operations narrower than their job.
+  const ONLY = { minify: ["JSON", "XML", "HTML", "CSS"] };
+  const opFits = (id, kind) => !ONLY[id] || ONLY[id].includes(kind);
+  const fits = (task, kind) => !!kind && !!(task.ops.length || task.cmds.length && !task.any) && (task.on ? task.on.includes(kind) : kind[0] !== "@");
+
+  const FILLER = new Set("toi muon trong cua cho mot cac nhung va voi i want to the a an in of my".split(" "));
+  // Every word must be there; none fits → the tasks with most of the words. A whole word counts more than the start of one, the sentence more than the search words; typed accents break ties ("sổ" is not "so").
+  function search(q, tr = s => s) {
+    const all = q.toLowerCase().split(/\s+/).filter(Boolean), told = all.filter(w => !FILLER.has(NameMatch.fold(w))), raw = told.length ? told : all, words = raw.map(NameMatch.fold);
+    if (!words.length) return [];
+    const flat = s => " " + NameMatch.fold(s).replace(/[^\p{L}\p{N}#+]+/gu, " ").trim() + " ", phrase = flat(raw.join(" "));
+    const rate = t => {
+      const both = t.vi + " " + tr(t.vi), title = flat(both), more = flat([t.words, names.get(t.group), tr(names.get(t.group)), ...t.ops].join(" ")), exact = " " + both.toLowerCase().replace(/[^\p{L}\p{N}#+]+/gu, " ") + " ";
+      let hit = 0, score = words.length > 1 && title.includes(phrase) ? 4 : 0;
+      words.forEach((w, i) => {
+        const whole = title.includes(" " + w + " ");
+        const s = whole && exact.includes(" " + raw[i] + " ") ? 6 : more.includes(" " + w + " ") ? 5 : whole ? 4 : title.includes(" " + w) ? 3 : more.includes(" " + w) ? 2 : w.length > 2 && (title + more).includes(w) ? 1 : 0;
+        if (s) hit++;
+        score += s;
+      });
+      return { t, hit, score };
+    };
+    const rated = LIST.map(rate), full = rated.filter(r => r.hit === words.length), most = Math.max(...rated.map(r => r.hit));
+    const pool = full.length ? full : rated.filter(r => r.hit === most && r.hit * 2 >= words.length);
+    return pool.sort((a, b) => b.score - a.score || a.t.id - b.t.id).map(r => r.t);
+  }
+
+  return { LIST, search, fits, opFits };
+})();
+// "Có gì mới" of the 📖 tab: [date, sentence, demo], newest first. A new entry with a later date ⇒ raise GuideTab.NEWS (node test), that is what lights the dot.
+const WhatsNew = [
+  ["2026-12-25", "Trang “Tôi muốn…”: tìm theo việc cần làm. Danh sách Samples chia theo 9 nhóm.", null],
+  ["2026-12-25", "Phép của tôi: tự viết phép xử lý bằng JavaScript, dùng lại trong ▶ Chạy và Recipe.", "my-op-utc"],
+  ["2026-12-25", "Xem execution plan của SQL Server và PostgreSQL, chỉ ra bước tốn nhất.", "sql-plan-mssql"],
+  ["2026-12-25", "So hai schema và sinh script ALTER nháp.", "schema-diff-mssql"],
+  ["2026-12-25", "Xuất bảng ra file Excel thật, giữ đúng số dài và số 0 ở đầu.", "xlsx-export"],
+  ["2026-12-25", "Xuất Markdown ra file Word thật, có mục lục và sơ đồ.", "docx-export"],
+  ["2026-12-25", "Kiểm script SQL trước khi chạy: thiếu WHERE, xoá bảng, quên transaction.", "sql-check"],
+  ["2026-12-25", "Từ stack trace trong log mở đúng dòng code.", "log-to-code"],
+  ["2026-12-25", "Lọc và cắt log theo giờ trên cả file vài GB, đọc được .log.gz.", "log-cut"],
+  ["2026-12-25", "Mở hai cửa sổ cùng lúc không còn ghi đè ghi chú của nhau.", null],
+  ["2026-12-25", "API Test Studio: gửi thử request, so response giữa hai môi trường.", "api-studio"],
+  ["2026-12-24", "Kho ghi chú: liên kết [[…]], Backlinks, tag, đồ thị và ghi chú hằng ngày.", "knowledge-base"],
+  ["2026-12-24", "Dashboard: vẽ biểu đồ và bảng tổng hợp từ CSV, JSON, Excel.", "dashboard-sales"],
+  ["2026-12-24", "Gộp log của nhiều service theo traceId, xem độ trễ và waterfall.", "trace-latency"],
+  ["2026-12-24", "Đối soát hai bảng có sai số và gom nhóm.", "reconcile-group"],
+  ["2026-12-24", "Chạy một recipe cho nhiều file cùng lúc.", "recipe-batch"],
+  ["2026-12-24", "Sinh dữ liệu test theo quy tắc, giữ đúng khoá ngoại.", "data-gen-ddl"],
+  ["2026-12-24", "Xem trước từng chỗ khi thay chữ trong nhiều file.", "replace-preview"],
+  ["2026-12-24", "File bị đổi trên đĩa khi đang sửa: tự hợp nhất hai bên.", "disk-merge"],
+  ["2026-12-24", "Mẫu không gian làm việc: mở sẵn bộ tab cho Log, CSV, API.", "workspace-templates"],
+].map(([date, vi, demo]) => ({ date, vi, demo }));
+// View of the 📖 guide tab: groups on the left (a strip when narrow), one search box over the Vietnamese and English sentences, "Thử với mẫu" and "Dùng cho …" per job, the news as the last group. Layout classes come from the ⚙ Settings tab.
+const GuideView = (() => {
+  const { el, btn } = FolderRows, NEWS = "news";
+  let ui = null, shownFor = "";
+  const rec = () => GuideTab.rec;
+  const groups = () => [...DemoGroups.LIST, [NEWS, "Có gì mới"]];
+  const nameOf = g => T(groups().find(x => x[0] === g)[1]);
+  const kindOf = d => (!d ? "" : Docs.isList(d) ? "@" + d.kind : Docs.effectiveLang(d));
+  const visible = () => !!ui && !!rec() && Views.groups.some(g => g.i < Views.count && g.active === rec().doc.id);
+
+  function build() {
+    ui = { root: el("div", "fi st gd"), title: el("b", "tr-title"), q: el("input", "fi-find st-q"), nav: el("nav", "st-nav"), main: el("div", "st-main"), live: el("span", "gd-live") };
+    Object.assign(ui.q, { type: "search", spellcheck: false, autocomplete: "off" });
+    ui.live.setAttribute("role", "status");
+    ui.q.oninput = () => { rec().q = ui.q.value; GuideTab.save(); paint(); };
+    ui.q.onkeydown = e => { if (e.key === "Escape" && ui.q.value) { e.preventDefault(); e.stopPropagation(); rec().q = ui.q.value = ""; GuideTab.save(); paint(); } };
+    const bar = el("div", "fi-bar"), body = el("div", "st-body");
+    bar.append(ui.title, ui.q, ui.live);
+    body.append(ui.nav, ui.main);
+    ui.root.dataset.i18nSkip = "";
+    ui.root.append(bar, body);
+  }
+
+  // A two-view command must not take this guide as its other side: the last other tab of that view comes to the front.
+  function clearOther(at) {
+    const gi = Views.where(rec().doc.id);
+    if (gi === at || Views.groups[gi].active !== rec().doc.id) return true;
+    const next = Views.tabsOf(gi).map(Docs.get).filter(GuideTab.usable).pop();
+    if (next) Views.activate(gi, next.id); else StatusBar.msg(T("Mở thêm một tab ở View {n} để so sánh, rồi bấm lại.", { n: gi + 1 }), "warn");
+    return !!next;
+  }
+
+  // The job's tab becomes the active one first: ops and commands read it.
+  function onTarget(fn, two = false) {
+    const d = GuideTab.target();
+    if (!d) return;
+    const at = Views.where(d.id);
+    if (two && !clearOther(at)) return;
+    Views.activate(at, d.id);
+    PhoneLayout.show(at + 1);
+    fn(d);
+  }
+  const runOp = id => onTarget(d => { const src = GuideTab.source(d); RunOp.pick(src, id); Toolbar.sync(); OutputLink.run(src, id); });
+  function runCmd(id) {
+    const c = Commands.find(id);
+    if (c && (!c.when || c.when())) Commands.run(id); else StatusBar.msg(T("Lệnh này chưa dùng được với tab đang mở."), "warn");
+  }
+
+  function button(cls, text, about, run, tip = "") {
+    const b = btn(cls, text, run);
+    b.setAttribute("aria-label", text + " — " + about);
+    if (tip) b.title = tip;
+    return b;
+  }
+  const tipOf = key => (/^explorer-|^log-to-code|^image-convert$/.test(key) ? "Mở mẫu “{name}”: folder mẫu thay cho folder đang mở ở Explorer" : key === "knowledge-base" ? "Mở mẫu “{name}”: thêm vài ghi chú mẫu vào kho ghi chú" : "Mở mẫu “{name}” thành tab mới, không đụng tab đang mở");
+  const tryDemo = (key, about) => button("st-act gd-try", T("Thử với mẫu"), about, () => ShareLoader.loadDemo(key), T(tipOf(key), { name: T(DEMOS[key].label) }));
+
+  function actions(t) {
+    const about = T(t.vi), d = t.ops.length ? GuideTab.source(GuideTab.target()) : GuideTab.target(), kind = kindOf(d), out = [];
+    if (t.demo) out.push(tryDemo(t.demo, about));
+    if (t.any) out.push(...t.cmds.map(id => button("st-act", T("Mở"), about, () => runCmd(id))));
+    else if (TaskGuide.fits(t, kind)) {
+      const tip = T("Chạy trên tab “{name}”", { name: d.name });
+      const jobs = [...t.ops.filter(id => usableOp(id) && TaskGuide.opFits(id, kind)).map(id => ["▶ " + T(OutputOps.get(id).label), () => runOp(id)]), ...t.cmds.map(id => [T(Commands.find(id).label), () => onTarget(() => runCmd(id), t.two)])];
+      for (const [label, run] of jobs) out.push(button("st-act gd-use", jobs.length === 1 ? T("Dùng cho tab đang mở") : label, about, run, tip));
+    }
+    return out;
+  }
+  const usableOp = id => { const op = OutputOps.get(id); return !op.when || op.when(); };
+
+  // Said where a row would have no button at all.
+  function reason(t) {
+    if (t.ops.length && !t.ops.some(usableOp)) return T("Trình duyệt này chưa có AI trên máy.");
+    if (t.on?.[0] === "@image") return T("Mở một tab ảnh trước.");
+    if (t.on?.[0] === "@folder") return T("Mở một tab folder trước.");
+    return t.on ? T("Mở một tab {lang} trước.", { lang: t.on.join(" / ") }) : T("Mở một tab văn bản trước.");
+  }
+
+  function row(text, hint, buttons) {
+    const li = el("li", "st-item"), box = el("div", "st-text"), ctl = el("div", "st-ctl gd-ctl");
+    box.append(el("div", "st-name", text), ...(hint ? [el("div", "st-hint", hint)] : []));
+    ctl.append(...buttons);
+    li.append(box, ctl);
+    return li;
+  }
+  const keysOf = t => (t.hint ? T(t.hint) : t.cmds.length ? Commands.keysOf(t.cmds[0])[0] || "" : t.ops.length ? "▶ " + t.ops.map(id => T(OutputOps.get(id).label)).join(" · ") : "");
+  const section = (title, rows) => { const ul = el("ul", "gd-list"), head = el("div", "st-head"); head.append(el("h3", "", title)); ul.setAttribute("aria-label", title); ul.append(...rows); return [head, ul]; };
+  const taskRow = t => { const bs = actions(t); return row(T(t.vi), bs.length ? keysOf(t) : reason(t), bs); };
+  const day = s => s.split("-").reverse().join("/");
+  const news = () => [...new Set(WhatsNew.map(n => n.date))].flatMap(d => section(nameOf(NEWS) + " · " + day(d), WhatsNew.filter(n => n.date === d).map(n => row(T(n.vi), "", n.demo ? [tryDemo(n.demo, T(n.vi))] : []))));
+
+  function paint() {
+    const r = rec(), q = r.q.trim(), d = GuideTab.target();
+    if (!groups().some(g => g[0] === r.group)) r.group = DemoGroups.LIST[0][0];
+    shownFor = d ? d.id + " " + kindOf(d) + " " + d.name : "";
+    ui.title.textContent = "📖 " + T("Tôi muốn…");
+    ui.q.placeholder = T("🔍 Bạn muốn làm gì? (tiếng Việt / English)");
+    ui.q.setAttribute("aria-label", T("Tìm việc cần làm"));
+    if (ui.q.value !== r.q) ui.q.value = r.q;
+    ui.nav.setAttribute("aria-label", T("Nhóm việc"));
+    ui.nav.replaceChildren(...groups().map(([g]) => {
+      const b = btn("st-tab", nameOf(g), () => { Object.assign(r, { group: g, q: "" }); GuideTab.save(); paint(); ui.main.scrollTop = 0; ui.nav.querySelector("[aria-current]").focus(); });
+      if (!q && g === r.group) b.setAttribute("aria-current", "page");
+      return b;
+    }));
+    // The strip of a narrow tab: scrollIntoView would also move the phone carousel.
+    const cur = ui.nav.querySelector("[aria-current]");
+    if (cur) ui.nav.scrollTo(cur.offsetLeft - ui.nav.offsetLeft - (ui.nav.clientWidth - cur.offsetWidth) / 2, cur.offsetTop - ui.nav.offsetTop - (ui.nav.clientHeight - cur.offsetHeight) / 2);
+    const found = q ? TaskGuide.search(q, EnglishText) : null;
+    ui.live.textContent = found ? T("{n} việc", { n: found.length }) : "";
+    if (found) ui.main.replaceChildren(...(found.length ? section(T("Kết quả tìm"), found.map(taskRow)) : [el("p", "fi-empty", T("Không có việc nào khớp “{q}”. Thử từ khác, hoặc tìm trong Command Palette (Ctrl+Shift+P).", { q }))]));
+    else if (r.group === NEWS) { ui.main.replaceChildren(...news()); GuideTab.seen(); }
+    else ui.main.replaceChildren(...section(nameOf(r.group), TaskGuide.LIST.filter(t => t.group === r.group).map(taskRow)));
+  }
+
+  // Another tab became the target: the "Dùng cho …" buttons follow it, the scroll place stays.
+  function refresh() {
+    if (!visible() || ui.root.hidden) return;
+    const d = GuideTab.target();
+    if (shownFor === (d ? d.id + " " + kindOf(d) + " " + d.name : "")) return;
+    const top = ui.main.scrollTop;
+    paint();
+    ui.main.scrollTop = top;
+  }
+
+  function mount(g) {
+    const r = rec();
+    if (!r || g.active !== r.doc.id) { if (ui?.root.parentNode === g.el) ui.root.hidden = true; return; }
+    if (!ui) build();
+    const same = ui.root.parentNode === g.el && !ui.root.hidden;
+    g.el.classList.add("is-folder");
+    if (ui.root.parentNode !== g.el) g.el.append(ui.root);
+    ui.root.hidden = false;
+    if (!same) show();
+  }
+
+  function show() {
+    if (!visible()) return;
+    if (!ui) build();
+    paint();
+    if (rec().focus && Views.groups[Views.focused].active === rec().doc.id && !matchMedia("(pointer:coarse)").matches) ui.q.focus();
+    rec().focus = false;
+  }
+
+  I18n.onChange(() => { if (visible()) paint(); });
+  return { mount, show, refresh, drop: () => { ui?.root.remove(); ui = null; } };
+})();
 // Phase 23: dashboard.
 // English strings of phase 23 (lazy bundle).
 I18n.add({
@@ -34176,6 +38833,8 @@ const RecipeOps = (() => {
     unique: { label: "Bỏ dòng trùng", group: "Văn bản", run: v => lines(v, l => LineOps.lines("unique", l)) },
     upper: { label: "CHỮ HOA", group: "Văn bản", run: v => text(v).toLocaleUpperCase() },
     lower: { label: "chữ thường", group: "Văn bản", run: v => text(v).toLocaleLowerCase() },
+    // Listed by name in the pane; runs in the sandbox, so never inside the batch worker (RecipeBatchRun splits there).
+    "my-op": { label: "Phép của tôi", group: "Phép của tôi", args: [{ k: "id", label: "Phép", type: "myop", def: "" }, { k: "name", type: "hidden", def: "" }, { k: "args", label: "ctx.args (trống = theo @args)", type: "text", def: "" }], run: (v, a, env) => MyOpsUse.step(text(v), a, env) },
     trim: { label: "Bỏ khoảng trắng đầu / cuối", group: "Văn bản", run: v => text(v).trim() },
   };
 
@@ -34191,12 +38850,15 @@ const RecipeRun = (() => {
       const args = {};
       for (const a of RecipeOps.OPS[s.op].args || []) {
         const v = s.args && s.args[a.k];
-        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : typeof v === "string" ? v.slice(0, 2000) : a.def;
+        args[a.k] = a.type === "secret" ? "" : a.type === "check" ? (v === undefined ? !!a.def : v === true) : a.type === "select" ? (a.options.includes(v) ? v : a.def) : a.type === "myop" ? (/^my-[a-z0-9]{6,20}$/.test(v) ? v : "") : a.type === "hidden" ? String(typeof v === "string" ? v : "").slice(0, 80) : typeof v === "string" ? v.slice(0, 2000) : a.def;
       }
       return { op: s.op, on: s.on !== false, args };
     });
   }
   const step = op => clean([{ op }])[0];
+  // Name of an own operation as it is now; the one kept in the step when it is not on this machine.
+  const nameOf = s => (typeof MyOps !== "undefined" && MyOps.get(s.args?.id)?.name) || s.args?.name || "";
+  const label = s => T(RecipeOps.OPS[s.op].label) + (s.op === "my-op" && nameOf(s) ? " “" + nameOf(s) + "”" : "");
 
   const size = v => typeof v === "string" ? v.length : v.length;
   function display(v) {
@@ -34209,15 +38871,16 @@ const RecipeRun = (() => {
   }
 
   // → { text, binary, states: [{ state: "ok" | "off" | "error" | "skip", kind, size, ms, error }], error: { i, message } | null }.
-  async function run(input, steps, now = () => performance.now(), strict = false) {
-    if (input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
+  // more: { inner: input is a result between two steps, current / key: for own operations }.
+  async function run(input, steps, now = () => performance.now(), strict = false, { inner = false, ...more } = {}) {
+    if (!inner && input.length > MAX_IN) throw new Error(T("Đầu vào quá lớn ({mb} MB) — recipe nhận tối đa 10 MB.", { mb: (input.length / 1048576).toFixed(1) }));
     let v = input, error = null;
     const states = [];
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i];
       if (error) { states.push({ state: "skip" }); continue; }
       if (!s.on) { states.push({ state: "off" }); continue; }
-      const t0 = now(), env = { strict };
+      const t0 = now(), env = { strict, ...more };
       try {
         const next = await RecipeOps.OPS[s.op].run(v, s.args, env);
         if (size(next) > RecipeOps.MAX_OUT) throw new Error(T("Kết quả vượt {mb} MB — dừng (chống zip bomb).", { mb: RecipeOps.MAX_OUT / 1048576 }));
@@ -34231,7 +38894,7 @@ const RecipeRun = (() => {
     return { ...(strict ? { raw: v } : display(v)), states, error };
   }
 
-  return { clean, step, run, display, MAX_IN };
+  return { clean, step, label, nameOf, run, display, MAX_IN };
 })();
   return { RecipeOps, RecipeRun };
 }
@@ -34258,7 +38921,7 @@ const RecipeWorker = (() => {
   function code() {
     const src = String(recipeWorkerScope);
     return "const DICT = " + JSON.stringify(dict(src)) + ", LANG = " + JSON.stringify(I18n.lang) + ";\nconst T = (k, p) => { const s = Object.hasOwn(DICT, k) ? DICT[k] : k; return p ? s.replace(/\\{(\\w+)\\}/g, (m, x) => x in p ? String(p[x]) : m) : s; };\nconst I18n = { lang: LANG, num: n => (+n).toLocaleString(LANG === \"vi\" ? \"vi-VN\" : \"en-US\"), t: T, has: k => Object.hasOwn(DICT, k), onChange() {}, add() {} };\n"
-      + "const M = (" + src + ")(T, I18n);\nconst HANDLERS = { async run(d) { const r = await M.RecipeRun.run(d.bytes, d.steps, undefined, true); if (r.error) return { error: r.error.message, step: r.error.i }; const out = M.RecipeOps.bytes(r.raw); return { bytes: out }; } };";
+      + "const M = (" + src + ")(T, I18n);\nconst HANDLERS = { async run(d) { const r = await M.RecipeRun.run(d.bytes, d.steps, undefined, true, { inner: d.inner }); if (r.error) return { error: r.error.message, step: r.error.i }; const out = M.RecipeOps.bytes(r.raw); return { bytes: out }; } };";
   }
   function w() {
     if (lang !== I18n.lang) { worker?.stop(); worker = null; lang = I18n.lang; }
@@ -34266,15 +38929,28 @@ const RecipeWorker = (() => {
   }
 
   // → { bytes } | { error, step }; throws only when stopped.
-  async function run(bytes, steps) {
-    try { return await w().call("run", { bytes, steps }, { timeout: TIMEOUT }); }
+  async function run(bytes, steps, inner = false) {
+    try { return await w().call("run", { bytes, steps, inner }, { timeout: TIMEOUT }); }
     catch (e) { if (e.stopped) throw e; return { error: e.message, step: -1 }; }
   }
   return { run, stop: () => worker?.stop() };
 })();
 
 const RecipeBatchRun = (() => {
-  const L = RecipeBatch.LIMITS, stepName = (steps, i) => i >= 0 && steps[i] ? i + 1 + ". " + T(RecipeOps.OPS[steps[i].op].label) : T("đọc file / chạy");
+  const L = RecipeBatch.LIMITS, stepName = (steps, i) => i >= 0 && steps[i] ? i + 1 + ". " + RecipeRun.label(steps[i]) : T("đọc file / chạy");
+
+  // Built-in steps go to the worker, which shares this page's storage; steps of the user's own code only ever go to the sandbox.
+  async function chain(bytes, steps) {
+    for (let i = 0, j; i < steps.length; i = j) {
+      const own = steps[i].op === "my-op";
+      for (j = i + 1; !own && j < steps.length && steps[j].op !== "my-op";) j++;
+      if (own) { try { bytes = RecipeOps.bytes(await MyOpsUse.step(RecipeOps.text(bytes), steps[i].args)); } catch (e) { if (e.stopped) throw e; return { error: e.message, step: i }; } continue; }
+      const r = await RecipeWorker.run(bytes, steps.slice(i, j), i > 0);
+      if (r.error !== undefined) return { error: r.error, step: r.step < 0 ? -1 : r.step + i };
+      bytes = r.bytes;
+    }
+    return { bytes };
+  }
 
   // One file → a result row; blob holds the output.
   async function one(x, steps) {
@@ -34282,7 +38958,7 @@ const RecipeBatchRun = (() => {
     let bytes;
     try { bytes = await x.read(); } catch (e) { return { ok: false, step: T("đọc file / chạy"), error: e.message }; }
     if (bytes.length > L.fileBytes) return { ok: false, step: T("đọc file / chạy"), error: T("lớn hơn {mb} MB", { mb: L.fileBytes / 1048576 }) };
-    const r = await RecipeWorker.run(bytes, steps);
+    const r = await chain(bytes, steps);
     return r.error !== undefined ? { ok: false, step: stepName(steps, r.step), error: r.error } : { ok: true, bytes: r.bytes.length, blob: new Blob([r.bytes]) };
   }
 
@@ -34373,14 +39049,14 @@ const RecipeBatchDialog = (() => {
     file.onchange = () => { const f = [...file.files]; file.value = ""; load(async () => fromFiles(f))(); };
     dir.onchange = () => { const f = [...dir.files]; dir.value = ""; load(async () => fromFiles(f))(); };
     pickers.append(...src);
-    head.append(mk("b", "", T("Chạy recipe cho nhiều file")), mk("span", "rpv-hint", live.map(s => T(RecipeOps.OPS[s.op].label)).join(" → ")));
+    head.append(mk("b", "", T("Chạy recipe cho nhiều file")), mk("span", "rpv-hint", live.map(RecipeRun.label).join(" → ")));
     const fl = mk("label", "sql-f"), xl = mk("label", "sql-f");
     fl.append(T("Chỉ đuôi file") + " ", filter);
     xl.append(T("Đuôi file kết quả (trống = giữ nguyên)") + " ", ext);
     opts.append(fl, xl);
     filter.oninput = Dom.debounce(draw, 200);
 
-    const prev = button(T("👁 Thử ≤ 3 file"), preview), go = button(T("▶ Chạy"), () => run(chosen())), halt = button(T("■ Dừng"), () => { stop = true; RecipeWorker.stop(); }), again = button("", () => run(failed())), zip = button(T("⬇ ZIP"), save), shut = button(T("Đóng"), () => dlg.close());
+    const prev = button(T("👁 Thử ≤ 3 file"), preview), go = button(T("▶ Chạy"), () => run(chosen())), halt = button(T("■ Dừng"), () => { stop = true; RecipeWorker.stop(); MyOpsRunner.stop(); }), again = button("", () => run(failed())), zip = button(T("⬇ ZIP"), save), shut = button(T("Đóng"), () => dlg.close());
     go.className = "main";
     foot.append(prev, go, halt, again, zip, mk("span", "rpv-hint", T("Chỉ tải xuống file kết quả — không ghi vào folder nguồn.")), shut);
     dlg.append(head, pickers, opts, status, bar, list, foot, file, dir);
@@ -34413,6 +39089,7 @@ const RecipeBatchDialog = (() => {
     const box = (title, kids) => { const d = mk("details", "dg-table"); d.append(mk("summary", "", title), ...kids); return d; };
 
     async function preview() {
+      if (!(await MyOpsUse.agreeSteps(live))) return;
       running = true; stop = false;
       buttons();
       const out = [], dec = new TextDecoder();
@@ -34435,7 +39112,7 @@ const RecipeBatchDialog = (() => {
     }
 
     async function run(which) {
-      if (running || !which.length) return;
+      if (running || !which.length || !(await MyOpsUse.agreeSteps(live)) || running) return;
       const next = results.slice();
       for (const i of which) next[i] = undefined;
       running = true; stop = false;
@@ -34461,7 +39138,7 @@ const RecipeBatchDialog = (() => {
       buttons();
     }
 
-    dlg.addEventListener("close", () => { token++; stop = true; if (running) RecipeWorker.stop(); dlg.remove(); });
+    dlg.addEventListener("close", () => { token++; stop = true; if (running) { RecipeWorker.stop(); MyOpsRunner.stop(); } dlg.remove(); });
     document.body.append(dlg);
     dlg.showModal();
     draw();

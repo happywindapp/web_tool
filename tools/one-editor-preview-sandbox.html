@@ -311,8 +311,6 @@ I18n.add({
   "Vừa khung (0)": "Fit to view (0)",
   "Xuất ảnh nền trong suốt (SVG & PNG)": "Export with transparent background (SVG & PNG)",
   "Trong suốt": "Transparent",
-  "Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)": "Download PNG (embeds source so dropping it back reopens it)",
-  "Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)": "Download SVG (embeds source so dropping it back reopens it)",
   "Chép mã SVG vào clipboard": "Copy SVG markup to clipboard",
   "Chép SVG": "Copy SVG",
   "Chép ảnh PNG vào clipboard": "Copy PNG image to clipboard",
@@ -401,7 +399,6 @@ I18n.add({
   "Dán link chia sẻ (của tool này hoặc mermaid.live, dạng …#pako:… hoặc …#enc:…):": "Paste a share link (from this tool or mermaid.live, like …#pako:… or …#enc:…):",
   "✖ Không thấy dữ liệu #pako: / #base64: / #enc: trong link.": "✖ No #pako: / #base64: / #enc: data found in the link.",
   "Đã chép kết quả vào clipboard.": "Result copied to clipboard.",
-  "✔ Đã chuyển SQL DDL sang DBML.": "✔ Converted SQL DDL to DBML.",
   "Không có view nào để xuất.": "No views to export.",
   "✔ Đã xuất {n} view vào file ZIP.": "✔ Exported {n} views into a ZIP file.",
   "✖ Không xuất được gói ZIP: {msg}": "✖ Could not export ZIP bundle: {msg}",
@@ -420,6 +417,22 @@ I18n.add({
   "Hai lần nhập không khớp.": "The two passwords do not match.",
   "“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.": "“{name}” is larger than 4 GB — not supported by this ZIP writer.",
   "ZIP lớn hơn 4 GB — chưa hỗ trợ.": "ZIP larger than 4 GB is not supported.",
+  "✔ Đã chuyển sang DBML: {t} bảng, {f} quan hệ.": "✔ Converted to DBML: {t} tables, {f} relationships.",
+  "⚠ Không chuyển được: {list}": "⚠ Not converted: {list}",
+  "Tab khác vừa sửa nháp này — bản của tab đó đã được cất vào Lịch sử.": "Another tab changed this draft — its version is now in History.",
+  "Ảnh / icon từ Internet bị chặn — tool không gọi mạng.": "Images / icons from the Internet are blocked — this tool makes no network calls.",
+  "Chưa vẽ {n} board con (layers / scenarios / steps): {list}": "{n} child boards (layers / scenarios / steps) are not drawn: {list}",
+  "bộ nhớ trình duyệt đầy hoặc bị chặn": "browser storage is full or blocked",
+  "✔ Đã nhập {n} sơ đồ mới. ⚠ Giữ nguyên {k} sơ đồ đang có vì mới hơn bản sao lưu.": "✔ Imported {n} new diagrams. ⚠ Kept {k} existing diagrams that are newer than the backup.",
+  "⚠ Đã nhập {n} sơ đồ; {m} sơ đồ không vào được vì danh sách đã đủ {max} bản.": "⚠ Imported {n} diagrams; {m} did not fit because the list already holds {max}.",
+  "Ảnh có kèm mã nguồn và chú thích — bỏ chọn “Kèm mã” trước khi gửi ra ngoài.": "The image carries the source and its comments — untick “Embed source” before sending it out.",
+  "Đã tải SVG.": "SVG downloaded.",
+  "Đã tải PNG.": "PNG downloaded.",
+  "Kèm mã": "Embed source",
+  "Tải ảnh PNG": "Download PNG image",
+  "Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)": "Download SVG (labels are real text, so Inkscape and other apps show them)",
+  "Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source (comments included) so the image can be dropped back in — untick before sending the image out",
+  "Nhúng mã nguồn vào SVG để mở lại được bằng draw.io — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source in the SVG so draw.io can reopen it — untick before sending the image out",
 });
 // Renderers load on first use, each as a classic script tag: file:// blocks ES modules. A failed load can be retried.
 const VendorScripts = (() => {
@@ -486,7 +499,7 @@ const MermaidEngine = (() => {
       const { svg, diagramType } = await mermaid.render("mmd-" + seq, code);
       return { svg, type: diagramType, bg: bgOf(cfg) };
     } catch (e) {
-      const msg = String(e?.message || e), syntax = /Parse error|Lexer error|Parsing failed|Expecting/i.test(msg);
+      const msg = String(e?.message || e), syntax = /Parse error|Lexer error|Lexical error|Parsing failed|Expecting/i.test(msg);
       const m = syntax && msg.match(/line\s+(\d+)/i), line = m ? editorLine(code, +m[1]) : 0;
       const what = /No diagram type detected/i.test(msg) ? T("Không nhận ra loại sơ đồ (dòng đầu phải là flowchart, sequenceDiagram…)") : "";
       throw new DiagramError(msg, { line, syntax, what });
@@ -783,6 +796,8 @@ const D2Engine = (() => {
     ]);
   }
 
+  const boardNames = d => ["layers", "scenarios", "steps"].flatMap(k => (d?.[k] || []).flatMap(b => [b.name, ...boardNames(b)]));
+
   // The worker keeps a single pending promise, so overlapping calls must wait their turn.
   function render(code, cfg) {
     const job = queue.then(async () => {
@@ -792,7 +807,8 @@ const D2Engine = (() => {
       try {
         const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
         const svg = await withTimeout(d2.render(res.diagram, res.renderOptions), TIMEOUT_MS);
-        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff" };
+        const boards = boardNames(res.diagram);
+        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff", warnings: boards.length ? [T("Chưa vẽ {n} board con (layers / scenarios / steps): {list}", { n: boards.length, list: boards.slice(0, 5).join(", ") })] : [] };
       } catch (e) {
         if (e instanceof DiagramError) throw e;
         throw errorOf(String(e?.message || e));
@@ -804,7 +820,7 @@ const D2Engine = (() => {
 
   return {
     id: "d2", label: "D2", lib: "D2", ext: ".d2", accept: ".d2,.md,.txt", fence: "d2",
-    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, resetWorker,
+    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, boardNames, resetWorker,
     placeholder: "Gõ mã D2, ví dụ: web -> api: HTTPS",
     get samples() { return D2_SAMPLES; },
     firstSample: "architecture",
@@ -1316,7 +1332,97 @@ const LoopGuard = (() => {
 
   return { insert, scan };
 })();
-// Runs inside tools/one-editor-preview-sandbox.html (CSP without connect-src): user code only ever runs in a child iframe sandbox="allow-scripts" (opaque origin — no IndexedDB even on file://): JS in a Worker started there (dropped when silent past the limit), HTML with guarded loops.
+// Runs inside tools/one-editor-preview-sandbox.html: calls run(text, ctx) of the user's code in a Worker of an opaque-origin iframe and hands back one result. No heartbeat: 10 s without a result or a console line counts as hung, also for an await that never ends.
+const SandboxCall = (() => {
+  // Text of this function goes in front of the user's code; skip = its line count, total = lines of the user's code.
+  function workerSide(tok, max, skip, total) {
+    const send = self.postMessage.bind(self);
+    let input = null, fn;
+    const at = n => n > skip && n <= skip + total ? n - skip : 0;
+    const lineOf = e => { for (const l of String(e && e.stack).split("\n")) { const m = /:(\d+):\d+\)?$/.exec(l); if (m && l.includes("blob:") && at(+m[1])) return at(+m[1]); } return 0; };
+    const show = (v, d) => {
+      if (typeof v === "string") return d ? JSON.stringify(v) : v;
+      if (v instanceof Error) return v.name + ": " + v.message;
+      if (typeof v === "function") return "function " + v.name;
+      if (!v || typeof v !== "object") return String(v);
+      if (d > 2) return "…";
+      if (Array.isArray(v)) return "[" + v.slice(0, 50).map(x => show(x, d + 1)).join(", ") + (v.length > 50 ? ", …" : "") + "]";
+      return "{" + Object.keys(v).slice(0, 50).map(k => k + ": " + show(v[k], d + 1)).join(", ") + "}";
+    };
+    const text = v => { try { return show(v, 0); } catch (e) { return "?"; } };
+    const fail = (kind, msg, line) => send({ __rc: tok, type: "fail", kind, text: String(msg).slice(0, 2000), line: line || 0 });
+    for (const k of ["log", "info", "warn", "error", "debug"]) console[k] = (...a) => send({ __rc: tok, type: k, text: a.map(text).join(" "), line: lineOf(new Error()) });
+    console.table = console.dir = console.log;
+    self.addEventListener("error", e => { e.preventDefault(); fail("error", e.message, at(e.lineno)); });
+    self.addEventListener("unhandledrejection", e => { e.preventDefault(); fail("error", text(e.reason), lineOf(e.reason)); });
+
+    // Rows of cells; { header: true } gives objects, { delimiter } instead of the guess from the first line.
+    function parse(src, o) {
+      const s = String(src).replace(/^\ufeff/, ""), first = s.slice(0, 10000).split("\n")[0], d = o && o.delimiter || [",", ";", "\t", "|"].reduce((a, b) => first.split(b).length > first.split(a).length ? b : a);
+      const rows = []; let row = [], i = 0;
+      while (i < s.length) {
+        let cell = "";
+        if (s[i] === '"') { for (i++; i < s.length; i++) { if (s[i] !== '"') { const e = s.indexOf('"', i), n = e < 0 ? s.length : e; cell += s.slice(i, n); i = n - 1; } else if (s[i + 1] === '"') { cell += '"'; i++; } else { i++; break; } } }
+        const from = i;
+        while (i < s.length && s[i] !== d && s[i] !== "\n" && s[i] !== "\r") i++;
+        row.push(cell + s.slice(from, i));
+        if (s[i] === d) { i++; if (i >= s.length) row.push(""); else continue; }
+        if (s[i] === "\r") i++;
+        if (s[i] === "\n") i++;
+        rows.push(row); row = [];
+      }
+      if (row.length) rows.push(row);
+      if (!o || !o.header) return rows;
+      const keys = rows.shift() || [];
+      return rows.map(r => Object.fromEntries(keys.map((k, n) => [k, r[n] === undefined ? "" : r[n]])));
+    }
+    function stringify(rows, o) {
+      const d = o && o.delimiter || ",", list = Array.from(rows || []);
+      const cell = v => { const s = v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); return s.includes(d) || /["\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const out = r => r.map(cell).join(d) + "\n";
+      if (!list.length || Array.isArray(list[0])) return list.map(out).join("");
+      const keys = [...new Set(list.flatMap(Object.keys))];
+      return out(keys) + list.map(r => out(keys.map(k => r[k]))).join("");
+    }
+
+    function done(r) {
+      const v = typeof r === "string" ? { text: r } : r;
+      if (!v || typeof v !== "object" || typeof v.text !== "string") { fail("type", r === null ? "null" : Array.isArray(r) ? "Array" : typeof r === "object" ? "object" : typeof r); return; }
+      if (v.text.length > max) { fail("big", v.text.length); return; }
+      send({ __rc: tok, type: "result", text: v.text, lang: typeof v.lang === "string" ? v.lang.slice(0, 40) : "", notes: [].concat(v.notes || []).filter(x => typeof x === "string").slice(0, 20).map(x => x.slice(0, 500)) });
+    }
+    async function go() {
+      const src = input.text, ctx = { name: input.name, lang: input.lang, args: input.args, csv: { parse, stringify } };
+      let lines;
+      Object.defineProperty(ctx, "lines", { enumerable: true, get: () => lines || (lines = src.split(/\r\n|\r|\n/)) });
+      try { done(await fn(src, ctx)); } catch (e) { fail("error", text(e), lineOf(e)); }
+    }
+    self.addEventListener("message", e => { if (!input) { input = e.data; go(); } });
+    self.__oeRun = f => { fn = f; if (!f) fail("norun", ""); };
+  }
+
+  // The page of the child iframe: no user text in it, the code comes by message.
+  function host(tok, skip, total) {
+    addEventListener("message", function (e) {
+      if (e.source !== parent || !e.data || e.data.__in !== tok) return;
+      var w = new Worker(URL.createObjectURL(new Blob([e.data.src], { type: "text/javascript" })));
+      w.onmessage = function (m) { parent.postMessage(m.data, "*"); };
+      w.onerror = function (x) { x.preventDefault(); parent.postMessage({ __rc: tok, type: "fail", kind: "error", text: String(x.message), line: Math.min(Math.max((x.lineno || 0) - skip, 0), total) }, "*"); };
+      w.postMessage(e.data.input);
+    });
+    parent.postMessage({ __rc: tok, type: "boot" }, "*");
+  }
+
+  // → { html: page of the child, message: what to post to it once it says "boot" }.
+  function make(r, tok) {
+    const code = r.code.replace(/^#!/, "//"), total = code.split("\n").length, skip = String(workerSide).split("\n").length, TAG = "scr" + "ipt";
+    const src = "(" + workerSide + ")(" + [tok, 20 * 1024 * 1024, skip, total] + ");\n" + code + "\n;self.__oeRun(typeof run === \"function\" ? run : null);\n";
+    const s = v => typeof v === "string" ? v : "";
+    return { html: "<" + TAG + ">(" + host + ")(" + [tok, skip, total] + ")</" + TAG + ">", message: { __in: tok, src, input: { text: s(r.text), name: s(r.name), lang: s(r.lang), args: s(r.args) } } };
+  }
+  return { make, workerSide };
+})();
+// Runs inside tools/one-editor-preview-sandbox.html (CSP without connect-src): user code only ever runs in a child iframe sandbox="allow-scripts" (opaque origin — no IndexedDB even on file://): JS in a Worker started there (dropped when silent past the limit), HTML with guarded loops; mode "call" (SandboxCall) returns the result of run(text, ctx).
 (() => {
   const MAX_MSG = 1000;
   let child = null, seq = 0, token = 0, sent = 0, watch = 0, last = 0;
@@ -1376,11 +1482,26 @@ const LoopGuard = (() => {
     watch = setInterval(() => { if (Date.now() - last > limit) { stop(); post("timeout"); } }, 200);
   }
 
+  let handover = null;
+  function runCall(r, limit) {
+    const c = SandboxCall.make(r, token);
+    handover = c.message;
+    child = document.createElement("iframe");
+    child.setAttribute("sandbox", "allow-scripts");
+    child.style.display = "none";
+    child.srcdoc = c.html;
+    document.body.append(child);
+    last = Date.now();
+    watch = setInterval(() => { if (Date.now() - last > limit) { stop(); post("timeout"); } }, 200);
+  }
+
   addEventListener("message", e => {
     const m = e.data;
     if (child && e.source === child.contentWindow && m && m.__rc === token && typeof m.type === "string") {
       last = Date.now();
       if (m.type === "hb") return;
+      if (m.type === "boot") { if (handover) child.contentWindow.postMessage(handover, "*"); handover = null; return; }
+      if (m.type === "result" || m.type === "fail") { const { __rc, ...out } = m; stop(); parent.postMessage({ ...out, run: seq }, "*"); return; }
       post(m.type, m.text, m.line);
       if (m.type === "timeout") stop();
       return;
@@ -1392,7 +1513,7 @@ const LoopGuard = (() => {
     seq = r.seq; token = Math.floor(Math.random() * 1e9) + 1; sent = 0;
     const limit = Math.min(Math.max(+r.timeout || 5000, 500), 60000);
     document.documentElement.style.cssText = document.body.style.cssText = "margin:0;height:100%;overflow:hidden";
-    if (r.mode === "js") runJs(r.code, limit); else runHtml(r.code, limit);
+    if (r.mode === "call") runCall(r, limit); else if (r.mode === "js") runJs(r.code, limit); else runHtml(r.code, limit);
   });
 })();
 </script>

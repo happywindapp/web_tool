@@ -3,7 +3,8 @@ const Prefs = (() => {
   const P = "web_tool.vn-stock-price-board.";
   const get = (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } };
-  return { get, set };
+  const has = k => { try { return localStorage.getItem(P + k) != null; } catch { return false; } };
+  return { get, set, has };
 })();
 
 const Watch = (() => {

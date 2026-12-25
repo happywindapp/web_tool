@@ -10,6 +10,12 @@ const PasteDetect = (() => {
   const NAME = "(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|MON|TUE|WED|THU|FRI|SAT|SUN)", TOKEN = `(?:[\\d*?/,LW#-]+|${NAME}(?:[-,]${NAME})*)`;
   const CRON = new RegExp(`^${TOKEN}(?:\\s+${TOKEN}){4,6}$`, "i");
 
+  // Execution plan in the first 4 KB of a text: "mssql", "pg" or "".
+  const PLAN = [/<(?:\w+:)?ShowPlanXML\b/, /^[\s"|]*(?:QUERY PLAN[\s\S]{0,300}?)?[[{][\s\S]{0,3900}?"Plan"\s*:\s*\{/, /\((?:cost=\d[\d.]*\.\.\d[\d.]* rows=\d+|actual (?:time=\d[\d.]*\.\.\d[\d.]* )?rows=\d[\d.]* loops=\d)/];
+  // Anywhere in a text, any EXPLAIN format: used before sharing, where a miss would leak data.
+  const hasPlan = text => /<(?:\w+:)?ShowPlanXML\b|"Node Type"\s*:|^[\s-]*Node Type:\s|<Node-Type>|\(cost=\d[\d.]*\.\.\d[\d.]* rows=|\(actual (?:time=\S+ )?rows=\S+ loops=/m.test(text);
+  const planOf = head => PLAN[0].test(head) ? "mssql" : (PLAN[1].test(head) && /"Node Type"/.test(head)) || PLAN[2].test(head) ? "pg" : "";
+
   // → { kind, label, lang?, op?, steps?, info? } or null; label is the Vietnamese name shown in "Phát hiện {label}".
   function detect(text) {
     if (typeof text !== "string") return null;
@@ -22,6 +28,7 @@ const PasteDetect = (() => {
     if (/^\{1:F0\d/.test(t)) return { kind: "swift", label: "SWIFT MT (ISO 15022)", lang: "SWIFT MT", op: "swift-detail" };
     if (!one && /\bLOG:[^\n]{0,120}\bexecute [^\n:]{1,80}: /.test(t) && /\bDETAIL:\s{1,4}parameters: \$1/i.test(t) || /\bsp_executesql\]?\s{1,20}(?:@\w{1,40}\s{0,4}=\s{0,4})?N?'/i.test(t) || /\[Parameters=\[[@:$]?\w/.test(t) || /==>\s{1,4}Preparing: /.test(t) || / -- PARAMETERS: \[/.test(t)) return { kind: "sqllog", label: "log SQL kèm tham số", op: "sql-inline-params" };
     if (/^(?:openapi:\s*["']?3\.|swagger:\s*["']?2\.)/m.test(t.slice(0, 4000)) || /^\{\s*"(?:openapi|swagger)"\s*:\s*"[23]\./.test(t)) return { kind: "openapi", label: "OpenAPI / Swagger", lang: t[0] === "{" ? "JSON" : "YAML", op: "openapi-doc" };
+    if (!one && planOf(t.slice(0, 4096))) return { kind: "sqlplan", label: "execution plan", op: "sql-plan" };
     if (/^\{\s*"log"\s*:\s*\{/.test(t) && /"entries"\s*:\s*\[/.test(t)) return { kind: "har", label: "HAR (log mạng DevTools)", lang: "JSON", op: "har" };
     if (one && /^https?:\/\/\S+\?\S+=/.test(t) && t.length >= 60) return { kind: "url", label: "URL có query", op: "url-parts" };
     if (one && (/^@(?:yearly|annually|monthly|weekly|daily|hourly)$/.test(t) || (CRON.test(t) && /[*?/]/.test(t)))) return { kind: "cron", label: "biểu thức cron", op: "cron" };
@@ -40,5 +47,5 @@ const PasteDetect = (() => {
     return null;
   }
 
-  return { detect, HEAD };
+  return { detect, planOf, hasPlan, HEAD };
 })();

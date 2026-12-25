@@ -38,6 +38,19 @@ const CodeLint = (() => {
 
   // CM lint source for one code tab; a missing parser bundle is reported once, then the tab just has no marks.
   async function diagnostics(st, doc, lang) {
+    const own = lang === "SQL" && st.doc.length <= LIVE_MAX ? sqlSafety(st.doc.toString()) : [], list = await syntax(st, doc, lang);
+    return own.length ? [...own, ...list].sort((a, b) => a.from - b.from) : list;
+  }
+
+  // SqlSafety as lint marks (⚙ "sqlSafety"); "write outside a transaction" is about the whole script, so only ▶ says it.
+  function sqlSafety(text) {
+    if (!Prefs.get("sqlSafety", true)) return [];
+    const r = SqlSafety.check(text, { mysql: Formatter.opts.sql === "mysql" }), mark = (a, b, severity, message) => { const nl = text.indexOf("\n", a); return { from: a, to: nl < 0 ? b : Math.min(b, nl), severity, message, source: "SQL" }; };
+    return [...r.items.filter(x => x.id !== "no-tran").slice(0, 200).map(x => mark(x.a, x.b, x.sev, SqlSafety.message(x))),
+      ...(r.open >= 0 ? [mark(r.open, text.length, "warning", T("Chuỗi, tên, comment hoặc dữ liệu COPY mở ở đây không có chỗ kết thúc: phần sau đó chưa được kiểm."))] : [])];
+  }
+
+  async function syntax(st, doc, lang) {
     if (st.doc.length > LIVE_MAX) {
       if (!warned.has(doc.id)) { warned.add(doc.id); StatusBar.msg(T("“{name}” lớn hơn 256 KB — không kiểm cú pháp khi gõ; dùng ▶ Kiểm cú pháp.", { name: doc.name }), "warn"); }
       return [];
@@ -53,5 +66,5 @@ const CodeLint = (() => {
 
   // True when the live linter really checks this tab (so FixMarks leave error marks to it).
   const lives = (lang, len) => LANGS.has(lang) && len <= LIVE_MAX && (lang !== "SQL" || !!E.sqlDb());
-  return { LANGS, LIVE_MAX, check, diagnostics, lives };
+  return { LANGS, LIVE_MAX, check, diagnostics, sqlSafety, lives };
 })();

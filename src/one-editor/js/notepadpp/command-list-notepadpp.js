@@ -52,5 +52,5 @@ function registerNotepadppCommands(C, hasDoc) {
   C("bigNext", "File lớn: đoạn kế", null, () => BigFile.move(1), big);
   C("bigPrev", "File lớn: đoạn trước", null, () => BigFile.move(-1), big);
   C("bigGo", "File lớn: tới vị trí (MB)…", null, BigFile.goTo, big);
-  C("bigFind", "File lớn: tìm trong toàn bộ file…", null, BigFile.search, big);
+  C("bigFind", "File lớn: tìm / lọc trong toàn bộ file", null, BigFile.search, big);
 }

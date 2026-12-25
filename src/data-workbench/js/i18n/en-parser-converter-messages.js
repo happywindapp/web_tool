@@ -1,6 +1,7 @@
 // English auto-fix / conversion / diff messages from parsers and converters, keyed by the Vietnamese source text.
 I18n.add({
   "Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng": "{n} YAML documents (separated by ---) → merged into one array",
+  "{n} giá trị YAML có số 0 ở đầu → giữ là chuỗi để không mất số 0": "{n} YAML values with a leading 0 → kept as text so the 0 is not lost",
   "Dấu phân cách tự nhận diện: {d}": "Detected delimiter: {d}",
   "{n} ô đọc theo kiểu số {style}, vd \"{a}\" → {b}": "{n} cells read as {style} numbers, e.g. \"{a}\" → {b}",
   "YAML không cho phép thụt bằng Tab → dùng 2 dấu cách": "YAML does not allow Tab indentation → using 2 spaces",

@@ -41,18 +41,24 @@ const EquityActions = (() => {
       if (!Number.isFinite(rightsRatio) || rightsRatio < 0) return { error: T("Tỷ lệ quyền mua phải lớn hơn hoặc bằng 0."), badField: "rightsRatio" };
       if (rightsRatio > 0 && (!Number.isFinite(issuePrice) || issuePrice < 0)) return { error: T("Giá phát hành quyền mua phải lớn hơn hoặc bằng 0."), badField: "issuePrice" };
 
-      const numer = prevClose - cashDiv + issuePrice * rightsRatio;
-      const denom = 1 + stockDiv + bonusRatio + rightsRatio;
+      const baseAdj = (prevClose - cashDiv) / (1 + stockDiv + bonusRatio);
+      const r = issuePrice < baseAdj ? rightsRatio : 0;
+      const numer = prevClose - cashDiv + issuePrice * r;
+      const denom = 1 + stockDiv + bonusRatio + r;
       rawAdj = numer / denom;
       if (rawAdj <= 0) return { error: T("Giá điều chỉnh ra ≤ 0 — kiểm tra lại cổ tức tiền và giá đóng cửa."), badField: "cashDiv" };
       S.raw(T("P_adj = (P − D_tiền + P_R × r) / (1 + s + t + r)"));
-      S.raw(`P_adj = (${Num.fmt(prevClose, 2)} − ${Num.fmt(cashDiv, 2)} + ${Num.fmt(issuePrice, 2)} × ${Num.fmt(rightsRatio, 4)}) / (1 + ${Num.fmt(stockDiv, 4)} + ${Num.fmt(bonusRatio, 4)} + ${Num.fmt(rightsRatio, 4)}) = ${Num.fmt(rawAdj, 2)}`);
+      if (rightsRatio > 0 && r === 0) {
+        const p = { pr: Num.fmt(issuePrice, 0), pb: Num.fmt(baseAdj, 2) };
+        S.step("P_R = {pr} đ không thấp hơn giá đã điều chỉnh các quyền khác ({pb} đ) ⇒ Sở không điều chỉnh theo quyền mua, lấy r = 0.", p);
+        warnings.push(T("Giá phát hành quyền mua ({pr} đ) không thấp hơn giá đã điều chỉnh các quyền khác ({pb} đ): Sở không điều chỉnh giá tham chiếu theo quyền mua này và quyền mua không có giá trị nội tại.", p));
+      }
+      S.raw(`P_adj = (${Num.fmt(prevClose, 2)} − ${Num.fmt(cashDiv, 2)} + ${Num.fmt(issuePrice, 2)} × ${Num.fmt(r, 4)}) / (1 + ${Num.fmt(stockDiv, 4)} + ${Num.fmt(bonusRatio, 4)} + ${Num.fmt(r, 4)}) = ${Num.fmt(rawAdj, 2)}`);
       if (rightsRatio > 0) {
-        rightPerNew = rawAdj - issuePrice;
+        rightPerNew = r > 0 ? rawAdj - issuePrice : 0;
         rightPerOld = rightPerNew * rightsRatio;
         rightsPerNewShare = 1 / rightsRatio;
-        if (rightPerNew < 0) warnings.push(T("Giá phát hành quyền mua ({pr} đ) cao hơn giá điều chỉnh ({pa} đ) — quyền mua không có giá trị nội tại.", { pr: Num.fmt(issuePrice, 0), pa: Num.fmt(rawAdj, 2) }));
-        S.step("Giá trị quyền trên 1 CP mới = P_adj − P_R = {a} đ; trên 1 CP cũ = × r = {b} đ; cần {k} quyền để mua 1 CP mới.", {
+        if (r > 0) S.step("Giá trị quyền trên 1 CP mới = P_adj − P_R = {a} đ; trên 1 CP cũ = × r = {b} đ; cần {k} quyền để mua 1 CP mới.", {
           a: Num.fmt(rightPerNew, 2), b: Num.fmt(rightPerOld, 2), k: Num.fmt(rightsPerNewShare, 4),
         });
       }
@@ -314,7 +320,9 @@ const EquityActions = (() => {
       S.step("Cổ tức bằng cổ phiếu ({sr}): {q} × {sr} = {ex} ⇒ nhận {ni} CP mới, phần lẻ {fr} CP.", {
         sr: Num.pct(stockRatio, 2), q: Num.fmt(qty, 0), ex: Num.fmt(stockExact, 4), ni: Num.fmt(stockNewInt, 0), fr: Num.fmt(stockFrac, 4),
       });
-      warnings.push(T("Cổ tức bằng cổ phiếu chưa nộp thuế khi nhận; khi bán chịu 0,1% thuế chuyển nhượng + 5% thuế đầu tư vốn theo quy định khấu trừ của CTCK."));
+      if (stockNewInt > 0) warnings.push(T("Cổ tức bằng cổ phiếu chưa nộp thuế khi nhận. Khi bán {q} CP này, ngoài 0,1% thuế chuyển nhượng phải nộp thêm {r} thuế đầu tư vốn tính trên mệnh giá, khoảng {x} đ (NĐ 253/2026/NĐ-CP Điều 52 khoản 4).", {
+        q: Num.fmt(stockNewInt, 0), r: Num.pct(taxRate, 2), x: Num.fmt(roundHalfUp(stockNewInt * Math.min(par, marketPrice || par) * taxRate), 0),
+      }));
     }
 
     return {

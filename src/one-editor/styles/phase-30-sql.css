@@ -1,0 +1,22 @@
+  /* Phase 30: execution plan and schema comparison panes. */
+  .pv-plan, .pv-schema2 { overflow:auto; background:var(--bg); color:var(--ink); }
+  .plan-flags, .plan-top { padding:0 0 4px; } .plan-top { display:flex; flex-wrap:wrap; gap:6px; padding:2px 12px 6px; } .plan-top button { text-align:left; }
+  .plan-flags .sqlck-n { min-width:1.4em; }
+  .plan-tree { padding:0 0 24px; }
+  .plan-line { display:flex; align-items:flex-start; } .plan-line:hover { background:var(--hover); }
+  .plan-tw { flex:none; width:26px; min-height:26px; padding:0; background:none; border:0; color:var(--muted); } .plan-tw:disabled { opacity:0; }
+  .plan-name { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:4px 8px 4px 0; background:none; border:0; border-radius:0; color:var(--ink); text-align:left; white-space:normal; overflow-wrap:anywhere; font-size:calc(13px * var(--ui-k, 1)); }
+  .plan-name small { color:var(--muted); } .plan-op.off { color:var(--muted); text-decoration:line-through; }
+  .plan-bar { flex:none; width:60px; height:8px; border-radius:4px; background:var(--line); overflow:hidden; } .plan-bar i { display:block; height:100%; background:var(--acc); }
+  .plan-pct { flex:none; min-width:3.2em; text-align:right; font-variant-numeric:tabular-nums; }
+  .plan-mark { color:var(--warn); font-weight:700; } .plan-mark.bad, .plan-flag.bad { color:var(--bad); } .plan-flag { padding:2px 0; font-weight:600; overflow-wrap:anywhere; }
+  .plan-detail { margin:2px 12px 8px 26px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); overflow:auto; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .plan-detail th { text-align:left; vertical-align:top; font-weight:600; } .plan-detail td { overflow-wrap:anywhere; } .plan-code { font-family:Consolas, "Cascadia Mono", monospace; user-select:text; } .plan-diff td { font-weight:700; }
+  .sd-goal { padding:6px 12px 0; font-weight:700; overflow-wrap:anywhere; } .sd-name, .sd-tab { max-width:16em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .sd-name { align-self:center; font-weight:600; }
+  .sd-chips { display:flex; flex-wrap:wrap; gap:6px; padding:6px 12px; } .sd-chips:empty { display:none; } .sd-chips [aria-pressed="false"] { opacity:.55; text-decoration:line-through; }
+  .sd-list { padding:0 0 24px; } .sd-row { display:flex; align-items:center; gap:6px; padding-right:12px; } .sd-row:hover { background:var(--hover); }
+  .sd-main { flex:1; min-width:0; display:flex; gap:8px; padding:4px 12px; background:none; border:0; border-radius:0; color:var(--ink); text-align:left; white-space:normal; font-size:calc(13px * var(--ui-k, 1)); }
+  .sd-mark { flex:none; width:1em; text-align:center; } .sd-row.add .sd-mark { color:var(--good); } .sd-row.drop .sd-mark, .sd-row.risk .sd-mark { color:var(--bad); } .sd-row.change .sd-mark { color:var(--warn); }
+  .sd-kind { flex:none; min-width:7.5em; color:var(--muted); } .sd-text { min-width:0; overflow-wrap:anywhere; font-family:Consolas, "Cascadia Mono", monospace; } .sd-other { flex:none; }
+  @media (max-width:640px) { .sd-kind { min-width:0; } .sd-main { flex-wrap:wrap; } .plan-bar { width:36px; } }
+  @media (pointer:coarse) { .plan-tw { width:36px; min-height:40px; } .plan-name, .sd-main { min-height:40px; } .plan-top button, .sd-chips button, .sd-other, .pv-plan .sql-actions button, .pv-schema2 .sql-actions button, .pv-plan select, .pv-schema2 select { min-height:36px; } }

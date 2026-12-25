@@ -14,6 +14,7 @@ const FILES = [
   "js/parsers/json-tolerant-parser.js",
   "js/parsers/json-ast-transforms.js",
   "js/parsers/format-extras.js",
+  "js/parsers/log-payload-extract.js",
   "../one-editor/js/data/jsonpath-filter-expression.js",
   "../one-editor/js/data/jsonpath-subset-query.js",
   "js/parsers/markup-tolerant-parser.js",
@@ -36,10 +37,10 @@ const FILES = [
 ];
 
 const code = FILES.map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n")
-  + "\n;globalThis.M = { Detect, JsonTool, JsonAst, FormatExtras, JsonPath, MarkupTool, SqlFormat, Val, Convert, ExtraFormats, SqlExtra, TypeGen, JsonSchemaGen, SeqDiff, JsonDiff, DiffExtras, TableCmp, CsvExtras };";
+  + "\n;globalThis.M = { Detect, JsonTool, JsonAst, FormatExtras, JsonPath, MarkupTool, SqlFormat, Val, Convert, ExtraFormats, SqlExtra, TypeGen, JsonSchemaGen, SeqDiff, JsonDiff, DiffExtras, TableCmp, CsvExtras, LogPayload };";
 const ctx = vm.createContext({ console });
 vm.runInContext(code, ctx);
-const { Detect, JsonTool, JsonAst, FormatExtras, JsonPath, MarkupTool, SqlFormat, Val, Convert, DiffExtras, SeqDiff, JsonDiff, TableCmp, CsvExtras } = ctx.M;
+const { Detect, JsonTool, JsonAst, FormatExtras, JsonPath, MarkupTool, SqlFormat, Val, Convert, DiffExtras, SeqDiff, JsonDiff, TableCmp, CsvExtras, LogPayload } = ctx.M;
 const same = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
 
 test("format extras: stripEmpty, redact JSON/XML, unescape JSON string", () => {
@@ -183,4 +184,66 @@ test("diff extras: ignoreKeys, array order/key, JSON Patch, Unified diff, line m
 
   const cmp = TableCmp.compare({ cols: ["id", "qty"], rows: [["1", "10"], ["2", "20"]] }, { cols: ["id", "qty"], rows: [["1", "15"], ["3", "30"]] }, TableCmp.clean({ keys: ["id"] }));
   same(cmp.stats, { same: 0, diff: 1, left: 1, right: 1, pairs: 1, rowsL: 2, rowsR: 2, nullL: 0, nullR: 0, dupL: 0, dupR: 0 });
+});
+
+test("YAML numbers keep every digit, leading-zero codes stay text", () => {
+  const j = s => Convert.run(s, "yaml", "json", { indent: "" }).out;
+  assert.equal(j("id: 1234567890123456789\np: 1.10\nneg: -9007199254740993"), '{"id":1234567890123456789,"p":1.10,"neg":-9007199254740993}');
+  assert.equal(j("a: 0123\nb: 0.50\nc: 007.5"), '{"a":"0123","b":0.50,"c":"007.5"}');
+  assert.equal(j("a: 0x1F\nb: 0o17\nc: .5\nd: +3\ne: 1.\nf: 1e3\ng: .inf\nh: .nan\ni: -0x10"), '{"a":31,"b":15,"c":0.5,"d":3,"e":1,"f":1e3,"g":null,"h":null,"i":-16}');
+  assert.equal(j("1: a\n1.10: b\n? 12345678901234567890\n: c"), '{"1":"a","1.10":"b","12345678901234567890":"c"}');
+  assert.equal(j("s: \"0123\"\nt: 2026-12-25\nu: 1.2.3\nv: true\nw: ~"), '{"s":"0123","t":"2026-12-25","u":"1.2.3","v":true,"w":null}');
+  assert.equal(j("b: &x {n: 1.10}\nc:\n  <<: *x\n  m: 2"), j("b: {n: 1.10}\nc:\n  \"<<\": {n: 1.10}\n  m: 2"));
+  assert.equal(Convert.run("a: 0123", "yaml", "csv").notes.length, 1);
+});
+
+test("column stats read VN and EN numbers, flag the ones that fit both", () => {
+  const st = (vals, want) => { const s = CsvExtras.colStats(vals.map(v => [v]), 0, want); return [s.style, s.numCount, s.sum, s.ambiguous]; };
+  same(st(["1.234.567", "27.500", "1.234,5"]), ["vn", 3, 1263301.5, false]);
+  same(st(["1,234.50", "2"]), ["en", 2, 1236.5, false]);
+  same(st(["27.500", "10"]), ["en", 2, 37.5, true]);
+  same(st(["27.500", "10"], "vn"), ["vn", 2, 27510, false]);
+  same(st(["12,5", "-3", "abc", ""]), ["vn", 2, 9.5, false]);
+  same(st(["100", "007"]), ["en", 2, 107, false]);
+});
+
+test("schema: anyOf / oneOf / not / if, false schema, unchecked keywords are reported", () => {
+  const ok = (v, s) => FormatExtras.validateSchema(v, JSON.stringify(s)).valid;
+  const num = { type: "number" }, str = { type: "string" };
+  assert.equal(ok("x", { anyOf: [num] }), false);
+  assert.equal(ok("x", { anyOf: [num, str] }), true);
+  assert.equal(ok(5, { oneOf: [num, { minimum: 1 }] }), false);
+  assert.equal(ok(5, { oneOf: [num, str] }), true);
+  assert.equal(ok("x", { not: str }), false);
+  assert.equal(ok("x", { not: num }), true);
+  const cond = { if: { properties: { side: { const: "BUY" } } }, then: { required: ["cash"] }, else: { required: ["qty"] } };
+  assert.equal(ok({ side: "BUY" }, cond), false);
+  assert.equal(ok({ side: "SELL", qty: 1 }, cond), true);
+  assert.equal(ok({ x: 1 }, { properties: { x: false } }), false);
+  assert.equal(ok([1, 1], { uniqueItems: true }), false);
+  assert.equal(ok(0.3, { multipleOf: 0.1 }), true);
+  assert.equal(ok(7, { multipleOf: 2 }), false);
+  same(FormatExtras.validateSchema({ a: 1 }, '{"patternProperties":{"^a":{"type":"string"}},"additionalProperties":false}').unchecked, ["patternProperties"]);
+});
+
+test("log lines: payloads are taken out, line:col stay those of the source", () => {
+  const take = s => { const h = LogPayload.extract(s); return h && [h.kind, h.count, h.kind === "json" ? JsonTool.stringify(JsonTool.parse(h.text).ast, "") : h.text.trim(), h.broken]; };
+  same(take('2026-12-25 10:00:01 INFO [svc] payload={"id":1,"a":"x}"} done'), ["json", 1, '{"id":1,"a":"x}"}', false]);
+  same(take('[2026-12-25 10:00:01] [42] INFO {"id":1}\n[2026-12-25 10:00:02] INFO ids=[1,2] {}'), ["json", 2, '[{"id":1},[1,2]]', false]);
+  same(take('[INFO] sent {"a":1}'), ["json", 1, '{"a":1}', false]);
+  same(take('10:00:01 recv <m:Order id="1"><m:x/><m:q>2</m:q></m:Order> ok at java.<init>(A.java)'), ["xml", 1, '<m:Order id="1"><m:x/><m:q>2</m:q></m:Order>', false]);
+  same(take('2026-12-25 10:00:01 INFO body={"id":1,"b":[2'), ["json", 1, '{"id":1,"b":[2]}', true]);
+  const h = LogPayload.extract('2026-12-25 INFO start\n2026-12-25 INFO x={"a":1}');
+  same([h.line, h.col], [2, 19]);
+  for (const s of ['{"a":1}', '[1,2]', '["a","b"]', '[{"a":1}]', "[true, false]", '"a": {"b":1}', "<a>1</a>", "123\n{\"a\":1}", "true", "", "2026-12-25 INFO nothing here"]) assert.equal(LogPayload.extract(s), null, s);
+});
+
+test("log: payloads of the other type are counted once, nested ones are not", () => {
+  assert.equal(LogPayload.extract(`INFO {"a":"<b>1</b>"} <c>2</c> {"d":1} <e>3</e>`).other, 2);
+});
+
+test("detect: TOML that starts with a section is not JSON", () => {
+  for (const s of ["[srv]\nport=1", "[[item]]\nname = \"a\"", "[a.b]\n# c\nx = 1", "[a]\n[a.b]\nx = 1", "[srv] # main\nport = 1"]) assert.equal(Detect.data(s), "toml", s);
+  for (const s of ["[1]", '["a"]', "[1, 2]", "[\n1\n]", '[{"a":"x=1"}]', "[abc"]) assert.equal(Detect.data(s), "json", s);
+  assert.equal(Convert.run("[srv]\nport=1", "auto", "json", { indent: "" }).out, '{"srv":{"port":1}}');
 });

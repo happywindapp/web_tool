@@ -30,12 +30,18 @@ const ReviewCommon = (() => {
     return cache[code];
   }
 
-  function optionsList(q, onPick) {
+  // Giải thích có nhắc "phương án B"… thì giữ thứ tự gốc để chữ cái còn khớp màn hình.
+  const LETTER_REF = /(?:phương án|đáp án|lựa chọn|ý|câu|cả)\s+["“'(]?[A-F](?![\p{L}\p{N}])|(?<![\p{L}\p{N}])[A-F]\s+(?:đúng|sai|là đáp án)/iu;
+  const keepOrder = q => Boolean(q.fixed) || LETTER_REF.test(q.explain || "");
+
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function optionsList(q, onPick, order = [...q.options.keys()]) {
     const box = el("div", "opts");
-    q.options.forEach((text, o) => {
+    order.forEach((o, i) => {
       const b = el(onPick ? "button" : "div", "opt");
       if (onPick) { b.type = "button"; b.onclick = () => onPick(o, box); }
-      b.append(el("b", "", LETTERS[o]), el("span", "", text));
+      b.append(el("b", "", LETTERS[i]), el("span", "", q.options[o]));
       b.dataset.o = o;
       box.append(b);
     });
@@ -52,5 +58,5 @@ const ReviewCommon = (() => {
   }
 
   const explainBox = q => q.explain ? el("div", "explain", q.explain) : null;
-  return { el, slugsWithData, loadBank, optionsList, reveal, explainBox, codeOf: slug => slug.toUpperCase() };
+  return { el, LETTERS, keepOrder, shuffle, slugsWithData, loadBank, optionsList, reveal, explainBox, codeOf: slug => slug.toUpperCase() };
 })();

@@ -106,6 +106,7 @@ const SidePanels = (() => {
     nav.querySelectorAll("[data-side]").forEach(b => { b.onclick = () => toggle(b.dataset.side); });
     nav.querySelector('[data-act="settings"]').onclick = () => SettingsTab.open();
     nav.querySelector('[data-act="trash"]').onclick = () => TrashTab.open();
+    nav.querySelector('[data-act="guide"]').onclick = () => GuideTab.fromButton();
     nav.addEventListener("keydown", key);
     nav.addEventListener("focusin", e => { if (e.target.matches("button")) roving(e.target); });
     // The shared I18n translates title / placeholder only, not aria-label.

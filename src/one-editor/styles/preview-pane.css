@@ -16,6 +16,7 @@
   .pv-view.grab { cursor:grabbing; }
   .pv-stage { position:absolute; left:0; top:0; transform-origin:0 0; transform:translate(0, 0); }
   .pv-stage svg { display:block; }
+  .pv-scope { padding:4px 10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; background:color-mix(in srgb, var(--warn) 14%, transparent); border-bottom:1px solid var(--line); }
   .pv-note { padding:6px 10px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; border-top:1px solid var(--line); }
   .pv-err { margin:0; max-height:40%; overflow:auto; padding:8px 10px; font-size:calc(12px * var(--ui-k, 1)); white-space:pre-wrap; color:var(--bad); border-top:2px solid var(--bad);
             background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }

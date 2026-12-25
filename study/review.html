@@ -22,14 +22,14 @@
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", Arial, sans-serif; }
   header { background: #164e63; color: #ecfeff; }
   .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
-  .hero { padding: 20px 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .hero { padding-block: 20px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
   h1 { margin: 0; font-size: 26px; }
   header a { color: #ecfeff; font-weight: 600; text-decoration: none; }
   .tabs { background: var(--acc-soft); border-bottom: 1px solid var(--acc-line); padding: 10px 0; }
   .tabs .wrap { display: flex; gap: 8px; flex-wrap: wrap; }
   .tab { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--acc-line); background: var(--acc-soft); color: var(--title); font-weight: 650; text-decoration: none; }
   .tab.is-active { background: #164e63; border-color: #164e63; color: #ecfeff; }
-  main { padding: 18px 20px 40px; }
+  main.wrap { padding-block: 18px 40px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
   .q-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .q-no { font-weight: 700; color: var(--title); }
@@ -53,12 +53,15 @@
   button.main { background: #164e63; border-color: #164e63; color: #ecfeff; }
   button.sm { padding: 4px 10px; font-size: 13px; }
   button.lg, .btn.lg { padding: 10px 18px; font-size: 15px; }
+  .explain + button, .feedback + button { margin-top: 12px; }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
   .muted { color: var(--muted); }
   .bm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
   .bm-bar select { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--acc-line); background: var(--panel); color: var(--ink); font: inherit; }
   .bm-note { width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 14px/1.4 "Segoe UI", Arial, sans-serif; resize: vertical; }
   .bm-ans { margin: 4px 0 8px; }
+  .kb-hint { margin: 10px 0 0; font-size: 13px; }
+  @media (hover:none) { .kb-hint { display: none; } }
   button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
   @media print {
     header, .tabs, .no-print, .bm-btn { display: none !important; }
@@ -78,6 +81,7 @@
 <main class="wrap" id="root"></main>
 <script src="lib/study-progress-store.js"></script>
 <script src="lib/study-bookmarks.js"></script>
+<script src="lib/study-activity-log.js"></script>
 <script src="lib/study-review.js"></script>
 <script src="lib/study-review-wrong.js"></script>
 <script src="lib/study-review-bookmarks.js"></script>

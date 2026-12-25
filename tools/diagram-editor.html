@@ -157,9 +157,9 @@
   .pv-mm-svg { width:100%; height:100%; opacity:.85; pointer-events:none; }
   .pv-mm-vp { position:absolute; border:2px solid var(--acc); background:rgba(14, 116, 144, .18); border-radius:2px; pointer-events:none; }
   #stage .nav-hit { outline:3px solid #ea580c; outline-offset:3px; filter:drop-shadow(0 0 6px rgba(234, 88, 12, .55)); }
-  #stage svg.pv-focus-active g.node, #stage svg.pv-focus-active g.edge, #stage svg.pv-focus-active g.cluster,
-  #stage svg.pv-focus-active .edgePath, #stage svg.pv-focus-active .edgeLabel, #stage svg.pv-focus-active path.flowchart-link { opacity:.13; transition:opacity .15s; }
-  #stage svg.pv-focus-active .pv-focus-on { opacity:1 !important; }
+  #stage svg.pv-focus-active g.node, #stage svg.pv-focus-active g.edge, #stage svg.pv-focus-active g.cluster, #stage svg.pv-focus-active g.statediagram-cluster,
+  #stage svg.pv-focus-active .edgePath, #stage svg.pv-focus-active .edgeLabel, #stage svg.pv-focus-active [data-edge] { opacity:.13; transition:opacity .15s; }
+  #stage svg.pv-focus-active .pv-focus-on, #stage svg.pv-focus-active .pv-focus-on .edgeLabel { opacity:1 !important; }
   #stage g.sz-drillable { cursor:pointer; }
   #stage g.sz-drillable:hover { filter:brightness(1.06) drop-shadow(0 0 4px rgba(14, 116, 144, .5)); }
   #lblEdit.on, #btnFocus.on, #btnMinimap.on, #btnWrap.on { background:var(--acc); border-color:var(--acc); color:#fff; }
@@ -375,8 +375,9 @@
       <span class="sep"></span>
       <select id="pngScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
       <label class="chk" title="Xuất ảnh nền trong suốt (SVG & PNG)"><input id="chkTrans" type="checkbox"> Trong suốt</label>
-      <button id="btnPng" title="Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải PNG</button>
-      <button id="btnSvg" title="Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)">Tải SVG</button>
+      <label class="chk" title="Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài"><input id="chkMeta" type="checkbox"> Kèm mã</label>
+      <button id="btnPng" title="Tải ảnh PNG">Tải PNG</button>
+      <button id="btnSvg" title="Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)">Tải SVG</button>
       <button id="btnCopySvg" title="Chép mã SVG vào clipboard">Chép SVG</button>
       <button id="btnCopyPng" title="Chép ảnh PNG vào clipboard">Chép ảnh</button></div>
     <div id="view" tabindex="0"><div id="stage"></div></div>
@@ -387,6 +388,7 @@
     <button id="dioDl" title="Tải XML của sơ đồ"></button>
     <select id="dioScale" title="Độ phân giải PNG"><option value="1">PNG 1x</option><option value="2" selected>PNG 2x</option><option value="3">PNG 3x</option><option value="4">PNG 4x</option></select>
     <label class="chk" title="Xuất PNG nền trong suốt"><input id="dioTrans" type="checkbox"> Trong suốt</label>
+    <label class="chk" title="Nhúng mã nguồn vào SVG để mở lại được bằng draw.io — bỏ chọn khi gửi ảnh ra ngoài"><input id="dioMeta" type="checkbox"> Kèm mã</label>
     <button id="dioPng">Tải PNG</button>
     <button id="dioCopyPng">Chép ảnh</button>
     <button id="dioSvg">Tải SVG</button>
@@ -540,6 +542,7 @@ I18n.add({
   "Chưa có dữ liệu để lưu.": "Nothing to save yet.",
   "Tên bản lưu (lưu trong trình duyệt này):": "Name for this save (stored in this browser):",
   "✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn.": "✖ Could not save — browser storage is full or blocked.",
+  "Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?": "The list already holds {n} saves. Saving “{name}” deletes the oldest one, “{old}”. Continue?",
   "✔ Đã lưu “{name}”.": "✔ Saved “{name}”.",
   "Đã mở “{name}”.": "Opened “{name}”.",
   "Xoá “{name}” khỏi trình duyệt?": "Delete “{name}” from the browser?",
@@ -798,8 +801,6 @@ I18n.add({
   "Vừa khung (0)": "Fit to view (0)",
   "Xuất ảnh nền trong suốt (SVG & PNG)": "Export with transparent background (SVG & PNG)",
   "Trong suốt": "Transparent",
-  "Tải PNG (nhúng sẵn mã nguồn để kéo thả mở lại)": "Download PNG (embeds source so dropping it back reopens it)",
-  "Tải SVG (nhúng sẵn mã nguồn để kéo thả mở lại)": "Download SVG (embeds source so dropping it back reopens it)",
   "Chép mã SVG vào clipboard": "Copy SVG markup to clipboard",
   "Chép SVG": "Copy SVG",
   "Chép ảnh PNG vào clipboard": "Copy PNG image to clipboard",
@@ -888,7 +889,6 @@ I18n.add({
   "Dán link chia sẻ (của tool này hoặc mermaid.live, dạng …#pako:… hoặc …#enc:…):": "Paste a share link (from this tool or mermaid.live, like …#pako:… or …#enc:…):",
   "✖ Không thấy dữ liệu #pako: / #base64: / #enc: trong link.": "✖ No #pako: / #base64: / #enc: data found in the link.",
   "Đã chép kết quả vào clipboard.": "Result copied to clipboard.",
-  "✔ Đã chuyển SQL DDL sang DBML.": "✔ Converted SQL DDL to DBML.",
   "Không có view nào để xuất.": "No views to export.",
   "✔ Đã xuất {n} view vào file ZIP.": "✔ Exported {n} views into a ZIP file.",
   "✖ Không xuất được gói ZIP: {msg}": "✖ Could not export ZIP bundle: {msg}",
@@ -907,6 +907,22 @@ I18n.add({
   "Hai lần nhập không khớp.": "The two passwords do not match.",
   "“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.": "“{name}” is larger than 4 GB — not supported by this ZIP writer.",
   "ZIP lớn hơn 4 GB — chưa hỗ trợ.": "ZIP larger than 4 GB is not supported.",
+  "✔ Đã chuyển sang DBML: {t} bảng, {f} quan hệ.": "✔ Converted to DBML: {t} tables, {f} relationships.",
+  "⚠ Không chuyển được: {list}": "⚠ Not converted: {list}",
+  "Tab khác vừa sửa nháp này — bản của tab đó đã được cất vào Lịch sử.": "Another tab changed this draft — its version is now in History.",
+  "Ảnh / icon từ Internet bị chặn — tool không gọi mạng.": "Images / icons from the Internet are blocked — this tool makes no network calls.",
+  "Chưa vẽ {n} board con (layers / scenarios / steps): {list}": "{n} child boards (layers / scenarios / steps) are not drawn: {list}",
+  "bộ nhớ trình duyệt đầy hoặc bị chặn": "browser storage is full or blocked",
+  "✔ Đã nhập {n} sơ đồ mới. ⚠ Giữ nguyên {k} sơ đồ đang có vì mới hơn bản sao lưu.": "✔ Imported {n} new diagrams. ⚠ Kept {k} existing diagrams that are newer than the backup.",
+  "⚠ Đã nhập {n} sơ đồ; {m} sơ đồ không vào được vì danh sách đã đủ {max} bản.": "⚠ Imported {n} diagrams; {m} did not fit because the list already holds {max}.",
+  "Ảnh có kèm mã nguồn và chú thích — bỏ chọn “Kèm mã” trước khi gửi ra ngoài.": "The image carries the source and its comments — untick “Embed source” before sending it out.",
+  "Đã tải SVG.": "SVG downloaded.",
+  "Đã tải PNG.": "PNG downloaded.",
+  "Kèm mã": "Embed source",
+  "Tải ảnh PNG": "Download PNG image",
+  "Tải SVG (chữ là văn bản thật, mở được ở Inkscape và phần mềm khác)": "Download SVG (labels are real text, so Inkscape and other apps show them)",
+  "Nhúng mã nguồn (cả chú thích) vào ảnh để kéo thả mở lại — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source (comments included) so the image can be dropped back in — untick before sending the image out",
+  "Nhúng mã nguồn vào SVG để mở lại được bằng draw.io — bỏ chọn khi gửi ảnh ra ngoài": "Embed the source in the SVG so draw.io can reopen it — untick before sending the image out",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -996,7 +1012,7 @@ const Crypt = (() => {
   return { key, salt, seal, unseal, encodeLink, decodeLink, ask, b64u, unb64u, bad, ITER };
 })();
 // ZIP write / read with the browser's own deflate-raw streams (no library): UTF-8 names, stored or deflate; ZIP64 and encrypted entries are refused.
-const Zip = (() => {
+function zipFactory() {
   const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc32 = bytes => { let c = ~0; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
   const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -1065,7 +1081,8 @@ const Zip = (() => {
   }
 
   return { create, read, crc32 };
-})();
+}
+const Zip = zipFactory();
 // Myers O(ND) diff over two arrays (=== compare) → ops [{op:"eq"|"del"|"ins", a?, b?}]; null when edit distance > limit.
 const SeqDiff = (() => {
   function myers(a, b, limit) {
@@ -1277,9 +1294,8 @@ const UiSize = (() => {
   addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
   return { SIZES, get, set, onChange };
 })();
-// Named saves in localStorage (newest first, ≤ 30): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
+// Named saves in localStorage (newest first, ≤ SavedSessions.MAX, asks before the oldest one goes): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
 const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot, open, suggestName = () => "", isEmpty = p => !String(p.text || "").trim(), note, keep = () => {} }) => {
-  const MAX = 30;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let current = null;
   // Stored entries are only trusted after this shape check; the tool's open() still validates its own payload fields.
@@ -1298,8 +1314,10 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
     const name = prompt(T("Tên bản lưu (lưu trong trình duyệt này):"), current ? current.name : suggestName());
     if (!name || !name.trim()) return;
     const id = current && current.name === name.trim() ? current.id : Date.now().toString(36);
+    const rest = list().filter(a => a.id !== id), MAX = SavedSessions.MAX;
+    if (rest.length >= MAX && !confirm(T("Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?", { n: MAX, name: name.trim(), old: rest.at(-1).name }))) return;
     const entry = { id, name: name.trim().slice(0, 80), t: Date.now(), payload: p };
-    if (!store.set(key, [entry, ...list().filter(a => a.id !== id)].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
+    if (!store.set(key, [entry, ...rest].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
     current = entry;
     fill();
     note(T("✔ Đã lưu “{name}”.", { name: entry.name }), "good");
@@ -1328,6 +1346,7 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
   fill();
   return { fill, forget: () => { current = null; fill(); } };
 };
+SavedSessions.MAX = 30;
 // Phone portrait (phone-portrait-layout.css): .pane-switch buttons scroll the .pane-scroller right after them; data-pane-go jumps to a pane; ⋯ opens the header actions.
 const PhoneLayout = (() => {
   const switches = [...document.querySelectorAll(".pane-switch")];
@@ -1535,6 +1554,509 @@ const MdBlocks = (() => {
   return { extract, ALIAS };
 })();
 if (typeof module !== "undefined") module.exports = { MdBlocks };
+// SQL text → tokens { t: w(ord) q(uoted name) s(tring) n(umber) p(unctuation), v, u (upper-case word), a, b (offsets) } for PostgreSQL, SQL Server, MySQL, Oracle and SQLite scripts.
+const SqlDdlTokens = (() => {
+  const WORD = /[\p{L}_#@][\p{L}\p{N}_$#@]*/uy, NUM = /\d[\w.]*/y, DOLLAR = /\$\w*\$/y, ARRAY = /\[\s*\d*\s*\]/y;
+  const at = (re, s, i) => { re.lastIndex = i; return re.exec(s)?.[0] || ""; };
+
+  // Judged outside comments and strings: a backtick in a T-SQL remark must not switch the escape rules.
+  const isMysql = s => /`|\bENGINE\s*=|\bAUTO_INCREMENT\b|\bCOMMENT\s*=?\s*''/i.test(s.replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g, m => m[0] === "'" ? "''" : " "));
+
+  function tokenize(sql) {
+    const s = String(sql ?? ""), n = s.length, out = [], mysql = isMysql(s);
+    const push = (t, v, a, b, x) => out.push({ t, v, u: t === "w" ? v.toUpperCase() : "", a, b, ...x });
+    // Reads up to the closing quote; a doubled quote is a literal one, backslash escapes only where the dialect has them, or where \' is clearly not the end of the string.
+    const quoted = (i, end, slash) => {
+      let v = "";
+      for (; i < n; i++) {
+        if (!slash && end === "'" && s[i] === "\\" && s[i + 1] === "'" && /[\p{L}\p{N}]/u.test(s[i + 2] || "")) { v += "'"; i++; continue; }
+        if (slash && s[i] === "\\" && i + 1 < n) { const c = s[++i]; v += c === "n" ? "\n" : c === "t" ? "\t" : c === "r" ? "" : c; continue; }
+        if (s[i] === end) { if (s[i + 1] !== end) return [v, i + 1]; i++; }
+        v += s[i];
+      }
+      return [v, n];
+    };
+    for (let i = 0; i < n;) {
+      const c = s[i], a = i;
+      if (/\s/.test(c)) { i++; continue; }
+      if (s.startsWith("--", i) || (c === "#" && mysql)) { const e = s.indexOf("\n", i); i = e < 0 ? n : e; continue; }
+      if (s.startsWith("/*", i)) { const e = s.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; continue; }
+      const prefix = /[NEB]/i.test(c) && s[i + 1] === "'" ? 1 : 0;
+      if (c === "'" || prefix) { const [v, e] = quoted(i + prefix + 1, "'", mysql || /e/i.test(c)); push("s", v, a, i = e); continue; }
+      if (c === '"' || c === "`") { const [v, e] = quoted(i + 1, c, false); push("q", v, a, i = e, { dq: c === '"' }); continue; }
+      if (c === "$") { const tag = at(DOLLAR, s, i), e = tag ? s.indexOf(tag, i + tag.length) : -1; if (e >= 0) { push("s", s.slice(i + tag.length, e), a, i = e + tag.length); continue; } }
+      if (c === "[") {
+        const arr = out.length && out.at(-1).b === i ? at(ARRAY, s, i) : "";
+        if (arr) { push("p", "[]", a, i += arr.length); continue; }
+        const [v, e] = quoted(i + 1, "]", false); push("q", v, a, i = e); continue;
+      }
+      const num = at(NUM, s, i); if (num) { push("n", num, a, i += num.length); continue; }
+      const word = at(WORD, s, i); if (word) { push("w", word, a, i += word.length); continue; }
+      const p = s.startsWith("::", i) ? "::" : c; push("p", p, a, i += p.length);
+    }
+    return out;
+  }
+  return { tokenize };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlTokens };
+// Token helpers + one column definition / one table constraint of a CREATE / ALTER TABLE statement (k = token list, ranges are [from, to)).
+const SqlDdlColumn = (() => {
+  const is = (tok, ...words) => !!tok && tok.t === "w" && words.includes(tok.u);
+  const punct = (tok, v) => !!tok && tok.t === "p" && tok.v === v;
+  const isName = tok => !!tok && (tok.t === "w" || tok.t === "q");
+  const seek = (k, from, to, ...words) => { for (let i = from; i < to; i++) if (is(k[i], ...words)) return i; return -1; };
+  const raw = (k, src, from, to) => to > from ? src.slice(k[from].a, k[to - 1].b).replace(/\s+/g, " ") : "";
+
+  // Index just past the ")" that closes the "(" at i.
+  function closeAt(k, i) { let d = 0; for (; i < k.length; i++) { if (punct(k[i], "(")) d++; else if (punct(k[i], ")") && --d === 0) return i + 1; } return k.length; }
+  function split(k, from, to) {
+    const out = []; let a = from;
+    for (let i = from; i < to; i++) { if (punct(k[i], "(")) { i = Math.min(closeAt(k, i), to) - 1; continue; } if (punct(k[i], ",")) { out.push([a, i]); a = i + 1; } }
+    if (a < to) out.push([a, to]);
+    return out;
+  }
+  // [db.][schema.]name → { name, schema, end }
+  function nameAt(k, i) {
+    const parts = [];
+    while (isName(k[i])) { parts.push(k[i].v); i++; if (!punct(k[i], ".")) break; while (punct(k[i], ".")) i++; }
+    return { name: parts.at(-1) || "", schema: parts.at(-2) || "", end: i };
+  }
+  // One index item [a, b): end of its column or expression, then what PostgreSQL may write after it (collation, operator class, order of NULLs).
+  function item(k, src, a, b) {
+    let e = b, nulls = "", desc = false;
+    if (is(k[e - 2], "NULLS") && is(k[e - 1], "FIRST", "LAST")) { nulls = k[e - 1].u; e -= 2; }
+    if (e - a > 1 && is(k[e - 1], "ASC", "DESC")) desc = is(k[--e], "DESC");
+    let c = punct(k[a], "(") ? closeAt(k, a) : nameAt(k, a).end;
+    if (!punct(k[a], "(") && punct(k[c], "(")) c = closeAt(k, c);
+    if (c <= a || c > e || !k.slice(c, e).every(x => isName(x) || punct(x, "."))) c = e;
+    return { end: c, desc, ops: raw(k, src, c, e), nulls: nulls && nulls !== (desc ? "FIRST" : "LAST") ? nulls : "" };
+  }
+  // Column list of a key / index: names, or { expr } for a functional index.
+  const columns = (k, src, from, to) => split(k, from, to).map(([a, b]) =>
+    isName(k[a]) && !(punct(k[a + 1], "(") && k[a + 2]?.t !== "n") && !punct(k[a + 1], "::") ? k[a].v : { expr: raw(k, src, a, item(k, src, a, b).end).replace(/^\((.*)\)$/, "$1") });
+  // INCLUDE / WHERE after the column list, up to the storage options.
+  function indexTail(k, src, from, to) {
+    const top = (i, ...words) => { for (; i < to; i++) { if (punct(k[i], "(")) { i = closeAt(k, i) - 1; continue; } if (is(k[i], ...words)) return i; } return -1; };
+    const w = top(from, "WHERE"), inc = top(from, "INCLUDE"), stop = w < 0 ? -1 : top(w + 1, "WITH", "ON", "TABLESPACE");
+    return { ...(w >= 0 && { where: raw(k, src, w + 1, stop < 0 ? to : stop) }), ...(inc >= 0 && { include: columns(k, src, inc + 2, closeAt(k, inc + 1) - 1) }) };
+  }
+  const clustering = (k, from, to) => seek(k, from, to, "NONCLUSTERED") >= 0 ? false : seek(k, from, to, "CLUSTERED") >= 0 ? true : undefined;
+
+  const NORMAL = [[/^national char(?:acter)? varying/i, "nvarchar"], [/^char(?:acter)? varying/i, "varchar"], [/^character\b/i, "char"],
+    [/^timestamp(\(\d+\))? with time zone$/i, "timestamptz$1"], [/^timestamp(\(\d+\))? without time zone$/i, "timestamp$1"], [/^time(\(\d+\))? with time zone$/i, "timetz$1"], [/^time(\(\d+\))? without time zone$/i, "time$1"]];
+  const SECOND = { DOUBLE: ["PRECISION"], CHARACTER: ["VARYING"], CHAR: ["VARYING"], BIT: ["VARYING"], LONG: ["RAW", "VARCHAR"], NATIONAL: ["CHARACTER", "CHAR", "VARCHAR"] };
+
+  function typeAt(k, src, i, to) {
+    const n = nameAt(k, i), first = k[n.end - 1];
+    let type = n.name, e = n.end, last = first;
+    while (e < to && last.t === "w" && SECOND[last.u] && is(k[e], ...SECOND[last.u])) { last = k[e]; type += " " + last.v; e++; }
+    let list = null;
+    if (e < to && punct(k[e], "(")) {
+      const c = closeAt(k, e);
+      if (/^(?:enum|set)$/i.test(type)) list = k.slice(e + 1, c - 1).filter(x => x.t === "s").map(x => x.v);
+      type += k.slice(e, c).map((x, j, l) => (j && x.t !== "p" && l[j - 1].t !== "p" ? " " : "") + src.slice(x.a, x.b)).join(""); e = c;
+    }
+    if (is(k[e], "WITH", "WITHOUT") && (is(k[e + 1], "TIME") || (is(k[e + 1], "LOCAL") && is(k[e + 2], "TIME")))) { const c = e + (is(k[e + 1], "LOCAL") ? 4 : 3); type += " " + raw(k, src, e, Math.min(c, to)); e = Math.min(c, to); }
+    if (is(first, "INTERVAL")) while (e < to && is(k[e], "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TO")) e = punct(k[e + 1], "(") ? closeAt(k, e + 1) : e + 1;
+    while (e < to && is(k[e], "UNSIGNED", "SIGNED", "ZEROFILL")) { if (!is(k[e], "SIGNED")) type += " " + k[e].v; e++; }
+    while (e < to && punct(k[e], "[]")) { type += "[]"; e++; }
+    for (const [re, to2] of NORMAL) if (re.test(type)) { type = type.replace(re, (m, p1) => to2.replace("$1", typeof p1 === "string" ? p1 : "")); break; }
+    return { type, schema: n.schema, exact: first.t === "q" && !!first.dq, list: /^enum/i.test(type) ? list : null, end: e };
+  }
+
+  const STOP = ["NOT", "NULL", "CONSTRAINT", "PRIMARY", "UNIQUE", "REFERENCES", "CHECK", "COMMENT", "COLLATE", "GENERATED", "ON", "IDENTITY", "AUTO_INCREMENT", "AUTOINCREMENT", "ENABLE", "DISABLE", "FOR", "WITH", "AS"];
+  // DEFAULT value from i → { def: { kind, v } | null, auto, end }
+  function defaultAt(k, src, i, to) {
+    if (is(k[i], "NEXT") && is(k[i + 1], "VALUE")) { const end = Math.min(nameAt(k, i + 3).end, to); return { def: null, auto: true, seq: raw(k, src, i, end), end }; }
+    let e = punct(k[i], "(") ? closeAt(k, i) : i + 1;
+    while (e < to && !is(k[e], ...STOP)) e = punct(k[e], "(") ? closeAt(k, e) : e + 1;
+    let a = i, b = Math.min(e, to);
+    while (b - a > 2 && punct(k[a], "(") && closeAt(k, a) === b) { a++; b--; }
+    const text = raw(k, src, a, b), x = k[a], casts = i => { while (i < b && punct(k[i], "::")) i = typeAt(k, src, i + 1, b).end; return i; }, one = casts(a + 1) === b;
+    if (/^(?:nextval\s*\(|next value for\b)/i.test(text) || /\.nextval$/i.test(text)) return { def: null, auto: true, seq: text, end: Math.min(e, to) };
+    const def = one && (x.t === "s" || (x.t === "q" && x.dq)) ? { kind: "string", v: x.v }
+      : one && x.t === "n" ? { kind: "number", v: x.v } : b - a === 2 && punct(x, "-") && k[a + 1].t === "n" ? { kind: "number", v: "-" + k[a + 1].v }
+      : one && is(x, "TRUE", "FALSE", "NULL") ? { kind: "word", v: x.v.toLowerCase() } : { kind: "expr", v: text };
+    return { def, auto: false, end: Math.min(e, to) };
+  }
+
+  function actions(k, from, to) {
+    const out = {};
+    for (let i = from; i < to - 2; i++) if (is(k[i], "ON") && is(k[i + 1], "DELETE", "UPDATE")) {
+      const v = is(k[i + 2], "SET", "NO") ? `${k[i + 2].u} ${k[i + 3]?.u || ""}`.trim() : k[i + 2].u;
+      if (["CASCADE", "RESTRICT", "SET NULL", "SET DEFAULT", "NO ACTION"].includes(v)) out[k[i + 1].u === "DELETE" ? "onDelete" : "onUpdate"] = v.toLowerCase();
+    }
+    const late = seek(k, from, to, "DEFERRABLE");
+    if (late >= 0 && !is(k[late - 1], "NOT")) out.defer = is(k[late + 1], "INITIALLY") && is(k[late + 2], "DEFERRED") ? "DEFERRABLE INITIALLY DEFERRED" : "DEFERRABLE";
+    return out;
+  }
+  // REFERENCES at i → { to: {schema, name}, toCols, onDelete, onUpdate, end }
+  function references(k, src, i, to) {
+    const n = nameAt(k, i + 1), open = punct(k[n.end], "("), end = open ? closeAt(k, n.end) : n.end;
+    return { toSchema: n.schema, toTable: n.name, toCols: open ? columns(k, src, n.end + 1, end - 1).filter(c => typeof c === "string") : [], ...actions(k, end, to), end };
+  }
+
+  // → { name, type, notNull, … , refs?, checks } ; a definition without a type (SQLite) is "any".
+  function column(k, src, from, to) {
+    const c = { name: k[from].v, exact: k[from].t === "q", at: k[from].a, type: "any", notNull: false, pk: false, uk: false }, extra = { ref: null, lost: [], names: {} };
+    let i = from + 1, given = "";
+    if (is(k[i], "AS")) return { col: { ...c, type: "computed", calc: true, expr: raw(k, src, i + 1, to) }, ...extra };
+    if (i < to && isName(k[i]) && !is(k[i], ...STOP.filter(w => w !== "AS"))) { const t = typeAt(k, src, i, to); c.type = t.type; if (t.schema) c.typeSchema = t.schema; if (t.exact) c.typeExact = true; if (t.list) c.enum = t.list; i = t.end; }
+    if (/^(?:big|small)?serial\d?$/i.test(c.type)) c.auto = c.notNull = true;
+    while (i < to) {
+      const x = k[i], y = k[i + 1];
+      if (is(x, "NOT") && is(y, "NULL")) { c.notNull = true; i += 2; }
+      else if (is(x, "PRIMARY")) { c.pk = c.notNull = true; extra.names.pk = given; extra.clustered = clustering(k, i + 2, i + 3); i += 2; }
+      else if (is(x, "UNIQUE")) { c.uk = true; extra.names.uk = given; extra.ukClustered = clustering(k, i + 1, i + 2); i += is(y, "KEY") ? 2 : 1; }
+      else if (is(x, "CONSTRAINT")) { given = y?.v || ""; i += 2; continue; }
+      else if (is(x, "DEFAULT") && !is(y, "ON")) { const d = defaultAt(k, src, i + 1, to); if (d.auto) { c.auto = true; if (d.seq) c.seq = d.seq; } else if (d.def) c.def = d.def; i = d.end; }
+      else if (is(x, "IDENTITY", "AUTO_INCREMENT", "AUTOINCREMENT")) { c.auto = true; if (is(x, "IDENTITY")) c.notNull = true; const e = punct(y, "(") ? closeAt(k, i + 1) : i + 1; if (e > i + 3) c.seed = raw(k, src, i + 2, e - 1); i = e; }
+      else if (is(x, "GENERATED")) { const j = seek(k, i + 1, to, "AS"); if (j < 0) { i++; continue; } if (is(k[j + 1], "IDENTITY")) { c.auto = c.notNull = true; if (is(y, "ALWAYS")) c.always = true; } else { c.calc = true; c.expr = raw(k, src, j + 1, punct(k[j + 1], "(") ? closeAt(k, j + 1) : to); } i = j + 2; }
+      else if (is(x, "AS") && punct(y, "(")) { c.calc = true; i = closeAt(k, i + 1); }
+      else if (is(x, "REFERENCES")) { extra.ref = { ...references(k, src, i, to), name: given }; i = extra.ref.end; }
+      else if (is(x, "CHECK") && punct(y, "(")) { const e = closeAt(k, i + 1), m = /^\(+\s*[["`]?[\w$]+[\]"`]?\s+IN\s*\(([^)]*)\)/i.exec(raw(k, src, i + 1, e)); if (m) c.in = m[1]; extra.lost.push("CHECK"); i = e; }
+      else if (is(x, "COMMENT") && (y?.t === "s" || y?.dq)) { c.note = y.v; i += 2; }
+      else if (is(x, "ON") && is(y, "UPDATE", "DELETE")) { if (/^(?:CURRENT_TIMESTAMP|NOW)$/.test(k[i + 2]?.u)) extra.lost.push("ON UPDATE CURRENT_TIMESTAMP"); i += is(k[i + 2], "SET", "NO") ? 4 : 3; }
+      else if (is(x, "COLLATE")) { const e = nameAt(k, i + 1).end; c.collate = raw(k, src, i + 1, e); i = e; }
+      else i = punct(x, "(") ? closeAt(k, i) : i + 1;
+      if (!is(x, "NOT", "NULL")) given = "";
+    }
+    return { col: c, ...extra };
+  }
+
+  // KEY | INDEX | FULLTEXT | SPATIAL [name] [USING x] ( … ) — anything else is a column that happens to have that name.
+  function inlineIndex(k, src, i, to) {
+    const special = is(k[i], "FULLTEXT", "SPATIAL");
+    let j = i + 1, name = "";
+    if (special && is(k[j], "KEY", "INDEX")) j++;
+    if (isName(k[j]) && !is(k[j], "USING")) name = k[j++].v;
+    const flags = j;
+    while (is(k[j], "UNIQUE", "CLUSTERED", "NONCLUSTERED")) j++;
+    const unique = seek(k, flags, j, "UNIQUE") >= 0, clustered = clustering(k, flags, j);
+    if (is(k[j], "USING")) j += 2;
+    if (j >= to || !punct(k[j], "(") || ["n", "s"].includes(k[j + 1]?.t) || is(k[j + 1], "MAX")) return null;
+    if (special) return { kind: "skip", what: `${k[i].u} INDEX ${name}`.trim() };
+    const end = closeAt(k, j) - 1, prefix = split(k, j + 1, end).filter(([a]) => punct(k[a + 1], "(") && k[a + 2]?.t === "n").map(([a]) => `${k[a].v}(${k[a + 2].v})`);
+    const more = indexTail(k, src, end + 1, to);
+    if (more.where && unique) more.partialUnique = true;
+    return { kind: "index", name, unique: unique && !more.where, cols: columns(k, src, j + 1, end), prefix, more: { ...more, ...(clustered && { clustered }) } };
+  }
+
+  // Table-level constraint / inline index in [from, to), or null when it is a column definition.
+  function constraint(k, src, from, to) {
+    let i = from, name = "";
+    if (is(k[i], "CONSTRAINT")) { i++; if (!is(k[i], "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "DEFAULT")) name = k[i++]?.v || ""; }
+    const open = j => { while (j < to && !punct(k[j], "(")) j++; return j; };
+    const list = j => columns(k, src, j + 1, closeAt(k, j) - 1), plain = l => l.filter(c => typeof c === "string");
+    if (is(k[i], "PRIMARY") && is(k[i + 1], "KEY")) return { kind: "pk", name, clustered: clustering(k, i, open(i)), cols: plain(list(open(i))) };
+    if (is(k[i], "UNIQUE")) { const j = open(i); return j < to ? { kind: "unique", name: name || (isName(k[j - 1]) && !is(k[j - 1], "UNIQUE", "KEY", "INDEX", "CLUSTERED", "NONCLUSTERED", "DISTINCT") ? k[j - 1].v : ""), clustered: clustering(k, i, j), cols: list(j) } : null; }
+    if (is(k[i], "FOREIGN") && is(k[i + 1], "KEY")) { const j = open(i), r = seek(k, j + 1, to, "REFERENCES"); return r < 0 ? { kind: "skip", what: "FOREIGN KEY" } : { kind: "fk", name, cols: plain(list(j)), ...references(k, src, r, to) }; }
+    if (is(k[i], "CHECK") && punct(k[i + 1], "(")) return { kind: "skip", what: "CHECK" };
+    if (is(k[i], "EXCLUDE")) return { kind: "skip", what: "EXCLUDE" };
+    if (is(k[i], "DEFAULT")) { const d = defaultAt(k, src, i + 1, to), f = seek(k, d.end, to, "FOR"); return f < 0 ? { kind: "skip", what: "DEFAULT" } : { kind: "default", col: k[f + 1]?.v, def: d.def, auto: d.auto, seq: d.seq }; }
+    if (is(k[i], "KEY", "INDEX", "FULLTEXT", "SPATIAL")) return inlineIndex(k, src, i, to);
+    return name ? { kind: "skip", what: "CONSTRAINT " + name } : null;
+  }
+
+  return { is, punct, seek, isName, raw, closeAt, split, nameAt, columns, item, indexTail, defaultAt, column, constraint };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlColumn };
+// Whole DDL script (pg_dump, SSMS, mysqldump, Oracle, SQLite) → { tables, fks, enums, skipped }: CREATE TABLE / INDEX / TYPE, ALTER TABLE, comments. skipped lists what was read but not kept, never silently.
+const SqlDdlScript = (() => {
+  const { is, punct, seek, isName, raw, closeAt, split, nameAt, columns, item: indexItem, indexTail, defaultAt, column, constraint } = SqlDdlColumn;
+  const FLAGS = ["GLOBAL", "LOCAL", "TEMP", "TEMPORARY", "UNLOGGED", "EXTERNAL", "FOREIGN", "PRIVATE", "UNIQUE", "CLUSTERED", "NONCLUSTERED", "BITMAP", "FULLTEXT", "SPATIAL", "OR", "REPLACE", "ALTER", "EDITIONABLE", "NONEDITIONABLE", "FORCE", "MATERIALIZED"];
+  const OTHERS = ["VIEW", "TRIGGER", "FUNCTION", "PROCEDURE", "PROC", "PACKAGE", "DOMAIN", "EVENT", "SYNONYM"];
+  const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+  function parse(sql) {
+    // Offsets stay those of the text given.
+    const blank = m => m.replace(/[^\n]/g, " ");
+    // Rows of a pg_dump COPY block hold unbalanced quotes; the Down half of a goose / sql-migrate file would undo the Up half.
+    const src = String(sql ?? "").replace(/^COPY\s[^;]*\bFROM\s+stdin\b[^;]*;[\s\S]*?^\\\.$/gim, blank).replace(/^[ \t]*--[ \t]*\+(?:goose|migrate)[ \t]+Down\b[\s\S]*?(?=^[ \t]*--[ \t]*\+(?:goose|migrate)[ \t]+Up\b|(?![\s\S]))/gim, blank), k = SqlDdlTokens.tokenize(src), tables = [], fks = [], enums = [], skipped = new Map();
+    const skip = what => skipped.set(what, (skipped.get(what) || 0) + 1);
+    const byName = new Map(), low = v => String(v).toLowerCase(), named = name => byName.get(low(name)) || [];
+    const register = t => byName.set(low(t.name), [...named(t.name), t]), forget = t => byName.set(low(t.name), named(t.name).filter(x => x !== t));
+    const find = (schema, name) => { const hit = named(name); return hit.find(t => same(t.schema, schema)) || (schema && hit.some(t => t.schema) ? null : hit[0]) || null; };
+    const colOf = (t, name) => t.cols.find(c => same(c.name, name));
+
+    function add(t, kind, x) {
+      if (kind === "pk") { t.pk = { name: x.name || "", ...(x.clustered === false && { clustered: false }), cols: x.cols.map(n => colOf(t, n)?.name || n) }; x.cols.forEach(n => { const c = colOf(t, n); if (c) c.pk = c.notNull = true; else skip(`PRIMARY KEY (${n})`); }); }
+      else if (kind === "unique") { const names = x.cols.filter(c => typeof c === "string").map(n => colOf(t, n)?.name || n); if (names.length !== x.cols.length) t.indexes.push({ ...x, unique: true }); else { t.uks.push(names); t.uniques.push({ name: x.name || "", cols: names, ...(x.clustered && { clustered: true }) }); if (names.length === 1 && colOf(t, names[0])) colOf(t, names[0]).uk = true; } }
+      else if (kind === "index") { t.indexes.push({ name: x.name, cols: x.cols, unique: !!x.unique, ...x.more }); (x.prefix || []).forEach(p => skip("INDEX … " + p)); }
+      else if (kind === "fk") fks.push({ from: t, name: x.name || "", cols: x.cols, toSchema: x.toSchema, toTable: x.toTable, toCols: x.toCols, onDelete: x.onDelete, onUpdate: x.onUpdate, defer: x.defer });
+      else if (kind === "default") { const c = colOf(t, x.col); if (c) { if (x.auto) { c.auto = true; if (x.seq) c.seq = x.seq; } else c.def = x.def; } }
+      else if (kind === "skip") skip(x.what);
+    }
+    function item(t, from, to) {
+      const x = constraint(k, src, from, to);
+      if (x) return add(t, x.kind, x);
+      if (is(k[from], "LIKE")) return skip("LIKE " + nameAt(k, from + 1).name);
+      if (is(k[from], "PERIOD") && is(k[from + 1], "FOR")) return;
+      if (!isName(k[from])) return;
+      const d = column(k, src, from, to), old = colOf(t, d.col.name);
+      if (old && old.name !== d.col.name) skip(`${t.name}: ${old.name} / ${d.col.name}`);
+      if (old) Object.assign(old, d.col, { pk: old.pk || d.col.pk, uk: old.uk || d.col.uk }); else t.cols.push(d.col);
+      if (d.ref) add(t, "fk", { cols: [d.col.name], ...d.ref });
+      if (d.col.pk) t.pk = { name: d.names.pk || "", ...(d.clustered === false && { clustered: false }), cols: [d.col.name] };
+      if (d.col.uk) { t.uks.push([d.col.name]); t.uniques.push({ name: d.names.uk || "", cols: [d.col.name], ...(d.ukClustered && { clustered: true }) }); }
+      d.lost.forEach(skip);
+    }
+    // End of the statement that starts before j: ";", GO, or the start of the next one.
+    function stmtEnd(j) {
+      for (; j < k.length; j++) {
+        if (punct(k[j], "(")) { j = closeAt(k, j) - 1; continue; }
+        if (punct(k[j], ";") || is(k[j], "GO", "CREATE", "EXEC", "EXECUTE", "INSERT")) return j;
+        if (is(k[j], "ALTER") && is(k[j + 1], "TABLE", "DATABASE", "SCHEMA", "SEQUENCE")) return j;
+        if (is(k[j], "COMMENT") && is(k[j + 1], "ON")) return j;
+      }
+      return j;
+    }
+
+    function createTable(j, temp) {
+      while (is(k[j], "IF", "NOT", "EXISTS")) j++;
+      const n = nameAt(k, j);
+      if (!punct(k[n.end], "(")) { const e = stmtEnd(n.end); skip(is(k[n.end], "PARTITION") ? "PARTITION " + n.name : "CREATE TABLE " + n.name + " AS …"); return e; }
+      const close = closeAt(k, n.end), end = stmtEnd(close);
+      if (n.name.startsWith("#") || temp) { skip("TEMP TABLE " + n.name); return end; }
+      const plain = s => /^(?:dbo|public)?$/i.test(s) ? "" : s;
+      if (named(n.name).some(x => same(plain(x.schema), plain(n.schema)))) { skip(`CREATE TABLE ${n.name} ×2`); return end; }
+      if (is(k[close], "PARTITION") && is(k[close + 1], "BY")) skip(`CREATE TABLE ${n.name} PARTITION BY`);
+      if (is(k[close], "INHERITS")) skip("INHERITS " + nameAt(k, close + 2).name);
+      const t = { name: n.name, schema: n.schema, exact: k[n.end - 1].t === "q", at: k[j].a, cols: [], pk: null, uks: [], uniques: [], indexes: [] };
+      for (const [a, b] of split(k, n.end + 1, close - 1)) item(t, a, b);
+      const c = seek(k, close, end, "COMMENT"), v = c < 0 ? null : k[punct(k[c + 1], "=") ? c + 2 : c + 1];
+      if (v && (v.t === "s" || v.dq)) t.note = v.v;
+      if (t.cols.length) { tables.push(t); register(t); } else skip("CREATE TABLE " + n.name);
+      return end;
+    }
+
+    // Renames (to = new name) or removes (to = null) a column everywhere the script already used it.
+    function moveCol(t, name, to, exact) {
+      const swap = list => to === null ? list : list.map(c => typeof c === "string" && same(c, name) ? to : c), uses = list => list.some(c => typeof c === "string" && same(c, name));
+      const c = colOf(t, name);
+      if (!c) return skip(`ALTER TABLE ${t.name} ${to === null ? "DROP" : "RENAME"} COLUMN ${name}`);
+      if (to === null) t.cols.splice(t.cols.indexOf(c), 1); else { c.name = to; c.exact = !!exact; }
+      if (t.pk && uses(t.pk.cols)) t.pk = to === null ? null : { ...t.pk, cols: swap(t.pk.cols) };
+      t.uniques = t.uniques.filter(g => to !== null || !uses(g.cols)).map(g => ({ ...g, cols: swap(g.cols) }));
+      t.uks = t.uks.filter(g => to !== null || !uses(g)).map(swap);
+      t.indexes = t.indexes.filter(x => to !== null || !uses(x.cols)).map(x => ({ ...x, cols: swap(x.cols) }));
+      for (let i = fks.length; i--;) {
+        const own = fks[i].from === t, far = find(fks[i].toSchema || fks[i].from.schema, fks[i].toTable) === t;
+        if (to === null && ((own && uses(fks[i].cols)) || (far && uses(fks[i].toCols)))) { fks.splice(i, 1); continue; }
+        if (own) fks[i].cols = swap(fks[i].cols);
+        if (far) fks[i].toCols = swap(fks[i].toCols);
+      }
+    }
+    function dropTable(j) {
+      const end = stmtEnd(j);
+      if (is(k[j], "IF")) j += 2;
+      for (const [a] of split(k, j, end)) {
+        const n = nameAt(k, a), t = find(n.schema, n.name);
+        if (t) { tables.splice(tables.indexOf(t), 1); forget(t); for (let i = fks.length; i--;) if (fks[i].from === t) fks.splice(i, 1); }
+      }
+      return end;
+    }
+    // Statements without ";" (T-SQL): the ALTER also ends where another statement starts.
+    function alterEnd(j) {
+      const end = stmtEnd(j), OBJECTS = ["TABLE", "VIEW", "INDEX", "PROCEDURE", "PROC", "FUNCTION", "TRIGGER", "SEQUENCE", "SCHEMA", "DATABASE", "TYPE"];
+      for (let i = j + 1; i < end; i++) {
+        if (punct(k[i], "(")) { i = closeAt(k, i) - 1; continue; }
+        const p = k[i - 1];
+        if (punct(p, ",") || is(p, "ON", "ADD", "COLUMN", "DROP", "ALTER", "MODIFY", "CHANGE", "CONSTRAINT", "PARTITION", "INDEX", "KEY", "TO", "RENAME")) continue;
+        if (is(k[i], "UPDATE", "DELETE", "SELECT", "PRINT", "DECLARE", "BEGIN", "END", "ELSE", "IF", "MERGE", "RAISERROR", "THROW", "RETURN", "WHILE", "COMMIT", "GRANT", "TRUNCATE")) return i;
+        if (is(k[i], "DROP") && is(k[i + 1], ...OBJECTS)) return i;
+        if (is(k[i], "SET") && (/^@/.test(k[i + 1]?.v) || is(k[i + 1], "ANSI_NULLS", "ANSI_PADDING", "ANSI_WARNINGS", "QUOTED_IDENTIFIER", "IDENTITY_INSERT", "NOCOUNT", "XACT_ABORT", "ARITHABORT"))) return i;
+      }
+      return end;
+    }
+
+    // Storage, ownership and trigger options: nothing a diagram would show.
+    const QUIET = ["OWNER", "SET", "ENABLE", "DISABLE", "VALIDATE", "CONVERT", "ORDER", "DEFAULT", "CHARACTER", "CHARSET", "COLLATE", "ENGINE", "REPLICA", "CLUSTER", "ATTACH", "DETACH", "NO", "FORCE", "SWITCH", "REBUILD", "CHECK", "NOCHECK", "RESET", "WITHOUT", "AUTO_INCREMENT", "ALGORITHM", "LOCK", "ROW_FORMAT", "NOT"];
+    const VERBS = ["ADD", "ALTER", "MODIFY", "CHANGE", "DROP", "RENAME"];
+
+    function alterColumn(t, verb, x, y) {
+      const c = colOf(t, k[x]?.v), at = verb === "CHANGE" ? x + 1 : x, [p, q] = [k[x + 1], k[x + 2]];
+      if (!c) return skip(`ALTER TABLE ${t.name} ${verb} ${k[x]?.v ?? ""}`);
+      const retype = from => { const d = column(k, src, from, y).col; delete c.enum; delete c.typeSchema; delete c.typeExact; for (const key of ["type", "typeSchema", "typeExact", "enum"]) if (key in d) c[key] = d[key]; };
+      if (verb === "ALTER") {
+        if (is(p, "SET") && is(q, "DEFAULT")) { const d = defaultAt(k, src, x + 3, y); if (d.auto) { c.auto = true; if (d.seq) c.seq = d.seq; } else c.def = d.def; return; }
+        if (is(p, "DROP")) { if (is(q, "DEFAULT")) delete c.def; else if (is(q, "NOT")) c.notNull = c.pk; else if (is(q, "IDENTITY")) c.auto = false; return; }
+        if (is(p, "SET") && is(q, "NOT")) { c.notNull = true; return; }
+        if (is(p, "TYPE")) return retype(x + 1);
+        if (is(p, "SET") && is(q, "DATA")) return retype(x + 3);
+        if (is(p, "ADD") && is(q, "GENERATED")) { c.auto = true; if (is(k[x + 3], "ALWAYS")) c.always = true; return; }
+        if (is(p, "SET", "RESET", "ADD")) return;
+      }
+      if (y - at < 2) return;
+      const d = column(k, src, at, y).col;
+      if (verb === "CHANGE" && !same(d.name, c.name)) moveCol(t, c.name, d.name, d.exact);
+      if (d.type === "any") { d.type = c.type; if (c.enum) d.enum = c.enum; } else { delete c.enum; delete c.typeSchema; delete c.typeExact; }
+      Object.assign(c, d, { name: verb === "CHANGE" ? d.name : c.name, exact: c.exact, at: c.at, pk: c.pk, uk: c.uk, auto: c.auto || d.auto, notNull: c.pk || d.notNull });
+    }
+
+    function alterTable(j) {
+      while (is(k[j], "IF", "EXISTS", "ONLY")) j++;
+      const n = nameAt(k, j), end = alterEnd(n.end), t = find(n.schema, n.name);
+      let from = n.end, last = "";
+      if (is(k[from], "WITH")) from += 2;
+      for (const [a0, b] of split(k, from, end)) {
+        let a = a0, verb = is(k[a], ...VERBS) ? k[a++].u : "";
+        // T-SQL: "ADD a int, b int" and "DROP COLUMN a, b" name the verb once.
+        if (!verb && last === "ADD" && (is(k[a], "CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN") || (is(k[a], "CHECK", "DEFAULT") && !punct(k[a + 1], "=")) || (isName(k[a]) && isName(k[a + 1]) && !is(k[a], ...QUIET, "COMMENT")))) verb = "ADD";
+        if (!verb && last === "DROP" && isName(k[a]) && b - a === 1) verb = "DROP";
+        if (!verb && is(k[a], "COMMENT") && t) { const v = k[punct(k[a + 1], "=") ? a + 2 : a + 1]; if (v?.t === "s" || v?.dq) t.note = v.v; continue; }
+        last = verb;
+        if (!verb) { if (isName(k[a]) && !is(k[a], ...QUIET)) skip(`ALTER TABLE ${n.name} ${k[a].v}`); continue; }
+        if (!t) { skip("ALTER TABLE " + n.name); continue; }
+        const column1 = is(k[a], "COLUMN"); if (column1) a++;
+        while (is(k[a], "IF", "NOT", "EXISTS")) a++;
+        if (is(k[a], "PARTITION")) continue;
+        if (verb === "DROP") {
+          if (!column1 && is(k[a], "CONSTRAINT", "INDEX", "KEY", "PRIMARY", "FOREIGN", "CHECK")) { skip(`ALTER TABLE ${n.name} DROP ${k[a].u}`); last = ""; }
+          else for (const [x] of punct(k[a], "(") ? split(k, a + 1, closeAt(k, a) - 1) : [[a]]) if (isName(k[x])) moveCol(t, k[x].v, null);
+          continue;
+        }
+        if (verb === "RENAME") {
+          if (is(k[a], "TO", "AS")) { const to = nameAt(k, a + 1).name; for (const f of fks) if (find(f.toSchema || f.from.schema, f.toTable) === t) f.toTable = to; forget(t); t.name = to; t.exact = k[a + 1]?.t === "q"; register(t); }
+          else if (is(k[a + 1], "TO") && k[a + 2]) moveCol(t, k[a].v, k[a + 2].v, k[a + 2].t === "q");
+          continue;
+        }
+        for (const [x, y] of punct(k[a], "(") ? split(k, a + 1, closeAt(k, a) - 1) : [[a, b]]) if (verb === "ADD") item(t, x, y); else alterColumn(t, verb, x, y);
+      }
+      return end;
+    }
+
+    function createIndex(j, unique, clustered) {
+      while (is(k[j], "CONCURRENTLY", "IF", "NOT", "EXISTS")) j++;
+      const name = is(k[j], "ON") ? "" : nameAt(k, j).name, on = is(k[j], "ON") ? j : nameAt(k, j).end;
+      if (!is(k[on], "ON")) return stmtEnd(j);
+      const n = nameAt(k, is(k[on + 1], "ONLY") ? on + 2 : on + 1), t = find(n.schema, n.name);
+      let o = n.end, using = ""; if (is(k[o], "USING")) { using = String(k[o + 1]?.v || "").toLowerCase(); o += 2; }
+      const end = stmtEnd(o);
+      if (!t || !punct(k[o], "(")) { skip("INDEX " + name); return end; }
+      // A partial index is unique only for some rows, DBML cannot say so.
+      const close = closeAt(k, o), partial = seek(k, close, end, "WHERE") >= 0;
+      if (partial) skip(`INDEX ${name} WHERE …`);
+      if (seek(k, close, end, "INCLUDE") >= 0) skip(`INDEX ${name} INCLUDE …`);
+      const items = split(k, o + 1, close - 1).map(([a, b]) => indexItem(k, src, a, b)), any = key => items.some(x => x[key]) && { [key]: items.map(x => x[key]) };
+      const more = { ...indexTail(k, src, close, end), ...(partial && { partialUnique: unique }), ...any("desc"), ...any("ops"), ...any("nulls"), ...(using && using !== "btree" && { using }), ...(clustered && { clustered }) };
+      add(t, "index", { name, unique: unique && !partial, cols: columns(k, src, o + 1, close - 1), more });
+      return end;
+    }
+
+    // COMMENT ON TABLE / COLUMN … IS '…'
+    function comment(j) {
+      const end = stmtEnd(j + 1), kind = k[j]?.u, text = k[end - 1];
+      if (text?.t !== "s") return end;
+      if (kind === "TABLE") { const n = nameAt(k, j + 1), t = find(n.schema, n.name); if (t) t.note = text.v; }
+      if (kind === "COLUMN") { const path = k.slice(j + 1, end).filter(isName).filter(x => !is(x, "IS")).map(x => x.v), c = path.length > 1 && find(path.at(-3) || "", path.at(-2)); if (c && colOf(c, path.at(-1))) colOf(c, path.at(-1)).note = text.v; }
+      return end;
+    }
+    // SQL Server: sp_addextendedproperty MS_Description
+    function extended(j) {
+      const end = stmtEnd(j), args = {}, list = [];
+      for (const [a, b] of split(k, j, end)) { const own = /^@/.test(k[a].v) && punct(k[a + 1], "="), v = k[own ? a + 2 : a], text = v?.t === "s" ? v.v : ""; if (own) args[k[a].v.toLowerCase()] = text; else list.push(text); }
+      const g = (key, i) => args[key] ?? list[i];
+      if (g("@name", 0) !== "MS_Description" || !same(g("@level1type", 4), "TABLE")) return end;
+      const t = find(g("@level0name", 3) || "", g("@level1name", 5)), col = g("@level2name", 7), c = t && col && colOf(t, col);
+      if (c) c.note = g("@value", 1); else if (t && !col && !g("@level2type", 6)) t.note = g("@value", 1); else skip("sp_addextendedproperty");
+      return end;
+    }
+
+    for (let i = 0; i < k.length;) {
+      if (is(k[i], "CREATE")) {
+        let j = i + 1; const flags = new Set();
+        while (is(k[j], ...FLAGS)) flags.add(k[j++].u);
+        if (is(k[j], "TABLE")) i = createTable(j + 1, flags.has("TEMP") || flags.has("TEMPORARY"));
+        else if (is(k[j], "INDEX")) i = createIndex(j + 1, flags.has("UNIQUE"), flags.has("CLUSTERED"));
+        else if (k.slice(j, j + 3).some(x => is(x, "INDEX")) && is(k[j], "COLUMNSTORE", "PRIMARY", "XML")) { const x = seek(k, j, j + 3, "INDEX"); skip(`${raw(k, src, j, x)} INDEX ${nameAt(k, x + 1).name}`); i = stmtEnd(x); }
+        else if (is(k[j], "TYPE")) { const n = nameAt(k, j + 1), o = n.end + 2; if (is(k[n.end + 1], "ENUM") && punct(k[o], "(")) enums.push({ name: n.name, schema: n.schema, ...(k[n.end - 1].t === "q" && { exact: true }), values: k.slice(o, closeAt(k, o)).filter(x => x.t === "s").map(x => x.v) }); else skip("TYPE " + n.name); i = stmtEnd(n.end); }
+        else {
+          // MySQL writes DEFINER = … / ALGORITHM = … / SQL SECURITY … first.
+          const what = is(k[j], ...OTHERS) ? k[j] : is(k[j], "DEFINER", "ALGORITHM", "SQL") ? k.slice(j, j + 16).find(x => is(x, ...OTHERS)) : null;
+          if (what) skip(what.u === "PROC" ? "PROCEDURE" : what.u);
+          i = j + 1;
+        }
+        i = Math.max(i, j);
+      } else if (is(k[i], "ALTER") && is(k[i + 1], "TABLE")) i = alterTable(i + 2);
+      else if (is(k[i], "DROP") && is(k[i + 1], "TABLE")) i = dropTable(i + 2);
+      else if (is(k[i], "COMMENT") && is(k[i + 1], "ON")) i = comment(i + 2);
+      else if (is(k[i], "EXEC", "EXECUTE")) { const n = nameAt(k, i + 1); i = same(n.name, "sp_addextendedproperty") ? extended(n.end) : Math.max(n.end, i + 1); }
+      else i++;
+    }
+
+    const out = [];
+    for (const f of fks) {
+      const to = find(f.toSchema || f.from.schema, f.toTable) || (f.toSchema ? null : named(f.toTable)[0]);
+      const pk = to ? to.cols.filter(c => c.pk).map(c => c.name) : [];
+      const toCols = (f.toCols.length ? f.toCols : pk.length ? pk : ["id"]).map(n => (to && colOf(to, n)?.name) || n), cols = f.cols.map(n => colOf(f.from, n)?.name || n);
+      out.push({ name: f.name, fromTable: f.from.name, fromSchema: f.from.schema, fromCol: cols[0], fromCols: cols, toTable: to?.name || f.toTable, toSchema: to ? to.schema : f.toSchema, toCol: toCols[0], toCols, ...(to ? {} : { outside: true }), ...(f.onDelete && { onDelete: f.onDelete }), ...(f.onUpdate && { onUpdate: f.onUpdate }), ...(f.defer && { defer: f.defer }) });
+      cols.forEach(n => { const c = colOf(f.from, n); if (c) c.fk = true; });
+    }
+    for (const t of tables) for (const c of t.cols) c.fk = !!c.fk;
+    return { tables, fks: out, enums, skipped: [...skipped].map(([w, n]) => n > 1 ? `${w} ×${n}` : w) };
+  }
+  return { parse };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlScript };
+// Parsed SQL DDL (SqlDdlScript) → DBML text; dropped lists what DBML could not take (e.g. a foreign key to a table that is not in the script).
+const SqlDdlToDbml = (() => {
+  const RESERVED = new Set(["note", "indexes", "ref", "table", "enum", "project", "tablegroup", "checks", "as"]);
+  const id = s => /^[A-Za-z_]\w*$/.test(s) && !RESERVED.has(s.toLowerCase()) ? s : `"${String(s).replace(/"/g, "'")}"`;
+  const str = s => `'${String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\s*\r?\n\s*/g, " ")}'`;
+  const tick = s => "`" + String(s).replace(/`/g, "'") + "`";
+  const DEFAULT_SCHEMA = /^(?:|dbo|public)$/i;
+
+  function write(schema) {
+    const dropped = [], lines = [], enumNames = new Set(), all = schema.enums || [];
+    // Schema names stay only when the script really has more than one.
+    const seen = new Set(schema.tables.map(t => DEFAULT_SCHEMA.test(t.schema || "") ? "" : t.schema.toLowerCase())), many = seen.size > 1;
+    const full = (s, name) => many && !DEFAULT_SCHEMA.test(s || "") ? `${id(s)}.${id(name)}` : id(name);
+
+    const addEnum = (name, values) => { enumNames.add(name.toLowerCase()); lines.push(`Enum ${id(name)} {`, ...[...new Set(values)].map(v => "  " + (/^[A-Za-z_]\w*$/.test(v) ? v : `"${v.replace(/"/g, "'")}"`)), "}", ""); };
+    const low = s => String(s || "").toLowerCase(), twins = e => all.some(x => x !== e && low(x.name) === low(e.name) && low(x.schema) !== low(e.schema) && x.values.join("\n") !== e.values.join("\n"));
+    const enumName = e => twins(e) && e.schema ? `${e.schema}_${e.name}` : e.name;
+    for (const e of all) if (e.values.length && !enumNames.has(low(enumName(e)))) addEnum(enumName(e), e.values);
+
+    const typeOf = (t, c) => {
+      if (c.enum?.length) { const name = `${t.name}_${c.name}`; if (!enumNames.has(name.toLowerCase())) addEnum(name, c.enum); return id(name); }
+      const named = all.filter(e => low(e.name) === low(c.type)), known = named.find(e => low(e.schema) === low(c.typeSchema)) || named[0];
+      if (known) return id(enumName(known));
+      const type = (c.typeExact ? c.type : c.type.replace(/'[^']*'|[^']+/g, m => m[0] === "'" ? m : m.toLowerCase())).replace(/^(big|small)?serial\d?$/, (m, k) => (k || "") + "int");
+      return /^[a-z_]\w*(?:\((?:\d+|max)(?:,-?\d+)?\))?$/.test(type) ? type : `"${type.replace(/"/g, "'")}"`;
+    };
+    const defOf = d => d.kind === "string" ? str(d.v) : d.kind === "expr" ? tick(d.v) : d.v;
+
+    for (const t of schema.tables) {
+      const body = [];
+      for (const c of t.cols) {
+        if (c.calc) dropped.push(`${t.name}.${c.name} = …`);
+        const attrs = [c.pk && "pk", c.auto && "increment", c.notNull && !c.pk && "not null", c.uk && !c.pk && "unique", c.def && `default: ${defOf(c.def)}`, c.note && `note: ${str(c.note)}`].filter(Boolean);
+        body.push(`  ${id(c.name)} ${typeOf(t, c)}${attrs.length ? ` [${attrs.join(", ")}]` : ""}`);
+      }
+      const own = new Set(t.cols.map(c => c.name)), groups = [...(t.uks || []).filter(g => g.length > 1).map(g => ({ cols: g, unique: true })), ...(t.indexes || [])];
+      const idx = groups.filter(x => x.cols.length && x.cols.every(c => typeof c !== "string" || own.has(c)));
+      for (const x of groups) if (!idx.includes(x)) dropped.push(`INDEX ${t.name}(${x.cols.map(c => c.expr || c).join(", ")})`);
+      if (idx.length) body.push("", "  indexes {", ...idx.map(x => {
+        const cols = x.cols.map(c => typeof c === "string" ? id(c) : tick(c.expr)), set = [x.unique && "unique", x.name && `name: ${str(x.name)}`].filter(Boolean);
+        return `    ${cols.length > 1 ? `(${cols.join(", ")})` : cols[0]}${set.length ? ` [${set.join(", ")}]` : ""}`;
+      }), "  }");
+      if (t.note) body.push("", `  Note: ${str(t.note)}`);
+      lines.push(`Table ${full(t.schema, t.name)} {`, ...body, "}", "");
+    }
+
+    const refs = new Set();
+    for (const f of schema.fks) {
+      if (f.outside || !f.fromCols.length || f.fromCols.length !== f.toCols.length) { dropped.push(`FK ${f.fromTable}(${f.fromCols.join(", ")}) → ${f.toTable}`); continue; }
+      const end = (s, t, cols) => `${full(s, t)}.${cols.length > 1 ? `(${cols.map(id).join(", ")})` : id(cols[0])}`;
+      const set = [f.onDelete && `delete: ${f.onDelete}`, f.onUpdate && `update: ${f.onUpdate}`].filter(Boolean);
+      refs.add(`Ref: ${end(f.fromSchema, f.fromTable, f.fromCols)} > ${end(f.toSchema, f.toTable, f.toCols)}${set.length ? ` [${set.join(", ")}]` : ""}`);
+    }
+    return { text: [...lines, ...refs].join("\n").trim() + "\n", dropped };
+  }
+  return { write };
+})();
+if (typeof module !== "undefined") module.exports = { SqlDdlToDbml };
 // Pure DBML AST ↔ SQL DDL (PostgreSQL / MySQL / SQL Server) and DBML AST → Mermaid erDiagram.
 const DbmlSql = (() => {
   const qId = (s, d) => d === "mysql" ? `\`${s}\`` : d === "mssql" ? `[${s}]` : `"${s}"`;
@@ -1542,11 +2064,15 @@ const DbmlSql = (() => {
   const fullRef = (ep, d) => ep.schemaName && ep.schemaName !== "public" ? `${qId(ep.schemaName, d)}.${qId(ep.tableName, d)}` : qId(ep.tableName, d);
 
   function mapType(raw, d, inc) {
-    const t = String(raw || "varchar").trim(), lo = t.toLowerCase();
+    const own = String(raw || "varchar").trim();
+    // UNSIGNED and int(11) exist only in MySQL.
+    const t = d === "mysql" ? own : own.replace(/\s+unsigned$/i, "").replace(/^((?:big|small|tiny)?int)\(\d+\)$/i, "$1"), lo = t.toLowerCase();
     if (inc) {
-      if (d === "postgres") return /bigint/i.test(lo) ? "BIGSERIAL" : "SERIAL";
-      if (d === "mssql") return (/bigint/i.test(lo) ? "BIGINT" : "INT") + " IDENTITY(1,1)";
-      return (/bigint/i.test(lo) ? "BIGINT" : "INT") + " AUTO_INCREMENT";
+      // The key keeps its own width, otherwise foreign keys to it no longer match.
+      const size = /^big/.test(lo) ? "BIG" : /^small/.test(lo) ? "SMALL" : "";
+      if (d === "postgres") return size + "SERIAL";
+      if (d === "mssql") return (/^(?:tinyint$|numeric|decimal)/.test(lo) ? t.toUpperCase() : size + "INT") + " IDENTITY(1,1)";
+      return (/^(?:tiny|small|medium|big)?int/.test(lo) ? t.toUpperCase() : size + "INT") + " AUTO_INCREMENT";
     }
     if (d === "mssql") {
       if (lo === "boolean" || lo === "bool") return "BIT";
@@ -1565,9 +2091,12 @@ const DbmlSql = (() => {
     return t;
   }
 
-  function defVal(v) {
+  // MySQL reads a backslash in a string as an escape.
+  const quote = (s, d) => `'${(d === "mysql" ? String(s).replace(/\\/g, "\\\\") : String(s)).replace(/'/g, "''")}'`;
+
+  function defVal(v, d) {
     if (!v) return "";
-    if (v.type === "string") return `'${String(v.value).replace(/'/g, "''")}'`;
+    if (v.type === "string") return quote(v.value, d);
     if (v.type === "expression") return `(${v.value})`;
     return String(v.value);
   }
@@ -1580,23 +2109,31 @@ const DbmlSql = (() => {
       if (d === "postgres") out.push(`CREATE TYPE ${qId(e.name, d)} AS ENUM (${e.values.map(v => `'${v.name.replace(/'/g, "''")}'`).join(", ")});`);
     }
     if (out.length) out.push("");
+    const lit = s => quote(s, d), noteOf = x => String(x?.note?.value ?? "").replace(/\s+/g, " ").trim(), notes = [];
+    const typeSql = (f, inc) => {
+      const tn = f.type?.type_name || "varchar", ev = enums.get(tn);
+      if (!ev && d === "postgres" && enums.has(tn.replace(/\[\]$/, ""))) return qId(tn.slice(0, -2), d) + "[]";
+      return ev ? (d === "mysql" ? `ENUM(${ev.map(lit).join(", ")})` : d === "mssql" ? "NVARCHAR(64)" : qId(tn, d)) : mapType(tn, d, inc);
+    };
+    const property = (t, col, v) => `EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N${lit(v)}, @level0type=N'SCHEMA', @level0name=N${lit(t.schemaName && t.schemaName !== "public" ? t.schemaName : "dbo")}, @level1type=N'TABLE', @level1name=N${lit(t.name)}${col ? `, @level2type=N'COLUMN', @level2name=N${lit(col)}` : ""};`;
+    const comment = (t, col, v) => { if (v && d === "postgres") notes.push(`COMMENT ON ${col ? "COLUMN" : "TABLE"} ${fullName(t, d)}${col ? "." + qId(col, d) : ""} IS ${lit(v)};`); else if (v && d === "mssql") notes.push(property(t, col, v)); };
 
     for (const t of db.tables || []) {
       const pks = t.fields.filter(f => f.pk).map(f => f.name), multiPk = pks.length > 1;
       const lines = t.fields.map(f => {
-        const tn = f.type?.type_name || "varchar", ev = enums.get(tn);
-        let typeSql = ev ? (d === "mysql" ? `ENUM(${ev.map(v => `'${v.replace(/'/g, "''")}'`).join(", ")})` : d === "mssql" ? "NVARCHAR(64)" : qId(tn, d))
-          : mapType(tn, d, f.increment);
-        const parts = [`  ${qId(f.name, d)} ${typeSql}`];
+        const ev = enums.get(f.type?.type_name), note = noteOf(f), parts = [`  ${qId(f.name, d)} ${typeSql(f, f.increment)}`];
+        comment(t, f.name, note);
         if (f.pk && !multiPk) parts.push("PRIMARY KEY");
         if (f.not_null && !f.pk) parts.push("NOT NULL");
         if (f.unique && !f.pk) parts.push("UNIQUE");
-        if (f.dbdefault) parts.push(`DEFAULT ${defVal(f.dbdefault)}`);
-        if (ev && d === "mssql") parts.push(`CHECK (${qId(f.name, d)} IN (${ev.map(v => `'${v.replace(/'/g, "''")}'`).join(", ")}))`);
+        if (f.dbdefault) parts.push(`DEFAULT ${defVal(f.dbdefault, d)}`);
+        if (ev && d === "mssql") parts.push(`CHECK (${qId(f.name, d)} IN (${ev.map(lit).join(", ")}))`);
+        if (note && d === "mysql") parts.push(`COMMENT ${lit(note)}`);
         return parts.join(" ");
       });
       if (multiPk) lines.push(`  PRIMARY KEY (${pks.map(c => qId(c, d)).join(", ")})`);
-      out.push(`CREATE TABLE ${fullName(t, d)} (\n${lines.join(",\n")}\n);`);
+      comment(t, "", noteOf(t));
+      out.push(`CREATE TABLE ${fullName(t, d)} (\n${lines.join(",\n")}\n)${d === "mysql" && noteOf(t) ? ` COMMENT=${lit(noteOf(t))}` : ""};`);
       for (const idx of t.indexes || []) {
         const cols = (idx.columns || []).map(c => c.type === "expression" ? `(${c.value})` : qId(c.value, d)).join(", ");
         if (!cols || idx.pk) continue;
@@ -1606,7 +2143,9 @@ const DbmlSql = (() => {
       out.push("");
     }
 
+    const used = new Set((db.tables || []).map(t => t.name.toLowerCase()));
     for (const r of db.refs || []) {
+      if (r.endpoints.every(e => e.relation === "*")) { out.push(...junction(r, used)); continue; }
       const fromIdx = r.endpoints[0].relation === "*" || r.endpoints[1].relation !== "*" ? 0 : 1;
       const a = r.endpoints[fromIdx], b = r.endpoints[1 - fromIdx];
       const onDel = r.onDelete ? ` ON DELETE ${r.onDelete.toUpperCase()}` : "";
@@ -1614,7 +2153,24 @@ const DbmlSql = (() => {
       const fkName = `fk_${a.tableName}_${a.fieldNames.join("_")}`;
       out.push(`ALTER TABLE ${fullRef(a, d)} ADD CONSTRAINT ${qId(fkName, d)} FOREIGN KEY (${a.fieldNames.map(c => qId(c, d)).join(", ")}) REFERENCES ${fullRef(b, d)} (${b.fieldNames.map(c => qId(c, d)).join(", ")})${onDel}${onUpd};`);
     }
+    if (notes.length) out.push("", ...notes);
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+
+    // Many-to-many has no foreign key of its own: a junction table holds one to each side.
+    function junction(r, names) {
+      const [a, b] = r.endpoints, base = `${a.tableName}_${b.tableName}`;
+      let name = base; for (let i = 2; names.has(name.toLowerCase()); i++) name = `${base}_${i}`;
+      names.add(name.toLowerCase());
+      const sides = [a, b].map((e, i) => {
+        const t = db.tables.find(x => x.name === e.tableName && (x.schemaName || "public") === (e.schemaName || "public"));
+        return { e, cols: e.fieldNames.map(n => ({ name: `${e.tableName}_${n}${i && a.tableName === b.tableName ? "_2" : ""}`, type: typeSql(t?.fields.find(f => f.name === n) || {}, false).replace(/^(big|small)?serial$/i, (m, size) => (size || "") + "int") })) };
+      });
+      const onSet = `${r.onDelete ? ` ON DELETE ${r.onDelete.toUpperCase()}` : ""}${r.onUpdate ? ` ON UPDATE ${r.onUpdate.toUpperCase()}` : ""}`;
+      const all = sides.flatMap(s => s.cols), q = list => list.map(c => qId(c, d)).join(", ");
+      return [`CREATE TABLE ${fullName({ schemaName: a.schemaName, name }, d)} (`,
+        [...all.map(c => `  ${qId(c.name, d)} ${c.type} NOT NULL`), `  PRIMARY KEY (${q(all.map(c => c.name))})`,
+          ...sides.map(s => `  FOREIGN KEY (${q(s.cols.map(c => c.name))}) REFERENCES ${fullRef(s.e, d)} (${q(s.e.fieldNames)})${onSet}`)].join(",\n"), ");", ""];
+    }
   }
 
   function toMermaidEr(db) {
@@ -1646,82 +2202,79 @@ const DbmlSql = (() => {
     return out.join("\n") + "\n";
   }
 
-  const unq = s => s.trim().replace(/^[`"\[]|[`"\]]$/g, "").replace(/^.*\./, "").replace(/^[`"\[]|[`"\]]$/g, "");
-  function splitTop(body) {
-    const out = []; let cur = "", depth = 0, q = "";
-    for (let i = 0; i < body.length; i++) {
-      const c = body[i];
-      if (q) { cur += c; if (c === q && body[i - 1] !== "\\") q = ""; continue; }
-      if (c === "'" || c === '"' || c === "`") { q = c; cur += c; }
-      else if (c === "(") { depth++; cur += c; }
-      else if (c === ")") { depth = Math.max(0, depth - 1); cur += c; }
-      else if (c === "," && depth === 0) { if (cur.trim()) out.push(cur.trim()); cur = ""; }
-      else cur += c;
+  // → { dbml, tables, refs, skipped }: skipped names everything of the script that has no DBML counterpart.
+  function importSql(sql) {
+    const schema = SqlDdlScript.parse(sql);
+    if (!schema.tables.length) throw new Error(T("Không tìm thấy câu lệnh CREATE TABLE hợp lệ trong SQL."));
+    const { text, dropped } = SqlDdlToDbml.write(schema);
+    return { dbml: text, tables: schema.tables.length, refs: schema.fks.length - schema.fks.filter(f => f.outside).length, skipped: [...schema.skipped, ...dropped] };
+  }
+  const fromSql = sql => importSql(sql).dbml;
+
+  return { toSql, fromSql, importSql, toMermaidEr };
+})();
+if (typeof module !== "undefined") module.exports = { DbmlSql };
+// Mermaid labels are HTML inside <foreignObject>, which Inkscape, librsvg and other viewers drop: redraw them as <text>, line by line, where the browser laid them out.
+const SvgPlainText = (() => {
+  const NS = "http://www.w3.org/2000/svg", RICH = "img,svg,math,table,ul,ol,pre,input";
+  let pen = null;
+  const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const num = n => String(Math.round(n * 100) / 100);
+
+  function ascent(cs) {
+    pen ??= document.createElement("canvas").getContext("2d");
+    pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    return pen.measureText("Hg").fontBoundingBoxAscent;
+  }
+  // Runs of one text node that sit on the same visual line.
+  function runs(node) {
+    const out = [], range = document.createRange(), text = node.data;
+    const add = (a, b, glued) => {
+      range.setStart(node, a); range.setEnd(node, b);
+      const r = range.getBoundingClientRect(), last = out.at(-1), s = text.slice(a, b);
+      if (!r.width) return;
+      if (last && Math.abs(last.top - r.top) < 2) { last.text += (glued ? "" : " ") + s; last.right = r.right; }
+      else out.push({ text: s, left: r.left, right: r.right, top: r.top });
+    };
+    for (const m of text.matchAll(/\S+/g)) {
+      range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+      if (range.getClientRects().length < 2) add(m.index, m.index + m[0].length, false);
+      else { let i = m.index; for (const ch of m[0]) { add(i, i + ch.length, i > m.index); i += ch.length; } }
     }
-    if (cur.trim()) out.push(cur.trim());
     return out;
   }
 
-  function fromSql(sql) {
-    const clean = String(sql || "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/--[^\n]*/g, "");
-    const tables = [], refs = [], idx = new Map();
-    const ctRe = /CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"[\w.\]]+)\s*\(/gi;
-    let m;
-    while ((m = ctRe.exec(clean))) {
-      const tName = unq(m[1]);
-      let pos = ctRe.lastIndex, depth = 1, q = "";
-      while (pos < clean.length && depth > 0) {
-        const c = clean[pos++];
-        if (q) { if (c === q && clean[pos - 2] !== "\\") q = ""; continue; }
-        if (c === "'" || c === '"' || c === "`") q = c;
-        else if (c === "(") depth++;
-        else if (c === ")") depth--;
-      }
-      const body = clean.slice(ctRe.lastIndex, pos - 1);
-      const cols = [], pkCols = new Set();
-      for (const item of splitTop(body)) {
-        const pkM = /^(?:CONSTRAINT\s+\S+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)/i.exec(item);
-        if (pkM) { pkM[1].split(",").forEach(c => pkCols.add(unq(c))); continue; }
-        const fkM = /^(?:CONSTRAINT\s+\S+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([`"[\w.\]]+)\s*\(([^)]+)\)/i.exec(item);
-        if (fkM) {
-          const fc = fkM[1].split(",").map(unq), tc = fkM[3].split(",").map(unq), rt = unq(fkM[2]);
-          fc.forEach((c, i) => refs.push(`Ref: ${tName}.${c} > ${rt}.${tc[i] || tc[0]}`));
-          continue;
-        }
-        if (/^(?:CONSTRAINT|UNIQUE|CHECK|INDEX|KEY|FULLTEXT|SPATIAL)\b/i.test(item)) continue;
-        const colM = /^([`"[\w\]]+)\s+([A-Za-z_]\w*(?:\s*\([^)]*\))?)(.*)$/is.exec(item);
-        if (!colM) continue;
-        const name = unq(colM[1]), type = colM[2].replace(/\s+/g, ""), rest = colM[3] || "";
-        const attrs = [];
-        if (/\bPRIMARY\s+KEY\b/i.test(rest)) attrs.push("pk");
-        if (/\b(?:AUTO_INCREMENT|IDENTITY|SERIAL|BIGSERIAL)\b/i.test(rest) || /^(?:BIG)?SERIAL$/i.test(type)) attrs.push("increment");
-        if (/\bNOT\s+NULL\b/i.test(rest) && !attrs.includes("pk")) attrs.push("not null");
-        if (/\bUNIQUE\b/i.test(rest) && !attrs.includes("pk")) attrs.push("unique");
-        const defM = /\bDEFAULT\s+('(?:''|[^'])*'|\([^)]+\)|[^\s,]+)/i.exec(rest);
-        if (defM) attrs.push(`default: ${/^'/.test(defM[1]) ? defM[1] : /^\(/.test(defM[1]) ? "`" + defM[1].slice(1, -1) + "`" : defM[1]}`);
-        const refM = /\bREFERENCES\s+([`"[\w.\]]+)\s*\(([^)]+)\)/i.exec(rest);
-        if (refM) refs.push(`Ref: ${tName}.${name} > ${unq(refM[1])}.${unq(refM[2])}`);
-        cols.push({ name, type: /^(?:BIG)?SERIAL$/i.test(type) ? (/^BIG/i.test(type) ? "bigint" : "int") : type.toLowerCase(), attrs });
-      }
-      for (const col of cols) if (pkCols.has(col.name) && !col.attrs.includes("pk")) col.attrs.unshift("pk");
-      if (cols.length) { tables.push({ name: tName, cols }); idx.set(tName, true); }
-      ctRe.lastIndex = pos;
+  function redraw(fo) {
+    if (fo.querySelector(RICH)) return null;
+    if (!fo.textContent.trim()) return mk("g", {});
+    const box = fo.getBoundingClientRect(), w = fo.width.baseVal.value, k = box.width / w;
+    if (!w || !k) return null;
+    const x0 = fo.x.baseVal.value, y0 = fo.y.baseVal.value, g = mk("g", {}), X = v => x0 + (v - box.left) / k, Y = v => y0 + (v - box.top) / k;
+    for (const el of fo.querySelectorAll("*")) {
+      const m = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(getComputedStyle(el).backgroundColor), r = el.getBoundingClientRect();
+      if (!m || m[4] === "0" || !r.width || !el.textContent.trim()) continue;
+      g.append(mk("rect", { x: num(X(r.left)), y: num(Y(r.top)), width: num(r.width / k), height: num(r.height / k), style: `fill:rgb(${m[1]},${m[2]},${m[3]});fill-opacity:${m[4] ?? 1};stroke:none` }));
     }
-    const altRe = /ALTER\s+TABLE\s+([`"[\w.\]]+)\s+ADD\s+(?:CONSTRAINT\s+\S+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([`"[\w.\]]+)\s*\(([^)]+)\)/gi;
-    while ((m = altRe.exec(clean))) {
-      const at = unq(m[1]), fc = m[2].split(",").map(unq), rt = unq(m[3]), tc = m[4].split(",").map(unq);
-      fc.forEach((c, i) => refs.push(`Ref: ${at}.${c} > ${rt}.${tc[i] || tc[0]}`));
+    const walk = document.createTreeWalker(fo, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const cs = getComputedStyle(n.parentElement), mid = cs.textAlign === "center";
+      for (const r of runs(n)) {
+        const t = mk("text", { x: num(X(mid ? (r.left + r.right) / 2 : r.left)), y: num(Y(r.top) + ascent(cs)) });
+        Object.assign(t.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, fill: cs.color, stroke: "none", textAnchor: mid ? "middle" : "start", textDecoration: cs.textDecorationLine });
+        t.textContent = r.text;
+        g.append(t);
+      }
     }
-    if (!tables.length) throw new Error(T("Không tìm thấy câu lệnh CREATE TABLE hợp lệ trong SQL."));
-    const out = tables.map(t => `Table ${t.name} {\n` + t.cols.map(c => `  ${c.name} ${c.type}${c.attrs.length ? ` [${c.attrs.join(", ")}]` : ""}`).join("\n") + "\n}");
-    const uniqRefs = [...new Set(refs)];
-    if (uniqRefs.length) out.push(uniqRefs.join("\n"));
-    return out.join("\n\n") + "\n";
+    return g;
   }
 
-  return { toSql, fromSql, toMermaidEr };
+  // live is the drawing on screen (measured), clone its copy to change.
+  function apply(live, clone) {
+    const to = clone.querySelectorAll("foreignObject");
+    live.querySelectorAll("foreignObject").forEach((fo, i) => { const g = redraw(fo); if (g) to[i].replaceWith(g); });
+  }
+  return { apply };
 })();
-if (typeof module !== "undefined") module.exports = { DbmlSql };
 // PNG goes through a data: URL (not blob:) so the canvas stays untainted even with <foreignObject> labels.
 const Exporter = (() => {
   const size = svg => { const vb = svg.viewBox.baseVal; return vb && vb.width ? [vb.width, vb.height] : [svg.clientWidth, svg.clientHeight]; };
@@ -1742,8 +2295,9 @@ const Exporter = (() => {
     }
   }
 
-  function svgText(svg, bg, { transparent = false, meta = null } = {}) {
+  function svgText(svg, bg, { transparent = false, meta = null, plainText = false } = {}) {
     const c = svg.cloneNode(true), [w, h] = size(svg);
+    if (plainText) SvgPlainText.apply(svg, c);
     c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.setAttribute("width", w); c.setAttribute("height", h);
     if (transparent) stripCanvasBg(c, w, h); else c.style.backgroundColor = bg;
     let text = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(c);
@@ -1865,6 +2419,39 @@ const VersionHistory = (() => {
   const remove = (store, t) => store.set("history", list(store).filter(v => v.t !== t));
   return { list, add, remove, clear: store => store.del("history") };
 })();
+// Drafts shared by every browser tab of this tool: a tab writes only what it changed, and a draft another tab wrote meanwhile goes to the version history instead of being lost.
+const DraftStore = (() => {
+  const seen = new Map(), unsaved = new Map(), kept = new Map();
+  const same = (a, b) => !!a && !!b && a.code === b.code && a.config === b.config;
+
+  // fallback: what the tab shows when nothing is stored yet. A draft that could not be stored is kept in memory while the page is open.
+  function load(id, store, fallback) {
+    const d = store.get("draft", null), v = { code: d?.code ?? fallback.code, config: d?.config || fallback.config };
+    seen.set(id, v);
+    return unsaved.get(id) || v;
+  }
+  // Two tabs edited in turns must not fill the history: each tab keeps only the last draft it set aside.
+  function setAside(id, store, d) {
+    if (!(d.code ?? "").trim()) return true;
+    VersionHistory.add(store, d.code, d.config ?? "", true);
+    const top = VersionHistory.list(store)[0];
+    if (!same(top, { code: d.code, config: d.config ?? "" })) return false;
+    if (kept.has(id) && kept.get(id) !== top.t) VersionHistory.remove(store, kept.get(id));
+    kept.set(id, top.t);
+    return true;
+  }
+  // → "same" (nothing to write) | "ok" | "kept" (the other tab's draft is now in the history) | "fail" (nothing was overwritten)
+  function save(id, store, code, config) {
+    const next = { code, config }, last = seen.get(id);
+    if (same(next, last)) { unsaved.delete(id); return "same"; }
+    const cur = store.get("draft", null), foreign = !!cur && !!last && !same(cur, last) && !same(cur, next);
+    if ((foreign && !setAside(id, store, cur)) || !store.set("draft", next)) { unsaved.set(id, next); return "fail"; }
+    seen.set(id, next); unsaved.delete(id);
+    return foreign ? "kept" : "ok";
+  }
+  return { load, save };
+})();
+if (typeof module !== "undefined") module.exports = { DraftStore };
 const MERMAID_SAMPLES = {
   flowchart: ["Flowchart — sơ đồ luồng", `---
 title: Order placement flow
@@ -9336,7 +9923,7 @@ const MermaidEngine = (() => {
       const { svg, diagramType } = await mermaid.render("mmd-" + seq, code);
       return { svg, type: diagramType, bg: bgOf(cfg) };
     } catch (e) {
-      const msg = String(e?.message || e), syntax = /Parse error|Lexer error|Parsing failed|Expecting/i.test(msg);
+      const msg = String(e?.message || e), syntax = /Parse error|Lexer error|Lexical error|Parsing failed|Expecting/i.test(msg);
       const m = syntax && msg.match(/line\s+(\d+)/i), line = m ? editorLine(code, +m[1]) : 0;
       const what = /No diagram type detected/i.test(msg) ? T("Không nhận ra loại sơ đồ (dòng đầu phải là flowchart, sequenceDiagram…)") : "";
       throw new DiagramError(msg, { line, syntax, what });
@@ -9633,6 +10220,8 @@ const D2Engine = (() => {
     ]);
   }
 
+  const boardNames = d => ["layers", "scenarios", "steps"].flatMap(k => (d?.[k] || []).flatMap(b => [b.name, ...boardNames(b)]));
+
   // The worker keeps a single pending promise, so overlapping calls must wait their turn.
   function render(code, cfg) {
     const job = queue.then(async () => {
@@ -9642,7 +10231,8 @@ const D2Engine = (() => {
       try {
         const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
         const svg = await withTimeout(d2.render(res.diagram, res.renderOptions), TIMEOUT_MS);
-        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff" };
+        const boards = boardNames(res.diagram);
+        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff", warnings: boards.length ? [T("Chưa vẽ {n} board con (layers / scenarios / steps): {list}", { n: boards.length, list: boards.slice(0, 5).join(", ") })] : [] };
       } catch (e) {
         if (e instanceof DiagramError) throw e;
         throw errorOf(String(e?.message || e));
@@ -9654,7 +10244,7 @@ const D2Engine = (() => {
 
   return {
     id: "d2", label: "D2", lib: "D2", ext: ".d2", accept: ".d2,.md,.txt", fence: "d2",
-    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, resetWorker,
+    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, boardNames, resetWorker,
     placeholder: "Gõ mã D2, ví dụ: web -> api: HTTPS",
     get samples() { return D2_SAMPLES; },
     firstSample: "architecture",
@@ -10164,6 +10754,9 @@ function report(text, cls, detail = "", line = 0) {
   errLine = line; gutter();
 }
 const flash = (msg, cls = "muted") => { $("info").textContent = msg; $("info").className = cls === true ? "bad" : cls || "muted"; };
+// A message the next automatic render must not wipe.
+let heldUntil = 0;
+const holdFlash = (msg, cls) => { flash(msg, cls); heldUntil = Date.now() + 10000; };
 
 function gutter() {
   const n = $("src").value.split("\n").length;
@@ -10194,8 +10787,14 @@ function needSvg() { const s = currentSvg(); if (!s) flash(T("Chưa có sơ đ�
 // Per-engine state: every tab keeps its own draft, history and saved list; #src and #cfg always hold the active engine's content.
 function saveDraft() {
   if ($("src").readOnly) return;
-  const ok = store.set("draft", { code: $("src").value, config: $("cfg").value });
-  if (!ok) flash(T("✖ Không lưu được nháp (trình duyệt chặn hoặc đầy bộ nhớ) — hãy tải file về để giữ bài."), true);
+  const r = DraftStore.save(engine.id, store, $("src").value, $("cfg").value);
+  if (r === "kept") holdFlash(T("Tab khác vừa sửa nháp này — bản của tab đó đã được cất vào Lịch sử."), "warn");
+  if (r === "fail") holdFlash(T("✖ Không lưu được nháp (trình duyệt chặn hoặc đầy bộ nhớ) — hãy tải file về để giữ bài."), "bad");
+}
+
+function loadDraft() {
+  const d = DraftStore.load(engine.id, store, { code: engine.samples[engine.firstSample][1], config: engine.defaultConfig });
+  $("src").value = d.code; $("cfg").value = d.config;
 }
 
 function syncControls() {
@@ -10270,14 +10869,12 @@ function switchEngine(id, run = true) {
   renderSeq++;
   engine = ENGINES[id]; store = EngineStore.of(id);
   EngineStore.ui.set("tab", id);
-  const draft = store.get("draft", null);
   $("src").readOnly = $("cfg").readOnly = false;
-  $("src").value = draft?.code ?? engine.samples[engine.firstSample][1];
-  $("cfg").value = draft?.config || engine.defaultConfig;
+  loadDraft();
   fileName = ""; $("fname").textContent = "";
   $("stage").replaceChildren(); $("stage").classList.remove("stale");
   $("view").style.backgroundColor = lastBg = "#ffffff";
-  report("", "muted"); flash("");
+  report("", "muted"); if (Date.now() > heldUntil) flash("");
   if (typeof PreviewNav !== "undefined") PreviewNav.resetOnEngineSwitch();
   applyEngineUi(); paint();
   saved?.forget();
@@ -10366,7 +10963,10 @@ async function render() {
     fillPick(res.pick);
     $("btnExportZip").hidden = eng.id !== "structurizr" || (res.viewCount || 0) < 2;
     report(T("✔ Đã vẽ sơ đồ {type} · {ms} ms", { type: res.type, ms: Math.round(performance.now() - t0) }), "good");
-    flash(res.warnings?.length ? `⚠ ${res.warnings.slice(0, 4).join(" · ")}` : "", res.warnings?.length ? "warn" : "muted");
+    const warnings = [...(res.warnings || [])];
+    if (/<image\b[^>]*\bhref="https?:/i.test(res.svg)) warnings.push(T("Ảnh / icon từ Internet bị chặn — tool không gọi mạng."));
+    if (warnings.length) flash(`⚠ ${warnings.slice(0, 4).join(" · ")}`, "warn");
+    else if (Date.now() > heldUntil) flash("");
     VersionHistory.add(store, code, cfgText);
   } catch (e) {
     if (seq === renderSeq) renderFailed(e, code);
@@ -10398,7 +10998,7 @@ function bindDrawioTab() {
     onChange: (xml, explicit) => {
       if (engine.id !== "drawio") { // a late autosave can arrive just after leaving the tab
         const s = EngineStore.of("drawio");
-        s.set("draft", { code: xml, config: s.get("draft", null)?.config || DrawioEngine.defaultConfig });
+        DraftStore.save("drawio", s, xml, s.get("draft", null)?.config || DrawioEngine.defaultConfig);
         return;
       }
       if (explicit) VersionHistory.add(store, $("src").value, $("cfg").value, true);
@@ -10421,7 +11021,7 @@ function bindDrawioTab() {
     pendingExportMode = mode;
     DrawioEmbed.exportAs(format, { scale: +$("dioScale").value || 2, transparent: $("dioTrans").checked });
   };
-  $("dioSvg").onclick = () => reqExport("xmlsvg", "download");
+  $("dioSvg").onclick = () => reqExport($("dioMeta").checked ? "xmlsvg" : "svg", "download");
   $("dioPng").onclick = () => reqExport("png", "download");
   $("dioCopyPng").onclick = () => reqExport("png", "copy");
 }
@@ -10534,27 +11134,38 @@ function exportAllSaved() {
   flash(T("✔ Đã xuất {n} sơ đồ đã lưu ra file JSON.", { n: total }), "good");
 }
 
+// Nothing already saved here is dropped or replaced by an older copy; what no longer fits is counted.
+function mergeSaved(cur, items, max) {
+  const byId = new Map(cur.map(x => [x.id, x]));
+  let added = 0, full = 0, older = 0;
+  for (const it of items) {
+    if (!it || typeof it.id !== "string" || typeof it.name !== "string" || !it.payload || typeof it.payload !== "object") continue;
+    const own = byId.get(it.id);
+    if (own) { if ((it.t || 0) > (own.t || 0)) byId.set(it.id, it); else if ((it.t || 0) < (own.t || 0)) older++; }
+    else if (byId.size >= max) full++;
+    else { byId.set(it.id, it); added++; }
+  }
+  return { list: [...byId.values()].sort((a, b) => (b.t || 0) - (a.t || 0)), added, full, older };
+}
+
 function importAllSaved(file) {
   const r = new FileReader();
   r.onload = () => {
     try {
       const parsed = JSON.parse(String(r.result));
       if (!parsed || parsed.app !== "diagram-editor" || typeof parsed.saved !== "object") throw new Error(T("không phải file sao lưu của Diagram Editor"));
-      let added = 0;
+      let added = 0, full = 0, older = 0;
       for (const [id, items] of Object.entries(parsed.saved)) {
         if (!Object.hasOwn(ENGINES, id) || !Array.isArray(items)) continue;
         const st = EngineStore.of(id), cur = st.get("saved", []);
-        const byId = new Map(cur.map(x => [x.id, x]));
-        for (const it of items) {
-          if (it && typeof it.id === "string" && typeof it.name === "string" && it.payload && typeof it.payload === "object") {
-            if (!byId.has(it.id)) added++;
-            byId.set(it.id, it);
-          }
-        }
-        st.set("saved", [...byId.values()].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 30));
+        const merged = mergeSaved(cur, items, SavedSessions.MAX);
+        if (!st.set("saved", merged.list)) throw new Error(T("bộ nhớ trình duyệt đầy hoặc bị chặn"));
+        added += merged.added; full += merged.full; older += merged.older;
       }
       saved?.fill();
-      flash(T("✔ Đã nhập {n} sơ đồ mới vào danh sách đã lưu.", { n: added }), "good");
+      if (full) flash(T("⚠ Đã nhập {n} sơ đồ; {m} sơ đồ không vào được vì danh sách đã đủ {max} bản.", { n: added, m: full, max: SavedSessions.MAX }), "warn");
+      else if (older) flash(T("✔ Đã nhập {n} sơ đồ mới. ⚠ Giữ nguyên {k} sơ đồ đang có vì mới hơn bản sao lưu.", { n: added, k: older }), "warn");
+      else flash(T("✔ Đã nhập {n} sơ đồ mới vào danh sách đã lưu.", { n: added }), "good");
     } catch (e) { flash(T("✖ Không nhập được bản lưu: {msg}", { msg: e.message }), true); }
   };
   r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: file.name, msg: r.error?.message || T("lỗi không rõ") }), true);
@@ -10633,10 +11244,11 @@ const DiagramTools = (() => {
     $("sqlConvert").onclick = () => {
       const err = $("sqlErr"); err.hidden = true;
       try {
-        const dbml = DbmlSql.fromSql($("sqlIn").value);
+        const r = DbmlSql.importSql($("sqlIn").value), done = T("✔ Đã chuyển sang DBML: {t} bảng, {f} quan hệ.", { t: r.tables, f: r.refs });
         sqlDlg.close();
-        setState({ code: dbml, config: $("cfg").value }, "imported.dbml");
-        flash(T("✔ Đã chuyển SQL DDL sang DBML."), "good");
+        setState({ code: r.dbml, config: $("cfg").value }, "imported.dbml");
+        if (r.skipped.length) holdFlash(done + " " + T("⚠ Không chuyển được: {list}", { list: r.skipped.slice(0, 8).join(" · ") + (r.skipped.length > 8 ? " …" : "") }), "warn");
+        else holdFlash(done, "good");
       } catch (e) { err.textContent = String(e?.message || e); err.hidden = false; }
     };
   }
@@ -10865,22 +11477,31 @@ const PreviewNav = (() => {
     return true;
   }
 
+  // Every Mermaid type names its edges differently, so an edge belongs to the two boxes its ends touch.
   function isolateMermaid(svg, nodeG) {
-    const core = (nodeG.getAttribute("data-id") || nodeG.id || "").replace(/^flowchart-/, "").replace(/-\d+$/, "");
-    if (!core) return false;
-    const keepIds = new Set([core]), keepEdges = [];
-    svg.querySelectorAll("path.flowchart-link, g.edgePath").forEach(el => {
-      const cid = (el.getAttribute("data-id") || el.id || "") + " " + (el.getAttribute("class") || "");
-      const m = /L[_-]([A-Za-z0-9_]+)[_-]([A-Za-z0-9_]+)(?:[_-]\d+)?/.exec(cid);
-      if (m && (m[1] === core || m[2] === core)) { keepIds.add(m[1]); keepIds.add(m[2]); keepEdges.push(el); }
+    const root = svg.getScreenCTM().inverse(), toRoot = el => root.multiply(el.getScreenCTM());
+    const boxes = [...svg.querySelectorAll("g.node, g.cluster, g.statediagram-cluster")].map(el => {
+      const b = el.getBBox(), m = toRoot(el), p = new DOMPoint(b.x, b.y).matrixTransform(m), q = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m);
+      return { el, x1: p.x, y1: p.y, x2: q.x, y2: q.y, frame: !el.classList.contains("node") };
+    });
+    // Outside distance for nodes; distance to the border for clusters, which also contain other ends.
+    const dist = (b, p) => {
+      const dx = Math.max(b.x1 - p.x, 0, p.x - b.x2), dy = Math.max(b.y1 - p.y, 0, p.y - b.y2);
+      return dx || dy || !b.frame ? Math.hypot(dx, dy) : Math.min(p.x - b.x1, b.x2 - p.x, p.y - b.y1, b.y2 - p.y);
+    };
+    const touched = p => boxes.reduce((best, b) => { const d = dist(b, p); return d < best.d ? { el: b.el, d } : best; }, { el: null, d: Infinity }).el;
+    const keep = new Set([nodeG]);
+    svg.querySelectorAll("[data-edge]").forEach(edge => {
+      const path = edge.localName === "path" ? edge : edge.querySelector("path");
+      if (!path) return;
+      const m = toRoot(path), ends = [0, path.getTotalLength()].map(l => touched(path.getPointAtLength(l).matrixTransform(m)));
+      if (!ends.includes(nodeG)) return;
+      ends.forEach(el => el && keep.add(el));
+      keep.add(edge);
+      svg.querySelectorAll(`g.edgeLabel [data-id="${CSS.escape(edge.dataset.id || "")}"]`).forEach(l => keep.add(l.closest("g.edgeLabel")));
     });
     svg.classList.add("pv-focus-active");
-    nodeG.classList.add("pv-focus-on");
-    svg.querySelectorAll("g.node").forEach(g => {
-      const c = (g.getAttribute("data-id") || g.id || "").replace(/^flowchart-/, "").replace(/-\d+$/, "");
-      if (keepIds.has(c)) g.classList.add("pv-focus-on");
-    });
-    keepEdges.forEach(el => el.classList.add("pv-focus-on"));
+    keep.forEach(el => el.classList.add("pv-focus-on"));
     return true;
   }
 
@@ -11157,18 +11778,28 @@ function jumpToError() {
 function exportOpts() {
   return {
     transparent: $("chkTrans").checked,
-    meta: { tab: engine.id, code: $("src").value, config: $("cfg").value },
+    meta: $("chkMeta").checked ? { tab: engine.id, code: $("src").value, config: $("cfg").value } : null,
   };
 }
 
+const metaNote = () => $("chkMeta").checked ? " " + T("Ảnh có kèm mã nguồn và chú thích — bỏ chọn “Kèm mã” trước khi gửi ra ngoài.") : "";
+
+// One remembered choice for both export bars.
+function bindMetaToggle() {
+  const boxes = [$("chkMeta"), $("dioMeta")];
+  for (const b of boxes) { b.checked = EngineStore.ui.get("embedSource", true); b.onchange = () => { EngineStore.ui.set("embedSource", b.checked); boxes.forEach(x => { x.checked = b.checked; }); }; }
+}
+
 function bindExports() {
+  const svgOpts = () => ({ ...exportOpts(), plainText: true });
+  bindMetaToggle();
   $("btnDl").onclick = () => download(baseName() + engine.ext, new Blob([$("src").value], { type: "text/plain;charset=utf-8" }));
   $("btnMd").onclick = () => copy("```" + engine.fence + "\n" + $("src").value.replace(/\s+$/, "") + "\n```\n", T("Đã chép khối Markdown."));
-  $("btnSvg").onclick = () => { const s = needSvg(); s && download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg, exportOpts())], { type: "image/svg+xml" })); };
-  $("btnCopySvg").onclick = () => { const s = needSvg(); s && copy(Exporter.svgText(s, lastBg, exportOpts()), T("Đã chép mã SVG vào clipboard.")); };
+  $("btnSvg").onclick = () => { const s = needSvg(); if (s) { download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg, svgOpts())], { type: "image/svg+xml" })); flash(T("Đã tải SVG.") + metaNote()); } };
+  $("btnCopySvg").onclick = () => { const s = needSvg(); s && copy(Exporter.svgText(s, lastBg, svgOpts()), T("Đã chép mã SVG vào clipboard.") + metaNote()); };
   $("btnPng").onclick = async () => {
     const s = needSvg(); if (!s) return;
-    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value, exportOpts())); }
+    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value, exportOpts())); flash(T("Đã tải PNG.") + metaNote()); }
     catch (e) { flash(T("✖ Không xuất được PNG: {msg}", { msg: e.message }), true); }
   };
   $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value, exportOpts()), T("Đã chép ảnh PNG vào clipboard.")); };
@@ -11748,9 +12379,7 @@ I18n.onChange(() => {
   const q = new URLSearchParams(location.search), tab = q.get("tab"), demo = q.get("demo"), data = q.get("data");
   const known = Object.hasOwn(ENGINES, tab) ? tab : demo || data ? "mermaid" : EngineStore.ui.get("tab", "mermaid");
   engine = ENGINES[Object.hasOwn(ENGINES, known) ? known : "mermaid"]; store = EngineStore.of(engine.id);
-  const draft = store.get("draft", null);
-  $("src").value = draft?.code ?? engine.samples[engine.firstSample][1];
-  $("cfg").value = draft?.config || engine.defaultConfig;
+  loadDraft();
   applyEngineUi(); paint();
 
   if (location.hash.length > 1 && await ShareLink.open(location.hash, "từ link chia sẻ")) cleanUrl();

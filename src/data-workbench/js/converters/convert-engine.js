@@ -7,6 +7,26 @@ const Convert = (() => {
   const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
     table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
 
+  // js-yaml reads numbers through Number(); these types keep the digits as written. seen.zeros = 0-leading codes kept as text.
+  function yamlSchema(seen) {
+    const { int, float } = jsyaml.types;
+    const keep = (type, construct) => new jsyaml.Type(type.tag, { kind: "scalar", resolve: type.resolve, construct });
+    return jsyaml.CORE_SCHEMA.extend({ implicit: [
+      keep(int, d => {
+        const s = d.replace(/_/g, "").replace(/^\+/, "");
+        const base = s.match(/^(-?)(0[xob][0-9a-f]+)$/i);
+        if (base) return new Val.Num((base[1] + BigInt(base[2])).replace(/^-0$/, "0"));
+        if (/^-?0\d/.test(s)) { seen.zeros++; return s; }
+        return new Val.Num(s);
+      }),
+      keep(float, d => {
+        const s = d.replace(/_/g, "").replace(/^\+/, "").replace(/^(-?)\./, "$10.").replace(/\.(?=$|e)/i, "");
+        if (/^-?0\d/.test(s)) { seen.zeros++; return s; }
+        return Val.isNum(Val.infer(s)) ? new Val.Num(s) : null;
+      }),
+    ] });
+  }
+
   function read(text, from, o, notes) {
     if (from === "json") { const r = JsonTool.parse(text); return { value: Val.fromAst(r.ast, notes), fixes: r.fixes }; }
     if (from === "xml") { const r = XmlMap.fromXml(text, o); notes.push(...r.notes); return r; }
@@ -16,8 +36,10 @@ const Convert = (() => {
     if (from === "query") { const r = ExtraFormats.queryParse(text, o.infer); notes.push(...r.notes); return r; }
     if (from === "yaml") {
       let docs;
-      try { docs = jsyaml.loadAll(TextUtil.stripBom(text), null, { schema: jsyaml.CORE_SCHEMA }); }
+      const seen = { zeros: 0 };
+      try { docs = jsyaml.loadAll(TextUtil.stripBom(text), null, { schema: yamlSchema(seen) }); }
       catch (e) { const err = new Error(e.reason || e.message); err.line = e.mark ? e.mark.line + 1 : 0; err.col = e.mark ? e.mark.column + 1 : 0; throw err; }
+      if (seen.zeros) notes.push(T("{n} giá trị YAML có số 0 ở đầu → giữ là chuỗi để không mất số 0", { n: seen.zeros }));
       if (docs.length > 1) notes.push(T("Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng", { n: docs.length }));
       return { value: docs.length === 1 ? Val.fromPlain(docs[0]) : docs.map(Val.fromPlain), fixes: [] };
     }

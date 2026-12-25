@@ -81,7 +81,7 @@ const DerivCw = (() => {
     const closes = parsed.values;
     if (closes.some(x => x <= 0)) return { error: T("Mọi giá đóng cửa CKCS phải lớn hơn 0."), badField: "closePrices" };
 
-    const S = makeStepBuf(), warnings = [];
+    const S = makeStepBuf(), warnings = [...parsed.notes];
     if (closes.length !== 5) {
       warnings.push(T("Theo TT 107/2016/TT-BTC, giá thanh toán là bình quân 05 phiên liền trước ngày đáo hạn (bạn đang nhập {n} phiên).", { n: closes.length }));
     }
@@ -115,8 +115,8 @@ const DerivCw = (() => {
     let costSummary = null;
     if (buyPrice != null) {
       const buyGross = roundHalfUp(buyPrice * qty);
-      const buyFee = roundHalfUp(buyGross * brokerFeeRate);
       const exchangeFeePortion = roundHalfUp(buyGross * CW_EXCHANGE_FEE);
+      const buyFee = Math.max(roundHalfUp(buyGross * brokerFeeRate), exchangeFeePortion);
       const totalBuyCost = buyGross + buyFee;
       const netPnl = netPayout - totalBuyCost;
       costSummary = { buyPrice, buyGross, buyFee, exchangeFeePortion, totalBuyCost, netPnl, roi: netPnl / totalBuyCost };

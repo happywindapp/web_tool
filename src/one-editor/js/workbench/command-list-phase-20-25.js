@@ -1,6 +1,8 @@
 // Commands of phases 20–25: workspace templates, data generator.
 function registerPhase20Commands(C, doc, hasDoc) {
   C("workspaceOpen", "Mẫu không gian làm việc: mở (Log, CSV, API… hoặc mẫu của tôi)…", null, () => PowerTools.use(() => Workspaces.pick()));
+  C("myOpNew", "Phép của tôi: viết phép mới… (hàm JavaScript, chạy trong sandbox)", null, () => PowerTools.use(() => MyOpsUse.sample("blank")));
+  C("myOpStop", "Phép của tôi: dừng phép đang chạy", null, () => MyOpsRunner.stop(), () => typeof MyOpsRunner !== "undefined" && MyOpsRunner.busy);
   C("workspaceManage", "Mẫu không gian làm việc: lưu / đổi tên / nhân bản / xoá…", null, () => PowerTools.use(() => Workspaces.manage()));
   const op = id => () => { const d = doc(); if (d) { RunOp.pick(d, id); Toolbar.sync(); OutputLink.run(d, id); } };
   C("dataGen", "Sinh dữ liệu theo quy tắc từng cột (CREATE TABLE / JSON / danh sách cột), có khoá ngoại và ca lỗi", null, op("data-gen"), hasDoc);

@@ -5,7 +5,7 @@ const LangDetect = (() => {
     "JavaScript": "js mjs cjs", "TypeScript": "ts mts cts", "JSX": "jsx", "TSX": "tsx",
     "JSON": "json jsonc json5 map har ipynb webmanifest geojson babelrc eslintrc",
     "HTML": "html htm xhtml shtml", "CSS": "css", "SCSS": "scss", "LESS": "less", "Markdown": "md markdown mkd",
-    "XML": "xml xsd xsl xslt svg drawio dio wsdl config csproj vbproj props targets plist resx pom nuspec xaml kml gpx rss atom dtsx",
+    "XML": "xml xsd xsl xslt svg drawio dio wsdl config csproj vbproj props targets plist resx pom nuspec xaml kml gpx rss atom dtsx sqlplan",
     "YAML": "yaml yml", "SQL": "sql", "Python": "py pyw", "Go": "go", "Java": "java", "C#": "cs", "C": "c h",
     "C++": "cpp cc cxx hpp hh hxx", "Rust": "rs", "PHP": "php", "Ruby": "rb", "Kotlin": "kt kts", "Swift": "swift",
     "Scala": "scala", "Groovy": "groovy gradle", "Lua": "lua", "Perl": "pl pm", "R": "r", "Dart": "dart", "VB.NET": "vb",

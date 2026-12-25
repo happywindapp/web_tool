@@ -98,6 +98,12 @@ const DataGenOp = (() => {
     StatusBar.msg(T("✔ Đã xuất {n} dòng, {k} file.", { n: I18n.num(r.rows), k: r.files.length }) + (r.bad ? " " + T("{n} dòng cố ý sai ghi trong errors.csv.", { n: I18n.num(r.bad) }) : ""), "good");
   }
 
+  // One sheet per table, plus the deliberate mistakes.
+  async function exportXlsx(srcId) {
+    const src = Docs.get(srcId), spec = specOf(srcId);
+    await XlsxOut.save(baseName(src) + "-data", async () => (await make(srcId, spec, { format: "jsonl", batch: opts(srcId).batch })).files.map(f => f.report ? { name: "errors", lang: "CSV", blob: f.blob } : { name: spec.tables[f.table].name, lang: "JSONL", blob: f.blob, cols: spec.tables[f.table].cols.map(c => c.name) }), () => worker?.stop());
+  }
+
   // The shown table as a CSV tab plus a starter template on "template-fill": value rules stay here, the wording lives in the template.
   async function toTemplate(srcId) {
     const src = Docs.get(srcId), o = opts(srcId), spec = specOf(srcId), at = Math.max(0, spec.tables.findIndex(t => t.name === o.show)), t = spec.tables[at];
@@ -117,7 +123,7 @@ const DataGenOp = (() => {
     await PowerUi.shareLink({ v: 1, views: [[{ n: src.name, l: src.lang || "", t: Docs.text(src) }], []], run: OP, opts: opts(srcId) }, n => T("🔗 Đã chép link cấu trúc + quy tắc sinh ({n} ký tự).", { n }));
   }
 
-  return { run, save, rule, exportAll, toTemplate, share, issue, stop: () => worker?.stop(), onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return exporting; } };
+  return { run, save, rule, exportAll, exportXlsx, toTemplate, share, issue, stop: () => worker?.stop(), onBusy: f => { busyFns.add(f); return () => busyFns.delete(f); }, get busy() { return exporting; } };
 })();
 
 // Pane: seed · base date · % wrong rows · format, one box per table (row count, a rule per column with its parameters and 3 sample values), then the wrong rows.
@@ -127,16 +133,16 @@ const PvDataGen = {
     const field = (key, attrs, cls = "") => { const i = mk("input", cls, null, attrs); i.onchange = () => O.save(id(), { [key]: i.value }); return i; };
     const seed = field("seed", { type: "text", maxLength: 64, spellcheck: false }), base = field("base", { type: "text", maxLength: 10, placeholder: "yyyy-mm-dd", inputMode: "numeric" }), err = field("err", { type: "number", min: 0, max: 50 });
     const format = mk("select"), dialect = mk("select"), show = mk("select"), L = [seed, base, err, format, dialect, show].map(() => mk("label", "sql-f"));
-    const go = button("", () => O.exportAll(id())), stop = button("", () => O.stop()), tpl = button("", () => O.toTemplate(id())), reset = button("", () => O.save(id(), { over: {} })), link = button("", () => O.share(id()));
+    const go = button("", () => O.exportAll(id())), xls = button("", () => O.exportXlsx(id())), stop = button("", () => O.stop()), tpl = button("", () => O.toTemplate(id())), reset = button("", () => O.save(id(), { over: {} })), link = button("", () => O.share(id()));
     const bar = mk("div", "tpl-opts"), acts = mk("div", "sql-actions"), info = mk("div", "dg-info"), body = mk("div", "dg-body");
     go.className = "main";
     format.onchange = () => O.save(id(), { format: format.value });
     dialect.onchange = () => O.save(id(), { dialect: dialect.value });
     show.onchange = () => O.save(id(), { show: show.value });
-    acts.append(go, stop, tpl, reset, link);
+    acts.append(go, xls, stop, tpl, reset, link);
     bar.append(...L);
     v.el.append(bar, acts, info, body);
-    const busy = b => { stop.disabled = !b; go.disabled = tpl.disabled = b || !v.last || v.last.blocked; };
+    const busy = b => { stop.disabled = !b; go.disabled = xls.disabled = tpl.disabled = b || !v.last || v.last.blocked; };
     v.destroy = O.onBusy(busy);
 
     const LABEL = () => ({ seq: T("Số tăng dần"), list: T("Danh sách"), num: T("Số trong khoảng"), date: T("Ngày"), uuid: "UUID", const: T("Cố định"), pattern: "Regex", fk: T("Khoá ngoại"), empty: T("Để trống"), nested: T("Theo schema"), viname: T("Họ tên Việt"), vicity: T("Tỉnh thành Việt"), viaddress: T("Địa chỉ Việt"), viphone: T("Số điện thoại Việt") });
@@ -208,6 +214,7 @@ const PvDataGen = {
       format.replaceChildren(...[["json", "JSON"], ["jsonl", "JSONL"], ["csv", "CSV"], ["sql", "INSERT"]].map(([k, l]) => new Option(l, k)));
       dialect.replaceChildren(new Option("T-SQL", "tsql"), new Option("PostgreSQL", "pg"));
       go.textContent = T("⬇ Xuất đủ dòng"); stop.textContent = T("■ Dừng"); tpl.textContent = T("▶ Mẫu + bảng"); reset.textContent = T("↺ Quy tắc gốc"); link.textContent = T("🔗 Link");
+      xls.textContent = "⬇ XLSX"; xls.title = T("Tải đủ dòng thành file Excel, mỗi bảng 1 sheet");
       tpl.title = T("Đưa bảng đang xem sang “Mẫu + bảng → text” để tự viết câu chữ");
       if (v.last) v.show(v.last);
     };

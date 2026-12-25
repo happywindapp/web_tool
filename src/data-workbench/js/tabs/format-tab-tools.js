@@ -33,7 +33,7 @@ const FmtTools = (() => {
 
     $("fmt-unescape").onclick = () => {
       try {
-        const res = FormatExtras.unescapeJson(ctx.src());
+        const res = FormatExtras.unescapeJson(ctx.raw());
         ctx.showResult(res, Detect.markup(res), T("✔ Đã giải thoát chuỗi JSON."), "good");
       } catch (e) { ctx.report.show(T("✖ Không giải thoát được: {msg}", { msg: e.message }), "bad"); }
     };
@@ -87,10 +87,11 @@ const FmtTools = (() => {
       if (!text.trim()) return ctx.report.show(T("Chưa có nội dung."), "muted");
       if (!sc.trim()) return ctx.report.show(T("Hãy dán JSON Schema hoặc bấm “Sinh từ nguồn”."), "warn");
       try {
-        const p = JsonTool.parse(text), val = Val.toPlain(Val.fromAst(p.ast), {});
+        const p = JsonTool.parse(text), val = JSON.parse(JsonTool.stringify(p.ast, ""));
         const r = FormatExtras.validateSchema(val, sc);
         const items = r.errors.map(e => ({ line: 0, msg: `${e.path}: ${e.msg}` }));
-        ctx.report.show(r.valid ? T("✔ JSON hợp lệ theo Schema.") : T("✖ Không khớp Schema: {n} lỗi.", { n: r.errors.length }), r.valid ? "good" : "bad", items);
+        if (r.unchecked.length) items.push({ line: 0, msg: T("Chưa kiểm được từ khóa: {k} — kết quả chưa xét các ràng buộc này", { k: r.unchecked.join(", ") }) });
+        ctx.report.show(r.valid ? T("✔ JSON hợp lệ theo Schema.") : T("✖ Không khớp Schema: {n} lỗi.", { n: r.errors.length }), !r.valid ? "bad" : r.unchecked.length ? "warn" : "good", items);
       } catch (e) { ctx.report.show(`✖ ${e.message}`, "bad"); }
     };
 

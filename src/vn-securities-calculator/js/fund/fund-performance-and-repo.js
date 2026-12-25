@@ -1,26 +1,17 @@
 // Fund performance (TWR & MWR/XIRR matching Excel XIRR) and Bond Repo (forward V2 & implied repo rate) engine.
 const FundPerfRepo = (() => {
   const { toJd, toVn, toIso, yearFrac, makeSteps } = DayCount;
-  const { roundVnd, parseNumberToken } = FundNav;
+  const { roundVnd } = FundNav;
   const fail = (badField, msg) => ({ value: null, error: msg, badField, steps: [], formula: [], warnings: [] });
 
   // Parses sub-period return percentages separated by comma, semicolon, newline, or space.
   function parseReturnSeries(text) {
     const raw = String(text ?? "").trim();
     if (!raw) return { values: [], error: T("Chưa nhập chuỗi lợi suất các tiểu kỳ."), badField: "subReturnsText" };
-    const tokens = raw.split(/[\r\n;]+/).flatMap(seg => {
-      const t = seg.trim();
-      if (!t) return [];
-      const commaParts = t.split(",");
-      if (commaParts.length > 1) {
-        const singleVn = commaParts.length === 2 && /^[+-]?\d{1,3}(?:\.\d{3})*$/.test(commaParts[0].trim()) && /^\d+%?$/.test(commaParts[1].trim());
-        if (!singleVn) return commaParts;
-      }
-      return [t];
-    }).flatMap(t => t.trim().split(/\s+/)).filter(Boolean);
+    const { cells: tokens, values: pcts } = PasteTable.series(raw, "rate");
     const values = [];
     for (let i = 0; i < tokens.length; i++) {
-      const v = parseNumberToken(tokens[i]);
+      const v = pcts[i];
       if (!Number.isFinite(v)) {
         return { values: [], error: T("Không đọc được lợi suất tại mục thứ {n}: \"{tok}\".", { n: i + 1, tok: tokens[i] }), badField: "subReturnsText" };
       }
@@ -35,59 +26,57 @@ const FundPerfRepo = (() => {
 
   // Parses dated cash flows for XIRR: "date, amount" (negative = outflow/deposit, positive = inflow/ending value).
   function parseCashflowsText(text) {
-    const raw = String(text ?? "").trim();
-    if (!raw) return { items: [], error: T("Chưa nhập danh sách dòng tiền theo ngày."), badField: "cashflowsText" };
-    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!String(text ?? "").trim()) return { items: [], error: T("Chưa nhập danh sách dòng tiền theo ngày."), badField: "cashflowsText" };
+    const tbl = PasteTable.read(text, { min: 2, max: 2 });
     const items = [];
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (i === 0 && /ngày|date/i.test(line) && !/\d/.test(line)) continue;
-      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+    for (const row of tbl.rows) {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 0, 1) && /ngày|date/i.test(row.line)) continue;
+      if (row.problem) return { items: [], error: row.problem, badField: "cashflowsText" };
       if (parts.length < 2) {
-        return { items: [], error: T("Dòng {n}: cần đủ 2 cột Ngày (dd/mm/yyyy) và Dòng tiền.", { n: i + 1 }), badField: "cashflowsText" };
+        return { items: [], error: T("Dòng {n}: cần đủ 2 cột Ngày (dd/mm/yyyy) và Dòng tiền.", { n }), badField: "cashflowsText" };
       }
-      const jd = toJd(parts[0].trim());
+      const jd = toJd(parts[0]);
       if (!Number.isInteger(jd)) {
-        return { items: [], error: T("Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy hoặc YYYY-MM-DD).", { n: i + 1, d: parts[0].trim() }), badField: "cashflowsText" };
+        return { items: [], error: T("Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy hoặc YYYY-MM-DD).", { n, d: parts[0] }), badField: "cashflowsText" };
       }
-      const amount = parseNumberToken(parts[1]);
+      const amount = tbl.num(row, 1).value;
       if (!Number.isFinite(amount)) {
-        return { items: [], error: T("Dòng {n}: dòng tiền không phải số hợp lệ.", { n: i + 1 }), badField: "cashflowsText" };
+        return { items: [], error: T("Dòng {n}: dòng tiền không phải số hợp lệ.", { n }), badField: "cashflowsText" };
       }
-      items.push({ idx: items.length + 1, jd, date: toVn(jd), amount, note: parts[2] ? parts[2].trim() : "" });
+      items.push({ idx: items.length + 1, jd, date: toVn(jd), amount, note: parts[2] || "" });
     }
     if (items.length < 2) return { items: [], error: T("XIRR cần tối thiểu 2 dòng tiền theo ngày."), badField: "cashflowsText" };
-    return { items, error: null, badField: null };
+    return { items, notes: tbl.notes(), error: null, badField: null };
   }
 
   // Parses NAV valuation series for TWR: "date, valueBeforeCF[, cashflow]".
   function parseNavSeriesText(text) {
-    const raw = String(text ?? "").trim();
-    if (!raw) return { items: [], error: T("Chưa nhập chuỗi định giá NAV theo ngày."), badField: "navSeriesText" };
-    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!String(text ?? "").trim()) return { items: [], error: T("Chưa nhập chuỗi định giá NAV theo ngày."), badField: "navSeriesText" };
+    const tbl = PasteTable.read(text, { min: PasteTable.orZero(2), max: 3 });
     const items = [];
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (i === 0 && /ngày|date/i.test(line) && !/\d/.test(line)) continue;
-      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+    for (const row of tbl.rows) {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 0, 1) && /ngày|date/i.test(row.line)) continue;
+      if (row.problem) return { items: [], error: row.problem, badField: "navSeriesText" };
       if (parts.length < 2) {
-        return { items: [], error: T("Dòng {n}: cần tối thiểu 2 cột Ngày và Giá trị NAV.", { n: i + 1 }), badField: "navSeriesText" };
+        return { items: [], error: T("Dòng {n}: cần tối thiểu 2 cột Ngày và Giá trị NAV.", { n }), badField: "navSeriesText" };
       }
-      const jd = toJd(parts[0].trim());
+      const jd = toJd(parts[0]);
       if (!Number.isInteger(jd)) {
-        return { items: [], error: T("Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy).", { n: i + 1, d: parts[0].trim() }), badField: "navSeriesText" };
+        return { items: [], error: T("Dòng {n}: ngày \"{d}\" không hợp lệ (dd/mm/yyyy).", { n, d: parts[0] }), badField: "navSeriesText" };
       }
-      const navVal = parseNumberToken(parts[1]);
+      const navVal = tbl.num(row, 1).value;
       if (!Number.isFinite(navVal) || navVal <= 0) {
-        return { items: [], error: T("Dòng {n}: giá trị NAV phải > 0.", { n: i + 1 }), badField: "navSeriesText" };
+        return { items: [], error: T("Dòng {n}: giá trị NAV phải > 0.", { n }), badField: "navSeriesText" };
       }
-      const cf = parts.length >= 3 && parts[2].trim() !== "" ? parseNumberToken(parts[2]) : 0;
-      if (!Number.isFinite(cf)) return { items: [], error: T("Dòng {n}: dòng tiền nạp/rút không hợp lệ.", { n: i + 1 }), badField: "navSeriesText" };
+      const cf = parts[2] ? tbl.num(row, 2).value : 0;
+      if (!Number.isFinite(cf)) return { items: [], error: T("Dòng {n}: dòng tiền nạp/rút không hợp lệ.", { n }), badField: "navSeriesText" };
       items.push({ idx: items.length + 1, jd, date: toVn(jd), navVal, cf });
     }
     if (items.length < 2) return { items: [], error: T("Cần tối thiểu 2 mốc ngày định giá để tính TWR."), badField: "navSeriesText" };
     items.sort((a, b) => a.jd - b.jd);
-    return { items, error: null, badField: null };
+    return { items, notes: tbl.notes(), error: null, badField: null };
   }
 
   // Excel-exact XIRR solver: sum(CF_i / (1 + r)^((d_i - d_0)/365)) = 0 using Newton-Raphson + Fin.solve fallback.
@@ -123,6 +112,7 @@ const FundPerfRepo = (() => {
     const s = makeSteps(), warnings = [];
     const parsed = parseCashflowsText(p.cashflowsText);
     if (parsed.error) return fail(parsed.badField, parsed.error);
+    warnings.push(...parsed.notes);
     const hasNeg = parsed.items.some(x => x.amount < 0);
     const hasPos = parsed.items.some(x => x.amount > 0);
     if (!hasNeg || !hasPos) {
@@ -198,6 +188,7 @@ const FundPerfRepo = (() => {
     const s = makeSteps(), warnings = [];
     const parsed = parseNavSeriesText(p.navSeriesText);
     if (parsed.error) return fail(parsed.badField, parsed.error);
+    warnings.push(...parsed.notes);
     const items = parsed.items;
     let growth = 1;
     const rows = [];

@@ -21,7 +21,7 @@ const RecipeWorker = (() => {
   function code() {
     const src = String(recipeWorkerScope);
     return "const DICT = " + JSON.stringify(dict(src)) + ", LANG = " + JSON.stringify(I18n.lang) + ";\nconst T = (k, p) => { const s = Object.hasOwn(DICT, k) ? DICT[k] : k; return p ? s.replace(/\\{(\\w+)\\}/g, (m, x) => x in p ? String(p[x]) : m) : s; };\nconst I18n = { lang: LANG, num: n => (+n).toLocaleString(LANG === \"vi\" ? \"vi-VN\" : \"en-US\"), t: T, has: k => Object.hasOwn(DICT, k), onChange() {}, add() {} };\n"
-      + "const M = (" + src + ")(T, I18n);\nconst HANDLERS = { async run(d) { const r = await M.RecipeRun.run(d.bytes, d.steps, undefined, true); if (r.error) return { error: r.error.message, step: r.error.i }; const out = M.RecipeOps.bytes(r.raw); return { bytes: out }; } };";
+      + "const M = (" + src + ")(T, I18n);\nconst HANDLERS = { async run(d) { const r = await M.RecipeRun.run(d.bytes, d.steps, undefined, true, { inner: d.inner }); if (r.error) return { error: r.error.message, step: r.error.i }; const out = M.RecipeOps.bytes(r.raw); return { bytes: out }; } };";
   }
   function w() {
     if (lang !== I18n.lang) { worker?.stop(); worker = null; lang = I18n.lang; }
@@ -29,15 +29,28 @@ const RecipeWorker = (() => {
   }
 
   // → { bytes } | { error, step }; throws only when stopped.
-  async function run(bytes, steps) {
-    try { return await w().call("run", { bytes, steps }, { timeout: TIMEOUT }); }
+  async function run(bytes, steps, inner = false) {
+    try { return await w().call("run", { bytes, steps, inner }, { timeout: TIMEOUT }); }
     catch (e) { if (e.stopped) throw e; return { error: e.message, step: -1 }; }
   }
   return { run, stop: () => worker?.stop() };
 })();
 
 const RecipeBatchRun = (() => {
-  const L = RecipeBatch.LIMITS, stepName = (steps, i) => i >= 0 && steps[i] ? i + 1 + ". " + T(RecipeOps.OPS[steps[i].op].label) : T("đọc file / chạy");
+  const L = RecipeBatch.LIMITS, stepName = (steps, i) => i >= 0 && steps[i] ? i + 1 + ". " + RecipeRun.label(steps[i]) : T("đọc file / chạy");
+
+  // Built-in steps go to the worker, which shares this page's storage; steps of the user's own code only ever go to the sandbox.
+  async function chain(bytes, steps) {
+    for (let i = 0, j; i < steps.length; i = j) {
+      const own = steps[i].op === "my-op";
+      for (j = i + 1; !own && j < steps.length && steps[j].op !== "my-op";) j++;
+      if (own) { try { bytes = RecipeOps.bytes(await MyOpsUse.step(RecipeOps.text(bytes), steps[i].args)); } catch (e) { if (e.stopped) throw e; return { error: e.message, step: i }; } continue; }
+      const r = await RecipeWorker.run(bytes, steps.slice(i, j), i > 0);
+      if (r.error !== undefined) return { error: r.error, step: r.step < 0 ? -1 : r.step + i };
+      bytes = r.bytes;
+    }
+    return { bytes };
+  }
 
   // One file → a result row; blob holds the output.
   async function one(x, steps) {
@@ -45,7 +58,7 @@ const RecipeBatchRun = (() => {
     let bytes;
     try { bytes = await x.read(); } catch (e) { return { ok: false, step: T("đọc file / chạy"), error: e.message }; }
     if (bytes.length > L.fileBytes) return { ok: false, step: T("đọc file / chạy"), error: T("lớn hơn {mb} MB", { mb: L.fileBytes / 1048576 }) };
-    const r = await RecipeWorker.run(bytes, steps);
+    const r = await chain(bytes, steps);
     return r.error !== undefined ? { ok: false, step: stepName(steps, r.step), error: r.error } : { ok: true, bytes: r.bytes.length, blob: new Blob([r.bytes]) };
   }
 

@@ -42,6 +42,8 @@ const MdInline = (() => {
   const safeImg = u => { const v = bare(u); return /^data:image\/(?:png|jpe?g|gif|webp|svg\+xml)[;,]/i.test(v) ? v : null; };
   const text = nodes => nodes.map(n => typeof n === "string" ? n : n.t === "img" ? n.a.alt : n.t === "br" ? " " : text(n.c || [])).join("");
 
+  // refs[LOST] = list: pictures that cannot be shown are named there and unusable addresses stay in the text.
+  const LOST = Symbol("lost");
   // Linked list → arrays without recursion; nesting deeper than MAX_DEPTH (and links inside links) is flattened.
   function toArray(first) {
     const root = [], work = [[first, root, 0, false]];
@@ -97,6 +99,7 @@ const MdInline = (() => {
       while (lastD && lastD !== bottom) dropD(lastD);
     }
 
+    const where = href => refs[LOST] && href ? " (" + href.slice(0, 200) + ")" : "";
     // "]" closes the newest "[" into a link / image when a (destination) or known [ref] follows.
     function closeBracket() {
       const op = brackets[brackets.length - 1];
@@ -115,13 +118,14 @@ const MdInline = (() => {
         const alt = text(toArray(kids)), img = safeImg(href), u = safeUrl(href);
         if (img) add({ leaf: { t: "img", a: title ? { src: img, alt, title: decode(title) } : { src: img, alt } } });
         else if (u) add({ t: "a", a: { href: u }, first: { s: "🖼 " + (alt || u) } });
-        else addText("🖼 " + alt);
+        else { addText("🖼 " + alt + where(href)); refs[LOST]?.push(alt || href.slice(0, 200)); }
         return end;
       }
       brackets.forEach(b => { if (!b.img) b.active = false; });
       const u = safeUrl(href);
       if (u) add({ t: "a", a: title ? { href: u, title: decode(title) } : { href: u }, first: kids });
       else if (kids) { tail.next = kids; kids.prev = tail; for (tail = kids; tail.next; tail = tail.next); }
+      if (!u) addText(where(href));
       return end;
     }
 
@@ -211,5 +215,5 @@ const MdInline = (() => {
     return toArray(head.next);
   }
 
-  return { parse, text, safeUrl, safeImg, safeStyle, decode };
+  return { parse, text, safeUrl, safeImg, safeStyle, decode, LOST };
 })();

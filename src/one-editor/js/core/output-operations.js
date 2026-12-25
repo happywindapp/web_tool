@@ -46,6 +46,7 @@ const OutputOps = (() => {
     "fix-lifecycle": { label: "FIX → Vòng đời lệnh + sơ đồ", group: "Log", lang: "Markdown", live: true, pane: true, run: power("fixLifecycle") },
     "log-patterns": { label: "Gom mẫu log + so 2 log", group: "Log", lang: "CSV", live: false, pane: true, run: power("logPatterns") },
     "trace-latency": { label: "Trace: lỗi · độ trễ P50/P95/P99 · waterfall", group: "Log", lang: "CSV", live: false, pane: true, run: power("traceLatency") },
+    "log-cut": { label: "Cắt log theo khoảng giờ", group: "Log", lang: "Plain Text", live: false, pane: true, run: power("logCut") },
     "log-merge": { label: "Gộp log theo thời gian + histogram", group: "Log", lang: "Log", live: false, pane: true, run: power("logMerge") },
     "swift-detail": { label: "SWIFT MT → Chi tiết + kiểm cấu trúc", group: "Log", lang: "JSON", live: true, pane: true, run: power("swiftDetail") },
     "tree": { label: "Cây JSON / XML", group: "Dữ liệu", lang: "Plain Text", live: true, pane: true, run: (t, c) => DataOps.tree(t, c) },
@@ -75,6 +76,9 @@ const OutputOps = (() => {
     "sql-update": { label: "CSV / JSON → SQL UPDATE … WHERE khoá", group: "Chuyển đổi", lang: "SQL", live: true, run: power("sqlUpdate") },
     "sql-inline-params": { label: "Log SQL → SQL chạy được", group: "Chuyển đổi", lang: "SQL", live: true, run: power("sqlFromLog") },
     "json-schema": { label: "JSON → JSON Schema (2020-12)", group: "Sinh kiểu từ JSON", lang: "JSON", live: true, run: power("schema") },
+    "sql-check": { label: "Kiểm SQL trước khi chạy + câu xem trước", group: "Dữ liệu", lang: "SQL", live: true, pane: true, run: power("sqlCheck") },
+    "sql-plan": { label: "Xem execution plan (SQL Server · PostgreSQL)", group: "Dữ liệu", lang: "Markdown", live: true, pane: true, run: power("sqlPlan") },
+    "schema-diff": { label: "So 2 schema + script ALTER nháp", group: "Dữ liệu", lang: "Markdown", live: true, pane: true, run: power("schemaDiff"), alsoReads: id => typeof SchemaDiffOp === "undefined" ? null : SchemaDiffOp.rightOf(id) },
     "sql-query": { label: "SQL trên các tab CSV / JSON · file SQLite", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("sqlQuery") },
     "fake-data": { label: "Dữ liệu giả (JSON Schema / theo cột)", group: "Dữ liệu", lang: c => PowerTools.state(c.id, "fake-data").v?.format === "csv" ? "CSV" : "JSON", live: true, pane: true, run: power("fakeData") },
     "office": { label: "Xem xlsx / docx (chỉ đọc)", group: "Dữ liệu", lang: "CSV", live: false, pane: true, run: power("office") },
@@ -98,8 +102,18 @@ const OutputOps = (() => {
     "slides": { label: "🎞 Trình chiếu Markdown (Slide Deck)", group: "Preview", lang: "Markdown", live: true, preview: true, pane: true, run: power("slides") },
     "syntax-check": { label: "Kiểm cú pháp (không chạy code)", group: "Chạy code", lang: "Plain Text", live: d => { const s = Docs.get(d.link.src) || d; return (s.state ? s.state.doc.length : s.text.length) <= CodeLint.LIVE_MAX; }, pane: true, run: power("syntaxCheck") },
     "run-code": { label: "Chạy HTML / JS (sandbox)", group: "Chạy code", lang: "Plain Text", live: d => PowerTools.state(d.link.src, "run-code").live === true, pane: true, run: power("run") },
+    "my-try": { label: "thử", group: "Phép của tôi", lang: same, live: false, when: () => false, run: () => { throw Object.assign(new Error(T("Kết quả này do ▶ Thử tạo ra: bấm ▶ Thử ở tab code để chạy lại.")), { warn: true }); } },
     "code-image": { label: "Code → ảnh (PNG / SVG)", group: "Xuất", lang: "SVG", live: true, pane: true, run: power("codeImage") },
   };
+
+  // Operations added while the page runs (my operations): they can neither replace nor remove a built-in one.
+  const mine = new Set();
+  function register(id, op) {
+    if (Object.hasOwn(OPS, id) && !mine.has(id)) throw new Error("operation id in use: " + id);
+    mine.add(id);
+    OPS[id] = op;
+  }
+  const unregister = id => { if (mine.delete(id)) delete OPS[id]; };
 
   const get = id => typeof id === "string" && Object.hasOwn(OPS, id) ? OPS[id] : null;
   const langOf = (op, ctx) => typeof op.lang === "function" ? op.lang(ctx) : op.lang;
@@ -110,5 +124,5 @@ const OutputOps = (() => {
     return typeof r === "string" ? { text: r, fixes: [], notes: [] } : { fixes: [], notes: [], ...r };
   }
 
-  return { get, ids: Object.keys(OPS), parseJson, langOf, isLive, exec, baseName };
+  return { get, get ids() { return Object.keys(OPS); }, register, unregister, parseJson, langOf, isLive, exec, baseName };
 })();

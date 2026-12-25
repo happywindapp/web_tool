@@ -82,5 +82,5 @@ const Alerts = (() => {
     if (r.hits.length) { list = r.list; changed(); }
     return r.hits;
   }
-  return { add, remove, rearm, merge, check, all: () => list.slice(), symbols: () => [...new Set(list.filter(a => !a.fired).map(a => a.sym))], onChange: f => fns.push(f) };
+  return { add, remove, rearm, merge, check, all: () => list.slice(), symbols: () => [...new Set(list.filter(a => !a.fired && !AlertRule.isFunding(a.type)).map(a => a.sym))], onChange: f => fns.push(f) };
 })();

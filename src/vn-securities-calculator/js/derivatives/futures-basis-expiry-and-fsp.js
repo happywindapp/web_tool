@@ -63,7 +63,7 @@ const DerivBasis = (() => {
     const fsp = pool.reduce((a, x) => a + x, 0) / pool.length;
     return {
       value: { fsp, totalInput: vals.length, droppedLow, droppedHigh, kept, atc: hasAtc ? atcPrice : null, poolCount: pool.length },
-      error: null,
+      notes: parsed.notes, error: null,
     };
   }
 
@@ -153,6 +153,7 @@ const DerivBasis = (() => {
       const fr = calcIndexFsp(p.fspContinuous, p.fspAtc);
       if (fr.error) return { error: fr.error, badField: fr.badField };
       fspResult = fr.value;
+      warnings.push(...fr.notes);
       S.step("FSP 30 phút cuối: loại 3 thấp nhất ({lo}) và 3 cao nhất ({hi}), bình quân {n} điểm còn lại{atc} = {fsp}.", {
         lo: fspResult.droppedLow.map(x => Num.fmt(x, 2)).join(", "),
         hi: fspResult.droppedHigh.map(x => Num.fmt(x, 2)).join(", "),

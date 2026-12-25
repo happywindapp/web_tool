@@ -4,15 +4,15 @@ const PvRecon = {
     const { mk, button } = PowerUi, O = ReconOp, v = { el: mk("div", "pv-tc pv-rcn"), tools: [], last: null }, id = () => v.last.srcId, OPEN = 200;
     const right = mk("select", "tc-right"), mode = mk("select"), saved = mk("select"), fmt = { L: [mk("select"), mk("select")], R: [mk("select"), mk("select")] };
     const top = mk("div", "tpl-opts"), rightL = mk("label"), modeL = mk("label"), sideL = { L: mk("label"), R: mk("label") }, setup = mk("details", "tc-more rcn-setup", null, { open: true }), setupHead = mk("summary"), keys = mk("div", "rcn-rows"), cols = mk("div", "rcn-rows"), keyT = mk("div", "tc-lab"), colT = mk("div", "tc-lab");
-    const go = button("", () => send()), stop = button("", () => O.stop()), sum = button("", () => O.save(id(), "summary")), det = button("", () => O.save(id(), "detail")), auto = button("", () => O.set(id(), { right: v.last.o.right })), link = button("", () => O.share(id())), keep = button("💾", () => store()), drop = button("🗑", () => remove());
+    const go = button("", () => send()), stop = button("", () => O.stop()), sum = button("", () => O.save(id(), "summary")), det = button("", () => O.save(id(), "detail")), xls = button("", () => O.workbook(id(), names.st)), auto = button("", () => O.set(id(), { right: v.last.o.right })), link = button("", () => O.share(id())), keep = button("💾", () => store()), drop = button("🗑", () => remove());
     const acts = mk("div", "sql-actions"), chips = mk("div", "tc-chips"), info = mk("div", "sql-info"), totals = mk("details", "tc-more"), fixes = mk("details", "tc-more"), grid = mk("div", "sql-grid tc-grid");
     go.className = "main";
-    acts.append(go, stop, sum, det, auto, saved, keep, drop, link);
+    acts.append(go, stop, sum, det, xls, auto, saved, keep, drop, link);
     top.append(rightL, modeL, sideL.L, sideL.R);
     setup.append(setupHead, keyT, keys, colT, cols);
     v.el.append(top, setup, acts, chips, info, totals, fixes, grid);
     let names = {}, ready = false;
-    const busy = (b, pct) => { stop.disabled = !b; go.disabled = b; [sum, det].forEach(x => { x.disabled = b || !v.last?.stats; }); if (b && pct) info.textContent = T("Đang đối soát… {n}%", { n: Math.round(pct * 100) }); };
+    const busy = (b, pct) => { stop.disabled = !b; go.disabled = b; [sum, det, xls].forEach(x => { x.disabled = b || !v.last?.stats; }); if (b && pct) info.textContent = T("Đang đối soát… {n}%", { n: Math.round(pct * 100) }); };
     v.destroy = O.onBusy(busy);
 
     const KIND = () => ({ text: T("Chữ / mã"), status: T("Trạng thái"), number: T("Số"), money: T("Tiền"), date: T("Ngày"), datetime: T("Ngày giờ") });
@@ -176,6 +176,7 @@ const PvRecon = {
       rightL.replaceChildren(T("Bảng phải") + " ", right);
       modeL.replaceChildren(T("Cách ghép") + " ", mode);
       go.textContent = T("▶ Đối soát"); stop.textContent = T("■ Dừng"); sum.textContent = T("⬇ Tổng hợp"); det.textContent = T("⬇ Chi tiết"); auto.textContent = T("↺ Đoán lại"); link.textContent = T("🔗 Link");
+      xls.textContent = "⬇ XLSX"; xls.title = T("File Excel: tổng hợp, khớp, lệch, chỉ một bên, cần kiểm tra — mỗi loại 1 sheet");
       sum.title = T("CSV mỗi nhóm 1 dòng, theo bộ lọc đang chọn"); det.title = T("CSV mỗi dòng gốc 1 dòng, có giá trị gốc và giá trị chuẩn hoá, theo bộ lọc đang chọn"); auto.title = T("Bỏ cấu hình hiện tại, đoán lại khoá và kiểu cột từ dữ liệu");
       keep.title = T("Lưu cấu hình (không lưu dữ liệu)"); drop.title = T("Xoá cấu hình đang chọn"); keep.ariaLabel = keep.title; drop.ariaLabel = drop.title; saved.setAttribute("aria-label", T("Cấu hình đã lưu…"));
       fillSaved();

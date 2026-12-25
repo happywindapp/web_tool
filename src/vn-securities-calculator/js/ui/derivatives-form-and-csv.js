@@ -121,6 +121,7 @@ const DerivForm = (() => {
             if (f.opt) { echo.textContent = ""; return; }
             el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = T("✖ Chưa nhập chuỗi giá"); return;
           }
+          if (f.table) { echo.textContent = ""; return; }
           const parsed = parseNumberSeries(s);
           if (parsed.error) { el.classList.add("bad"); echo.className = "echo bad"; echo.textContent = "✖ " + parsed.error; return; }
           echo.className = "echo ok"; echo.textContent = T("Đã đọc {n} giá trị", { n: parsed.values.length });
@@ -191,7 +192,7 @@ const DerivForm = (() => {
             const jd = toJd(el.value), st = Number.isInteger(jd) ? dateStatus(jd) : null;
             echo.className = st && st.warn ? "echo warn" : st ? "echo ok" : "echo";
             echo.textContent = st ? st.text : "";
-          } else if (f.type === "series" && el.value.trim()) {
+          } else if (f.type === "series" && !f.table && el.value.trim()) {
             const parsed = parseNumberSeries(el.value);
             echo.className = parsed.error ? "echo bad" : "echo ok";
             echo.textContent = parsed.error ? "✖ " + parsed.error : T("Đã đọc {n} giá trị", { n: parsed.values.length });
@@ -250,7 +251,7 @@ const DerivForm = (() => {
     const out = typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : defaults(spec);
     if (!raw || typeof raw !== "object") return out;
     for (const f of spec.fields || []) {
-      const x = raw[f.k], cap = f.type === "series" ? 4000 : 120;
+      const x = raw[f.k], cap = f.type === "series" ? 200000 : 120;
       if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
       else if (f.type === "date" || f.type === "text" || f.type === "series") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
       else if (typeof x === "number" && Number.isFinite(x)) out[f.k] = x;

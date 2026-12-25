@@ -1,6 +1,6 @@
-// My library file (pure): export JSON { version, snippets, macros, replaceSets, recipes }; import parses untrusted JSON (≤ 5 MB), keeps only well-formed fields, merges by name (replace or "name (2)").
+// My library file (pure): export JSON { version, snippets, macros, replaceSets, recipes, myOps }; import parses untrusted JSON (≤ 30 MB), keeps only well-formed fields, merges by name (replace or "name (2)").
 const MyLibrary = (() => {
-  const VERSION = 1, MAX_BYTES = 5 * 1024 * 1024, BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+  const VERSION = 2, MAX_BYTES = 30 * 1024 * 1024, BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
   const arr = v => (Array.isArray(v) ? v : []);
   const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
   const fail = code => Object.assign(new Error(code), { code });
@@ -35,11 +35,11 @@ const MyLibrary = (() => {
     if (typeof text !== "string" || text.length > max) throw fail("big");
     let o;
     try { o = JSON.parse(text); } catch { throw fail("json"); }
-    if (!o || typeof o !== "object" || o.version !== VERSION) throw fail("format");
-    return { snippets: snippets(o.snippets), macros: macros(o.macros), replaceSets: named(o.replaceSets, "rules"), recipes: named(o.recipes, "steps") };
+    if (!o || typeof o !== "object" || (o.version !== 1 && o.version !== VERSION)) throw fail("format");
+    return { snippets: snippets(o.snippets), macros: macros(o.macros), replaceSets: named(o.replaceSets, "rules"), recipes: named(o.recipes, "steps"), myOps: MyOpsPure.clean(o.myOps) };
   }
 
-  const pack = ({ snippets = [], macros = {}, replaceSets = [], recipes = [] }) => JSON.stringify({ version: VERSION, app: "one-editor-library", snippets, macros, replaceSets, recipes }, null, 2);
+  const pack = ({ snippets = [], macros = {}, replaceSets = [], recipes = [], myOps = [] }) => JSON.stringify({ version: VERSION, app: "one-editor-library", snippets, macros, replaceSets, recipes, myOps: MyOpsPure.pack(myOps) }, null, 2);
 
   function uniqueName(name, taken, sep = " ") {
     if (!taken.has(name)) return name;

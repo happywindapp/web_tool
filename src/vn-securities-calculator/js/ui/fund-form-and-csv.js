@@ -56,28 +56,14 @@ const FundForm = (() => {
     return { wrap, el };
   }
 
-  function splitCsvLine(line) {
-    const sep = line.includes("\t") ? "\t" : line.includes(";") ? ";" : ",";
-    return line.split(sep).map(c => c.trim());
-  }
-
-  function parseEditableRows(text, colCount) {
-    const lines = String(text ?? "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    if (!lines.length) return [];
-    const out = [];
-    for (let i = 0; i < lines.length; i++) {
-      const cells = splitCsvLine(lines[i]);
-      if (i === 0 && !/\d/.test(lines[i]) && /ngày|date|mã|ticker|bậc|tier/i.test(lines[i])) continue;
-      if (cells.length < Math.min(2, colCount)) return null;
-      const row = [];
-      for (let c = 0; c < colCount; c++) row.push(cells[c] ?? "");
-      out.push(row);
+  function parseEditableRows(text, cols) {
+    const out = [], need = cols.filter(c => !c.opt).length;
+    for (const row of PasteTable.read(text, { min: need < cols.length ? PasteTable.orZero(need) : need, max: cols.length }).rows) {
+      if (PasteTable.heading(row, 0, 1) && /ngày|date|days|lot|lô|mã|ticker|symbol|code|bậc|tier/i.test(row.line)) continue;
+      if (row.problem || row.cells.length < Math.min(2, cols.length)) return null;
+      out.push(cols.map((_, c) => row.cells[c] ?? ""));
     }
     return out;
-  }
-
-  function serializeEditableRows(rows) {
-    return rows.map(r => r.map(c => String(c ?? "").trim()).join(", ")).join("\n");
   }
 
   function buildTableEditor(f, id, vals, onChange) {
@@ -103,10 +89,13 @@ const FundForm = (() => {
     ta.value = String(vals[f.k] ?? "");
     const echo = document.createElement("span"); echo.className = "echo"; echo.id = "e_" + f.k;
 
-    let rows = parseEditableRows(ta.value, cols.length);
+    let rows = parseEditableRows(ta.value, cols);
     ta.hidden = rows !== null;
+    // While the pasted text cannot be read, editing the old grid would overwrite it.
+    const lockGrid = on => { scroll.inert = addBtn.disabled = on; };
+    lockGrid(!rows);
 
-    const syncFromRows = () => { const txt = serializeEditableRows(rows); vals[f.k] = txt; ta.value = txt; onChange(); };
+    const syncFromRows = () => { const txt = PasteTable.join(rows); vals[f.k] = txt; ta.value = txt; onChange(); };
 
     function drawRows() {
       tbody.innerHTML = "";
@@ -140,8 +129,9 @@ const FundForm = (() => {
     csvBtn.onclick = () => { ta.hidden = !ta.hidden; if (!ta.hidden) ta.focus(); };
     ta.addEventListener("input", () => {
       vals[f.k] = ta.value;
-      const parsed = parseEditableRows(ta.value, cols.length);
+      const parsed = parseEditableRows(ta.value, cols);
       if (parsed) { rows = parsed; drawRows(); }
+      lockGrid(!parsed);
       onChange();
     });
 
@@ -348,7 +338,7 @@ const FundForm = (() => {
     const out = typeof spec.defaults === "function" ? spec.defaults({ profile: SecApp.profile() }) : defaults(spec);
     if (!raw || typeof raw !== "object") return out;
     for (const f of spec.fields || []) {
-      const x = raw[f.k], cap = f.type === "table" ? 8000 : f.type === "series" ? 4000 : 120;
+      const x = raw[f.k], cap = f.type === "table" || f.type === "series" ? 200000 : 120;
       if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
       else if (f.type === "date" || f.type === "text" || f.type === "series" || f.type === "table") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
       else if (typeof x === "number" && Number.isFinite(x)) out[f.k] = x;
@@ -360,5 +350,5 @@ const FundForm = (() => {
   const resolveOptProfile = (raw, profile, key, fallback) => (raw === "" || raw == null ? (profile && Number.isFinite(profile[key]) ? profile[key] : fallback) : raw);
   const failRes = (badField, msg) => ({ results: [], steps: [], formula: [], errors: ["✖ " + msg], warnings: [], badFields: badField ? [badField] : [], fieldErrors: badField ? { [badField]: "✖ " + msg } : {} });
 
-  return { defaults, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes };
+  return { defaults, parseEditableRows, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize, resolveOptProfile, failRes };
 })();

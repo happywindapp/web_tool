@@ -63,6 +63,7 @@ function loadModules(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/app/pasted-table-cells-and-numbers.js",
     "js/bond/day-count-conventions.js",
     "js/bond/coupon-schedule.js",
     "js/bond/accrued-interest-and-price-yield.js",
@@ -77,7 +78,7 @@ function loadModules(opts = {}) {
   ];
   vm.runInContext(
     files.map(read).join("\n;\n") +
-      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecUtil, SecView, SecLink, SecApp };",
+      "\n;globalThis.__M = { I18n, T, ShareCodec, TextUtil, Num, PasteTable, Calc, R, RP, RT, Fin, PriceRule, LunarCal, Holidays, TradingDays, DayCount, CouponSchedule, BondPricing, BondRisk, SecProfile, SecTools, SecUtil, SecView, SecLink, SecApp };",
     ctx
   );
   return { ...ctx.__M, store };

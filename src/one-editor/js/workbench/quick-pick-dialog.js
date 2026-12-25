@@ -117,6 +117,7 @@ const QuickPick = (() => {
   function lineItems(q) {
     const n = parseInt(q, 10), d = doc();
     if (!d) return [];
+    if (d.big) return [{ label: n > 0 ? T("Tới dòng {n}", { n: I18n.num(n) }) : T("Gõ số dòng thật của cả file"), detail: d.big.file.name, run: () => n > 0 && BigFile.revealLine(d, n) }];
     const max = view().state.doc.lines;
     return [{ label: Number.isFinite(n) ? T("Tới dòng {n}", { n: Math.min(Math.max(n, 1), max) }) : T("Gõ số dòng (1 – {max})", { max }), detail: "", run: () => Number.isFinite(n) && Views.revealLine(d, n) }];
   }
@@ -131,6 +132,8 @@ const QuickPick = (() => {
     else if (p === "%") items = SymbolSearch.items(v.slice(1));
     else if (p === "@") items = Fuzzy.filter(v.slice(1), symbolItems());
     else items = GotoAnything.items(v) || Fuzzy.filter(v, fileItems());
+    const words = (isCmd ? v.slice(1) : v).replace(/^\s*@\w+\s*/, "").trim();
+    if (!custom && !items.length && words && !/[:%@#]/.test(isCmd ? "" : v)) items = [{ head: true, label: T("Không có kết quả.") }, { label: T("📖 Tìm “{q}” trong trang “Tôi muốn…”", { q: words }), run: () => GuideTab.open({ q: words }) }];
     sel = items.findIndex(it => !it.head);
     if (sel < 0) sel = 0;
     draw();

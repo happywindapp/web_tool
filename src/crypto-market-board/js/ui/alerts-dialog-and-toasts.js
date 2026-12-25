@@ -98,10 +98,11 @@ const PersonalUI = (() => {
     if (!armed.length) return;
     try {
       const board = await Futures.board(Coins.hasSpot, 30e3);
-      const map = new Map(board.map(f => [f.sym, { last: f.last, pct: f.pct, funding: f.funding }]));
+      // Funding only: contract prices (1000PEPE…) must never reach the spot price rules.
+      const map = new Map(board.map(f => [f.sym, { funding: f.funding }]));
       const hits = Alerts.check(map);
       if (hits.length) onHits(hits);
-    } catch { /* retry next tick */ }
+    } catch (err) { console.warn("PersonalUI.pollFundingAlerts - load futures fail", err.message); }
   }
 
   function init() {

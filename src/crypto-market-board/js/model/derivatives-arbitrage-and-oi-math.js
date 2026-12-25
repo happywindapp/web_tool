@@ -2,6 +2,16 @@
 const DerivMath = (() => {
   const FEE_ROUNDTRIP = 0.28; // ~0.1% spot ×2 + ~0.04% futures ×2 (taker rough estimate, %)
 
+  // Binance pays funding every 1, 4 or 8 h; every view compares and annualises the 8 h equivalent.
+  const per8h = (rate, hours) => rate * 8 / (hours || 8);
+  // list: [{ t (ms), rate (% per period) }] oldest first → %/8h, each point scaled by its own gap (the period changes over time).
+  function history8h(list, hours = 8) {
+    return list.map((x, i) => {
+      const near = list[i - 1] || list[i + 1], gap = near ? Math.round(Math.abs(x.t - near.t) / 36e5) : 0;
+      return { t: x.t, rate: per8h(x.rate, [1, 2, 4, 8].includes(gap) ? gap : hours) };
+    });
+  }
+
   // futRows: from Futures.board; oiMap: optional Map<pair, { oiv, oiPct24h }>
   function marketOverview(futRows, oiMap = null) {
     const list = Array.isArray(futRows) ? futRows : [];
@@ -35,9 +45,9 @@ const DerivMath = (() => {
       const perpUnit = f.mark / (f.mult || 1);
       const basisPct = (perpUnit / spot - 1) * 100;
       const apr = f.funding * 3 * 365;
-      const breakEvenPeriods = f.funding > 0 ? Math.ceil(FEE_ROUNDTRIP / f.funding - 1e-9) : null;
-      out.push({ pair: f.pair, sym: f.sym, mult: f.mult || 1, spot, mark: f.mark, qvol: f.qvol, funding: f.funding, apr, basisPct,
-        breakEvenPeriods, breakEvenDays: breakEvenPeriods != null ? +(breakEvenPeriods / 3).toFixed(1) : null,
+      const hours = f.hours || 8, breakEvenPeriods = f.funding > 0 ? Math.ceil(FEE_ROUNDTRIP / (f.funding * hours / 8) - 1e-9) : null;
+      out.push({ pair: f.pair, sym: f.sym, mult: f.mult || 1, spot, mark: f.mark, qvol: f.qvol, funding: f.funding, hours, apr, basisPct,
+        breakEvenPeriods, breakEvenDays: breakEvenPeriods != null ? +(breakEvenPeriods * hours / 24).toFixed(1) : null,
         strategy: f.funding > 0 ? "cashCarry" : "negFunding" });
     }
     return out.sort((a, b) => posOnly ? b.funding - a.funding : Math.abs(b.funding) - Math.abs(a.funding));
@@ -52,5 +62,5 @@ const DerivMath = (() => {
     return { code: "flat", tone: "muted", label: "Đi ngang / cân bằng" };
   }
 
-  return { marketOverview, cashAndCarry, oiDivergence, FEE_ROUNDTRIP };
+  return { per8h, history8h, marketOverview, cashAndCarry, oiDivergence, FEE_ROUNDTRIP };
 })();

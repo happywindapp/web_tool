@@ -40,27 +40,38 @@ function exportAllSaved() {
   flash(T("✔ Đã xuất {n} sơ đồ đã lưu ra file JSON.", { n: total }), "good");
 }
 
+// Nothing already saved here is dropped or replaced by an older copy; what no longer fits is counted.
+function mergeSaved(cur, items, max) {
+  const byId = new Map(cur.map(x => [x.id, x]));
+  let added = 0, full = 0, older = 0;
+  for (const it of items) {
+    if (!it || typeof it.id !== "string" || typeof it.name !== "string" || !it.payload || typeof it.payload !== "object") continue;
+    const own = byId.get(it.id);
+    if (own) { if ((it.t || 0) > (own.t || 0)) byId.set(it.id, it); else if ((it.t || 0) < (own.t || 0)) older++; }
+    else if (byId.size >= max) full++;
+    else { byId.set(it.id, it); added++; }
+  }
+  return { list: [...byId.values()].sort((a, b) => (b.t || 0) - (a.t || 0)), added, full, older };
+}
+
 function importAllSaved(file) {
   const r = new FileReader();
   r.onload = () => {
     try {
       const parsed = JSON.parse(String(r.result));
       if (!parsed || parsed.app !== "diagram-editor" || typeof parsed.saved !== "object") throw new Error(T("không phải file sao lưu của Diagram Editor"));
-      let added = 0;
+      let added = 0, full = 0, older = 0;
       for (const [id, items] of Object.entries(parsed.saved)) {
         if (!Object.hasOwn(ENGINES, id) || !Array.isArray(items)) continue;
         const st = EngineStore.of(id), cur = st.get("saved", []);
-        const byId = new Map(cur.map(x => [x.id, x]));
-        for (const it of items) {
-          if (it && typeof it.id === "string" && typeof it.name === "string" && it.payload && typeof it.payload === "object") {
-            if (!byId.has(it.id)) added++;
-            byId.set(it.id, it);
-          }
-        }
-        st.set("saved", [...byId.values()].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 30));
+        const merged = mergeSaved(cur, items, SavedSessions.MAX);
+        if (!st.set("saved", merged.list)) throw new Error(T("bộ nhớ trình duyệt đầy hoặc bị chặn"));
+        added += merged.added; full += merged.full; older += merged.older;
       }
       saved?.fill();
-      flash(T("✔ Đã nhập {n} sơ đồ mới vào danh sách đã lưu.", { n: added }), "good");
+      if (full) flash(T("⚠ Đã nhập {n} sơ đồ; {m} sơ đồ không vào được vì danh sách đã đủ {max} bản.", { n: added, m: full, max: SavedSessions.MAX }), "warn");
+      else if (older) flash(T("✔ Đã nhập {n} sơ đồ mới. ⚠ Giữ nguyên {k} sơ đồ đang có vì mới hơn bản sao lưu.", { n: added, k: older }), "warn");
+      else flash(T("✔ Đã nhập {n} sơ đồ mới vào danh sách đã lưu.", { n: added }), "good");
     } catch (e) { flash(T("✖ Không nhập được bản lưu: {msg}", { msg: e.message }), true); }
   };
   r.onerror = () => flash(T("✖ Không đọc được file {name}: {msg}", { name: file.name, msg: r.error?.message || T("lỗi không rõ") }), true);

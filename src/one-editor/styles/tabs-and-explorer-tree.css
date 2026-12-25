@@ -62,7 +62,7 @@
   #qpList li { display:flex; justify-content:space-between; gap:12px; padding:6px 14px; cursor:pointer; }
   #qpList li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #qpList li b { color:var(--acc); }
-  #qpList li small { flex:none; max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
+  #qpList li small { flex:none; margin-left:auto; max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
   #qpList li.on { background:color-mix(in srgb, var(--acc) 16%, transparent); }
   #qpList li.none { color:var(--muted); cursor:default; }
 

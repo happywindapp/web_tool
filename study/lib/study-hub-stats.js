@@ -28,10 +28,10 @@ const StudyHubStats = (() => {
 
   // Cùng luật lịch ôn với trang đề: wrongMap = nội dung key *.wrong (null nếu chưa có key → suy từ history).
   function countWrong(wrongMap, histArr, qHash, now = Date.now()) {
-    const tally = list => ({ n: list.length, due: list.filter(v => (v.dueAt || 0) <= now).length });
+    const tally = list => { const dueKeys = list.filter(([, v]) => (v.dueAt || 0) <= now).map(([k]) => k); return { n: list.length, due: dueKeys.length, dueKeys }; };
     if (wrongMap !== null) {
       const ok = wrongMap && typeof wrongMap === "object" && !Array.isArray(wrongMap);
-      return tally(ok ? Object.values(wrongMap).filter(v => v && typeof v === "object" && Number(v.miss) > 0) : []);
+      return tally(ok ? Object.entries(wrongMap).filter(([, v]) => v && typeof v === "object" && Number(v.miss) > 0) : []);
     }
     const map = {};
     for (let i = histArr.length - 1; i >= 0; i--) {
@@ -39,9 +39,8 @@ const StudyHubStats = (() => {
       if (!rec || !Array.isArray(rec.qs) || !Array.isArray(rec.answers)) continue;
       const ts = rec.endedAt || rec.startAt || now;
       for (let j = 0; j < rec.qs.length; j++) {
-        const q = rec.qs[j];
-        if (!q || !q.q) continue;
-        const k = qHash(q), v = map[k];
+        const q = rec.qs[j], k = q ? q.k || (q.q ? qHash(q) : "") : "", v = map[k];
+        if (!k) continue;
         if (!(rec.answers[j] != null && rec.answers[j] === q.answer)) map[k] = { miss: (v?.miss || 0) + 1, streak: 0, dueAt: 0 };
         else if (v && (v.dueAt || 0) <= ts) {
           v.streak++;
@@ -50,7 +49,7 @@ const StudyHubStats = (() => {
         }
       }
     }
-    return tally(Object.values(map));
+    return tally(Object.entries(map));
   }
 
   function activity(histories, reviewLog) {
@@ -112,10 +111,13 @@ const StudyHubStats = (() => {
     return isStarted(s) ? "wip" : "none";
   }
 
+  // Câu trùng giữa các môn chỉ tính 1 lần, khớp số câu của phiên ôn.
+  const dueTotal = items => new Set(items.flatMap(s => [...(s.wrong.dueKeys || []), ...(s.reinforce.dueKeys || [])])).size;
+
   function suggest(items, { target = PASS, now = Date.now(), codes = null } = {}) {
     const out = [];
     for (const s of items) if (s.hasExam) out.push({ kind: "resume", code: s.code, href: `study/${s.code}.html`, title: `Làm tiếp ${s.name}`, note: `${s.answered}/${s.total} câu` });
-    const due = items.reduce((n, s) => n + s.wrong.due + s.reinforce.due, 0);
+    const due = dueTotal(items);
     if (due) out.push({ kind: "review", href: "study/review.html?mode=wrong", title: `Ôn ${due} câu đến hạn`, note: "tất cả các môn" });
     const scope = codes ? items.filter(s => codes.includes(s.code)) : items;
     const free = () => scope.filter(s => !out.some(o => o.code === s.code));
@@ -159,7 +161,7 @@ const StudyHubStats = (() => {
     return Boolean(hasData) && now - (Number(last) || 0) > BACKUP_EVERY_DAYS * DAY && now > (Number(snooze) || 0);
   }
 
-  const api = { PASS, DAY, dayKey, scoreOf, summarizeHistory, countWrong, activity, streak, lastDays, recentAvg, lastAt, isStarted, roadmapStatus, suggest, sortItems, validGoal, goalInfo, backupDue };
+  const api = { PASS, DAY, dayKey, scoreOf, summarizeHistory, countWrong, activity, streak, lastDays, recentAvg, lastAt, isStarted, roadmapStatus, dueTotal, suggest, sortItems, validGoal, goalInfo, backupDue };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   return api;
 })();

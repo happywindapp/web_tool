@@ -23,6 +23,10 @@ const load = (...files) => vm.runInContext(
 );
 vm.runInContext(fs.readFileSync(path.join(vendor, "dbml-parse-11.0.0.min.js"), "utf8"), ctx);
 load(
+  "../one-editor/js/core/sql-ddl-tokenizer-pure.js",
+  "../one-editor/js/core/sql-ddl-column-parser-pure.js",
+  "../one-editor/js/core/sql-ddl-script-parser-pure.js",
+  "../one-editor/js/core/sql-ddl-to-dbml-pure.js",
   "js/core/dbml-sql-converter.js",
   "js/core/diagram-image-meta.js",
   "js/core/markdown-fence-extractor.js",

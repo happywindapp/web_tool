@@ -29,7 +29,7 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4, đ
 | URL hash `#pako:` / `#enc:` | `#pako:<b64url>`: `base64url(zlib(JSON))`. Mermaid: `{code, mermaid, autoSync, updateDiagram}`, **cùng định dạng mermaid.live** (tool Điện MT `.fin` dùng đúng hợp đồng này từ chế độ Đối soát qua nút `🗺 Sơ đồ luồng` để mở `sequenceDiagram` ở tab mới). Tab khác: `{tab, code, config}`. Payload không có `tab` hợp lệ ⇒ Mermaid. `#enc:<b64url>`: link mã hoá AES-GCM 256 + PBKDF2-SHA-256 600.000 vòng (ADR #9), hỏi mật khẩu khi mở. Nhận thêm `#base64:`. Mở xong xoá hash khỏi URL |
 | URL `?data=<mã>` | Mã thô (URL-encode) → nạp + vẽ ở tab của `?tab=`; giá trị `pako:`/`base64:`/`enc:` giải như hash. Đi qua query ⇒ có gửi lên server, chỉ cho sơ đồ ngắn, không nhạy cảm. Ưu tiên hash khi có cả hai |
 | Input | Gõ/dán (dán link `#pako:`/`#enc:` vào ô trống tự giải mã) · `<input type=file>` · kéo-thả (UTF-8); file `.md` có nhiều khối mã sơ đồ ⇒ mở hộp thoại chọn khối; file `.svg`/`.png` do tool xuất (nhúng `DiagramMeta`) ⇒ tự khôi phục đúng tab + mã + cấu hình |
-| Output | `<ten>.mmd/.puml/.drawio/.dbml/.d2/.dsl/.dot` · `<ten>.svg` · `<ten>@<N>x.png` (tuỳ chọn nền trong suốt, nhúng metadata nguồn) · `<ten>-views.zip` (Structurizr) · `<ten>-<dialect>.sql` (DBML); chép PNG / SVG / khối Markdown |
+| Output | `<ten>.mmd/.puml/.drawio/.dbml/.d2/.dsl/.dot` · `<ten>.svg` · `<ten>@<N>x.png` (tuỳ chọn nền trong suốt); ô **Kèm mã** (mặc định bật, nhớ theo trình duyệt) quyết định SVG/PNG có nhúng mã nguồn hay không · `<ten>-views.zip` (Structurizr) · `<ten>-<dialect>.sql` (DBML); chép PNG / SVG / khối Markdown |
 | localStorage | Mermaid + cài đặt chung giữ tiền tố cũ `mermaid-editor:` (`draft`, `history`, `saved`, `auto`, `theme`, `tab`, `wrap`) để không mất bài. Tab khác: `diagram-editor:<id>:draft/history/saved`. `web_tool.lang` dùng chung mọi tool. Sao lưu/khôi phục toàn bộ `saved` qua JSON trong hộp thoại Lịch sử |
 | Mạng | CSP `default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src https://embed.diagrams.net`. Chỉ iframe draw.io ra được ngoài |
 | Phím tắt | `Ctrl+Enter` vẽ · `Ctrl+S` tải mã nguồn · `Tab`/`Shift+Tab` thụt/bỏ thụt lề nhiều dòng · `Enter` tự thụt lề · `Ctrl+/` bật/tắt comment · `Ctrl+F`/`Ctrl+H` tìm & thay thế · `Ctrl+Shift+F` tìm node trên Preview · Preview focus: `+`/`-`/`0` (fit)/`1` (100%) |
@@ -38,7 +38,7 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4, đ
 
 - **Engine** (`js/engines/engine-registry.js`): mỗi tab là 1 object `{id, ext, fence, controls, samples, ready(), render(code, cfg, seq)}`. `render` trả `{svg, type, bg, warnings?, pick?}`, lỗi ném `DiagramError {line, syntax, what}`. Thêm tab = thêm 1 engine + mẫu + nút `data-engine`.
 - **Nạp thư viện**: `VendorScripts.load` chèn script khi mở tab đầu tiên, nạp hỏng thì khoá editor của tab đó và báo tên file. Mọi bundle là classic script vì `file://` chặn ES module và module worker.
-- **Trạng thái**: `#src` + `#cfg` luôn giữ nội dung tab đang mở. Chuyển tab lưu nháp tab cũ rồi nạp nháp tab mới. `config` luôn là chuỗi JSON; dropdown ở toolbar ghi vào đó, riêng Mermaid mới hiện tab "Cấu hình".
+- **Trạng thái**: `#src` + `#cfg` luôn giữ nội dung tab đang mở. Chuyển tab lưu nháp tab cũ rồi nạp nháp tab mới. Nháp đi qua `DraftStore`: trước khi ghi, so với bản mình đọc/ghi lần cuối; tab trình duyệt khác đã ghi bản khác ⇒ bản đó vào Lịch sử rồi mới ghi (mỗi tab chỉ giữ 1 bản cất gần nhất), không đổi gì thì không ghi. Trình duyệt hết chỗ ⇒ không ghi đè bản nào, bài đang làm giữ trong bộ nhớ trang và báo người dùng tải file về. `config` luôn là chuỗi JSON; dropdown ở toolbar ghi vào đó, riêng Mermaid mới hiện tab "Cấu hình".
 - **Bảo mật**: mọi SVG đi qua `SvgSanitizer` (parse trơ, bỏ `script`/`iframe`/`object`…, bỏ `on*`, bỏ URL không phải `#` hoặc `data:image/…`) trước khi vào DOM. Mermaid vẫn ép `securityLevel: "strict"`. DOT sinh từ DBML/Structurizr dùng id tự sinh, escape mọi nhãn, màu qua whitelist.
 - **Vẽ**: tự vẽ sau 500 ms ngừng gõ. Kết quả cũ hơn lượt vẽ mới nhất bị bỏ (`renderSeq`). D2 xếp hàng vì worker chỉ giữ 1 promise.
 - **Lỗi**: giữ bản vẽ hợp lệ gần nhất (mờ), báo dòng, bấm khung lỗi nhảy tới dòng.
@@ -48,13 +48,15 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4, đ
   - DBML: vị trí từ `nodeOrToken.startPos` tính từ 0.
 - **Nền**: mỗi engine trả `bg`, chốt theo lần vẽ thành công gần nhất cho preview, SVG, PNG. Khung xem trước luôn sáng, kể cả khi UI tối.
 - **PNG**: SVG → `data:` URL (không dùng `blob:`) → canvas, để nhãn `foreignObject` không làm taint canvas.
+- **SVG xuất ra không còn `foreignObject`** (`core/svg-html-labels-to-text.js`): nhãn HTML của Mermaid được đổi thành `<text>` theo đúng toạ độ trình duyệt đã dàn, giữ đậm/nghiêng/màu/nền, nên Inkscape và librsvg hiện đủ chữ. Nhãn chứa ảnh, SVG hoặc công thức thì giữ nguyên `foreignObject`.
 - **Sửa nhãn trên hình** (`ui/drawing-label-edit-and-selection-sync.js`): nút **✎ Đang sửa** (mặc định bật) ⇒ bấm 1 lần vào chữ trên hình mở ô sửa; tắt thì nhấp đúp vẫn sửa được. Lưu ⇒ `TwoWayEdit.replaceDiagramLabel` (Mermaid · PlantUML · DBML · D2 · Structurizr; nhãn trùng chữ sửa đúng lần xuất hiện thứ k), ghi bằng `execCommand("insertText")` nên Ctrl+Z ở ô Mã hoàn tác được. draw.io (iframe ngoài) không áp dụng. Không tìm thấy nhãn trong mã ⇒ báo, không đoán.
 - **Đồng bộ vùng chọn**: bấm chữ trên hình ⇒ tô nền đoạn đó trong ô Mã (`TextSelSync`, CSS Custom Highlight); bôi đen trong ô Mã ⇒ viền nhãn tương ứng trên hình. Kéo (pan) không tính là bấm.
-- **Điều hướng Preview** (`ui/preview-navigator.js`): tìm node/bảng (`🔍` / `Ctrl+Shift+F`, tự pan+zoom tới kết quả), **Focus Mode** (`◎ Cô lập` hoặc `Alt+Click` cô lập 1 node và láng giềng 1-hop trên Graphviz/Mermaid), **Minimap** góc dưới-phải kéo được, **Ẩn ô Mã** (`◧`), và **Structurizr Drill-down** (nhấp đúp / `Ctrl+Click` vào System/Container để mở view con + nút `← View trước`).
+- **Điều hướng Preview** (`ui/preview-navigator.js`): tìm node/bảng (`🔍` / `Ctrl+Shift+F`, tự pan+zoom tới kết quả), **Focus Mode** (`◎ Cô lập` hoặc `Alt+Click` cô lập 1 node và láng giềng 1-hop; Graphviz đọc cạnh từ DOT, Mermaid dò theo hình học: hai đầu đường nối chạm node nào, vì id cạnh khác nhau theo loại sơ đồ), **Minimap** góc dưới-phải kéo được, **Ẩn ô Mã** (`◧`), và **Structurizr Drill-down** (nhấp đúp / `Ctrl+Click` vào System/Container để mở view con + nút `← View trước`).
 - **Lịch sử & Sao lưu**: tự lưu khi vẽ thành công, tối đa 1 bản/phút, bỏ bản trùng, riêng từng tab; xem **Diff theo dòng** (`SeqDiff`) so với bản đang mở; xuất/nhập JSON toàn bộ sơ đồ đã lưu giữa các máy.
-- **SQL ⇄ DBML & Mermaid ER** (`core/dbml-sql-converter.js`): chuyển AST của `@dbml/parse` sang SQL DDL (`PostgreSQL`, `MySQL`, `SQL Server`) hoặc Mermaid `erDiagram`, và parse `CREATE TABLE` / `ALTER TABLE ... FOREIGN KEY` về DBML (pure JS, không cần `@dbml/core`).
+- **SQL ⇄ DBML & Mermaid ER** (`core/dbml-sql-converter.js`): chuyển AST của `@dbml/parse` sang SQL DDL (`PostgreSQL`, `MySQL`, `SQL Server`) hoặc Mermaid `erDiagram`. Quan hệ `<>` sinh bảng trung gian (junction table) có PK ghép; `Note` thành `COMMENT ON` / `COMMENT` / `sp_addextendedproperty`. Chiều ngược lại dùng bộ đọc chung với One Editor (`SqlDdlScript.parse` → `SqlDdlToDbml.write`), đọc được file `pg_dump`, script SSMS, `mysqldump`; áp dụng cả `ALTER … ADD / TYPE / RENAME / DROP COLUMN`, `DROP TABLE`, bỏ phần `Down` của file goose / sql-migrate; phần không chuyển được (CHECK, VIEW, TRIGGER, partial index…) liệt kê ở dòng “⚠ Không chuyển được”.
 - **Ảnh nhúng mã nguồn** (`core/diagram-image-meta.js`): xuất SVG chèn `<metadata data-diagram-src="…">`, xuất PNG chèn chunk `tEXt` chuẩn; kéo-thả/mở lại file ảnh sẽ tự mở đúng tab và mã nguồn.
 - **D2 timeout**: giới hạn 15 giây mỗi lượt compile/render; quá hạn thì tự `terminate()` và khởi tạo lại worker để tránh kẹt hàng đợi.
+- **D2 nhiều board**: chỉ vẽ board gốc, cảnh báo tên các board trong `layers` / `scenarios` / `steps`; icon từ URL cũng có cảnh báo vì CSP chặn.
 
 ### Mẫu C4 (3 hệ thống microservice)
 
@@ -105,11 +107,11 @@ Dev/BA/kỹ sư kiến trúc cần vẽ flowchart, UML, ERD, kiến trúc C4, đ
 
 ## 4. Module (`src/diagram-editor/js/`)
 
-`core/`: `VendorScripts` + `DiagramError` · `EngineStore` · `SvgSanitizer` · `DiagramMeta` · `MdBlocks` · `DbmlSql` · `Exporter` · `Highlight` · `PanZoom` · `VersionHistory`.
+`core/`: `VendorScripts` + `DiagramError` · `EngineStore` · `DraftStore` · `SvgPlainText` · `SvgSanitizer` · `DiagramMeta` · `MdBlocks` · `DbmlSql` · `Exporter` · `Highlight` · `PanZoom` · `VersionHistory`.
 `engines/`: 1 file mỗi engine (gồm `graphviz-dot-engine`) + `graphviz-renderer` · `dbml-schema-to-dot` · `structurizr-dsl-parser` · `structurizr-view-to-dot`.
 `samples/`: mẫu từng tab (nội dung English) + `graphviz-samples` + `diagram-snippets`, `samples/c4/`, `samples/ddd/`: model + builder mẫu C4, DDD, `samples/dbml/`: database đầy đủ. `i18n/`: từ điển EN.
 `ui/`: `editor-surface` · `engine-session` · `render-pipeline` · `drawio-tab` · `share-links` · `history-dialog` · `diagram-tools-dialogs` · `preview-minimap` · `preview-navigator` · `code-editor-enhancements` · `action-wiring` · `drawing-label-edit-and-selection-sync` · `boot`.
-Module chung `@include` từ `src/data-workbench/`: `I18n`, `ShareCodec`, `SeqDiff`, `FindReplace`, `ThemePicker`, `SavedSessions`, `TextSelSync`, CSS nền + hai tầng màu; từ `src/one-editor/js/core/`: `Crypt`, `Zip`, `TwoWayEdit`, `SelectionSyncPure`.
+Module chung `@include` từ `src/data-workbench/`: `I18n`, `ShareCodec`, `SeqDiff`, `FindReplace`, `ThemePicker`, `SavedSessions`, `TextSelSync`, CSS nền + hai tầng màu; từ `src/one-editor/js/core/`: `SqlDdlTokens` · `SqlDdlColumn` · `SqlDdlScript` · `SqlDdlToDbml`, `Crypt`, `Zip`, `TwoWayEdit`, `SelectionSyncPure`.
 - `core/Highlight` là bộ tô màu cú pháp và che `Highlight` gốc của CSS ⇒ code dùng CSS Custom Highlight phải gọi `window.Highlight`.
 
 ## 5. Giới hạn đã biết
@@ -117,7 +119,8 @@ Module chung `@include` từ `src/data-workbench/`: `I18n`, `ShareCodec`, `SeqDi
 - draw.io là ngoại lệ của cam kết "không gọi mạng"; không dùng cho sơ đồ nội bộ. Chrome headless với User-Agent mặc định bị server trả 403, đặt User-Agent Chrome thường thì kết nối được.
 - PlantUML: `!include` file/URL bị từ chối, stdlib chỉ có `<C4/…>`; muốn thêm thì chép `<lib>.min.js` vào `tools/vendor/plantuml-<ver>/`.
 - D2: không có layout TALA (bản quyền riêng).
-- DBML ↔ SQL DDL: bộ chuyển đổi tự viết phủ `CREATE TABLE`, `PRIMARY KEY`, `FOREIGN KEY`/`ALTER TABLE`, `UNIQUE`, `NOT NULL`, `DEFAULT`, `ENUM`, `INDEX`; các cú pháp đặc thù như trigger/view/procedure không chuyển.
+- DBML ↔ SQL DDL: bộ chuyển đổi tự viết phủ `CREATE TABLE`, `PRIMARY KEY`, `FOREIGN KEY`/`ALTER TABLE`, `UNIQUE`, `NOT NULL`, `DEFAULT`, `ENUM`, `INDEX`, comment; `CHECK`, trigger, view, procedure không chuyển và được liệt kê.
+- `💾 Lưu sơ đồ`: tối đa 30 bản mỗi tab; bản thứ 31 hỏi trước khi xoá bản cũ nhất (`SavedSessions`, dùng chung mọi tool).
 - Mermaid: parser **sankey** 12.2 không nhận chữ có dấu. Icon `fa:fa-*`, ảnh `http(s)` trong mọi tab bị CSP/sanitizer chặn có chủ đích.
 - Tô màu là xấp xỉ, không phải grammar; > 200 KB thì tắt tô màu.
 - Link mở bằng `file://` chỉ dùng trên cùng máy; dùng bản GitHub Pages để gửi người khác. Link mật khẩu `#enc:` cần `crypto.subtle` (HTTPS hoặc localhost).

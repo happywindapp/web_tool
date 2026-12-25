@@ -24,7 +24,7 @@ function bindDrawioTab() {
     onChange: (xml, explicit) => {
       if (engine.id !== "drawio") { // a late autosave can arrive just after leaving the tab
         const s = EngineStore.of("drawio");
-        s.set("draft", { code: xml, config: s.get("draft", null)?.config || DrawioEngine.defaultConfig });
+        DraftStore.save("drawio", s, xml, s.get("draft", null)?.config || DrawioEngine.defaultConfig);
         return;
       }
       if (explicit) VersionHistory.add(store, $("src").value, $("cfg").value, true);
@@ -47,7 +47,7 @@ function bindDrawioTab() {
     pendingExportMode = mode;
     DrawioEmbed.exportAs(format, { scale: +$("dioScale").value || 2, transparent: $("dioTrans").checked });
   };
-  $("dioSvg").onclick = () => reqExport("xmlsvg", "download");
+  $("dioSvg").onclick = () => reqExport($("dioMeta").checked ? "xmlsvg" : "svg", "download");
   $("dioPng").onclick = () => reqExport("png", "download");
   $("dioCopyPng").onclick = () => reqExport("png", "copy");
 }

@@ -24,7 +24,7 @@ const FuturesPanel = (() => {
     const ov = DerivMath.marketOverview(futRows, oiMap), lt = LiqStream.totals();
     if (!ov) return "";
     return `<div class="cards fut-cards">`
-      + card(T("KL futures 24h"), Fmt.moneyBig(ov.totalVol), T("{n} hợp đồng", { n: ov.count }))
+      + card(T("KL futures 24h"), Fmt.moneyBig(ov.totalVol), T("{n} hợp đồng coin · bỏ {x} cổ phiếu, vàng, FX", { n: ov.count, x: Futures.tradfiCount() }))
       + card(ov.weightedBy === "oi" ? T("Funding TB (theo OI)") : T("Funding TB (theo KL)"), Fmt.pct(ov.weightedFunding, 4), `≈ ${Fmt.pct(ov.weightedFunding * 3 * 365, 1)}/y`, BoardCols.C.funding.f({ funding: ov.weightedFunding }).c)
       + (ov.totalOi > 0 ? card(T("OI top 20 hợp đồng"), Fmt.moneyBig(ov.totalOi)) : "")
       + card(T("Funding nóng / âm"), `${ov.hotLong} / ${ov.negShort}`, T("> 0,03% / < 0%"))
@@ -34,14 +34,14 @@ const FuturesPanel = (() => {
 
   function arbHtml(futRows) {
     const list = DerivMath.cashAndCarry(futRows, s => Coins.row(s).src === "binance" ? Coins.row(s).last : null, { posOnly }).slice(0, 60);
-    const body = list.length ? `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Giá Spot"))}</th><th>${e(T("Giá mark"))}</th><th>${e(T("Chênh Basis"))}</th><th>Funding 8h</th><th>${e(T("APR ước tính"))}</th><th>${e(T("Hoà phí"))}</th><th>${e(T("KL 24h"))}</th></tr></thead><tbody>`
+    const body = list.length ? `<table class="dtable"><thead><tr><th>Coin</th><th>${e(T("Giá Spot"))}</th><th>${e(T("Giá mark"))}</th><th>${e(T("Chênh Basis"))}</th><th>Funding 8h</th><th>${e(T("Kỳ funding"))}</th><th>${e(T("APR ước tính"))}</th><th>${e(T("Hoà phí"))}</th><th>${e(T("KL 24h"))}</th></tr></thead><tbody>`
       + list.map(r => `<tr data-coin="${e(r.sym)}"><td><b>${e(r.sym)}</b>${r.mult > 1 ? ` <span class="muted">×${r.mult}</span>` : ""}</td><td>${e(Fmt.money(r.spot))}</td><td>${e(Fmt.money(r.mark))}</td>`
-        + `<td class="${Fmt.tone(r.basisPct)}">${e(Fmt.pct(r.basisPct, 3))}</td><td class="${BoardCols.C.funding.f(r).c}">${e(Fmt.pct(r.funding, 4))}</td>`
+        + `<td class="${Fmt.tone(r.basisPct)}">${e(Fmt.pct(r.basisPct, 3))}</td><td class="${BoardCols.C.funding.f(r).c}">${e(Fmt.pct(r.funding, 4))}</td><td class="muted">${r.hours}h</td>`
         + `<td class="${Fmt.tone(r.apr)}"><b>${e(Fmt.pct(r.apr, 1))}</b></td><td class="muted">${r.breakEvenPeriods != null ? e(T("{n} kỳ (~{d}d)", { n: r.breakEvenPeriods, d: r.breakEvenDays })) : "—"}</td><td>${e(Fmt.moneyBig(r.qvol))}</td></tr>`).join("")
       + `</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cặp đủ điều kiện (cần cùng niêm yết Spot & Futures Binance, KL ≥ $1M)."))}</p>`;
     return `<div class="dsec"><b>💰 ${e(T("Quét Funding Rate Arbitrage (Long Spot + Short Perp)"))}</b>`
       + `<label class="chk"><input type="checkbox" data-fm="posOnly"${posOnly ? " checked" : ""}> ${e(T("Chỉ hiện Funding dương"))}</label></div>${body}`
-      + `<p class="sc-note">${e(T("Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding 8h/lần. Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư."))}</p>`;
+      + `<p class="sc-note">${e(T("Chiến lược delta-neutral: mua Spot và bán khống (Short) hợp đồng vĩnh cửu cùng giá trị để hưởng phí Funding (trả mỗi 1h, 4h hoặc 8h tuỳ hợp đồng, bảng đã quy về 8h). Hoà phí tạm tính 0,28% khứ hồi; funding có thể đảo chiều bất cứ lúc nào. Không phải lời khuyên đầu tư."))}</p>`;
   }
 
   function liqOiHtml(futRows) {
@@ -79,7 +79,7 @@ const FuturesPanel = (() => {
   function barHtml() {
     const futRows = Board.state().fut || [];
     ensureOi(futRows);
-    ensureLiq(true);
+    ensureLiq(futRows.length > 0);
     return `<div class="fut-sub"><div class="seg">${MODES.map(([k, l]) => `<button data-fm="mode" data-v="${k}"${k === mode ? ' class="on"' : ""}>${e(T(l))}</button>`).join("")}</div>${overviewCards(futRows)}</div>`;
   }
 

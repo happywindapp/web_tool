@@ -1,4 +1,4 @@
-// Runs inside tools/one-editor-preview-sandbox.html (CSP without connect-src): user code only ever runs in a child iframe sandbox="allow-scripts" (opaque origin — no IndexedDB even on file://): JS in a Worker started there (dropped when silent past the limit), HTML with guarded loops.
+// Runs inside tools/one-editor-preview-sandbox.html (CSP without connect-src): user code only ever runs in a child iframe sandbox="allow-scripts" (opaque origin — no IndexedDB even on file://): JS in a Worker started there (dropped when silent past the limit), HTML with guarded loops; mode "call" (SandboxCall) returns the result of run(text, ctx).
 (() => {
   const MAX_MSG = 1000;
   let child = null, seq = 0, token = 0, sent = 0, watch = 0, last = 0;
@@ -58,11 +58,26 @@
     watch = setInterval(() => { if (Date.now() - last > limit) { stop(); post("timeout"); } }, 200);
   }
 
+  let handover = null;
+  function runCall(r, limit) {
+    const c = SandboxCall.make(r, token);
+    handover = c.message;
+    child = document.createElement("iframe");
+    child.setAttribute("sandbox", "allow-scripts");
+    child.style.display = "none";
+    child.srcdoc = c.html;
+    document.body.append(child);
+    last = Date.now();
+    watch = setInterval(() => { if (Date.now() - last > limit) { stop(); post("timeout"); } }, 200);
+  }
+
   addEventListener("message", e => {
     const m = e.data;
     if (child && e.source === child.contentWindow && m && m.__rc === token && typeof m.type === "string") {
       last = Date.now();
       if (m.type === "hb") return;
+      if (m.type === "boot") { if (handover) child.contentWindow.postMessage(handover, "*"); handover = null; return; }
+      if (m.type === "result" || m.type === "fail") { const { __rc, ...out } = m; stop(); parent.postMessage({ ...out, run: seq }, "*"); return; }
       post(m.type, m.text, m.line);
       if (m.type === "timeout") stop();
       return;
@@ -74,6 +89,6 @@
     seq = r.seq; token = Math.floor(Math.random() * 1e9) + 1; sent = 0;
     const limit = Math.min(Math.max(+r.timeout || 5000, 500), 60000);
     document.documentElement.style.cssText = document.body.style.cssText = "margin:0;height:100%;overflow:hidden";
-    if (r.mode === "js") runJs(r.code, limit); else runHtml(r.code, limit);
+    if (r.mode === "call") runCall(r, limit); else if (r.mode === "js") runJs(r.code, limit); else runHtml(r.code, limit);
   });
 })();

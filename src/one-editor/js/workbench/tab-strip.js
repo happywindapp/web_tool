@@ -2,7 +2,7 @@
 const TabStrip = (() => {
   let editing = null;
   const TAB_TYPE = "application/x-one-editor-tab";
-  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", image: "🖼", pdf: "📕", archive: "🗜", githist: "⎇" };
+  const ICON = { note: "📝", file: "📄", temp: "✳", output: "⇢", clone: "⧉", folder: "📁", trash: "🗑", results: "🔎", settings: "⚙", guide: "📖", image: "🖼", pdf: "📕", archive: "🗜", githist: "⎇" };
   const SOURCE = {
     note: "Ghi chú — tự lưu trong trình duyệt",
     file: "File trên máy",
@@ -13,6 +13,7 @@ const TabStrip = (() => {
     trash: "Thùng rác — file đã xoá trong Explorer, khôi phục được",
     results: "Kết quả tìm / so sánh file — ↻ để chạy lại",
     settings: "Cài đặt One Editor — đổi là áp dụng ngay",
+    guide: "Tìm theo việc cần làm và xem có gì mới",
     image: "Ảnh — xem, phóng to, lấy text (OCR)",
     archive: "File nén — duyệt cây, xem trước, trích chọn lọc không cần giải nén",
     githist: "Lịch sử Git — chỉ đọc, không ghi gì vào repo",

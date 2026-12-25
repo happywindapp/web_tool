@@ -7,36 +7,26 @@ const FundNav = (() => {
 
   const fail = (badField, msg) => ({ value: null, error: msg, badField, steps: [], formula: [], warnings: [] });
 
-  function parseNumberToken(raw) {
-    const s = String(raw ?? "").trim();
-    if (!s) return NaN;
-    const cleaned = s.replace(/%$/, "").trim();
-    const r = Num.read(cleaned);
-    return Number.isFinite(r.value) ? r.value : NaN;
-  }
-
   // Parses tiered redemption fees: each line "maxDays, feePct%" (use "+" or blank maxDays for open top tier).
   function parseFeeTiers(text) {
-    const raw = String(text ?? "").trim();
-    if (!raw) return { tiers: [], error: T("Chưa nhập biểu bậc phí mua lại."), badField: "feeTiersText" };
-    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const tbl = PasteTable.read(text, { min: 2, max: 2 });
     const tiers = [];
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (i === 0 && /ngày|days|bậc|tier/i.test(line) && !/\d/.test(line)) continue;
-      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+    for (const row of tbl.rows) {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 0, 1) && /ngày|days|bậc|tier/i.test(row.line)) continue;
+      if (row.problem) return { tiers: [], error: row.problem, badField: "feeTiersText" };
       if (parts.length < 2) {
-        return { tiers: [], error: T("Dòng {n} của bậc phí cần đủ 2 cột: số ngày tối đa, phí (%).", { n: i + 1 }), badField: "feeTiersText" };
+        return { tiers: [], error: T("Dòng {n} của bậc phí cần đủ 2 cột: số ngày tối đa, phí (%).", { n }), badField: "feeTiersText" };
       }
-      const dStr = parts[0].trim();
+      const dStr = parts[0];
       const openTop = dStr === "+" || dStr === "*" || /^>=|≥|∞|inf/i.test(dStr) || dStr === "";
-      const maxDays = openTop ? Infinity : parseNumberToken(dStr);
-      const feePct = parseNumberToken(parts[1]);
+      const maxDays = openTop ? Infinity : tbl.num(row, 0).value;
+      const feePct = tbl.rate(row, 1).value;
       if (!openTop && (!Number.isFinite(maxDays) || maxDays <= 0)) {
-        return { tiers: [], error: T("Dòng {n}: ngưỡng ngày phải > 0 hoặc ký hiệu \"+\" cho bậc cao nhất.", { n: i + 1 }), badField: "feeTiersText" };
+        return { tiers: [], error: T("Dòng {n}: ngưỡng ngày phải > 0 hoặc ký hiệu \"+\" cho bậc cao nhất.", { n }), badField: "feeTiersText" };
       }
       if (!Number.isFinite(feePct) || feePct < 0 || feePct > 100) {
-        return { tiers: [], error: T("Dòng {n}: tỷ lệ phí mua lại phải từ 0% đến 100%.", { n: i + 1 }), badField: "feeTiersText" };
+        return { tiers: [], error: T("Dòng {n}: tỷ lệ phí mua lại phải từ 0% đến 100%.", { n }), badField: "feeTiersText" };
       }
       tiers.push({ maxDays, feeRate: feePct / 100, rawMax: openTop ? "+" : String(maxDays) });
     }
@@ -47,32 +37,32 @@ const FundNav = (() => {
         return { tiers: [], error: T("Biểu bậc phí có ngưỡng ngày bị trùng nhau."), badField: "feeTiersText" };
       }
     }
-    return { tiers, error: null, badField: null };
+    return { tiers, notes: tbl.notes(), error: null, badField: null };
   }
+
+  const noOpenTier = last => T("Biểu phí không có dòng “+” cho thời gian nắm giữ từ {d} ngày trở lên: đang dùng mức {r} của bậc cuối.", { d: Num.fmt(last.maxDays, 0), r: Num.pct(last.feeRate, 2) });
 
   // Parses ETF creation basket lines: "ticker, qty, price" (comma, semicolon, or tab separated).
   function parseBasketText(text) {
-    const raw = String(text ?? "").trim();
-    if (!raw) return { items: [], error: T("Chưa nhập rổ chứng khoán thành phần."), badField: "basketText" };
-    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const tbl = PasteTable.read(text, { min: 3, max: 3 });
     const items = [];
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (i === 0 && /mã|ticker|symbol|code/i.test(line) && !/\d/.test(line)) continue;
-      const parts = line.includes("\t") ? line.split("\t") : line.includes(";") ? line.split(";") : line.split(",");
+    for (const row of tbl.rows) {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 1, 2) && /mã|ticker|symbol|code/i.test(row.line)) continue;
+      if (row.problem) return { items: [], error: row.problem, badField: "basketText" };
       if (parts.length < 3) {
-        return { items: [], error: T("Dòng {n} của rổ ETF cần đủ 3 cột: Mã CK, Số lượng, Giá (đ).", { n: i + 1 }), badField: "basketText" };
+        return { items: [], error: T("Dòng {n} của rổ ETF cần đủ 3 cột: Mã CK, Số lượng, Giá (đ).", { n }), badField: "basketText" };
       }
-      const ticker = parts[0].trim().toUpperCase();
-      const qty = parseNumberToken(parts[1]);
-      const price = parseNumberToken(parts[2]);
-      if (!ticker) return { items: [], error: T("Dòng {n}: chưa có mã chứng khoán.", { n: i + 1 }), badField: "basketText" };
-      if (!Number.isFinite(qty) || qty <= 0) return { items: [], error: T("Dòng {n} ({tk}): số lượng phải > 0.", { n: i + 1, tk: ticker }), badField: "basketText" };
-      if (!Number.isFinite(price) || price < 0) return { items: [], error: T("Dòng {n} ({tk}): giá phải ≥ 0.", { n: i + 1, tk: ticker }), badField: "basketText" };
+      const ticker = parts[0].toUpperCase();
+      const qty = tbl.num(row, 1).value;
+      const price = tbl.num(row, 2).value;
+      if (!/\p{L}/u.test(ticker)) return { items: [], error: T("Dòng {n}: chưa có mã chứng khoán.", { n }), badField: "basketText" };
+      if (!Number.isFinite(qty) || qty <= 0) return { items: [], error: T("Dòng {n} ({tk}): số lượng phải > 0.", { n, tk: ticker }), badField: "basketText" };
+      if (!Number.isFinite(price) || price < 0) return { items: [], error: T("Dòng {n} ({tk}): giá phải ≥ 0.", { n, tk: ticker }), badField: "basketText" };
       items.push({ idx: items.length + 1, ticker, qty, price, value: qty * price });
     }
     if (!items.length) return { items: [], error: T("Chưa nhập rổ chứng khoán thành phần."), badField: "basketText" };
-    return { items, error: null, badField: null };
+    return { items, notes: tbl.notes(), error: null, badField: null };
   }
 
   // Calc 1: NAV/CCQ & open-end fund unit subscription (TT 98/2020/TT-BTC Art. 2 & 20).
@@ -192,9 +182,10 @@ const FundNav = (() => {
 
     const parsedTiers = parseFeeTiers(p.feeTiersText);
     if (parsedTiers.error) return fail(parsedTiers.badField, parsedTiers.error);
+    warnings.push(...parsedTiers.notes);
     const tiers = parsedTiers.tiers;
     let matchedIdx = tiers.findIndex(t => holdDays < t.maxDays);
-    if (matchedIdx < 0) matchedIdx = tiers.length - 1;
+    if (matchedIdx < 0) { matchedIdx = tiers.length - 1; warnings.push(noOpenTier(tiers[matchedIdx])); }
     const matchedTier = tiers[matchedIdx];
 
     const grossValue = p.units * p.navPerUnit;
@@ -265,6 +256,7 @@ const FundNav = (() => {
     const s = makeSteps(), warnings = [];
     const parsed = parseBasketText(p.basketText);
     if (parsed.error) return fail(parsed.badField, parsed.error);
+    warnings.push(...parsed.notes);
     const cash = p.cash === "" || p.cash == null ? 0 : p.cash;
     const liabilities = p.liabilities === "" || p.liabilities == null ? 0 : p.liabilities;
     if (!Number.isFinite(cash)) return fail("cash", T("Tiền mặt trong lô phải là số hợp lệ."));
@@ -310,7 +302,7 @@ const FundNav = (() => {
     const exchangeFeePerLot = roundVnd(refTradeVal * ETF_EXCHANGE_FEE_RATE);
     const brokerFeePerLot = roundVnd(refTradeVal * brokerFeeRate);
 
-    warnings.push(T("iNAV là giá trị tham khảo trong phiên (tối thiểu 15 giây/lần), không dùng làm giá hoán đổi chính thức cuối ngày."));
+    warnings.push(...EquityFeesWac.lowFeeWarnings(brokerFeeRate), T("iNAV là giá trị tham khảo trong phiên (tối thiểu 15 giây/lần), không dùng làm giá hoán đổi chính thức cuối ngày."));
 
     return {
       value: {
@@ -322,7 +314,7 @@ const FundNav = (() => {
   }
 
   return {
-    ETF_EXCHANGE_FEE_RATE, toJd, toVn, toIso, roundVnd, parseNumberToken,
-    parseFeeTiers, parseBasketText, navAndSubscription, redemption, etfInav,
+    ETF_EXCHANGE_FEE_RATE, toJd, toVn, toIso, roundVnd,
+    parseFeeTiers, noOpenTier, parseBasketText, navAndSubscription, redemption, etfInav,
   };
 })();

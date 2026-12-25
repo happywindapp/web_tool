@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { root, read } = require("./load-vn-securities-calculator-modules.js");
+const { FakeElement, domGlobals } = require("./fake-dom-for-form-editors.js");
 
 const FUND_FILES = [
   "js/i18n/en-fund-strings.js",
@@ -31,7 +32,8 @@ function loadWithFundTab(opts = {}) {
   const ctx = vm.createContext({
     localStorage, console, structuredClone, TextEncoder, TextDecoder,
     CompressionStream, DecompressionStream, Response, Blob, btoa, atob, URLSearchParams,
-    document: { documentElement: {}, title: "", body, readyState: "complete", getElementById: () => null, querySelectorAll: () => [] },
+    document: { documentElement: {}, title: "", body, readyState: "complete", getElementById: () => null, querySelectorAll: () => [], createElement: domGlobals.createElement },
+    Option: domGlobals.Option,
     $: () => null,
     PhoneLayout: { show: () => {}, showLast: () => {} },
     history: { replaceState: () => {} },
@@ -50,12 +52,14 @@ function loadWithFundTab(opts = {}) {
     "../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js",
     "../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js",
     "../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js",
+    "js/app/pasted-table-cells-and-numbers.js",
     "js/bond/day-count-conventions.js",
     "js/app/broker-profile-storage-and-dialog.js",
     "js/app/calculator-form-and-solution-view.js",
     "js/app/share-link-and-url-intake.js",
     "js/app/securities-calculator-app-and-tab-registry.js",
     "js/app/placeholder-tabs.js",
+    "js/equity/equity-fees-and-wac.js",
     ...FUND_FILES,
   ];
   vm.runInContext(
@@ -241,6 +245,80 @@ test("F-06: Bond Repo forward V2 (with haircut) and reverse implied repo rate", 
   assert.equal(dMode.error, null);
   assert.equal(dMode.value.days, 2);
   assert.ok(dMode.warnings.length >= 1, "expected holiday warning for 01/05/2026");
+});
+
+test("pasted fund tables: decimal commas, thousands commas and accounting negatives read alike in VI and EN", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithFundTab({ lang });
+    const tiers = M.FundNav.parseFeeTiers("180; 2\n365; 1,5\n+; 0,5");
+    assert.deepEqual([...tiers.tiers].map(t => t.feeRate), [0.02, 0.015, 0.005], lang);
+    assert.deepEqual([...M.FundNav.parseFeeTiers("365, 1,5\n+, 0,5").tiers].map(t => t.feeRate), [0.015, 0.005], lang);
+    assert.ok(M.FundNav.parseFeeTiers("365,1,5\n+,0").error);
+    const basket = M.FundNav.parseBasketText("Mã CK\tSL\tGiá\nAAA\t20,000\t30,000\nBBB\t1,000\t25,500");
+    assert.deepEqual([...basket.items].map(x => x.value), [600000000, 25500000], lang);
+    const cf = M.FundPerfRepo.parseCashflowsText("01/01/2026\t(10,000,000)\tđợt 1\n01/01/2027\t11,000,000");
+    assert.deepEqual([...cf.items].map(x => [x.amount, x.note]), [[-10000000, "đợt 1"], [11000000, ""]], lang);
+    assert.ok(M.FundPerfRepo.parseCashflowsText("01/01/2026,-10,000,000\n01/01/2027,11,000,000").error);
+    const nav = M.FundPerfRepo.parseNavSeriesText("01/01/2026\t100,000,000\t5,000,000\n01/07/2026\t110,000,000");
+    assert.deepEqual([...nav.items].map(x => [x.navVal, x.cf]), [[100000000, 5000000], [110000000, 0]], lang);
+    assert.deepEqual([...M.FundPerfRepo.parseReturnSeries("2,5, -1,2, 3,1").values].map(x => Math.round(x * 1e6) / 1e6), [0.025, -0.012, 0.031], lang);
+  }
+});
+
+test("pasted fund tables: an empty first Excel column, a trailing ',00' or ',0' and a leading + are read, not rejected", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithFundTab({ lang }), { parseCashflowsText, parseNavSeriesText } = M.FundPerfRepo;
+    const nav = text => { const r = parseNavSeriesText(text); return r.error || [...r.items].map(x => [x.navVal, x.cf]); };
+    const cf = text => { const r = parseCashflowsText(text); return r.error || [...r.items].map(x => x.amount); };
+    assert.deepEqual(nav("\t01/01/2026\t25000\n\t01/07/2026\t26000"), [[25000, 0], [26000, 0]], lang);
+    assert.deepEqual(cf("\t01/01/2026\t-1000\n\t01/01/2027\t1100"), [-1000, 1100], lang);
+    assert.deepEqual([...M.FundNav.parseFeeTiers("\t180\t2\n\t+\t0").tiers].map(t => t.feeRate), [0.02, 0], lang);
+    assert.deepEqual(nav("01/01/2026, 25000,0\n01/07/2026, 26000,5"), [[25000, 0], [26000.5, 0]], lang);
+    assert.deepEqual(nav("01/01/2026\t25000\t+5,000\n01/07/2026\t31000\t0"), [[25000, 5000], [31000, 0]], lang);
+    assert.deepEqual(cf("01/01/2026,-169130381,00\n01/01/2027,200000000,00"), [-169130381, 200000000], lang);
+    assert.match(String(nav("01/01/2026\t1000000000\t02/01/2026\n01/07/2026\t1100000000\t0")), /^(Dòng|Row) 1/, "a second date is not a cash flow");
+    assert.ok(M.FundNav.parseBasketText("\t20,000\t30,000\t600,000,000").error, "a row without its ticker is not shifted into place");
+  }
+});
+
+test("a redemption fee schedule without a '+' line says which rate it used beyond the last threshold", () => {
+  const M = loadWithFundTab({ lang: "vi" });
+  const base = { units: 1000, navPerUnit: 20000, holdMode: "days", taxRule: "auto2y", taxRate: 0.001 };
+  const held = (holdDays, feeTiersText) => M.FundNav.redemption({ ...base, holdDays, feeTiersText });
+  assert.match(held(365, "180, 2\n365, 1").warnings.join(" "), /“\+”.*365 ngày.*1,00%/);
+  assert.equal(held(365, "180, 2\n365, 1").value.redemptionFee, 200000);
+  assert.equal(held(364, "180, 2\n365, 1").warnings.length, 0);
+  assert.equal(held(800, "180, 2\n365, 1\n+, 0").warnings.length, 0);
+
+  const lots = feeTiersText => M.FundAdvanced.fifoRedemption({ sellDate: "03/08/2026", sellNav: 29500, sellUnits: 3000, lotsText: "10/01/2024, 2000, 21000\n10/02/2024, 2000, 22000\n10/07/2026, 500, 29000", feeTiersText, taxRule: "auto2y" });
+  assert.equal([...lots("180, 2\n365, 1").warnings].filter(w => /“\+”/.test(w)).length, 1, "said once, not once per lot");
+  assert.equal(lots("180, 2\n+, 0").warnings.length, 0);
+});
+
+test("ETF iNAV warns when the broker fee is below what the exchange collects", () => {
+  const M = loadWithFundTab({ lang: "vi" });
+  const at = brokerFeeRate => M.FundNav.etfInav({ basketText: "AAA, 20000, 30000", unitsPerLot: 100000, marketPrice: 6100, brokerFeeRate }).warnings.filter(w => /0,018%/.test(w)).length;
+  assert.deepEqual([at(0), at(0.0001), at(0.00018), at(0.0015)], [1, 1, 0, 0]);
+});
+
+test("fund grid: a decimal comma typed in a cell survives, and pasted text it cannot read locks the grid instead of being overwritten", () => {
+  for (const lang of ["vi", "en"]) {
+    const M = loadWithFundTab({ lang }), profile = M.SecProfile.get();
+    const spec = M.SecApp.tabs()[3].calcs.find(c => c.id === "fn-performance"), box = new FakeElement("div");
+    const field = spec.fields.find(f => f.k === "navSeriesText"), vals = { ...spec.defaults({ profile }), perfMode: "twr-nav", navSeriesText: "01/01/2026, 1000\n01/07/2026, 1100,0" };
+    M.FundForm.renderForm(box, { ...spec, fields: [field] }, vals, () => {}, { profile });
+    const scroll = box.byClass("fn-tbl-scroll"), ta = box.byClass("fn-csv-raw"), cell = i => scroll.byTag("input")[i];
+    const read = () => [...M.FundPerfRepo.parseNavSeriesText(vals.navSeriesText).items].map(x => [x.navVal, x.cf]);
+    assert.equal(Boolean(scroll.inert), false, `${lang}: the grid reads whatever the calculator reads`);
+    cell(1).enter("1000,500");
+    assert.deepEqual(read(), [[1000.5, 0], [1100, 0]], lang);
+
+    const pasted = "01/01/2026,-10,000,000\n01/07/2026,11,000,000";
+    ta.enter(pasted);
+    assert.deepEqual([scroll.inert, vals.navSeriesText], [true, pasted], lang);
+    ta.enter("01/01/2026\t10,000,000\n01/07/2026\t11,000,000");
+    assert.deepEqual([scroll.inert, cell(1).value], [false, "10,000,000"], lang);
+  }
 });
 
 test("SecProfile privacy + #pako: share link round-trip for fund tab", async () => {

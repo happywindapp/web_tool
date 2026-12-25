@@ -97,7 +97,7 @@ const ProfileBackup = (() => {
   }
 
   async function exportDialog() {
-    const r = await ask(T("Xuất profile One Editor"), [T("Gồm cài đặt, phím tắt, group, ghim, nhãn màu, snippet / macro / bộ thay / recipe và ghi chú. Folder / file đã mở không xuất được (trình duyệt không cho) — sau khi nhập cần mở lại folder."),
+    const r = await ask(T("Xuất profile One Editor"), [T("Gồm cài đặt, phím tắt, group, ghim, nhãn màu, snippet / macro / bộ thay / recipe / phép của tôi và ghi chú. Folder / file đã mở không xuất được (trình duyệt không cho) — sau khi nhập cần mở lại folder."),
       T("File có thể chứa dữ liệu nhạy cảm trong ghi chú — nên đặt mật khẩu.")], [["history", T("Kèm lịch sử cục bộ (🕘 Timeline)"), false], ["pw", T("Đặt mật khẩu"), false]], [["ok", T("⬇ Xuất"), true], ["cancel", T("Huỷ")]]);
     if (r.value !== "ok") return;
     let pw = "";
@@ -107,7 +107,7 @@ const ProfileBackup = (() => {
       Dom.download(await encode(profile, pw), `one-editor-profile-${day()}.json.gz`, "application/gzip");
       Prefs.set("backupLast", Date.now());
       const c = ProfileFile.counts(profile);
-      StatusBar.msg(T("⬇ Đã xuất profile: {s} cài đặt · {n} ghi chú · {l} mục thư viện.", { s: I18n.num(c.prefs), n: I18n.num(c.notes), l: I18n.num(c.snippets + c.macros + c.replaceSets + c.recipes) })
+      StatusBar.msg(T("⬇ Đã xuất profile: {s} cài đặt · {n} ghi chú · {l} mục thư viện.", { s: I18n.num(c.prefs), n: I18n.num(c.notes), l: I18n.num(c.snippets + c.macros + c.replaceSets + c.recipes + c.myOps) })
         + (skipped ? " " + T("{n} mục folder / file không xuất được — mở lại folder sau khi nhập.", { n: I18n.num(skipped) }) : "")
         + (lostHistory ? " " + T("{n} bản lịch sử mất nội dung — không xuất.", { n: I18n.num(lostHistory) }) : ""), lostHistory ? "warn" : "good");
     } catch (e) { StatusBar.msg(T("Không xuất được profile: {msg}", { msg: e.message }), "bad"); }
@@ -126,7 +126,7 @@ const ProfileBackup = (() => {
     catch (e) { StatusBar.msg(BAD[e.code] ? T(BAD[e.code]) : T("Không đọc được file: {msg}", { msg: e.message }), "bad"); return; }
     if (!inc) { StatusBar.msg(T("Đã huỷ nhập profile."), "warn"); return; }
     const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, false), c = { ...ProfileFile.counts(inc), prefs: Object.keys(pp.set).length };
-    const list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
+    const list = [["prefs", "cài đặt"], ["keybindings", "phím tắt riêng"], ["groups", "group"], ["pinned", "mục ghim"], ["tags", "nhãn màu"], ["snippets", "snippet"], ["macros", "macro"], ["replaceSets", "bộ thay"], ["recipes", "recipe"], ["myOps", "phép của tôi"], ["notes", "ghi chú"], ["history", "bản lịch sử"]]
       .filter(([k]) => c[k]).map(([k, label]) => I18n.num(c[k]) + " " + T(label)).join(" · ");
     const r = await ask(T("Nhập profile “{name}”", { name: file.name }), [list || T("File không có mục nào."), ...(pp.wrong.length ? [T("{n} cài đặt sai kiểu dữ liệu ({keys}) — bỏ qua, giữ bản đang dùng.", { n: I18n.num(pp.wrong.length), keys: pp.wrong.slice(0, 5).join(", ") + (pp.wrong.length > 5 ? "…" : "") })] : []), ...(inc.created ? [T("Xuất lúc {t}", { t: inc.created.replace("T", " ").slice(0, 16) })] : []),
       T("Gộp: thêm vào dữ liệu hiện có. Thay toàn bộ: các loại có trong file thay hẳn bản hiện tại (ghi chú hiện có bị xoá). Trang tải lại sau khi nhập."), T("Đóng các tab One Editor khác trước khi nhập — chúng có thể ghi đè dữ liệu vừa nhập.")], [],
@@ -136,7 +136,7 @@ const ProfileBackup = (() => {
       await HotExit.flush();
       const cur = { meta: await readMeta(ProfileFile.META_KEYS), notes: await NotesDb.notesAll(), history: inc.history ? (await NotesDb.histList()).map(rec => ({ rec })) : [] };
       let mode = r.value;
-      if (mode === "all" && !confirm(inc.has?.notes === false ? T("Thay toàn bộ: thư viện (snippet, macro, bộ thay, recipe) sẽ bị thay bằng nội dung file; ghi chú và cài đặt giữ nguyên. Tiếp tục?")
+      if (mode === "all" && !confirm(inc.has?.notes === false ? inc.meta.myOps ? T("Thay toàn bộ: thư viện (snippet, macro, bộ thay, recipe, phép của tôi) sẽ bị thay bằng nội dung file; ghi chú và cài đặt giữ nguyên. Tiếp tục?") : T("Thay toàn bộ: thư viện (snippet, macro, bộ thay, recipe) sẽ bị thay bằng nội dung file; ghi chú và cài đặt giữ nguyên. Tiếp tục?")
         : T("Thay toàn bộ: {n} ghi chú hiện có cùng cài đặt, thư viện, group sẽ bị thay bằng nội dung file. Không hoàn tác được. Tiếp tục?", { n: cur.notes.length }))) return;
       if (mode === "merge") {
         const n = ProfileFile.clashes(cur, inc);
@@ -158,7 +158,7 @@ const ProfileBackup = (() => {
     const plan = ProfileFile.plan(cur, inc, mode);
     HotExit.stop();
     for (const [k, v] of Object.entries(plan.meta)) if (!(await NotesDb.putMeta(k, v))) throw new Error(T("trình duyệt chặn IndexedDB"));
-    await NotesDb.save(plan.notes, plan.dropNotes, null);
+    await NotesDb.save(plan.notes, plan.dropNotes, null, NoteSync.importer(cur.notes, name => T("{name} (bản của cửa sổ khác)", { name }), id => id + "-" + Math.random().toString(36).slice(2, 8)));
     for (const h of plan.history) await NotesDb.histWrite(h.rec, h.text, []);
     const pp = ProfileFile.prefsPlan(readPrefs(), inc.prefs, mode === "all" && inc.has?.prefs !== false);
     for (const [k, v] of Object.entries(pp.set)) localStorage.setItem(P + k, JSON.stringify(v));

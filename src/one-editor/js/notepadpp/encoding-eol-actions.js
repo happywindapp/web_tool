@@ -12,6 +12,7 @@ const EncodingActions = (() => {
 
   async function reopen(enc) {
     const doc = active();
+    if (doc?.big) { await BigFile.setEncoding(doc, enc); return; }
     if (!doc || doc.kind !== "file" || doc.hex || !(doc.file || doc.handle)) { StatusBar.msg(T("Chỉ mở lại được tab file đọc từ đĩa."), "warn"); return; }
     if (doc.dirty && !confirm(T("“{name}” chưa lưu. Mở lại sẽ bỏ thay đổi — tiếp tục?", { name: doc.name }))) return;
     try {

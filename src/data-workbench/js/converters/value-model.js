@@ -1,6 +1,11 @@
 // Value model shared by converters: plain JS values, but numbers stay raw text (Num) so big ids/decimals never lose precision.
 const Val = (() => {
-  class Num { constructor(raw) { this.raw = raw; } }
+  class Num {
+    constructor(raw) { this.raw = raw; }
+    toString() { return this.raw; }
+    // js-yaml turns a plain-object map key into "[object Object]"; a tagged one goes through toString().
+    get [Symbol.toStringTag]() { return "Num"; }
+  }
   const NUM_RE = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
   const isNum = v => v instanceof Num;
   const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v) && !isNum(v);
@@ -49,6 +54,7 @@ const Val = (() => {
   }
 
   function fromPlain(v) {
+    if (isNum(v)) return v;
     if (typeof v === "number") return Number.isFinite(v) ? new Num(String(v)) : null;
     if (v instanceof Date) return v.toISOString();
     if (Array.isArray(v)) return v.map(fromPlain);

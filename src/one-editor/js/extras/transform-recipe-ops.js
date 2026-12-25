@@ -148,6 +148,8 @@ const RecipeOps = (() => {
     unique: { label: "Bỏ dòng trùng", group: "Văn bản", run: v => lines(v, l => LineOps.lines("unique", l)) },
     upper: { label: "CHỮ HOA", group: "Văn bản", run: v => text(v).toLocaleUpperCase() },
     lower: { label: "chữ thường", group: "Văn bản", run: v => text(v).toLocaleLowerCase() },
+    // Listed by name in the pane; runs in the sandbox, so never inside the batch worker (RecipeBatchRun splits there).
+    "my-op": { label: "Phép của tôi", group: "Phép của tôi", args: [{ k: "id", label: "Phép", type: "myop", def: "" }, { k: "name", type: "hidden", def: "" }, { k: "args", label: "ctx.args (trống = theo @args)", type: "text", def: "" }], run: (v, a, env) => MyOpsUse.step(text(v), a, env) },
     trim: { label: "Bỏ khoảng trắng đầu / cuối", group: "Văn bản", run: v => text(v).trim() },
   };
 

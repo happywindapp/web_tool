@@ -163,68 +163,73 @@ const SecUtil = (() => {
   }
 
   // Batch CSV reconciliation for Equity orders or Bond trades.
-  const EQ_EXCH_RATE = { HOSE: 0.00027, HNX: 0.00027, UPCOM: 0.00018, ETF_CW: 0.00018 };
+  const MARKET_ALIAS = new Map([["HOSE", "HOSE"], ["HSX", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCOM"], ["ETF", "ETF_CW"], ["CW", "ETF_CW"], ["ETF/CW", "ETF_CW"], ["ETF_CW", "ETF_CW"]]);
+  const badSide = (n, s) => (/^b$/i.test(s)
+    ? T("Dòng {n}: chữ “{s}” có thể là Buy (mua) hoặc Bán. Hãy ghi rõ BUY / MUA hoặc SELL / BÁN.", { n, s })
+    : T("Dòng {n}: chiều “{s}” phải là BUY / MUA hoặc SELL / BÁN.", { n, s }));
 
   function batchEquity(text, profile) {
     const brokerRate = profile && Number.isFinite(profile.brokerFeeRate) ? profile.brokerFeeRate : 0.0015;
-    const lines = String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const jdOf = s => DayCount.toJd(String(s || "").split(/[ T]/)[0]);
+    const tbl = PasteTable.read(text, { min: cells => (cells.slice(5).some(c => Number.isInteger(jdOf(c))) ? 6 : 5), max: 6 }), letterB = PasteTable.letterB(tbl.rows.map(r => r.cells[1]));
     const rows = [], errors = [];
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
-    lines.forEach((line, idx) => {
-      if (idx === 0 && /mã|symbol|side|chiều/i.test(line)) return;
-      const parts = line.split(/[;\t,]/).map(s => s.trim());
-      if (parts.length < 5) { errors.push(T("Dòng {n}: cần ít nhất 5 cột (Mã, Chiều, Sàn, KL, Giá).", { n: idx + 1 })); return; }
+    tbl.rows.forEach(row => {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 3, 4) && /mã|symbol|side|chiều/i.test(row.line)) return;
+      if (row.problem) { errors.push(row.problem); return; }
+      if (parts.length < 5) { errors.push(T("Dòng {n}: cần ít nhất 5 cột (Mã, Chiều, Sàn, KL, Giá).", { n })); return; }
       const sym = parts[0].toUpperCase();
-      const side = /^(S|BÁN|BAN|SELL)/i.test(parts[1]) ? "SELL" : "BUY";
-      const mkt = (parts[2] || "HOSE").toUpperCase();
-      const exRate = EQ_EXCH_RATE[mkt] ?? 0.00027;
-      const qty = Num.read(parts[3]).value, price = Num.read(parts[4]).value;
-      const dateStr = parts[5] || "";
-      if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0) {
-        errors.push(T("Dòng {n}: khối lượng hoặc giá không hợp lệ.", { n: idx + 1 })); return;
+      const side = PasteTable.side(parts[1], letterB);
+      const mkt = (parts[2] || "HOSE").toUpperCase(), market = MARKET_ALIAS.get(mkt);
+      const qty = tbl.num(row, 3).value, price = tbl.num(row, 4).value;
+      const dateStr = parts[5] || "", jd = jdOf(dateStr);
+      if (!side) { errors.push(badSide(n, parts[1])); return; }
+      if (!market) { errors.push(T("Dòng {n}: sàn “{s}” phải là HOSE, HNX, UPCOM hoặc ETF/CW (để trống = HOSE).", { n, s: parts[2] })); return; }
+      if (!Number.isInteger(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0) {
+        errors.push(T("Dòng {n}: khối lượng hoặc giá không hợp lệ.", { n })); return;
       }
-      const gross = qty * price;
-      const exchFee = BondPricing.roundHalfUp(gross * exRate);
-      const brokerFee = BondPricing.roundHalfUp(gross * brokerRate);
-      const totalFee = Math.max(brokerFee, exchFee);
-      const tax = side === "SELL" ? BondPricing.roundHalfUp(gross * 0.001) : 0;
+      if (dateStr && !Number.isInteger(jd)) { errors.push(T("Dòng {n}: ngày “{d}” phải có dạng dd/mm/yyyy.", { n, d: parts[5] })); return; }
+      const b = EquityFeesWac.sideBreakdown(qty * price, brokerRate, EquityFeesWac.EXCHANGE_FEE_RATE[market], true, 0, 0.001, side === "SELL");
+      const { gross, exchangeFee: exchFee, totalFee, tax } = b;
       const net = side === "SELL" ? gross - totalFee - tax : gross + totalFee;
-      const jd = dateStr ? DayCount.toJd(dateStr) : NaN;
-      const t2 = Number.isInteger(jd) ? DayCount.toVn(TradingDays.addTradingDays(jd, 2)) : "—";
+      const t2 = dateStr ? DayCount.toVn(TradingDays.addTradingDays(jd, 2)) : "—";
       totGross += gross; totFee += totalFee; totExch += exchFee; totTax += tax; totNet += (side === "SELL" ? net : -net);
       rows.push({ idx: rows.length + 1, sym, side, mkt, qty, price, gross, exchFee, totalFee, tax, net, t2 });
     });
-    return { rows, errors, totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
+    return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
   }
 
   function batchBond(text, profile) {
     const brokerRate = profile && Number.isFinite(profile.bondBrokerFeeRate) ? profile.bondBrokerFeeRate : 0.0002;
-    const lines = String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const tbl = PasteTable.read(text, { min: cells => (/^[0-4]$/.test(cells[cells.length - 1]) ? 10 : 9), max: 10 }), letterB = PasteTable.letterB(tbl.rows.map(r => r.cells[1]));
     const rows = [], errors = [];
     let totGross = 0, totFee = 0, totExch = 0, totTax = 0, totNet = 0;
-    lines.forEach((line, idx) => {
-      if (idx === 0 && /loại|type|par|mệnh/i.test(line)) return;
-      const parts = line.split(/[;\t,]/).map(s => s.trim());
-      if (parts.length < 9) { errors.push(T("Dòng {n}: cần 9–10 cột (Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, [Basis]).", { n: idx + 1 })); return; }
-      const bondType = parts[0].toLowerCase() in BondPricing.EXCH_FEE ? parts[0].toLowerCase() : "tprl";
-      const side = /^(S|BÁN|BAN|SELL)/i.test(parts[1]) ? "sell" : "buy";
-      const qty = Num.read(parts[2]).value, par = Num.read(parts[3]).value;
-      const rate = Num.read(parts[4]).value / 100, freq = Number(parts[5]) || 2;
+    tbl.rows.forEach(row => {
+      const n = row.n, parts = row.cells;
+      if (PasteTable.heading(row, 2, 3) && /loại|type|par|mệnh/i.test(row.line)) return;
+      if (row.problem) { errors.push(row.problem); return; }
+      if (parts.length < 9) { errors.push(T("Dòng {n}: cần 9–10 cột (Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, [Basis]).", { n })); return; }
+      const bondType = parts[0].toLowerCase(), side = PasteTable.side(parts[1], letterB).toLowerCase();
+      if (!Object.keys(BondPricing.EXCH_FEE).includes(bondType)) { errors.push(T("Dòng {n}: loại trái phiếu “{s}” phải là tpcp, tpdn, tprl hoặc tprl-otc.", { n, s: parts[0] })); return; }
+      if (!side) { errors.push(badSide(n, parts[1])); return; }
+      const qty = tbl.num(row, 2).value, par = tbl.num(row, 3).value;
+      const rate = tbl.rate(row, 4).value / 100, freq = rate > 0 && parts[5] ? Number(parts[5]) : 2;
       const matJd = DayCount.toJd(parts[6]), setJd = DayCount.toJd(parts[7]);
-      const clean = Num.read(parts[8]).value, basis = parts[9] != null && parts[9] !== "" ? Number(parts[9]) : (bondType === "tpcp" ? 1 : 3);
+      const clean = (par < 1000 ? tbl.rate(row, 8) : tbl.num(row, 8)).value, basis = parts[9] != null && parts[9] !== "" ? Number(parts[9]) : (bondType === "tpcp" ? 1 : 3);
       if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(par) || par <= 0 || !Number.isFinite(clean) || clean <= 0 || !Number.isInteger(matJd) || !Number.isInteger(setJd)) {
-        errors.push(T("Dòng {n}: dữ liệu số hoặc ngày không hợp lệ.", { n: idx + 1 })); return;
+        errors.push(T("Dòng {n}: dữ liệu số hoặc ngày không hợp lệ.", { n })); return;
       }
       const aiRes = BondPricing.accruedInterest({ par, rate, frequency: freq, basis, maturity: matJd, settlement: setJd });
-      if (aiRes.error) { errors.push(T("Dòng {n}: {m}", { n: idx + 1, m: aiRes.error })); return; }
+      if (aiRes.error) { errors.push(T("Dòng {n}: {m}", { n, m: aiRes.error })); return; }
       const dirty = clean + aiRes.rounded;
       const st = BondPricing.settlementAmount({ dirtyPerBond: dirty, quantity: qty, side, bondType, brokerFeeRate: brokerRate, includeExchangeInBroker: false });
-      if (st.error) { errors.push(T("Dòng {n}: {m}", { n: idx + 1, m: st.error })); return; }
+      if (st.error) { errors.push(T("Dòng {n}: {m}", { n, m: st.error })); return; }
       const v = st.value;
       totGross += v.gross; totExch += v.exchangeFee; totFee += v.totalFee; totTax += v.tax; totNet += (side === "sell" ? v.net : -v.net);
       rows.push({ idx: rows.length + 1, bondType: bondType.toUpperCase(), side: side.toUpperCase(), qty, ai: aiRes.rounded, dirty, gross: v.gross, exchFee: v.exchangeFee, totalFee: v.totalFee, tax: v.tax, net: v.net });
     });
-    return { rows, errors, totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
+    return { rows, errors, notes: tbl.notes(), totals: { gross: totGross, exchFee: totExch, totalFee: totFee, tax: totTax, netFlow: totNet } };
   }
 
   function openBatchDialog(profile, say) {
@@ -242,14 +247,17 @@ const SecUtil = (() => {
     modeSel.add(new Option(T("Trái phiếu: Loại, Chiều, KL, Mệnh giá, Coupon%, f, Đáo hạn, Thanh toán, Giá sạch, Basis"), "bond"));
     const ta = document.createElement("textarea"); ta.rows = 6; ta.className = "batch-ta"; ta.value = DEF_EQ;
     const out = document.createElement("div"); out.className = "batch-out";
-    let lastCsv = "", lastTsv = "";
+    let lastCsv = "", lastTsv = "", skipped = 0;
 
     const runBatch = () => {
       out.innerHTML = "";
+      lastCsv = lastTsv = "";
       const isBond = modeSel.value === "bond";
       const r = isBond ? batchBond(ta.value, profile) : batchEquity(ta.value, profile);
-      if (r.errors.length) {
-        const e = document.createElement("div"); e.className = "errs"; e.textContent = r.errors.join(" "); out.append(e);
+      skipped = r.errors.length;
+      for (const [cls, msgs] of [["errs", r.errors], ["eq-warn", r.notes]]) {
+        if (!msgs.length) continue;
+        const e = document.createElement("div"); e.className = cls; e.textContent = msgs.join(" "); out.append(e);
       }
       if (!r.rows.length) return;
       const headers = isBond
@@ -278,7 +286,7 @@ const SecUtil = (() => {
       }
       const totTr = document.createElement("tr"); totTr.className = "tot-row";
       const tdLbl = document.createElement("td"); tdLbl.colSpan = 6; tdLbl.className = "l";
-      tdLbl.textContent = T("Tổng ({n} lệnh) · Dòng tiền ròng: {net} đ", { n: r.rows.length, net: Num.fmt(r.totals.netFlow, 0) });
+      tdLbl.textContent = T("Tổng ({n} lệnh) · Dòng tiền ròng: {net} đ", { n: r.rows.length, net: Num.fmt(r.totals.netFlow, 0) }) + (skipped ? " · " + T("⚠ chưa tính {k} dòng lỗi", { k: skipped }) : "");
       totTr.append(tdLbl);
       for (const v of [r.totals.gross, r.totals.exchFee, r.totals.totalFee, r.totals.tax, r.totals.netFlow]) {
         const td = document.createElement("td"); td.textContent = Num.fmt(v, 0); totTr.append(td);
@@ -292,18 +300,21 @@ const SecUtil = (() => {
     ta.addEventListener("input", Dom.debounce(runBatch, 180));
 
     const acts = document.createElement("div"); acts.className = "dlg-acts";
+    const warnSkipped = () => say("warn", "⚠ Bảng vừa xuất chưa có {k} dòng lỗi.", { k: skipped });
     const csvBtn = document.createElement("button"); csvBtn.type = "button"; csvBtn.textContent = T("⬇ Tải CSV");
     csvBtn.onclick = () => {
       if (!lastCsv) return;
       const blob = new Blob([lastCsv], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = modeSel.value === "bond" ? "batch-bond-check.csv" : "batch-equity-check.csv";
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      if (skipped) warnSkipped();
     };
     const tsvBtn = document.createElement("button"); tsvBtn.type = "button"; tsvBtn.textContent = T("📊 Chép cho Excel");
     tsvBtn.onclick = async () => {
       if (!lastTsv) return;
       const ok = await Dom.copy(lastTsv);
-      say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng đối chiếu dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
+      if (ok && skipped) warnSkipped();
+      else say(ok ? "good" : "bad", ok ? "✔ Đã chép bảng đối chiếu dạng Excel (TSV)." : "Trình duyệt chặn clipboard — chưa chép được.");
     };
     const closeBtn = document.createElement("button"); closeBtn.type = "button"; closeBtn.className = "push main"; closeBtn.textContent = T("Đóng");
     closeBtn.onclick = () => dlg.close();

@@ -48,8 +48,16 @@ describe("StudyHubStats", () => {
 
   it("countWrong theo map thật và suy từ history khi chưa có key", () => {
     const now = D(2026, 12, 23);
-    assert.deepEqual(H.countWrong({ a: { miss: 1, dueAt: 0 }, b: { miss: 1, dueAt: now + 1 }, c: { miss: 0 } }, [], () => "x", now), { n: 2, due: 1 });
-    assert.deepEqual(H.countWrong(null, [rec(now, 2)], q => q.q, now), { n: 2, due: 2 });
+    assert.deepEqual(H.countWrong({ a: { miss: 1, dueAt: 0 }, b: { miss: 1, dueAt: now + 1 }, c: { miss: 0 } }, [], () => "x", now), { n: 2, due: 1, dueKeys: ["a"] });
+    assert.deepEqual(H.countWrong(null, [rec(now, 2)], q => q.q, now), { n: 2, due: 2, dueKeys: ["q2", "q3"] });
+    const slim = { ...rec(now, 2), qs: rec(now, 2).qs.map(q => ({ k: q.q, answer: q.answer })) };
+    assert.deepEqual(H.countWrong(null, [slim], () => "không dùng", now).dueKeys, ["q2", "q3"]);
+    assert.equal(H.scoreOf(slim), 5);
+  });
+
+  it("dueTotal: câu trùng giữa các môn chỉ tính 1 lần", () => {
+    assert.equal(H.dueTotal([item("A", { wrong: { n: 2, due: 2, dueKeys: ["x", "y"] } }), item("B", { wrong: { n: 1, due: 1, dueKeys: ["x"] }, reinforce: { n: 1, due: 1, dueKeys: ["y"] } })]), 2);
+    assert.equal(H.dueTotal([item("A")]), 0);
   });
 
   const item = (code, o = {}) => ({ code, name: code, attempts: 0, avg3: 0, lastAt: 0, hasExam: false, answered: 0, total: 0, mastered: 0, wrong: { n: 0, due: 0 }, reinforce: { n: 0, due: 0 }, bookmarks: 0, ...o });
@@ -58,7 +66,7 @@ describe("StudyHubStats", () => {
     const now = D(2026, 12, 23);
     const items = [
       item("A", { hasExam: true, answered: 5, total: 50, attempts: 1, avg3: 3 }),
-      item("B", { attempts: 2, avg3: 4, wrong: { n: 2, due: 2 }, lastAt: now - 10 * H.DAY }),
+      item("B", { attempts: 2, avg3: 4, wrong: { n: 2, due: 2, dueKeys: ["x", "y"] }, lastAt: now - 10 * H.DAY }),
       item("C", { attempts: 1, avg3: 9, lastAt: now - 9 * H.DAY }),
       item("D")
     ];
@@ -97,7 +105,7 @@ describe("StudyHubStats", () => {
 
 describe("StudyProgress củng cố (3 → 7 ngày)", () => {
   it("gỡ khỏi danh sách sai ⇒ tự vào hàng củng cố; đúng 2 lần đến hạn ⇒ xong; sai ⇒ bị loại", () => {
-    const st = makeStorage(), SP = loadStore(st), w = "study.x.wrong", now = D(2026, 12, 23);
+    const st = makeStorage(), SP = loadStore(st), w = "study.x.wrong", now = Date.now();
     SP.saveWrongMap(w, { k1: { miss: 1, streak: 1, dueAt: 0 }, k2: { miss: 2, streak: 1, dueAt: 0 } });
     const m = SP.readWrongMap(w); delete m.k1; delete m.k2;
     SP.saveWrongMap(w, m);
@@ -117,7 +125,7 @@ describe("StudyProgress củng cố (3 → 7 ngày)", () => {
     const st = makeStorage(), SP = loadStore(st), w = "study.x.wrong";
     SP.enrollReinforce(w, ["a", "b"], 0);
     SP.saveWrongMap(w, { b: { miss: 1, streak: 0, dueAt: 0 } });
-    assert.deepEqual(SP.countReinforce(w, Date.now()), { n: 1, due: 1, keys: ["a"] });
+    assert.deepEqual(SP.countReinforce(w, Date.now()), { n: 1, due: 1, keys: ["a"], dueKeys: ["a"] });
   });
 
   it("deriveWrongMap suy đúng danh sách sai từ history", () => {

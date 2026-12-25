@@ -69,6 +69,7 @@ const TextExtraMenus = (() => {
       ]),
       TabMenu.entry(T("📋 Chép bảng dạng TSV (dán vào Excel)"), "", copyTsv),
       TabMenu.entry(T("⬇ Xuất bảng hiện tại ra CSV (.csv)"), "", exportCsv),
+      TabMenu.entry(T("⬇ Xuất bảng hiện tại ra Excel (.xlsx)"), "", () => PowerTools.use(() => XlsxOut.markdownTable(Docs.get(g.active), text.slice(loc.start, loc.end)))),
       mk("hr", "menu-sep"),
     ];
   }

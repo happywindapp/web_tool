@@ -24,6 +24,7 @@ const BoardCols = (() => {
     mark: M("mark", "Giá mark", false),
     funding: { k: "funding", h: "Funding 8h", v: r => r.funding, f: r => ({ t: Fmt.pct(r.funding, 4), c: fundTone(r.funding) }) },
     fundingY: { k: "fundingY", h: "Funding/năm", v: r => r.funding, f: r => ({ t: r.funding == null ? "" : Fmt.pct(r.funding * 3 * 365, 1), c: fundTone(r.funding) }) },
+    period: { k: "period", h: "Kỳ funding", v: r => r.hours, f: r => ({ t: r.hours ? r.hours + "h" : "", c: "mu" }) },
     basis: { k: "basis", h: "Mark − index", v: r => r.basis, f: r => ({ t: Fmt.pct(r.basis, 3), c: tone(r.basis) }) },
     next: { k: "next", h: "Funding sau", v: r => r.next, f: (r, x) => ({ t: countdown(r.next - x.now), c: "mu" }) },
   };
@@ -46,7 +47,7 @@ const BoardCols = (() => {
     trending: ["rank", "coin", "last", "pct1h", "pct", "pct7d", "mcap", "qvol", "athPct", "spark"],
     network: ["rank", "coin", "last", "pct1h", "pct", "pct7d", "pct30d", "mcap", "qvol", "spark"],
     spot: ["coin", "last", "pct", "high", "low", "vol", "qvol", "mcap"],
-    futures: ["coin", "last", "mark", "pct", "qvol", "funding", "fundingY", "basis", "next"],
+    futures: ["coin", "last", "mark", "pct", "qvol", "funding", "fundingY", "period", "basis", "next"],
   };
   // o = toolbar options: pos (holdings columns), spark (7-day mini chart).
   const visible = (tab, o) => (SETS[tab] || SETS.watch).map(k => C[k]).filter(c => (c.grp !== "pos" || o.pos) && (c.k !== "spark" || o.spark));

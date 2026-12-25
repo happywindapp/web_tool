@@ -1,32 +1,57 @@
-// Portfolio holdings & realtime P&L: localStorage store, watchlist summary banner, detail inline editor, and full management dialog.
+// Portfolio holdings & realtime P&L (computed from LedgerStore): store access, watchlist summary banner and the inline editor of the detail pane (dialog: PortfolioDlg).
 const Portfolio = (() => {
   const PALETTE = ["#0ea5e9", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#64748b"];
-  let all = PortfolioMath.clean(Prefs.get("positions", {}));
+  let all = {}, from = null;
   let netFee = Prefs.get("posNetFee", true) !== false;
   let allocMode = Prefs.get("posAlloc", "sym") === "sec" ? "sec" : "sym";
-  const listeners = [];
   const e = s => Dom.esc(s ?? "");
-  const dlg = () => $("toolDlg");
-  const changed = () => { Prefs.set("positions", all); listeners.forEach(f => f()); };
-  const reload = () => { all = PortfolioMath.clean(Prefs.get("positions", {})); };
-  addEventListener("storage", ev => { if (ev.key && ev.key.endsWith(".positions")) { reload(); listeners.forEach(f => f()); } });
+  const FAIL = {
+    invalid: "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0.",
+    trades: "{s} đã có lệnh mua/bán trong sổ giao dịch — hãy sửa từng lệnh trong mục Sổ lệnh.",
+    oversell: "Không lưu được: sổ của {s} sẽ có lệnh bán nhiều hơn số đang giữ.",
+    full: "Sổ giao dịch đã đầy (tối đa 5.000 dòng).",
+    locked: "Không đọc được sổ giao dịch đã lưu (hỏng hoặc do bản mới hơn ghi) — tool giữ nguyên và không ghi đè.",
+    storage: "Trình duyệt không cho lưu — thay đổi chỉ còn tới khi đóng trang. Hãy xuất danh mục ra file.",
+  };
+  const sayFail = (code, sym) => Controls.say("bad", FAIL[code], { s: sym });
 
-  const get = sym => all[sym] || null;
-  const symbols = () => Object.keys(all);
-  const entries = () => ({ ...all });
-  const count = () => Object.keys(all).length;
-
-  function set(sym, qty, avgCost) {
-    reload();
-    const cleaned = PortfolioMath.clean({ [sym]: { qty, avgCost } })[sym];
-    if (cleaned) all[sym] = cleaned; else delete all[sym];
-    changed();
-    return !!cleaned;
+  // Open holdings of the replayed ledger; rebuilt only when the ledger changes (the board reads this on every poll).
+  function held() {
+    const r = LedgerStore.replay();
+    if (r !== from) {
+      from = r;
+      all = Object.fromEntries(Object.entries(r).filter(([, s]) => s.qty > 0)
+        .map(([sym, s]) => [sym, { qty: s.qty, avgCost: Math.round(s.avgCost * 1000) / 1000, cost: s.cost }]));
+    }
+    return all;
   }
-  function remove(sym) { reload(); if (all[sym]) { delete all[sym]; changed(); } }
+  const get = sym => held()[sym] || null;
+  const symbols = () => Object.keys(held());
+  const entries = () => Object.fromEntries(Object.entries(held()).filter(([, p]) => p.avgCost > 0).map(([s, p]) => [s, { qty: p.qty, avgCost: p.avgCost }]));
+  const count = () => symbols().length;
+
+  // Quick form = the ticker's opening balance; returns "" or a FAIL code.
+  function set(sym, qty, avgCost) {
+    const p = PortfolioMath.clean({ [sym]: { qty, avgCost } })[sym];
+    if (!p) return "invalid";
+    let trades = false;
+    const code = LedgerStore.update(es => {
+      const mine = es.filter(x => x.sym === sym);
+      trades = mine.some(x => x.type !== "OPEN");
+      return trades ? es : [...es.filter(x => x.sym !== sym), LedgerMerge.opening(sym, p.qty, p.avgCost, mine[0]?.date)];
+    });
+    return code || (trades ? "trades" : "");
+  }
+  function remove(sym) {
+    const mine = LedgerStore.of(sym);
+    // null = the user kept the trades.
+    if (!mine.length || (mine.some(x => x.type !== "OPEN") && !confirm(T("Xoá cả {n} dòng sổ giao dịch của {s}?", { n: mine.length, s: sym })))) return null;
+    return LedgerStore.update(es => es.filter(x => x.sym !== sym));
+  }
 
   function decorate(quotes) {
-    for (const q of quotes) q.pos = all[q.sym] ? PortfolioMath.evalOne(all[q.sym], q, { netFee }) : null;
+    const own = held();
+    for (const q of quotes) q.pos = own[q.sym] ? PortfolioMath.evalOne(own[q.sym], q, { netFee }) : null;
   }
 
   const fmtVnd = v => {
@@ -59,8 +84,7 @@ const Portfolio = (() => {
     const onWatch = Board.state().tab === "watch" && count() > 0;
     host.hidden = !onWatch;
     if (!onWatch) { host.innerHTML = ""; return; }
-    const sec = Market.sectors();
-    const sum = PortfolioMath.summary(all, quotesMap, s => sec?.of.get(s)?.[2], { netFee });
+    const sum = summary(quotesMap);
     host.innerHTML = `<div class="pos-sum">`
       + `<div><span>${e(T("Giá trị thị trường"))}</span><b>${e(fmtVnd(sum.totalMarket))}</b></div>`
       + `<div><span>${e(T("Tổng giá vốn"))}</span><b>${e(fmtVnd(sum.totalCost))}</b></div>`
@@ -81,88 +105,29 @@ const Portfolio = (() => {
       + `<label>${e(T("Giá vốn (nghìn đ)"))} <input type="number" id="posCost" min="0" step="0.05" value="${cur ? cur.avgCost : ""}"></label>`
       + `<button type="button" data-pos-in="save" class="main">${e(T("Lưu"))}</button>`
       + (cur ? `<button type="button" data-pos-in="del">${e(T("Xoá"))}</button>` : "")
-      + (ev ? `<div class="pos-in-res">${e(T("GT: {v}", { v: fmtVnd(ev.marketVnd) }))} · <b class="${tone(ev.pnlVnd)}">${e(fmtSignedVnd(ev.pnlVnd))} (${Fmt.signed(ev.pnlPct, 2)}%)</b> · ${e(T("Hôm nay:"))} <span class="${tone(ev.dayPnlVnd)}">${e(fmtSignedVnd(ev.dayPnlVnd))}</span></div>` : "")
+      + (ev ? `<div class="pos-in-res">${e(T("GT: {v}", { v: fmtVnd(ev.marketVnd) }))} · <b class="${tone(ev.pnlVnd)}">${e(fmtSignedVnd(ev.pnlVnd))} (${ev.pnlPct == null ? "–" : Fmt.signed(ev.pnlPct, 2) + "%"})</b> · ${e(T("Hôm nay:"))} <span class="${tone(ev.dayPnlVnd)}">${e(fmtSignedVnd(ev.dayPnlVnd))}</span></div>` : "")
       + `</div>`;
   }
 
-  function dialogHtml(sym = "") {
-    const S = Board.state(), sec = Market.sectors();
-    const sum = PortfolioMath.summary(all, S.quotes, s => sec?.of.get(s)?.[2], { netFee });
-    const cur = sym ? get(sym) : null, q = sym ? S.quotes.get(sym) : null;
-    const rows = sum.items.map(it => `<tr data-sym="${e(it.sym)}"><td><b>${e(it.sym)}</b></td><td>${Fmt.en(it.qty)}</td><td>${Fmt.price(it.avgCost)}</td>`
-      + `<td>${Fmt.price(it.price)}</td><td>${e(fmtVnd(it.marketVnd))}</td><td class="${tone(it.pnlVnd)}"><b>${e(fmtSignedVnd(it.pnlVnd))}</b> (${Fmt.signed(it.pnlPct, 1)}%)</td>`
-      + `<td class="${tone(it.dayPnlVnd)}">${e(fmtSignedVnd(it.dayPnlVnd))}</td><td>${Fmt.en(it.weight, 1)}%</td>`
-      + `<td><button data-x="editPos" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-x="delPos" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
-    return `<div class="dlg-head"><b>💼 ${e(T("Danh mục nắm giữ & Lãi/Lỗ"))}</b><button data-x="close" title="${e(T("Đóng (Esc)"))}">✕</button></div>`
-      + `<div class="cbar"><input type="text" id="pSym" value="${e(sym)}" placeholder="${e(T("Mã"))}" spellcheck="false" autocomplete="off">`
-      + `<input type="number" id="pQty" min="1" step="100" value="${cur ? cur.qty : ""}" placeholder="${e(T("Số CP"))}">`
-      + `<input type="number" id="pCost" min="0" step="0.05" value="${cur ? cur.avgCost : (q && (q.last || q.ref) ? (q.last || q.ref) : "")}" placeholder="${e(T("Giá vốn (nghìn đ)"))}">`
-      + `<button class="main" data-x="savePos">${e(T("Lưu vị thế"))}</button>`
-      + `<button data-x="addLot" title="${e(T("Cộng thêm lô mới và tự tính lại giá vốn bình quân"))}">${e(T("+ Mua thêm (TB giá)"))}</button>`
-      + `<label class="chk"><input type="checkbox" id="pNetFee"${netFee ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label></div>`
-      + `<p class="muted pad">${e(T("Dữ liệu vị thế chỉ lưu trong trình duyệt này (và file Xuất danh mục JSON), KHÔNG đưa vào link chia sẻ."))}</p>`
-      + (sum.count ? `<div class="stats"><div><span>${e(T("Giá trị thị trường"))}</span><b>${e(fmtVnd(sum.totalMarket))}</b></div>`
-        + `<div><span>${e(T("Tổng giá vốn"))}</span><b>${e(fmtVnd(sum.totalCost))}</b></div>`
-        + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${e(fmtSignedVnd(sum.totalPnl))} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
-        + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${e(fmtSignedVnd(sum.totalDayPnl))} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div></div>`
-        + `<div class="pad">${allocBar(sum)}</div>`
-        + `<div class="fscroll"><table class="dtable num"><thead><tr><th>${e(T("Mã"))}</th><th>${e(T("SL CP"))}</th><th>${e(T("Giá vốn"))}</th><th>${e(T("Giá TT"))}</th><th>${e(T("Giá trị"))}</th><th>${e(T("Lãi / Lỗ"))}</th><th>${e(T("Hôm nay"))}</th><th>${e(T("Tỷ trọng"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
-        + `<div class="cbar"><button data-x="syncWatch">${e(T("★ Thêm các mã đang nắm vào Danh mục"))}</button></div>`
-        : `<p class="muted pad">${e(T("Chưa có vị thế nào. Nhập mã, số cổ phiếu và giá vốn ở trên để theo dõi lãi/lỗ realtime."))}</p>`);
-  }
-
-  function openDialog(sym = "") {
-    dlg().dataset.kind = "portfolio";
-    dlg().innerHTML = dialogHtml(sym);
-    if (!dlg().open) dlg().showModal();
-  }
-
-  function handleDlgClick(ev) {
-    if (dlg().dataset.kind !== "portfolio") return false;
-    const b = ev.target.closest("button[data-x], button[data-pos]");
-    if (!b) {
-      const tr = ev.target.closest("tr[data-sym]");
-      if (tr) { dlg().close(); Board.selectAny(tr.dataset.sym); return true; }
-      return false;
-    }
-    if (b.dataset.pos === "alloc") { allocMode = allocMode === "sec" ? "sym" : "sec"; Prefs.set("posAlloc", allocMode); openDialog($("pSym")?.value || ""); Board.draw(); return true; }
-    const x = b.dataset.x;
-    if (x === "editPos") { openDialog(b.dataset.s); $("pQty")?.focus(); return true; }
-    if (x === "delPos") { remove(b.dataset.s); openDialog(); return true; }
-    if (x === "syncWatch") { const n = Watch.add(symbols()).length; Controls.say("good", "✔ Đã thêm {n} mã vào danh mục.", { n }); return true; }
-    if (x === "savePos" || x === "addLot") {
-      const sym = String($("pSym").value || "").trim().toUpperCase(), qty = +$("pQty").value, cost = +$("pCost").value;
-      if (!WatchParse.isSymbol(sym) || !(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0."); return true; }
-      if (x === "addLot" && all[sym]) {
-        const merged = PortfolioMath.addLot(all[sym], qty, cost);
-        if (merged) set(sym, merged.qty, merged.avgCost);
-      } else set(sym, qty, cost);
-      Watch.add([sym]);
-      openDialog("");
-      Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
-      return true;
-    }
-    return false;
-  }
+  const summary = quotes => { const sec = Market.sectors(); return PortfolioMath.summary(held(), quotes, s => sec?.of.get(s)?.[2], { netFee }); };
+  function toggleAlloc() { allocMode = allocMode === "sec" ? "sym" : "sec"; Prefs.set("posAlloc", allocMode); renderBanner(Board.state().quotes); }
+  function setNetFee(on) { netFee = on; Prefs.set("posNetFee", on); Board.draw(true); }
 
   function init() {
     const btn = $("posBtn");
-    if (btn) btn.onclick = () => openDialog(Board.state().sel);
+    if (btn) btn.onclick = () => PortfolioDlg.open({ sym: Board.state().sel });
     const label = () => { if (btn) { const n = count(); btn.textContent = "💼 " + T("Vị thế") + (n ? ` (${n})` : ""); } };
-    listeners.push(() => { label(); Board.draw(true); });
+    PortfolioDlg.init();
+    LedgerStore.onChange(() => { label(); Board.draw(true); });
     I18n.onChange(() => { label(); renderBanner(Board.state().quotes); });
     $("posBanner")?.addEventListener("click", ev => {
       const b = ev.target.closest("[data-pos]");
       if (!b) return;
-      if (b.dataset.pos === "open") openDialog(Board.state().sel);
-      if (b.dataset.pos === "alloc") { allocMode = allocMode === "sec" ? "sym" : "sec"; Prefs.set("posAlloc", allocMode); renderBanner(Board.state().quotes); }
+      if (b.dataset.pos === "open") PortfolioDlg.open({ sym: Board.state().sel });
+      if (b.dataset.pos === "alloc") toggleAlloc();
     });
     $("posBanner")?.addEventListener("change", ev => {
-      if (ev.target.dataset.pos === "netFee") { netFee = ev.target.checked; Prefs.set("posNetFee", netFee); Board.draw(true); }
-    });
-    dlg().addEventListener("click", handleDlgClick);
-    dlg().addEventListener("change", ev => {
-      if (dlg().dataset.kind === "portfolio" && ev.target.id === "pNetFee") { netFee = ev.target.checked; Prefs.set("posNetFee", netFee); openDialog($("pSym")?.value || ""); Board.draw(true); }
+      if (ev.target.dataset.pos === "netFee") setNetFee(ev.target.checked);
     });
     $("detail").addEventListener("click", ev => {
       const b = ev.target.closest("[data-pos-in]");
@@ -170,16 +135,20 @@ const Portfolio = (() => {
       const box = b.closest(".pos-in"), sym = box?.dataset.sym || Board.state().sel;
       const act = b.dataset.posIn;
       if (act === "usePx") { const el = $("posCost"); if (el) el.value = b.dataset.px; return; }
-      if (act === "del") { remove(sym); Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); return; }
+      if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); return; }
       if (act === "save") {
         const qty = +$("posQty").value, cost = +$("posCost").value;
         if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0."); return; }
-        set(sym, qty, cost);
-        Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
+        const code = set(sym, qty, cost);
+        if (code === "trades") PortfolioDlg.open({ view: "ledger", sym });
+        if (code) sayFail(code, sym); else Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
       }
     });
     label();
+    const st = LedgerStore.status();
+    if (st.locked || st.unsaved) sayFail(st.locked ? "locked" : "storage");
+    else if (st.rejected) Controls.say("warn", "Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected });
   }
 
-  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, openDialog, onChange: f => listeners.push(f), fmtVnd, fmtSignedVnd };
+  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
 })();

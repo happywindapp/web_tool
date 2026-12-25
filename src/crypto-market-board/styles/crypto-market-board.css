@@ -58,6 +58,7 @@
   .sc-box { position:relative; height:300px; margin:4px 8px 8px; } .sc-box.tall { height:440px; } .sc-box.short { height:200px; }
   .sc-box .clegend { right:60px; }
   .sc-note { margin:0 12px 8px; color:var(--muted); font-size:calc(12px * var(--ui-k, 1)); line-height:1.45; }
+  .sc-note.warn { color:var(--warn); }
   .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:4px 8px; }
   .card { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .card > span { display:block; color:var(--muted); font-size:calc(11.5px * var(--ui-k, 1)); } .card > b { display:block; font-size:calc(16px * var(--ui-k, 1)); } .card > em { font-style:normal; font-size:calc(11.5px * var(--ui-k, 1)); }

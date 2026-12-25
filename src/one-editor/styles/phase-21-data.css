@@ -5,7 +5,7 @@
 .dg-table { border:1px solid var(--line); border-radius:6px; margin-bottom:8px; }
 .dg-table > summary { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; padding:5px 8px; cursor:pointer; background:var(--panel); border-radius:6px; }
 .dg-table small { color:var(--muted); }
-.pv-dg input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }
+.pv-dg input[type=number], .docx-dlg input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }
 .dg-n { width:7em; } .dg-nul { width:4.5em; }
 .dg-scroll { overflow-x:auto; }
 .dg-grid { border-collapse:collapse; font-size:calc(12px * var(--ui-k, 1)); }

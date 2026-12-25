@@ -36,11 +36,13 @@ const Detect = (() => {
     if (lines.length >= 2 && /^[\[{]/.test(lines[0]) && /^[\[{]/.test(lines[1])) {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
+    const first = lines[0] || "";
+    // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
+    if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";
     if (/^[\[{]/.test(t)) return "json";
     if (/^</.test(t)) return "xml";
-    const first = lines[0] || "";
     if (/^(\?|https?:\/\/[^?\s]+\?)/.test(first) || (!lines[1] && /^[^=\s,&]+=[^&]*(&[^=\s,&]+=[^&]*)+$/.test(first))) return "query";
-    if (/^\[{1,2}[A-Za-z0-9_."'-]+\]{1,2}$/.test(first) || lines.slice(0, 5).some(l => /^[A-Za-z0-9_-]+\s*=\s*(?:["'\[\{]|true$|false$|-?\d)/.test(l) && !/^[A-Z0-9_]+=/.test(l))) return "toml";
+    if (lines.slice(0, 5).some(l => /^[A-Za-z0-9_-]+\s*=\s*(?:["'\[\{]|true$|false$|-?\d)/.test(l) && !/^[A-Z0-9_]+=/.test(l))) return "toml";
     if (lines.slice(0, 5).every(l => l.startsWith("#") || /^(?:export\s+)?[A-Z_][A-Z0-9_]*=/.test(l)) && lines.some(l => /^(?:export\s+)?[A-Z_][A-Z0-9_]*=/.test(l))) return "env";
     if (first.includes("\t")) return "tsv";
     if (/^(---|- |#)/.test(t) || /^[^,;|"]+:(\s|$)/.test(first)) return "yaml";

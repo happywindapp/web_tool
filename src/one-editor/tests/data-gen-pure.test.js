@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const DW = "../data-workbench/js/";
-const files = ["js/extras/json-to-json-schema.js", "js/extras/sql-ddl-to-erd-pure.js", "js/extras/fake-data-from-json-schema-pure.js", "js/extras/data-to-sql-statements.js", "js/extras/data-gen-engine-pure.js", "js/extras/data-gen-write-pure.js", "js/extras/data-gen-spec-pure.js"];
+const files = ["js/extras/json-to-json-schema.js", "js/core/sql-ddl-tokenizer-pure.js", "js/core/sql-ddl-column-parser-pure.js", "js/core/sql-ddl-script-parser-pure.js", "js/core/sql-ddl-to-dbml-pure.js", "js/extras/sql-ddl-to-erd-pure.js", "js/extras/fake-data-from-json-schema-pure.js", "js/extras/data-to-sql-statements.js", "js/extras/data-gen-engine-pure.js", "js/extras/data-gen-write-pure.js", "js/extras/data-gen-spec-pure.js"];
 const tool = ["core/text-utils.js", "parsers/csv-parser.js", "parsers/json-tolerant-parser.js"].map(f => DW + f);
 const { DataGenSpec: S, DataGen: G, DataGenWrite: W, FakeData, SqlDdlPure, JsonTool, CsvTool } = new Function("T", tool.map(read).join("\n") + "\n" + files.map(read).join("\n") + "\nreturn { DataGenSpec, DataGen, DataGenWrite, FakeData, SqlDdlPure, JsonTool, CsvTool };")((s, a) => s.replace(/\{(\w+)\}/g, (m, k) => a?.[k] ?? m));
 

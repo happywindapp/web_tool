@@ -1,0 +1,23 @@
+// English strings of phase 32 (guide tab, Samples groups) used by the main file.
+I18n.add({
+  "Log & sự cố": "Logs & incidents",
+  "SQL & database": "SQL & database",
+  "Bảng & đối soát": "Tables & reconciliation",
+  "API & web": "API & web",
+  "Văn bản & ghi chú": "Text & notes",
+  "So sánh & Git": "Compare & Git",
+  "PDF & ảnh": "PDF & images",
+  "File & folder": "Files & folders",
+  "Tự động hoá": "Automation",
+  "có mục mới chưa xem": "unread news",
+  "Tôi muốn…": "I want to…",
+  "📖 Tôi muốn…": "📖 I want to…",
+  "Tìm theo việc cần làm": "Find by the job to do",
+  "Tôi muốn… — tìm theo việc cần làm, có mẫu để thử; xem có gì mới": "I want to… — find by the job to do, with samples to try; see what's new",
+  "Tôi muốn…: tìm theo việc cần làm (📖)": "I want to…: find by the job to do (📖)",
+  "Có gì mới trong One Editor (📖)": "What's new in One Editor (📖)",
+  "Đang nạp trang hướng dẫn…": "Loading the guide…",
+  "📖 Tìm “{q}” trong trang “Tôi muốn…”": "📖 Look for “{q}” in the “I want to…” page",
+  "Hướng dẫn": "Guide",
+  "Tìm theo việc cần làm và xem có gì mới": "Find by the job to do and see what's new",
+});

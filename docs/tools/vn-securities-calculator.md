@@ -32,10 +32,59 @@
 | Query điều hướng | `?tab=bond\|equity\|deriv\|fund`, `?calc=<id>`, `?demo=<key>` (xoá khỏi URL bằng `history.replaceState` sau khi nạp) |
 | Link chia sẻ (ADR #9) | `<tool>.html?tab=<id>#pako:<base64url(zlib(JSON))>` (đọc thêm `#base64:` và `?data=`; ghi chú `?data=` gửi lên server, chỉ dùng cho chuỗi ngắn). Payload: `{ v: 1, tab, calc, inputs, cfg? }`. Khi user bỏ tick **"Kèm tham số phí CTCK"**, trường `cfg` không đưa vào link |
 | `localStorage` | `vn-securities-calculator.profile` (bộ tham số phí/ký quỹ CTCK tuỳ chỉnh, có nút *Đặt lại mặc định ví dụ*) · dùng chung toàn repo: `web_tool.lang`, `web-tool.ui-size`, theme |
-| Nhập/hiển thị số & ngày | Số theo locale VI (`27.500,5`) / EN (`27,500.5`) dùng module `Num` của Bài tập chứng khoán. Ngày: ô chữ `dd/mm/yyyy` + nút 📅 + dòng xem trước thứ/trạng thái giao dịch (không dùng `input[type=date]` thuần để tránh lệch locale trình duyệt). Không làm tròn trung gian; chỉ làm tròn đầu ra theo quy ước từng nhóm |
+| Nhập/hiển thị số & ngày | Số theo locale VI (`27.500,5`) / EN (`27,500.5`) dùng module `Num` của Bài tập chứng khoán. Ngày: ô chữ `dd/mm/yyyy` + nút 📅 + dòng xem trước thứ/trạng thái giao dịch (không dùng `input[type=date]` thuần để tránh lệch locale trình duyệt). Không làm tròn trung gian; chỉ làm tròn đầu ra theo quy ước từng nhóm. Bảng / chuỗi số dán vào: xem mục 2.1 |
 | Song ngữ VI \| EN (ADR #8) | Chuỗi gốc tiếng Việt, từ điển EN đầy đủ qua `I18n` + `T()`. Tên mẫu dịch theo UI; **nội dung mẫu viết bằng English, dữ liệu giả hoàn toàn** |
 | Hai tầng màu (ADR #10) | Header teal `#164e63` + hàng tab `.wb-nav` + toolbar nền tint accent 10% (`app-bar-tabs-toolbar-surfaces.css`) |
 | Điện thoại (ADR #12) | 4 dải (`>900px`, `641–900px`, `≤640px`, `max-height:500px & pointer:coarse`). Trên phone: 2 pane **Đầu vào \| Kết quả** (`PhoneLayout`); bấm Tính hoặc nạp mẫu/link tự chuyển sang pane Kết quả; bảng dòng tiền/giao dịch cuộn ngang; không thao tác chỉ có trên hover/chuột phải |
+
+### 2.1. Đọc bảng dán từ Excel / OMS (`PasteTable`)
+
+Áp cho mọi ô bảng và chuỗi số: Đối chiếu CSV (cổ phiếu, trái phiếu), giá vốn, ký quỹ đa mã, danh sách CTD, giá thanh toán HĐTL, chỉ số 30 phút cuối, 5 giá đóng cửa CW, rổ ETF, bậc phí quỹ, lô CCQ, XIRR, chuỗi NAV, chuỗi lợi suất, coupon nắm giữ, lịch trả gốc, lãi suất các kỳ đã chốt của trái phiếu thả nổi.
+
+Dấu ngăn được hiểu theo **cả cột**, không theo ngôn ngữ UI. Đọc khác ngôn ngữ UI, hoặc dấu và độ lớn của các số trong cột mâu thuẫn nhau, thì kết quả có ghi chú "Đã đọc “…” là …" kèm cách gõ lại. Không chắc thì báo lỗi, không đoán. Ô chuỗi số (vd lãi suất các kỳ đã chốt) hiện thêm dòng "đọc là …" ngay dưới ô.
+
+#### 2.1.1. Tách cột
+
+| Tình huống | Cách đọc |
+|---|---|
+| Dấu ngăn cột | Từng dòng: Tab → `;` → `,`. Dòng không có dấu phẩy, hoặc mọi dấu phẩy đều nằm trong con số, thì tách theo khoảng trắng |
+| Ô trong ngoặc kép · ô chỉ có `-` · cột Excel trống bên trái | Giữ nguyên (chuẩn CSV) · là ô trống · bỏ cột đó |
+| `AAA, 1,500, 35,000` | Dấu phẩy dính liền thuộc về con số, miễn là còn đủ cột: `AAA` · 1.500 · 35.000 |
+| `35 000` trong một ô (dấu cách hoặc NBSP) | Một số: 35 nghìn |
+| `AAA,BUY,HOSE,1,500,35,000` · `15/06/2026, BUY, 1000, 35000,0` | Không biết là một số hay hai cột ⇒ lỗi dòng |
+| `01/01/2026, 26000,0` ở chuỗi NAV | Đọc được, vì cột cuối là tuỳ chọn và 0 nghĩa là "không có" nên hai cách hiểu cho cùng kết quả (`PasteTable.orZero`) |
+| Số dòng trong câu lỗi | Đếm cả dòng trống, khớp với ô văn bản |
+
+#### 2.1.2. Đọc số
+
+| Tình huống | Cách đọc |
+|---|---|
+| Cột tiền, giá, khối lượng | `35,000` và `35.000` đều là 35 nghìn. Chỉ là số thập phân khi có số khác trong cột chắc chắn dùng dấu đó làm dấu thập phân, đồng thời số đó cũng có 3 chữ số lẻ (`985.125` cạnh `1001.375`) hoặc cách đọc thập phân không nhỏ hơn các số khác quá khoảng 30 lần (`985.125` cạnh `1190.5`). Còn `1.215` cạnh `1190.5` thì đọc là 1215, kèm ghi chú |
+| Cột %, số năm | Một dấu luôn là thập phân: `1,5` = 1,5; `5,500` = 5,5; `5,7375` = 5,7375 |
+| Số âm | `-1`, `−1` (dấu trừ Unicode), `(10,000,000)` kiểu kế toán |
+| Ngày, giờ, tỷ lệ `10:1`, khoảng `35000-36000`, `15%` hoặc hai số trong một ô tiền | Lỗi dòng |
+| Dãy giá ngăn toàn bằng dấu cách | `985 990 987 991` là 4 giá. Hỏi lại khi dãy có thể là số hàng nghìn viết cách: số sau gấp hơn 10 lần số trước (`1 243,6`), nửa sau bắt đầu bằng 0 (`158 050`), hoặc đọc rời ra giá dưới 100 hay chênh nhau quá 1,5 lần (`98 785 102 460`). Viết liền `98785` hoặc ngăn bằng `;` thì hết mơ hồ |
+| Số tool ghi lại vào ô văn bản | Theo dấu của ngôn ngữ UI; `35,125` ghi thành `35,1250` để lần đọc sau không thành 35 nghìn |
+
+#### 2.1.3. Cột có luật riêng
+
+| Cột | Cách đọc |
+|---|---|
+| "Phí riêng (%)" của giá vốn | `0.1` = 0,1%; số trần dưới `0.01` là tỷ lệ (`0.0015` = 0,15%); số trần trên 1 phải ghi rõ `%`; trên 10% báo lỗi |
+| "Giá chặn" của ký quỹ đa mã | Trống hoặc 0 = không có; không đọc được hoặc dưới 1/10 giá thị trường ⇒ lỗi dòng |
+| Bậc phí quỹ | Thiếu dòng `+` ⇒ dùng mức của bậc cuối cho thời gian nắm giữ dài hơn, kèm cảnh báo |
+| Chiều, sàn, loại trái phiếu, ngày không nhận ra | Lỗi dòng, không gán giá trị mặc định (riêng sàn để trống = HOSE) |
+| Chữ `B` ở cột chiều | Cùng cột có `M` / `MUA` / `BÁN` ⇒ `B` = Bán; có `S` / `SELL` / `BUY` ⇒ `B` = Buy. Tiêu đề `Mua/Bán` không phải bằng chứng. Cả cột chỉ có `B`: Đối chiếu CSV báo lỗi dòng; giá vốn hiểu là mua, vì không thể có danh sách chỉ toàn lệnh bán |
+| Lệnh không theo thứ tự ngày (giá vốn) | Xếp lại cũ → mới rồi mới tính, kèm ghi chú (sao kê thường để lệnh mới nhất ở trên). Có dòng thiếu ngày thì giữ thứ tự dòng và cảnh báo |
+
+Văn bản dán còn lỗi thì lưới nhập bên cạnh bị khoá (mờ), để sửa lưới cũ không ghi đè lên bảng vừa dán. Đối chiếu CSV có dòng lỗi vẫn tính các dòng còn lại, nhưng dòng tổng và thông báo khi tải / chép đều ghi số dòng chưa tính.
+
+Ngày trong bảng dán theo `dd/mm/yyyy` hoặc `yyyy-mm-dd`. **Giới hạn đã biết:**
+
+- Bảng Excel kiểu Mỹ `m/d/yyyy` bị đọc nhầm khi cả ngày và tháng ≤ 12.
+- Cột phải đúng thứ tự của từng bảng; chưa nhận tiêu đề để tự xếp lại.
+- Giá gõ theo nghìn đồng (`35.5` thay cho 35.500 đ) được hiểu là 35,5 đ, chưa có cảnh báo.
+- Số viết tắt có dấu phẩy như `-1,250tr` cho kết quả khác nhau giữa UI VI và EN.
 
 ### Danh sách key `?demo=` chính thức (26 mẫu: 21 hợp lệ + 5 lỗi, dữ liệu giả, nội dung English)
 
@@ -89,10 +138,10 @@
 | **Biên độ, bước giá, lô & giá tham chiếu** | **HOSE:** biên độ `±7%` (ngày đầu niêm yết / nghỉ > 25 phiên: `±20%`); bước giá CP/CCQ đóng: `<10.000đ → 10đ`, `10.000–49.950đ → 50đ`, `≥50.000đ → 100đ`; ETF/CW: `10đ`; thỏa thuận: `1đ`; ref = giá đóng cửa phiên trước. **HNX:** `±10%` (ngày đầu `±30%`), bước `100đ` (thỏa thuận `1đ`), ref = giá đóng cửa phiên trước. **UPCoM:** `±15%` (ngày đầu `±40%`), bước `100đ` (thỏa thuận `1đ`), ref = bình quân gia quyền khớp lệnh liên tục phiên trước. **Lô chẵn:** 100 CP; **lô lẻ:** 1–99 CP. Khớp `exchange-price-rules-tick-and-limits.js` | Bộ 5 Quy chế nghiệp vụ VNX cho hệ thống KRX (HOSE, HNX, UPCoM) | 05/05/2025 (KRX go-live) `[CẦN VERIFY số hiệu 5 QĐ VNX 2025]` |
 | **Làm tròn trần / sàn** | Trần = $\lfloor \text{ref}(1+b) \rfloor_{\text{tick}}$ (làm tròn **xuống** theo bước giá của chính vùng giá trần). Sàn = $\lceil \text{ref}(1-b) \rceil_{\text{tick}}$ (làm tròn **lên** theo bước giá của vùng giá sàn). Nếu trần ≤ ref ⇒ `ref + 1 bước`; nếu sàn ≥ ref ⇒ `max(ref − 1 bước, bước tối thiểu)` | Quy chế giao dịch chứng khoán niêm yết VNX/HOSE (KRX 2025) | 05/05/2025 |
 | **Chu kỳ thanh toán cổ phiếu** | **T+2** (ngày làm việc theo lịch sàn): VSDC/NHTT hoàn tất thanh toán tiền và chứng khoán vào **11h00–11h30** (chậm nhất 12h00) ngày T+2; CTCK phân bổ cho nhà đầu tư trước 13h00 để giao dịch chiều T+2 | Quyết định 109/QĐ-VSD ngày 19/08/2022 | 29/08/2022 |
-| **Phí giao dịch Sở & CTCK** | **Phí Sở (đã nằm trong phí CTCK hoặc thu riêng tùy biểu phí):** CP niêm yết HOSE/HNX **`0,027%`**, UPCoM **`0,018%`**, ETF/CW **`0,018%`** giá trị giao dịch (chưa VAT). Lưu ký VSDC: `0,27đ/CP/tháng`. **Phí môi giới CTCK:** không còn trần nhà nước (Thông tư 42/2025/TT-BTC đã bãi bỏ Thông tư 102/2021/TT-BTC vốn có trần 0,45%) ⇒ để ô nhập tham số CTCK (mặc định ví dụ `0,15%`) | Quyết định 1541/QĐ-BTC; Thông tư 83/2024/TT-BTC; Thông tư 42/2025/TT-BTC | 29/04/2025 (QĐ 1541); 02/08/2025 (TT 42) |
-| **Thuế TNCN bán cổ phiếu & cổ tức** | **Bán cổ phiếu:** `0,1% × Giá trị bán` (áp dụng bất kể lãi hay lỗ). **Cổ tức tiền mặt:** `5% × Cổ tức tiền` (khấu trừ tại nguồn). **Cổ tức bằng cổ phiếu / CP thưởng:** chưa nộp khi nhận; khi bán phải nộp `0,1%` chuyển nhượng + thuế đầu tư vốn `5%` theo quy định khấu trừ của CTCK | Luật Thuế TNCN 109/2025/QH15; Nghị định 253/2026/NĐ-CP Điều 54; Nghị định 126/2020/NĐ-CP | 01/07/2026 `[CẦN VERIFY cách khấu trừ 5% khi bán CP cổ tức theo NĐ 253]` |
-| **Điều chỉnh giá ngày GDKHQ** | $P_{\text{adj}} = \frac{P_{t-1} - D_{\text{tiền}} + P_R \cdot r}{1 + s + t + r}$ với $D_{\text{tiền}}$ = cổ tức tiền/CP, $s$ = tỷ lệ cổ tức CP, $t$ = tỷ lệ CP thưởng, $r$ = tỷ lệ quyền mua (`a:b` ⇒ `b/a`), $P_R$ = giá phát hành quyền. Giá trị quyền trên 1 CP mới = $P_{\text{adj}} - P_R$; trên 1 CP cũ = $(P_{\text{adj}} - P_R) \cdot r$. Tách/gộp: $P_{\text{adj}} = P_{t-1} \cdot \frac{\text{CP cũ}}{\text{CP mới}}$ | Quy chế giao dịch chứng khoán niêm yết HOSE/HNX/VNX; `researcher-261130-1511-trading-calculation-types.md` | Hiện hành `[CẦN VERIFY quy tắc làm tròn P_adj về bước giá trên HOSE/HNX]` |
-| **Giá vốn bình quân gia quyền (Weighted Average Cost — WAC)** | Sau mỗi lệnh **mua** $(q_i, p_i, f_i)$: $Q_{\text{mới}} = Q_{\text{cũ}} + q_i$, $\text{Tổng giá vốn}_{\text{mới}} = \text{Tổng giá vốn}_{\text{cũ}} + q_i p_i + f_i$, $WAC = \text{Tổng giá vốn} / Q$. Khi **bán** $(q_s, p_s, f_s, \text{tax}_s)$: $WAC$ giữ nguyên; lãi/lỗ đã thực hiện = $(q_s p_s - f_s - \text{tax}_s) - q_s \cdot WAC$; lãi/lỗ chưa thực hiện tại giá thị trường $P_m$ = $Q_{\text{còn}}(P_m - WAC)$ (tuỳ chọn trừ phí/thuế bán dự kiến) | Thông lệ kế toán & hạch toán tài khoản chứng khoán tại CTCK | Thông lệ chuẩn |
+| **Phí giao dịch Sở & CTCK** | **Phí Sở (đã nằm trong phí CTCK hoặc thu riêng tùy biểu phí):** CP niêm yết HOSE/HNX **`0,027%`**, UPCoM **`0,018%`**, ETF/CW **`0,018%`** giá trị giao dịch (chưa VAT). Lưu ký VSDC: `0,27đ/CP/tháng`. **Gói phí thấp hơn phí Sở (kể cả 0%):** phí gộp lấy mức **cao hơn** giữa phí môi giới và phí Sở, vì CTCK vẫn thu hộ khoản này; `EquityFeesWac.sideBreakdown` dùng chung cho phép tính 1 lệnh và Đối chiếu CSV, CW đáo hạn tính cùng quy tắc. Phép tính không có ô sàn (giá vốn, hoà vốn vay margin, bình quân giá) giữ số đã nhập và cảnh báo khi dưới `0,018%`. **Phí môi giới CTCK:** không còn trần nhà nước (Thông tư 42/2025/TT-BTC đã bãi bỏ Thông tư 102/2021/TT-BTC vốn có trần 0,45%) ⇒ để ô nhập tham số CTCK (mặc định ví dụ `0,15%`) | Quyết định 1541/QĐ-BTC; Thông tư 83/2024/TT-BTC; Thông tư 42/2025/TT-BTC | 29/04/2025 (QĐ 1541); 02/08/2025 (TT 42) |
+| **Thuế TNCN bán cổ phiếu & cổ tức** | **Bán cổ phiếu:** `0,1% × Giá trị bán` (áp dụng bất kể lãi hay lỗ). **Cổ tức tiền mặt:** `5% × Cổ tức tiền` (khấu trừ tại nguồn). **Cổ tức bằng cổ phiếu / CP thưởng:** chưa nộp khi nhận; khi bán nộp `0,1%` chuyển nhượng **và** thuế đầu tư vốn `5% × số CP × 10.000đ` (giá bán thấp hơn mệnh giá thì theo giá bán). CP cổ tức / thưởng được tính là **bán trước** cho tới khi hết; CP mua theo quyền mua không chịu khoản này; CTCK khai và nộp thay. Ô `divTaxRate` của phép giá vốn dùng cho cả cổ tức tiền (tổ chức nhập `0`) | Luật Thuế TNCN 109/2025/QH15; Nghị định 253/2026/NĐ-CP Điều 52 khoản 4, Điều 54, Điều 55 (đã đọc bản Công báo 25/12/2026); Nghị định 126/2020/NĐ-CP | 01/07/2026 |
+| **Điều chỉnh giá ngày GDKHQ** | $P_{\text{adj}} = \frac{P_{t-1} - D_{\text{tiền}} + P_R \cdot r}{1 + s + t + r}$ với $D_{\text{tiền}}$ = cổ tức tiền/CP, $s$ = tỷ lệ cổ tức CP, $t$ = tỷ lệ CP thưởng, $r$ = tỷ lệ quyền mua (`a:b` ⇒ `b/a`), $P_R$ = giá phát hành quyền. Giá trị quyền trên 1 CP mới = $P_{\text{adj}} - P_R$; trên 1 CP cũ = $(P_{\text{adj}} - P_R) \cdot r$. **Không điều chỉnh theo quyền mua** (lấy $r = 0$, giá trị quyền = 0) khi $P_R \ge \frac{P_{t-1} - D_{\text{tiền}}}{1 + s + t}$, tức giá phát hành cao hơn hoặc bằng giá đóng cửa đã điều chỉnh các quyền khác. Tách/gộp: $P_{\text{adj}} = P_{t-1} \cdot \frac{\text{CP cũ}}{\text{CP mới}}$ | Quy chế niêm yết và giao dịch chứng khoán niêm yết VNX (QĐ 17/QĐ-HĐTV ngày 31/03/2022, Điều 32 khoản 4); Quy định giao dịch HOSE cho KRX (đăng website 04/2025) giữ nguyên ngoại lệ này; `researcher-261130-1511-trading-calculation-types.md` | Hiện hành `[CẦN VERIFY quy tắc làm tròn P_adj về bước giá trên HOSE/HNX]` |
+| **Giá vốn bình quân gia quyền (Weighted Average Cost — WAC)** | Sau mỗi lệnh **mua** $(q_i, p_i, f_i)$: $Q_{\text{mới}} = Q_{\text{cũ}} + q_i$, $\text{Tổng giá vốn}_{\text{mới}} = \text{Tổng giá vốn}_{\text{cũ}} + q_i p_i + f_i$, $WAC = \text{Tổng giá vốn} / Q$. Khi **bán** $(q_s, p_s, f_s, \text{tax}_s)$: $WAC$ giữ nguyên; lãi/lỗ đã thực hiện = $(q_s p_s - f_s - \text{tax}_s) - q_s \cdot WAC$ với $\text{tax}_s$ gồm cả `5%` của CP cổ tức / thưởng được bán; lãi/lỗ chưa thực hiện tại giá thị trường $P_m$ = $Q_{\text{còn}}(P_m - WAC)$ (tuỳ chọn trừ phí/thuế bán dự kiến) | Thông lệ kế toán & hạch toán tài khoản chứng khoán tại CTCK | Thông lệ chuẩn |
 | **Ký quỹ cổ phiếu (Margin)** | **Sàn pháp lý UBCKNN:** tỷ lệ ký quỹ ban đầu tối thiểu **`50%`** (`IMR ≥ 50%`), tỷ lệ ký quỹ duy trì tối thiểu **`30%`** (`MMR ≥ 30%`). Thực tế CTCK dùng thêm tham số **tỷ lệ cho vay tối đa từng mã**, **giá chặn (ceiling valuation price)**, **ngưỡng gọi ký quỹ (call)**, **ngưỡng xử lý (force sell)** và **tỷ lệ tài khoản `Rtt`** = $\frac{\text{Tổng TS quy đổi}}{\text{Dư nợ thực tế}}$ (hoặc tỷ lệ thực có $m = \frac{V - D}{V}$). Từ $m = \frac{Q \cdot P - D}{Q \cdot P}$: giá chạm ngưỡng $m^*$ là $P^* = \frac{D}{Q(1 - m^*)}$; tiền cần nộp bổ sung về $m_{\text{dt}}$ là $\Delta C = m_{\text{dt}} \cdot V - (V - D)$ (khi tiền nộp vào làm giảm nợ hoặc cộng thực có — ghi rõ cả 2 biến thể) | Quyết định 87/QĐ-UBCK (25/01/2017); Quyết định 1205/QĐ-UBCK (27/12/2017); thông lệ tham số CTCK | 01/04/2017 (QĐ 87); 02/01/2018 (QĐ 1205) |
 
 ---
@@ -112,7 +161,7 @@
 | **Ký quỹ ban đầu (IM) & Tỷ lệ sử dụng TSKQ** | $IM = F \times \text{mult} \times N \times r_{IM}$. VSDC công bố định kỳ (tham chiếu phổ biến **`17%`** cho VN30F, **`2,5%`** cho VGB `[CẦN VERIFY mức hiện hành 12/2026]`). Tỷ lệ sử dụng TSKQ = $\frac{\text{KQ yêu cầu}}{\text{TSKQ hợp lệ}}$. **3 mức VSDC:** Mức 1 **`80%`** (cảnh báo), Mức 2 **`90%`** (cảnh báo cao), Mức 3 **`100%`** (đình chỉ mở mới). CTCK thường cài force sell sớm hơn (tham số nhập) | Giống cơ chế VSDC | Giống cơ chế VSDC (thêm ký quỹ giao nhận gần đáo hạn) | Quy chế bù trừ thanh toán phái sinh VSDC |
 | **Lãi / lỗ vị thế hằng ngày (Variation Margin — VM)** | $VM_t = (P_{\text{tt}, t} - P_{\text{tt}, t-1}) \times \text{mult} \times N \times s$ ($s = +1$ Long, $-1$ Short; ngày mở thay $P_{\text{tt}, t-1}$ bằng giá khớp mở). Làm tròn đồng | Giống VN30F | Giống VN30F | Quy chế bù trừ VSDC |
 | **Phí Sở & VSDC phái sinh** | Giao dịch HNX: **`2.700đ/HĐ`** (chỉ số); **`4.500đ/HĐ`** (TPCP). Quản lý vị thế qua đêm VSDC: **`2.550đ/HĐ/TK/ngày`** (bù trừ `2.550đ/HĐ`). Chưa gồm phí môi giới CTCK (tham số nhập) & VAT | `2.700đ/HĐ` + VSDC `2.550đ` | `4.500đ/HĐ` + VSDC `2.550đ` | Quyết định 1541/QĐ-BTC (hiệu lực **29/04/2025**) `[CẦN VERIFY phí quản lý TSKQ VSDC]` |
-| **Thuế TNCN phái sinh** | $\text{Thuế} = 0,1\% \times \left(P_{\text{tt}} \times \text{mult} \times N \times \frac{r_{IM}}{2}\right)$ cho từng lần chuyển nhượng (mở/đóng/đáo hạn) | Giống VN30F | Giống VN30F | Thông tư 111/2013 & hướng dẫn thuế phái sinh; NĐ 253/2026/NĐ-CP `[CẦN VERIFY công thức /2 dưới NĐ 253]` |
+| **Thuế TNCN phái sinh** | $\text{Thuế} = 0,1\% \times \left(P_{\text{tt}} \times \text{mult} \times N \times \frac{r_{IM}}{2}\right)$ cho từng lần chuyển nhượng (mở/đóng/đáo hạn) | Giống VN30F | Giống VN30F | Thông tư 111/2013 & hướng dẫn thuế phái sinh; NĐ 253/2026/NĐ-CP Điều 54 khoản 5 giao Bộ Tài chính quy định riêng thuế phái sinh `[CẦN VERIFY thông tư mới; tool giữ công thức /2]` |
 | **Basis & Giá lý thuyết (Cost-of-carry)** | $\text{Basis} = F - S$ (hoặc $S - F$, hiển thị rõ dấu). Giá lý thuyết: $F^* = S \cdot e^{(r - q)T}$ (gộp liên tục) hoặc $F^* = S \cdot [1 + (r - q)T]$ (lãi đơn) với $T = \text{days}/365$ | Giống VN30F | Giá lý thuyết trái phiếu: $F^* = \frac{B_0(1+r)^T - FV(C)}{CF}$ | Chuẩn giáo trình Phái sinh (Hull) |
 
 #### 3.3.2. Chứng quyền có bảo đảm (Covered Warrant — CW) trên HOSE
@@ -208,16 +257,18 @@
 | **B-07** | TPRL lãi dồn tích Act/365F + phí Sở QĐ 1541 | MG `100.000.000đ`, `c = 9,5%`, `f = 2`, PCD `2026-03-15`, Settle T+0 `2026-06-19` (Thứ Sáu, `96` ngày), Act/365F; bán 10 TP tại giá sạch `100.500.000đ` | AI/TP = `2.498.630,14đ` → làm tròn **`2.498.630đ`**; Dirty/TP = `102.998.630đ`; Tổng GTGD = `1.029.986.300đ`; Phí Sở `0,0054%` = **`55.619đ`**; Thuế bán `0,1%` = **`1.029.986đ`** | Thông lệ VSDC (Act/365F); QĐ 1541/QĐ-BTC; NĐ 253/2026/NĐ-CP |
 | **B-08** | Trái phiếu thả nổi + coupon rơi vào Thứ Bảy | MG `100.000.000đ`, `r_ref = 6,5%`, `spread = 2,5%` ⇒ `c = 9,0%`, kỳ `2026-02-15` → `2026-08-15` (`181` ngày), Act/365F; ngày đến hạn `2026-08-15` rơi vào Thứ Bảy, quy tắc `Following Unadjusted` | Coupon kỳ = `100.000.000 × 9% × 181 / 365` = `4.463.013,70đ` → làm tròn **`4.463.014đ`**; ngày chi trả thực tế dời sang **`2026-08-17` (Thứ Hai)** nhưng tiền lãi không tăng thêm | Thông lệ thanh toán lãi VSDC |
 
-### 4.2. Nhóm Cổ phiếu (6 ca)
+### 4.2. Nhóm Cổ phiếu (8 ca)
 
 | Mã ca | Bài toán | Đầu vào | Đáp số kỳ vọng | Nguồn độc lập |
 |---|---|---|---|---|
 | **E-01** | Phí, thuế & lãi ròng 1 vòng mua–bán HOSE | Mua 1.000 CP @ `35.000đ` (phí CTCK `0,15%`, trong đó Sở `0,027%`); bán 1.000 CP @ `38.000đ` (phí `0,15%`, thuế `0,1%`) | Tiền mua gồm phí = **`35.052.500đ`** (phí `52.500đ`, Sở `9.450đ`); Tiền bán ròng = **`37.905.000đ`** (phí `57.000đ`, thuế `38.000đ`); Lãi ròng = **`2.852.500đ`** (`+8,1378%`) | QĐ 1541/QĐ-BTC; Điều 54 NĐ 253/2026/NĐ-CP |
 | **E-02** | Giá vốn bình quân (WAC) & lãi/lỗ thực hiện | Mua 1.000 @ `20.000` (phí `0,15%`); mua 2.000 @ `23.000` (phí `0,15%`); bán 1.500 @ `25.000` (phí `0,15%`, thuế `0,1%`) | Tổng vốn 3.000 CP = `66.099.000đ` ⇒ `WAC` = **`22.033đ/CP`**; Thu ròng bán 1.500 CP = `37.406.250đ`; Lãi đã thực hiện = **`4.356.750đ`**; Còn 1.500 CP giá vốn `22.033đ` | Chuẩn WAC |
-| **E-03** | Điều chỉnh giá ngày GDKHQ (2 sub-case) | (a) `P = 54.000`, cổ tức tiền `750đ`, thưởng `2:1` (`0,5`). (b) `P = 81.000`, tiền `1.000đ`, thưởng `10:2`, quyền mua `10:8` giá `30.000đ` | (a) `P_adj` = **`35.500đ`**. (b) `P_adj` = **`52.000đ`**, giá trị quyền/CP mới = **`22.000đ`**, trên 1 CP cũ = **`17.600đ`** | Đề chuẩn `DACB C17` & `OT01 C61` (đã xác minh ở `researcher-261130-1511-trading-calculation-types.md`) |
+| **E-03** | Điều chỉnh giá ngày GDKHQ (3 sub-case) | (a) `P = 54.000`, cổ tức tiền `750đ`, thưởng `2:1` (`0,5`). (b) `P = 81.000`, tiền `1.000đ`, thưởng `10:2`, quyền mua `10:8` giá `30.000đ`. (c) `P = 20.000`, quyền mua `2:1` giá `25.000đ` (cao hơn thị giá) | (a) `P_adj` = **`35.500đ`**. (b) `P_adj` = **`52.000đ`**, giá trị quyền/CP mới = **`22.000đ`**, trên 1 CP cũ = **`17.600đ`**. (c) Không điều chỉnh: **`20.000đ`**, trần/sàn **`21.400 / 18.600`**, giá trị quyền `0đ` | (a)(b) Đề chuẩn `DACB C17` & `OT01 C61` (đã xác minh ở `researcher-261130-1511-trading-calculation-types.md`); (c) QĐ 17/QĐ-HĐTV Điều 32 khoản 4 |
 | **E-04** | Trần · sàn · bước giá HOSE / HNX / UPCoM | (a) HOSE `ref = 78.800` (±7%); (b) HOSE qua ranh giới bước giá `ref = 9.950` (±7%); (c) HNX `ref = 12.300` (±10%); (d) UPCoM `ref = 10.000` (±15%) | (a) **`84.300 / 73.300`**; (b) `rawC=10.646,5` (bước 50) → trần **`10.600`**, `rawF=9.253,5` (bước 10) → sàn **`9.260`**; (c) **`13.500 / 11.100`**; (d) **`11.500 / 8.500`** | Quy chế VNX/HOSE KRX 05/05/2025; `T-RND-1` CĐ4 VHM; `PriceRule` |
 | **E-05** | Ký quỹ cổ phiếu: call, bổ sung & force sell | 2.000 CP mua @ `100.000đ`, `IMR = 50%` (nợ `100.000.000đ`), `MMR = 30%`, `force sell = 25%`; giá hiện tại `70.000đ` | Tài sản thực có = `40tr`, tỷ lệ thực tế = **`28,5714%`** (`< 30%`); Nộp bổ sung về 30% = **`2.000.000đ`**; Giá call = **`71.428,57đ`**; Giá force sell = **`66.666,67đ`** | QĐ 87/QĐ-UBCK; `OT01 C4` (`T-MG-2`) |
 | **E-06** | Cổ tức tiền mặt sau thuế TNCN 5% | 5.000 CP, tỷ lệ cổ tức `15%` mệnh giá `10.000đ` (`1.500đ/CP`), thuế `5%` | Trước thuế = `7.500.000đ`; Thuế TNCN = **`375.000đ`**; Thực nhận = **`7.125.000đ`** | Luật Thuế TNCN 109/2025/QH15; TT 111/2013 Điều 10 |
+| **E-07** | Bán CP nhận từ cổ tức bằng cổ phiếu | Mua 1.000 CP @ `30.000đ`, nhận 1.000 CP cổ tức, bán 2.000 CP @ `35.000đ`; phí `0%`, thuế bán `0,1%`, thuế cổ tức `5%` | Thuế = `70.000đ` + 1.000 × `10.000đ` × `5%` = **`570.000đ`**; Lãi đã thực hiện = **`39.430.000đ`** (WAC và FIFO bằng nhau). Bán 600 CP trước thì cả 600 là CP cổ tức | NĐ 253/2026/NĐ-CP Điều 52 khoản 4 |
+| **E-08** | Gói môi giới 0% | Mua 1.000 CP @ `35.000đ`, bán @ `38.000đ` trên HOSE, phí môi giới `0%` (gồm phí Sở) | Phí mua = **`9.450đ`**, phí bán = **`10.260đ`** (đúng bằng phí Sở `0,027%`), khớp Đối chiếu CSV | QĐ 1541/QĐ-BTC |
 
 ### 4.3. Nhóm Phái sinh & Chứng quyền (7 ca)
 
@@ -264,7 +315,7 @@ Một số cổng văn bản và trang Sở/VSDC chặn truy cập trực tiếp
   - Thông tư 107/2020/TT-BTC & Thông tư 12/2023/TT-BTC (mua lại có kỳ hạn TPCP, công thức `GG` Điều 13): `https://vanban.chinhphu.vn` (tra `107/2020/TT-BTC`, `12/2023/TT-BTC`)
   - Thông tư 83/2024/TT-BTC & Quyết định 1541/QĐ-BTC (biểu giá dịch vụ Sở/VSDC từ 2025): `https://ssc.gov.vn` (tra `1541/QĐ-BTC`)
   - Thông tư 42/2025/TT-BTC (bãi bỏ TT 102/2021/TT-BTC): `https://vanban.chinhphu.vn` (tra `42/2025/TT-BTC`)
-  - Luật Thuế TNCN 109/2025/QH15 & Nghị định 253/2026/NĐ-CP (hiệu lực 01/07/2026): `https://vanban.chinhphu.vn` (tra `253/2026/NĐ-CP`)
+  - Luật Thuế TNCN 109/2025/QH15 & Nghị định 253/2026/NĐ-CP (hiệu lực 01/07/2026): `https://vanban.chinhphu.vn` (tra `253/2026/NĐ-CP`); bản Công báo số 402 ngày 16/07/2026: `https://congbaocdn.chinhphu.vn/180507251028987904/2026/7/16/469959-1784171413_v1_1784174315_signed.pdf`
 - **Quy chế Sở & VSDC (thường yêu cầu tải PDF trực tiếp trên trình duyệt):**
   - Bộ 5 Quy chế VNX cho KRX (05/05/2025) & Lịch nghỉ giao dịch HOSE: `https://www.hsx.vn` (mục *Văn bản pháp quy* và *Thông báo lịch nghỉ giao dịch*)
   - Quy chế công cụ nợ, TPRL, HĐTL VN30F/VN100F/VGB & Lịch nghỉ HNX: `https://www.hnx.vn` (mục *Văn bản pháp quy* và *Tin tức – Thông báo*)
@@ -313,7 +364,7 @@ Tất cả 6 câu hỏi mở đã được người dùng chốt dứt điểm l
 6. **Phạm vi kỳ đầu lẻ (Odd First Coupon) trái phiếu ở Phase 03 — ĐÃ CHỐT:**
    - Hỗ trợ kỳ đầu ngắn/dài chuẩn ICMA ngay trong v1 (chưa làm kỳ cuối lẻ).
 
-> **Ghi chú bảo trì:** Một số mã số văn bản phụ gắn `[CẦN VERIFY]` trong bảng Mục 3 (số hiệu 5 QĐ VNX 2025, phí repo theo kỳ hạn trong phụ lục QĐ 1541, cách khấu trừ 5% khi bán cổ tức bằng cổ phiếu theo NĐ 253) không chặn tiến độ code (đều là ô tham số hoặc chú thích trích dẫn) và có thể bổ sung số hiệu khi mở bản PDF gốc ở Mục 5.
+> **Ghi chú bảo trì:** Một số mã số văn bản phụ gắn `[CẦN VERIFY]` trong bảng Mục 3 (số hiệu 5 QĐ VNX 2025, phí repo theo kỳ hạn trong phụ lục QĐ 1541, thông tư thuế phái sinh theo NĐ 253) không chặn tiến độ code (đều là ô tham số hoặc chú thích trích dẫn) và có thể bổ sung số hiệu khi mở bản PDF gốc ở Mục 5.
 
 ---
 
@@ -347,6 +398,7 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 - `vn-securities-calculator.template.html` + `styles/vn-securities-calculator.css` + `js/i18n/{en-vn-securities-calculator-shell-strings,en-enhancements-strings}.js`.
 - `js/app/broker-profile-storage-and-dialog.js` (`SecProfile`): đa gói biểu phí CTCK (preset Khách lẻ / VIP / Tự doanh + gói tuỳ chỉnh trong `vn-securities-calculator.profiles`), `shareIncludeCfg`, nút *Đặt lại mặc định ví dụ*.
 - `js/app/scenario-compare-and-saved-presets.js` (`SecTools`): ghim & so sánh kịch bản A vs B, lưu kịch bản cá nhân (`localStorage` + JSON export/import), tự lưu nháp.
+- `js/app/pasted-table-cells-and-numbers.js` (`PasteTable`): tách ô và đọc số cho mọi bảng / chuỗi dán (mục 2.1). Parser mới phải dùng module này, không gọi thẳng `Num.read` trên từng ô.
 - `js/app/trading-calendar-and-export-tools.js` (`SecUtil`): tiện ích tra cứu nhanh `📅 Lịch T+n` + lịch đáo hạn HĐTL cả năm, đối chiếu CSV hàng loạt (`batchEquity` / `batchBond`), chép TSV cho Excel, in/PDF.
 - `js/app/calculator-form-and-solution-view.js` (`SecView`), `js/app/share-link-and-url-intake.js` (`SecLink`), `js/app/securities-calculator-app-and-tab-registry.js` (`SecApp`), `js/app/placeholder-tabs.js`.
 
@@ -364,7 +416,7 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 
 **Build & test:**
 - Build: `pwsh scripts/build-single-file-tool.ps1 -Tool vn-securities-calculator` (và `-Check` không `-Tool` khi sửa module dùng chung).
-- Test: `node --test src/vn-securities-calculator/tests/*.test.js` (phủ 33 ca đối chiếu, 4 tab UI, share privacy, i18n coverage, link chéo, không trùng global `const`).
+- Test: `node --test src/vn-securities-calculator/tests/*.test.js` (114 test: 35 ca đối chiếu, bảng dán VI/EN, 4 tab UI, share privacy, i18n coverage, link chéo, không trùng global `const`).
 
 ---
 
@@ -383,10 +435,10 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 
 ## 10. Giới hạn hiệu năng & dung lượng
 
-- **Dung lượng build:** `tools/vn-securities-calculator.html` ~772 KB raw (1 file tự chứa, 0 file phụ nạp lười — rất xa trần 9,9 MB của ADR #24).
+- **Dung lượng build:** `tools/vn-securities-calculator.html` ~799 KB raw (1 file tự chứa, 0 file phụ nạp lười — rất xa trần 9,9 MB của ADR #24).
 - **Thời gian khởi động (CPU chậm 4×, `file://`):** context mới (cold): `~1,93 s` (`dcl 1,86 s`, ngang baseline `securities-exam-calculator.html` `2,01 s`); context đang mở (warm): **`509–747 ms`** (trung vị `548 ms`) — đều dưới mức cảnh báo `~2 s`.
 - **Độ ổn định bộ giải số học:** YTM (`BondPricing.yieldFromPrice`) và XIRR (`FundPerfRepo.calcXirr`) dùng Newton-Raphson kết hợp dự phòng chia đôi (`Fin.solve`, giới hạn vòng lặp) ⇒ không treo trình duyệt và không trả `NaN` với đầu vào vô lý (giá âm, dòng tiền cùng dấu, kỳ quá ngắn).
-- **Chặn payload quá lớn từ link chia sẻ:** mọi `sanitize()` giới hạn độ dài chuỗi (≤ 8.000 ký tự cho ô bảng/CSV, ≤ 120 ký tự cho ô thường) và kiểm kiểu chặt chẽ; bảng dòng tiền/giao dịch nhiều trăm dòng vẫn mượt nhưng không thiết kế cho danh mục hàng chục nghìn giao dịch.
+- **Chặn payload quá lớn từ link chia sẻ:** mọi `sanitize()` giới hạn độ dài chuỗi (≤ 200.000 ký tự cho ô bảng/CSV, ≤ 120 ký tự cho ô thường) và kiểm kiểu chặt chẽ; bảng dòng tiền/giao dịch nhiều trăm dòng vẫn mượt nhưng không thiết kế cho danh mục hàng chục nghìn giao dịch.
 - **Bảo mật & riêng tư:** CSP `default-src 'none'` (chỉ ngoại lệ GoatCounter theo ADR #17, không `'unsafe-eval'`); xuất CSV tự chống formula injection (`'=` / `'+` / `'@` / `'-` phi số); tham số CTCK chỉ lưu `localStorage` và không vào `#pako:` khi người dùng bỏ tick.
 
 ---

@@ -10,5 +10,5 @@ I18n.add({
   "SQL từ dữ liệu: tuỳ chọn…": "SQL from data: options…", "Thay hàng loạt…": "Batch replace…", "Markdown: TSV / CSV → bảng": "Markdown: TSV / CSV → table",
   "Markdown: căn thẳng bảng": "Markdown: align tables", "Markdown: chèn / cập nhật mục lục": "Markdown: insert / update the table of contents",
   "Không nạp được bộ công cụ mở rộng ({file}) — cần file này nằm cạnh one-editor.html.": "Could not load the power tools ({file}) — this file must sit next to one-editor.html.",
-  "Link có regex — chưa tự chạy; bấm ▶ Chạy để chạy “{op}”.": "The link has a regex — not run yet; press ▶ Run to run “{op}”.",
+  "Link có regex hoặc phép tự viết — chưa tự chạy; bấm ▶ Chạy để chạy “{op}”.": "The link has a regex or an operation of someone's own — not run yet; press ▶ Run to run “{op}”.",
 });

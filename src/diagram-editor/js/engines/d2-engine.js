@@ -36,6 +36,8 @@ const D2Engine = (() => {
     ]);
   }
 
+  const boardNames = d => ["layers", "scenarios", "steps"].flatMap(k => (d?.[k] || []).flatMap(b => [b.name, ...boardNames(b)]));
+
   // The worker keeps a single pending promise, so overlapping calls must wait their turn.
   function render(code, cfg) {
     const job = queue.then(async () => {
@@ -45,7 +47,8 @@ const D2Engine = (() => {
       try {
         const res = await withTimeout(d2.compile(code, opts), TIMEOUT_MS);
         const svg = await withTimeout(d2.render(res.diagram, res.renderOptions), TIMEOUT_MS);
-        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff" };
+        const boards = boardNames(res.diagram);
+        return { svg, type: opts.layout, bg: DARK[themeID] || "#ffffff", warnings: boards.length ? [T("Chưa vẽ {n} board con (layers / scenarios / steps): {list}", { n: boards.length, list: boards.slice(0, 5).join(", ") })] : [] };
       } catch (e) {
         if (e instanceof DiagramError) throw e;
         throw errorOf(String(e?.message || e));
@@ -57,7 +60,7 @@ const D2Engine = (() => {
 
   return {
     id: "d2", label: "D2", lib: "D2", ext: ".d2", accept: ".d2,.md,.txt", fence: "d2",
-    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, resetWorker,
+    defaultConfig: "{}", comment: "#.*$", keywords, errorOf, boardNames, resetWorker,
     placeholder: "Gõ mã D2, ví dụ: web -> api: HTTPS",
     get samples() { return D2_SAMPLES; },
     firstSample: "architecture",

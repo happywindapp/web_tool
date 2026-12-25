@@ -25,7 +25,7 @@ function tableCompareWorkerHandlers() {
       return { cols, keys: o.keys, stats: res.stats, dups: res.dups, cmp: res.cmp, page: page(o.show, 0, d.n), csv: P.toCsv(t.cols, t.rows), extra: { L: L.extra || 0, R: R.extra || 0 } };
     },
     page(d) { need(); return page(d.show, d.from || 0, d.n); },
-    csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return P.toCsv(t.cols, t.rows); },
+    csv(d) { need(); const t = C.csvTable(tb.L, tb.R, res, o, order(d.show)); return d.table ? JSON.stringify(t) : P.toCsv(t.cols, t.rows); },
     fill(d) {
       const f = C.fill(table("L", d.left), table("R", d.right), C.clean(d.o));
       return { csv: P.toCsv(f.cols, f.rows), rows: f.rows.length, filled: f.filled, unmatched: f.unmatched.slice(0, 1000), unmatchedN: f.unmatched.length, dupR: f.dupR, added: f.added, into: f.into };
@@ -56,19 +56,24 @@ const TableCmpOp = (() => {
   }
 
   // Both tables of a source → the engine (worker when big) and its compare result.
-  async function compare(srcId) {
-    const src = Docs.get(srcId), o = opts(srcId), list = candidates(src), right = list.find(d => d.name === o.right) || list[0];
+  const shown = new Map();
+  async function compare(srcId, again) {
+    const src = Docs.get(srcId), o = opts(srcId), list = candidates(src), named = list.find(d => d.name === o.right), right = named || list[0];
+    if (again && o.right && !named) throw warn(T("Không thấy tab “{name}” — mở lại hoặc chọn bảng phải khác.", { name: o.right }));
     if (!right) return { list, none: true };
     o.right = right.name;
     const L = await sideOf(src), R = await sideOf(right), eng = lines(L.text) + lines(R.text) > BIG ? big() : small();
     const r = await eng.call("compare", { left: L, right: R, o, n: SHOW, textRows: SHOW }, { timeout: TIMEOUT });
-    cur = { srcId, eng, L, R };
+    cur = { srcId, eng, L, R, sig: SqlTabsPure.hash(L.text) + SqlTabsPure.hash(R.text) };
     o.keys = r.keys;
-    return { list, r, L, R, eng };
+    return { list, r, L, R, eng, sig: cur.sig };
   }
   async function engineOf(srcId) {
     if (!Docs.get(srcId)) throw new Error(T("Tab nguồn của kết quả này đã đóng."));
-    if (cur?.srcId !== srcId) await compare(srcId);
+    if (cur?.srcId === srcId) return cur;
+    await compare(srcId, true);
+    // The pane shows an older result: draw the new one instead of handing out rows it never showed.
+    if (cur?.srcId === srcId && shown.has(srcId) && shown.get(srcId) !== cur.sig) { OutputLink.run(Docs.get(srcId), OP, true); throw warn(T("Dữ liệu 2 bảng đã đổi từ lần so trước — đã so lại, hãy thao tác lại trên kết quả mới.")); }
     if (cur?.srcId !== srcId) throw new Error(T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này."));
     return cur;
   }
@@ -85,6 +90,7 @@ const TableCmpOp = (() => {
     const x = await compare(c.id), o = opts(c.id), base = { kind: "tblcmp", srcId: c.id, left: Docs.get(c.id).name, tabs: x.list.map(d => d.name), o };
     if (x.none) return { text: "", view: { ...base, none: true }, error: warn(T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này.")) };
     PowerUi.saveOpts(c.id, OP, o);
+    shown.set(c.id, x.sig);
     const r = x.r, view = { ...base, ...r, right: x.R.label, big: x.eng === worker };
     if (r.error) return { text: "", view, error: warn(r.error.code === "nokey" ? T("Hai bảng không có cột nào trùng tên — chọn cột khoá.") : T("Không có cột khoá “{cols}” ở cả 2 bảng.", { cols: r.error.missing.join(", ") })) };
     const s = r.stats, n = I18n.num;
@@ -108,7 +114,7 @@ const TableCmpOp = (() => {
     PowerUi.saveOpts(srcId, OP, o);
     return call(srcId, "page", { show: o.show, from, n: SHOW });
   }
-  const csvOf = (srcId, show) => call(srcId, "csv", { show });
+  const csvOf = (srcId, show, table = false) => call(srcId, "csv", { show, table });
 
   async function fill(srcId, gi) {
     const c = await engineOf(srcId), r = await c.eng.call("fill", { left: c.L, right: c.R, o: opts(srcId) }, { timeout: TIMEOUT });

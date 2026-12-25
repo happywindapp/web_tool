@@ -8,6 +8,9 @@ function report(text, cls, detail = "", line = 0) {
   errLine = line; gutter();
 }
 const flash = (msg, cls = "muted") => { $("info").textContent = msg; $("info").className = cls === true ? "bad" : cls || "muted"; };
+// A message the next automatic render must not wipe.
+let heldUntil = 0;
+const holdFlash = (msg, cls) => { flash(msg, cls); heldUntil = Date.now() + 10000; };
 
 function gutter() {
   const n = $("src").value.split("\n").length;

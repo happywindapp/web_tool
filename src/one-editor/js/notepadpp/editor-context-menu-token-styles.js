@@ -1,4 +1,4 @@
-// Notepad++-style editor right-click menu (cut / copy / paste / select all + token styles) and the toolbar 🖍 menu (styles only); touch long-press and Shift+right-click keep the browser menu.
+// Notepad++-style editor right-click menu (cut / copy / paste / select all + token styles) and the toolbar 🖍 menu (styles only); touch long-press (except on a file:line place) and Shift+right-click keep the browser menu.
 const EditorMenu = (() => {
   let touch = false;
   const S = TokenStyles, el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || "" });
@@ -56,9 +56,10 @@ const EditorMenu = (() => {
   }
 
   function onContextMenu(e) {
-    if (touch || e.shiftKey) return;
+    if (e.shiftKey) return;
     const g = Views.groups.find(x => x.view && x.view.scrollDOM.contains(e.target));
     if (!g || !Docs.get(g.active)) return;
+    if (touch) { const at = g.view.posAtCoords({ x: e.clientX, y: e.clientY }), n = at === null ? [] : SourceMarks.nodes(g.view, at); if (n.length) { e.preventDefault(); Views.focus(g.i); TabMenu.show(n, e.clientX, e.clientY); } return; }
     e.preventDefault();
     Views.focus(g.i);
     const v = g.view, st = v.state;
@@ -71,7 +72,7 @@ const EditorMenu = (() => {
     const d = Docs.get(g.active), spell = Writing.spellOn(d);
     const spelling = [TabMenu.entry((spell ? "✓ " : "") + T("Kiểm chính tả English (tab này)"), key("spellToggle"), () => Writing.toggleSpell(d)),
       ...(spell ? [TabMenu.entry(T("Gợi ý chính tả (menu trình duyệt)"), T("Shift+chuột phải"), ExplorerMenu.armNative)] : [])];
-    TabMenu.show([...editNodes(v), mark, ...spelling, sep(), ...SelectionActions.nodes(v, x, y), ...styleNodes()], x, y);
+    TabMenu.show([...SourceMarks.nodes(v), ...editNodes(v), mark, ...spelling, sep(), ...SelectionActions.nodes(v, x, y), ...styleNodes()], x, y);
   }
 
   function openFromButton(btn) {

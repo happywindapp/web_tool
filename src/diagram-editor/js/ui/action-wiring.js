@@ -52,18 +52,28 @@ function jumpToError() {
 function exportOpts() {
   return {
     transparent: $("chkTrans").checked,
-    meta: { tab: engine.id, code: $("src").value, config: $("cfg").value },
+    meta: $("chkMeta").checked ? { tab: engine.id, code: $("src").value, config: $("cfg").value } : null,
   };
 }
 
+const metaNote = () => $("chkMeta").checked ? " " + T("Ảnh có kèm mã nguồn và chú thích — bỏ chọn “Kèm mã” trước khi gửi ra ngoài.") : "";
+
+// One remembered choice for both export bars.
+function bindMetaToggle() {
+  const boxes = [$("chkMeta"), $("dioMeta")];
+  for (const b of boxes) { b.checked = EngineStore.ui.get("embedSource", true); b.onchange = () => { EngineStore.ui.set("embedSource", b.checked); boxes.forEach(x => { x.checked = b.checked; }); }; }
+}
+
 function bindExports() {
+  const svgOpts = () => ({ ...exportOpts(), plainText: true });
+  bindMetaToggle();
   $("btnDl").onclick = () => download(baseName() + engine.ext, new Blob([$("src").value], { type: "text/plain;charset=utf-8" }));
   $("btnMd").onclick = () => copy("```" + engine.fence + "\n" + $("src").value.replace(/\s+$/, "") + "\n```\n", T("Đã chép khối Markdown."));
-  $("btnSvg").onclick = () => { const s = needSvg(); s && download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg, exportOpts())], { type: "image/svg+xml" })); };
-  $("btnCopySvg").onclick = () => { const s = needSvg(); s && copy(Exporter.svgText(s, lastBg, exportOpts()), T("Đã chép mã SVG vào clipboard.")); };
+  $("btnSvg").onclick = () => { const s = needSvg(); if (s) { download(baseName() + ".svg", new Blob([Exporter.svgText(s, lastBg, svgOpts())], { type: "image/svg+xml" })); flash(T("Đã tải SVG.") + metaNote()); } };
+  $("btnCopySvg").onclick = () => { const s = needSvg(); s && copy(Exporter.svgText(s, lastBg, svgOpts()), T("Đã chép mã SVG vào clipboard.") + metaNote()); };
   $("btnPng").onclick = async () => {
     const s = needSvg(); if (!s) return;
-    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value, exportOpts())); }
+    try { download(`${baseName()}@${$("pngScale").value}x.png`, await Exporter.png(s, lastBg, +$("pngScale").value, exportOpts())); flash(T("Đã tải PNG.") + metaNote()); }
     catch (e) { flash(T("✖ Không xuất được PNG: {msg}", { msg: e.message }), true); }
   };
   $("btnCopyPng").onclick = () => { const s = needSvg(); s && copy(Exporter.png(s, lastBg, +$("pngScale").value, exportOpts()), T("Đã chép ảnh PNG vào clipboard.")); };

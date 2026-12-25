@@ -1,0 +1,30 @@
+  /* 💼 dialog: trade form, ledger table, CSV import */
+  .lg-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:8px 10px; align-items:end; padding:10px 12px 4px; }
+  .lg-form.edit { background:color-mix(in srgb, var(--acc) 9%, transparent); }
+  .lg-form label { display:flex; flex-direction:column; gap:2px; min-width:0; font-size:calc(11.5px * var(--ui-k, 1)); color:var(--muted); }
+  .tool-dlg .lg-form input, .lg-form select { width:100%; box-sizing:border-box; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:inherit; font-size:calc(13px * var(--ui-k, 1)); }
+  .lg-form input:disabled { opacity:.4; }
+  .lg-date { display:flex; gap:4px; }
+  .lg-pick { position:relative; flex:none; display:grid; place-items:center; width:34px; border:1px solid var(--line); border-radius:6px; background:var(--btn); }
+  .tool-dlg .lg-form .lg-pick input { position:absolute; inset:0; height:100%; padding:0; opacity:0; cursor:pointer; }
+  .lg-pick:focus-within { outline:2px solid var(--acc); }
+  .lg-go { display:flex; gap:6px; }
+  .lg-go button { flex:1 1 auto; white-space:nowrap; }
+  #lgSum { grid-column:1 / -1; min-height:1.4em; margin:0; font-size:calc(12px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
+  .tool-dlg #pfMsg { margin:8px 0 0; }
+  #pfMsg.good, .lg-table .good { color:var(--good); } #pfMsg.bad, .tool-dlg p.bad, .lg-table .bad { color:var(--bad); } #pfMsg.warn, .tool-dlg p.warn, .lg-table .warn { color:var(--warn); }
+  .lg-table td { white-space:nowrap; }
+  .dtable.lg-table.num :is(td, th):is(:nth-child(2), :nth-child(3)) { text-align:left; }
+  .lg-table tr.on td { background:color-mix(in srgb, var(--acc) 14%, transparent); }
+  .lg-table tr.off td { opacity:.65; }
+  .lg-table .lg-b { color:var(--up); } .lg-table .lg-s { color:var(--down); }
+  .lg-acts { white-space:nowrap; } .lg-acts button { padding:2px 7px; margin-left:3px; }
+  .lg-raw { overflow:hidden; max-width:40ch; text-overflow:ellipsis; }
+  .tool-dlg textarea[data-i] { width:100%; box-sizing:border-box; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:12px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 640px) {
+    .lg-form { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .tool-dlg .lg-form input, .lg-form select, .tool-dlg textarea[data-i] { min-height:40px; font-size:16px; }
+    .lg-pick { width:42px; } .lg-go { grid-column:1 / -1; } .lg-go button { min-height:42px; }
+    .lg-acts button { min-width:38px; min-height:36px; }
+    .tool-dlg .stats span { white-space:normal; } .tool-dlg .stats b { white-space:nowrap; }
+  }

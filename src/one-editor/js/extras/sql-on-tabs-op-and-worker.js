@@ -92,6 +92,8 @@ function sqlWorkerHandlers() {
     },
     export(d) {
       if (!last || last.src !== d.src) throw new Error("no result");
+      const blob = x => x instanceof Uint8Array ? P.csvCell(x) : typeof x === "number" && !Number.isFinite(x) ? String(x) : x;
+      if (d.format === "table") return JSON.stringify({ total: last.total, cols: last.cols, rows: last.rows.map(r => r.map(blob)) });
       return d.format === "json" ? P.toJson(last.cols, last.rows) : P.toCsv(last.cols, last.rows);
     },
     // Demo .db: two tables + a view, exported as bytes.
@@ -188,7 +190,7 @@ const SqlOp = (() => {
       }
       if (r.schema) base.schema = r.schema;
       notes.unshift(r.cols.length ? T("{n} dòng · {ms} ms.", { n: I18n.num(r.total), ms: I18n.num(r.ms) }) : T("{n} dòng bị đổi · {ms} ms.", { n: I18n.num(r.changes), ms: I18n.num(r.ms) }));
-      if (r.kept < r.total) notes.push(T("⬇ CSV / JSON và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).", { kept: I18n.num(r.kept), total: I18n.num(r.total) }));
+      if (r.kept < r.total) notes.push(T("⬇ CSV / JSON / XLSX và Mở thành tab chỉ lấy {kept} / {total} dòng đầu (trần 100.000 dòng / 100 MB).", { kept: I18n.num(r.kept), total: I18n.num(r.total) }));
       if (r.total > TEXT_ROWS) notes.push(T("Tab kết quả giữ {n} dòng đầu — ⬇ CSV / JSON hoặc Mở thành tab để lấy tới {max} dòng.", { n: I18n.num(TEXT_ROWS), max: I18n.num(100000) }));
       if (r.long) notes.push(T("Tab kết quả rút gọn {n} ô dài hơn {max} ký tự (…) — ⬇ CSV / JSON hoặc Mở thành tab để lấy đủ.", { n: I18n.num(r.long), max: I18n.num(10000) }));
       return { text: r.csv, view: { ...base, result: r }, notes, error: loadError, ...(r.kept < r.total || r.long || sch.extra?.length ? { tone: "warn" } : {}) };

@@ -317,7 +317,7 @@
     <button id="fmt-redact-toggle" title="Che giá trị các trường nhạy cảm (mật khẩu, token, SĐT, email…) trước khi chia sẻ">Che nhạy cảm</button>
     <button id="fmt-schema-toggle" title="Kiểm tra JSON theo một JSON Schema">Kiểm Schema</button>
     <button id="fmt-clear" data-pane-go="0">Xoá</button>
-    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option></select>
+    <select id="fmt-demo" class="demo-picker"><option value="">Samples</option><option value="json">JSON lỗi</option><option value="xml">XML lỗi</option><option value="html">HTML lỗi</option><option value="nested">JSON lồng trong log</option><option value="log">Log có payload</option></select>
     <span class="muted" id="fmt-kind-now"></span>
   </div>
   <div id="fmt-subbars" class="subbars">
@@ -907,6 +907,7 @@ I18n.add({
 // English auto-fix / conversion / diff messages from parsers and converters, keyed by the Vietnamese source text.
 I18n.add({
   "Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng": "{n} YAML documents (separated by ---) → merged into one array",
+  "{n} giá trị YAML có số 0 ở đầu → giữ là chuỗi để không mất số 0": "{n} YAML values with a leading 0 → kept as text so the 0 is not lost",
   "Dấu phân cách tự nhận diện: {d}": "Detected delimiter: {d}",
   "{n} ô đọc theo kiểu số {style}, vd \"{a}\" → {b}": "{n} cells read as {style} numbers, e.g. \"{a}\" → {b}",
   "YAML không cho phép thụt bằng Tab → dùng 2 dấu cách": "YAML does not allow Tab indentation → using 2 spaces",
@@ -1003,6 +1004,7 @@ I18n.add({
   "Chưa có dữ liệu để lưu.": "Nothing to save yet.",
   "Tên bản lưu (lưu trong trình duyệt này):": "Name for this save (stored in this browser):",
   "✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn.": "✖ Could not save — browser storage is full or blocked.",
+  "Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?": "The list already holds {n} saves. Saving “{name}” deletes the oldest one, “{old}”. Continue?",
   "✔ Đã lưu “{name}”.": "✔ Saved “{name}”.",
   "Đã mở “{name}”.": "Opened “{name}”.",
   "Xoá “{name}” khỏi trình duyệt?": "Delete “{name}” from the browser?",
@@ -1212,6 +1214,22 @@ I18n.add({
   "regex chưa đóng": "unclosed regex",
   "không hiểu “{s}”": "unrecognised “{s}”",
   "thiếu dấu )": "missing )",
+  "Log có payload": "Log with payload",
+  "Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh": "Log with {n} {k} payload(s) → only the payload is kept, the text around it is dropped",
+  "Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu": "Log with an incomplete JSON payload → read from here, the missing part is repaired",
+  "bỏ qua {n} payload khác loại": "{n} payload(s) of another type skipped",
+  "Đã nhận ra dòng log chứa {k}. Bấm “Format & sửa lỗi” để lấy payload.": "Log line with {k} detected. Press “Format & fix” to take the payload.",
+  "Cách đọc số": "Read numbers as",
+  "Cột có số đọc được theo cả 2 kiểu (vd 27.500) — kiểm tra lại cách đọc.": "Some numbers fit both styles (e.g. 27.500) — check how they are read.",
+  "Không khớp nhánh nào của {k} (gần nhất: {msg})": "Matches no branch of {k} (closest: {msg})",
+  "Khớp {n} nhánh của oneOf, chỉ được khớp đúng 1": "Matches {n} branches of oneOf, exactly 1 is allowed",
+  "Khớp schema trong not (không được khớp)": "Matches the schema in not (must not match)",
+  "Schema false: không cho phép giá trị nào": "Schema false: no value is allowed",
+  "Không phải bội số của {n}": "Not a multiple of {n}",
+  "Mảng có phần tử trùng (uniqueItems)": "Array has duplicate items (uniqueItems)",
+  "Ít hơn {n} khóa": "Fewer than {n} keys",
+  "Nhiều hơn {n} khóa": "More than {n} keys",
+  "Chưa kiểm được từ khóa: {k} — kết quả chưa xét các ràng buộc này": "Keywords not checked: {k} — the result does not cover these constraints",
   "thiếu giá trị": "missing value",
   "thiếu dấu ]": "missing ]",
   "biểu thức phải bắt đầu bằng $": "expression must start with $",
@@ -1991,9 +2009,8 @@ const UiSize = (() => {
   addEventListener("storage", e => { if (e.key === KEY) apply(get()); });
   return { SIZES, get, set, onChange };
 })();
-// Named saves in localStorage (newest first, ≤ 30): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
+// Named saves in localStorage (newest first, ≤ SavedSessions.MAX, asks before the oldest one goes): 💾 asks a name and saves snapshot() · pick one in the <select> to reopen · 🗑 deletes the open one.
 const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot, open, suggestName = () => "", isEmpty = p => !String(p.text || "").trim(), note, keep = () => {} }) => {
-  const MAX = 30;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let current = null;
   // Stored entries are only trusted after this shape check; the tool's open() still validates its own payload fields.
@@ -2012,8 +2029,10 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
     const name = prompt(T("Tên bản lưu (lưu trong trình duyệt này):"), current ? current.name : suggestName());
     if (!name || !name.trim()) return;
     const id = current && current.name === name.trim() ? current.id : Date.now().toString(36);
+    const rest = list().filter(a => a.id !== id), MAX = SavedSessions.MAX;
+    if (rest.length >= MAX && !confirm(T("Đã đủ {n} bản lưu. Lưu “{name}” sẽ xoá bản cũ nhất “{old}”. Tiếp tục?", { n: MAX, name: name.trim(), old: rest.at(-1).name }))) return;
     const entry = { id, name: name.trim().slice(0, 80), t: Date.now(), payload: p };
-    if (!store.set(key, [entry, ...list().filter(a => a.id !== id)].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
+    if (!store.set(key, [entry, ...rest].slice(0, MAX))) return note(T("✖ Không lưu được — bộ nhớ trình duyệt đầy hoặc bị chặn."), "bad");
     current = entry;
     fill();
     note(T("✔ Đã lưu “{name}”.", { name: entry.name }), "good");
@@ -2042,6 +2061,7 @@ const SavedSessions = ({ select, saveBtn, delBtn, store, key = "saved", snapshot
   fill();
   return { fill, forget: () => { current = null; fill(); } };
 };
+SavedSessions.MAX = 30;
 // Column filters for table tools: contains / equals / not equals / range, header popover editor, right-click "only / exclude this value" menu, removable chips.
 const ColFilter = (() => {
   const OPS = { has: "∋", eq: "=", neq: "≠", range: "∈" };
@@ -2359,11 +2379,13 @@ const Detect = (() => {
     if (lines.length >= 2 && /^[\[{]/.test(lines[0]) && /^[\[{]/.test(lines[1])) {
       try { JSON.parse(lines[0]); JSON.parse(lines[1]); return "jsonl"; } catch { /* normal JSON */ }
     }
+    const first = lines[0] || "";
+    // "[1]" / ["a"] on the first line is also a JSON array, so a section needs a key = value or another section below it.
+    if (/^\[{1,2}[A-Za-z0-9_."' -]+\]{1,2}\s*(#.*)?$/.test(first) && lines.slice(1).filter(l => !/^[#;]/.test(l)).slice(0, 1).some(l => /^[^\s=\[{][^=]*=/.test(l) || /^\[{1,2}[A-Za-z_][^,{}]*\]{1,2}\s*(#.*)?$/.test(l))) return "toml";
     if (/^[\[{]/.test(t)) return "json";
     if (/^</.test(t)) return "xml";
-    const first = lines[0] || "";
     if (/^(\?|https?:\/\/[^?\s]+\?)/.test(first) || (!lines[1] && /^[^=\s,&]+=[^&]*(&[^=\s,&]+=[^&]*)+$/.test(first))) return "query";
-    if (/^\[{1,2}[A-Za-z0-9_."'-]+\]{1,2}$/.test(first) || lines.slice(0, 5).some(l => /^[A-Za-z0-9_-]+\s*=\s*(?:["'\[\{]|true$|false$|-?\d)/.test(l) && !/^[A-Z0-9_]+=/.test(l))) return "toml";
+    if (lines.slice(0, 5).some(l => /^[A-Za-z0-9_-]+\s*=\s*(?:["'\[\{]|true$|false$|-?\d)/.test(l) && !/^[A-Z0-9_]+=/.test(l))) return "toml";
     if (lines.slice(0, 5).every(l => l.startsWith("#") || /^(?:export\s+)?[A-Z_][A-Z0-9_]*=/.test(l)) && lines.some(l => /^(?:export\s+)?[A-Z_][A-Z0-9_]*=/.test(l))) return "env";
     if (first.includes("\t")) return "tsv";
     if (/^(---|- |#)/.test(t) || /^[^,;|"]+:(\s|$)/.test(first)) return "yaml";
@@ -2687,23 +2709,57 @@ const FormatExtras = (() => {
     return typeof v;
   }
 
-  // Lightweight offline JSON Schema validator (type, required, properties, additionalProperties, items, enum, const, numeric/string/array bounds, format, local $ref).
+  // Keywords that would change the verdict but are not checked here; they are listed to the user instead of passing silently.
+  const UNCHECKED = ["patternProperties", "propertyNames", "prefixItems", "contains", "dependentRequired", "dependentSchemas", "dependencies", "unevaluatedProperties", "unevaluatedItems", "$dynamicRef", "$recursiveRef"];
+
+  // Lightweight offline JSON Schema validator (allOf/anyOf/oneOf/not/if, type, required, properties, additionalProperties, items, enum, const, numeric/string/array bounds, format, local $ref).
   function validateSchema(value, schemaText, maxErrors = 200) {
     let schema;
     try { schema = JSON.parse(TextUtil.stripBom(schemaText)); }
     catch (e) { throw new Error(T("JSON Schema không hợp lệ: {msg}", { msg: e.message })); }
     if (!schema || typeof schema !== "object" || Array.isArray(schema)) throw new Error(T("JSON Schema phải là một object."));
-    const errors = [];
+    let errors = [];
+    const unchecked = new Set();
     const add = (path, msg) => { if (errors.length < maxErrors) errors.push({ path: path || "$", msg }); };
 
+    // Runs a sub-schema without reporting: its errors decide the combinator.
+    function probe(v, s, path, depth) {
+      const keep = errors;
+      errors = [];
+      check(v, s, path, depth);
+      const own = errors;
+      errors = keep;
+      return own;
+    }
+
+    function combine(v, s, path, depth) {
+      if (Array.isArray(s.allOf)) s.allOf.forEach(sub => check(v, sub, path, depth));
+      for (const key of ["anyOf", "oneOf"]) {
+        if (!Array.isArray(s[key])) continue;
+        const tried = s[key].map(sub => probe(v, sub, path, depth)), hits = tried.filter(e => !e.length).length;
+        if (!hits) {
+          const near = tried.reduce((a, b) => b.length < a.length ? b : a, tried[0] || []);
+          add(path, T("Không khớp nhánh nào của {k} (gần nhất: {msg})", { k: key, msg: near.length ? `${near[0].path}: ${near[0].msg}` : "—" }));
+        } else if (key === "oneOf" && hits > 1) add(path, T("Khớp {n} nhánh của oneOf, chỉ được khớp đúng 1", { n: hits }));
+      }
+      if (s.not !== undefined && !probe(v, s.not, path, depth).length) add(path, T("Khớp schema trong not (không được khớp)"));
+      if (s.if !== undefined) {
+        const branch = probe(v, s.if, path, depth).length ? s.else : s.then;
+        if (branch !== undefined) check(v, branch, path, depth);
+      }
+    }
+
     function check(v, s, path, depth) {
+      if (s === false) return add(path, T("Schema false: không cho phép giá trị nào"));
       if (!s || typeof s !== "object" || depth > 40 || errors.length >= maxErrors) return;
       if (typeof s.$ref === "string") {
         const target = resolveRef(schema, s.$ref);
         if (!target) return add(path, T("Không tìm thấy $ref: {ref}", { ref: s.$ref }));
         return check(v, target, path, depth + 1);
       }
-      if (Array.isArray(s.allOf)) s.allOf.forEach(sub => check(v, sub, path, depth + 1));
+      for (const k of UNCHECKED) if (k in s) unchecked.add(k);
+      if (Array.isArray(s.items)) unchecked.add("items[]");
+      combine(v, s, path, depth + 1);
       if (s.type !== undefined) {
         const want = Array.isArray(s.type) ? s.type : [s.type], got = jsType(v);
         const ok = want.includes(got) || (got === "integer" && want.includes("number"));
@@ -2712,6 +2768,7 @@ const FormatExtras = (() => {
       if ("const" in s && JSON.stringify(v) !== JSON.stringify(s.const)) add(path, T("Giá trị phải bằng {v}", { v: JSON.stringify(s.const) }));
       if (Array.isArray(s.enum) && !s.enum.some(e => JSON.stringify(e) === JSON.stringify(v))) add(path, T("Giá trị không thuộc danh sách enum"));
       if (typeof v === "number") {
+        if (s.multipleOf > 0 && Math.abs(v / s.multipleOf - Math.round(v / s.multipleOf)) > 1e-9) add(path, T("Không phải bội số của {n}", { n: s.multipleOf }));
         if (typeof s.minimum === "number" && v < s.minimum) add(path, T("Nhỏ hơn minimum ({n})", { n: s.minimum }));
         if (typeof s.maximum === "number" && v > s.maximum) add(path, T("Lớn hơn maximum ({n})", { n: s.maximum }));
         if (typeof s.exclusiveMinimum === "number" && v <= s.exclusiveMinimum) add(path, T("Phải lớn hơn {n}", { n: s.exclusiveMinimum }));
@@ -2720,30 +2777,125 @@ const FormatExtras = (() => {
       if (typeof v === "string") {
         if (typeof s.minLength === "number" && v.length < s.minLength) add(path, T("Độ dài ngắn hơn {n}", { n: s.minLength }));
         if (typeof s.maxLength === "number" && v.length > s.maxLength) add(path, T("Độ dài vượt quá {n}", { n: s.maxLength }));
-        if (typeof s.pattern === "string") { try { if (!new RegExp(s.pattern).test(v)) add(path, T("Không khớp biểu thức /{p}/", { p: s.pattern })); } catch { /* bad regex */ } }
+        if (typeof s.pattern === "string") { try { if (!new RegExp(s.pattern).test(v)) add(path, T("Không khớp biểu thức /{p}/", { p: s.pattern })); } catch { unchecked.add(`pattern ${s.pattern}`); } }
         if (typeof s.format === "string" && FORMAT_RE[s.format] && !FORMAT_RE[s.format].test(v)) add(path, T("Sai định dạng {f}", { f: s.format }));
       }
       if (Array.isArray(v)) {
         if (typeof s.minItems === "number" && v.length < s.minItems) add(path, T("Ít hơn {n} phần tử", { n: s.minItems }));
         if (typeof s.maxItems === "number" && v.length > s.maxItems) add(path, T("Nhiều hơn {n} phần tử", { n: s.maxItems }));
-        if (s.items && typeof s.items === "object" && !Array.isArray(s.items)) v.forEach((it, i) => check(it, s.items, `${path}[${i}]`, depth + 1));
+        if (s.uniqueItems === true && new Set(v.map(x => JSON.stringify(x))).size < v.length) add(path, T("Mảng có phần tử trùng (uniqueItems)"));
+        if (s.items !== undefined && !Array.isArray(s.items)) v.forEach((it, i) => check(it, s.items, `${path}[${i}]`, depth + 1));
       }
       if (v && typeof v === "object" && !Array.isArray(v)) {
         if (Array.isArray(s.required)) for (const k of s.required) if (!Object.hasOwn(v, k)) add(path, T("Thiếu khóa bắt buộc “{k}”", { k }));
+        const size = Object.keys(v).length;
+        if (typeof s.minProperties === "number" && size < s.minProperties) add(path, T("Ít hơn {n} khóa", { n: s.minProperties }));
+        if (typeof s.maxProperties === "number" && size > s.maxProperties) add(path, T("Nhiều hơn {n} khóa", { n: s.maxProperties }));
         const props = s.properties || {};
         for (const k of Object.keys(v)) {
           const p = /^[A-Za-z_$][\w$]*$/.test(k) ? `${path}.${k}` : `${path}[${JSON.stringify(k)}]`;
           if (Object.hasOwn(props, k)) check(v[k], props[k], p, depth + 1);
-          else if (s.additionalProperties === false) add(p, T("Không cho phép khóa “{k}”", { k }));
+          else if (s.additionalProperties === false && !s.patternProperties) add(p, T("Không cho phép khóa “{k}”", { k }));
           else if (s.additionalProperties && typeof s.additionalProperties === "object") check(v[k], s.additionalProperties, p, depth + 1);
         }
       }
     }
     check(value, schema, "$", 0);
-    return { valid: errors.length === 0, errors };
+    return { valid: errors.length === 0, errors, unchecked: [...unchecked] };
   }
 
   return { DEFAULT_REDACT, redactJson, redactMarkup, unescapeJson, validateSchema };
+})();
+// Log lines → the JSON / XML payloads inside them. Text around a payload is blanked, not cut, so line:col still match the source.
+const LogPayload = (() => {
+  const MAX = 2e6, MAX_TRIES = 500;
+  const STAMP = /^\[?\d{1,4}[-\/:.]\d{1,2}[-\/:.]\d/, EPOCH = /^\d{9,}\s+[A-Za-z\[]/, LABEL = /^\[[A-Za-z][\w .:\/-]*\][ \t]*[^\s,\]}]/;
+  const WORD = /^(?!(?:true|false|null)\b)[A-Za-z_]/;
+
+  const looksLog = text => { const t = TextUtil.stripBom(text).trimStart().slice(0, 300); return STAMP.test(t) || EPOCH.test(t) || LABEL.test(t) || WORD.test(t); };
+
+  // End offset of the bracket opened at i, -1 when it never closes.
+  function closeAt(s, i) {
+    let depth = 0;
+    for (let j = i; j < s.length; j++) {
+      const c = s[j];
+      if (c === '"') { for (j++; j < s.length && s[j] !== '"' && s[j] !== "\n"; j++) if (s[j] === "\\") j++; }
+      else if (c === "{" || c === "[") depth++;
+      else if ((c === "}" || c === "]") && --depth === 0) return j + 1;
+    }
+    return -1;
+  }
+
+  // "[42]" (thread id), "{}" and "[]" are log decoration, not payloads.
+  const worth = t => t[0] === "{" ? /"/.test(t) : /[{",]/.test(t);
+
+  function jsonRanges(s) {
+    const out = [];
+    let tries = 0;
+    for (let i = 0; i < s.length && tries < MAX_TRIES; i++) {
+      if (s[i] !== "{" && s[i] !== "[") continue;
+      const e = closeAt(s, i);
+      if (e < 0) { tries += 20; continue; }
+      const t = s.slice(i, e);
+      if (!worth(t)) continue;
+      try { JSON.parse(t); out.push([i, e]); i = e - 1; } catch { tries++; }
+    }
+    return out;
+  }
+
+  function xmlRanges(s) {
+    const out = [], open = /<([A-Za-z_][\w.:-]*)(?:\s[^<>]*)?>/g;
+    let m, tries = 0;
+    while (tries < MAX_TRIES && (m = open.exec(s))) {
+      if (m[0].endsWith("/>")) continue;
+      const tag = new RegExp(`<(/?)${m[1].replace(/[.]/g, "\\.")}(?=[\\s>/])[^<>]*>`, "g");
+      tag.lastIndex = m.index;
+      let depth = 0, end = -1, x;
+      while ((x = tag.exec(s))) {
+        if (x[0].endsWith("/>")) continue;
+        depth += x[1] ? -1 : 1;
+        if (!depth) { end = tag.lastIndex; break; }
+      }
+      if (end < 0) { tries += 20; continue; }
+      out.push([m.index, end]); open.lastIndex = end;
+    }
+    return out;
+  }
+
+  // How many of list are not inside a range of mine; both are sorted and do not overlap themselves.
+  function outside(list, mine) {
+    let k = 0, n = 0;
+    for (const [a, b] of list) {
+      while (k < mine.length && mine[k][1] < b) k++;
+      if (!(k < mine.length && mine[k][0] <= a)) n++;
+    }
+    return n;
+  }
+
+  function mask(s, ranges) {
+    const blank = t => t.replace(/[^\r\n]/g, " ");
+    let out = "", at = 0;
+    for (const [a, b] of ranges) { out += blank(s.slice(at, a)) + s.slice(a, b); at = b; }
+    return out + blank(s.slice(at));
+  }
+
+  // null = not a log, or nothing found. broken = no complete payload, the text from the first {" on goes to the tolerant parser.
+  function extract(text) {
+    if (text.length > MAX || !looksLog(text)) return null;
+    const s = TextUtil.stripBom(text);
+    const json = jsonRanges(s), xml = xmlRanges(s);
+    const kind = json.length && (!xml.length || json[0][0] < xml[0][0]) ? "json" : xml.length ? "xml" : "";
+    if (kind) {
+      const mine = kind === "json" ? json : xml;
+      const other = outside(kind === "json" ? xml : json, mine);
+      return { kind, text: mask(s, mine), count: mine.length, other, broken: false, ...TextUtil.lineCol(s, mine[0][0]) };
+    }
+    const at = s.search(/\{\s*"[^"\n]*"\s*:/);
+    if (at < 0) return null;
+    return { kind: "json", text: mask(s, [[at, s.length]]), count: 1, other: 0, broken: true, ...TextUtil.lineCol(s, at) };
+  }
+
+  return { looksLog, extract };
 })();
 // JSONPath filter "[?( … )]" compiled to a function by a small recursive-descent parser — no eval / new Function (the page CSP forbids them anyway).
 const JsonPathFilter = (() => {
@@ -3539,7 +3691,12 @@ const ViewRender = (() => {
 })();
 // Value model shared by converters: plain JS values, but numbers stay raw text (Num) so big ids/decimals never lose precision.
 const Val = (() => {
-  class Num { constructor(raw) { this.raw = raw; } }
+  class Num {
+    constructor(raw) { this.raw = raw; }
+    toString() { return this.raw; }
+    // js-yaml turns a plain-object map key into "[object Object]"; a tagged one goes through toString().
+    get [Symbol.toStringTag]() { return "Num"; }
+  }
   const NUM_RE = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
   const isNum = v => v instanceof Num;
   const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v) && !isNum(v);
@@ -3588,6 +3745,7 @@ const Val = (() => {
   }
 
   function fromPlain(v) {
+    if (isNum(v)) return v;
     if (typeof v === "number") return Number.isFinite(v) ? new Num(String(v)) : null;
     if (v instanceof Date) return v.toISOString();
     if (Array.isArray(v)) return v.map(fromPlain);
@@ -4348,6 +4506,26 @@ const Convert = (() => {
   const DEFAULTS = { delimiter: "auto", header: true, infer: true, numStyle: "json", flatten: true, indent: "  ", root: "root", item: "item", attrPrefix: "@",
     table: "my_table", sqlDialect: "postgresql", sqlKey: "", typeName: "Root", pickCols: null };
 
+  // js-yaml reads numbers through Number(); these types keep the digits as written. seen.zeros = 0-leading codes kept as text.
+  function yamlSchema(seen) {
+    const { int, float } = jsyaml.types;
+    const keep = (type, construct) => new jsyaml.Type(type.tag, { kind: "scalar", resolve: type.resolve, construct });
+    return jsyaml.CORE_SCHEMA.extend({ implicit: [
+      keep(int, d => {
+        const s = d.replace(/_/g, "").replace(/^\+/, "");
+        const base = s.match(/^(-?)(0[xob][0-9a-f]+)$/i);
+        if (base) return new Val.Num((base[1] + BigInt(base[2])).replace(/^-0$/, "0"));
+        if (/^-?0\d/.test(s)) { seen.zeros++; return s; }
+        return new Val.Num(s);
+      }),
+      keep(float, d => {
+        const s = d.replace(/_/g, "").replace(/^\+/, "").replace(/^(-?)\./, "$10.").replace(/\.(?=$|e)/i, "");
+        if (/^-?0\d/.test(s)) { seen.zeros++; return s; }
+        return Val.isNum(Val.infer(s)) ? new Val.Num(s) : null;
+      }),
+    ] });
+  }
+
   function read(text, from, o, notes) {
     if (from === "json") { const r = JsonTool.parse(text); return { value: Val.fromAst(r.ast, notes), fixes: r.fixes }; }
     if (from === "xml") { const r = XmlMap.fromXml(text, o); notes.push(...r.notes); return r; }
@@ -4357,8 +4535,10 @@ const Convert = (() => {
     if (from === "query") { const r = ExtraFormats.queryParse(text, o.infer); notes.push(...r.notes); return r; }
     if (from === "yaml") {
       let docs;
-      try { docs = jsyaml.loadAll(TextUtil.stripBom(text), null, { schema: jsyaml.CORE_SCHEMA }); }
+      const seen = { zeros: 0 };
+      try { docs = jsyaml.loadAll(TextUtil.stripBom(text), null, { schema: yamlSchema(seen) }); }
       catch (e) { const err = new Error(e.reason || e.message); err.line = e.mark ? e.mark.line + 1 : 0; err.col = e.mark ? e.mark.column + 1 : 0; throw err; }
+      if (seen.zeros) notes.push(T("{n} giá trị YAML có số 0 ở đầu → giữ là chuỗi để không mất số 0", { n: seen.zeros }));
       if (docs.length > 1) notes.push(T("Có {n} tài liệu YAML (ngăn bởi ---) → gộp thành một mảng", { n: docs.length }));
       return { value: docs.length === 1 ? Val.fromPlain(docs[0]) : docs.map(Val.fromPlain), fixes: [] };
     }
@@ -4730,6 +4910,8 @@ const DEMOS = {
     json: { name: "broken.json", text: `{\n  // settings\n  name: 'Student forum',\n  "version": 1.0,\n  "active": True,\n  "tags": ["json", "xml" "html",],\n  "owner": { "id": 007, "email": "alice@school.example" }\n  "note": "missing closing quote\n}` },
     xml: { name: "broken.xml", text: `<?xml version="1.0" encoding="UTF-8"?>\n<library>\n<book id=1 code="B01">\n<title>Systems Analysis & Design</title>\n<price>120000\n</book>\n<book id="2" in-stock>\n<title>Database Systems</title>\n</author>\n</book>` },
     html: { name: "broken.html", text: `<!DOCTYPE html><html><head><title>Test page</title></head><body><div class=box><h1>Forum<p>Paragraph 1<p>Paragraph 2 <b>bold <i>italic</b></i><ul><li>Item 1<li>Item 2</ul></span><img src="a.png"></img></div></body></html>` },
+    log: { name: "gateway.log", text: `2026-12-25 10:00:01 INFO [worker-42] order.created payload={"orderId":1234567890123456789,"side":"BUY","price":27.50} took 12ms
+2026-12-25 10:00:02 WARN [worker-42] order.rejected payload={"orderId":1234567890123456790,"reason":"PRICE_LIMIT"}` },
     nested: { name: "log-payload.json", text: `{"event":"order.created","payload":"{\\"orderId\\":12345678901234567890,\\"items\\":[{\\"sku\\":\\"A01\\",\\"qty\\":2}]}","ts":"2026-10-28T09:00:00Z"}` },
   },
   convert: {
@@ -4879,7 +5061,7 @@ const FmtTools = (() => {
 
     $("fmt-unescape").onclick = () => {
       try {
-        const res = FormatExtras.unescapeJson(ctx.src());
+        const res = FormatExtras.unescapeJson(ctx.raw());
         ctx.showResult(res, Detect.markup(res), T("✔ Đã giải thoát chuỗi JSON."), "good");
       } catch (e) { ctx.report.show(T("✖ Không giải thoát được: {msg}", { msg: e.message }), "bad"); }
     };
@@ -4933,10 +5115,11 @@ const FmtTools = (() => {
       if (!text.trim()) return ctx.report.show(T("Chưa có nội dung."), "muted");
       if (!sc.trim()) return ctx.report.show(T("Hãy dán JSON Schema hoặc bấm “Sinh từ nguồn”."), "warn");
       try {
-        const p = JsonTool.parse(text), val = Val.toPlain(Val.fromAst(p.ast), {});
+        const p = JsonTool.parse(text), val = JSON.parse(JsonTool.stringify(p.ast, ""));
         const r = FormatExtras.validateSchema(val, sc);
         const items = r.errors.map(e => ({ line: 0, msg: `${e.path}: ${e.msg}` }));
-        ctx.report.show(r.valid ? T("✔ JSON hợp lệ theo Schema.") : T("✖ Không khớp Schema: {n} lỗi.", { n: r.errors.length }), r.valid ? "good" : "bad", items);
+        if (r.unchecked.length) items.push({ line: 0, msg: T("Chưa kiểm được từ khóa: {k} — kết quả chưa xét các ràng buộc này", { k: r.unchecked.join(", ") }) });
+        ctx.report.show(r.valid ? T("✔ JSON hợp lệ theo Schema.") : T("✖ Không khớp Schema: {n} lỗi.", { n: r.errors.length }), !r.valid ? "bad" : r.unchecked.length ? "warn" : "good", items);
       } catch (e) { ctx.report.show(`✖ ${e.message}`, "bad"); }
     };
 
@@ -4970,7 +5153,18 @@ const FmtTools = (() => {
   const AUTO = 500 * 1024;
   let ed, report, out, fileName = "", lastKind = "", last = null, model = null, leaves = [], paths = [], treeText = "", redo = () => check();
 
-  const kind = () => $("fmt-kind").value === "auto" ? Detect.markup(ed.value, fileName) : $("fmt-kind").value;
+  // The payloads of a pasted log (kind on auto, no data file extension); kept until the text or name changes.
+  let logSeen = { text: null, name: "", hit: null };
+  function log() {
+    if ($("fmt-kind").value !== "auto") return null;
+    const text = ed.value;
+    if (logSeen.text !== text || logSeen.name !== fileName) logSeen = { text, name: fileName, hit: /\.(?!(?:log|txt|out)$)\w+$/i.test(fileName) ? null : LogPayload.extract(text) };
+    return logSeen.hit;
+  }
+  const logItem = h => ({ line: h.line, col: h.col, msg: (h.broken ? T("Log có payload JSON chưa trọn vẹn → đọc từ đây và tự sửa phần thiếu")
+    : T("Log có {n} payload {k} → chỉ lấy payload, bỏ phần chữ xung quanh", { n: h.count, k: KIND_LABEL[h.kind] })) + (h.other ? " · " + T("bỏ qua {n} payload khác loại", { n: h.other }) : "") });
+  const source = () => log()?.text ?? ed.value;
+  const kind = () => $("fmt-kind").value === "auto" ? log()?.kind || Detect.markup(ed.value, fileName) : $("fmt-kind").value;
   const showKind = () => { $("fmt-kind-now").textContent = ed.value.trim() ? T("Định dạng: {k}", { k: KIND_LABEL[kind()] }) : ""; };
   const indent = () => TextUtil.indentUnit($("fmt-indent").value);
 
@@ -4979,6 +5173,7 @@ const FmtTools = (() => {
     if (own) redo = check;
     showKind();
     if (!text.trim()) return report.show(T("Chưa có nội dung."), "muted");
+    if (log()) return report.show(T("Đã nhận ra dòng log chứa {k}. Bấm “Format & sửa lỗi” để lấy payload.", { k: KIND_LABEL[k] }), log().broken ? "warn" : "good", [logItem(log())]);
     if (k === "json") {
       const e = JsonTool.check(text);
       return report.show(e ? `${T("✖ JSON bị lỗi cú pháp (dòng {line}, cột {col}).", e)} ${T(HINT)}` : T("✔ JSON hợp lệ."), e ? "bad" : "good", e ? [e] : []);
@@ -5005,7 +5200,7 @@ const FmtTools = (() => {
 
   // mode: "pretty" | "min" | "escape" (minified output wrapped as one JSON string literal); explicit = a button press (asks before replacing a hand-edited result), "force" = new content was loaded.
   function run(mode, explicit = true) {
-    const text = ed.value, k = kind();
+    const text = source(), k = kind(), hit = log();
     if (!text.trim()) return check();
     if (explicit !== "force" && !out.mayReplace(explicit)) return explicit ? undefined : check(false);
     redo = () => run(mode, false);
@@ -5035,13 +5230,14 @@ const FmtTools = (() => {
         stat = T("{n} thẻ · sâu {depth}", { n: I18n.num(s.elements), depth: s.depth });
       }
       res = FmtTwoWay.serialize(m, k, mode, indent());
+      if (hit) notes.unshift(logItem(hit));
     } catch (e) { return report.show(T("✖ Không xử lý được: {msg}", { msg: e.message }), "bad"); }
     const sort = $("fmt-sort").checked, nested = $("fmt-nested").checked, strip = $("fmt-strip").checked;
     lastKind = mode === "escape" ? "json" : k; last = { mode, k }; model = m;
     // Auto-repairs are guesses: writing them into the source waits for "⇄" / "←" instead of the first keystroke.
-    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${strip}|${fixes.length > 0}`, reversible: true, lossy: sort || nested || strip || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
+    out.show(res, { key: `${k}|${mode}|${sort}|${nested}|${strip}|${fixes.length > 0}|${!!hit}`, reversible: !hit, lossy: sort || nested || strip || fixes.length > 0 || (k !== "json" && mode !== "pretty") });
     paintTree(res);
-    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(text) });
+    $("fmt-info").textContent = `${KIND_LABEL[k]} · ${stat} · ` + T("kết quả {lines} dòng, {kb} KB (gốc {src} KB)", { lines: I18n.num(TextUtil.countLines(res)), kb: TextUtil.sizeKb(res), src: TextUtil.sizeKb(ed.value) });
     report.show(fixes.length ? T("✔ Đã xử lý. Tự sửa {n} lỗi cú pháp, xem danh sách bên dưới và kiểm tra lại kết quả.", { n: fixes.length })
                              : T("✔ Đã xử lý. Nội dung gốc không có lỗi cú pháp."), fixes.length ? "warn" : "good", [...fixes, ...notes]);
   }
@@ -5125,7 +5321,7 @@ const FmtTools = (() => {
       };
     });
     FmtTools.bind({
-      src: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
+      src: source, raw: () => ed.value, kind, indent, report, paths: () => paths, lastKind: () => last?.k || kind(),
       showResult(res, k, status, cls, items = []) {
         lastKind = k; last = { mode: "pretty", k };
         try { model = FmtTwoWay.reparse(res, last); } catch { model = null; }
@@ -5322,18 +5518,32 @@ const CsvExtras = (() => {
 
   const matchAll = (filters, valueOf) => filters.every(f => matchOne(f, valueOf(f.col)));
 
-  function colStats(rows, c) {
+  // One number style per column. "27.500" and "1,234" fit both, so they follow the cells that fit only one; none ⇒ "en", ambiguous.
+  const PLAIN = /^-?\d+$/, VN = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/, EN = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+  function numStyle(values) {
+    let vn = 0, en = 0, both = 0;
+    for (const v of values) {
+      if (PLAIN.test(v)) continue;
+      const a = VN.test(v), b = EN.test(v);
+      if (a && b) both++; else if (a) vn++; else if (b) en++;
+    }
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0) };
+  }
+  const toNum = (v, style) => style === "vn" ? (VN.test(v) ? +v.replace(/\./g, "").replace(",", ".") : NaN) : EN.test(v) ? +v.replace(/,/g, "") : NaN;
+
+  function colStats(rows, c, want = "") {
+    const guess = numStyle(rows.map(r => String(r[c] ?? "").trim())), style = want || guess.style;
     let nonEmpty = 0, numCount = 0, sum = 0, min = Infinity, max = -Infinity;
     const uniq = new Set();
     for (const r of rows) {
       const v = String(r[c] ?? "").trim();
       if (!v) continue;
       nonEmpty++; uniq.add(v);
-      const clean = v.replace(/,/g, "");
-      if (NUM.test(clean)) { const n = +clean; numCount++; sum += n; if (n < min) min = n; if (n > max) max = n; }
+      const n = toNum(v, style);
+      if (!Number.isNaN(n)) { numCount++; sum += n; if (n < min) min = n; if (n > max) max = n; }
     }
     const round = n => Math.round(n * 1e6) / 1e6;
-    return { total: rows.length, nonEmpty, empty: rows.length - nonEmpty, unique: uniq.size,
+    return { total: rows.length, nonEmpty, empty: rows.length - nonEmpty, unique: uniq.size, style, ambiguous: !want && guess.ambiguous,
       numCount, sum: numCount ? round(sum) : null, avg: numCount ? round(sum / numCount) : null, min: numCount ? min : null, max: numCount ? max : null };
   }
 
@@ -5439,7 +5649,10 @@ const CsvPopovers = (() => {
     });
   }
 
-  function stats(x, y, colLabel, s) {
+  // read(style) → CsvExtras.colStats; "" = the style guessed from the column.
+  function stats(x, y, colLabel, read, want = "") {
+    const s = read(want);
+    const opt = (v, label) => `<option value="${v}"${s.style === v ? " selected" : ""}>${esc(T(label))}</option>`;
     const numRows = s.numCount
       ? `<div>${esc(T("Số lượng ô số"))}: <b>${I18n.num(s.numCount)}</b></div>`
         + `<div>${esc(T("Tổng"))}: <b>${I18n.num(s.sum)}</b> · ${esc(T("Trung bình"))}: <b>${I18n.num(s.avg)}</b></div>`
@@ -5449,8 +5662,12 @@ const CsvPopovers = (() => {
       + `<div class="stat-box">`
       + `<div>${esc(T("Tổng hàng"))}: <b>${I18n.num(s.total)}</b> · ${esc(T("Có dữ liệu"))}: <b>${I18n.num(s.nonEmpty)}</b> · ${esc(T("Rỗng"))}: <b>${I18n.num(s.empty)}</b></div>`
       + `<div>${esc(T("Giá trị duy nhất"))}: <b>${I18n.num(s.unique)}</b></div>`
-      + numRows + `</div><div class="row"><button data-a="x">${esc(T("Đóng"))}</button></div>`,
-      p => { p.querySelector('[data-a="x"]').onclick = close; });
+      + numRows + `<div>${esc(T("Cách đọc số"))}: <select data-a="style">${opt("en", "Số: 1,234.5 (EN)")}${opt("vn", "Số: 1.234,5 (VN)")}</select></div>`
+      + (s.ambiguous ? `<div class="warn">${esc(T("Cột có số đọc được theo cả 2 kiểu (vd 27.500) — kiểm tra lại cách đọc."))}</div>` : "") + `</div><div class="row"><button data-a="x">${esc(T("Đóng"))}</button></div>`,
+      p => {
+        p.querySelector('[data-a="x"]').onclick = close;
+        p.querySelector('[data-a="style"]').onchange = e => stats(x, y, colLabel, read, e.target.value);
+      });
   }
 
   function chips(el, filters, labelOf, onRemove) {
@@ -5604,7 +5821,7 @@ const CsvPopovers = (() => {
         return CsvPopovers.filterEditor(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), f => addFilter(c, f));
       } else if (b.dataset.stat !== undefined) {
         const c = +b.dataset.stat, r = b.getBoundingClientRect(), activeRows = viewIdx().map(i => rows[i]);
-        return CsvPopovers.stats(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), CsvExtras.colStats(activeRows, c));
+        return CsvPopovers.stats(r.left, r.bottom + 4, head[c] || T("Cột {n}", { n: c + 1 }), style => CsvExtras.colStats(activeRows, c, style));
       } else if (b.dataset.delc !== undefined) {
         snap();
         const c = +b.dataset.delc;

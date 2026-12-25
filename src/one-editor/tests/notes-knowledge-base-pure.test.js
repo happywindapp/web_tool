@@ -2,7 +2,7 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
 const site = read("js/extras/note-site-export.js").split("const NoteSite = (")[0];
-const { R, N, M, X, P } = new Function("T", [...["js/core/note-link-refs-pure.js", "js/preview/markdown-inline-parser.js", "js/preview/markdown-safe-renderer.js", "js/extras/note-index-pure.js", "js/core/my-library-import-export-pure.js", "js/core/profile-backup-pure.js"].map(read), site, "return { R: NoteRefs, N: NoteScan, M: MdRender, X: NoteSitePure, P: ProfileFile };"].join("\n;\n"))((s, p) => p ? s.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? m) : s);
+const { R, N, M, X, P } = new Function("T", [...["js/core/note-link-refs-pure.js", "js/preview/markdown-inline-parser.js", "js/preview/markdown-safe-renderer.js", "js/extras/note-index-pure.js", "js/core/my-ops-pure.js", "js/core/my-library-import-export-pure.js", "js/core/profile-backup-pure.js"].map(read), site, "return { R: NoteRefs, N: NoteScan, M: MdRender, X: NoteSitePure, P: ProfileFile };"].join("\n;\n"))((s, p) => p ? s.replace(/\{(\w+)\}/g, (m, k) => p[k] ?? m) : s);
 const links = t => N.parse(t).links.map(l => [l.name, l.label, l.line]), wiki = t => M.toHtml(M.parse(t, { wiki: true }));
 
 test("names: case, spaces, NFC and a .md ending do not matter", () => {

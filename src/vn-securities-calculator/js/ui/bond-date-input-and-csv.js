@@ -71,7 +71,7 @@ const BondForm = (() => {
   }
 
   function storedVal(f, text) {
-    if (f.type === "list") { if (f.opt && !String(text).trim()) return ""; const a = Num.list(text); return a.length && !a.some(Number.isNaN) ? a : text; }
+    if (f.type === "list") { if (f.opt && !String(text).trim()) return ""; const a = PasteTable.series(text, "rate").values; return a.length && !a.some(Number.isNaN) ? a : text; }
     if (f.type === "date" || f.type === "sel" || f.type === "text" || f.type === "lines") return text;
     if (!String(text).trim()) return f.opt ? "" : text;
     const r = Num.read(text);
@@ -157,6 +157,7 @@ const BondForm = (() => {
         const bad = f.type === "list" ? (!Array.isArray(x) && !(f.opt && x === "")) : (typeof x !== "number" && !(f.opt && x === ""));
         el.classList.toggle("bad", bad);
         if (bad) { echo.className = "echo bad"; echo.textContent = T("✖ Chưa đọc được số"); }
+        else if (f.type === "list" && Array.isArray(x)) echo.textContent = T("đọc là {x}", { x: x.map(v => Num.fmt(v, 10)).join(" · ") });
         else if (f.type === "pct" && typeof x === "number") echo.textContent = T("đọc là {x}", { x: Num.pct(x, 6) });
         else if (typeof x === "number" && Num.fmt(x, 10) !== el.value.trim()) echo.textContent = T("đọc là {x}", { x: Num.fmt(x, 10) });
         else echo.textContent = "";
@@ -265,7 +266,7 @@ const BondForm = (() => {
     if (!raw || typeof raw !== "object") return out;
     for (const f of spec.fields || []) {
       const x = raw[f.k];
-      const cap = f.type === "lines" || f.type === "list" ? 4000 : 120;
+      const cap = f.type === "lines" || f.type === "list" ? 200000 : 120;
       if (f.type === "sel") { if (typeof x === "string" && f.options.some(o => o[0] === x)) out[f.k] = x; }
       else if (f.type === "date" || f.type === "text" || f.type === "lines") { if (typeof x === "string") out[f.k] = x.slice(0, cap); }
       else if (f.type === "list") {
@@ -277,5 +278,5 @@ const BondForm = (() => {
     return out;
   }
 
-  return { WEEKDAYS, parseDate, dateStatus, resolveSettlement, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize };
+  return { WEEKDAYS, parseDate, dateStatus, resolveSettlement, storedVal, renderForm, syncBadFields, buildCsv, downloadCsv, renderWarningsAndSource, sanitize };
 })();

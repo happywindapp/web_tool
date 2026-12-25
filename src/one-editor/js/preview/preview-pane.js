@@ -9,10 +9,10 @@ const PreviewPane = (() => {
 
   function create(doc) {
     const p = { doc: doc.id, root: el("div", "pv"), bar: el("div", "pv-bar"), type: el("span", "pv-type"), tools: el("span", "pv-tools"), body: el("div", "pv-body"),
-      note: el("div", "pv-note"), err: el("pre", "pv-err"), kind: null, view: null, has: false, tried: false, hadError: false };
-    p.note.hidden = p.err.hidden = true;
+      scope: el("div", "pv-scope"), note: el("div", "pv-note"), err: el("pre", "pv-err"), kind: null, view: null, has: false, tried: false, hadError: false };
+    p.scope.hidden = p.note.hidden = p.err.hidden = true;
     p.bar.append(p.type, p.tools);
-    p.root.append(p.bar, p.body, p.note, p.err);
+    p.root.append(p.bar, p.scope, p.body, p.note, p.err);
     panes.set(doc.id, p);
     return p;
   }
@@ -46,6 +46,9 @@ const PreviewPane = (() => {
     p.note.textContent = notes.join("\n");
     try { p.has = p.view.show(v); } catch (e) { p.has = false; return show(doc, { error: e }); }
     p.body.classList.remove("stale");
+    const scope = v.scope ?? BigFile.scope(Docs.get(doc.link?.src));
+    p.scope.hidden = !scope;
+    p.scope.textContent = scope && "⚠ " + scope;
     if (p.hadError) { p.hadError = false; if (kind !== "translate") StatusBar.msg(T("✔ Hết lỗi — preview đã vẽ lại."), "good"); }
   }
 

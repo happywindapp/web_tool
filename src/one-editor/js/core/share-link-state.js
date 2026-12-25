@@ -16,11 +16,11 @@ const ShareState = (() => {
     if (!views.some(v => v.length)) throw new Error(T("Link không có tab nào."));
     const layout = Layouts.get(obj.layout) && Layouts.get(obj.layout).n >= views.length ? obj.layout : views.length > 2 ? Layouts.forCount(views.length) : "";
     // A link never starts a translation (it could send the link's text to MyMemory without a click); 🔗 carries the translation as a plain tab.
-    const run = OutputOps.get(obj.run) && obj.run !== "translate" ? obj.run : "";
+    const run = OutputOps.get(obj.run) && obj.run !== "translate" && !/^my-/.test(obj.run) ? obj.run : "";
     // opts: run op settings (checked by the op); a link never runs code.
     const opts = run && obj.opts && typeof obj.opts === "object" ? obj.opts : null;
-    // A regex from a link (regex tester, recipe replace / filter) waits for ▶: a catastrophic pattern would hang the page on open.
-    const held = run === "regex" || (run === "recipe" && Array.isArray(opts) && opts.some(s => s && (s.op === "replace" || s.op === "filter"))) ? run : "";
+    // A regex from a link (regex tester, recipe replace / filter) waits for ▶: a catastrophic pattern would hang the page on open. So does a step of the user's own code.
+    const held = run === "regex" || (run === "recipe" && Array.isArray(opts) && opts.some(s => s && (s.op === "replace" || s.op === "filter" || s.op === "my-op"))) ? run : "";
     return { views, layout, wrap: obj.wrap === true, run: run === "run-code" || held ? "" : run, ...(opts ? { opts } : {}), ...(held ? { held } : {}), compare: obj.compare === true || obj.compare === "json" ? obj.compare : false };
   }
 

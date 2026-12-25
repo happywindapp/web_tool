@@ -18,7 +18,7 @@ const Writing = (() => {
     const V = CM.view.EditorView, out = [Sticky.extension()];
     out.push(V.contentAttributes.of(view => spellOn(docOf(view)) ? { spellcheck: "true", lang: "en" } : null));
     if (typewriter()) out.push(V.scrollMargins.of(view => { const h = Math.max(0, view.scrollDOM.clientHeight / 2 - view.defaultLineHeight); return { top: h, bottom: h }; }), V.theme({ ".cm-content": { paddingBottom: "45vh" } }));
-    out.push(SmartPaste.field());
+    out.push(SmartPaste.field(), MyOpBar.field());
     return out;
   }
   const apply = () => CmSetup.setExtra("writing", build());

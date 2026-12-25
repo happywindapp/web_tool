@@ -1,7 +1,7 @@
 // Profile backup file (pure, node test): { app: "one-editor-profile", version: 1, prefs, meta, notes, history? }; folder / file handles cannot leave the browser (counted as skipped); import cleans untrusted JSON and also reads a "one-editor-library" file.
 const ProfileFile = (() => {
   const APP = "one-editor-profile", VERSION = 1, MAX_BYTES = 200 * 1024 * 1024;
-  const META_KEYS = ["groups", "pinned", "tags", "snippets", "macros", "replaceSets", "recipes", "keybindings"];
+  const META_KEYS = ["groups", "pinned", "tags", "snippets", "macros", "replaceSets", "recipes", "keybindings", "myOps"];
   const BAD = new Set(["__proto__", "constructor", "prototype"]), SECRET_PREFS = new Set(["gdriveKey"]);
   const fail = code => Object.assign(new Error(code), { code });
   const arr = v => (Array.isArray(v) ? v : []);
@@ -38,13 +38,13 @@ const ProfileFile = (() => {
     return out;
   }
   // Snippets / macros / replace sets / recipes are cleaned by the My library rules.
-  const library = m => MyLibrary.parse(JSON.stringify({ version: MyLibrary.VERSION, snippets: m.snippets, macros: m.macros, replaceSets: m.replaceSets, recipes: m.recipes }), MAX_BYTES);
+  const library = m => MyLibrary.parse(JSON.stringify({ version: MyLibrary.VERSION, snippets: m.snippets, macros: m.macros, replaceSets: m.replaceSets, recipes: m.recipes, myOps: m.myOps }), MAX_BYTES);
 
   // Saved state → { profile, skipped }: handles stay behind (a group / pin of a folder, bookmarks of closed files).
   function build({ prefs: p = {}, meta = {}, notes: ns = [], history: hs = null, created = new Date().toISOString() }) {
     const handles = list => arr(list).filter(x => x && (x.kind === "dir" || x.kind === "file")).length;
     const skipped = handles(meta.pinned) + arr(meta.groups).reduce((n, g) => n + handles(g?.items), 0) + arr(meta.bookmarks).length;
-    const m = { groups: groups(meta.groups), pinned: items(meta.pinned), tags: tags(meta.tags), keybindings: keybindings(meta.keybindings), snippets: arr(meta.snippets), macros: obj(meta.macros) || {}, replaceSets: arr(meta.replaceSets), recipes: arr(meta.recipes) };
+    const m = { groups: groups(meta.groups), pinned: items(meta.pinned), tags: tags(meta.tags), keybindings: keybindings(meta.keybindings), snippets: arr(meta.snippets), macros: obj(meta.macros) || {}, replaceSets: arr(meta.replaceSets), recipes: arr(meta.recipes), myOps: MyOpsPure.pack(meta.myOps) };
     const profile = { app: APP, version: VERSION, created, prefs: prefs(p), meta: m, notes: notes(ns), ...(hs ? { history: history(hs) } : {}) };
     return { profile, skipped };
   }
@@ -56,10 +56,11 @@ const ProfileFile = (() => {
     try { o = JSON.parse(text); } catch { throw fail("json"); }
     if (o?.app === "one-editor-library") {
       const lib = MyLibrary.parse(text);
-      return { app: APP, version: VERSION, created: "", prefs: {}, meta: { snippets: lib.snippets, macros: Object.fromEntries(lib.macros.map(x => [x.name, x.steps])), replaceSets: lib.replaceSets, recipes: lib.recipes }, notes: [], has: { notes: false, prefs: false }, fromLibrary: true };
+      return { app: APP, version: VERSION, created: "", prefs: {}, meta: { snippets: lib.snippets, macros: Object.fromEntries(lib.macros.map(x => [x.name, x.steps])), replaceSets: lib.replaceSets, recipes: lib.recipes, ...("myOps" in o && { myOps: lib.myOps }) }, notes: [], has: { notes: false, prefs: false }, fromLibrary: true };
     }
     if (o?.app !== APP || o.version !== VERSION || !obj(o.meta)) throw fail("format");
     const m = o.meta, lib = library(m), out = { snippets: lib.snippets, macros: Object.fromEntries(lib.macros.map(x => [x.name, x.steps])), replaceSets: lib.replaceSets, recipes: lib.recipes };
+    if ("myOps" in m) out.myOps = lib.myOps;
     if ("groups" in m) out.groups = groups(m.groups);
     if ("pinned" in m) out.pinned = items(m.pinned);
     if ("tags" in m) out.tags = tags(m.tags);
@@ -70,7 +71,7 @@ const ProfileFile = (() => {
   function counts(p) {
     const m = p.meta;
     return { prefs: Object.keys(p.prefs).length, keybindings: Object.keys(m.keybindings || {}).length, groups: arr(m.groups).length, pinned: arr(m.pinned).length, tags: Object.keys(m.tags || {}).length,
-      snippets: arr(m.snippets).length, macros: Object.keys(m.macros || {}).length, replaceSets: arr(m.replaceSets).length, recipes: arr(m.recipes).length, notes: p.notes.length, history: arr(p.history).length };
+      snippets: arr(m.snippets).length, macros: Object.keys(m.macros || {}).length, replaceSets: arr(m.replaceSets).length, recipes: arr(m.recipes).length, myOps: arr(m.myOps).length, notes: p.notes.length, history: arr(p.history).length };
   }
 
   const snipKey = s => s.prefix + "\u0000" + (s.lang || "");
@@ -82,14 +83,15 @@ const ProfileFile = (() => {
   const sameNotes = cur => new Set(arr(cur.notes).map(noteKey));
   // Same name / id in the current data and the file (snippets, macros, replace sets, recipes, changed notes); same-id groups are joined.
   const clashes = (cur, inc, same = sameNotes(cur)) => overlap(cur.meta.snippets, inc.meta.snippets, snipKey) + overlap(macroList(cur.meta.macros), macroList(inc.meta.macros), byName)
-    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + overlap(cur.notes, inc.notes.filter(n => !same.has(noteKey(n))), byId);
+    + overlap(cur.meta.replaceSets, inc.meta.replaceSets, byName) + overlap(cur.meta.recipes, inc.meta.recipes, byName) + MyOpsPure.clashes(MyOpsPure.clean(cur.meta.myOps, true), arr(inc.meta.myOps)) + overlap(cur.notes, inc.notes.filter(n => !same.has(noteKey(n))), byId);
 
   // mode "all" = the file replaces every kind it has; "replace" / "keep" merge (same name: take the file's / keep both, the file's renamed).
   // cur / inc: { meta, notes, history? } → { meta, notes (to write), dropNotes (ids), history (to add) }.
   function plan(cur, inc, mode, newId = id => id + "-" + Math.random().toString(36).slice(2, 8)) {
-    const cm = cur.meta, im = inc.meta;
+    const cm = cur.meta, im = { ...inc.meta }, own = MyOpsPure.clean(cm.myOps, true);
     // Kinds the file does not have (a library file has no notes) stay as they are.
     if (mode === "all") {
+      if (im.myOps) im.myOps = MyOpsPure.carry(im.myOps, own);
       const keep = new Set(inc.notes.map(byId));
       return { meta: { ...im }, notes: inc.notes, dropNotes: inc.has?.notes === false ? [] : arr(cur.notes).map(byId).filter(id => !keep.has(id)), history: arr(inc.history) };
     }
@@ -106,6 +108,14 @@ const ProfileFile = (() => {
     const linked = NoteRefs.imported(inc.notes, notesOut, arr(cur.notes), ids);
     const remap = list => arr(list).map(p => p.kind === "note" && ids.has(p.id) ? { ...p, id: ids.get(p.id) } : p);
     const meta = {};
+    // An operation that gets another id here takes its recipe steps, macros and shortcut along.
+    if (im.myOps) {
+      const r = MyOpsPure.merge(own, im.myOps, replace);
+      meta.myOps = r.list;
+      if (im.recipes) im.recipes = im.recipes.map(x => ({ ...x, steps: MyOpsPure.remapSteps(x.steps, r.ids) }));
+      if (im.macros) im.macros = Object.fromEntries(macroList(im.macros).map(x => [x.name, MyOpsPure.remapMacro(x.steps, r.ids)]));
+      if (im.keybindings) im.keybindings = MyOpsPure.remapKeys(im.keybindings, r.ids);
+    }
     if (im.snippets) meta.snippets = MyLibrary.merge(arr(cm.snippets), im.snippets, opt(snipKey, "prefix", ""));
     if (im.macros) meta.macros = Object.fromEntries(MyLibrary.merge(macroList(cm.macros), macroList(im.macros), opt(byName, "name", " ")).map(x => [x.name, x.steps]));
     if (im.replaceSets) meta.replaceSets = MyLibrary.merge(arr(cm.replaceSets), im.replaceSets, opt(byName, "name", " "));

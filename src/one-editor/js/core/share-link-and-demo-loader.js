@@ -20,7 +20,7 @@ const ShareLoader = (() => {
       if (p.opts) Object.assign(PowerTools.state(src.id, p.held), { link: p.opts });
       RunOp.pick(src, p.held);
       Toolbar.sync();
-      StatusBar.msg(T("Link có regex — chưa tự chạy; bấm ▶ Chạy để chạy “{op}”.", { op: T(OutputOps.get(p.held).label) }), "warn");
+      StatusBar.msg(T("Link có regex hoặc phép tự viết — chưa tự chạy; bấm ▶ Chạy để chạy “{op}”.", { op: T(OutputOps.get(p.held).label) }), "warn");
     }
     if (p.run) {
       // Marked tabs each get their preview / ▶ Format result back; an older link without marks previews its first previewable tab.
@@ -81,18 +81,21 @@ const ShareLoader = (() => {
     let ran = all.filter(PreviewPane.isPreview), run = ran.length ? "preview" : "";
     if (!run) { ran = all.filter(d => d.kind === "output" && d.link?.op === "format" && all.some(s => s.id === d.link.src)); run = ran.length ? "format" : ""; }
     const shown = new Set(ran.map(d => d.link.src));
-    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: Docs.text(d), preview: shown.has(d.id), doc: d })));
+    const views = docs.map(list => list.filter(d => !ran.includes(d)).map(d => ({ name: d.name, lang: d.lang, text: BigFile.shared(d) ?? Docs.text(d), preview: shown.has(d.id), doc: d })));
     if (!views.some(v => v.length)) return null;
     // An open .env compare keeps the values masked in this link too.
     const envMask = all.some(d => d.link?.op === "env-compare"), harMask = all.some(d => d.link?.op === "har"), apiMask = all.some(d => d.link?.op === "api-studio") || views.flat().some(x => /^\uFEFF?\s*\{\s*"oneEditorApi"/.test(x.text.slice(0, 200)));
+    // The source of an open plan pane is masked whatever its text looks like.
+    const plans = new Set(all.filter(d => d.link?.op === "sql-plan").map(d => d.link.src)), isPlan = x => x.doc.link?.op !== "sql-plan" && (plans.has(x.doc.id) || PasteDetect.hasPlan(x.text)), planMask = views.flat().some(isPlan);
     // A tab restored by hot exit may not have loaded the masker yet: never link unmasked values.
-    if (envMask || harMask || apiMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
+    if (envMask || harMask || apiMask || planMask) try { await PowerTools.load(); } catch (e) { StatusBar.msg(T("Không nạp được bộ che giá trị .env / HAR — chưa tạo link: {msg}", { msg: e.message }), "error"); return false; }
     if (envMask) EnvCmpOp.maskViews(views);
     if (harMask) HarOp.maskViews(views);
     if (apiMask) ApiStudio.maskViews(views);
+    if (planMask) SqlPlanOp.maskViews(views.flat().filter(isPlan));
     const payload = ShareState.build(views, CmSetup.settings.wrap, Views.layout, Compare.active, run);
     if (run === "format") payload.opts = { ...Formatter.opts, ...PowerTools.state(ran[0].link.src, "format").link };
-    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask || apiMask };
+    return { url: location.href.split(/[?#]/)[0] + "#" + (pw ? await Crypt.encodeLink(payload, pw) : await ShareCodec.encode(payload)), masked: envMask || harMask || apiMask || planMask, plan: planMask };
   }
   const qr = (r, pw) => PowerTools.use(() => ShareQr.show(r.url, { kind: "link", locked: !!pw, masked: r.masked }));
   // PDF / picture tabs are binary: never put in a link.
@@ -108,6 +111,7 @@ const ShareLoader = (() => {
     if (!copied) prompt(T("Chép link này:"), url);
     const notes = [T("🔗 Đã chép link ({n} ký tự) — dữ liệu nằm sau dấu #, không gửi lên máy chủ.", { n: I18n.num(url.length) })];
     if (pw) notes.push(T("🔒 Link đã mã hoá — gửi mật khẩu qua kênh khác."));
+    if (r.plan) notes.push(T("Tab execution plan được thay bằng báo cáo đã bỏ dữ liệu."));
     if (binary()) notes.push(T(BIN));
     if (location.protocol === "file:") notes.push(T("Link file:// chỉ mở được trên máy này."));
     if (url.length > 60000) notes.push(T("Link dài — vài ứng dụng chat có thể cắt mất."));

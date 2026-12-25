@@ -1,0 +1,23 @@
+// "Có gì mới" of the 📖 tab: [date, sentence, demo], newest first. A new entry with a later date ⇒ raise GuideTab.NEWS (node test), that is what lights the dot.
+const WhatsNew = [
+  ["2026-12-25", "Trang “Tôi muốn…”: tìm theo việc cần làm. Danh sách Samples chia theo 9 nhóm.", null],
+  ["2026-12-25", "Phép của tôi: tự viết phép xử lý bằng JavaScript, dùng lại trong ▶ Chạy và Recipe.", "my-op-utc"],
+  ["2026-12-25", "Xem execution plan của SQL Server và PostgreSQL, chỉ ra bước tốn nhất.", "sql-plan-mssql"],
+  ["2026-12-25", "So hai schema và sinh script ALTER nháp.", "schema-diff-mssql"],
+  ["2026-12-25", "Xuất bảng ra file Excel thật, giữ đúng số dài và số 0 ở đầu.", "xlsx-export"],
+  ["2026-12-25", "Xuất Markdown ra file Word thật, có mục lục và sơ đồ.", "docx-export"],
+  ["2026-12-25", "Kiểm script SQL trước khi chạy: thiếu WHERE, xoá bảng, quên transaction.", "sql-check"],
+  ["2026-12-25", "Từ stack trace trong log mở đúng dòng code.", "log-to-code"],
+  ["2026-12-25", "Lọc và cắt log theo giờ trên cả file vài GB, đọc được .log.gz.", "log-cut"],
+  ["2026-12-25", "Mở hai cửa sổ cùng lúc không còn ghi đè ghi chú của nhau.", null],
+  ["2026-12-25", "API Test Studio: gửi thử request, so response giữa hai môi trường.", "api-studio"],
+  ["2026-12-24", "Kho ghi chú: liên kết [[…]], Backlinks, tag, đồ thị và ghi chú hằng ngày.", "knowledge-base"],
+  ["2026-12-24", "Dashboard: vẽ biểu đồ và bảng tổng hợp từ CSV, JSON, Excel.", "dashboard-sales"],
+  ["2026-12-24", "Gộp log của nhiều service theo traceId, xem độ trễ và waterfall.", "trace-latency"],
+  ["2026-12-24", "Đối soát hai bảng có sai số và gom nhóm.", "reconcile-group"],
+  ["2026-12-24", "Chạy một recipe cho nhiều file cùng lúc.", "recipe-batch"],
+  ["2026-12-24", "Sinh dữ liệu test theo quy tắc, giữ đúng khoá ngoại.", "data-gen-ddl"],
+  ["2026-12-24", "Xem trước từng chỗ khi thay chữ trong nhiều file.", "replace-preview"],
+  ["2026-12-24", "File bị đổi trên đĩa khi đang sửa: tự hợp nhất hai bên.", "disk-merge"],
+  ["2026-12-24", "Mẫu không gian làm việc: mở sẵn bộ tab cho Log, CSV, API.", "workspace-templates"],
+].map(([date, vi, demo]) => ({ date, vi, demo }));

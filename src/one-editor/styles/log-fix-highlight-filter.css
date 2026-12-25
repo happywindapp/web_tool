@@ -1,6 +1,7 @@
   /* Log / FIX line colours (no CM grammar) + the line filter pane. */
   .lg-err { color:var(--bad); font-weight:700; } .lg-warn { color:var(--warn); font-weight:700; } .lg-info { color:var(--acc); font-weight:600; } .lg-dbg { color:var(--muted); }
   .lg-time { color:var(--k); } .lg-id { color:var(--l); } .lg-ip { color:var(--tn); } .lg-str { color:var(--s); } .lg-num { color:var(--n); }
+  .src-loc { text-decoration:underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset:3px; }
   .fx-h { color:var(--k); font-weight:600; } .fx-b { color:var(--tn); font-weight:600; } .fx-t { color:var(--muted); font-weight:600; }
   .fx-v { color:var(--s); } .fx-mt { color:var(--bad); font-weight:700; }
   .sw-blk { color:var(--acc); font-weight:700; } .sw-tag { color:var(--tn); font-weight:600; } .sw-q { color:var(--k); } .sw-seq { color:var(--l); font-weight:600; }

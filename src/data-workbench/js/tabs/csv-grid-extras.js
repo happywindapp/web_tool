@@ -21,18 +21,32 @@ const CsvExtras = (() => {
 
   const matchAll = (filters, valueOf) => filters.every(f => matchOne(f, valueOf(f.col)));
 
-  function colStats(rows, c) {
+  // One number style per column. "27.500" and "1,234" fit both, so they follow the cells that fit only one; none ⇒ "en", ambiguous.
+  const PLAIN = /^-?\d+$/, VN = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/, EN = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+  function numStyle(values) {
+    let vn = 0, en = 0, both = 0;
+    for (const v of values) {
+      if (PLAIN.test(v)) continue;
+      const a = VN.test(v), b = EN.test(v);
+      if (a && b) both++; else if (a) vn++; else if (b) en++;
+    }
+    return { style: vn > en ? "vn" : "en", ambiguous: both > 0 && (vn > 0) === (en > 0) };
+  }
+  const toNum = (v, style) => style === "vn" ? (VN.test(v) ? +v.replace(/\./g, "").replace(",", ".") : NaN) : EN.test(v) ? +v.replace(/,/g, "") : NaN;
+
+  function colStats(rows, c, want = "") {
+    const guess = numStyle(rows.map(r => String(r[c] ?? "").trim())), style = want || guess.style;
     let nonEmpty = 0, numCount = 0, sum = 0, min = Infinity, max = -Infinity;
     const uniq = new Set();
     for (const r of rows) {
       const v = String(r[c] ?? "").trim();
       if (!v) continue;
       nonEmpty++; uniq.add(v);
-      const clean = v.replace(/,/g, "");
-      if (NUM.test(clean)) { const n = +clean; numCount++; sum += n; if (n < min) min = n; if (n > max) max = n; }
+      const n = toNum(v, style);
+      if (!Number.isNaN(n)) { numCount++; sum += n; if (n < min) min = n; if (n > max) max = n; }
     }
     const round = n => Math.round(n * 1e6) / 1e6;
-    return { total: rows.length, nonEmpty, empty: rows.length - nonEmpty, unique: uniq.size,
+    return { total: rows.length, nonEmpty, empty: rows.length - nonEmpty, unique: uniq.size, style, ambiguous: !want && guess.ambiguous,
       numCount, sum: numCount ? round(sum) : null, avg: numCount ? round(sum / numCount) : null, min: numCount ? min : null, max: numCount ? max : null };
   }
 

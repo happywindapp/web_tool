@@ -12,10 +12,10 @@ const Gecko = (() => {
     atl: c.atl, atlPct: c.atl_change_percentage, atlDate: c.atl_date, spark: c.sparkline_in_7d ? c.sparkline_in_7d.price : null,
   });
 
-  // page 1 = top 250 by market cap (with 7-day sparkline), cached 2 min.
+  // page 1 = top 250 by market cap (with 7-day sparkline), cached just under the 2 min refresh cycle.
   async function markets(page = 1, category = "") {
     const q = Http.qs({ vs_currency: "usd", order: "market_cap_desc", per_page: 250, page, sparkline: true, price_change_percentage: "1h,24h,7d,30d,1y", category });
-    return (await get(`/coins/markets?${q}`, 120e3)).map(row);
+    return (await get(`/coins/markets?${q}`, 110e3)).map(row);
   }
 
   async function global() {

@@ -184,7 +184,7 @@ const MdRender = (() => {
   // opts.diagram(info) → engine id for fenced diagram blocks (e.g. ```mermaid), else a code block. opts.wiki (notes): [[links]], #tags, and a leading front matter block kept as one read-only code block.
   function parse(text, opts = {}) {
     const L = String(text).replace(/\r\n?/g, "\n").split("\n").map((s, k) => ({ s: s.replace(/^\t+/, t => "    ".repeat(t.length)), n: k + 1 }));
-    const refs = {}, fnDefs = {}, runOpts = { ...opts, fnDefs };
+    const refs = opts.lost ? { [MdInline.LOST]: opts.lost } : {}, fnDefs = {}, runOpts = { ...opts, fnDefs };
     const head = opts.wiki ? NoteRefs.front(text).lines : 0;
     const nodes = finish(blocks(head ? L.slice(head) : L, refs, runOpts), refs, new Set(), fnDefs, false, !!opts.wiki);
     if (head) nodes.unshift({ t: "pre", c: [{ t: "code", lang: "yaml", c: [L.slice(0, head).map(x => x.s).join("\n")] }] });

@@ -96,6 +96,6 @@ function sqlTabsPureFactory() {
   // FNV-1a: tells the worker a tab's text did not change, so it keeps the loaded table.
   function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + ":" + s.length; }
 
-  return { NUM, parseCsv, sniff, readTable, tableNames, ident, createSql, insertSql, toCsv, toJson, errorAt, hash };
+  return { NUM, parseCsv, sniff, readTable, tableNames, ident, createSql, insertSql, csvCell, toCsv, toJson, errorAt, hash };
 }
 const SqlTabsPure = sqlTabsPureFactory();

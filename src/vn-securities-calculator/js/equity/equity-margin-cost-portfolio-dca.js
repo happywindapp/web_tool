@@ -1,6 +1,6 @@
 // Pure JS equity engine (part 3): Margin Loan Interest & Cash Advance (UTTB T+2), Multi-stock Portfolio Margin (Rtt), and Averaging Down (DCA) / Position Sizing.
 const EquityAdvanced = (() => {
-  const { roundHalfUp, toJd, toVn } = EquityFeesWac;
+  const { roundHalfUp, toJd, toVn, lowFeeWarnings } = EquityFeesWac;
   const makeBuf = () => {
     const steps = [], formula = [];
     return { steps, formula, step: (vi, p) => { steps.push(T(vi, p)); formula.push(false); } };
@@ -68,6 +68,7 @@ const EquityAdvanced = (() => {
       const denom = 1 - bf - 0.001;
       breakeven = denom > 0 ? (buyCost + totalInt) / (p.quantity * denom) : null;
       if (breakeven != null) {
+        warnings.push(...lowFeeWarnings(bf));
         S.step("Giá bán hoà vốn đã gộp lãi vay ({i} đ) + phí mua/bán + thuế 0,1%: {be} đ/CP.", { i: Num.fmt(totalInt, 0), be: Num.fmt(breakeven, 2) });
       }
     }
@@ -78,19 +79,22 @@ const EquityAdvanced = (() => {
     const cash = p.cashBalance ?? 0, debt = p.debt ?? 0, callRtt = p.callRtt ?? 0.85, forceRtt = p.forceRtt ?? 0.8;
     if (!Number.isFinite(cash) || cash < 0) return { error: T("Tiền mặt phải lớn hơn hoặc bằng 0."), badField: "cashBalance" };
     if (!Number.isFinite(debt) || debt < 0) return { error: T("Dư nợ ký quỹ phải lớn hơn hoặc bằng 0."), badField: "debt" };
-    const lines = String(p.holdingsText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const tbl = PasteTable.read(p.holdingsText, { min: PasteTable.orZero(4), max: 5 });
     const items = [];
-    for (let i = 0; i < lines.length; i++) {
-      const cells = lines[i].split(/[;\t,]/).map(s => s.trim());
-      if (i === 0 && /mã|symbol|qty|kl/i.test(cells[0])) continue;
-      if (cells.length < 4) return { error: T("Dòng {i}: cần ít nhất 4 cột (Mã, KL, Giá TT, Tỷ lệ vay %[, Giá chặn]).", { i: i + 1 }), badField: "holdingsText" };
+    for (const row of tbl.rows) {
+      const i = row.n, cells = row.cells;
+      if (PasteTable.heading(row, 1, 2) && /mã|symbol|qty|kl/i.test(cells[0])) continue;
+      if (row.problem) return { error: row.problem, badField: "holdingsText" };
+      if (cells.length < 4) return { error: T("Dòng {i}: cần ít nhất 4 cột (Mã, KL, Giá TT, Tỷ lệ vay %[, Giá chặn]).", { i }), badField: "holdingsText" };
       const sym = cells[0].toUpperCase();
-      const qty = Num.read(cells[1]).value, price = Num.read(cells[2]).value;
-      const lrRaw = Num.read(cells[3]);
+      const qty = tbl.num(row, 1).value, price = tbl.num(row, 2).value, cap = tbl.num(row, 4).value;
+      const lrRaw = tbl.rate(row, 3);
       const loanRatio = lrRaw.pct || lrRaw.value > 1 ? lrRaw.value / 100 : lrRaw.value;
-      const cap = cells[4] ? Num.read(cells[4]).value : NaN;
       if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(loanRatio) || loanRatio < 0 || loanRatio > 1) {
-        return { error: T("Dòng {i}: số liệu khối lượng, giá hoặc tỷ lệ vay không hợp lệ.", { i: i + 1 }), badField: "holdingsText" };
+        return { error: T("Dòng {i}: số liệu khối lượng, giá hoặc tỷ lệ vay không hợp lệ.", { i }), badField: "holdingsText" };
+      }
+      if (cells[4] && !(cap === 0 || cap >= price / 10)) {
+        return { error: T("Dòng {i}: giá chặn “{c}” không đọc được hoặc thấp hơn 1/10 giá thị trường. Để trống nếu không có giá chặn; tỷ lệ vay có phần lẻ thì gõ dấu chấm, như 45.5.", { i, c: cells[4] }), badField: "holdingsText" };
       }
       const valPrice = Number.isFinite(cap) && cap > 0 ? Math.min(price, cap) : price;
       const mv = qty * price;
@@ -123,13 +127,13 @@ const EquityAdvanced = (() => {
       mv: Num.fmt(totalMv, 0), c: Num.fmt(cash, 0), d: Num.fmt(debt, 0), e: Num.fmt(equity, 0), lv: Num.fmt(totalLoanVal, 0),
       r: Number.isFinite(rtt) ? Num.pct(rtt, 2) : "∞",
     });
-    return { value: { items, totalMv, totalLoanVal, totalAsset, equity, marginRatio, rtt, excessLoan, status, scenarios }, steps: S.steps, formula: S.formula, warnings: [], error: null };
+    return { value: { items, totalMv, totalLoanVal, totalAsset, equity, marginRatio, rtt, excessLoan, status, scenarios }, steps: S.steps, formula: S.formula, warnings: tbl.notes(), error: null };
   }
 
   function dcaAndPositionSizing(p) {
     const mode = p.mode === "sizing" ? "sizing" : "dca";
     const fee = Number.isFinite(p.brokerFeeRate) ? p.brokerFeeRate : 0.0015;
-    const S = makeBuf(), warnings = [];
+    const S = makeBuf(), warnings = lowFeeWarnings(fee);
 
     if (mode === "dca") {
       const q0 = p.heldQty, p0 = p.avgPrice, pNow = p.currentPrice, pTar = p.targetAvg;

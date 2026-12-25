@@ -13,10 +13,10 @@ const PvTableCmp = {
     const rightL = lab("sql-f"), keysL = mk("div", "tc-row"), trimL = lab("chk"), ciL = lab("chk"), tolL = lab("sql-f tc-tolf");
     const opts = mk("div", "tc-opts");
     opts.append(rightL, keysL, trimL, ciL, tolL);
-    const runB = button("", () => send()), csvB = button("", () => save()), tabB = button("", () => asTab()), fillB = button("", () => fill()), linkB = button("", () => v.last && TableCmpOp.share(v.last.srcId));
+    const runB = button("", () => send()), csvB = button("", () => save()), xlsxB = button("", () => xlsx()), tabB = button("", () => asTab()), fillB = button("", () => fill()), linkB = button("", () => v.last && TableCmpOp.share(v.last.srcId));
     runB.className = "main";
     const actions = mk("div", "sql-actions");
-    actions.append(runB, csvB, tabB, fillB, linkB);
+    actions.append(runB, csvB, xlsxB, tabB, fillB, linkB);
     const chips = mk("div", "tc-chips"), info = mk("div", "sql-info"), grid = mk("div", "sql-grid tc-grid");
     v.el.append(opts, cmpBox, fillBox, actions, chips, info, grid);
     const picked = box => [...box.querySelectorAll("input:checked")].map(c => c.value);
@@ -38,6 +38,10 @@ const PvTableCmp = {
 
     async function save() {
       try { Dom.download(await TableCmpOp.csvOf(v.last.srcId, v.last.o.show), "table-compare-" + v.last.o.show + ".csv", "text/csv"); } catch (e) { StatusBar.msg(T("Không xuất được: {msg}", { msg: e.message }), "bad"); }
+    }
+    function xlsx() {
+      const { srcId, o: { show } } = v.last;
+      return XlsxOut.save("table-compare-" + show, async () => [{ name: show, lang: "TABLE", typed: false, text: await TableCmpOp.csvOf(srcId, show, true) }]);
     }
     async function asTab() {
       try { Views.open(Docs.create({ kind: "temp", name: "table-compare-" + v.last.o.show + ".csv", lang: "CSV", text: await TableCmpOp.csvOf(v.last.srcId, v.last.o.show) }), Views.other(Views.where(p.doc)), true); }
@@ -95,7 +99,7 @@ const PvTableCmp = {
       boxes(fillCols, R.filter(n => !(d.keys || o.keys).some(k => same(k, n))), n => o.fill.some(k => same(k, n)), "Bảng phải không có cột nào ngoài khoá.");
       cmpHead.textContent = T("Cột so sánh ({n}/{all})", { n: I18n.num(o.cols.length || cmpNames.length), all: I18n.num(cmpNames.length) });
       fillHead.textContent = T("Match & Fill: cột lấy từ bảng phải ({n})", { n: o.fill.length ? I18n.num(o.fill.length) : T("cột bảng trái chưa có") });
-      [csvB, tabB].forEach(b => { b.disabled = !d.stats; });
+      [csvB, xlsxB, tabB].forEach(b => { b.disabled = !d.stats; });
       fillB.disabled = d.none || !!d.error;
       if (d.none) { chips.replaceChildren(); grid.replaceChildren(); info.textContent = T("Mở thêm 1 tab bảng (CSV / TSV / JSON-mảng / xlsx) để so với tab này."); return; }
       if (d.error || !d.page) { chips.replaceChildren(); grid.replaceChildren(); info.textContent = T("Chọn cột khoá (có ở cả 2 bảng) rồi bấm ▶ So sánh."); return; }
@@ -111,6 +115,7 @@ const PvTableCmp = {
       tolL.replaceChildren(mk("span", "", T("Sai số số học")), tol);
       runB.textContent = T("▶ So sánh"); runB.title = T("So 2 bảng theo khoá với các tuỳ chọn đang chọn");
       csvB.textContent = "⬇ CSV"; csvB.title = T("Tải các dòng của bộ lọc đang chọn (đủ, không giới hạn 1000)");
+      xlsxB.textContent = "⬇ XLSX"; xlsxB.title = T("Tải các dòng của bộ lọc đang chọn thành file Excel");
       tabB.textContent = T("⧉ Mở thành tab"); tabB.title = T("Mở các dòng của bộ lọc đang chọn thành tab CSV");
       fillB.textContent = T("⇢ Match & Fill"); fillB.title = T("Điền cột từ bảng phải sang bảng trái theo khoá (như VLOOKUP, lấy dòng khớp đầu tiên) → tab CSV mới");
       linkB.textContent = T("🔗 Link"); linkB.title = T("Chép link chia sẻ: 2 bảng + tuỳ chọn so sánh");

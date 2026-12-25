@@ -4,13 +4,19 @@ const ExportActions = (() => {
   // Download / copy on a preview tab act on the tab it previews.
   const sourceOf = d => { const r = Docs.root(d); return PreviewPane.isPreview(r) ? Docs.get(r.link.src) || r : r; };
 
-  async function download(txt) {
-    const d = active();
-    if (!d) return;
+  // The tab whose text an export takes, read again when stale; null (reason in the status bar) when there is none.
+  async function ready(d = active()) {
+    if (!d) return null;
     const doc = sourceOf(d);
-    if (doc.hex || doc.big) { StatusBar.msg(T("Tab hex / file lớn chỉ để xem — tải sẽ ra file hỏng, dùng file gốc trên đĩa."), "warn"); return; }
+    if (doc.hex || doc.big) { StatusBar.msg(T("Tab hex / file lớn chỉ để xem — tải sẽ ra file hỏng, dùng file gốc trên đĩa."), "warn"); return null; }
     if (doc.stale) await FileOpen.reload(doc, true);
-    if (doc.stale) { StatusBar.msg(T("“{name}” chưa đọc lại được từ đĩa — cấp quyền rồi tải lại.", { name: doc.name }), "warn"); return; }
+    if (doc.stale) { StatusBar.msg(T("“{name}” chưa đọc lại được từ đĩa — cấp quyền rồi tải lại.", { name: doc.name }), "warn"); return null; }
+    return doc;
+  }
+
+  async function download(txt) {
+    const doc = await ready();
+    if (!doc) return;
     let data;
     try { data = LocalFs.encode(MixedEol.textOf(doc), MixedEol.optsOf(doc)); }
     catch (e) { StatusBar.msg(e.message, "bad", e.line ? () => Views.revealLine(doc, e.line) : null); return; }
@@ -89,5 +95,5 @@ const ExportActions = (() => {
     addEventListener("afterprint", () => $("printOut").replaceChildren());
   }
 
-  return { init, download, copyHtml, copyRich, print, preparePrint, ranges };
+  return { init, ready, download, copyHtml, copyRich, print, preparePrint, ranges };
 })();

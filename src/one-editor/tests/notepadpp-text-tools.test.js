@@ -12,7 +12,7 @@ const ctx = vm.createContext({ T: (s, p) => p ? s.replace(/\{(\w+)\}/g, (m, k) =
 const src = f => fs.readFileSync(path.join(root, f), "utf8");
 vm.runInContext(["../data-workbench/js/core/text-utils.js", "../data-workbench/js/parsers/format-detect.js", "js/editor/language-detect.js", "js/core/layout-presets.js",
   "js/core/output-operations.js", "js/core/share-link-state.js", "js/core/demo-samples.js", "js/notepadpp/encoding-detect-convert.js", "js/notepadpp/line-and-text-operations.js",
-  "js/providers/local-file-system-access-provider.js", "js/notepadpp/large-file-chunk-viewer.js", "js/core/demo-samples-notepadpp.js",
+  "js/providers/local-file-system-access-provider.js", "js/log/big-log-chunk-pure.js", "js/notepadpp/large-file-chunk-viewer.js", "js/core/demo-samples-notepadpp.js",
   "../data-workbench/js/diff/myers-sequence-diff.js", "js/workbench/compare-ignore-line-diff.js", "js/notepadpp/token-style-highlights.js",
 ].map(src).join("\n;\n") + "\n;Object.assign(globalThis, { Encoding, LineOps, LocalFs, BigFile, DEMOS, ShareState, CompareIgnore, TokenStyles });", ctx);
 const { Encoding: E, LineOps: L, LocalFs, BigFile, DEMOS, ShareState, CompareIgnore, TokenStyles } = ctx;
