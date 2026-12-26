@@ -417,6 +417,7 @@ SecView.solution (thẻ kết quả + lời giải từng bước + renderExtra 
 **Build & test:**
 - Build: `pwsh scripts/build-single-file-tool.ps1 -Tool vn-securities-calculator` (và `-Check` không `-Tool` khi sửa module dùng chung).
 - Test: `node --test src/vn-securities-calculator/tests/*.test.js` (114 test: 35 ca đối chiếu, bảng dán VI/EN, 4 tab UI, share privacy, i18n coverage, link chéo, không trùng global `const`).
+- Sửa spec (thêm, bỏ, đổi tên phép tính) ⇒ chạy `node scripts/build-home-feature-catalog.js` rồi build `-Tool home-page`, vì ô tìm ở trang chủ lấy danh sách phép tính từ đây.
 
 ---
 

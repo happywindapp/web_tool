@@ -1,0 +1,84 @@
+// Run: node --test src/home-page/tests/feature-search.test.js — every link of the catalogue is real, both languages find the same tool, ranking rules.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
+const path = require("node:path");
+const { ROOT, load } = require("./load-home-modules.js");
+const { ask, demoKeys } = require("./tool-link-targets.js");
+
+const { TOOL_CARDS, FEATURES_OTHER, FEATURES_GENERATED, FeatureSearch: F } = load(["js/data/tool-cards.js", "js/data/feature-list-other-tools.js", "js/data/feature-list-generated.js", "js/model/feature-search.js"], ["TOOL_CARDS", "FEATURES_OTHER", "FEATURES_GENERATED", "FeatureSearch"]);
+const tools = Object.fromEntries(Object.entries(TOOL_CARDS).map(([id, c]) => [id, { vi: id, en: id, words: c.kw, net: c.net }]));
+const entries = F.build([FEATURES_OTHER, FEATURES_GENERATED], tools);
+const find = (q, prefer) => F.search(entries, q, prefer);
+
+// What ?tab= / ?mode= / ?panel= accept, from each tool's source.
+const TABS = {
+  "data-workbench": () => ["format", "convert", "csv", "diff", "code"],
+  "diagram-editor": () => ask("diagram-editor", "Object.keys(ENGINES)"),
+  "fin-message-workbench": () => ["bond", "carbon", "ccp"],
+  "vn-stock-price-board": () => ask("vn-stock-price-board", "[...Board.TAB_IDS]"),
+  "crypto-market-board": () => ask("crypto-market-board", "[...Board.TAB_IDS]"),
+  "vietnamese-lunar-calendar": () => ["cal", "horo", "sim"],
+  "securities-exam-calculator": () => ask("securities-exam-calculator", "Calc.TABS.map(t => t[0])"),
+};
+const MODES = { "fix-message-parser": ["diff", "compose", "stats", "ref"], "fin-message-workbench": ["compose", "stats", "reconcile", "diff", "ref"] };
+const PANELS = ["conv", "calc", "find", "annual", "year", "alarm"];
+
+test("every link of the catalogue points at something the tool accepts", () => {
+  const calcs = { "securities-exam-calculator": ask("securities-exam-calculator", "Calc.all.map(c => c.id)"), "vn-securities-calculator": ask("vn-securities-calculator", "SecApp.tabs().flatMap(t => t.calcs.map(c => c.id))") };
+  const ops = ask("one-editor", "OutputOps.ids"), bad = [];
+  assert.ok(entries.length > 400 && ops.length > 70);
+  for (const e of entries) {
+    const say = why => bad.push(`${e.tool} ${e.go} ${why} · ${e.vi}`);
+    if (e.demo && !demoKeys(e.tool).includes(e.demo)) say("demo " + e.demo);
+    if (e.go.startsWith("run:")) { if (e.tool !== "one-editor" || !ops.includes(e.go.slice(4))) say("run"); continue; }
+    if (e.go && !e.go.startsWith("?")) say("link");
+    for (const [k, v] of new URLSearchParams(e.go)) {
+      const ok = { demo: () => demoKeys(e.tool).includes(v), tab: () => TABS[e.tool]().includes(v), mode: () => MODES[e.tool]?.includes(v), calc: () => calcs[e.tool]?.includes(v), panel: () => e.tool === "vietnamese-lunar-calendar" && PANELS.includes(v) }[k];
+      if (!ok || !ok()) say(k);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("both languages, plain search words, no sentence twice in a tool", () => {
+  const twice = new Set();
+  for (const e of entries) {
+    assert.ok(e.vi && e.en, e.go);
+    assert.ok(!twice.has(e.tool + e.vi), "twice: " + e.vi);
+    twice.add(e.tool + e.vi);
+  }
+  for (const rows of Object.values(FEATURES_OTHER)) for (const r of rows) {
+    assert.ok(!/[^\x00-\x7f]/.test(r[3]), "search words have accents: " + r[3]);
+    assert.notEqual(r[1], r[2]);
+  }
+});
+
+test("the generated list is up to date", () => {
+  execFileSync(process.execPath, [path.join(ROOT, "../../scripts/build-home-feature-catalog.js"), "--check"], { stdio: "pipe" });
+});
+
+test("accents, case and filler words do not matter; Vietnamese and English reach the same tool", () => {
+  const go = q => find(q).slice(0, 3).map(e => e.tool + e.go);
+  for (const [a, b] of [["đáo hạn", "DAO HAN"], ["Đối soát", "doi soat"], ["tôi muốn vẽ mindmap", "ve mindmap"]]) assert.deepEqual(go(a), go(b), a);
+  for (const [vi, en, tool] of [["đổi ngày âm", "convert lunar date", "vietnamese-lunar-calendar"], ["gộp pdf", "merge pdf", "one-editor"], ["tạo điện mt", "compose mt messages", "fin-message-workbench"], ["sơ đồ lớp", "class diagram", "diagram-editor"], ["khối ngoại", "foreign trading flows", "vn-stock-price-board"], ["độ trễ fix", "fix latency", "fix-message-parser"]]) {
+    assert.equal(find(vi)[0]?.tool, tool, vi);
+    assert.equal(find(en)[0]?.tool, tool, en);
+  }
+});
+
+test("short words match whole words or the start of a sentence word only", () => {
+  for (const q of ["qr", "c4"]) for (const e of find(q)) assert.ok((e.title + e.more).includes(" " + q), `${q} → ${e.vi}`);
+  assert.equal(find("zzzqqq").length, 0);
+  assert.equal(find("   ").length, 0);
+});
+
+test("at most 8 results, at most 4 of one tool while others fit; pins break ties", () => {
+  const many = F.build([{ a: Array.from({ length: 9 }, (_, i) => ["?" + i, "Lãi suất " + i, "Rate"]), b: [["", "Tính lãi suất", "Rate"], ["", "Lãi suất vay", "Loan rate"]] }], { a: { vi: "A", en: "A" }, b: { vi: "B", en: "B" } });
+  assert.equal(F.search(many, "lai suat").map(e => e.tool).join(""), "aaaabbaa");
+  assert.equal(find("trai phieu").length, 8);
+  const two = F.build([{ a: [["?1", "Vẽ hình", "Draw"]], b: [["?2", "Vẽ hình", "Draw"]] }], { a: { vi: "A", en: "A" }, b: { vi: "B", en: "B" } });
+  assert.equal(F.search(two, "ve hinh")[0].tool, "a");
+  assert.equal(F.search(two, "ve hinh", { pins: ["b"], seen: {} })[0].tool, "b");
+  assert.equal(F.search(two, "ve hinh", { pins: [], seen: { b: 5 } })[0].tool, "b");
+});

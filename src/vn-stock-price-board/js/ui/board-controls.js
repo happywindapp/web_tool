@@ -176,7 +176,7 @@ const Controls = (() => {
   async function start() {
     I18n.init();
     // Price boards are read on dark backgrounds → dark unless the viewer already picked a theme.
-    ThemePicker.bind($("theme"), { get: (k, d) => Prefs.get(k, k === "theme" ? "dark" : d), set: Prefs.set });
+    ThemePicker.bind($("theme"), { get: (k, d) => Prefs.get(k, k === "theme" && d === "auto" ? "dark" : d), set: Prefs.set });
     BoardView.init($("board"), { name: s => Universe.name(s, I18n.lang), onSelect: Board.select, onStar: s => Watch.toggle(s), onMove: (a, b) => Watch.move(a, b), onSort: () => Board.draw(true) });
     IndexStrip.init($("indices"));
     DetailView.init($("dHead"), $("dOverview"), $("dBottom"));

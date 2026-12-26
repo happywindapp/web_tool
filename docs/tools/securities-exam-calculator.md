@@ -60,6 +60,8 @@ Nguồn luật/công thức: `plans/reports/researcher-261130-1511-ptdtck-calcul
 
 Test: `calculator-specs-match-textbook-answers.test.js` (mọi spec, cả VI/EN), `order-matching-and-price-rules.test.js`, `i18n-dictionary-coverage.test.js`, `pro-features-and-handoff.test.js`, `advanced-features.test.js`.
 
+Sửa spec (thêm, bỏ, đổi tên phép tính) ⇒ chạy `node scripts/build-home-feature-catalog.js` rồi build `-Tool home-page`, vì ô tìm ở trang chủ lấy danh sách phép tính từ đây.
+
 ## Điện thoại
 
 2 pane **Đề bài | Lời giải** trong carousel; nút `▶ Giải` và nạp mẫu/link chuyển sang pane Lời giải. Bảng sổ lệnh cuộn ngang. Không có thao tác chỉ dành cho chuột.

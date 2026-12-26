@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://quan111.goatcounter.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Tools</title>
+<style>
+/* @include styles/home-page.css */
+</style>
+<script>
+// Theme: saved choice → system preference; set before first paint to avoid a flash.
+{ const mq = matchMedia("(prefers-color-scheme: dark)"), get = () => { try { return localStorage.getItem("web_tool.theme"); } catch { return null; } };
+  const set = () => document.documentElement.dataset.theme = get() || (mq.matches ? "dark" : "light");
+  set(); mq.addEventListener?.("change", set); addEventListener("home-reload", set); }
+// Compact view: saved choice → small screens; also before first paint. Checked again by HomeState later.
+{ const mq = matchMedia("(max-width: 640px), (max-height: 480px) and (pointer: coarse)"), root = document.documentElement;
+  const saved = () => { try { return JSON.parse(localStorage.getItem("web_tool.home")) || {}; } catch { return {}; } };
+  const set = () => { const v = saved().view; root.dataset.view = v === "compact" || v === "full" ? v : mq.matches ? "compact" : "full"; };
+  set(); addEventListener("home-reload", set);
+  mq.addEventListener?.("change", () => { set(); dispatchEvent(new Event("home-view")); });
+  const f = saved().facts;
+  root.dataset.facts = f === true || f === false ? f : !mq.matches; }
+</script>
+<!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
+<script>
+{ const local = !location.protocol.startsWith("http") || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const p = local ? "/local/" + location.pathname.split("/").pop() : location.pathname.replace(/index[.]html$/, "");
+  const gc = "https://quan111.goatcounter.com/count";
+  navigator.sendBeacon?.(gc + "?" + new URLSearchParams({ p, r: document.referrer.split("?")[0], t: document.title, s: screen.width }));
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector(".gc-views");
+    // GoatCounter cache mỗi URL (kể cả 404) tới 4 giờ ⇒ đổi start mỗi 10 phút; mọi ngày trước khi ra mắt cho cùng tổng
+    const start = "2026-10-" + String(Math.floor(Date.now() / 6e5) % 28 + 1).padStart(2, "0");
+    if (el) fetch(gc + "er/" + encodeURIComponent(p) + ".json?start=" + start).then(r => r.status === 404 ? { count: "0" } : r.json())
+      .then(j => { el.textContent = "👁 " + j.count; el.hidden = false; }).catch(() => {});
+  }); }
+</script>
+</head>
+<body>
+<a class="skip" href="#tools">Bỏ qua tới danh sách công cụ</a>
+<header>
+  <div class="wrap hero">
+    <span class="lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+    <h1>Web Tools</h1>
+    <details class="intro" id="intro">
+    <summary><span class="lead">Bộ công cụ xử lý dữ liệu ngay trong trình duyệt.</span><span class="facts-line">Không cần cài đặt · Dữ liệu ở lại trên máy · Dùng được offline</span><span class="facts-hide">Ẩn giới thiệu</span></summary>
+    <ul class="facts">
+      <li><b>Không cần cài đặt</b>Mở trang là dùng được.<button type="button" id="today-on" hidden>Hiện dải Hôm nay</button><button type="button" data-backup>Đổi máy? Sao lưu dữ liệu…</button></li>
+      <li><b>Dữ liệu ở lại trên máy</b>Dữ liệu bạn dán hoặc mở chỉ xử lý trong trình duyệt. Công cụ chỉ gọi mạng khi cần: hai bảng giá tải dữ liệu thị trường công khai; Lịch vạn niên gửi toạ độ để lấy thời tiết (tỉnh / thành đã chọn, hoặc vị trí của bạn làm tròn khoảng 1 km khi bấm 📍); tab draw.io và One Editor chỉ gửi khi bạn bấm (dịch, từ điển, mở folder Drive / OneDrive công khai, gửi request API, hỏi AI). Có đếm lượt xem ẩn danh bằng GoatCounter: tên trang, trang vừa rời, độ rộng màn hình; không cookie.</li>
+      <li><b>Dùng được offline</b>Phần lớn công cụ vẫn chạy khi offline — xem nhãn Offline trên từng thẻ.</li>
+    </ul>
+    </details>
+    <script>document.getElementById("intro").open = document.documentElement.dataset.facts === "true";</script>
+  </div>
+</header>
+<main class="wrap tools" id="tools">
+  <div class="bar">
+    <input type="search" id="q" placeholder="Tìm việc cần làm… (nhấn / hoặc Ctrl+K)" title="Tìm công cụ, tính năng" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <button type="button" id="give-open" title="Dán hoặc thả để mở đúng công cụ"><span aria-hidden="true">📂</span> <span class="give-label">Dán / mở file…</span></button>
+    <button type="button" id="view" title="Thẻ chỉ còn tên và mô tả">Gọn</button>
+    <div class="bar-row">
+    <div class="cats" role="group" title="Nhóm công cụ"><button type="button" data-cat="all" class="on">Tất cả</button><button type="button" data-cat="pin">★ Đã ghim</button><button type="button" data-cat="dev">Dữ liệu &amp; Dev</button><button type="button" data-cat="fin">Tài chính</button><button type="button" data-cat="util">Tiện ích</button></div>
+    <a class="study" href="study.html">Ôn thi chứng chỉ →</a>
+    </div>
+  </div>
+  <nav id="today" hidden data-i18n-skip></nav>
+  <div id="results" role="listbox" hidden data-i18n-skip></div>
+  <a class="card" href="tools/vn-stock-price-board.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">▲▼</span><h2>Bảng giá chứng khoán</h2></div>
+    <div class="card-body">
+      <p>Theo dõi giá cổ phiếu Việt Nam trực tiếp. Cần mạng.</p>
+      <ul class="topics">
+        <li>Biểu đồ giá</li>
+        <li>Tin tức · báo cáo tài chính</li>
+        <li>Cảnh báo giá</li>
+      </ul>
+      <div class="chips"><span>VN30</span><span>HOSE</span><span>HNX</span><span>UPCOM</span><span>ETF</span><span>Chứng quyền</span><span>Phái sinh</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/crypto-market-board.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">₿</span><h2>Bảng giá Crypto &amp; On-chain</h2></div>
+    <div class="card-body">
+      <p>Theo dõi giá Bitcoin và các đồng coin trực tiếp. Cần mạng.</p>
+      <ul class="topics">
+        <li>Biểu đồ giá</li>
+        <li>Ví lớn đang mua bán gì</li>
+        <li>Cảnh báo giá</li>
+      </ul>
+      <div class="chips"><span>Bitcoin</span><span>DeFi</span><span>On-chain</span><span>Futures</span><span>Whale</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/vietnamese-lunar-calendar.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">☾ 15</span><h2>Lịch vạn niên</h2></div>
+    <div class="card-body">
+      <p>Xem lịch âm – dương.</p>
+      <ul class="topics">
+        <li>Ngày giờ tốt xấu</li>
+        <li>Ngày lễ · thời tiết</li>
+        <li>Tử vi · số điện thoại hợp mệnh</li>
+      </ul>
+      <div class="chips"><span>Âm lịch</span><span>Can chi</span><span>Hoàng đạo</span><span>Tử vi</span><span>SIM phong thủy</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/one-editor.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">&lt;/&gt;</span><h2>One Editor</h2></div>
+    <div class="card-body">
+      <p>Soạn code và văn bản ngay trên trình duyệt. Phần lớn dùng được không cần mạng.</p>
+      <ul class="topics">
+        <li>Mở nhiều file cùng lúc</li>
+        <li>Ghi chú tự lưu</li>
+        <li>Xem kết quả ngay khi gõ</li>
+        <li>So sánh 2 file · dịch văn bản</li>
+        <li>Gộp, tách, nén, ký, khoá PDF</li>
+        <li>Đọc log SQL · gom mẫu log · lịch sử Git</li>
+        <li>Đối soát 2 bảng · dashboard · kiểm thử API</li>
+      </ul>
+      <div class="chips"><span>CodeMirror 6</span><span>Notepad++</span><span>Format</span><span>Diff</span><span>Mermaid</span><span>Markdown</span><span>PDF</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/securities-exam-calculator.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">∑</span><h2>Bài tập chứng khoán</h2></div>
+    <div class="card-body">
+      <p>Giải bài tính toán thi chứng chỉ hành nghề chứng khoán, có lời giải từng bước.</p>
+      <ul class="topics">
+        <li>Giá ATO/ATC · khớp lệnh · trần sàn</li>
+        <li>Ký quỹ · trái phiếu</li>
+        <li>Định giá cổ phiếu · rủi ro</li>
+        <li>Phân tích kỹ thuật</li>
+      </ul>
+      <div class="chips"><span>ATO/ATC</span><span>Khớp lệnh</span><span>Ký quỹ</span><span>YTM</span><span>Duration</span><span>Gordon</span><span>CAPM</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/vn-securities-calculator.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">VN₫</span><h2>Máy tính chứng khoán chuyên nghiệp</h2></div>
+    <div class="card-body">
+      <p>Tính nghiệp vụ chứng khoán Việt Nam theo ngày thật, lịch nghỉ sàn và biểu phí.</p>
+      <ul class="topics">
+        <li>Trái phiếu TPCP · TPDN · TPRL theo ngày</li>
+        <li>Cổ phiếu: phí thuế · WAC · GDKHQ · ký quỹ</li>
+        <li>Phái sinh VN30F/VGB · chứng quyền CW</li>
+        <li>Quỹ mở · ETF iNAV · XIRR · Repo</li>
+      </ul>
+      <div class="chips"><span>TPCP/TPRL</span><span>T+n</span><span>WAC</span><span>VN30F</span><span>CW</span><span>XIRR</span><span>Repo</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/fix-message-parser.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">35=8</span><h2>FIX Parser</h2></div>
+    <div class="card-body">
+      <p>Biến message FIX khó đọc thành bảng dễ hiểu.</p>
+      <ul class="topics">
+        <li>Báo chỗ thiếu hoặc sai</li>
+        <li>Lọc và xuất file</li>
+      </ul>
+      <div class="chips"><span>FIX 4.4</span><span>Server Sàn</span><span>BodyLength</span><span>CheckSum</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/fin-message-workbench.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">MT598</span><h2>Điện MT (.fin)</h2></div>
+    <div class="card-body">
+      <p>Đọc, kiểm lỗi và tạo điện SWIFT MT của VSD.</p>
+      <ul class="topics">
+        <li>Giải thích từng field, chuỗi điện</li>
+        <li>Tạo điện mẫu để test UAT</li>
+      </ul>
+      <div class="chips"><span>Bond</span><span>Carbon</span><span>CCP</span><span>MT518</span><span>ACK/NAK</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/data-workbench.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">{ }</span><h2>Data Workbench</h2></div>
+    <div class="card-body">
+      <p>Xử lý dữ liệu nhiều định dạng.</p>
+      <ul class="topics">
+        <li>Kiểm tra và tự sửa lỗi</li>
+        <li>Đổi qua lại giữa các định dạng</li>
+        <li>Xem dạng bảng</li>
+        <li>So sánh 2 file</li>
+      </ul>
+      <div class="chips"><span>JSON</span><span>XML</span><span>CSV</span><span>YAML</span><span>TOML</span><span>SQL</span><span>JSONPath</span><span>Diff</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+  <a class="card" href="tools/diagram-editor.html">
+    <div class="card-head"><span class="mark" aria-hidden="true">A→B</span><h2>Soạn sơ đồ</h2></div>
+    <div class="card-body">
+      <p>Gõ chữ là ra sơ đồ.</p>
+      <ul class="topics">
+        <li>Xem hình ngay khi gõ</li>
+        <li>Tải ảnh về</li>
+        <li>Gửi link cho người khác</li>
+      </ul>
+      <div class="chips"><span>Mermaid</span><span>PlantUML</span><span>draw.io</span><span>DBML</span><span>D2</span><span>Structurizr</span><span>Graphviz</span></div>
+      <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
+    </div>
+  </a>
+</main>
+<div id="veil" hidden><b>Thả vào đây để mở đúng công cụ</b></div>
+<dialog id="give" aria-labelledby="give-title"><div class="give-body" data-i18n-skip></div></dialog>
+<input type="file" id="give-file" hidden>
+<dialog id="backup" aria-labelledby="backup-title"><div class="give-body" data-i18n-skip></div><p id="backup-say" role="status" data-i18n-skip></p></dialog>
+<input type="file" id="backup-file" accept=".json,application/json" hidden>
+<footer>
+  <div class="wrap">
+    <button type="button" class="give-other" data-backup>💾 Sao lưu, nhập lại dữ liệu</button>
+    <span>Tác giả:</span><b><a href="https://happywindapp.github.io/CV/cv_quan_phan.html">Phan Ngọc Minh Quân</a></b>
+    <span>Email:</span><a href="mailto:quan.phanngocminh.111@gmail.com">quan.phanngocminh.111@gmail.com</a>
+    <span>GitHub Source:</span><a href="https://github.com/happywindapp/web_tool/">github.com/happywindapp/web_tool</a>
+    <span>LinkedIn:</span><a href="https://www.linkedin.com/in/phanquan111">linkedin.com/in/phanquan111</a>
+  </div>
+</footer>
+<script>
+// @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
+// @include js/i18n/en-home-strings.js
+// @include js/data/tool-cards.js
+// @include js/data/feature-list-other-tools.js
+// @include js/data/feature-list-generated.js
+// @include ../data-workbench/js/core/text-utils.js
+// @include ../data-workbench/js/core/share-link-codec.js
+// @include ../data-workbench/js/parsers/format-detect.js
+// @include ../one-editor/js/core/paste-content-detect-pure.js
+// @include ../one-editor/js/editor/language-detect.js
+// @include ../fix-message-parser/js/ui/fin-message-handoff-banner.js
+// @include js/model/content-router.js
+// @include js/model/one-editor-file-handoff.js
+// @include ../vietnamese-lunar-calendar/js/calendar/lunar-solar-conversion-ho-ngoc-duc.js
+// @include ../vietnamese-lunar-calendar/js/calendar/vietnam-solar-lunar-holidays.js
+// @include ../vietnamese-lunar-calendar/js/calendar/trading-days-vn.js
+// @include ../vn-stock-price-board/js/model/quote-price-model.js
+// @include js/model/today-facts.js
+// @include js/data/storage-registry.js
+// @include js/model/hub-backup.js
+// @include ../one-editor/js/core/note-link-refs-pure.js
+// @include ../one-editor/js/core/my-ops-pure.js
+// @include ../one-editor/js/core/my-library-import-export-pure.js
+// @include ../one-editor/js/core/profile-backup-pure.js
+// @include js/model/one-editor-profile-reader.js
+// @include js/model/home-state.js
+// @include js/model/feature-search.js
+// @include js/ui/feature-results-list.js
+// @include js/ui/today-strip.js
+// @include js/ui/content-drop-panel.js
+// @include js/ui/backup-dialog.js
+// @include js/ui/home-app.js
+</script>
+</body>
+</html>

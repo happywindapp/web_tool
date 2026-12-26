@@ -98,7 +98,7 @@ const Controls = (() => {
 
   async function start() {
     I18n.init();
-    ThemePicker.bind($("theme"), { get: (k, d) => Prefs.get(k, k === "theme" ? "dark" : d), set: Prefs.set });
+    ThemePicker.bind($("theme"), { get: (k, d) => Prefs.get(k, k === "theme" && d === "auto" ? "dark" : d), set: Prefs.set });
     TechChart.setPriceFormat(Fmt.price);
     BoardView.init($("board"), { onSelect: Board.select, onStar: s => Watch.toggle(s), onSort: () => Board.draw(true) });
     Strip.init($("strip"));

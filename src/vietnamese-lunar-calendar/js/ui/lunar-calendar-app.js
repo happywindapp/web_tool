@@ -121,7 +121,7 @@
   }
 
   function cleanUrl() {
-    try { const u = new URL(location.href); u.searchParams.delete("demo"); u.searchParams.delete("data"); u.hash = ""; history.replaceState(null, "", u); } catch { /* file:// may refuse */ }
+    try { const u = new URL(location.href); u.searchParams.delete("demo"); u.searchParams.delete("data"); u.searchParams.delete("panel"); u.searchParams.delete("trading"); u.hash = ""; history.replaceState(null, "", u); } catch { /* file:// may refuse */ }
   }
 
   function onGridKey(e) {
@@ -198,11 +198,7 @@
   };
   document.addEventListener("click", e => { if (!$("toolsMenu").hidden && !e.target.closest(".tools-wrap")) closeToolsMenu(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("toolsMenu").hidden) closeToolsMenu(); });
-  $("toolsMenu").onclick = e => {
-    const b = e.target.closest("[data-tool]");
-    if (!b) return;
-    closeToolsMenu();
-    const act = b.dataset.tool;
+  function openTool(act) {
     if (act === "find") AuspiciousFinderView.open();
     else if (act === "annual") AnnualEventsView.open();
     else if (act === "conv") DateCalcDialog.open("conv");
@@ -210,6 +206,10 @@
     else if (act === "year") YearOverview.open();
     else if (act === "print") YearOverview.printCurrent(false);
     else if (act === "backup") BackupData.open();
+  }
+  $("toolsMenu").onclick = e => {
+    const b = e.target.closest("[data-tool]");
+    if (b) { closeToolsMenu(); openTool(b.dataset.tool); }
   };
   $("hCompat").onclick = () => CompatView.open();
   $("sCompare").onclick = () => SimCompare.open();
@@ -229,5 +229,9 @@
   setTab(q.get("tab") || store.get("tab", "cal"));
   const name = q.get("demo"), raw = location.hash.length > 1 ? fromHash() : q.get("data");
   if (raw) openLink(raw); else if (name) demo(name);
-  if (raw || name) cleanUrl();
+  const panel = q.get("panel");
+  if (["conv", "calc", "find", "annual", "year", "alarm"].includes(panel)) { setTab("cal"); if (panel === "alarm") Alarms.open(); else openTool(panel); }
+  const trading = q.get("trading") === "1";
+  if (trading) { setTab("cal"); TradingView.set(true, false); }
+  if (raw || name || panel || trading) cleanUrl();
 })();

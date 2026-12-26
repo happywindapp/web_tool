@@ -1,0 +1,14 @@
+// One entry per card: group, network label, extra search words (no accents), sample key, launch date of a new tool.
+const TOOL_CARDS = {
+  "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose hnx upcom etf co phieu stock chung quyen phai sinh gia", demo: "banks" },
+  "crypto-market-board": { cat: "fin", net: "on", kw: "bitcoin btc eth defi whale futures coin", demo: "majors" },
+  "vietnamese-lunar-calendar": { cat: "util", net: "part", kw: "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", demo: "tet" },
+  "one-editor": { cat: "dev", net: "part", kw: "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky log sql git history blame symbol definition template mau doi soat reconcile sinh du lieu trace latency p95 dashboard bieu do chart ghi chu lien ket backlink wiki api test postman openapi har execution plan sqlplan explain so schema alter phep cua toi javascript function script custom huong dan guide co gi moi", demo: "markdown" },
+  "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc ky quy trai phieu dinh gia", demo: "ato-hose" },
+  "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", demo: "bond-tpcp-price", since: "2026-12-23" },
+  "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message", demo: "bcgd" },
+  "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 fin iso15022 uat", demo: "bond-chain", since: "2026-12-22" },
+  "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv format validate convert diff", demo: "json" },
+  "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", demo: "flowchart" },
+};
+const NET_LABELS = { off: "Offline", on: "Cần mạng", part: "Một phần cần mạng" };

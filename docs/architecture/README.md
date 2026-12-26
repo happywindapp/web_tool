@@ -3,12 +3,13 @@
 ## 1. Mô hình
 
 - **Static single-file tool (công cụ 1 file tĩnh)**: mỗi tool = 1 file `.html` trong `tools/`, CSS + JS inline.
-- `index.html` ở root = trang chủ tĩnh, chỉ chứa link tới từng tool.
+- `index.html` ở root = trang chủ, file sinh ra từ `src/home-page/` (ADR #42, `docs/tools/home-page.md`).
 - Không backend, không build, không dependency, không network request (ngoại lệ: tab draw.io của Diagram Editor — ADR #11; Bảng giá chứng khoán chỉ tải giá từ API công khai VPS — ADR #13). Mở bằng `file://` hay host tĩnh đều chạy.
-- Trạng thái chỉ sống trong DOM/biến JS của tab — không `localStorage`, không cookie.
+- Không cookie. Lựa chọn và dữ liệu người dùng lưu ở `localStorage` (One Editor thêm IndexedDB). Khoá mới phải khai trong `src/home-page/js/data/storage-registry.js` để nút "Sao lưu tất cả" gồm cả nó; test của trang chủ báo khi thiếu.
+- Theme: tool chưa có lựa chọn riêng thì theo `web_tool.theme` của trang chủ, rồi mới tới hệ điều hành (hai bảng giá: tối).
 
 ```text
-index.html                 # trang chủ: danh sách tool
+index.html                 # trang chủ, sinh ra từ src/home-page/
 tools/<ten-tool>.html      # 1 tool = 1 file tự chứa
 docs/tools/<ten-tool>.md   # kiến thức riêng của tool (luật, contract, data model, module, giới hạn)
 ```
@@ -101,12 +102,12 @@ Xem `docs/tools/<tool>.md` — danh sách ở [`docs/tools/`](../tools/README.md
   - Nội dung dữ liệu mẫu (demo/sample) viết bằng **English**, không đổi theo ngôn ngữ UI; tên tác giả không dịch.
   - **Checklist song ngữ khi thêm/sửa tool** (áp dụng cả khi chỉ thêm 1 nút/1 thông báo):
     1. Header có nút `VI | EN` + CSS màu chuẩn ở trên; `<html lang="vi">`; script gọi `I18n.init()` trước khi dựng UI động.
-    2. Chép module `I18n` + `const T = I18n.t` nguyên văn từ file nguồn ở trên (sửa module ⇒ chép lại sang **mọi** tool + `index.html`).
+    2. Chép module `I18n` + `const T = I18n.t` nguyên văn từ file nguồn ở trên (sửa module ⇒ chép lại sang **mọi** tool 1 file; tool build và trang chủ dùng `@include`).
     3. Mọi chuỗi hiển thị (text, `title`, `placeholder`, status, lỗi, `prompt`/`confirm`, option sinh bằng JS, tên file tải mặc định)
        có bản English trong từ điển; chuỗi động đi qua `T("… {x} …", { x })` — **không** ghép tiếng Việt trong template literal.
     4. Nội dung dựng bằng JS phải dựng lại trong `I18n.onChange` (chạy lại hành động cuối, không làm mất dữ liệu người dùng đang sửa).
     5. Vùng chứa dữ liệu người dùng nằm trong `SKIP`, hoặc gắn `data-i18n-skip`.
-    6. Card mới trong `index.html` ⇒ thêm bản English của tên + mô tả card vào `I18n.add` của `index.html`.
+    6. Card mới trong `src/home-page/home-page.template.html` ⇒ thêm bản English của tên + mô tả vào `src/home-page/js/i18n/en-home-strings.js`.
     7. Kiểm: bấm EN, chạy thử mọi chức năng, rồi dán vào DevTools Console — kết quả phải rỗng:
 
        ```js

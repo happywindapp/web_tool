@@ -142,5 +142,5 @@ const Alarms = (() => {
     $("alFire").addEventListener("click", e => { const s = e.target.closest("[data-al-snooze]"); if (s) snooze(+s.dataset.alSnooze); });
   }
 
-  return { init, tick, days: () => new Set(list.map(a => jdOf(a.at))), reload: loadStorage };
+  return { init, open, tick, days: () => new Set(list.map(a => jdOf(a.at))), reload: loadStorage };
 })();

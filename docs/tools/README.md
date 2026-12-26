@@ -4,6 +4,7 @@ Mỗi tool trong `tools/` có đúng 1 file doc ở đây, cùng tên: `tools/<x
 
 | Tool | Doc |
 |------|-----|
+| Trang chủ `index.html` (tìm theo tính năng, dán/thả, Hôm nay, sao lưu tất cả) | [home-page.md](home-page.md) |
 | Data Workbench (Format JSON·XML·HTML · Chuyển đổi · Bảng CSV · So sánh · Format CSS·JS) — thay `format-json-xml-html` | [data-workbench.md](data-workbench.md) |
 | Soạn & xem trước sơ đồ (6 tab) | [diagram-editor.md](diagram-editor.md) |
 | FIX Parser (message/log FIX 4.4 + Server Sàn: BCGD, ĐTTTT) | [fix-message-parser.md](fix-message-parser.md) |

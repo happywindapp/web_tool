@@ -10,7 +10,7 @@ tags: [tool-rule, i18n, vi-en, checklist]
 lẫn chữ tiếng Việt; nội dung dựng bằng JS không đổi ngôn ngữ khi bấm `VI | EN`.
 
 **Nguyên nhân:** chuỗi viết thẳng trong template literal (`` `Đã nạp ${n} hàng` ``) thay vì `T()`; quên từ điển;
-quên dựng lại UI động trong `I18n.onChange`; quên dịch card mới trong `index.html`.
+quên dựng lại UI động trong `I18n.onChange`; quên dịch card mới ở trang chủ (`src/home-page/js/i18n/en-home-strings.js`).
 
 **Cách làm đúng (bắt buộc mọi AI, mọi tool + `index.html`):**
 

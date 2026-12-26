@@ -27,3 +27,14 @@ trước khi vào `innerHTML`; `esc` chỉ thoát `& < >` → **không dùng k�
 
 Không có. Repo có remote GitHub → không commit
 payload thật (log UAT, điện, dữ liệu khách hàng) làm file mẫu.
+
+## 4. Trang chủ: link, chuyển file, sao lưu (2026-12-25, ADR #42)
+
+| Điểm | Luật |
+|---|---|
+| Nội dung trong link `#pako:` | Không gửi lên máy chủ, bộ đếm lượt xem không nhận phần sau `#`, nhưng **còn trong lịch sử trình duyệt**. `.env`, khoá riêng PEM và HAR không bao giờ vào link |
+| Xem trước nội dung dán / thả | Chỉ `textContent`, không `innerHTML` |
+| File sao lưu | Không mã hoá, hộp thoại cảnh báo trước khi tải. Không chứa key Google Drive của One Editor |
+| Nhập file sao lưu | Coi là dữ liệu lạ: tối đa 200 MB, khoá phải thuộc `STORAGE_GROUPS`, giá trị phải là chuỗi, trang chủ không tự parse. Bộ nhớ đầy thì trả lại nguyên trạng |
+| Tool đọc dữ liệu đã nhập | Tool không được tin `localStorage` của mình: chuỗi đọc ra vẫn phải escape trước khi vào `innerHTML`. `backup-check.mjs` mở từng tool với dữ liệu có mã độc |
+| CSP của `index.html` | `default-src 'none'`, `connect-src` chỉ có GoatCounter |
