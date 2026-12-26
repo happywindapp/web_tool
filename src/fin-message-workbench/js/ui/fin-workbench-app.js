@@ -85,6 +85,11 @@ const FinApp = (() => {
     if (d.trim() && !FinDemos.isSample(d)) { backup = { tab, text: d }; syncUndo(); }
   }
 
+  function syncFileAccept(tab) {
+    const inp = $("file");
+    if (inp) inp.accept = tab === "ccp" ? ".fin,.txt,.ack,.nak,.out,.zip,.csv" : ".fin,.txt,.ack,.nak,.out,.zip";
+  }
+
   // text undefined ⇒ the tab's draft (its chain sample when never edited); false ⇒ the given text did not fit in localStorage.
   function load(tab, text, opts = {}) {
     flush();
@@ -96,6 +101,7 @@ const FinApp = (() => {
     S.raw = d === null ? FinDemos.text(FinDemos.forTab(tab)[0]) : d;
     const saved = text === undefined || FinTabs.saveDraft(tab, S.raw);
     $("src").value = S.raw;
+    syncFileAccept(tab);
     FinLink.fillDemos(tab);
     FinFolder.syncUi();
     parse();
@@ -129,7 +135,13 @@ const FinApp = (() => {
       note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
       return;
     }
-    load(FinDemos.tab(key), FinDemos.text(key), { keep: true });
+    const tab = FinDemos.tab(key);
+    const demoFiles = FinDemos.files(key);
+    if (tab === "ccp" && typeof FinAttach !== "undefined") {
+      if (demoFiles.length) FinAttach.set("ccp", demoFiles);
+      else FinAttach.clear("ccp");
+    }
+    load(tab, FinDemos.text(key), { keep: true });
     const targetMode = FinDemos.mode(key);
     if (targetMode !== "read") {
       if (modes.has(targetMode)) setMode(targetMode); else S.pending = { mode: targetMode, extra: null };
@@ -199,18 +211,45 @@ const FinApp = (() => {
     I18n.init();
     ThemePicker.bind($("theme"), FinStore);
     S.tab = FinTabs.init({ onChange: id => load(id) });
-    FinInput.init({ onFiles: (text, ok, bad) => {
-      const saved = !ok.length || load(S.tab, text, { keep: true });
-      if (ok.length) PhoneLayout.show(1);
-      const msg = bad.length ? T("✖ Không đọc được: {names}", { names: bad.join(", ") }) : T("Đã mở {n} file: {names}", { n: ok.length, names: ok.join(", ") });
-      note(saved ? msg : msg + " " + T(TOO_BIG), bad.length || !saved ? "bad" : "muted");
-    } });
+    FinInput.init({
+      tab: () => S.tab,
+      onFiles: (text, ok, bad, csvMeta) => {
+        const csvItems = csvMeta && csvMeta.csvItems ? csvMeta.csvItems : [];
+        const ignoredCsv = csvMeta ? csvMeta.ignoredCsv || 0 : 0;
+        const oversizedCsv = csvMeta && csvMeta.oversizedCsv ? csvMeta.oversizedCsv : [];
+        if (S.tab === "ccp" && typeof FinAttach !== "undefined") {
+          if (csvItems.length) {
+            if (ok.length) FinAttach.set("ccp", csvItems);
+            else FinAttach.add("ccp", csvItems);
+          }
+        }
+        const saved = !ok.length || load(S.tab, text, { keep: true });
+        if (!ok.length && csvItems.length) remount();
+        if (ok.length) PhoneLayout.show(1);
+        const parts = [];
+        if (bad.length) parts.push(T("✖ Không đọc được: {names}", { names: bad.join(", ") }));
+        else if (ok.length) parts.push(T("Đã mở {n} file: {names}", { n: ok.length, names: ok.join(", ") }));
+        if (csvItems.length) parts.push(T("Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).", { n: I18n.num(csvItems.length) }));
+        if (ignoredCsv) parts.push(T("Bỏ qua {n} file CSV không nhận ra header.", { n: I18n.num(ignoredCsv) }));
+        if (oversizedCsv.length) parts.push(T("File CSV vượt trần 5 MB: {names}", { names: oversizedCsv.join(", ") }));
+        const msg = parts.join(" · ");
+        const cls = bad.length || oversizedCsv.length || !saved ? "bad" : ignoredCsv ? "warn" : "muted";
+        note(saved ? msg : msg + " " + T(TOO_BIG), cls);
+      },
+    });
     FinModeSwitcher.init({ onSelect: setMode });
     FinFilter.init({ onChange: refresh });
     FinSearchBox.init({ onChange: q => FinFilter.setQuery(q) });
     FinFolder.init({
       tab: () => S.tab,
-      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: true }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
+      onFolder: (text, o) => {
+        if ((o.tab || S.tab) === "ccp" && typeof FinAttach !== "undefined" && Array.isArray(o.csvItems)) {
+          FinAttach.set("ccp", o.csvItems);
+        }
+        const ok = load(o.tab || S.tab, text, { keep: true });
+        if (!o.isRescan && S.mode === "read") PhoneLayout.show(1);
+        return ok;
+      },
       note, tooBig: TOO_BIG,
     });
     FinMember.init({ onChange: () => { parse(); remount(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });

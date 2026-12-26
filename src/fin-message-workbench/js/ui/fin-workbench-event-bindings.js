@@ -102,7 +102,7 @@ const FinAppEvents = (() => {
       a.note(ok ? T("Đã chuyển dữ liệu sang tab {tab}.", { tab: FinTabs.label(b.dataset.move) }) : T(a.TOO_BIG), ok ? "muted" : "bad");
     });
     $("undo").onclick = a.restore;
-    $("clear").onclick = () => { a.load(a.S.tab, "", { keep: true }); a.note(""); };
+    $("clear").onclick = () => { if (a.S.tab === "ccp" && typeof FinAttach !== "undefined") FinAttach.clear("ccp"); a.load(a.S.tab, "", { keep: true }); a.note(""); };
     $("note").onclick = e => e.currentTarget.classList.toggle("open");
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") closeReplyMenus();

@@ -1,22 +1,27 @@
-// "Thị trường" / "Bộ lọc" / "Dòng tiền" / "Mùa BCTC" tabs: swap the price table for the market view, start the whole-market loads, route clicks and inputs.
+// "Thị trường" / "Bộ lọc" / "Dòng tiền" / "Mùa BCTC" / "Sức mạnh" tabs: swap the price table for the market view, start the whole-market loads, route clicks and inputs.
 const MarketTabs = (() => {
-  const SPECIAL = new Set(["market", "screener", "flows", "earnings"]);
+  const SPECIAL = new Set(["market", "screener", "flows", "earnings", "strength"]);
   // These views name the few tickers they show; the other two need quotes of the whole market.
-  const OWN = { flows: FlowsView, earnings: EarnView };
-  let tab = "", quotes = [];
+  const OWN = { flows: FlowsView, earnings: EarnView, strength: StrengthView };
+  let tab = "", quotes = [], asked = null;
   const is = t => SPECIAL.has(t);
   const view = () => $("marketView");
 
   // Redrawing replaces the focused button / select and the scrolled table → put focus and sideways scroll back.
   function keepFocus(draw) {
     const left = view().querySelector(".fscroll")?.scrollLeft;
-    const a = view().contains(document.activeElement) ? document.activeElement : null, k = a && ["fl", "er", "ixv"].find(n => a.dataset[n]), v = a?.dataset.v;
+    const a = view().contains(document.activeElement) ? document.activeElement : null, k = a && ["fl", "er", "rs", "ixv"].find(n => a.dataset[n]), v = a?.dataset.v;
     draw();
     if (left) { const box = view().querySelector(".fscroll"); if (box) box.scrollLeft = left; }
     if (k) view().querySelector(`[data-${k}="${CSS.escape(a.dataset[k])}"]${v === undefined ? "" : `[data-v="${CSS.escape(v)}"]`}`)?.focus({ preventScroll: true });
   }
 
-  const rebuild = () => keepFocus(rebuildNow);
+  const rebuild = () => { keepFocus(rebuildNow); pollNew(); };
+  // Late data (sectors, P/E, ★ list) can bring tickers on screen that the last poll did not ask for; P/E arrives in steps, so wait for the last one.
+  function pollNew(force = false) {
+    if (OWN[tab] && asked && (force || !Market.progress()) && OWN[tab].symbols().some(s => !asked.has(s))) Board.tick();
+  }
+  const symbols = t => { const list = OWN[t].symbols(); asked = new Set(list); return list; };
   // A background redraw would close a dropdown the user is choosing from (:open is missing in older browsers).
   const choosing = () => { try { return !!view().querySelector("select:open"); } catch { return false; } };
   function rebuildNow() {
@@ -28,12 +33,14 @@ const MarketTabs = (() => {
 
   function show(t) {
     tab = is(t) ? t : "";
+    asked = null;
     $("boardBox").hidden = !!tab;
     view().hidden = !tab;
     if (!tab) return;
     if (tab === "flows") { rebuild(); return; }
     if (tab === "market") IndexVal.load();
     Market.sectorsLoad().then(rebuild, err => console.warn("MarketTabs.show - load sectors fail", err));
+    if (tab === "strength") { rebuild(); return; }
     Market.ratiosAll().catch(err => { console.warn("MarketTabs.show - load market ratios fail", err); Controls.say("bad", "Không tải được chỉ số toàn thị trường từ VNDirect. Thử lại sau."); });
     rebuild();
   }
@@ -70,11 +77,12 @@ const MarketTabs = (() => {
     Market.onChange(() => { if (tab) render(tab, quotes); });
     IndexVal.onChange(() => { if (tab === "market") render(tab, quotes); });
     PicksView.onChange(() => { if (tab === "market") render(tab, quotes); });
-    view().addEventListener("toggle", e => { if (e.target.matches("[data-er-box]")) EarnView.setOpen(e.target.open); }, true);
+    view().addEventListener("toggle", e => { if (e.target.matches("[data-er-box]")) EarnView.setOpen(e.target.open); else if (e.target.matches("[data-rs-box]")) StrengthView.setOpen(e.target.open); }, true);
+    for (const type of ["pointermove", "pointerdown", "pointerleave"]) view().addEventListener(type, ev => { if (tab === "strength" && !(type === "pointerleave" && ev.pointerType === "touch")) StrengthView.hover(ev); });
     for (const [id, v] of Object.entries(OWN)) v.onChange(() => { if (tab === id) { if (!choosing()) rebuild(); Board.tick(); } });
     I18n.onChange(rebuild);
-    Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings") rebuild(); });
+    Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
 
-  return { init, show, render, is, own: t => Object.hasOwn(OWN, t), symbols: t => OWN[t].symbols() };
+  return { init, show, render, is, own: t => Object.hasOwn(OWN, t), symbols };
 })();

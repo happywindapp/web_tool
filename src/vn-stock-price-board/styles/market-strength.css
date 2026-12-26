@@ -1,0 +1,16 @@
+  /* "Sức mạnh" tab: ranking, sector scatter, breadth lines. */
+  :root { --s1:#2563eb; --s2:#c2410c; --s3:#0d9488; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s1:#3b82f6; --s2:#ea580c; } }
+  :root[data-theme="dark"] { --s1:#3b82f6; --s2:#ea580c; }
+  .market .rs-bar { flex-wrap:wrap; } .rs-bar select { max-width:min(220px, 100%); } .rs-bar .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .rs-chart { position:relative; max-width:900px; margin:4px 8px; } .rs-chart .vchart { padding:0; touch-action:pan-y; }
+  .rs-svg .zero { stroke:var(--muted); stroke-width:1; } .rs-svg .cross { stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
+  .rs-svg .lbl { fill:var(--ink); } .rs-svg .quad { fill:var(--muted); font-size:calc(11px * var(--ui-k, 1)); font-weight:600; }
+  .rs-svg .dot { fill:var(--acc); stroke:var(--panel); stroke-width:2; } .rs-svg .hit { fill:transparent; }
+  .rs-svg path.s1 { stroke:var(--s1); } .rs-svg path.s2 { stroke:var(--s2); } .rs-svg path.s3 { stroke:var(--s3); } .rs-svg path.idx { stroke:var(--ink); }
+  .rs-svg circle.s1 { fill:var(--s1); } .rs-svg circle.s2 { fill:var(--s2); } .rs-svg circle.s3 { fill:var(--s3); }
+  .rs-cards { color:var(--ink); } .rs-cards .sw.s1 { background:var(--s1); } .rs-cards .sw.s2 { background:var(--s2); } .rs-cards .sw.s3 { background:var(--s3); }
+  .rs-tip { position:absolute; z-index:2; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); font-size:calc(11.5px * var(--ui-k, 1)); white-space:pre; pointer-events:none; box-shadow:0 4px 12px rgb(0 0 0 / .18); }
+  .rs-tip[hidden] { display:none; }
+  .rs-table { max-height:320px; overflow:auto; } .rs-sectors td button { padding:1px 6px; text-align:left; } .dtable.num.rs-sectors :is(td, th):nth-child(2) { text-align:left; }
+  @media (max-width: 640px) { .rs-sectors td button, .rs-bar .seg button { min-height:32px; } }

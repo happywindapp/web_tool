@@ -50,7 +50,7 @@
 </header>
 <div class="toolbar">
   <span class="read-tools">
-  <label class="btn" title="Mở 1 hay nhiều file .fin hoặc .zip (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out,.zip"></label>
+  <label class="btn" title="Mở 1 hay nhiều file .fin, .zip hoặc .csv (CCP) — hoặc kéo-thả vào trang; mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out,.zip"></label>
   <span class="folder-grp">
     <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
     <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
@@ -112,6 +112,7 @@
 // @include js/i18n/en-fin-reply-strings.js
 // @include js/i18n/en-fin-diagram-strings.js
 // @include js/i18n/en-fin-value-check-strings.js
+// @include js/i18n/en-fin-ccp-csv-strings.js
 // @include js/i18n/en-fin-enhancements-strings.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
 // @include ../data-workbench/js/core/share-link-codec.js
@@ -135,6 +136,7 @@
 // @include js/catalog/ccp-settlement-catalog-data.js
 // @include js/parser/vietnamese-telex-codec.js
 // @include js/parser/zip-fin-reader.js
+// @include js/parser/ccp-margin-csv-parser.js
 // @include js/parser/fin-file-splitter.js
 // @include js/parser/fin-field-tokenizer.js
 // @include js/parser/fin-sequence-tree.js
@@ -161,11 +163,13 @@
 // @include js/model/log-message-extractor.js
 // @include js/model/batch-message-checks.js
 // @include js/model/message-totals.js
+// @include js/model/ccp-margin-reconciliation.js
 // @include js/samples/bond-samples.js
 // @include js/samples/carbon-samples.js
 // @include js/samples/ccp-samples.js
 // @include js/samples/demo-sample-registry.js
 // @include js/ui/project-tab-router.js
+// @include js/ui/ccp-attachment-store.js
 // @include js/ui/message-row-model.js
 // @include js/ui/fin-input-and-file-drop.js
 // @include js/ui/folder-open-and-rescan.js
@@ -192,6 +196,7 @@ FinApp.start();
 // @include js/ui/diff-mode-entry.js
 // @include js/ui/diagram-editor-handoff-link.js
 // @include js/ui/reconcile-group-card.js
+// @include js/ui/ccp-margin-panel.js
 // @include js/ui/reconcile-mode-entry.js
 // @include js/ui/reference-telex-lab.js
 // @include js/ui/reference-mode-entry.js

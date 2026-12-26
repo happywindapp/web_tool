@@ -34,18 +34,9 @@ const PicksView = (() => {
       progress.total = syms.length; changed();
       const sec = await Market.sectorsLoad(), all = await Market.ratiosAll().catch(() => null), ratios = all || await Market.ratiosFor(syms);
       const secMed = Picks.sectorPe([...ratios].map(([s, r]) => ({ sector: sec.of.get(s)?.[2], pe: r.pe })));
-      const now = Math.floor(Date.now() / 1000), rows = [], quotes = Board.state().quotes;
-      let next = 0;
-      const worker = async () => {
-        while (next < syms.length && my === seq) {
-          const s = syms[next++];
-          try { const bars = await History.load(s, "D", now - 2 * 366 * 86400, now); if (bars.length >= 60) rows.push(row(s, bars, ratios.get(s), secMed.get(sec.of.get(s)?.[2]), quotes.get(s))); }
-          catch (err) { console.warn("PicksView.run - candles fail", s, err); }
-          progress.done++;
-          if (progress.done % 10 === 0) changed();
-        }
-      };
-      await Promise.all(Array.from({ length: 6 }, worker));
+      const rows = [], quotes = Board.state().quotes;
+      await DailyBars.each(syms, { alive: () => my === seq, onBars: (s, bars) => { if (bars.length >= 60) rows.push(row(s, bars, ratios.get(s), secMed.get(sec.of.get(s)?.[2]), quotes.get(s))); },
+        onStep: done => { progress.done = done; if (done % 10 === 0) changed(); } });
       if (my !== seq) return;
       result = { day: QuoteModel.vnDate(), uni, at: Date.now(), n: rows.length, picks: Picks.rank(rows) };
       Prefs.set("picks", result);

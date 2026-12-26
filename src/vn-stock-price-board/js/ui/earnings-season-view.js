@@ -18,33 +18,36 @@ const EarnView = (() => {
     const s = cache.get(q) || cache.set(q, { data: null, at: 0, failed: 0, busy: false }).get(q);
     if (s.busy || Date.now() - (s.failed || s.at) < (s.failed ? RETRY : TTL)) return s;
     s.busy = true;
-    Finfo.quarterProfit(q, Earnings.yearBefore(q)).then(r => { if (!r.length) throw new Error("empty reply"); s.data = Earnings.build(r, q); s.at = Date.now(); s.failed = 0; }).catch(err => { console.warn("EarnView.load - get quarter profits fail", q, err); s.failed = Date.now(); })
+    Finfo.quarterProfit(q, Earnings.yearBefore(q)).then(r => { if (!r.length) throw new Error("empty reply"); s.data = Earnings.build(r, q); s.at = Date.now(); s.failed = 0; }).catch(err => { console.warn("EarnView.load - get quarter profits fail", q, err); s.failed = Date.now(); setTimeout(() => { if (q === quarter) listeners.forEach(f => f()); }, RETRY + 100); })
       .finally(() => { s.busy = false; if (q === quarter) listeners.forEach(f => f()); });
     return s;
   }
 
-  const sectorOf = sym => Market.sectors()?.of.get(sym)?.[2] || "", sectorName = c => c ? Market.sectorName(c, I18n.lang) : "";
+  // A saved sector only filters once the sector list is loaded and still has it.
+  const sector = () => Market.sectorOrder(I18n.lang).has(opt.sector) ? opt.sector : "";
+  const sectorOf = Market.sectorOf, sectorName = c => c ? Market.sectorName(c, I18n.lang) : "";
+  const floor = () => Universe.floors().includes(opt.ex) ? opt.ex : "";
   const listed = sym => !Universe.ready() || Universe.has(sym), peOf = sym => { const v = Market.ratios()?.get(sym)?.pe; return v > 0 ? v : null; };
   // Everything but the sector filter → the sector table keeps showing all sectors.
   function base() {
     const data = cache.get(quarter)?.data;
     if (!data) return [];
-    const syms = opt.scope === "all" ? null : new Set(opt.scope === "held" ? Portfolio.symbols() : Watch.all()), since = opt.recent ? new Date(Date.parse(QuoteModel.vnIso()) - 7 * 864e5).toISOString().slice(0, 10) : "";
-    return data.rows.filter(r => listed(r.sym) && (!syms || syms.has(r.sym)) && (!opt.ex || Universe.exchange(r.sym) === opt.ex) && (!opt.min || r.profit >= opt.min * 1e9) && (!since || r.updated >= since));
+    const ex = floor(), syms = opt.scope === "all" ? null : new Set(opt.scope === "held" ? Portfolio.symbols() : Watch.all()), since = opt.recent ? new Date(Date.parse(QuoteModel.vnIso()) - 7 * 864e5).toISOString().slice(0, 10) : "";
+    return data.rows.filter(r => listed(r.sym) && (!syms || syms.has(r.sym)) && (!ex || Universe.exchange(r.sym) === ex) && (!opt.min || r.profit >= opt.min * 1e9) && (!since || r.updated >= since));
   }
   function rows() {
-    const val = { sector: r => sectorName(sectorOf(r.sym)) || null, updated: r => r.updated || null, pe: r => peOf(r.sym) }[opt.key] || (r => r[opt.key]);
-    return Earnings.sort(base().filter(r => !opt.sector || sectorOf(r.sym) === opt.sector), val, opt.dir);
+    const sec = sector(), order = Market.sectorOrder(I18n.lang), val = { sector: r => order.get(sectorOf(r.sym)), updated: r => r.updated || null, pe: r => peOf(r.sym) }[opt.key] || (r => r[opt.key]);
+    return Earnings.sort(base().filter(r => !sec || sectorOf(r.sym) === sec), val, opt.dir);
   }
 
   const change = x => x.state ? `<span class="${STATE[x.state][1]}">${e(T(STATE[x.state][0]))}</span>` : x.growth === null ? "–" : `<span class="${tone(x.growth)}">${Fmt.signed(x.growth, 1)}%</span>`;
 
   function sectorTable(all) {
-    const list = Earnings.sectors(all, sectorOf);
+    const list = Earnings.sectors(all, sectorOf), cur = sector();
     if (!list.length) return "";
     const head = ["Ngành", "Số mã", "LNST (tỷ)", "Tăng trưởng", "Mã tăng"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<details class="er-sectors" data-er-box${sectorsOpen ? " open" : ""}><summary>${e(T("Theo ngành ({n})", { n: list.length }))}</summary><table class="dtable num"><thead><tr>${head}</tr></thead><tbody>`
-      + list.map(s => `<tr><td><button data-er="sector" data-v="${e(s.code)}" aria-pressed="${s.code === opt.sector}" class="${s.code === opt.sector ? "on" : ""}">${e(sectorName(s.code))}</button></td><td>${s.n}</td><td>${bn(s.profit)}</td><td>${change(s)}</td><td>${s.better === null ? "–" : Fmt.en(s.better, 0) + "%"}</td></tr>`).join("") + "</tbody></table></details>";
+      + list.map(s => `<tr><td><button data-er="sector" data-v="${e(s.code)}" aria-pressed="${s.code === cur}" class="${s.code === cur ? "on" : ""}">${e(sectorName(s.code))}</button></td><td>${s.n}</td><td>${bn(s.profit)}</td><td>${change(s)}</td><td>${s.better === null ? "–" : Fmt.en(s.better, 0) + "%"}</td></tr>`).join("") + "</tbody></table></details>";
   }
 
   function row(r, q) {
@@ -56,9 +59,9 @@ const EarnView = (() => {
   function html(quotes) {
     const s = load(), all = base(), found = rows(), sum = Earnings.summary(found), qm = new Map(quotes.map(q => [q.sym, q]));
     const select = (k, name, items, cur) => `<select data-er="${k}" aria-label="${e(name)}">${items.map(([v, l]) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`).join("")}</select>`;
-    const secs = (Market.sectors()?.levels[2] || []).map(x => [x.code, sectorName(x.code)]).sort((a, b) => a[1].localeCompare(b[1]));
-    const bar = `<div class="dsec er-bar">${select("quarter", T("Quý báo cáo"), list().map(q => [q, Earnings.label(q)]), quarter)}${select("scope", T("Phạm vi mã"), SCOPES.map(([k, l]) => [k, T(l)]), opt.scope)}${select("ex", T("Sàn giao dịch"), [["", T("Mọi sàn")], ...FLOORS.map(f => [f, f])], opt.ex)}`
-      + `${select("sector", T("Ngành"), [["", T("Mọi ngành")], ...secs], opt.sector)}${select("min", T("LNST từ"), MINS.map(m => [m, m ? T("LNST ≥ {n} tỷ", { n: m }) : T("Mọi mức LNST")]), opt.min)}<label class="chk"><input type="checkbox" data-er="recent"${opt.recent ? " checked" : ""}>${e(T("Cập nhật trong 7 ngày"))}</label><button data-er="csv"${found.length ? "" : " disabled"}>⬇ CSV</button></div>`;
+    const secs = [...Market.sectorOrder(I18n.lang).keys()].map(c => [c, sectorName(c)]);
+    const bar = `<div class="dsec er-bar">${select("quarter", T("Quý báo cáo"), list().map(q => [q, Earnings.label(q)]), quarter)}${select("scope", T("Phạm vi mã"), SCOPES.map(([k, l]) => [k, T(l)]), opt.scope)}${select("ex", T("Sàn giao dịch"), [["", T("Mọi sàn")], ...Universe.floors().map(f => [f, f])], floor())}`
+      + `${select("sector", T("Ngành"), [["", T("Mọi ngành")], ...secs], sector())}${select("min", T("LNST từ"), MINS.map(m => [m, m ? T("LNST ≥ {n} tỷ", { n: m }) : T("Mọi mức LNST")]), opt.min)}<label class="chk"><input type="checkbox" data-er="recent"${opt.recent ? " checked" : ""}>${e(T("Cập nhật trong 7 ngày"))}</label><button data-er="csv"${found.length ? "" : " disabled"}>⬇ CSV</button></div>`;
     const fail = s.failed ? `<p class="bad pad">${e(T("Không tải được kết quả kinh doanh quý từ VNDirect. Tool sẽ tự thử lại."))}</p>` : "";
     if (!s.data) return `<div class="market">${bar}${fail || `<p class="mk-progress">${e(T("Đang tải kết quả kinh doanh quý…"))}</p>`}</div>`;
     const done = s.data.rows.filter(r => listed(r.sym)).length, expect = s.data.beforeSyms.filter(listed).length;
@@ -85,7 +88,7 @@ const EarnView = (() => {
     if (k === "quarter") quarter = v;
     else if (k === "recent") opt.recent = el.checked;
     else if (k === "sort") opt = { ...opt, key: v, dir: opt.key === v ? -opt.dir : v === "sym" || v === "sector" || v === "pe" ? 1 : -1 };
-    else if (k !== "more") opt = clean({ ...opt, [k]: k === "min" ? +v : k === "sector" && v === opt.sector ? "" : v });
+    else if (k !== "more") opt = clean({ ...opt, [k]: k === "min" ? +v : k === "sector" && v === sector() ? "" : v });
     Prefs.set("earn", opt);
     listeners.forEach(f => f());
   }

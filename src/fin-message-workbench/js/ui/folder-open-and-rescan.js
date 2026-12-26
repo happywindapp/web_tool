@@ -1,7 +1,8 @@
 // Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; batched via setTimeout with soft limits.
 const FinFolder = (() => {
   const DB_NAME = "web_tool.fin-message-workbench.folders", STORE = "recent", MAX_RECENT = 5;
-  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i;
+  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i, IS_CSV = /\.csv$/i;
+  const matchFile = (name, tab) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name));
   const perTab = new Map();
   let app = null, pop = null, busy = false, hasFsa = false, hasWebkit = false;
   const esc = s => Dom.esc(s), tick = () => new Promise(r => setTimeout(r, 0));
@@ -70,12 +71,12 @@ const FinFolder = (() => {
     } catch { return true; }
   }
 
-  async function walkHandle(dir, prefix, out, guard) {
+  async function walkHandle(dir, prefix, out, guard, tab) {
     for await (const [name, entry] of dir.entries()) {
       if (guard.stopped) return;
       const rel = prefix ? `${prefix}/${name}` : name;
-      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard);
-      else if (entry.kind === "file" && IS_FIN.test(name)) {
+      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard, tab);
+      else if (entry.kind === "file" && matchFile(name, tab)) {
         out.push({ rel, getFile: () => entry.getFile() });
         if (out.length >= guard.maxFiles && !askSoft(guard)) return;
       }
@@ -109,12 +110,17 @@ const FinFolder = (() => {
     return { files, failed, nextCache, added, changed, removed };
   }
 
-  function finishNote(name, res, isRescan, saved) {
+  function finishNote(name, res, isRescan, saved, split) {
+    const finCount = split ? split.finEntries.length : res.files.length;
     let msg = isRescan
-      ? T("Quét lại “{name}”: +{a} mới · {c} đổi · {r} mất ({total} file)", { name, a: I18n.num(res.added), c: I18n.num(res.changed), r: I18n.num(res.removed), total: I18n.num(res.files.length) })
-      : T("Đã mở thư mục “{name}”: {n} file", { name, n: I18n.num(res.files.length) });
+      ? T("Quét lại “{name}”: +{a} mới · {c} đổi · {r} mất ({total} file)", { name, a: I18n.num(res.added), c: I18n.num(res.changed), r: I18n.num(res.removed), total: I18n.num(finCount) })
+      : T("Đã mở thư mục “{name}”: {n} file", { name, n: I18n.num(finCount) });
+    if (split && split.csvItems.length) msg += " · " + T("Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).", { n: I18n.num(split.csvItems.length) });
+    if (split && split.ignoredCsv) msg += " · " + T("Bỏ qua {n} file CSV không nhận ra header.", { n: I18n.num(split.ignoredCsv) });
+    if (split && split.oversizedCsv.length) msg += " · " + T("File CSV vượt trần 5 MB: {names}", { names: split.oversizedCsv.slice(0, 3).join(", ") });
     if (res.failed.length) msg += " · " + T("✖ Không đọc được: {names}", { names: res.failed.slice(0, 3).join(", ") });
-    app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : "good");
+    const hasWarn = split && (split.ignoredCsv || split.oversizedCsv.length);
+    app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : hasWarn ? "warn" : "good");
   }
 
   async function openHandle(dirHandle, opts = {}) {
@@ -126,7 +132,7 @@ const FinFolder = (() => {
     try {
       app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
-      await walkHandle(dirHandle, "", list, guard);
+      await walkHandle(dirHandle, "", list, guard, tab);
       // "Huỷ" at the soft cap means "use what was found", so the capped list is still read.
       guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
@@ -139,25 +145,28 @@ const FinFolder = (() => {
         return { added: 0, changed: 0, removed: 0, total: res.files.length };
       }
       if (!res.files.length && !isRescan) { app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn"); return { added: 0, changed: 0, removed: 0, total: 0 }; }
-      const saved = app.onFolder(FinInput.join(res.files), { isRescan, tab });
-      finishNote(name, res, isRescan, saved);
-      return { added: res.added, changed: res.changed, removed: res.removed, total: res.files.length };
+      const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+      const saved = app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan, tab, csvItems: split.csvItems });
+      finishNote(name, res, isRescan, saved, split);
+      return { added: res.added, changed: res.changed, removed: res.removed, total: split.finEntries.length, csv: split.csvItems.length };
     } finally { busy = false; }
   }
 
   async function readWebkit(fileList, opts = {}) {
     if (busy) return;
-    const all = [...fileList].filter(f => IS_FIN.test(f.name));
+    const tab = app.tab();
+    const all = [...fileList].filter(f => matchFile(f.name, tab));
     if (!all.length) return app.note(T("Không thấy file *.fin* nào trong thư mục đã chọn."), "warn");
     busy = true;
-    const tab = app.tab(), firstRel = all[0].webkitRelativePath || "";
+    const firstRel = all[0].webkitRelativePath || "";
     const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
     const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
     const items = all.map(f => ({ rel: relOf(f), getFile: () => Promise.resolve(f) })).sort((a, b) => a.rel.localeCompare(b.rel));
     const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
     try {
       const res = await readBatched(items, name, guard, null);
-      finishNote(name, res, false, app.onFolder(FinInput.join(res.files), { isRescan: false, tab }));
+      const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+      finishNote(name, res, false, app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan: false, tab, csvItems: split.csvItems }), split);
     } finally { busy = false; }
   }
 

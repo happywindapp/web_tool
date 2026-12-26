@@ -62,6 +62,8 @@ const Universe = (() => {
   const has = sym => map.has(sym);
   const exchange = sym => map.get(sym)?.ex || "";
   const ready = () => map.size > 0;
+  // Exchanges that still list shares: HNX shares moved to HOSE on 2026-12-28.
+  const floors = () => { const used = new Set([...map.values()].filter(e => e.type === "S").map(e => e.ex)); return ["HOSE", "HNX", "UPCOM"].filter(f => !used.size || used.has(f)); };
 
   const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
   function search(query, lang, limit = 12) {
@@ -79,5 +81,5 @@ const Universe = (() => {
     return [...exact, ...pre, ...symIn, ...nameIn].slice(0, limit);
   }
 
-  return { load, name, ofType, has, exchange, ready, search };
+  return { load, name, ofType, has, exchange, floors, ready, search };
 })();

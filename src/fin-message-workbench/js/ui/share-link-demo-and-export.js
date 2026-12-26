@@ -98,10 +98,12 @@ const FinLink = (() => {
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
     const totalDropped = extraDropped + dropped;
+    const csvCount = typeof FinAttach !== "undefined" ? FinAttach.count(s.tab) : 0;
+    const csvNote = csvCount ? " " + T("{n} file CSV không đi theo link.", { n: I18n.num(csvCount) }) : "";
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
     const long = link.length > LONG ? " " + T("⚠ Link dài — ứng dụng chat/email có thể cắt mất; nên gửi file .fin hoặc bớt điện.") : "";
     const cut = masked() && totalDropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(totalDropped) }) : "";
-    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + cut + long + local, long || cut ? "warn" : "good");
+    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + csvNote + cut + long + local, long || cut || csvCount ? "warn" : "good");
     else { note(T("✖ Trình duyệt chặn sao chép."), "warn"); prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link); }
   }
 

@@ -3,6 +3,7 @@ const FinZip = (() => {
   const MAX_FILES = 5000;
   const MAX_BYTES = 50 * 1024 * 1024;
   const FIN_ENTRY = /\.(?:fin|txt|ack|nak|out)(\.|$)/i;
+  const FIN_CSV_ENTRY = /\.(?:fin|txt|ack|nak|out|csv)(\.|$)/i;
   const u16 = (v, o) => v.getUint16(o, true);
   const u32 = (v, o) => v.getUint32(o, true);
 
@@ -61,6 +62,7 @@ const FinZip = (() => {
     let skipped = 0, truncated = false, totalBytes = 0, pos = cdOffset;
     const errors = [];
 
+    const entryRe = opts.includeCsv ? FIN_CSV_ENTRY : FIN_ENTRY;
     for (let k = 0; k < totalEntries && pos + 46 <= cdOffset + cdSize; k++) {
       if (u32(view, pos) !== 0x02014B50) break;
       const method = u16(view, pos + 10);
@@ -74,7 +76,7 @@ const FinZip = (() => {
       pos += 46 + nameLen + extraLen + commentLen;
 
       if (!name || name.endsWith("/") || name.includes("__MACOSX/")) { skipped++; continue; }
-      if (!FIN_ENTRY.test(name)) { skipped++; continue; }
+      if (!entryRe.test(name)) { skipped++; continue; }
       if (files.length >= MAX_FILES || totalBytes + uncompSize > MAX_BYTES) { truncated = true; break; }
       if (localOff + 30 > bytes.length || u32(view, localOff) !== 0x04034B50) { errors.push(name); continue; }
 

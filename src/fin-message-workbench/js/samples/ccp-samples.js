@@ -35,5 +35,35 @@ const CcpSamples = (() => {
     b: [inHead("900"), ":20:2026010200008", ":21:2026010200007", ":25:VSDDEMXX.CM", ":32A:260102VND200000000,", ":52A:VSDDEMXX", ":72:MARGWITH", B5].join("\n"),
   });
 
-  return { chain, broken, diff };
+  // Full margin cycle of one day (903 + CSV, 911 hint, 910 deposit, 900 withdrawal, 913 EOD balance) using fake member VSDDEMXX.
+  const marginCsv = () => ({
+    text: [
+      "// O598_2026010500001.fin",
+      inHead("598"), ":20:2026010500001", ":12:903", ":77E:OBLINOTICE", ":16R:GENL", ":23G:MREE", ":98A::PREP//20260105", ":32A:260105VND500000000,",
+      ":52A:VSDCCP68", ":59:VSDDEMXX.CM.DEM", ":16S:GENL", B5,
+      "// I598_2026010500002.fin",
+      "{1:F01VSDDEMXXAXXX0000000001}{2:I598VSDCCP68XXXXN}{4:",
+      ":20:2026010500002", ":12:911", ":77E:MARGHOLD", ":16R:GENL", ":23G:NEWM", ":98A::PREP//20260105",
+      ":70E::SPRO//20260106", "20260105", "VSDDEMXX.CM", "500000000", "1", "DA NOP DU KI QUY", ":16S:GENL", B5,
+      "// O910_2026010500003.fin",
+      inHead("910"), ":20:2026010500003", ":21:2026010500003", ":25:VSDDEMXX.CM", ":32A:260105VND500000000,", ":52A:VSDDEMXX", ":72:MARGDEPO//VSDDEMXX", B5,
+      "// O900_2026010500004.fin",
+      inHead("900"), ":20:2026010500004", ":21:2026010500004", ":25:VSDDEMXX.CM", ":32A:260105VND100000000,", ":52A:VSDDEMXX", ":72:MARGWITH", B5,
+      "// O598_2026010500005.fin",
+      inHead("598"), ":20:2026010500005", ":12:913", ":77E:MARGBAL", ":16R:GENL", ":23G:NEWM", ":98A::PREP//20260105", ":32A:260105VND400000000,",
+      ":52A:VSDCCP68", ":59:VSDDEMXX", ":16S:GENL", B5,
+    ].join("\n"),
+    files: [
+      {
+        name: "VSDDEMXX-2026010500001-.csv",
+        text: [
+          "MA_TVBT,MA_NHLKTT,SO_TK,NVKQ_T1,NVKQ_T,TONG_NVKQ",
+          "DEM01,BANK01,VSDDEMXX.CM.DEM,200000000,150000000,350000000",
+          "DEM01,BANK01,VSDDEMXX.PM.DEM,100000000,50000000,150000000",
+        ].join("\n"),
+      },
+    ],
+  });
+
+  return { chain, broken, diff, marginCsv };
 })();

@@ -79,7 +79,12 @@ const FinReconcileMode = (() => {
       onClearSel: () => { selectedKey = ""; render(); }, onNote: FinApp.note,
     });
 
-    if (!msgs.length) {
+    const ccpAttachments = st.tab === "ccp" && typeof FinAttach !== "undefined" ? FinAttach.list("ccp") : [];
+    const ccpHtml = st.tab === "ccp" && typeof FinCcpMarginPanel !== "undefined"
+      ? FinCcpMarginPanel.render(msgs, ccpAttachments, { masked: isMasked })
+      : "";
+
+    if (!msgs.length && !ccpHtml) {
       el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
       return;
     }
@@ -102,12 +107,28 @@ const FinReconcileMode = (() => {
 
     el.innerHTML = `<div class="st-root rc-root">`
       + `<div class="st-kpis">${kpis.join("")}</div>`
+      + ccpHtml
       + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))} ${esc(T("Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng."))}</p>`
       + `<div class="rc-list">${listHtml}</div>${moreHtml}`
       + `</div>`;
   }
 
-  function handleActivate(target) {
+  function handleActivate(target, ev) {
+    const jmp = target.closest("button.ccp-num-btn[data-jump]");
+    if (jmp) { jumpToMessage(Number(jmp.dataset.jump)); return; }
+    if (target.closest("#ccpClearCsv") && typeof FinAttach !== "undefined") {
+      FinAttach.clear("ccp");
+      FinApp.note(T("Đã xoá toàn bộ CSV trong RAM."));
+      render();
+      return;
+    }
+    const rmCsv = target.closest("button.ccp-rm[data-rm-csv]");
+    if (rmCsv && typeof FinAttach !== "undefined") {
+      if (ev) ev.preventDefault();
+      FinAttach.remove("ccp", rmCsv.dataset.rmCsv);
+      render();
+      return;
+    }
     const df = target.closest("button.rc-diff-btn[data-diff]");
     if (df && typeof FinDiffMode !== "undefined") {
       const [ia, ib] = df.dataset.diff.split(",").map(Number);
@@ -134,7 +155,7 @@ const FinReconcileMode = (() => {
       el = ctx.el; tools = ctx.tools;
       el.setAttribute("data-i18n-skip", "");
       tools.setAttribute("data-i18n-skip", "");
-      el.addEventListener("click", e => handleActivate(e.target));
+      el.addEventListener("click", e => handleActivate(e.target, e));
       el.addEventListener("keydown", e => {
         if (e.key === "Enter" || e.key === " ") {
           const hit = e.target.closest(".st-kpi[data-f]");

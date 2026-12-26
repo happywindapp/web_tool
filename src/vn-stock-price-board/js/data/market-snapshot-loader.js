@@ -2,7 +2,7 @@
 const Market = (() => {
   const KEY = "web_tool.vn-stock-price-board.market.", RATIOS = ["MARKETCAP", "PRICE_TO_EARNINGS", "PRICE_TO_BOOK", "ROAE_TR_AVG5Q", "DIVIDEND_YIELD"];
   const CHUNK = 100, PARALLEL = 6;
-  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null;
+  let all = null, sectors = null, sectorsP = null, ratios = null, ratiosP = null, progress = null, order = {};
   const listeners = [];
 
   const cacheGet = k => { try { const c = JSON.parse(localStorage.getItem(KEY + k) || "null"); return c && c.day === QuoteModel.vnDate() ? c.v : null; } catch { return null; } };
@@ -35,6 +35,14 @@ const Market = (() => {
   }
 
   const sectorName = (code, lang) => { for (const l of [1, 2, 3]) { const s = sectors?.levels[l].find(x => x.code === code); if (s) return lang === "en" && s.en ? s.en : s.vi; } return code; };
+  const sectorOf = sym => sectors?.of.get(sym)?.[2] || "";
+  // Level 2 codes → position in alphabetical order of their names.
+  function sectorOrder(lang) {
+    if (order.for === sectors && order.lang === lang) return order.map;
+    const codes = (sectors?.levels[2] || []).map(x => [x.code, sectorName(x.code, lang)]).sort((a, b) => a[1].localeCompare(b[1], lang));
+    order = { for: sectors, lang, map: new Map(codes.map(([c], i) => [c, i])) };
+    return order.map;
+  }
   const sectorCodes = async code => { await sectorsLoad(); for (const l of [1, 2, 3]) { const s = sectors.levels[l].find(x => x.code === code); if (s) return s.codes.slice().sort(); } return []; };
 
   // sym → { mcap, pe, pb, roe, dy } for the given tickers, fetched in chunks with a small worker pool; onStep(done, total).
@@ -77,6 +85,6 @@ const Market = (() => {
     })().catch(e => { ratiosP = null; progress = null; throw e; }).finally(() => listeners.forEach(f => f()));
   }
 
-  return { allSymbols, sectorsLoad, sectorName, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, ratios: () => ratios, progress: () => progress,
+  return { allSymbols, sectorsLoad, sectorName, sectorOf, sectorOrder, sectorCodes, ratiosFor, ratiosAll, sectors: () => sectors, ratios: () => ratios, progress: () => progress,
     onChange: f => listeners.push(f) };
 })();

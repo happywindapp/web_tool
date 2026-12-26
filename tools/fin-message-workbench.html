@@ -316,6 +316,32 @@
   .rc-q { width:16em; max-width:45vw; }
   .rc-lat { font-size:calc(11.5px * var(--ui-k, 1)); font-family:Consolas, "Cascadia Mono", monospace; }
   .rc-diff-btn { font-size:calc(11.5px * var(--ui-k, 1)); padding:1px 6px; }
+  /* CCP daily margin panel + attached CSV tables */
+  .ccp-margin-panel { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .ccp-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .ccp-head h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); }
+  .ccp-ram-note { font-size:calc(11.5px * var(--ui-k, 1)); }
+  .ccp-clear-btn { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
+  .ccp-note { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
+  .ccp-tbl-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:6px; }
+  table.ccp-day-tbl th, table.ccp-day-tbl td, table.ccp-csv-tbl th, table.ccp-csv-tbl td { white-space:nowrap; }
+  .ccp-cell { vertical-align:top; }
+  .ccp-num-btn { padding:1px 6px; min-height:0; font:calc(12px * var(--ui-k, 1))/1.3 Consolas, "Cascadia Mono", monospace; border-radius:4px; border:1px solid var(--line); background:var(--gut); color:var(--acc); font-weight:600; cursor:pointer; }
+  .ccp-num-btn:hover { border-color:var(--acc); background:var(--hover); }
+  .ccp-chip { display:inline-block; margin-left:4px; padding:0 5px; border-radius:8px; font-size:calc(11px * var(--ui-k, 1)); border:1px solid var(--line); background:var(--gut); color:var(--ink); vertical-align:middle; }
+  .ccp-chip.ccp-warn { color:var(--warn); border-color:color-mix(in srgb, var(--warn) 55%, var(--line)); }
+  .ccp-chip.ccp-hint { color:var(--tn); border-color:color-mix(in srgb, var(--tn) 45%, var(--line)); }
+  .ccp-files { display:flex; flex-direction:column; gap:6px; }
+  details.ccp-file { border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--gut); }
+  details.ccp-file summary { cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .ccp-fname { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }
+  .ccp-fmeta { margin:6px 0; font-size:calc(12px * var(--ui-k, 1)); display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .ccp-match { font-weight:600; }
+  .ccp-rm { margin-left:auto; padding:0 6px; min-height:0; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--muted); font-weight:700; cursor:pointer; }
+  .ccp-rm:hover { color:var(--bad); border-color:var(--bad); }
+  table.ccp-csv-tbl tr.lv-error { background:color-mix(in srgb, var(--bad) 14%, transparent); }
+  table.ccp-csv-tbl tr.lv-warn { background:color-mix(in srgb, var(--warn) 14%, transparent); }
+  .ccp-empty { text-align:center; }
   .cm-fault { max-width:15em; }
   .ref-root { display:flex; flex-direction:column; height:100%; padding:10px 14px; gap:10px; overflow:auto; box-sizing:border-box; }
   .ref-cat-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -520,7 +546,7 @@
 </header>
 <div class="toolbar">
   <span class="read-tools">
-  <label class="btn" title="Mở 1 hay nhiều file .fin hoặc .zip (hoặc kéo-thả vào trang); mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out,.zip"></label>
+  <label class="btn" title="Mở 1 hay nhiều file .fin, .zip hoặc .csv (CCP) — hoặc kéo-thả vào trang; mỗi file có 1 dòng chia // tên file">📂 Mở file…<input type="file" id="file" multiple accept=".fin,.txt,.ack,.nak,.out,.zip"></label>
   <span class="folder-grp">
     <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
     <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
@@ -1093,6 +1119,57 @@ I18n.add({
   "Bị từ chối": "Rejected",
   "Lệch đối soát ở {fields}": "Reconciliation mismatch on {fields}",
   "Bond — lệch giá trị đối soát (544 sai số lượng so với 518)": "Bond — value mismatch (544 quantity differs from 518)",
+});
+// English UI strings for Phase 05 (CCP margin CSV parsing, RAM store, margin-by-day table, neutral :32A: comparison, 903<->911 hint).
+I18n.add({
+  "File CSV vượt trần 5 MB": "CSV file exceeds 5 MB limit",
+  "Dòng {line}: số cột không khớp (có {got}, cần {want})": "Line {line}: column count mismatch (got {got}, expected {want})",
+  "Dòng {line}: ô {col} bị trống": "Line {line}: cell {col} is empty",
+  "Dòng {line}: ô {col} không phải số": "Line {line}: cell {col} is not a number",
+  "Dòng {line}: NVKQ_T1 + NVKQ_T khác TONG_NVKQ": "Line {line}: NVKQ_T1 + NVKQ_T differs from TONG_NVKQ",
+  "Dòng {line}: SO_DU_DAU_NGAY + PS_TANG − PS_GIAM khác SO_DU_CUOI_NGAY": "Line {line}: SO_DU_DAU_NGAY + PS_TANG − PS_GIAM differs from SO_DU_CUOI_NGAY",
+  "khớp theo tổng": "matches total",
+  "khớp theo tổng và dòng": "matches total and row",
+  "khớp theo dòng {acct}": "matches row {acct}",
+  "chưa thấy điện tương ứng trong dữ liệu đã nạp": "matching message not seen in loaded data",
+  "không khớp cách nào": "matches neither total nor any row",
+  "Bấm để xem điện #{n}": "Click to view message #{n}",
+  "chưa thấy CSV": "CSV not seen",
+  "chưa thấy CSV trong dữ liệu đã nạp": "CSV not seen in loaded data",
+  "đủ": "full",
+  "thiếu": "short",
+  "Gợi ý nối 903 ↔ 911 — không có tag nối, VSD chưa xác nhận": "Suggested 903 ↔ 911 link — no reference tag, unconfirmed by VSD",
+  "gợi ý": "hint",
+  "phạm vi toàn thành viên": "member-wide scope",
+  "CSV 913 — số dư cuối ngày": "CSV 913 — end-of-day balance",
+  "CSV 903 — nghĩa vụ ký quỹ": "CSV 903 — margin obligation",
+  "Nối điện #{n}": "Linked to message #{n}",
+  "{n} vấn đề": "{n} issues",
+  "0 lỗi dòng": "0 row issues",
+  "Kiểm tra": "Check",
+  "Bỏ file CSV này khỏi bộ nhớ RAM": "Remove this CSV file from RAM",
+  "{n} dòng": "{n} rows",
+  "Xoá toàn bộ file CSV trong RAM": "Clear all CSV files from RAM",
+  "Xoá CSV ({n})": "Clear CSV ({n})",
+  "Ngày": "Date",
+  "Tài khoản": "Account",
+  "903 Nghĩa vụ": "903 Obligation",
+  "911 Xác nhận": "911 Confirmation",
+  "910 Nộp": "910 Deposit",
+  "900 Rút": "900 Withdrawal",
+  "913 Số dư": "913 Balance",
+  "Chưa có điện ký quỹ (903/911/910/900/913) trong dữ liệu đã nạp.": "No margin messages (903/911/910/900/913) in loaded data.",
+  "Chưa có file CSV kèm theo — mở hoặc kéo-thả .csv (903 / 913) ở tab CCP. CSV chỉ giữ trong RAM, không lưu localStorage hay link chia sẻ.": "No CSV files attached — open or drop .csv (903 / 913) on the CCP tab. CSV stays in RAM only, never in localStorage or share links.",
+  "Ký quỹ theo ngày (CCP)": "Margin by day (CCP)",
+  "CSV chỉ ở RAM · không vào link / JSON / localStorage": "CSV in RAM only · excluded from links / JSON / localStorage",
+  "So sánh :32A: với CSV chỉ hiện cách nào khớp (không gắn mức lỗi). Liên kết 903 ↔ 911 chỉ là gợi ý, không tính vào trạng thái nhóm.": "Comparing :32A: with CSV only reports how it matches (no error severity). The 903 ↔ 911 link is a hint only and does not affect group status.",
+  "{n} file CSV không đi theo link.": "{n} CSV file(s) are not included in the link.",
+  "Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).": "Loaded {n} margin CSV file(s) (RAM only).",
+  "Bỏ qua {n} file CSV không nhận ra header.": "Skipped {n} CSV file(s) with unrecognized headers.",
+  "File CSV vượt trần 5 MB: {names}": "CSV file(s) exceed 5 MB limit: {names}",
+  "Đã xoá toàn bộ CSV trong RAM.": "Cleared all CSV files from RAM.",
+  "CCP — ký quỹ theo ngày kèm CSV (903 + CSV · 911 · 910 · 900 · 913)": "CCP — daily margin with CSV (903 + CSV · 911 · 910 · 900 · 913)",
+  "Mở 1 hay nhiều file .fin, .zip hoặc .csv (CCP) — hoặc kéo-thả vào trang; mỗi file có 1 dòng chia // tên file": "Open 1 or more .fin, .zip or .csv (CCP) files — or drag and drop onto the page; each file has a // filename divider",
 });
 // English translations for Group 1–4 enhancements (log extract, batch checks, detail actions, search help, totals, reference/telex lab, reconcile/stats/diff exports, compose QA).
 I18n.add({
@@ -3644,6 +3721,7 @@ const FinZip = (() => {
   const MAX_FILES = 5000;
   const MAX_BYTES = 50 * 1024 * 1024;
   const FIN_ENTRY = /\.(?:fin|txt|ack|nak|out)(\.|$)/i;
+  const FIN_CSV_ENTRY = /\.(?:fin|txt|ack|nak|out|csv)(\.|$)/i;
   const u16 = (v, o) => v.getUint16(o, true);
   const u32 = (v, o) => v.getUint32(o, true);
 
@@ -3702,6 +3780,7 @@ const FinZip = (() => {
     let skipped = 0, truncated = false, totalBytes = 0, pos = cdOffset;
     const errors = [];
 
+    const entryRe = opts.includeCsv ? FIN_CSV_ENTRY : FIN_ENTRY;
     for (let k = 0; k < totalEntries && pos + 46 <= cdOffset + cdSize; k++) {
       if (u32(view, pos) !== 0x02014B50) break;
       const method = u16(view, pos + 10);
@@ -3715,7 +3794,7 @@ const FinZip = (() => {
       pos += 46 + nameLen + extraLen + commentLen;
 
       if (!name || name.endsWith("/") || name.includes("__MACOSX/")) { skipped++; continue; }
-      if (!FIN_ENTRY.test(name)) { skipped++; continue; }
+      if (!entryRe.test(name)) { skipped++; continue; }
       if (files.length >= MAX_FILES || totalBytes + uncompSize > MAX_BYTES) { truncated = true; break; }
       if (localOff + 30 > bytes.length || u32(view, localOff) !== 0x04034B50) { errors.push(name); continue; }
 
@@ -3741,6 +3820,196 @@ const FinZip = (() => {
   }
 
   return { isZip, extract, MAX_FILES, MAX_BYTES };
+})();
+// Read-only parser for CCP margin CSV attachments (903 NVKQ, 913 EOD balance); detects type by header only, uses BigInt decimals.
+const FinCcpCsv = (() => {
+  const MAX_BYTES = 5 * 1024 * 1024;
+  const SCHEMA = {
+    "903": {
+      headers: ["MA_TVBT", "MA_NHLKTT", "SO_TK", "NVKQ_T1", "NVKQ_T", "TONG_NVKQ"],
+      numCols: ["NVKQ_T1", "NVKQ_T", "TONG_NVKQ"],
+      unverified: false,
+    },
+    "913": {
+      headers: ["MA_TVBT", "LOAI_TK", "SO_DU_DAU_NGAY", "PS_TANG", "PS_GIAM", "SO_DU_CUOI_NGAY"],
+      numCols: ["SO_DU_DAU_NGAY", "PS_TANG", "PS_GIAM", "SO_DU_CUOI_NGAY"],
+      unverified: true,
+    },
+  };
+
+  const baseName = n => String(n || "").split(/[\\/]/).pop() || "";
+  const refFromName = name => {
+    const m = /-([A-Za-z0-9]{6,16})-/.exec(baseName(name));
+    return m ? m[1] : "";
+  };
+
+  function byteLen(s) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(s).length;
+    let n = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      n += c < 0x80 ? 1 : c < 0x800 ? 2 : (c >= 0xD800 && c <= 0xDBFF ? (i++, 4) : 3);
+    }
+    return n;
+  }
+
+  // RFC 4180 single-line splitter (comma separator only; preserves quote escapes).
+  function splitLine(line) {
+    const out = [];
+    let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQ) {
+        if (ch === '"') {
+          if (line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = false;
+        } else cur += ch;
+      } else if (ch === '"') inQ = true;
+      else if (ch === ",") { out.push(cur); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  // Exact scaled decimal backed by BigInt (avoids IEEE-754 drift on large VND amounts).
+  function decParse(raw) {
+    const s = String(raw ?? "").trim();
+    if (!s) return { empty: true, ok: false };
+    const m = /^(-)?(\d+)(?:[.,](\d+))?$/.exec(s);
+    if (!m) return { empty: false, ok: false };
+    const sign = m[1] ? -1n : 1n;
+    const frac = m[3] || "";
+    const v = sign * BigInt(m[2] + frac);
+    return { empty: false, ok: true, v, scale: frac.length, raw: s };
+  }
+
+  function pow10(n) {
+    let r = 1n;
+    for (let i = 0; i < n; i++) r *= 10n;
+    return r;
+  }
+
+  function decAlign(a, b) {
+    const scale = Math.max(a.scale, b.scale);
+    return [a.v * pow10(scale - a.scale), b.v * pow10(scale - b.scale), scale];
+  }
+
+  function decAdd(a, b) {
+    const [va, vb, scale] = decAlign(a, b);
+    return { v: va + vb, scale, ok: true };
+  }
+
+  function decSub(a, b) {
+    const [va, vb, scale] = decAlign(a, b);
+    return { v: va - vb, scale, ok: true };
+  }
+
+  function decEq(a, b) {
+    if (!a || !b || !a.ok || !b.ok) return false;
+    const [va, vb] = decAlign(a, b);
+    return va === vb;
+  }
+
+  function decToString(d) {
+    if (!d || !d.ok) return "";
+    const neg = d.v < 0n;
+    const abs = (neg ? -d.v : d.v).toString();
+    if (!d.scale) return (neg ? "-" : "") + abs;
+    const pad = abs.padStart(d.scale + 1, "0");
+    const i = pad.length - d.scale;
+    const frac = pad.slice(i).replace(/0+$/, "");
+    return (neg ? "-" : "") + pad.slice(0, i) + (frac ? "." + frac : "");
+  }
+
+  function decToNumber(d) {
+    const s = decToString(d);
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function detectKind(cols) {
+    const norm = cols.map(c => c.trim().toUpperCase());
+    for (const [kind, spec] of Object.entries(SCHEMA)) {
+      if (norm.length === spec.headers.length && spec.headers.every((h, i) => norm[i] === h)) return kind;
+    }
+    return null;
+  }
+
+  function parse(name, text) {
+    const ref = refFromName(name);
+    const rawText = typeof text === "string" ? text : "";
+    if (byteLen(rawText) > MAX_BYTES) {
+      return {
+        kind: null, ref, headers: [], rows: [], tooLarge: true,
+        issues: [{ level: "error", line: 1, col: 1, ruleId: "ccp.csv-too-large", msg: "File CSV vượt trần 5 MB", params: {} }],
+      };
+    }
+    const clean = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
+    const lines = clean.split(/\r\n|\n|\r/);
+    let headIdx = 0;
+    while (headIdx < lines.length && !lines[headIdx].trim()) headIdx++;
+    if (headIdx >= lines.length) return { kind: null, ref, headers: [], rows: [], issues: [] };
+
+    const headCols = splitLine(lines[headIdx]).map(c => c.trim());
+    const kind = detectKind(headCols);
+    if (!kind) return { kind: null, ref, headers: headCols, rows: [], issues: [] };
+
+    const spec = SCHEMA[kind];
+    const rows = [], issues = [];
+
+    for (let i = headIdx + 1; i < lines.length; i++) {
+      const rawLine = lines[i];
+      if (!rawLine.trim()) continue;
+      const lineNo = i + 1;
+      const cols = splitLine(rawLine).map(c => c.trim());
+      const rowIssues = [];
+      const addIssue = (level, ruleId, msg, params = {}) => {
+        const it = { level, line: lineNo, col: 1, ruleId, msg, params };
+        rowIssues.push(it);
+        issues.push(it);
+      };
+
+      if (cols.length !== spec.headers.length) {
+        addIssue("error", "ccp.csv-cols", "Dòng {line}: số cột không khớp (có {got}, cần {want})", { line: lineNo, got: cols.length, want: spec.headers.length });
+      }
+
+      const values = {}, nums = {};
+      spec.headers.forEach((h, k) => { values[h] = k < cols.length ? cols[k] : ""; });
+      let allNumsOk = cols.length === spec.headers.length;
+      if (cols.length === spec.headers.length) {
+        for (const col of spec.numCols) {
+          const d = decParse(values[col]);
+          if (d.empty) {
+            allNumsOk = false;
+            addIssue("error", "ccp.csv-empty-num", "Dòng {line}: ô {col} bị trống", { line: lineNo, col });
+          } else if (!d.ok) {
+            allNumsOk = false;
+            addIssue("error", "ccp.csv-bad-num", "Dòng {line}: ô {col} không phải số", { line: lineNo, col });
+          } else nums[col] = d;
+        }
+      }
+
+      if (kind === "903" && allNumsOk) {
+        if (!decEq(decAdd(nums.NVKQ_T1, nums.NVKQ_T), nums.TONG_NVKQ)) {
+          addIssue("warn", "ccp.csv-903-sum", "Dòng {line}: NVKQ_T1 + NVKQ_T khác TONG_NVKQ", { line: lineNo });
+        }
+      } else if (kind === "913" && allNumsOk) {
+        const calc = decSub(decAdd(nums.SO_DU_DAU_NGAY, nums.PS_TANG), nums.PS_GIAM);
+        if (!decEq(calc, nums.SO_DU_CUOI_NGAY)) {
+          addIssue("warn", "ccp.csv-913-balance", "Dòng {line}: SO_DU_DAU_NGAY + PS_TANG − PS_GIAM khác SO_DU_CUOI_NGAY", { line: lineNo });
+        }
+      }
+
+      rows.push({ line: lineNo, values, nums, allNumsOk, issues: rowIssues });
+    }
+
+    return { kind, ref, headers: spec.headers, rows, issues, unverified: spec.unverified };
+  }
+
+  const isCsvName = name => /\.csv$/i.test(String(name || ""));
+
+  return { MAX_BYTES, SCHEMA, isCsvName, refFromName, parse, decParse, decAdd, decSub, decEq, decToString, decToNumber };
 })();
 // Cuts a .fin file / pasted text into raw messages (block spans + offsets) and scans text hygiene; never rewrites the input.
 const FinSplit = (() => {
@@ -7433,6 +7702,313 @@ const FinTotals = (() => {
 
   return { compute };
 })();
+// Pure CCP margin reconciliation (903, 911 hint, 910, 900, 913 + in-memory CSV attachments); no DOM, N2 reported neutrally without error severity.
+const FinCcpMargin = (() => {
+  const VSD_BICS = new Set(["VSDSVN01", "VSDSVN02", "VSDSVN03", "VSDSVN18", "VSDCCP68"]);
+  const pad = (n, w) => String(n).padStart(w, "0");
+
+  const field = (m, tag, qual) => (m && m.fields || []).find(f => f.tag === tag && (qual === undefined || f.qual === qual));
+  const val = (m, tag, qual) => { const f = field(m, tag, qual); return f ? f.text.trim() : ""; };
+
+  function normDate(s) {
+    const t = String(s || "").trim();
+    if (/^\d{8}/.test(t)) return `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`;
+    if (/^\d{6}$/.test(t)) return `20${t.slice(0, 2)}-${t.slice(2, 4)}-${t.slice(4, 6)}`;
+    return "";
+  }
+
+  function parse32A(m) {
+    const f = field(m, "32A");
+    if (!f) return { date: "", ccy: "", amount: null };
+    const sub = f.subfields || [];
+    if (sub.length >= 3) {
+      return { date: normDate(sub[0]), ccy: sub[1], amount: FinCcpCsv.decParse(sub[2].replace(/,$/, "")) };
+    }
+    const r = /^(\d{6})([A-Z]{3})([\d,.-]+)$/.exec(f.text.trim());
+    return r ? { date: normDate(r[1]), ccy: r[2], amount: FinCcpCsv.decParse(r[3].replace(/,$/, "")) } : { date: "", ccy: "", amount: null };
+  }
+
+  const baseAccount = acc => {
+    const parts = String(acc || "").trim().toUpperCase().split(".").filter(Boolean);
+    if (parts.length >= 2) return `${parts[0]}.${parts[1]}`;
+    return parts[0] || "";
+  };
+
+  function createMasker(enabled) {
+    if (!enabled) {
+      return {
+        bic: s => s,
+        acct: s => s,
+        code: s => s,
+        ref: s => s,
+        file: s => s,
+      };
+    }
+    const bics = new Map(), accts = new Map(), codes = new Map(), refs = new Map(), files = new Map();
+    const mapToken = (map, key, make) => {
+      const k = String(key || "").trim();
+      if (!k) return "";
+      if (!map.has(k)) map.set(k, make(map.size + 1));
+      return map.get(k);
+    };
+    const maskBic = b => {
+      const up = String(b || "").trim().toUpperCase();
+      if (!up || VSD_BICS.has(up.slice(0, 8)) || up.startsWith("VSDDEM")) return up;
+      return mapToken(bics, up.slice(0, 8), n => n === 1 ? "VSDDEMXX" : `VSDDEM${pad(n - 1, 2)}`);
+    };
+    const maskAcct = s => {
+      const t = String(s || "").trim();
+      if (!t) return "";
+      const parts = t.split(".");
+      const b = /^[A-Z]{6}[A-Z0-9]{2}/.test(parts[0]) ? maskBic(parts[0]) : mapToken(accts, parts[0], n => `ACC${pad(n, 4)}`);
+      if (parts.length === 1) return b;
+      const type = parts[1];
+      if (parts.length === 2) return `${b}.${type}`;
+      const tail = parts.slice(2).join(".");
+      return `${b}.${type}.${mapToken(accts, tail, n => `ACC${pad(n, 4)}`)}`;
+    };
+    return {
+      bic: maskBic,
+      acct: maskAcct,
+      code: s => mapToken(codes, s, n => `MEM${pad(n, 2)}`),
+      ref: s => mapToken(refs, s, n => `REF${pad(n, 4)}`),
+      file: name => mapToken(files, name, n => `CCP-CSV-${pad(n, 2)}.csv`),
+    };
+  }
+
+  function extractMsgInfo(msgs) {
+    const out = { m903: [], m911: [], m910: [], m900: [], m913: [] };
+    for (let i = 0; i < (msgs || []).length; i++) {
+      const m = msgs[i];
+      if (!m || m.kind === "ack") continue;
+      // Skip ACK echoes so each business message appears once in the day table.
+      if (m.ackIndex >= 0) continue;
+      const idr = FinIdentify.identify(m, "ccp");
+      const id = idr && idr.type ? idr.type.id : "";
+      if (id === "ccp.mt598.903") {
+        const a32 = parse32A(m);
+        const date = normDate(val(m, "98A", "PREP")) || a32.date;
+        out.m903.push({ msgIndex: i, ref: val(m, "20"), date, account: val(m, "59"), baseAccount: baseAccount(val(m, "59")), amount: a32.amount && a32.amount.ok ? a32.amount : null, ccy: a32.ccy || "VND" });
+      } else if (id === "ccp.mt598.911") {
+        const spro = val(m, "70E", "SPRO").split(/\r?\n/).map(s => s.trim());
+        const amt = FinCcpCsv.decParse(spro[3] || "");
+        out.m911.push({
+          msgIndex: i, ref: val(m, "20"),
+          date: normDate(spro[1]) || normDate(val(m, "98A", "PREP")),
+          account: spro[2] || "", baseAccount: baseAccount(spro[2] || ""),
+          amount: amt.ok ? amt : null, ccy: "VND", flag: spro[4] || "",
+        });
+      } else if (id === "ccp.mt910.margdepo") {
+        const a32 = parse32A(m);
+        out.m910.push({ msgIndex: i, ref: val(m, "20"), date: a32.date, account: val(m, "25"), baseAccount: baseAccount(val(m, "25")), amount: a32.amount && a32.amount.ok ? a32.amount : null, ccy: a32.ccy || "VND" });
+      } else if (id === "ccp.mt900.margwith") {
+        const a32 = parse32A(m);
+        out.m900.push({ msgIndex: i, ref: val(m, "20"), date: a32.date, account: val(m, "25"), baseAccount: baseAccount(val(m, "25")), amount: a32.amount && a32.amount.ok ? a32.amount : null, ccy: a32.ccy || "VND" });
+      } else if (id === "ccp.mt598.913") {
+        const a32 = parse32A(m);
+        const date = normDate(val(m, "98A", "PREP")) || a32.date;
+        out.m913.push({ msgIndex: i, ref: val(m, "20"), date, account: val(m, "59"), baseAccount: baseAccount(val(m, "59")), amount: a32.amount && a32.amount.ok ? a32.amount : null, ccy: a32.ccy || "VND" });
+      }
+    }
+    return out;
+  }
+
+  function sumCol(rows, col) {
+    let total = null, complete = rows.length > 0;
+    for (const r of rows) {
+      const d = r.nums && r.nums[col];
+      if (!d || !d.ok) { complete = false; continue; }
+      total = total ? FinCcpCsv.decAdd(total, d) : d;
+    }
+    return complete ? total : null;
+  }
+
+  // N2: neutrally report whether :32A: matches CSV sum, a single row, both, or neither — never assign an error/warn level.
+  function compare32A(msgAmt, parsed, col, acctCol) {
+    const sum = sumCol(parsed.rows, col);
+    if (!msgAmt || !msgAmt.ok) return { matchMode: "none", sum: sum ? FinCcpCsv.decToString(sum) : "", amt32a: "", matchedAccounts: [], matchedLines: [] };
+    const sumMatch = !!(sum && FinCcpCsv.decEq(msgAmt, sum));
+    const rowHits = parsed.rows.filter(r => r.nums && r.nums[col] && FinCcpCsv.decEq(msgAmt, r.nums[col]));
+    const matchedAccounts = rowHits.map(r => r.values[acctCol] || "");
+    const matchedLines = rowHits.map(r => r.line);
+    const matchMode = sumMatch && rowHits.length ? "both" : sumMatch ? "sum" : rowHits.length ? "row" : "none";
+    return {
+      matchMode,
+      sum: sum ? FinCcpCsv.decToString(sum) : "",
+      amt32a: FinCcpCsv.decToString(msgAmt),
+      matchedAccounts,
+      matchedLines,
+    };
+  }
+
+  function build(msgs, attachments, opts = {}) {
+    const mask = createMasker(!!opts.masked);
+    const info = extractMsgInfo(msgs);
+    const m903ByRef = new Map(info.m903.filter(x => x.ref).map(x => [x.ref, x]));
+    const m913ByRef = new Map(info.m913.filter(x => x.ref).map(x => [x.ref, x]));
+
+    const files = [];
+    const csvBy903 = new Map();
+    const csvBy913 = new Map();
+
+    const parsedAtts = [];
+    for (const att of attachments || []) {
+      const parsed = att.parsed || FinCcpCsv.parse(att.name, att.text);
+      if (parsed && parsed.kind) parsedAtts.push({ att, parsed });
+    }
+
+    for (const { att, parsed } of parsedAtts) {
+      const is913 = parsed.kind === "913";
+      const target = is913 ? m913ByRef.get(parsed.ref) : m903ByRef.get(parsed.ref);
+      const col = is913 ? "SO_DU_CUOI_NGAY" : "TONG_NVKQ";
+      const acctCol = is913 ? "LOAI_TK" : "SO_TK";
+      const cmp = target ? compare32A(target.amount, parsed, col, acctCol) : { matchMode: "unlinked", sum: sumCol(parsed.rows, col) ? FinCcpCsv.decToString(sumCol(parsed.rows, col)) : "", amt32a: "", matchedAccounts: [], matchedLines: [] };
+      const sumIssues = parsed.issues.filter(x => x.ruleId === "ccp.csv-903-sum" || x.ruleId === "ccp.csv-913-balance").length;
+      const maskedRows = parsed.rows.map(r => {
+        const values = { ...r.values };
+        if (opts.masked) {
+          if ("MA_TVBT" in values) values.MA_TVBT = mask.code(values.MA_TVBT);
+          if ("MA_NHLKTT" in values && values.MA_NHLKTT) values.MA_NHLKTT = mask.code(values.MA_NHLKTT);
+          if ("SO_TK" in values) values.SO_TK = mask.acct(values.SO_TK);
+        }
+        return { line: r.line, values, issues: r.issues };
+      });
+      const rec = {
+        name: mask.file(att.name),
+        rawName: opts.masked ? "" : att.name,
+        kind: parsed.kind,
+        ref: mask.ref(parsed.ref),
+        msgIndex: target ? target.msgIndex : -1,
+        headers: parsed.headers,
+        rows: maskedRows,
+        rowCount: parsed.rows.length,
+        issues: parsed.issues,
+        issueCount: parsed.issues.length,
+        isUnverified: is913,
+        checks: {
+          ...cmp,
+          matchedAccounts: cmp.matchedAccounts.map(a => (is913 ? a : mask.acct(a))),
+          rowIssueCount: parsed.issues.length,
+          sumIssueCount: sumIssues,
+          isUnverified: is913,
+        },
+      };
+      files.push(rec);
+      if (target) {
+        const bucket = is913 ? csvBy913 : csvBy903;
+        if (!bucket.has(target.msgIndex)) bucket.set(target.msgIndex, []);
+        bucket.get(target.msgIndex).push(rec);
+      }
+    }
+
+    // Hint-only links: 903 ↔ 911 (date + baseAccount + amount; no SWIFT tag links them).
+    const links = [];
+    const hint911ByIdx = new Map();
+    for (const m911 of info.m911) {
+      let best = null;
+      for (const m903 of info.m903) {
+        const sameDate = !!(m911.date && m903.date && m911.date === m903.date);
+        const sameAcct = !!(m911.baseAccount && m903.baseAccount && m911.baseAccount === m903.baseAccount);
+        const sameAmt = !!(m911.amount && m903.amount && FinCcpCsv.decEq(m911.amount, m903.amount));
+        if (sameDate && sameAcct && sameAmt) { best = { from903: m903.msgIndex, to911: m911.msgIndex, basis: "exact", hint: true }; break; }
+        if (sameDate && sameAcct && m911.amount && csvBy903.has(m903.msgIndex)) {
+          const hitCsv = parsedAtts.some(({ parsed }) =>
+            parsed.kind === "903" && parsed.ref === m903.ref &&
+            parsed.rows.some(r => baseAccount(r.values.SO_TK) === m911.baseAccount && r.nums.TONG_NVKQ && FinCcpCsv.decEq(r.nums.TONG_NVKQ, m911.amount))
+          );
+          if (hitCsv && !best) best = { from903: m903.msgIndex, to911: m911.msgIndex, basis: "csv-row", hint: true };
+        }
+      }
+      if (best) { links.push(best); hint911ByIdx.set(m911.msgIndex, best); }
+    }
+
+    // Group into the "Ký quỹ theo ngày" table keyed by (date, baseAccount).
+    const dayMap = new Map();
+    const ensure = (date, rawAcct) => {
+      const k = `${date}|${rawAcct}`;
+      if (!dayMap.has(k)) {
+        dayMap.set(k, {
+          date,
+          rawAccount: rawAcct,
+          account: mask.acct(rawAcct),
+          obligation: [],
+          confirmed: [],
+          deposited: [],
+          withdrawn: [],
+          closing: [],
+        });
+      }
+      return dayMap.get(k);
+    };
+
+    const itemOf = (x, extra = {}) => ({
+      msgIndex: x.msgIndex,
+      ref: mask.ref(x.ref),
+      amount: x.amount ? FinCcpCsv.decToString(x.amount) : "",
+      ccy: x.ccy || "VND",
+      ...extra,
+    });
+
+    for (const x of info.m903) {
+      const att = csvBy903.get(x.msgIndex) || [];
+      ensure(x.date, x.baseAccount).obligation.push(itemOf(x, {
+        hasCsv: att.length > 0,
+        matchMode: att[0] ? att[0].checks.matchMode : "",
+        issueCount: att.reduce((a, f) => a + f.issueCount, 0),
+      }));
+    }
+    for (const x of info.m911) {
+      const lnk = hint911ByIdx.get(x.msgIndex);
+      ensure(x.date, x.baseAccount).confirmed.push(itemOf(x, {
+        flag: x.flag,
+        hint: !!lnk,
+        suggestedFrom903: lnk ? lnk.from903 : -1,
+        basis: lnk ? lnk.basis : "",
+      }));
+    }
+    for (const x of info.m910) ensure(x.date, x.baseAccount).deposited.push(itemOf(x));
+    for (const x of info.m900) ensure(x.date, x.baseAccount).withdrawn.push(itemOf(x));
+
+    for (const x of info.m913) {
+      const att = csvBy913.get(x.msgIndex) || [];
+      const item = itemOf(x, {
+        hasCsv: att.length > 0,
+        unverified: true,
+        matchMode: att[0] ? att[0].checks.matchMode : "",
+        scope: mask.acct(x.baseAccount),
+      });
+      // Attach member-level 913 onto matching day account rows when no typed row exists yet; otherwise create its own row.
+      const sameDayRows = [...dayMap.values()].filter(d => d.date === x.date && (!x.baseAccount || d.rawAccount === x.baseAccount || d.rawAccount.startsWith(x.baseAccount + ".")));
+      if (sameDayRows.length) sameDayRows.forEach(d => d.closing.push({ ...item, memberScope: !x.baseAccount.includes(".") }));
+      else ensure(x.date, x.baseAccount).closing.push(item);
+    }
+
+    const days = [...dayMap.values()]
+      .sort((a, b) => a.date.localeCompare(b.date) || a.account.localeCompare(b.account))
+      .map(({ rawAccount, ...rest }) => rest);
+
+    const linked903 = files.filter(f => f.kind === "903" && f.msgIndex >= 0).length;
+    const linked913 = files.filter(f => f.kind === "913" && f.msgIndex >= 0).length;
+
+    return {
+      days,
+      files,
+      links,
+      stats: {
+        totalFiles: files.length,
+        linked903,
+        linked913,
+        unlinkedFiles: files.filter(f => f.msgIndex < 0).length,
+        hintLinks: links.length,
+        issueCount: files.reduce((a, f) => a + f.issueCount, 0),
+        m903Count: info.m903.length,
+        m913Count: info.m913.length,
+      },
+    };
+  }
+
+  return { build, baseAccount };
+})();
 // Bond (VSDSVN01) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, bond DEMB2601.
 const BondSamples = (() => {
   const B5 = "-}{5:{MAC:00000000}{CHK:000000000000}{TNG:}}";
@@ -7600,7 +8176,37 @@ const CcpSamples = (() => {
     b: [inHead("900"), ":20:2026010200008", ":21:2026010200007", ":25:VSDDEMXX.CM", ":32A:260102VND200000000,", ":52A:VSDDEMXX", ":72:MARGWITH", B5].join("\n"),
   });
 
-  return { chain, broken, diff };
+  // Full margin cycle of one day (903 + CSV, 911 hint, 910 deposit, 900 withdrawal, 913 EOD balance) using fake member VSDDEMXX.
+  const marginCsv = () => ({
+    text: [
+      "// O598_2026010500001.fin",
+      inHead("598"), ":20:2026010500001", ":12:903", ":77E:OBLINOTICE", ":16R:GENL", ":23G:MREE", ":98A::PREP//20260105", ":32A:260105VND500000000,",
+      ":52A:VSDCCP68", ":59:VSDDEMXX.CM.DEM", ":16S:GENL", B5,
+      "// I598_2026010500002.fin",
+      "{1:F01VSDDEMXXAXXX0000000001}{2:I598VSDCCP68XXXXN}{4:",
+      ":20:2026010500002", ":12:911", ":77E:MARGHOLD", ":16R:GENL", ":23G:NEWM", ":98A::PREP//20260105",
+      ":70E::SPRO//20260106", "20260105", "VSDDEMXX.CM", "500000000", "1", "DA NOP DU KI QUY", ":16S:GENL", B5,
+      "// O910_2026010500003.fin",
+      inHead("910"), ":20:2026010500003", ":21:2026010500003", ":25:VSDDEMXX.CM", ":32A:260105VND500000000,", ":52A:VSDDEMXX", ":72:MARGDEPO//VSDDEMXX", B5,
+      "// O900_2026010500004.fin",
+      inHead("900"), ":20:2026010500004", ":21:2026010500004", ":25:VSDDEMXX.CM", ":32A:260105VND100000000,", ":52A:VSDDEMXX", ":72:MARGWITH", B5,
+      "// O598_2026010500005.fin",
+      inHead("598"), ":20:2026010500005", ":12:913", ":77E:MARGBAL", ":16R:GENL", ":23G:NEWM", ":98A::PREP//20260105", ":32A:260105VND400000000,",
+      ":52A:VSDCCP68", ":59:VSDDEMXX", ":16S:GENL", B5,
+    ].join("\n"),
+    files: [
+      {
+        name: "VSDDEMXX-2026010500001-.csv",
+        text: [
+          "MA_TVBT,MA_NHLKTT,SO_TK,NVKQ_T1,NVKQ_T,TONG_NVKQ",
+          "DEM01,BANK01,VSDDEMXX.CM.DEM,200000000,150000000,350000000",
+          "DEM01,BANK01,VSDDEMXX.PM.DEM,100000000,50000000,150000000",
+        ].join("\n"),
+      },
+    ],
+  });
+
+  return { chain, broken, diff, marginCsv };
 })();
 // Sample picker + ?demo=<key>: each sample belongs to one project tab; names are translated, contents are fixed fake data in English.
 const FinDemos = (() => {
@@ -7615,10 +8221,12 @@ const FinDemos = (() => {
     "ccp-chain": { tab: "ccp", name: "CCP — nghĩa vụ ký quỹ → nộp → rút → từ chối (903 · 910 · 900 · 198)", make: () => CcpSamples.chain() },
     "ccp-broken": { tab: "ccp", name: "CCP — điện lỗi (thiếu block 2, chữ trước tag, NAK, block lặp)", make: () => CcpSamples.broken() },
     "ccp-diff": { tab: "ccp", mode: "diff", name: "CCP — so sánh MT910 (nộp ký quỹ) ↔ MT900 (rút ký quỹ)", makePair: () => CcpSamples.diff() },
+    "ccp-margin-csv": { tab: "ccp", mode: "reconcile", name: "CCP — ký quỹ theo ngày kèm CSV (903 + CSV · 911 · 910 · 900 · 913)", make: () => CcpSamples.marginCsv().text, makeFiles: () => CcpSamples.marginCsv().files },
   };
-  const cache = {}, pairCache = {};
+  const cache = {}, pairCache = {}, filesCache = {};
   const has = key => Object.hasOwn(list, key);
   const pair = key => (has(key) && list[key].makePair ? (pairCache[key] ??= list[key].makePair()) : null);
+  const files = key => (has(key) && list[key].makeFiles ? (filesCache[key] ??= list[key].makeFiles()) : []);
   const text = key => {
     if (!has(key)) return null;
     if (cache[key] === undefined) {
@@ -7630,7 +8238,7 @@ const FinDemos = (() => {
   const isSample = s => Object.keys(list).some(k => text(k) === s);
   const isDiffSample = (a, b) => Object.keys(list).some(k => { const p = pair(k); return p && p.a === a && p.b === b; });
   return {
-    keys: Object.keys(list), has, text, pair, isSample, isDiffSample,
+    keys: Object.keys(list), has, text, pair, files, isSample, isDiffSample,
     mode: k => (has(k) && list[k].mode) || "read",
     name: k => list[k].name,
     tab: k => list[k].tab,
@@ -7692,6 +8300,73 @@ const FinTabs = (() => {
   }
 
   return { init, go, render, draft, saveDraft, label };
+})();
+// In-memory-only CCP CSV attachment store (per tab, never written to localStorage, IndexedDB, share links, or JSON exports).
+const FinAttach = (() => {
+  const byTab = new Map();
+  const isAllowed = tab => tab === "ccp";
+
+  function normalize(entry) {
+    const parsed = entry.parsed || FinCcpCsv.parse(entry.name, entry.text);
+    return { name: entry.name, text: entry.text, parsed };
+  }
+
+  function set(tab, items) {
+    if (!isAllowed(tab)) return [];
+    const next = [];
+    const seen = new Map();
+    for (const raw of items || []) {
+      const it = normalize(raw);
+      if (!it.parsed.kind) continue;
+      if (seen.has(it.name)) next[seen.get(it.name)] = it;
+      else { seen.set(it.name, next.length); next.push(it); }
+    }
+    byTab.set(tab, next);
+    return next.slice();
+  }
+
+  function add(tab, items) {
+    if (!isAllowed(tab)) return [];
+    const cur = (byTab.get(tab) || []).slice();
+    const seen = new Map(cur.map((x, i) => [x.name, i]));
+    for (const raw of items || []) {
+      const it = normalize(raw);
+      if (!it.parsed.kind) continue;
+      if (seen.has(it.name)) cur[seen.get(it.name)] = it;
+      else { seen.set(it.name, cur.length); cur.push(it); }
+    }
+    byTab.set(tab, cur);
+    return cur.slice();
+  }
+
+  function remove(tab, name) {
+    if (!isAllowed(tab)) return;
+    byTab.set(tab, (byTab.get(tab) || []).filter(x => x.name !== name));
+  }
+
+  function clear(tab) {
+    byTab.delete(tab);
+  }
+
+  const list = tab => (isAllowed(tab) ? (byTab.get(tab) || []).slice() : []);
+  const count = tab => (isAllowed(tab) ? (byTab.get(tab) || []).length : 0);
+
+  // Separates recognized CCP CSVs from .fin entries; Bond/Carbon leave all entries untouched.
+  function splitEntries(entries, tab) {
+    if (!isAllowed(tab)) return { finEntries: entries.slice(), csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+    const finEntries = [], csvItems = [], oversizedCsv = [];
+    let ignoredCsv = 0;
+    for (const e of entries) {
+      if (!FinCcpCsv.isCsvName(e.name)) { finEntries.push(e); continue; }
+      const parsed = FinCcpCsv.parse(e.name, e.text);
+      if (parsed.tooLarge) oversizedCsv.push(e.name);
+      else if (!parsed.kind) ignoredCsv++;
+      else csvItems.push({ name: e.name, text: e.text, parsed });
+    }
+    return { finEntries, csvItems, ignoredCsv, oversizedCsv };
+  }
+
+  return { set, add, remove, clear, list, count, splitEntries };
 })();
 // FinMessage + FinValidate.check result ⇒ one row of the message list (no DOM): I/O, MT, catalog type, reference, date, security, quantity/amount, issue counts; CSV / JSON export shapes.
 const FinRows = (() => {
@@ -7925,12 +8600,12 @@ const FinInput = (() => {
   const decodeUtf8 = buf => new TextDecoder("utf-8", { ignoreBOM: true }).decode(buf);
 
   // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it; .zip archives are unpacked read-only in memory.
-  const readOne = f => new Promise(res => {
+  const readOne = (f, includeCsv) => new Promise(res => {
     const r = new FileReader();
     r.onload = async () => {
       if (typeof FinZip !== "undefined" && (/\.zip$/i.test(f.name) || FinZip.isZip(r.result))) {
         try {
-          const z = await FinZip.extract(r.result);
+          const z = await FinZip.extract(r.result, { includeCsv });
           const items = z.files.map(e => ({ name: `${f.name}/${e.name}`, text: decodeUtf8(e.bytes) }));
           return res({ zip: f.name, items, errors: z.errors, truncated: z.truncated });
         } catch {
@@ -7943,9 +8618,10 @@ const FinInput = (() => {
     r.readAsArrayBuffer(f);
   });
 
-  // onFiles(joinedText, okNames, failedNames)
-  async function readAll(list, onFiles) {
-    const got = await Promise.all([...list].map(readOne));
+  // onFiles(joinedText, okNames, failedNames, csvMeta) — .csv is split only on the CCP tab so Bond/Carbon behave unchanged.
+  async function readAll(list, onFiles, tab = "") {
+    const includeCsv = tab === "ccp";
+    const got = await Promise.all([...list].map(f => readOne(f, includeCsv)));
     const ok = [], bad = [];
     for (const g of got) {
       if (g.items) {
@@ -7955,7 +8631,10 @@ const FinInput = (() => {
       } else if (g.text !== null) ok.push(g);
       else bad.push(g.name);
     }
-    onFiles(join(ok), ok.map(f => f.name), bad);
+    const split = typeof FinAttach !== "undefined"
+      ? FinAttach.splitEntries(ok, tab)
+      : { finEntries: ok, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+    onFiles(split.finEntries.length ? join(split.finEntries) : "", split.finEntries.map(f => f.name), bad, split);
   }
 
   function init(deps) {
@@ -7963,14 +8642,15 @@ const FinInput = (() => {
     showInv = FinStore.get("showInvisible", false) === true;
     syncInvBtn();
     if ($("invBtn")) $("invBtn").onclick = () => setInvisible(!showInv);
+    const getTab = () => (deps.tab ? deps.tab() : "");
     ta.addEventListener("scroll", sync);
     ta.addEventListener("input", plain);
-    $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles); };
+    $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles, getTab()); };
     const body = document.body;
     const files = e => e.dataTransfer && e.dataTransfer.types.includes("Files");
     body.addEventListener("dragover", e => { if (!files(e)) return; e.preventDefault(); body.classList.add("drop"); });
     body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
-    body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
+    body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles, getTab()); });
   }
 
   return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, decodeUtf8, setInvisible, showInvisible: () => showInv };
@@ -7978,7 +8658,8 @@ const FinInput = (() => {
 // Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; batched via setTimeout with soft limits.
 const FinFolder = (() => {
   const DB_NAME = "web_tool.fin-message-workbench.folders", STORE = "recent", MAX_RECENT = 5;
-  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i;
+  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i, IS_CSV = /\.csv$/i;
+  const matchFile = (name, tab) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name));
   const perTab = new Map();
   let app = null, pop = null, busy = false, hasFsa = false, hasWebkit = false;
   const esc = s => Dom.esc(s), tick = () => new Promise(r => setTimeout(r, 0));
@@ -8047,12 +8728,12 @@ const FinFolder = (() => {
     } catch { return true; }
   }
 
-  async function walkHandle(dir, prefix, out, guard) {
+  async function walkHandle(dir, prefix, out, guard, tab) {
     for await (const [name, entry] of dir.entries()) {
       if (guard.stopped) return;
       const rel = prefix ? `${prefix}/${name}` : name;
-      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard);
-      else if (entry.kind === "file" && IS_FIN.test(name)) {
+      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard, tab);
+      else if (entry.kind === "file" && matchFile(name, tab)) {
         out.push({ rel, getFile: () => entry.getFile() });
         if (out.length >= guard.maxFiles && !askSoft(guard)) return;
       }
@@ -8086,12 +8767,17 @@ const FinFolder = (() => {
     return { files, failed, nextCache, added, changed, removed };
   }
 
-  function finishNote(name, res, isRescan, saved) {
+  function finishNote(name, res, isRescan, saved, split) {
+    const finCount = split ? split.finEntries.length : res.files.length;
     let msg = isRescan
-      ? T("Quét lại “{name}”: +{a} mới · {c} đổi · {r} mất ({total} file)", { name, a: I18n.num(res.added), c: I18n.num(res.changed), r: I18n.num(res.removed), total: I18n.num(res.files.length) })
-      : T("Đã mở thư mục “{name}”: {n} file", { name, n: I18n.num(res.files.length) });
+      ? T("Quét lại “{name}”: +{a} mới · {c} đổi · {r} mất ({total} file)", { name, a: I18n.num(res.added), c: I18n.num(res.changed), r: I18n.num(res.removed), total: I18n.num(finCount) })
+      : T("Đã mở thư mục “{name}”: {n} file", { name, n: I18n.num(finCount) });
+    if (split && split.csvItems.length) msg += " · " + T("Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).", { n: I18n.num(split.csvItems.length) });
+    if (split && split.ignoredCsv) msg += " · " + T("Bỏ qua {n} file CSV không nhận ra header.", { n: I18n.num(split.ignoredCsv) });
+    if (split && split.oversizedCsv.length) msg += " · " + T("File CSV vượt trần 5 MB: {names}", { names: split.oversizedCsv.slice(0, 3).join(", ") });
     if (res.failed.length) msg += " · " + T("✖ Không đọc được: {names}", { names: res.failed.slice(0, 3).join(", ") });
-    app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : "good");
+    const hasWarn = split && (split.ignoredCsv || split.oversizedCsv.length);
+    app.note(saved ? msg : msg + " " + T(app.tooBig), res.failed.length || !saved ? "bad" : hasWarn ? "warn" : "good");
   }
 
   async function openHandle(dirHandle, opts = {}) {
@@ -8103,7 +8789,7 @@ const FinFolder = (() => {
     try {
       app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
-      await walkHandle(dirHandle, "", list, guard);
+      await walkHandle(dirHandle, "", list, guard, tab);
       // "Huỷ" at the soft cap means "use what was found", so the capped list is still read.
       guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
@@ -8116,25 +8802,28 @@ const FinFolder = (() => {
         return { added: 0, changed: 0, removed: 0, total: res.files.length };
       }
       if (!res.files.length && !isRescan) { app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn"); return { added: 0, changed: 0, removed: 0, total: 0 }; }
-      const saved = app.onFolder(FinInput.join(res.files), { isRescan, tab });
-      finishNote(name, res, isRescan, saved);
-      return { added: res.added, changed: res.changed, removed: res.removed, total: res.files.length };
+      const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+      const saved = app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan, tab, csvItems: split.csvItems });
+      finishNote(name, res, isRescan, saved, split);
+      return { added: res.added, changed: res.changed, removed: res.removed, total: split.finEntries.length, csv: split.csvItems.length };
     } finally { busy = false; }
   }
 
   async function readWebkit(fileList, opts = {}) {
     if (busy) return;
-    const all = [...fileList].filter(f => IS_FIN.test(f.name));
+    const tab = app.tab();
+    const all = [...fileList].filter(f => matchFile(f.name, tab));
     if (!all.length) return app.note(T("Không thấy file *.fin* nào trong thư mục đã chọn."), "warn");
     busy = true;
-    const tab = app.tab(), firstRel = all[0].webkitRelativePath || "";
+    const firstRel = all[0].webkitRelativePath || "";
     const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
     const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
     const items = all.map(f => ({ rel: relOf(f), getFile: () => Promise.resolve(f) })).sort((a, b) => a.rel.localeCompare(b.rel));
     const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
     try {
       const res = await readBatched(items, name, guard, null);
-      finishNote(name, res, false, app.onFolder(FinInput.join(res.files), { isRescan: false, tab }));
+      const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+      finishNote(name, res, false, app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan: false, tab, csvItems: split.csvItems }), split);
     } finally { busy = false; }
   }
 
@@ -8962,10 +9651,12 @@ const FinLink = (() => {
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
     const totalDropped = extraDropped + dropped;
+    const csvCount = typeof FinAttach !== "undefined" ? FinAttach.count(s.tab) : 0;
+    const csvNote = csvCount ? " " + T("{n} file CSV không đi theo link.", { n: I18n.num(csvCount) }) : "";
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
     const long = link.length > LONG ? " " + T("⚠ Link dài — ứng dụng chat/email có thể cắt mất; nên gửi file .fin hoặc bớt điện.") : "";
     const cut = masked() && totalDropped ? " " + T("{n} dòng ngoài điện (FIX, ghi chú, dòng chia tên file) không đưa vào link.", { n: I18n.num(totalDropped) }) : "";
-    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + cut + long + local, long || cut ? "warn" : "good");
+    if (await Dom.copy(link)) note(T("✔ Đã chép link chia sẻ ({n} ký tự).", { n: I18n.num(link.length) }) + (masked() ? " " + T("Dữ liệu đã che.") : "") + csvNote + cut + long + local, long || cut || csvCount ? "warn" : "good");
     else { note(T("✖ Trình duyệt chặn sao chép."), "warn"); prompt(T("Trình duyệt chặn sao chép — hãy tự chép link này:"), link); }
   }
 
@@ -9258,7 +9949,7 @@ const FinAppEvents = (() => {
       a.note(ok ? T("Đã chuyển dữ liệu sang tab {tab}.", { tab: FinTabs.label(b.dataset.move) }) : T(a.TOO_BIG), ok ? "muted" : "bad");
     });
     $("undo").onclick = a.restore;
-    $("clear").onclick = () => { a.load(a.S.tab, "", { keep: true }); a.note(""); };
+    $("clear").onclick = () => { if (a.S.tab === "ccp" && typeof FinAttach !== "undefined") FinAttach.clear("ccp"); a.load(a.S.tab, "", { keep: true }); a.note(""); };
     $("note").onclick = e => e.currentTarget.classList.toggle("open");
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") closeReplyMenus();
@@ -9365,6 +10056,11 @@ const FinApp = (() => {
     if (d.trim() && !FinDemos.isSample(d)) { backup = { tab, text: d }; syncUndo(); }
   }
 
+  function syncFileAccept(tab) {
+    const inp = $("file");
+    if (inp) inp.accept = tab === "ccp" ? ".fin,.txt,.ack,.nak,.out,.zip,.csv" : ".fin,.txt,.ack,.nak,.out,.zip";
+  }
+
   // text undefined ⇒ the tab's draft (its chain sample when never edited); false ⇒ the given text did not fit in localStorage.
   function load(tab, text, opts = {}) {
     flush();
@@ -9376,6 +10072,7 @@ const FinApp = (() => {
     S.raw = d === null ? FinDemos.text(FinDemos.forTab(tab)[0]) : d;
     const saved = text === undefined || FinTabs.saveDraft(tab, S.raw);
     $("src").value = S.raw;
+    syncFileAccept(tab);
     FinLink.fillDemos(tab);
     FinFolder.syncUi();
     parse();
@@ -9409,7 +10106,13 @@ const FinApp = (() => {
       note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
       return;
     }
-    load(FinDemos.tab(key), FinDemos.text(key), { keep: true });
+    const tab = FinDemos.tab(key);
+    const demoFiles = FinDemos.files(key);
+    if (tab === "ccp" && typeof FinAttach !== "undefined") {
+      if (demoFiles.length) FinAttach.set("ccp", demoFiles);
+      else FinAttach.clear("ccp");
+    }
+    load(tab, FinDemos.text(key), { keep: true });
     const targetMode = FinDemos.mode(key);
     if (targetMode !== "read") {
       if (modes.has(targetMode)) setMode(targetMode); else S.pending = { mode: targetMode, extra: null };
@@ -9479,18 +10182,45 @@ const FinApp = (() => {
     I18n.init();
     ThemePicker.bind($("theme"), FinStore);
     S.tab = FinTabs.init({ onChange: id => load(id) });
-    FinInput.init({ onFiles: (text, ok, bad) => {
-      const saved = !ok.length || load(S.tab, text, { keep: true });
-      if (ok.length) PhoneLayout.show(1);
-      const msg = bad.length ? T("✖ Không đọc được: {names}", { names: bad.join(", ") }) : T("Đã mở {n} file: {names}", { n: ok.length, names: ok.join(", ") });
-      note(saved ? msg : msg + " " + T(TOO_BIG), bad.length || !saved ? "bad" : "muted");
-    } });
+    FinInput.init({
+      tab: () => S.tab,
+      onFiles: (text, ok, bad, csvMeta) => {
+        const csvItems = csvMeta && csvMeta.csvItems ? csvMeta.csvItems : [];
+        const ignoredCsv = csvMeta ? csvMeta.ignoredCsv || 0 : 0;
+        const oversizedCsv = csvMeta && csvMeta.oversizedCsv ? csvMeta.oversizedCsv : [];
+        if (S.tab === "ccp" && typeof FinAttach !== "undefined") {
+          if (csvItems.length) {
+            if (ok.length) FinAttach.set("ccp", csvItems);
+            else FinAttach.add("ccp", csvItems);
+          }
+        }
+        const saved = !ok.length || load(S.tab, text, { keep: true });
+        if (!ok.length && csvItems.length) remount();
+        if (ok.length) PhoneLayout.show(1);
+        const parts = [];
+        if (bad.length) parts.push(T("✖ Không đọc được: {names}", { names: bad.join(", ") }));
+        else if (ok.length) parts.push(T("Đã mở {n} file: {names}", { n: ok.length, names: ok.join(", ") }));
+        if (csvItems.length) parts.push(T("Đã nạp {n} file CSV ký quỹ (chỉ ở RAM).", { n: I18n.num(csvItems.length) }));
+        if (ignoredCsv) parts.push(T("Bỏ qua {n} file CSV không nhận ra header.", { n: I18n.num(ignoredCsv) }));
+        if (oversizedCsv.length) parts.push(T("File CSV vượt trần 5 MB: {names}", { names: oversizedCsv.join(", ") }));
+        const msg = parts.join(" · ");
+        const cls = bad.length || oversizedCsv.length || !saved ? "bad" : ignoredCsv ? "warn" : "muted";
+        note(saved ? msg : msg + " " + T(TOO_BIG), cls);
+      },
+    });
     FinModeSwitcher.init({ onSelect: setMode });
     FinFilter.init({ onChange: refresh });
     FinSearchBox.init({ onChange: q => FinFilter.setQuery(q) });
     FinFolder.init({
       tab: () => S.tab,
-      onFolder: (text, o) => { const ok = load(o.tab || S.tab, text, { keep: true }); if (!o.isRescan && S.mode === "read") PhoneLayout.show(1); return ok; },
+      onFolder: (text, o) => {
+        if ((o.tab || S.tab) === "ccp" && typeof FinAttach !== "undefined" && Array.isArray(o.csvItems)) {
+          FinAttach.set("ccp", o.csvItems);
+        }
+        const ok = load(o.tab || S.tab, text, { keep: true });
+        if (!o.isRescan && S.mode === "read") PhoneLayout.show(1);
+        return ok;
+      },
       note, tooBig: TOO_BIG,
     });
     FinMember.init({ onChange: () => { parse(); remount(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
@@ -12008,6 +12738,106 @@ const FinReconcileCard = (() => {
 
   return { render, statusText, missingText, issueText, stepLabel };
 })();
+// Reconcile-mode panel for CCP margin-by-day table (903 · 911 · 910 · 900 · 913) and attached CSV files (RAM-only).
+const FinCcpMarginPanel = (() => {
+  const esc = s => Dom.esc(s);
+  const fmtAmt = s => {
+    if (!s) return "";
+    const n = Number(s);
+    return Number.isFinite(n) ? I18n.num(n) : s;
+  };
+
+  function matchLabel(checks) {
+    if (!checks) return "";
+    if (checks.matchMode === "sum") return T("khớp theo tổng");
+    if (checks.matchMode === "both") return T("khớp theo tổng và dòng");
+    if (checks.matchMode === "row") return T("khớp theo dòng {acct}", { acct: checks.matchedAccounts.filter(Boolean).join(", ") || "?" });
+    if (checks.matchMode === "unlinked") return T("chưa thấy điện tương ứng trong dữ liệu đã nạp");
+    return T("không khớp cách nào");
+  }
+
+  function renderCell(items, col) {
+    if (!items || !items.length) return `<td class="ccp-empty muted">—</td>`;
+    const parts = items.map(it => {
+      const numTxt = it.amount ? fmtAmt(it.amount) : `#${it.msgIndex + 1}`;
+      const badges = [];
+      let tip = T("Bấm để xem điện #{n}", { n: it.msgIndex + 1 });
+      if (col === "obligation") {
+        if (!it.hasCsv) {
+          badges.push(`<span class="ccp-chip muted">${esc(T("chưa thấy CSV"))}</span>`);
+          tip += " — " + T("chưa thấy CSV trong dữ liệu đã nạp");
+        } else if (it.issueCount) {
+          badges.push(`<span class="ccp-chip ccp-warn">⚠ ${I18n.num(it.issueCount)}</span>`);
+        }
+      } else if (col === "confirmed") {
+        const fl = it.flag === "1" ? T("đủ") : it.flag === "0" ? T("thiếu") : "";
+        if (fl) badges.push(`<span class="ccp-chip">${esc(fl)}</span>`);
+        if (it.hint) {
+          badges.push(`<span class="ccp-chip ccp-hint" title="${esc(T("Gợi ý nối 903 ↔ 911 — không có tag nối, VSD chưa xác nhận"))}">~ ${esc(T("gợi ý"))}</span>`);
+        }
+      } else if (col === "closing") {
+        badges.push(`<span class="ccp-chip ccp-warn" title="${esc(T("chưa đối chiếu mẫu thật"))}">⚑</span>`);
+        if (it.memberScope) tip += " — " + T("phạm vi toàn thành viên");
+      }
+      return `<button type="button" class="ccp-num-btn" data-jump="${it.msgIndex}" title="${esc(tip)}">${esc(numTxt)}</button>${badges.join("")}`;
+    });
+    return `<td class="ccp-cell">${parts.join("<br>")}</td>`;
+  }
+
+  function renderFileCard(f) {
+    const typeLbl = f.kind === "913" ? T("CSV 913 — số dư cuối ngày") : T("CSV 903 — nghĩa vụ ký quỹ");
+    const unv = f.isUnverified ? ` <span class="flag warn">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "";
+    const status = f.msgIndex >= 0
+      ? `<button type="button" class="ccp-num-btn" data-jump="${f.msgIndex}">${esc(T("Nối điện #{n}", { n: f.msgIndex + 1 }))}</button> · <span class="ccp-match">${esc(matchLabel(f.checks))}</span>`
+      : `<span class="muted">${esc(T("chưa thấy điện tương ứng trong dữ liệu đã nạp"))}</span>`;
+    const rowErr = f.issueCount ? ` <span class="ccp-chip ccp-warn">⚠ ${esc(T("{n} vấn đề", { n: I18n.num(f.issueCount) }))}</span>` : ` <span class="good">✔ ${esc(T("0 lỗi dòng"))}</span>`;
+    const open = f.issueCount > 0 ? " open" : "";
+    const byLine = new Map();
+    for (const x of f.issues) {
+      if (!byLine.has(x.line)) byLine.set(x.line, []);
+      byLine.get(x.line).push(x);
+    }
+    const head = `<tr><th>#</th>${f.headers.map(h => `<th>${esc(h)}</th>`).join("")}<th>${esc(T("Kiểm tra"))}</th></tr>`;
+    const body = f.rows.map(r => {
+      const hits = byLine.get(r.line) || [];
+      const cls = hits.some(x => x.level === "error") ? "lv-error" : hits.length ? "lv-warn" : "";
+      const note = hits.map(x => T(x.msg, x.params)).join("; ");
+      return `<tr class="${cls}" data-csv-line="${r.line}"><td class="num">${r.line}</td>${f.headers.map(h => `<td>${esc(r.values[h] ?? "")}</td>`).join("")}<td>${esc(note || "✔")}</td></tr>`;
+    }).join("");
+    const rmBtn = f.rawName ? `<button type="button" class="ccp-rm" data-rm-csv="${esc(f.rawName)}" title="${esc(T("Bỏ file CSV này khỏi bộ nhớ RAM"))}">×</button>` : "";
+    return `<details class="ccp-file"${open}><summary><span class="ccp-fname">${esc(f.name)}</span> <span class="muted">${esc(typeLbl)} (${esc(T("{n} dòng", { n: I18n.num(f.rowCount) }))})</span>${unv}${rowErr}${rmBtn}</summary>`
+      + `<div class="ccp-fmeta">${status}</div>`
+      + `<div class="ccp-tbl-wrap"><table class="st-tbl ccp-csv-tbl"><thead>${head}</thead><tbody>${body}</tbody></table></div></details>`;
+  }
+
+  function render(msgs, attachments, opts = {}) {
+    const data = FinCcpMargin.build(msgs, attachments, opts);
+    if (!data.days.length && !data.files.length) return "";
+    const clearBtn = data.files.length
+      ? `<button type="button" id="ccpClearCsv" class="ccp-clear-btn" title="${esc(T("Xoá toàn bộ file CSV trong RAM"))}">✕ ${esc(T("Xoá CSV ({n})", { n: I18n.num(data.files.length) }))}</button>`
+      : "";
+    const daysHtml = data.days.length
+      ? `<div class="ccp-tbl-wrap"><table class="st-tbl ccp-day-tbl"><thead><tr>`
+        + `<th>${esc(T("Ngày"))}</th><th>${esc(T("Tài khoản"))}</th>`
+        + `<th>${esc(T("903 Nghĩa vụ"))}</th><th>${esc(T("911 Xác nhận"))}</th>`
+        + `<th>${esc(T("910 Nộp"))}</th><th>${esc(T("900 Rút"))}</th><th>${esc(T("913 Số dư"))}</th>`
+        + `</tr></thead><tbody>`
+        + data.days.map(d => `<tr><td><code>${esc(d.date || "—")}</code></td><td><code>${esc(d.account || "—")}</code></td>`
+          + `${renderCell(d.obligation, "obligation")}${renderCell(d.confirmed, "confirmed")}`
+          + `${renderCell(d.deposited, "deposited")}${renderCell(d.withdrawn, "withdrawn")}${renderCell(d.closing, "closing")}</tr>`).join("")
+        + `</tbody></table></div>`
+      : `<div class="muted">${esc(T("Chưa có điện ký quỹ (903/911/910/900/913) trong dữ liệu đã nạp."))}</div>`;
+    const filesHtml = data.files.length
+      ? `<div class="ccp-files">${data.files.map(renderFileCard).join("")}</div>`
+      : `<p class="ccp-note muted">${esc(T("Chưa có file CSV kèm theo — mở hoặc kéo-thả .csv (903 / 913) ở tab CCP. CSV chỉ giữ trong RAM, không lưu localStorage hay link chia sẻ."))}</p>`;
+    return `<section class="ccp-margin-panel" id="ccpMarginPanel">`
+      + `<div class="ccp-head"><h3>${esc(T("Ký quỹ theo ngày (CCP)"))}</h3><span class="ccp-ram-note muted">${esc(T("CSV chỉ ở RAM · không vào link / JSON / localStorage"))}</span>${clearBtn}</div>`
+      + `<p class="ccp-note muted">${esc(T("So sánh :32A: với CSV chỉ hiện cách nào khớp (không gắn mức lỗi). Liên kết 903 ↔ 911 chỉ là gợi ý, không tính vào trạng thái nhóm."))}</p>`
+      + daysHtml + filesHtml + `</section>`;
+  }
+
+  return { render, matchLabel };
+})();
 // Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV & Mermaid flow diagram respect "Che dữ liệu" + ⚙ member BIC.
 const FinReconcileMode = (() => {
   const esc = s => Dom.esc(s);
@@ -12089,7 +12919,12 @@ const FinReconcileMode = (() => {
       onClearSel: () => { selectedKey = ""; render(); }, onNote: FinApp.note,
     });
 
-    if (!msgs.length) {
+    const ccpAttachments = st.tab === "ccp" && typeof FinAttach !== "undefined" ? FinAttach.list("ccp") : [];
+    const ccpHtml = st.tab === "ccp" && typeof FinCcpMarginPanel !== "undefined"
+      ? FinCcpMarginPanel.render(msgs, ccpAttachments, { masked: isMasked })
+      : "";
+
+    if (!msgs.length && !ccpHtml) {
       el.innerHTML = `<div class="empty">${esc(T("Chưa có điện nào ở chế độ Đọc — chuyển về Đọc để dán dữ liệu, mở file hoặc chọn Samples."))}</div>`;
       return;
     }
@@ -12112,12 +12947,28 @@ const FinReconcileMode = (() => {
 
     el.innerHTML = `<div class="st-root rc-root">`
       + `<div class="st-kpis">${kpis.join("")}</div>`
+      + ccpHtml
       + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))} ${esc(T("Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng."))}</p>`
       + `<div class="rc-list">${listHtml}</div>${moreHtml}`
       + `</div>`;
   }
 
-  function handleActivate(target) {
+  function handleActivate(target, ev) {
+    const jmp = target.closest("button.ccp-num-btn[data-jump]");
+    if (jmp) { jumpToMessage(Number(jmp.dataset.jump)); return; }
+    if (target.closest("#ccpClearCsv") && typeof FinAttach !== "undefined") {
+      FinAttach.clear("ccp");
+      FinApp.note(T("Đã xoá toàn bộ CSV trong RAM."));
+      render();
+      return;
+    }
+    const rmCsv = target.closest("button.ccp-rm[data-rm-csv]");
+    if (rmCsv && typeof FinAttach !== "undefined") {
+      if (ev) ev.preventDefault();
+      FinAttach.remove("ccp", rmCsv.dataset.rmCsv);
+      render();
+      return;
+    }
     const df = target.closest("button.rc-diff-btn[data-diff]");
     if (df && typeof FinDiffMode !== "undefined") {
       const [ia, ib] = df.dataset.diff.split(",").map(Number);
@@ -12144,7 +12995,7 @@ const FinReconcileMode = (() => {
       el = ctx.el; tools = ctx.tools;
       el.setAttribute("data-i18n-skip", "");
       tools.setAttribute("data-i18n-skip", "");
-      el.addEventListener("click", e => handleActivate(e.target));
+      el.addEventListener("click", e => handleActivate(e.target, e));
       el.addEventListener("keydown", e => {
         if (e.key === "Enter" || e.key === " ") {
           const hit = e.target.closest(".st-kpi[data-f]");

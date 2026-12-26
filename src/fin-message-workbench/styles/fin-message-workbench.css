@@ -220,6 +220,32 @@
   .rc-q { width:16em; max-width:45vw; }
   .rc-lat { font-size:calc(11.5px * var(--ui-k, 1)); font-family:Consolas, "Cascadia Mono", monospace; }
   .rc-diff-btn { font-size:calc(11.5px * var(--ui-k, 1)); padding:1px 6px; }
+  /* CCP daily margin panel + attached CSV tables */
+  .ccp-margin-panel { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .ccp-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+  .ccp-head h3 { margin:0; font-size:calc(14px * var(--ui-k, 1)); }
+  .ccp-ram-note { font-size:calc(11.5px * var(--ui-k, 1)); }
+  .ccp-clear-btn { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); padding:2px 8px; }
+  .ccp-note { margin:0; font-size:calc(12px * var(--ui-k, 1)); }
+  .ccp-tbl-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:6px; }
+  table.ccp-day-tbl th, table.ccp-day-tbl td, table.ccp-csv-tbl th, table.ccp-csv-tbl td { white-space:nowrap; }
+  .ccp-cell { vertical-align:top; }
+  .ccp-num-btn { padding:1px 6px; min-height:0; font:calc(12px * var(--ui-k, 1))/1.3 Consolas, "Cascadia Mono", monospace; border-radius:4px; border:1px solid var(--line); background:var(--gut); color:var(--acc); font-weight:600; cursor:pointer; }
+  .ccp-num-btn:hover { border-color:var(--acc); background:var(--hover); }
+  .ccp-chip { display:inline-block; margin-left:4px; padding:0 5px; border-radius:8px; font-size:calc(11px * var(--ui-k, 1)); border:1px solid var(--line); background:var(--gut); color:var(--ink); vertical-align:middle; }
+  .ccp-chip.ccp-warn { color:var(--warn); border-color:color-mix(in srgb, var(--warn) 55%, var(--line)); }
+  .ccp-chip.ccp-hint { color:var(--tn); border-color:color-mix(in srgb, var(--tn) 45%, var(--line)); }
+  .ccp-files { display:flex; flex-direction:column; gap:6px; }
+  details.ccp-file { border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--gut); }
+  details.ccp-file summary { cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .ccp-fname { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }
+  .ccp-fmeta { margin:6px 0; font-size:calc(12px * var(--ui-k, 1)); display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .ccp-match { font-weight:600; }
+  .ccp-rm { margin-left:auto; padding:0 6px; min-height:0; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--muted); font-weight:700; cursor:pointer; }
+  .ccp-rm:hover { color:var(--bad); border-color:var(--bad); }
+  table.ccp-csv-tbl tr.lv-error { background:color-mix(in srgb, var(--bad) 14%, transparent); }
+  table.ccp-csv-tbl tr.lv-warn { background:color-mix(in srgb, var(--warn) 14%, transparent); }
+  .ccp-empty { text-align:center; }
   .cm-fault { max-width:15em; }
   .ref-root { display:flex; flex-direction:column; height:100%; padding:10px 14px; gap:10px; overflow:auto; box-sizing:border-box; }
   .ref-cat-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }

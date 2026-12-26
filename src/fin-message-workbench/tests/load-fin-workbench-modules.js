@@ -11,15 +11,15 @@ const CALENDAR = [
   "trading-days-vn.js",
 ].map(f => "../../vietnamese-lunar-calendar/js/calendar/" + f);
 const ORDER = [
-  ...["vietnamese-telex-codec.js", "zip-fin-reader.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
+  ...["vietnamese-telex-codec.js", "zip-fin-reader.js", "ccp-margin-csv-parser.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
   ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
   ...CALENDAR,
   ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "cross-field-business-rules.js", "fin-message-validator.js",
     "message-explainer.js", "message-chain-linker.js", "message-flow-reconciliation.js", "sensitive-data-mask.js", "fin-message-composer.js", "compose-qa-tools.js",
     "fin-quick-fix-edits.js", "message-field-query.js", "message-field-diff.js", "reply-field-mapping.js", "cross-message-value-check.js", "flow-to-mermaid.js",
-    "log-message-extractor.js", "batch-message-checks.js", "message-totals.js"].map(f => "model/" + f),
+    "log-message-extractor.js", "batch-message-checks.js", "message-totals.js", "ccp-margin-reconciliation.js"].map(f => "model/" + f),
 ];
-const NAMES = ["VnTelex", "FinZip", "FinSplit", "FinBlocks", "FinFormats", "FinCatalog", "FinIdentify", "FinFormatCheck", "FinDevRules", "FinCrossRules", "FinValidate", "FinExplain", "FinChain", "FinFlow", "FinMask", "FinCompose", "FinComposeQa", "FinQuickFix", "FinQuery", "FinDiff", "FinReply", "FinValueCheck", "FinFlowMermaid", "FinLogExtract", "FinBatchCheck", "FinTotals"];
+const NAMES = ["VnTelex", "FinZip", "FinCcpCsv", "FinSplit", "FinBlocks", "FinFormats", "FinCatalog", "FinIdentify", "FinFormatCheck", "FinDevRules", "FinCrossRules", "FinValidate", "FinExplain", "FinChain", "FinFlow", "FinMask", "FinCompose", "FinComposeQa", "FinQuickFix", "FinQuery", "FinDiff", "FinReply", "FinValueCheck", "FinFlowMermaid", "FinLogExtract", "FinBatchCheck", "FinTotals", "FinCcpMargin"];
 
 const ctx = vm.createContext({ TextDecoder });
 vm.runInContext(ORDER.map(f => fs.readFileSync(path.join(JS, f), "utf8")).join("\n;\n") + `\n;globalThis.M = { ${NAMES.join(", ")} };`, ctx);

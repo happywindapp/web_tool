@@ -69,10 +69,17 @@ const Finfo = (() => {
   // Net profit of the parent company (item 23000) of every ticker for the given quarter ends.
   const quarterProfit = (...ends) => whole(`financial_statements?q=reportType:QUARTER~itemCode:23000~fiscalDate:${ends.join(",")}&size=9000&fields=code,numericValue,fiscalDate,createdDate,modifiedDate`, "quarter profit");
 
+  // Adjusted closes of every stock on the given sessions, and each stock's 20-session average matched value (VND) on the newest of the dates that has it.
+  const closesOn = dates => whole(`stock_prices?q=date:${dates.join(",")}~type:STOCK&size=10000&fields=code,date,adClose`, "closing prices");
+  async function averageValues(dates) {
+    for (const d of dates) { const r = await get(`ratios?q=ratioCode:NMVALUE_AVG_CR_20D~reportDate:${d}&size=4000&fields=code,value`); if (r.data.length) return new Map(r.data.filter(x => x.value !== null && Number.isFinite(+x.value)).map(x => [x.code, +x.value])); }
+    throw new Error("no average values");
+  }
+
   // ICB sectors of one level (1: 10 industries · 2: 19 supersectors · 3: 42 sectors), each with its ticker list.
   const industries = level => get(`industry_classification?q=industryLevel:${level}&size=500&fields=industryCode,vietnameseName,englishName,codeList,higherLevelCode`).then(r => r.data);
   // Latest ratios of many tickers in one call (≤ ~100 codes keeps the URL short and the reply fast).
   const ratiosBulk = (codes, ratioCodes) => get(`ratios/latest?filter=ratioCode:${ratioCodes.join(",")}&where=code:${codes.map(q).join(",")}&order=reportDate&size=1000&fields=code,ratioCode,value`).then(r => r.data);
 
-  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, industries, ratiosBulk };
+  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, closesOn, averageValues, industries, ratiosBulk };
 })();

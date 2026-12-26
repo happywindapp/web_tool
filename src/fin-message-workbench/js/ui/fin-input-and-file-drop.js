@@ -114,12 +114,12 @@ const FinInput = (() => {
   const decodeUtf8 = buf => new TextDecoder("utf-8", { ignoreBOM: true }).decode(buf);
 
   // TextDecoder keeps a BOM (readAsText would drop it) so the parser can report it; .zip archives are unpacked read-only in memory.
-  const readOne = f => new Promise(res => {
+  const readOne = (f, includeCsv) => new Promise(res => {
     const r = new FileReader();
     r.onload = async () => {
       if (typeof FinZip !== "undefined" && (/\.zip$/i.test(f.name) || FinZip.isZip(r.result))) {
         try {
-          const z = await FinZip.extract(r.result);
+          const z = await FinZip.extract(r.result, { includeCsv });
           const items = z.files.map(e => ({ name: `${f.name}/${e.name}`, text: decodeUtf8(e.bytes) }));
           return res({ zip: f.name, items, errors: z.errors, truncated: z.truncated });
         } catch {
@@ -132,9 +132,10 @@ const FinInput = (() => {
     r.readAsArrayBuffer(f);
   });
 
-  // onFiles(joinedText, okNames, failedNames)
-  async function readAll(list, onFiles) {
-    const got = await Promise.all([...list].map(readOne));
+  // onFiles(joinedText, okNames, failedNames, csvMeta) — .csv is split only on the CCP tab so Bond/Carbon behave unchanged.
+  async function readAll(list, onFiles, tab = "") {
+    const includeCsv = tab === "ccp";
+    const got = await Promise.all([...list].map(f => readOne(f, includeCsv)));
     const ok = [], bad = [];
     for (const g of got) {
       if (g.items) {
@@ -144,7 +145,10 @@ const FinInput = (() => {
       } else if (g.text !== null) ok.push(g);
       else bad.push(g.name);
     }
-    onFiles(join(ok), ok.map(f => f.name), bad);
+    const split = typeof FinAttach !== "undefined"
+      ? FinAttach.splitEntries(ok, tab)
+      : { finEntries: ok, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
+    onFiles(split.finEntries.length ? join(split.finEntries) : "", split.finEntries.map(f => f.name), bad, split);
   }
 
   function init(deps) {
@@ -152,14 +156,15 @@ const FinInput = (() => {
     showInv = FinStore.get("showInvisible", false) === true;
     syncInvBtn();
     if ($("invBtn")) $("invBtn").onclick = () => setInvisible(!showInv);
+    const getTab = () => (deps.tab ? deps.tab() : "");
     ta.addEventListener("scroll", sync);
     ta.addEventListener("input", plain);
-    $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles); };
+    $("file").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) readAll(fs, deps.onFiles, getTab()); };
     const body = document.body;
     const files = e => e.dataTransfer && e.dataTransfer.types.includes("Files");
     body.addEventListener("dragover", e => { if (!files(e)) return; e.preventDefault(); body.classList.add("drop"); });
     body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
-    body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles); });
+    body.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readAll(e.dataTransfer.files, deps.onFiles, getTab()); });
   }
 
   return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, decodeUtf8, setInvisible, showInvisible: () => showInv };
