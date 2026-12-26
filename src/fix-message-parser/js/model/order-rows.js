@@ -18,7 +18,8 @@ const FixOrders = (() => {
     });
     const rows = [];
     for (const [root, ids] of groups) {
-      const sent = i => placements.has(msgs[i].type) && msgs[i].get("49") !== server;
+      const sent = i => placements.has(msgs[i].type) && (!venue ||
+        (msgs[i].get("49") !== server && !(msgs[i].type === "s" && /\b(IN|incoming|received)\b/i.test(msgs[i].prefix))));
       const own = ids.find(sent);
       const first = own ?? ids.find(i => placements.has(msgs[i].type) || msgs[i].type === "AI")
         ?? ids.find(i => changes.has(msgs[i].type) || ["8", "9"].includes(msgs[i].type));
@@ -27,23 +28,27 @@ const FixOrders = (() => {
       const report = venue && ["s", "t"].includes(src.type);
       const quote = venue && ["S", "AJ", "AI"].includes(src.type);
       const missing = changes.has(src.type) || src.type === "9";
+      let lastReport;
       const row = {
         root, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
         type: src.type, side, account: src.get(report && buy ? "2" : "1"),
         peer: report ? src.get(buy ? "448" : "449") : "", symbol: "", parent: "", venueId: "",
         orderQty: missing ? null : num(src.get("38")), price: missing ? null : price(src),
         cumQty: 0, leavesQty: null, avgPx: null, amends: 0, rejects: [], reason: "",
-        status: missing ? "missing" : "pending", request: "", action: "", lastStatus: "",
+        status: missing ? "missing" : "pending", request: "", action: "",
+        lastStatus: "",
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
       const execs = new Set(), requests = new Map(), byId = new Map();
-      let value = 0, priced = 0, change = null, start = null, end = null;
+      let reported = 0, value = 0, priced = 0, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
-        const time = FixTime.ms(m.get("52"));
+        const time = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
         if (time !== null) { start ??= time; end = time; }
         row.parent ||= m.get("583");
-        for (const symbol of m.all("55")) {
+        for (const field of m.fields) {
+          if (field.tag !== "55") continue;
+          const symbol = field.value;
           row.symbol ||= symbol;
           if (symbol && symbol !== row.symbol) row.conflict = true;
         }
@@ -70,7 +75,7 @@ const FixOrders = (() => {
           }
           continue;
         }
-        const ref = requests.get(m.get("45"));
+        const ref = (mt === "3" || mt === "j") && requests.get(m.get("45"));
         const target = cl ? byId.get(cl) : change;
         const matches = change && target === change;
         const denied = venue && mt === "8" && ["9", "10", "C", "4"].includes(ord);
@@ -98,16 +103,17 @@ const FixOrders = (() => {
           if (matches) row.request = "";
         }
         const fill = FixStatus.isFill(dict, m);
-        if (fill && m.get("17") && execs.has(m.get("17"))) continue;
+        const id = fill && m.get("17");
+        if (id && execs.has(id)) continue;
         const status = venue ? exchange.get(exec) : standard.get(ord);
         if (status) {
           row.status = status;
-          row.lastStatus = ["150", "39"].map(tag => FixStatus.text(dict, m, tag)).filter(Boolean).join(" / ");
+          lastReport = m;
           if (status === "cancelled") row.request = "";
         }
         if (!venue) row.venueId = m.get("37") || row.venueId;
         if (fill) {
-          const id = m.get("17"), qty = num(m.get("32")), px = num(m.get("31"));
+          const qty = num(m.get("32")), px = num(m.get("31"));
           if (id) execs.add(id);
           row.cumQty += qty;
           if (px !== null) { value += qty * px; priced += qty; }
@@ -115,8 +121,11 @@ const FixOrders = (() => {
           if (quote) row.peer = m.get("448") || row.peer;
           row.peerMs = wait.get(i) ?? row.peerMs;
         }
+        reported = Math.max(reported, num(m.get("14")) ?? 0);
         row.leavesQty = num(m.get("151"));
       }
+      if (lastReport) row.lastStatus = ["150", "39"].map(tag => FixStatus.text(dict, lastReport, tag)).filter(Boolean).join(" / ");
+      row.cumQty = Math.max(row.cumQty, reported);
       row.avgPx = priced ? value / priced : null;
       row.leavesQty ??= row.orderQty === null ? null : Math.max(0, row.orderQty - row.cumQty);
       row.spanMs = start === null ? null : end - start;

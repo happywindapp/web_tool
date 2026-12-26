@@ -93,6 +93,9 @@ const FinDetail = (() => {
       const items = opts.map(o => `<button type="button" role="menuitem" data-act="reply" data-to="${esc(o.to)}"><code>${esc(mtCode(o.target))}</code><span>${esc(pick(o.target.name))}</span></button>`).join("");
       out.push(`<span class="reply-grp"><button type="button" data-act="reply-menu" class="reply-btn" aria-haspopup="menu" aria-expanded="false" title="${esc(T("Chọn loại điện tiếp theo để mở ở chế độ Tạo điện"))}">↪ ${esc(T("Tạo điện tiếp theo"))} ▾</button><div class="reply-menu" role="menu" hidden>${items}</div></span>`);
     }
+    if (idr && idr.type && typeof FinScenarioData !== "undefined" && FinScenarioData.forStart(idr.type.id).length) {
+      out.push(`<button data-act="scenario" data-start="${esc(idr.type.id)}" title="${esc(T("Sinh đủ luồng điện UAT từ điện này và tải file zip"))}">🎬 ${esc(T("Sinh cả luồng"))}</button>`);
+    }
     return out.join("");
   }
 

@@ -6634,14 +6634,15 @@ const FixSession = (() => {
   // Per-message delta (ms) from the previous message in the same order chain, plus aggregate RTT stats.
   function latencies(msgs, chain, dict = detectDict(msgs), copyOf) {
     const deltas = new Array(msgs.length).fill(null);
-    const lastByRoot = new Map();
+    const lastByRoot = new Map(), times = [];
     msgs.forEach((m, i) => {
       const r = chain.root[i], t = FixTime.ms(m.get("52"));
+      times.push(t);
       if (t === null) return;
       if (lastByRoot.has(r)) deltas[i] = t - lastByRoot.get(r);
       lastByRoot.set(r, t);
     });
-    return { deltas, ...FixLatency.pair(msgs, { dict, copyOf }) };
+    return { deltas, times, ...FixLatency.pair(msgs, { dict, copyOf }) };
   }
 
   // Buy/Sell quantity & notional totals across visible messages (prefers fills 35=8 when any exist; otherwise order submissions).
@@ -6690,7 +6691,8 @@ const FixOrders = (() => {
     });
     const rows = [];
     for (const [root, ids] of groups) {
-      const sent = i => placements.has(msgs[i].type) && msgs[i].get("49") !== server;
+      const sent = i => placements.has(msgs[i].type) && (!venue ||
+        (msgs[i].get("49") !== server && !(msgs[i].type === "s" && /\b(IN|incoming|received)\b/i.test(msgs[i].prefix))));
       const own = ids.find(sent);
       const first = own ?? ids.find(i => placements.has(msgs[i].type) || msgs[i].type === "AI")
         ?? ids.find(i => changes.has(msgs[i].type) || ["8", "9"].includes(msgs[i].type));
@@ -6699,23 +6701,27 @@ const FixOrders = (() => {
       const report = venue && ["s", "t"].includes(src.type);
       const quote = venue && ["S", "AJ", "AI"].includes(src.type);
       const missing = changes.has(src.type) || src.type === "9";
+      let lastReport;
       const row = {
         root, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
         type: src.type, side, account: src.get(report && buy ? "2" : "1"),
         peer: report ? src.get(buy ? "448" : "449") : "", symbol: "", parent: "", venueId: "",
         orderQty: missing ? null : num(src.get("38")), price: missing ? null : price(src),
         cumQty: 0, leavesQty: null, avgPx: null, amends: 0, rejects: [], reason: "",
-        status: missing ? "missing" : "pending", request: "", action: "", lastStatus: "",
+        status: missing ? "missing" : "pending", request: "", action: "",
+        lastStatus: "",
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
       const execs = new Set(), requests = new Map(), byId = new Map();
-      let value = 0, priced = 0, change = null, start = null, end = null;
+      let reported = 0, value = 0, priced = 0, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
-        const time = FixTime.ms(m.get("52"));
+        const time = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
         if (time !== null) { start ??= time; end = time; }
         row.parent ||= m.get("583");
-        for (const symbol of m.all("55")) {
+        for (const field of m.fields) {
+          if (field.tag !== "55") continue;
+          const symbol = field.value;
           row.symbol ||= symbol;
           if (symbol && symbol !== row.symbol) row.conflict = true;
         }
@@ -6742,7 +6748,7 @@ const FixOrders = (() => {
           }
           continue;
         }
-        const ref = requests.get(m.get("45"));
+        const ref = (mt === "3" || mt === "j") && requests.get(m.get("45"));
         const target = cl ? byId.get(cl) : change;
         const matches = change && target === change;
         const denied = venue && mt === "8" && ["9", "10", "C", "4"].includes(ord);
@@ -6770,16 +6776,17 @@ const FixOrders = (() => {
           if (matches) row.request = "";
         }
         const fill = FixStatus.isFill(dict, m);
-        if (fill && m.get("17") && execs.has(m.get("17"))) continue;
+        const id = fill && m.get("17");
+        if (id && execs.has(id)) continue;
         const status = venue ? exchange.get(exec) : standard.get(ord);
         if (status) {
           row.status = status;
-          row.lastStatus = ["150", "39"].map(tag => FixStatus.text(dict, m, tag)).filter(Boolean).join(" / ");
+          lastReport = m;
           if (status === "cancelled") row.request = "";
         }
         if (!venue) row.venueId = m.get("37") || row.venueId;
         if (fill) {
-          const id = m.get("17"), qty = num(m.get("32")), px = num(m.get("31"));
+          const qty = num(m.get("32")), px = num(m.get("31"));
           if (id) execs.add(id);
           row.cumQty += qty;
           if (px !== null) { value += qty * px; priced += qty; }
@@ -6787,8 +6794,11 @@ const FixOrders = (() => {
           if (quote) row.peer = m.get("448") || row.peer;
           row.peerMs = wait.get(i) ?? row.peerMs;
         }
+        reported = Math.max(reported, num(m.get("14")) ?? 0);
         row.leavesQty = num(m.get("151"));
       }
+      if (lastReport) row.lastStatus = ["150", "39"].map(tag => FixStatus.text(dict, lastReport, tag)).filter(Boolean).join(" / ");
+      row.cumQty = Math.max(row.cumQty, reported);
       row.avgPx = priced ? value / priced : null;
       row.leavesQty ??= row.orderQty === null ? null : Math.max(0, row.orderQty - row.cumQty);
       row.spanMs = start === null ? null : end - start;
@@ -8769,6 +8779,7 @@ const FixOrdersView = (() => {
     rows = next;
     lang = I18n.lang;
     tz = app.tz();
+    cancelAnimationFrame(frame);
     if (!rows.length) {
       el.innerHTML = `<div class="mode-bar">${esc(T("Log không có message lệnh. Xem Thống kê để kiểm tra phiên."))} <button id="orderStats">${esc(T("📊 Thống kê"))}</button></div>`;
       return;
@@ -8814,15 +8825,27 @@ const FixOrdersView = (() => {
     draw();
   }
 
+  let frame;
   function draw() {
+    cancelAnimationFrame(frame);
     const box = $("orderBox"), start = page * PAGE, end = Math.min(start + PAGE, filtered.length);
     box.querySelector("thead").innerHTML = "<tr>" + cols.map(k =>
       `<th><button data-sort="${k}">${esc(T(columns[k]))}${sort === k ? direction > 0 ? " ↑" : " ↓" : ""}</button></th>`).join("") + "</tr>";
-    box.querySelector("tbody").innerHTML = filtered.slice(start, end).map((r, i) =>
-      `<tr data-row="${start + i}" aria-selected="${start + i === selected}">` + cols.map(k => {
-        const v = cell(r, k, tz);
-        return `<td class="${typeof v === "number" ? "amount" : k}">${esc(typeof v === "number" ? I18n.num(v) : v || "—")}</td>`;
-      }).join("") + "</tr>").join("");
+    const body = box.querySelector("tbody");
+    body.replaceChildren();
+    let next = start;
+    function append() {
+      const stop = Math.min(end, Math.max(next + 40, selected + 1));
+      const html = filtered.slice(next, stop).map((r, i) =>
+        `<tr data-row="${next + i}" aria-selected="${next + i === selected}">` + cols.map(k => {
+          const v = cell(r, k, tz);
+          return `<td class="${typeof v === "number" ? "amount" : k}">${esc(typeof v === "number" ? I18n.num(v) : v || "—")}</td>`;
+        }).join("") + "</tr>").join("");
+      body.insertAdjacentHTML("beforeend", html);
+      next = stop;
+      if (next < end) frame = requestAnimationFrame(append);
+    }
+    append();
     box.scrollTop = 0;
     $("orderPrev").disabled = !page;
     $("orderNext").disabled = end === filtered.length;
@@ -8867,6 +8890,9 @@ const FixOrdersView = (() => {
     selected = Math.max(0, Math.min(filtered.length - 1, selected + (e.key === "ArrowDown" ? 1 : -1)));
     const next = Math.floor(selected / PAGE);
     if (page !== next) { page = next; draw(); }
+    if (!el.querySelector(`[data-row="${selected}"]`)) {
+      selected = page * PAGE + el.querySelectorAll("[data-row]").length - 1;
+    }
     highlight().scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
@@ -8964,7 +8990,15 @@ const FixModes = (() => {
 
   return { init, set, current: () => current, MODES };
 })();
-function InputActions({ S, snapshot, open, refresh }) {
+function InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel, ctx }) {
+  const snapshot = () => ({ text: $("src").value, opts: opts(), sel: S.sel, chain: ChainPick.save(), notes: Notes.all(), ...ColView.get() });
+  const suggestName = () => { const m = S.msgs.find(x => x.get("55")) || S.msgs[0]; return [m && m.get("55"), m && (m.get("52") || "").slice(0, 8), dictLabel()].filter(Boolean).join(" · "); };
+  function open(p) {
+    Dom.writeOpts(p.opts); Notes.load(p.notes); ColView.set(p);
+    $("src").value = p.text; ChainPick.load(p.chain); parse(true);
+    if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) revealIndex(p.sel);
+  }
+
   function transform(fn, emptyMsg, okMsg) {
     const r = fn($("src").value);
     if (!r.count && !r.moved) return LinkIO.note(emptyMsg);
@@ -8995,7 +9029,20 @@ function InputActions({ S, snapshot, open, refresh }) {
     LinkIO.note(T("✔ Đã che {n} giá trị (tính lại 9/10 cho message hợp lệ).", { n: r.count }), "good");
   }
 
-  function bind() {
+  function fromCaret() {
+    const line = InputView.caretLine();
+    let i = -1;
+    S.msgs.forEach((m, k) => { if (m.line <= line) i = k; });
+    if (i >= 0 && i !== S.sel) select(i, true, true);
+  }
+
+  function bind(saved) {
+    $("clear").onclick = () => { LinkIO.keep(); saved.forget(); open({ text: "", opts: { q: "" }, chain: null }); };
+    $("csv").onclick = () => Dom.download(Timeline.csv(S.msgs, S.vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
+    $("json").onclick = () => Dom.download(JSON.stringify(S.vis.map(i => Detail.json(S.msgs[i], S.dict, opts().tz, Notes.get(i))), null, 2), "fix-messages.json", "application/json");
+    InputView.init((mi, fi) => { const m = S.msgs[mi], f = m && m.fields[fi]; return f && f.tag !== null ? TagInfo.tooltip(S.dict, m, f, opts().tz) : ""; });
+    $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
+    $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
     $("mergeTime").onclick = mergeByTime; $("fixAll910").onclick = fixAll910;
     $("file").onchange = e => { if (e.target.files?.length) readFiles(e.target.files); e.target.value = ""; };
     const body = document.body;
@@ -9003,7 +9050,7 @@ function InputActions({ S, snapshot, open, refresh }) {
     body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
     body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
   }
-  return { bind, mask, unwrapJson };
+  return { bind, mask, unwrapJson, snapshot, open, suggestName };
 }
 // Wiring: input → extract → analyse (dialect + cross-field + session + latency) → chains → timeline + detail + mode controller.
 const FixApp = (() => {
@@ -9106,13 +9153,6 @@ const FixApp = (() => {
     select(i, true);
   }
 
-  function fromCaret() {
-    const line = InputView.caretLine();
-    let i = -1;
-    S.msgs.forEach((m, k) => { if (m.line <= line) i = k; });
-    if (i >= 0 && i !== S.sel) select(i, true, true);
-  }
-
   const move = d => { const k = S.vis.indexOf(S.sel) + d; if (k >= 0 && k < S.vis.length) revealIndex(S.vis[k]); };
   function jumpBad(dir) {
     const c = ctx(), bad = S.vis.filter(i => { const lv = Timeline.msgLevel(S.msgs[i], i, c); return lv === "error" || lv === "warn"; });
@@ -9137,13 +9177,8 @@ const FixApp = (() => {
     LinkIO.note(await Dom.copy(text) ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), "good");
   }
 
-  const snapshot = () => ({ text: $("src").value, opts: opts(), sel: S.sel, chain: ChainPick.save(), notes: Notes.all(), ...ColView.get() });
-  const { bind: bindInput, mask, unwrapJson } = InputActions({ S, snapshot, open, refresh });
-  function open(p) {
-    Dom.writeOpts(p.opts); Notes.load(p.notes); ColView.set(p);
-    $("src").value = p.text; ChainPick.load(p.chain); parse(true);
-    if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) revealIndex(p.sel);
-  }
+  const { bind: bindInput, mask, unwrapJson, snapshot, open, suggestName } =
+    InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel, ctx });
 
   function toggleSort(col) {
     S.sort = S.sort.col !== col ? { col, dir: "asc" } : S.sort.dir === "asc" ? { col, dir: "desc" } : { col: "", dir: "" };
@@ -9151,8 +9186,6 @@ const FixApp = (() => {
   }
 
   function bind() {
-    $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
-    $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
     $("tz").addEventListener("change", () => { if (FixModes.current() === "orders") FixOrdersView.render(); });
     $("dialect").addEventListener("change", () => parse());
     for (const id of ["tz", "type", "hideAdmin", "hideBc", "onlyBad", "onlyNotes", "order", "hideHdr"]) $(id).addEventListener("change", () => { S.limit = Timeline.PAGE_SIZE; refresh(); });
@@ -9189,12 +9222,7 @@ const FixApp = (() => {
     $("toggleIn").onclick = () => { const c = document.querySelector(".left").classList.toggle("collapsed"); $("toggleIn").textContent = c ? "▾" : "▴"; };
     const viewPref = (id, el, cls, def = false) => { const f = () => { el.classList.toggle(cls, $(id).checked); Store.set(id, $(id).checked); }; $(id).checked = Store.get(id, def) === true; f(); $(id).onchange = f; };
     viewPref("cols3", document.querySelector(".work"), "c3"); viewPref("wrap", document.body, "wrap", true);
-    $("clear").onclick = () => { LinkIO.keep(); saved.forget(); open({ text: "", opts: { q: "" }, chain: null }); };
-    $("csv").onclick = () => Dom.download(Timeline.csv(S.msgs, S.vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
-    $("json").onclick = () => Dom.download(JSON.stringify(S.vis.map(i => Detail.json(S.msgs[i], S.dict, opts().tz, Notes.get(i))), null, 2), "fix-messages.json", "application/json");
   }
-
-  const suggestName = () => { const m = S.msgs.find(x => x.get("55")) || S.msgs[0]; return [m && m.get("55"), m && (m.get("52") || "").slice(0, 8), dictLabel()].filter(Boolean).join(" · "); };
 
   function start() {
     I18n.init(); Dom.writeOpts(Store.get("opts", {}));
@@ -9214,10 +9242,9 @@ const FixApp = (() => {
     });
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
-    InputView.init((mi, fi) => { const m = S.msgs[mi], f = m && m.fields[fi]; return f && f.tag !== null ? TagInfo.tooltip(S.dict, m, f, opts().tz) : ""; });
     FixModes.init({ orders, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
     saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
-    bindInput(); bind(); LinkIO.init({ snapshot, open });
+    bindInput(saved); bind(); LinkIO.init({ snapshot, open });
     const reqMode = new URLSearchParams(location.search).get("mode");
     if (reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
   }

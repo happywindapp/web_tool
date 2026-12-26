@@ -2,8 +2,8 @@
 const FinComposeMode = (() => {
   const esc = s => Dom.esc(s);
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
-  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null, specMode: false };
-  let el = null, tools = null, pending = null, pendingHandoff = null, handoffOk = true, errNote = false;
+  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null, specMode: false, view: "form" };
+  let el = null, tools = null, pending = null, pendingHandoff = null, pendingScenario = null, handoffOk = true, errNote = false;
 
   const GROUPS = [["out", "Gửi đi"], ["in", "Giả lập VSD/CCP gửi về"], ["ack", "ACK/NAK"]];
   const groupOf = t => (t.ack ? "ack" : t.dir);
@@ -13,22 +13,61 @@ const FinComposeMode = (() => {
   const bic = () => FinComposeShare.memberBic(cur.tab);
   const note = (msg, cls) => FinApp.note(msg, cls);
 
+  function syncViewUrl() {
+    try {
+      const u = new URL(location.href);
+      if (FinApp.state().mode === "compose" && cur.view === "scenario") u.searchParams.set("view", "scenario");
+      else u.searchParams.delete("view");
+      history.replaceState(null, "", u);
+    } catch { /* file:// may refuse replaceState */ }
+  }
+
+  function applyView() {
+    const isSc = cur.view === "scenario";
+    if (tools) tools.querySelectorAll(".cm-single").forEach(n => { n.hidden = isSc; });
+    if (tools) tools.querySelectorAll(".cm-view-seg button").forEach(b => {
+      const on = b.dataset.view === cur.view;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    });
+    const sw = el && el.querySelector(".cm-switch"), work = $("cmWork"), sc = $("cmScenario");
+    if (sw) sw.hidden = isSc;
+    if (work) work.hidden = isSc;
+    if (sc) sc.hidden = !isSc;
+    if (isSc && typeof FinScenarioPanel !== "undefined") {
+      errNote = false;
+      const req = pendingScenario; pendingScenario = null;
+      FinScenarioPanel.render(sc, () => ({ tab: cur.tab, formType: cur.type, formText: FinComposePreview.text(), bic }), req);
+    } else if (!isSc) {
+      refresh();
+    }
+    syncViewUrl();
+  }
+
+  function setView(v) {
+    cur.view = v === "scenario" ? "scenario" : "form";
+    applyView();
+  }
+
   function skeleton() {
-    tools.innerHTML = `<label class="cm-type">${esc(T("Loại điện"))} <select id="cmType"></select></label>
-      <span id="cmFlag" class="cm-flag" hidden title="${esc(T("Loại này dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>
-      <label class="chk" id="cmSpecWrap" hidden title="${esc(T("Chuyển điện tạo ra từ dạng hệ thống sang dạng đúng spec VSD (chỉ áp cho loại có lệch spec)"))}"><input type="checkbox" id="cmSpec">${esc(T("Chuẩn Spec"))}</label>
-      <select id="cmFault" class="cm-fault" hidden title="${esc(T("Chèn nhanh lỗi có chủ đích để test kịch bản negative (UAT)"))}"></select>
-      <button id="cmClone" title="${esc(T("Giữ form, tăng số tham chiếu (SEME / :20:) để tạo điện kế tiếp"))}">⧉ ${esc(T("Nhân bản"))}</button>
-      <button id="cmSave" class="main" title="${esc(T("Tải điện về máy (không gửi đi đâu)"))}">⬇ ${esc(T("Tải .fin"))}</button>
-      <button id="cmCopy">📋 ${esc(T("Chép"))}</button>
-      <button id="cmRead" title="${esc(T("Đưa điện vào ô dữ liệu của tab (giữ nội dung đang có) và chuyển sang chế độ Đọc"))}">↗ ${esc(T("Mở ở chế độ Đọc"))}</button>
-      <button id="cmReset" title="${esc(T("Trả form về giá trị mẫu của loại điện"))}">↺ ${esc(T("Mặc định"))}</button>`;
+    tools.innerHTML = `<span class="seg cm-view-seg" title="${esc(T("Chuyển giữa soạn 1 điện và sinh cả luồng kịch bản UAT"))}">`
+      + `<button type="button" data-view="form">${esc(T("Form"))}</button>`
+      + `<button type="button" data-view="scenario">🎬 ${esc(T("Kịch bản UAT"))}</button></span>`
+      + `<label class="cm-type cm-single">${esc(T("Loại điện"))} <select id="cmType"></select></label>
+      <span id="cmFlag" class="cm-flag cm-single" hidden title="${esc(T("Loại này dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>
+      <label class="chk cm-single" id="cmSpecWrap" hidden title="${esc(T("Chuyển điện tạo ra từ dạng hệ thống sang dạng đúng spec VSD (chỉ áp cho loại có lệch spec)"))}"><input type="checkbox" id="cmSpec">${esc(T("Chuẩn Spec"))}</label>
+      <select id="cmFault" class="cm-fault cm-single" hidden title="${esc(T("Chèn nhanh lỗi có chủ đích để test kịch bản negative (UAT)"))}"></select>
+      <button id="cmClone" class="cm-single" title="${esc(T("Giữ form, tăng số tham chiếu (SEME / :20:) để tạo điện kế tiếp"))}">⧉ ${esc(T("Nhân bản"))}</button>
+      <button id="cmSave" class="main cm-single" title="${esc(T("Tải điện về máy (không gửi đi đâu)"))}">⬇ ${esc(T("Tải .fin"))}</button>
+      <button id="cmCopy" class="cm-single">📋 ${esc(T("Chép"))}</button>
+      <button id="cmRead" class="cm-single" title="${esc(T("Đưa điện vào ô dữ liệu của tab (giữ nội dung đang có) và chuyển sang chế độ Đọc"))}">↗ ${esc(T("Mở ở chế độ Đọc"))}</button>
+      <button id="cmReset" class="cm-single" title="${esc(T("Trả form về giá trị mẫu của loại điện"))}">↺ ${esc(T("Mặc định"))}</button>`;
     el.innerHTML = `<div class="cm-root" data-i18n-skip>
       <div class="seg pane-switch cm-switch"><button>${esc(T("Form"))}</button><button>${esc(T("Xem trước"))}</button></div>
       <div class="cm-work pane-scroller" id="cmWork">
         <section class="pane"><div class="bar"><b>${esc(T("Form"))}</b><span id="cmDesc" class="muted"></span></div><div class="scroll cm-form" id="cmForm"></div></section>
         <section class="pane"><div class="bar"><b>${esc(T("Xem trước"))}</b></div><div class="scroll cm-preview" id="cmPreview"></div></section>
-      </div></div>`;
+      </div>
+      <div class="cm-scenario" id="cmScenario" hidden></div></div>`;
     tools.setAttribute("data-i18n-skip", "");
     FinComposePreview.render($("cmPreview"));
     bindPhoneSwitch(el.querySelector(".cm-switch"), $("cmWork"));
@@ -60,13 +99,14 @@ const FinComposeMode = (() => {
   function syncQaControls() {
     const t = type(), specWrap = $("cmSpecWrap"), specCb = $("cmSpec"), faultSel = $("cmFault");
     if (typeof FinComposeQa === "undefined" || !t) return;
+    const isSc = cur.view === "scenario";
     const canSpec = FinComposeQa.hasSpecMode(t);
-    if (specWrap) specWrap.hidden = !canSpec;
+    if (specWrap) specWrap.hidden = isSc || !canSpec;
     if (!canSpec) cur.specMode = false;
     if (specCb) specCb.checked = cur.specMode;
     if (faultSel) {
       const list = FinComposeQa.faults(t, FinComposeForm.fields(t, cur.state.nak));
-      faultSel.hidden = !list.length;
+      faultSel.hidden = isSc || !list.length;
       faultSel.innerHTML = `<option value="">🧪 ${esc(T("Chèn lỗi test…"))}</option>`
         + list.map(f => `<option value="${esc(f.id)}">${esc(T(f.label))}</option>`).join("");
     }
@@ -78,14 +118,16 @@ const FinComposeMode = (() => {
     if (cur.specMode && typeof FinComposeQa !== "undefined") text = FinComposeQa.toSpec(text, t);
     FinComposePreview.update({ text, tab: cur.tab, name: FinCompose.fileName(t.id, text, cur.stamp) });
     const bad = FinComposeFields.errorCount();
-    if (bad) note(T("✖ {n} ô có lỗi — xem dòng đỏ trong form.", { n: bad }), "bad");
-    else if (errNote) note("");
-    errNote = bad > 0;
+    if (cur.view !== "scenario") {
+      if (bad) note(T("✖ {n} ô có lỗi — xem dòng đỏ trong form.", { n: bad }), "bad");
+      else if (errNote) note("");
+      errNote = bad > 0;
+    }
   }
 
   function renderForm() {
     const t = type(), et = FinCatalog.type(FinComposeShare.echoType(cur.tab));
-    $("cmFlag").hidden = t.sampled;
+    $("cmFlag").hidden = cur.view === "scenario" || t.sampled;
     $("cmDesc").textContent = L(t.desc);
     syncQaControls();
     FinComposeFields.render({ box: $("cmForm"), t, list: FinComposeForm.fields(t, cur.state.nak), state: cur.state, bic, origin: cur.origin,
@@ -133,13 +175,24 @@ const FinComposeMode = (() => {
   // false ⇒ the user kept their draft, so the caller must not announce a pre-fill.
   function openHandoff(h) {
     if (!h || !FinCatalog.type(h.type)) return false;
+    cur.view = "form";
     if (!el || FinApp.state().mode !== "compose") {
       pendingHandoff = h;
       handoffOk = true;
       FinApp.setMode("compose");
       return handoffOk;
     }
+    applyView();
     return applyHandoff(h);
+  }
+
+  function openScenario(req) {
+    if (!req || !req.typeId) return false;
+    pendingScenario = { startId: req.typeId, text: req.text || "" };
+    cur.view = "scenario";
+    if (!el || FinApp.state().mode !== "compose") FinApp.setMode("compose");
+    else applyView();
+    return true;
   }
 
   function toTab(tab) {
@@ -152,6 +205,7 @@ const FinComposeMode = (() => {
   }
 
   function bindToolbar() {
+    tools.querySelectorAll(".cm-view-seg button").forEach(b => { b.onclick = () => setView(b.dataset.view); });
     $("cmType").onchange = e => pick(e.target.value);
     if ($("cmSpec")) $("cmSpec").onchange = e => {
       cur.specMode = e.target.checked;
@@ -192,15 +246,20 @@ const FinComposeMode = (() => {
   function mount(ctx) {
     if (!el) {
       el = ctx.el; tools = ctx.tools;
+      if (new URLSearchParams(location.search).get("view") === "scenario") cur.view = "scenario";
       skeleton();
       addEventListener("pagehide", () => { if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state); });
-      I18n.onChange(() => { skeleton(); if (cur.type) { fillTypes(); renderForm(); refresh(); } });
+      I18n.onChange(() => { skeleton(); if (cur.type) { fillTypes(); renderForm(); applyView(); } });
     }
     toTab(ctx.tab);
     if (pendingHandoff) { const h = pendingHandoff; pendingHandoff = null; applyHandoff(h); }
     if (pending) { const p = pending; pending = null; restore(p); }
+    applyView();
   }
-  const unmount = () => { if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state); };
+  const unmount = () => {
+    if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state);
+    try { const u = new URL(location.href); u.searchParams.delete("view"); history.replaceState(null, "", u); } catch { /* file:// */ }
+  };
 
   // Share link fields (spread into the payload by FinLink): mask ⇒ FinMask on values + echoed original; the member BIC never goes in; sample values only ⇒ tagged SAMPLE (no "unmasked data" question).
   function snapshot(o = {}) {
@@ -222,5 +281,5 @@ const FinComposeMode = (() => {
   }
 
   FinApp.registerMode("compose", { label: "Tạo điện", mount, unmount, snapshot, restore });
-  return { snapshot, restore, openHandoff, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state, origin: cur.origin }) };
+  return { snapshot, restore, openHandoff, openScenario, setView, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state, origin: cur.origin, view: cur.view }) };
 })();

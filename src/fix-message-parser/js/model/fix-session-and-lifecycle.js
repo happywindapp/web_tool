@@ -93,14 +93,15 @@ const FixSession = (() => {
   // Per-message delta (ms) from the previous message in the same order chain, plus aggregate RTT stats.
   function latencies(msgs, chain, dict = detectDict(msgs), copyOf) {
     const deltas = new Array(msgs.length).fill(null);
-    const lastByRoot = new Map();
+    const lastByRoot = new Map(), times = [];
     msgs.forEach((m, i) => {
       const r = chain.root[i], t = FixTime.ms(m.get("52"));
+      times.push(t);
       if (t === null) return;
       if (lastByRoot.has(r)) deltas[i] = t - lastByRoot.get(r);
       lastByRoot.set(r, t);
     });
-    return { deltas, ...FixLatency.pair(msgs, { dict, copyOf }) };
+    return { deltas, times, ...FixLatency.pair(msgs, { dict, copyOf }) };
   }
 
   // Buy/Sell quantity & notional totals across visible messages (prefers fills 35=8 when any exist; otherwise order submissions).

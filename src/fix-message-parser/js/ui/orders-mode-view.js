@@ -21,6 +21,7 @@ const FixOrdersView = (() => {
     rows = next;
     lang = I18n.lang;
     tz = app.tz();
+    cancelAnimationFrame(frame);
     if (!rows.length) {
       el.innerHTML = `<div class="mode-bar">${esc(T("Log không có message lệnh. Xem Thống kê để kiểm tra phiên."))} <button id="orderStats">${esc(T("📊 Thống kê"))}</button></div>`;
       return;
@@ -66,15 +67,27 @@ const FixOrdersView = (() => {
     draw();
   }
 
+  let frame;
   function draw() {
+    cancelAnimationFrame(frame);
     const box = $("orderBox"), start = page * PAGE, end = Math.min(start + PAGE, filtered.length);
     box.querySelector("thead").innerHTML = "<tr>" + cols.map(k =>
       `<th><button data-sort="${k}">${esc(T(columns[k]))}${sort === k ? direction > 0 ? " ↑" : " ↓" : ""}</button></th>`).join("") + "</tr>";
-    box.querySelector("tbody").innerHTML = filtered.slice(start, end).map((r, i) =>
-      `<tr data-row="${start + i}" aria-selected="${start + i === selected}">` + cols.map(k => {
-        const v = cell(r, k, tz);
-        return `<td class="${typeof v === "number" ? "amount" : k}">${esc(typeof v === "number" ? I18n.num(v) : v || "—")}</td>`;
-      }).join("") + "</tr>").join("");
+    const body = box.querySelector("tbody");
+    body.replaceChildren();
+    let next = start;
+    function append() {
+      const stop = Math.min(end, Math.max(next + 40, selected + 1));
+      const html = filtered.slice(next, stop).map((r, i) =>
+        `<tr data-row="${next + i}" aria-selected="${next + i === selected}">` + cols.map(k => {
+          const v = cell(r, k, tz);
+          return `<td class="${typeof v === "number" ? "amount" : k}">${esc(typeof v === "number" ? I18n.num(v) : v || "—")}</td>`;
+        }).join("") + "</tr>").join("");
+      body.insertAdjacentHTML("beforeend", html);
+      next = stop;
+      if (next < end) frame = requestAnimationFrame(append);
+    }
+    append();
     box.scrollTop = 0;
     $("orderPrev").disabled = !page;
     $("orderNext").disabled = end === filtered.length;
@@ -119,6 +132,9 @@ const FixOrdersView = (() => {
     selected = Math.max(0, Math.min(filtered.length - 1, selected + (e.key === "ArrowDown" ? 1 : -1)));
     const next = Math.floor(selected / PAGE);
     if (page !== next) { page = next; draw(); }
+    if (!el.querySelector(`[data-row="${selected}"]`)) {
+      selected = page * PAGE + el.querySelectorAll("[data-row]").length - 1;
+    }
     highlight().scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 

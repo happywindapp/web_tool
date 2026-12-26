@@ -33,6 +33,9 @@ const FinAppEvents = (() => {
         } else if (act.dataset.act === "reply" && m && typeof FinComposeShare !== "undefined") {
           closeReplyMenus();
           FinComposeShare.fromRead({ kind: "reply", msg: m, targetId: act.dataset.to, msgs: a.msgs(), tab: a.S.tab, index: a.S.sel });
+        } else if (act.dataset.act === "scenario" && m && typeof FinComposeMode !== "undefined") {
+          closeReplyMenus();
+          FinComposeMode.openScenario({ tab: a.S.tab, typeId: act.dataset.start, text: m.raw });
         } else if (act.dataset.act === "nak-resend" && typeof FinComposeShare !== "undefined") {
           const nakIdx = +act.dataset.nak, echoIdx = +act.dataset.echo;
           FinComposeShare.fromRead({ kind: "nak", nakMsg: a.msgs()[nakIdx], echoMsg: a.msgs()[echoIdx], msgs: a.msgs(), tab: a.S.tab, index: nakIdx });

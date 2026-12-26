@@ -99,13 +99,6 @@ const FixApp = (() => {
     select(i, true);
   }
 
-  function fromCaret() {
-    const line = InputView.caretLine();
-    let i = -1;
-    S.msgs.forEach((m, k) => { if (m.line <= line) i = k; });
-    if (i >= 0 && i !== S.sel) select(i, true, true);
-  }
-
   const move = d => { const k = S.vis.indexOf(S.sel) + d; if (k >= 0 && k < S.vis.length) revealIndex(S.vis[k]); };
   function jumpBad(dir) {
     const c = ctx(), bad = S.vis.filter(i => { const lv = Timeline.msgLevel(S.msgs[i], i, c); return lv === "error" || lv === "warn"; });
@@ -130,13 +123,8 @@ const FixApp = (() => {
     LinkIO.note(await Dom.copy(text) ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), "good");
   }
 
-  const snapshot = () => ({ text: $("src").value, opts: opts(), sel: S.sel, chain: ChainPick.save(), notes: Notes.all(), ...ColView.get() });
-  const { bind: bindInput, mask, unwrapJson } = InputActions({ S, snapshot, open, refresh });
-  function open(p) {
-    Dom.writeOpts(p.opts); Notes.load(p.notes); ColView.set(p);
-    $("src").value = p.text; ChainPick.load(p.chain); parse(true);
-    if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) revealIndex(p.sel);
-  }
+  const { bind: bindInput, mask, unwrapJson, snapshot, open, suggestName } =
+    InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel, ctx });
 
   function toggleSort(col) {
     S.sort = S.sort.col !== col ? { col, dir: "asc" } : S.sort.dir === "asc" ? { col, dir: "desc" } : { col: "", dir: "" };
@@ -144,8 +132,6 @@ const FixApp = (() => {
   }
 
   function bind() {
-    $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
-    $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
     $("tz").addEventListener("change", () => { if (FixModes.current() === "orders") FixOrdersView.render(); });
     $("dialect").addEventListener("change", () => parse());
     for (const id of ["tz", "type", "hideAdmin", "hideBc", "onlyBad", "onlyNotes", "order", "hideHdr"]) $(id).addEventListener("change", () => { S.limit = Timeline.PAGE_SIZE; refresh(); });
@@ -182,12 +168,7 @@ const FixApp = (() => {
     $("toggleIn").onclick = () => { const c = document.querySelector(".left").classList.toggle("collapsed"); $("toggleIn").textContent = c ? "▾" : "▴"; };
     const viewPref = (id, el, cls, def = false) => { const f = () => { el.classList.toggle(cls, $(id).checked); Store.set(id, $(id).checked); }; $(id).checked = Store.get(id, def) === true; f(); $(id).onchange = f; };
     viewPref("cols3", document.querySelector(".work"), "c3"); viewPref("wrap", document.body, "wrap", true);
-    $("clear").onclick = () => { LinkIO.keep(); saved.forget(); open({ text: "", opts: { q: "" }, chain: null }); };
-    $("csv").onclick = () => Dom.download(Timeline.csv(S.msgs, S.vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
-    $("json").onclick = () => Dom.download(JSON.stringify(S.vis.map(i => Detail.json(S.msgs[i], S.dict, opts().tz, Notes.get(i))), null, 2), "fix-messages.json", "application/json");
   }
-
-  const suggestName = () => { const m = S.msgs.find(x => x.get("55")) || S.msgs[0]; return [m && m.get("55"), m && (m.get("52") || "").slice(0, 8), dictLabel()].filter(Boolean).join(" · "); };
 
   function start() {
     I18n.init(); Dom.writeOpts(Store.get("opts", {}));
@@ -207,10 +188,9 @@ const FixApp = (() => {
     });
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
-    InputView.init((mi, fi) => { const m = S.msgs[mi], f = m && m.fields[fi]; return f && f.tag !== null ? TagInfo.tooltip(S.dict, m, f, opts().tz) : ""; });
     FixModes.init({ orders, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
     saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
-    bindInput(); bind(); LinkIO.init({ snapshot, open });
+    bindInput(saved); bind(); LinkIO.init({ snapshot, open });
     const reqMode = new URLSearchParams(location.search).get("mode");
     if (reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
   }

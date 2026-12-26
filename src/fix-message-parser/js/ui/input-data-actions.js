@@ -1,4 +1,12 @@
-function InputActions({ S, snapshot, open, refresh }) {
+function InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel, ctx }) {
+  const snapshot = () => ({ text: $("src").value, opts: opts(), sel: S.sel, chain: ChainPick.save(), notes: Notes.all(), ...ColView.get() });
+  const suggestName = () => { const m = S.msgs.find(x => x.get("55")) || S.msgs[0]; return [m && m.get("55"), m && (m.get("52") || "").slice(0, 8), dictLabel()].filter(Boolean).join(" · "); };
+  function open(p) {
+    Dom.writeOpts(p.opts); Notes.load(p.notes); ColView.set(p);
+    $("src").value = p.text; ChainPick.load(p.chain); parse(true);
+    if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) revealIndex(p.sel);
+  }
+
   function transform(fn, emptyMsg, okMsg) {
     const r = fn($("src").value);
     if (!r.count && !r.moved) return LinkIO.note(emptyMsg);
@@ -29,7 +37,20 @@ function InputActions({ S, snapshot, open, refresh }) {
     LinkIO.note(T("✔ Đã che {n} giá trị (tính lại 9/10 cho message hợp lệ).", { n: r.count }), "good");
   }
 
-  function bind() {
+  function fromCaret() {
+    const line = InputView.caretLine();
+    let i = -1;
+    S.msgs.forEach((m, k) => { if (m.line <= line) i = k; });
+    if (i >= 0 && i !== S.sel) select(i, true, true);
+  }
+
+  function bind(saved) {
+    $("clear").onclick = () => { LinkIO.keep(); saved.forget(); open({ text: "", opts: { q: "" }, chain: null }); };
+    $("csv").onclick = () => Dom.download(Timeline.csv(S.msgs, S.vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
+    $("json").onclick = () => Dom.download(JSON.stringify(S.vis.map(i => Detail.json(S.msgs[i], S.dict, opts().tz, Notes.get(i))), null, 2), "fix-messages.json", "application/json");
+    InputView.init((mi, fi) => { const m = S.msgs[mi], f = m && m.fields[fi]; return f && f.tag !== null ? TagInfo.tooltip(S.dict, m, f, opts().tz) : ""; });
+    $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
+    $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
     $("mergeTime").onclick = mergeByTime; $("fixAll910").onclick = fixAll910;
     $("file").onchange = e => { if (e.target.files?.length) readFiles(e.target.files); e.target.value = ""; };
     const body = document.body;
@@ -37,5 +58,5 @@ function InputActions({ S, snapshot, open, refresh }) {
     body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
     body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
   }
-  return { bind, mask, unwrapJson };
+  return { bind, mask, unwrapJson, snapshot, open, suggestName };
 }

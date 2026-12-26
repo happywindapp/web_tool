@@ -59,6 +59,7 @@ test("the generated list is up to date", () => {
 });
 
 test("accents, case and filler words do not matter; Vietnamese and English reach the same tool", () => {
+  for (const query of ["bảng lệnh fix", "fix order table"]) assert.equal(find(query)[0]?.go, "?mode=orders");
   const go = q => find(q).slice(0, 3).map(e => e.tool + e.go);
   for (const [a, b] of [["đáo hạn", "DAO HAN"], ["Đối soát", "doi soat"], ["tôi muốn vẽ mindmap", "ve mindmap"]]) assert.deepEqual(go(a), go(b), a);
   for (const [vi, en, tool] of [["đổi ngày âm", "convert lunar date", "vietnamese-lunar-calendar"], ["gộp pdf", "merge pdf", "one-editor"], ["tạo điện mt", "compose mt messages", "fin-message-workbench"], ["sơ đồ lớp", "class diagram", "diagram-editor"], ["khối ngoại", "foreign trading flows", "vn-stock-price-board"], ["độ trễ fix", "fix latency", "fix-message-parser"]]) {

@@ -49,5 +49,5 @@ const FinComposePreview = (() => {
   const download = () => Dom.download(last.text, fileName(), "application/octet-stream");
   const copy = () => Dom.copy(last.text);
 
-  return { render, update, resetName, fileName, download, copy, issuesOf, text: () => last.text };
+  return { render, update, resetName, fileName, download, copy, issuesOf, paint, text: () => last.text };
 })();

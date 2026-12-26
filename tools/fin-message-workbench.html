@@ -8614,6 +8614,9 @@ const FinDetail = (() => {
       const items = opts.map(o => `<button type="button" role="menuitem" data-act="reply" data-to="${esc(o.to)}"><code>${esc(mtCode(o.target))}</code><span>${esc(pick(o.target.name))}</span></button>`).join("");
       out.push(`<span class="reply-grp"><button type="button" data-act="reply-menu" class="reply-btn" aria-haspopup="menu" aria-expanded="false" title="${esc(T("Chọn loại điện tiếp theo để mở ở chế độ Tạo điện"))}">↪ ${esc(T("Tạo điện tiếp theo"))} ▾</button><div class="reply-menu" role="menu" hidden>${items}</div></span>`);
     }
+    if (idr && idr.type && typeof FinScenarioData !== "undefined" && FinScenarioData.forStart(idr.type.id).length) {
+      out.push(`<button data-act="scenario" data-start="${esc(idr.type.id)}" title="${esc(T("Sinh đủ luồng điện UAT từ điện này và tải file zip"))}">🎬 ${esc(T("Sinh cả luồng"))}</button>`);
+    }
     return out.join("");
   }
 
@@ -9186,6 +9189,9 @@ const FinAppEvents = (() => {
         } else if (act.dataset.act === "reply" && m && typeof FinComposeShare !== "undefined") {
           closeReplyMenus();
           FinComposeShare.fromRead({ kind: "reply", msg: m, targetId: act.dataset.to, msgs: a.msgs(), tab: a.S.tab, index: a.S.sel });
+        } else if (act.dataset.act === "scenario" && m && typeof FinComposeMode !== "undefined") {
+          closeReplyMenus();
+          FinComposeMode.openScenario({ tab: a.S.tab, typeId: act.dataset.start, text: m.raw });
         } else if (act.dataset.act === "nak-resend" && typeof FinComposeShare !== "undefined") {
           const nakIdx = +act.dataset.nak, echoIdx = +act.dataset.echo;
           FinComposeShare.fromRead({ kind: "nak", nakMsg: a.msgs()[nakIdx], echoMsg: a.msgs()[echoIdx], msgs: a.msgs(), tab: a.S.tab, index: nakIdx });
@@ -9573,6 +9579,47 @@ FinApp.start();
   /* Phone landscape: the page scrolls like Read mode, so the compose pane takes its content height instead of clipping the 85dvh work area. */
   @media (max-height: 500px) and (pointer: coarse) { .cm-work { flex:none; height:85dvh; } .cm-root { flex:none; } .mode-pane[data-mode="compose"]:not([hidden]) { flex:none; overflow:visible; } }
   @media (max-height: 500px) and (min-width: 641px) and (pointer: coarse) { .cm-work { grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:minmax(0, 1fr); } }
+
+  /* UAT scenario generator view */
+  .cm-view-seg button { white-space:nowrap; }
+  .cm-scenario:not([hidden]) { display:flex; flex-direction:column; flex:1 1 0; min-height:0; }
+  .sc-root { display:flex; flex-direction:column; gap:8px; padding:10px 16px; flex:1 1 0; min-height:0; }
+  .sc-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .sc-field { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .sc-field select { max-width:26em; text-overflow:ellipsis; }
+  .sc-meta { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .sc-src { padding:2px 8px; border-radius:10px; border:1px solid var(--line); background:var(--gut); font-weight:600; }
+  .sc-exp { padding:2px 8px; border-radius:10px; border:1px solid var(--line); }
+  .sc-exp.sc-ok { color:var(--good); border-color:color-mix(in srgb, var(--good) 45%, var(--line)); }
+  .sc-exp.sc-warn { color:var(--warn); border-color:color-mix(in srgb, var(--warn) 45%, var(--line)); }
+  .sc-exp.sc-mismatch { color:var(--warn); border-color:color-mix(in srgb, var(--warn) 65%, var(--line)); background:color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+  .sc-exp.sc-bad { color:var(--bad); border-color:color-mix(in srgb, var(--bad) 55%, var(--line)); }
+  .sc-note-flag { padding:4px 8px; border-radius:6px; border:1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); background:color-mix(in srgb, var(--warn) 8%, var(--panel)); color:var(--warn); font-size:calc(12px * var(--ui-k, 1)); font-weight:600; }
+  .sc-grid { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.3fr); gap:10px; flex:1 1 0; min-height:0; }
+  .sc-steps { display:flex; flex-direction:column; gap:6px; padding:8px; }
+  .sc-step { display:flex; flex-direction:column; align-items:flex-start; gap:3px; width:100%; text-align:left; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); cursor:pointer; }
+  .sc-step.on { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--panel)); }
+  .sc-step-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; width:100%; }
+  .sc-step-top code { color:var(--tn); font-weight:700; }
+  .sc-step-name { font-weight:600; }
+  .sc-step-sub { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:calc(11.5px * var(--ui-k, 1)); word-break:break-all; }
+  .sc-dir { padding:1px 6px; border-radius:4px; font-size:calc(11px * var(--ui-k, 1)); font-weight:700; }
+  .sc-send { background:color-mix(in srgb, var(--tn) 16%, var(--panel)); color:var(--tn); }
+  .sc-recv { background:color-mix(in srgb, var(--good) 14%, var(--panel)); color:var(--good); }
+  .sc-flag { color:var(--warn); font-weight:600; }
+  .sc-prev-body { display:flex; flex-direction:column; gap:8px; padding:8px 10px; }
+  .sc-phead { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .sc-phead b { word-break:break-all; }
+  .sc-pre { flex:1 1 auto; }
+  @media (max-width: 900px) {
+    .sc-root { padding:8px 10px; overflow-y:auto; }
+    .sc-grid { grid-template-columns:minmax(0, 1fr); flex:none; }
+    .sc-list-pane, .sc-prev-pane { min-height:200px; }
+  }
+  @media (max-width: 640px) {
+    .sc-field { width:100%; }
+    .sc-field select { flex:1 1 auto; min-width:0; max-width:none; font-size:calc(16px * var(--ui-k, 1)); }
+  }
 </style>
 <script>
 "use strict";
@@ -9620,6 +9667,234 @@ I18n.add({
   "Đã giữ nháp, bỏ qua dữ liệu trong link.": "Kept your draft; the link data was ignored.",
   "Sai định dạng {fmt}.": "Not in format {fmt}.", "Ngày không tồn tại.": "No such date.", "Giờ không hợp lệ.": "Invalid time.",
 });
+// English UI strings for Phase 04 (UAT scenario generator & shared ZIP archive messages).
+I18n.add({
+  "Kịch bản UAT": "UAT scenario",
+  "Chuyển giữa soạn 1 điện và sinh cả luồng kịch bản UAT": "Switch between single-message compose and UAT scenario generator",
+  "Sinh cả luồng": "Generate flow",
+  "Sinh đủ luồng điện UAT từ điện này và tải file zip": "Generate the full UAT message flow from this message and download as zip",
+  "Điện mở đầu": "Start message",
+  "Nhánh kịch bản": "Scenario branch",
+  "Tải zip": "Download zip",
+  "Tải cả luồng thành file zip gồm thư mục Send/ và Receive/": "Download the full flow as a zip split into Send/ and Receive/",
+  "Đưa toàn bộ điện của kịch bản vào ô dữ liệu chế độ Đọc (giữ nội dung đang có)": "Append all scenario messages to the Read mode data box (existing text is kept)",
+  "Nguồn: form đang soạn": "Source: current compose form",
+  "Nguồn: điện từ chế độ Đọc": "Source: message from Read mode",
+  "Nguồn: mẫu mặc định": "Source: catalog default",
+  "Dùng form": "Use form",
+  "Dùng điện đang soạn ở Form làm điện mở đầu": "Use the current Form message as the start message",
+  "Chép điện này": "Copy this message",
+  "Các bước trong luồng ({n} điện)": "Steps in flow ({n} messages)",
+  "Trạng thái Đối soát dự kiến": "Expected Reconcile status",
+  "Đang chọn: {file}": "Selected: {file}",
+  "Đã tải {name} ({n} điện)": "Downloaded {name} ({n} messages)",
+  "✖ Không tạo được file zip: {msg}": "✖ Could not create zip file: {msg}",
+  "Đã nạp kịch bản {n} điện vào chế độ Đọc.": "Loaded {n} scenario messages into Read mode.",
+  "Lưu ý: bước {types} chưa có mẫu thật để đối chiếu.": "Note: {types} have no real sample message yet to verify against.",
+  "Không hỗ trợ lưu kịch bản trong link chia sẻ ở bản đầu.": "Scenario view is not included in share links yet.",
+  "Gửi": "Send",
+  "Nhận": "Receive",
+  "“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.": "“{name}” is larger than 4 GB — not supported by this ZIP helper.",
+  "ZIP lớn hơn 4 GB — chưa hỗ trợ.": "ZIP is larger than 4 GB — not supported.",
+  "Không phải file ZIP hợp lệ.": "Not a valid ZIP file.",
+  "ZIP64 chưa hỗ trợ.": "ZIP64 is not supported.",
+  "“{name}” được mã hoá bằng mật khẩu — chưa hỗ trợ.": "“{name}” is password-encrypted — not supported.",
+  "“{name}” bị hỏng.": "“{name}” is corrupted.",
+  "“{name}” dùng kiểu nén chưa hỗ trợ.": "“{name}” uses an unsupported compression method.",
+  "“{name}” bị hỏng (sai CRC).": "“{name}” is corrupted (bad CRC).",
+});
+// ZIP write / read with the browser's own deflate-raw streams (no library): UTF-8 names, stored or deflate; ZIP64 and encrypted entries are refused.
+function zipFactory() {
+  const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = bytes => { let c = ~0; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  const LIMIT = 0xFFFFFFFF;
+
+  function dosTime(d) {
+    const y = Math.max(1980, d.getFullYear());
+    return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() };
+  }
+  const fromDos = (date, time) => new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2);
+
+  // entries: [{ name ("a/b.txt", folders end with "/"), data?: Uint8Array, date?: Date }] → Blob.
+  async function create(entries) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let offset = 0;
+    for (const e of entries) {
+      const name = enc.encode(e.name), raw = e.data || new Uint8Array(0), dir = e.name.endsWith("/");
+      if (raw.length >= LIMIT) throw new Error(T("“{name}” lớn hơn 4 GB — ZIP này chưa hỗ trợ.", { name: e.name }));
+      const deflated = dir || !raw.length ? raw : await pipe(raw, new CompressionStream("deflate-raw")), packed = deflated.length < raw.length ? deflated : raw;
+      const method = packed === raw ? 0 : 8, { time, date } = dosTime(e.date || new Date()), crc = dir ? 0 : crc32(raw);
+      const head = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [8, method, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, packed.length, 4], [22, raw.length, 4], [26, name.length, 2]]
+        .forEach(([at, v, n]) => n === 4 ? head.setUint32(at, v, true) : head.setUint16(at, v, true));
+      const cd = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [10, method, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, packed.length, 4], [24, raw.length, 4], [28, name.length, 2], [38, dir ? 16 : 0, 4], [42, offset, 4]]
+        .forEach(([at, v, n]) => n === 4 ? cd.setUint32(at, v, true) : cd.setUint16(at, v, true));
+      parts.push(head, name, packed);
+      central.push(cd, name);
+      offset += 30 + name.length + packed.length;
+      if (offset >= LIMIT) throw new Error(T("ZIP lớn hơn 4 GB — chưa hỗ trợ."));
+    }
+    const size = central.reduce((s, p) => s + p.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [8, entries.length, 2], [10, entries.length, 2], [12, size, 4], [16, offset, 4]]
+      .forEach(([at, v, n]) => n === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true));
+    return new Blob([...parts, ...central, end], { type: "application/zip" });
+  }
+
+  // Blob → [{ name, dir, date, size, bytes: () => Promise<Uint8Array> }] from the central directory.
+  async function read(blob) {
+    const buf = new Uint8Array(await blob.arrayBuffer()), v = new DataView(buf.buffer), bad = () => new Error(T("Không phải file ZIP hợp lệ."));
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw bad();
+    const count = v.getUint16(eocd + 10, true), start = v.getUint32(eocd + 16, true);
+    if (count === 0xFFFF || start === LIMIT) throw new Error(T("ZIP64 chưa hỗ trợ."));
+    const dec = new TextDecoder(), out = [];
+    for (let k = 0, p = start; k < count; k++) {
+      if (p + 46 > buf.length || v.getUint32(p, true) !== 0x02014b50) throw bad();
+      const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), csize = v.getUint32(p + 20, true), size = v.getUint32(p + 24, true);
+      const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), local = v.getUint32(p + 42, true);
+      const name = dec.decode(buf.subarray(p + 46, p + 46 + nlen)), date = fromDos(v.getUint16(p + 14, true), v.getUint16(p + 12, true));
+      p += 46 + nlen + xlen + clen;
+      if (flags & 1) throw new Error(T("“{name}” được mã hoá bằng mật khẩu — chưa hỗ trợ.", { name }));
+      if (csize === LIMIT || size === LIMIT) throw new Error(T("ZIP64 chưa hỗ trợ."));
+      const bytes = async () => {
+        if (v.getUint32(local, true) !== 0x04034b50) throw bad();
+        const at = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true), packed = buf.subarray(at, at + csize);
+        const raw = method === 0 ? packed.slice() : method === 8 ? await pipe(packed, new DecompressionStream("deflate-raw")).catch(() => { throw new Error(T("“{name}” bị hỏng.", { name })); }) : null;
+        if (!raw) throw new Error(T("“{name}” dùng kiểu nén chưa hỗ trợ.", { name }));
+        if (crc32(raw) !== crc) throw new Error(T("“{name}” bị hỏng (sai CRC).", { name }));
+        return raw;
+      };
+      out.push({ name, dir: name.endsWith("/"), date, size, bytes });
+    }
+    return out;
+  }
+
+  return { create, read, crc32 };
+}
+const Zip = zipFactory();
+// UAT scenario definitions (pure data, no DOM): multi-step message flows starting from a catalog message type.
+// Step shape: {type} | {types:[buy,sell]} | {ack:true} | {nak:string} — optional set:{key:val}, tweak:"mismatch-qty", refField?:string.
+const FinScenarioData = (() => {
+  const tradeSet = (p, mt598, settleBuy, settleSell, mt518Canc) => {
+    const start = `${p}.mt518.newm`;
+    const settle = { types: [settleBuy, settleSell], role: "settle" };
+    return [
+      {
+        id: `${p}.518.full`, start,
+        name: ["Đủ", "Complete"],
+        desc: ["Xác nhận (CONF) → ACK → ghi tăng/giảm (544/546)", "Confirm (CONF) → ACK → settlement posting (544/546)"],
+        expect: "ok",
+        steps: [{ type: mt598, role: "confirm" }, { ack: true, role: "ack" }, settle],
+      },
+      {
+        id: `${p}.518.nak`, start,
+        name: ["NAK [T98]", "NAK [T98]"],
+        desc: ["Xác nhận → bị NAK [T98] trùng mã tham chiếu", "Confirm → rejected with NAK [T98] duplicate reference"],
+        expect: "error",
+        steps: [{ type: mt598, role: "confirm" }, { nak: "[T98]  REQUESTID is duplicated", role: "nak" }],
+      },
+      {
+        id: `${p}.518.rejt`, start,
+        name: ["Mình từ chối (598 REJT)", "Member rejects (598 REJT)"],
+        desc: ["Trả lời 25D::STAT//REJT → ACK (đóng luồng, không chờ 544/546)", "Reply 25D::STAT//REJT → ACK (closes flow, no 544/546 expected)"],
+        expect: "ok",
+        steps: [{ type: mt598, role: "confirm", set: { "25D::STAT": "REJT" } }, { ack: true, role: "ack" }],
+      },
+      {
+        id: `${p}.518.invalid`, start,
+        name: ["VSD báo không hợp lệ (598.000)", "VSD invalid trade notice (598.000)"],
+        desc: ["VSD gửi MT598 000 báo giao dịch không hợp lệ", "VSD sends MT598 000 reporting an invalid trade"],
+        expect: "ok",
+        steps: [{ type: `${p}.mt598.000`, role: "reject" }],
+      },
+      {
+        id: `${p}.518.canc`, start,
+        name: ["Huỷ (518 CANC)", "Cancel (518 CANC)"],
+        desc: ["VSD gửi MT518 CANC loại bỏ thanh toán giao dịch", "VSD sends MT518 CANC removing the trade from settlement"],
+        expect: "ok",
+        steps: [{ type: mt518Canc, role: "cancel" }],
+      },
+      {
+        id: `${p}.518.mismatch`, start,
+        name: ["Lệch số lượng", "Quantity mismatch"],
+        desc: ["Xác nhận → ACK → 544/546 sai số lượng so với 518", "Confirm → ACK → 544/546 quantity differs from 518"],
+        expect: "mismatch",
+        steps: [{ type: mt598, role: "confirm" }, { ack: true, role: "ack" }, { ...settle, tweak: "mismatch-qty" }],
+      },
+      {
+        id: `${p}.518.missing`, start,
+        name: ["Thiếu 544/546", "Missing 544/546"],
+        desc: ["Xác nhận → ACK, chưa nhận điện 544/546", "Confirm → ACK, settlement posting 544/546 not received"],
+        expect: "missing",
+        steps: [{ type: mt598, role: "confirm" }, { ack: true, role: "ack" }],
+      },
+    ];
+  };
+
+  const ALL = [
+    ...tradeSet("bond", "bond.mt598.222", "bond.mt544.link518", "bond.mt546.link518", "bond.mt518.canc"),
+    ...tradeSet("carbon", "carbon.mt598.305", "carbon.mt544.link518", "carbon.mt546.link518", "carbon.mt518.canc"),
+    {
+      id: "ccp.margwith.full", start: "ccp.mt103.margwith",
+      name: ["Đủ (900)", "Complete (900)"],
+      desc: ["Lệnh rút ký quỹ → ACK → MT900 MARGWITH", "Margin withdrawal order → ACK → MT900 MARGWITH"],
+      expect: "ok",
+      steps: [{ ack: true, role: "ack" }, { type: "ccp.mt900.margwith", role: "result" }],
+    },
+    {
+      id: "ccp.margwith.rejt", start: "ccp.mt103.margwith",
+      name: ["Từ chối (198)", "Rejected (198)"],
+      desc: ["Lệnh rút ký quỹ → ACK → MT198 REJT", "Margin withdrawal order → ACK → MT198 REJT"],
+      expect: "ok",
+      steps: [{ ack: true, role: "ack" }, { type: "ccp.mt198.rejt", role: "reject" }],
+    },
+    {
+      id: "ccp.setltrnf.full", start: "ccp.mt103.setltrnf",
+      name: ["Đủ 2 chân (900 + 910)", "Both legs (900 + 910)"],
+      desc: ["Lệnh điều chuyển → ACK → MT900 (nợ) + MT910 (có)", "Settlement transfer → ACK → MT900 (debit) + MT910 (credit)"],
+      expect: "ok",
+      steps: [{ ack: true, role: "ack" }, { type: "ccp.mt900.setltrnf", role: "step" }, { type: "ccp.mt910.setltrnf", role: "step" }],
+    },
+    {
+      id: "ccp.setltrnf.oneleg", start: "ccp.mt103.setltrnf",
+      name: ["1 chân", "Single leg"],
+      desc: ["Lệnh điều chuyển → ACK → chỉ nhận MT900 (thiếu MT910)", "Settlement transfer → ACK → MT900 only (missing MT910)"],
+      expect: "missing",
+      steps: [{ ack: true, role: "ack" }, { type: "ccp.mt900.setltrnf", role: "step" }],
+    },
+    {
+      id: "ccp.setltrnf.rejt", start: "ccp.mt103.setltrnf",
+      name: ["Từ chối (198)", "Rejected (198)"],
+      desc: ["Lệnh điều chuyển → ACK → MT198 REJT", "Settlement transfer → ACK → MT198 REJT"],
+      expect: "ok",
+      steps: [{ ack: true, role: "ack" }, { type: "ccp.mt198.rejt", role: "reject" }],
+    },
+    {
+      id: "ccp.911.confirm", start: "ccp.mt598.911",
+      name: ["Xác nhận", "Confirm"],
+      desc: ["Xác nhận ký quỹ → ACK", "Margin confirmation → ACK"],
+      expect: "ok",
+      steps: [{ ack: true, role: "ack" }],
+    },
+    {
+      id: "ccp.911.cancel", start: "ccp.mt598.911",
+      name: ["Xác nhận rồi huỷ (912)", "Confirm then cancel (912)"],
+      desc: ["Xác nhận ký quỹ → ACK → MT598 912 → ACK", "Margin confirmation → ACK → MT598 912 → ACK"],
+      expect: "ok",
+      steps: [{ ack: true, role: "ack" }, { type: "ccp.mt598.912", role: "cancel" }, { ack: true, role: "ack" }],
+    },
+  ];
+
+  const byId = id => ALL.find(s => s.id === id) || null;
+  const forStart = startId => ALL.filter(s => s.start === startId);
+  const forProfile = profileId => ALL.filter(s => { const t = FinCatalog.type(s.start); return t && t.profile === profileId; });
+  const startsForProfile = profileId => [...new Set(forProfile(profileId).map(s => s.start))];
+
+  return { ALL, byId, forStart, forProfile, startsForProfile };
+})();
 // Catalog type + raw field values ⇒ .fin text shaped like the system output (header, EOL, placeholder block 5); never rewrites a given value.
 // values: {[fieldIndex]: raw FIN value} — index into FinCatalog.fields(type); use encodeText() to turn typed Unicode into raw telex first.
 const FinCompose = (() => {
@@ -9949,6 +10224,202 @@ const FinComposeForm = (() => {
 
   return { fields, shown, encode, counter, dateText, check, header, headProblem, refIndex, composeOpts, clone, member, unmember, bicOk, DEMO_BIC };
 })();
+// Pure UAT scenario generator (no DOM): builds a coherent multi-message flow reusing FinReply.buildReply, FinComposeForm.composeOpts, and FinCompose.compose.
+const FinScenario = (() => {
+  const FLOW_KEYS = { PREV: "20C::PREV", RELA: "20C::RELA", TRRF: "20C::TRRF", CORP: "20C::CORP", PCTI: "20C::PCTI", SEME: "20C::SEME", 21: "21", 20: "20" };
+  const COPY_IF_MATCH = ["20C::TRRF", "98C::TRAD", "98A::SETT", "90B::DEAL", "19A::SETT", "22H::BUSE", "22H::PAYM", "36B::CONF", "35B", "20C::PROC", "70D::REGI"];
+
+  const pad2 = n => String(n).padStart(2, "0");
+  const parseOne = raw => { const r = FinBlocks.parse(raw); return r.messages.length ? r.messages[0] : null; };
+  const ownRefOf = msg => {
+    const f = FinReply.readFields(msg).find(x => x.key === "20" || x.key === "20C::SEME");
+    return f ? f.value.trim() : "";
+  };
+
+  function startTimeOf(msg, nowMs) {
+    const ms = FinFlow.timestampMs(msg);
+    if (ms !== null) return ms;
+    const f = FinReply.readFields(msg).find(x => /^(98A::PREP|98A::SETT|32A)$/.test(x.key));
+    const v = f ? f.value.trim() : "";
+    if (/^\d{8}/.test(v)) return Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), 10, 15, 0);
+    if (/^\d{6}/.test(v)) return Date.UTC(2000 + +v.slice(0, 2), +v.slice(2, 4) - 1, +v.slice(4, 6), 10, 15, 0);
+    return Number.isFinite(nowMs) ? nowMs : Date.UTC(2026, 0, 5, 10, 15, 0);
+  }
+
+  function stampParts(ms) {
+    const d = new Date(ms);
+    const y = d.getUTCFullYear(), mo = pad2(d.getUTCMonth() + 1), da = pad2(d.getUTCDate());
+    const hh = pad2(d.getUTCHours()), mm = pad2(d.getUTCMinutes()), ss = pad2(d.getUTCSeconds());
+    return { date: String(y).slice(2) + mo + da, time: hh + mm, ack177: `${y}${mo}${da} ${hh}:${mm}:${ss}` };
+  }
+
+  function allocateUniqueRef(dstFields, state, usedRefs) {
+    const idx = dstFields.findIndex(f => f.key === "20" || f.key === "20C::SEME");
+    if (idx < 0) return;
+    let cur = String(state.values[idx] ?? dstFields[idx].value).trim();
+    for (let k = 0; k < 500 && (!cur || usedRefs.has(cur)); k++) cur = FinCompose.nextRef(cur || "DEM0000000001");
+    if (cur !== dstFields[idx].value) state.values[idx] = cur;
+    else delete state.values[idx];
+  }
+
+  // Fallback mapping when catalog has no `reply.map` (e.g. 598.000, Bond 518 CANC): follow `flow.by` + copy matching trade fields.
+  function buildByFlow(srcMsg, targetId, opts) {
+    const target = FinCatalog.type(targetId);
+    if (!target) return null;
+    const srcItems = FinReply.readFields(srcMsg);
+    const dstFields = FinCatalog.fields(target);
+    const values = {};
+    const flow = target.flow || {};
+    const byParts = String(flow.by || "").split("|").filter(Boolean);
+    const pairMap = { TRRF: "20C::TRRF", PREV: "20C::SEME", RELA: "20C::TRRF", 21: "20" };
+
+    for (const part of byParts) {
+      const dstKey = FLOW_KEYS[part], srcKey = pairMap[part];
+      const src = srcKey && srcItems.find(it => it.key === srcKey && it.value.trim());
+      const dstIdx = dstKey ? dstFields.findIndex(f => f.key === dstKey) : -1;
+      if (src && dstIdx >= 0 && src.value !== dstFields[dstIdx].value) values[dstIdx] = src.value;
+    }
+
+    if (target.mt === "518") {
+      for (const k of COPY_IF_MATCH) {
+        const src = srcItems.find(it => it.key === k && it.value.trim());
+        const dstIdx = dstFields.findIndex(f => f.key === k);
+        if (src && dstIdx >= 0 && !(dstIdx in values) && src.value !== dstFields[dstIdx].value) values[dstIdx] = src.value;
+      }
+    }
+
+    const state = { values, off: [], head: {}, nak: false };
+    allocateUniqueRef(dstFields, state, opts.usedRefs);
+    return { type: target.id, state };
+  }
+
+  function mismatchQtyValue(val) {
+    const m = /^([A-Z]+)\/([\d,]+)$/.exec(String(val || "").trim());
+    if (!m) return val;
+    const num = Number(m[2].replace(",", "."));
+    if (!Number.isFinite(num) || num <= 0) return `${m[1]}/1`;
+    const next = num === 1 ? 2 : Math.max(1, Math.floor(num / 2));
+    return `${m[1]}/${next === num ? num + 1 : next}`;
+  }
+
+  function applyStepOverrides(step, dstFields, state) {
+    if (step.set) {
+      for (const [key, val] of Object.entries(step.set)) {
+        const idx = dstFields.findIndex(f => f.key === key);
+        if (idx >= 0) state.values[idx] = val;
+      }
+    }
+    if (step.tweak === "mismatch-qty") {
+      const idx = dstFields.findIndex(f => f.key === "36B::ESTT" || f.key === "36B::SETT");
+      if (idx >= 0) {
+        const cur = state.values[idx] ?? dstFields[idx].value;
+        state.values[idx] = mismatchQtyValue(cur);
+      }
+    }
+  }
+
+  function resolveStepType(step, startMsg, profileId) {
+    if (step.type) return step.type;
+    if (!Array.isArray(step.types) || !step.types.length) return null;
+    const opts = FinReply.options(startMsg, profileId);
+    const hit = step.types.find(id => opts.some(o => o.to === id));
+    return hit || step.types[0];
+  }
+
+  function uniqueFileName(dir, name, usedNames) {
+    let out = `${dir}/${name}`;
+    if (!usedNames.has(out)) { usedNames.add(out); return name; }
+    const m = /^(.*?)(\.[^.]+)$/.exec(name);
+    const stem = m ? m[1] : name, ext = m ? m[2] : "";
+    for (let k = 2; k < 1000; k++) {
+      const cand = `${stem}_${k}${ext}`;
+      if (!usedNames.has(`${dir}/${cand}`)) { usedNames.add(`${dir}/${cand}`); return cand; }
+    }
+    return name;
+  }
+
+  // Returns [{ typeId, mt, name, sampled, dir:"out"|"in", folder:"Send"|"Receive", role, text, fileName }].
+  function build(opts = {}) {
+    const scenario = FinScenarioData.byId(opts.scenarioId);
+    if (!scenario) throw new Error("Unknown scenario: " + opts.scenarioId);
+    const startType = FinCatalog.type(scenario.start);
+    const profileId = startType.profile;
+    const memberBic = FinComposeForm.bicOk(opts.memberBic) ? opts.memberBic : "";
+    const nowMs = Number.isFinite(opts.now) ? opts.now : Date.now();
+    const startText = opts.startText ? String(opts.startText) : FinCompose.compose(startType.id, { memberBic });
+    const startMsg = parseOne(startText);
+    if (!startMsg) throw new Error("Invalid start message text");
+
+    const usedRefs = new Set();
+    const startRef = ownRefOf(startMsg);
+    if (startRef) usedRefs.add(startRef);
+    const usedNames = new Set();
+    const baseMs = startTimeOf(startMsg, nowMs);
+    const out = [];
+
+    const pushItem = (t, role, text, i) => {
+      const folder = t.dir === "out" ? "Send" : "Receive";
+      const fileName = uniqueFileName(folder, FinCompose.fileName(t.id, text, nowMs + i), usedNames);
+      out.push({ typeId: t.id, mt: t.ack ? "F21" : t.mt + (t.sub ? "." + t.sub : ""), name: t.name, sampled: !!t.sampled, dir: t.dir, folder, role, text, fileName });
+    };
+
+    pushItem(startType, "start", startText, 0);
+    let lastSentText = startType.dir === "out" ? startText : "";
+    let tick = 0;
+
+    for (const step of scenario.steps) {
+      tick++;
+      const stepMs = baseMs + tick * 60000;
+      const sp = stampParts(stepMs);
+
+      if (step.ack || step.nak) {
+        const ackType = FinCatalog.type(`${profileId}.ack`);
+        const isNak = !!step.nak;
+        const ackTime = stampParts(baseMs + (tick - 1) * 60000 + 20000).ack177;
+        const values = isNak ? { 0: ackTime, 2: step.nak } : { 0: ackTime };
+        const state = { values, off: [], head: {}, nak: isNak, echo: lastSentText };
+        const text = FinCompose.compose(ackType.id, FinComposeForm.composeOpts(state, memberBic));
+        pushItem(ackType, step.role || (isNak ? "nak" : "ack"), text, tick);
+        continue;
+      }
+
+      const targetId = resolveStepType(step, startMsg, profileId);
+      const target = FinCatalog.type(targetId);
+      if (!target) throw new Error("Unknown target type: " + targetId);
+      const hasReply = (startType.reply || []).some(r => r.to === targetId);
+      const built = hasReply
+        ? FinReply.buildReply(startMsg, targetId, { profileId, memberBic, usedRefs })
+        : buildByFlow(startMsg, targetId, { usedRefs });
+      if (!built) throw new Error(`Cannot build step ${targetId} from ${startType.id}`);
+
+      const dstFields = FinCatalog.fields(target);
+      const state = { values: { ...built.state.values }, off: [], head: {}, nak: false };
+      applyStepOverrides(step, dstFields, state);
+      allocateUniqueRef(dstFields, state, usedRefs);
+      if (target.dir === "in" && FinComposeForm.header(target).some(h => h.id === "date")) {
+        state.head = { date: sp.date, time: sp.time };
+      }
+
+      const text = FinCompose.compose(targetId, FinComposeForm.composeOpts(state, memberBic));
+      const msg = parseOne(text);
+      const newRef = msg ? ownRefOf(msg) : "";
+      if (newRef) usedRefs.add(newRef);
+      if (target.dir === "out") lastSentText = text;
+      pushItem(target, step.role || (target.dir === "out" ? "confirm" : "step"), text, tick);
+    }
+
+    return out;
+  }
+
+  // Convert scenario items into Zip entries split into Send/ and Receive/.
+  function zipEntries(items, date) {
+    const enc = new TextEncoder();
+    const d = date || new Date();
+    return items.map(it => ({ name: `${it.folder}/${it.fileName}`, data: enc.encode(it.text), date: d }));
+  }
+
+  return { build, zipEntries, forStart: FinScenarioData.forStart, forProfile: FinScenarioData.forProfile, startsForProfile: FinScenarioData.startsForProfile, byId: FinScenarioData.byId };
+})();
 // Compose form DOM generated from the catalog: header (block 1/2, ACK/NAK + echoed original), fields grouped by 16R/16S sequence, error at the field, ⓘ meaning + format.
 const FinComposeFields = (() => {
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
@@ -10176,7 +10647,190 @@ const FinComposePreview = (() => {
   const download = () => Dom.download(last.text, fileName(), "application/octet-stream");
   const copy = () => Dom.copy(last.text);
 
-  return { render, update, resetName, fileName, download, copy, issuesOf, text: () => last.text };
+  return { render, update, resetName, fileName, download, copy, issuesOf, paint, text: () => last.text };
+})();
+// Compose UAT scenario panel: pick start message + branch, inspect each generated step, download Send/ + Receive/ zip via shared Zip, or send all messages to Read.
+const FinScenarioPanel = (() => {
+  const esc = s => Dom.esc(s);
+  const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
+  const EXPECT_META = {
+    ok: { cls: "sc-ok", text: "Đủ" },
+    missing: { cls: "sc-warn", text: "Chưa đủ" },
+    mismatch: { cls: "sc-mismatch", text: "Lệch giá trị" },
+    error: { cls: "sc-bad", text: "Lỗi / NAK" },
+  };
+  let box = null, st = { tab: "", startId: "", scenarioId: "", sel: 0, externalText: null, items: [], sourceKind: "default" }, getCtx = null;
+
+  function syncSelection(tab, req) {
+    const starts = FinScenario.startsForProfile(tab);
+    if (tab !== st.tab) {
+      st.tab = tab;
+      st.startId = starts[0] || "";
+      st.externalText = null;
+      st.sel = 0;
+    }
+    if (req && req.startId && starts.includes(req.startId)) {
+      st.startId = req.startId;
+      st.externalText = req.text || null;
+      st.sel = 0;
+    } else if (!starts.includes(st.startId)) {
+      st.startId = starts[0] || "";
+    }
+    const list = FinScenario.forStart(st.startId);
+    if (!list.some(x => x.id === st.scenarioId)) st.scenarioId = list[0] ? list[0].id : "";
+  }
+
+  function resolveStartText(ctx) {
+    if (st.externalText) { st.sourceKind = "read"; return st.externalText; }
+    if (ctx.formType === st.startId && ctx.formText) { st.sourceKind = "form"; return ctx.formText; }
+    st.sourceKind = "default";
+    return FinCompose.compose(st.startId, { memberBic: ctx.bic() });
+  }
+
+  function compute() {
+    const ctx = getCtx();
+    if (!st.scenarioId) { st.items = []; return; }
+    try {
+      st.items = FinScenario.build({
+        scenarioId: st.scenarioId,
+        startText: resolveStartText(ctx),
+        memberBic: ctx.bic(),
+        now: Date.now(),
+      });
+    } catch (e) {
+      st.items = [];
+      FinApp.note("✖ " + (e && e.message ? e.message : String(e)), "bad");
+    }
+    if (st.sel >= st.items.length) st.sel = 0;
+  }
+
+  function sourceLabel() {
+    if (st.sourceKind === "read") return T("Nguồn: điện từ chế độ Đọc");
+    if (st.sourceKind === "form") return T("Nguồn: form đang soạn");
+    return T("Nguồn: mẫu mặc định");
+  }
+
+  function draw() {
+    if (!box) return;
+    const ctx = getCtx(), starts = FinScenario.startsForProfile(ctx.tab), list = FinScenario.forStart(st.startId);
+    const sc = FinScenario.byId(st.scenarioId);
+    if (!starts.length || !sc) { box.innerHTML = `<div class="empty">—</div>`; return; }
+    const exp = EXPECT_META[sc.expect] || EXPECT_META.ok;
+    const unsampled = [...new Set(st.items.filter(it => !it.sampled).map(it => `MT${it.mt}`))];
+    const startOpts = starts.map(id => {
+      const t = FinCatalog.type(id);
+      const code = `MT${t.mt}${t.sub ? "." + t.sub : ""}`;
+      return `<option value="${esc(id)}"${id === st.startId ? " selected" : ""}>${esc(code + " — " + L(t.name))}</option>`;
+    }).join("");
+    const scOpts = list.map(s => `<option value="${esc(s.id)}"${s.id === st.scenarioId ? " selected" : ""}>${esc(L(s.name))}</option>`).join("");
+    const curItem = st.items[st.sel] || st.items[0];
+
+    const stepHtml = st.items.map((it, idx) => {
+      const dirLbl = it.folder === "Send" ? T("Gửi") : T("Nhận");
+      const flag = !it.sampled ? `<span class="sc-flag" title="${esc(T("Loại này dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "";
+      return `<button type="button" class="sc-step${idx === st.sel ? " on" : ""}" data-sc-idx="${idx}" aria-pressed="${idx === st.sel}">`
+        + `<span class="sc-step-top"><span class="sc-dir ${it.folder === "Send" ? "sc-send" : "sc-recv"}">${esc(dirLbl)}</span>`
+        + `<code>${esc(it.mt)}</code><span class="sc-step-name">${esc(L(it.name))}</span></span>`
+        + `<span class="sc-step-sub"><span class="muted">${esc(it.folder + "/" + it.fileName)}</span>${flag}</span>`
+        + `</button>`;
+    }).join("");
+
+    const previewHtml = curItem
+      ? `<div class="sc-phead"><b>${esc(curItem.folder + "/" + curItem.fileName)}</b>`
+        + (!curItem.sampled ? ` <span class="cm-flag">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "")
+        + ` <button type="button" id="scCopyOne">📋 ${esc(T("Chép điện này"))}</button></div>`
+        + `<pre class="code cp-text sc-pre">${FinComposePreview.paint(curItem.text)}</pre>`
+      : "";
+
+    box.innerHTML = `<div class="sc-root" data-i18n-skip>
+      <div class="cp-warn">⚠ ${esc(T("Chỉ dùng UAT/simulator — MAC/CHK giữ chỗ, không đặt vào thư mục STP thật"))}</div>
+      <div class="sc-bar">
+        <label class="sc-field"><span>${esc(T("Điện mở đầu"))}</span> <select id="scStart">${startOpts}</select></label>
+        <label class="sc-field"><span>${esc(T("Nhánh kịch bản"))}</span> <select id="scPick">${scOpts}</select></label>
+        <button type="button" id="scZip" class="main" title="${esc(T("Tải cả luồng thành file zip gồm thư mục Send/ và Receive/"))}">⬇ ${esc(T("Tải zip"))}</button>
+        <button type="button" id="scRead" title="${esc(T("Đưa toàn bộ điện của kịch bản vào ô dữ liệu chế độ Đọc (giữ nội dung đang có)"))}">↗ ${esc(T("Mở ở chế độ Đọc"))}</button>
+      </div>
+      <div class="sc-meta">
+        <span class="sc-src">${esc(sourceLabel())}</span>
+        ${st.sourceKind === "read" ? `<button type="button" id="scUseForm" title="${esc(T("Dùng điện đang soạn ở Form làm điện mở đầu"))}">${esc(T("Dùng form"))}</button>` : ""}
+        <span class="muted">${esc(L(sc.desc))}</span>
+        <span class="sc-exp ${exp.cls}">${esc(T("Trạng thái Đối soát dự kiến"))}: <b>${esc(T(exp.text))}</b></span>
+      </div>
+      ${unsampled.length ? `<div class="sc-note-flag">⚑ ${esc(T("Lưu ý: bước {types} chưa có mẫu thật để đối chiếu.", { types: unsampled.join(", ") }))}</div>` : ""}
+      <div class="sc-grid">
+        <section class="pane sc-list-pane">
+          <div class="bar"><b>${esc(T("Các bước trong luồng ({n} điện)", { n: I18n.num(st.items.length) }))}</b></div>
+          <div class="scroll sc-steps">${stepHtml}</div>
+        </section>
+        <section class="pane sc-prev-pane">
+          <div class="bar"><b>${esc(T("Xem trước"))}</b><span class="muted">${curItem ? esc(T("Đang chọn: {file}", { file: curItem.fileName })) : ""}</span></div>
+          <div class="scroll sc-prev-body">${previewHtml}</div>
+        </section>
+      </div>
+    </div>`;
+    bind();
+  }
+
+  async function downloadZip() {
+    if (!st.items.length) return;
+    try {
+      const blob = await Zip.create(FinScenario.zipEntries(st.items));
+      const name = `fin-uat-${st.scenarioId.replace(/[^a-z0-9.-]/gi, "_")}.zip`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      FinApp.note(T("Đã tải {name} ({n} điện)", { name, n: I18n.num(st.items.length) }), "good");
+    } catch (e) {
+      FinApp.note(T("✖ Không tạo được file zip: {msg}", { msg: String(e && e.message ? e.message : e) }), "bad");
+    }
+  }
+
+  function openInRead() {
+    if (!st.items.length) return;
+    const joined = st.items.map(it => `// ${it.folder}/${it.fileName}\n${it.text}`).join("\n");
+    if (!FinComposeShare.toRead(joined, `uat-${st.scenarioId}.fin`)) {
+      FinApp.note(T("⚠ Ô dữ liệu chế độ Đọc đã quá lớn, không thêm được điện."), "bad");
+      return;
+    }
+    FinApp.note(T("Đã nạp kịch bản {n} điện vào chế độ Đọc.", { n: I18n.num(st.items.length) }), "good");
+  }
+
+  function bind() {
+    const startSel = $("scStart"), pickSel = $("scPick"), useForm = $("scUseForm"), zipBtn = $("scZip"), readBtn = $("scRead"), copyOne = $("scCopyOne");
+    if (startSel) startSel.onchange = e => {
+      st.startId = e.target.value; st.externalText = null; st.sel = 0;
+      const list = FinScenario.forStart(st.startId);
+      st.scenarioId = list[0] ? list[0].id : "";
+      compute(); draw();
+    };
+    if (pickSel) pickSel.onchange = e => { st.scenarioId = e.target.value; st.sel = 0; compute(); draw(); };
+    if (useForm) useForm.onclick = () => { st.externalText = null; compute(); draw(); };
+    if (zipBtn) zipBtn.onclick = downloadZip;
+    if (readBtn) readBtn.onclick = openInRead;
+    if (copyOne) copyOne.onclick = () => {
+      const it = st.items[st.sel];
+      if (!it) return;
+      Dom.copy(it.text).then(ok => FinApp.note(ok ? T("Đã chép điện.") : T("✖ Trình duyệt chặn chép — chọn chữ trong Xem trước để chép tay."), ok ? undefined : "bad"));
+    };
+    box.querySelectorAll("button[data-sc-idx]").forEach(btn => {
+      btn.onclick = () => { st.sel = +btn.dataset.scIdx; draw(); };
+    });
+  }
+
+  function render(el, ctxFn, req) {
+    box = el;
+    getCtx = ctxFn;
+    const ctx = getCtx();
+    syncSelection(ctx.tab, req);
+    compute();
+    draw();
+  }
+
+  const state = () => ({ ...st });
+
+  return { render, state };
 })();
 // Compose drafts per tab + type (FinStore), share payload {type, values, off, head, nak, echo} with optional masking, hand-off of a composed message to the Read box.
 const FinComposeShare = (() => {
@@ -10312,8 +10966,8 @@ const FinComposeShare = (() => {
 const FinComposeMode = (() => {
   const esc = s => Dom.esc(s);
   const L = arr => (arr ? arr[I18n.lang === "en" ? 1 : 0] : "");
-  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null, specMode: false };
-  let el = null, tools = null, pending = null, pendingHandoff = null, handoffOk = true, errNote = false;
+  const cur = { tab: "", type: "", state: { values: {}, off: [] }, stamp: 0, origin: null, specMode: false, view: "form" };
+  let el = null, tools = null, pending = null, pendingHandoff = null, pendingScenario = null, handoffOk = true, errNote = false;
 
   const GROUPS = [["out", "Gửi đi"], ["in", "Giả lập VSD/CCP gửi về"], ["ack", "ACK/NAK"]];
   const groupOf = t => (t.ack ? "ack" : t.dir);
@@ -10323,22 +10977,61 @@ const FinComposeMode = (() => {
   const bic = () => FinComposeShare.memberBic(cur.tab);
   const note = (msg, cls) => FinApp.note(msg, cls);
 
+  function syncViewUrl() {
+    try {
+      const u = new URL(location.href);
+      if (FinApp.state().mode === "compose" && cur.view === "scenario") u.searchParams.set("view", "scenario");
+      else u.searchParams.delete("view");
+      history.replaceState(null, "", u);
+    } catch { /* file:// may refuse replaceState */ }
+  }
+
+  function applyView() {
+    const isSc = cur.view === "scenario";
+    if (tools) tools.querySelectorAll(".cm-single").forEach(n => { n.hidden = isSc; });
+    if (tools) tools.querySelectorAll(".cm-view-seg button").forEach(b => {
+      const on = b.dataset.view === cur.view;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    });
+    const sw = el && el.querySelector(".cm-switch"), work = $("cmWork"), sc = $("cmScenario");
+    if (sw) sw.hidden = isSc;
+    if (work) work.hidden = isSc;
+    if (sc) sc.hidden = !isSc;
+    if (isSc && typeof FinScenarioPanel !== "undefined") {
+      errNote = false;
+      const req = pendingScenario; pendingScenario = null;
+      FinScenarioPanel.render(sc, () => ({ tab: cur.tab, formType: cur.type, formText: FinComposePreview.text(), bic }), req);
+    } else if (!isSc) {
+      refresh();
+    }
+    syncViewUrl();
+  }
+
+  function setView(v) {
+    cur.view = v === "scenario" ? "scenario" : "form";
+    applyView();
+  }
+
   function skeleton() {
-    tools.innerHTML = `<label class="cm-type">${esc(T("Loại điện"))} <select id="cmType"></select></label>
-      <span id="cmFlag" class="cm-flag" hidden title="${esc(T("Loại này dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>
-      <label class="chk" id="cmSpecWrap" hidden title="${esc(T("Chuyển điện tạo ra từ dạng hệ thống sang dạng đúng spec VSD (chỉ áp cho loại có lệch spec)"))}"><input type="checkbox" id="cmSpec">${esc(T("Chuẩn Spec"))}</label>
-      <select id="cmFault" class="cm-fault" hidden title="${esc(T("Chèn nhanh lỗi có chủ đích để test kịch bản negative (UAT)"))}"></select>
-      <button id="cmClone" title="${esc(T("Giữ form, tăng số tham chiếu (SEME / :20:) để tạo điện kế tiếp"))}">⧉ ${esc(T("Nhân bản"))}</button>
-      <button id="cmSave" class="main" title="${esc(T("Tải điện về máy (không gửi đi đâu)"))}">⬇ ${esc(T("Tải .fin"))}</button>
-      <button id="cmCopy">📋 ${esc(T("Chép"))}</button>
-      <button id="cmRead" title="${esc(T("Đưa điện vào ô dữ liệu của tab (giữ nội dung đang có) và chuyển sang chế độ Đọc"))}">↗ ${esc(T("Mở ở chế độ Đọc"))}</button>
-      <button id="cmReset" title="${esc(T("Trả form về giá trị mẫu của loại điện"))}">↺ ${esc(T("Mặc định"))}</button>`;
+    tools.innerHTML = `<span class="seg cm-view-seg" title="${esc(T("Chuyển giữa soạn 1 điện và sinh cả luồng kịch bản UAT"))}">`
+      + `<button type="button" data-view="form">${esc(T("Form"))}</button>`
+      + `<button type="button" data-view="scenario">🎬 ${esc(T("Kịch bản UAT"))}</button></span>`
+      + `<label class="cm-type cm-single">${esc(T("Loại điện"))} <select id="cmType"></select></label>
+      <span id="cmFlag" class="cm-flag cm-single" hidden title="${esc(T("Loại này dựng theo spec/code, chưa có điện thật để đối chiếu"))}">⚑ ${esc(T("chưa đối chiếu mẫu thật"))}</span>
+      <label class="chk cm-single" id="cmSpecWrap" hidden title="${esc(T("Chuyển điện tạo ra từ dạng hệ thống sang dạng đúng spec VSD (chỉ áp cho loại có lệch spec)"))}"><input type="checkbox" id="cmSpec">${esc(T("Chuẩn Spec"))}</label>
+      <select id="cmFault" class="cm-fault cm-single" hidden title="${esc(T("Chèn nhanh lỗi có chủ đích để test kịch bản negative (UAT)"))}"></select>
+      <button id="cmClone" class="cm-single" title="${esc(T("Giữ form, tăng số tham chiếu (SEME / :20:) để tạo điện kế tiếp"))}">⧉ ${esc(T("Nhân bản"))}</button>
+      <button id="cmSave" class="main cm-single" title="${esc(T("Tải điện về máy (không gửi đi đâu)"))}">⬇ ${esc(T("Tải .fin"))}</button>
+      <button id="cmCopy" class="cm-single">📋 ${esc(T("Chép"))}</button>
+      <button id="cmRead" class="cm-single" title="${esc(T("Đưa điện vào ô dữ liệu của tab (giữ nội dung đang có) và chuyển sang chế độ Đọc"))}">↗ ${esc(T("Mở ở chế độ Đọc"))}</button>
+      <button id="cmReset" class="cm-single" title="${esc(T("Trả form về giá trị mẫu của loại điện"))}">↺ ${esc(T("Mặc định"))}</button>`;
     el.innerHTML = `<div class="cm-root" data-i18n-skip>
       <div class="seg pane-switch cm-switch"><button>${esc(T("Form"))}</button><button>${esc(T("Xem trước"))}</button></div>
       <div class="cm-work pane-scroller" id="cmWork">
         <section class="pane"><div class="bar"><b>${esc(T("Form"))}</b><span id="cmDesc" class="muted"></span></div><div class="scroll cm-form" id="cmForm"></div></section>
         <section class="pane"><div class="bar"><b>${esc(T("Xem trước"))}</b></div><div class="scroll cm-preview" id="cmPreview"></div></section>
-      </div></div>`;
+      </div>
+      <div class="cm-scenario" id="cmScenario" hidden></div></div>`;
     tools.setAttribute("data-i18n-skip", "");
     FinComposePreview.render($("cmPreview"));
     bindPhoneSwitch(el.querySelector(".cm-switch"), $("cmWork"));
@@ -10370,13 +11063,14 @@ const FinComposeMode = (() => {
   function syncQaControls() {
     const t = type(), specWrap = $("cmSpecWrap"), specCb = $("cmSpec"), faultSel = $("cmFault");
     if (typeof FinComposeQa === "undefined" || !t) return;
+    const isSc = cur.view === "scenario";
     const canSpec = FinComposeQa.hasSpecMode(t);
-    if (specWrap) specWrap.hidden = !canSpec;
+    if (specWrap) specWrap.hidden = isSc || !canSpec;
     if (!canSpec) cur.specMode = false;
     if (specCb) specCb.checked = cur.specMode;
     if (faultSel) {
       const list = FinComposeQa.faults(t, FinComposeForm.fields(t, cur.state.nak));
-      faultSel.hidden = !list.length;
+      faultSel.hidden = isSc || !list.length;
       faultSel.innerHTML = `<option value="">🧪 ${esc(T("Chèn lỗi test…"))}</option>`
         + list.map(f => `<option value="${esc(f.id)}">${esc(T(f.label))}</option>`).join("");
     }
@@ -10388,14 +11082,16 @@ const FinComposeMode = (() => {
     if (cur.specMode && typeof FinComposeQa !== "undefined") text = FinComposeQa.toSpec(text, t);
     FinComposePreview.update({ text, tab: cur.tab, name: FinCompose.fileName(t.id, text, cur.stamp) });
     const bad = FinComposeFields.errorCount();
-    if (bad) note(T("✖ {n} ô có lỗi — xem dòng đỏ trong form.", { n: bad }), "bad");
-    else if (errNote) note("");
-    errNote = bad > 0;
+    if (cur.view !== "scenario") {
+      if (bad) note(T("✖ {n} ô có lỗi — xem dòng đỏ trong form.", { n: bad }), "bad");
+      else if (errNote) note("");
+      errNote = bad > 0;
+    }
   }
 
   function renderForm() {
     const t = type(), et = FinCatalog.type(FinComposeShare.echoType(cur.tab));
-    $("cmFlag").hidden = t.sampled;
+    $("cmFlag").hidden = cur.view === "scenario" || t.sampled;
     $("cmDesc").textContent = L(t.desc);
     syncQaControls();
     FinComposeFields.render({ box: $("cmForm"), t, list: FinComposeForm.fields(t, cur.state.nak), state: cur.state, bic, origin: cur.origin,
@@ -10443,13 +11139,24 @@ const FinComposeMode = (() => {
   // false ⇒ the user kept their draft, so the caller must not announce a pre-fill.
   function openHandoff(h) {
     if (!h || !FinCatalog.type(h.type)) return false;
+    cur.view = "form";
     if (!el || FinApp.state().mode !== "compose") {
       pendingHandoff = h;
       handoffOk = true;
       FinApp.setMode("compose");
       return handoffOk;
     }
+    applyView();
     return applyHandoff(h);
+  }
+
+  function openScenario(req) {
+    if (!req || !req.typeId) return false;
+    pendingScenario = { startId: req.typeId, text: req.text || "" };
+    cur.view = "scenario";
+    if (!el || FinApp.state().mode !== "compose") FinApp.setMode("compose");
+    else applyView();
+    return true;
   }
 
   function toTab(tab) {
@@ -10462,6 +11169,7 @@ const FinComposeMode = (() => {
   }
 
   function bindToolbar() {
+    tools.querySelectorAll(".cm-view-seg button").forEach(b => { b.onclick = () => setView(b.dataset.view); });
     $("cmType").onchange = e => pick(e.target.value);
     if ($("cmSpec")) $("cmSpec").onchange = e => {
       cur.specMode = e.target.checked;
@@ -10502,15 +11210,20 @@ const FinComposeMode = (() => {
   function mount(ctx) {
     if (!el) {
       el = ctx.el; tools = ctx.tools;
+      if (new URLSearchParams(location.search).get("view") === "scenario") cur.view = "scenario";
       skeleton();
       addEventListener("pagehide", () => { if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state); });
-      I18n.onChange(() => { skeleton(); if (cur.type) { fillTypes(); renderForm(); refresh(); } });
+      I18n.onChange(() => { skeleton(); if (cur.type) { fillTypes(); renderForm(); applyView(); } });
     }
     toTab(ctx.tab);
     if (pendingHandoff) { const h = pendingHandoff; pendingHandoff = null; applyHandoff(h); }
     if (pending) { const p = pending; pending = null; restore(p); }
+    applyView();
   }
-  const unmount = () => { if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state); };
+  const unmount = () => {
+    if (cur.type) FinComposeShare.save(cur.tab, cur.type, cur.state);
+    try { const u = new URL(location.href); u.searchParams.delete("view"); history.replaceState(null, "", u); } catch { /* file:// */ }
+  };
 
   // Share link fields (spread into the payload by FinLink): mask ⇒ FinMask on values + echoed original; the member BIC never goes in; sample values only ⇒ tagged SAMPLE (no "unmasked data" question).
   function snapshot(o = {}) {
@@ -10532,7 +11245,7 @@ const FinComposeMode = (() => {
   }
 
   FinApp.registerMode("compose", { label: "Tạo điện", mount, unmount, snapshot, restore });
-  return { snapshot, restore, openHandoff, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state, origin: cur.origin }) };
+  return { snapshot, restore, openHandoff, openScenario, setView, state: () => ({ tab: cur.tab, type: cur.type, state: cur.state, origin: cur.origin, view: cur.view }) };
 })();
 </script>
 <script>
