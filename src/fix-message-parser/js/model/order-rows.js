@@ -6,9 +6,14 @@ const FixOrders = (() => {
   const placements = new Set(["D", "s", "S", "AJ"]);
   const price = m => num(m.get("640")) ?? num(m.get("44"));
 
-  function build({ msgs, chain, dict, copyOf = FixCopies.find(msgs), latency = FixLatency.pair(msgs, { dict, copyOf }) }) {
+  function build({ msgs, chain, dict, lifecycle = [], copyOf = FixCopies.find(msgs), latency = FixLatency.pair(msgs, { dict, copyOf }) }) {
     const venue = dict.dialect === "venue", server = venue && FixVenue.idOf(msgs);
     const groups = new Map(), rtt = new Map(), wait = new Map();
+    const warnings = new Map();
+    for (const { i } of lifecycle) {
+      const root = chain.root[i];
+      warnings.set(root, (warnings.get(root) || 0) + 1);
+    }
     for (const p of latency.pairs) rtt.set(p.request, p.ms);
     for (const p of latency.waitPeer) wait.set(p.fill, p.ms);
     chain.root.forEach((root, i) => {
@@ -30,7 +35,7 @@ const FixOrders = (() => {
       const missing = changes.has(src.type) || src.type === "9";
       let lastReport;
       const row = {
-        root, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
+        root, warnings: warnings.get(root) || 0, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
         type: src.type, side, account: src.get(report && buy ? "2" : "1"),
         peer: report ? src.get(buy ? "448" : "449") : "", symbol: "", parent: "", venueId: "",
         orderQty: missing ? null : num(src.get("38")), price: missing ? null : price(src),

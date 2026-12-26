@@ -70,6 +70,7 @@ const StrengthView = (() => {
     const seg = `<div class="dsec rs-bar"><span class="seg">${SECTIONS.map(([k, l]) => `<button data-rs="section" data-v="${k}" class="${k === opt.section ? "on" : ""}" aria-pressed="${k === opt.section}">${e(T(l))}</button>`).join("")}</span>`
       + (d && opt.section !== "breadth" ? `<span class="muted">${e(T("Giá đóng cửa đến {d}", { d: dmy(d.base) }))}</span>` : "") + "</div>";
     if (opt.section === "breadth") return `<div class="market">${seg}${BreadthView.html(width)}</div>`;
+    if (!Market.sectors()) Market.sectorsLoad().then(changed, () => { /* logged by MarketTabs; tried again on the next redraw */ });
     const fail = PriceMarks.failed() ? `<p class="bad pad">${e(T("Không tải được giá toàn thị trường từ VNDirect. Tool sẽ tự thử lại."))}</p>` : "";
     if (!d) return `<div class="market">${seg}${fail || `<p class="mk-progress">${e(T("Đang tải giá toàn thị trường…"))}</p>`}</div>`;
     const lost = d.failed.length ? `<p class="bad pad">${e(T("Thiếu số liệu kỳ {p}: đã bỏ kỳ này khỏi bảng và khỏi điểm RS.", { p: d.failed.map(k => T(NAME[k])).join(", ") }))}</p>` : "";

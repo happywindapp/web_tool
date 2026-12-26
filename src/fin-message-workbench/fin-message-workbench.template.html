@@ -55,6 +55,11 @@
     <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
     <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
     <button type="button" id="folderRescanBtn" title="Quét lại thư mục đang mở — chỉ đọc file mới hoặc thay đổi" hidden>🔄 Quét lại</button>
+    <span class="watch-grp" id="watchGrp" hidden>
+      <button type="button" id="watchBtn" aria-pressed="false" title="Tự quét thư mục theo chu kỳ — chỉ đọc (trình duyệt có thể giãn nhịp khi tab bị ẩn)">👁 Tự quét</button>
+      <select id="watchSec" class="watch-sec" title="Chu kỳ tự quét thư mục (giây)" aria-label="Chu kỳ tự quét"><option value="15">15s</option><option value="30" selected>30s</option><option value="60">60s</option></select>
+      <span id="watchNewWrap" class="watch-new" hidden><span id="watchNewCnt" class="watch-new-cnt"></span><button type="button" id="watchSeenBtn" title="Xoá đánh dấu điện mới">Đã xem</button></span>
+    </span>
     <input type="file" id="folderInput" webkitdirectory multiple hidden>
   </span>
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở rồi phân tích ngay"></select>
@@ -77,7 +82,7 @@
   <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
   <span id="modeTools" class="mode-tools-slot"></span>
 </div>
-<div id="banner" class="banner" aria-live="polite"></div>
+<div class="banner-wrap" id="bannerWrap"><div id="watchBar" class="banner watch-bar" aria-live="polite" hidden></div><div id="banner" class="banner" aria-live="polite"></div></div>
 <div class="seg pane-switch"><button>Dữ liệu</button><button>Danh sách điện</button><button>Chi tiết</button></div>
 <main class="work pane-scroller" id="readMode">
   <section class="pane input-pane">
@@ -109,10 +114,12 @@
 // @include js/i18n/en-fin-search-stats-strings.js
 // @include js/i18n/en-fin-flow-strings.js
 // @include js/i18n/en-fin-diff-strings.js
+// @include js/i18n/en-fin-folder-diff-strings.js
 // @include js/i18n/en-fin-reply-strings.js
 // @include js/i18n/en-fin-diagram-strings.js
 // @include js/i18n/en-fin-value-check-strings.js
 // @include js/i18n/en-fin-ccp-csv-strings.js
+// @include js/i18n/en-fin-folder-watch-strings.js
 // @include js/i18n/en-fin-enhancements-strings.js
 // @include ../data-workbench/js/core/dom-and-storage-helpers.js
 // @include ../data-workbench/js/core/share-link-codec.js
@@ -157,6 +164,7 @@
 // @include js/model/fin-quick-fix-edits.js
 // @include js/model/message-field-query.js
 // @include js/model/message-field-diff.js
+// @include js/model/message-set-diff.js
 // @include js/model/reply-field-mapping.js
 // @include js/model/cross-message-value-check.js
 // @include js/model/flow-to-mermaid.js
@@ -172,7 +180,9 @@
 // @include js/ui/ccp-attachment-store.js
 // @include js/ui/message-row-model.js
 // @include js/ui/fin-input-and-file-drop.js
+// @include js/ui/folder-file-reader.js
 // @include js/ui/folder-open-and-rescan.js
+// @include js/ui/folder-watch.js
 // @include js/ui/message-list-table.js
 // @include js/ui/message-search-box.js
 // @include js/ui/message-filters-and-chain.js
@@ -193,6 +203,7 @@ FinApp.start();
 "use strict";
 // @include js/ui/stats-mode-entry.js
 // @include js/ui/diff-result-table.js
+// @include js/ui/folder-diff-panel.js
 // @include js/ui/diff-mode-entry.js
 // @include js/ui/diagram-editor-handoff-link.js
 // @include js/ui/reconcile-group-card.js

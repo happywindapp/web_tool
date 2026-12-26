@@ -20,7 +20,7 @@ const FinApp = (() => {
   }
 
   // After a filter change: visible rows, selection kept when still visible, list + details + status.
-  function refresh() {
+  function refresh(opts = {}) {
     FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs(), chks: S.a.chks });
     const rawVis = FinFilter.visible();
     S.vis = FinList.sortVis(rawVis, S.a.rows);
@@ -29,8 +29,9 @@ const FinApp = (() => {
     if (fresh) S.sel = bad !== undefined ? bad : S.vis.length ? S.vis[0] : -1;
     S.auto = false;
     FinInput.mark(S.sel);
-    FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain);
-    if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
+    const newSet = typeof FinFolderWatch !== "undefined" ? FinFolderWatch.getNewSet() : null;
+    FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain, newSet);
+    if (!opts.quiet && fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
     FinStatus.render(S.a, S.vis);
     FinQuickFixUi.sync(S.raw, S.a);
     const mineWrap = $("onlyMineWrap");
@@ -90,10 +91,15 @@ const FinApp = (() => {
     if (inp) inp.accept = tab === "ccp" ? ".fin,.txt,.ack,.nak,.out,.zip,.csv" : ".fin,.txt,.ack,.nak,.out,.zip";
   }
 
-  // text undefined ⇒ the tab's draft (its chain sample when never edited); false ⇒ the given text did not fit in localStorage.
+  // text undefined ⇒ the tab's draft (its chain sample when never edited); opts.quiet preserves selection by raw + scroll positions (used by folder watch).
   function load(tab, text, opts = {}) {
     flush();
-    if (tab !== S.tab) FinTabs.go(tab, true);
+    const quiet = !!opts.quiet && tab === S.tab;
+    const prevSel = quiet && typeof FinFolderWatch !== "undefined" ? FinFolderWatch.rawOccurrence(msgs(), S.sel) : null;
+    const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), rcPane = document.querySelector('.mode-pane[data-mode="reconcile"]');
+    const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, rT: rcPane ? rcPane.scrollTop : 0 } : null;
+    const tabChanged = tab !== S.tab;
+    if (tabChanged) FinTabs.go(tab, true);
     if (text !== undefined && opts.keep) keep(tab);
     S.tab = tab;
     S.sel = -1;
@@ -104,8 +110,24 @@ const FinApp = (() => {
     syncFileAccept(tab);
     FinLink.fillDemos(tab);
     FinFolder.syncUi();
-    parse();
+    if (quiet && prevSel && prevSel.raw) {
+      S.a = analyse(S.raw, S.tab);
+      S.sel = FinFolderWatch.findSelectedIndex(S.a.msgs, prevSel.raw, prevSel.occ);
+      FinInput.paint(msgs(), S.raw);
+      refresh({ quiet: true });
+      banners();
+    } else {
+      parse();
+    }
+    if (tabChanged && typeof FinFolderWatch !== "undefined") FinFolderWatch.onTabChange(tab);
     remount();
+    if (scroll) {
+      if (srcBox) srcBox.scrollTop = scroll.sT;
+      if (gridBox) { gridBox.scrollTop = scroll.gT; gridBox.scrollLeft = scroll.gL; }
+      if (detailBox) detailBox.scrollTop = scroll.dT;
+      const rcNow = document.querySelector('.mode-pane[data-mode="reconcile"]');
+      if (rcNow) rcNow.scrollTop = scroll.rT;
+    }
     return saved;
   }
 
@@ -246,12 +268,15 @@ const FinApp = (() => {
         if ((o.tab || S.tab) === "ccp" && typeof FinAttach !== "undefined" && Array.isArray(o.csvItems)) {
           FinAttach.set("ccp", o.csvItems);
         }
-        const ok = load(o.tab || S.tab, text, { keep: true });
-        if (!o.isRescan && S.mode === "read") PhoneLayout.show(1);
+        const ok = load(o.tab || S.tab, text, { keep: true, quiet: !!o.quiet });
+        if (!o.isRescan && !o.quiet && S.mode === "read") PhoneLayout.show(1);
         return ok;
       },
       note, tooBig: TOO_BIG,
     });
+    if (typeof FinFolderWatch !== "undefined") {
+      FinFolderWatch.init({ tab: () => S.tab, state: () => ({ text: S.raw, result: S.a.result, rows: S.a.rows }), note, relist: () => refresh({ quiet: true }) });
+    }
     FinMember.init({ onChange: () => { parse(); remount(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });

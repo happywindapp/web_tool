@@ -19,6 +19,7 @@ const FEATURES_OTHER = {
     ["?tab=code", "Làm đẹp hoặc nén CSS, JavaScript, SQL", "Format or minify CSS, JavaScript, SQL", "beautify minify format code", "css"],
   ],
   "fix-message-parser": [
+    ["?mode=stats", "Kiểm vòng đời lệnh FIX, khớp trùng và khớp sau huỷ", "Check FIX order lifecycle, duplicate fills and fills after cancellation", "execid cumqty overfill sai mua ban", "order-bad"],
     ["", "Đọc message và log FIX thành bảng", "Read FIX messages and logs as a table", "fix 4.4 35=d 35=8 tag soh parser execution report", "order"],
     ["?demo=broken", "Kiểm BodyLength, CheckSum, tag thiếu trong FIX", "Check BodyLength, CheckSum and missing tags in FIX", "checksum validate kiem tra kieu gia tri tag 9 10 loi reject", "broken"],
     ["?mode=orders", "Bảng lệnh FIX, trạng thái và giá khớp bình quân", "FIX order table, status and average fill price", "orders clordid cho doi ung sua huy reject", "bcgd-day"],

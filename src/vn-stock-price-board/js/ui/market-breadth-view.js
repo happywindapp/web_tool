@@ -39,7 +39,7 @@ const BreadthView = (() => {
     }).join("");
     const svg = StrengthSvg.breadth(list, { names: NAMES, indexName: "VNINDEX", name: T("Biểu đồ độ rộng VN100; số liệu có trong bảng bên dưới"), dateText: d => `${d.slice(5, 7)}/${d.slice(2, 4)}` }, width);
     const th = [T("Ngày giao dịch"), ...NAMES, "VNINDEX"].map(h => `<th>${e(h)}</th>`).join("");
-    const table = `<details class="er-sectors" data-rs-box${open ? " open" : ""}><summary>${e(T("Bảng số liệu ({n} phiên)", { n: list.length }))}</summary>`
+    const table = `<details class="er-sectors" data-rs-box${open ? " open" : ""}><summary data-rs="box">${e(T("Bảng số liệu ({n} phiên)", { n: list.length }))}</summary>`
       + (open ? `<div class="rs-table"><table class="dtable num"><thead><tr>${th}</tr></thead><tbody>${list.slice().reverse().map(r => `<tr><td>${dmy(r[0])}</td><td>${pc(r[2])}</td><td>${pc(r[3])}</td><td>${pc(r[4])}</td><td>${Fmt.en(r[1], 2)}</td></tr>`).join("")}</tbody></table></div>` : "") + "</details>";
     const miss = result.n < result.total ? `<p class="bad pad">${e(T("Không tải được {n} mã, tỷ lệ tính trên {m} mã còn lại.", { n: result.total - result.n, m: result.n }))}</p>` : "";
     return head + miss + `<div class="legend pad rs-cards">${cards}<span>${e(T("phiên {d}", { d: dmy(last[0]) }))}</span></div><div class="rs-chart">${svg}<div class="rs-tip" hidden></div></div>${table}`

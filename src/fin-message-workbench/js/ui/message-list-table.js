@@ -34,16 +34,17 @@ const FinList = (() => {
     return true;
   }
 
-  function cell(c, r, issues, chainOn) {
+  function cell(c, r, issues, chainOn, isNew) {
     const esc = Dom.esc;
     if (c.id === "chain") return `<td data-col="chain">${r.chain >= 0 ? `<button class="chain-btn${chainOn ? " on" : ""}" data-chain="${r.n - 1}" title="${esc(T("Lọc các điện cùng chuỗi"))}">🔗</button>` : ""}</td>`;
     const v = c.id === "lv" ? lv(r) : String(r[c.id] ?? "");
-    const tip = c.id === "lv" ? issueTip(issues) || v : c.id === "type" && !r.sampled ? v + "\n⚑ " + T("chưa đối chiếu mẫu thật") : c.id === "n" && r.mine ? v + " ★ " + T("điện của mình") : v;
-    return `<td data-col="${c.id}" class="${c.id === "lv" ? lvClass(r) : c.id === "type" ? "t" : ""}" title="${esc(tip)}">${esc(v)}</td>`;
+    const tip = c.id === "lv" ? issueTip(issues) || v : c.id === "type" && !r.sampled ? v + "\n⚑ " + T("chưa đối chiếu mẫu thật") : c.id === "n" && r.mine ? v + " ★ " + T("điện của mình") : c.id === "n" && isNew ? v + " · " + T("Điện mới từ lần tự quét") : v;
+    const dot = c.id === "n" && isNew ? `<span class="new-dot" title="${esc(T("Điện mới từ lần tự quét"))}"></span>` : "";
+    return `<td data-col="${c.id}" class="${c.id === "lv" ? lvClass(r) : c.id === "type" ? "t" : ""}" title="${esc(tip)}">${esc(v)}${dot}</td>`;
   }
 
-  // vis: indexes of the rows to show (filters applied); chks[i].issues for tooltips; chain: chain index being filtered (null = none).
-  function render(table, rows, chks, vis, sel, chain) {
+  // vis: indexes of the rows to show (filters applied); chks[i].issues for tooltips; chain: chain index being filtered (null = none); newSet: Set of row indices newly arrived via watch.
+  function render(table, rows, chks, vis, sel, chain, newSet) {
     const esc = Dom.esc;
     const ordered = sortVis(vis, rows);
     const head = `<thead><tr>${COLS.map(c => {
@@ -52,8 +53,9 @@ const FinList = (() => {
       return `<th data-col="${c.id}"${c.sort ? ` data-sort="${c.id}" class="sortable${sortState.col === c.id ? " sorted" : ""}"` : ""}${tip ? ` title="${esc(tip)}"` : ""}>${esc(T(c.label))}${arrow}</th>`;
     }).join("")}</tr></thead>`;
     const body = ordered.slice(0, MAX_ROWS).map(i => {
-      const r = rows[i], cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
-      return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain)).join("")}</tr>`;
+      const r = rows[i], isNew = !!(newSet && newSet.has(i));
+      const cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled", isNew ? "is-new" : ""].join(" ").trim();
+      return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain, isNew)).join("")}</tr>`;
     }).join("");
     const more = ordered.length > MAX_ROWS ? `<tr><td class="more" colspan="${COLS.length}">${esc(T("Chỉ hiện {n} điện đầu.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
     const empty = ordered.length ? "" : `<tr><td class="more" colspan="${COLS.length}">${esc(rows.length ? T("Không có điện nào khớp bộ lọc.") : T("Chưa có điện nào — dán nội dung .fin, mở file hoặc chọn Samples."))}</td></tr>`;

@@ -880,6 +880,27 @@ I18n.add({
   "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });
 I18n.add({
+  "FIX 4.4 — lỗi vòng đời lệnh": "FIX 4.4 — order lifecycle errors",
+  "Kiểm vòng đời lệnh": "Order lifecycle checks",
+  "Cảnh báo vòng đời": "Lifecycle warnings",
+  "Luật": "Rule",
+  "Message · tag (100 cảnh báo đầu mỗi luật)": "Message · tag (first 100 warnings per rule)",
+  "Trùng ExecID": "Duplicate ExecID",
+  "CumQty tăng sai": "Unexpected CumQty increase",
+  "CumQty giảm": "CumQty decrease",
+  "Khớp vượt số lượng đặt": "Overfill",
+  "Diễn biến sau khi kết thúc": "Activity after termination",
+  "Phản hồi khác yêu cầu": "Response mismatch",
+  "khớp đủ": "filled",
+  "huỷ": "cancelled",
+  "bị từ chối": "rejected",
+  "hết hạn": "expired",
+  "Trùng ExecID (17)={id} với message #{prev}, dễ ghi sổ hai lần": "Duplicate ExecID (17)={id} from message #{prev}, risk of double booking",
+  "CumQty (14) từ {from} lên {to} nhưng lần này chỉ khớp {last}, có thể thiếu một ER": "CumQty (14) went from {from} to {to} with a fill of {last}, possible missing ER",
+  "CumQty (14) giảm từ {from} xuống {to}": "CumQty (14) decreased from {from} to {to}",
+  "Khớp {cum}, vượt số lượng đặt {qty}": "Filled {cum}, exceeding order quantity {qty}",
+  "Còn diễn biến sau khi lệnh đã {state}": "Activity after the order was {state}",
+  "{name} ({tag}) trong phản hồi là {er}, yêu cầu gửi {req}": "{name} ({tag}) is {er} in the response, requested {req}",
   "Sàn đã nhận, chờ đối ứng xác nhận": "Exchange acknowledged, awaiting counterparty confirmation",
   "Bỏ qua {n} message lặp lại": "Ignored {n} duplicate messages",
   "Side (54) sai enum": "Invalid Side (54) enum",
@@ -6671,6 +6692,108 @@ const FixSession = (() => {
 
   return { diagnose, latencies, totals, isRej, REQ_TYPES, RESP_TYPES };
 })();
+const FixOrderRules = (() => {
+  const { num } = FixStatus;
+  const labels = {
+    "dup-exec": "Trùng ExecID", "cum-jump": "CumQty tăng sai", "cum-down": "CumQty giảm",
+    overfill: "Khớp vượt số lượng đặt", "after-end": "Diễn biến sau khi kết thúc", "er-mismatch": "Phản hồi khác yêu cầu",
+  };
+  const messages = {
+    "dup-exec": "Trùng ExecID (17)={id} với message #{prev}, dễ ghi sổ hai lần",
+    "cum-jump": "CumQty (14) từ {from} lên {to} nhưng lần này chỉ khớp {last}, có thể thiếu một ER",
+    "cum-down": "CumQty (14) giảm từ {from} xuống {to}",
+    overfill: "Khớp {cum}, vượt số lượng đặt {qty}",
+    "after-end": "Còn diễn biến sau khi lệnh đã {state}",
+    "er-mismatch": "{name} ({tag}) trong phản hồi là {er}, yêu cầu gửi {req}",
+  };
+  const placements = new Set(["D", "s", "S", "AJ"]);
+  const endings = new Map([["3", "hết hạn"], ["2", "khớp đủ"], ["4", "huỷ"], ["8", "bị từ chối"], ["C", "hết hạn"]]);
+  const numeric = new Set(["38", "44", "640"]);
+  const body = m => JSON.stringify(m.fields.filter(f => f.section === "body").map(f => [f.tag, f.value]));
+
+  function check({ msgs, chain, dict, copyOf = FixCopies.find(msgs), off = [] }) {
+    const venue = dict.dialect === "venue", server = venue && FixVenue.idOf(msgs);
+    const disabled = new Set(off), issues = [], groups = new Map();
+    msgs.forEach((m, i) => {
+      if (copyOf[i] >= 0 || m.get("43") === "Y" || m.get("97") === "Y") return;
+      const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
+      if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) return;
+      const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
+      if (!groups.has(root)) groups.set(root, { requests: new Map(), fills: new Map(), qty: null, cum: null });
+      const s = groups.get(root), request = s.requests.get(cl);
+      const warn = (code, tag, params) => {
+        if (!disabled.has(code)) issues.push({ i, level: "warn", code, key: messages[code], params, tag });
+      };
+      if (reject) {
+        if (m.get("45") && s.placed?.has(m.get("45"))) s.end = endings.get("8");
+        return;
+      }
+      if (quote) {
+        if (m.get("537") === "3") s.end = endings.get("4");
+        if (m.get("537") === "1" && s.end) warn("after-end", "537", { state: T(s.end) });
+        return;
+      }
+      const echo = venue && m.type === "s" && ((server && m.get("49") === server) || /\b(IN|incoming|received)\b/i.test(m.prefix));
+      if (!echo && m.type !== "8") {
+        if (cl) s.requests.set(cl, m);
+        if (placements.has(m.type)) {
+          s.qty = num(m.get("38"));
+          if (m.get("34")) (s.placed ??= new Set()).add(m.get("34"));
+        } else s.placed?.delete(m.get("34"));
+        return;
+      }
+      if (request) {
+        const tags = echo ? ["55", "38", "640"] : venue ? ["55", "54"] : ["55", "54", "1"];
+        if (!echo && ["0", "5"].includes(exec)) tags.push("38", "44");
+        for (const tag of tags) {
+          const req = request.get(tag), er = m.get(tag);
+          if (!req || !er || req === er || (numeric.has(tag) && num(req) !== null && num(req) === num(er))) continue;
+          warn("er-mismatch", tag, { tag, name: FixDict.name(dict, tag), er, req });
+        }
+      }
+      if (echo) {
+        if (s.end) warn("after-end", "35", { state: T(s.end) });
+        return;
+      }
+      const approval = venue && exec === "5" && ord === "A";
+      const denied = venue && ["9", "10", "C", "4"].includes(ord);
+      if (exec === "5" && !approval && !denied && ord !== "8") s.qty = num(request?.get("38")) ?? num(m.get("38")) ?? s.qty;
+      if (!approval && !denied) s.qty ??= num(m.get("38"));
+      const fill = FixStatus.isFill(dict, m), id = m.get("17"), day = m.get("52").slice(0, 8);
+      let duplicate = false;
+      if (fill && id && /^\d{8}$/.test(day)) {
+        const key = day + id, prev = s.fills.get(key);
+        if (prev !== undefined) {
+          if (body(msgs[prev]) === body(m)) return;
+          duplicate = true;
+          warn("dup-exec", "17", { id, prev: prev + 1 });
+        } else s.fills.set(key, i);
+      }
+      const correction = ["G", "H"].includes(exec);
+      const cum = !venue || exec === "3" ? num(m.get("14")) : null;
+      if (cum !== null) {
+        const from = s.cum, last = num(m.get("32"));
+        if (from !== null && !correction) {
+          if (cum < from) warn("cum-down", "14", { from, to: cum });
+          else if (fill && !duplicate && Math.abs(from + last - cum) > Number.EPSILON * Math.max(cum, from + last))
+            warn("cum-jump", "14", { from, to: cum, last });
+        }
+        if (s.qty !== null && cum > s.qty) warn("overfill", "14", { cum, qty: s.qty });
+        s.cum = cum;
+      }
+      if (approval || denied || ["D", "I"].includes(exec)) return;
+      if ((ord === "8" || (venue && exec === "8")) && request && !placements.has(request.type)) return;
+      const status = !venue || ord === "8" ? ord : exec === "3" ? "2" : exec;
+      const active = venue ? status === "0" : ["0", "1", "5", "6", "A", "E"].includes(status);
+      if (s.end && !duplicate && !correction && (fill || active))
+        warn("after-end", venue ? "150" : "39", { state: T(s.end) });
+      if (correction && active) s.end = null;
+      if (!venue || ["2", "4", "8"].includes(status)) s.end = endings.get(status) || s.end;
+    });
+    return issues;
+  }
+  return { labels, check };
+})();
 const FixOrders = (() => {
   const { num } = FixStatus;
   const standard = new Map(Object.entries({ 0: "working", 1: "partial", 2: "filled", 3: "expired", 4: "cancelled", 8: "rejected", C: "expired" }));
@@ -6679,9 +6802,14 @@ const FixOrders = (() => {
   const placements = new Set(["D", "s", "S", "AJ"]);
   const price = m => num(m.get("640")) ?? num(m.get("44"));
 
-  function build({ msgs, chain, dict, copyOf = FixCopies.find(msgs), latency = FixLatency.pair(msgs, { dict, copyOf }) }) {
+  function build({ msgs, chain, dict, lifecycle = [], copyOf = FixCopies.find(msgs), latency = FixLatency.pair(msgs, { dict, copyOf }) }) {
     const venue = dict.dialect === "venue", server = venue && FixVenue.idOf(msgs);
     const groups = new Map(), rtt = new Map(), wait = new Map();
+    const warnings = new Map();
+    for (const { i } of lifecycle) {
+      const root = chain.root[i];
+      warnings.set(root, (warnings.get(root) || 0) + 1);
+    }
     for (const p of latency.pairs) rtt.set(p.request, p.ms);
     for (const p of latency.waitPeer) wait.set(p.fill, p.ms);
     chain.root.forEach((root, i) => {
@@ -6703,7 +6831,7 @@ const FixOrders = (() => {
       const missing = changes.has(src.type) || src.type === "9";
       let lastReport;
       const row = {
-        root, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
+        root, warnings: warnings.get(root) || 0, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
         type: src.type, side, account: src.get(report && buy ? "2" : "1"),
         peer: report ? src.get(buy ? "448" : "449") : "", symbol: "", parent: "", venueId: "",
         orderQty: missing ? null : num(src.get("38")), price: missing ? null : price(src),
@@ -6817,7 +6945,7 @@ const FixOrderExport = (() => {
     expired: "Hết hạn", missing: "Lệnh gốc ngoài log", approval: "Chờ duyệt",
   };
   const columns = {
-    time: "Giờ gửi", id: "Mã lệnh", type: "Loại", symbol: "Symbol", side: "Mua/Bán", account: "Tài khoản",
+    time: "Giờ gửi", id: "Mã lệnh", warnings: "⚠", type: "Loại", symbol: "Symbol", side: "Mua/Bán", account: "Tài khoản",
     peer: "Đối ứng", orderQty: "SL đặt", price: "Giá đặt", cumQty: "SL khớp", avgPx: "Giá khớp bình quân",
     leavesQty: "Còn lại", status: "Trạng thái", request: "Sửa/huỷ gần nhất", reason: "Lý do", venueId: "Số hiệu lệnh sàn",
     latency: "Độ trễ (ms)", peerMs: "Chờ đối ứng (ms)", amends: "Số lần sửa", count: "Số message", parent: "Lệnh cha",
@@ -7239,7 +7367,7 @@ const StdSamples = (() => {
     seq = {};
     const p = s => s.split(FixCodec.SOH).join("|");
     const child = (time, id, qty, px, more = []) => m("BROKER01", "EXCH", time, "D", [["11", id], ["38", qty], ["40", 2], ["44", px], ["54", 1], ["55", "ACME"], ["60", t(time)], ["583", "PARENT-7001"], ...more]);
-    const er = (time, id, ex, et, st, left, cum = 0, more = []) => m("EXCH", "BROKER01", time, "8", [["6", cum ? "25.48" : 0], ["11", id], ["14", cum], ["17", `E-${ex}-${et}${cum}`], ["37", ex], ["39", st], ["54", 1], ["55", "ACME"], ["150", et], ["151", left], ...more]);
+    const er = (time, id, ex, et, st, left, cum = 0, more = [], side = 1) => m("EXCH", "BROKER01", time, "8", [["6", cum ? "25.48" : 0], ["11", id], ["14", cum], ["17", `E-${ex}-${et}${cum}`], ["37", ex], ["39", st], ["54", side], ["55", "ACME"], ["150", et], ["151", left], ...more]);
     return [
       m("CLIENT1", "BROKER01", "02:30:00.000", "D", [["1", "ACC-7781"], ["11", "PARENT-7001"], ["38", 9000], ["40", 2], ["44", "25.50"], ["54", 1], ["55", "ACME"], ["60", t("02:30:00.000")], ["847", "TWAP"]]),
       m("BROKER01", "CLIENT1", "02:30:00.020", "8", [["6", 0], ["11", "PARENT-7001"], ["14", 0], ["17", "B-1"], ["37", "BO-7001"], ["39", 0], ["54", 1], ["55", "ACME"], ["150", 0], ["151", 9000]]),
@@ -7257,12 +7385,50 @@ const StdSamples = (() => {
       er("02:34:00.009", "CH-7001-3X", "EX-83", 4, 4, 0, 0, [["41", "CH-7001-3"]]),
       m("BROKER01", "CLIENT1", "02:34:05.000", "8", [["6", "25.48"], ["11", "PARENT-7001"], ["14", 4000], ["17", "B-2"], ["31", "25.48"], ["32", 4000], ["37", "BO-7001"], ["39", 1], ["54", 1], ["55", "ACME"], ["150", "F"], ["151", 5000]]),
       m("BROKER01", "EXCH", "02:35:00.000", "D", [["11", "CH-6999-4"], ["38", 500], ["40", 2], ["44", "25.40"], ["54", 2], ["55", "ACME"], ["60", t("02:35:00.000")], ["583", "PARENT-6999"]]),
-      er("02:35:00.010", "CH-6999-4", "EX-84", 0, 0, 500),
+      er("02:35:00.010", "CH-6999-4", "EX-84", 0, 0, 500, 0, [], 2),
     ].map(p).join("\n");
   }
 
   return { orderLifecycle, algoParentChild, broken };
 })();
+function orderLifecycleErrors() {
+  const lines = [];
+  let sent = 0, received = 0;
+  function add(type, id, fields, mismatch = false) {
+    const er = type === "8", time = "20261028-03:00:" + String(lines.length).padStart(2, "0");
+    lines.push(FixCodec.build([["35", type], ["34", er ? ++received : ++sent], ["49", er ? "EXCH" : "BROKER01"],
+      ["52", time], ["56", er ? "BROKER01" : "EXCH"], ["11", id], ["54", mismatch ? 2 : 1],
+      ["55", mismatch ? "BETA" : "ACME"], ["60", time], ...fields]));
+  }
+  const order = (id, prev) => add(prev ? "G" : "D", id, [["38", prev ? 120 : 100], ["40", 2], ["44", 10], ...(prev ? [["41", prev]] : [])]);
+  function report(id, status, cum, last, execId, prev) {
+    add("8", id, [["37", "EX-" + (prev || id)], ["17", execId || "E-" + received], ["150", last ? "F" : status],
+      ["39", status === 5 ? 1 : status], ["14", cum], ["151", [2, 4].includes(status) ? 0 : (prev ? 120 : 100) - cum], ["6", cum ? 10 : 0],
+      ...(last ? [["31", 10], ["32", last]] : []), ...(prev && !last ? [["41", prev], ["38", 120]] : [])], id === "MISMATCH");
+  }
+  order("DUP");
+  report("DUP", 1, 40, 40, "FILL-1");
+  report("DUP", 1, 60, 20, "FILL-1");
+  order("JUMP");
+  report("JUMP", 0, 0);
+  report("JUMP", 1, 60, 20);
+  order("DOWN");
+  report("DOWN", 1, 50, 50);
+  report("DOWN", 1, 30, 10);
+  order("OVER");
+  report("OVER", 2, 110, 110);
+  order("LATE");
+  report("LATE", 4, 0);
+  report("LATE", 1, 10, 10);
+  order("MISMATCH");
+  report("MISMATCH", 0, 0);
+  order("VALID");
+  report("VALID", 1, 40, 40);
+  order("VALID-R", "VALID");
+  report("VALID-R", 5, 40, 0, null, "VALID");
+  report("VALID-R", 2, 120, 80, null, "VALID");
+  return lines.join("\n");
+}
 // Sample picker + ?demo=<key>: names are translated, contents are fixed fake data in English; text is built once on first use.
 const DEMOS = (() => {
   const list = {
@@ -7271,6 +7437,7 @@ const DEMOS = (() => {
     ttdt: { name: "Server Sàn ĐTTTT — chào giá, huỷ, chấp nhận", make: () => VenueSamples.quotes() },
     order: { name: "FIX 4.4 — vòng đời lệnh cổ phiếu (SOH)", make: () => StdSamples.orderLifecycle() },
     algo: { name: "FIX 4.4 — lệnh algo cha + lệnh con (583)", make: () => StdSamples.algoParentChild() },
+    "order-bad": { name: "FIX 4.4 — lỗi vòng đời lệnh", make: orderLifecycleErrors },
     broken: { name: "Message lỗi — checksum, độ dài, thiếu tag…", make: () => StdSamples.broken() },
   };
   const cache = {};
@@ -8599,6 +8766,19 @@ const FixStatsView = (() => {
     return out.join("\n");
   }
 
+  function lifecycleCard(issues) {
+    const rows = Object.entries(FixOrderRules.labels).map(([code, label]) => {
+      const matches = issues.filter(x => x.code === code);
+      const links = matches.slice(0, 100).map(x =>
+        `<button data-jump="${x.i}" title="${esc(T(x.key, x.params))}">#${x.i + 1} · ${x.tag}</button>`).join(" ");
+      return `<tr><td><label><input type="checkbox" data-rule="${code}" ${deps.off.has(code) ? "" : "checked"}> ${esc(T(label))}</label></td>` +
+        `<td>${I18n.num(matches.length)}</td><td>${links}</td></tr>`;
+    });
+    return `<div class="pane st-card st-wide"><div class="bar"><b>${esc(T("Kiểm vòng đời lệnh"))}</b></div>` +
+      `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Luật"))}</th><th>${esc(T("Số lượng"))}</th>` +
+      `<th>${esc(T("Message · tag (100 cảnh báo đầu mỗi luật)"))}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div></div>`;
+  }
+
   function render() {
     if (!root) return;
     const rep = buildReport(), num = I18n.num;
@@ -8608,6 +8788,7 @@ const FixStatsView = (() => {
     }
     const errs = rep.msgs.filter(m => m.level === "error").length;
     const warns = rep.msgs.filter(m => m.level === "warn").length;
+    const lifecycle = deps.lifecycle();
     const ls = rep.lat.stats;
     const rttText = ls.count ? `${FixTime.delta(ls.min)} / ${FixTime.delta(ls.avg)} / ${FixTime.delta(ls.p95)} / ${FixTime.delta(ls.max)}` : "—";
 
@@ -8633,6 +8814,7 @@ const FixStatsView = (() => {
           `<div class="kpi"><span>${esc(T("Tổng message"))}</span><b>${num(rep.msgs.length)}</b></div>` +
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo phiên (Seq/ClOrdID)"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Cảnh báo vòng đời"))}</span><b class="${lifecycle.length ? "lv-warn" : "lv-ok"}">${num(lifecycle.length)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b></div>` +
         `</div>` +
         `<span class="sep"></span>` +
@@ -8641,6 +8823,7 @@ const FixStatsView = (() => {
       `<div class="st-body">` +
         `<div class="pane st-card st-wide"><div class="bar"><b>🩺 ${esc(T("Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)"))}</b><span class="muted">${esc(T("Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc"))}</span></div>` +
           `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
+        lifecycleCard(lifecycle) +
         tableHtml(T("Theo loại message (MsgType)"), rep.byType, "type") +
         tableHtml(T("Theo mã CK (Symbol 55)"), rep.bySym, "sym") +
         tableHtml(T("Theo mã lỗi Server Sàn (373)"), rep.byErr, "err") +
@@ -8651,6 +8834,7 @@ const FixStatsView = (() => {
     root.querySelectorAll("tr[data-kind]").forEach(tr => {
       tr.onclick = () => { const item = lists[tr.dataset.kind][+tr.dataset.k]; if (item) deps.jumpFilter(item.filter); };
     });
+    root.querySelectorAll("[data-rule]").forEach(box => { box.onchange = () => deps.toggleRule(box.dataset.rule, box.checked); });
     const badKpi = root.querySelector("[data-bad]");
     if (badKpi) badKpi.onclick = () => deps.jumpFilter({ onlyBad: true });
     root.querySelectorAll("[data-jump]").forEach(li => { li.onclick = () => deps.jumpMsg(+li.dataset.jump); });
@@ -8760,7 +8944,7 @@ const FixOrdersView = (() => {
   const PAGE = 500;
   const { keys, label, columns, cell, serialize } = FixOrderExport;
   const esc = Dom.esc;
-  let el, app, rows, cols, filtered, lang, tz, page, selected, sort, direction, status;
+  let source, el, app, rows, cols, filtered, lang, tz, page, selected, sort, direction, status;
 
   function init(container, deps) {
     el = container;
@@ -8772,10 +8956,12 @@ const FixOrdersView = (() => {
   function render() {
     const next = app.orders();
     if (next === rows && lang === I18n.lang && tz === app.tz()) return;
-    const reset = next !== rows;
+    const reset = source !== app.msgs()[0];
+    source = app.msgs()[0];
+    if (next !== rows) page = selected = 0;
     const query = reset ? "" : $("orderSearch")?.value || "";
     const attention = !reset && $("orderAttention")?.checked;
-    if (reset) { page = 0; selected = 0; sort = status = ""; direction = 1; }
+    if (reset) { sort = status = ""; direction = 1; }
     rows = next;
     lang = I18n.lang;
     tz = app.tz();
@@ -8804,7 +8990,7 @@ const FixOrdersView = (() => {
     const q = $("orderSearch").value.trim().toLowerCase(), attention = $("orderAttention").checked;
     const counts = new Map();
     const base = rows.filter(r => {
-      if (attention && !r.request && !["pending", "peer", "confirm", "rejected"].includes(r.status)) return false;
+      if (attention && !r.warnings && !r.request && !["pending", "peer", "confirm", "rejected"].includes(r.status)) return false;
       return !q || [r.id, r.symbol, r.account, r.venueId].some(v => v.toLowerCase().includes(q));
     });
     counts.set("", base.length);
@@ -8967,6 +9153,7 @@ const FixModes = (() => {
       },
     });
     FixStatsView.init($("modeStats"), {
+      lifecycle: app.lifecycle, off: app.off, toggleRule: app.toggleRule,
       msgs: app.msgs, dict: app.dict, session: app.session, latency: app.latency,
       jumpFilter: f => {
         ChainPick.clear();
@@ -8977,12 +9164,13 @@ const FixModes = (() => {
         app.refresh();
       },
       jumpMsg: i => {
-        Dom.writeOpts({ q: "", type: "", onlyBad: false, hideAdmin: false, hideBc: false });
+        Dom.writeOpts({ q: "", type: "", onlyBad: false, onlyNotes: false, hideAdmin: false, hideBc: false });
         ChainPick.clear();
         ColView.set({ filters: [], layout: ColView.layout() });
         set("read");
         app.refresh();
         app.revealIndex(i);
+        PhoneLayout.show(2);
       },
     });
     FixRefView.init($("modeRef"), { dict: app.dict, composeType: mt => { FixComposeView.openTemplate(mt); set("compose"); } });
@@ -9058,12 +9246,31 @@ const FixApp = (() => {
   let saved = null;
   const S = { msgs: [], dict: null, dialect: "fix44", chain: null, session: null, latency: null, vis: [], sel: -1, skipped: 0, us: "", venueId: "", sort: { col: "", dir: "" }, limit: Timeline.PAGE_SIZE };
 
+  const savedOff = Store.get("lifecycleRulesOff", []);
+  const off = new Set(Array.isArray(savedOff) ? savedOff : []);
+  function checkOrders() {
+    S.lifecycle = FixOrderRules.check({ ...S, copyOf: S.session.copyOf, off });
+    S.byMsg = new Map();
+    for (const issue of [...S.session.events, ...S.lifecycle]) {
+      if (!S.byMsg.has(issue.i)) S.byMsg.set(issue.i, []);
+      S.byMsg.get(issue.i).push(issue);
+    }
+  }
+  function toggleRule(code, enabled) {
+    if (enabled) off.delete(code); else off.add(code);
+    Store.set("lifecycleRulesOff", [...off]);
+    S.orders = null;
+    checkOrders();
+    refresh();
+    FixStatsView.render();
+  }
+
   const orders = () => S.orders ??= FixOrders.build({ ...S, copyOf: S.session.copyOf });
   const opts = () => Dom.readOpts();
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
   const ctx = () => ({
     dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), sort: S.sort, limit: S.limit,
-    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.session ? S.session.byMsg : null,
+    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.byMsg,
     inbound: m => !!S.us && m.get("49") !== S.us,
   });
   const venueName = () => S.venueId || T("Server Sàn");
@@ -9079,6 +9286,7 @@ const FixApp = (() => {
     S.session = FixSession.diagnose(S.msgs);
     S.latency = FixSession.latencies(S.msgs, S.chain, S.dict, S.session.copyOf);
     S.orders = null;
+    checkOrders();
     S.limit = Timeline.PAGE_SIZE;
     Notes.bind(S.msgs);
     const out = S.msgs.find(m => /\b(OUT|outgoing|sent)\b|->|>>/i.test(m.prefix));
@@ -9126,7 +9334,7 @@ const FixApp = (() => {
     Detail.render($("detail"), m, {
       ...ctx(), index: S.sel, order: o.order, hideHdr: o.hideHdr, dictLabel: dictLabel(), note: Notes.get(S.sel),
       chainSize: ChainPick.chainSize(S.sel), familySize: ChainPick.familySize(S.sel),
-      sessionIssues: S.session && S.sel >= 0 ? (S.session.byMsg.get(S.sel) || []) : [],
+      sessionIssues: S.byMsg?.get(S.sel) || [],
     });
   }
 
@@ -9227,6 +9435,7 @@ const FixApp = (() => {
   function start() {
     I18n.init(); Dom.writeOpts(Store.get("opts", {}));
     I18n.onChange(() => {
+      if (S.session) checkOrders();
       LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh();
       FinHandoff.render($("banner"), $("src").value); FixPanels.renderJsonBanner($("banner"), $("src").value, unwrapJson);
       if (FixModes.current() !== "read") FixModes.set(FixModes.current());
@@ -9242,7 +9451,7 @@ const FixApp = (() => {
     });
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
-    FixModes.init({ orders, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
+    FixModes.init({ orders, lifecycle: () => S.lifecycle, off, toggleRule, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
     saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
     bindInput(saved); bind(); LinkIO.init({ snapshot, open });
     const reqMode = new URLSearchParams(location.search).get("mode");

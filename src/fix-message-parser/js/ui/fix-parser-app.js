@@ -4,12 +4,31 @@ const FixApp = (() => {
   let saved = null;
   const S = { msgs: [], dict: null, dialect: "fix44", chain: null, session: null, latency: null, vis: [], sel: -1, skipped: 0, us: "", venueId: "", sort: { col: "", dir: "" }, limit: Timeline.PAGE_SIZE };
 
+  const savedOff = Store.get("lifecycleRulesOff", []);
+  const off = new Set(Array.isArray(savedOff) ? savedOff : []);
+  function checkOrders() {
+    S.lifecycle = FixOrderRules.check({ ...S, copyOf: S.session.copyOf, off });
+    S.byMsg = new Map();
+    for (const issue of [...S.session.events, ...S.lifecycle]) {
+      if (!S.byMsg.has(issue.i)) S.byMsg.set(issue.i, []);
+      S.byMsg.get(issue.i).push(issue);
+    }
+  }
+  function toggleRule(code, enabled) {
+    if (enabled) off.delete(code); else off.add(code);
+    Store.set("lifecycleRulesOff", [...off]);
+    S.orders = null;
+    checkOrders();
+    refresh();
+    FixStatsView.render();
+  }
+
   const orders = () => S.orders ??= FixOrders.build({ ...S, copyOf: S.session.copyOf });
   const opts = () => Dom.readOpts();
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
   const ctx = () => ({
     dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), sort: S.sort, limit: S.limit,
-    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.session ? S.session.byMsg : null,
+    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.byMsg,
     inbound: m => !!S.us && m.get("49") !== S.us,
   });
   const venueName = () => S.venueId || T("Server Sàn");
@@ -25,6 +44,7 @@ const FixApp = (() => {
     S.session = FixSession.diagnose(S.msgs);
     S.latency = FixSession.latencies(S.msgs, S.chain, S.dict, S.session.copyOf);
     S.orders = null;
+    checkOrders();
     S.limit = Timeline.PAGE_SIZE;
     Notes.bind(S.msgs);
     const out = S.msgs.find(m => /\b(OUT|outgoing|sent)\b|->|>>/i.test(m.prefix));
@@ -72,7 +92,7 @@ const FixApp = (() => {
     Detail.render($("detail"), m, {
       ...ctx(), index: S.sel, order: o.order, hideHdr: o.hideHdr, dictLabel: dictLabel(), note: Notes.get(S.sel),
       chainSize: ChainPick.chainSize(S.sel), familySize: ChainPick.familySize(S.sel),
-      sessionIssues: S.session && S.sel >= 0 ? (S.session.byMsg.get(S.sel) || []) : [],
+      sessionIssues: S.byMsg?.get(S.sel) || [],
     });
   }
 
@@ -173,6 +193,7 @@ const FixApp = (() => {
   function start() {
     I18n.init(); Dom.writeOpts(Store.get("opts", {}));
     I18n.onChange(() => {
+      if (S.session) checkOrders();
       LinkIO.note(""); LinkIO.fillDemos(); saved.fill(); fillTypes(); ChainPick.fill($("chains")); ColView.set(ColView.get()); refresh();
       FinHandoff.render($("banner"), $("src").value); FixPanels.renderJsonBanner($("banner"), $("src").value, unwrapJson);
       if (FixModes.current() !== "read") FixModes.set(FixModes.current());
@@ -188,7 +209,7 @@ const FixApp = (() => {
     });
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
-    FixModes.init({ orders, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
+    FixModes.init({ orders, lifecycle: () => S.lifecycle, off, toggleRule, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
     saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
     bindInput(saved); bind(); LinkIO.init({ snapshot, open });
     const reqMode = new URLSearchParams(location.search).get("mode");

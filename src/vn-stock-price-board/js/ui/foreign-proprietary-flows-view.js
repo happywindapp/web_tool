@@ -5,6 +5,8 @@ const FlowsView = (() => {
   let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, seq = 0;
   const listeners = [], RETRY = 60e3;
   const e = s => Dom.esc(s ?? "");
+  // Old rows keep the exchange of their day → group by where the ticker is listed now.
+  const exOf = r => Universe.exchange(r.code) || r.floor, exchange = () => Universe.floors().includes(floor) ? floor : "";
   const bn = v => Fmt.signed(v / 1e9, 1);
   const dmy = s => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 
@@ -42,7 +44,7 @@ const FlowsView = (() => {
 
   function block(title, rows, dates, quotes, note) {
     if (!dates.length) return `<div class="dsec"><b>${e(title)}</b></div><p class="muted pad">${e(T("Không có dữ liệu."))}</p>`;
-    const r = FlowRank.rank(FlowRank.sum(rows, dates, floor), N), max = Math.max(1, ...[...r.buy, ...r.sell].map(x => Math.abs(x.net)));
+    const r = FlowRank.rank(FlowRank.sum(rows, dates, exchange(), exOf), N), max = Math.max(1, ...[...r.buy, ...r.sell].map(x => Math.abs(x.net)));
     const span = dates.length > 1 ? `${dmy(dates[dates.length - 1])} – ${dmy(dates[0])}` : dmy(dates[0]);
     const tot = T("Ròng {n} tỷ · mua {b} tỷ · bán {s} tỷ", { n: bn(r.tot.net), b: Fmt.en(r.tot.buy / 1e9, 0), s: Fmt.en(r.tot.sell / 1e9, 0) });
     return `<div class="dsec"><b>${e(title)}</b> <span class="muted">${e(span)}</span> <b class="${r.tot.net >= 0 ? "up" : "down"}">${e(tot)}</b></div>`
@@ -54,8 +56,8 @@ const FlowsView = (() => {
   function html(quotes) {
     const qm = new Map(quotes.map(q => [q.sym, q])), seg = [["net", "Khối ngoại & tự doanh"], ["pt", "Thoả thuận"]].map(([k, l]) => `<button data-fl="mode" data-v="${k}" class="${k === mode ? "on" : ""}" aria-pressed="${k === mode}">${e(T(l))}</button>`).join("");
     const head = `<div class="dsec"><span class="seg">${seg}</span></div>`;
-    const floorSelect = `<label>${e(T("Sàn giao dịch"))} <select data-fl="floor">${FLOORS.map(f => `<option value="${f}"${f === floor ? " selected" : ""}>${e(f || T("Tất cả"))}</option>`).join("")}</select></label>`;
-    if (mode === "pt") return `<div class="market">${head}${PtView.html(qm, floor, floorSelect)}</div>`;
+    const floorSelect = `<label>${e(T("Sàn giao dịch"))} <select data-fl="floor">${["", ...Universe.floors()].map(f => `<option value="${f}"${f === exchange() ? " selected" : ""}>${e(f || T("Tất cả"))}</option>`).join("")}</select></label>`;
+    if (mode === "pt") return `<div class="market">${head}${PtView.html(qm, exchange(), floorSelect)}</div>`;
     load();
     const bar = `${head}<div class="dsec flow-bar-ctl"><label>${e(T("Số phiên"))} <select data-fl="days">${DAYS.map(d => `<option value="${d}"${d === days ? " selected" : ""}>${d}</option>`).join("")}</select></label>${floorSelect}</div>`;
     const wait = T(days >= 10 ? "Đang tải dòng tiền {n} phiên (khoảng 3 MB)…" : "Đang tải dòng tiền {n} phiên…", { n: days });
@@ -81,9 +83,9 @@ const FlowsView = (() => {
 
   // Tickers on screen → the board polls only these for the price column (not the whole market).
   function symbols() {
-    if (mode === "pt") return PtView.symbols(floor);
+    if (mode === "pt") return PtView.symbols(exchange());
     if (!data) return [];
-    const top = (rows, dates) => { const r = FlowRank.rank(FlowRank.sum(rows, dates, floor), N); return [...r.buy, ...r.sell].map(x => x.code); };
+    const top = (rows, dates) => { const r = FlowRank.rank(FlowRank.sum(rows, dates, exchange(), exOf), N); return [...r.buy, ...r.sell].map(x => x.code); };
     return [...new Set([...top(data.f, data.fd), ...top(data.p, data.pd)])];
   }
 

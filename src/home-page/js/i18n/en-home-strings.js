@@ -47,7 +47,7 @@ const HOME_EN = {
   "Ký quỹ · trái phiếu": "Margin · bonds",
   "Định giá cổ phiếu · rủi ro": "Stock valuation · risk",
   "Phân tích kỹ thuật": "Technical analysis",
-  "Đọc từng message FIX hoặc xem bảng lệnh và trạng thái khớp.": "Read FIX messages or view orders and fill status.",
+  "Đọc message FIX, xem bảng lệnh và kiểm tra vòng đời lệnh.": "Read FIX messages, view orders and check order lifecycles.",
   "Báo chỗ thiếu hoặc sai": "Flags what is missing or wrong",
   "Lọc và xuất file": "Filter and export",
   "Điện MT (.fin)": "MT messages (.fin)",

@@ -67,6 +67,7 @@ const FixModes = (() => {
       },
     });
     FixStatsView.init($("modeStats"), {
+      lifecycle: app.lifecycle, off: app.off, toggleRule: app.toggleRule,
       msgs: app.msgs, dict: app.dict, session: app.session, latency: app.latency,
       jumpFilter: f => {
         ChainPick.clear();
@@ -77,12 +78,13 @@ const FixModes = (() => {
         app.refresh();
       },
       jumpMsg: i => {
-        Dom.writeOpts({ q: "", type: "", onlyBad: false, hideAdmin: false, hideBc: false });
+        Dom.writeOpts({ q: "", type: "", onlyBad: false, onlyNotes: false, hideAdmin: false, hideBc: false });
         ChainPick.clear();
         ColView.set({ filters: [], layout: ColView.layout() });
         set("read");
         app.refresh();
         app.revealIndex(i);
+        PhoneLayout.show(2);
       },
     });
     FixRefView.init($("modeRef"), { dict: app.dict, composeType: mt => { FixComposeView.openTemplate(mt); set("compose"); } });

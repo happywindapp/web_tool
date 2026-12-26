@@ -30,7 +30,7 @@ const Controls = (() => {
   const sectorOptions = () => { const s = Market.sectors(); return s ? s.levels[2].map(x => [x.code, I18n.lang === "en" && x.en ? x.en : x.vi]).sort((a, b) => a[1].localeCompare(b[1]))
     .map(([c, n]) => `<option value="icb:${Dom.esc(c)}">${Dom.esc(n)}</option>`).join("") : ""; };
   function buildTabs() {
-    $("tabs").innerHTML = Board.TABS.map(t => `<button data-tab="${t.id}">${Dom.esc(tabLabel(t.id))}</button>`).join("")
+    $("tabs").innerHTML = Board.tabs().map(t => `<button data-tab="${t.id}">${Dom.esc(tabLabel(t.id))}</button>`).join("")
       + `<select id="moreTabs" title="${Dom.esc(T("Rổ chỉ số khác"))}"><option value="">${Dom.esc(T("Rổ khác…"))}</option>${Board.MORE.map(k => `<option>${k}</option>`).join("")}</select>`
       + `<select id="sectorTabs" title="${Dom.esc(T("Bảng giá theo ngành ICB"))}"><option value="">${Dom.esc(T("Ngành…"))}</option>${sectorOptions()}</select>`;
     tabChanged(Board.state().tab);
@@ -195,7 +195,7 @@ const Controls = (() => {
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
-    Universe.load().then(() => Board.draw(true), e => console.warn("start - load symbol directory fail", e));
+    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else Board.draw(true); }, e => console.warn("start - load symbol directory fail", e));
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);
   }

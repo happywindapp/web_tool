@@ -24,7 +24,10 @@ const PriceMarks = (() => {
     const cut = RelStrength.lastDay(Date.now());
     if (busy || Date.now() - failedAt < RETRY || (data && day === cut && Date.now() - at < TTL)) return;
     busy = true;
-    fetchAll(cut).then(r => { data = r; day = cut; at = Date.now(); failedAt = 0; }, err => { console.warn("PriceMarks.load - get market prices fail", err); failedAt = Date.now(); setTimeout(changed, RETRY + 100); })
+    fetchAll(cut).then(r => { data = r; day = cut; failedAt = 0; at = Date.now();
+      // Without traded values the liquidity filter is off → ask again in a minute.
+      if (r.list.every(x => x.value === null)) { at -= TTL - RETRY; setTimeout(changed, RETRY + 100); }
+    }, err => { console.warn("PriceMarks.load - get market prices fail", err); failedAt = Date.now(); setTimeout(changed, RETRY + 100); })
       .finally(() => { busy = false; changed(); });
   }
 

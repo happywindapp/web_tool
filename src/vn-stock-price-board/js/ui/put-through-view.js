@@ -15,7 +15,8 @@ const PtView = (() => {
     Finfo.putThroughDay(d).then(r => { s.rows = r.map(PutThrough.day).filter(Boolean); }, err => { console.warn("PtView.load - get put-through day fail", d, err); s.at = Date.now(); })
       .finally(() => { s.busy = false; if (d === date) changed(); });
   }
-  const source = () => date ? days.get(date)?.rows : PtStore.all() && PutThrough.sum(PtStore.all());
+  // An older day keeps the exchange of that day → show where the ticker is listed now, like the filter.
+  const source = () => (date ? days.get(date)?.rows : PtStore.all() && PutThrough.sum(PtStore.all()))?.map(x => ({ ...x, ex: x.ex && (Universe.exchange(x.sym) || x.ex) }));
   const picked = floor => PutThrough.rank(source() || [], floor, min * 1e9);
 
   // Average price against the reference price of the same day.

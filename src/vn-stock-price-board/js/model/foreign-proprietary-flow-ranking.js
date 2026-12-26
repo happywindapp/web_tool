@@ -7,12 +7,13 @@ const FlowRank = (() => {
   // Newest n distinct dates present in the rows.
   const lastDates = (rows, n) => [...new Set(rows.map(r => r.date))].sort().reverse().slice(0, n);
 
-  // Rows of the given dates (floor "" = all) → one entry per ticker with summed values.
-  function sum(rows, dates, floor = "") {
+  // Rows of the given dates (floor "" = all) → one entry per ticker with summed values; exOf: row → exchange, one per ticker even if it moved in between.
+  function sum(rows, dates, floor = "", exOf = r => r.floor) {
     const keep = new Set(dates), m = new Map();
     for (const r of rows) {
-      if (!keep.has(r.date) || (floor && r.floor !== floor)) continue;
-      const x = m.get(r.code) || { code: r.code, floor: r.floor, net: 0, buy: 0, sell: 0 };
+      const ex = exOf(r);
+      if (!keep.has(r.date) || (floor && ex !== floor)) continue;
+      const x = m.get(r.code) || { code: r.code, floor: ex, net: 0, buy: 0, sell: 0 };
       x.net += r.net; x.buy += r.buy; x.sell += r.sell;
       m.set(r.code, x);
     }

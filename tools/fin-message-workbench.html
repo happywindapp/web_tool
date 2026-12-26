@@ -97,7 +97,9 @@
   /* Rows: header · toolbar · banner (0 tall when empty) · work or compose · footer; the phone layout switches body to a flex column. */
   body { grid-template-rows:auto auto auto minmax(0, 1fr) auto; }
   .work { grid-template-columns:minmax(0, 1fr) minmax(0, 1.5fr) minmax(260px, 1fr); }
+  .banner-wrap { display:flex; flex-direction:column; }
   .banner { display:flex; flex-direction:column; padding:0 16px; }
+  .banner[hidden] { display:none; }
   .banner > div { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:8px; padding:6px 10px; border:1px solid var(--warn); border-radius:6px;
                   background:color-mix(in srgb, var(--warn) 12%, var(--panel)); font-size:calc(13px * var(--ui-k, 1)); }
   .banner a { color:var(--acc); font-weight:600; }
@@ -147,6 +149,18 @@
   /* Folder group + recent popover + field search box. */
   .folder-grp { display:inline-flex; align-items:center; gap:2px; }
   .folder-rec { padding-inline:6px; }
+  .watch-grp { display:inline-flex; align-items:center; gap:2px; }
+  .watch-grp[hidden], .watch-new[hidden], .watch-bar[hidden] { display:none; }
+  #watchBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .watch-sec { width:auto; min-width:3.6em; padding-inline:4px; }
+  .watch-new { display:inline-flex; align-items:center; gap:4px; margin-left:2px; }
+  .watch-new-cnt { padding:1px 7px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; color:var(--acc); border:1px solid color-mix(in srgb, var(--acc) 55%, var(--line)); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); white-space:nowrap; }
+  #watchSeenBtn { padding:2px 7px; font-size:calc(12px * var(--ui-k, 1)); }
+  .watch-bar > div.watch-alert-bad { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 12%, var(--panel)); }
+  .watch-bar > div.watch-edit-warn { border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--panel)); }
+  .watch-jump { border:0; background:transparent; color:var(--bad); font-weight:600; padding:0; text-align:left; cursor:pointer; text-decoration:underline; }
+  .new-dot { display:inline-block; width:7px; height:7px; margin-left:4px; border-radius:50%; background:var(--acc); vertical-align:middle; }
+  table.grid tbody tr.is-new td[data-col="n"] { font-weight:700; }
   .folder-pop { min-width:240px; max-width:340px; }
   .folder-pop .fp-item { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .search-wrap { position:relative; display:inline-flex; align-items:center; }
@@ -260,6 +274,31 @@
   .df-dlg-fields { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
   .df-dlg-fields label { display:flex; flex-direction:column; gap:4px; font-weight:600; font-size:calc(13px * var(--ui-k, 1)); }
   .df-dlg-fields select { width:100%; max-width:100%; }
+  /* Folder-to-folder diff sub-view */
+  .df-view-seg { display:inline-flex; gap:0; }
+  .df-view-seg button { border-radius:0; margin-left:-1px; }
+  .df-view-seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; }
+  .df-view-seg button:last-child { border-radius:0 6px 6px 0; }
+  .df-view-seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; z-index:1; }
+  .fd-root { display:flex; flex-direction:column; gap:10px; }
+  .fd-sides { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .fd-side-card { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--gut); }
+  .fd-side-info { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .fd-side-btns { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .fd-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .fd-ig-wrap { display:inline-flex; align-items:center; gap:6px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .fd-ig { width:16em; max-width:60vw; padding-right:8px; }
+  .fd-kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .fd-summary-line { display:flex; align-items:center; gap:8px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.fd-tbl th:nth-child(1) { width:10%; } table.fd-tbl th:nth-child(2) { width:14%; } table.fd-tbl th:nth-child(3) { width:9%; }
+  table.fd-tbl th:nth-child(4), table.fd-tbl th:nth-child(5) { width:20%; } table.fd-tbl th:nth-child(6) { width:19%; } table.fd-tbl th:nth-child(7) { width:8%; }
+  .fd-by { font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; }
+  .fd-by-warn { color:var(--warn); font-weight:600; }
+  .fd-path { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); word-break:break-all; }
+  .fd-keys code { display:inline-block; margin:1px 2px; padding:0 4px; border-radius:4px; background:var(--gut); border:1px solid var(--line); font-size:calc(11.5px * var(--ui-k, 1)); color:var(--tn); }
+  .fd-open { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; }
+  .fd-row[data-fd-pair] { cursor:pointer; }
+  #dfPairWrap[hidden], #dfFoldersWrap[hidden] { display:none; }
   #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
   button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
@@ -409,7 +448,10 @@
     .fr-q { opacity:1; }
     .ref-root { padding:8px 10px; }
     .df-root { padding:8px 10px; }
-    .df-inputs { grid-template-columns:minmax(0, 1fr); }
+    .df-inputs, .fd-sides { grid-template-columns:minmax(0, 1fr); }
+    .fd-kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .fd-tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table.fd-tbl { table-layout:auto; min-width:640px; }
     .df-ta { min-height:96px; height:112px; }
     table.df-tbl, table.df-tbl tbody, table.df-tbl tr, table.df-tbl td { display:block; width:100%; box-sizing:border-box; }
     table.df-tbl thead, table.df-tbl td.df-c-state { display:none; }
@@ -551,6 +593,11 @@
     <button type="button" id="folderBtn" title="Mở thư mục chứa file *.fin* (kể cả thư mục con, chỉ đọc)">📁 Mở thư mục…</button>
     <button type="button" id="folderRecentBtn" class="folder-rec" title="Thư mục gần đây" aria-label="Thư mục gần đây" hidden>▾</button>
     <button type="button" id="folderRescanBtn" title="Quét lại thư mục đang mở — chỉ đọc file mới hoặc thay đổi" hidden>🔄 Quét lại</button>
+    <span class="watch-grp" id="watchGrp" hidden>
+      <button type="button" id="watchBtn" aria-pressed="false" title="Tự quét thư mục theo chu kỳ — chỉ đọc (trình duyệt có thể giãn nhịp khi tab bị ẩn)">👁 Tự quét</button>
+      <select id="watchSec" class="watch-sec" title="Chu kỳ tự quét thư mục (giây)" aria-label="Chu kỳ tự quét"><option value="15">15s</option><option value="30" selected>30s</option><option value="60">60s</option></select>
+      <span id="watchNewWrap" class="watch-new" hidden><span id="watchNewCnt" class="watch-new-cnt"></span><button type="button" id="watchSeenBtn" title="Xoá đánh dấu điện mới">Đã xem</button></span>
+    </span>
     <input type="file" id="folderInput" webkitdirectory multiple hidden>
   </span>
   <select id="demo" class="demo-picker" title="Nạp dữ liệu mẫu của tab đang mở rồi phân tích ngay"></select>
@@ -573,7 +620,7 @@
   <label class="chk" title="Link chia sẻ và file CSV/JSON mang bản đã che tài khoản, tên, BIC thành viên (ô dữ liệu giữ nguyên)"><input type="checkbox" id="maskShare">Che dữ liệu</label>
   <span id="modeTools" class="mode-tools-slot"></span>
 </div>
-<div id="banner" class="banner" aria-live="polite"></div>
+<div class="banner-wrap" id="bannerWrap"><div id="watchBar" class="banner watch-bar" aria-live="polite" hidden></div><div id="banner" class="banner" aria-live="polite"></div></div>
 <div class="seg pane-switch"><button>Dữ liệu</button><button>Danh sách điện</button><button>Chi tiết</button></div>
 <main class="work pane-scroller" id="readMode">
   <section class="pane input-pane">
@@ -1068,6 +1115,48 @@ I18n.add({
   "Carbon — so sánh 2 điện MT518 (gốc ↔ điều chỉnh giá)": "Carbon — compare 2 MT518 messages (original ↔ price amendment)",
   "CCP — so sánh MT910 (nộp ký quỹ) ↔ MT900 (rút ký quỹ)": "CCP — compare MT910 (margin deposit) ↔ MT900 (margin withdrawal)",
 });
+// English UI strings for Phase 07 (Folder-to-folder regression diff panel, pairing badges, ignoreKeys, CSV export).
+I18n.add({
+  "2 điện": "2 messages",
+  "2 thư mục": "2 folders",
+  "Thư mục A": "Folder A",
+  "Thư mục B": "Folder B",
+  "Chọn thư mục A…": "Pick folder A…",
+  "Chọn thư mục B…": "Pick folder B…",
+  "Chọn .zip": "Pick .zip",
+  "Mở file .zip chứa điện .fin": "Open a .zip archive containing .fin messages",
+  "Chưa chọn": "Not selected",
+  "{n} điện ({f} file)": "{n} msg(s) ({f} file(s))",
+  "Bỏ qua thêm field": "Ignore extra fields",
+  "Ví dụ: 98A::PREP, 20C::RELA, B5": "e.g. 98A::PREP, 20C::RELA, B5",
+  "Chọn thư mục hoặc file .zip ở cả A và B để kiểm hồi quy giữa 2 bộ điện (chỉ đọc trong RAM, không đụng chế độ Đọc).": "Pick a folder or .zip archive for both A and B to run a regression diff (read-only in RAM; does not touch Read mode).",
+  "Cách ghép": "Matched by",
+  "Field khác": "Diff fields",
+  "Cùng đường dẫn": "Same path",
+  "Loại + tham chiếu": "Type + ref",
+  "Loại + liên kết": "Type + link",
+  "Ghép theo thứ tự": "Order fallback",
+  "Cặp": "Pairs",
+  "← Quay lại so 2 thư mục": "← Back to folder diff",
+  "Đang xem cặp từ so sánh 2 thư mục ({by}).": "Viewing pair from folder diff ({by}).",
+  "Đã nạp {n} điện từ “{name}” vào bên {side}.": "Loaded {n} message(s) from “{name}” into side {side}.",
+  "Không thấy điện .fin nào trong “{name}”.": "No .fin messages found in “{name}”.",
+  "So sánh 2 thư mục không đưa nội dung vào link chia sẻ — hãy xuất CSV hoặc mở 1 cặp điện.": "Folder diff contents are not included in share links — export CSV or open a single message pair.",
+  "Đã xuất {n} dòng so sánh thư mục (.csv).": "Exported {n} folder diff row(s) (.csv).",
+  "Không có kết quả để xuất.": "No results to export.",
+  "Đã bỏ qua {n} field theo danh sách tuỳ chọn.": "Ignored {n} field(s) from the custom ignore list.",
+  "Bản đã che có số điện khác bản gốc — bỏ qua cặp này.": "Masked text changed the message count — skipped this pair.",
+  "Đổi thư mục A và B": "Swap folder A and B",
+  "Xoá kết quả A/B": "Clear A/B",
+  "Mọi cặp đều giống nhau (100%).": "All matched pairs are identical (100%).",
+  "Khớp {pct}% ({same}/{total} cặp giống nhau).": "{pct}% matched ({same}/{total} pairs identical).",
+  "Chỉ có trong A": "Only in A",
+  "Chỉ có trong B": "Only in B",
+  "Trạng thái": "Status",
+  "File A": "File A",
+  "File B": "File B",
+  "Mở xem": "Open",
+});
 // English UI strings for Phase 06 (Reply from message & NAK edit-and-resend).
 I18n.add({
   "Tạo điện tiếp theo": "Create follow-up",
@@ -1170,6 +1259,30 @@ I18n.add({
   "Đã xoá toàn bộ CSV trong RAM.": "Cleared all CSV files from RAM.",
   "CCP — ký quỹ theo ngày kèm CSV (903 + CSV · 911 · 910 · 900 · 913)": "CCP — daily margin with CSV (903 + CSV · 911 · 910 · 900 · 913)",
   "Mở 1 hay nhiều file .fin, .zip hoặc .csv (CCP) — hoặc kéo-thả vào trang; mỗi file có 1 dòng chia // tên file": "Open 1 or more .fin, .zip or .csv (CCP) files — or drag and drop onto the page; each file has a // filename divider",
+});
+// English UI strings for Phase 06 (folder auto-watch, new message badges, NAK/error alerts, pause on edit).
+I18n.add({
+  "👁 Tự quét": "👁 Watch",
+  "Đang tự quét": "Watching",
+  "Tự quét thư mục theo chu kỳ — chỉ đọc (trình duyệt có thể giãn nhịp khi tab bị ẩn)": "Auto-scan the open folder on a timer — read-only (browsers may throttle hidden tabs)",
+  "Chu kỳ tự quét thư mục (giây)": "Folder watch interval (seconds)",
+  "Chu kỳ tự quét": "Watch interval",
+  "Đã xem": "Mark seen",
+  "Xoá đánh dấu điện mới": "Clear new-message badges",
+  "{n} mới": "{n} new",
+  "Điện mới từ lần tự quét": "New message from folder watch",
+  "Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu.": "Folder watch paused because you are editing the input box.",
+  "Tiếp tục": "Resume",
+  "Bỏ qua": "Dismiss",
+  "Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.": "Folder watch detected {n} new NAK / error message(s) — click to jump to #{first}.",
+  "Nhảy tới điện #{n}": "Jump to #{n}",
+  "Tự quét phát hiện {n} điện lỗi trong file vừa đổi (< 2 giây) — chờ lần quét sau để xác nhận.": "Folder watch saw {n} error message(s) in recently modified file(s) (< 2s) — waiting for next scan.",
+  "Tự quét “{name}”: +{n} điện mới.": "Watched “{name}”: +{n} new message(s).",
+  "Tự quét “{name}” đã dừng: mất quyền đọc thư mục.": "Stopped watching “{name}”: read permission lost.",
+  "Tự quét “{name}” đã dừng sau 3 lần lỗi liên tiếp.": "Stopped watching “{name}” after 3 consecutive errors.",
+  "Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.": "Watching “{name}” ({sec}s). Browsers may throttle hidden tabs.",
+  "Đã tắt tự quét.": "Folder watch stopped.",
+  "Tự quét tạm dừng khi chuyển tab — quay lại {tab} để chạy tiếp.": "Folder watch paused on tab switch — return to {tab} to resume.",
 });
 // English translations for Group 1–4 enhancements (log extract, batch checks, detail actions, search help, totals, reference/telex lab, reconcile/stats/diff exports, compose QA).
 I18n.add({
@@ -6705,6 +6818,29 @@ const FinDiff = (() => {
     return "";
   }
 
+  function parseIgnoreKeys(input) {
+    if (!input) return new Set();
+    const arr = Array.isArray(input) ? input : String(input).split(/[,\s;]+/);
+    return new Set(arr.map(s => String(s || "").trim().replace(/^:/, "").replace(/:$/, "").toUpperCase()).filter(Boolean));
+  }
+
+  function isIgnoredKey(row, ignoreSet) {
+    if (!ignoreSet || !ignoreSet.size) return false;
+    const sec = row.section.toUpperCase();
+    const tag = row.tag.toUpperCase();
+    const qual = (row.qual || "").toUpperCase();
+    const path = (row.path || "").toUpperCase();
+    const tq = qual ? `${tag}::${qual}` : tag;
+    if (ignoreSet.has(sec) || ignoreSet.has(`${sec}.${tag}`) || ignoreSet.has(`${sec}:${tag}`)) return true;
+    if (ignoreSet.has(tq) || ignoreSet.has(tag)) return true;
+    if (path && path !== "SYS" && path !== sec) {
+      if (ignoreSet.has(`${path}/${tq}`) || ignoreSet.has(`${path}/${tag}`)) return true;
+      const lastSeg = path.split("/").pop().replace(/\[\d+\]$/, "");
+      if (ignoreSet.has(`${lastSeg}/${tq}`) || ignoreSet.has(`${lastSeg}/${tag}`)) return true;
+    }
+    return false;
+  }
+
   function compare(inputA, inputB, opts = {}) {
     const mA = toMsg(inputA, opts.indexA || 0);
     const mB = toMsg(inputB, opts.indexB || 0);
@@ -6718,9 +6854,14 @@ const FinDiff = (() => {
     ];
 
     const ignoreTech = !!opts.ignoreTech;
-    let ignoredTech = 0;
-    const active = ignoreTech ? rawRows.filter(r => (r.tech ? (ignoredTech++, false) : true)) : rawRows;
-    const summary = { total: active.length, same: 0, diff: 0, onlyA: 0, onlyB: 0, changed: 0, ignoredTech };
+    const ignoreSet = parseIgnoreKeys(opts.ignoreKeys);
+    let ignoredTech = 0, ignoredKeys = 0;
+    const active = rawRows.filter(r => {
+      if (ignoreTech && r.tech) { ignoredTech++; return false; }
+      if (isIgnoredKey(r, ignoreSet)) { ignoredKeys++; return false; }
+      return true;
+    });
+    const summary = { total: active.length, same: 0, diff: 0, onlyA: 0, onlyB: 0, changed: 0, ignoredTech, ignoredKeys };
     for (const r of active) {
       summary[r.state]++;
       if (r.state !== "same") summary.changed++;
@@ -6731,7 +6872,154 @@ const FinDiff = (() => {
     return { rows, summary, meta: { mtA, mtB, sameMt, hasA: !!mA, hasB: !!mB } };
   }
 
-  return { compare, label };
+  return { compare, label, parseIgnoreKeys };
+})();
+// Pure folder-to-folder message set diff: pairs messages uniquely by path → type+ref → type+link → type+order fallback, then diffs each pair with FinDiff.
+const FinSetDiff = (() => {
+  const firstVal = (m, tag, qual) => {
+    const f = m && m.fields ? m.fields.find(x => x.tag === tag && (qual === undefined || x.qual === qual) && String(x.text || x.value || "").trim()) : null;
+    return f ? String(f.text || f.value).trim() : "";
+  };
+
+  function mtKeyOf(m) {
+    if (!m) return "";
+    if (m.kind === "ack") return m.ack && m.ack.status ? m.ack.status : "F21";
+    const head = m.b2 ? `${m.b2.io || ""}${m.b2.mt || ""}` : "";
+    const sub = m.b2 && m.b2.mt === "598" ? firstVal(m, "12") : "";
+    return sub ? `${head}.${sub}` : head;
+  }
+
+  function ownRefOf(m) {
+    if (!m || m.kind === "ack") return "";
+    return firstVal(m, "20C", "SEME") || firstVal(m, "20");
+  }
+
+  function linkKeyOf(m) {
+    if (!m || m.kind === "ack") return "";
+    const parts = [];
+    for (const [tag, qual] of [["20C", "TRRF"], ["20C", "RELA"], ["21", undefined]]) {
+      const v = firstVal(m, tag, qual);
+      if (v) parts.push(`${qual || tag}:${v}`);
+    }
+    return parts.join("|");
+  }
+
+  // Normalizes input items ({ rel, raw } | { rel, text } | { rel, msg }) into single-message entries.
+  function normalizeList(list) {
+    const out = [];
+    if (!Array.isArray(list)) return out;
+    for (const it of list) {
+      if (!it) continue;
+      const rel = String(it.rel ?? it.name ?? "");
+      if (it.msg) {
+        const m = it.msg;
+        out.push({ rel, fileIdx: it.fileIdx || 0, raw: it.raw ?? m.raw ?? "", msg: m, mt: mtKeyOf(m), ref: ownRefOf(m), link: linkKeyOf(m) });
+        continue;
+      }
+      const txt = typeof it.raw === "string" ? it.raw : typeof it.text === "string" ? it.text : "";
+      if (!txt.trim()) continue;
+      const msgs = FinBlocks.parse(txt).messages;
+      msgs.forEach((m, k) => {
+        out.push({ rel, fileIdx: k, raw: m.raw, msg: m, mt: mtKeyOf(m), ref: ownRefOf(m), link: linkKeyOf(m) });
+      });
+    }
+    return out;
+  }
+
+  function fieldKeyOf(r) {
+    if (r.section === "B4" && r.path === "SYS") return `{${r.tag}:}`;
+    if (r.section === "B4") return r.qual ? `${r.tag}::${r.qual}` : r.tag;
+    return `${r.section}.${r.tag}`;
+  }
+
+  // Pairs only keys that appear exactly once on side A and once on side B.
+  function pairUnique(remA, remB, keyFn, by, pairs) {
+    const mapA = new Map(), mapB = new Map();
+    for (const a of remA) {
+      const k = keyFn(a);
+      if (!k) continue;
+      if (!mapA.has(k)) mapA.set(k, []);
+      mapA.get(k).push(a);
+    }
+    for (const b of remB) {
+      const k = keyFn(b);
+      if (!k) continue;
+      if (!mapB.has(k)) mapB.set(k, []);
+      mapB.get(k).push(b);
+    }
+    const usedA = new Set(), usedB = new Set();
+    for (const [k, as] of mapA) {
+      if (as.length !== 1) continue;
+      const bs = mapB.get(k);
+      if (!bs || bs.length !== 1) continue;
+      pairs.push({ a: as[0], b: bs[0], by });
+      usedA.add(as[0]);
+      usedB.add(bs[0]);
+    }
+    return [remA.filter(x => !usedA.has(x)), remB.filter(x => !usedB.has(x))];
+  }
+
+  function pairOrder(remA, remB, pairs) {
+    const byTypeB = new Map();
+    for (const b of remB) {
+      const k = b.mt || "?";
+      if (!byTypeB.has(k)) byTypeB.set(k, []);
+      byTypeB.get(k).push(b);
+    }
+    const leftA = [], usedB = new Set();
+    for (const a of remA) {
+      const q = byTypeB.get(a.mt || "?");
+      if (q && q.length) {
+        const b = q.shift();
+        usedB.add(b);
+        pairs.push({ a, b, by: "type+order" });
+      } else leftA.push(a);
+    }
+    return [leftA, remB.filter(x => !usedB.has(x))];
+  }
+
+  function compare(listA, listB, opts = {}) {
+    const normA = normalizeList(listA);
+    const normB = normalizeList(listB);
+    const rawPairs = [];
+    let remA = normA, remB = normB;
+    [remA, remB] = pairUnique(remA, remB, x => (x.rel ? `${x.rel}#${x.fileIdx}` : ""), "path", rawPairs);
+    [remA, remB] = pairUnique(remA, remB, x => (x.mt && x.ref ? `${x.mt}|${x.ref}` : ""), "type+ref", rawPairs);
+    [remA, remB] = pairUnique(remA, remB, x => (x.mt && x.link ? `${x.mt}|${x.link}` : ""), "type+link", rawPairs);
+    [remA, remB] = pairOrder(remA, remB, rawPairs);
+
+    const diffOpts = { ignoreTech: !!opts.ignoreTech, ignoreKeys: opts.ignoreKeys, onlyDiff: true };
+    const pairs = rawPairs.map(p => {
+      const diff = FinDiff.compare(p.a.msg, p.b.msg, diffOpts);
+      const keys = [];
+      const seen = new Set();
+      for (const r of diff.rows) {
+        const fk = fieldKeyOf(r);
+        if (!seen.has(fk)) { seen.add(fk); keys.push(fk); }
+      }
+      return {
+        a: { rel: p.a.rel, fileIdx: p.a.fileIdx, raw: p.a.raw, mt: p.a.mt, ref: p.a.ref },
+        b: { rel: p.b.rel, fileIdx: p.b.fileIdx, raw: p.b.raw, mt: p.b.mt, ref: p.b.ref },
+        by: p.by,
+        same: diff.summary.changed === 0,
+        keys,
+        summary: diff.summary,
+      };
+    });
+
+    let same = 0, diff = 0;
+    for (const p of pairs) { if (p.same) same++; else diff++; }
+    const onlyA = remA.map(x => ({ rel: x.rel, fileIdx: x.fileIdx, raw: x.raw, mt: x.mt, ref: x.ref }));
+    const onlyB = remB.map(x => ({ rel: x.rel, fileIdx: x.fileIdx, raw: x.raw, mt: x.mt, ref: x.ref }));
+    return {
+      pairs,
+      onlyA,
+      onlyB,
+      summary: { totalA: normA.length, totalB: normB.length, pairs: pairs.length, same, diff, onlyA: onlyA.length, onlyB: onlyB.length },
+    };
+  }
+
+  return { compare, normalizeList };
 })();
 // Pure reply & NAK-resend mapping (no DOM): catalog `reply` rules + FinCatalog.parseLine source extraction + member BIC guard + NAK 405 field hints.
 const FinReply = (() => {
@@ -8655,14 +8943,85 @@ const FinInput = (() => {
 
   return { init, paint, mark, reveal, caretOffset, viewOffset, join, dropDividers, decodeUtf8, setInvisible, showInvisible: () => showInv };
 })();
-// Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; batched via setTimeout with soft limits.
+// Shared read-only folder reader (FSA handles + <input webkitdirectory>): permission check, recursive walk, and setTimeout-batched reading with soft caps.
+const FinFolderReader = (() => {
+  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024;
+  const IS_FIN = /\.fin/i, IS_CSV = /\.csv$/i, IS_ZIP = /\.zip$/i;
+  const matchFile = (name, tab, opts = {}) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name)) || (!!opts.includeZip && IS_ZIP.test(name));
+  const tick = () => new Promise(r => setTimeout(r, 0));
+
+  function makeGuard(opts = {}) {
+    return { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+  }
+
+  function askSoft(g) {
+    if (g.asked) return !g.stopped;
+    g.asked = true;
+    const ok = confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", {
+      files: I18n.num(g.maxFiles),
+      mb: I18n.num(Math.round(g.maxBytes / 1048576)),
+    }));
+    if (!ok) g.stopped = true;
+    return ok;
+  }
+
+  async function ensureReadPerm(handle) {
+    if (!handle || typeof handle.queryPermission !== "function") return true;
+    try {
+      let p = await handle.queryPermission({ mode: "read" });
+      if (p !== "granted" && typeof handle.requestPermission === "function") p = await handle.requestPermission({ mode: "read" });
+      return p === "granted";
+    } catch { return true; }
+  }
+
+  async function walkHandle(dir, prefix, out, guard, tab, opts = {}) {
+    for await (const [name, entry] of dir.entries()) {
+      if (guard.stopped) return;
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard, tab, opts);
+      else if (entry.kind === "file" && matchFile(name, tab, opts)) {
+        out.push({ rel, getFile: () => entry.getFile() });
+        if (out.length >= guard.maxFiles && !askSoft(guard)) return;
+      }
+    }
+  }
+
+  // Batched reader shared by FSA handles and <input webkitdirectory>, keeping UI responsive via setTimeout.
+  async function readBatched(items, name, guard, prevCache, opts = {}) {
+    const nextCache = new Map(), files = [], failed = [];
+    const onProgress = typeof opts.onProgress === "function" ? opts.onProgress : null;
+    let totalBytes = 0, added = 0, changed = 0;
+    for (let i = 0; i < items.length && !guard.stopped; i += BATCH) {
+      const slice = items.slice(i, i + BATCH);
+      for (const it of slice) {
+        if (!prevCache && files.length >= guard.maxFiles && !askSoft(guard)) break;
+        try {
+          const f = await it.getFile();
+          totalBytes += f.size || 0;
+          if (totalBytes > guard.maxBytes && !askSoft(guard)) break;
+          const hit = prevCache ? prevCache.get(it.rel) : null;
+          const same = hit && hit.lastModified === f.lastModified && hit.size === f.size;
+          const text = same ? hit.text : FinInput.decodeUtf8(await f.arrayBuffer());
+          if (prevCache && !same) { if (hit) changed++; else added++; }
+          nextCache.set(it.rel, { lastModified: f.lastModified, size: f.size, text });
+          files.push({ name: it.rel, text, lastModified: f.lastModified, size: f.size });
+        } catch { failed.push(it.rel); }
+      }
+      if (onProgress) onProgress(T("Đang đọc thư mục “{name}”… ({done}/{total} file)", { name, done: I18n.num(Math.min(i + slice.length, items.length)), total: I18n.num(items.length) }));
+      await tick();
+    }
+    const removed = prevCache ? [...prevCache.keys()].filter(k => !nextCache.has(k)).length : 0;
+    return { files, failed, nextCache, added, changed, removed };
+  }
+
+  return { SOFT_FILES, SOFT_BYTES, matchFile, makeGuard, askSoft, ensureReadPerm, walkHandle, readBatched };
+})();
+// Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; delegates reading to FinFolderReader.
 const FinFolder = (() => {
   const DB_NAME = "web_tool.fin-message-workbench.folders", STORE = "recent", MAX_RECENT = 5;
-  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i, IS_CSV = /\.csv$/i;
-  const matchFile = (name, tab) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name));
   const perTab = new Map();
   let app = null, pop = null, busy = false, hasFsa = false, hasWebkit = false;
-  const esc = s => Dom.esc(s), tick = () => new Promise(r => setTimeout(r, 0));
+  const esc = s => Dom.esc(s);
 
   function idbRun(fn, fallback) {
     if (typeof indexedDB === "undefined") return Promise.resolve(fallback);
@@ -8706,66 +9065,19 @@ const FinFolder = (() => {
 
   function syncUi() {
     const st = perTab.get(app.tab()), btn = $("folderRescanBtn");
-    if (!btn) return;
-    btn.hidden = !(hasFsa && st && st.handle);
-    if (st && st.handle) btn.title = T("Quét lại thư mục “{name}” — chỉ đọc file mới hoặc thay đổi", { name: st.name });
+    if (btn) {
+      btn.hidden = !(hasFsa && st && st.handle);
+      if (st && st.handle) btn.title = T("Quét lại thư mục “{name}” — chỉ đọc file mới hoặc thay đổi", { name: st.name });
+    }
+    if (typeof FinFolderWatch !== "undefined") FinFolderWatch.syncUi();
   }
 
-  const askSoft = g => {
-    if (g.asked) return !g.stopped;
-    g.asked = true;
-    const ok = confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", { files: I18n.num(g.maxFiles), mb: I18n.num(Math.round(g.maxBytes / 1048576)) }));
-    if (!ok) g.stopped = true;
-    return ok;
+  const getTabState = tab => perTab.get(tab) || null;
+  const buildFileTimes = files => {
+    const m = new Map();
+    for (const f of files) m.set(f.name.replace(/[{}\r\n]/g, "_"), f.lastModified || 0);
+    return m;
   };
-
-  async function ensureReadPerm(handle) {
-    if (typeof handle.queryPermission !== "function") return true;
-    try {
-      let p = await handle.queryPermission({ mode: "read" });
-      if (p !== "granted" && typeof handle.requestPermission === "function") p = await handle.requestPermission({ mode: "read" });
-      return p === "granted";
-    } catch { return true; }
-  }
-
-  async function walkHandle(dir, prefix, out, guard, tab) {
-    for await (const [name, entry] of dir.entries()) {
-      if (guard.stopped) return;
-      const rel = prefix ? `${prefix}/${name}` : name;
-      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard, tab);
-      else if (entry.kind === "file" && matchFile(name, tab)) {
-        out.push({ rel, getFile: () => entry.getFile() });
-        if (out.length >= guard.maxFiles && !askSoft(guard)) return;
-      }
-    }
-  }
-
-  // Batched reader shared by FSA handles and <input webkitdirectory>, keeping UI responsive via setTimeout.
-  async function readBatched(items, name, guard, prevCache) {
-    const nextCache = new Map(), files = [], failed = [];
-    let totalBytes = 0, added = 0, changed = 0;
-    for (let i = 0; i < items.length && !guard.stopped; i += BATCH) {
-      const slice = items.slice(i, i + BATCH);
-      for (const it of slice) {
-        if (!prevCache && files.length >= guard.maxFiles && !askSoft(guard)) break;
-        try {
-          const f = await it.getFile();
-          totalBytes += f.size || 0;
-          if (totalBytes > guard.maxBytes && !askSoft(guard)) break;
-          const hit = prevCache ? prevCache.get(it.rel) : null;
-          const same = hit && hit.lastModified === f.lastModified && hit.size === f.size;
-          const text = same ? hit.text : FinInput.decodeUtf8(await f.arrayBuffer());
-          if (prevCache && !same) { if (hit) changed++; else added++; }
-          nextCache.set(it.rel, { lastModified: f.lastModified, size: f.size, text });
-          files.push({ name: it.rel, text });
-        } catch { failed.push(it.rel); }
-      }
-      app.note(T("Đang đọc thư mục “{name}”… ({done}/{total} file)", { name, done: I18n.num(Math.min(i + slice.length, items.length)), total: I18n.num(items.length) }));
-      await tick();
-    }
-    const removed = prevCache ? [...prevCache.keys()].filter(k => !nextCache.has(k)).length : 0;
-    return { files, failed, nextCache, added, changed, removed };
-  }
 
   function finishNote(name, res, isRescan, saved, split) {
     const finCount = split ? split.finEntries.length : res.files.length;
@@ -8783,45 +9095,57 @@ const FinFolder = (() => {
   async function openHandle(dirHandle, opts = {}) {
     if (busy || !dirHandle) return null;
     busy = true;
-    const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan;
-    const prevCache = isRescan && perTab.get(tab) ? perTab.get(tab).cache : null;
-    const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan, quiet = !!opts.quiet;
+    const prevSt = perTab.get(tab);
+    const prevCache = isRescan && prevSt ? prevSt.cache : null;
+    const guard = FinFolderReader.makeGuard(opts);
     try {
-      app.note(T("Đang quét thư mục “{name}”…", { name }));
+      if (!quiet) app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
-      await walkHandle(dirHandle, "", list, guard, tab);
+      await FinFolderReader.walkHandle(dirHandle, "", list, guard, tab);
       // "Huỷ" at the soft cap means "use what was found", so the capped list is still read.
       guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
-      const res = await readBatched(list, name, guard, prevCache);
-      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache });
-      if (!opts.skipRecent) await saveRecent(dirHandle);
-      syncUi();
-      if (isRescan && !res.added && !res.changed && !res.removed && !res.failed.length) {
-        app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
-        return { added: 0, changed: 0, removed: 0, total: res.files.length };
+      const res = await FinFolderReader.readBatched(list, name, guard, prevCache, quiet ? {} : { onProgress: msg => app.note(msg) });
+      const fileTimes = buildFileTimes(res.files);
+      if (isRescan && !opts.forceReload && !res.added && !res.changed && !res.removed && !res.failed.length) {
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: prevSt ? prevSt.lastText : null, fileTimes });
+        syncUi();
+        if (!quiet) app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
+        return { added: 0, changed: 0, removed: 0, failed: 0, total: res.files.length, fileTimes, joinedText: prevSt ? prevSt.lastText : null };
       }
-      if (!res.files.length && !isRescan) { app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn"); return { added: 0, changed: 0, removed: 0, total: 0 }; }
+      if (!res.files.length && !isRescan) {
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: "", fileTimes });
+        if (!opts.skipRecent) await saveRecent(dirHandle);
+        syncUi();
+        if (!quiet) app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn");
+        return { added: 0, changed: 0, removed: 0, failed: res.failed.length, total: 0, fileTimes, joinedText: "" };
+      }
       const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
-      const saved = app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan, tab, csvItems: split.csvItems });
-      finishNote(name, res, isRescan, saved, split);
-      return { added: res.added, changed: res.changed, removed: res.removed, total: split.finEntries.length, csv: split.csvItems.length };
+      const joinedText = split.finEntries.length ? FinInput.join(split.finEntries) : "";
+      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: joinedText, fileTimes });
+      if (!opts.skipRecent) await saveRecent(dirHandle);
+      const saved = app.onFolder(joinedText, { isRescan, quiet, tab, csvItems: split.csvItems });
+      if (typeof FinFolderWatch !== "undefined") FinFolderWatch.onFolderOpened(tab, joinedText, fileTimes, isRescan);
+      syncUi();
+      if (!quiet) finishNote(name, res, isRescan, saved, split);
+      return { added: res.added, changed: res.changed, removed: res.removed, failed: res.failed.length, total: split.finEntries.length, csv: split.csvItems.length, fileTimes, joinedText };
     } finally { busy = false; }
   }
 
   async function readWebkit(fileList, opts = {}) {
     if (busy) return;
     const tab = app.tab();
-    const all = [...fileList].filter(f => matchFile(f.name, tab));
+    const all = [...fileList].filter(f => FinFolderReader.matchFile(f.name, tab));
     if (!all.length) return app.note(T("Không thấy file *.fin* nào trong thư mục đã chọn."), "warn");
     busy = true;
     const firstRel = all[0].webkitRelativePath || "";
     const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
     const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
     const items = all.map(f => ({ rel: relOf(f), getFile: () => Promise.resolve(f) })).sort((a, b) => a.rel.localeCompare(b.rel));
-    const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    const guard = FinFolderReader.makeGuard(opts);
     try {
-      const res = await readBatched(items, name, guard, null);
+      const res = await FinFolderReader.readBatched(items, name, guard, null, { onProgress: msg => app.note(msg) });
       const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
       finishNote(name, res, false, app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan: false, tab, csvItems: split.csvItems }), split);
     } finally { busy = false; }
@@ -8838,12 +9162,12 @@ const FinFolder = (() => {
     }
   }
 
-  async function rescan() {
+  async function rescan(opts = {}) {
     const st = perTab.get(app.tab());
     if (!st || !st.handle) return null;
-    if (!(await ensureReadPerm(st.handle))) { app.note(T("✖ Trình duyệt từ chối quyền đọc lại thư mục."), "bad"); return null; }
-    try { return await openHandle(st.handle, { rescan: true, skipRecent: true }); }
-    catch (e) { app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: st.name, msg: e ? e.message : "" }), "bad"); return null; }
+    if (!(await FinFolderReader.ensureReadPerm(st.handle))) { if (!opts.quiet) app.note(T("✖ Trình duyệt từ chối quyền đọc lại thư mục."), "bad"); return null; }
+    try { return await openHandle(st.handle, { rescan: true, skipRecent: true, quiet: !!opts.quiet }); }
+    catch (e) { if (!opts.quiet) app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: st.name, msg: e ? e.message : "" }), "bad"); return null; }
   }
 
   const closePop = () => { if (pop) pop.hidden = true; };
@@ -8865,7 +9189,7 @@ const FinFolder = (() => {
         closePop();
         if (!rec || !rec.handle) return;
         try {
-          if (!(await ensureReadPerm(rec.handle))) return app.note(T("✖ Chưa được cấp quyền đọc thư mục “{name}”.", { name: rec.name }), "bad");
+          if (!(await FinFolderReader.ensureReadPerm(rec.handle))) return app.note(T("✖ Chưa được cấp quyền đọc thư mục “{name}”.", { name: rec.name }), "bad");
           await openHandle(rec.handle);
         } catch (err) { app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: rec.name, msg: err ? err.message : "" }), "bad"); }
         return;
@@ -8892,7 +9216,349 @@ const FinFolder = (() => {
     syncUi();
   }
 
-  return { init, syncUi, openHandle, rescan, recent: listRecent, forgetRecent, readWebkit };
+  return { init, syncUi, openHandle, rescan, recent: listRecent, forgetRecent, readWebkit, getTabState };
+})();
+// Read-only folder watch: setTimeout loop (delay >= max(interval, 10x scanMs)), quiet reload preserving selection/scroll, new-msg badges, NAK/error alerts + title count, pause on edit.
+const FinFolderWatch = (() => {
+  const SEC_KEY = "watchSec", ALLOWED_SEC = [15, 30, 60], DEFAULT_SEC = 30;
+  const SETTLE_MS = 2000, MAX_FAIL = 3;
+  const esc = s => Dom.esc(s);
+  const normEol = s => String(s ?? "").replace(/\r\n?/g, "\n");
+
+  const clampInterval = v => { const n = Number(v); return ALLOWED_SEC.includes(n) ? n : DEFAULT_SEC; };
+  const nextDelayMs = (intervalSec, lastScanMs) => Math.max(clampInterval(intervalSec) * 1000, Math.round(Math.max(0, Number(lastScanMs) || 0) * 10));
+  const isEdited = (curText, lastFolderText) => lastFolderText !== null && lastFolderText !== undefined && normEol(curText) !== normEol(lastFolderText);
+  const formatTitle = (baseTitle, count) => (count > 0 ? `(${count}) ${baseTitle}` : baseTitle);
+
+  function rawOccurrence(msgs, idx) {
+    const m = msgs && msgs[idx];
+    if (!m) return { raw: null, occ: 0 };
+    let occ = 0;
+    for (let i = 0; i < idx; i++) if (msgs[i].raw === m.raw) occ++;
+    return { raw: m.raw, occ };
+  }
+
+  function findSelectedIndex(msgs, prevRaw, prevOcc = 0) {
+    if (!prevRaw || !Array.isArray(msgs)) return -1;
+    let seen = 0, first = -1;
+    for (let i = 0; i < msgs.length; i++) {
+      if (msgs[i].raw !== prevRaw) continue;
+      if (first < 0) first = i;
+      if (seen === prevOcc) return i;
+      seen++;
+    }
+    return first;
+  }
+
+  function diffNewIndices(prevSet, msgs) {
+    const out = [];
+    if (!prevSet || !Array.isArray(msgs)) return out;
+    for (let i = 0; i < msgs.length; i++) if (!prevSet.has(msgs[i].raw)) out.push(i);
+    return out;
+  }
+
+  // Maps each message index to the nearest preceding "// <relPath>" divider line in joined folder text.
+  function mapMsgFiles(text, msgs) {
+    const out = [];
+    if (!text || !Array.isArray(msgs) || !msgs.length) return out;
+    const lines = text.split("\n");
+    const fileAtLine = new Array(lines.length + 1);
+    let cur = "";
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i].replace(/\r$/, "");
+      if (ln.startsWith("// ")) cur = ln.slice(3);
+      fileAtLine[i + 1] = cur;
+    }
+    for (let i = 0; i < msgs.length; i++) {
+      const line = msgs[i].pos ? msgs[i].pos.line : 1;
+      out.push(fileAtLine[line] || "");
+    }
+    return out;
+  }
+
+  // Separates new NAK/error alerts into immediate vs deferred (file modified < settleMs ago, might still be mid-write).
+  function classifyAlerts(newIndices, msgs, rows, msgFiles, fileTimes, nowMs, settleMs = SETTLE_MS) {
+    const immediate = [], deferred = [];
+    for (const i of newIndices) {
+      const m = msgs[i], r = rows[i];
+      if (!m || !r) continue;
+      const isNak = m.kind === "ack" && m.ack && m.ack.status === "NAK";
+      const isErr = r.e > 0;
+      if (!isNak && !isErr) continue;
+      const rel = msgFiles ? msgFiles[i] : "";
+      const lm = fileTimes && rel ? (typeof fileTimes.get === "function" ? fileTimes.get(rel) : fileTimes[rel]) : undefined;
+      if (typeof lm === "number" && lm > 0 && nowMs - lm < settleMs) deferred.push(i);
+      else immediate.push(i);
+    }
+    return { immediate, deferred };
+  }
+
+  // Per-tab runtime state (enabled/disabled is intentionally NOT persisted across page reloads).
+  let enabled = false, watchTab = "", pausedReason = "", fails = 0;
+  let timer = null, scanning = false, baseTitle = "";
+  let prevRawSet = null, newIndices = new Set(), alertIndices = [], deferredCount = 0;
+  let lastFolderText = null, lastFileTimes = null, titleAlertCount = 0, wasHidden = false;
+  let app = null;
+
+  const getSec = () => clampInterval(typeof FinStore !== "undefined" ? FinStore.get(SEC_KEY, DEFAULT_SEC) : DEFAULT_SEC);
+  const setSec = v => { const s = clampInterval(v); if (typeof FinStore !== "undefined") FinStore.set(SEC_KEY, s); return s; };
+
+  function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null; } }
+
+  function syncTitle() {
+    if (typeof document === "undefined") return;
+    if (!baseTitle) baseTitle = document.title.replace(/^\(\d+\)\s+/, "");
+    document.title = formatTitle(baseTitle, titleAlertCount);
+  }
+
+  function clearTitleAlerts() {
+    if (titleAlertCount) { titleAlertCount = 0; syncTitle(); }
+  }
+
+  function renderBar() {
+    const bar = typeof $ === "function" ? $("watchBar") : null;
+    if (!bar) return;
+    const sameTab = app && app.tab() === watchTab;
+    const parts = [];
+    if (sameTab && enabled && pausedReason === "edit") {
+      parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."))}`
+        + ` <button type="button" data-wa="resume">${esc(T("Tiếp tục"))}</button></div>`);
+    }
+    if (sameTab && alertIndices.length) {
+      const first = alertIndices[0];
+      parts.push(`<div class="watch-alert-bad"><button type="button" class="watch-jump" data-wa="jump" data-i="${first}">${esc(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(first + 1) }))}</button>`
+        + ` <button type="button" data-wa="seen">${esc(T("Đã xem"))}</button></div>`);
+    } else if (sameTab && deferredCount > 0) {
+      parts.push(`<div class="watch-edit-warn">${esc(T("Tự quét phát hiện {n} điện lỗi trong file vừa đổi (< 2 giây) — chờ lần quét sau để xác nhận.", { n: I18n.num(deferredCount) }))}</div>`);
+    }
+    bar.innerHTML = parts.join("");
+    bar.hidden = !parts.length;
+  }
+
+  function syncUi() {
+    if (typeof $ !== "function" || !app) return;
+    const grp = $("watchGrp"), btn = $("watchBtn"), secEl = $("watchSec"), newWrap = $("watchNewWrap"), newCnt = $("watchNewCnt");
+    const tab = app.tab();
+    const st = typeof FinFolder !== "undefined" && FinFolder.getTabState ? FinFolder.getTabState(tab) : null;
+    const canShow = typeof window !== "undefined" && typeof window.showDirectoryPicker === "function" && st && st.handle;
+    if (grp) grp.hidden = !canShow;
+    const active = enabled && watchTab === tab;
+    if (btn) {
+      btn.classList.toggle("on", active);
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = active ? `👁 ${T("Đang tự quét")}` : T("👁 Tự quét");
+    }
+    if (secEl) secEl.value = String(getSec());
+    if (newWrap && newCnt) {
+      const showNew = newIndices.size > 0 && tab === watchTab;
+      newWrap.hidden = !showNew;
+      newCnt.textContent = showNew ? T("{n} mới", { n: I18n.num(newIndices.size) }) : "";
+    }
+    renderBar();
+  }
+
+  function markSeen() {
+    newIndices = new Set();
+    alertIndices = [];
+    deferredCount = 0;
+    clearTitleAlerts();
+    if (app) app.relist();
+    syncUi();
+  }
+
+  function scheduleNext(lastScanMs) {
+    clearTimer();
+    if (!enabled || pausedReason || !app || app.tab() !== watchTab) return;
+    const delay = nextDelayMs(getSec(), lastScanMs);
+    timer = setTimeout(() => { timer = null; scanOnce(); }, delay);
+  }
+
+  function stop(msg, cls = "muted") {
+    enabled = false; pausedReason = ""; fails = 0;
+    clearTimer();
+    if (msg && app) app.note(msg, cls);
+    syncUi();
+  }
+
+  function onFolderOpened(tab, joinedText, fileTimes, isRescan) {
+    if (!isRescan) {
+      if (enabled && watchTab === tab) stop();
+      prevRawSet = new Set(app ? app.state().result.messages.map(m => m.raw) : []);
+      newIndices = new Set();
+      alertIndices = [];
+      deferredCount = 0;
+      clearTitleAlerts();
+    }
+    lastFolderText = joinedText;
+    lastFileTimes = fileTimes || null;
+    syncUi();
+  }
+
+  function onTabChange(tab) {
+    clearTimer();
+    if (enabled && tab !== watchTab) {
+      pausedReason = "tab";
+      if (app) app.note(T("Tự quét tạm dừng khi chuyển tab — quay lại {tab} để chạy tiếp.", { tab: FinTabs.label(watchTab) }));
+    } else if (enabled && tab === watchTab && pausedReason === "tab") {
+      pausedReason = "";
+      scheduleNext(0);
+    }
+    syncUi();
+  }
+
+  async function scanOnce(opts = {}) {
+    if (!enabled || scanning || !app) return null;
+    const tab = app.tab();
+    if (tab !== watchTab) return null;
+    const st = FinFolder.getTabState ? FinFolder.getTabState(tab) : null;
+    if (!st || !st.handle) { stop(); return null; }
+
+    // Pause before overwriting if the user edited the input box since the last folder load/rescan.
+    if (!opts.force && isEdited(app.state().text, lastFolderText)) {
+      pausedReason = "edit";
+      clearTimer();
+      app.note(T("Tự quét đã tạm dừng vì bạn đang sửa ô dữ liệu."), "warn");
+      syncUi();
+      return { paused: "edit" };
+    }
+
+    scanning = true;
+    const t0 = performance.now();
+    try {
+      if (!(await FinFolderReader.ensureReadPerm(st.handle))) {
+        stop(T("Tự quét “{name}” đã dừng: mất quyền đọc thư mục.", { name: st.name }), "bad");
+        return { stopped: "perm" };
+      }
+      const res = await FinFolder.openHandle(st.handle, { rescan: true, skipRecent: true, quiet: true, forceReload: !!opts.force });
+      const scanMs = performance.now() - t0;
+      if (!res) {
+        fails++;
+        if (fails >= MAX_FAIL) stop(T("Tự quét “{name}” đã dừng sau 3 lần lỗi liên tiếp.", { name: st.name }), "bad");
+        else scheduleNext(scanMs);
+        return { failed: true };
+      }
+      fails = 0;
+      lastFolderText = res.joinedText ?? lastFolderText;
+      lastFileTimes = res.fileTimes || lastFileTimes;
+
+      const changed = res.added > 0 || res.changed > 0 || res.removed > 0;
+      const msgs = app.state().result.messages;
+      const rows = app.state().rows;
+      const foundNew = changed || deferredCount > 0 ? diffNewIndices(prevRawSet, msgs) : [];
+      if (changed) {
+        newIndices = new Set(foundNew);
+      }
+      const msgFiles = foundNew.length ? mapMsgFiles(app.state().text, msgs) : null;
+      const cls = foundNew.length ? classifyAlerts(foundNew, msgs, rows, msgFiles, lastFileTimes, Date.now(), SETTLE_MS) : { immediate: [], deferred: [] };
+      alertIndices = cls.immediate;
+      deferredCount = cls.deferred.length;
+      if (changed) {
+        // Keep deferred messages out of prevRawSet so the next scan re-evaluates them once settled (> 2s).
+        const nextSet = new Set(msgs.map(m => m.raw));
+        for (const i of cls.deferred) nextSet.delete(msgs[i].raw);
+        prevRawSet = nextSet;
+        if (alertIndices.length) {
+          titleAlertCount = alertIndices.length;
+          syncTitle();
+          app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(alertIndices[0] + 1) }), "bad");
+        } else if (newIndices.size) {
+          app.note(T("Tự quét “{name}”: +{n} điện mới.", { name: st.name, n: I18n.num(newIndices.size) }), "good");
+        }
+        app.relist();
+      } else if (deferredCount === 0 && alertIndices.length) {
+        titleAlertCount = alertIndices.length;
+        syncTitle();
+        app.note(T("Tự quét phát hiện {n} NAK / điện lỗi mới — bấm để nhảy tới điện #{first}.", { n: I18n.num(alertIndices.length), first: I18n.num(alertIndices[0] + 1) }), "bad");
+        prevRawSet = new Set(msgs.map(m => m.raw));
+      }
+      syncUi();
+      scheduleNext(scanMs);
+      return { ...res, scanMs, newCount: newIndices.size, alerts: alertIndices.length, deferred: deferredCount };
+    } catch {
+      fails++;
+      const scanMs = performance.now() - t0;
+      if (fails >= MAX_FAIL) stop(T("Tự quét “{name}” đã dừng sau 3 lần lỗi liên tiếp.", { name: st.name }), "bad");
+      else scheduleNext(scanMs);
+      return { failed: true };
+    } finally {
+      scanning = false;
+    }
+  }
+
+  function start() {
+    const tab = app.tab();
+    const st = FinFolder.getTabState ? FinFolder.getTabState(tab) : null;
+    if (!st || !st.handle) return;
+    enabled = true; watchTab = tab; pausedReason = ""; fails = 0;
+    const msgs = app.state().result.messages;
+    prevRawSet = new Set(msgs.map(m => m.raw));
+    lastFolderText = st.lastText ?? app.state().text;
+    lastFileTimes = st.fileTimes || null;
+    newIndices = new Set();
+    alertIndices = [];
+    deferredCount = 0;
+    clearTitleAlerts();
+    baseTitle = document.title.replace(/^\(\d+\)\s+/, "");
+    app.note(T("Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.", { name: st.name, sec: getSec() }));
+    syncUi();
+    scheduleNext(0);
+  }
+
+  function toggle() {
+    if (enabled && watchTab === app.tab()) stop(T("Đã tắt tự quét."));
+    else start();
+  }
+
+  function resumeFromEdit() {
+    if (!enabled || app.tab() !== watchTab) return;
+    pausedReason = "";
+    syncUi();
+    scanOnce({ force: true });
+  }
+
+  function init(deps) {
+    app = deps;
+    if (typeof document === "undefined") return;
+    baseTitle = document.title.replace(/^\(\d+\)\s+/, "");
+    const btn = $("watchBtn"), secEl = $("watchSec"), seenBtn = $("watchSeenBtn"), bar = $("watchBar");
+    if (btn) btn.onclick = toggle;
+    if (secEl) {
+      secEl.value = String(getSec());
+      secEl.onchange = () => { setSec(secEl.value); if (enabled && !pausedReason) scheduleNext(0); };
+    }
+    if (seenBtn) seenBtn.onclick = markSeen;
+    if (bar) bar.onclick = e => {
+      const b = e.target.closest("button[data-wa]");
+      if (!b) return;
+      if (b.dataset.wa === "resume") resumeFromEdit();
+      else if (b.dataset.wa === "seen") markSeen();
+      else if (b.dataset.wa === "jump") {
+        const idx = Number(b.dataset.i);
+        FinApp.setMode("read");
+        FinApp.select(idx);
+        PhoneLayout.show(2);
+        clearTitleAlerts();
+      }
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) wasHidden = true;
+      else if (wasHidden) { wasHidden = false; clearTitleAlerts(); }
+    });
+    I18n.onChange(() => { baseTitle = document.title.replace(/^\(\d+\)\s+/, ""); syncTitle(); syncUi(); });
+    syncUi();
+  }
+
+  const isNewIndex = i => newIndices.has(i) && app && app.tab() === watchTab;
+  const getNewSet = () => (newIndices.size && app && app.tab() === watchTab ? newIndices : null);
+
+  return {
+    ALLOWED_SEC, DEFAULT_SEC, SETTLE_MS,
+    clampInterval, nextDelayMs, isEdited, formatTitle,
+    rawOccurrence, findSelectedIndex, diffNewIndices, mapMsgFiles, classifyAlerts,
+    init, syncUi, onFolderOpened, onTabChange, toggle, start, stop, scanOnce, resumeFromEdit, markSeen,
+    isNewIndex, getNewSet,
+    state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newIndices.size, alertCount: alertIndices.length, deferredCount, intervalSec: getSec() }),
+  };
 })();
 // "Danh sách điện" table: fixed columns from FinRows rows (sortable by clicking headers), 🔗 chain button, ★ mine / ⚑ unsampled, scroll inside its own box.
 const FinList = (() => {
@@ -8930,16 +9596,17 @@ const FinList = (() => {
     return true;
   }
 
-  function cell(c, r, issues, chainOn) {
+  function cell(c, r, issues, chainOn, isNew) {
     const esc = Dom.esc;
     if (c.id === "chain") return `<td data-col="chain">${r.chain >= 0 ? `<button class="chain-btn${chainOn ? " on" : ""}" data-chain="${r.n - 1}" title="${esc(T("Lọc các điện cùng chuỗi"))}">🔗</button>` : ""}</td>`;
     const v = c.id === "lv" ? lv(r) : String(r[c.id] ?? "");
-    const tip = c.id === "lv" ? issueTip(issues) || v : c.id === "type" && !r.sampled ? v + "\n⚑ " + T("chưa đối chiếu mẫu thật") : c.id === "n" && r.mine ? v + " ★ " + T("điện của mình") : v;
-    return `<td data-col="${c.id}" class="${c.id === "lv" ? lvClass(r) : c.id === "type" ? "t" : ""}" title="${esc(tip)}">${esc(v)}</td>`;
+    const tip = c.id === "lv" ? issueTip(issues) || v : c.id === "type" && !r.sampled ? v + "\n⚑ " + T("chưa đối chiếu mẫu thật") : c.id === "n" && r.mine ? v + " ★ " + T("điện của mình") : c.id === "n" && isNew ? v + " · " + T("Điện mới từ lần tự quét") : v;
+    const dot = c.id === "n" && isNew ? `<span class="new-dot" title="${esc(T("Điện mới từ lần tự quét"))}"></span>` : "";
+    return `<td data-col="${c.id}" class="${c.id === "lv" ? lvClass(r) : c.id === "type" ? "t" : ""}" title="${esc(tip)}">${esc(v)}${dot}</td>`;
   }
 
-  // vis: indexes of the rows to show (filters applied); chks[i].issues for tooltips; chain: chain index being filtered (null = none).
-  function render(table, rows, chks, vis, sel, chain) {
+  // vis: indexes of the rows to show (filters applied); chks[i].issues for tooltips; chain: chain index being filtered (null = none); newSet: Set of row indices newly arrived via watch.
+  function render(table, rows, chks, vis, sel, chain, newSet) {
     const esc = Dom.esc;
     const ordered = sortVis(vis, rows);
     const head = `<thead><tr>${COLS.map(c => {
@@ -8948,8 +9615,9 @@ const FinList = (() => {
       return `<th data-col="${c.id}"${c.sort ? ` data-sort="${c.id}" class="sortable${sortState.col === c.id ? " sorted" : ""}"` : ""}${tip ? ` title="${esc(tip)}"` : ""}>${esc(T(c.label))}${arrow}</th>`;
     }).join("")}</tr></thead>`;
     const body = ordered.slice(0, MAX_ROWS).map(i => {
-      const r = rows[i], cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled"].join(" ").trim();
-      return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain)).join("")}</tr>`;
+      const r = rows[i], isNew = !!(newSet && newSet.has(i));
+      const cls = [i === sel ? "sel" : "", r.e ? "err" : "", r.mt === "F21" ? "ack" : "", r.mine ? "mine" : "", r.sampled ? "" : "unsampled", isNew ? "is-new" : ""].join(" ").trim();
+      return `<tr data-i="${i}" class="${cls}">${COLS.map(c => cell(c, r, chks[i].issues, chain !== null && r.chain === chain, isNew)).join("")}</tr>`;
     }).join("");
     const more = ordered.length > MAX_ROWS ? `<tr><td class="more" colspan="${COLS.length}">${esc(T("Chỉ hiện {n} điện đầu.", { n: I18n.num(MAX_ROWS) }))}</td></tr>` : "";
     const empty = ordered.length ? "" : `<tr><td class="more" colspan="${COLS.length}">${esc(rows.length ? T("Không có điện nào khớp bộ lọc.") : T("Chưa có điện nào — dán nội dung .fin, mở file hoặc chọn Samples."))}</td></tr>`;
@@ -9991,7 +10659,7 @@ const FinApp = (() => {
   }
 
   // After a filter change: visible rows, selection kept when still visible, list + details + status.
-  function refresh() {
+  function refresh(opts = {}) {
     FinFilter.bind({ rows: S.a.rows, chains: S.a.chains, msgs: msgs(), chks: S.a.chks });
     const rawVis = FinFilter.visible();
     S.vis = FinList.sortVis(rawVis, S.a.rows);
@@ -10000,8 +10668,9 @@ const FinApp = (() => {
     if (fresh) S.sel = bad !== undefined ? bad : S.vis.length ? S.vis[0] : -1;
     S.auto = false;
     FinInput.mark(S.sel);
-    FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain);
-    if (fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
+    const newSet = typeof FinFolderWatch !== "undefined" ? FinFolderWatch.getNewSet() : null;
+    FinList.render($("grid"), S.a.rows, S.a.chks, S.vis, S.sel, FinFilter.get().chain, newSet);
+    if (!opts.quiet && fresh && bad !== undefined && bad !== S.vis[0]) { FinList.mark($("grid"), bad, true); FinInput.reveal(bad, msgs()[bad].pos); }
     FinStatus.render(S.a, S.vis);
     FinQuickFixUi.sync(S.raw, S.a);
     const mineWrap = $("onlyMineWrap");
@@ -10061,10 +10730,15 @@ const FinApp = (() => {
     if (inp) inp.accept = tab === "ccp" ? ".fin,.txt,.ack,.nak,.out,.zip,.csv" : ".fin,.txt,.ack,.nak,.out,.zip";
   }
 
-  // text undefined ⇒ the tab's draft (its chain sample when never edited); false ⇒ the given text did not fit in localStorage.
+  // text undefined ⇒ the tab's draft (its chain sample when never edited); opts.quiet preserves selection by raw + scroll positions (used by folder watch).
   function load(tab, text, opts = {}) {
     flush();
-    if (tab !== S.tab) FinTabs.go(tab, true);
+    const quiet = !!opts.quiet && tab === S.tab;
+    const prevSel = quiet && typeof FinFolderWatch !== "undefined" ? FinFolderWatch.rawOccurrence(msgs(), S.sel) : null;
+    const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), rcPane = document.querySelector('.mode-pane[data-mode="reconcile"]');
+    const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, rT: rcPane ? rcPane.scrollTop : 0 } : null;
+    const tabChanged = tab !== S.tab;
+    if (tabChanged) FinTabs.go(tab, true);
     if (text !== undefined && opts.keep) keep(tab);
     S.tab = tab;
     S.sel = -1;
@@ -10075,8 +10749,24 @@ const FinApp = (() => {
     syncFileAccept(tab);
     FinLink.fillDemos(tab);
     FinFolder.syncUi();
-    parse();
+    if (quiet && prevSel && prevSel.raw) {
+      S.a = analyse(S.raw, S.tab);
+      S.sel = FinFolderWatch.findSelectedIndex(S.a.msgs, prevSel.raw, prevSel.occ);
+      FinInput.paint(msgs(), S.raw);
+      refresh({ quiet: true });
+      banners();
+    } else {
+      parse();
+    }
+    if (tabChanged && typeof FinFolderWatch !== "undefined") FinFolderWatch.onTabChange(tab);
     remount();
+    if (scroll) {
+      if (srcBox) srcBox.scrollTop = scroll.sT;
+      if (gridBox) { gridBox.scrollTop = scroll.gT; gridBox.scrollLeft = scroll.gL; }
+      if (detailBox) detailBox.scrollTop = scroll.dT;
+      const rcNow = document.querySelector('.mode-pane[data-mode="reconcile"]');
+      if (rcNow) rcNow.scrollTop = scroll.rT;
+    }
     return saved;
   }
 
@@ -10217,12 +10907,15 @@ const FinApp = (() => {
         if ((o.tab || S.tab) === "ccp" && typeof FinAttach !== "undefined" && Array.isArray(o.csvItems)) {
           FinAttach.set("ccp", o.csvItems);
         }
-        const ok = load(o.tab || S.tab, text, { keep: true });
-        if (!o.isRescan && S.mode === "read") PhoneLayout.show(1);
+        const ok = load(o.tab || S.tab, text, { keep: true, quiet: !!o.quiet });
+        if (!o.isRescan && !o.quiet && S.mode === "read") PhoneLayout.show(1);
         return ok;
       },
       note, tooBig: TOO_BIG,
     });
+    if (typeof FinFolderWatch !== "undefined") {
+      FinFolderWatch.init({ tab: () => S.tab, state: () => ({ text: S.raw, result: S.a.result, rows: S.a.rows }), note, relist: () => refresh({ quiet: true }) });
+    }
     FinMember.init({ onChange: () => { parse(); remount(); note(T("Đã lưu BIC thành viên (chỉ trên trình duyệt này).")); } });
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
@@ -12275,17 +12968,357 @@ const FinDiffTable = (() => {
 
   return { render, openPicker };
 })();
-// Mode "⇄ So sánh" (registerMode("diff"), ?mode=diff): two independent A/B boxes (paste, file open, drop, or "So sánh với…" from Read), field-level diff via FinDiff, share payload {mode:"diff", a, b} respecting "Che dữ liệu" + ⚙ BIC.
+// Folder-to-folder regression diff panel inside Diff mode (?mode=diff&view=folders): reads A/B via FinFolderReader (+ webkitdirectory + .zip) into RAM, runs FinSetDiff, exports CSV respecting masking.
+const FinFolderDiffPanel = (() => {
+  const esc = s => Dom.esc(s);
+  const BY_LABEL = {
+    path: ["Cùng đường dẫn", ""],
+    "type+ref": ["Loại + tham chiếu", ""],
+    "type+link": ["Loại + liên kết", ""],
+    "type+order": ["Ghép theo thứ tự", "fd-by-warn"],
+  };
+  const perTab = new Map();
+  let rootEl = null, curTab = "bond", onOpenPair = null, busy = false, lastScroll = 0;
+
+  const stateOf = tab => {
+    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null });
+    return perTab.get(tab);
+  };
+  const st = () => stateOf(curTab);
+
+  const hasFsa = () => typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
+  const hasWebkit = () => typeof document !== "undefined" && "webkitdirectory" in document.createElement("input");
+
+  function recompute() {
+    const s = st();
+    if (!s.filesA.length && !s.filesB.length) { s.result = null; return null; }
+    s.result = FinSetDiff.compare(s.filesA, s.filesB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys });
+    return s.result;
+  }
+
+  async function readFromZip(file) {
+    const buf = await file.arrayBuffer();
+    const z = await FinZip.extract(buf, { includeCsv: false });
+    return z.files.map(e => ({ rel: `${file.name}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) }));
+  }
+
+  async function readFromHandle(dirHandle) {
+    const guard = FinFolderReader.makeGuard();
+    const list = [];
+    await FinFolderReader.walkHandle(dirHandle, "", list, guard, "", { includeZip: true });
+    guard.stopped = false;
+    list.sort((a, b) => a.rel.localeCompare(b.rel));
+    const zipItems = list.filter(x => /\.zip$/i.test(x.rel));
+    const finItems = list.filter(x => !/\.zip$/i.test(x.rel));
+    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress: msg => FinApp.note(msg) }) : { files: [] };
+    const out = res.files.map(f => ({ rel: f.name, text: f.text }));
+    if (typeof FinZip !== "undefined") {
+      for (const zItem of zipItems) {
+        try {
+          const z = await FinZip.extract(await (await zItem.getFile()).arrayBuffer(), { includeCsv: false });
+          for (const e of z.files) out.push({ rel: `${zItem.rel}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
+        } catch { /* skip unreadable zip */ }
+      }
+    }
+    return out;
+  }
+
+  async function readFromWebkit(fileList) {
+    const all = [...fileList].filter(f => FinFolderReader.matchFile(f.name, "", { includeZip: true }));
+    if (!all.length) return { name: "", files: [] };
+    const firstRel = all[0].webkitRelativePath || "";
+    const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
+    const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
+    const out = [];
+    for (const f of all.sort((a, b) => relOf(a).localeCompare(relOf(b)))) {
+      if (/\.zip$/i.test(f.name) && typeof FinZip !== "undefined") {
+        try {
+          const z = await FinZip.extract(await f.arrayBuffer(), { includeCsv: false });
+          for (const e of z.files) out.push({ rel: `${relOf(f)}/${e.name}`, text: FinInput.decodeUtf8(e.bytes) });
+        } catch { /* skip bad zip */ }
+      } else {
+        out.push({ rel: relOf(f), text: FinInput.decodeUtf8(await f.arrayBuffer()) });
+      }
+    }
+    return { name, files: out };
+  }
+
+  function applySide(side, name, files) {
+    const s = st();
+    const key = side === "a" ? "A" : "B";
+    s["name" + key] = name;
+    s["files" + key] = files;
+    lastScroll = 0;
+    const res = recompute();
+    render();
+    const count = res ? res.summary["total" + key] : 0;
+    if (!count) FinApp.note(T("Không thấy điện .fin nào trong “{name}”.", { name }), "warn");
+    else FinApp.note(T("Đã nạp {n} điện từ “{name}” vào bên {side}.", { n: I18n.num(count), name, side: key }), "good");
+  }
+
+  async function openHandle(side, dirHandle) {
+    if (busy || !dirHandle) return null;
+    busy = true;
+    try {
+      const files = await readFromHandle(dirHandle);
+      applySide(side, dirHandle.name || "folder", files);
+      return st().result;
+    } finally { busy = false; }
+  }
+
+  async function pickFolder(side) {
+    if (busy) return;
+    if (!hasFsa()) { const inp = $("fdDir" + side.toUpperCase()); if (hasWebkit() && inp) inp.click(); return; }
+    try { await openHandle(side, await window.showDirectoryPicker({ mode: "read" })); }
+    catch (e) {
+      if (e && e.name === "AbortError") return;
+      if (e && e.name === "SecurityError" && hasWebkit()) { const inp = $("fdDir" + side.toUpperCase()); if (inp) inp.click(); return; }
+      FinApp.note(T("✖ Không mở được thư mục: {msg}", { msg: e ? e.message : "" }), "bad");
+    }
+  }
+
+  function exportCsv() {
+    const s = st(), res = s.result;
+    if (!res || (!res.pairs.length && !res.onlyA.length && !res.onlyB.length)) {
+      return FinApp.note(T("Không có kết quả để xuất."), "bad");
+    }
+    const isMasked = $("maskShare").checked;
+    const sc = v => isMasked ? FinLink.scrub(v) : String(v ?? "");
+    const head = [T("Trạng thái"), T("Cách ghép"), "MT", T("File A"), T("File B"), T("Field khác")];
+    const body = [];
+    for (const p of res.pairs) {
+      if (s.filter !== "all" && ((s.filter === "same" && !p.same) || (s.filter === "diff" && p.same) || s.filter === "onlyA" || s.filter === "onlyB")) continue;
+      let keys = p.keys, same = p.same;
+      if (isMasked) {
+        try {
+          const mp = FinLink.maskPair(p.a.raw, p.b.raw);
+          const d = FinDiff.compare(mp.a, mp.b, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys, onlyDiff: true });
+          same = d.summary.changed === 0;
+          keys = [...new Set(d.rows.map(r => (r.section === "B4" ? (r.qual ? `${r.tag}::${r.qual}` : r.tag) : `${r.section}.${r.tag}`)))];
+        } catch {
+          body.push(["skipped", T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, sc(p.a.rel), sc(p.b.rel), T("Bản đã che có số điện khác bản gốc — bỏ qua cặp này.")]);
+          continue;
+        }
+      }
+      body.push([same ? T("Giống") : T("Khác"), T(BY_LABEL[p.by][0]), p.a.mt || p.b.mt, sc(p.a.rel), sc(p.b.rel), keys.join(", ")]);
+    }
+    if (s.filter === "all" || s.filter === "onlyA") {
+      for (const x of res.onlyA) body.push([T("Chỉ A"), "", x.mt, sc(x.rel), "", ""]);
+    }
+    if (s.filter === "all" || s.filter === "onlyB") {
+      for (const x of res.onlyB) body.push([T("Chỉ B"), "", x.mt, "", sc(x.rel), ""]);
+    }
+    if (!body.length) return FinApp.note(T("Không có dòng nào để xuất."), "bad");
+    Dom.download(FinRows.csv(head, body), `fin-folder-diff-${curTab}${isMasked ? "-masked" : ""}.csv`, "text/csv;charset=utf-8");
+    FinApp.note(T("Đã xuất {n} dòng so sánh thư mục (.csv).", { n: I18n.num(body.length) }) + (isMasked ? " " + T("Dữ liệu đã che.") : ""), "good");
+  }
+
+  function kpi(key, label, value, cls) {
+    const s = st(), on = s.filter === key ? " rc-on" : "";
+    return `<div class="st-kpi st-click ${cls || ""}${on}" data-fd-f="${key}" tabindex="0" role="button" aria-pressed="${s.filter === key}">`
+      + `<div class="st-kv">${I18n.num(value)}</div><div class="st-kl">${esc(label)}</div></div>`;
+  }
+
+  function sideCard(side, label) {
+    const s = st(), key = side === "a" ? "A" : "B";
+    const name = s["name" + key], fCount = s["files" + key].length, mCount = s.result ? s.result.summary["total" + key] : 0;
+    const info = name ? `${esc(name)} — ${esc(T("{n} điện ({f} file)", { n: I18n.num(mCount), f: I18n.num(fCount) }))}` : esc(T("Chưa chọn"));
+    return `<div class="fd-side-card">`
+      + `<b>${esc(label)}</b><span class="fd-side-info muted">${info}</span>`
+      + `<span class="fd-side-btns">`
+      + `<button type="button" data-fd-pick="${side}">📁 ${esc(side === "a" ? T("Chọn thư mục A…") : T("Chọn thư mục B…"))}</button>`
+      + `<label class="btn df-file" title="${esc(T("Mở file .zip chứa điện .fin"))}">🗜 ${esc(T("Chọn .zip"))}<input type="file" id="fdZip${key}" accept=".zip"></label>`
+      + `<input type="file" id="fdDir${key}" webkitdirectory multiple hidden>`
+      + `</span></div>`;
+  }
+
+  function renderRows(res) {
+    const s = st(), rows = [];
+    if (s.filter === "all" || s.filter === "same" || s.filter === "diff") {
+      res.pairs.forEach((p, idx) => {
+        if (s.filter === "same" && !p.same) return;
+        if (s.filter === "diff" && p.same) return;
+        const [byTxt, byCls] = BY_LABEL[p.by] || [p.by, ""];
+        const stCls = p.same ? "df-st-same" : "df-st-diff";
+        const stTxt = p.same ? "= " + T("Giống") : "≠ " + T("Khác");
+        rows.push(`<tr class="fd-row ${stCls}" data-fd-pair="${idx}">`
+          + `<td><span class="df-badge ${stCls}">${esc(stTxt)}</span></td>`
+          + `<td><span class="fd-by ${byCls}">${esc(T(byTxt))}</span></td>`
+          + `<td><code>${esc(p.a.mt || p.b.mt)}</code></td>`
+          + `<td class="fd-path">${esc(p.a.rel)}</td>`
+          + `<td class="fd-path">${esc(p.b.rel)}</td>`
+          + `<td class="fd-keys">${p.keys.length ? p.keys.map(k => `<code>${esc(k)}</code>`).join(" ") : "—"}</td>`
+          + `<td><button type="button" class="fd-open" data-fd-pair="${idx}">${esc(T("Mở xem"))}</button></td>`
+          + `</tr>`);
+      });
+    }
+    if (s.filter === "all" || s.filter === "onlyA") {
+      res.onlyA.forEach(x => rows.push(`<tr class="fd-row df-st-a"><td><span class="df-badge df-st-a">− ${esc(T("Chỉ A"))}</span></td><td>—</td><td><code>${esc(x.mt)}</code></td><td class="fd-path">${esc(x.rel)}</td><td class="muted">—</td><td>—</td><td></td></tr>`));
+    }
+    if (s.filter === "all" || s.filter === "onlyB") {
+      res.onlyB.forEach(x => rows.push(`<tr class="fd-row df-st-b"><td><span class="df-badge df-st-b">+ ${esc(T("Chỉ B"))}</span></td><td>—</td><td><code>${esc(x.mt)}</code></td><td class="muted">—</td><td class="fd-path">${esc(x.rel)}</td><td>—</td><td></td></tr>`));
+    }
+    return rows.length ? rows.join("") : `<tr><td colspan="7" class="more">${esc(T("Không có dòng nào khớp bộ lọc."))}</td></tr>`;
+  }
+
+  function render() {
+    if (!rootEl) return;
+    const s = st(), res = s.result;
+    let body = "";
+    if (!res) {
+      body = `<div class="empty">${esc(T("Chọn thư mục hoặc file .zip ở cả A và B để kiểm hồi quy giữa 2 bộ điện (chỉ đọc trong RAM, không đụng chế độ Đọc)."))}</div>`;
+    } else {
+      const sum = res.summary;
+      const pct = sum.pairs ? Math.round((sum.same / sum.pairs) * 100) : 0;
+      const summaryLine = sum.pairs && sum.same === sum.pairs && !sum.onlyA && !sum.onlyB
+        ? `<span class="df-note df-note-ok">✔ ${esc(T("Mọi cặp đều giống nhau (100%)."))}</span>`
+        : sum.pairs
+          ? `<span class="muted">${esc(T("Khớp {pct}% ({same}/{total} cặp giống nhau).", { pct, same: I18n.num(sum.same), total: I18n.num(sum.pairs) }))}</span>`
+          : "";
+      body = `<div class="st-kpis fd-kpis">`
+        + kpi("same", T("Giống"), sum.same, "st-ok")
+        + kpi("diff", T("Khác"), sum.diff, sum.diff ? "st-warn" : "")
+        + kpi("onlyA", T("Chỉ có trong A"), sum.onlyA, sum.onlyA ? "st-bad" : "")
+        + kpi("onlyB", T("Chỉ có trong B"), sum.onlyB, "")
+        + `</div>`
+        + (summaryLine ? `<div class="fd-summary-line">${summaryLine}</div>` : "")
+        + `<div class="df-tbl-wrap fd-tbl-wrap"><table class="df-tbl fd-tbl"><thead><tr>`
+        + `<th>${esc(T("Trạng thái"))}</th><th>${esc(T("Cách ghép"))}</th><th>MT</th>`
+        + `<th>${esc(T("File A"))}</th><th>${esc(T("File B"))}</th><th>${esc(T("Field khác"))}</th><th></th>`
+        + `</tr></thead><tbody>${renderRows(res)}</tbody></table></div>`;
+    }
+
+    rootEl.innerHTML = `<div class="fd-root">`
+      + `<div class="fd-sides">${sideCard("a", T("Thư mục A"))}${sideCard("b", T("Thư mục B"))}</div>`
+      + `<div class="fd-bar">`
+      + `<label class="chk"><input type="checkbox" id="fdIgnoreTech"${s.ignoreTech ? " checked" : ""}>${esc(T("Bỏ qua field kỹ thuật"))}</label>`
+      + `<label class="fd-ig-wrap">${esc(T("Bỏ qua thêm field"))} <input type="text" id="fdIgnoreKeys" class="search-q fd-ig" value="${esc(s.ignoreKeys)}" placeholder="${esc(T("Ví dụ: 98A::PREP, 20C::RELA, B5"))}" autocomplete="off" spellcheck="false"></label>`
+      + `<button type="button" id="fdSwap" title="${esc(T("Đổi thư mục A và B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
+      + `<button type="button" id="fdCsv"${res ? "" : " disabled"}>⬇ CSV</button>`
+      + `<button type="button" id="fdClear" title="${esc(T("Xoá kết quả A/B"))}">${esc(T("Xoá A/B"))}</button>`
+      + `</div>`
+      + body + `</div>`;
+
+    bindEvents();
+    const wrap = rootEl.closest(".mode-pane");
+    if (wrap && lastScroll) wrap.scrollTop = lastScroll;
+  }
+
+  function bindEvents() {
+    rootEl.querySelectorAll("button[data-fd-pick]").forEach(b => { b.onclick = () => pickFolder(b.dataset.fdPick); });
+    for (const side of ["a", "b"]) {
+      const K = side.toUpperCase();
+      const zipInp = $("fdZip" + K), dirInp = $("fdDir" + K);
+      if (zipInp) zipInp.onchange = async e => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f) return;
+        try { applySide(side, f.name, await readFromZip(f)); }
+        catch { FinApp.note(T("✖ Không đọc được: {names}", { names: f.name }), "bad"); }
+      };
+      if (dirInp) dirInp.onchange = async e => {
+        const fs = [...e.target.files]; e.target.value = "";
+        if (!fs.length) return;
+        const r = await readFromWebkit(fs);
+        applySide(side, r.name, r.files);
+      };
+    }
+    const it = $("fdIgnoreTech"), ik = $("fdIgnoreKeys"), sw = $("fdSwap"), cs = $("fdCsv"), cl = $("fdClear");
+    if (it) it.onchange = () => { st().ignoreTech = it.checked; recompute(); render(); };
+    if (ik) ik.oninput = () => { const p = ik.selectionStart; st().ignoreKeys = ik.value; recompute(); render(); const nx = $("fdIgnoreKeys"); if (nx) { nx.focus(); nx.setSelectionRange(p, p); } };
+    if (sw) sw.onclick = () => {
+      const s = st();
+      [s.nameA, s.nameB] = [s.nameB, s.nameA];
+      [s.filesA, s.filesB] = [s.filesB, s.filesA];
+      recompute(); render();
+    };
+    if (cs) cs.onclick = exportCsv;
+    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; lastScroll = 0; render(); };
+
+    rootEl.onclick = e => {
+      const k = e.target.closest("[data-fd-f]");
+      if (k) { st().filter = k.dataset.fdF; render(); return; }
+      const pairEl = e.target.closest("[data-fd-pair]");
+      if (pairEl && st().result && onOpenPair) {
+        const wrap = rootEl.closest(".mode-pane");
+        if (wrap) lastScroll = wrap.scrollTop;
+        const p = st().result.pairs[Number(pairEl.dataset.fdPair)];
+        if (p) onOpenPair(p, st());
+      }
+    };
+  }
+
+  function mount(el, tab, openPairCb) {
+    rootEl = el; curTab = tab; onOpenPair = openPairCb;
+    render();
+  }
+
+  function loadSides(tab, filesA, filesB, nameA = "A", nameB = "B") {
+    curTab = tab;
+    const s = stateOf(tab);
+    s.nameA = nameA; s.nameB = nameB;
+    s.filesA = filesA || []; s.filesB = filesB || [];
+    s.filter = "all";
+    recompute();
+    if (rootEl) render();
+    return s.result;
+  }
+
+  return { mount, render, openHandle, loadSides, exportCsv, state: () => ({ ...st() }) };
+})();
+// Mode "⇄ So sánh" (registerMode("diff"), ?mode=diff): two-message A/B diff + folder-to-folder sub-view (?mode=diff&view=folders) via FinFolderDiffPanel.
 const FinDiffMode = (() => {
   const esc = s => Dom.esc(s);
   const byTab = new Map();
-  let el = null, tools = null, mounted = false, curTab = "bond", pending = null;
+  let el = null, tools = null, mounted = false, curTab = "bond", pending = null, view = "pair", fromFolders = false;
 
   const stateOf = tab => {
-    if (!byTab.has(tab)) byTab.set(tab, { a: "", b: "", idxA: 0, idxB: 0, ignoreTech: false, onlyDiff: false, filter: "all" });
+    if (!byTab.has(tab)) byTab.set(tab, { a: "", b: "", idxA: 0, idxB: 0, ignoreTech: false, ignoreKeys: "", onlyDiff: false, filter: "all" });
     return byTab.get(tab);
   };
   const st = () => stateOf(curTab);
+
+  function syncViewUrl(drop) {
+    try {
+      const u = new URL(location.href);
+      if (!drop && FinApp.state().mode === "diff" && view === "folders") u.searchParams.set("view", "folders");
+      else u.searchParams.delete("view");
+      history.replaceState(null, "", u);
+    } catch { /* file:// may refuse replaceState */ }
+  }
+
+  function applyView() {
+    const isFolders = view === "folders";
+    if (tools) {
+      tools.querySelectorAll(".df-single").forEach(n => { n.hidden = isFolders; });
+      tools.querySelectorAll(".df-view-seg button").forEach(b => {
+        const on = b.dataset.dfView === view;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      });
+    }
+    const backBtn = $("dfBackFolders");
+    if (backBtn) backBtn.hidden = isFolders || !fromFolders;
+    const pairBox = $("dfPairWrap"), fldBox = $("dfFoldersWrap");
+    if (pairBox) pairBox.hidden = isFolders;
+    if (fldBox) fldBox.hidden = !isFolders;
+    if (isFolders && fldBox && typeof FinFolderDiffPanel !== "undefined") {
+      FinFolderDiffPanel.mount(fldBox, curTab, (p, fs) => {
+        fromFolders = true;
+        openPair(p.a.raw, p.b.raw, { ignoreTech: fs.ignoreTech, ignoreKeys: fs.ignoreKeys, keepFromFolders: true });
+        FinApp.note(T("Đang xem cặp từ so sánh 2 thư mục ({by}).", { by: p.by }));
+      });
+    } else if (!isFolders) {
+      syncToolbarState();
+      renderResult();
+    }
+    if (isFolders) syncViewUrl();
+    else syncViewUrl(true);
+  }
+
+  function setView(v) {
+    view = v === "folders" ? "folders" : "pair";
+    if (view === "folders") fromFolders = false;
+    applyView();
+  }
 
   function parseBox(text) {
     const msgs = text && text.trim() ? FinBlocks.parse(text).messages : [];
@@ -12319,7 +13352,7 @@ const FinDiffMode = (() => {
     if (s.idxB >= listB.length) s.idxB = 0;
     const mA = syncBoxMeta("a", listA, s.idxA);
     const mB = syncBoxMeta("b", listB, s.idxB);
-    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, onlyDiff: s.onlyDiff });
+    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys, onlyDiff: s.onlyDiff });
     FinDiffTable.render($("dfOut"), res, { ignoreTech: s.ignoreTech, filter: s.filter });
   }
 
@@ -12356,7 +13389,7 @@ const FinDiffMode = (() => {
     }
     const listA = parseBox(rawA), listB = parseBox(rawB);
     const mA = (listA[s.idxA] || listA[0] || {}).m || null, mB = (listB[s.idxB] || listB[0] || {}).m || null;
-    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, onlyDiff: s.onlyDiff });
+    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys, onlyDiff: s.onlyDiff });
     const rows = s.filter === "all" ? res.rows : res.rows.filter(r => r.state === s.filter);
     if (!rows.length) return FinApp.note(T("Không có dòng nào để xuất."), "bad");
     const sc = v => FinLink.scrub(v === null ? "" : String(v));
@@ -12378,14 +13411,18 @@ const FinDiffMode = (() => {
   }
 
   function skeleton() {
-    tools.innerHTML = `<label class="chk" title="${esc(T("Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME"))}"><input type="checkbox" id="dfIgnoreTech">${esc(T("Bỏ qua field kỹ thuật"))}</label>`
-      + `<label class="chk" title="${esc(T("Ẩn các field có giá trị giống nhau giữa A và B"))}"><input type="checkbox" id="dfOnlyDiff">${esc(T("Chỉ hiện dòng khác"))}</label>`
-      + `<button type="button" id="dfSwap" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
-      + `<button type="button" id="dfDemo" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
-      + `<button type="button" id="dfPickRead" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
-      + `<button type="button" id="dfMd" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
-      + `<button type="button" id="dfCsv" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
-      + `<button type="button" id="dfClear" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
+    tools.innerHTML = `<span class="seg df-view-seg">`
+      + `<button type="button" data-df-view="pair">${esc(T("2 điện"))}</button>`
+      + `<button type="button" data-df-view="folders">📁 ${esc(T("2 thư mục"))}</button></span>`
+      + `<button type="button" id="dfBackFolders" hidden>${esc(T("← Quay lại so 2 thư mục"))}</button>`
+      + `<label class="chk df-single" title="${esc(T("Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME"))}"><input type="checkbox" id="dfIgnoreTech">${esc(T("Bỏ qua field kỹ thuật"))}</label>`
+      + `<label class="chk df-single" title="${esc(T("Ẩn các field có giá trị giống nhau giữa A và B"))}"><input type="checkbox" id="dfOnlyDiff">${esc(T("Chỉ hiện dòng khác"))}</label>`
+      + `<button type="button" id="dfSwap" class="df-single" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
+      + `<button type="button" id="dfDemo" class="df-single" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
+      + `<button type="button" id="dfPickRead" class="df-single" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
+      + `<button type="button" id="dfMd" class="df-single" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
+      + `<button type="button" id="dfCsv" class="df-single" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
+      + `<button type="button" id="dfClear" class="df-single" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
 
     const boxHtml = (side, label) => `<section class="df-box" data-side="${side}">`
       + `<div class="bar"><b>${esc(label)}</b><code class="df-mt" id="dfMt${side.toUpperCase()}"></code>`
@@ -12396,9 +13433,12 @@ const FinDiffMode = (() => {
       + `</section>`;
 
     el.innerHTML = `<div class="df-root">`
-      + `<div class="df-inputs">${boxHtml("a", T("Điện A"))}${boxHtml("b", T("Điện B"))}</div>`
-      + `<div class="df-out" id="dfOut"></div>`
+      + `<div id="dfPairWrap"><div class="df-inputs">${boxHtml("a", T("Điện A"))}${boxHtml("b", T("Điện B"))}</div><div class="df-out" id="dfOut"></div></div>`
+      + `<div id="dfFoldersWrap" hidden></div>`
       + `</div>`;
+
+    tools.querySelectorAll(".df-view-seg button").forEach(b => { b.onclick = () => setView(b.dataset.dfView); });
+    $("dfBackFolders").onclick = () => setView("folders");
 
     const later = Dom.debounce(renderResult, 180);
     for (const side of ["a", "b"]) {
@@ -12451,14 +13491,16 @@ const FinDiffMode = (() => {
     s.b = typeof b === "string" ? b : "";
     s.idxA = 0; s.idxB = 0;
     s.filter = "all";
+    s.ignoreKeys = typeof opts.ignoreKeys === "string" ? opts.ignoreKeys : "";
+    if (!opts.keepFromFolders) fromFolders = false;
+    view = "pair";
     if (typeof opts.ignoreTech === "boolean") s.ignoreTech = opts.ignoreTech;
     if (typeof opts.onlyDiff === "boolean") s.onlyDiff = opts.onlyDiff;
     if (FinApp.state().mode !== "diff") FinApp.setMode("diff");
     else {
       if ($("dfA")) $("dfA").value = s.a;
       if ($("dfB")) $("dfB").value = s.b;
-      syncToolbarState();
-      renderResult();
+      applyView();
     }
   }
 
@@ -12476,19 +13518,21 @@ const FinDiffMode = (() => {
       el = ctx.el; tools = ctx.tools;
       el.setAttribute("data-i18n-skip", "");
       tools.setAttribute("data-i18n-skip", "");
+      const qv = new URLSearchParams(location.search).get("view");
+      if (qv === "folders") view = "folders";
       skeleton();
-      I18n.onChange(() => { if (!el) return; skeleton(); if (mounted) { $("dfA").value = st().a; $("dfB").value = st().b; syncToolbarState(); renderResult(); } });
+      I18n.onChange(() => { if (!el) return; skeleton(); if (mounted) { $("dfA").value = st().a; $("dfB").value = st().b; applyView(); } });
     }
     mounted = true;
     if (pending) { const p = pending; pending = null; applyExtra(p); }
     $("dfA").value = st().a;
     $("dfB").value = st().b;
-    syncToolbarState();
-    renderResult();
+    applyView();
   }
 
-  const unmount = () => { mounted = false; };
+  const unmount = () => { mounted = false; syncViewUrl(true); };
 
+  // Notice: also handle ?mode=diff&view=folders when mounted initially.
   function applyExtra(extra) {
     if (!extra || (typeof extra.a !== "string" && typeof extra.b !== "string")) {
       FinApp.note(T("✖ Link so sánh không chứa dữ liệu A/B hợp lệ."), "bad");
@@ -12508,6 +13552,7 @@ const FinDiffMode = (() => {
   }
 
   function snapshot(o = {}) {
+    if (view === "folders") throw new Error(T("So sánh 2 thư mục không đưa nội dung vào link chia sẻ — hãy xuất CSV hoặc mở 1 cặp điện."));
     const s = st();
     if (!s.a.trim() && !s.b.trim()) throw new Error(T("Chưa có dữ liệu ở ô A và B."));
     const pair = o.mask ? FinLink.maskPair(s.a, s.b) : { a: s.a, b: s.b };
@@ -12523,7 +13568,7 @@ const FinDiffMode = (() => {
   }
 
   FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, snapshot, restore });
-  return { openPair, openPicker, state: () => ({ tab: curTab, ...st() }) };
+  return { openPair, openPicker, setView, state: () => ({ tab: curTab, view, fromFolders, ...st() }) };
 })();
 // Opens a FinFlow Mermaid sequenceDiagram in Diagram Editor via its #pako: payload ({code, mermaid, autoSync, updateDiagram}), plus "Chép Mermaid".
 // Follows FixHandoff: <a> has no href until ShareCodec.encode resolves; > 2 MB or too many messages disables the link and guides to "Chép Mermaid".
@@ -12945,12 +13990,14 @@ const FinReconcileMode = (() => {
       ? `<div class="more"><button type="button" id="rcMore">${esc(T("Hiện thêm ({left} nhóm còn lại)", { left: num(shown.length - slice.length) }))}</button></div>`
       : "";
 
+    const prevScroll = el.scrollTop;
     el.innerHTML = `<div class="st-root rc-root">`
       + `<div class="st-kpis">${kpis.join("")}</div>`
       + ccpHtml
       + `<p class="st-hint muted">${esc(T("Điện còn thiếu có thể nằm ở file hoặc thư mục khác chưa nạp — chỉ ghi nhận “chưa thấy trong dữ liệu đã nạp”, không phải lỗi. Bấm vào một điện để mở ở chế độ Đọc."))} ${esc(T("Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng."))}</p>`
       + `<div class="rc-list">${listHtml}</div>${moreHtml}`
       + `</div>`;
+    el.scrollTop = prevScroll;
   }
 
   function handleActivate(target, ev) {

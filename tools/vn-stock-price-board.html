@@ -1845,6 +1845,7 @@ I18n.add({
   "Không tải được lịch sử thoả thuận từ VNDirect.": "Could not load the put-through history from VNDirect.", "{n} phiên gần đây không có thoả thuận.": "No put-through trades in the last {n} sessions.",
   "GT thoả thuận {n} phiên (tỷ đồng): tổng {v} tỷ, {k} phiên có thoả thuận, bằng {p} khớp lệnh.": "Put-through value over {n} sessions (bn VND): total {v} bn, {k} sessions with trades, {p} of matched value.",
   "Thoả thuận phiên {d}": "Put-through on {d}", "Giá bình quân {p}, bằng {s} GT khớp lệnh của mã.": "Average price {p}, {s} of the ticker's matched value.",
+  "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE.": "HNX shares are now listed on HOSE, so the HOSE tab was opened.",
 });
 // English translations for the "Mùa BCTC" (earnings season) tab.
 I18n.add({
@@ -4285,12 +4286,13 @@ const FlowRank = (() => {
   // Newest n distinct dates present in the rows.
   const lastDates = (rows, n) => [...new Set(rows.map(r => r.date))].sort().reverse().slice(0, n);
 
-  // Rows of the given dates (floor "" = all) → one entry per ticker with summed values.
-  function sum(rows, dates, floor = "") {
+  // Rows of the given dates (floor "" = all) → one entry per ticker with summed values; exOf: row → exchange, one per ticker even if it moved in between.
+  function sum(rows, dates, floor = "", exOf = r => r.floor) {
     const keep = new Set(dates), m = new Map();
     for (const r of rows) {
-      if (!keep.has(r.date) || (floor && r.floor !== floor)) continue;
-      const x = m.get(r.code) || { code: r.code, floor: r.floor, net: 0, buy: 0, sell: 0 };
+      const ex = exOf(r);
+      if (!keep.has(r.date) || (floor && ex !== floor)) continue;
+      const x = m.get(r.code) || { code: r.code, floor: ex, net: 0, buy: 0, sell: 0 };
       x.net += r.net; x.buy += r.buy; x.sell += r.sell;
       m.set(r.code, x);
     }
@@ -5589,7 +5591,8 @@ const Market = (() => {
   async function allSymbols() {
     if (all) return all;
     const lists = await Promise.all(["hose", "hnx", "upcom"].map(Feed.list));
-    if (lists.some(l => !l.length)) throw new Error("empty exchange list");
+    // The HNX list may be empty: its shares moved to HOSE on 2026-12-28.
+    if (!lists[0].length || !lists[2].length) throw new Error("empty exchange list");
     return (all = [...new Set(lists.flat())]);
   }
 
@@ -5714,7 +5717,10 @@ const PriceMarks = (() => {
     const cut = RelStrength.lastDay(Date.now());
     if (busy || Date.now() - failedAt < RETRY || (data && day === cut && Date.now() - at < TTL)) return;
     busy = true;
-    fetchAll(cut).then(r => { data = r; day = cut; at = Date.now(); failedAt = 0; }, err => { console.warn("PriceMarks.load - get market prices fail", err); failedAt = Date.now(); setTimeout(changed, RETRY + 100); })
+    fetchAll(cut).then(r => { data = r; day = cut; failedAt = 0; at = Date.now();
+      // Without traded values the liquidity filter is off → ask again in a minute.
+      if (r.list.every(x => x.value === null)) { at -= TTL - RETRY; setTimeout(changed, RETRY + 100); }
+    }, err => { console.warn("PriceMarks.load - get market prices fail", err); failedAt = Date.now(); setTimeout(changed, RETRY + 100); })
       .finally(() => { busy = false; changed(); });
   }
 
@@ -8391,7 +8397,8 @@ const PtView = (() => {
     Finfo.putThroughDay(d).then(r => { s.rows = r.map(PutThrough.day).filter(Boolean); }, err => { console.warn("PtView.load - get put-through day fail", d, err); s.at = Date.now(); })
       .finally(() => { s.busy = false; if (d === date) changed(); });
   }
-  const source = () => date ? days.get(date)?.rows : PtStore.all() && PutThrough.sum(PtStore.all());
+  // An older day keeps the exchange of that day → show where the ticker is listed now, like the filter.
+  const source = () => (date ? days.get(date)?.rows : PtStore.all() && PutThrough.sum(PtStore.all()))?.map(x => ({ ...x, ex: x.ex && (Universe.exchange(x.sym) || x.ex) }));
   const picked = floor => PutThrough.rank(source() || [], floor, min * 1e9);
 
   // Average price against the reference price of the same day.
@@ -8462,6 +8469,8 @@ const FlowsView = (() => {
   let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, seq = 0;
   const listeners = [], RETRY = 60e3;
   const e = s => Dom.esc(s ?? "");
+  // Old rows keep the exchange of their day → group by where the ticker is listed now.
+  const exOf = r => Universe.exchange(r.code) || r.floor, exchange = () => Universe.floors().includes(floor) ? floor : "";
   const bn = v => Fmt.signed(v / 1e9, 1);
   const dmy = s => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
 
@@ -8499,7 +8508,7 @@ const FlowsView = (() => {
 
   function block(title, rows, dates, quotes, note) {
     if (!dates.length) return `<div class="dsec"><b>${e(title)}</b></div><p class="muted pad">${e(T("Không có dữ liệu."))}</p>`;
-    const r = FlowRank.rank(FlowRank.sum(rows, dates, floor), N), max = Math.max(1, ...[...r.buy, ...r.sell].map(x => Math.abs(x.net)));
+    const r = FlowRank.rank(FlowRank.sum(rows, dates, exchange(), exOf), N), max = Math.max(1, ...[...r.buy, ...r.sell].map(x => Math.abs(x.net)));
     const span = dates.length > 1 ? `${dmy(dates[dates.length - 1])} – ${dmy(dates[0])}` : dmy(dates[0]);
     const tot = T("Ròng {n} tỷ · mua {b} tỷ · bán {s} tỷ", { n: bn(r.tot.net), b: Fmt.en(r.tot.buy / 1e9, 0), s: Fmt.en(r.tot.sell / 1e9, 0) });
     return `<div class="dsec"><b>${e(title)}</b> <span class="muted">${e(span)}</span> <b class="${r.tot.net >= 0 ? "up" : "down"}">${e(tot)}</b></div>`
@@ -8511,8 +8520,8 @@ const FlowsView = (() => {
   function html(quotes) {
     const qm = new Map(quotes.map(q => [q.sym, q])), seg = [["net", "Khối ngoại & tự doanh"], ["pt", "Thoả thuận"]].map(([k, l]) => `<button data-fl="mode" data-v="${k}" class="${k === mode ? "on" : ""}" aria-pressed="${k === mode}">${e(T(l))}</button>`).join("");
     const head = `<div class="dsec"><span class="seg">${seg}</span></div>`;
-    const floorSelect = `<label>${e(T("Sàn giao dịch"))} <select data-fl="floor">${FLOORS.map(f => `<option value="${f}"${f === floor ? " selected" : ""}>${e(f || T("Tất cả"))}</option>`).join("")}</select></label>`;
-    if (mode === "pt") return `<div class="market">${head}${PtView.html(qm, floor, floorSelect)}</div>`;
+    const floorSelect = `<label>${e(T("Sàn giao dịch"))} <select data-fl="floor">${["", ...Universe.floors()].map(f => `<option value="${f}"${f === exchange() ? " selected" : ""}>${e(f || T("Tất cả"))}</option>`).join("")}</select></label>`;
+    if (mode === "pt") return `<div class="market">${head}${PtView.html(qm, exchange(), floorSelect)}</div>`;
     load();
     const bar = `${head}<div class="dsec flow-bar-ctl"><label>${e(T("Số phiên"))} <select data-fl="days">${DAYS.map(d => `<option value="${d}"${d === days ? " selected" : ""}>${d}</option>`).join("")}</select></label>${floorSelect}</div>`;
     const wait = T(days >= 10 ? "Đang tải dòng tiền {n} phiên (khoảng 3 MB)…" : "Đang tải dòng tiền {n} phiên…", { n: days });
@@ -8538,9 +8547,9 @@ const FlowsView = (() => {
 
   // Tickers on screen → the board polls only these for the price column (not the whole market).
   function symbols() {
-    if (mode === "pt") return PtView.symbols(floor);
+    if (mode === "pt") return PtView.symbols(exchange());
     if (!data) return [];
-    const top = (rows, dates) => { const r = FlowRank.rank(FlowRank.sum(rows, dates, floor), N); return [...r.buy, ...r.sell].map(x => x.code); };
+    const top = (rows, dates) => { const r = FlowRank.rank(FlowRank.sum(rows, dates, exchange(), exOf), N); return [...r.buy, ...r.sell].map(x => x.code); };
     return [...new Set([...top(data.f, data.fd), ...top(data.p, data.pd)])];
   }
 
@@ -8685,7 +8694,7 @@ const BreadthView = (() => {
     }).join("");
     const svg = StrengthSvg.breadth(list, { names: NAMES, indexName: "VNINDEX", name: T("Biểu đồ độ rộng VN100; số liệu có trong bảng bên dưới"), dateText: d => `${d.slice(5, 7)}/${d.slice(2, 4)}` }, width);
     const th = [T("Ngày giao dịch"), ...NAMES, "VNINDEX"].map(h => `<th>${e(h)}</th>`).join("");
-    const table = `<details class="er-sectors" data-rs-box${open ? " open" : ""}><summary>${e(T("Bảng số liệu ({n} phiên)", { n: list.length }))}</summary>`
+    const table = `<details class="er-sectors" data-rs-box${open ? " open" : ""}><summary data-rs="box">${e(T("Bảng số liệu ({n} phiên)", { n: list.length }))}</summary>`
       + (open ? `<div class="rs-table"><table class="dtable num"><thead><tr>${th}</tr></thead><tbody>${list.slice().reverse().map(r => `<tr><td>${dmy(r[0])}</td><td>${pc(r[2])}</td><td>${pc(r[3])}</td><td>${pc(r[4])}</td><td>${Fmt.en(r[1], 2)}</td></tr>`).join("")}</tbody></table></div>` : "") + "</details>";
     const miss = result.n < result.total ? `<p class="bad pad">${e(T("Không tải được {n} mã, tỷ lệ tính trên {m} mã còn lại.", { n: result.total - result.n, m: result.n }))}</p>` : "";
     return head + miss + `<div class="legend pad rs-cards">${cards}<span>${e(T("phiên {d}", { d: dmy(last[0]) }))}</span></div><div class="rs-chart">${svg}<div class="rs-tip" hidden></div></div>${table}`
@@ -8780,6 +8789,7 @@ const StrengthView = (() => {
     const seg = `<div class="dsec rs-bar"><span class="seg">${SECTIONS.map(([k, l]) => `<button data-rs="section" data-v="${k}" class="${k === opt.section ? "on" : ""}" aria-pressed="${k === opt.section}">${e(T(l))}</button>`).join("")}</span>`
       + (d && opt.section !== "breadth" ? `<span class="muted">${e(T("Giá đóng cửa đến {d}", { d: dmy(d.base) }))}</span>` : "") + "</div>";
     if (opt.section === "breadth") return `<div class="market">${seg}${BreadthView.html(width)}</div>`;
+    if (!Market.sectors()) Market.sectorsLoad().then(changed, () => { /* logged by MarketTabs; tried again on the next redraw */ });
     const fail = PriceMarks.failed() ? `<p class="bad pad">${e(T("Không tải được giá toàn thị trường từ VNDirect. Tool sẽ tự thử lại."))}</p>` : "";
     if (!d) return `<div class="market">${seg}${fail || `<p class="mk-progress">${e(T("Đang tải giá toàn thị trường…"))}</p>`}</div>`;
     const lost = d.failed.length ? `<p class="bad pad">${e(T("Thiếu số liệu kỳ {p}: đã bỏ kỳ này khỏi bảng và khỏi điểm RS.", { p: d.failed.map(k => T(NAME[k])).join(", ") }))}</p>` : "";
@@ -8835,13 +8845,14 @@ const MarketTabs = (() => {
   const is = t => SPECIAL.has(t);
   const view = () => $("marketView");
 
-  // Redrawing replaces the focused button / select and the scrolled table → put focus and sideways scroll back.
+  // Redrawing replaces the focused button / select and the scrolled tables → put focus and scroll positions back.
   function keepFocus(draw) {
-    const left = view().querySelector(".fscroll")?.scrollLeft;
+    const left = view().querySelector(".fscroll")?.scrollLeft, top = view().querySelector(".rs-table")?.scrollTop;
     const a = view().contains(document.activeElement) ? document.activeElement : null, k = a && ["fl", "er", "rs", "ixv"].find(n => a.dataset[n]), v = a?.dataset.v;
     draw();
     if (left) { const box = view().querySelector(".fscroll"); if (box) box.scrollLeft = left; }
-    if (k) view().querySelector(`[data-${k}="${CSS.escape(a.dataset[k])}"]${v === undefined ? "" : `[data-v="${CSS.escape(v)}"]`}`)?.focus({ preventScroll: true });
+    if (top) { const box = view().querySelector(".rs-table"); if (box) box.scrollTop = top; }
+    if (k) (view().querySelector(`[data-${k}="${CSS.escape(a.dataset[k])}"]${v === undefined ? "" : `[data-v="${CSS.escape(v)}"]`}`) || (a.dataset.rs === "breadth" && view().querySelector("[data-rs=breadth]")) || null)?.focus({ preventScroll: true });
   }
 
   const rebuild = () => { keepFocus(rebuildNow); pollNew(); };
@@ -8850,6 +8861,7 @@ const MarketTabs = (() => {
     if (OWN[tab] && asked && (force || !Market.progress()) && OWN[tab].symbols().some(s => !asked.has(s))) Board.tick();
   }
   const symbols = t => { const list = OWN[t].symbols(); asked = new Set(list); return list; };
+  const sameRows = () => { const now = new Set(OWN[tab].symbols()); return !!asked && now.size === asked.size && [...now].every(s => asked.has(s)); };
   // A background redraw would close a dropdown the user is choosing from (:open is missing in older browsers).
   const choosing = () => { try { return !!view().querySelector("select:open"); } catch { return false; } };
   function rebuildNow() {
@@ -8907,7 +8919,7 @@ const MarketTabs = (() => {
     PicksView.onChange(() => { if (tab === "market") render(tab, quotes); });
     view().addEventListener("toggle", e => { if (e.target.matches("[data-er-box]")) EarnView.setOpen(e.target.open); else if (e.target.matches("[data-rs-box]")) StrengthView.setOpen(e.target.open); }, true);
     for (const type of ["pointermove", "pointerdown", "pointerleave"]) view().addEventListener(type, ev => { if (tab === "strength" && !(type === "pointerleave" && ev.pointerType === "touch")) StrengthView.hover(ev); });
-    for (const [id, v] of Object.entries(OWN)) v.onChange(() => { if (tab === id) { if (!choosing()) rebuild(); Board.tick(); } });
+    for (const [id, v] of Object.entries(OWN)) v.onChange(() => { if (tab === id) { if (!choosing()) keepFocus(rebuildNow); if (!sameRows()) Board.tick(); } });
     I18n.onChange(rebuild);
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
@@ -10390,6 +10402,8 @@ const Board = (() => {
   const MORE = ["VNMID", "VNSML", "VNDIAMOND", "VNFINLEAD", "VNX50"];
   const TAB_IDS = new Set([...TABS.map(t => t.id), ...MORE]);
   const validTab = t => TAB_IDS.has(t) || /^icb:\d{4}$/.test(t);
+  // Both baskets lose their meaning once no share is listed on HNX any more.
+  const HNX_TABS = new Set(["hnx", "HNX30"]), gone = t => HNX_TABS.has(t) && !Universe.floors().includes("HNX");
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
   let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
@@ -10422,6 +10436,7 @@ const Board = (() => {
   }
 
   async function setTab(tab) {
+    if (gone(tab)) { tab = "hose"; Controls.say("muted", "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE."); }
     S.tab = validTab(tab) ? tab : "watch";
     Prefs.set("tab", S.tab);
     const gen = ++S.gen;
@@ -10658,7 +10673,7 @@ const Board = (() => {
     draw(true);
   }
 
-  return { TABS, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
+  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();
 // DOM wiring: tabs, toolbar options, add / filter box, share / undo, CSV, keyboard, status footer, language switch, start-up.
 const Controls = (() => {
@@ -10692,7 +10707,7 @@ const Controls = (() => {
   const sectorOptions = () => { const s = Market.sectors(); return s ? s.levels[2].map(x => [x.code, I18n.lang === "en" && x.en ? x.en : x.vi]).sort((a, b) => a[1].localeCompare(b[1]))
     .map(([c, n]) => `<option value="icb:${Dom.esc(c)}">${Dom.esc(n)}</option>`).join("") : ""; };
   function buildTabs() {
-    $("tabs").innerHTML = Board.TABS.map(t => `<button data-tab="${t.id}">${Dom.esc(tabLabel(t.id))}</button>`).join("")
+    $("tabs").innerHTML = Board.tabs().map(t => `<button data-tab="${t.id}">${Dom.esc(tabLabel(t.id))}</button>`).join("")
       + `<select id="moreTabs" title="${Dom.esc(T("Rổ chỉ số khác"))}"><option value="">${Dom.esc(T("Rổ khác…"))}</option>${Board.MORE.map(k => `<option>${k}</option>`).join("")}</select>`
       + `<select id="sectorTabs" title="${Dom.esc(T("Bảng giá theo ngành ICB"))}"><option value="">${Dom.esc(T("Ngành…"))}</option>${sectorOptions()}</select>`;
     tabChanged(Board.state().tab);
@@ -10857,7 +10872,7 @@ const Controls = (() => {
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
-    Universe.load().then(() => Board.draw(true), e => console.warn("start - load symbol directory fail", e));
+    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else Board.draw(true); }, e => console.warn("start - load symbol directory fail", e));
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);
   }

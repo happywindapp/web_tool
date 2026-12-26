@@ -7,6 +7,8 @@ const Board = (() => {
   const MORE = ["VNMID", "VNSML", "VNDIAMOND", "VNFINLEAD", "VNX50"];
   const TAB_IDS = new Set([...TABS.map(t => t.id), ...MORE]);
   const validTab = t => TAB_IDS.has(t) || /^icb:\d{4}$/.test(t);
+  // Both baskets lose their meaning once no share is listed on HNX any more.
+  const HNX_TABS = new Set(["hnx", "HNX30"]), gone = t => HNX_TABS.has(t) && !Universe.floors().includes("HNX");
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
   let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
@@ -39,6 +41,7 @@ const Board = (() => {
   }
 
   async function setTab(tab) {
+    if (gone(tab)) { tab = "hose"; Controls.say("muted", "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE."); }
     S.tab = validTab(tab) ? tab : "watch";
     Prefs.set("tab", S.tab);
     const gen = ++S.gen;
@@ -275,5 +278,5 @@ const Board = (() => {
     draw(true);
   }
 
-  return { TABS, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
+  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();

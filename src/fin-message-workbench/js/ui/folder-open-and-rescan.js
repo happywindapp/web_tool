@@ -1,11 +1,9 @@
-// Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; batched via setTimeout with soft limits.
+// Read-only folder open: File System Access (showDirectoryPicker, rescan diff by lastModified+size, up to 5 recent handles in IndexedDB) with <input webkitdirectory> fallback; delegates reading to FinFolderReader.
 const FinFolder = (() => {
   const DB_NAME = "web_tool.fin-message-workbench.folders", STORE = "recent", MAX_RECENT = 5;
-  const BATCH = 30, SOFT_FILES = 5000, SOFT_BYTES = 50 * 1024 * 1024, IS_FIN = /\.fin/i, IS_CSV = /\.csv$/i;
-  const matchFile = (name, tab) => IS_FIN.test(name) || (tab === "ccp" && IS_CSV.test(name));
   const perTab = new Map();
   let app = null, pop = null, busy = false, hasFsa = false, hasWebkit = false;
-  const esc = s => Dom.esc(s), tick = () => new Promise(r => setTimeout(r, 0));
+  const esc = s => Dom.esc(s);
 
   function idbRun(fn, fallback) {
     if (typeof indexedDB === "undefined") return Promise.resolve(fallback);
@@ -49,66 +47,19 @@ const FinFolder = (() => {
 
   function syncUi() {
     const st = perTab.get(app.tab()), btn = $("folderRescanBtn");
-    if (!btn) return;
-    btn.hidden = !(hasFsa && st && st.handle);
-    if (st && st.handle) btn.title = T("Quét lại thư mục “{name}” — chỉ đọc file mới hoặc thay đổi", { name: st.name });
+    if (btn) {
+      btn.hidden = !(hasFsa && st && st.handle);
+      if (st && st.handle) btn.title = T("Quét lại thư mục “{name}” — chỉ đọc file mới hoặc thay đổi", { name: st.name });
+    }
+    if (typeof FinFolderWatch !== "undefined") FinFolderWatch.syncUi();
   }
 
-  const askSoft = g => {
-    if (g.asked) return !g.stopped;
-    g.asked = true;
-    const ok = confirm(T("Thư mục vượt ngưỡng {files} file hoặc {mb} MB — tiếp tục đọc? (Huỷ để dùng phần đã đọc.)", { files: I18n.num(g.maxFiles), mb: I18n.num(Math.round(g.maxBytes / 1048576)) }));
-    if (!ok) g.stopped = true;
-    return ok;
+  const getTabState = tab => perTab.get(tab) || null;
+  const buildFileTimes = files => {
+    const m = new Map();
+    for (const f of files) m.set(f.name.replace(/[{}\r\n]/g, "_"), f.lastModified || 0);
+    return m;
   };
-
-  async function ensureReadPerm(handle) {
-    if (typeof handle.queryPermission !== "function") return true;
-    try {
-      let p = await handle.queryPermission({ mode: "read" });
-      if (p !== "granted" && typeof handle.requestPermission === "function") p = await handle.requestPermission({ mode: "read" });
-      return p === "granted";
-    } catch { return true; }
-  }
-
-  async function walkHandle(dir, prefix, out, guard, tab) {
-    for await (const [name, entry] of dir.entries()) {
-      if (guard.stopped) return;
-      const rel = prefix ? `${prefix}/${name}` : name;
-      if (entry.kind === "directory") await walkHandle(entry, rel, out, guard, tab);
-      else if (entry.kind === "file" && matchFile(name, tab)) {
-        out.push({ rel, getFile: () => entry.getFile() });
-        if (out.length >= guard.maxFiles && !askSoft(guard)) return;
-      }
-    }
-  }
-
-  // Batched reader shared by FSA handles and <input webkitdirectory>, keeping UI responsive via setTimeout.
-  async function readBatched(items, name, guard, prevCache) {
-    const nextCache = new Map(), files = [], failed = [];
-    let totalBytes = 0, added = 0, changed = 0;
-    for (let i = 0; i < items.length && !guard.stopped; i += BATCH) {
-      const slice = items.slice(i, i + BATCH);
-      for (const it of slice) {
-        if (!prevCache && files.length >= guard.maxFiles && !askSoft(guard)) break;
-        try {
-          const f = await it.getFile();
-          totalBytes += f.size || 0;
-          if (totalBytes > guard.maxBytes && !askSoft(guard)) break;
-          const hit = prevCache ? prevCache.get(it.rel) : null;
-          const same = hit && hit.lastModified === f.lastModified && hit.size === f.size;
-          const text = same ? hit.text : FinInput.decodeUtf8(await f.arrayBuffer());
-          if (prevCache && !same) { if (hit) changed++; else added++; }
-          nextCache.set(it.rel, { lastModified: f.lastModified, size: f.size, text });
-          files.push({ name: it.rel, text });
-        } catch { failed.push(it.rel); }
-      }
-      app.note(T("Đang đọc thư mục “{name}”… ({done}/{total} file)", { name, done: I18n.num(Math.min(i + slice.length, items.length)), total: I18n.num(items.length) }));
-      await tick();
-    }
-    const removed = prevCache ? [...prevCache.keys()].filter(k => !nextCache.has(k)).length : 0;
-    return { files, failed, nextCache, added, changed, removed };
-  }
 
   function finishNote(name, res, isRescan, saved, split) {
     const finCount = split ? split.finEntries.length : res.files.length;
@@ -126,45 +77,57 @@ const FinFolder = (() => {
   async function openHandle(dirHandle, opts = {}) {
     if (busy || !dirHandle) return null;
     busy = true;
-    const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan;
-    const prevCache = isRescan && perTab.get(tab) ? perTab.get(tab).cache : null;
-    const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    const tab = app.tab(), name = dirHandle.name || "folder", isRescan = !!opts.rescan, quiet = !!opts.quiet;
+    const prevSt = perTab.get(tab);
+    const prevCache = isRescan && prevSt ? prevSt.cache : null;
+    const guard = FinFolderReader.makeGuard(opts);
     try {
-      app.note(T("Đang quét thư mục “{name}”…", { name }));
+      if (!quiet) app.note(T("Đang quét thư mục “{name}”…", { name }));
       const list = [];
-      await walkHandle(dirHandle, "", list, guard, tab);
+      await FinFolderReader.walkHandle(dirHandle, "", list, guard, tab);
       // "Huỷ" at the soft cap means "use what was found", so the capped list is still read.
       guard.stopped = false;
       list.sort((a, b) => a.rel.localeCompare(b.rel));
-      const res = await readBatched(list, name, guard, prevCache);
-      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache });
-      if (!opts.skipRecent) await saveRecent(dirHandle);
-      syncUi();
-      if (isRescan && !res.added && !res.changed && !res.removed && !res.failed.length) {
-        app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
-        return { added: 0, changed: 0, removed: 0, total: res.files.length };
+      const res = await FinFolderReader.readBatched(list, name, guard, prevCache, quiet ? {} : { onProgress: msg => app.note(msg) });
+      const fileTimes = buildFileTimes(res.files);
+      if (isRescan && !opts.forceReload && !res.added && !res.changed && !res.removed && !res.failed.length) {
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: prevSt ? prevSt.lastText : null, fileTimes });
+        syncUi();
+        if (!quiet) app.note(T("Thư mục “{name}”: không có file mới hay thay đổi.", { name }));
+        return { added: 0, changed: 0, removed: 0, failed: 0, total: res.files.length, fileTimes, joinedText: prevSt ? prevSt.lastText : null };
       }
-      if (!res.files.length && !isRescan) { app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn"); return { added: 0, changed: 0, removed: 0, total: 0 }; }
+      if (!res.files.length && !isRescan) {
+        perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: "", fileTimes });
+        if (!opts.skipRecent) await saveRecent(dirHandle);
+        syncUi();
+        if (!quiet) app.note(T("Không thấy file *.fin* nào trong thư mục “{name}”.", { name }), "warn");
+        return { added: 0, changed: 0, removed: 0, failed: res.failed.length, total: 0, fileTimes, joinedText: "" };
+      }
       const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
-      const saved = app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan, tab, csvItems: split.csvItems });
-      finishNote(name, res, isRescan, saved, split);
-      return { added: res.added, changed: res.changed, removed: res.removed, total: split.finEntries.length, csv: split.csvItems.length };
+      const joinedText = split.finEntries.length ? FinInput.join(split.finEntries) : "";
+      perTab.set(tab, { handle: dirHandle, name, cache: res.nextCache, lastText: joinedText, fileTimes });
+      if (!opts.skipRecent) await saveRecent(dirHandle);
+      const saved = app.onFolder(joinedText, { isRescan, quiet, tab, csvItems: split.csvItems });
+      if (typeof FinFolderWatch !== "undefined") FinFolderWatch.onFolderOpened(tab, joinedText, fileTimes, isRescan);
+      syncUi();
+      if (!quiet) finishNote(name, res, isRescan, saved, split);
+      return { added: res.added, changed: res.changed, removed: res.removed, failed: res.failed.length, total: split.finEntries.length, csv: split.csvItems.length, fileTimes, joinedText };
     } finally { busy = false; }
   }
 
   async function readWebkit(fileList, opts = {}) {
     if (busy) return;
     const tab = app.tab();
-    const all = [...fileList].filter(f => matchFile(f.name, tab));
+    const all = [...fileList].filter(f => FinFolderReader.matchFile(f.name, tab));
     if (!all.length) return app.note(T("Không thấy file *.fin* nào trong thư mục đã chọn."), "warn");
     busy = true;
     const firstRel = all[0].webkitRelativePath || "";
     const name = firstRel.includes("/") ? firstRel.split("/")[0] : T("thư mục");
     const relOf = f => { const p = f.webkitRelativePath || f.name, k = p.indexOf("/"); return k >= 0 ? p.slice(k + 1) : p; };
     const items = all.map(f => ({ rel: relOf(f), getFile: () => Promise.resolve(f) })).sort((a, b) => a.rel.localeCompare(b.rel));
-    const guard = { maxFiles: opts.maxFiles || SOFT_FILES, maxBytes: opts.maxBytes || SOFT_BYTES, asked: false, stopped: false };
+    const guard = FinFolderReader.makeGuard(opts);
     try {
-      const res = await readBatched(items, name, guard, null);
+      const res = await FinFolderReader.readBatched(items, name, guard, null, { onProgress: msg => app.note(msg) });
       const split = typeof FinAttach !== "undefined" ? FinAttach.splitEntries(res.files, tab) : { finEntries: res.files, csvItems: [], ignoredCsv: 0, oversizedCsv: [] };
       finishNote(name, res, false, app.onFolder(split.finEntries.length ? FinInput.join(split.finEntries) : "", { isRescan: false, tab, csvItems: split.csvItems }), split);
     } finally { busy = false; }
@@ -181,12 +144,12 @@ const FinFolder = (() => {
     }
   }
 
-  async function rescan() {
+  async function rescan(opts = {}) {
     const st = perTab.get(app.tab());
     if (!st || !st.handle) return null;
-    if (!(await ensureReadPerm(st.handle))) { app.note(T("✖ Trình duyệt từ chối quyền đọc lại thư mục."), "bad"); return null; }
-    try { return await openHandle(st.handle, { rescan: true, skipRecent: true }); }
-    catch (e) { app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: st.name, msg: e ? e.message : "" }), "bad"); return null; }
+    if (!(await FinFolderReader.ensureReadPerm(st.handle))) { if (!opts.quiet) app.note(T("✖ Trình duyệt từ chối quyền đọc lại thư mục."), "bad"); return null; }
+    try { return await openHandle(st.handle, { rescan: true, skipRecent: true, quiet: !!opts.quiet }); }
+    catch (e) { if (!opts.quiet) app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: st.name, msg: e ? e.message : "" }), "bad"); return null; }
   }
 
   const closePop = () => { if (pop) pop.hidden = true; };
@@ -208,7 +171,7 @@ const FinFolder = (() => {
         closePop();
         if (!rec || !rec.handle) return;
         try {
-          if (!(await ensureReadPerm(rec.handle))) return app.note(T("✖ Chưa được cấp quyền đọc thư mục “{name}”.", { name: rec.name }), "bad");
+          if (!(await FinFolderReader.ensureReadPerm(rec.handle))) return app.note(T("✖ Chưa được cấp quyền đọc thư mục “{name}”.", { name: rec.name }), "bad");
           await openHandle(rec.handle);
         } catch (err) { app.note(T("✖ Không mở lại được thư mục “{name}”: {msg}", { name: rec.name, msg: err ? err.message : "" }), "bad"); }
         return;
@@ -235,5 +198,5 @@ const FinFolder = (() => {
     syncUi();
   }
 
-  return { init, syncUi, openHandle, rescan, recent: listRecent, forgetRecent, readWebkit };
+  return { init, syncUi, openHandle, rescan, recent: listRecent, forgetRecent, readWebkit, getTabState };
 })();

@@ -2,7 +2,7 @@ const FixOrdersView = (() => {
   const PAGE = 500;
   const { keys, label, columns, cell, serialize } = FixOrderExport;
   const esc = Dom.esc;
-  let el, app, rows, cols, filtered, lang, tz, page, selected, sort, direction, status;
+  let source, el, app, rows, cols, filtered, lang, tz, page, selected, sort, direction, status;
 
   function init(container, deps) {
     el = container;
@@ -14,10 +14,12 @@ const FixOrdersView = (() => {
   function render() {
     const next = app.orders();
     if (next === rows && lang === I18n.lang && tz === app.tz()) return;
-    const reset = next !== rows;
+    const reset = source !== app.msgs()[0];
+    source = app.msgs()[0];
+    if (next !== rows) page = selected = 0;
     const query = reset ? "" : $("orderSearch")?.value || "";
     const attention = !reset && $("orderAttention")?.checked;
-    if (reset) { page = 0; selected = 0; sort = status = ""; direction = 1; }
+    if (reset) { sort = status = ""; direction = 1; }
     rows = next;
     lang = I18n.lang;
     tz = app.tz();
@@ -46,7 +48,7 @@ const FixOrdersView = (() => {
     const q = $("orderSearch").value.trim().toLowerCase(), attention = $("orderAttention").checked;
     const counts = new Map();
     const base = rows.filter(r => {
-      if (attention && !r.request && !["pending", "peer", "confirm", "rejected"].includes(r.status)) return false;
+      if (attention && !r.warnings && !r.request && !["pending", "peer", "confirm", "rejected"].includes(r.status)) return false;
       return !q || [r.id, r.symbol, r.account, r.venueId].some(v => v.toLowerCase().includes(q));
     });
     counts.set("", base.length);

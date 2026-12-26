@@ -170,6 +170,29 @@ const FinDiff = (() => {
     return "";
   }
 
+  function parseIgnoreKeys(input) {
+    if (!input) return new Set();
+    const arr = Array.isArray(input) ? input : String(input).split(/[,\s;]+/);
+    return new Set(arr.map(s => String(s || "").trim().replace(/^:/, "").replace(/:$/, "").toUpperCase()).filter(Boolean));
+  }
+
+  function isIgnoredKey(row, ignoreSet) {
+    if (!ignoreSet || !ignoreSet.size) return false;
+    const sec = row.section.toUpperCase();
+    const tag = row.tag.toUpperCase();
+    const qual = (row.qual || "").toUpperCase();
+    const path = (row.path || "").toUpperCase();
+    const tq = qual ? `${tag}::${qual}` : tag;
+    if (ignoreSet.has(sec) || ignoreSet.has(`${sec}.${tag}`) || ignoreSet.has(`${sec}:${tag}`)) return true;
+    if (ignoreSet.has(tq) || ignoreSet.has(tag)) return true;
+    if (path && path !== "SYS" && path !== sec) {
+      if (ignoreSet.has(`${path}/${tq}`) || ignoreSet.has(`${path}/${tag}`)) return true;
+      const lastSeg = path.split("/").pop().replace(/\[\d+\]$/, "");
+      if (ignoreSet.has(`${lastSeg}/${tq}`) || ignoreSet.has(`${lastSeg}/${tag}`)) return true;
+    }
+    return false;
+  }
+
   function compare(inputA, inputB, opts = {}) {
     const mA = toMsg(inputA, opts.indexA || 0);
     const mB = toMsg(inputB, opts.indexB || 0);
@@ -183,9 +206,14 @@ const FinDiff = (() => {
     ];
 
     const ignoreTech = !!opts.ignoreTech;
-    let ignoredTech = 0;
-    const active = ignoreTech ? rawRows.filter(r => (r.tech ? (ignoredTech++, false) : true)) : rawRows;
-    const summary = { total: active.length, same: 0, diff: 0, onlyA: 0, onlyB: 0, changed: 0, ignoredTech };
+    const ignoreSet = parseIgnoreKeys(opts.ignoreKeys);
+    let ignoredTech = 0, ignoredKeys = 0;
+    const active = rawRows.filter(r => {
+      if (ignoreTech && r.tech) { ignoredTech++; return false; }
+      if (isIgnoredKey(r, ignoreSet)) { ignoredKeys++; return false; }
+      return true;
+    });
+    const summary = { total: active.length, same: 0, diff: 0, onlyA: 0, onlyB: 0, changed: 0, ignoredTech, ignoredKeys };
     for (const r of active) {
       summary[r.state]++;
       if (r.state !== "same") summary.changed++;
@@ -196,5 +224,5 @@ const FinDiff = (() => {
     return { rows, summary, meta: { mtA, mtB, sameMt, hasA: !!mA, hasB: !!mB } };
   }
 
-  return { compare, label };
+  return { compare, label, parseIgnoreKeys };
 })();

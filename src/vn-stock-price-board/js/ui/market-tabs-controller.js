@@ -7,13 +7,14 @@ const MarketTabs = (() => {
   const is = t => SPECIAL.has(t);
   const view = () => $("marketView");
 
-  // Redrawing replaces the focused button / select and the scrolled table → put focus and sideways scroll back.
+  // Redrawing replaces the focused button / select and the scrolled tables → put focus and scroll positions back.
   function keepFocus(draw) {
-    const left = view().querySelector(".fscroll")?.scrollLeft;
+    const left = view().querySelector(".fscroll")?.scrollLeft, top = view().querySelector(".rs-table")?.scrollTop;
     const a = view().contains(document.activeElement) ? document.activeElement : null, k = a && ["fl", "er", "rs", "ixv"].find(n => a.dataset[n]), v = a?.dataset.v;
     draw();
     if (left) { const box = view().querySelector(".fscroll"); if (box) box.scrollLeft = left; }
-    if (k) view().querySelector(`[data-${k}="${CSS.escape(a.dataset[k])}"]${v === undefined ? "" : `[data-v="${CSS.escape(v)}"]`}`)?.focus({ preventScroll: true });
+    if (top) { const box = view().querySelector(".rs-table"); if (box) box.scrollTop = top; }
+    if (k) (view().querySelector(`[data-${k}="${CSS.escape(a.dataset[k])}"]${v === undefined ? "" : `[data-v="${CSS.escape(v)}"]`}`) || (a.dataset.rs === "breadth" && view().querySelector("[data-rs=breadth]")) || null)?.focus({ preventScroll: true });
   }
 
   const rebuild = () => { keepFocus(rebuildNow); pollNew(); };
@@ -22,6 +23,7 @@ const MarketTabs = (() => {
     if (OWN[tab] && asked && (force || !Market.progress()) && OWN[tab].symbols().some(s => !asked.has(s))) Board.tick();
   }
   const symbols = t => { const list = OWN[t].symbols(); asked = new Set(list); return list; };
+  const sameRows = () => { const now = new Set(OWN[tab].symbols()); return !!asked && now.size === asked.size && [...now].every(s => asked.has(s)); };
   // A background redraw would close a dropdown the user is choosing from (:open is missing in older browsers).
   const choosing = () => { try { return !!view().querySelector("select:open"); } catch { return false; } };
   function rebuildNow() {
@@ -79,7 +81,7 @@ const MarketTabs = (() => {
     PicksView.onChange(() => { if (tab === "market") render(tab, quotes); });
     view().addEventListener("toggle", e => { if (e.target.matches("[data-er-box]")) EarnView.setOpen(e.target.open); else if (e.target.matches("[data-rs-box]")) StrengthView.setOpen(e.target.open); }, true);
     for (const type of ["pointermove", "pointerdown", "pointerleave"]) view().addEventListener(type, ev => { if (tab === "strength" && !(type === "pointerleave" && ev.pointerType === "touch")) StrengthView.hover(ev); });
-    for (const [id, v] of Object.entries(OWN)) v.onChange(() => { if (tab === id) { if (!choosing()) rebuild(); Board.tick(); } });
+    for (const [id, v] of Object.entries(OWN)) v.onChange(() => { if (tab === id) { if (!choosing()) keepFocus(rebuildNow); if (!sameRows()) Board.tick(); } });
     I18n.onChange(rebuild);
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }

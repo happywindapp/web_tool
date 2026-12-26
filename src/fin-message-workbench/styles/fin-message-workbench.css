@@ -1,7 +1,9 @@
   /* Rows: header · toolbar · banner (0 tall when empty) · work or compose · footer; the phone layout switches body to a flex column. */
   body { grid-template-rows:auto auto auto minmax(0, 1fr) auto; }
   .work { grid-template-columns:minmax(0, 1fr) minmax(0, 1.5fr) minmax(260px, 1fr); }
+  .banner-wrap { display:flex; flex-direction:column; }
   .banner { display:flex; flex-direction:column; padding:0 16px; }
+  .banner[hidden] { display:none; }
   .banner > div { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:8px; padding:6px 10px; border:1px solid var(--warn); border-radius:6px;
                   background:color-mix(in srgb, var(--warn) 12%, var(--panel)); font-size:calc(13px * var(--ui-k, 1)); }
   .banner a { color:var(--acc); font-weight:600; }
@@ -51,6 +53,18 @@
   /* Folder group + recent popover + field search box. */
   .folder-grp { display:inline-flex; align-items:center; gap:2px; }
   .folder-rec { padding-inline:6px; }
+  .watch-grp { display:inline-flex; align-items:center; gap:2px; }
+  .watch-grp[hidden], .watch-new[hidden], .watch-bar[hidden] { display:none; }
+  #watchBtn.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .watch-sec { width:auto; min-width:3.6em; padding-inline:4px; }
+  .watch-new { display:inline-flex; align-items:center; gap:4px; margin-left:2px; }
+  .watch-new-cnt { padding:1px 7px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; color:var(--acc); border:1px solid color-mix(in srgb, var(--acc) 55%, var(--line)); background:color-mix(in srgb, var(--acc) 12%, var(--panel)); white-space:nowrap; }
+  #watchSeenBtn { padding:2px 7px; font-size:calc(12px * var(--ui-k, 1)); }
+  .watch-bar > div.watch-alert-bad { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 12%, var(--panel)); }
+  .watch-bar > div.watch-edit-warn { border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--panel)); }
+  .watch-jump { border:0; background:transparent; color:var(--bad); font-weight:600; padding:0; text-align:left; cursor:pointer; text-decoration:underline; }
+  .new-dot { display:inline-block; width:7px; height:7px; margin-left:4px; border-radius:50%; background:var(--acc); vertical-align:middle; }
+  table.grid tbody tr.is-new td[data-col="n"] { font-weight:700; }
   .folder-pop { min-width:240px; max-width:340px; }
   .folder-pop .fp-item { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .search-wrap { position:relative; display:inline-flex; align-items:center; }
@@ -164,6 +178,31 @@
   .df-dlg-fields { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
   .df-dlg-fields label { display:flex; flex-direction:column; gap:4px; font-weight:600; font-size:calc(13px * var(--ui-k, 1)); }
   .df-dlg-fields select { width:100%; max-width:100%; }
+  /* Folder-to-folder diff sub-view */
+  .df-view-seg { display:inline-flex; gap:0; }
+  .df-view-seg button { border-radius:0; margin-left:-1px; }
+  .df-view-seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; }
+  .df-view-seg button:last-child { border-radius:0 6px 6px 0; }
+  .df-view-seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; z-index:1; }
+  .fd-root { display:flex; flex-direction:column; gap:10px; }
+  .fd-sides { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .fd-side-card { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--gut); }
+  .fd-side-info { flex:1 1 12em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .fd-side-btns { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  .fd-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .fd-ig-wrap { display:inline-flex; align-items:center; gap:6px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .fd-ig { width:16em; max-width:60vw; padding-right:8px; }
+  .fd-kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .fd-summary-line { display:flex; align-items:center; gap:8px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  table.fd-tbl th:nth-child(1) { width:10%; } table.fd-tbl th:nth-child(2) { width:14%; } table.fd-tbl th:nth-child(3) { width:9%; }
+  table.fd-tbl th:nth-child(4), table.fd-tbl th:nth-child(5) { width:20%; } table.fd-tbl th:nth-child(6) { width:19%; } table.fd-tbl th:nth-child(7) { width:8%; }
+  .fd-by { font-size:calc(11.5px * var(--ui-k, 1)); white-space:nowrap; }
+  .fd-by-warn { color:var(--warn); font-weight:600; }
+  .fd-path { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); word-break:break-all; }
+  .fd-keys code { display:inline-block; margin:1px 2px; padding:0 4px; border-radius:4px; background:var(--gut); border:1px solid var(--line); font-size:calc(11.5px * var(--ui-k, 1)); color:var(--tn); }
+  .fd-open { padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; }
+  .fd-row[data-fd-pair] { cursor:pointer; }
+  #dfPairWrap[hidden], #dfFoldersWrap[hidden] { display:none; }
   #fixAll { border-color:var(--warn); color:var(--warn); font-weight:600; }
   button.qfix { margin-left:6px; padding:1px 6px; font-size:calc(11.5px * var(--ui-k, 1)); border-color:color-mix(in srgb, var(--tn) 60%, var(--line)); color:var(--tn); vertical-align:baseline; }
   .type-pop { max-height:min(70vh, 520px); overflow:auto; }
@@ -313,7 +352,10 @@
     .fr-q { opacity:1; }
     .ref-root { padding:8px 10px; }
     .df-root { padding:8px 10px; }
-    .df-inputs { grid-template-columns:minmax(0, 1fr); }
+    .df-inputs, .fd-sides { grid-template-columns:minmax(0, 1fr); }
+    .fd-kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .fd-tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table.fd-tbl { table-layout:auto; min-width:640px; }
     .df-ta { min-height:96px; height:112px; }
     table.df-tbl, table.df-tbl tbody, table.df-tbl tr, table.df-tbl td { display:block; width:100%; box-sizing:border-box; }
     table.df-tbl thead, table.df-tbl td.df-c-state { display:none; }

@@ -15,4 +15,5 @@ I18n.add({
   "Không tải được lịch sử thoả thuận từ VNDirect.": "Could not load the put-through history from VNDirect.", "{n} phiên gần đây không có thoả thuận.": "No put-through trades in the last {n} sessions.",
   "GT thoả thuận {n} phiên (tỷ đồng): tổng {v} tỷ, {k} phiên có thoả thuận, bằng {p} khớp lệnh.": "Put-through value over {n} sessions (bn VND): total {v} bn, {k} sessions with trades, {p} of matched value.",
   "Thoả thuận phiên {d}": "Put-through on {d}", "Giá bình quân {p}, bằng {s} GT khớp lệnh của mã.": "Average price {p}, {s} of the ticker's matched value.",
+  "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE.": "HNX shares are now listed on HOSE, so the HOSE tab was opened.",
 });

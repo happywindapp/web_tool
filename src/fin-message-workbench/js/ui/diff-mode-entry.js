@@ -1,14 +1,57 @@
-// Mode "⇄ So sánh" (registerMode("diff"), ?mode=diff): two independent A/B boxes (paste, file open, drop, or "So sánh với…" from Read), field-level diff via FinDiff, share payload {mode:"diff", a, b} respecting "Che dữ liệu" + ⚙ BIC.
+// Mode "⇄ So sánh" (registerMode("diff"), ?mode=diff): two-message A/B diff + folder-to-folder sub-view (?mode=diff&view=folders) via FinFolderDiffPanel.
 const FinDiffMode = (() => {
   const esc = s => Dom.esc(s);
   const byTab = new Map();
-  let el = null, tools = null, mounted = false, curTab = "bond", pending = null;
+  let el = null, tools = null, mounted = false, curTab = "bond", pending = null, view = "pair", fromFolders = false;
 
   const stateOf = tab => {
-    if (!byTab.has(tab)) byTab.set(tab, { a: "", b: "", idxA: 0, idxB: 0, ignoreTech: false, onlyDiff: false, filter: "all" });
+    if (!byTab.has(tab)) byTab.set(tab, { a: "", b: "", idxA: 0, idxB: 0, ignoreTech: false, ignoreKeys: "", onlyDiff: false, filter: "all" });
     return byTab.get(tab);
   };
   const st = () => stateOf(curTab);
+
+  function syncViewUrl(drop) {
+    try {
+      const u = new URL(location.href);
+      if (!drop && FinApp.state().mode === "diff" && view === "folders") u.searchParams.set("view", "folders");
+      else u.searchParams.delete("view");
+      history.replaceState(null, "", u);
+    } catch { /* file:// may refuse replaceState */ }
+  }
+
+  function applyView() {
+    const isFolders = view === "folders";
+    if (tools) {
+      tools.querySelectorAll(".df-single").forEach(n => { n.hidden = isFolders; });
+      tools.querySelectorAll(".df-view-seg button").forEach(b => {
+        const on = b.dataset.dfView === view;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      });
+    }
+    const backBtn = $("dfBackFolders");
+    if (backBtn) backBtn.hidden = isFolders || !fromFolders;
+    const pairBox = $("dfPairWrap"), fldBox = $("dfFoldersWrap");
+    if (pairBox) pairBox.hidden = isFolders;
+    if (fldBox) fldBox.hidden = !isFolders;
+    if (isFolders && fldBox && typeof FinFolderDiffPanel !== "undefined") {
+      FinFolderDiffPanel.mount(fldBox, curTab, (p, fs) => {
+        fromFolders = true;
+        openPair(p.a.raw, p.b.raw, { ignoreTech: fs.ignoreTech, ignoreKeys: fs.ignoreKeys, keepFromFolders: true });
+        FinApp.note(T("Đang xem cặp từ so sánh 2 thư mục ({by}).", { by: p.by }));
+      });
+    } else if (!isFolders) {
+      syncToolbarState();
+      renderResult();
+    }
+    if (isFolders) syncViewUrl();
+    else syncViewUrl(true);
+  }
+
+  function setView(v) {
+    view = v === "folders" ? "folders" : "pair";
+    if (view === "folders") fromFolders = false;
+    applyView();
+  }
 
   function parseBox(text) {
     const msgs = text && text.trim() ? FinBlocks.parse(text).messages : [];
@@ -42,7 +85,7 @@ const FinDiffMode = (() => {
     if (s.idxB >= listB.length) s.idxB = 0;
     const mA = syncBoxMeta("a", listA, s.idxA);
     const mB = syncBoxMeta("b", listB, s.idxB);
-    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, onlyDiff: s.onlyDiff });
+    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys, onlyDiff: s.onlyDiff });
     FinDiffTable.render($("dfOut"), res, { ignoreTech: s.ignoreTech, filter: s.filter });
   }
 
@@ -79,7 +122,7 @@ const FinDiffMode = (() => {
     }
     const listA = parseBox(rawA), listB = parseBox(rawB);
     const mA = (listA[s.idxA] || listA[0] || {}).m || null, mB = (listB[s.idxB] || listB[0] || {}).m || null;
-    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, onlyDiff: s.onlyDiff });
+    const res = FinDiff.compare(mA, mB, { ignoreTech: s.ignoreTech, ignoreKeys: s.ignoreKeys, onlyDiff: s.onlyDiff });
     const rows = s.filter === "all" ? res.rows : res.rows.filter(r => r.state === s.filter);
     if (!rows.length) return FinApp.note(T("Không có dòng nào để xuất."), "bad");
     const sc = v => FinLink.scrub(v === null ? "" : String(v));
@@ -101,14 +144,18 @@ const FinDiffMode = (() => {
   }
 
   function skeleton() {
-    tools.innerHTML = `<label class="chk" title="${esc(T("Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME"))}"><input type="checkbox" id="dfIgnoreTech">${esc(T("Bỏ qua field kỹ thuật"))}</label>`
-      + `<label class="chk" title="${esc(T("Ẩn các field có giá trị giống nhau giữa A và B"))}"><input type="checkbox" id="dfOnlyDiff">${esc(T("Chỉ hiện dòng khác"))}</label>`
-      + `<button type="button" id="dfSwap" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
-      + `<button type="button" id="dfDemo" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
-      + `<button type="button" id="dfPickRead" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
-      + `<button type="button" id="dfMd" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
-      + `<button type="button" id="dfCsv" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
-      + `<button type="button" id="dfClear" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
+    tools.innerHTML = `<span class="seg df-view-seg">`
+      + `<button type="button" data-df-view="pair">${esc(T("2 điện"))}</button>`
+      + `<button type="button" data-df-view="folders">📁 ${esc(T("2 thư mục"))}</button></span>`
+      + `<button type="button" id="dfBackFolders" hidden>${esc(T("← Quay lại so 2 thư mục"))}</button>`
+      + `<label class="chk df-single" title="${esc(T("Bỏ qua session/ISN block 1, giờ/MIR block 2, block 5 và :20:/SEME"))}"><input type="checkbox" id="dfIgnoreTech">${esc(T("Bỏ qua field kỹ thuật"))}</label>`
+      + `<label class="chk df-single" title="${esc(T("Ẩn các field có giá trị giống nhau giữa A và B"))}"><input type="checkbox" id="dfOnlyDiff">${esc(T("Chỉ hiện dòng khác"))}</label>`
+      + `<button type="button" id="dfSwap" class="df-single" title="${esc(T("Đổi nội dung ô A và ô B"))}">⇄ ${esc(T("Đổi A ↔ B"))}</button>`
+      + `<button type="button" id="dfDemo" class="df-single" title="${esc(T("Nạp cặp điện mẫu của tab đang mở"))}">${esc(T("Mẫu so sánh"))}</button>`
+      + `<button type="button" id="dfPickRead" class="df-single" title="${esc(T("Chọn 2 điện đã nạp ở chế độ Đọc để so sánh"))}">${esc(T("Chọn từ Đọc…"))}</button>`
+      + `<button type="button" id="dfMd" class="df-single" title="${esc(T("Chép bảng so sánh dạng Markdown (tôn trọng Che dữ liệu)"))}">📋 ${esc(T("Chép MD"))}</button>`
+      + `<button type="button" id="dfCsv" class="df-single" title="${esc(T("Tải bảng so sánh thành CSV (tôn trọng Che dữ liệu)"))}">⬇ CSV</button>`
+      + `<button type="button" id="dfClear" class="df-single" title="${esc(T("Xoá nội dung cả hai ô A và B"))}">${esc(T("Xoá A/B"))}</button>`;
 
     const boxHtml = (side, label) => `<section class="df-box" data-side="${side}">`
       + `<div class="bar"><b>${esc(label)}</b><code class="df-mt" id="dfMt${side.toUpperCase()}"></code>`
@@ -119,9 +166,12 @@ const FinDiffMode = (() => {
       + `</section>`;
 
     el.innerHTML = `<div class="df-root">`
-      + `<div class="df-inputs">${boxHtml("a", T("Điện A"))}${boxHtml("b", T("Điện B"))}</div>`
-      + `<div class="df-out" id="dfOut"></div>`
+      + `<div id="dfPairWrap"><div class="df-inputs">${boxHtml("a", T("Điện A"))}${boxHtml("b", T("Điện B"))}</div><div class="df-out" id="dfOut"></div></div>`
+      + `<div id="dfFoldersWrap" hidden></div>`
       + `</div>`;
+
+    tools.querySelectorAll(".df-view-seg button").forEach(b => { b.onclick = () => setView(b.dataset.dfView); });
+    $("dfBackFolders").onclick = () => setView("folders");
 
     const later = Dom.debounce(renderResult, 180);
     for (const side of ["a", "b"]) {
@@ -174,14 +224,16 @@ const FinDiffMode = (() => {
     s.b = typeof b === "string" ? b : "";
     s.idxA = 0; s.idxB = 0;
     s.filter = "all";
+    s.ignoreKeys = typeof opts.ignoreKeys === "string" ? opts.ignoreKeys : "";
+    if (!opts.keepFromFolders) fromFolders = false;
+    view = "pair";
     if (typeof opts.ignoreTech === "boolean") s.ignoreTech = opts.ignoreTech;
     if (typeof opts.onlyDiff === "boolean") s.onlyDiff = opts.onlyDiff;
     if (FinApp.state().mode !== "diff") FinApp.setMode("diff");
     else {
       if ($("dfA")) $("dfA").value = s.a;
       if ($("dfB")) $("dfB").value = s.b;
-      syncToolbarState();
-      renderResult();
+      applyView();
     }
   }
 
@@ -199,19 +251,21 @@ const FinDiffMode = (() => {
       el = ctx.el; tools = ctx.tools;
       el.setAttribute("data-i18n-skip", "");
       tools.setAttribute("data-i18n-skip", "");
+      const qv = new URLSearchParams(location.search).get("view");
+      if (qv === "folders") view = "folders";
       skeleton();
-      I18n.onChange(() => { if (!el) return; skeleton(); if (mounted) { $("dfA").value = st().a; $("dfB").value = st().b; syncToolbarState(); renderResult(); } });
+      I18n.onChange(() => { if (!el) return; skeleton(); if (mounted) { $("dfA").value = st().a; $("dfB").value = st().b; applyView(); } });
     }
     mounted = true;
     if (pending) { const p = pending; pending = null; applyExtra(p); }
     $("dfA").value = st().a;
     $("dfB").value = st().b;
-    syncToolbarState();
-    renderResult();
+    applyView();
   }
 
-  const unmount = () => { mounted = false; };
+  const unmount = () => { mounted = false; syncViewUrl(true); };
 
+  // Notice: also handle ?mode=diff&view=folders when mounted initially.
   function applyExtra(extra) {
     if (!extra || (typeof extra.a !== "string" && typeof extra.b !== "string")) {
       FinApp.note(T("✖ Link so sánh không chứa dữ liệu A/B hợp lệ."), "bad");
@@ -231,6 +285,7 @@ const FinDiffMode = (() => {
   }
 
   function snapshot(o = {}) {
+    if (view === "folders") throw new Error(T("So sánh 2 thư mục không đưa nội dung vào link chia sẻ — hãy xuất CSV hoặc mở 1 cặp điện."));
     const s = st();
     if (!s.a.trim() && !s.b.trim()) throw new Error(T("Chưa có dữ liệu ở ô A và B."));
     const pair = o.mask ? FinLink.maskPair(s.a, s.b) : { a: s.a, b: s.b };
@@ -246,5 +301,5 @@ const FinDiffMode = (() => {
   }
 
   FinApp.registerMode("diff", { label: "⇄ So sánh", mount, unmount, snapshot, restore });
-  return { openPair, openPicker, state: () => ({ tab: curTab, ...st() }) };
+  return { openPair, openPicker, setView, state: () => ({ tab: curTab, view, fromFolders, ...st() }) };
 })();

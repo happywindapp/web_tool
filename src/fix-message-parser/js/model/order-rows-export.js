@@ -5,7 +5,7 @@ const FixOrderExport = (() => {
     expired: "Hết hạn", missing: "Lệnh gốc ngoài log", approval: "Chờ duyệt",
   };
   const columns = {
-    time: "Giờ gửi", id: "Mã lệnh", type: "Loại", symbol: "Symbol", side: "Mua/Bán", account: "Tài khoản",
+    time: "Giờ gửi", id: "Mã lệnh", warnings: "⚠", type: "Loại", symbol: "Symbol", side: "Mua/Bán", account: "Tài khoản",
     peer: "Đối ứng", orderQty: "SL đặt", price: "Giá đặt", cumQty: "SL khớp", avgPx: "Giá khớp bình quân",
     leavesQty: "Còn lại", status: "Trạng thái", request: "Sửa/huỷ gần nhất", reason: "Lý do", venueId: "Số hiệu lệnh sàn",
     latency: "Độ trễ (ms)", peerMs: "Chờ đối ứng (ms)", amends: "Số lần sửa", count: "Số message", parent: "Lệnh cha",

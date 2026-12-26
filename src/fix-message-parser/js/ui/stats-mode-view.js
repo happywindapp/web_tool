@@ -52,6 +52,19 @@ const FixStatsView = (() => {
     return out.join("\n");
   }
 
+  function lifecycleCard(issues) {
+    const rows = Object.entries(FixOrderRules.labels).map(([code, label]) => {
+      const matches = issues.filter(x => x.code === code);
+      const links = matches.slice(0, 100).map(x =>
+        `<button data-jump="${x.i}" title="${esc(T(x.key, x.params))}">#${x.i + 1} · ${x.tag}</button>`).join(" ");
+      return `<tr><td><label><input type="checkbox" data-rule="${code}" ${deps.off.has(code) ? "" : "checked"}> ${esc(T(label))}</label></td>` +
+        `<td>${I18n.num(matches.length)}</td><td>${links}</td></tr>`;
+    });
+    return `<div class="pane st-card st-wide"><div class="bar"><b>${esc(T("Kiểm vòng đời lệnh"))}</b></div>` +
+      `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Luật"))}</th><th>${esc(T("Số lượng"))}</th>` +
+      `<th>${esc(T("Message · tag (100 cảnh báo đầu mỗi luật)"))}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div></div>`;
+  }
+
   function render() {
     if (!root) return;
     const rep = buildReport(), num = I18n.num;
@@ -61,6 +74,7 @@ const FixStatsView = (() => {
     }
     const errs = rep.msgs.filter(m => m.level === "error").length;
     const warns = rep.msgs.filter(m => m.level === "warn").length;
+    const lifecycle = deps.lifecycle();
     const ls = rep.lat.stats;
     const rttText = ls.count ? `${FixTime.delta(ls.min)} / ${FixTime.delta(ls.avg)} / ${FixTime.delta(ls.p95)} / ${FixTime.delta(ls.max)}` : "—";
 
@@ -86,6 +100,7 @@ const FixStatsView = (() => {
           `<div class="kpi"><span>${esc(T("Tổng message"))}</span><b>${num(rep.msgs.length)}</b></div>` +
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo phiên (Seq/ClOrdID)"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Cảnh báo vòng đời"))}</span><b class="${lifecycle.length ? "lv-warn" : "lv-ok"}">${num(lifecycle.length)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b></div>` +
         `</div>` +
         `<span class="sep"></span>` +
@@ -94,6 +109,7 @@ const FixStatsView = (() => {
       `<div class="st-body">` +
         `<div class="pane st-card st-wide"><div class="bar"><b>🩺 ${esc(T("Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)"))}</b><span class="muted">${esc(T("Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc"))}</span></div>` +
           `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
+        lifecycleCard(lifecycle) +
         tableHtml(T("Theo loại message (MsgType)"), rep.byType, "type") +
         tableHtml(T("Theo mã CK (Symbol 55)"), rep.bySym, "sym") +
         tableHtml(T("Theo mã lỗi Server Sàn (373)"), rep.byErr, "err") +
@@ -104,6 +120,7 @@ const FixStatsView = (() => {
     root.querySelectorAll("tr[data-kind]").forEach(tr => {
       tr.onclick = () => { const item = lists[tr.dataset.kind][+tr.dataset.k]; if (item) deps.jumpFilter(item.filter); };
     });
+    root.querySelectorAll("[data-rule]").forEach(box => { box.onchange = () => deps.toggleRule(box.dataset.rule, box.checked); });
     const badKpi = root.querySelector("[data-bad]");
     if (badKpi) badKpi.onclick = () => deps.jumpFilter({ onlyBad: true });
     root.querySelectorAll("[data-jump]").forEach(li => { li.onclick = () => deps.jumpMsg(+li.dataset.jump); });
