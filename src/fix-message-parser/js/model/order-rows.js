@@ -20,8 +20,8 @@ const FixOrders = (() => {
     for (const [root, ids] of groups) {
       const sent = i => placements.has(msgs[i].type) && msgs[i].get("49") !== server;
       const own = ids.find(sent);
-      const first = own ?? ids.find(i => placements.has(msgs[i].type) || ["AI", "8"].includes(msgs[i].type))
-        ?? ids.find(i => changes.has(msgs[i].type) || msgs[i].type === "9");
+      const first = own ?? ids.find(i => placements.has(msgs[i].type) || msgs[i].type === "AI")
+        ?? ids.find(i => changes.has(msgs[i].type) || ["8", "9"].includes(msgs[i].type));
       if (first === undefined) continue;
       const src = msgs[first], side = src.get("54"), buy = side === "1";
       const report = venue && ["s", "t"].includes(src.type);
@@ -36,7 +36,7 @@ const FixOrders = (() => {
         status: missing ? "missing" : "pending", request: "", action: "", lastStatus: "",
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
-      const execs = new Set(), requests = new Map();
+      const execs = new Set(), requests = new Map(), byId = new Map();
       let value = 0, priced = 0, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
@@ -51,6 +51,7 @@ const FixOrders = (() => {
           if (m.get("34")) requests.set(m.get("34"), m);
           if (changes.has(mt)) {
             change = m;
+            if (cl) byId.set(cl, m);
             row.action = ["G", "t"].includes(mt) ? "amend" : "cancel";
             if (row.action === "amend") row.amends++;
             row.request = "pending";
@@ -70,7 +71,8 @@ const FixOrders = (() => {
           continue;
         }
         const ref = requests.get(m.get("45"));
-        const matches = change && (!cl || cl === change.get("11"));
+        const target = cl ? byId.get(cl) : change;
+        const matches = change && target === change;
         const denied = venue && mt === "8" && ["9", "10", "C", "4"].includes(ord);
         const reject = mt === "3" || mt === "j";
         if (mt === "9" || denied || reject || (mt === "8" && (ord === "8" || (venue && exec === "8")))) {
@@ -90,11 +92,13 @@ const FixOrders = (() => {
           if (matches) row.request = "approval";
           continue;
         }
-        if (matches && exec === "5") {
-          row.orderQty = num(change.get("38")) ?? row.orderQty;
-          row.price = price(change) ?? row.price;
-          row.request = "";
+        if (target && exec === "5") {
+          row.orderQty = num(target.get("38")) ?? row.orderQty;
+          row.price = price(target) ?? row.price;
+          if (matches) row.request = "";
         }
+        const fill = FixStatus.isFill(dict, m);
+        if (fill && m.get("17") && execs.has(m.get("17"))) continue;
         const status = venue ? exchange.get(exec) : standard.get(ord);
         if (status) {
           row.status = status;
@@ -102,9 +106,8 @@ const FixOrders = (() => {
           if (status === "cancelled") row.request = "";
         }
         if (!venue) row.venueId = m.get("37") || row.venueId;
-        if (FixStatus.isFill(dict, m)) {
+        if (fill) {
           const id = m.get("17"), qty = num(m.get("32")), px = num(m.get("31"));
-          if (id && execs.has(id)) continue;
           if (id) execs.add(id);
           row.cumQty += qty;
           if (px !== null) { value += qty * px; priced += qty; }

@@ -886,6 +886,44 @@ I18n.add({
   "Lọc message {side}": "Filter message {side}",
   "Lọc message (kể cả phiên và broadcast)": "Filter messages (including session and broadcast)",
   "Đang hiện 200/{n}, gõ thêm để lọc": "Showing 200/{n}, type more to filter",
+  "Chưa có phản hồi": "No response yet",
+  "Chờ đối ứng": "Awaiting counterparty",
+  "Chờ ta xác nhận": "Awaiting our confirmation",
+  "Đang chờ khớp": "Working",
+  "Khớp một phần": "Partially filled",
+  "Đã khớp": "Filled",
+  "Đã huỷ": "Cancelled",
+  "Bị từ chối": "Rejected",
+  "Hết hạn": "Expired",
+  "Lệnh gốc ngoài log": "Original order outside log",
+  "Chờ duyệt": "Pending approval",
+  "Mã lệnh": "Order ID",
+  "Loại": "Type",
+  "Mua/Bán": "Side",
+  "Tài khoản": "Account",
+  "Đối ứng": "Counterparty",
+  "SL đặt": "Order qty",
+  "Giá đặt": "Order price",
+  "SL khớp": "Filled qty",
+  "Giá khớp bình quân": "Average fill price",
+  "Còn lại": "Leaves qty",
+  "Sửa/huỷ gần nhất": "Latest amend/cancel",
+  "Lý do": "Reason",
+  "Số hiệu lệnh sàn": "Exchange order ID",
+  "Độ trễ (ms)": "Latency (ms)",
+  "Chờ đối ứng (ms)": "Counterparty wait (ms)",
+  "Số lần sửa": "Amendments",
+  "Số message": "Messages",
+  "Lệnh cha": "Parent order",
+  "Sửa": "Amend",
+  "Có thể gộp nhầm chuỗi": "Possible chain mismatch",
+  "{n} lệnh con, tổng khớp {qty}": "{n} child orders, total filled {qty}",
+  "Log không có message lệnh. Xem Thống kê để kiểm tra phiên.": "No order messages in the log. Open Statistics to inspect the session.",
+  "Chỉ lệnh cần chú ý": "Only orders needing attention",
+  "Tất cả": "All",
+  "{n} lệnh": "{n} orders",
+  "📋 Bảng lệnh": "📋 Orders",
+  "Mã lệnh, Symbol, tài khoản, số hiệu lệnh sàn": "Order ID, symbol, account, exchange order ID",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -6654,8 +6692,8 @@ const FixOrders = (() => {
     for (const [root, ids] of groups) {
       const sent = i => placements.has(msgs[i].type) && msgs[i].get("49") !== server;
       const own = ids.find(sent);
-      const first = own ?? ids.find(i => placements.has(msgs[i].type) || ["AI", "8"].includes(msgs[i].type))
-        ?? ids.find(i => changes.has(msgs[i].type) || msgs[i].type === "9");
+      const first = own ?? ids.find(i => placements.has(msgs[i].type) || msgs[i].type === "AI")
+        ?? ids.find(i => changes.has(msgs[i].type) || ["8", "9"].includes(msgs[i].type));
       if (first === undefined) continue;
       const src = msgs[first], side = src.get("54"), buy = side === "1";
       const report = venue && ["s", "t"].includes(src.type);
@@ -6670,7 +6708,7 @@ const FixOrders = (() => {
         status: missing ? "missing" : "pending", request: "", action: "", lastStatus: "",
         latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
       };
-      const execs = new Set(), requests = new Map();
+      const execs = new Set(), requests = new Map(), byId = new Map();
       let value = 0, priced = 0, change = null, start = null, end = null;
       for (const i of ids) {
         const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
@@ -6685,6 +6723,7 @@ const FixOrders = (() => {
           if (m.get("34")) requests.set(m.get("34"), m);
           if (changes.has(mt)) {
             change = m;
+            if (cl) byId.set(cl, m);
             row.action = ["G", "t"].includes(mt) ? "amend" : "cancel";
             if (row.action === "amend") row.amends++;
             row.request = "pending";
@@ -6704,7 +6743,8 @@ const FixOrders = (() => {
           continue;
         }
         const ref = requests.get(m.get("45"));
-        const matches = change && (!cl || cl === change.get("11"));
+        const target = cl ? byId.get(cl) : change;
+        const matches = change && target === change;
         const denied = venue && mt === "8" && ["9", "10", "C", "4"].includes(ord);
         const reject = mt === "3" || mt === "j";
         if (mt === "9" || denied || reject || (mt === "8" && (ord === "8" || (venue && exec === "8")))) {
@@ -6724,11 +6764,13 @@ const FixOrders = (() => {
           if (matches) row.request = "approval";
           continue;
         }
-        if (matches && exec === "5") {
-          row.orderQty = num(change.get("38")) ?? row.orderQty;
-          row.price = price(change) ?? row.price;
-          row.request = "";
+        if (target && exec === "5") {
+          row.orderQty = num(target.get("38")) ?? row.orderQty;
+          row.price = price(target) ?? row.price;
+          if (matches) row.request = "";
         }
+        const fill = FixStatus.isFill(dict, m);
+        if (fill && m.get("17") && execs.has(m.get("17"))) continue;
         const status = venue ? exchange.get(exec) : standard.get(ord);
         if (status) {
           row.status = status;
@@ -6736,9 +6778,8 @@ const FixOrders = (() => {
           if (status === "cancelled") row.request = "";
         }
         if (!venue) row.venueId = m.get("37") || row.venueId;
-        if (FixStatus.isFill(dict, m)) {
+        if (fill) {
           const id = m.get("17"), qty = num(m.get("32")), px = num(m.get("31"));
-          if (id && execs.has(id)) continue;
           if (id) execs.add(id);
           row.cumQty += qty;
           if (px !== null) { value += qty * px; priced += qty; }
@@ -9112,6 +9153,7 @@ const FixApp = (() => {
   function bind() {
     $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
     $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
+    $("tz").addEventListener("change", () => { if (FixModes.current() === "orders") FixOrdersView.render(); });
     $("dialect").addEventListener("change", () => parse());
     for (const id of ["tz", "type", "hideAdmin", "hideBc", "onlyBad", "onlyNotes", "order", "hideHdr"]) $(id).addEventListener("change", () => { S.limit = Timeline.PAGE_SIZE; refresh(); });
     for (const id of ["q", "cols"]) $(id).addEventListener("input", Dom.debounce(() => { S.limit = Timeline.PAGE_SIZE; refresh(); }, 200));

@@ -146,6 +146,7 @@ const FixApp = (() => {
   function bind() {
     $("src").addEventListener("input", Dom.debounce(() => parse(), 250));
     $("src").addEventListener("click", fromCaret); $("src").addEventListener("keyup", fromCaret);
+    $("tz").addEventListener("change", () => { if (FixModes.current() === "orders") FixOrdersView.render(); });
     $("dialect").addEventListener("change", () => parse());
     for (const id of ["tz", "type", "hideAdmin", "hideBc", "onlyBad", "onlyNotes", "order", "hideHdr"]) $(id).addEventListener("change", () => { S.limit = Timeline.PAGE_SIZE; refresh(); });
     for (const id of ["q", "cols"]) $(id).addEventListener("input", Dom.debounce(() => { S.limit = Timeline.PAGE_SIZE; refresh(); }, 200));

@@ -115,7 +115,7 @@ test("6. Logon resets sequence with at most one warning", () => {
   }
 });
 
-run("const Dom = { esc: String, debounce: f => f }, T = s => s", "message-timeline-table");
+run("const Dom = { esc: String, debounce: f => f }", "message-timeline-table");
 function mount(view, msgs) {
   const nodes = {};
   const root = { querySelector: id => nodes[id] ??= { addEventListener() {} } };
