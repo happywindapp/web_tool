@@ -1301,7 +1301,7 @@ body.recording .statusbar { box-shadow: inset 0 2px 0 #e5534b; }
   <h1><a class="app-title" href="one-editor.html" target="_blank" rel="noopener" title="Mở One Editor ở tab trình duyệt mới">One Editor</a></h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <button id="btnShare" title="Chép link chứa các tab đang mở (dữ liệu nằm sau dấu #, không gửi lên máy chủ)"><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg> Chia sẻ link</button>
-  <button id="btnOpenIn" title="Mở nội dung tab đang mở bằng tool khác (Data Workbench, FIX Parser, Diagram Editor, One Editor) ở tab trình duyệt mới — dữ liệu nằm sau dấu #, không gửi lên máy chủ" aria-haspopup="menu">↗ Mở bằng tool ▾</button>
+  <button id="btnOpenIn" title="Mở nội dung tab đang mở bằng tool khác (Data Workbench, FIX Parser, Điện MT (.fin), Diagram Editor, One Editor) ở tab trình duyệt mới — dữ liệu nằm sau dấu #, không gửi lên máy chủ" aria-haspopup="menu">↗ Mở bằng tool ▾</button>
   <label class="chk" title="Giao diện sáng / tối">Giao diện <select id="uiTheme"><option value="auto">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
   <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
   <button id="btnToolbar" title="Ẩn / hiện thanh công cụ" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#ic-wrench"/></svg> Công cụ</button>
@@ -3509,7 +3509,8 @@ I18n.add({
   "Bấm để cho phép đọc": "Click to allow reading",
   "Link cửa sổ mới đã hết hạn — mở lại từ menu Explorer của cửa sổ chính.": "This new-window link has expired — open it again from the Explorer menu of the main window.",
   "↗ Mở bằng tool ▾": "↗ Open in tool ▾", "Mở tab đang mở bằng {tool}": "Open the active tab in {tool}", "Mở “{name}” bằng…": "Open “{name}” in…",
-  "Mở nội dung tab đang mở bằng tool khác (Data Workbench, FIX Parser, Diagram Editor, One Editor) ở tab trình duyệt mới — dữ liệu nằm sau dấu #, không gửi lên máy chủ": "Open the active tab's content in another tool (Data Workbench, FIX Parser, Diagram Editor, One Editor) in a new browser tab — the data rides after the #, nothing is sent to a server",
+  "Mở nội dung tab đang mở bằng tool khác (Data Workbench, FIX Parser, Điện MT (.fin), Diagram Editor, One Editor) ở tab trình duyệt mới — dữ liệu nằm sau dấu #, không gửi lên máy chủ": "Open the active tab's content in another tool (Data Workbench, FIX Parser, MT .fin Message Workbench, Diagram Editor, One Editor) in a new browser tab — the data rides after the #, nothing is sent to a server",
+  "Điện MT (.fin)": "MT .fin Message Workbench",
   "Tab đang trống — không có gì để mở.": "The tab is empty — nothing to open.", "Cửa sổ mới": "New window", "Bảng CSV": "CSV table",
   "Tab quá lớn để chuyển qua link ({n} ký tự) — lưu thành file rồi mở trong {tool}.": "The tab is too large to pass through a link ({n} characters) — save it as a file and open it in {tool}.",
   "Đã mở “{name}” bằng {tool} ({hint}).": "Opened “{name}” in {tool} ({hint}).", "Không mở được: {msg}": "Could not open: {msg}",
@@ -28863,7 +28864,7 @@ function registerOneEditorCommands() {
   C("language", "Đổi ngôn ngữ của tab", null, () => $("langSel").focus(), hasDoc);
   C("share", "Chia sẻ link các tab đang mở", null, () => ShareLoader.share());
   SelectionActions.register(C);
-  for (const t of OpenInTool.TOOLS) C("openIn-" + t.id, () => T("Mở tab đang mở bằng {tool}", { tool: t.name }), null, () => OpenInTool.open(t.id), hasDoc);
+  for (const t of OpenInTool.TOOLS) C("openIn-" + t.id, () => T("Mở tab đang mở bằng {tool}", { tool: T(t.name) }), null, () => OpenInTool.open(t.id), hasDoc);
 }
 // Format / convert / compare commands (phase 2a). Alt+↑/↓ only act while comparing; otherwise CodeMirror moves the line.
 function registerFormatCompareCommands(C, doc, hasDoc) {
@@ -29309,9 +29310,50 @@ const ShareLoader = (() => {
 
   return { fromUrl, loadDemo, share, link, showQr };
 })();
+// SWIFT MT (.fin) pasted here ⇒ banner linking to the MT tool with the data in its #pako: payload {tab, mode, text}; tab guessed from the VSD BIC.
+const FinHandoff = (() => {
+  const MAX_URL = 2e6;
+  const TABS = [[/VSDSVN0[12]/g, "bond"], [/VSDSVN03/g, "carbon"], [/VSDCCP68/g, "ccp"]];
+  let seq = 0;
+
+  const isFin = text => /\{1:F[02]1/.test(text);
+  // Most frequent VSD BIC wins (Carbon 540/542 also go to VSDSVN01/02), tie ⇒ the earliest; none ⇒ bond.
+  function tabOf(text) {
+    let tab = "bond", best = 0, at = Infinity;
+    for (const [re, id] of TABS) {
+      const hits = [...text.matchAll(re)];
+      if (hits.length > best || (hits.length && hits.length === best && hits[0].index < at)) { best = hits.length; at = hits[0].index; tab = id; }
+    }
+    return tab;
+  }
+  // FIX lines stay in FIX Parser; the rest (EOLs kept) goes to the MT tool.
+  const finText = text => text.includes("8=FIX") ? text.split(/(?<=\n)/).filter(l => !l.includes("8=FIX")).join("") : text;
+
+  async function href(text) {
+    const fin = finText(text), tab = tabOf(fin), u = new URL("fin-message-workbench.html", location.href);
+    u.searchParams.set("tab", tab);
+    u.hash = await ShareCodec.encode({ tab, mode: "read", text: fin });
+    return u.href.length > MAX_URL ? null : u.href;
+  }
+
+  // The link gets its href once the payload is encoded (no href ⇒ not clickable meanwhile); a newer call wins.
+  async function render(el, text) {
+    const n = ++seq;
+    if (!isFin(text)) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div>${Dom.esc(T("Đây là điện MT (.fin)"))} — <a target="_blank" rel="noopener">${Dom.esc(T("Mở tool Điện MT"))}</a><span class="muted"></span></div>`;
+    let url = null, err = null;
+    try { url = await href(text); } catch (e) { err = e; console.error(e); }
+    if (n !== seq) return;
+    const a = el.querySelector("a"), why = el.querySelector("span");
+    a.href = url || "fin-message-workbench.html?tab=" + tabOf(finText(text));
+    if (!url) why.textContent = " " + (err ? T("(không mang được dữ liệu: {msg} — hãy dán lại trong tool)", { msg: err.message }) : T("(dữ liệu quá lớn để mang qua link — hãy mở file .fin trong tool)"));
+  }
+
+  return { render, isFin, tabOf, finText, href };
+})();
 // "↗ Mở bằng tool": the active tab's text (only the selection when there is one) opens in another web_tool page through that page's own #pako: share link (ADR #9), so nothing leaves the browser.
 const OpenInTool = (() => {
-  const TOOLS = [{ id: "workbench", name: "Data Workbench" }, { id: "fix", name: "FIX Parser" }, { id: "diagram", name: "Diagram Editor" }, { id: "oneEditor", name: "One Editor" }];
+  const TOOLS = [{ id: "workbench", name: "Data Workbench" }, { id: "fix", name: "FIX Parser" }, { id: "fin", name: "Điện MT (.fin)" }, { id: "diagram", name: "Diagram Editor" }, { id: "oneEditor", name: "One Editor" }];
   const WB_TAB = { CSV: "csv", TSV: "csv", CSS: "code", JavaScript: "code" };
   const WB_LABEL = { format: "Format JSON · XML · HTML", csv: "Bảng CSV", code: "Format CSS · JS" };
   const ENGINE = { Mermaid: "mermaid", PlantUML: "plantuml", D2: "d2", DBML: "dbml", Structurizr: "structurizr" };
@@ -29323,6 +29365,7 @@ const OpenInTool = (() => {
   function target(id, src) {
     if (id === "workbench") { const tab = WB_TAB[src.lang] || "format"; return { page: "data-workbench.html", search: "?tab=" + tab, payload: { tab, text: src.text }, hint: WB_LABEL[tab] }; }
     if (id === "fix") return { page: "fix-message-parser.html", search: "", payload: { text: src.text }, hint: "FIX 4.4" };
+    if (id === "fin") { const tab = FinHandoff.tabOf(src.text); return { page: "fin-message-workbench.html", search: "?tab=" + tab, payload: { tab, mode: "read", text: src.text }, hint: "SWIFT MT" }; }
     if (id === "diagram") { const tab = src.drawio ? "drawio" : ENGINE[src.lang] || "mermaid"; return { page: "diagram-editor.html", search: "?tab=" + tab, payload: { tab, code: src.text }, hint: ENGINE_LABEL[tab] }; }
     return { page: "one-editor.html", search: "", payload: ShareState.build([[{ name: src.name, lang: src.autoLang, text: src.text }], []], src.wrap, "", false, ""), hint: "Cửa sổ mới" };
   }
@@ -29357,9 +29400,9 @@ const OpenInTool = (() => {
     ShareCodec.encode(t.payload).then(hash => {
       const u = new URL(t.page + t.search, location.href);
       u.hash = hash;
-      if (u.href.length > MAX_URL) return fail(T("Tab quá lớn để chuyển qua link ({n} ký tự) — lưu thành file rồi mở trong {tool}.", { n: I18n.num(u.href.length), tool: tool.name }));
+      if (u.href.length > MAX_URL) return fail(T("Tab quá lớn để chuyển qua link ({n} ký tự) — lưu thành file rồi mở trong {tool}.", { n: I18n.num(u.href.length), tool: T(tool.name) }));
       w.location.replace(u.href);
-      StatusBar.msg(T("Đã mở “{name}” bằng {tool} ({hint}).", { name: src.name, tool: tool.name, hint: T(t.hint) }), "good");
+      StatusBar.msg(T("Đã mở “{name}” bằng {tool} ({hint}).", { name: src.name, tool: T(tool.name), hint: T(t.hint) }), "good");
     }, e => fail(T("Không mở được: {msg}", { msg: e.message })));
   }
 
@@ -29367,7 +29410,7 @@ const OpenInTool = (() => {
     const src = source();
     if (!src) return;
     const head = Object.assign(document.createElement("div"), { className: "menu-head", textContent: T("Mở “{name}” bằng…", { name: src.name }) });
-    TabMenu.show([head, ...TOOLS.map(t => TabMenu.entry(t.name, T(target(t.id, src).hint), () => open(t.id)))], x, y);
+    TabMenu.show([head, ...TOOLS.map(t => TabMenu.entry(T(t.name), T(target(t.id, src).hint), () => open(t.id)))], x, y);
   }
 
   const menu = btn => { const r = btn.getBoundingClientRect(); menuAt(r.left, r.bottom + 2); };

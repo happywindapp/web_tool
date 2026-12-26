@@ -58,7 +58,7 @@ const FixPanels = (() => {
 
   function renderTotals(el, msgs, vis, sess, dict, onOpenStats) {
     if (!el) return;
-    if (!vis.length) { el.hidden = true; el.innerHTML = ""; return; }
+    if (!vis.length && !sess?.events.length) { el.hidden = true; el.innerHTML = ""; return; }
     const t = FixSession.totals(msgs, vis, dict, sess?.copyOf), num = I18n.num;
     const modeLbl = t.mode === "fills" ? T("Khớp lệnh") : T("Đặt lệnh");
     const sessCount = sess ? sess.events.length : 0;
@@ -69,7 +69,7 @@ const FixPanels = (() => {
       if (t.buyQty) parts.push(`<span class="tot-buy">${esc(T("Mua"))} <b>${num(t.buyQty)}</b>${t.buyVal ? ` · ${num(Math.round(t.buyVal))}` : ""}</span>`);
       if (t.sellQty) parts.push(`<span class="tot-sell">${esc(T("Bán"))} <b>${num(t.sellQty)}</b>${t.sellVal ? ` · ${num(Math.round(t.sellVal))}` : ""}</span>`);
     }
-    if (sessCount) parts.push(`<button type="button" class="tot-sess" id="totSessBtn">🩺 ${esc(T("{n} cảnh báo phiên (Seq/ClOrdID)", { n: num(sessCount) }))}</button>`);
+    if (sessCount) parts.push(`<button type="button" class="tot-sess" id="totSessBtn">🩺 ${esc(T("{n} cảnh báo phiên", { n: num(sessCount) }))}</button>`);
     if (!parts.length) { el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     el.innerHTML = parts.join(`<span class="tot-sep">·</span>`);

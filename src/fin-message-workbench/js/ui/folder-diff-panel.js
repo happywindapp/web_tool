@@ -8,10 +8,10 @@ const FinFolderDiffPanel = (() => {
     "type+order": ["Ghép theo thứ tự", "fd-by-warn"],
   };
   const perTab = new Map();
-  let rootEl = null, curTab = "bond", onOpenPair = null, busy = false, lastScroll = 0;
+  let rootEl = null, curTab = "bond", onOpenPair = null, busy = false;
 
   const stateOf = tab => {
-    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null });
+    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
     return perTab.get(tab);
   };
   const st = () => stateOf(curTab);
@@ -78,7 +78,7 @@ const FinFolderDiffPanel = (() => {
     const key = side === "a" ? "A" : "B";
     s["name" + key] = name;
     s["files" + key] = files;
-    lastScroll = 0;
+    s.lastScroll = 0;
     const res = recompute();
     render();
     const count = res ? res.summary["total" + key] : 0;
@@ -231,7 +231,7 @@ const FinFolderDiffPanel = (() => {
 
     bindEvents();
     const wrap = rootEl.closest(".mode-pane");
-    if (wrap && lastScroll) wrap.scrollTop = lastScroll;
+    if (wrap) wrap.scrollTop = s.lastScroll || 0;
   }
 
   function bindEvents() {
@@ -262,7 +262,7 @@ const FinFolderDiffPanel = (() => {
       recompute(); render();
     };
     if (cs) cs.onclick = exportCsv;
-    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; lastScroll = 0; render(); };
+    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
 
     rootEl.onclick = e => {
       const k = e.target.closest("[data-fd-f]");
@@ -270,7 +270,7 @@ const FinFolderDiffPanel = (() => {
       const pairEl = e.target.closest("[data-fd-pair]");
       if (pairEl && st().result && onOpenPair) {
         const wrap = rootEl.closest(".mode-pane");
-        if (wrap) lastScroll = wrap.scrollTop;
+        if (wrap) st().lastScroll = wrap.scrollTop;
         const p = st().result.pairs[Number(pairEl.dataset.fdPair)];
         if (p) onOpenPair(p, st());
       }

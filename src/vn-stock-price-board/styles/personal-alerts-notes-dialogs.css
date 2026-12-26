@@ -6,6 +6,8 @@
   .tool-dlg .cbar { padding:10px 12px 0; }
   .tool-dlg input[type=text] { width:7em; } .tool-dlg input[type=number] { width:8em; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:inherit; }
   .tool-dlg tr[data-sym] { cursor:pointer; }
+  .al-list td, .al-log td { white-space:normal; text-align:left; } .al-list td:first-child { min-width:5.5em; } .al-list td.warn { color:var(--warn); } .al-list td:last-child { text-align:right; }
+  .al-log { margin:8px 12px; } .al-log summary { padding:4px 0; cursor:pointer; font-size:calc(12.5px * var(--ui-k, 1)); } .al-log button { margin-top:6px; }
   button.bell { min-height:0; padding:0 4px; border:0; background:none; font-size:calc(15px * var(--ui-k, 1)); vertical-align:2px; }
   .notes { display:grid; gap:6px; font-size:calc(12.5px * var(--ui-k, 1)); }
   .notes label { color:var(--muted); } .notes input { width:7em; padding:2px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; }

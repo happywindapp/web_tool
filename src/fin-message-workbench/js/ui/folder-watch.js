@@ -161,6 +161,7 @@ const FinFolderWatch = (() => {
   }
 
   function onFolderOpened(tab, joinedText, fileTimes, isRescan) {
+    if (enabled && tab !== watchTab) { syncUi(); return; }
     if (!isRescan) {
       if (enabled && watchTab === tab) stop();
       prevRawSet = new Set(app ? app.state().result.messages.map(m => m.raw) : []);

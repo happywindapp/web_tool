@@ -31,19 +31,26 @@ const ScreenView = (() => {
   let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0;
   const e = s => Dom.esc(s ?? "");
   const save = () => Prefs.set("scr", st);
+  const scopes = () => SCOPES.filter(x => x[0] !== "HNX30" || Universe.floors().includes("HNX"));
+  // A saved filter may name an exchange or basket that no longer has shares.
+  function fit() {
+    if (!Universe.floors().includes(st.c.ex)) st.c.ex = "";
+    if (!scopes().some(x => x[0] === st.tc.scope)) st.tc.scope = "fund";
+  }
 
   function form(lang) {
+    fit();
     const sec = Market.sectors(), opt = (v, l, cur) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`;
     const sectors = sec ? sec.levels[2].map(s => [s.code, lang === "en" && s.en ? s.en : s.vi]).sort((a, b) => a[1].localeCompare(b[1])) : [];
     const sigOpts = `<option value="">${e(T("Bất kỳ tín hiệu"))}</option>` + Object.entries(TechScreen.SIG_LABELS).map(([k, l]) => opt(k, T(l), st.tc.sig)).join("");
     return `<div class="cbar"><select data-scr="preset"><option value="">${e(T("Bộ lọc mẫu…"))}</option>${Object.entries(Mkt.PRESETS).map(([k, p]) => opt(k, T(p.label), "")).join("")}</select>`
-      + `<select data-scr="ex">${opt("", T("Mọi sàn"), st.c.ex)}${["HOSE", "HNX", "UPCOM"].map(x => opt(x, x, st.c.ex)).join("")}</select>`
+      + `<select data-scr="ex">${opt("", T("Mọi sàn"), st.c.ex)}${Universe.floors().map(x => opt(x, x, st.c.ex)).join("")}</select>`
       + `<select data-scr="sector">${opt("", T("Mọi ngành"), st.c.sector)}${sectors.map(([c, n]) => opt(c, n, st.c.sector)).join("")}</select>`
       + `<button data-scr="reset">${e(T("Xoá điều kiện"))}</button></div>`
       + `<div class="scr-form">${INPUTS.map(([k, l]) => `<label>${e(T(l))}<input type="number" step="any" data-scr-f="${k}" value="${e(st.c[k])}"></label>`).join("")}</div>`
       + `<div class="dsec"><b>${e(T("Lọc kỹ thuật (tuỳ chọn)"))}</b>`
       + `<select data-scr-t="preset"><option value="">${e(T("Mẫu kỹ thuật…"))}</option>${Object.entries(TechScreen.PRESETS).map(([k, p]) => opt(k, T(p.label), "")).join("")}</select>`
-      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${SCOPES.map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
+      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${scopes().map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
       + `<button class="main" data-scr="scanTech"${techProg ? " disabled" : ""}>🔍 ${e(T("Quét kỹ thuật"))}</button></div>`
       + `<div class="scr-form">`
       + `<label>${e(T("RSI từ"))}<input type="number" step="any" data-scr-t="rsiMin" value="${e(st.tc.rsiMin)}"></label>`
@@ -62,7 +69,7 @@ const ScreenView = (() => {
     if (st.tc.scope === "watch") syms = Watch.all();
     else if (st.tc.scope === "fund") {
       const sec = Market.sectors(), r = Market.ratios();
-      const base = Mkt.screen(last.map(q => Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || "")), st.c);
+      const base = Mkt.screen(last.map(q => ({ ...Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || ""), ex: Universe.floorOf(q) })), st.c);
       syms = base.sort((a, b) => (b.value || 0) - (a.value || 0)).slice(0, 200).map(x => x.sym);
     } else syms = await Feed.list(st.tc.scope).catch(() => []);
     syms = syms.slice(0, 200);
@@ -92,12 +99,13 @@ const ScreenView = (() => {
   // quotes: the market tab's live quotes; ratios may still be loading (then ratio criteria match nothing yet).
   function results(quotes) {
     if (quotes) last = quotes;
+    fit();
     const sec = Market.sectors(), r = Market.ratios(), p = Market.progress();
     const showTech = techMap.size > 0;
     const base = last.map(q => {
       const row = Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || "");
       const t = techMap.get(q.sym) || null;
-      return { ...row, tech: t, rsi: t?.rsi ?? null, volRatio: t?.volRatio ?? null, sigText: t?.signals?.slice(0, 2).map(s => T(TechScreen.SIG_LABELS[s.kind])).join(", ") || "" };
+      return { ...row, ex: Universe.floorOf(q), tech: t, rsi: t?.rsi ?? null, volRatio: t?.volRatio ?? null, sigText: t?.signals?.slice(0, 2).map(s => T(TechScreen.SIG_LABELS[s.kind])).join(", ") || "" };
     });
     let hit = Mkt.screen(base, st.c);
     if (TechScreen.hasCriteria(st.tc) && showTech) hit = TechScreen.filter(hit, st.tc);

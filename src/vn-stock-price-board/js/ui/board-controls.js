@@ -161,7 +161,7 @@ const Controls = (() => {
       if (e.target.id === "dStar" && S.sel) Watch.toggle(S.sel);
       if (e.target.id === "dReload" && S.sel) Board.loadTrades(S.sel);
       if (e.target.id === "dChart") ChartCtl.openDialog();
-      if (e.target.id === "dAlert" && S.sel) PersonalUI.openAlerts(S.sel);
+      if (e.target.id === "dAlert" && S.sel) AlertsUI.open(S.sel);
     });
     document.addEventListener("keydown", e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
@@ -189,13 +189,14 @@ const Controls = (() => {
     wire();
     MarketTabs.init();
     PersonalUI.init();
+    AlertsUI.init();
     CalDlg.init();
     Portfolio.init();
     CompareUI.init();
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
-    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else Board.draw(true); }, e => console.warn("start - load symbol directory fail", e));
+    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e));
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);
   }

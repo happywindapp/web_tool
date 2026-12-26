@@ -9647,6 +9647,7 @@ const FinFolderWatch = (() => {
   }
 
   function onFolderOpened(tab, joinedText, fileTimes, isRescan) {
+    if (enabled && tab !== watchTab) { syncUi(); return; }
     if (!isRescan) {
       if (enabled && watchTab === tab) stop();
       prevRawSet = new Set(app ? app.state().result.messages.map(m => m.raw) : []);
@@ -13321,10 +13322,10 @@ const FinFolderDiffPanel = (() => {
     "type+order": ["Ghép theo thứ tự", "fd-by-warn"],
   };
   const perTab = new Map();
-  let rootEl = null, curTab = "bond", onOpenPair = null, busy = false, lastScroll = 0;
+  let rootEl = null, curTab = "bond", onOpenPair = null, busy = false;
 
   const stateOf = tab => {
-    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null });
+    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
     return perTab.get(tab);
   };
   const st = () => stateOf(curTab);
@@ -13391,7 +13392,7 @@ const FinFolderDiffPanel = (() => {
     const key = side === "a" ? "A" : "B";
     s["name" + key] = name;
     s["files" + key] = files;
-    lastScroll = 0;
+    s.lastScroll = 0;
     const res = recompute();
     render();
     const count = res ? res.summary["total" + key] : 0;
@@ -13544,7 +13545,7 @@ const FinFolderDiffPanel = (() => {
 
     bindEvents();
     const wrap = rootEl.closest(".mode-pane");
-    if (wrap && lastScroll) wrap.scrollTop = lastScroll;
+    if (wrap) wrap.scrollTop = s.lastScroll || 0;
   }
 
   function bindEvents() {
@@ -13575,7 +13576,7 @@ const FinFolderDiffPanel = (() => {
       recompute(); render();
     };
     if (cs) cs.onclick = exportCsv;
-    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; lastScroll = 0; render(); };
+    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
 
     rootEl.onclick = e => {
       const k = e.target.closest("[data-fd-f]");
@@ -13583,7 +13584,7 @@ const FinFolderDiffPanel = (() => {
       const pairEl = e.target.closest("[data-fd-pair]");
       if (pairEl && st().result && onOpenPair) {
         const wrap = rootEl.closest(".mode-pane");
-        if (wrap) lastScroll = wrap.scrollTop;
+        if (wrap) st().lastScroll = wrap.scrollTop;
         const p = st().result.pairs[Number(pairEl.dataset.fdPair)];
         if (p) onOpenPair(p, st());
       }
@@ -13829,6 +13830,7 @@ const FinDiffMode = (() => {
   }
 
   function openPair(a, b, opts = {}) {
+    curTab = FinApp.state().tab || curTab;
     const s = st();
     s.a = typeof a === "string" ? a : "";
     s.b = typeof b === "string" ? b : "";
@@ -13856,6 +13858,7 @@ const FinDiffMode = (() => {
   }
 
   function mount(ctx) {
+    if (ctx.tab !== curTab) fromFolders = false;
     curTab = ctx.tab;
     if (!el) {
       el = ctx.el; tools = ctx.tools;
@@ -13886,11 +13889,13 @@ const FinDiffMode = (() => {
     s.b = typeof extra.b === "string" ? extra.b : "";
     s.idxA = 0; s.idxB = 0; s.filter = "all";
     s.ignoreTech = extra.ignoreTech === true;
+    s.ignoreKeys = typeof extra.ignoreKeys === "string" ? extra.ignoreKeys : "";
+    view = "pair";
+    fromFolders = false;
     if (mounted && $("dfA")) {
       $("dfA").value = s.a;
       $("dfB").value = s.b;
-      syncToolbarState();
-      renderResult();
+      applyView();
     }
   }
 

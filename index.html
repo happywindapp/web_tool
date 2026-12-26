@@ -333,7 +333,7 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
   <a class="card" href="tools/fix-message-parser.html">
     <div class="card-head"><span class="mark" aria-hidden="true">35=8</span><h2>FIX Parser</h2></div>
     <div class="card-body">
-      <p>Đọc message FIX, xem bảng lệnh và kiểm tra vòng đời lệnh.</p>
+      <p>Đọc FIX, xem bảng lệnh, kiểm tra vòng đời lệnh và khám phiên.</p>
       <ul class="topics">
         <li>Báo chỗ thiếu hoặc sai</li>
         <li>Lọc và xuất file</li>
@@ -347,10 +347,10 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
     <div class="card-body">
       <p>Đọc, kiểm lỗi và tạo điện SWIFT MT của VSD.</p>
       <ul class="topics">
-        <li>Giải thích từng field, chuỗi điện</li>
-        <li>Tạo điện mẫu để test UAT</li>
+        <li>Giải thích, đối soát giá trị, chép/in diễn giải</li>
+        <li>Kịch bản UAT, tự quét và so sánh 2 thư mục</li>
       </ul>
-      <div class="chips"><span>Bond</span><span>Carbon</span><span>CCP</span><span>MT518</span><span>ACK/NAK</span></div>
+      <div class="chips"><span>Bond</span><span>Carbon</span><span>CCP CSV</span><span>UAT</span><span>ACK/NAK</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -507,13 +507,13 @@ const HOME_EN = {
   "Ký quỹ · trái phiếu": "Margin · bonds",
   "Định giá cổ phiếu · rủi ro": "Stock valuation · risk",
   "Phân tích kỹ thuật": "Technical analysis",
-  "Đọc message FIX, xem bảng lệnh và kiểm tra vòng đời lệnh.": "Read FIX messages, view orders and check order lifecycles.",
+  "Đọc FIX, xem bảng lệnh, kiểm tra vòng đời lệnh và khám phiên.": "Read FIX, view orders, check order lifecycles and diagnose sessions.",
   "Báo chỗ thiếu hoặc sai": "Flags what is missing or wrong",
   "Lọc và xuất file": "Filter and export",
   "Điện MT (.fin)": "MT messages (.fin)",
   "Đọc, kiểm lỗi và tạo điện SWIFT MT của VSD.": "Read, check and compose VSD SWIFT MT messages.",
-  "Giải thích từng field, chuỗi điện": "Explains every field and message chain",
-  "Tạo điện mẫu để test UAT": "Composes sample messages for UAT tests",
+  "Giải thích, đối soát giá trị, chép/in diễn giải": "Explains fields, reconciles values, copy/print docs",
+  "Kịch bản UAT, tự quét và so sánh 2 thư mục": "UAT scenarios, folder watch and 2-folder diff",
   "Xử lý dữ liệu nhiều định dạng.": "Work with data in many formats.",
   "Kiểm tra và tự sửa lỗi": "Check and auto-fix errors",
   "Đổi qua lại giữa các định dạng": "Convert between formats",
@@ -668,7 +668,7 @@ const TOOL_CARDS = {
   "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc ky quy trai phieu dinh gia", demo: "ato-hose" },
   "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message", demo: "bcgd" },
-  "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 fin iso15022 uat", demo: "bond-chain", since: "2026-12-22" },
+  "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
   "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv format validate convert diff", demo: "json" },
   "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", demo: "flowchart" },
 };
@@ -694,6 +694,7 @@ const FEATURES_OTHER = {
     ["?tab=code", "Làm đẹp hoặc nén CSS, JavaScript, SQL", "Format or minify CSS, JavaScript, SQL", "beautify minify format code", "css"],
   ],
   "fix-message-parser": [
+    ["?mode=stats", "Khám phiên FIX, im lặng và vòng lặp Logon", "FIX session diagnosis, silence and Logon loops", "heartbeat testrequest resendrequest seqnum 369 clock skew lech dong ho", "session-bad"],
     ["?mode=stats", "Kiểm vòng đời lệnh FIX, khớp trùng và khớp sau huỷ", "Check FIX order lifecycle, duplicate fills and fills after cancellation", "execid cumqty overfill sai mua ban", "order-bad"],
     ["", "Đọc message và log FIX thành bảng", "Read FIX messages and logs as a table", "fix 4.4 35=d 35=8 tag soh parser execution report", "order"],
     ["?demo=broken", "Kiểm BodyLength, CheckSum, tag thiếu trong FIX", "Check BodyLength, CheckSum and missing tags in FIX", "checksum validate kiem tra kieu gia tri tag 9 10 loi reject", "broken"],
@@ -711,7 +712,12 @@ const FEATURES_OTHER = {
     ["?tab=ccp", "Đọc điện ký quỹ CCP: MT903, MT910, MT900", "Read CCP margin messages: MT903, MT910, MT900", "margin bu tru nop rut ky quy", "ccp-chain"],
     ["?tab=bond&mode=compose", "Tạo điện MT để test UAT", "Compose MT messages for UAT tests", "mt540 mt541 mt542 mt543 ack nak soan dien mo phong simulator"],
     ["?mode=reconcile", "Đối soát điện gửi đi và điện VSD trả về", "Reconcile sent messages with VSD replies", "doi soat reconcile thieu ack settlement"],
+    ["?tab=bond&mode=reconcile&demo=bond-mismatch", "Đối soát giá trị giữa MT518 và MT544/546", "Reconcile field values between MT518 and MT544/546", "lech gia tri value reconciliation so luong tai khoan", "bond-mismatch"],
+    ["?tab=ccp&mode=reconcile&demo=ccp-margin-csv", "Đối soát ký quỹ CCP kèm file CSV 903/913", "Reconcile CCP margin messages with 903/913 CSV files", "ky quy ccp csv 903 913 911 910 900 bang ngay", "ccp-margin-csv"],
+    ["?tab=bond&mode=compose&view=scenario", "Sinh kịch bản UAT cả luồng và tải file zip", "Generate full UAT message scenarios as a zip archive", "kich ban uat zip luong dien send receive"],
     ["?mode=diff", "So sánh hai điện MT", "Compare two MT messages", "diff compare field", "bond-diff"],
+    ["?mode=diff&view=folders", "So sánh 2 thư mục điện MT (kiểm hồi quy)", "Compare two folders of MT messages (regression check)", "so sanh thu muc regression zip diff"],
+    ["?tab=bond", "Chép Markdown hoặc in A4 PDF bản diễn giải 1 điện", "Copy Markdown or print A4 PDF explanation of a message", "in pdf print markdown dien giai giai thich"],
     ["?mode=stats", "Thống kê điện theo loại, lỗi, ngày", "Count messages by type, error and day", "stats thong ke"],
     ["?mode=ref", "Tra mã lỗi NAK, field và loại điện MT", "Look up NAK codes, fields and MT types", "nak 405 tag tu dien reference tra cuu"],
     ["?mode=ref", "Đổi tiếng Việt sang telex SWIFT và ngược lại", "Convert Vietnamese to SWIFT telex and back", "telex dau tieng viet swift x"],

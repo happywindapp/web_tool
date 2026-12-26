@@ -7,7 +7,7 @@ const TOOL_CARDS = {
   "securities-exam-calculator": { cat: "fin", net: "off", kw: "giai bai tap khop lenh thi chung chi hanh nghe ato atc ky quy trai phieu dinh gia", demo: "ato-hose" },
   "vn-securities-calculator": { cat: "fin", net: "off", kw: "phai sinh lai lo ky quy co phieu trai phieu tpcp tpdn tprl wac gdkhq vn30f vgb cw etf inav xirr repo phi thue", demo: "bond-tpcp-price", since: "2026-12-23" },
   "fix-message-parser": { cat: "dev", net: "off", kw: "fix 4.4 35=d 35=8 quickfix hnx tag message", demo: "bcgd" },
-  "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 fin iso15022 uat", demo: "bond-chain", since: "2026-12-22" },
+  "fin-message-workbench": { cat: "dev", net: "off", kw: "swift mt vsd mt543 mt545 mt598 mt903 mt913 csv fin iso15022 uat zip diff folder watch print markdown", demo: "bond-chain", since: "2026-12-22" },
   "data-workbench": { cat: "dev", net: "off", kw: "json xml html csv format validate convert diff", demo: "json" },
   "diagram-editor": { cat: "dev", net: "part", kw: "mermaid plantuml drawio draw.io dbml d2 structurizr uml erd flowchart", demo: "flowchart" },
 };

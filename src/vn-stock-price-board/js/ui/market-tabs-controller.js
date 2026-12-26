@@ -86,5 +86,5 @@ const MarketTabs = (() => {
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
 
-  return { init, show, render, is, own: t => Object.hasOwn(OWN, t), symbols };
+  return { init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), symbols };
 })();

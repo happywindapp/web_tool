@@ -421,6 +421,8 @@
   .tool-dlg .cbar { padding:10px 12px 0; }
   .tool-dlg input[type=text] { width:7em; } .tool-dlg input[type=number] { width:8em; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--btn); color:var(--ink); font:inherit; }
   .tool-dlg tr[data-sym] { cursor:pointer; }
+  .al-list td, .al-log td { white-space:normal; text-align:left; } .al-list td:first-child { min-width:5.5em; } .al-list td.warn { color:var(--warn); } .al-list td:last-child { text-align:right; }
+  .al-log { margin:8px 12px; } .al-log summary { padding:4px 0; cursor:pointer; font-size:calc(12.5px * var(--ui-k, 1)); } .al-log button { margin-top:6px; }
   button.bell { min-height:0; padding:0 4px; border:0; background:none; font-size:calc(15px * var(--ui-k, 1)); vertical-align:2px; }
   .notes { display:grid; gap:6px; font-size:calc(12.5px * var(--ui-k, 1)); }
   .notes label { color:var(--muted); } .notes input { width:7em; padding:2px 6px; border:1px solid var(--line); border-radius:4px; background:var(--btn); color:var(--ink); font:inherit; }
@@ -1043,14 +1045,12 @@ I18n.add({
   "★ Thêm tất cả vào danh mục": "★ Add all to watchlist", "Trung vị ngành": "Sector median", "So sánh cùng ngành: {s} ({n} mã)": "Peers: {s} ({n} tickers)", "bo-loc": "screener",
   // phase 3: personal tools
   "Của bạn": "Yours", "Mục tiêu": "Target", "Còn": "To target", "✔ Đã lưu ghi chú.": "✔ Note saved.",
-  "Giá ≥": "Price ≥", "Giá ≤": "Price ≤", "Tăng ≥ (%)": "Up ≥ (%)", "Giảm ≥ (%)": "Down ≥ (%)", "Bật thông báo trình duyệt": "Enable browser notifications",
+  "Bật thông báo trình duyệt": "Enable browser notifications",
   "Đã báo hôm nay": "Fired today", "Đang chờ": "Waiting", "Cảnh báo giá": "Price alerts", "Thêm": "Add", "Xoá": "Delete", "Giá trị": "Value",
-  "Giá tính bằng nghìn đồng. Chỉ báo khi trang này đang mở; mỗi cảnh báo báo tối đa 1 lần mỗi ngày; lưu trong trình duyệt này.": "Prices in thousand VND. Alerts only fire while this page is open, at most once a day each; stored in this browser.",
   "Chưa có cảnh báo nào.": "No alerts yet.",
-  "🔔 {s}: {c} — giá {p} ({pct})": "🔔 {s}: {c} — price {p} ({pct})",
   "Ghi chú & giá mục tiêu của bạn": "Your notes & target price", "Giá mục tiêu (nghìn đồng)": "Target price (thousand VND)", "Lưu ghi chú": "Save note",
   "Luận điểm đầu tư, điều kiện mua/bán… (lưu trong trình duyệt này)": "Investment thesis, buy/sell conditions… (stored in this browser)",
-  "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99).": "Enter a listed ticker (not an index) and a valid value for the alert (MA period 2–250, RSI level 1–99).", "Cảnh báo": "Alerts",
+  "Cảnh báo": "Alerts",
   "Thêm {n} mã vào danh mục ★?": "Add {n} tickers to the ★ watchlist?", "So sánh": "Compare",
   "So sánh tối đa 5 mã hoặc chỉ số, cách nhau bằng dấu phẩy (thang % thay đổi)": "Compare up to 5 tickers or indices, comma-separated (% change scale)",
   "🔔 Cảnh báo": "🔔 Alerts", "📅 Lịch sự kiện": "📅 Event calendar", "Cảnh báo giá cho các mã (lưu trong trình duyệt này)": "Price alerts for tickers (stored in this browser)",
@@ -1458,7 +1458,7 @@ I18n.add({
     "Cell = average gain / loss N sessions after the close on the signal day · % = share of times price moved the signal's way (green ≥ 60%, red ≤ 40%, needs ≥ 5 times). Before fees and taxes; the past does not guarantee the future.",
   "Không có giao cắt nào trong giai đoạn này.": "No crosses in this period.",
 
-  "Cảnh báo giá & tín hiệu kỹ thuật": "Price & technical-signal alerts", "Tín hiệu kỹ thuật (nến ngày)": "Technical signals (daily candles)",
+  "Tín hiệu kỹ thuật (nến ngày)": "Technical signals (daily candles)",
   "Giá cắt lên MA {v}": "Price crosses above MA {v}", "Giá cắt xuống MA {v}": "Price crosses below MA {v}", "RSI 14 vượt lên {v}": "RSI 14 rises above {v}", "RSI 14 xuống dưới {v}": "RSI 14 falls below {v}",
   "MACD cắt lên đường tín hiệu": "MACD crosses above its signal line", "MACD cắt xuống đường tín hiệu": "MACD crosses below its signal line",
   "Giá vào vùng mua hôm nay (tab Khuyến nghị)": "Price enters today's buy zone (Recommendations tab)", "Giá thủng dừng lỗ trung hạn (tab Khuyến nghị)": "Price breaks the medium-term stop (Recommendations tab)",
@@ -1879,6 +1879,23 @@ I18n.add({
   "Biểu đồ độ rộng VN100; số liệu có trong bảng bên dưới": "VN100 breadth chart; the table below has the figures", "Ngày giao dịch": "Session", "Bảng số liệu ({n} phiên)": "Data table ({n} sessions)",
   "Không tải được {n} mã, tỷ lệ tính trên {m} mã còn lại.": "{n} tickers could not be loaded; percentages use the other {m}.",
   "Tỷ lệ cao nghĩa là nhiều mã cùng tăng, không chỉ vài mã vốn hoá lớn kéo chỉ số. Dùng danh sách VN100 hiện tại cho cả quá khứ nên số liệu cũ có thể đẹp hơn thực tế (survivorship bias).": "A high share means many tickers are rising, not just a few large caps pulling the index. Today's VN100 list is used for the past too, so older figures may look better than they were (survivorship bias).",
+});
+// English translations for the alerts dialog: volume, trailing, position and ex-date alerts, log.
+I18n.add({
+  "Khối lượng & quyền": "Volume & rights", "Vị thế của bạn": "Your positions", "Mọi mã đang nắm": "All holdings",
+  "Giá ≥ {v}": "Price ≥ {v}", "Giá ≤ {v}": "Price ≤ {v}", "Tăng ≥ {v}%": "Up ≥ {v}%", "Giảm ≥ {v}%": "Down ≥ {v}%", "Giá chạm trần": "Price hits the ceiling", "Giá chạm sàn": "Price hits the floor",
+  "Giảm ≥ {v}% từ đỉnh kể từ ngày đặt": "Down ≥ {v}% from the high since set", "KL hôm nay ≥ {v} lần TB 20 phiên": "Today's volume ≥ {v}× 20-session average",
+  "Còn ≤ {v} phiên tới ngày GDKHQ": "≤ {v} sessions to the ex-date", "Vị thế lỗ ≥ {v}%": "Position loss ≥ {v}%", "Vị thế lãi ≥ {v}%": "Position gain ≥ {v}%",
+  "Còn {n} phiên tới ngày GDKHQ {d}": "{n} session(s) to the ex-date {d}", "Hôm nay là ngày GDKHQ": "Today is the ex-date",
+  "Đã báo hôm nay: {s}": "Fired today: {s}", "Chưa có vị thế — tạm nghỉ": "No position — idle",
+  "Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼": "Paused for {s}: a corporate action is waiting for you in 💼", "Chưa tải được dữ liệu ({s}), sẽ thử lại": "Data not loaded ({s}), will retry",
+  "Nhật ký ({n} lần báo gần nhất)": "Log (last {n} alerts)", "Xoá nhật ký": "Clear log",
+  "Giá tính bằng nghìn đồng. Chỉ báo khi trang này đang mở; mỗi cảnh báo báo tối đa 1 lần mỗi ngày cho mỗi mã; lưu trong trình duyệt này.": "Prices in thousand VND. Alerts work only while this page is open; each alert fires at most once a day per ticker; stored in this browser.",
+  "Khối lượng: cộng dồn từ đầu phiên, so với trung bình cả phiên nên thường báo muộn trong ngày. Giảm từ đỉnh: đỉnh tính từ ngày đặt, đã điều chỉnh theo quyền. Lãi/lỗ vị thế: tạm dừng ở mã có sự kiện quyền chưa ghi vào sổ.":
+    "Volume: counted from the open and compared with full-session averages, so it usually fires late in the day. Down from high: the high is counted from the day you set it, adjusted for corporate actions. Position gain/loss: paused for tickers with a corporate action not yet recorded in the ledger.",
+  "{s}: {c} — giá {p} ({pct})": "{s}: {c} — price {p} ({pct})", "… và {n} cảnh báo khác (xem nhật ký trong 🔔)": "… and {n} more (see the log in 🔔)", "{n} cảnh báo": "{n} alerts",
+  "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99, số phiên 1–30, KL gấp 0,5–100 lần).":
+    "Enter a listed ticker (not an index) and a valid value for the alert (MA period 2–250, RSI level 1–99, sessions 1–30, volume 0.5–100×).",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -5196,16 +5213,21 @@ const TechScreen = (() => {
 
   return { snapshot, filter, hasCriteria, SIG_LABELS, PRESETS, LOOKBACK };
 })();
-// Pure: price-alert rules (price ≥ / ≤, day change ≥ +x % / ≤ −x %), technical-signal rules (MA / RSI / MACD crosses, trade-plan zones) and own-target upside.
+// Pure: price-alert rules (price ≥ / ≤, day change ≥ +x % / ≤ −x %), technical-signal rules (MA / RSI / MACD crosses, trade-plan zones), volume / trailing / position / ex-date rules and own-target upside.
 const AlertRule = (() => {
   const PRICE = ["above", "below", "pctUp", "pctDown"], SIGNAL = ["maUp", "maDown", "rsiUp", "rsiDown", "macdUp", "macdDown", "planBuy", "planStop"];
-  const TYPES = [...PRICE, ...SIGNAL];
+  const SMART = ["ceilHit", "floorHit", "volSpike", "trail", "posLoss", "posGain", "exDate"];
+  const TYPES = [...PRICE, ...SIGNAL, ...SMART];
+  // Pseudo ticker "every holding"; a fixed price makes no sense across tickers.
+  const HELD = "*POS", isWide = a => a.sym === HELD;
+  const cents = x => Math.round(x * 100), EPS = 1e-9;
   const isSignal = t => SIGNAL.includes(t);
-  const range = { maUp: [2, 250], maDown: [2, 250], rsiUp: [1, 99], rsiDown: [1, 99] };
+  const range = { maUp: [2, 250], maDown: [2, 250], rsiUp: [1, 99], rsiDown: [1, 99], volSpike: [0.5, 100], trail: [0.5, 90], posLoss: [0.5, 100], posGain: [0.5, 10000], exDate: [1, 30] };
   function valid(a) {
     if (!a || !TYPES.includes(a.type) || !Number.isFinite(+a.value) || typeof a.sym !== "string") return false;
+    if (isWide(a) && (a.type === "above" || a.type === "below")) return false;
     const r = range[a.type];
-    return !r || (+a.value >= r[0] && +a.value <= r[1] && (!a.type.startsWith("ma") || Number.isInteger(+a.value)));
+    return !r || (+a.value >= r[0] && +a.value <= r[1] && (!(a.type.startsWith("ma") || a.type === "exDate") || Number.isInteger(+a.value)));
   }
 
   // Signals compare yesterday's close with the live price: s = SignalState.of(…) for the ticker (null until its daily bars are loaded).
@@ -5222,10 +5244,24 @@ const AlertRule = (() => {
     return !!s.plan && p < s.plan.stop;
   }
 
-  // q: board quote (last / pct). No trade yet → never fires.
+  // x: what AlertCtx knows about the ticker — { avgVol (shares), peak, pnlPct, exDays } — null while unknown or paused.
+  function smartHit(a, q, x) {
+    const v = +a.value, known = k => Number.isFinite(x?.[k]);
+    if (a.type === "ceilHit") return q.ceil > 0 && cents(q.last) >= cents(q.ceil);
+    if (a.type === "floorHit") return q.floor > 0 && cents(q.last) <= cents(q.floor);
+    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * 10 >= v * x.avgVol;
+    if (a.type === "trail") return known("peak") && q.last <= x.peak * (1 - v / 100) + EPS;
+    if (a.type === "posLoss") return known("pnlPct") && x.pnlPct <= -v + EPS;
+    return known("pnlPct") && x.pnlPct >= v - EPS;
+  }
+
+  // q: board quote (last / pct). No trade yet → never fires, except the ex-date reminder.
   function hit(a, q, sig) {
-    if (!valid(a) || !q || !q.last) return false;
+    if (!valid(a) || !q) return false;
+    if (a.type === "exDate") return Number.isFinite(sig?.exDays) && sig.exDays >= 0 && sig.exDays <= +a.value;
+    if (!q.last) return false;
     if (isSignal(a.type)) return signalHit(a, q, sig);
+    if (SMART.includes(a.type)) return smartHit(a, q, sig);
     const v = +a.value;
     if (a.type === "above") return q.last >= v;
     if (a.type === "below") return q.last <= v;
@@ -5233,21 +5269,69 @@ const AlertRule = (() => {
     return q.pct <= -Math.abs(v);
   }
 
-  // Alerts that fire now and have not fired on this Vietnam date yet → marks them fired (returns new objects, input untouched).
-  function check(list, quotes, day, sigOf = () => null) {
+  // fired: "yyyymmdd", or { ticker: "yyyymmdd" } for an alert on every holding.
+  const firedOn = (a, sym) => (typeof a.fired === "object" ? a.fired?.[sym] : a.fired) || "";
+
+  // Alerts that fire now and have not fired on this Vietnam date yet → marks them fired (returns new objects, input untouched). ctxOf(alert, sym, quote) → signal state or smartHit's x.
+  function check(list, quotes, day, ctxOf = () => null, held = []) {
     const hits = [], next = list.map(a => {
-      const q = quotes.get(a.sym);
-      if (a.fired === day || !hit(a, q, isSignal(a.type) && q ? sigOf(a.sym, q) : null)) return a;
-      const b = { ...a, fired: day };
-      hits.push(b);
-      return b;
+      const now = (isWide(a) ? held : [a.sym]).filter(s => {
+        const q = quotes.get(s);
+        if (!q || firedOn(a, s) === day) return false;
+        const x = PRICE.includes(a.type) ? null : ctxOf(a, s, q);
+        if (!hit(a, q, x)) return false;
+        hits.push({ ...a, sym: s, fired: day, ...(x?.exDate ? { exDate: x.exDate, exDays: x.exDays } : {}) });
+        return true;
+      });
+      if (!now.length) return a;
+      if (!isWide(a)) return { ...a, fired: day };
+      const kept = typeof a.fired === "object" ? Object.entries(a.fired).filter(([, d]) => d === day) : [];
+      return { ...a, fired: Object.fromEntries([...kept, ...now.map(s => [s, day])]) };
     });
     return { list: next, hits };
   }
 
   const upside = (target, price) => target > 0 && price > 0 ? (target / price - 1) * 100 : null;
 
-  return { TYPES, PRICE, SIGNAL, isSignal, valid, hit, check, upside };
+  return { TYPES, PRICE, SIGNAL, SMART, HELD, isSignal, isWide, firedOn, valid, hit, check, upside };
+})();
+// Pure inputs of the volume, trailing-stop and ex-date alerts, from completed daily bars, ledger rows and event-calendar rows.
+const AlertMath = (() => {
+  const SESSIONS = 20;
+  const iso = b => new Date(b.time * 1000).toISOString().slice(0, 10);
+
+  // Average shares per session over the last 20 completed sessions; null when there are fewer.
+  function avgVolume(done) {
+    if (done.length < SESSIONS) return null;
+    return done.slice(-SESSIONS).reduce((s, b) => s + b.volume, 0) / SESSIONS;
+  }
+
+  // Highest price since `since`. The first day counts from its close (seen = highest price watched live): its earlier high came before the alert.
+  function peak(done, since, today, q, seen = 0) {
+    const live = since >= today ? Math.max(seen, q.last) : Math.max(q.high || 0, q.last);
+    if (since >= today) return live;
+    const past = done.filter(b => iso(b) >= since);
+    if (!past.length) return null;
+    // On an ex-date HOSE's reference is the adjusted close; bars loaded before VNDirect adjusted them are scaled to it.
+    const last = done[done.length - 1].close, k = q.ex === "HOSE" && q.ref > 0 && q.ref < last * 0.995 ? q.ref / last : 1;
+    return Math.max(live, k * Math.max(...past.map(b => iso(b) === since ? b.close : b.high)));
+  }
+
+  // Date the current holding was opened (last time the quantity left zero); "" when unknown. rows: Ledger.replay(…)[sym].rows.
+  function openedOn(rows, entries) {
+    let id = "", qty = 0;
+    for (const r of rows) { if (!qty && r.qty > 0) id = r.id; qty = r.qty; }
+    return entries.find(e => e.id === id)?.date || "";
+  }
+
+  // CalRows rows → Map ticker → { date, days } of its nearest ex-date from today on (0 = today).
+  function exDates(rows, today) {
+    const out = new Map();
+    for (const r of rows) if (r.buyBy && r.date >= today && !(out.get(r.sym)?.date <= r.date)) out.set(r.sym, { date: r.date, days: TradingDays.countTradingDays(today, r.date) });
+    return out;
+  }
+
+  return { avgVolume, peak, openedOn, exDates };
 })();
 // Pure watchlist file format: export JSON (tickers + their notes / alerts, plus the whole trade ledger) and import from that JSON, plain text or CSV.
 const WatchFile = (() => {
@@ -5258,7 +5342,8 @@ const WatchFile = (() => {
     const set = new Set(watch);
     const out = { app: APP, version: VERSION, exported: now.toISOString(), watch,
       notes: Object.fromEntries(Object.entries(notes).filter(([s]) => set.has(s))),
-      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
+      // "*POS" = an alert on every holding.
+      alerts: alerts.filter(a => set.has(a.sym) || a.sym === "*POS").map(({ sym, type, value, since }) => ({ sym, type, value, ...(since ? { since } : {}) })) };
     const pos = Object.fromEntries(Object.entries(positions).filter(([s]) => set.has(s)));
     if (Object.keys(pos).length) out.positions = pos;
     if (ledger.length) out.ledger = ledger;
@@ -5359,6 +5444,8 @@ const Universe = (() => {
   const ofType = t => [...map].filter(([, e]) => e.type === t).map(([s]) => s).sort();
   const has = sym => map.has(sym);
   const exchange = sym => map.get(sym)?.ex || "";
+  // Quotes and VNDirect rows name the exchange of their own day; views filter by today's.
+  const floorOf = q => exchange(q.sym) || q.ex;
   const ready = () => map.size > 0;
   // Exchanges that still list shares: HNX shares moved to HOSE on 2026-12-28.
   const floors = () => { const used = new Set([...map.values()].filter(e => e.type === "S").map(e => e.ex)); return ["HOSE", "HNX", "UPCOM"].filter(f => !used.size || used.has(f)); };
@@ -5379,7 +5466,7 @@ const Universe = (() => {
     return [...exact, ...pre, ...symIn, ...nameIn].slice(0, limit);
   }
 
-  return { load, name, ofType, has, exchange, floors, ready, search };
+  return { load, name, ofType, has, exchange, floorOf, floors, ready, search };
 })();
 // OHLC history from VNDirect dchart (public, CORS *): stocks + indices, daily since 2013, 1–60 min since ~2021 (sparse beyond a few months).
 const History = (() => {
@@ -5548,9 +5635,10 @@ const IndexData = (() => {
 
   return { refresh, get: n => st[n] || {} };
 })();
-// Daily bars of the tickers that have technical-signal alerts (VNDirect dchart), loaded once per Vietnam date in the background; state() adds the live price.
+// Daily bars of the tickers that have technical-signal, volume or trailing alerts (VNDirect dchart), loaded once per Vietnam date in the background; state() adds the live price.
 const SignalBars = (() => {
-  const RETRY = 5 * 60e3, cache = new Map(), busy = new Set();
+  const RETRY = 5 * 60e3, PARALLEL = 6, cache = new Map(), busy = new Set();
+  let queue = [];
 
   async function loadOne(sym, day) {
     busy.add(sym);
@@ -5560,23 +5648,88 @@ const SignalBars = (() => {
     } catch (err) {
       console.warn("SignalBars.loadOne - get daily bars fail", sym, err);
       cache.set(sym, { day, at: Date.now(), done: [], failed: true });
-    } finally { busy.delete(sym); }
+    } finally { busy.delete(sym); pump(); }
   }
+  function pump() { while (queue.length && busy.size < PARALLEL) loadOne(queue.shift(), QuoteModel.vnDate()); }
 
   // Completed bars only change with the date; a failed load is retried every 5 min (refresh runs on every poll).
   function refresh(syms) {
     const day = QuoteModel.vnDate();
-    for (const s of syms) { const c = cache.get(s); if (!busy.has(s) && (!c || c.day !== day || (c.failed && Date.now() - c.at > RETRY))) loadOne(s, day); }
+    queue = syms.filter(s => { const c = cache.get(s); return !busy.has(s) && (!c || c.day !== day || (c.failed && Date.now() - c.at > RETRY)); });
+    pump();
   }
+  const fresh = sym => { const c = cache.get(sym); return c && !c.failed && c.day === QuoteModel.vnDate() ? c : null; };
+  const failed = sym => !!cache.get(sym)?.failed;
 
   function state(sym, q) {
-    const c = cache.get(sym);
-    if (!c || c.failed || c.day !== QuoteModel.vnDate()) return null;
+    const c = fresh(sym);
+    if (!c) return null;
     if (c.plan === undefined) c.plan = SignalState.plan(c.done, q.ex);
     return SignalState.of(c.done, c.plan, q.last);
   }
 
-  return { refresh, state };
+  return { refresh, state, failed, bars: sym => fresh(sym)?.done || null };
+})();
+// Live inputs of an alert (daily bars, position P&L, ex-dates): loads what the active alerts need, answers null while something is unknown.
+const AlertCtx = (() => {
+  const BARS = new Set(["volSpike", "trail"]), POS = new Set(["posLoss", "posGain"]), RETRY = 5 * 60e3, AHEAD = 60;
+  // High since the alert was set, for its first day only; lost on reload.
+  const seen = new Map();
+  let ex = { day: "", at: 0, map: null, failed: false }, busy = false;
+
+  async function loadEx(today) {
+    busy = true;
+    try {
+      const to = new Date(Date.parse(today) + AHEAD * 864e5).toISOString().slice(0, 10), r = await Finfo.eventsBetween(today, to, "VN");
+      if (r.total > r.data.length) console.warn("AlertCtx.loadEx - events truncated", r.total, r.data.length);
+      ex = { day: today, at: Date.now(), map: AlertMath.exDates(CalRows.build(r.data), today), failed: false };
+    } catch (err) { console.warn("AlertCtx.loadEx - get events fail", err); ex = { day: today, at: Date.now(), map: null, failed: true }; }
+    finally { busy = false; }
+  }
+
+  function refresh(list, held) {
+    const syms = list.filter(a => AlertRule.isSignal(a.type) || BARS.has(a.type)).flatMap(a => AlertRule.isWide(a) ? held : [a.sym]);
+    SignalBars.refresh([...new Set(syms)]);
+    const today = QuoteModel.vnIso();
+    if (!busy && list.some(a => a.type === "exDate") && (ex.day !== today || (ex.failed && Date.now() - ex.at > RETRY))) loadEx(today);
+  }
+
+  // A holding whose ex-date is not in the ledger yet shows a false loss → its P&L alerts wait for the user.
+  const paused = sym => CorpStore.pending().unadjusted.has(sym);
+  function pnl(sym, q) {
+    const p = Portfolio.get(sym);
+    if (!p || CorpStore.state() === "idle" || CorpStore.state() === "loading" || paused(sym)) return null;
+    return PortfolioMath.evalOne(p, q, { netFee: Portfolio.netFee() }).pnlPct;
+  }
+
+  function peakOf(a, sym, q) {
+    const today = QuoteModel.vnIso(), opened = AlertRule.isWide(a) ? AlertMath.openedOn(LedgerStore.replay()[sym]?.rows || [], LedgerStore.of(sym)) : "";
+    const since = opened > a.since ? opened : a.since, key = `${a.id}|${sym}`;
+    if (since >= today) { seen.set(key, Math.max(seen.get(key) || 0, q.last)); return AlertMath.peak([], since, today, q, seen.get(key)); }
+    const bars = SignalBars.bars(sym);
+    return bars && AlertMath.peak(bars, since, today, q);
+  }
+
+  function of(a, sym, q) {
+    if (AlertRule.isSignal(a.type)) return SignalBars.state(sym, q);
+    if (a.type === "volSpike") { const bars = SignalBars.bars(sym); return bars && { avgVol: AlertMath.avgVolume(bars) }; }
+    if (a.type === "trail") return q.last ? { peak: peakOf(a, sym, q) } : null;
+    if (POS.has(a.type)) return { pnlPct: pnl(sym, q) };
+    const x = a.type === "exDate" && ex.day === QuoteModel.vnIso() ? ex.map?.get(sym) : null;
+    return x ? { exDays: x.days, exDate: x.date } : null;
+  }
+
+  // Why an alert cannot fire now: { key: "none" | "paused" | "failed", syms }, or null.
+  function blocked(a) {
+    const held = Portfolio.symbols(), syms = AlertRule.isWide(a) ? held : [a.sym];
+    if (!syms.length || (POS.has(a.type) && !syms.some(s => held.includes(s)))) return { key: "none", syms: [] };
+    const wait = POS.has(a.type) ? syms.filter(paused) : [];
+    if (wait.length) return { key: "paused", syms: wait };
+    const bad = a.type === "exDate" ? (ex.failed ? syms : []) : AlertRule.isSignal(a.type) || BARS.has(a.type) ? syms.filter(SignalBars.failed) : [];
+    return bad.length ? { key: "failed", syms: bad } : null;
+  }
+
+  return { refresh, of, blocked };
 })();
 // Whole-market data for the market / screener / sector tabs: listed tickers, ICB sectors, bulk valuation ratios (cached per Vietnam date).
 const Market = (() => {
@@ -5781,12 +5934,31 @@ const Watch = (() => {
 
   return { all, has, add, remove, toggle, move, replace, undo, hasBackup: () => !!backup, onChange: f => listeners.push(f) };
 })();
+// The last 100 fired alerts (localStorage "alertLog", newest first): the rule and the price at that moment, not the text, so the log follows the UI language.
+const AlertLog = (() => {
+  const MAX = 100, num = v => typeof v === "number" && Number.isFinite(v);
+  const row = r => r && WatchParse.isSymbol(r.sym) && AlertRule.TYPES.includes(r.type) && num(r.value) && num(r.at) && num(r.price) && num(r.pct)
+    ? { at: r.at, sym: r.sym, type: r.type, value: r.value, price: r.price, pct: r.pct, ...(TradeInput.date(r.exDate) === r.exDate && num(r.exDays) ? { exDate: r.exDate, exDays: r.exDays } : {}) } : null;
+  const all = () => { const v = Prefs.get("alertLog", []); return (Array.isArray(v) ? v : []).map(row).filter(Boolean).slice(0, MAX); };
+
+  function add(hits, quotes) {
+    const at = Date.now();
+    Prefs.set("alertLog", [...hits.map(h => { const q = quotes.get(h.sym); return row({ ...h, at, price: q.last || q.ref, pct: q.pct }); }).filter(Boolean), ...all()].slice(0, MAX));
+  }
+
+  return { all, add, clear: () => Prefs.set("alertLog", []) };
+})();
 // Personal data kept in this browser only: price / technical-signal alerts and per-ticker notes + own target price.
 const Alerts = (() => {
   const MAX = 100;
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const clean = arr => Array.isArray(arr) ? arr.filter(a => AlertRule.valid(a) && WatchParse.isSymbol(a.sym)).slice(0, MAX)
-    .map(a => ({ id: /^[a-z0-9]{4,20}$/.test(a.id || "") ? a.id : id(), sym: a.sym, type: a.type, value: +a.value, fired: /^\d{8}$/.test(a.fired || "") ? a.fired : "" })) : [];
+  const target = s => s === AlertRule.HELD || WatchParse.isSymbol(s), isDay = d => typeof d === "string" && /^\d{8}$/.test(d);
+  const fired = a => !AlertRule.isWide(a) ? (isDay(a.fired) ? a.fired : "")
+    : Object.fromEntries(Object.entries(a.fired && typeof a.fired === "object" ? a.fired : {}).filter(([s, d]) => WatchParse.isSymbol(s) && isDay(d)));
+  // Only the trailing stop looks back; a missing, invalid or future start means today.
+  const start = a => a.type !== "trail" ? {} : { since: a.since && TradeInput.date(a.since) === a.since && a.since <= QuoteModel.vnIso() ? a.since : QuoteModel.vnIso() };
+  const clean = arr => Array.isArray(arr) ? arr.filter(a => AlertRule.valid(a) && target(a.sym)).slice(0, MAX)
+    .map(a => ({ id: /^[a-z0-9]{4,20}$/.test(a.id || "") ? a.id : id(), sym: a.sym, type: a.type, value: +a.value, fired: fired(a), ...start(a) })) : [];
   let list = clean(Prefs.get("alerts", []));
   const listeners = [];
   const changed = () => { Prefs.set("alerts", list); listeners.forEach(f => f()); };
@@ -5794,23 +5966,25 @@ const Alerts = (() => {
   const reload = () => { list = clean(Prefs.get("alerts", [])); };
   addEventListener("storage", e => { if (e.key && e.key.endsWith(".alerts")) { reload(); listeners.forEach(f => f()); } });
 
-  function add(sym, type, value) {
+  function add(sym, type, value, since = "") {
     reload();
-    const a = { id: id(), sym, type, value: +value, fired: "" };
+    const [a] = clean([{ sym, type, value, since }]);
     // Indices / typos would be polled forever without ever firing.
-    if (!AlertRule.valid(a) || !WatchParse.isSymbol(sym) || (Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
+    if (!a || (!AlertRule.isWide(a) && Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
     list = [...list, a]; changed();
     return true;
   }
   const remove = aid => { reload(); list = list.filter(a => a.id !== aid); changed(); };
-  const symbols = () => [...new Set(list.map(a => a.sym))];
+  // Real tickers only: this list goes into the quotes URL.
+  const symbols = () => [...new Set(list.flatMap(a => AlertRule.isWide(a) ? Portfolio.symbols() : [a.sym]))];
 
   // Called after every poll with all fetched quotes; returns the alerts that just fired.
   function check(quotes) {
     reload();
-    SignalBars.refresh([...new Set(list.filter(a => AlertRule.isSignal(a.type)).map(a => a.sym))]);
-    const r = AlertRule.check(list, quotes, QuoteModel.vnDate(), SignalBars.state);
-    if (r.hits.length) { list = r.list; changed(); }
+    const held = Portfolio.symbols();
+    AlertCtx.refresh(list, held);
+    const r = AlertRule.check(list, quotes, QuoteModel.vnDate(), AlertCtx.of, held);
+    if (r.hits.length) { list = r.list; changed(); AlertLog.add(r.hits, quotes); }
     return r.hits;
   }
 
@@ -6125,9 +6299,10 @@ const IndexStrip = (() => {
       + `<div class="ix-f"><span class="br" title="${e(T("Trần · tăng · đứng giá · giảm · sàn"))}"><i class="ceil">⤒${n(cf?.ceil)}</i> <i class="up">↑${x.up}</i> <i class="ref">—${x.same}</i> <i class="down">↓${x.down}</i> <i class="floor">⤓${n(cf?.floor)}</i></span><span>${e(ph)}</span></div></div>`;
   }
 
+  const shown = () => last.filter(x => x.name !== "HNX" || Universe.floors().includes("HNX"));
   function render(list, ctx) {
     if (list) { last = list; countFrom(ctx); IndexData.refresh(list.map(x => x.name), () => render()); }
-    el.innerHTML = last.length ? last.map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
+    el.innerHTML = last.length ? shown().map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
     if (hover) show(hover.name, hover.fx);
   }
 
@@ -8001,6 +8176,7 @@ const PicksView = (() => {
     return c && c.day === QuoteModel.vnDate() && c.uni === Prefs.get("picksUni", "VN100") && c.picks ? c : null;
   }
 
+  const unis = () => UNIS.filter(u => u[0] !== "VN100+HNX30" || Universe.floors().includes("HNX"));
   async function universe() {
     if (uni === "watch") return Watch.all();
     if (uni === "VN100+HNX30") return [...new Set([...(await Feed.list("VN100")), ...(await Feed.list("HNX30"))])];
@@ -8045,7 +8221,8 @@ const PicksView = (() => {
   }
 
   function html() {
-    const opts = UNIS.map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
+    if (!unis().some(u => u[0] === uni)) { uni = "VN100"; Prefs.set("picksUni", uni); result = cached(); }
+    const opts = unis().map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
     const state = progress ? T("Đang phân tích {d}/{n} mã…", { d: progress.done, n: progress.total || "…" }) : error ? T("Phân tích lỗi — thử lại sau.")
       : result ? T("Phân tích lúc {t} · {n} mã", { t: new Date(result.at).toLocaleTimeString(I18n.lang === "en" ? "en-GB" : "vi-VN", { hour12: false }), n: result.n }) : "";
     const head = `<div class="dsec"><b>${e(T("Gợi ý mua / bán"))}</b><select data-picks="uni" title="${e(T("Phạm vi mã được phân tích"))}">${opts}</select>`
@@ -8120,10 +8297,11 @@ const IndexVal = (() => {
 })();
 // "Thị trường" tab: breadth per exchange, heatmap (ICB industry → tickers, area = market cap, colour = % change), sector strength, top lists.
 const MarketView = (() => {
-  const EX = ["HOSE", "HNX", "UPCOM"], SIZES = [100, 200, 400];
-  let heatEx = [...EX, "ALL"].includes(Prefs.get("heatEx")) ? Prefs.get("heatEx") : "HOSE", heatN = SIZES.includes(Prefs.get("heatN")) ? Prefs.get("heatN") : 200;
+  const EX = ["HOSE", "HNX", "UPCOM", "ALL"], SIZES = [100, 200, 400];
+  let heatEx = EX.includes(Prefs.get("heatEx")) ? Prefs.get("heatEx") : "HOSE", heatN = SIZES.includes(Prefs.get("heatN")) ? Prefs.get("heatN") : 200;
   const e = s => Dom.esc(s ?? "");
   const bn = v => Fmt.en(v / 1e9, 0);
+  const floor = () => heatEx === "ALL" || Universe.floors().includes(heatEx) ? heatEx : "HOSE";
 
   // −7 % … 0 … +7 % → red … grey … green; ceiling / floor keep the board colours.
   function color(q) {
@@ -8136,8 +8314,8 @@ const MarketView = (() => {
   }
 
   function breadthHtml(quotes) {
-    return `<div class="mk-breadth">` + EX.map(ex => {
-      const b = Mkt.breadth(quotes.filter(q => q.ex === ex)), n = b.ceil + b.up + b.same + b.down + b.floor || 1;
+    return `<div class="mk-breadth">` + Universe.floors().map(ex => {
+      const b = Mkt.breadth(quotes.filter(q => Universe.floorOf(q) === ex)), n = b.ceil + b.up + b.same + b.down + b.floor || 1;
       const seg = (k, cls) => b[k] ? `<i class="${cls}" style="width:${(b[k] / n * 100).toFixed(1)}%"></i>` : "";
       return `<div class="mk-card"><b>${ex}</b><div class="mk-bar">${seg("ceil", "ceil")}${seg("up", "up")}${seg("same", "ref")}${seg("down", "down")}${seg("floor", "floor")}</div>`
         + `<div class="mk-nums"><span class="ceil">${b.ceil}</span> <span class="up">▲${b.up}</span> <span class="ref">■${b.same}</span> <span class="down">▼${b.down}</span> <span class="floor">${b.floor}</span>`
@@ -8146,8 +8324,8 @@ const MarketView = (() => {
   }
 
   function heatmapSvg(quotes, lang) {
-    const sec = Market.sectors(), r = Market.ratios(), W = 1000, H = 560;
-    const pool = quotes.filter(q => (heatEx === "ALL" || q.ex === heatEx) && q.ref);
+    const sec = Market.sectors(), r = Market.ratios(), W = 1000, H = 560, on = floor();
+    const pool = quotes.filter(q => (on === "ALL" || Universe.floorOf(q) === on) && q.ref);
     const weight = q => (r && r.get(q.sym)?.mcap) || Mkt.value(q);
     const chosen = pool.filter(q => weight(q) > 0).sort((a, b) => weight(b) - weight(a)).slice(0, heatN);
     if (!chosen.length) return `<p class="muted pad">${e(T("Chưa có dữ liệu để vẽ heatmap."))}</p>`;
@@ -8211,14 +8389,14 @@ const MarketView = (() => {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;
     return (p ? `<p class="mk-progress">${e(T("Đang tải vốn hoá toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
       + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
-      + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...EX.map(x => [x, x]), ["ALL", T("Tất cả")]], heatEx)}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
+      + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...Universe.floors().map(x => [x, x]), ["ALL", T("Tất cả")]], floor())}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
       + heatmapSvg(quotes, lang) + `<p class="muted pad">${e(T("Ô = vốn hoá (khi chưa có vốn hoá: giá trị giao dịch), màu = % thay đổi; bấm ô để xem chi tiết mã."))}</p>`
       + sectorsHtml(quotes, lang) + topsHtml(quotes);
   }
 
   // Returns true when a heatmap option changed.
   function act(el) {
-    if (el.dataset.heatex && [...EX, "ALL"].includes(el.dataset.heatex)) { heatEx = el.dataset.heatex; Prefs.set("heatEx", heatEx); return true; }
+    if (el.dataset.heatex && EX.includes(el.dataset.heatex)) { heatEx = el.dataset.heatex; Prefs.set("heatEx", heatEx); return true; }
     if (SIZES.includes(+el.dataset.heatn)) { heatN = +el.dataset.heatn; Prefs.set("heatN", heatN); return true; }
     return false;
   }
@@ -8258,19 +8436,26 @@ const ScreenView = (() => {
   let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0;
   const e = s => Dom.esc(s ?? "");
   const save = () => Prefs.set("scr", st);
+  const scopes = () => SCOPES.filter(x => x[0] !== "HNX30" || Universe.floors().includes("HNX"));
+  // A saved filter may name an exchange or basket that no longer has shares.
+  function fit() {
+    if (!Universe.floors().includes(st.c.ex)) st.c.ex = "";
+    if (!scopes().some(x => x[0] === st.tc.scope)) st.tc.scope = "fund";
+  }
 
   function form(lang) {
+    fit();
     const sec = Market.sectors(), opt = (v, l, cur) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`;
     const sectors = sec ? sec.levels[2].map(s => [s.code, lang === "en" && s.en ? s.en : s.vi]).sort((a, b) => a[1].localeCompare(b[1])) : [];
     const sigOpts = `<option value="">${e(T("Bất kỳ tín hiệu"))}</option>` + Object.entries(TechScreen.SIG_LABELS).map(([k, l]) => opt(k, T(l), st.tc.sig)).join("");
     return `<div class="cbar"><select data-scr="preset"><option value="">${e(T("Bộ lọc mẫu…"))}</option>${Object.entries(Mkt.PRESETS).map(([k, p]) => opt(k, T(p.label), "")).join("")}</select>`
-      + `<select data-scr="ex">${opt("", T("Mọi sàn"), st.c.ex)}${["HOSE", "HNX", "UPCOM"].map(x => opt(x, x, st.c.ex)).join("")}</select>`
+      + `<select data-scr="ex">${opt("", T("Mọi sàn"), st.c.ex)}${Universe.floors().map(x => opt(x, x, st.c.ex)).join("")}</select>`
       + `<select data-scr="sector">${opt("", T("Mọi ngành"), st.c.sector)}${sectors.map(([c, n]) => opt(c, n, st.c.sector)).join("")}</select>`
       + `<button data-scr="reset">${e(T("Xoá điều kiện"))}</button></div>`
       + `<div class="scr-form">${INPUTS.map(([k, l]) => `<label>${e(T(l))}<input type="number" step="any" data-scr-f="${k}" value="${e(st.c[k])}"></label>`).join("")}</div>`
       + `<div class="dsec"><b>${e(T("Lọc kỹ thuật (tuỳ chọn)"))}</b>`
       + `<select data-scr-t="preset"><option value="">${e(T("Mẫu kỹ thuật…"))}</option>${Object.entries(TechScreen.PRESETS).map(([k, p]) => opt(k, T(p.label), "")).join("")}</select>`
-      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${SCOPES.map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
+      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${scopes().map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
       + `<button class="main" data-scr="scanTech"${techProg ? " disabled" : ""}>🔍 ${e(T("Quét kỹ thuật"))}</button></div>`
       + `<div class="scr-form">`
       + `<label>${e(T("RSI từ"))}<input type="number" step="any" data-scr-t="rsiMin" value="${e(st.tc.rsiMin)}"></label>`
@@ -8289,7 +8474,7 @@ const ScreenView = (() => {
     if (st.tc.scope === "watch") syms = Watch.all();
     else if (st.tc.scope === "fund") {
       const sec = Market.sectors(), r = Market.ratios();
-      const base = Mkt.screen(last.map(q => Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || "")), st.c);
+      const base = Mkt.screen(last.map(q => ({ ...Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || ""), ex: Universe.floorOf(q) })), st.c);
       syms = base.sort((a, b) => (b.value || 0) - (a.value || 0)).slice(0, 200).map(x => x.sym);
     } else syms = await Feed.list(st.tc.scope).catch(() => []);
     syms = syms.slice(0, 200);
@@ -8319,12 +8504,13 @@ const ScreenView = (() => {
   // quotes: the market tab's live quotes; ratios may still be loading (then ratio criteria match nothing yet).
   function results(quotes) {
     if (quotes) last = quotes;
+    fit();
     const sec = Market.sectors(), r = Market.ratios(), p = Market.progress();
     const showTech = techMap.size > 0;
     const base = last.map(q => {
       const row = Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || "");
       const t = techMap.get(q.sym) || null;
-      return { ...row, tech: t, rsi: t?.rsi ?? null, volRatio: t?.volRatio ?? null, sigText: t?.signals?.slice(0, 2).map(s => T(TechScreen.SIG_LABELS[s.kind])).join(", ") || "" };
+      return { ...row, ex: Universe.floorOf(q), tech: t, rsi: t?.rsi ?? null, volRatio: t?.volRatio ?? null, sigText: t?.signals?.slice(0, 2).map(s => T(TechScreen.SIG_LABELS[s.kind])).join(", ") || "" };
     });
     let hit = Mkt.screen(base, st.c);
     if (TechScreen.hasCriteria(st.tc) && showTech) hit = TechScreen.filter(hit, st.tc);
@@ -8924,96 +9110,15 @@ const MarketTabs = (() => {
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
 
-  return { init, show, render, is, own: t => Object.hasOwn(OWN, t), symbols };
+  return { init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), symbols };
 })();
-// Personal tools: 🔔 price alerts dialog + firing, 📰 watchlist news, notes / own target block in the "Định giá" tab.
+// Personal tools: 📰 watchlist news, notes / own target block in the "Định giá" tab.
 const PersonalUI = (() => {
-  const TYPES = [["above", "Giá ≥"], ["below", "Giá ≤"], ["pctUp", "Tăng ≥ (%)"], ["pctDown", "Giảm ≥ (%)"]];
-  // [type, label ({v} = the alert value), default value]; types without {v} take no value.
-  const SIG = [["maUp", "Giá cắt lên MA {v}", 20], ["maDown", "Giá cắt xuống MA {v}", 20], ["rsiUp", "RSI 14 vượt lên {v}", 70], ["rsiDown", "RSI 14 xuống dưới {v}", 30],
-    ["macdUp", "MACD cắt lên đường tín hiệu", 0], ["macdDown", "MACD cắt xuống đường tín hiệu", 0],
-    ["planBuy", "Giá vào vùng mua hôm nay (tab Khuyến nghị)", 0], ["planStop", "Giá thủng dừng lỗ trung hạn (tab Khuyến nghị)", 0]];
   const NEWS_MAX = 30;
-  let soundOn = Prefs.get("alertSound", true) !== false;
   const e = s => Dom.esc(s ?? "");
   const dlg = () => $("toolDlg");
-  const sigOf = t => SIG.find(x => x[0] === t);
-  const typeLabel = t => T((TYPES.find(x => x[0] === t) || ["", t])[1]);
-  const alertLabel = a => { const s = sigOf(a.type); return s ? T(s[1], { v: a.value }) : `${typeLabel(a.type)} ${Fmt.en(a.value, 2)}`; };
-
-  // Two-tone chime via Web Audio API (offline, no external audio asset).
-  function playBeep() {
-    const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!AC) return;
-    try {
-      const ctx = new AC(), now = ctx.currentTime;
-      for (const [t, f] of [[0, 880], [0.11, 1175]]) {
-        const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = "sine"; osc.frequency.setValueAtTime(f, now + t);
-        g.gain.setValueAtTime(0.0001, now + t);
-        g.gain.exponentialRampToValueAtTime(0.14, now + t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.12);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(now + t); osc.stop(now + t + 0.13);
-      }
-      setTimeout(() => ctx.close().catch(() => {}), 400);
-    } catch { /* audio blocked until user gesture */ }
-  }
-  function syncValue() {
-    const s = sigOf($("alType").value), box = $("alVal");
-    box.disabled = !!s && !s[1].includes("{v}");
-    if (s) box.value = s[2] || "";
-  }
   const dmy = s => /^\d{4}-\d{2}-\d{2}/.test(s || "") ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "";
-  const canNotify = () => "Notification" in globalThis;
   const head = title => `<div class="dlg-head"><b>${e(title)}</b><button data-x="close" title="${e(T("Đóng (Esc)"))}">✕</button></div>`;
-
-  function quickPills(sym) {
-    const q = sym ? Board.state().quotes.get(sym.toUpperCase()) : null;
-    const p = q && (q.last || q.ref);
-    if (!p) return "";
-    const r = v => Math.round(v * 100) / 100;
-    const pills = [[T("Giá TT"), r(p), "above"], ["+3%", r(p * 1.03), "above"], ["-3%", r(p * 0.97), "below"]];
-    if (q.ceil) pills.push([T("Trần"), r(q.ceil), "above"]);
-    if (q.floor) pills.push([T("Sàn"), r(q.floor), "below"]);
-    return `<div class="al-quick"><span class="muted">${e(T("Điền nhanh:"))}</span>`
-      + pills.map(([l, v, tp]) => `<button type="button" data-x="qfill" data-v="${v}" data-tp="${tp}">${e(l)} (${Fmt.price(v)})</button>`).join("") + `</div>`;
-  }
-
-  function alertsHtml(sym) {
-    const day = QuoteModel.vnDate(), list = Alerts.all();
-    const perm = canNotify() && Notification.permission !== "granted"
-      ? `<button data-x="perm">${e(T("Bật thông báo trình duyệt"))}</button>` : "";
-    const fired = a => a.fired === day ? T("Đã báo hôm nay") : T("Đang chờ");
-    const rows = list.map(a => `<tr><td><b>${e(a.sym)}</b></td><td>${e(alertLabel(a))}</td>`
-      + `<td class="${a.fired === day ? "up" : "muted"}">${e(fired(a))}</td><td><button data-x="del" data-id="${e(a.id)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
-    return head("🔔 " + T("Cảnh báo giá & tín hiệu kỹ thuật"))
-      + `<div class="cbar"><input type="text" id="alSym" value="${e(sym)}" placeholder="${e(T("Mã"))}" spellcheck="false" autocomplete="off">`
-      + `<select id="alType"><optgroup label="${e(T("Giá"))}">${TYPES.map(([k, l]) => `<option value="${k}">${e(T(l))}</option>`).join("")}</optgroup>`
-      + `<optgroup label="${e(T("Tín hiệu kỹ thuật (nến ngày)"))}">${SIG.map(([k, l]) => `<option value="${k}">${e(T(l, { v: "…" }))}</option>`).join("")}</optgroup></select>`
-      + `<input type="number" id="alVal" step="any" placeholder="${e(T("Giá trị"))}"><button class="main" data-x="add">${e(T("Thêm"))}</button>${perm}`
-      + `<label class="chk"><input type="checkbox" id="alSound"${soundOn ? " checked" : ""}>🔊 ${e(T("Âm thanh"))}</label>`
-      + `<button type="button" data-x="testBeep" title="${e(T("Nghe thử âm báo"))}">🔊 ${e(T("Thử"))}</button></div>`
-      + `<div id="alQuick">${quickPills(sym)}</div>`
-      + `<p class="muted pad">${e(T("Giá tính bằng nghìn đồng. Chỉ báo khi trang này đang mở; mỗi cảnh báo báo tối đa 1 lần mỗi ngày; lưu trong trình duyệt này."))}</p>`
-      + `<p class="muted pad">${e(T("Tín hiệu kỹ thuật: so giá khớp hiện tại với giá đóng cửa hôm qua trên nến ngày — báo khi giao cắt xảy ra trong phiên hôm nay (MA = kỳ bạn nhập, RSI = ngưỡng bạn nhập)."))}</p>`
-      + (rows ? `<table class="dtable"><tbody>${rows}</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cảnh báo nào."))}</p>`);
-  }
-
-  function openAlerts(sym = "") {
-    dlg().dataset.kind = "alerts";
-    dlg().innerHTML = alertsHtml(sym);
-    if (!dlg().open) dlg().showModal();
-    $("alVal").focus();
-  }
-
-  // Re-render the open alerts dialog, keeping the half-filled form.
-  function refreshAlerts() {
-    const v = { s: $("alSym")?.value || "", t: $("alType")?.value, n: $("alVal")?.value || "" };
-    openAlerts(v.s);
-    if (v.t) { $("alType").value = v.t; syncValue(); }
-    $("alVal").value = v.n;
-  }
 
   // Unsaved note text / target of the ticker on screen (null when the block belongs to another ticker).
   const noteDraft = sym => { const box = document.querySelector(".notes[data-sym]"); return box && box.dataset.sym === sym ? { t: $("noteText").value, g: $("noteTarget").value } : null; };
@@ -9054,17 +9159,6 @@ const PersonalUI = (() => {
       + `<p class="muted pad">${e(T("Tin mới nhất của các mã trong ★ Danh mục (tối đa {n} mã). Nguồn: VNDirect (tiếng Việt).", { n: NEWS_MAX }))}</p>${body}`;
   }
 
-  // Fired alerts → status line + optional sound chime + browser notification when allowed.
-  function onHits(hits, quotes) {
-    if (hits.length && soundOn) playBeep();
-    for (const a of hits) {
-      const q = quotes.get(a.sym), msg = T("🔔 {s}: {c} — giá {p} ({pct})", { s: a.sym, c: alertLabel(a), p: Fmt.price(q.last), pct: Fmt.pct(q, q.pct) });
-      Controls.say("warn", msg);
-      if (canNotify() && Notification.permission === "granted") { try { new Notification(T("Cảnh báo giá"), { body: msg, tag: a.id }); } catch { /* some mobile browsers only allow service-worker notifications */ } }
-    }
-    if (hits.length && dlg().open && dlg().dataset.kind === "alerts") refreshAlerts();
-  }
-
   function notesHtml(sym, price) {
     const n = Notes.get(sym), up = AlertRule.upside(n.target, price);
     return `<div class="dsec"><b>${e(T("Ghi chú & giá mục tiêu của bạn"))}</b></div><div class="notes pad" data-sym="${e(sym)}">`
@@ -9075,40 +9169,185 @@ const PersonalUI = (() => {
   }
 
   function init() {
-    $("alertsBtn").onclick = () => openAlerts(Board.state().sel);
     const nb = $("newsBtn");
     if (nb) nb.onclick = openWatchNews;
     dlg().addEventListener("click", ev => {
       const b = ev.target.closest("button[data-x]"), wn = ev.target.closest("button.wn-sym");
       if (wn && dlg().dataset.kind === "watchNews") { dlg().close(); Board.selectAny(wn.dataset.sym); return; }
       if (!b) return;
-      const x = b.dataset.x;
-      if (x === "close") dlg().close();
-      if (x === "perm") Notification.requestPermission().then(refreshAlerts);
-      if (x === "testBeep") playBeep();
-      if (x === "qfill") { $("alType").value = b.dataset.tp; syncValue(); $("alVal").value = b.dataset.v; $("alVal").focus(); }
-      if (x === "del") { Alerts.remove(b.dataset.id); refreshAlerts(); }
-      if (x === "add") {
-        const sym = String($("alSym").value || "").trim().toUpperCase(), type = $("alType").value, v = $("alVal").disabled ? 0 : parseFloat($("alVal").value);
-        if (!Alerts.add(sym, type, v)) { Controls.say("bad", "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99)."); return; }
-        openAlerts(sym);
-        $("alType").value = type; syncValue();
-      }
+      if (b.dataset.x === "close") dlg().close();
     });
-    dlg().addEventListener("input", ev => {
-      if (ev.target.id === "alSym" && $("alQuick")) $("alQuick").innerHTML = quickPills(ev.target.value);
-    });
-    dlg().addEventListener("change", ev => {
-      if (ev.target.id === "alType") syncValue();
-      if (ev.target.id === "alSound") { soundOn = ev.target.checked; Prefs.set("alertSound", soundOn); }
-    });
-    const label = () => { const n = Alerts.all().length; $("alertsBtn").textContent = "🔔 " + T("Cảnh báo") + (n ? ` (${n})` : ""); };
-    Alerts.onChange(label);
-    I18n.onChange(label);
-    label();
   }
 
-  return { init, openAlerts, openWatchNews, onHits, notesHtml, noteDraft, restoreDraft };
+  return { init, openWatchNews, notesHtml, noteDraft, restoreDraft };
+})();
+// 🔔 alerts dialog: add form (one ticker or every holding), list with status, log of fired alerts; plus the sound and notification when alerts fire.
+const AlertsUI = (() => {
+  // [group, [[type, label ({v} = the alert value), default value]…]]; types without {v} take no value.
+  const GROUPS = [
+    ["Giá", [["above", "Giá ≥ {v}", ""], ["below", "Giá ≤ {v}", ""], ["pctUp", "Tăng ≥ {v}%", ""], ["pctDown", "Giảm ≥ {v}%", ""], ["ceilHit", "Giá chạm trần", 0], ["floorHit", "Giá chạm sàn", 0], ["trail", "Giảm ≥ {v}% từ đỉnh kể từ ngày đặt", 7]]],
+    ["Khối lượng & quyền", [["volSpike", "KL hôm nay ≥ {v} lần TB 20 phiên", 2], ["exDate", "Còn ≤ {v} phiên tới ngày GDKHQ", 3]]],
+    ["Vị thế của bạn", [["posLoss", "Vị thế lỗ ≥ {v}%", 7], ["posGain", "Vị thế lãi ≥ {v}%", 20]]],
+    ["Tín hiệu kỹ thuật (nến ngày)", [["maUp", "Giá cắt lên MA {v}", 20], ["maDown", "Giá cắt xuống MA {v}", 20], ["rsiUp", "RSI 14 vượt lên {v}", 70], ["rsiDown", "RSI 14 xuống dưới {v}", 30],
+      ["macdUp", "MACD cắt lên đường tín hiệu", 0], ["macdDown", "MACD cắt xuống đường tín hiệu", 0],
+      ["planBuy", "Giá vào vùng mua hôm nay (tab Khuyến nghị)", 0], ["planStop", "Giá thủng dừng lỗ trung hạn (tab Khuyến nghị)", 0]]],
+  ];
+  const DEFS = new Map(GROUPS.flatMap(g => g[1]).map(d => [d[0], d])), SHOWN = 6;
+  let soundOn = Prefs.get("alertSound", true) !== false, logOpen = false;
+  const e = s => Dom.esc(s ?? ""), dlg = () => $("toolDlg"), isOpen = () => dlg().open && dlg().dataset.kind === "alerts";
+  const takesValue = t => DEFS.get(t)[1].includes("{v}"), needsTicker = t => t === "above" || t === "below";
+  const canNotify = () => "Notification" in globalThis;
+  const price = v => String(Math.round(v * 100) / 100);
+  const names = syms => syms.slice(0, SHOWN).join(", ") + (syms.length > SHOWN ? ` +${syms.length - SHOWN}` : "");
+
+  function label(a) {
+    if (a.exDate) return a.exDays ? T("Còn {n} phiên tới ngày GDKHQ {d}", { n: a.exDays, d: TradeInput.dmy(a.exDate) }) : T("Hôm nay là ngày GDKHQ");
+    return T(DEFS.get(a.type)[1], { v: needsTicker(a.type) ? Fmt.en(a.value, 2) : price(Math.abs(a.value)) });
+  }
+
+  // Two-tone chime via Web Audio API (offline, no external audio asset).
+  function playBeep() {
+    const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const ctx = new AC(), now = ctx.currentTime;
+      for (const [t, f] of [[0, 880], [0.11, 1175]]) {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(f, now + t);
+        g.gain.setValueAtTime(0.0001, now + t);
+        g.gain.exponentialRampToValueAtTime(0.14, now + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.12);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now + t); osc.stop(now + t + 0.13);
+      }
+      setTimeout(() => ctx.close().catch(() => {}), 400);
+    } catch { /* audio blocked until user gesture */ }
+  }
+
+  function syncForm(keepValue = false) {
+    const all = $("alAll").checked, type = $("alType"), box = $("alVal");
+    $("alSym").disabled = all;
+    for (const o of type.options) o.disabled = all && needsTicker(o.value);
+    if (all && needsTicker(type.value)) type.value = "posLoss";
+    box.disabled = !takesValue(type.value);
+    if (!keepValue) box.value = DEFS.get(type.value)[2] || "";
+    $("alQuick").innerHTML = all ? "" : quickPills($("alSym").value);
+  }
+
+  function quickPills(sym) {
+    const q = sym ? Board.state().quotes.get(sym.toUpperCase()) : null;
+    const p = q && (q.last || q.ref);
+    if (!p) return "";
+    const r = v => Math.round(v * 100) / 100;
+    const pills = [[T("Giá TT"), r(p), "above"], ["+3%", r(p * 1.03), "above"], ["-3%", r(p * 0.97), "below"]];
+    if (q.ceil) pills.push([T("Trần"), r(q.ceil), "above"]);
+    if (q.floor) pills.push([T("Sàn"), r(q.floor), "below"]);
+    return `<div class="al-quick"><span class="muted">${e(T("Điền nhanh:"))}</span>`
+      + pills.map(([l, v, tp]) => `<button type="button" data-x="qfill" data-v="${v}" data-tp="${tp}">${e(l)} (${Fmt.price(v)})</button>`).join("") + `</div>`;
+  }
+
+  // → [text, class] of an alert's state today.
+  function status(a, day) {
+    const b = AlertCtx.blocked(a), wide = AlertRule.isWide(a);
+    const done = wide ? Object.keys(a.fired).filter(s => AlertRule.firedOn(a, s) === day) : [];
+    if (!wide && a.fired === day) return [T("Đã báo hôm nay"), "up"];
+    const text = [done.length ? T("Đã báo hôm nay: {s}", { s: names(done) }) : "",
+      b?.key === "none" ? T("Chưa có vị thế — tạm nghỉ") : b?.key === "paused" ? T("Tạm dừng {s}: có sự kiện quyền chờ xác nhận trong 💼", { s: names(b.syms) }) : b?.key === "failed" ? T("Chưa tải được dữ liệu ({s}), sẽ thử lại", { s: names(b.syms) }) : ""].filter(Boolean);
+    return [text.join(" · ") || T("Đang chờ"), b && b.key !== "none" ? "warn" : done.length ? "up" : "muted"];
+  }
+
+  function logHtml() {
+    const rows = AlertLog.all(), at = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+    if (!rows.length) return "";
+    return `<details class="al-log"${logOpen ? " open" : ""}><summary>${e(T("Nhật ký ({n} lần báo gần nhất)", { n: rows.length }))}</summary>`
+      + `<table class="dtable"><tbody>${rows.map(r => `<tr><td class="muted">${e(at.format(r.at).replace(",", ""))}</td><td><b>${e(r.sym)}</b></td><td>${e(label(r))}</td><td>${Fmt.price(r.price)} <span class="${r.pct > 0 ? "up" : r.pct < 0 ? "down" : "ref"}">${Fmt.signed(r.pct)}%</span></td></tr>`).join("")}</tbody></table>`
+      + `<button data-x="clearLog">🗑 ${e(T("Xoá nhật ký"))}</button></details>`;
+  }
+
+  function html(sym) {
+    const day = QuoteModel.vnDate(), opt = ([k, l]) => `<option value="${k}">${e(T(l, { v: "…" }))}</option>`;
+    const perm = canNotify() && Notification.permission !== "granted" ? `<button data-x="perm">${e(T("Bật thông báo trình duyệt"))}</button>` : "";
+    const rows = Alerts.all().map(a => {
+      const [text, cls] = status(a, day);
+      return `<tr><td><b>${e(AlertRule.isWide(a) ? T("Mọi mã đang nắm") : a.sym)}</b></td><td>${e(label(a))}${a.since ? ` <span class="muted">(${e(TradeInput.dmy(a.since))})</span>` : ""}</td>`
+        + `<td class="${cls}">${e(text)}</td><td><button data-x="del" data-id="${e(a.id)}" title="${e(T("Xoá"))}">✕</button></td></tr>`;
+    }).join("");
+    const help = [T("Giá tính bằng nghìn đồng. Chỉ báo khi trang này đang mở; mỗi cảnh báo báo tối đa 1 lần mỗi ngày cho mỗi mã; lưu trong trình duyệt này."),
+      T("Khối lượng: cộng dồn từ đầu phiên, so với trung bình cả phiên nên thường báo muộn trong ngày. Giảm từ đỉnh: đỉnh tính từ ngày đặt, đã điều chỉnh theo quyền. Lãi/lỗ vị thế: tạm dừng ở mã có sự kiện quyền chưa ghi vào sổ."),
+      T("Tín hiệu kỹ thuật: so giá khớp hiện tại với giá đóng cửa hôm qua trên nến ngày — báo khi giao cắt xảy ra trong phiên hôm nay (MA = kỳ bạn nhập, RSI = ngưỡng bạn nhập).")];
+    return `<div class="dlg-head"><b>🔔 ${e(T("Cảnh báo"))}</b><button data-x="close" title="${e(T("Đóng (Esc)"))}">✕</button></div>`
+      + `<div class="cbar"><input type="text" id="alSym" value="${e(sym)}" placeholder="${e(T("Mã"))}" spellcheck="false" autocomplete="off">`
+      + `<label class="chk"><input type="checkbox" id="alAll">${e(T("Mọi mã đang nắm"))}</label>`
+      + `<select id="alType">${GROUPS.map(([g, list]) => `<optgroup label="${e(T(g))}">${list.map(opt).join("")}</optgroup>`).join("")}</select>`
+      + `<input type="number" id="alVal" step="any" placeholder="${e(T("Giá trị"))}"><button class="main" data-x="add">${e(T("Thêm"))}</button>${perm}`
+      + `<label class="chk"><input type="checkbox" id="alSound"${soundOn ? " checked" : ""}>🔊 ${e(T("Âm thanh"))}</label>`
+      + `<button type="button" data-x="testBeep" title="${e(T("Nghe thử âm báo"))}">🔊 ${e(T("Thử"))}</button></div><div id="alQuick">${quickPills(sym)}</div>`
+      + (rows ? `<table class="dtable al-list"><tbody>${rows}</tbody></table>` : `<p class="muted pad">${e(T("Chưa có cảnh báo nào."))}</p>`)
+      + logHtml() + help.map(h => `<p class="muted pad">${e(h)}</p>`).join("");
+  }
+
+  function open(sym = "") {
+    dlg().dataset.kind = "alerts";
+    dlg().innerHTML = html(sym);
+    if (!dlg().open) dlg().showModal();
+    $("alVal").focus();
+  }
+
+  // Re-render the open dialog, keeping the half-filled form, the focus and the scroll position.
+  function refresh() {
+    const v = { s: $("alSym").value, all: $("alAll").checked, t: $("alType").value, n: $("alVal").value }, focus = document.activeElement?.id, top = dlg().scrollTop;
+    dlg().innerHTML = html(v.s);
+    $("alAll").checked = v.all; $("alType").value = v.t; syncForm(true); $("alVal").value = v.n;
+    if (focus && focus.startsWith("al")) $(focus)?.focus({ preventScroll: true });
+    dlg().scrollTop = top;
+  }
+
+  // Fired alerts → status line + optional chime + one browser notification, however many fired in this poll.
+  function onHits(hits, quotes) {
+    if (!hits.length) return;
+    if (soundOn) playBeep();
+    const line = a => { const q = quotes.get(a.sym); return T("{s}: {c} — giá {p} ({pct})", { s: a.sym, c: label(a), p: Fmt.price(q.last || q.ref), pct: Fmt.pct(q, q.pct) }); };
+    const lines = hits.slice(0, SHOWN).map(line), more = hits.length > SHOWN ? T("… và {n} cảnh báo khác (xem nhật ký trong 🔔)", { n: hits.length - SHOWN }) : "";
+    Controls.say("warn", "🔔 " + [...lines, more].filter(Boolean).join(" · "));
+    if (canNotify() && Notification.permission === "granted") {
+      const title = hits.length > 1 ? T("{n} cảnh báo", { n: hits.length }) : T("Cảnh báo giá");
+      try { new Notification(title, { body: [...lines, more].filter(Boolean).join("\n"), tag: hits.length > 1 ? "alerts" + Date.now() : hits[0].id + hits[0].sym }); } catch { /* some mobile browsers only allow service-worker notifications */ }
+    }
+    if (isOpen()) refresh();
+  }
+
+  function addFromForm() {
+    const sym = $("alAll").checked ? AlertRule.HELD : $("alSym").value.trim().toUpperCase(), type = $("alType").value, raw = parseFloat($("alVal").value), signed = type === "pctUp" || type === "pctDown" || AlertRule.SMART.includes(type);
+    if (!Alerts.add(sym, type, $("alVal").disabled ? 0 : signed ? Math.abs(raw) : raw)) { Controls.say("bad", "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99, số phiên 1–30, KL gấp 0,5–100 lần)."); return; }
+    Board.schedule();
+    refresh();
+  }
+
+  function init() {
+    $("alertsBtn").onclick = () => open(Board.state().sel);
+    dlg().addEventListener("click", ev => {
+      const b = ev.target.closest("button[data-x]"), x = b?.dataset.x;
+      if (!b || !isOpen()) return;
+      if (x === "perm") Notification.requestPermission().then(() => { if (isOpen()) refresh(); });
+      if (x === "testBeep") playBeep();
+      if (x === "qfill") { $("alType").value = b.dataset.tp; syncForm(); $("alVal").value = b.dataset.v; $("alVal").focus(); }
+      if (x === "del") { Alerts.remove(b.dataset.id); refresh(); }
+      if (x === "clearLog") { AlertLog.clear(); refresh(); }
+      if (x === "add") addFromForm();
+    });
+    dlg().addEventListener("input", ev => { if (ev.target.id === "alSym") $("alQuick").innerHTML = quickPills(ev.target.value); });
+    dlg().addEventListener("change", ev => {
+      if (ev.target.id === "alType" || ev.target.id === "alAll") syncForm();
+      if (ev.target.id === "alSound") { soundOn = ev.target.checked; Prefs.set("alertSound", soundOn); }
+    });
+    dlg().addEventListener("toggle", ev => { if (ev.target.matches(".al-log")) logOpen = ev.target.open; }, true);
+    const button = () => { const n = Alerts.all().length; $("alertsBtn").textContent = "🔔 " + T("Cảnh báo") + (n ? ` (${n})` : ""); };
+    Alerts.onChange(button);
+    I18n.onChange(() => { button(); if (isOpen()) refresh(); });
+    button();
+  }
+
+  return { init, open, onHits };
 })();
 // Portfolio holdings & realtime P&L (computed from LedgerStore): store access, watchlist summary banner and the inline editor of the detail pane (dialog: PortfolioDlg).
 const Portfolio = (() => {
@@ -10214,7 +10453,7 @@ const WatchIO = (() => {
     let notes = 0, alerts = 0;
     for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { Notes.set(sym, String(n.text || ""), +n.target); notes++; }
     const have = new Set(Alerts.all().map(a => `${a.sym}|${a.type}|${a.value}`));
-    for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value)) alerts++;
+    for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value, a.since)) alerts++;
     const led = importLedger(r);
     if (r.drawings && Object.keys(r.drawings).length) ChartCtl.importDrawings(r.drawings);
     if (r.symbols.length) Watch.replace(r.symbols);
@@ -10503,7 +10742,7 @@ const Board = (() => {
   // Alerts fire only while prices are live (session or lunch break): pre-open / evening / weekend quotes are yesterday's.
   function checkAlerts(quotes) {
     const ph = QuoteModel.phase();
-    if (QuoteModel.isLive(ph) || ph === "break") PersonalUI.onHits(Alerts.check(quotes), quotes);
+    if (QuoteModel.isLive(ph) || ph === "break") AlertsUI.onHits(Alerts.check(quotes), quotes);
   }
   // Hidden page: no board redraws, but alert tickers are still polled every 60 s so notifications can fire.
   async function alertTick() {
@@ -10673,7 +10912,7 @@ const Board = (() => {
     draw(true);
   }
 
-  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
+  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, schedule, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();
 // DOM wiring: tabs, toolbar options, add / filter box, share / undo, CSV, keyboard, status footer, language switch, start-up.
 const Controls = (() => {
@@ -10838,7 +11077,7 @@ const Controls = (() => {
       if (e.target.id === "dStar" && S.sel) Watch.toggle(S.sel);
       if (e.target.id === "dReload" && S.sel) Board.loadTrades(S.sel);
       if (e.target.id === "dChart") ChartCtl.openDialog();
-      if (e.target.id === "dAlert" && S.sel) PersonalUI.openAlerts(S.sel);
+      if (e.target.id === "dAlert" && S.sel) AlertsUI.open(S.sel);
     });
     document.addEventListener("keydown", e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("q").focus(); $("q").select(); return; }
@@ -10866,13 +11105,14 @@ const Controls = (() => {
     wire();
     MarketTabs.init();
     PersonalUI.init();
+    AlertsUI.init();
     CalDlg.init();
     Portfolio.init();
     CompareUI.init();
     CorrelationUI.init();
     WatchIO.init();
     Market.sectorsLoad().then(buildTabs, e => console.warn("start - load ICB sectors fail", e));
-    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else Board.draw(true); }, e => console.warn("start - load symbol directory fail", e));
+    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e));
     const incoming = await ShareDemo.readIncoming(Board.TAB_IDS);
     if (!Board.applyIncoming(incoming)) Board.setTab(Board.state().tab);
   }

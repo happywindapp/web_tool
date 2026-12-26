@@ -7,7 +7,8 @@ const WatchFile = (() => {
     const set = new Set(watch);
     const out = { app: APP, version: VERSION, exported: now.toISOString(), watch,
       notes: Object.fromEntries(Object.entries(notes).filter(([s]) => set.has(s))),
-      alerts: alerts.filter(a => set.has(a.sym)).map(({ sym, type, value }) => ({ sym, type, value })) };
+      // "*POS" = an alert on every holding.
+      alerts: alerts.filter(a => set.has(a.sym) || a.sym === "*POS").map(({ sym, type, value, since }) => ({ sym, type, value, ...(since ? { since } : {}) })) };
     const pos = Object.fromEntries(Object.entries(positions).filter(([s]) => set.has(s)));
     if (Object.keys(pos).length) out.positions = pos;
     if (ledger.length) out.ledger = ledger;

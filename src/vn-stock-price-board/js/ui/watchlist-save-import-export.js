@@ -35,7 +35,7 @@ const WatchIO = (() => {
     let notes = 0, alerts = 0;
     for (const [sym, n] of Object.entries(r.notes)) if (r.symbols.includes(sym) && n && typeof n === "object") { Notes.set(sym, String(n.text || ""), +n.target); notes++; }
     const have = new Set(Alerts.all().map(a => `${a.sym}|${a.type}|${a.value}`));
-    for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value)) alerts++;
+    for (const a of r.alerts) if (!have.has(`${a.sym}|${a.type}|${+a.value}`) && Alerts.add(a.sym, a.type, a.value, a.since)) alerts++;
     const led = importLedger(r);
     if (r.drawings && Object.keys(r.drawings).length) ChartCtl.importDrawings(r.drawings);
     if (r.symbols.length) Watch.replace(r.symbols);

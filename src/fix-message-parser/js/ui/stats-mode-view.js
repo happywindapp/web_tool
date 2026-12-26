@@ -43,6 +43,8 @@ const FixStatsView = (() => {
       const s = rep.lat.stats;
       out.push(`- RTT (${s.count} pairs): min ${FixTime.delta(s.min)} · avg ${FixTime.delta(s.avg)} · p95 ${FixTime.delta(s.p95)} · max ${FixTime.delta(s.max)}`);
     }
+    if (rep.lat.skewed) out.push("- " + T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed }));
+    out.push("", ...FixDoctorCard.markdown(rep.sess.doctor));
     const sec = (title, list) => {
       if (!list.length) return;
       out.push("", `#### ${title}`, "| Item | Count | Errors | Warnings |", "|---|---:|---:|---:|");
@@ -88,10 +90,11 @@ const FixStatsView = (() => {
       `<td class="${s.gaps ? "lv-warn" : "muted"}">${s.gaps}</td><td class="${s.dups ? "lv-warn" : "muted"}">${s.dups}</td><td>${s.possDup}</td>` +
       `<td>${s.logons}/${s.logouts}</td><td>${s.resends}</td><td class="${s.rejects ? "lv-error" : "muted"}">${s.rejects}</td></tr>`).join("");
 
-    const evRows = rep.sess.events.length
-      ? `<ul class="issues st-events">${rep.sess.events.slice(0, 100).map(ev =>
+    const legacy = rep.sess.events.filter(e => !e.code);
+    const evRows = legacy.length
+      ? `<ul class="issues st-events">${legacy.slice(0, 100).map(ev =>
           `<li class="${ev.level}" data-jump="${ev.i}">#${ev.i + 1} · ${esc(T(ev.key, ev.params))}</li>`).join("")}</ul>`
-      : `<div class="good" style="padding:8px 10px">✔ ${esc(T("Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11)."))}</div>`;
+      : rep.sess.events.length ? "" : `<div class="good" style="padding:8px 10px">✔ ${esc(T("Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11)."))}</div>`;
 
     root.innerHTML =
       `<div class="mode-bar">` +
@@ -99,16 +102,16 @@ const FixStatsView = (() => {
         `<div class="st-kpis">` +
           `<div class="kpi"><span>${esc(T("Tổng message"))}</span><b>${num(rep.msgs.length)}</b></div>` +
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
-          `<div class="kpi"><span>${esc(T("Cảnh báo phiên (Seq/ClOrdID)"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Cảnh báo phiên"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo vòng đời"))}</span><b class="${lifecycle.length ? "lv-warn" : "lv-ok"}">${num(lifecycle.length)}</b></div>` +
-          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b>${rep.lat.skewed ? esc(T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed })) : ""}</div>` +
         `</div>` +
         `<span class="sep"></span>` +
         `<button id="stCsv">⬇ CSV</button><button id="stMd">📋 ${esc(T("Chép Markdown"))}</button>` +
       `</div>` +
       `<div class="st-body">` +
         `<div class="pane st-card st-wide"><div class="bar"><b>🩺 ${esc(T("Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)"))}</b><span class="muted">${esc(T("Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc"))}</span></div>` +
-          `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
+          `<div class="scroll">${FixDoctorCard.html(rep.sess.doctor)}<table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
         lifecycleCard(lifecycle) +
         tableHtml(T("Theo loại message (MsgType)"), rep.byType, "type") +
         tableHtml(T("Theo mã CK (Symbol 55)"), rep.bySym, "sym") +

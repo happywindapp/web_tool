@@ -219,6 +219,7 @@ const FinDiffMode = (() => {
   }
 
   function openPair(a, b, opts = {}) {
+    curTab = FinApp.state().tab || curTab;
     const s = st();
     s.a = typeof a === "string" ? a : "";
     s.b = typeof b === "string" ? b : "";
@@ -246,6 +247,7 @@ const FinDiffMode = (() => {
   }
 
   function mount(ctx) {
+    if (ctx.tab !== curTab) fromFolders = false;
     curTab = ctx.tab;
     if (!el) {
       el = ctx.el; tools = ctx.tools;
@@ -276,11 +278,13 @@ const FinDiffMode = (() => {
     s.b = typeof extra.b === "string" ? extra.b : "";
     s.idxA = 0; s.idxB = 0; s.filter = "all";
     s.ignoreTech = extra.ignoreTech === true;
+    s.ignoreKeys = typeof extra.ignoreKeys === "string" ? extra.ignoreKeys : "";
+    view = "pair";
+    fromFolders = false;
     if (mounted && $("dfA")) {
       $("dfA").value = s.a;
       $("dfB").value = s.b;
-      syncToolbarState();
-      renderResult();
+      applyView();
     }
   }
 

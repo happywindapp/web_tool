@@ -108,7 +108,7 @@ const Board = (() => {
   // Alerts fire only while prices are live (session or lunch break): pre-open / evening / weekend quotes are yesterday's.
   function checkAlerts(quotes) {
     const ph = QuoteModel.phase();
-    if (QuoteModel.isLive(ph) || ph === "break") PersonalUI.onHits(Alerts.check(quotes), quotes);
+    if (QuoteModel.isLive(ph) || ph === "break") AlertsUI.onHits(Alerts.check(quotes), quotes);
   }
   // Hidden page: no board redraws, but alert tickers are still polled every 60 s so notifications can fire.
   async function alertTick() {
@@ -278,5 +278,5 @@ const Board = (() => {
     draw(true);
   }
 
-  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
+  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, schedule, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();

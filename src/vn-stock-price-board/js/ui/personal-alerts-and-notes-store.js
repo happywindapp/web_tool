@@ -2,8 +2,13 @@
 const Alerts = (() => {
   const MAX = 100;
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const clean = arr => Array.isArray(arr) ? arr.filter(a => AlertRule.valid(a) && WatchParse.isSymbol(a.sym)).slice(0, MAX)
-    .map(a => ({ id: /^[a-z0-9]{4,20}$/.test(a.id || "") ? a.id : id(), sym: a.sym, type: a.type, value: +a.value, fired: /^\d{8}$/.test(a.fired || "") ? a.fired : "" })) : [];
+  const target = s => s === AlertRule.HELD || WatchParse.isSymbol(s), isDay = d => typeof d === "string" && /^\d{8}$/.test(d);
+  const fired = a => !AlertRule.isWide(a) ? (isDay(a.fired) ? a.fired : "")
+    : Object.fromEntries(Object.entries(a.fired && typeof a.fired === "object" ? a.fired : {}).filter(([s, d]) => WatchParse.isSymbol(s) && isDay(d)));
+  // Only the trailing stop looks back; a missing, invalid or future start means today.
+  const start = a => a.type !== "trail" ? {} : { since: a.since && TradeInput.date(a.since) === a.since && a.since <= QuoteModel.vnIso() ? a.since : QuoteModel.vnIso() };
+  const clean = arr => Array.isArray(arr) ? arr.filter(a => AlertRule.valid(a) && target(a.sym)).slice(0, MAX)
+    .map(a => ({ id: /^[a-z0-9]{4,20}$/.test(a.id || "") ? a.id : id(), sym: a.sym, type: a.type, value: +a.value, fired: fired(a), ...start(a) })) : [];
   let list = clean(Prefs.get("alerts", []));
   const listeners = [];
   const changed = () => { Prefs.set("alerts", list); listeners.forEach(f => f()); };
@@ -11,23 +16,25 @@ const Alerts = (() => {
   const reload = () => { list = clean(Prefs.get("alerts", [])); };
   addEventListener("storage", e => { if (e.key && e.key.endsWith(".alerts")) { reload(); listeners.forEach(f => f()); } });
 
-  function add(sym, type, value) {
+  function add(sym, type, value, since = "") {
     reload();
-    const a = { id: id(), sym, type, value: +value, fired: "" };
+    const [a] = clean([{ sym, type, value, since }]);
     // Indices / typos would be polled forever without ever firing.
-    if (!AlertRule.valid(a) || !WatchParse.isSymbol(sym) || (Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
+    if (!a || (!AlertRule.isWide(a) && Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
     list = [...list, a]; changed();
     return true;
   }
   const remove = aid => { reload(); list = list.filter(a => a.id !== aid); changed(); };
-  const symbols = () => [...new Set(list.map(a => a.sym))];
+  // Real tickers only: this list goes into the quotes URL.
+  const symbols = () => [...new Set(list.flatMap(a => AlertRule.isWide(a) ? Portfolio.symbols() : [a.sym]))];
 
   // Called after every poll with all fetched quotes; returns the alerts that just fired.
   function check(quotes) {
     reload();
-    SignalBars.refresh([...new Set(list.filter(a => AlertRule.isSignal(a.type)).map(a => a.sym))]);
-    const r = AlertRule.check(list, quotes, QuoteModel.vnDate(), SignalBars.state);
-    if (r.hits.length) { list = r.list; changed(); }
+    const held = Portfolio.symbols();
+    AlertCtx.refresh(list, held);
+    const r = AlertRule.check(list, quotes, QuoteModel.vnDate(), AlertCtx.of, held);
+    if (r.hits.length) { list = r.list; changed(); AlertLog.add(r.hits, quotes); }
     return r.hits;
   }
 

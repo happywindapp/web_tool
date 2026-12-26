@@ -43,6 +43,8 @@ const FixApp = (() => {
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);
     S.latency = FixSession.latencies(S.msgs, S.chain, S.dict, S.session.copyOf);
+    S.session.doctor = FixDoctor.check({ msgs: S.msgs, dict: S.dict, latency: S.latency, copyOf: S.session.copyOf, events: S.session.events });
+    S.session.events = S.session.events.concat(S.session.doctor.findings.filter(row => row.code !== "seq-reset").flatMap(row => row.issues));
     S.orders = null;
     checkOrders();
     S.limit = Timeline.PAGE_SIZE;

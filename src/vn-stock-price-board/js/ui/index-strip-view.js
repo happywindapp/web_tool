@@ -38,9 +38,10 @@ const IndexStrip = (() => {
       + `<div class="ix-f"><span class="br" title="${e(T("Trần · tăng · đứng giá · giảm · sàn"))}"><i class="ceil">⤒${n(cf?.ceil)}</i> <i class="up">↑${x.up}</i> <i class="ref">—${x.same}</i> <i class="down">↓${x.down}</i> <i class="floor">⤓${n(cf?.floor)}</i></span><span>${e(ph)}</span></div></div>`;
   }
 
+  const shown = () => last.filter(x => x.name !== "HNX" || Universe.floors().includes("HNX"));
   function render(list, ctx) {
     if (list) { last = list; countFrom(ctx); IndexData.refresh(list.map(x => x.name), () => render()); }
-    el.innerHTML = last.length ? last.map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
+    el.innerHTML = last.length ? shown().map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
     if (hover) show(hover.name, hover.fx);
   }
 

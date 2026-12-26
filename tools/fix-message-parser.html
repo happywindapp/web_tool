@@ -230,6 +230,8 @@
   .kpi b { font-size:calc(14px * var(--ui-k, 1)); }
   .st-body { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1 1 auto; }
   .st-card { min-height:200px; max-height:360px; }
+  .diagnosis { padding:8px 10px; overflow-wrap:anywhere; line-height:1.5; }
+  .diagnosis > div { margin-top:5px; }
   .st-wide { grid-column:1 / -1; max-height:340px; }
   .st-click { cursor:pointer; } .st-click:hover { background:var(--hover); }
   .st-events { padding:6px 10px 8px 26px; }
@@ -945,6 +947,50 @@ I18n.add({
   "{n} lệnh": "{n} orders",
   "📋 Bảng lệnh": "📋 Orders",
   "Mã lệnh, Symbol, tài khoản, số hiệu lệnh sàn": "Order ID, symbol, account, exchange order ID",
+  "Logon đặt lại 34 về {seq} khi đang chờ {expected}, thiếu 141=Y.": "Logon reset 34 to {seq} while expecting {expected}, without 141=Y.",
+  "369 vẫn là {k} sau {n} message trong {seconds} giây. Đã gửi đến số {seq}.": "369 remained at {k} for {n} messages over {seconds} seconds. Sent through {seq}.",
+  "Bên kia chờ {a}, ta gửi {b}.": "The peer expected {a}, we sent {b}.",
+  "Không xác định được nguyên nhân Logout #{n}. Tag 58 ghi “{text}”.": "Could not classify Logout #{n}. Tag 58 reads “{text}”.",
+  "Không kiểm được lý do Logout vì thiếu 58.": "Cannot check the Logout reason because 58 is missing.",
+  "Không đối chiếu được yêu cầu #{n} vì thiếu 112 hoặc 7.": "Cannot match request #{n} because 112 or 7 is missing.",
+  "Không kiểm im lặng vì log có dưới 3 heartbeat.": "Silence not checked because the log contains fewer than 3 heartbeats.",
+  "Không kiểm im lặng vì thiếu HeartBtInt (108) hợp lệ.": "Silence not checked because a valid HeartBtInt (108) is missing.",
+  "Không kiểm im lặng vì không đủ khoảng đo hoặc trung vị vượt 1,5 × 108.": "Silence not checked because there are too few intervals or the median exceeds 1.5 × 108.",
+  "Im lặng {seconds} giây từ {from} đến {to} UTC.": "Silent for {seconds} seconds from {from} to {to} UTC.",
+  "Không có heartbeat trả lời 112={id}.": "No heartbeat replied to 112={id}.",
+  "Chưa thấy SequenceReset hoặc gửi lại từ số {id}.": "No SequenceReset or replay from {id} seen.",
+  "Logon #{n} chưa nhận được Logon hoặc Logout.": "Logon #{n} received neither Logon nor Logout.",
+  "Không kết luận yêu cầu chưa được trả lời vì thiếu giờ hoặc còn dưới 10 giây cuối log.": "Cannot confirm a missing reply because the time is missing or less than 10 seconds remain in the log.",
+  "Phản hồi sớm hơn yêu cầu #{n} ít nhất {ms} ms.": "Response precedes request #{n} by at least {ms} ms.",
+  "Không kiểm lệch đồng hồ vì không ghép được yêu cầu và phản hồi có giờ gửi.": "Clock skew not checked because no timestamped request and response could be paired.",
+  "Không kiểm tiến độ xử lý vì cần Server Sàn và tag 369 hợp lệ.": "Processing progress requires a venue session with a valid tag 369.",
+  "Bỏ qua message thiếu 49 hoặc 56 vì không xác định được chiều gửi.": "Skipped messages missing 49 or 56 because the direction is unknown.",
+  "Thiếu 34 hoặc 52 nên không kiểm đầy đủ số thứ tự và thời gian.": "Missing 34 or 52 limits sequence and time checks.",
+  "FIX 4.4 — sự cố phiên": "FIX 4.4 — session incidents",
+  "{n} cảnh báo phiên": "Session warnings · {n}",
+  "Khởi động lại không sửa được chênh lệch này. Hai bên cần thống nhất cách đặt lại số.": "Restarting will not resolve this mismatch. Both sides need to agree on a sequence reset.",
+  "Im lặng": "Silence",
+  "Kiểm tra đường truyền và tiến trình bên gửi trong khoảng giờ này.": "Check the connection and the sending process over this interval.",
+  "Vòng lặp Logon": "Logon loop",
+  "Số thứ tự quá thấp": "Sequence number too low",
+  "ResendRequest chưa được đáp": "Unanswered ResendRequest",
+  "Kiểm tra message bị thiếu. Lệnh có thể treo dù phiên vẫn chạy.": "Check for missing messages. Orders can stall even if the session stays connected.",
+  "TestRequest chưa được đáp": "Unanswered TestRequest",
+  "Bên kia không trả lời. Đây thường là dấu hiệu trước khi đứt phiên.": "The peer did not reply. This often precedes disconnection.",
+  "Logon chưa được đáp": "Unanswered Logon",
+  "Kiểm tra CompID, địa chỉ và tường lửa.": "Check CompID, address and firewall.",
+  "Đặt lại số thứ tự": "Sequence reset",
+  "Kiểm tra kho số thứ tự vì dữ liệu có thể vừa bị xoá.": "Check the sequence store for possible data loss.",
+  "Server Sàn chưa xử lý tiếp": "Venue processing stalled",
+  "Kiểm tra message sau số cuối sàn đã xử lý, kể cả khi vẫn nhận heartbeat.": "Check the message after the last sequence processed by the venue, even if heartbeats continue.",
+  "Lệch đồng hồ": "Clock skew",
+  "Kiểm tra đồng bộ giờ. Chênh lệch quá 120 giây có thể khiến message bị từ chối.": "Check clock synchronization. A difference over 120 seconds can cause rejection.",
+  "{n} lần, lần đầu ở #{i}": "Count {n}, first at #{i}",
+  "Khám phiên": "Session diagnosis",
+  "Bỏ qua {n} cặp có độ trễ âm": "Skipped {n} pairs with negative latency",
+  "Không kiểm tiến độ xử lý vì thiếu số thứ tự chiều ngược lại.": "Cannot check processing progress without reverse sequence numbers.",
+  "Không đủ 3 message có 369 trải trên ít nhất 60 giây để kiểm tiến độ xử lý.": "Checking progress requires at least 3 messages with tag 369 spanning 60 seconds or more.",
+  "Cảnh báo phiên": "Session warnings",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -6520,7 +6566,7 @@ const FixLatency = (() => {
   function pair(msgs, { copyOf = FixCopies.find(msgs), dict }) {
     const venue = dict.dialect === "venue" ? FixVenue.idOf(msgs) : "";
     const pending = new Map(), echoes = new Map(), pairs = [], waitPeer = [];
-    let skewed = 0;
+    const negative = [];
 
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0) return;
@@ -6544,7 +6590,7 @@ const FixLatency = (() => {
       const req = keys.map(k => pending.get(k)).find(Boolean);
       if (req) {
         for (const k of req.keys) if (pending.get(k) === req) pending.delete(k);
-        if (time < req.time) skewed++;
+        if (time < req.time) negative.push({ request: req.i, response: i, ms: req.time - time });
         else pairs.push({ request: req.i, response: i, ms: time - req.time });
         if (from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
         return;
@@ -6555,7 +6601,7 @@ const FixLatency = (() => {
       const entry = { i, time, keys: ids.filter(Boolean) };
       for (const k of entry.keys) pending.set(k, entry);
     });
-    return { pairs, waitPeer, skewed, stats: summarize(pairs) };
+    return { pairs, waitPeer, negative, skewed: negative.length, stats: summarize(pairs) };
   }
 
   return { pair, requests };
@@ -6571,11 +6617,10 @@ const FixSession = (() => {
   const isRej = m => REJ_TYPES.has(m.type) || (m.type === "8" && (m.get("150") === "8" || m.get("39") === "8"));
 
   // Per-(Sender→Target, day) SeqNum continuity + duplicate ClOrdID + session counters.
-  function diagnose(msgs) {
-    const copyOf = FixCopies.find(msgs);
+  function diagnose(msgs, copyOf = FixCopies.find(msgs)) {
     const sessions = new Map(), byMsg = new Map(), events = [];
-    const pushIssue = (i, level, key, params = {}, tag = "34") => {
-      const it = { level, key, params, tag, i };
+    const pushIssue = (i, level, key, params = {}, tag = "34", code) => {
+      const it = { level, key, params, tag, i, code };
       events.push(it);
       if (!byMsg.has(i)) byMsg.set(i, []);
       byMsg.get(i).push(it);
@@ -6609,7 +6654,7 @@ const FixSession = (() => {
         if (m.type === "A" && ds.expected !== null && seq < ds.expected) {
           if (m.get("141") !== "Y") {
             st.gaps++;
-            pushIssue(i, "warn", "SeqNum (34)={seq} lùi sau {expected} trong phiên {session}", { seq, expected: ds.expected, session: sKey });
+            pushIssue(i, "warn", "Logon đặt lại 34 về {seq} khi đang chờ {expected}, thiếu 141=Y.", { seq, expected: ds.expected }, "34", "seq-reset");
           }
           ds.seen.clear();
           ds.seen.add(seq);
@@ -6691,6 +6736,155 @@ const FixSession = (() => {
   }
 
   return { diagnose, latencies, totals, isRej, REQ_TYPES, RESP_TYPES };
+})();
+const FixDoctor = (() => {
+  const low = /too\s+low\b.*?\bexpecting\s*[:=]?\s*(\d+).*?\breceived\s*[:=]?\s*(\d+)/i;
+  const side = dir => ({ dir, groups: new Map(), gaps: [], long: [], beats: 0, tests: new Map(), resends: new Map(), logons: [], sent: [], cursor: 0 });
+  function check({ msgs, copyOf = FixCopies.find(msgs), dict, latency = FixLatency.pair(msgs, { dict, copyOf }),
+    events }) {
+    const directions = new Map(), findings = [], notChecked = [];
+    const venue = dict.dialect === "venue" && FixVenue.idOf(msgs);
+    let end = -Infinity, hasLogon = false, has369 = false, missing = false, incomplete = false;
+    function add(code, i, tag, key, params, s) {
+      if (!s) s = directions.get(msgs[i].get("49") + " → " + msgs[i].get("56"));
+      if (!s) return;
+      let row = s.groups.get(code);
+      if (!row) {
+        row = { code, direction: s.dir, i, issues: [] };
+        s.groups.set(code, row);
+        findings.push(row);
+      }
+      row.issues.push({ code, i, tag, key, params, level: "warn" });
+    }
+    function trackPeer(s, peer, m, t, i) {
+      const k = +m.get("369");
+      if (!/^\d+$/.test(m.get("369"))) return;
+      has369 = true;
+      s.observations = (s.observations || 0) + 1;
+      s.first369 ??= t;
+      s.last369 = t;
+      if (s.k !== k) Object.assign(s, { k, start: t, count: 0, reported: false });
+      s.count++;
+      while (peer.cursor < peer.sent.length && peer.sent[peer.cursor].t <= t - 5000) {
+        peer.latest = peer.sent[peer.cursor++].seq;
+      }
+      if (!s.reported && s.count >= 3 && t - s.start >= 60000 && peer.latest > k) {
+        add("peer-not-processing", i, "369", "369 vẫn là {k} sau {n} message trong {seconds} giây. Đã gửi đến số {seq}.",
+          { k, n: s.count, seconds: (t - s.start) / 1000, seq: peer.latest });
+        s.reported = true;
+      }
+    }
+    msgs.forEach((m, i) => {
+      if (copyOf[i] >= 0) return;
+      const from = m.get("49"), to = m.get("56"), type = m.type;
+      const t = latency.times ? latency.times[i] : FixTime.ms(m.get("52"));
+      if (t !== null && t > end) end = t;
+      if (!from || !to) { missing = true; return; }
+      const dir = from + " → " + to;
+      let s = directions.get(dir);
+      if (!s) {
+        const reverse = to + " → " + from;
+        s = side(dir);
+        s.peer = side(reverse);
+        s.peer.peer = s;
+        directions.set(dir, s);
+        directions.set(reverse, s.peer);
+      }
+      const peer = s.peer, seq = m.get("34"), replay = m.get("43") === "Y";
+      s.active = true;
+      if (type === "A") {
+        hasLogon = true;
+        s.closed = false;
+        s.hb = /^\d+$/.test(m.get("108")) ? +m.get("108") : 0;
+      }
+      if (type === "0") {
+        s.beats++;
+        peer.tests.delete(m.get("112"));
+      }
+      if (t === null || !seq) incomplete = true;
+      if (s.hb && t !== null && s.prev != null && t >= s.prev) {
+        const gap = t - s.prev;
+        s.gaps.push(gap);
+        if (gap > 2400 * s.hb) s.long.push({ i, seconds: gap / 1000, from: s.last, to: m.get("52") });
+      }
+      s.prev = s.closed ? null : t;
+      s.last = m.get("52");
+      if (type === "5") {
+        s.prev = peer.prev = null;
+        s.closed = peer.closed = true;
+        const text = m.get("58") || "", match = low.exec(text);
+        if (match) add("seq-too-low", i, "58", "Bên kia chờ {a}, ta gửi {b}.", { a: match[1], b: match[2] });
+        else if (text) notChecked.push({ i, direction: dir, key: "Không xác định được nguyên nhân Logout #{n}. Tag 58 ghi “{text}”.", params: { n: i + 1, text } });
+        else notChecked.push({ direction: dir, key: "Không kiểm được lý do Logout vì thiếu 58." });
+      }
+      if (type === "A" || type === "5") {
+        if (peer.logons.length) peer.logons = [];
+        else if (type === "A") s.logons.push({ i, t });
+      }
+      if (type === "4") peer.resends.clear();
+      if (replay) peer.resends.delete(seq);
+      if (type === "1" || type === "2") {
+        const map = type === "1" ? s.tests : s.resends, id = m.get(type === "1" ? "112" : "7");
+        if (!id) notChecked.push({ direction: dir, key: "Không đối chiếu được yêu cầu #{n} vì thiếu 112 hoặc 7.", params: { n: i + 1 } });
+        else {
+          map.set(id, { i, t, id, prev: map.get(id) });
+        }
+      }
+      if (dict.dialect === "venue" && t !== null) {
+        if (type === "A") {
+          s.k = peer.k = null;
+          if (m.get("141") === "Y" || +m.get("34") < s.sent.at(-1)?.seq)
+            Object.assign(s, { sent: [], cursor: 0, latest: null });
+        }
+        if (!replay && +seq > 0 && from !== venue) s.sent.push({ t, seq: +seq });
+        if (!venue || from === venue) trackPeer(s, peer, m, t, i);
+      }
+    });
+    for (const [direction, s] of directions) {
+      if (!s.active) continue;
+      const skip = key => notChecked.push({ direction, key });
+      const gaps = s.gaps.sort((a, b) => a - b), mid = Math.floor(gaps.length / 2);
+      const median = gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
+      if (s.beats < 3) skip("Không kiểm im lặng vì log có dưới 3 heartbeat.");
+      else if (!s.hb) skip("Không kiểm im lặng vì thiếu HeartBtInt (108) hợp lệ.");
+      else if (!(median <= 1500 * s.hb)) skip("Không kiểm im lặng vì không đủ khoảng đo hoặc trung vị vượt 1,5 × 108.");
+      else for (const p of s.long) add("silence", p.i, "52", "Im lặng {seconds} giây từ {from} đến {to} UTC.", p);
+      if (s.observations) {
+        if (!s.peer.sent.length) skip("Không kiểm tiến độ xử lý vì thiếu số thứ tự chiều ngược lại.");
+        else if (s.observations < 3 || s.last369 - s.first369 < 60000)
+          skip("Không đủ 3 message có 369 trải trên ít nhất 60 giây để kiểm tiến độ xử lý.");
+      }
+      let cut = false;
+      function open(request, code, tag, key) {
+        for (let r = request; r; r = r.prev) {
+          if (r.t === null || end - r.t < 10000) cut = true;
+          else add(code, r.i, tag, key, { id: r.id, n: r.i + 1 }, s);
+        }
+      }
+      for (const r of s.tests.values()) open(r, "test-request-open", "112", "Không có heartbeat trả lời 112={id}.");
+      for (const r of s.resends.values()) open(r, "resend-open", "7", "Chưa thấy SequenceReset hoặc gửi lại từ số {id}.");
+      for (const r of s.logons) open(r, "logon-open", "35", "Logon #{n} chưa nhận được Logon hoặc Logout.");
+      if (cut) skip("Không kết luận yêu cầu chưa được trả lời vì thiếu giờ hoặc còn dưới 10 giây cuối log.");
+    }
+    if (hasLogon && !events) events = FixSession.diagnose(msgs, copyOf).events;
+    for (const e of events || []) if (e.code === "seq-reset") add(e.code, e.i, e.tag, e.key, e.params);
+    for (const p of latency.negative || []) if (p.ms >= 1000)
+      add("clock-skew", p.response, "52", "Phản hồi sớm hơn yêu cầu #{n} ít nhất {ms} ms.", { n: p.request + 1, ms: p.ms });
+    if (!latency.skewed && !latency.pairs.length) notChecked.push({ key: "Không kiểm lệch đồng hồ vì không ghép được yêu cầu và phản hồi có giờ gửi." });
+    if (!has369) notChecked.push({ key: "Không kiểm tiến độ xử lý vì cần Server Sàn và tag 369 hợp lệ." });
+    if (missing) notChecked.push({ key: "Bỏ qua message thiếu 49 hoặc 56 vì không xác định được chiều gửi." });
+    if (incomplete) notChecked.push({ key: "Thiếu 34 hoặc 52 nên không kiểm đầy đủ số thứ tự và thời gian." });
+    for (const row of findings) {
+      row.issues.sort((a, b) => a.i - b.i);
+      row.i = row.issues[0].i;
+      if (row.code === "seq-too-low" && row.issues.length >= 2) {
+        row.code = "logon-loop";
+        for (const issue of row.issues) issue.code = row.code;
+      }
+    }
+    return { findings: findings.sort((a, b) => a.i - b.i), notChecked };
+  }
+  return { check };
 })();
 const FixOrderRules = (() => {
   const { num } = FixStatus;
@@ -7429,6 +7623,30 @@ function orderLifecycleErrors() {
   report("VALID-R", 2, 120, 80, null, "VALID");
   return lines.join("\n");
 }
+function sessionIncidents() {
+  const lines = [], seq = [0, 0];
+  function add(side, seconds, type, ...tags) {
+    const time = new Date(seconds * 1000).toISOString().slice(11, 19);
+    lines.push(FixCodec.build([["35", type], ["34", ++seq[side]], ["49", side ? "EXCH" : "BROKER01"],
+      ["52", "20261028-" + time], ["56", side ? "BROKER01" : "EXCH"], ...tags]));
+  }
+  const logon = [["98", 0], ["108", 30]];
+  add(0, 0, "A", ...logon);
+  add(1, 1, "A", ...logon);
+  for (let t = 30; t <= 720; t += 30) {
+    add(0, t, "0");
+    if (t <= 150 || t === 720) add(1, t, "0");
+  }
+  add(0, 721, "1", ["112", "PING-1"]);
+  add(0, 722, "2", ["7", 5], ["16", 0]);
+  add(0, 735, "5");
+  add(1, 736, "5");
+  for (const t of [750, 780]) {
+    add(0, t, "A", ...logon);
+    add(1, t + 1, "5", ["58", "MsgSeqNum too low, expecting 120 but received 2"]);
+  }
+  return lines.join("\n");
+}
 // Sample picker + ?demo=<key>: names are translated, contents are fixed fake data in English; text is built once on first use.
 const DEMOS = (() => {
   const list = {
@@ -7438,6 +7656,7 @@ const DEMOS = (() => {
     order: { name: "FIX 4.4 — vòng đời lệnh cổ phiếu (SOH)", make: () => StdSamples.orderLifecycle() },
     algo: { name: "FIX 4.4 — lệnh algo cha + lệnh con (583)", make: () => StdSamples.algoParentChild() },
     "order-bad": { name: "FIX 4.4 — lỗi vòng đời lệnh", make: orderLifecycleErrors },
+    "session-bad": { name: "FIX 4.4 — sự cố phiên", make: sessionIncidents },
     broken: { name: "Message lỗi — checksum, độ dài, thiếu tag…", make: () => StdSamples.broken() },
   };
   const cache = {};
@@ -8375,7 +8594,7 @@ const FixPanels = (() => {
 
   function renderTotals(el, msgs, vis, sess, dict, onOpenStats) {
     if (!el) return;
-    if (!vis.length) { el.hidden = true; el.innerHTML = ""; return; }
+    if (!vis.length && !sess?.events.length) { el.hidden = true; el.innerHTML = ""; return; }
     const t = FixSession.totals(msgs, vis, dict, sess?.copyOf), num = I18n.num;
     const modeLbl = t.mode === "fills" ? T("Khớp lệnh") : T("Đặt lệnh");
     const sessCount = sess ? sess.events.length : 0;
@@ -8386,7 +8605,7 @@ const FixPanels = (() => {
       if (t.buyQty) parts.push(`<span class="tot-buy">${esc(T("Mua"))} <b>${num(t.buyQty)}</b>${t.buyVal ? ` · ${num(Math.round(t.buyVal))}` : ""}</span>`);
       if (t.sellQty) parts.push(`<span class="tot-sell">${esc(T("Bán"))} <b>${num(t.sellQty)}</b>${t.sellVal ? ` · ${num(Math.round(t.sellVal))}` : ""}</span>`);
     }
-    if (sessCount) parts.push(`<button type="button" class="tot-sess" id="totSessBtn">🩺 ${esc(T("{n} cảnh báo phiên (Seq/ClOrdID)", { n: num(sessCount) }))}</button>`);
+    if (sessCount) parts.push(`<button type="button" class="tot-sess" id="totSessBtn">🩺 ${esc(T("{n} cảnh báo phiên", { n: num(sessCount) }))}</button>`);
     if (!parts.length) { el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     el.innerHTML = parts.join(`<span class="tot-sep">·</span>`);
@@ -8712,6 +8931,41 @@ const FixComposeView = (() => {
   function init(container, d) { root = container; deps = d; }
   return { init, render, openMessage, openTemplate };
 })();
+const FixDoctorCard = (() => {
+  const reset = "Khởi động lại không sửa được chênh lệch này. Hai bên cần thống nhất cách đặt lại số.";
+  const labels = {
+    silence: ["Im lặng", "Kiểm tra đường truyền và tiến trình bên gửi trong khoảng giờ này."],
+    "logon-loop": ["Vòng lặp Logon", reset],
+    "seq-too-low": ["Số thứ tự quá thấp", reset],
+    "resend-open": ["ResendRequest chưa được đáp", "Kiểm tra message bị thiếu. Lệnh có thể treo dù phiên vẫn chạy."],
+    "test-request-open": ["TestRequest chưa được đáp", "Bên kia không trả lời. Đây thường là dấu hiệu trước khi đứt phiên."],
+    "logon-open": ["Logon chưa được đáp", "Kiểm tra CompID, địa chỉ và tường lửa."],
+    "seq-reset": ["Đặt lại số thứ tự", "Kiểm tra kho số thứ tự vì dữ liệu có thể vừa bị xoá."],
+    "peer-not-processing": ["Server Sàn chưa xử lý tiếp", "Kiểm tra message sau số cuối sàn đã xử lý, kể cả khi vẫn nhận heartbeat."],
+    "clock-skew": ["Lệch đồng hồ", "Kiểm tra đồng bộ giờ. Chênh lệch quá 120 giây có thể khiến message bị từ chối."],
+  };
+  function rows({ findings, notChecked }) {
+    const result = findings.map(({ code, direction, i, issues }) => {
+      const [title, hint] = labels[code], first = issues[0];
+      return { title: T(title), i, text: [direction, T("{n} lần, lần đầu ở #{i}", { n: issues.length, i: i + 1 }),
+        T(first.key, first.params)].join(" · "), hint: T(hint) };
+    });
+    for (const x of notChecked) result.push({ i: x.i, text: [x.direction, T(x.key, x.params)].filter(Boolean).join(" · ") });
+    return result;
+  }
+  function html(report) {
+    const esc = Dom.esc;
+    return '<div class="diagnosis"><b>' + esc(T("Khám phiên")) + '</b>' + rows(report).map(r =>
+      '<div>' + (r.i == null ? "" : `<button data-jump="${r.i}">#${r.i + 1}</button> `) +
+      (r.title ? `<b class="lv-warn">${esc(r.title)}</b> · ` : "") + esc(r.text) +
+      (r.hint ? `<br><span class="muted">${esc(r.hint)}</span>` : "") + '</div>').join("") + '</div>';
+  }
+  function markdown(report) {
+    return ["#### " + T("Khám phiên"), ...rows(report).map(r =>
+      "- " + [r.title, r.text, r.hint].filter(Boolean).join(" · ").replace(/[<>\[\]\\*_\x60]/g, "\\$&").replace(/[\r\n]+/g, " "))];
+  }
+  return { html, markdown };
+})();
 // Stats & Session Health mode: KPI summary, per-session SeqNum health, clickable gap/dup events,
 // RTT latency percentiles, and clickable breakdowns by MsgType / Symbol / Error code 373 / CompID.
 const FixStatsView = (() => {
@@ -8757,6 +9011,8 @@ const FixStatsView = (() => {
       const s = rep.lat.stats;
       out.push(`- RTT (${s.count} pairs): min ${FixTime.delta(s.min)} · avg ${FixTime.delta(s.avg)} · p95 ${FixTime.delta(s.p95)} · max ${FixTime.delta(s.max)}`);
     }
+    if (rep.lat.skewed) out.push("- " + T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed }));
+    out.push("", ...FixDoctorCard.markdown(rep.sess.doctor));
     const sec = (title, list) => {
       if (!list.length) return;
       out.push("", `#### ${title}`, "| Item | Count | Errors | Warnings |", "|---|---:|---:|---:|");
@@ -8802,10 +9058,11 @@ const FixStatsView = (() => {
       `<td class="${s.gaps ? "lv-warn" : "muted"}">${s.gaps}</td><td class="${s.dups ? "lv-warn" : "muted"}">${s.dups}</td><td>${s.possDup}</td>` +
       `<td>${s.logons}/${s.logouts}</td><td>${s.resends}</td><td class="${s.rejects ? "lv-error" : "muted"}">${s.rejects}</td></tr>`).join("");
 
-    const evRows = rep.sess.events.length
-      ? `<ul class="issues st-events">${rep.sess.events.slice(0, 100).map(ev =>
+    const legacy = rep.sess.events.filter(e => !e.code);
+    const evRows = legacy.length
+      ? `<ul class="issues st-events">${legacy.slice(0, 100).map(ev =>
           `<li class="${ev.level}" data-jump="${ev.i}">#${ev.i + 1} · ${esc(T(ev.key, ev.params))}</li>`).join("")}</ul>`
-      : `<div class="good" style="padding:8px 10px">✔ ${esc(T("Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11)."))}</div>`;
+      : rep.sess.events.length ? "" : `<div class="good" style="padding:8px 10px">✔ ${esc(T("Không phát hiện nhảy cóc/trùng SeqNum (34) hoặc trùng ClOrdID (11)."))}</div>`;
 
     root.innerHTML =
       `<div class="mode-bar">` +
@@ -8813,16 +9070,16 @@ const FixStatsView = (() => {
         `<div class="st-kpis">` +
           `<div class="kpi"><span>${esc(T("Tổng message"))}</span><b>${num(rep.msgs.length)}</b></div>` +
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +
-          `<div class="kpi"><span>${esc(T("Cảnh báo phiên (Seq/ClOrdID)"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Cảnh báo phiên"))}</span><b class="${rep.sess.events.length ? "lv-warn" : "lv-ok"}">${num(rep.sess.events.length)}</b></div>` +
           `<div class="kpi"><span>${esc(T("Cảnh báo vòng đời"))}</span><b class="${lifecycle.length ? "lv-warn" : "lv-ok"}">${num(lifecycle.length)}</b></div>` +
-          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b></div>` +
+          `<div class="kpi"><span>${esc(T("Độ trễ RTT (min / avg / p95 / max)"))}</span><b>${esc(rttText)}</b>${rep.lat.skewed ? esc(T("Bỏ qua {n} cặp có độ trễ âm", { n: rep.lat.skewed })) : ""}</div>` +
         `</div>` +
         `<span class="sep"></span>` +
         `<button id="stCsv">⬇ CSV</button><button id="stMd">📋 ${esc(T("Chép Markdown"))}</button>` +
       `</div>` +
       `<div class="st-body">` +
         `<div class="pane st-card st-wide"><div class="bar"><b>🩺 ${esc(T("Sức khoẻ phiên FIX (SeqNum 34 & sự kiện phiên)"))}</b><span class="muted">${esc(T("Bấm dòng cảnh báo để nhảy tới message ở chế độ Đọc"))}</span></div>` +
-          `<div class="scroll"><table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
+          `<div class="scroll">${FixDoctorCard.html(rep.sess.doctor)}<table class="fields"><thead><tr><th>${esc(T("Phiên"))}</th><th>Msg</th><th>Seq (34)</th><th>Gap</th><th>Dup</th><th>43=Y</th><th>Logon/Out</th><th>Resend</th><th>Reject</th></tr></thead><tbody>${sessRows}</tbody></table>${evRows}</div></div>` +
         lifecycleCard(lifecycle) +
         tableHtml(T("Theo loại message (MsgType)"), rep.byType, "type") +
         tableHtml(T("Theo mã CK (Symbol 55)"), rep.bySym, "sym") +
@@ -9285,6 +9542,8 @@ const FixApp = (() => {
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);
     S.latency = FixSession.latencies(S.msgs, S.chain, S.dict, S.session.copyOf);
+    S.session.doctor = FixDoctor.check({ msgs: S.msgs, dict: S.dict, latency: S.latency, copyOf: S.session.copyOf, events: S.session.events });
+    S.session.events = S.session.events.concat(S.session.doctor.findings.filter(row => row.code !== "seq-reset").flatMap(row => row.issues));
     S.orders = null;
     checkOrders();
     S.limit = Timeline.PAGE_SIZE;

@@ -134,6 +134,8 @@
   .kpi b { font-size:calc(14px * var(--ui-k, 1)); }
   .st-body { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:1 1 auto; }
   .st-card { min-height:200px; max-height:360px; }
+  .diagnosis { padding:8px 10px; overflow-wrap:anywhere; line-height:1.5; }
+  .diagnosis > div { margin-top:5px; }
   .st-wide { grid-column:1 / -1; max-height:340px; }
   .st-click { cursor:pointer; } .st-click:hover { background:var(--hover); }
   .st-events { padding:6px 10px 8px 26px; }

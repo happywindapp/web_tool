@@ -9,11 +9,10 @@ const FixSession = (() => {
   const isRej = m => REJ_TYPES.has(m.type) || (m.type === "8" && (m.get("150") === "8" || m.get("39") === "8"));
 
   // Per-(Sender→Target, day) SeqNum continuity + duplicate ClOrdID + session counters.
-  function diagnose(msgs) {
-    const copyOf = FixCopies.find(msgs);
+  function diagnose(msgs, copyOf = FixCopies.find(msgs)) {
     const sessions = new Map(), byMsg = new Map(), events = [];
-    const pushIssue = (i, level, key, params = {}, tag = "34") => {
-      const it = { level, key, params, tag, i };
+    const pushIssue = (i, level, key, params = {}, tag = "34", code) => {
+      const it = { level, key, params, tag, i, code };
       events.push(it);
       if (!byMsg.has(i)) byMsg.set(i, []);
       byMsg.get(i).push(it);
@@ -47,8 +46,7 @@ const FixSession = (() => {
         if (m.type === "A" && ds.expected !== null && seq < ds.expected) {
           if (m.get("141") !== "Y") {
             st.gaps++;
-            pushIssue(i, "warn", "Logon đặt lại 34 về {seq} khi đang chờ {expected}, thiếu 141=Y.", { seq, expected: ds.expected });
-            events[events.length - 1].code = "seq-reset";
+            pushIssue(i, "warn", "Logon đặt lại 34 về {seq} khi đang chờ {expected}, thiếu 141=Y.", { seq, expected: ds.expected }, "34", "seq-reset");
           }
           ds.seen.clear();
           ds.seen.add(seq);

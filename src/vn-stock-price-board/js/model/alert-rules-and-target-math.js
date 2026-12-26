@@ -1,13 +1,18 @@
-// Pure: price-alert rules (price ≥ / ≤, day change ≥ +x % / ≤ −x %), technical-signal rules (MA / RSI / MACD crosses, trade-plan zones) and own-target upside.
+// Pure: price-alert rules (price ≥ / ≤, day change ≥ +x % / ≤ −x %), technical-signal rules (MA / RSI / MACD crosses, trade-plan zones), volume / trailing / position / ex-date rules and own-target upside.
 const AlertRule = (() => {
   const PRICE = ["above", "below", "pctUp", "pctDown"], SIGNAL = ["maUp", "maDown", "rsiUp", "rsiDown", "macdUp", "macdDown", "planBuy", "planStop"];
-  const TYPES = [...PRICE, ...SIGNAL];
+  const SMART = ["ceilHit", "floorHit", "volSpike", "trail", "posLoss", "posGain", "exDate"];
+  const TYPES = [...PRICE, ...SIGNAL, ...SMART];
+  // Pseudo ticker "every holding"; a fixed price makes no sense across tickers.
+  const HELD = "*POS", isWide = a => a.sym === HELD;
+  const cents = x => Math.round(x * 100), EPS = 1e-9;
   const isSignal = t => SIGNAL.includes(t);
-  const range = { maUp: [2, 250], maDown: [2, 250], rsiUp: [1, 99], rsiDown: [1, 99] };
+  const range = { maUp: [2, 250], maDown: [2, 250], rsiUp: [1, 99], rsiDown: [1, 99], volSpike: [0.5, 100], trail: [0.5, 90], posLoss: [0.5, 100], posGain: [0.5, 10000], exDate: [1, 30] };
   function valid(a) {
     if (!a || !TYPES.includes(a.type) || !Number.isFinite(+a.value) || typeof a.sym !== "string") return false;
+    if (isWide(a) && (a.type === "above" || a.type === "below")) return false;
     const r = range[a.type];
-    return !r || (+a.value >= r[0] && +a.value <= r[1] && (!a.type.startsWith("ma") || Number.isInteger(+a.value)));
+    return !r || (+a.value >= r[0] && +a.value <= r[1] && (!(a.type.startsWith("ma") || a.type === "exDate") || Number.isInteger(+a.value)));
   }
 
   // Signals compare yesterday's close with the live price: s = SignalState.of(…) for the ticker (null until its daily bars are loaded).
@@ -24,10 +29,24 @@ const AlertRule = (() => {
     return !!s.plan && p < s.plan.stop;
   }
 
-  // q: board quote (last / pct). No trade yet → never fires.
+  // x: what AlertCtx knows about the ticker — { avgVol (shares), peak, pnlPct, exDays } — null while unknown or paused.
+  function smartHit(a, q, x) {
+    const v = +a.value, known = k => Number.isFinite(x?.[k]);
+    if (a.type === "ceilHit") return q.ceil > 0 && cents(q.last) >= cents(q.ceil);
+    if (a.type === "floorHit") return q.floor > 0 && cents(q.last) <= cents(q.floor);
+    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * 10 >= v * x.avgVol;
+    if (a.type === "trail") return known("peak") && q.last <= x.peak * (1 - v / 100) + EPS;
+    if (a.type === "posLoss") return known("pnlPct") && x.pnlPct <= -v + EPS;
+    return known("pnlPct") && x.pnlPct >= v - EPS;
+  }
+
+  // q: board quote (last / pct). No trade yet → never fires, except the ex-date reminder.
   function hit(a, q, sig) {
-    if (!valid(a) || !q || !q.last) return false;
+    if (!valid(a) || !q) return false;
+    if (a.type === "exDate") return Number.isFinite(sig?.exDays) && sig.exDays >= 0 && sig.exDays <= +a.value;
+    if (!q.last) return false;
     if (isSignal(a.type)) return signalHit(a, q, sig);
+    if (SMART.includes(a.type)) return smartHit(a, q, sig);
     const v = +a.value;
     if (a.type === "above") return q.last >= v;
     if (a.type === "below") return q.last <= v;
@@ -35,19 +54,29 @@ const AlertRule = (() => {
     return q.pct <= -Math.abs(v);
   }
 
-  // Alerts that fire now and have not fired on this Vietnam date yet → marks them fired (returns new objects, input untouched).
-  function check(list, quotes, day, sigOf = () => null) {
+  // fired: "yyyymmdd", or { ticker: "yyyymmdd" } for an alert on every holding.
+  const firedOn = (a, sym) => (typeof a.fired === "object" ? a.fired?.[sym] : a.fired) || "";
+
+  // Alerts that fire now and have not fired on this Vietnam date yet → marks them fired (returns new objects, input untouched). ctxOf(alert, sym, quote) → signal state or smartHit's x.
+  function check(list, quotes, day, ctxOf = () => null, held = []) {
     const hits = [], next = list.map(a => {
-      const q = quotes.get(a.sym);
-      if (a.fired === day || !hit(a, q, isSignal(a.type) && q ? sigOf(a.sym, q) : null)) return a;
-      const b = { ...a, fired: day };
-      hits.push(b);
-      return b;
+      const now = (isWide(a) ? held : [a.sym]).filter(s => {
+        const q = quotes.get(s);
+        if (!q || firedOn(a, s) === day) return false;
+        const x = PRICE.includes(a.type) ? null : ctxOf(a, s, q);
+        if (!hit(a, q, x)) return false;
+        hits.push({ ...a, sym: s, fired: day, ...(x?.exDate ? { exDate: x.exDate, exDays: x.exDays } : {}) });
+        return true;
+      });
+      if (!now.length) return a;
+      if (!isWide(a)) return { ...a, fired: day };
+      const kept = typeof a.fired === "object" ? Object.entries(a.fired).filter(([, d]) => d === day) : [];
+      return { ...a, fired: Object.fromEntries([...kept, ...now.map(s => [s, day])]) };
     });
     return { list: next, hits };
   }
 
   const upside = (target, price) => target > 0 && price > 0 ? (target / price - 1) * 100 : null;
 
-  return { TYPES, PRICE, SIGNAL, isSignal, valid, hit, check, upside };
+  return { TYPES, PRICE, SIGNAL, SMART, HELD, isSignal, isWide, firedOn, valid, hit, check, upside };
 })();

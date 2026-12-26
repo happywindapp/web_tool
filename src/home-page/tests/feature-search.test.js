@@ -22,6 +22,7 @@ const TABS = {
   "securities-exam-calculator": () => ask("securities-exam-calculator", "Calc.TABS.map(t => t[0])"),
 };
 const MODES = { "fix-message-parser": ["orders", "diff", "compose", "stats", "ref"], "fin-message-workbench": ["compose", "stats", "reconcile", "diff", "ref"] };
+const VIEWS = { "fin-message-workbench": { compose: ["scenario"], diff: ["folders"] } };
 const PANELS = ["conv", "calc", "find", "annual", "year", "alarm"];
 
 test("every link of the catalogue points at something the tool accepts", () => {
@@ -33,8 +34,9 @@ test("every link of the catalogue points at something the tool accepts", () => {
     if (e.demo && !demoKeys(e.tool).includes(e.demo)) say("demo " + e.demo);
     if (e.go.startsWith("run:")) { if (e.tool !== "one-editor" || !ops.includes(e.go.slice(4))) say("run"); continue; }
     if (e.go && !e.go.startsWith("?")) say("link");
-    for (const [k, v] of new URLSearchParams(e.go)) {
-      const ok = { demo: () => demoKeys(e.tool).includes(v), tab: () => TABS[e.tool]().includes(v), mode: () => MODES[e.tool]?.includes(v), calc: () => calcs[e.tool]?.includes(v), panel: () => e.tool === "vietnamese-lunar-calendar" && PANELS.includes(v) }[k];
+    const sp = new URLSearchParams(e.go);
+    for (const [k, v] of sp) {
+      const ok = { demo: () => demoKeys(e.tool).includes(v), tab: () => TABS[e.tool]().includes(v), mode: () => MODES[e.tool]?.includes(v), view: () => VIEWS[e.tool]?.[sp.get("mode")]?.includes(v), calc: () => calcs[e.tool]?.includes(v), panel: () => e.tool === "vietnamese-lunar-calendar" && PANELS.includes(v) }[k];
       if (!ok || !ok()) say(k);
     }
   }
@@ -60,6 +62,10 @@ test("the generated list is up to date", () => {
 
 test("accents, case and filler words do not matter; Vietnamese and English reach the same tool", () => {
   for (const query of ["bảng lệnh fix", "fix order table"]) assert.equal(find(query)[0]?.go, "?mode=orders");
+  for (const query of ["khám phiên fix", "fix session diagnosis", "resendrequest"]) {
+    const hit = find(query)[0];
+    assert.deepEqual([hit.tool, hit.go, hit.demo], ["fix-message-parser", "?mode=stats", "session-bad"]);
+  }
   for (const query of ["vòng đời lệnh fix", "fix order lifecycle", "execid"]) {
     const hit = find(query)[0];
     assert.deepEqual([hit.tool, hit.go, hit.demo], ["fix-message-parser", "?mode=stats", "order-bad"]);

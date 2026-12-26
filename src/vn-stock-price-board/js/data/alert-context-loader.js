@@ -1,0 +1,61 @@
+// Live inputs of an alert (daily bars, position P&L, ex-dates): loads what the active alerts need, answers null while something is unknown.
+const AlertCtx = (() => {
+  const BARS = new Set(["volSpike", "trail"]), POS = new Set(["posLoss", "posGain"]), RETRY = 5 * 60e3, AHEAD = 60;
+  // High since the alert was set, for its first day only; lost on reload.
+  const seen = new Map();
+  let ex = { day: "", at: 0, map: null, failed: false }, busy = false;
+
+  async function loadEx(today) {
+    busy = true;
+    try {
+      const to = new Date(Date.parse(today) + AHEAD * 864e5).toISOString().slice(0, 10), r = await Finfo.eventsBetween(today, to, "VN");
+      if (r.total > r.data.length) console.warn("AlertCtx.loadEx - events truncated", r.total, r.data.length);
+      ex = { day: today, at: Date.now(), map: AlertMath.exDates(CalRows.build(r.data), today), failed: false };
+    } catch (err) { console.warn("AlertCtx.loadEx - get events fail", err); ex = { day: today, at: Date.now(), map: null, failed: true }; }
+    finally { busy = false; }
+  }
+
+  function refresh(list, held) {
+    const syms = list.filter(a => AlertRule.isSignal(a.type) || BARS.has(a.type)).flatMap(a => AlertRule.isWide(a) ? held : [a.sym]);
+    SignalBars.refresh([...new Set(syms)]);
+    const today = QuoteModel.vnIso();
+    if (!busy && list.some(a => a.type === "exDate") && (ex.day !== today || (ex.failed && Date.now() - ex.at > RETRY))) loadEx(today);
+  }
+
+  // A holding whose ex-date is not in the ledger yet shows a false loss → its P&L alerts wait for the user.
+  const paused = sym => CorpStore.pending().unadjusted.has(sym);
+  function pnl(sym, q) {
+    const p = Portfolio.get(sym);
+    if (!p || CorpStore.state() === "idle" || CorpStore.state() === "loading" || paused(sym)) return null;
+    return PortfolioMath.evalOne(p, q, { netFee: Portfolio.netFee() }).pnlPct;
+  }
+
+  function peakOf(a, sym, q) {
+    const today = QuoteModel.vnIso(), opened = AlertRule.isWide(a) ? AlertMath.openedOn(LedgerStore.replay()[sym]?.rows || [], LedgerStore.of(sym)) : "";
+    const since = opened > a.since ? opened : a.since, key = `${a.id}|${sym}`;
+    if (since >= today) { seen.set(key, Math.max(seen.get(key) || 0, q.last)); return AlertMath.peak([], since, today, q, seen.get(key)); }
+    const bars = SignalBars.bars(sym);
+    return bars && AlertMath.peak(bars, since, today, q);
+  }
+
+  function of(a, sym, q) {
+    if (AlertRule.isSignal(a.type)) return SignalBars.state(sym, q);
+    if (a.type === "volSpike") { const bars = SignalBars.bars(sym); return bars && { avgVol: AlertMath.avgVolume(bars) }; }
+    if (a.type === "trail") return q.last ? { peak: peakOf(a, sym, q) } : null;
+    if (POS.has(a.type)) return { pnlPct: pnl(sym, q) };
+    const x = a.type === "exDate" && ex.day === QuoteModel.vnIso() ? ex.map?.get(sym) : null;
+    return x ? { exDays: x.days, exDate: x.date } : null;
+  }
+
+  // Why an alert cannot fire now: { key: "none" | "paused" | "failed", syms }, or null.
+  function blocked(a) {
+    const held = Portfolio.symbols(), syms = AlertRule.isWide(a) ? held : [a.sym];
+    if (!syms.length || (POS.has(a.type) && !syms.some(s => held.includes(s)))) return { key: "none", syms: [] };
+    const wait = POS.has(a.type) ? syms.filter(paused) : [];
+    if (wait.length) return { key: "paused", syms: wait };
+    const bad = a.type === "exDate" ? (ex.failed ? syms : []) : AlertRule.isSignal(a.type) || BARS.has(a.type) ? syms.filter(SignalBars.failed) : [];
+    return bad.length ? { key: "failed", syms: bad } : null;
+  }
+
+  return { refresh, of, blocked };
+})();

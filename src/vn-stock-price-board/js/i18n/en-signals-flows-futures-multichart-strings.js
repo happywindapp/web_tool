@@ -9,7 +9,7 @@ I18n.add({
     "Cell = average gain / loss N sessions after the close on the signal day · % = share of times price moved the signal's way (green ≥ 60%, red ≤ 40%, needs ≥ 5 times). Before fees and taxes; the past does not guarantee the future.",
   "Không có giao cắt nào trong giai đoạn này.": "No crosses in this period.",
 
-  "Cảnh báo giá & tín hiệu kỹ thuật": "Price & technical-signal alerts", "Tín hiệu kỹ thuật (nến ngày)": "Technical signals (daily candles)",
+  "Tín hiệu kỹ thuật (nến ngày)": "Technical signals (daily candles)",
   "Giá cắt lên MA {v}": "Price crosses above MA {v}", "Giá cắt xuống MA {v}": "Price crosses below MA {v}", "RSI 14 vượt lên {v}": "RSI 14 rises above {v}", "RSI 14 xuống dưới {v}": "RSI 14 falls below {v}",
   "MACD cắt lên đường tín hiệu": "MACD crosses above its signal line", "MACD cắt xuống đường tín hiệu": "MACD crosses below its signal line",
   "Giá vào vùng mua hôm nay (tab Khuyến nghị)": "Price enters today's buy zone (Recommendations tab)", "Giá thủng dừng lỗ trung hạn (tab Khuyến nghị)": "Price breaks the medium-term stop (Recommendations tab)",

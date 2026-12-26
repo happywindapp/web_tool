@@ -1,9 +1,10 @@
 // "Thị trường" tab: breadth per exchange, heatmap (ICB industry → tickers, area = market cap, colour = % change), sector strength, top lists.
 const MarketView = (() => {
-  const EX = ["HOSE", "HNX", "UPCOM"], SIZES = [100, 200, 400];
-  let heatEx = [...EX, "ALL"].includes(Prefs.get("heatEx")) ? Prefs.get("heatEx") : "HOSE", heatN = SIZES.includes(Prefs.get("heatN")) ? Prefs.get("heatN") : 200;
+  const EX = ["HOSE", "HNX", "UPCOM", "ALL"], SIZES = [100, 200, 400];
+  let heatEx = EX.includes(Prefs.get("heatEx")) ? Prefs.get("heatEx") : "HOSE", heatN = SIZES.includes(Prefs.get("heatN")) ? Prefs.get("heatN") : 200;
   const e = s => Dom.esc(s ?? "");
   const bn = v => Fmt.en(v / 1e9, 0);
+  const floor = () => heatEx === "ALL" || Universe.floors().includes(heatEx) ? heatEx : "HOSE";
 
   // −7 % … 0 … +7 % → red … grey … green; ceiling / floor keep the board colours.
   function color(q) {
@@ -16,8 +17,8 @@ const MarketView = (() => {
   }
 
   function breadthHtml(quotes) {
-    return `<div class="mk-breadth">` + EX.map(ex => {
-      const b = Mkt.breadth(quotes.filter(q => q.ex === ex)), n = b.ceil + b.up + b.same + b.down + b.floor || 1;
+    return `<div class="mk-breadth">` + Universe.floors().map(ex => {
+      const b = Mkt.breadth(quotes.filter(q => Universe.floorOf(q) === ex)), n = b.ceil + b.up + b.same + b.down + b.floor || 1;
       const seg = (k, cls) => b[k] ? `<i class="${cls}" style="width:${(b[k] / n * 100).toFixed(1)}%"></i>` : "";
       return `<div class="mk-card"><b>${ex}</b><div class="mk-bar">${seg("ceil", "ceil")}${seg("up", "up")}${seg("same", "ref")}${seg("down", "down")}${seg("floor", "floor")}</div>`
         + `<div class="mk-nums"><span class="ceil">${b.ceil}</span> <span class="up">▲${b.up}</span> <span class="ref">■${b.same}</span> <span class="down">▼${b.down}</span> <span class="floor">${b.floor}</span>`
@@ -26,8 +27,8 @@ const MarketView = (() => {
   }
 
   function heatmapSvg(quotes, lang) {
-    const sec = Market.sectors(), r = Market.ratios(), W = 1000, H = 560;
-    const pool = quotes.filter(q => (heatEx === "ALL" || q.ex === heatEx) && q.ref);
+    const sec = Market.sectors(), r = Market.ratios(), W = 1000, H = 560, on = floor();
+    const pool = quotes.filter(q => (on === "ALL" || Universe.floorOf(q) === on) && q.ref);
     const weight = q => (r && r.get(q.sym)?.mcap) || Mkt.value(q);
     const chosen = pool.filter(q => weight(q) > 0).sort((a, b) => weight(b) - weight(a)).slice(0, heatN);
     if (!chosen.length) return `<p class="muted pad">${e(T("Chưa có dữ liệu để vẽ heatmap."))}</p>`;
@@ -91,14 +92,14 @@ const MarketView = (() => {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;
     return (p ? `<p class="mk-progress">${e(T("Đang tải vốn hoá toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
       + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
-      + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...EX.map(x => [x, x]), ["ALL", T("Tất cả")]], heatEx)}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
+      + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...Universe.floors().map(x => [x, x]), ["ALL", T("Tất cả")]], floor())}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
       + heatmapSvg(quotes, lang) + `<p class="muted pad">${e(T("Ô = vốn hoá (khi chưa có vốn hoá: giá trị giao dịch), màu = % thay đổi; bấm ô để xem chi tiết mã."))}</p>`
       + sectorsHtml(quotes, lang) + topsHtml(quotes);
   }
 
   // Returns true when a heatmap option changed.
   function act(el) {
-    if (el.dataset.heatex && [...EX, "ALL"].includes(el.dataset.heatex)) { heatEx = el.dataset.heatex; Prefs.set("heatEx", heatEx); return true; }
+    if (el.dataset.heatex && EX.includes(el.dataset.heatex)) { heatEx = el.dataset.heatex; Prefs.set("heatEx", heatEx); return true; }
     if (SIZES.includes(+el.dataset.heatn)) { heatN = +el.dataset.heatn; Prefs.set("heatN", heatN); return true; }
     return false;
   }
