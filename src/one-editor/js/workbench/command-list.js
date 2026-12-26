@@ -100,5 +100,5 @@ function registerOneEditorCommands() {
   C("language", "Đổi ngôn ngữ của tab", null, () => $("langSel").focus(), hasDoc);
   C("share", "Chia sẻ link các tab đang mở", null, () => ShareLoader.share());
   SelectionActions.register(C);
-  for (const t of OpenInTool.TOOLS) C("openIn-" + t.id, () => T("Mở tab đang mở bằng {tool}", { tool: t.name }), null, () => OpenInTool.open(t.id), hasDoc);
+  for (const t of OpenInTool.TOOLS) C("openIn-" + t.id, () => T("Mở tab đang mở bằng {tool}", { tool: T(t.name) }), null, () => OpenInTool.open(t.id), hasDoc);
 }

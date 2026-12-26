@@ -461,6 +461,40 @@
     table.df-tbl td.df-c-a, table.df-tbl td.df-c-b { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:6px; align-items:start; }
     .df-side { display:inline-flex; justify-content:center; align-items:center; width:20px; height:20px; border-radius:4px; background:var(--gut); border:1px solid var(--line); font-size:calc(11px * var(--ui-k, 1)); font-weight:700; color:var(--muted); }
   }
+  /* Single-message explanation print sheet (Phase 08): hidden on screen, sole visible element on print/PDF (always white/black even in dark theme). */
+  #printSheet { display:none; }
+  @media print {
+    @page { size:A4 portrait; margin:8mm 10mm; }
+    html, body { display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; margin:0 !important; padding:0 !important; background:#fff !important; color:#111 !important; color-scheme:light !important; }
+    body > *:not(#printSheet) { display:none !important; }
+    #printSheet { display:block !important; width:100%; background:#fff !important; color:#111 !important; font:8pt/1.22 "Segoe UI", Arial, sans-serif; }
+    #printSheet * { color:#111 !important; box-shadow:none !important; }
+    #printSheet .ps-head { border-bottom:1.5px solid #164e63; padding-bottom:3px; margin-bottom:5px; }
+    #printSheet h1 { margin:0; font-size:11.5pt; line-height:1.25; }
+    #printSheet .ps-flags { margin-top:2px; }
+    #printSheet .ps-flag { display:inline-block; margin-right:4px; padding:1px 5px; border:1px solid #94a3b8; border-radius:3px; font-size:7pt; background:#f8fafc !important; }
+    #printSheet .ps-sum { margin:2px 0 0; font-size:8.2pt; font-weight:600; }
+    #printSheet .ps-ack { margin:4px 0 5px; padding:4px 7px; border:1px solid #cbd5e1; background:#f8fafc !important; border-radius:3px; }
+    #printSheet .ps-sec { margin:5px 0 0; break-inside:auto; }
+    #printSheet h2 { margin:0 0 2px; font-size:8.2pt; font-weight:700; color:#164e63 !important; border-bottom:0.75px solid #cbd5e1; padding-bottom:1px; break-after:avoid; }
+    #printSheet table { border-collapse:collapse; width:100%; table-layout:fixed; }
+    #printSheet .ps-kv th, #printSheet .ps-kv td { padding:1px 4px; border-bottom:0.5px solid #e2e8f0; text-align:left; vertical-align:top; word-break:break-word; }
+    #printSheet .ps-kv th { width:24%; font-weight:600; color:#334155 !important; }
+    #printSheet .ps-kv td.ps-mono { width:34%; font-family:Consolas, "Cascadia Mono", monospace; }
+    #printSheet .ps-tbl th, #printSheet .ps-tbl td { padding:1.5px 4px; border:0.5px solid #cbd5e1; text-align:left; vertical-align:top; word-break:break-word; }
+    #printSheet .ps-tbl thead th { background:#e2e8f0 !important; font-weight:700; font-size:7.6pt; }
+    #printSheet .ps-tbl tr.ps-seq-row th { background:#f1f5f9 !important; color:#164e63 !important; font-weight:700; font-size:7.6pt; padding:2px 4px; }
+    #printSheet .ps-tbl th:nth-child(1) { width:16%; }
+    #printSheet .ps-tbl th:nth-child(2) { width:27%; }
+    #printSheet .ps-tbl th:nth-child(3) { width:32%; }
+    #printSheet .ps-tbl th:nth-child(4) { width:25%; }
+    #printSheet .ps-key, #printSheet .ps-val, #printSheet .ps-mono { font-family:Consolas, "Cascadia Mono", monospace; font-size:7.5pt; }
+    #printSheet .ps-muted { color:#475569 !important; }
+    #printSheet .ps-issues { margin:2px 0 0; padding-left:16px; }
+    #printSheet .ps-issues li { margin:1px 0; }
+    #printSheet .ps-ok { font-size:7.8pt; color:#166534 !important; }
+    #printSheet tr { break-inside:avoid; }
+  }
   .pane-switch, .more-toggle { display:none; }
   /* Phone portrait: one pane at a time in a horizontal snap scroller; control rows scroll sideways instead of wrapping and the primary button stays pinned. */
   @media (max-width: 640px) {
@@ -644,6 +678,7 @@
 </div>
 </footer>
 <dialog id="dlg"></dialog>
+<div id="printSheet" aria-hidden="true"></div>
 <script>
 "use strict";
 // UI language VI/EN: saved choice (shared by every tool) → browser language; English dictionary is keyed by the Vietnamese text.
@@ -1283,6 +1318,20 @@ I18n.add({
   "Đã bật tự quét “{name}” ({sec}s). Trình duyệt có thể giãn nhịp khi tab ẩn.": "Watching “{name}” ({sec}s). Browsers may throttle hidden tabs.",
   "Đã tắt tự quét.": "Folder watch stopped.",
   "Tự quét tạm dừng khi chuyển tab — quay lại {tab} để chạy tiếp.": "Folder watch paused on tab switch — return to {tab} to resume.",
+});
+// English UI strings for Phase 08 (Single-message explanation Markdown copy and A4 print/PDF).
+I18n.add({
+  "Diễn giải": "Explain",
+  "Chép Markdown hoặc in / lưu PDF bản diễn giải field của điện này": "Copy Markdown or print / save PDF explanation of this message's fields",
+  "Chép Markdown": "Copy Markdown",
+  "In / PDF": "Print / PDF",
+  "✖ Không phân tích được bản diễn giải.": "✖ Could not analyse the explanation document.",
+  "✔ Đã chép bản diễn giải Markdown của điện #{n}.": "✔ Copied Markdown explanation for message #{n}.",
+  "Tên trường": "Field name",
+  "Giá trị": "Value",
+  "Ý nghĩa": "Meaning",
+  "Lỗi & cảnh báo": "Issues & warnings",
+  "Dữ liệu đã che": "Data masked",
 });
 // English translations for Group 1–4 enhancements (log extract, batch checks, detail actions, search help, totals, reference/telex lab, reconcile/stats/diff exports, compose QA).
 I18n.add({
@@ -5773,6 +5822,223 @@ const FinExplain = (() => {
 
   return { fields, header, summary, dev, nak: code => FinFormats.nak(code) };
 })();
+// Pure builder for a human-readable single-message explanation document (Markdown copy + print/PDF sheet).
+// Reuses FinExplain (header, fields, summary, nak) and FinFormats.seq; skips 16R/16S lines and groups by sequence path.
+const FinExplainDoc = (() => {
+  const pick = (pair, l) => (Array.isArray(pair) ? pair[l] || pair[0] || "" : pair || "");
+  const cleanFile = s => String(s || "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64);
+
+  const LBL = {
+    seqRoot: ["Trường dữ liệu", "Fields"],
+    header: ["Header block 1/2", "Header block 1/2"],
+    issues: ["Lỗi & cảnh báo", "Issues & warnings"],
+    noIssues: ["Không có lỗi hay cảnh báo.", "No errors or warnings."],
+    unverified: ["chưa đối chiếu mẫu thật", "not verified against real samples"],
+    masked: ["Dữ liệu đã che", "Data masked"],
+    ackStatus: ["Trạng thái ACK/NAK", "ACK/NAK status"],
+    ackReason: ["Lý do", "Reason"],
+    colField: ["Field", "Field"],
+    colName: ["Tên trường", "Field name"],
+    colValue: ["Giá trị", "Value"],
+    colMeaning: ["Ý nghĩa", "Meaning"],
+    colLevel: ["Mức", "Level"],
+    colPos: ["Vị trí", "Pos"],
+    colMsg: ["Nội dung", "Message"],
+    err: ["Lỗi", "Error"],
+    warn: ["Cảnh báo", "Warning"],
+    decoded: ["Giải telex", "Decoded"],
+  };
+
+  function mdCell(s) {
+    return String(s == null ? "" : s)
+      .replace(/\\/g, "\\\\")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\|/g, "\\|")
+      .replace(/\r\n|\r|\n/g, "<br>");
+  }
+
+  function fileStem(msg, chk) {
+    const idr = chk && chk.identity ? chk.identity : {};
+    if (msg && msg.kind === "ack") {
+      const a = msg.ack || {};
+      const st = a.status === "NAK" ? "NAK" : "ACK";
+      const ref = (a.time || "").replace(/\D+/g, "").slice(0, 14) || String((msg.index || 0) + 1);
+      return cleanFile(`${st}_${ref}`) || st;
+    }
+    const v = FinIdentify.view(msg);
+    const ref = (v.get("20") || v.get("20C::SEME") || v.get("20C::CORP") || v.get("20C::TRRF") || "").trim();
+    const head = idr.mt ? `MT${idr.mt}${idr.sub ? "." + idr.sub : ""}` : (msg && msg.b2 && msg.b2.mt ? `MT${msg.b2.mt}` : "MT");
+    return cleanFile(ref ? `${head}_${ref}` : `${head}_${(msg && msg.index || 0) + 1}`) || "MT_message";
+  }
+
+  function groupFields(msg, entries, l) {
+    const groups = [];
+    const stack = [];
+    let current = null;
+
+    const pushGroup = (seqPath, label) => {
+      if (current && current.seq === seqPath && current.rows.length) return current;
+      const g = { seq: seqPath, name: seqPath || pick(LBL.seqRoot, l), label, rows: [] };
+      groups.push(g);
+      current = g;
+      return g;
+    };
+
+    for (const e of entries) {
+      const f = e.f;
+      if (f.tag === "16R") {
+        const sName = f.value.trim();
+        stack.push(sName);
+        const info = FinFormats.seq(sName);
+        pushGroup(stack.join(" / "), info ? pick(info, l) : "");
+        continue;
+      }
+      if (f.tag === "16S") {
+        const sName = f.value.trim();
+        if (stack.length && stack[stack.length - 1] === sName) stack.pop();
+        else {
+          const idx = stack.lastIndexOf(sName);
+          if (idx >= 0) stack.splice(idx, 1);
+        }
+        current = null;
+        continue;
+      }
+      const seqPath = stack.join(" / ");
+      if (!current) {
+        const top = stack[stack.length - 1];
+        const info = top ? FinFormats.seq(top) : null;
+        pushGroup(seqPath, info ? pick(info, l) : "");
+      }
+      const key = e.key.includes("::") ? `:${e.key}` : `:${e.key}:`;
+      const rawVal = f.value;
+      const dec = f.text !== undefined ? f.text : VnTelex.decode(rawVal);
+      const hasDecoded = dec !== rawVal && dec.trim().length > 0;
+      const meanText = pick(e.mean, l) || "";
+      const codeText = e.code ? pick(e.code, l) : "";
+      const meaning = [codeText, hasDecoded ? `${pick(LBL.decoded, l)}: ${dec}` : ""].filter(Boolean).join(" · ");
+      current.rows.push({
+        seq: seqPath,
+        key,
+        name: meanText,
+        value: hasDecoded ? dec : rawVal,
+        rawValue: rawVal,
+        decoded: hasDecoded ? dec : "",
+        meaning: codeText || (meanText ? "" : ""),
+        desc: codeText,
+      });
+    }
+    return groups.filter(g => g.rows.length > 0);
+  }
+
+  function build(msg, chk, lang = "vi", opts = {}) {
+    const l = lang === "en" ? 1 : 0;
+    const idr = (chk && chk.identity) || { head: "", sub: "", type: null };
+    const t = idr.type || null;
+    const say = typeof opts.say === "function" ? opts.say : x => x.msg;
+    const headCode = idr.head ? idr.head + (idr.sub ? "." + idr.sub : "") : (msg.b2 && msg.b2.mt ? `MT${msg.b2.mt}` : "MT");
+    const typeName = t ? pick(t.name, l) : (msg.kind === "ack" ? "ACK / NAK" : headCode);
+    const title = t && !t.ack ? `${headCode} — ${typeName}` : (msg.kind === "ack" ? `${(msg.ack && msg.ack.status) || "ACK/NAK"} — ${typeName}` : typeName);
+    const summary = FinExplain.summary(msg, idr, lang);
+    const headers = FinExplain.header(msg).map(h => ({
+      label: pick(h.label, l),
+      value: h.value,
+      note: h.note ? pick(h.note, l) : "",
+    }));
+    const entries = FinExplain.fields(msg, t);
+    const groups = groupFields(msg, entries, l);
+    const rows = [];
+    for (const g of groups) {
+      for (const r of g.rows) {
+        rows.push({
+          seq: g.seq,
+          key: r.key,
+          name: r.name,
+          value: r.value,
+          rawValue: r.rawValue,
+          decoded: r.decoded,
+          meaning: r.meaning || r.name,
+        });
+      }
+    }
+    const issues = ((chk && chk.issues) || []).map(x => ({
+      level: x.level,
+      levelLabel: x.level === "error" ? pick(LBL.err, l) : pick(LBL.warn, l),
+      line: x.line,
+      col: x.col,
+      ruleId: x.ruleId || "",
+      msg: say(x),
+    }));
+    const ack = msg.kind === "ack" && msg.ack ? {
+      status: msg.ack.status || "?",
+      code: msg.ack.code || "",
+      codeMeaning: msg.ack.code ? pick(FinExplain.nak(msg.ack.code), l) : "",
+      reason: msg.ack.reason || "",
+      time: msg.ack.time || "",
+    } : null;
+
+    return {
+      lang: l ? "en" : "vi",
+      title,
+      head: headCode,
+      fileStem: fileStem(msg, chk),
+      summary,
+      masked: !!opts.masked,
+      unverified: !!(t && t.sampled === false),
+      ack,
+      headers,
+      groups,
+      rows,
+      issues,
+    };
+  }
+
+  function toMarkdown(doc) {
+    const l = doc.lang === "en" ? 1 : 0;
+    const lines = [`# ${doc.title}`, "", doc.summary];
+    const tags = [];
+    if (doc.masked) tags.push(pick(LBL.masked, l));
+    if (doc.unverified) tags.push(pick(LBL.unverified, l));
+    if (tags.length) lines.push("", `> ${tags.join(" · ")}`);
+
+    if (doc.ack) {
+      const nakPart = doc.ack.code ? ` \`${doc.ack.code}\` ${doc.ack.codeMeaning}`.trimEnd() : "";
+      lines.push("", `## ${pick(LBL.ackStatus, l)}`, "", `- **${doc.ack.status}**${nakPart}${doc.ack.time ? ` (${doc.ack.time})` : ""}`);
+      if (doc.ack.reason) lines.push(`- ${pick(LBL.ackReason, l)}: ${mdCell(doc.ack.reason)}`);
+    }
+
+    if (doc.headers.length) {
+      lines.push("", `## ${pick(LBL.header, l)}`, "", `| ${pick(LBL.colName, l)} | ${pick(LBL.colValue, l)} | ${pick(LBL.colMeaning, l)} |`, "| --- | --- | --- |");
+      for (const h of doc.headers) {
+        lines.push(`| ${mdCell(h.label)} | ${mdCell(h.value)} | ${mdCell(h.note)} |`);
+      }
+    }
+
+    for (const g of doc.groups) {
+      const heading = g.seq ? (g.label ? `${g.seq} — ${g.label}` : g.seq) : g.name;
+      lines.push("", `## ${heading}`, "", `| ${pick(LBL.colField, l)} | ${pick(LBL.colName, l)} | ${pick(LBL.colValue, l)} | ${pick(LBL.colMeaning, l)} |`, "| --- | --- | --- | --- |");
+      for (const r of g.rows) {
+        const val = r.decoded ? r.decoded : r.rawValue;
+        const mean = r.meaning || "";
+        lines.push(`| ${mdCell(r.key)} | ${mdCell(r.name)} | ${mdCell(val)} | ${mdCell(mean)} |`);
+      }
+    }
+
+    lines.push("", `## ${pick(LBL.issues, l)}`, "");
+    if (!doc.issues.length) {
+      lines.push(pick(LBL.noIssues, l));
+    } else {
+      lines.push(`| ${pick(LBL.colLevel, l)} | ${pick(LBL.colPos, l)} | ${pick(LBL.colMsg, l)} |`, "| --- | --- | --- |");
+      for (const x of doc.issues) {
+        lines.push(`| ${mdCell(x.levelLabel)} | ${x.line}:${x.col} | ${mdCell(x.msg)} |`);
+      }
+    }
+    return lines.join("\n") + "\n";
+  }
+
+  return { build, toMarkdown, mdCell, fileStem };
+})();
 // Groups messages of one parse into chains: shared reference values (:20:/:21:, 20C SEME/PREV/RELA/TRRF/CORP/PCTI) plus ACK/NAK ↔ echoed original.
 // → {chains: number[][] (groups of 2+), groups: number[][] (all groups incl. singletons), chainOf: number[] (−1 = alone), links: [{from, to, key, ref}]}.
 const FinChain = (() => {
@@ -9993,7 +10259,8 @@ const FinDetail = (() => {
       idr.type ? `<button data-act="diff-sample" title="${esc(T("So sánh điện này với mẫu chuẩn trong catalog"))}">⇄ ${esc(T("So với mẫu"))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`,
       `<button data-act="copy-masked" title="${esc(T("Chép bản đã che tài khoản, tên, BIC thành viên để dán vào chat / ticket"))}">🔒 ${esc(T("Chép đã che"))}</button>`,
-      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)"))}">⬇ .fin</button>`].join("");
+      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)"))}">⬇ .fin</button>`,
+      `<span class="reply-grp explain-grp"><button type="button" data-act="explain-menu" aria-haspopup="menu" aria-expanded="false" title="${esc(T("Chép Markdown hoặc in / lưu PDF bản diễn giải field của điện này"))}">📄 ${esc(T("Diễn giải"))} ▾</button><div class="reply-menu" role="menu" hidden><button type="button" role="menuitem" data-act="explain-md"><span>${esc(T("Chép Markdown"))}</span></button><button type="button" role="menuitem" data-act="explain-print"><span>${esc(T("In / PDF"))}</span></button></div></span>`].join("");
     const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
     const list = issues.map((x, k) => {
       const fix = idx && FinQuickFix.edit(ctx.raw, x, idx) ? ` <button class="qfix" data-act="fix" data-k="${k}" title="${esc(T("Sửa nhanh lỗi này"))}">✎ ${esc(T("Sửa"))}</button>` : "";
@@ -10029,6 +10296,72 @@ const FinDetail = (() => {
   }
 
   return { render, revealAt };
+})();
+// Builds the Markdown explanation and printable A4 #printSheet from the selected message; respects "Che dữ liệu" and always scrubs ⚙ BICs to VSDDEMXX.
+const FinExplainMenu = (() => {
+  const esc = s => Dom.esc(s);
+  let prevTitle = null;
+
+  function safeDoc(msg, tab, analyseFn) {
+    const isMask = $("maskShare").checked;
+    const raw = isMask ? FinLink.maskText(msg.raw) : FinLink.scrub(msg.raw);
+    if (FinBlocks.parse(raw).messages.length !== 1) return { error: T("✖ Không che an toàn được điện này.") };
+    const a = analyseFn(raw, tab);
+    if (!a.msgs.length) return { error: T("✖ Không phân tích được bản diễn giải.") };
+    const doc = FinExplainDoc.build(a.msgs[0], a.chks[0], I18n.lang, {
+      masked: isMask,
+      say: x => T(x.msg, x.params),
+    });
+    return { doc, masked: isMask };
+  }
+
+  function renderPrintSheet(el, doc) {
+    const isEn = doc.lang === "en";
+    const flags = [
+      doc.masked ? `<span class="ps-flag">${esc(isEn ? "Masked" : T("Dữ liệu đã che"))}</span>` : "",
+      doc.unverified ? `<span class="ps-flag">${esc(T("chưa đối chiếu mẫu thật"))}</span>` : "",
+    ].filter(Boolean).join(" ");
+    const ackHtml = doc.ack ? `<div class="ps-ack"><b>${esc(doc.ack.status)}</b>${doc.ack.code ? ` <code>${esc(doc.ack.code)}</code> ${esc(doc.ack.codeMeaning)}` : ""}${doc.ack.time ? ` <span class="ps-muted">(${esc(doc.ack.time)})</span>` : ""}${doc.ack.reason ? `<div>${esc(T("Lý do"))}: ${esc(doc.ack.reason)}</div>` : ""}</div>` : "";
+    const hdrHtml = doc.headers.length ? `<section class="ps-sec"><h2>${esc(T("Header block 1/2"))}</h2><table class="ps-kv">${doc.headers.map(h => `<tr><th>${esc(h.label)}</th><td class="ps-mono">${esc(h.value)}</td><td class="ps-muted">${esc(h.note)}</td></tr>`).join("")}</table></section>` : "";
+    const bodyRows = doc.groups.map(g => {
+      const heading = g.seq ? (g.label ? `${g.seq} — ${g.label}` : g.seq) : g.name;
+      const rows = g.rows.map(r => `<tr><td class="ps-key">${esc(r.key)}</td><td>${esc(r.name)}</td><td class="ps-val">${esc(r.decoded || r.rawValue)}</td><td>${esc(r.meaning || "")}</td></tr>`).join("");
+      return `<tr class="ps-seq-row"><th colspan="4">${esc(heading)}</th></tr>${rows}`;
+    }).join("");
+    const groupsHtml = bodyRows ? `<section class="ps-sec"><table class="ps-tbl"><thead><tr><th>Field</th><th>${esc(T("Tên trường"))}</th><th>${esc(T("Giá trị"))}</th><th>${esc(T("Ý nghĩa"))}</th></tr></thead><tbody>${bodyRows}</tbody></table></section>` : "";
+    const issueHtml = `<section class="ps-sec"><h2>${esc(T("Lỗi & cảnh báo"))}</h2>` +
+      (doc.issues.length ? `<ul class="ps-issues">${doc.issues.map(x => `<li class="${esc(x.level)}"><b>${esc(x.levelLabel)}</b> ${x.line}:${x.col} — ${esc(x.msg)}</li>`).join("")}</ul>`
+        : `<div class="ps-ok">✔ ${esc(T("Không có lỗi hay cảnh báo."))}</div>`) + `</section>`;
+    el.innerHTML = `<div class="ps-head"><h1>${esc(doc.title)}</h1>${flags ? `<div class="ps-flags">${flags}</div>` : ""}<p class="ps-sum">${esc(doc.summary)}</p></div>${ackHtml}${hdrHtml}${groupsHtml}${issueHtml}`;
+  }
+
+  function copyMarkdown(msg, tab, analyseFn, noteFn, idx) {
+    const res = safeDoc(msg, tab, analyseFn);
+    if (res.error) return noteFn(res.error, "bad");
+    const md = FinExplainDoc.toMarkdown(res.doc);
+    return Dom.copy(md).then(ok => {
+      if (!ok) return noteFn(T("✖ Trình duyệt chặn sao chép."), "bad");
+      noteFn(T("✔ Đã chép bản diễn giải Markdown của điện #{n}.", { n: idx + 1 }) + (res.masked ? " " + T("Dữ liệu đã che.") : ""), "good");
+    });
+  }
+
+  function printMessage(msg, tab, analyseFn, noteFn) {
+    const res = safeDoc(msg, tab, analyseFn);
+    if (res.error) return noteFn(res.error, "bad");
+    const sheet = $("printSheet");
+    if (!sheet) return;
+    renderPrintSheet(sheet, res.doc);
+    if (prevTitle === null) prevTitle = document.title;
+    document.title = res.doc.fileStem;
+    const restore = () => {
+      if (prevTitle !== null) { document.title = prevTitle; prevTitle = null; }
+      removeEventListener("afterprint", restore);
+    };
+    addEventListener("afterprint", restore);
+    window.print();
+  }
+
+  return { copyMarkdown, printMessage, safeDoc, renderPrintSheet };
 })();
 // Read-mode status bar, input message count, and filtered quantity/cash totals strip: built with DOM/textContent.
 const FinStatus = (() => {
@@ -10583,6 +10916,16 @@ const FinAppEvents = (() => {
           const masked = FinLink.maskText(m.raw);
           if (FinBlocks.parse(masked).messages.length !== 1) a.note(T("✖ Không che an toàn được điện này."), "bad");
           else Dom.copy(masked).then(ok => a.note(ok ? T("✔ Đã chép điện #{n} (đã che dữ liệu).", { n: a.S.sel + 1 }) : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
+        } else if (act.dataset.act === "explain-menu") {
+          const menu = act.nextElementSibling, open = menu && menu.hidden;
+          closeReplyMenus();
+          if (menu && open) { menu.hidden = false; act.setAttribute("aria-expanded", "true"); }
+        } else if (act.dataset.act === "explain-md" && m && typeof FinExplainMenu !== "undefined") {
+          closeReplyMenus();
+          FinExplainMenu.copyMarkdown(m, a.S.tab, a.analyse, a.note, a.S.sel);
+        } else if (act.dataset.act === "explain-print" && m && typeof FinExplainMenu !== "undefined") {
+          closeReplyMenus();
+          FinExplainMenu.printMessage(m, a.S.tab, a.analyse, a.note);
         } else if (act.dataset.act === "download-one" && m) {
           const isMask = $("maskShare").checked;
           const out = isMask ? FinLink.maskText(m.raw) : m.raw;
@@ -10920,7 +11263,7 @@ const FinApp = (() => {
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });
-    FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse, refresh });
+    FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse, refresh, analyse });
     if (q && q !== "read") S.pending = { mode: q, extra: null };
     FinLink.init({ snapshot, open, demo, note, analyse, tooBig: TOO_BIG, state: () => ({ tab: S.tab, text: S.raw, a: S.a, vis: S.vis }), loadDefault: () => load(S.tab) });
     addEventListener("load", missingMode);

@@ -115,7 +115,8 @@ const FinDetail = (() => {
       idr.type ? `<button data-act="diff-sample" title="${esc(T("So sánh điện này với mẫu chuẩn trong catalog"))}">⇄ ${esc(T("So với mẫu"))}</button>` : "",
       `<button data-act="copy">📋 ${esc(T("Chép điện"))}</button>`,
       `<button data-act="copy-masked" title="${esc(T("Chép bản đã che tài khoản, tên, BIC thành viên để dán vào chat / ticket"))}">🔒 ${esc(T("Chép đã che"))}</button>`,
-      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)"))}">⬇ .fin</button>`].join("");
+      `<button data-act="download-one" title="${esc(T("Tải riêng điện này thành file .fin (tôn trọng Che dữ liệu)"))}">⬇ .fin</button>`,
+      `<span class="reply-grp explain-grp"><button type="button" data-act="explain-menu" aria-haspopup="menu" aria-expanded="false" title="${esc(T("Chép Markdown hoặc in / lưu PDF bản diễn giải field của điện này"))}">📄 ${esc(T("Diễn giải"))} ▾</button><div class="reply-menu" role="menu" hidden><button type="button" role="menuitem" data-act="explain-md"><span>${esc(T("Chép Markdown"))}</span></button><button type="button" role="menuitem" data-act="explain-print"><span>${esc(T("In / PDF"))}</span></button></div></span>`].join("");
     const idx = issues.length && typeof ctx.raw === "string" ? FinSplit.lineIndex(ctx.raw) : null;
     const list = issues.map((x, k) => {
       const fix = idx && FinQuickFix.edit(ctx.raw, x, idx) ? ` <button class="qfix" data-act="fix" data-k="${k}" title="${esc(T("Sửa nhanh lỗi này"))}">✎ ${esc(T("Sửa"))}</button>` : "";

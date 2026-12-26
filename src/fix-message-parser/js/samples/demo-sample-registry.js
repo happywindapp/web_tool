@@ -7,6 +7,7 @@ const DEMOS = (() => {
     order: { name: "FIX 4.4 — vòng đời lệnh cổ phiếu (SOH)", make: () => StdSamples.orderLifecycle() },
     algo: { name: "FIX 4.4 — lệnh algo cha + lệnh con (583)", make: () => StdSamples.algoParentChild() },
     "order-bad": { name: "FIX 4.4 — lỗi vòng đời lệnh", make: orderLifecycleErrors },
+    "session-bad": { name: "FIX 4.4 — sự cố phiên", make: sessionIncidents },
     broken: { name: "Message lỗi — checksum, độ dài, thiếu tag…", make: () => StdSamples.broken() },
   };
   const cache = {};

@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const ROOT = path.join(__dirname, "..");
 const ctx = vm.createContext({});
-for (const f of ["js/core/share-link-state.js", "js/workbench/open-tab-in-other-tool.js", "js/workbench/editor-selection-actions.js"])
+for (const f of ["../fix-message-parser/js/ui/fin-message-handoff-banner.js", "js/core/share-link-state.js", "js/workbench/open-tab-in-other-tool.js", "js/workbench/editor-selection-actions.js"])
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx);
 const { OpenInTool, SelectionActions } = vm.runInContext("({ OpenInTool, SelectionActions })", ctx);
 const src = (lang, extra = {}) => ({ name: "a", lang, autoLang: "", text: "x", drawio: false, wrap: false, ...extra });
@@ -26,8 +26,22 @@ test("Diagram Editor engine: diagram language, draw.io XML, else Mermaid", () =>
   assert.equal(OpenInTool.target("diagram", src("JSON")).payload.tab, "mermaid");
 });
 
-test("FIX Parser gets the text; One Editor gets its own share payload", () => {
+test("FIX Parser gets the text; Điện MT guesses tab by VSD BIC with exact 3-key payload; One Editor gets its own share payload", () => {
   assert.deepEqual(plain(OpenInTool.target("fix", src("FIX")).payload), { text: "x" });
+  const cases = [
+    ["{1:F01VSDSVN01AXXX0001000001}", "bond"],
+    ["{1:F01VSDSVN02AXXX0001000001}", "bond"],
+    ["{1:F01VSDSVN03AXXX0001000001}", "carbon"],
+    ["{1:F01VSDCCP68AXXX0001000001}", "ccp"],
+    ["plain text without BIC", "bond"],
+  ];
+  for (const [text, tab] of cases) {
+    const t = OpenInTool.target("fin", src("Plain Text", { text }));
+    assert.equal(t.page, "fin-message-workbench.html");
+    assert.equal(t.search, "?tab=" + tab);
+    assert.deepEqual(plain(t.payload), { tab, mode: "read", text });
+    assert.deepEqual(Object.keys(t.payload).sort(), ["mode", "tab", "text"]);
+  }
   const p = plain(OpenInTool.target("oneEditor", src("JSON", { name: "n.json", autoLang: "JSON", wrap: true })).payload);
   assert.deepEqual(p, { v: 1, views: [[{ n: "n.json", l: "JSON", t: "x" }], []], layout: "", wrap: true });
 });

@@ -365,3 +365,37 @@
     table.df-tbl td.df-c-a, table.df-tbl td.df-c-b { display:grid; grid-template-columns:22px minmax(0, 1fr); gap:6px; align-items:start; }
     .df-side { display:inline-flex; justify-content:center; align-items:center; width:20px; height:20px; border-radius:4px; background:var(--gut); border:1px solid var(--line); font-size:calc(11px * var(--ui-k, 1)); font-weight:700; color:var(--muted); }
   }
+  /* Single-message explanation print sheet (Phase 08): hidden on screen, sole visible element on print/PDF (always white/black even in dark theme). */
+  #printSheet { display:none; }
+  @media print {
+    @page { size:A4 portrait; margin:8mm 10mm; }
+    html, body { display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; margin:0 !important; padding:0 !important; background:#fff !important; color:#111 !important; color-scheme:light !important; }
+    body > *:not(#printSheet) { display:none !important; }
+    #printSheet { display:block !important; width:100%; background:#fff !important; color:#111 !important; font:8pt/1.22 "Segoe UI", Arial, sans-serif; }
+    #printSheet * { color:#111 !important; box-shadow:none !important; }
+    #printSheet .ps-head { border-bottom:1.5px solid #164e63; padding-bottom:3px; margin-bottom:5px; }
+    #printSheet h1 { margin:0; font-size:11.5pt; line-height:1.25; }
+    #printSheet .ps-flags { margin-top:2px; }
+    #printSheet .ps-flag { display:inline-block; margin-right:4px; padding:1px 5px; border:1px solid #94a3b8; border-radius:3px; font-size:7pt; background:#f8fafc !important; }
+    #printSheet .ps-sum { margin:2px 0 0; font-size:8.2pt; font-weight:600; }
+    #printSheet .ps-ack { margin:4px 0 5px; padding:4px 7px; border:1px solid #cbd5e1; background:#f8fafc !important; border-radius:3px; }
+    #printSheet .ps-sec { margin:5px 0 0; break-inside:auto; }
+    #printSheet h2 { margin:0 0 2px; font-size:8.2pt; font-weight:700; color:#164e63 !important; border-bottom:0.75px solid #cbd5e1; padding-bottom:1px; break-after:avoid; }
+    #printSheet table { border-collapse:collapse; width:100%; table-layout:fixed; }
+    #printSheet .ps-kv th, #printSheet .ps-kv td { padding:1px 4px; border-bottom:0.5px solid #e2e8f0; text-align:left; vertical-align:top; word-break:break-word; }
+    #printSheet .ps-kv th { width:24%; font-weight:600; color:#334155 !important; }
+    #printSheet .ps-kv td.ps-mono { width:34%; font-family:Consolas, "Cascadia Mono", monospace; }
+    #printSheet .ps-tbl th, #printSheet .ps-tbl td { padding:1.5px 4px; border:0.5px solid #cbd5e1; text-align:left; vertical-align:top; word-break:break-word; }
+    #printSheet .ps-tbl thead th { background:#e2e8f0 !important; font-weight:700; font-size:7.6pt; }
+    #printSheet .ps-tbl tr.ps-seq-row th { background:#f1f5f9 !important; color:#164e63 !important; font-weight:700; font-size:7.6pt; padding:2px 4px; }
+    #printSheet .ps-tbl th:nth-child(1) { width:16%; }
+    #printSheet .ps-tbl th:nth-child(2) { width:27%; }
+    #printSheet .ps-tbl th:nth-child(3) { width:32%; }
+    #printSheet .ps-tbl th:nth-child(4) { width:25%; }
+    #printSheet .ps-key, #printSheet .ps-val, #printSheet .ps-mono { font-family:Consolas, "Cascadia Mono", monospace; font-size:7.5pt; }
+    #printSheet .ps-muted { color:#475569 !important; }
+    #printSheet .ps-issues { margin:2px 0 0; padding-left:16px; }
+    #printSheet .ps-issues li { margin:1px 0; }
+    #printSheet .ps-ok { font-size:7.8pt; color:#166534 !important; }
+    #printSheet tr { break-inside:avoid; }
+  }

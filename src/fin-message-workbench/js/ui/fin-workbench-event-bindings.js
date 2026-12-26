@@ -68,6 +68,16 @@ const FinAppEvents = (() => {
           const masked = FinLink.maskText(m.raw);
           if (FinBlocks.parse(masked).messages.length !== 1) a.note(T("✖ Không che an toàn được điện này."), "bad");
           else Dom.copy(masked).then(ok => a.note(ok ? T("✔ Đã chép điện #{n} (đã che dữ liệu).", { n: a.S.sel + 1 }) : T("✖ Trình duyệt chặn sao chép."), ok ? "good" : "bad"));
+        } else if (act.dataset.act === "explain-menu") {
+          const menu = act.nextElementSibling, open = menu && menu.hidden;
+          closeReplyMenus();
+          if (menu && open) { menu.hidden = false; act.setAttribute("aria-expanded", "true"); }
+        } else if (act.dataset.act === "explain-md" && m && typeof FinExplainMenu !== "undefined") {
+          closeReplyMenus();
+          FinExplainMenu.copyMarkdown(m, a.S.tab, a.analyse, a.note, a.S.sel);
+        } else if (act.dataset.act === "explain-print" && m && typeof FinExplainMenu !== "undefined") {
+          closeReplyMenus();
+          FinExplainMenu.printMessage(m, a.S.tab, a.analyse, a.note);
         } else if (act.dataset.act === "download-one" && m) {
           const isMask = $("maskShare").checked;
           const out = isMask ? FinLink.maskText(m.raw) : m.raw;

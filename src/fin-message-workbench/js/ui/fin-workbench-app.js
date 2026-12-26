@@ -281,7 +281,7 @@ const FinApp = (() => {
     FinQuickFixUi.init({ raw: () => S.raw, analyse: t => analyse(t, S.tab), applyRaw: t => { S.raw = t; dirty = false; const ok = FinTabs.saveDraft(S.tab, S.raw); parse(); return ok; }, note, tooBig: TOO_BIG });
     registerMode("read", { label: "Đọc", el: $("readMode") });
     I18n.onChange(() => { FinTabs.render(); FinLink.fillDemos(S.tab); renderModes(); parse(); note(""); });
-    FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse, refresh });
+    FinAppEvents.bind({ S, msgs, select, fromCaret, move, load, restore, note, TOO_BIG, setMode, flush, dirty: v => { dirty = v; }, parse, refresh, analyse });
     if (q && q !== "read") S.pending = { mode: q, extra: null };
     FinLink.init({ snapshot, open, demo, note, analyse, tooBig: TOO_BIG, state: () => ({ tab: S.tab, text: S.raw, a: S.a, vis: S.vis }), loadDefault: () => load(S.tab) });
     addEventListener("load", missingMode);

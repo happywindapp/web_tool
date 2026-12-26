@@ -14,7 +14,7 @@ const FixLatency = (() => {
   function pair(msgs, { copyOf = FixCopies.find(msgs), dict }) {
     const venue = dict.dialect === "venue" ? FixVenue.idOf(msgs) : "";
     const pending = new Map(), echoes = new Map(), pairs = [], waitPeer = [];
-    let skewed = 0;
+    const negative = [];
 
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0) return;
@@ -38,7 +38,7 @@ const FixLatency = (() => {
       const req = keys.map(k => pending.get(k)).find(Boolean);
       if (req) {
         for (const k of req.keys) if (pending.get(k) === req) pending.delete(k);
-        if (time < req.time) skewed++;
+        if (time < req.time) negative.push({ request: req.i, response: i, ms: req.time - time });
         else pairs.push({ request: req.i, response: i, ms: time - req.time });
         if (from === venue && m.type === "s" && m.get("548")) echoes.set(key("548", m.get("548")), { i, time });
         return;
@@ -49,7 +49,7 @@ const FixLatency = (() => {
       const entry = { i, time, keys: ids.filter(Boolean) };
       for (const k of entry.keys) pending.set(k, entry);
     });
-    return { pairs, waitPeer, skewed, stats: summarize(pairs) };
+    return { pairs, waitPeer, negative, skewed: negative.length, stats: summarize(pairs) };
   }
 
   return { pair, requests };

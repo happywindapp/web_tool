@@ -47,7 +47,8 @@ const FixSession = (() => {
         if (m.type === "A" && ds.expected !== null && seq < ds.expected) {
           if (m.get("141") !== "Y") {
             st.gaps++;
-            pushIssue(i, "warn", "SeqNum (34)={seq} lùi sau {expected} trong phiên {session}", { seq, expected: ds.expected, session: sKey });
+            pushIssue(i, "warn", "Logon đặt lại 34 về {seq} khi đang chờ {expected}, thiếu 141=Y.", { seq, expected: ds.expected });
+            events[events.length - 1].code = "seq-reset";
           }
           ds.seen.clear();
           ds.seen.add(seq);
