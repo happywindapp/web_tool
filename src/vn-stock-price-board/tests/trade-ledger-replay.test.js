@@ -7,7 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const read = f => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const PURE = ["model/watchlist-symbol-parser.js", "model/portfolio-positions-math.js", "model/trade-ledger-replay.js", "model/trade-ledger-merge.js", "model/watchlist-file-format.js"];
+const PURE = ["model/watchlist-symbol-parser.js", "model/portfolio-positions-math.js", "model/trade-ledger-replay.js", "model/trade-ledger-merge.js", "model/trade-input-parser.js", "model/watchlist-file-format.js"];
 const P = "web_tool.vn-stock-price-board.";
 
 // store: backing Map shared by several "tabs"; opt.full makes every write fail.
@@ -16,14 +16,14 @@ function boot(store = new Map(), opt = {}) {
   const localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => { if (opt.full) throw new Error("quota"); store.set(k, String(v)); } };
   const ctx = vm.createContext({ localStorage, addEventListener: (n, f) => events.push(f) });
   vm.runInContext([...PURE, "ui/watchlist-store.js", "ui/trade-ledger-store.js"].map(read).join("\n;\n")
-    + "\n;globalThis.M = { Ledger, LedgerMerge, LedgerStore, WatchFile, PortfolioMath };", ctx);
+    + "\n;globalThis.M = { Ledger, TradeInput, LedgerMerge, LedgerStore, WatchFile, PortfolioMath };", ctx);
   return { ...ctx.M, opt, store, storageEvent: () => events.forEach(f => f({ key: P + "ledger" })) };
 }
-const { Ledger, LedgerMerge, WatchFile, PortfolioMath } = boot();
+const { Ledger, TradeInput, LedgerMerge, WatchFile, PortfolioMath } = boot();
 const plain = v => JSON.parse(JSON.stringify(v));
 let n = 0;
 const row = (type, date, qty, price, x = {}) => ({ id: "t" + String(++n).padStart(5, "0"), sym: "AAA", date, type, qty, price, fee: 0, tax: 0, ...x });
-const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.01, `${msg}: ${a} ≠ ${b}`);
+const near = (a, b, msg, tol = 0.01) => assert.ok(Math.abs(a - b) < tol, `${msg}: ${a} ≠ ${b}`);
 
 test("replay: buys average with fees, sells realise P&L, closing and reopening starts from zero cost", () => {
   const es = [row("BUY", "2026-01-05", 100, 10, { fee: 1500 }), row("BUY", "2026-01-06", 100, 20, { fee: 3000 }), row("SELL", "2026-01-07", 50, 30, { fee: 2250, tax: 1500 })];
@@ -75,10 +75,11 @@ test("replay matches EquityFeesWac.wacAndPnl on random trade sequences", () => {
   for (let run = 0; run < 60; run++) {
     const mine = [], theirs = []; let hold = 0;
     for (let i = 0; i < 25; i++) {
-      const date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), price = (1000 + rnd(9000)) / 100, vnd = Math.round(price * 1000);
+      const date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), price = (500 + rnd(9500)) / 100, vnd = Math.round(price * 1000);
       const type = !hold ? "BUY" : ["BUY", "BUY", "SELL", "SELL", "DIV_CASH", "DIV_STOCK", "RIGHTS"][rnd(7)];
-      const qty = type === "SELL" ? 1 + rnd(hold) : type === "DIV_CASH" ? hold : 1 + rnd(5000), gross = qty * vnd;
-      const fee = type === "BUY" || type === "SELL" ? Math.round(gross * 0.0015) : 0, tax = type === "SELL" ? Math.round(gross * 0.001) : type === "DIV_CASH" ? Math.round(gross * 0.05) : 0;
+      const qty = type === "SELL" ? 1 + rnd(hold) : type === "DIV_CASH" ? hold : 1 + rnd(5000);
+      // The default charges of the trade form must equal the calculator's, including the 5% on sold dividend shares.
+      const { fee, tax } = TradeInput.build({ sym: "AAA", date, type, qty, price: vnd / 1000 }, { today: "2026-12-31", feePct: 0.15, bonus: Ledger.bonusLeft(mine, "AAA", date) }).entry;
       hold += type === "SELL" ? -qty : type === "DIV_CASH" ? 0 : qty;
       mine.push(row(type, date, qty, type === "DIV_STOCK" ? 0 : price, { fee, tax }));
       theirs.push({ side: type, qty, price: type === "DIV_STOCK" ? 0 : vnd, feeRate: null });
@@ -86,9 +87,10 @@ test("replay matches EquityFeesWac.wacAndPnl on random trade sequences", () => {
     const s = Ledger.replay(Ledger.clean(mine).entries).AAA, r = ctx.W.wacAndPnl({ trades: theirs, brokerFeeRate: 0.0015, sellTaxRate: 0.001 });
     assert.equal(r.error, null);
     assert.equal(s.qty, r.value.holdQty);
-    near(s.cost, r.value.totalCost, "cost");
+    // Half-đồng charges may round the other way, at most 1 đ per trade.
+    near(s.cost, r.value.totalCost, "cost", 5);
     // The calculator books net cash dividends inside realizedPnl.
-    near(s.realized + s.dividends, r.value.realizedPnl, "realized + dividends");
+    near(s.realized + s.dividends, r.value.realizedPnl, "realized + dividends", 5);
   }
 });
 

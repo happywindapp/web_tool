@@ -12,12 +12,21 @@ const LedgerView = (() => {
   const draftFrom = x => { draft = blank(x); importing = false; };
   const focusOn = sym => { filter = { sym, type: "", range: "" }; shown = PAGE; draft = blank({ sym }); importing = false; };
 
+  const bonusOf = (sym, date, id) => Ledger.bonusLeft(LedgerStore.all(), sym, date, id);
+  // Another ticker or type is no longer the row of that event.
+  function origin(d, old, sym) {
+    const from = old || d.link;
+    if (!from || (from.sym === sym && from.type === d.type)) return from;
+    const { eventId, eventSig, wait, ...rest } = from;
+    return old ? rest : {};
+  }
+
   function built() {
     const d = get(), old = d.id ? LedgerStore.all().find(x => x.id === d.id) : null, date = TradeInput.date(d.date);
     if (d.date.trim() && !date) return { err: "Ngày không hợp lệ (dd/mm/yyyy)" };
     // Cash dividends are typed in đồng per share, everything else in thousand đồng.
     const price = parseFloat(d.price) / (d.type === "DIV_CASH" ? 1000 : 1);
-    return TradeInput.build({ ...old, sym: d.sym, date, type: d.type, qty: +d.qty, price, fee: d.fee, tax: d.tax }, { today: QuoteModel.vnIso(), feePct: feePct() });
+    return TradeInput.build({ ...origin(d, old, String(d.sym).trim().toUpperCase()), sym: d.sym, date, type: d.type, qty: +d.qty, price, fee: d.fee, tax: d.tax }, { today: QuoteModel.vnIso(), feePct: feePct(), bonus: d.type === "SELL" ? bonusOf(String(d.sym).trim().toUpperCase(), date, d.id) : 0 });
   }
 
   function previewText() {
@@ -27,8 +36,10 @@ const LedgerView = (() => {
     if (r.err) return T(r.err);
     const x = r.entry, gross = x.qty * x.price * 1000, out = x.type === "SELL" || x.type === "DIV_CASH" ? gross - x.fee - x.tax : gross + x.fee;
     if (x.type === "DIV_STOCK") return "";
+    const own = x.type === "SELL" && !String(d.tax).trim() ? Math.min(x.qty, bonusOf(x.sym, x.date, d.id)) : 0;
     return T(x.type === "SELL" || x.type === "DIV_CASH" ? "Giá trị {g} đ · phí {f} đ · thuế {t} đ · thực nhận {n} đ" : "Giá trị {g} đ · phí {f} đ · thuế {t} đ · tổng tiền {n} đ",
-      { g: Fmt.en(gross), f: Fmt.en(x.fee), t: Fmt.en(x.tax), n: Fmt.en(out) });
+      { g: Fmt.en(gross), f: Fmt.en(x.fee), t: Fmt.en(x.tax), n: Fmt.en(out) })
+      + (own ? " " + T("(thuế gồm {b} đ = 5% mệnh giá của {q} CP cổ tức / thưởng được tính bán trước)", { b: Fmt.en(TradeInput.bonusTax(x.qty, x.price, own)), q: Fmt.en(own) }) : "");
   }
 
   function formHtml() {
@@ -44,7 +55,7 @@ const LedgerView = (() => {
       + field("price", d.type === "DIV_CASH" ? T("Cổ tức (đồng / CP)") : T("Giá (nghìn đ)"), `type="number" min="0" step="any" inputmode="decimal"${stock ? " disabled" : ""}`)
       + field("fee", T("Phí"), `type="text" title="${e(T("Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định"))}"`, trade ? pct(feePct()) : "0")
       + field("tax", T("Thuế"), `type="text" title="${e(T("Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định"))}"`, tax ? pct(tax) : "0")
-      + `<div class="lg-go"><button class="main" data-lg="save">${e(d.id ? T("Lưu thay đổi") : T("Ghi lệnh"))}</button>${d.id ? `<button data-lg="cancel">${e(T("Huỷ"))}</button>` : ""}</div>`
+      + `<div class="lg-go"><button class="main" data-lg="save">${e(d.id ? T("Lưu thay đổi") : T("Ghi lệnh"))}</button>${d.id || d.link ? `<button data-lg="cancel">${e(T("Huỷ"))}</button>` : ""}</div>`
       + `<p id="lgSum" class="muted">${e(previewText())}</p></div>`;
   }
 
@@ -111,6 +122,7 @@ const LedgerView = (() => {
     if (r.err) { PortfolioDlg.tell("bad", r.err); return; }
     const x = r.entry, all = LedgerStore.all(), i = d.id ? all.findIndex(y => y.id === d.id) : -1;
     if (d.id && i < 0) { PortfolioDlg.tell("bad", "Lệnh này vừa bị xoá ở tab khác."); draft = null; return; }
+    if (d.link && x.eventId && all.some(y => y.eventId === x.eventId && y.sym === x.sym)) { PortfolioDlg.tell("warn", "Sự kiện này đã có trong sổ."); draft = null; return; }
     const own = PerfMath.shares(all.filter(y => y.id !== x.id), x.sym, x.date || QuoteModel.vnIso());
     const done = i >= 0 ? commit(es => es.map(y => y.id === x.id ? x : y), { added: [], removed: [{ e: all[i], i }] }, x.sym) : commit(es => [...es, x], { added: [x.id], removed: [] }, x.sym);
     if (/%\s*$/.test(d.fee) && (x.type === "BUY" || x.type === "SELL")) { const v = TradeInput.number(d.fee.replace("%", ""), false); if (v <= 5) Prefs.set("tradeFee", v); }
@@ -125,7 +137,7 @@ const LedgerView = (() => {
 
   // Default charges stay blank so that they follow a corrected quantity or price.
   function charges(x) {
-    const gross = x.qty * x.price * 1000, usual = TradeInput.build({ ...x, fee: "", tax: "" }, { today: QuoteModel.vnIso(), feePct: feePct() }).entry;
+    const gross = x.qty * x.price * 1000, usual = TradeInput.build({ ...x, fee: "", tax: "" }, { today: QuoteModel.vnIso(), feePct: feePct(), bonus: x.type === "SELL" ? bonusOf(x.sym, x.date, x.id) : 0 }).entry;
     return { fee: gross && usual?.fee === x.fee ? "" : Fmt.en(x.fee), tax: gross && usual?.tax === x.tax ? "" : Fmt.en(x.tax) };
   }
 
@@ -168,5 +180,5 @@ const LedgerView = (() => {
   }
 
   const closeImport = () => { importing = false; };
-  return { html, act, onInput, onChange, focusOn, draftFrom, commit, label, feePct, closeImport };
+  return { html, act, onInput, onChange, focusOn, draftFrom, commit, label, feePct, closeImport, canUndo: () => undo.length > 0 };
 })();

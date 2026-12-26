@@ -1,0 +1,7 @@
+  /* Put-through trades: table in the "Dòng tiền" tab and the fold in the "Khớp lệnh" detail tab. */
+  .market .flow-bar-ctl { flex-wrap:wrap; } .flow-bar-ctl label { white-space:nowrap; }
+  .pt-table td { white-space:nowrap; } .pt-table button { padding:1px 8px; }
+  .pt-table .pt-deals > td { padding:0 0 6px; background:var(--gut); }
+  .pt-box { margin:6px 12px; border:1px solid var(--line); border-radius:8px; font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
+  .pt-box summary { padding:6px 8px; cursor:pointer; } .pt-box .dtable { width:calc(100% - 16px); margin:4px 8px; } .pt-box p { margin:4px 8px; padding:0; }
+  @media (max-width: 640px) { .pt-table button { min-height:32px; } .pt-box summary { min-height:36px; } }

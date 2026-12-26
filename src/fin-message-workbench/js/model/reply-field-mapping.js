@@ -208,5 +208,5 @@ const FinReply = (() => {
     };
   }
 
-  return { readFields, options, buildReply, nakFields, canResendNak, buildEdit, buildNakResend };
+  return { readFields, matchSpec, whenMatches, options, buildReply, nakFields, canResendNak, buildEdit, buildNakResend };
 })();

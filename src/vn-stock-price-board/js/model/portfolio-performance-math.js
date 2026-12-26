@@ -3,13 +3,14 @@ const PerfMath = (() => {
   const iso = jd => jd == null ? "" : TradingDays.toIso(jd);
   const settle = date => iso(TradingDays.addTradingDays(TradingDays.adjust(date, "following"), 2));
 
-  // Shares of one ticker on a date: bought shares can be sold from their T+2 date. → { qty, sellable, pending: [{ date, qty }] }.
+  // Shares of one ticker on a date: bought shares can be sold from their T+2 date, bonus / rights shares once marked as arrived. → { qty, sellable, pending: [{ date, qty }], wait }.
   function shares(entries, sym, day) {
     const mine = entries.filter(e => e.sym === sym && e.date <= day), s = Ledger.replay(mine)[sym], wait = new Map();
-    if (!s) return { qty: 0, sellable: 0, pending: [] };
+    if (!s) return { qty: 0, sellable: 0, pending: [], wait: 0 };
     for (const e of mine) if (e.type === "BUY") { const d = settle(e.date); if (d > day) wait.set(d, (wait.get(d) || 0) + e.qty); }
     const pending = [...wait].sort().map(([date, qty]) => ({ date, qty }));
-    return { qty: s.qty, sellable: Math.max(0, s.qty - pending.reduce((a, p) => a + p.qty, 0)), pending };
+    const late = Math.min(s.qty, mine.reduce((a, e) => a + (e.wait ? e.qty : 0), 0));
+    return { qty: s.qty, sellable: Math.max(0, s.qty - late - pending.reduce((a, p) => a + p.qty, 0)), pending, wait: late };
   }
 
   function results(entries, replay) {

@@ -35,11 +35,19 @@ const FixComposeView = (() => {
 
   function buildWire(delim) {
     const clean = st.rows.filter(r => /^\d+$/.test(r.tag.trim())).map(r => ({ tag: r.tag.trim(), value: r.value }));
+    if (st.fault === "bad-enum") {
+      const enums = FixDict.field(deps.dict(), "54").enums;
+      let code = "0".codePointAt(0);
+      while (enums.has(String.fromCodePoint(code)) || "=|".includes(String.fromCodePoint(code))) code++;
+      const value = String.fromCodePoint(code);
+      const side = clean.find(f => f.tag === "54");
+      if (side) side.value = value;
+      else clean.push({ tag: "54", value });
+    }
     let fields = FixCodec.rebuild([{ tag: "8", value: st.begin }, ...clean]);
     if (st.fault === "bad-cs") fields[fields.length - 1] = { tag: "10", value: "999" };
     else if (st.fault === "bad-len") fields[1] = { tag: "9", value: String(Number(fields[1].value) + 7) };
     else if (st.fault === "no-10") fields = fields.slice(0, -1);
-    else if (st.fault === "bad-enum") fields.push({ tag: "54", value: "9" });
     return FixCodec.toWire(fields, delim);
   }
 
@@ -51,9 +59,9 @@ const FixComposeView = (() => {
     prev.textContent = wirePipe;
     const errs = analysed.issues.filter(x => x.level === "error").length;
     const warns = analysed.issues.filter(x => x.level === "warn").length;
-    status.innerHTML = errs || warns
-      ? `<span class="${errs ? "lv-error" : "lv-warn"}">${esc(T("Kiểm tra: {e} lỗi · {w} cảnh báo", { e: errs, w: warns }))}</span>` +
-        `<ul class="issues">${analysed.issues.filter(x => x.level !== "info").map(x => `<li class="${x.level}">${esc(T(x.key, x.params))}</li>`).join("")}</ul>`
+    status.innerHTML = analysed.issues.length
+      ? `<span class="${errs ? "lv-error" : warns ? "lv-warn" : "muted"}">${esc(T("Kiểm tra: {e} lỗi · {w} cảnh báo", { e: errs, w: warns }))}</span>` +
+        `<ul class="issues">${analysed.issues.map(x => `<li class="${x.level}">${esc(T(x.key, x.params))}</li>`).join("")}</ul>`
       : `<span class="good">✔ ${esc(T("Hợp lệ (9 BodyLength & 10 CheckSum tự tính đúng)."))}</span>`;
   }
 
@@ -91,7 +99,7 @@ const FixComposeView = (() => {
           `<option value="bad-cs" ${st.fault === "bad-cs" ? "selected" : ""}>${esc(T("Sai CheckSum (10)"))}</option>` +
           `<option value="bad-len" ${st.fault === "bad-len" ? "selected" : ""}>${esc(T("Sai BodyLength (9)"))}</option>` +
           `<option value="no-10" ${st.fault === "no-10" ? "selected" : ""}>${esc(T("Cắt mất tag 10"))}</option>` +
-          `<option value="bad-enum" ${st.fault === "bad-enum" ? "selected" : ""}>${esc(T("Thêm Side=9 sai enum"))}</option>` +
+          `<option value="bad-enum" ${st.fault === "bad-enum" ? "selected" : ""}>${esc(T("Side (54) sai enum"))}</option>` +
         `</select></label>` +
       `</div>` +
       `<div class="cp-grid">` +

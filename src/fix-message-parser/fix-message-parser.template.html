@@ -10,6 +10,7 @@
 /* @include ../data-workbench/styles/app-bar-tabs-toolbar-surfaces.css */
 /* @include ../data-workbench/styles/theme-filter-popover-chips.css */
 /* @include styles/fix-message-parser.css */
+/* @include styles/orders-mode.css */
 /* @include ../data-workbench/styles/phone-portrait-layout.css */
 </style>
 <!-- GoatCounter: chỉ gửi path (không query/hash); chạy local đếm thành /local/<tên file> để không lộ thư mục máy -->
@@ -34,6 +35,7 @@
   <h1>FIX Parser</h1>
   <span class="seg mode-seg" id="modeSeg" title="Chuyển chế độ làm việc">
     <button data-mode="read" class="on">📄 Đọc</button>
+    <button data-mode="orders">📋 Bảng lệnh</button>
     <button data-mode="diff">⇄ So sánh</button>
     <button data-mode="compose">🔧 Soạn / Sửa</button>
     <button data-mode="stats">📊 Thống kê</button>
@@ -41,6 +43,7 @@
   </span>
   <select id="modeSel" class="mode-sel" title="Chuyển chế độ làm việc">
     <option value="read">📄 Đọc</option>
+    <option value="orders">📋 Bảng lệnh</option>
     <option value="diff">⇄ So sánh</option>
     <option value="compose">🔧 Soạn / Sửa</option>
     <option value="stats">📊 Thống kê</option>
@@ -115,6 +118,7 @@
     <div class="scroll" id="detail" data-i18n-skip></div>
   </section>
 </main>
+<section id="modeOrders" class="mode-view" hidden></section>
 <section id="modeDiff" class="mode-view" hidden></section>
 <section id="modeCompose" class="mode-view" hidden></section>
 <section id="modeStats" class="mode-view" hidden></section>
@@ -127,6 +131,7 @@
 "use strict";
 // @include ../data-workbench/js/core/i18n-ui-language-vi-en.js
 // @include js/i18n/en-fix-parser-ui-strings.js
+// @include js/i18n/en-fix-parser-orders-and-session-strings.js
 // @include ../data-workbench/js/i18n/en-shared-theme-sessions-filters.js
 // @include ../data-workbench/js/core/share-link-codec.js
 // @include ../data-workbench/js/core/text-utils.js
@@ -153,7 +158,12 @@
 // @include js/model/custom-dictionary-csv.js
 // @include js/model/fix-quickfix-xml-dict.js
 // @include js/model/fix-archive-and-merge.js
+// @include js/model/fix-status-text.js
+// @include js/model/message-copies.js
+// @include js/model/request-response-latency.js
 // @include js/model/fix-session-and-lifecycle.js
+// @include js/model/order-rows.js
+// @include js/model/order-rows-export.js
 // @include js/model/fix-flow-to-mermaid.js
 // @include js/model/fix-query-filter.js
 // @include js/model/fix-message-diff.js
@@ -177,7 +187,9 @@
 // @include js/ui/compose-mode-view.js
 // @include js/ui/stats-mode-view.js
 // @include js/ui/reference-mode-view.js
+// @include js/ui/orders-mode-view.js
 // @include js/ui/mode-controller.js
+// @include js/ui/input-data-actions.js
 // @include js/ui/fix-parser-app.js
 FixApp.start();
 </script>

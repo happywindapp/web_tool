@@ -1,6 +1,8 @@
 // Pure: typed / pasted trade fields → ledger entry. Understands dd/mm/yyyy, VN and EN number separators, "0,15%" or đồng amounts.
 const TradeInput = (() => {
-  const SELL_TAX = 0.1, DIV_TAX = 5;
+  const SELL_TAX = 0.1, DIV_TAX = 5, PAR = 10000;
+  // Selling dividend / bonus shares also owes 5% of par value, or of the price when that is lower.
+  const bonusTax = (qty, price, bonus) => Math.round(Math.min(qty, bonus) * Math.min(PAR, price * 1000) * DIV_TAX / 100);
   const fold = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/\s+/g, " ").trim();
   const isAmbiguous = s => /^[1-9]\d{0,2}[.,]\d{3}$/.test(clean(s));
   const clean = s => String(s ?? "").replace(/[\s\u00a0\x22\x27]/g, "").replace(/(đ|vnd|vnđ)$/i, "");
@@ -52,8 +54,9 @@ const TradeInput = (() => {
     return "";
   }
 
+  // bonus: unsold dividend / bonus shares, for the default tax of a sale.
   // r: { id?, sym, date (iso), type, qty, price (thousand đ), fee, tax (text), note?, eventId? } → { entry } or { err: Vietnamese key }.
-  function build(r, { today, feePct = 0.15, feeIsPct = false, taxIsPct = false }) {
+  function build(r, { today, feePct = 0.15, feeIsPct = false, taxIsPct = false, bonus = 0 }) {
     const sym = String(r.sym ?? "").trim().toUpperCase();
     if (!WatchParse.isSymbol(sym)) return { err: "Mã không hợp lệ" };
     if (!Ledger.TYPES.includes(r.type)) return { err: "Loại lệnh không hợp lệ" };
@@ -63,11 +66,12 @@ const TradeInput = (() => {
     const price = r.type === "DIV_STOCK" ? 0 : r.price;
     if (r.type !== "DIV_STOCK" && !(price > 0 && Number.isFinite(price))) return { err: "Giá phải lớn hơn 0" };
     const gross = r.qty * price * 1000, trade = r.type === "BUY" || r.type === "SELL";
-    const fee = charge(r.fee, gross, trade ? feePct : 0, feeIsPct), tax = charge(r.tax, gross, r.type === "SELL" ? SELL_TAX : r.type === "DIV_CASH" ? DIV_TAX : 0, taxIsPct);
+    const extra = r.type === "SELL" && bonus > 0 && !clean(r.tax) ? bonusTax(r.qty, price, bonus) : 0;
+    const fee = charge(r.fee, gross, trade ? feePct : 0, feeIsPct), tax = extra + charge(r.tax, gross, r.type === "SELL" ? SELL_TAX : r.type === "DIV_CASH" ? DIV_TAX : 0, taxIsPct);
     if (!(fee >= 0) || !(tax >= 0) || (gross && fee + tax > gross)) return { err: "Phí hoặc thuế không hợp lệ (gõ % thì ghi cả dấu %, vd 0,15%)" };
-    const { entries } = Ledger.clean([{ id: r.id || Ledger.newId(), sym, date: r.date || "", type: r.type, qty: r.qty, price, fee, tax, note: r.note, eventId: r.eventId }]);
+    const { entries } = Ledger.clean([{ id: r.id || Ledger.newId(), sym, date: r.date || "", type: r.type, qty: r.qty, price, fee, tax, note: r.note, eventId: r.eventId, eventSig: r.eventSig, wait: r.wait, since: r.since }]);
     return entries.length ? { entry: entries[0] } : { err: "Dữ liệu lệnh không hợp lệ" };
   }
 
-  return { fold, number, isAmbiguous, date, dmy, charge, type, build, SELL_TAX, DIV_TAX };
+  return { fold, number, isAmbiguous, date, dmy, charge, type, build, bonusTax, SELL_TAX, DIV_TAX };
 })();

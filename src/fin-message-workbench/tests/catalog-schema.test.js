@@ -141,6 +141,7 @@ test("flow declarations follow schema and point at same-profile types and real f
     }
     if ("optional" in t.flow) assert.equal(typeof t.flow.optional, "boolean", `${t.id}.flow.optional`);
     if ("closes" in t.flow) assert.equal(typeof t.flow.closes, "boolean", `${t.id}.flow.closes`);
+    if ("check" in t.flow) assert.equal(typeof t.flow.check, "boolean", `${t.id}.flow.check`);
     if ("when" in t.flow) {
       assert.ok(t.flow.when && typeof t.flow.when.key === "string" && typeof t.flow.when.value === "string" && t.flow.when.value, `${t.id}.flow.when`);
       const anyHas = afters.some(id => FinCatalog.fields(FinCatalog.type(id)).some(f => f.key === t.flow.when.key));

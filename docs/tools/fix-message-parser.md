@@ -94,6 +94,15 @@ lọc theo cột + khoảng giờ, từ điển riêng (CSV), chuỗi lệnh + c
 - Giới hạn: QuoteID ĐTTTT và OrderID BCGD cùng format nên có thể trùng giá trị ⇒ gộp nhầm (hiếm).
 - Mẫu `algo`: `PARENT-7001` + 3 lệnh con (15 message), `CH-7001-2` → `CH-7001-2R` vẫn 1 chuỗi; `CH-6999-4` dưới lệnh cha ảo `PARENT-6999`.
 
+### Độ trễ, trạng thái và tổng khớp
+
+- `Δt` là khoảng cách tới message trước trong chuỗi. Round-trip time (độ trễ khứ hồi, RTT) ghép từng yêu cầu `D F G s t u S Z AJ MA ME MC N01 N03 N05` với phản hồi đầu tiên đảo `49/56` và cùng `11`, hoặc Reject `3/j` có `45` trỏ tới `34`. Nếu `549=3`, ER cũng có thể tham chiếu `548` qua `41` hoặc `526`. Thiếu `49/56/52` thì bỏ qua. Cặp có thời gian âm chỉ tăng bộ đếm lệch giờ. Không có cặp thì hiện “—”. Repo chưa có mẫu hay log thật để đối chiếu.
+- Server Sàn gửi `s` báo lại là đã phản hồi. Thời gian từ đó tới khớp được đo riêng. Khi chưa khớp hoặc huỷ, thẻ và Mermaid ghi “Sàn đã nhận, chờ đối ứng xác nhận”. Message do Server Sàn gửi không mở yêu cầu mới. Trạng thái ưu tiên nghĩa trong spec Server Sàn, tiếp theo là từ điển FIX, cuối cùng là mã gốc. Từ chối huỷ `35=9` hiện riêng và giữ trạng thái ER trước đó.
+- Tổng khớp chỉ lấy ER có `32 > 0` và `150=3` với Server Sàn hoặc `150=1/2/F` với FIX chuẩn. Khi không có khớp, thanh tổng dùng số đặt lệnh. Ví dụ `bcgd` khớp Mua 7.000, Bán 3.000, 8 cặp RTT trung bình 26,5 ms (hiện 27 ms).
+- Message đủ `34/49/52` và giống toàn bộ các cặp tag và giá trị theo thứ tự chỉ tính một lần trong tổng, thống kê và kiểm phiên. Thanh tổng và Thống kê báo số bản lặp. Bảng message vẫn giữ các dòng gốc.
+- Logon có `34` thấp hơn số chờ sẽ bắt đầu lại dãy trong phiên. Có `141=Y` thì không cảnh báo, thiếu cờ này thì cảnh báo một lần. Mẫu `algo` đếm riêng từng cặp gửi → nhận.
+- Soạn / Sửa đặt Side ngoài enum trong thân trước khi tính lại `9/10` và hiển thị cả mức `info`. So sánh có bộ lọc độc lập cho A và B. Để trống sẽ ẩn message phiên và `h/f`. Gõ số dòng dạng `#301`, tên, mã hoặc nội dung để tìm trên toàn bộ log, kể cả các dòng đã ẩn. Mỗi bên hiện tối đa 200 kết quả và báo tổng nếu vượt giới hạn.
+
 ### Che dữ liệu (`FixMask.apply`)
 - Hộp thoại `🕶 Che dữ liệu…` chọn nhóm (nhớ lựa chọn): tài khoản `1 79 440` (+ `2` khi dialect Server Sàn) · đăng nhập `553 554 925` · thành viên `448 449 4488` ·
   CompID `49 56 50 57 115 128` · số hiệu lệnh `11 41 37 17 526 548 551 117 131 171 693` · Text `58` + tag tự nhập + tag `sensitive` của từ điển riêng. Mặc định: tài khoản + đăng nhập.
@@ -155,7 +164,7 @@ Build: bỏ trống `-Tool` ⇒ build/kiểm **mọi** tool (tool dùng chung mo
 
 ## 7. Giới hạn hiệu năng
 
-- File ~610 KB (dictionary ~100 KB + mô tả Orchestra ~140 KB + ghi chú spec sàn ~110 KB); dữ liệu giải thích chỉ parse khi cần lần đầu.
+- File ~619 KiB (dictionary ~100 KB + mô tả Orchestra ~140 KB + ghi chú spec sàn ~110 KB); dữ liệu giải thích chỉ parse khi cần lần đầu.
 - Ghi chú Server Sàn rút tự động từ text PDF: vài chữ còn dính/tách ("trạngthái"), ghi chú tag dài có thể gộp ngắt dòng không đẹp; quy trình (sơ đồ ảnh) không trích được — mẫu dữ liệu dựng tay theo sơ đồ.
 - Bảng hiện mặc định **500** dòng đầu và cho tải thêm `+1.000` / `Hiện tất cả`; phân tích toàn bộ input mỗi lần sửa — log vài chục nghìn message vẫn ổn, file hàng trăm MB thì không (không streaming).
 - Delimiter là dấu cách ⇒ giá trị có dấu cách (vd `58=Text`) bị tách sai.

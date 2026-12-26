@@ -23,7 +23,9 @@ const VSvg = (() => {
     const lo = Math.min(st.min, st.mean - st.sd), hi = Math.max(st.max, st.mean + st.sd), pad = { l: 4, r: 40, t: 8, b: 16 };
     const x = i => r1(pad.l + i / (v.length - 1) * (w - pad.l - pad.r)), y = n => r1(pad.t + (hi - n) / (hi - lo || 1) * (h - pad.t - pad.b));
     const guide = (n, cls, label) => `<line x1="${pad.l}" x2="${w - pad.r}" y1="${y(n)}" y2="${y(n)}" class="${cls}"/><text x="${w - pad.r + 3}" y="${y(n) + 3}" class="ax">${label} ${n.toFixed(1)}</text>`;
-    const years = [...new Set(v.map(p => p.date.slice(0, 4)))].map(yr => { const i = v.findIndex(p => p.date.startsWith(yr)); return `<text x="${x(i)}" y="${h - 3}" class="ax">${esc(yr)}</text>`; }).join("");
+    // A partial first year (or many years) would print labels on top of each other.
+    const years = [...new Set(v.map(p => p.date.slice(0, 4)))].map(yr => ({ yr, at: x(v.findIndex(p => p.date.startsWith(yr))) })).filter((t, i, all) => i === all.length - 1 || all[i + 1].at - t.at >= 24)
+      .map(t => `<text x="${t.at}" y="${h - 3}" class="ax">${esc(t.yr)}</text>`).join("");
     return `<svg viewBox="0 0 ${w} ${h}" class="vchart" role="img">${guide(st.mean + st.sd, "sd", "+1σ")}${guide(st.mean, "mean", esc(meanLabel))}${guide(st.mean - st.sd, "sd", "−1σ")}`
       + `<path class="pl ref" d="${v.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.value)}`).join("")}"/>${years}</svg>`;
   }

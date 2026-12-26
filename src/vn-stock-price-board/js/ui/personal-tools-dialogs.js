@@ -1,11 +1,11 @@
-// Personal tools: 🔔 price alerts dialog + firing, 📅 watchlist event calendar, notes / own target block in the "Định giá" tab.
+// Personal tools: 🔔 price alerts dialog + firing, 📰 watchlist news, notes / own target block in the "Định giá" tab.
 const PersonalUI = (() => {
   const TYPES = [["above", "Giá ≥"], ["below", "Giá ≤"], ["pctUp", "Tăng ≥ (%)"], ["pctDown", "Giảm ≥ (%)"]];
   // [type, label ({v} = the alert value), default value]; types without {v} take no value.
   const SIG = [["maUp", "Giá cắt lên MA {v}", 20], ["maDown", "Giá cắt xuống MA {v}", 20], ["rsiUp", "RSI 14 vượt lên {v}", 70], ["rsiDown", "RSI 14 xuống dưới {v}", 30],
     ["macdUp", "MACD cắt lên đường tín hiệu", 0], ["macdDown", "MACD cắt xuống đường tín hiệu", 0],
     ["planBuy", "Giá vào vùng mua hôm nay (tab Khuyến nghị)", 0], ["planStop", "Giá thủng dừng lỗ trung hạn (tab Khuyến nghị)", 0]];
-  const CAL_MAX = 40, NEWS_MAX = 30;
+  const NEWS_MAX = 30;
   let soundOn = Prefs.get("alertSound", true) !== false;
   const e = s => Dom.esc(s ?? "");
   const dlg = () => $("toolDlg");
@@ -91,35 +91,6 @@ const PersonalUI = (() => {
   const noteDraft = sym => { const box = document.querySelector(".notes[data-sym]"); return box && box.dataset.sym === sym ? { t: $("noteText").value, g: $("noteTarget").value } : null; };
   const restoreDraft = d => { if (d && $("noteText")) { $("noteText").value = d.t; $("noteTarget").value = d.g; } };
 
-  async function openCalendar() {
-    const syms = Watch.all().slice(0, CAL_MAX), my = (openCalendar.seq = (openCalendar.seq || 0) + 1);
-    dlg().dataset.kind = "calendar";
-    dlg().innerHTML = head("📅 " + T("Lịch sự kiện danh mục")) + `<p class="muted pad">${e(T("Đang tải sự kiện của {n} mã…", { n: syms.length }))}</p>`;
-    if (!dlg().open) dlg().showModal();
-    const today = new Date(Date.now() + 7 * 3600e3 - 3 * 86400e3).toISOString().slice(0, 10), rows = [];
-    let next = 0;
-    const worker = async () => {
-      while (next < syms.length) {
-        const s = syms[next++];
-        try { for (const x of await Finfo.events(s, I18n.lang)) if ((x.effectiveDate || "") >= today) rows.push({ ...x, sym: s }); }
-        catch (err) { console.warn("PersonalUI.openCalendar - get events fail", s, err); }
-      }
-    };
-    await Promise.all(Array.from({ length: 6 }, worker));
-    if (my !== openCalendar.seq || dlg().dataset.kind !== "calendar") return;
-    rows.sort((a, b) => String(a.effectiveDate).localeCompare(String(b.effectiveDate)));
-    dlg().innerHTML = head("📅 " + T("Lịch sự kiện danh mục"))
-      + `<p class="muted pad">${e(T("Sự kiện có ngày GDKHQ / hiệu lực từ 3 ngày trước trở đi của các mã trong ★ Danh mục (tối đa {n} mã).", { n: CAL_MAX }))}</p>`
-      + (rows.length ? `<table class="dtable"><thead><tr><th>${e(T("GDKHQ"))}</th><th>${e(T("Mã"))}</th><th>${e(T("Sự kiện"))}</th><th>${e(T("Thực hiện"))}</th></tr></thead><tbody>`
-        + rows.map(x => {
-          const pos = typeof Portfolio !== "undefined" ? Portfolio.get(x.sym) : null;
-          const div = pos ? PortfolioMath.dividendCash(pos.qty, x) : null;
-          const divNote = div ? `<div class="up">${e(T("Ước tính nhận ~{v} (sau thuế 5%, trên {q} CP)", { v: Portfolio.fmtVnd(div.netVnd), q: Fmt.en(pos.qty) }))}</div>` : "";
-          return `<tr data-sym="${e(x.sym)}"><td>${dmy(x.effectiveDate)}</td><td><b>${e(x.sym)}</b></td><td>${e(x.typeDesc)}${x.note ? `<div class="muted">${e(x.note)}</div>` : ""}${divNote}</td><td>${dmy(x.actualDate)}</td></tr>`;
-        }).join("")
-        + `</tbody></table>` : `<p class="muted pad">${e(T("Không có sự kiện sắp tới."))}</p>`);
-  }
-
   async function openWatchNews() {
     const syms = Watch.all().slice(0, NEWS_MAX), my = (openWatchNews.seq = (openWatchNews.seq || 0) + 1);
     dlg().dataset.kind = "watchNews";
@@ -177,13 +148,12 @@ const PersonalUI = (() => {
 
   function init() {
     $("alertsBtn").onclick = () => openAlerts(Board.state().sel);
-    $("calBtn").onclick = openCalendar;
     const nb = $("newsBtn");
     if (nb) nb.onclick = openWatchNews;
     dlg().addEventListener("click", ev => {
-      const b = ev.target.closest("button[data-x]"), tr = ev.target.closest("tr[data-sym]"), wn = ev.target.closest("button.wn-sym");
+      const b = ev.target.closest("button[data-x]"), wn = ev.target.closest("button.wn-sym");
       if (wn && dlg().dataset.kind === "watchNews") { dlg().close(); Board.selectAny(wn.dataset.sym); return; }
-      if (!b) { if (tr && dlg().dataset.kind === "calendar") { dlg().close(); Board.selectAny(tr.dataset.sym); } return; }
+      if (!b) return;
       const x = b.dataset.x;
       if (x === "close") dlg().close();
       if (x === "perm") Notification.requestPermission().then(refreshAlerts);
@@ -210,5 +180,5 @@ const PersonalUI = (() => {
     label();
   }
 
-  return { init, openAlerts, openCalendar, openWatchNews, onHits, notesHtml, noteDraft, restoreDraft };
+  return { init, openAlerts, openWatchNews, onHits, notesHtml, noteDraft, restoreDraft };
 })();

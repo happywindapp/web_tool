@@ -76,6 +76,17 @@ const FinCrossRules = (() => {
     return out;
   }
 
+  function settDatesOf(v) {
+    const out = [];
+    for (const key of ["98A::SETT", "98A::ESET"]) {
+      for (const it of v.all(key)) {
+        const d = date8(it);
+        if (d) out.push({ it, key, d, iso: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` });
+      }
+    }
+    return out;
+  }
+
   const RULES = [
     {
       id: "fin.x-settle-before-trade",
@@ -160,6 +171,30 @@ const FinCrossRules = (() => {
       check(msg) {
         return leiItemsOf(FinIdentify.view(msg)).filter(({ code }) => !FinFormatCheck.leiOk(code)).map(({ it, code }) =>
           issue("warn", it.f.valuePos, "fin.lei-check", "Mã LEI {code} trong :{key}: sai mã kiểm tra mod-97 (ISO 17442)", { code, key: it.key }));
+      },
+    },
+    {
+      id: "fin.x-closed-day",
+      level: "warn",
+      applies(msg) {
+        return typeof TradingDays !== "undefined" && settDatesOf(FinIdentify.view(msg)).length > 0;
+      },
+      check(msg) {
+        if (typeof TradingDays === "undefined") return [];
+        const out = [];
+        for (const { it, key, iso } of settDatesOf(FinIdentify.view(msg))) {
+          const info = TradingDays.isTradingDay(iso);
+          if (!info || info.ok) continue;
+          if (info.estimated && info.reason !== "weekend") continue;
+          if (info.reason === "weekend") {
+            out.push(issue("warn", it.f.valuePos, "fin.x-closed-day",
+              "Ngày thanh toán :{key}: ({date}) rơi vào cuối tuần", { key, date: iso }));
+          } else if (info.reason === "exchange") {
+            out.push(issue("warn", it.f.valuePos, "fin.x-closed-day",
+              "Ngày thanh toán :{key}: ({date}) rơi vào ngày nghỉ sàn", { key, date: iso }));
+          }
+        }
+        return out;
       },
     },
   ];

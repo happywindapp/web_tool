@@ -90,7 +90,7 @@ const MarketView = (() => {
   function html(quotes, lang) {
     const p = Market.progress(), seg = (k, list, cur) => `<span class="seg">${list.map(([v, l]) => `<button data-${k}="${v}"${String(v) === String(cur) ? ' class="on"' : ""}>${e(l)}</button>`).join("")}</span>`;
     return (p ? `<p class="mk-progress">${e(T("Đang tải vốn hoá toàn thị trường {d}/{n}…", { d: p.done, n: p.total }))}</p>` : "")
-      + breadthHtml(quotes) + impactHtml(quotes) + PicksView.html()
+      + breadthHtml(quotes) + impactHtml(quotes) + IndexVal.html() + PicksView.html()
       + `<div class="dsec"><b>Heatmap</b>${seg("heatex", [...EX.map(x => [x, x]), ["ALL", T("Tất cả")]], heatEx)}${seg("heatn", SIZES.map(n => [n, "Top " + n]), heatN)}</div>`
       + heatmapSvg(quotes, lang) + `<p class="muted pad">${e(T("Ô = vốn hoá (khi chưa có vốn hoá: giá trị giao dịch), màu = % thay đổi; bấm ô để xem chi tiết mã."))}</p>`
       + sectorsHtml(quotes, lang) + topsHtml(quotes);

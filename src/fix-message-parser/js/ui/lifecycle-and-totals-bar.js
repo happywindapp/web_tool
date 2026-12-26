@@ -3,11 +3,15 @@ const FixPanels = (() => {
   const esc = s => Dom.esc(s);
   let diagSeq = 0;
 
-  function renderLifecycle(el, msgs, members, ctx) {
+  function renderLifecycle(el, msgs, members, ctx, rows) {
     if (!el) return;
     const indices = members ? [...members] : [];
-    if (indices.length < 2) { el.hidden = true; el.innerHTML = ""; return; }
-    const lc = FixSession.lifecycle(msgs, indices, ctx.dict);
+    const key = ChainPick.save(), family = typeof key === "string";
+    const root = family ? Number(key.slice(2)) : key;
+    const kids = family ? rows.filter(r => r.root !== root && members.has(r.root)) : [];
+    const lc = rows && (rows.find(r => r.root === root) || (kids.length && {
+      id: key.slice(4), status: "missing", rejects: [], orderQty: null, avgPx: null, spanMs: null,
+    }));
     if (!lc) { el.hidden = true; el.innerHTML = ""; return; }
     const num = I18n.num;
     const qtyText = lc.orderQty !== null
@@ -15,16 +19,19 @@ const FixPanels = (() => {
       : "—";
     const pxText = lc.avgPx !== null ? num(lc.avgPx) : "—";
     const spanText = lc.spanMs !== null ? FixTime.delta(lc.spanMs) : "";
-    const rejText = lc.rejects.length ? `<span class="lv-error">✖ ${esc(T("Từ chối ({n}): {msg}", { n: lc.rejects.length, msg: lc.rejects[0].reason || lc.rejects[0].code }))}</span>` : "";
-    const pendText = lc.pending ? `<span class="lv-warn">⏳ ${esc(T("Chưa thấy phản hồi (ER/ACK) cho yêu cầu cuối"))}</span>` : "";
+    const rejText = lc.rejects.length ? `<span class="lv-error">✖ ${esc(T("Từ chối ({n}): {msg}", { n: lc.rejects.length, msg: lc.rejects.at(-1).reason || lc.rejects.at(-1).code }))}</span>` : "";
+    const wait = lc.waitPeer ? T("Sàn đã nhận, chờ đối ứng xác nhận") : lc.pending ? T("Chưa thấy phản hồi (ER/ACK) cho yêu cầu cuối") : "";
+    const pendText = wait ? `<span class="lv-warn">⏳ ${esc(wait)}</span>` : "";
 
     el.hidden = false;
     el.innerHTML =
       `<div class="lc-row">` +
-        `<b>${esc([lc.symbol, lc.side].filter(Boolean).join(" · ") || T("Tóm tắt chuỗi lệnh"))}</b>` +
-        (lc.lastStatus ? `<span class="lc-pill">${esc(lc.lastStatus)}</span>` : "") +
+        `<b>${esc([lc.id, lc.symbol, FixOrderExport.cell(lc, "side")].filter(Boolean).join(" · ") || T("Tóm tắt chuỗi lệnh"))}</b>` +
+        `<span class="lc-pill" title="${esc(lc.lastStatus || "")}">${esc(FixOrderExport.label(lc.status))}</span>` +
+        (lc.request ? `<span>${esc(FixOrderExport.cell(lc, "request"))}</span>` : "") +
+        (kids.length ? `<b>${esc(T("{n} lệnh con, tổng khớp {qty}", { n: kids.length, qty: num(kids.reduce((s, k) => s + k.cumQty, 0)) }))}</b>` : "") +
         `<span>${esc(T("SL"))}: <b>${esc(qtyText)}</b></span>` +
-        `<span>${esc(T("Giá"))}: <b>${esc(pxText)}</b></span>` +
+        `<span>${esc(T("Giá khớp bình quân"))}: <b>${esc(pxText)}</b></span>` +
         (lc.amends ? `<span>${esc(T("Sửa: {n}", { n: lc.amends }))}</span>` : "") +
         (spanText ? `<span class="muted">⏱ ${esc(spanText)}</span>` : "") +
         rejText + pendText +
@@ -32,7 +39,7 @@ const FixPanels = (() => {
         `<button type="button" id="lcDiagCopy" title="${esc(T("Chép mã Mermaid sequenceDiagram"))}">${esc(T("Chép Mermaid"))}</button></span>` +
       `</div>`;
 
-    const res = FixMermaid.render(msgs, indices, { dict: ctx.dict, deltas: ctx.deltas, pending: lc.pending });
+    const res = FixMermaid.render(msgs, indices, { dict: ctx.dict, deltas: ctx.deltas, order: lc });
     const a = el.querySelector("#lcDiagOpen"), cp = el.querySelector("#lcDiagCopy");
     cp.onclick = async () => {
       const ok = await Dom.copy(res.code);
@@ -49,13 +56,14 @@ const FixPanels = (() => {
     }).catch(() => {});
   }
 
-  function renderTotals(el, msgs, vis, sess, onOpenStats) {
+  function renderTotals(el, msgs, vis, sess, dict, onOpenStats) {
     if (!el) return;
     if (!vis.length) { el.hidden = true; el.innerHTML = ""; return; }
-    const t = FixSession.totals(msgs, vis), num = I18n.num;
+    const t = FixSession.totals(msgs, vis, dict, sess?.copyOf), num = I18n.num;
     const modeLbl = t.mode === "fills" ? T("Khớp lệnh") : T("Đặt lệnh");
     const sessCount = sess ? sess.events.length : 0;
     const parts = [];
+    if (sess?.copies) parts.push(esc(T("Bỏ qua {n} message lặp lại", { n: num(sess.copies) })));
     if (t.count) {
       parts.push(`<span class="muted">${esc(modeLbl)} (${num(t.count)}):</span>`);
       if (t.buyQty) parts.push(`<span class="tot-buy">${esc(T("Mua"))} <b>${num(t.buyQty)}</b>${t.buyVal ? ` · ${num(Math.round(t.buyVal))}` : ""}</span>`);

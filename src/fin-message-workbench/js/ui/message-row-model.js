@@ -80,6 +80,7 @@ const FinRows = (() => {
     const result = (o.fix || (r => r))(FinBlocks.parse(raw), raw), msgs = result.messages;
     const chks = msgs.map(m => checkSafe(m, tab));
     if (typeof FinBatchCheck !== "undefined") FinBatchCheck.apply(msgs, chks);
+    if (typeof FinValueCheck !== "undefined") FinValueCheck.apply(msgs, chks);
     const chains = FinChain.link(msgs);
     const rows = msgs.map((m, i) => Object.assign(row(m, chks[i], o), { mine: mine(m, o.member, msgs), chain: chains.chainOf[i] }));
     return { result, msgs, chks, chains, rows };

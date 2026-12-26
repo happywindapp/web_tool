@@ -12,7 +12,9 @@ const LedgerMerge = (() => {
   function plan(current, incoming, { positionsOnly = false } = {}) {
     const cur = group(current), byId = new Map(current.map(e => [e.id, e])), add = [], conflicts = {};
     for (const [sym, inc] of group(incoming)) {
-      const mine = cur.get(sym) || [], fresh = inc.filter(e => !byId.has(e.id)), shared = inc.filter(e => byId.has(e.id));
+      const mine = cur.get(sym) || [], seen = new Set(mine.map(e => e.eventId).filter(Boolean));
+      // The same corporate event may sit under another row id: linked by hand here, applied with one click there.
+      const fresh = inc.filter(e => !byId.has(e.id) && !seen.has(e.eventId)), shared = inc.filter(e => byId.has(e.id));
       if (!mine.length && !shared.length) { add.push(...inc); continue; }
       const same = shared.every(e => key(byId.get(e.id)) === key(e));
       if (same && !fresh.length) continue;

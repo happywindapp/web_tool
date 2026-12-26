@@ -8,13 +8,19 @@ const vm = require("node:vm");
 
 const JS = path.join(__dirname, "..", "src", "fin-message-workbench", "js");
 const CATALOG = fs.readdirSync(path.join(JS, "catalog")).filter(f => f.endsWith("-catalog-data.js")).sort();
+const CALENDAR = [
+  "lunar-solar-conversion-ho-ngoc-duc.js",
+  "vietnam-solar-lunar-holidays.js",
+  "trading-days-vn.js",
+].map(f => "../../vietnamese-lunar-calendar/js/calendar/" + f);
 const FILES = [
   ...["vietnamese-telex-codec.js", "fin-file-splitter.js", "fin-field-tokenizer.js", "fin-sequence-tree.js", "fin-user-header-trailer-check.js", "fin-block-parser.js"].map(f => "parser/" + f),
   ...["swift-field-formats-data.js", "profile-registry.js", "profile-dialects-data.js", ...CATALOG].map(f => "catalog/" + f),
-  ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "cross-field-business-rules.js", "fin-message-validator.js"].map(f => "model/" + f),
+  ...CALENDAR,
+  ...["message-type-identifier.js", "swift-value-format-check.js", "spec-deviation-detectors.js", "cross-field-business-rules.js", "fin-message-validator.js", "reply-field-mapping.js", "cross-message-value-check.js"].map(f => "model/" + f),
 ].map(f => path.join(JS, f));
 const ctx = vm.createContext({});
-vm.runInContext(FILES.map(f => fs.readFileSync(f, "utf8")).join("\n;\n") + "\n;Object.assign(globalThis, { FinBlocks, FinCatalog, FinIdentify, FinValidate });", ctx);
+vm.runInContext(FILES.map(f => fs.readFileSync(f, "utf8")).join("\n;\n") + "\n;Object.assign(globalThis, { FinBlocks, FinCatalog, FinIdentify, FinValidate, FinValueCheck });", ctx);
 
 const CATEGORY = [[/^fin\.(b\d|block|stray|ack|nak|double-brace|subfield)/, "block"], [/^fin\.(text-before-tag|bad-tag-line|blank-line|qual|empty-field)/, "field"],
   [/^fin\.seq/, "tree"], [/^(telex\.|fin\.(raw-unicode|nfd|mojibake))/, "telex"], [/^fin\./, "text"]];
@@ -65,6 +71,7 @@ function main() {
         const echo = m.kind === "ack" && m.ack.echoIndex >= 0 ? res.messages[m.ack.echoIndex] : null;
         return ctx.FinValidate.check(m, ctx.FinIdentify.profileByBic(echo || m) || fileProfile);
       });
+      ctx.FinValueCheck.apply(res.messages, checked);
     } catch (e) { crashes++; console.error("CRASH", path.relative(dir, file), e.message); continue; }
     bump(eol, res.eol);
     const all = checked.reduce((acc, c) => acc.concat(c.issues), res.issues);

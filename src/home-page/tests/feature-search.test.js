@@ -21,7 +21,7 @@ const TABS = {
   "vietnamese-lunar-calendar": () => ["cal", "horo", "sim"],
   "securities-exam-calculator": () => ask("securities-exam-calculator", "Calc.TABS.map(t => t[0])"),
 };
-const MODES = { "fix-message-parser": ["diff", "compose", "stats", "ref"], "fin-message-workbench": ["compose", "stats", "reconcile", "diff", "ref"] };
+const MODES = { "fix-message-parser": ["orders", "diff", "compose", "stats", "ref"], "fin-message-workbench": ["compose", "stats", "reconcile", "diff", "ref"] };
 const PANELS = ["conv", "calc", "find", "annual", "year", "alarm"];
 
 test("every link of the catalogue points at something the tool accepts", () => {

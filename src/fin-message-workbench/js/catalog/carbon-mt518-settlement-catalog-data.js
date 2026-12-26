@@ -75,7 +75,7 @@
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "carbon.mt518.newm", "20C::TRRF"]],
-    flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
+    flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true, check: true },
   });
   const LINK_PREV = [["20C::PREV", "carbon.mt518.newm", "20C::SEME"]];
 

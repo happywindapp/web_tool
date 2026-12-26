@@ -59,7 +59,7 @@
       desc: ["Ghi nợ tài khoản ký quỹ theo lệnh rút MT103 MARGWITH; 21 = số tham chiếu MT103.", "Debits the margin account for the MT103 MARGWITH order; 21 = MT103 reference."],
       step: ["Kết quả của MT103 MARGWITH (hoặc MT198 nếu bị từ chối).", "Result of MT103 MARGWITH (or MT198 if rejected)."],
       links: [["21", "ccp.mt103.margwith", "20"]],
-      flow: { after: "ccp.mt103.margwith", by: "21", closes: true },
+      flow: { after: "ccp.mt103.margwith", by: "21", closes: true, check: true },
     }),
     cash("ccp.mt900.margclos", "900", "MARGCLOS", "2026010200009", "PM", {
       name: ["Thông báo tất toán ký quỹ", "Margin closing notice"],

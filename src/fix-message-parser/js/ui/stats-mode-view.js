@@ -19,7 +19,8 @@ const FixStatsView = (() => {
   }
 
   function buildReport() {
-    const msgs = deps.msgs(), dict = deps.dict(), sess = deps.session(), lat = deps.latency();
+    const dict = deps.dict(), sess = deps.session(), lat = deps.latency();
+    const msgs = deps.msgs().filter((_, i) => sess.copyOf[i] < 0);
     const byType = tally(msgs, m => m.type).map(r => ({ ...r, label: `${r.key} · ${FixDict.msgName(dict, r.key) || "?"}`, filter: { type: r.key } }));
     const bySym = tally(msgs, m => m.get("55")).map(r => ({ ...r, label: r.key, filter: { q: `55=${r.key}` } }));
     const byErr = tally(msgs, m => m.get("373")).map(r => ({ ...r, label: `${r.key} ${dict.dialect === "venue" ? FixKnow.venueError(r.key) : ""}`.trim(), filter: { q: `373=${r.key}` } }));
@@ -80,6 +81,7 @@ const FixStatsView = (() => {
 
     root.innerHTML =
       `<div class="mode-bar">` +
+        (rep.sess.copies ? `<span class="muted">${esc(T("Bỏ qua {n} message lặp lại", { n: num(rep.sess.copies) }))}</span>` : "") +
         `<div class="st-kpis">` +
           `<div class="kpi"><span>${esc(T("Tổng message"))}</span><b>${num(rep.msgs.length)}</b></div>` +
           `<div class="kpi st-click" data-bad="1"><span>${esc(T("Lỗi / Cảnh báo"))}</span><b class="${errs ? "lv-error" : warns ? "lv-warn" : "lv-ok"}">${num(errs)} / ${num(warns)}</b></div>` +

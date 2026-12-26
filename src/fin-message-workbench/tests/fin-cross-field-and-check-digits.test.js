@@ -41,7 +41,7 @@ test("ISO 17442 leiOk: public standard examples, altered check digit, 00/01/99, 
   }
 });
 
-test("rule table shape: 6 rules with id, level, applies(msg), check(msg)", () => {
+test("rule table shape: 7 rules with id, level, applies(msg), check(msg)", () => {
   same(FinCrossRules.RULES.map(r => [r.id, r.level]), [
     ["fin.x-settle-before-trade", "error"],
     ["fin.x-amount", "warn"],
@@ -49,6 +49,7 @@ test("rule table shape: 6 rules with id, level, applies(msg), check(msg)", () =>
     ["fin.x-party-side", "warn"],
     ["fin.isin-check", "error"],
     ["fin.lei-check", "warn"],
+    ["fin.x-closed-day", "warn"],
   ]);
   for (const r of FinCrossRules.RULES) {
     assert.equal(typeof r.applies, "function", r.id);
@@ -200,4 +201,33 @@ test("ROOT_CAUSE / FOLLOW_ON: broken qualifier line gets no cross-field follow-o
   const broken = build("bond.mt518.newm", swap(":95R::BUYR//VSDDEMXX", ":95R::BUYR//VSDDEMXX\n:95L::buyr//529900T8BM49AURSDO56"));
   const qLine = broken.issues.find(x => x.ruleId === "fin.qual-format").line;
   same(broken.issues.filter(x => x.line === qLine).map(x => x.ruleId), ["fin.qual-format"]);
+});
+
+test("fin.x-closed-day: warns on weekend and official exchange holidays, ignores weekdays and 2030 estimated holidays", () => {
+  const sun = build("bond.mt518.newm", swap(":98A::SETT//20260105", ":98A::SETT//20260104"));
+  same(byRule(sun, "fin.x-closed-day").map(x => [x.level, x.msg, x.params]), [
+    ["warn", "Ngày thanh toán :{key}: ({date}) rơi vào cuối tuần", { key: "98A::SETT", date: "2026-01-04" }],
+  ]);
+
+  const tet = build("bond.mt518.newm", swap(":98A::SETT//20260105", ":98A::SETT//20260217"));
+  same(byRule(tet, "fin.x-closed-day").map(x => [x.level, x.msg, x.params]), [
+    ["warn", "Ngày thanh toán :{key}: ({date}) rơi vào ngày nghỉ sàn", { key: "98A::SETT", date: "2026-02-17" }],
+  ]);
+
+  const swapDay = build("bond.mt544.link518", swap(":98A::ESET//20260105", ":98A::ESET//20260102"));
+  same(byRule(swapDay, "fin.x-closed-day").map(x => [x.level, x.msg, x.params]), [
+    ["warn", "Ngày thanh toán :{key}: ({date}) rơi vào ngày nghỉ sàn", { key: "98A::ESET", date: "2026-01-02" }],
+  ]);
+
+  const weekday = build("bond.mt518.newm"); // 2026-01-05 Monday
+  same(byRule(weekday, "fin.x-closed-day"), []);
+
+  // 2030 is outside official 2025-2027 table: Tuesday 2030-01-01 (estimated holiday) stays silent; Saturday 2030-01-05 warns weekend.
+  const estHoliday = build("bond.mt518.newm", swap(":98A::SETT//20260105", ":98A::SETT//20300101"));
+  same(byRule(estHoliday, "fin.x-closed-day"), []);
+
+  const estWeekend = build("bond.mt518.newm", swap(":98A::SETT//20260105", ":98A::SETT//20300105"));
+  same(byRule(estWeekend, "fin.x-closed-day").map(x => [x.level, x.msg, x.params]), [
+    ["warn", "Ngày thanh toán :{key}: ({date}) rơi vào cuối tuần", { key: "98A::SETT", date: "2030-01-05" }],
+  ]);
 });

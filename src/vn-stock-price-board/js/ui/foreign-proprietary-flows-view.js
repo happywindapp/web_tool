@@ -1,8 +1,8 @@
-// "Dòng tiền" tab: top net buy / sell of foreign investors and proprietary desks over 1–20 sessions (VNDirect finfo), filter by exchange.
+// "Dòng tiền" tab: put-through trades (PtView) or top net buy / sell of foreign investors and proprietary desks over 1–20 sessions (VNDirect finfo), filter by exchange.
 const FlowsView = (() => {
   const DAYS = [1, 5, 10, 20], FLOORS = ["", "HOSE", "HNX", "UPCOM"], N = 15;
   let days = DAYS.includes(Prefs.get("flowDays")) ? Prefs.get("flowDays") : 1, floor = FLOORS.includes(Prefs.get("flowFloor")) ? Prefs.get("flowFloor") : "";
-  let data = null, key = "", busy = false, failed = 0, seq = 0;
+  let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, seq = 0;
   const listeners = [], RETRY = 60e3;
   const e = s => Dom.esc(s ?? "");
   const bn = v => Fmt.signed(v / 1e9, 1);
@@ -52,10 +52,12 @@ const FlowsView = (() => {
   }
 
   function html(quotes) {
+    const qm = new Map(quotes.map(q => [q.sym, q])), seg = [["net", "Khối ngoại & tự doanh"], ["pt", "Thoả thuận"]].map(([k, l]) => `<button data-fl="mode" data-v="${k}" class="${k === mode ? "on" : ""}" aria-pressed="${k === mode}">${e(T(l))}</button>`).join("");
+    const head = `<div class="dsec"><span class="seg">${seg}</span></div>`;
+    const floorSelect = `<label>${e(T("Sàn giao dịch"))} <select data-fl="floor">${FLOORS.map(f => `<option value="${f}"${f === floor ? " selected" : ""}>${e(f || T("Tất cả"))}</option>`).join("")}</select></label>`;
+    if (mode === "pt") return `<div class="market">${head}${PtView.html(qm, floor, floorSelect)}</div>`;
     load();
-    const qm = new Map(quotes.map(q => [q.sym, q]));
-    const bar = `<div class="dsec flow-bar-ctl"><label>${e(T("Số phiên"))} <select data-fl="days">${DAYS.map(d => `<option value="${d}"${d === days ? " selected" : ""}>${d}</option>`).join("")}</select></label>`
-      + `<label>${e(T("Sàn giao dịch"))} <select data-fl="floor">${FLOORS.map(f => `<option value="${f}"${f === floor ? " selected" : ""}>${e(f || T("Tất cả"))}</option>`).join("")}</select></label></div>`;
+    const bar = `${head}<div class="dsec flow-bar-ctl"><label>${e(T("Số phiên"))} <select data-fl="days">${DAYS.map(d => `<option value="${d}"${d === days ? " selected" : ""}>${d}</option>`).join("")}</select></label>${floorSelect}</div>`;
     const wait = T(days >= 10 ? "Đang tải dòng tiền {n} phiên (khoảng 3 MB)…" : "Đang tải dòng tiền {n} phiên…", { n: days });
     const body = failed ? `<p class="muted pad">${e(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."))}</p>`
       : !data ? `<p class="mk-progress">${e(wait)}</p>`
@@ -64,16 +66,22 @@ const FlowsView = (() => {
     return `<div class="market">${bar}${body}<p class="muted pad">${e(T("Nguồn: VNDirect finfo, cuối ngày (không phải realtime). Bấm mã để xem chi tiết."))}</p></div>`;
   }
 
-  // Select change → true when the view must be rebuilt.
+  // Select change or button click → true when the view was redrawn.
   function act(el) {
-    if (!el.dataset || !el.dataset.fl) return false;
-    if (el.dataset.fl === "days") { days = +el.value; Prefs.set("flowDays", days); }
-    else { floor = FLOORS.includes(el.value) ? el.value : ""; Prefs.set("flowFloor", floor); listeners.forEach(fn => fn()); }
+    const k = el.dataset?.fl, v = el.dataset?.v ?? el.value;
+    if (!k) return false;
+    if (k === "days") { days = +v; Prefs.set("flowDays", days); }
+    else if (k === "floor") { floor = FLOORS.includes(v) ? v : ""; Prefs.set("flowFloor", floor); }
+    else if (k === "mode") { mode = v; Prefs.set("flowMode", mode); }
+    else if (!PtView.act(k, v)) return false;
+    listeners.forEach(fn => fn());
     return true;
   }
+  PtView.onChange(() => { if (mode === "pt") listeners.forEach(fn => fn()); });
 
   // Tickers on screen → the board polls only these for the price column (not the whole market).
   function symbols() {
+    if (mode === "pt") return PtView.symbols(floor);
     if (!data) return [];
     const top = (rows, dates) => { const r = FlowRank.rank(FlowRank.sum(rows, dates, floor), N); return [...r.buy, ...r.sell].map(x => x.code); };
     return [...new Set([...top(data.f, data.fd), ...top(data.p, data.pd)])];

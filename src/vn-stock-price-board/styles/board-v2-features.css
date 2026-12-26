@@ -42,7 +42,7 @@
   .al-quick button { padding:2px 8px; font-size:calc(11.5px * var(--ui-k, 1)); }
   button.wn-sym { cursor:pointer; font-weight:700; color:var(--acc); border-color:var(--acc); background:transparent; }
 
-  dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"] { width:min(980px, 96vw); }
+  dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"], dialog.tool-dlg[data-kind="calendar"] { width:min(980px, 96vw); }
   .cmp-tbl th:first-child { text-align:left; white-space:nowrap; }
   .cmp-tbl td.cmp-best { background:color-mix(in srgb, var(--up) 16%, transparent); font-weight:700; color:var(--up); }
   .scr-sig { white-space:normal; }
@@ -54,5 +54,5 @@
   @media (max-width: 640px) {
     .bsum { display:none; }
     .pos-acts { margin-left:0; }
-    dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"] { width:100vw; }
+    dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"], dialog.tool-dlg[data-kind="calendar"] { width:100vw; }
   }

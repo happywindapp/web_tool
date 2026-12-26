@@ -55,6 +55,9 @@ I18n.add({
   "Ghi có": "Credit",
   "Ghi nợ": "Debit",
   "bỏ qua {n} bản sao echo": "skipped {n} echo copies",
+  "bỏ qua {n} bản 518 đã bị thay/huỷ": "skipped {n} superseded/cancelled 518",
+  "Gửi → ACK/NAK": "Sent → ACK/NAK",
+  "Đầu → cuối nhóm": "First → last step",
 
   // Reference & Telex Lab mode
   "📖 Tra cứu": "📖 Reference",

@@ -150,10 +150,16 @@ const FinFlow = (() => {
       missing.push(item);
     };
 
-    // Universal rules: (1) outbound I without ACK/NAK, (2) NAK with code + meaning, (3) ACK without echo, (4) validator/parser errors.
+    // Universal rules: (1) outbound I without ACK/NAK, (2) NAK with code + meaning, (3) ACK without echo, (4) validator/parser errors, (5) cross-message value mismatch.
     for (const i of group) {
       const m = messages[i], errCount = errByIdx.get(i) || 0;
       if (errCount > 0) issues.push({ kind: "msg-error", index: i, code: "", reason: "", meaning: null, count: errCount });
+      const iss = (chks && chks[i] && chks[i].issues) || [];
+      for (const x of iss) {
+        if (x.ruleId === "fin.x-flow-value" || x.ruleId === "fin.x-flow-rejected") {
+          issues.push({ kind: "value-mismatch", index: i, ruleId: x.ruleId, field: x.field || "", msg: x.msg, params: x.params, count: 1 });
+        }
+      }
       if (m.kind === "ack" && m.ack) {
         if (m.ack.status === "NAK") {
           issues.push({ kind: "nak", index: i, code: m.ack.code || "", reason: m.ack.reason || "", meaning: m.ack.code ? FinFormats.nak(m.ack.code) : null, count: 1 });
@@ -232,7 +238,11 @@ const FinFlow = (() => {
     }
     const times = group.map(i => timestampMs(messages[i])).filter(t => t !== null);
     const spanSec = times.length >= 2 ? (Math.max(...times) - Math.min(...times)) / 1000 : null;
-    return { key, refs, profile, label, steps, missing, issues, ackLatencySec, spanSec, status: issues.length ? "error" : missing.length ? "missing" : "ok" };
+    const hasError = issues.some(x => x.kind === "msg-error" || x.kind === "nak");
+    const hasMismatch = issues.some(x => x.kind === "value-mismatch");
+    const status = hasError ? "error" : hasMismatch ? "mismatch" : missing.length ? "missing" : "ok";
+    const rejected = steps.some(s => s.role === "reject");
+    return { key, refs, profile, label, steps, missing, issues, ackLatencySec, spanSec, rejected, status };
   }
 
   function build(messages, opts = {}) {
@@ -242,9 +252,9 @@ const FinFlow = (() => {
   }
 
   function summary(groups) {
-    let ok = 0, missing = 0, error = 0;
-    for (const g of groups) { if (g.status === "ok") ok++; else if (g.status === "missing") missing++; else error++; }
-    return { total: groups.length, ok, missing, error };
+    let ok = 0, missing = 0, mismatch = 0, error = 0;
+    for (const g of groups) { if (g.status === "ok") ok++; else if (g.status === "missing") missing++; else if (g.status === "mismatch") mismatch++; else error++; }
+    return { total: groups.length, ok, missing, mismatch, error };
   }
 
   return { build, summary, followMap, timestampMs, formatDuration };

@@ -106,7 +106,11 @@
   .totals-bar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:4px 10px; border-top:1px solid var(--line); background:var(--gut); font-size:calc(12px * var(--ui-k, 1)); }
   .tot-buy { color:var(--good); } .tot-sell { color:var(--bad); } .tot-sep { color:var(--muted); }
   .tot-sess { margin-left:auto; padding:2px 8px; font-size:calc(12px * var(--ui-k, 1)); color:var(--warn); }
-  .df-inputs { display:grid; grid-template-columns:1fr 1fr; gap:10px; min-height:130px; }
+  #modeDiff .mode-bar .chk { white-space:normal; min-width:0; overflow-wrap:anywhere; }
+  .df-inputs { display:grid; grid-template-columns:1fr 1fr; gap:10px; flex:none; }
+  .df-inputs .bar { flex-wrap:wrap; }
+  .df-inputs input { flex:1; min-width:0; }
+  .df-inputs select { width:100%; min-width:0; }
   .df-inputs textarea { min-height:92px; width:100%; border:0; resize:vertical; }
   .df-result { flex:1 1 260px; min-height:220px; }
   .df-sum { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; }

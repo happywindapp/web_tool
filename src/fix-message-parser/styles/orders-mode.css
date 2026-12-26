@@ -1,0 +1,21 @@
+#modeOrders { min-width:0; gap:8px; }
+#modeOrders .mode-bar { flex:none; }
+#orderSearch { min-width:0; flex:1 1 260px; }
+#orderFilters, #orderPager { display:flex; align-items:center; gap:6px; flex:none; overflow:auto; white-space:nowrap; }
+#orderPager { justify-content:center; font-variant-numeric:tabular-nums; }
+#orderFilters [aria-pressed=true] { color:white; background:var(--acc); border-color:var(--acc); }
+#orderBox { flex:1 1 auto; overflow:auto; min-height:145px; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+#orderBox table { border-collapse:separate; border-spacing:0; width:100%; white-space:nowrap; font-size:13px; }
+#orderBox th { position:sticky; top:0; background:var(--gut); text-align:left; z-index:1; }
+#orderBox th button { background:transparent; border:0; padding:9px; font-weight:600; }
+#orderBox td { padding:6px 9px; border-bottom:1px solid var(--line); height:40px; }
+#orderBox tr { cursor:pointer; scroll-margin-top:42px; }
+#orderBox tr:hover, #orderBox tr[aria-selected=true] { background:color-mix(in srgb,var(--acc) 12%,var(--panel)); }
+#orderBox .amount { text-align:right; font-variant-numeric:tabular-nums; }
+#orderBox .id, #orderBox .status { font-weight:600; }
+@media (max-width:900px) {
+  #modeSeg { display:none; }
+  #modeSel { display:inline-block; }
+  #modeOrders { padding:6px; }
+  #modeOrders .mode-bar { gap:5px; padding:5px; }
+}

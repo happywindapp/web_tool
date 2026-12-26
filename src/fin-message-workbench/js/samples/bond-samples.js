@@ -59,5 +59,7 @@ const BondSamples = (() => {
     ].join("\n"),
   });
 
-  return { chain, broken, diff };
+  const mismatch = () => chain().replace(":36B::ESTT//UNIT/10000", ":36B::ESTT//UNIT/5000");
+
+  return { chain, broken, mismatch, diff };
 })();

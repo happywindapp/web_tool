@@ -143,6 +143,15 @@ const FinFlowMermaid = (() => {
         }
       }
 
+      const mismatches = (g.issues || []).filter(x => x.kind === "value-mismatch");
+      if (mismatches.length) {
+        const fields = [...new Set(mismatches.map(x => x.field || (x.ruleId === "fin.x-flow-rejected" ? "REJT" : "?")))].join(", ");
+        const noteTxt = li ? `≠ Mismatch: ${fields}` : `≠ Lệch giá trị: ${fields}`;
+        lines.push("    rect rgb(254, 243, 199)");
+        lines.push(`        Note over M,${vId}: ${escapeLabel(noteTxt)}`);
+        lines.push("    end");
+      }
+
       if (g.missing && g.missing.length) {
         lines.push("    rect rgb(254, 226, 226)");
         for (const m of g.missing) lines.push(`        Note over M,${vId}: ${escapeLabel(missingLabel(m, li))}`);

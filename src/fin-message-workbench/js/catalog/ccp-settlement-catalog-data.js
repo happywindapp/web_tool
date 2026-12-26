@@ -65,14 +65,14 @@
       desc: ["Ghi có tài khoản nhận của lệnh điều chuyển MT103 SETLTRNF.", "Credits the receiving account of the MT103 SETLTRNF transfer."],
       step: ["Kết quả của MT103 SETLTRNF.", "Result of MT103 SETLTRNF."],
       links: TRANSFER_LINK,
-      flow: { after: "ccp.mt103.setltrnf", by: "21" },
+      flow: { after: "ccp.mt103.setltrnf", by: "21", check: true },
     }),
     cash("ccp.mt900.setltrnf", "900", "SETLTRNF", "2026010200015", "CS", "2026010200006", {
       name: ["Hoàn tất điều chuyển thanh toán (ghi nợ)", "Settlement transfer completed (debit)"],
       desc: ["Ghi nợ tài khoản chuyển của lệnh điều chuyển MT103 SETLTRNF.", "Debits the sending account of the MT103 SETLTRNF transfer."],
       step: ["Kết quả của MT103 SETLTRNF.", "Result of MT103 SETLTRNF."],
       links: TRANSFER_LINK,
-      flow: { after: "ccp.mt103.setltrnf", by: "21" },
+      flow: { after: "ccp.mt103.setltrnf", by: "21", check: true },
     }),
     {
       id: "ccp.mt598.907", mt: "598", sub: "907", dir: "out", sampled: true,

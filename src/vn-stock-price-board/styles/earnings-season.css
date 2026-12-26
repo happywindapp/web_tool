@@ -1,0 +1,7 @@
+  /* "Mùa BCTC" tab. */
+  .market .er-bar { flex-wrap:wrap; } .er-bar select { max-width:min(220px, 100%); }
+  .er-table td { white-space:nowrap; } .er-table th button { padding:0; border:0; background:none; color:inherit; font:inherit; white-space:nowrap; }
+  .er-table .er-sec { max-width:150px; overflow:hidden; text-overflow:ellipsis; } .er-table :is(td, th):nth-child(2) { text-align:left; }
+  .er-sectors { margin:4px 8px; } .er-sectors summary { padding:4px 6px; cursor:pointer; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .er-sectors td button { padding:1px 6px; text-align:left; } .er-sectors td button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  @media (max-width: 640px) { .er-table th button, .er-sectors td button { min-height:32px; } .er-sectors summary { min-height:32px; } }

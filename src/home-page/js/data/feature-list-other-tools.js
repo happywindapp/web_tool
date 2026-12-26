@@ -21,6 +21,7 @@ const FEATURES_OTHER = {
   "fix-message-parser": [
     ["", "Đọc message và log FIX thành bảng", "Read FIX messages and logs as a table", "fix 4.4 35=d 35=8 tag soh parser execution report", "order"],
     ["?demo=broken", "Kiểm BodyLength, CheckSum, tag thiếu trong FIX", "Check BodyLength, CheckSum and missing tags in FIX", "checksum validate kiem tra kieu gia tri tag 9 10 loi reject", "broken"],
+    ["?mode=orders", "Bảng lệnh FIX, trạng thái và giá khớp bình quân", "FIX order table, status and average fill price", "orders clordid cho doi ung sua huy reject", "bcgd-day"],
     ["?mode=diff", "So sánh hai message FIX", "Compare two FIX messages", "diff compare tag"],
     ["?mode=compose", "Soạn hoặc sửa message FIX, tính lại checksum", "Write or edit a FIX message, recompute the checksum", "compose build new order single tao dien"],
     ["?mode=stats", "Thống kê log FIX: độ trễ, số lệnh, lỗi", "FIX log statistics: latency, orders, errors", "stats latency reject count thong ke"],

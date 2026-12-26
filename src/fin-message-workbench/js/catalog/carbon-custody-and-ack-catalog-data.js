@@ -109,7 +109,7 @@ ${setdet(":95P::PSET//VSDSVN03", "DEAG")}`,
       key: ["O546", ":13A::LINK//542|598|"], ref: "carbon spec v05 bảng 19, 22, 24, 26, 33; điện mẫu Carbon MT546",
       body: `${genl("VSD0000000116", "NEWM", ":16R:LINK\n:13A::LINK//\n:20C::RELA//VSD0000000107\n:16S:LINK\n")}
 :16R:TRADDET
-:98A::SETT//20260301
+:98A::SETT//20260302
 :35B:/VN/DEMC2601
 :70E::SPRO//DEMO WITHDRAWAL NOTE
 :16S:TRADDET

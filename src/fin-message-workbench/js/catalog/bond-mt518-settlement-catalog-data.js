@@ -41,7 +41,7 @@
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "bond.mt518.newm", "20C::TRRF"]],
-    flow: { after: "bond.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
+    flow: { after: "bond.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true, check: true },
   });
   const confdet = (buse, extra) => `:16R:CONFDET
 :98C::TRAD//20260102093000.000000

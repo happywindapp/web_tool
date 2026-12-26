@@ -15,9 +15,10 @@ const PortfolioDlg = (() => {
 
   function holdHtml() {
     const sum = Portfolio.summary(quotes), all = LedgerStore.all(), today = QuoteModel.vnIso(), tone = Portfolio.tone, vnd = v => e(Portfolio.fmtVnd(v)), sg = v => e(Portfolio.fmtSignedVnd(v));
-    const wait = s => { const a = PerfMath.shares(all, s, today); return Fmt.en(a.sellable) + a.pending.map(p => `<div class="muted">${e(T("+{q} về {d}", { q: Fmt.en(p.qty), d: TradeInput.dmy(p.date).slice(0, 5) }))}</div>`).join(""); };
+    const wait = s => { const a = PerfMath.shares(all, s, today); return Fmt.en(a.sellable) + a.pending.map(p => `<div class="muted">${e(T("+{q} về {d}", { q: Fmt.en(p.qty), d: TradeInput.dmy(p.date).slice(0, 5) }))}</div>`).join("")
+      + (a.wait ? `<div class="muted ca-wait">${e(T("+{q} chờ về", { q: Fmt.en(a.wait) }))} <button data-ca="arrived" data-s="${e(s)}" title="${e(T("Bấm khi cổ phiếu thưởng / quyền mua đã vào tài khoản"))}">${e(T("đã về"))}</button></div>` : ""); };
     const rows = sum.items.map(it => `<tr data-sym="${e(it.sym)}"><td><b>${e(it.sym)}</b></td><td>${Fmt.en(it.qty)}</td><td>${wait(it.sym)}</td><td>${Fmt.price(it.avgCost)}</td>`
-      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${vnd(it.marketVnd)}</td><td class="${tone(it.pnlVnd)}"><b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})</td>`
+      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${vnd(it.marketVnd)}</td><td class="${tone(it.pnlVnd)}"><b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})${CorpView.tag(it.sym)}</td>`
       + `<td class="${tone(it.dayPnlVnd)}">${sg(it.dayPnlVnd)}</td><td>${Fmt.en(it.weight, 1)}%</td>`
       + `<td class="lg-acts"><button data-pf="edit" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-pf="trades" data-s="${e(it.sym)}" title="${e(T("Xem sổ lệnh của mã này"))}">📒</button>`
       + `<button data-pf="del" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
@@ -29,6 +30,7 @@ const PortfolioDlg = (() => {
       + `<button data-pf="newTrade" title="${e(T("Ghi lệnh có ngày để tính lãi/lỗ đã chốt và ngày cổ phiếu về"))}">${e(T("+ Ghi lệnh mua/bán"))}</button>`
       + `<label class="chk"><input type="checkbox" data-pf="netFee"${Portfolio.netFee() ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label></div>`
       + `<p class="muted pad">${e(T("Dữ liệu vị thế chỉ lưu trong trình duyệt này (và file Xuất danh mục JSON), KHÔNG đưa vào link chia sẻ."))}</p>`
+      + CorpView.html()
       + (sum.count ? `<div class="stats"><div><span>${e(T("Giá trị thị trường"))}</span><b>${vnd(sum.totalMarket)}</b></div><div><span>${e(T("Tổng giá vốn"))}</span><b>${vnd(sum.totalCost)}</b></div>`
         + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${sg(sum.totalPnl)} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
         + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${sg(sum.totalDayPnl)} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div></div>`
@@ -40,24 +42,28 @@ const PortfolioDlg = (() => {
 
   function render() {
     if (dlg().dataset.kind !== "portfolio") return;
-    const el = dlg().contains(document.activeElement) ? document.activeElement : null, top = dlg().scrollTop;
-    const keep = el ? ["f", "h", "q", "i", "pf", "lg", "v", "s", "id"].filter(k => el.dataset[k]).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : "";
+    const el = dlg().contains(document.activeElement) ? document.activeElement : null, top = dlg().scrollTop, inPanel = !!el?.closest(".ca-box"), listTop = dlg().querySelector(".ca-box ul")?.scrollTop || 0;
+    const keep = el ? ["f", "h", "q", "i", "c", "ca", "pf", "lg", "v", "s", "id"].filter(k => el.dataset[k]).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join("") : "";
     const tabs = VIEWS.map(([k, l]) => `<button role="tab" aria-selected="${k === view}" class="${k === view ? "on" : ""}" data-pf="view" data-v="${k}">${e(T(l))}</button>`).join("");
     dlg().innerHTML = `<div class="dlg-head"><b>💼 ${e(T("Danh mục nắm giữ & Lãi/Lỗ"))}</b><button data-x="close" title="${e(T("Đóng (Esc)"))}">✕</button></div>`
       + `<div class="cbar"><div class="seg" role="tablist">${tabs}</div></div>`
       + `<p id="pfMsg" class="pad ${msg ? msg.cls : ""}" role="status"${msg ? "" : " hidden"}>${msg ? e(T(msg.key, msg.params)) : ""}</p>`
       + (view === "ledger" ? LedgerView.html() : view === "perf" ? PerfView.html() : holdHtml());
     dlg().scrollTop = top;
-    if (keep) dlg().querySelector(keep)?.focus({ preventScroll: true });
+    const list = dlg().querySelector(".ca-box ul");
+    if (list) list.scrollTop = listTop;
+    // The button of a settled event is gone → keyboard users continue at the next one.
+    if (keep) (dlg().querySelector(keep) || (inPanel ? dlg().querySelector(".ca-box button") || dlg().querySelector("[data-pf=view].on") : null))?.focus({ preventScroll: true });
   }
   // Background refresh: never redraws under someone who is typing.
   const refresh = () => { if (isOpen() && !document.activeElement?.closest("#toolDlg :is(input, select, textarea)")) render(); };
 
+  const fetchQuotes = async syms => { for (const q of await Feed.quotes(syms)) extra.set(q.sym, q); };
   // Tickers outside the current board tab are fetched again each time: only the board keeps its own quotes fresh.
   async function loadQuotes() {
     const need = Portfolio.symbols().filter(s => !Board.state().quotes.has(s));
     if (!need.length) return;
-    try { for (const q of await Feed.quotes(need)) extra.set(q.sym, q); } catch (err) { console.warn("PortfolioDlg.loadQuotes - get quotes fail", err); return; }
+    try { await fetchQuotes(need); } catch (err) { console.warn("PortfolioDlg.loadQuotes - get quotes fail", err); return; }
     refresh();
   }
 
@@ -74,10 +80,13 @@ const PortfolioDlg = (() => {
     if (view === "ledger" && opt.sym) LedgerView.focusOn(opt.sym);
     if (view === "hold") fillForm(opt.sym || "");
     if (view === "perf") PerfView.load();
+    CorpView.opened();
     render();
     if (!dlg().open) { dlg().showModal(); dlg().scrollTop = 0; }
     loadQuotes();
   }
+
+  const show = v => { view = v; msg = null; render(); dlg().scrollTop = 0; };
 
   function act(b) {
     const a = b.dataset.pf, sym = b.dataset.s;
@@ -104,8 +113,9 @@ const PortfolioDlg = (() => {
   function init() {
     const mine = fn => ev => { if (dlg().dataset.kind === "portfolio") fn(ev); };
     dlg().addEventListener("click", mine(ev => {
-      const b = ev.target.closest("[data-pf], [data-lg], [data-pos]");
+      const b = ev.target.closest("[data-pf], [data-lg], [data-pos], [data-ca]");
       if (b && b.matches("input, select, label")) return;
+      if (b && b.dataset.ca) { CorpView.act(b); return; }
       if (b && b.dataset.lg) { LedgerView.act(b); return; }
       if (b) { act(b.dataset.pos ? { dataset: { pf: b.dataset.pos } } : b); return; }
       const tr = ev.target.closest("tr[data-sym]");
@@ -113,16 +123,17 @@ const PortfolioDlg = (() => {
     }));
     dlg().addEventListener("input", mine(ev => {
       const k = ev.target.dataset.h;
-      if (k) form[k] = ev.target.value; else if (view === "ledger") LedgerView.onInput(ev.target);
+      if (k) form[k] = ev.target.value; else if (ev.target.dataset.c) CorpView.onInput(ev.target); else if (view === "ledger") LedgerView.onInput(ev.target);
     }));
     dlg().addEventListener("change", mine(ev => { if (ev.target.dataset.pf) act(ev.target); else if (view === "ledger") LedgerView.onChange(ev.target); }));
     dlg().addEventListener("keydown", mine(ev => {
       if (ev.key !== "Enter" || !ev.target.matches("input:not([type=checkbox]):not([type=date]):not([type=file])")) return;
-      const main = ev.target.dataset.h ? dlg().querySelector("[data-pf=save]") : ev.target.dataset.f ? dlg().querySelector("[data-lg=save]") : null;
+      const main = ev.target.dataset.h ? dlg().querySelector("[data-pf=save]") : ev.target.dataset.f ? dlg().querySelector("[data-lg=save]") : ev.target.dataset.c ? CorpView.enter(ev.target) : null;
       if (main) { ev.preventDefault(); main.click(); }
     }));
     LedgerStore.onChange(refresh);
+    CorpStore.onChange(refresh);
   }
 
-  return { init, open, render, tell, fail, priceOf, quotes, isOpen, loadQuotes };
+  return { init, open, show, render, tell, fail, priceOf, quotes, isOpen, loadQuotes, fetchQuotes };
 })();

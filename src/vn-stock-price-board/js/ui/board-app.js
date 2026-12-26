@@ -1,7 +1,7 @@
 // App state + polling loop: resolve the tab's symbols, poll quotes + indices, feed the views, load trades for the selected symbol.
 const Board = (() => {
   const TABS = [
-    { id: "watch", label: "★ Danh mục" }, { id: "market", label: "Thị trường" }, { id: "screener", label: "Bộ lọc" }, { id: "flows", label: "Dòng tiền" }, { id: "VN30" }, { id: "VN100" }, { id: "hose", label: "HOSE" }, { id: "hnx", label: "HNX" },
+    { id: "watch", label: "★ Danh mục" }, { id: "market", label: "Thị trường" }, { id: "screener", label: "Bộ lọc" }, { id: "flows", label: "Dòng tiền" }, { id: "earnings", label: "Mùa BCTC" }, { id: "VN30" }, { id: "VN100" }, { id: "hose", label: "HOSE" }, { id: "hnx", label: "HNX" },
     { id: "HNX30" }, { id: "upcom", label: "UPCOM" }, { id: "ETF" }, { id: "CW", label: "Chứng quyền" }, { id: "PS", label: "Phái sinh" },
   ];
   const MORE = ["VNMID", "VNSML", "VNDIAMOND", "VNFINLEAD", "VNX50"];
@@ -19,7 +19,7 @@ const Board = (() => {
 
   async function symbolsFor(tab) {
     if (tab === "watch") return Watch.all();
-    if (tab === "flows") return FlowsView.symbols();
+    if (MarketTabs.own(tab)) return MarketTabs.symbols(tab);
     if (MarketTabs.is(tab)) return Market.allSymbols();
     if (tab.startsWith("icb:")) return Market.sectorCodes(tab.slice(4));
     if (lists.has(tab)) return lists.get(tab);
@@ -65,10 +65,10 @@ const Board = (() => {
     const gen = S.gen, seq = ++S.seq;
     try {
       // A symbol list that failed to load (network down on tab switch) is retried on every poll.
-      if (S.tab === "flows") S.syms = FlowsView.symbols();
+      if (MarketTabs.own(S.tab)) S.syms = MarketTabs.symbols(S.tab);
       if (!S.syms.length && S.tab !== "watch") { const syms = await symbolsFor(S.tab); if (gen !== S.gen || seq !== S.seq) return; S.syms = syms; }
-      // Alert / portfolio / CW-underlying tickers ride along in the same poll (not shown as rows unless in S.syms).
-      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : [])];
+      // Alert / portfolio / CW-underlying tickers and the open one (tabs that poll only their own rows) ride along in the same poll (not shown as rows unless in S.syms).
+      const extra = [...Alerts.symbols(), ...(S.tab === "watch" ? Portfolio.symbols() : []), ...(S.tab === "CW" ? cwUnderlyings : []), ...(MarketTabs.own(S.tab) && S.sel ? [S.sel] : [])];
       const want = [...new Set([...S.syms, ...extra])];
       const [qs, idx] = await Promise.all([want.length ? Feed.quotes(want) : [], Feed.indices()]);
       if (gen !== S.gen || seq !== S.seq) return;

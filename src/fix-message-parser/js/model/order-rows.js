@@ -1,0 +1,127 @@
+const FixOrders = (() => {
+  const { num } = FixStatus;
+  const standard = new Map(Object.entries({ 0: "working", 1: "partial", 2: "filled", 3: "expired", 4: "cancelled", 8: "rejected", C: "expired" }));
+  const exchange = new Map(Object.entries({ 0: "working", 3: "filled", 4: "cancelled", 8: "rejected" }));
+  const changes = new Set(["F", "G", "t", "u", "Z"]);
+  const placements = new Set(["D", "s", "S", "AJ"]);
+  const price = m => num(m.get("640")) ?? num(m.get("44"));
+
+  function build({ msgs, chain, dict, copyOf = FixCopies.find(msgs), latency = FixLatency.pair(msgs, { dict, copyOf }) }) {
+    const venue = dict.dialect === "venue", server = venue && FixVenue.idOf(msgs);
+    const groups = new Map(), rtt = new Map(), wait = new Map();
+    for (const p of latency.pairs) rtt.set(p.request, p.ms);
+    for (const p of latency.waitPeer) wait.set(p.fill, p.ms);
+    chain.root.forEach((root, i) => {
+      if (copyOf[i] >= 0) return;
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(i);
+    });
+    const rows = [];
+    for (const [root, ids] of groups) {
+      const sent = i => placements.has(msgs[i].type) && msgs[i].get("49") !== server;
+      const own = ids.find(sent);
+      const first = own ?? ids.find(i => placements.has(msgs[i].type) || ["AI", "8"].includes(msgs[i].type))
+        ?? ids.find(i => changes.has(msgs[i].type) || msgs[i].type === "9");
+      if (first === undefined) continue;
+      const src = msgs[first], side = src.get("54"), buy = side === "1";
+      const report = venue && ["s", "t"].includes(src.type);
+      const quote = venue && ["S", "AJ", "AI"].includes(src.type);
+      const missing = changes.has(src.type) || src.type === "9";
+      const row = {
+        root, count: ids.length, time: src.get("52"), id: src.get("11") || src.get("117") || src.get("37"),
+        type: src.type, side, account: src.get(report && buy ? "2" : "1"),
+        peer: report ? src.get(buy ? "448" : "449") : "", symbol: "", parent: "", venueId: "",
+        orderQty: missing ? null : num(src.get("38")), price: missing ? null : price(src),
+        cumQty: 0, leavesQty: null, avgPx: null, amends: 0, rejects: [], reason: "",
+        status: missing ? "missing" : "pending", request: "", action: "", lastStatus: "",
+        latency: rtt.get(first) ?? null, peerMs: null, conflict: false,
+      };
+      const execs = new Set(), requests = new Map();
+      let value = 0, priced = 0, change = null, start = null, end = null;
+      for (const i of ids) {
+        const m = msgs[i], mt = m.type, cl = m.get("11"), ord = m.get("39"), exec = m.get("150");
+        const time = FixTime.ms(m.get("52"));
+        if (time !== null) { start ??= time; end = time; }
+        row.parent ||= m.get("583");
+        for (const symbol of m.all("55")) {
+          row.symbol ||= symbol;
+          if (symbol && symbol !== row.symbol) row.conflict = true;
+        }
+        if (changes.has(mt) || sent(i)) {
+          if (m.get("34")) requests.set(m.get("34"), m);
+          if (changes.has(mt)) {
+            change = m;
+            row.action = ["G", "t"].includes(mt) ? "amend" : "cancel";
+            if (row.action === "amend") row.amends++;
+            row.request = "pending";
+            row.reason = "";
+          } else if (i === own) row.status = "pending";
+          continue;
+        }
+        if (venue && (mt === "s" || mt === "AI")) {
+          row.venueId = m.get(mt === "s" ? "548" : "171") || row.venueId;
+          if (mt === "AI") row.peer = m.get("4488") || row.peer;
+          if (mt === "AI" && m.get("537") === "3") {
+            row.status = "cancelled";
+            row.request = "";
+          } else if (mt === "s" || m.get("537") === "1") {
+            row.status = own !== undefined && cl && src.get("11") === cl ? "peer" : "confirm";
+          }
+          continue;
+        }
+        const ref = requests.get(m.get("45"));
+        const matches = change && (!cl || cl === change.get("11"));
+        const denied = venue && mt === "8" && ["9", "10", "C", "4"].includes(ord);
+        const reject = mt === "3" || mt === "j";
+        if (mt === "9" || denied || reject || (mt === "8" && (ord === "8" || (venue && exec === "8")))) {
+          const code = m.get("373") || m.get("103") || m.get("102") || "";
+          const reason = m.get("58") || (code && venue && FixKnow.venueError(code)) || code;
+          row.rejects.push({ i, code, reason });
+          if (mt === "9" || denied || (reject && (ref ? changes.has(ref.type) : matches))) {
+            if (change && (ref ? ref !== change : !matches)) continue;
+            row.action ||= m.get("434") === "2" ? "amend" : "cancel";
+            row.request = "rejected";
+          } else row.status = "rejected";
+          row.reason = reason;
+          continue;
+        }
+        if (mt !== "8") continue;
+        if (exec === "5" && ord === "A") {
+          if (matches) row.request = "approval";
+          continue;
+        }
+        if (matches && exec === "5") {
+          row.orderQty = num(change.get("38")) ?? row.orderQty;
+          row.price = price(change) ?? row.price;
+          row.request = "";
+        }
+        const status = venue ? exchange.get(exec) : standard.get(ord);
+        if (status) {
+          row.status = status;
+          row.lastStatus = ["150", "39"].map(tag => FixStatus.text(dict, m, tag)).filter(Boolean).join(" / ");
+          if (status === "cancelled") row.request = "";
+        }
+        if (!venue) row.venueId = m.get("37") || row.venueId;
+        if (FixStatus.isFill(dict, m)) {
+          const id = m.get("17"), qty = num(m.get("32")), px = num(m.get("31"));
+          if (id && execs.has(id)) continue;
+          if (id) execs.add(id);
+          row.cumQty += qty;
+          if (px !== null) { value += qty * px; priced += qty; }
+          if (venue) row.venueId = m.get(buy ? "526" : "41") || row.venueId;
+          if (quote) row.peer = m.get("448") || row.peer;
+          row.peerMs = wait.get(i) ?? row.peerMs;
+        }
+        row.leavesQty = num(m.get("151"));
+      }
+      row.avgPx = priced ? value / priced : null;
+      row.leavesQty ??= row.orderQty === null ? null : Math.max(0, row.orderQty - row.cumQty);
+      row.spanMs = start === null ? null : end - start;
+      row.pending = row.status === "pending" || row.request === "pending";
+      row.waitPeer = row.status === "peer" && !row.pending;
+      rows.push(row);
+    }
+    return rows;
+  }
+  return { build };
+})();

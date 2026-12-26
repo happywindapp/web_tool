@@ -93,8 +93,8 @@ test("T+2: weekend and Lunar New Year are skipped; sold shares come out of settl
   const tet = PerfMath.settle("2026-02-13");
   assert.ok(tet > "2026-02-20", tet);
   const es = [E("2026-12-01", "BUY", "AAA", 100, 10), E("2026-12-24", "BUY", "AAA", 50, 10), E("2026-12-24", "SELL", "AAA", 30, 10)];
-  assert.deepEqual(plain(PerfMath.shares(es, "AAA", "2026-12-25")), { qty: 120, sellable: 70, pending: [{ date: "2026-12-28", qty: 50 }] });
-  assert.deepEqual(plain(PerfMath.shares(es, "AAA", "2026-12-28")), { qty: 120, sellable: 120, pending: [] });
+  assert.deepEqual(plain(PerfMath.shares(es, "AAA", "2026-12-25")), { qty: 120, sellable: 70, pending: [{ date: "2026-12-28", qty: 50 }], wait: 0 });
+  assert.deepEqual(plain(PerfMath.shares(es, "AAA", "2026-12-28")), { qty: 120, sellable: 120, pending: [], wait: 0 });
   assert.equal(PerfMath.shares(es, "ZZZ", "2026-12-28").qty, 0);
 });
 

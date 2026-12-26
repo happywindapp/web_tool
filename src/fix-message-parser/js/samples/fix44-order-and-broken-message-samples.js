@@ -1,12 +1,16 @@
 // Fake FIX 4.4 samples: a broker⇄exchange order lifecycle (raw SOH, Parties group), an algo parent with child orders (583), and broken messages (^A) for the validator.
 const StdSamples = (() => {
   const t = s => `20261028-${s}`;
-  let seq = { BROKER01: 0, EXCH: 0 };
-  const m = (from, to, time, type, body, opts) => FixCodec.build([["35", type], ["34", ++seq[from]], ["49", from], ["52", t(time)], ["56", to], ...body], opts);
+  let seq = {};
+  const m = (from, to, time, type, body, opts) => {
+    const key = from + ">" + to;
+    seq[key] = (seq[key] || 0) + 1;
+    return FixCodec.build([["35", type], ["34", seq[key]], ["49", from], ["52", t(time)], ["56", to], ...body], opts);
+  };
   const parties = [["453", 2], ["448", "TRADER7"], ["447", "D"], ["452", 11], ["448", "BRK01"], ["447", "B"], ["452", 1]];
 
   function orderLifecycle() {
-    seq = { BROKER01: 0, EXCH: 0 };
+    seq = {};
     const o = [["1", "ACC-7781"], ["11", "ORD-1001"], ["38", 1000], ["40", 2], ["44", "25.40"], ["54", 1], ["55", "ACME"], ["59", 0], ["60", t("02:15:00.100")]];
     const er = (time, extra) => m("EXCH", "BROKER01", time, "8", [["6", extra.avg || 0], ["11", extra.id || "ORD-1001"], ["14", extra.cum || 0], ["17", extra.exec], ["37", "EX-55001"], ["39", extra.st], ["54", 1], ["55", "ACME"], ["150", extra.et], ["151", extra.left], ...(extra.more || [])]);
     return [
@@ -27,7 +31,7 @@ const StdSamples = (() => {
 
   // Each line breaks one rule; checksums stay correct unless the line is about the checksum.
   function broken() {
-    seq = { BROKER01: 0, EXCH: 0 };
+    seq = {};
     const ok = (n = 1) => [["11", `ORD-${2000 + n}`], ["38", 100], ["40", 1], ["54", 1], ["55", "ACME"], ["60", t("03:00:00.000")]];
     const caret = w => w.split(FixCodec.SOH).join("^A");
     const good = m("BROKER01", "EXCH", "03:00:00.001", "D", ok(1));
@@ -52,7 +56,7 @@ const StdSamples = (() => {
 
   // Client parent order sliced by the broker into child orders that carry ClOrdLinkID(583) = parent ClOrdID; one child points at an earlier parent.
   function algoParentChild() {
-    seq = { BROKER01: 0, EXCH: 0, CLIENT1: 0 };
+    seq = {};
     const p = s => s.split(FixCodec.SOH).join("|");
     const child = (time, id, qty, px, more = []) => m("BROKER01", "EXCH", time, "D", [["11", id], ["38", qty], ["40", 2], ["44", px], ["54", 1], ["55", "ACME"], ["60", t(time)], ["583", "PARENT-7001"], ...more]);
     const er = (time, id, ex, et, st, left, cum = 0, more = []) => m("EXCH", "BROKER01", time, "8", [["6", cum ? "25.48" : 0], ["11", id], ["14", cum], ["17", `E-${ex}-${et}${cum}`], ["37", ex], ["39", st], ["54", 1], ["55", "ACME"], ["150", et], ["151", left], ...more]);

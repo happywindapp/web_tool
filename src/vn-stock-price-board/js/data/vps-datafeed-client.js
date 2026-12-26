@@ -29,9 +29,11 @@ const Feed = (() => {
   const indices = async () => arr(await get("getlistindexdetail/" + Object.keys(QuoteModel.INDEX_CODES).join(","))).map(QuoteModel.index);
   // Whole-day match history (FPT ≈ 8k trades / 3.5 MB, not gzipped) → load on demand only.
   const trades = async sym => arr(await get("getliststocktrade/" + sym, 30000)).map(QuoteModel.trade);
+  // Put-through trades of the last session, bonds and futures included (≈ 400 KB, not gzipped).
+  const putThrough = async () => arr(await get("getlistpt", 30000));
   const universe = async () => arr(await get("getlistallstock", 30000));
 
-  return { list, quotes, indices, trades, universe, isFuture };
+  return { list, quotes, indices, trades, putThrough, universe, isFuture };
 })();
 
 // Symbol directory (name, exchange, type) cached once per Vietnam trading date; ETF / CW tabs are built from it.
@@ -58,6 +60,7 @@ const Universe = (() => {
   const name = (sym, lang) => { const e = map.get(sym); return e ? (lang === "en" && e.en ? e.en : e.vi) : ""; };
   const ofType = t => [...map].filter(([, e]) => e.type === t).map(([s]) => s).sort();
   const has = sym => map.has(sym);
+  const exchange = sym => map.get(sym)?.ex || "";
   const ready = () => map.size > 0;
 
   const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
@@ -76,5 +79,5 @@ const Universe = (() => {
     return [...exact, ...pre, ...symIn, ...nameIn].slice(0, limit);
   }
 
-  return { load, name, ofType, has, ready, search };
+  return { load, name, ofType, has, exchange, ready, search };
 })();

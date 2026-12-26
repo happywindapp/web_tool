@@ -67,6 +67,8 @@
   .st-kpi.st-ok .st-kv { color:var(--good); }
   .st-kpi.st-bad .st-kv { color:var(--bad); }
   .st-kpi.st-warn .st-kv { color:var(--warn); }
+  .st-kpi.st-mismatch .st-kv { color:#c2410c; }
+  [data-theme="dark"] .st-kpi.st-mismatch .st-kv { color:#fb923c; }
   .st-kpi.st-click { cursor:pointer; }
   .st-kpi.st-click:hover { background:var(--hover); border-color:var(--bad); }
   .st-hint { margin:0; font-size:calc(12.5px * var(--ui-k, 1)); }
@@ -89,6 +91,7 @@
   .rc-list { display:flex; flex-direction:column; gap:8px; }
   .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; cursor:pointer; }
   .rc-card.rc-missing { border-left:3px solid var(--warn); }
+  .rc-card.rc-mismatch { border-left:3px solid #ea580c; }
   .rc-card.rc-error { border-left:3px solid var(--bad); }
   .rc-card.rc-ok { border-left:3px solid var(--good); }
   .rc-card.rc-sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); background:color-mix(in srgb, var(--acc) 5%, var(--panel)); }
@@ -100,7 +103,9 @@
   .rc-sel-chip > button { border:0; background:transparent; padding:0 3px; min-height:0; line-height:1; color:var(--ink); font-weight:700; cursor:pointer; }
   a.btn.is-disabled, a.btn:not([href]) { opacity:.55; cursor:not-allowed; }
   .rc-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; white-space:nowrap; }
-  .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-error { color:var(--bad); }
+  .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-mismatch { color:#c2410c; } .rc-badge.rc-error { color:var(--bad); }
+  [data-theme="dark"] .rc-badge.rc-mismatch { color:#fb923c; }
+  .rc-rejt-tag { display:inline-flex; align-items:center; padding:1px 7px; border-radius:10px; font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; color:var(--bad); border:1px solid color-mix(in srgb, var(--bad) 55%, transparent); background:color-mix(in srgb, var(--bad) 10%, transparent); white-space:nowrap; }
   .rc-key { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }
   .rc-name { font-size:calc(13px * var(--ui-k, 1)); }
   .rc-cnt { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; }

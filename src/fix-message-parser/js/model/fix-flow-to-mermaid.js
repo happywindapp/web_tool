@@ -37,7 +37,7 @@ const FixMermaid = (() => {
       const name = FixDict.msgName(dict, m.type) || m.type;
       const id = m.get("11") || m.get("37") || m.get("171") || m.get("548") || "";
       const sym = m.get("55"), qty = m.get("32") || m.get("38"), px = m.get("31") || m.get("640") || m.get("44");
-      const st = m.type === "8" ? (FixDict.meaning(dict, "150", m.get("150")) || m.get("150")) : m.get("373") ? `err ${m.get("373")}` : "";
+      const st = m.type === "8" ? FixStatus.text(dict, m, "150") : m.get("373") ? `err ${m.get("373")}` : "";
       const dt = deltas[i] !== null && deltas[i] !== undefined ? FixTime.delta(deltas[i]) : "";
       const parts = [`35=${m.type} ${name}`, sym, qty && px ? `${qty}@${px}` : qty, st, id, dt].filter(Boolean);
       const arrow = ADMIN.has(m.type) ? "-->>" : "->>";
@@ -47,9 +47,12 @@ const FixMermaid = (() => {
       if (bad) lines.push("  end");
     }
 
-    if (opts.pending) {
+    if (opts.order) {
       const last = msgs[list[list.length - 1]];
-      if (last) lines.push(`  Note over ${pid(last.get("49") || "SENDER")},${pid(last.get("56") || "TARGET")}: ${escLabel("Pending response (no ER/ACK in log)")}`);
+      const row = opts.order;
+      const summary = [row.id, FixOrderExport.label(row.status), FixOrderExport.cell(row, "request"), row.reason,
+        row.waitPeer && T("Sàn đã nhận, chờ đối ứng xác nhận"), row.pending && T("Chưa thấy phản hồi (ER/ACK) cho yêu cầu cuối")];
+      if (last) lines.push(`  Note over ${pid(last.get("49") || "SENDER")},${pid(last.get("56") || "TARGET")}: ${escLabel(summary.filter(Boolean).join(" · "))}`);
     }
 
     return { code: lines.join("\n"), stepCount: list.length, total, truncated, tooMany: total > MAX_STEPS };

@@ -14,12 +14,15 @@ const FILES = [
   "js/dictionary/fix-dictionary.js", "js/dictionary/tag-explanation-lookup.js",
   "js/parser/fix-wire-codec.js", "js/parser/fix-log-extractor.js", "js/parser/fix-cross-field-validator.js", "js/parser/fix-message-validator.js",
   "js/model/order-chain-linker.js", "js/model/fix-timestamp-time-zone-format.js", "js/model/custom-dictionary-csv.js",
-  "js/model/fix-quickfix-xml-dict.js", "js/model/fix-archive-and-merge.js", "js/model/fix-session-and-lifecycle.js",
+  "js/model/fix-quickfix-xml-dict.js", "js/model/fix-archive-and-merge.js",
+  "js/model/venue-dialect-detection.js", "js/model/fix-status-text.js", "js/model/message-copies.js",
+  "js/model/request-response-latency.js", "js/model/fix-session-and-lifecycle.js",
+  "../data-workbench/js/core/i18n-ui-language-vi-en.js", "js/model/order-rows.js", "js/model/order-rows-export.js",
   "js/model/fix-flow-to-mermaid.js", "js/model/fix-query-filter.js", "js/model/fix-message-diff.js",
   "js/samples/venue-trade-report-and-quote-samples.js", "js/samples/fix44-order-and-broken-message-samples.js",
 ];
 const code = FILES.map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n")
-  + "\n;globalThis.M = { FixKnow, FixDict, FixCodec, FixLog, FixCrossCheck, FixCheck, FixChain, FixTime, FixCustom, FixXmlDict, FixArchive, FixSession, FixMermaid, FixQuery, FixDiff, VenueSamples, StdSamples };";
+  + "\n;globalThis.M = { FixKnow, FixDict, FixCodec, FixLog, FixCrossCheck, FixCheck, FixChain, FixTime, FixCustom, FixXmlDict, FixArchive, FixSession, FixOrders, FixMermaid, FixQuery, FixDiff, VenueSamples, StdSamples };";
 const ctx = vm.createContext({ TextEncoder, TextDecoder, DataView, Uint8Array, console });
 vm.runInContext(code, ctx);
 const M = ctx.M;
@@ -130,10 +133,11 @@ test("session health, latency, lifecycle & totals: detects seq gaps/dups, dup Cl
   assert.equal(lat.deltas[1], 45);
   assert.equal(lat.stats.min, 45);
 
-  const lc = M.FixSession.lifecycle(msgs, [0, 1], M.FixDict.get("fix44"));
+  const order = msgs => M.FixOrders.build({ msgs, chain: M.FixChain.link(msgs), dict: M.FixDict.get("fix44") })[0];
+  const lc = order(msgs.slice(0, 2));
   assert.equal(lc.cumQty, 100);
   assert.equal(lc.pending, false);
-  const lcPending = M.FixSession.lifecycle(msgs, [2], M.FixDict.get("fix44"));
+  const lcPending = order(msgs.slice(2, 3));
   assert.equal(lcPending.pending, true);
 
   const tot = M.FixSession.totals(msgs, [0, 1, 2]);
@@ -144,7 +148,7 @@ test("session health, latency, lifecycle & totals: detects seq gaps/dups, dup Cl
 
 test("mermaid flow: generates sequenceDiagram with escaped labels and red rect for rejects", () => {
   const msgs = parse(M.VenueSamples.lifecycle(), "venue");
-  const res = M.FixMermaid.render(msgs, [0, 1, 2, 3], { dict: M.FixDict.get("venue"), deltas: [null, 42, null, 18], pending: true });
+  const res = M.FixMermaid.render(msgs, [0, 1, 2, 3], { dict: M.FixDict.get("venue"), deltas: [null, 42, null, 18], order: M.FixOrders.build({ msgs, chain: M.FixChain.link(msgs), dict: M.FixDict.get("venue") })[0] });
   assert.ok(res.code.startsWith("sequenceDiagram\n"));
   assert.ok(res.code.includes("rect rgb(254, 226, 226)"));
   assert.ok(res.code.includes("Note over"));

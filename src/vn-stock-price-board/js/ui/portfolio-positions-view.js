@@ -38,7 +38,7 @@ const Portfolio = (() => {
     const code = LedgerStore.update(es => {
       const mine = es.filter(x => x.sym === sym);
       trades = mine.some(x => x.type !== "OPEN");
-      return trades ? es : [...es.filter(x => x.sym !== sym), LedgerMerge.opening(sym, p.qty, p.avgCost, mine[0]?.date)];
+      return trades ? es : [...es.filter(x => x.sym !== sym), { ...LedgerMerge.opening(sym, p.qty, p.avgCost, mine[0]?.date), ...(mine[0]?.since ? { since: mine[0].since } : {}) }];
     });
     return code || (trades ? "trades" : "");
   }
@@ -84,13 +84,14 @@ const Portfolio = (() => {
     const onWatch = Board.state().tab === "watch" && count() > 0;
     host.hidden = !onWatch;
     if (!onWatch) { host.innerHTML = ""; return; }
-    const sum = summary(quotesMap);
+    const sum = summary(quotesMap), wait = CorpStore.count();
     host.innerHTML = `<div class="pos-sum">`
       + `<div><span>${e(T("Giá trị thị trường"))}</span><b>${e(fmtVnd(sum.totalMarket))}</b></div>`
       + `<div><span>${e(T("Tổng giá vốn"))}</span><b>${e(fmtVnd(sum.totalCost))}</b></div>`
       + `<div><span>${e(T("Lãi / Lỗ tạm tính"))}</span><b class="${tone(sum.totalPnl)}">${e(fmtSignedVnd(sum.totalPnl))} (${Fmt.signed(sum.totalPnlPct, 2)}%)</b></div>`
       + `<div><span>${e(T("Lãi / Lỗ hôm nay"))}</span><b class="${tone(sum.totalDayPnl)}">${e(fmtSignedVnd(sum.totalDayPnl))} (${Fmt.signed(sum.totalDayPnlPct, 2)}%)</b></div>`
       + `<div class="pos-acts"><label class="chk" title="${e(T("Trừ ước tính phí bán 0,15% + thuế bán 0,1%"))}"><input type="checkbox" data-pos="netFee"${netFee ? " checked" : ""}>${e(T("Trừ phí+thuế bán"))}</label>`
+      + (wait ? `<button data-pos="events" class="ca-warn">⚠ ${e(T("{n} sự kiện quyền chờ xác nhận", { n: wait }))}</button>` : "")
       + `<button data-pos="open">💼 ${e(T("Quản lý vị thế"))}</button></div>`
       + `</div>${allocBar(sum)}`;
   }
@@ -105,7 +106,7 @@ const Portfolio = (() => {
       + `<label>${e(T("Giá vốn (nghìn đ)"))} <input type="number" id="posCost" min="0" step="0.05" value="${cur ? cur.avgCost : ""}"></label>`
       + `<button type="button" data-pos-in="save" class="main">${e(T("Lưu"))}</button>`
       + (cur ? `<button type="button" data-pos-in="del">${e(T("Xoá"))}</button>` : "")
-      + (ev ? `<div class="pos-in-res">${e(T("GT: {v}", { v: fmtVnd(ev.marketVnd) }))} · <b class="${tone(ev.pnlVnd)}">${e(fmtSignedVnd(ev.pnlVnd))} (${ev.pnlPct == null ? "–" : Fmt.signed(ev.pnlPct, 2) + "%"})</b> · ${e(T("Hôm nay:"))} <span class="${tone(ev.dayPnlVnd)}">${e(fmtSignedVnd(ev.dayPnlVnd))}</span></div>` : "")
+      + (ev ? `<div class="pos-in-res">${e(T("GT: {v}", { v: fmtVnd(ev.marketVnd) }))} · <b class="${tone(ev.pnlVnd)}">${e(fmtSignedVnd(ev.pnlVnd))} (${ev.pnlPct == null ? "–" : Fmt.signed(ev.pnlPct, 2) + "%"})</b> · ${e(T("Hôm nay:"))} <span class="${tone(ev.dayPnlVnd)}">${e(fmtSignedVnd(ev.dayPnlVnd))}</span>${CorpView.tag(sym)}</div>` : "")
       + `</div>`;
   }
 
@@ -115,14 +116,17 @@ const Portfolio = (() => {
 
   function init() {
     const btn = $("posBtn");
-    if (btn) btn.onclick = () => PortfolioDlg.open({ sym: Board.state().sel });
-    const label = () => { if (btn) { const n = count(); btn.textContent = "💼 " + T("Vị thế") + (n ? ` (${n})` : ""); } };
+    if (btn) btn.onclick = () => PortfolioDlg.open({ sym: Board.state().sel, view: CorpStore.count() ? "hold" : "" });
+    const label = () => { if (btn) { const n = count(); const w = CorpStore.count(); btn.innerHTML = e("💼 " + T("Vị thế") + (n ? ` (${n})` : "")) + (w ? ` <span class="ca-dot" title="${e(T("{n} sự kiện quyền chờ xác nhận", { n: w }))}">${w > 99 ? "99+" : w}</span>` : ""); } };
     PortfolioDlg.init();
+    CorpStore.onChange(() => { label(); renderBanner(Board.state().quotes); });
+    CorpStore.init();
     LedgerStore.onChange(() => { label(); Board.draw(true); });
     I18n.onChange(() => { label(); renderBanner(Board.state().quotes); });
     $("posBanner")?.addEventListener("click", ev => {
       const b = ev.target.closest("[data-pos]");
       if (!b) return;
+      if (b.dataset.pos === "events") PortfolioDlg.open({ view: "hold" });
       if (b.dataset.pos === "open") PortfolioDlg.open({ sym: Board.state().sel });
       if (b.dataset.pos === "alloc") toggleAlloc();
     });

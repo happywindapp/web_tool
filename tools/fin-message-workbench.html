@@ -163,6 +163,8 @@
   .st-kpi.st-ok .st-kv { color:var(--good); }
   .st-kpi.st-bad .st-kv { color:var(--bad); }
   .st-kpi.st-warn .st-kv { color:var(--warn); }
+  .st-kpi.st-mismatch .st-kv { color:#c2410c; }
+  [data-theme="dark"] .st-kpi.st-mismatch .st-kv { color:#fb923c; }
   .st-kpi.st-click { cursor:pointer; }
   .st-kpi.st-click:hover { background:var(--hover); border-color:var(--bad); }
   .st-hint { margin:0; font-size:calc(12.5px * var(--ui-k, 1)); }
@@ -185,6 +187,7 @@
   .rc-list { display:flex; flex-direction:column; gap:8px; }
   .rc-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); display:flex; flex-direction:column; gap:7px; min-width:0; cursor:pointer; }
   .rc-card.rc-missing { border-left:3px solid var(--warn); }
+  .rc-card.rc-mismatch { border-left:3px solid #ea580c; }
   .rc-card.rc-error { border-left:3px solid var(--bad); }
   .rc-card.rc-ok { border-left:3px solid var(--good); }
   .rc-card.rc-sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); background:color-mix(in srgb, var(--acc) 5%, var(--panel)); }
@@ -196,7 +199,9 @@
   .rc-sel-chip > button { border:0; background:transparent; padding:0 3px; min-height:0; line-height:1; color:var(--ink); font-weight:700; cursor:pointer; }
   a.btn.is-disabled, a.btn:not([href]) { opacity:.55; cursor:not-allowed; }
   .rc-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 8px; border-radius:10px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; border:1px solid currentColor; white-space:nowrap; }
-  .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-error { color:var(--bad); }
+  .rc-badge.rc-ok { color:var(--good); } .rc-badge.rc-missing { color:var(--warn); } .rc-badge.rc-mismatch { color:#c2410c; } .rc-badge.rc-error { color:var(--bad); }
+  [data-theme="dark"] .rc-badge.rc-mismatch { color:#fb923c; }
+  .rc-rejt-tag { display:inline-flex; align-items:center; padding:1px 7px; border-radius:10px; font-size:calc(11.5px * var(--ui-k, 1)); font-weight:600; color:var(--bad); border:1px solid color-mix(in srgb, var(--bad) 55%, transparent); background:color-mix(in srgb, var(--bad) 10%, transparent); white-space:nowrap; }
   .rc-key { font-family:Consolas, "Cascadia Mono", monospace; font-weight:600; word-break:break-all; }
   .rc-name { font-size:calc(13px * var(--ui-k, 1)); }
   .rc-cnt { margin-left:auto; font-size:calc(12px * var(--ui-k, 1)); white-space:nowrap; }
@@ -890,6 +895,8 @@ I18n.add({
   "MT{mt} phải có bên {want} trong sequence SETPRTY": "MT{mt} requires {want} in sequence SETPRTY",
   "Mã ISIN {code} trong :35B: sai chữ số kiểm tra (ISO 6166)": "ISIN {code} in :35B: has an invalid check digit (ISO 6166)",
   "Mã LEI {code} trong :{key}: sai mã kiểm tra mod-97 (ISO 17442)": "LEI {code} in :{key}: fails the mod-97 check (ISO 17442)",
+  "Ngày thanh toán :{key}: ({date}) rơi vào cuối tuần": "Settlement date :{key}: ({date}) falls on a weekend",
+  "Ngày thanh toán :{key}: ({date}) rơi vào ngày nghỉ sàn": "Settlement date :{key}: ({date}) falls on an exchange holiday",
 });
 // English UI strings for Phase 03 (field search, shared mode switcher, Stats mode, read-only folder open/rescan).
 I18n.add({
@@ -1078,6 +1085,15 @@ I18n.add({
   "Link sơ đồ vượt 2 MB — hãy bấm “Chép Mermaid” rồi dán vào Diagram Editor.": "Diagram link exceeds 2 MB — click “Copy Mermaid” and paste into Diagram Editor.",
   "Bấm vào thẻ nhóm để chọn riêng cho sơ đồ luồng.": "Click a group card to select it for the flow diagram.",
 });
+// English UI strings for Phase 02 (cross-message value reconciliation, mismatch status, rejected tag).
+I18n.add({
+  "Giá trị :{key}: ({value}) khác :{srcKey}: ({srcValue}) của điện #{n}": "Value :{key}: ({value}) differs from :{srcKey}: ({srcValue}) in message #{n}",
+  "Đã gửi xác nhận từ chối (REJT) ở điện #{n} nhưng vẫn có điện thanh toán": "Sent rejection (REJT) in message #{n} yet a settlement posting is still present",
+  "Lệch giá trị": "Value mismatch",
+  "Bị từ chối": "Rejected",
+  "Lệch đối soát ở {fields}": "Reconciliation mismatch on {fields}",
+  "Bond — lệch giá trị đối soát (544 sai số lượng so với 518)": "Bond — value mismatch (544 quantity differs from 518)",
+});
 // English translations for Group 1–4 enhancements (log extract, batch checks, detail actions, search help, totals, reference/telex lab, reconcile/stats/diff exports, compose QA).
 I18n.add({
   // Batch checks
@@ -1135,6 +1151,9 @@ I18n.add({
   "Ghi có": "Credit",
   "Ghi nợ": "Debit",
   "bỏ qua {n} bản sao echo": "skipped {n} echo copies",
+  "bỏ qua {n} bản 518 đã bị thay/huỷ": "skipped {n} superseded/cancelled 518",
+  "Gửi → ACK/NAK": "Sent → ACK/NAK",
+  "Đầu → cuối nhóm": "First → last step",
 
   // Reference & Telex Lab mode
   "📖 Tra cứu": "📖 Reference",
@@ -1937,7 +1956,7 @@ FinCatalog.add("bond", [
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "bond.mt518.newm", "20C::TRRF"]],
-    flow: { after: "bond.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
+    flow: { after: "bond.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true, check: true },
   });
   const confdet = (buse, extra) => `:16R:CONFDET
 :98C::TRAD//20260102093000.000000
@@ -2667,7 +2686,7 @@ ${setdet(":95P::PSET//VSDSVN03", "DEAG")}`,
       key: ["O546", ":13A::LINK//542|598|"], ref: "carbon spec v05 bảng 19, 22, 24, 26, 33; điện mẫu Carbon MT546",
       body: `${genl("VSD0000000116", "NEWM", ":16R:LINK\n:13A::LINK//\n:20C::RELA//VSD0000000107\n:16S:LINK\n")}
 :16R:TRADDET
-:98A::SETT//20260301
+:98A::SETT//20260302
 :35B:/VN/DEMC2601
 :70E::SPRO//DEMO WITHDRAWAL NOTE
 :16S:TRADDET
@@ -2822,7 +2841,7 @@ ${setdet(":95C::PSET//VN", "REAG")}`,
 :16S:SETDET`,
     opt: ["98A::PREP", "70E::SPRO"], empty: ["70E::SPRO"],
     links: [["20C::RELA", "carbon.mt518.newm", "20C::TRRF"]],
-    flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true },
+    flow: { after: "carbon.mt518.newm", by: "RELA", when: { key: "22H::BUSE", value: mt === "544" ? "BUYI" : "SELL" }, closes: true, check: true },
   });
   const LINK_PREV = [["20C::PREV", "carbon.mt518.newm", "20C::SEME"]];
 
@@ -3278,7 +3297,7 @@ TXDATE:20260102
       desc: ["Ghi nợ tài khoản ký quỹ theo lệnh rút MT103 MARGWITH; 21 = số tham chiếu MT103.", "Debits the margin account for the MT103 MARGWITH order; 21 = MT103 reference."],
       step: ["Kết quả của MT103 MARGWITH (hoặc MT198 nếu bị từ chối).", "Result of MT103 MARGWITH (or MT198 if rejected)."],
       links: [["21", "ccp.mt103.margwith", "20"]],
-      flow: { after: "ccp.mt103.margwith", by: "21", closes: true },
+      flow: { after: "ccp.mt103.margwith", by: "21", closes: true, check: true },
     }),
     cash("ccp.mt900.margclos", "900", "MARGCLOS", "2026010200009", "PM", {
       name: ["Thông báo tất toán ký quỹ", "Margin closing notice"],
@@ -3447,14 +3466,14 @@ DA NOP DU KI QUY
       desc: ["Ghi có tài khoản nhận của lệnh điều chuyển MT103 SETLTRNF.", "Credits the receiving account of the MT103 SETLTRNF transfer."],
       step: ["Kết quả của MT103 SETLTRNF.", "Result of MT103 SETLTRNF."],
       links: TRANSFER_LINK,
-      flow: { after: "ccp.mt103.setltrnf", by: "21" },
+      flow: { after: "ccp.mt103.setltrnf", by: "21", check: true },
     }),
     cash("ccp.mt900.setltrnf", "900", "SETLTRNF", "2026010200015", "CS", "2026010200006", {
       name: ["Hoàn tất điều chuyển thanh toán (ghi nợ)", "Settlement transfer completed (debit)"],
       desc: ["Ghi nợ tài khoản chuyển của lệnh điều chuyển MT103 SETLTRNF.", "Debits the sending account of the MT103 SETLTRNF transfer."],
       step: ["Kết quả của MT103 SETLTRNF.", "Result of MT103 SETLTRNF."],
       links: TRANSFER_LINK,
-      flow: { after: "ccp.mt103.setltrnf", by: "21" },
+      flow: { after: "ccp.mt103.setltrnf", by: "21", check: true },
     }),
     {
       id: "ccp.mt598.907", mt: "598", sub: "907", dir: "out", sampled: true,
@@ -4312,6 +4331,354 @@ const FinBlocks = (() => {
 
   return { parse };
 })();
+// Solar ↔ Vietnamese lunar date (Hồ Ngọc Đức's algorithm, UTC+7); jd = Julian day number of the civil date.
+const LunarCal = (() => {
+  const TZ = 7, INT = Math.floor, PI = Math.PI, dr = PI / 180;
+  const MIN_YEAR = 1800, MAX_YEAR = 2199;
+
+  function jdFromDate(d, m, y) {
+    const a = INT((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+    const jd = d + INT((153 * mm + 2) / 5) + 365 * yy + INT(yy / 4) - INT(yy / 100) + INT(yy / 400) - 32045;
+    return jd < 2299161 ? d + INT((153 * mm + 2) / 5) + 365 * yy + INT(yy / 4) - 32083 : jd;
+  }
+
+  function jdToDate(jd) {
+    let b = 0, c;
+    if (jd > 2299160) { const a = jd + 32044; b = INT((4 * a + 3) / 146097); c = a - INT((b * 146097) / 4); } else c = jd + 32082;
+    const d = INT((4 * c + 3) / 1461), e = c - INT((1461 * d) / 4), m = INT((5 * e + 2) / 153);
+    return { d: e - INT((153 * m + 2) / 5) + 1, m: m + 3 - 12 * INT(m / 10), y: b * 100 + d - 4800 + INT(m / 10) };
+  }
+
+  function newMoon(k) {
+    const T = k / 1236.85, T2 = T * T, T3 = T2 * T;
+    let jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    let c1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+    c1 = c1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr);
+    c1 = c1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr));
+    c1 = c1 + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+    c1 = c1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    const deltaT = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return jd1 + c1 - deltaT;
+  }
+
+  // Low-precision longitude kept as-is: published Vietnamese calendars place leap months with exactly this formula.
+  function sunLongitude(jdn) {
+    const T = (jdn - 2451545.0) / 36525, T2 = T * T;
+    const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    const DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    const L = (L0 + DL) * dr;
+    return L - PI * 2 * INT(L / (PI * 2));
+  }
+
+  const sunSector = jd => INT(sunLongitude(jd - 0.5 - TZ / 24) / PI * 6);
+  const newMoonDay = k => INT(newMoon(k) + 0.5 + TZ / 24);
+  const kOf = jd => INT((jd - 2415021.076998695) / 29.530588853);
+
+  const m11Cache = new Map();
+  function lunarMonth11(y) {
+    if (m11Cache.has(y)) return m11Cache.get(y);
+    const k = INT((jdFromDate(31, 12, y) - 2415021) / 29.530588853);
+    let nm = newMoonDay(k);
+    if (sunSector(nm) >= 9) nm = newMoonDay(k - 1);
+    m11Cache.set(y, nm);
+    return nm;
+  }
+
+  function leapMonthOffset(a11) {
+    const k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+    let last, i = 1, arc = sunSector(newMoonDay(k + i));
+    do { last = arc; i++; arc = sunSector(newMoonDay(k + i)); } while (arc !== last && i < 14);
+    return i - 1;
+  }
+
+  // → { d, m, y, leap, monthStart, monthLen }
+  function fromJd(jd) {
+    let k = kOf(jd) + 1;
+    while (newMoonDay(k) > jd) k--;
+    while (newMoonDay(k + 1) <= jd) k++;
+    const monthStart = newMoonDay(k), next = newMoonDay(k + 1);
+    const y = jdToDate(jd).y;
+    let a11 = lunarMonth11(y), b11 = a11, year;
+    if (a11 >= monthStart) { year = y; a11 = lunarMonth11(y - 1); } else { year = y + 1; b11 = lunarMonth11(y + 1); }
+    const diff = INT((monthStart - a11) / 29);
+    let month = diff + 11, leap = false;
+    if (b11 - a11 > 365) {
+      const leapDiff = leapMonthOffset(a11);
+      if (diff >= leapDiff) { month = diff + 10; leap = diff === leapDiff; }
+    }
+    if (month > 12) month -= 12;
+    if (month >= 11 && diff < 4) year -= 1;
+    return { d: jd - monthStart + 1, m: month, y: year, leap, monthStart, monthLen: next - monthStart };
+  }
+
+  // Leap month after month 11 of solar year y-1 … before month 11 of y (offset counts from month 11).
+  const leapBetween = y => { const a11 = lunarMonth11(y); return lunarMonth11(y + 1) - a11 > 365 ? (leapMonthOffset(a11) + 10) % 12 || 12 : 0; };
+
+  // Leap month number of a lunar year, 0 when the year has none (leap 11/12 belong to the year they follow).
+  function leapMonthOf(y) {
+    const early = leapBetween(y - 1), late = leapBetween(y);
+    if (early && early <= 10) return early;
+    return late >= 11 ? late : 0;
+  }
+
+  // → jd, or null when the lunar date does not exist (leap month absent, day 30 in a 29-day month).
+  function toJd(d, m, y, leap) {
+    let a11, b11;
+    if (m < 11) { a11 = lunarMonth11(y - 1); b11 = lunarMonth11(y); } else { a11 = lunarMonth11(y); b11 = lunarMonth11(y + 1); }
+    const k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853);
+    let off = (m - 11 + 12) % 12;
+    if (b11 - a11 > 365) {
+      const leapOff = leapMonthOffset(a11);
+      if (leap && m !== ((leapOff + 10) % 12 || 12)) return null;
+      if (leap || off >= leapOff) off += 1;
+    } else if (leap) return null;
+    const start = newMoonDay(k + off);
+    if (d < 1 || d > newMoonDay(k + off + 1) - start) return null;
+    return start + d - 1;
+  }
+
+  const validSolar = (d, m, y) => { const r = jdToDate(jdFromDate(d, m, y)); return r.d === d && r.m === m && r.y === y; };
+  const weekday = jd => (jd + 1) % 7;
+
+  return { TZ, MIN_YEAR, MAX_YEAR, jdFromDate, jdToDate, fromJd, toJd, leapMonthOf, validSolar, weekday, newMoon };
+})();
+// Ngày lễ / kỷ niệm Việt Nam theo dương lịch và âm lịch; off = 1 (luôn nghỉ) hoặc năm bắt đầu nghỉ, since = năm bắt đầu có ngày đó.
+const Holidays = (() => {
+  const SOLAR = [
+    [1, 1, "Tết Dương lịch", 1], [3, 2, "Thành lập Đảng Cộng sản Việt Nam"], [14, 2, "Lễ Tình nhân"], [27, 2, "Thầy thuốc Việt Nam"],
+    [8, 3, "Quốc tế Phụ nữ"], [26, 3, "Thành lập Đoàn TNCS Hồ Chí Minh"], [30, 4, "Giải phóng miền Nam", 1], [1, 5, "Quốc tế Lao động", 1],
+    [19, 5, "Ngày sinh Chủ tịch Hồ Chí Minh"], [1, 6, "Quốc tế Thiếu nhi"], [28, 6, "Gia đình Việt Nam"], [27, 7, "Thương binh Liệt sĩ", 2027],
+    [19, 8, "Cách mạng Tháng Tám"], [2, 9, "Quốc khánh", 1], [10, 10, "Giải phóng Thủ đô"], [13, 10, "Doanh nhân Việt Nam"],
+    [20, 10, "Phụ nữ Việt Nam"], [20, 11, "Nhà giáo Việt Nam"], [24, 11, "Ngày Văn hóa Việt Nam", 2026, 2026], [22, 12, "Quân đội Nhân dân Việt Nam"], [24, 12, "Lễ Giáng sinh"],
+  ];
+  const LUNAR = [
+    [1, 1, "Tết Nguyên Đán", 1], [2, 1, "Mùng 2 Tết", 1], [3, 1, "Mùng 3 Tết", 1], [15, 1, "Tết Nguyên Tiêu"], [3, 3, "Tết Hàn thực"],
+    [10, 3, "Giỗ Tổ Hùng Vương", 1], [15, 4, "Lễ Phật Đản"], [5, 5, "Tết Đoan Ngọ"], [15, 7, "Lễ Vu Lan"], [15, 8, "Tết Trung Thu"],
+    [9, 9, "Tết Trùng Cửu"], [10, 10, "Tết Thường Tân"], [15, 10, "Tết Hạ Nguyên"], [23, 12, "Ông Công Ông Táo"],
+  ];
+
+  // lunar = LunarCal.fromJd(jd) result; leap months carry no festival.
+  function of(sd, sm, lunar, sy) {
+    const out = [];
+    for (const [d, m, name, off, since] of SOLAR) if (d === sd && m === sm && !(since > sy)) out.push({ name, off: !!off && !(off > sy), lunar: false });
+    if (!lunar.leap) {
+      for (const [d, m, name, off] of LUNAR) if (d === lunar.d && m === lunar.m) out.push({ name, off: !!off, lunar: true });
+      if (lunar.m === 12 && lunar.d === lunar.monthLen) out.push({ name: "Giao thừa", off: true, lunar: true });
+    }
+    return out;
+  }
+
+  return { of };
+})();
+// Ngày giao dịch chứng khoán Việt Nam (HOSE/HNX): bảng nghỉ sàn chính thức 2025–2027, suy dự kiến theo Holidays cho năm khác, T+n, đếm phiên, adjust.
+const TradingDays = (() => {
+  const CLOSED_ROWS = {
+    2025: [
+      ["2025-01-01", "Tết Dương lịch"],
+      ["2025-01-27", "Tết Nguyên Đán"], ["2025-01-28", "Tết Nguyên Đán"], ["2025-01-29", "Tết Nguyên Đán"], ["2025-01-30", "Tết Nguyên Đán"], ["2025-01-31", "Tết Nguyên Đán"],
+      ["2025-04-07", "Giỗ Tổ Hùng Vương"],
+      ["2025-04-30", "Giải phóng miền Nam"], ["2025-05-01", "Quốc tế Lao động"], ["2025-05-02", "Quốc tế Lao động", "swap"],
+      ["2025-09-01", "Quốc khánh"], ["2025-09-02", "Quốc khánh"],
+    ],
+    2026: [
+      ["2026-01-01", "Tết Dương lịch"], ["2026-01-02", "Tết Dương lịch", "swap"],
+      ["2026-02-16", "Tết Nguyên Đán"], ["2026-02-17", "Tết Nguyên Đán"], ["2026-02-18", "Tết Nguyên Đán"], ["2026-02-19", "Tết Nguyên Đán"], ["2026-02-20", "Tết Nguyên Đán"],
+      ["2026-04-27", "Giỗ Tổ Hùng Vương", "comp"],
+      ["2026-04-30", "Giải phóng miền Nam"], ["2026-05-01", "Quốc tế Lao động"],
+      ["2026-08-31", "Quốc khánh", "swap"], ["2026-09-01", "Quốc khánh"], ["2026-09-02", "Quốc khánh"],
+      ["2026-11-24", "Ngày Văn hóa Việt Nam"],
+    ],
+    2027: [
+      ["2027-01-01", "Tết Dương lịch"],
+      ["2027-02-04", "Tết Nguyên Đán"], ["2027-02-05", "Tết Nguyên Đán"], ["2027-02-08", "Tết Nguyên Đán"], ["2027-02-09", "Tết Nguyên Đán"], ["2027-02-10", "Tết Nguyên Đán"],
+      ["2027-04-16", "Giỗ Tổ Hùng Vương"],
+      ["2027-04-30", "Giải phóng miền Nam"], ["2027-05-03", "Quốc tế Lao động", "comp"],
+      ["2027-07-27", "Thương binh Liệt sĩ"],
+      ["2027-09-02", "Quốc khánh"], ["2027-09-03", "Quốc khánh"],
+      ["2027-11-24", "Ngày Văn hóa Việt Nam"],
+    ],
+  };
+
+  const TET_NAMES = new Set(["Giao thừa", "Tết Nguyên Đán", "Mùng 2 Tết", "Mùng 3 Tết"]);
+  const MIN_JD = LunarCal.jdFromDate(1, 1, LunarCal.MIN_YEAR);
+  const MAX_JD = LunarCal.jdFromDate(31, 12, LunarCal.MAX_YEAR);
+  const pad = n => String(n).padStart(2, "0");
+  const isWeekend = jd => { const wd = LunarCal.weekday(jd); return wd === 0 || wd === 6; };
+
+  function fromIso(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || "").trim());
+    if (!m) return NaN;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || !LunarCal.validSolar(d, mo, y)) return NaN;
+    return LunarCal.jdFromDate(d, mo, y);
+  }
+
+  function toIso(jd) {
+    const s = LunarCal.jdToDate(jd);
+    return `${s.y}-${pad(s.m)}-${pad(s.d)}`;
+  }
+
+  const toJd = x => (Number.isInteger(x) ? x : typeof x === "string" ? fromIso(x) : NaN);
+
+  const CLOSED = {};
+  const CLOSED_MAP = {};
+  for (const [ys, rows] of Object.entries(CLOSED_ROWS)) {
+    const y = +ys, map = new Map();
+    CLOSED[y] = Object.freeze(rows.map(r => r[0]));
+    for (const [iso, label, kind] of rows) map.set(fromIso(iso), { label, comp: kind === "comp", swap: kind === "swap" });
+    CLOSED_MAP[y] = map;
+  }
+  Object.freeze(CLOSED);
+  const OFFICIAL_YEARS = Object.freeze(Object.keys(CLOSED).map(Number).sort((a, b) => a - b));
+  const LAST_OFFICIAL_YEAR = OFFICIAL_YEARS[OFFICIAL_YEARS.length - 1];
+
+  const estCache = new Map();
+  // Estimate exchange closures outside OFFICIAL_YEARS from statutory holidays + weekday compensation.
+  function estimatedYear(y) {
+    if (estCache.has(y)) return estCache.get(y);
+    const map = new Map();
+    const tet1 = LunarCal.toJd(1, 1, y, false);
+    if (tet1 !== null) {
+      let d = tet1 - 1, left = 5;
+      while (left > 0 && d <= MAX_JD) {
+        if (!isWeekend(d)) { map.set(d, { label: "Tết Nguyên Đán", comp: false, swap: false }); left--; }
+        d++;
+      }
+    }
+    const base = [];
+    const from = LunarCal.jdFromDate(1, 1, y), to = LunarCal.jdFromDate(31, 12, y);
+    for (let jd = from; jd <= to; jd++) {
+      const s = LunarCal.jdToDate(jd), l = LunarCal.fromJd(jd);
+      for (const h of Holidays.of(s.d, s.m, l, y)) {
+        if (!h.off || TET_NAMES.has(h.name)) continue;
+        base.push([jd, h.name]);
+        if (h.name === "Quốc khánh" && y >= 2021) base.push([jd + 1, h.name]);
+      }
+    }
+    // Keep holidays that already land on Mon–Fri first so weekend rollovers shift past them cleanly.
+    const deferred = [];
+    for (const item of base) {
+      const [jd, label] = item;
+      if (!isWeekend(jd) && !map.has(jd)) map.set(jd, { label, comp: false, swap: false });
+      else deferred.push(item);
+    }
+    for (const [jd, label] of deferred) {
+      let d = jd;
+      while ((isWeekend(d) || map.has(d)) && d <= MAX_JD) d++;
+      if (d <= MAX_JD) map.set(d, { label, comp: d !== jd, swap: false });
+    }
+    estCache.set(y, map);
+    return map;
+  }
+
+  function isOfficialYear(y) {
+    return Object.prototype.hasOwnProperty.call(CLOSED_MAP, y);
+  }
+
+  // → { ok, reason: null | 'weekend' | 'exchange' | 'holiday-estimated', label, comp, swap, estimated }
+  function isTradingDay(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const wd = LunarCal.weekday(jd);
+    if (wd === 0 || wd === 6) return { ok: false, reason: "weekend", label: wd === 0 ? "Chủ Nhật" : "Thứ Bảy", comp: false, swap: false, estimated: false };
+    const y = LunarCal.jdToDate(jd).y;
+    if (isOfficialYear(y)) {
+      const h = CLOSED_MAP[y].get(jd);
+      return h
+        ? { ok: false, reason: "exchange", label: h.label, comp: h.comp, swap: h.swap, estimated: false }
+        : { ok: true, reason: null, label: null, comp: false, swap: false, estimated: false };
+    }
+    const h = estimatedYear(y).get(jd);
+    return h
+      ? { ok: false, reason: "holiday-estimated", label: h.label, comp: h.comp, swap: false, estimated: true }
+      : { ok: true, reason: null, label: null, comp: false, swap: false, estimated: true };
+  }
+
+  // Step n trading days forward (n > 0) or backward (n < 0); n = 0 returns jd unchanged.
+  function addTradingDays(input, n) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD || !Number.isFinite(n)) return null;
+    let rem = Math.trunc(n), cur = jd;
+    if (rem === 0) return cur;
+    const step = rem > 0 ? 1 : -1;
+    rem = Math.abs(rem);
+    while (rem > 0) {
+      cur += step;
+      if (cur < MIN_JD || cur > MAX_JD) return null;
+      if (isTradingDay(cur).ok) rem--;
+    }
+    return cur;
+  }
+
+  // Signed count of trading days stepped across moving from jdFrom to jdTo: (a, b] when a < b, -[b, a) when a > b.
+  function countTradingDays(fromInput, toInput) {
+    const a = toJd(fromInput), b = toJd(toInput);
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < MIN_JD || a > MAX_JD || b < MIN_JD || b > MAX_JD) return null;
+    if (a === b) return 0;
+    let count = 0;
+    if (a < b) {
+      for (let d = a + 1; d <= b; d++) if (isTradingDay(d).ok) count++;
+      return count;
+    }
+    for (let d = b; d < a; d++) if (isTradingDay(d).ok) count++;
+    return -count;
+  }
+
+  // Adjust a non-trading day per ISDA / VSDC convention: 'following' | 'modified-following' | 'preceding' | 'unadjusted'.
+  function adjust(input, rule = "following") {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    if (rule === "unadjusted" || rule === "none" || isTradingDay(jd).ok) return jd;
+    if (rule === "preceding") return addTradingDays(jd, -1);
+    const next = addTradingDays(jd, 1);
+    if (rule === "modified-following") {
+      if (next === null) return addTradingDays(jd, -1);
+      if (LunarCal.jdToDate(next).m !== LunarCal.jdToDate(jd).m) return addTradingDays(jd, -1);
+    }
+    return next;
+  }
+
+  // VN30F / VN100F expiry (HNX): 3rd Thursday of the month, shifted to preceding trading day if market is closed.
+  const expiryCache = new Map();
+  function futuresExpiry(y, m) {
+    if (!Number.isInteger(y) || !Number.isInteger(m) || y < LunarCal.MIN_YEAR || y > LunarCal.MAX_YEAR || m < 1 || m > 12) return null;
+    const k = y * 100 + m;
+    if (expiryCache.has(k)) return expiryCache.get(k);
+    const first = LunarCal.jdFromDate(1, m, y);
+    const wd1 = LunarCal.weekday(first); // 0=Sun..4=Thu..6=Sat
+    const firstThu = first + ((4 - wd1 + 7) % 7);
+    const thirdThu = firstThu + 14;
+    const jd = adjust(thirdThu, "preceding");
+    const res = jd !== null ? { jd, year: y, month: m, contract: "VN30F" + String(y).slice(-2) + pad(m), shifted: jd !== thirdThu } : null;
+    expiryCache.set(k, res);
+    return res;
+  }
+
+  function isFuturesExpiry(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const s = LunarCal.jdToDate(jd);
+    const exp = futuresExpiry(s.y, s.m);
+    return exp && exp.jd === jd ? exp : null;
+  }
+
+  function nextFuturesExpiry(input) {
+    const jd = toJd(input);
+    if (!Number.isInteger(jd) || jd < MIN_JD || jd > MAX_JD) return null;
+    const s = LunarCal.jdToDate(jd);
+    const cur = futuresExpiry(s.y, s.m);
+    if (cur && cur.jd >= jd) return cur;
+    const nm = s.m === 12 ? 1 : s.m + 1, ny = s.m === 12 ? s.y + 1 : s.y;
+    return futuresExpiry(ny, nm);
+  }
+
+  return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso, futuresExpiry, isFuturesExpiry, nextFuturesExpiry };
+})();
 // Parsed message ⇒ catalog type of the chosen tab; field keys come from FinCatalog.parseLine on the original line so catalog and message agree.
 // @typedef {{f:FinField, key:string, value:string, line:string, single:boolean}} FinItem — key "22H::ACCT"; value raw after "QUAL//" (+ continuation lines, trailing blanks cut — the parser reports them); single = ":TAG:QUAL//" dialect.
 // @typedef {{type:Object|null, profile:string, head:string, sub:string, sampled:boolean, other:string|null}} FinIdentity — head "I598"/"O518"/"F21"; other = tab suggested by the VSD BIC.
@@ -4639,6 +5006,17 @@ const FinCrossRules = (() => {
     return out;
   }
 
+  function settDatesOf(v) {
+    const out = [];
+    for (const key of ["98A::SETT", "98A::ESET"]) {
+      for (const it of v.all(key)) {
+        const d = date8(it);
+        if (d) out.push({ it, key, d, iso: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` });
+      }
+    }
+    return out;
+  }
+
   const RULES = [
     {
       id: "fin.x-settle-before-trade",
@@ -4723,6 +5101,30 @@ const FinCrossRules = (() => {
       check(msg) {
         return leiItemsOf(FinIdentify.view(msg)).filter(({ code }) => !FinFormatCheck.leiOk(code)).map(({ it, code }) =>
           issue("warn", it.f.valuePos, "fin.lei-check", "Mã LEI {code} trong :{key}: sai mã kiểm tra mod-97 (ISO 17442)", { code, key: it.key }));
+      },
+    },
+    {
+      id: "fin.x-closed-day",
+      level: "warn",
+      applies(msg) {
+        return typeof TradingDays !== "undefined" && settDatesOf(FinIdentify.view(msg)).length > 0;
+      },
+      check(msg) {
+        if (typeof TradingDays === "undefined") return [];
+        const out = [];
+        for (const { it, key, iso } of settDatesOf(FinIdentify.view(msg))) {
+          const info = TradingDays.isTradingDay(iso);
+          if (!info || info.ok) continue;
+          if (info.estimated && info.reason !== "weekend") continue;
+          if (info.reason === "weekend") {
+            out.push(issue("warn", it.f.valuePos, "fin.x-closed-day",
+              "Ngày thanh toán :{key}: ({date}) rơi vào cuối tuần", { key, date: iso }));
+          } else if (info.reason === "exchange") {
+            out.push(issue("warn", it.f.valuePos, "fin.x-closed-day",
+              "Ngày thanh toán :{key}: ({date}) rơi vào ngày nghỉ sàn", { key, date: iso }));
+          }
+        }
+        return out;
       },
     },
   ];
@@ -5208,10 +5610,16 @@ const FinFlow = (() => {
       missing.push(item);
     };
 
-    // Universal rules: (1) outbound I without ACK/NAK, (2) NAK with code + meaning, (3) ACK without echo, (4) validator/parser errors.
+    // Universal rules: (1) outbound I without ACK/NAK, (2) NAK with code + meaning, (3) ACK without echo, (4) validator/parser errors, (5) cross-message value mismatch.
     for (const i of group) {
       const m = messages[i], errCount = errByIdx.get(i) || 0;
       if (errCount > 0) issues.push({ kind: "msg-error", index: i, code: "", reason: "", meaning: null, count: errCount });
+      const iss = (chks && chks[i] && chks[i].issues) || [];
+      for (const x of iss) {
+        if (x.ruleId === "fin.x-flow-value" || x.ruleId === "fin.x-flow-rejected") {
+          issues.push({ kind: "value-mismatch", index: i, ruleId: x.ruleId, field: x.field || "", msg: x.msg, params: x.params, count: 1 });
+        }
+      }
       if (m.kind === "ack" && m.ack) {
         if (m.ack.status === "NAK") {
           issues.push({ kind: "nak", index: i, code: m.ack.code || "", reason: m.ack.reason || "", meaning: m.ack.code ? FinFormats.nak(m.ack.code) : null, count: 1 });
@@ -5290,7 +5698,11 @@ const FinFlow = (() => {
     }
     const times = group.map(i => timestampMs(messages[i])).filter(t => t !== null);
     const spanSec = times.length >= 2 ? (Math.max(...times) - Math.min(...times)) / 1000 : null;
-    return { key, refs, profile, label, steps, missing, issues, ackLatencySec, spanSec, status: issues.length ? "error" : missing.length ? "missing" : "ok" };
+    const hasError = issues.some(x => x.kind === "msg-error" || x.kind === "nak");
+    const hasMismatch = issues.some(x => x.kind === "value-mismatch");
+    const status = hasError ? "error" : hasMismatch ? "mismatch" : missing.length ? "missing" : "ok";
+    const rejected = steps.some(s => s.role === "reject");
+    return { key, refs, profile, label, steps, missing, issues, ackLatencySec, spanSec, rejected, status };
   }
 
   function build(messages, opts = {}) {
@@ -5300,9 +5712,9 @@ const FinFlow = (() => {
   }
 
   function summary(groups) {
-    let ok = 0, missing = 0, error = 0;
-    for (const g of groups) { if (g.status === "ok") ok++; else if (g.status === "missing") missing++; else error++; }
-    return { total: groups.length, ok, missing, error };
+    let ok = 0, missing = 0, mismatch = 0, error = 0;
+    for (const g of groups) { if (g.status === "ok") ok++; else if (g.status === "missing") missing++; else if (g.status === "mismatch") mismatch++; else error++; }
+    return { total: groups.length, ok, missing, mismatch, error };
   }
 
   return { build, summary, followMap, timestampMs, formatDuration };
@@ -6262,7 +6674,311 @@ const FinReply = (() => {
     };
   }
 
-  return { readFields, options, buildReply, nakFields, canResendNak, buildEdit, buildNakResend };
+  return { readFields, matchSpec, whenMatches, options, buildReply, nakFields, canResendNak, buildEdit, buildNakResend };
+})();
+// Cross-message value reconciliation (pure, no DOM): compares child flow messages with their parent via catalog `flow.check` + `reply.map`.
+// FinValueCheck.apply(msgs, chks) → chks (pushes `fin.x-flow-value` / `fin.x-flow-rejected` warn issues directly onto child messages).
+const FinValueCheck = (() => {
+  const IS_REF_KEY = /^(?:.*\/)?(?:20|21|20C::(?:RELA|PREV|TRRF|CORP|PCTI))$/;
+  const SKIP_TAGS = new Set(["16R", "16S"]);
+
+  function readFieldsWithPos(msg) {
+    if (!msg || !msg.fields) return [];
+    const lines = (msg.raw || "").split("\n"), out = [];
+    for (const f of msg.fields) {
+      if (SKIP_TAGS.has(f.tag)) continue;
+      const k = f.pos.line - msg.pos.line;
+      const from = k === 0 ? f.pos.col - msg.pos.col : f.pos.col - 1;
+      const first = (lines[k] || "").slice(from).replace(/\r$/, "");
+      const p = FinCatalog.parseLine(first);
+      const key = p ? p.key : f.tag + (f.qual ? "::" + f.qual : "");
+      const rest = f.lines.slice(1).map(l => l.raw);
+      const value = (p ? [p.value].concat(rest).join("\n") : f.value).replace(/[ \t]+$/gm, "");
+      out.push({ key, path: f.seq || "", value, line: f.pos.line, col: f.pos.col });
+    }
+    return out;
+  }
+
+  function validYmd(s) {
+    if (!/^\d{8}$/.test(s)) return false;
+    const y = +s.slice(0, 4), m = +s.slice(4, 6), d = +s.slice(6, 8);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+
+  function parseQty(raw) {
+    const first = String(raw || "").split(/\r?\n/)[0].trim();
+    const m = /^([A-Z]{4})\/([\d,]+(?:\.\d+)?)$/.exec(first);
+    if (!m) return null;
+    const n = Number(m[2].replace(",", "."));
+    return Number.isFinite(n) ? { type: m[1], num: n, disp: first } : null;
+  }
+
+  function parseSec(raw) {
+    const first = String(raw || "").split(/\r?\n/)[0].trim();
+    if (!first) return null;
+    const isin12 = /^ISIN\s+([A-Z0-9]{12})$/.exec(first);
+    if (isin12) return { kind: "isin", val: isin12[1], disp: first };
+    const isinShort = /^ISIN\s+(\S+)$/.exec(first);
+    if (isinShort) return { kind: "local", val: isinShort[1], disp: first };
+    const slash = first.lastIndexOf("/");
+    const val = slash >= 0 ? first.slice(slash + 1).trim() : first;
+    return val ? { kind: "local", val, disp: first } : null;
+  }
+
+  function parse32A(raw) {
+    const first = String(raw || "").split(/\r?\n/)[0].trim();
+    const m = /^\d{6}([A-Z]{3})([\d,]+)$/.exec(first);
+    if (!m) return null;
+    const amt = Number(m[2].replace(",", "."));
+    return Number.isFinite(amt) ? { ccy: m[1], amt, disp: `${m[1]}${m[2]}` } : null;
+  }
+
+  const tagOf = spec => {
+    const k = spec.split("/").pop();
+    return k.split("::")[0];
+  };
+
+  // Returns { comparable: boolean, equal: boolean, dstDisp, srcDisp }.
+  function compareField(spec, dstRaw, srcRaw) {
+    const tag = tagOf(spec);
+    if (tag === "98A" || tag === "98C") {
+      const a = String(dstRaw || "").trim().slice(0, 8), b = String(srcRaw || "").trim().slice(0, 8);
+      if (!validYmd(a) || !validYmd(b)) return { comparable: false, equal: true };
+      return { comparable: true, equal: a === b, dstDisp: a, srcDisp: b };
+    }
+    if (tag === "36B") {
+      const a = parseQty(dstRaw), b = parseQty(srcRaw);
+      if (!a || !b || a.type !== b.type) return { comparable: false, equal: true };
+      return { comparable: true, equal: Math.abs(a.num - b.num) < 1e-9, dstDisp: a.disp, srcDisp: b.disp };
+    }
+    if (tag === "35B") {
+      const a = parseSec(dstRaw), b = parseSec(srcRaw);
+      if (!a || !b || a.kind !== b.kind) return { comparable: false, equal: true };
+      return { comparable: true, equal: a.val === b.val, dstDisp: a.disp, srcDisp: b.disp };
+    }
+    if (tag === "32A") {
+      const a = parse32A(dstRaw), b = parse32A(srcRaw);
+      if (!a || !b) return { comparable: false, equal: true };
+      return { comparable: true, equal: a.ccy === b.ccy && Math.abs(a.amt - b.amt) < 1e-6, dstDisp: a.disp, srcDisp: b.disp };
+    }
+    const a = String(dstRaw || "").trim(), b = String(srcRaw || "").trim();
+    if (!a || !b) return { comparable: false, equal: true };
+    return { comparable: true, equal: a === b, dstDisp: a, srcDisp: b };
+  }
+
+  const ownRefOf = items => {
+    const f = items.find(it => it.key === "20C::SEME" || it.key === "20");
+    return f ? f.value.trim() : "";
+  };
+
+  function findNakked(msgs, itemsOf) {
+    const nakked = new Set(), nakkedRefs = new Set();
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      if (m && m.kind === "ack" && m.ack && m.ack.status === "NAK" && m.ack.echoIndex >= 0) {
+        nakked.add(m.ack.echoIndex);
+        const ref = ownRefOf(itemsOf(m.ack.echoIndex));
+        if (ref) nakkedRefs.add(ref);
+      }
+    }
+    if (nakkedRefs.size) {
+      for (let i = 0; i < msgs.length; i++) {
+        const m = msgs[i];
+        if (!m || m.kind !== "msg" || !m.b2 || m.b2.io !== "I" || nakked.has(i)) continue;
+        const ref = ownRefOf(itemsOf(i));
+        if (ref && nakkedRefs.has(ref)) nakked.add(i);
+      }
+    }
+    return nakked;
+  }
+
+  function buildRules(profileId) {
+    const rules = [];
+    for (const t of FinCatalog.types(profileId)) {
+      if (!t.flow || !t.flow.check || !t.flow.after) continue;
+      for (const parentId of [].concat(t.flow.after)) {
+        const pt = FinCatalog.type(parentId);
+        const rep = pt && Array.isArray(pt.reply) ? pt.reply.find(r => r.to === t.id) : null;
+        if (!rep || !rep.map) continue;
+        const refPairs = [], valPairs = [];
+        for (const [dstSpec, srcSpec] of Object.entries(rep.map)) {
+          if (IS_REF_KEY.test(dstSpec)) refPairs.push([dstSpec, srcSpec]);
+          else valPairs.push([dstSpec, srcSpec]);
+        }
+        if (!refPairs.length || !valPairs.length) continue;
+        // Include sibling *.corr message types (e.g. carbon.mt518.corr for carbon.mt518.newm).
+        const corrId = parentId.replace(/\.newm$/, ".corr");
+        const parentIds = corrId !== parentId && FinCatalog.type(corrId) ? [parentId, corrId] : [parentId];
+        rules.push({ childId: t.id, parentIds, refPairs, valPairs, when: t.flow.when || null });
+      }
+    }
+    return rules;
+  }
+
+  const ruleCache = new Map();
+  const getRules = p => { if (!ruleCache.has(p)) ruleCache.set(p, buildRules(p)); return ruleCache.get(p); };
+
+  function pushUnique(chk, issue) {
+    if (!chk.issues.some(x => x.ruleId === issue.ruleId && x.field === issue.field && x.line === issue.line)) {
+      chk.issues.push(issue);
+    }
+  }
+
+  function apply(msgs, chks) {
+    if (!Array.isArray(msgs) || !msgs.length || !Array.isArray(chks)) return chks;
+    const itemsCache = new Map();
+    const itemsOf = i => {
+      if (!itemsCache.has(i)) itemsCache.set(i, readFieldsWithPos(msgs[i]));
+      return itemsCache.get(i);
+    };
+    const nakked = findNakked(msgs, itemsOf);
+
+    // Index outbound REJT confirmations (e.g. 598.222 / 598.305 with 25D::STAT//REJT) by RELA / TRRF.
+    const rejtByRef = new Map();
+    // Index candidate parent messages by `${profile}\0${parentTypeId}\0${srcRefSpec}\0${refVal}`.
+    const parentsByKey = new Map();
+    const neededParentSpecs = new Map(); // parentTypeId -> Set(srcRefSpec)
+    const rulesByProfile = new Map();
+
+    for (let i = 0; i < msgs.length; i++) {
+      const id = chks[i] && chks[i].identity;
+      const p = id && id.profile;
+      if (p && !rulesByProfile.has(p)) {
+        const rs = getRules(p);
+        rulesByProfile.set(p, rs);
+        for (const r of rs) {
+          for (const pid of r.parentIds) {
+            if (!neededParentSpecs.has(pid)) neededParentSpecs.set(pid, new Set());
+            for (const [, srcRef] of r.refPairs) neededParentSpecs.get(pid).add(srcRef);
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i], chk = chks[i];
+      if (!m || m.kind === "ack" || m.ackIndex >= 0 || nakked.has(i)) continue;
+      const idr = chk && chk.identity, t = idr && idr.type;
+      if (!t) continue;
+      const p = idr.profile;
+
+      const specs = neededParentSpecs.get(t.id);
+      if (specs) {
+        const items = itemsOf(i);
+        for (const srcRef of specs) {
+          const hit = items.find(it => FinReply.matchSpec(it, srcRef));
+          const val = hit ? hit.value.trim() : "";
+          if (!val) continue;
+          const k = `${p}\0${t.id}\0${srcRef}\0${val}`;
+          if (!parentsByKey.has(k)) parentsByKey.set(k, []);
+          parentsByKey.get(k).push(i);
+        }
+      }
+
+      if (t.dir === "out") {
+        const items = itemsOf(i);
+        const stat = items.find(it => it.key === "25D::STAT");
+        if (stat && FinIdentify.codeOf(stat.value) === "REJT") {
+          for (const it of items) {
+            if ((it.key === "20C::RELA" || it.key === "20C::TRRF") && it.value.trim()) {
+              const rk = `${p}\0${it.value.trim()}`;
+              if (!rejtByRef.has(rk)) rejtByRef.set(rk, i);
+            }
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i], chk = chks[i];
+      if (!m || m.kind === "ack" || m.ackIndex >= 0 || nakked.has(i)) continue;
+      const idr = chk && chk.identity, t = idr && idr.type;
+      if (!t) continue;
+      const p = idr.profile;
+      const rules = (rulesByProfile.get(p) || []).filter(r => r.childId === t.id);
+      if (!rules.length) continue;
+
+      const childItems = itemsOf(i);
+
+      // Check rejected confirmation followed by settlement posting (544/546).
+      if (t.mt === "544" || t.mt === "546") {
+        const rela = childItems.find(it => it.key === "20C::RELA");
+        const rv = rela ? rela.value.trim() : "";
+        const rk = `${p}\0${rv}`;
+        if (rv && rejtByRef.has(rk)) {
+          const ri = rejtByRef.get(rk);
+          pushUnique(chk, {
+            level: "warn",
+            line: rela ? rela.line : m.pos.line,
+            col: rela ? rela.col : m.pos.col,
+            ruleId: "fin.x-flow-rejected",
+            field: "REJT",
+            msg: "Đã gửi xác nhận từ chối (REJT) ở điện #{n} nhưng vẫn có điện thanh toán",
+            params: { n: ri + 1 },
+          });
+        }
+      }
+
+      for (const r of rules) {
+        const candSet = new Set();
+        for (const [dstRef, srcRef] of r.refPairs) {
+          const cHit = childItems.find(it => FinReply.matchSpec(it, dstRef));
+          const val = cHit ? cHit.value.trim() : "";
+          if (!val) continue;
+          for (const pid of r.parentIds) {
+            const list = parentsByKey.get(`${p}\0${pid}\0${srcRef}\0${val}`);
+            if (list) for (const pi of list) if (pi !== i) candSet.add(pi);
+          }
+        }
+        const cands = [...candSet].filter(pi => FinReply.whenMatches(itemsOf(pi), r.when));
+        if (!cands.length) continue;
+
+        // Rank parents: fewest mismatches first; ties favor nearest preceding message (highest idx < i).
+        let best = null;
+        for (const pi of cands) {
+          const pItems = itemsOf(pi), diffs = [];
+          for (const [dstSpec, srcSpec] of r.valPairs) {
+            const cIt = childItems.find(it => FinReply.matchSpec(it, dstSpec));
+            const pIt = pItems.find(it => FinReply.matchSpec(it, srcSpec));
+            if (!cIt || !pIt) continue;
+            const cmp = compareField(dstSpec, cIt.value, pIt.value);
+            if (cmp.comparable && !cmp.equal) {
+              diffs.push({ dstSpec, srcSpec, cIt, cmp });
+            }
+          }
+          const precedes = pi < i ? 1 : 0;
+          const rankDist = pi < i ? pi : -pi;
+          if (!best
+            || diffs.length < best.diffs.length
+            || (diffs.length === best.diffs.length && precedes > best.precedes)
+            || (diffs.length === best.diffs.length && precedes === best.precedes && rankDist > best.rankDist)) {
+            best = { pi, diffs, precedes, rankDist };
+          }
+        }
+
+        if (best && best.diffs.length) {
+          for (const d of best.diffs) {
+            const key = d.dstSpec.split("/").pop();
+            const srcKey = d.srcSpec.split("/").pop();
+            pushUnique(chk, {
+              level: "warn",
+              line: d.cIt.line,
+              col: d.cIt.col,
+              ruleId: "fin.x-flow-value",
+              field: key,
+              msg: "Giá trị :{key}: ({value}) khác :{srcKey}: ({srcValue}) của điện #{n}",
+              params: { key, value: d.cmp.dstDisp, srcKey, srcValue: d.cmp.srcDisp, n: best.pi + 1 },
+            });
+          }
+        }
+      }
+    }
+    return chks;
+  }
+
+  return { apply, compareField, parseQty, parseSec, parse32A, validYmd };
 })();
 // Pure flow-to-Mermaid sequenceDiagram generator (no DOM): converts FinFlow reconciliation groups into Mermaid sequenceDiagram syntax.
 // FinFlowMermaid.render(groups, opts?) → { code, groupCount, stepCount, totalGroups, totalSteps, truncated, tooMany }.
@@ -6407,6 +7123,15 @@ const FinFlowMermaid = (() => {
         } else {
           lines.push(`    ${arrow}: ${label}`);
         }
+      }
+
+      const mismatches = (g.issues || []).filter(x => x.kind === "value-mismatch");
+      if (mismatches.length) {
+        const fields = [...new Set(mismatches.map(x => x.field || (x.ruleId === "fin.x-flow-rejected" ? "REJT" : "?")))].join(", ");
+        const noteTxt = li ? `≠ Mismatch: ${fields}` : `≠ Lệch giá trị: ${fields}`;
+        lines.push("    rect rgb(254, 243, 199)");
+        lines.push(`        Note over M,${vId}: ${escapeLabel(noteTxt)}`);
+        lines.push("    end");
       }
 
       if (g.missing && g.missing.length) {
@@ -6595,7 +7320,7 @@ const FinBatchCheck = (() => {
 
   return { check, apply };
 })();
-// Aggregates quantities (:36B:) and cash amounts (:19A: / :32A:) across filtered messages, skipping ACK and ACK-echoes to avoid double counting (pure, no DOM).
+// Aggregates quantities (:36B:) and cash amounts (:19A: / :32A:) grouped by MT (with 598 sub-code), skipping ACK/echoes and superseded MT518s (pure, no DOM).
 const FinTotals = (() => {
   const parseDec = s => {
     const n = Number(String(s || "").replace(",", "."));
@@ -6617,29 +7342,50 @@ const FinTotals = (() => {
     if (m.b2 && m.b2.mt === "900") return "debit";
     return "other";
   };
+  const mtKeyOf = m => {
+    const mt = m.b2 && m.b2.mt ? m.b2.mt : "";
+    if (mt === "598") {
+      const sub = field(m, "12");
+      const code = sub && sub.text ? sub.text.trim() : "";
+      if (code) return `598.${code}`;
+    }
+    return mt || "?";
+  };
 
   function compute(msgs, vis) {
-    const qty = new Map();
-    const cash = new Map();
-    let counted = 0, skippedEcho = 0;
-    const idxs = Array.isArray(vis) ? vis : (msgs || []).map((_, i) => i);
+    const rawIdxs = Array.isArray(vis) ? vis : (msgs || []).map((_, i) => i);
+    // Ascending index order ensures the latest MT518 revision wins even when the list is sorted differently.
+    const ordered = [...new Set(rawIdxs)].sort((a, b) => a - b);
+    const seen518 = new Map();
+    const dropIdxs = new Set();
+    let replaced = 0;
 
-    for (const i of idxs) {
+    for (const i of ordered) {
+      const m = msgs && msgs[i];
+      if (!m || m.kind === "ack" || m.ackIndex >= 0 || !m.b2 || m.b2.mt !== "518") continue;
+      const trrfF = field(m, "20C", "TRRF"), buseF = field(m, "22H", "BUSE"), fnF = field(m, "23G");
+      const trrf = trrfF && trrfF.text ? trrfF.text.trim() : "";
+      const buse = buseF && buseF.text ? buseF.text.trim().slice(0, 4) : "";
+      const fn = fnF && fnF.text ? fnF.text.trim().slice(0, 4) : "";
+      if (!trrf || !buse) continue;
+      const key = `${trrf}|${buse}`;
+      if (seen518.has(key)) { dropIdxs.add(seen518.get(key)); replaced++; }
+      if (fn === "CANC") { dropIdxs.add(i); seen518.delete(key); }
+      else seen518.set(key, i);
+    }
+
+    const groups = new Map();
+    let counted = 0, skippedEcho = 0;
+
+    for (const i of ordered) {
       const m = msgs && msgs[i];
       if (!m || m.kind === "ack") continue;
       if (m.ackIndex >= 0) { skippedEcho++; continue; }
+      if (dropIdxs.has(i)) continue;
 
-      let hit = false;
       const side = sideOf(m);
-
       const q = field(m, "36B");
-      if (q && q.subfields && q.subfields.length >= 2) {
-        const unit = q.subfields[0], num = parseDec(q.subfields[1]);
-        if (unit && Number.isFinite(num)) {
-          qty.set(unit, (qty.get(unit) || 0) + num);
-          hit = true;
-        }
-      }
+      const hasQty = q && q.subfields && q.subfields.length >= 2 && q.subfields[0] && Number.isFinite(parseDec(q.subfields[1]));
 
       const f19 = firstOf(m, [["19A", "SETT"], ["19A"]]);
       const m19 = f19 && f19.subfields && f19.subfields[0] ? /^N?([A-Z]{3})([\d,]+)$/.exec(f19.subfields[0]) : null;
@@ -6652,22 +7398,37 @@ const FinTotals = (() => {
           amt = parseDec(f32.subfields[f32.subfields.length - 1]);
         }
       }
-      if (ccy && Number.isFinite(amt)) {
-        let entry = cash.get(ccy);
-        if (!entry) { entry = { ccy, total: 0, buy: 0, sell: 0, credit: 0, debit: 0 }; cash.set(ccy, entry); }
+      const hasCash = ccy && Number.isFinite(amt);
+      if (!hasQty && !hasCash) continue;
+
+      const mt = mtKeyOf(m);
+      let g = groups.get(mt);
+      if (!g) { g = { mt, count: 0, qty: new Map(), cash: new Map() }; groups.set(mt, g); }
+      g.count++;
+      counted++;
+
+      if (hasQty) {
+        const unit = q.subfields[0], num = parseDec(q.subfields[1]);
+        g.qty.set(unit, (g.qty.get(unit) || 0) + num);
+      }
+      if (hasCash) {
+        let entry = g.cash.get(ccy);
+        if (!entry) { entry = { ccy, total: 0, buy: 0, sell: 0, credit: 0, debit: 0 }; g.cash.set(ccy, entry); }
         entry.total += amt;
         if (side in entry) entry[side] += amt;
-        hit = true;
       }
-      if (hit) counted++;
     }
 
-    return {
-      counted,
-      skippedEcho,
-      qty: [...qty.entries()].map(([unit, total]) => ({ unit, total })).sort((a, b) => a.unit.localeCompare(b.unit)),
-      cash: [...cash.values()].sort((a, b) => a.ccy.localeCompare(b.ccy)),
-    };
+    const byType = [...groups.values()]
+      .sort((a, b) => a.mt.localeCompare(b.mt))
+      .map(g => ({
+        mt: g.mt,
+        count: g.count,
+        qty: [...g.qty.entries()].map(([unit, total]) => ({ unit, total })).sort((a, b) => a.unit.localeCompare(b.unit)),
+        cash: [...g.cash.values()].sort((a, b) => a.ccy.localeCompare(b.ccy)),
+      }));
+
+    return { counted, skippedEcho, replaced, byType };
   }
 
   return { compute };
@@ -6733,7 +7494,9 @@ const BondSamples = (() => {
     ].join("\n"),
   });
 
-  return { chain, broken, diff };
+  const mismatch = () => chain().replace(":36B::ESTT//UNIT/10000", ":36B::ESTT//UNIT/5000");
+
+  return { chain, broken, mismatch, diff };
 })();
 // Carbon (VSDSVN03) demo files, hand-written from the catalog bodies; fake member VSDDEMXX, accounts DEM…, credit DEMC2601.
 const CarbonSamples = (() => {
@@ -6844,6 +7607,7 @@ const FinDemos = (() => {
   const list = {
     "bond-chain": { tab: "bond", name: "Bond — xác nhận giao dịch → ACK → thanh toán (518 · 598.222 · 544 · 546)", make: () => BondSamples.chain() },
     "bond-broken": { tab: "bond", name: "Bond — điện lỗi (block 1, 16R/16S, telex, NAK, điện tab khác)", make: () => BondSamples.broken() },
+    "bond-mismatch": { tab: "bond", mode: "reconcile", name: "Bond — lệch giá trị đối soát (544 sai số lượng so với 518)", make: () => BondSamples.mismatch() },
     "bond-diff": { tab: "bond", mode: "diff", name: "Bond — so sánh điện gửi đi ↔ bản echo VSD (598.222)", makePair: () => BondSamples.diff() },
     "carbon-chain": { tab: "carbon", name: "Carbon — mở tài khoản → ACK → xác nhận giao dịch → thanh toán (598.301 · 518 · 544)", make: () => CarbonSamples.chain() },
     "carbon-broken": { tab: "carbon", name: "Carbon — điện lỗi (Unicode thô, @, thiếu -}, điện tab khác)", make: () => CarbonSamples.broken() },
@@ -7011,6 +7775,7 @@ const FinRows = (() => {
     const result = (o.fix || (r => r))(FinBlocks.parse(raw), raw), msgs = result.messages;
     const chks = msgs.map(m => checkSafe(m, tab));
     if (typeof FinBatchCheck !== "undefined") FinBatchCheck.apply(msgs, chks);
+    if (typeof FinValueCheck !== "undefined") FinValueCheck.apply(msgs, chks);
     const chains = FinChain.link(msgs);
     const rows = msgs.map((m, i) => Object.assign(row(m, chks[i], o), { mine: mine(m, o.member, msgs), chain: chains.chainOf[i] }));
     return { result, msgs, chks, chains, rows };
@@ -7907,23 +8672,40 @@ const FinDetail = (() => {
 })();
 // Read-mode status bar, input message count, and filtered quantity/cash totals strip: built with DOM/textContent.
 const FinStatus = (() => {
+  function formatCash(c, num, withLabel) {
+    const detail = [];
+    if (c.buy) detail.push(`${T("Mua")} ${num(c.buy)}`);
+    if (c.sell) detail.push(`${T("Bán")} ${num(c.sell)}`);
+    if (c.credit) detail.push(`${T("Ghi có")} ${num(c.credit)}`);
+    if (c.debit) detail.push(`${T("Ghi nợ")} ${num(c.debit)}`);
+    return (withLabel ? `${T("Tiền")}: ` : "") + `${num(c.total)} ${c.ccy}` + (detail.length ? ` (${detail.join(" · ")})` : "");
+  }
+
   function renderTotals(a, vis) {
     const el = $("listTotals");
     if (!el || typeof FinTotals === "undefined") return;
     const t = FinTotals.compute(a.msgs, vis);
-    if (!t.qty.length && !t.cash.length) { el.hidden = true; el.textContent = ""; return; }
-    const num = I18n.num, parts = [];
-    if (t.qty.length) parts.push(T("SL") + ": " + t.qty.map(q => `${num(q.total)} ${q.unit}`).join(" · "));
-    for (const c of t.cash) {
-      const detail = [];
-      if (c.buy) detail.push(`${T("Mua")} ${num(c.buy)}`);
-      if (c.sell) detail.push(`${T("Bán")} ${num(c.sell)}`);
-      if (c.credit) detail.push(`${T("Ghi có")} ${num(c.credit)}`);
-      if (c.debit) detail.push(`${T("Ghi nợ")} ${num(c.debit)}`);
-      parts.push(`${T("Tiền")}: ${num(c.total)} ${c.ccy}` + (detail.length ? ` (${detail.join(" · ")})` : ""));
+    if (!t.byType.length) { el.hidden = true; el.textContent = ""; return; }
+    const num = I18n.num;
+    const skips = [];
+    if (t.skippedEcho) skips.push(T("bỏ qua {n} bản sao echo", { n: num(t.skippedEcho) }));
+    if (t.replaced) skips.push(T("bỏ qua {n} bản 518 đã bị thay/huỷ", { n: num(t.replaced) }));
+    const skip = skips.length ? ` · ${skips.join(" · ")}` : "";
+
+    if (t.byType.length === 1) {
+      const g = t.byType[0], parts = [];
+      if (g.qty.length) parts.push(T("SL") + ": " + g.qty.map(q => `${num(q.total)} ${q.unit}`).join(" · "));
+      for (const c of g.cash) parts.push(formatCash(c, num, true));
+      el.textContent = `${T("Tổng ({n} điện)", { n: num(t.counted) })} — ${parts.join(" | ")}${skip}`;
+    } else {
+      const groups = t.byType.map(g => {
+        const vals = [];
+        for (const q of g.qty) vals.push(`${T("SL")} ${num(q.total)} ${q.unit}`);
+        for (const c of g.cash) vals.push(formatCash(c, num, false));
+        return `${g.mt} (${num(g.count)}): ${vals.join(" · ")}`;
+      });
+      el.textContent = `${groups.join(" | ")}${skip}`;
     }
-    const skip = t.skippedEcho ? ` · ${T("bỏ qua {n} bản sao echo", { n: num(t.skippedEcho) })}` : "";
-    el.textContent = `${T("Tổng ({n} điện)", { n: num(t.counted) })} — ${parts.join(" | ")}${skip}`;
     el.title = el.textContent;
     el.hidden = false;
   }
@@ -8622,6 +9404,10 @@ const FinApp = (() => {
       return;
     }
     load(FinDemos.tab(key), FinDemos.text(key), { keep: true });
+    const targetMode = FinDemos.mode(key);
+    if (targetMode !== "read") {
+      if (modes.has(targetMode)) setMode(targetMode); else S.pending = { mode: targetMode, extra: null };
+    }
     note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
     PhoneLayout.show(1);
   }
@@ -10415,26 +11201,11 @@ const DiagramHandoff = (() => {
 
   return { MAX_URL, MERMAID_CFG, payload, href, controlsHtml, bind };
 })();
-// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV & Mermaid flow diagram respect "Che dữ liệu" + ⚙ member BIC.
-const FinReconcileMode = (() => {
+// Card HTML renderer for Reconcile mode (split from reconcile-mode-entry.js to keep files under ~200 lines).
+const FinReconcileCard = (() => {
   const esc = s => Dom.esc(s);
-  const PAGE = 200;
-  let el = null, tools = null, mounted = false, statusFilter = "all", q = "", selectedKey = "", limit = PAGE, lastTab = "";
-
-  const matchesQuery = g => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return true;
-    const hay = [g.key, ...(g.refs || []), g.label[0], g.label[1], ...g.steps.map(s => `${s.mt} ${s.nakCode} ${s.ref}`)].join(" ").toLowerCase();
-    return hay.includes(needle);
-  };
-
-  const diffPairOf = g => {
-    const nonAck = g.steps.filter(s => s.role !== "ack" && s.role !== "nak");
-    if (nonAck.length < 2) return null;
-    return [nonAck[0].index, nonAck[1].index];
-  };
-
   const langIdx = () => (I18n.lang === "en" ? 1 : 0);
+
   const typeLabel = id => {
     const t = id ? FinCatalog.type(id) : null;
     if (!t) return id || "?";
@@ -10442,7 +11213,7 @@ const FinReconcileMode = (() => {
     return `${mt} — ${t.name[langIdx()]}`;
   };
 
-  const statusText = s => (s === "ok" ? T("Đủ") : s === "missing" ? T("Chưa đủ") : T("Lỗi"));
+  const statusText = s => (s === "ok" ? T("Đủ") : s === "missing" ? T("Chưa đủ") : s === "mismatch" ? T("Lệch giá trị") : T("Lỗi"));
 
   function missingText(m, msgs, chks) {
     if (m.kind === "ack") {
@@ -10456,6 +11227,9 @@ const FinReconcileMode = (() => {
 
   // masked ⇒ drop the free-text 405 reason (gateway text may quote values), like the Mermaid export does.
   function issueText(x, masked) {
+    if (x.kind === "value-mismatch") {
+      return T(x.msg, x.params);
+    }
     if (x.kind === "nak") {
       const mean = x.meaning ? x.meaning[langIdx()] : "";
       const detail = [mean, masked ? "" : x.reason].filter(Boolean).join(" — ");
@@ -10479,6 +11253,61 @@ const FinReconcileMode = (() => {
     return T("Bấm để xem điện #{n}: {name}", { n: s.index + 1, name: base });
   }
 
+  function diffPairOf(g) {
+    const nonAck = g.steps.filter(s => s.role !== "ack" && s.role !== "nak");
+    if (nonAck.length < 2) return null;
+    return [nonAck[0].index, nonAck[1].index];
+  }
+
+  function render(g, msgs, chks, selectedKey) {
+    const badgeCls = g.status === "ok" ? "rc-ok" : g.status === "missing" ? "rc-missing" : g.status === "mismatch" ? "rc-mismatch" : "rc-error";
+    const badgeIcon = g.status === "ok" ? "✔" : g.status === "missing" ? "◔" : g.status === "mismatch" ? "≠" : "✖";
+    const stepsHtml = g.steps.map(s => {
+      const cls = ["rc-step", s.role === "nak" || s.errors ? "rc-s-err" : s.role === "ack" ? "rc-s-ack" : s.role === "echo" ? "rc-s-echo" : ""].filter(Boolean).join(" ");
+      return `<button type="button" class="${cls}" data-i="${s.index}" title="${esc(stepTitle(s))}">${esc(stepLabel(s))}</button>`;
+    }).join(`<span class="rc-arr" aria-hidden="true">→</span>`);
+
+    const notes = [];
+    for (const x of g.issues) {
+      const cls = x.kind === "value-mismatch" ? "rc-miss" : "rc-err";
+      const icon = x.kind === "value-mismatch" ? "≠" : "✖";
+      notes.push(`<li class="${cls}">${icon} ${esc(issueText(x, false))}</li>`);
+    }
+    for (const m of g.missing) notes.push(`<li class="rc-miss">◔ ${esc(missingText(m, msgs, chks))}</li>`);
+    const notesHtml = notes.length
+      ? `<ul class="rc-notes">${notes.join("")}</ul>`
+      : `<div class="rc-clean muted">${esc(T("Đầy đủ các bước đã biết trong dữ liệu đã nạp."))}</div>`;
+
+    const isSel = g.key === selectedKey;
+    const ackTxt = FinFlow.formatDuration(g.ackLatencySec);
+    const spanTxt = FinFlow.formatDuration(g.spanSec);
+    const latHtml = (ackTxt ? `<span class="rc-lat rc-lat-ack${g.ackLatencySec > 60 ? " lv-warn" : " muted"}" title="${esc(T("Thời gian Gửi → ACK/NAK"))}">⏱ ACK ${esc(ackTxt)}</span>` : "")
+      + (spanTxt ? `<span class="rc-lat rc-lat-span muted" title="${esc(T("Khoảng thời gian giữa bước đầu và bước cuối"))}">↔ ${esc(spanTxt)}</span>` : "");
+    const rejtTag = g.rejected ? `<span class="rc-rejt-tag">${esc(T("Bị từ chối"))}</span>` : "";
+    const pair = diffPairOf(g);
+    const diffBtn = pair ? `<button type="button" class="rc-diff-btn" data-diff="${pair[0]},${pair[1]}" title="${esc(T("So sánh 2 điện đầu tiên trong nhóm này"))}">⇄ ${esc(T("So sánh"))}</button>` : "";
+    return `<article class="rc-card ${badgeCls}${isSel ? " rc-sel" : ""}" data-k="${esc(g.key)}"><div class="rc-head">`
+      + `<button type="button" class="rc-pick" data-pick="${esc(g.key)}" aria-pressed="${isSel}" title="${esc(T("Chọn nhóm này cho sơ đồ luồng"))}">${isSel ? "●" : "○"}</button>`
+      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span>${rejtTag}<code class="rc-key">${esc(g.key)}</code>`
+      + `<span class="rc-name">${esc(g.label[langIdx()])}</span>${latHtml}${diffBtn}<span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
+      + `</div><div class="rc-steps">${stepsHtml}</div>${notesHtml}</article>`;
+  }
+
+  return { render, statusText, missingText, issueText, stepLabel };
+})();
+// Mode "🔁 Đối soát" (registerMode("reconcile"), ?mode=reconcile): reconciles already-loaded Read messages into transaction/request flows; clicking a message jumps to Read and selects it; CSV & Mermaid flow diagram respect "Che dữ liệu" + ⚙ member BIC.
+const FinReconcileMode = (() => {
+  const esc = s => Dom.esc(s);
+  const PAGE = 200;
+  let el = null, tools = null, mounted = false, statusFilter = "all", q = "", selectedKey = "", limit = PAGE, lastTab = "";
+
+  const matchesQuery = g => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return true;
+    const hay = [g.key, ...(g.refs || []), g.label[0], g.label[1], ...g.steps.map(s => `${s.mt} ${s.nakCode} ${s.ref}`)].join(" ").toLowerCase();
+    return hay.includes(needle);
+  };
+
   function jumpToMessage(index) { FinApp.setMode("read"); FinApp.select(index); PhoneLayout.show(2); }
 
   function exportCsv() {
@@ -10494,14 +11323,20 @@ const FinReconcileMode = (() => {
     const all = FinFlow.build(srcMsgs, { profile: st.tab, chks: srcChks, chains: srcChains });
     const list = all.filter(g => (statusFilter === "all" || g.status === statusFilter) && matchesQuery(g));
     if (!list.length) return FinApp.note(T("Không có nhóm nào khớp bộ lọc để xuất."), "bad");
-    const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Thời gian phản hồi"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lỗi / NAK")];
-    const body = list.map((g, idx) => [
-      idx + 1, FinLink.scrub(g.key), statusText(g.status), g.steps.length,
-      FinFlow.formatDuration(g.ackLatencySec !== null ? g.ackLatencySec : g.spanSec),
-      FinLink.scrub(g.steps.map(stepLabel).join(" -> ")),
-      FinLink.scrub(g.missing.map(m => missingText(m, srcMsgs, srcChks)).join("; ")),
-      FinLink.scrub(g.issues.map(x => issueText(x, isMasked)).join("; ")),
-    ]);
+    const head = ["#", T("Khoá nhóm"), T("Trạng thái"), T("Số điện"), T("Gửi → ACK/NAK"), T("Đầu → cuối nhóm"), T("Các điện trong luồng"), T("Chưa thấy trong dữ liệu đã nạp"), T("Lệch giá trị"), T("Lỗi / NAK")];
+    const body = list.map((g, idx) => {
+      const mismatches = g.issues.filter(x => x.kind === "value-mismatch");
+      const errs = g.issues.filter(x => x.kind !== "value-mismatch");
+      return [
+        idx + 1, FinLink.scrub(g.key), FinReconcileCard.statusText(g.status), g.steps.length,
+        FinFlow.formatDuration(g.ackLatencySec),
+        FinFlow.formatDuration(g.spanSec),
+        FinLink.scrub(g.steps.map(FinReconcileCard.stepLabel).join(" -> ")),
+        FinLink.scrub(g.missing.map(m => FinReconcileCard.missingText(m, srcMsgs, srcChks)).join("; ")),
+        FinLink.scrub(mismatches.map(x => FinReconcileCard.issueText(x, isMasked)).join("; ")),
+        FinLink.scrub(errs.map(x => FinReconcileCard.issueText(x, isMasked)).join("; ")),
+      ];
+    });
     const name = `fin-reconcile-${st.tab}${isMasked ? "-masked" : ""}.csv`;
     Dom.download(FinRows.csv(head, body), name, "text/csv;charset=utf-8");
     FinApp.note(T("Đã xuất {n} nhóm đối soát.", { n: I18n.num(list.length) }) + (isMasked ? " " + T("Dữ liệu đã che.") : ""), "good");
@@ -10512,34 +11347,6 @@ const FinReconcileMode = (() => {
     return `<div class="st-kpi st-click ${cls || ""}${on}" data-f="${filterKey}" tabindex="0" role="button" aria-pressed="${statusFilter === filterKey}">`
       + `<div class="st-kv">${esc(value)}</div><div class="st-kl">${esc(label)}</div>`
       + (sub ? `<div class="st-ks muted">${esc(sub)}</div>` : "") + `</div>`;
-  }
-
-  function renderCard(g, msgs, chks) {
-    const badgeCls = g.status === "ok" ? "rc-ok" : g.status === "missing" ? "rc-missing" : "rc-error";
-    const badgeIcon = g.status === "ok" ? "✔" : g.status === "missing" ? "◔" : "✖";
-    const stepsHtml = g.steps.map(s => {
-      const cls = ["rc-step", s.role === "nak" || s.errors ? "rc-s-err" : s.role === "ack" ? "rc-s-ack" : s.role === "echo" ? "rc-s-echo" : ""].filter(Boolean).join(" ");
-      return `<button type="button" class="${cls}" data-i="${s.index}" title="${esc(stepTitle(s))}">${esc(stepLabel(s))}</button>`;
-    }).join(`<span class="rc-arr" aria-hidden="true">→</span>`);
-
-    const notes = [];
-    for (const x of g.issues) notes.push(`<li class="rc-err">✖ ${esc(issueText(x, false))}</li>`);
-    for (const m of g.missing) notes.push(`<li class="rc-miss">◔ ${esc(missingText(m, msgs, chks))}</li>`);
-    const notesHtml = notes.length
-      ? `<ul class="rc-notes">${notes.join("")}</ul>`
-      : `<div class="rc-clean muted">${esc(T("Đầy đủ các bước đã biết trong dữ liệu đã nạp."))}</div>`;
-
-    const isSel = g.key === selectedKey;
-    const latSec = g.ackLatencySec !== null ? g.ackLatencySec : g.spanSec;
-    const latTxt = FinFlow.formatDuration(latSec);
-    const latHtml = latTxt ? `<span class="rc-lat${latSec > 60 ? " lv-warn" : " muted"}" title="${esc(g.ackLatencySec !== null ? T("Thời gian Gửi → ACK/NAK") : T("Khoảng thời gian giữa bước đầu và bước cuối"))}">⏱ ${esc(latTxt)}</span>` : "";
-    const pair = diffPairOf(g);
-    const diffBtn = pair ? `<button type="button" class="rc-diff-btn" data-diff="${pair[0]},${pair[1]}" title="${esc(T("So sánh 2 điện đầu tiên trong nhóm này"))}">⇄ ${esc(T("So sánh"))}</button>` : "";
-    return `<article class="rc-card ${badgeCls}${isSel ? " rc-sel" : ""}" data-k="${esc(g.key)}"><div class="rc-head">`
-      + `<button type="button" class="rc-pick" data-pick="${esc(g.key)}" aria-pressed="${isSel}" title="${esc(T("Chọn nhóm này cho sơ đồ luồng"))}">${isSel ? "●" : "○"}</button>`
-      + `<span class="rc-badge ${badgeCls}">${badgeIcon} ${esc(statusText(g.status))}</span><code class="rc-key">${esc(g.key)}</code>`
-      + `<span class="rc-name">${esc(g.label[langIdx()])}</span>${latHtml}${diffBtn}<span class="rc-cnt muted">${esc(T("{n} điện", { n: I18n.num(g.steps.length) }))}</span>`
-      + `</div><div class="rc-steps">${stepsHtml}</div>${notesHtml}</article>`;
   }
 
   function render() {
@@ -10579,11 +11386,12 @@ const FinReconcileMode = (() => {
       kpiCard("all", T("Tổng nhóm"), num(sum.total), FinTabs.label(st.tab), ""),
       kpiCard("ok", T("Đủ"), num(sum.ok), "", "st-ok"),
       kpiCard("missing", T("Chưa đủ"), num(sum.missing), T("chưa thấy trong dữ liệu đã nạp"), sum.missing ? "st-warn" : ""),
+      kpiCard("mismatch", T("Lệch giá trị"), num(sum.mismatch), "", sum.mismatch ? "st-mismatch" : ""),
       kpiCard("error", T("Lỗi / NAK"), num(sum.error), "", sum.error ? "st-bad" : ""),
     ];
 
     const listHtml = slice.length
-      ? slice.map(g => renderCard(g, msgs, st.chks)).join("")
+      ? slice.map(g => FinReconcileCard.render(g, msgs, st.chks, selectedKey)).join("")
       : `<div class="empty">${esc(T("Không có nhóm nào khớp bộ lọc."))}</div>`;
     const moreHtml = shown.length > slice.length
       ? `<div class="more"><button type="button" id="rcMore">${esc(T("Hiện thêm ({left} nhóm còn lại)", { left: num(shown.length - slice.length) }))}</button></div>`

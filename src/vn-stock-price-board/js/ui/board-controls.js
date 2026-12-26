@@ -189,6 +189,7 @@ const Controls = (() => {
     wire();
     MarketTabs.init();
     PersonalUI.init();
+    CalDlg.init();
     Portfolio.init();
     CompareUI.init();
     CorrelationUI.init();

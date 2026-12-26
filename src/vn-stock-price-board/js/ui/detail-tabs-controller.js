@@ -3,7 +3,7 @@ const DetailTabs = (() => {
   const TABS = [["overview", "Tổng quan"], ["valuation", "Định giá"], ["chart", "Kỹ thuật"], ["trades", "Khớp lệnh"], ["news", "Tin tức"], ["finance", "Tài chính"],
     ["events", "Sự kiện"], ["profile", "Hồ sơ"], ["recs", "Khuyến nghị"]];
   const IDS = new Set(TABS.map(x => x[0]));
-  const PANEL = { overview: "dRatios", valuation: "dValuation", chart: "dOutlook", news: "dNews", finance: "dFinance", events: "dEvents", profile: "dProfile", recs: "dRecs" };
+  const PANEL = { overview: "dRatios", valuation: "dValuation", chart: "dOutlook", trades: "dPutThrough", news: "dNews", finance: "dFinance", events: "dEvents", profile: "dProfile", recs: "dRecs" };
   let tab = IDS.has(Prefs.get("dtab")) ? Prefs.get("dtab") : "overview", sym = "", seq = 0, last = 0, quote = null, data = {}, loaded = {}, newsBusy = false;
   const req = {};
 
@@ -21,6 +21,7 @@ const DetailTabs = (() => {
     else if (k === "chart") el.innerHTML = OutlookView.html(d);
     else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
     else if (k === "valuation") { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + ValTab.html(d, last); PersonalUI.restoreDraft(keep); }
+    else if (k === "trades") el.innerHTML = PtView.symbolHtml(sym, d, quote);
     else if (k === "news") el.innerHTML = TabHtml.news(d.list, d.list.length < d.total);
     else if (k === "finance") el.innerHTML = FinView.html(d, lang);
     else if (k === "events") el.innerHTML = TabHtml.dividends(d.divs, last) + TabHtml.events(d.list);
@@ -32,6 +33,7 @@ const DetailTabs = (() => {
     overview: async s => { const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
     valuation: s => ValTab.load(s),
     chart: s => OutlookView.load(s),
+    trades: async s => Feed.isFuture(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
     news: async s => { const r = await Finfo.news(s, 1); return { list: r.data, total: r.total, page: 1 }; },
     finance: s => FinView.load(s),
     events: async s => { const [list, divs] = await Promise.all([Finfo.events(s, I18n.lang), Finfo.dividends(s).catch(() => [])]); return { list, divs }; },
@@ -97,9 +99,11 @@ const DetailTabs = (() => {
     $("dValuation").addEventListener("change", e => { const el = e.target.closest('input[data-act="dcf"]'); if (el && ValTab.edit(data.valuation, el)) render("valuation"); });
     $("dNews").addEventListener("click", e => { if (e.target.closest('[data-act="moreNews"]')) moreNews(); });
     $("dRecs").addEventListener("click", e => { const t = data.recs && data.recs.tech; if (t && t.bars && e.target.closest('[data-act="planBt"]')) PlanBacktestView.start(sym, SignalState.completed(t.bars, QuoteModel.vnDate(), Infinity), quote && quote.ex); });
+    $("dPutThrough").addEventListener("toggle", e => PtView.setOpen(e.target.open), true);
+    PtStore.onChange(() => { if (data.trades) render("trades"); });
     // Events come per locale → refetch; the rest only re-render from memory.
     I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (tab === "events") load("events"); });
   }
 
-  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; } }, get: () => tab, IDS };
+  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
 })();

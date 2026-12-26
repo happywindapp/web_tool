@@ -1,8 +1,20 @@
 // Tests for Group 1–4 enhancements: FinLogExtract, FinBatchCheck, FinReply.buildEdit, FinTotals, FinZip, FinFlow latency, FinQuery security/NAK stats, and FinComposeQa.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
 const zlib = require("node:zlib");
 const { FinBlocks, FinCatalog, FinValidate, FinCompose, FinComposeQa, FinReply, FinLogExtract, FinBatchCheck, FinTotals, FinZip, FinFlow, FinQuery } = require("./load-fin-workbench-modules.js");
+
+const sampleCtx = vm.createContext({});
+vm.runInContext(
+  fs.readFileSync(path.join(__dirname, "..", "js", "samples", "bond-samples.js"), "utf8") + ";\n"
+  + fs.readFileSync(path.join(__dirname, "..", "js", "samples", "ccp-samples.js"), "utf8") + ";\n"
+  + "globalThis.S = { BondSamples, CcpSamples };",
+  sampleCtx
+);
+const { BondSamples, CcpSamples } = sampleCtx.S;
 
 function makeZip(entries) {
   const locals = [], centrals = [];
@@ -101,7 +113,7 @@ test("FinReply.buildEdit: opens any non-ACK message in Compose and protects fore
   assert.equal(FinReply.buildEdit(FinBlocks.parse(FinCompose.compose("ccp.ack")).messages[0], { profileId: "ccp" }), null);
 });
 
-test("FinTotals: sums quantities and cash by currency/side and skips ACK echoes", () => {
+test("FinTotals: separates quantities and cash by MT (including 598 sub-code), skips ACK echoes, and keeps only latest live MT518", () => {
   const t518 = FinCatalog.type("bond.mt518.newm");
   const buseIdx = FinCatalog.fields(t518).findIndex(f => f.key === "22H::BUSE");
   const buy = FinCompose.compose("bond.mt518.newm");
@@ -112,11 +124,54 @@ test("FinTotals: sums quantities and cash by currency/side and skips ACK echoes"
   const totals = FinTotals.compute(msgs);
   assert.equal(totals.counted, 2);
   assert.equal(totals.skippedEcho, 1);
-  assert.equal(totals.qty.length, 1);
-  assert.equal(totals.cash.length, 1);
-  assert.equal(totals.cash[0].ccy, "VND");
-  assert.ok(totals.cash[0].buy > 0 && totals.cash[0].sell > 0);
-  assert.equal(totals.cash[0].total, totals.cash[0].buy + totals.cash[0].sell);
+  assert.equal(totals.replaced, 0);
+  assert.equal("qty" in totals, false);
+  assert.equal("cash" in totals, false);
+  assert.equal(totals.byType.length, 1);
+  assert.equal(totals.byType[0].mt, "518");
+  assert.equal(totals.byType[0].count, 2);
+  assert.equal(totals.byType[0].qty.length, 1);
+  assert.equal(totals.byType[0].cash.length, 1);
+  assert.equal(totals.byType[0].cash[0].ccy, "VND");
+  assert.ok(totals.byType[0].cash[0].buy > 0 && totals.byType[0].cash[0].sell > 0);
+  assert.equal(totals.byType[0].cash[0].total, totals.byType[0].cash[0].buy + totals.byType[0].cash[0].sell);
+
+  // bond-chain: 518, 544, 546 each 10,000 UNIT — never summed to 30,000.
+  const bondMsgs = FinBlocks.parse(BondSamples.chain()).messages;
+  const bondTotals = FinTotals.compute(bondMsgs);
+  assert.deepEqual(JSON.parse(JSON.stringify(bondTotals.byType.map(x => [x.mt, x.qty[0] && x.qty[0].total]))), [
+    ["518", 10000],
+    ["544", 10000],
+    ["546", 10000],
+  ]);
+
+  // ccp-chain: 598.903, 900, 910 separated by MT/sub-code.
+  const ccpMsgs = FinBlocks.parse(CcpSamples.chain()).messages;
+  const ccpTotals = FinTotals.compute(ccpMsgs);
+  assert.deepEqual(JSON.parse(JSON.stringify(ccpTotals.byType.map(x => [x.mt, x.cash[0] && x.cash[0].total]))), [
+    ["598.903", 500000000],
+    ["900", 200000000],
+    ["910", 500000000],
+  ]);
+
+  // MT518 orig + corr with same TRRF + BUSE ⇒ only corr counted, replaced = 1; orig + canc ⇒ 0 counted, replaced = 1.
+  const corr518 = FinCompose.compose("carbon.mt518.newm");
+  const tCorr518 = FinCatalog.type("carbon.mt518.corr");
+  const cQtyIdx = FinCatalog.fields(tCorr518).findIndex(f => f.key === "36B::CONF");
+  const cCashIdx = FinCatalog.fields(tCorr518).findIndex(f => f.key === "19A::SETT");
+  const corr2 = FinCompose.compose("carbon.mt518.corr", { values: { [cQtyIdx]: "UNIT/20000", [cCashIdx]: "VND2000000000" } });
+  const corrMsgs = FinBlocks.parse([corr518, corr2].join("\n")).messages;
+  const corrTotals = FinTotals.compute(corrMsgs);
+  assert.equal(corrTotals.replaced, 1);
+  assert.equal(corrTotals.counted, 1);
+  assert.equal(corrTotals.byType[0].qty[0].total, 20000);
+
+  const canc518 = FinCompose.compose("carbon.mt518.canc");
+  const cancMsgs = FinBlocks.parse([corr518, canc518].join("\n")).messages;
+  const cancTotals = FinTotals.compute(cancMsgs);
+  assert.equal(cancTotals.replaced, 1);
+  assert.equal(cancTotals.counted, 0);
+  assert.equal(cancTotals.byType.length, 0);
 });
 
 test("FinZip: extracts Store and Deflate .fin entries, ignores non-fin and __MACOSX", async () => {

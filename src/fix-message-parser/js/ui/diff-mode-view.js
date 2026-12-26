@@ -9,12 +9,25 @@ const FixDiffView = (() => {
     return ex.items.length ? FixCheck.analyse(ex.items[0], dict) : null;
   };
 
-  function msgOptions() {
-    const msgs = deps.msgs(), dict = deps.dict();
-    return `<option value="">${esc(T("Chọn từ dữ liệu đang mở…"))}</option>` + msgs.slice(0, 300).map((m, i) => {
-      const label = `#${i + 1} · 35=${m.type} ${FixDict.msgName(dict, m.type) || ""}${m.get("11") ? " · " + m.get("11") : ""}${m.get("55") ? " · " + m.get("55") : ""}`;
-      return `<option value="${i}">${esc(label)}</option>`;
-    }).join("");
+  function filterOptions(side, query) {
+    const dict = deps.dict(), q = query.trim().toLowerCase();
+    const options = [`<option value="">${esc(T("Chọn từ dữ liệu đang mở…"))}</option>`];
+    let count = 0;
+    deps.msgs().forEach((m, i) => {
+      if (!q && (Timeline.ADMIN.has(m.type) || m.type === "h" || m.type === "f")) return;
+      const label = [`#${i + 1}`, `35=${m.type} ${FixDict.msgName(dict, m.type) || ""}`, m.get("11"), m.get("55")].filter(Boolean).join(" · ");
+      if (q && !label.toLowerCase().includes(q) && !m.raw.toLowerCase().includes(q)) return;
+      if (++count <= 200) options.push(`<option value="${i}">${esc(label)}</option>`);
+    });
+    root.querySelector("#dfPick" + side).innerHTML = options.join("");
+    root.querySelector("#dfCount" + side).textContent = count > 200 ? T("Đang hiện 200/{n}, gõ thêm để lọc", { n: count }) : "";
+  }
+
+  function picker(side) {
+    return `<div class="pane"><div class="bar"><b>Message ${side}</b>` +
+      `<input type="search" id="dfFilter${side}" aria-label="${esc(T("Lọc message {side}", { side }))}" placeholder="${esc(T("Lọc message (kể cả phiên và broadcast)"))}">` +
+      `<small id="dfCount${side}" aria-live="polite"></small><select id="dfPick${side}" aria-label="Message ${side}"></select></div>` +
+      `<textarea id="df${side}" class="code" spellcheck="false" placeholder="${esc(side === "A" ? T("Dán message FIX A…") : T("Dán message FIX B…"))}">${esc(st[side.toLowerCase()])}</textarea></div>`;
   }
 
   function renderTable() {
@@ -57,7 +70,6 @@ const FixDiffView = (() => {
 
   function render() {
     if (!root) return;
-    const opts = msgOptions();
     root.innerHTML =
       `<div class="mode-bar">` +
         `<label class="chk"><input type="checkbox" id="dfTech" ${st.ignoreTech ? "checked" : ""}>${esc(T("Bỏ qua tag kỹ thuật (8/9/10/34/52/60/122/369/11/17)"))}</label>` +
@@ -68,11 +80,14 @@ const FixDiffView = (() => {
         `<span id="dfSum" class="df-sum"></span>` +
       `</div>` +
       `<div class="df-inputs">` +
-        `<div class="pane"><div class="bar"><b>Message A</b><select id="dfPickA">${opts}</select></div><textarea id="dfA" class="code" spellcheck="false" placeholder="${esc(T("Dán message FIX A…"))}">${esc(st.a)}</textarea></div>` +
-        `<div class="pane"><div class="bar"><b>Message B</b><select id="dfPickB">${opts}</select></div><textarea id="dfB" class="code" spellcheck="false" placeholder="${esc(T("Dán message FIX B…"))}">${esc(st.b)}</textarea></div>` +
+        picker("A") + picker("B") +
       `</div>` +
       `<div class="pane df-result"><div class="scroll" id="dfOut" data-i18n-skip></div></div>`;
 
+    for (const side of ["A", "B"]) {
+      filterOptions(side, "");
+      root.querySelector("#dfFilter" + side).oninput = e => filterOptions(side, e.target.value);
+    }
     const bindInput = (id, key) => {
       root.querySelector(id).addEventListener("input", Dom.debounce(e => { st[key] = e.target.value; renderTable(); }, 180));
     };

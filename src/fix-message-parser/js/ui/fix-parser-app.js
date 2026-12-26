@@ -4,11 +4,12 @@ const FixApp = (() => {
   let saved = null;
   const S = { msgs: [], dict: null, dialect: "fix44", chain: null, session: null, latency: null, vis: [], sel: -1, skipped: 0, us: "", venueId: "", sort: { col: "", dir: "" }, limit: Timeline.PAGE_SIZE };
 
+  const orders = () => S.orders ??= FixOrders.build({ ...S, copyOf: S.session.copyOf });
   const opts = () => Dom.readOpts();
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
   const ctx = () => ({
     dict: S.dict, tz: opts().tz, cols: cols(), layout: ColView.layout(), sort: S.sort, limit: S.limit,
-    deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.session ? S.session.byMsg : null,
+    copyOf: S.session?.copyOf, deltas: S.latency ? S.latency.deltas : [], sessionByMsg: S.session ? S.session.byMsg : null,
     inbound: m => !!S.us && m.get("49") !== S.us,
   });
   const venueName = () => S.venueId || T("Server Sàn");
@@ -22,7 +23,8 @@ const FixApp = (() => {
     S.skipped = ex.skipped;
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);
-    S.latency = FixSession.latencies(S.msgs, S.chain);
+    S.latency = FixSession.latencies(S.msgs, S.chain, S.dict, S.session.copyOf);
+    S.orders = null;
     S.limit = Timeline.PAGE_SIZE;
     Notes.bind(S.msgs);
     const out = S.msgs.find(m => /\b(OUT|outgoing|sent)\b|->|>>/i.test(m.prefix));
@@ -36,6 +38,7 @@ const FixApp = (() => {
     refresh();
     FinHandoff.render($("banner"), text);
     FixPanels.renderJsonBanner($("banner"), text, unwrapJson);
+    if (FixModes.current() === "orders") FixOrdersView.render();
     if (FixModes.current() === "stats") FixStatsView.render();
   }
 
@@ -53,8 +56,8 @@ const FixApp = (() => {
     S.vis = Timeline.visible(S.msgs, { ...o, only: members }, c);
     if (!S.vis.includes(S.sel)) S.sel = S.vis.length ? S.vis[0] : -1;
     Timeline.render($("grid"), S.msgs, S.vis, S.sel, c);
-    FixPanels.renderLifecycle($("lcCard"), S.msgs, members, c);
-    FixPanels.renderTotals($("totalsBar"), S.msgs, S.vis, S.session, () => FixModes.set("stats"));
+    FixPanels.renderLifecycle($("lcCard"), S.msgs, members, c, members && orders());
+    FixPanels.renderTotals($("totalsBar"), S.msgs, S.vis, S.session, S.dict, () => FixModes.set("stats"));
     InputView.mark(S.sel);
     $("count").textContent = T("{shown}/{total} message", { shown: I18n.num(S.vis.length), total: I18n.num(S.msgs.length) });
     const chip = $("chainChip"), text = ChainPick.chip();
@@ -127,34 +130,12 @@ const FixApp = (() => {
     LinkIO.note(await Dom.copy(text) ? T("✔ Đã chép.") : T("✖ Trình duyệt chặn sao chép."), "good");
   }
 
-  function transform(fn, emptyMsg, okMsg) {
-    const r = fn($("src").value);
-    if (!r.count && !r.moved) return LinkIO.note(emptyMsg);
-    LinkIO.keep();
-    open({ ...snapshot(), text: r.text });
-    LinkIO.note(typeof okMsg === "function" ? okMsg(r) : okMsg, "good");
-  }
-  const unwrapJson = () => transform(t => FixLog.unwrapJsonLogs(t), "", r => T("✔ Đã rút gọn {n} dòng log JSON.", { n: I18n.num(r.count) }));
-  const mergeByTime = () => transform(t => FixArchive.sortBySendingTime(t), T("Các message đã đúng thứ tự thời gian SendingTime (52)."), T("✔ Đã gộp & sắp xếp message theo SendingTime (52)."));
-  const fixAll910 = () => transform(t => FixCodec.rebuildAll(t, FixLog.extract(t).items), T("Không có message nào sai BodyLength (9) hoặc CheckSum (10)."), r => T("✔ Đã tính lại 9/10 cho {n} message.", { n: I18n.num(r.count) }));
-
   const snapshot = () => ({ text: $("src").value, opts: opts(), sel: S.sel, chain: ChainPick.save(), notes: Notes.all(), ...ColView.get() });
+  const { bind: bindInput, mask, unwrapJson } = InputActions({ S, snapshot, open, refresh });
   function open(p) {
     Dom.writeOpts(p.opts); Notes.load(p.notes); ColView.set(p);
     $("src").value = p.text; ChainPick.load(p.chain); parse(true);
     if (Number.isInteger(p.sel) && S.vis.includes(p.sel)) revealIndex(p.sel);
-  }
-
-  async function readFiles(files) {
-    if (!files || !files.length) return;
-    try {
-      const r = await FixArchive.readFiles(files);
-      if (!r.fileCount) return LinkIO.note(T("✖ Không tìm thấy file log FIX hợp lệ nào."), "bad");
-      LinkIO.keep(); open({ text: r.text, opts: {}, chain: null });
-      const extra = r.truncated ? " " + T("(đã dừng ở giới hạn dung lượng)") : "";
-      LinkIO.note(r.fileCount === 1 ? T("Đã mở {name}", { name: files[0].name }) + extra
-        : T("✔ Đã mở {n} file — bấm “⇅ Gộp giờ” nếu cần sắp xếp theo SendingTime (52).", { n: I18n.num(r.fileCount) }) + extra, "good");
-    } catch (e) { LinkIO.note(T("✖ Không đọc được file: {msg}", { msg: e.message }), "bad"); }
   }
 
   function toggleSort(col) {
@@ -200,22 +181,9 @@ const FixApp = (() => {
     $("toggleIn").onclick = () => { const c = document.querySelector(".left").classList.toggle("collapsed"); $("toggleIn").textContent = c ? "▾" : "▴"; };
     const viewPref = (id, el, cls, def = false) => { const f = () => { el.classList.toggle(cls, $(id).checked); Store.set(id, $(id).checked); }; $(id).checked = Store.get(id, def) === true; f(); $(id).onchange = f; };
     viewPref("cols3", document.querySelector(".work"), "c3"); viewPref("wrap", document.body, "wrap", true);
-    $("mergeTime").onclick = mergeByTime; $("fixAll910").onclick = fixAll910;
-    $("file").onchange = e => { if (e.target.files?.length) readFiles(e.target.files); e.target.value = ""; };
     $("clear").onclick = () => { LinkIO.keep(); saved.forget(); open({ text: "", opts: { q: "" }, chain: null }); };
     $("csv").onclick = () => Dom.download(Timeline.csv(S.msgs, S.vis, ctx()), "fix-messages.csv", "text/csv;charset=utf-8");
     $("json").onclick = () => Dom.download(JSON.stringify(S.vis.map(i => Detail.json(S.msgs[i], S.dict, opts().tz, Notes.get(i))), null, 2), "fix-messages.json", "application/json");
-    const body = document.body;
-    body.addEventListener("dragover", e => { e.preventDefault(); body.classList.add("drop"); });
-    body.addEventListener("dragleave", e => { if (!e.relatedTarget) body.classList.remove("drop"); });
-    body.addEventListener("drop", e => { e.preventDefault(); body.classList.remove("drop"); if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
-  }
-
-  function mask(cats, extra) {
-    const r = FixMask.apply($("src").value, FixLog.extract($("src").value).items, S.dialect, cats, extra);
-    if (!r.count) return LinkIO.note(T("Không có giá trị nhạy cảm nào để che."));
-    LinkIO.keep(); const notes = Notes.byIndex(); open({ ...snapshot(), text: r.text }); Notes.setByIndex(notes); refresh();
-    LinkIO.note(T("✔ Đã che {n} giá trị (tính lại 9/10 cho message hợp lệ).", { n: r.count }), "good");
   }
 
   const suggestName = () => { const m = S.msgs.find(x => x.get("55")) || S.msgs[0]; return [m && m.get("55"), m && (m.get("52") || "").slice(0, 8), dictLabel()].filter(Boolean).join(" · "); };
@@ -239,9 +207,9 @@ const FixApp = (() => {
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
     InputView.init((mi, fi) => { const m = S.msgs[mi], f = m && m.fields[fi]; return f && f.tag !== null ? TagInfo.tooltip(S.dict, m, f, opts().tz) : ""; });
-    FixModes.init({ msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
+    FixModes.init({ orders, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
     saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
-    bind(); LinkIO.init({ snapshot, open });
+    bindInput(); bind(); LinkIO.init({ snapshot, open });
     const reqMode = new URLSearchParams(location.search).get("mode");
     if (reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
   }

@@ -1,6 +1,6 @@
-// Mode router for Read / Diff / Compose / Stats / Reference views and their callbacks back into Read mode.
+// Mode router for Read / Orders / Diff / Compose / Stats / Reference views and their callbacks back into Read mode.
 const FixModes = (() => {
-  const MODES = ["read", "diff", "compose", "stats", "ref"];
+  const MODES = ["read", "orders", "diff", "compose", "stats", "ref"];
   let current = "read", app = null;
 
   function set(m) {
@@ -11,15 +11,26 @@ const FixModes = (() => {
     const isRead = m === "read";
     $("modeRead").hidden = !isRead;
     $("readSwitch").hidden = !isRead;
+    $("modeOrders").hidden = m !== "orders";
     $("modeDiff").hidden = m !== "diff";
     $("modeCompose").hidden = m !== "compose";
     $("modeStats").hidden = m !== "stats";
     $("modeRef").hidden = m !== "ref";
     document.body.classList.toggle("alt-mode", !isRead);
-    if (m === "diff") FixDiffView.render();
+    if (m === "orders") FixOrdersView.render();
+    else if (m === "diff") FixDiffView.render();
     else if (m === "compose") FixComposeView.render();
     else if (m === "stats") FixStatsView.render();
     else if (m === "ref") FixRefView.render();
+  }
+
+  function jumpChain(root) {
+    Dom.writeOpts({ q: "", type: "", onlyNotes: false, onlyBad: false, hideAdmin: false, hideBc: false });
+    ColView.set({ filters: [], layout: ColView.layout() });
+    ChainPick.choose("c:" + root);
+    set("read");
+    app.refresh();
+    PhoneLayout.show(1);
   }
 
   function init(deps) {
@@ -27,6 +38,7 @@ const FixModes = (() => {
     $("modeSeg").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) set(b.dataset.mode); });
     $("modeSel").onchange = e => set(e.target.value);
 
+    FixOrdersView.init($("modeOrders"), { ...app, jumpChain, stats: () => set("stats") });
     FixDiffView.init($("modeDiff"), { msgs: app.msgs, dict: app.dict, tz: app.tz });
     FixComposeView.init($("modeCompose"), {
       dict: app.dict,

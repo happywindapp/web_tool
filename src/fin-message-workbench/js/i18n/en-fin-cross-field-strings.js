@@ -6,4 +6,6 @@ I18n.add({
   "MT{mt} phải có bên {want} trong sequence SETPRTY": "MT{mt} requires {want} in sequence SETPRTY",
   "Mã ISIN {code} trong :35B: sai chữ số kiểm tra (ISO 6166)": "ISIN {code} in :35B: has an invalid check digit (ISO 6166)",
   "Mã LEI {code} trong :{key}: sai mã kiểm tra mod-97 (ISO 17442)": "LEI {code} in :{key}: fails the mod-97 check (ISO 17442)",
+  "Ngày thanh toán :{key}: ({date}) rơi vào cuối tuần": "Settlement date :{key}: ({date}) falls on a weekend",
+  "Ngày thanh toán :{key}: ({date}) rơi vào ngày nghỉ sàn": "Settlement date :{key}: ({date}) falls on an exchange holiday",
 });

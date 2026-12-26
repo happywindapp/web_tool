@@ -24,6 +24,10 @@ const Ledger = (() => {
     const out = { id: typeof r.id === "string" && ID.test(r.id) ? r.id : newId(), sym: r.sym, date, type: r.type, qty, price: round6(price), fee, tax };
     if (typeof r.note === "string" && r.note) out.note = r.note.slice(0, NOTE_MAX);
     if (typeof r.eventId === "string" && /^[\w.-]{1,40}$/.test(r.eventId)) out.eventId = r.eventId;
+    // eventSig: what the event said when it was applied; wait: shares not in the account yet; since: earlier events are already inside this balance.
+    if (out.eventId && typeof r.eventSig === "string" && /^[\w.|-]{1,80}$/.test(r.eventSig)) out.eventSig = r.eventSig;
+    if (r.wait === true && (r.type === "DIV_STOCK" || r.type === "RIGHTS")) out.wait = true;
+    if (r.type === "OPEN" && !date && typeof r.since === "string" && isDate(r.since)) out.since = r.since;
     return out;
   }
 
@@ -66,6 +70,13 @@ const Ledger = (() => {
     return out;
   }
 
+  // Dividend / bonus shares already received and unsold at the end of a day, or just before row `id` of that day; they count as sold before the bought ones.
+  function bonusLeft(entries, sym, day, id = "") {
+    let left = 0;
+    for (const e of ordered(entries.filter(x => x.sym === sym && x.date <= day && !x.wait && (x.id !== id || x.date === day)))) if (e.id === id) break; else left = e.type === "DIV_STOCK" ? left + e.qty : e.type === "SELL" ? Math.max(0, left - e.qty) : left;
+    return left;
+  }
+
   // Oversold entries that an edit would introduce ([] = the edit is safe).
   function newErrors(before, after) {
     const list = es => Object.entries(replay(es)).flatMap(([sym, s]) => s.errors.map(x => ({ sym, ...x })));
@@ -73,5 +84,5 @@ const Ledger = (() => {
     return list(after).filter(x => !old.has(x.id));
   }
 
-  return { TYPES, MAX, newId, clean, replay, newErrors };
+  return { TYPES, MAX, newId, clean, replay, bonusLeft, newErrors };
 })();

@@ -1,0 +1,10 @@
+  /* 📅 event calendar dialog and the VNINDEX valuation block. */
+  .cal-chips { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:calc(12.5px * var(--ui-k, 1)); }
+  .cal-table th button { padding:0; border:0; background:none; color:inherit; font:inherit; white-space:nowrap; }
+  .cal-table td { white-space:nowrap; } .cal-table td.cal-ev { min-width:200px; white-space:normal; }
+  .ixv-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap:8px; padding:4px 8px; }
+  .ixv { min-width:0; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
+  .ixv-top > b { font-size:calc(15px * var(--ui-k, 1)); } .ixv p { margin:4px 0 0; }
+  .ixv-kv { display:flex; flex-wrap:wrap; gap:2px 12px; } .ixv-kv i { color:var(--muted); font-style:normal; }
+  .market p.bad { color:var(--bad); }
+  @media (max-width: 640px) { .cal-table th button { min-height:36px; } .cal-chips .chk { min-height:32px; } }

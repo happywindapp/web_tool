@@ -130,6 +130,10 @@ const FinApp = (() => {
       return;
     }
     load(FinDemos.tab(key), FinDemos.text(key), { keep: true });
+    const targetMode = FinDemos.mode(key);
+    if (targetMode !== "read") {
+      if (modes.has(targetMode)) setMode(targetMode); else S.pending = { mode: targetMode, extra: null };
+    }
     note(T("Đã nạp mẫu: {name}", { name: T(FinDemos.name(key)) }));
     PhoneLayout.show(1);
   }

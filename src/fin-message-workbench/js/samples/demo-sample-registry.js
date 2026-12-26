@@ -3,6 +3,7 @@ const FinDemos = (() => {
   const list = {
     "bond-chain": { tab: "bond", name: "Bond — xác nhận giao dịch → ACK → thanh toán (518 · 598.222 · 544 · 546)", make: () => BondSamples.chain() },
     "bond-broken": { tab: "bond", name: "Bond — điện lỗi (block 1, 16R/16S, telex, NAK, điện tab khác)", make: () => BondSamples.broken() },
+    "bond-mismatch": { tab: "bond", mode: "reconcile", name: "Bond — lệch giá trị đối soát (544 sai số lượng so với 518)", make: () => BondSamples.mismatch() },
     "bond-diff": { tab: "bond", mode: "diff", name: "Bond — so sánh điện gửi đi ↔ bản echo VSD (598.222)", makePair: () => BondSamples.diff() },
     "carbon-chain": { tab: "carbon", name: "Carbon — mở tài khoản → ACK → xác nhận giao dịch → thanh toán (598.301 · 518 · 544)", make: () => CarbonSamples.chain() },
     "carbon-broken": { tab: "carbon", name: "Carbon — điện lỗi (Unicode thô, @, thiếu -}, điện tab khác)", make: () => CarbonSamples.broken() },

@@ -55,10 +55,24 @@ const Finfo = (() => {
   // Cash dividends (đ/share per payment) — Vietnamese locale carries the numbers regardless of UI language.
   const dividends = sym => get(`events?q=code:${q(sym)}~locale:VN~type:DIVIDEND&size=100&sort=effectiveDate:desc&fields=dividend,divYear,divPeriod,effectiveDate,ratio`).then(r => r.data);
 
+  // Dividends, bonus shares and rights issues of the given tickers since an ex-date, future ones included.
+  const rights = (codes, since) => whole(`events?q=code:${codes.map(q).join(",")}~effectiveDate:gte:${since}~locale:VN~type:DIVIDEND,STOCKDIV,KINDDIV,ISSUE&size=9000&fields=id,code,type,effectiveDate,actualDate,registerEndDate,dividend,ratio,price,divYear,divPeriod,note`, "rights");
+
+  // Every event of the whole market with an effective date in [from, to]; locale "VN" | "EN_GB". → { data, total } (total > data.length = cut off).
+  const eventsBetween = (from, to, locale) => get(`events?q=effectiveDate:gte:${from}~effectiveDate:lte:${to}~locale:${locale}&size=5000&fields=id,code,type,typeDesc,note,dividend,effectiveDate,actualDate,registerEndDate`);
+
+  // Put-through and matched value: every ticker of one day, or the last n sessions of one ticker.
+  const PT = "&fields=code,date,floor,basicPrice,ceilingPrice,floorPrice,nmValue,ptVolume,ptValue";
+  const putThroughDay = date => whole(`stock_prices?q=date:${date}&size=5000${PT}`, "put-through day");
+  const putThroughHistory = (sym, n = 60) => get(`stock_prices?q=code:${q(sym)}&size=${n}&sort=date:desc${PT}`).then(r => r.data);
+
+  // Net profit of the parent company (item 23000) of every ticker for the given quarter ends.
+  const quarterProfit = (...ends) => whole(`financial_statements?q=reportType:QUARTER~itemCode:23000~fiscalDate:${ends.join(",")}&size=9000&fields=code,numericValue,fiscalDate,createdDate,modifiedDate`, "quarter profit");
+
   // ICB sectors of one level (1: 10 industries · 2: 19 supersectors · 3: 42 sectors), each with its ticker list.
   const industries = level => get(`industry_classification?q=industryLevel:${level}&size=500&fields=industryCode,vietnameseName,englishName,codeList,higherLevelCode`).then(r => r.data);
   // Latest ratios of many tickers in one call (≤ ~100 codes keeps the URL short and the reply fast).
   const ratiosBulk = (codes, ratioCodes) => get(`ratios/latest?filter=ratioCode:${ratioCodes.join(",")}&where=code:${codes.map(q).join(",")}&order=reportDate&size=1000&fields=code,ratioCode,value`).then(r => r.data);
 
-  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, industries, ratiosBulk };
+  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, industries, ratiosBulk };
 })();
