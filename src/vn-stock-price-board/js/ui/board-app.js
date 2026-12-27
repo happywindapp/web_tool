@@ -1,21 +1,22 @@
 // App state + polling loop: resolve the tab's symbols, poll quotes + indices, feed the views, load trades for the selected symbol.
 const Board = (() => {
   const TABS = [
-    { id: "watch", label: "★ Danh mục" }, { id: "market", label: "Thị trường" }, { id: "screener", label: "Bộ lọc" }, { id: "flows", label: "Dòng tiền" }, { id: "earnings", label: "Mùa BCTC" }, { id: "strength", label: "Sức mạnh" }, { id: "VN30" }, { id: "VN100" }, { id: "hose", label: "HOSE" }, { id: "hnx", label: "HNX" },
-    { id: "HNX30" }, { id: "upcom", label: "UPCOM" }, { id: "ETF" }, { id: "CW", label: "Chứng quyền" }, { id: "PS", label: "Phái sinh" },
+    { id: "watch", label: "★ Danh mục" }, { id: "market", label: "Thị trường" }, { id: "screener", label: "Bộ lọc" }, { id: "flows", label: "Dòng tiền" }, { id: "earnings", label: "Mùa BCTC" }, { id: "strength", label: "Sức mạnh" }, { id: "VN30" }, { id: "VN100" }, { id: "hose", label: "HOSE" },
+    { id: "upcom", label: "UPCOM" }, { id: "ETF" }, { id: "BOND", label: "Trái phiếu" }, { id: "CW", label: "Chứng quyền" }, { id: "PS", label: "Phái sinh" },
   ];
   const MORE = ["VNMID", "VNSML", "VNDIAMOND", "VNFINLEAD", "VNX50"];
   const TAB_IDS = new Set([...TABS.map(t => t.id), ...MORE]);
-  const validTab = t => TAB_IDS.has(t) || /^icb:\d{4}$/.test(t);
-  // Both baskets lose their meaning once no share is listed on HNX any more.
-  const HNX_TABS = new Set(["hnx", "HNX30"]), gone = t => HNX_TABS.has(t) && !Universe.floors().includes("HNX");
+  const validTab = t => TAB_IDS.has(t) || GONE.has(t) || /^icb:\d{4}$/.test(t);
+  // Old links and saved tabs: HNX shares moved to HOSE on 2026-12-28.
+  const GONE = new Set(["hnx", "HNX30"]);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
-  // Futures / CW tabs add their own columns; the object is reused so the table only rebuilds when options change.
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
+  // Futures / CW / bond tabs add their own columns; the object is reused so the table only rebuilds when options change.
   const viewOpts = () => {
     if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
     if (S.tab === "CW") return cwOpts.base === opts ? cwOpts.o : (cwOpts = { base: opts, o: { ...opts, cw: true } }).o;
+    if (S.tab === "BOND") return bondOpts.base === opts ? bondOpts.o : (bondOpts = { base: opts, o: { ...opts, bond: true } }).o;
     return opts;
   };
 
@@ -26,22 +27,24 @@ const Board = (() => {
     if (tab.startsWith("icb:")) return Market.sectorCodes(tab.slice(4));
     if (lists.has(tab)) return lists.get(tab);
     let syms;
-    if (tab === "ETF" || tab === "CW" || tab === "PS") {
+    if (tab === "ETF" || tab === "CW" || tab === "PS" || tab === "BOND") {
       if (Universe.stale()) await Universe.load().catch(e => { if (!Universe.ready()) throw e; });
-      syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : "W");
+      syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : tab === "BOND" ? "T" : "W");
       // The directory keeps expired warrants → keep only those still trading, and record their underlyings for live CW metrics.
       if (tab === "CW") {
         const today = QuoteModel.vnDate(), qs = (await Feed.quotes(syms)).filter(q => q.cw && q.cw.lastTrade >= today);
         cwUnderlyings = [...new Set(qs.map(q => q.cw.underlying).filter(WatchParse.isSymbol))];
         syms = qs.map(q => q.sym).sort();
       }
+      // Of ~390 bonds in the directory only those still trading have a quote.
+      if (tab === "BOND") syms = (await Feed.quotes(syms.filter(Feed.isBond))).filter(q => q.bond).map(q => q.sym).sort();
     } else syms = await Feed.list(tab);
     if (syms.length) lists.set(tab, syms);
     return syms;
   }
 
   async function setTab(tab) {
-    if (gone(tab)) { tab = "hose"; Controls.say("muted", "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE."); }
+    if (GONE.has(tab)) { tab = "hose"; Controls.say("muted", "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE."); }
     S.tab = validTab(tab) ? tab : "watch";
     Prefs.set("tab", S.tab);
     const gen = ++S.gen;
@@ -96,6 +99,7 @@ const Board = (() => {
         }
         if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, qMap.get(q.cw.underlying), todayIso);
       }
+      BondInfo.decorate(qs);
       Object.assign(S, { quotes: qMap, at: new Date(), error: false, loading: false });
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
       IndexStrip.render(idx, { tab: S.tab, quotes: S.syms.map(s => qMap.get(s)).filter(Boolean) });
@@ -144,6 +148,8 @@ const Board = (() => {
       if (cwFilter.und) all = all.filter(q => q.cw?.underlying === cwFilter.und);
       if (cwFilter.iss) all = all.filter(q => q.cw?.issuer === cwFilter.iss);
     }
+    // Most bonds have no trade for days: the active ones first unless the viewer sorts.
+    if (S.tab === "BOND") all.sort((a, b) => b.val - a.val || a.sym.localeCompare(b.sym));
     const toks = filterText.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
     return toks.length ? all.filter(q => toks.some(t => q.sym.startsWith(t))) : all;
   }
@@ -198,7 +204,7 @@ const Board = (() => {
     const q = S.quotes.get(S.sel) || S.selQuote;
     if (q) S.selQuote = q;
     const t = S.trades && S.trades.sym === S.sel ? S.trades : null;
-    DetailView.render({ q, name: q ? Universe.name(q.sym, I18n.lang) : "", watched: !!q && Watch.has(q.sym), unit: q && q.fut ? "" : opts.unit,
+    DetailView.render({ q, name: q ? Universe.name(q.sym, I18n.lang) : "", watched: !!q && Watch.has(q.sym), unit: q && QuoteModel.lotOf(q) === 1 ? "" : opts.unit,
       trades: t && t.list, tradeState: t ? t.state : "loading" });
   }
 
@@ -273,6 +279,7 @@ const Board = (() => {
   const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, chart: ChartCtl.get(), dtab: DetailTabs.get(), fin: FinView.get() });
 
   Watch.onChange(onWatchChange);
+  BondInfo.onChange(() => { BondInfo.decorate([...new Set([...S.quotes.values(), S.selQuote])]); draw(); });
   // The first alert starts the 60 s check while the refresh is paused.
   Alerts.onChange(() => { if (opts.rate === "off") { schedule(); Controls.status(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && opts.rate !== "off" && !(S.loading && !S.syms.length)) tick(); else schedule(); });
@@ -283,7 +290,7 @@ const Board = (() => {
     if (!S.quotes.has(sym)) {
       try {
         const [q] = await Feed.quotes([sym]);
-        if (q) { S.quotes.set(q.sym, q); S.selQuote = q; }
+        if (q) { BondInfo.decorate([q]); S.quotes.set(q.sym, q); S.selQuote = q; }
       } catch (e) { console.warn("Board.selectAny - fetch quote fail", sym, e); }
     }
     select(sym, true);
@@ -297,5 +304,5 @@ const Board = (() => {
     draw(true);
   }
 
-  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, schedule, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
+  return { TABS, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, schedule, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();

@@ -35,7 +35,7 @@ const CorrelationUI = (() => {
   }
 
   async function open() {
-    const syms = Watch.all().filter(s => !Feed.isFuture(s)).slice(0, MAX), my = ++seq;
+    const syms = Watch.all().filter(s => !Feed.isFuture(s) && !Feed.isBond(s)).slice(0, MAX), my = ++seq;
     if (syms.length < 2) { show(`<p class="muted pad">${e(T("Cần ít nhất 2 mã trong ★ Danh mục để tính tương quan."))}</p>`); return; }
     show(`<p class="muted pad">${e(T("Đang tải giá {n} mã…", { n: syms.length + 1 }))}</p>`);
     const days = PERIODS.find(p => p[0] === period)[1], now = Math.floor(Date.now() / 1000), all = [BENCH, ...syms], bars = new Map();

@@ -1,6 +1,6 @@
 // Pure: loaded market data → recap blocks [{ id, title, note, state, lines: [{ label, items: [{ text, tone }] } | { warn }] }]; the screen, the copied text and the printed page all render these blocks.
 const Recap = (() => {
-  const TOP = 5, SECTORS = 3, INDICES = ["VNINDEX", "VN30", "HNX", "UPCOM"];
+  const TOP = 5, SECTORS = 3, INDICES = ["VNINDEX", "VN30", "UPCOM"];
   const dmy = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, dm = d => dmy(d).slice(0, 5);
   const plain = text => ({ text, tone: "" }), signed = (text, v) => ({ text, tone: v > 0 ? "up" : v < 0 ? "down" : "ref" });
   const bn = (v, d = 1) => T("{v} tỷ", { v: Fmt.en(v / 1e9, d) }), signedBn = v => T("{v} tỷ", { v: Fmt.signed(v / 1e9, 1) });
@@ -22,7 +22,7 @@ const Recap = (() => {
   // undefined = still loading, null = failed.
   function indices(d) {
     if (!d.idx) return { lines: d.idx === null ? [failed(T("chỉ số"))] : [] };
-    const lines = INDICES.filter(n => n !== "HNX" || d.hasHnx).map(n => {
+    const lines = INDICES.map(n => {
       const x = d.idx.find(i => i.name === n);
       if (!x || !(x.value > 0) || !(x.valueMil > 0)) return { label: n, items: [plain(T("chưa có số của phiên"))] };
       return { label: n, items: [signed(`${Fmt.en(x.value, 2)}  ${Fmt.signed(x.chg)} (${pct(x.pct)})`, x.chg), plain(T("GTGD {v} tỷ", { v: Fmt.en(x.valueMil / 1000, 0) })), signed(`▲${x.up}`, 1), signed(`■${x.same}`, 0), signed(`▼${x.down}`, -1)] };

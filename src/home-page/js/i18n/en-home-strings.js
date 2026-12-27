@@ -17,7 +17,7 @@ const HOME_EN = {
   "Lịch vạn niên": "Vietnamese Lunar Calendar",
   "Âm lịch": "Lunar calendar", "Can chi": "Stems & branches", "Hoàng đạo": "Auspicious days", "Tiết khí": "Solar terms", "Tử vi": "Horoscope", "SIM phong thủy": "Number feng shui",
   "Bảng giá chứng khoán": "Vietnam stock price board",
-  "Chứng quyền": "Warrants", "Phái sinh": "Futures",
+  "Trái phiếu": "Bonds", "Chứng quyền": "Warrants", "Phái sinh": "Futures",
   "Bài tập chứng khoán": "Securities Exercises",
   "Máy tính chứng khoán chuyên nghiệp": "VN Securities Calculator",
   "Tính nghiệp vụ chứng khoán Việt Nam theo ngày thật, lịch nghỉ sàn và biểu phí.": "Vietnamese securities operations calculator using real dates, exchange holidays and fee schedules.",

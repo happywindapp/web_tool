@@ -1,4 +1,4 @@
-// Index cards (VNINDEX, VN30, HNX, UPCOM): value, traded value / volume / foreign net, two-session intraday chart with hover readout, breadth + phase.
+// Index cards (VNINDEX, VN30, UPCOM): value, traded value / volume / foreign net, two-session intraday chart with hover readout, breadth + phase.
 const IndexStrip = (() => {
   let el, last = [], hover = null, countDay = "";
   const charts = {}, counts = {};
@@ -12,7 +12,7 @@ const IndexStrip = (() => {
     const qs = [...ctx.quotes.values()].filter(q => q.type === "S" && q.last), all = MarketTabs.is(ctx.tab) && !MarketTabs.own(ctx.tab);
     const set = (name, list) => { counts[name] = { ceil: list.filter(q => QuoteModel.tone(q.last, q) === "ceil").length, floor: list.filter(q => QuoteModel.tone(q.last, q) === "floor").length }; };
     if (ctx.tab === "VN30") set("VN30", qs);
-    for (const [name, ex] of [["VNINDEX", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCOM"]]) if (all || ctx.tab === ex.toLowerCase()) set(name, qs.filter(q => q.ex === ex));
+    for (const [name, ex] of [["VNINDEX", "HOSE"], ["UPCOM", "UPCOM"]]) if (all || ctx.tab === ex.toLowerCase()) set(name, qs.filter(q => q.ex === ex));
   }
 
   // Latest session = today → VPS reference + the live value appended; otherwise the previous session's close is the reference.
@@ -39,10 +39,9 @@ const IndexStrip = (() => {
       + `<div class="ix-f"><span class="br" title="${e(T("Trần · tăng · đứng giá · giảm · sàn"))}"><i class="ceil">⤒${n(cf?.ceil)}</i> <i class="up">↑${x.up}</i> <i class="ref">—${x.same}</i> <i class="down">↓${x.down}</i> <i class="floor">⤓${n(cf?.floor)}</i></span><span>${e(ph)}</span></div></div>`;
   }
 
-  const shown = () => last.filter(x => x.name !== "HNX" || Universe.floors().includes("HNX"));
   function render(list, ctx) {
     if (list) { last = list; countFrom(ctx); IndexData.refresh(list.map(x => x.name), () => render()); }
-    el.innerHTML = last.length ? shown().map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
+    el.innerHTML = last.length ? last.map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
     if (hover) show(hover.name, hover.fx);
   }
 
@@ -60,7 +59,7 @@ const IndexStrip = (() => {
     tip.style.left = `${left > w.clientWidth / 2 ? Math.max(0, left - tip.offsetWidth - 8) : left + 8}px`;
   }
 
-  // Click / Enter on a card → full chart of that index (dchart serves VNINDEX, VN30, HNX, UPCOM under these names).
+  // Click / Enter on a card → full chart of that index (dchart serves VNINDEX, VN30, UPCOM under these names).
   function init(node) {
     el = node; render();
     const open = ev => { const c = ev.target.closest("[data-ix]"); if (c && Object.values(QuoteModel.INDEX_CODES).includes(c.dataset.ix)) ChartCtl.openDialog(c.dataset.ix); };

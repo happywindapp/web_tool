@@ -7,8 +7,8 @@ const DetailView = (() => {
   const ymd = s => /^\d{8}$/.test(s) ? `${s.slice(6)}/${s.slice(4, 6)}/${s.slice(0, 4)}` : s;
 
   function stats(q, unit) {
-    const p = v => Fmt.price(v) || "—", tone = v => QuoteModel.tone(v, q);
-    const out = [stat("Trần", p(q.ceil), "ceil"), stat("Sàn", p(q.floor), "floor"), stat("Tham chiếu", p(q.ref), "ref"),
+    const p = v => Fmt.priceOf(q, v) || "—", tone = v => QuoteModel.tone(v, q);
+    const out = [...(q.bond ? [] : [stat("Trần", p(q.ceil), "ceil"), stat("Sàn", p(q.floor), "floor")]), stat("Tham chiếu", p(q.ref), "ref"),
       stat("Mở cửa", p(q.open), tone(q.open)), stat("Cao", p(q.high), tone(q.high)), stat("Thấp", p(q.low), tone(q.low)),
       stat("Trung bình", p(q.avg), tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
       stat("NN mua", Fmt.vol(q.fBuy, unit) || "0"), stat("NN bán", Fmt.vol(q.fSell, unit) || "0"), stat("Room NN", Fmt.big(q.room) || "—")];
@@ -25,7 +25,7 @@ const DetailView = (() => {
     }
     if (q.fut) out.push(stat("HĐ mở (OI)", Fmt.en(q.fut.oi)), stat("Basis so với VN30", Number.isFinite(q.fut.basis) ? Fmt.signed(q.fut.basis, 1) : "—", q.fut.basis > 0 ? "up" : q.fut.basis < 0 ? "down" : ""),
       stat("Ngày đáo hạn", q.fut.mature || "—"), ...(Number.isFinite(q.fut.tradeDays) ? [stat("Còn lại", T("{n} phiên", { n: q.fut.tradeDays }))] : []));
-    return `<div class="stats">${out.join("")}</div>`;
+    return `<div class="stats">${out.join("")}</div>` + (q.bond ? BondView.html(q) : "");
   }
 
   function book(q, unit) {
@@ -33,8 +33,8 @@ const DetailView = (() => {
     const bar = (v, side) => `<i class="vbar ${side}" style="width:${Math.round(v / max * 100)}%"></i>`;
     const rows = [0, 1, 2].map(i => {
       const b = q.bids[i], a = q.asks[i];
-      return `<tr><td class="bv">${bar(b.v, "b")}<span>${Fmt.vol(b.v, unit)}</span></td><td class="${QuoteModel.tone(b.p, q)}">${Fmt.price(b.p)}</td>`
-        + `<td class="${QuoteModel.tone(a.p, q)}">${Fmt.price(a.p)}</td><td class="av">${bar(a.v, "a")}<span>${Fmt.vol(a.v, unit)}</span></td></tr>`;
+      return `<tr><td class="bv">${bar(b.v, "b")}<span>${Fmt.vol(b.v, unit)}</span></td><td class="${QuoteModel.tone(b.p, q)}">${Fmt.priceOf(q, b.p)}</td>`
+        + `<td class="${QuoteModel.tone(a.p, q)}">${Fmt.priceOf(q, a.p)}</td><td class="av">${bar(a.v, "a")}<span>${Fmt.vol(a.v, unit)}</span></td></tr>`;
     }).join("");
     return `<table class="book"><thead><tr><th>${Dom.esc(T("KL mua"))}</th><th>${Dom.esc(T("Giá mua"))}</th><th>${Dom.esc(T("Giá bán"))}</th><th>${Dom.esc(T("KL bán"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
@@ -46,7 +46,7 @@ const DetailView = (() => {
   }
 
   function volumeProfile(trades, q, unit) {
-    const p = TradeAnalysis.profile(trades);
+    const p = TradeAnalysis.profile(trades, q.bond ? 1000 : 100);
     if (!p.levels.length) return "";
     // Keep top 20 levels by volume, then display sorted high → low price for readability.
     const shown = p.levels.length > 20 ? [...p.levels].sort((a, b) => b.total - a.total).slice(0, 20).sort((a, b) => b.price - a.price) : p.levels;
@@ -55,17 +55,17 @@ const DetailView = (() => {
       const tone = QuoteModel.tone(lv.price, q), poc = lv.price === p.poc;
       const bw = (lv.buy / max * 100).toFixed(1), sw = (lv.sell / max * 100).toFixed(1), ow = (lv.other / max * 100).toFixed(1);
       const pct = p.totVol ? (lv.total / p.totVol * 100).toFixed(1) : "0";
-      return `<tr${poc ? ' class="vp-poc"' : ""}><td class="${tone}">${Fmt.price(lv.price)}${poc ? ' <span class="badge">POC</span>' : ""}</td>`
+      return `<tr${poc ? ' class="vp-poc"' : ""}><td class="${tone}">${Fmt.priceOf(q, lv.price)}${poc ? ' <span class="badge">POC</span>' : ""}</td>`
         + `<td class="vp-bar"><div><i class="up" style="width:${bw}%"></i><i class="down" style="width:${sw}%"></i><i class="ref" style="width:${ow}%"></i></div></td>`
         + `<td>${Fmt.vol(lv.total, unit)} <span class="muted">(${pct}%)</span></td></tr>`;
     }).join("");
-    return `<div class="dsec"><b>${Dom.esc(T("Phân bổ KL theo mức giá"))}</b><span class="muted">${Dom.esc(T("POC {p}", { p: Fmt.price(p.poc) }))}</span></div>`
+    return `<div class="dsec"><b>${Dom.esc(T("Phân bổ KL theo mức giá"))}</b><span class="muted">${Dom.esc(T("POC {p}", { p: Fmt.priceOf(q, p.poc) }))}</span></div>`
       + `<table class="dtable vp-tbl"><tbody>${rows}</tbody></table>`;
   }
 
   function whaleControls(trades, q, unit) {
     if (q.fut) return { html: "", list: trades };
-    const w = TradeAnalysis.whales(trades, minBn, false);
+    const w = TradeAnalysis.whales(trades, minBn, false, QuoteModel.lotOf(q));
     const label = v => v === 0 ? T("Tất cả") : v < 1 ? `≥ ${Math.round(v * 1000)} ${T("tr")}` : `≥ ${v} ${T("tỷ")}`;
     const opts = TradeAnalysis.THRESHOLDS.map(v => `<option value="${v}"${v === minBn ? " selected" : ""}>${Dom.esc(label(v))}</option>`).join("");
     let cmp = "";
@@ -85,11 +85,12 @@ const DetailView = (() => {
 
   function tradeList(trades, q, unit) {
     if (!trades.length) return `<p class="muted pad">${Dom.esc(T("Không có lệnh nào đạt ngưỡng lọc."))}</p>`;
+    const k = q.bond ? 1000 : 100;
     const rows = trades.slice(-TRADE_ROWS).reverse().map(t => {
       const tone = QuoteModel.tone(t.price, q), side = t.side === "B" ? T("M") : t.side === "S" ? T("B") : "";
-      const val = !q.fut ? TradeAnalysis.valBn(t, false) : 0;
+      const val = !q.fut ? TradeAnalysis.valBn(t, false, QuoteModel.lotOf(q)) : 0;
       const big = val >= 1 ? ' class="wh-hi"' : "";
-      return `<tr${big}><td>${Dom.esc(t.time)}</td><td class="${tone}">${Fmt.price(t.price)}</td><td class="${tone}">${Fmt.signed((Math.round(t.price * 100) - Math.round(q.ref * 100)) / 100)}</td>`
+      return `<tr${big}><td>${Dom.esc(t.time)}</td><td class="${tone}">${Fmt.priceOf(q, t.price)}</td><td class="${tone}">${Fmt.signed((Math.round(t.price * k) - Math.round(q.ref * k)) / k, q.bond ? 3 : 2)}</td>`
         + `<td>${Fmt.vol(t.vol, unit)}</td>${!q.fut ? `<td class="muted">${val >= 0.01 ? Fmt.en(val, 2) : ""}</td>` : ""}`
         + `<td class="${t.side === "B" ? "up" : t.side === "S" ? "down" : ""}">${Dom.esc(side)}</td></tr>`;
     }).join("");
@@ -103,15 +104,15 @@ const DetailView = (() => {
     lastState = s;
     if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; overview.innerHTML = ""; bottom.innerHTML = ""; return; }
     const q = s.q, tone = QuoteModel.tone(q.last || q.ref, q), tip = s.watched ? T("Bỏ khỏi danh mục") : T("Thêm vào danh mục");
-    const t2 = !q.fut ? QuoteModel.settlementDate() : null;
+    const n = q.bond ? 1 : 2, t2 = !q.fut ? QuoteModel.settlementDate(new Date(), n) : null;
     const head = `<div class="dh"><div><b class="dsym ${tone}">${Dom.esc(q.sym)}</b> <span class="badge">${Dom.esc(q.ex)}</span>`
-      + (t2 ? ` <span class="badge" title="${Dom.esc(T("Ngày cổ phiếu / tiền về tài khoản (T+2) nếu giao dịch hôm nay"))}">T+2: ${Dom.esc(t2.dmy)}</span>` : "")
+      + (t2 ? ` <span class="badge" title="${Dom.esc(q.bond ? T("Ngày trái phiếu / tiền về tài khoản (T+1) nếu giao dịch hôm nay") : T("Ngày cổ phiếu / tiền về tài khoản (T+2) nếu giao dịch hôm nay"))}">T+${n}: ${Dom.esc(t2.dmy)}</span>` : "")
       + `<button id="dStar" class="star${s.watched ? " on" : ""}" title="${Dom.esc(tip)}">${s.watched ? "★" : "☆"}</button>`
-      + `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`
+      + (q.bond ? "" : `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`)
       + `<button id="dAlert" class="bell" title="${Dom.esc(T("Đặt cảnh báo giá cho mã này"))}">🔔</button>`
-      + `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(T("Tính phí/lãi lỗ"))}</a>`
+      + (q.bond && !ProCalcLink.payload(q) ? "" : `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(q.bond ? T("Tính lợi suất") : T("Tính phí/lãi lỗ"))}</a>`)
       + `<div class="muted dname">${Dom.esc(s.name)}</div></div>`
-      + `<div class="dp ${tone}"><b>${Fmt.price(q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
+      + `<div class="dp ${tone}"><b>${Fmt.priceOf(q, q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
     let tail;
     if (s.tradeState === "loading") tail = `<p class="muted pad">${Dom.esc(T("Đang tải lịch sử khớp lệnh…"))}</p>`;
     else if (s.tradeState === "error") tail = `<p class="bad pad">${Dom.esc(T("Không tải được lịch sử khớp lệnh."))}</p>`;

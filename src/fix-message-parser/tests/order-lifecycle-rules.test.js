@@ -78,7 +78,11 @@ test("a bust that arrives resent explains the decrease it caused and leaves the 
   const log = [er(1, "F", 2, 100, 100), er(3, "F", 1, 50, 50)], bust = er(2, "H", 0, 0, 0, "43=Y|19=E1|");
   assert.deepEqual(codes(...log), ["cum-down", "after-end"]);
   assert.deepEqual(codes(...log, bust, er(4, "F", 1, 60, 10)), []);
-  assert.deepEqual(codes(er(1, "4", 4, 0, 0), er(3, "F", 1, 50, 50), bust), ["after-end"]);
+  for (const status of [0, 4]) {
+    const cancel = er(1, "4", 4, 0, 0), next = er(3, "F", 1, 50, 50), late = er(2, "H", status, 0, 0, "43=Y|19=E1|");
+    assert.deepEqual(codes(cancel, next, late), status ? ["after-end"] : []);
+    assert.deepEqual(codes(cancel, late.replace("43=Y|", ""), next), codes(cancel, next, late));
+  }
 });
 
 test("late corrections and amend accepts withdraw the cum-jump and overfill they explain", () => {
@@ -92,6 +96,14 @@ test("late corrections and amend accepts withdraw the cum-jump and overfill they
   const late = er(2, "5", 100, 0, "43=Y|41=A|", "B");
   assert.deepEqual(codes(...log, late), []);
   assert.deepEqual(codes(...log, late, er(5, "F", 400, 200, "41=B|", "C")), ["overfill"]);
+});
+
+test("a late bust only explains the ER right after it, never an unrelated defect", () => {
+  const er = (n, exec, cum, last, more = "") => "35=8|34=" + n + "|" + more + "11=A|150=" + exec + "|39=1|17=E" + n + "|14=" + cum + "|32=" + last + "|52=20261220-01:00:0" + n;
+  const bust = cum => er(4, "H", cum, 0, "43=Y|19=E3|");
+  assert.deepEqual(codes(er(1, "F", 500, 500), er(2, "F", 300, 100), er(3, "F", 400, 100), er(5, "F", 400, 100), bust(300)), ["cum-down"]);
+  assert.deepEqual(codes(er(1, "F", 500, 500), er(2, "F", 550, 100), er(3, "F", 650, 100), er(5, "F", 650, 100), bust(550)), ["cum-jump"]);
+  assert.deepEqual(codes(er(1, "F", 500, 500), er(3, "F", 600, 100), er(5, "F", 600, 100), er(6, "F", 200, 100), bust(500)), ["cum-down"]);
 });
 
 test("after-end: Done for day (39=3) only ends the order for that day", () => {

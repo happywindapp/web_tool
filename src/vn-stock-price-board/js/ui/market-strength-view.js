@@ -1,6 +1,6 @@
 // "Sức mạnh" tab: tickers ranked by performance vs VNINDEX, leading and lagging sectors, and the VN100 breadth history (BreadthView).
 const StrengthView = (() => {
-  const PAGE = 100, MINS = [0, 1, 5, 20, 50], FLOORS = ["HOSE", "HNX", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
+  const PAGE = 100, MINS = [0, 1, 5, 20, 50], FLOORS = ["HOSE", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
   const SECTIONS = [["rank", "Xếp hạng mã"], ["sectors", "Nhóm ngành"], ["breadth", "Độ rộng VN100"]], NAME = { "1M": "1 tháng", "3M": "3 tháng", "6M": "6 tháng", "1Y": "1 năm" };
   const GROUPS = { lead: ["Dẫn dắt", "up"], rise: ["Đang mạnh lên", "ref"], fade: ["Đang yếu đi", "ref"], lag: ["Tụt lại", "down"] };
   const e = s => Dom.esc(s ?? ""), dmy = TradeInput.dmy, tone = v => v > 0 ? "up" : v < 0 ? "down" : "", num = v => Number.isFinite(v) ? `<span class="${tone(v)}">${Fmt.signed(v, 1)}</span>` : "–";

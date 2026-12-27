@@ -256,7 +256,7 @@ footer .give-other { grid-column:1/-1; justify-self:start; font-size:13px; margi
         <li>Cảnh báo giá</li>
         <li>Sổ giao dịch · tóm tắt phiên</li>
       </ul>
-      <div class="chips"><span>VN30</span><span>HOSE</span><span>HNX</span><span>UPCOM</span><span>ETF</span><span>Chứng quyền</span><span>Phái sinh</span></div>
+      <div class="chips"><span>VN30</span><span>HOSE</span><span>UPCOM</span><span>ETF</span><span>Trái phiếu</span><span>Chứng quyền</span><span>Phái sinh</span></div>
       <span class="open">Mở công cụ <i aria-hidden="true">→</i></span>
     </div>
   </a>
@@ -479,7 +479,7 @@ const HOME_EN = {
   "Lịch vạn niên": "Vietnamese Lunar Calendar",
   "Âm lịch": "Lunar calendar", "Can chi": "Stems & branches", "Hoàng đạo": "Auspicious days", "Tiết khí": "Solar terms", "Tử vi": "Horoscope", "SIM phong thủy": "Number feng shui",
   "Bảng giá chứng khoán": "Vietnam stock price board",
-  "Chứng quyền": "Warrants", "Phái sinh": "Futures",
+  "Trái phiếu": "Bonds", "Chứng quyền": "Warrants", "Phái sinh": "Futures",
   "Bài tập chứng khoán": "Securities Exercises",
   "Máy tính chứng khoán chuyên nghiệp": "VN Securities Calculator",
   "Tính nghiệp vụ chứng khoán Việt Nam theo ngày thật, lịch nghỉ sàn và biểu phí.": "Vietnamese securities operations calculator using real dates, exchange holidays and fee schedules.",
@@ -665,7 +665,7 @@ const HOME_EN = {
 I18n.add(HOME_EN);
 // One entry per card: group, network label, extra search words (no accents), sample key, launch date of a new tool.
 const TOOL_CARDS = {
-  "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose hnx upcom etf co phieu stock chung quyen phai sinh gia", demo: "banks" },
+  "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose upcom etf co phieu stock trai phieu chung quyen phai sinh gia", demo: "banks" },
   "crypto-market-board": { cat: "fin", net: "on", kw: "bitcoin btc eth defi whale futures coin", demo: "majors" },
   "vietnamese-lunar-calendar": { cat: "util", net: "part", kw: "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", demo: "tet" },
   "one-editor": { cat: "dev", net: "part", kw: "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky log sql git history blame symbol definition template mau doi soat reconcile sinh du lieu trace latency p95 dashboard bieu do chart ghi chu lien ket backlink wiki api test postman openapi har execution plan sqlplan explain so schema alter phep cua toi javascript function script custom huong dan guide co gi moi", demo: "markdown" },
@@ -769,6 +769,7 @@ const FEATURES_OTHER = {
     ["?tab=flows", "Xem khối ngoại, tự doanh mua bán", "See foreign and proprietary trading flows", "dong tien khoi ngoai tu doanh nuoc ngoai foreign"],
     ["?tab=PS", "Xem giá phái sinh VN30F, basis, OI", "See VN30F futures prices, basis and open interest", "phai sinh futures hop dong tuong lai"],
     ["?tab=CW", "Xem bảng giá chứng quyền", "See covered warrant prices", "chung quyen cw warrant"],
+    ["?tab=BOND", "Xem giá trái phiếu niêm yết, lãi suất, đáo hạn", "See listed bond prices, coupons and maturities", "trai phieu doanh nghiep bond coupon loi suat hnx tpdn"],
     ["?tab=ETF", "Xem bảng giá ETF", "See ETF prices", "etf fuevfvnd e1vfvn30 quy"],
     ["?tab=VN30", "Xem bảng giá VN30", "See VN30 prices", "vn30 hose bluechip"],
     ["?tab=watch", "Xem biểu đồ kỹ thuật, báo cáo tài chính, định giá một mã", "See the chart, financial reports and valuation of a stock", "nen candlestick rsi macd bctc dinh gia tin tuc su kien quyen"],
@@ -1928,11 +1929,12 @@ const TradingDays = (() => {
 
   return { CLOSED, OFFICIAL_YEARS, LAST_OFFICIAL_YEAR, isOfficialYear, isTradingDay, addTradingDays, countTradingDays, adjust, fromIso, toIso, futuresExpiry, isFuturesExpiry, nextFuturesExpiry };
 })();
-// Pure VPS datafeed → board model. Prices in thousand VND; volumes stay in the feed's unit (10 shares).
+// Pure VPS datafeed → board model. Prices in thousand VND; volumes stay in the feed's unit (10 shares; 1 contract / 1 bond).
 const QuoteModel = (() => {
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   const cents = x => Math.round(x * 100);
-  const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM", DVX: "PS" };
+  const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM", DVX: "PS", HCX: "HNX" };
+  const lotOf = q => q.fut || q.bond ? 1 : 10;
 
   // "54.2|6850|d" → { p: 54.2, v: 6850 }; ATO/ATC orders keep their label as p.
   function level(s) {
@@ -1942,20 +1944,24 @@ const QuoteModel = (() => {
 
   function quote(r) {
     const ref = num(r.r), last = num(r.lastPrice), totVol = num(r.lot), avg = num(r.avePrice);
-    const chg = last ? (cents(last) - cents(ref)) / 100 : 0;
+    const isBond = r.sType === "T", k = isBond ? 1000 : 100;
+    const chg = last ? (Math.round(last * k) - Math.round(ref * k)) / k : 0;
     const fBuy = num(r.fBVol), fSell = num(r.fSVolume), isFut = r.sType === "D";
     const px = avg || last || ref;
     return {
       sym: String(r.sym || ""), ex: EX[r.marketId] || String(r.marketId || ""), type: String(r.sType || "S"),
-      ceil: num(r.c), floor: num(r.f), ref,
+      // Bonds trade without a price band; the feed sends 999999.999 as the ceiling.
+      ceil: isBond ? 0 : num(r.c), floor: isBond ? 0 : num(r.f), ref,
       bids: [level(r.g1), level(r.g2), level(r.g3)], asks: [level(r.g4), level(r.g5), level(r.g6)],
       last, lastVol: num(r.lastVolume), chg, pct: last && ref ? chg / ref * 100 : 0,
-      totVol, val: isFut ? 0 : totVol * px / 1e5, open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
+      totVol, val: isFut ? 0 : totVol * px / (isBond ? 1e6 : 1e5), open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
       fBuy, fSell, fNet: fBuy - fSell, room: num(r.fRoom),
       cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || ""), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
         ratio: String(r.CWExerciseRatio || ""), maturity: String(r.CWMaturityDate || ""), lastTrade: String(r.CWLastTradingDate || "") } : null,
       // VN30 index futures (getpsalldatalsnapshot): open interest in contracts, maturity "dd/mm/yyyy"; basis is filled in by the poll.
       fut: r.sType === "D" ? { oi: num(r.oi), mature: String(r.matureDate || ""), basis: NaN } : null,
+      // Listed bond: terms are filled in by BondInfo.
+      bond: isBond ? { terms: null } : null,
     };
   }
 
@@ -1963,13 +1969,14 @@ const QuoteModel = (() => {
   function tone(p, q) {
     if (typeof p === "string") return "ref";
     if (!p || !q.ref) return "";
-    const c = cents(p);
+    // Bond prices have 3 decimals.
+    const cents = x => Math.round(x * (q.bond ? 1000 : 100)), c = cents(p);
     if (q.ceil && c >= cents(q.ceil)) return "ceil";
     if (q.floor && c <= cents(q.floor)) return "floor";
     return c > cents(q.ref) ? "up" : c < cents(q.ref) ? "down" : "ref";
   }
 
-  const INDEX_CODES = { "10": "VNINDEX", "11": "VN30", "02": "HNX", "03": "UPCOM" };
+  const INDEX_CODES = { "10": "VNINDEX", "11": "VN30", "03": "UPCOM" };
   // oIndex is the previous close; ot = "chg|pct%|value(million VND)|advancers|decliners|unchanged" (chg/pct unsigned, so recomputed).
   function index(r) {
     const ot = String(r.ot || "").split("|"), value = num(r.cIndex), ref = num(r.oIndex);
@@ -1997,12 +2004,12 @@ const QuoteModel = (() => {
     return r && !r.ok && r.reason !== "weekend" ? (r.label || "Nghỉ lễ") : "";
   }
 
-  // Settlement date T+2 for a trade placed on the current/next trading session.
-  function settlementDate(now = new Date()) {
+  // Settlement date T+n (shares 2, bonds 1) for a trade placed on the current/next trading session.
+  function settlementDate(now = new Date(), n = 2) {
     if (typeof TradingDays === "undefined") return null;
     const t0 = TradingDays.adjust(vnIso(now), "following");
     if (t0 == null) return null;
-    const t2 = TradingDays.addTradingDays(t0, 2);
+    const t2 = TradingDays.addTradingDays(t0, n);
     if (t2 == null) return null;
     const iso = TradingDays.toIso(t2);
     return { iso, dmy: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`, full: `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` };
@@ -2024,7 +2031,7 @@ const QuoteModel = (() => {
   }
   const isLive = p => p === "ato" || p === "open" || p === "atc" || p === "plo";
 
-  return { quote, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
+  return { quote, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
 })();
 // Pure: what matters today on the Vietnamese exchange and calendar, always in Vietnam time (UTC+7) whatever the computer's time zone.
 const TodayFacts = (() => {

@@ -143,6 +143,19 @@ test("An amend accept that arrives resent settles the request and quantities", (
   check([...both, er("I", 0), accept(3, "B", late(3))], ["pending", 2000, 20, 0]);
 });
 
+test("Server Sàn: a fill resent after the amend approval still fills the order, a resent approval still shows", () => {
+  const at = s => "52=20261028-02:00:0" + s + "|", late = s => "43=Y|122=20261028-02:00:0" + s + "|" + at(9);
+  const place = "35=s|34=1|49=BRK|56=EX|" + at(0) + "11=A|1=X|2=Y|38=40|55=X|640=5|54=1|549=1|";
+  const fill = when => "35=8|34=1|49=EX|56=BRK|" + when + "11=A|150=3|39=2|14=40|32=40|31=5|17=T1|37=T1|41=S1|526=B1|54=1|55=X|";
+  const amend = "35=t|34=2|49=BRK|56=EX|" + at(2) + "11=B|551=T1|38=50|640=6|54=1|55=X|549=2|";
+  const wait = when => "35=8|34=2|49=EX|56=BRK|" + when + "11=B|150=5|39=A|14=0|32=50|17=T2|37=T2|41=T1|54=1|55=X|";
+  const view = (...log) => { const r = FixOrders.build(input(log.join("\n"), true)); return Array.from(r, x => [x.status, x.request, x.venueId, x.orderQty, x.cumQty]); };
+  const intact = view(place, fill(at(1)), amend, wait(at(3)));
+  assert.deepEqual(intact, [["filled", "approval", "B1", 40, 40]]);
+  assert.deepEqual(view(place, amend, wait(at(3)), fill(late(1))), intact);
+  assert.deepEqual(view(place, fill(at(1)), amend, wait(late(3))), intact);
+});
+
 test("Resent messages (43/97=Y) never count twice or roll an order back", () => {
   const order = "35=D|34=1|11=X|38=300|54=1|", amend = "35=G|34=2|11=Y|41=X|38=300|54=1|";
   const er = (seq, id, cum, more = "") => "35=8|34=" + seq + "|" + more + "11=X|17=" + id + "|150=F|39=1|32=100|31=10|14=" + cum + "|54=1|";

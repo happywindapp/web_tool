@@ -7,6 +7,8 @@ const AlertRule = (() => {
   const HELD = "*POS", isWide = a => a.sym === HELD;
   const cents = x => Math.round(x * 100), EPS = 1e-9;
   const isSignal = t => SIGNAL.includes(t);
+  // Bonds have no daily candles and no price band.
+  const fits = (type, sym) => !WatchParse.isBond(sym) || !(isSignal(type) || ["volSpike", "trail", "ceilHit", "floorHit"].includes(type));
   const range = { maUp: [2, 250], maDown: [2, 250], rsiUp: [1, 99], rsiDown: [1, 99], volSpike: [0.5, 100], trail: [0.5, 90], posLoss: [0.5, 100], posGain: [0.5, 10000], exDate: [1, 30] };
   function valid(a) {
     if (!a || !TYPES.includes(a.type) || !Number.isFinite(+a.value) || typeof a.sym !== "string") return false;
@@ -34,7 +36,7 @@ const AlertRule = (() => {
     const v = +a.value, known = k => Number.isFinite(x?.[k]);
     if (a.type === "ceilHit") return q.ceil > 0 && cents(q.last) >= cents(q.ceil);
     if (a.type === "floorHit") return q.floor > 0 && cents(q.last) <= cents(q.floor);
-    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * (q.fut ? 1 : 10) >= v * x.avgVol;
+    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * QuoteModel.lotOf(q) >= v * x.avgVol;
     if (a.type === "trail") return known("peak") && q.last <= x.peak * (1 - v / 100) + EPS;
     if (a.type === "posLoss") return known("pnlPct") && x.pnlPct <= -v + EPS;
     return known("pnlPct") && x.pnlPct >= v - EPS;
@@ -78,5 +80,5 @@ const AlertRule = (() => {
 
   const upside = (target, price) => target > 0 && price > 0 ? (target / price - 1) * 100 : null;
 
-  return { TYPES, PRICE, SIGNAL, SMART, HELD, isSignal, isWide, firedOn, valid, hit, check, upside };
+  return { TYPES, PRICE, SIGNAL, SMART, HELD, isSignal, fits, isWide, firedOn, valid, hit, check, upside };
 })();

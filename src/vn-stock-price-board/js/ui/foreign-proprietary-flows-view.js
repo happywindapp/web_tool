@@ -1,6 +1,6 @@
 // "Dòng tiền" tab: put-through trades (PtView) or top net buy / sell of foreign investors and proprietary desks over 1–20 sessions (VNDirect finfo), filter by exchange.
 const FlowsView = (() => {
-  const DAYS = [1, 5, 10, 20], FLOORS = ["", "HOSE", "HNX", "UPCOM"], N = 15;
+  const DAYS = [1, 5, 10, 20], FLOORS = ["", "HOSE", "UPCOM"], N = 15;
   let days = DAYS.includes(Prefs.get("flowDays")) ? Prefs.get("flowDays") : 1, floor = FLOORS.includes(Prefs.get("flowFloor")) ? Prefs.get("flowFloor") : "";
   let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, at = 0, seq = 0;
   const listeners = [], RETRY = 60e3, TTL = 30 * 60e3;

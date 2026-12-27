@@ -27,6 +27,14 @@ const ProCalcLink = (() => {
       if (Number.isFinite(ratio) && ratio > 0) inp.ratio = ratio;
       return { v: 1, tab: "deriv", calc: "dv-cw-metrics", inputs: inp };
     }
+    if (q.bond) {
+      // A missing field would be filled with the calculator's sample value → no link instead.
+      const t = q.bond.terms;
+      if (!t || !(p > 0) || !t.coupon || !t.face || !t.mature || !t.freq) return null;
+      const inp = { par: t.face, redemption: "", rate: +(t.coupon / 100).toFixed(6), frequency: String(t.freq), issue: BondMath.dmy(t.issue), firstCoupon: "", maturity: BondMath.dmy(t.mature),
+        settleMode: "trade", tradeDate: BondMath.dmy(QuoteModel.vnIso()), tPlus: "1", basis: "3", recordDate: "", priceType: "dirty", price: Math.round(p * 1000) };
+      return { v: 1, tab: "bond", calc: "bond-yield-from-price", inputs: inp };
+    }
     const pVnd = Math.round(p * 1000);
     const inp = { symbol: q.sym, market: marketOf(q), mode: "roundtrip", quantity: 1000 };
     if (pVnd > 0) { inp.buyPrice = pVnd; inp.sellPrice = pVnd; }

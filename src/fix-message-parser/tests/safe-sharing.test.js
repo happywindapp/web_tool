@@ -79,6 +79,14 @@ test("short names are masked next to = and in the filters of any column", () => 
   assert.deepEqual(Array.from(copy.filters, f => f.v), ["**", "**", "**", "11"]);
 });
 
+test("a filter keeps a long value its own column shows in the shared log", () => {
+  const p = { text: "35=8|1=001C000101|11=001C000101|39=0|", notes: {},
+    filters: [{ col: "11", op: "eq", v: "001C000101" }, { col: "37", op: "eq", v: "001C000101" }, { col: "1", op: "eq", v: "001C000101" }] };
+  const copy = ShareScan.maskPayload(p, ShareScan.scan(p)), alias = /\|1=([^|]+)/.exec(copy.text)[1];
+  assert.notEqual(alias, "001C000101");
+  assert.deepEqual(Array.from(copy.filters, f => f.v), ["001C000101", alias, alias]);
+});
+
 test("a filter keeps a short value its own column shows in the shared log", () => {
   const p = { text: "35=8|553=ab|1=A|39=A|11=xy|", notes: {},
     filters: [{ col: "39", op: "eq", v: "A" }, { col: "39", op: "neq", v: "ab" }, { col: "11", op: "eq", v: "A" }, { col: "1", op: "eq", v: "A" }, { col: "553", op: "eq", v: "ab" }] };

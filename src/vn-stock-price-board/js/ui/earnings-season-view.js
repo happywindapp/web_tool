@@ -1,6 +1,6 @@
 // "Mùa BCTC" tab: who has reported the quarter, net profit vs a year earlier, by ticker and by ICB sector.
 const EarnView = (() => {
-  const PAGE = 100, TTL = 30 * 60e3, RETRY = 60e3, MINS = [0, 10, 50, 100, 500], FLOORS = ["HOSE", "HNX", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
+  const PAGE = 100, TTL = 30 * 60e3, RETRY = 60e3, MINS = [0, 10, 50, 100, 500], FLOORS = ["HOSE", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
   const STATE = { toProfit: ["Lỗ → lãi", "up"], toLoss: ["Lãi → lỗ", "down"], lessLoss: ["Giảm lỗ", "up"], moreLoss: ["Tăng lỗ", "down"] };
   const COLS = [["sym", "Mã"], ["sector", "Ngành"], ["updated", "Ngày cập nhật"], ["profit", "LNST (tỷ)"], ["before", "Cùng kỳ (tỷ)"], ["growth", "Tăng trưởng"], ["", "% hôm nay"], ["pe", "P/E"]];
   const e = s => Dom.esc(s ?? ""), dmy = TradeInput.dmy, bn = v => v === null ? "–" : Fmt.en(v / 1e9, Math.abs(v) >= 1e11 ? 0 : 1), tone = v => v > 0 ? "up" : v < 0 ? "down" : "";

@@ -24,13 +24,41 @@ const FixCopies = (() => {
       return -1;
     });
   }
-  // A resent ER (43=Y) older than the last one processed; the time check tells it from a sequence reset. seen: SenderCompID → that ER.
-  function isLate(m, seen) {
-    const sender = m.get("49"), last = seen.get(sender), sent = x => x.get("122") || x.get("52") || "";
-    if (last && m.get("43") === "Y" && Number(m.get("34")) < Number(last.get("34")) &&
-      (m.get("122") ? sent(m) <= sent(last) : sent(m).slice(0, 8) === sent(last).slice(0, 8))) return true;
-    seen.set(sender, m);
-    return false;
+  // m (43=Y) was first sent before x, same session; the time check tells an old message from a sequence reset.
+  function older(m, x) {
+    const sent = y => y.get("122") || y.get("52") || "", n = m.get("122") ? 17 : 8, a = sent(m).slice(0, n), b = sent(x).slice(0, n);
+    return Number(m.get("34")) < Number(x.get("34")) && (n === 17 ? a <= b : a === b);
   }
-  return { find, repeats, isReplay, isLate };
+
+  // A resend whose original position is unknown.
+  const unplaced = m => isReplay(m) && !(m.get("43") === "Y" && m.get("34"));
+
+  // Message indexes without copies, each late resend (43=Y) moved back to where it was first sent.
+  function order(msgs, copyOf = repeats(msgs)) {
+    const live = new Map(), before = new Map(), moved = new Set(), out = [];
+    if (msgs.some(m => m.get("43") === "Y")) msgs.forEach((m, i) => {
+      if (copyOf[i] >= 0 || !m.get("34")) return;
+      const session = m.get("49") + "\x01" + m.get("56"), list = live.get(session) ?? [];
+      live.set(session, list);
+      if (m.get("43") !== "Y" || !list.length || !older(m, msgs[list.at(-1)])) { list.push(i); return; }
+      let lo = 0, hi = list.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (older(m, msgs[list[mid]])) hi = mid; else lo = mid + 1;
+      }
+      const group = before.get(list[lo]) ?? [];
+      let k = group.length;
+      while (k && older(m, msgs[group[k - 1]])) k--;
+      group.splice(k, 0, i);
+      before.set(list[lo], group);
+      moved.add(i);
+    });
+    msgs.forEach((m, i) => {
+      if (copyOf[i] >= 0 || moved.has(i)) return;
+      for (const j of before.get(i) ?? []) out.push(j);
+      out.push(i);
+    });
+    return out;
+  }
+  return { find, repeats, isReplay, unplaced, order };
 })();

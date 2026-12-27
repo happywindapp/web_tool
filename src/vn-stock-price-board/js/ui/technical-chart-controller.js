@@ -58,7 +58,7 @@ const ChartCtl = (() => {
 
   // Only fetch while the chart is on screen (detail tab "Kỹ thuật" or the dialog).
   async function load() {
-    if (!sym || (!active && !dlgOpen)) return;
+    if (!sym || Feed.isBond(sym) || (!active && !dlgOpen)) return;
     const my = ++seq, key = `${sym}|${st.range}|${st.interval}|${st.cmp.join()}`;
     if (data.key !== key) {
       msg("Đang tải dữ liệu biểu đồ…");
@@ -116,6 +116,7 @@ const ChartCtl = (() => {
   function openDialog(s) {
     if (s && s !== sym) { home = sym; setSymbol(s); }
     if (!sym) return;
+    if (Feed.isBond(sym)) { Controls.say("muted", "Trái phiếu không có biểu đồ nến: nguồn VNDirect chỉ có nến của cổ phiếu, ETF và chỉ số."); return; }
     dlgOpen = true; note = null;
     $("chartDlg").showModal();
     bars(); head();

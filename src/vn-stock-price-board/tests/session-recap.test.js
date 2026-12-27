@@ -20,7 +20,7 @@ const FRI = { session: "2026-12-25", today: "2026-12-25", phase: "closed", time:
 const quotes = [q("AAA", 55, 50, { fBuy: 100, fSell: 20 }), q("BBB", 19, 20, { fSell: 50 }), q("CCC", 0, 10), q("EEE", 30, 30, { type: "E", fBuy: 9999 })];
 const positions = { AAA: { qty: 1234, avgCost: 40 }, BBB: { qty: 5678, avgCost: 25 }, ZZZ: { qty: 10, avgCost: 5 } };
 const full = () => ({
-  when: FRI, next: "2026-12-28", hasHnx: false, quotes, idx: [{ name: "VNINDEX", value: 1800, ref: 1790, chg: 10, pct: 0.56, valueMil: 20e6, up: 200, same: 50, down: 100 }, { name: "VN30", value: 0, ref: 1660 }],
+  when: FRI, next: "2026-12-28", quotes, idx: [{ name: "VNINDEX", value: 1800, ref: 1790, chg: 10, pct: 0.56, valueMil: 20e6, up: 200, same: 50, down: 100 }, { name: "VN30", value: 0, ref: 1660 }],
   ratios: new Map([["AAA", { mcap: 55e12 }], ["BBB", { mcap: 19e12 }]]), sectors: { of: new Map([["AAA", { 2: "1" }], ["BBB", { 2: "2" }]]) }, sectorName: c => "Sector" + c,
   foreign: [{ code: "AAA", tradingDate: "2026-12-25", netVal: 7e9, buyVal: 9e9, sellVal: 2e9 }], prop: [{ code: "BBB", date: "2026-12-24", netVal: -3e9, buyingVal: 1e9, sellingVal: 4e9 }, { code: "AAA", date: "2026-12-23", netVal: 99e9 }],
   heldCount: 3, held: PortfolioMath.summary(positions, new Map(quotes.map(x => [x.sym, x]))), fmtVnd: v => `<${v} VND>`, mine: new Set(["AAA", "BBB"]), alerts: [{ sym: "AAA", text: "hit" }],

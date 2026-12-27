@@ -17,5 +17,8 @@ const WatchParse = (() => {
   // Untrusted arrays (share link, storage) → valid unique symbols only, capped so a link cannot flood the feed.
   const clean = (arr, max = 300) => Array.isArray(arr) ? [...new Set(arr.filter(isSymbol))].slice(0, max) : [];
 
-  return { parse, clean, isSymbol };
+  // Bond codes: 3–4 characters of the issuer + 5–6 digits (VBAC12601, CII425021); no share, ETF or warrant looks like that.
+  const isBond = s => /^[A-Z][A-Z0-9]{2,3}\d{5,6}$/.test(s);
+
+  return { isBond, parse, clean, isSymbol };
 })();

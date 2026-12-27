@@ -2,20 +2,22 @@
 const Fmt = (() => {
   const en = (n, d = 0) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   const price = p => typeof p === "string" ? p : p ? en(p, 2) : "";
+  const priceOf = (q, p) => q.bond && typeof p === "number" ? p ? en(p, 3) : "" : price(p);
+  const priceFor = (sym, p) => priceOf({ bond: WatchParse.isBond(sym) }, p);
   // unit "x10" keeps the feed's 10-share lots (like most boards); "share" shows real share counts.
   const vol = (v, unit) => v ? en(unit === "share" ? v * 10 : v) : "";
   const signed = (n, d = 2) => n > 0 ? "+" + en(n, d) : n < 0 ? "-" + en(-n, d) : en(0, d);
-  const chg = (q, n) => q.last ? signed(n) : "";
+  const chg = (q, n) => q.last ? signed(n, q.bond ? 3 : 2) : "";
   const pct = (q, n) => q.last ? signed(n) + "%" : "";
   const big = n => n >= 1e9 ? en(n / 1e9, 2) + "B" : n >= 1e6 ? en(n / 1e6, 2) + "M" : n >= 1e3 ? en(n / 1e3, 1) + "K" : n ? en(n) : "";
-  return { en, price, vol, signed, chg, pct, big };
+  return { en, price, priceOf, priceFor, vol, signed, chg, pct, big };
 })();
 
 const BoardCols = (() => {
   const tone = QuoteModel.tone;
-  const P = (q, p) => ({ t: Fmt.price(p), c: tone(p, q) });
-  // Futures volumes are contracts, never shown ×10.
-  const un = (q, o) => q.fut ? "" : o.unit;
+  const P = (q, p) => ({ t: Fmt.priceOf(q, p), c: tone(p, q) });
+  // Futures and bond volumes are single contracts / bonds, never shown ×10.
+  const un = (q, o) => QuoteModel.lotOf(q) === 1 ? "" : o.unit;
   const V = (q, v, p, o) => ({ t: Fmt.vol(v, un(q, o)), c: tone(p, q) });
   const book = (side, i, g) => [
     { k: `${side}${i + 1}p`, g, h: "Giá {n}", n: i + 1, cls: i ? "lv23" : "", f: q => P(q, q[side === "b" ? "bids" : "asks"][i].p) },
@@ -26,7 +28,7 @@ const BoardCols = (() => {
     { k: "sym", h: "Mã", sort: "sym", f: q => ({ t: q.sym, c: tone(q.last || q.ref, q) }) },
     { k: "ceil", h: "Trần", cls: "cf", f: q => ({ t: Fmt.price(q.ceil), c: "ceil" }) },
     { k: "floor", h: "Sàn", cls: "cf", f: q => ({ t: Fmt.price(q.floor), c: "floor" }) },
-    { k: "ref", h: "TC", f: q => ({ t: Fmt.price(q.ref), c: "ref" }) },
+    { k: "ref", h: "TC", f: q => ({ t: Fmt.priceOf(q, q.ref), c: "ref" }) },
     ...book("b", 2, "Bên mua"), ...book("b", 1, "Bên mua"), ...book("b", 0, "Bên mua"),
     { k: "last", g: "Khớp lệnh", h: "Giá", sort: "last", cls: "mt", f: q => P(q, q.last) },
     { k: "lastVol", g: "Khớp lệnh", h: "KL", cls: "mt", f: (q, o) => V(q, q.lastVol, q.last, o) },
@@ -34,7 +36,14 @@ const BoardCols = (() => {
     { k: "pct", g: "Khớp lệnh", h: "%", sort: "pct", cls: "mt", f: q => ({ t: Fmt.pct(q, q.pct), c: tone(q.last, q) }) },
     ...book("a", 0, "Bên bán"), ...book("a", 1, "Bên bán"), ...book("a", 2, "Bên bán"),
     { k: "totVol", h: "Tổng KL", sort: "totVol", f: (q, o) => ({ t: Fmt.vol(q.totVol, un(q, o)), c: "" }) },
-    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : 1) : "", c: "" }) },
+    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : q.bond && q.val < 1 ? 3 : 1) : "", c: "" }) },
+    // Bond tab only (opt "bond"): coupon, rate type, current yield, maturity, years left, issuer (BondInfo.decorate).
+    { k: "bdRate", g: "Trái phiếu", h: "Lãi suất", sort: "bdRate", opt: "bond", f: q => ({ t: q.bond?.terms?.coupon ? Fmt.en(q.bond.terms.coupon, 2) + "%" : "", c: "" }) },
+    { k: "bdKind", g: "Trái phiếu", h: "Loại lãi", opt: "bond", f: q => { const t = q.bond?.terms; return { t: t?.convert ? T("Chuyển đổi") : t?.kind === "fixed" ? T("Cố định") : t?.kind === "float" ? T("Thả nổi") : "", c: "" }; } },
+    { k: "bdYield", g: "Trái phiếu", h: "LS/giá", sort: "bdYield", opt: "bond", f: q => ({ t: q.bondCalc?.curYield ? Fmt.en(q.bondCalc.curYield, 2) + "%" : "", c: "" }) },
+    { k: "bdMature", g: "Trái phiếu", h: "Đáo hạn", sort: "bdLeft", opt: "bond", f: q => ({ t: BondMath.dmy(q.bond?.terms?.mature), c: "" }) },
+    { k: "bdLeft", g: "Trái phiếu", h: "Còn (năm)", sort: "bdLeft", opt: "bond", f: q => { const y = q.bondCalc?.years; return { t: Number.isFinite(y) ? Fmt.en(Math.max(0, y), 1) : "", c: y < 0.25 && Number.isFinite(y) ? "down" : "" }; } },
+    { k: "bdIssuer", g: "Trái phiếu", h: "TCPH", cls: "bd-is", opt: "bond", f: q => ({ t: BondMath.shortIssuer(q.bond?.terms?.issuer || ""), c: "" }) },
     { k: "high", g: "Giá", h: "Cao", opt: "hl", f: q => P(q, q.high) },
     { k: "low", g: "Giá", h: "Thấp", opt: "hl", f: q => P(q, q.low) },
     { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => P(q, q.avg) },
@@ -60,7 +69,7 @@ const BoardCols = (() => {
     { k: "cwGear", g: "Chứng quyền", h: "Đòn bẩy", sort: "cwGear", opt: "cw", f: q => ({ t: Number.isFinite(q.cwCalc?.gearing) ? Fmt.en(q.cwCalc.gearing, 1) + "×" : "", c: "" }) },
     { k: "cwDays", g: "Chứng quyền", h: "Còn (ng)", sort: "cwDays", opt: "cw", f: q => ({ t: Number.isFinite(q.cwCalc?.calDays) ? String(q.cwCalc.calDays) : "", c: q.cwCalc?.calDays <= 14 ? "down" : "" }) },
     // Own target price (Notes.decorate sets q.target) and the distance to it from the current price.
-    { k: "target", g: "Của bạn", h: "Mục tiêu", opt: "tg", f: q => ({ t: q.target ? Fmt.price(q.target) : "", c: "" }) },
+    { k: "target", g: "Của bạn", h: "Mục tiêu", opt: "tg", f: q => ({ t: q.target ? Fmt.priceOf(q, q.target) : "", c: "" }) },
     { k: "toTarget", g: "Của bạn", h: "Còn", opt: "tg", f: q => { const p = q.last || q.ref, u = q.target > 0 && p > 0 ? (q.target / p - 1) * 100 : null;
       return { t: u == null ? "" : Fmt.signed(u, 1) + "%", c: u > 0 ? "up" : u < 0 ? "down" : "" }; } },
     // Held position (Portfolio.decorate sets q.pos): share quantity and unrealized P&L %.
@@ -68,8 +77,8 @@ const BoardCols = (() => {
     { k: "posPnl", g: "Vị thế", h: "Lãi/Lỗ", opt: "pos", f: q => ({ t: q.pos ? q.pos.pnlPct == null ? "–" : Fmt.signed(q.pos.pnlPct, 1) + "%" : "", c: q.pos ? (q.pos.pnlVnd > 0 ? "up" : q.pos.pnlVnd < 0 ? "down" : "ref") : "" }) },
   ];
 
-  // compact drops price levels 2–3 and ceiling/floor (filtered here, not CSS, so group colspans stay right).
-  const visible = o => COLS.filter(c => (!c.opt || o[c.opt]) && !(o.compact && (c.cls === "lv23" || c.cls === "cf")));
+  // compact and the bond tab (thin books, no price band) drop price levels 2–3 and ceiling/floor (filtered here, not CSS, so group colspans stay right).
+  const visible = o => COLS.filter(c => (!c.opt || o[c.opt]) && !((o.compact || o.bond) && (c.cls === "lv23" || c.cls === "cf")));
   const rowCells = (q, o) => visible(o).map(c => c.f(q, o));
 
   // dir 1 = ascending, -1 = descending; symbols tie-break so the order is stable between polls.
@@ -79,6 +88,9 @@ const BoardCols = (() => {
     if (key === "cwPrem") return q.cwCalc?.premiumPct ?? null;
     if (key === "cwGear") return q.cwCalc?.gearing ?? null;
     if (key === "cwDays") return q.cwCalc?.calDays ?? null;
+    if (key === "bdRate") return q.bond?.terms?.coupon || null;
+    if (key === "bdYield") return q.bondCalc?.curYield ?? null;
+    if (key === "bdLeft") return q.bondCalc?.days ?? null;
     return q[key];
   };
   function sortQuotes(list, key, dir) {

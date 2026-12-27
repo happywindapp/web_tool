@@ -30,8 +30,8 @@ const ShareScan = (() => {
     const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
     const only = keep => FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4 || keep(value))));
     const replace = FixMask.replacer(aliases), long = only(() => false), words = only(value => /\D/.test(value));
-    // A short number, or a short value the shared log still shows in that column, is the column's own, e.g. 39 = A.
-    const shown = (col, v) => v && v.length < 4 && result.items.some(it => FixCodec.split(it.raw, it.delim).some(f => f.tag === col && f.value === v));
+    // A short number, or a value the shared log still shows in that column, is the column's own, e.g. 39 = A.
+    const shown = (col, v) => v && result.items.some(it => FixCodec.split(it.raw, it.delim).some(f => f.tag === col && f.value === v));
     const value = (col, v) => sharing.tags.has(col) || col === "58" ? aliases.get(v) ?? replace(v) : shown(col, v) ? v : words(v);
     const copy = { ...payload, text };
     if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: long(payload.opts.cols) };

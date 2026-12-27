@@ -137,7 +137,7 @@ const LedgerView = (() => {
     draft = blank({ type: d.type, date: d.date, fee: /%\s*$/.test(d.fee) ? d.fee : "" });
     if (x.type !== "SELL") Watch.add([x.sym]);
     if (done) return;
-    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} CP {s} về tài khoản (T+2) — kiểm lại ngày hoặc số CP.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
+    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
     else if (Universe.ready() && !Universe.has(x.sym)) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.", { s: x.sym });
     else PortfolioDlg.tell("good", "✔ Đã ghi lệnh {t} {n} CP {s}.", { t: label(x.type), n: Fmt.en(x.qty), s: x.sym });
   }

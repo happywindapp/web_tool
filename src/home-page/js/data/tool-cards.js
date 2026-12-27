@@ -1,6 +1,6 @@
 // One entry per card: group, network label, extra search words (no accents), sample key, launch date of a new tool.
 const TOOL_CARDS = {
-  "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose hnx upcom etf co phieu stock chung quyen phai sinh gia", demo: "banks" },
+  "vn-stock-price-board": { cat: "fin", net: "on", kw: "vn30 hose upcom etf co phieu stock trai phieu chung quyen phai sinh gia", demo: "banks" },
   "crypto-market-board": { cat: "fin", net: "on", kw: "bitcoin btc eth defi whale futures coin", demo: "majors" },
   "vietnamese-lunar-calendar": { cat: "util", net: "part", kw: "am lich duong lich can chi hoang dao tu vi sim phong thuy thoi tiet", demo: "tet" },
   "one-editor": { cat: "dev", net: "part", kw: "code text notepad editor soan thao preview diff translate pdf merge split compress sign gop tach nen ky log sql git history blame symbol definition template mau doi soat reconcile sinh du lieu trace latency p95 dashboard bieu do chart ghi chu lien ket backlink wiki api test postman openapi har execution plan sqlplan explain so schema alter phep cua toi javascript function script custom huong dan guide co gi moi", demo: "markdown" },

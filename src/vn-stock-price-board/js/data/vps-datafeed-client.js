@@ -13,7 +13,7 @@ const Feed = (() => {
   }
   const arr = v => Array.isArray(v) ? v : [];
 
-  // Basket / exchange symbol list: VN30, VN100, HNX30, hose, hnx, upcom… (unknown key → empty body).
+  // Basket / exchange symbol list: VN30, VN100, hose, upcom… (unknown key → empty body).
   const list = async key => [...new Set(arr(await get("getlistckindex/" + encodeURIComponent(key))).filter(WatchParse.isSymbol))];
 
   // Derivative codes (KRX style, e.g. 41I1GB000) start with a digit and come from the futures snapshot.
@@ -33,10 +33,10 @@ const Feed = (() => {
   const putThrough = async () => arr(await get("getlistpt", 30000));
   const universe = async () => arr(await get("getlistallstock", 30000));
 
-  return { list, quotes, indices, trades, putThrough, universe, isFuture };
+  return { list, quotes, indices, trades, putThrough, universe, isFuture, isBond: WatchParse.isBond };
 })();
 
-// Symbol directory (name, exchange, type) cached once per Vietnam trading date; ETF / CW tabs are built from it.
+// Symbol directory (name, exchange, type) cached once per Vietnam trading date; ETF / CW / bond tabs are built from it.
 const Universe = (() => {
   const KEY = "web_tool.vn-stock-price-board.universe";
   let map = new Map(), pending = null, askedDay = "", loadedDay = "";
@@ -75,8 +75,8 @@ const Universe = (() => {
   // Quotes and VNDirect rows name the exchange of their own day; views filter by today's.
   const floorOf = q => exchange(q.sym) || q.ex;
   const ready = () => map.size > 0;
-  // Exchanges that still list shares: HNX shares moved to HOSE on 2026-12-28.
-  const floors = () => { const used = new Set([...map.values()].filter(e => e.type === "S").map(e => e.ex)); return ["HOSE", "HNX", "UPCOM"].filter(f => !used.size || used.has(f)); };
+  // Exchanges that list shares. HNX shares moved to HOSE on 2026-12-28; the directory still has a few stale HNX rows.
+  const floors = () => ["HOSE", "UPCOM"];
 
   const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
   function search(query, lang, limit = 12) {

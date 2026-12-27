@@ -3,13 +3,19 @@ const DetailTabs = (() => {
   const TABS = [["overview", "Tổng quan"], ["valuation", "Định giá"], ["chart", "Kỹ thuật"], ["trades", "Khớp lệnh"], ["news", "Tin tức"], ["finance", "Tài chính"],
     ["events", "Sự kiện"], ["profile", "Hồ sơ"], ["recs", "Khuyến nghị"]];
   const IDS = new Set(TABS.map(x => x[0]));
+  // VNDirect has no candles, ratios, news or statements for bonds.
+  const BOND_TABS = new Set(["overview", "trades"]);
   const PANEL = { overview: "dRatios", valuation: "dValuation", chart: "dOutlook", trades: "dPutThrough", news: "dNews", finance: "dFinance", events: "dEvents", profile: "dProfile", recs: "dRecs" };
   let tab = IDS.has(Prefs.get("dtab")) ? Prefs.get("dtab") : "overview", sym = "", seq = 0, last = 0, quote = null, data = {}, loaded = {}, newsBusy = false;
   const req = {};
+  const tabs = () => Feed.isBond(sym) ? TABS.filter(x => BOND_TABS.has(x[0])) : TABS;
+  // The chosen tab comes back when a share is opened again.
+  const cur = () => tabs().some(x => x[0] === tab) ? tab : "overview";
 
   function bar() {
-    $("dTabs").innerHTML = TABS.map(([k, l]) => `<button data-dtab="${k}"${k === tab ? ' class="on"' : ""}>${Dom.esc(T(l))}</button>`).join("");
-    document.querySelectorAll("#detail .dpanel").forEach(p => { p.hidden = p.dataset.tab !== tab; });
+    const on = cur();
+    $("dTabs").innerHTML = tabs().map(([k, l]) => `<button data-dtab="${k}"${k === on ? ' class="on"' : ""}>${Dom.esc(T(l))}</button>`).join("");
+    document.querySelectorAll("#detail .dpanel").forEach(p => { p.hidden = p.dataset.tab !== on; });
   }
 
   function render(k) {
@@ -19,7 +25,7 @@ const DetailTabs = (() => {
     else if (d === null && k === "valuation") el.innerHTML = PersonalUI.notesHtml(sym, last) + TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (d === null) el.innerHTML = k === "finance" ? FinView.html(null, lang, T("Không tải được dữ liệu từ VNDirect. Thử lại sau.")) : TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (k === "chart") el.innerHTML = OutlookView.html(d);
-    else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
+    else if (k === "overview") el.innerHTML = d.off ? "" : TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
     else if (k === "valuation") { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + ValTab.html(d, last); PersonalUI.restoreDraft(keep); }
     else if (k === "trades") el.innerHTML = PtView.symbolHtml(sym, d, quote);
     else if (k === "news") el.innerHTML = TabHtml.news(d.list, d.list.length < d.total);
@@ -30,10 +36,10 @@ const DetailTabs = (() => {
   }
 
   const FETCH = {
-    overview: async s => { const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
+    overview: async s => { if (Feed.isBond(s)) return { off: true }; const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
     valuation: s => ValTab.load(s),
     chart: s => OutlookView.load(s),
-    trades: async s => Feed.isFuture(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
+    trades: async s => Feed.isFuture(s) || Feed.isBond(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
     news: async s => { const r = await Finfo.news(s, 1); return { list: r.data, total: r.total, page: 1 }; },
     finance: s => FinView.load(s),
     events: async s => { const [list, divs] = await Promise.all([Finfo.events(s, I18n.lang), Finfo.dividends(s).catch(() => [])]); return { list, divs }; },
@@ -46,7 +52,7 @@ const DetailTabs = (() => {
     },
   };
 
-  async function load(k = tab, force = false) {
+  async function load(k = cur(), force = false) {
     if (!sym || !FETCH[k] || (!force && loaded[k] === sym)) return;
     // seq: symbol changed; req[k]: a newer load of the same tab (quick kind/period clicks, language switch) was started.
     const my = seq, s = sym, tok = req[k] = (req[k] || 0) + 1;
@@ -75,15 +81,18 @@ const DetailTabs = (() => {
   function show(k) {
     if (!IDS.has(k)) return;
     tab = k; Prefs.set("dtab", k); bar();
-    ChartCtl.setActive(k === "chart");
-    load(k);
+    ChartCtl.setActive(cur() === "chart");
+    load();
   }
 
   function setSymbol(s) {
     if (s === sym) return;
+    const was = cur();
     sym = s; seq++; data = {}; loaded = {}; last = 0; quote = null; PlanBacktestView.cancel();
+    bar();
+    if (cur() !== was) ChartCtl.setActive(cur() === "chart");
     load("overview");
-    if (tab !== "overview") load(tab);
+    if (cur() !== "overview") load();
   }
 
   function init() {
@@ -102,8 +111,8 @@ const DetailTabs = (() => {
     $("dPutThrough").addEventListener("toggle", e => PtView.setOpen(e.target.open), true);
     PtStore.onChange(() => { if (data.trades) render("trades"); });
     // Events come per locale → refetch; the rest only re-render from memory.
-    I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (tab === "events") load("events"); });
+    I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (cur() === "events") load("events"); });
   }
 
-  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
+  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut && !q.bond) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
 })();

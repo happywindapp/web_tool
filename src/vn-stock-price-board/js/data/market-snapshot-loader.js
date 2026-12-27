@@ -10,9 +10,8 @@ const Market = (() => {
 
   async function allSymbols() {
     if (all) return all;
-    const lists = await Promise.all(["hose", "hnx", "upcom"].map(Feed.list));
-    // The HNX list may be empty: its shares moved to HOSE on 2026-12-28.
-    if (!lists[0].length || !lists[2].length) throw new Error("empty exchange list");
+    const lists = await Promise.all(["hose", "upcom"].map(Feed.list));
+    if (!lists[0].length || !lists[1].length) throw new Error("empty exchange list");
     return (all = [...new Set(lists.flat())]);
   }
 

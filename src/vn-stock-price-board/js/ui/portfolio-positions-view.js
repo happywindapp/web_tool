@@ -107,10 +107,10 @@ const Portfolio = (() => {
   function inlineHtml(sym, q) {
     if (!sym || (q && q.fut)) return "";
     const cur = get(sym), ev = cur ? PortfolioMath.evalOne(cur, q, { netFee }) : null;
-    const livePx = q && (q.last || q.ref) ? Fmt.price(q.last || q.ref) : "";
-    return `<div class="dsec"><b>💼 ${e(T("Vị thế nắm giữ của bạn"))}</b>${livePx ? `<button type="button" data-pos-in="usePx" data-px="${e(livePx)}">${e(T("Dùng giá {p}", { p: livePx }))}</button>` : ""}</div>`
+    const px = q && (q.last || q.ref), livePx = px ? Fmt.priceOf(q, px) : "";
+    return `<div class="dsec"><b>💼 ${e(T("Vị thế nắm giữ của bạn"))}</b>${livePx ? `<button type="button" data-pos-in="usePx" data-px="${e(px)}">${e(T("Dùng giá {p}", { p: livePx }))}</button>` : ""}</div>`
       + `<div class="pos-in pad" data-sym="${e(sym)}">`
-      + `<label>${e(T("Số CP"))} <input type="number" id="posQty" min="0" step="100" value="${cur ? cur.qty : ""}"></label>`
+      + `<label>${e(q?.bond ? T("Số trái phiếu") : T("Số CP"))} <input type="number" id="posQty" min="0" step="${q?.bond ? 1 : 100}" value="${cur ? cur.qty : ""}"></label>`
       + `<label>${e(T("Giá vốn (nghìn đ)"))} <input type="number" id="posCost" min="0" step="0.05" value="${cur ? cur.avgCost : ""}"></label>`
       + `<button type="button" data-pos-in="save" class="main">${e(T("Lưu"))}</button>`
       + (cur ? `<button type="button" data-pos-in="del">${e(T("Xoá"))}</button>` : "")

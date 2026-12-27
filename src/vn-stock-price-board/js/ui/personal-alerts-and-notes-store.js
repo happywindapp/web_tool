@@ -22,7 +22,7 @@ const Alerts = (() => {
     reload();
     const [a] = clean([{ sym, type, value, since }]);
     // Indices / typos would be polled forever without ever firing.
-    if (!a || (!AlertRule.isWide(a) && Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
+    if (!a || !AlertRule.fits(type, sym) || (!AlertRule.isWide(a) && Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
     list = [...list, a]; changed();
     return true;
   }

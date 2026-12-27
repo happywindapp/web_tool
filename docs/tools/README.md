@@ -10,7 +10,7 @@ Mỗi tool trong `tools/` có đúng 1 file doc ở đây, cùng tên: `tools/<x
 | FIX Parser (message/log FIX 4.4 + Server Sàn: BCGD, ĐTTTT) | [fix-message-parser.md](fix-message-parser.md) |
 | Điện MT (.fin) — điện SWIFT MT của VSD: Bond · Carbon · CCP (đọc, kiểm lỗi, tạo điện) | [fin-message-workbench.md](fin-message-workbench.md) |
 | Lịch vạn niên (lịch dương–âm, đổi ngày, ngày/giờ tốt xấu) | [vietnamese-lunar-calendar.md](vietnamese-lunar-calendar.md) |
-| Bảng giá chứng khoán (HOSE · HNX · UPCOM, dữ liệu VPS) | [vn-stock-price-board.md](vn-stock-price-board.md) |
+| Bảng giá chứng khoán (HOSE · UPCOM · trái phiếu, dữ liệu VPS) | [vn-stock-price-board.md](vn-stock-price-board.md) |
 | Bảng giá Crypto & On-chain (Binance, CoinGecko, DeFiLlama, mempool.space) | [crypto-market-board.md](crypto-market-board.md) |
 | Bài tập chứng khoán (khớp lệnh ATO/ATC + liên tục, ký quỹ, trái phiếu, định giá, rủi ro, kỹ thuật — lời giải từng bước) | [securities-exam-calculator.md](securities-exam-calculator.md) |
 | Máy tính chứng khoán chuyên nghiệp (Trái phiếu · Cổ phiếu · Phái sinh & CW · Quỹ/ETF/Repo theo ngày thật, lịch nghỉ sàn 2025–2027 & tham số Công ty chứng khoán) | [vn-securities-calculator.md](vn-securities-calculator.md) |

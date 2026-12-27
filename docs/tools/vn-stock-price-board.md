@@ -6,7 +6,7 @@
 
 ## 1. Mục đích
 
-Xem bảng giá cổ phiếu Việt Nam (HOSE · HNX · UPCOM) theo kiểu bảng giá của các công ty chứng khoán, trong 1 file HTML:
+Xem bảng giá cổ phiếu Việt Nam (HOSE · UPCOM), ETF, trái phiếu niêm yết, chứng quyền, phái sinh theo kiểu bảng giá của các công ty chứng khoán, trong 1 file HTML:
 không đăng nhập, không quảng cáo, có danh mục ★ riêng, chia sẻ được bằng link. Dữ liệu **thật** từ API công khai của VPS
 (user chốt không làm chế độ mô phỏng). Chỉ để tham khảo, không đặt lệnh.
 
@@ -27,11 +27,11 @@ thanh chỉ số, tab sàn/rổ, danh mục ★, pane chi tiết (sổ lệnh, c
 ## 3. Contract (đổi là breaking)
 
 - **Nguồn dữ liệu** (`Feed`, chỉ GET, CSP `connect-src https://bgapidatafeed.vps.com.vn`):
-  `getlistckindex/<VN30|VN100|HNX30|hose|hnx|upcom|VNMID|VNSML|VNDIAMOND|VNFINLEAD|VNX50>` · `getliststockdata/<mã,…>` (tối đa 300 mã/request) ·
+  `getlistckindex/<VN30|VN100|hose|upcom|VNMID|VNSML|VNDIAMOND|VNFINLEAD|VNX50>` · `getliststockdata/<mã,…>` (tối đa 300 mã/request) ·
   `getlistindexdetail/10,11,02,03` · `getliststocktrade/<mã>` · `getlistallstock` (cache localStorage theo ngày VN — tên công ty, sàn, loại `S/E/W/D`) ·
   `getpsalldatalsnapshot/<mã,…>` cho hợp đồng tương lai VN30 (mã KRX bắt đầu bằng số, vd `41I1GB000`; `Feed.quotes` tự tách theo `isFuture`).
 - **Nến lịch sử** (`History`, CSP `connect-src https://dchart-api.vndirect.com.vn`): `dchart/history?resolution=<1|5|15|30|60|D>&symbol=&from=&to=` → `{t,o,h,l,c,v,s}`, cache 60s trong bộ nhớ.
-- **Tab** (`?tab=`): `watch` (★ Danh mục) · `VN30` · `VN100` · `hose` · `hnx` · `HNX30` · `upcom` · `ETF` · `CW` · `PS` (Phái sinh) · `market` · `screener` · `flows` (Dòng tiền) · `earnings` (Mùa BCTC) · `strength` (Sức mạnh) + rổ khác `VNMID VNSML VNDIAMOND VNFINLEAD VNX50`.
+- **Tab** (`?tab=`): `watch` (★ Danh mục) · `VN30` · `VN100` · `hose` · `upcom` · `ETF` · `BOND` (Trái phiếu) · `CW` · `PS` (Phái sinh) · `market` · `screener` · `flows` (Dòng tiền) · `earnings` (Mùa BCTC) · `strength` (Sức mạnh) + rổ khác `VNMID VNSML VNDIAMOND VNFINLEAD VNX50`. Tab cũ `hnx`, `HNX30` vẫn được nhận và mở sang `hose` kèm thông báo.
 - **Ngoại lệ có chủ đích với checklist "Dữ liệu mẫu"**: tool **không** có dropdown `Samples` trên toolbar (user yêu cầu bỏ 2026-11-14, toolbar dành cho danh mục / lọc); dữ liệu mẫu chỉ còn qua `?demo=<key>` — đừng thêm lại dropdown.
 - **`?demo=`**: `banks` · `brokers` · `realestate` · `materials` · `energy` · `consumer` · `broken` (có token sai `12`, `VN-30` + mã không tồn tại `XYZ`, `NOTREAL1` ⇒ footer báo lỗi). Mẫu thay danh mục, giữ bản cũ cho `↶ Khôi phục danh mục trước`.
 - **`?demo=ledger`** (xem thử sổ giao dịch, mở thẳng hộp 💼): `SampleLedger.on` ⇒ `Prefs` chạy trên bộ nhớ, chỉ đọc `theme` từ `localStorage` và không ghi gì; có thanh báo + nút **Thoát xem thử** (tải lại trang là về dữ liệu của người dùng). Giá mua / bán mẫu là giá đóng cửa thật của ngày đó để sự kiện quyền và so với VNINDEX có nghĩa; dòng cuối luôn là phiên liền trước để thấy "chờ về". Module mới cần lưu dữ liệu cá nhân phải đi qua `Prefs`, không gọi thẳng `localStorage`.
@@ -50,6 +50,10 @@ thanh chỉ số, tab sàn/rổ, danh mục ★, pane chi tiết (sổ lệnh, c
 - Mã mở từ ô tìm, hộp thoại hoặc link (`S.pin`) được poll cùng bảng dù không thuộc tab đang xem, tới khi chọn mã khác trong bảng hoặc đổi tab.
 - Trang mở qua đêm: sang ngày VN mới (`Board.checkDay`, `Universe.stale`) thì tải lại danh sách mã, danh bạ, vốn hoá và P/E.
 - Chứng quyền: `getlistallstock` còn mã đã hết hạn ⇒ lấy quote 1 lần, giữ mã có `CWLastTradingDate ≥ hôm nay`.
+- **Trái phiếu** (tab `BOND`, `BondMath` pure + `BondInfo` + `BondView`): trái phiếu doanh nghiệp niêm yết trên HNX. Danh bạ loại `T` có khoảng 390 mã, lấy quote 1 lần và chỉ giữ mã VPS còn báo giá (28/12/2026: 105 mã); chưa sort thì mã có GTGD lớn đứng trước. Không có TPCP và TPRL vì VPS không báo giá 2 loại này.
+  - Quote `marketId: HCX`, `sType: T`: KL là **số trái phiếu** (không nhân ×10), giá có 3 số lẻ và đã gồm lãi dồn tích, trần gửi `999999.999` = không có trần. Mọi phép tính KL dùng `QuoteModel.lotOf(q)` (10 với cổ phiếu, 1 với phái sinh và trái phiếu).
+  - Cột riêng (opt `bond`): Lãi suất · Loại lãi · LS/giá (coupon một năm ÷ giá) · Đáo hạn · Còn (năm) · TCPH, từ VNDirect `bonds?q=code:<mã,…>` (1 lần/ngày, lỗi thì 60 giây sau thử lại). Coupon ≥ 30% (nguồn có dòng ghi 7375) hoặc mệnh giá 0 ⇒ để trống, không đoán. Bảng ẩn trần/sàn và bước giá 2–3.
+  - Pane chi tiết chỉ có tab Tổng quan và Khớp lệnh (VNDirect không có nến, định giá, BCTC của trái phiếu), badge **T+1**, nút **🧮 Tính lợi suất** mở `bond-yield-from-price` của Máy tính CK chuyên nghiệp với đủ điều khoản; thiếu một điều khoản thì ẩn nút để máy tính không điền số mẫu. Sổ giao dịch tính trái phiếu mua về sau T+1. Cảnh báo chỉ nhận loại giá, % trong ngày, lãi / lỗ vị thế, sự kiện quyền (`AlertRule.fits`). `Feed.isBond` nhận mã theo mẫu 3–4 ký tự + 5–6 chữ số.
 - Lịch sử khớp: tải khi chọn mã; tự tải lại khi Tổng KL đổi và lần tải trước ≥ 20s; nút ↻ tải ngay. `side` B = mua chủ động, S = bán chủ động.
 - Danh mục: thêm từ ô "Lọc / thêm mã" (Enter / `★ Thêm`), sao ☆ trên từng hàng / pane chi tiết; mã không có dữ liệu ⇒ footer + nút "Bỏ các mã này khỏi danh mục".
 
@@ -146,7 +150,7 @@ Mã khoản mục dùng chung (`Health.C`): 11000 TSNH · 11100 tiền · 13100 
 
 ### Gợi ý mua / bán (tab Thị trường — `PicksView`, `Picks`)
 
-Bấm **🔍 Phân tích** (phạm vi VN30 · VN100 · VN100 + HNX30 · ★ Danh mục, tối đa 300 mã): tải 2 năm nến ngày từng mã (6 song song), chấm `TechOutlook` khung ngày + tuần,
+Bấm **🔍 Phân tích** (phạm vi VN30 · VN100 · ★ Danh mục, tối đa 300 mã): tải 2 năm nến ngày từng mã (6 song song), chấm `TechOutlook` khung ngày + tuần,
 MA200, %Δ 1 năm; P/E trung vị theo ICB cấp 3 từ chỉ số toàn thị trường. Kết quả cache localStorage `picks` theo ngày VN + phạm vi. Top 8 mỗi danh sách, GTGD hôm nay ≥ 1 tỷ. Có mã không tải được nến hoặc thiếu chỉ số thì vẫn hiện kết quả nhưng không lưu cho cả ngày; hỏng quá nửa thì báo lỗi.
 
 | Danh sách | Điều kiện | Điểm xếp hạng |
@@ -181,12 +185,12 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 - Toolbar Full chart: **+ Chỉ báo…** đứng đầu hàng (điện thoại: panel `position:fixed` ngay dưới nút, rộng hết màn hình, vì toolbar cuộn ngang sẽ cắt panel); khoảng thời gian (1 tuần … Tất cả) và khung nến (5m … 1M) là 2 select dùng chung `timeSels` với toolbar mini, khung nến không hợp với khoảng thì bị disable.
 - Mở Full chart từ tab bất kỳ luôn tải dữ liệu (trước đây mở từ tab khác "Kỹ thuật" có thể báo không có dữ liệu).
 
-### Thẻ chỉ số (VNINDEX · VN30 · HNX · UPCOM)
+### Thẻ chỉ số (VNINDEX · VN30 · UPCOM)
 
 - Dòng 1: điểm, ±, % (VPS `getlistindexdetail`). Dòng 2: GT (tỷ) · KL · NN ròng (VNDirect `foreigns?q=code:<INDEX>` phiên gần nhất, tooltip ghi ngày).
 - Chart `IndexCardSvg` (pure, `js/model/index-intraday-card-svg.js`): 2 phiên gần nhất nến 1 phút dchart — phiên trước xám, phiên mới xanh/đỏ quanh tham chiếu (clip-path), đường tham chiếu vàng nét đứt, cột KL 5 phút, trục 09:30 · 11:30 · ngày · 11:30 · 14:30; rê chuột = Thời gian · Chỉ số · Khối lượng. Phiên hôm nay nối thêm điểm live từ VPS.
 - `IndexData` (`js/data/index-intraday-and-foreign-loader.js`): tải nến 1 phút mỗi 60 s khi đang giao dịch / 10 phút ngoài giờ, khối ngoại mỗi 30 phút.
-- Dòng cuối: ⤒ trần · ↑ tăng · — đứng · ↓ giảm · ⤓ sàn + trạng thái phiên. Trần/sàn không có trong feed chỉ số ⇒ đếm từ bảng giá khi tab đang mở đúng rổ (HOSE→VNINDEX, VN30, HNX, UPCOM; tab Thị trường/Bộ lọc → 3 sàn), giữ số gần nhất, chưa có thì "–".
+- Dòng cuối: ⤒ trần · ↑ tăng · — đứng · ↓ giảm · ⤓ sàn + trạng thái phiên. Trần/sàn không có trong feed chỉ số ⇒ đếm từ bảng giá khi tab đang mở đúng rổ (HOSE→VNINDEX, VN30, UPCOM; tab Thị trường/Bộ lọc → cả 2 sàn), giữ số gần nhất, chưa có thì "–".
 
 ### Đợt 4 — dòng tiền, phái sinh, tương quan, nhiều biểu đồ (2026-11-16)
 
@@ -205,7 +209,7 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
   - Phiên gần nhất chỉ tính hôm nay từ 15:30; VNDirect chưa có đủ giá thì lùi 1 phiên. Lọc thanh khoản bằng GTGD khớp lệnh trung bình 20 phiên (ratio `NMVALUE_AVG_CR_20D`), không tải được thì tạm bỏ lọc và báo.
   - *Nhóm ngành*: trung vị của ngành ICB cấp 2 (≥ 3 mã, sau lọc GTGD), trừ VNINDEX, xếp 4 nhóm theo dấu của 3T và 1T. Đây không phải RRG (Relative Rotation Graph).
   - *Độ rộng VN100* (`BreadthHistory` pure, `DailyBars` tải): bấm **Phân tích** mới tải ~100 chuỗi nến, 6 luồng, huỷ được; chỉ lưu kết quả tổng. Dùng thành phần VN100 hiện tại cho cả quá khứ nên có survivorship bias (thiên lệch mã còn sống). `DailyBars` dùng chung với Gợi ý mua / bán.
-- **Cổ phiếu HNX chuyển sang HOSE từ 28/12/2026** (ngừng giao dịch trên HNX từ 24/12): danh bạ VPS đã ghi `HOSE` trước, VNDirect vẫn ghi `HNX`. Bộ lọc sàn lấy từ `Universe.floors()` nên sàn không còn cổ phiếu tự ẩn; khi đó tab HNX, HNX30 cũng ẩn và link / tab đã lưu cũ mở sang HOSE kèm thông báo. Dòng tiền và Thoả thuận xếp mã theo sàn **hiện tại**, vì dòng dữ liệu cũ còn ghi sàn của ngày đó và khoảng nhiều phiên sẽ bị cộng thiếu. Cùng điều kiện đó, các lựa chọn HNX còn lại cũng ẩn: thẻ độ rộng, heatmap, thẻ chỉ số HNX, sàn HNX và phạm vi HNX30 ở Bộ lọc, phạm vi VN100 + HNX30 ở Gợi ý mua / bán; lựa chọn đã lưu quay về mặc định. Danh sách HNX của VPS rỗng không còn làm hỏng tab Thị trường / Bộ lọc.
+- **Cổ phiếu HNX chuyển sang HOSE từ 28/12/2026** (ngừng giao dịch trên HNX từ 24/12): danh bạ VPS đã ghi `HOSE` trước, VNDirect vẫn ghi `HNX`. Tool đã bỏ hẳn tab HNX, HNX30 và mọi lựa chọn HNX (lọc sàn, độ rộng, heatmap, thẻ chỉ số, phạm vi HNX30 ở Bộ lọc và Gợi ý mua / bán); `Universe.floors()` cố định HOSE + UPCOM vì danh bạ VPS còn sót vài dòng cổ phiếu ghi HNX không có giá (28/12/2026: 9 mã). Lựa chọn đã lưu quay về mặc định. Dòng tiền và Thoả thuận xếp mã theo sàn **hiện tại**, vì dòng dữ liệu cũ còn ghi sàn của ngày đó và khoảng nhiều phiên sẽ bị cộng thiếu.
 - **Tab chỉ poll mã đang hiện**: khai trong `OWN` của `MarketTabs` (hiện có `flows`, `earnings`, `strength`); mã mới hiện do dữ liệu về muộn được `pollNew()` lấy giá ngay; view phải có `html(quotes)`, `act(el)`, `symbols()`, `onChange(f)`. Các tab này không dùng để đếm trần / sàn cho thẻ chỉ số.
   Dữ liệu cuối ngày VNDirect: `foreigns?q=tradingDate:gte:<ngày>~type:STOCK` (≈ 1.500 dòng/phiên, 20 phiên ≈ 3 MB) và `proprietary_trading?q=date:gte:<ngày>~type:STOCK` (công bố trễ ~1 ngày, chủ yếu HOSE); ngày giao dịch lấy từ dòng `foreigns` của VNINDEX.
 - **Tab Phái sinh** (`PS`): 4 hợp đồng VN30F từ `Universe` loại `D` — từ cuối 2026 `getlistallstock` không còn liệt kê phái sinh nên `Universe` tự thêm 4 mã sinh theo ngày (`DerivMath.vn30Contracts`: `41I1` + chữ cái năm, G = 2026, H = 2027 + tháng hệ 16 + `000`; tháng này, tháng sau, 2 tháng cuối quý kế tiếp); giá từ `getpsalldatalsnapshot`; thêm cột **OI · Basis · Đáo hạn** (opt `fut`, chỉ ở tab này), basis = giá HĐ − VN30 (cập nhật mỗi lần poll), KL là số hợp đồng (không nhân ×10). Pane chi tiết thêm HĐ mở, basis, ngày đáo hạn; chart kỹ thuật dùng dchart với chính mã KRX.
@@ -215,7 +219,7 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 
 ### Full chart của chỉ số
 
-- Bấm (hoặc Enter) thẻ VNINDEX / VN30 / HNX / UPCOM ở dải chỉ số ⇒ `ChartCtl.openDialog(code)` mở Full chart của chỉ số đó (dchart dùng đúng các mã này); header lấy giá trị + thay đổi từ `IndexStrip.find`. Đóng dialog ⇒ quay lại mã đang chọn (`home`), mini chart vẽ lại mã đó.
+- Bấm (hoặc Enter) thẻ VNINDEX / VN30 / UPCOM ở dải chỉ số ⇒ `ChartCtl.openDialog(code)` mở Full chart của chỉ số đó (dchart dùng đúng các mã này); header lấy giá trị + thay đổi từ `IndexStrip.find`. Đóng dialog ⇒ quay lại mã đang chọn (`home`), mini chart vẽ lại mã đó.
 
 ### Menu "+ Chỉ báo…" và hướng dẫn chỉ báo (`IndGuide`, `IND_GUIDE`, `IndIllus`)
 
@@ -258,7 +262,7 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 - **Tổng quan mở rộng**: thêm biểu đồ **Tự doanh CTCK 20/60 phiên** cho từng mã (`Finfo.proprietary`), hệ số **KL / TB 10 phiên**, và **Biểu đồ Basis trong ngày (VN30F − VN30)** (`DerivMath.basisSeries/basisSvg`) khi xem hợp đồng phái sinh.
 - **Tác động VNINDEX** (`Mkt.indexImpact` + `MarketView`): biểu đồ Top 10 kéo tăng / kéo giảm điểm VNINDEX trên tab `Thị trường` (ước lượng theo vốn hoá toàn phần HOSE).
 - **Định giá VNINDEX so với quá khứ** (`IndexRange` pure + `IndexVal`, tab `Thị trường`): P/E và P/B hiện tại, trung bình, trung vị, ±1σ, thấp / cao nhất, "thấp hơn x% số phiên" (làm tròn xuống) trong 1 / 3 / 5 năm hoặc từ 12/2017. Mỗi chỉ số 1 request (~2.250 phiên; gộp chung sẽ chạm trần `size=5000`), mở lại tab sau 30 phút thì tải lại; bỏ giá trị ≤ 0 hoặc thiếu; dưới 20 phiên thì không vẽ. Không đưa khuyến nghị mua bán.
-- **Bộ lọc Kỹ thuật + Cơ bản kết hợp** (`TechScreen` pure + `ScreenView`): mở rộng tab `Bộ lọc` thêm phạm vi quét nến ngày (kết quả lọc cơ bản ≤ 200 mã / VN30 / VN100 / HNX30 / ★ Danh mục), tiêu chí RSI, xu hướng MA20/50/200, KL ≥ × TB20, tín hiệu trong N phiên (Golden/Death Cross, vượt/thủng MA200, MACD, vượt đỉnh/thủng đáy 20 phiên, KL đột biến) và 5 mẫu kỹ thuật.
+- **Bộ lọc Kỹ thuật + Cơ bản kết hợp** (`TechScreen` pure + `ScreenView`): mở rộng tab `Bộ lọc` thêm phạm vi quét nến ngày (kết quả lọc cơ bản ≤ 200 mã / VN30 / VN100 / ★ Danh mục), tiêu chí RSI, xu hướng MA20/50/200, KL ≥ × TB20, tín hiệu trong N phiên (Golden/Death Cross, vượt/thủng MA200, MACD, vượt đỉnh/thủng đáy 20 phiên, KL đột biến) và 5 mẫu kỹ thuật.
 - **⚖ So sánh 2–4 mã song song** (`CompareUI`): hộp thoại so sánh đối chiếu định giá, giá hợp lý, phân vị P/E, ROE/ROA/ROIC, cổ tức, điểm Snowflake, Piotroski, Altman Z, hiệu suất 1M–3Y kèm tô sáng chỉ tiêu tốt nhất từng hàng.
 - **Tiện ích UX**: tìm nhanh `/` hoặc `Ctrl+K` với autocomplete không dấu theo cả mã và tên công ty (`Universe.search`, mở thẳng pane chi tiết mã bất kỳ qua `Board.selectAny`), **📰 Tin DM** gom tin mới của tối đa 30 mã trong `★ Danh mục`, **cảnh báo âm thanh** Web Audio API (offline) + nút điền nhanh (`Giá TT / +3% / -3% / Trần / Sàn`).
 
@@ -278,7 +282,7 @@ Dựa trên quy tắc + thống kê lịch sử của chính mã (không dùng A
 
 ## 5. Data model
 
-`QuoteModel.quote(row)` ⇒ `{ sym, ex, type, ceil, floor, ref, bids[3], asks[3] ({p, v}), last, lastVol, chg, pct, totVol, open, high, low, avg, fBuy, fSell, room, cw }`
+`QuoteModel.quote(row)` ⇒ `{ sym, ex, type, ceil, floor, ref, bids[3], asks[3] ({p, v}), last, lastVol, chg, pct, totVol, open, high, low, avg, fBuy, fSell, room, cw, fut, bond }`
 (map field VPS: `c f r lastPrice lastVolume lot g1–g3 (mua) g4–g6 (bán) "giá|KL|màu" openPrice highPrice lowPrice avePrice fBVol fSVolume fRoom sType CW*`).
 `QuoteModel.index(row)` ⇒ `{ name, value, ref, chg, pct, vol, valueMil, up, down, same, time }` (`ot` = `chg|pct%|giá trị triệu đồng|tăng|giảm|đứng`).
 
@@ -315,4 +319,4 @@ Test: `node --test src/vn-stock-price-board/tests/*.test.js` (model + phủ từ
 - Không gzip: HOSE ~390 KB/lần poll, UPCOM ~850 KB, lịch sử khớp 1 mã thanh khoản cao tới ~3,5 MB.
 - Sparkline chỉ số chỉ có điểm từ lúc mở trang (feed không có lịch sử chỉ số trong ngày); mở sau giờ ⇒ đường thẳng TC → đóng cửa.
 - Nến lịch sử: ngày từ 2013-01 ("Tất cả" = toàn bộ), phút từ ~2021-11 và thưa ngoài vài tháng; VNDirect chặn User-Agent `HeadlessChrome` (403).
-- Lịch nghỉ sàn chính thức phủ 2025–2027 qua `TradingDays` (năm khác ước tính theo ngày lễ luật định). Thanh chỉ số chỉ có 4 mã đã xác minh (`10` VNINDEX, `11` VN30, `02` HNX, `03` UPCOM); mã `12`, `20`–`26` chưa rõ là chỉ số nào nên chưa hiện.
+- Lịch nghỉ sàn chính thức phủ 2025–2027 qua `TradingDays` (năm khác ước tính theo ngày lễ luật định). Thanh chỉ số có 3 mã (`10` VNINDEX, `11` VN30, `03` UPCOM; `02` HNX đã bỏ); mã `12`, `20`–`26` chưa rõ là chỉ số nào nên chưa hiện.

@@ -19,7 +19,7 @@ const AlertsUI = (() => {
 
   function label(a) {
     if (a.exDate) return a.exDays ? T("Còn {n} phiên tới ngày GDKHQ {d}", { n: a.exDays, d: TradeInput.dmy(a.exDate) }) : T("Hôm nay là ngày GDKHQ");
-    return T(DEFS.get(a.type)[1], { v: needsTicker(a.type) ? Fmt.en(a.value, 2) : price(Math.abs(a.value)) });
+    return T(DEFS.get(a.type)[1], { v: needsTicker(a.type) ? Fmt.priceFor(a.sym, a.value) : price(Math.abs(a.value)) });
   }
 
   // Two-tone chime via Web Audio API (offline, no external audio asset).
@@ -55,12 +55,12 @@ const AlertsUI = (() => {
     const q = sym ? Board.state().quotes.get(sym.toUpperCase()) : null;
     const p = q && (q.last || q.ref);
     if (!p) return "";
-    const r = v => Math.round(v * 100) / 100;
+    const k = q.bond ? 1000 : 100, r = v => Math.round(v * k) / k;
     const pills = [[T("Giá TT"), r(p), "above"], ["+3%", r(p * 1.03), "above"], ["-3%", r(p * 0.97), "below"]];
     if (q.ceil) pills.push([T("Trần"), r(q.ceil), "above"]);
     if (q.floor) pills.push([T("Sàn"), r(q.floor), "below"]);
     return `<div class="al-quick"><span class="muted">${e(T("Điền nhanh:"))}</span>`
-      + pills.map(([l, v, tp]) => `<button type="button" data-x="qfill" data-v="${v}" data-tp="${tp}">${e(l)} (${Fmt.price(v)})</button>`).join("") + `</div>`;
+      + pills.map(([l, v, tp]) => `<button type="button" data-x="qfill" data-v="${v}" data-tp="${tp}">${e(l)} (${Fmt.priceOf(q, v)})</button>`).join("") + `</div>`;
   }
 
   // → [text, class] of an alert's state today.
@@ -77,7 +77,7 @@ const AlertsUI = (() => {
     const rows = AlertLog.all(), at = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
     if (!rows.length) return "";
     return `<details class="al-log"${logOpen ? " open" : ""}><summary>${e(T("Nhật ký ({n} lần báo gần nhất)", { n: rows.length }))}</summary>`
-      + `<table class="dtable"><tbody>${rows.map(r => `<tr><td class="muted">${e(at.format(r.at).replace(",", ""))}</td><td><b>${e(r.sym)}</b></td><td>${e(label(r))}</td><td>${Fmt.price(r.price)} <span class="${r.pct > 0 ? "up" : r.pct < 0 ? "down" : "ref"}">${Fmt.signed(r.pct)}%</span></td></tr>`).join("")}</tbody></table>`
+      + `<table class="dtable"><tbody>${rows.map(r => `<tr><td class="muted">${e(at.format(r.at).replace(",", ""))}</td><td><b>${e(r.sym)}</b></td><td>${e(label(r))}</td><td>${Fmt.priceFor(r.sym, r.price)} <span class="${r.pct > 0 ? "up" : r.pct < 0 ? "down" : "ref"}">${Fmt.signed(r.pct)}%</span></td></tr>`).join("")}</tbody></table>`
       + `<button data-x="clearLog">🗑 ${e(T("Xoá nhật ký"))}</button></details>`;
   }
 
@@ -125,7 +125,7 @@ const AlertsUI = (() => {
   function onHits(hits, quotes) {
     if (!hits.length) return;
     if (soundOn) playBeep();
-    const line = a => { const q = quotes.get(a.sym); return T("{s}: {c} — giá {p} ({pct})", { s: a.sym, c: label(a), p: Fmt.price(q.last || q.ref), pct: Fmt.pct(q, q.pct) }); };
+    const line = a => { const q = quotes.get(a.sym); return T("{s}: {c} — giá {p} ({pct})", { s: a.sym, c: label(a), p: Fmt.priceOf(q, q.last || q.ref), pct: Fmt.pct(q, q.pct) }); };
     const lines = hits.slice(0, SHOWN).map(line), more = hits.length > SHOWN ? T("… và {n} cảnh báo khác (xem nhật ký trong 🔔)", { n: hits.length - SHOWN }) : "";
     Controls.say("warn", "🔔 " + [...lines, more].filter(Boolean).join(" · "));
     if (canNotify() && Notification.permission === "granted") {
@@ -137,6 +137,7 @@ const AlertsUI = (() => {
 
   function addFromForm() {
     const sym = $("alAll").checked ? AlertRule.HELD : $("alSym").value.trim().toUpperCase(), type = $("alType").value, raw = parseFloat($("alVal").value), signed = type === "pctUp" || type === "pctDown" || AlertRule.SMART.includes(type);
+    if (!AlertRule.fits(type, sym)) { Controls.say("bad", "Trái phiếu không có nến ngày và không có trần / sàn: chỉ đặt được cảnh báo theo giá, % trong ngày và lãi / lỗ vị thế."); return; }
     if (!Alerts.add(sym, type, $("alVal").disabled ? 0 : signed ? Math.abs(raw) : raw)) { Controls.say("bad", "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99, số phiên 1–30, KL gấp 0,5–100 lần)."); return; }
     Board.schedule();
   }

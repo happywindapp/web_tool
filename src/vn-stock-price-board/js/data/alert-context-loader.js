@@ -16,7 +16,7 @@ const AlertCtx = (() => {
   }
 
   function refresh(list, held) {
-    const syms = list.filter(a => AlertRule.isSignal(a.type) || BARS.has(a.type)).flatMap(a => AlertRule.isWide(a) ? held : [a.sym]);
+    const syms = list.filter(a => AlertRule.isSignal(a.type) || BARS.has(a.type)).flatMap(a => AlertRule.isWide(a) ? held.filter(s => AlertRule.fits(a.type, s)) : [a.sym]);
     SignalBars.refresh([...new Set(syms)]);
     const today = QuoteModel.vnIso();
     if (!busy && list.some(a => a.type === "exDate") && (ex.day !== today || (ex.failed && Date.now() - ex.at > RETRY))) loadEx(today);
@@ -56,7 +56,7 @@ const AlertCtx = (() => {
 
   // Why an alert cannot fire now: { key: "none" | "paused" | "failed" | "short", syms }, or null.
   function blocked(a) {
-    const held = Portfolio.symbols(), syms = AlertRule.isWide(a) ? held : [a.sym];
+    const held = Portfolio.symbols().filter(s => AlertRule.fits(a.type, s)), syms = AlertRule.isWide(a) ? held : [a.sym];
     if (!syms.length || (POS.has(a.type) && !syms.some(s => held.includes(s)))) return { key: "none", syms: [] };
     const wait = POS.has(a.type) ? syms.filter(paused) : [];
     if (wait.length) return { key: "paused", syms: wait };

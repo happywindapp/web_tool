@@ -110,7 +110,7 @@ I18n.add({
   "mã này": "this ticker",
   "↶ Đã hoàn tác.": "↶ Undone.",
   "Lệnh này vừa bị xoá ở tab khác.": "This trade was just deleted in another tab.",
-  "✔ Đã ghi, nhưng ngày {d} mới có {n} CP {s} về tài khoản (T+2) — kiểm lại ngày hoặc số CP.": "✔ Recorded, but on {d} only {n} {s} shares had settled (T+2) — check the date or the number of shares.",
+  "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.": "✔ Recorded, but on {d} only {n} {s} had settled — check the date or the number of shares.",
   "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.": "✔ Recorded, but {s} is not in the list of listed tickers — check the ticker.",
   "✔ Đã ghi lệnh {t} {n} CP {s}.": "✔ Recorded: {t} {n} {s} shares.",
   "Sổ chưa có lệnh nào.": "No trades yet.",

@@ -1,9 +1,9 @@
 // Pure whole-market math: breadth, top lists, sector performance, screener rows + presets, squarified treemap layout.
 const Mkt = (() => {
-  // Matched value / foreign net value in VND (volumes are 10-share lots, prices thousand VND).
+  // Matched value / foreign net value in VND (prices thousand VND).
   const px = q => q.avg || q.last || q.ref || 0;
-  const value = q => q.totVol * 10 * px(q) * 1000;
-  const foreignNet = q => (q.fBuy - q.fSell) * 10 * px(q) * 1000;
+  const value = q => q.totVol * QuoteModel.lotOf(q) * px(q) * 1000;
+  const foreignNet = q => (q.fBuy - q.fSell) * QuoteModel.lotOf(q) * px(q) * 1000;
 
   function breadth(quotes) {
     const b = { ceil: 0, up: 0, same: 0, down: 0, floor: 0, none: 0, value: 0 };

@@ -1,6 +1,6 @@
 // "Thị trường" tab: breadth per exchange, heatmap (ICB industry → tickers, area = market cap, colour = % change), sector strength, top lists.
 const MarketView = (() => {
-  const EX = ["HOSE", "HNX", "UPCOM", "ALL"], SIZES = [100, 200, 400];
+  const EX = ["HOSE", "UPCOM", "ALL"], SIZES = [100, 200, 400];
   let heatEx = EX.includes(Prefs.get("heatEx")) ? Prefs.get("heatEx") : "HOSE", heatN = SIZES.includes(Prefs.get("heatN")) ? Prefs.get("heatN") : 200;
   const e = s => Dom.esc(s ?? "");
   const bn = v => Fmt.en(v / 1e9, 0);

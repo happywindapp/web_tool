@@ -29,6 +29,8 @@ const Finfo = (() => {
   const shareholders = sym => get(`shareholders?q=code:${q(sym)}&size=15&sort=ownershipPct:desc`).then(r => r.data);
   const recommendations = sym => get(`recommendations?q=code:${q(sym)}&size=30&sort=reportDate:desc`).then(r => r.data);
 
+  const bonds = codes => get(`bonds?q=code:${codes.map(q).join(",")}&size=${codes.length * 2}&fields=code,issuer,bondType,issuedDate,matureDate,faceValue,issuedVol,interestType,frequencyInterestType,couponRate`).then(r => r.data);
+
   // Statement line items of every model this ticker uses (bank / securities / insurance / normal companies differ).
   const models = sym => get(`financial_models?q=codeList:${q(sym)}&size=3000&sort=displayOrder:asc&fields=modelType,modelTypeName,note,formType,itemCode,itemVnName,itemEnName,displayLevel,displayOrder`).then(r => r.data);
   const values = (sym, modelType, period, since) =>
@@ -81,5 +83,5 @@ const Finfo = (() => {
   // Latest ratios of many tickers in one call (≤ ~100 codes keeps the URL short and the reply fast).
   const ratiosBulk = (codes, ratioCodes) => get(`ratios/latest?filter=ratioCode:${ratioCodes.join(",")}&where=code:${codes.map(q).join(",")}&order=reportDate&size=1000&fields=code,ratioCode,value`).then(r => r.data);
 
-  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, closesOn, averageValues, industries, ratiosBulk };
+  return { ratios, news, events, profile, shareholders, bonds, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, closesOn, averageValues, industries, ratiosBulk };
 })();

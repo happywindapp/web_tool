@@ -4,6 +4,7 @@
   .board-pane > .scroll { flex:1 0 240px; }
   .bsum { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-left:6px; font-size:calc(12px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .cw-bar { padding:4px 12px; border-bottom:1px solid var(--line); background:var(--gut); }
+.board td.bd-is { max-width:260px; overflow:hidden; text-overflow:ellipsis; text-align:left; }
 
   .pos-banner { padding:6px 12px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--acc) 7%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .pos-sum { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; }

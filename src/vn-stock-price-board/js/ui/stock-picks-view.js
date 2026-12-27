@@ -1,6 +1,6 @@
 // "Thị trường" tab → buy / sell ideas: on demand, fetch 2 years of daily candles per ticker in the chosen universe, score them, rank with Picks.
 const PicksView = (() => {
-  const UNIS = [["VN30", "VN30"], ["VN100", "VN100"], ["VN100+HNX30", "VN100 + HNX30"], ["watch", "★ Danh mục"]];
+  const UNIS = [["VN30", "VN30"], ["VN100", "VN100"], ["watch", "★ Danh mục"]];
   const HORIZON = [["Short", "Ngắn hạn (1–2 tuần)"], ["Medium", "Trung hạn (1–3 tháng)"], ["Long", "Dài hạn (trên 1 năm)"]];
   const e = s => Dom.esc(s ?? "");
   let uni = UNIS.some(u => u[0] === Prefs.get("picksUni")) ? Prefs.get("picksUni") : "VN100", result = cached(), progress = null, seq = 0, error = false;
@@ -9,13 +9,11 @@ const PicksView = (() => {
 
   function cached() {
     const c = Prefs.get("picks", null);
-    return c && c.day === QuoteModel.vnDate() && c.uni === Prefs.get("picksUni", "VN100") && c.picks ? c : null;
+    return c && c.day === QuoteModel.vnDate() && c.uni === uni && c.picks ? c : null;
   }
 
-  const unis = () => UNIS.filter(u => u[0] !== "VN100+HNX30" || Universe.floors().includes("HNX"));
   async function universe() {
     if (uni === "watch") return Watch.all();
-    if (uni === "VN100+HNX30") return [...new Set([...(await Feed.list("VN100")), ...(await Feed.list("HNX30"))])];
     return Feed.list(uni);
   }
 
@@ -61,8 +59,7 @@ const PicksView = (() => {
 
   function html() {
     if (result && result.day !== QuoteModel.vnDate()) result = null;
-    if (!unis().some(u => u[0] === uni)) { uni = "VN100"; Prefs.set("picksUni", uni); result = cached(); }
-    const opts = unis().map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
+    const opts = UNIS.map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
     const state = progress ? T("Đang phân tích {d}/{n} mã…", { d: progress.done, n: progress.total || "…" }) : error ? T("Phân tích lỗi — thử lại sau.")
       : result ? T("Phân tích lúc {t} · {n} mã", { t: new Date(result.at).toLocaleTimeString(I18n.lang === "en" ? "en-GB" : "vi-VN", { hour12: false }), n: result.n }) + (result.failed ? " · " + T("không tải được {n} mã, bấm Phân tích để thử lại", { n: result.failed }) : "") : "";
     const head = `<div class="dsec"><b>${e(T("Gợi ý mua / bán"))}</b><select data-picks="uni" title="${e(T("Phạm vi mã được phân tích"))}">${opts}</select>`

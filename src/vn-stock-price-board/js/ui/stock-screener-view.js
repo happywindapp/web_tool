@@ -2,7 +2,7 @@
 const ScreenView = (() => {
   const INPUTS = [["mcapMin", "Vốn hoá ≥ (tỷ)"], ["peMin", "P/E từ"], ["peMax", "P/E đến"], ["pbMax", "P/B ≤"], ["roeMin", "ROE ≥ (%)"], ["dyMin", "Cổ tức ≥ (%)"],
     ["pctMin", "% hôm nay từ"], ["pctMax", "% hôm nay đến"], ["valueMin", "GTGD ≥ (tỷ)"]];
-  const SCOPES = [["fund", "Kết quả cơ bản (≤ 200)"], ["VN30", "VN30"], ["VN100", "VN100"], ["HNX30", "HNX30"], ["watch", "★ Danh mục"]];
+  const SCOPES = [["fund", "Kết quả cơ bản (≤ 200)"], ["VN30", "VN30"], ["VN100", "VN100"], ["watch", "★ Danh mục"]];
   const MAS = [["", "Bất kỳ"], ["above20", "Trên MA20"], ["above50", "Trên MA50"], ["above200", "Trên MA200"], ["below200", "Dưới MA200"]];
   const COLS = [["sym", "Mã"], ["ex", "Sàn"], ["price", "Giá"], ["pct", "%"], ["value", "GTGD (tỷ)"], ["mcap", "Vốn hoá (tỷ)"], ["pe", "P/E"], ["pb", "P/B"], ["roe", "ROE %"], ["dy", "Cổ tức %"]];
   const TCOLS = [["rsi", "RSI"], ["volRatio", "KL×"], ["sigText", "Tín hiệu"]];
@@ -22,7 +22,7 @@ const ScreenView = (() => {
   const clean = raw => {
     const c = {}, src = raw && typeof raw.c === "object" ? raw.c : {};
     for (const k of Mkt.FIELDS) c[k] = Number.isFinite(parseFloat(src[k])) ? String(parseFloat(src[k])) : "";
-    c.ex = ["HOSE", "HNX", "UPCOM"].includes(src.ex) ? src.ex : "";
+    c.ex = Universe.floors().includes(src.ex) ? src.ex : "";
     c.sector = /^\d{4}$/.test(src.sector || "") ? src.sector : "";
     const allKeys = [...COLS, ...TCOLS].map(x => x[0]);
     const sk = allKeys.includes(raw?.sort?.key) ? raw.sort.key : "mcap";
@@ -31,15 +31,8 @@ const ScreenView = (() => {
   let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0, techFailed = 0, listFailed = false, scanEmpty = false;
   const e = s => Dom.esc(s ?? "");
   const save = () => Prefs.set("scr", st);
-  const scopes = () => SCOPES.filter(x => x[0] !== "HNX30" || Universe.floors().includes("HNX"));
-  // A saved filter may name an exchange or basket that no longer has shares.
-  function fit() {
-    if (!Universe.floors().includes(st.c.ex)) st.c.ex = "";
-    if (!scopes().some(x => x[0] === st.tc.scope)) st.tc.scope = "fund";
-  }
 
   function form(lang) {
-    fit();
     const sec = Market.sectors(), opt = (v, l, cur) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`;
     const sectors = sec ? sec.levels[2].map(s => [s.code, lang === "en" && s.en ? s.en : s.vi]).sort((a, b) => a[1].localeCompare(b[1])) : [];
     const sigOpts = `<option value="">${e(T("Bất kỳ tín hiệu"))}</option>` + Object.entries(TechScreen.SIG_LABELS).map(([k, l]) => opt(k, T(l), st.tc.sig)).join("");
@@ -50,7 +43,7 @@ const ScreenView = (() => {
       + `<div class="scr-form">${INPUTS.map(([k, l]) => `<label>${e(T(l))}<input type="number" step="any" data-scr-f="${k}" value="${e(st.c[k])}"></label>`).join("")}</div>`
       + `<div class="dsec"><b>${e(T("Lọc kỹ thuật (tuỳ chọn)"))}</b>`
       + `<select data-scr-t="preset"><option value="">${e(T("Mẫu kỹ thuật…"))}</option>${Object.entries(TechScreen.PRESETS).map(([k, p]) => opt(k, T(p.label), "")).join("")}</select>`
-      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${scopes().map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
+      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${SCOPES.map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
       + `<button class="main" data-scr="scanTech"${techProg ? " disabled" : ""}>🔍 ${e(T("Quét kỹ thuật"))}</button></div>`
       + `<div class="scr-form">`
       + `<label>${e(T("RSI từ"))}<input type="number" step="any" data-scr-t="rsiMin" value="${e(st.tc.rsiMin)}"></label>`
@@ -67,7 +60,7 @@ const ScreenView = (() => {
     if (techDay !== today) { techMap = new Map(); techDay = today; }
     let syms = [];
     techFailed = 0; listFailed = false; scanEmpty = false;
-    if (st.tc.scope === "watch") syms = Watch.all();
+    if (st.tc.scope === "watch") syms = Watch.all().filter(s => !Feed.isBond(s));
     else if (st.tc.scope === "fund") {
       const sec = Market.sectors(), r = Market.ratios();
       const base = Mkt.screen(last.map(q => ({ ...Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || ""), ex: Universe.floorOf(q) })), st.c);
@@ -102,7 +95,6 @@ const ScreenView = (() => {
   // quotes: the market tab's live quotes; ratios may still be loading (then ratio criteria match nothing yet).
   function results(quotes) {
     if (quotes) last = quotes;
-    fit();
     const sec = Market.sectors(), r = Market.ratios(), p = Market.progress();
     if (!techProg && techDay && techDay !== QuoteModel.vnDate()) { techMap = new Map(); techDay = ""; techFailed = 0; }
     const showTech = techMap.size > 0;

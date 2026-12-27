@@ -46,7 +46,7 @@ const RecapDlg = (() => {
   // Holdings, alerts and names are read at drawing time so they follow the ledger and the UI language.
   function blocks() {
     const vnDay = at => QuoteModel.vnIso(new Date(at)), got = data.quotes || data.ownQuotes, quotes = got && new Map(got.map(q => [q.sym, q])), heldCount = Portfolio.count();
-    return Recap.build({ ...data, hasHnx: Universe.floors().includes("HNX"), sectorName: c => Market.sectorName(c, I18n.lang), heldCount, held: quotes && heldCount ? Portfolio.summary(quotes) : null, fmtVnd: Portfolio.fmtSignedVnd,
+    return Recap.build({ ...data, sectorName: c => Market.sectorName(c, I18n.lang), heldCount, held: quotes && heldCount ? Portfolio.summary(quotes) : null, fmtVnd: Portfolio.fmtSignedVnd,
       mine: new Set([...Portfolio.symbols(), ...Watch.all()]), alerts: AlertLog.all().filter(a => vnDay(a.at) === data.when.session).map(a => ({ sym: a.sym, text: AlertsUI.label(a) })) }, { hide });
   }
   const pending = () => Recap.SOURCES.filter(k => data[k] === undefined);

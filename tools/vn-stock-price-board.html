@@ -449,6 +449,7 @@
   .board-pane > .scroll { flex:1 0 240px; }
   .bsum { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-left:6px; font-size:calc(12px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .cw-bar { padding:4px 12px; border-bottom:1px solid var(--line); background:var(--gut); }
+.board td.bd-is { max-width:260px; overflow:hidden; text-overflow:ellipsis; text-align:left; }
 
   .pos-banner { padding:6px 12px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--acc) 7%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .pos-sum { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; }
@@ -1764,7 +1765,7 @@ I18n.add({
   "mã này": "this ticker",
   "↶ Đã hoàn tác.": "↶ Undone.",
   "Lệnh này vừa bị xoá ở tab khác.": "This trade was just deleted in another tab.",
-  "✔ Đã ghi, nhưng ngày {d} mới có {n} CP {s} về tài khoản (T+2) — kiểm lại ngày hoặc số CP.": "✔ Recorded, but on {d} only {n} {s} shares had settled (T+2) — check the date or the number of shares.",
+  "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.": "✔ Recorded, but on {d} only {n} {s} had settled — check the date or the number of shares.",
   "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.": "✔ Recorded, but {s} is not in the list of listed tickers — check the ticker.",
   "✔ Đã ghi lệnh {t} {n} CP {s}.": "✔ Recorded: {t} {n} {s} shares.",
   "Sổ chưa có lệnh nào.": "No trades yet.",
@@ -1968,6 +1969,24 @@ I18n.add({
   "Chưa quét được vì đang chờ vốn hoá, P/E. Đợi tải xong rồi bấm lại, hoặc chọn phạm vi khác.": "Cannot scan yet: market cap and P/E are still loading. Press again when they are ready, or choose another scope.",
   "Tết Dương lịch": "New Year's Day", "Tết Nguyên Đán": "Lunar New Year (Tet)", "Giỗ Tổ Hùng Vương": "Hung Kings' Commemoration", "Giải phóng miền Nam": "Reunification Day",
   "Quốc tế Lao động": "International Labour Day", "Quốc khánh": "National Day", "Ngày Văn hóa Việt Nam": "Vietnamese Culture Day", "Thương binh Liệt sĩ": "War Invalids and Martyrs' Day",
+});
+// English strings for the listed bond tab.
+I18n.add({
+  "Trái phiếu": "Bonds",
+  "Lãi suất": "Coupon", "Loại lãi": "Rate type", "LS/giá": "Cur. yield", "Còn (năm)": "Years left", "TCPH": "Issuer",
+  "Cố định": "Fixed", "Thả nổi": "Floating", "Chuyển đổi": "Convertible",
+  "Lãi suất coupon": "Coupon rate", "Lãi suất / giá": "Current yield", "Trả lãi": "Coupon paid", "{n} lần/năm": "{n}×/year", "{n} năm": "{n} years",
+  "Mệnh giá": "Face value", "Ngày phát hành": "Issue date", "KL phát hành": "Issued volume", "Số trái phiếu": "Bonds held",
+  "Tổ chức phát hành: {s}": "Issuer: {s}",
+  "Giá trái phiếu là giá đã gồm lãi dồn tích, không có trần / sàn; KL là số trái phiếu. Lãi suất / giá = lãi coupon một năm chia giá hiện tại, chưa tính phần lời / lỗ khi đáo hạn.": "Bond prices include accrued interest and have no ceiling / floor; volumes are numbers of bonds. Current yield = one year of coupon divided by the current price, without the gain / loss at maturity.",
+  "Lãi suất thả nổi: số đang hiện là của kỳ VNDirect ghi nhận, kỳ sau có thể khác.": "Floating rate: the figure shown is the one recorded by VNDirect, the next period may differ.",
+  "VNDirect không có lãi suất, ngày đáo hạn của mã này.": "VNDirect has no coupon or maturity for this bond.",
+  "Đang tải lãi suất, ngày đáo hạn…": "Loading coupon and maturity…",
+  "Không tải được lãi suất, ngày đáo hạn từ VNDirect. Tool sẽ tự thử lại.": "Could not load coupon and maturity from VNDirect. The tool will try again by itself.",
+  "Ngày trái phiếu / tiền về tài khoản (T+1) nếu giao dịch hôm nay": "Date the bonds / cash arrive (T+1) when traded today",
+  "Tính lợi suất": "Yield to maturity",
+  "Trái phiếu không có nến ngày và không có trần / sàn: chỉ đặt được cảnh báo theo giá, % trong ngày và lãi / lỗ vị thế.": "Bonds have no daily candles and no ceiling / floor: only price, day change and position P&L alerts can be set.",
+  "Trái phiếu không có biểu đồ nến: nguồn VNDirect chỉ có nến của cổ phiếu, ETF và chỉ số.": "Bonds have no candle chart: VNDirect only serves candles for shares, ETFs and indices.",
 });
 // English for the shared core modules (ThemePicker markup, SavedSessions, ColFilter) — included by every tool that uses them.
 I18n.add({
@@ -2589,13 +2608,17 @@ const WatchParse = (() => {
   // Untrusted arrays (share link, storage) → valid unique symbols only, capped so a link cannot flood the feed.
   const clean = (arr, max = 300) => Array.isArray(arr) ? [...new Set(arr.filter(isSymbol))].slice(0, max) : [];
 
-  return { parse, clean, isSymbol };
+  // Bond codes: 3–4 characters of the issuer + 5–6 digits (VBAC12601, CII425021); no share, ETF or warrant looks like that.
+  const isBond = s => /^[A-Z][A-Z0-9]{2,3}\d{5,6}$/.test(s);
+
+  return { isBond, parse, clean, isSymbol };
 })();
-// Pure VPS datafeed → board model. Prices in thousand VND; volumes stay in the feed's unit (10 shares).
+// Pure VPS datafeed → board model. Prices in thousand VND; volumes stay in the feed's unit (10 shares; 1 contract / 1 bond).
 const QuoteModel = (() => {
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   const cents = x => Math.round(x * 100);
-  const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM", DVX: "PS" };
+  const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM", DVX: "PS", HCX: "HNX" };
+  const lotOf = q => q.fut || q.bond ? 1 : 10;
 
   // "54.2|6850|d" → { p: 54.2, v: 6850 }; ATO/ATC orders keep their label as p.
   function level(s) {
@@ -2605,20 +2628,24 @@ const QuoteModel = (() => {
 
   function quote(r) {
     const ref = num(r.r), last = num(r.lastPrice), totVol = num(r.lot), avg = num(r.avePrice);
-    const chg = last ? (cents(last) - cents(ref)) / 100 : 0;
+    const isBond = r.sType === "T", k = isBond ? 1000 : 100;
+    const chg = last ? (Math.round(last * k) - Math.round(ref * k)) / k : 0;
     const fBuy = num(r.fBVol), fSell = num(r.fSVolume), isFut = r.sType === "D";
     const px = avg || last || ref;
     return {
       sym: String(r.sym || ""), ex: EX[r.marketId] || String(r.marketId || ""), type: String(r.sType || "S"),
-      ceil: num(r.c), floor: num(r.f), ref,
+      // Bonds trade without a price band; the feed sends 999999.999 as the ceiling.
+      ceil: isBond ? 0 : num(r.c), floor: isBond ? 0 : num(r.f), ref,
       bids: [level(r.g1), level(r.g2), level(r.g3)], asks: [level(r.g4), level(r.g5), level(r.g6)],
       last, lastVol: num(r.lastVolume), chg, pct: last && ref ? chg / ref * 100 : 0,
-      totVol, val: isFut ? 0 : totVol * px / 1e5, open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
+      totVol, val: isFut ? 0 : totVol * px / (isBond ? 1e6 : 1e5), open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
       fBuy, fSell, fNet: fBuy - fSell, room: num(r.fRoom),
       cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || ""), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
         ratio: String(r.CWExerciseRatio || ""), maturity: String(r.CWMaturityDate || ""), lastTrade: String(r.CWLastTradingDate || "") } : null,
       // VN30 index futures (getpsalldatalsnapshot): open interest in contracts, maturity "dd/mm/yyyy"; basis is filled in by the poll.
       fut: r.sType === "D" ? { oi: num(r.oi), mature: String(r.matureDate || ""), basis: NaN } : null,
+      // Listed bond: terms are filled in by BondInfo.
+      bond: isBond ? { terms: null } : null,
     };
   }
 
@@ -2626,13 +2653,14 @@ const QuoteModel = (() => {
   function tone(p, q) {
     if (typeof p === "string") return "ref";
     if (!p || !q.ref) return "";
-    const c = cents(p);
+    // Bond prices have 3 decimals.
+    const cents = x => Math.round(x * (q.bond ? 1000 : 100)), c = cents(p);
     if (q.ceil && c >= cents(q.ceil)) return "ceil";
     if (q.floor && c <= cents(q.floor)) return "floor";
     return c > cents(q.ref) ? "up" : c < cents(q.ref) ? "down" : "ref";
   }
 
-  const INDEX_CODES = { "10": "VNINDEX", "11": "VN30", "02": "HNX", "03": "UPCOM" };
+  const INDEX_CODES = { "10": "VNINDEX", "11": "VN30", "03": "UPCOM" };
   // oIndex is the previous close; ot = "chg|pct%|value(million VND)|advancers|decliners|unchanged" (chg/pct unsigned, so recomputed).
   function index(r) {
     const ot = String(r.ot || "").split("|"), value = num(r.cIndex), ref = num(r.oIndex);
@@ -2660,12 +2688,12 @@ const QuoteModel = (() => {
     return r && !r.ok && r.reason !== "weekend" ? (r.label || "Nghỉ lễ") : "";
   }
 
-  // Settlement date T+2 for a trade placed on the current/next trading session.
-  function settlementDate(now = new Date()) {
+  // Settlement date T+n (shares 2, bonds 1) for a trade placed on the current/next trading session.
+  function settlementDate(now = new Date(), n = 2) {
     if (typeof TradingDays === "undefined") return null;
     const t0 = TradingDays.adjust(vnIso(now), "following");
     if (t0 == null) return null;
-    const t2 = TradingDays.addTradingDays(t0, 2);
+    const t2 = TradingDays.addTradingDays(t0, n);
     if (t2 == null) return null;
     const iso = TradingDays.toIso(t2);
     return { iso, dmy: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`, full: `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` };
@@ -2687,26 +2715,54 @@ const QuoteModel = (() => {
   }
   const isLive = p => p === "ato" || p === "open" || p === "atc" || p === "plo";
 
-  return { quote, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
+  return { quote, lotOf, level, tone, index, trade, tradeSides, phase, isLive, vnIso, vnDate, holiday, settlementDate, INDEX_CODES };
+})();
+// Pure bond facts (VNDirect "bonds" row → terms) and the figures derived from them at a price.
+const BondMath = (() => {
+  const FREQ = { ANNUAL: 1, SEMIANNUAL: 2, QUARTERLY: 4, MONTHLY: 12 };
+  const iso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "") ? s : "";
+  const pos = v => Number.isFinite(+v) && +v > 0 ? +v : 0;
+
+  // The source has coupons such as 7375 (missing decimal point) → unknown rather than guessed.
+  function terms(r) {
+    const c = pos(r.couponRate);
+    return { coupon: c < 30 ? c : 0, face: pos(r.faceValue), issue: iso(r.issuedDate), mature: iso(r.matureDate), freq: FREQ[r.frequencyInterestType] || 0,
+      kind: r.interestType === "FIXED" ? "fixed" : r.interestType === "UNFIXED" ? "float" : "", convert: r.bondType === "CONVERT", issuer: String(r.issuer || "").trim(), vol: pos(r.issuedVol) };
+  }
+
+  // price in thousand VND; the board price includes accrued interest, so curYield is approximate.
+  function calc(t, price, today) {
+    if (!t) return null;
+    const days = t.mature ? Math.round((Date.parse(t.mature) - Date.parse(today)) / 864e5) : null;
+    return { days, years: days == null ? null : days / 365.25, curYield: t.coupon && t.face && price > 0 ? t.coupon * t.face / (price * 1000) : null };
+  }
+
+  const dmy = s => s ? s.split("-").reverse().join("/") : "";
+  // Legal-form prefixes push the actual name out of a narrow column.
+  const shortIssuer = s => s.replace(/^(Tổng\s+)?Công ty\s+(Cổ phần|CP|TNHH)(\s+(Một thành viên|MTV))?\s+/i, "").replace(/^Ngân hàng\s+(Thương mại\s+Cổ phần|TMCP)\s+/i, "NH ").replace(/^Ngân hàng\s+/i, "NH ");
+
+  return { terms, calc, dmy, shortIssuer };
 })();
 // Board number formats + column definitions; rowCells() is shared by the table view and the CSV export.
 const Fmt = (() => {
   const en = (n, d = 0) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   const price = p => typeof p === "string" ? p : p ? en(p, 2) : "";
+  const priceOf = (q, p) => q.bond && typeof p === "number" ? p ? en(p, 3) : "" : price(p);
+  const priceFor = (sym, p) => priceOf({ bond: WatchParse.isBond(sym) }, p);
   // unit "x10" keeps the feed's 10-share lots (like most boards); "share" shows real share counts.
   const vol = (v, unit) => v ? en(unit === "share" ? v * 10 : v) : "";
   const signed = (n, d = 2) => n > 0 ? "+" + en(n, d) : n < 0 ? "-" + en(-n, d) : en(0, d);
-  const chg = (q, n) => q.last ? signed(n) : "";
+  const chg = (q, n) => q.last ? signed(n, q.bond ? 3 : 2) : "";
   const pct = (q, n) => q.last ? signed(n) + "%" : "";
   const big = n => n >= 1e9 ? en(n / 1e9, 2) + "B" : n >= 1e6 ? en(n / 1e6, 2) + "M" : n >= 1e3 ? en(n / 1e3, 1) + "K" : n ? en(n) : "";
-  return { en, price, vol, signed, chg, pct, big };
+  return { en, price, priceOf, priceFor, vol, signed, chg, pct, big };
 })();
 
 const BoardCols = (() => {
   const tone = QuoteModel.tone;
-  const P = (q, p) => ({ t: Fmt.price(p), c: tone(p, q) });
-  // Futures volumes are contracts, never shown ×10.
-  const un = (q, o) => q.fut ? "" : o.unit;
+  const P = (q, p) => ({ t: Fmt.priceOf(q, p), c: tone(p, q) });
+  // Futures and bond volumes are single contracts / bonds, never shown ×10.
+  const un = (q, o) => QuoteModel.lotOf(q) === 1 ? "" : o.unit;
   const V = (q, v, p, o) => ({ t: Fmt.vol(v, un(q, o)), c: tone(p, q) });
   const book = (side, i, g) => [
     { k: `${side}${i + 1}p`, g, h: "Giá {n}", n: i + 1, cls: i ? "lv23" : "", f: q => P(q, q[side === "b" ? "bids" : "asks"][i].p) },
@@ -2717,7 +2773,7 @@ const BoardCols = (() => {
     { k: "sym", h: "Mã", sort: "sym", f: q => ({ t: q.sym, c: tone(q.last || q.ref, q) }) },
     { k: "ceil", h: "Trần", cls: "cf", f: q => ({ t: Fmt.price(q.ceil), c: "ceil" }) },
     { k: "floor", h: "Sàn", cls: "cf", f: q => ({ t: Fmt.price(q.floor), c: "floor" }) },
-    { k: "ref", h: "TC", f: q => ({ t: Fmt.price(q.ref), c: "ref" }) },
+    { k: "ref", h: "TC", f: q => ({ t: Fmt.priceOf(q, q.ref), c: "ref" }) },
     ...book("b", 2, "Bên mua"), ...book("b", 1, "Bên mua"), ...book("b", 0, "Bên mua"),
     { k: "last", g: "Khớp lệnh", h: "Giá", sort: "last", cls: "mt", f: q => P(q, q.last) },
     { k: "lastVol", g: "Khớp lệnh", h: "KL", cls: "mt", f: (q, o) => V(q, q.lastVol, q.last, o) },
@@ -2725,7 +2781,14 @@ const BoardCols = (() => {
     { k: "pct", g: "Khớp lệnh", h: "%", sort: "pct", cls: "mt", f: q => ({ t: Fmt.pct(q, q.pct), c: tone(q.last, q) }) },
     ...book("a", 0, "Bên bán"), ...book("a", 1, "Bên bán"), ...book("a", 2, "Bên bán"),
     { k: "totVol", h: "Tổng KL", sort: "totVol", f: (q, o) => ({ t: Fmt.vol(q.totVol, un(q, o)), c: "" }) },
-    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : 1) : "", c: "" }) },
+    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : q.bond && q.val < 1 ? 3 : 1) : "", c: "" }) },
+    // Bond tab only (opt "bond"): coupon, rate type, current yield, maturity, years left, issuer (BondInfo.decorate).
+    { k: "bdRate", g: "Trái phiếu", h: "Lãi suất", sort: "bdRate", opt: "bond", f: q => ({ t: q.bond?.terms?.coupon ? Fmt.en(q.bond.terms.coupon, 2) + "%" : "", c: "" }) },
+    { k: "bdKind", g: "Trái phiếu", h: "Loại lãi", opt: "bond", f: q => { const t = q.bond?.terms; return { t: t?.convert ? T("Chuyển đổi") : t?.kind === "fixed" ? T("Cố định") : t?.kind === "float" ? T("Thả nổi") : "", c: "" }; } },
+    { k: "bdYield", g: "Trái phiếu", h: "LS/giá", sort: "bdYield", opt: "bond", f: q => ({ t: q.bondCalc?.curYield ? Fmt.en(q.bondCalc.curYield, 2) + "%" : "", c: "" }) },
+    { k: "bdMature", g: "Trái phiếu", h: "Đáo hạn", sort: "bdLeft", opt: "bond", f: q => ({ t: BondMath.dmy(q.bond?.terms?.mature), c: "" }) },
+    { k: "bdLeft", g: "Trái phiếu", h: "Còn (năm)", sort: "bdLeft", opt: "bond", f: q => { const y = q.bondCalc?.years; return { t: Number.isFinite(y) ? Fmt.en(Math.max(0, y), 1) : "", c: y < 0.25 && Number.isFinite(y) ? "down" : "" }; } },
+    { k: "bdIssuer", g: "Trái phiếu", h: "TCPH", cls: "bd-is", opt: "bond", f: q => ({ t: BondMath.shortIssuer(q.bond?.terms?.issuer || ""), c: "" }) },
     { k: "high", g: "Giá", h: "Cao", opt: "hl", f: q => P(q, q.high) },
     { k: "low", g: "Giá", h: "Thấp", opt: "hl", f: q => P(q, q.low) },
     { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => P(q, q.avg) },
@@ -2751,7 +2814,7 @@ const BoardCols = (() => {
     { k: "cwGear", g: "Chứng quyền", h: "Đòn bẩy", sort: "cwGear", opt: "cw", f: q => ({ t: Number.isFinite(q.cwCalc?.gearing) ? Fmt.en(q.cwCalc.gearing, 1) + "×" : "", c: "" }) },
     { k: "cwDays", g: "Chứng quyền", h: "Còn (ng)", sort: "cwDays", opt: "cw", f: q => ({ t: Number.isFinite(q.cwCalc?.calDays) ? String(q.cwCalc.calDays) : "", c: q.cwCalc?.calDays <= 14 ? "down" : "" }) },
     // Own target price (Notes.decorate sets q.target) and the distance to it from the current price.
-    { k: "target", g: "Của bạn", h: "Mục tiêu", opt: "tg", f: q => ({ t: q.target ? Fmt.price(q.target) : "", c: "" }) },
+    { k: "target", g: "Của bạn", h: "Mục tiêu", opt: "tg", f: q => ({ t: q.target ? Fmt.priceOf(q, q.target) : "", c: "" }) },
     { k: "toTarget", g: "Của bạn", h: "Còn", opt: "tg", f: q => { const p = q.last || q.ref, u = q.target > 0 && p > 0 ? (q.target / p - 1) * 100 : null;
       return { t: u == null ? "" : Fmt.signed(u, 1) + "%", c: u > 0 ? "up" : u < 0 ? "down" : "" }; } },
     // Held position (Portfolio.decorate sets q.pos): share quantity and unrealized P&L %.
@@ -2759,8 +2822,8 @@ const BoardCols = (() => {
     { k: "posPnl", g: "Vị thế", h: "Lãi/Lỗ", opt: "pos", f: q => ({ t: q.pos ? q.pos.pnlPct == null ? "–" : Fmt.signed(q.pos.pnlPct, 1) + "%" : "", c: q.pos ? (q.pos.pnlVnd > 0 ? "up" : q.pos.pnlVnd < 0 ? "down" : "ref") : "" }) },
   ];
 
-  // compact drops price levels 2–3 and ceiling/floor (filtered here, not CSS, so group colspans stay right).
-  const visible = o => COLS.filter(c => (!c.opt || o[c.opt]) && !(o.compact && (c.cls === "lv23" || c.cls === "cf")));
+  // compact and the bond tab (thin books, no price band) drop price levels 2–3 and ceiling/floor (filtered here, not CSS, so group colspans stay right).
+  const visible = o => COLS.filter(c => (!c.opt || o[c.opt]) && !((o.compact || o.bond) && (c.cls === "lv23" || c.cls === "cf")));
   const rowCells = (q, o) => visible(o).map(c => c.f(q, o));
 
   // dir 1 = ascending, -1 = descending; symbols tie-break so the order is stable between polls.
@@ -2770,6 +2833,9 @@ const BoardCols = (() => {
     if (key === "cwPrem") return q.cwCalc?.premiumPct ?? null;
     if (key === "cwGear") return q.cwCalc?.gearing ?? null;
     if (key === "cwDays") return q.cwCalc?.calDays ?? null;
+    if (key === "bdRate") return q.bond?.terms?.coupon || null;
+    if (key === "bdYield") return q.bondCalc?.curYield ?? null;
+    if (key === "bdLeft") return q.bondCalc?.days ?? null;
     return q[key];
   };
   function sortQuotes(list, key, dir) {
@@ -2821,7 +2887,7 @@ const ChartSvg = (() => {
     const line = bars.map((b, i) => `${i ? "L" : "M"}${x(b.m)},${y(b.price)}`).join("");
     const vols = bars.map(b => { const bh = r1(b.vol / vmax * vh); return `<rect x="${x(b.m) - 0.6}" y="${r1(vb - bh)}" width="1.6" height="${bh}"/>`; }).join("");
     const ticks = [540, 600, 660, 780, 840, 900].map(m => `<text x="${x(m)}" y="${h - 5}" class="ax" text-anchor="middle">${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}</text>`).join("");
-    const lbl = (p, cls) => `<text x="${w - pad.r + 4}" y="${y(p) + 4}" class="ax ${cls}">${p.toFixed(2)}</text>`;
+    const lbl = (p, cls) => `<text x="${w - pad.r + 4}" y="${y(p) + 4}" class="ax ${cls}">${p.toFixed(q.bond ? 3 : 2)}</text>`;
     return `<svg viewBox="0 0 ${w} ${h}" class="chart" role="img">`
       + `<line x1="${pad.l}" x2="${w - pad.r}" y1="${y(q.ref)}" y2="${y(q.ref)}" class="refline"/>`
       + `<path d="${line}" class="pl ${tone}"/><g class="vb">${vols}</g>${ticks}`
@@ -2832,19 +2898,19 @@ const ChartSvg = (() => {
 })();
 // Pure trade-tape analysis (no DOM): Volume-by-Price profile and large-order ("whale") breakdown.
 const TradeAnalysis = (() => {
-  // VPS trade price is thousand VND and volume is 10-share lots → value in VND = price * 1000 * vol * 10.
-  const valVnd = (t, isFut = false) => isFut ? 0 : (t.price || 0) * (t.vol || 0) * 10000;
-  const valBn = (t, isFut = false) => valVnd(t, isFut) / 1e9;
+  // VPS trade price is thousand VND and volume is 10-share lots (bonds: lot 1) → value in VND = price * 1000 * vol * lot.
+  const valVnd = (t, isFut = false, lot = 10) => isFut ? 0 : (t.price || 0) * (t.vol || 0) * 1000 * lot;
+  const valBn = (t, isFut = false, lot = 10) => valVnd(t, isFut, lot) / 1e9;
   const THRESHOLDS = [0, 0.2, 0.5, 1, 2, 5];
 
   // Aggregate matched volume by exact price level (sorted high → low), identify Point of Control (POC).
-  function profile(trades) {
+  function profile(trades, scale = 100) {
     const map = new Map();
     for (const t of trades || []) {
       if (!t.price || !t.vol) continue;
-      const key = Math.round(t.price * 100);
+      const key = Math.round(t.price * scale);
       let row = map.get(key);
-      if (!row) { row = { price: key / 100, buy: 0, sell: 0, other: 0, total: 0 }; map.set(key, row); }
+      if (!row) { row = { price: key / scale, buy: 0, sell: 0, other: 0, total: 0 }; map.set(key, row); }
       if (t.side === "B") row.buy += t.vol;
       else if (t.side === "S") row.sell += t.vol;
       else row.other += t.vol;
@@ -2860,13 +2926,13 @@ const TradeAnalysis = (() => {
   }
 
   // Split trades into large orders (value >= minBn billion VND) vs. small orders.
-  function whales(trades, minBn = 1, isFut = false) {
+  function whales(trades, minBn = 1, isFut = false, lot = 10) {
     const min = Math.max(0, +minBn || 0);
     const big = { B: 0, S: 0, other: 0, count: 0, valBn: 0 };
     const small = { B: 0, S: 0, other: 0, count: 0, valBn: 0 };
     const list = [];
     for (const t of trades || []) {
-      const v = valBn(t, isFut);
+      const v = valBn(t, isFut, lot);
       const isBig = min > 0 ? v >= min : true;
       const b = isBig ? big : small;
       if (t.side === "B") b.B += t.vol;
@@ -3436,16 +3502,16 @@ const TradeCsv = (() => {
 
   return { parse, check, overlaps, build };
 })();
-// Pure: T+2 availability, realised results by month / ticker, and "same cash flows into VNINDEX" comparison (all amounts in VND).
+// Pure: T+2 (bonds T+1) availability, realised results by month / ticker, and "same cash flows into VNINDEX" comparison (all amounts in VND).
 const PerfMath = (() => {
   const iso = jd => jd == null ? "" : TradingDays.toIso(jd);
-  const settle = date => iso(TradingDays.addTradingDays(TradingDays.adjust(date, "following"), 2));
+  const settle = (date, sym) => iso(TradingDays.addTradingDays(TradingDays.adjust(date, "following"), WatchParse.isBond(sym) ? 1 : 2));
 
-  // Shares of one ticker on a date: bought shares can be sold from their T+2 date, bonus / rights shares once marked as arrived. → { qty, sellable, pending: [{ date, qty }], wait }.
+  // Shares of one ticker on a date: bought shares can be sold from their settlement date, bonus / rights shares once marked as arrived. → { qty, sellable, pending: [{ date, qty }], wait }.
   function shares(entries, sym, day) {
     const mine = entries.filter(e => e.sym === sym && e.date <= day), s = Ledger.replay(mine)[sym], wait = new Map();
     if (!s) return { qty: 0, sellable: 0, pending: [], wait: 0 };
-    for (const e of mine) if (e.type === "BUY") { const d = settle(e.date); if (d > day) wait.set(d, (wait.get(d) || 0) + e.qty); }
+    for (const e of mine) if (e.type === "BUY") { const d = settle(e.date, sym); if (d > day) wait.set(d, (wait.get(d) || 0) + e.qty); }
     const pending = [...wait].sort().map(([date, qty]) => ({ date, qty }));
     const late = Math.min(s.qty, mine.reduce((a, e) => a + (e.wait ? e.qty : 0), 0));
     return { qty: s.qty, sellable: Math.max(0, s.qty - late - pending.reduce((a, p) => a + p.qty, 0)), pending, wait: late };
@@ -5120,10 +5186,10 @@ const VSvg = (() => {
 })();
 // Pure whole-market math: breadth, top lists, sector performance, screener rows + presets, squarified treemap layout.
 const Mkt = (() => {
-  // Matched value / foreign net value in VND (volumes are 10-share lots, prices thousand VND).
+  // Matched value / foreign net value in VND (prices thousand VND).
   const px = q => q.avg || q.last || q.ref || 0;
-  const value = q => q.totVol * 10 * px(q) * 1000;
-  const foreignNet = q => (q.fBuy - q.fSell) * 10 * px(q) * 1000;
+  const value = q => q.totVol * QuoteModel.lotOf(q) * px(q) * 1000;
+  const foreignNet = q => (q.fBuy - q.fSell) * QuoteModel.lotOf(q) * px(q) * 1000;
 
   function breadth(quotes) {
     const b = { ceil: 0, up: 0, same: 0, down: 0, floor: 0, none: 0, value: 0 };
@@ -5324,6 +5390,8 @@ const AlertRule = (() => {
   const HELD = "*POS", isWide = a => a.sym === HELD;
   const cents = x => Math.round(x * 100), EPS = 1e-9;
   const isSignal = t => SIGNAL.includes(t);
+  // Bonds have no daily candles and no price band.
+  const fits = (type, sym) => !WatchParse.isBond(sym) || !(isSignal(type) || ["volSpike", "trail", "ceilHit", "floorHit"].includes(type));
   const range = { maUp: [2, 250], maDown: [2, 250], rsiUp: [1, 99], rsiDown: [1, 99], volSpike: [0.5, 100], trail: [0.5, 90], posLoss: [0.5, 100], posGain: [0.5, 10000], exDate: [1, 30] };
   function valid(a) {
     if (!a || !TYPES.includes(a.type) || !Number.isFinite(+a.value) || typeof a.sym !== "string") return false;
@@ -5351,7 +5419,7 @@ const AlertRule = (() => {
     const v = +a.value, known = k => Number.isFinite(x?.[k]);
     if (a.type === "ceilHit") return q.ceil > 0 && cents(q.last) >= cents(q.ceil);
     if (a.type === "floorHit") return q.floor > 0 && cents(q.last) <= cents(q.floor);
-    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * (q.fut ? 1 : 10) >= v * x.avgVol;
+    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * QuoteModel.lotOf(q) >= v * x.avgVol;
     if (a.type === "trail") return known("peak") && q.last <= x.peak * (1 - v / 100) + EPS;
     if (a.type === "posLoss") return known("pnlPct") && x.pnlPct <= -v + EPS;
     return known("pnlPct") && x.pnlPct >= v - EPS;
@@ -5395,7 +5463,7 @@ const AlertRule = (() => {
 
   const upside = (target, price) => target > 0 && price > 0 ? (target / price - 1) * 100 : null;
 
-  return { TYPES, PRICE, SIGNAL, SMART, HELD, isSignal, isWide, firedOn, valid, hit, check, upside };
+  return { TYPES, PRICE, SIGNAL, SMART, HELD, isSignal, fits, isWide, firedOn, valid, hit, check, upside };
 })();
 // Pure inputs of the volume, trailing-stop and ex-date alerts, from completed daily bars, ledger rows and event-calendar rows.
 const AlertMath = (() => {
@@ -5491,7 +5559,7 @@ const WatchFile = (() => {
 })();
 // Pure: loaded market data → recap blocks [{ id, title, note, state, lines: [{ label, items: [{ text, tone }] } | { warn }] }]; the screen, the copied text and the printed page all render these blocks.
 const Recap = (() => {
-  const TOP = 5, SECTORS = 3, INDICES = ["VNINDEX", "VN30", "HNX", "UPCOM"];
+  const TOP = 5, SECTORS = 3, INDICES = ["VNINDEX", "VN30", "UPCOM"];
   const dmy = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`, dm = d => dmy(d).slice(0, 5);
   const plain = text => ({ text, tone: "" }), signed = (text, v) => ({ text, tone: v > 0 ? "up" : v < 0 ? "down" : "ref" });
   const bn = (v, d = 1) => T("{v} tỷ", { v: Fmt.en(v / 1e9, d) }), signedBn = v => T("{v} tỷ", { v: Fmt.signed(v / 1e9, 1) });
@@ -5513,7 +5581,7 @@ const Recap = (() => {
   // undefined = still loading, null = failed.
   function indices(d) {
     if (!d.idx) return { lines: d.idx === null ? [failed(T("chỉ số"))] : [] };
-    const lines = INDICES.filter(n => n !== "HNX" || d.hasHnx).map(n => {
+    const lines = INDICES.map(n => {
       const x = d.idx.find(i => i.name === n);
       if (!x || !(x.value > 0) || !(x.valueMil > 0)) return { label: n, items: [plain(T("chưa có số của phiên"))] };
       return { label: n, items: [signed(`${Fmt.en(x.value, 2)}  ${Fmt.signed(x.chg)} (${pct(x.pct)})`, x.chg), plain(T("GTGD {v} tỷ", { v: Fmt.en(x.valueMil / 1000, 0) })), signed(`▲${x.up}`, 1), signed(`■${x.same}`, 0), signed(`▼${x.down}`, -1)] };
@@ -5665,7 +5733,7 @@ const Feed = (() => {
   }
   const arr = v => Array.isArray(v) ? v : [];
 
-  // Basket / exchange symbol list: VN30, VN100, HNX30, hose, hnx, upcom… (unknown key → empty body).
+  // Basket / exchange symbol list: VN30, VN100, hose, upcom… (unknown key → empty body).
   const list = async key => [...new Set(arr(await get("getlistckindex/" + encodeURIComponent(key))).filter(WatchParse.isSymbol))];
 
   // Derivative codes (KRX style, e.g. 41I1GB000) start with a digit and come from the futures snapshot.
@@ -5685,10 +5753,10 @@ const Feed = (() => {
   const putThrough = async () => arr(await get("getlistpt", 30000));
   const universe = async () => arr(await get("getlistallstock", 30000));
 
-  return { list, quotes, indices, trades, putThrough, universe, isFuture };
+  return { list, quotes, indices, trades, putThrough, universe, isFuture, isBond: WatchParse.isBond };
 })();
 
-// Symbol directory (name, exchange, type) cached once per Vietnam trading date; ETF / CW tabs are built from it.
+// Symbol directory (name, exchange, type) cached once per Vietnam trading date; ETF / CW / bond tabs are built from it.
 const Universe = (() => {
   const KEY = "web_tool.vn-stock-price-board.universe";
   let map = new Map(), pending = null, askedDay = "", loadedDay = "";
@@ -5727,8 +5795,8 @@ const Universe = (() => {
   // Quotes and VNDirect rows name the exchange of their own day; views filter by today's.
   const floorOf = q => exchange(q.sym) || q.ex;
   const ready = () => map.size > 0;
-  // Exchanges that still list shares: HNX shares moved to HOSE on 2026-12-28.
-  const floors = () => { const used = new Set([...map.values()].filter(e => e.type === "S").map(e => e.ex)); return ["HOSE", "HNX", "UPCOM"].filter(f => !used.size || used.has(f)); };
+  // Exchanges that list shares. HNX shares moved to HOSE on 2026-12-28; the directory still has a few stale HNX rows.
+  const floors = () => ["HOSE", "UPCOM"];
 
   const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
   function search(query, lang, limit = 12) {
@@ -5804,6 +5872,8 @@ const Finfo = (() => {
   const shareholders = sym => get(`shareholders?q=code:${q(sym)}&size=15&sort=ownershipPct:desc`).then(r => r.data);
   const recommendations = sym => get(`recommendations?q=code:${q(sym)}&size=30&sort=reportDate:desc`).then(r => r.data);
 
+  const bonds = codes => get(`bonds?q=code:${codes.map(q).join(",")}&size=${codes.length * 2}&fields=code,issuer,bondType,issuedDate,matureDate,faceValue,issuedVol,interestType,frequencyInterestType,couponRate`).then(r => r.data);
+
   // Statement line items of every model this ticker uses (bank / securities / insurance / normal companies differ).
   const models = sym => get(`financial_models?q=codeList:${q(sym)}&size=3000&sort=displayOrder:asc&fields=modelType,modelTypeName,note,formType,itemCode,itemVnName,itemEnName,displayLevel,displayOrder`).then(r => r.data);
   const values = (sym, modelType, period, since) =>
@@ -5856,7 +5926,37 @@ const Finfo = (() => {
   // Latest ratios of many tickers in one call (≤ ~100 codes keeps the URL short and the reply fast).
   const ratiosBulk = (codes, ratioCodes) => get(`ratios/latest?filter=ratioCode:${ratioCodes.join(",")}&where=code:${codes.map(q).join(",")}&order=reportDate&size=1000&fields=code,ratioCode,value`).then(r => r.data);
 
-  return { ratios, news, events, profile, shareholders, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, closesOn, averageValues, industries, ratiosBulk };
+  return { ratios, news, events, profile, shareholders, bonds, recommendations, models, values, items, ratioHistory, foreigns, proprietary, foreignsSince, proprietarySince, tradingDates, dividends, rights, eventsBetween, putThroughDay, putThroughHistory, quarterProfit, closesOn, averageValues, industries, ratiosBulk };
+})();
+// Terms of listed bonds (coupon, maturity, issuer) from VNDirect: asked once per bond and Vietnam date, failures retried after a minute.
+const BondInfo = (() => {
+  const RETRY = 60e3, CHUNK = 150;
+  let map = new Map(), day = "", busy = false, failedAt = 0;
+  const listeners = [];
+
+  async function load(syms) {
+    busy = true;
+    try {
+      const rows = await Finfo.bonds(syms);
+      // A few unknown codes are normal, a whole tab without terms is a broken reply.
+      if (!rows.length && syms.length > 20) throw new Error("empty bond list");
+      const by = new Map(rows.map(r => [r.code, r]));
+      for (const s of syms) map.set(s, by.has(s) ? BondMath.terms(by.get(s)) : null);
+      failedAt = 0;
+    } catch (e) { console.warn("BondInfo.load - get bond terms fail", e); failedAt = Date.now(); }
+    finally { busy = false; }
+    listeners.forEach(f => f());
+  }
+
+  // Fills q.bond.terms / q.bondCalc from what is known and asks for the rest.
+  function decorate(quotes) {
+    if (day !== QuoteModel.vnDate()) { day = QuoteModel.vnDate(); map = new Map(); }
+    const bonds = quotes.filter(q => q && q.bond), want = bonds.map(q => q.sym).filter(s => !map.has(s)), today = QuoteModel.vnIso();
+    for (const q of bonds) { q.bond.terms = map.get(q.sym) || null; q.bondCalc = BondMath.calc(q.bond.terms, q.last || q.ref, today); }
+    if (want.length && !busy && Date.now() - failedAt >= RETRY) load(want.slice(0, CHUNK));
+  }
+
+  return { decorate, state: sym => map.has(sym) ? (map.get(sym) ? "ok" : "none") : failedAt ? "error" : "loading", onChange: f => listeners.push(f) };
 })();
 // Today's put-through trades (VPS, ~400 KB for the whole market): one shared copy, refreshed at most once a minute while the market is open.
 const PtStore = (() => {
@@ -5976,7 +6076,7 @@ const AlertCtx = (() => {
   }
 
   function refresh(list, held) {
-    const syms = list.filter(a => AlertRule.isSignal(a.type) || BARS.has(a.type)).flatMap(a => AlertRule.isWide(a) ? held : [a.sym]);
+    const syms = list.filter(a => AlertRule.isSignal(a.type) || BARS.has(a.type)).flatMap(a => AlertRule.isWide(a) ? held.filter(s => AlertRule.fits(a.type, s)) : [a.sym]);
     SignalBars.refresh([...new Set(syms)]);
     const today = QuoteModel.vnIso();
     if (!busy && list.some(a => a.type === "exDate") && (ex.day !== today || (ex.failed && Date.now() - ex.at > RETRY))) loadEx(today);
@@ -6016,7 +6116,7 @@ const AlertCtx = (() => {
 
   // Why an alert cannot fire now: { key: "none" | "paused" | "failed" | "short", syms }, or null.
   function blocked(a) {
-    const held = Portfolio.symbols(), syms = AlertRule.isWide(a) ? held : [a.sym];
+    const held = Portfolio.symbols().filter(s => AlertRule.fits(a.type, s)), syms = AlertRule.isWide(a) ? held : [a.sym];
     if (!syms.length || (POS.has(a.type) && !syms.some(s => held.includes(s)))) return { key: "none", syms: [] };
     const wait = POS.has(a.type) ? syms.filter(paused) : [];
     if (wait.length) return { key: "paused", syms: wait };
@@ -6040,9 +6140,8 @@ const Market = (() => {
 
   async function allSymbols() {
     if (all) return all;
-    const lists = await Promise.all(["hose", "hnx", "upcom"].map(Feed.list));
-    // The HNX list may be empty: its shares moved to HOSE on 2026-12-28.
-    if (!lists[0].length || !lists[2].length) throw new Error("empty exchange list");
+    const lists = await Promise.all(["hose", "upcom"].map(Feed.list));
+    if (!lists[0].length || !lists[1].length) throw new Error("empty exchange list");
     return (all = [...new Set(lists.flat())]);
   }
 
@@ -6198,6 +6297,7 @@ const DEMOS = {
   materials: { label: "Thép · hoá chất", text: "HPG HSG NKG SMC VGS DGC DPM DCM GVR CSV" },
   energy: { label: "Dầu khí · điện", text: "GAS PLX PVS PVD BSR POW REE PC1 GEG NT2" },
   consumer: { label: "Bán lẻ · tiêu dùng · công nghệ", text: "MWG FRT DGW PNJ MSN SAB VNM FPT CMG CTR" },
+  bonds: { label: "Trái phiếu", text: "VBAC12601 VPI124001 CII425021 CII426028 HDC425001 KLB125015 MSN123008 VBA123036" },
   ledger: { label: "Sổ giao dịch mẫu (xem thử, không lưu)", text: "FPT VCB HPG SSI VNM" },
   broken: { label: "Có mã sai (thử báo lỗi)", text: "VNM, fpt; HPG XYZ 12 VN-30 VCB NOTREAL1" },
 };
@@ -6318,7 +6418,7 @@ const Alerts = (() => {
     reload();
     const [a] = clean([{ sym, type, value, since }]);
     // Indices / typos would be polled forever without ever firing.
-    if (!a || (!AlertRule.isWide(a) && Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
+    if (!a || !AlertRule.fits(type, sym) || (!AlertRule.isWide(a) && Universe.ready() && !Universe.has(sym)) || list.length >= MAX) return false;
     list = [...list, a]; changed();
     return true;
   }
@@ -6607,7 +6707,7 @@ const BoardView = (() => {
 
   return { init, render, message, select, refreshStars, order, getSort: () => ({ ...sort }), setSort: s => { sort = s; } };
 })();
-// Index cards (VNINDEX, VN30, HNX, UPCOM): value, traded value / volume / foreign net, two-session intraday chart with hover readout, breadth + phase.
+// Index cards (VNINDEX, VN30, UPCOM): value, traded value / volume / foreign net, two-session intraday chart with hover readout, breadth + phase.
 const IndexStrip = (() => {
   let el, last = [], hover = null, countDay = "";
   const charts = {}, counts = {};
@@ -6621,7 +6721,7 @@ const IndexStrip = (() => {
     const qs = [...ctx.quotes.values()].filter(q => q.type === "S" && q.last), all = MarketTabs.is(ctx.tab) && !MarketTabs.own(ctx.tab);
     const set = (name, list) => { counts[name] = { ceil: list.filter(q => QuoteModel.tone(q.last, q) === "ceil").length, floor: list.filter(q => QuoteModel.tone(q.last, q) === "floor").length }; };
     if (ctx.tab === "VN30") set("VN30", qs);
-    for (const [name, ex] of [["VNINDEX", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCOM"]]) if (all || ctx.tab === ex.toLowerCase()) set(name, qs.filter(q => q.ex === ex));
+    for (const [name, ex] of [["VNINDEX", "HOSE"], ["UPCOM", "UPCOM"]]) if (all || ctx.tab === ex.toLowerCase()) set(name, qs.filter(q => q.ex === ex));
   }
 
   // Latest session = today → VPS reference + the live value appended; otherwise the previous session's close is the reference.
@@ -6648,10 +6748,9 @@ const IndexStrip = (() => {
       + `<div class="ix-f"><span class="br" title="${e(T("Trần · tăng · đứng giá · giảm · sàn"))}"><i class="ceil">⤒${n(cf?.ceil)}</i> <i class="up">↑${x.up}</i> <i class="ref">—${x.same}</i> <i class="down">↓${x.down}</i> <i class="floor">⤓${n(cf?.floor)}</i></span><span>${e(ph)}</span></div></div>`;
   }
 
-  const shown = () => last.filter(x => x.name !== "HNX" || Universe.floors().includes("HNX"));
   function render(list, ctx) {
     if (list) { last = list; countFrom(ctx); IndexData.refresh(list.map(x => x.name), () => render()); }
-    el.innerHTML = last.length ? shown().map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
+    el.innerHTML = last.length ? last.map(card).join("") : `<div class="ix empty">${e(T("Đang tải chỉ số…"))}</div>`;
     if (hover) show(hover.name, hover.fx);
   }
 
@@ -6669,7 +6768,7 @@ const IndexStrip = (() => {
     tip.style.left = `${left > w.clientWidth / 2 ? Math.max(0, left - tip.offsetWidth - 8) : left + 8}px`;
   }
 
-  // Click / Enter on a card → full chart of that index (dchart serves VNINDEX, VN30, HNX, UPCOM under these names).
+  // Click / Enter on a card → full chart of that index (dchart serves VNINDEX, VN30, UPCOM under these names).
   function init(node) {
     el = node; render();
     const open = ev => { const c = ev.target.closest("[data-ix]"); if (c && Object.values(QuoteModel.INDEX_CODES).includes(c.dataset.ix)) ChartCtl.openDialog(c.dataset.ix); };
@@ -6721,6 +6820,14 @@ const ProCalcLink = (() => {
       if (Number.isFinite(ratio) && ratio > 0) inp.ratio = ratio;
       return { v: 1, tab: "deriv", calc: "dv-cw-metrics", inputs: inp };
     }
+    if (q.bond) {
+      // A missing field would be filled with the calculator's sample value → no link instead.
+      const t = q.bond.terms;
+      if (!t || !(p > 0) || !t.coupon || !t.face || !t.mature || !t.freq) return null;
+      const inp = { par: t.face, redemption: "", rate: +(t.coupon / 100).toFixed(6), frequency: String(t.freq), issue: BondMath.dmy(t.issue), firstCoupon: "", maturity: BondMath.dmy(t.mature),
+        settleMode: "trade", tradeDate: BondMath.dmy(QuoteModel.vnIso()), tPlus: "1", basis: "3", recordDate: "", priceType: "dirty", price: Math.round(p * 1000) };
+      return { v: 1, tab: "bond", calc: "bond-yield-from-price", inputs: inp };
+    }
     const pVnd = Math.round(p * 1000);
     const inp = { symbol: q.sym, market: marketOf(q), mode: "roundtrip", quantity: 1000 };
     if (pVnd > 0) { inp.buyPrice = pVnd; inp.sellPrice = pVnd; }
@@ -6749,6 +6856,27 @@ const ProCalcLink = (() => {
 
   return { payload, buildHref, attach };
 })();
+// Bond part of the detail pane: terms from VNDirect + how to read them.
+const BondView = (() => {
+  const e = s => Dom.esc(s ?? "");
+  const STATE = { none: "VNDirect không có lãi suất, ngày đáo hạn của mã này.", loading: "Đang tải lãi suất, ngày đáo hạn…", error: "Không tải được lãi suất, ngày đáo hạn từ VNDirect. Tool sẽ tự thử lại." };
+
+  function html(q) {
+    const t = q.bond.terms, c = q.bondCalc, note = s => `<p class="muted pad">${e(s)}</p>`;
+    const about = note(T("Giá trái phiếu là giá đã gồm lãi dồn tích, không có trần / sàn; KL là số trái phiếu. Lãi suất / giá = lãi coupon một năm chia giá hiện tại, chưa tính phần lời / lỗ khi đáo hạn."));
+    if (!t) return note(T(STATE[BondInfo.state(q.sym)] || STATE.none)) + about;
+    const stat = (label, v) => `<div><span>${e(label)}</span><b>${e(v || "—")}</b></div>`;
+    const kind = [t.kind === "fixed" ? T("Cố định") : t.kind === "float" ? T("Thả nổi") : "", t.convert ? T("Chuyển đổi") : ""].filter(Boolean).join(" · ");
+    return `<div class="dsec"><b>${e(T("Trái phiếu"))}</b><span class="muted">${e(kind)}</span></div><div class="stats">`
+      + stat(T("Lãi suất coupon"), t.coupon && Fmt.en(t.coupon, 3) + "%") + stat(T("Lãi suất / giá"), c.curYield && Fmt.en(c.curYield, 2) + "%") + stat(T("Trả lãi"), t.freq && T("{n} lần/năm", { n: t.freq }))
+      + stat(T("Ngày phát hành"), BondMath.dmy(t.issue)) + stat(T("Ngày đáo hạn"), BondMath.dmy(t.mature)) + stat(T("Còn lại"), Number.isFinite(c.years) && T("{n} năm", { n: Fmt.en(Math.max(0, c.years), 1) }))
+      + stat(T("Mệnh giá"), t.face && Fmt.en(t.face) + " đ") + stat(T("KL phát hành"), t.vol && Fmt.en(t.vol)) + `</div>`
+      + (t.issuer ? `<p class="pad">${e(T("Tổ chức phát hành: {s}", { s: t.issuer }))}</p>` : "")
+      + (t.kind === "float" ? note(T("Lãi suất thả nổi: số đang hiện là của kỳ VNDirect ghi nhận, kỳ sau có thể khác.")) : "") + about;
+  }
+
+  return { html };
+})();
 // Detail pane for the selected symbol: price, stats, 3-level order book, intraday chart, Volume-by-Price, whale tape and match history.
 const DetailView = (() => {
   let top, overview, bottom, minBn = 0, lastState = null;
@@ -6758,8 +6886,8 @@ const DetailView = (() => {
   const ymd = s => /^\d{8}$/.test(s) ? `${s.slice(6)}/${s.slice(4, 6)}/${s.slice(0, 4)}` : s;
 
   function stats(q, unit) {
-    const p = v => Fmt.price(v) || "—", tone = v => QuoteModel.tone(v, q);
-    const out = [stat("Trần", p(q.ceil), "ceil"), stat("Sàn", p(q.floor), "floor"), stat("Tham chiếu", p(q.ref), "ref"),
+    const p = v => Fmt.priceOf(q, v) || "—", tone = v => QuoteModel.tone(v, q);
+    const out = [...(q.bond ? [] : [stat("Trần", p(q.ceil), "ceil"), stat("Sàn", p(q.floor), "floor")]), stat("Tham chiếu", p(q.ref), "ref"),
       stat("Mở cửa", p(q.open), tone(q.open)), stat("Cao", p(q.high), tone(q.high)), stat("Thấp", p(q.low), tone(q.low)),
       stat("Trung bình", p(q.avg), tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
       stat("NN mua", Fmt.vol(q.fBuy, unit) || "0"), stat("NN bán", Fmt.vol(q.fSell, unit) || "0"), stat("Room NN", Fmt.big(q.room) || "—")];
@@ -6776,7 +6904,7 @@ const DetailView = (() => {
     }
     if (q.fut) out.push(stat("HĐ mở (OI)", Fmt.en(q.fut.oi)), stat("Basis so với VN30", Number.isFinite(q.fut.basis) ? Fmt.signed(q.fut.basis, 1) : "—", q.fut.basis > 0 ? "up" : q.fut.basis < 0 ? "down" : ""),
       stat("Ngày đáo hạn", q.fut.mature || "—"), ...(Number.isFinite(q.fut.tradeDays) ? [stat("Còn lại", T("{n} phiên", { n: q.fut.tradeDays }))] : []));
-    return `<div class="stats">${out.join("")}</div>`;
+    return `<div class="stats">${out.join("")}</div>` + (q.bond ? BondView.html(q) : "");
   }
 
   function book(q, unit) {
@@ -6784,8 +6912,8 @@ const DetailView = (() => {
     const bar = (v, side) => `<i class="vbar ${side}" style="width:${Math.round(v / max * 100)}%"></i>`;
     const rows = [0, 1, 2].map(i => {
       const b = q.bids[i], a = q.asks[i];
-      return `<tr><td class="bv">${bar(b.v, "b")}<span>${Fmt.vol(b.v, unit)}</span></td><td class="${QuoteModel.tone(b.p, q)}">${Fmt.price(b.p)}</td>`
-        + `<td class="${QuoteModel.tone(a.p, q)}">${Fmt.price(a.p)}</td><td class="av">${bar(a.v, "a")}<span>${Fmt.vol(a.v, unit)}</span></td></tr>`;
+      return `<tr><td class="bv">${bar(b.v, "b")}<span>${Fmt.vol(b.v, unit)}</span></td><td class="${QuoteModel.tone(b.p, q)}">${Fmt.priceOf(q, b.p)}</td>`
+        + `<td class="${QuoteModel.tone(a.p, q)}">${Fmt.priceOf(q, a.p)}</td><td class="av">${bar(a.v, "a")}<span>${Fmt.vol(a.v, unit)}</span></td></tr>`;
     }).join("");
     return `<table class="book"><thead><tr><th>${Dom.esc(T("KL mua"))}</th><th>${Dom.esc(T("Giá mua"))}</th><th>${Dom.esc(T("Giá bán"))}</th><th>${Dom.esc(T("KL bán"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
@@ -6797,7 +6925,7 @@ const DetailView = (() => {
   }
 
   function volumeProfile(trades, q, unit) {
-    const p = TradeAnalysis.profile(trades);
+    const p = TradeAnalysis.profile(trades, q.bond ? 1000 : 100);
     if (!p.levels.length) return "";
     // Keep top 20 levels by volume, then display sorted high → low price for readability.
     const shown = p.levels.length > 20 ? [...p.levels].sort((a, b) => b.total - a.total).slice(0, 20).sort((a, b) => b.price - a.price) : p.levels;
@@ -6806,17 +6934,17 @@ const DetailView = (() => {
       const tone = QuoteModel.tone(lv.price, q), poc = lv.price === p.poc;
       const bw = (lv.buy / max * 100).toFixed(1), sw = (lv.sell / max * 100).toFixed(1), ow = (lv.other / max * 100).toFixed(1);
       const pct = p.totVol ? (lv.total / p.totVol * 100).toFixed(1) : "0";
-      return `<tr${poc ? ' class="vp-poc"' : ""}><td class="${tone}">${Fmt.price(lv.price)}${poc ? ' <span class="badge">POC</span>' : ""}</td>`
+      return `<tr${poc ? ' class="vp-poc"' : ""}><td class="${tone}">${Fmt.priceOf(q, lv.price)}${poc ? ' <span class="badge">POC</span>' : ""}</td>`
         + `<td class="vp-bar"><div><i class="up" style="width:${bw}%"></i><i class="down" style="width:${sw}%"></i><i class="ref" style="width:${ow}%"></i></div></td>`
         + `<td>${Fmt.vol(lv.total, unit)} <span class="muted">(${pct}%)</span></td></tr>`;
     }).join("");
-    return `<div class="dsec"><b>${Dom.esc(T("Phân bổ KL theo mức giá"))}</b><span class="muted">${Dom.esc(T("POC {p}", { p: Fmt.price(p.poc) }))}</span></div>`
+    return `<div class="dsec"><b>${Dom.esc(T("Phân bổ KL theo mức giá"))}</b><span class="muted">${Dom.esc(T("POC {p}", { p: Fmt.priceOf(q, p.poc) }))}</span></div>`
       + `<table class="dtable vp-tbl"><tbody>${rows}</tbody></table>`;
   }
 
   function whaleControls(trades, q, unit) {
     if (q.fut) return { html: "", list: trades };
-    const w = TradeAnalysis.whales(trades, minBn, false);
+    const w = TradeAnalysis.whales(trades, minBn, false, QuoteModel.lotOf(q));
     const label = v => v === 0 ? T("Tất cả") : v < 1 ? `≥ ${Math.round(v * 1000)} ${T("tr")}` : `≥ ${v} ${T("tỷ")}`;
     const opts = TradeAnalysis.THRESHOLDS.map(v => `<option value="${v}"${v === minBn ? " selected" : ""}>${Dom.esc(label(v))}</option>`).join("");
     let cmp = "";
@@ -6836,11 +6964,12 @@ const DetailView = (() => {
 
   function tradeList(trades, q, unit) {
     if (!trades.length) return `<p class="muted pad">${Dom.esc(T("Không có lệnh nào đạt ngưỡng lọc."))}</p>`;
+    const k = q.bond ? 1000 : 100;
     const rows = trades.slice(-TRADE_ROWS).reverse().map(t => {
       const tone = QuoteModel.tone(t.price, q), side = t.side === "B" ? T("M") : t.side === "S" ? T("B") : "";
-      const val = !q.fut ? TradeAnalysis.valBn(t, false) : 0;
+      const val = !q.fut ? TradeAnalysis.valBn(t, false, QuoteModel.lotOf(q)) : 0;
       const big = val >= 1 ? ' class="wh-hi"' : "";
-      return `<tr${big}><td>${Dom.esc(t.time)}</td><td class="${tone}">${Fmt.price(t.price)}</td><td class="${tone}">${Fmt.signed((Math.round(t.price * 100) - Math.round(q.ref * 100)) / 100)}</td>`
+      return `<tr${big}><td>${Dom.esc(t.time)}</td><td class="${tone}">${Fmt.priceOf(q, t.price)}</td><td class="${tone}">${Fmt.signed((Math.round(t.price * k) - Math.round(q.ref * k)) / k, q.bond ? 3 : 2)}</td>`
         + `<td>${Fmt.vol(t.vol, unit)}</td>${!q.fut ? `<td class="muted">${val >= 0.01 ? Fmt.en(val, 2) : ""}</td>` : ""}`
         + `<td class="${t.side === "B" ? "up" : t.side === "S" ? "down" : ""}">${Dom.esc(side)}</td></tr>`;
     }).join("");
@@ -6854,15 +6983,15 @@ const DetailView = (() => {
     lastState = s;
     if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; overview.innerHTML = ""; bottom.innerHTML = ""; return; }
     const q = s.q, tone = QuoteModel.tone(q.last || q.ref, q), tip = s.watched ? T("Bỏ khỏi danh mục") : T("Thêm vào danh mục");
-    const t2 = !q.fut ? QuoteModel.settlementDate() : null;
+    const n = q.bond ? 1 : 2, t2 = !q.fut ? QuoteModel.settlementDate(new Date(), n) : null;
     const head = `<div class="dh"><div><b class="dsym ${tone}">${Dom.esc(q.sym)}</b> <span class="badge">${Dom.esc(q.ex)}</span>`
-      + (t2 ? ` <span class="badge" title="${Dom.esc(T("Ngày cổ phiếu / tiền về tài khoản (T+2) nếu giao dịch hôm nay"))}">T+2: ${Dom.esc(t2.dmy)}</span>` : "")
+      + (t2 ? ` <span class="badge" title="${Dom.esc(q.bond ? T("Ngày trái phiếu / tiền về tài khoản (T+1) nếu giao dịch hôm nay") : T("Ngày cổ phiếu / tiền về tài khoản (T+2) nếu giao dịch hôm nay"))}">T+${n}: ${Dom.esc(t2.dmy)}</span>` : "")
       + `<button id="dStar" class="star${s.watched ? " on" : ""}" title="${Dom.esc(tip)}">${s.watched ? "★" : "☆"}</button>`
-      + `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`
+      + (q.bond ? "" : `<button id="dChart" class="chart-btn" title="${Dom.esc(T("Mở biểu đồ kỹ thuật toàn màn hình"))}">📈 ${Dom.esc(T("Biểu đồ"))}</button>`)
       + `<button id="dAlert" class="bell" title="${Dom.esc(T("Đặt cảnh báo giá cho mã này"))}">🔔</button>`
-      + `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(T("Tính phí/lãi lỗ"))}</a>`
+      + (q.bond && !ProCalcLink.payload(q) ? "" : `<a id="dCalc" class="calc-btn" target="_blank" rel="noopener" title="${Dom.esc(T("Mở Máy tính chứng khoán chuyên nghiệp mang mã và giá này qua link #pako: (không gửi mạng)"))}">🧮 ${Dom.esc(q.bond ? T("Tính lợi suất") : T("Tính phí/lãi lỗ"))}</a>`)
       + `<div class="muted dname">${Dom.esc(s.name)}</div></div>`
-      + `<div class="dp ${tone}"><b>${Fmt.price(q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
+      + `<div class="dp ${tone}"><b>${Fmt.priceOf(q, q.last || q.ref)}</b><span>${Fmt.chg(q, q.chg)} ${Fmt.pct(q, q.pct)}</span></div></div>`;
     let tail;
     if (s.tradeState === "loading") tail = `<p class="muted pad">${Dom.esc(T("Đang tải lịch sử khớp lệnh…"))}</p>`;
     else if (s.tradeState === "error") tail = `<p class="bad pad">${Dom.esc(T("Không tải được lịch sử khớp lệnh."))}</p>`;
@@ -7876,7 +8005,7 @@ const ChartCtl = (() => {
 
   // Only fetch while the chart is on screen (detail tab "Kỹ thuật" or the dialog).
   async function load() {
-    if (!sym || (!active && !dlgOpen)) return;
+    if (!sym || Feed.isBond(sym) || (!active && !dlgOpen)) return;
     const my = ++seq, key = `${sym}|${st.range}|${st.interval}|${st.cmp.join()}`;
     if (data.key !== key) {
       msg("Đang tải dữ liệu biểu đồ…");
@@ -7934,6 +8063,7 @@ const ChartCtl = (() => {
   function openDialog(s) {
     if (s && s !== sym) { home = sym; setSymbol(s); }
     if (!sym) return;
+    if (Feed.isBond(sym)) { Controls.say("muted", "Trái phiếu không có biểu đồ nến: nguồn VNDirect chỉ có nến của cổ phiếu, ETF và chỉ số."); return; }
     dlgOpen = true; note = null;
     $("chartDlg").showModal();
     bars(); head();
@@ -8513,7 +8643,7 @@ const OverviewExtra = (() => {
 })();
 // "Thị trường" tab → buy / sell ideas: on demand, fetch 2 years of daily candles per ticker in the chosen universe, score them, rank with Picks.
 const PicksView = (() => {
-  const UNIS = [["VN30", "VN30"], ["VN100", "VN100"], ["VN100+HNX30", "VN100 + HNX30"], ["watch", "★ Danh mục"]];
+  const UNIS = [["VN30", "VN30"], ["VN100", "VN100"], ["watch", "★ Danh mục"]];
   const HORIZON = [["Short", "Ngắn hạn (1–2 tuần)"], ["Medium", "Trung hạn (1–3 tháng)"], ["Long", "Dài hạn (trên 1 năm)"]];
   const e = s => Dom.esc(s ?? "");
   let uni = UNIS.some(u => u[0] === Prefs.get("picksUni")) ? Prefs.get("picksUni") : "VN100", result = cached(), progress = null, seq = 0, error = false;
@@ -8522,13 +8652,11 @@ const PicksView = (() => {
 
   function cached() {
     const c = Prefs.get("picks", null);
-    return c && c.day === QuoteModel.vnDate() && c.uni === Prefs.get("picksUni", "VN100") && c.picks ? c : null;
+    return c && c.day === QuoteModel.vnDate() && c.uni === uni && c.picks ? c : null;
   }
 
-  const unis = () => UNIS.filter(u => u[0] !== "VN100+HNX30" || Universe.floors().includes("HNX"));
   async function universe() {
     if (uni === "watch") return Watch.all();
-    if (uni === "VN100+HNX30") return [...new Set([...(await Feed.list("VN100")), ...(await Feed.list("HNX30"))])];
     return Feed.list(uni);
   }
 
@@ -8574,8 +8702,7 @@ const PicksView = (() => {
 
   function html() {
     if (result && result.day !== QuoteModel.vnDate()) result = null;
-    if (!unis().some(u => u[0] === uni)) { uni = "VN100"; Prefs.set("picksUni", uni); result = cached(); }
-    const opts = unis().map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
+    const opts = UNIS.map(([k, l]) => `<option value="${k}"${k === uni ? " selected" : ""}>${e(T(l))}</option>`).join("");
     const state = progress ? T("Đang phân tích {d}/{n} mã…", { d: progress.done, n: progress.total || "…" }) : error ? T("Phân tích lỗi — thử lại sau.")
       : result ? T("Phân tích lúc {t} · {n} mã", { t: new Date(result.at).toLocaleTimeString(I18n.lang === "en" ? "en-GB" : "vi-VN", { hour12: false }), n: result.n }) + (result.failed ? " · " + T("không tải được {n} mã, bấm Phân tích để thử lại", { n: result.failed }) : "") : "";
     const head = `<div class="dsec"><b>${e(T("Gợi ý mua / bán"))}</b><select data-picks="uni" title="${e(T("Phạm vi mã được phân tích"))}">${opts}</select>`
@@ -8650,7 +8777,7 @@ const IndexVal = (() => {
 })();
 // "Thị trường" tab: breadth per exchange, heatmap (ICB industry → tickers, area = market cap, colour = % change), sector strength, top lists.
 const MarketView = (() => {
-  const EX = ["HOSE", "HNX", "UPCOM", "ALL"], SIZES = [100, 200, 400];
+  const EX = ["HOSE", "UPCOM", "ALL"], SIZES = [100, 200, 400];
   let heatEx = EX.includes(Prefs.get("heatEx")) ? Prefs.get("heatEx") : "HOSE", heatN = SIZES.includes(Prefs.get("heatN")) ? Prefs.get("heatN") : 200;
   const e = s => Dom.esc(s ?? "");
   const bn = v => Fmt.en(v / 1e9, 0);
@@ -8762,7 +8889,7 @@ const MarketView = (() => {
 const ScreenView = (() => {
   const INPUTS = [["mcapMin", "Vốn hoá ≥ (tỷ)"], ["peMin", "P/E từ"], ["peMax", "P/E đến"], ["pbMax", "P/B ≤"], ["roeMin", "ROE ≥ (%)"], ["dyMin", "Cổ tức ≥ (%)"],
     ["pctMin", "% hôm nay từ"], ["pctMax", "% hôm nay đến"], ["valueMin", "GTGD ≥ (tỷ)"]];
-  const SCOPES = [["fund", "Kết quả cơ bản (≤ 200)"], ["VN30", "VN30"], ["VN100", "VN100"], ["HNX30", "HNX30"], ["watch", "★ Danh mục"]];
+  const SCOPES = [["fund", "Kết quả cơ bản (≤ 200)"], ["VN30", "VN30"], ["VN100", "VN100"], ["watch", "★ Danh mục"]];
   const MAS = [["", "Bất kỳ"], ["above20", "Trên MA20"], ["above50", "Trên MA50"], ["above200", "Trên MA200"], ["below200", "Dưới MA200"]];
   const COLS = [["sym", "Mã"], ["ex", "Sàn"], ["price", "Giá"], ["pct", "%"], ["value", "GTGD (tỷ)"], ["mcap", "Vốn hoá (tỷ)"], ["pe", "P/E"], ["pb", "P/B"], ["roe", "ROE %"], ["dy", "Cổ tức %"]];
   const TCOLS = [["rsi", "RSI"], ["volRatio", "KL×"], ["sigText", "Tín hiệu"]];
@@ -8782,7 +8909,7 @@ const ScreenView = (() => {
   const clean = raw => {
     const c = {}, src = raw && typeof raw.c === "object" ? raw.c : {};
     for (const k of Mkt.FIELDS) c[k] = Number.isFinite(parseFloat(src[k])) ? String(parseFloat(src[k])) : "";
-    c.ex = ["HOSE", "HNX", "UPCOM"].includes(src.ex) ? src.ex : "";
+    c.ex = Universe.floors().includes(src.ex) ? src.ex : "";
     c.sector = /^\d{4}$/.test(src.sector || "") ? src.sector : "";
     const allKeys = [...COLS, ...TCOLS].map(x => x[0]);
     const sk = allKeys.includes(raw?.sort?.key) ? raw.sort.key : "mcap";
@@ -8791,15 +8918,8 @@ const ScreenView = (() => {
   let st = clean(Prefs.get("scr", { c: Mkt.PRESETS.value.c })), last = [], techMap = new Map(), techDay = "", techProg = null, techSeq = 0, techFailed = 0, listFailed = false, scanEmpty = false;
   const e = s => Dom.esc(s ?? "");
   const save = () => Prefs.set("scr", st);
-  const scopes = () => SCOPES.filter(x => x[0] !== "HNX30" || Universe.floors().includes("HNX"));
-  // A saved filter may name an exchange or basket that no longer has shares.
-  function fit() {
-    if (!Universe.floors().includes(st.c.ex)) st.c.ex = "";
-    if (!scopes().some(x => x[0] === st.tc.scope)) st.tc.scope = "fund";
-  }
 
   function form(lang) {
-    fit();
     const sec = Market.sectors(), opt = (v, l, cur) => `<option value="${e(v)}"${v === cur ? " selected" : ""}>${e(l)}</option>`;
     const sectors = sec ? sec.levels[2].map(s => [s.code, lang === "en" && s.en ? s.en : s.vi]).sort((a, b) => a[1].localeCompare(b[1])) : [];
     const sigOpts = `<option value="">${e(T("Bất kỳ tín hiệu"))}</option>` + Object.entries(TechScreen.SIG_LABELS).map(([k, l]) => opt(k, T(l), st.tc.sig)).join("");
@@ -8810,7 +8930,7 @@ const ScreenView = (() => {
       + `<div class="scr-form">${INPUTS.map(([k, l]) => `<label>${e(T(l))}<input type="number" step="any" data-scr-f="${k}" value="${e(st.c[k])}"></label>`).join("")}</div>`
       + `<div class="dsec"><b>${e(T("Lọc kỹ thuật (tuỳ chọn)"))}</b>`
       + `<select data-scr-t="preset"><option value="">${e(T("Mẫu kỹ thuật…"))}</option>${Object.entries(TechScreen.PRESETS).map(([k, p]) => opt(k, T(p.label), "")).join("")}</select>`
-      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${scopes().map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
+      + `<select data-scr-t="scope" title="${e(T("Phạm vi quét nến ngày"))}">${SCOPES.map(([k, l]) => opt(k, T(l), st.tc.scope)).join("")}</select>`
       + `<button class="main" data-scr="scanTech"${techProg ? " disabled" : ""}>🔍 ${e(T("Quét kỹ thuật"))}</button></div>`
       + `<div class="scr-form">`
       + `<label>${e(T("RSI từ"))}<input type="number" step="any" data-scr-t="rsiMin" value="${e(st.tc.rsiMin)}"></label>`
@@ -8827,7 +8947,7 @@ const ScreenView = (() => {
     if (techDay !== today) { techMap = new Map(); techDay = today; }
     let syms = [];
     techFailed = 0; listFailed = false; scanEmpty = false;
-    if (st.tc.scope === "watch") syms = Watch.all();
+    if (st.tc.scope === "watch") syms = Watch.all().filter(s => !Feed.isBond(s));
     else if (st.tc.scope === "fund") {
       const sec = Market.sectors(), r = Market.ratios();
       const base = Mkt.screen(last.map(q => ({ ...Mkt.row(q, r?.get(q.sym), sec?.of.get(q.sym)?.[2] || ""), ex: Universe.floorOf(q) })), st.c);
@@ -8862,7 +8982,6 @@ const ScreenView = (() => {
   // quotes: the market tab's live quotes; ratios may still be loading (then ratio criteria match nothing yet).
   function results(quotes) {
     if (quotes) last = quotes;
-    fit();
     const sec = Market.sectors(), r = Market.ratios(), p = Market.progress();
     if (!techProg && techDay && techDay !== QuoteModel.vnDate()) { techMap = new Map(); techDay = ""; techFailed = 0; }
     const showTech = techMap.size > 0;
@@ -9016,7 +9135,7 @@ const PtView = (() => {
 })();
 // "Dòng tiền" tab: put-through trades (PtView) or top net buy / sell of foreign investors and proprietary desks over 1–20 sessions (VNDirect finfo), filter by exchange.
 const FlowsView = (() => {
-  const DAYS = [1, 5, 10, 20], FLOORS = ["", "HOSE", "HNX", "UPCOM"], N = 15;
+  const DAYS = [1, 5, 10, 20], FLOORS = ["", "HOSE", "UPCOM"], N = 15;
   let days = DAYS.includes(Prefs.get("flowDays")) ? Prefs.get("flowDays") : 1, floor = FLOORS.includes(Prefs.get("flowFloor")) ? Prefs.get("flowFloor") : "";
   let mode = Prefs.get("flowMode") === "pt" ? "pt" : "net", data = null, key = "", busy = false, failed = 0, at = 0, seq = 0;
   const listeners = [], RETRY = 60e3, TTL = 30 * 60e3;
@@ -9111,7 +9230,7 @@ const FlowsView = (() => {
 })();
 // "Mùa BCTC" tab: who has reported the quarter, net profit vs a year earlier, by ticker and by ICB sector.
 const EarnView = (() => {
-  const PAGE = 100, TTL = 30 * 60e3, RETRY = 60e3, MINS = [0, 10, 50, 100, 500], FLOORS = ["HOSE", "HNX", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
+  const PAGE = 100, TTL = 30 * 60e3, RETRY = 60e3, MINS = [0, 10, 50, 100, 500], FLOORS = ["HOSE", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
   const STATE = { toProfit: ["Lỗ → lãi", "up"], toLoss: ["Lãi → lỗ", "down"], lessLoss: ["Giảm lỗ", "up"], moreLoss: ["Tăng lỗ", "down"] };
   const COLS = [["sym", "Mã"], ["sector", "Ngành"], ["updated", "Ngày cập nhật"], ["profit", "LNST (tỷ)"], ["before", "Cùng kỳ (tỷ)"], ["growth", "Tăng trưởng"], ["", "% hôm nay"], ["pe", "P/E"]];
   const e = s => Dom.esc(s ?? ""), dmy = TradeInput.dmy, bn = v => v === null ? "–" : Fmt.en(v / 1e9, Math.abs(v) >= 1e11 ? 0 : 1), tone = v => v > 0 ? "up" : v < 0 ? "down" : "";
@@ -9274,7 +9393,7 @@ const BreadthView = (() => {
 })();
 // "Sức mạnh" tab: tickers ranked by performance vs VNINDEX, leading and lagging sectors, and the VN100 breadth history (BreadthView).
 const StrengthView = (() => {
-  const PAGE = 100, MINS = [0, 1, 5, 20, 50], FLOORS = ["HOSE", "HNX", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
+  const PAGE = 100, MINS = [0, 1, 5, 20, 50], FLOORS = ["HOSE", "UPCOM"], SCOPES = [["all", "Mọi mã"], ["watch", "★ Danh mục"], ["held", "Đang nắm"]];
   const SECTIONS = [["rank", "Xếp hạng mã"], ["sectors", "Nhóm ngành"], ["breadth", "Độ rộng VN100"]], NAME = { "1M": "1 tháng", "3M": "3 tháng", "6M": "6 tháng", "1Y": "1 năm" };
   const GROUPS = { lead: ["Dẫn dắt", "up"], rise: ["Đang mạnh lên", "ref"], fade: ["Đang yếu đi", "ref"], lag: ["Tụt lại", "down"] };
   const e = s => Dom.esc(s ?? ""), dmy = TradeInput.dmy, tone = v => v > 0 ? "up" : v < 0 ? "down" : "", num = v => Number.isFinite(v) ? `<span class="${tone(v)}">${Fmt.signed(v, 1)}</span>` : "–";
@@ -9577,7 +9696,7 @@ const AlertsUI = (() => {
 
   function label(a) {
     if (a.exDate) return a.exDays ? T("Còn {n} phiên tới ngày GDKHQ {d}", { n: a.exDays, d: TradeInput.dmy(a.exDate) }) : T("Hôm nay là ngày GDKHQ");
-    return T(DEFS.get(a.type)[1], { v: needsTicker(a.type) ? Fmt.en(a.value, 2) : price(Math.abs(a.value)) });
+    return T(DEFS.get(a.type)[1], { v: needsTicker(a.type) ? Fmt.priceFor(a.sym, a.value) : price(Math.abs(a.value)) });
   }
 
   // Two-tone chime via Web Audio API (offline, no external audio asset).
@@ -9613,12 +9732,12 @@ const AlertsUI = (() => {
     const q = sym ? Board.state().quotes.get(sym.toUpperCase()) : null;
     const p = q && (q.last || q.ref);
     if (!p) return "";
-    const r = v => Math.round(v * 100) / 100;
+    const k = q.bond ? 1000 : 100, r = v => Math.round(v * k) / k;
     const pills = [[T("Giá TT"), r(p), "above"], ["+3%", r(p * 1.03), "above"], ["-3%", r(p * 0.97), "below"]];
     if (q.ceil) pills.push([T("Trần"), r(q.ceil), "above"]);
     if (q.floor) pills.push([T("Sàn"), r(q.floor), "below"]);
     return `<div class="al-quick"><span class="muted">${e(T("Điền nhanh:"))}</span>`
-      + pills.map(([l, v, tp]) => `<button type="button" data-x="qfill" data-v="${v}" data-tp="${tp}">${e(l)} (${Fmt.price(v)})</button>`).join("") + `</div>`;
+      + pills.map(([l, v, tp]) => `<button type="button" data-x="qfill" data-v="${v}" data-tp="${tp}">${e(l)} (${Fmt.priceOf(q, v)})</button>`).join("") + `</div>`;
   }
 
   // → [text, class] of an alert's state today.
@@ -9635,7 +9754,7 @@ const AlertsUI = (() => {
     const rows = AlertLog.all(), at = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
     if (!rows.length) return "";
     return `<details class="al-log"${logOpen ? " open" : ""}><summary>${e(T("Nhật ký ({n} lần báo gần nhất)", { n: rows.length }))}</summary>`
-      + `<table class="dtable"><tbody>${rows.map(r => `<tr><td class="muted">${e(at.format(r.at).replace(",", ""))}</td><td><b>${e(r.sym)}</b></td><td>${e(label(r))}</td><td>${Fmt.price(r.price)} <span class="${r.pct > 0 ? "up" : r.pct < 0 ? "down" : "ref"}">${Fmt.signed(r.pct)}%</span></td></tr>`).join("")}</tbody></table>`
+      + `<table class="dtable"><tbody>${rows.map(r => `<tr><td class="muted">${e(at.format(r.at).replace(",", ""))}</td><td><b>${e(r.sym)}</b></td><td>${e(label(r))}</td><td>${Fmt.priceFor(r.sym, r.price)} <span class="${r.pct > 0 ? "up" : r.pct < 0 ? "down" : "ref"}">${Fmt.signed(r.pct)}%</span></td></tr>`).join("")}</tbody></table>`
       + `<button data-x="clearLog">🗑 ${e(T("Xoá nhật ký"))}</button></details>`;
   }
 
@@ -9683,7 +9802,7 @@ const AlertsUI = (() => {
   function onHits(hits, quotes) {
     if (!hits.length) return;
     if (soundOn) playBeep();
-    const line = a => { const q = quotes.get(a.sym); return T("{s}: {c} — giá {p} ({pct})", { s: a.sym, c: label(a), p: Fmt.price(q.last || q.ref), pct: Fmt.pct(q, q.pct) }); };
+    const line = a => { const q = quotes.get(a.sym); return T("{s}: {c} — giá {p} ({pct})", { s: a.sym, c: label(a), p: Fmt.priceOf(q, q.last || q.ref), pct: Fmt.pct(q, q.pct) }); };
     const lines = hits.slice(0, SHOWN).map(line), more = hits.length > SHOWN ? T("… và {n} cảnh báo khác (xem nhật ký trong 🔔)", { n: hits.length - SHOWN }) : "";
     Controls.say("warn", "🔔 " + [...lines, more].filter(Boolean).join(" · "));
     if (canNotify() && Notification.permission === "granted") {
@@ -9695,6 +9814,7 @@ const AlertsUI = (() => {
 
   function addFromForm() {
     const sym = $("alAll").checked ? AlertRule.HELD : $("alSym").value.trim().toUpperCase(), type = $("alType").value, raw = parseFloat($("alVal").value), signed = type === "pctUp" || type === "pctDown" || AlertRule.SMART.includes(type);
+    if (!AlertRule.fits(type, sym)) { Controls.say("bad", "Trái phiếu không có nến ngày và không có trần / sàn: chỉ đặt được cảnh báo theo giá, % trong ngày và lãi / lỗ vị thế."); return; }
     if (!Alerts.add(sym, type, $("alVal").disabled ? 0 : signed ? Math.abs(raw) : raw)) { Controls.say("bad", "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99, số phiên 1–30, KL gấp 0,5–100 lần)."); return; }
     Board.schedule();
   }
@@ -9835,10 +9955,10 @@ const Portfolio = (() => {
   function inlineHtml(sym, q) {
     if (!sym || (q && q.fut)) return "";
     const cur = get(sym), ev = cur ? PortfolioMath.evalOne(cur, q, { netFee }) : null;
-    const livePx = q && (q.last || q.ref) ? Fmt.price(q.last || q.ref) : "";
-    return `<div class="dsec"><b>💼 ${e(T("Vị thế nắm giữ của bạn"))}</b>${livePx ? `<button type="button" data-pos-in="usePx" data-px="${e(livePx)}">${e(T("Dùng giá {p}", { p: livePx }))}</button>` : ""}</div>`
+    const px = q && (q.last || q.ref), livePx = px ? Fmt.priceOf(q, px) : "";
+    return `<div class="dsec"><b>💼 ${e(T("Vị thế nắm giữ của bạn"))}</b>${livePx ? `<button type="button" data-pos-in="usePx" data-px="${e(px)}">${e(T("Dùng giá {p}", { p: livePx }))}</button>` : ""}</div>`
       + `<div class="pos-in pad" data-sym="${e(sym)}">`
-      + `<label>${e(T("Số CP"))} <input type="number" id="posQty" min="0" step="100" value="${cur ? cur.qty : ""}"></label>`
+      + `<label>${e(q?.bond ? T("Số trái phiếu") : T("Số CP"))} <input type="number" id="posQty" min="0" step="${q?.bond ? 1 : 100}" value="${cur ? cur.qty : ""}"></label>`
       + `<label>${e(T("Giá vốn (nghìn đ)"))} <input type="number" id="posCost" min="0" step="0.05" value="${cur ? cur.avgCost : ""}"></label>`
       + `<button type="button" data-pos-in="save" class="main">${e(T("Lưu"))}</button>`
       + (cur ? `<button type="button" data-pos-in="del">${e(T("Xoá"))}</button>` : "")
@@ -10031,7 +10151,7 @@ const LedgerView = (() => {
     draft = blank({ type: d.type, date: d.date, fee: /%\s*$/.test(d.fee) ? d.fee : "" });
     if (x.type !== "SELL") Watch.add([x.sym]);
     if (done) return;
-    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} CP {s} về tài khoản (T+2) — kiểm lại ngày hoặc số CP.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
+    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
     else if (Universe.ready() && !Universe.has(x.sym)) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.", { s: x.sym });
     else PortfolioDlg.tell("good", "✔ Đã ghi lệnh {t} {n} CP {s}.", { t: label(x.type), n: Fmt.en(x.qty), s: x.sym });
   }
@@ -10354,8 +10474,8 @@ const PortfolioDlg = (() => {
     const sum = Portfolio.summary(quotes), known = Portfolio.priced(sum), all = LedgerStore.all(), today = QuoteModel.vnIso(), tone = Portfolio.tone, vnd = v => e(Portfolio.fmtVnd(v)), sg = v => e(Portfolio.fmtSignedVnd(v));
     const wait = s => { const a = PerfMath.shares(all, s, today); return Fmt.en(a.sellable) + a.pending.map(p => `<div class="muted">${e(T("+{q} về {d}", { q: Fmt.en(p.qty), d: TradeInput.dmy(p.date).slice(0, 5) }))}</div>`).join("")
       + (a.wait ? `<div class="muted ca-wait">${e(T("+{q} chờ về", { q: Fmt.en(a.wait) }))} <button data-ca="arrived" data-s="${e(s)}" title="${e(T("Bấm khi cổ phiếu thưởng / quyền mua đã vào tài khoản"))}">${e(T("đã về"))}</button></div>` : ""); };
-    const rows = sum.items.map(it => `<tr data-sym="${e(it.sym)}"><td><b>${e(it.sym)}</b></td><td>${Fmt.en(it.qty)}</td><td>${wait(it.sym)}</td><td>${Fmt.price(it.avgCost)}</td>`
-      + `<td>${it.hasQuote ? Fmt.price(it.price) : "–"}</td><td>${it.hasQuote ? vnd(it.marketVnd) : "–"}</td><td class="${it.hasQuote ? tone(it.pnlVnd) : ""}">${it.hasQuote ? `<b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})` : "–"}${CorpView.tag(it.sym)}</td>`
+    const rows = sum.items.map(it => `<tr data-sym="${e(it.sym)}"><td><b>${e(it.sym)}</b></td><td>${Fmt.en(it.qty)}</td><td>${wait(it.sym)}</td><td>${Fmt.priceFor(it.sym, it.avgCost)}</td>`
+      + `<td>${it.hasQuote ? Fmt.priceFor(it.sym, it.price) : "–"}</td><td>${it.hasQuote ? vnd(it.marketVnd) : "–"}</td><td class="${it.hasQuote ? tone(it.pnlVnd) : ""}">${it.hasQuote ? `<b>${sg(it.pnlVnd)}</b> (${it.pnlPct == null ? "–" : Fmt.signed(it.pnlPct, 1) + "%"})` : "–"}${CorpView.tag(it.sym)}</td>`
       + `<td class="${it.hasQuote ? tone(it.dayPnlVnd) : ""}">${it.hasQuote ? sg(it.dayPnlVnd) : "–"}</td><td>${Fmt.en(it.weight, 1)}%</td>`
       + `<td class="lg-acts"><button data-pf="edit" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-pf="trades" data-s="${e(it.sym)}" title="${e(T("Xem sổ lệnh của mã này"))}">📒</button>`
       + `<button data-pf="del" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
@@ -10656,7 +10776,7 @@ const RecapDlg = (() => {
   // Holdings, alerts and names are read at drawing time so they follow the ledger and the UI language.
   function blocks() {
     const vnDay = at => QuoteModel.vnIso(new Date(at)), got = data.quotes || data.ownQuotes, quotes = got && new Map(got.map(q => [q.sym, q])), heldCount = Portfolio.count();
-    return Recap.build({ ...data, hasHnx: Universe.floors().includes("HNX"), sectorName: c => Market.sectorName(c, I18n.lang), heldCount, held: quotes && heldCount ? Portfolio.summary(quotes) : null, fmtVnd: Portfolio.fmtSignedVnd,
+    return Recap.build({ ...data, sectorName: c => Market.sectorName(c, I18n.lang), heldCount, held: quotes && heldCount ? Portfolio.summary(quotes) : null, fmtVnd: Portfolio.fmtSignedVnd,
       mine: new Set([...Portfolio.symbols(), ...Watch.all()]), alerts: AlertLog.all().filter(a => vnDay(a.at) === data.when.session).map(a => ({ sym: a.sym, text: AlertsUI.label(a) })) }, { hide });
   }
   const pending = () => Recap.SOURCES.filter(k => data[k] === undefined);
@@ -10906,7 +11026,7 @@ const CorrelationUI = (() => {
   }
 
   async function open() {
-    const syms = Watch.all().filter(s => !Feed.isFuture(s)).slice(0, MAX), my = ++seq;
+    const syms = Watch.all().filter(s => !Feed.isFuture(s) && !Feed.isBond(s)).slice(0, MAX), my = ++seq;
     if (syms.length < 2) { show(`<p class="muted pad">${e(T("Cần ít nhất 2 mã trong ★ Danh mục để tính tương quan."))}</p>`); return; }
     show(`<p class="muted pad">${e(T("Đang tải giá {n} mã…", { n: syms.length + 1 }))}</p>`);
     const days = PERIODS.find(p => p[0] === period)[1], now = Math.floor(Date.now() / 1000), all = [BENCH, ...syms], bars = new Map();
@@ -11011,13 +11131,19 @@ const DetailTabs = (() => {
   const TABS = [["overview", "Tổng quan"], ["valuation", "Định giá"], ["chart", "Kỹ thuật"], ["trades", "Khớp lệnh"], ["news", "Tin tức"], ["finance", "Tài chính"],
     ["events", "Sự kiện"], ["profile", "Hồ sơ"], ["recs", "Khuyến nghị"]];
   const IDS = new Set(TABS.map(x => x[0]));
+  // VNDirect has no candles, ratios, news or statements for bonds.
+  const BOND_TABS = new Set(["overview", "trades"]);
   const PANEL = { overview: "dRatios", valuation: "dValuation", chart: "dOutlook", trades: "dPutThrough", news: "dNews", finance: "dFinance", events: "dEvents", profile: "dProfile", recs: "dRecs" };
   let tab = IDS.has(Prefs.get("dtab")) ? Prefs.get("dtab") : "overview", sym = "", seq = 0, last = 0, quote = null, data = {}, loaded = {}, newsBusy = false;
   const req = {};
+  const tabs = () => Feed.isBond(sym) ? TABS.filter(x => BOND_TABS.has(x[0])) : TABS;
+  // The chosen tab comes back when a share is opened again.
+  const cur = () => tabs().some(x => x[0] === tab) ? tab : "overview";
 
   function bar() {
-    $("dTabs").innerHTML = TABS.map(([k, l]) => `<button data-dtab="${k}"${k === tab ? ' class="on"' : ""}>${Dom.esc(T(l))}</button>`).join("");
-    document.querySelectorAll("#detail .dpanel").forEach(p => { p.hidden = p.dataset.tab !== tab; });
+    const on = cur();
+    $("dTabs").innerHTML = tabs().map(([k, l]) => `<button data-dtab="${k}"${k === on ? ' class="on"' : ""}>${Dom.esc(T(l))}</button>`).join("");
+    document.querySelectorAll("#detail .dpanel").forEach(p => { p.hidden = p.dataset.tab !== on; });
   }
 
   function render(k) {
@@ -11027,7 +11153,7 @@ const DetailTabs = (() => {
     else if (d === null && k === "valuation") el.innerHTML = PersonalUI.notesHtml(sym, last) + TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (d === null) el.innerHTML = k === "finance" ? FinView.html(null, lang, T("Không tải được dữ liệu từ VNDirect. Thử lại sau.")) : TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (k === "chart") el.innerHTML = OutlookView.html(d);
-    else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
+    else if (k === "overview") el.innerHTML = d.off ? "" : TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
     else if (k === "valuation") { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + ValTab.html(d, last); PersonalUI.restoreDraft(keep); }
     else if (k === "trades") el.innerHTML = PtView.symbolHtml(sym, d, quote);
     else if (k === "news") el.innerHTML = TabHtml.news(d.list, d.list.length < d.total);
@@ -11038,10 +11164,10 @@ const DetailTabs = (() => {
   }
 
   const FETCH = {
-    overview: async s => { const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
+    overview: async s => { if (Feed.isBond(s)) return { off: true }; const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
     valuation: s => ValTab.load(s),
     chart: s => OutlookView.load(s),
-    trades: async s => Feed.isFuture(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
+    trades: async s => Feed.isFuture(s) || Feed.isBond(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
     news: async s => { const r = await Finfo.news(s, 1); return { list: r.data, total: r.total, page: 1 }; },
     finance: s => FinView.load(s),
     events: async s => { const [list, divs] = await Promise.all([Finfo.events(s, I18n.lang), Finfo.dividends(s).catch(() => [])]); return { list, divs }; },
@@ -11054,7 +11180,7 @@ const DetailTabs = (() => {
     },
   };
 
-  async function load(k = tab, force = false) {
+  async function load(k = cur(), force = false) {
     if (!sym || !FETCH[k] || (!force && loaded[k] === sym)) return;
     // seq: symbol changed; req[k]: a newer load of the same tab (quick kind/period clicks, language switch) was started.
     const my = seq, s = sym, tok = req[k] = (req[k] || 0) + 1;
@@ -11083,15 +11209,18 @@ const DetailTabs = (() => {
   function show(k) {
     if (!IDS.has(k)) return;
     tab = k; Prefs.set("dtab", k); bar();
-    ChartCtl.setActive(k === "chart");
-    load(k);
+    ChartCtl.setActive(cur() === "chart");
+    load();
   }
 
   function setSymbol(s) {
     if (s === sym) return;
+    const was = cur();
     sym = s; seq++; data = {}; loaded = {}; last = 0; quote = null; PlanBacktestView.cancel();
+    bar();
+    if (cur() !== was) ChartCtl.setActive(cur() === "chart");
     load("overview");
-    if (tab !== "overview") load(tab);
+    if (cur() !== "overview") load();
   }
 
   function init() {
@@ -11110,10 +11239,10 @@ const DetailTabs = (() => {
     $("dPutThrough").addEventListener("toggle", e => PtView.setOpen(e.target.open), true);
     PtStore.onChange(() => { if (data.trades) render("trades"); });
     // Events come per locale → refetch; the rest only re-render from memory.
-    I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (tab === "events") load("events"); });
+    I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (cur() === "events") load("events"); });
   }
 
-  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
+  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut && !q.bond) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
 })();
 // 🔗 share link (#pako: payload = tab + watchlist + options + sort + selected symbol), ?data= / ?demo= / ?tab= intake, demo dropdown.
 const ShareDemo = (() => {
@@ -11165,21 +11294,22 @@ const ShareDemo = (() => {
 // App state + polling loop: resolve the tab's symbols, poll quotes + indices, feed the views, load trades for the selected symbol.
 const Board = (() => {
   const TABS = [
-    { id: "watch", label: "★ Danh mục" }, { id: "market", label: "Thị trường" }, { id: "screener", label: "Bộ lọc" }, { id: "flows", label: "Dòng tiền" }, { id: "earnings", label: "Mùa BCTC" }, { id: "strength", label: "Sức mạnh" }, { id: "VN30" }, { id: "VN100" }, { id: "hose", label: "HOSE" }, { id: "hnx", label: "HNX" },
-    { id: "HNX30" }, { id: "upcom", label: "UPCOM" }, { id: "ETF" }, { id: "CW", label: "Chứng quyền" }, { id: "PS", label: "Phái sinh" },
+    { id: "watch", label: "★ Danh mục" }, { id: "market", label: "Thị trường" }, { id: "screener", label: "Bộ lọc" }, { id: "flows", label: "Dòng tiền" }, { id: "earnings", label: "Mùa BCTC" }, { id: "strength", label: "Sức mạnh" }, { id: "VN30" }, { id: "VN100" }, { id: "hose", label: "HOSE" },
+    { id: "upcom", label: "UPCOM" }, { id: "ETF" }, { id: "BOND", label: "Trái phiếu" }, { id: "CW", label: "Chứng quyền" }, { id: "PS", label: "Phái sinh" },
   ];
   const MORE = ["VNMID", "VNSML", "VNDIAMOND", "VNFINLEAD", "VNX50"];
   const TAB_IDS = new Set([...TABS.map(t => t.id), ...MORE]);
-  const validTab = t => TAB_IDS.has(t) || /^icb:\d{4}$/.test(t);
-  // Both baskets lose their meaning once no share is listed on HNX any more.
-  const HNX_TABS = new Set(["hnx", "HNX30"]), gone = t => HNX_TABS.has(t) && !Universe.floors().includes("HNX");
+  const validTab = t => TAB_IDS.has(t) || GONE.has(t) || /^icb:\d{4}$/.test(t);
+  // Old links and saved tabs: HNX shares moved to HOSE on 2026-12-28.
+  const GONE = new Set(["hnx", "HNX30"]);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
-  // Futures / CW tabs add their own columns; the object is reused so the table only rebuilds when options change.
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
+  // Futures / CW / bond tabs add their own columns; the object is reused so the table only rebuilds when options change.
   const viewOpts = () => {
     if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
     if (S.tab === "CW") return cwOpts.base === opts ? cwOpts.o : (cwOpts = { base: opts, o: { ...opts, cw: true } }).o;
+    if (S.tab === "BOND") return bondOpts.base === opts ? bondOpts.o : (bondOpts = { base: opts, o: { ...opts, bond: true } }).o;
     return opts;
   };
 
@@ -11190,22 +11320,24 @@ const Board = (() => {
     if (tab.startsWith("icb:")) return Market.sectorCodes(tab.slice(4));
     if (lists.has(tab)) return lists.get(tab);
     let syms;
-    if (tab === "ETF" || tab === "CW" || tab === "PS") {
+    if (tab === "ETF" || tab === "CW" || tab === "PS" || tab === "BOND") {
       if (Universe.stale()) await Universe.load().catch(e => { if (!Universe.ready()) throw e; });
-      syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : "W");
+      syms = Universe.ofType(tab === "ETF" ? "E" : tab === "PS" ? "D" : tab === "BOND" ? "T" : "W");
       // The directory keeps expired warrants → keep only those still trading, and record their underlyings for live CW metrics.
       if (tab === "CW") {
         const today = QuoteModel.vnDate(), qs = (await Feed.quotes(syms)).filter(q => q.cw && q.cw.lastTrade >= today);
         cwUnderlyings = [...new Set(qs.map(q => q.cw.underlying).filter(WatchParse.isSymbol))];
         syms = qs.map(q => q.sym).sort();
       }
+      // Of ~390 bonds in the directory only those still trading have a quote.
+      if (tab === "BOND") syms = (await Feed.quotes(syms.filter(Feed.isBond))).filter(q => q.bond).map(q => q.sym).sort();
     } else syms = await Feed.list(tab);
     if (syms.length) lists.set(tab, syms);
     return syms;
   }
 
   async function setTab(tab) {
-    if (gone(tab)) { tab = "hose"; Controls.say("muted", "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE."); }
+    if (GONE.has(tab)) { tab = "hose"; Controls.say("muted", "Cổ phiếu HNX đã chuyển sang niêm yết trên HOSE nên tool mở tab HOSE."); }
     S.tab = validTab(tab) ? tab : "watch";
     Prefs.set("tab", S.tab);
     const gen = ++S.gen;
@@ -11260,6 +11392,7 @@ const Board = (() => {
         }
         if (q.cw) q.cwCalc = DerivMath.cwMetrics(q, qMap.get(q.cw.underlying), todayIso);
       }
+      BondInfo.decorate(qs);
       Object.assign(S, { quotes: qMap, at: new Date(), error: false, loading: false });
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
       IndexStrip.render(idx, { tab: S.tab, quotes: S.syms.map(s => qMap.get(s)).filter(Boolean) });
@@ -11308,6 +11441,8 @@ const Board = (() => {
       if (cwFilter.und) all = all.filter(q => q.cw?.underlying === cwFilter.und);
       if (cwFilter.iss) all = all.filter(q => q.cw?.issuer === cwFilter.iss);
     }
+    // Most bonds have no trade for days: the active ones first unless the viewer sorts.
+    if (S.tab === "BOND") all.sort((a, b) => b.val - a.val || a.sym.localeCompare(b.sym));
     const toks = filterText.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
     return toks.length ? all.filter(q => toks.some(t => q.sym.startsWith(t))) : all;
   }
@@ -11362,7 +11497,7 @@ const Board = (() => {
     const q = S.quotes.get(S.sel) || S.selQuote;
     if (q) S.selQuote = q;
     const t = S.trades && S.trades.sym === S.sel ? S.trades : null;
-    DetailView.render({ q, name: q ? Universe.name(q.sym, I18n.lang) : "", watched: !!q && Watch.has(q.sym), unit: q && q.fut ? "" : opts.unit,
+    DetailView.render({ q, name: q ? Universe.name(q.sym, I18n.lang) : "", watched: !!q && Watch.has(q.sym), unit: q && QuoteModel.lotOf(q) === 1 ? "" : opts.unit,
       trades: t && t.list, tradeState: t ? t.state : "loading" });
   }
 
@@ -11437,6 +11572,7 @@ const Board = (() => {
   const payload = () => ({ tab: S.tab, watch: Watch.all(), opts, sort: BoardView.getSort(), sym: S.sel, chart: ChartCtl.get(), dtab: DetailTabs.get(), fin: FinView.get() });
 
   Watch.onChange(onWatchChange);
+  BondInfo.onChange(() => { BondInfo.decorate([...new Set([...S.quotes.values(), S.selQuote])]); draw(); });
   // The first alert starts the 60 s check while the refresh is paused.
   Alerts.onChange(() => { if (opts.rate === "off") { schedule(); Controls.status(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && opts.rate !== "off" && !(S.loading && !S.syms.length)) tick(); else schedule(); });
@@ -11447,7 +11583,7 @@ const Board = (() => {
     if (!S.quotes.has(sym)) {
       try {
         const [q] = await Feed.quotes([sym]);
-        if (q) { S.quotes.set(q.sym, q); S.selQuote = q; }
+        if (q) { BondInfo.decorate([q]); S.quotes.set(q.sym, q); S.selQuote = q; }
       } catch (e) { console.warn("Board.selectAny - fetch quote fail", sym, e); }
     }
     select(sym, true);
@@ -11461,7 +11597,7 @@ const Board = (() => {
     draw(true);
   }
 
-  return { TABS, tabs: () => TABS.filter(t => !gone(t.id)), gone, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, schedule, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
+  return { TABS, MORE, TAB_IDS, validTab, state: () => S, getOpts: viewOpts, setTab, tick, schedule, draw, select, selectAny, loadTrades, renderDetail, applyIncoming, setOpts, setFilter, setCwFilter, payload, setBad: b => { S.bad = b; } };
 })();
 // DOM wiring: tabs, toolbar options, add / filter box, share / undo, CSV, keyboard, status footer, language switch, start-up.
 const Controls = (() => {
@@ -11495,7 +11631,7 @@ const Controls = (() => {
   const sectorOptions = () => { const s = Market.sectors(); return s ? s.levels[2].map(x => [x.code, I18n.lang === "en" && x.en ? x.en : x.vi]).sort((a, b) => a[1].localeCompare(b[1]))
     .map(([c, n]) => `<option value="icb:${Dom.esc(c)}">${Dom.esc(n)}</option>`).join("") : ""; };
   function buildTabs() {
-    $("tabs").innerHTML = Board.tabs().map(t => `<button data-tab="${t.id}">${Dom.esc(tabLabel(t.id))}</button>`).join("")
+    $("tabs").innerHTML = Board.TABS.map(t => `<button data-tab="${t.id}">${Dom.esc(tabLabel(t.id))}</button>`).join("")
       + `<select id="moreTabs" title="${Dom.esc(T("Rổ chỉ số khác"))}"><option value="">${Dom.esc(T("Rổ khác…"))}</option>${Board.MORE.map(k => `<option>${k}</option>`).join("")}</select>`
       + `<select id="sectorTabs" title="${Dom.esc(T("Bảng giá theo ngành ICB"))}"><option value="">${Dom.esc(T("Ngành…"))}</option>${sectorOptions()}</select>`;
     tabChanged(Board.state().tab);
@@ -11644,7 +11780,7 @@ const Controls = (() => {
   function loadDirectory() {
     if (directoryBusy) return;
     directoryBusy = true;
-    Universe.load().then(() => { buildTabs(); if (Board.gone(Board.state().tab)) Board.setTab(Board.state().tab); else { IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); } }, e => console.warn("start - load symbol directory fail", e)).finally(() => { directoryBusy = false; });
+    Universe.load().then(() => { buildTabs(); IndexStrip.render(); MarketTabs.rebuild(); Board.draw(true); }, e => console.warn("start - load symbol directory fail", e)).finally(() => { directoryBusy = false; });
   }
 
   async function start() {
