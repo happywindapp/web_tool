@@ -195,7 +195,7 @@ const StudyTools = (() => {
     return true;
   }
 
-  const openDrillModal = (subject, onOpenSpec) => DrillView.open(subject, onOpenSpec);
+  const openDrillModal = (subject, onOpenSpec, onOpenMatch) => DrillView.open(subject, onOpenSpec, onOpenMatch);
 
   // Printable Formula Cheat Sheet modal (reads symbolic FormulaSheet data; supports Favorites-only filter & formula search).
   function openCheatSheet(subject, onPick) {

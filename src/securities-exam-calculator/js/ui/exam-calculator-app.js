@@ -251,6 +251,15 @@ const App = (() => {
       if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
       pick(s, v);
       say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    }, book => {
+      if (!Calc.tabHas("match", state.subject)) setSubject("all", false);
+      state.tab = "match";
+      BookView.set(book);
+      BookSolve.resetReplay();
+      AnalysisPanels.finderState.open = false;
+      StudyTools.resetPractice(true);
+      render();
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
     });
     $("cheatSheet").onclick = () => StudyTools.openCheatSheet(state.subject, s => pick(s));
     $("historyBtn").onclick = () => StudyTools.openHistoryModal((s, v) => {

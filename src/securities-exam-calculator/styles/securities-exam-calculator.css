@@ -163,6 +163,20 @@
   :root[data-theme="dark"] .mc-opt.mc-ok .mc-key, :root[data-theme="dark"] .mc-opt.mc-bad .mc-key { color:#0b1220; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mc-opt.mc-ok .mc-key, :root:not([data-theme="light"]) .mc-opt.mc-bad .mc-key { color:#0b1220; } }
   .mc-why { margin-top:4px; font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); font-weight:400; }
+  .drill-resume-box { border:1px solid var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--panel)); border-radius:8px; padding:10px 12px; margin-bottom:12px; display:grid; gap:6px; justify-items:start; }
+  .drill-resume-box .calc-src { margin:0; }
+  .drill-hist { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+  .drill-hist h3 { margin:0 0 6px; font-size:calc(13.5px * var(--ui-k, 1)); color:var(--muted); }
+  .drill-hist-list { display:grid; gap:4px; }
+  .drill-hist-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--code); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .drill-hist-item .buy { color:var(--good); }
+  .drill-hist-item .sell { color:var(--bad); }
+  .drill-rule-badge { margin:2px 0 8px; padding:5px 8px; border-radius:6px; border:1px solid var(--line); background:var(--code); font-size:calc(12.5px * var(--ui-k, 1)); font-weight:600; color:var(--acc); }
+  .drill-book-wrap { max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .drill-book-tbl { min-width:460px; }
+  .drill-book-tbl td { color:var(--ink); }
+  .drill-book-tbl td.buy { color:var(--good); font-weight:600; }
+  .drill-book-tbl td.sell { color:var(--bad); font-weight:600; }
   @media (max-width: 640px) { .mc-grid { grid-template-columns:minmax(0, 1fr); } .mc-opt { min-height:46px; } }
   .sheet-fav-chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(13px * var(--ui-k, 1)); cursor:pointer; }
 
@@ -194,8 +208,8 @@
   .hist-t { font-weight:600; }
   .hist-s { font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); white-space:nowrap; }
 
-  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong, :root[data-theme="dark"] .tool-panel summary, :root[data-theme="dark"] .casio-tip summary, :root[data-theme="dark"] .drill-timer { color:#67e8f9; fill:#67e8f9; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong, :root:not([data-theme="light"]) .tool-panel summary, :root:not([data-theme="light"]) .casio-tip summary, :root:not([data-theme="light"]) .drill-timer { color:#67e8f9; fill:#67e8f9; } }
+  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong, :root[data-theme="dark"] .tool-panel summary, :root[data-theme="dark"] .casio-tip summary, :root[data-theme="dark"] .drill-timer, :root[data-theme="dark"] .drill-rule-badge { color:#67e8f9; fill:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong, :root:not([data-theme="light"]) .tool-panel summary, :root:not([data-theme="light"]) .casio-tip summary, :root:not([data-theme="light"]) .drill-timer, :root:not([data-theme="light"]) .drill-rule-badge { color:#67e8f9; fill:#67e8f9; } }
 
   @media print {
     header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box, .copy-num, .tool-panel:not([open]), .casio-tip:not([open]), .replay-bar { display:none !important; }

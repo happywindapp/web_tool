@@ -259,6 +259,20 @@
   :root[data-theme="dark"] .mc-opt.mc-ok .mc-key, :root[data-theme="dark"] .mc-opt.mc-bad .mc-key { color:#0b1220; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mc-opt.mc-ok .mc-key, :root:not([data-theme="light"]) .mc-opt.mc-bad .mc-key { color:#0b1220; } }
   .mc-why { margin-top:4px; font-size:calc(13px * var(--ui-k, 1)); color:var(--ink); font-weight:400; }
+  .drill-resume-box { border:1px solid var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--panel)); border-radius:8px; padding:10px 12px; margin-bottom:12px; display:grid; gap:6px; justify-items:start; }
+  .drill-resume-box .calc-src { margin:0; }
+  .drill-hist { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+  .drill-hist h3 { margin:0 0 6px; font-size:calc(13.5px * var(--ui-k, 1)); color:var(--muted); }
+  .drill-hist-list { display:grid; gap:4px; }
+  .drill-hist-item { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--code); font-size:calc(12.5px * var(--ui-k, 1)); }
+  .drill-hist-item .buy { color:var(--good); }
+  .drill-hist-item .sell { color:var(--bad); }
+  .drill-rule-badge { margin:2px 0 8px; padding:5px 8px; border-radius:6px; border:1px solid var(--line); background:var(--code); font-size:calc(12.5px * var(--ui-k, 1)); font-weight:600; color:var(--acc); }
+  .drill-book-wrap { max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .drill-book-tbl { min-width:460px; }
+  .drill-book-tbl td { color:var(--ink); }
+  .drill-book-tbl td.buy { color:var(--good); font-weight:600; }
+  .drill-book-tbl td.sell { color:var(--bad); font-weight:600; }
   @media (max-width: 640px) { .mc-grid { grid-template-columns:minmax(0, 1fr); } .mc-opt { min-height:46px; } }
   .sheet-fav-chk { display:inline-flex; align-items:center; gap:4px; font-size:calc(13px * var(--ui-k, 1)); cursor:pointer; }
 
@@ -290,8 +304,8 @@
   .hist-t { font-weight:600; }
   .hist-s { font-size:calc(12.5px * var(--ui-k, 1)); color:var(--muted); white-space:nowrap; }
 
-  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong, :root[data-theme="dark"] .tool-panel summary, :root[data-theme="dark"] .casio-tip summary, :root[data-theme="dark"] .drill-timer { color:#67e8f9; fill:#67e8f9; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong, :root:not([data-theme="light"]) .tool-panel summary, :root:not([data-theme="light"]) .casio-tip summary, :root:not([data-theme="light"]) .drill-timer { color:#67e8f9; fill:#67e8f9; } }
+  :root[data-theme="dark"] .subgrp-bar button.on, :root[data-theme="dark"] .study-quick a, :root[data-theme="dark"] .sheet-link, :root[data-theme="dark"] .sol-chart .lbl.strong, :root[data-theme="dark"] .tool-panel summary, :root[data-theme="dark"] .casio-tip summary, :root[data-theme="dark"] .drill-timer, :root[data-theme="dark"] .drill-rule-badge { color:#67e8f9; fill:#67e8f9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .subgrp-bar button.on, :root:not([data-theme="light"]) .study-quick a, :root:not([data-theme="light"]) .sheet-link, :root:not([data-theme="light"]) .sol-chart .lbl.strong, :root:not([data-theme="light"]) .tool-panel summary, :root:not([data-theme="light"]) .casio-tip summary, :root:not([data-theme="light"]) .drill-timer, :root:not([data-theme="light"]) .drill-rule-badge { color:#67e8f9; fill:#67e8f9; } }
 
   @media print {
     header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box, .copy-num, .tool-panel:not([open]), .casio-tip:not([open]), .replay-bar { display:none !important; }
@@ -3421,6 +3435,32 @@ I18n.add({
   "{v} là kết quả khi đảo nhầm \"{a}\" và \"{b}\".": "{v} is what you get when swapping \"{a}\" and \"{b}\".",
   "{v} là kết quả của chỉ tiêu khác \"{lbl}\".": "{v} is the value of a different metric: \"{lbl}\".",
   "{v} là kết quả khi bị ngược dấu (+ / −).": "{v} is what you get with the opposite sign (+ / −).",
+  "Phiên được lưu, mở lại để làm tiếp. Đóng?": "This session is saved — reopen to resume. Close?",
+  "Làm tiếp phiên dở ({d}/{t})": "Resume session ({d}/{t})",
+  "Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.": "Saved session: {s}, mode {m}. Starting a new session will replace it.",
+  "5 phiên gần nhất của môn này": "Last 5 sessions for this subject",
+  "Trắc nghiệm": "Multiple choice",
+  "Tự nhập": "Typed",
+  "🔁 Luyện lại câu sai ({n})": "🔁 Retry wrong answers ({n})",
+  "Giá khớp định kỳ": "Auction matching price",
+  "Khối lượng khớp định kỳ": "Auction matched volume",
+  "Khối lượng khớp của lệnh": "Matched volume of order",
+  "Khối lượng khớp của lệnh {id}": "Matched volume of order {id}",
+  "Quy chế: Theo giáo trình · Sàn {ex} · TC {ref}": "Rule: Textbook · {ex} · Ref {ref}",
+  "Quy chế: Theo giáo trình · Sàn {ex} · TC {ref} · Giá gần nhất {last}": "Rule: Textbook · {ex} · Ref {ref} · Last {last}",
+  "{v} là giá khớp theo quy chế KRX (khác với giáo trình).": "{v} is the matching price under KRX rules (differs from textbook).",
+  "{v} là mức giá kề bên trên bảng cộng dồn.": "{v} is an adjacent price level on the cumulative table.",
+  "{v} là mức giá lệch 1 bước giá.": "{v} is off by 1 tick size.",
+  "{v} là khối lượng khớp theo quy chế KRX (khác với giáo trình).": "{v} is the matched volume under KRX rules (differs from textbook).",
+  "{v} là tổng KL mua cộng dồn một phía tại mức giá khớp.": "{v} is the cumulative buy volume only at the matching price.",
+  "{v} là tổng KL bán cộng dồn một phía tại mức giá khớp.": "{v} is the cumulative sell volume only at the matching price.",
+  "{v} là tổng khối lượng nhỏ hơn của hai phía (chưa xét điều kiện giá).": "{v} is the smaller total side volume (ignoring price limits).",
+  "{v} là KL cộng dồn lớn hơn thay vì min(mua, bán).": "{v} is the larger cumulative volume instead of min(buy, sell).",
+  "{v} là khối lượng khớp nếu bỏ quên ưu tiên lệnh ATO/ATC.": "{v} is the matched volume if ATO/ATC priority is ignored.",
+  "{v} là khối lượng khớp theo quy chế KRX (không ưu tiên riêng ATO/ATC).": "{v} is the matched volume under KRX rules (no separate ATO/ATC priority).",
+  "{v} là toàn bộ khối lượng đặt (chưa trừ phần không khớp hết).": "{v} is the full order quantity (before partial fill).",
+  "{v} là khi lệnh không được phân bổ do xếp sau về giá/thời gian.": "{v} is when the order receives no fill due to price/time priority.",
+  "CP": "shares",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -7567,6 +7607,483 @@ const DrillOptions = (() => {
 
   return { build, pickVariant, pickTarget, fmtValue, fmtBare };
 })();
+// Pure helpers for exam drill sessions: match-auction items, non-repeating picking, draft save/resume validation, and session history.
+const DrillSession = (() => {
+  const DRILL_KEY = "securities-exam-calculator.drill";
+  const SESSIONS_KEY = "study.calc.sessions";
+  const MAX_SESSIONS = 30;
+  const TYPES = new Set(["LO", "ATO", "ATC", "MP", "MTL", "MOK", "MAK"]);
+  const MKT_CALL = new Set(["ATO", "ATC"]);
+  const ASKS = ["price", "volume", "order"];
+
+  const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const validSubject = s => s === "all" || Calc.SUBJECTS.some(([c]) => c === s);
+  const validMode = m => m === "type" ? "type" : "mcq";
+
+  function safeReadStorage(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function safeWriteStorage(key, val) {
+    try { localStorage.setItem(key, val); return true; } catch { return false; }
+  }
+
+  function sanitizeSessionRow(r) {
+    if (!isObj(r)) return null;
+    if (!Number.isFinite(r.ts) || r.ts <= 0) return null;
+    if (typeof r.subject !== "string" || !validSubject(r.subject)) return null;
+    if (!Number.isInteger(r.n) || r.n <= 0 || r.n > 200) return null;
+    if (!Number.isInteger(r.ok) || r.ok < 0 || r.ok > r.n) return null;
+    if (!Number.isFinite(r.sec) || r.sec < 0) return null;
+    return {
+      ts: Math.floor(r.ts),
+      subject: r.subject,
+      n: r.n,
+      ok: r.ok,
+      sec: Math.round(r.sec),
+      mode: r.mode === "type" ? "type" : "mcq",
+    };
+  }
+
+  function loadSessions() {
+    const raw = safeReadStorage(SESSIONS_KEY);
+    if (!raw) return [];
+    try {
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.map(sanitizeSessionRow).filter(Boolean).slice(0, MAX_SESSIONS);
+    } catch {
+      return [];
+    }
+  }
+
+  function recordSession(entry) {
+    const clean = sanitizeSessionRow(entry);
+    if (!clean) return false;
+    const list = [clean, ...loadSessions()].slice(0, MAX_SESSIONS);
+    return safeWriteStorage(SESSIONS_KEY, JSON.stringify(list));
+  }
+
+  function recentSessions(subject, limit = 5) {
+    const all = loadSessions();
+    const filtered = subject === "all" ? all : all.filter(s => s.subject === subject);
+    return filtered.slice(0, limit);
+  }
+
+  function sanitizeBook(raw) {
+    if (!isObj(raw) || !Array.isArray(raw.rows) || !raw.rows.length) return null;
+    const num = x => typeof x === "number" && Number.isFinite(x) ? x : "";
+    const exch = raw.exch === "HNX" ? "HNX" : "HOSE";
+    const rows = raw.rows.slice(0, 200).filter(isObj).map(r => {
+      const type = TYPES.has(r.type) ? r.type : "LO";
+      const price = type === "LO" ? num(r.price) : "";
+      const qty = num(r.qty);
+      if (qty === "" || qty <= 0) return null;
+      if (type === "LO" && price === "") return null;
+      return {
+        t: String(r.t ?? "").slice(0, 8),
+        name: String(r.name ?? "").slice(0, 30),
+        side: r.side === "S" ? "S" : "B",
+        type,
+        price,
+        qty,
+      };
+    }).filter(Boolean);
+    if (rows.length < 2) return null;
+    return {
+      mode: "call",
+      exch,
+      rule: "old",
+      unit: raw.unit === 1 ? 1 : 1000,
+      ref: num(raw.ref),
+      last: num(raw.last),
+      minImb: raw.minImb === true,
+      rows,
+    };
+  }
+
+  function orderFillQty(fills, id) {
+    return fills.filter(f => f.buy === id || f.sell === id).reduce((s, f) => s + f.qty, 0);
+  }
+
+  // Allocate matched volume strictly by better price then entry order (ignoring textbook ATO/ATC-first boost).
+  function allocateNoMktPriority(orders, price) {
+    const seq = new Map(orders.map((o, i) => [o, i]));
+    const effPrice = o => MKT_CALL.has(o.type) ? price : o.price;
+    const cmpB = (a, b) => effPrice(b) - effPrice(a) || seq.get(a) - seq.get(b);
+    const cmpS = (a, b) => effPrice(a) - effPrice(b) || seq.get(a) - seq.get(b);
+    const eB = orders.filter(o => o.side === "B" && (MKT_CALL.has(o.type) || o.price >= price)).sort(cmpB);
+    const eS = orders.filter(o => o.side === "S" && (MKT_CALL.has(o.type) || o.price <= price)).sort(cmpS);
+    const lb = eB.map(o => ({ o, left: o.qty })), ls = eS.map(o => ({ o, left: o.qty }));
+    const max = Math.min(lb.reduce((s, x) => s + x.left, 0), ls.reduce((s, x) => s + x.left, 0));
+    const fills = [];
+    let i = 0, j = 0, v = max;
+    while (v > 0 && i < lb.length && j < ls.length) {
+      const q = Math.min(lb[i].left, ls[j].left, v);
+      fills.push({ buy: lb[i].o.id, sell: ls[j].o.id, qty: q, price });
+      lb[i].left -= q; ls[j].left -= q; v -= q;
+      if (!lb[i].left) i++;
+      if (!ls[j].left) j++;
+    }
+    return fills;
+  }
+
+  function matchTarget(book, ev, ask, orderId) {
+    const r = ev.callResult;
+    if (!r || r.price == null || !(r.volume > 0)) return null;
+    if (ask === "price") {
+      return {
+        label: "Giá khớp định kỳ",
+        v: r.price / book.unit,
+        d: book.unit === 1 ? 0 : 4,
+        unit: book.unit === 1 ? "đồng" : "nghìn đồng",
+        pct: false,
+      };
+    }
+    if (ask === "volume") {
+      return { label: "Khối lượng khớp định kỳ", v: r.volume, d: 0, unit: "CP", pct: false };
+    }
+    if (ask === "order") {
+      const ord = ev.list.find(o => o.id === orderId);
+      if (!ord) return null;
+      return { label: "Khối lượng khớp của lệnh", v: orderFillQty(r.fills, orderId), d: 0, unit: "CP", pct: false };
+    }
+    return null;
+  }
+
+  function shuffle(arr, rng) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    return out;
+  }
+
+  function buildMatchDistractors(book, ev, ask, orderId, tgt, rng) {
+    const r = ev.callResult;
+    const correctText = DrillOptions.fmtValue(tgt);
+    const seen = new Set([correctText]);
+    const cands = [];
+    const push = (v, whyKey, params) => {
+      if (!Number.isFinite(v) || v < 0) return;
+      if (ask === "price" && v <= 0) return;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (seen.has(text)) return;
+      seen.add(text);
+      cands.push({ text, value: v, why: whyKey ? T(whyKey, { ...(params || {}), v: DrillOptions.fmtBare(tgt, v) }) : "" });
+    };
+
+    const ref = typeof book.ref === "number" ? book.ref * book.unit : NaN;
+    const last = typeof book.last === "number" ? book.last * book.unit : NaN;
+    const krx = BookKrx.callAuction(ev.list, {
+      ref, last, ceil: ev.lim ? ev.lim.ceil : Infinity, floor: ev.lim ? ev.lim.floor : 0, exch: book.exch,
+    });
+
+    if (ask === "price") {
+      if (krx.price != null && krx.price !== r.price) {
+        push(krx.price / book.unit, "{v} là giá khớp theo quy chế KRX (khác với giáo trình).");
+      }
+      const pIdx = r.table.findIndex(x => x.p === r.price);
+      for (const offset of [-1, 1, -2, 2]) {
+        const row = r.table[pIdx + offset];
+        if (row) push(row.p / book.unit, "{v} là mức giá kề bên trên bảng cộng dồn.");
+      }
+      const tick = PriceRule.tick(r.price, book.exch);
+      push((r.price + tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
+      push((r.price - tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
+    } else if (ask === "volume") {
+      if (krx.volume !== r.volume && krx.volume > 0) {
+        push(krx.volume, "{v} là khối lượng khớp theo quy chế KRX (khác với giáo trình).");
+      }
+      const row = r.table.find(x => x.p === r.price);
+      if (row) {
+        if (row.cb !== r.volume) push(row.cb, "{v} là tổng KL mua cộng dồn một phía tại mức giá khớp.");
+        if (row.cs !== r.volume) push(row.cs, "{v} là tổng KL bán cộng dồn một phía tại mức giá khớp.");
+      }
+      const totB = ev.list.filter(o => o.side === "B").reduce((s, o) => s + o.qty, 0);
+      const totS = ev.list.filter(o => o.side === "S").reduce((s, o) => s + o.qty, 0);
+      push(Math.min(totB, totS), "{v} là tổng khối lượng nhỏ hơn của hai phía (chưa xét điều kiện giá).");
+      push(Math.max(row ? row.cb : 0, row ? row.cs : 0), "{v} là KL cộng dồn lớn hơn thay vì min(mua, bán).");
+    } else if (ask === "order") {
+      const ord = ev.list.find(o => o.id === orderId);
+      const noMktFills = allocateNoMktPriority(ev.list, r.price);
+      const noMktQty = orderFillQty(noMktFills, orderId);
+      if (noMktQty !== tgt.v) {
+        push(noMktQty, "{v} là khối lượng khớp nếu bỏ quên ưu tiên lệnh ATO/ATC.");
+      }
+      if (krx.price != null) {
+        const krxQty = orderFillQty(krx.fills, orderId);
+        if (krxQty !== tgt.v) {
+          push(krxQty, "{v} là khối lượng khớp theo quy chế KRX (không ưu tiên riêng ATO/ATC).");
+        }
+      }
+      if (ord && ord.qty !== tgt.v) push(ord.qty, "{v} là toàn bộ khối lượng đặt (chưa trừ phần không khớp hết).");
+      if (tgt.v > 0) push(0, "{v} là khi lệnh không được phân bổ do xếp sau về giá/thời gian.");
+    }
+
+    const picked = shuffle(cands, rng).slice(0, 3);
+    const seenFinal = new Set([correctText, ...picked.map(x => x.text)]);
+    // Fallback fillers respecting unit/rounding so every match question always has 4 unique options.
+    if (picked.length < 3) {
+      const step = ask === "price" ? PriceRule.tick(r.price, book.exch) / book.unit : 500;
+      const order = shuffle([-2, -1, 1, 2, 3, -3, 4], rng);
+      for (const k of order) {
+        if (picked.length >= 3) break;
+        const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * step;
+        if (v < 0 || (ask === "price" && v <= 0)) continue;
+        const text = DrillOptions.fmtValue(tgt, v);
+        if (seenFinal.has(text)) continue;
+        seenFinal.add(text);
+        picked.push({ text, value: v, why: "" });
+      }
+      for (let k = 1; picked.length < 3 && k <= 20; k++) {
+        const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * 100;
+        const text = DrillOptions.fmtValue(tgt, v);
+        if (!seenFinal.has(text)) { seenFinal.add(text); picked.push({ text, value: v, why: "" }); }
+      }
+    }
+
+    const options = shuffle([{ text: correctText, value: tgt.v, why: "", correct: true }, ...picked], rng);
+    return {
+      options: options.map(({ text, value, why }) => ({ text, value, why })),
+      answer: options.findIndex(o => o.correct),
+    };
+  }
+
+  function buildMatchItem(mode, rng = Math.random, preferredAsk = null) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const exch = rng() < 0.7 ? "HOSE" : "HNX";
+      const book = ExamHelper.generateOrderBook("call", exch, rng, "old");
+      const ev = BookSolve.evaluate(book);
+      if (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0) || ev.res.errors.length || ev.list.length < 4) continue;
+      const ask = ASKS.includes(preferredAsk) ? preferredAsk : ASKS[Math.floor(rng() * ASKS.length)];
+      let orderId = null;
+      if (ask === "order") {
+        const interesting = ev.list.filter(o => {
+          const got = orderFillQty(ev.callResult.fills, o.id);
+          return got > 0 || MKT_CALL.has(o.type);
+        });
+        const pool = interesting.length ? interesting : ev.list;
+        orderId = pool[Math.floor(rng() * pool.length)].id;
+      }
+      const target = matchTarget(book, ev, ask, orderId);
+      if (!target) continue;
+      const mc = mode === "mcq" ? buildMatchDistractors(book, ev, ask, orderId, target, rng) : null;
+      if (mode === "mcq" && (!mc || mc.options.length !== 4)) continue;
+      return {
+        kind: "match", specId: "match-call", book, ask, orderId, target, res: ev.res,
+        mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
+      };
+    }
+    return null;
+  }
+
+  // Pick non-repeating items; prioritize failed and unseen/oldest-seen specs from recent sessions.
+  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true }) {
+    const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
+    const hasMatch = includeMatch && Calc.tabHas("match", subject);
+    const getMast = id => typeof masteryOf === "function" ? masteryOf(id) : null;
+    const getTs = id => {
+      if (lastSeen && id in lastSeen) return lastSeen[id] || 0;
+      const m = getMast(id);
+      return m && Number.isFinite(m.ts) ? m.ts : 0;
+    };
+    const rank = s => {
+      const m = getMast(s.id);
+      const ts = getTs(s.id);
+      if (m && m.fail > m.ok) return ts / 1e14 + rng() * 0.05;
+      if (!ts) return 1 + rng();
+      return 2 + ts / 1e14 + rng() * 0.05;
+    };
+    const sorted = [...pool].sort((a, b) => rank(a) - rank(b));
+    const wantMatch = hasMatch && count >= 1 && (count >= 2 || pool.length === 0);
+    const calcNeed = Math.min(wantMatch ? count - 1 : count, sorted.length);
+    const items = [];
+    const used = new Set();
+
+    for (const spec of sorted) {
+      if (items.length >= calcNeed) break;
+      if (used.has(spec.id)) continue;
+      const g = DrillOptions.pickVariant(spec, rng);
+      const picked = DrillOptions.pickTarget(spec, g.vals, g.res, rng);
+      if (!picked) continue;
+      const mc = mode === "mcq" ? DrillOptions.build(spec, g.vals, g.res, picked.idx, rng) : null;
+      if (mode === "mcq" && !mc) continue;
+      used.add(spec.id);
+      items.push({
+        kind: "calc", specId: spec.id, spec, vals: g.vals, res: g.res,
+        targetIdx: picked.idx, target: picked.r,
+        mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
+      });
+    }
+
+    if (wantMatch) {
+      const mi = buildMatchItem(mode, rng);
+      if (mi) items.push(mi);
+    }
+    return shuffle(items, rng);
+  }
+
+  function cloneForRetry(items) {
+    return items.filter(it => !it.ok).map(it => ({
+      ...it,
+      chosen: null,
+      done: false,
+      ok: false,
+      revealed: 0,
+      grade: null,
+      input: "",
+    }));
+  }
+
+  function serializeDraft(session) {
+    return {
+      v: 1,
+      ts: session.ts || Date.now(),
+      subject: session.subject,
+      mode: validMode(session.mode),
+      blind: !!session.blind,
+      timed: !!session.timed,
+      idx: session.idx,
+      secLeft: Math.max(0, Math.floor(session.secLeft || 0)),
+      elapsedSec: Math.max(0, Math.floor(session.elapsedSec || 0)),
+      items: session.items.map(it => {
+        if (it.kind === "match") {
+          return {
+            kind: "match", book: it.book, ask: it.ask, orderId: it.orderId,
+            mc: it.mc, chosen: it.chosen, done: !!it.done,
+            revealed: Math.max(0, Math.floor(it.revealed || 0)), input: String(it.input || ""),
+          };
+        }
+        return {
+          kind: "calc", specId: it.spec.id, vals: it.vals, targetIdx: it.targetIdx,
+          mc: it.mc, chosen: it.chosen, done: !!it.done,
+          revealed: Math.max(0, Math.floor(it.revealed || 0)), input: String(it.input || ""),
+        };
+      }),
+    };
+  }
+
+  function validateMc(mc, expectedVal) {
+    if (!isObj(mc) || !Array.isArray(mc.options) || mc.options.length !== 4) return null;
+    if (!Number.isInteger(mc.answer) || mc.answer < 0 || mc.answer > 3) return null;
+    const options = [];
+    for (const o of mc.options) {
+      if (!isObj(o) || typeof o.text !== "string" || !o.text || !Number.isFinite(o.value)) return null;
+      options.push({ text: o.text, value: o.value, why: typeof o.why === "string" ? o.why : "" });
+    }
+    const ansV = options[mc.answer].value;
+    if (Math.abs(ansV - expectedVal) > Math.max(1e-6, Math.abs(expectedVal) * 1e-6)) return null;
+    return { options, answer: mc.answer };
+  }
+
+  function validateCalcItem(raw, mode) {
+    const spec = typeof raw.specId === "string" ? Calc.get(raw.specId) : null;
+    if (!spec || !isObj(raw.vals)) return null;
+    const vals = {};
+    for (const f of spec.fields) {
+      if (!(f.k in raw.vals)) continue;
+      const x = raw.vals[f.k];
+      if (f.type === "list") {
+        if (Array.isArray(x) && x.every(n => typeof n === "number" && Number.isFinite(n))) vals[f.k] = x.slice();
+      } else if (typeof x === "number" && Number.isFinite(x)) vals[f.k] = x;
+      else if (typeof x === "string") vals[f.k] = x;
+    }
+    const defs = Calc.defaults(spec);
+    const merged = { ...defs, ...vals };
+    let res;
+    try { res = Calc.run(spec, merged); } catch { return null; }
+    if (!res || res.errors.length || !Array.isArray(res.results)) return null;
+    const targetIdx = Number.isInteger(raw.targetIdx) ? raw.targetIdx : -1;
+    const tgt = res.results[targetIdx];
+    if (!tgt || tgt.text != null || !Number.isFinite(tgt.v)) return null;
+    let mc = null;
+    if (mode === "mcq") {
+      mc = validateMc(raw.mc, tgt.v);
+      if (!mc) return null;
+    }
+    const done = !!raw.done;
+    const chosen = Number.isInteger(raw.chosen) && raw.chosen >= 0 && raw.chosen <= 3 ? raw.chosen : null;
+    const input = typeof raw.input === "string" ? raw.input.slice(0, 60) : "";
+    const revealed = Number.isInteger(raw.revealed) && raw.revealed >= 0 ? Math.min(raw.revealed, res.steps.length) : 0;
+    const grade = done && mode === "type" && input.trim() ? ExamHelper.gradeAnswer(input, res, targetIdx, spec, merged) : null;
+    const ok = done && (mode === "mcq" ? chosen === mc.answer : Boolean(grade && grade.ok));
+    return { kind: "calc", specId: spec.id, spec, vals: merged, res, targetIdx, target: tgt, mc, chosen, done, ok, revealed, grade, input };
+  }
+
+  function validateMatchItem(raw, mode) {
+    const book = sanitizeBook(raw.book);
+    if (!book || !ASKS.includes(raw.ask)) return null;
+    let ev;
+    try { ev = BookSolve.evaluate(book); } catch { return null; }
+    if (!ev || !ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0) || ev.res.errors.length) return null;
+    const orderId = raw.ask === "order" ? String(raw.orderId || "") : null;
+    const target = matchTarget(book, ev, raw.ask, orderId);
+    if (!target) return null;
+    let mc = null;
+    if (mode === "mcq") {
+      mc = validateMc(raw.mc, target.v);
+      if (!mc) return null;
+    }
+    const done = !!raw.done;
+    const chosen = Number.isInteger(raw.chosen) && raw.chosen >= 0 && raw.chosen <= 3 ? raw.chosen : null;
+    const input = typeof raw.input === "string" ? raw.input.slice(0, 60) : "";
+    const revealed = Number.isInteger(raw.revealed) && raw.revealed >= 0 ? Math.min(raw.revealed, ev.res.steps.length) : 0;
+    const grade = done && mode === "type" && input.trim() ? ExamHelper.gradeAnswer(input, { results: [target], steps: ev.res.steps }, 0) : null;
+    const ok = done && (mode === "mcq" ? chosen === mc.answer : Boolean(grade && grade.ok));
+    return { kind: "match", specId: "match-call", book, ask: raw.ask, orderId, target, res: ev.res, mc, chosen, done, ok, revealed, grade, input };
+  }
+
+  function validateDraft(raw) {
+    if (!isObj(raw) || raw.v !== 1 || !Array.isArray(raw.items) || !raw.items.length) return null;
+    if (typeof raw.subject !== "string" || !validSubject(raw.subject)) return null;
+    const mode = raw.mode === "type" ? "type" : raw.mode === "mcq" ? "mcq" : null;
+    if (!mode) return null;
+    const rawIdx = Number.isInteger(raw.idx) && raw.idx >= 0 ? raw.idx : 0;
+    const items = [];
+    let droppedBefore = 0;
+    raw.items.slice(0, 50).forEach((it, i) => {
+      if (!isObj(it)) { if (i < rawIdx) droppedBefore++; return; }
+      const clean = it.kind === "match" ? validateMatchItem(it, mode) : it.kind === "calc" ? validateCalcItem(it, mode) : null;
+      if (clean) items.push(clean);
+      else if (i < rawIdx) droppedBefore++;
+    });
+    if (!items.length) return null;
+    const idx = Math.max(0, Math.min(items.length - 1, rawIdx - droppedBefore));
+    const secLeft = Number.isFinite(raw.secLeft) && raw.secLeft >= 0 ? Math.floor(raw.secLeft) : items.length * 90;
+    const elapsedSec = Number.isFinite(raw.elapsedSec) && raw.elapsedSec >= 0 ? Math.floor(raw.elapsedSec) : 0;
+    return {
+      v: 1,
+      ts: Number.isFinite(raw.ts) && raw.ts > 0 ? Math.floor(raw.ts) : Date.now(),
+      subject: raw.subject,
+      mode,
+      blind: raw.blind === true,
+      timed: raw.timed === true,
+      idx,
+      secLeft,
+      elapsedSec,
+      items,
+    };
+  }
+
+  const saveDraft = session => Store.set(DRILL_KEY, serializeDraft(session));
+  const loadDraft = () => {
+    const raw = Store.get(DRILL_KEY, null);
+    if (!raw) return null;
+    const clean = validateDraft(raw);
+    if (!clean) { Store.del(DRILL_KEY); return null; }
+    return clean;
+  };
+  const clearDraft = () => Store.del(DRILL_KEY);
+
+  return {
+    DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS,
+    loadSessions, recordSession, recentSessions,
+    sanitizeBook, orderFillQty, allocateNoMktPriority, matchTarget,
+    buildMatchDistractors, buildMatchItem, pickItems, cloneForRetry,
+    serializeDraft, validateDraft, saveDraft, loadDraft, clearDraft,
+  };
+})();
 // Generic Goal Seek (reverse solver), 1D/2D What-If Sensitivity analysis, and Reverse Problem Finder (match by given inputs & asked outputs).
 const GoalSeek = (() => {
   const SKIP_KEYS = new Set(["m", "basis"]);
@@ -10345,7 +10862,7 @@ const StudyTools = (() => {
     return true;
   }
 
-  const openDrillModal = (subject, onOpenSpec) => DrillView.open(subject, onOpenSpec);
+  const openDrillModal = (subject, onOpenSpec, onOpenMatch) => DrillView.open(subject, onOpenSpec, onOpenMatch);
 
   // Printable Formula Cheat Sheet modal (reads symbolic FormulaSheet data; supports Favorites-only filter & formula search).
   function openCheatSheet(subject, onPick) {
@@ -10504,13 +11021,27 @@ const StudyTools = (() => {
 
   return { loadStorage, recordMastery, masteryOf, isMastered, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openDrillModal, openCheatSheet, openHistoryModal };
 })();
-// Timed Exam Drill Modal: multiple-choice (A–D) or typed answers, random variants & targets, hints, timer, and mistake explanations.
+// Timed Exam Drill Modal: MCQ/typed answers, order-book match items, resume draft across reloads, session history, and retry wrong answers.
 const DrillView = (() => {
   const MODE_KEY = "securities-exam-calculator.drill-mode";
   const LETTERS = ["A", "B", "C", "D"];
 
   const loadMode = () => Store.get(MODE_KEY, "mcq") === "type" ? "type" : "mcq";
   const saveMode = m => Store.set(MODE_KEY, m === "type" ? "type" : "mcq");
+  const fmtSec = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const fmtDateShort = ts => {
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, "0");
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const subjLabel = code => {
+    const found = Calc.SUBJECTS.find(x => x[0] === code);
+    return found ? T(found[1]) : T("Tất cả môn");
+  };
+  const itemTitle = it => it.kind === "match" ? T("Khớp lệnh định kỳ") : T(it.spec.title);
+  const itemAskLabel = it => it.kind === "match" && it.ask === "order"
+    ? T("Khối lượng khớp của lệnh {id}", { id: it.orderId })
+    : T(it.target.label);
 
   function fmtFieldInput(f, val) {
     if (f.type === "sel") { const o = f.options.find(x => x[0] === val); return o ? T(o[1]) : String(val); }
@@ -10520,25 +11051,55 @@ const DrillView = (() => {
     return Num.fmt(val, 4) + (f.unit ? " " + T(f.unit) : "");
   }
 
-  function open(subject, onOpenSpec) {
+  function buildOrderBookTable(book) {
+    const wrap = document.createElement("div");
+    wrap.className = "tbl-wrap drill-book-wrap";
+    const tbl = document.createElement("table");
+    tbl.className = "grid drill-book-tbl";
+    tbl.innerHTML = "<thead><tr><th>#</th><th></th><th></th><th></th><th></th><th></th><th></th></tr></thead><tbody></tbody>";
+    ["Giờ", "NĐT", "Bên", "Loại", "Giá", "KL"].forEach((h, i) => { tbl.tHead.rows[0].cells[i + 1].textContent = T(h); });
+    book.rows.forEach((r, i) => {
+      const tr = tbl.tBodies[0].insertRow();
+      tr.insertCell().textContent = String(i + 1);
+      const cTime = tr.insertCell(); cTime.className = "l"; cTime.textContent = r.t || "—";
+      const cName = tr.insertCell(); cName.className = "l"; cName.textContent = r.name || "—";
+      const cSide = tr.insertCell(); cSide.className = r.side === "B" ? "buy" : "sell"; cSide.textContent = T(r.side === "B" ? "Mua" : "Bán");
+      const cType = tr.insertCell(); cType.textContent = r.type;
+      const cPx = tr.insertCell(); cPx.textContent = r.type === "LO" && typeof r.price === "number" ? Num.fmt(r.price, 6) : r.type;
+      const cQty = tr.insertCell(); cQty.textContent = Num.fmt(r.qty, 0);
+    });
+    wrap.append(tbl);
+    return wrap;
+  }
+
+  function open(subject, onOpenSpec, onOpenMatch) {
     const existing = document.getElementById("studyModal");
     if (existing) { if (typeof existing.close === "function") existing.close(); existing.remove(); }
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
-    const subjInfo = Calc.SUBJECTS.find(x => x[0] === subject);
-    const subjName = subjInfo ? T(subjInfo[1]) : T("Tất cả môn");
+    const hasMatch = Calc.tabHas("match", subject);
 
     const dlg = document.createElement("dialog");
     dlg.id = "studyModal"; dlg.className = "study-modal";
     dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
-    dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjName });
-    let timerId = null, running = false, activeKeyHandler = null;
+    dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+
+    let timerId = null, running = false, activeKeyHandler = null, activePageHide = null, curSession = null;
     const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
     const unbindKeys = () => { if (activeKeyHandler) { document.removeEventListener("keydown", activeKeyHandler); activeKeyHandler = null; } };
+    const unbindPageHide = () => { if (activePageHide) { window.removeEventListener("pagehide", activePageHide); activePageHide = null; } };
+    const persistDraft = () => { if (running && curSession) DrillSession.saveDraft(curSession); };
+
     const requestClose = () => {
-      if (!running || confirm(T("Bạn đang luyện đề — thoát sẽ mất tiến độ phiên này. Thoát?"))) dlg.close();
+      if (running) persistDraft();
+      if (!running || confirm(T("Phiên được lưu, mở lại để làm tiếp. Đóng?"))) dlg.close();
     };
     dlg.querySelector(".btn-close").onclick = requestClose;
-    dlg.addEventListener("close", () => { running = false; stopTimer(); unbindKeys(); dlg.remove(); });
+    dlg.addEventListener("close", () => {
+      if (running) persistDraft();
+      running = false; curSession = null;
+      stopTimer(); unbindKeys(); unbindPageHide();
+      dlg.remove();
+    });
     dlg.addEventListener("cancel", e => { if (running) { e.preventDefault(); requestClose(); } });
     // Chrome force-closes <dialog> on a second Esc even when cancel is prevented, so intercept keydown.
     dlg.addEventListener("keydown", e => { if (e.key === "Escape" && running) { e.preventDefault(); requestClose(); } });
@@ -10548,10 +11109,25 @@ const DrillView = (() => {
     const masteredCnt = pool.filter(s => StudyTools.isMastered(s.id)).length;
 
     function showSetup() {
-      running = false;
-      stopTimer();
-      unbindKeys();
+      running = false; curSession = null;
+      stopTimer(); unbindKeys(); unbindPageHide();
       body.innerHTML = "";
+      const draft = DrillSession.loadDraft();
+      if (draft) {
+        const doneCnt = draft.items.filter(x => x.done).length;
+        const resumeBox = document.createElement("div"); resumeBox.className = "drill-resume-box";
+        const rBtn = document.createElement("button"); rBtn.type = "button"; rBtn.className = "main drill-resume-btn";
+        rBtn.textContent = T("Làm tiếp phiên dở ({d}/{t})", { d: doneCnt, t: draft.items.length });
+        rBtn.onclick = () => startSession(draft, true);
+        const rNote = document.createElement("p"); rNote.className = "calc-src";
+        rNote.textContent = T("Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.", {
+          s: subjLabel(draft.subject),
+          m: T(draft.mode === "type" ? "Tự nhập" : "Trắc nghiệm"),
+        });
+        resumeBox.append(rBtn, rNote);
+        body.append(resumeBox);
+      }
+
       const info = document.createElement("p"); info.className = "calc-src";
       info.textContent = T("Tiến độ thành thạo môn này: {m}/{t} dạng bài đã tự giải đúng. Hệ thống ưu tiên rút các dạng chưa làm hoặc từng làm sai.", { m: masteredCnt, t: pool.length });
       const opts = document.createElement("div"); opts.className = "drill-opts";
@@ -10570,54 +11146,97 @@ const DrillView = (() => {
       const l2 = document.createElement("label"); l2.append(blindChk, " ", T("Ẩn tên dạng bài (luyện nhận dạng như phòng thi)"));
       const l3 = document.createElement("label"); l3.append(timedChk, " ", T("Bấm giờ (90 giây / câu)"));
       opts.append(l1, lMode, l2, l3);
-      const go = document.createElement("button"); go.type = "button"; go.className = "main"; go.textContent = T("▶ Bắt đầu luyện đề");
+      const go = document.createElement("button"); go.type = "button"; go.className = "main drill-start-btn";
+      go.textContent = T("▶ Bắt đầu luyện đề");
       go.onclick = () => {
         saveMode(modeSel.value);
-        startDrill(Math.min(Number(cntSel.value), pool.length), modeSel.value, blindChk.checked, timedChk.checked);
+        DrillSession.clearDraft();
+        const maxPool = pool.length + (hasMatch ? 1 : 0);
+        const count = Math.min(Number(cntSel.value), maxPool);
+        const items = DrillSession.pickItems({
+          subject, count, mode: modeSel.value, masteryOf: StudyTools.masteryOf,
+        });
+        if (!items.length) { showSetup(); return; }
+        startSession({
+          v: 1, ts: Date.now(), subject, mode: modeSel.value,
+          blind: blindChk.checked, timed: timedChk.checked,
+          idx: 0, secLeft: items.length * 90, elapsedSec: 0, items,
+        }, false);
       };
       body.append(info, opts, go);
-    }
 
-    function pickDrillPool(count) {
-      const rank = s => {
-        const m = StudyTools.masteryOf(s.id);
-        if (!m) return 1 + Math.random();
-        if (m.fail > m.ok) return Math.random();
-        return 2 + Math.random();
-      };
-      return [...pool].sort((a, b) => rank(a) - rank(b)).slice(0, count);
-    }
-
-    function startDrill(count, mode, blind, timed) {
-      const items = pickDrillPool(count).map(spec => {
-        const g = DrillOptions.pickVariant(spec);
-        const picked = DrillOptions.pickTarget(spec, g.vals, g.res);
-        if (!picked) return null;
-        const mc = mode === "mcq" ? DrillOptions.build(spec, g.vals, g.res, picked.idx) : null;
-        if (mode === "mcq" && !mc) return null;
-        return {
-          spec, vals: g.vals, res: g.res, targetIdx: picked.idx, target: picked.r,
-          mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
-        };
-      }).filter(Boolean);
-      if (!items.length) { showSetup(); return; }
-      running = true;
-
-      let idx = 0, secLeft = items.length * 90;
-      const timerBadge = document.createElement("span"); timerBadge.className = "drill-timer";
-      const fmtSec = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      if (timed) {
-        timerBadge.textContent = "⏱ " + fmtSec(secLeft);
-        timerId = setInterval(() => {
-          secLeft = Math.max(0, secLeft - 1);
-          timerBadge.textContent = "⏱ " + fmtSec(secLeft);
-          if (secLeft === 0) { stopTimer(); showSummary(items, true); }
-        }, 1000);
+      const recent = DrillSession.recentSessions(subject, 5);
+      if (recent.length) {
+        const histWrap = document.createElement("div"); histWrap.className = "drill-hist";
+        const hh = document.createElement("h3"); hh.textContent = T("5 phiên gần nhất của môn này");
+        const list = document.createElement("div"); list.className = "drill-hist-list";
+        recent.forEach(s => {
+          const row = document.createElement("div"); row.className = "drill-hist-item";
+          const pct = Math.round((s.ok / s.n) * 100);
+          const left = document.createElement("span");
+          const modeText = T(s.mode === "type" ? "Tự nhập" : "Trắc nghiệm");
+          left.textContent = `${fmtDateShort(s.ts)} · ${modeText}`;
+          const right = document.createElement("b");
+          right.className = pct >= 60 ? "buy" : "sell";
+          right.textContent = `${s.ok}/${s.n} (${pct}%) · ${fmtSec(s.sec)}`;
+          row.append(left, right);
+          list.append(row);
+        });
+        histWrap.append(hh, list);
+        body.append(histWrap);
       }
+    }
+
+    function startSession(session, isResume) {
+      if (!session || !session.items || !session.items.length) { showSetup(); return; }
+      curSession = session;
+      const { items, mode, blind, timed } = session;
+      running = true;
+      let summaryRecorded = false;
+
+      if (!isResume) persistDraft();
+
+      const timerBadge = document.createElement("span"); timerBadge.className = "drill-timer";
+      if (timed) {
+        timerBadge.textContent = "⏱ " + fmtSec(session.secLeft);
+        if (session.secLeft === 0) { finishSession(true); return; }
+      }
+      timerId = setInterval(() => {
+        if (!running) return;
+        session.elapsedSec = (session.elapsedSec || 0) + 1;
+        if (timed) {
+          session.secLeft = Math.max(0, session.secLeft - 1);
+          timerBadge.textContent = "⏱ " + fmtSec(session.secLeft);
+          if (session.secLeft === 0) { finishSession(true); return; }
+        }
+      }, 1000);
+
+      unbindPageHide();
+      activePageHide = () => persistDraft();
+      window.addEventListener("pagehide", activePageHide);
+
+      const finishSession = timedOut => {
+        if (summaryRecorded) return;
+        summaryRecorded = true;
+        stopTimer(); unbindKeys(); unbindPageHide();
+        running = false;
+        DrillSession.clearDraft();
+        const okCnt = items.filter(x => x.ok).length;
+        DrillSession.recordSession({
+          ts: Date.now(), subject: session.subject, n: items.length,
+          ok: okCnt, sec: session.elapsedSec || 0, mode: session.mode,
+        });
+        showSummary(session, timedOut);
+      };
 
       const goNext = () => {
-        if (idx + 1 < items.length) { idx++; renderQ(); }
-        else { stopTimer(); showSummary(items, false); }
+        if (session.idx + 1 < items.length) {
+          session.idx++;
+          persistDraft();
+          renderQ();
+        } else {
+          finishSession(false);
+        }
       };
 
       const chooseOption = (cur, optIdx) => {
@@ -10625,14 +11244,15 @@ const DrillView = (() => {
         cur.chosen = optIdx;
         cur.done = true;
         cur.ok = optIdx === cur.mc.answer;
-        StudyTools.recordMastery(cur.spec.id, cur.ok);
+        StudyTools.recordMastery(cur.specId, cur.ok);
+        persistDraft();
         renderQ();
       };
 
       unbindKeys();
       activeKeyHandler = e => {
         if (!running || !dlg.open) return;
-        const cur = items[idx];
+        const cur = items[session.idx];
         const tag = document.activeElement && document.activeElement.tagName;
         if (/INPUT|TEXTAREA|SELECT/.test(tag || "")) return;
         if (mode === "mcq" && !cur.done) {
@@ -10676,7 +11296,7 @@ const DrillView = (() => {
             msg.textContent = T("✔ Chính xác! Đáp số là {a}.", { a: expOpt.text });
           } else {
             msg.className = "errs";
-            msg.textContent = T("✖ Chưa đúng — Đáp án đúng là {p}. {a} ({t}).", { p: LETTERS[cur.mc.answer], a: expOpt.text, t: T(cur.spec.title) });
+            msg.textContent = T("✖ Chưa đúng — Đáp án đúng là {p}. {a} ({t}).", { p: LETTERS[cur.mc.answer], a: expOpt.text, t: itemTitle(cur) });
             const pickedOpt = cur.mc.options[cur.chosen];
             if (pickedOpt && pickedOpt.why) {
               const why = document.createElement("div"); why.className = "mc-why";
@@ -10692,18 +11312,21 @@ const DrillView = (() => {
         const row = document.createElement("div"); row.className = "practice-row";
         const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal";
         inp.value = cur.input;
-        inp.oninput = () => { cur.input = inp.value; };
+        inp.oninput = () => { cur.input = inp.value; persistDraft(); };
         inp.placeholder = cur.target.pct ? T("Nhập đáp số (%)…") : T("Nhập đáp số của bạn…");
         inp.disabled = cur.done;
         const chk = document.createElement("button"); chk.type = "button"; chk.className = "main"; chk.textContent = T("✔ Kiểm tra");
         chk.disabled = cur.done;
         const doCheck = () => {
-          const gr = ExamHelper.gradeAnswer(inp.value, cur.res, cur.targetIdx, cur.spec, cur.vals);
+          const gr = cur.kind === "match"
+            ? ExamHelper.gradeAnswer(inp.value, { results: [cur.target], steps: cur.res.steps }, 0)
+            : ExamHelper.gradeAnswer(inp.value, cur.res, cur.targetIdx, cur.spec, cur.vals);
           cur.grade = gr;
           if (gr.reason !== "invalid") {
             cur.done = true; cur.ok = gr.ok;
-            StudyTools.recordMastery(cur.spec.id, gr.ok);
+            StudyTools.recordMastery(cur.specId, gr.ok);
           }
+          persistDraft();
           renderQ();
         };
         chk.onclick = doCheck;
@@ -10717,7 +11340,7 @@ const DrillView = (() => {
           else if (cur.grade.ok) { msg.className = "practice-ok"; msg.textContent = T("✔ Chính xác! Đáp số chuẩn là {a}.", { a: expStr }); }
           else {
             msg.className = "errs";
-            msg.textContent = T("✖ Chưa khớp — Đáp án đúng là {a} ({t}).", { a: expStr, t: T(cur.spec.title) }) + (cur.grade.hint ? " " + cur.grade.hint : "");
+            msg.textContent = T("✖ Chưa khớp — Đáp án đúng là {a} ({t}).", { a: expStr, t: itemTitle(cur) }) + (cur.grade.hint ? " " + cur.grade.hint : "");
           }
           body.append(msg);
         }
@@ -10725,31 +11348,40 @@ const DrillView = (() => {
       }
 
       function renderQ() {
-        const cur = items[idx];
+        const cur = items[session.idx];
         body.innerHTML = "";
         const bar = document.createElement("div"); bar.className = "compare-head";
         const prog = document.createElement("b");
-        prog.textContent = T("Câu {i}/{n}", { i: idx + 1, n: items.length }) + (blind && !cur.done ? "" : ` — ${T(cur.spec.title)}`);
+        prog.textContent = T("Câu {i}/{n}", { i: session.idx + 1, n: items.length }) + (blind && !cur.done ? "" : ` — ${itemTitle(cur)}`);
         bar.append(prog);
         if (timed) bar.append(timerBadge);
         body.append(bar);
 
-        const tbl = document.createElement("table"); tbl.className = "grid sheet-tbl";
-        tbl.innerHTML = "<thead><tr><th></th><th></th></tr></thead><tbody></tbody>";
-        [T("Dữ kiện đề cho"), T("Giá trị")].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = h; });
-        for (const f of cur.spec.fields) {
-          if (!ExamHelper.fieldVisible(cur.spec, f, cur.vals)) continue;
-          const val = cur.vals[f.k];
-          if (f.opt && (val === "" || val == null)) continue;
-          const tr = tbl.tBodies[0].insertRow();
-          const c0 = tr.insertCell(); c0.className = "l"; c0.textContent = T(ExamHelper.fieldLabel(cur.spec, f, cur.vals));
-          const c1 = tr.insertCell(); c1.className = "l"; c1.textContent = fmtFieldInput(f, val);
+        if (cur.kind === "match") {
+          const note = document.createElement("p"); note.className = "drill-rule-badge";
+          const refStr = typeof cur.book.ref === "number" ? Num.fmt(cur.book.ref, 4) : "—";
+          note.textContent = typeof cur.book.last === "number"
+            ? T("Quy chế: Theo giáo trình · Sàn {ex} · TC {ref} · Giá gần nhất {last}", { ex: cur.book.exch, ref: refStr, last: Num.fmt(cur.book.last, 4) })
+            : T("Quy chế: Theo giáo trình · Sàn {ex} · TC {ref}", { ex: cur.book.exch, ref: refStr });
+          body.append(note, buildOrderBookTable(cur.book));
+        } else {
+          const tbl = document.createElement("table"); tbl.className = "grid sheet-tbl";
+          tbl.innerHTML = "<thead><tr><th></th><th></th></tr></thead><tbody></tbody>";
+          [T("Dữ kiện đề cho"), T("Giá trị")].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = h; });
+          for (const f of cur.spec.fields) {
+            if (!ExamHelper.fieldVisible(cur.spec, f, cur.vals)) continue;
+            const val = cur.vals[f.k];
+            if (f.opt && (val === "" || val == null)) continue;
+            const tr = tbl.tBodies[0].insertRow();
+            const c0 = tr.insertCell(); c0.className = "l"; c0.textContent = T(ExamHelper.fieldLabel(cur.spec, f, cur.vals));
+            const c1 = tr.insertCell(); c1.className = "l"; c1.textContent = fmtFieldInput(f, val);
+          }
+          const tw = document.createElement("div"); tw.className = "tbl-wrap"; tw.append(tbl);
+          body.append(tw);
         }
-        const tw = document.createElement("div"); tw.className = "tbl-wrap"; tw.append(tbl);
-        body.append(tw);
 
         const ask = document.createElement("div"); ask.className = "sol-h";
-        ask.textContent = T("Yêu cầu tính: {lbl}", { lbl: T(cur.target.label) });
+        ask.textContent = T("Yêu cầu tính: {lbl}", { lbl: itemAskLabel(cur) });
         body.append(ask);
 
         let focusInp = null;
@@ -10760,17 +11392,17 @@ const DrillView = (() => {
         if (!cur.done && cur.res.steps.length && cur.revealed < cur.res.steps.length) {
           const hb = document.createElement("button"); hb.type = "button";
           hb.textContent = T("💡 Gợi ý bước {n}/{m}", { n: cur.revealed + 1, m: cur.res.steps.length });
-          hb.onclick = () => { cur.revealed++; renderQ(); };
+          hb.onclick = () => { cur.revealed++; persistDraft(); renderQ(); };
           acts.append(hb);
         }
         let nxtBtn = null;
         if (!cur.done) {
           const sk = document.createElement("button"); sk.type = "button"; sk.textContent = T("Bỏ qua câu này");
-          sk.onclick = () => { cur.done = true; cur.ok = false; StudyTools.recordMastery(cur.spec.id, false); renderQ(); };
+          sk.onclick = () => { cur.done = true; cur.ok = false; StudyTools.recordMastery(cur.specId, false); persistDraft(); renderQ(); };
           acts.append(sk);
         } else {
           nxtBtn = document.createElement("button"); nxtBtn.type = "button"; nxtBtn.className = "main";
-          nxtBtn.textContent = idx + 1 < items.length ? T("Câu tiếp theo →") : T("Xem tổng kết");
+          nxtBtn.textContent = session.idx + 1 < items.length ? T("Câu tiếp theo →") : T("Xem tổng kết");
           nxtBtn.onclick = goNext;
           acts.append(nxtBtn);
         }
@@ -10802,11 +11434,11 @@ const DrillView = (() => {
       renderQ();
     }
 
-    function showSummary(items, timedOut) {
-      running = false;
-      unbindKeys();
+    function showSummary(session, timedOut) {
+      const items = session.items;
       body.innerHTML = "";
       const okCnt = items.filter(x => x.ok).length;
+      const wrongItems = DrillSession.cloneForRetry(items);
       const box = document.createElement("div"); box.className = okCnt * 2 >= items.length ? "practice-ok" : "errs";
       box.textContent = (timedOut ? T("⏰ Hết giờ! ") : "") + T("Kết quả phiên luyện đề: {ok}/{tot} câu đúng.", { ok: okCnt, tot: items.length });
       body.append(box);
@@ -10815,15 +11447,32 @@ const DrillView = (() => {
         const b = document.createElement("button"); b.type = "button"; b.className = "hist-item";
         const expStr = it.target.pct ? Num.pct(it.target.v, it.target.d) : Num.fmt(it.target.v, it.target.d);
         b.innerHTML = `<span class="hist-t"></span><span class="hist-s"></span>`;
-        b.firstChild.textContent = `${it.ok ? "✔" : "✖"} ${i + 1}. ${T(it.spec.title)}`;
-        b.lastChild.textContent = `${T(it.target.label)}: ${expStr}`;
-        b.onclick = () => { dlg.close(); onOpenSpec(it.spec, it.vals); };
+        b.firstChild.textContent = `${it.ok ? "✔" : "✖"} ${i + 1}. ${itemTitle(it)}`;
+        b.lastChild.textContent = `${itemAskLabel(it)}: ${expStr}`;
+        b.onclick = () => {
+          dlg.close();
+          if (it.kind === "match") { if (typeof onOpenMatch === "function") onOpenMatch(it.book); }
+          else onOpenSpec(it.spec, it.vals);
+        };
         list.append(b);
       });
-      const again = document.createElement("button"); again.type = "button"; again.className = "main"; again.style.marginTop = "10px";
+      const foot = document.createElement("div"); foot.className = "row-acts"; foot.style.marginTop = "10px";
+      if (wrongItems.length) {
+        const retry = document.createElement("button"); retry.type = "button"; retry.className = "main drill-retry-btn";
+        retry.textContent = T("🔁 Luyện lại câu sai ({n})", { n: wrongItems.length });
+        retry.onclick = () => startSession({
+          v: 1, ts: Date.now(), subject: session.subject, mode: session.mode,
+          blind: session.blind, timed: session.timed,
+          idx: 0, secLeft: wrongItems.length * 90, elapsedSec: 0, items: wrongItems,
+        }, false);
+        foot.append(retry);
+      }
+      const again = document.createElement("button"); again.type = "button";
+      again.className = wrongItems.length ? "" : "main";
       again.textContent = T("🔁 Luyện lượt mới");
       again.onclick = showSetup;
-      body.append(list, again);
+      foot.append(again);
+      body.append(list, foot);
     }
 
     showSetup();
@@ -11256,7 +11905,7 @@ const BookSolve = (() => {
     return { rows, picked };
   }
 
-  function runKrxCall(st, list, lim, step, extra, tables) {
+  function evalKrxCall(st, list, lim, step) {
     const ref = typeof st.ref === "number" ? st.ref * st.unit : NaN;
     const last = typeof st.last === "number" ? st.last * st.unit : NaN;
     const anchor = Number.isFinite(last) ? last : ref;
@@ -11264,12 +11913,9 @@ const BookSolve = (() => {
     const old = Book.callAuction(list, { anchor, minImbalance: st.minImb });
     step(r.recorded.length ? "1) Ghi giá cho lệnh ATO/ATC (theo quy định KRX): {rec}." : "1) Không có lệnh ATO/ATC trên sổ lệnh cần ghi giá.",
       r.recorded.length ? { rec: r.recorded.map(o => o.id + " (" + o.type + ") = " + px(st, o.price)).join("; ") } : undefined);
-    const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(r.table, r.price, st.unit) : null;
-    if (chart) extra.push(chart);
     const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "Thoả a", "Thoả b"];
     const compact = compactKrxRows(st, list, r);
-    extra.push(tbl(cumHead, compact.rows, i => compact.picked[i]));
-    tables.push({ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: compact.rows });
+    const tableList = [{ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: compact.rows, pick: compact.picked }];
     let results = [];
     if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
     else {
@@ -11282,8 +11928,7 @@ const BookSolve = (() => {
       step("5) Phân bổ: giá đã ghi tốt hơn trước, cùng giá thì lệnh vào trước (không còn ưu tiên riêng cho ATO/ATC).");
       results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
       const al = allocData(st, list, r.fills);
-      extra.push(tbl(al.head, al.rows, al.pick));
-      tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
+      tableList.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows, pickFn: al.pick });
     }
     if (old.price !== r.price || old.volume !== r.volume) {
       step("So với cách giáo trình: KRX khớp {kp} (KL {kv}) · Giáo trình khớp {op} (KL {ov}).", {
@@ -11291,40 +11936,46 @@ const BookSolve = (() => {
         op: old.price == null ? "—" : px(st, old.price), ov: Num.fmt(old.volume),
       });
     }
-    return results;
+    return { results, tableList, callResult: r, oldResult: old, anchor };
   }
 
-  function run(st, box) {
+  function evalOldCall(st, list, step) {
+    const anchor = (typeof st.last === "number" ? st.last : typeof st.ref === "number" ? st.ref : NaN) * st.unit;
+    const r = Book.callAuction(list, { anchor, minImbalance: st.minImb });
+    step("1) Lập bảng cộng dồn: KL mua cộng dồn từ giá cao xuống (cộng cả ATO/ATC), KL bán cộng dồn từ giá thấp lên; KL khớp = min(mua, bán).");
+    const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"];
+    const cumRows = r.table.map(x => [px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), Num.fmt(x.imb)]);
+    const tableList = [{ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: cumRows, pick: r.table.map(x => x.p === r.price) }];
+    let results = [];
+    if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
+    else {
+      step("2) Chọn mức giá có KL khớp lớn nhất = {v}.", { v: Num.fmt(r.volume) });
+      if (r.reason === "imb") step("Nhiều mức cùng KL ⇒ chọn mức có KL dư nhỏ nhất.");
+      if (r.reason === "anchor" || r.reason === "higher") step("Nhiều mức cùng KL ⇒ chọn mức trùng hoặc gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: typeof st.last === "number" ? T("giá khớp gần nhất") : T("giá tham chiếu") });
+      if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
+      step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
+      results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
+      const al = allocData(st, list, r.fills);
+      tableList.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows, pickFn: al.pick });
+    }
+    return { results, tableList, callResult: r, anchor };
+  }
+
+  function evaluate(st) {
     const warn = [], S = { steps: [], formula: [] }, step = (vi, p) => { S.steps.push(T(vi, p)); S.formula.push(false); };
     const krx = st.rule === "krx" && st.exch !== "UPCOM";
     const { list, lim } = orders(st, warn, krx);
     if (lim) step("Biên độ {ex}: trần {c}, sàn {f} (làm tròn về phía giá tham chiếu).", { ex: st.exch, c: px(st, lim.ceil), f: px(st, lim.floor) });
-    let results = [], extra = [], tables = [];
+    let results = [], tableList = [], callResult = null, contResult = null, anchor = NaN;
     if (st.mode === "call" && krx) {
-      results = runKrxCall(st, list, lim, step, extra, tables);
+      const ev = evalKrxCall(st, list, lim, step);
+      results = ev.results; tableList = ev.tableList; callResult = ev.callResult; anchor = ev.anchor;
     } else if (st.mode === "call") {
-      const anchor = (typeof st.last === "number" ? st.last : typeof st.ref === "number" ? st.ref : NaN) * st.unit, r = Book.callAuction(list, { anchor, minImbalance: st.minImb });
-      step("1) Lập bảng cộng dồn: KL mua cộng dồn từ giá cao xuống (cộng cả ATO/ATC), KL bán cộng dồn từ giá thấp lên; KL khớp = min(mua, bán).");
-      const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"];
-      const cumRows = r.table.map(x => [px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), Num.fmt(x.imb)]);
-      const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(r.table, r.price, st.unit) : null;
-      if (chart) extra.push(chart);
-      extra.push(tbl(cumHead, cumRows, i => r.table[i].p === r.price));
-      tables.push({ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: cumRows });
-      if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
-      else {
-        step("2) Chọn mức giá có KL khớp lớn nhất = {v}.", { v: Num.fmt(r.volume) });
-        if (r.reason === "imb") step("Nhiều mức cùng KL ⇒ chọn mức có KL dư nhỏ nhất.");
-        if (r.reason === "anchor" || r.reason === "higher") step("Nhiều mức cùng KL ⇒ chọn mức trùng hoặc gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: typeof st.last === "number" ? T("giá khớp gần nhất") : T("giá tham chiếu") });
-        if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
-        step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
-        results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
-        const al = allocData(st, list, r.fills);
-        extra.push(tbl(al.head, al.rows, al.pick));
-        tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
-      }
+      const ev = evalOldCall(st, list, step);
+      results = ev.results; tableList = ev.tableList; callResult = ev.callResult; anchor = ev.anchor;
     } else {
       const r = Book.continuous(list, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0, rule: krx ? "krx" : "old" });
+      contResult = r;
       step("Lệnh vào sau khớp với lệnh đối ứng đã nằm trên sổ theo giá tốt nhất rồi thời gian; giá khớp là giá của lệnh nằm sẵn trên sổ.");
       r.events.forEach(e => {
         if (e.note === "call-only") return step("{o}: ATO/ATC không nhập được trong khớp liên tục.", { o: e.id });
@@ -11337,14 +11988,27 @@ const BookSolve = (() => {
       });
       const vol = r.trades.reduce((s, t) => s + t.qty, 0);
       results = [R("Tổng khối lượng khớp", vol, 0), r.last == null ? RT("Giá khớp cuối", "—") : R("Giá khớp cuối", r.last / st.unit, 4), R("Số giao dịch", r.trades.length, 0)];
-      const replay = buildReplayBox(st, list, lim);
-      if (replay) extra.push(replay);
       const trHead = ["Bên mua", "Bên bán", "KL", "Giá"], trRows = r.trades.map(t => [t.buy, t.sell, Num.fmt(t.qty), px(st, t.price)]);
       const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
-      extra.push(tbl(trHead, trRows), tbl(bkHead, bkRows));
-      tables.push({ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows });
+      tableList = [{ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows }];
     }
-    const res = { results, steps: S.steps, formula: S.formula, errors: warn, tables };
+    const tables = tableList.map(({ title, head, rows }) => ({ title, head, rows }));
+    return { krx, list, lim, anchor, callResult, contResult, tableList, res: { results, steps: S.steps, formula: S.formula, errors: warn, tables } };
+  }
+
+  function run(st, box) {
+    const ev = evaluate(st);
+    const { res, callResult, tableList, list, lim } = ev;
+    const warn = res.errors;
+    const extra = [];
+    if (st.mode === "call" && callResult) {
+      const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(callResult.table, callResult.price, st.unit) : null;
+      if (chart) extra.push(chart);
+    } else if (st.mode !== "call") {
+      const replay = buildReplayBox(st, list, lim);
+      if (replay) extra.push(replay);
+    }
+    tableList.forEach(t => extra.push(tbl(t.head, t.rows, t.pick ? i => t.pick[i] : t.pickFn)));
     if (typeof StudyTools !== "undefined" && !warn.length && StudyTools.renderPracticeGate(box, { id: "match-" + st.mode, title: BookView.title() }, res, null, () => run(st, box))) {
       App.say("good", "👁 Đang ẩn lời giải — tự tính rồi bấm Kiểm tra.");
       return res;
@@ -11365,7 +12029,7 @@ const BookSolve = (() => {
   }
 
   const resetReplay = () => { replayStep = null; };
-  return { run, resetReplay };
+  return { evaluate, run, resetReplay };
 })();
 // Cross-tool #pako: handoff from bond / derivatives / repo exam exercises to VN Securities Calculator (no network calls).
 const ProHandoff = (() => {
@@ -11851,6 +12515,15 @@ const App = (() => {
     $("drillBtn").onclick = () => StudyTools.openDrillModal(state.subject, (s, v) => {
       if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
       pick(s, v);
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    }, book => {
+      if (!Calc.tabHas("match", state.subject)) setSubject("all", false);
+      state.tab = "match";
+      BookView.set(book);
+      BookSolve.resetReplay();
+      AnalysisPanels.finderState.open = false;
+      StudyTools.resetPractice(true);
+      render();
       say("good", "✔ Đã mở bài từ phiên luyện đề.");
     });
     $("cheatSheet").onclick = () => StudyTools.openCheatSheet(state.subject, s => pick(s));

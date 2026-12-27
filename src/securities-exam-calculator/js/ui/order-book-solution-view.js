@@ -103,7 +103,7 @@ const BookSolve = (() => {
     return { rows, picked };
   }
 
-  function runKrxCall(st, list, lim, step, extra, tables) {
+  function evalKrxCall(st, list, lim, step) {
     const ref = typeof st.ref === "number" ? st.ref * st.unit : NaN;
     const last = typeof st.last === "number" ? st.last * st.unit : NaN;
     const anchor = Number.isFinite(last) ? last : ref;
@@ -111,12 +111,9 @@ const BookSolve = (() => {
     const old = Book.callAuction(list, { anchor, minImbalance: st.minImb });
     step(r.recorded.length ? "1) Ghi giá cho lệnh ATO/ATC (theo quy định KRX): {rec}." : "1) Không có lệnh ATO/ATC trên sổ lệnh cần ghi giá.",
       r.recorded.length ? { rec: r.recorded.map(o => o.id + " (" + o.type + ") = " + px(st, o.price)).join("; ") } : undefined);
-    const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(r.table, r.price, st.unit) : null;
-    if (chart) extra.push(chart);
     const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "Thoả a", "Thoả b"];
     const compact = compactKrxRows(st, list, r);
-    extra.push(tbl(cumHead, compact.rows, i => compact.picked[i]));
-    tables.push({ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: compact.rows });
+    const tableList = [{ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: compact.rows, pick: compact.picked }];
     let results = [];
     if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
     else {
@@ -129,8 +126,7 @@ const BookSolve = (() => {
       step("5) Phân bổ: giá đã ghi tốt hơn trước, cùng giá thì lệnh vào trước (không còn ưu tiên riêng cho ATO/ATC).");
       results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
       const al = allocData(st, list, r.fills);
-      extra.push(tbl(al.head, al.rows, al.pick));
-      tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
+      tableList.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows, pickFn: al.pick });
     }
     if (old.price !== r.price || old.volume !== r.volume) {
       step("So với cách giáo trình: KRX khớp {kp} (KL {kv}) · Giáo trình khớp {op} (KL {ov}).", {
@@ -138,40 +134,46 @@ const BookSolve = (() => {
         op: old.price == null ? "—" : px(st, old.price), ov: Num.fmt(old.volume),
       });
     }
-    return results;
+    return { results, tableList, callResult: r, oldResult: old, anchor };
   }
 
-  function run(st, box) {
+  function evalOldCall(st, list, step) {
+    const anchor = (typeof st.last === "number" ? st.last : typeof st.ref === "number" ? st.ref : NaN) * st.unit;
+    const r = Book.callAuction(list, { anchor, minImbalance: st.minImb });
+    step("1) Lập bảng cộng dồn: KL mua cộng dồn từ giá cao xuống (cộng cả ATO/ATC), KL bán cộng dồn từ giá thấp lên; KL khớp = min(mua, bán).");
+    const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"];
+    const cumRows = r.table.map(x => [px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), Num.fmt(x.imb)]);
+    const tableList = [{ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: cumRows, pick: r.table.map(x => x.p === r.price) }];
+    let results = [];
+    if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
+    else {
+      step("2) Chọn mức giá có KL khớp lớn nhất = {v}.", { v: Num.fmt(r.volume) });
+      if (r.reason === "imb") step("Nhiều mức cùng KL ⇒ chọn mức có KL dư nhỏ nhất.");
+      if (r.reason === "anchor" || r.reason === "higher") step("Nhiều mức cùng KL ⇒ chọn mức trùng hoặc gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: typeof st.last === "number" ? T("giá khớp gần nhất") : T("giá tham chiếu") });
+      if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
+      step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
+      results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
+      const al = allocData(st, list, r.fills);
+      tableList.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows, pickFn: al.pick });
+    }
+    return { results, tableList, callResult: r, anchor };
+  }
+
+  function evaluate(st) {
     const warn = [], S = { steps: [], formula: [] }, step = (vi, p) => { S.steps.push(T(vi, p)); S.formula.push(false); };
     const krx = st.rule === "krx" && st.exch !== "UPCOM";
     const { list, lim } = orders(st, warn, krx);
     if (lim) step("Biên độ {ex}: trần {c}, sàn {f} (làm tròn về phía giá tham chiếu).", { ex: st.exch, c: px(st, lim.ceil), f: px(st, lim.floor) });
-    let results = [], extra = [], tables = [];
+    let results = [], tableList = [], callResult = null, contResult = null, anchor = NaN;
     if (st.mode === "call" && krx) {
-      results = runKrxCall(st, list, lim, step, extra, tables);
+      const ev = evalKrxCall(st, list, lim, step);
+      results = ev.results; tableList = ev.tableList; callResult = ev.callResult; anchor = ev.anchor;
     } else if (st.mode === "call") {
-      const anchor = (typeof st.last === "number" ? st.last : typeof st.ref === "number" ? st.ref : NaN) * st.unit, r = Book.callAuction(list, { anchor, minImbalance: st.minImb });
-      step("1) Lập bảng cộng dồn: KL mua cộng dồn từ giá cao xuống (cộng cả ATO/ATC), KL bán cộng dồn từ giá thấp lên; KL khớp = min(mua, bán).");
-      const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"];
-      const cumRows = r.table.map(x => [px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), Num.fmt(x.imb)]);
-      const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(r.table, r.price, st.unit) : null;
-      if (chart) extra.push(chart);
-      extra.push(tbl(cumHead, cumRows, i => r.table[i].p === r.price));
-      tables.push({ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: cumRows });
-      if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
-      else {
-        step("2) Chọn mức giá có KL khớp lớn nhất = {v}.", { v: Num.fmt(r.volume) });
-        if (r.reason === "imb") step("Nhiều mức cùng KL ⇒ chọn mức có KL dư nhỏ nhất.");
-        if (r.reason === "anchor" || r.reason === "higher") step("Nhiều mức cùng KL ⇒ chọn mức trùng hoặc gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: typeof st.last === "number" ? T("giá khớp gần nhất") : T("giá tham chiếu") });
-        if (r.reason === "higher") step("Vẫn hoà ⇒ chọn mức giá cao hơn.");
-        step("3) Phân bổ: ATO/ATC trước, rồi giá tốt hơn, rồi lệnh vào trước. Lệnh ATO/ATC chưa khớp tự huỷ; LO chưa khớp chuyển sang phiên sau.");
-        results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
-        const al = allocData(st, list, r.fills);
-        extra.push(tbl(al.head, al.rows, al.pick));
-        tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
-      }
+      const ev = evalOldCall(st, list, step);
+      results = ev.results; tableList = ev.tableList; callResult = ev.callResult; anchor = ev.anchor;
     } else {
       const r = Book.continuous(list, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0, rule: krx ? "krx" : "old" });
+      contResult = r;
       step("Lệnh vào sau khớp với lệnh đối ứng đã nằm trên sổ theo giá tốt nhất rồi thời gian; giá khớp là giá của lệnh nằm sẵn trên sổ.");
       r.events.forEach(e => {
         if (e.note === "call-only") return step("{o}: ATO/ATC không nhập được trong khớp liên tục.", { o: e.id });
@@ -184,14 +186,27 @@ const BookSolve = (() => {
       });
       const vol = r.trades.reduce((s, t) => s + t.qty, 0);
       results = [R("Tổng khối lượng khớp", vol, 0), r.last == null ? RT("Giá khớp cuối", "—") : R("Giá khớp cuối", r.last / st.unit, 4), R("Số giao dịch", r.trades.length, 0)];
-      const replay = buildReplayBox(st, list, lim);
-      if (replay) extra.push(replay);
       const trHead = ["Bên mua", "Bên bán", "KL", "Giá"], trRows = r.trades.map(t => [t.buy, t.sell, Num.fmt(t.qty), px(st, t.price)]);
       const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
-      extra.push(tbl(trHead, trRows), tbl(bkHead, bkRows));
-      tables.push({ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows });
+      tableList = [{ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows }];
     }
-    const res = { results, steps: S.steps, formula: S.formula, errors: warn, tables };
+    const tables = tableList.map(({ title, head, rows }) => ({ title, head, rows }));
+    return { krx, list, lim, anchor, callResult, contResult, tableList, res: { results, steps: S.steps, formula: S.formula, errors: warn, tables } };
+  }
+
+  function run(st, box) {
+    const ev = evaluate(st);
+    const { res, callResult, tableList, list, lim } = ev;
+    const warn = res.errors;
+    const extra = [];
+    if (st.mode === "call" && callResult) {
+      const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(callResult.table, callResult.price, st.unit) : null;
+      if (chart) extra.push(chart);
+    } else if (st.mode !== "call") {
+      const replay = buildReplayBox(st, list, lim);
+      if (replay) extra.push(replay);
+    }
+    tableList.forEach(t => extra.push(tbl(t.head, t.rows, t.pick ? i => t.pick[i] : t.pickFn)));
     if (typeof StudyTools !== "undefined" && !warn.length && StudyTools.renderPracticeGate(box, { id: "match-" + st.mode, title: BookView.title() }, res, null, () => run(st, box))) {
       App.say("good", "👁 Đang ẩn lời giải — tự tính rồi bấm Kiểm tra.");
       return res;
@@ -212,5 +227,5 @@ const BookSolve = (() => {
   }
 
   const resetReplay = () => { replayStep = null; };
-  return { run, resetReplay };
+  return { evaluate, run, resetReplay };
 })();
