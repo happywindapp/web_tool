@@ -214,6 +214,7 @@ const FinFolderDiffPanel = (() => {
   function render() {
     if (!rootEl) return;
     const s = st(), res = s.result;
+    const typing = $("fdIgnoreKeys"), caret = typing && document.activeElement === typing ? [typing.selectionStart, typing.selectionEnd] : null;
     let body = "";
     if (!res) {
       body = `<div class="empty">${esc(T("Chọn thư mục hoặc file .zip ở cả A và B để kiểm hồi quy giữa 2 bộ điện (chỉ đọc trong RAM, không đụng chế độ Đọc)."))}</div>`;
@@ -250,20 +251,19 @@ const FinFolderDiffPanel = (() => {
       + body + `</div>`;
 
     bindEvents();
-    const wrap = rootEl.closest(".mode-pane");
+    if (caret) { const box = $("fdIgnoreKeys"); box.focus(); box.setSelectionRange(...caret); }
+    // The two-message view shares this scroll pane.
+    const wrap = rootEl.hidden ? null : rootEl.closest(".mode-pane");
     if (wrap) wrap.scrollTop = s.lastScroll || 0;
   }
 
   // Comparing thousands of files per keystroke would freeze the box, so it waits for a pause.
   const applyIgnoreKeys = Dom.debounce(tab => {
     recompute(tab);
-    if (tab !== curTab) return;
-    const old = $("fdIgnoreKeys"), at = old && document.activeElement === old ? old.selectionStart : -1;
-    const wrap = rootEl && rootEl.closest(".mode-pane");
-    if (wrap) st().lastScroll = wrap.scrollTop;
+    if (tab !== curTab || !rootEl) return;
+    const wrap = rootEl.closest(".mode-pane");
+    if (wrap && !rootEl.hidden) st().lastScroll = wrap.scrollTop;
     render();
-    const nx = $("fdIgnoreKeys");
-    if (at >= 0 && nx) { nx.focus(); nx.setSelectionRange(at, at); }
   }, 250);
 
   function bindEvents() {

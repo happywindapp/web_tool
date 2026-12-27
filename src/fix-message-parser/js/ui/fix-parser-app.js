@@ -7,7 +7,7 @@ const FixApp = (() => {
   const savedOff = Store.get("lifecycleRulesOff", []);
   const off = new Set(Array.isArray(savedOff) ? savedOff : []);
   function checkOrders() {
-    S.lifecycle = FixOrderRules.check({ ...S, copyOf: S.session.copyOf, off });
+    S.lifecycle = FixOrderRules.check({ ...S, copyOf: S.session.repeats, off });
     S.byMsg = new Map();
     for (const issue of [...S.session.events, ...S.lifecycle]) {
       if (!S.byMsg.has(issue.i)) S.byMsg.set(issue.i, []);
@@ -23,7 +23,7 @@ const FixApp = (() => {
     FixStatsView.render();
   }
 
-  const orders = () => S.orders ??= FixOrders.build({ ...S, copyOf: S.session.copyOf });
+  const orders = () => S.orders ??= FixOrders.build({ ...S, copyOf: S.session.repeats });
   const opts = () => Dom.readOpts();
   const cols = () => opts().cols.split(/[\s,;]+/).filter(t => /^\d+$/.test(t)).slice(0, 8);
   const ctx = () => ({

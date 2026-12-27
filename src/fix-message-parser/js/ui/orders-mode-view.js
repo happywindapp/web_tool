@@ -31,7 +31,7 @@ const FixOrdersView = (() => {
     cols = keys(rows);
     const copies = app.session().copies;
     el.innerHTML = `<div class="mode-bar">
-      <input type="search" id="orderSearch" placeholder="${esc(T("Mã lệnh, Symbol, tài khoản, số hiệu lệnh sàn"))}">
+      <input type="text" id="orderSearch" placeholder="${esc(T("Mã lệnh, Symbol, tài khoản, số hiệu lệnh sàn"))}">
       <label><input type="checkbox" id="orderAttention"> ${esc(T("Chỉ lệnh cần chú ý"))}</label>
       <button id="orderCsv">↓ CSV</button><button id="orderMd">${esc(T("Chép Markdown"))}</button>
       ${copies ? esc(T("Bỏ qua {n} message lặp lại", { n: I18n.num(copies) })) : ""}

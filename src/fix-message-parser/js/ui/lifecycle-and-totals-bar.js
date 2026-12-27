@@ -59,7 +59,7 @@ const FixPanels = (() => {
   function renderTotals(el, msgs, vis, sess, dict, onOpenStats) {
     if (!el) return;
     if (!vis.length && !sess?.events.length) { el.hidden = true; el.innerHTML = ""; return; }
-    const t = FixSession.totals(msgs, vis, dict, sess?.copyOf), num = I18n.num;
+    const t = FixSession.totals(msgs, vis, dict, sess?.repeats), num = I18n.num;
     const modeLbl = t.mode === "fills" ? T("Khớp lệnh") : T("Đặt lệnh");
     const sessCount = sess ? sess.events.length : 0;
     const parts = [];

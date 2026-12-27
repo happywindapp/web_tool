@@ -30,6 +30,16 @@ const FinFolderWatch = (() => {
     return first;
   }
 
+  // Caret position after a background reload: text added or removed elsewhere must not move it to another message.
+  function mapCaret(before, after, at) {
+    const max = Math.min(before.length, after.length);
+    let head = 0, tail = 0;
+    while (head < max && before[head] === after[head]) head++;
+    if (at <= head) return at;
+    while (tail < max - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+    return before.length - at <= tail ? after.length - (before.length - at) : head;
+  }
+
   function diffNewIndices(prevSet, msgs) {
     const out = [];
     if (!prevSet || !Array.isArray(msgs)) return out;
@@ -348,7 +358,7 @@ const FinFolderWatch = (() => {
   return {
     ALLOWED_SEC, DEFAULT_SEC, SETTLE_MS,
     clampInterval, nextDelayMs, isEdited, formatTitle,
-    rawOccurrence, findSelectedIndex, diffNewIndices, mapMsgFiles, classifyAlerts,
+    rawOccurrence, findSelectedIndex, mapCaret, diffNewIndices, mapMsgFiles, classifyAlerts,
     init, syncUi, onFolderOpened, onTabChange, toggle, start, stop, scanOnce, resumeFromEdit, markSeen,
     getNewSet,
     state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newRaws.size, alertCount: alertRaws.size, deferredCount: deferredRaws.size, intervalSec: getSec() }),

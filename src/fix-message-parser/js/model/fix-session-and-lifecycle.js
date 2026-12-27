@@ -86,7 +86,7 @@ const FixSession = (() => {
       }
     });
 
-    return { sessions: [...sessions.values()], events, byMsg, copyOf, copies: copyOf.filter(i => i >= 0).length };
+    return { sessions: [...sessions.values()], events, byMsg, copyOf, repeats: FixCopies.repeats(msgs, copyOf), copies: copyOf.filter(i => i >= 0).length };
   }
 
   // Per-message delta (ms) from the previous message in the same order chain, plus aggregate RTT stats.
@@ -105,12 +105,17 @@ const FixSession = (() => {
   }
 
   // Buy/Sell quantity & notional totals across visible messages (prefers fills 35=8 when any exist; otherwise order submissions).
-  function totals(msgs, vis, dict = detectDict(msgs), copyOf = FixCopies.find(msgs)) {
-    const fillRows = [], orderRows = [];
+  function totals(msgs, vis, dict = detectDict(msgs), repeats = FixCopies.repeats(msgs)) {
+    const fillRows = [], orderRows = [], replaced = new Set();
+    const execKey = (m, tag) => JSON.stringify(["49", "56", "37", tag].map(t => m.get(t)));
+    const correction = m => dict.dialect !== "venue" && m.type === "8" && ["G", "H"].includes(m.get("150"));
+    for (const m of msgs) if (correction(m) && m.get("19")) replaced.add(execKey(m, "19"));
     for (const i of vis) {
       const m = msgs[i];
-      if (!m || copyOf[i] >= 0) continue;
-      if (FixStatus.isFill(dict, m)) fillRows.push(m);
+      if (!m || repeats[i] >= 0) continue;
+      if (FixStatus.isFill(dict, m) || (correction(m) && m.get("150") === "G" && num(m.get("32")) > 0)) {
+        if (!m.get("17") || !replaced.has(execKey(m, "17"))) fillRows.push(m);
+      }
       else if (ORDER_PLACE.has(m.type) && num(m.get("38")) > 0) orderRows.push(m);
     }
     const useFills = fillRows.length > 0;

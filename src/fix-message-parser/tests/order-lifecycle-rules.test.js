@@ -7,7 +7,8 @@ const { FixLog, FixDict, FixCheck, FixChain, FixSession, FixOrderRules, FixOrder
 function input(text, venue = false) {
   const dict = FixDict.get(venue ? "venue" : "fix44");
   const msgs = FixLog.extract(text).items.map(it => FixCheck.analyse(it, dict));
-  return { msgs, chain: FixChain.link(msgs), dict, ...FixSession.diagnose(msgs) };
+  const session = FixSession.diagnose(msgs);
+  return { msgs, chain: FixChain.link(msgs), dict, ...session, copyOf: session.repeats };
 }
 const check = (lines, venue) => Array.from(FixOrderRules.check(input(lines.join("\n"), venue)));
 const codes = (...lines) => check(lines).map(x => x.code);
@@ -58,6 +59,24 @@ test("cum-jump: truncated log, rounding, missed fill and possible resends", () =
   assert.deepEqual(codes(ack, cut), ["cum-jump"]);
   assert.deepEqual(codes(ack.replace("14=0", "14=0.1"), "35=8|11=A|150=F|14=0.3|32=0.2"), []);
   for (const flag of ["43", "97"]) assert.deepEqual(codes(ack, cut + "|" + flag + "=Y", fill), []);
+});
+
+test("cum-jump: an ER that only arrives resent (43=Y) fills the gap, before or after the next fill", () => {
+  const er = (n, more = "") => "35=8|34=" + n + "|" + more + "11=A|150=F|39=1|32=10|17=E" + n + "|14=" + n * 10 + "|52=20261220-01:00:00";
+  const resent = er(2, "43=Y|");
+  assert.deepEqual(codes(er(1), resent, er(3)), []);
+  assert.deepEqual(codes(er(1), er(3), resent, er(3, "43=Y|"), er(4)), []);
+  assert.deepEqual(codes(er(1), er(4), resent), ["cum-jump"]);
+  assert.deepEqual(codes(er(1), er(4), resent, er(3, "43=Y|")), []);
+  assert.deepEqual(codes(er(1), er(3), er(4)), ["cum-jump"]);
+  const bust = "35=8|34=2|43=Y|11=A|150=H|39=0|17=E9|19=E1|14=0|52=20261220-01:00:01";
+  assert.deepEqual(codes(er(1), bust, er(3).replace("14=30", "14=10")), []);
+});
+
+test("after-end: Done for day (39=3) only ends the order for that day", () => {
+  const done = "35=8|11=A|150=3|39=3|14=0|52=20261220-08:00:00";
+  assert.deepEqual(codes(done, fill), ["after-end"]);
+  assert.deepEqual(codes(done, fill.replace("1220", "1221")), []);
 });
 
 test("cum-down and after-end: corrections, busts, restatements and status reports", () => {

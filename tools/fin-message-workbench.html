@@ -9535,6 +9535,16 @@ const FinFolderWatch = (() => {
     return first;
   }
 
+  // Caret position after a background reload: text added or removed elsewhere must not move it to another message.
+  function mapCaret(before, after, at) {
+    const max = Math.min(before.length, after.length);
+    let head = 0, tail = 0;
+    while (head < max && before[head] === after[head]) head++;
+    if (at <= head) return at;
+    while (tail < max - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+    return before.length - at <= tail ? after.length - (before.length - at) : head;
+  }
+
   function diffNewIndices(prevSet, msgs) {
     const out = [];
     if (!prevSet || !Array.isArray(msgs)) return out;
@@ -9853,7 +9863,7 @@ const FinFolderWatch = (() => {
   return {
     ALLOWED_SEC, DEFAULT_SEC, SETTLE_MS,
     clampInterval, nextDelayMs, isEdited, formatTitle,
-    rawOccurrence, findSelectedIndex, diffNewIndices, mapMsgFiles, classifyAlerts,
+    rawOccurrence, findSelectedIndex, mapCaret, diffNewIndices, mapMsgFiles, classifyAlerts,
     init, syncUi, onFolderOpened, onTabChange, toggle, start, stop, scanOnce, resumeFromEdit, markSeen,
     getNewSet,
     state: () => ({ enabled, watchTab, pausedReason, fails, newCount: newRaws.size, alertCount: alertRaws.size, deferredCount: deferredRaws.size, intervalSec: getSec() }),
@@ -11094,6 +11104,7 @@ const FinApp = (() => {
     if (FixHandoff.has(S.raw)) out.push(FixHandoff.html());
     $("banner").innerHTML = out.join("");
     FixHandoff.fill($("banner"), S.raw);
+    if (typeof FinFolderWatch !== "undefined") FinFolderWatch.syncUi();
   }
 
   const syncUndo = () => { $("undo").hidden = !backup; };
@@ -11115,6 +11126,7 @@ const FinApp = (() => {
     const prevSel = quiet && typeof FinFolderWatch !== "undefined" ? FinFolderWatch.rawOccurrence(msgs(), S.sel) : null;
     const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), modePane = quiet ? document.querySelector(`.mode-pane[data-mode="${S.mode}"]`) : null;
     const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, mT: modePane ? modePane.scrollTop : 0 } : null;
+    const caret = quiet && srcBox && document.activeElement === srcBox ? { text: srcBox.value, a: srcBox.selectionStart, b: srcBox.selectionEnd } : null;
     const tabChanged = tab !== S.tab;
     if (tabChanged) FinTabs.go(tab, true);
     if (text !== undefined && opts.keep) keep(tab);
@@ -11138,6 +11150,7 @@ const FinApp = (() => {
     }
     if (tabChanged && typeof FinFolderWatch !== "undefined") FinFolderWatch.onTabChange(tab);
     if (quiet) refreshMode(); else remount();
+    if (caret) srcBox.setSelectionRange(...[caret.a, caret.b].map(at => FinFolderWatch.mapCaret(caret.text, srcBox.value, at)));
     if (scroll) {
       if (srcBox) srcBox.scrollTop = scroll.sT;
       if (gridBox) { gridBox.scrollTop = scroll.gT; gridBox.scrollLeft = scroll.gL; }
@@ -13567,6 +13580,7 @@ const FinFolderDiffPanel = (() => {
   function render() {
     if (!rootEl) return;
     const s = st(), res = s.result;
+    const typing = $("fdIgnoreKeys"), caret = typing && document.activeElement === typing ? [typing.selectionStart, typing.selectionEnd] : null;
     let body = "";
     if (!res) {
       body = `<div class="empty">${esc(T("Chọn thư mục hoặc file .zip ở cả A và B để kiểm hồi quy giữa 2 bộ điện (chỉ đọc trong RAM, không đụng chế độ Đọc)."))}</div>`;
@@ -13603,20 +13617,19 @@ const FinFolderDiffPanel = (() => {
       + body + `</div>`;
 
     bindEvents();
-    const wrap = rootEl.closest(".mode-pane");
+    if (caret) { const box = $("fdIgnoreKeys"); box.focus(); box.setSelectionRange(...caret); }
+    // The two-message view shares this scroll pane.
+    const wrap = rootEl.hidden ? null : rootEl.closest(".mode-pane");
     if (wrap) wrap.scrollTop = s.lastScroll || 0;
   }
 
   // Comparing thousands of files per keystroke would freeze the box, so it waits for a pause.
   const applyIgnoreKeys = Dom.debounce(tab => {
     recompute(tab);
-    if (tab !== curTab) return;
-    const old = $("fdIgnoreKeys"), at = old && document.activeElement === old ? old.selectionStart : -1;
-    const wrap = rootEl && rootEl.closest(".mode-pane");
-    if (wrap) st().lastScroll = wrap.scrollTop;
+    if (tab !== curTab || !rootEl) return;
+    const wrap = rootEl.closest(".mode-pane");
+    if (wrap && !rootEl.hidden) st().lastScroll = wrap.scrollTop;
     render();
-    const nx = $("fdIgnoreKeys");
-    if (at >= 0 && nx) { nx.focus(); nx.setSelectionRange(at, at); }
   }, 250);
 
   function bindEvents() {

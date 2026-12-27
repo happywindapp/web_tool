@@ -43,9 +43,10 @@ const FixLog = (() => {
       const line = rawLine.replace(/\r$/, "");
       const hits = [...line.matchAll(JSON_WRAP)];
       if (!hits.length) { out.push(line); continue; }
+      const source = /^\[S\d+\] ?/.exec(line)?.[0] || "";
       let ts = "";
       try {
-        const obj = JSON.parse(line);
+        const obj = JSON.parse(line.slice(source.length));
         const t = obj.timestamp || obj.time || obj["@timestamp"] || obj.ts || "";
         const dir = obj.direction || obj.dir || obj.level || "";
         ts = [t, dir].filter(Boolean).join(" ");
@@ -56,7 +57,7 @@ const FixLog = (() => {
           const s = JSON.parse(h[0]);
           const normalized = s.replace(/\\x01|\\u0001|\\001/gi, "\x01");
           if (/8=FIXT?\.\d\.\d/.test(normalized)) {
-            out.push((ts ? ts + " " : "") + normalized.replace(/\r?\n/g, " ").trim());
+            out.push(source + (ts ? ts + " " : "") + normalized.replace(/\r?\n/g, " ").trim());
             unwrapped++;
             pushed = true;
           }

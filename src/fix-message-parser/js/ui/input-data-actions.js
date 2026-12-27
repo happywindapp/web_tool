@@ -23,6 +23,7 @@ function InputActions({ S, refresh, parse, select, opts, revealIndex, dictLabel,
 
   async function readFiles(files) {
     if (!files || !files.length) return;
+    files = [...files]; // resetting the input empties its live FileList while we await
     try {
       const r = await FixArchive.readFiles(files);
       if (!r.fileCount && r.truncated) return LinkIO.note(T("Vượt giới hạn mở file 50 MB."), "bad");

@@ -77,6 +77,7 @@ const FinApp = (() => {
     if (FixHandoff.has(S.raw)) out.push(FixHandoff.html());
     $("banner").innerHTML = out.join("");
     FixHandoff.fill($("banner"), S.raw);
+    if (typeof FinFolderWatch !== "undefined") FinFolderWatch.syncUi();
   }
 
   const syncUndo = () => { $("undo").hidden = !backup; };
@@ -98,6 +99,7 @@ const FinApp = (() => {
     const prevSel = quiet && typeof FinFolderWatch !== "undefined" ? FinFolderWatch.rawOccurrence(msgs(), S.sel) : null;
     const gridBox = $("gridBox"), detailBox = $("detail"), srcBox = $("src"), modePane = quiet ? document.querySelector(`.mode-pane[data-mode="${S.mode}"]`) : null;
     const scroll = quiet ? { gT: gridBox ? gridBox.scrollTop : 0, gL: gridBox ? gridBox.scrollLeft : 0, dT: detailBox ? detailBox.scrollTop : 0, sT: srcBox ? srcBox.scrollTop : 0, mT: modePane ? modePane.scrollTop : 0 } : null;
+    const caret = quiet && srcBox && document.activeElement === srcBox ? { text: srcBox.value, a: srcBox.selectionStart, b: srcBox.selectionEnd } : null;
     const tabChanged = tab !== S.tab;
     if (tabChanged) FinTabs.go(tab, true);
     if (text !== undefined && opts.keep) keep(tab);
@@ -121,6 +123,7 @@ const FinApp = (() => {
     }
     if (tabChanged && typeof FinFolderWatch !== "undefined") FinFolderWatch.onTabChange(tab);
     if (quiet) refreshMode(); else remount();
+    if (caret) srcBox.setSelectionRange(...[caret.a, caret.b].map(at => FinFolderWatch.mapCaret(caret.text, srcBox.value, at)));
     if (scroll) {
       if (srcBox) srcBox.scrollTop = scroll.sT;
       if (gridBox) { gridBox.scrollTop = scroll.gT; gridBox.scrollLeft = scroll.gL; }

@@ -54,6 +54,8 @@ I18n.add({
   "huỷ": "cancelled",
   "bị từ chối": "rejected",
   "hết hạn": "expired",
+  "xong trong ngày": "done for day",
+  "Xong trong ngày": "Done for day",
   "Trùng ExecID (17)={id} với message #{prev}, dễ ghi sổ hai lần": "Duplicate ExecID (17)={id} from message #{prev}, risk of double booking",
   "CumQty (14) từ {from} lên {to} nhưng lần này chỉ khớp {last}, có thể thiếu một ER": "CumQty (14) went from {from} to {to} with a fill of {last}, possible missing ER",
   "CumQty (14) giảm từ {from} xuống {to}": "CumQty (14) decreased from {from} to {to}",

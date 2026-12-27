@@ -90,6 +90,26 @@ test("RTT uses a single log clock, otherwise tag 52", () => {
   assert.equal(stats(label(x,y)).avg, stats(a + "\n" + b).avg);
 });
 
+test("a FIX time quoted in a log text does not replace the log's own clock", () => {
+  const [a, b] = lines(DEMOS.text("order")).slice(2, 4);
+  for (const [day, fmt] of [["2026-10-28 ", "iso"], ["", "time"], ["2026/10/28 ", "yyyy/MM/dd HH:mm:ss.SSSSSS"]]) {
+    const log = [day + "09:15:00.120 OUT " + a, day + "09:15:00.130 ERROR SendingTime problem 20261028-01:00:00.123",
+      day + "09:15:00.140 IN " + b, day + "09:15:00.150 INFO saved", "  at 09:15:00 (trace)"].join("\n");
+    const s = LogSources.prepare(label(log, "trace")).sources[0];
+    assert.equal(s.fmt, fmt);
+    assert.ok(s.times.slice(0, 4).every((t, i) => !i || t > s.times[i - 1]));
+  }
+});
+
+test("unwrapping JSON logs keeps the source label and the log time", () => {
+  const json = k => JSON.stringify({ timestamp: "2026-10-28T02:15:0" + k + "Z", direction: "OUT", msg: lines(DEMOS.text("order"))[k] });
+  const { text, count } = FixLog.unwrapJsonLogs(label(json(1), json(2)));
+  assert.equal(count, 2);
+  assert.match(lines(text)[2], /^\[S1\] 2026-10-28T02:15:01Z OUT 8=FIX/);
+  assert.equal(parse(text).map(m => m.source).join(), "S1,S2");
+  assert.match(FixLog.unwrapJsonLogs(json(1)).text, /^2026-10-28T02:15:01Z OUT 8=FIX/);
+});
+
 test("epoch, duplicate basenames and date rollover at UTC+7", () => {
   const message = lines(DEMOS.text("order"))[0].replace("02:14:59.900", "17:00:00.000");
   const input = LogLabels.label([

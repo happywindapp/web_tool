@@ -6,12 +6,28 @@ const LogSources = (() => {
     return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
   };
 
+  // The stamp that starts first on a line wins it, so a FIX time quoted inside a log text does not outvote the log's own clock.
+  function choose(prefixes) {
+    const list = [...custom, ...LogMerge.AUTO.map(pattern => ({ pattern }))], votes = list.map(() => 0);
+    let left = 2000;
+    for (const line of prefixes) {
+      let best = -1, start = Infinity;
+      list.forEach(({ pattern: p }, k) => {
+        const m = p.re.exec(p.head ? line.slice(0, p.head) : line);
+        if (m && m.index < start && Number.isFinite(LogMerge.stamp(p, line, 0))) { best = k; start = m.index; }
+      });
+      if (best < 0) continue;
+      votes[best]++;
+      if (!--left) break;
+    }
+    const top = Math.max(...votes);
+    return top ? list[votes.indexOf(top)] : null;
+  }
+
   function inspect(s, byLine, zones) {
     const sent = s.numbers.map(n => byLine.get(n)?.sent ?? null);
     const prefixes = s.lines.map((line, i) => byLine.get(s.numbers[i])?.prefix ?? line);
-    const hit = custom.find(c => prefixes.some(p => Number.isFinite(LogMerge.stamp(c.pattern, p, 0))));
-    let pattern = hit?.pattern;
-    for (let i = 0; !pattern && i < prefixes.length; i += 400) pattern = LogMerge.detect(prefixes.slice(i, i + 400));
+    const hit = choose(prefixes), pattern = hit?.pattern;
     const times = prefixes.map(p => pattern ? LogMerge.stamp(pattern, p, 0) : NaN);
     const dateless = pattern?.id === "time";
     const anchors = [];

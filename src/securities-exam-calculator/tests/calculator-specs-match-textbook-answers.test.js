@@ -20,11 +20,13 @@ test("every spec has a unique id, a known tab, fields and at least one expectati
 test("subject filter: every tab reachable, counts add up, codes match study/ exams", () => {
   const fs = require("node:fs"), path = require("node:path");
   const studyDir = path.join(__dirname, "../../../study");
+  const app = fs.readFileSync(path.join(studyDir, "lib/study-exam-app.js"), "utf8");
+  assert.ok(app.includes("../tools/securities-exam-calculator.html?subject=${core.code}"), "study-exam-app.js: missing calculator link");
   for (const [code] of Calc.SUBJECTS) {
     const file = path.join(studyDir, code + ".html");
     assert.ok(fs.existsSync(file), `missing study/${code}.html`);
     const html = fs.readFileSync(file, "utf8");
-    assert.ok(html.includes(`../tools/securities-exam-calculator.html?subject=${code}`), `study/${code}.html: missing calculator link for ?subject=${code}`);
+    for (const s of ['id="calc-open"', 'src="lib/study-exam-app.js"', `StudyExam.start("${code}")`]) assert.ok(html.includes(s), `study/${code}.html: calculator button needs ${s}`);
   }
   for (const f of fs.readdirSync(studyDir).filter(f => /^[A-Z0-9-]+\.html$/.test(f))) assert.ok(Calc.SUBJECTS.some(x => x[0] + ".html" === f), `study/${f}: add the subject to Calc.SUBJECTS`);
   for (const t of Object.values(Calc.TAB_SRC).flat()) assert.ok(Calc.SUBJECTS.some(x => x[0] === t), `TAB_SRC: unknown ${t}`);

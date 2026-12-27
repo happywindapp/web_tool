@@ -2,7 +2,7 @@ const FixOrderExport = (() => {
   const labels = {
     pending: "Chưa có phản hồi", peer: "Chờ đối ứng", confirm: "Chờ ta xác nhận", working: "Đang chờ khớp",
     partial: "Khớp một phần", filled: "Đã khớp", cancelled: "Đã huỷ", rejected: "Bị từ chối",
-    expired: "Hết hạn", missing: "Lệnh gốc ngoài log", approval: "Chờ duyệt",
+    expired: "Hết hạn", done: "Xong trong ngày", missing: "Lệnh gốc ngoài log", approval: "Chờ duyệt",
   };
   const columns = {
     time: "Giờ gửi", id: "Mã lệnh", warnings: "⚠", type: "Loại", symbol: "Symbol", side: "Mua/Bán", account: "Tài khoản",

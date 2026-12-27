@@ -28,13 +28,17 @@ const ShareScan = (() => {
   function maskPayload(payload, result, saving = false) {
     const sharing = saving ? { values: result.passwords, tags: new Set(["554", "925"]) } : result;
     const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
-    const replace = FixMask.replacer(aliases);
+    const replace = FixMask.replacer(aliases), long = FixMask.replacer(new Map([...aliases].filter(([value]) => value.length >= 4)));
+    const value = (col, v) => sharing.tags.has(col) ? aliases.get(v) ?? replace(v) : long(v);
     const copy = { ...payload, text };
-    if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: replace(payload.opts.cols) };
-    if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: replace(f.col), v: replace(f.v), v2: replace(f.v2) }));
-    if (payload.layout) copy.layout = payload.layout.map(replace);
+    if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: long(payload.opts.cols) };
+    if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: long(f.col), v: value(f.col, f.v), v2: value(f.col, f.v2) }));
+    if (payload.layout) copy.layout = payload.layout.map(long);
     if (payload.notes) copy.notes = Object.fromEntries(Object.entries(payload.notes).map(([k, v]) => [k, replace(v)]));
-    if (typeof payload.chain === "string") copy.chain = replace(payload.chain);
+    if (typeof payload.chain === "string" && payload.chain.startsWith("f:v:")) {
+      const id = payload.chain.slice(4);
+      copy.chain = "f:v:" + (aliases.get(id) ?? replace(id));
+    }
     return copy;
   }
 

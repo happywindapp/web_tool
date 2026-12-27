@@ -38,6 +38,15 @@ test("findSelectedIndex tracks message by raw + occurrence when new messages ins
   assert.equal(W.findSelectedIndex([{ raw: "X" }], occ.raw, occ.occ), -1);
 });
 
+test("mapCaret keeps the caret at the same text when messages are added, removed or changed elsewhere", () => {
+  const at = (before, after, i) => W.mapCaret(before, after, i);
+  assert.equal(at("AAA BBB", "AAA BBB CCC", 5), 5);
+  assert.equal(at("AAA BBB", "NEW AAA BBB", 5), 9);
+  assert.equal(at("NEW AAA BBB", "AAA BBB", 9), 5);
+  assert.equal(at("AAA old BBB", "AAA fresh! BBB", 6), 4);
+  assert.equal(at("AAA", "", 2), 0);
+});
+
 test("diffNewIndices reports indices whose raw was not in prevSet", () => {
   const prev = new Set(["A", "C"]);
   const msgs = [{ raw: "NEW1" }, { raw: "A" }, { raw: "NEW2" }, { raw: "C" }];

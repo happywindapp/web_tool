@@ -1,6 +1,7 @@
 // Run from the repo root with puppeteer-core on NODE_PATH.
 const pp = require("puppeteer-core");
 const assert = require("node:assert/strict");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const url = name => require("node:url").pathToFileURL("tools/" + name + ".html").href;
 const errors = [], network = [];
 
@@ -106,7 +107,29 @@ async function roundtrip(p, read, click) {
   assert.equal((await read()).length, 1);
   await p.reload();
   assert.ok(await p.evaluate(() => document.querySelector("#src").value === DEMOS.text("bcgd")));
+  await filePicker(p, read);
   await storageLimits(p, read);
+}
+
+async function filePicker(p, read) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fix-picker-"));
+  try {
+    const files = ["a.log", "b.log"].map((name, i) => {
+      const file = path.join(dir, name);
+      fs.writeFileSync(file, "8=FIX.4.4|35=D|34=" + (i + 1) + "|49=A|56=B|");
+      return file;
+    });
+    const input = await p.$("#file"), note = () => p.$eval("#note", n => [n.className, n.textContent]);
+    await input.uploadFile(...files);
+    await p.waitForFunction(() => document.querySelector("#src").value.includes("[S2] 8=FIX"));
+    assert.deepEqual((await read()).slice(1), ["a.log", "b.log"]);
+    assert.equal((await note())[0], "good");
+    await input.uploadFile(files[0]);
+    await p.waitForFunction(() => document.querySelector("#src").value.startsWith("8=FIX"));
+    const [cls, text] = await note();
+    assert.equal(cls, "good");
+    assert.match(text, /a\.log/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
 async function storageLimits(p, read) {

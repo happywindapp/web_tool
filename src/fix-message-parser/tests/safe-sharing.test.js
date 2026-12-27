@@ -60,6 +60,17 @@ test("custom tags, free text, repeated messages, literal punctuation and malform
   assert.match(Notes.get(2), /^Second /);
 });
 
+test("short values are masked without breaking times, tag numbers, columns or chain roots", () => {
+  const text = "2026-01-11 09:11:01 OUT user=ab 35=D|11=K12|1=1|2=11|553=ab|58=acct 11, lot 100 by ab|";
+  const p = { text, opts: { q: "1=1 11=K12", cols: "1, 11, 151" }, layout: ["n", "11", "1"], chain: "f:11", notes: { "a.1": "acct:11 at 09:11" },
+    filters: [{ col: "1", op: "eq", v: "1" }, { col: "54", op: "eq", v: "1" }] };
+  const copy = ShareScan.maskPayload(p, ShareScan.scan(p, { dialect: "venue" }));
+  assert.equal(copy.text, "2026-01-11 09:11:01 OUT user=** 35=D|11=K12|1=*|2=**|553=**|58=acct **, lot 100 by **|");
+  assert.deepEqual({ ...copy.opts }, { q: "1=* 11=K12", cols: "1, 11, 151" });
+  assert.deepEqual([...copy.layout, copy.chain, copy.notes["a.1"]], ["n", "11", "1", "f:11", "acct:** at 09:11"]);
+  assert.deepEqual(Array.from(copy.filters, f => f.v), ["*", "1"]);
+});
+
 test("local save masks only passwords and their copies", () => {
   const p = { text: "35=A|1=FAKE001|553=Trader|554=OldFake|925=NewFake|", opts: { q: "NewFake" } };
   const copy = ShareScan.maskPayload(p, ShareScan.scan(p), true);
