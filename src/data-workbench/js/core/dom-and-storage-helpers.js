@@ -8,12 +8,15 @@ const Dom = (() => {
   // navigator.clipboard needs a secure context (https, localhost, file://); plain http falls back to execCommand.
   function copy(text) {
     const legacy = () => {
-      const ta = document.createElement("textarea");
+      const ta = document.createElement("textarea"), back = document.activeElement;
+      // Everything outside an open modal is inert, so a textarea in body could not be selected.
+      const host = (back && back.closest("dialog[open]")) || [...document.querySelectorAll("dialog[open]")].pop() || document.body;
       ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
+      host.appendChild(ta); ta.select();
       let ok = false;
       try { ok = document.execCommand("copy"); } catch { ok = false; }
       ta.remove();
+      if (back && back !== document.body) back.focus({ preventScroll: true });
       return ok;
     };
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true, legacy);

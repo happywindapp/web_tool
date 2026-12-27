@@ -439,6 +439,7 @@
   <button id="mask" title="Chọn nhóm dữ liệu cần che (tài khoản, mật khẩu, thành viên, CompID, số hiệu lệnh, Text) — dùng trước khi chia sẻ">🕶 Che dữ liệu…</button>
   <button id="clear" data-pane-go="0">Xoá</button>
 </div>
+<div id="logStorageWarning" class="bad" role="alert" hidden>Không thể lưu tạm log trong tab này vì bộ nhớ đầy hoặc bị chặn. Hãy sao chép dữ liệu trước khi tải lại trang.</div>
 <div id="banner" class="banner" aria-live="polite"></div>
 <div class="seg pane-switch" id="readSwitch"><button>Dữ liệu FIX</button><button>Bảng message</button><button>Chi tiết message</button></div>
 <main class="work pane-scroller" id="modeRead">
@@ -917,6 +918,7 @@ I18n.add({
   "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });
 I18n.add({
+  "Không thể lưu tạm log trong tab này vì bộ nhớ đầy hoặc bị chặn. Hãy sao chép dữ liệu trước khi tải lại trang.": "Tab storage is full or blocked. Copy the log before reloading this page.",
   "Vượt giới hạn mở file 50 MB.": "File exceeds the 50 MB limit.",
   "Nguồn": "Source",
   "Lặp lại message #{n}": "Copy of message #{n}",
@@ -8690,6 +8692,27 @@ const ShareSafety = (() => {
 // Share links (#pako: / ?data=), ?demo= and the sample picker; whatever replaces the input keeps the previous work for ↶ restore.
 const LinkIO = (() => {
   let app, backup = null;
+  const tabKey = "web_tool.fix-message-parser.multiLog";
+  let pendingInput = false;
+
+  function rememberLog(text, multiSource) {
+    pendingInput = false;
+    const warning = $("logStorageWarning");
+    warning.hidden = true;
+    try {
+      if (multiSource) sessionStorage.setItem(tabKey, text);
+      else sessionStorage.removeItem(tabKey);
+    } catch {
+      try { sessionStorage.removeItem(tabKey); } catch {}
+      warning.hidden = !multiSource;
+    }
+  }
+
+  function reloadLog() {
+    if (performance.getEntriesByType("navigation")[0]?.type !== "reload") return "";
+    try { return sessionStorage.getItem(tabKey) || ""; }
+    catch { return ""; }
+  }
 
   const note = (msg, cls = "muted") => { const el = $("note"); el.textContent = msg; el.className = cls; };
   const syncUndo = () => { $("undo").hidden = !backup; };
@@ -8768,6 +8791,12 @@ const LinkIO = (() => {
   const openDefault = () => app.open({ text: DEMOS.text("bcgd"), opts: {}, chain: null, quiet: true });
   function init(deps) {
     app = deps;
+    $("src").addEventListener("input", () => { pendingInput = true; });
+    window.addEventListener("pagehide", () => {
+      if (!pendingInput) return;
+      const text = $("src").value;
+      rememberLog(text, LogLabels.read(text).sources.filter(s => s.id).length >= 2);
+    });
     fillDemos();
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) { demo(k); PhoneLayout.show(1); } };
     $("share").onclick = () => share();
@@ -8776,16 +8805,21 @@ const LinkIO = (() => {
     window.addEventListener("hashchange", () => { if (location.hash.length > 1) { const h = fromHash(); cleanUrl(); openLink(h); } });
     const q = new URLSearchParams(location.search), name = q.get("demo");
     const raw = location.hash.length > 1 ? fromHash() : q.get("data");
+    if (raw || name) rememberLog("", false);
     if (!raw) {
       if (name) demo(name);
-      else openDefault();
+      else {
+        const text = reloadLog();
+        if (text) app.open({ text, opts: {}, chain: null });
+        else openDefault();
+      }
     }
     if (raw || name) cleanUrl();
     PhoneLayout.show(1);
     if (raw) return openLink(raw, true);
   }
 
-  return { init, keep, note, fillDemos };
+  return { init, keep, note, fillDemos, rememberLog };
 })();
 // Timeline column filters (header click: contains / equals / not equals, time window; cell right-click: only / exclude this value) via ColFilter, and drag-to-reorder columns.
 const ColView = (() => {
@@ -10225,6 +10259,7 @@ const FixApp = (() => {
     S.dict = FixDict.get(S.dialect);
     S.msgs = ex.items.map(it => FixCheck.analyse(it, S.dict));
     S.multiSource = LogSources.attach(text, S.msgs);
+    LinkIO.rememberLog(text, S.multiSource);
     S.skipped = ex.skipped;
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);

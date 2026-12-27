@@ -76,7 +76,7 @@ const FinFolderWatch = (() => {
   // Per-tab runtime state (enabled/disabled is intentionally NOT persisted across page reloads).
   let enabled = false, watchTab = "", pausedReason = "", fails = 0;
   let timer = null, scanning = false, baseTitle = "";
-  let prevRawSet = null, newRaws = new Set(), alertRaws = new Set(), deferredRaws = new Set(), failedKey = "";
+  let prevRawSet = null, newRaws = new Set(), alertRaws = new Set(), deferredRaws = new Map(), failedKey = "";
   let lastFolderText = null, lastFileTimes = null, titleAlertCount = 0, wasHidden = false;
   let app = null;
 
@@ -89,7 +89,7 @@ const FinFolderWatch = (() => {
     if (raws.size && app && app.tab() === watchTab) app.state().result.messages.forEach((m, i) => { if (raws.has(m.raw)) out.push(i); });
     return out;
   }
-  const resetMarks = () => { newRaws = new Set(); alertRaws = new Set(); deferredRaws = new Set(); failedKey = ""; clearTitleAlerts(); };
+  const resetMarks = () => { newRaws = new Set(); alertRaws = new Set(); deferredRaws = new Map(); failedKey = ""; clearTitleAlerts(); };
 
   function clearTimer() { if (timer !== null) { clearTimeout(timer); timer = null; } }
 
@@ -201,17 +201,20 @@ const FinFolderWatch = (() => {
     if (!changed && !deferredRaws.size) return;
     const { text, rows, result: { messages: msgs } } = app.state();
     const found = diffNewIndices(prevRawSet, msgs), rawOf = i => msgs[i].raw;
-    const cls = classifyAlerts(found, msgs, rows, found.length ? mapMsgFiles(text, msgs) : null, lastFileTimes, Date.now(), SETTLE_MS);
+    const now = Date.now(), cls = classifyAlerts(found, msgs, rows, found.length ? mapMsgFiles(text, msgs) : null, lastFileTimes, now, SETTLE_MS);
+    // Unchanged for 2s by our own clock is settled too: a file server running ahead would otherwise hold the alert back.
+    const waiting = cls.deferred.filter(i => !(now - deferredRaws.get(rawOf(i)) >= SETTLE_MS));
+    const settled = [...cls.immediate, ...cls.deferred.filter(i => !waiting.includes(i))];
     const live = new Set(msgs.map(m => m.raw));
     for (const set of [newRaws, alertRaws]) for (const r of set) if (!live.has(r)) set.delete(r);
-    if (!alertRaws.size) clearTitleAlerts();
+    if (titleAlertCount > alertRaws.size) { titleAlertCount = alertRaws.size; syncTitle(); }
     const freshNew = found.filter(i => !deferredRaws.has(rawOf(i)));
-    const freshAlerts = cls.immediate.filter(i => !alertRaws.has(rawOf(i)));
+    const freshAlerts = settled.filter(i => !alertRaws.has(rawOf(i)));
     freshNew.forEach(i => newRaws.add(rawOf(i)));
     freshAlerts.forEach(i => alertRaws.add(rawOf(i)));
     // Kept out of prevRawSet so the next scan re-evaluates them once settled (> 2s).
-    deferredRaws = new Set(cls.deferred.map(rawOf));
-    deferredRaws.forEach(r => live.delete(r));
+    deferredRaws = new Map(waiting.map(i => [rawOf(i), deferredRaws.get(rawOf(i)) ?? now]));
+    for (const r of deferredRaws.keys()) live.delete(r);
     prevRawSet = live;
     if (freshAlerts.length) {
       const all = indicesOf(alertRaws);
@@ -254,12 +257,8 @@ const FinFolderWatch = (() => {
       }
       const res = await FinFolder.openHandle(st.handle, { rescan: true, skipRecent: true, quiet: true, forceReload: !!opts.force, canApply });
       const scanMs = performance.now() - t0;
-      if (!res) {
-        fails++;
-        if (fails >= MAX_FAIL) stop(T("Tự quét “{name}” đã dừng sau 3 lần lỗi liên tiếp.", { name: st.name }), "bad");
-        else scheduleNext(scanMs);
-        return { failed: true };
-      }
+      // null: another folder read is still running, so this turn is skipped.
+      if (!res) { scheduleNext(scanMs); return { busy: true }; }
       if (res.aborted) return enabled && app.tab() === tab ? pauseForEdit() : res;
       fails = 0;
       lastFolderText = res.joinedText ?? lastFolderText;

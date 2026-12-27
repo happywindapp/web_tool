@@ -80,6 +80,9 @@ async function roundtrip(p, read, click) {
   await p.goto(url("fix-message-parser") + "#" + hash);
   await p.waitForFunction(() => document.querySelector("#src").value.includes("TZ S1"));
   assert.deepEqual(await read(), merged);
+  await p.reload();
+  await p.waitForSelector("#grid th[data-col=source]");
+  assert.deepEqual(await read(), merged);
   await p.evaluate(() => document.querySelector("#grid [data-sort=source]").click());
   assert.deepEqual((await read()).slice(1), merged.slice(1).sort());
   const csv = await p.evaluate(() => {
@@ -101,6 +104,45 @@ async function roundtrip(p, read, click) {
   });
   await p.waitForFunction(() => document.querySelector("#src").value === DEMOS.text("order"));
   assert.equal((await read()).length, 1);
+  await p.reload();
+  assert.ok(await p.evaluate(() => document.querySelector("#src").value === DEMOS.text("bcgd")));
+  await storageLimits(p, read);
+}
+
+async function storageLimits(p, read) {
+  const parser = url("fix-message-parser");
+  await p.goto(parser + "?demo=two-logs");
+  const original = await read();
+  await p.evaluate(() => document.querySelector("#clear").click());
+  await p.reload();
+  assert.equal((await read()).length, 1);
+  await p.goto(parser + "?demo=two-logs");
+  await p.goto(parser + "?demo=invalid");
+  await p.reload();
+  assert.equal((await read()).length, 1);
+  await p.goto(parser + "?demo=two-logs");
+  await p.evaluate(() => {
+    const src = document.querySelector("#src");
+    src.value += "\n[S2] last edit";
+    src.dispatchEvent(new Event("input"));
+  });
+  await p.reload();
+  assert.equal((await read())[0], original[0] + "\n[S2] last edit");
+  await p.evaluate(() => {
+    const src = document.querySelector("#src");
+    src.value += "\n[S2] " + "x".repeat(6 * 1024 * 1024);
+    src.dispatchEvent(new Event("input"));
+  });
+  await p.waitForSelector("#logStorageWarning:not([hidden])");
+  assert.ok((await read())[0].length > 6000000);
+  await p.reload();
+  assert.equal((await read()).length, 1);
+  await p.evaluateOnNewDocument(() => {
+    Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+  });
+  await p.goto(parser + "?demo=two-logs");
+  await p.waitForSelector("#logStorageWarning:not([hidden])");
+  assert.deepEqual(await read(), original);
 }
 
 async function editor(browser) {

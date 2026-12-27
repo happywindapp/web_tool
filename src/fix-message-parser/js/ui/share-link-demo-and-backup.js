@@ -1,6 +1,27 @@
 // Share links (#pako: / ?data=), ?demo= and the sample picker; whatever replaces the input keeps the previous work for ↶ restore.
 const LinkIO = (() => {
   let app, backup = null;
+  const tabKey = "web_tool.fix-message-parser.multiLog";
+  let pendingInput = false;
+
+  function rememberLog(text, multiSource) {
+    pendingInput = false;
+    const warning = $("logStorageWarning");
+    warning.hidden = true;
+    try {
+      if (multiSource) sessionStorage.setItem(tabKey, text);
+      else sessionStorage.removeItem(tabKey);
+    } catch {
+      try { sessionStorage.removeItem(tabKey); } catch {}
+      warning.hidden = !multiSource;
+    }
+  }
+
+  function reloadLog() {
+    if (performance.getEntriesByType("navigation")[0]?.type !== "reload") return "";
+    try { return sessionStorage.getItem(tabKey) || ""; }
+    catch { return ""; }
+  }
 
   const note = (msg, cls = "muted") => { const el = $("note"); el.textContent = msg; el.className = cls; };
   const syncUndo = () => { $("undo").hidden = !backup; };
@@ -79,6 +100,12 @@ const LinkIO = (() => {
   const openDefault = () => app.open({ text: DEMOS.text("bcgd"), opts: {}, chain: null, quiet: true });
   function init(deps) {
     app = deps;
+    $("src").addEventListener("input", () => { pendingInput = true; });
+    window.addEventListener("pagehide", () => {
+      if (!pendingInput) return;
+      const text = $("src").value;
+      rememberLog(text, LogLabels.read(text).sources.filter(s => s.id).length >= 2);
+    });
     fillDemos();
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) { demo(k); PhoneLayout.show(1); } };
     $("share").onclick = () => share();
@@ -87,14 +114,19 @@ const LinkIO = (() => {
     window.addEventListener("hashchange", () => { if (location.hash.length > 1) { const h = fromHash(); cleanUrl(); openLink(h); } });
     const q = new URLSearchParams(location.search), name = q.get("demo");
     const raw = location.hash.length > 1 ? fromHash() : q.get("data");
+    if (raw || name) rememberLog("", false);
     if (!raw) {
       if (name) demo(name);
-      else openDefault();
+      else {
+        const text = reloadLog();
+        if (text) app.open({ text, opts: {}, chain: null });
+        else openDefault();
+      }
     }
     if (raw || name) cleanUrl();
     PhoneLayout.show(1);
     if (raw) return openLink(raw, true);
   }
 
-  return { init, keep, note, fillDemos };
+  return { init, keep, note, fillDemos, rememberLog };
 })();

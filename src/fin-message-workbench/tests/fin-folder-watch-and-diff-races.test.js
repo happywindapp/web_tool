@@ -15,10 +15,11 @@ const parse = text => text.split("\n").map((raw, i) => ({ raw, kind: raw.include
 // Files: { name: text | Error }; mtime 1 ⇒ settled long ago.
 function folder(files, name = "d") {
   const d = {
-    name, files, mtime: {}, onRead: null,
+    name, files, mtime: {}, onRead: null, hold: null,
     entries: async function* () {
       for (const n of Object.keys(d.files).sort()) yield [n, { kind: "file", name: n, getFile: async () => {
         if (d.onRead) { const f = d.onRead; d.onRead = null; f(); }
+        await d.hold;
         const t = d.files[n];
         if (t instanceof Error) throw t;
         return { size: t.length, lastModified: d.mtime[n] || 1, arrayBuffer: async () => Buffer.from(t) };
@@ -29,14 +30,14 @@ function folder(files, name = "d") {
 }
 
 function setup() {
-  const S = { tab: "bond", text: "", loads: 0, notes: [], confirms: 0, answer: true, masked: false, csv: null };
+  const els = {}, S = { els, tab: "bond", text: "", loads: 0, notes: [], confirms: 0, answer: true, masked: false, csv: null };
   const ctx = vm.createContext({
-    Buffer, performance, clearTimeout, S,
+    Buffer, performance, clearTimeout, S, Date: { now: () => Date.now() },
     setTimeout: (f, ms) => (ms ? setTimeout(f, ms).unref() : setImmediate(f)),
     window: { showDirectoryPicker() {} },
     document: { title: "Tool", createElement: () => ({}), addEventListener() {} },
-    $: id => (id === "maskShare" ? { checked: S.masked } : null),
-    Dom: { esc: String, download: t => { S.csv = t; } },
+    $: id => (id === "maskShare" ? { checked: S.masked } : els[id] || null),
+    Dom: { debounce: fn => { S.debounced = (S.debounced || 0) + 1; return fn; }, esc: String, download: t => { S.csv = t; } },
     I18n: { num: String, onChange() {}, lang: "vi" },
     T: (s, p = {}) => s.replace(/\{(\w+)\}/g, (_, k) => p[k]),
     FinTabs: { label: t => t },
@@ -233,6 +234,98 @@ test("folder diff: files land on the tab they were picked for", async () => {
   const res = await x.P.openHandle("a", d);
   assert.equal(res.summary.totalA, 1);
   assert.equal(x.P.state().filesA.length, 0);
+});
+
+test("folder diff: the latest pick of a side wins over a slower earlier one, per side", async () => {
+  const x = setup(), held = [];
+  const zip = name => ({ name, arrayBuffer: () => new Promise(r => held.push(() => r(new ArrayBuffer(0)))) });
+  x.P.loadSides("bond", [], []);
+  const slow = x.P.openZip("a", zip("slow.zip")), quick = x.P.openZip("a", zip("quick.zip")), other = x.P.openZip("b", zip("other.zip"));
+  held[1](); held[2]();
+  await Promise.all([quick, other]);
+  held[0]();
+  await slow;
+  assert.deepEqual([x.P.state().nameA, x.P.state().nameB], ["quick.zip", "other.zip"]);
+});
+
+test("a slow manual rescan is waited for, not counted as a failed scan", async () => {
+  const x = await watching({ "a.fin": "M:1" });
+  let release;
+  x.d.hold = new Promise(r => { release = r; });
+  const manual = x.F.rescan();
+  await new Promise(r => setTimeout(r, 5));
+  for (let i = 0; i < 4; i++) await x.W.scanOnce();
+  assert.deepEqual([x.W.state().enabled, x.W.state().fails], [true, 0]);
+  release();
+  await manual;
+  done(x);
+});
+
+test("a NAK in a file whose clock runs ahead is alerted once the message has stayed unchanged for 2s", async t => {
+  const x = await watching({ "a.fin": "M:1" }), at = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: at });
+  x.d.files["b.fin"] = "M:NAK";
+  x.d.mtime["b.fin"] = at + 300000;
+  await x.W.scanOnce();
+  await x.W.scanOnce();
+  assert.deepEqual([x.W.state().alertCount, x.W.state().deferredCount], [0, 1]);
+  t.mock.timers.setTime(at + 15000);
+  await x.W.scanOnce();
+  assert.deepEqual([x.W.state().alertCount, x.W.state().deferredCount], [1, 0]);
+  done(x);
+});
+
+test("the title count follows alerts whose file left the folder", async () => {
+  const x = await watching({ "a.fin": "M:1" });
+  Object.assign(x.d.files, { "b.fin": "M:NAK1", "c.fin": "M:NAK2" });
+  await x.W.scanOnce();
+  delete x.d.files["b.fin"];
+  await x.W.scanOnce();
+  assert.equal(x.title(), "(1) Tool");
+  done(x);
+});
+
+// Minimal mounted panel: only the buttons these tests press.
+function mountPanel(x) {
+  for (const id of ["fdSwap", "fdClear", "fdIgnoreKeys"]) x.S.els[id] = { value: "", focus() {}, setSelectionRange() {} };
+  x.P.mount({ querySelectorAll: () => [], closest: () => null }, "bond", null);
+  return x.S.els;
+}
+const slowFolder = name => { let go; const d = folder({ "1.fin": OK }, name); d.hold = new Promise(r => { go = r; }); return { d, go }; };
+
+test("folder diff: both sides can read at the same time", async () => {
+  const x = setup(), { d, go } = slowFolder("A");
+  const a = x.P.openHandle("a", d);
+  await x.P.openHandle("b", folder({ "1.fin": OK }, "B"));
+  assert.equal(x.P.state().nameB, "B");
+  go();
+  await a;
+  assert.deepEqual([x.P.state().nameA, x.P.state().nameB], ["A", "B"]);
+});
+
+test("folder diff: swapping mid-read moves the pending read with its side", async () => {
+  const x = setup(), els = mountPanel(x), { d, go } = slowFolder("NEW");
+  await x.P.openHandle("b", folder({ "1.fin": OK }, "OLD"));
+  const a = x.P.openHandle("a", d);
+  els.fdSwap.onclick();
+  go();
+  await a;
+  assert.deepEqual([x.P.state().nameA, x.P.state().nameB], ["OLD", "NEW"]);
+});
+
+test("folder diff: clearing mid-read drops the read and its progress note", async () => {
+  const x = setup(), els = mountPanel(x), { d, go } = slowFolder("A");
+  const a = x.P.openHandle("a", d);
+  els.fdClear.onclick();
+  go();
+  await a;
+  assert.equal(x.P.state().nameA, "");
+  assert.equal(x.S.notes.at(-1)[0], "");
+});
+
+test("folder diff: typing ignored fields is debounced", () => {
+  const x = setup();
+  assert.equal(x.S.debounced, 1);
 });
 
 test("folder diff: unreadable files and zips are reported, kept and exported", async () => {

@@ -8,10 +8,10 @@ const FinFolderDiffPanel = (() => {
     "type+order": ["Ghép theo thứ tự", "fd-by-warn"],
   };
   const perTab = new Map();
-  let rootEl = null, curTab = "bond", onOpenPair = null, busy = false;
+  let rootEl = null, curTab = "bond", onOpenPair = null;
 
   const stateOf = tab => {
-    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], failedA: [], failedB: [], ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
+    if (!perTab.has(tab)) perTab.set(tab, { nameA: "", nameB: "", filesA: [], filesB: [], failedA: [], failedB: [], picks: { a: null, b: null }, ignoreTech: true, ignoreKeys: "", filter: "all", result: null, lastScroll: 0 });
     return perTab.get(tab);
   };
   const st = () => stateOf(curTab);
@@ -37,12 +37,12 @@ const FinFolderDiffPanel = (() => {
   }
 
   async function readFromZip(file) {
-    const out = { files: [], failed: [] };
+    const out = { name: file.name, files: [], failed: [] };
     await addZip(file, file.name, out);
     return out;
   }
 
-  async function readFromHandle(dirHandle) {
+  async function readFromHandle(dirHandle, onProgress) {
     const guard = FinFolderReader.makeGuard();
     const list = [];
     await FinFolderReader.walkHandle(dirHandle, "", list, guard, "", { includeZip: true });
@@ -51,8 +51,8 @@ const FinFolderDiffPanel = (() => {
     list.sort((a, b) => a.rel.localeCompare(b.rel));
     const zipItems = list.filter(x => /\.zip$/i.test(x.rel));
     const finItems = list.filter(x => !/\.zip$/i.test(x.rel));
-    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress: msg => FinApp.note(msg) }) : { files: [], failed: [] };
-    const out = { files: res.files.map(f => ({ rel: f.name, text: f.text })), failed: [...res.failed] };
+    const res = finItems.length ? await FinFolderReader.readBatched(finItems, dirHandle.name || "folder", guard, null, { onProgress }) : { files: [], failed: [] };
+    const out = { name: dirHandle.name || "folder", files: res.files.map(f => ({ rel: f.name, text: f.text })), failed: [...res.failed] };
     partial = partial || guard.stopped;
     if (partial) out.failed.push(T("{name} (vượt ngưỡng, chỉ đọc một phần)", { name: dirHandle.name || "folder" }));
     for (const zItem of zipItems) {
@@ -94,18 +94,22 @@ const FinFolderDiffPanel = (() => {
   }
   const failedText = failed => T("✖ {n} file không đọc được, kết quả so sánh thiếu: {names}", { n: I18n.num(failed.length), names: failed.slice(0, 3).join(", ") + (failed.length > 3 ? "…" : "") });
 
+  // The latest pick of a side wins: an earlier read, or one cleared meanwhile, is dropped; a swap moves the pending read with its side.
+  async function loadSide(side, read) {
+    const tab = curTab, s = stateOf(tab), job = {};
+    s.picks[side] = job;
+    const sideNow = () => ["a", "b"].find(k => s.picks[k] === job);
+    const r = await read(msg => { if (sideNow()) FinApp.note(msg); });
+    if (sideNow()) applySide(tab, sideNow(), r.name, r);
+    return s.result;
+  }
+  const openZip = (side, file) => loadSide(side, () => readFromZip(file));
+
   async function openHandle(side, dirHandle) {
-    if (busy || !dirHandle) return null;
-    busy = true;
-    const tab = curTab;
-    try {
-      applySide(tab, side, dirHandle.name || "folder", await readFromHandle(dirHandle));
-      return stateOf(tab).result;
-    } finally { busy = false; }
+    return dirHandle ? loadSide(side, onProgress => readFromHandle(dirHandle, onProgress)) : null;
   }
 
   async function pickFolder(side) {
-    if (busy) return;
     if (!hasFsa()) { const inp = $("fdDir" + side.toUpperCase()); if (hasWebkit() && inp) inp.click(); return; }
     try { await openHandle(side, await window.showDirectoryPicker({ mode: "read" })); }
     catch (e) {
@@ -250,34 +254,45 @@ const FinFolderDiffPanel = (() => {
     if (wrap) wrap.scrollTop = s.lastScroll || 0;
   }
 
+  // Comparing thousands of files per keystroke would freeze the box, so it waits for a pause.
+  const applyIgnoreKeys = Dom.debounce(tab => {
+    recompute(tab);
+    if (tab !== curTab) return;
+    const old = $("fdIgnoreKeys"), at = old && document.activeElement === old ? old.selectionStart : -1;
+    const wrap = rootEl && rootEl.closest(".mode-pane");
+    if (wrap) st().lastScroll = wrap.scrollTop;
+    render();
+    const nx = $("fdIgnoreKeys");
+    if (at >= 0 && nx) { nx.focus(); nx.setSelectionRange(at, at); }
+  }, 250);
+
   function bindEvents() {
     rootEl.querySelectorAll("button[data-fd-pick]").forEach(b => { b.onclick = () => pickFolder(b.dataset.fdPick); });
     for (const side of ["a", "b"]) {
       const K = side.toUpperCase();
       const zipInp = $("fdZip" + K), dirInp = $("fdDir" + K);
       if (zipInp) zipInp.onchange = async e => {
-        const f = e.target.files[0], at = curTab; e.target.value = "";
-        if (f) applySide(at, side, f.name, await readFromZip(f));
+        const f = e.target.files[0]; e.target.value = "";
+        if (f) await openZip(side, f);
       };
       if (dirInp) dirInp.onchange = async e => {
-        const fs = [...e.target.files], at = curTab; e.target.value = "";
-        if (!fs.length) return;
-        const r = await readFromWebkit(fs);
-        applySide(at, side, r.name, r);
+        const fs = [...e.target.files]; e.target.value = "";
+        if (fs.length) await loadSide(side, () => readFromWebkit(fs));
       };
     }
     const it = $("fdIgnoreTech"), ik = $("fdIgnoreKeys"), sw = $("fdSwap"), cs = $("fdCsv"), cl = $("fdClear");
     if (it) it.onchange = () => { st().ignoreTech = it.checked; recompute(); render(); };
-    if (ik) ik.oninput = () => { const p = ik.selectionStart; st().ignoreKeys = ik.value; recompute(); render(); const nx = $("fdIgnoreKeys"); if (nx) { nx.focus(); nx.setSelectionRange(p, p); } };
+    if (ik) ik.oninput = () => { st().ignoreKeys = ik.value; applyIgnoreKeys(curTab); };
     if (sw) sw.onclick = () => {
       const s = st();
       [s.nameA, s.nameB] = [s.nameB, s.nameA];
       [s.filesA, s.filesB] = [s.filesB, s.filesA];
       [s.failedA, s.failedB] = [s.failedB, s.failedA];
+      [s.picks.a, s.picks.b] = [s.picks.b, s.picks.a];
       recompute(); render();
     };
     if (cs) cs.onclick = exportCsv;
-    if (cl) cl.onclick = () => { const s = st(); s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.failedA = s.failedB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); };
+    if (cl) cl.onclick = () => { const s = st(); s.picks.a = s.picks.b = null; s.nameA = s.nameB = ""; s.filesA = s.filesB = []; s.failedA = s.failedB = []; s.result = null; s.filter = "all"; s.lastScroll = 0; render(); FinApp.note(""); };
 
     rootEl.onclick = e => {
       const k = e.target.closest("[data-fd-f]");
@@ -309,5 +324,5 @@ const FinFolderDiffPanel = (() => {
     return s.result;
   }
 
-  return { mount, render, openHandle, loadSides, exportCsv, state: () => ({ ...st() }) };
+  return { mount, render, openHandle, openZip, loadSides, exportCsv, state: () => ({ ...st() }) };
 })();

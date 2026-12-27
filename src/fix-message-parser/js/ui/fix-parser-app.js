@@ -40,6 +40,7 @@ const FixApp = (() => {
     S.dict = FixDict.get(S.dialect);
     S.msgs = ex.items.map(it => FixCheck.analyse(it, S.dict));
     S.multiSource = LogSources.attach(text, S.msgs);
+    LinkIO.rememberLog(text, S.multiSource);
     S.skipped = ex.skipped;
     S.chain = FixChain.link(S.msgs, Settings.linkTags());
     S.session = FixSession.diagnose(S.msgs);

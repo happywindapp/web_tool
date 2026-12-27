@@ -1,4 +1,5 @@
 I18n.add({
+  "Không thể lưu tạm log trong tab này vì bộ nhớ đầy hoặc bị chặn. Hãy sao chép dữ liệu trước khi tải lại trang.": "Tab storage is full or blocked. Copy the log before reloading this page.",
   "Vượt giới hạn mở file 50 MB.": "File exceeds the 50 MB limit.",
   "Nguồn": "Source",
   "Lặp lại message #{n}": "Copy of message #{n}",
