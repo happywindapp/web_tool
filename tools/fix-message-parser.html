@@ -7114,43 +7114,54 @@ const FixCopies = (() => {
       return -1;
     });
   }
-  // m (43=Y) was first sent before x, same session; the time check tells an old message from a sequence reset.
+  const sent = (m, tag = "52") => (m.get(tag) || "").slice(0, 17), lower = (m, x) => Number(m.get("34")) < Number(x.get("34"));
+  // Some engines copy the resend time into 122, so it only counts when earlier than 52.
+  const timed = m => m.get("43") === "Y" && !!m.get("122") && sent(m, "122") < sent(m);
+
+  // m (43=Y) was first sent before x, same session. Without a usable 122 only 34 within the day can tell.
   function older(m, x) {
-    const sent = y => y.get("122") || y.get("52") || "", n = m.get("122") ? 17 : 8, a = sent(m).slice(0, n), b = sent(x).slice(0, n);
-    return Number(m.get("34")) < Number(x.get("34")) && (n === 17 ? a <= b : a === b);
+    const time = sent(x, timed(x) ? "122" : "52");
+    if (!timed(m)) return lower(m, x) && sent(m).slice(0, 8) === time.slice(0, 8);
+    return sent(m, "122") < time || (sent(m, "122") === time && lower(m, x));
   }
 
-  // A resend whose original position is unknown.
-  const unplaced = m => isReplay(m) && !(m.get("43") === "Y" && m.get("34"));
-
-  // Message indexes without copies, each late resend (43=Y) moved back to where it was first sent.
+  // list: message indexes without copies, each late resend (43=Y) moved back to where it was first sent; unknown: resends whose place cannot be told.
   function order(msgs, copyOf = repeats(msgs)) {
-    const live = new Map(), before = new Map(), moved = new Set(), out = [];
-    if (msgs.some(m => m.get("43") === "Y")) msgs.forEach((m, i) => {
-      if (copyOf[i] >= 0 || !m.get("34")) return;
-      const session = m.get("49") + "\x01" + m.get("56"), list = live.get(session) ?? [];
-      live.set(session, list);
-      if (m.get("43") !== "Y" || !list.length || !older(m, msgs[list.at(-1)])) { list.push(i); return; }
-      let lo = 0, hi = list.length - 1;
+    const sessions = new Map(), before = new Map(), moved = new Set(), unknown = new Set(), list = [];
+    if (msgs.some(isReplay)) msgs.forEach((m, i) => {
+      if (copyOf[i] >= 0) return;
+      const resent = m.get("43") === "Y";
+      if (isReplay(m) && !(resent && m.get("34"))) unknown.add(i);
+      if (!m.get("34")) return;
+      const key = m.get("49") + "\x01" + m.get("56"), session = sessions.get(key) ?? { live: [], run: 0 }, { live } = session;
+      sessions.set(key, session);
+      const last = msgs[live.at(-1)];
+      if (!resent || !last || !older(m, last)) {
+        if (resent && last && !timed(m) && lower(m, last)) { unknown.add(i); return; }
+        if (last && lower(m, last)) session.run = live.length; // 34 started again
+        live.push(i);
+        return;
+      }
+      let lo = timed(m) ? 0 : session.run, hi = live.length - 1;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
-        if (older(m, msgs[list[mid]])) hi = mid; else lo = mid + 1;
+        if (older(m, msgs[live[mid]])) hi = mid; else lo = mid + 1;
       }
-      const group = before.get(list[lo]) ?? [];
+      const group = before.get(live[lo]) ?? [];
       let k = group.length;
       while (k && older(m, msgs[group[k - 1]])) k--;
       group.splice(k, 0, i);
-      before.set(list[lo], group);
+      before.set(live[lo], group);
       moved.add(i);
     });
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0 || moved.has(i)) return;
-      for (const j of before.get(i) ?? []) out.push(j);
-      out.push(i);
+      for (const j of before.get(i) ?? []) list.push(j);
+      list.push(i);
     });
-    return out;
+    return { list, unknown };
   }
-  return { find, repeats, isReplay, unplaced, order };
+  return { find, repeats, isReplay, order };
 })();
 const FixLatency = (() => {
   const requests = new Set(["D", "F", "G", "s", "t", "u", "S", "Z", "AJ", "MA", "ME", "MC", "N01", "N03", "N05"]);
@@ -7327,7 +7338,7 @@ const FixSession = (() => {
     const fillRows = [], orderRows = [], replaced = new Map();
     const execKey = (m, tag) => JSON.stringify(["49", "56", "37", tag].map(t => m.get(t)));
     const correction = m => dict.dialect !== "venue" && m.type === "8" && ["G", "H"].includes(m.get("150"));
-    for (const i of FixCopies.order(msgs, repeats)) if (correction(msgs[i]) && msgs[i].get("19")) replaced.set(execKey(msgs[i], "19"), msgs[i]);
+    for (const i of FixCopies.order(msgs, repeats).list) if (correction(msgs[i]) && msgs[i].get("19")) replaced.set(execKey(msgs[i], "19"), msgs[i]);
     const current = m => (!m.get("17") || !replaced.has(execKey(m, "17"))) && (!correction(m) || !m.get("19") || replaced.get(execKey(m, "19")) === m);
     for (const i of vis) {
       const m = msgs[i];
@@ -7534,8 +7545,9 @@ const FixOrderRules = (() => {
   function check({ msgs, chain, dict, copyOf = FixCopies.repeats(msgs), off = [] }) {
     const venue = dict.dialect === "venue", server = venue && FixVenue.idOf(msgs);
     const disabled = new Set(off), issues = [], groups = new Map();
-    for (const i of FixCopies.order(msgs, copyOf)) {
-      const m = msgs[i], replay = FixCopies.isReplay(m), unplaced = FixCopies.unplaced(m);
+    const { list, unknown } = FixCopies.order(msgs, copyOf);
+    for (const i of list) {
+      const m = msgs[i], replay = FixCopies.isReplay(m), unplaced = unknown.has(i);
       const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
       if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) continue;
       const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
@@ -7590,7 +7602,7 @@ const FixOrderRules = (() => {
       if (fill && id && /^\d{8}$/.test(day)) {
         const key = day + id, prev = s.fills.get(key);
         if (prev !== undefined) {
-          if (FixCopies.unplaced(msgs[prev]) || body(msgs[prev]) === body(m)) continue;
+          if (unknown.has(prev) || body(msgs[prev]) === body(m)) continue;
           duplicate = true;
           warn("dup-exec", "17", { id, prev: prev + 1 });
         } else s.fills.set(key, i);
@@ -7643,7 +7655,8 @@ const FixOrders = (() => {
     }
     for (const p of latency.pairs) rtt.set(p.request, p.ms);
     for (const p of latency.waitPeer) wait.set(p.fill, p.ms);
-    for (const i of FixCopies.order(msgs, copyOf)) {
+    const { list, unknown } = FixCopies.order(msgs, copyOf);
+    for (const i of list) {
       const root = chain.root[i];
       if (!groups.has(root)) groups.set(root, []);
       groups.get(root).push(i);
@@ -7736,7 +7749,7 @@ const FixOrders = (() => {
           }
           corrected = true;
         }
-        if (FixCopies.unplaced(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported))) {
+        if (unknown.has(i) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported))) {
           if (fill && id && !fills.has(id)) fills.set(id, { qty: num(m.get("32")), px: num(m.get("31")) });
           continue;
         }

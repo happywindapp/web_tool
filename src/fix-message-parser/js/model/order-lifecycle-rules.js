@@ -20,8 +20,9 @@ const FixOrderRules = (() => {
   function check({ msgs, chain, dict, copyOf = FixCopies.repeats(msgs), off = [] }) {
     const venue = dict.dialect === "venue", server = venue && FixVenue.idOf(msgs);
     const disabled = new Set(off), issues = [], groups = new Map();
-    for (const i of FixCopies.order(msgs, copyOf)) {
-      const m = msgs[i], replay = FixCopies.isReplay(m), unplaced = FixCopies.unplaced(m);
+    const { list, unknown } = FixCopies.order(msgs, copyOf);
+    for (const i of list) {
+      const m = msgs[i], replay = FixCopies.isReplay(m), unplaced = unknown.has(i);
       const reject = m.type === "3" || m.type === "j", quote = venue && m.type === "AI";
       if (!reject && !quote && m.type !== "8" && !FixLatency.requests.has(m.type)) continue;
       const root = chain.root[i], cl = m.get("11"), exec = m.get("150"), ord = m.get("39");
@@ -76,7 +77,7 @@ const FixOrderRules = (() => {
       if (fill && id && /^\d{8}$/.test(day)) {
         const key = day + id, prev = s.fills.get(key);
         if (prev !== undefined) {
-          if (FixCopies.unplaced(msgs[prev]) || body(msgs[prev]) === body(m)) continue;
+          if (unknown.has(prev) || body(msgs[prev]) === body(m)) continue;
           duplicate = true;
           warn("dup-exec", "17", { id, prev: prev + 1 });
         } else s.fills.set(key, i);

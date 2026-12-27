@@ -132,7 +132,7 @@ lọc theo cột + khoảng giờ, từ điển riêng (CSV), chuỗi lệnh + c
 
 ### Kiểm vòng đời lệnh (`?demo=order-bad&mode=stats`)
 
-`FixOrderRules.check` duyệt từng chuỗi theo thứ tự log, bỏ bản lặp và bản gửi lại (`43=Y` hoặc `97=Y`) của message đã có. `FixCopies.order` xếp bản gửi lại `43=Y` không có bản gốc trong log về đúng chỗ của nó: trước message đầu tiên cùng phiên (`49→56`) có `34` lớn hơn và giờ gửi không cũ hơn `122` (thiếu `122` thì cùng ngày `52`, nên `34` bắt đầu lại không bị nhầm). Bảng lệnh, luật vòng đời và thanh tổng đều chạy trên thứ tự này, nên log mất ER rồi nhận lại cho kết quả như log đủ. Bản gửi lại không rõ vị trí (`97=Y` hoặc thiếu `34`) vẫn cập nhật trạng thái nhưng không tự gây cảnh báo. Mọi phát hiện ở mức `warn`.
+`FixOrderRules.check` duyệt từng chuỗi theo thứ tự log, bỏ bản lặp và bản gửi lại (`43=Y` hoặc `97=Y`) của message đã có. `FixCopies.order` xếp bản gửi lại `43=Y` không có bản gốc trong log về đúng chỗ của nó trong phiên `49→56`. `122` chỉ được tin khi sớm hơn `52` (có engine chép giờ gửi lại vào `122`), khi đó xếp theo giờ. Không có `122` tin được thì xếp theo `34` trong cùng ngày và cùng lượt đánh số, vì `34` có thể bắt đầu lại giữa ngày. Bảng lệnh, luật vòng đời và thanh tổng đều chạy trên thứ tự này, nên log mất ER rồi nhận lại cho kết quả như log đủ. Bản gửi lại không rõ vị trí (`97=Y`, thiếu `34`, hoặc thiếu `122` mà sang ngày khác) không làm lùi trạng thái lệnh và không tự gây cảnh báo. Mọi phát hiện ở mức `warn`.
 
 | Luật | Điều kiện |
 |---|---|

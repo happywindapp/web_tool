@@ -17,7 +17,8 @@ const FixOrders = (() => {
     }
     for (const p of latency.pairs) rtt.set(p.request, p.ms);
     for (const p of latency.waitPeer) wait.set(p.fill, p.ms);
-    for (const i of FixCopies.order(msgs, copyOf)) {
+    const { list, unknown } = FixCopies.order(msgs, copyOf);
+    for (const i of list) {
       const root = chain.root[i];
       if (!groups.has(root)) groups.set(root, []);
       groups.get(root).push(i);
@@ -110,7 +111,7 @@ const FixOrders = (() => {
           }
           corrected = true;
         }
-        if (FixCopies.unplaced(m) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported))) {
+        if (unknown.has(i) && !correction && (dead.has(row.status) || row.status === "filled" || (!venue && cum !== null && cum < reported))) {
           if (fill && id && !fills.has(id)) fills.set(id, { qty: num(m.get("32")), px: num(m.get("31")) });
           continue;
         }

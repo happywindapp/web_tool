@@ -24,41 +24,52 @@ const FixCopies = (() => {
       return -1;
     });
   }
-  // m (43=Y) was first sent before x, same session; the time check tells an old message from a sequence reset.
+  const sent = (m, tag = "52") => (m.get(tag) || "").slice(0, 17), lower = (m, x) => Number(m.get("34")) < Number(x.get("34"));
+  // Some engines copy the resend time into 122, so it only counts when earlier than 52.
+  const timed = m => m.get("43") === "Y" && !!m.get("122") && sent(m, "122") < sent(m);
+
+  // m (43=Y) was first sent before x, same session. Without a usable 122 only 34 within the day can tell.
   function older(m, x) {
-    const sent = y => y.get("122") || y.get("52") || "", n = m.get("122") ? 17 : 8, a = sent(m).slice(0, n), b = sent(x).slice(0, n);
-    return Number(m.get("34")) < Number(x.get("34")) && (n === 17 ? a <= b : a === b);
+    const time = sent(x, timed(x) ? "122" : "52");
+    if (!timed(m)) return lower(m, x) && sent(m).slice(0, 8) === time.slice(0, 8);
+    return sent(m, "122") < time || (sent(m, "122") === time && lower(m, x));
   }
 
-  // A resend whose original position is unknown.
-  const unplaced = m => isReplay(m) && !(m.get("43") === "Y" && m.get("34"));
-
-  // Message indexes without copies, each late resend (43=Y) moved back to where it was first sent.
+  // list: message indexes without copies, each late resend (43=Y) moved back to where it was first sent; unknown: resends whose place cannot be told.
   function order(msgs, copyOf = repeats(msgs)) {
-    const live = new Map(), before = new Map(), moved = new Set(), out = [];
-    if (msgs.some(m => m.get("43") === "Y")) msgs.forEach((m, i) => {
-      if (copyOf[i] >= 0 || !m.get("34")) return;
-      const session = m.get("49") + "\x01" + m.get("56"), list = live.get(session) ?? [];
-      live.set(session, list);
-      if (m.get("43") !== "Y" || !list.length || !older(m, msgs[list.at(-1)])) { list.push(i); return; }
-      let lo = 0, hi = list.length - 1;
+    const sessions = new Map(), before = new Map(), moved = new Set(), unknown = new Set(), list = [];
+    if (msgs.some(isReplay)) msgs.forEach((m, i) => {
+      if (copyOf[i] >= 0) return;
+      const resent = m.get("43") === "Y";
+      if (isReplay(m) && !(resent && m.get("34"))) unknown.add(i);
+      if (!m.get("34")) return;
+      const key = m.get("49") + "\x01" + m.get("56"), session = sessions.get(key) ?? { live: [], run: 0 }, { live } = session;
+      sessions.set(key, session);
+      const last = msgs[live.at(-1)];
+      if (!resent || !last || !older(m, last)) {
+        if (resent && last && !timed(m) && lower(m, last)) { unknown.add(i); return; }
+        if (last && lower(m, last)) session.run = live.length; // 34 started again
+        live.push(i);
+        return;
+      }
+      let lo = timed(m) ? 0 : session.run, hi = live.length - 1;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
-        if (older(m, msgs[list[mid]])) hi = mid; else lo = mid + 1;
+        if (older(m, msgs[live[mid]])) hi = mid; else lo = mid + 1;
       }
-      const group = before.get(list[lo]) ?? [];
+      const group = before.get(live[lo]) ?? [];
       let k = group.length;
       while (k && older(m, msgs[group[k - 1]])) k--;
       group.splice(k, 0, i);
-      before.set(list[lo], group);
+      before.set(live[lo], group);
       moved.add(i);
     });
     msgs.forEach((m, i) => {
       if (copyOf[i] >= 0 || moved.has(i)) return;
-      for (const j of before.get(i) ?? []) out.push(j);
-      out.push(i);
+      for (const j of before.get(i) ?? []) list.push(j);
+      list.push(i);
     });
-    return out;
+    return { list, unknown };
   }
-  return { find, repeats, isReplay, unplaced, order };
+  return { find, repeats, isReplay, order };
 })();

@@ -20,19 +20,20 @@ function read(lines, venue) {
   return { rows: Array.from(rows).sort(), rules: Array.from(rules).sort(), totals: [t.mode, t.count, t.buyQty, t.buyVal, t.sellQty, t.sellVal].join(" ; ") };
 }
 
-const resend = (line, after, bare) => {
+// original: tag 122 as the standard says; copied: the engine puts the resend time there; missing: no 122.
+const resend = (line, after, tag122 = "original") => {
   const time = l => /\|52=([^|]+)/.exec(l)[1];
-  return line.replace(/\|52=[^|]+/, "|43=Y" + (bare ? "" : "|122=" + time(line)) + "|52=" + time(after));
+  return line.replace(/\|52=[^|]+/, "|43=Y" + (tag122 === "missing" ? "" : "|122=" + time(tag122 === "copied" ? after : line)) + "|52=" + time(after));
 };
 
-function damage(log, inbound, mode) {
+function damage(log, inbound, mode, tag122 = pick(["original", "copied", "missing"])) {
   if (mode === "repeat") return log.flatMap(l => rnd(3) ? [l] : [l, l]);
-  if (mode === "resend all") return [...log, ...log.slice(rnd(log.length)).filter(inbound).map(l => resend(l, log.at(-1)))];
+  if (mode === "resend all") return [...log, ...log.slice(rnd(log.length)).filter(inbound).map(l => resend(l, log.at(-1), tag122))];
   const ers = Array.from(log.keys()).filter(i => inbound(log[i]));
   if (ers.length < 2) return log;
   const from = rnd(ers.length - 1), lost = ers.slice(from, from + 1 + rnd(Math.min(3, ers.length - 1 - from)));
-  const back = pick(ers.slice(from + lost.length)), bare = !rnd(4);
-  return log.flatMap((l, i) => lost.includes(i) ? [] : i === back ? [l, ...lost.map(j => resend(log[j], l, bare))] : [l]);
+  const back = pick(ers.slice(from + lost.length));
+  return log.flatMap((l, i) => lost.includes(i) ? [] : i === back ? [l, ...lost.map(j => resend(log[j], l, tag122))] : [l]);
 }
 
 function orders(defects) {
@@ -88,6 +89,22 @@ for (const defects of [false, true]) {
     }
   });
 }
+
+test("34 starts again during the day, or the log spans two days: 122 still finds the place", () => {
+  seed = 5;
+  for (let n = 0; n < 600; n++) {
+    const from = {}, whole = orders(false), cut = 2 + rnd(whole.length - 2);
+    const log = whole.map((l, i) => {
+      if (i < cut) return l;
+      if (n % 2) return l.replace("|52=20261028", "|52=20261029");
+      const sender = /\|49=(.)/.exec(l)[1], seq = +/\|34=(\d+)/.exec(l)[1];
+      from[sender] ??= seq - 1;
+      return l.replace(/\|34=\d+/, "|34=" + (seq - from[sender]));
+    });
+    const damaged = damage(log, l => l.includes("|49=X|"), "lost", "original");
+    assert.deepEqual(read(damaged), read(log), damaged.join("\n"));
+  }
+});
 
 for (const key of ["bcgd", "bcgd-day", "ttdt"]) {
   test("Server Sàn, sample " + key + " with lost and repeated messages", () => {

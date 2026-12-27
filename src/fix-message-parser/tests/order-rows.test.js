@@ -156,6 +156,24 @@ test("Server Sàn: a fill resent after the amend approval still fills the order,
   assert.deepEqual(view(place, fill(at(1)), amend, wait(late(3))), intact);
 });
 
+test("A wrong or missing 122 never rolls an order back, and 34 restarting keeps resends in their own run", () => {
+  const er = (seq, time, id, status, cum, more = "") => "35=8|34=" + seq + "|49=X|56=B|" + more + "52=20261028-" + time + "|11=X|37=O|17=" + id + "|150=" + (cum ? "F" : "0") + "|39=" + status + "|14=" + cum + "|151=" + (1000 - cum) + "|" + (cum ? "32=" + (cum === 1000 ? 600 : 200) + "|31=10|" : "") + "54=1|";
+  const order = "35=D|34=1|49=B|56=X|52=20261028-02:00:00|11=X|38=1000|54=1|";
+  const view = (...log) => { const d = input([order, ...log].join("\n")), r = FixOrders.build(d)[0]; return [r.status, r.cumQty, r.leavesQty, FixOrderRules.check(d).length]; };
+  const day = "20261028-", ack = more => er(1, "02:00:09", "E1", 0, 0, "43=Y|" + more);
+  const done = [er(2, "02:00:02", "E2", 1, 200), er(3, "02:00:03", "E3", 1, 400), er(4, "02:00:04", "E4", 2, 1000)];
+  for (const more of ["122=" + day + "02:00:09|", "122=" + day + "02:00:10|", "", "122=" + day + "02:00:01|"]) assert.deepEqual(view(...done, ack(more)), ["filled", 1000, 0, 0], more);
+  const nextDay = ack("").replace(day, "20261029-");
+  assert.deepEqual(view(...done, nextDay), ["filled", 1000, 0, 0]);
+  const before = [er(7, "02:00:01", "E1", 0, 0), er(8, "02:00:02", "E2", 1, 200)], after = [er(1, "02:01:01", "E3", 1, 400), er(3, "02:01:03", "E4", 2, 1000)];
+  const lost = more => "35=8|34=2|49=X|56=B|43=Y|" + more + "52=20261028-02:01:04|11=X|37=O|17=E5|150=I|39=1|14=400|151=600|54=1|";
+  for (const more of ["", "122=" + day + "02:01:04|", "122=" + day + "02:01:02|"]) {
+    assert.deepEqual(view(...before, ...after, lost(more)), ["filled", 1000, 0, 0], more);
+    const { msgs } = input([...before, ...after, lost(more)].join("\n"));
+    assert.deepEqual(Array.from(run("FixCopies").order(msgs).list, i => msgs[i].get("17")), ["E1", "E2", "E3", "E5", "E4"], more);
+  }
+});
+
 test("Resent messages (43/97=Y) never count twice or roll an order back", () => {
   const order = "35=D|34=1|11=X|38=300|54=1|", amend = "35=G|34=2|11=Y|41=X|38=300|54=1|";
   const er = (seq, id, cum, more = "") => "35=8|34=" + seq + "|" + more + "11=X|17=" + id + "|150=F|39=1|32=100|31=10|14=" + cum + "|54=1|";
