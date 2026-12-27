@@ -40,9 +40,8 @@
   <button id="btnSave" title="Lưu sơ đồ + cấu hình với một cái tên, trong trình duyệt này (tách khỏi lịch sử tự động)">💾 Lưu sơ đồ</button>
   <select id="savedSel" title="Mở lại một sơ đồ đã lưu trong trình duyệt này"></select>
   <button id="btnDelSaved" title="Xoá sơ đồ đang mở khỏi danh sách đã lưu" hidden>🗑</button>
-  <label class="chk" title="Giao diện sáng / tối">Giao diện <select id="uiTheme"><option value="auto">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
   <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
-  <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+  <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="uiTheme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
   <nav class="seg wb-nav" aria-label="Loại sơ đồ">
     <button data-engine="mermaid" title="Flowchart, sequence, ER, Gantt… — chạy offline">Mermaid</button>
     <button data-engine="plantuml" title="UML đầy đủ, C4 — chạy offline">PlantUML</button>

@@ -2,7 +2,7 @@
 I18n.add({
   "Thêm thao tác": "More actions",
   "Giao diện": "Appearance",
-  "Giao diện sáng / tối": "Light / dark theme",
+  "Đổi giao diện sáng/tối": "Toggle light/dark theme",
   "Tự động": "Auto",
   "Sáng": "Light",
   "Tối": "Dark",

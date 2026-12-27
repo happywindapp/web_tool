@@ -69,6 +69,7 @@
     .author { flex-wrap:nowrap; justify-content:space-between; gap:8px; padding:2px 12px 4px; font-size:calc(11px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; }
     .author span { display:none; }
   }
+  @media (max-width: 359px) { body:not(.more-open) .lang-switch button:not([data-lang]) { display:none; } }
   @media (max-width: 640px) and (prefers-reduced-motion: no-preference) { .pane-scroller { scroll-behavior:smooth; } }
   /* Phone landscape is too short for a fixed shell: the page scrolls and the work area keeps a usable height. */
   @media (max-height: 500px) and (pointer: coarse) {

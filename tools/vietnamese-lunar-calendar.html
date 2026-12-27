@@ -22,7 +22,7 @@
   body { margin:0; height:100vh; height:100dvh; display:grid; grid-template-rows:auto 1fr auto; background:var(--bg); color:var(--ink);
          font:calc(14px * var(--ui-k, 1))/1.45 "Segoe UI", Arial, sans-serif; }
   body.drop { outline:3px dashed var(--acc); outline-offset:-6px; }
-  header.top { position:relative; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 112px 8px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header.top { position:relative; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 150px 8px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
   header.top h1 { font-size:calc(16px * var(--ui-k, 1)); margin:0 8px 0 0; }
   .seg { display:inline-flex; flex-wrap:wrap; gap:4px; }
   .seg button.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
@@ -74,7 +74,7 @@
   header.top { background:#164e63; border-bottom:0; color:var(--ink); color-scheme:dark;
                --ink:#ecfeff; --muted:#a5d8e6; --btn:#1f6b85; --line:#4b93aa; --good:#86efac; --bad:#fecaca; --warn:#fde68a; }
   .lang-switch .gc-views { align-self:center; margin-right:4px; font-size:calc(12px * var(--ui-k, 1)); font-weight:600; color:var(--ink); opacity:.85; white-space:nowrap; }
-  @media (min-width:641px) { header.top:has(.gc-views:not([hidden])) { padding-right:200px; } }
+  @media (min-width:641px) { header.top:has(.gc-views:not([hidden])) { padding-right:212px; } }
   .wb-nav { flex:0 0 100%; gap:2px; margin-bottom:-8px; }
   .wb-nav button { padding:6px 14px; border:0; border-radius:6px 6px 0 0; background:transparent; }
   .wb-nav button:hover { background:var(--btn); }
@@ -565,6 +565,7 @@ dialog.tool-dialog::backdrop { background:rgba(15, 23, 42, .55); }
     .author { flex-wrap:nowrap; justify-content:space-between; gap:8px; padding:2px 12px 4px; font-size:calc(11px * var(--ui-k, 1)); white-space:nowrap; overflow:hidden; }
     .author span { display:none; }
   }
+  @media (max-width: 359px) { body:not(.more-open) .lang-switch button:not([data-lang]) { display:none; } }
   @media (max-width: 640px) and (prefers-reduced-motion: no-preference) { .pane-scroller { scroll-behavior:smooth; } }
   /* Phone landscape is too short for a fixed shell: the page scrolls and the work area keeps a usable height. */
   @media (max-height: 500px) and (pointer: coarse) {
@@ -605,11 +606,9 @@ dialog.tool-dialog::backdrop { background:rgba(15, 23, 42, .55); }
   <h1>Lịch vạn niên</h1>
   <button class="more-toggle" title="Thêm thao tác" aria-expanded="false">⋯</button>
   <button id="share" title="Chép link mở đúng ngày / lá số đang xem (dữ liệu nằm sau dấu #, không gửi lên máy chủ)">🔗 Chia sẻ link</button>
-  <label class="chk" title="Giao diện sáng / tối">Giao diện
-    <select id="theme"><option value="auto">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
   <label class="chk ui-size-label" title="Cỡ chữ và icon của giao diện — dùng chung mọi tool">Cỡ <select class="ui-size-pick"><option value="small">Nhỏ</option><option value="medium">Vừa</option><option value="large">Lớn</option></select></label>
   <span id="note" class="muted"></span>
-  <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
+  <span class="seg lang-switch" title="Ngôn ngữ"><span class="gc-views" title="Lượt truy cập (GoatCounter, cập nhật mỗi ~10 phút)" hidden></span><button type="button" id="theme" title="Đổi giao diện sáng/tối"></button><button data-lang="vi">VI</button><button data-lang="en">EN</button></span>
   <nav class="seg wb-nav" id="tabs"><button data-tab="cal">📅 Lịch</button><button data-tab="horo">🔮 Tử vi</button><button data-tab="sim">📱 SIM phong thủy</button></nav>
 </header>
 <div class="toolbar" id="calBar">
@@ -4715,7 +4714,7 @@ const HistoryVietnam = (() => {
 I18n.add({
   "Thêm thao tác": "More actions",
   "Giao diện": "Appearance",
-  "Giao diện sáng / tối": "Light / dark theme",
+  "Đổi giao diện sáng/tối": "Toggle light/dark theme",
   "Tự động": "Auto",
   "Sáng": "Light",
   "Tối": "Dark",
@@ -4842,17 +4841,24 @@ const Store = (() => {
   const del = k => { try { localStorage.removeItem(P + k); } catch { /* storage blocked */ } };
   return { get, set, del };
 })();
-// UI theme: auto (follows the OS) / light / dark, remembered per tool; colours come from the :root[data-theme] overrides in the tool's CSS.
+// UI theme: one ☀/☾ button flips light ↔ dark, remembered per tool; "auto" (follows the OS) until the first click. Colours come from the :root[data-theme] overrides in the tool's CSS.
 const ThemePicker = (() => {
-  const apply = v => { if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
+  const known = v => v === "light" || v === "dark" ? v : "auto";
+  const apply = v => { if (known(v) !== "auto") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
   // Nothing chosen in the tool yet ⇒ the choice made on the home page.
-  const home = () => { try { const v = localStorage.getItem("web_tool.theme"); return v === "light" || v === "dark" ? v : "auto"; } catch { return "auto"; } };
-  // store: the tool's prefixed localStorage wrapper ({ get, set }).
-  function bind(select, store) {
-    const v = store.get("theme", home());
-    select.value = v === "light" || v === "dark" ? v : "auto";
-    apply(select.value);
-    select.addEventListener("change", () => { apply(select.value); store.set("theme", select.value); });
+  const home = () => { try { return known(localStorage.getItem("web_tool.theme")); } catch { return "auto"; } };
+  // store: the tool's prefixed localStorage wrapper ({ get, set }). button.value holds auto / light / dark; set it and fire "change" to switch from code.
+  function bind(button, store) {
+    const os = matchMedia("(prefers-color-scheme: dark)");
+    const dark = () => button.value === "auto" ? os.matches : button.value === "dark";
+    const paint = () => { button.textContent = dark() ? "☀" : "☾"; button.setAttribute("aria-label", T("Đổi giao diện sáng/tối")); };
+    button.value = known(store.get("theme", home()));
+    apply(button.value);
+    paint();
+    button.addEventListener("change", () => { apply(button.value); store.set("theme", button.value); paint(); });
+    button.addEventListener("click", () => { button.value = dark() ? "light" : "dark"; button.dispatchEvent(new Event("change")); });
+    os.addEventListener("change", paint);
+    I18n.onChange(paint);
   }
   return { bind, apply };
 })();
