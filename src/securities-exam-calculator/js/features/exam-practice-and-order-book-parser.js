@@ -18,11 +18,13 @@ const ExamHelper = (() => {
     return Number(raw.toFixed(Math.max(1, decimalsOf(base))));
   }
 
-  // Generate a fresh valid input set (±20% on numeric fields) that passes Calc.run without errors.
-  function generatePractice(spec, rng = Math.random) {
+  // Generate a fresh valid input set (±20% on numeric fields) that passes Calc.run without errors, preserving selected variants from base.
+  function generatePractice(spec, rng = Math.random, base = null) {
     const defs = Calc.defaults(spec);
+    const keep = base && typeof base === "object" ? base : defs;
+    const sels = Object.fromEntries(spec.fields.filter(f => f.type === "sel" && f.k in keep).map(f => [f.k, keep[f.k]]));
     for (let attempt = 0; attempt < 10; attempt++) {
-      const vals = { ...defs };
+      const vals = { ...defs, ...sels };
       for (const f of spec.fields) {
         if (f.type === "sel" || f.type === "date" || !fieldVisible(spec, f, vals)) continue;
         if (f.type === "list") {
@@ -38,7 +40,8 @@ const ExamHelper = (() => {
       const res = Calc.run(spec, vals);
       if (!res.errors.length && res.results && res.results.length) return { vals, res, varied: true };
     }
-    return { vals: defs, res: Calc.run(spec, defs), varied: false };
+    const fallback = base && typeof base === "object" ? { ...defs, ...base } : defs;
+    return { vals: fallback, res: Calc.run(spec, fallback), varied: false };
   }
 
   function numericResults(res) {

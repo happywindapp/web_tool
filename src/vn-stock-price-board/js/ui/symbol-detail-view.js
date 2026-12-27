@@ -10,7 +10,7 @@ const DetailView = (() => {
     const p = v => Fmt.priceOf(q, v) || "—", tone = v => QuoteModel.tone(v, q);
     const out = [...(q.bond ? [] : [stat("Trần", p(q.ceil), "ceil"), stat("Sàn", p(q.floor), "floor")]), stat("Tham chiếu", p(q.ref), "ref"),
       stat("Mở cửa", p(q.open), tone(q.open)), stat("Cao", p(q.high), tone(q.high)), stat("Thấp", p(q.low), tone(q.low)),
-      stat("Trung bình", p(q.avg), tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
+      stat("Trung bình", Fmt.price(q.avg) || "—", tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
       stat("NN mua", Fmt.vol(q.fBuy, unit) || "0"), stat("NN bán", Fmt.vol(q.fSell, unit) || "0"), stat("Room NN", Fmt.big(q.room) || "—")];
     if (q.cw) {
       out.push(stat("CK cơ sở", q.cw.underlying || "—"), stat("Giá thực hiện", q.cw.strike ? Fmt.en(q.cw.strike, 2) : "—"),

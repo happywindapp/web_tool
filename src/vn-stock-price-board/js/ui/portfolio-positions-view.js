@@ -6,7 +6,7 @@ const Portfolio = (() => {
   let allocMode = Prefs.get("posAlloc", "sym") === "sec" ? "sec" : "sym";
   const e = s => Dom.esc(s ?? "");
   const FAIL = {
-    invalid: "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0.",
+    invalid: "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0.",
     trades: "{s} đã có lệnh mua/bán trong sổ giao dịch — hãy sửa từng lệnh trong mục Sổ lệnh.",
     oversell: "Không lưu được: sổ của {s} sẽ có lệnh bán nhiều hơn số đang giữ.",
     full: "Sổ giao dịch đã đầy (tối đa 5.000 dòng).",
@@ -150,7 +150,7 @@ const Portfolio = (() => {
       if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); return; }
       if (act === "save") {
         const qty = +$("posQty").value, cost = +$("posCost").value;
-        if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0."); return; }
+        if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0."); return; }
         const code = set(sym, qty, cost);
         if (code === "trades") PortfolioDlg.open({ view: "ledger", sym });
         if (code) sayFail(code, sym); else Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });

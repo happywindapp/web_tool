@@ -19,6 +19,7 @@ const BoardCols = (() => {
   // Futures and bond volumes are single contracts / bonds, never shown ×10.
   const un = (q, o) => QuoteModel.lotOf(q) === 1 ? "" : o.unit;
   const V = (q, v, p, o) => ({ t: Fmt.vol(v, un(q, o)), c: tone(p, q) });
+  const bn = (q, v) => v > 0 ? Fmt.en(v, v >= 100 ? 0 : q.bond && v < 1 ? 3 : 1) : "";
   const book = (side, i, g) => [
     { k: `${side}${i + 1}p`, g, h: "Giá {n}", n: i + 1, cls: i ? "lv23" : "", f: q => P(q, q[side === "b" ? "bids" : "asks"][i].p) },
     { k: `${side}${i + 1}v`, g, h: "KL {n}", n: i + 1, cls: i ? "lv23" : "", f: (q, o) => { const l = q[side === "b" ? "bids" : "asks"][i]; return V(q, l.v, l.p, o); } },
@@ -36,8 +37,9 @@ const BoardCols = (() => {
     { k: "pct", g: "Khớp lệnh", h: "%", sort: "pct", cls: "mt", f: q => ({ t: Fmt.pct(q, q.pct), c: tone(q.last, q) }) },
     ...book("a", 0, "Bên bán"), ...book("a", 1, "Bên bán"), ...book("a", 2, "Bên bán"),
     { k: "totVol", h: "Tổng KL", sort: "totVol", f: (q, o) => ({ t: Fmt.vol(q.totVol, un(q, o)), c: "" }) },
-    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : q.bond && q.val < 1 ? 3 : 1) : "", c: "" }) },
-    // Bond tab only (opt "bond"): coupon, rate type, current yield, maturity, years left, issuer (BondInfo.decorate).
+    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: bn(q, q.val), c: "" }) },
+    // Bond tab only (opt "bond"): put-through value (PtView.decorateBonds), coupon, rate type, current yield, maturity, years left, issuer (BondInfo.decorate).
+    { k: "bdPt", h: "Thoả thuận (tỷ)", sort: "ptVal", cls: "bd-pt", opt: "bond", f: q => ({ t: bn(q, q.ptVal), c: "" }) },
     { k: "bdRate", g: "Trái phiếu", h: "Lãi suất", sort: "bdRate", opt: "bond", f: q => ({ t: q.bond?.terms?.coupon ? Fmt.en(q.bond.terms.coupon, 2) + "%" : "", c: "" }) },
     { k: "bdKind", g: "Trái phiếu", h: "Loại lãi", opt: "bond", f: q => { const t = q.bond?.terms; return { t: t?.convert ? T("Chuyển đổi") : t?.kind === "fixed" ? T("Cố định") : t?.kind === "float" ? T("Thả nổi") : "", c: "" }; } },
     { k: "bdYield", g: "Trái phiếu", h: "LS/giá", sort: "bdYield", opt: "bond", f: q => ({ t: q.bondCalc?.curYield ? Fmt.en(q.bondCalc.curYield, 2) + "%" : "", c: "" }) },
@@ -46,7 +48,8 @@ const BoardCols = (() => {
     { k: "bdIssuer", g: "Trái phiếu", h: "TCPH", cls: "bd-is", opt: "bond", f: q => ({ t: BondMath.shortIssuer(q.bond?.terms?.issuer || ""), c: "" }) },
     { k: "high", g: "Giá", h: "Cao", opt: "hl", f: q => P(q, q.high) },
     { k: "low", g: "Giá", h: "Thấp", opt: "hl", f: q => P(q, q.low) },
-    { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => P(q, q.avg) },
+    // The feed rounds the average to 2 decimals, bonds included.
+    { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => ({ t: Fmt.price(q.avg), c: tone(q.avg, q) }) },
     { k: "fBuy", g: "ĐTNN", h: "Mua", sort: "fBuy", opt: "fr", f: (q, o) => ({ t: Fmt.vol(q.fBuy, un(q, o)), c: "" }) },
     { k: "fSell", g: "ĐTNN", h: "Bán", sort: "fSell", opt: "fr", f: (q, o) => ({ t: Fmt.vol(q.fSell, un(q, o)), c: "" }) },
     { k: "fNet", g: "ĐTNN", h: "Ròng", sort: "fNet", opt: "fr", f: (q, o) => {

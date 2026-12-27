@@ -14,6 +14,12 @@
   .wb-nav select option { background:#164e63; color:#ecfeff; }
   .wb-nav select.on { background:var(--tb); color:var(--tb-ink); font-weight:600; }
   .wb-nav #sectorTabs { width:8.5em; }
+  /* The header keeps room for the language switch on the first row only: the tab row runs under it. */
+  @media (min-width: 641px) {
+    header.top .wb-nav { --under:134px; flex-basis:calc(100% + var(--under)); margin-right:calc(-1 * var(--under)); }
+    header.top:has(.gc-views:not([hidden])) .wb-nav { --under:196px; }
+  }
+  @media (min-width: 641px) and (max-width: 1400px) { header.top .wb-nav button { padding-inline:8px; } }
   .badge { font-size:calc(11px * var(--ui-k, 1)); padding:1px 7px; border:1px solid var(--line); border-radius:999px; color:var(--muted); white-space:nowrap; }
   .badge.live { color:var(--good); border-color:var(--good); }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }

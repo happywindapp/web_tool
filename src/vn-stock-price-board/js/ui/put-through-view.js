@@ -3,7 +3,7 @@ const PtView = (() => {
   const MINS = [0, 1, 10, 50, 100], BACK = 20, days = new Map(), listeners = [], RETRY = 60e3;
   let min = MINS.includes(Prefs.get("ptMin")) ? Prefs.get("ptMin") : 0, date = "", openSym = "", detailOpen = false;
   const e = s => Dom.esc(s ?? ""), dmy = TradeInput.dmy, changed = () => listeners.forEach(f => f());
-  const bn = v => Fmt.en(v / 1e9, v >= 1e11 ? 0 : v >= 1e9 ? 1 : 2), share = (a, b) => !(b > 0) ? "–" : a / b >= 10 ? Fmt.en(a / b, 1) + "×" : Fmt.en(a / b * 100, 1) + "%";
+  const bn = (v, small = 2) => Fmt.en(v / 1e9, v >= 1e11 ? 0 : v >= 1e9 ? 1 : small), share = (a, b) => !(b > 0) ? "–" : a / b >= 10 ? Fmt.en(a / b, 1) + "×" : Fmt.en(a / b * 100, 1) + "%";
 
   // date "" = the latest session trade by trade; another day = totals per ticker from VNDirect.
   function load() {
@@ -24,11 +24,12 @@ const PtView = (() => {
     if (!q?.ref || !p) return "<td>–</td>";
     return `<td class="${QuoteModel.tone(p, q)}">${Fmt.signed((p / q.ref - 1) * 100)}%</td>`;
   }
+  const listOf = sym => WatchParse.isBond(sym) ? PtStore.bonds() : PtStore.all();
   function deals(sym, q) {
-    const list = (PtStore.all() || []).filter(t => t.sym === sym).sort((a, b) => a.time < b.time ? 1 : -1);
-    const head = ["Giờ", "Giá", "So với TC", "KL (CP)", "GT (tỷ)"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const bond = WatchParse.isBond(sym), list = (listOf(sym) || []).filter(t => t.sym === sym).sort((a, b) => a.time < b.time ? 1 : -1);
+    const head = ["Giờ", "Giá", "So với TC", bond ? "KL" : "KL (CP)", "GT (tỷ)"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<table class="dtable num"><thead><tr>${head}</tr></thead><tbody>`
-      + list.map(t => `<tr><td>${e(t.time)}</td><td>${Fmt.price(t.price)}</td>${diff(t.price, q)}<td>${Fmt.en(t.vol)}</td><td>${bn(t.val)}</td></tr>`).join("") + "</tbody></table>";
+      + list.map(t => `<tr><td>${e(t.time)}</td><td>${Fmt.priceFor(sym, t.price)}</td>${diff(t.price, q)}<td>${Fmt.en(t.vol)}</td><td>${bn(t.val, bond ? 3 : 2)}</td></tr>`).join("") + "</tbody></table>";
   }
 
   function row(x, qm) {
@@ -51,22 +52,29 @@ const PtView = (() => {
     const head = ["Mã", "GT (tỷ)", "KL (CP)", "Giá TB", "So với TC", "So với khớp lệnh", ...(date ? [] : ["Số lệnh"])];
     return bar + warn + `<div class="dsec"><b>${e(T("Thoả thuận {v} tỷ · {n} mã", { v: bn(r.tot), n: r.list.length }))}</b>${date ? "" : ` <span class="muted">${e(T("{n} lệnh", { n: Fmt.en(r.n) }))}</span>`}</div>`
       + `<div class="fscroll"><table class="dtable num pt-table"><thead><tr>${head.map(h => `<th>${e(T(h))}</th>`).join("")}</tr></thead><tbody>${r.list.map(x => row(x, qm)).join("")}</tbody></table></div>`
-      + `<p class="muted pad">${e(T("Cổ phiếu, ETF và chứng quyền; không gồm trái phiếu, phái sinh. So với TC = giá thoả thuận bình quân so với giá tham chiếu cùng phiên. So với khớp lệnh = GT thoả thuận / GT khớp lệnh của mã. Nguồn: {s}.", { s: date ? "VNDirect" : "VPS" }))}</p>`;
+      + `<p class="muted pad">${e(T("Cổ phiếu, ETF và chứng quyền; không gồm phái sinh; trái phiếu xem ở tab Trái phiếu. So với TC = giá thoả thuận bình quân so với giá tham chiếu cùng phiên. So với khớp lệnh = GT thoả thuận / GT khớp lệnh của mã. Nguồn: {s}.", { s: date ? "VNDirect" : "VPS" }))}</p>`;
   }
 
-  // Detail tab: d = { days } (60 sessions from VNDirect, null when that load failed).
+  // Sets q.ptVal (bn VND put through in the session of the shared list); null while the list is unknown.
+  function decorateBonds(quotes) {
+    PtStore.load();
+    const all = PtStore.bonds(), sums = new Map(all && PutThrough.sum(all).map(x => [x.sym, x.val / 1e9]));
+    for (const q of quotes) if (q.bond) q.ptVal = all ? sums.get(q.sym) || 0 : null;
+  }
+
+  // Detail tab: d = { days } (60 sessions from VNDirect, null when that load failed; bonds have no history there).
   function symbolHtml(sym, d, q) {
     if (d.off) return "";
-    const all = PtStore.all(), x = all && PutThrough.sum(all.filter(t => t.sym === sym))[0], ses = PtStore.session();
+    const bond = WatchParse.isBond(sym), all = listOf(sym), x = all && PutThrough.sum(all.filter(t => t.sym === sym))[0], ses = PtStore.session();
     const hist = (d.days || []).map(PutThrough.day).filter(r => r && !(x && r.date === ses)).sort((a, b) => a.date < b.date ? -1 : 1);
     if (x && hist.length) hist.push({ ...x, date: ses, matched: (q?.val || 0) * 1e9 });
-    const title = !all ? (PtStore.failed() ? T("không tải được") : T("Đang tải…")) : x ? T("{v} tỷ · {q} CP · {n} lệnh", { v: bn(x.val), q: Fmt.en(x.vol), n: x.n }) : T("không có");
+    const title = !all ? (PtStore.failed() ? T("không tải được") : T("Đang tải…")) : x ? T(bond ? "{v} tỷ · {q} trái phiếu · {n} lệnh" : "{v} tỷ · {q} CP · {n} lệnh", { v: bn(x.val, bond ? 3 : 2), q: Fmt.en(x.vol), n: x.n }) : T("không có");
     const tot = hist.reduce((s, r) => ({ v: s.v + r.val, m: s.m + r.matched, n: s.n + (r.val > 0) }), { v: 0, m: 0, n: 0 });
-    const chart = !d.days ? `<p class="bad pad">${e(T("Không tải được lịch sử thoả thuận từ VNDirect."))}</p>` : !tot.n ? `<p class="muted pad">${e(T("{n} phiên gần đây không có thoả thuận.", { n: hist.length }))}</p>`
+    const chart = bond ? "" : !d.days ? `<p class="bad pad">${e(T("Không tải được lịch sử thoả thuận từ VNDirect."))}</p>` : !tot.n ? `<p class="muted pad">${e(T("{n} phiên gần đây không có thoả thuận.", { n: hist.length }))}</p>`
       : `<p class="muted pad">${e(T("GT thoả thuận {n} phiên (tỷ đồng): tổng {v} tỷ, {k} phiên có thoả thuận, bằng {p} khớp lệnh.", { n: hist.length, v: bn(tot.v), k: tot.n, p: share(tot.v, tot.m) }))}</p>`
         + VSvg.bars(hist.map((r, i) => (hist.length - 1 - i) % 12 ? "" : `${r.date.slice(8, 10)}/${r.date.slice(5, 7)}`), [{ cls: "barA", values: hist.map(r => r.val / 1e9) }]);
     return `<details class="pt-box"${detailOpen ? " open" : ""}><summary><b>${e(T("Thoả thuận phiên {d}", { d: dmy(ses).slice(0, 5) }))}</b>: ${e(title)}</summary>`
-      + (x ? `<p class="pad">${e(T("Giá bình quân {p}, bằng {s} GT khớp lệnh của mã.", { p: Fmt.price(x.avg), s: share(x.val, (q?.val || 0) * 1e9) }))}</p>` : "") + chart + (x ? deals(sym, q) : "") + "</details>";
+      + (x ? `<p class="pad">${e(q?.val > 0 ? T("Giá bình quân {p}, bằng {s} GT khớp lệnh của mã.", { p: Fmt.priceFor(sym, x.avg), s: share(x.val, q.val * 1e9) }) : T("Giá bình quân {p}; mã không có khớp lệnh.", { p: Fmt.priceFor(sym, x.avg) }))}</p>` : "") + chart + (x ? deals(sym, q) : "") + "</details>";
   }
 
   // Returns true when the view has to be drawn again.
@@ -78,5 +86,5 @@ const PtView = (() => {
     return true;
   }
   PtStore.onChange(changed);
-  return { html, symbolHtml, act, symbols: floor => picked(floor).list.map(x => x.sym), setOpen: v => { detailOpen = v; }, onChange: f => listeners.push(f) };
+  return { html, symbolHtml, decorateBonds, act, symbols: floor => picked(floor).list.map(x => x.sym), setOpen: v => { detailOpen = v; }, onChange: f => listeners.push(f) };
 })();

@@ -236,7 +236,7 @@ const App = (() => {
         say("good", "🎲 Đã sinh sổ lệnh luyện tập mới đúng bước giá & biên độ.");
         return;
       }
-      const spec = specFor(state.tab), gen = ExamHelper.generatePractice(spec);
+      const spec = specFor(state.tab), gen = ExamHelper.generatePractice(spec, Math.random, valsFor(spec));
       state.vals[spec.id] = gen.vals;
       StudyTools.resetPractice(true);
       render();

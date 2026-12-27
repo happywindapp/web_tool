@@ -164,3 +164,47 @@ test("ExamHelper SHOW_RULES, DYNAMIC_LABELS, CasioTips, and new SVG charts", () 
     assert.ok(chart.innerHTML.includes("<svg"), `${id} contains <svg>`);
   }
 });
+
+test("mg-ratio chart omits threshold when mm is empty/zero and keeps it when mm is set", () => {
+  I18n.set("vi");
+  const spec = Calc.get("mg-ratio");
+  for (const mm of [0, "", NaN]) {
+    const vals = { ...Calc.defaults(spec), mm };
+    const res = Calc.run(spec, { ...Calc.defaults(spec), mm: 0 });
+    const chart = SolChart.render(spec, vals, res);
+    assert.ok(chart, `mg-ratio renders chart for mm=${String(mm)}`);
+    assert.ok(!chart.innerHTML.includes("Call="), "no Call= label without mm");
+    assert.ok(!chart.innerHTML.includes("30%"), "no invented 30% threshold without mm");
+    assert.ok(chart.innerHTML.includes("Tỷ lệ ký quỹ theo giá cổ phiếu"), "plain title without mm");
+    assert.ok(!chart.innerHTML.includes("Margin Call"), "no Margin Call in title without mm");
+  }
+  const withMm = { ...Calc.defaults(spec), mm: 0.3 };
+  const chartWithMm = SolChart.render(spec, withMm, Calc.run(spec, withMm));
+  assert.ok(chartWithMm.innerHTML.includes("Call="), "Call= present when mm is given");
+  assert.ok(chartWithMm.innerHTML.includes("30%"), "30% shown when user sets mm=0.3");
+});
+
+test("ExamHelper.generatePractice preserves selected variant options across all specs", () => {
+  I18n.set("vi");
+  let seed = 42;
+  const rng = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const dvOpt = Calc.get("dv-option");
+  for (let i = 0; i < 50; i++) {
+    const gen = ExamHelper.generatePractice(dvOpt, rng, { type: "put" });
+    assert.equal(gen.vals.type, "put", `dv-option iteration ${i} must keep put`);
+  }
+  let selSpecs = 0;
+  for (const spec of Calc.all) {
+    const selFields = spec.fields.filter(f => f.type === "sel");
+    if (!selFields.length) continue;
+    selSpecs++;
+    for (const f of selFields) {
+      for (const [optVal] of f.options) {
+        const base = { ...Calc.defaults(spec), [f.k]: optVal };
+        const gen = ExamHelper.generatePractice(spec, rng, base);
+        assert.equal(gen.vals[f.k], optVal, `${spec.id}.${f.k} must stay ${optVal}`);
+      }
+    }
+  }
+  assert.ok(selSpecs >= 45, `Expected ~50 specs with sel fields, got ${selSpecs}`);
+});

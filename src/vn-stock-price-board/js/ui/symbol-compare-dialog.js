@@ -23,6 +23,8 @@ const CompareUI = (() => {
 
   async function loadOne(s) {
     if (cache.has(s)) return cache.get(s);
+    // VNDirect has no ratios or valuation for bonds; an empty valuation would score 0/30.
+    if (WatchParse.isBond(s)) return { sym: s, r: {}, val: null, extra: null };
     const safe = p => p.catch(() => null);
     const [r, val, extra] = await Promise.all([safe(Finfo.ratios(s)), safe(ValTab.load(s)), safe(OverviewExtra.load(s))]);
     const res = { sym: s, r: r || {}, val, extra };
@@ -56,7 +58,7 @@ const CompareUI = (() => {
 
   // best: "hi" = highest value wins, "lo" = lowest positive value wins, null = no highlight.
   const ROWS = [
-    ["Giá (nghìn đ)", "price", v => v ? Fmt.price(v) : "—", null],
+    ["Giá (nghìn đ)", "price", (v, s) => v ? Fmt.priceFor(s, v) : "—", null],
     ["% hôm nay", "pct", v => spct(v, 2), "hi"],
     ["Vốn hoá (tỷ)", "mcap", v => num(v, 0), "hi"],
     ["P/E", "pe", v => num(v), "lo"],
@@ -91,10 +93,10 @@ const CompareUI = (() => {
       const vals = ms.map(m => m[k]);
       const valid = vals.filter(v => Number.isFinite(v) && (best !== "lo" || v > 0));
       const win = best && valid.length >= 2 ? (best === "hi" ? Math.max(...valid) : Math.min(...valid)) : null;
-      const tds = vals.map(v => {
+      const tds = vals.map((v, i) => {
         const isWin = win != null && v === win;
         const cls = isWin ? "cmp-best" : (k === "pct" || k === "fairUp" || k.startsWith("p1") || k === "pYtd" || k === "p3y") && Number.isFinite(v) ? (v > 0 ? "up" : v < 0 ? "down" : "") : "";
-        return `<td class="${cls}">${e(fmt(v))}</td>`;
+        return `<td class="${cls}">${e(fmt(v, items[i].sym))}</td>`;
       }).join("");
       return `<tr><th>${e(T(label))}</th>${tds}</tr>`;
     }).join("");

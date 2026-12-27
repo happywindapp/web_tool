@@ -3,7 +3,7 @@ const LedgerImport = (() => {
   const SHOW = 300;
   let text = "", unit = "auto", skipDup = true, replaceOpen = false;
   const e = s => Dom.esc(s ?? "");
-  const NAME = { date: "Ngày GD", type: "Loại", sym: "Mã", qty: "Số CP", price: "Giá" };
+  const NAME = { date: "Ngày GD", type: "Loại", sym: "Mã", qty: "Số lượng", price: "Giá" };
   const reset = () => { text = ""; unit = "auto"; skipDup = true; replaceOpen = false; };
 
   function result() {
@@ -15,13 +15,13 @@ const LedgerImport = (() => {
   function previewHtml() {
     if (!text.trim()) return "";
     const r = result();
-    if (r.missing.length) return `<p class="bad pad">${e(T("Không tìm thấy cột: {c}. Cần đủ Ngày GD, Loại (Mua/Bán), Mã, Số CP, Giá.", { c: r.missing.map(k => T(NAME[k])).join(", ") }))}</p>`;
+    if (r.missing.length) return `<p class="bad pad">${e(T("Không tìm thấy cột: {c}. Cần đủ Ngày GD, Loại (Mua/Bán), Mã, Số lượng, Giá.", { c: r.missing.map(k => T(NAME[k])).join(", ") }))}</p>`;
     const bad = r.rows.filter(x => x.err).length, dup = r.rows.filter(x => x.dup && !x.err).length;
     const status = x => x.err ? `<td class="bad">✕ ${e(T(x.err))}</td>` : x.dup ? `<td class="warn">${e(T("Đã có trong sổ"))}</td>` : `<td class="good">✔</td>`;
     const row = x => x.entry ? `<tr class="${x.err || (x.dup && skipDup) ? "off" : ""}"><td>${x.line}</td>${status(x)}<td>${e(TradeInput.dmy(x.entry.date) || "–")}</td><td>${e(LedgerView.label(x.entry.type))}</td><td><b>${e(x.entry.sym)}</b></td>`
       + `<td>${Fmt.en(x.entry.qty)}</td><td>${Fmt.en(x.entry.price, 3)}</td><td>${Fmt.en(x.entry.fee)}</td><td>${Fmt.en(x.entry.tax)}</td></tr>`
       : `<tr class="off"><td>${x.line}</td>${status(x)}<td colspan="7" class="lg-raw">${e(x.text.slice(0, 160))}</td></tr>`;
-    const th = ["Dòng", "Kết quả", "Ngày GD", "Loại", "Mã", "SL CP", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const th = ["Dòng", "Kết quả", "Ngày GD", "Loại", "Mã", "SL", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<p class="pad">${e(T("{ok} dòng sẽ ghi · {dup} dòng đã có · {bad} dòng lỗi · giá trong file đang hiểu là {u}.", { ok: r.entries.length, dup, bad, u: r.unit === "d" ? T("đồng") : T("nghìn đồng") }))}</p>`
       + (r.unsure ? `<p class="warn pad">${e(T("Không chắc giá trong file tính bằng đồng hay nghìn đồng — kiểm cột Giá bên dưới và chọn lại đơn vị nếu sai."))}</p>` : "")
       + (r.opens.length ? `<p class="warn pad">${e(T("File có lệnh mua của {list}, trong khi sổ đang có số dư đầu của các mã này — giữ cả hai có thể tính trùng số CP.", { list: r.opens.map(x => x.sym).join(", ") }))}`
@@ -37,7 +37,7 @@ const LedgerImport = (() => {
     return `<div class="cbar"><button data-lg="importClose">← ${e(T("Về sổ lệnh"))}</button><label class="btn">⬆ ${e(T("Chọn file CSV"))}<input type="file" data-i="file" accept=".csv,.tsv,.txt,text/csv,text/plain"></label>`
       + `<label class="chk">${e(T("Đơn vị giá"))} <select data-i="unit">${opt("auto", T("Tự nhận"))}${opt("k", T("nghìn đồng"))}${opt("d", T("đồng"))}</select></label>`
       + `<label class="chk"><input type="checkbox" data-i="dup"${skipDup ? " checked" : ""}>${e(T("Bỏ qua dòng đã có trong sổ"))}</label></div>`
-      + `<p class="muted pad">${e(T("Dán bảng từ Excel / sao kê hoặc chọn file CSV có các cột: Ngày GD, Loại (Mua/Bán), Mã, Số CP, Giá, Phí, Thuế. Thiếu Phí / Thuế thì dùng mức mặc định. File chỉ đọc trong trình duyệt."))}</p>`
+      + `<p class="muted pad">${e(T("Dán bảng từ Excel / sao kê hoặc chọn file CSV có các cột: Ngày GD, Loại (Mua/Bán), Mã, Số lượng, Giá, Phí, Thuế. Thiếu Phí / Thuế thì dùng mức mặc định. File chỉ đọc trong trình duyệt."))}</p>`
       + `<div class="pad"><textarea data-i="text" rows="5" spellcheck="false" aria-label="${e(T("Nội dung CSV"))}">${e(text)}</textarea></div><div id="lgPreview">${previewHtml()}</div>`;
   }
 

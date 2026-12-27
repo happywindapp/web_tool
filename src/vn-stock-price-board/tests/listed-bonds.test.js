@@ -78,3 +78,10 @@ test("calculator link: yield from price with every term, none when one is missin
   assert.equal(ProCalcLink.payload(bond({ ...TERMS, couponRate: 7375 })), null);
   assert.equal(ProCalcLink.payload(QuoteModel.quote(RAW)), null);
 });
+
+test("put-through column and 2-decimal average", () => {
+  const cols = BoardCols.visible({ bond: true, hl: true }), cell = (q, k) => cols.find(c => c.k === k).f(q, {}).t, a = { ...bond(), ptVal: 0.0012 }, b = { ...bond(), sym: "XYZ124001", ptVal: 180.5 };
+  assert.deepEqual([cell(a, "bdPt"), cell(b, "bdPt"), cell({ ...a, ptVal: null }, "bdPt"), cell(a, "avg")], ["0.001", "181", "", "104.20"]);
+  assert.equal(BoardCols.sortQuotes([a, b], "ptVal", -1)[0].sym, "XYZ124001");
+  assert.ok(!BoardCols.visible({}).some(c => c.k === "bdPt"));
+});

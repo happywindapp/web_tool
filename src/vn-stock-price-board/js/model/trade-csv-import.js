@@ -46,12 +46,16 @@ const TradeCsv = (() => {
     const letterB = hasM === hasS ? "" : hasM ? "SELL" : "BUY", typeOf = r => TradeInput.type(get(r, "type"), letterB);
     const priceHead = head ? head.names[map.price] : "";
     if (unit === "auto") {
-      const prices = body.filter(r => !["", "DIV_CASH", "DIV_STOCK"].includes(typeOf(r))).map(r => get(r, "price"));
-      const clear = prices.filter(p => !TradeInput.isAmbiguous(p)).map(p => TradeInput.number(p)).filter(Number.isFinite), max = Math.max(0, ...clear);
+      const prices = body.filter(r => !["", "DIV_CASH", "DIV_STOCK"].includes(typeOf(r)));
+      const bondRow = r => WatchParse.isBond(get(r, "sym").toUpperCase()), clearOf = list => list.map(r => get(r, "price")).filter(p => !TradeInput.isAmbiguous(p)).map(p => TradeInput.number(p)).filter(Number.isFinite);
+      const shares = prices.filter(r => !bondRow(r)), clear = clearOf(shares), max = Math.max(0, ...clear), bonds = clearOf(prices.filter(bondRow));
       if (/nghin|thousand|1000|x1,000|\(k\b/.test(priceHead)) out.unit = "k";
       else if (/\((d|dong|vnd)\)/.test(priceHead)) out.unit = "d";
+      // Bonds cost from ~50,000 đ to over 100 million đ: a small number is thousand đ, a large one says nothing.
+      else if (bonds.some(p => p < 2000)) out.unit = "k";
+      else if (!shares.length && prices.length) { out.unit = "d"; out.unsure = bonds.length > 0; }
       // No share trades at 2 million đ, few above 300,000 đ: 300–2,000 could be either unit.
-      else { out.unit = max >= 2000 || (!clear.length && prices.length) ? "d" : "k"; out.unsure = out.unit === "k" && max >= 300; }
+      else { out.unit = max >= 2000 || (!clear.length && shares.length) ? "d" : "k"; out.unsure = out.unit === "k" && max >= 300; }
     }
     const pctCol = k => !!head && k in map && head.names[map[k]].includes("%");
     for (const r of body) {

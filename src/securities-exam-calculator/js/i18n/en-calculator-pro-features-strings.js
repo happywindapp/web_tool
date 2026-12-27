@@ -218,6 +218,8 @@ I18n.add({
   "Xanh: Dự án A · Đỏ: Dự án B · Đứt: MARR": "Green: Project A · Red: Project B · Dashed: MARR",
   "Đồ thị NPV theo lãi suất chiết khấu & điểm giao r*": "NPV profile by discount rate & crossover r*",
   "Tỷ lệ ký quỹ theo giá cổ phiếu & ngưỡng gọi ký quỹ (Margin Call)": "Margin ratio by stock price & Margin Call threshold",
+  "Tỷ lệ ký quỹ theo giá cổ phiếu": "Margin ratio by stock price",
+  "Bạn đang luyện đề — thoát sẽ mất tiến độ phiên này. Thoát?": "You are in a drill session — closing will lose your progress. Exit?",
   "Đường độ nhạy: {y} theo {x}": "Sensitivity curve: {y} vs {x}",
   "🧭 Dữ kiện": "🧭 Clues",
   "🎯 Luyện đề": "🎯 Drill",

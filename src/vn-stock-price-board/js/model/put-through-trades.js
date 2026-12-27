@@ -1,18 +1,20 @@
 // Pure: negotiated (put-through) trades → per-ticker totals. Everything in shares, VND and thousand-VND prices, whatever the source uses.
 const PutThrough = (() => {
-  // HCX (bonds) and DVX (futures) are left out.
+  // DVX (futures) is left out; bonds (HCX) are kept apart: they would swamp the share totals.
   const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM" }, FLOORS = new Set(Object.values(EX));
   const pos = v => { const n = +v; return Number.isFinite(n) && n > 0 ? n : 0; };
 
-  // VPS getlistpt row: volume in shares, value in thousand VND. → trade or null.
-  function trade(r) {
-    const ex = r && Object.hasOwn(EX, r.marketId) ? EX[r.marketId] : "", vol = pos(r?.volume), price = pos(r?.price);
+  // VPS getlistpt row: volume in shares / bonds, value in thousand VND. → trade or null.
+  function trade(r, floors) {
+    const ex = r && Object.hasOwn(floors, r.marketId) ? floors[r.marketId] : "", vol = pos(r?.volume), price = pos(r?.price);
     return ex && vol && price && WatchParse.isSymbol(r.sym) ? { id: String(r.transId), sym: r.sym, ex, price, vol, val: pos(r.value) * 1000 || price * vol * 1000, time: String(r.time || "") } : null;
   }
-  function trades(rows) {
+  function trades(rows, floors = EX) {
     const seen = new Set();
-    return rows.map(trade).filter(t => t && !seen.has(t.id) && seen.add(t.id));
+    return rows.map(r => trade(r, floors)).filter(t => t && !seen.has(t.id) && seen.add(t.id));
   }
+
+  const bonds = rows => trades(rows, { HCX: "HNX" });
 
   // VNDirect stock_prices row (value in VND) → totals of one ticker on one day; val = 0 when nothing was negotiated.
   function day(r) {
@@ -37,5 +39,5 @@ const PutThrough = (() => {
     return { list, tot: list.reduce((s, x) => s + x.val, 0), n: list.reduce((s, x) => s + (x.n || 0), 0) };
   }
 
-  return { trades, day, sum, rank };
+  return { trades, bonds, day, sum, rank };
 })();

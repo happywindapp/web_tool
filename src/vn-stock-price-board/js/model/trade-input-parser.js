@@ -62,7 +62,7 @@ const TradeInput = (() => {
     if (!Ledger.TYPES.includes(r.type)) return { err: "Loại lệnh không hợp lệ" };
     if (!r.date && r.type !== "OPEN") return { err: "Ngày không hợp lệ (dd/mm/yyyy)" };
     if (r.date > today) return { err: "Ngày nằm trong tương lai" };
-    if (!Number.isSafeInteger(r.qty) || r.qty <= 0) return { err: "Số CP phải là số nguyên dương" };
+    if (!Number.isSafeInteger(r.qty) || r.qty <= 0) return { err: "Số lượng phải là số nguyên dương" };
     const price = r.type === "DIV_STOCK" ? 0 : r.price;
     if (r.type !== "DIV_STOCK" && !(price > 0 && Number.isFinite(price))) return { err: "Giá phải lớn hơn 0" };
     const gross = r.qty * price * 1000, trade = r.type === "BUY" || r.type === "SELL";

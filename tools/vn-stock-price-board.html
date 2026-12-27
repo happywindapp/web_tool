@@ -110,6 +110,12 @@
   .wb-nav select option { background:#164e63; color:#ecfeff; }
   .wb-nav select.on { background:var(--tb); color:var(--tb-ink); font-weight:600; }
   .wb-nav #sectorTabs { width:8.5em; }
+  /* The header keeps room for the language switch on the first row only: the tab row runs under it. */
+  @media (min-width: 641px) {
+    header.top .wb-nav { --under:134px; flex-basis:calc(100% + var(--under)); margin-right:calc(-1 * var(--under)); }
+    header.top:has(.gc-views:not([hidden])) .wb-nav { --under:196px; }
+  }
+  @media (min-width: 641px) and (max-width: 1400px) { header.top .wb-nav button { padding-inline:8px; } }
   .badge { font-size:calc(11px * var(--ui-k, 1)); padding:1px 7px; border:1px solid var(--line); border-radius:999px; color:var(--muted); white-space:nowrap; }
   .badge.live { color:var(--good); border-color:var(--good); }
   footer.status { padding:4px 16px; background:var(--panel); border-top:1px solid var(--line); font-size:calc(12.5px * var(--ui-k, 1)); }
@@ -450,6 +456,7 @@
   .bsum { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-left:6px; font-size:calc(12px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .cw-bar { padding:4px 12px; border-bottom:1px solid var(--line); background:var(--gut); }
 .board td.bd-is { max-width:260px; overflow:hidden; text-overflow:ellipsis; text-align:left; }
+  .board th.bd-pt { min-width:6.5em; white-space:normal; }
 
   .pos-banner { padding:6px 12px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--acc) 7%, var(--panel)); font-size:calc(12.5px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
   .pos-sum { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; }
@@ -1590,7 +1597,7 @@ I18n.add({
   "Tỷ trọng": "Weight",
   "★ Thêm các mã đang nắm vào Danh mục": "★ Add all holdings to Watchlist",
   "Chưa có vị thế nào. Nhập mã, số cổ phiếu và giá vốn ở trên để theo dõi lãi/lỗ realtime.": "No positions yet. Enter a ticker, share quantity, and average cost above to track live P&L.",
-  "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0.": "Enter a valid ticker, shares > 0, and avg cost > 0.",
+  "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0.": "Enter a valid ticker, quantity > 0, and avg cost > 0.",
   "✔ Đã lưu vị thế {s}.": "✔ Saved position for {s}.",
   "Đã xoá vị thế {s}.": "Removed position for {s}.",
   "Kết quả cơ bản (≤ 200)": "Fundamental matches (≤ 200)",
@@ -1669,7 +1676,7 @@ I18n.add({
   "Đang giữ": "Holdings",
   "Sổ lệnh": "Trades",
   "Hiệu suất": "Performance",
-  "Cổ tức tiền": "Cash dividend",
+  "Cổ tức tiền": "Cash dividend", "Cổ tức tiền / coupon": "Cash dividend / coupon", "Số lượng": "Quantity",
   "Cổ tức / thưởng CP": "Stock dividend / bonus",
   "Quyền mua": "Rights issue",
   "Số dư đầu": "Opening balance",
@@ -1679,7 +1686,7 @@ I18n.add({
   "Mã không hợp lệ": "Invalid ticker",
   "Loại lệnh không hợp lệ": "Unknown trade type",
   "Ngày nằm trong tương lai": "The date is in the future",
-  "Số CP phải là số nguyên dương": "Shares must be a positive whole number",
+  "Số lượng phải là số nguyên dương": "Quantity must be a positive whole number",
   "Giá phải lớn hơn 0": "Price must be above 0",
   "Phí hoặc thuế không hợp lệ (gõ % thì ghi cả dấu %, vd 0,15%)": "Invalid fee or tax (include the % sign for a rate, e.g. 0.15%)",
   "Chữ “B” có thể là Mua hoặc Bán — ghi rõ Mua / Bán trong file": "“B” could mean Buy or Bán (sell) — write Buy / Sell in the file",
@@ -1716,7 +1723,7 @@ I18n.add({
   "Còn giữ": "Held",
   "Theo tháng": "By month",
   "Loại": "Type",
-  "Không tìm thấy cột: {c}. Cần đủ Ngày GD, Loại (Mua/Bán), Mã, Số CP, Giá.": "Column not found: {c}. Trade date, Type (Buy/Sell), Ticker, Shares and Price are required.",
+  "Không tìm thấy cột: {c}. Cần đủ Ngày GD, Loại (Mua/Bán), Mã, Số lượng, Giá.": "Column not found: {c}. Trade date, Type (Buy/Sell), Ticker, Shares and Price are required.",
   "Đã có trong sổ": "Already recorded",
   "Dòng": "Line",
   "Kết quả": "Result",
@@ -1735,11 +1742,11 @@ I18n.add({
   "Tự nhận": "Detect",
   "Bỏ qua dòng đã có trong sổ": "Skip rows already recorded",
   "Nội dung CSV": "CSV content",
-  "Dán bảng từ Excel / sao kê hoặc chọn file CSV có các cột: Ngày GD, Loại (Mua/Bán), Mã, Số CP, Giá, Phí, Thuế. Thiếu Phí / Thuế thì dùng mức mặc định. File chỉ đọc trong trình duyệt.": "Paste a table from Excel / a statement, or choose a CSV file with the columns Trade date, Type (Buy/Sell), Ticker, Shares, Price, Fee, Tax. Missing Fee / Tax use the default rates. The file is only read in your browser.",
+  "Dán bảng từ Excel / sao kê hoặc chọn file CSV có các cột: Ngày GD, Loại (Mua/Bán), Mã, Số lượng, Giá, Phí, Thuế. Thiếu Phí / Thuế thì dùng mức mặc định. File chỉ đọc trong trình duyệt.": "Paste a table from Excel / a statement, or choose a CSV file with the columns Trade date, Type (Buy/Sell), Ticker, Shares, Price, Fee, Tax. Missing Fee / Tax use the default rates. The file is only read in your browser.",
   "✔ Đã ghi {n} lệnh vào sổ. Bấm ↶ Hoàn tác nếu nhập nhầm.": "✔ Recorded {n} trades. Press ↶ Undo if this was a mistake.",
   "Giá trị {g} đ · phí {f} đ · thuế {t} đ · thực nhận {n} đ": "Value {g} VND · fee {f} · tax {t} · you receive {n} VND",
   "Giá trị {g} đ · phí {f} đ · thuế {t} đ · tổng tiền {n} đ": "Value {g} VND · fee {f} · tax {t} · total {n} VND",
-  "Cổ tức (đồng / CP)": "Dividend (VND / share)",
+  "Tiền mỗi CP / TP (đồng)": "Amount per share / bond (VND)",
   "Phí": "Fee",
   "Thuế": "Tax",
   "Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định": "Type a % (e.g. 0.15%) or an amount in VND; blank = default",
@@ -1765,9 +1772,9 @@ I18n.add({
   "mã này": "this ticker",
   "↶ Đã hoàn tác.": "↶ Undone.",
   "Lệnh này vừa bị xoá ở tab khác.": "This trade was just deleted in another tab.",
-  "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.": "✔ Recorded, but on {d} only {n} {s} had settled — check the date or the number of shares.",
+  "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số lượng.": "✔ Recorded, but on {d} only {n} {s} had settled — check the date or the quantity.",
   "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.": "✔ Recorded, but {s} is not in the list of listed tickers — check the ticker.",
-  "✔ Đã ghi lệnh {t} {n} CP {s}.": "✔ Recorded: {t} {n} {s} shares.",
+  "✔ Đã ghi lệnh {t} {n} {s}.": "✔ Recorded: {t} {n} {s}.",
   "Sổ chưa có lệnh nào.": "No trades yet.",
   "Đã xoá 1 lệnh {s}. Bấm ↶ Hoàn tác để lấy lại.": "Deleted 1 {s} trade. Press ↶ Undo to get it back.",
   "so-lenh": "trades",
@@ -1864,7 +1871,7 @@ I18n.add({
   "VNDirect chưa có dữ liệu của phiên này.": "VNDirect has no data for this session yet.", "Không có mã nào khớp bộ lọc.": "No tickers match the filters.",
   "Chưa có giao dịch thoả thuận cổ phiếu nào.": "No put-through stock trades yet.",
   "Thoả thuận {v} tỷ · {n} mã": "Put-through {v} bn · {n} tickers", "{n} lệnh": "{n} trades",
-  "Cổ phiếu, ETF và chứng quyền; không gồm trái phiếu, phái sinh. So với TC = giá thoả thuận bình quân so với giá tham chiếu cùng phiên. So với khớp lệnh = GT thoả thuận / GT khớp lệnh của mã. Nguồn: {s}.": "Stocks, ETFs and warrants; bonds and derivatives excluded. Vs reference = average put-through price against that session's reference price. Vs matched = put-through value / order-matched value of the ticker. Source: {s}.",
+  "Cổ phiếu, ETF và chứng quyền; không gồm phái sinh; trái phiếu xem ở tab Trái phiếu. So với TC = giá thoả thuận bình quân so với giá tham chiếu cùng phiên. So với khớp lệnh = GT thoả thuận / GT khớp lệnh của mã. Nguồn: {s}.": "Stocks, ETFs and warrants; derivatives excluded; bonds are in the Bonds tab. Vs reference = average put-through price against that session's reference price. Vs matched = put-through value / order-matched value of the ticker. Source: {s}.",
   "không tải được": "could not load", "không có": "none", "{v} tỷ · {q} CP · {n} lệnh": "{v} bn · {q} shares · {n} trades",
   "Không tải được lịch sử thoả thuận từ VNDirect.": "Could not load the put-through history from VNDirect.", "{n} phiên gần đây không có thoả thuận.": "No put-through trades in the last {n} sessions.",
   "GT thoả thuận {n} phiên (tỷ đồng): tổng {v} tỷ, {k} phiên có thoả thuận, bằng {p} khớp lệnh.": "Put-through value over {n} sessions (bn VND): total {v} bn, {k} sessions with trades, {p} of matched value.",
@@ -1984,6 +1991,8 @@ I18n.add({
   "Đang tải lãi suất, ngày đáo hạn…": "Loading coupon and maturity…",
   "Không tải được lãi suất, ngày đáo hạn từ VNDirect. Tool sẽ tự thử lại.": "Could not load coupon and maturity from VNDirect. The tool will try again by itself.",
   "Ngày trái phiếu / tiền về tài khoản (T+1) nếu giao dịch hôm nay": "Date the bonds / cash arrive (T+1) when traded today",
+  "Thoả thuận (tỷ)": "Put-through (bn)", "Thoả thuận {v} tỷ": "Put-through {v} bn", "{v} tỷ · {q} trái phiếu · {n} lệnh": "{v} bn · {q} bonds · {n} trades",
+  "Giá bình quân {p}; mã không có khớp lệnh.": "Average price {p}; no order-matched trades.",
   "Tính lợi suất": "Yield to maturity",
   "Trái phiếu không có nến ngày và không có trần / sàn: chỉ đặt được cảnh báo theo giá, % trong ngày và lãi / lỗ vị thế.": "Bonds have no daily candles and no ceiling / floor: only price, day change and position P&L alerts can be set.",
   "Trái phiếu không có biểu đồ nến: nguồn VNDirect chỉ có nến của cổ phiếu, ETF và chỉ số.": "Bonds have no candle chart: VNDirect only serves candles for shares, ETFs and indices.",
@@ -2764,6 +2773,7 @@ const BoardCols = (() => {
   // Futures and bond volumes are single contracts / bonds, never shown ×10.
   const un = (q, o) => QuoteModel.lotOf(q) === 1 ? "" : o.unit;
   const V = (q, v, p, o) => ({ t: Fmt.vol(v, un(q, o)), c: tone(p, q) });
+  const bn = (q, v) => v > 0 ? Fmt.en(v, v >= 100 ? 0 : q.bond && v < 1 ? 3 : 1) : "";
   const book = (side, i, g) => [
     { k: `${side}${i + 1}p`, g, h: "Giá {n}", n: i + 1, cls: i ? "lv23" : "", f: q => P(q, q[side === "b" ? "bids" : "asks"][i].p) },
     { k: `${side}${i + 1}v`, g, h: "KL {n}", n: i + 1, cls: i ? "lv23" : "", f: (q, o) => { const l = q[side === "b" ? "bids" : "asks"][i]; return V(q, l.v, l.p, o); } },
@@ -2781,8 +2791,9 @@ const BoardCols = (() => {
     { k: "pct", g: "Khớp lệnh", h: "%", sort: "pct", cls: "mt", f: q => ({ t: Fmt.pct(q, q.pct), c: tone(q.last, q) }) },
     ...book("a", 0, "Bên bán"), ...book("a", 1, "Bên bán"), ...book("a", 2, "Bên bán"),
     { k: "totVol", h: "Tổng KL", sort: "totVol", f: (q, o) => ({ t: Fmt.vol(q.totVol, un(q, o)), c: "" }) },
-    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: q.val > 0 ? Fmt.en(q.val, q.val >= 100 ? 0 : q.bond && q.val < 1 ? 3 : 1) : "", c: "" }) },
-    // Bond tab only (opt "bond"): coupon, rate type, current yield, maturity, years left, issuer (BondInfo.decorate).
+    { k: "val", h: "GTGD (tỷ)", sort: "val", f: q => ({ t: bn(q, q.val), c: "" }) },
+    // Bond tab only (opt "bond"): put-through value (PtView.decorateBonds), coupon, rate type, current yield, maturity, years left, issuer (BondInfo.decorate).
+    { k: "bdPt", h: "Thoả thuận (tỷ)", sort: "ptVal", cls: "bd-pt", opt: "bond", f: q => ({ t: bn(q, q.ptVal), c: "" }) },
     { k: "bdRate", g: "Trái phiếu", h: "Lãi suất", sort: "bdRate", opt: "bond", f: q => ({ t: q.bond?.terms?.coupon ? Fmt.en(q.bond.terms.coupon, 2) + "%" : "", c: "" }) },
     { k: "bdKind", g: "Trái phiếu", h: "Loại lãi", opt: "bond", f: q => { const t = q.bond?.terms; return { t: t?.convert ? T("Chuyển đổi") : t?.kind === "fixed" ? T("Cố định") : t?.kind === "float" ? T("Thả nổi") : "", c: "" }; } },
     { k: "bdYield", g: "Trái phiếu", h: "LS/giá", sort: "bdYield", opt: "bond", f: q => ({ t: q.bondCalc?.curYield ? Fmt.en(q.bondCalc.curYield, 2) + "%" : "", c: "" }) },
@@ -2791,7 +2802,8 @@ const BoardCols = (() => {
     { k: "bdIssuer", g: "Trái phiếu", h: "TCPH", cls: "bd-is", opt: "bond", f: q => ({ t: BondMath.shortIssuer(q.bond?.terms?.issuer || ""), c: "" }) },
     { k: "high", g: "Giá", h: "Cao", opt: "hl", f: q => P(q, q.high) },
     { k: "low", g: "Giá", h: "Thấp", opt: "hl", f: q => P(q, q.low) },
-    { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => P(q, q.avg) },
+    // The feed rounds the average to 2 decimals, bonds included.
+    { k: "avg", g: "Giá", h: "TB", opt: "hl", f: q => ({ t: Fmt.price(q.avg), c: tone(q.avg, q) }) },
     { k: "fBuy", g: "ĐTNN", h: "Mua", sort: "fBuy", opt: "fr", f: (q, o) => ({ t: Fmt.vol(q.fBuy, un(q, o)), c: "" }) },
     { k: "fSell", g: "ĐTNN", h: "Bán", sort: "fSell", opt: "fr", f: (q, o) => ({ t: Fmt.vol(q.fSell, un(q, o)), c: "" }) },
     { k: "fNet", g: "ĐTNN", h: "Ròng", sort: "fNet", opt: "fr", f: (q, o) => {
@@ -3228,7 +3240,7 @@ const TradeInput = (() => {
     if (!Ledger.TYPES.includes(r.type)) return { err: "Loại lệnh không hợp lệ" };
     if (!r.date && r.type !== "OPEN") return { err: "Ngày không hợp lệ (dd/mm/yyyy)" };
     if (r.date > today) return { err: "Ngày nằm trong tương lai" };
-    if (!Number.isSafeInteger(r.qty) || r.qty <= 0) return { err: "Số CP phải là số nguyên dương" };
+    if (!Number.isSafeInteger(r.qty) || r.qty <= 0) return { err: "Số lượng phải là số nguyên dương" };
     const price = r.type === "DIV_STOCK" ? 0 : r.price;
     if (r.type !== "DIV_STOCK" && !(price > 0 && Number.isFinite(price))) return { err: "Giá phải lớn hơn 0" };
     const gross = r.qty * price * 1000, trade = r.type === "BUY" || r.type === "SELL";
@@ -3449,12 +3461,16 @@ const TradeCsv = (() => {
     const letterB = hasM === hasS ? "" : hasM ? "SELL" : "BUY", typeOf = r => TradeInput.type(get(r, "type"), letterB);
     const priceHead = head ? head.names[map.price] : "";
     if (unit === "auto") {
-      const prices = body.filter(r => !["", "DIV_CASH", "DIV_STOCK"].includes(typeOf(r))).map(r => get(r, "price"));
-      const clear = prices.filter(p => !TradeInput.isAmbiguous(p)).map(p => TradeInput.number(p)).filter(Number.isFinite), max = Math.max(0, ...clear);
+      const prices = body.filter(r => !["", "DIV_CASH", "DIV_STOCK"].includes(typeOf(r)));
+      const bondRow = r => WatchParse.isBond(get(r, "sym").toUpperCase()), clearOf = list => list.map(r => get(r, "price")).filter(p => !TradeInput.isAmbiguous(p)).map(p => TradeInput.number(p)).filter(Number.isFinite);
+      const shares = prices.filter(r => !bondRow(r)), clear = clearOf(shares), max = Math.max(0, ...clear), bonds = clearOf(prices.filter(bondRow));
       if (/nghin|thousand|1000|x1,000|\(k\b/.test(priceHead)) out.unit = "k";
       else if (/\((d|dong|vnd)\)/.test(priceHead)) out.unit = "d";
+      // Bonds cost from ~50,000 đ to over 100 million đ: a small number is thousand đ, a large one says nothing.
+      else if (bonds.some(p => p < 2000)) out.unit = "k";
+      else if (!shares.length && prices.length) { out.unit = "d"; out.unsure = bonds.length > 0; }
       // No share trades at 2 million đ, few above 300,000 đ: 300–2,000 could be either unit.
-      else { out.unit = max >= 2000 || (!clear.length && prices.length) ? "d" : "k"; out.unsure = out.unit === "k" && max >= 300; }
+      else { out.unit = max >= 2000 || (!clear.length && shares.length) ? "d" : "k"; out.unsure = out.unit === "k" && max >= 300; }
     }
     const pctCol = k => !!head && k in map && head.names[map[k]].includes("%");
     for (const r of body) {
@@ -4493,19 +4509,21 @@ const FlowRank = (() => {
 })();
 // Pure: negotiated (put-through) trades → per-ticker totals. Everything in shares, VND and thousand-VND prices, whatever the source uses.
 const PutThrough = (() => {
-  // HCX (bonds) and DVX (futures) are left out.
+  // DVX (futures) is left out; bonds (HCX) are kept apart: they would swamp the share totals.
   const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM" }, FLOORS = new Set(Object.values(EX));
   const pos = v => { const n = +v; return Number.isFinite(n) && n > 0 ? n : 0; };
 
-  // VPS getlistpt row: volume in shares, value in thousand VND. → trade or null.
-  function trade(r) {
-    const ex = r && Object.hasOwn(EX, r.marketId) ? EX[r.marketId] : "", vol = pos(r?.volume), price = pos(r?.price);
+  // VPS getlistpt row: volume in shares / bonds, value in thousand VND. → trade or null.
+  function trade(r, floors) {
+    const ex = r && Object.hasOwn(floors, r.marketId) ? floors[r.marketId] : "", vol = pos(r?.volume), price = pos(r?.price);
     return ex && vol && price && WatchParse.isSymbol(r.sym) ? { id: String(r.transId), sym: r.sym, ex, price, vol, val: pos(r.value) * 1000 || price * vol * 1000, time: String(r.time || "") } : null;
   }
-  function trades(rows) {
+  function trades(rows, floors = EX) {
     const seen = new Set();
-    return rows.map(trade).filter(t => t && !seen.has(t.id) && seen.add(t.id));
+    return rows.map(r => trade(r, floors)).filter(t => t && !seen.has(t.id) && seen.add(t.id));
   }
+
+  const bonds = rows => trades(rows, { HCX: "HNX" });
 
   // VNDirect stock_prices row (value in VND) → totals of one ticker on one day; val = 0 when nothing was negotiated.
   function day(r) {
@@ -4530,7 +4548,7 @@ const PutThrough = (() => {
     return { list, tot: list.reduce((s, x) => s + x.val, 0), n: list.reduce((s, x) => s + (x.n || 0), 0) };
   }
 
-  return { trades, day, sum, rank };
+  return { trades, bonds, day, sum, rank };
 })();
 // Pure: quarterly net profit of the whole market vs the same quarter a year earlier, per ticker and per sector (VND).
 const Earnings = (() => {
@@ -5961,7 +5979,7 @@ const BondInfo = (() => {
 // Today's put-through trades (VPS, ~400 KB for the whole market): one shared copy, refreshed at most once a minute while the market is open.
 const PtStore = (() => {
   const EVERY = 60e3, listeners = [];
-  let list = null, of = "", at = 0, failed = 0, live = false, busy = null;
+  let list = null, bondList = null, of = "", at = 0, failed = 0, live = false, busy = null;
 
   // of: the session the copy belongs to. live: the copy was taken during the session → one more load after the close brings the final list.
   function due() {
@@ -5978,7 +5996,7 @@ const PtStore = (() => {
   }
   async function fetchList() {
     const open = isOpen(), ses = session();
-    try { list = PutThrough.trades(await Feed.putThrough()); of = ses; at = Date.now(); live = open; failed = 0; }
+    try { const rows = await Feed.putThrough(); list = PutThrough.trades(rows); bondList = PutThrough.bonds(rows); of = ses; at = Date.now(); live = open; failed = 0; }
     catch (err) { console.warn("PtStore.load - get put-through trades fail", err); failed = Date.now(); }
   }
 
@@ -5989,7 +6007,7 @@ const PtStore = (() => {
   }
   const before = (d, n) => { const jd = TradingDays.addTradingDays(d, -n); return jd == null ? "" : TradingDays.toIso(jd); };
 
-  return { load, session, before, all: () => of === session() ? list : null, failed: () => failed > 0, onChange: f => listeners.push(f) };
+  return { load, session, before, all: () => of === session() ? list : null, bonds: () => of === session() ? bondList : null, failed: () => failed > 0, onChange: f => listeners.push(f) };
 })();
 // Index card extras on their own slower clock: last sessions of 1-minute bars (VNDirect dchart) and the latest foreign net value (VNDirect finfo).
 const IndexData = (() => {
@@ -6889,7 +6907,7 @@ const DetailView = (() => {
     const p = v => Fmt.priceOf(q, v) || "—", tone = v => QuoteModel.tone(v, q);
     const out = [...(q.bond ? [] : [stat("Trần", p(q.ceil), "ceil"), stat("Sàn", p(q.floor), "floor")]), stat("Tham chiếu", p(q.ref), "ref"),
       stat("Mở cửa", p(q.open), tone(q.open)), stat("Cao", p(q.high), tone(q.high)), stat("Thấp", p(q.low), tone(q.low)),
-      stat("Trung bình", p(q.avg), tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
+      stat("Trung bình", Fmt.price(q.avg) || "—", tone(q.avg)), stat("Tổng KL", Fmt.vol(q.totVol, unit) || "0"),
       stat("NN mua", Fmt.vol(q.fBuy, unit) || "0"), stat("NN bán", Fmt.vol(q.fSell, unit) || "0"), stat("Room NN", Fmt.big(q.room) || "—")];
     if (q.cw) {
       out.push(stat("CK cơ sở", q.cw.underlying || "—"), stat("Giá thực hiện", q.cw.strike ? Fmt.en(q.cw.strike, 2) : "—"),
@@ -9056,7 +9074,7 @@ const PtView = (() => {
   const MINS = [0, 1, 10, 50, 100], BACK = 20, days = new Map(), listeners = [], RETRY = 60e3;
   let min = MINS.includes(Prefs.get("ptMin")) ? Prefs.get("ptMin") : 0, date = "", openSym = "", detailOpen = false;
   const e = s => Dom.esc(s ?? ""), dmy = TradeInput.dmy, changed = () => listeners.forEach(f => f());
-  const bn = v => Fmt.en(v / 1e9, v >= 1e11 ? 0 : v >= 1e9 ? 1 : 2), share = (a, b) => !(b > 0) ? "–" : a / b >= 10 ? Fmt.en(a / b, 1) + "×" : Fmt.en(a / b * 100, 1) + "%";
+  const bn = (v, small = 2) => Fmt.en(v / 1e9, v >= 1e11 ? 0 : v >= 1e9 ? 1 : small), share = (a, b) => !(b > 0) ? "–" : a / b >= 10 ? Fmt.en(a / b, 1) + "×" : Fmt.en(a / b * 100, 1) + "%";
 
   // date "" = the latest session trade by trade; another day = totals per ticker from VNDirect.
   function load() {
@@ -9077,11 +9095,12 @@ const PtView = (() => {
     if (!q?.ref || !p) return "<td>–</td>";
     return `<td class="${QuoteModel.tone(p, q)}">${Fmt.signed((p / q.ref - 1) * 100)}%</td>`;
   }
+  const listOf = sym => WatchParse.isBond(sym) ? PtStore.bonds() : PtStore.all();
   function deals(sym, q) {
-    const list = (PtStore.all() || []).filter(t => t.sym === sym).sort((a, b) => a.time < b.time ? 1 : -1);
-    const head = ["Giờ", "Giá", "So với TC", "KL (CP)", "GT (tỷ)"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const bond = WatchParse.isBond(sym), list = (listOf(sym) || []).filter(t => t.sym === sym).sort((a, b) => a.time < b.time ? 1 : -1);
+    const head = ["Giờ", "Giá", "So với TC", bond ? "KL" : "KL (CP)", "GT (tỷ)"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<table class="dtable num"><thead><tr>${head}</tr></thead><tbody>`
-      + list.map(t => `<tr><td>${e(t.time)}</td><td>${Fmt.price(t.price)}</td>${diff(t.price, q)}<td>${Fmt.en(t.vol)}</td><td>${bn(t.val)}</td></tr>`).join("") + "</tbody></table>";
+      + list.map(t => `<tr><td>${e(t.time)}</td><td>${Fmt.priceFor(sym, t.price)}</td>${diff(t.price, q)}<td>${Fmt.en(t.vol)}</td><td>${bn(t.val, bond ? 3 : 2)}</td></tr>`).join("") + "</tbody></table>";
   }
 
   function row(x, qm) {
@@ -9104,22 +9123,29 @@ const PtView = (() => {
     const head = ["Mã", "GT (tỷ)", "KL (CP)", "Giá TB", "So với TC", "So với khớp lệnh", ...(date ? [] : ["Số lệnh"])];
     return bar + warn + `<div class="dsec"><b>${e(T("Thoả thuận {v} tỷ · {n} mã", { v: bn(r.tot), n: r.list.length }))}</b>${date ? "" : ` <span class="muted">${e(T("{n} lệnh", { n: Fmt.en(r.n) }))}</span>`}</div>`
       + `<div class="fscroll"><table class="dtable num pt-table"><thead><tr>${head.map(h => `<th>${e(T(h))}</th>`).join("")}</tr></thead><tbody>${r.list.map(x => row(x, qm)).join("")}</tbody></table></div>`
-      + `<p class="muted pad">${e(T("Cổ phiếu, ETF và chứng quyền; không gồm trái phiếu, phái sinh. So với TC = giá thoả thuận bình quân so với giá tham chiếu cùng phiên. So với khớp lệnh = GT thoả thuận / GT khớp lệnh của mã. Nguồn: {s}.", { s: date ? "VNDirect" : "VPS" }))}</p>`;
+      + `<p class="muted pad">${e(T("Cổ phiếu, ETF và chứng quyền; không gồm phái sinh; trái phiếu xem ở tab Trái phiếu. So với TC = giá thoả thuận bình quân so với giá tham chiếu cùng phiên. So với khớp lệnh = GT thoả thuận / GT khớp lệnh của mã. Nguồn: {s}.", { s: date ? "VNDirect" : "VPS" }))}</p>`;
   }
 
-  // Detail tab: d = { days } (60 sessions from VNDirect, null when that load failed).
+  // Sets q.ptVal (bn VND put through in the session of the shared list); null while the list is unknown.
+  function decorateBonds(quotes) {
+    PtStore.load();
+    const all = PtStore.bonds(), sums = new Map(all && PutThrough.sum(all).map(x => [x.sym, x.val / 1e9]));
+    for (const q of quotes) if (q.bond) q.ptVal = all ? sums.get(q.sym) || 0 : null;
+  }
+
+  // Detail tab: d = { days } (60 sessions from VNDirect, null when that load failed; bonds have no history there).
   function symbolHtml(sym, d, q) {
     if (d.off) return "";
-    const all = PtStore.all(), x = all && PutThrough.sum(all.filter(t => t.sym === sym))[0], ses = PtStore.session();
+    const bond = WatchParse.isBond(sym), all = listOf(sym), x = all && PutThrough.sum(all.filter(t => t.sym === sym))[0], ses = PtStore.session();
     const hist = (d.days || []).map(PutThrough.day).filter(r => r && !(x && r.date === ses)).sort((a, b) => a.date < b.date ? -1 : 1);
     if (x && hist.length) hist.push({ ...x, date: ses, matched: (q?.val || 0) * 1e9 });
-    const title = !all ? (PtStore.failed() ? T("không tải được") : T("Đang tải…")) : x ? T("{v} tỷ · {q} CP · {n} lệnh", { v: bn(x.val), q: Fmt.en(x.vol), n: x.n }) : T("không có");
+    const title = !all ? (PtStore.failed() ? T("không tải được") : T("Đang tải…")) : x ? T(bond ? "{v} tỷ · {q} trái phiếu · {n} lệnh" : "{v} tỷ · {q} CP · {n} lệnh", { v: bn(x.val, bond ? 3 : 2), q: Fmt.en(x.vol), n: x.n }) : T("không có");
     const tot = hist.reduce((s, r) => ({ v: s.v + r.val, m: s.m + r.matched, n: s.n + (r.val > 0) }), { v: 0, m: 0, n: 0 });
-    const chart = !d.days ? `<p class="bad pad">${e(T("Không tải được lịch sử thoả thuận từ VNDirect."))}</p>` : !tot.n ? `<p class="muted pad">${e(T("{n} phiên gần đây không có thoả thuận.", { n: hist.length }))}</p>`
+    const chart = bond ? "" : !d.days ? `<p class="bad pad">${e(T("Không tải được lịch sử thoả thuận từ VNDirect."))}</p>` : !tot.n ? `<p class="muted pad">${e(T("{n} phiên gần đây không có thoả thuận.", { n: hist.length }))}</p>`
       : `<p class="muted pad">${e(T("GT thoả thuận {n} phiên (tỷ đồng): tổng {v} tỷ, {k} phiên có thoả thuận, bằng {p} khớp lệnh.", { n: hist.length, v: bn(tot.v), k: tot.n, p: share(tot.v, tot.m) }))}</p>`
         + VSvg.bars(hist.map((r, i) => (hist.length - 1 - i) % 12 ? "" : `${r.date.slice(8, 10)}/${r.date.slice(5, 7)}`), [{ cls: "barA", values: hist.map(r => r.val / 1e9) }]);
     return `<details class="pt-box"${detailOpen ? " open" : ""}><summary><b>${e(T("Thoả thuận phiên {d}", { d: dmy(ses).slice(0, 5) }))}</b>: ${e(title)}</summary>`
-      + (x ? `<p class="pad">${e(T("Giá bình quân {p}, bằng {s} GT khớp lệnh của mã.", { p: Fmt.price(x.avg), s: share(x.val, (q?.val || 0) * 1e9) }))}</p>` : "") + chart + (x ? deals(sym, q) : "") + "</details>";
+      + (x ? `<p class="pad">${e(q?.val > 0 ? T("Giá bình quân {p}, bằng {s} GT khớp lệnh của mã.", { p: Fmt.priceFor(sym, x.avg), s: share(x.val, q.val * 1e9) }) : T("Giá bình quân {p}; mã không có khớp lệnh.", { p: Fmt.priceFor(sym, x.avg) }))}</p>` : "") + chart + (x ? deals(sym, q) : "") + "</details>";
   }
 
   // Returns true when the view has to be drawn again.
@@ -9131,7 +9157,7 @@ const PtView = (() => {
     return true;
   }
   PtStore.onChange(changed);
-  return { html, symbolHtml, act, symbols: floor => picked(floor).list.map(x => x.sym), setOpen: v => { detailOpen = v; }, onChange: f => listeners.push(f) };
+  return { html, symbolHtml, decorateBonds, act, symbols: floor => picked(floor).list.map(x => x.sym), setOpen: v => { detailOpen = v; }, onChange: f => listeners.push(f) };
 })();
 // "Dòng tiền" tab: put-through trades (PtView) or top net buy / sell of foreign investors and proprietary desks over 1–20 sessions (VNDirect finfo), filter by exchange.
 const FlowsView = (() => {
@@ -9854,7 +9880,7 @@ const Portfolio = (() => {
   let allocMode = Prefs.get("posAlloc", "sym") === "sec" ? "sec" : "sym";
   const e = s => Dom.esc(s ?? "");
   const FAIL = {
-    invalid: "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0.",
+    invalid: "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0.",
     trades: "{s} đã có lệnh mua/bán trong sổ giao dịch — hãy sửa từng lệnh trong mục Sổ lệnh.",
     oversell: "Không lưu được: sổ của {s} sẽ có lệnh bán nhiều hơn số đang giữ.",
     full: "Sổ giao dịch đã đầy (tối đa 5.000 dòng).",
@@ -9998,7 +10024,7 @@ const Portfolio = (() => {
       if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); return; }
       if (act === "save") {
         const qty = +$("posQty").value, cost = +$("posCost").value;
-        if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0."); return; }
+        if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0."); return; }
         const code = set(sym, qty, cost);
         if (code === "trades") PortfolioDlg.open({ view: "ledger", sym });
         if (code) sayFail(code, sym); else Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
@@ -10014,7 +10040,7 @@ const Portfolio = (() => {
 })();
 // "Sổ lệnh" tab of the 💼 dialog: add / edit / delete trades with undo, filters, CSV export; hands over to LedgerImport for CSV import.
 const LedgerView = (() => {
-  const TYPES = [["BUY", "Mua"], ["SELL", "Bán"], ["DIV_CASH", "Cổ tức tiền"], ["DIV_STOCK", "Cổ tức / thưởng CP"], ["RIGHTS", "Quyền mua"], ["OPEN", "Số dư đầu"]];
+  const TYPES = [["BUY", "Mua"], ["SELL", "Bán"], ["DIV_CASH", "Cổ tức tiền / coupon"], ["DIV_STOCK", "Cổ tức / thưởng CP"], ["RIGHTS", "Quyền mua"], ["OPEN", "Số dư đầu"]];
   const PAGE = 200, UNDO_MAX = 20;
   let draft = null, filter = { sym: "", type: "", range: "" }, shown = PAGE, undo = [], importing = false;
   const e = s => Dom.esc(s ?? "");
@@ -10065,8 +10091,8 @@ const LedgerView = (() => {
       + field("sym", T("Mã"), `type="text" spellcheck="false" autocapitalize="characters"`)
       + `<label><span>${e(T("Ngày GD"))}</span><span class="lg-date"><input data-f="date" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="${e(d.date)}">`
       + `<span class="lg-pick" title="${e(T("Chọn ngày trên lịch"))}"><span aria-hidden="true">📅</span><input type="date" data-pick="1" aria-label="${e(T("Chọn ngày trên lịch"))}" max="${QuoteModel.vnIso()}" value="${TradeInput.date(d.date)}"></span></span></label>`
-      + field("qty", T("Số CP"), `type="number" min="1" step="1" inputmode="numeric"`)
-      + field("price", d.type === "DIV_CASH" ? T("Cổ tức (đồng / CP)") : T("Giá (nghìn đ)"), `type="number" min="0" step="any" inputmode="decimal"${stock ? " disabled" : ""}`)
+      + field("qty", T("Số lượng"), `type="number" min="1" step="1" inputmode="numeric"`)
+      + field("price", d.type === "DIV_CASH" ? T("Tiền mỗi CP / TP (đồng)") : T("Giá (nghìn đ)"), `type="number" min="0" step="any" inputmode="decimal"${stock ? " disabled" : ""}`)
       + field("fee", T("Phí"), `type="text" title="${e(T("Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định"))}"`, trade ? pct(feePct()) : "0")
       + field("tax", T("Thuế"), `type="text" title="${e(T("Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định"))}"`, tax ? pct(tax) : "0")
       + `<div class="lg-go"><button class="main" data-lg="save">${e(d.id ? T("Lưu thay đổi") : T("Ghi lệnh"))}</button>${d.id || d.link ? `<button data-lg="cancel">${e(T("Huỷ"))}</button>` : ""}</div>`
@@ -10091,7 +10117,7 @@ const LedgerView = (() => {
         + (r ? `<td class="${pnl == null ? "" : Portfolio.tone(pnl)}">${pnl == null ? "" : Fmt.signed(Math.round(pnl), 0)}</td><td>${Fmt.en(r.qty)}</td>` : `<td colspan="2" class="bad">${e(T("Bán nhiều hơn số đang giữ"))}</td>`)
         + `<td class="lg-acts"><button data-lg="edit" data-id="${e(x.id)}" title="${e(T("Sửa"))}">✎</button><button data-lg="del" data-id="${e(x.id)}" title="${e(T("Xoá"))}">✕</button></td></tr>`;
     };
-    const th = ["Ngày GD", "Mã", "Loại", "SL CP", "Giá", "Giá trị (đ)", "Phí + thuế", "Lãi / Lỗ (đ)", "Còn giữ"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const th = ["Ngày GD", "Mã", "Loại", "SL", "Giá", "Giá trị (đ)", "Phí + thuế", "Lãi / Lỗ (đ)", "Còn giữ"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<div class="fscroll"><table class="dtable num lg-table"><thead><tr>${th}<th></th></tr></thead><tbody>${list.slice(0, shown).map(row).join("")}</tbody></table></div>`
       + (list.length > shown ? `<div class="cbar"><button data-lg="more">${e(T("Xem thêm ({n})", { n: list.length - shown }))}</button></div>` : "");
   }
@@ -10151,9 +10177,9 @@ const LedgerView = (() => {
     draft = blank({ type: d.type, date: d.date, fee: /%\s*$/.test(d.fee) ? d.fee : "" });
     if (x.type !== "SELL") Watch.add([x.sym]);
     if (done) return;
-    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
+    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số lượng.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
     else if (Universe.ready() && !Universe.has(x.sym)) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.", { s: x.sym });
-    else PortfolioDlg.tell("good", "✔ Đã ghi lệnh {t} {n} CP {s}.", { t: label(x.type), n: Fmt.en(x.qty), s: x.sym });
+    else PortfolioDlg.tell("good", "✔ Đã ghi lệnh {t} {n} {s}.", { t: label(x.type), n: Fmt.en(x.qty), s: x.sym });
   }
 
   // Default charges stay blank so that they follow a corrected quantity or price.
@@ -10171,7 +10197,7 @@ const LedgerView = (() => {
     else if (a === "more") shown += PAGE;
     else if (a === "import") { importing = true; LedgerImport.reset(); }
     else if (a === "importClose") importing = false;
-    else if (a === "export") { if (!all.length) PortfolioDlg.tell("warn", "Sổ chưa có lệnh nào."); else Dom.download(TradeCsv.build(visible(all).sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : 0), ["Ngày GD", "Loại", "Mã", "Số CP", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => T(h)), label), `${T("so-lenh")}-${QuoteModel.vnDate()}.csv`, "text/csv;charset=utf-8"); }
+    else if (a === "export") { if (!all.length) PortfolioDlg.tell("warn", "Sổ chưa có lệnh nào."); else Dom.download(TradeCsv.build(visible(all).sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : 0), ["Ngày GD", "Loại", "Mã", "Số lượng", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => T(h)), label), `${T("so-lenh")}-${QuoteModel.vnDate()}.csv`, "text/csv;charset=utf-8"); }
     else if (a === "edit" && x) draft = { id: x.id, type: x.type, sym: x.sym, date: TradeInput.dmy(x.date), qty: x.qty, price: x.type === "DIV_CASH" ? Math.round(x.price * 1e6) / 1e3 : x.price, ...charges(x) };
     else if (a === "del" && x) {
       if (!commit(es => es.filter(y => y.id !== x.id), { added: [], removed: [{ e: x, i: all.indexOf(x) }] }, x.sym)) PortfolioDlg.tell("muted", "Đã xoá 1 lệnh {s}. Bấm ↶ Hoàn tác để lấy lại.", { s: x.sym });
@@ -10208,7 +10234,7 @@ const LedgerImport = (() => {
   const SHOW = 300;
   let text = "", unit = "auto", skipDup = true, replaceOpen = false;
   const e = s => Dom.esc(s ?? "");
-  const NAME = { date: "Ngày GD", type: "Loại", sym: "Mã", qty: "Số CP", price: "Giá" };
+  const NAME = { date: "Ngày GD", type: "Loại", sym: "Mã", qty: "Số lượng", price: "Giá" };
   const reset = () => { text = ""; unit = "auto"; skipDup = true; replaceOpen = false; };
 
   function result() {
@@ -10220,13 +10246,13 @@ const LedgerImport = (() => {
   function previewHtml() {
     if (!text.trim()) return "";
     const r = result();
-    if (r.missing.length) return `<p class="bad pad">${e(T("Không tìm thấy cột: {c}. Cần đủ Ngày GD, Loại (Mua/Bán), Mã, Số CP, Giá.", { c: r.missing.map(k => T(NAME[k])).join(", ") }))}</p>`;
+    if (r.missing.length) return `<p class="bad pad">${e(T("Không tìm thấy cột: {c}. Cần đủ Ngày GD, Loại (Mua/Bán), Mã, Số lượng, Giá.", { c: r.missing.map(k => T(NAME[k])).join(", ") }))}</p>`;
     const bad = r.rows.filter(x => x.err).length, dup = r.rows.filter(x => x.dup && !x.err).length;
     const status = x => x.err ? `<td class="bad">✕ ${e(T(x.err))}</td>` : x.dup ? `<td class="warn">${e(T("Đã có trong sổ"))}</td>` : `<td class="good">✔</td>`;
     const row = x => x.entry ? `<tr class="${x.err || (x.dup && skipDup) ? "off" : ""}"><td>${x.line}</td>${status(x)}<td>${e(TradeInput.dmy(x.entry.date) || "–")}</td><td>${e(LedgerView.label(x.entry.type))}</td><td><b>${e(x.entry.sym)}</b></td>`
       + `<td>${Fmt.en(x.entry.qty)}</td><td>${Fmt.en(x.entry.price, 3)}</td><td>${Fmt.en(x.entry.fee)}</td><td>${Fmt.en(x.entry.tax)}</td></tr>`
       : `<tr class="off"><td>${x.line}</td>${status(x)}<td colspan="7" class="lg-raw">${e(x.text.slice(0, 160))}</td></tr>`;
-    const th = ["Dòng", "Kết quả", "Ngày GD", "Loại", "Mã", "SL CP", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const th = ["Dòng", "Kết quả", "Ngày GD", "Loại", "Mã", "SL", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<p class="pad">${e(T("{ok} dòng sẽ ghi · {dup} dòng đã có · {bad} dòng lỗi · giá trong file đang hiểu là {u}.", { ok: r.entries.length, dup, bad, u: r.unit === "d" ? T("đồng") : T("nghìn đồng") }))}</p>`
       + (r.unsure ? `<p class="warn pad">${e(T("Không chắc giá trong file tính bằng đồng hay nghìn đồng — kiểm cột Giá bên dưới và chọn lại đơn vị nếu sai."))}</p>` : "")
       + (r.opens.length ? `<p class="warn pad">${e(T("File có lệnh mua của {list}, trong khi sổ đang có số dư đầu của các mã này — giữ cả hai có thể tính trùng số CP.", { list: r.opens.map(x => x.sym).join(", ") }))}`
@@ -10242,7 +10268,7 @@ const LedgerImport = (() => {
     return `<div class="cbar"><button data-lg="importClose">← ${e(T("Về sổ lệnh"))}</button><label class="btn">⬆ ${e(T("Chọn file CSV"))}<input type="file" data-i="file" accept=".csv,.tsv,.txt,text/csv,text/plain"></label>`
       + `<label class="chk">${e(T("Đơn vị giá"))} <select data-i="unit">${opt("auto", T("Tự nhận"))}${opt("k", T("nghìn đồng"))}${opt("d", T("đồng"))}</select></label>`
       + `<label class="chk"><input type="checkbox" data-i="dup"${skipDup ? " checked" : ""}>${e(T("Bỏ qua dòng đã có trong sổ"))}</label></div>`
-      + `<p class="muted pad">${e(T("Dán bảng từ Excel / sao kê hoặc chọn file CSV có các cột: Ngày GD, Loại (Mua/Bán), Mã, Số CP, Giá, Phí, Thuế. Thiếu Phí / Thuế thì dùng mức mặc định. File chỉ đọc trong trình duyệt."))}</p>`
+      + `<p class="muted pad">${e(T("Dán bảng từ Excel / sao kê hoặc chọn file CSV có các cột: Ngày GD, Loại (Mua/Bán), Mã, Số lượng, Giá, Phí, Thuế. Thiếu Phí / Thuế thì dùng mức mặc định. File chỉ đọc trong trình duyệt."))}</p>`
       + `<div class="pad"><textarea data-i="text" rows="5" spellcheck="false" aria-label="${e(T("Nội dung CSV"))}">${e(text)}</textarea></div><div id="lgPreview">${previewHtml()}</div>`;
   }
 
@@ -10479,9 +10505,9 @@ const PortfolioDlg = (() => {
       + `<td class="${it.hasQuote ? tone(it.dayPnlVnd) : ""}">${it.hasQuote ? sg(it.dayPnlVnd) : "–"}</td><td>${Fmt.en(it.weight, 1)}%</td>`
       + `<td class="lg-acts"><button data-pf="edit" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-pf="trades" data-s="${e(it.sym)}" title="${e(T("Xem sổ lệnh của mã này"))}">📒</button>`
       + `<button data-pf="del" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
-    const th = ["Mã", "SL CP", "Bán được", "Giá vốn", "Giá TT", "Giá trị", "Lãi / Lỗ", "Hôm nay", "Tỷ trọng"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const th = ["Mã", "SL", "Bán được", "Giá vốn", "Giá TT", "Giá trị", "Lãi / Lỗ", "Hôm nay", "Tỷ trọng"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<div class="cbar"><input type="text" data-h="sym" value="${e(form.sym)}" placeholder="${e(T("Mã"))}" spellcheck="false" autocomplete="off" autocapitalize="characters">`
-      + `<input type="number" data-h="qty" min="1" step="100" value="${e(form.qty)}" placeholder="${e(T("Số CP"))}">`
+      + `<input type="number" data-h="qty" min="1" step="100" value="${e(form.qty)}" placeholder="${e(T("Số lượng"))}">`
       + `<input type="number" data-h="cost" min="0" step="0.05" value="${e(form.cost)}" placeholder="${e(T("Giá vốn (nghìn đ)"))}">`
       + `<button class="main" data-pf="save">${e(T("Lưu vị thế"))}</button>`
       + `<button data-pf="newTrade" title="${e(T("Ghi lệnh có ngày để tính lãi/lỗ đã chốt và ngày cổ phiếu về"))}">${e(T("+ Ghi lệnh mua/bán"))}</button>`
@@ -10865,6 +10891,8 @@ const CompareUI = (() => {
 
   async function loadOne(s) {
     if (cache.has(s)) return cache.get(s);
+    // VNDirect has no ratios or valuation for bonds; an empty valuation would score 0/30.
+    if (WatchParse.isBond(s)) return { sym: s, r: {}, val: null, extra: null };
     const safe = p => p.catch(() => null);
     const [r, val, extra] = await Promise.all([safe(Finfo.ratios(s)), safe(ValTab.load(s)), safe(OverviewExtra.load(s))]);
     const res = { sym: s, r: r || {}, val, extra };
@@ -10898,7 +10926,7 @@ const CompareUI = (() => {
 
   // best: "hi" = highest value wins, "lo" = lowest positive value wins, null = no highlight.
   const ROWS = [
-    ["Giá (nghìn đ)", "price", v => v ? Fmt.price(v) : "—", null],
+    ["Giá (nghìn đ)", "price", (v, s) => v ? Fmt.priceFor(s, v) : "—", null],
     ["% hôm nay", "pct", v => spct(v, 2), "hi"],
     ["Vốn hoá (tỷ)", "mcap", v => num(v, 0), "hi"],
     ["P/E", "pe", v => num(v), "lo"],
@@ -10933,10 +10961,10 @@ const CompareUI = (() => {
       const vals = ms.map(m => m[k]);
       const valid = vals.filter(v => Number.isFinite(v) && (best !== "lo" || v > 0));
       const win = best && valid.length >= 2 ? (best === "hi" ? Math.max(...valid) : Math.min(...valid)) : null;
-      const tds = vals.map(v => {
+      const tds = vals.map((v, i) => {
         const isWin = win != null && v === win;
         const cls = isWin ? "cmp-best" : (k === "pct" || k === "fairUp" || k.startsWith("p1") || k === "pYtd" || k === "p3y") && Number.isFinite(v) ? (v > 0 ? "up" : v < 0 ? "down" : "") : "";
-        return `<td class="${cls}">${e(fmt(v))}</td>`;
+        return `<td class="${cls}">${e(fmt(v, items[i].sym))}</td>`;
       }).join("");
       return `<tr><th>${e(T(label))}</th>${tds}</tr>`;
     }).join("");
@@ -11146,6 +11174,10 @@ const DetailTabs = (() => {
     document.querySelectorAll("#detail .dpanel").forEach(p => { p.hidden = p.dataset.tab !== on; });
   }
 
+  // Bonds have no valuation tab: their notes sit in the overview.
+  function withNotes(el, rest) { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + rest; PersonalUI.restoreDraft(keep); }
+  function saveNote(k) { const saved = Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render(k); Board.draw(true); Controls.say(saved ? "good" : "bad", saved ? "✔ Đã lưu ghi chú." : Portfolio.FAIL.storage); }
+
   function render(k) {
     const el = $(PANEL[k]), d = data[k], lang = I18n.lang;
     if (!el) return;
@@ -11153,8 +11185,9 @@ const DetailTabs = (() => {
     else if (d === null && k === "valuation") el.innerHTML = PersonalUI.notesHtml(sym, last) + TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (d === null) el.innerHTML = k === "finance" ? FinView.html(null, lang, T("Không tải được dữ liệu từ VNDirect. Thử lại sau.")) : TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (k === "chart") el.innerHTML = OutlookView.html(d);
-    else if (k === "overview") el.innerHTML = d.off ? "" : TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
-    else if (k === "valuation") { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + ValTab.html(d, last); PersonalUI.restoreDraft(keep); }
+    else if (k === "overview" && d.bond) withNotes(el, "");
+    else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
+    else if (k === "valuation") withNotes(el, ValTab.html(d, last));
     else if (k === "trades") el.innerHTML = PtView.symbolHtml(sym, d, quote);
     else if (k === "news") el.innerHTML = TabHtml.news(d.list, d.list.length < d.total);
     else if (k === "finance") el.innerHTML = FinView.html(d, lang);
@@ -11164,10 +11197,10 @@ const DetailTabs = (() => {
   }
 
   const FETCH = {
-    overview: async s => { if (Feed.isBond(s)) return { off: true }; const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
+    overview: async s => { if (Feed.isBond(s)) return { bond: true }; const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
     valuation: s => ValTab.load(s),
     chart: s => OutlookView.load(s),
-    trades: async s => Feed.isFuture(s) || Feed.isBond(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
+    trades: async s => Feed.isFuture(s) ? { off: true } : Feed.isBond(s) ? { ses: PtStore.session(), days: await PtStore.load() } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
     news: async s => { const r = await Finfo.news(s, 1); return { list: r.data, total: r.total, page: 1 }; },
     finance: s => FinView.load(s),
     events: async s => { const [list, divs] = await Promise.all([Finfo.events(s, I18n.lang), Finfo.dividends(s).catch(() => [])]); return { list, divs }; },
@@ -11228,9 +11261,9 @@ const DetailTabs = (() => {
     ChartCtl.setActive(tab === "chart");
     $("dTabs").addEventListener("click", e => { const b = e.target.closest("button[data-dtab]"); if (b) show(b.dataset.dtab); });
     $("dFinance").addEventListener("click", e => { const b = e.target.closest("button[data-act]"), r = b && FinView.act(b); if (r === "reload") load("finance", true); else if (r === "render") render("finance"); });
-    $("dRatios").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if (b && data.overview && OverviewExtra.act(b)) render("overview"); });
+    $("dRatios").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if (b?.dataset.act === "saveNote") saveNote("overview"); else if (b && data.overview && OverviewExtra.act(b)) render("overview"); });
     $("dValuation").addEventListener("click", e => {
-      if (e.target.closest('[data-act="saveNote"]')) { const saved = Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render("valuation"); Board.draw(true); Controls.say(saved ? "good" : "bad", saved ? "✔ Đã lưu ghi chú." : Portfolio.FAIL.storage); return; }
+      if (e.target.closest('[data-act="saveNote"]')) { saveNote("valuation"); return; }
       const tr = e.target.closest("tr[data-sym]"); if (tr && tr.dataset.sym !== sym) Board.select(tr.dataset.sym, false);
     });
     $("dValuation").addEventListener("change", e => { const el = e.target.closest('input[data-act="dcf"]'); if (el && ValTab.edit(data.valuation, el)) render("valuation"); });
@@ -11242,7 +11275,7 @@ const DetailTabs = (() => {
     I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (cur() === "events") load("events"); });
   }
 
-  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut && !q.bond) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
+  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
 })();
 // 🔗 share link (#pako: payload = tab + watchlist + options + sort + selected symbol), ?data= / ?demo= / ?tab= intake, demo dropdown.
 const ShareDemo = (() => {
@@ -11441,8 +11474,8 @@ const Board = (() => {
       if (cwFilter.und) all = all.filter(q => q.cw?.underlying === cwFilter.und);
       if (cwFilter.iss) all = all.filter(q => q.cw?.issuer === cwFilter.iss);
     }
-    // Most bonds have no trade for days: the active ones first unless the viewer sorts.
-    if (S.tab === "BOND") all.sort((a, b) => b.val - a.val || a.sym.localeCompare(b.sym));
+    // Most bonds have no trade for days: the active ones (matched + put-through) first unless the viewer sorts.
+    if (S.tab === "BOND") PtView.decorateBonds(all), all.sort((a, b) => b.val + (b.ptVal || 0) - a.val - (a.ptVal || 0) || a.sym.localeCompare(b.sym));
     const toks = filterText.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
     return toks.length ? all.filter(q => toks.some(t => q.sym.startsWith(t))) : all;
   }
@@ -11466,14 +11499,16 @@ const Board = (() => {
     const el = $("boardSummary");
     if (!el) return;
     if (!list.length || MarketTabs.is(S.tab)) { el.innerHTML = ""; return; }
-    let up = 0, down = 0, same = 0, val = 0, fNet = 0;
+    let up = 0, down = 0, same = 0, val = 0, pt = 0, fNet = 0;
     for (const q of list) {
       if (q.last) { if (q.chg > 0) up++; else if (q.chg < 0) down++; else same++; }
       val += q.val || 0;
+      if (S.tab === "BOND") pt += q.ptVal || 0;
       if (!q.fut) fNet += Mkt.foreignNet(q) / 1e9;
     }
     el.innerHTML = `<span class="up">▲${up}</span> <span class="ref">■${same}</span> <span class="down">▼${down}</span>`
       + (val > 0 ? ` · ${Dom.esc(T("GTGD {v} tỷ", { v: Fmt.en(val, val >= 100 ? 0 : 1) }))}` : "")
+      + (pt > 0 ? ` · ${Dom.esc(T("Thoả thuận {v} tỷ", { v: Fmt.en(pt, pt >= 100 ? 0 : pt >= 1 ? 1 : 3) }))}` : "")
       + (Math.abs(fNet) >= 0.05 ? ` · <span class="${fNet > 0 ? "up" : "down"}">${Dom.esc(T("NN {v} tỷ", { v: Fmt.signed(fNet, 1) }))}</span>` : "");
   }
 
@@ -11573,6 +11608,7 @@ const Board = (() => {
 
   Watch.onChange(onWatchChange);
   BondInfo.onChange(() => { BondInfo.decorate([...new Set([...S.quotes.values(), S.selQuote])]); draw(); });
+  PtStore.onChange(() => { if (S.tab === "BOND" && !S.loading) draw(); });
   // The first alert starts the 60 s check while the refresh is paused.
   Alerts.onChange(() => { if (opts.rate === "off") { schedule(); Controls.status(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && opts.rate !== "off" && !(S.loading && !S.syms.length)) tick(); else schedule(); });

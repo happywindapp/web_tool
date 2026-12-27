@@ -1,7 +1,7 @@
 // Today's put-through trades (VPS, ~400 KB for the whole market): one shared copy, refreshed at most once a minute while the market is open.
 const PtStore = (() => {
   const EVERY = 60e3, listeners = [];
-  let list = null, of = "", at = 0, failed = 0, live = false, busy = null;
+  let list = null, bondList = null, of = "", at = 0, failed = 0, live = false, busy = null;
 
   // of: the session the copy belongs to. live: the copy was taken during the session → one more load after the close brings the final list.
   function due() {
@@ -18,7 +18,7 @@ const PtStore = (() => {
   }
   async function fetchList() {
     const open = isOpen(), ses = session();
-    try { list = PutThrough.trades(await Feed.putThrough()); of = ses; at = Date.now(); live = open; failed = 0; }
+    try { const rows = await Feed.putThrough(); list = PutThrough.trades(rows); bondList = PutThrough.bonds(rows); of = ses; at = Date.now(); live = open; failed = 0; }
     catch (err) { console.warn("PtStore.load - get put-through trades fail", err); failed = Date.now(); }
   }
 
@@ -29,5 +29,5 @@ const PtStore = (() => {
   }
   const before = (d, n) => { const jd = TradingDays.addTradingDays(d, -n); return jd == null ? "" : TradingDays.toIso(jd); };
 
-  return { load, session, before, all: () => of === session() ? list : null, failed: () => failed > 0, onChange: f => listeners.push(f) };
+  return { load, session, before, all: () => of === session() ? list : null, bonds: () => of === session() ? bondList : null, failed: () => failed > 0, onChange: f => listeners.push(f) };
 })();

@@ -148,8 +148,8 @@ const Board = (() => {
       if (cwFilter.und) all = all.filter(q => q.cw?.underlying === cwFilter.und);
       if (cwFilter.iss) all = all.filter(q => q.cw?.issuer === cwFilter.iss);
     }
-    // Most bonds have no trade for days: the active ones first unless the viewer sorts.
-    if (S.tab === "BOND") all.sort((a, b) => b.val - a.val || a.sym.localeCompare(b.sym));
+    // Most bonds have no trade for days: the active ones (matched + put-through) first unless the viewer sorts.
+    if (S.tab === "BOND") PtView.decorateBonds(all), all.sort((a, b) => b.val + (b.ptVal || 0) - a.val - (a.ptVal || 0) || a.sym.localeCompare(b.sym));
     const toks = filterText.toUpperCase().split(/[\s,;|]+/).filter(Boolean);
     return toks.length ? all.filter(q => toks.some(t => q.sym.startsWith(t))) : all;
   }
@@ -173,14 +173,16 @@ const Board = (() => {
     const el = $("boardSummary");
     if (!el) return;
     if (!list.length || MarketTabs.is(S.tab)) { el.innerHTML = ""; return; }
-    let up = 0, down = 0, same = 0, val = 0, fNet = 0;
+    let up = 0, down = 0, same = 0, val = 0, pt = 0, fNet = 0;
     for (const q of list) {
       if (q.last) { if (q.chg > 0) up++; else if (q.chg < 0) down++; else same++; }
       val += q.val || 0;
+      if (S.tab === "BOND") pt += q.ptVal || 0;
       if (!q.fut) fNet += Mkt.foreignNet(q) / 1e9;
     }
     el.innerHTML = `<span class="up">▲${up}</span> <span class="ref">■${same}</span> <span class="down">▼${down}</span>`
       + (val > 0 ? ` · ${Dom.esc(T("GTGD {v} tỷ", { v: Fmt.en(val, val >= 100 ? 0 : 1) }))}` : "")
+      + (pt > 0 ? ` · ${Dom.esc(T("Thoả thuận {v} tỷ", { v: Fmt.en(pt, pt >= 100 ? 0 : pt >= 1 ? 1 : 3) }))}` : "")
       + (Math.abs(fNet) >= 0.05 ? ` · <span class="${fNet > 0 ? "up" : "down"}">${Dom.esc(T("NN {v} tỷ", { v: Fmt.signed(fNet, 1) }))}</span>` : "");
   }
 
@@ -280,6 +282,7 @@ const Board = (() => {
 
   Watch.onChange(onWatchChange);
   BondInfo.onChange(() => { BondInfo.decorate([...new Set([...S.quotes.values(), S.selQuote])]); draw(); });
+  PtStore.onChange(() => { if (S.tab === "BOND" && !S.loading) draw(); });
   // The first alert starts the 60 s check while the refresh is paused.
   Alerts.onChange(() => { if (opts.rate === "off") { schedule(); Controls.status(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && opts.rate !== "off" && !(S.loading && !S.syms.length)) tick(); else schedule(); });

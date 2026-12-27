@@ -24,9 +24,9 @@ const PortfolioDlg = (() => {
       + `<td class="${it.hasQuote ? tone(it.dayPnlVnd) : ""}">${it.hasQuote ? sg(it.dayPnlVnd) : "–"}</td><td>${Fmt.en(it.weight, 1)}%</td>`
       + `<td class="lg-acts"><button data-pf="edit" data-s="${e(it.sym)}" title="${e(T("Sửa"))}">✎</button><button data-pf="trades" data-s="${e(it.sym)}" title="${e(T("Xem sổ lệnh của mã này"))}">📒</button>`
       + `<button data-pf="del" data-s="${e(it.sym)}" title="${e(T("Xoá"))}">✕</button></td></tr>`).join("");
-    const th = ["Mã", "SL CP", "Bán được", "Giá vốn", "Giá TT", "Giá trị", "Lãi / Lỗ", "Hôm nay", "Tỷ trọng"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const th = ["Mã", "SL", "Bán được", "Giá vốn", "Giá TT", "Giá trị", "Lãi / Lỗ", "Hôm nay", "Tỷ trọng"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<div class="cbar"><input type="text" data-h="sym" value="${e(form.sym)}" placeholder="${e(T("Mã"))}" spellcheck="false" autocomplete="off" autocapitalize="characters">`
-      + `<input type="number" data-h="qty" min="1" step="100" value="${e(form.qty)}" placeholder="${e(T("Số CP"))}">`
+      + `<input type="number" data-h="qty" min="1" step="100" value="${e(form.qty)}" placeholder="${e(T("Số lượng"))}">`
       + `<input type="number" data-h="cost" min="0" step="0.05" value="${e(form.cost)}" placeholder="${e(T("Giá vốn (nghìn đ)"))}">`
       + `<button class="main" data-pf="save">${e(T("Lưu vị thế"))}</button>`
       + `<button data-pf="newTrade" title="${e(T("Ghi lệnh có ngày để tính lãi/lỗ đã chốt và ngày cổ phiếu về"))}">${e(T("+ Ghi lệnh mua/bán"))}</button>`

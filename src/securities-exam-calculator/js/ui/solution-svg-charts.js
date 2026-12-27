@@ -326,32 +326,36 @@ const SolChart = (() => {
   // 6) Margin Ratio vs Stock Price & Margin Call threshold.
   function marginCallChart(specId, v) {
     let q, debt, curP, mm;
-    if (specId === "mg-ratio") { q = v.q; debt = v.q * v.p0 * (1 - v.im); curP = v.p1; mm = v.mm > 0 ? v.mm : 0.3; }
+    if (specId === "mg-ratio") { q = v.q; debt = v.q * v.p0 * (1 - v.im); curP = v.p1; mm = v.mm > 0 ? v.mm : 0; }
     else if (specId === "mg-sell-restore") { q = v.q; debt = Math.max(0, v.debt - (v.c || 0)); curP = v.p; mm = v.mm; }
     else { q = 1; debt = v.debt; curP = v.mv; mm = v.mm; }
-    if (!(q > 0 && debt > 0 && curP > 0 && mm > 0 && mm < 1)) return null;
-    const pCall = debt / (q * (1 - mm));
-    const pLo = Math.max(debt / q * 1.02, Math.min(curP, pCall) * 0.72), pHi = Math.max(curP, pCall) * 1.35;
+    const hasMm = mm > 0 && mm < 1;
+    if (!(q > 0 && debt > 0 && curP > 0) || (specId !== "mg-ratio" && !hasMm)) return null;
+    const pCall = hasMm ? debt / (q * (1 - mm)) : NaN;
+    const pLo = Math.max(debt / q * 1.02, (hasMm ? Math.min(curP, pCall) : curP) * 0.72), pHi = (hasMm ? Math.max(curP, pCall) : curP) * 1.35;
     if (!(pHi > pLo)) return null;
     const ratio = p => (q * p - debt) / (q * p);
     const pts = [];
     for (let i = 0; i <= 30; i++) { const p = pLo + (pHi - pLo) * i / 30; pts.push([p, ratio(p)]); }
-    const ys = [...pts.map(x => x[1]), mm, 0];
+    const ys = [...pts.map(x => x[1]), ...(hasMm ? [mm] : []), 0];
     const yMin = Math.min(...ys), yMax = Math.max(...ys), pad = (yMax - yMin) * 0.14 || 0.05;
     const sx = x => scale(x, pLo, pHi, P.l, W - P.r), sy = y => scale(y, yMax + pad, yMin - pad, P.t, H - P.b);
     let g = `<line class="ax" x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H - P.b}"/><line class="ax" x1="${P.l}" y1="${H - P.b}" x2="${W - P.r}" y2="${H - P.b}"/>`;
-    g += `<line class="line-sell" x1="${P.l}" y1="${sy(mm).toFixed(1)}" x2="${W - P.r}" y2="${sy(mm).toFixed(1)}" stroke-dasharray="5 3"/>`;
+    if (hasMm) g += `<line class="line-sell" x1="${P.l}" y1="${sy(mm).toFixed(1)}" x2="${W - P.r}" y2="${sy(mm).toFixed(1)}" stroke-dasharray="5 3"/>`;
     g += `<polyline class="line-main" points="${pts.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ")}"/>`;
-    g += `<circle class="dot-bad" cx="${sx(pCall).toFixed(1)}" cy="${sy(mm).toFixed(1)}" r="4.5"/>`;
-    g += `<text class="lbl" x="${clampX(sx(pCall)).toFixed(1)}" y="${(sy(mm) + 15).toFixed(1)}" text-anchor="middle">Call=${shortNum(pCall)}</text>`;
+    if (hasMm) {
+      g += `<circle class="dot-bad" cx="${sx(pCall).toFixed(1)}" cy="${sy(mm).toFixed(1)}" r="4.5"/>`;
+      g += `<text class="lbl" x="${clampX(sx(pCall)).toFixed(1)}" y="${(sy(mm) + 15).toFixed(1)}" text-anchor="middle">Call=${shortNum(pCall)}</text>`;
+    }
     const rCur = ratio(curP);
     if (curP >= pLo && curP <= pHi) {
       g += `<circle class="dot" cx="${sx(curP).toFixed(1)}" cy="${sy(rCur).toFixed(1)}" r="4.8"/>`;
       g += `<text class="lbl strong" x="${clampX(sx(curP)).toFixed(1)}" y="${Math.max(P.t + 12, sy(rCur) - 8).toFixed(1)}" text-anchor="middle">P=${shortNum(curP)} (${Num.pct(rCur, 1)})</text>`;
     }
-    g += `<text class="lbl" x="${P.l - 6}" y="${(sy(mm) + 4).toFixed(1)}" text-anchor="end">${Num.pct(mm, 0)}</text>`;
+    if (hasMm) g += `<text class="lbl" x="${P.l - 6}" y="${(sy(mm) + 4).toFixed(1)}" text-anchor="end">${Num.pct(mm, 0)}</text>`;
+    else g += `<text class="lbl" x="${P.l - 6}" y="${P.t + 8}" text-anchor="end">${Num.pct(yMax, 0)}</text><text class="lbl" x="${P.l - 6}" y="${H - P.b}" text-anchor="end">${Num.pct(yMin, 0)}</text>`;
     g += `<text class="lbl" x="${P.l}" y="${H - 10}">${shortNum(pLo)}</text><text class="lbl" x="${W - P.r}" y="${H - 10}" text-anchor="end">${shortNum(pHi)}</text>`;
-    return svgWrap(T("Tỷ lệ ký quỹ theo giá cổ phiếu & ngưỡng gọi ký quỹ (Margin Call)"), g);
+    return svgWrap(hasMm ? T("Tỷ lệ ký quỹ theo giá cổ phiếu & ngưỡng gọi ký quỹ (Margin Call)") : T("Tỷ lệ ký quỹ theo giá cổ phiếu"), g);
   }
 
   function sensitivityCurve(data, resLabel) {

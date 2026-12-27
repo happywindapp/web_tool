@@ -18,6 +18,10 @@ const DetailTabs = (() => {
     document.querySelectorAll("#detail .dpanel").forEach(p => { p.hidden = p.dataset.tab !== on; });
   }
 
+  // Bonds have no valuation tab: their notes sit in the overview.
+  function withNotes(el, rest) { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + rest; PersonalUI.restoreDraft(keep); }
+  function saveNote(k) { const saved = Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render(k); Board.draw(true); Controls.say(saved ? "good" : "bad", saved ? "✔ Đã lưu ghi chú." : Portfolio.FAIL.storage); }
+
   function render(k) {
     const el = $(PANEL[k]), d = data[k], lang = I18n.lang;
     if (!el) return;
@@ -25,8 +29,9 @@ const DetailTabs = (() => {
     else if (d === null && k === "valuation") el.innerHTML = PersonalUI.notesHtml(sym, last) + TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (d === null) el.innerHTML = k === "finance" ? FinView.html(null, lang, T("Không tải được dữ liệu từ VNDirect. Thử lại sau.")) : TabHtml.empty(T("Không tải được dữ liệu từ VNDirect. Thử lại sau."));
     else if (k === "chart") el.innerHTML = OutlookView.html(d);
-    else if (k === "overview") el.innerHTML = d.off ? "" : TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
-    else if (k === "valuation") { const keep = PersonalUI.noteDraft(sym); el.innerHTML = PersonalUI.notesHtml(sym, last) + ValTab.html(d, last); PersonalUI.restoreDraft(keep); }
+    else if (k === "overview" && d.bond) withNotes(el, "");
+    else if (k === "overview") el.innerHTML = TabHtml.ratios(d.r, quote) + OverviewExtra.html(d.x);
+    else if (k === "valuation") withNotes(el, ValTab.html(d, last));
     else if (k === "trades") el.innerHTML = PtView.symbolHtml(sym, d, quote);
     else if (k === "news") el.innerHTML = TabHtml.news(d.list, d.list.length < d.total);
     else if (k === "finance") el.innerHTML = FinView.html(d, lang);
@@ -36,10 +41,10 @@ const DetailTabs = (() => {
   }
 
   const FETCH = {
-    overview: async s => { if (Feed.isBond(s)) return { off: true }; const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
+    overview: async s => { if (Feed.isBond(s)) return { bond: true }; const [r, x] = await Promise.all([Finfo.ratios(s), OverviewExtra.load(s)]); return { r, x }; },
     valuation: s => ValTab.load(s),
     chart: s => OutlookView.load(s),
-    trades: async s => Feed.isFuture(s) || Feed.isBond(s) ? { off: true } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
+    trades: async s => Feed.isFuture(s) ? { off: true } : Feed.isBond(s) ? { ses: PtStore.session(), days: await PtStore.load() } : { ses: PtStore.session(), days: (await Promise.all([Finfo.putThroughHistory(s).catch(err => { console.warn("DetailTabs.trades - get put-through history fail", s, err); return null; }), PtStore.load()]))[0] },
     news: async s => { const r = await Finfo.news(s, 1); return { list: r.data, total: r.total, page: 1 }; },
     finance: s => FinView.load(s),
     events: async s => { const [list, divs] = await Promise.all([Finfo.events(s, I18n.lang), Finfo.dividends(s).catch(() => [])]); return { list, divs }; },
@@ -100,9 +105,9 @@ const DetailTabs = (() => {
     ChartCtl.setActive(tab === "chart");
     $("dTabs").addEventListener("click", e => { const b = e.target.closest("button[data-dtab]"); if (b) show(b.dataset.dtab); });
     $("dFinance").addEventListener("click", e => { const b = e.target.closest("button[data-act]"), r = b && FinView.act(b); if (r === "reload") load("finance", true); else if (r === "render") render("finance"); });
-    $("dRatios").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if (b && data.overview && OverviewExtra.act(b)) render("overview"); });
+    $("dRatios").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if (b?.dataset.act === "saveNote") saveNote("overview"); else if (b && data.overview && OverviewExtra.act(b)) render("overview"); });
     $("dValuation").addEventListener("click", e => {
-      if (e.target.closest('[data-act="saveNote"]')) { const saved = Notes.set(sym, $("noteText").value, parseFloat($("noteTarget").value)); render("valuation"); Board.draw(true); Controls.say(saved ? "good" : "bad", saved ? "✔ Đã lưu ghi chú." : Portfolio.FAIL.storage); return; }
+      if (e.target.closest('[data-act="saveNote"]')) { saveNote("valuation"); return; }
       const tr = e.target.closest("tr[data-sym]"); if (tr && tr.dataset.sym !== sym) Board.select(tr.dataset.sym, false);
     });
     $("dValuation").addEventListener("change", e => { const el = e.target.closest('input[data-act="dcf"]'); if (el && ValTab.edit(data.valuation, el)) render("valuation"); });
@@ -114,5 +119,5 @@ const DetailTabs = (() => {
     I18n.onChange(() => { bar(); delete data.events; loaded.events = ""; Object.keys(data).forEach(render); if (cur() === "events") load("events"); });
   }
 
-  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut && !q.bond) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
+  return { init, show, setSymbol, reload: k => load(k, true), onQuote: q => { if (q && q.sym === sym) { last = q.last || q.ref; quote = q; if (tab === "trades" && !q.fut) { if (data.trades && data.trades.ses !== PtStore.session()) load("trades", true); else PtStore.load(); } } }, get: () => tab, IDS };
 })();

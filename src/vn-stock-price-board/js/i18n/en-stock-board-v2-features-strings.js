@@ -77,7 +77,7 @@ I18n.add({
   "Tỷ trọng": "Weight",
   "★ Thêm các mã đang nắm vào Danh mục": "★ Add all holdings to Watchlist",
   "Chưa có vị thế nào. Nhập mã, số cổ phiếu và giá vốn ở trên để theo dõi lãi/lỗ realtime.": "No positions yet. Enter a ticker, share quantity, and average cost above to track live P&L.",
-  "Nhập mã hợp lệ, số CP > 0 và giá vốn > 0.": "Enter a valid ticker, shares > 0, and avg cost > 0.",
+  "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0.": "Enter a valid ticker, quantity > 0, and avg cost > 0.",
   "✔ Đã lưu vị thế {s}.": "✔ Saved position for {s}.",
   "Đã xoá vị thế {s}.": "Removed position for {s}.",
   "Kết quả cơ bản (≤ 200)": "Fundamental matches (≤ 200)",

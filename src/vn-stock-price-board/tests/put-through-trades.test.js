@@ -83,3 +83,11 @@ test("session date: today once trading has started, otherwise the previous tradi
   for (const [at, d] of [["2026-12-25T01:00:00Z", "2026-12-24"], ["2026-12-25T03:00:00Z", "2026-12-25"], ["2026-12-25T12:00:00Z", "2026-12-25"], ["2026-12-27T03:00:00Z", "2026-12-25"], ["2026-12-28T01:00:00Z", "2026-12-25"]])
     assert.equal(load(at).PtStore.session(), d, at);
 });
+
+test("bonds are kept apart from the share list, counted per bond", async () => {
+  const env = load(); env.reply = async () => [raw("STO", "FPT", 70, 1000), raw("HCX", "BAB124026", 101.454, 12), raw("HCX", "BAB124026", 101, 8)];
+  await env.PtStore.load();
+  assert.deepEqual(plain(env.PtStore.all()).map(x => x.sym), ["FPT"]);
+  const [x] = PutThrough.sum(env.PtStore.bonds());
+  assert.deepEqual([x.sym, x.ex, x.n, x.vol, Math.round(x.val)], ["BAB124026", "HNX", 2, 20, 2025448]);
+});

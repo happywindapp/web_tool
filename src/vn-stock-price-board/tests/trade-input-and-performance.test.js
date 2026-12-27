@@ -79,9 +79,9 @@ test("csv check: duplicates are counted, overselling rows excluded, trades that 
 
 test("csv: export reads back to the same entries", () => {
   const es = [E("", "OPEN", "AAA", 100, 10.125), E("2026-01-05", "BUY", "AAA", 100, 9.99, { fee: 1499 }), E("2026-01-06", "DIV_CASH", "AAA", 200, 0.8, { tax: 8000 }), E("2026-01-07", "DIV_STOCK", "AAA", 20, 0), E("2026-01-08", "RIGHTS", "AAA", 10, 10), E("2026-01-09", "SELL", "AAA", 330, 11, { fee: 5445, tax: 3630 })];
-  const vi = { OPEN: "Số dư đầu", BUY: "Mua", SELL: "Bán", DIV_CASH: "Cổ tức tiền", DIV_STOCK: "Cổ tức / thưởng CP", RIGHTS: "Quyền mua" }, en = { OPEN: "Opening balance", BUY: "Buy", SELL: "Sell", DIV_CASH: "Cash dividend", DIV_STOCK: "Stock dividend / bonus", RIGHTS: "Rights issue" };
+  const vi = { OPEN: "Số dư đầu", BUY: "Mua", SELL: "Bán", DIV_CASH: "Cổ tức tiền / coupon", DIV_STOCK: "Cổ tức / thưởng CP", RIGHTS: "Quyền mua" }, en = { OPEN: "Opening balance", BUY: "Buy", SELL: "Sell", DIV_CASH: "Cash dividend / coupon", DIV_STOCK: "Stock dividend / bonus", RIGHTS: "Rights issue" };
   const strip = a => plain(a).map(({ id, ...x }) => x);
-  for (const [names, l] of [[["Ngày GD", "Loại", "Mã", "Số CP", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"], vi], [["Trade date", "Type", "Ticker", "Shares", "Price (k VND)", "Fee (VND)", "Tax (VND)"], en]]) {
+  for (const [names, l] of [[["Ngày GD", "Loại", "Mã", "Số lượng", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"], vi], [["Trade date", "Type", "Ticker", "Quantity", "Price (k VND)", "Fee (VND)", "Tax (VND)"], en]]) {
     const r = parse(TradeCsv.build(es, names, t => l[t]));
     assert.deepEqual(strip(r.rows.map(x => x.entry)), strip(es));
     assert.equal(TradeCsv.check(es, r.rows).entries.length, 0);
@@ -163,4 +163,13 @@ test("csv check: buys that an opening balance already covers are listed and can 
   assert.equal(c.breaks, false); assert.equal(c.entries.length, 2);
   const small = TradeCsv.check(cur, parse(HEAD + "05/01/2026,Mua,FPT,100,60,0,0").rows, true, new Set(over.map(x => x.id)));
   assert.equal(small.breaks, true);
+});
+
+test("CSV price unit: bond prices never decide it for the shares in the file", () => {
+  const go = (...rows) => { const r = parse(HEAD + rows.map(([s, p]) => `05/01/2026,Mua,${s},100,"${p}",0,0`).join("\n")); return [r.unit, r.unsure, ...r.rows.map(x => x.entry.price)]; };
+  assert.deepEqual(go(["ABC126003", "104657.534"], ["AAA", "95.5"]), ["k", false, 104657.534, 95.5]);
+  assert.deepEqual(go(["ABC126003", "104657534"], ["AAA", "95500"]), ["d", false, 104657.534, 95.5]);
+  assert.deepEqual(go(["ABC124001", "104.18"], ["ABC126003", "104657.534"]), ["k", false, 104.18, 104657.534]);
+  assert.deepEqual(go(["ABC126003", "104657.534"]).slice(0, 2), ["d", true]);
+  assert.deepEqual(go(["ABC124001", "104.187"]), ["d", false, 104.187]);
 });

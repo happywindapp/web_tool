@@ -1,6 +1,6 @@
 // "Sổ lệnh" tab of the 💼 dialog: add / edit / delete trades with undo, filters, CSV export; hands over to LedgerImport for CSV import.
 const LedgerView = (() => {
-  const TYPES = [["BUY", "Mua"], ["SELL", "Bán"], ["DIV_CASH", "Cổ tức tiền"], ["DIV_STOCK", "Cổ tức / thưởng CP"], ["RIGHTS", "Quyền mua"], ["OPEN", "Số dư đầu"]];
+  const TYPES = [["BUY", "Mua"], ["SELL", "Bán"], ["DIV_CASH", "Cổ tức tiền / coupon"], ["DIV_STOCK", "Cổ tức / thưởng CP"], ["RIGHTS", "Quyền mua"], ["OPEN", "Số dư đầu"]];
   const PAGE = 200, UNDO_MAX = 20;
   let draft = null, filter = { sym: "", type: "", range: "" }, shown = PAGE, undo = [], importing = false;
   const e = s => Dom.esc(s ?? "");
@@ -51,8 +51,8 @@ const LedgerView = (() => {
       + field("sym", T("Mã"), `type="text" spellcheck="false" autocapitalize="characters"`)
       + `<label><span>${e(T("Ngày GD"))}</span><span class="lg-date"><input data-f="date" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="${e(d.date)}">`
       + `<span class="lg-pick" title="${e(T("Chọn ngày trên lịch"))}"><span aria-hidden="true">📅</span><input type="date" data-pick="1" aria-label="${e(T("Chọn ngày trên lịch"))}" max="${QuoteModel.vnIso()}" value="${TradeInput.date(d.date)}"></span></span></label>`
-      + field("qty", T("Số CP"), `type="number" min="1" step="1" inputmode="numeric"`)
-      + field("price", d.type === "DIV_CASH" ? T("Cổ tức (đồng / CP)") : T("Giá (nghìn đ)"), `type="number" min="0" step="any" inputmode="decimal"${stock ? " disabled" : ""}`)
+      + field("qty", T("Số lượng"), `type="number" min="1" step="1" inputmode="numeric"`)
+      + field("price", d.type === "DIV_CASH" ? T("Tiền mỗi CP / TP (đồng)") : T("Giá (nghìn đ)"), `type="number" min="0" step="any" inputmode="decimal"${stock ? " disabled" : ""}`)
       + field("fee", T("Phí"), `type="text" title="${e(T("Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định"))}"`, trade ? pct(feePct()) : "0")
       + field("tax", T("Thuế"), `type="text" title="${e(T("Gõ % (vd 0,15%) hoặc số tiền đồng; để trống = mặc định"))}"`, tax ? pct(tax) : "0")
       + `<div class="lg-go"><button class="main" data-lg="save">${e(d.id ? T("Lưu thay đổi") : T("Ghi lệnh"))}</button>${d.id || d.link ? `<button data-lg="cancel">${e(T("Huỷ"))}</button>` : ""}</div>`
@@ -77,7 +77,7 @@ const LedgerView = (() => {
         + (r ? `<td class="${pnl == null ? "" : Portfolio.tone(pnl)}">${pnl == null ? "" : Fmt.signed(Math.round(pnl), 0)}</td><td>${Fmt.en(r.qty)}</td>` : `<td colspan="2" class="bad">${e(T("Bán nhiều hơn số đang giữ"))}</td>`)
         + `<td class="lg-acts"><button data-lg="edit" data-id="${e(x.id)}" title="${e(T("Sửa"))}">✎</button><button data-lg="del" data-id="${e(x.id)}" title="${e(T("Xoá"))}">✕</button></td></tr>`;
     };
-    const th = ["Ngày GD", "Mã", "Loại", "SL CP", "Giá", "Giá trị (đ)", "Phí + thuế", "Lãi / Lỗ (đ)", "Còn giữ"].map(h => `<th>${e(T(h))}</th>`).join("");
+    const th = ["Ngày GD", "Mã", "Loại", "SL", "Giá", "Giá trị (đ)", "Phí + thuế", "Lãi / Lỗ (đ)", "Còn giữ"].map(h => `<th>${e(T(h))}</th>`).join("");
     return `<div class="fscroll"><table class="dtable num lg-table"><thead><tr>${th}<th></th></tr></thead><tbody>${list.slice(0, shown).map(row).join("")}</tbody></table></div>`
       + (list.length > shown ? `<div class="cbar"><button data-lg="more">${e(T("Xem thêm ({n})", { n: list.length - shown }))}</button></div>` : "");
   }
@@ -137,9 +137,9 @@ const LedgerView = (() => {
     draft = blank({ type: d.type, date: d.date, fee: /%\s*$/.test(d.fee) ? d.fee : "" });
     if (x.type !== "SELL") Watch.add([x.sym]);
     if (done) return;
-    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số CP.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
+    if (x.type === "SELL" && x.qty > own.sellable) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng ngày {d} mới có {n} {s} về tài khoản — kiểm lại ngày hoặc số lượng.", { d: TradeInput.dmy(x.date), n: Fmt.en(own.sellable), s: x.sym });
     else if (Universe.ready() && !Universe.has(x.sym)) PortfolioDlg.tell("warn", "✔ Đã ghi, nhưng {s} không có trong danh sách mã đang niêm yết — kiểm lại mã.", { s: x.sym });
-    else PortfolioDlg.tell("good", "✔ Đã ghi lệnh {t} {n} CP {s}.", { t: label(x.type), n: Fmt.en(x.qty), s: x.sym });
+    else PortfolioDlg.tell("good", "✔ Đã ghi lệnh {t} {n} {s}.", { t: label(x.type), n: Fmt.en(x.qty), s: x.sym });
   }
 
   // Default charges stay blank so that they follow a corrected quantity or price.
@@ -157,7 +157,7 @@ const LedgerView = (() => {
     else if (a === "more") shown += PAGE;
     else if (a === "import") { importing = true; LedgerImport.reset(); }
     else if (a === "importClose") importing = false;
-    else if (a === "export") { if (!all.length) PortfolioDlg.tell("warn", "Sổ chưa có lệnh nào."); else Dom.download(TradeCsv.build(visible(all).sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : 0), ["Ngày GD", "Loại", "Mã", "Số CP", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => T(h)), label), `${T("so-lenh")}-${QuoteModel.vnDate()}.csv`, "text/csv;charset=utf-8"); }
+    else if (a === "export") { if (!all.length) PortfolioDlg.tell("warn", "Sổ chưa có lệnh nào."); else Dom.download(TradeCsv.build(visible(all).sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : 0), ["Ngày GD", "Loại", "Mã", "Số lượng", "Giá (nghìn đ)", "Phí (đ)", "Thuế (đ)"].map(h => T(h)), label), `${T("so-lenh")}-${QuoteModel.vnDate()}.csv`, "text/csv;charset=utf-8"); }
     else if (a === "edit" && x) draft = { id: x.id, type: x.type, sym: x.sym, date: TradeInput.dmy(x.date), qty: x.qty, price: x.type === "DIV_CASH" ? Math.round(x.price * 1e6) / 1e3 : x.price, ...charges(x) };
     else if (a === "del" && x) {
       if (!commit(es => es.filter(y => y.id !== x.id), { added: [], removed: [{ e: x, i: all.indexOf(x) }] }, x.sym)) PortfolioDlg.tell("muted", "Đã xoá 1 lệnh {s}. Bấm ↶ Hoàn tác để lấy lại.", { s: x.sym });

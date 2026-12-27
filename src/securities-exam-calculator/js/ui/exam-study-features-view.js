@@ -207,16 +207,23 @@ const StudyTools = (() => {
     dlg.id = "studyModal"; dlg.className = "study-modal";
     dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
     dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjName });
-    let timerId = null;
+    let timerId = null, running = false;
     const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
-    dlg.querySelector(".btn-close").onclick = () => dlg.close();
-    dlg.addEventListener("close", () => { stopTimer(); dlg.remove(); });
-    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+    const requestClose = () => {
+      if (!running || confirm(T("Bạn đang luyện đề — thoát sẽ mất tiến độ phiên này. Thoát?"))) dlg.close();
+    };
+    dlg.querySelector(".btn-close").onclick = requestClose;
+    dlg.addEventListener("close", () => { running = false; stopTimer(); dlg.remove(); });
+    dlg.addEventListener("cancel", e => { if (running) { e.preventDefault(); requestClose(); } });
+    // Chrome force-closes <dialog> on a second Esc even when cancel is prevented, so intercept keydown.
+    dlg.addEventListener("keydown", e => { if (e.key === "Escape" && running) { e.preventDefault(); requestClose(); } });
+    dlg.addEventListener("click", e => { if (e.target === dlg && !running) dlg.close(); });
 
     const body = dlg.querySelector(".modal-body");
     const masteredCnt = pool.filter(s => isMastered(s.id)).length;
 
     function showSetup() {
+      running = false;
       stopTimer();
       body.innerHTML = "";
       const info = document.createElement("p"); info.className = "calc-src";
@@ -256,9 +263,10 @@ const StudyTools = (() => {
     function startDrill(count, blind, timed) {
       const items = pickDrillPool(count).map(spec => {
         const g = ExamHelper.generatePractice(spec);
-        return { spec, vals: g.vals, res: g.res, target: ExamHelper.primaryNumericResult(g.res), done: false, ok: false, revealed: 0, grade: null };
+        return { spec, vals: g.vals, res: g.res, target: ExamHelper.primaryNumericResult(g.res), done: false, ok: false, revealed: 0, grade: null, input: "" };
       }).filter(x => x.target);
       if (!items.length) { showSetup(); return; }
+      running = true;
 
       let idx = 0, secLeft = items.length * 90;
       const timerBadge = document.createElement("span"); timerBadge.className = "drill-timer";
@@ -302,6 +310,8 @@ const StudyTools = (() => {
 
         const row = document.createElement("div"); row.className = "practice-row";
         const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal";
+        inp.value = cur.input;
+        inp.oninput = () => { cur.input = inp.value; };
         inp.placeholder = cur.target.pct ? T("Nhập đáp số (%)…") : T("Nhập đáp số của bạn…");
         inp.disabled = cur.done;
         const chk = document.createElement("button"); chk.type = "button"; chk.className = "main"; chk.textContent = T("✔ Kiểm tra");
@@ -360,12 +370,16 @@ const StudyTools = (() => {
           }
           body.append(ol);
         }
-        if (!cur.done) inp.focus();
+        if (!cur.done) {
+          inp.focus();
+          if (inp.value && typeof inp.setSelectionRange === "function") inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
       }
       renderQ();
     }
 
     function showSummary(items, timedOut) {
+      running = false;
       body.innerHTML = "";
       const okCnt = items.filter(x => x.ok).length;
       const box = document.createElement("div"); box.className = okCnt * 2 >= items.length ? "practice-ok" : "errs";
