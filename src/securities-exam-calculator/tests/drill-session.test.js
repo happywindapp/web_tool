@@ -35,9 +35,10 @@ function loadSessionModules(storage = makeMemoryStorage()) {
   vm.runInContext([
     read("js/features/exam-practice-and-order-book-parser.js"),
     read("js/features/exam-drill-options.js"),
+    read("js/features/review-schedule.js"),
     read("js/ui/order-book-solution-view.js"),
     read("js/features/exam-drill-session.js"),
-    "globalThis.S = { ExamHelper, DrillOptions, BookSolve, DrillSession, Store };",
+    "globalThis.S = { ExamHelper, DrillOptions, ReviewSchedule, BookSolve, DrillSession, Store };",
   ].join("\n;\n"), ctx);
   return { ...ctx.S, storage };
 }

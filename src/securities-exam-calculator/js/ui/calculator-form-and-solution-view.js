@@ -25,9 +25,12 @@ const CalcView = (() => {
     const addChip = (parent, s, idx) => {
       const b = document.createElement("button");
       b.type = "button";
+      b.dataset.specId = s.id;
       const favMark = StudyTools.isFav(s.id) ? "★ " : "";
-      const mastMark = StudyTools.isMastered(s.id) ? "✓ " : "";
-      b.textContent = favMark + mastMark + T(s.title);
+      const statusMark = StudyTools.isDue(s.id) ? "⏰ " : StudyTools.isMastered(s.id) ? "✓ " : "";
+      b.textContent = favMark + statusMark + T(s.title);
+      const tip = StudyTools.reviewTooltip(s.id);
+      if (tip) b.title = tip;
       if (withTab) { const t = document.createElement("span"); t.className = "tag"; t.textContent = T(Calc.TABS.find(x => x[0] === s.tab)[1]); b.append(t); }
       b.classList.toggle("on", s.id === current);
       if (idx === focusIdx) b.classList.add("kb-focus");

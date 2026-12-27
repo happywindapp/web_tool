@@ -81,18 +81,36 @@ const StudyHubView = (() => {
     return chart;
   }
 
+  function countCalcDue(now) {
+    try {
+      const m = JSON.parse(localStorage.getItem("study.calc.mastery"));
+      if (!m || typeof m !== "object" || Array.isArray(m)) return 0;
+      return Object.values(m).filter(v => v && typeof v.dueAt === "number" && Number.isFinite(v.dueAt) && v.dueAt <= now).length;
+    } catch { return 0; }
+  }
+
   function renderSuggest(items, scope, goal, now) {
     const list = S.suggest(items, { target: goal.target, now, codes: scope.map(s => s.code) });
     const box = el("div", "suggest");
     box.append(el("h3", "", "👉 Học gì hôm nay?"));
-    if (!list.length) { box.append(el("p", "dash-muted", "Chưa có gợi ý — chọn một môn bên dưới để bắt đầu.")); return box; }
-    const [first, ...rest] = list, a = el("a", "btn main suggest-main", first.title);
-    a.href = first.href;
-    box.append(a, el("div", "dash-muted", first.note));
-    if (rest.length) {
-      const more = el("div", "suggest-more");
-      rest.slice(0, 3).forEach(o => { const l = el("a", "btn sm", o.title); l.href = o.href; l.title = o.note; more.append(l); });
-      box.append(more);
+    if (!list.length) box.append(el("p", "dash-muted", "Chưa có gợi ý — chọn một môn bên dưới để bắt đầu."));
+    else {
+      const [first, ...rest] = list, a = el("a", "btn main suggest-main", first.title);
+      a.href = first.href;
+      box.append(a, el("div", "dash-muted", first.note));
+      if (rest.length) {
+        const more = el("div", "suggest-more");
+        rest.slice(0, 3).forEach(o => { const l = el("a", "btn sm", o.title); l.href = o.href; l.title = o.note; more.append(l); });
+        box.append(more);
+      }
+    }
+    const calcDue = countCalcDue(now);
+    if (calcDue > 0) {
+      const row = el("div", "suggest-more");
+      const link = el("a", "btn sm", `🧮 Bài tập: ${calcDue} dạng đến hạn ôn`);
+      link.href = "tools/securities-exam-calculator.html?review=1";
+      row.append(link);
+      box.append(row);
     }
     return box;
   }

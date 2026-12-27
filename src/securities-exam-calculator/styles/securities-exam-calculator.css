@@ -68,6 +68,9 @@
   /* Study tools: sub-groups, favs, search focus, practice gate, compare, paste box, SVG charts & modals */
   .bar-acts { display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .toolbar button.on, .bar-acts button.on { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  .toolbar button.has-due { border-color:#d97706; color:#92400e; background:color-mix(in srgb, #f59e0b 14%, var(--btn)); font-weight:600; }
+  :root[data-theme="dark"] .toolbar button.has-due { color:#fcd34d; border-color:#f59e0b; background:color-mix(in srgb, #f59e0b 18%, var(--btn)); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toolbar button.has-due { color:#fcd34d; border-color:#f59e0b; background:color-mix(in srgb, #f59e0b 18%, var(--btn)); } }
   .chip-grp { margin-bottom:8px; }
   .chip-grp-h { font-size:calc(12px * var(--ui-k, 1)); font-weight:650; color:var(--muted); margin:0 0 4px; }
   .subgrp-bar { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line); }

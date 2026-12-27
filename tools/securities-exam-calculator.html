@@ -164,6 +164,9 @@
   /* Study tools: sub-groups, favs, search focus, practice gate, compare, paste box, SVG charts & modals */
   .bar-acts { display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .toolbar button.on, .bar-acts button.on { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  .toolbar button.has-due { border-color:#d97706; color:#92400e; background:color-mix(in srgb, #f59e0b 14%, var(--btn)); font-weight:600; }
+  :root[data-theme="dark"] .toolbar button.has-due { color:#fcd34d; border-color:#f59e0b; background:color-mix(in srgb, #f59e0b 18%, var(--btn)); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toolbar button.has-due { color:#fcd34d; border-color:#f59e0b; background:color-mix(in srgb, #f59e0b 18%, var(--btn)); } }
   .chip-grp { margin-bottom:8px; }
   .chip-grp-h { font-size:calc(12px * var(--ui-k, 1)); font-weight:650; color:var(--muted); margin:0 0 4px; }
   .subgrp-bar { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
@@ -466,6 +469,7 @@
   <button id="randomVals" title="Tự sinh bộ số liệu hoặc sổ lệnh luyện tập mới cho bài đang mở">🎲 Số mới</button>
   <button id="practiceMode" title="Bật/tắt chế độ Tự giải: ẩn lời giải để tự bấm máy rồi nhập đáp số kiểm tra">👁 Tự giải</button>
   <button id="drillBtn" title="Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)">🎯 Luyện đề</button>
+  <button id="reviewBtn" title="Ôn lại các dạng bài đến hạn theo lịch lặp lại ngắt quãng">🔁 Ôn hôm nay</button>
   <button id="cheatSheet" title="Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)">📄 Công thức</button>
   <button id="historyBtn" title="Xem và mở lại tối đa 20 bài đã giải gần đây">🕘 Lịch sử</button>
   <button id="reset" title="Trả bài đang mở về số liệu ví dụ mặc định">↺ Mặc định</button>
@@ -3461,6 +3465,27 @@ I18n.add({
   "{v} là toàn bộ khối lượng đặt (chưa trừ phần không khớp hết).": "{v} is the full order quantity (before partial fill).",
   "{v} là khi lệnh không được phân bổ do xếp sau về giá/thời gian.": "{v} is when the order receives no fill due to price/time priority.",
   "CP": "shares",
+});
+// English UI strings for Phase 09 — spaced-repetition review schedule, due badges, and backup tooltips.
+I18n.add({
+  "🔁 Ôn hôm nay": "🔁 Review today",
+  "🔁 Ôn hôm nay ({n})": "🔁 Review today ({n})",
+  "Ôn lại các dạng bài đến hạn theo lịch lặp lại ngắt quãng": "Review calculation types due today on your spaced-repetition schedule",
+  "🎯 Ôn hôm nay — {s}": "🎯 Review today — {s}",
+  "🎉 Hôm nay không có dạng bài nào đến hạn ôn!": "🎉 No calculation types are due for review today!",
+  "📅 {n} dạng hẹn ôn lại ngày {d}.": "📅 {n} topic(s) scheduled for review on {d}.",
+  "Đúng {ok} · Sai {fail} · Đến hạn ôn hôm nay": "Right {ok} · Wrong {fail} · Due for review today",
+  "Đúng {ok} · Sai {fail} · Ôn lại: {d}": "Right {ok} · Wrong {fail} · Next review: {d}",
+  "Đúng {ok} · Sai {fail}": "Right {ok} · Wrong {fail}",
+  "Khớp lệnh liên tục": "Continuous matching",
+  "Tổng khối lượng khớp": "Total matched volume",
+  "Giá khớp cuối": "Last matched price",
+  "{v} là tổng KL mua trong sổ lệnh (không phải KL khớp).": "{v} is total buy volume in the book (not matched volume).",
+  "{v} là tổng KL bán trong sổ lệnh (không phải KL khớp).": "{v} is total sell volume in the book (not matched volume).",
+  "{v} là giá khớp ở một giao dịch trước đó.": "{v} is the price of an earlier trade.",
+  "{v} là giá tham chiếu của phiên.": "{v} is the session reference price.",
+  "{v} là giá khớp cuối theo quy chế KRX.": "{v} is the last matched price under KRX rules.",
+  "{v} là tổng KL khớp theo quy chế KRX.": "{v} is total matched volume under KRX rules.",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -7607,6 +7632,205 @@ const DrillOptions = (() => {
 
   return { build, pickVariant, pickTarget, fmtValue, fmtBare };
 })();
+// Pure spaced-repetition review schedule, legacy key migration, and drill ordering (same 2-day rule + 3/7d reinforce as study pages).
+const ReviewSchedule = (() => {
+  const MASTERY_KEY = "study.calc.mastery";
+  const FAVS_KEY = "study.calc.favs";
+  const OLD_MASTERY_KEY = "web_tool.data-workbench.securities-exam-calculator.mastery";
+  const OLD_FAVS_KEY = "web_tool.data-workbench.securities-exam-calculator.favs";
+  const REINFORCE_DAYS = [3, 7];
+
+  const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const posInt = x => Number.isFinite(x) && x > 0 ? Math.floor(x) : 0;
+
+  function startOfDay(ts) {
+    const d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function nextDay(ts) {
+    const d = new Date(ts);
+    d.setHours(24, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function addDays(ts, n) {
+    const d = new Date(ts);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + n);
+    return d.getTime();
+  }
+
+  function fmtDayMonth(ts) {
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, "0");
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}`;
+  }
+
+  // Legacy Store.set(k, JSON.stringify(val)) double-encoded values; accept both single and double JSON strings.
+  function parseJsonFlex(raw) {
+    if (raw == null || raw === "") return undefined;
+    if (typeof raw !== "string") return raw;
+    try {
+      const first = JSON.parse(raw);
+      if (typeof first === "string") {
+        try { return JSON.parse(first); } catch { return undefined; }
+      }
+      return first;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function normalizeEntry(raw) {
+    if (!isObj(raw)) return null;
+    const dueAt = typeof raw.dueAt === "number" && Number.isFinite(raw.dueAt) && raw.dueAt >= 0 ? raw.dueAt : null;
+    const step = Math.min(REINFORCE_DAYS.length, posInt(raw.step));
+    const streak = Math.min(2, posInt(raw.streak));
+    return {
+      ok: posInt(raw.ok),
+      fail: posInt(raw.fail),
+      ts: Number.isFinite(raw.ts) && raw.ts > 0 ? Math.floor(raw.ts) : 0,
+      streak,
+      step,
+      dueAt,
+    };
+  }
+
+  function parseMasteryMap(raw) {
+    const parsed = parseJsonFlex(raw);
+    if (!isObj(parsed)) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!k) continue;
+      const clean = normalizeEntry(v);
+      if (clean) out[k] = clean;
+    }
+    return out;
+  }
+
+  function parseFavsList(raw) {
+    const parsed = parseJsonFlex(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const id of parsed) {
+      if (typeof id !== "string" || !id || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+      if (out.length >= 30) break;
+    }
+    return out;
+  }
+
+  // Migrate legacy mastery map: specs with fail > ok become due immediately; others keep counts only.
+  function migrateMastery(oldRaw) {
+    const parsed = parseJsonFlex(oldRaw);
+    if (!isObj(parsed)) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!k || !isObj(v)) continue;
+      const ok = posInt(v.ok);
+      const fail = posInt(v.fail);
+      const ts = Number.isFinite(v.ts) && v.ts > 0 ? Math.floor(v.ts) : 0;
+      out[k] = { ok, fail, ts, streak: 0, step: 0, dueAt: fail > ok ? 0 : null };
+    }
+    return out;
+  }
+
+  function migrateFavs(oldRaw) {
+    return parseFavsList(oldRaw);
+  }
+
+  function isDue(entry, now = Date.now()) {
+    return Boolean(entry && typeof entry.dueAt === "number" && Number.isFinite(entry.dueAt) && entry.dueAt <= now);
+  }
+
+  function isMastered(entry, now = Date.now()) {
+    if (!entry || entry.ok <= 0) return false;
+    if (isDue(entry, now)) return false;
+    if (entry.dueAt !== null && entry.step === 0) return false;
+    if (entry.dueAt !== null && entry.step >= 1) return true;
+    return entry.ok >= entry.fail;
+  }
+
+  // Same SRS rule as study/lib/study-progress-store.js:
+  // fail → due immediately; 2 corrects on different days when due → reinforce +3d then +7d; fail in reinforce → back to wrong list.
+  function recordResult(prevEntry, ok, ts = Date.now()) {
+    const cur = normalizeEntry(prevEntry) || { ok: 0, fail: 0, ts: 0, streak: 0, step: 0, dueAt: null };
+    if (!ok) {
+      return { ok: cur.ok, fail: cur.fail + 1, ts, streak: 0, step: 0, dueAt: 0 };
+    }
+    if (cur.dueAt === null) {
+      return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 0, step: 0, dueAt: null };
+    }
+    if (cur.dueAt > ts) {
+      return { ...cur, ok: cur.ok + 1, ts };
+    }
+    if (cur.step === 0) {
+      const streak = cur.streak + 1;
+      if (streak >= 2) {
+        return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 0, step: 1, dueAt: addDays(ts, REINFORCE_DAYS[0]) };
+      }
+      return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 1, step: 0, dueAt: nextDay(ts) };
+    }
+    if (cur.step < REINFORCE_DAYS.length) {
+      return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 0, step: cur.step + 1, dueAt: addDays(ts, REINFORCE_DAYS[cur.step]) };
+    }
+    return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 0, step: 0, dueAt: null };
+  }
+
+  function dueIds(masteryMap, allowedIds, now = Date.now()) {
+    if (!isObj(masteryMap) || !Array.isArray(allowedIds)) return [];
+    return allowedIds.filter(id => isDue(masteryMap[id], now));
+  }
+
+  // Order for drill picking: due → unseen → remaining (oldest seen first).
+  function rankForDrill(id, masteryMap, lastSeen, rng = Math.random, now = Date.now()) {
+    const m = masteryMap && masteryMap[id] || null;
+    const ts = lastSeen && id in lastSeen ? (lastSeen[id] || 0) : (m && Number.isFinite(m.ts) ? m.ts : 0);
+    if (isDue(m, now)) return ts / 1e14 + rng() * 0.05;
+    if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
+    return 2 + ts / 1e14 + rng() * 0.05;
+  }
+
+  function tooltipText(entry, now = Date.now(), tr = (s, p) => s.replace(/\{(\w+)\}/g, (_, k) => p && k in p ? p[k] : `{${k}}`)) {
+    if (!entry || (entry.ok === 0 && entry.fail === 0)) return "";
+    if (isDue(entry, now)) {
+      return tr("Đúng {ok} · Sai {fail} · Đến hạn ôn hôm nay", { ok: entry.ok, fail: entry.fail });
+    }
+    if (entry.dueAt !== null && entry.dueAt > now) {
+      return tr("Đúng {ok} · Sai {fail} · Ôn lại: {d}", { ok: entry.ok, fail: entry.fail, d: fmtDayMonth(entry.dueAt) });
+    }
+    return tr("Đúng {ok} · Sai {fail}", { ok: entry.ok, fail: entry.fail });
+  }
+
+  function scheduledSummary(masteryMap, specIds, now = Date.now()) {
+    if (!isObj(masteryMap) || !Array.isArray(specIds)) return { count: 0, earliestDue: null, dateText: "" };
+    const seen = new Set();
+    let count = 0;
+    let earliestDue = null;
+    for (const id of specIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const m = masteryMap[id];
+      if (m && typeof m.dueAt === "number" && m.dueAt > now) {
+        count++;
+        if (earliestDue === null || m.dueAt < earliestDue) earliestDue = m.dueAt;
+      }
+    }
+    return { count, earliestDue, dateText: earliestDue !== null ? fmtDayMonth(earliestDue) : "" };
+  }
+
+  return {
+    MASTERY_KEY, FAVS_KEY, OLD_MASTERY_KEY, OLD_FAVS_KEY, REINFORCE_DAYS,
+    startOfDay, nextDay, addDays, fmtDayMonth,
+    parseJsonFlex, normalizeEntry, parseMasteryMap, parseFavsList,
+    migrateMastery, migrateFavs,
+    isDue, isMastered, recordResult, dueIds, rankForDrill, tooltipText, scheduledSummary,
+  };
+})();
 // Pure helpers for exam drill sessions: match-auction items, non-repeating picking, draft save/resume validation, and session history.
 const DrillSession = (() => {
   const DRILL_KEY = "securities-exam-calculator.drill";
@@ -7690,7 +7914,7 @@ const DrillSession = (() => {
     }).filter(Boolean);
     if (rows.length < 2) return null;
     return {
-      mode: "call",
+      mode: raw.mode === "cont" ? "cont" : "call",
       exch,
       rule: "old",
       unit: raw.unit === 1 ? 1 : 1000,
@@ -7728,6 +7952,24 @@ const DrillSession = (() => {
   }
 
   function matchTarget(book, ev, ask, orderId) {
+    if (book.mode === "cont") {
+      const cr = ev.contResult;
+      if (!cr || !cr.trades.length) return null;
+      const vol = cr.trades.reduce((s, t) => s + t.qty, 0);
+      if (ask === "volume" && vol > 0) {
+        return { label: "Tổng khối lượng khớp", v: vol, d: 0, unit: "CP", pct: false };
+      }
+      if (ask === "price" && cr.last != null) {
+        return {
+          label: "Giá khớp cuối",
+          v: cr.last / book.unit,
+          d: book.unit === 1 ? 0 : 4,
+          unit: book.unit === 1 ? "đồng" : "nghìn đồng",
+          pct: false,
+        };
+      }
+      return null;
+    }
     const r = ev.callResult;
     if (!r || r.price == null || !(r.volume > 0)) return null;
     if (ask === "price") {
@@ -7850,12 +8092,85 @@ const DrillSession = (() => {
     };
   }
 
-  function buildMatchItem(mode, rng = Math.random, preferredAsk = null) {
+  function buildContDistractors(book, ev, ask, tgt, rng) {
+    const cr = ev.contResult;
+    const correctText = DrillOptions.fmtValue(tgt);
+    const seen = new Set([correctText]);
+    const cands = [];
+    const push = (v, whyKey) => {
+      if (!Number.isFinite(v) || v < 0) return;
+      if (ask === "price" && v <= 0) return;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (seen.has(text)) return;
+      seen.add(text);
+      cands.push({ text, value: v, why: whyKey ? T(whyKey, { v: DrillOptions.fmtBare(tgt, v) }) : "" });
+    };
+    const krxCont = Book.continuous(ev.list, {
+      exch: book.exch, ceil: ev.lim ? ev.lim.ceil : Infinity, floor: ev.lim ? ev.lim.floor : 0, rule: "krx",
+    });
+    if (ask === "volume") {
+      const kVol = krxCont.trades.reduce((s, t) => s + t.qty, 0);
+      if (kVol > 0 && kVol !== tgt.v) push(kVol, "{v} là tổng KL khớp theo quy chế KRX.");
+      const totB = ev.list.filter(o => o.side === "B").reduce((s, o) => s + o.qty, 0);
+      const totS = ev.list.filter(o => o.side === "S").reduce((s, o) => s + o.qty, 0);
+      push(totB, "{v} là tổng KL mua trong sổ lệnh (không phải KL khớp).");
+      push(totS, "{v} là tổng KL bán trong sổ lệnh (không phải KL khớp).");
+      if (cr.trades.length > 1) push(cr.trades[0].qty, "");
+    } else {
+      if (krxCont.last != null && krxCont.last !== cr.last) push(krxCont.last / book.unit, "{v} là giá khớp cuối theo quy chế KRX.");
+      for (const tr of cr.trades) {
+        if (tr.price !== cr.last) push(tr.price / book.unit, "{v} là giá khớp ở một giao dịch trước đó.");
+      }
+      if (typeof book.ref === "number") push(book.ref, "{v} là giá tham chiếu của phiên.");
+      const tick = PriceRule.tick(cr.last, book.exch);
+      push((cr.last + tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
+      push((cr.last - tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
+    }
+    const picked = shuffle(cands, rng).slice(0, 3);
+    const seenFinal = new Set([correctText, ...picked.map(x => x.text)]);
+    const step = ask === "price" ? PriceRule.tick(cr.last, book.exch) / book.unit : 500;
+    for (const k of shuffle([-2, -1, 1, 2, 3, -3, 4], rng)) {
+      if (picked.length >= 3) break;
+      const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * step;
+      if (v < 0 || (ask === "price" && v <= 0)) continue;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (seenFinal.has(text)) continue;
+      seenFinal.add(text);
+      picked.push({ text, value: v, why: "" });
+    }
+    for (let k = 1; picked.length < 3 && k <= 20; k++) {
+      const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * 100;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (!seenFinal.has(text)) { seenFinal.add(text); picked.push({ text, value: v, why: "" }); }
+    }
+    const options = shuffle([{ text: correctText, value: tgt.v, why: "", correct: true }, ...picked], rng);
+    return {
+      options: options.map(({ text, value, why }) => ({ text, value, why })),
+      answer: options.findIndex(o => o.correct),
+    };
+  }
+
+  function buildMatchItem(mode, rng = Math.random, preferredAsk = null, bookMode = "call") {
+    const isCont = bookMode === "cont";
     for (let attempt = 0; attempt < 20; attempt++) {
       const exch = rng() < 0.7 ? "HOSE" : "HNX";
-      const book = ExamHelper.generateOrderBook("call", exch, rng, "old");
+      const book = ExamHelper.generateOrderBook(isCont ? "cont" : "call", exch, rng, "old");
       const ev = BookSolve.evaluate(book);
-      if (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0) || ev.res.errors.length || ev.list.length < 4) continue;
+      if (ev.res.errors.length || ev.list.length < 4) continue;
+      if (isCont) {
+        if (!ev.contResult || !ev.contResult.trades.length || ev.contResult.last == null) continue;
+        const contAsks = ["volume", "price"];
+        const ask = contAsks.includes(preferredAsk) ? preferredAsk : contAsks[Math.floor(rng() * contAsks.length)];
+        const target = matchTarget(book, ev, ask, null);
+        if (!target) continue;
+        const mc = mode === "mcq" ? buildContDistractors(book, ev, ask, target, rng) : null;
+        if (mode === "mcq" && (!mc || mc.options.length !== 4)) continue;
+        return {
+          kind: "match", specId: "match-cont", book, ask, orderId: null, target, res: ev.res,
+          mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
+        };
+      }
+      if (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0)) continue;
       const ask = ASKS.includes(preferredAsk) ? preferredAsk : ASKS[Math.floor(rng() * ASKS.length)];
       let orderId = null;
       if (ask === "order") {
@@ -7878,11 +8193,12 @@ const DrillSession = (() => {
     return null;
   }
 
-  // Pick non-repeating items; prioritize failed and unseen/oldest-seen specs from recent sessions.
-  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true }) {
+  // Pick non-repeating items; prioritize due → unseen → remaining (oldest seen first).
+  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true, now = Date.now() }) {
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
     const hasMatch = includeMatch && Calc.tabHas("match", subject);
     const getMast = id => typeof masteryOf === "function" ? masteryOf(id) : null;
+    const isDueItem = m => typeof ReviewSchedule !== "undefined" ? ReviewSchedule.isDue(m, now) : Boolean(m && m.fail > m.ok);
     const getTs = id => {
       if (lastSeen && id in lastSeen) return lastSeen[id] || 0;
       const m = getMast(id);
@@ -7891,8 +8207,8 @@ const DrillSession = (() => {
     const rank = s => {
       const m = getMast(s.id);
       const ts = getTs(s.id);
-      if (m && m.fail > m.ok) return ts / 1e14 + rng() * 0.05;
-      if (!ts) return 1 + rng();
+      if (isDueItem(m)) return ts / 1e14 + rng() * 0.05;
+      if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
       return 2 + ts / 1e14 + rng() * 0.05;
     };
     const sorted = [...pool].sort((a, b) => rank(a) - rank(b));
@@ -7920,6 +8236,36 @@ const DrillSession = (() => {
     if (wantMatch) {
       const mi = buildMatchItem(mode, rng);
       if (mi) items.push(mi);
+    }
+    return shuffle(items, rng);
+  }
+
+  function pickReviewItems({ subject, dueIds, mode, rng = Math.random }) {
+    if (!Array.isArray(dueIds) || !dueIds.length) return [];
+    const hasMatch = Calc.tabHas("match", subject);
+    const items = [];
+    const seen = new Set();
+    for (const id of dueIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (id === "match-call" || id === "match-cont") {
+        if (!hasMatch) continue;
+        const mi = buildMatchItem(mode, rng, null, id === "match-cont" ? "cont" : "call");
+        if (mi) items.push(mi);
+        continue;
+      }
+      const spec = Calc.get(id);
+      if (!spec || !Calc.inSubject(spec, subject)) continue;
+      const g = DrillOptions.pickVariant(spec, rng);
+      const picked = DrillOptions.pickTarget(spec, g.vals, g.res, rng);
+      if (!picked) continue;
+      const mc = mode === "mcq" ? DrillOptions.build(spec, g.vals, g.res, picked.idx, rng) : null;
+      if (mode === "mcq" && !mc) continue;
+      items.push({
+        kind: "calc", specId: spec.id, spec, vals: g.vals, res: g.res,
+        targetIdx: picked.idx, target: picked.r,
+        mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
+      });
     }
     return shuffle(items, rng);
   }
@@ -8013,11 +8359,14 @@ const DrillSession = (() => {
 
   function validateMatchItem(raw, mode) {
     const book = sanitizeBook(raw.book);
-    if (!book || !ASKS.includes(raw.ask)) return null;
+    if (!book) return null;
+    const isCont = book.mode === "cont";
+    if (isCont ? (raw.ask !== "volume" && raw.ask !== "price") : !ASKS.includes(raw.ask)) return null;
     let ev;
     try { ev = BookSolve.evaluate(book); } catch { return null; }
-    if (!ev || !ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0) || ev.res.errors.length) return null;
-    const orderId = raw.ask === "order" ? String(raw.orderId || "") : null;
+    if (!ev || ev.res.errors.length) return null;
+    if (isCont ? (!ev.contResult || !ev.contResult.trades.length) : (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0))) return null;
+    const orderId = !isCont && raw.ask === "order" ? String(raw.orderId || "") : null;
     const target = matchTarget(book, ev, raw.ask, orderId);
     if (!target) return null;
     let mc = null;
@@ -8031,7 +8380,7 @@ const DrillSession = (() => {
     const revealed = Number.isInteger(raw.revealed) && raw.revealed >= 0 ? Math.min(raw.revealed, ev.res.steps.length) : 0;
     const grade = done && mode === "type" && input.trim() ? ExamHelper.gradeAnswer(input, { results: [target], steps: ev.res.steps }, 0) : null;
     const ok = done && (mode === "mcq" ? chosen === mc.answer : Boolean(grade && grade.ok));
-    return { kind: "match", specId: "match-call", book, ask: raw.ask, orderId, target, res: ev.res, mc, chosen, done, ok, revealed, grade, input };
+    return { kind: "match", specId: isCont ? "match-cont" : "match-call", book, ask: raw.ask, orderId, target, res: ev.res, mc, chosen, done, ok, revealed, grade, input };
   }
 
   function validateDraft(raw) {
@@ -8080,7 +8429,7 @@ const DrillSession = (() => {
     DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS,
     loadSessions, recordSession, recentSessions,
     sanitizeBook, orderFillQty, allocateNoMktPriority, matchTarget,
-    buildMatchDistractors, buildMatchItem, pickItems, cloneForRetry,
+    buildMatchDistractors, buildContDistractors, buildMatchItem, pickItems, pickReviewItems, cloneForRetry,
     serializeDraft, validateDraft, saveDraft, loadDraft, clearDraft,
   };
 })();
@@ -10667,39 +11016,74 @@ const AnalysisPanels = (() => {
 })();
 // Study & power-user features: favorites, solve history, mastery progress, scenario compare (pin A vs B), multi-metric practice gate, and printable formula cheat sheet.
 const StudyTools = (() => {
-  const FAV_KEY = "securities-exam-calculator.favs";
   const HIST_KEY = "securities-exam-calculator.history";
-  const MAST_KEY = "securities-exam-calculator.mastery";
   const MAX_HIST = 20;
 
-  let favs = [], hist = [], mastery = {}, pinned = null;
+  let favs = [], hist = [], mastery = {}, pinned = null, onDataChange = null;
   const practice = { active: false, revealed: 0, showAll: false, grade: null, userInput: "", targetIdx: null };
 
-  function loadStorage() {
-    try { const a = JSON.parse(Store.get(FAV_KEY, "[]")); if (Array.isArray(a)) favs = a.filter(id => Calc.get(id)); } catch { favs = []; }
-    try { const b = JSON.parse(Store.get(HIST_KEY, "[]")); if (Array.isArray(b)) hist = b.slice(0, MAX_HIST); } catch { hist = []; }
-    try { const m = JSON.parse(Store.get(MAST_KEY, "{}")); if (m && typeof m === "object" && !Array.isArray(m)) mastery = m; } catch { mastery = {}; }
-  }
-  const saveFavs = () => Store.set(FAV_KEY, JSON.stringify(favs));
-  const saveHist = () => Store.set(HIST_KEY, JSON.stringify(hist));
-  const saveMast = () => Store.set(MAST_KEY, JSON.stringify(mastery));
+  const readDirect = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const writeDirect = (key, val) => { try { localStorage.setItem(key, val); return true; } catch { return false; } };
 
-  function recordMastery(specId, ok) {
-    if (!specId) return;
-    const cur = mastery[specId] || { ok: 0, fail: 0, ts: 0 };
-    if (ok) cur.ok++; else cur.fail++;
-    cur.ts = Date.now();
-    mastery[specId] = cur;
+  function loadMastery() {
+    const cur = readDirect(ReviewSchedule.MASTERY_KEY);
+    if (cur !== null) return ReviewSchedule.parseMasteryMap(cur);
+    const old = readDirect(ReviewSchedule.OLD_MASTERY_KEY);
+    if (old === null) return {};
+    const migrated = ReviewSchedule.migrateMastery(old);
+    writeDirect(ReviewSchedule.MASTERY_KEY, JSON.stringify(migrated));
+    return migrated;
+  }
+
+  function loadFavs() {
+    const cur = readDirect(ReviewSchedule.FAVS_KEY);
+    if (cur !== null) return ReviewSchedule.parseFavsList(cur).filter(id => Calc.get(id));
+    const old = readDirect(ReviewSchedule.OLD_FAVS_KEY);
+    if (old === null) return [];
+    const migrated = ReviewSchedule.migrateFavs(old).filter(id => Calc.get(id));
+    writeDirect(ReviewSchedule.FAVS_KEY, JSON.stringify(migrated));
+    return migrated;
+  }
+
+  function loadStorage() {
+    favs = loadFavs();
+    mastery = loadMastery();
+    try { const b = JSON.parse(Store.get(HIST_KEY, "[]")); if (Array.isArray(b)) hist = b.slice(0, MAX_HIST); } catch { hist = []; }
+  }
+  const setOnChange = fn => { onDataChange = typeof fn === "function" ? fn : null; };
+  const saveFavs = () => writeDirect(ReviewSchedule.FAVS_KEY, JSON.stringify(favs));
+  const saveHist = () => Store.set(HIST_KEY, JSON.stringify(hist));
+  const saveMast = () => writeDirect(ReviewSchedule.MASTERY_KEY, JSON.stringify(mastery));
+
+  function recordMastery(specId, ok, ts = Date.now()) {
+    if (!specId) return null;
+    // Re-read before write so concurrent tabs do not overwrite each other's updates.
+    mastery = loadMastery();
+    const next = ReviewSchedule.recordResult(mastery[specId], ok, ts);
+    mastery[specId] = next;
     saveMast();
+    if (onDataChange) onDataChange();
+    return next;
   }
   const masteryOf = specId => mastery[specId] || null;
-  const isMastered = specId => Boolean(mastery[specId] && mastery[specId].ok > 0 && mastery[specId].ok >= mastery[specId].fail);
+  const masteryMap = () => mastery;
+  const isDue = (specId, now = Date.now()) => ReviewSchedule.isDue(mastery[specId], now);
+  const isMastered = (specId, now = Date.now()) => ReviewSchedule.isMastered(mastery[specId], now);
+  const reviewTooltip = (specId, now = Date.now()) => ReviewSchedule.tooltipText(mastery[specId], now, T);
+  function dueIds(subject = "all", now = Date.now()) {
+    const ids = Calc.all.filter(s => Calc.inSubject(s, subject)).map(s => s.id);
+    if (Calc.tabHas("match", subject)) ids.push("match-call", "match-cont");
+    return ReviewSchedule.dueIds(mastery, ids, now);
+  }
+  const dueCount = (subject = "all", now = Date.now()) => dueIds(subject, now).length;
 
   const isFav = id => favs.includes(id);
   function toggleFav(id) {
     if (!Calc.get(id)) return false;
-    favs = isFav(id) ? favs.filter(x => x !== id) : [id, ...favs].slice(0, 30);
+    favs = loadFavs();
+    favs = favs.includes(id) ? favs.filter(x => x !== id) : [id, ...favs].slice(0, 30);
     saveFavs();
+    if (onDataChange) onDataChange();
     return isFav(id);
   }
   const favSpecs = subj => favs.map(id => Calc.get(id)).filter(s => s && Calc.inSubject(s, subj));
@@ -10862,7 +11246,7 @@ const StudyTools = (() => {
     return true;
   }
 
-  const openDrillModal = (subject, onOpenSpec, onOpenMatch) => DrillView.open(subject, onOpenSpec, onOpenMatch);
+  const openDrillModal = (subject, onOpenSpec, onOpenMatch, opts) => DrillView.open(subject, onOpenSpec, onOpenMatch, opts);
 
   // Printable Formula Cheat Sheet modal (reads symbolic FormulaSheet data; supports Favorites-only filter & formula search).
   function openCheatSheet(subject, onPick) {
@@ -11019,7 +11403,7 @@ const StudyTools = (() => {
     dlg.showModal();
   }
 
-  return { loadStorage, recordMastery, masteryOf, isMastered, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openDrillModal, openCheatSheet, openHistoryModal };
+  return { loadStorage, setOnChange, recordMastery, masteryOf, masteryMap, isDue, isMastered, reviewTooltip, dueIds, dueCount, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openDrillModal, openCheatSheet, openHistoryModal };
 })();
 // Timed Exam Drill Modal: MCQ/typed answers, order-book match items, resume draft across reloads, session history, and retry wrong answers.
 const DrillView = (() => {
@@ -11038,7 +11422,9 @@ const DrillView = (() => {
     const found = Calc.SUBJECTS.find(x => x[0] === code);
     return found ? T(found[1]) : T("Tất cả môn");
   };
-  const itemTitle = it => it.kind === "match" ? T("Khớp lệnh định kỳ") : T(it.spec.title);
+  const itemTitle = it => it.kind === "match"
+    ? T(it.book.mode === "cont" ? "Khớp lệnh liên tục" : "Khớp lệnh định kỳ")
+    : T(it.spec.title);
   const itemAskLabel = it => it.kind === "match" && it.ask === "order"
     ? T("Khối lượng khớp của lệnh {id}", { id: it.orderId })
     : T(it.target.label);
@@ -11072,7 +11458,8 @@ const DrillView = (() => {
     return wrap;
   }
 
-  function open(subject, onOpenSpec, onOpenMatch) {
+  function open(subject, onOpenSpec, onOpenMatch, opts = {}) {
+    const reviewOnly = Boolean(opts && opts.reviewOnly);
     const existing = document.getElementById("studyModal");
     if (existing) { if (typeof existing.close === "function") existing.close(); existing.remove(); }
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
@@ -11081,7 +11468,7 @@ const DrillView = (() => {
     const dlg = document.createElement("dialog");
     dlg.id = "studyModal"; dlg.className = "study-modal";
     dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
-    dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+    dlg.querySelector("h2").textContent = T(reviewOnly ? "🎯 Ôn hôm nay — {s}" : "🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
 
     let timerId = null, running = false, activeKeyHandler = null, activePageHide = null, curSession = null;
     const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
@@ -11442,6 +11829,12 @@ const DrillView = (() => {
       const box = document.createElement("div"); box.className = okCnt * 2 >= items.length ? "practice-ok" : "errs";
       box.textContent = (timedOut ? T("⏰ Hết giờ! ") : "") + T("Kết quả phiên luyện đề: {ok}/{tot} câu đúng.", { ok: okCnt, tot: items.length });
       body.append(box);
+      const sched = ReviewSchedule.scheduledSummary(StudyTools.masteryMap(), items.map(x => x.specId), Date.now());
+      if (sched.count > 0) {
+        const sNote = document.createElement("p"); sNote.className = "calc-src";
+        sNote.textContent = T("📅 {n} dạng hẹn ôn lại ngày {d}.", { n: sched.count, d: sched.dateText });
+        body.append(sNote);
+      }
       const list = document.createElement("div"); list.className = "hist-list";
       items.forEach((it, i) => {
         const b = document.createElement("button"); b.type = "button"; b.className = "hist-item";
@@ -11475,7 +11868,35 @@ const DrillView = (() => {
       body.append(list, foot);
     }
 
-    showSetup();
+    function showEmptyReview() {
+      body.innerHTML = "";
+      const p = document.createElement("p"); p.className = "practice-ok";
+      p.textContent = T("🎉 Hôm nay không có dạng bài nào đến hạn ôn!");
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "main";
+      btn.textContent = T("▶ Bắt đầu luyện đề");
+      btn.onclick = () => {
+        dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+        showSetup();
+      };
+      body.append(p, btn);
+    }
+
+    if (reviewOnly) {
+      const due = StudyTools.dueIds(subject);
+      const mode = loadMode();
+      const reviewItems = DrillSession.pickReviewItems({ subject, dueIds: due, mode });
+      if (reviewItems.length) {
+        startSession({
+          v: 1, ts: Date.now(), subject, mode,
+          blind: true, timed: false,
+          idx: 0, secLeft: reviewItems.length * 90, elapsedSec: 0, items: reviewItems,
+        }, false);
+      } else {
+        showEmptyReview();
+      }
+    } else {
+      showSetup();
+    }
     document.body.append(dlg);
     dlg.showModal();
   }
@@ -11509,9 +11930,12 @@ const CalcView = (() => {
     const addChip = (parent, s, idx) => {
       const b = document.createElement("button");
       b.type = "button";
+      b.dataset.specId = s.id;
       const favMark = StudyTools.isFav(s.id) ? "★ " : "";
-      const mastMark = StudyTools.isMastered(s.id) ? "✓ " : "";
-      b.textContent = favMark + mastMark + T(s.title);
+      const statusMark = StudyTools.isDue(s.id) ? "⏰ " : StudyTools.isMastered(s.id) ? "✓ " : "";
+      b.textContent = favMark + statusMark + T(s.title);
+      const tip = StudyTools.reviewTooltip(s.id);
+      if (tip) b.title = tip;
       if (withTab) { const t = document.createElement("span"); t.className = "tag"; t.textContent = T(Calc.TABS.find(x => x[0] === s.tab)[1]); b.append(t); }
       b.classList.toggle("on", s.id === current);
       if (idx === focusIdx) b.classList.add("kb-focus");
@@ -12286,6 +12710,14 @@ const App = (() => {
     }
   }
 
+  function syncReviewBtn() {
+    const btn = $("reviewBtn");
+    if (!btn) return;
+    const n = StudyTools.dueCount(state.subject);
+    btn.textContent = n > 0 ? T("🔁 Ôn hôm nay ({n})", { n }) : T("🔁 Ôn hôm nay");
+    btn.classList.toggle("has-due", n > 0);
+  }
+
   function syncToolbarState() {
     const isMatch = state.tab === "match";
     const prac = $("practiceMode"), pin = $("pinCompare"), fBtn = $("finderBtn");
@@ -12297,6 +12729,7 @@ const App = (() => {
       pin.disabled = isMatch;
       pin.classList.toggle("on", Boolean(pinned && curSpec && pinned.id === curSpec.id));
     }
+    syncReviewBtn();
   }
 
   function subjects() {
@@ -12453,7 +12886,7 @@ const App = (() => {
       else if (q.has("data")) ok = apply(await ShareCodec.decode(q.get("data")));
       else if (q.has("demo")) ok = Demos.load(q.get("demo"), apply);
     } catch (e) { console.error(e); ok = false; }
-    if (hash || ["data", "demo", "subject", "calc", "tab"].some(k => q.has(k))) history.replaceState(null, "", location.pathname);
+    if (hash || ["data", "demo", "subject", "calc", "tab", "review"].some(k => q.has(k))) history.replaceState(null, "", location.pathname);
     return ok;
   }
 
@@ -12472,11 +12905,43 @@ const App = (() => {
     });
   }
 
+  function openDrill(reviewOnly = false) {
+    StudyTools.openDrillModal(state.subject, (s, v) => {
+      if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
+      pick(s, v);
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    }, book => {
+      if (!Calc.tabHas("match", state.subject)) setSubject("all", false);
+      state.tab = "match";
+      BookView.set(book);
+      BookSolve.resetReplay();
+      AnalysisPanels.finderState.open = false;
+      StudyTools.resetPractice(true);
+      render();
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    }, { reviewOnly });
+  }
+
+  function refreshChipBadges() {
+    document.querySelectorAll(".calc-list button[data-spec-id]").forEach(b => {
+      const s = Calc.get(b.dataset.specId);
+      if (!s || !b.firstChild || b.firstChild.nodeType !== 3) return;
+      const favMark = StudyTools.isFav(s.id) ? "★ " : "";
+      const statusMark = StudyTools.isDue(s.id) ? "⏰ " : StudyTools.isMastered(s.id) ? "✓ " : "";
+      b.firstChild.nodeValue = favMark + statusMark + T(s.title);
+      const tip = StudyTools.reviewTooltip(s.id);
+      if (tip) b.title = tip;
+      else b.removeAttribute("title");
+    });
+  }
+
   function start() {
     I18n.init();
     StudyTools.loadStorage();
+    StudyTools.setOnChange(() => { syncReviewBtn(); refreshChipBadges(); });
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
     const params = new URLSearchParams(location.search), want = Calc.get(params.get("calc"));
+    const wantReview = params.get("review") === "1";
     subjects(); setSubject(Calc.resolveSubject(params.get("subject")) || Store.get(subjKey, "all"));
     if (want) { if (!Calc.inSubject(want, state.subject)) setSubject("all", false); state.tab = want.tab; state.calc[want.tab] = want.id; }
     else if (Calc.TABS.some(([id]) => id === params.get("tab"))) state.tab = params.get("tab");
@@ -12512,20 +12977,8 @@ const App = (() => {
       solveNow(false);
       say("good", on ? "👁 Đã bật chế độ Tự giải — lời giải tạm ẩn." : "Đã tắt chế độ Tự giải.");
     };
-    $("drillBtn").onclick = () => StudyTools.openDrillModal(state.subject, (s, v) => {
-      if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
-      pick(s, v);
-      say("good", "✔ Đã mở bài từ phiên luyện đề.");
-    }, book => {
-      if (!Calc.tabHas("match", state.subject)) setSubject("all", false);
-      state.tab = "match";
-      BookView.set(book);
-      BookSolve.resetReplay();
-      AnalysisPanels.finderState.open = false;
-      StudyTools.resetPractice(true);
-      render();
-      say("good", "✔ Đã mở bài từ phiên luyện đề.");
-    });
+    $("drillBtn").onclick = () => openDrill(false);
+    $("reviewBtn").onclick = () => openDrill(true);
     $("cheatSheet").onclick = () => StudyTools.openCheatSheet(state.subject, s => pick(s));
     $("historyBtn").onclick = () => StudyTools.openHistoryModal((s, v) => {
       if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
@@ -12549,8 +13002,14 @@ const App = (() => {
       if (ok === false) say("bad", "Link / mẫu không hợp lệ — giữ nguyên bài đang làm.");
       else if (ok) { say("good", "✔ Đã nạp bài từ link."); PhoneLayout.showLast(); }
     });
+    addEventListener("storage", e => {
+      if (!e.key || e.key === ReviewSchedule.MASTERY_KEY || e.key === ReviewSchedule.FAVS_KEY || e.key === DrillSession.SESSIONS_KEY) {
+        StudyTools.loadStorage();
+        render();
+      }
+    });
     addEventListener("hashchange", intake);
-    intake();
+    intake().then(() => { if (wantReview) openDrill(true); });
   }
 
   return { start, say };

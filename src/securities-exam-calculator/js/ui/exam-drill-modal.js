@@ -15,7 +15,9 @@ const DrillView = (() => {
     const found = Calc.SUBJECTS.find(x => x[0] === code);
     return found ? T(found[1]) : T("Tất cả môn");
   };
-  const itemTitle = it => it.kind === "match" ? T("Khớp lệnh định kỳ") : T(it.spec.title);
+  const itemTitle = it => it.kind === "match"
+    ? T(it.book.mode === "cont" ? "Khớp lệnh liên tục" : "Khớp lệnh định kỳ")
+    : T(it.spec.title);
   const itemAskLabel = it => it.kind === "match" && it.ask === "order"
     ? T("Khối lượng khớp của lệnh {id}", { id: it.orderId })
     : T(it.target.label);
@@ -49,7 +51,8 @@ const DrillView = (() => {
     return wrap;
   }
 
-  function open(subject, onOpenSpec, onOpenMatch) {
+  function open(subject, onOpenSpec, onOpenMatch, opts = {}) {
+    const reviewOnly = Boolean(opts && opts.reviewOnly);
     const existing = document.getElementById("studyModal");
     if (existing) { if (typeof existing.close === "function") existing.close(); existing.remove(); }
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
@@ -58,7 +61,7 @@ const DrillView = (() => {
     const dlg = document.createElement("dialog");
     dlg.id = "studyModal"; dlg.className = "study-modal";
     dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
-    dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+    dlg.querySelector("h2").textContent = T(reviewOnly ? "🎯 Ôn hôm nay — {s}" : "🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
 
     let timerId = null, running = false, activeKeyHandler = null, activePageHide = null, curSession = null;
     const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
@@ -419,6 +422,12 @@ const DrillView = (() => {
       const box = document.createElement("div"); box.className = okCnt * 2 >= items.length ? "practice-ok" : "errs";
       box.textContent = (timedOut ? T("⏰ Hết giờ! ") : "") + T("Kết quả phiên luyện đề: {ok}/{tot} câu đúng.", { ok: okCnt, tot: items.length });
       body.append(box);
+      const sched = ReviewSchedule.scheduledSummary(StudyTools.masteryMap(), items.map(x => x.specId), Date.now());
+      if (sched.count > 0) {
+        const sNote = document.createElement("p"); sNote.className = "calc-src";
+        sNote.textContent = T("📅 {n} dạng hẹn ôn lại ngày {d}.", { n: sched.count, d: sched.dateText });
+        body.append(sNote);
+      }
       const list = document.createElement("div"); list.className = "hist-list";
       items.forEach((it, i) => {
         const b = document.createElement("button"); b.type = "button"; b.className = "hist-item";
@@ -452,7 +461,35 @@ const DrillView = (() => {
       body.append(list, foot);
     }
 
-    showSetup();
+    function showEmptyReview() {
+      body.innerHTML = "";
+      const p = document.createElement("p"); p.className = "practice-ok";
+      p.textContent = T("🎉 Hôm nay không có dạng bài nào đến hạn ôn!");
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "main";
+      btn.textContent = T("▶ Bắt đầu luyện đề");
+      btn.onclick = () => {
+        dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+        showSetup();
+      };
+      body.append(p, btn);
+    }
+
+    if (reviewOnly) {
+      const due = StudyTools.dueIds(subject);
+      const mode = loadMode();
+      const reviewItems = DrillSession.pickReviewItems({ subject, dueIds: due, mode });
+      if (reviewItems.length) {
+        startSession({
+          v: 1, ts: Date.now(), subject, mode,
+          blind: true, timed: false,
+          idx: 0, secLeft: reviewItems.length * 90, elapsedSec: 0, items: reviewItems,
+        }, false);
+      } else {
+        showEmptyReview();
+      }
+    } else {
+      showSetup();
+    }
     document.body.append(dlg);
     dlg.showModal();
   }

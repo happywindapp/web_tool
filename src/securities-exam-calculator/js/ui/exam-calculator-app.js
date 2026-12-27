@@ -21,6 +21,14 @@ const App = (() => {
     }
   }
 
+  function syncReviewBtn() {
+    const btn = $("reviewBtn");
+    if (!btn) return;
+    const n = StudyTools.dueCount(state.subject);
+    btn.textContent = n > 0 ? T("🔁 Ôn hôm nay ({n})", { n }) : T("🔁 Ôn hôm nay");
+    btn.classList.toggle("has-due", n > 0);
+  }
+
   function syncToolbarState() {
     const isMatch = state.tab === "match";
     const prac = $("practiceMode"), pin = $("pinCompare"), fBtn = $("finderBtn");
@@ -32,6 +40,7 @@ const App = (() => {
       pin.disabled = isMatch;
       pin.classList.toggle("on", Boolean(pinned && curSpec && pinned.id === curSpec.id));
     }
+    syncReviewBtn();
   }
 
   function subjects() {
@@ -188,7 +197,7 @@ const App = (() => {
       else if (q.has("data")) ok = apply(await ShareCodec.decode(q.get("data")));
       else if (q.has("demo")) ok = Demos.load(q.get("demo"), apply);
     } catch (e) { console.error(e); ok = false; }
-    if (hash || ["data", "demo", "subject", "calc", "tab"].some(k => q.has(k))) history.replaceState(null, "", location.pathname);
+    if (hash || ["data", "demo", "subject", "calc", "tab", "review"].some(k => q.has(k))) history.replaceState(null, "", location.pathname);
     return ok;
   }
 
@@ -207,11 +216,43 @@ const App = (() => {
     });
   }
 
+  function openDrill(reviewOnly = false) {
+    StudyTools.openDrillModal(state.subject, (s, v) => {
+      if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
+      pick(s, v);
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    }, book => {
+      if (!Calc.tabHas("match", state.subject)) setSubject("all", false);
+      state.tab = "match";
+      BookView.set(book);
+      BookSolve.resetReplay();
+      AnalysisPanels.finderState.open = false;
+      StudyTools.resetPractice(true);
+      render();
+      say("good", "✔ Đã mở bài từ phiên luyện đề.");
+    }, { reviewOnly });
+  }
+
+  function refreshChipBadges() {
+    document.querySelectorAll(".calc-list button[data-spec-id]").forEach(b => {
+      const s = Calc.get(b.dataset.specId);
+      if (!s || !b.firstChild || b.firstChild.nodeType !== 3) return;
+      const favMark = StudyTools.isFav(s.id) ? "★ " : "";
+      const statusMark = StudyTools.isDue(s.id) ? "⏰ " : StudyTools.isMastered(s.id) ? "✓ " : "";
+      b.firstChild.nodeValue = favMark + statusMark + T(s.title);
+      const tip = StudyTools.reviewTooltip(s.id);
+      if (tip) b.title = tip;
+      else b.removeAttribute("title");
+    });
+  }
+
   function start() {
     I18n.init();
     StudyTools.loadStorage();
+    StudyTools.setOnChange(() => { syncReviewBtn(); refreshChipBadges(); });
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
     const params = new URLSearchParams(location.search), want = Calc.get(params.get("calc"));
+    const wantReview = params.get("review") === "1";
     subjects(); setSubject(Calc.resolveSubject(params.get("subject")) || Store.get(subjKey, "all"));
     if (want) { if (!Calc.inSubject(want, state.subject)) setSubject("all", false); state.tab = want.tab; state.calc[want.tab] = want.id; }
     else if (Calc.TABS.some(([id]) => id === params.get("tab"))) state.tab = params.get("tab");
@@ -247,20 +288,8 @@ const App = (() => {
       solveNow(false);
       say("good", on ? "👁 Đã bật chế độ Tự giải — lời giải tạm ẩn." : "Đã tắt chế độ Tự giải.");
     };
-    $("drillBtn").onclick = () => StudyTools.openDrillModal(state.subject, (s, v) => {
-      if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
-      pick(s, v);
-      say("good", "✔ Đã mở bài từ phiên luyện đề.");
-    }, book => {
-      if (!Calc.tabHas("match", state.subject)) setSubject("all", false);
-      state.tab = "match";
-      BookView.set(book);
-      BookSolve.resetReplay();
-      AnalysisPanels.finderState.open = false;
-      StudyTools.resetPractice(true);
-      render();
-      say("good", "✔ Đã mở bài từ phiên luyện đề.");
-    });
+    $("drillBtn").onclick = () => openDrill(false);
+    $("reviewBtn").onclick = () => openDrill(true);
     $("cheatSheet").onclick = () => StudyTools.openCheatSheet(state.subject, s => pick(s));
     $("historyBtn").onclick = () => StudyTools.openHistoryModal((s, v) => {
       if (!Calc.inSubject(s, state.subject)) setSubject("all", false);
@@ -284,8 +313,14 @@ const App = (() => {
       if (ok === false) say("bad", "Link / mẫu không hợp lệ — giữ nguyên bài đang làm.");
       else if (ok) { say("good", "✔ Đã nạp bài từ link."); PhoneLayout.showLast(); }
     });
+    addEventListener("storage", e => {
+      if (!e.key || e.key === ReviewSchedule.MASTERY_KEY || e.key === ReviewSchedule.FAVS_KEY || e.key === DrillSession.SESSIONS_KEY) {
+        StudyTools.loadStorage();
+        render();
+      }
+    });
     addEventListener("hashchange", intake);
-    intake();
+    intake().then(() => { if (wantReview) openDrill(true); });
   }
 
   return { start, say };

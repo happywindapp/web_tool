@@ -81,7 +81,7 @@ const DrillSession = (() => {
     }).filter(Boolean);
     if (rows.length < 2) return null;
     return {
-      mode: "call",
+      mode: raw.mode === "cont" ? "cont" : "call",
       exch,
       rule: "old",
       unit: raw.unit === 1 ? 1 : 1000,
@@ -119,6 +119,24 @@ const DrillSession = (() => {
   }
 
   function matchTarget(book, ev, ask, orderId) {
+    if (book.mode === "cont") {
+      const cr = ev.contResult;
+      if (!cr || !cr.trades.length) return null;
+      const vol = cr.trades.reduce((s, t) => s + t.qty, 0);
+      if (ask === "volume" && vol > 0) {
+        return { label: "Tổng khối lượng khớp", v: vol, d: 0, unit: "CP", pct: false };
+      }
+      if (ask === "price" && cr.last != null) {
+        return {
+          label: "Giá khớp cuối",
+          v: cr.last / book.unit,
+          d: book.unit === 1 ? 0 : 4,
+          unit: book.unit === 1 ? "đồng" : "nghìn đồng",
+          pct: false,
+        };
+      }
+      return null;
+    }
     const r = ev.callResult;
     if (!r || r.price == null || !(r.volume > 0)) return null;
     if (ask === "price") {
@@ -241,12 +259,85 @@ const DrillSession = (() => {
     };
   }
 
-  function buildMatchItem(mode, rng = Math.random, preferredAsk = null) {
+  function buildContDistractors(book, ev, ask, tgt, rng) {
+    const cr = ev.contResult;
+    const correctText = DrillOptions.fmtValue(tgt);
+    const seen = new Set([correctText]);
+    const cands = [];
+    const push = (v, whyKey) => {
+      if (!Number.isFinite(v) || v < 0) return;
+      if (ask === "price" && v <= 0) return;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (seen.has(text)) return;
+      seen.add(text);
+      cands.push({ text, value: v, why: whyKey ? T(whyKey, { v: DrillOptions.fmtBare(tgt, v) }) : "" });
+    };
+    const krxCont = Book.continuous(ev.list, {
+      exch: book.exch, ceil: ev.lim ? ev.lim.ceil : Infinity, floor: ev.lim ? ev.lim.floor : 0, rule: "krx",
+    });
+    if (ask === "volume") {
+      const kVol = krxCont.trades.reduce((s, t) => s + t.qty, 0);
+      if (kVol > 0 && kVol !== tgt.v) push(kVol, "{v} là tổng KL khớp theo quy chế KRX.");
+      const totB = ev.list.filter(o => o.side === "B").reduce((s, o) => s + o.qty, 0);
+      const totS = ev.list.filter(o => o.side === "S").reduce((s, o) => s + o.qty, 0);
+      push(totB, "{v} là tổng KL mua trong sổ lệnh (không phải KL khớp).");
+      push(totS, "{v} là tổng KL bán trong sổ lệnh (không phải KL khớp).");
+      if (cr.trades.length > 1) push(cr.trades[0].qty, "");
+    } else {
+      if (krxCont.last != null && krxCont.last !== cr.last) push(krxCont.last / book.unit, "{v} là giá khớp cuối theo quy chế KRX.");
+      for (const tr of cr.trades) {
+        if (tr.price !== cr.last) push(tr.price / book.unit, "{v} là giá khớp ở một giao dịch trước đó.");
+      }
+      if (typeof book.ref === "number") push(book.ref, "{v} là giá tham chiếu của phiên.");
+      const tick = PriceRule.tick(cr.last, book.exch);
+      push((cr.last + tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
+      push((cr.last - tick) / book.unit, "{v} là mức giá lệch 1 bước giá.");
+    }
+    const picked = shuffle(cands, rng).slice(0, 3);
+    const seenFinal = new Set([correctText, ...picked.map(x => x.text)]);
+    const step = ask === "price" ? PriceRule.tick(cr.last, book.exch) / book.unit : 500;
+    for (const k of shuffle([-2, -1, 1, 2, 3, -3, 4], rng)) {
+      if (picked.length >= 3) break;
+      const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * step;
+      if (v < 0 || (ask === "price" && v <= 0)) continue;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (seenFinal.has(text)) continue;
+      seenFinal.add(text);
+      picked.push({ text, value: v, why: "" });
+    }
+    for (let k = 1; picked.length < 3 && k <= 20; k++) {
+      const v = ask === "price" ? Math.round((tgt.v + k * step) * 10000) / 10000 : tgt.v + k * 100;
+      const text = DrillOptions.fmtValue(tgt, v);
+      if (!seenFinal.has(text)) { seenFinal.add(text); picked.push({ text, value: v, why: "" }); }
+    }
+    const options = shuffle([{ text: correctText, value: tgt.v, why: "", correct: true }, ...picked], rng);
+    return {
+      options: options.map(({ text, value, why }) => ({ text, value, why })),
+      answer: options.findIndex(o => o.correct),
+    };
+  }
+
+  function buildMatchItem(mode, rng = Math.random, preferredAsk = null, bookMode = "call") {
+    const isCont = bookMode === "cont";
     for (let attempt = 0; attempt < 20; attempt++) {
       const exch = rng() < 0.7 ? "HOSE" : "HNX";
-      const book = ExamHelper.generateOrderBook("call", exch, rng, "old");
+      const book = ExamHelper.generateOrderBook(isCont ? "cont" : "call", exch, rng, "old");
       const ev = BookSolve.evaluate(book);
-      if (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0) || ev.res.errors.length || ev.list.length < 4) continue;
+      if (ev.res.errors.length || ev.list.length < 4) continue;
+      if (isCont) {
+        if (!ev.contResult || !ev.contResult.trades.length || ev.contResult.last == null) continue;
+        const contAsks = ["volume", "price"];
+        const ask = contAsks.includes(preferredAsk) ? preferredAsk : contAsks[Math.floor(rng() * contAsks.length)];
+        const target = matchTarget(book, ev, ask, null);
+        if (!target) continue;
+        const mc = mode === "mcq" ? buildContDistractors(book, ev, ask, target, rng) : null;
+        if (mode === "mcq" && (!mc || mc.options.length !== 4)) continue;
+        return {
+          kind: "match", specId: "match-cont", book, ask, orderId: null, target, res: ev.res,
+          mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
+        };
+      }
+      if (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0)) continue;
       const ask = ASKS.includes(preferredAsk) ? preferredAsk : ASKS[Math.floor(rng() * ASKS.length)];
       let orderId = null;
       if (ask === "order") {
@@ -269,11 +360,12 @@ const DrillSession = (() => {
     return null;
   }
 
-  // Pick non-repeating items; prioritize failed and unseen/oldest-seen specs from recent sessions.
-  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true }) {
+  // Pick non-repeating items; prioritize due → unseen → remaining (oldest seen first).
+  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true, now = Date.now() }) {
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
     const hasMatch = includeMatch && Calc.tabHas("match", subject);
     const getMast = id => typeof masteryOf === "function" ? masteryOf(id) : null;
+    const isDueItem = m => typeof ReviewSchedule !== "undefined" ? ReviewSchedule.isDue(m, now) : Boolean(m && m.fail > m.ok);
     const getTs = id => {
       if (lastSeen && id in lastSeen) return lastSeen[id] || 0;
       const m = getMast(id);
@@ -282,8 +374,8 @@ const DrillSession = (() => {
     const rank = s => {
       const m = getMast(s.id);
       const ts = getTs(s.id);
-      if (m && m.fail > m.ok) return ts / 1e14 + rng() * 0.05;
-      if (!ts) return 1 + rng();
+      if (isDueItem(m)) return ts / 1e14 + rng() * 0.05;
+      if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
       return 2 + ts / 1e14 + rng() * 0.05;
     };
     const sorted = [...pool].sort((a, b) => rank(a) - rank(b));
@@ -311,6 +403,36 @@ const DrillSession = (() => {
     if (wantMatch) {
       const mi = buildMatchItem(mode, rng);
       if (mi) items.push(mi);
+    }
+    return shuffle(items, rng);
+  }
+
+  function pickReviewItems({ subject, dueIds, mode, rng = Math.random }) {
+    if (!Array.isArray(dueIds) || !dueIds.length) return [];
+    const hasMatch = Calc.tabHas("match", subject);
+    const items = [];
+    const seen = new Set();
+    for (const id of dueIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (id === "match-call" || id === "match-cont") {
+        if (!hasMatch) continue;
+        const mi = buildMatchItem(mode, rng, null, id === "match-cont" ? "cont" : "call");
+        if (mi) items.push(mi);
+        continue;
+      }
+      const spec = Calc.get(id);
+      if (!spec || !Calc.inSubject(spec, subject)) continue;
+      const g = DrillOptions.pickVariant(spec, rng);
+      const picked = DrillOptions.pickTarget(spec, g.vals, g.res, rng);
+      if (!picked) continue;
+      const mc = mode === "mcq" ? DrillOptions.build(spec, g.vals, g.res, picked.idx, rng) : null;
+      if (mode === "mcq" && !mc) continue;
+      items.push({
+        kind: "calc", specId: spec.id, spec, vals: g.vals, res: g.res,
+        targetIdx: picked.idx, target: picked.r,
+        mc, chosen: null, done: false, ok: false, revealed: 0, grade: null, input: "",
+      });
     }
     return shuffle(items, rng);
   }
@@ -404,11 +526,14 @@ const DrillSession = (() => {
 
   function validateMatchItem(raw, mode) {
     const book = sanitizeBook(raw.book);
-    if (!book || !ASKS.includes(raw.ask)) return null;
+    if (!book) return null;
+    const isCont = book.mode === "cont";
+    if (isCont ? (raw.ask !== "volume" && raw.ask !== "price") : !ASKS.includes(raw.ask)) return null;
     let ev;
     try { ev = BookSolve.evaluate(book); } catch { return null; }
-    if (!ev || !ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0) || ev.res.errors.length) return null;
-    const orderId = raw.ask === "order" ? String(raw.orderId || "") : null;
+    if (!ev || ev.res.errors.length) return null;
+    if (isCont ? (!ev.contResult || !ev.contResult.trades.length) : (!ev.callResult || ev.callResult.price == null || !(ev.callResult.volume > 0))) return null;
+    const orderId = !isCont && raw.ask === "order" ? String(raw.orderId || "") : null;
     const target = matchTarget(book, ev, raw.ask, orderId);
     if (!target) return null;
     let mc = null;
@@ -422,7 +547,7 @@ const DrillSession = (() => {
     const revealed = Number.isInteger(raw.revealed) && raw.revealed >= 0 ? Math.min(raw.revealed, ev.res.steps.length) : 0;
     const grade = done && mode === "type" && input.trim() ? ExamHelper.gradeAnswer(input, { results: [target], steps: ev.res.steps }, 0) : null;
     const ok = done && (mode === "mcq" ? chosen === mc.answer : Boolean(grade && grade.ok));
-    return { kind: "match", specId: "match-call", book, ask: raw.ask, orderId, target, res: ev.res, mc, chosen, done, ok, revealed, grade, input };
+    return { kind: "match", specId: isCont ? "match-cont" : "match-call", book, ask: raw.ask, orderId, target, res: ev.res, mc, chosen, done, ok, revealed, grade, input };
   }
 
   function validateDraft(raw) {
@@ -471,7 +596,7 @@ const DrillSession = (() => {
     DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS,
     loadSessions, recordSession, recentSessions,
     sanitizeBook, orderFillQty, allocateNoMktPriority, matchTarget,
-    buildMatchDistractors, buildMatchItem, pickItems, cloneForRetry,
+    buildMatchDistractors, buildContDistractors, buildMatchItem, pickItems, pickReviewItems, cloneForRetry,
     serializeDraft, validateDraft, saveDraft, loadDraft, clearDraft,
   };
 })();

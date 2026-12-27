@@ -1,38 +1,73 @@
 // Study & power-user features: favorites, solve history, mastery progress, scenario compare (pin A vs B), multi-metric practice gate, and printable formula cheat sheet.
 const StudyTools = (() => {
-  const FAV_KEY = "securities-exam-calculator.favs";
   const HIST_KEY = "securities-exam-calculator.history";
-  const MAST_KEY = "securities-exam-calculator.mastery";
   const MAX_HIST = 20;
 
-  let favs = [], hist = [], mastery = {}, pinned = null;
+  let favs = [], hist = [], mastery = {}, pinned = null, onDataChange = null;
   const practice = { active: false, revealed: 0, showAll: false, grade: null, userInput: "", targetIdx: null };
 
-  function loadStorage() {
-    try { const a = JSON.parse(Store.get(FAV_KEY, "[]")); if (Array.isArray(a)) favs = a.filter(id => Calc.get(id)); } catch { favs = []; }
-    try { const b = JSON.parse(Store.get(HIST_KEY, "[]")); if (Array.isArray(b)) hist = b.slice(0, MAX_HIST); } catch { hist = []; }
-    try { const m = JSON.parse(Store.get(MAST_KEY, "{}")); if (m && typeof m === "object" && !Array.isArray(m)) mastery = m; } catch { mastery = {}; }
-  }
-  const saveFavs = () => Store.set(FAV_KEY, JSON.stringify(favs));
-  const saveHist = () => Store.set(HIST_KEY, JSON.stringify(hist));
-  const saveMast = () => Store.set(MAST_KEY, JSON.stringify(mastery));
+  const readDirect = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const writeDirect = (key, val) => { try { localStorage.setItem(key, val); return true; } catch { return false; } };
 
-  function recordMastery(specId, ok) {
-    if (!specId) return;
-    const cur = mastery[specId] || { ok: 0, fail: 0, ts: 0 };
-    if (ok) cur.ok++; else cur.fail++;
-    cur.ts = Date.now();
-    mastery[specId] = cur;
+  function loadMastery() {
+    const cur = readDirect(ReviewSchedule.MASTERY_KEY);
+    if (cur !== null) return ReviewSchedule.parseMasteryMap(cur);
+    const old = readDirect(ReviewSchedule.OLD_MASTERY_KEY);
+    if (old === null) return {};
+    const migrated = ReviewSchedule.migrateMastery(old);
+    writeDirect(ReviewSchedule.MASTERY_KEY, JSON.stringify(migrated));
+    return migrated;
+  }
+
+  function loadFavs() {
+    const cur = readDirect(ReviewSchedule.FAVS_KEY);
+    if (cur !== null) return ReviewSchedule.parseFavsList(cur).filter(id => Calc.get(id));
+    const old = readDirect(ReviewSchedule.OLD_FAVS_KEY);
+    if (old === null) return [];
+    const migrated = ReviewSchedule.migrateFavs(old).filter(id => Calc.get(id));
+    writeDirect(ReviewSchedule.FAVS_KEY, JSON.stringify(migrated));
+    return migrated;
+  }
+
+  function loadStorage() {
+    favs = loadFavs();
+    mastery = loadMastery();
+    try { const b = JSON.parse(Store.get(HIST_KEY, "[]")); if (Array.isArray(b)) hist = b.slice(0, MAX_HIST); } catch { hist = []; }
+  }
+  const setOnChange = fn => { onDataChange = typeof fn === "function" ? fn : null; };
+  const saveFavs = () => writeDirect(ReviewSchedule.FAVS_KEY, JSON.stringify(favs));
+  const saveHist = () => Store.set(HIST_KEY, JSON.stringify(hist));
+  const saveMast = () => writeDirect(ReviewSchedule.MASTERY_KEY, JSON.stringify(mastery));
+
+  function recordMastery(specId, ok, ts = Date.now()) {
+    if (!specId) return null;
+    // Re-read before write so concurrent tabs do not overwrite each other's updates.
+    mastery = loadMastery();
+    const next = ReviewSchedule.recordResult(mastery[specId], ok, ts);
+    mastery[specId] = next;
     saveMast();
+    if (onDataChange) onDataChange();
+    return next;
   }
   const masteryOf = specId => mastery[specId] || null;
-  const isMastered = specId => Boolean(mastery[specId] && mastery[specId].ok > 0 && mastery[specId].ok >= mastery[specId].fail);
+  const masteryMap = () => mastery;
+  const isDue = (specId, now = Date.now()) => ReviewSchedule.isDue(mastery[specId], now);
+  const isMastered = (specId, now = Date.now()) => ReviewSchedule.isMastered(mastery[specId], now);
+  const reviewTooltip = (specId, now = Date.now()) => ReviewSchedule.tooltipText(mastery[specId], now, T);
+  function dueIds(subject = "all", now = Date.now()) {
+    const ids = Calc.all.filter(s => Calc.inSubject(s, subject)).map(s => s.id);
+    if (Calc.tabHas("match", subject)) ids.push("match-call", "match-cont");
+    return ReviewSchedule.dueIds(mastery, ids, now);
+  }
+  const dueCount = (subject = "all", now = Date.now()) => dueIds(subject, now).length;
 
   const isFav = id => favs.includes(id);
   function toggleFav(id) {
     if (!Calc.get(id)) return false;
-    favs = isFav(id) ? favs.filter(x => x !== id) : [id, ...favs].slice(0, 30);
+    favs = loadFavs();
+    favs = favs.includes(id) ? favs.filter(x => x !== id) : [id, ...favs].slice(0, 30);
     saveFavs();
+    if (onDataChange) onDataChange();
     return isFav(id);
   }
   const favSpecs = subj => favs.map(id => Calc.get(id)).filter(s => s && Calc.inSubject(s, subj));
@@ -195,7 +230,7 @@ const StudyTools = (() => {
     return true;
   }
 
-  const openDrillModal = (subject, onOpenSpec, onOpenMatch) => DrillView.open(subject, onOpenSpec, onOpenMatch);
+  const openDrillModal = (subject, onOpenSpec, onOpenMatch, opts) => DrillView.open(subject, onOpenSpec, onOpenMatch, opts);
 
   // Printable Formula Cheat Sheet modal (reads symbolic FormulaSheet data; supports Favorites-only filter & formula search).
   function openCheatSheet(subject, onPick) {
@@ -352,5 +387,5 @@ const StudyTools = (() => {
     dlg.showModal();
   }
 
-  return { loadStorage, recordMastery, masteryOf, isMastered, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openDrillModal, openCheatSheet, openHistoryModal };
+  return { loadStorage, setOnChange, recordMastery, masteryOf, masteryMap, isDue, isMastered, reviewTooltip, dueIds, dueCount, isFav, toggleFav, favSpecs, pushHistory, historyList, clearHistory, pin, unpin, getPin, renderCompare, practice, resetPractice, togglePractice, renderPracticeGate, openDrillModal, openCheatSheet, openHistoryModal };
 })();
