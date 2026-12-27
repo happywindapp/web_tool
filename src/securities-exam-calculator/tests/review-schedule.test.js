@@ -267,3 +267,10 @@ test("ReviewSchedule EN strings have no Vietnamese leaks", () => {
   assert.ok(contItem.mc.options.every(o => !viRe.test(o.why)));
   I18n.set("vi");
 });
+
+test("ReviewSchedule.dueIds lists the oldest attempt first so capped sessions rotate", () => {
+  const { ReviewSchedule } = loadReviewModules();
+  const due = ts => ({ ok: 0, fail: 1, ts, streak: 0, step: 0, dueAt: 0 });
+  const map = { a: due(300), b: due(100), c: due(200), d: { ...due(50), dueAt: null } };
+  assert.deepEqual([...ReviewSchedule.dueIds(map, ["a", "b", "c", "d"], 1000)], ["b", "c", "a"]);
+});

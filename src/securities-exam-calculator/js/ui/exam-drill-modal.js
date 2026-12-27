@@ -61,7 +61,8 @@ const DrillView = (() => {
     const dlg = document.createElement("dialog");
     dlg.id = "studyModal"; dlg.className = "study-modal";
     dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
-    dlg.querySelector("h2").textContent = T(reviewOnly ? "🎯 Ôn hôm nay — {s}" : "🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+    const setTitle = (key, subj = subject, params = {}) => { dlg.querySelector("h2").textContent = T(key, { s: subjLabel(subj), ...params }); };
+    setTitle(reviewOnly ? "🎯 Ôn hôm nay — {s}" : "🎯 Luyện đề bài tập — {s}");
 
     let timerId = null, running = false, activeKeyHandler = null, activePageHide = null, curSession = null;
     const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
@@ -88,25 +89,27 @@ const DrillView = (() => {
     const body = dlg.querySelector(".modal-body");
     const masteredCnt = pool.filter(s => StudyTools.isMastered(s.id)).length;
 
+    function buildResumeBox(draft) {
+      const doneCnt = draft.items.filter(x => x.done).length;
+      const box = document.createElement("div"); box.className = "drill-resume-box";
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "main drill-resume-btn";
+      btn.textContent = T("Làm tiếp phiên dở ({d}/{t})", { d: doneCnt, t: draft.items.length });
+      btn.onclick = () => { setTitle("🎯 Luyện đề bài tập — {s}", draft.subject); startSession(draft, true); };
+      const note = document.createElement("p"); note.className = "calc-src";
+      note.textContent = T("Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.", {
+        s: subjLabel(draft.subject),
+        m: T(draft.mode === "type" ? "Tự nhập" : "Trắc nghiệm"),
+      });
+      box.append(btn, note);
+      return box;
+    }
+
     function showSetup() {
       running = false; curSession = null;
       stopTimer(); unbindKeys(); unbindPageHide();
       body.innerHTML = "";
       const draft = DrillSession.loadDraft();
-      if (draft) {
-        const doneCnt = draft.items.filter(x => x.done).length;
-        const resumeBox = document.createElement("div"); resumeBox.className = "drill-resume-box";
-        const rBtn = document.createElement("button"); rBtn.type = "button"; rBtn.className = "main drill-resume-btn";
-        rBtn.textContent = T("Làm tiếp phiên dở ({d}/{t})", { d: doneCnt, t: draft.items.length });
-        rBtn.onclick = () => startSession(draft, true);
-        const rNote = document.createElement("p"); rNote.className = "calc-src";
-        rNote.textContent = T("Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.", {
-          s: subjLabel(draft.subject),
-          m: T(draft.mode === "type" ? "Tự nhập" : "Trắc nghiệm"),
-        });
-        resumeBox.append(rBtn, rNote);
-        body.append(resumeBox);
-      }
+      if (draft) body.append(buildResumeBox(draft));
 
       const info = document.createElement("p"); info.className = "calc-src";
       info.textContent = T("Tiến độ thành thạo môn này: {m}/{t} dạng bài đã tự giải đúng. Hệ thống ưu tiên rút các dạng chưa làm hoặc từng làm sai.", { m: masteredCnt, t: pool.length });
@@ -179,7 +182,6 @@ const DrillView = (() => {
       const timerBadge = document.createElement("span"); timerBadge.className = "drill-timer";
       if (timed) {
         timerBadge.textContent = "⏱ " + fmtSec(session.secLeft);
-        if (session.secLeft === 0) { finishSession(true); return; }
       }
       timerId = setInterval(() => {
         if (!running) return;
@@ -231,7 +233,7 @@ const DrillView = (() => {
 
       unbindKeys();
       activeKeyHandler = e => {
-        if (!running || !dlg.open) return;
+        if (!running || !dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
         const cur = items[session.idx];
         const tag = document.activeElement && document.activeElement.tagName;
         if (/INPUT|TEXTAREA|SELECT/.test(tag || "")) return;
@@ -411,7 +413,8 @@ const DrillView = (() => {
           nxtBtn.focus({ preventScroll: true });
         }
       }
-      renderQ();
+      if (timed && session.secLeft === 0) finishSession(true);
+      else renderQ();
     }
 
     function showSummary(session, timedOut) {
@@ -468,25 +471,33 @@ const DrillView = (() => {
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "main";
       btn.textContent = T("▶ Bắt đầu luyện đề");
       btn.onclick = () => {
-        dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+        setTitle("🎯 Luyện đề bài tập — {s}");
         showSetup();
       };
       body.append(p, btn);
     }
 
+    function startReview(due) {
+      const mode = loadMode();
+      const items = DrillSession.pickReviewItems({ subject, dueIds: due, mode });
+      if (!items.length) { showEmptyReview(); return; }
+      if (due.length > DrillSession.MAX_ITEMS) setTitle("🎯 Ôn hôm nay ({a}/{b} dạng) — {s}", subject, { a: items.length, b: due.length });
+      startSession({
+        v: 1, ts: Date.now(), subject, mode,
+        blind: true, timed: false,
+        idx: 0, secLeft: items.length * 90, elapsedSec: 0, items,
+      }, false);
+    }
+
     if (reviewOnly) {
       const due = StudyTools.dueIds(subject);
-      const mode = loadMode();
-      const reviewItems = DrillSession.pickReviewItems({ subject, dueIds: due, mode });
-      if (reviewItems.length) {
-        startSession({
-          v: 1, ts: Date.now(), subject, mode,
-          blind: true, timed: false,
-          idx: 0, secLeft: reviewItems.length * 90, elapsedSec: 0, items: reviewItems,
-        }, false);
-      } else {
-        showEmptyReview();
-      }
+      const draft = due.length ? DrillSession.loadDraft() : null;
+      if (draft) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "main drill-review-btn";
+        btn.textContent = T("🔁 Ôn hôm nay ({n})", { n: due.length });
+        btn.onclick = () => startReview(due);
+        body.append(buildResumeBox(draft), btn);
+      } else startReview(due);
     } else {
       showSetup();
     }

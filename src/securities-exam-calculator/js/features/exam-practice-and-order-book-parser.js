@@ -85,6 +85,7 @@ const ExamHelper = (() => {
       } catch { /* ignore */ }
     }
     if (Math.abs(expected) > 1e-6 && Math.abs(got - expected) <= Math.abs(expected) * 0.025) {
+      if (target.exact) return T("Giá và khối lượng khớp phải đúng tuyệt đối — kiểm tra lại bước giá và thứ tự ưu tiên.");
       return T("Khá sát đáp án (lệch < 2,5%) — kiểm tra xem bạn có làm tròn quá sớm ở bước trung gian không.");
     }
     return "";
@@ -102,7 +103,8 @@ const ExamHelper = (() => {
     const expected = target.pct ? target.v * 100 : target.v;
     const got = target.pct && !parsed.pct && Math.abs(parsed.value) <= 1 && Math.abs(expected) > 1 && Math.abs(parsed.value * 100 - expected) < Math.abs(parsed.value - expected)
       ? parsed.value * 100 : parsed.value;
-    const tol = Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
+    // Matched price / volume only take discrete values, so a neighbouring tick must not pass.
+    const tol = target.exact ? 1e-6 : Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
     const diff = Math.abs(got - expected);
     const ok = diff <= tol;
     const hint = ok ? "" : diagnoseMistake(got, expected, target, tol, spec, vals);

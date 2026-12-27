@@ -108,7 +108,7 @@ const StudyHubView = (() => {
     if (calcDue > 0) {
       const row = el("div", "suggest-more");
       const link = el("a", "btn sm", `🧮 Bài tập: ${calcDue} dạng đến hạn ôn`);
-      link.href = "tools/securities-exam-calculator.html?review=1";
+      link.href = "tools/securities-exam-calculator.html?review=1&subject=all";
       row.append(link);
       box.append(row);
     }

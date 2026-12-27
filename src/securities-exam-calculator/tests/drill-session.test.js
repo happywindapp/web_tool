@@ -98,9 +98,9 @@ test("DrillSession.pickItems does not repeat specs, prioritizes unseen/old specs
   // Recent-session priority: mark all but 5 CBTTCK specs as recently seen.
   const cbPool = Calc.all.filter(s => Calc.inSubject(s, "CBTTCK"));
   const unseenSet = new Set(cbPool.slice(0, 5).map(s => s.id));
-  const lastSeen = {};
-  cbPool.forEach((s, i) => { if (!unseenSet.has(s.id)) lastSeen[s.id] = 1700000000000 + i * 1000; });
-  const picked = DrillSession.pickItems({ subject: "CBTTCK", count: 6, mode: "mcq", rng: makeRng(303), lastSeen });
+  const mast = {};
+  cbPool.forEach((s, i) => { if (!unseenSet.has(s.id)) mast[s.id] = { ok: 1, fail: 0, ts: 1700000000000 + i * 1000, streak: 0, step: 0, dueAt: null }; });
+  const picked = DrillSession.pickItems({ subject: "CBTTCK", count: 6, mode: "mcq", rng: makeRng(303), masteryOf: id => mast[id] || null });
   const pickedCalc = picked.filter(x => x.kind === "calc").map(x => x.specId);
   assert.equal(pickedCalc.length, 5);
   assert.ok(pickedCalc.every(id => unseenSet.has(id)), "unseen specs must be picked before recently seen specs");
@@ -224,4 +224,51 @@ test("DrillSession EN strings have no Vietnamese leaks", () => {
     }
   }
   I18n.set("vi");
+});
+
+test("DrillSession.pickItems takes the longest-unseen specs first and has no list-order bias", () => {
+  I18n.set("vi");
+  const { DrillSession } = loadSessionModules();
+  const pool = Calc.all.filter(s => Calc.inSubject(s, "QLQ"));
+  const now = 1798000000000, day = 864e5;
+  const old = new Set(pool.slice(-5).map(s => s.id));
+  const mast = Object.fromEntries(pool.map(s => [s.id, { ok: 1, fail: 0, ts: now - (old.has(s.id) ? 60 : 1) * day, streak: 0, step: 0, dueAt: null }]));
+  const pick = (seed, masteryOf) => DrillSession.pickItems({ subject: "QLQ", count: 5, mode: "type", rng: makeRng(seed), masteryOf, includeMatch: false, now });
+  for (let seed = 1; seed <= 20; seed++) {
+    assert.ok(pick(seed * 37, id => mast[id]).every(it => old.has(it.specId)), "specs unseen for 60 days must come first, seed=" + seed);
+  }
+
+  const half = Math.floor(pool.length / 2), firstHalf = new Set(pool.slice(0, half).map(s => s.id));
+  let inFirst = 0, total = 0;
+  for (let seed = 1; seed <= 300; seed++) for (const it of pick(seed * 7919, () => null)) { total++; if (firstHalf.has(it.specId)) inFirst++; }
+  const share = inFirst / total, fair = half / pool.length;
+  assert.ok(Math.abs(share - fair) < 0.05, "first half of the list picked " + share.toFixed(3) + ", fair = " + fair.toFixed(3));
+});
+
+test("typed matching answers must hit the exact price and volume", () => {
+  I18n.set("vi");
+  const { DrillSession, ExamHelper, BookSolve } = loadSessionModules();
+  for (const bookMode of ["call", "cont"]) for (const ask of ["price", "volume"]) {
+    for (let seed = 1; seed <= 25; seed++) {
+      const it = DrillSession.buildMatchItem("type", makeRng(seed * 53), ask, bookMode);
+      assert.ok(it);
+      const grade = v => ExamHelper.gradeAnswer(Num.fmt(v, 6), { results: [it.target], steps: [] }, 0);
+      const step = ask === "price" ? PriceRule.tick(it.target.v * it.book.unit, it.book.exch) / it.book.unit : 100;
+      assert.equal(grade(it.target.v).ok, true, `exact ${ask} must pass: ${it.target.v}`);
+      assert.equal(grade(it.target.v + step).ok, false, `${ask} one step off must fail: ${it.target.v} + ${step}`);
+      const solved = BookSolve.evaluate(it.book).res.results;
+      assert.ok(solved.filter(r => r.text == null).every(r => r.exact), "practice mode on the order book must be exact too");
+    }
+  }
+  const near = ExamHelper.gradeAnswer("28,05", { results: [{ label: "Giá khớp", v: 28, d: 4, exact: true }] }, 0);
+  assert.match(near.hint, /đúng tuyệt đối/);
+});
+
+test("a review session never holds more items than a resumed draft keeps", () => {
+  I18n.set("vi");
+  const { DrillSession } = loadSessionModules();
+  const items = DrillSession.pickReviewItems({ subject: "all", dueIds: Calc.all.slice(0, 80).map(s => s.id), mode: "mcq", rng: makeRng(9) });
+  assert.equal(items.length, DrillSession.MAX_ITEMS);
+  const raw = JSON.parse(JSON.stringify(DrillSession.serializeDraft({ subject: "all", mode: "mcq", idx: 0, secLeft: 9, items })));
+  assert.equal(DrillSession.validateDraft(raw).items.length, items.length);
 });

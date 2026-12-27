@@ -199,3 +199,26 @@ test("DrillOptions works cleanly in EN locale", () => {
   assert.ok(mc.options.every(o => !/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(o.why)), "EN explanations must not leak Vietnamese");
   I18n.set("vi");
 });
+
+test("distractor reasons only blame a period on period fields and only flip metrics that can be negative", () => {
+  I18n.set("vi");
+  const notPeriod = /"(Giá thực hiện|Số hợp đồng|Số CP|Hệ số nhân|Số lần độ lệch chuẩn)/;
+  const signed = new Set(), flipped = new Set();
+  let sawPeriod = false;
+  Calc.all.forEach((spec, si) => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const rng = makeRng(si * 733 + seed * 41);
+      const gen = DrillOptions.pickVariant(spec, rng);
+      const picked = DrillOptions.pickTarget(spec, gen.vals, gen.res, rng);
+      for (const o of DrillOptions.build(spec, gen.vals, gen.res, picked.idx, rng).options) {
+        if (/tính (dư|thiếu) 1 kỳ/.test(o.why)) { sawPeriod = true; assert.ok(!notPeriod.test(o.why), spec.id + ": " + o.why); }
+        if (/ngược dấu/.test(o.why)) flipped.add(picked.r.label);
+      }
+      if (/lãi suất|^M2$|^phí|^tiền lãi|^lãi tích|^lãi repo|^ROE|bảo lãnh dự kiến/i.test(picked.r.label)) signed.add(picked.r.label);
+    }
+  });
+  assert.ok(sawPeriod, "real period fields must keep the ±1 period distractor");
+  assert.ok(signed.size > 5, "sample must cover never-negative metrics");
+  for (const l of signed) assert.ok(!flipped.has(l), "sign flip on a never-negative metric: " + l);
+  assert.ok(flipped.has("NPV") && [...flipped].some(l => /^(Tổng )?Lãi \/ lỗ/.test(l)), "real P/L metrics keep the sign flip");
+});

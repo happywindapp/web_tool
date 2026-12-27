@@ -106,7 +106,7 @@ Calc.add({
   },
 }, {
   id: "tvm-irr-single", tab: "risk", title: "IRR khoản đầu tư 1 lần (mua – bán)", kw: "irr lai suat noi bo mua ban dat",
-  fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8)],
+  fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), { ...FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8), opt: true }],
   expect: [[0, 0.090508, 0.000001]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const irr = (v.fv / v.pv) ** (1 / v.n) - 1, out = [RP("IRR", irr)];

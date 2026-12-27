@@ -72,7 +72,7 @@ Calc.add({
 }, {
   id: "risk-two-asset", tab: "risk", title: "Danh mục 2 tài sản: lợi suất & rủi ro", kw: "danh muc hai tai san he so tuong quan hiep phuong sai",
   fields: [FP.rate("w", "Tỷ trọng tài sản A", 60), FP.rate("sa", "Độ lệch chuẩn A", 20), FP.rate("sb", "Độ lệch chuẩn B", 10), FP.num("rho", "Hệ số tương quan ρ", 0.2),
-    FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0)],
+    { ...FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), opt: true }, { ...FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0), opt: true }],
   expect: [[0, 0.133866, 0.000001]], src: ["PT-DT-CK", "QLQ", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const wb = 1 - v.w, cov = v.rho * v.sa * v.sb, vr = v.w ** 2 * v.sa ** 2 + wb ** 2 * v.sb ** 2 + 2 * v.w * wb * cov;
@@ -80,7 +80,9 @@ Calc.add({
     S.raw(`σp² = ${S.f(v.w)}² × ${S.f(v.sa)}² + ${S.f(wb)}² × ${S.f(v.sb)}² + 2 × ${S.f(v.w)} × ${S.f(wb)} × ${S.f(cov, 6)} = ${S.f(vr, 6)};  σp = ${S.p(Math.sqrt(vr))}`);
     const ep = v.w * v.ea + wb * v.eb;
     if (ep) S.raw(`E(Rp) = ${S.f(v.w)} × ${S.p(v.ea)} + ${S.f(wb)} × ${S.p(v.eb)} = ${S.p(ep)}`);
-    return [RP("Độ lệch chuẩn danh mục", Math.sqrt(vr)), R("Hiệp phương sai", cov, 6), RP("Lợi suất kỳ vọng danh mục", ep)];
+    const out = [RP("Độ lệch chuẩn danh mục", Math.sqrt(vr)), R("Hiệp phương sai", cov, 6)];
+    if (Number.isFinite(ep)) out.push(RP("Lợi suất kỳ vọng danh mục", ep));
+    return out;
   },
 }, {
   id: "risk-beta", tab: "risk", title: "Hệ số beta", kw: "beta hiep phuong sai thi truong",

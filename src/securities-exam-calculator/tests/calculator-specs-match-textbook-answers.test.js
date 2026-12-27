@@ -98,3 +98,19 @@ test("TVTC-BLPHCK edge cases: payback re-crossing, loss without tax, two min–m
   assert.deepEqual([mm("minmax-cancel")[0].v, mm("minmax-cancel")[1].v], [0, 0]);
   assert.ok(run("adv-syndicate-spread", { own: 2e7 }).errors.length > 0, "own > total shares");
 });
+
+test("fields labelled optional accept a blank value", () => {
+  const { Calc } = loadCalculatorModules();
+  let n = 0;
+  for (const s of Calc.all) for (const f of s.fields) {
+    if (!/tuỳ chọn/.test(f.label)) continue;
+    n++;
+    const r = Calc.run(s, { ...Calc.defaults(s), [f.k]: "" });
+    assert.ok(!r.errors.some(e => /chưa phải số/.test(e)), s.id + "." + f.k + ": " + r.errors);
+  }
+  assert.ok(n >= 6);
+  const run = (id, v) => Calc.run(Calc.get(id), { ...Calc.defaults(Calc.get(id)), ...v });
+  assert.equal(run("eq-fcfe", { ke: 0.1, g: "" }).results[1].v, 1400);
+  assert.ok(!run("risk-two-asset", { ea: 0.1, eb: "" }).results.some(r => /Lợi suất kỳ vọng/.test(r.label)), "expected return needs both inputs");
+  assert.ok(run("risk-two-asset", { ea: 0.1, eb: 0.05 }).results.some(r => /Lợi suất kỳ vọng/.test(r.label)));
+});

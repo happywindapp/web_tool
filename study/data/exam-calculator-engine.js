@@ -1861,15 +1861,16 @@ Calc.add({
 }, {
   id: "eq-fcfe", tab: "equity", title: "FCFE & định giá theo FCFE", kw: "fcfe dong tien tu do von co phan",
   fields: [FP.num("ni", "Lợi nhuận ròng", 200), FP.num("dep", "Khấu hao", 50), FP.num("wc", "Tăng vốn lưu động", 30), FP.num("capex", "Đầu tư TSCĐ", 120),
-    FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
+    FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), { ...FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), opt: true }, { ...FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), opt: true }, FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
   expect: [[0, 140, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const f = v.ni + v.dep - v.wc - v.capex + (v.nb - v.rp), out = [R("FCFE", f, 2)];
     S.raw(`FCFE = ${S.f(v.ni)} + ${S.f(v.dep)} − ${S.f(v.wc)} − ${S.f(v.capex)} + (${S.f(v.nb)} − ${S.f(v.rp)}) = ${S.f(f, 2)}`);
     if (v.ke > 0) {
-      if (!(v.ke > v.g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.ke), g: S.p(v.g) });
-      const eq = f * (1 + v.g) / (v.ke - v.g);
-      S.step("FCFE coi là năm vừa qua ⇒ FCFE1 = {f1}; Giá trị vốn CSH = FCFE1 / (kE − g) = {e}", { f1: S.f(f * (1 + v.g), 2), e: S.f(eq, 2) });
+      const g = v.g || 0;
+      if (!(v.ke > g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.ke), g: S.p(g) });
+      const eq = f * (1 + g) / (v.ke - g);
+      S.step("FCFE coi là năm vừa qua ⇒ FCFE1 = {f1}; Giá trị vốn CSH = FCFE1 / (kE − g) = {e}", { f1: S.f(f * (1 + g), 2), e: S.f(eq, 2) });
       out.push(R("Giá trị vốn chủ sở hữu", eq, 2));
       if (Number.isFinite(v.sh) && v.sh > 0) out.push(R("Giá trị mỗi cổ phiếu", eq / v.sh, 2));
     }
@@ -2463,7 +2464,7 @@ Calc.add({
 // Margin trading (actual ratio, call top-up & call price, shares to sell, buying power, CB/PV/DB ratio) + short sale P/L & short-sale margin.
 Calc.add({
   id: "mg-ratio", tab: "margin", title: "Tỷ lệ ký quỹ sau khi giá thay đổi", kw: "ty le ky quy thuc te margin vay",
-  fields: [FP.num("q", "Số cổ phiếu", 2000), FP.num("p0", "Giá mua", 50000), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("p1", "Giá hiện tại", 40000), FP.rate("mm", "Tỷ lệ ký quỹ duy trì (tuỳ chọn)", 0)],
+  fields: [FP.num("q", "Số cổ phiếu", 2000), FP.num("p0", "Giá mua", 50000), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("p1", "Giá hiện tại", 40000), { ...FP.rate("mm", "Tỷ lệ ký quỹ duy trì (tuỳ chọn)", 0), opt: true }],
   expect: [[0, 0.375, 1e-9]], src: ["MG-DT-CK", "PL-CK-TTCK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const loan = v.q * v.p0 * (1 - v.im), mv = v.q * v.p1, eq = mv - loan, out = [RP("Tỷ lệ ký quỹ thực tế", eq / mv), R("Tài sản thực có", eq, 0), R("Dư nợ vay", loan, 0)];
@@ -2893,7 +2894,7 @@ Calc.add({
 }, {
   id: "risk-two-asset", tab: "risk", title: "Danh mục 2 tài sản: lợi suất & rủi ro", kw: "danh muc hai tai san he so tuong quan hiep phuong sai",
   fields: [FP.rate("w", "Tỷ trọng tài sản A", 60), FP.rate("sa", "Độ lệch chuẩn A", 20), FP.rate("sb", "Độ lệch chuẩn B", 10), FP.num("rho", "Hệ số tương quan ρ", 0.2),
-    FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0)],
+    { ...FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), opt: true }, { ...FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0), opt: true }],
   expect: [[0, 0.133866, 0.000001]], src: ["PT-DT-CK", "QLQ", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const wb = 1 - v.w, cov = v.rho * v.sa * v.sb, vr = v.w ** 2 * v.sa ** 2 + wb ** 2 * v.sb ** 2 + 2 * v.w * wb * cov;
@@ -2901,7 +2902,9 @@ Calc.add({
     S.raw(`σp² = ${S.f(v.w)}² × ${S.f(v.sa)}² + ${S.f(wb)}² × ${S.f(v.sb)}² + 2 × ${S.f(v.w)} × ${S.f(wb)} × ${S.f(cov, 6)} = ${S.f(vr, 6)};  σp = ${S.p(Math.sqrt(vr))}`);
     const ep = v.w * v.ea + wb * v.eb;
     if (ep) S.raw(`E(Rp) = ${S.f(v.w)} × ${S.p(v.ea)} + ${S.f(wb)} × ${S.p(v.eb)} = ${S.p(ep)}`);
-    return [RP("Độ lệch chuẩn danh mục", Math.sqrt(vr)), R("Hiệp phương sai", cov, 6), RP("Lợi suất kỳ vọng danh mục", ep)];
+    const out = [RP("Độ lệch chuẩn danh mục", Math.sqrt(vr)), R("Hiệp phương sai", cov, 6)];
+    if (Number.isFinite(ep)) out.push(RP("Lợi suất kỳ vọng danh mục", ep));
+    return out;
   },
 }, {
   id: "risk-beta", tab: "risk", title: "Hệ số beta", kw: "beta hiep phuong sai thi truong",
@@ -3355,7 +3358,7 @@ Calc.add({
   },
 }, {
   id: "tvm-irr-single", tab: "risk", title: "IRR khoản đầu tư 1 lần (mua – bán)", kw: "irr lai suat noi bo mua ban dat",
-  fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8)],
+  fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), { ...FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8), opt: true }],
   expect: [[0, 0.090508, 0.000001]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const irr = (v.fv / v.pv) ** (1 / v.n) - 1, out = [RP("IRR", irr)];

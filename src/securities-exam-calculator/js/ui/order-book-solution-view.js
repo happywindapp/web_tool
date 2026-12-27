@@ -190,6 +190,7 @@ const BookSolve = (() => {
       const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
       tableList = [{ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows }];
     }
+    results = results.map(r => r.text == null ? { ...r, exact: true } : r);
     const tables = tableList.map(({ title, head, rows }) => ({ title, head, rows }));
     return { krx, list, lim, anchor, callResult, contResult, tableList, res: { results, steps: S.steps, formula: S.formula, errors: warn, tables } };
   }

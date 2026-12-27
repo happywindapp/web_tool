@@ -3439,6 +3439,7 @@ I18n.add({
   "{v} là kết quả khi đảo nhầm \"{a}\" và \"{b}\".": "{v} is what you get when swapping \"{a}\" and \"{b}\".",
   "{v} là kết quả của chỉ tiêu khác \"{lbl}\".": "{v} is the value of a different metric: \"{lbl}\".",
   "{v} là kết quả khi bị ngược dấu (+ / −).": "{v} is what you get with the opposite sign (+ / −).",
+  "Giá và khối lượng khớp phải đúng tuyệt đối — kiểm tra lại bước giá và thứ tự ưu tiên.": "Matched price and volume must be exact — recheck the tick size and priority order.",
   "Phiên được lưu, mở lại để làm tiếp. Đóng?": "This session is saved — reopen to resume. Close?",
   "Làm tiếp phiên dở ({d}/{t})": "Resume session ({d}/{t})",
   "Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.": "Saved session: {s}, mode {m}. Starting a new session will replace it.",
@@ -3472,6 +3473,7 @@ I18n.add({
   "🔁 Ôn hôm nay ({n})": "🔁 Review today ({n})",
   "Ôn lại các dạng bài đến hạn theo lịch lặp lại ngắt quãng": "Review calculation types due today on your spaced-repetition schedule",
   "🎯 Ôn hôm nay — {s}": "🎯 Review today — {s}",
+  "🎯 Ôn hôm nay ({a}/{b} dạng) — {s}": "🎯 Review today ({a}/{b} topics) — {s}",
   "🎉 Hôm nay không có dạng bài nào đến hạn ôn!": "🎉 No calculation types are due for review today!",
   "📅 {n} dạng hẹn ôn lại ngày {d}.": "📅 {n} topic(s) scheduled for review on {d}.",
   "Đúng {ok} · Sai {fail} · Đến hạn ôn hôm nay": "Right {ok} · Wrong {fail} · Due for review today",
@@ -4514,7 +4516,7 @@ Calc.add({
 // Margin trading (actual ratio, call top-up & call price, shares to sell, buying power, CB/PV/DB ratio) + short sale P/L & short-sale margin.
 Calc.add({
   id: "mg-ratio", tab: "margin", title: "Tỷ lệ ký quỹ sau khi giá thay đổi", kw: "ty le ky quy thuc te margin vay",
-  fields: [FP.num("q", "Số cổ phiếu", 2000), FP.num("p0", "Giá mua", 50000), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("p1", "Giá hiện tại", 40000), FP.rate("mm", "Tỷ lệ ký quỹ duy trì (tuỳ chọn)", 0)],
+  fields: [FP.num("q", "Số cổ phiếu", 2000), FP.num("p0", "Giá mua", 50000), FP.rate("im", "Tỷ lệ ký quỹ ban đầu", 50), FP.num("p1", "Giá hiện tại", 40000), { ...FP.rate("mm", "Tỷ lệ ký quỹ duy trì (tuỳ chọn)", 0), opt: true }],
   expect: [[0, 0.375, 1e-9]], src: ["MG-DT-CK", "PL-CK-TTCK", "CCHN-MGCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const loan = v.q * v.p0 * (1 - v.im), mv = v.q * v.p1, eq = mv - loan, out = [RP("Tỷ lệ ký quỹ thực tế", eq / mv), R("Tài sản thực có", eq, 0), R("Dư nợ vay", loan, 0)];
@@ -5048,15 +5050,16 @@ Calc.add({
 }, {
   id: "eq-fcfe", tab: "equity", title: "FCFE & định giá theo FCFE", kw: "fcfe dong tien tu do von co phan",
   fields: [FP.num("ni", "Lợi nhuận ròng", 200), FP.num("dep", "Khấu hao", 50), FP.num("wc", "Tăng vốn lưu động", 30), FP.num("capex", "Đầu tư TSCĐ", 120),
-    FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
+    FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), { ...FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), opt: true }, { ...FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), opt: true }, FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
   expect: [[0, 140, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const f = v.ni + v.dep - v.wc - v.capex + (v.nb - v.rp), out = [R("FCFE", f, 2)];
     S.raw(`FCFE = ${S.f(v.ni)} + ${S.f(v.dep)} − ${S.f(v.wc)} − ${S.f(v.capex)} + (${S.f(v.nb)} − ${S.f(v.rp)}) = ${S.f(f, 2)}`);
     if (v.ke > 0) {
-      if (!(v.ke > v.g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.ke), g: S.p(v.g) });
-      const eq = f * (1 + v.g) / (v.ke - v.g);
-      S.step("FCFE coi là năm vừa qua ⇒ FCFE1 = {f1}; Giá trị vốn CSH = FCFE1 / (kE − g) = {e}", { f1: S.f(f * (1 + v.g), 2), e: S.f(eq, 2) });
+      const g = v.g || 0;
+      if (!(v.ke > g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.ke), g: S.p(g) });
+      const eq = f * (1 + g) / (v.ke - g);
+      S.step("FCFE coi là năm vừa qua ⇒ FCFE1 = {f1}; Giá trị vốn CSH = FCFE1 / (kE − g) = {e}", { f1: S.f(f * (1 + g), 2), e: S.f(eq, 2) });
       out.push(R("Giá trị vốn chủ sở hữu", eq, 2));
       if (Number.isFinite(v.sh) && v.sh > 0) out.push(R("Giá trị mỗi cổ phiếu", eq / v.sh, 2));
     }
@@ -5347,7 +5350,7 @@ Calc.add({
   },
 }, {
   id: "tvm-irr-single", tab: "risk", title: "IRR khoản đầu tư 1 lần (mua – bán)", kw: "irr lai suat noi bo mua ban dat",
-  fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8)],
+  fields: [FP.num("pv", "Số tiền bỏ ra", 10000), FP.num("fv", "Số tiền nhận về", 20000), FP.num("n", "Số năm", 8), { ...FP.rate("k", "Chi phí cơ hội (tuỳ chọn)", 8), opt: true }],
   expect: [[0, 0.090508, 0.000001]], src: ["PT-DT-CK", "QLQ", "TVTC-BLPHCK", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const irr = (v.fv / v.pv) ** (1 / v.n) - 1, out = [RP("IRR", irr)];
@@ -5445,7 +5448,7 @@ Calc.add({
 }, {
   id: "risk-two-asset", tab: "risk", title: "Danh mục 2 tài sản: lợi suất & rủi ro", kw: "danh muc hai tai san he so tuong quan hiep phuong sai",
   fields: [FP.rate("w", "Tỷ trọng tài sản A", 60), FP.rate("sa", "Độ lệch chuẩn A", 20), FP.rate("sb", "Độ lệch chuẩn B", 10), FP.num("rho", "Hệ số tương quan ρ", 0.2),
-    FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0)],
+    { ...FP.rate("ea", "Lợi suất kỳ vọng A (tuỳ chọn)", 0), opt: true }, { ...FP.rate("eb", "Lợi suất kỳ vọng B (tuỳ chọn)", 0), opt: true }],
   expect: [[0, 0.133866, 0.000001]], src: ["PT-DT-CK", "QLQ", "CCHN-QLQ", "CCHN-PTTC"],
   solve(v, S) {
     const wb = 1 - v.w, cov = v.rho * v.sa * v.sb, vr = v.w ** 2 * v.sa ** 2 + wb ** 2 * v.sb ** 2 + 2 * v.w * wb * cov;
@@ -5453,7 +5456,9 @@ Calc.add({
     S.raw(`σp² = ${S.f(v.w)}² × ${S.f(v.sa)}² + ${S.f(wb)}² × ${S.f(v.sb)}² + 2 × ${S.f(v.w)} × ${S.f(wb)} × ${S.f(cov, 6)} = ${S.f(vr, 6)};  σp = ${S.p(Math.sqrt(vr))}`);
     const ep = v.w * v.ea + wb * v.eb;
     if (ep) S.raw(`E(Rp) = ${S.f(v.w)} × ${S.p(v.ea)} + ${S.f(wb)} × ${S.p(v.eb)} = ${S.p(ep)}`);
-    return [RP("Độ lệch chuẩn danh mục", Math.sqrt(vr)), R("Hiệp phương sai", cov, 6), RP("Lợi suất kỳ vọng danh mục", ep)];
+    const out = [RP("Độ lệch chuẩn danh mục", Math.sqrt(vr)), R("Hiệp phương sai", cov, 6)];
+    if (Number.isFinite(ep)) out.push(RP("Lợi suất kỳ vọng danh mục", ep));
+    return out;
   },
 }, {
   id: "risk-beta", tab: "risk", title: "Hệ số beta", kw: "beta hiep phuong sai thi truong",
@@ -7150,6 +7155,7 @@ const ExamHelper = (() => {
       } catch { /* ignore */ }
     }
     if (Math.abs(expected) > 1e-6 && Math.abs(got - expected) <= Math.abs(expected) * 0.025) {
+      if (target.exact) return T("Giá và khối lượng khớp phải đúng tuyệt đối — kiểm tra lại bước giá và thứ tự ưu tiên.");
       return T("Khá sát đáp án (lệch < 2,5%) — kiểm tra xem bạn có làm tròn quá sớm ở bước trung gian không.");
     }
     return "";
@@ -7167,7 +7173,8 @@ const ExamHelper = (() => {
     const expected = target.pct ? target.v * 100 : target.v;
     const got = target.pct && !parsed.pct && Math.abs(parsed.value) <= 1 && Math.abs(expected) > 1 && Math.abs(parsed.value * 100 - expected) < Math.abs(parsed.value - expected)
       ? parsed.value * 100 : parsed.value;
-    const tol = Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
+    // Matched price / volume only take discrete values, so a neighbouring tick must not pass.
+    const tol = target.exact ? 1e-6 : Math.max(0.5 * 10 ** -Math.min(d, 4), Math.abs(expected) * 0.005, 0.01);
     const diff = Math.abs(got - expected);
     const ok = diff <= tol;
     const hint = ok ? "" : diagnoseMistake(got, expected, target, tol, spec, vals);
@@ -7375,8 +7382,10 @@ const ExamHelper = (() => {
 })();
 // Pure helpers for multiple-choice exam drill: real-mistake distractors, filtered fallback, variant & target selection.
 const DrillOptions = (() => {
-  const PROFIT_LOSS_RE = /(lãi|lỗ|chênh lệch|lợi nhuận|npv|eva|alpha|payoff|m²|m2|thay đổi|biến động|ảnh hưởng|cơ sở|basis|profit|loss|gain|pnl|spread)/i;
+  // Only metrics that can really be negative; "lãi suất", "M2", "phí quản lý"… must not get a sign-flipped option.
+  const SIGNED_LABEL_RE = /^((tổng )?lãi \/ lỗ|lãi \(\+\)|npv|m²|t²|(jensen )?alpha|chênh lệch (?!bảo lãnh)|cơ sở \(basis\)|(% |mức )?thay đổi|ảnh hưởng nhân tố|tổng biến động|lợi nhuận ròng)/i;
   const PERIOD_KEY_RE = /^(n|T|t|years|k)$/;
+  const PERIOD_LABEL_RE = /^(số năm|số kỳ|số phiên|số lần gửi|thời hạn|thời gian nắm giữ|trả vào cuối năm|chu kỳ thanh toán)/i;
 
   const decOf = tgt => typeof tgt.d === "number" ? Math.max(0, tgt.d) : 2;
   const fmtValue = (tgt, v = tgt.v) => {
@@ -7398,9 +7407,7 @@ const DrillOptions = (() => {
     return out;
   }
 
-  function isProfitLoss(spec, tgt) {
-    return PROFIT_LOSS_RE.test(tgt.label || "") || PROFIT_LOSS_RE.test(spec && spec.id || "");
-  }
+  const canBeNegative = tgt => SIGNED_LABEL_RE.test(tgt.label || "");
 
   function optionText(f, key) {
     const found = f.options.find(o => o[0] === key);
@@ -7468,8 +7475,8 @@ const DrillOptions = (() => {
 
     const numFields = vis.filter(f => f.type !== "sel" && f.type !== "date" && f.type !== "list" && typeof vals[f.k] === "number" && Number.isFinite(vals[f.k]));
     for (const f of numFields) {
-      const lbl = T(ExamHelper.fieldLabel(spec, f, vals));
-      if (PERIOD_KEY_RE.test(f.k) && Number.isInteger(vals[f.k])) {
+      const rawLbl = ExamHelper.fieldLabel(spec, f, vals), lbl = T(rawLbl);
+      if (PERIOD_KEY_RE.test(f.k) && PERIOD_LABEL_RE.test(rawLbl) && Number.isInteger(vals[f.k])) {
         rerun({ [f.k]: vals[f.k] + 1 }, "{v} là kết quả khi tính dư 1 kỳ (\"{f}\" tăng thêm 1).", { f: lbl });
         if (vals[f.k] - 1 >= 0) {
           rerun({ [f.k]: vals[f.k] - 1 }, "{v} là kết quả khi tính thiếu 1 kỳ (\"{f}\" giảm đi 1).", { f: lbl });
@@ -7499,7 +7506,7 @@ const DrillOptions = (() => {
       }
     });
 
-    if (!zeroTarget && isProfitLoss(spec, tgt)) {
+    if (!zeroTarget && canBeNegative(tgt)) {
       push(-tgt.v, "{v} là kết quả khi bị ngược dấu (+ / −).", {}, true);
     }
 
@@ -7629,7 +7636,7 @@ const DrillOptions = (() => {
 
   return { build, pickVariant, pickTarget, fmtValue, fmtBare };
 })();
-// Pure spaced-repetition review schedule, legacy key migration, and drill ordering (same 2-day rule + 3/7d reinforce as study pages).
+// Pure spaced-repetition review schedule, and legacy key migration (same 2-day rule + 3/7d reinforce as study pages).
 const ReviewSchedule = (() => {
   const MASTERY_KEY = "study.calc.mastery";
   const FAVS_KEY = "study.calc.favs";
@@ -7778,18 +7785,10 @@ const ReviewSchedule = (() => {
     return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 0, step: 0, dueAt: null };
   }
 
+  // Oldest attempt first, so a capped review session rotates through every due id.
   function dueIds(masteryMap, allowedIds, now = Date.now()) {
     if (!isObj(masteryMap) || !Array.isArray(allowedIds)) return [];
-    return allowedIds.filter(id => isDue(masteryMap[id], now));
-  }
-
-  // Order for drill picking: due → unseen → remaining (oldest seen first).
-  function rankForDrill(id, masteryMap, lastSeen, rng = Math.random, now = Date.now()) {
-    const m = masteryMap && masteryMap[id] || null;
-    const ts = lastSeen && id in lastSeen ? (lastSeen[id] || 0) : (m && Number.isFinite(m.ts) ? m.ts : 0);
-    if (isDue(m, now)) return ts / 1e14 + rng() * 0.05;
-    if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
-    return 2 + ts / 1e14 + rng() * 0.05;
+    return allowedIds.filter(id => isDue(masteryMap[id], now)).sort((a, b) => (masteryMap[a].ts || 0) - (masteryMap[b].ts || 0));
   }
 
   function tooltipText(entry, now = Date.now(), tr = (s, p) => s.replace(/\{(\w+)\}/g, (_, k) => p && k in p ? p[k] : `{${k}}`)) {
@@ -7825,7 +7824,7 @@ const ReviewSchedule = (() => {
     startOfDay, nextDay, addDays, fmtDayMonth,
     parseJsonFlex, normalizeEntry, parseMasteryMap, parseFavsList,
     migrateMastery, migrateFavs,
-    isDue, isMastered, recordResult, dueIds, rankForDrill, tooltipText, scheduledSummary,
+    isDue, isMastered, recordResult, dueIds, tooltipText, scheduledSummary,
   };
 })();
 // Pure helpers for exam drill sessions: match-auction items, non-repeating picking, draft save/resume validation, and session history.
@@ -7833,6 +7832,7 @@ const DrillSession = (() => {
   const DRILL_KEY = "securities-exam-calculator.drill";
   const SESSIONS_KEY = "study.calc.sessions";
   const MAX_SESSIONS = 30;
+  const MAX_ITEMS = 50;
   const TYPES = new Set(["LO", "ATO", "ATC", "MP", "MTL", "MOK", "MAK"]);
   const MKT_CALL = new Set(["ATO", "ATC"]);
   const ASKS = ["price", "volume", "order"];
@@ -7954,7 +7954,7 @@ const DrillSession = (() => {
       if (!cr || !cr.trades.length) return null;
       const vol = cr.trades.reduce((s, t) => s + t.qty, 0);
       if (ask === "volume" && vol > 0) {
-        return { label: "Tổng khối lượng khớp", v: vol, d: 0, unit: "CP", pct: false };
+        return { label: "Tổng khối lượng khớp", v: vol, d: 0, unit: "CP", pct: false, exact: true };
       }
       if (ask === "price" && cr.last != null) {
         return {
@@ -7963,6 +7963,7 @@ const DrillSession = (() => {
           d: book.unit === 1 ? 0 : 4,
           unit: book.unit === 1 ? "đồng" : "nghìn đồng",
           pct: false,
+          exact: true,
         };
       }
       return null;
@@ -7976,15 +7977,16 @@ const DrillSession = (() => {
         d: book.unit === 1 ? 0 : 4,
         unit: book.unit === 1 ? "đồng" : "nghìn đồng",
         pct: false,
+        exact: true,
       };
     }
     if (ask === "volume") {
-      return { label: "Khối lượng khớp định kỳ", v: r.volume, d: 0, unit: "CP", pct: false };
+      return { label: "Khối lượng khớp định kỳ", v: r.volume, d: 0, unit: "CP", pct: false, exact: true };
     }
     if (ask === "order") {
       const ord = ev.list.find(o => o.id === orderId);
       if (!ord) return null;
-      return { label: "Khối lượng khớp của lệnh", v: orderFillQty(r.fills, orderId), d: 0, unit: "CP", pct: false };
+      return { label: "Khối lượng khớp của lệnh", v: orderFillQty(r.fills, orderId), d: 0, unit: "CP", pct: false, exact: true };
     }
     return null;
   }
@@ -8172,24 +8174,17 @@ const DrillSession = (() => {
   }
 
   // Pick non-repeating items; prioritize due → unseen → remaining (oldest seen first).
-  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true, now = Date.now() }) {
+  function pickItems({ subject, count, mode, rng = Math.random, masteryOf = null, includeMatch = true, now = Date.now() }) {
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
     const hasMatch = includeMatch && Calc.tabHas("match", subject);
     const getMast = id => typeof masteryOf === "function" ? masteryOf(id) : null;
-    const isDueItem = m => typeof ReviewSchedule !== "undefined" ? ReviewSchedule.isDue(m, now) : Boolean(m && m.fail > m.ok);
-    const getTs = id => {
-      if (lastSeen && id in lastSeen) return lastSeen[id] || 0;
-      const m = getMast(id);
-      return m && Number.isFinite(m.ts) ? m.ts : 0;
-    };
-    const rank = s => {
+    // Score each spec once: a random comparator would skew picks toward the original list order.
+    const sorted = pool.map(s => {
       const m = getMast(s.id);
-      const ts = getTs(s.id);
-      if (isDueItem(m)) return ts / 1e14 + rng() * 0.05;
-      if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
-      return 2 + ts / 1e14 + rng() * 0.05;
-    };
-    const sorted = [...pool].sort((a, b) => rank(a) - rank(b));
+      const ts = m && Number.isFinite(m.ts) ? m.ts : 0;
+      const seen = ts > 0 || Boolean(m && (m.ok > 0 || m.fail > 0));
+      return { s, tier: ReviewSchedule.isDue(m, now) ? 0 : seen ? 2 : 1, ts, tie: rng() };
+    }).sort((a, b) => a.tier - b.tier || a.ts - b.ts || a.tie - b.tie).map(x => x.s);
     const wantMatch = hasMatch && count >= 1 && (count >= 2 || pool.length === 0);
     const calcNeed = Math.min(wantMatch ? count - 1 : count, sorted.length);
     const items = [];
@@ -8224,6 +8219,7 @@ const DrillSession = (() => {
     const items = [];
     const seen = new Set();
     for (const id of dueIds) {
+      if (items.length >= MAX_ITEMS) break;
       if (seen.has(id)) continue;
       seen.add(id);
       if (id === "match-call" || id === "match-cont") {
@@ -8369,7 +8365,7 @@ const DrillSession = (() => {
     const rawIdx = Number.isInteger(raw.idx) && raw.idx >= 0 ? raw.idx : 0;
     const items = [];
     let droppedBefore = 0;
-    raw.items.slice(0, 50).forEach((it, i) => {
+    raw.items.slice(0, MAX_ITEMS).forEach((it, i) => {
       if (!isObj(it)) { if (i < rawIdx) droppedBefore++; return; }
       const clean = it.kind === "match" ? validateMatchItem(it, mode) : it.kind === "calc" ? validateCalcItem(it, mode) : null;
       if (clean) items.push(clean);
@@ -8404,7 +8400,7 @@ const DrillSession = (() => {
   const clearDraft = () => Store.del(DRILL_KEY);
 
   return {
-    DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS,
+    DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS, MAX_ITEMS,
     loadSessions, recordSession, recentSessions,
     sanitizeBook, orderFillQty, allocateNoMktPriority, matchTarget,
     buildMatchDistractors, buildContDistractors, buildMatchItem, pickItems, pickReviewItems, cloneForRetry,
@@ -11446,7 +11442,8 @@ const DrillView = (() => {
     const dlg = document.createElement("dialog");
     dlg.id = "studyModal"; dlg.className = "study-modal";
     dlg.innerHTML = `<div class="modal-head"><h2></h2><div class="modal-acts"><button type="button" class="btn-close">✕</button></div></div><div class="modal-body"></div>`;
-    dlg.querySelector("h2").textContent = T(reviewOnly ? "🎯 Ôn hôm nay — {s}" : "🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+    const setTitle = (key, subj = subject, params = {}) => { dlg.querySelector("h2").textContent = T(key, { s: subjLabel(subj), ...params }); };
+    setTitle(reviewOnly ? "🎯 Ôn hôm nay — {s}" : "🎯 Luyện đề bài tập — {s}");
 
     let timerId = null, running = false, activeKeyHandler = null, activePageHide = null, curSession = null;
     const stopTimer = () => { if (timerId) { clearInterval(timerId); timerId = null; } };
@@ -11473,25 +11470,27 @@ const DrillView = (() => {
     const body = dlg.querySelector(".modal-body");
     const masteredCnt = pool.filter(s => StudyTools.isMastered(s.id)).length;
 
+    function buildResumeBox(draft) {
+      const doneCnt = draft.items.filter(x => x.done).length;
+      const box = document.createElement("div"); box.className = "drill-resume-box";
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "main drill-resume-btn";
+      btn.textContent = T("Làm tiếp phiên dở ({d}/{t})", { d: doneCnt, t: draft.items.length });
+      btn.onclick = () => { setTitle("🎯 Luyện đề bài tập — {s}", draft.subject); startSession(draft, true); };
+      const note = document.createElement("p"); note.className = "calc-src";
+      note.textContent = T("Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.", {
+        s: subjLabel(draft.subject),
+        m: T(draft.mode === "type" ? "Tự nhập" : "Trắc nghiệm"),
+      });
+      box.append(btn, note);
+      return box;
+    }
+
     function showSetup() {
       running = false; curSession = null;
       stopTimer(); unbindKeys(); unbindPageHide();
       body.innerHTML = "";
       const draft = DrillSession.loadDraft();
-      if (draft) {
-        const doneCnt = draft.items.filter(x => x.done).length;
-        const resumeBox = document.createElement("div"); resumeBox.className = "drill-resume-box";
-        const rBtn = document.createElement("button"); rBtn.type = "button"; rBtn.className = "main drill-resume-btn";
-        rBtn.textContent = T("Làm tiếp phiên dở ({d}/{t})", { d: doneCnt, t: draft.items.length });
-        rBtn.onclick = () => startSession(draft, true);
-        const rNote = document.createElement("p"); rNote.className = "calc-src";
-        rNote.textContent = T("Phiên dở đang lưu: môn {s}, chế độ {m}. Bắt đầu phiên mới sẽ thay thế phiên này.", {
-          s: subjLabel(draft.subject),
-          m: T(draft.mode === "type" ? "Tự nhập" : "Trắc nghiệm"),
-        });
-        resumeBox.append(rBtn, rNote);
-        body.append(resumeBox);
-      }
+      if (draft) body.append(buildResumeBox(draft));
 
       const info = document.createElement("p"); info.className = "calc-src";
       info.textContent = T("Tiến độ thành thạo môn này: {m}/{t} dạng bài đã tự giải đúng. Hệ thống ưu tiên rút các dạng chưa làm hoặc từng làm sai.", { m: masteredCnt, t: pool.length });
@@ -11564,7 +11563,6 @@ const DrillView = (() => {
       const timerBadge = document.createElement("span"); timerBadge.className = "drill-timer";
       if (timed) {
         timerBadge.textContent = "⏱ " + fmtSec(session.secLeft);
-        if (session.secLeft === 0) { finishSession(true); return; }
       }
       timerId = setInterval(() => {
         if (!running) return;
@@ -11616,7 +11614,7 @@ const DrillView = (() => {
 
       unbindKeys();
       activeKeyHandler = e => {
-        if (!running || !dlg.open) return;
+        if (!running || !dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
         const cur = items[session.idx];
         const tag = document.activeElement && document.activeElement.tagName;
         if (/INPUT|TEXTAREA|SELECT/.test(tag || "")) return;
@@ -11796,7 +11794,8 @@ const DrillView = (() => {
           nxtBtn.focus({ preventScroll: true });
         }
       }
-      renderQ();
+      if (timed && session.secLeft === 0) finishSession(true);
+      else renderQ();
     }
 
     function showSummary(session, timedOut) {
@@ -11853,25 +11852,33 @@ const DrillView = (() => {
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "main";
       btn.textContent = T("▶ Bắt đầu luyện đề");
       btn.onclick = () => {
-        dlg.querySelector("h2").textContent = T("🎯 Luyện đề bài tập — {s}", { s: subjLabel(subject) });
+        setTitle("🎯 Luyện đề bài tập — {s}");
         showSetup();
       };
       body.append(p, btn);
     }
 
+    function startReview(due) {
+      const mode = loadMode();
+      const items = DrillSession.pickReviewItems({ subject, dueIds: due, mode });
+      if (!items.length) { showEmptyReview(); return; }
+      if (due.length > DrillSession.MAX_ITEMS) setTitle("🎯 Ôn hôm nay ({a}/{b} dạng) — {s}", subject, { a: items.length, b: due.length });
+      startSession({
+        v: 1, ts: Date.now(), subject, mode,
+        blind: true, timed: false,
+        idx: 0, secLeft: items.length * 90, elapsedSec: 0, items,
+      }, false);
+    }
+
     if (reviewOnly) {
       const due = StudyTools.dueIds(subject);
-      const mode = loadMode();
-      const reviewItems = DrillSession.pickReviewItems({ subject, dueIds: due, mode });
-      if (reviewItems.length) {
-        startSession({
-          v: 1, ts: Date.now(), subject, mode,
-          blind: true, timed: false,
-          idx: 0, secLeft: reviewItems.length * 90, elapsedSec: 0, items: reviewItems,
-        }, false);
-      } else {
-        showEmptyReview();
-      }
+      const draft = due.length ? DrillSession.loadDraft() : null;
+      if (draft) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "main drill-review-btn";
+        btn.textContent = T("🔁 Ôn hôm nay ({n})", { n: due.length });
+        btn.onclick = () => startReview(due);
+        body.append(buildResumeBox(draft), btn);
+      } else startReview(due);
     } else {
       showSetup();
     }
@@ -12394,6 +12401,7 @@ const BookSolve = (() => {
       const bkHead = ["Sổ lệnh còn lại", "Giá", "KL"], bkRows = [...r.book.B.map(x => [x.id + " (" + T("Mua") + ")", px(st, x.price), Num.fmt(x.left)]), ...r.book.S.map(x => [x.id + " (" + T("Bán") + ")", px(st, x.price), Num.fmt(x.left)])];
       tableList = [{ title: "Các giao dịch khớp", head: trHead, rows: trRows }, { title: "Sổ lệnh còn lại", head: bkHead, rows: bkRows }];
     }
+    results = results.map(r => r.text == null ? { ...r, exact: true } : r);
     const tables = tableList.map(({ title, head, rows }) => ({ title, head, rows }));
     return { krx, list, lim, anchor, callResult, contResult, tableList, res: { results, steps: S.steps, formula: S.formula, errors: warn, tables } };
   }
@@ -12920,7 +12928,7 @@ const App = (() => {
     ThemePicker.bind($("theme"), { get: (k, d) => Store.get("securities-exam-calculator." + k, d), set: (k, v) => Store.set("securities-exam-calculator." + k, v) });
     const params = new URLSearchParams(location.search), want = Calc.get(params.get("calc"));
     const wantReview = params.get("review") === "1";
-    subjects(); setSubject(Calc.resolveSubject(params.get("subject")) || Store.get(subjKey, "all"));
+    subjects(); setSubject(Calc.resolveSubject(params.get("subject")) || Store.get(subjKey, "all"), !wantReview);
     if (want) { if (!Calc.inSubject(want, state.subject)) setSubject("all", false); state.tab = want.tab; state.calc[want.tab] = want.id; }
     else if (Calc.TABS.some(([id]) => id === params.get("tab"))) state.tab = params.get("tab");
 

@@ -46,15 +46,16 @@ Calc.add({
 }, {
   id: "eq-fcfe", tab: "equity", title: "FCFE & định giá theo FCFE", kw: "fcfe dong tien tu do von co phan",
   fields: [FP.num("ni", "Lợi nhuận ròng", 200), FP.num("dep", "Khấu hao", 50), FP.num("wc", "Tăng vốn lưu động", 30), FP.num("capex", "Đầu tư TSCĐ", 120),
-    FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
+    FP.num("nb", "Vay nợ mới", 60), FP.num("rp", "Trả nợ gốc", 20), { ...FP.rate("g", "Tăng trưởng FCFE (tuỳ chọn)", 0), opt: true }, { ...FP.rate("ke", "Chi phí vốn CSH (tuỳ chọn)", 0), opt: true }, FP.num("sh", "Số cổ phiếu (tuỳ chọn, cùng đơn vị)", "", { opt: true })],
   expect: [[0, 140, 1e-9]], src: ["PT-DT-CK", "CCHN-PTTC"],
   solve(v, S) {
     const f = v.ni + v.dep - v.wc - v.capex + (v.nb - v.rp), out = [R("FCFE", f, 2)];
     S.raw(`FCFE = ${S.f(v.ni)} + ${S.f(v.dep)} − ${S.f(v.wc)} − ${S.f(v.capex)} + (${S.f(v.nb)} − ${S.f(v.rp)}) = ${S.f(f, 2)}`);
     if (v.ke > 0) {
-      if (!(v.ke > v.g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.ke), g: S.p(v.g) });
-      const eq = f * (1 + v.g) / (v.ke - v.g);
-      S.step("FCFE coi là năm vừa qua ⇒ FCFE1 = {f1}; Giá trị vốn CSH = FCFE1 / (kE − g) = {e}", { f1: S.f(f * (1 + v.g), 2), e: S.f(eq, 2) });
+      const g = v.g || 0;
+      if (!(v.ke > g)) S.fail("Mô hình Gordon cần r > g (r = {r}, g = {g}).", { r: S.p(v.ke), g: S.p(g) });
+      const eq = f * (1 + g) / (v.ke - g);
+      S.step("FCFE coi là năm vừa qua ⇒ FCFE1 = {f1}; Giá trị vốn CSH = FCFE1 / (kE − g) = {e}", { f1: S.f(f * (1 + g), 2), e: S.f(eq, 2) });
       out.push(R("Giá trị vốn chủ sở hữu", eq, 2));
       if (Number.isFinite(v.sh) && v.sh > 0) out.push(R("Giá trị mỗi cổ phiếu", eq / v.sh, 2));
     }

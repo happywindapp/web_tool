@@ -3,6 +3,7 @@ const DrillSession = (() => {
   const DRILL_KEY = "securities-exam-calculator.drill";
   const SESSIONS_KEY = "study.calc.sessions";
   const MAX_SESSIONS = 30;
+  const MAX_ITEMS = 50;
   const TYPES = new Set(["LO", "ATO", "ATC", "MP", "MTL", "MOK", "MAK"]);
   const MKT_CALL = new Set(["ATO", "ATC"]);
   const ASKS = ["price", "volume", "order"];
@@ -124,7 +125,7 @@ const DrillSession = (() => {
       if (!cr || !cr.trades.length) return null;
       const vol = cr.trades.reduce((s, t) => s + t.qty, 0);
       if (ask === "volume" && vol > 0) {
-        return { label: "Tổng khối lượng khớp", v: vol, d: 0, unit: "CP", pct: false };
+        return { label: "Tổng khối lượng khớp", v: vol, d: 0, unit: "CP", pct: false, exact: true };
       }
       if (ask === "price" && cr.last != null) {
         return {
@@ -133,6 +134,7 @@ const DrillSession = (() => {
           d: book.unit === 1 ? 0 : 4,
           unit: book.unit === 1 ? "đồng" : "nghìn đồng",
           pct: false,
+          exact: true,
         };
       }
       return null;
@@ -146,15 +148,16 @@ const DrillSession = (() => {
         d: book.unit === 1 ? 0 : 4,
         unit: book.unit === 1 ? "đồng" : "nghìn đồng",
         pct: false,
+        exact: true,
       };
     }
     if (ask === "volume") {
-      return { label: "Khối lượng khớp định kỳ", v: r.volume, d: 0, unit: "CP", pct: false };
+      return { label: "Khối lượng khớp định kỳ", v: r.volume, d: 0, unit: "CP", pct: false, exact: true };
     }
     if (ask === "order") {
       const ord = ev.list.find(o => o.id === orderId);
       if (!ord) return null;
-      return { label: "Khối lượng khớp của lệnh", v: orderFillQty(r.fills, orderId), d: 0, unit: "CP", pct: false };
+      return { label: "Khối lượng khớp của lệnh", v: orderFillQty(r.fills, orderId), d: 0, unit: "CP", pct: false, exact: true };
     }
     return null;
   }
@@ -342,24 +345,17 @@ const DrillSession = (() => {
   }
 
   // Pick non-repeating items; prioritize due → unseen → remaining (oldest seen first).
-  function pickItems({ subject, count, mode, rng = Math.random, lastSeen = null, masteryOf = null, includeMatch = true, now = Date.now() }) {
+  function pickItems({ subject, count, mode, rng = Math.random, masteryOf = null, includeMatch = true, now = Date.now() }) {
     const pool = Calc.all.filter(s => Calc.inSubject(s, subject));
     const hasMatch = includeMatch && Calc.tabHas("match", subject);
     const getMast = id => typeof masteryOf === "function" ? masteryOf(id) : null;
-    const isDueItem = m => typeof ReviewSchedule !== "undefined" ? ReviewSchedule.isDue(m, now) : Boolean(m && m.fail > m.ok);
-    const getTs = id => {
-      if (lastSeen && id in lastSeen) return lastSeen[id] || 0;
-      const m = getMast(id);
-      return m && Number.isFinite(m.ts) ? m.ts : 0;
-    };
-    const rank = s => {
+    // Score each spec once: a random comparator would skew picks toward the original list order.
+    const sorted = pool.map(s => {
       const m = getMast(s.id);
-      const ts = getTs(s.id);
-      if (isDueItem(m)) return ts / 1e14 + rng() * 0.05;
-      if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
-      return 2 + ts / 1e14 + rng() * 0.05;
-    };
-    const sorted = [...pool].sort((a, b) => rank(a) - rank(b));
+      const ts = m && Number.isFinite(m.ts) ? m.ts : 0;
+      const seen = ts > 0 || Boolean(m && (m.ok > 0 || m.fail > 0));
+      return { s, tier: ReviewSchedule.isDue(m, now) ? 0 : seen ? 2 : 1, ts, tie: rng() };
+    }).sort((a, b) => a.tier - b.tier || a.ts - b.ts || a.tie - b.tie).map(x => x.s);
     const wantMatch = hasMatch && count >= 1 && (count >= 2 || pool.length === 0);
     const calcNeed = Math.min(wantMatch ? count - 1 : count, sorted.length);
     const items = [];
@@ -394,6 +390,7 @@ const DrillSession = (() => {
     const items = [];
     const seen = new Set();
     for (const id of dueIds) {
+      if (items.length >= MAX_ITEMS) break;
       if (seen.has(id)) continue;
       seen.add(id);
       if (id === "match-call" || id === "match-cont") {
@@ -539,7 +536,7 @@ const DrillSession = (() => {
     const rawIdx = Number.isInteger(raw.idx) && raw.idx >= 0 ? raw.idx : 0;
     const items = [];
     let droppedBefore = 0;
-    raw.items.slice(0, 50).forEach((it, i) => {
+    raw.items.slice(0, MAX_ITEMS).forEach((it, i) => {
       if (!isObj(it)) { if (i < rawIdx) droppedBefore++; return; }
       const clean = it.kind === "match" ? validateMatchItem(it, mode) : it.kind === "calc" ? validateCalcItem(it, mode) : null;
       if (clean) items.push(clean);
@@ -574,7 +571,7 @@ const DrillSession = (() => {
   const clearDraft = () => Store.del(DRILL_KEY);
 
   return {
-    DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS,
+    DRILL_KEY, SESSIONS_KEY, MAX_SESSIONS, MAX_ITEMS,
     loadSessions, recordSession, recentSessions,
     sanitizeBook, orderFillQty, allocateNoMktPriority, matchTarget,
     buildMatchDistractors, buildContDistractors, buildMatchItem, pickItems, pickReviewItems, cloneForRetry,

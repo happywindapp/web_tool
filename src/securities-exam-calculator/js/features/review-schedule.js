@@ -1,4 +1,4 @@
-// Pure spaced-repetition review schedule, legacy key migration, and drill ordering (same 2-day rule + 3/7d reinforce as study pages).
+// Pure spaced-repetition review schedule, and legacy key migration (same 2-day rule + 3/7d reinforce as study pages).
 const ReviewSchedule = (() => {
   const MASTERY_KEY = "study.calc.mastery";
   const FAVS_KEY = "study.calc.favs";
@@ -147,18 +147,10 @@ const ReviewSchedule = (() => {
     return { ok: cur.ok + 1, fail: cur.fail, ts, streak: 0, step: 0, dueAt: null };
   }
 
+  // Oldest attempt first, so a capped review session rotates through every due id.
   function dueIds(masteryMap, allowedIds, now = Date.now()) {
     if (!isObj(masteryMap) || !Array.isArray(allowedIds)) return [];
-    return allowedIds.filter(id => isDue(masteryMap[id], now));
-  }
-
-  // Order for drill picking: due → unseen → remaining (oldest seen first).
-  function rankForDrill(id, masteryMap, lastSeen, rng = Math.random, now = Date.now()) {
-    const m = masteryMap && masteryMap[id] || null;
-    const ts = lastSeen && id in lastSeen ? (lastSeen[id] || 0) : (m && Number.isFinite(m.ts) ? m.ts : 0);
-    if (isDue(m, now)) return ts / 1e14 + rng() * 0.05;
-    if (!ts && (!m || (m.ok === 0 && m.fail === 0))) return 1 + rng();
-    return 2 + ts / 1e14 + rng() * 0.05;
+    return allowedIds.filter(id => isDue(masteryMap[id], now)).sort((a, b) => (masteryMap[a].ts || 0) - (masteryMap[b].ts || 0));
   }
 
   function tooltipText(entry, now = Date.now(), tr = (s, p) => s.replace(/\{(\w+)\}/g, (_, k) => p && k in p ? p[k] : `{${k}}`)) {
@@ -194,6 +186,6 @@ const ReviewSchedule = (() => {
     startOfDay, nextDay, addDays, fmtDayMonth,
     parseJsonFlex, normalizeEntry, parseMasteryMap, parseFavsList,
     migrateMastery, migrateFavs,
-    isDue, isMastered, recordResult, dueIds, rankForDrill, tooltipText, scheduledSummary,
+    isDue, isMastered, recordResult, dueIds, tooltipText, scheduledSummary,
   };
 })();

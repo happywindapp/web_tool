@@ -4,6 +4,7 @@ I18n.add({
   "🔁 Ôn hôm nay ({n})": "🔁 Review today ({n})",
   "Ôn lại các dạng bài đến hạn theo lịch lặp lại ngắt quãng": "Review calculation types due today on your spaced-repetition schedule",
   "🎯 Ôn hôm nay — {s}": "🎯 Review today — {s}",
+  "🎯 Ôn hôm nay ({a}/{b} dạng) — {s}": "🎯 Review today ({a}/{b} topics) — {s}",
   "🎉 Hôm nay không có dạng bài nào đến hạn ôn!": "🎉 No calculation types are due for review today!",
   "📅 {n} dạng hẹn ôn lại ngày {d}.": "📅 {n} topic(s) scheduled for review on {d}.",
   "Đúng {ok} · Sai {fail} · Đến hạn ôn hôm nay": "Right {ok} · Wrong {fail} · Due for review today",

@@ -85,13 +85,13 @@ test("Stock Price Board ProCalcLink: stock, ETF, CW, and futures quotes round-tr
   const { SecApp, ShareCodec, ProCalcLink } = loadFullProCalc();
   const stockQ = { sym: "ABC", ex: "HOSE", type: "S", last: 35.5, ref: 35.0, cw: null, fut: null };
   const etfQ = { sym: "E1VFVN30", ex: "HOSE", type: "E", last: 24.8, ref: 24.5, cw: null, fut: null };
-  const cwQ = { sym: "CABC2601", ex: "HOSE", type: "W", last: 2.1, ref: 2.0, cw: { strike: 50000, ratio: "5:1" }, fut: null };
+  const cwQ = { sym: "CABC2601", ex: "HOSE", type: "W", last: 2.1, ref: 2.0, cw: { underlying: "ABC" }, cwCalc: { uPx: 55, uRef: 54, strikeK: 50, ratio: 5 }, fut: null };
   const futQ = { sym: "41I1G6000", ex: "PS", type: "D", last: 1312.5, ref: 1308.0, cw: null, fut: { oi: 50000 } };
 
   for (const [q, wantTab, wantCalc, check] of [
     [stockQ, "equity", "eq-trade-fee", snap => { assert.equal(snap.inputs.symbol, "ABC"); assert.equal(snap.inputs.market, "HOSE"); assert.equal(snap.inputs.buyPrice, 35500); assert.equal(snap.inputs.sellPrice, 35500); }],
     [etfQ, "equity", "eq-trade-fee", snap => { assert.equal(snap.inputs.symbol, "E1VFVN30"); assert.equal(snap.inputs.market, "ETF_CW"); assert.equal(snap.inputs.buyPrice, 24800); }],
-    [cwQ, "deriv", "dv-cw-metrics", snap => { assert.equal(snap.inputs.cwPrice, 2100); assert.equal(snap.inputs.strike, 50000); assert.equal(snap.inputs.ratio, 5); }],
+    [cwQ, "deriv", "dv-cw-metrics", snap => { assert.equal(snap.inputs.underlyingPrice, 55000); assert.equal(snap.inputs.cwPrice, 2100); assert.equal(snap.inputs.strike, 50000); assert.equal(snap.inputs.ratio, 5); }],
     [futQ, "deriv", "dv-futures-mtm", snap => { assert.equal(snap.inputs.contract, "VN30F"); assert.equal(snap.inputs.entryPrice, 1312.5); assert.equal(snap.inputs.settlePrices, "1312.5"); }],
   ]) {
     const url = await ProCalcLink.buildHref(q);

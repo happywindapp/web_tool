@@ -1,7 +1,9 @@
 // Pure helpers for multiple-choice exam drill: real-mistake distractors, filtered fallback, variant & target selection.
 const DrillOptions = (() => {
-  const PROFIT_LOSS_RE = /(lãi|lỗ|chênh lệch|lợi nhuận|npv|eva|alpha|payoff|m²|m2|thay đổi|biến động|ảnh hưởng|cơ sở|basis|profit|loss|gain|pnl|spread)/i;
+  // Only metrics that can really be negative; "lãi suất", "M2", "phí quản lý"… must not get a sign-flipped option.
+  const SIGNED_LABEL_RE = /^((tổng )?lãi \/ lỗ|lãi \(\+\)|npv|m²|t²|(jensen )?alpha|chênh lệch (?!bảo lãnh)|cơ sở \(basis\)|(% |mức )?thay đổi|ảnh hưởng nhân tố|tổng biến động|lợi nhuận ròng)/i;
   const PERIOD_KEY_RE = /^(n|T|t|years|k)$/;
+  const PERIOD_LABEL_RE = /^(số năm|số kỳ|số phiên|số lần gửi|thời hạn|thời gian nắm giữ|trả vào cuối năm|chu kỳ thanh toán)/i;
 
   const decOf = tgt => typeof tgt.d === "number" ? Math.max(0, tgt.d) : 2;
   const fmtValue = (tgt, v = tgt.v) => {
@@ -23,9 +25,7 @@ const DrillOptions = (() => {
     return out;
   }
 
-  function isProfitLoss(spec, tgt) {
-    return PROFIT_LOSS_RE.test(tgt.label || "") || PROFIT_LOSS_RE.test(spec && spec.id || "");
-  }
+  const canBeNegative = tgt => SIGNED_LABEL_RE.test(tgt.label || "");
 
   function optionText(f, key) {
     const found = f.options.find(o => o[0] === key);
@@ -93,8 +93,8 @@ const DrillOptions = (() => {
 
     const numFields = vis.filter(f => f.type !== "sel" && f.type !== "date" && f.type !== "list" && typeof vals[f.k] === "number" && Number.isFinite(vals[f.k]));
     for (const f of numFields) {
-      const lbl = T(ExamHelper.fieldLabel(spec, f, vals));
-      if (PERIOD_KEY_RE.test(f.k) && Number.isInteger(vals[f.k])) {
+      const rawLbl = ExamHelper.fieldLabel(spec, f, vals), lbl = T(rawLbl);
+      if (PERIOD_KEY_RE.test(f.k) && PERIOD_LABEL_RE.test(rawLbl) && Number.isInteger(vals[f.k])) {
         rerun({ [f.k]: vals[f.k] + 1 }, "{v} là kết quả khi tính dư 1 kỳ (\"{f}\" tăng thêm 1).", { f: lbl });
         if (vals[f.k] - 1 >= 0) {
           rerun({ [f.k]: vals[f.k] - 1 }, "{v} là kết quả khi tính thiếu 1 kỳ (\"{f}\" giảm đi 1).", { f: lbl });
@@ -124,7 +124,7 @@ const DrillOptions = (() => {
       }
     });
 
-    if (!zeroTarget && isProfitLoss(spec, tgt)) {
+    if (!zeroTarget && canBeNegative(tgt)) {
       push(-tgt.v, "{v} là kết quả khi bị ngược dấu (+ / −).", {}, true);
     }
 
