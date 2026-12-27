@@ -17,7 +17,7 @@ function loadCalculatorModules() {
     ...listJs("js/core"), ...listJs("js/model"),
     "js/calcs/shared-field-presets.js", ...listJs("js/calcs").filter(f => !f.endsWith("shared-field-presets.js")),
   ];
-  vm.runInContext(files.map(read).join("\n;\n") + "\n;globalThis.M = { Calc, Num, I18n, Fin, Bond, Book, BookKrx, PriceRule };", ctx);
+  vm.runInContext(files.map(read).join("\n;\n") + "\n;globalThis.M = { Calc, Num, I18n, Fin, Bond, Book, BookKrx, PriceRule, QuestionLink };", ctx);
   return ctx.M;
 }
 

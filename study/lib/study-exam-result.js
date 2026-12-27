@@ -88,7 +88,7 @@ const StudyExamResult = (() => {
         if (o === r.answers[i]) d.append(el("span", "tag muted", "Bạn chọn"));
         opts.append(d);
       });
-      card.append(head, el("p", "q-text", q.q), opts, StudyExamUi.explainBox(LETTERS[r.order[i].indexOf(q.answer)], q.explain));
+      card.append(head, el("p", "q-text", q.q), opts, StudyExamUi.explainBox(LETTERS[r.order[i].indexOf(q.answer)], q.explain, q));
       return card;
     }
 

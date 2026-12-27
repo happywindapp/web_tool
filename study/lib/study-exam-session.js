@@ -72,7 +72,7 @@ const StudyExamSession = (() => {
       $("q-feedback").hidden = !reveal;
       if (reveal) {
         const ok = s.answers[i] === q.answer;
-        $("q-feedback").replaceChildren(el("span", "tag " + (ok ? "pass" : "fail"), ok ? "✓ Chính xác" : "✗ Chưa đúng"), StudyExamUi.explainBox(LETTERS[s.order[i].indexOf(q.answer)], q.explain), StudyExamUi.fcLink(core.code, q.topic));
+        $("q-feedback").replaceChildren(el("span", "tag " + (ok ? "pass" : "fail"), ok ? "✓ Chính xác" : "✗ Chưa đúng"), StudyExamUi.explainBox(LETTERS[s.order[i].indexOf(q.answer)], q.explain, q), StudyExamUi.fcLink(core.code, q.topic));
       }
       $("flag").classList.toggle("on", s.flags[i]);
       $("flag").textContent = s.flags[i] ? "⚑ Đã đánh dấu" : "⚑ Đánh dấu xem lại";

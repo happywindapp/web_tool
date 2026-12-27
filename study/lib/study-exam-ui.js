@@ -5,7 +5,7 @@ const StudyExamUi = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const show = id => ["start", "exam", "result", "browse"].forEach(x => $(x).hidden = x !== id);
   const toTop = () => window.scrollTo({ top: 0 });
-  const explainBox = (letter, text) => { const ex = el("div", "explain"); ex.append(el("b", null, `Đáp án đúng: ${letter}. `), document.createTextNode(text || "")); return ex; };
+  const explainBox = (letter, text, q) => { const ex = el("div", "explain"); ex.append(el("b", null, `Đáp án đúng: ${letter}. `), document.createTextNode(text || "")); if (q && typeof StudyCalcSolution !== "undefined") StudyCalcSolution.attach(ex, q); return ex; };
   const fcLink = (code, topic) => { const a = el("a", "fc-link no-print", "Xem sơ đồ chủ đề →"); a.href = `${code}-flowchart.html#topic=${encodeURIComponent(topic)}`; return a; };
   const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
   const pad = n => String(n).padStart(2, "0");

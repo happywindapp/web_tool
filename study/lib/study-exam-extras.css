@@ -8,3 +8,19 @@
 .cover label { display:inline-flex; align-items:center; gap:6px; min-height:40px; cursor:pointer; }
 .cover-note { flex-basis:100%; font-size:13px; font-weight:400; }
 .guess-btn + button { margin-top:12px; }
+.calc-sol-wrap { margin-top:10px; }
+.calc-sol-panel { margin-top:8px; padding:12px 14px; border-radius:9px; border:1px solid var(--acc-line); background:var(--panel); color:var(--ink); font-size:14px; line-height:1.5; overflow-x:auto; }
+.calc-sol-title { font-weight:700; color:var(--title, var(--acc-text)); margin-bottom:6px; }
+.calc-sol-sub { font-weight:700; font-size:12.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); margin:10px 0 4px; }
+.calc-sol-tbl { width:100%; border-collapse:collapse; font-size:13.5px; }
+.calc-sol-tbl th, .calc-sol-tbl td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+.calc-sol-tbl th { color:var(--muted); font-weight:600; width:52%; }
+.calc-sol-steps { margin:4px 0 8px; padding-left:20px; }
+.calc-sol-steps li { margin:3px 0; }
+.calc-sol-steps li.f { font-family:ui-monospace, Consolas, monospace; font-size:13px; background:var(--acc-soft); padding:2px 6px; border-radius:5px; list-style-position:inside; }
+.calc-sol-ans { margin:8px 0 10px; padding:7px 10px; border-radius:7px; background:var(--ok-bg); border:1px solid var(--ok-line); color:var(--ok); }
+.calc-sol-none { font-size:12.5px; color:var(--muted); }
+.calc-sol-note { margin:4px 0 8px; color:var(--muted); font-size:13.5px; }
+.calc-sol-err { margin:4px 0 8px; color:var(--bad); font-weight:600; }
+.calc-sol-link { display:inline-block; padding:6px 12px; border-radius:7px; border:1px solid var(--acc-line); background:var(--acc-soft); color:var(--title, var(--acc-text)); font-weight:600; font-size:13.5px; text-decoration:none; }
+@media (hover:hover) { .calc-sol-link:hover { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 18%, var(--panel)); } }

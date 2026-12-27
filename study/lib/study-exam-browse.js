@@ -29,7 +29,7 @@ const StudyExamBrowse = (() => {
         opts.append(d);
       });
       box.append(head, el("p", "q-text", q.q), opts);
-      if (isOpen) box.append(StudyExamUi.explainBox(LETTERS[q.answer], q.explain));
+      if (isOpen) box.append(StudyExamUi.explainBox(LETTERS[q.answer], q.explain, q));
       return box;
     }
 

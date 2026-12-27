@@ -51,6 +51,12 @@ const ReviewCommon = (() => {
     });
   }
 
-  const explainBox = q => q.explain ? el("div", "explain", q.explain) : null;
+  const explainBox = q => {
+    const linked = typeof StudyCalcSolution !== "undefined" && StudyCalcSolution.has(q);
+    if (!q.explain && !linked) return null;
+    const ex = el("div", "explain", q.explain || "");
+    if (linked) StudyCalcSolution.attach(ex, q);
+    return ex;
+  };
   return { el, LETTERS, keepOrder, shuffle, slugsWithData, loadBank, optionsList, reveal, explainBox, codeOf: slug => slug.toUpperCase() };
 })();

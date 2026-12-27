@@ -41,7 +41,7 @@ function buildBundle() {
     "(function () {",
     stub,
     chunks.join("\n;\n"),
-    "(typeof window !== \"undefined\" ? window : globalThis).ExamCalcEngine = { Calc, Num, BookKrx };",
+    "(typeof window !== \"undefined\" ? window : globalThis).ExamCalcEngine = { Calc, Num, BookKrx, QuestionLink };",
     "})();",
     ""
   ].join("\n");
