@@ -51,8 +51,8 @@ const BoardView = (() => {
 
   // force: columns / language / sort changed → new header and rows.
   function render(quotes, o, force = false, draggable = false) {
-    const dnd = !!(draggable && !sort.key);
-    const list = BoardCols.sortQuotes(quotes, sort.key, sort.dir), m = quotes.map(q => q.sym).sort().join();
+    const by = BoardCols.activeSort(sort, o), dnd = !!(draggable && !by.key);
+    const list = BoardCols.sortQuotes(quotes, by.key, by.dir), m = quotes.map(q => q.sym).sort().join();
     if (force || m !== members || o !== opts || dnd !== canDrag) { opts = o; cols = BoardCols.visible(o); members = m; canDrag = dnd; rebuild(list); }
     else update(list);
   }

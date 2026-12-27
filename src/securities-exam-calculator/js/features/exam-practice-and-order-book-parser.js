@@ -110,8 +110,9 @@ const ExamHelper = (() => {
   }
 
   // Generate a valid random order book (ATO/ATC or continuous) obeying PriceRule ticks, limits, and lot-100.
-  function generateOrderBook(mode = "call", exch = "HOSE", rng = Math.random) {
+  function generateOrderBook(mode = "call", exch = "HOSE", rng = Math.random, rule = "old") {
     const pick = arr => arr[Math.floor(rng() * arr.length)];
+    const effRule = rule === "krx" && exch !== "UPCOM" ? "krx" : "old";
     const refPool = exch === "HOSE" ? [15, 22.5, 28, 33, 42, 54, 68] : [18, 25, 32, 40];
     const ref = pick(refPool), unit = 1000;
     const lim = PriceRule.limits(ref * unit, exch);
@@ -123,6 +124,17 @@ const ExamHelper = (() => {
     const lot = () => (1 + Math.floor(rng() * 6)) * 500;
     const rows = [];
     if (mode === "call") {
+      if (effRule === "krx" && rng() < 0.35 && slice.length >= 5) {
+        const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
+        const useCeil = rng() < 0.5;
+        rows.push({ t: "09:01", name: "M1", side: "B", type: "LO", price: useCeil ? lim.ceil / unit : slice[slice.length - 1], qty: lot() });
+        if (exch === "HOSE" || exch === "HNX") rows.push({ t: "09:02", name: "M2", side: "B", type: mkt, price: "", qty: lot() });
+        rows.push({ t: "09:03", name: "M3", side: "B", type: "LO", price: slice[0], qty: lot() });
+        rows.push({ t: "09:04", name: "B1", side: "S", type: "LO", price: useCeil ? ref : slice[slice.length - 2], qty: lot() });
+        rows.push({ t: "09:05", name: "B2", side: "S", type: "LO", price: slice[1], qty: lot() });
+        if (exch === "HOSE" || exch === "HNX") rows.push({ t: "09:06", name: "B3", side: "S", type: mkt, price: "", qty: lot() });
+        return { mode: "call", exch, rule: effRule, unit, ref, last: "", minImb: false, rows };
+      }
       if (exch === "HOSE" || exch === "HNX") {
         const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
         rows.push({ t: "09:01", name: "M1", side: "B", type: mkt, price: "", qty: lot() });
@@ -134,7 +146,7 @@ const ExamHelper = (() => {
         rows.push({ t: `09:0${i + 3}`, name: `M${i + 2}`, side: "B", type: "LO", price: bp, qty: lot() });
         rows.push({ t: `09:0${i + 3}`, name: `B${i + 2}`, side: "S", type: "LO", price: sp, qty: lot() });
       }
-      return { mode: "call", exch, unit, ref, last: ref, minImb: false, rows };
+      return { mode: "call", exch, rule: effRule, unit, ref, last: ref, minImb: false, rows };
     }
     // Continuous book: seed resting bids/asks then incoming crossing LO & market order.
     const low = slice[Math.max(0, Math.floor(slice.length / 2) - 2)];
@@ -146,10 +158,10 @@ const ExamHelper = (() => {
     rows.push({ t: "09:33", name: "C", side: "S", type: "LO", price: hi, qty: lot() });
     rows.push({ t: "09:34", name: "D", side: "S", type: "LO", price: hi2, qty: lot() });
     const crossSide = rng() < 0.5 ? "B" : "S";
-    const mktType = exch === "HOSE" ? "MP" : pick(["MTL", "MAK", "MOK"]);
+    const mktType = exch === "HOSE" ? (effRule === "krx" ? "MTL" : "MP") : pick(["MTL", "MAK", "MOK"]);
     rows.push({ t: "09:35", name: "E", side: crossSide, type: "LO", price: crossSide === "B" ? hi : midP, qty: lot() });
     rows.push({ t: "09:36", name: "F", side: crossSide === "B" ? "S" : "B", type: mktType, price: "", qty: lot() + 1500 });
-    return { mode: "cont", exch, unit, ref, last: "", minImb: false, rows };
+    return { mode: "cont", exch, rule: effRule, unit, ref, last: "", minImb: false, rows };
   }
 
   // Parse pasted order-book text (tab/CSV/space lines: [time] [name] side [type] [price] qty).

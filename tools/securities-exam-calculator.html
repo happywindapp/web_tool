@@ -2759,6 +2759,30 @@ I18n.add({
   "Luyện tập 5–10 câu ngẫu nhiên theo môn (có thể ẩn tên dạng bài và bấm giờ)": "Drill 5–10 random exercises by subject (optional blind titles & timer)",
   "Mở bảng tóm tắt công thức theo môn đang chọn (có lọc Yêu thích & in PDF)": "Open the formula cheat sheet for the active subject (favorites filter & print PDF)",
 });
+// English UI strings for Phase 02 — KRX matching rules switch & steps.
+I18n.add({
+  "Quy chế": "Rules",
+  "Theo giáo trình": "Textbook",
+  "Theo KRX (từ 05/2025)": "KRX (since 05/2025)",
+  "Chưa có nguồn quy định KRX cho UPCoM": "No KRX rule source available for UPCoM yet",
+  "{o}: HOSE dùng MTL thay cho MP (giải như MTL).": "{o}: HOSE uses MTL instead of MP (solved as MTL).",
+  "… {n} mức giá khác": "… {n} other price levels",
+  "Thoả a": "Rule a",
+  "Thoả b": "Rule b",
+  "1) Ghi giá cho lệnh ATO/ATC (theo quy định KRX): {rec}.": "1) Record prices for ATO/ATC orders (KRX rules): {rec}.",
+  "1) Không có lệnh ATO/ATC trên sổ lệnh cần ghi giá.": "1) No ATO/ATC orders on the book require recorded pricing.",
+  "2) Điểm (a): KL khớp lớn nhất = {v} và mọi lệnh giá tốt hơn đều khớp hết ({n} mức).": "2) Criterion (a): max matched volume = {v} and all better-priced orders fill completely ({n} levels).",
+  "3) Điểm (b): giữ mức có một bên khớp hết tại mức giá ({n} mức).": "3) Criterion (b): keep levels where one side fills completely at that price ({n} levels).",
+  "3) Điểm (b): không mức giá nào thoả ⇒ chuyển sang điểm (d).": "3) Criterion (b): no level qualifies ⇒ fall back to criterion (d).",
+  "4) Điểm (c): chọn mức gần giá {a} ({k}) nhất.": "4) Criterion (c): choose the level closest to {a} ({k}).",
+  "4) Điểm (d): chọn trong tập (a) mức gần giá {a} ({k}) nhất.": "4) Criterion (d): choose from set (a) the level closest to {a} ({k}).",
+  "Vẫn hoà sau bước (c)/(d) ⇒ chọn mức giá cao hơn (quy định không nêu trường hợp này).": "Still tied after (c)/(d) ⇒ choose the higher price (not specified in the regulation).",
+  "5) Phân bổ: giá đã ghi tốt hơn trước, cùng giá thì lệnh vào trước (không còn ưu tiên riêng cho ATO/ATC).": "5) Allocation: better recorded price first, then earlier order (no separate priority for ATO/ATC).",
+  "So với cách giáo trình: KRX khớp {kp} (KL {kv}) · Giáo trình khớp {op} (KL {ov}).": "Compared to textbook: KRX matches {kp} (qty {kv}) · Textbook matches {op} (qty {ov}).",
+  "KRX — Khoảng giá trống (Ví dụ 1 HOSE)": "KRX — Price gap (HOSE Example 1)",
+  "KRX — LO mua trần nhập trước ATO": "KRX — Ceiling LO buy entered before ATO",
+  "KRX — Phần dư MTL đổi thành LO ± 1 bước": "KRX — MTL remainder becomes LO ± 1 tick",
+});
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
   const b64url = u8 => {
@@ -3284,7 +3308,7 @@ const Book = (() => {
   }
 
   // Continuous matching: incoming order trades at the resting order's price; MP/MTL remainder → LO, MOK all-or-cancel, MAK cancel rest.
-  function continuous(orders, { exch = "HOSE", ceil = Infinity, floor = 0, tickOf = p => PriceRule.tick(p, exch) } = {}) {
+  function continuous(orders, { exch = "HOSE", ceil = Infinity, floor = 0, tickOf = p => PriceRule.tick(p, exch), rule = "old" } = {}) {
     const book = { B: [], S: [] }, trades = [], events = [];
     let last = null;
     for (const o of orders) {
@@ -3303,9 +3327,9 @@ const Book = (() => {
       if (!left) continue;
       if (o.type === "LO") { rest(book, o, o.price, left); ev.rest = left; continue; }
       if (o.type === "MOK" || o.type === "MAK" || !ev.filled) { ev.cancel = left; continue; }
-      // MP (HOSE): last price ± 1 tick, capped at ceiling/floor; MTL (HNX): last matched price.
+      // MP (HOSE) and KRX MTL: last price ± 1 tick, capped at ceiling/floor; old HNX MTL: last matched price.
       let p = last;
-      if (o.type === "MP") p = buy ? Math.min(last + tickOf(last), ceil) : Math.max(last - tickOf(last - 1), floor);
+      if (o.type === "MP" || (o.type === "MTL" && rule === "krx")) p = buy ? Math.min(last + tickOf(last), ceil) : Math.max(last - tickOf(last - 1), floor);
       ev.conv = p; ev.rest = left;
       rest(book, o, p, left);
     }
@@ -3319,6 +3343,138 @@ const Book = (() => {
   }
 
   return { callAuction, continuous };
+})();
+// KRX periodic call auction (HOSE/HNX since 05/2025). Prices normalized to integer VND before comparisons.
+const BookKrx = (() => {
+  const MKT_CALL = new Set(["ATO", "ATC"]);
+  const sum = arr => arr.reduce((s, o) => s + o.qty, 0);
+  const vnd = p => Math.round(p);
+
+  function pair(eB, eS, volume, price) {
+    const fills = [], lb = eB.map(o => ({ o, left: o.qty })), ls = eS.map(o => ({ o, left: o.qty }));
+    let i = 0, j = 0, v = volume;
+    while (v > 0 && i < lb.length && j < ls.length) {
+      const q = Math.min(lb[i].left, ls[j].left, v);
+      fills.push({ buy: lb[i].o.id, sell: ls[j].o.id, qty: q, price });
+      lb[i].left -= q; ls[j].left -= q; v -= q;
+      if (!lb[i].left) i++;
+      if (!ls[j].left) j++;
+    }
+    return fills;
+  }
+
+  function priceMarketOrder(o, { lo, lb, ls, mB, mS, ref, last, ceil, floor, up1, dn1 }) {
+    const base = o.type === "ATC" && Number.isFinite(last) ? last : (Number.isFinite(ref) ? ref : last);
+    if (!Number.isFinite(base)) return NaN;
+    if (!lo.length) {
+      if (!mB || !mS || mB === mS) return base;
+      return mB > mS ? Math.min(up1(base), ceil) : Math.max(dn1(base), floor);
+    }
+    if (o.side === "B") {
+      const cands = [base];
+      if (lb.length) cands.push(Math.min(up1(Math.max(...lb)), ceil));
+      if (ls.length) cands.push(Math.max(...ls));
+      return Math.max(...cands);
+    }
+    const cands = [base];
+    if (ls.length) cands.push(Math.max(dn1(Math.min(...ls)), floor));
+    if (lb.length) cands.push(Math.min(...lb));
+    return Math.min(...cands);
+  }
+
+  function callAuction(orders, { ref, last, ceil = Infinity, floor = 0, exch = "HOSE", tickOf = p => PriceRule.tick(p, exch) } = {}) {
+    const rRef = Number.isFinite(ref) ? vnd(ref) : NaN;
+    const rLast = Number.isFinite(last) ? vnd(last) : NaN;
+    const rCeil = Number.isFinite(ceil) ? vnd(ceil) : Infinity;
+    const rFloor = Number.isFinite(floor) ? vnd(floor) : 0;
+    const up1 = p => vnd(p + tickOf(p));
+    const dn1 = p => vnd(p - tickOf(p - 1));
+
+    const norm = orders.map(o => ({ ...o, price: MKT_CALL.has(o.type) ? NaN : vnd(o.price) }));
+    const lo = norm.filter(o => o.type === "LO");
+    const lb = lo.filter(o => o.side === "B").map(o => o.price);
+    const ls = lo.filter(o => o.side === "S").map(o => o.price);
+    const mB = sum(norm.filter(o => MKT_CALL.has(o.type) && o.side === "B"));
+    const mS = sum(norm.filter(o => MKT_CALL.has(o.type) && o.side === "S"));
+    const ctx = { lo, lb, ls, mB, mS, ref: rRef, last: rLast, ceil: rCeil, floor: rFloor, up1, dn1 };
+
+    const rec = norm.map(o => (MKT_CALL.has(o.type) ? { ...o, price: priceMarketOrder(o, ctx) } : o));
+    const recorded = rec.filter(o => MKT_CALL.has(o.type) && Number.isFinite(o.price))
+      .map(o => ({ id: o.id, side: o.side, type: o.type, price: o.price, qty: o.qty }));
+
+    if (rec.some(o => !Number.isFinite(o.price))) {
+      return { table: [], price: null, volume: 0, fills: [], reason: "none", recorded };
+    }
+    const buys = rec.filter(o => o.side === "B"), sells = rec.filter(o => o.side === "S");
+    if (!buys.length || !sells.length) {
+      return { table: [], price: null, volume: 0, fills: [], reason: "none", recorded };
+    }
+
+    const allPrices = rec.map(o => o.price);
+    const loP = Math.min(...allPrices), hiP = Math.max(...allPrices);
+    const grid = [];
+    for (let p = loP; p <= hiP; ) {
+      grid.push(p);
+      const step = tickOf(p);
+      if (!(step > 0)) break;
+      p = vnd(p + step);
+    }
+    grid.reverse();
+
+    const rawRows = grid.map(p => {
+      const cb = sum(buys.filter(o => o.price >= p));
+      const cs = sum(sells.filter(o => o.price <= p));
+      const match = Math.min(cb, cs);
+      const xb = sum(buys.filter(o => o.price > p));
+      const xs = sum(sells.filter(o => o.price < p));
+      const bAt = cb - xb, sAt = cs - xs;
+      const eb = match - xb, es = match - xs;
+      return { p, cb, cs, match, imb: Math.abs(cb - cs), xb, xs, bAt, sAt, eb, es };
+    });
+
+    const max = Math.max(0, ...rawRows.map(r => r.match));
+    if (!max) {
+      return { table: rawRows.map(({ p, cb, cs, match, imb }) => ({ p, cb, cs, match, imb, a: false, b: false })), price: null, volume: 0, fills: [], reason: "none", recorded };
+    }
+
+    const table = rawRows.map(r => {
+      const a = r.match === max && r.xb <= r.match && r.xs <= r.match;
+      const b = a && ((r.eb === r.bAt && (!r.sAt || r.es > 0)) || (r.es === r.sAt && (!r.bAt || r.eb > 0)));
+      return { p: r.p, cb: r.cb, cs: r.cs, match: r.match, imb: r.imb, a, b };
+    });
+
+    const setA = table.filter(r => r.a);
+    const setB = setA.filter(r => r.b);
+    let pool = setB.length ? setB : setA;
+    let reason = setA.length === 1 ? "a" : (setB.length === 1 ? "b" : (setB.length ? "c" : "d"));
+
+    const anchor = Number.isFinite(rLast) ? rLast : rRef;
+    let near = pool;
+    if (pool.length > 1 && Number.isFinite(anchor)) {
+      const d = Math.min(...pool.map(r => Math.abs(r.p - anchor)));
+      near = pool.filter(r => Math.abs(r.p - anchor) === d);
+    }
+    const tie = near.length > 1;
+    if (tie) reason = "higher";
+    const price = Math.max(...near.map(r => r.p));
+
+    const seq = new Map(rec.map((o, i) => [o, i]));
+    const eB = buys.filter(o => o.price >= price).sort((x, y) => y.price - x.price || seq.get(x) - seq.get(y));
+    const eS = sells.filter(o => o.price <= price).sort((x, y) => x.price - y.price || seq.get(x) - seq.get(y));
+    return {
+      table,
+      price,
+      volume: max,
+      reason,
+      fills: pair(eB, eS, max, price),
+      recorded,
+      aCount: setA.length,
+      bCount: setB.length,
+      tie,
+    };
+  }
+
+  return { callAuction };
 })();
 // Reusable field definitions for calculator specs (labels are Vietnamese i18n keys).
 const FP = {
@@ -5943,6 +6099,9 @@ const Demos = (() => {
     ["atc-tie", "ATC — hai mức giá cùng KL", { book: "atc" }],
     ["continuous-mp", "Khớp liên tục + lệnh MP", { book: "mp" }],
     ["continuous-lo", "Khớp liên tục theo thời gian", { book: "lo" }],
+    ["krx-price-gap", "KRX — Khoảng giá trống (Ví dụ 1 HOSE)", { book: "krxGap" }],
+    ["krx-ceiling-first", "KRX — LO mua trần nhập trước ATO", { book: "krxCeil" }],
+    ["krx-mtl-remainder", "KRX — Phần dư MTL đổi thành LO ± 1 bước", { book: "krxMtl" }],
     ["ceiling-floor", "Giá trần / sàn / bước giá", { calc: "px-limits" }],
     ["ex-rights", "Giá tham chiếu ngày GDKHQ", { calc: "px-ex-rights" }],
     ["record-date", "Ngày GDKHQ theo chu kỳ T+2", { calc: "px-settle-dates" }],
@@ -6103,8 +6262,9 @@ const ExamHelper = (() => {
   }
 
   // Generate a valid random order book (ATO/ATC or continuous) obeying PriceRule ticks, limits, and lot-100.
-  function generateOrderBook(mode = "call", exch = "HOSE", rng = Math.random) {
+  function generateOrderBook(mode = "call", exch = "HOSE", rng = Math.random, rule = "old") {
     const pick = arr => arr[Math.floor(rng() * arr.length)];
+    const effRule = rule === "krx" && exch !== "UPCOM" ? "krx" : "old";
     const refPool = exch === "HOSE" ? [15, 22.5, 28, 33, 42, 54, 68] : [18, 25, 32, 40];
     const ref = pick(refPool), unit = 1000;
     const lim = PriceRule.limits(ref * unit, exch);
@@ -6116,6 +6276,17 @@ const ExamHelper = (() => {
     const lot = () => (1 + Math.floor(rng() * 6)) * 500;
     const rows = [];
     if (mode === "call") {
+      if (effRule === "krx" && rng() < 0.35 && slice.length >= 5) {
+        const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
+        const useCeil = rng() < 0.5;
+        rows.push({ t: "09:01", name: "M1", side: "B", type: "LO", price: useCeil ? lim.ceil / unit : slice[slice.length - 1], qty: lot() });
+        if (exch === "HOSE" || exch === "HNX") rows.push({ t: "09:02", name: "M2", side: "B", type: mkt, price: "", qty: lot() });
+        rows.push({ t: "09:03", name: "M3", side: "B", type: "LO", price: slice[0], qty: lot() });
+        rows.push({ t: "09:04", name: "B1", side: "S", type: "LO", price: useCeil ? ref : slice[slice.length - 2], qty: lot() });
+        rows.push({ t: "09:05", name: "B2", side: "S", type: "LO", price: slice[1], qty: lot() });
+        if (exch === "HOSE" || exch === "HNX") rows.push({ t: "09:06", name: "B3", side: "S", type: mkt, price: "", qty: lot() });
+        return { mode: "call", exch, rule: effRule, unit, ref, last: "", minImb: false, rows };
+      }
       if (exch === "HOSE" || exch === "HNX") {
         const mkt = exch === "HOSE" ? (rng() < 0.6 ? "ATO" : "ATC") : "ATC";
         rows.push({ t: "09:01", name: "M1", side: "B", type: mkt, price: "", qty: lot() });
@@ -6127,7 +6298,7 @@ const ExamHelper = (() => {
         rows.push({ t: `09:0${i + 3}`, name: `M${i + 2}`, side: "B", type: "LO", price: bp, qty: lot() });
         rows.push({ t: `09:0${i + 3}`, name: `B${i + 2}`, side: "S", type: "LO", price: sp, qty: lot() });
       }
-      return { mode: "call", exch, unit, ref, last: ref, minImb: false, rows };
+      return { mode: "call", exch, rule: effRule, unit, ref, last: ref, minImb: false, rows };
     }
     // Continuous book: seed resting bids/asks then incoming crossing LO & market order.
     const low = slice[Math.max(0, Math.floor(slice.length / 2) - 2)];
@@ -6139,10 +6310,10 @@ const ExamHelper = (() => {
     rows.push({ t: "09:33", name: "C", side: "S", type: "LO", price: hi, qty: lot() });
     rows.push({ t: "09:34", name: "D", side: "S", type: "LO", price: hi2, qty: lot() });
     const crossSide = rng() < 0.5 ? "B" : "S";
-    const mktType = exch === "HOSE" ? "MP" : pick(["MTL", "MAK", "MOK"]);
+    const mktType = exch === "HOSE" ? (effRule === "krx" ? "MTL" : "MP") : pick(["MTL", "MAK", "MOK"]);
     rows.push({ t: "09:35", name: "E", side: crossSide, type: "LO", price: crossSide === "B" ? hi : midP, qty: lot() });
     rows.push({ t: "09:36", name: "F", side: crossSide === "B" ? "S" : "B", type: mktType, price: "", qty: lot() + 1500 });
-    return { mode: "cont", exch, unit, ref, last: "", minImb: false, rows };
+    return { mode: "cont", exch, rule: effRule, unit, ref, last: "", minImb: false, rows };
   }
 
   // Parse pasted order-book text (tab/CSV/space lines: [time] [name] side [type] [price] qty).
@@ -8069,6 +8240,12 @@ const BookView = (() => {
       row("B", "LO", 20000, 2000, "", "09:10"), row("B", "LO", 20500, 1000, "", "09:11"), row("S", "LO", 20500, 2000, "", "09:13"), row("B", "LO", 21000, 3000, "", "09:14"), row("S", "LO", 20000, 2000, "", "09:15")] },
     bad: { mode: "cont", exch: "HOSE", unit: 1, ref: 20000, last: "", minImb: false, rows: [
       row("B", "LO", 20020, 1000, "Bad tick"), row("S", "LO", 22000, 500, "Above ceiling"), row("S", "LO", 20000, 150, "Odd lot"), row("B", "ATO", "", 1000, "ATO in continuous")] },
+    krxGap: { mode: "call", exch: "HOSE", rule: "krx", unit: 1000, ref: 125, last: "", minImb: false, rows: [
+      row("B", "LO", 125.4, 500, "1"), row("S", "LO", 125.3, 300, "2"), row("B", "LO", 125, 400, "3"), row("S", "LO", 124.9, 400, "4"), row("S", "ATO", "", 100, "5")] },
+    krxCeil: { mode: "call", exch: "HOSE", rule: "krx", unit: 1000, ref: 20, last: "", minImb: false, rows: [
+      row("B", "LO", 21.4, 1000, "LO ceil"), row("B", "ATO", "", 1000, "ATO"), row("S", "LO", 20, 1000, "Sell")] },
+    krxMtl: { mode: "cont", exch: "HOSE", rule: "krx", unit: 1000, ref: 40, last: "", minImb: false, rows: [
+      row("S", "LO", 40.5, 500, "S1"), row("S", "LO", 40.6, 400, "S2"), row("B", "MTL", "", 1200, "MTL")] },
   };
   const clone = x => JSON.parse(JSON.stringify(x));
   let st = clone(SAMPLES.ato), onChange = () => {};
@@ -8080,7 +8257,8 @@ const BookView = (() => {
     if (!p) { st = clone(SAMPLES.ato); return true; }
     if (typeof p !== "object" || !Array.isArray(p.rows)) return false;
     const num = x => typeof x === "number" && Number.isFinite(x) ? x : "";
-    st = { mode: p.mode === "cont" ? "cont" : "call", exch: ["HOSE", "HNX", "UPCOM"].includes(p.exch) ? p.exch : "HOSE", unit: p.unit === 1 ? 1 : 1000,
+    st = { mode: p.mode === "cont" ? "cont" : "call", exch: ["HOSE", "HNX", "UPCOM"].includes(p.exch) ? p.exch : "HOSE",
+      rule: p.rule === "krx" ? "krx" : "old", unit: p.unit === 1 ? 1 : 1000,
       ref: num(p.ref), last: num(p.last), minImb: p.minImb === true,
       rows: p.rows.slice(0, 200).filter(r => r && typeof r === "object").map(r => row(r.side === "S" ? "S" : "B", TYPES.includes(r.type) ? r.type : "LO", num(r.price), num(r.qty), String(r.name ?? "").slice(0, 30), String(r.t ?? "").slice(0, 8))) };
     return true;
@@ -8095,14 +8273,19 @@ const BookView = (() => {
     box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="book-opts"></div><div class="tbl-wrap"></div><div class="row-acts"></div>`;
     box.querySelector(".calc-title").textContent = T("Sổ lệnh");
     box.querySelector(".calc-src").textContent = T("Thứ tự dòng = thứ tự thời gian (điền cột Giờ thì sắp theo giờ). Lệnh ATO/ATC/MP… để trống giá.");
-    const opts = box.querySelector(".book-opts"), lab = (vi, el) => { const l = document.createElement("label"); l.append(T(vi), el); opts.append(l); };
+    const opts = box.querySelector(".book-opts"), lab = (vi, el) => { const l = document.createElement("label"); l.append(T(vi), el); opts.append(l); return l; };
+    const isUpcom = st.exch === "UPCOM", effKrx = st.rule === "krx" && !isUpcom;
     lab("Phương thức", select([["call", "Khớp định kỳ (ATO/ATC)"], ["cont", "Khớp liên tục"]], st.mode, v => { st.mode = v; onChange(); }));
-    lab("Sàn", select([["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]], st.exch, v => { st.exch = v; onChange(); }));
+    lab("Sàn", select([["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]], st.exch, v => { st.exch = v; if (v === "UPCOM") st.rule = "old"; render(box, onChange); onChange(); }));
+    const ruleSel = select([["old", "Theo giáo trình"], ["krx", "Theo KRX (từ 05/2025)"]], effKrx ? "krx" : "old", v => { st.rule = v === "krx" ? "krx" : "old"; render(box, onChange); onChange(); });
+    ruleSel.disabled = isUpcom;
+    const ruleLab = lab("Quy chế", ruleSel);
+    if (isUpcom) ruleLab.title = T("Chưa có nguồn quy định KRX cho UPCoM");
     lab("Đơn vị giá", select([["1000", "nghìn đồng"], ["1", "đồng"]], String(st.unit), v => { st.unit = +v; onChange(); }));
     lab("Giá tham chiếu", input(st.ref, (t, el) => { st.ref = readNum(t, el); onChange(); }));
     lab("Giá khớp gần nhất", input(st.last, (t, el) => { st.last = readNum(t, el); onChange(); }));
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = st.minImb; cb.onchange = () => { st.minImb = cb.checked; onChange(); };
-    const l2 = document.createElement("label"); l2.title = T("Một số bản quy chế HNX cũ xét thêm bước này; giáo trình chỉ có 3 bước"); l2.append(cb, T("Xét KL dư nhỏ nhất")); opts.append(l2);
+    const l2 = document.createElement("label"); l2.title = T("Một số bản quy chế HNX cũ xét thêm bước này; giáo trình chỉ có 3 bước"); l2.hidden = effKrx; l2.append(cb, T("Xét KL dư nhỏ nhất")); opts.append(l2);
     table(box.querySelector(".tbl-wrap"));
     const acts = box.querySelector(".row-acts"), btn = (vi, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = T(vi); b.onclick = fn; acts.append(b); return b; };
     btn("+ Lệnh mua", () => { st.rows.push(row("B", "LO", "", 1000)); render(box, onChange); onChange(); });
@@ -8163,7 +8346,7 @@ const BookSolve = (() => {
   const hhmm = t => { const m = /^(\d{1,2})\s*[h:.]\s*(\d{1,2})?/i.exec(t || ""); return m ? m[1].padStart(2, "0") + ":" + (m[2] || "0").padStart(2, "0") : null; };
   let replayStep = null;
 
-  function orders(st, warn) {
+  function orders(st, warn, krx) {
     const rows = st.rows.map((r, i) => ({ ...r, n: i + 1 }));
     if (rows.length && rows.every(r => hhmm(r.t))) rows.sort((a, b) => hhmm(a.t).localeCompare(hhmm(b.t)) || a.n - b.n);
     const lim = typeof st.ref === "number" ? PriceRule.limits(st.ref * st.unit, st.exch) : null, out = [];
@@ -8174,8 +8357,9 @@ const BookSolve = (() => {
       const p = mkt ? NaN : Math.round(r.price * st.unit * 1000) / 1000;
       if (st.mode === "call" && !["LO", "ATO", "ATC"].includes(r.type)) { warn.push(T("{o}: lệnh {t} chỉ dùng trong khớp liên tục — bỏ qua.", { o: label, t: r.type })); continue; }
       if (r.type === "ATO" && st.exch !== "HOSE") warn.push(T("{o}: HNX/UPCoM không có lệnh ATO.", { o: label }));
-      if (["MP"].includes(r.type) && st.exch !== "HOSE") warn.push(T("{o}: lệnh MP là lệnh của HOSE (HNX dùng MTL/MOK/MAK).", { o: label }));
-      if (["MTL", "MOK", "MAK"].includes(r.type) && st.exch === "HOSE") warn.push(T("{o}: lệnh {t} là lệnh của HNX.", { o: label, t: r.type }));
+      if (r.type === "MP" && st.exch === "HOSE" && krx) warn.push(T("{o}: HOSE dùng MTL thay cho MP (giải như MTL).", { o: label }));
+      else if (r.type === "MP" && st.exch !== "HOSE") warn.push(T("{o}: lệnh MP là lệnh của HOSE (HNX dùng MTL/MOK/MAK).", { o: label }));
+      if (["MTL", "MOK", "MAK"].includes(r.type) && st.exch === "HOSE" && !(krx && r.type === "MTL")) warn.push(T("{o}: lệnh {t} là lệnh của HNX.", { o: label, t: r.type }));
       if (!mkt && !PriceRule.onTick(p, st.exch)) { warn.push(T("{o}: giá {p} không đúng bước giá {k}đ — lệnh bị từ chối.", { o: label, p: Num.fmt(r.price, 6), k: PriceRule.tick(p, st.exch) })); continue; }
       if (!mkt && lim && (p > lim.ceil + 1e-6 || p < lim.floor - 1e-6)) { warn.push(T("{o}: giá {p} ngoài biên độ [{f} – {c}] — lệnh bị từ chối.", { o: label, p: Num.fmt(r.price, 6), f: Num.fmt(lim.floor / st.unit, 6), c: Num.fmt(lim.ceil / st.unit, 6) })); continue; }
       if (r.qty % 100) { warn.push(T("{o}: {q} không phải bội số lô chẵn 100 — lô lẻ giao dịch ở bảng riêng, bỏ qua.", { o: label, q: Num.fmt(r.qty) })); continue; }
@@ -8219,7 +8403,8 @@ const BookSolve = (() => {
       mk("⏭", total, replayStep === total);
 
       const sub = list.slice(0, replayStep);
-      const r = Book.continuous(sub, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0 });
+      const krx = st.rule === "krx" && st.exch !== "UPCOM";
+      const r = Book.continuous(sub, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0, rule: krx ? "krx" : "old" });
       const cur = sub[replayStep - 1];
       const fills = r.trades.filter(t => t.by === cur.id);
       const sideText = T(cur.side === "B" ? "Mua" : "Bán");
@@ -8245,12 +8430,69 @@ const BookSolve = (() => {
     return wrap;
   }
 
+  function compactKrxRows(st, list, r) {
+    const active = new Set(list.filter(o => o.type === "LO").map(o => Math.round(o.price)).concat(r.recorded.map(o => o.price)));
+    const rows = [], picked = [];
+    let skipped = 0;
+    const flush = () => { if (skipped) { rows.push([T("… {n} mức giá khác", { n: skipped }), "", "", "", "", ""]); picked.push(false); skipped = 0; } };
+    for (const x of r.table) {
+      if (active.has(x.p) || x.a || x.p === r.price) {
+        flush();
+        rows.push([px(st, x.p), Num.fmt(x.cb), Num.fmt(x.cs), Num.fmt(x.match), x.a ? "✓" : "", x.b ? "✓" : ""]);
+        picked.push(x.p === r.price);
+      } else skipped++;
+    }
+    flush();
+    return { rows, picked };
+  }
+
+  function runKrxCall(st, list, lim, step, extra, tables) {
+    const ref = typeof st.ref === "number" ? st.ref * st.unit : NaN;
+    const last = typeof st.last === "number" ? st.last * st.unit : NaN;
+    const anchor = Number.isFinite(last) ? last : ref;
+    const r = BookKrx.callAuction(list, { ref, last, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0, exch: st.exch });
+    const old = Book.callAuction(list, { anchor, minImbalance: st.minImb });
+    step(r.recorded.length ? "1) Ghi giá cho lệnh ATO/ATC (theo quy định KRX): {rec}." : "1) Không có lệnh ATO/ATC trên sổ lệnh cần ghi giá.",
+      r.recorded.length ? { rec: r.recorded.map(o => o.id + " (" + o.type + ") = " + px(st, o.price)).join("; ") } : undefined);
+    const chart = typeof SolChart !== "undefined" ? SolChart.callAuctionChart(r.table, r.price, st.unit) : null;
+    if (chart) extra.push(chart);
+    const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "Thoả a", "Thoả b"];
+    const compact = compactKrxRows(st, list, r);
+    extra.push(tbl(cumHead, compact.rows, i => compact.picked[i]));
+    tables.push({ title: "Bảng cộng dồn theo mức giá", head: cumHead, rows: compact.rows });
+    let results = [];
+    if (r.price == null) step("Không có mức giá nào khớp được (KL khớp = 0).");
+    else {
+      step("2) Điểm (a): KL khớp lớn nhất = {v} và mọi lệnh giá tốt hơn đều khớp hết ({n} mức).", { v: Num.fmt(r.volume), n: r.aCount });
+      if (r.aCount > 1) step(r.bCount ? "3) Điểm (b): giữ mức có một bên khớp hết tại mức giá ({n} mức)." : "3) Điểm (b): không mức giá nào thoả ⇒ chuyển sang điểm (d).", { n: r.bCount });
+      if (r.bCount > 1 || (!r.bCount && r.aCount > 1)) {
+        step(r.bCount ? "4) Điểm (c): chọn mức gần giá {a} ({k}) nhất." : "4) Điểm (d): chọn trong tập (a) mức gần giá {a} ({k}) nhất.", { a: px(st, anchor), k: Number.isFinite(last) ? T("giá khớp gần nhất") : T("giá tham chiếu") });
+      }
+      if (r.tie) step("Vẫn hoà sau bước (c)/(d) ⇒ chọn mức giá cao hơn (quy định không nêu trường hợp này).");
+      step("5) Phân bổ: giá đã ghi tốt hơn trước, cùng giá thì lệnh vào trước (không còn ưu tiên riêng cho ATO/ATC).");
+      results = [R("Giá khớp", r.price / st.unit, 4), R("Khối lượng khớp", r.volume, 0)];
+      const al = allocData(st, list, r.fills);
+      extra.push(tbl(al.head, al.rows, al.pick));
+      tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
+    }
+    if (old.price !== r.price || old.volume !== r.volume) {
+      step("So với cách giáo trình: KRX khớp {kp} (KL {kv}) · Giáo trình khớp {op} (KL {ov}).", {
+        kp: r.price == null ? "—" : px(st, r.price), kv: Num.fmt(r.volume),
+        op: old.price == null ? "—" : px(st, old.price), ov: Num.fmt(old.volume),
+      });
+    }
+    return results;
+  }
+
   function run(st, box) {
     const warn = [], S = { steps: [], formula: [] }, step = (vi, p) => { S.steps.push(T(vi, p)); S.formula.push(false); };
-    const { list, lim } = orders(st, warn);
+    const krx = st.rule === "krx" && st.exch !== "UPCOM";
+    const { list, lim } = orders(st, warn, krx);
     if (lim) step("Biên độ {ex}: trần {c}, sàn {f} (làm tròn về phía giá tham chiếu).", { ex: st.exch, c: px(st, lim.ceil), f: px(st, lim.floor) });
     let results = [], extra = [], tables = [];
-    if (st.mode === "call") {
+    if (st.mode === "call" && krx) {
+      results = runKrxCall(st, list, lim, step, extra, tables);
+    } else if (st.mode === "call") {
       const anchor = (typeof st.last === "number" ? st.last : typeof st.ref === "number" ? st.ref : NaN) * st.unit, r = Book.callAuction(list, { anchor, minImbalance: st.minImb });
       step("1) Lập bảng cộng dồn: KL mua cộng dồn từ giá cao xuống (cộng cả ATO/ATC), KL bán cộng dồn từ giá thấp lên; KL khớp = min(mua, bán).");
       const cumHead = ["Giá", "Mua cộng dồn", "Bán cộng dồn", "KL khớp", "KL dư"];
@@ -8272,13 +8514,13 @@ const BookSolve = (() => {
         tables.push({ title: "Kết quả theo lệnh", head: al.head, rows: al.rows });
       }
     } else {
-      const r = Book.continuous(list, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0 });
+      const r = Book.continuous(list, { exch: st.exch, ceil: lim ? lim.ceil : Infinity, floor: lim ? lim.floor : 0, rule: krx ? "krx" : "old" });
       step("Lệnh vào sau khớp với lệnh đối ứng đã nằm trên sổ theo giá tốt nhất rồi thời gian; giá khớp là giá của lệnh nằm sẵn trên sổ.");
       r.events.forEach(e => {
         if (e.note === "call-only") return step("{o}: ATO/ATC không nhập được trong khớp liên tục.", { o: e.id });
         const fills = r.trades.filter(t => t.by === e.id).map(t => `${Num.fmt(t.qty)} @ ${px(st, t.price)}`).join("; ");
         if (fills) step("{o} khớp ngay: {f}", { o: e.id, f: fills });
-        if (e.conv != null) step(e.type === "MP" ? "{o}: còn {q} chuyển thành LO giá {p} (giá khớp cuối ± 1 bước giá)." : "{o}: còn {q} chuyển thành LO tại giá khớp cuối {p}.", { o: e.id, q: Num.fmt(e.rest), p: px(st, e.conv) });
+        if (e.conv != null) step(e.type === "MP" || krx ? "{o}: còn {q} chuyển thành LO giá {p} (giá khớp cuối ± 1 bước giá)." : "{o}: còn {q} chuyển thành LO tại giá khớp cuối {p}.", { o: e.id, q: Num.fmt(e.rest), p: px(st, e.conv) });
         else if (e.rest && !fills) step("{o}: chưa khớp, chờ trên sổ.", { o: e.id });
         else if (e.rest) step("{o}: còn {q} chờ trên sổ.", { o: e.id, q: Num.fmt(e.rest) });
         if (e.cancel) step(e.type === "MOK" ? "{o}: không khớp được toàn bộ ⇒ huỷ cả lệnh (MOK)." : "{o}: huỷ phần chưa khớp {q}.", { o: e.id, q: Num.fmt(e.cancel) });
@@ -8778,7 +9020,7 @@ const App = (() => {
     $("randomVals").onclick = () => {
       if (state.tab === "match") {
         const cur = BookView.get();
-        BookView.set(ExamHelper.generateOrderBook(cur.mode, cur.exch));
+        BookView.set(ExamHelper.generateOrderBook(cur.mode, cur.exch, Math.random, cur.rule));
         BookSolve.resetReplay();
         StudyTools.resetPractice(true);
         render();

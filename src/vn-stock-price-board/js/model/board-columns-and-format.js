@@ -109,5 +109,8 @@ const BoardCols = (() => {
     });
   }
 
-  return { COLS, visible, rowCells, sortQuotes };
+  // A sort left over from another tab, or whose column is switched off, does not apply here.
+  const activeSort = (s, o) => s.key && visible(o).some(c => c.sort === s.key) ? s : { key: "", dir: 0 };
+
+  return { COLS, visible, rowCells, sortQuotes, activeSort };
 })();

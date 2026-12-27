@@ -46,7 +46,7 @@ const Book = (() => {
   }
 
   // Continuous matching: incoming order trades at the resting order's price; MP/MTL remainder → LO, MOK all-or-cancel, MAK cancel rest.
-  function continuous(orders, { exch = "HOSE", ceil = Infinity, floor = 0, tickOf = p => PriceRule.tick(p, exch) } = {}) {
+  function continuous(orders, { exch = "HOSE", ceil = Infinity, floor = 0, tickOf = p => PriceRule.tick(p, exch), rule = "old" } = {}) {
     const book = { B: [], S: [] }, trades = [], events = [];
     let last = null;
     for (const o of orders) {
@@ -65,9 +65,9 @@ const Book = (() => {
       if (!left) continue;
       if (o.type === "LO") { rest(book, o, o.price, left); ev.rest = left; continue; }
       if (o.type === "MOK" || o.type === "MAK" || !ev.filled) { ev.cancel = left; continue; }
-      // MP (HOSE): last price ± 1 tick, capped at ceiling/floor; MTL (HNX): last matched price.
+      // MP (HOSE) and KRX MTL: last price ± 1 tick, capped at ceiling/floor; old HNX MTL: last matched price.
       let p = last;
-      if (o.type === "MP") p = buy ? Math.min(last + tickOf(last), ceil) : Math.max(last - tickOf(last - 1), floor);
+      if (o.type === "MP" || (o.type === "MTL" && rule === "krx")) p = buy ? Math.min(last + tickOf(last), ceil) : Math.max(last - tickOf(last - 1), floor);
       ev.conv = p; ev.rest = left;
       rest(book, o, p, left);
     }

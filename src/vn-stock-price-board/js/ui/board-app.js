@@ -104,7 +104,7 @@ const Board = (() => {
       S.missing = S.tab === "watch" ? S.syms.filter(s => !S.quotes.has(s)) : [];
       IndexStrip.render(idx, { tab: S.tab, quotes: S.syms.map(s => qMap.get(s)).filter(Boolean) });
       checkAlerts(S.quotes);
-      const first = BoardCols.sortQuotes(visibleQuotes(), BoardView.getSort().key, BoardView.getSort().dir)[0];
+      const by = BoardCols.activeSort(BoardView.getSort(), viewOpts()), first = BoardCols.sortQuotes(visibleQuotes(), by.key, by.dir)[0];
       if (S.quotes.has(S.sel) && !S.trades) select(S.sel, false);
       else if (!S.quotes.has(S.sel) && first) select(first.sym, false);
       draw();
@@ -180,9 +180,10 @@ const Board = (() => {
       if (S.tab === "BOND") pt += q.ptVal || 0;
       if (!q.fut) fNet += Mkt.foreignNet(q) / 1e9;
     }
+    const bn = v => Fmt.en(v, v >= 100 ? 0 : v >= 1 ? 1 : 3), noPt = S.tab === "BOND" && PtStore.failed() && !PtStore.bonds();
     el.innerHTML = `<span class="up">▲${up}</span> <span class="ref">■${same}</span> <span class="down">▼${down}</span>`
-      + (val > 0 ? ` · ${Dom.esc(T("GTGD {v} tỷ", { v: Fmt.en(val, val >= 100 ? 0 : 1) }))}` : "")
-      + (pt > 0 ? ` · ${Dom.esc(T("Thoả thuận {v} tỷ", { v: Fmt.en(pt, pt >= 100 ? 0 : pt >= 1 ? 1 : 3) }))}` : "")
+      + (val > 0 ? ` · ${Dom.esc(T("GTGD {v} tỷ", { v: bn(val) }))}` : "")
+      + (pt > 0 ? ` · ${Dom.esc(T("Thoả thuận {v} tỷ", { v: bn(pt) }))}` : noPt ? ` · <span class="bad">${Dom.esc(T("Thoả thuận: không tải được"))}</span>` : "")
       + (Math.abs(fNet) >= 0.05 ? ` · <span class="${fNet > 0 ? "up" : "down"}">${Dom.esc(T("NN {v} tỷ", { v: Fmt.signed(fNet, 1) }))}</span>` : "");
   }
 

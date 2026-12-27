@@ -15,6 +15,12 @@ const BookView = (() => {
       row("B", "LO", 20000, 2000, "", "09:10"), row("B", "LO", 20500, 1000, "", "09:11"), row("S", "LO", 20500, 2000, "", "09:13"), row("B", "LO", 21000, 3000, "", "09:14"), row("S", "LO", 20000, 2000, "", "09:15")] },
     bad: { mode: "cont", exch: "HOSE", unit: 1, ref: 20000, last: "", minImb: false, rows: [
       row("B", "LO", 20020, 1000, "Bad tick"), row("S", "LO", 22000, 500, "Above ceiling"), row("S", "LO", 20000, 150, "Odd lot"), row("B", "ATO", "", 1000, "ATO in continuous")] },
+    krxGap: { mode: "call", exch: "HOSE", rule: "krx", unit: 1000, ref: 125, last: "", minImb: false, rows: [
+      row("B", "LO", 125.4, 500, "1"), row("S", "LO", 125.3, 300, "2"), row("B", "LO", 125, 400, "3"), row("S", "LO", 124.9, 400, "4"), row("S", "ATO", "", 100, "5")] },
+    krxCeil: { mode: "call", exch: "HOSE", rule: "krx", unit: 1000, ref: 20, last: "", minImb: false, rows: [
+      row("B", "LO", 21.4, 1000, "LO ceil"), row("B", "ATO", "", 1000, "ATO"), row("S", "LO", 20, 1000, "Sell")] },
+    krxMtl: { mode: "cont", exch: "HOSE", rule: "krx", unit: 1000, ref: 40, last: "", minImb: false, rows: [
+      row("S", "LO", 40.5, 500, "S1"), row("S", "LO", 40.6, 400, "S2"), row("B", "MTL", "", 1200, "MTL")] },
   };
   const clone = x => JSON.parse(JSON.stringify(x));
   let st = clone(SAMPLES.ato), onChange = () => {};
@@ -26,7 +32,8 @@ const BookView = (() => {
     if (!p) { st = clone(SAMPLES.ato); return true; }
     if (typeof p !== "object" || !Array.isArray(p.rows)) return false;
     const num = x => typeof x === "number" && Number.isFinite(x) ? x : "";
-    st = { mode: p.mode === "cont" ? "cont" : "call", exch: ["HOSE", "HNX", "UPCOM"].includes(p.exch) ? p.exch : "HOSE", unit: p.unit === 1 ? 1 : 1000,
+    st = { mode: p.mode === "cont" ? "cont" : "call", exch: ["HOSE", "HNX", "UPCOM"].includes(p.exch) ? p.exch : "HOSE",
+      rule: p.rule === "krx" ? "krx" : "old", unit: p.unit === 1 ? 1 : 1000,
       ref: num(p.ref), last: num(p.last), minImb: p.minImb === true,
       rows: p.rows.slice(0, 200).filter(r => r && typeof r === "object").map(r => row(r.side === "S" ? "S" : "B", TYPES.includes(r.type) ? r.type : "LO", num(r.price), num(r.qty), String(r.name ?? "").slice(0, 30), String(r.t ?? "").slice(0, 8))) };
     return true;
@@ -41,14 +48,19 @@ const BookView = (() => {
     box.innerHTML = `<h2 class="calc-title"></h2><p class="calc-src"></p><div class="book-opts"></div><div class="tbl-wrap"></div><div class="row-acts"></div>`;
     box.querySelector(".calc-title").textContent = T("Sổ lệnh");
     box.querySelector(".calc-src").textContent = T("Thứ tự dòng = thứ tự thời gian (điền cột Giờ thì sắp theo giờ). Lệnh ATO/ATC/MP… để trống giá.");
-    const opts = box.querySelector(".book-opts"), lab = (vi, el) => { const l = document.createElement("label"); l.append(T(vi), el); opts.append(l); };
+    const opts = box.querySelector(".book-opts"), lab = (vi, el) => { const l = document.createElement("label"); l.append(T(vi), el); opts.append(l); return l; };
+    const isUpcom = st.exch === "UPCOM", effKrx = st.rule === "krx" && !isUpcom;
     lab("Phương thức", select([["call", "Khớp định kỳ (ATO/ATC)"], ["cont", "Khớp liên tục"]], st.mode, v => { st.mode = v; onChange(); }));
-    lab("Sàn", select([["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]], st.exch, v => { st.exch = v; onChange(); }));
+    lab("Sàn", select([["HOSE", "HOSE"], ["HNX", "HNX"], ["UPCOM", "UPCoM"]], st.exch, v => { st.exch = v; if (v === "UPCOM") st.rule = "old"; render(box, onChange); onChange(); }));
+    const ruleSel = select([["old", "Theo giáo trình"], ["krx", "Theo KRX (từ 05/2025)"]], effKrx ? "krx" : "old", v => { st.rule = v === "krx" ? "krx" : "old"; render(box, onChange); onChange(); });
+    ruleSel.disabled = isUpcom;
+    const ruleLab = lab("Quy chế", ruleSel);
+    if (isUpcom) ruleLab.title = T("Chưa có nguồn quy định KRX cho UPCoM");
     lab("Đơn vị giá", select([["1000", "nghìn đồng"], ["1", "đồng"]], String(st.unit), v => { st.unit = +v; onChange(); }));
     lab("Giá tham chiếu", input(st.ref, (t, el) => { st.ref = readNum(t, el); onChange(); }));
     lab("Giá khớp gần nhất", input(st.last, (t, el) => { st.last = readNum(t, el); onChange(); }));
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = st.minImb; cb.onchange = () => { st.minImb = cb.checked; onChange(); };
-    const l2 = document.createElement("label"); l2.title = T("Một số bản quy chế HNX cũ xét thêm bước này; giáo trình chỉ có 3 bước"); l2.append(cb, T("Xét KL dư nhỏ nhất")); opts.append(l2);
+    const l2 = document.createElement("label"); l2.title = T("Một số bản quy chế HNX cũ xét thêm bước này; giáo trình chỉ có 3 bước"); l2.hidden = effKrx; l2.append(cb, T("Xét KL dư nhỏ nhất")); opts.append(l2);
     table(box.querySelector(".tbl-wrap"));
     const acts = box.querySelector(".row-acts"), btn = (vi, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = T(vi); b.onclick = fn; acts.append(b); return b; };
     btn("+ Lệnh mua", () => { st.rows.push(row("B", "LO", "", 1000)); render(box, onChange); onChange(); });

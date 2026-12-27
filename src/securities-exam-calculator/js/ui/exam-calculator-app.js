@@ -229,7 +229,7 @@ const App = (() => {
     $("randomVals").onclick = () => {
       if (state.tab === "match") {
         const cur = BookView.get();
-        BookView.set(ExamHelper.generateOrderBook(cur.mode, cur.exch));
+        BookView.set(ExamHelper.generateOrderBook(cur.mode, cur.exch, Math.random, cur.rule));
         BookSolve.resetReplay();
         StudyTools.resetPractice(true);
         render();

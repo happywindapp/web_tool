@@ -85,3 +85,11 @@ test("put-through column and 2-decimal average", () => {
   assert.equal(BoardCols.sortQuotes([a, b], "ptVal", -1)[0].sym, "XYZ124001");
   assert.ok(!BoardCols.visible({}).some(c => c.k === "bdPt"));
 });
+
+test("a sort only applies where its column is shown", () => {
+  const s = { key: "ptVal", dir: -1 }, none = { key: "", dir: 0 };
+  assert.deepEqual(plain(BoardCols.activeSort(s, { bond: true })), s);
+  assert.deepEqual(plain(BoardCols.activeSort(s, {})), none);
+  assert.deepEqual(plain(BoardCols.activeSort({ key: "cwPrem", dir: 1 }, {})), none);
+  assert.deepEqual(plain(BoardCols.activeSort({ key: "pct", dir: 1 }, {})), { key: "pct", dir: 1 });
+});
