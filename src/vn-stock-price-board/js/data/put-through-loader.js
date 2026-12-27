@@ -10,9 +10,10 @@ const PtStore = (() => {
   }
   const isOpen = () => { const p = QuoteModel.phase(); return QuoteModel.isLive(p) || p === "break"; };
 
-  function load() {
+  // force: skip the one-minute wait (a click on reload).
+  function load(force = false) {
     if (busy) return busy;
-    if (!due()) return Promise.resolve();
+    if (!force && !due()) return Promise.resolve();
     return busy = fetchList().finally(() => { busy = null; listeners.forEach(f => f()); });
   }
   async function fetchList() {

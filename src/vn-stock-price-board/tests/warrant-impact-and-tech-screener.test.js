@@ -93,3 +93,14 @@ test("TechScreen: computes snapshot (RSI, MA, breakout20, volSpike) and filters"
   assert.equal(TechScreen.filter(rows, { ma: "above200", volRatioMin: "2", sig: "breakout20", sigDays: "5" }).length, 1);
   assert.equal(TechScreen.filter(rows, { rsiMax: "30" }).length, 0);
 });
+
+test("vn30Contracts: this month, next month, next two quarter ends; rolls the day after expiry", () => {
+  const codes = d => DerivMath.vn30Contracts(d).map(c => c.code).join();
+  assert.equal(codes("2026-12-27"), "41I1H1000,41I1H2000,41I1H3000,41I1H6000");
+  assert.equal(codes("2026-12-17"), "41I1GC000,41I1H1000,41I1H3000,41I1H6000");
+  assert.equal(codes("2026-12-18"), "41I1H1000,41I1H2000,41I1H3000,41I1H6000");
+  assert.equal(codes("2027-02-19"), "41I1H3000,41I1H4000,41I1H6000,41I1H9000");
+  assert.equal(codes("2027-09-20"), "41I1HA000,41I1HB000,41I1HC000,41I1J3000");
+  assert.equal(DerivMath.vn30Contracts("2026-12-27")[0].name, "VN30F2701");
+  assert.equal(codes("bad"), "");
+});

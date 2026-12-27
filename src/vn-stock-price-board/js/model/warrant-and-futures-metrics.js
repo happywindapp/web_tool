@@ -87,5 +87,16 @@ const DerivMath = (() => {
       + `<text x="${w - pad.r + 4}" y="${y(lo) + 4}" class="ax">${fmt(lo)}</text></svg>`;
   }
 
-  return { parseRatio, toIso, daysLeft, cwMetrics, basisSeries, basisSvg };
+  // KRX code letter of the contract year: 2026 = G, 2027 = H; I, O and U are not used.
+  const YEARS = "ABCDEFGHJKLMNPQRSTVW";
+  // The four VN30F contracts trading on a date (this month, next month, next two quarter ends) → [{ code, name: "VN30F2701", month: "01/2027" }].
+  function vn30Contracts(iso) {
+    const near = TradingDays.nextFuturesExpiry(iso);
+    if (!near) return [];
+    const n = near.year * 12 + near.month - 1, list = [n, n + 1];
+    for (let i = n + 2; list.length < 4; i++) if (i % 3 === 2) list.push(i);
+    return list.map(i => { const y = Math.floor(i / 12), m = i % 12 + 1, mm = String(m).padStart(2, "0"); return { code: `41I1${YEARS[y - 2020]}${m.toString(16).toUpperCase()}000`, name: `VN30F${y % 100}${mm}`, month: `${mm}/${y}` }; });
+  }
+
+  return { vn30Contracts, parseRatio, toIso, daysLeft, cwMetrics, basisSeries, basisSvg };
 })();

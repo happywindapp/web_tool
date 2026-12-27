@@ -13,11 +13,12 @@ const AlertMath = (() => {
   function peak(done, since, today, q, seen = 0) {
     const live = since >= today ? Math.max(seen, q.last) : Math.max(q.high || 0, q.last);
     if (since >= today) return live;
-    const past = done.filter(b => iso(b) >= since);
-    if (!past.length) return null;
+    if (!done.length) return null;
     // On an ex-date HOSE's reference is the adjusted close; bars loaded before VNDirect adjusted them are scaled to it.
     const last = done[done.length - 1].close, k = q.ex === "HOSE" && q.ref > 0 && q.ref < last * 0.995 ? q.ref / last : 1;
-    return Math.max(live, k * Math.max(...past.map(b => iso(b) === since ? b.close : b.high)));
+    // Set on a day without a session → the close before it is where the price stood.
+    const past = done.filter(b => iso(b) >= since).map(b => iso(b) === since ? b.close : b.high);
+    return Math.max(live, k * Math.max(...(past.length ? past : [last])));
   }
 
   // Date the current holding was opened (last time the quantity left zero); "" when unknown. rows: Ledger.replay(…)[sym].rows.

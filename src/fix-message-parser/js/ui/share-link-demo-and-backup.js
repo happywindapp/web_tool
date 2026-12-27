@@ -37,10 +37,17 @@ const LinkIO = (() => {
   }
 
   // Payload is untrusted: text must be a string; options go through Dom.writeOpts (known controls only).
-  async function openLink(raw) {
+  async function openLink(raw, initial = false) {
     let p;
-    try { p = await ShareCodec.decode(raw); }
-    catch (e) { return note(T("✖ Link chia sẻ bị hỏng hoặc không đúng định dạng: {msg}", { msg: e.message }), "bad"); }
+    try {
+      if (raw.startsWith("enc:")) {
+        p = await ShareSafety.unlock(raw);
+        if (!p) {
+          if (initial && !app.snapshot().text) openDefault();
+          return;
+        }
+      } else p = await ShareCodec.decode(raw);
+    } catch (e) { return note(T("✖ Link chia sẻ bị hỏng hoặc không đúng định dạng: {msg}", { msg: e.message }), "bad"); }
     if (p === null) p = { text: raw };
     if (!p || typeof p.text !== "string" || (p.opts != null && typeof p.opts !== "object"))
       return note(T("✖ Link không chứa dữ liệu của FIX Parser."), "bad");
@@ -54,8 +61,10 @@ const LinkIO = (() => {
     if (!s.text.trim()) return note(T("Chưa có dữ liệu để chia sẻ."), "bad");
     let link;
     try {
+      const hash = await ShareSafety.encode(s, app.live);
+      if (!hash) return;
       const u = new URL(location.href);
-      u.search = ""; u.hash = await ShareCodec.encode(s);
+      u.search = ""; u.hash = hash;
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
@@ -67,22 +76,24 @@ const LinkIO = (() => {
     $("demo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(DEMOS.name(k)))}</option>`).join("");
   }
 
-  // deps: { snapshot() → {text, opts, sel, chain}, open(payload) }
+  const openDefault = () => app.open({ text: DEMOS.text("bcgd"), opts: {}, chain: null, quiet: true });
   function init(deps) {
     app = deps;
     fillDemos();
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) { demo(k); PhoneLayout.show(1); } };
-    $("share").onclick = share;
+    $("share").onclick = () => share();
     $("undo").onclick = restore;
     const fromHash = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
     window.addEventListener("hashchange", () => { if (location.hash.length > 1) { const h = fromHash(); cleanUrl(); openLink(h); } });
     const q = new URLSearchParams(location.search), name = q.get("demo");
     const raw = location.hash.length > 1 ? fromHash() : q.get("data");
-    if (raw) openLink(raw);
-    else if (name) demo(name);
-    else app.open({ text: DEMOS.text("bcgd"), opts: {}, chain: null, quiet: true });
+    if (!raw) {
+      if (name) demo(name);
+      else openDefault();
+    }
     if (raw || name) cleanUrl();
     PhoneLayout.show(1);
+    if (raw) return openLink(raw, true);
   }
 
   return { init, keep, note, fillDemos };

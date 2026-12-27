@@ -19,6 +19,7 @@ const FEATURES_OTHER = {
     ["?tab=code", "Làm đẹp hoặc nén CSS, JavaScript, SQL", "Format or minify CSS, JavaScript, SQL", "beautify minify format code", "css"],
   ],
   "fix-message-parser": [
+    ["", "Chia sẻ an toàn log FIX, che tài khoản hoặc đặt mật khẩu cho link", "Share FIX logs safely, mask accounts or password-protect a link", "encrypt enc 554 925 sensitive ma hoa", "bcgd"],
     ["?mode=stats", "Khám phiên FIX, im lặng và vòng lặp Logon", "FIX session diagnosis, silence and Logon loops", "heartbeat testrequest resendrequest seqnum 369 clock skew lech dong ho", "session-bad"],
     ["?mode=stats", "Kiểm vòng đời lệnh FIX, khớp trùng và khớp sau huỷ", "Check FIX order lifecycle, duplicate fills and fills after cancellation", "execid cumqty overfill sai mua ban", "order-bad"],
     ["", "Đọc message và log FIX thành bảng", "Read FIX messages and logs as a table", "fix 4.4 35=d 35=8 tag soh parser execution report", "order"],

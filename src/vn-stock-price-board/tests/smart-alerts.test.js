@@ -34,6 +34,8 @@ test("volume: board lots of 10 against shares; at, above, below, unknown average
   assert.equal(hit("volSpike", 2, { totVol: 300000 }, x), true);
   assert.equal(hit("volSpike", 2, { totVol: 300000 }, null), false);
   assert.equal(hit("volSpike", 2, { totVol: 0 }, { avgVol: 0 }), false);
+  assert.equal(hit("volSpike", 2, { totVol: 300000, fut: { oi: 1 } }, x), false);
+  assert.equal(hit("volSpike", 2, { totVol: 2000000, fut: { oi: 1 } }, x), true);
   const days = Array.from({ length: 25 }, (_, i) => bar(`2026-11-${String(i + 1).padStart(2, "0")}`, 10, 10, i < 5 ? 9e9 : 500));
   assert.equal(K.avgVolume(days), 500);
   assert.equal(K.avgVolume(days.slice(0, 19)), null);
@@ -48,6 +50,8 @@ test("trailing stop: high recomputed from bars, first day from its close, ex-dat
   assert.equal(K.peak(done, "2026-12-24", "2026-12-24", { ...q, high: 58 }), 53);
   assert.equal(K.peak(done, "2026-12-24", "2026-12-24", { ...q, high: 58 }, 57), 57);
   assert.equal(K.peak([], "2026-12-22", "2026-12-24", q), null);
+  // Set on a Saturday: Monday measures from Friday's close.
+  assert.equal(K.peak([bar("2026-12-24", 54, 58), bar("2026-12-25", 55, 57)], "2026-12-26", "2026-12-28", { ...q, last: 50, high: 54, ref: 55 }), 55);
   assert.equal(hit("trail", 10, { last: 49.5 }, { peak: 55 }), true);
   assert.equal(hit("trail", 10, { last: 49.55 }, { peak: 55 }), false);
   assert.equal(hit("trail", 10, { last: 49 }, { peak: null }), false);
@@ -138,6 +142,17 @@ test("store: old data loads, *POS never reaches the quotes URL, each hit is logg
   assert.equal(Alerts.check(quotes).length, 0);
   assert.equal(AlertLog.all().map(r => [r.sym, r.type, r.price].join(":")).join(), "HPG:ceilHit:21.4");
   assert.equal(Alerts.all()[1].fired.HPG, QuoteModel.vnDate());
+});
+
+test("storage full: an alert that fired stays fired", () => {
+  reset([{ id: "old1", sym: "FPT", type: "above", value: 10, fired: "" }]);
+  const set = ctx.Prefs.set, quotes = new Map([["FPT", { last: 11, ref: 10, pct: 1 }]]);
+  ctx.Prefs.set = () => false;
+  assert.equal(Alerts.check(quotes).length, 1);
+  assert.equal(Alerts.check(quotes).length, 0);
+  ctx.Prefs.set = set;
+  assert.equal(Alerts.add("FPT", "ceilHit", 0), true);
+  assert.equal(saved.alerts.length, 2);
 });
 
 test("log: newest first, capped at 100, junk rows dropped, clearable", () => {

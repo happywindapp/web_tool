@@ -19,15 +19,30 @@ const FixMask = (() => {
     return p;
   }
 
+  function replacer(aliases) {
+    const keys = [...aliases.keys()].sort((a, b) => b.length - a.length);
+    if (!keys.length) return s => s;
+    const re = new RegExp(keys.map(k => k.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")).join("|"), "g");
+    return s => typeof s === "string" ? s.replace(re, k => aliases.get(k)) : s;
+  }
+
   // cats: category keys; extra: more tags to pseudonymize (custom dictionary "sensitive").
-  function apply(text, items, dialect, cats = DEFAULT, extra = []) {
+  function apply(text, items, dialect, cats = DEFAULT, extra = [], sharing = null) {
     const stars = new Set(), pseudo = new Set(extra);
     for (const k of cats) {
       const c = CATEGORIES[k];
       if (!c) continue;
       for (const t of [...c.tags, ...(dialect === "venue" && c.venue ? c.venue : [])]) (c.stars ? stars : pseudo).add(t);
     }
-    const map = new Map(), lines = text.split("\n");
+    const aliases = new Map(), map = new Map(), lines = text.split("\n");
+    if (sharing) {
+      for (const [value, secret] of sharing.values) {
+        const alias = secret ? "" : pseudonym(map, value);
+        aliases.set(value, /X{2,}\d+$/.test(alias) ? alias : "*".repeat(value.length));
+      }
+    }
+    const replace = sharing && replacer(aliases);
+    const offsets = new Map();
     let count = 0;
     for (const it of items) {
       if (!it.delim) continue;
@@ -36,15 +51,40 @@ const FixMask = (() => {
       const valid = v.checkSum.declared !== null && v.checkSum.declared === v.checkSum.actual && v.bodyLength.declared === v.bodyLength.actual;
       let changed = 0;
       const next = fields.map(f => {
+        if (sharing) {
+          let value = f.value;
+          if (sharing.tags.has(f.tag)) value = aliases.get(value) ?? value;
+          else if (f.tag === "58" || f.tag === null) value = replace(value);
+          if (value !== f.value) changed++;
+          return { tag: f.tag, value };
+        }
         if (f.tag === null || !f.value || /^\*+$/.test(f.value) || !(stars.has(f.tag) || pseudo.has(f.tag))) return f;
         changed++;
-        return { tag: f.tag, value: stars.has(f.tag) ? "*".repeat(f.value.length) : pseudonym(map, f.value) };
+        const value = stars.has(f.tag) ? "*".repeat(f.value.length) : pseudonym(map, f.value);
+        aliases.set(f.value, value);
+        return { tag: f.tag, value };
       });
-      if (!changed) continue;
-      let raw = FixCodec.toWire(valid ? FixCodec.rebuild(next) : next, it.delim);
-      if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
-      lines[it.line - 1] = lines[it.line - 1].replace(it.raw, () => raw);
+      if (!changed && !sharing) continue;
+      let raw = it.raw;
+      if (changed) {
+        raw = FixCodec.toWire(valid ? FixCodec.rebuild(next) : next, it.delim);
+        if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
+      }
+      const i = it.line - 1;
+      if (sharing) {
+        const start = offsets.get(i) || 0, at = lines[i].indexOf(it.raw, start);
+        const prefix = lines[i].slice(0, start) + replace(lines[i].slice(start, at));
+        lines[i] = prefix + raw + lines[i].slice(at + it.raw.length);
+        offsets.set(i, prefix.length + raw.length);
+      } else lines[i] = lines[i].replace(it.raw, () => raw);
       count += changed;
+    }
+    if (sharing) {
+      lines.forEach((line, i) => {
+        const start = offsets.get(i) || 0;
+        lines[i] = line.slice(0, start) + replace(line.slice(start));
+      });
+      return { text: lines.join("\n"), count, aliases };
     }
     // Plain log lines ("Created session …FIRM001->…") get the same pseudonyms so nothing leaks around the messages.
     const fixLines = new Set(items.map(it => it.line - 1));
@@ -53,8 +93,8 @@ const FixMask = (() => {
       const re = new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
       lines.forEach((l, i) => { if (!fixLines.has(i)) lines[i] = l.replace(re, k => { count++; return map.get(k); }); });
     }
-    return { text: lines.join("\n"), count };
+    return { text: lines.join("\n"), count, aliases };
   }
 
-  return { apply, CATEGORIES, DEFAULT };
+  return { apply, replacer, CATEGORIES, DEFAULT };
 })();

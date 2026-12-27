@@ -112,10 +112,11 @@ const AlertsUI = (() => {
 
   // Re-render the open dialog, keeping the half-filled form, the focus and the scroll position.
   function refresh() {
-    const v = { s: $("alSym").value, all: $("alAll").checked, t: $("alType").value, n: $("alVal").value }, focus = document.activeElement?.id, top = dlg().scrollTop;
+    const v = { s: $("alSym").value, all: $("alAll").checked, t: $("alType").value, n: $("alVal").value }, a = document.activeElement, focus = a?.id, caret = focus === "alSym" ? a.selectionStart : null, inside = dlg().contains(a), top = dlg().scrollTop;
     dlg().innerHTML = html(v.s);
     $("alAll").checked = v.all; $("alType").value = v.t; syncForm(true); $("alVal").value = v.n;
-    if (focus && focus.startsWith("al")) $(focus)?.focus({ preventScroll: true });
+    if (inside) (focus?.startsWith("al") && $(focus) || dlg().querySelector("[data-x=add]")).focus({ preventScroll: true });
+    if (caret != null) $("alSym").setSelectionRange(caret, caret);
     dlg().scrollTop = top;
   }
 
@@ -137,7 +138,6 @@ const AlertsUI = (() => {
     const sym = $("alAll").checked ? AlertRule.HELD : $("alSym").value.trim().toUpperCase(), type = $("alType").value, raw = parseFloat($("alVal").value), signed = type === "pctUp" || type === "pctDown" || AlertRule.SMART.includes(type);
     if (!Alerts.add(sym, type, $("alVal").disabled ? 0 : signed ? Math.abs(raw) : raw)) { Controls.say("bad", "Nhập mã đang niêm yết (không dùng chỉ số) và giá trị hợp lệ cho cảnh báo (kỳ MA 2–250, ngưỡng RSI 1–99, số phiên 1–30, KL gấp 0,5–100 lần)."); return; }
     Board.schedule();
-    refresh();
   }
 
   function init() {
@@ -148,7 +148,7 @@ const AlertsUI = (() => {
       if (x === "perm") Notification.requestPermission().then(() => { if (isOpen()) refresh(); });
       if (x === "testBeep") playBeep();
       if (x === "qfill") { $("alType").value = b.dataset.tp; syncForm(); $("alVal").value = b.dataset.v; $("alVal").focus(); }
-      if (x === "del") { Alerts.remove(b.dataset.id); refresh(); }
+      if (x === "del") Alerts.remove(b.dataset.id);
       if (x === "clearLog") { AlertLog.clear(); refresh(); }
       if (x === "add") addFromForm();
     });
@@ -159,10 +159,11 @@ const AlertsUI = (() => {
     });
     dlg().addEventListener("toggle", ev => { if (ev.target.matches(".al-log")) logOpen = ev.target.open; }, true);
     const button = () => { const n = Alerts.all().length; $("alertsBtn").textContent = "🔔 " + T("Cảnh báo") + (n ? ` (${n})` : ""); };
-    Alerts.onChange(button);
-    I18n.onChange(() => { button(); if (isOpen()) refresh(); });
+    const redraw = () => { button(); if (isOpen()) refresh(); };
+    Alerts.onChange(redraw);
+    I18n.onChange(redraw);
     button();
   }
 
-  return { init, open, onHits };
+  return { init, open, onHits, label };
 })();

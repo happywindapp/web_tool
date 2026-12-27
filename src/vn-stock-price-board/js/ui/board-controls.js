@@ -191,6 +191,7 @@ const Controls = (() => {
     PersonalUI.init();
     AlertsUI.init();
     CalDlg.init();
+    RecapDlg.init();
     Portfolio.init();
     CompareUI.init();
     CorrelationUI.init();

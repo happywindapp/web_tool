@@ -11,6 +11,14 @@ const tools = Object.fromEntries(Object.entries(TOOL_CARDS).map(([id, c]) => [id
 const entries = F.build([FEATURES_OTHER, FEATURES_GENERATED], tools);
 const find = (q, prefer) => F.search(entries, q, prefer);
 
+test("safe FIX sharing is searchable in both languages", () => {
+  for (const q of ["chia sẻ an toàn FIX", "password protect FIX link"]) {
+    const hit = find(q)[0];
+    assert.deepEqual([hit.tool, hit.demo], ["fix-message-parser", "bcgd"]);
+    assert.match(hit.vi, /mật khẩu/);
+  }
+});
+
 // What ?tab= / ?mode= / ?panel= accept, from each tool's source.
 const TABS = {
   "data-workbench": () => ["format", "convert", "csv", "diff", "code"],

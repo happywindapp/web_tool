@@ -11,9 +11,11 @@ const Alerts = (() => {
     .map(a => ({ id: /^[a-z0-9]{4,20}$/.test(a.id || "") ? a.id : id(), sym: a.sym, type: a.type, value: +a.value, fired: fired(a), ...start(a) })) : [];
   let list = clean(Prefs.get("alerts", []));
   const listeners = [];
-  const changed = () => { Prefs.set("alerts", list); listeners.forEach(f => f()); };
+  let unsaved = false;
+  const changed = () => { unsaved = !Prefs.set("alerts", list); listeners.forEach(f => f()); };
   // Another tab may have changed the saved list → re-read before every write and follow its storage events.
-  const reload = () => { list = clean(Prefs.get("alerts", [])); };
+  // Storage full: the stored list would bring back alerts that already fired.
+  const reload = () => { if (!unsaved) list = clean(Prefs.get("alerts", [])); };
   addEventListener("storage", e => { if (e.key && e.key.endsWith(".alerts")) { reload(); listeners.forEach(f => f()); } });
 
   function add(sym, type, value, since = "") {

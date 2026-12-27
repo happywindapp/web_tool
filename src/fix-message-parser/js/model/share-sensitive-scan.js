@@ -1,0 +1,42 @@
+const ShareScan = (() => {
+  const masked = value => !value || /^\*+$|X{2,}\d+$/.test(value);
+
+  function scan(payload, dict = {}) {
+    const { items } = FixLog.extract(payload.text);
+    const dialect = payload.opts?.dialect || dict.dialect || "auto";
+    const venue = dialect === "auto" ? items.some(FixVenue.isVenue) : dialect === "venue";
+    const { acct, cred } = FixMask.CATEGORIES;
+    const accounts = new Set([...acct.tags, ...(venue ? acct.venue : [])]);
+    const custom = new Set(dict.sensitiveTags);
+    const values = new Map(), passwords = new Map();
+    let login = 0, account = 0, other = 0;
+    for (const item of items) {
+      for (const { tag, value } of FixCodec.split(item.raw, item.delim)) {
+        if (masked(value)) continue;
+        const secret = cred.tags.includes(tag);
+        if (secret) login++;
+        else if (accounts.has(tag)) account++;
+        else if (custom.has(tag)) other++;
+        else continue;
+        values.set(value, secret || !!values.get(value));
+        if (tag === "554" || tag === "925") passwords.set(value, true);
+      }
+    }
+    return { items, tags: new Set([...accounts, ...cred.tags, ...custom]), values, passwords, login, account, other };
+  }
+
+  function maskPayload(payload, result, saving = false) {
+    const sharing = saving ? { values: result.passwords, tags: new Set(["554", "925"]) } : result;
+    const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
+    const replace = FixMask.replacer(aliases);
+    const copy = { ...payload, text };
+    if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: replace(payload.opts.cols) };
+    if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: replace(f.col), v: replace(f.v), v2: replace(f.v2) }));
+    if (payload.layout) copy.layout = payload.layout.map(replace);
+    if (payload.notes) copy.notes = Object.fromEntries(Object.entries(payload.notes).map(([k, v]) => [k, replace(v)]));
+    if (typeof payload.chain === "string") copy.chain = replace(payload.chain);
+    return copy;
+  }
+
+  return { scan, maskPayload };
+})();

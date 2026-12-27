@@ -3,7 +3,7 @@ const AlertCtx = (() => {
   const BARS = new Set(["volSpike", "trail"]), POS = new Set(["posLoss", "posGain"]), RETRY = 5 * 60e3, AHEAD = 60;
   // High since the alert was set, for its first day only; lost on reload.
   const seen = new Map();
-  let ex = { day: "", at: 0, map: null, failed: false }, busy = false;
+  let corpAt = 0, ex = { day: "", at: 0, map: null, failed: false }, busy = false;
 
   async function loadEx(today) {
     busy = true;
@@ -20,13 +20,17 @@ const AlertCtx = (() => {
     SignalBars.refresh([...new Set(syms)]);
     const today = QuoteModel.vnIso();
     if (!busy && list.some(a => a.type === "exDate") && (ex.day !== today || (ex.failed && Date.now() - ex.at > RETRY))) loadEx(today);
+    // CorpStore refreshes itself only while the page is visible.
+    if (list.some(a => POS.has(a.type)) && !CorpStore.ready() && Date.now() - corpAt > RETRY) { corpAt = Date.now(); CorpStore.load(); }
   }
 
   // A holding whose ex-date is not in the ledger yet shows a false loss → its P&L alerts wait for the user.
-  const paused = sym => CorpStore.pending().unadjusted.has(sym);
+  // An undated opening balance is in the same position until the user says which events it already includes.
+  const paused = sym => { const p = CorpStore.pending(); return p.unadjusted.has(sym) || (p.ask.includes(sym) && CorpStore.inYear(sym) > 0); };
   function pnl(sym, q) {
     const p = Portfolio.get(sym);
-    if (!p || CorpStore.state() === "idle" || CorpStore.state() === "loading" || paused(sym)) return null;
+    // Events that cannot be loaded must not silence a stop-loss all day.
+    if (!p || (!CorpStore.ready() && CorpStore.state() !== "error") || paused(sym)) return null;
     return PortfolioMath.evalOne(p, q, { netFee: Portfolio.netFee() }).pnlPct;
   }
 

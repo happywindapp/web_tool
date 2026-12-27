@@ -84,5 +84,5 @@ const Settings = (() => {
     ThemePicker.bind($("theme"), Store);
   }
 
-  return { init, linkTags: () => FixCustom.tags(custom, "link") };
+  return { init, sensitiveTags: () => FixCustom.tags(custom, "sensitive"), linkTags: () => FixCustom.tags(custom, "link") };
 })();

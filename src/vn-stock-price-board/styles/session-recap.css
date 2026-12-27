@@ -1,0 +1,19 @@
+  /* 📋 session recap: dialog blocks and the printed page */
+  dialog.tool-dlg[data-kind="recap"] { width:min(860px, 96vw); }
+  .rc-when { margin:0; padding:8px 12px 0; font-weight:600; }
+  .rc-block { padding:0 12px 6px; }
+  .rc-block h3 { margin:10px 0 4px; padding-top:8px; border-top:1px solid var(--line); font-size:calc(14px * var(--ui-k, 1)); } .rc-block h3 small { color:var(--muted); font-weight:400; }
+  .rc-line { display:grid; grid-template-columns:minmax(0, 12.5em) minmax(0, 1fr); gap:2px 10px; margin:0; padding:3px 0; font-size:calc(13px * var(--ui-k, 1)); font-variant-numeric:tabular-nums; }
+  .rc-line > b { color:var(--muted); font-weight:600; } .rc-line > span { display:flex; flex-wrap:wrap; gap:1px 14px; min-width:0; } .rc-line.warn, .rc-line.muted { display:block; } .rc-line.warn { color:var(--warn); }
+  .rc-line > span:only-child { grid-column:1 / -1; } .rc-item { overflow-wrap:anywhere; }
+  #recapPrint { display:none; }
+  @media (max-width: 640px) { dialog.tool-dlg[data-kind="recap"] { width:100vw; } .rc-line { grid-template-columns:minmax(0, 1fr); padding:4px 0; } }
+  @media print {
+    @page { margin:14mm; }
+    :root.print-recap { --panel:#fff; --ink:#111827; --muted:#475569; --line:#cbd5e1; --up:#15803d; --down:#b91c1c; --ref:#92400e; --ceil:#86198f; --floor:#075985; --warn:#92400e; color-scheme:light; background:#fff; }
+    .print-recap body { display:block; height:auto; overflow:visible; background:#fff; color:#111827; }
+    .print-recap body > :not(#recapPrint) { display:none !important; }
+    .print-recap #recapPrint { display:block; font-size:12px; } .print-recap #recapPrint h2 { margin:0; font-size:18px; }
+    .print-recap #recapPrint :is(.rc-block, .rc-when) { padding-left:0; padding-right:0; } .print-recap .rc-block { break-inside:avoid; }
+    .print-recap .rc-line { grid-template-columns:12.5em minmax(0, 1fr); }
+  }

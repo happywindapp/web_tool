@@ -69,5 +69,5 @@ const CorpStore = (() => {
   read(); skipped = readSkip();
   const find = id => cache?.events.find(x => x.id === id) || null;
   const inYear = sym => (cache ? cache.events : []).filter(x => x.sym === sym && x.date <= QuoteModel.vnIso() && Date.parse(QuoteModel.vnIso()) - Date.parse(x.date) <= YEAR).length;
-  return { init, load, ensure, pending, count, skip, unskip, find, inYear, state: () => state, onChange: f => listeners.push(f) };
+  return { init, load, ensure, ready: () => covers(need()), pending, count, skip, unskip, find, inYear, state: () => state, onChange: f => listeners.push(f) };
 })();

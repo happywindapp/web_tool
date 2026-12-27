@@ -45,6 +45,9 @@ const Universe = (() => {
     map = new Map();
     for (const r of rows) if (r && WatchParse.isSymbol(r.stock_code))
       map.set(r.stock_code, { vi: String(r.name_vn || ""), en: String(r.name_en || ""), ex: String(r.post_to || ""), type: String(r.type || "") });
+    // Since late 2026 the directory leaves out futures; the snapshot still serves them by code.
+    if (map.size && ![...map.values()].some(e => e.type === "D")) for (const c of DerivMath.vn30Contracts(QuoteModel.vnIso()))
+      map.set(c.code, { vi: `${c.name} (${c.month})`, en: "", ex: "PS", type: "D" });
   }
 
   const load = () => pending ||= loadOnce().catch(e => { pending = null; throw e; });

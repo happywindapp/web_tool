@@ -34,7 +34,7 @@ const AlertRule = (() => {
     const v = +a.value, known = k => Number.isFinite(x?.[k]);
     if (a.type === "ceilHit") return q.ceil > 0 && cents(q.last) >= cents(q.ceil);
     if (a.type === "floorHit") return q.floor > 0 && cents(q.last) <= cents(q.floor);
-    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * 10 >= v * x.avgVol;
+    if (a.type === "volSpike") return known("avgVol") && x.avgVol > 0 && q.totVol * (q.fut ? 1 : 10) >= v * x.avgVol;
     if (a.type === "trail") return known("peak") && q.last <= x.peak * (1 - v / 100) + EPS;
     if (a.type === "posLoss") return known("pnlPct") && x.pnlPct <= -v + EPS;
     return known("pnlPct") && x.pnlPct >= v - EPS;

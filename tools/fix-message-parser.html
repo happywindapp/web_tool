@@ -128,6 +128,14 @@
   dialog { max-width:720px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); }
   dialog::backdrop { background:rgba(15,23,42,.45); }
   dialog h3 { margin:0 0 6px; } dialog label { display:flex; gap:6px; align-items:center; margin:4px 0; } dialog textarea { width:100%; height:200px; }
+  #safeDlg { max-width:560px; }
+  #safeDlg p:empty { display:none; }
+  #pwDlg { max-width:420px; }
+  .pw-body { display:grid; gap:10px; margin:14px 0; }
+  .pw-body input { min-width:0; width:100%; font:inherit; padding:9px; border:1px solid var(--line); border-radius:6px; background:var(--code); color:var(--ink); }
+  .pw-foot { justify-content:flex-end; }
+  #safeDlg button, #pwDlg button { min-height:38px; }
+  @media (max-width:540px) { #safeDlg button { width:100%; } }
   dialog .grow { flex:1; }
   textarea.anno { width:100%; min-height:44px; margin:2px 0 6px; padding:5px 8px; border:1px dashed var(--line); border-radius:6px; background:var(--code); color:var(--ink); font:calc(12.5px * var(--ui-k, 1)) "Segoe UI", Arial, sans-serif; resize:vertical; }
   .bar .muted { font-size:calc(12px * var(--ui-k, 1)); }
@@ -479,6 +487,32 @@
 </div>
 </footer>
 <dialog id="dlg"></dialog>
+<dialog id="safeDlg" aria-labelledby="safeTitle">
+  <form method="dialog">
+    <h3 id="safeTitle"></h3>
+    <p id="safeCounts"></p>
+    <p id="safeNotes"></p>
+    <p id="safeLimit">Chỉ che theo tag. Trong tag 58, ghi chú và dòng log thường, chỉ che giá trị trùng với dữ liệu đã nhận diện.</p>
+    <p id="safeCrypto" class="bad"></p>
+    <div class="row">
+      <button value="mask" class="main" autofocus></button>
+      <button value="encrypt">Link có mật khẩu</button>
+      <button value="plain"></button>
+      <button value="cancel">Huỷ</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="pwDlg" aria-labelledby="pwTitle">
+  <form method="dialog">
+    <h3 id="pwTitle"></h3>
+    <div class="pw-body">
+      <input id="pwInput" type="password" placeholder="Nhập mật khẩu (ít nhất 8 ký tự)" autocomplete="off">
+      <input id="pwInput2" type="password" placeholder="Nhập lại mật khẩu để xác nhận" autocomplete="off" hidden>
+      <div id="pwMsg" class="bad" role="alert"></div>
+    </div>
+    <div class="row pw-foot"><button value="ok" class="main">Xác nhận</button><button value="cancel" formnovalidate>Huỷ</button></div>
+  </form>
+</dialog>
 <script>
 "use strict";
 // UI language VI/EN: saved choice (shared by every tool) → browser language; English dictionary is keyed by the Vietnamese text.
@@ -882,6 +916,26 @@ I18n.add({
   "Mở Máy tính chứng khoán chuyên nghiệp để đối chiếu tiền thanh toán": "Open VN Securities Calculator to verify settlement amount",
 });
 I18n.add({
+  "Chia sẻ an toàn": "Share safely",
+  "Lưu phân tích": "Save analysis",
+  "Dữ liệu còn mật khẩu chưa che (554 hoặc 925).": "The data contains unmasked passwords (554 or 925).",
+  "Dữ liệu này còn {n} giá trị đăng nhập / mật khẩu và {m} số tài khoản chưa che.": "Unmasked values in this data include {n} login or password fields and {m} account numbers.",
+  "Còn {n} giá trị nhạy cảm theo từ điển riêng.": "The custom dictionary flags {n} more sensitive values.",
+  "Link kèm {k} ghi chú, hãy tự xem lại nội dung.": "Notes included in this link ({k}). Review them before sharing.",
+  "Chỉ che theo tag. Trong tag 58, ghi chú và dòng log thường, chỉ che giá trị trùng với dữ liệu đã nhận diện.": "Masking is tag-based. In tag 58, notes and plain log lines, only matches of identified values are masked.",
+  "Che mật khẩu rồi lưu": "Mask passwords and save",
+  "Che rồi chép link": "Mask and copy link",
+  "Vẫn lưu": "Save anyway",
+  "Vẫn chép link": "Copy link anyway",
+  "Link có mật khẩu": "Password-protected link",
+  "Mở link có mật khẩu": "Open password-protected link",
+  "Nhập mật khẩu (ít nhất 8 ký tự)": "Enter password (at least 8 characters)",
+  "Nhập lại mật khẩu để xác nhận": "Re-enter password to confirm",
+  "Xác nhận": "Confirm",
+  "Không có Web Crypto. Hãy mở bằng HTTPS hoặc localhost để dùng link có mật khẩu.": "Web Crypto is unavailable. Open via HTTPS or localhost to use password-protected links.",
+  "Sai mật khẩu hoặc dữ liệu đã hỏng.": "Wrong password or damaged data.",
+  "Mật khẩu cần ít nhất 8 ký tự.": "The password must be at least 8 characters long.",
+  "Hai lần nhập không khớp.": "The passwords do not match.",
   "FIX 4.4 — lỗi vòng đời lệnh": "FIX 4.4 — order lifecycle errors",
   "Kiểm vòng đời lệnh": "Order lifecycle checks",
   "Cảnh báo vòng đời": "Lifecycle warnings",
@@ -1050,6 +1104,68 @@ const ShareCodec = (() => {
   }
 
   return { encode, decode };
+})();
+// Password protection (WebCrypto): PBKDF2-SHA-256 600 000 rounds → AES-GCM 256. Share link "#enc:" = base64url(version 1 | salt 16 | iv 12 | ciphertext of the "pako:…" payload); the password is never in the link or stored.
+const Crypt = (() => {
+  const ITER = 600000, te = new TextEncoder(), td = new TextDecoder();
+  const b64u = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const bad = () => new Error(T("Sai mật khẩu hoặc dữ liệu đã hỏng."));
+
+  async function key(pw, salt, iterations = ITER) {
+    const base = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  const salt = () => crypto.getRandomValues(new Uint8Array(16));
+
+  // Text ⇄ { iv, ct } with an already derived key (locked notes keep the key in memory while unlocked).
+  async function seal(text, k) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, te.encode(text)));
+    return { iv: b64u(iv), ct: b64u(ct) };
+  }
+  async function unseal(rec, k) {
+    try { return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(rec.iv) }, k, unb64u(rec.ct))); } catch { throw bad(); }
+  }
+
+  async function encodeLink(obj, pw) {
+    const s = salt(), iv = crypto.getRandomValues(new Uint8Array(12)), plain = te.encode(await ShareCodec.encode(obj));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(pw, s), plain)), all = new Uint8Array(29 + ct.length);
+    all[0] = 1; all.set(s, 1); all.set(iv, 17); all.set(ct, 29);
+    return "enc:" + b64u(all);
+  }
+  // Any failure (wrong password, cut link, tampering) is the same message: nothing about the content leaks.
+  async function decodeLink(hash, pw) {
+    let obj;
+    try {
+      const all = unb64u(hash.replace(/^enc:/, ""));
+      if (all[0] !== 1) throw bad();
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(17, 29) }, await key(pw, all.subarray(1, 17)), all.subarray(29));
+      obj = await ShareCodec.decode(td.decode(plain));
+    } catch { throw bad(); }
+    if (!obj) throw bad();
+    return obj;
+  }
+
+  // Password dialog → the password, or null when cancelled; confirm asks twice; at least 8 characters.
+  function ask({ title, confirm = false }) {
+    const dlg = $("pwDlg"), a = $("pwInput"), b = $("pwInput2"), msg = $("pwMsg");
+    $("pwTitle").textContent = title;
+    a.value = b.value = ""; msg.textContent = "";
+    b.hidden = !confirm;
+    return new Promise(done => {
+      dlg.querySelector("form").onsubmit = e => {
+        if (e.submitter && e.submitter.value === "cancel") return;
+        const err = a.value.length < 8 ? T("Mật khẩu cần ít nhất 8 ký tự.") : confirm && a.value !== b.value ? T("Hai lần nhập không khớp.") : "";
+        if (err) { e.preventDefault(); msg.textContent = err; }
+      };
+      dlg.onclose = () => { const pw = dlg.returnValue === "ok" ? a.value : null; a.value = b.value = ""; done(pw); };
+      dlg.returnValue = "";
+      dlg.showModal();
+      a.focus();
+    });
+  }
+
+  return { key, salt, seal, unseal, encodeLink, decodeLink, ask, b64u, unb64u, bad, ITER };
 })();
 // Pure text helpers shared by parsers and tabs (no DOM, so node tests can load them).
 const TextUtil = (() => {
@@ -6227,15 +6343,30 @@ const FixMask = (() => {
     return p;
   }
 
+  function replacer(aliases) {
+    const keys = [...aliases.keys()].sort((a, b) => b.length - a.length);
+    if (!keys.length) return s => s;
+    const re = new RegExp(keys.map(k => k.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")).join("|"), "g");
+    return s => typeof s === "string" ? s.replace(re, k => aliases.get(k)) : s;
+  }
+
   // cats: category keys; extra: more tags to pseudonymize (custom dictionary "sensitive").
-  function apply(text, items, dialect, cats = DEFAULT, extra = []) {
+  function apply(text, items, dialect, cats = DEFAULT, extra = [], sharing = null) {
     const stars = new Set(), pseudo = new Set(extra);
     for (const k of cats) {
       const c = CATEGORIES[k];
       if (!c) continue;
       for (const t of [...c.tags, ...(dialect === "venue" && c.venue ? c.venue : [])]) (c.stars ? stars : pseudo).add(t);
     }
-    const map = new Map(), lines = text.split("\n");
+    const aliases = new Map(), map = new Map(), lines = text.split("\n");
+    if (sharing) {
+      for (const [value, secret] of sharing.values) {
+        const alias = secret ? "" : pseudonym(map, value);
+        aliases.set(value, /X{2,}\d+$/.test(alias) ? alias : "*".repeat(value.length));
+      }
+    }
+    const replace = sharing && replacer(aliases);
+    const offsets = new Map();
     let count = 0;
     for (const it of items) {
       if (!it.delim) continue;
@@ -6244,15 +6375,40 @@ const FixMask = (() => {
       const valid = v.checkSum.declared !== null && v.checkSum.declared === v.checkSum.actual && v.bodyLength.declared === v.bodyLength.actual;
       let changed = 0;
       const next = fields.map(f => {
+        if (sharing) {
+          let value = f.value;
+          if (sharing.tags.has(f.tag)) value = aliases.get(value) ?? value;
+          else if (f.tag === "58" || f.tag === null) value = replace(value);
+          if (value !== f.value) changed++;
+          return { tag: f.tag, value };
+        }
         if (f.tag === null || !f.value || /^\*+$/.test(f.value) || !(stars.has(f.tag) || pseudo.has(f.tag))) return f;
         changed++;
-        return { tag: f.tag, value: stars.has(f.tag) ? "*".repeat(f.value.length) : pseudonym(map, f.value) };
+        const value = stars.has(f.tag) ? "*".repeat(f.value.length) : pseudonym(map, f.value);
+        aliases.set(f.value, value);
+        return { tag: f.tag, value };
       });
-      if (!changed) continue;
-      let raw = FixCodec.toWire(valid ? FixCodec.rebuild(next) : next, it.delim);
-      if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
-      lines[it.line - 1] = lines[it.line - 1].replace(it.raw, () => raw);
+      if (!changed && !sharing) continue;
+      let raw = it.raw;
+      if (changed) {
+        raw = FixCodec.toWire(valid ? FixCodec.rebuild(next) : next, it.delim);
+        if (!it.raw.endsWith(it.delim)) raw = raw.slice(0, -it.delim.length);
+      }
+      const i = it.line - 1;
+      if (sharing) {
+        const start = offsets.get(i) || 0, at = lines[i].indexOf(it.raw, start);
+        const prefix = lines[i].slice(0, start) + replace(lines[i].slice(start, at));
+        lines[i] = prefix + raw + lines[i].slice(at + it.raw.length);
+        offsets.set(i, prefix.length + raw.length);
+      } else lines[i] = lines[i].replace(it.raw, () => raw);
       count += changed;
+    }
+    if (sharing) {
+      lines.forEach((line, i) => {
+        const start = offsets.get(i) || 0;
+        lines[i] = line.slice(0, start) + replace(line.slice(start));
+      });
+      return { text: lines.join("\n"), count, aliases };
     }
     // Plain log lines ("Created session …FIRM001->…") get the same pseudonyms so nothing leaks around the messages.
     const fixLines = new Set(items.map(it => it.line - 1));
@@ -6261,10 +6417,52 @@ const FixMask = (() => {
       const re = new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
       lines.forEach((l, i) => { if (!fixLines.has(i)) lines[i] = l.replace(re, k => { count++; return map.get(k); }); });
     }
-    return { text: lines.join("\n"), count };
+    return { text: lines.join("\n"), count, aliases };
   }
 
-  return { apply, CATEGORIES, DEFAULT };
+  return { apply, replacer, CATEGORIES, DEFAULT };
+})();
+const ShareScan = (() => {
+  const masked = value => !value || /^\*+$|X{2,}\d+$/.test(value);
+
+  function scan(payload, dict = {}) {
+    const { items } = FixLog.extract(payload.text);
+    const dialect = payload.opts?.dialect || dict.dialect || "auto";
+    const venue = dialect === "auto" ? items.some(FixVenue.isVenue) : dialect === "venue";
+    const { acct, cred } = FixMask.CATEGORIES;
+    const accounts = new Set([...acct.tags, ...(venue ? acct.venue : [])]);
+    const custom = new Set(dict.sensitiveTags);
+    const values = new Map(), passwords = new Map();
+    let login = 0, account = 0, other = 0;
+    for (const item of items) {
+      for (const { tag, value } of FixCodec.split(item.raw, item.delim)) {
+        if (masked(value)) continue;
+        const secret = cred.tags.includes(tag);
+        if (secret) login++;
+        else if (accounts.has(tag)) account++;
+        else if (custom.has(tag)) other++;
+        else continue;
+        values.set(value, secret || !!values.get(value));
+        if (tag === "554" || tag === "925") passwords.set(value, true);
+      }
+    }
+    return { items, tags: new Set([...accounts, ...cred.tags, ...custom]), values, passwords, login, account, other };
+  }
+
+  function maskPayload(payload, result, saving = false) {
+    const sharing = saving ? { values: result.passwords, tags: new Set(["554", "925"]) } : result;
+    const { text, aliases } = FixMask.apply(payload.text, result.items, null, [], [], sharing);
+    const replace = FixMask.replacer(aliases);
+    const copy = { ...payload, text };
+    if (payload.opts) copy.opts = { ...payload.opts, q: replace(payload.opts.q), cols: replace(payload.opts.cols) };
+    if (payload.filters) copy.filters = payload.filters.map(f => ({ ...f, col: replace(f.col), v: replace(f.v), v2: replace(f.v2) }));
+    if (payload.layout) copy.layout = payload.layout.map(replace);
+    if (payload.notes) copy.notes = Object.fromEntries(Object.entries(payload.notes).map(([k, v]) => [k, replace(v)]));
+    if (typeof payload.chain === "string") copy.chain = replace(payload.chain);
+    return copy;
+  }
+
+  return { scan, maskPayload };
 })();
 // Custom dictionary CSV "tag,name,type,value,meaning,flags": firm tag names/types, extra value meanings, flags sensitive (anonymize) / link (order chains).
 const FixCustom = (() => {
@@ -8023,6 +8221,94 @@ const Detail = (() => {
 
   return { render, json, flash, tip };
 })();
+const ShareSafety = (() => {
+  const unavailable = () => T("Không có Web Crypto. Hãy mở bằng HTTPS hoặc localhost để dùng link có mật khẩu.");
+  const scan = payload => ShareScan.scan(payload, { sensitiveTags: Settings.sensitiveTags() });
+  const messages = items => items.map(it => ({ fields: it.delim ? FixCodec.split(it.raw, it.delim) : [] }));
+
+  function masked(payload, result, live, saving = false) {
+    const copy = ShareScan.maskPayload(payload, result, saving);
+    if (!Object.keys(copy.notes).length) return copy;
+    const original = Notes.all();
+    try {
+      Notes.load(copy.notes);
+      Notes.bind(messages(result.items));
+      const list = Notes.byIndex();
+      Notes.load({});
+      Notes.bind(messages(FixLog.extract(copy.text).items));
+      Notes.setByIndex(list);
+      copy.notes = Notes.all();
+      return copy;
+    } finally {
+      Notes.load(original);
+      Notes.bind(live);
+    }
+  }
+
+  function choose(result, notes, saving = false) {
+    const dlg = $("safeDlg"), button = value => dlg.querySelector('button[value="' + value + '"]');
+    $("safeTitle").textContent = saving ? T("Lưu phân tích") : T("Chia sẻ an toàn");
+    $("safeCounts").textContent = saving ? T("Dữ liệu còn mật khẩu chưa che (554 hoặc 925).")
+      : T("Dữ liệu này còn {n} giá trị đăng nhập / mật khẩu và {m} số tài khoản chưa che.", { n: result.login, m: result.account })
+        + (result.other ? " " + T("Còn {n} giá trị nhạy cảm theo từ điển riêng.", { n: result.other }) : "");
+    $("safeNotes").textContent = !saving && notes ? T("Link kèm {k} ghi chú, hãy tự xem lại nội dung.", { k: notes }) : "";
+    button("mask").textContent = saving ? T("Che mật khẩu rồi lưu") : T("Che rồi chép link");
+    button("plain").textContent = saving ? T("Vẫn lưu") : T("Vẫn chép link");
+    button("encrypt").hidden = saving || !globalThis.crypto?.subtle;
+    $("safeCrypto").textContent = !saving && !globalThis.crypto?.subtle ? unavailable() : "";
+    return new Promise(resolve => {
+      dlg.returnValue = "";
+      dlg.onclose = () => {
+        dlg.onclose = null;
+        resolve(dlg.returnValue);
+      };
+      dlg.showModal();
+    });
+  }
+
+  async function encode(payload, live) {
+    if (DEMOS.isSample(payload.text)) return ShareCodec.encode(payload);
+    const result = scan(payload);
+    if (!result.values.size) return ShareCodec.encode(payload);
+    const choice = await choose(result, Object.keys(payload.notes).length);
+    if (choice === "plain") return ShareCodec.encode(payload);
+    if (choice === "mask") return ShareCodec.encode(masked(payload, result, live()));
+    if (choice !== "encrypt" || !globalThis.crypto?.subtle) return null;
+    const pw = await Crypt.ask({ title: T("Link có mật khẩu"), confirm: true });
+    return pw ? Crypt.encodeLink(payload, pw) : null;
+  }
+
+  async function unlock(raw) {
+    if (!globalThis.crypto?.subtle) {
+      LinkIO.note(unavailable(), "bad");
+      return null;
+    }
+    let title = T("Mở link có mật khẩu");
+    while (true) {
+      const pw = await Crypt.ask({ title });
+      if (!pw) return null;
+      try { return await Crypt.decodeLink(raw, pw); }
+      catch { title = Crypt.bad().message; }
+    }
+  }
+
+  function initSaved(options, live) {
+    const { saveBtn, snapshot } = options;
+    let pending;
+    const saved = SavedSessions({ ...options, snapshot: () => pending });
+    const save = saveBtn.onclick;
+    saveBtn.onclick = async () => {
+      const payload = snapshot(), result = scan(payload);
+      const choice = result.passwords.size ? await choose(result, 0, true) : "plain";
+      if (choice !== "mask" && choice !== "plain") return;
+      pending = choice === "mask" ? masked(payload, result, live(), true) : payload;
+      try { save(); } finally { pending = null; }
+    };
+    return saved;
+  }
+
+  return { encode, unlock, initSaved, masked };
+})();
 // Share links (#pako: / ?data=), ?demo= and the sample picker; whatever replaces the input keeps the previous work for ↶ restore.
 const LinkIO = (() => {
   let app, backup = null;
@@ -8062,10 +8348,17 @@ const LinkIO = (() => {
   }
 
   // Payload is untrusted: text must be a string; options go through Dom.writeOpts (known controls only).
-  async function openLink(raw) {
+  async function openLink(raw, initial = false) {
     let p;
-    try { p = await ShareCodec.decode(raw); }
-    catch (e) { return note(T("✖ Link chia sẻ bị hỏng hoặc không đúng định dạng: {msg}", { msg: e.message }), "bad"); }
+    try {
+      if (raw.startsWith("enc:")) {
+        p = await ShareSafety.unlock(raw);
+        if (!p) {
+          if (initial && !app.snapshot().text) openDefault();
+          return;
+        }
+      } else p = await ShareCodec.decode(raw);
+    } catch (e) { return note(T("✖ Link chia sẻ bị hỏng hoặc không đúng định dạng: {msg}", { msg: e.message }), "bad"); }
     if (p === null) p = { text: raw };
     if (!p || typeof p.text !== "string" || (p.opts != null && typeof p.opts !== "object"))
       return note(T("✖ Link không chứa dữ liệu của FIX Parser."), "bad");
@@ -8079,8 +8372,10 @@ const LinkIO = (() => {
     if (!s.text.trim()) return note(T("Chưa có dữ liệu để chia sẻ."), "bad");
     let link;
     try {
+      const hash = await ShareSafety.encode(s, app.live);
+      if (!hash) return;
       const u = new URL(location.href);
-      u.search = ""; u.hash = await ShareCodec.encode(s);
+      u.search = ""; u.hash = hash;
       link = u.href;
     } catch (e) { return note(T("✖ Không tạo được link: {msg}", { msg: e.message }), "bad"); }
     const local = location.protocol === "file:" ? " " + T("Đang mở bằng file:// nên link chỉ dùng được trên máy này.") : "";
@@ -8092,22 +8387,24 @@ const LinkIO = (() => {
     $("demo").innerHTML = `<option value="">${Dom.esc(T("Samples"))}</option>` + DEMOS.keys.map(k => `<option value="${k}">${Dom.esc(T(DEMOS.name(k)))}</option>`).join("");
   }
 
-  // deps: { snapshot() → {text, opts, sel, chain}, open(payload) }
+  const openDefault = () => app.open({ text: DEMOS.text("bcgd"), opts: {}, chain: null, quiet: true });
   function init(deps) {
     app = deps;
     fillDemos();
     $("demo").onchange = e => { const k = e.target.value; e.target.value = ""; if (k) { demo(k); PhoneLayout.show(1); } };
-    $("share").onclick = share;
+    $("share").onclick = () => share();
     $("undo").onclick = restore;
     const fromHash = () => { const h = location.hash.slice(1); try { return decodeURIComponent(h); } catch { return h; } };
     window.addEventListener("hashchange", () => { if (location.hash.length > 1) { const h = fromHash(); cleanUrl(); openLink(h); } });
     const q = new URLSearchParams(location.search), name = q.get("demo");
     const raw = location.hash.length > 1 ? fromHash() : q.get("data");
-    if (raw) openLink(raw);
-    else if (name) demo(name);
-    else app.open({ text: DEMOS.text("bcgd"), opts: {}, chain: null, quiet: true });
+    if (!raw) {
+      if (name) demo(name);
+      else openDefault();
+    }
     if (raw || name) cleanUrl();
     PhoneLayout.show(1);
+    if (raw) return openLink(raw, true);
   }
 
   return { init, keep, note, fillDemos };
@@ -8299,7 +8596,7 @@ const Settings = (() => {
     ThemePicker.bind($("theme"), Store);
   }
 
-  return { init, linkTags: () => FixCustom.tags(custom, "link") };
+  return { init, sensitiveTags: () => FixCustom.tags(custom, "sensitive"), linkTags: () => FixCustom.tags(custom, "link") };
 })();
 // Paste box colouring: a <pre> under a transparent-text <textarea> shows tag=value pairs coloured; holding Alt lets the mouse reach the pairs for the tag tooltip.
 const InputView = (() => {
@@ -9691,7 +9988,7 @@ const FixApp = (() => {
     viewPref("cols3", document.querySelector(".work"), "c3"); viewPref("wrap", document.body, "wrap", true);
   }
 
-  function start() {
+  async function start() {
     I18n.init(); Dom.writeOpts(Store.get("opts", {}));
     I18n.onChange(() => {
       if (S.session) checkOrders();
@@ -9711,10 +10008,10 @@ const FixApp = (() => {
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
     FixModes.init({ orders, lifecycle: () => S.lifecycle, off, toggleRule, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
-    saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
-    bindInput(saved); bind(); LinkIO.init({ snapshot, open });
+    saved = ShareSafety.initSaved({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep }, () => S.msgs);
+    bindInput(saved); bind(); await LinkIO.init({ snapshot, open, live: () => S.msgs });
     const reqMode = new URLSearchParams(location.search).get("mode");
-    if (reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
+    if (S.session && reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
   }
 
   return { start };

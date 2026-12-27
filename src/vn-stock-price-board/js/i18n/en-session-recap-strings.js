@@ -1,0 +1,22 @@
+// English translations for the 📋 session recap (dialog, copied text, print).
+I18n.add({
+  "Tóm tắt phiên": "Session recap", "📋 Tóm tắt phiên": "📋 Session recap",
+  "Tóm tắt phiên: chỉ số, mã kéo VNINDEX, khối ngoại, danh mục của bạn và phiên tới — chép văn bản hoặc in PDF": "Session recap: indices, VNINDEX movers, foreign flows, your portfolio and the next session — copy as text or print to PDF",
+  "Phiên {d} — tạm tính lúc {t}": "Session {d} — provisional at {t}", "Phiên {d} — số cuối phiên": "Session {d} — closing figures",
+  "Phiên hôm nay chưa mở — số của phiên gần nhất {d}": "Today's session has not opened — figures of the last session, {d}", "Hôm nay không giao dịch — số của phiên gần nhất {d}": "No trading today — figures of the last session, {d}",
+  "Không tải được {x}.": "Could not load {x}.", "chỉ số": "the indices", "dữ liệu để ước lượng mã kéo VNINDEX": "the data behind the VNINDEX movers", "ngành": "the sectors", "giao dịch khối ngoại": "foreign trading", "giao dịch tự doanh": "proprietary trading",
+  "giá các mã đang nắm": "prices of your holdings", "lịch sự kiện": "the event calendar", "bảng giá toàn thị trường": "the whole-market board", "giao dịch thoả thuận": "put-through trades", "báo cáo tài chính mới": "new financial reports",
+  "chưa có số của phiên": "no figures for the session yet", "Kéo tăng (điểm)": "Lifted VNINDEX (points)", "Kéo giảm (điểm)": "Dragged VNINDEX (points)", "Thiếu vốn hoá của một số mã nên phần này là số gần đúng.": "Market caps of some tickers are missing, so this part is approximate.",
+  "Ngành mạnh nhất": "Strongest sectors", "Ngành yếu nhất": "Weakest sectors", "Điểm: ước lượng theo vốn hoá HOSE. Ngành: bình quân theo vốn hoá, mọi sàn.": "Points: estimated from HOSE market caps. Sectors: cap-weighted, all exchanges.",
+  "ròng {v} tỷ": "net {v} bn", "mua {v}": "bought {v}", "bán {v}": "sold {v}", "Mua ròng nhiều nhất": "Most net bought", "Bán ròng nhiều nhất": "Most net sold", "Cổ phiếu cả các sàn, không gồm ETF và chứng quyền.": "Shares on every exchange; ETFs and warrants left out.", "Khối ngoại (ước tính)": "Foreign investors (estimate)",
+  "Tự doanh phiên {d}": "Proprietary desks, session {d}", "Tự doanh công bố trễ: đây là số phiên {a}, không phải phiên {b}.": "Proprietary figures come out late: these are for {a}, not {b}.",
+  "góp {v} điểm %": "{v} pp of the total", "Lãi/lỗ trong phiên": "Session P&L", "Đóng góp tăng": "Biggest gains", "Đóng góp giảm": "Biggest losses", "Chưa có giá nên không tính vào lãi/lỗ: {s}": "No price, left out of the P&L: {s}", "Cảnh báo đã báo ({n})": "Alerts fired ({n})",
+  "{s}: phiên cuối để mua còn hưởng quyền — {e}": "{s}: last session to buy with the right — {e}", "Sự kiện mã đang nắm / ★": "Events of held / ★ tickers",
+  "Đáo hạn phái sinh": "Futures expiry", "{c} ngày {d} (còn {n} phiên)": "{c} on {d} ({n} sessions left)", "{c} đáo hạn đúng phiên này": "{c} expires in this session",
+  "Độ rộng toàn thị trường": "Whole-market breadth", "trần {n}": "ceiling {n}", "tăng {n}": "up {n}", "đứng giá {n}": "unchanged {n}", "giảm {n}": "down {n}", "sàn {n}": "floor {n}", "tổng {v}": "total {v}", "LNST {q} vừa có ({n} mã)": "{q} net profit just in ({n})",
+  "Chỉ số thị trường": "Market indices", "Mã và ngành dẫn dắt": "Leading tickers and sectors", "Phiên tới {d}": "Next session, {d}", "Tin khác trong phiên": "Also in this session",
+  "Đang tải {n} nguồn dữ liệu…": "Loading {n} data sources…", "vốn hoá {d}/{n}": "market caps {d}/{n}", "Chép văn bản": "Copy as text", "In / lưu PDF": "Print / save PDF", "Tải lại số mới": "Reload figures", "Ẩn số tiền": "Hide amounts",
+  "Bật: cả màn hình, văn bản chép và bản in chỉ có %, không có số tiền của bạn": "On: the screen, the copied text and the printout show percentages only, never your amounts",
+  "✔ Đã chép bản tóm tắt.": "✔ Recap copied.", "Trình duyệt không cho chép — hãy dùng In / lưu PDF.": "The browser blocked copying — use Print / save PDF.",
+  "Nguồn: VPS, VNDirect (không chính thức). Không phải khuyến nghị đầu tư.": "Sources: VPS, VNDirect (unofficial). Not investment advice.",
+});

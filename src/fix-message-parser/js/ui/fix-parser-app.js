@@ -192,7 +192,7 @@ const FixApp = (() => {
     viewPref("cols3", document.querySelector(".work"), "c3"); viewPref("wrap", document.body, "wrap", true);
   }
 
-  function start() {
+  async function start() {
     I18n.init(); Dom.writeOpts(Store.get("opts", {}));
     I18n.onChange(() => {
       if (S.session) checkOrders();
@@ -212,10 +212,10 @@ const FixApp = (() => {
     ColView.bindTable($("grid"));
     Settings.init({ mask, dictChanged: () => { if (S.chain) parse(true); if (FixModes.current() !== "read") FixModes.set(FixModes.current()); } });
     FixModes.init({ orders, lifecycle: () => S.lifecycle, off, toggleRule, msgs: () => S.msgs, dict: () => S.dict, tz: () => opts().tz, opts, session: () => S.session, latency: () => S.latency, parse, refresh, select, revealIndex });
-    saved = SavedSessions({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep });
-    bindInput(saved); bind(); LinkIO.init({ snapshot, open });
+    saved = ShareSafety.initSaved({ select: $("saved"), saveBtn: $("saveBtn"), delBtn: $("delSaved"), store: Store, key: "analyses", snapshot, open, suggestName, note: LinkIO.note, keep: LinkIO.keep }, () => S.msgs);
+    bindInput(saved); bind(); await LinkIO.init({ snapshot, open, live: () => S.msgs });
     const reqMode = new URLSearchParams(location.search).get("mode");
-    if (reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
+    if (S.session && reqMode && FixModes.MODES.includes(reqMode)) FixModes.set(reqMode);
   }
 
   return { start };
