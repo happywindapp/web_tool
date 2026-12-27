@@ -1,5 +1,7 @@
 // Pure VPS datafeed → board model. Prices in thousand VND; volumes stay in the feed's unit (10 shares; 1 contract / 1 bond).
 const QuoteModel = (() => {
+  // The feed can leave CWUnderlying empty; the code names it: CACB2515 → ACB.
+  const cwBase = sym => /^C([A-Z0-9]{3})\d{4}$/.exec(sym)?.[1] || "";
   const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   const cents = x => Math.round(x * 100);
   const EX = { STO: "HOSE", STX: "HNX", UPX: "UPCOM", DVX: "PS", HCX: "HNX" };
@@ -25,7 +27,7 @@ const QuoteModel = (() => {
       last, lastVol: num(r.lastVolume), chg, pct: last && ref ? chg / ref * 100 : 0,
       totVol, val: isFut ? 0 : totVol * px / (isBond ? 1e6 : 1e5), open: num(r.openPrice), high: num(r.highPrice), low: num(r.lowPrice), avg,
       fBuy, fSell, fNet: fBuy - fSell, room: num(r.fRoom),
-      cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || ""), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
+      cw: r.sType === "W" ? { underlying: String(r.CWUnderlying || cwBase(r.sym)), issuer: String(r.CWIssuerName || ""), strike: num(r.CWExcersisePrice),
         ratio: String(r.CWExerciseRatio || ""), maturity: String(r.CWMaturityDate || ""), lastTrade: String(r.CWLastTradingDate || "") } : null,
       // VN30 index futures (getpsalldatalsnapshot): open interest in contracts, maturity "dd/mm/yyyy"; basis is filled in by the poll.
       fut: r.sType === "D" ? { oi: num(r.oi), mature: String(r.matureDate || ""), basis: NaN } : null,

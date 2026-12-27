@@ -10,7 +10,7 @@ const listJs = dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWit
 function loadCalculatorModules() {
   const body = { querySelectorAll: () => [], matches: () => true, childNodes: [], hasAttribute: () => false };
   const document = { documentElement: {}, title: "", body, querySelectorAll: () => [] };
-  const ctx = vm.createContext({ localStorage: { getItem: () => "vi", setItem() {} }, console, document });
+  const ctx = vm.createContext({ localStorage: { getItem: () => "vi", setItem() {} }, console, document, Buffer, TextEncoder, btoa });
   const files = [
     "../data-workbench/js/core/i18n-ui-language-vi-en.js",
     ...listJs("js/i18n"),

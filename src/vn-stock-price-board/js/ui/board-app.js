@@ -166,7 +166,7 @@ const Board = (() => {
     const isss = [...new Set(all.map(q => q.cw.issuer).filter(Boolean))].sort();
     const opt = (list, cur, any) => `<option value="">${Dom.esc(any)}</option>` + list.map(v => `<option value="${Dom.esc(v)}"${v === cur ? " selected" : ""}>${Dom.esc(v)}</option>`).join("");
     const html = `<label class="chk">${Dom.esc(T("CK cơ sở"))} <select data-cwf="und">${opt(unds, cwFilter.und, T("Tất cả"))}</select></label>`
-      + `<label class="chk">${Dom.esc(T("Tổ chức PH"))} <select data-cwf="iss">${opt(isss, cwFilter.iss, T("Tất cả"))}</select></label>`
+      + (isss.length ? `<label class="chk">${Dom.esc(T("Tổ chức PH"))} <select data-cwf="iss">${opt(isss, cwFilter.iss, T("Tất cả"))}</select></label>` : "")
       + ((cwFilter.und || cwFilter.iss) ? `<button data-cwf="reset">${Dom.esc(T("Xoá lọc"))}</button>` : "");
     if (html === cwHtml) return;
     const on = bar.contains(document.activeElement) && document.activeElement.dataset.cwf;

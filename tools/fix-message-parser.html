@@ -280,9 +280,11 @@
 #orderBox tr:hover, #orderBox tr[aria-selected=true] { background:color-mix(in srgb,var(--acc) 12%,var(--panel)); }
 #orderBox .amount { text-align:right; font-variant-numeric:tabular-nums; }
 #orderBox .id, #orderBox .status { font-weight:600; }
-@media (max-width:900px) {
+@media (max-width:1024px) {
   #modeSeg { display:none; }
   #modeSel { display:inline-block; }
+}
+@media (max-width:900px) {
   #modeOrders { padding:6px; }
   #modeOrders .mode-bar { gap:5px; padding:5px; }
 }

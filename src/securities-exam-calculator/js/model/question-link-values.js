@@ -3,9 +3,8 @@ const QuestionLink = (() => {
   const NEG_RE = /(?<![\p{L}\p{N}])(giảm|lỗ|âm)(?![\p{L}\p{N}])/iu;
   const NONE_RE = /không\s+(có\s+)?(phương\s+án|đáp\s+án|câu)(\s+trả\s+lời|\s+nào)?(\s+nào)?\s+(chính\s+xác|đúng)|tất\s+cả\s+đều\s+sai/iu;
   const SCALES = [1, 1e3, 1e6, 1e9, 1e-3, 1e-6, 1e-9];
-  const UNIT_PART = "(%|điểm\\s*phần\\s*trăm|điểm\\s*cơ\\s*bản|diem\\s*co\\s*ban|bps?|triệu|trieu|nghìn|nghin|ngàn|ngan|trđ|tỷ|tỉ|ty|tr(?![\\p{L}]))";
-  const NUM_RE = new RegExp("([+\\-−–]?\\s*\\d[\\d.,]*)\\s*" + UNIT_PART + "?", "giu");
-  const LEAD_UNIT_RE = new RegExp("^\\s*" + UNIT_PART, "iu");
+  const NUM_RE = /([+\-−–]?\s*\d[\d.,]*)\s*(%|điểm\s*phần\s*trăm|điểm\s*cơ\s*bản|diem\s*co\s*ban|bps?|triệu|trieu|nghìn|nghin|ngàn|ngan|trđ|tỷ|tỉ|ty|tr(?![\p{L}]))?/giu;
+  const LEAD_UNIT_RE = /^\s*(%|điểm\s*phần\s*trăm|điểm\s*cơ\s*bản|diem\s*co\s*ban|bps?|triệu|trieu|nghìn|nghin|ngàn|ngan|trđ|tỷ|tỉ|ty|tr(?![\p{L}]))/iu;
 
   function parseNumberToken(raw, isPct = false) {
     let s = String(raw || "").trim().replace(/[\s\u00a0]/g, "").replace(/[−–]/g, "-").replace(/[.,]+$/, "");
@@ -33,8 +32,8 @@ const QuestionLink = (() => {
 
   function unitInfo(uRaw) {
     const u = String(uRaw || "").toLowerCase().replace(/\s+/g, " ").trim();
-    if (u === "%" || u === "điểm phần trăm") return { pct: true, div: 100, mul: 1 };
-    if (u === "bp" || u === "bps" || u === "điểm cơ bản" || u === "diem co ban") return { pct: true, div: 10000, mul: 1 };
+    if (u === "%" || /^điểm phần trăm$/i.test(u)) return { pct: true, div: 100, mul: 1 };
+    if (/^(bps?|điểm cơ bản|diem co ban)$/i.test(u)) return { pct: true, div: 10000, mul: 1 };
     if (/^tri|^trđ$|^tr$/.test(u)) return { pct: false, div: 1, mul: 1e6 };
     if (/^t[ỷỉy]/.test(u)) return { pct: false, div: 1, mul: 1e9 };
     if (/^ng/.test(u)) return { pct: false, div: 1, mul: 1e3 };
@@ -81,6 +80,11 @@ const QuestionLink = (() => {
   }
 
   function bestScaleError(value, opt) {
+    if (opt.value === 0) {
+      const tol = Math.max(opt.halfUlp, 1e-9);
+      const diff = Math.abs(value);
+      return diff <= tol ? { diff, rel: diff, scale: 1 } : null;
+    }
     if (opt.pct) {
       const tol = Math.max(opt.halfUlp, Math.abs(opt.value) * 0.003, 1e-9);
       const diff = Math.abs(value - opt.value);

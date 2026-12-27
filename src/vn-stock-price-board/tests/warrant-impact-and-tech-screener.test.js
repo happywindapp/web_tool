@@ -33,6 +33,14 @@ test("QuoteModel + TradingDays: detects official VN exchange holiday and T+2 set
   assert.equal(t2.iso, "2026-05-05");
 });
 
+test("QuoteModel: warrant underlying comes from the code when the feed leaves it empty", () => {
+  const und = r => QuoteModel.quote({ sType: "W", ...r }).cw.underlying;
+  assert.equal(und({ sym: "CACB2515", CWUnderlying: "" }), "ACB");
+  assert.equal(und({ sym: "CACB2515" }), "ACB");
+  assert.equal(und({ sym: "CACB2515", CWUnderlying: "FPT" }), "FPT");
+  assert.equal(und({ sym: "CODD1", CWUnderlying: "" }), "");
+});
+
 test("DerivMath: CW break-even, premium, gearing, moneyness, days left and VN30F basis chart", () => {
   const cw = { sym: "CFPT2601", last: 2.5, ref: 2.4, cw: { underlying: "FPT", issuer: "SSI", strike: 120, ratio: "4:1", lastTrade: "20260615", maturity: "20260619" } };
   const und = { sym: "FPT", last: 128, ref: 126, pct: 1.59 };
