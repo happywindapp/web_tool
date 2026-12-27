@@ -11,7 +11,7 @@ const Board = (() => {
   const GONE = new Set(["hnx", "HNX30"]);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" }, cwHtml = "";
   // Futures / CW / bond tabs add their own columns; the object is reused so the table only rebuilds when options change.
   const viewOpts = () => {
     if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
@@ -159,14 +159,19 @@ const Board = (() => {
     if (!bar) return;
     const onCw = S.tab === "CW" && !MarketTabs.is(S.tab);
     bar.hidden = !onCw;
-    if (!onCw) { bar.innerHTML = ""; return; }
+    if (!onCw) { bar.innerHTML = cwHtml = ""; return; }
+    if (MarketTabs.choosing(bar)) return;
     const all = S.syms.map(s => S.quotes.get(s)).filter(q => q && q.cw);
     const unds = [...new Set(all.map(q => q.cw.underlying).filter(Boolean))].sort();
     const isss = [...new Set(all.map(q => q.cw.issuer).filter(Boolean))].sort();
     const opt = (list, cur, any) => `<option value="">${Dom.esc(any)}</option>` + list.map(v => `<option value="${Dom.esc(v)}"${v === cur ? " selected" : ""}>${Dom.esc(v)}</option>`).join("");
-    bar.innerHTML = `<label class="chk">${Dom.esc(T("CK cơ sở"))} <select data-cwf="und">${opt(unds, cwFilter.und, T("Tất cả"))}</select></label>`
+    const html = `<label class="chk">${Dom.esc(T("CK cơ sở"))} <select data-cwf="und">${opt(unds, cwFilter.und, T("Tất cả"))}</select></label>`
       + `<label class="chk">${Dom.esc(T("Tổ chức PH"))} <select data-cwf="iss">${opt(isss, cwFilter.iss, T("Tất cả"))}</select></label>`
       + ((cwFilter.und || cwFilter.iss) ? `<button data-cwf="reset">${Dom.esc(T("Xoá lọc"))}</button>` : "");
+    if (html === cwHtml) return;
+    const on = bar.contains(document.activeElement) && document.activeElement.dataset.cwf;
+    bar.innerHTML = cwHtml = html;
+    if (on) (bar.querySelector(`[data-cwf="${on}"]`) || bar.querySelector("select")).focus({ preventScroll: true });
   }
 
   function renderSummary(list) {

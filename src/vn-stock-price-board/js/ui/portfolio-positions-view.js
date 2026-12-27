@@ -118,6 +118,23 @@ const Portfolio = (() => {
       + `</div>`;
   }
 
+  // Polls redraw every few seconds: inputs being typed in stay in place, only the texts around them change.
+  function renderInline(el, sym, q) {
+    const html = inlineHtml(sym, q), old = el.querySelector(".pos-in"), inputs = old && old.dataset.sym === sym ? [...old.querySelectorAll("input")] : [];
+    const typing = inputs.some(x => x === document.activeElement || x.value !== x.defaultValue), typed = inputs.map(x => x.value);
+    if (!typing || el.lang !== I18n.lang) {
+      el.innerHTML = html; el.lang = I18n.lang;
+      if (typing) el.querySelectorAll(".pos-in input").forEach((x, i) => { x.value = typed[i]; });
+      return;
+    }
+    const next = document.createElement("div");
+    next.innerHTML = html;
+    el.querySelector(".dsec").replaceWith(next.querySelector(".dsec"));
+    old.querySelector(".pos-in-res")?.remove();
+    old.append(...next.querySelectorAll(".pos-in-res"));
+  }
+  const redrawInline = box => { box?.remove(); Board.renderDetail(); };
+
   const summary = quotes => { const sec = Market.sectors(); return PortfolioMath.summary(held(), quotes, s => sec?.of.get(s)?.[2], { netFee }); };
   function toggleAlloc() { allocMode = allocMode === "sec" ? "sym" : "sec"; Prefs.set("posAlloc", allocMode); renderBanner(Board.state().quotes); }
   function setNetFee(on) { netFee = on; Prefs.set("posNetFee", on); Board.draw(true); }
@@ -147,13 +164,13 @@ const Portfolio = (() => {
       const box = b.closest(".pos-in"), sym = box?.dataset.sym || Board.state().sel;
       const act = b.dataset.posIn;
       if (act === "usePx") { const el = $("posCost"); if (el) el.value = b.dataset.px; return; }
-      if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); return; }
+      if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") { redrawInline(box); Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); } return; }
       if (act === "save") {
         const qty = +$("posQty").value, cost = +$("posCost").value;
         if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0."); return; }
         const code = set(sym, qty, cost);
         if (code === "trades") PortfolioDlg.open({ view: "ledger", sym });
-        if (code) sayFail(code, sym); else Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
+        if (code) sayFail(code, sym); else { redrawInline(box); Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym }); }
       }
     });
     label();
@@ -162,5 +179,5 @@ const Portfolio = (() => {
     else if (st.rejected) Controls.say("warn", "Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected });
   }
 
-  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, priced, noPriceHtml, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
+  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, renderInline, summary, priced, noPriceHtml, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
 })();

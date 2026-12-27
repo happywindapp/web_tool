@@ -55,7 +55,7 @@
   .board tr.drag-over td { box-shadow:inset 0 2px 0 var(--acc); }
 
   @media (max-width: 640px) {
-    .bsum { display:none; }
+    .bsum:not(:has(.bad)) { display:none; }
     .pos-acts { margin-left:0; }
     dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"], dialog.tool-dlg[data-kind="calendar"] { width:100vw; }
   }

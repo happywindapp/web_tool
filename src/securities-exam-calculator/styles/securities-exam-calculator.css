@@ -160,10 +160,19 @@
   .modal-body { padding:12px 14px 18px; overflow:auto; max-height:calc(86vh - 60px); }
   .sheet-sec { margin-bottom:14px; }
   .sheet-sec h3 { margin:0 0 6px; font-size:calc(14px * var(--ui-k, 1)); color:var(--acc); }
-  .sheet-tbl td, .sheet-tbl th { white-space:normal; vertical-align:top; }
+  table.grid.sheet-tbl { table-layout:fixed; width:100%; }
+  table.grid.sheet-tbl th:nth-child(1), table.grid.sheet-tbl td:nth-child(1) { width:24%; }
+  table.grid.sheet-tbl th:nth-child(2), table.grid.sheet-tbl td:nth-child(2) { width:56%; }
+  table.grid.sheet-tbl th:nth-child(3), table.grid.sheet-tbl td:nth-child(3) { width:20%; }
+  table.grid.sheet-tbl td, table.grid.sheet-tbl th { white-space:normal; overflow-wrap:anywhere; word-break:break-word; vertical-align:top; }
+  table.grid.sheet-tbl td.l { color:var(--ink); }
   .sheet-link { background:none; border:none; padding:0; color:var(--acc); font:inherit; font-weight:600; text-align:left; cursor:pointer; }
   .sheet-link:hover { text-decoration:underline; }
-  .mono-cell { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); word-break:break-word; }
+  .mono-cell { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; word-break:break-word; }
+  .formula-line { line-height:1.4; }
+  .formula-line + .formula-line { margin-top:2px; }
+  .formula-notes { font-family:system-ui, -apple-system, sans-serif; font-size:calc(11px * var(--ui-k, 1)); color:var(--muted); margin-top:3px; line-height:1.35; }
+  .formula-notes b { color:var(--ink); font-weight:600; }
   .hist-list { display:grid; gap:6px; }
   .hist-item { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--code); }
   .hist-item:hover { border-color:var(--acc); }
@@ -175,11 +184,24 @@
 
   @media print {
     header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box, .copy-num, .tool-panel:not([open]), .casio-tip:not([open]), .replay-bar { display:none !important; }
-    body, main.app, .work, .pane, .pane > .scroll { display:block !important; height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
+    html, body, main.app, .work, .pane, .pane > .scroll { display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
     body.printing-sheet main.app { display:none !important; }
-    dialog.study-modal { position:static !important; width:100% !important; max-height:none !important; border:none !important; box-shadow:none !important; }
-    .modal-body { max-height:none !important; overflow:visible !important; }
+    dialog.study-modal { display:block !important; position:static !important; inset:auto !important; margin:0 !important; width:100% !important; max-width:none !important; max-height:none !important; height:auto !important; overflow:visible !important; border:none !important; box-shadow:none !important; transform:none !important; }
+    dialog.study-modal::backdrop { display:none !important; }
+    .modal-head { position:static !important; background:#fff !important; color:#000 !important; padding:0 0 6px !important; }
+    .modal-body { max-height:none !important; overflow:visible !important; padding:0 !important; }
     .modal-acts { display:none !important; }
+    .sheet-tbl { table-layout:fixed; width:100%; font-size:10px; }
+    .sheet-tbl th:nth-child(1), .sheet-tbl td:nth-child(1) { width:26%; }
+    .sheet-tbl th:nth-child(2), .sheet-tbl td:nth-child(2) { width:52%; }
+    .sheet-tbl th:nth-child(3), .sheet-tbl td:nth-child(3) { width:22%; }
+    .sheet-tbl td, .sheet-tbl th { white-space:normal !important; overflow-wrap:anywhere; word-break:break-word; padding:3px 4px; color:#000 !important; }
+    .sheet-tbl tr { page-break-inside:avoid; break-inside:avoid; }
+    .mono-cell { font-size:9.5px; color:#000 !important; }
+    .formula-notes { font-size:8.5px; color:#333; }
+    .formula-notes b { color:#000; }
+    .sheet-link { color:#000; font-weight:600; }
+    .sheet-sec h3 { color:#000; break-after:avoid; page-break-after:avoid; }
   }
 
   @media (max-width: 640px) {
@@ -189,5 +211,7 @@
     .form { grid-template-columns:minmax(0, 1fr); gap:2px; }
     .form label { padding-top:8px; font-weight:600; }
     .form input, .form select, .form textarea, table.grid input, table.grid select, .book-opts input { font-size:16px; }
+    table.grid.sheet-tbl { min-width:540px; }
+    .modal-body { overflow-x:auto; }
   }
   @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }

@@ -256,10 +256,19 @@
   .modal-body { padding:12px 14px 18px; overflow:auto; max-height:calc(86vh - 60px); }
   .sheet-sec { margin-bottom:14px; }
   .sheet-sec h3 { margin:0 0 6px; font-size:calc(14px * var(--ui-k, 1)); color:var(--acc); }
-  .sheet-tbl td, .sheet-tbl th { white-space:normal; vertical-align:top; }
+  table.grid.sheet-tbl { table-layout:fixed; width:100%; }
+  table.grid.sheet-tbl th:nth-child(1), table.grid.sheet-tbl td:nth-child(1) { width:24%; }
+  table.grid.sheet-tbl th:nth-child(2), table.grid.sheet-tbl td:nth-child(2) { width:56%; }
+  table.grid.sheet-tbl th:nth-child(3), table.grid.sheet-tbl td:nth-child(3) { width:20%; }
+  table.grid.sheet-tbl td, table.grid.sheet-tbl th { white-space:normal; overflow-wrap:anywhere; word-break:break-word; vertical-align:top; }
+  table.grid.sheet-tbl td.l { color:var(--ink); }
   .sheet-link { background:none; border:none; padding:0; color:var(--acc); font:inherit; font-weight:600; text-align:left; cursor:pointer; }
   .sheet-link:hover { text-decoration:underline; }
-  .mono-cell { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); word-break:break-word; }
+  .mono-cell { font-family:Consolas, "Cascadia Mono", monospace; font-size:calc(12px * var(--ui-k, 1)); overflow-wrap:anywhere; word-break:break-word; }
+  .formula-line { line-height:1.4; }
+  .formula-line + .formula-line { margin-top:2px; }
+  .formula-notes { font-family:system-ui, -apple-system, sans-serif; font-size:calc(11px * var(--ui-k, 1)); color:var(--muted); margin-top:3px; line-height:1.35; }
+  .formula-notes b { color:var(--ink); font-weight:600; }
   .hist-list { display:grid; gap:6px; }
   .hist-item { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--code); }
   .hist-item:hover { border-color:var(--acc); }
@@ -271,11 +280,24 @@
 
   @media print {
     header.top, .toolbar, .pane-switch, footer.status, .chip-host, .pro-handoff, .bar-acts, .fav-btn, .study-quick, .row-acts, .paste-box, .copy-num, .tool-panel:not([open]), .casio-tip:not([open]), .replay-bar { display:none !important; }
-    body, main.app, .work, .pane, .pane > .scroll { display:block !important; height:auto !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
+    html, body, main.app, .work, .pane, .pane > .scroll { display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; background:#fff !important; color:#000 !important; }
     body.printing-sheet main.app { display:none !important; }
-    dialog.study-modal { position:static !important; width:100% !important; max-height:none !important; border:none !important; box-shadow:none !important; }
-    .modal-body { max-height:none !important; overflow:visible !important; }
+    dialog.study-modal { display:block !important; position:static !important; inset:auto !important; margin:0 !important; width:100% !important; max-width:none !important; max-height:none !important; height:auto !important; overflow:visible !important; border:none !important; box-shadow:none !important; transform:none !important; }
+    dialog.study-modal::backdrop { display:none !important; }
+    .modal-head { position:static !important; background:#fff !important; color:#000 !important; padding:0 0 6px !important; }
+    .modal-body { max-height:none !important; overflow:visible !important; padding:0 !important; }
     .modal-acts { display:none !important; }
+    .sheet-tbl { table-layout:fixed; width:100%; font-size:10px; }
+    .sheet-tbl th:nth-child(1), .sheet-tbl td:nth-child(1) { width:26%; }
+    .sheet-tbl th:nth-child(2), .sheet-tbl td:nth-child(2) { width:52%; }
+    .sheet-tbl th:nth-child(3), .sheet-tbl td:nth-child(3) { width:22%; }
+    .sheet-tbl td, .sheet-tbl th { white-space:normal !important; overflow-wrap:anywhere; word-break:break-word; padding:3px 4px; color:#000 !important; }
+    .sheet-tbl tr { page-break-inside:avoid; break-inside:avoid; }
+    .mono-cell { font-size:9.5px; color:#000 !important; }
+    .formula-notes { font-size:8.5px; color:#333; }
+    .formula-notes b { color:#000; }
+    .sheet-link { color:#000; font-weight:600; }
+    .sheet-sec h3 { color:#000; break-after:avoid; page-break-after:avoid; }
   }
 
   @media (max-width: 640px) {
@@ -285,6 +307,8 @@
     .form { grid-template-columns:minmax(0, 1fr); gap:2px; }
     .form label { padding-top:8px; font-weight:600; }
     .form input, .form select, .form textarea, table.grid input, table.grid select, .book-opts input { font-size:16px; }
+    table.grid.sheet-tbl { min-width:540px; }
+    .modal-body { overflow-x:auto; }
   }
   @media (max-height: 500px) and (pointer: coarse) { main.app, main.app > .work { flex:none; } }
   .pane-switch, .more-toggle { display:none; }
@@ -2782,6 +2806,587 @@ I18n.add({
   "KRX — Khoảng giá trống (Ví dụ 1 HOSE)": "KRX — Price gap (HOSE Example 1)",
   "KRX — LO mua trần nhập trước ATO": "KRX — Ceiling LO buy entered before ATO",
   "KRX — Phần dư MTL đổi thành LO ± 1 bước": "KRX — MTL remainder becomes LO ± 1 tick",
+});
+// English translations for Phase 03 — FormulaSheet formulas and symbol notes (184 specs).
+I18n.add({
+  // advise
+  "PP = (t − 1) + |Cum_{t−1}| / CF_t  (lần vượt ≥ 0 cuối);  DPP dùng PV(CF)": "PP = (t − 1) + |Cum_{t−1}| / CF_t  (last crossing ≥ 0);  DPP uses PV(CF)",
+  "dòng tiền cộng dồn": "cumulative cash flow",
+  "tỷ lệ chiết khấu": "discount rate",
+  "r* = IRR(A − B);  Loại trừ nhau: chọn NPV lớn hơn (≥ 0)": "r* = IRR(A − B);  Mutually exclusive: pick higher NPV (≥ 0)",
+  "tỷ lệ chiết khấu MARR": "MARR discount rate",
+  "điểm giao Fisher": "Fisher crossover rate",
+  "DT_hv = FC / (1 − VC / Rev);  Mức HĐ_hv = DT_hv / Rev": "BE_Rev = FC / (1 − VC / Rev);  BE_ratio = BE_Rev / Rev",
+  "định phí": "fixed cost",
+  "biến phí": "variable cost",
+  "VCSH = tổng vốn − nợ D": "equity = total capital − debt D",
+  "lãi suất vay": "borrowing rate",
+  "thuế suất TNDN": "corporate tax rate",
+  "EBIT / tổng vốn": "EBIT / total capital",
+  "V_L = V_U + t × D;  PV(lá chắn thuế) = t × D": "V_L = V_U + t × D;  PV(tax shield) = t × D",
+  "giá trị DN có vay nợ": "levered firm value",
+  "giá trị DN không vay nợ": "unlevered firm value",
+  "nợ vay vĩnh viễn": "perpetual debt",
+  "số CP phương án 1": "shares in plan 1",
+  "số CP phương án 2": "shares in plan 2",
+  "lãi vay phương án 1": "interest in plan 1",
+  "lãi vay phương án 2": "interest in plan 2",
+  "vốn nhà nước theo sổ kế toán": "book state capital",
+  "LNST 3 năm liền kề": "net income for prior 3 years",
+  "VCSH 3 năm tương ứng": "equity for corresponding 3 years",
+  "nhu cầu cả kỳ": "total period demand",
+  "chi phí mỗi lần đặt / chuyển đổi": "cost per order / conversion",
+  "chi phí lưu kho đơn vị": "unit holding cost",
+  "lãi suất cơ hội": "opportunity interest rate",
+  "giới hạn dưới": "lower bound",
+  "số ngày trong năm": "days in year",
+  "vòng quay hàng tồn kho": "inventory turnover",
+  "ngày được chiết khấu": "discount period (days)",
+  "thời hạn thanh toán": "credit period (net days)",
+  "Tiền: Cash = Cost;  Cổ phiếu: Cash = 0;  Tỷ lệ: k = own;  Toàn bộ: k = 1": "Cash: Cash = Cost;  Stock: Cash = 0;  Prop.: k = own;  Full: k = 1",
+  "tài sản bên mua": "acquirer assets",
+  "tài sản bên bị mua (GTHL)": "target assets (fair value)",
+  "giá phí mua": "purchase cost",
+  "tỷ lệ sở hữu": "ownership share",
+  "lợi thế thương mại": "goodwill",
+  "TCPH nhận = N × P_u": "Issuer proceeds = N × P_u",
+  "số CP cam kết mua": "underwritten shares",
+  "giá mua của TCPH": "purchase price from issuer",
+  "giá chào bán": "offering price",
+  "số CP bán tại P_o": "shares sold at P_o",
+  "giá bán phần còn lại": "sale price of remaining shares",
+  "Min–max (huỷ): sold < Floor ⇒ Issued = 0;  All-or-none: sold < N ⇒ Issued = 0": "Min–max (cancel): sold < Floor ⇒ Issued = 0;  All-or-none: sold < N ⇒ Issued = 0",
+  "Best efforts: Issued = sold;  TCPH nhận = Issued × P × (1 − fee)": "Best efforts: Issued = sold;  Issuer proceeds = Issued × P × (1 − fee)",
+  "số CP chào bán (lượng trần)": "offered shares (ceiling)",
+  "lượng sàn": "floor quantity",
+  "số CP đăng ký mua": "subscribed shares",
+  "CP tổ chức BLPH phải mua": "shares underwriter must buy",
+  "CP phát hành thành công": "successfully issued shares",
+  "Chính: m = 1;  Thành viên: m = 0": "Lead: m = 1;  Member: m = 0",
+  "tổng CP toàn đợt": "total offering shares",
+  "CP cam kết bảo lãnh": "underwriting commitment shares",
+  "CP tự bán được": "shares sold directly",
+  // bond
+  "mệnh giá": "par value",
+  "lãi suất coupon năm": "annual coupon rate",
+  "lợi suất năm": "annual yield",
+  "số lần trả lãi/năm": "coupon payments per year",
+  "coupon mỗi kỳ": "coupon per period",
+  "lợi suất mỗi kỳ": "yield per period",
+  "coupon năm": "annual coupon",
+  "giá trái phiếu": "bond price",
+  "số năm": "years",
+  "giá mua lại": "call / repurchase price",
+  "số kỳ đến khi mua lại": "periods until call",
+  "giá yết theo % mệnh giá": "quoted price (% of par)",
+  "Giá: P = M / (1 + y / m)^n": "Price: P = M / (1 + y / m)^n",
+  "Lợi suất: r = (M / P)^(1 / n) − 1;  y = r × m": "Yield: r = (M / P)^(1 / n) − 1;  y = r × m",
+  "số lần ghép lãi/năm": "compounding periods per year",
+  "số năm × m": "years × m",
+  "phần nguyên (% mệnh giá)": "whole part (% of par)",
+  "số phần 1/32": "32nds part",
+  "lãi suất tham chiếu năm": "annual reference rate",
+  "biên độ năm": "annual spread",
+  "số kỳ/năm": "periods per year",
+  "tỷ lệ chuyển đổi": "conversion ratio",
+  "giá chuyển đổi": "conversion price",
+  "thị giá CP": "stock market price",
+  "giá trị chuyển đổi": "conversion value",
+  "Giá bẩn = Giá sạch + AI  (Actual/Actual hoặc 30/360)": "Dirty price = Clean price + AI  (Actual/Actual or 30/360)",
+  "số ngày từ kỳ trả trước đến thanh toán": "days from last coupon to settlement",
+  "số ngày cả kỳ coupon": "total days in coupon period",
+  "hiện giá dòng tiền kỳ t": "PV of period-t cash flow",
+  "độ lồi (convexity)": "convexity",
+  "thay đổi lợi suất (điểm cơ bản)": "yield change (basis points)",
+  "độ lồi (nếu có)": "convexity (if given)",
+  "tỷ trọng giá trị thị trường TP i": "market-value weight of bond i",
+  "lãi suất tái đầu tư năm": "annual reinvestment rate",
+  "lãi trên lãi": "interest on interest",
+  "giá bán (hoặc M khi đáo hạn)": "sale price (or M at maturity)",
+  "lãi suất giao ngay kỳ hạn t năm": "t-year spot rate",
+  "coupon (+ mệnh giá ở kỳ cuối)": "coupon (+ par at final period)",
+  "lãi suất cơ bản": "base rate",
+  "các mức bù rủi ro": "risk premiums",
+  "kỳ đầu tư / thời hạn nghĩa vụ": "investment horizon / liability duration",
+  "Phòng vệ (DGAP = 0): D_A* = D_L × (L / A)": "Immunized (DGAP = 0): D_A* = D_L × (L / A)",
+  "tổng tài sản": "total assets",
+  "nợ phải trả": "total liabilities",
+  "duration nợ": "liability duration",
+  "giá HĐTL (% mệnh giá)": "futures quote (% of par)",
+  "duration TP rẻ nhất để giao": "CTD bond duration",
+  // equity
+  "tổng TS": "total assets",
+  "nợ ngắn hạn": "current liabilities",
+  "nợ dài hạn": "long-term debt",
+  "CP ưu đãi": "preferred stock",
+  "số CP": "number of shares",
+  "cổ phiếu quỹ": "treasury shares",
+  "cổ tức ưu đãi": "preferred dividends",
+  "tổng cổ tức": "total dividends",
+  "Vốn điều lệ = S × Par = không đổi": "Charter capital = S × Par = unchanged",
+  "tỷ lệ tách a:b": "split ratio a:b",
+  "số CP mới tương ứng": "corresponding new shares",
+  "Trước = h / n;  Sau = (h + got) / (n + add)": "Before = h / n;  After = (h + got) / (n + add)",
+  "CP nắm giữ": "shares held",
+  "CP lưu hành": "shares outstanding",
+  "CP mới nhận/mua": "new shares received/bought",
+  "CP phát hành thêm": "new shares issued",
+  "tài sản ngắn hạn": "current assets",
+  "CK ngắn hạn": "short-term marketable securities",
+  "phải thu": "accounts receivable",
+  "biên LN ròng": "net profit margin",
+  "vòng quay tổng TS": "total asset turnover",
+  "tổng TS / VCSH": "total assets / equity",
+  "tỷ lệ chi trả cổ tức": "dividend payout ratio",
+  "tăng trưởng EPS & cổ tức": "EPS & dividend growth",
+  "beta hồi quy lịch sử": "historical regression beta",
+  "tỷ trọng giá trị lĩnh vực i": "value weight of segment i",
+  "beta ngành lĩnh vực i": "industry beta of segment i",
+  "số CP lưu hành": "shares outstanding",
+  "tỷ lệ EBITDA": "EBITDA margin",
+  "khấu hao / CP": "depreciation per share",
+  "lãi vay / CP": "interest per share",
+  "Tỷ suất LN bình quân = ΣPr_i / ΣCap_i": "Avg. return on capital = ΣPr_i / ΣCap_i",
+  "tài sản ròng": "net assets",
+  "giá trị lợi thế": "goodwill value",
+  "số CP đăng ký": "registered shares",
+  "LN năm i": "profit in year i",
+  "vốn năm i": "capital in year i",
+  "cổ tức vừa trả": "trailing dividend",
+  "cổ tức năm tới": "next-year dividend",
+  "tỷ suất sinh lời yêu cầu": "required rate of return",
+  "lãi suất phi rủi ro": "risk-free rate",
+  "lợi suất thị trường": "market return",
+  "tăng trưởng giai đoạn đầu": "initial-stage growth",
+  "tăng trưởng ổn định": "stable growth",
+  "số năm giai đoạn đầu": "years in initial stage",
+  "cổ tức năm t": "dividend in year t",
+  "tăng trưởng đều sau năm n": "constant growth after year n",
+  "cổ tức đầu tiên trả cuối năm t": "first dividend paid end of year t",
+  "năm trả cổ tức đầu tiên": "year of first dividend",
+  "cổ tức cố định mỗi năm": "fixed annual dividend",
+  "giá thị trường hiện tại": "current market price",
+  "tỷ lệ giữ lại": "retention ratio",
+  "vốn chủ sở hữu": "shareholders' equity",
+  "giá thị trường": "market price",
+  "tăng trưởng EPS tính theo số %": "EPS growth (in % points)",
+  "khấu hao": "depreciation",
+  "tăng vốn lưu động": "increase in working capital",
+  "vay mới": "new borrowing",
+  "trả gốc": "debt repayment",
+  "nợ vay": "debt",
+  "chi phí VCSH": "cost of equity",
+  "thuế TNDN": "corporate tax",
+  "lợi nhuận sau thuế": "net income",
+  "VCSH đầu kỳ": "beginning equity",
+  "vốn hoá": "market capitalization",
+  // fsa
+  "hệ số thanh toán hiện hành": "current ratio",
+  "hệ số thanh toán nhanh": "quick ratio",
+  "vòng quay HTK (DT/HTK)": "inventory turnover (Sales/Inv)",
+  "nợ / tổng tài sản": "debt / total assets",
+  "nợ / vốn chủ sở hữu": "debt / equity",
+  "tổng tài sản / VCSH": "total assets / equity",
+  "vòng quay tổng tài sản": "total asset turnover",
+  "CP đầu năm": "beginning shares",
+  "CP thưởng / cổ tức CP": "bonus / stock-dividend shares",
+  "CP phát hành thêm (+ / −)": "new shares issued (+ / −)",
+  "số tháng lưu hành": "months outstanding",
+  "tỷ lệ tách / cổ tức CP / thưởng": "split / stock-dividend / bonus ratio",
+  "tỷ lệ quyền mua": "rights issue ratio",
+  "giá phát hành quyền mua": "rights subscription price",
+  "vốn chủ sở hữu cuối kỳ": "ending equity",
+  "cổ phiếu ưu đãi": "preferred stock",
+  "số CP lưu hành cuối kỳ": "ending shares outstanding",
+  "chi phí lãi vay": "interest expense",
+  "doanh thu thuần": "net sales",
+  "tổng tài sản (bình quân)": "total assets (average)",
+  "VCSH (bình quân)": "equity (average)",
+  "giá vốn hàng bán": "cost of goods sold",
+  "hàng tồn kho": "inventory",
+  "Đòn bẩy kép = IB × Lev": "Combined leverage = IB × Lev",
+  "doanh thu / tổng tài sản": "sales / total assets",
+  "Mã 08 = EBT + Dep + Prov − InvGain + IntExp": "Code 08 = EBT + Dep + Prov − InvGain + IntExp",
+  "Mã 20 = Mã 08 − ΔAR − ΔInv + ΔAP − ΔPre − IntPaid − TaxPaid": "Code 20 = Code 08 − ΔAR − ΔInv + ΔAP − ΔPre − IntPaid − TaxPaid",
+  "dự phòng": "provisions",
+  "lãi hoạt động đầu tư": "investment income",
+  "tăng chi phí trả trước": "increase in prepaid expenses",
+  "LTTM = Cost − own × Fair;  Phân bổ / năm = LTTM / life  (LTTM > 0)": "GW = Cost − own × Fair;  Amort / yr = GW / life  (GW > 0)",
+  "Còn lại = LTTM − (LTTM / life) × used": "Remaining = GW − (GW / life) × used",
+  "giá phí hợp nhất": "acquisition cost",
+  "tài sản thuần hợp lý": "fair value of net assets",
+  "số năm phân bổ (≤ 10)": "amortization years (≤ 10)",
+  "nhân tố j kỳ gốc": "base-period factor j",
+  "nhân tố i kỳ phân tích": "analysis-period factor i",
+  "Tìm nhân tố X: X = g / tích các nhân tố còn lại": "Solve factor X: X = g / product of other factors",
+  "tỷ lệ giữ lại (1 − cổ tức)": "retention ratio (1 − payout)",
+  "Còn công suất: A* = CA;  Hết công suất: A* = CA + FA": "Spare cap.: A* = CA;  Full cap.: A* = CA + FA",
+  "doanh thu gốc": "base sales",
+  "doanh thu mới": "projected sales",
+  "nợ chu kỳ": "spontaneous liabilities",
+  "biên LNST": "net profit margin",
+  "vốn còn thiếu": "financing shortfall",
+  "tỷ lệ tài trợ bằng vay": "debt-financed share",
+  "lãi suất vay năm": "annual borrowing rate",
+  // issue
+  "Hợp lệ: p_i ≥ P_start và (p_i − P_start) ⋮ step;  xét giá từ cao xuống": "Valid: p_i ≥ P_start and (p_i − P_start) divisible by step;  fill high→low",
+  "giá khởi điểm": "starting price",
+  "bước giá": "price step / tick",
+  "khối lượng trúng của NĐT i": "allocated qty of investor i",
+  "giá đặt của NĐT i": "bid price of investor i",
+  "Q_comp = Q_total × (1 − nc);  xét lãi suất từ thấp lên": "Q_comp = Q_total × (1 − nc);  fill yields low→high",
+  "Thống nhất: r_win = r_max;  Đa lãi suất: r_avg = Σ(q_i × r_i) / Σq_i": "Uniform: r_win = r_max;  Multi-rate: r_avg = Σ(q_i × r_i) / Σq_i",
+  "khối lượng gọi thầu": "total auction size",
+  "tỷ lệ không cạnh tranh": "non-competitive share",
+  "khối lượng cạnh tranh": "competitive size",
+  "Chiết khấu (+) / Thặng dư (−) = |MP − NAV/CCQ| / (NAV/CCQ)": "Discount (+) / Premium (−) = |MP − NAV/unit| / (NAV/unit)",
+  "tổng tài sản quỹ": "total fund assets",
+  "tổng nợ phải trả": "total liabilities",
+  "số chứng chỉ quỹ lưu hành": "fund units outstanding",
+  "giá thị trường CCQ": "market price per unit",
+  "tiền mặt": "cash",
+  "số lượng mã i": "shares of security i",
+  "thị giá mã i": "market price of security i",
+  "số chứng chỉ quỹ": "fund units",
+  "tổng chi phí hoạt động": "total operating expenses",
+  "tổng tài sản quản lý": "assets under management",
+  "Vốn hoá: I = (Σq_i × P1_i) / (Σq_i × P0_i) × Base": "Value-wt: I = (Σq_i × P1_i) / (Σq_i × P0_i) × Base",
+  "Giản đơn: I_pw = (ΣP1_i / ΣP0_i) × Base": "Price-wt: I_pw = (ΣP1_i / ΣP0_i) × Base",
+  "số CP niêm yết mã i": "listed shares of stock i",
+  "giá kỳ gốc mã i": "base-period price of stock i",
+  "giá kỳ tính mã i": "current price of stock i",
+  "chỉ số ngày gốc": "base index value",
+  "chỉ số Laspeyres": "Laspeyres index",
+  "chỉ số Paasche": "Paasche index",
+  "chỉ số Fisher": "Fisher index",
+  "khối lượng kỳ gốc": "base-period quantity",
+  "khối lượng kỳ báo cáo": "current-period quantity",
+  "tổng giá trị thị trường rổ hiện tại": "current basket market cap",
+  "số chia hiện tại": "current divisor",
+  "giá trị thị trường thêm (+) / bớt (−)": "market cap added (+) / removed (−)",
+  "CK ròng (+ nhận, − giao)": "net securities (+ receive, − deliver)",
+  "tiền ròng (+ trả, − nhận)": "net cash (+ pay, − receive)",
+  // law
+  "Cơ sở: V_min = Σ vốn nghiệp vụ (MG 25, TD 50, BLPH 165, TV 10 tỷ);  NV ≥ 3 × k": "Cash mkt: V_min = Σ capital (Brok 25, Prop 50, UW 165, Adv 10B);  Staff ≥ 3 × k",
+  "Phái sinh: NV ≥ 5 × k (MG, TD, TV; không có BLPH);  V_bs = max(0, V_min − V_cur)": "Deriv.: Staff ≥ 5 × k (Brok, Prop, Adv; no UW);  V_add = max(0, V_min − V_cur)",
+  "số nghiệp vụ đăng ký": "registered business lines",
+  "nhân viên có CCHN tối thiểu": "min licensed staff",
+  "vốn điều lệ hiện có": "current charter capital",
+  "vốn phải bổ sung": "additional capital required",
+  "1 TCPH ≤ 20% × TA;  Nhóm liên quan ≤ 30% × TA": "1 issuer ≤ 20% × TA;  Related group ≤ 30% × TA",
+  "Tổng đầu tư lớn ≤ 40% × TA;  BĐS (quỹ đóng) ≤ 10% × TA": "Total large investments ≤ 40% × TA;  Real estate (closed-end) ≤ 10% × TA",
+  "tổng giá trị tài sản của quỹ": "total fund assets",
+  "tổ chức phát hành": "issuer",
+  "CAR < 120% ⇒ KSĐB (hằng ngày);  120% ≤ CAR < 150% ⇒ KS (hằng tuần)": "CAR < 120% ⇒ SC (daily);  120% ≤ CAR < 150% ⇒ KS (weekly)",
+  "150% ≤ CAR < 180% ⇒ CB (02 lần/tháng);  CAR ≥ 180%: bình thường": "150% ≤ CAR < 180% ⇒ CB (2×/month);  CAR ≥ 180%: normal",
+  "Thành viên bù trừ PS: CAR ≥ 260% (12 tháng liên tục)": "Clearing member (PS): CAR ≥ 260% (12 consecutive months)",
+  "KSĐB": "SC",
+  "ĐKCC": "RD",
+  "tỷ lệ vốn khả dụng": "capital adequacy ratio",
+  "kiểm soát đặc biệt": "special control",
+  "kiểm soát": "control",
+  "cảnh báo": "warning",
+  "phái sinh": "derivatives",
+  "vốn khả dụng": "available capital",
+  "rủi ro thị trường": "market risk",
+  "rủi ro thanh toán": "settlement risk",
+  "rủi ro hoạt động": "operational risk",
+  "chi phí duy trì hoạt động 12 tháng liền kề": "12-month operating expenses",
+  "vốn điều lệ tối thiểu các nghiệp vụ": "min charter capital for business lines",
+  "D_max = 5 × E;  Vay thêm ≤ max(0, D_max − D_eff)": "D_max = 5 × E;  Extra debt ≤ max(0, D_max − D_eff)",
+  "tổng nợ hiện tại": "current total debt",
+  "tiền gửi KH, quỹ KTPL, dự phòng": "client deposits, welfare fund, provisions",
+  "giá trị giao dịch tháng i": "trading value in month i",
+  "vốn đầu tư đầu tháng i + 1": "invested capital at start of month i + 1",
+  "số tháng quan sát": "observed months",
+  "Lương cố định: V = Sal / (Days × Calls)": "Fixed salary: V = Sal / (Days × Calls)",
+  "Hoa hồng: V = Fee / (CPP × PPA)": "Commission: V = Fee / (CPP × PPA)",
+  "lương cố định năm": "annual fixed salary",
+  "số ngày làm việc năm": "working days per year",
+  "số cuộc gọi mỗi ngày": "calls per day",
+  "hoa hồng 1 tài khoản mới": "commission per new account",
+  "số cuộc gọi có 1 KH tiềm năng": "calls per prospect",
+  "số KH tiềm năng ra 1 tài khoản": "prospects per account",
+  "NY ≤ 20% × S;  Chưa NY ≤ 15% × S;  TNHH ≤ 10% × S;  CTCK khác < 5% × S": "Listed ≤ 20% × S;  Unlisted ≤ 15% × S;  LLC ≤ 10% × S;  Other firm < 5% × S",
+  "Theo VCSH: 1 TC ≤ 15% × E;  Tổng ≤ 70% × E;  Chưa NY/TNHH/DA ≤ 20% × E": "By equity: 1 org ≤ 15% × E;  Total ≤ 70% × E;  Unlisted/LLC/proj ≤ 20% × E",
+  "quy mô tổ chức nhận đầu tư": "investee size",
+  "vốn chủ sở hữu CTCK": "brokerage equity",
+  "Hiện hành: UW_max = max(0, min(E, 15 × (CA − CL)))": "Current: UW_max = max(0, min(E, 15 × (CA − CL)))",
+  "QĐ 27/2007: UW_max = 50% × (E + E_other)": "Dec. 27/2007: UW_max = 50% × (E + E_other)",
+  "VCSH các thành viên khác trong tổ hợp": "equity of other syndicate members",
+  // margin core
+  "thị giá CK": "market value of securities",
+  "dư nợ vay": "margin loan balance",
+  "tài sản thực có": "account equity",
+  "ký quỹ ban đầu": "initial margin",
+  "ký quỹ duy trì": "maintenance margin",
+  "Nộp tiền: x = MM × MV − E;  Bán CK: y = MV − E / MM": "Add cash: x = MM × MV − E;  Sell stock: y = MV − E / MM",
+  "E = MV − D;  R = E / MV  (call khi R < MM)": "E = MV − D;  R = E / MV  (call if R < MM)",
+  "D' = D − C;  E = Q × P − D'  (call khi E / (Q × P) < MM)": "D' = D − C;  E = Q × P − D'  (call if E / (Q × P) < MM)",
+  "dư nợ": "debt balance",
+  "tỷ lệ duy trì": "maintenance ratio",
+  "tỷ lệ ký quỹ ban đầu": "initial margin ratio",
+  "sức mua": "buying power",
+  "tiền + tiền bán chờ về": "cash + pending sale proceeds",
+  "giá trị CK được ký quỹ": "marginable securities value",
+  "dư nợ ký quỹ": "debit balance",
+  "giá bán khống": "short sale price",
+  "cổ tức phải trả / CP": "dividend owed per share",
+  "phí / lãi vay CK": "borrow fee / interest",
+  "tiền nộp trước khi bán": "cash deposited before selling",
+  "dư nợ cũ": "prior loan balance",
+  "giá trị CK phải bán": "value of shares to sell",
+  "số dư có": "credit balance",
+  "tỷ lệ bảo chứng": "initial margin ratio (short)",
+  "giá trị mua": "purchase value",
+  "TS thực có tối thiểu": "minimum equity required",
+  "Mua: P/L = (F1 − F0) × mult × N;  Bán: P/L = (F0 − F1) × mult × N": "Long: P/L = (F1 − F0) × mult × N;  Short: P/L = (F0 − F1) × mult × N",
+  "hệ số nhân": "multiplier",
+  "số hợp đồng": "number of contracts",
+  "Mua: P/L = (IV − Prem) × Q;  Bán: P/L = (Prem − IV) × Q": "Long: P/L = (IV − Prem) × Q;  Short: P/L = (Prem − IV) × Q",
+  "giá trị nội tại": "intrinsic value",
+  "điểm hoà vốn": "break-even price",
+  "phí quyền chọn / CP": "option premium per share",
+  "Ngang giá: c + PV(K) = p + S": "Parity: c + PV(K) = p + S",
+  "giá trị thời gian": "time value",
+  "phí quyền chọn": "option premium",
+  "tỷ lệ chuyển đổi (n CW : 1 CP)": "conversion ratio (n CW : 1 share)",
+  "giá chứng quyền": "warrant price",
+  "đòn bẩy": "leverage",
+  "Giá lần 2: A2 = A1 + A1 × r × (days / basis)": "Leg 2: A2 = A1 + A1 × r × (days / basis)",
+  "Lãi suất: r = [(A2 − A1) / A1] × (basis / days)": "Rate: r = [(A2 − A1) / A1] × (basis / days)",
+  "Giá lần 1: A1 = P_gross × (1 − hc)": "Leg 1: A1 = P_gross × (1 − hc)",
+  "tỷ lệ chiết giảm (haircut)": "haircut rate",
+  "số ngày quy ước/năm": "day-count basis",
+  "từ ngày": "start date",
+  "đến ngày": "end date",
+  "giá giao ngay": "spot price",
+  "chi phí lưu kho đáo hạn": "storage cost at maturity",
+  "thu nhập nắm giữ": "holding income",
+  "Rủi ro còn lại = σ_ΔS × √(1 − ρ²)": "Residual risk = σ_ΔS × √(1 − ρ²)",
+  "tương quan(ΔS, ΔF)": "corr(ΔS, ΔF)",
+  "khối lượng cần phòng ngừa": "quantity to hedge",
+  "quy mô 1 HĐ": "contract size",
+  "N = (β* − β) × V / (F × k)  (N > 0 ⇒ mua;  N < 0 ⇒ bán)": "N = (β* − β) × V / (F × k)  (N > 0 ⇒ long;  N < 0 ⇒ short)",
+  "beta mục tiêu": "target beta",
+  "giá trị danh mục": "portfolio value",
+  "giá HĐTL": "futures price",
+  "chỉ số hiện tại": "current index",
+  "cổ tức DM": "portfolio dividend yield",
+  "cổ tức chỉ số": "index dividend yield",
+  // margin ps
+  "Bal < MM_tot ⇒ nộp bổ sung (IM_tot − Bal) để về IM_tot": "Bal < MM_tot ⇒ deposit (IM_tot − Bal) back to IM_tot",
+  "ký quỹ ban đầu/HĐ": "initial margin/contract",
+  "duy trì/HĐ": "maint. margin/contract",
+  "số HĐ": "contracts",
+  "ký quỹ yêu cầu": "required margin",
+  "TS ký quỹ hợp lệ": "eligible collateral",
+  "tỷ lệ mục tiêu": "target ratio",
+  "Thứ tự: Ký quỹ TV ⇒ QBT TV ⇒ QBT TV khác ⇒ Quỹ dự phòng CCP ⇒ Vốn CCP": "Order: Member margin ⇒ Member CF ⇒ Other CF ⇒ CCP reserve ⇒ CCP capital",
+  "Còn thiếu_i = max(0, Còn thiếu_{i−1} − Quỹ_i)": "Shortfall_i = max(0, Shortfall_{i−1} − Layer_i)",
+  "thành viên mất khả năng thanh toán": "defaulting clearing member",
+  "quỹ bù trừ": "clearing fund",
+  "ΔOI = (b_open + s_open − 1) × Q  (1 = mở, 0 = đóng)": "ΔOI = (b_open + s_open − 1) × Q  (1 = open, 0 = close)",
+  "Vol = ΣQ  (mỗi cặp khớp đếm 1 lần)": "Vol = ΣQ  (counted once per matched pair)",
+  "bên mua mở mới (0/1)": "buyer opening (0/1)",
+  "bên bán mở mới (0/1)": "seller opening (0/1)",
+  "V_t(0, T) = S_t − F(0, T) / (1 + r)^(T − t)  (bên bán = −V_t)": "V_t(0, T) = S_t − F(0, T) / (1 + r)^(T − t)  (short = −V_t)",
+  "giá giao ngay tại t": "spot price at t",
+  "giá kỳ hạn đã ký": "contracted forward price",
+  "Rời rạc: f = (S0 + U − I) × (1 + r − q)^T": "Discrete: f = (S0 + U − I) × (1 + r − q)^T",
+  "Liên tục: f = (S0 + U − I) × e^((r − q) × T);  Basis = S0 − f": "Continuous: f = (S0 + U − I) × e^((r − q) × T);  Basis = S0 − f",
+  "PV chi phí lưu kho": "PV of storage costs",
+  "PV cổ tức/thu nhập": "PV of dividends/income",
+  "lợi suất cổ tức": "dividend yield",
+  "Rời rạc: f = S0 × (1 + r_d)^T / (1 + r_f)^T": "Discrete: f = S0 × (1 + r_d)^T / (1 + r_f)^T",
+  "Liên tục: f = S0 × e^((r_d − r_f) × T)": "Continuous: f = S0 × e^((r_d − r_f) × T)",
+  "tỷ giá giao ngay (nội/ngoại)": "spot FX rate (dom/for)",
+  "LS nội tệ/kỳ": "domestic rate/period",
+  "LS ngoại tệ/kỳ": "foreign rate/period",
+  "giá giao ngay TP": "bond spot price",
+  "coupon trước T": "coupons before T",
+  "hệ số chuyển đổi": "conversion factor",
+  "1 kỳ: f = e^(−r×t) × [π·f_u + (1 − π)·f_d]": "1-step: f = e^(−r×t) × [π·f_u + (1 − π)·f_d]",
+  "2 kỳ: f = e^(−2r×t) × [π²·f_uu + 2π(1 − π)·f_ud + (1 − π)²·f_dd]": "2-step: f = e^(−2r×t) × [π²·f_uu + 2π(1 − π)·f_ud + (1 − π)²·f_dd]",
+  "xác suất trung lập rủi ro": "risk-neutral probability",
+  "độ dài 1 kỳ (năm)": "step length (years)",
+  "phân phối chuẩn tích luỹ tại d1": "standard normal CDF at d1",
+  "hiện giá cổ tức rời rạc": "PV of discrete dividends",
+  "P_fair = C + PV(K) + PV(D) − S0  (gộp liên tục)": "P_fair = C + PV(K) + PV(D) − S0  (cont. compounding)",
+  "giá CP khi đáo hạn": "stock price at expiry",
+  "phí quyền chọn K1": "K1 option premium",
+  "phí quyền chọn thứ 2": "2nd option premium",
+  "LS dài hạn": "long-term rate",
+  "số ngày dài": "long period (days)",
+  "LS ngắn hạn": "short-term rate",
+  "số ngày ngắn": "short period (days)",
+  "cơ số năm": "year basis",
+  "LS tham chiếu": "reference rate",
+  "LS thoả thuận": "agreed FRA rate",
+  "giá trị danh nghĩa": "notional amount",
+  "LS thị trường": "market rate",
+  "LS thực hiện": "strike rate",
+  "vốn gốc danh nghĩa": "notional principal",
+  "số ngày kỳ": "period days",
+  // price
+  "Trần = floor_tick(TC × (1 + b));  Sàn = ceil_tick(TC × (1 − b))": "Ceiling = floor_tick(Ref × (1 + b));  Floor = ceil_tick(Ref × (1 − b))",
+  "HOSE: b = ±7% (đầu: ±20%), bước 10/50/100;  HNX ±10%/30%, UPCoM ±15%/40% (100)": "HOSE: b = ±7% (1st day: ±20%), tick 10/50/100;  HNX ±10%/30%, UPCoM ±15%/40% (100)",
+  "biên độ dao động": "price limit band",
+  "làm tròn xuống theo bước giá": "round down to tick",
+  "làm tròn lên theo bước giá": "round up to tick",
+  "Quyền / CP mới = P_adj − P_R;  Quyền / CP cũ = (P_adj − P_R) × r": "Right / new share = P_adj − P_R;  Right / old share = (P_adj − P_R) × r",
+  "giá đóng cửa phiên trước": "prior closing price",
+  "cổ tức tiền mặt mỗi CP": "cash dividend per share",
+  "tỷ lệ cổ tức CP + thưởng (mới / cũ)": "stock div + bonus ratio (new / old)",
+  "tỷ lệ quyền mua (mới / cũ)": "rights ratio (new / old)",
+  "Ngày giao dịch T: Thanh toán = T + n ngày làm việc": "Trade date T: Settlement = T + n business days",
+  "Ngày ĐKCC: Mua cuối hưởng quyền = ĐKCC − n;  GDKHQ = ngày kế tiếp": "Record date RD: Last cum-date = RD − n;  Ex-date = next business day",
+  "chu kỳ thanh toán (bỏ T7, CN, lễ)": "settlement cycle (excl. Sat, Sun, holidays)",
+  "ngày đăng ký cuối cùng": "record date",
+  "CP thưởng = ⌊Q × sb / sa⌋;  CP quyền mua = ⌊Q × rb / ra⌋;  Tiền = CP × P_R": "Bonus = ⌊Q × sb / sa⌋;  Rights shares = ⌊Q × rb / ra⌋;  Cash = shares × P_R",
+  "số CP sở hữu tại ngày ĐKCC": "shares held on record date",
+  "tỷ lệ cổ tức tiền (% mệnh giá)": "cash dividend rate (% par)",
+  "thuế suất TNCN cổ tức": "dividend PIT rate",
+  "số CP sở hữu để nhận sb CP thưởng": "shares held per sb bonus shares",
+  "số quyền để mua rb CP mới": "rights needed per rb new shares",
+  // risk capm / perf
+  "α = E_pred − E(R_i)  (α > 0 ⇒ định giá thấp)": "α = E_pred − E(R_i)  (α > 0 ⇒ undervalued)",
+  "lợi suất dự báo": "forecasted return",
+  "giá hiện tại": "current price",
+  "cổ tức cuối kỳ": "year-end dividend",
+  "độ lệch chuẩn DM": "portfolio std. dev.",
+  "V = p × G − (1 − p) × λ × L  (V < 0 ⇒ từ chối)": "V = p × G − (1 − p) × λ × L  (V < 0 ⇒ reject)",
+  "xác suất lãi": "gain probability",
+  "khoản lãi": "gain amount",
+  "khoản lỗ (số dương)": "loss amount (positive)",
+  "hệ số ngại lỗ": "loss-aversion factor",
+  "lợi suất chuẩn": "benchmark return",
+  "lợi suất tối thiểu": "minimum acceptable return",
+  "E(R_p) = R_f + W × (E − R_f);  σ_p = W × σ  (W > 1 ⇒ vay thêm)": "E(R_p) = R_f + W × (E − R_f);  σ_p = W × σ  (W > 1 ⇒ borrowing)",
+  "tỷ trọng TS rủi ro": "weight in risky asset",
+  "lợi suất TS rủi ro": "risky asset return",
+  "độ lệch chuẩn TS rủi ro": "risky asset std. dev.",
+  "rủi ro riêng": "idiosyncratic risk",
+  "tỷ số thẩm định": "appraisal ratio",
+  "giá trị đầu kỳ con (= V_end trước + CF)": "sub-period start value (= prev V_end + CF)",
+  "dòng tiền vào/ra": "cash inflow/outflow",
+  "S* = V1 × w;  ΔS = S1 − S*  (ΔS > 0 ⇒ bán CP)": "S* = V1 × w;  ΔS = S1 − S*  (ΔS > 0 ⇒ sell equity)",
+  "tỷ trọng CP mục tiêu": "target equity weight",
+  "lợi suất CP": "equity return",
+  "lợi suất TP": "bond return",
+  "mức sàn": "floor value",
+  "đệm": "cushion",
+  "giá trị vào cổ phiếu": "equity allocation",
+  "độ lệch chuẩn thị trường": "market std. dev.",
+  "phương sai rủi ro riêng": "idiosyncratic variance",
+  "hệ số nhạy nhân tố k": "sensitivity to factor k",
+  "phần bù rủi ro nhân tố k": "risk premium of factor k",
+  "hệ số ngại rủi ro": "risk-aversion coefficient",
+  "tỷ trọng tối ưu TS rủi ro": "optimal risky weight",
+  // risk return
+  "giá mua": "purchase price",
+  "giá bán": "sale price",
+  "số năm nắm giữ": "holding years",
+  "phí giao dịch": "brokerage fee rate",
+  "thuế bán": "sale tax rate",
+  "bình quân nhân": "geometric mean",
+  "bình quân cộng": "arithmetic mean",
+  "số kỳ": "number of periods",
+  "lợi suất danh nghĩa": "nominal return",
+  "lạm phát": "inflation",
+  "xác suất kịch bản i": "probability of scenario i",
+  "lợi suất kịch bản i": "return in scenario i",
+  "số quan sát": "observations",
+  "tỷ trọng A": "weight of A",
+  "hệ số tương quan": "correlation",
+  "Sharpe_2 = Sharpe_1 × √k  (lãi kép: [(1+Rp)^k − (1+Rf)^k] / σ_2)": "Sharpe_2 = Sharpe_1 × √k  (comp.: [(1+Rp)^k − (1+Rf)^k] / σ_2)",
+  "độ dài kỳ gốc": "base period length",
+  "độ dài kỳ quy đổi": "target period length",
+  "lợi suất trung bình": "mean return",
+  "độ lệch chuẩn": "std. dev.",
+  "độ lệch chuẩn 1 ngày": "1-day std. dev.",
+  "giá trị DM": "portfolio value",
+  "giá trị đầu tư CP i": "value invested in stock i",
+  "mức sinh lời CP i": "return of stock i",
+  "lợi suất mục tiêu": "target return",
+  // risk tvm
+  "Lãi đơn: FV = PV × (1 + r × n)": "Simple: FV = PV × (1 + r × n)",
+  "Lãi gộp: FV = PV × (1 + r / m)^(m × n)": "Compound: FV = PV × (1 + r / m)^(m × n)",
+  "Liên tục: FV = PV × e^(r × n)": "Continuous: FV = PV × e^(r × n)",
+  "số tiền gốc": "principal",
+  "lãi suất danh nghĩa/năm": "nominal annual rate",
+  "số lần gộp/năm": "compounding/year",
+  "lãi suất năm i": "year-i rate",
+  "Lãi đơn: PV = FV / (1 + r × n)": "Simple: PV = FV / (1 + r × n)",
+  "Lãi gộp: PV = FV / (1 + r / m)^(m × n);  Liên tục: PV = FV / e^(r × n)": "Compound: PV = FV / (1 + r / m)^(m × n);  Cont.: PV = FV / e^(r × n)",
+  "số tiền tương lai": "future value",
+  "lãi suất chiết khấu/năm": "annual discount rate",
+  "Gộp m lần: EAR = (1 + r / m)^m − 1": "m×/yr: EAR = (1 + r / m)^m − 1",
+  "Liên tục: EAR = e^r − 1": "Continuous: EAR = e^r − 1",
+  "Trả trước → sau: r_post = r_pre / (1 − r_pre)": "Upfront → arrears: r_post = r_pre / (1 − r_pre)",
+  "Trả sau → trước: r_pre = r_post / (1 + r_post)": "Arrears → upfront: r_pre = r_post / (1 + r_post)",
+  "độ dài kỳ đã cho (tháng)": "given period (months)",
+  "độ dài kỳ cần đổi (tháng)": "target period (months)",
+  "PMT = PV / PVF(r, N);  Đầu kỳ: nhân thêm (1 + r)": "PMT = PV / PVF(r, N);  Annuity due: × (1 + r)",
+  "dòng tiền mỗi kỳ": "cash flow per period",
+  "hệ số niên kim PV": "PV annuity factor",
+  "số tiền chi đầu mỗi năm": "annual spending (start of year)",
+  "số lần chi": "spending periods",
+  "số lần gửi": "deposit periods",
+  "số tiền gửi/lần": "deposit per period",
+  "Lãi đơn: n = (FV / PV − 1) / r;  Liên tục: n = ln(FV / PV) / r": "Simple: n = (FV / PV − 1) / r;  Cont.: n = ln(FV / PV) / r",
+  "Lãi gộp m lần: n = ln(FV / PV) / [m × ln(1 + r / m)]": "m×/yr: n = ln(FV / PV) / [m × ln(1 + r / m)]",
+  "NPV = FV / (1 + k)^n − PV  (IRR > k ⇒ nên đầu tư)": "NPV = FV / (1 + k)^n − PV  (IRR > k ⇒ invest)",
+  "chi phí cơ hội": "opportunity cost",
+  "IRR: giải NPV(IRR) = 0": "IRR: solve NPV(IRR) = 0",
+  // tech
+  "số phiên gần nhất": "most recent sessions",
+  "giá phiên mới": "new session price",
+  "giá bị loại khỏi cửa sổ": "price dropped from window",
+  "số phiên": "sessions",
+  "hệ số làm trơn": "smoothing factor",
+  "giá đóng cửa hôm nay": "today's close",
+  "A = Σ(tăng) / n;  B = Σ(|giảm|) / n;  RS = A / B": "A = Σ(gains) / n;  B = Σ(|losses|) / n;  RS = A / B",
+  "mức tăng trung bình n phiên": "avg. gain over n sessions",
+  "mức giảm trung bình n phiên": "avg. loss over n sessions",
+  "EMA(9) của MACD": "EMA(9) of MACD",
+  "số lần độ lệch chuẩn": "std. dev. multiplier",
+  "+1 tăng, −1 giảm, 0 đứng": "+1 up, −1 down, 0 flat",
+  "khối lượng phiên i": "volume in session i",
+  "khối lượng (MF)": "volume (MF)",
+  "Tăng: Level = Hi − k × (Hi − Lo);  Giảm: Level = Lo + k × (Hi − Lo)": "Up: Level = Hi − k × (Hi − Lo);  Down: Level = Lo + k × (Hi − Lo)",
+  "đỉnh": "high",
+  "đáy": "low",
+  "tỷ lệ 23,6 / 38,2 / 50 / 61,8 / 78,6%": "ratios 23.6 / 38.2 / 50 / 61.8 / 78.6%",
+  "H = |A − B|;  Đỉnh/Hai đỉnh/Phá xuống: Target = Base − H": "H = |A − B|;  Top/Double top/Breakdown: Target = Base − H",
+  "Đáy ngược/Hai đáy/Cờ/Bứt lên: Target = Base + H": "Inv. H&S/Double bot./Flag/Breakout: Target = Base + H",
+  "đỉnh đầu / chân cột cờ": "head / flagpole base",
+  "viền cổ / đỉnh cột cờ": "neckline / flagpole top",
+  "mốc bứt phá": "breakout level",
+  "giá đóng cửa": "close price",
+  "giá cao nhất n phiên": "n-session high",
+  "giá thấp nhất n phiên": "n-session low",
+  "đầu sóng": "wave start",
+  "cuối sóng": "wave end",
+  "cuối nhịp điều chỉnh": "pullback end",
+  "tiêu dùng": "consumption",
+  "đầu tư": "investment",
+  "chi tiêu Chính phủ": "government spending",
+  "xuất khẩu": "exports",
+  "nhập khẩu": "imports",
+  "tiền mặt / tiền gửi": "currency / deposits",
+  "dự trữ thực tế": "actual reserve ratio",
+  "thay đổi tiền cơ sở": "change in monetary base",
+  "tỷ lệ DTBB": "required reserve ratio",
+  "tỷ lệ dự trữ dư thừa": "excess reserve ratio",
+  "dự trữ NHTM": "bank reserves",
+  "tiền mặt lưu thông": "currency in circulation",
+  "tiền gửi KKH": "demand deposits",
+  "tiền gửi CKH": "time deposits",
+  "tốc độ thay đổi (%)": "growth rate (%)",
+  "tổng định phí": "total fixed cost",
+  "giá bán đơn vị": "unit price",
+  "biến phí đơn vị": "unit variable cost",
 });
 // Share-link payload codec, same format as mermaid.live: "pako:" + base64url(zlib(JSON)); also reads uncompressed "base64:".
 const ShareCodec = (() => {
@@ -6778,6 +7383,1555 @@ const CasioTips = (() => {
 
   return { get, render };
 })();
+// Registry of general symbolic formulas shown in the printable Cheat Sheet (keyed by calculator spec id).
+const FormulaSheet = (() => {
+  const entries = new Map();
+  const add = obj => {
+    for (const [id, spec] of Object.entries(obj)) entries.set(id, spec);
+  };
+  const get = id => entries.get(id) || null;
+  const lines = spec => {
+    const id = typeof spec === "string" ? spec : spec && spec.id;
+    const e = entries.get(id);
+    return e && Array.isArray(e.f) ? e.f : [];
+  };
+  const ids = () => [...entries.keys()];
+  return { add, get, lines, ids };
+})();
+// Symbolic formulas for tab "price" (4 specs).
+FormulaSheet.add({
+  "px-limits": {
+    f: [
+      "Trần = floor_tick(TC × (1 + b));  Sàn = ceil_tick(TC × (1 − b))",
+      "HOSE: b = ±7% (đầu: ±20%), bước 10/50/100;  HNX ±10%/30%, UPCoM ±15%/40% (100)",
+    ],
+    n: {
+      TC: "giá tham chiếu",
+      b: "biên độ dao động",
+      floor_tick: "làm tròn xuống theo bước giá",
+      ceil_tick: "làm tròn lên theo bước giá",
+    },
+  },
+  "px-ex-rights": {
+    f: [
+      "P_adj = (P − D_cash + P_R × r) / (1 + s + r)",
+      "Quyền / CP mới = P_adj − P_R;  Quyền / CP cũ = (P_adj − P_R) × r",
+    ],
+    n: {
+      P: "giá đóng cửa phiên trước",
+      D_cash: "cổ tức tiền mặt mỗi CP",
+      s: "tỷ lệ cổ tức CP + thưởng (mới / cũ)",
+      r: "tỷ lệ quyền mua (mới / cũ)",
+      P_R: "giá phát hành quyền mua",
+    },
+  },
+  "px-settle-dates": {
+    f: [
+      "Ngày giao dịch T: Thanh toán = T + n ngày làm việc",
+      "Ngày ĐKCC: Mua cuối hưởng quyền = ĐKCC − n;  GDKHQ = ngày kế tiếp",
+    ],
+    n: {
+      n: "chu kỳ thanh toán (bỏ T7, CN, lễ)",
+      ĐKCC: "ngày đăng ký cuối cùng",
+    },
+  },
+  "px-entitlements": {
+    f: [
+      "D_net = Q × M × c × (1 − t)",
+      "CP thưởng = ⌊Q × sb / sa⌋;  CP quyền mua = ⌊Q × rb / ra⌋;  Tiền = CP × P_R",
+    ],
+    n: {
+      Q: "số CP sở hữu tại ngày ĐKCC",
+      M: "mệnh giá",
+      c: "tỷ lệ cổ tức tiền (% mệnh giá)",
+      t: "thuế suất TNCN cổ tức",
+      sa: "số CP sở hữu để nhận sb CP thưởng",
+      ra: "số quyền để mua rb CP mới",
+      P_R: "giá phát hành quyền mua",
+    },
+  },
+});
+// Symbolic formulas for tab "margin" — margin trading, basic derivatives & hedging (18 specs).
+FormulaSheet.add({
+  "mg-ratio": {
+    f: [
+      "MV = Q × P1;  D = Q × P0 × (1 − IM);  E = MV − D;  R = E / MV",
+      "P_call = D / [Q × (1 − MM)];  Top-up = max(0, MM × MV − E)",
+    ],
+    n: { MV: "thị giá CK", D: "dư nợ vay", E: "tài sản thực có", IM: "ký quỹ ban đầu", MM: "ký quỹ duy trì" },
+  },
+  "mg-call": {
+    f: [
+      "E = MV − D;  R = E / MV  (call khi R < MM)",
+      "Nộp tiền: x = MM × MV − E;  Bán CK: y = MV − E / MM",
+    ],
+    n: { MV: "thị giá CK", D: "dư nợ", E: "tài sản thực có", MM: "tỷ lệ duy trì" },
+  },
+  "mg-buying-power": {
+    f: [
+      "Excess = E − MV × IM;  BP = Excess / IM",
+    ],
+    n: { E: "tài sản thực có", MV: "thị giá CK", IM: "tỷ lệ ký quỹ ban đầu", BP: "sức mua" },
+  },
+  "mg-cb-pv-db": {
+    f: [
+      "EB = CB + PV;  AB = EB − DB;  R = AB / EB",
+    ],
+    n: { CB: "tiền + tiền bán chờ về", PV: "giá trị CK được ký quỹ", DB: "dư nợ ký quỹ" },
+  },
+  "mg-short": {
+    f: [
+      "P/L = (P_s − P_b) × Q − D × Q − Fee",
+    ],
+    n: { P_s: "giá bán khống", P_b: "giá mua lại", D: "cổ tức phải trả / CP", Fee: "phí / lãi vay CK" },
+  },
+  "mg-sell-restore": {
+    f: [
+      "D' = D − C;  E = Q × P − D'  (call khi E / (Q × P) < MM)",
+      "y = MV − E / MM;  n = ⌈y / P⌉",
+    ],
+    n: { C: "tiền nộp trước khi bán", D: "dư nợ cũ", MM: "tỷ lệ duy trì", y: "giá trị CK phải bán" },
+  },
+  "mg-short-margin": {
+    f: [
+      "CR = Q × P_s × (1 + IM);  P_max = CR / [Q × (1 + MM)]",
+      "E = CR − MV;  R = E / MV;  Top-up = max(0, MM × MV − E)",
+    ],
+    n: { CR: "số dư có", IM: "tỷ lệ bảo chứng", MM: "tỷ lệ duy trì", MV: "Q × P1" },
+  },
+  "mg-initial": {
+    f: [
+      "Need = max(Val × IM, Min);  Loan = Val − Need",
+    ],
+    n: { Val: "giá trị mua", IM: "tỷ lệ ký quỹ ban đầu", Min: "TS thực có tối thiểu" },
+  },
+  "dv-futures": {
+    f: [
+      "Val = F0 × mult × N;  IM = Val × r_im",
+      "Mua: P/L = (F1 − F0) × mult × N;  Bán: P/L = (F0 − F1) × mult × N",
+    ],
+    n: { mult: "hệ số nhân", N: "số hợp đồng", r_im: "tỷ lệ ký quỹ ban đầu" },
+  },
+  "dv-option": {
+    f: [
+      "Call: IV = max(S − K, 0);  BE = K + Prem",
+      "Put: IV = max(K − S, 0);  BE = K − Prem",
+      "Mua: P/L = (IV − Prem) × Q;  Bán: P/L = (Prem − IV) × Q",
+    ],
+    n: { IV: "giá trị nội tại", BE: "điểm hoà vốn", Prem: "phí quyền chọn / CP" },
+  },
+  "dv-option-value": {
+    f: [
+      "Call: IV = max(S − K, 0);  Put: IV = max(K − S, 0);  TV = Prem − IV",
+      "Ngang giá: c + PV(K) = p + S",
+    ],
+    n: { IV: "giá trị nội tại", TV: "giá trị thời gian", Prem: "phí quyền chọn" },
+  },
+  "dv-cw": {
+    f: [
+      "Call: IV = max(S − K, 0) / n;  BE = K + CW × n",
+      "Put: IV = max(K − S, 0) / n;  BE = K − CW × n",
+      "Lev = S / (CW × n);  Prem% = |BE − S| / S;  P/L = (IV − CW) × Q",
+    ],
+    n: { n: "tỷ lệ chuyển đổi (n CW : 1 CP)", CW: "giá chứng quyền", Lev: "đòn bẩy" },
+  },
+  "dv-repo": {
+    f: [
+      "Giá lần 2: A2 = A1 + A1 × r × (days / basis)",
+      "Lãi suất: r = [(A2 − A1) / A1] × (basis / days)",
+      "Giá lần 1: A1 = P_gross × (1 − hc)",
+    ],
+    n: { hc: "tỷ lệ chiết giảm (haircut)", basis: "số ngày quy ước/năm" },
+  },
+  "dv-days": {
+    f: [
+      "Actual = D2 − D1;  30/360 = 360×ΔY + 30×ΔM + (min(d2,30) − min(d1,30))",
+    ],
+    n: { D1: "từ ngày", D2: "đến ngày" },
+  },
+  "dv-cost-of-carry": {
+    f: [
+      "F = S × (1 + r × t) + Cost − Inc",
+    ],
+    n: { S: "giá giao ngay", Cost: "chi phí lưu kho đáo hạn", Inc: "thu nhập nắm giữ" },
+  },
+  "hedge-min-variance": {
+    f: [
+      "HR = ρ × (σ_ΔS / σ_ΔF);  N = HR × Q / k",
+      "Rủi ro còn lại = σ_ΔS × √(1 − ρ²)",
+    ],
+    n: { ρ: "tương quan(ΔS, ΔF)", Q: "khối lượng cần phòng ngừa", k: "quy mô 1 HĐ" },
+  },
+  "hedge-index-beta": {
+    f: [
+      "N = (β* − β) × V / (F × k)  (N > 0 ⇒ mua;  N < 0 ⇒ bán)",
+    ],
+    n: { "β*": "beta mục tiêu", V: "giá trị danh mục", F: "giá HĐTL", k: "hệ số nhân" },
+  },
+  "hedge-portfolio-put": {
+    f: [
+      "Np = β × V / (I0 × k);  rpC = Floor / V − 1",
+      "rmC = (rpC + dp − rf) / β + rf − dm;  K = I0 × (1 + rmC)",
+    ],
+    n: { I0: "chỉ số hiện tại", k: "hệ số nhân", dp: "cổ tức DM", dm: "cổ tức chỉ số" },
+  },
+});
+// Symbolic formulas for tab "margin" — futures clearing, pricing, options & OTC rates (16 specs).
+FormulaSheet.add({
+  "ps-mtm-margin": {
+    f: [
+      "IM_tot = IM × N;  MM_tot = MM × N;  ΔBal = ±(P_t − P_{t−1}) × N × mult",
+      "Bal < MM_tot ⇒ nộp bổ sung (IM_tot − Bal) để về IM_tot",
+    ],
+    n: { IM: "ký quỹ ban đầu/HĐ", MM: "duy trì/HĐ", N: "số HĐ", mult: "hệ số nhân" },
+  },
+  "ps-margin-usage": {
+    f: [
+      "u = Req / Assets",
+      "Top-up = max(0, Req / target − Assets)",
+    ],
+    n: { Req: "ký quỹ yêu cầu", Assets: "TS ký quỹ hợp lệ", target: "tỷ lệ mục tiêu" },
+  },
+  "ps-default-waterfall": {
+    f: [
+      "Thứ tự: Ký quỹ TV ⇒ QBT TV ⇒ QBT TV khác ⇒ Quỹ dự phòng CCP ⇒ Vốn CCP",
+      "Còn thiếu_i = max(0, Còn thiếu_{i−1} − Quỹ_i)",
+    ],
+    n: { TV: "thành viên mất khả năng thanh toán", QBT: "quỹ bù trừ" },
+  },
+  "ps-open-interest": {
+    f: [
+      "ΔOI = (b_open + s_open − 1) × Q  (1 = mở, 0 = đóng)",
+      "Vol = ΣQ  (mỗi cặp khớp đếm 1 lần)",
+    ],
+    n: { b_open: "bên mua mở mới (0/1)", s_open: "bên bán mở mới (0/1)", Q: "KL khớp" },
+  },
+  "ps-forward-value": {
+    f: [
+      "V_t(0, T) = S_t − F(0, T) / (1 + r)^(T − t)  (bên bán = −V_t)",
+    ],
+    n: { S_t: "giá giao ngay tại t", "F(0, T)": "giá kỳ hạn đã ký" },
+  },
+  "ps-futures-carry": {
+    f: [
+      "Rời rạc: f = (S0 + U − I) × (1 + r − q)^T",
+      "Liên tục: f = (S0 + U − I) × e^((r − q) × T);  Basis = S0 − f",
+    ],
+    n: { U: "PV chi phí lưu kho", I: "PV cổ tức/thu nhập", q: "lợi suất cổ tức" },
+  },
+  "ps-futures-currency": {
+    f: [
+      "Rời rạc: f = S0 × (1 + r_d)^T / (1 + r_f)^T",
+      "Liên tục: f = S0 × e^((r_d − r_f) × T)",
+    ],
+    n: { S0: "tỷ giá giao ngay (nội/ngoại)", r_d: "LS nội tệ/kỳ", r_f: "LS ngoại tệ/kỳ" },
+  },
+  "ps-futures-bond": {
+    f: [
+      "f = [B0 × (1 + r)^T − FV(CI)] / CF",
+      "FV(CI) = Σ c_k × (1 + r)^(T − t_k)",
+    ],
+    n: { B0: "giá giao ngay TP", CI: "coupon trước T", CF: "hệ số chuyển đổi" },
+  },
+  "ps-binomial": {
+    f: [
+      "u = S_u / S0;  d = S_d / S0;  π = (e^(r×t) − d) / (u − d)",
+      "1 kỳ: f = e^(−r×t) × [π·f_u + (1 − π)·f_d]",
+      "2 kỳ: f = e^(−2r×t) × [π²·f_uu + 2π(1 − π)·f_ud + (1 − π)²·f_dd]",
+    ],
+    n: { π: "xác suất trung lập rủi ro", t: "độ dài 1 kỳ (năm)" },
+  },
+  "ps-bsm": {
+    f: [
+      "S* = S0 − PV(D);  d1 = [ln(S*/K) + (r + σ²/2)T] / (σ√T);  d2 = d1 − σ√T",
+      "C = S*·N(d1) − K·e^(−rT)·N(d2);  P = K·e^(−rT)·N(−d2) − S*·N(−d1)",
+      "Delta_C = N(d1);  Delta_P = N(d1) − 1",
+    ],
+    n: { "N(d1)": "phân phối chuẩn tích luỹ tại d1", "PV(D)": "hiện giá cổ tức rời rạc" },
+  },
+  "ps-option-bounds": {
+    f: [
+      "C_min = max(0, S0 − PV(D) − PV(K))  (C < C_min ⇒ arbitrage)",
+      "P_fair = C + PV(K) + PV(D) − S0  (gộp liên tục)",
+    ],
+    n: { "PV(K)": "K × e^(−rT)", "PV(D)": "D × e^(−r×t_div)" },
+  },
+  "ps-option-strategy": {
+    f: [
+      "Covered call: P/L = (S_T−S0) − (C1−p1);  Prot. put: P/L = (S_T−S0) + (P1−p1)",
+      "Bull: P/L = (C1−p1) − (C2−p2);  Bear: P/L = (P2−p2) − (P1−p1)",
+      "Straddle: P/L = (C1−p1) + (P1−p2);  Strangle: P/L = (P1−p1) + (C2−p2)",
+    ],
+    n: { S_T: "giá CP khi đáo hạn", C1: "max(S_T − K1, 0)", P1: "max(K1 − S_T, 0)", p1: "phí quyền chọn K1", p2: "phí quyền chọn thứ 2" },
+  },
+  "ps-fra-rate": {
+    f: [
+      "FR = [(1 + r_L × D_L / B) / (1 + r_S × D_S / B) − 1] × B / (D_L − D_S)",
+    ],
+    n: { r_L: "LS dài hạn", D_L: "số ngày dài", r_S: "LS ngắn hạn", D_S: "số ngày ngắn", B: "cơ số năm" },
+  },
+  "ps-fra-value": {
+    f: [
+      "Diff = (r_tc − r_FRA) × M × T / B",
+      "VF = Diff / (1 + r_tc × T / B)",
+    ],
+    n: { r_tc: "LS tham chiếu", r_FRA: "LS thoả thuận", M: "giá trị danh nghĩa", B: "cơ số năm" },
+  },
+  "ps-cap-floor": {
+    f: [
+      "Cap: V = max(L − R, 0) × (D / B) × P",
+      "Floor: V = max(R − L, 0) × (D / B) × P",
+    ],
+    n: { L: "LS thị trường", R: "LS thực hiện", P: "vốn gốc danh nghĩa", B: "cơ số năm" },
+  },
+  "ps-irs-swap": {
+    f: [
+      "Fix = P × r_fix × (D / B);  Float = P × r_flt × (D / B)",
+      "Net(fix payer) = Fix − Float",
+    ],
+    n: { P: "giá trị danh nghĩa", D: "số ngày kỳ", B: "cơ số năm" },
+  },
+});
+// Symbolic formulas for tab "bond" (20 specs).
+FormulaSheet.add({
+  "bond-price": {
+    f: [
+      "P = C × [1 − (1 + r)^−n] / r + M / (1 + r)^n",
+      "C = M × c / m;  r = y / m;  n = years × m",
+    ],
+    n: { M: "mệnh giá", c: "lãi suất coupon năm", y: "lợi suất năm", m: "số lần trả lãi/năm" },
+  },
+  "bond-ytm": {
+    f: [
+      "P = Σ[C / (1 + r)^t] + M / (1 + r)^n  (t = 1..n)",
+      "YTM(BEY) = r × m;  EAR = (1 + r)^m − 1;  CY = (M × c) / P",
+    ],
+    n: { C: "coupon mỗi kỳ", r: "lợi suất mỗi kỳ", m: "số lần trả lãi/năm" },
+  },
+  "bond-ytm-approx": {
+    f: [
+      "YTM ≈ [C + (M − P) / n] / [(M + P) / 2]  (C = M × c)",
+    ],
+    n: { C: "coupon năm", c: "lãi suất coupon năm", M: "mệnh giá", P: "giá trái phiếu", n: "số năm" },
+  },
+  "bond-ytc": {
+    f: [
+      "P = Σ[C / (1 + r)^t] + P_call / (1 + r)^n;  YTC = r × m",
+    ],
+    n: { C: "coupon mỗi kỳ", P_call: "giá mua lại", n: "số kỳ đến khi mua lại" },
+  },
+  "bond-current-yield": {
+    f: [
+      "P = M × p%;  CY = (M × c) / P",
+    ],
+    n: { M: "mệnh giá", "p%": "giá yết theo % mệnh giá", c: "lãi suất coupon năm" },
+  },
+  "bond-zero": {
+    f: [
+      "Giá: P = M / (1 + y / m)^n",
+      "Lợi suất: r = (M / P)^(1 / n) − 1;  y = r × m",
+    ],
+    n: { M: "mệnh giá", m: "số lần ghép lãi/năm", n: "số năm × m" },
+  },
+  "bond-quote-32": {
+    f: [
+      "P = M × (whole + t32 / 32) / 100",
+    ],
+    n: { whole: "phần nguyên (% mệnh giá)", t32: "số phần 1/32", M: "mệnh giá" },
+  },
+  "bond-floating-coupon": {
+    f: [
+      "c = r_ref + mg;  C = M × c / m",
+    ],
+    n: { r_ref: "lãi suất tham chiếu năm", mg: "biên độ năm", M: "mệnh giá", m: "số kỳ/năm" },
+  },
+  "bond-convertible": {
+    f: [
+      "CR = M / P_conv;  CV = CR × S",
+      "Premium = P_bond / CV − 1",
+    ],
+    n: { CR: "tỷ lệ chuyển đổi", P_conv: "giá chuyển đổi", S: "thị giá CP", CV: "giá trị chuyển đổi" },
+  },
+  "bond-accrued": {
+    f: [
+      "C = M × c / m;  AI = (t / T) × C",
+      "Giá bẩn = Giá sạch + AI  (Actual/Actual hoặc 30/360)",
+    ],
+    n: { t: "số ngày từ kỳ trả trước đến thanh toán", T: "số ngày cả kỳ coupon" },
+  },
+  "bond-duration": {
+    f: [
+      "D = [Σ(t × PV_t) / P] / m;  MD = D / (1 + y / m)",
+      "K = Σ[t(t + 1) × PV_t] / [P × (1 + y / m)² × m²]",
+    ],
+    n: { PV_t: "hiện giá dòng tiền kỳ t", m: "số kỳ/năm", K: "độ lồi (convexity)" },
+  },
+  "bond-price-change": {
+    f: [
+      "MD = D / (1 + y / m);  Δy = bp / 10.000;  ΔP / P ≈ −MD × Δy + ½ × K × Δy²",
+    ],
+    n: { bp: "thay đổi lợi suất (điểm cơ bản)", K: "độ lồi (nếu có)" },
+  },
+  "bond-portfolio-duration": {
+    f: [
+      "D_P = Σ(w_i × D_i);  MD = D_P / (1 + y);  ΔP / P ≈ −MD × Δy",
+    ],
+    n: { w_i: "tỷ trọng giá trị thị trường TP i", D_i: "duration TP i" },
+  },
+  "bond-reinvest": {
+    f: [
+      "Total = C × [(1 + r)^n − 1] / r;  IOI = Total − n × C",
+      "C = M × c / m;  r = rr / m;  n = years × m",
+    ],
+    n: { rr: "lãi suất tái đầu tư năm", IOI: "lãi trên lãi" },
+  },
+  "bond-horizon-return": {
+    f: [
+      "FV = C × [(1 + rr / m)^n − 1] / (rr / m) + P_sale",
+      "r_per = (FV / P_0)^(1 / n) − 1;  Total Return = r_per × m",
+    ],
+    n: { rr: "lãi suất tái đầu tư năm", P_sale: "giá bán (hoặc M khi đáo hạn)", n: "h × m" },
+  },
+  "bond-spot-price": {
+    f: [
+      "P = Σ[CF_t / (1 + z_t)^t]  (t = 1..n)",
+    ],
+    n: { z_t: "lãi suất giao ngay kỳ hạn t năm", CF_t: "coupon (+ mệnh giá ở kỳ cuối)" },
+  },
+  "bond-required-yield": {
+    f: [
+      "y = r_base + Σ prem_i",
+      "G-spread = YTM − y_gov;  I-spread = YTM − r_swap",
+    ],
+    n: { r_base: "lãi suất cơ bản", prem_i: "các mức bù rủi ro" },
+  },
+  "bond-immunize-two": {
+    f: [
+      "w_A = (H − D_B) / (D_A − D_B);  w_B = 1 − w_A",
+    ],
+    n: { H: "kỳ đầu tư / thời hạn nghĩa vụ", D_A: "duration TP A", D_B: "duration TP B" },
+  },
+  "bond-duration-gap": {
+    f: [
+      "DGAP = D_A − D_L × (L / A);  ΔE = −DGAP × A × Δy / (1 + y)",
+      "Phòng vệ (DGAP = 0): D_A* = D_L × (L / A)",
+    ],
+    n: { A: "tổng tài sản", L: "nợ phải trả", D_A: "duration TS", D_L: "duration nợ" },
+  },
+  "hedge-bond-futures": {
+    f: [
+      "F = quote% × Face;  N = (D* − D_P) × P / (D_CTD × F)",
+    ],
+    n: { "quote%": "giá HĐTL (% mệnh giá)", D_CTD: "duration TP rẻ nhất để giao" },
+  },
+});
+// Symbolic formulas for tab "equity" — valuation models (15 specs).
+FormulaSheet.add({
+  "eq-gordon": {
+    f: [
+      "D1 = D0 × (1 + g);  P0 = D1 / (r − g)  (r > g)",
+    ],
+    n: { D0: "cổ tức vừa trả", D1: "cổ tức năm tới", r: "tỷ suất sinh lời yêu cầu" },
+  },
+  "eq-gordon-capm": {
+    f: [
+      "r = Rf + β × (Rm − Rf);  P0 = D1 / (r − g)  (r > g)",
+    ],
+    n: { Rf: "lãi suất phi rủi ro", Rm: "lợi suất thị trường", D1: "cổ tức năm tới" },
+  },
+  "eq-two-stage": {
+    f: [
+      "P0 = Σ[D0 × (1 + g1)^t / (1 + r)^t] + P_n / (1 + r)^n  (t = 1..n)",
+      "P_n = D_n × (1 + g2) / (r − g2)  (r > g2)",
+    ],
+    n: { g1: "tăng trưởng giai đoạn đầu", g2: "tăng trưởng ổn định", n: "số năm giai đoạn đầu" },
+  },
+  "eq-dividend-list": {
+    f: [
+      "P0 = Σ[D_t / (1 + r)^t] + P_n / (1 + r)^n",
+      "P_n = D_n × (1 + g) / (r − g)  (r > g)",
+    ],
+    n: { D_t: "cổ tức năm t", g: "tăng trưởng đều sau năm n" },
+  },
+  "eq-delayed-dividend": {
+    f: [
+      "P_{t−1} = D_t / (r − g);  P0 = P_{t−1} / (1 + r)^{t−1}  (r > g)",
+    ],
+    n: { D_t: "cổ tức đầu tiên trả cuối năm t", t: "năm trả cổ tức đầu tiên" },
+  },
+  "eq-preferred": {
+    f: [
+      "P0 = D / r",
+    ],
+    n: { D: "cổ tức cố định mỗi năm", r: "tỷ suất sinh lời yêu cầu" },
+  },
+  "eq-implied-return": {
+    f: [
+      "D1 = D0 × (1 + g);  kE = (D1 / P0) + g",
+    ],
+    n: { D0: "cổ tức vừa trả", P0: "giá thị trường hiện tại" },
+  },
+  "eq-sustainable-growth": {
+    f: [
+      "b = 1 − pay;  g = ROE × b;  D1 = EPS1 × pay",
+      "P0 = D1 / (r − g)  (r > g)",
+    ],
+    n: { pay: "tỷ lệ chi trả cổ tức", b: "tỷ lệ giữ lại" },
+  },
+  "eq-justified-pe": {
+    f: [
+      "P0 / EPS1 = pay / (r − g)",
+      "P0 / EPS0 = pay × (1 + g) / (r − g)  (r > g)",
+    ],
+    n: { pay: "tỷ lệ chi trả cổ tức" },
+  },
+  "eq-multiples": {
+    f: [
+      "BVPS = E / S;  P = (P/B) × BVPS",
+      "P = (P/E) × EPS",
+    ],
+    n: { E: "vốn chủ sở hữu", S: "số CP lưu hành" },
+  },
+  "eq-pvgo-peg": {
+    f: [
+      "PVGO = P0 − EPS1 / r",
+      "PEG = (P/E) / g(%)",
+    ],
+    n: { P0: "giá thị trường", "g(%)": "tăng trưởng EPS tính theo số %" },
+  },
+  "eq-fcfe": {
+    f: [
+      "FCFE = NI + Dep − ΔWC − CapEx + (NB − RP)",
+      "V_E = FCFE × (1 + g) / (kE − g);  P0 = V_E / S",
+    ],
+    n: { Dep: "khấu hao", ΔWC: "tăng vốn lưu động", NB: "vay mới", RP: "trả gốc", S: "số CP" },
+  },
+  "eq-fcfe-value": {
+    f: [
+      "CF1 = CF0 × (1 + g);  V = CF1 / (k − g)  (k > g)",
+      "FCFE: V_E = V (k = kE);  FCFF: V_E = V − D (k = WACC);  P0 = V_E / S",
+    ],
+    n: { D: "nợ vay", S: "số CP lưu hành" },
+  },
+  "eq-wacc": {
+    f: [
+      "WACC = (E / V) × kE + (D / V) × kD × (1 − t)  (V = E + D)",
+    ],
+    n: { E: "vốn chủ sở hữu", D: "nợ vay", kE: "chi phí VCSH", kD: "lãi vay", t: "thuế TNDN" },
+  },
+  "eq-residual-ev": {
+    f: [
+      "RI = NI − BV0 × rE",
+      "EV = Cap + D − Cash;  Multiple = EV / EBITDA",
+    ],
+    n: { NI: "lợi nhuận sau thuế", BV0: "VCSH đầu kỳ", Cap: "vốn hoá", D: "nợ vay" },
+  },
+});
+// Symbolic formulas for tab "equity" — ratios, per-share, beta & extras (12 specs).
+FormulaSheet.add({
+  "eq-book-value": {
+    f: [
+      "BV = (TA − STD − LTD − Pref) / S × scale",
+    ],
+    n: { TA: "tổng TS", STD: "nợ ngắn hạn", LTD: "nợ dài hạn", Pref: "CP ưu đãi", S: "số CP" },
+  },
+  "eq-eps-dps": {
+    f: [
+      "S = Issued − Treasury;  EPS = (NI − PrefD) / S",
+      "DPS = Div / S;  Payout = DPS / EPS",
+    ],
+    n: { Treasury: "cổ phiếu quỹ", PrefD: "cổ tức ưu đãi", Div: "tổng cổ tức" },
+  },
+  "eq-split": {
+    f: [
+      "k = b / a;  S' = S × k;  Par' = Par / k;  P' = P / k",
+      "Vốn điều lệ = S × Par = không đổi",
+    ],
+    n: { a: "tỷ lệ tách a:b", b: "số CP mới tương ứng", Par: "mệnh giá" },
+  },
+  "eq-ownership": {
+    f: [
+      "Trước = h / n;  Sau = (h + got) / (n + add)",
+    ],
+    n: { h: "CP nắm giữ", n: "CP lưu hành", got: "CP mới nhận/mua", add: "CP phát hành thêm" },
+  },
+  "eq-liquidity": {
+    f: [
+      "Current = CA / CL;  Quick = (Cash + Sec + AR) / CL",
+      "Cash ratio = (Cash + Sec) / CL",
+    ],
+    n: { CA: "tài sản ngắn hạn", CL: "nợ ngắn hạn", Sec: "CK ngắn hạn", AR: "phải thu" },
+  },
+  "eq-dupont": {
+    f: [
+      "ROA = NPM × TAT;  ROE = ROA × Lev = NPM × TAT × Lev",
+    ],
+    n: { NPM: "biên LN ròng", TAT: "vòng quay tổng TS", Lev: "tổng TS / VCSH" },
+  },
+  "eq-hpr-constant-pe": {
+    f: [
+      "P/E = P0 / EPS1;  P1 = (P/E) × EPS1 × (1 + g);  D1 = EPS1 × pay",
+      "R = (P1 − P0 + D1) / P0",
+    ],
+    n: { pay: "tỷ lệ chi trả cổ tức", g: "tăng trưởng EPS & cổ tức" },
+  },
+  "eq-beta-adjusted": {
+    f: [
+      "β_adj = (2/3) × β_OLS + (1/3) × 1",
+    ],
+    n: { β_OLS: "beta hồi quy lịch sử" },
+  },
+  "eq-beta-bottom-up": {
+    f: [
+      "β = Σ(w_i / Σw_i) × β_i",
+    ],
+    n: { w_i: "tỷ trọng giá trị lĩnh vực i", β_i: "beta ngành lĩnh vực i" },
+  },
+  "eq-ps": {
+    f: [
+      "SPS = Rev / S;  P = (P/S) × SPS",
+    ],
+    n: { Rev: "doanh thu", S: "số CP lưu hành" },
+  },
+  "eq-eps-ebitda": {
+    f: [
+      "EBITDA = SPS × m;  EBT = EBITDA − Dep − Int",
+      "EPS = EBT × (1 − t)  (EBT ≤ 0 ⇒ EPS = EBT)",
+    ],
+    n: { SPS: "doanh thu / CP", m: "tỷ lệ EBITDA", Dep: "khấu hao / CP", Int: "lãi vay / CP" },
+  },
+  "eq-net-asset-goodwill": {
+    f: [
+      "P = (NA + GW) / S",
+      "Tỷ suất LN bình quân = ΣPr_i / ΣCap_i",
+    ],
+    n: { NA: "tài sản ròng", GW: "giá trị lợi thế", S: "số CP đăng ký", Pr_i: "LN năm i", Cap_i: "vốn năm i" },
+  },
+});
+// Symbolic formulas for tab "risk" — time value of money (11 specs).
+FormulaSheet.add({
+  "tvm-fv": {
+    f: [
+      "Lãi đơn: FV = PV × (1 + r × n)",
+      "Lãi gộp: FV = PV × (1 + r / m)^(m × n)",
+      "Liên tục: FV = PV × e^(r × n)",
+    ],
+    n: { PV: "số tiền gốc", r: "lãi suất danh nghĩa/năm", n: "số năm", m: "số lần gộp/năm" },
+  },
+  "tvm-fv-varying": {
+    f: [
+      "FV = PV × Π[(1 + r_i / m)^m]",
+    ],
+    n: { r_i: "lãi suất năm i", m: "số lần ghép lãi/năm" },
+  },
+  "tvm-pv": {
+    f: [
+      "Lãi đơn: PV = FV / (1 + r × n)",
+      "Lãi gộp: PV = FV / (1 + r / m)^(m × n);  Liên tục: PV = FV / e^(r × n)",
+    ],
+    n: { FV: "số tiền tương lai", r: "lãi suất chiết khấu/năm", m: "số lần gộp/năm" },
+  },
+  "tvm-ear": {
+    f: [
+      "Gộp m lần: EAR = (1 + r / m)^m − 1",
+      "Liên tục: EAR = e^r − 1",
+    ],
+    n: { r: "lãi suất danh nghĩa/năm", m: "số lần ghép lãi/năm" },
+  },
+  "tvm-prepaid-rate": {
+    f: [
+      "Trả trước → sau: r_post = r_pre / (1 − r_pre)",
+      "Trả sau → trước: r_pre = r_post / (1 + r_post)",
+    ],
+  },
+  "tvm-equivalent-rate": {
+    f: [
+      "1 + r_2 = (1 + r_1)^(n_2 / n_1)  ⇒  r_2 = (1 + r_1)^(n_2 / n_1) − 1",
+    ],
+    n: { n_1: "độ dài kỳ đã cho (tháng)", n_2: "độ dài kỳ cần đổi (tháng)" },
+  },
+  "tvm-annuity": {
+    f: [
+      "PV = CF × [1 − (1 + r)^−N] / r;  FV = CF × [(1 + r)^N − 1] / r",
+      "PMT = PV / PVF(r, N);  Đầu kỳ: nhân thêm (1 + r)",
+    ],
+    n: { CF: "dòng tiền mỗi kỳ", PVF: "hệ số niên kim PV", N: "số kỳ" },
+  },
+  "tvm-education-saving": {
+    f: [
+      "Need = C × [1 + (1 − (1 + r)^−(k − 1)) / r]",
+      "A = Need / {[(1 + r)^n − 1] / r}",
+    ],
+    n: { C: "số tiền chi đầu mỗi năm", k: "số lần chi", n: "số lần gửi", A: "số tiền gửi/lần" },
+  },
+  "tvm-years-to-goal": {
+    f: [
+      "Lãi đơn: n = (FV / PV − 1) / r;  Liên tục: n = ln(FV / PV) / r",
+      "Lãi gộp m lần: n = ln(FV / PV) / [m × ln(1 + r / m)]",
+    ],
+    n: { m: "số lần ghép lãi/năm" },
+  },
+  "tvm-irr-single": {
+    f: [
+      "IRR = (FV / PV)^(1 / n) − 1",
+      "NPV = FV / (1 + k)^n − PV  (IRR > k ⇒ nên đầu tư)",
+    ],
+    n: { k: "chi phí cơ hội" },
+  },
+  "tvm-npv-irr": {
+    f: [
+      "NPV = Σ CF_t / (1 + k)^t  (t = 0..n)",
+      "IRR: giải NPV(IRR) = 0",
+    ],
+    n: { k: "tỷ lệ chiết khấu" },
+  },
+});
+// Symbolic formulas for tab "risk" — returns, risk measures & VaR (13 specs).
+FormulaSheet.add({
+  "ret-hpr": {
+    f: [
+      "HPR = (P1 − P0 + D) / P0",
+      "R_year = (1 + HPR)^(1 / n) − 1",
+    ],
+    n: { P0: "giá mua", P1: "giá bán", D: "cổ tức", n: "số năm nắm giữ" },
+  },
+  "ret-net-fees": {
+    f: [
+      "Net = (P_s − P_b + D) × Q − f_b − f_s − tax;  R = Net / (Q × P_b)",
+      "f_b = Q·P_b·fee;  f_s = Q·P_s·fee;  tax = Q·P_s·t",
+    ],
+    n: { P_b: "giá mua", P_s: "giá bán", fee: "phí giao dịch", t: "thuế bán" },
+  },
+  "ret-geometric": {
+    f: [
+      "G = [Π(1 + r_i)]^(1 / n) − 1;  A = (Σ r_i) / n",
+    ],
+    n: { G: "bình quân nhân", A: "bình quân cộng", n: "số kỳ" },
+  },
+  "ret-real": {
+    f: [
+      "R_real = (1 + R_nom) / (1 + i) − 1  (≈ R_nom − i)",
+    ],
+    n: { R_nom: "lợi suất danh nghĩa", i: "lạm phát" },
+  },
+  "risk-scenarios": {
+    f: [
+      "E(R) = Σ(p_i × R_i)",
+      "σ² = Σ p_i × [R_i − E(R)]²;  σ = √(σ²)",
+    ],
+    n: { p_i: "xác suất kịch bản i", R_i: "lợi suất kịch bản i" },
+  },
+  "risk-sample": {
+    f: [
+      "R_bar = (Σ R_i) / n",
+      "σ_sample = √[Σ(R_i − R_bar)² / (n − 1)];  σ_pop = √[Σ(R_i − R_bar)² / n]",
+    ],
+    n: { n: "số quan sát" },
+  },
+  "risk-two-asset": {
+    f: [
+      "Cov = ρ × σ_A × σ_B;  E(R_p) = w_A × E_A + (1 − w_A) × E_B",
+      "σ_p² = w_A²·σ_A² + w_B²·σ_B² + 2·w_A·w_B·Cov;  σ_p = √(σ_p²)",
+    ],
+    n: { w_A: "tỷ trọng A", w_B: "1 − w_A", ρ: "hệ số tương quan" },
+  },
+  "risk-beta": {
+    f: [
+      "β = Cov(i, m) / σ_m²",
+    ],
+    n: { σ_m: "độ lệch chuẩn thị trường" },
+  },
+  "risk-time-scaling": {
+    f: [
+      "k = T2 / T1;  σ_2 = σ_1 × √k;  σ_2² = σ_1² × k",
+      "Sharpe_2 = Sharpe_1 × √k  (lãi kép: [(1+Rp)^k − (1+Rf)^k] / σ_2)",
+    ],
+    n: { T1: "độ dài kỳ gốc", T2: "độ dài kỳ quy đổi" },
+  },
+  "risk-normal-interval": {
+    f: [
+      "CI = [μ − z × σ;  μ + z × σ]",
+    ],
+    n: { μ: "lợi suất trung bình", σ: "độ lệch chuẩn", z: "1 / 1,645 / 1,96 / 2 / 2,576 / 3" },
+  },
+  "risk-var": {
+    f: [
+      "VaR(1) = z × σ × V;  VaR(T) = VaR(1) × √T",
+    ],
+    n: { z: "1,282 (90%) / 1,645 (95%) / 2,326 (99%)", σ: "độ lệch chuẩn 1 ngày", V: "giá trị DM" },
+  },
+  "risk-portfolio-value": {
+    f: [
+      "w_i = V_i / ΣV_j;  E(R_p) = Σ(w_i × R_i)",
+    ],
+    n: { V_i: "giá trị đầu tư CP i", R_i: "mức sinh lời CP i" },
+  },
+  "risk-two-asset-weights": {
+    f: [
+      "w_A = (E* − E_B) / (E_A − E_B);  w_B = 1 − w_A",
+      "w_A(min) = (σ_B² − Cov) / (σ_A² + σ_B² − 2·Cov)",
+    ],
+    n: { "E*": "lợi suất mục tiêu", Cov: "Cov(A, B)" },
+  },
+});
+// Symbolic formulas for tab "risk" — CAPM, performance, allocation & APT (14 specs).
+FormulaSheet.add({
+  "capm": {
+    f: [
+      "E(R_i) = R_f + β × (R_m − R_f)",
+      "α = E_pred − E(R_i)  (α > 0 ⇒ định giá thấp)",
+    ],
+    n: { R_f: "lãi suất phi rủi ro", R_m: "lợi suất thị trường", E_pred: "lợi suất dự báo" },
+  },
+  "capm-beta": {
+    f: [
+      "β = [E(R_i) − R_f] / (R_m − R_f)",
+    ],
+    n: { R_f: "lãi suất phi rủi ro", R_m: "lợi suất thị trường" },
+  },
+  "capm-price": {
+    f: [
+      "r = R_f + β × (R_m − R_f);  P1 = P0 × (1 + r) − D1",
+    ],
+    n: { P0: "giá hiện tại", D1: "cổ tức cuối kỳ" },
+  },
+  "perf-ratios": {
+    f: [
+      "Sharpe = (R_p − R_f) / σ_p;  Treynor = (R_p − R_f) / β_p",
+      "α = R_p − [R_f + β_p × (R_m − R_f)]",
+    ],
+    n: { σ_p: "độ lệch chuẩn DM", β_p: "beta DM", α: "Jensen alpha" },
+  },
+  "prospect": {
+    f: [
+      "EV = p × G − (1 − p) × L",
+      "V = p × G − (1 − p) × λ × L  (V < 0 ⇒ từ chối)",
+    ],
+    n: { p: "xác suất lãi", G: "khoản lãi", L: "khoản lỗ (số dương)", λ: "hệ số ngại lỗ" },
+  },
+  "perf-ir-roy": {
+    f: [
+      "IR = (R_p − R_b) / TE",
+      "SFR = (R_p − R_L) / σ_p",
+    ],
+    n: { R_b: "lợi suất chuẩn", TE: "tracking error", R_L: "lợi suất tối thiểu" },
+  },
+  "risk-cml-cal": {
+    f: [
+      "W = σ_p / σ;  Slope = (E − R_f) / σ",
+      "E(R_p) = R_f + W × (E − R_f);  σ_p = W × σ  (W > 1 ⇒ vay thêm)",
+    ],
+    n: { W: "tỷ trọng TS rủi ro", E: "lợi suất TS rủi ro", σ: "độ lệch chuẩn TS rủi ro" },
+  },
+  "perf-m2-appraisal": {
+    f: [
+      "M² = R_f + (R_p − R_f) × (σ_M / σ_p) − R_m;  T² = (R_p − R_f) / β − (R_m − R_f)",
+      "α = R_p − [R_f + β × (R_m − R_f)];  AR = α / σ(e)",
+    ],
+    n: { "σ(e)": "rủi ro riêng", AR: "tỷ số thẩm định" },
+  },
+  "perf-twr-dietz": {
+    f: [
+      "r_i = V_end,i / V_start,i − 1;  TWR = Π(1 + r_i) − 1",
+      "Dietz = (V1 − V0 − ΣCF) / (V0 + ½ × ΣCF)",
+    ],
+    n: { V_start: "giá trị đầu kỳ con (= V_end trước + CF)", CF: "dòng tiền vào/ra" },
+  },
+  "alloc-rebalance": {
+    f: [
+      "S1 = V0 × w × (1 + r_s);  B1 = V0 × (1 − w) × (1 + r_b);  V1 = S1 + B1",
+      "S* = V1 × w;  ΔS = S1 − S*  (ΔS > 0 ⇒ bán CP)",
+    ],
+    n: { w: "tỷ trọng CP mục tiêu", r_s: "lợi suất CP", r_b: "lợi suất TP" },
+  },
+  "alloc-cppi": {
+    f: [
+      "V1 = S0 × (1 + r_s) + (V0 − S0) × (1 + r_b);  C = V1 − F",
+      "A = min(max(M × C, 0), V1);  Safe = V1 − A",
+    ],
+    n: { F: "mức sàn", C: "đệm", M: "hệ số nhân", A: "giá trị vào cổ phiếu" },
+  },
+  "risk-index-model": {
+    f: [
+      "σ_i² = β_i² × σ_M² + σ²(e_i);  Cov(A, B) = β_A × β_B × σ_M²",
+      "β_P = Σw_iβ_i;  σ_P² = β_P² × σ_M² + Σw_i² × σ²(e_i)",
+    ],
+    n: { σ_M: "độ lệch chuẩn thị trường", "σ²(e_i)": "phương sai rủi ro riêng" },
+  },
+  "risk-apt": {
+    f: [
+      "E(R) = R_f + Σ(β_k × λ_k)",
+    ],
+    n: { β_k: "hệ số nhạy nhân tố k", λ_k: "phần bù rủi ro nhân tố k" },
+  },
+  "risk-utility-cal": {
+    f: [
+      "U = E(r) − ½ × A × σ²",
+      "y* = [E(r) − R_f] / (A × σ²);  E(r_C) = R_f + y* × [E(r) − R_f];  σ_C = y* × σ",
+    ],
+    n: { A: "hệ số ngại rủi ro", "y*": "tỷ trọng tối ưu TS rủi ro" },
+  },
+});
+// Symbolic formulas for tab "tech" (16 specs).
+FormulaSheet.add({
+  "ta-sma": {
+    f: [
+      "SMA(n) = (P_{t} + P_{t−1} + … + P_{t−n+1}) / n",
+    ],
+    n: { n: "số phiên gần nhất" },
+  },
+  "ta-sma-roll": {
+    f: [
+      "SMA_new = SMA_old + (P_new − P_out) / n",
+    ],
+    n: { P_new: "giá phiên mới", P_out: "giá bị loại khỏi cửa sổ", n: "số phiên" },
+  },
+  "ta-ema": {
+    f: [
+      "t = 2 / (n + 1)",
+      "EMA = P × t + EMA_prev × (1 − t)",
+    ],
+    n: { t: "hệ số làm trơn", P: "giá đóng cửa hôm nay", EMA_prev: "EMA hôm qua" },
+  },
+  "ta-rsi": {
+    f: [
+      "A = Σ(tăng) / n;  B = Σ(|giảm|) / n;  RS = A / B",
+      "RSI = 100 − 100 / (1 + RS)  (B = 0 ⇒ RSI = 100)",
+    ],
+    n: { A: "mức tăng trung bình n phiên", B: "mức giảm trung bình n phiên" },
+  },
+  "ta-macd-bollinger": {
+    f: [
+      "MACD = EMA(12) − EMA(26);  MACD-H = MACD − Signal",
+      "Bollinger: Upper = SMA + k × σ;  Lower = SMA − k × σ",
+    ],
+    n: { Signal: "EMA(9) của MACD", k: "số lần độ lệch chuẩn" },
+  },
+  "ta-obv-mf": {
+    f: [
+      "OBV = OBV_0 + Σ sign(dir_i) × Vol_i",
+      "P* = (H + L + C) / 3;  MF = P* × m",
+    ],
+    n: { dir_i: "+1 tăng, −1 giảm, 0 đứng", Vol_i: "khối lượng phiên i", m: "khối lượng (MF)" },
+  },
+  "ta-fibonacci": {
+    f: [
+      "Tăng: Level = Hi − k × (Hi − Lo);  Giảm: Level = Lo + k × (Hi − Lo)",
+    ],
+    n: { Hi: "đỉnh", Lo: "đáy", k: "tỷ lệ 23,6 / 38,2 / 50 / 61,8 / 78,6%" },
+  },
+  "ta-pattern": {
+    f: [
+      "H = |A − B|;  Đỉnh/Hai đỉnh/Phá xuống: Target = Base − H",
+      "Đáy ngược/Hai đáy/Cờ/Bứt lên: Target = Base + H",
+    ],
+    n: { A: "đỉnh đầu / chân cột cờ", B: "viền cổ / đỉnh cột cờ", Base: "mốc bứt phá" },
+  },
+  "ta-stochastic": {
+    f: [
+      "%K = (C − L_n) / (H_n − L_n) × 100",
+      "%R = (H_n − C) / (H_n − L_n) × (−100)",
+    ],
+    n: { C: "giá đóng cửa", H_n: "giá cao nhất n phiên", L_n: "giá thấp nhất n phiên" },
+  },
+  "ta-fib-projection": {
+    f: [
+      "Target = C + k × (B − A)",
+    ],
+    n: { A: "đầu sóng", B: "cuối sóng", C: "cuối nhịp điều chỉnh", k: "0,618 / 1 / 1,618 / 2,618" },
+  },
+  "mac-gdp": {
+    f: [
+      "GDP = C + I + G + (X − M)",
+    ],
+    n: { C: "tiêu dùng", I: "đầu tư", G: "chi tiêu Chính phủ", X: "xuất khẩu", M: "nhập khẩu" },
+  },
+  "mac-money-multiplier": {
+    f: [
+      "mM = (1 + cr) / (cr + rr);  ΔMS = mM × ΔMB",
+    ],
+    n: { cr: "tiền mặt / tiền gửi", rr: "dự trữ thực tế", ΔMB: "thay đổi tiền cơ sở" },
+  },
+  "mac-reserve-change": {
+    f: [
+      "rr = req + ex;  D = Res / rr;  cr = Cash / D;  MB = Cash + Res",
+      "MS = (1 + cr) / (cr + rr) × MB;  ΔMS = MS_new − MS_old",
+    ],
+    n: { req: "tỷ lệ DTBB", ex: "tỷ lệ dự trữ dư thừa", Res: "dự trữ NHTM" },
+  },
+  "mac-money-aggregates": {
+    f: [
+      "MB = CU + Res;  M1 = CU + DD;  M2 = M1 + TD",
+    ],
+    n: { CU: "tiền mặt lưu thông", Res: "dự trữ NHTM", DD: "tiền gửi KKH", TD: "tiền gửi CKH" },
+  },
+  "mac-market-price": {
+    f: [
+      "ΔP/P ≈ g_GDP + g_{E/GDP} + g_{P/E}  (g = %Δ)",
+    ],
+    n: { g: "tốc độ thay đổi (%)" },
+  },
+  "mac-break-even": {
+    f: [
+      "Q_BE = F / (P − v);  EBIT = Q × (P − v) − F",
+      "%ΔEBIT = (EBIT_2 − EBIT_1) / |EBIT_1|;  DOL = Q_1 × (P − v) / EBIT_1",
+    ],
+    n: { F: "tổng định phí", P: "giá bán đơn vị", v: "biến phí đơn vị" },
+  },
+});
+// Symbolic formulas for tab "issue" (9 specs).
+FormulaSheet.add({
+  "is-share-auction": {
+    f: [
+      "Hợp lệ: p_i ≥ P_start và (p_i − P_start) ⋮ step;  xét giá từ cao xuống",
+      "P_avg = Σ(q_i × p_i) / Σq_i",
+    ],
+    n: {
+      P_start: "giá khởi điểm",
+      step: "bước giá",
+      q_i: "khối lượng trúng của NĐT i",
+      p_i: "giá đặt của NĐT i",
+    },
+  },
+  "is-bond-auction": {
+    f: [
+      "Q_comp = Q_total × (1 − nc);  xét lãi suất từ thấp lên",
+      "Thống nhất: r_win = r_max;  Đa lãi suất: r_avg = Σ(q_i × r_i) / Σq_i",
+    ],
+    n: {
+      Q_total: "khối lượng gọi thầu",
+      nc: "tỷ lệ không cạnh tranh",
+      Q_comp: "khối lượng cạnh tranh",
+    },
+  },
+  "is-nav": {
+    f: [
+      "NAV = TA − Liab;  NAV/CCQ = NAV / U",
+      "Chiết khấu (+) / Thặng dư (−) = |MP − NAV/CCQ| / (NAV/CCQ)",
+    ],
+    n: {
+      TA: "tổng tài sản quỹ",
+      Liab: "tổng nợ phải trả",
+      U: "số chứng chỉ quỹ lưu hành",
+      MP: "giá thị trường CCQ",
+    },
+  },
+  "is-nav-portfolio": {
+    f: [
+      "NAV = Cash + Σ(q_i × p_i) − Liab;  NAV/CCQ = NAV / U",
+    ],
+    n: {
+      Cash: "tiền mặt",
+      q_i: "số lượng mã i",
+      p_i: "thị giá mã i",
+      Liab: "nợ phải trả",
+      U: "số chứng chỉ quỹ",
+    },
+  },
+  "is-expense": {
+    f: [
+      "ER = Cost / AUM",
+    ],
+    n: {
+      Cost: "tổng chi phí hoạt động",
+      AUM: "tổng tài sản quản lý",
+    },
+  },
+  "is-index": {
+    f: [
+      "Vốn hoá: I = (Σq_i × P1_i) / (Σq_i × P0_i) × Base",
+      "Giản đơn: I_pw = (ΣP1_i / ΣP0_i) × Base",
+    ],
+    n: {
+      q_i: "số CP niêm yết mã i",
+      P0_i: "giá kỳ gốc mã i",
+      P1_i: "giá kỳ tính mã i",
+      Base: "chỉ số ngày gốc",
+    },
+  },
+  "is-index-weights": {
+    f: [
+      "IL = (Σq0 × P1) / (Σq0 × P0) × Base;  IP = (Σq1 × P1) / (Σq1 × P0) × Base",
+      "IF = √(IL × IP)",
+    ],
+    n: {
+      IL: "chỉ số Laspeyres",
+      IP: "chỉ số Paasche",
+      IF: "chỉ số Fisher",
+      q0: "khối lượng kỳ gốc",
+      q1: "khối lượng kỳ báo cáo",
+    },
+  },
+  "is-index-divisor": {
+    f: [
+      "I = MV / D × 100",
+      "D' = D × (MV + ΔMV) / MV",
+    ],
+    n: {
+      MV: "tổng giá trị thị trường rổ hiện tại",
+      D: "số chia hiện tại",
+      "ΔMV": "giá trị thị trường thêm (+) / bớt (−)",
+    },
+  },
+  "is-net-settlement": {
+    f: [
+      "Q_net = Q_buy − Q_sell;  M_net = V_buy − V_sell",
+    ],
+    n: {
+      Q_net: "CK ròng (+ nhận, − giao)",
+      M_net: "tiền ròng (+ trả, − nhận)",
+    },
+  },
+});
+// Symbolic formulas for tab "fsa" (13 specs).
+FormulaSheet.add({
+  "fsa-reverse-liquidity": {
+    f: [
+      "CL = CA / CR;  Inv = CA − QR × CL;  Sales = IT × Inv",
+      "AR = CA − Cash − Inv;  DSO = D × AR / Sales;  DIO = D / IT",
+      "TSNH_turn = Sales / CA;  TSDH_turn = Sales / (TA − CA)",
+    ],
+    n: {
+      CL: "nợ ngắn hạn",
+      CA: "tài sản ngắn hạn",
+      CR: "hệ số thanh toán hiện hành",
+      QR: "hệ số thanh toán nhanh",
+      IT: "vòng quay HTK (DT/HTK)",
+      D: "số ngày trong năm",
+    },
+  },
+  "fsa-leverage-identity": {
+    f: [
+      "D/A = (D/E) / (1 + D/E) = 1 − 1 / EM;  D/E = (D/A) / (1 − D/A)",
+      "EM = 1 / (1 − D/A);  ROE = ROA × EM;  ROS = ROA / TAT",
+    ],
+    n: {
+      "D/A": "nợ / tổng tài sản",
+      "D/E": "nợ / vốn chủ sở hữu",
+      EM: "tổng tài sản / VCSH",
+      TAT: "vòng quay tổng tài sản",
+    },
+  },
+  "fsa-weighted-eps-pe": {
+    f: [
+      "W = S0 + Bonus + Add × m / 12",
+      "EPS = (NI − PrefD) / W;  P/E = P / EPS",
+    ],
+    n: {
+      S0: "CP đầu năm",
+      Bonus: "CP thưởng / cổ tức CP",
+      Add: "CP phát hành thêm (+ / −)",
+      m: "số tháng lưu hành",
+      NI: "lợi nhuận sau thuế",
+      PrefD: "cổ tức ưu đãi",
+    },
+  },
+  "fsa-adjusted-eps-book-value": {
+    f: [
+      "P_adj = (P + P_R × r) / (1 + s + r);  k = P_adj / P;  EPS' = EPS × k",
+      "BV' = (E − Pref + P_R × r × S) / [S × (1 + s + r)]",
+    ],
+    n: {
+      s: "tỷ lệ tách / cổ tức CP / thưởng",
+      r: "tỷ lệ quyền mua",
+      P_R: "giá phát hành quyền mua",
+      E: "vốn chủ sở hữu cuối kỳ",
+      Pref: "cổ phiếu ưu đãi",
+      S: "số CP lưu hành cuối kỳ",
+    },
+  },
+  "fsa-profitability-coverage": {
+    f: [
+      "EBIT = NI / (1 − t) + Int;  TIE = EBIT / Int",
+      "ROS = NI / S;  ROA = NI / TA;  ROE = NI / E;  ROI = EBIT / TA",
+      "ROA_adj = [NI + Int × (1 − t)] / TA",
+    ],
+    n: {
+      NI: "lợi nhuận sau thuế",
+      t: "thuế suất TNDN",
+      Int: "chi phí lãi vay",
+      S: "doanh thu thuần",
+      TA: "tổng tài sản (bình quân)",
+      E: "VCSH (bình quân)",
+    },
+  },
+  "fsa-activity-turnover": {
+    f: [
+      "TAT = S / TA;  FAT = S / (TA − CA);  ET = S / E;  DT = S / (TA − E)",
+      "IT = COGS / Inv;  DIO = D × Inv / COGS",
+      "ART = S / AR;  DSO = D × AR / S;  Cycle = DIO + DSO",
+    ],
+    n: {
+      S: "doanh thu thuần",
+      COGS: "giá vốn hàng bán",
+      Inv: "hàng tồn kho",
+      AR: "phải thu",
+      D: "số ngày trong năm",
+    },
+  },
+  "fsa-dupont-5": {
+    f: [
+      "ROA = TB × IB × EM × TAT;  ROE = ROA × Lev",
+      "Đòn bẩy kép = IB × Lev",
+    ],
+    n: {
+      TB: "LNST / LNTT",
+      IB: "LNTT / EBIT",
+      EM: "EBIT / doanh thu",
+      TAT: "doanh thu / tổng tài sản",
+      Lev: "tổng tài sản / VCSH",
+    },
+  },
+  "fsa-cfo-indirect": {
+    f: [
+      "Mã 08 = EBT + Dep + Prov − InvGain + IntExp",
+      "Mã 20 = Mã 08 − ΔAR − ΔInv + ΔAP − ΔPre − IntPaid − TaxPaid",
+    ],
+    n: {
+      Dep: "khấu hao",
+      Prov: "dự phòng",
+      InvGain: "lãi hoạt động đầu tư",
+      IntExp: "chi phí lãi vay",
+      "ΔPre": "tăng chi phí trả trước",
+    },
+  },
+  "fsa-goodwill": {
+    f: [
+      "LTTM = Cost − own × Fair;  Phân bổ / năm = LTTM / life  (LTTM > 0)",
+      "Còn lại = LTTM − (LTTM / life) × used",
+    ],
+    n: {
+      Cost: "giá phí hợp nhất",
+      own: "tỷ lệ sở hữu",
+      Fair: "tài sản thuần hợp lý",
+      life: "số năm phân bổ (≤ 10)",
+    },
+  },
+  "fsa-chain-substitution": {
+    f: [
+      "Y_0 = Π a_j;  Δ_i = Π(b_1..b_i, a_{i+1}..a_n) − Y_{i−1}",
+      "ΔY = ΣΔ_i = Y_n − Y_0",
+    ],
+    n: {
+      a_j: "nhân tố j kỳ gốc",
+      b_i: "nhân tố i kỳ phân tích",
+    },
+  },
+  "fsa-prat-growth": {
+    f: [
+      "g = P × R × A × T;  ROE = P × A × T = g / R",
+      "Tìm nhân tố X: X = g / tích các nhân tố còn lại",
+    ],
+    n: {
+      P: "LNST / doanh thu",
+      R: "tỷ lệ giữ lại (1 − cổ tức)",
+      A: "vòng quay tổng tài sản",
+      T: "tổng TS / VCSH",
+    },
+  },
+  "fsa-afn": {
+    f: [
+      "AFN = (A* / S0) × ΔS − (CL_s / S0) × ΔS − S1 × NPM × (1 − pay)",
+      "Còn công suất: A* = CA;  Hết công suất: A* = CA + FA",
+    ],
+    n: {
+      S0: "doanh thu gốc",
+      S1: "doanh thu mới",
+      CL_s: "nợ chu kỳ",
+      NPM: "biên LNST",
+      pay: "tỷ lệ chi trả cổ tức",
+    },
+  },
+  "fsa-financing-feedback": {
+    f: [
+      "Loan = Gap × share;  ΔInt = Loan × i;  ΔTax = ΔInt × t",
+      "ΔNI = ΔInt − ΔTax;  ΔRE = ΔNI × (1 − pay)",
+    ],
+    n: {
+      Gap: "vốn còn thiếu",
+      share: "tỷ lệ tài trợ bằng vay",
+      i: "lãi suất vay năm",
+      t: "thuế suất TNDN",
+      pay: "tỷ lệ chi trả cổ tức",
+    },
+  },
+});
+// Symbolic formulas for tab "advise" (13 specs).
+FormulaSheet.add({
+  "adv-payback-bc": {
+    f: [
+      "PP = (t − 1) + |Cum_{t−1}| / CF_t  (lần vượt ≥ 0 cuối);  DPP dùng PV(CF)",
+      "B/C = ΣPV(CF+) / Σ|PV(CF−)|;  NPV = Σ CF_t / (1 + k)^t",
+    ],
+    n: {
+      Cum: "dòng tiền cộng dồn",
+      k: "tỷ lệ chiết khấu",
+    },
+  },
+  "adv-npv-crossover": {
+    f: [
+      "NPV(A) = Σ A_t / (1 + k)^t;  NPV(B) = Σ B_t / (1 + k)^t",
+      "r* = IRR(A − B);  Loại trừ nhau: chọn NPV lớn hơn (≥ 0)",
+    ],
+    n: {
+      k: "tỷ lệ chiết khấu MARR",
+      "r*": "điểm giao Fisher",
+    },
+  },
+  "adv-breakeven-revenue": {
+    f: [
+      "DT_hv = FC / (1 − VC / Rev);  Mức HĐ_hv = DT_hv / Rev",
+    ],
+    n: {
+      FC: "định phí",
+      VC: "biến phí",
+      Rev: "doanh thu",
+    },
+  },
+  "adv-leverage-roe": {
+    f: [
+      "I = D × rD;  NI = (EBIT − I) − max(0, EBIT − I) × t;  ROE = NI / E",
+      "EBIT ≥ I: ROE = [ROA + (ROA − rD) × D/E] × (1 − t);  Shield = min(I, EBIT+) × t",
+    ],
+    n: {
+      E: "VCSH = tổng vốn − nợ D",
+      rD: "lãi suất vay",
+      t: "thuế suất TNDN",
+      ROA: "EBIT / tổng vốn",
+    },
+  },
+  "adv-mm-value": {
+    f: [
+      "V_L = V_U + t × D;  PV(lá chắn thuế) = t × D",
+    ],
+    n: {
+      V_L: "giá trị DN có vay nợ",
+      V_U: "giá trị DN không vay nợ",
+      t: "thuế suất TNDN",
+      D: "nợ vay vĩnh viễn",
+    },
+  },
+  "adv-eps-ebit": {
+    f: [
+      "EBIT* = (I2 × N1 − I1 × N2) / (N1 − N2)",
+      "EPS_i = (EBIT − I_i) × (1 − t) / N_i",
+    ],
+    n: {
+      N1: "số CP phương án 1",
+      N2: "số CP phương án 2",
+      I1: "lãi vay phương án 1",
+      I2: "lãi vay phương án 2",
+    },
+  },
+  "adv-soe-goodwill": {
+    f: [
+      "r_avg = avg(NI_3y) / avg(E_3y)",
+      "GW = max(0, V_NN × (r_avg − r_TPCP5y))",
+    ],
+    n: {
+      V_NN: "vốn nhà nước theo sổ kế toán",
+      NI_3y: "LNST 3 năm liền kề",
+      E_3y: "VCSH 3 năm tương ứng",
+    },
+  },
+  "adv-eoq-baumol-miller": {
+    f: [
+      "EOQ: Q* = √(2 × D × S / H);  TC = (D / Q*) × S + (Q* / 2) × H",
+      "Baumol: Q* = √(2 × D × S / i);  TC = (D / Q*) × S + (Q* / 2) × i",
+      "Miller–Orr: sp = 3 × (¾ × S × σ² / i)^(1/3);  Z = L + sp / 3;  H = L + sp",
+    ],
+    n: {
+      D: "nhu cầu cả kỳ",
+      S: "chi phí mỗi lần đặt / chuyển đổi",
+      H: "chi phí lưu kho đơn vị",
+      i: "lãi suất cơ hội",
+      L: "giới hạn dưới",
+      sp: "khoảng dao động",
+    },
+  },
+  "adv-cash-cycle-trade-credit": {
+    f: [
+      "CCC = (Y / IT) + DSO − DPO",
+      "r_nom = [d / (1 − d)] × Y / (net − dd);  EAR = (1 + d / (1 − d))^(Y / (net − dd)) − 1",
+    ],
+    n: {
+      Y: "số ngày trong năm",
+      IT: "vòng quay hàng tồn kho",
+      d: "tỷ lệ chiết khấu",
+      dd: "ngày được chiết khấu",
+      net: "thời hạn thanh toán",
+    },
+  },
+  "adv-ma-total-assets": {
+    f: [
+      "TA' = TA_A − Cash + k × TA_B + GW",
+      "Tiền: Cash = Cost;  Cổ phiếu: Cash = 0;  Tỷ lệ: k = own;  Toàn bộ: k = 1",
+    ],
+    n: {
+      TA_A: "tài sản bên mua",
+      TA_B: "tài sản bên bị mua (GTHL)",
+      Cost: "giá phí mua",
+      own: "tỷ lệ sở hữu",
+      GW: "lợi thế thương mại",
+    },
+  },
+  "adv-firm-commitment": {
+    f: [
+      "TCPH nhận = N × P_u",
+      "P/L = sold × (P_o − P_u) + (N − sold) × (P_2 − P_u)",
+    ],
+    n: {
+      N: "số CP cam kết mua",
+      P_u: "giá mua của TCPH",
+      P_o: "giá chào bán",
+      sold: "số CP bán tại P_o",
+      P_2: "giá bán phần còn lại",
+    },
+  },
+  "adv-commitment-outcome": {
+    f: [
+      "Min–max (CK): Buy = max(0, Floor − sold);  Standby: Buy = N − sold",
+      "Min–max (huỷ): sold < Floor ⇒ Issued = 0;  All-or-none: sold < N ⇒ Issued = 0",
+      "Best efforts: Issued = sold;  TCPH nhận = Issued × P × (1 − fee)",
+    ],
+    n: {
+      N: "số CP chào bán (lượng trần)",
+      Floor: "lượng sàn",
+      sold: "số CP đăng ký mua",
+      Buy: "CP tổ chức BLPH phải mua",
+      Issued: "CP phát hành thành công",
+    },
+  },
+  "adv-syndicate-spread": {
+    f: [
+      "Spread = mgmt + uw + sell;  Income = m × N × mgmt + Own × uw + Sold × sell",
+      "Chính: m = 1;  Thành viên: m = 0",
+    ],
+    n: {
+      N: "tổng CP toàn đợt",
+      Own: "CP cam kết bảo lãnh",
+      Sold: "CP tự bán được",
+    },
+  },
+});
+// Symbolic formulas for tab "law" (10 specs).
+FormulaSheet.add({
+  "law-ctck-capital-staff": {
+    f: [
+      "Cơ sở: V_min = Σ vốn nghiệp vụ (MG 25, TD 50, BLPH 165, TV 10 tỷ);  NV ≥ 3 × k",
+      "Phái sinh: NV ≥ 5 × k (MG, TD, TV; không có BLPH);  V_bs = max(0, V_min − V_cur)",
+    ],
+    n: {
+      k: "số nghiệp vụ đăng ký",
+      NV: "nhân viên có CCHN tối thiểu",
+      V_cur: "vốn điều lệ hiện có",
+      V_bs: "vốn phải bổ sung",
+    },
+  },
+  "law-fund-limits": {
+    f: [
+      "1 TCPH ≤ 20% × TA;  Nhóm liên quan ≤ 30% × TA",
+      "Tổng đầu tư lớn ≤ 40% × TA;  BĐS (quỹ đóng) ≤ 10% × TA",
+    ],
+    n: {
+      TA: "tổng giá trị tài sản của quỹ",
+      TCPH: "tổ chức phát hành",
+    },
+  },
+  "law-capital-adequacy": {
+    f: [
+      "CAR < 120% ⇒ KSĐB (hằng ngày);  120% ≤ CAR < 150% ⇒ KS (hằng tuần)",
+      "150% ≤ CAR < 180% ⇒ CB (02 lần/tháng);  CAR ≥ 180%: bình thường",
+      "Thành viên bù trừ PS: CAR ≥ 260% (12 tháng liên tục)",
+    ],
+    n: {
+      CAR: "tỷ lệ vốn khả dụng",
+      KSĐB: "kiểm soát đặc biệt",
+      KS: "kiểm soát",
+      CB: "cảnh báo",
+      PS: "phái sinh",
+    },
+  },
+  "law-car-components": {
+    f: [
+      "R_tot = R_mkt + R_cred + R_op",
+      "CAR = VKD / R_tot;  VKD = CAR × R_tot",
+    ],
+    n: {
+      VKD: "vốn khả dụng",
+      R_mkt: "rủi ro thị trường",
+      R_cred: "rủi ro thanh toán",
+      R_op: "rủi ro hoạt động",
+    },
+  },
+  "law-operational-risk": {
+    f: [
+      "R_op = max(25% × Cost_12m, 20% × V_min)",
+    ],
+    n: {
+      Cost_12m: "chi phí duy trì hoạt động 12 tháng liền kề",
+      V_min: "vốn điều lệ tối thiểu các nghiệp vụ",
+    },
+  },
+  "law-ctck-debt-limit": {
+    f: [
+      "D_eff = D − D_excl ≤ 5 × E",
+      "D_max = 5 × E;  Vay thêm ≤ max(0, D_max − D_eff)",
+    ],
+    n: {
+      E: "vốn chủ sở hữu",
+      D: "tổng nợ hiện tại",
+      D_excl: "tiền gửi KH, quỹ KTPL, dự phòng",
+    },
+  },
+  "law-churning": {
+    f: [
+      "TR_period = Σ [T_i / ((C_{i−1} + C_i) / 2)]",
+      "TR_year = TR_period × 12 / n",
+    ],
+    n: {
+      T_i: "giá trị giao dịch tháng i",
+      C_i: "vốn đầu tư đầu tháng i + 1",
+      n: "số tháng quan sát",
+    },
+  },
+  "mg-call-value": {
+    f: [
+      "Lương cố định: V = Sal / (Days × Calls)",
+      "Hoa hồng: V = Fee / (CPP × PPA)",
+    ],
+    n: {
+      Sal: "lương cố định năm",
+      Days: "số ngày làm việc năm",
+      Calls: "số cuộc gọi mỗi ngày",
+      Fee: "hoa hồng 1 tài khoản mới",
+      CPP: "số cuộc gọi có 1 KH tiềm năng",
+      PPA: "số KH tiềm năng ra 1 tài khoản",
+    },
+  },
+  "law-ctck-invest-limits": {
+    f: [
+      "NY ≤ 20% × S;  Chưa NY ≤ 15% × S;  TNHH ≤ 10% × S;  CTCK khác < 5% × S",
+      "Theo VCSH: 1 TC ≤ 15% × E;  Tổng ≤ 70% × E;  Chưa NY/TNHH/DA ≤ 20% × E",
+    ],
+    n: {
+      S: "quy mô tổ chức nhận đầu tư",
+      E: "vốn chủ sở hữu CTCK",
+    },
+  },
+  "law-underwriting-limit": {
+    f: [
+      "Hiện hành: UW_max = max(0, min(E, 15 × (CA − CL)))",
+      "QĐ 27/2007: UW_max = 50% × (E + E_other)",
+    ],
+    n: {
+      E: "vốn chủ sở hữu",
+      E_other: "VCSH các thành viên khác trong tổ hợp",
+      CA: "tài sản ngắn hạn",
+      CL: "nợ ngắn hạn",
+    },
+  },
+});
 // Lightweight inline SVG diagrams for visual exam exercises (options/CW, binomial tree, bond convexity, cash-flow timeline, call-auction, efficient frontier/CAL, SML, EBIT-EPS, normal/VaR, NPV crossover, margin call, sensitivity curve).
 const SolChart = (() => {
   const esc = s => Dom.esc(String(s ?? ""));
@@ -7900,15 +10054,7 @@ const StudyTools = (() => {
     dlg.showModal();
   }
 
-  // Extract best symbolic formula line(s) for Cheat Sheet (prefers lines with letters + '=' over pure arithmetic).
-  function pickFormulaText(res) {
-    const rawLines = (res.steps || []).filter((_, i) => res.formula && res.formula[i]);
-    const symbolic = rawLines.filter(l => /=/.test(l) && /[A-Za-zÀ-ỹ]{1,}/.test(l.split("=")[0]));
-    const picked = symbolic.length ? symbolic.slice(0, 2) : rawLines.length ? rawLines.slice(0, 2) : (res.steps || []).slice(0, 1);
-    return picked.join("  |  ").slice(0, 260);
-  }
-
-  // Printable Formula Cheat Sheet modal (with Favorites-only cram sheet filter).
+  // Printable Formula Cheat Sheet modal (reads symbolic FormulaSheet data; supports Favorites-only filter & formula search).
   function openCheatSheet(subject, onPick) {
     const existing = document.getElementById("studyModal");
     if (existing) existing.remove();
@@ -7925,13 +10071,28 @@ const StudyTools = (() => {
     findInp.placeholder = T("Lọc nhanh công thức…");
     const printBtn = dlg.querySelector(".btn-print");
     printBtn.textContent = T("🖨 In / Lưu PDF");
-    printBtn.onclick = () => {
+    // Swap between showModal() and non-modal show() around print so Chrome doesn't clip a top-layer dialog.
+    let internalCloses = 0;
+    const swapClose = () => { if (dlg.open) { internalCloses++; dlg.close(); } };
+    const enterPrint = () => {
       document.body.classList.add("printing-sheet");
-      window.addEventListener("afterprint", () => document.body.classList.remove("printing-sheet"), { once: true });
-      window.print();
+      if (dlg.open && typeof dlg.show === "function") { swapClose(); dlg.show(); }
     };
+    const exitPrint = () => {
+      document.body.classList.remove("printing-sheet");
+      if (dlg.isConnected && typeof dlg.showModal === "function") { swapClose(); dlg.showModal(); }
+    };
+    printBtn.onclick = () => { enterPrint(); window.print(); };
+    window.addEventListener("beforeprint", enterPrint);
+    window.addEventListener("afterprint", exitPrint);
     dlg.querySelector(".btn-close").onclick = () => dlg.close();
-    dlg.addEventListener("close", () => { document.body.classList.remove("printing-sheet"); dlg.remove(); });
+    dlg.addEventListener("close", () => {
+      if (internalCloses > 0) { internalCloses--; return; }
+      window.removeEventListener("beforeprint", enterPrint);
+      window.removeEventListener("afterprint", exitPrint);
+      document.body.classList.remove("printing-sheet");
+      dlg.remove();
+    });
     dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
     const body = dlg.querySelector(".modal-body");
@@ -7943,10 +10104,15 @@ const StudyTools = (() => {
       const onlyFav = favChk.checked;
       let total = 0;
       for (const [tabId, tabLabel] of Calc.TABS) {
-        const specs = Calc.inTab(tabId, subject).filter(s =>
-          (!onlyFav || isFav(s.id)) &&
-          (!kws.length || kws.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w)))
-        );
+        const specs = Calc.inTab(tabId, subject).filter(s => {
+          if (onlyFav && !isFav(s.id)) return false;
+          if (!kws.length) return true;
+          const entry = FormulaSheet.get(s.id);
+          const fText = entry && entry.f ? entry.f.map(l => T(l) + " " + l).join(" ") : "";
+          const nText = entry && entry.n ? Object.entries(entry.n).map(([k, d]) => k + " " + T(d) + " " + d).join(" ") : "";
+          const hay = fold(T(s.title) + " " + s.title + " " + s.kw + " " + fText + " " + nText);
+          return kws.every(w => hay.includes(w));
+        });
         if (!specs.length) continue;
         total += specs.length;
         const sec = document.createElement("section"); sec.className = "sheet-sec";
@@ -7957,7 +10123,7 @@ const StudyTools = (() => {
         ["Dạng bài", "Công thức / Bước chính", "Ví dụ kết quả"].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = T(h); });
         for (const s of specs) {
           const r = Calc.run(s, Calc.defaults(s));
-          const rawLine = pickFormulaText(r);
+          const entry = FormulaSheet.get(s.id);
           const r0 = r.results && r.results[0];
           const resStr = r0 ? `${T(r0.label)}: ${r0.text != null ? r0.text : r0.pct ? Num.pct(r0.v, r0.d) : Num.fmt(r0.v, r0.d)}` : "—";
           const tr = tbl.tBodies[0].insertRow();
@@ -7965,7 +10131,29 @@ const StudyTools = (() => {
           const a = document.createElement("button"); a.type = "button"; a.className = "sheet-link"; a.textContent = (isFav(s.id) ? "★ " : "") + T(s.title);
           a.onclick = () => { dlg.close(); onPick(s); };
           c0.append(a);
-          const c1 = tr.insertCell(); c1.className = "l mono-cell"; c1.textContent = rawLine;
+          const c1 = tr.insertCell(); c1.className = "l mono-cell";
+          if (entry && entry.f && entry.f.length) {
+            for (const line of entry.f) {
+              const div = document.createElement("div");
+              div.className = "formula-line";
+              div.textContent = T(line);
+              c1.append(div);
+            }
+            if (entry.n) {
+              const entries = Object.entries(entry.n);
+              if (entries.length) {
+                const note = document.createElement("div");
+                note.className = "formula-notes";
+                entries.forEach(([sym, desc], i) => {
+                  if (i > 0) note.append(" · ");
+                  const b = document.createElement("b");
+                  b.textContent = T(sym);
+                  note.append(b, ": " + T(desc));
+                });
+                c1.append(note);
+              }
+            }
+          }
           const c2 = tr.insertCell(); c2.className = "l"; c2.textContent = resStr;
         }
         sec.append(tbl); body.append(sec);

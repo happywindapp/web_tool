@@ -406,15 +406,7 @@ const StudyTools = (() => {
     dlg.showModal();
   }
 
-  // Extract best symbolic formula line(s) for Cheat Sheet (prefers lines with letters + '=' over pure arithmetic).
-  function pickFormulaText(res) {
-    const rawLines = (res.steps || []).filter((_, i) => res.formula && res.formula[i]);
-    const symbolic = rawLines.filter(l => /=/.test(l) && /[A-Za-zÀ-ỹ]{1,}/.test(l.split("=")[0]));
-    const picked = symbolic.length ? symbolic.slice(0, 2) : rawLines.length ? rawLines.slice(0, 2) : (res.steps || []).slice(0, 1);
-    return picked.join("  |  ").slice(0, 260);
-  }
-
-  // Printable Formula Cheat Sheet modal (with Favorites-only cram sheet filter).
+  // Printable Formula Cheat Sheet modal (reads symbolic FormulaSheet data; supports Favorites-only filter & formula search).
   function openCheatSheet(subject, onPick) {
     const existing = document.getElementById("studyModal");
     if (existing) existing.remove();
@@ -431,13 +423,28 @@ const StudyTools = (() => {
     findInp.placeholder = T("Lọc nhanh công thức…");
     const printBtn = dlg.querySelector(".btn-print");
     printBtn.textContent = T("🖨 In / Lưu PDF");
-    printBtn.onclick = () => {
+    // Swap between showModal() and non-modal show() around print so Chrome doesn't clip a top-layer dialog.
+    let internalCloses = 0;
+    const swapClose = () => { if (dlg.open) { internalCloses++; dlg.close(); } };
+    const enterPrint = () => {
       document.body.classList.add("printing-sheet");
-      window.addEventListener("afterprint", () => document.body.classList.remove("printing-sheet"), { once: true });
-      window.print();
+      if (dlg.open && typeof dlg.show === "function") { swapClose(); dlg.show(); }
     };
+    const exitPrint = () => {
+      document.body.classList.remove("printing-sheet");
+      if (dlg.isConnected && typeof dlg.showModal === "function") { swapClose(); dlg.showModal(); }
+    };
+    printBtn.onclick = () => { enterPrint(); window.print(); };
+    window.addEventListener("beforeprint", enterPrint);
+    window.addEventListener("afterprint", exitPrint);
     dlg.querySelector(".btn-close").onclick = () => dlg.close();
-    dlg.addEventListener("close", () => { document.body.classList.remove("printing-sheet"); dlg.remove(); });
+    dlg.addEventListener("close", () => {
+      if (internalCloses > 0) { internalCloses--; return; }
+      window.removeEventListener("beforeprint", enterPrint);
+      window.removeEventListener("afterprint", exitPrint);
+      document.body.classList.remove("printing-sheet");
+      dlg.remove();
+    });
     dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
     const body = dlg.querySelector(".modal-body");
@@ -449,10 +456,15 @@ const StudyTools = (() => {
       const onlyFav = favChk.checked;
       let total = 0;
       for (const [tabId, tabLabel] of Calc.TABS) {
-        const specs = Calc.inTab(tabId, subject).filter(s =>
-          (!onlyFav || isFav(s.id)) &&
-          (!kws.length || kws.every(w => fold(T(s.title) + " " + s.title + " " + s.kw).includes(w)))
-        );
+        const specs = Calc.inTab(tabId, subject).filter(s => {
+          if (onlyFav && !isFav(s.id)) return false;
+          if (!kws.length) return true;
+          const entry = FormulaSheet.get(s.id);
+          const fText = entry && entry.f ? entry.f.map(l => T(l) + " " + l).join(" ") : "";
+          const nText = entry && entry.n ? Object.entries(entry.n).map(([k, d]) => k + " " + T(d) + " " + d).join(" ") : "";
+          const hay = fold(T(s.title) + " " + s.title + " " + s.kw + " " + fText + " " + nText);
+          return kws.every(w => hay.includes(w));
+        });
         if (!specs.length) continue;
         total += specs.length;
         const sec = document.createElement("section"); sec.className = "sheet-sec";
@@ -463,7 +475,7 @@ const StudyTools = (() => {
         ["Dạng bài", "Công thức / Bước chính", "Ví dụ kết quả"].forEach((h, i) => { tbl.tHead.rows[0].cells[i].textContent = T(h); });
         for (const s of specs) {
           const r = Calc.run(s, Calc.defaults(s));
-          const rawLine = pickFormulaText(r);
+          const entry = FormulaSheet.get(s.id);
           const r0 = r.results && r.results[0];
           const resStr = r0 ? `${T(r0.label)}: ${r0.text != null ? r0.text : r0.pct ? Num.pct(r0.v, r0.d) : Num.fmt(r0.v, r0.d)}` : "—";
           const tr = tbl.tBodies[0].insertRow();
@@ -471,7 +483,29 @@ const StudyTools = (() => {
           const a = document.createElement("button"); a.type = "button"; a.className = "sheet-link"; a.textContent = (isFav(s.id) ? "★ " : "") + T(s.title);
           a.onclick = () => { dlg.close(); onPick(s); };
           c0.append(a);
-          const c1 = tr.insertCell(); c1.className = "l mono-cell"; c1.textContent = rawLine;
+          const c1 = tr.insertCell(); c1.className = "l mono-cell";
+          if (entry && entry.f && entry.f.length) {
+            for (const line of entry.f) {
+              const div = document.createElement("div");
+              div.className = "formula-line";
+              div.textContent = T(line);
+              c1.append(div);
+            }
+            if (entry.n) {
+              const entries = Object.entries(entry.n);
+              if (entries.length) {
+                const note = document.createElement("div");
+                note.className = "formula-notes";
+                entries.forEach(([sym, desc], i) => {
+                  if (i > 0) note.append(" · ");
+                  const b = document.createElement("b");
+                  b.textContent = T(sym);
+                  note.append(b, ": " + T(desc));
+                });
+                c1.append(note);
+              }
+            }
+          }
           const c2 = tr.insertCell(); c2.className = "l"; c2.textContent = resStr;
         }
         sec.append(tbl); body.append(sec);

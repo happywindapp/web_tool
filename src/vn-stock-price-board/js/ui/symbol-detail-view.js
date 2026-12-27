@@ -1,6 +1,6 @@
 // Detail pane for the selected symbol: price, stats, 3-level order book, intraday chart, Volume-by-Price, whale tape and match history.
 const DetailView = (() => {
-  let top, overview, bottom, minBn = 0, lastState = null;
+  let top, facts, position, bottom, minBn = 0, lastState = null;
   const TRADE_ROWS = 150;
 
   const stat = (label, val, cls = "") => `<div><span>${Dom.esc(T(label))}</span><b class="${cls}">${Dom.esc(val)}</b></div>`;
@@ -102,7 +102,7 @@ const DetailView = (() => {
   // s = { q, name, watched, unit, trades: array | null, tradeState: "loading" | "error" | "ok" }
   function render(s) {
     lastState = s;
-    if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; overview.innerHTML = ""; bottom.innerHTML = ""; return; }
+    if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; facts.innerHTML = position.innerHTML = bottom.innerHTML = ""; return; }
     const q = s.q, tone = QuoteModel.tone(q.last || q.ref, q), tip = s.watched ? T("Bỏ khỏi danh mục") : T("Thêm vào danh mục");
     const n = q.bond ? 1 : 2, t2 = !q.fut ? QuoteModel.settlementDate(new Date(), n) : null;
     const head = `<div class="dh"><div><b class="dsym ${tone}">${Dom.esc(q.sym)}</b> <span class="badge">${Dom.esc(q.ex)}</span>`
@@ -123,8 +123,14 @@ const DetailView = (() => {
     }
     top.innerHTML = head;
     ProCalcLink.attach(top.querySelector("#dCalc"), q);
-    overview.innerHTML = stats(q, s.unit) + book(q, s.unit) + (typeof Portfolio !== "undefined" ? Portfolio.inlineHtml(q.sym, q) : "");
+    facts.innerHTML = stats(q, s.unit) + book(q, s.unit);
+    Portfolio.renderInline(position, q.sym, q);
+    // Rebuilding would close the "large orders" menu the user is choosing from.
+    if (bottom.dataset.sym === q.sym && MarketTabs.choosing(bottom)) return;
+    const on = bottom.contains(document.activeElement) && document.activeElement.id;
+    bottom.dataset.sym = q.sym;
     bottom.innerHTML = `<div class="dsec"><b>${Dom.esc(T("Diễn biến trong ngày"))}</b><button id="dReload" title="${Dom.esc(T("Tải lại lịch sử khớp lệnh"))}">↻</button></div>` + tail;
+    if (on) $(on)?.focus({ preventScroll: true });
   }
 
   function setWhale(v) {
@@ -134,5 +140,5 @@ const DetailView = (() => {
     if (lastState) render(lastState);
   }
 
-  return { init: (t, o, b) => { top = t; overview = o; bottom = b; }, render, setWhale };
+  return { init: (t, o, b) => { top = t; bottom = b; o.append(facts = document.createElement("div"), position = document.createElement("div")); }, render, setWhale };
 })();

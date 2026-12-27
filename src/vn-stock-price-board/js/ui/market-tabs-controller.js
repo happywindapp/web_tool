@@ -25,7 +25,7 @@ const MarketTabs = (() => {
   const symbols = t => { const list = OWN[t].symbols(); asked = new Set(list); return list; };
   const sameRows = () => { const now = new Set(OWN[tab].symbols()); return !!asked && now.size === asked.size && [...now].every(s => asked.has(s)); };
   // A background redraw would close a dropdown the user is choosing from (:open is missing in older browsers).
-  const choosing = () => { try { return !!view().querySelector("select:open"); } catch { return false; } };
+  const choosing = (root = view()) => { try { return !!root.querySelector("select:open"); } catch { return false; } };
   function rebuildNow() {
     if (!tab) return;
     if (tab === "screener") { view().innerHTML = ScreenView.form(I18n.lang); ScreenView.results(quotes); }
@@ -92,5 +92,5 @@ const MarketTabs = (() => {
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
 
-  return { init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), needsRatios: t => whole(t) || t === "earnings", symbols };
+  return { choosing, init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), needsRatios: t => whole(t) || t === "earnings", symbols };
 })();

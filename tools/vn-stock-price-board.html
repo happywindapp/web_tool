@@ -506,7 +506,7 @@
   .board tr.drag-over td { box-shadow:inset 0 2px 0 var(--acc); }
 
   @media (max-width: 640px) {
-    .bsum { display:none; }
+    .bsum:not(:has(.bad)) { display:none; }
     .pos-acts { margin-left:0; }
     dialog.tool-dlg[data-kind="compare"], dialog.tool-dlg[data-kind="portfolio"], dialog.tool-dlg[data-kind="calendar"] { width:100vw; }
   }
@@ -6900,7 +6900,7 @@ const BondView = (() => {
 })();
 // Detail pane for the selected symbol: price, stats, 3-level order book, intraday chart, Volume-by-Price, whale tape and match history.
 const DetailView = (() => {
-  let top, overview, bottom, minBn = 0, lastState = null;
+  let top, facts, position, bottom, minBn = 0, lastState = null;
   const TRADE_ROWS = 150;
 
   const stat = (label, val, cls = "") => `<div><span>${Dom.esc(T(label))}</span><b class="${cls}">${Dom.esc(val)}</b></div>`;
@@ -7002,7 +7002,7 @@ const DetailView = (() => {
   // s = { q, name, watched, unit, trades: array | null, tradeState: "loading" | "error" | "ok" }
   function render(s) {
     lastState = s;
-    if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; overview.innerHTML = ""; bottom.innerHTML = ""; return; }
+    if (!s.q) { top.innerHTML = `<p class="muted pad">${Dom.esc(T("Chọn 1 mã trong bảng giá để xem chi tiết."))}</p>`; facts.innerHTML = position.innerHTML = bottom.innerHTML = ""; return; }
     const q = s.q, tone = QuoteModel.tone(q.last || q.ref, q), tip = s.watched ? T("Bỏ khỏi danh mục") : T("Thêm vào danh mục");
     const n = q.bond ? 1 : 2, t2 = !q.fut ? QuoteModel.settlementDate(new Date(), n) : null;
     const head = `<div class="dh"><div><b class="dsym ${tone}">${Dom.esc(q.sym)}</b> <span class="badge">${Dom.esc(q.ex)}</span>`
@@ -7023,8 +7023,14 @@ const DetailView = (() => {
     }
     top.innerHTML = head;
     ProCalcLink.attach(top.querySelector("#dCalc"), q);
-    overview.innerHTML = stats(q, s.unit) + book(q, s.unit) + (typeof Portfolio !== "undefined" ? Portfolio.inlineHtml(q.sym, q) : "");
+    facts.innerHTML = stats(q, s.unit) + book(q, s.unit);
+    Portfolio.renderInline(position, q.sym, q);
+    // Rebuilding would close the "large orders" menu the user is choosing from.
+    if (bottom.dataset.sym === q.sym && MarketTabs.choosing(bottom)) return;
+    const on = bottom.contains(document.activeElement) && document.activeElement.id;
+    bottom.dataset.sym = q.sym;
     bottom.innerHTML = `<div class="dsec"><b>${Dom.esc(T("Diễn biến trong ngày"))}</b><button id="dReload" title="${Dom.esc(T("Tải lại lịch sử khớp lệnh"))}">↻</button></div>` + tail;
+    if (on) $(on)?.focus({ preventScroll: true });
   }
 
   function setWhale(v) {
@@ -7034,7 +7040,7 @@ const DetailView = (() => {
     if (lastState) render(lastState);
   }
 
-  return { init: (t, o, b) => { top = t; overview = o; bottom = b; }, render, setWhale };
+  return { init: (t, o, b) => { top = t; bottom = b; o.append(facts = document.createElement("div"), position = document.createElement("div")); }, render, setWhale };
 })();
 // Full-chart help: what each line / pane means, how to read its value at the cursor, and why a marked point deserves attention.
 const ChartHelp = (() => {
@@ -9566,7 +9572,7 @@ const MarketTabs = (() => {
   const symbols = t => { const list = OWN[t].symbols(); asked = new Set(list); return list; };
   const sameRows = () => { const now = new Set(OWN[tab].symbols()); return !!asked && now.size === asked.size && [...now].every(s => asked.has(s)); };
   // A background redraw would close a dropdown the user is choosing from (:open is missing in older browsers).
-  const choosing = () => { try { return !!view().querySelector("select:open"); } catch { return false; } };
+  const choosing = (root = view()) => { try { return !!root.querySelector("select:open"); } catch { return false; } };
   function rebuildNow() {
     if (!tab) return;
     if (tab === "screener") { view().innerHTML = ScreenView.form(I18n.lang); ScreenView.results(quotes); }
@@ -9633,7 +9639,7 @@ const MarketTabs = (() => {
     Watch.onChange(() => { if (tab === "screener") ScreenView.results(); else if (tab === "earnings" || tab === "strength") { keepFocus(rebuildNow); pollNew(true); } });
   }
 
-  return { init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), needsRatios: t => whole(t) || t === "earnings", symbols };
+  return { choosing, init, show, render, rebuild, is, own: t => Object.hasOwn(OWN, t), needsRatios: t => whole(t) || t === "earnings", symbols };
 })();
 // Personal tools: 📰 watchlist news, notes / own target block in the "Định giá" tab.
 const PersonalUI = (() => {
@@ -9995,6 +10001,23 @@ const Portfolio = (() => {
       + `</div>`;
   }
 
+  // Polls redraw every few seconds: inputs being typed in stay in place, only the texts around them change.
+  function renderInline(el, sym, q) {
+    const html = inlineHtml(sym, q), old = el.querySelector(".pos-in"), inputs = old && old.dataset.sym === sym ? [...old.querySelectorAll("input")] : [];
+    const typing = inputs.some(x => x === document.activeElement || x.value !== x.defaultValue), typed = inputs.map(x => x.value);
+    if (!typing || el.lang !== I18n.lang) {
+      el.innerHTML = html; el.lang = I18n.lang;
+      if (typing) el.querySelectorAll(".pos-in input").forEach((x, i) => { x.value = typed[i]; });
+      return;
+    }
+    const next = document.createElement("div");
+    next.innerHTML = html;
+    el.querySelector(".dsec").replaceWith(next.querySelector(".dsec"));
+    old.querySelector(".pos-in-res")?.remove();
+    old.append(...next.querySelectorAll(".pos-in-res"));
+  }
+  const redrawInline = box => { box?.remove(); Board.renderDetail(); };
+
   const summary = quotes => { const sec = Market.sectors(); return PortfolioMath.summary(held(), quotes, s => sec?.of.get(s)?.[2], { netFee }); };
   function toggleAlloc() { allocMode = allocMode === "sec" ? "sym" : "sec"; Prefs.set("posAlloc", allocMode); renderBanner(Board.state().quotes); }
   function setNetFee(on) { netFee = on; Prefs.set("posNetFee", on); Board.draw(true); }
@@ -10024,13 +10047,13 @@ const Portfolio = (() => {
       const box = b.closest(".pos-in"), sym = box?.dataset.sym || Board.state().sel;
       const act = b.dataset.posIn;
       if (act === "usePx") { const el = $("posCost"); if (el) el.value = b.dataset.px; return; }
-      if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); return; }
+      if (act === "del") { const code = remove(sym); if (code) sayFail(code, sym); else if (code === "") { redrawInline(box); Controls.say("muted", "Đã xoá vị thế {s}.", { s: sym }); } return; }
       if (act === "save") {
         const qty = +$("posQty").value, cost = +$("posCost").value;
         if (!(qty > 0) || !(cost > 0)) { Controls.say("bad", "Nhập mã hợp lệ, số lượng > 0 và giá vốn > 0."); return; }
         const code = set(sym, qty, cost);
         if (code === "trades") PortfolioDlg.open({ view: "ledger", sym });
-        if (code) sayFail(code, sym); else Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym });
+        if (code) sayFail(code, sym); else { redrawInline(box); Controls.say("good", "✔ Đã lưu vị thế {s}.", { s: sym }); }
       }
     });
     label();
@@ -10039,7 +10062,7 @@ const Portfolio = (() => {
     else if (st.rejected) Controls.say("warn", "Sổ giao dịch có {n} dòng không hợp lệ — chưa tính vào vị thế, vẫn giữ nguyên trong bộ nhớ trình duyệt.", { n: st.rejected });
   }
 
-  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, inlineHtml, summary, priced, noPriceHtml, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
+  return { init, get, set, remove, symbols, entries, count, decorate, renderBanner, renderInline, summary, priced, noPriceHtml, allocBar, toggleAlloc, setNetFee, netFee: () => netFee, sayFail, FAIL, tone, fmtVnd, fmtSignedVnd };
 })();
 // "Sổ lệnh" tab of the 💼 dialog: add / edit / delete trades with undo, filters, CSV export; hands over to LedgerImport for CSV import.
 const LedgerView = (() => {
@@ -11340,7 +11363,7 @@ const Board = (() => {
   const GONE = new Set(["hnx", "HNX30"]);
   const S = { tab: "watch", syms: [], quotes: new Map(), sel: "", pin: "", day: "", relist: false, selQuote: null, missing: [], bad: [], gen: 0, seq: 0, timer: 0, at: null, error: false, loading: true, trades: null };
   const lists = new Map();
-  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" };
+  let opts = {}, filterText = "", futOpts = { base: null, o: null }, cwOpts = { base: null, o: null }, bondOpts = { base: null, o: null }, cwUnderlyings = [], cwFilter = { und: "", iss: "" }, cwHtml = "";
   // Futures / CW / bond tabs add their own columns; the object is reused so the table only rebuilds when options change.
   const viewOpts = () => {
     if (S.tab === "PS") return futOpts.base === opts ? futOpts.o : (futOpts = { base: opts, o: { ...opts, fut: true } }).o;
@@ -11488,14 +11511,19 @@ const Board = (() => {
     if (!bar) return;
     const onCw = S.tab === "CW" && !MarketTabs.is(S.tab);
     bar.hidden = !onCw;
-    if (!onCw) { bar.innerHTML = ""; return; }
+    if (!onCw) { bar.innerHTML = cwHtml = ""; return; }
+    if (MarketTabs.choosing(bar)) return;
     const all = S.syms.map(s => S.quotes.get(s)).filter(q => q && q.cw);
     const unds = [...new Set(all.map(q => q.cw.underlying).filter(Boolean))].sort();
     const isss = [...new Set(all.map(q => q.cw.issuer).filter(Boolean))].sort();
     const opt = (list, cur, any) => `<option value="">${Dom.esc(any)}</option>` + list.map(v => `<option value="${Dom.esc(v)}"${v === cur ? " selected" : ""}>${Dom.esc(v)}</option>`).join("");
-    bar.innerHTML = `<label class="chk">${Dom.esc(T("CK cơ sở"))} <select data-cwf="und">${opt(unds, cwFilter.und, T("Tất cả"))}</select></label>`
+    const html = `<label class="chk">${Dom.esc(T("CK cơ sở"))} <select data-cwf="und">${opt(unds, cwFilter.und, T("Tất cả"))}</select></label>`
       + `<label class="chk">${Dom.esc(T("Tổ chức PH"))} <select data-cwf="iss">${opt(isss, cwFilter.iss, T("Tất cả"))}</select></label>`
       + ((cwFilter.und || cwFilter.iss) ? `<button data-cwf="reset">${Dom.esc(T("Xoá lọc"))}</button>` : "");
+    if (html === cwHtml) return;
+    const on = bar.contains(document.activeElement) && document.activeElement.dataset.cwf;
+    bar.innerHTML = cwHtml = html;
+    if (on) (bar.querySelector(`[data-cwf="${on}"]`) || bar.querySelector("select")).focus({ preventScroll: true });
   }
 
   function renderSummary(list) {
